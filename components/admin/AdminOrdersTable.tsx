@@ -67,8 +67,7 @@ import {
 import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
 import { AdminOrdersExportButton } from "@/components/admin/AdminOrdersExportButton";
 import { AdminReviewRequestQueue } from "@/components/admin/AdminReviewRequestQueue";
-import { AdminCheckThisRegTaskBar, CTR_ROW_TINT, CtrListTag, CtrRibbon, type CtrTaskBarItem } from "@/components/admin/AdminCheckThisRegTask";
-import { ctrTaskBarRows, ctrTimeLeftLabel } from "@/lib/checkthisreg-task";
+import { CtrListTag } from "@/components/admin/AdminCheckThisRegTask";
 import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 import { AdminVinNotSeventeenFlag } from "@/components/admin/AdminVinNotSeventeenFlag";
 import { shouldOpenAdminOrderFromRowClick } from "@/lib/admin-vin-urls";
@@ -959,17 +958,6 @@ export function AdminOrdersTable({
 
   const detailBaseNormalized = orderDetailHrefBase.replace(/\/$/, "");
   const hug = "w-[1%] whitespace-nowrap";
-  // «Jāpasūta CheckThisReg N» (28.11 makets C): ātrās saites uz auto + atlikušais laiks.
-  const ctrBarItems = useMemo<CtrTaskBarItem[]>(
-    () =>
-      ctrTaskBarRows(orders, completeOverride).map((o) => ({
-        id: o.id,
-        href: orderRowView(o, clientOverrides[o.id], detailBaseNormalized).orderHref,
-        car: o.ctrTodo?.car ?? "",
-        timeLeft: nowMs != null ? ctrTimeLeftLabel(o.deadlineFromUnix ?? o.created, nowMs) : null,
-      })),
-    [orders, completeOverride, clientOverrides, detailBaseNormalized, nowMs],
-  );
 
 
   const filterCounts = useMemo(() => {
@@ -1066,11 +1054,6 @@ export function AdminOrdersTable({
           <AdminReviewRequestQueue orders={orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />
         </div>
       )}
-      {!consultationList && ctrBarItems.length > 0 ? (
-        <div className="mx-4 mt-2">
-          <AdminCheckThisRegTaskBar items={ctrBarItems} mobile />
-        </div>
-      ) : null}
       {/* 22.11 makets v2/v3: dienas grupa - viens stikla saraksts; rindā auto, VIN, produkts · laiks · cena,
           termiņš labajā pusē (punkts + teksts, sarkans tikai kavējot), ielases ikona kreisajā pusē. */}
       <div className="mt-2 px-4" data-amx-order-list>
@@ -1135,7 +1118,6 @@ export function AdminOrdersTable({
               data-amx-tone={tone ?? undefined}
               data-manual-unpaid={manualUnpaid ? "" : undefined}
               data-ctr-todo={ctrTodo ? "" : undefined}
-              style={ctrTodo ? CTR_ROW_TINT : undefined}
               className={`am-press ${v.isPack ? "cursor-default" : "cursor-pointer"}${manualUnpaid ? " opacity-[0.55]" : ""}${ctrTodo ? " relative" : ""}`}
               onPointerDown={(e) => {
                 if (!v.pdfHref && v.isPack) return;
@@ -1212,7 +1194,7 @@ export function AdminOrdersTable({
                   />
                 </div>
               )}
-              {ctrTodo ? <CtrRibbon /> : null}
+
               {ingest ? (
                 <span className="relative mt-0.5 shrink-0">
                   <AmxStatusIcon state={ingest.state} label={ingest.label} />
@@ -1393,11 +1375,6 @@ export function AdminOrdersTable({
       ) : null}
       </div>
 
-      {!consultationList && ctrBarItems.length > 0 ? (
-        <div className="mt-3 hidden md:block">
-          <AdminCheckThisRegTaskBar items={ctrBarItems} />
-        </div>
-      ) : null}
       <div className="mt-3 hidden overflow-hidden rounded-xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)] md:block">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[1100px] text-left text-sm">
@@ -1455,7 +1432,7 @@ export function AdminOrdersTable({
                   key={o.id}
                   data-manual-unpaid={manualUnpaid ? "" : undefined}
                   data-ctr-todo={ctrTodo ? "" : undefined}
-                  style={ctrTodo ? CTR_ROW_TINT : undefined}
+                 
                   className={`h-[46px] whitespace-nowrap border-t border-[#f0f0f2] transition-[background-color,opacity] ${
                     manualUnpaid ? "opacity-[0.55] hover:opacity-100 focus-within:opacity-100 " : ""
                   }${
@@ -1478,7 +1455,7 @@ export function AdminOrdersTable({
                   }
                 >
                   <td className={`${hug} py-1 pl-4 pr-4${ctrTodo ? " relative" : ""}`}>
-                    {ctrTodo ? <CtrRibbon /> : null}
+
                     {isPack ? (
                       <span className="text-[#c7c7cc]">-</span>
                     ) : o.fullyReversed ? (
