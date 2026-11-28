@@ -118,6 +118,10 @@ function dealerCountMentionSource(label: string): string {
 }
 
 /** „nav (nevienas) X” / „X nav” / „bez X” tuvu komponentam. */
+/** Teikums apraksta intervālu/periodu bez darba, nevis to, ka darba nav vispār. */
+const DEALER_GAP_SENTENCE_RE =
+  /\b(?:pagāju(?:ši|sis|šas)|pagājis)\s+(?:\d+|vairāk nekā \d+)\s+(?:mēneš|gad|dien)|\bno\s+(?:šī|tā|šā)\s+ieraksta\b|\bkopš\s+pēdēj|\bpēc\s+pēdēj(?:ās|ā)\s+(?:maiņas|ieraksta)|\bperiodā\s+(?:pēc|no|starp)\b|\bstarp\s+(?:šīm|tām|abām)\s+maiņām/i;
+
 function negatesDealerComponent(sentence: string, mention: string): boolean {
   const before = new RegExp(`(?:\\bnav\\b|nevien\\p{L}*|netika|\\bbez\\b)(?:\\s+\\S+){0,4}?\\s+(?:${mention})`, "iu");
   const after = new RegExp(`(?:${mention})(?:\\s+\\S+){0,3}?\\s+(?:nav|netika)\\b`, "iu");
@@ -688,6 +692,9 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
     const mention = dealerCountMentionSource(c.label);
     const bad = sentences.find((s) => {
       if (!negatesDealerComponent(s, mention) || DAMAGE_UNCERTAIN_RE.test(s) || isNegationExempt(s)) return false;
+      // 28.11 (Nils, WBA5K71000D296408): teikums par laika posmu bez maiņas („no šī ieraksta līdz …
+      // pagājuši 53 mēneši bez fiksētas eļļas maiņas”) nenoliedz iepriekšējās maiņas.
+      if (DEALER_GAP_SENTENCE_RE.test(s)) return false;
       // 24.11 audits: teikums par periodu - pretruna tikai, ja dīlera datumi šajā periodā ir.
       const yf = sentenceYearFilter(s);
       if (yf && !c.dates.some((d) => {
