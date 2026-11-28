@@ -23,6 +23,9 @@ export const COPILOT_SOURCE_KEYS = [
 
 export type CopilotSourceKey = (typeof COPILOT_SOURCE_KEYS)[number];
 
+/** Copilot noklusējuma mērķa avoti (Nils 28.11): tikai dīlera dati. */
+export const COPILOT_DEFAULT_SOURCES: readonly CopilotSourceKey[] = ["auto_records"];
+
 export const VIN_REGISTRY_COPILOT_SOURCES = [
   "tjekbil",
   "finnik",

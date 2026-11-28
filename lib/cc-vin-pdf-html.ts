@@ -63,7 +63,7 @@ function logTable(headings: string[], rows: string[][]): string {
  * Servisa ieraksti (28.11): datums, nobraukums, veiktie darbi. Darbu/detaļu nosaukumi paliek avota valodā
  * ar norādi «(oriģināls)» - kā FIN teksts; katra rinda savā rindiņā.
  */
-function servicesTable(b: CcVinBlockState, lang: ClientReportLang): string {
+export function servicesTable(b: CcVinBlockState, lang: ClientReportLang): string {
   const rows = (b.services ?? []).filter(ccVinServiceRowHasData);
   if (rows.length === 0) return "";
   const hasKm = rows.some((r) => r.odometer.trim());
@@ -83,7 +83,7 @@ function servicesTable(b: CcVinBlockState, lang: ClientReportLang): string {
 }
 
 /** «Citi dati»: tehniskā specifikācija (nosaukums + vērtība), divas kolonnas. */
-function specsTable(b: CcVinBlockState): string {
+export function specsTable(b: CcVinBlockState): string {
   const rows = (b.specs ?? []).filter(ccVinSpecRowHasData);
   if (rows.length === 0) return "";
   const body = rows.map((r) => `<tr>${td(r.label)}${td(r.value)}</tr>`).join("");
@@ -248,20 +248,12 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
     );
   }
 
-  const services = servicesTable(b, lang);
-  if (services) {
-    parts.push(subhead(CC_VIN_SUBTITLES.services));
-    parts.push(services);
-  }
+  // 28.11 (Nils): servisa ierakstus un tehnisko specifikāciju no izsoļu arhīva klienta PDF nedrukā -
+  // dīlera dati jau nāk caur API. Dati paliek adminā (cc_vin.services / specs).
 
   const thecarapiHtml = buildCcVinAuctionCardsHtml(b, auction);
   if (thecarapiHtml) parts.push(thecarapiHtml);
 
-  const specs = specsTable(b);
-  if (specs) {
-    parts.push(subhead(CC_VIN_SUBTITLES.specs));
-    parts.push(specs);
-  }
 
   return parts.join("\n");
 }
