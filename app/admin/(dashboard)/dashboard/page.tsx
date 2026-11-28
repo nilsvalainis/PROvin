@@ -153,10 +153,12 @@ export default async function AdminOrdersPage({
     const info = ingestInfo.get(o.id);
     const label = info?.dealerJobAlert ?? null;
     const ingest = info?.ingest ?? null;
+    const ctrTodo = info?.ctrTodo ?? null;
     return {
       ...o,
       ...(label ? { dealerJobAlert: label } : {}),
       ...(ingest ? { ingest } : {}),
+      ...(ctrTodo ? { ctrTodo } : {}),
     };
   });
   // Izsoļu arhīva piedāvājumi (Nils 23.11): statuss sarakstā; «Nav nosūtīts» vietā, ja piedāvājums ir.
