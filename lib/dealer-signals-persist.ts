@@ -41,7 +41,7 @@ export type DealerSignalItem = {
 };
 
 /** Signāla krāsa PDF un priekšskatā. */
-export const DEALER_SIGNAL_TONES = ["red", "orange", "neutral"] as const;
+export const DEALER_SIGNAL_TONES = ["red", "orange", "green", "neutral"] as const;
 export type DealerSignalTone = (typeof DEALER_SIGNAL_TONES)[number];
 const TONE_SET = new Set<string>(DEALER_SIGNAL_TONES);
 
@@ -54,9 +54,18 @@ export type DealerSignalTrLang = (typeof DEALER_SIGNAL_TR_LANGS)[number];
 export type DealerSignalTranslations = Partial<Record<DealerSignalTrLang, { src: string; text: string }>>;
 
 export type DealerSignalsState = {
-  /** «Ir PDF» - noklusējums izslēgts, nekad neieslēdzas automātiski. */
+  /**
+   * «Ir PDF». Nils 29.11: pasūtījumam bez saglabāta stāvokļa sadaļa ir ieslēgta pēc noklusējuma
+   * (sk. `dealerSignalsEffective`); admina izslēgtais slēdzis paliek izslēgts.
+   */
   enabled: boolean;
   items: DealerSignalItem[];
+  /**
+   * Tipi, kas bija datos, kad admins pēdējo reizi labojis (Nils 29.11). Jauni atrastie tipi (ne šajā sarakstā)
+   * pievienojas automātiski ar ķeksi; admina noņemtie / izmainītie netiek pārrakstīti.
+   * Nav - vecie ieraksti: zināmi ir tie, kas jau ir `items`.
+   */
+  known?: DealerSignalKind[];
 };
 
 const KIND_SET = new Set<string>(DEALER_SIGNAL_KINDS);
@@ -87,9 +96,11 @@ export function parseDealerSignals(raw: unknown): DealerSignalsState | undefined
       ...(isDealerSignalTone(r.tone) ? { tone: r.tone } : {}),
     });
   }
+  const knownRaw = Array.isArray(rec.known) ? new Set(rec.known.filter(isDealerSignalKind)) : null;
   return {
     enabled: rec.enabled === true,
     items: DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!),
+    ...(knownRaw ? { known: DEALER_SIGNAL_KINDS.filter((k) => knownRaw.has(k)) } : {}),
   };
 }
 

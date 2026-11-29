@@ -3773,6 +3773,9 @@ ${clientReportPageChromeCss(running)}
       .pdf-dealer-signal-row--warn td{background:#FFF7ED!important;color:#B45309!important;}
       .pdf-dealer-signal-row--warn td.pdf-dealer-signal-title{box-shadow:inset 3px 0 0 #F59E0B;}
       .pdf-dealer-signal-row--warn td.pdf-dealer-signal-text{font-weight:700;}
+      .pdf-dealer-signal-row--ok td{background:#ECFDF3!important;color:#166534!important;}
+      .pdf-dealer-signal-row--ok td.pdf-dealer-signal-title{box-shadow:inset 3px 0 0 #22C55E;}
+      .pdf-dealer-signal-row--ok td.pdf-dealer-signal-text{font-weight:700;}
       .pdf-dealer-chips{margin:12px 0 0;break-inside:avoid;page-break-inside:avoid;}
       .pdf-dealer-chips__lbl{
         margin:0 0 7px;font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B91C1C;
@@ -3789,6 +3792,8 @@ ${clientReportPageChromeCss(running)}
       .pdf-dealer-chip--red .pdf-dealer-chip__ic{color:#B91C1C;}
       .pdf-dealer-chip--orange{background:#FFF7ED;border-color:#F59E0B;color:#B45309;}
       .pdf-dealer-chip--orange .pdf-dealer-chip__ic{color:#B45309;}
+      .pdf-dealer-chip--green{background:#ECFDF3;border-color:#22C55E;color:#166534;}
+      .pdf-dealer-chip--green .pdf-dealer-chip__ic{color:#166534;}
       .pdf-dealer-chips__more{margin:7px 0 0;font-size:9.5px;color:#475569;}
       .pdf-dealer-chips__more a{color:#475569;text-decoration:none;}
       .pdf-dealer-signals-info{margin:16px 0 28px;font-size:10px;line-height:1.4;color:#64748b;display:flex;align-items:center;gap:5px;}
@@ -4496,7 +4501,7 @@ export function buildDealerSignalsSectionHtml(
   const body = rows
     .map(
       (r) =>
-        `<tr class="pdf-dealer-signal-row${r.tone === "red" ? " pdf-dealer-signal-row--alert" : r.tone === "orange" ? " pdf-dealer-signal-row--warn" : ""}" data-signal="${escapeHtml(r.kind)}"><td class="pdf-dealer-signal-title">${escapeHtml(r.title)}</td><td class="pdf-dealer-signal-text">${escapeHtml(r.text)}</td></tr>`,
+        `<tr class="pdf-dealer-signal-row${r.tone === "red" ? " pdf-dealer-signal-row--alert" : r.tone === "orange" ? " pdf-dealer-signal-row--warn" : r.tone === "green" ? " pdf-dealer-signal-row--ok" : ""}" data-signal="${escapeHtml(r.kind)}"><td class="pdf-dealer-signal-title">${escapeHtml(r.title)}</td><td class="pdf-dealer-signal-text">${escapeHtml(r.text)}</td></tr>`,
     )
     .join("");
   const url = (p.dealerSignalsAuditLink?.url ?? "").trim();
@@ -4547,7 +4552,7 @@ export function buildDealerSignalsHeroChipsHtml(
   if (rows.length === 0) return "";
   const chips = rows
     .map((r) => {
-      const tone = r.tone === "red" ? " pdf-dealer-chip--red" : r.tone === "orange" ? " pdf-dealer-chip--orange" : "";
+      const tone = r.tone === "red" ? " pdf-dealer-chip--red" : r.tone === "orange" ? " pdf-dealer-chip--orange" : r.tone === "green" ? " pdf-dealer-chip--green" : "";
       return `<span class="pdf-dealer-chip${tone}" data-signal="${escapeHtml(r.kind)}"><span class="pdf-dealer-chip__ic">${dealerSignalChipIconSvg(r.kind)}</span>${escapeHtml(r.title)}</span>`;
     })
     .join("");
