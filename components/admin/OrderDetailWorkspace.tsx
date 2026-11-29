@@ -6140,6 +6140,8 @@ export function OrderDetailWorkspace({
       listingUrl={payload.listingUrl ?? ""}
       initial={payload.vinScan ?? null}
       kfz={vinScanKfz}
+      // Nils 29.11: pārslēdzot avota cilni (datorā) vai sadaļu (telefonā), izvērstais VIN SCAN saraksts aizveras.
+      activeSourceKey={phoneStack ? `m:${mobileSection}` : `w:${wizardStep}`}
       onImportAuction={async (scan) => {
         const applied = applyVinScanAuctionsToCcVin(wsPersistRef.current.sourceBlocks.cc_vin, scan.indicators);
         updateSourceBlock("cc_vin", applied.block);
