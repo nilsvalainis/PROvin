@@ -337,9 +337,11 @@ import { AdminDealerExtraMenu } from "@/components/admin/AdminDealerExtraMenu";
 import { AdminDealerSignalsMenu } from "@/components/admin/AdminDealerSignalsMenu";
 import {
   dealerSignalsAuditLinkFromOffer,
+  dealerSignalsEffective,
   dealerSignalsFallbackAuditUrl,
   dealerSignalsPdfNeedsOffer,
   dealerSignalsSectionOn,
+  dealerSignalsWithKnown,
   type DealerSignalKind,
   type DealerSignalsAuditLink,
   type DealerSignalsState,
@@ -4616,7 +4618,7 @@ export function OrderDetailWorkspace({
       // 28.11 (Nils 2): arī gatavā PDF kartīšu teksti un dīlera PDF «Signāli» (tikai brīdinājumi).
       const pdfExtraFields = collectPdfExtraFactCheckFields({
         manualBanners: opts?.dealerOnly ? [] : manualBannersRef.current,
-        dealerSignals: opts?.dealerOnly ? (cur.dealerSignals ?? null) : null,
+        dealerSignals: opts?.dealerOnly ? dealerSignalsNow() : null,
       });
       setPdfTextFieldLabels(Object.fromEntries(pdfExtraFields.map((f) => [f.field, f.label])));
       setFactCheckByField((prev) =>
@@ -5032,9 +5034,8 @@ export function OrderDetailWorkspace({
     // «Signāli ārpus dīlera datiem»: tikai dīlera PDF, ja admins ieslēdzis. Audita saite (Nils 27.11):
     // ģenerējot / priekšskatot piedāvājums NETIEK veidots - saite uz AUDITS ar VIN; piedāvājuma saiti
     // padod tikai sūtīšana (`dealerSignalsAuditLink`, sk. `prepareSendReportPdf(..., { forSend })`).
-    const dealerSignalsForPdf: DealerSignalsState | null = dealerOnly
-      ? (wsPersistRef.current.dealerSignals ?? null)
-      : null;
+    // Nils 29.11: efektīvais stāvoklis - bez admina labojuma ieslēgts ar atrastajiem signāliem.
+    const dealerSignalsForPdf: DealerSignalsState | null = dealerOnly ? dealerSignalsNow() : null;
     let dealerSignalsAuditLink: DealerSignalsAuditLink | null = null;
     if (dealerSignalsForPdf && dealerSignalsSectionOn(dealerSignalsForPdf)) {
       dealerSignalsAuditLink = opts?.dealerSignalsAuditLink ?? {
@@ -5245,7 +5246,25 @@ export function OrderDetailWorkspace({
       detectDealerSignals({ sourceBlocks: blocksDisplaySafe, sourceIssues, vinScan: payload.vinScan ?? null }),
     [blocksDisplaySafe, sourceIssues, payload.vinScan],
   );
-  const setDealerSignals = useCallback((next: DealerSignalsState) => updateWs({ dealerSignals: next }), [updateWs]);
+  const detectDealerSignalKindsRef = useRef(detectDealerSignalKinds);
+  detectDealerSignalKindsRef.current = detectDealerSignalKinds;
+  /**
+   * Nils 29.11: signāli PDF pēc noklusējuma ieslēgti un atpazīti automātiski (redaktors nav jāatver);
+   * admina labojumi paliek, jauni atrastie tipi pievienojas. Viens avots PDF, priekšskatam, sūtīšanai, faktu pārbaudei.
+   */
+  const dealerSignalsNow = useCallback(
+    (): DealerSignalsState => dealerSignalsEffective(wsPersistRef.current.dealerSignals, detectDealerSignalKindsRef.current()),
+    [],
+  );
+  const dealerSignalsView = useMemo(
+    () => dealerSignalsEffective(ws.dealerSignals, detectDealerSignalKinds()),
+    [ws.dealerSignals, detectDealerSignalKinds],
+  );
+  // Saglabā admina labojumu + `known` (tipi, kas tobrīd datos) - lai noņemtie neatgriežas, jaunie nāk klāt.
+  const setDealerSignals = useCallback(
+    (next: DealerSignalsState) => updateWs({ dealerSignals: dealerSignalsWithKnown(next, detectDealerSignalKindsRef.current()) }),
+    [updateWs],
+  );
 
   /** «+ Extra» izvēlne: kurām bezmaksas sadaļām ir dati (aprēķina tikai atverot izvēlni). */
   const getDealerExtraItems = useCallback(
@@ -5995,7 +6014,7 @@ export function OrderDetailWorkspace({
   ): Promise<SendReportPrepared> => {
     if (pdfBusyRef.current) throw new Error("PDF jau tiek veidots - pagaidi.");
     let offerLink: DealerSignalsAuditLink | null = null;
-    if (prepOpts?.forSend && kind === "dealer" && dealerSignalsSectionOn(wsPersistRef.current.dealerSignals ?? ws.dealerSignals)) {
+    if (prepOpts?.forSend && kind === "dealer" && dealerSignalsSectionOn(dealerSignalsNow())) {
       // Neizdevās / jau apmaksāts: AUDITS ar VIN, `offer: false` - sūtīšana atkārtoti nemēģina.
       offerLink = (await openDealerSignalsOfferLink(lang)) ?? {
         url: dealerSignalsFallbackAuditUrl(payload.vin, lang),
@@ -6255,8 +6274,8 @@ export function OrderDetailWorkspace({
     customerPhoneDigits: whatsappPhoneDigits ?? null,
     paidCents: typeof payload.amountTotal === "number" ? payload.amountTotal : null,
     orderCreatedUnix: payload.created,
-    dealerSignalsOn: dealerSignalsSectionOn(ws.dealerSignals),
-    dealerSignals: ws.dealerSignals ?? null,
+    dealerSignalsOn: dealerSignalsSectionOn(dealerSignalsView),
+    dealerSignals: dealerSignalsView,
     prepareDealerPdf: (lang, o) => prepareSendReportPdf("dealer", lang, o?.forSend ? { forSend: true } : undefined),
     sendDealerReport: async ({ prepared, lang, subject, text, dealerSend, extraFiles }) => {
       const run = (confirmRecipientOverride: boolean) =>

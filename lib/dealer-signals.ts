@@ -153,13 +153,13 @@ export function isDealerSignalAlert(kind: DealerSignalKind): boolean {
   return DEALER_SIGNAL_ALERT_KINDS.has(kind);
 }
 
-/** Oranžā rinda pēc noklusējuma (Nils 27.11: maksas priekšskatu arhīva foto). */
-export const DEALER_SIGNAL_ORANGE_KINDS: ReadonlySet<DealerSignalKind> = new Set<DealerSignalKind>(["archive_photos"]);
+/** Zaļā rinda pēc noklusējuma (Nils 29.11, agrāk arhīva foto oranžs): arhīva un izsoļu fotogrāfijas / izsoļu portālu dati. */
+export const DEALER_SIGNAL_GREEN_KINDS: ReadonlySet<DealerSignalKind> = new Set<DealerSignalKind>(["archive_photos", "auction_photos"]);
 
 /** Noklusētā krāsa pēc tipa (vecie ieraksti bez `tone`). */
 export function dealerSignalDefaultTone(kind: DealerSignalKind): DealerSignalTone {
   if (isDealerSignalAlert(kind)) return "red";
-  return DEALER_SIGNAL_ORANGE_KINDS.has(kind) ? "orange" : "neutral";
+  return DEALER_SIGNAL_GREEN_KINDS.has(kind) ? "green" : "neutral";
 }
 
 /** Krāsa: admina izvēlētā vai noklusējums pēc tipa. */
@@ -171,6 +171,7 @@ export function dealerSignalTone(item: Pick<DealerSignalItem, "kind" | "tone">):
 export const DEALER_SIGNAL_TONE_LABEL_LV: Record<DealerSignalTone, string> = {
   red: "Sarkans",
   orange: "Oranžs",
+  green: "Zaļš",
   neutral: "Parasts",
 };
 
@@ -341,7 +342,7 @@ export function withDealerSignalTranslations(
   return changed ? { ...state, items } : state;
 }
 
-/** Noklusējums: izslēgts, bez signāliem. */
+/** Tukšs stāvoklis (izslēgts, bez signāliem) - bāze manuālai pievienošanai. Noklusējums PDF - `dealerSignalsEffective`. */
 export function emptyDealerSignalsState(): DealerSignalsState {
   return { enabled: false, items: [] };
 }
@@ -360,7 +361,7 @@ function withoutPhotoDuplicate(items: DealerSignalItem[]): DealerSignalItem[] {
 
 /**
  * «Pārģenerēt no datiem»: atrastie tipi (ķeksēti), esošie ķekši un labotie teksti paliek tiem tipiem,
- * kas joprojām ir datos. Slēdzis «Ir PDF» netiek mainīts (nekad neieslēdzas automātiski).
+ * kas joprojām ir datos. Slēdzis «Ir PDF» netiek mainīts (noklusējuma ieslēgšana - `dealerSignalsEffective`).
  */
 export function regenerateDealerSignals(
   current: DealerSignalsState | null | undefined,
@@ -384,6 +385,43 @@ export function regenerateDealerSignals(
     items.push(kept ? { ...kept, kind } : { kind, checked: true, ...(p?.tone ? { tone: p.tone } : {}) });
   }
   return { enabled: current?.enabled === true, items: withoutPhotoDuplicate(items) };
+}
+
+/**
+ * Nils 29.11: signāli PDF pēc noklusējuma ieslēgti un atpazīti automātiski - redaktors nav jāatver.
+ * - Nav saglabāta stāvokļa (admins nav labojis): slēdzis ieslēgts, visi atrastie tipi ķeksēti; sekoja datiem
+ *   (jauns VIN SCAN / maksas priekšskats -> jauni signāli, pazudušie pazūd).
+ * - Ir saglabāts (admins labojis): viss paliek kā admins atstāja (slēdzis, ķekši, teksti, krāsas, manuālie);
+ *   klāt nāk tikai tipi, kas datos parādījušies pēc pēdējā labojuma (`known`), ar ķeksi.
+ * Tas pats stāvoklis visur: poga, redaktors, PDF (desktop/mobilais/priekšskats), sūtīšana, tulkošana.
+ */
+export function dealerSignalsEffective(
+  stored: DealerSignalsState | null | undefined,
+  detected: readonly DealerSignalKind[],
+): DealerSignalsState {
+  if (!stored) return { ...regenerateDealerSignals(undefined, detected), enabled: true };
+  const known = new Set<DealerSignalKind>(stored.known ?? stored.items.map((i) => i.kind));
+  const have = new Set(stored.items.map((i) => i.kind));
+  const fresh = detected.filter((k) => !known.has(k) && !have.has(k));
+  if (fresh.length === 0) return stored;
+  const byKind = new Map(stored.items.map((i) => [i.kind, i]));
+  for (const kind of fresh) byKind.set(kind, { kind, checked: true });
+  const items = withoutPhotoDuplicate(DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!));
+  return { ...stored, items };
+}
+
+/** Saglabājot admina labojumu: atzīmē, kuri tipi jau bija datos (tie vairs automātiski neatgriežas). */
+export function dealerSignalsWithKnown(
+  next: DealerSignalsState,
+  detected: readonly DealerSignalKind[],
+): DealerSignalsState {
+  const set = new Set<DealerSignalKind>([...(next.known ?? []), ...next.items.map((i) => i.kind), ...detected]);
+  return { ...next, known: DEALER_SIGNAL_KINDS.filter((k) => set.has(k)) };
+}
+
+/** Pogas «Signāli» skaitlis: cik signālu būs PDF (slēdzis ieslēgts + ķeksēti). */
+export function dealerSignalsActiveCount(state: DealerSignalsState | null | undefined): number {
+  return dealerSignalsPdfRows(state, "lv").length;
 }
 
 /** Tipi, ko var pievienot manuāli (vēl nav sarakstā - viens ieraksts uz tipu). */

@@ -12,9 +12,10 @@ import {
   DEALER_SIGNAL_TONES,
   DEALER_SIGNALS_AUDIT_INFO,
   DEALER_SIGNALS_SECTION_TITLE,
+  dealerSignalsActiveCount,
+  dealerSignalsEffective,
   dealerSignalsMissingTranslations,
   dealerSignalsPdfRows,
-  dealerSignalsSectionOn,
   dealerSignalDefaultTone,
   isDealerSignalTextAllowed,
   regenerateDealerSignals,
@@ -32,6 +33,7 @@ import {
 const TONE_LABEL_CLASS: Record<DealerSignalTone, string> = {
   red: "text-[#b42318]",
   orange: "text-[#B45309]",
+  green: "text-[#166534]",
   neutral: "text-[var(--color-provin-muted)]",
 };
 
@@ -39,6 +41,7 @@ const TONE_LABEL_CLASS: Record<DealerSignalTone, string> = {
 const ADD_MENU_TONE_CLASS: Record<DealerSignalTone, string> = {
   red: "text-[#b42318]",
   orange: "text-[#B45309]",
+  green: "text-[#166534]",
   neutral: "text-[var(--color-apple-text)]",
 };
 
@@ -46,6 +49,7 @@ const ADD_MENU_TONE_CLASS: Record<DealerSignalTone, string> = {
 const TONE_DOT_CLASS: Record<DealerSignalTone, string> = {
   red: "bg-[#DC2626]",
   orange: "bg-[#F59E0B]",
+  green: "bg-[#22C55E]",
   neutral: "bg-white border border-slate-400",
 };
 
@@ -53,10 +57,11 @@ const TONE_DOT_CLASS: Record<DealerSignalTone, string> = {
 const TONE_PREVIEW_ROW: Record<DealerSignalTone, string> = {
   red: "bg-[#FFF1F2] text-[#B91C1C]",
   orange: "bg-[#FFF7ED] text-[#B45309]",
+  green: "bg-[#ECFDF3] text-[#166534]",
   neutral: "",
 };
 
-/** Krāsas izvēle: 3 apļi (Sarkans / Oranžs / Parasts), strādā ar tap. */
+/** Krāsas izvēle: 4 apļi (Sarkans / Oranžs / Zaļš / Parasts), strādā ar tap. */
 export function DealerSignalTonePicker({
   kind,
   tone,
@@ -96,17 +101,36 @@ export function DealerSignalTonePicker({
 }
 
 /**
- * Dīlera PDF «Signāli ārpus dīlera datiem» (Nils 27.11): slēdzis «Nav PDF / Ir PDF» (noklusējums izslēgts),
+ * Dīlera PDF «Signāli ārpus dīlera datiem» (Nils 27.11): slēdzis «Nav PDF / Ir PDF» (Nils 29.11: noklusējums ieslēgts),
  * katram atrastajam signālam ķeksis + labojams teksts, «Pārģenerēt no datiem» un priekšskatījums.
  * Saglabā workspace laukā `dealerSignals`.
  */
 
-/** Ko rādīt redaktorā: saglabātais stāvoklis vai (ja vēl nav) atrastie signāli - bez saglabāšanas. */
+/**
+ * Ko rādīt redaktorā un pogā (Nils 29.11): efektīvais stāvoklis - bez saglabāta stāvokļa slēdzis ieslēgts
+ * un atrastie signāli ķeksēti; saglabātajam klāt tikai jauni atrastie tipi. Bez saglabāšanas.
+ */
 export function dealerSignalsEditorView(
   stored: DealerSignalsState | null | undefined,
   detect: () => DealerSignalKind[],
 ): DealerSignalsState {
-  return stored ?? regenerateDealerSignals(undefined, detect());
+  return dealerSignalsEffective(stored, detect());
+}
+
+/** Poga «Signāli» (Nils 29.11): ir signāli PDF -> spilgti sarkana ar skaitu; nav -> parastā krāsa. */
+export const DEALER_SIGNALS_BUTTON_ACTIVE_CLASS = "bg-[#DC2626] text-white hover:bg-[#B91C1C]";
+
+/** Balts aplis ar sarkanu ciparu (skaits). */
+export function DealerSignalsCountBadge({ count, touch = false }: { count: number; touch?: boolean }) {
+  return (
+    <span
+      data-dealer-signals-count={count}
+      aria-label={`${count} signāli PDF`}
+      className={`inline-flex ${touch ? "h-6 min-w-6 text-[13px]" : "h-[18px] min-w-[18px] text-[11px]"} items-center justify-center rounded-full bg-white px-1 font-bold leading-none text-[#DC2626]`}
+    >
+      {count}
+    </span>
+  );
 }
 
 type TranslateFn = (
@@ -462,11 +486,9 @@ export function AdminDealerSignalsMenu({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const detectRef = useRef(detect);
   detectRef.current = detect;
-  const view = useMemo(
-    () => (open ? dealerSignalsEditorView(state, () => detectRef.current()) : null),
-    [open, state],
-  );
-  const active = dealerSignalsSectionOn(state);
+  // Nils 29.11: efektīvais stāvoklis vajadzīgs arī aizvērtai pogai (sarkana + skaits).
+  const view = useMemo(() => dealerSignalsEditorView(state, () => detectRef.current()), [state, detect]);
+  const count = dealerSignalsActiveCount(view);
   const translate = useMemo(() => (sessionId ? dealerSignalsReportTranslate(sessionId) : null), [sessionId]);
 
   useEffect(() => {
@@ -494,12 +516,13 @@ export function AdminDealerSignalsMenu({
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold tracking-tight disabled:opacity-40 ${toneClass}`}
+        data-dealer-signals-active={count > 0 ? "true" : "false"}
+        className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold tracking-tight disabled:opacity-40 ${count > 0 ? DEALER_SIGNALS_BUTTON_ACTIVE_CLASS : toneClass}`}
       >
         Signāli
-        {active ? <span aria-label="Ir PDF" className="h-2 w-2 rounded-full bg-[#047857]" /> : null}
+        {count > 0 ? <DealerSignalsCountBadge count={count} /> : null}
       </button>
-      {open && view ? (
+      {open ? (
         <div
           role="dialog"
           aria-label={DEALER_SIGNALS_SECTION_TITLE.lv}

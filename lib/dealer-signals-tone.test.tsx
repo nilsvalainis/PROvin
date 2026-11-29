@@ -29,6 +29,23 @@ describe("signāla krāsa", () => {
     expect(dealerSignalTone({ kind: "us_history", tone: "orange" })).toBe("orange");
   });
 
+  it("zaļš (Nils 29.11): arhīva/izsoļu foto pēc noklusējuma, admina izvēle paliek", () => {
+    expect(dealerSignalTone({ kind: "archive_photos" })).toBe("green");
+    expect(dealerSignalTone({ kind: "auction_photos" })).toBe("green");
+    expect(dealerSignalTone({ kind: "archive_photos", tone: "orange" })).toBe("orange");
+    expect(dealerSignalTone({ kind: "auction_photos", tone: "neutral" })).toBe("neutral");
+    expect(dealerSignalTone({ kind: "us_history", tone: "green" })).toBe("green");
+    for (const k of ["mileage_mismatch", "special_status"] as const) expect(dealerSignalTone({ kind: k })).toBe("red");
+    for (const k of ["incidents", "us_history", "foreign_registry", "extra_history"] as const) expect(dealerSignalTone({ kind: k })).toBe("neutral");
+    // parse: zaļš derīgs; vecs ieraksts bez tone -> zaļš
+    const st = parseDealerSignals({ enabled: true, items: [{ kind: "incidents", checked: true, tone: "green" }, { kind: "archive_photos", checked: true }] });
+    expect(st?.items).toEqual([{ kind: "incidents", checked: true, tone: "green" }, { kind: "archive_photos", checked: true }]);
+    // zaļš arhīva foto = noklusējums -> lauks noņemts; cits tips saglabā "green"
+    const base: DealerSignalsState = { enabled: true, items: [{ kind: "archive_photos", checked: true, tone: "orange" }, { kind: "incidents", checked: true }] };
+    const g = setDealerSignalTone(setDealerSignalTone(base, "archive_photos", "green"), "incidents", "green");
+    expect(g.items).toEqual([{ kind: "archive_photos", checked: true }, { kind: "incidents", checked: true, tone: "green" }]);
+  });
+
   it("parse: derīga krāsa paliek, nederīga - ārā", () => {
     const st = parseDealerSignals({
       enabled: true,
@@ -78,13 +95,13 @@ describe("signāla krāsa", () => {
         ["mileage_mismatch", "neutral", false],
         ["incidents", "orange", false],
         ["us_history", "red", true],
-        ["auction_photos", "neutral", false],
+        ["auction_photos", "green", false],
       ]);
       const html = buildDealerSignalsSectionHtml(dealer(st), lang);
       expect(html).toContain('class="pdf-dealer-signal-row" data-signal="mileage_mismatch"');
       expect(html).toContain('class="pdf-dealer-signal-row pdf-dealer-signal-row--warn" data-signal="incidents"');
       expect(html).toContain('class="pdf-dealer-signal-row pdf-dealer-signal-row--alert" data-signal="us_history"');
-      expect(html).toContain('class="pdf-dealer-signal-row" data-signal="auction_photos"');
+      expect(html).toContain('class="pdf-dealer-signal-row pdf-dealer-signal-row--ok" data-signal="auction_photos"');
     }
   });
 
@@ -98,7 +115,8 @@ describe("signāla krāsa", () => {
     };
     const html = renderToStaticMarkup(<DealerSignalsEditor state={st} onChange={() => {}} onRegenerate={() => {}} size="touch" />);
     expect(html.match(/data-dealer-signal-tone-picker=/g)).toHaveLength(2);
-    expect(html.match(/data-dealer-signal-tone="(red|orange|neutral)"/g)).toHaveLength(6);
+    expect(html.match(/data-dealer-signal-tone="(red|orange|green|neutral)"/g)).toHaveLength(8);
+    expect(html).toContain('aria-label="Zaļš"');
     expect(html).toContain('aria-label="Oranžs"');
     expect(html).toMatch(/aria-checked="true" aria-label="Oranžs"/);
     expect(html).toContain('data-dealer-signal-preview-row="incidents" data-dealer-signal-preview-tone="orange"');
