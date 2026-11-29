@@ -7,8 +7,10 @@ import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import { loadAdminMessageTemplatesDoc } from "@/components/admin/AdminDealerSendDialog";
 import { dealerSignalsReportTranslate } from "@/components/admin/AdminDealerSignalsMenu";
 import {
+  dealerRefundAlreadyDoneLabel,
   dealerStripeRefundButtonLabel,
   dealerStripeRefundErrorLv,
+  type DealerRefundPrep,
   toggleDealerRefundSignalsInText,
   type DealerRefundChannel,
 } from "@/lib/admin-dealer-data-refund";
@@ -42,6 +44,8 @@ type Prep = {
   customerEmail: string;
   vin: string;
   override: boolean;
+  /** Atmaksa jau veikta (job vai Stripe pārvaldē) - poga sūta tikai ziņu (Nils 29.11). */
+  refunded: DealerRefundPrep["refunded"];
 };
 
 type Props = {
@@ -136,6 +140,7 @@ export function AdminDealerRefundDialog({
           customerEmail: body.customerEmail ?? "",
           vin: body.vin ?? "",
           override: body.override === true,
+          refunded: body.refunded ?? null,
         });
         setLang(l);
         if (!customerEmail.trim() && body.customerEmail) setEmail(body.customerEmail);
@@ -143,7 +148,8 @@ export function AdminDealerRefundDialog({
       .catch(() => setPrepErr("Neizdevās sazināties ar serveri."));
   }, [open, sessionId, customerEmail]);
 
-  const amountCents = prep?.amountCents ?? null;
+  const alreadyRefunded = prep?.refunded ?? null;
+  const amountCents = alreadyRefunded?.amountCents ?? prep?.amountCents ?? null;
   const carVin = (prep?.vin || vin || "").trim();
 
   // Labotā signālu teksta tulkojums klienta valodā (tas pats ceļš kā PDF / sūtīšanas logā).
@@ -270,7 +276,7 @@ export function AdminDealerRefundDialog({
   };
 
   const submit = async () => {
-    if (busy || !prep?.allowed) return;
+    if (busy || !prep || (!prep.allowed && !prep.refunded)) return;
     setErr(null);
     if (!text.trim()) return setErr("Teksts ir tukšs.");
     if (channel === "email" && !subject.trim()) return setErr("Temats ir tukšs.");
@@ -279,7 +285,17 @@ export function AdminDealerRefundDialog({
     const wa = channel === "whatsapp" ? openWindowSyncThen() : null;
     setBusy("refund");
     try {
-      const input = { sessionId, channel, subject, text, lang, customerEmail: email, override: prep.override, signalsIncluded };
+      const input = {
+        sessionId,
+        channel,
+        subject,
+        text,
+        lang,
+        customerEmail: email,
+        override: prep.override,
+        signalsIncluded,
+        ...(prep.refunded ? { sendIfAlreadyRefunded: true } : {}),
+      };
       let r = await submitDealerStripeRefund(input);
       if (!r.ok && r.recipientMismatch && window.confirm(`${r.recipientMismatch.message}\n\nSūtīt uz ${r.recipientMismatch.requested}?`)) {
         r = await submitDealerStripeRefund({ ...input, confirmRecipientOverride: true });
@@ -287,12 +303,18 @@ export function AdminDealerRefundDialog({
       if (!r.ok) {
         wa?.close();
         setErr(r.message);
+        // Stripe atmaksa jau bija (ārpus sistēmas) - serveris to pierakstīja; nākamā poga sūta tikai ziņu.
+        const rec = r.job?.refund;
+        if (r.error === "already_refunded_external" && rec) {
+          setPrep({ ...prep, refunded: { at: rec.at, amountCents: rec.amountCents, source: "stripe" } });
+        }
         return;
       }
       const amount = amountCents ? formatEurFromCents(amountCents) : "";
+      const refundedWord = r.alreadyRefunded ? `${dealerRefundAlreadyDoneLabel(prep.refunded?.at)}.` : `Atmaksāts ${amount}.`;
       if (channel === "whatsapp") {
         wa?.navigate(dealerSendWhatsappUrl(customerPhoneDigits, text.trim()));
-        done(r.job, r.marks, `Atmaksāts ${amount}. WhatsApp atvērts ar apstiprināto tekstu.`);
+        done(r.job, r.marks, `${refundedWord} WhatsApp atvērts ar apstiprināto tekstu.`);
         return;
       }
       if (!r.emailSent) {
@@ -302,7 +324,7 @@ export function AdminDealerRefundDialog({
         setErr(`Atmaksāts ${amount}, bet e-pastu nosūtīt neizdevās. Pārbaudi adresi un spied «Nosūtīt e-pastu».`);
         return;
       }
-      done(r.job, r.marks, `Atmaksāts ${amount}. E-pasts nosūtīts uz ${r.to ?? email}.`);
+      done(r.job, r.marks, `${refundedWord} E-pasts nosūtīts uz ${r.to ?? email}.`);
     } finally {
       setBusy(null);
     }
@@ -310,7 +332,7 @@ export function AdminDealerRefundDialog({
 
   if (!open) return null;
 
-  const blocked = prep != null && !prep.allowed;
+  const blocked = prep != null && !prep.allowed && !prep.refunded;
   const primaryLabel =
     busy === "refund"
       ? "Atmaksā…"
@@ -318,7 +340,11 @@ export function AdminDealerRefundDialog({
         ? "Sūta…"
         : refundedNoEmail
           ? "Nosūtīt e-pastu"
-          : dealerStripeRefundButtonLabel(amountCents, channel);
+          : alreadyRefunded
+            ? channel === "whatsapp"
+              ? "Atvērt WhatsApp"
+              : "Nosūtīt e-pastu"
+            : dealerStripeRefundButtonLabel(amountCents, channel);
 
   const dialog = (
     <div
@@ -357,12 +383,24 @@ export function AdminDealerRefundDialog({
 
           {prep ? (
             <>
-              <div className="flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">
-                <span className="text-[12px] text-rose-800">Summa atgriešanai uz karti</span>
-                <span className="text-[15px] font-semibold tabular-nums text-rose-800">
-                  {amountCents ? formatEurFromCents(amountCents) : "-"}
-                </span>
-              </div>
+              {alreadyRefunded ? (
+                <div
+                  data-dealer-refund-already
+                  className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2"
+                >
+                  <span className="text-[12px] text-emerald-800">{dealerRefundAlreadyDoneLabel(alreadyRefunded.at)}</span>
+                  <span className="text-[15px] font-semibold tabular-nums text-emerald-800">
+                    {formatEurFromCents(alreadyRefunded.amountCents)}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">
+                  <span className="text-[12px] text-rose-800">Summa atgriešanai uz karti</span>
+                  <span className="text-[15px] font-semibold tabular-nums text-rose-800">
+                    {amountCents ? formatEurFromCents(amountCents) : "-"}
+                  </span>
+                </div>
+              )}
               {blocked ? <p className="text-[12px] text-rose-700">{dealerStripeRefundErrorLv(prep.reason)}</p> : null}
 
               <div className="amx-seg flex rounded-lg bg-slate-100 p-[3px]" role="tablist" aria-label="Kanāls">

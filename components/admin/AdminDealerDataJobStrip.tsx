@@ -304,6 +304,8 @@ export function AdminDealerDataJobStrip({
         bridge={dealerSend}
         review={review}
         signalsAlreadySentNote={dealerRefundSignalsSentNote(job?.refund)}
+        refundedAt={job?.refund?.at ?? null}
+        onRefunded={onStripeRefunded}
         onSent={(next, msg) => {
           if (next) setMarks(next);
           setNotice(msg);

@@ -2,6 +2,10 @@
  * Nosūta dīlera klienta e-pastu bez atmaksas.
  * Operators rediģē subject/text adminā; nauda netiek skarta.
  * Pēc veiksmīgas sūtīšanas ieraksta klienta saziņas žurnālā (situation: no_data | cancelled | ready).
+ *
+ * Nils 29.11 (incidents WDC1641221A079595 - «Datu nav (atmaksa)» aizgāja, nauda nē): B2C Stripe
+ * pasūtījumam ziņu «datu nav / atcelts» (tekstā «atmaksājām») šeit sūta TIKAI, ja atmaksa jau
+ * ierakstīta. Atmaksu + ziņu vienā darbībā dara `/api/admin/dealer-data/refund`.
  */
 import { NextResponse } from "next/server";
 
@@ -48,6 +52,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "missing_subject_or_text" }, { status: 400 });
   }
 
+  // Statusa karte pēc situācijas (datu nav / atcelts / gatavs); bez situācijas - tikai teksts rāmī.
+  const situation = isDealerSendSituation(o.situation) ? o.situation : null;
+  const job = await readDealerDataJob(sessionId);
+  if (sessionId.startsWith("cs_") && (situation === "no_data" || situation === "cancelled") && !job?.refund) {
+    return NextResponse.json(
+      {
+        error: "refund_not_done",
+        message: "Atmaksa vēl nav veikta - ziņu par atmaksu nesūta. Sūti caur «Atmaksāt … un sūtīt» vai «Atgriezt maksājumu».",
+      },
+      { status: 409 },
+    );
+  }
+
   const order = await getCheckoutSessionDetail(sessionId);
   if (!order) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -77,8 +94,6 @@ export async function POST(req: Request) {
     );
   }
 
-  // Statusa karte pēc situācijas (datu nav / atcelts / gatavs); bez situācijas - tikai teksts rāmī.
-  const situation = isDealerSendSituation(o.situation) ? o.situation : null;
   const vinRaw = (order.vin ?? "").trim() || (draft?.orderEdits?.vin ?? "").trim();
   // Klienta valoda (galvene/kājene) un B2B zīmols - tāpat kā «Dati gatavi» (send-pdf).
   const langRaw = String(o.lang ?? "").trim().toLowerCase();
@@ -107,7 +122,6 @@ export async function POST(req: Request) {
   // Atmaksa jau veikta, e-pasts aiziet atkārtoti (vai «Datu nav» ar signāliem): atzīmē, ka signāli
   // klientam aizgāja, lai tos nesūta otrreiz (Nils 29.11). Tikai esošai atmaksai - jaunu ierakstu neveido.
   if (o.signalsIncluded === true && situation === "no_data") {
-    const job = await readDealerDataJob(sessionId);
     if (job?.refund && !job.refund.signalsSentAt) {
       await upsertDealerDataJob(sessionId, {
         vin: job.vin,
