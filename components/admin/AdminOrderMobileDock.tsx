@@ -44,7 +44,7 @@ import {
   dealerSignalsReportTranslate,
 } from "@/components/admin/AdminDealerSignalsMenu";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
-import { dealerSignalsActiveCount, regenerateDealerSignals, type DealerSignalKind, type DealerSignalsState } from "@/lib/dealer-signals";
+import { dealerSignalsActiveCount, regenerateDealerSignals, type DealerSignalsDetected, type DealerSignalsState } from "@/lib/dealer-signals";
 import { isValidHttpUrl } from "@/lib/order-field-validation";
 
 /**
@@ -87,7 +87,7 @@ type Props = {
   /** «Signāli ārpus dīlera datiem» (saglabāts workspace). */
   dealerSignals?: DealerSignalsState | null;
   onDealerSignalsChange?: (next: DealerSignalsState) => void;
-  detectDealerSignals?: () => DealerSignalKind[];
+  detectDealerSignals?: () => DealerSignalsDetected;
   /** Signālu priekšskats klienta valodā (+ labotā teksta tulkojums). */
   dealerSignalsPreviewLang?: ClientReportLang;
   dealerSignalsSessionId?: string | null;

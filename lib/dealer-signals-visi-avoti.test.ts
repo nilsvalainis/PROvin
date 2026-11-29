@@ -185,18 +185,23 @@ describe("īpašs statuss", () => {
     expect(hasSpecialStatusSignal(blocks({}), { vinScan: { indicators: [clean] } })).toBe(false);
   });
 
-  it("sarkanā rinda PDF kā nobraukuma nesakritība", () => {
-    expect(isDealerSignalAlert("special_status")).toBe(true);
+  it("sarkans tikai bojāejai / zādzībai (Nils 29.11); nezināms veids - oranžs, ne sarkans", () => {
+    expect(isDealerSignalAlert("special_status")).toBe(false);
     expect(isDealerSignalAlert("mileage_mismatch")).toBe(true);
     expect(isDealerSignalAlert("us_history")).toBe(false);
     const rows = dealerSignalsPdfRows(
-      { enabled: true, items: [{ kind: "special_status", checked: true }, { kind: "us_history", checked: true }] },
+      {
+        enabled: true,
+        items: [{ kind: "special_status", checked: true, variant: "total_loss" }, { kind: "us_history", checked: true }],
+      },
       "lv",
     );
-    expect(rows.map((r) => [r.kind, r.alert])).toEqual([
-      ["special_status", true],
-      ["us_history", false],
+    expect(rows.map((r) => [r.kind, r.alert, r.tone])).toEqual([
+      ["special_status", true, "red"],
+      ["us_history", false, "orange"],
     ]);
+    const unknown = dealerSignalsPdfRows({ enabled: true, items: [{ kind: "special_status", checked: true }] }, "lv");
+    expect(unknown.map((r) => [r.alert, r.tone])).toEqual([[false, "orange"]]);
   });
 });
 
@@ -214,13 +219,17 @@ describe("jaunie tipi - teksti", () => {
   it("PDF sadaļā (EN) ASV vēsture un īpašs statuss ar tulkotu tekstu", () => {
     const payload = {
       pdfReportKind: "dealer",
-      dealerSignals: { enabled: true, items: [{ kind: "special_status", checked: true }, { kind: "us_history", checked: true }] },
+      dealerSignals: {
+        enabled: true,
+        items: [{ kind: "special_status", checked: true, variant: "flood" }, { kind: "us_history", checked: true }],
+      },
       dealerSignalsAuditLink: { url: "https://www.provin.lv/en?plan=audits" },
     } as unknown as ClientReportPayload;
     const html = buildDealerSignalsSectionHtml(payload, "en");
     expect(html).toContain("US history");
     expect(html).toMatch(/history includes records from the USA/);
     expect(html).toMatch(/pdf-dealer-signal-row--alert" data-signal="special_status"/);
+    expect(html).toContain("Flood damage record");
   });
 });
 

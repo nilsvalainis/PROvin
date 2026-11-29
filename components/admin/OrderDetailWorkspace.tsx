@@ -342,7 +342,6 @@ import {
   dealerSignalsPdfNeedsOffer,
   dealerSignalsSectionOn,
   dealerSignalsWithKnown,
-  type DealerSignalKind,
   type DealerSignalsAuditLink,
   type DealerSignalsState,
 } from "@/lib/dealer-signals";
@@ -355,7 +354,7 @@ import {
 } from "@/lib/dealer-photos";
 import type { DealerPhotosUpdater } from "@/components/admin/AdminDealerPhotos";
 import { loadDealerPhotoDataUrls } from "@/lib/dealer-photos-client";
-import { detectDealerSignals } from "@/lib/dealer-signals-detect";
+import { detectDealerSignalsFull, type DealerSignalsDetection } from "@/lib/dealer-signals-detect";
 import { isWithinBlackFridayWindow } from "@/lib/promo/black-friday";
 import { BF_DEALER_TO_AUDIT_CHARGE_CENTS } from "@/lib/order-upsell";
 import { ADMIN_ORDERS_LIST_HREF, dealerSentFlashText, writeOrdersListFlash } from "@/lib/admin-orders-list-flash";
@@ -5242,9 +5241,9 @@ export function OrderDetailWorkspace({
 
   /** «Signāli ārpus dīlera datiem»: atrastie tipi (aprēķina tikai atverot / pārģenerējot). */
   const detectDealerSignalKinds = useCallback(
-    (): DealerSignalKind[] =>
-      detectDealerSignals({ sourceBlocks: blocksDisplaySafe, sourceIssues, vinScan: payload.vinScan ?? null }),
-    [blocksDisplaySafe, sourceIssues, payload.vinScan],
+    (): DealerSignalsDetection =>
+      detectDealerSignalsFull({ sourceBlocks: blocksDisplaySafe, sourceIssues, vinScan: payload.vinScan ?? null, vin: payload.vin ?? null }),
+    [blocksDisplaySafe, sourceIssues, payload.vinScan, payload.vin],
   );
   const detectDealerSignalKindsRef = useRef(detectDealerSignalKinds);
   detectDealerSignalKindsRef.current = detectDealerSignalKinds;

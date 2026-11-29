@@ -320,6 +320,7 @@ import {
   type DealerSignalKind,
   type DealerSignalsAuditLink,
   type DealerSignalsState,
+  type DealerSignalTone,
 } from "@/lib/dealer-signals";
 import { type OneautoBlockState } from "@/lib/oneauto-block";
 import { dealerPhotosGalleryTitle } from "@/lib/dealer-photos";
@@ -3755,45 +3756,56 @@ ${clientReportPageChromeCss(running)}
         box-shadow:inset 3px 0 0 #FF4D4D;
       }
       .pdf-dealer-signals{break-inside:avoid;page-break-inside:avoid;}
-      .pdf-dealer-signals-table{
-        width:100%;border-collapse:collapse;table-layout:fixed;
-        font-family:Inter,sans-serif!important;font-size:11px;line-height:1.4;
+      /* Nils 29.11 (makets v3): tabula - «2. variants · atskaites kartīte ar ikonu apļiem»; žetoni - «1. variants». Burti tumši. */
+      .pdf-dealer-signals-card{
+        border:1px solid #E9EDF3;border-radius:14px;overflow:hidden;box-shadow:0 2px 0 rgba(15,23,42,.06);background:#fff;
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-dealer-signals-table col.pdf-dealer-signal-col-title{width:38%;}
+      .pdf-dealer-signals-table{
+        width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
+        font-family:Inter,sans-serif!important;font-size:11px;line-height:1.45;
+      }
+      .pdf-dealer-signals-table col.pdf-dealer-signal-col-title{width:40%;}
       .pdf-dealer-signals-table td{
-        padding:8px 10px!important;border-bottom:1px solid #E0E0E0;vertical-align:top;color:#0f172a;
+        padding:9px 10px!important;border-bottom:1px solid #E9EDF3;vertical-align:middle;color:#0F172A;background:#fff;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-dealer-signals-table tr:last-child td{border-bottom:none;}
-      .pdf-dealer-signal-title{font-weight:700;}
-      .pdf-dealer-signal-text{color:#475569;}
-      .pdf-dealer-signal-row--alert td{background:#FFF1F2!important;color:#B91C1C!important;}
-      .pdf-dealer-signal-row--alert td.pdf-dealer-signal-title{box-shadow:inset 3px 0 0 #FF4D4D;}
-      .pdf-dealer-signal-row--alert td.pdf-dealer-signal-text{font-weight:700;}
-      .pdf-dealer-signal-row--warn td{background:#FFF7ED!important;color:#B45309!important;}
-      .pdf-dealer-signal-row--warn td.pdf-dealer-signal-title{box-shadow:inset 3px 0 0 #F59E0B;}
-      .pdf-dealer-signal-row--warn td.pdf-dealer-signal-text{font-weight:700;}
-      .pdf-dealer-signal-row--ok td{background:#ECFDF3!important;color:#166534!important;}
-      .pdf-dealer-signal-row--ok td.pdf-dealer-signal-title{box-shadow:inset 3px 0 0 #22C55E;}
-      .pdf-dealer-signal-row--ok td.pdf-dealer-signal-text{font-weight:700;}
+      .pdf-dealer-signal-row{--sig-bg:#F8FAFC;--sig-edge:#E2E8F0;--sig-ic:#475569;}
+      .pdf-dealer-signal-row--alert{--sig-bg:#FDECEC;--sig-edge:#EBC3BF;--sig-ic:#B42318;}
+      .pdf-dealer-signal-row--warn{--sig-bg:#FFF4E5;--sig-edge:#F3D2A6;--sig-ic:#B45309;}
+      .pdf-dealer-signal-row--info{--sig-bg:#E8F1FC;--sig-edge:#D7E4F5;--sig-ic:#0061D2;}
+      .pdf-dealer-signal-row--ok{--sig-bg:#EAF7EF;--sig-edge:#DCEFE1;--sig-ic:#15803D;}
+      .pdf-dealer-signals-table td.pdf-dealer-signal-title{
+        font-weight:700;color:#0F172A;background:linear-gradient(90deg,var(--sig-bg) 0%,#fff 85%)!important;
+      }
+      .pdf-dealer-signal-title__in{display:flex;align-items:center;gap:7px;}
+      .pdf-dealer-signal-ic{
+        width:24px;height:24px;flex:none;border-radius:999px;background:#fff;border:1px solid var(--sig-edge);color:var(--sig-ic);
+        display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+      }
+      .pdf-dealer-signal-ic svg{width:12px;height:12px;display:block;}
+      .pdf-dealer-signals-table td.pdf-dealer-signal-text{color:#475569;font-weight:400;}
       .pdf-dealer-chips{margin:12px 0 0;break-inside:avoid;page-break-inside:avoid;}
       .pdf-dealer-chips__lbl{
-        margin:0 0 7px;font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#B91C1C;
+        margin:0 0 7px;font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#475569;
       }
       .pdf-dealer-chips__row{display:flex;flex-wrap:wrap;gap:5px;}
       .pdf-dealer-chip{
-        display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
-        background:#fff;border:1px solid #cbd5e1;font-size:10.5px;font-weight:600;line-height:1.3;color:#0f172a;
+        display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+        background:#F8FAFC;border:1px solid #E2E8F0;font-size:10.5px;font-weight:600;line-height:1.3;color:#0F172A;
         white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-dealer-chip__ic{display:inline-flex;color:#475569;}
       .pdf-dealer-chip__ic svg{width:11px;height:11px;display:block;}
-      .pdf-dealer-chip--red{background:#FFF1F2;border-color:#FF4D4D;color:#B91C1C;}
-      .pdf-dealer-chip--red .pdf-dealer-chip__ic{color:#B91C1C;}
-      .pdf-dealer-chip--orange{background:#FFF7ED;border-color:#F59E0B;color:#B45309;}
+      .pdf-dealer-chip--red{background:#FDECEC;border-color:#EBC3BF;}
+      .pdf-dealer-chip--red .pdf-dealer-chip__ic{color:#B42318;}
+      .pdf-dealer-chip--orange{background:#FFF4E5;border-color:#F3D2A6;}
       .pdf-dealer-chip--orange .pdf-dealer-chip__ic{color:#B45309;}
-      .pdf-dealer-chip--green{background:#ECFDF3;border-color:#22C55E;color:#166534;}
-      .pdf-dealer-chip--green .pdf-dealer-chip__ic{color:#166534;}
+      .pdf-dealer-chip--blue{background:#E8F1FC;border-color:#D7E4F5;}
+      .pdf-dealer-chip--blue .pdf-dealer-chip__ic{color:#0061D2;}
+      .pdf-dealer-chip--green{background:#EAF7EF;border-color:#DCEFE1;}
+      .pdf-dealer-chip--green .pdf-dealer-chip__ic{color:#15803D;}
       .pdf-dealer-chips__more{margin:7px 0 0;font-size:9.5px;color:#475569;}
       .pdf-dealer-chips__more a{color:#475569;text-decoration:none;}
       .pdf-dealer-signals-info{margin:16px 0 28px;font-size:10px;line-height:1.4;color:#64748b;display:flex;align-items:center;gap:5px;}
@@ -4501,7 +4513,7 @@ export function buildDealerSignalsSectionHtml(
   const body = rows
     .map(
       (r) =>
-        `<tr class="pdf-dealer-signal-row${r.tone === "red" ? " pdf-dealer-signal-row--alert" : r.tone === "orange" ? " pdf-dealer-signal-row--warn" : r.tone === "green" ? " pdf-dealer-signal-row--ok" : ""}" data-signal="${escapeHtml(r.kind)}"><td class="pdf-dealer-signal-title">${escapeHtml(r.title)}</td><td class="pdf-dealer-signal-text">${escapeHtml(r.text)}</td></tr>`,
+        `<tr class="pdf-dealer-signal-row${DEALER_SIGNAL_ROW_TONE_CLASS[r.tone]}" data-signal="${escapeHtml(r.kind)}" data-signal-tone="${r.tone}"><td class="pdf-dealer-signal-title"><span class="pdf-dealer-signal-title__in"><span class="pdf-dealer-signal-ic">${dealerSignalChipIconSvg(r.kind)}</span><span>${escapeHtml(r.title)}</span></span></td><td class="pdf-dealer-signal-text">${escapeHtml(r.text)}</td></tr>`,
     )
     .join("");
   const url = (p.dealerSignalsAuditLink?.url ?? "").trim();
@@ -4510,8 +4522,26 @@ export function buildDealerSignalsSectionHtml(
   const cta = /^https:\/\//.test(url)
     ? `<p class="pdf-dealer-signals-info"><span class="pdf-dealer-signals-info__ic"><svg ${DEALER_SIGNAL_CHIP_SVG_ATTRS}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span><span>${escapeHtml(info.lead)}<a href="${escapeHtml(url)}">${escapeHtml(info.link)}</a> ↗</span></p>`
     : "";
-  return `<section id="dealer-signals" class="pdf-dealer-signals pdf-page-flow-chunk" data-dealer-signals="${escapeHtml(rows.map((r) => r.kind).join(","))}">${head}<div class="pdf-mileage-history-table-wrap"><table class="pdf-dealer-signals-table"><colgroup><col class="pdf-dealer-signal-col-title"/><col/></colgroup><tbody>${body}</tbody></table></div>${cta}</section>`;
+  return `<section id="dealer-signals" class="pdf-dealer-signals pdf-page-flow-chunk" data-dealer-signals="${escapeHtml(rows.map((r) => r.kind).join(","))}">${head}<div class="pdf-dealer-signals-card"><table class="pdf-dealer-signals-table"><colgroup><col class="pdf-dealer-signal-col-title"/><col/></colgroup><tbody>${body}</tbody></table></div>${cta}</section>`;
 }
+
+/** Rindas klase pēc toņa (sarkans / oranžs / zils / zaļš; parasts - bez modifikatora). */
+const DEALER_SIGNAL_ROW_TONE_CLASS: Record<DealerSignalTone, string> = {
+  red: " pdf-dealer-signal-row--alert",
+  orange: " pdf-dealer-signal-row--warn",
+  blue: " pdf-dealer-signal-row--info",
+  green: " pdf-dealer-signal-row--ok",
+  neutral: "",
+};
+
+/** Žetona klase pēc toņa. */
+const DEALER_SIGNAL_CHIP_TONE_CLASS: Record<DealerSignalTone, string> = {
+  red: " pdf-dealer-chip--red",
+  orange: " pdf-dealer-chip--orange",
+  blue: " pdf-dealer-chip--blue",
+  green: " pdf-dealer-chip--green",
+  neutral: "",
+};
 
 const DEALER_SIGNAL_CHIP_SVG_ATTRS =
   'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -4528,8 +4558,8 @@ const DEALER_SIGNAL_CHIP_ICON_PATHS: Partial<Record<DealerSignalKind, string>> &
     '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
   auction_photos:
     '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
-  archive_photos:
-    '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  archive_photos: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+  extra_history: '<path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/><polyline points="12 7 12 12 15 14"/>',
   mileage_mismatch: '<path d="M4.9 19a9 9 0 1 1 14.2 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.5"/>',
   flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
 };
@@ -4552,7 +4582,7 @@ export function buildDealerSignalsHeroChipsHtml(
   if (rows.length === 0) return "";
   const chips = rows
     .map((r) => {
-      const tone = r.tone === "red" ? " pdf-dealer-chip--red" : r.tone === "orange" ? " pdf-dealer-chip--orange" : r.tone === "green" ? " pdf-dealer-chip--green" : "";
+      const tone = DEALER_SIGNAL_CHIP_TONE_CLASS[r.tone];
       return `<span class="pdf-dealer-chip${tone}" data-signal="${escapeHtml(r.kind)}"><span class="pdf-dealer-chip__ic">${dealerSignalChipIconSvg(r.kind)}</span>${escapeHtml(r.title)}</span>`;
     })
     .join("");

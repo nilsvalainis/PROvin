@@ -176,9 +176,11 @@ describe("PDF sadaļa", () => {
     const html = buildDealerSignalsSectionHtml(dealer(ALL_ON), "lv");
     expect(html).toContain(DEALER_SIGNALS_SECTION_TITLE.lv);
     expect(html.match(/<tr class="pdf-dealer-signal-row/g)).toHaveLength(DEALER_SIGNAL_KINDS.length);
+    // Nils 29.11: sarkans - nobraukums un negadījumi; īpašs statuss bez veida - oranžs.
     expect(html.match(/pdf-dealer-signal-row--alert/g)).toHaveLength(2);
     expect(html).toMatch(/pdf-dealer-signal-row--alert" data-signal="mileage_mismatch"/);
-    expect(html).toMatch(/pdf-dealer-signal-row--alert" data-signal="special_status"/);
+    expect(html).toMatch(/pdf-dealer-signal-row--alert" data-signal="incidents"/);
+    expect(html).toMatch(/pdf-dealer-signal-row--warn" data-signal="special_status"/);
     expect(html).toContain("Nobraukuma nesakritība");
     expect(html).toContain("Iespējama odometra korekcija");
     expect(html).toContain("Par šo auto pieejami negadījumu vai bojājumu ieraksti");
@@ -232,8 +234,8 @@ describe("PDF sadaļa", () => {
       kind: "incidents",
       title: "Unfall- und Schadenseinträge",
       text: "Für dieses Fahrzeug liegen Unfall- oder Schadenseinträge vor",
-      alert: false,
-      tone: "neutral",
+      alert: true,
+      tone: "red",
     });
   });
 });

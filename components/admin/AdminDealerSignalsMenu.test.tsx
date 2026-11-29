@@ -98,7 +98,7 @@ describe("«Signāli» admin bloks", () => {
       />,
     );
     expect(html).toContain("Ir PDF");
-    expect(html).toMatch(/class="bg-\[#FFF1F2\] text-\[#B91C1C\]" data-dealer-signal-preview-row="mileage_mismatch"/);
+    expect(html).toMatch(/class="bg-\[#FDECEC\] text-\[#0F172A\]" data-dealer-signal-preview-row="mileage_mismatch"/);
     expect(html).not.toContain('data-dealer-signal-preview-row="incidents"');
     expect(html).toContain("Detalizētu pārbaudi piedāvā PROVIN AUDITS");
     expect(html).not.toContain("Pasūtīt PROVIN AUDITU");
@@ -196,10 +196,13 @@ describe("«+ Pievienot signālu» (Nils 27.11)", () => {
     expect(html).not.toMatch(/disabled="" data-dealer-signals-add-kind="mileage_mismatch"/);
     expect(html).toContain("Nobraukuma nesakritība");
     expect(html).toContain("ASV vēsture");
-    expect(html).toContain("Īpašs statuss");
-    expect(html).toMatch(/data-dealer-signals-add-kind="special_status" class="[^"]*text-\[#b42318\]/);
-    expect(html).toMatch(/data-dealer-signals-add-kind="archive_photos" class="[^"]*text-\[#166534\]/);
-    expect(html).toMatch(/data-dealer-signals-add-kind="auction_photos" class="[^"]*text-\[#166534\]/);
+    expect(html).toContain("Īpaša statusa ieraksts");
+    // Nils 29.11: manuāli pievienots īpašs statuss bez veida - oranžs; negadījumi sarkani; reģistrs zils.
+    expect(html).toMatch(/data-dealer-signals-add-kind="special_status" class="[^"]*text-\[#B45309\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="mileage_mismatch" class="[^"]*text-\[#B42318\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="foreign_registry" class="[^"]*text-\[#0061D2\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="archive_photos" class="[^"]*text-\[#15803D\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="auction_photos" class="[^"]*text-\[#15803D\]/);
     expect(html).toContain("Arhīva fotogrāfijas");
     expect(html).toContain("Papildu vēstures ieraksti");
   });

@@ -24,7 +24,8 @@ export type VendorReportWarningKey =
   | "recall"
   | "auction"
   | "import"
-  | "owners";
+  | "owners"
+  | "special_use";
 
 export type VendorReportWarning = {
   key: VendorReportWarningKey;
@@ -134,6 +135,8 @@ const TEXT_RULES: TextRule[] = [
     label: "Noma / komerclietošana",
     re: /^noma$|(?:^|[^a-z])nomas (?:auto|transport|lietosan|uznem)|rental|komercial\w* (?:izmanto|lieto)|commercial use/,
   },
+  // AutoDNA «Īpašam mērķim» (taksometrs, policija, noma u.c. - veids nav norādīts); tikai ar pozitīvu statusu.
+  { key: "special_use", level: "orange", label: "Īpašs mērķis", re: /ipasam merkim|ipasa merka|special purpose|special use/ },
   { key: "recall", level: "orange", label: "Atsaukšanas kampaņas", re: /atsauksan\w* kampan|atsaukum|(?:^|[^a-z])recall/ },
 ];
 
@@ -166,7 +169,7 @@ function segmentAfter(line: string, rule: TextRule): string {
   return line.slice(from, from + m[0].length + cut);
 }
 
-type RuleHit = { count: number | null };
+type RuleHit = { count: number | null; /** Pirmā pozitīvā trāpījuma konteksts (normalizēts). */ ctx: string };
 type RuleHits = { pos: Map<VendorReportWarningKey, RuleHit>; neg: Set<VendorReportWarningKey>; unclear: Set<VendorReportWarningKey> };
 
 /**
@@ -210,11 +213,36 @@ function textRuleHits(lines: string[]): RuleHits {
       else if (verdict === "pos") {
         const prev = pos.get(rule.key);
         const count = firstCount(ctx.replace(rule.re, ""));
-        pos.set(rule.key, { count: Math.max(prev?.count ?? 0, count ?? 0) || null });
+        pos.set(rule.key, { count: Math.max(prev?.count ?? 0, count ?? 0) || null, ctx: prev?.ctx ?? ctx });
       } else unclear.add(rule.key);
     }
   }
   return { pos, neg, unclear };
+}
+
+export type VendorReportStatusHit = {
+  key: Extract<VendorReportWarningKey, "theft" | "total_loss" | "lien" | "taxi" | "rental" | "special_use">;
+  /** Rinda(s) ar statusu (bez diakritiķiem, mazie burti). */
+  ctx: string;
+};
+
+const STATUS_HIT_KEYS = new Set<VendorReportWarningKey>(["theft", "total_loss", "lien", "taxi", "rental", "special_use"]);
+
+/**
+ * Statusa ieraksti atskaites tekstā (Nils 29.11 dīlera signāliem, tā pati #1354 loģika): tikai pozitīvs statuss.
+ * Noliegums («Ieraksti netika atrasti», «Nav fiksētu problēmu», «0») vai tikai sadaļas virsraksts - nav trāpījuma.
+ */
+export function vendorReportStatusHits(pdfText: string): VendorReportStatusHit[] {
+  const lines = pdfText
+    .split(/\r?\n/)
+    .map(normWarnText)
+    .filter(Boolean);
+  const { pos } = textRuleHits(lines);
+  const out: VendorReportStatusHit[] = [];
+  for (const [key, hit] of pos) {
+    if (STATUS_HIT_KEYS.has(key)) out.push({ key: key as VendorReportStatusHit["key"], ctx: hit.ctx });
+  }
+  return out;
 }
 
 /** «DD.MM.GGGG» / «MM.GGGG» / «GGGG-MM-DD» / «GGGG» -> salīdzināms skaitlis (GGGGMMDD). */
@@ -342,6 +370,7 @@ const ORDER: VendorReportWarningKey[] = [
   "lien",
   "taxi",
   "rental",
+  "special_use",
   "recall",
   "auction",
   "owners",
