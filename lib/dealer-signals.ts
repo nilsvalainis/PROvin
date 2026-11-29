@@ -153,13 +153,13 @@ export function isDealerSignalAlert(kind: DealerSignalKind): boolean {
   return DEALER_SIGNAL_ALERT_KINDS.has(kind);
 }
 
-/** Oranžā rinda pēc noklusējuma (Nils 27.11: maksas priekšskatu arhīva foto). */
-export const DEALER_SIGNAL_ORANGE_KINDS: ReadonlySet<DealerSignalKind> = new Set<DealerSignalKind>(["archive_photos"]);
+/** Zaļā rinda pēc noklusējuma (Nils 29.11, agrāk arhīva foto oranžs): arhīva un izsoļu fotogrāfijas / izsoļu portālu dati. */
+export const DEALER_SIGNAL_GREEN_KINDS: ReadonlySet<DealerSignalKind> = new Set<DealerSignalKind>(["archive_photos", "auction_photos"]);
 
 /** Noklusētā krāsa pēc tipa (vecie ieraksti bez `tone`). */
 export function dealerSignalDefaultTone(kind: DealerSignalKind): DealerSignalTone {
   if (isDealerSignalAlert(kind)) return "red";
-  return DEALER_SIGNAL_ORANGE_KINDS.has(kind) ? "orange" : "neutral";
+  return DEALER_SIGNAL_GREEN_KINDS.has(kind) ? "green" : "neutral";
 }
 
 /** Krāsa: admina izvēlētā vai noklusējums pēc tipa. */
@@ -171,6 +171,7 @@ export function dealerSignalTone(item: Pick<DealerSignalItem, "kind" | "tone">):
 export const DEALER_SIGNAL_TONE_LABEL_LV: Record<DealerSignalTone, string> = {
   red: "Sarkans",
   orange: "Oranžs",
+  green: "Zaļš",
   neutral: "Parasts",
 };
 

@@ -150,7 +150,8 @@ describe("«+ Pievienot signālu» (Nils 27.11)", () => {
     expect(html).toContain("ASV vēsture");
     expect(html).toContain("Īpašs statuss");
     expect(html).toMatch(/data-dealer-signals-add-kind="special_status" class="[^"]*text-\[#b42318\]/);
-    expect(html).toMatch(/data-dealer-signals-add-kind="archive_photos" class="[^"]*text-\[#B45309\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="archive_photos" class="[^"]*text-\[#166534\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="auction_photos" class="[^"]*text-\[#166534\]/);
     expect(html).toContain("Arhīva fotogrāfijas");
     expect(html).toContain("Papildu vēstures ieraksti");
   });

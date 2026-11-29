@@ -32,6 +32,7 @@ import {
 const TONE_LABEL_CLASS: Record<DealerSignalTone, string> = {
   red: "text-[#b42318]",
   orange: "text-[#B45309]",
+  green: "text-[#166534]",
   neutral: "text-[var(--color-provin-muted)]",
 };
 
@@ -39,6 +40,7 @@ const TONE_LABEL_CLASS: Record<DealerSignalTone, string> = {
 const ADD_MENU_TONE_CLASS: Record<DealerSignalTone, string> = {
   red: "text-[#b42318]",
   orange: "text-[#B45309]",
+  green: "text-[#166534]",
   neutral: "text-[var(--color-apple-text)]",
 };
 
@@ -46,6 +48,7 @@ const ADD_MENU_TONE_CLASS: Record<DealerSignalTone, string> = {
 const TONE_DOT_CLASS: Record<DealerSignalTone, string> = {
   red: "bg-[#DC2626]",
   orange: "bg-[#F59E0B]",
+  green: "bg-[#22C55E]",
   neutral: "bg-white border border-slate-400",
 };
 
@@ -53,10 +56,11 @@ const TONE_DOT_CLASS: Record<DealerSignalTone, string> = {
 const TONE_PREVIEW_ROW: Record<DealerSignalTone, string> = {
   red: "bg-[#FFF1F2] text-[#B91C1C]",
   orange: "bg-[#FFF7ED] text-[#B45309]",
+  green: "bg-[#ECFDF3] text-[#166534]",
   neutral: "",
 };
 
-/** Krāsas izvēle: 3 apļi (Sarkans / Oranžs / Parasts), strādā ar tap. */
+/** Krāsas izvēle: 4 apļi (Sarkans / Oranžs / Zaļš / Parasts), strādā ar tap. */
 export function DealerSignalTonePicker({
   kind,
   tone,

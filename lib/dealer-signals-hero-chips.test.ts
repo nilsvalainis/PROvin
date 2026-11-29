@@ -110,12 +110,18 @@ describe("dīlera PDF signālu žetoni 1. lapā (makets B)", () => {
     expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\d/);
   });
 
-  it("oranžais tonis un ikonas pēc tipa", () => {
+  it("zaļais/oranžais tonis un ikonas pēc tipa", () => {
     const html = buildDealerSignalsHeroChipsHtml(
       payload({ dealerSignals: { enabled: true, items: [{ kind: "archive_photos", checked: true }, { kind: "extra_history", checked: true }] } }),
       "lv",
     );
-    expect(html).toMatch(/pdf-dealer-chip--orange" data-signal="archive_photos"/);
+    expect(html).toMatch(/pdf-dealer-chip--green" data-signal="archive_photos"/);
+    const orange = buildDealerSignalsHeroChipsHtml(
+      payload({ dealerSignals: { enabled: true, items: [{ kind: "incidents", checked: true, tone: "orange" }, { kind: "auction_photos", checked: true }] } }),
+      "lv",
+    );
+    expect(orange).toMatch(/pdf-dealer-chip--orange" data-signal="incidents"/);
+    expect(orange).toMatch(/pdf-dealer-chip--green" data-signal="auction_photos"/);
     expect(html.match(/<svg /g)).toHaveLength(2);
   });
 

@@ -41,7 +41,7 @@ export type DealerSignalItem = {
 };
 
 /** Signāla krāsa PDF un priekšskatā. */
-export const DEALER_SIGNAL_TONES = ["red", "orange", "neutral"] as const;
+export const DEALER_SIGNAL_TONES = ["red", "orange", "green", "neutral"] as const;
 export type DealerSignalTone = (typeof DEALER_SIGNAL_TONES)[number];
 const TONE_SET = new Set<string>(DEALER_SIGNAL_TONES);
 
