@@ -5,7 +5,6 @@ import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
   addManualDealerSignal,
   DEALER_SIGNAL_ADMIN_KIND_LV,
-  DEALER_SIGNAL_DEFAULT_TEXTS,
   DEALER_SIGNAL_KINDS,
   DEALER_SIGNAL_TITLES,
   DEALER_SIGNAL_TONE_LABEL_LV,
@@ -16,7 +15,10 @@ import {
   dealerSignalsEffective,
   dealerSignalsMissingTranslations,
   dealerSignalsPdfRows,
+  dealerSignalDefaultText,
   dealerSignalDefaultTone,
+  dealerSignalTitle,
+  isDealerSignalStandardText,
   isDealerSignalTextAllowed,
   regenerateDealerSignals,
   dealerSignalTone,
@@ -25,43 +27,48 @@ import {
   tidyDealerSignalText,
   withDealerSignalTranslations,
   type DealerSignalKind,
+  type DealerSignalsDetected,
   type DealerSignalsState,
   type DealerSignalTone,
 } from "@/lib/dealer-signals";
 
-/** Admin etiķetes krāsa pēc signāla krāsas. */
+/** Admin etiķetes krāsa pēc signāla krāsas (Nils 29.11 palete: ikonas tonis). */
 const TONE_LABEL_CLASS: Record<DealerSignalTone, string> = {
-  red: "text-[#b42318]",
+  red: "text-[#B42318]",
   orange: "text-[#B45309]",
-  green: "text-[#166534]",
+  blue: "text-[#0061D2]",
+  green: "text-[#15803D]",
   neutral: "text-[var(--color-provin-muted)]",
 };
 
 /** «+ Pievienot signālu» izvēlnē - tipa noklusējuma krāsa. */
 const ADD_MENU_TONE_CLASS: Record<DealerSignalTone, string> = {
-  red: "text-[#b42318]",
+  red: "text-[#B42318]",
   orange: "text-[#B45309]",
-  green: "text-[#166534]",
+  blue: "text-[#0061D2]",
+  green: "text-[#15803D]",
   neutral: "text-[var(--color-apple-text)]",
 };
 
-/** Krāsu apļi. */
+/** Krāsu apļi (joslas tonis): sarkans, oranžs, zils, zaļš, parasts. */
 const TONE_DOT_CLASS: Record<DealerSignalTone, string> = {
-  red: "bg-[#DC2626]",
-  orange: "bg-[#F59E0B]",
-  green: "bg-[#22C55E]",
-  neutral: "bg-white border border-slate-400",
+  red: "bg-[#FF4D4D]",
+  orange: "bg-[#D97706]",
+  blue: "bg-[#0061D2]",
+  green: "bg-[#16A34A]",
+  neutral: "bg-[#F8FAFC] border border-[#CBD5E1]",
 };
 
-/** Priekšskata rinda (kā PDF). */
+/** Priekšskata rinda (kā PDF): tonēts fons, burti tumši. */
 const TONE_PREVIEW_ROW: Record<DealerSignalTone, string> = {
-  red: "bg-[#FFF1F2] text-[#B91C1C]",
-  orange: "bg-[#FFF7ED] text-[#B45309]",
-  green: "bg-[#ECFDF3] text-[#166534]",
-  neutral: "",
+  red: "bg-[#FDECEC] text-[#0F172A]",
+  orange: "bg-[#FFF4E5] text-[#0F172A]",
+  blue: "bg-[#E8F1FC] text-[#0F172A]",
+  green: "bg-[#EAF7EF] text-[#0F172A]",
+  neutral: "bg-[#F8FAFC] text-[#0F172A]",
 };
 
-/** Krāsas izvēle: 4 apļi (Sarkans / Oranžs / Zaļš / Parasts), strādā ar tap. */
+/** Krāsas izvēle: 5 apļi (Sarkans / Oranžs / Zils / Zaļš / Parasts), strādā ar tap. */
 export function DealerSignalTonePicker({
   kind,
   tone,
@@ -112,7 +119,7 @@ export function DealerSignalTonePicker({
  */
 export function dealerSignalsEditorView(
   stored: DealerSignalsState | null | undefined,
-  detect: () => DealerSignalKind[],
+  detect: () => DealerSignalsDetected,
 ): DealerSignalsState {
   return dealerSignalsEffective(stored, detect());
 }
@@ -284,7 +291,7 @@ export function DealerSignalsEditor({
         const next = { ...it, ...patch };
         if (patch.text !== undefined) {
           const t = patch.text;
-          if (!t.trim() || t.trim() === DEALER_SIGNAL_DEFAULT_TEXTS[kind].lv) delete next.text;
+          if (!t.trim() || isDealerSignalStandardText(kind, t.trim())) delete next.text;
           // Vecais tulkojums vairs neatbilst - jauno pieprasa priekšskats.
           delete next.tr;
         }
@@ -325,7 +332,8 @@ export function DealerSignalsEditor({
       ) : (
         <div className="flex flex-col gap-1.5" role="group" aria-label="Signāli">
           {state.items.map((it) => {
-            const text = it.text ?? DEALER_SIGNAL_DEFAULT_TEXTS[it.kind].lv;
+            const stored = it.text?.trim();
+            const text = stored && !isDealerSignalStandardText(it.kind, stored) ? it.text! : dealerSignalDefaultText(it, "lv");
             const bad = !isDealerSignalTextAllowed(text);
             const tone = dealerSignalTone(it);
             return (
@@ -369,7 +377,7 @@ export function DealerSignalsEditor({
                       <button
                         type="button"
                         data-dealer-signal-remove={it.kind}
-                        aria-label={`Noņemt: ${DEALER_SIGNAL_TITLES[it.kind].lv}`}
+                        aria-label={`Noņemt: ${dealerSignalTitle(it, "lv")}`}
                         onClick={() => onChange(removeDealerSignal(state, it.kind))}
                         className={`${touch ? "min-h-11 min-w-11 text-[18px]" : "h-5 w-5 text-[13px]"} rounded leading-none text-[var(--color-provin-muted)] hover:text-[#b42318]`}
                       >
@@ -433,8 +441,8 @@ export function DealerSignalsEditor({
                     data-dealer-signal-preview-row={r.kind}
                     data-dealer-signal-preview-tone={r.tone}
                   >
-                    <td className="w-[38%] border-b border-[#E0E0E0] px-2 py-1.5 align-top font-bold">{r.title}</td>
-                    <td className={`border-b border-[#E0E0E0] px-2 py-1.5 align-top ${r.tone === "neutral" ? "text-[#475569]" : "font-bold"}`}>
+                    <td className="w-[38%] border-b border-white px-2 py-1.5 align-top font-bold">{r.title}</td>
+                    <td className="border-b border-white px-2 py-1.5 align-top text-[#475569]">
                       {r.text}
                     </td>
                   </tr>
@@ -477,7 +485,7 @@ export function AdminDealerSignalsMenu({
   /** Saglabātais stāvoklis (`undefined` - vēl nav veidots). */
   state: DealerSignalsState | null | undefined;
   /** Aprēķina tikai atverot / pārģenerējot (ne katrā renderā). */
-  detect: () => DealerSignalKind[];
+  detect: () => DealerSignalsDetected;
   onChange: (next: DealerSignalsState) => void;
   toneClass: string;
   disabled?: boolean;

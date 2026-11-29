@@ -342,7 +342,6 @@ import {
   dealerSignalsPdfNeedsOffer,
   dealerSignalsSectionOn,
   dealerSignalsWithKnown,
-  type DealerSignalKind,
   type DealerSignalsAuditLink,
   type DealerSignalsState,
 } from "@/lib/dealer-signals";
@@ -355,7 +354,7 @@ import {
 } from "@/lib/dealer-photos";
 import type { DealerPhotosUpdater } from "@/components/admin/AdminDealerPhotos";
 import { loadDealerPhotoDataUrls } from "@/lib/dealer-photos-client";
-import { detectDealerSignals } from "@/lib/dealer-signals-detect";
+import { detectDealerSignalsFull, type DealerSignalsDetection } from "@/lib/dealer-signals-detect";
 import { isWithinBlackFridayWindow } from "@/lib/promo/black-friday";
 import { BF_DEALER_TO_AUDIT_CHARGE_CENTS } from "@/lib/order-upsell";
 import { ADMIN_ORDERS_LIST_HREF, dealerSentFlashText, writeOrdersListFlash } from "@/lib/admin-orders-list-flash";
@@ -4727,14 +4726,18 @@ export function OrderDetailWorkspace({
     const businessBrand = opts?.businessBrand === true;
     const isolate = dealerOnly || asvOnly;
     const preview = Boolean(opts?.preview);
-    // Dīlera PDF «EXTRA»: izvēle tikai lapas stāvoklī (nesaglabājas); maksas avoti nekad.
+    // Dīlera PDF «+ Extra»: izvēle tikai lapas stāvoklī (nesaglabājas). Nils 29.11: drīkst izvēlēties visus
+    // aizpildītos laukus (arī maksas avotus, sludinājumu, eksperta tekstus) - payload tikai izvēlētie.
     const dealerExtra = dealerOnly ? normalizeDealerExtra(dealerExtraRef.current) : [];
     const extraOn = (k: DealerExtraKey) => dealerExtra.includes(k);
     const extraVendorTitles = new Set(
       DEALER_EXTRA_VENDOR_KEYS.filter((k) => extraOn(k)).map((k) => SOURCE_BLOCK_LABELS[k]),
     );
-    const extraNeedsSourcePhotos =
-      extraVendorTitles.size > 0 || extraOn("csdd") || extraOn("ltab") || extraOn("citi_avoti");
+    const extraCsdd = extraOn("csdd") || extraOn("csddBloki");
+    const extraListing = extraOn("sludinajums");
+    const extraNeedsSourcePhotos = extraVendorTitles.size > 0 || extraCsdd || extraListing || dealerExtra.some(
+      (k) => k === "ltab" || k === "citi_avoti",
+    );
     const reportLangEarly: ClientReportLang = opts?.lang ?? "lv";
     let lvServiceWorks: AutoRecordsServiceWorkRow[] | null = null;
     if (
@@ -4807,7 +4810,7 @@ export function OrderDetailWorkspace({
     const photoIds = [...(coverPhotoId ? [coverPhotoId] : []), ...galleryPhotoIds];
     const listingAnalysisPhotoDataUrls = new Map<string, string>();
     let resolvedPhotoIds = galleryPhotoIds;
-    if (!isolate && !preview && photoIds.length > 0) {
+    if ((!isolate || extraListing) && !preview && photoIds.length > 0) {
       try {
         const res = await fetch("/api/admin/listing-analysis-photo/pdf-batch", {
           method: "POST",
@@ -4953,7 +4956,7 @@ export function OrderDetailWorkspace({
 
     const incidentPhotoIds = (wsPersistRef.current.incidentPhotos ?? []).map((p) => p.id);
     const incidentPhotoDataUrls = new Map<string, string>();
-    if (!isolate && !preview && incidentPhotoIds.length > 0) {
+    if ((!isolate || extraOn("incidentPhotos")) && !preview && incidentPhotoIds.length > 0) {
       try {
         const res = await fetch("/api/admin/incident-photo/pdf-batch", {
           method: "POST",
@@ -5048,12 +5051,12 @@ export function OrderDetailWorkspace({
       ...payload,
       ...flatSources,
       ...(isolate
-        ? { csdd: extraOn("csdd") ? flatSources.csdd : "", ltab: "", tirgus: "", citi: "" }
+        ? { csdd: extraCsdd ? flatSources.csdd : "", ltab: "", tirgus: "", citi: "" }
         : {}),
-      csddForm: isolate && !extraOn("csdd") ? undefined : blocksDisplaySafe.csdd,
-      tirgusForm: isolate ? undefined : blocksDisplaySafe.tirgus,
+      csddForm: isolate && !extraCsdd ? undefined : blocksDisplaySafe.csdd,
+      tirgusForm: isolate && !extraListing ? undefined : blocksDisplaySafe.tirgus,
       manualVendorBlocks,
-      carfaxBlock: isolate ? null : toPdfCarfaxBlock(blocksDisplaySafe.carfax),
+      carfaxBlock: isolate && !extraOn("carfax") ? null : toPdfCarfaxBlock(blocksDisplaySafe.carfax),
       manualLtabBlock:
         isolate && !extraOn("ltab") ? null : toPdfLtabManualBlock(blocksDisplaySafe.ltab, { csdd: blocksDisplaySafe.csdd }),
       // Ar atlasītu dīlera galeriju augšupielāžu pielikums netiek drukāts otrreiz (tikai atlasītās bildes).
@@ -5067,10 +5070,10 @@ export function OrderDetailWorkspace({
       ccVinBlock: isolate && !extraOn("cc_vin") ? null : ccVinForPdf,
       asvBlock: dealerOnly && !extraOn("asv") ? null : asvForPdf,
       citiAvoti: isolate && !extraOn("citi_avoti") ? null : blocksDisplaySafe.citi_avoti,
-      listingAnalysis: isolate ? null : listingAnalysisForPdf,
-      iriss: isolate ? "" : ws.iriss,
-      apskatesPlāns: isolate ? "" : ws.apskatesPlāns,
-      tehniskoRiskuAnalize: isolate ? "" : ws.tehniskoRiskuAnalize,
+      listingAnalysis: isolate && !extraListing ? null : listingAnalysisForPdf,
+      iriss: isolate && !extraOn("irissSummary") ? "" : ws.iriss,
+      apskatesPlāns: isolate && !extraOn("irissInspection") ? "" : ws.apskatesPlāns,
+      tehniskoRiskuAnalize: isolate && !extraOn("irissTechnicalRisks") ? "" : ws.tehniskoRiskuAnalize,
       cenasAtbilstiba: isolate ? "" : ws.cenasAtbilstiba,
       listingMarket: isolate ? null : listingMarket,
       pdfVisibility: dealerOnly
@@ -5084,10 +5087,10 @@ export function OrderDetailWorkspace({
       dealerSignalsAuditLink,
       pdfBannerInclude: dealerOnly ? {} : pdfBannerInclude,
       manualBanners: dealerOnly ? [] : manualBanners,
-      internalComment: isolate ? "" : internalCommentDraft,
-      mileageComment: isolate ? "" : mileageCommentDraft,
-      incidentPhotoGroups: isolate ? [] : wsPersistRef.current.incidentPhotoGroups,
-      incidentPhotos: isolate ? [] : wsPersistRef.current.incidentPhotos,
+      internalComment: isolate && !extraOn("incidentsSummary") ? "" : internalCommentDraft,
+      mileageComment: isolate && !extraOn("mileageComment") ? "" : mileageCommentDraft,
+      incidentPhotoGroups: isolate && !extraOn("incidentPhotos") ? [] : wsPersistRef.current.incidentPhotoGroups,
+      incidentPhotos: isolate && !extraOn("incidentPhotos") ? [] : wsPersistRef.current.incidentPhotos,
       odometerAnomalyOverrides,
       dealerMajorWorkOverrides,
     };
@@ -5242,9 +5245,9 @@ export function OrderDetailWorkspace({
 
   /** «Signāli ārpus dīlera datiem»: atrastie tipi (aprēķina tikai atverot / pārģenerējot). */
   const detectDealerSignalKinds = useCallback(
-    (): DealerSignalKind[] =>
-      detectDealerSignals({ sourceBlocks: blocksDisplaySafe, sourceIssues, vinScan: payload.vinScan ?? null }),
-    [blocksDisplaySafe, sourceIssues, payload.vinScan],
+    (): DealerSignalsDetection =>
+      detectDealerSignalsFull({ sourceBlocks: blocksDisplaySafe, sourceIssues, vinScan: payload.vinScan ?? null, vin: payload.vin ?? null }),
+    [blocksDisplaySafe, sourceIssues, payload.vinScan, payload.vin],
   );
   const detectDealerSignalKindsRef = useRef(detectDealerSignalKinds);
   detectDealerSignalKindsRef.current = detectDealerSignalKinds;
@@ -5266,7 +5269,7 @@ export function OrderDetailWorkspace({
     [updateWs],
   );
 
-  /** «+ Extra» izvēlne: kurām bezmaksas sadaļām ir dati (aprēķina tikai atverot izvēlni). */
+  /** «+ Extra» izvēlne: kurām sadaļām ir dati - visi aizpildītie admin lauki (aprēķina tikai atverot izvēlni). */
   const getDealerExtraItems = useCallback(
     (selected: readonly DealerExtraKey[]): DealerExtraAvailability[] => {
       try {
@@ -5282,13 +5285,20 @@ export function OrderDetailWorkspace({
             citiAvoti: blocksDisplaySafe.citi_avoti,
             manualVendorBlocks: toPdfManualVendorBlocks(blocksDisplaySafe),
             manualLtabBlock: toPdfLtabManualBlock(blocksDisplaySafe.ltab, { csdd: blocksDisplaySafe.csdd }),
+            carfaxBlock: toPdfCarfaxBlock(blocksDisplaySafe.carfax),
+            tirgusForm: blocksDisplaySafe.tirgus,
+            listingAnalysis: blocksDisplaySafe.listing_analysis,
             pdfVisibility: DEALER_ONLY_PDF_VISIBILITY,
             pdfReportKind: "dealer",
             odometerAnomalyOverrides,
-            iriss: "",
-            apskatesPlāns: "",
-            tehniskoRiskuAnalize: "",
+            iriss: ws.iriss,
+            apskatesPlāns: ws.apskatesPlāns,
+            tehniskoRiskuAnalize: ws.tehniskoRiskuAnalize,
             cenasAtbilstiba: "",
+            internalComment: internalCommentDraft,
+            mileageComment: mileageCommentDraft,
+            incidentPhotoGroups: wsPersistRef.current.incidentPhotoGroups,
+            incidentPhotos: wsPersistRef.current.incidentPhotos,
           } as ClientReportPayload,
           selected,
         );
@@ -5297,7 +5307,16 @@ export function OrderDetailWorkspace({
         return [];
       }
     },
-    [payload, blocksDisplaySafe, odometerAnomalyOverrides],
+    [
+      payload,
+      blocksDisplaySafe,
+      odometerAnomalyOverrides,
+      ws.iriss,
+      ws.apskatesPlāns,
+      ws.tehniskoRiskuAnalize,
+      internalCommentDraft,
+      mileageCommentDraft,
+    ],
   );
 
   const closeReportPreview = useCallback(() => setReportPreview(null), []);

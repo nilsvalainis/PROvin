@@ -307,3 +307,4 @@ Ziņai: Andris. **Auto1 dokumentu dublikāti Autoparkā** (Nils 28.10): ~27 no 5
 2026-11-28 17:49 | Galvenais | Ziņai: visiem. CheckCar pilnā ielase (servisi, specifikācija, izsoles no lapas datiem) #1379 + audita info rindas atstarpes #1378.
 2026-11-28 23:10 | Galvenais | Ziņai: visiem. CheckThisReg uzdevums (makets C) #1383, Copilot avoti pēc noklusējuma Dīleris #1382, izsoļu arhīva PDF bez servisiem/specifikācijas #1381.
 2026-11-29 11:50 | Galvenais | Ziņai: visiem. Signāli pēc noklusējuma ieslēgti + sarkana poga ar skaitu (#1389), zaļš tonis (#1388), VIN SCAN aizveras pārslēdzot avotu (#1387).
+2026-11-29 12:16 | Galvenais | Ziņai: visiem. Atmaksas e-pastā signāli (#1391), +Extra visi aizpildītie lauki (#1392), signālu palete + īpašā statusa veidi (#1393).

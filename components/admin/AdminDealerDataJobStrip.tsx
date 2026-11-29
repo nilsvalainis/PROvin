@@ -19,6 +19,7 @@ import { ADMIN_B2B_BTN, AdminB2bActionLabel } from "@/components/admin/AdminB2bA
 import { AdminPdfLangSplitButton, type PdfLockLang } from "@/components/admin/AdminPdfLangSplitButton";
 import { AdminDealerSendDialog, type DealerSendBridge } from "@/components/admin/AdminDealerSendDialog";
 import { AdminDealerRefundDialog } from "@/components/admin/AdminDealerRefundDialog";
+import { dealerRefundSignalsSentNote } from "@/lib/admin-dealer-data-refund";
 import { AdminAuctionArchivePanel } from "@/components/admin/AdminAuctionArchive";
 import { AdminDealerShadowGateRow } from "@/components/admin/AdminDealerShadowGate";
 import { AdminDealerReviewCard, useDealerReviewScore } from "@/components/admin/AdminDealerReviewCard";
@@ -302,6 +303,7 @@ export function AdminDealerDataJobStrip({
         pdfLang={resolvedInitialLang}
         bridge={dealerSend}
         review={review}
+        signalsAlreadySentNote={dealerRefundSignalsSentNote(job?.refund)}
         onSent={(next, msg) => {
           if (next) setMarks(next);
           setNotice(msg);
@@ -327,6 +329,7 @@ export function AdminDealerDataJobStrip({
         vin={vin}
         customerEmail={(customerEmail ?? "").trim()}
         customerPhoneDigits={dealerSend?.customerPhoneDigits ?? null}
+        dealerSignals={dealerSend?.dealerSignals ?? null}
         onRefunded={onStripeRefunded}
       />
 
