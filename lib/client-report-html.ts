@@ -310,7 +310,11 @@ import {
   type DealerExtraKey,
   type DealerExtraSourceKey,
   DEALER_EXTRA_ADMIN_LABELS,
-  DEALER_EXTRA_KEYS,
+  DEALER_EXTRA_ANALYSIS_PDF_ICONS,
+  DEALER_EXTRA_ANALYSIS_PDF_TITLES,
+  DEALER_EXTRA_CSDD_BLOKI_KEY,
+  DEALER_EXTRA_MENU_KEYS,
+  dealerExtraGroupOf,
 } from "@/lib/dealer-pdf-extra";
 import {
   DEALER_SIGNALS_AUDIT_INFO,
@@ -2957,6 +2961,9 @@ function buildAvotuDatiSectionHtml(
   if (opts.extra) {
     const byKey: Record<DealerExtraSourceKey, string> = {
       csdd,
+      autodna,
+      carvertical,
+      carfax,
       ltab,
       cc_vin: ccVin,
       tjekbil,
@@ -4454,15 +4461,24 @@ export function buildReportHistoryTablesHtml(
     const extra = dealerExtraOf(p);
     if (extra.length === 0) return { mileageHtml: "", incidentsHtml: "" };
     const cv = dealerExtraCombinedVisibility(vis, extra);
-    // Tikai dīleris + izvēlētie bezmaksas avoti; maksas avoti un admin komentāri nekad.
-    const pX = payloadForPdfVisibility({ ...p, carfaxBlock: null }, cv);
+    // Tikai dīleris + izvēlētie avoti; admin komentāri / foto tikai, ja izvēlēti «+ Extra».
+    const pX = payloadForPdfVisibility(p, cv);
     const mileageHtml = cv.unifiedMileage
-      ? buildUnifiedMileageTableHtml({ ...pX, mileageComment: "" }, mileageOptsForVisibility(pX, cv))
+      ? buildUnifiedMileageTableHtml(
+          cv.mileageComment ? pX : { ...pX, mileageComment: "" },
+          mileageOptsForVisibility(pX, cv),
+        )
       : "";
     const incidentsHtml = cv.unifiedIncidents
       ? buildUnifiedIncidentsTableHtml(
-          { ...pX, internalComment: "", incidentPhotoGroups: [], incidentPhotos: [] },
+          {
+            ...pX,
+            internalComment: cv.incidentsSummary ? p.internalComment : "",
+            incidentPhotoGroups: cv.incidentPhotos ? p.incidentPhotoGroups : [],
+            incidentPhotos: cv.incidentPhotos ? p.incidentPhotos : [],
+          },
           cv,
+          cv.incidentPhotos ? incidentPhotoDataUrls : undefined,
         )
       : "";
     return { mileageHtml, incidentsHtml };
@@ -4559,6 +4575,55 @@ export function buildDealerSignalsHeroChipsHtml(
   return `<div class="pdf-dealer-chips" data-dealer-signal-chips="${escapeHtml(rows.map((r) => r.kind).join(","))}"><p class="pdf-dealer-chips__lbl">${escapeHtml(DEALER_SIGNALS_SECTION_TITLE[lang])}</p><div class="pdf-dealer-chips__row">${chips}</div><p class="pdf-dealer-chips__more"><a href="#dealer-signals">${escapeHtml(DEALER_SIGNALS_HERO_MORE[lang])}</a></p></div>`;
 }
 
+/** CSDD papildu bloki bez CSDD ķekša - CSDD sadaļa tik un tā drukājas (bloki ir tās daļa). */
+function srcExtraKeys(extra: readonly DealerExtraKey[]): DealerExtraKey[] {
+  return extra.includes(DEALER_EXTRA_CSDD_BLOKI_KEY) && !extra.includes("csdd") ? [...extra, "csdd"] : [...extra];
+}
+
+/**
+ * «+ Extra» - Ieteikumi un analīze (Nils 29.11): sludinājuma analīze un eksperta teksti ar tiem pašiem
+ * renderētājiem kā AUDITS PDF. Skaidra izvēle ir pārāka par dīlera noklusējumu (arī «Ieteikumi klātienes
+ * apskatei», kas dīlera PDF automātiski nedrukājas). Virsraksti vispārīgi, bez portālu logo.
+ */
+function buildDealerExtraAnalysisHtml(
+  p: ClientReportPayload,
+  extra: readonly DealerExtraKey[],
+  lang: ClientReportLang,
+  listingAnalysisPhotoDataUrls?: Map<string, string>,
+  sourceBlockPhotoDataUrls?: Map<string, string>,
+): string {
+  const has = (k: DealerExtraKey) => extra.includes(k);
+  const head = (html: string, k: keyof typeof DEALER_EXTRA_ANALYSIS_PDF_TITLES) =>
+    html
+      ? genericizeSectionHead(
+          html,
+          sectionIconPdfHtml(DEALER_EXTRA_ANALYSIS_PDF_ICONS[k]),
+          DEALER_EXTRA_ANALYSIS_PDF_TITLES[k][lang],
+        )
+      : "";
+  const listing = has("sludinajums")
+    ? buildListingAnalysisPriorityHtml(
+        { ...p, tirgusForm: p.tirgusForm ?? null },
+        { ...DEALER_ONLY_PDF_VISIBILITY, sludinajums: true },
+        listingAnalysisPhotoDataUrls,
+        sourceBlockPhotoDataUrls,
+      )
+    : "";
+  const expert = (k: "irissTechnicalRisks" | "irissInspection" | "irissSummary", raw: string, icon: SectionIconId) => {
+    if (!has(k)) return "";
+    const text = (k === "irissInspection" ? applyPaintGaugeStaticBlock(raw.trim()) : raw).trim();
+    return text ? head(buildExpertPdfSectionHtml(sectionIconPdfHtml(icon), DEALER_EXTRA_ANALYSIS_PDF_TITLES[k].lv, text), k) : "";
+  };
+  return [
+    head(listing, "sludinajums"),
+    expert("irissTechnicalRisks", p.tehniskoRiskuAnalize ?? "", "wrench"),
+    expert("irissInspection", p.apskatesPlāns ?? "", "car"),
+    expert("irissSummary", p.iriss ?? "", "fileSearch"),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 /** «EXTRA · Papildu dati» - dīlera PDF beigās (pirms kājenes). Tukšs, ja nekas nav izvēlēts vai nav datu. */
 function buildDealerExtraSectionHtml(
   rawPayload: ClientReportPayload,
@@ -4567,15 +4632,17 @@ function buildDealerExtraSectionHtml(
     ccVinPhotoDataUrls?: Map<string, string>;
     asvPhotoDataUrls?: Map<string, string>;
     sourceBlockPhotoDataUrls?: Map<string, string>;
+    incidentPhotoDataUrls?: Map<string, string>;
+    listingAnalysisPhotoDataUrls?: Map<string, string>;
   },
 ): string {
   const p = withAuctionPricesPayload(rawPayload);
   const extra = dealerExtraOf(p);
   if (extra.length === 0) return "";
-  const tables = buildReportHistoryTablesHtml(rawPayload);
+  const tables = buildReportHistoryTablesHtml(rawPayload, args.incidentPhotoDataUrls);
   const srcVis = dealerExtraSourcesOnlyVisibility(extra);
   const cv = dealerExtraCombinedVisibility(resolveReportDocVisibility(p), extra);
-  const pSrc = payloadForPdfVisibility({ ...p, carfaxBlock: null }, srcVis);
+  const pSrc = payloadForPdfVisibility(p, srcVis);
   const sourcesHtml = buildAvotuDatiSectionHtml(
     pSrc,
     srcVis,
@@ -4584,9 +4651,16 @@ function buildDealerExtraSectionHtml(
     args.asvPhotoDataUrls,
     args.sourceBlockPhotoDataUrls,
     args.lang,
-    { sparkVis: cv, extra: { keys: dealerExtraSourceKeys(extra), lang: args.lang } },
+    { sparkVis: cv, extra: { keys: dealerExtraSourceKeys(srcExtraKeys(extra)), lang: args.lang } },
   );
-  const parts = [tables.mileageHtml, tables.incidentsHtml, sourcesHtml].filter(Boolean);
+  const analysisHtml = buildDealerExtraAnalysisHtml(
+    p,
+    extra,
+    args.lang,
+    args.listingAnalysisPhotoDataUrls,
+    args.sourceBlockPhotoDataUrls,
+  );
+  const parts = [tables.mileageHtml, tables.incidentsHtml, sourcesHtml, analysisHtml].filter(Boolean);
   if (parts.length === 0) return "";
   const head = `<div class="pdf-page-flow-chunk pdf-dealer-extra-head" role="heading" aria-level="1">${sectionHeadBrand(
     sectionIconPdfHtml("layers"),
@@ -4603,17 +4677,37 @@ export function dealerExtraAvailability(
   rawPayload: ClientReportPayload,
   selected: readonly DealerExtraKey[] = [],
 ): DealerExtraAvailability[] {
-  const p = withAuctionPricesPayload({ ...rawPayload, pdfReportKind: "dealer", carfaxBlock: null });
+  const p = withAuctionPricesPayload({ ...rawPayload, pdfReportKind: "dealer" });
   const out: DealerExtraAvailability[] = [];
   const badgeCount = (html: string): number => {
     const m = html.match(/class="pdf-src-count-badge[^"]*">(\d+)/);
     return m ? Number(m[1]) : 0;
   };
-  for (const key of DEALER_EXTRA_KEYS) {
+  const sourceHtml = (keys: DealerExtraKey[]): string => {
+    const srcVis = dealerExtraSourcesOnlyVisibility(keys);
+    return buildAvotuDatiSectionHtml(
+      payloadForPdfVisibility(p, srcVis),
+      srcVis,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      "lv",
+      { extra: { keys: dealerExtraSourceKeys(srcExtraKeys(keys)), lang: "lv" } },
+    );
+  };
+  const textOf = (html: string | null | undefined) =>
+    adminRichHtmlToPdfSafeHtml(stripIrissBrandStamp(html ?? ""))
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .trim();
+  const tableSel = (key: DealerExtraKey) =>
+    normalizeDealerExtra([...selected.filter((k) => dealerExtraGroupOf(k) !== "tables"), key]);
+  for (const key of DEALER_EXTRA_MENU_KEYS) {
     let count = 0;
     let has = false;
     if (key === "unifiedMileage" || key === "unifiedIncidents") {
-      const sel = normalizeDealerExtra([...selected.filter((k) => k !== "unifiedMileage" && k !== "unifiedIncidents"), key]);
+      const sel = tableSel(key);
       const cv = dealerExtraCombinedVisibility(resolveReportDocVisibility(p), sel);
       const pX = payloadForPdfVisibility(p, cv);
       if (key === "unifiedMileage") {
@@ -4627,8 +4721,8 @@ export function dealerExtraAvailability(
               asvBlock: pX.asvBlock ?? null,
               manualVendorBlocks: pX.manualVendorBlocks,
               citiAvotiBlock: pX.citiAvoti ?? null,
-              tirgusForm: null,
-              listingUrl: null,
+              tirgusForm: pX.tirgusForm ?? null,
+              listingUrl: pX.listingUrl ?? null,
             },
             mileageOptsForVisibility(pX, cv),
           ),
@@ -4646,23 +4740,34 @@ export function dealerExtraAvailability(
           : 0;
       }
       has = count > 0;
+    } else if (key === "mileageComment") {
+      has = textOf(p.mileageComment).length > 0;
+    } else if (key === "incidentsSummary") {
+      has = textOf(p.internalComment).length > 0;
+    } else if (key === "incidentPhotos") {
+      count =
+        (p.incidentPhotos ?? []).length + (p.incidentPhotoGroups ?? []).reduce((n, g) => n + (g.photos?.length ?? 0), 0);
+      has = count > 0;
+    } else if (key === "irissTechnicalRisks") {
+      has = textOf(p.tehniskoRiskuAnalize).length > 0;
+    } else if (key === "irissInspection") {
+      has = textOf(p.apskatesPlāns).length > 0;
+    } else if (key === "irissSummary") {
+      has = textOf(p.iriss).length > 0;
+    } else if (key === "sludinajums") {
+      const la = p.listingAnalysis;
+      const photoN = (la?.photos?.length ?? 0) + (la?.photoGroups ?? []).reduce((n, g) => n + (g.photos?.length ?? 0), 0);
+      has = photoN > 0 || buildDealerExtraAnalysisHtml(p, ["sludinajums"], "lv").trim().length > 0;
+    } else if (key === DEALER_EXTRA_CSDD_BLOKI_KEY) {
+      // Bloki ir CSDD sadaļas daļa - pieejami, ja ar tiem CSDD sadaļa atšķiras.
+      const withBloki = sourceHtml([key]);
+      has = withBloki.trim().length > 0 && withBloki !== sourceHtml(["csdd"]);
     } else {
-      const sel: DealerExtraKey[] = [key];
-      const srcVis = dealerExtraSourcesOnlyVisibility(sel);
-      const html = buildAvotuDatiSectionHtml(
-        payloadForPdfVisibility(p, srcVis),
-        srcVis,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        "lv",
-        { extra: { keys: [key], lang: "lv" } },
-      );
+      const html = sourceHtml([key]);
       has = html.trim().length > 0;
       count = has ? badgeCount(html) : 0;
     }
-    if (has) out.push({ key, label: DEALER_EXTRA_ADMIN_LABELS[key], count });
+    if (has) out.push({ key, label: DEALER_EXTRA_ADMIN_LABELS[key], count, group: dealerExtraGroupOf(key) });
   }
   return out;
 }
@@ -4899,7 +5004,9 @@ export function buildClientReportDocumentHtml(args: {
     );
   }
   // Sludinājuma titulbilde paliek zem augšdaļas, ja augšā ir cita (izsoles) foto - dati nepazūd.
-  const coverPhotoHtml = topPhoto?.listingCoverId ? "" : buildPdfCoverPhotoHtml(p, listingAnalysisPhotoDataUrls);
+  // Dīlera PDF: sludinājuma titulbilde nekad (sludinājums var nonākt tikai «+ Extra» sadaļā).
+  const coverPhotoHtml =
+    dealerOnly || topPhoto?.listingCoverId ? "" : buildPdfCoverPhotoHtml(p, listingAnalysisPhotoDataUrls);
   if (coverPhotoHtml) lines.push(coverPhotoHtml);
 
   const aboutBlock = dealerOnly
@@ -4944,6 +5051,8 @@ export function buildClientReportDocumentHtml(args: {
       ccVinPhotoDataUrls,
       asvPhotoDataUrls,
       sourceBlockPhotoDataUrls,
+      incidentPhotoDataUrls,
+      listingAnalysisPhotoDataUrls,
     });
     if (extraHtml) lines.push(extraHtml);
   }

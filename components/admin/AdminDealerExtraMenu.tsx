@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  DEALER_EXTRA_GROUP_LABELS,
+  DEALER_EXTRA_GROUP_ORDER,
   formatDealerExtraCount,
   type DealerExtraAvailability,
   type DealerExtraKey,
 } from "@/lib/dealer-pdf-extra";
 
 /**
- * Dīlera PDF «+ Extra (N)» (Nils 26.11): bezmaksas avotu sadaļas dīlera PDF beigās.
- * Izvēle dzīvo tikai lapas stāvoklī - pasūtījumā netiek saglabāta. Sarakstā tikai sadaļas ar datiem.
+ * Dīlera PDF «+ Extra (N)» (Nils 26.11; 29.11 - visi aizpildītie admin lauki): sadaļas dīlera PDF beigās
+ * «Citi avoti» daļā. Izvēle dzīvo tikai lapas stāvoklī - pasūtījumā netiek saglabāta. Sarakstā tikai sadaļas
+ * ar datiem, grupās Avoti / Ieteikumi un analīze / Tabulas.
  */
 
 export function dealerExtraSelectedLabel(n: number): string {
@@ -34,27 +37,41 @@ export function DealerExtraList({
     size === "touch"
       ? "flex min-h-11 w-full cursor-pointer select-none items-center gap-3 px-3 text-[15px] font-medium text-[var(--color-apple-text)]"
       : "flex w-full cursor-pointer select-none items-center gap-2.5 px-3 py-1.5 text-[12px] font-medium text-[var(--color-apple-text)] hover:bg-black/[0.03]";
+  const renderRow = (it: DealerExtraAvailability) => {
+    const on = selected.includes(it.key);
+    return (
+      <label key={it.key} className={row} data-dealer-extra-opt={it.key}>
+        <input
+          type="checkbox"
+          className="h-4 w-4 shrink-0 rounded border-slate-300 text-[var(--color-provin-accent)]"
+          checked={on}
+          onChange={(e) => onToggle(it.key, e.target.checked)}
+        />
+        <span className="min-w-0 flex-1 truncate">{it.label}</span>
+        {it.count > 0 ? (
+          <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--color-provin-accent)]">
+            {formatDealerExtraCount(it.count)}
+          </span>
+        ) : null}
+      </label>
+    );
+  };
+  const groups = DEALER_EXTRA_GROUP_ORDER.map((g) => ({
+    g,
+    rows: items.filter((it) => (it.group ?? "sources") === g),
+  })).filter((x) => x.rows.length > 0);
+  const head =
+    size === "touch"
+      ? "px-3 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-wide text-[var(--color-provin-muted)]"
+      : "px-3 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-provin-muted)]";
   return (
     <div role="group" aria-label="Extra sadaļas">
-      {items.map((it) => {
-        const on = selected.includes(it.key);
-        return (
-          <label key={it.key} className={row} data-dealer-extra-opt={it.key}>
-            <input
-              type="checkbox"
-              className="h-4 w-4 shrink-0 rounded border-slate-300 text-[var(--color-provin-accent)]"
-              checked={on}
-              onChange={(e) => onToggle(it.key, e.target.checked)}
-            />
-            <span className="min-w-0 flex-1 truncate">{it.label}</span>
-            {it.count > 0 ? (
-              <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[var(--color-provin-accent)]">
-                {formatDealerExtraCount(it.count)}
-              </span>
-            ) : null}
-          </label>
-        );
-      })}
+      {groups.map(({ g, rows }) => (
+        <div key={g} data-dealer-extra-group={g}>
+          {groups.length > 1 ? <p className={head}>{DEALER_EXTRA_GROUP_LABELS[g]}</p> : null}
+          {rows.map(renderRow)}
+        </div>
+      ))}
     </div>
   );
 }
@@ -124,7 +141,7 @@ export function AdminDealerExtraMenu({
         <div
           role="dialog"
           aria-label="Extra sadaļas"
-          className="absolute bottom-[calc(100%+8px)] right-0 z-50 w-[300px] rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] py-2 shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
+          className="absolute bottom-[calc(100%+8px)] right-0 z-50 max-h-[70vh] w-[320px] overflow-y-auto rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] py-2 shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
         >
           <div className="flex items-baseline justify-between px-3 pb-1.5">
             <span className="text-[12px] font-semibold text-[var(--color-apple-text)]">Extra sadaļas</span>
