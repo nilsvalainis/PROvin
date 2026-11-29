@@ -400,6 +400,8 @@ export function MobileDealerOrderPanel({
         bridge={dealerSend}
         review={review}
         signalsAlreadySentNote={dealerRefundSignalsSentNote(job?.refund)}
+        refundedAt={job?.refund?.at ?? null}
+        onRefunded={c.onStripeRefunded}
         onSent={(next, msg) => {
           if (next) c.setMarks(next);
           c.setNotice(msg);

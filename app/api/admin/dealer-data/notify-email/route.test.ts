@@ -63,3 +63,25 @@ describe("notify-email signālu atzīme", () => {
     expect(h.upsert).not.toHaveBeenCalled();
   });
 });
+
+describe("notify-email: «datu nav / atcelts» B2C tikai pēc atmaksas (Nils 29.11)", () => {
+  it("cs_ bez atmaksas ieraksta -> 409 refund_not_done, e-pasts neaiziet", async () => {
+    h.job = { sessionId: "cs_x", vin: "V" };
+    for (const situation of ["no_data", "cancelled"]) {
+      const res = await POST(req({ situation }));
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as { error: string }).error).toBe("refund_not_done");
+    }
+    h.job = null;
+    expect((await POST(req({}))).status).toBe(409);
+    expect(h.sendMail).not.toHaveBeenCalled();
+  });
+
+  it("ar atmaksas ierakstu -> sūta; «Dati gatavi» un B2B nav skarti", async () => {
+    expect((await POST(req({}))).status).toBe(200);
+    h.job = null;
+    expect((await POST(req({ situation: "ready" }))).status).toBe(200);
+    expect((await POST(req({ sessionId: "manual_order_1" }))).status).toBe(200);
+    expect(h.sendMail).toHaveBeenCalledTimes(3);
+  });
+});

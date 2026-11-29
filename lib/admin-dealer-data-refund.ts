@@ -7,7 +7,7 @@
  */
 
 import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-i18n";
-import { dealerDataJobWaitsForUpstream, type DealerDataJob } from "@/lib/dealer-data-job-types";
+import { dealerDataJobWaitsForUpstream, type DealerDataJob, type DealerRefundRecord } from "@/lib/dealer-data-job-types";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 import { withDealerSignalsMessageBlock } from "@/lib/dealer-signals";
@@ -132,6 +132,8 @@ export function dealerStripeRefundErrorLv(code: string | null | undefined, detai
   switch (code) {
     case "already_refunded":
       return "Šis pasūtījums jau ir atmaksāts - otrreiz atmaksāt nevar.";
+    case "already_refunded_external":
+      return "Stripe atmaksa jau ir veikta (ārpus sistēmas) - otrreiz NEatmaksāja, ziņa NAV nosūtīta. Spied pogu vēlreiz, lai sūtītu tikai ziņu.";
     case "refund_in_progress":
       return "Atmaksa jau notiek (cits pieprasījums). Pagaidi minūti un atjauno lapu.";
     case "refund_failed":
@@ -157,6 +159,12 @@ export function dealerStripeRefundErrorLv(code: string | null | undefined, detai
       return "Izvēlies kanālu.";
     case "store_error":
       return "Neizdevās saglabāt stāvokli - atmaksa netika sākta. Mēģini vēlreiz.";
+    case "partially_refunded":
+      return "Stripe jau ir daļēja atmaksa - ziņa NAV nosūtīta. Pabeidz atmaksu Stripe pārvaldē.";
+    case "stripe_check_failed":
+      return "Neizdevās pārbaudīt Stripe atmaksas - atmaksa un ziņa NAV veiktas. Mēģini vēlreiz.";
+    case "refund_not_done":
+      return "Atmaksa vēl nav veikta - ziņu par atmaksu nesūta.";
     default:
       return code ? `Atmaksa neizdevās: ${code}` : "Atmaksa neizdevās.";
   }
@@ -302,4 +310,114 @@ export function dealerRefundSignalsSentNote(
   return refund?.signalsChannel === "whatsapp"
     ? "Signāli jau nosūtīti atmaksas WhatsApp ziņā"
     : "Signāli jau nosūtīti atmaksas e-pastā";
+}
+
+/**
+ * Stripe jau esošā atmaksa šim maksājumam (piem. Nils atmaksāja tieši Stripe pārvaldē).
+ * `amountRefundedCents` = charge.amount_refunded.
+ */
+export type StripeExistingRefund = {
+  amountRefundedCents: number;
+  refundId: string | null;
+  /** Pēdējās atmaksas laiks ISO (Stripe `created`). */
+  at: string | null;
+};
+
+export type StripeExistingRefundDecision =
+  | { kind: "none" }
+  | { kind: "full"; amountCents: number }
+  | { kind: "partial"; amountCents: number };
+
+/**
+ * Nils 29.11: atmaksa ārpus sistēmas jāatpazīst, nevis jāatmaksā vēlreiz.
+ * Pilna (>= pasūtījuma summa) - ierakstām job un sūtām tikai ziņu; daļēja - nekā nesūtām.
+ */
+export function decideStripeExistingRefund(
+  existing: StripeExistingRefund | null | undefined,
+  orderAmountCents: number,
+): StripeExistingRefundDecision {
+  const cents = existing?.amountRefundedCents ?? 0;
+  if (!(cents > 0)) return { kind: "none" };
+  return cents >= orderAmountCents ? { kind: "full", amountCents: cents } : { kind: "partial", amountCents: cents };
+}
+
+/** Job ieraksts Stripe pārvaldē (ārpus sistēmas) veiktai atmaksai. */
+export function externalStripeRefundRecord(
+  existing: StripeExistingRefund,
+  opts: { paymentIntentId: string; nowIso: string },
+): DealerRefundRecord {
+  return {
+    at: existing.at || opts.nowIso,
+    amountCents: existing.amountRefundedCents,
+    stripeRefundId: existing.refundId || `external_${opts.paymentIntentId}`,
+    by: "stripe_external",
+    reason: "stripe_external_refund",
+    kind: "stripe",
+  };
+}
+
+/** Situācijas, kuru tekstā teikts «atmaksājām» - B2C tās drīkst sūtīt tikai pēc atmaksas (Nils 29.11). */
+export function dealerSendSituationNeedsRefund(situation: string): boolean {
+  return situation === "no_data" || situation === "cancelled";
+}
+
+/** «Atmaksa jau veikta 29.11» (Rīgas laikā). */
+export function dealerRefundAlreadyDoneLabel(at: string | null | undefined): string {
+  const t = Date.parse((at ?? "").trim());
+  if (!Number.isFinite(t)) return "Atmaksa jau veikta";
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Riga", day: "2-digit", month: "2-digit" }).formatToParts(new Date(t));
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `Atmaksa jau veikta ${get("day")}.${get("month")}`;
+}
+
+/** Atmaksas GET atbilde (tikai lasa): ko sūtīšanas un atmaksas logi zina pirms pogas. */
+export type DealerRefundPrep = {
+  allowed: boolean;
+  reason?: string;
+  amountCents: number | null;
+  override: boolean;
+  /** Atmaksa jau veikta (job ieraksts vai Stripe) - poga tikai sūta ziņu. */
+  refunded: { at: string | null; amountCents: number; source: "job" | "stripe" } | null;
+};
+
+export type DealerSendRefundPlan =
+  /** «Dati gatavi» / arhīvs - atmaksa nav saistīta. */
+  | { kind: "none" }
+  /** B2C: poga «Atmaksāt X € un sūtīt» - Stripe atmaksa, ziņa tikai pēc veiksmes. */
+  | { kind: "refund_and_send"; amountCents: number; override: boolean }
+  /** B2C: atmaksa jau ir - tikai ziņa (caur atmaksas maršrutu, kas to pārbauda vēlreiz). */
+  | { kind: "send_only"; at: string | null; amountCents: number }
+  | { kind: "loading" }
+  /** B2C: atmaksa nav iespējama - ziņu par atmaksu nesūta. */
+  | { kind: "blocked"; message: string }
+  /** B2B: atmaksas loģika nemainīta - tikai brīdinājums, ja vēl nav atmaksāts. */
+  | { kind: "b2b"; refunded: boolean };
+
+/** Sūtīšanas logs «Datu nav (atmaksa)» / «Atcelts»: ko poga dara (Nils 29.11, incidents WDC1641221A079595). */
+export function planDealerSendRefund(opts: {
+  situation: string;
+  sessionId: string;
+  b2b: boolean;
+  /** B2B: job.refund ir (kredīts / atlikums). */
+  b2bRefunded: boolean;
+  prep: DealerRefundPrep | null;
+  prepError?: string | null;
+}): DealerSendRefundPlan {
+  if (!dealerSendSituationNeedsRefund(opts.situation)) return { kind: "none" };
+  if (opts.b2b || !opts.sessionId.startsWith("cs_")) return { kind: "b2b", refunded: opts.b2bRefunded };
+  if (opts.prepError) return { kind: "blocked", message: opts.prepError };
+  if (!opts.prep) return { kind: "loading" };
+  if (opts.prep.refunded) {
+    return { kind: "send_only", at: opts.prep.refunded.at, amountCents: opts.prep.refunded.amountCents };
+  }
+  if (!opts.prep.allowed || !(opts.prep.amountCents && opts.prep.amountCents > 0)) {
+    return { kind: "blocked", message: `${dealerStripeRefundErrorLv(opts.prep.reason)} Ziņu par atmaksu nesūta.` };
+  }
+  return { kind: "refund_and_send", amountCents: opts.prep.amountCents, override: opts.prep.override };
+}
+
+/** Sūtīšanas loga poga, kad tā atmaksā: «Atmaksāt 17,49 € un sūtīt». */
+export function dealerSendRefundButtonLabel(amountCents: number, channel: DealerRefundChannel): string {
+  const amount = formatEurFromCents(amountCents);
+  return channel === "whatsapp" ? `Atmaksāt ${amount} un atvērt WhatsApp` : `Atmaksāt ${amount} un sūtīt`;
 }
