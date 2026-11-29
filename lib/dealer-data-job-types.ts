@@ -115,6 +115,12 @@ export type DealerRefundRecord = {
   kind?: "stripe" | "credit" | "wallet";
   /** B2B maka atmaksas e-pasts nosūtīts (idempotence). */
   emailSentAt?: string;
+  /**
+   * «Signāli ārpus dīlera datiem» bija atmaksas ziņā (Nils 29.11): sūtīšanas logā «Datu nav (atmaksa)»
+   * signālu ķeksis tad noklusējumā izslēgts, lai klients nesaņem tos divreiz.
+   */
+  signalsSentAt?: string;
+  signalsChannel?: "email" | "whatsapp";
 };
 
 export type DealerRefundDecision =
@@ -760,8 +766,15 @@ function normalizeRefund(raw: unknown): DealerRefundRecord | null {
   const rec = normalizeRefundCore(raw);
   if (!rec) return null;
   // emailSentAt jāsaglabā arī nolasot - citādi „viens e-pasts uz atmaksu” aizsardzība nestrādā.
-  const sentAt = asStr((raw as Record<string, unknown>).emailSentAt, 40);
-  return sentAt ? { ...rec, emailSentAt: sentAt } : rec;
+  const r = raw as Record<string, unknown>;
+  const sentAt = asStr(r.emailSentAt, 40);
+  const signalsAt = asStr(r.signalsSentAt, 40);
+  const signalsChannel = r.signalsChannel === "email" || r.signalsChannel === "whatsapp" ? r.signalsChannel : null;
+  return {
+    ...rec,
+    ...(sentAt ? { emailSentAt: sentAt } : {}),
+    ...(signalsAt ? { signalsSentAt: signalsAt, ...(signalsChannel ? { signalsChannel } : {}) } : {}),
+  };
 }
 
 function normalizeRefundCore(raw: unknown): DealerRefundRecord | null {

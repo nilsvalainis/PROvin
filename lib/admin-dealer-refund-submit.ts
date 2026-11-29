@@ -16,6 +16,8 @@ export type DealerStripeRefundInput = {
   customerEmail: string;
   override?: boolean;
   confirmRecipientOverride?: boolean;
+  /** «Signāli tekstā» ieslēgts (bloks jau ir `text` - serveris to nemaina, tikai atzīmē). */
+  signalsIncluded?: boolean;
 };
 
 export type DealerStripeRefundOutcome =
@@ -49,6 +51,7 @@ export function buildDealerStripeRefundBody(input: DealerStripeRefundInput): Rec
     ...(input.channel === "email" ? { customerEmail: input.customerEmail.trim() } : {}),
     ...(input.override ? { override: true } : {}),
     ...(input.confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
+    ...(input.signalsIncluded ? { signalsIncluded: true } : {}),
   };
 }
 
