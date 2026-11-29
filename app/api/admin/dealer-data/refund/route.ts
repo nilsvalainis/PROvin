@@ -361,13 +361,25 @@ export async function POST(req: Request) {
       },
     });
     if (emailSent) {
+      const sentAt = new Date().toISOString();
       await upsertDealerDataJob(sessionId, {
         vin: vin ?? "",
-        refund: { ...record, emailSentAt: new Date().toISOString() },
+        refund: {
+          ...record,
+          emailSentAt: sentAt,
+          // Signāli bija Nila apstiprinātajā tekstā -> sūtīšanas logs tos otrreiz nepiedāvā (Nils 29.11).
+          ...(message.signalsIncluded ? { signalsSentAt: sentAt, signalsChannel: "email" as const } : {}),
+        },
       });
     } else {
       emailError = "send_failed";
     }
+  } else if (message.signalsIncluded) {
+    // WhatsApp: logs atver wa.me ar to pašu tekstu (ar signāliem).
+    await upsertDealerDataJob(sessionId, {
+      vin: vin ?? "",
+      refund: { ...record, signalsSentAt: new Date().toISOString(), signalsChannel: "whatsapp" },
+    });
   }
   // Klienta saziņas žurnāls: e-pasts (ja aizgāja) vai WhatsApp (logs atver wa.me ar to pašu tekstu).
   const marks =

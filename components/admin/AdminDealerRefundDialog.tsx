@@ -1,15 +1,28 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import { loadAdminMessageTemplatesDoc } from "@/components/admin/AdminDealerSendDialog";
-import { dealerStripeRefundButtonLabel, dealerStripeRefundErrorLv, type DealerRefundChannel } from "@/lib/admin-dealer-data-refund";
+import { dealerSignalsReportTranslate } from "@/components/admin/AdminDealerSignalsMenu";
+import {
+  dealerStripeRefundButtonLabel,
+  dealerStripeRefundErrorLv,
+  toggleDealerRefundSignalsInText,
+  type DealerRefundChannel,
+} from "@/lib/admin-dealer-data-refund";
 import { submitDealerStripeRefund } from "@/lib/admin-dealer-refund-submit";
 import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-i18n";
 import type { DealerDataJob } from "@/lib/dealer-data-job-types";
 import { buildDealerSendMessage, dealerSendWhatsappUrl } from "@/lib/dealer-send-message";
+import {
+  dealerSignalsMessageBlock,
+  dealerSignalsMissingTranslations,
+  dealerSignalsPdfRows,
+  type DealerSignalKind,
+  type DealerSignalsState,
+} from "@/lib/dealer-signals";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import type { OrderClientMarks } from "@/lib/order-client-marks";
 import { formatEurFromCents } from "@/lib/order-upsell";
@@ -38,6 +51,11 @@ type Props = {
   vin: string;
   customerEmail: string;
   customerPhoneDigits?: string | null;
+  /**
+   * Saglabātais «Signāli» stāvoklis (Nils 29.11): ieslēgtie signāli + PROVIN AUDITA saite tajā pašā
+   * atmaksas ziņā - klients saņem VIENU e-pastu. Bloks ir redzams un labojams tekstā.
+   */
+  dealerSignals?: DealerSignalsState | null;
   /** Pēc veiksmīgas atmaksas (pirms atgriešanās uz pasūtījumu sarakstu). */
   onRefunded: (job: DealerDataJob | null, marks: OrderClientMarks | null, notice: string) => void;
 };
@@ -56,7 +74,16 @@ const danger =
 /** Pasūtījumu saraksts - turp atgriežas pēc veiksmīgas atmaksas (kā pēc «Sūtīt klientam»). */
 export const DEALER_REFUND_DONE_HREF = "/admin/dashboard";
 
-export function AdminDealerRefundDialog({ open, onClose, sessionId, vin, customerEmail, customerPhoneDigits, onRefunded }: Props) {
+export function AdminDealerRefundDialog({
+  open,
+  onClose,
+  sessionId,
+  vin,
+  customerEmail,
+  customerPhoneDigits,
+  dealerSignals = null,
+  onRefunded,
+}: Props) {
   const [prep, setPrep] = useState<Prep | null>(null);
   const [prepErr, setPrepErr] = useState<string | null>(null);
   const [doc, setDoc] = useState<MessageTemplatesDoc | null>(null);
@@ -72,6 +99,10 @@ export function AdminDealerRefundDialog({ open, onClose, sessionId, vin, custome
   /** Atmaksa jau izdevās, bet e-pasts nē: poga sūta tikai e-pastu (naudu otrreiz neaiztiek). */
   const [refundedNoEmail, setRefundedNoEmail] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  // «Signāli tekstā (N)» - kā sūtīšanas logā «Datu nav (atmaksa)»; noklusējumā ieslēgts, ja ir signāli.
+  const signalsCount = useMemo(() => dealerSignalsPdfRows(dealerSignals, "lv").length, [dealerSignals]);
+  const [signalsInText, setSignalsInText] = useState(true);
+  const [signalsTr, setSignalsTr] = useState<Partial<Record<DealerSignalKind, string>> | null>(null);
 
   useLayoutEffect(() => {
     if (open && scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -85,6 +116,7 @@ export function AdminDealerRefundDialog({ open, onClose, sessionId, vin, custome
     setPreview(null);
     setEdited(false);
     setRefundedNoEmail(false);
+    setSignalsInText(true);
     setChannel("email");
     setEmail(customerEmail);
     void loadAdminMessageTemplatesDoc().then((d) => d && setDoc(d));
@@ -114,13 +146,54 @@ export function AdminDealerRefundDialog({ open, onClose, sessionId, vin, custome
   const amountCents = prep?.amountCents ?? null;
   const carVin = (prep?.vin || vin || "").trim();
 
+  // Labotā signālu teksta tulkojums klienta valodā (tas pats ceļš kā PDF / sūtīšanas logā).
+  const signalsMissingKey = useMemo(() => {
+    if (!open || signalsCount === 0 || lang === "lv") return "";
+    const missing = dealerSignalsMissingTranslations(dealerSignals, lang);
+    return Object.keys(missing).length > 0 ? JSON.stringify(missing) : "";
+  }, [open, signalsCount, dealerSignals, lang]);
+  useEffect(() => {
+    setSignalsTr(null);
+    if (!signalsMissingKey || lang === "lv") return;
+    let cancelled = false;
+    const missing = JSON.parse(signalsMissingKey) as Partial<Record<DealerSignalKind, string>>;
+    void dealerSignalsReportTranslate(sessionId)(lang, missing)
+      .then((tr) => {
+        if (!cancelled) setSignalsTr(tr);
+      })
+      .catch(() => {
+        /* standarta teksts klienta valodā */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [signalsMissingKey, lang, sessionId]);
+  const signalsBlockAll = signalsCount > 0 ? dealerSignalsMessageBlock(dealerSignals, lang, signalsTr) || null : null;
+  const signalsBlock = signalsInText ? signalsBlockAll : null;
+
   // Klienta valodā sagatavots teksts no veidnes; pārģenerē, kamēr Nils nav sācis labot.
   useEffect(() => {
     if (!open || !prep || edited) return;
-    const m = buildDealerSendMessage({ channel, situation: "no_data", b2b: false, vin: carVin, refundCents: amountCents, doc, lang });
+    const m = buildDealerSendMessage({
+      channel,
+      situation: "no_data",
+      b2b: false,
+      vin: carVin,
+      refundCents: amountCents,
+      doc,
+      lang,
+      signalsBlock,
+    });
     setSubject(m.subject ?? "");
     setText(m.text);
-  }, [open, prep, channel, lang, doc, carVin, amountCents, edited]);
+  }, [open, prep, channel, lang, doc, carVin, amountCents, edited, signalsBlock]);
+
+  /** Ķeksis: neizlabotam tekstam pārģenerē efekts; izlabotam - bloks ielikts/izņemts, labojumi paliek. */
+  const toggleSignals = (on: boolean) => {
+    setSignalsInText(on);
+    setPreview(null);
+    if (edited) setText((t) => toggleDealerRefundSignalsInText(t, signalsBlockAll, on));
+  };
 
   const busyClose = useModalBackdropClose(onClose, busy === null);
   useHoldAdminOverlayCover(open);
@@ -161,6 +234,8 @@ export function AdminDealerRefundDialog({ open, onClose, sessionId, vin, custome
     window.location.assign(DEALER_REFUND_DONE_HREF);
   };
 
+  const signalsIncluded = signalsInText && signalsCount > 0;
+
   /** Atmaksa jau veikta, e-pasts neaizgāja: sūta tikai e-pastu ar to pašu tekstu. */
   const resendEmail = async () => {
     if (busy) return;
@@ -171,7 +246,15 @@ export function AdminDealerRefundDialog({ open, onClose, sessionId, vin, custome
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, customerEmail: email.trim(), subject: subject.trim(), text: text.trim(), lang, situation: "no_data" }),
+        body: JSON.stringify({
+          sessionId,
+          customerEmail: email.trim(),
+          subject: subject.trim(),
+          text: text.trim(),
+          lang,
+          situation: "no_data",
+          ...(signalsIncluded ? { signalsIncluded: true } : {}),
+        }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; message?: string; to?: string; marks?: OrderClientMarks };
       if (!res.ok || !body.ok) {
@@ -196,7 +279,7 @@ export function AdminDealerRefundDialog({ open, onClose, sessionId, vin, custome
     const wa = channel === "whatsapp" ? openWindowSyncThen() : null;
     setBusy("refund");
     try {
-      const input = { sessionId, channel, subject, text, lang, customerEmail: email, override: prep.override };
+      const input = { sessionId, channel, subject, text, lang, customerEmail: email, override: prep.override, signalsIncluded };
       let r = await submitDealerStripeRefund(input);
       if (!r.ok && r.recipientMismatch && window.confirm(`${r.recipientMismatch.message}\n\nSūtīt uz ${r.recipientMismatch.requested}?`)) {
         r = await submitDealerStripeRefund({ ...input, confirmRecipientOverride: true });
@@ -356,6 +439,26 @@ export function AdminDealerRefundDialog({ open, onClose, sessionId, vin, custome
                     />
                   </div>
                 </div>
+              ) : null}
+
+              {signalsCount > 0 ? (
+                <label
+                  data-dealer-refund-signals
+                  className={`amx-card flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 max-md:min-h-[54px] max-md:items-center max-md:gap-3 max-md:px-3.5 ${
+                    signalsInText ? "border-slate-900" : "border-slate-200"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 max-md:mt-0 max-md:h-[22px] max-md:w-[22px] max-md:accent-[var(--amx-acc)]"
+                    checked={signalsInText}
+                    disabled={busy !== null || refundedNoEmail}
+                    onChange={(e) => toggleSignals(e.target.checked)}
+                  />
+                  <div className="amx-tx text-[12.5px] font-medium text-slate-900 max-md:text-[15px]">
+                    Signāli tekstā ({signalsCount})
+                  </div>
+                </label>
               ) : null}
 
               <div>

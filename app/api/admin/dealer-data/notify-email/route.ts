@@ -15,6 +15,7 @@ import { isB2bDealerReadyEmailOrder } from "@/lib/dealer-data-client-email";
 import { trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
 import { dealerSendRecordFromInput, isDealerSendSituation } from "@/lib/order-client-marks";
 import { recordDealerSendOnServer } from "@/lib/order-client-marks-store";
+import { readDealerDataJob, upsertDealerDataJob } from "@/lib/dealer-data-job-store";
 import { dealerSendRecipientErrorBody, resolveDealerSendRecipient } from "@/lib/dealer-send-recipient";
 
 export const runtime = "nodejs";
@@ -102,6 +103,17 @@ export async function POST(req: Request) {
   });
   if (!emailSent) {
     return NextResponse.json({ error: "email_failed" }, { status: 502 });
+  }
+  // Atmaksa jau veikta, e-pasts aiziet atkārtoti (vai «Datu nav» ar signāliem): atzīmē, ka signāli
+  // klientam aizgāja, lai tos nesūta otrreiz (Nils 29.11). Tikai esošai atmaksai - jaunu ierakstu neveido.
+  if (o.signalsIncluded === true && situation === "no_data") {
+    const job = await readDealerDataJob(sessionId);
+    if (job?.refund && !job.refund.signalsSentAt) {
+      await upsertDealerDataJob(sessionId, {
+        vin: job.vin,
+        refund: { ...job.refund, signalsSentAt: new Date().toISOString(), signalsChannel: "email" },
+      });
+    }
   }
   // Sūtīšanas vēsture pasūtījumā (bez e-pasta adreses): laiks, veids, kanāls.
   const marks = await recordDealerSendOnServer(

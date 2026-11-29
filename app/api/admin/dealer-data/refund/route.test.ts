@@ -191,3 +191,51 @@ describe("POST /api/admin/dealer-data/refund (Stripe, atmaksas logs)", () => {
     expect(h.recordSend.mock.calls[0]![1]).toMatchObject({ channel: "whatsapp", situation: "no_data" });
   });
 });
+
+describe("Signāli atmaksas e-pastā (Nils 29.11)", () => {
+  const SIG_TEXT =
+    "Labdien!\n\nNila labots teksts par atmaksu.\n\nLai gan dīlera dati nav pieejami, citos datos par šo auto redzami šādi signāli:\n- Negadījumi: x\n\nJa auto vēl plānojat pirkt, varam sagatavot pilno PROVIN AUDITU: https://www.provin.lv/lv?plan=audits\n\nAr cieņu,\nPROVIN.LV";
+
+  it("ieslēgts: aiziet tieši apstiprinātais teksts ar signāliem (serveris neko nepievieno), atzīme ierakstā", async () => {
+    const res = await POST(req({ ...EDITED, text: SIG_TEXT, signalsIncluded: true }));
+    expect(res.status).toBe(200);
+    expect(h.sendMail).toHaveBeenCalledTimes(1);
+    const mail = h.sendMail.mock.calls[0]![0] as { text: string };
+    expect(mail.text).toBe(SIG_TEXT);
+    const job = h.jobs.get(SID) as DealerDataJob;
+    expect(job.refund?.signalsSentAt).toBeTruthy();
+    expect(job.refund?.signalsChannel).toBe("email");
+  });
+
+  it("izslēgts: signālu atzīmes nav, teksts bez signāliem nemainīts", async () => {
+    const res = await POST(req(EDITED));
+    expect(res.status).toBe(200);
+    const mail = h.sendMail.mock.calls[0]![0] as { text: string };
+    expect(mail.text).toBe(EDITED.text);
+    expect((h.jobs.get(SID) as DealerDataJob).refund?.signalsSentAt).toBeUndefined();
+  });
+
+  it("Stripe kļūda ar signāliem -> nav e-pasta, nav atzīmes", async () => {
+    h.refundsCreate.mockRejectedValue(new Error("card_declined"));
+    const res = await POST(req({ ...EDITED, text: SIG_TEXT, signalsIncluded: true }));
+    expect(res.status).toBe(502);
+    expect(h.sendMail).not.toHaveBeenCalled();
+    expect((h.jobs.get(SID) as DealerDataJob).refund).toBeUndefined();
+  });
+
+  it("e-pasts neaizgāja -> signāli nav atzīmēti kā nosūtīti", async () => {
+    h.sendMail.mockResolvedValue(false);
+    const res = await POST(req({ ...EDITED, text: SIG_TEXT, signalsIncluded: true }));
+    expect(res.status).toBe(200);
+    const job = h.jobs.get(SID) as DealerDataJob;
+    expect(job.refund).toBeTruthy();
+    expect(job.refund?.signalsSentAt).toBeUndefined();
+  });
+
+  it("WhatsApp ar signāliem -> atzīme ar kanālu whatsapp", async () => {
+    const res = await POST(req({ ...EDITED, channel: "whatsapp", subject: "", text: SIG_TEXT, signalsIncluded: true }));
+    expect(res.status).toBe(200);
+    expect(h.sendMail).not.toHaveBeenCalled();
+    expect((h.jobs.get(SID) as DealerDataJob).refund?.signalsChannel).toBe("whatsapp");
+  });
+});

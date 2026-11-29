@@ -39,6 +39,7 @@ import {
   useDealerDataJobControls,
 } from "@/components/admin/useDealerDataJobControls";
 import { AdminDealerRefundDialog } from "@/components/admin/AdminDealerRefundDialog";
+import { dealerRefundSignalsSentNote } from "@/lib/admin-dealer-data-refund";
 import { AdminDealerExtLinks } from "@/components/admin/AdminDealerExtLinks";
 import { AdminCheckThisRegChip } from "@/components/admin/AdminCheckThisRegChip";
 import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
@@ -383,6 +384,7 @@ export function MobileDealerOrderPanel({
         vin={c.vin}
         customerEmail={(customerEmail ?? "").trim()}
         customerPhoneDigits={dealerSend?.customerPhoneDigits ?? null}
+        dealerSignals={dealerSend?.dealerSignals ?? null}
         onRefunded={c.onStripeRefunded}
       />
       <AdminDealerSendDialog
@@ -397,6 +399,7 @@ export function MobileDealerOrderPanel({
         pdfLang={pdfLang}
         bridge={dealerSend}
         review={review}
+        signalsAlreadySentNote={dealerRefundSignalsSentNote(job?.refund)}
         onSent={(next, msg) => {
           if (next) c.setMarks(next);
           c.setNotice(msg);

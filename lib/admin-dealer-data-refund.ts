@@ -10,6 +10,7 @@ import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-
 import { dealerDataJobWaitsForUpstream, type DealerDataJob } from "@/lib/dealer-data-job-types";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
+import { withDealerSignalsMessageBlock } from "@/lib/dealer-signals";
 
 export type DealerRefundActionKind = "stripe" | "wallet" | "credit";
 
@@ -72,6 +73,11 @@ export type DealerStripeRefundMessage = {
   subject: string;
   text: string;
   lang: ClientReportLang;
+  /**
+   * Logā bija ieslēgts «Signāli tekstā» (Nils 29.11). Serveris tekstu NEMAINA - tikai atzīmē
+   * atmaksas ierakstā, ka signāli aizgāja, lai sūtīšanas logs tos otrreiz nepiedāvā.
+   */
+  signalsIncluded?: true;
 };
 
 export const DEALER_REFUND_SUBJECT_MAX = 180;
@@ -94,7 +100,16 @@ export function parseDealerStripeRefundMessage(
   if (channel === "email" && !subject) return { ok: false, error: "subject_required" };
   const rawLang = String(o.lang ?? "").trim().toLowerCase();
   const lang = (CLIENT_REPORT_LANGS as readonly string[]).includes(rawLang) ? (rawLang as ClientReportLang) : "lv";
-  return { ok: true, message: { channel, subject: channel === "email" ? subject : "", text, lang } };
+  return {
+    ok: true,
+    message: {
+      channel,
+      subject: channel === "email" ? subject : "",
+      text,
+      lang,
+      ...(o.signalsIncluded === true ? { signalsIncluded: true as const } : {}),
+    },
+  };
 }
 
 /** LV e-pasta fakti (summa uz karti, 1-7 dienas bankā) - kā agrāk atmaksas e-pastā; citās valodās nav. */
@@ -262,4 +277,29 @@ export function dealerRefundEmailAlreadySentPrompt(refund: { emailSentAt?: strin
     ? at
     : d.toLocaleString("lv-LV", { timeZone: "Europe/Riga", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   return `E-pasts par šo atmaksu jau nosūtīts (${when}). Sūtīt vēlreiz?`;
+}
+
+/**
+ * «Signāli tekstā» ķeksis atmaksas logā (Nils 29.11): ieslēdzot bloks ielikts pirms PROVIN AUDITA
+ * rindkopas (kā sūtīšanas logā), izslēdzot - izņemts. Nila labojumi pārējā tekstā paliek.
+ */
+export function toggleDealerRefundSignalsInText(text: string, block: string | null | undefined, on: boolean): string {
+  const b = (block ?? "").trim();
+  if (!b) return text;
+  if (on) return withDealerSignalsMessageBlock(text, b);
+  if (!text.includes(b)) return text;
+  return text
+    .replace(b, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Piezīme sūtīšanas logā «Datu nav (atmaksa)», ja signāli jau aizgāja atmaksas ziņā. */
+export function dealerRefundSignalsSentNote(
+  refund: { signalsSentAt?: string; signalsChannel?: DealerRefundChannel } | null | undefined,
+): string | null {
+  if (!(refund?.signalsSentAt ?? "").trim()) return null;
+  return refund?.signalsChannel === "whatsapp"
+    ? "Signāli jau nosūtīti atmaksas WhatsApp ziņā"
+    : "Signāli jau nosūtīti atmaksas e-pastā";
 }

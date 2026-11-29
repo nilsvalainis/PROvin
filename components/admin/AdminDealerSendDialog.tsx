@@ -128,6 +128,11 @@ type Props = {
   shadow?: DealerSendShadow | null;
   /** «Atsauksmes iespēja»: tikai indikators pie ķekša (ķeksis pats neieslēdzas). */
   review?: DealerReviewScore | null;
+  /**
+   * Signāli jau aizgāja atmaksas ziņā (`dealerRefundSignalsSentNote(job.refund)`, Nils 29.11):
+   * «Signāli tekstā» noklusējumā izslēgts + piezīme, lai klients tos nesaņem divreiz.
+   */
+  signalsAlreadySentNote?: string | null;
 };
 
 const seg = clientSendSegClass;
@@ -167,6 +172,7 @@ export function AdminDealerSendDialog({
   onSent,
   shadow = null,
   review = null,
+  signalsAlreadySentNote = null,
 }: Props) {
   const [channel, setChannel] = useState<DealerSendChannel>("email");
   const [situation, setSituation] = useState<DealerSendMode>(defaultSituation);
@@ -177,7 +183,7 @@ export function AdminDealerSendDialog({
   // «Datu nav (atmaksa)»: signāli ziņā (Nils 28.11) - ķeksis redzams, ja sadaļa ieslēgta un ir ķeksēts signāls.
   const signalsState = bridge?.dealerSignals ?? null;
   const signalsCount = useMemo(() => dealerSignalsPdfRows(signalsState, "lv").length, [signalsState]);
-  const [signalsInText, setSignalsInText] = useState(true);
+  const [signalsInText, setSignalsInText] = useState(!signalsAlreadySentNote);
   const [signalsTr, setSignalsTr] = useState<Partial<Record<DealerSignalKind, string>> | null>(null);
   const signalsBlockFor = (sit: DealerSendMode): string | null =>
     sit === "no_data" && signalsInText && signalsCount > 0 ? dealerSignalsMessageBlock(signalsState, pdfLang, signalsTr) || null : null;
@@ -230,9 +236,9 @@ export function AdminDealerSendDialog({
     setPreviewIds([]);
     setManualSources([]);
     setShowPrices(false);
-    setSignalsInText(true);
+    setSignalsInText(!signalsAlreadySentNote);
     void loadAdminMessageTemplatesDoc().then((d) => d && setDoc(d));
-  }, [open, defaultSituation]);
+  }, [open, defaultSituation, signalsAlreadySentNote]);
 
   // Ēnu režīms: atverot formu - pārbaude vēlreiz ar jaunāko melnrakstu (tikai spriedums).
   const shadowRef = useRef(shadow);
@@ -566,6 +572,7 @@ export function AdminDealerSendDialog({
             lang: pdfLang,
             ...(confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
             ...sendFlags(),
+            ...(signalsBlock ? { signalsIncluded: true } : {}),
           }),
         });
         return { res, body: (await res.json().catch(() => ({}))) as NotifyBody };
@@ -738,8 +745,15 @@ export function AdminDealerSendDialog({
                 disabled={busy !== null}
                 onChange={(e) => setSignalsInText(e.target.checked)}
               />
-              <div className="amx-tx text-[12.5px] font-medium text-slate-900 max-md:text-[15px]">
-                Signāli tekstā ({signalsCount})
+              <div>
+                <div className="amx-tx text-[12.5px] font-medium text-slate-900 max-md:text-[15px]">
+                  Signāli tekstā ({signalsCount})
+                </div>
+                {signalsAlreadySentNote ? (
+                  <div data-dealer-send-signals-sent className="amx-mut text-[11px] text-slate-500 max-md:text-[12.5px]">
+                    {signalsAlreadySentNote}
+                  </div>
+                ) : null}
               </div>
             </label>
           ) : null}
