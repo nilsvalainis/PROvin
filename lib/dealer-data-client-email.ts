@@ -99,9 +99,9 @@ export function buildDealerCancelledEmailDraft(
     text: [
       "Labdien!",
       "",
-      `Atcēlām Jūsu oficiālā dīlera datu pasūtījumu un atmaksājām ${amount} pilnā apmērā uz karti, ar kuru maksājāt.`,
+      `Jūsu oficiālā dīlera datu pasūtījums ir atcelts, un maksājums (${amount}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.`,
       "",
-      "Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.",
+      "Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.",
       "",
       "Ja vēlaties pasūtīt atkārtoti, atbildiet uz šo e-pastu.",
       "",
