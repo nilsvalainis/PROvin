@@ -12,12 +12,15 @@ import {
   type DealerSignalItem,
   type DealerSignalKind,
   type DealerSignalsState,
+  type DealerSignalStatusVariant,
   type DealerSignalTone,
 } from "@/lib/dealer-signals-persist";
 
 export {
   DEALER_SIGNAL_KINDS,
+  DEALER_SIGNAL_STATUS_VARIANTS,
   DEALER_SIGNAL_TONES,
+  type DealerSignalStatusVariant,
   type DealerSignalTone,
   type DealerSignalItem,
   type DealerSignalKind,
@@ -41,10 +44,10 @@ export const DEALER_SIGNAL_TITLES: Record<DealerSignalKind, L4> = {
     de: "Abweichung beim Kilometerstand",
   },
   special_status: {
-    lv: "Īpašs statuss",
-    en: "Special status",
-    ru: "Особый статус",
-    de: "Sonderstatus",
+    lv: "Īpaša statusa ieraksts",
+    en: "Special status record",
+    ru: "Запись об особом статусе",
+    de: "Eintrag zu einem Sonderstatus",
   },
   incidents: {
     lv: "Negadījumu un bojājumu ieraksti",
@@ -92,10 +95,10 @@ export const DEALER_SIGNAL_DEFAULT_TEXTS: Record<DealerSignalKind, L4> = {
     de: "Mögliche Korrektur des Kilometerzählers",
   },
   special_status: {
-    lv: "Vēsturē ir ieraksts par totālo bojāeju vai īpašu statusu",
-    en: "The history includes a total loss or special status record",
-    ru: "В истории есть запись о полной гибели или особом статусе",
-    de: "Die Historie enthält einen Eintrag zu Totalschaden oder Sonderstatus",
+    lv: "Vēsturē ir īpaša statusa ieraksts (veids nav norādīts)",
+    en: "The history includes a special status record (type not specified)",
+    ru: "В истории есть запись об особом статусе (тип не указан)",
+    de: "Die Historie enthält einen Eintrag zu einem Sonderstatus (Art nicht angegeben)",
   },
   incidents: {
     lv: "Par šo auto pieejami negadījumu vai bojājumu ieraksti",
@@ -135,6 +138,150 @@ export const DEALER_SIGNAL_DEFAULT_TEXTS: Record<DealerSignalKind, L4> = {
   },
 };
 
+/**
+ * Īpašā statusa veidi (Nils 29.11): «īpašs statuss var būt totāla bojāeja, līzings, taksometrs utt., tie nav vienādi smagi».
+ * Nosaukums, teksts un noklusētā krāsa pēc avota datos nosauktā veida; nezināms - `special_status` noklusējums (oranžs).
+ */
+export const DEALER_SIGNAL_STATUS_TITLES: Record<DealerSignalStatusVariant, L4> = {
+  total_loss: {
+    lv: "Totālās bojāejas ieraksts",
+    en: "Total loss record",
+    ru: "Запись о полной гибели",
+    de: "Eintrag zu einem Totalschaden",
+  },
+  rebuilt: {
+    lv: "Atjaunots pēc bojāejas",
+    en: "Rebuilt after total loss",
+    ru: "Восстановлен после полной гибели",
+    de: "Nach Totalschaden wiederaufgebaut",
+  },
+  flood: {
+    lv: "Plūdu bojājuma ieraksts",
+    en: "Flood damage record",
+    ru: "Запись о повреждении от наводнения",
+    de: "Eintrag zu einem Hochwasserschaden",
+  },
+  theft: {
+    lv: "Zādzības ieraksts",
+    en: "Theft record",
+    ru: "Запись об угоне",
+    de: "Eintrag zu einem Diebstahl",
+  },
+  commercial: {
+    lv: "Komerciālas izmantošanas ieraksts",
+    en: "Commercial use record",
+    ru: "Запись о коммерческом использовании",
+    de: "Eintrag zu gewerblicher Nutzung",
+  },
+  other: DEALER_SIGNAL_TITLES.special_status,
+  unknown: DEALER_SIGNAL_TITLES.special_status,
+  leasing: {
+    lv: "Līzinga ieraksts",
+    en: "Leasing record",
+    ru: "Запись о лизинге",
+    de: "Leasing-Eintrag",
+  },
+  lien: {
+    lv: "Ķīlas ieraksts",
+    en: "Lien record",
+    ru: "Запись о залоге",
+    de: "Eintrag zu einem Pfandrecht",
+  },
+};
+
+export const DEALER_SIGNAL_STATUS_TEXTS: Record<DealerSignalStatusVariant, L4> = {
+  total_loss: {
+    lv: "Vēsturē ir ieraksts par totālo bojāeju",
+    en: "The history includes a total loss record",
+    ru: "В истории есть запись о полной гибели",
+    de: "Die Historie enthält einen Eintrag zu einem Totalschaden",
+  },
+  rebuilt: {
+    lv: "Vēsturē ir ieraksts, ka auto atjaunots pēc bojāejas",
+    en: "The history shows the car was rebuilt after a total loss",
+    ru: "В истории есть запись о восстановлении автомобиля после полной гибели",
+    de: "Laut Historie wurde das Fahrzeug nach einem Totalschaden wiederaufgebaut",
+  },
+  flood: {
+    lv: "Vēsturē ir ieraksts par plūdu vai ūdens bojājumu",
+    en: "The history includes a flood or water damage record",
+    ru: "В истории есть запись о повреждении от наводнения или воды",
+    de: "Die Historie enthält einen Eintrag zu einem Hochwasser- oder Wasserschaden",
+  },
+  theft: {
+    lv: "Vēsturē ir ieraksts par zādzību",
+    en: "The history includes a theft record",
+    ru: "В истории есть запись об угоне",
+    de: "Die Historie enthält einen Eintrag zu einem Diebstahl",
+  },
+  commercial: {
+    lv: "Vēsturē ir komerciālas izmantošanas ieraksts (piem. taksometrs, noma)",
+    en: "The history includes a commercial use record (e.g. taxi, rental)",
+    ru: "В истории есть запись о коммерческом использовании (например, такси, прокат)",
+    de: "Die Historie enthält einen Eintrag zu gewerblicher Nutzung (z. B. Taxi, Vermietung)",
+  },
+  other: {
+    lv: "Vēsturē ir īpaša statusa ieraksts",
+    en: "The history includes a special status record",
+    ru: "В истории есть запись об особом статусе",
+    de: "Die Historie enthält einen Eintrag zu einem Sonderstatus",
+  },
+  unknown: DEALER_SIGNAL_DEFAULT_TEXTS.special_status,
+  leasing: {
+    lv: "Vēsturē ir līzinga ieraksts",
+    en: "The history includes a leasing record",
+    ru: "В истории есть запись о лизинге",
+    de: "Die Historie enthält einen Leasing-Eintrag",
+  },
+  lien: {
+    lv: "Vēsturē ir ķīlas vai apgrūtinājuma ieraksts",
+    en: "The history includes a lien or encumbrance record",
+    ru: "В истории есть запись о залоге или обременении",
+    de: "Die Historie enthält einen Eintrag zu einem Pfandrecht oder einer Belastung",
+  },
+};
+
+/** Noklusētā krāsa pēc statusa veida: bojāeja / plūdi / atjaunots / zādzība - sarkans; līzings / ķīla - zils; pārējie - oranžs. */
+export const DEALER_SIGNAL_STATUS_TONES: Record<DealerSignalStatusVariant, DealerSignalTone> = {
+  total_loss: "red",
+  rebuilt: "red",
+  flood: "red",
+  theft: "red",
+  commercial: "orange",
+  other: "orange",
+  unknown: "orange",
+  leasing: "blue",
+  lien: "blue",
+};
+
+/** Agrākais (līdz 29.11) vispārīgais LV teksts - saglabātajos ierakstos nav admina labojums. */
+const LEGACY_SPECIAL_STATUS_TEXT_LV = "Vēsturē ir ieraksts par totālo bojāeju vai īpašu statusu";
+
+type VariantItem = Pick<DealerSignalItem, "kind"> & { variant?: DealerSignalStatusVariant };
+
+function itemVariant(item: VariantItem): DealerSignalStatusVariant | null {
+  return item.kind === "special_status" && item.variant ? item.variant : null;
+}
+
+/** Signāla nosaukums klienta valodā (īpašajam statusam - pēc veida). */
+export function dealerSignalTitle(item: VariantItem, lang: ClientReportLang): string {
+  const v = itemVariant(item);
+  return v ? DEALER_SIGNAL_STATUS_TITLES[v][lang] : DEALER_SIGNAL_TITLES[item.kind][lang];
+}
+
+/** Standarta secinājums klienta valodā (īpašajam statusam - pēc veida). */
+export function dealerSignalDefaultText(item: VariantItem, lang: ClientReportLang): string {
+  const v = itemVariant(item);
+  return v ? DEALER_SIGNAL_STATUS_TEXTS[v][lang] : DEALER_SIGNAL_DEFAULT_TEXTS[item.kind][lang];
+}
+
+/** Visi LV standarta teksti šim tipam (arī citu veidu un agrākais) - tie nav admina labojums. */
+export function isDealerSignalStandardText(kind: DealerSignalKind, text: string): boolean {
+  if (text === DEALER_SIGNAL_DEFAULT_TEXTS[kind].lv) return true;
+  if (kind !== "special_status") return false;
+  return text === LEGACY_SPECIAL_STATUS_TEXT_LV || Object.values(DEALER_SIGNAL_STATUS_TEXTS).some((t) => t.lv === text);
+}
+
 /** 1. lapas žetonu rinda (Nils 28.11, makets B): norāde uz pilno sadaļu. */
 export const DEALER_SIGNALS_HERO_MORE: L4 = {
   lv: "Sīkāk sadaļā «Signāli ārpus dīlera datiem»",
@@ -143,34 +290,50 @@ export const DEALER_SIGNALS_HERO_MORE: L4 = {
   de: "Details im Abschnitt „Signale außerhalb der Händlerdaten“",
 };
 
-/** Sarkanā rinda (kā PDF sarkanie brīdinājumi). */
-export const DEALER_SIGNAL_ALERT_KINDS: ReadonlySet<DealerSignalKind> = new Set<DealerSignalKind>([
-  "mileage_mismatch",
-  "special_status",
-]);
+/** Sarkanā rinda pēc noklusējuma (Nils 29.11): nobraukuma nesakritība, negadījumi / bojājumi. Īpašais statuss - pēc veida. */
+export const DEALER_SIGNAL_ALERT_KINDS: ReadonlySet<DealerSignalKind> = new Set<DealerSignalKind>(["mileage_mismatch", "incidents"]);
 
 export function isDealerSignalAlert(kind: DealerSignalKind): boolean {
   return DEALER_SIGNAL_ALERT_KINDS.has(kind);
 }
 
-/** Zaļā rinda pēc noklusējuma (Nils 29.11, agrāk arhīva foto oranžs): arhīva un izsoļu fotogrāfijas / izsoļu portālu dati. */
-export const DEALER_SIGNAL_GREEN_KINDS: ReadonlySet<DealerSignalKind> = new Set<DealerSignalKind>(["archive_photos", "auction_photos"]);
+/** Zaļā rinda pēc noklusējuma (Nils 29.11): izsoļu un arhīva fotogrāfijas, papildu vēstures ieraksti. */
+export const DEALER_SIGNAL_GREEN_KINDS: ReadonlySet<DealerSignalKind> = new Set<DealerSignalKind>([
+  "archive_photos",
+  "auction_photos",
+  "extra_history",
+]);
 
-/** Noklusētā krāsa pēc tipa (vecie ieraksti bez `tone`). */
-export function dealerSignalDefaultTone(kind: DealerSignalKind): DealerSignalTone {
-  if (isDealerSignalAlert(kind)) return "red";
-  return DEALER_SIGNAL_GREEN_KINDS.has(kind) ? "green" : "neutral";
+/** Noklusējuma krāsas pēc tipa (Nils 29.11, makets v3). */
+const DEFAULT_TONE_BY_KIND: Record<DealerSignalKind, DealerSignalTone> = {
+  mileage_mismatch: "red",
+  special_status: DEALER_SIGNAL_STATUS_TONES.unknown,
+  incidents: "red",
+  us_history: "orange",
+  auction_photos: "green",
+  archive_photos: "green",
+  foreign_registry: "blue",
+  extra_history: "green",
+};
+
+/** Noklusētā krāsa pēc tipa (un īpašajam statusam - pēc veida). Vecie ieraksti bez `tone` arī. */
+export function dealerSignalDefaultTone(kind: DealerSignalKind, variant?: DealerSignalStatusVariant | null): DealerSignalTone {
+  if (kind === "special_status" && variant) return DEALER_SIGNAL_STATUS_TONES[variant];
+  return DEFAULT_TONE_BY_KIND[kind];
 }
 
-/** Krāsa: admina izvēlētā vai noklusējums pēc tipa. */
-export function dealerSignalTone(item: Pick<DealerSignalItem, "kind" | "tone">): DealerSignalTone {
-  return item.tone && (DEALER_SIGNAL_TONES as readonly string[]).includes(item.tone) ? item.tone : dealerSignalDefaultTone(item.kind);
+/** Krāsa: admina izvēlētā vai noklusējums pēc tipa / veida. */
+export function dealerSignalTone(item: Pick<DealerSignalItem, "kind" | "tone" | "variant">): DealerSignalTone {
+  return item.tone && (DEALER_SIGNAL_TONES as readonly string[]).includes(item.tone)
+    ? item.tone
+    : dealerSignalDefaultTone(item.kind, itemVariant(item));
 }
 
 /** Admina krāsu izvēles nosaukumi (LV). */
 export const DEALER_SIGNAL_TONE_LABEL_LV: Record<DealerSignalTone, string> = {
   red: "Sarkans",
   orange: "Oranžs",
+  blue: "Zils",
   green: "Zaļš",
   neutral: "Parasts",
 };
@@ -182,7 +345,7 @@ export function setDealerSignalTone(state: DealerSignalsState, kind: DealerSigna
     if (it.kind !== kind || dealerSignalTone(it) === tone) return it;
     changed = true;
     const next: DealerSignalItem = { ...it };
-    if (tone === dealerSignalDefaultTone(kind)) delete next.tone;
+    if (tone === dealerSignalDefaultTone(kind, itemVariant(it))) delete next.tone;
     else next.tone = tone;
     return next;
   });
@@ -255,7 +418,7 @@ const tidyText = tidyDealerSignalText;
 export function dealerSignalCustomText(item: Pick<DealerSignalItem, "kind" | "text">): string | null {
   const custom = tidyText(item.text ?? "");
   if (!custom || !isDealerSignalTextAllowed(custom)) return null;
-  if (custom === DEALER_SIGNAL_DEFAULT_TEXTS[item.kind].lv) return null;
+  if (isDealerSignalStandardText(item.kind, custom)) return null;
   return custom;
 }
 
@@ -278,18 +441,18 @@ export function dealerSignalStoredTranslation(
  * Nav tulkojuma / tulkojumā cipari vai avots -> standarta teksts klienta valodā (nekad latviski).
  */
 export function dealerSignalText(
-  item: Pick<DealerSignalItem, "kind" | "text" | "tr">,
+  item: Pick<DealerSignalItem, "kind" | "text" | "tr" | "variant">,
   lang: ClientReportLang,
   translated?: string | null,
 ): string {
   const custom = dealerSignalCustomText(item);
-  if (!custom) return DEALER_SIGNAL_DEFAULT_TEXTS[item.kind][lang];
+  if (!custom) return dealerSignalDefaultText(item, lang);
   if (lang === "lv") return custom;
   const stored = dealerSignalStoredTranslation(item, lang);
   if (stored) return stored;
   const fresh = tidyText(translated ?? "");
   if (fresh && fresh !== custom && isDealerSignalTextAllowed(fresh)) return fresh;
-  return DEALER_SIGNAL_DEFAULT_TEXTS[item.kind][lang];
+  return dealerSignalDefaultText(item, lang);
 }
 
 /** Tulkojamie teksti: ķeksētie signāli ar admina labotu tekstu (`kind` -> LV teksts). */
@@ -360,29 +523,49 @@ function withoutPhotoDuplicate(items: DealerSignalItem[]): DealerSignalItem[] {
 }
 
 /**
+ * Noteikšanas rezultāts: tipu saraksts (vecie izsaucēji) vai tipi + īpašā statusa veids (`detectDealerSignalsFull`).
+ */
+export type DealerSignalsDetected = readonly DealerSignalKind[] | { kinds: readonly DealerSignalKind[]; statusVariant?: DealerSignalStatusVariant };
+
+function detectedParts(detected: DealerSignalsDetected): { kinds: readonly DealerSignalKind[]; statusVariant?: DealerSignalStatusVariant } {
+  return Array.isArray(detected) ? { kinds: detected as readonly DealerSignalKind[] } : (detected as { kinds: readonly DealerSignalKind[]; statusVariant?: DealerSignalStatusVariant });
+}
+
+/**
+ * Īpašā statusa veids seko datiem (tas ir fakts, ne admina labojums): ja dati veidu nosauc - tas; citādi paliek saglabātais.
+ * Admina krāsa un teksts paliek.
+ */
+function withStatusVariant(item: DealerSignalItem, variant: DealerSignalStatusVariant | undefined): DealerSignalItem {
+  if (item.kind !== "special_status" || !variant || item.variant === variant) return item;
+  return { ...item, variant };
+}
+
+/**
  * «Pārģenerēt no datiem»: atrastie tipi (ķeksēti), esošie ķekši un labotie teksti paliek tiem tipiem,
  * kas joprojām ir datos. Slēdzis «Ir PDF» netiek mainīts (noklusējuma ieslēgšana - `dealerSignalsEffective`).
  */
 export function regenerateDealerSignals(
   current: DealerSignalsState | null | undefined,
-  detected: readonly DealerSignalKind[],
+  detected: DealerSignalsDetected,
   opts: { keepEdits?: boolean } = {},
 ): DealerSignalsState {
   const keep = opts.keepEdits !== false;
+  const { kinds, statusVariant } = detectedParts(detected);
   const prev = new Map((current?.items ?? []).map((i) => [i.kind, i]));
-  const found = new Set(detected);
+  const found = new Set(kinds);
   const items: DealerSignalItem[] = [];
   for (const kind of DEALER_SIGNAL_KINDS) {
     const p = prev.get(kind);
     // Manuāli pievienotie paliek ar admina ķeksi un tekstu arī pēc «Pārģenerēt no datiem».
     if (p?.manual) {
-      items.push({ ...p, kind });
+      items.push(withStatusVariant({ ...p, kind }, found.has(kind) ? statusVariant : undefined));
       continue;
     }
     if (!found.has(kind)) continue;
     const kept = keep ? p : undefined;
     // Admina izvēlētā krāsa paliek arī atiestatot (Nils 27.11).
-    items.push(kept ? { ...kept, kind } : { kind, checked: true, ...(p?.tone ? { tone: p.tone } : {}) });
+    const base: DealerSignalItem = kept ? { ...kept, kind } : { kind, checked: true, ...(p?.tone ? { tone: p.tone } : {}) };
+    items.push(withStatusVariant(base, statusVariant));
   }
   return { enabled: current?.enabled === true, items: withoutPhotoDuplicate(items) };
 }
@@ -393,19 +576,24 @@ export function regenerateDealerSignals(
  *   (jauns VIN SCAN / maksas priekšskats -> jauni signāli, pazudušie pazūd).
  * - Ir saglabāts (admins labojis): viss paliek kā admins atstāja (slēdzis, ķekši, teksti, krāsas, manuālie);
  *   klāt nāk tikai tipi, kas datos parādījušies pēc pēdējā labojuma (`known`), ar ķeksi.
+ * Īpašā statusa veids vienmēr seko datiem (ja dati to nosauc).
  * Tas pats stāvoklis visur: poga, redaktors, PDF (desktop/mobilais/priekšskats), sūtīšana, tulkošana.
  */
 export function dealerSignalsEffective(
   stored: DealerSignalsState | null | undefined,
-  detected: readonly DealerSignalKind[],
+  detected: DealerSignalsDetected,
 ): DealerSignalsState {
   if (!stored) return { ...regenerateDealerSignals(undefined, detected), enabled: true };
+  const { kinds, statusVariant } = detectedParts(detected);
   const known = new Set<DealerSignalKind>(stored.known ?? stored.items.map((i) => i.kind));
   const have = new Set(stored.items.map((i) => i.kind));
-  const fresh = detected.filter((k) => !known.has(k) && !have.has(k));
-  if (fresh.length === 0) return stored;
-  const byKind = new Map(stored.items.map((i) => [i.kind, i]));
-  for (const kind of fresh) byKind.set(kind, { kind, checked: true });
+  const fresh = kinds.filter((k) => !known.has(k) && !have.has(k));
+  const statusInData = kinds.includes("special_status") ? statusVariant : undefined;
+  const statusItem = stored.items.find((i) => i.kind === "special_status");
+  const variantChanged = Boolean(statusItem && statusInData && statusItem.variant !== statusInData);
+  if (fresh.length === 0 && !variantChanged) return stored;
+  const byKind = new Map(stored.items.map((i) => [i.kind, withStatusVariant(i, statusInData)]));
+  for (const kind of fresh) byKind.set(kind, withStatusVariant({ kind, checked: true }, statusInData));
   const items = withoutPhotoDuplicate(DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!));
   return { ...stored, items };
 }
@@ -413,9 +601,10 @@ export function dealerSignalsEffective(
 /** Saglabājot admina labojumu: atzīmē, kuri tipi jau bija datos (tie vairs automātiski neatgriežas). */
 export function dealerSignalsWithKnown(
   next: DealerSignalsState,
-  detected: readonly DealerSignalKind[],
+  detected: DealerSignalsDetected,
 ): DealerSignalsState {
-  const set = new Set<DealerSignalKind>([...(next.known ?? []), ...next.items.map((i) => i.kind), ...detected]);
+  const { kinds } = detectedParts(detected);
+  const set = new Set<DealerSignalKind>([...(next.known ?? []), ...next.items.map((i) => i.kind), ...kinds]);
   return { ...next, known: DEALER_SIGNAL_KINDS.filter((k) => set.has(k)) };
 }
 
@@ -471,7 +660,7 @@ export function dealerSignalsPdfRows(
     if (!item || seen.has(kind)) continue;
     seen.add(kind);
     const tone = dealerSignalTone(item);
-    out.push({ kind, title: DEALER_SIGNAL_TITLES[kind][lang], text: dealerSignalText(item, lang, translated?.[kind]), alert: tone === "red", tone });
+    out.push({ kind, title: dealerSignalTitle(item, lang), text: dealerSignalText(item, lang, translated?.[kind]), alert: tone === "red", tone });
   }
   return out;
 }

@@ -10,11 +10,11 @@ import { DEALER_ONLY_PDF_VISIBILITY } from "@/lib/pdf-visibility";
 import { emptyOutvinDealerReport } from "@/lib/outvin-dealer-types";
 import { DEALER_SIGNALS_AUDIT_INFO, DEALER_SIGNALS_HERO_MORE, DEALER_SIGNALS_SECTION_TITLE, type DealerSignalsState } from "@/lib/dealer-signals";
 
-/** Kā maketā B: īpašs statuss (sarkans), negadījumi, ASV vēsture, izsoļu foto. */
+/** Kā maketā B: īpašs statuss (totālā bojāeja - sarkans), negadījumi, ASV vēsture, izsoļu foto. */
 const FOUR: DealerSignalsState = {
   enabled: true,
   items: [
-    { kind: "special_status", checked: true },
+    { kind: "special_status", checked: true, variant: "total_loss" },
     { kind: "incidents", checked: true },
     { kind: "us_history", checked: true },
     { kind: "auction_photos", checked: true },
@@ -95,12 +95,13 @@ describe("dīlera PDF signālu žetoni 1. lapā (makets B)", () => {
     expect(html.match(/<tr class="pdf-dealer-signal-row/g)).toHaveLength(4);
   });
 
-  it("sarkanais signāls - sarkanais žetons; pārējie bez krāsas klases", () => {
+  it("sarkanie signāli - sarkanie žetoni (Nils 29.11: arī negadījumi); ASV - oranžs", () => {
     const html = buildDealerSignalsHeroChipsHtml(payload(), "lv");
     expect(html).toMatch(/class="pdf-dealer-chip pdf-dealer-chip--red" data-signal="special_status"/);
-    expect(html).toMatch(/class="pdf-dealer-chip" data-signal="incidents"/);
-    expect(html.match(/pdf-dealer-chip--red/g)).toHaveLength(1);
-    expect(html).toContain("Īpašs statuss");
+    expect(html).toMatch(/class="pdf-dealer-chip pdf-dealer-chip--red" data-signal="incidents"/);
+    expect(html).toMatch(/class="pdf-dealer-chip pdf-dealer-chip--orange" data-signal="us_history"/);
+    expect(html.match(/pdf-dealer-chip--red/g)).toHaveLength(2);
+    expect(html).toContain("Totālās bojāejas ieraksts");
     expect(html).toContain("ASV vēsture");
     expect(html).toContain('href="#dealer-signals"');
     // Makets B (28.11): 1. lapā audita saites nav.
@@ -156,7 +157,7 @@ describe("dīlera PDF signālu žetoni 1. lapā (makets B)", () => {
       expect(html).toContain(DEALER_SIGNALS_HERO_MORE[lang]);
       expect(html).not.toContain(DEALER_SIGNALS_SECTION_TITLE.lv);
     }
-    expect(buildDealerSignalsHeroChipsHtml(payload(), "en")).toContain("Special status");
-    expect(buildDealerSignalsHeroChipsHtml(payload(), "de")).toContain("Sonderstatus");
+    expect(buildDealerSignalsHeroChipsHtml(payload(), "en")).toContain("Total loss record");
+    expect(buildDealerSignalsHeroChipsHtml(payload(), "de")).toContain("Eintrag zu einem Totalschaden");
   });
 });

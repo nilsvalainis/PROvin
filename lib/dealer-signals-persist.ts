@@ -38,10 +38,37 @@ export type DealerSignalItem = {
    * «Pārģenerēt no datiem» to saglabā.
    */
   tone?: DealerSignalTone;
+  /**
+   * Tikai `special_status` (Nils 29.11): konkrētais statusa veids no avota datiem (totālā bojāeja, zādzība,
+   * līzings u.c.). Nav - veids nav zināms (neitrāls oranžs formulējums, bez pārspīlējuma).
+   */
+  variant?: DealerSignalStatusVariant;
 };
 
-/** Signāla krāsa PDF un priekšskatā. */
-export const DEALER_SIGNAL_TONES = ["red", "orange", "green", "neutral"] as const;
+/**
+ * Īpašā statusa veidi (Nils 29.11): ne visi vienādi smagi. Nosaka tikai pēc pozitīva avota ieraksta,
+ * nekad neizdomā. `other` - avots nosauc statusu, kas neietilpst pārējos (piem. lemon, krusa, ugunsgrēks).
+ */
+export const DEALER_SIGNAL_STATUS_VARIANTS = [
+  "total_loss",
+  "rebuilt",
+  "flood",
+  "theft",
+  "commercial",
+  "other",
+  "unknown",
+  "leasing",
+  "lien",
+] as const;
+export type DealerSignalStatusVariant = (typeof DEALER_SIGNAL_STATUS_VARIANTS)[number];
+const VARIANT_SET = new Set<string>(DEALER_SIGNAL_STATUS_VARIANTS);
+
+export function isDealerSignalStatusVariant(v: unknown): v is DealerSignalStatusVariant {
+  return typeof v === "string" && VARIANT_SET.has(v);
+}
+
+/** Signāla krāsa PDF un priekšskatā (Nils 29.11: arī zils). Secība = admina apļu secība. */
+export const DEALER_SIGNAL_TONES = ["red", "orange", "blue", "green", "neutral"] as const;
 export type DealerSignalTone = (typeof DEALER_SIGNAL_TONES)[number];
 const TONE_SET = new Set<string>(DEALER_SIGNAL_TONES);
 
@@ -94,6 +121,7 @@ export function parseDealerSignals(raw: unknown): DealerSignalsState | undefined
       ...(tr ? { tr } : {}),
       ...(r.manual === true ? { manual: true as const } : {}),
       ...(isDealerSignalTone(r.tone) ? { tone: r.tone } : {}),
+      ...(r.kind === "special_status" && isDealerSignalStatusVariant(r.variant) ? { variant: r.variant } : {}),
     });
   }
   const knownRaw = Array.isArray(rec.known) ? new Set(rec.known.filter(isDealerSignalKind)) : null;

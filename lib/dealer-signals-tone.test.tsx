@@ -24,8 +24,10 @@ const dealer = (state: DealerSignalsState): Pick<ClientReportPayload, "pdfReport
 describe("signāla krāsa", () => {
   it("noklusējums pēc tipa (vecie ieraksti bez tone)", () => {
     expect(dealerSignalTone({ kind: "mileage_mismatch" })).toBe("red");
-    expect(dealerSignalTone({ kind: "special_status" })).toBe("red");
-    expect(dealerSignalTone({ kind: "incidents" })).toBe("neutral");
+    // Nils 29.11: īpašs statuss bez zināma veida - oranžs (ne sarkans); negadījumi - sarkans.
+    expect(dealerSignalTone({ kind: "special_status" })).toBe("orange");
+    expect(dealerSignalTone({ kind: "special_status", variant: "total_loss" })).toBe("red");
+    expect(dealerSignalTone({ kind: "incidents" })).toBe("red");
     expect(dealerSignalTone({ kind: "us_history", tone: "orange" })).toBe("orange");
   });
 
@@ -35,14 +37,17 @@ describe("signāla krāsa", () => {
     expect(dealerSignalTone({ kind: "archive_photos", tone: "orange" })).toBe("orange");
     expect(dealerSignalTone({ kind: "auction_photos", tone: "neutral" })).toBe("neutral");
     expect(dealerSignalTone({ kind: "us_history", tone: "green" })).toBe("green");
-    for (const k of ["mileage_mismatch", "special_status"] as const) expect(dealerSignalTone({ kind: k })).toBe("red");
-    for (const k of ["incidents", "us_history", "foreign_registry", "extra_history"] as const) expect(dealerSignalTone({ kind: k })).toBe("neutral");
+    for (const k of ["mileage_mismatch", "incidents"] as const) expect(dealerSignalTone({ kind: k })).toBe("red");
+    expect(dealerSignalTone({ kind: "us_history" })).toBe("orange");
+    expect(dealerSignalTone({ kind: "foreign_registry" })).toBe("blue");
+    expect(dealerSignalTone({ kind: "extra_history" })).toBe("green");
     // parse: zaļš derīgs; vecs ieraksts bez tone -> zaļš
     const st = parseDealerSignals({ enabled: true, items: [{ kind: "incidents", checked: true, tone: "green" }, { kind: "archive_photos", checked: true }] });
     expect(st?.items).toEqual([{ kind: "incidents", checked: true, tone: "green" }, { kind: "archive_photos", checked: true }]);
     // zaļš arhīva foto = noklusējums -> lauks noņemts; cits tips saglabā "green"
     const base: DealerSignalsState = { enabled: true, items: [{ kind: "archive_photos", checked: true, tone: "orange" }, { kind: "incidents", checked: true }] };
     const g = setDealerSignalTone(setDealerSignalTone(base, "archive_photos", "green"), "incidents", "green");
+    // (incidents noklusējums - sarkans, tāpēc zaļš paliek kā admina izvēle)
     expect(g.items).toEqual([{ kind: "archive_photos", checked: true }, { kind: "incidents", checked: true, tone: "green" }]);
   });
 

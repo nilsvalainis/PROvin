@@ -10,7 +10,15 @@ import {
   toPdfManualVendorBlocks,
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
-import { DEALER_SIGNAL_KINDS, type DealerSignalKind } from "@/lib/dealer-signals-persist";
+import {
+  DEALER_SIGNAL_KINDS,
+  DEALER_SIGNAL_STATUS_VARIANTS,
+  type DealerSignalKind,
+  type DealerSignalStatusVariant,
+} from "@/lib/dealer-signals-persist";
+import { readVendorPdfAiContextText } from "@/lib/vendor-ai-context-fill";
+import { vendorReportStatusHits } from "@/lib/vendor-report-warnings";
+import { isVinScanWantedSource, vinScanSourceAppliesToVin } from "@/lib/vin-scan/wanted";
 import { vinScanAuctionsToCcVinParsed } from "@/lib/order-vin-scan";
 import type { SourceIssue } from "@/lib/source-consistency";
 import { detectTotalLossFromPdfInput, textIndicatesTotalLoss } from "@/lib/total-loss-detect";
@@ -32,6 +40,15 @@ export type DealerSignalsDetectInput = {
    * ja tie vēl nav importēti avotu blokos.
    */
   vinScan?: { indicators?: readonly VinScanIndicator[] | null } | null;
+  /** Pasūtījuma VIN: ASV-tikai avoti (NICB) ne-ASV VIN nedod zādzības / bojāejas statusu. Nav - kā agrāk. */
+  vin?: string | null;
+};
+
+/** Noteikšanas rezultāts: tipi + īpašā statusa veids (Nils 29.11). */
+export type DealerSignalsDetection = {
+  kinds: DealerSignalKind[];
+  /** Tikai, ja `kinds` satur `special_status`; nav - veids nav nosakāms (neitrāls formulējums). */
+  statusVariant?: DealerSignalStatusVariant;
 };
 
 type Row = Record<string, unknown>;
@@ -53,10 +70,10 @@ const US_AUCTION_VENUE_RE = /\b(?:iaai|insurance auto auctions)\b/i;
 const NO_DAMAGE_PART_RE = /^(?:none|no damage|nav|nav bojājumu|normal wear(?:\s*(?:&|and)\s*tear)?|unknown|nezināms|n\/a|-)$/i;
 
 /**
- * Īpašs dokumenta / titula statuss (salvage, rebuilt, flood u.c.). Tikai titula / zīmola / dokumenta laukos.
+ * Īpašs dokumenta / titula statuss (salvage, rebuilt, flood, stolen u.c.). Tikai titula / zīmola / dokumenta laukos.
  */
 const SPECIAL_STATUS_RE =
-  /\b(?:salvage|rebuilt|rebuildable|reconstructed|flood|water damage|junk|total loss|totaled|non-repairable|irreparable|certificate of destruction|parts only|lemon|hail damage|fire damage|bojāej\p{L}*|totalschaden)(?![\p{L}\p{N}])/iu;
+  /\b(?:salvage|rebuilt|rebuildable|reconstructed|flood|water damage|junk|total loss|totaled|non-repairable|irreparable|certificate of destruction|parts only|lemon|hail damage|fire damage|bojāej\p{L}*|totalschaden|stolen|theft|theft recovery)(?![\p{L}\p{N}])/iu;
 const STATUS_NEGATION_RE = /\b(?:no|not|none|nav|netika|clean|without|nein|kein\p{L}*|0)\b|ierakst\p{L}* nav|not found|no record/iu;
 
 /** VIN SCAN detaļu rindas ar dokumenta / titula statusu (piem. «Dokuments: Salvage (Georgia)»). */
@@ -185,13 +202,83 @@ function statusTextPositive(text: string): boolean {
 }
 
 /**
- * Īpašs statuss: totālā bojāeja / salvage / rebuilt / flood u.c. strukturētos avotu laukos
- * (tituli, zīmoli, negadījumu rindas, reģistru statusi) un VIN SCAN dokumenta laukā.
- * Komentāri (AI / admina) netiek skatīti.
+ * Statusa veids no titula / dokumenta teksta (jau zināms, ka pozitīvs). Pirmais trāpījums šajā secībā.
+ * Neatpazīts, bet `SPECIAL_STATUS_RE` trāpījums (lemon, krusa, ugunsgrēks) -> `other`.
  */
-export function hasSpecialStatusSignal(blocks: WorkspaceSourceBlocks, input: Pick<DealerSignalsDetectInput, "vinScan"> = {}): boolean {
+const STATUS_TEXT_VARIANTS: readonly [DealerSignalStatusVariant, RegExp][] = [
+  ["theft", /(?<![\p{L}\p{N}])(?:stolen|theft|zagt\p{L}*|zādzīb\p{L}*|gestohlen|diebstahl)(?![\p{L}\p{N}])/iu],
+  ["flood", /(?<![\p{L}\p{N}])(?:flood\p{L}*|water damage|plūd\p{L}*|hochwasser\p{L}*|wasserschaden)(?![\p{L}\p{N}])/iu],
+  ["rebuilt", /(?<![\p{L}\p{N}])(?:rebuilt|rebuildable|reconstructed|restored salvage)(?![\p{L}\p{N}])/iu],
+  [
+    "total_loss",
+    /(?<![\p{L}\p{N}])(?:salvage|junk|total loss|totaled|non-repairable|irreparable|certificate of destruction|parts only|bojāej\p{L}*|totalschaden)(?![\p{L}\p{N}])/iu,
+  ],
+];
+
+export function specialStatusVariantFromText(text: string): DealerSignalStatusVariant | null {
+  if (!statusTextPositive(text)) return null;
+  for (const [variant, re] of STATUS_TEXT_VARIANTS) if (re.test(text)) return variant;
+  return "other";
+}
+
+/**
+ * Smaguma secība, ja avotos vairāki statusi (viena rinda uz tipu): sarkanie (bojāeja, plūdi, atjaunots, zādzība),
+ * tad oranžie (komerciāla izmantošana, cits, nezināms), tad zilie (līzings, ķīla).
+ */
+const STATUS_VARIANT_SEVERITY: readonly DealerSignalStatusVariant[] = DEALER_SIGNAL_STATUS_VARIANTS;
+
+function mostSevere(variants: Iterable<DealerSignalStatusVariant>): DealerSignalStatusVariant | null {
+  const set = new Set(variants);
+  return STATUS_VARIANT_SEVERITY.find((v) => set.has(v)) ?? null;
+}
+
+/** AutoDNA / CarVertical atskaites teksts (#1354 loģika): tikai pozitīvi statusi, nekad sadaļas virsraksts vai noliegums. */
+function vendorReportStatusVariants(blocks: WorkspaceSourceBlocks): DealerSignalStatusVariant[] {
+  const out: DealerSignalStatusVariant[] = [];
+  const reports: [VendorBlockLike | undefined, string][] = [
+    [blocks.autodna as VendorBlockLike | undefined, "AutoDNA"],
+    [blocks.carvertical as VendorBlockLike | undefined, "CarVertical"],
+  ];
+  for (const [block, label] of reports) {
+    if (!block) continue;
+    const text = readVendorPdfAiContextText(block, label);
+    if (!text.trim()) continue;
+    for (const hit of vendorReportStatusHits(text)) {
+      if (hit.key === "theft") out.push("theft");
+      else if (hit.key === "total_loss") out.push("total_loss");
+      else if (hit.key === "taxi" || hit.key === "rental") out.push("commercial");
+      else if (hit.key === "special_use") out.push("unknown");
+      else if (hit.key === "lien") out.push(/lizing|leasing|lease/.test(hit.ctx) ? "leasing" : "lien");
+    }
+  }
+  return out;
+}
+
+type VendorBlockLike = Parameters<typeof readVendorPdfAiContextText>[0];
+
+/**
+ * Īpašā statusa veids (Nils 29.11) no strukturētiem avotu laukiem: tituli, zīmoli, negadījumu rindas, reģistru statusi,
+ * VIN SCAN dokumenta lauks un karogi (zagts / meklēšanā / ķīla), AutoDNA / CarVertical atskaites statusi.
+ * Komentāri (AI / admina) netiek skatīti. Nekas pozitīvs -> `null` (signāla nav).
+ */
+export function detectSpecialStatusVariant(
+  blocks: WorkspaceSourceBlocks,
+  input: Pick<DealerSignalsDetectInput, "vinScan" | "vin"> = {},
+): DealerSignalStatusVariant | null {
+  const found: DealerSignalStatusVariant[] = [];
   const parsed = scanParsed(input);
   const asv = blocks.asv as unknown as { brands?: Row[]; titles?: Row[]; damages?: Row[] };
+  const titleLike: Row[] = [
+    ...(blocks.cc_vin.brands ?? []),
+    ...(blocks.cc_vin.titles ?? []),
+    ...(asv.brands ?? []),
+    ...(asv.titles ?? []),
+    ...(parsed?.titles ?? []),
+  ] as Row[];
+  for (const r of titleLike) {
+    const v = specialStatusVariantFromText([r.label, r.detail, r.note].map(str).join(" "));
+    if (v) found.push(v);
+  }
   const loss = detectTotalLossFromPdfInput({
     manualVendorBlocks: toPdfManualVendorBlocks(blocks),
     manualLtabBlock: { rows: blocks.ltab.rows ?? [] },
@@ -202,24 +289,33 @@ export function hasSpecialStatusSignal(blocks: WorkspaceSourceBlocks, input: Pic
     },
     asvBlock: { damages: (asv.damages ?? []) as never[] },
   });
-  if (loss.found) return true;
-  const titleLike: Row[] = [
-    ...(blocks.cc_vin.brands ?? []),
-    ...(blocks.cc_vin.titles ?? []),
-    ...(asv.brands ?? []),
-    ...(asv.titles ?? []),
-    ...(parsed?.titles ?? []),
-  ] as Row[];
-  if (titleLike.some((r) => statusTextPositive([r.label, r.detail, r.note].map(str).join(" ")))) return true;
+  // Pilnīgs zaudējums (bojāeja / salvage) bez konkrētāka titula (plūdi / atjaunots) -> totālā bojāeja.
+  if (loss.found && !found.some((v) => v === "flood" || v === "rebuilt" || v === "total_loss")) found.push("total_loss");
+  const vin = str(input.vin);
   for (const i of scanIndicators(input)) {
     if (i.status !== "found") continue;
+    const applies = !vin || vinScanSourceAppliesToVin(i.id, vin);
     for (const m of str(i.detail).matchAll(SCAN_DOC_LINE_RE)) {
-      if (statusTextPositive(m[1] ?? "")) return true;
+      const v = specialStatusVariantFromText(m[1] ?? "");
+      if (v) found.push(v);
     }
+    if (!applies) continue;
     // NICB «total loss / salvage ieraksts» (bez noliegumu filtriem kopsavilkumā).
-    if (i.id === "nicb" && textIndicatesTotalLoss(str(i.summary))) return true;
+    if (i.id === "nicb" && textIndicatesTotalLoss(str(i.summary))) found.push("total_loss");
+    // Policijas meklēto datubāze ar atradumu («Meklēšanā»). NICB «iespējams zagts» nav apstiprināts fakts - neskaita.
+    if (isVinScanWantedSource(i.id) && i.id !== "nicb") found.push("theft");
+    if (i.flags?.lien === true) found.push("lien");
   }
-  return false;
+  found.push(...vendorReportStatusVariants(blocks));
+  return mostSevere(found);
+}
+
+/** Vai ir īpašs statuss (jebkura veida). */
+export function hasSpecialStatusSignal(
+  blocks: WorkspaceSourceBlocks,
+  input: Pick<DealerSignalsDetectInput, "vinScan" | "vin"> = {},
+): boolean {
+  return detectSpecialStatusVariant(blocks, input) != null;
 }
 
 /** Citas valsts reģistrs: kādā ārvalstu reģistrā ir nobraukuma vai hronoloģijas ieraksts. */
@@ -284,12 +380,13 @@ export function hasPreviewIncidentSignal(input: Pick<DealerSignalsDetectInput, "
   return (data?.sections ?? []).some((s) => PREVIEW_INCIDENT_SECTION_RE.test(s.name) && s.available && (s.count ?? 0) > 0);
 }
 
-/** Atrastie signālu tipi kanoniskā secībā. Viena pārbaude ar dīvainiem datiem neaptur pārējās. */
-export function detectDealerSignals(input: DealerSignalsDetectInput): DealerSignalKind[] {
+/** Atrastie signālu tipi kanoniskā secībā + īpašā statusa veids. Viena pārbaude ar dīvainiem datiem neaptur pārējās. */
+export function detectDealerSignalsFull(input: DealerSignalsDetectInput): DealerSignalsDetection {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks ?? {});
+  let statusVariant: DealerSignalStatusVariant | null = null;
   const checks: Record<DealerSignalKind, () => boolean> = {
     mileage_mismatch: () => hasMileageMismatchSignal(input.sourceIssues),
-    special_status: () => hasSpecialStatusSignal(blocks, input),
+    special_status: () => (statusVariant = detectSpecialStatusVariant(blocks, input)) != null,
     incidents: () => hasIncidentSignal(blocks, input) || hasPreviewIncidentSignal(input),
     us_history: () => hasUsHistorySignal(blocks, input),
     auction_photos: () => hasAuctionPhotoSignal(blocks, input),
@@ -305,5 +402,11 @@ export function detectDealerSignals(input: DealerSignalsDetectInput): DealerSign
     }
   });
   // Izsoļu + arhīva foto -> viena rinda «Arhīva fotogrāfijas» (tās teksts min arī izsoles), bez dublēšanās.
-  return found.includes("archive_photos") ? found.filter((k) => k !== "auction_photos") : found;
+  const kinds = found.includes("archive_photos") ? found.filter((k) => k !== "auction_photos") : found;
+  return statusVariant && kinds.includes("special_status") ? { kinds, statusVariant } : { kinds };
+}
+
+/** Atrastie signālu tipi kanoniskā secībā (bez statusa veida). */
+export function detectDealerSignals(input: DealerSignalsDetectInput): DealerSignalKind[] {
+  return detectDealerSignalsFull(input).kinds;
 }
