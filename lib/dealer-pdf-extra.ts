@@ -1,7 +1,9 @@
 /**
- * Dīlera PDF «EXTRA · Papildu dati» (Nils 26.11): admins pie dīlera PDF var pievienot bezmaksas avotu sadaļas.
- * Izvēle dzīvo tikai lapas stāvoklī (netiek saglabāta pasūtījumā). Maksas avoti (AutoDNA, carVertical,
- * CARFAX pilnā) nekad nav izvēlami un nekad nenonāk dīlera PDF.
+ * Dīlera PDF «+ Extra» (PDF virsraksts «Citi avoti»).
+ * Nils 26.11: bezmaksas avotu sadaļas. Nils 29.11: izvēlnē VISI aizpildītie admin lauki, ko var drukāt PDF -
+ * arī maksas avoti, sludinājuma analīze, eksperta teksti, kopējo tabulu komentāri un foto (klientiem bonusā).
+ * Noklusējumā nekas nav ieslēgts; izvēle dzīvo tikai lapas stāvoklī (netiek saglabāta pasūtījumā).
+ * Neizvēlēts = nedrukājas (kā līdz šim).
  */
 
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -11,6 +13,9 @@ import { DEALER_ONLY_PDF_VISIBILITY, type PdfVisibilitySettings } from "@/lib/pd
 /** Avotu sadaļas (redzamības karogi) - secība kā izvēlnē un PDF. */
 export const DEALER_EXTRA_SOURCE_KEYS = [
   "csdd",
+  "autodna",
+  "carvertical",
+  "carfax",
   "ltab",
   "cc_vin",
   "tjekbil",
@@ -25,21 +30,69 @@ export const DEALER_EXTRA_SOURCE_KEYS = [
 export type DealerExtraSourceKey = (typeof DEALER_EXTRA_SOURCE_KEYS)[number];
 
 /** Avoti, kas PDF payload nāk kā `manualVendorBlocks` (virsraksts = `SOURCE_BLOCK_LABELS[key]`). */
-export const DEALER_EXTRA_VENDOR_KEYS = ["tjekbil", "mnt_ee", "lkf_ee", "carinfo", "traficom_fi", "finnik"] as const;
+export const DEALER_EXTRA_VENDOR_KEYS = ["autodna", "carvertical", "carfax", "tjekbil", "mnt_ee", "lkf_ee", "carinfo", "traficom_fi", "finnik"] as const;
 
-/** Kopējās tabulas (no izvēlētajiem avotiem + dīlera datiem). */
-export const DEALER_EXTRA_TABLE_KEYS = ["unifiedMileage", "unifiedIncidents"] as const;
+/** CSDD papildu bloki (brīdinājumi, ierobežojumi, mērījumi, TA analīze) - CSDD sadaļā. */
+export const DEALER_EXTRA_CSDD_BLOKI_KEY = "csddBloki" as const;
+
+/** Kopējās tabulas (no izvēlētajiem avotiem + dīlera datiem) un to admin papildinājumi. */
+export const DEALER_EXTRA_TABLE_KEYS = [
+  "unifiedMileage",
+  "mileageComment",
+  "unifiedIncidents",
+  "incidentsSummary",
+  "incidentPhotos",
+] as const;
 export type DealerExtraTableKey = (typeof DEALER_EXTRA_TABLE_KEYS)[number];
 
-export type DealerExtraKey = DealerExtraSourceKey | DealerExtraTableKey;
+/** Ieteikumi un analīze (eksperta teksti, sludinājums) - pēc avotiem, kā AUDITS PDF. */
+export const DEALER_EXTRA_ANALYSIS_KEYS = [
+  "sludinajums",
+  "irissTechnicalRisks",
+  "irissInspection",
+  "irissSummary",
+] as const;
+export type DealerExtraAnalysisKey = (typeof DEALER_EXTRA_ANALYSIS_KEYS)[number];
 
+export type DealerExtraKey =
+  | DealerExtraSourceKey
+  | DealerExtraTableKey
+  | DealerExtraAnalysisKey
+  | typeof DEALER_EXTRA_CSDD_BLOKI_KEY;
+
+/** PDF secība: tabulas -> avoti -> ieteikumi un analīze. */
 export const DEALER_EXTRA_KEYS: readonly DealerExtraKey[] = [
   ...DEALER_EXTRA_TABLE_KEYS,
-  ...DEALER_EXTRA_SOURCE_KEYS,
+  "csdd",
+  DEALER_EXTRA_CSDD_BLOKI_KEY,
+  ...DEALER_EXTRA_SOURCE_KEYS.filter((k) => k !== "csdd"),
+  ...DEALER_EXTRA_ANALYSIS_KEYS,
 ];
 
-/** Maksas avoti - nekad dīlera PDF (arī ja kāds tos ieliek payload). */
+/** Maksas avoti - dīlera PDF tikai, ja admins tos skaidri izvēlas «+ Extra» (Nils 29.11). */
 export const DEALER_EXTRA_PAID_KEYS = ["autodna", "carvertical", "carfax"] as const;
+
+export type DealerExtraGroup = "sources" | "analysis" | "tables";
+
+export const DEALER_EXTRA_GROUP_LABELS: Record<DealerExtraGroup, string> = {
+  sources: "Avoti",
+  analysis: "Ieteikumi un analīze",
+  tables: "Tabulas",
+};
+
+/** Izvēlnes grupu secība. */
+export const DEALER_EXTRA_GROUP_ORDER: readonly DealerExtraGroup[] = ["sources", "analysis", "tables"];
+
+export function dealerExtraGroupOf(key: DealerExtraKey): DealerExtraGroup {
+  if ((DEALER_EXTRA_TABLE_KEYS as readonly string[]).includes(key)) return "tables";
+  if ((DEALER_EXTRA_ANALYSIS_KEYS as readonly string[]).includes(key)) return "analysis";
+  return "sources";
+}
+
+/** Izvēlnes secība: Avoti -> Ieteikumi un analīze -> Tabulas (katrā grupā - PDF secība). */
+export const DEALER_EXTRA_MENU_KEYS: readonly DealerExtraKey[] = DEALER_EXTRA_GROUP_ORDER.flatMap((g) =>
+  DEALER_EXTRA_KEYS.filter((k) => dealerExtraGroupOf(k) === g),
+);
 
 const KEY_SET = new Set<string>(DEALER_EXTRA_KEYS);
 
@@ -61,6 +114,9 @@ export function dealerExtraSourceKeys(extra: readonly DealerExtraKey[]): DealerE
 
 const SOURCES_OFF: Record<DealerExtraSourceKey, false> = {
   csdd: false,
+  autodna: false,
+  carvertical: false,
+  carfax: false,
   ltab: false,
   cc_vin: false,
   tjekbil: false,
@@ -74,38 +130,40 @@ const SOURCES_OFF: Record<DealerExtraSourceKey, false> = {
 };
 
 /**
- * Dīlera PDF redzamība + izvēlētie avoti (kopējām tabulām - dīleris arī iekšā).
- * Maksas avoti, sludinājums, eksperta teksti un admin komentāri vienmēr izslēgti.
+ * Dīlera PDF redzamība + izvēlētās sadaļas (kopējām tabulām - dīleris arī iekšā).
+ * Viss, kas nav izvēlēts (arī maksas avoti, sludinājums, eksperta teksti, admin komentāri), ir izslēgts.
+ * CSDD papildu bloki ieslēdz arī CSDD sadaļu; tabulu komentārs / foto ieslēdz arī savu tabulu.
  */
 export function dealerExtraCombinedVisibility(
   base: PdfVisibilitySettings,
   extra: readonly DealerExtraKey[],
 ): PdfVisibilitySettings {
+  const has = (k: DealerExtraKey) => extra.includes(k);
   const on: Partial<Record<DealerExtraSourceKey, true>> = {};
   for (const k of dealerExtraSourceKeys(extra)) on[k] = true;
+  const bloki = has(DEALER_EXTRA_CSDD_BLOKI_KEY);
+  if (bloki) on.csdd = true;
+  const iriss = has("irissTechnicalRisks") || has("irissInspection") || has("irissSummary");
   return {
     ...base,
     ...SOURCES_OFF,
     ...on,
     csddMileageTable: on.csdd === true,
-    unifiedMileage: extra.includes("unifiedMileage"),
-    unifiedIncidents: extra.includes("unifiedIncidents"),
-    autodna: false,
-    carvertical: false,
-    carfax: false,
-    sludinajums: false,
-    iriss: false,
-    irissTechnicalRisks: false,
-    irissInspection: false,
-    irissSummary: false,
-    mileageComment: false,
-    incidentsSummary: false,
-    incidentPhotos: false,
+    unifiedMileage: has("unifiedMileage") || has("mileageComment"),
+    unifiedIncidents: has("unifiedIncidents") || has("incidentsSummary") || has("incidentPhotos"),
+    sludinajums: has("sludinajums"),
+    iriss,
+    irissTechnicalRisks: has("irissTechnicalRisks"),
+    irissInspection: has("irissInspection"),
+    irissSummary: has("irissSummary"),
+    mileageComment: has("mileageComment"),
+    incidentsSummary: has("incidentsSummary"),
+    incidentPhotos: has("incidentPhotos"),
     alerts: false,
-    csddPdfWarnings: false,
-    csddPdfRestrictions: false,
-    csddPdfMeasurements: false,
-    csddPdfTaAnalysis: false,
+    csddPdfWarnings: bloki,
+    csddPdfRestrictions: bloki,
+    csddPdfMeasurements: bloki,
+    csddPdfTaAnalysis: bloki,
   };
 }
 
@@ -130,6 +188,24 @@ export const DEALER_EXTRA_SECTION_TITLE: L4 = {
  */
 export const DEALER_EXTRA_PDF_TITLES: Record<DealerExtraSourceKey, L4> = {
   csdd: { lv: "CSDD", en: "CSDD", ru: "CSDD", de: "CSDD" },
+  autodna: {
+    lv: "Eiropas vēstures datubāze",
+    en: "European history database",
+    ru: "Европейская база истории",
+    de: "Europäische Historien-Datenbank",
+  },
+  carvertical: {
+    lv: "Starptautiskā vēstures datubāze",
+    en: "International history database",
+    ru: "Международная база истории",
+    de: "Internationale Historien-Datenbank",
+  },
+  carfax: {
+    lv: "Ziemeļamerikas vēstures datubāze",
+    en: "North American history database",
+    ru: "База истории Северной Америки",
+    de: "Nordamerikanische Historien-Datenbank",
+  },
   ltab: {
     lv: "Apdrošināšanas gadījumi (LV)",
     en: "Insurance claims (LV)",
@@ -162,9 +238,42 @@ export const DEALER_EXTRA_PDF_TITLES: Record<DealerExtraSourceKey, L4> = {
   citi_avoti: { lv: "Citi dati", en: "Other data", ru: "Другие данные", de: "Weitere Daten" },
 };
 
+/** «Ieteikumi un analīze» virsraksti (tie paši kā AUDITS PDF, visās valodās). */
+export const DEALER_EXTRA_ANALYSIS_PDF_TITLES: Record<DealerExtraAnalysisKey, L4> = {
+  sludinajums: {
+    lv: "Sludinājuma analīze",
+    en: "Listing analysis",
+    ru: "Анализ объявления",
+    de: "Inseratsanalyse",
+  },
+  irissTechnicalRisks: {
+    lv: "Tehniskie riski",
+    en: "Technical risks",
+    ru: "Технические риски",
+    de: "Technische Risiken",
+  },
+  irissInspection: {
+    lv: "Ieteikumi klātienes apskatei",
+    en: "Recommendations for on-site inspection",
+    ru: "Рекомендации для осмотра на месте",
+    de: "Empfehlungen für die Besichtigung vor Ort",
+  },
+  irissSummary: { lv: "Kopsavilkums", en: "Summary", ru: "Резюме", de: "Zusammenfassung" },
+};
+
+export const DEALER_EXTRA_ANALYSIS_PDF_ICONS: Record<DealerExtraAnalysisKey, SectionIconId> = {
+  sludinajums: "fileSearch",
+  irissTechnicalRisks: "wrench",
+  irissInspection: "car",
+  irissSummary: "fileSearch",
+};
+
 /** Vispārīga ikona katram datu veidam (nekad zīmola logo). */
 export const DEALER_EXTRA_PDF_ICONS: Record<DealerExtraSourceKey, SectionIconId> = {
   csdd: "scrollText",
+  autodna: "database",
+  carvertical: "database",
+  carfax: "flag",
   ltab: "shield",
   cc_vin: "globe",
   tjekbil: "database",
@@ -180,8 +289,15 @@ export const DEALER_EXTRA_PDF_ICONS: Record<DealerExtraSourceKey, SectionIconId>
 /** Admin izvēlnes nosaukumi (latviski). */
 export const DEALER_EXTRA_ADMIN_LABELS: Record<DealerExtraKey, string> = {
   unifiedMileage: "Nobraukuma vēsture",
+  mileageComment: "Nobraukuma komentārs",
   unifiedIncidents: "Negadījumu vēsture",
+  incidentsSummary: "Negadījumu kopsavilkums",
+  incidentPhotos: "Negadījumu foto",
   csdd: "CSDD",
+  csddBloki: "CSDD brīdinājumi, ierobežojumi, mērījumi, TA",
+  autodna: "AutoDNA",
+  carvertical: "CarVertical",
+  carfax: "CARFAX",
   ltab: "LTAB",
   cc_vin: "Izsoļu arhīvs",
   tjekbil: "Dānija",
@@ -192,9 +308,19 @@ export const DEALER_EXTRA_ADMIN_LABELS: Record<DealerExtraKey, string> = {
   finnik: "Nīderlande",
   asv: "ASV vēsture",
   citi_avoti: "Citi avoti",
+  sludinajums: "Sludinājuma analīze",
+  irissTechnicalRisks: "Tehniskie riski",
+  irissInspection: "Ieteikumi klātienes apskatei",
+  irissSummary: "Kopsavilkums",
 };
 
-export type DealerExtraAvailability = { key: DealerExtraKey; label: string; count: number };
+export type DealerExtraAvailability = {
+  key: DealerExtraKey;
+  label: string;
+  count: number;
+  /** Izvēlnes grupa (Avoti / Ieteikumi un analīze / Tabulas). */
+  group?: DealerExtraGroup;
+};
 
 /** «1 ieraksts» / «12 ieraksti». */
 export function formatDealerExtraCount(n: number): string {

@@ -46,6 +46,29 @@ describe("«+ Extra» izvēlne", () => {
     expect(html.match(/checked=""/g)?.length).toBe(1);
   });
 
+  it("grupas: Avoti / Ieteikumi un analīze / Tabulas (tikai tās, kurās ir dati)", () => {
+    const html = renderToStaticMarkup(
+      <DealerExtraList
+        items={[
+          { key: "autodna", label: "AutoDNA", count: 3, group: "sources" },
+          { key: "irissInspection", label: "Ieteikumi klātienes apskatei", count: 0, group: "analysis" },
+          { key: "unifiedMileage", label: "Nobraukuma vēsture", count: 9, group: "tables" },
+        ]}
+        selected={[]}
+        onToggle={() => {}}
+      />,
+    );
+    expect(html.indexOf(">Avoti<")).toBeGreaterThan(-1);
+    expect(html.indexOf(">Avoti<")).toBeLessThan(html.indexOf(">Ieteikumi un analīze<"));
+    expect(html.indexOf(">Ieteikumi un analīze<")).toBeLessThan(html.indexOf(">Tabulas<"));
+    expect(html).toContain('data-dealer-extra-opt="irissInspection"');
+    expect(html).not.toContain("checked");
+    const one = renderToStaticMarkup(
+      <DealerExtraList items={[{ key: "csdd", label: "CSDD", count: 1, group: "sources" }]} selected={[]} onToggle={() => {}} />,
+    );
+    expect(one).not.toContain(">Avoti<");
+  });
+
   it("tukšs saraksts - «Nav datu»", () => {
     expect(renderToStaticMarkup(<DealerExtraList items={[]} selected={[]} onToggle={() => {}} />)).toContain("Nav datu");
     expect(dealerExtraSelectedLabel(1)).toBe("1 izvēlēta");
