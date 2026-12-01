@@ -304,7 +304,6 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
-  ExternalLink,
   type LucideIcon,
 } from "lucide-react";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
@@ -392,8 +391,6 @@ import {
   type AiSourceCommentTargetField,
   sourceBlockHasDataExcludingComments,
 } from "@/lib/admin-source-comment-blocks";
-import { AdminClipboardButton } from "@/components/admin/AdminClipboardButton";
-import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 import { whatsappPrefillForOrder } from "@/lib/admin-whatsapp-messages";
 import { AdminWhatsAppIconButton } from "@/components/admin/AdminWhatsAppOpenButton";
 import { normalizeWhatsAppPhoneDigits, openWhatsAppChat } from "@/lib/admin-whatsapp-phone";
@@ -7086,90 +7083,7 @@ export function OrderDetailWorkspace({
               );
             })}
           </div>
-          <div
-            className={`order-3 ml-auto hidden max-w-full flex-none flex-col items-stretch gap-0.5 rounded-lg border border-[var(--admin-border-subtle)] bg-black/[0.03] px-1.5 py-0.5 md:flex dark:bg-white/[0.06] ${
-              vinBar ? "" : "text-[var(--color-provin-muted)]"
-            }`}
-          >
-            <div className="flex min-w-0 items-center gap-1 font-mono text-[8px] font-medium text-[var(--color-apple-text)] sm:text-[9px]">
-              <span className="max-w-[10rem] truncate sm:max-w-[14rem]" title="VIN">
-                {vinBar || "- VIN -"}
-              </span>
-              {vinBar ? (
-                <AdminVinCopyButton
-                  value={vinBar}
-                  onCopied={() => {
-                    setVinBarCopyFlash(true);
-                    window.setTimeout(() => setVinBarCopyFlash(false), 600);
-                  }}
-                />
-              ) : null}
-              {listingBarHref ? (
-                <a
-                  href={listingBarHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-6 items-center gap-0.5 rounded-md border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] px-1.5 text-[8px] font-semibold uppercase tracking-wide text-[var(--color-apple-text)] shadow-sm hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                  title={listingBarHref}
-                >
-                  <ExternalLink className="h-3 w-3" aria-hidden />
-                  ss.lv
-                </a>
-              ) : null}
-              {/* No lg platuma WhatsApp ir labajā sānu joslā tieši blakus; šī ikona tur palika zem tās (17.11). */}
-              <span className="inline-flex lg:hidden">
-                {whatsappPhoneDigits ? (
-                  <AdminWhatsAppIconButton
-                    title={`WhatsApp: ${payload.customerPhone ?? ""}`}
-                    onClick={handleWhatsAppOpen}
-                  />
-                ) : (
-                  <AdminWhatsAppIconButton disabled title="Nav klienta tālruņa WhatsApp atvēršanai" />
-                )}
-              </span>
-              {vinBarCopyFlash ? (
-                <span className="text-[8px] font-semibold text-emerald-600 dark:text-emerald-400" role="status">
-                  OK
-                </span>
-              ) : null}
-            </div>
-            <div
-              className={`flex min-w-0 items-center gap-1 text-[8px] font-medium sm:text-[9px] ${
-                plateBar ? "text-[var(--color-apple-text)]" : "text-[var(--color-provin-muted)]"
-              }`}
-              title="Reģistrācijas numurs no CSDD"
-            >
-              <span className="min-w-0 truncate">
-                <span className="font-semibold text-[var(--color-provin-muted)]">Reģ. nr.: </span>
-                <span className="font-mono">{plateBar || "-"}</span>
-              </span>
-              <AdminClipboardButton
-                value={plateBar}
-                titleReady="Kopēt reģistrācijas numuru"
-                titleCopied="Kopēts"
-                ariaReady="Kopēt reģistrācijas numuru starpliktuvē"
-                ariaCopied="Reģistrācijas numurs nokopēts"
-              />
-            </div>
-          </div>
-        </div>
-        <div className={`mx-auto mt-2 px-1 max-md:mt-1 ${ADMIN_CONTENT_MAX}`}>
-          <div
-            className="h-1 w-full overflow-hidden rounded-full bg-black/[0.08] dark:bg-white/10"
-            role="progressbar"
-            aria-valuenow={wizardProgressPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Aizpildījuma progress"
-          >
-            <div
-              className="h-full rounded-full bg-emerald-500 transition-[width] duration-300 ease-out dark:bg-emerald-400"
-              style={{ width: `${wizardProgressPct}%` }}
-            />
-          </div>
-          <p className="mt-0.5 text-end text-[9px] font-medium tabular-nums text-[var(--color-provin-muted)] max-md:hidden">
-            {wizardProgressPct}%
-          </p>
+          {/* 29.11 makets A: VIN / Reģ. nr. / progress pārcelti laika joslas galvenē (AdminOrderCountryTimelineStrip). */}
         </div>
       </nav>
 
@@ -7327,7 +7241,37 @@ export function OrderDetailWorkspace({
             sourceBlocks={ws.sourceBlocks}
           />
         ) : null}
-        <AdminOrderCountryTimelineStrip sourceBlocks={ws.sourceBlocks} />
+        <AdminOrderCountryTimelineStrip
+          sourceBlocks={ws.sourceBlocks}
+          vin={vinBar}
+          plate={plateBar}
+          listingHref={listingBarHref}
+          progressPct={wizardProgressPct}
+          onVinCopied={() => {
+            setVinBarCopyFlash(true);
+            window.setTimeout(() => setVinBarCopyFlash(false), 600);
+          }}
+          idExtra={
+            <>
+              {/* No lg platuma WhatsApp ir labajā sānu joslā; telefonā - dokā. Šeit tikai md-lg (17.11). */}
+              <span className="hidden md:inline-flex lg:hidden">
+                {whatsappPhoneDigits ? (
+                  <AdminWhatsAppIconButton
+                    title={`WhatsApp: ${payload.customerPhone ?? ""}`}
+                    onClick={handleWhatsAppOpen}
+                  />
+                ) : (
+                  <AdminWhatsAppIconButton disabled title="Nav klienta tālruņa WhatsApp atvēršanai" />
+                )}
+              </span>
+              {vinBarCopyFlash ? (
+                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400" role="status">
+                  OK
+                </span>
+              ) : null}
+            </>
+          }
+        />
         {portfolioPortalDomId && !portfolioPortalTargetInParent ? (
           <div id={portfolioPortalDomId} className="min-h-0 min-w-0" />
         ) : null}
