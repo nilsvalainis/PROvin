@@ -22,7 +22,7 @@ import {
   dealerSignalsMessageBlock,
   dealerSignalsMissingTranslations,
   dealerSignalsPdfRows,
-  type DealerSignalKind,
+  type DealerSignalTrMap,
   type DealerSignalsState,
 } from "@/lib/dealer-signals";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
@@ -106,7 +106,7 @@ export function AdminDealerRefundDialog({
   // «Signāli tekstā (N)» - kā sūtīšanas logā «Datu nav (atmaksa)»; noklusējumā ieslēgts, ja ir signāli.
   const signalsCount = useMemo(() => dealerSignalsPdfRows(dealerSignals, "lv").length, [dealerSignals]);
   const [signalsInText, setSignalsInText] = useState(true);
-  const [signalsTr, setSignalsTr] = useState<Partial<Record<DealerSignalKind, string>> | null>(null);
+  const [signalsTr, setSignalsTr] = useState<DealerSignalTrMap | null>(null);
 
   useLayoutEffect(() => {
     if (open && scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -162,7 +162,7 @@ export function AdminDealerRefundDialog({
     setSignalsTr(null);
     if (!signalsMissingKey || lang === "lv") return;
     let cancelled = false;
-    const missing = JSON.parse(signalsMissingKey) as Partial<Record<DealerSignalKind, string>>;
+    const missing = JSON.parse(signalsMissingKey) as DealerSignalTrMap;
     void dealerSignalsReportTranslate(sessionId)(lang, missing)
       .then((tr) => {
         if (!cancelled) setSignalsTr(tr);

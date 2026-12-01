@@ -17,8 +17,28 @@ export const DEALER_SIGNAL_KINDS = [
 ] as const;
 export type DealerSignalKind = (typeof DEALER_SIGNAL_KINDS)[number];
 
+/**
+ * Brīvs admina ieraksts (Nils 01.12, B13): paša nosaukums + teksts, var būt vairāki. Automātika tos neveido
+ * un «Pārģenerēt no datiem» neizdzēš. Atšķir pēc `id`.
+ */
+export const DEALER_SIGNAL_CUSTOM_KIND = "custom" as const;
+export type DealerSignalItemKind = DealerSignalKind | typeof DEALER_SIGNAL_CUSTOM_KIND;
+/** Cik brīvu ierakstu drīkst būt vienā pasūtījumā. */
+export const DEALER_SIGNAL_CUSTOM_MAX = 12;
+export const DEALER_SIGNAL_TITLE_MAX = 80;
+
 export type DealerSignalItem = {
-  kind: DealerSignalKind;
+  /** Signāla tips; `custom` - brīvs admina ieraksts ar `id`. */
+  kind: DealerSignalItemKind;
+  /** Tikai `custom`: unikāls ieraksta identifikators. */
+  id?: string;
+  /**
+   * Admina labotais nosaukums (LV, Nils 01.12). Tukšs = standarta nosaukums klienta valodā.
+   * `custom` ierakstam - tā vienīgais nosaukums.
+   */
+  title?: string;
+  /** Labotā nosaukuma AI tulkojums (kā `tr` tekstam); derīgs, kamēr `src` sakrīt ar pašreizējo `title`. */
+  trTitle?: DealerSignalTranslations;
   /** Ķeksis: vai rinda nonāk PDF. */
   checked: boolean;
   /** Admina labots secinājums (LV). Tukšs = standarta teksts klienta valodā. */
@@ -101,6 +121,13 @@ export function isDealerSignalKind(v: unknown): v is DealerSignalKind {
   return typeof v === "string" && KIND_SET.has(v);
 }
 
+const CUSTOM_ID_RE = /^[a-z0-9_-]{1,40}$/i;
+
+/** Ieraksta atslēga: tips standarta signālam, `custom:<id>` brīvajam. Unikāla stāvoklī. */
+export function dealerSignalItemKey(item: Pick<DealerSignalItem, "kind" | "id">): string {
+  return item.kind === DEALER_SIGNAL_CUSTOM_KIND ? `${DEALER_SIGNAL_CUSTOM_KIND}:${item.id ?? ""}` : item.kind;
+}
+
 export const DEALER_SIGNAL_TEXT_MAX = 300;
 
 /** Tīrs stāvoklis: zināmie tipi, viens uz tipu, kanoniskā secībā. Nederīgs -> `undefined`. */
@@ -108,15 +135,34 @@ export function parseDealerSignals(raw: unknown): DealerSignalsState | undefined
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const rec = raw as Record<string, unknown>;
   const byKind = new Map<DealerSignalKind, DealerSignalItem>();
+  const custom: DealerSignalItem[] = [];
   for (const it of Array.isArray(rec.items) ? rec.items : []) {
     if (!it || typeof it !== "object") continue;
     const r = it as Record<string, unknown>;
-    if (!isDealerSignalKind(r.kind) || byKind.has(r.kind)) continue;
     const text = typeof r.text === "string" ? r.text.trim().slice(0, DEALER_SIGNAL_TEXT_MAX) : "";
     const tr = text ? parseTranslations(r.tr) : undefined;
+    const title = typeof r.title === "string" ? r.title.trim().slice(0, DEALER_SIGNAL_TITLE_MAX) : "";
+    const trTitle = title ? parseTranslations(r.trTitle) : undefined;
+    const common = {
+      checked: r.checked === true,
+      ...(title ? { title } : {}),
+      ...(trTitle ? { trTitle } : {}),
+      ...(text ? { text } : {}),
+      ...(tr ? { tr } : {}),
+      ...(isDealerSignalTone(r.tone) ? { tone: r.tone } : {}),
+    };
+    if (r.kind === DEALER_SIGNAL_CUSTOM_KIND) {
+      const id = typeof r.id === "string" ? r.id.trim() : "";
+      if (!CUSTOM_ID_RE.test(id) || custom.some((c) => c.id === id) || custom.length >= DEALER_SIGNAL_CUSTOM_MAX) continue;
+      custom.push({ kind: DEALER_SIGNAL_CUSTOM_KIND, id, manual: true, ...common });
+      continue;
+    }
+    if (!isDealerSignalKind(r.kind) || byKind.has(r.kind)) continue;
     byKind.set(r.kind, {
       kind: r.kind,
       checked: r.checked === true,
+      ...(title ? { title } : {}),
+      ...(trTitle ? { trTitle } : {}),
       ...(text ? { text } : {}),
       ...(tr ? { tr } : {}),
       ...(r.manual === true ? { manual: true as const } : {}),
@@ -127,7 +173,7 @@ export function parseDealerSignals(raw: unknown): DealerSignalsState | undefined
   const knownRaw = Array.isArray(rec.known) ? new Set(rec.known.filter(isDealerSignalKind)) : null;
   return {
     enabled: rec.enabled === true,
-    items: DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!),
+    items: [...DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!), ...custom],
     ...(knownRaw ? { known: DEALER_SIGNAL_KINDS.filter((k) => knownRaw.has(k)) } : {}),
   };
 }

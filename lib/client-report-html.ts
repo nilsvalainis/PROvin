@@ -321,8 +321,9 @@ import {
   DEALER_SIGNALS_HERO_MORE,
   DEALER_SIGNALS_SECTION_TITLE,
   dealerSignalsPdfRows,
-  type DealerSignalKind,
+  type DealerSignalItemKind,
   type DealerSignalsAuditLink,
+  type DealerSignalTrMap,
   type DealerSignalsState,
   type DealerSignalTone,
 } from "@/lib/dealer-signals";
@@ -532,7 +533,7 @@ export type ClientReportPayload = {
   /** Klusā audita saite sadaļas beigās (BF laikā ar cenu). */
   dealerSignalsAuditLink?: DealerSignalsAuditLink | null;
   /** Admina labotā signālu teksta AI tulkojums PDF valodā (no PDF tulkošanas; saglabātais `tr` ir prioritārs). */
-  dealerSignalsTranslated?: Partial<Record<DealerSignalKind, string>> | null;
+  dealerSignalsTranslated?: DealerSignalTrMap | null;
   /** Stripe checkout līnija - dīlera-only pret AUDITS/MINI zarošanai. */
   checkoutLine?: string | null;
   partnerId?: string | null;
@@ -4563,7 +4564,7 @@ const DEALER_SIGNAL_CHIP_SVG_ATTRS =
   'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 
 /** Žetona ikona pēc signāla tipa (makets B); noklusējums - karodziņš. */
-const DEALER_SIGNAL_CHIP_ICON_PATHS: Partial<Record<DealerSignalKind, string>> & { flag: string } = {
+const DEALER_SIGNAL_CHIP_ICON_PATHS: Partial<Record<DealerSignalItemKind, string>> & { flag: string } = {
   special_status:
     '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
   incidents:
@@ -4580,7 +4581,8 @@ const DEALER_SIGNAL_CHIP_ICON_PATHS: Partial<Record<DealerSignalKind, string>> &
   flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
 };
 
-function dealerSignalChipIconSvg(kind: DealerSignalKind): string {
+function dealerSignalChipIconSvg(kind: DealerSignalItemKind): string {
+  // Brīvajam ierakstam (Nils 01.12) - karogs.
   const paths = DEALER_SIGNAL_CHIP_ICON_PATHS[kind] ?? DEALER_SIGNAL_CHIP_ICON_PATHS.flag;
   return `<svg ${DEALER_SIGNAL_CHIP_SVG_ATTRS}>${paths}</svg>`;
 }

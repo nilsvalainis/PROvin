@@ -62,7 +62,7 @@ import {
   dealerSignalsMessageBlock,
   dealerSignalsMissingTranslations,
   dealerSignalsPdfRows,
-  type DealerSignalKind,
+  type DealerSignalTrMap,
   type DealerSignalsState,
 } from "@/lib/dealer-signals";
 import { dealerSignalsReportTranslate } from "@/components/admin/AdminDealerSignalsMenu";
@@ -202,7 +202,7 @@ export function AdminDealerSendDialog({
   const signalsState = bridge?.dealerSignals ?? null;
   const signalsCount = useMemo(() => dealerSignalsPdfRows(signalsState, "lv").length, [signalsState]);
   const [signalsInText, setSignalsInText] = useState(!signalsAlreadySentNote);
-  const [signalsTr, setSignalsTr] = useState<Partial<Record<DealerSignalKind, string>> | null>(null);
+  const [signalsTr, setSignalsTr] = useState<DealerSignalTrMap | null>(null);
   const signalsBlockFor = (sit: DealerSendMode): string | null =>
     sit === "no_data" && signalsInText && signalsCount > 0 ? dealerSignalsMessageBlock(signalsState, pdfLang, signalsTr) || null : null;
   const [initialMsg] = useState(() =>
@@ -365,7 +365,7 @@ export function AdminDealerSendDialog({
     setSignalsTr(null);
     if (!signalsMissingKey || pdfLang === "lv") return;
     let cancelled = false;
-    const missing = JSON.parse(signalsMissingKey) as Partial<Record<DealerSignalKind, string>>;
+    const missing = JSON.parse(signalsMissingKey) as DealerSignalTrMap;
     void dealerSignalsReportTranslate(sessionId)(pdfLang, missing)
       .then((tr) => {
         if (!cancelled) setSignalsTr(tr);

@@ -116,6 +116,8 @@ type Props = {
   ) => void;
   photosPersistenceEnabled?: boolean;
   onPhotoGroupsStructuralCommit?: (next: SourceBlockPhotoGroup[]) => void;
+  /** Tikai AutoDNA: priekšpārbaudes skaiti «Signāliem» (Nils 01.12). */
+  onAutodnaPrecheck?: (precheck: { photos: number | null; history: number | null } | null, vin: string) => void;
 };
 
 export function AdminVendorAvotuSourceBlock({
@@ -135,6 +137,7 @@ export function AdminVendorAvotuSourceBlock({
   applyPatchedBlocks,
   photosPersistenceEnabled = false,
   onPhotoGroupsStructuralCommit,
+  onAutodnaPrecheck,
 }: Props) {
   const block = coerceVendorAvotuBlock(value);
   const serviceHistory = block.serviceHistory ?? [];
@@ -238,6 +241,7 @@ export function AdminVendorAvotuSourceBlock({
             readOnly={readOnly}
             getSourceBlocks={getSourceBlocks}
             applyPatchedBlocks={applyPatchedBlocks}
+            onPrecheck={onAutodnaPrecheck}
           />
         ) : null}
         {blockKey === "carvertical" || blockKey === "autodna" ? (
