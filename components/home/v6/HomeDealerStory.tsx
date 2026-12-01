@@ -14,7 +14,7 @@ import {
   formatHomeV6Number,
   getHomeV6Copy,
 } from "@/lib/home-v6-copy";
-import { useBlackFridayPlanPrice, usePromoText } from "@/components/promo/BlackFridayPromo";
+import { useBlackFridayBrandedPrice, useBlackFridayPlanPrice, usePromoText } from "@/components/promo/BlackFridayPromo";
 import {
   BfDealerLink,
   BlackFridayDealerBoxB,
@@ -53,6 +53,8 @@ export function HomeDealerStory({ className = "" }: { className?: string }) {
   const [kickerLabel, kickerPrice] = c.kicker.split(" · ");
   const ctaText = usePromoText("dealer", c.cta);
   const bfDealer = useBlackFridayPlanPrice("dealer");
+  /** Tikai Black Friday zīmols (izcelšana); vienkāršai akcijai (19,99) - tikai cena. */
+  const bfBranded = useBlackFridayBrandedPrice("dealer");
   /** Akcijas laikā: «samaksāto summu ieskaitām audita cenā» (nevis 24,99 €). */
   const guaranteeText = bfDealer ? blackFridayGuaranteeText(c.guaranteeText, locale) : c.guaranteeText;
   const rootRef = useRef<HTMLElement>(null);
@@ -92,7 +94,7 @@ export function HomeDealerStory({ className = "" }: { className?: string }) {
     >
       <div className="mx-auto min-w-0 w-full max-w-[75rem]">
         <p className={styles.kicker}>
-          {bfDealer ? null : <span className={styles.badge}>{c.badge}</span>}
+          {bfBranded ? null : <span className={styles.badge}>{c.badge}</span>}
           {kickerPrice ? (
             <BlackFridayDealerKickerB label={kickerLabel ?? ""} regularLabel={kickerPrice} />
           ) : (
@@ -174,7 +176,7 @@ export function HomeDealerStory({ className = "" }: { className?: string }) {
                 </div>
               );
             })}
-            <div className={`${styles.guarantee}${bfDealer ? ` ${bfHeroClasses.dsGuarantee}` : ""}`}>
+            <div className={`${styles.guarantee}${bfBranded ? ` ${bfHeroClasses.dsGuarantee}` : ""}`}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6z" />
                 <path d="M9 12l2 2 4-4" />

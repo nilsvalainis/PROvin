@@ -16,7 +16,7 @@ import {
   TP5_MOBILE_CHECKOUT_PLAN,
   type Tp5MobileServiceId,
 } from "@/lib/test-pricing-5-mobile";
-import { PromoOmnibusLine, PromoPrice, useBlackFridayPlanPrice, usePromoText } from "@/components/promo/BlackFridayPromo";
+import { PromoOmnibusLine, PromoPrice, useBlackFridayBrandedPrice, usePromoText } from "@/components/promo/BlackFridayPromo";
 import {
   BlackFridayHeroOmnibusB,
   BlackFridayHeroPriceB,
@@ -134,7 +134,8 @@ export function HeroOrderCardV6({
   const service = getTp5MobileService(activeId, locale);
   const sample = SAMPLE_BY_ID[activeId] ?? null;
   /** Black Friday (tikai dīlera dati): izcelšana, lente, spilgtāka zaļā, bez «JAUNUMS». */
-  const bfDealer = useBlackFridayPlanPrice("dealer");
+  /** Tikai BF zīmola izcelšanai; cena/Omnibus nāk no BlackFridayHero*B (arī vienkāršai akcijai). */
+  const bfDealer = useBlackFridayBrandedPrice("dealer");
   /** Poga (arī telefonā) ar akcijas cenu, ja Black Friday aktīvs. */
   const ctaLabel = usePromoText(TP5_MOBILE_CHECKOUT_PLAN[activeId], getTp5MobileCtaLabel(service, false));
   const fast = activeId === "dealer" || activeId === "mini";

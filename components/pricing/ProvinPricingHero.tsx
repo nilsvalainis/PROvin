@@ -29,7 +29,7 @@ import { parseHeroPlanParam } from "@/lib/home-hero-plan";
 import { publicOrderVinFromQuery, PUBLIC_ORDER_VIN_QUERY } from "@/lib/public-order-vin-prefill";
 import { HERO_PREFILL_EVENT, type HeroPrefillDetail } from "@/lib/hero-prefill";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
-import { useBlackFridayPlanPrice } from "@/components/promo/BlackFridayPromo";
+import { useBlackFridayBrandedPrice } from "@/components/promo/BlackFridayPromo";
 import { BF_SELECT_DEALER_EVENT, focusHeroVinField } from "@/lib/promo/black-friday-hero";
 
 /**
@@ -105,7 +105,8 @@ export function ProvinPricingHero({
     }
   }, []);
   /** Black Friday (dīlera dati): kamēr akcija aktīva, noklusēti izvēlēti dīlera dati. */
-  const bfDealer = useBlackFridayPlanPrice("dealer");
+  /** Tikai BF zīmola akcijā dīlera dati izvēlēti noklusēti (19,99 akcijā - nē). */
+  const bfDealer = useBlackFridayBrandedPrice("dealer");
   const bfActive = Boolean(bfDealer);
   useEffect(() => {
     if (userChose.current) return;

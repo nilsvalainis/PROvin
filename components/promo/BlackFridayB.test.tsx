@@ -30,7 +30,8 @@ const renderHtml = (el: Parameters<typeof renderHtmlRaw>[0]) => renderHtmlRaw(el
 const renderText = (el: Parameters<typeof renderTextRaw>[0]) => renderTextRaw(el).replace(/\u00a0/g, " ");
 
 const IN = Date.parse("2026-11-28T10:00:00Z");
-const AFTER = Date.parse("2026-12-02T10:00:00Z");
+/** Pēc visām akcijām (BF beidzās 01.12, 19,99 akcija - 31.12). */
+const AFTER = Date.parse("2027-01-02T10:00:00Z");
 
 function wrap(locale: string, enabled: boolean, nowMs: number | null, el: ReactNode) {
   return (
@@ -157,5 +158,30 @@ describe("Black Friday B4 noteikumi", () => {
     expect(popupDueAt(now - 1000, now)).toBe(false);
     expect(popupDueAt(now - BF_POPUP_INTERVAL_MS + 1, now)).toBe(false);
     expect(popupDueAt(now - BF_POPUP_INTERVAL_MS, now)).toBe(true);
+  });
+
+  it("19,99 akcija (02.12-31.12): bez BF zīmola, tikai pārsvītrots 24,99 € + 19,99 € bez Omnibus rindas (Nils 02.12 «B»)", () => {
+    const D = Date.parse("2026-12-05T10:00:00Z");
+    const cases: Array<[string, string, string, string]> = [
+      ["lv", "19,99 €", "24,99 €", "Zemākā cena pēdējās 30 dienās: 17,49 €"],
+      ["en", "€19.99", "€24.99", "Lowest price in the last 30 days: €17.49"],
+      ["de", "19,99 €", "24,99 €", "Niedrigster Preis der letzten 30 Tage: 17,49 €"],
+      ["ru", "19,99 €", "24,99 €", "Самая низкая цена за последние 30 дней: 17,49 €"],
+    ];
+    for (const [locale, now, old, omni] of cases) {
+      const html = renderHtml(wrap(locale, true, D, all));
+      const text = renderText(wrap(locale, true, D, all));
+      expect(html).not.toContain("data-promo-banner");
+      expect(html).not.toContain("data-promo-capsule");
+      expect(html).not.toContain("data-promo-box");
+      expect(html).not.toContain('role="timer"');
+      expect(html).not.toContain("Black Friday");
+      expect(text).not.toContain("REGULAR");
+      expect(html).toMatch(new RegExp(`<s[^>]*>${old.replace(/[.€]/g, "\\$&")}</s>`));
+      expect(text).toContain(now);
+      expect(text).toContain("-20 %");
+      expect(text).not.toContain(omni);
+      expect(text).not.toContain("Iepriekšējā cena");
+    }
   });
 });
