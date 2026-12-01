@@ -104,7 +104,13 @@ FIND (only real problems, most important first):
 6. "valoda" - only clear Latvian grammar errors or wrong terms that change meaning. Do not report style preferences.
 
 RULES:
-- NEVER introduce facts that are not in the CANONICAL FACTS or the fields themselves. If unsure, do not report.
+- NEVER introduce facts that are not in the CANONICAL FACTS, the SOURCE DATA or the fields themselves: no new country, date, km, number, owner, event or equipment item in "replace". If unsure, do not report.
+- A claim is NOT "nepamatots" when it is supported anywhere in the SOURCE DATA (any source: listing text and its equipment list, dealer / factory equipment codes, ONEAUTO, CarVertical, AutoDNA, CARFAX, registries, CSDD). Search the SOURCE DATA before reporting an equipment item, a country, a date or an event as unsupported.
+- Recommendations are not factual claims: sentences that say what to check, ask for or verify in person or in a service (e.g. check the warranty documents, ask for the inspection history, test that the sunroof works), and conditional / hypothetical sentences ("Ja …", "ja tiek …", "gadījumā, ja …", "if …") must NOT be reported as "nepamatots" or "fakts".
+- Sentences that report what the seller / listing says (garantija, tehniskā apskate, servisa grāmatiņa, aprīkojums) are attributed claims - fine when the listing text says so; never rewrite them into a statement about the car's real history.
+- A missing fact is not a contradiction: when a country, period or event is simply not in the data, the fix is to remove or soften that fragment, never to assert the opposite (e.g. do not write "auto Latvijā nav reģistrēts" unless the data says so).
+- Do not report calculated values (distance driven in a period, difference between two readings, years between two dates) as wrong just because they are not a recorded reading.
+- "OTHER FILLED FIELDS" are texts written earlier by agents - they are NOT facts; use them only to find contradictions between fields.
 - Every fix is a concrete replacement for ONE field: "find" must be an EXACT, character-for-character substring of that field's text (one sentence or a short phrase, unique in that field). Use "find": "" only for kind "risks" when the text should be appended at the end of the field.
 - "replace" is the corrected Latvian text that replaces "find" (a full sentence when "find" is a sentence). Keep the field's tone; calm, professional, no alarmism.
 - Latvian only in "reason" and "replace". Never use the words "eksperts" or "eksperta slēdziens". Never use the long dashes "\u2014" or "\u2013"; only the short "-". No markdown.
@@ -116,8 +122,18 @@ RULES:
 OUTPUT: only one JSON object, no prose before or after:
 {"findings":[{"field":"<field id>","kind":"pretruna|fakts|nepamatots|risks|verdikts|valoda","reason":"...","find":"...","replace":"..."}]}`;
 
-export function buildFlashMaxReviewUserPrompt(fields: FlashMaxReviewField[], factsSheet: string): string {
+export function buildFlashMaxReviewUserPrompt(
+  fields: FlashMaxReviewField[],
+  factsSheet: string,
+  extra: { sourceEvidence?: string; otherComments?: string } = {},
+): string {
   const facts = wrapUntrustedData("canonical-facts", factsSheet) || "(faktu lapa tukša)";
+  const sourceEvidence = extra.sourceEvidence?.trim()
+    ? `\n\nSOURCE DATA (visi ielasītie avoti bez AI komentāriem - fakts, kas ir šeit, NAV nepamatots):\n${wrapUntrustedData("source-data", extra.sourceEvidence)}`
+    : "";
+  const otherComments = extra.otherComments?.trim()
+    ? `\n\nOTHER FILLED FIELDS (aģentu teksti, NAV fakti - tikai pretrunām):\n${wrapUntrustedData("other-fields", extra.otherComments)}`
+    : "";
   const blocks = fields.map(
     (f) => `<field id="${f.id}" label="${f.label.replace(/"/g, "'")}">\n${f.text.replace(/<\s*\/\s*field\s*>/gi, "</ field>")}\n</field>`,
   );
@@ -128,7 +144,56 @@ export function buildFlashMaxReviewUserPrompt(fields: FlashMaxReviewField[], fac
   const verdictBlock = verdictLines.length
     ? `\n\nPURCHASE VERDICT WORDS FOUND (deterministic check - report each as kind "verdikts"):\n${verdictLines.join("\n")}`
     : "";
-  return `CANONICAL FACTS (avotu dati - vienīgā patiesība):\n${facts}\n\nGENERATED FIELDS (${fields.length}):\n${blocks.join("\n\n")}${verdictBlock}\n\nReturn the JSON object now.`;
+  return `CANONICAL FACTS (avotu dati - vienīgā patiesība):\n${facts}${sourceEvidence}${otherComments}\n\nGENERATED FIELDS (${fields.length}):\n${blocks.join("\n\n")}${verdictBlock}\n\nReturn the JSON object now.`;
+}
+
+/** Valstu saknes (LV) - labojums nedrīkst ienest valsti, kuras nav ne datos, ne laukos (01.12, A11 „Somija”). */
+const COUNTRY_STEMS_LV = [
+  "latvij", "lietuv", "igaunij", "somij", "zviedrij", "norvēģ", "dānij", "vācij", "nīderland", "holandē", "beļģij",
+  "francij", "itālij", "spānij", "austrij", "šveic", "polij", "čehij", "slovākij", "ungārij", "rumānij",
+  "lielbritānij", "anglij", "īrij", "luksemburg", "portugāl", "slovēnij", "horvātij", "bulgārij", "grieķij",
+  "kanād", "japān", "krievij", "baltkrievij", "ukrain", "amerik",
+] as const;
+
+function countryStemsIn(text: string): Set<string> {
+  const lower = text.toLowerCase();
+  return new Set(COUNTRY_STEMS_LV.filter((stem) => lower.includes(stem)));
+}
+
+function reviewNumberTokens(s: string): string[] {
+  return (s.replace(/(\d)[\s\u00a0](?=\d{3}\b)/g, "$1").match(/\d+(?:[.,]\d+)*/g) ?? []).filter((t) => t.length >= 2);
+}
+
+/** Hipotētisks teikums („Ja …”, „gadījumā, ja …”) - nav faktu apgalvojums (01.12). */
+const CONDITIONAL_SENTENCE_RE =
+  /^\s*(?:ja\b|gadījumā,?\s+ja\b)|(?:^|[,;:]\s*)ja\s+(?:tiek|ir|būtu|bija|pārdevējs|auto|automašīn|sludinājum)/iu;
+/** Ieteikums, ko pārbaudīt / pieprasīt - nav apgalvojums par auto vēsturi. */
+const ADVICE_SENTENCE_RE =
+  /^\s*(?:ieteicams|iesakām|jāpārbauda|jāpārliecinās|jāpieprasa|jāpārskata|jāapskata|jānoskaidro|pārbaudiet|pārliecinieties|pieprasiet|lūdziet|noskaidrojiet|vērts\s+(?:pārbaudīt|pieprasīt)|klātienē\s+jā)/iu;
+
+export function isConditionalSentence(text: string): boolean {
+  return CONDITIONAL_SENTENCE_RE.test(text.trim());
+}
+
+export function isAdviceSentence(text: string): boolean {
+  return ADVICE_SENTENCE_RE.test(text.trim());
+}
+
+/**
+ * 01.12 (A11): labojums nedrīkst ienest jaunus faktus - valsti vai skaitli, kura nav ne fragmentā, ne
+ * avotu datos / faktu lapā, ne laukos. Ja `evidenceText` nav dots, pārbauda tikai pret laukiem.
+ */
+export function findingIntroducesNewFacts(
+  finding: Pick<FlashMaxReviewFinding, "find" | "replace">,
+  evidenceText: string,
+): boolean {
+  const known = `${finding.find}\n${evidenceText}`;
+  const knownCountries = countryStemsIn(known);
+  for (const stem of countryStemsIn(finding.replace)) {
+    if (!knownCountries.has(stem)) return true;
+  }
+  const knownNums = new Set(reviewNumberTokens(known));
+  return reviewNumberTokens(finding.replace).some((t) => !knownNums.has(t));
 }
 
 /** Izvelk pirmo JSON objektu no modeļa atbildes (arī ja tas ietīts ```json blokā). */
@@ -148,7 +213,13 @@ function extractJsonObject(raw: string): unknown {
  * Modeļa atbilde -> drošs ieteikumu saraksts. Izmet ieteikumus nezināmiem laukiem, ar fragmentu,
  * kura laukā nav, ar "eksperts" vai bez izmaiņas. Nederīgs JSON -> kļūda.
  */
-export function parseFlashMaxReviewResponse(raw: string, fields: FlashMaxReviewField[]): FlashMaxReviewFinding[] {
+export function parseFlashMaxReviewResponse(
+  raw: string,
+  fields: FlashMaxReviewField[],
+  opts: { evidenceText?: string } = {},
+): FlashMaxReviewFinding[] {
+  // Jaunu faktu aizsardzība tikai, ja izsaucējs dod avotu tekstu (noslēguma pārbaude); bez tā - kā līdz šim.
+  const evidenceText = opts.evidenceText != null ? [opts.evidenceText, ...fields.map((f) => f.text)].join("\n") : null;
   const parsed = extractJsonObject(raw);
   const list = parsed && typeof parsed === "object" ? (parsed as { findings?: unknown }).findings : undefined;
   if (!Array.isArray(list)) throw new Error("final_review_invalid_json");
@@ -174,6 +245,10 @@ export function parseFlashMaxReviewResponse(raw: string, fields: FlashMaxReviewF
     if (find && !field.text.includes(find)) continue;
     if (!find && kind !== "risks") continue;
     if (find && find.trim() === replace) continue;
+    // 01.12 (A11): ieteikumi / „Ja …” teikumi nav nepamatoti fakti; labojums neievieš jaunas valstis / skaitļus.
+    if ((kind === "nepamatots" || kind === "fakts") && find && isConditionalSentence(find)) continue;
+    if (kind === "nepamatots" && find && isAdviceSentence(find)) continue;
+    if (evidenceText != null && replace && findingIntroducesNewFacts({ find, replace }, evidenceText)) continue;
     out.push({ id: `${field.id}#${out.length}`, fieldId: field.id, kind, reason, find, replace });
   }
   return out;

@@ -353,6 +353,31 @@ function tailExceededInterval(
   };
 }
 
+/** Bez ražotāja mēnešu normas - garš periods bez ierakstiem ir vairāk par 24 mēnešiem. */
+const NO_RECORDS_DEFAULT_MONTHS = 24;
+
+/**
+ * 01.12 (A1, Nils): pēc pēdējā dīlera ieraksta līdz šodienai ierakstu nav ilgāk par ražotāja intervālu
+ * (mēneši) - komentārā piebilde, ka apkopes un eļļas maiņas var būt veiktas ārpus oficiālā servisa.
+ */
+function noRecordsSinceInterval(
+  sourceRows: readonly AutoRecordsServiceWorkRow[],
+  oem: OemOilInterval | null,
+  nowMs: number,
+): OilExceededInterval | null {
+  const dated = sourceRows
+    .filter((r) => (r.date ?? "").trim() && !isImpossibleFutureDate(r.date))
+    .map((r) => ({ date: r.date.trim(), ms: parseDotOrIsoDateToMs(r.date) || 0 }))
+    .filter((x) => x.ms > 0)
+    .sort((a, b) => a.ms - b.ms);
+  const last = dated.at(-1);
+  if (!last) return null;
+  const months = monthsBetweenMs(last.ms, nowMs);
+  const limit = oem?.months ?? NO_RECORDS_DEFAULT_MONTHS;
+  if (months == null || months <= limit) return null;
+  return { fromDate: last.date, toDate: "", genericDates: [], noRecordsSince: true };
+}
+
 /**
  * Iespējamās eļļas maiņas (eļļas filtra korpuss), kas ir pārsniegtā perioda iekšpusē (Nils 27.11):
  * tās pārsniegumu neaizver, bet 3. piebilde tās nosauc («iespējams, veikta arī eļļas maiņa, bet tas nav
@@ -389,6 +414,22 @@ function withPossibleOilDates(
  * (4) periods pēc pēdējās eļļas maiņas līdz pēdējam dīlera ierakstam arī tiek vērtēts.
  */
 export function oilExceededIntervalsForBlock(
+  block: AutoRecordsBlockState,
+  opts?: { oemText?: string; claimText?: string; nowMs?: number },
+): OilExceededInterval[] {
+  const base = oilExceededIntervalsCore(block, opts);
+  // Periods līdz šodienai - tikai, ja izsaucējs dod „šodienu” (komentāra ģenerēšana / PDF), lai rezultāts būtu noteikts.
+  const nowMs = opts?.nowMs;
+  if (nowMs == null) return base;
+  const oem =
+    opts?.oemText != null
+      ? (resolveOilIntervalOem({ ...block, oilChangeIntervalNotes: opts.oemText }) ?? resolveOilIntervalOem(block))
+      : resolveOilIntervalOem(block);
+  const since = noRecordsSinceInterval(dealerOilIntervalSourceRows(block), oem, nowMs);
+  return since ? [...base, since] : base;
+}
+
+function oilExceededIntervalsCore(
   block: AutoRecordsBlockState,
   opts?: { oemText?: string; claimText?: string },
 ): OilExceededInterval[] {
@@ -433,7 +474,7 @@ export function oilIntervalNotesWithRequiredNotes(
   block: AutoRecordsBlockState,
   text: string,
   lang?: OilNoteLang | null,
-  opts?: { bev?: boolean; engineCode?: string | null },
+  opts?: { bev?: boolean; engineCode?: string | null; nowMs?: number },
 ): string {
   if (!(text ?? "").trim()) return text ?? "";
   const bev = opts?.bev ?? oilBlockIsBev(block, { oilText: text });
@@ -442,6 +483,6 @@ export function oilIntervalNotesWithRequiredNotes(
     return stripOilChangeContentForBev(normalizeBevOemLine(replaceOilStepWordingLv(text), code));
   }
   const worded = applyDefaultOemLine(block, replaceOilStepWordingLv(text));
-  const intervals = oilExceededIntervalsForBlock(block, { oemText: worded });
+  const intervals = oilExceededIntervalsForBlock(block, { oemText: worded, nowMs: opts?.nowMs });
   return ensureOilIntervalNotes(worded, intervals, lang ?? detectOilNoteLang(worded));
 }

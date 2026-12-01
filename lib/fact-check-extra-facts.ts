@@ -169,7 +169,7 @@ function checkPower(input: ExtraFactsInput, sentences: string[], push: (f: FactC
 
 const DATE_DMY_RE = /(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?![\d])/g;
 /** Teikums par nobraukto attālumu vai periodu, ne par rādījumu. */
-const DISTANCE_RE = /nobrauc\p{L}*|nobraukt\p{L}*|pieaug\p{L}*|starpīb\p{L}*|kopš|laikā|vidēj\p{L}*|gadā|intervāl\p{L}*|pēc\s+\d|ik\s+pēc|līdz\s+\d/iu;
+const DISTANCE_RE = /nobrauc\p{L}*|nobraukt\p{L}*|pieaug\p{L}*|starpīb\p{L}*|kritum\p{L}*|Δ|kopš|laikā|vidēj\p{L}*|gadā|intervāl\p{L}*|pēc\s+\d|ik\s+pēc|līdz\s+\d/iu;
 
 function dayKey(d: string, m: string, y: string): string {
   const year = y.length === 2 ? `20${y}` : y;

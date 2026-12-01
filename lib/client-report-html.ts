@@ -2334,7 +2334,7 @@ function buildAutoRecordsAvotuSubsection(
     b,
     (b.oilChangeIntervalNotes ?? "").trim(),
     lang,
-    isBev ? { bev: true, engineCode: bevHints?.engineCode } : undefined,
+    isBev ? { bev: true, engineCode: bevHints?.engineCode } : { nowMs: Date.now() },
   );
   const showOilInterval = vis.autoRecordsOilInterval !== false;
   const oilTableHtml = showOilInterval && !isBev
