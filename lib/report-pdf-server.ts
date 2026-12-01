@@ -3,6 +3,7 @@ import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Browser } from "playwright-core";
+import { normalizeReportPdfGlyphs } from "@/lib/report-pdf-glyphs";
 import { REPORT_INTER_SUBSETS, embedReportInterFonts, reportInterFontFaceCss } from "@/lib/report-pdf-fonts";
 import { createBoundedSerialGate, runWithFreshBrowserRetry } from "@/lib/report-pdf-render-retry";
 
@@ -84,7 +85,8 @@ export function withReportPdfRenderCsp(html: string): string {
 
 export async function renderReportHtmlToPdf(html: string): Promise<ReportPdfRenderResult> {
   const started = Date.now();
-  const doc = withReportPdfRenderCsp(embedReportInterFonts(html, await loadInterFontFaceCss()));
+  // 01.12: simboli, kuru nav Inter apakškopā un Open Sans rezervē (m⁻¹, ↗, ✓ …), citādi PDF ir «▯».
+  const doc = withReportPdfRenderCsp(embedReportInterFonts(normalizeReportPdfGlyphs(html), await loadInterFontFaceCss()));
   return runRenderExclusive(
     () =>
       runWithFreshBrowserRetry((browser) => renderInBrowser(browser, doc, started), {

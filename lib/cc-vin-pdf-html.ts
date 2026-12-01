@@ -6,10 +6,10 @@
  * „Nav ierakstu” pārbaudes netiek drukātas - tās nesniedz informāciju.
  */
 
-import { AUCTION_LOT_CARDS_CSS } from "@/lib/auction-lot-cards-html";
-import { AUCTION_HISTORY_CSS, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
+import { AUCTION_LOT_CARDS_CSS, auctionArchiveDescriptionItems } from "@/lib/auction-lot-cards-html";
+import { AUCTION_HISTORY_CSS, auctionHistoryHasPrices, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
 import { auctionArchiveVehicleRows } from "@/lib/auction-archive-facts";
-import { translateAuctionKvRows } from "@/lib/auction-lot-cards-i18n";
+import { auctionPriceDisclaimer, clientAuctionPlatformLabel, translateAuctionKvRows } from "@/lib/auction-lot-cards-i18n";
 import type { ThecarapiStoredPhoto } from "@/lib/vin-scan/thecarapi-fields";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
@@ -145,6 +145,8 @@ export type CcVinPdfAuctionOpts = {
   vin?: string;
   /** Atskaites valoda izsoļu kartītēm (26.11: EN/RU/DE PDF palika «Izsoles Nr.», «1. izsole», «ZS»). */
   lang?: ClientReportLang;
+  /** Cenu aizsardzības rindkopa kartīšu blokā (noklusēti - jā; sadaļā to liek vienreiz). */
+  priceDisclaimer?: boolean;
 };
 
 /**
@@ -162,7 +164,27 @@ export function buildCcVinAuctionCardsHtml(b: CcVinBlockState, opts: CcVinPdfAuc
     showPrices: true,
     lang: opts.lang,
     vehicleRows: translateAuctionKvRows(auctionArchiveVehicleRows(records), opts.lang ?? "lv"),
+    // Cenu rindkopu liek buildCcVinPdfInnerHtml vienreiz visai sadaļai (arī pārdošanas tabulai).
+    priceDisclaimer: opts.priceDisclaimer ?? true,
+    translations: new Map(Object.entries(b.auctionTextTranslations ?? {})),
   });
+}
+
+/**
+ * Izsoļu kartīšu apraksti, kas jātulko pirms PDF (pārlūks -> /api/admin/auction-text-translate). i18n atslēgu teksti
+ * jau ir LV; LV atskaitei izlaiž tekstus, kas jau ir latviski (garumzīmes).
+ */
+export function ccVinAuctionTextsToTranslate(b: CcVinBlockState | null | undefined, lang: ClientReportLang = "lv"): string[] {
+  const records = (b?.thecarapiRecords ?? []).filter((r) => r.fields.length > 0 || r.photos.length > 0);
+  const out = new Set<string>();
+  for (const r of records) {
+    for (const d of auctionArchiveDescriptionItems(r)) {
+      if (d.fromKey) continue;
+      if (lang === "lv" && /[āčēģīķļņšūž]/i.test(d.text)) continue;
+      out.add(d.text);
+    }
+  }
+  return [...out].slice(0, 40);
 }
 
 /** Pārdošanas rinda, ko jau rāda izsoles kartīte (`status` = «Venue · id» vai tas pats datums + platforma). */
@@ -242,7 +264,7 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
         ["Datums", "Vieta", "Odometrs, km", sharedLabel || "Cena", "Statuss"],
         sales.map((r) => {
           const price = ccVinAmountToEurDisplay(r.price) || r.price;
-          return [r.date, r.venue, kmDisplay(r.odometer), price && r.priceLabel && !sharedLabel ? `${price} (${r.priceLabel.toLowerCase()})` : price, tr(r.status)];
+          return [r.date, clientAuctionPlatformLabel(r.venue, lang), kmDisplay(r.odometer), price && r.priceLabel && !sharedLabel ? `${price} (${r.priceLabel.toLowerCase()})` : price, tr(r.status)];
         }),
       ),
     );
@@ -251,8 +273,14 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
   // 28.11 (Nils): servisa ierakstus un tehnisko specifikāciju no izsoļu arhīva klienta PDF nedrukā -
   // dīlera dati jau nāk caur API. Dati paliek adminā (cc_vin.services / specs).
 
-  const thecarapiHtml = buildCcVinAuctionCardsHtml(b, auction);
+  const thecarapiHtml = buildCcVinAuctionCardsHtml(b, { ...auction, priceDisclaimer: false });
   if (thecarapiHtml) parts.push(thecarapiHtml);
+
+  // B11 (Nils 30.11/01.12): ja redzama izsoles pārdošanas cena / solījums - vienmēr aizsardzības rindkopa (bez portāla nosaukuma).
+  const cardRecords = (b.thecarapiRecords ?? []).filter((r) => r.fields.length > 0 || r.photos.length > 0);
+  if ((sales.some((r) => r.price.trim()) || (thecarapiHtml && auctionHistoryHasPrices(cardRecords))) && parts.length > 0) {
+    parts.push(`<p class="ah-foot ah-price-note">${escapeHtml(auctionPriceDisclaimer(lang))}</p>`);
+  }
 
 
   return parts.join("\n");

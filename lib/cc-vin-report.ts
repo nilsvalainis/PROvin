@@ -13,6 +13,7 @@ import type { CcVinPhotoGroup, CcVinPhotoMeta } from "@/lib/cc-vin-photo-types";
 import { normalizeThecarapiAdminRecords, type ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import { normalizeCcVinPhotoGroups, syncCcVinPhotoGroupsAndFlat } from "@/lib/cc-vin-photo-types";
 import { convertAmountTextToEur, displayUsdAsEur } from "@/lib/currency-eur-convert";
+import { repairRawCcVinDamageDescription } from "@/lib/cc-vin-damage-text";
 
 /** Admin bloka nosaukums (tikai admin panelis). */
 export const CC_VIN_ADMIN_LABEL = "Izsoļu portālu arhīvs";
@@ -132,6 +133,11 @@ export type CcVinBlockState = {
   pdfChecklist?: CcVinPdfChecklist;
   /** TheCarApi pilnie ieraksti. Admin un klienta PDF. */
   thecarapiRecords?: ThecarapiAdminRecord[];
+  /**
+   * Tikai PDF brīdī (netiek saglabāts): izsoļu aprakstu tulkojums atskaites valodā (oriģināls -> tulkojums),
+   * ko pārlūks pieprasa pirms PDF būves (`/api/admin/auction-text-translate`). 01.12: AUTO1 vācu apraksts bija netulkots.
+   */
+  auctionTextTranslations?: Record<string, string>;
 };
 
 /** Lokāls dublikāts (bez `admin-source-blocks` importa - tas pats importē šo moduli). */
@@ -319,6 +325,25 @@ function rowObj(raw: unknown): Record<string, unknown> {
   return raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
 }
 
+/**
+ * Viens notikums no diviem parsētājiem (teksts: „Negadījums” + datums; lapas dati: tas pats datums ar aprakstu):
+ * tukšais „Negadījums” / „Bojājums” bez summas izkrīt, ja tajā pašā datumā ir pilnāks ieraksts.
+ */
+function dedupeCcVinDamageRows(rows: CcVinDamageRow[]): CcVinDamageRow[] {
+  return rows.filter((r, i) => {
+    const label = r.description.trim();
+    if (!/^(Negadījums|Bojājums)$/i.test(label) || !r.date.trim()) return true;
+    return !rows.some(
+      (o, j) =>
+        j !== i &&
+        o.date.trim() === r.date.trim() &&
+        o.description.trim().toLowerCase().startsWith(label.toLowerCase()) &&
+        (o.description.trim().length > label.length || (o.amount.trim() && !r.amount.trim())) &&
+        (!r.amount.trim() || r.amount.trim() === o.amount.trim()),
+    );
+  });
+}
+
 /** Uzticama normalizācija no saglabātā JSON (localStorage / servera melnraksts). */
 export function normalizeCcVinBlock(raw: unknown): CcVinBlockState {
   const e = emptyCcVinBlock();
@@ -346,17 +371,27 @@ export function normalizeCcVinBlock(raw: unknown): CcVinBlockState {
     })
     .filter(autoRecordsRowHasData);
 
-  const damages = arr(o.damages)
-    .map((x) => {
-      const r = rowObj(x);
-      return {
-        date: str(r.date, 40),
-        region: str(r.region, 120),
-        amount: displayUsdAsEur(str(r.amount, 60)),
-        description: str(r.description, 400),
-      } as CcVinDamageRow;
-    })
-    .filter(ccVinDamageRowHasData);
+  const damages = dedupeCcVinDamageRows(
+    arr(o.damages)
+      .map((x) => {
+        const r = rowObj(x);
+        const row = {
+          date: str(r.date, 40),
+          region: str(r.region, 120),
+          amount: displayUsdAsEur(str(r.amount, 60)),
+          description: str(r.description, 400),
+        } as CcVinDamageRow;
+        // 01.12: vecais „Negadījums: date: …; value: 5068; …” teksts -> sakārtots apraksts (prod dati nemainās).
+        const fixed = repairRawCcVinDamageDescription(row.description);
+        if (fixed) {
+          row.description = fixed.description;
+          if (!row.amount.trim() && fixed.amount) row.amount = displayUsdAsEur(fixed.amount);
+          if (!row.region.trim() && fixed.country) row.region = fixed.country;
+        }
+        return row;
+      })
+      .filter(ccVinDamageRowHasData),
+  );
 
   const records = (key: "insurance" | "brands") =>
     arr(o[key])

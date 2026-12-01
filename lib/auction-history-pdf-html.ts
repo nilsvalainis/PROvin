@@ -22,7 +22,7 @@ import {
   secHead,
   type AuctionArchiveDescription,
 } from "@/lib/auction-lot-cards-html";
-import { auctionCardCount, auctionCardText, translateAuctionKvLabel, translateAuctionKvValue } from "@/lib/auction-lot-cards-i18n";
+import { auctionCardCount, auctionCardText, auctionPriceDisclaimer, clientAuctionPlatformLabel, translateAuctionKvLabel, translateAuctionKvValue } from "@/lib/auction-lot-cards-i18n";
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
 import { translateOpenlaneDamageText } from "@/lib/openlane-damage-locations";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -512,15 +512,25 @@ function placeMeta(l: Lot): string {
   return loc || l.facts.country || "";
 }
 
-function descriptionHtml(items: readonly AuctionArchiveDescription[], lang: ClientReportLang): string {
+function descriptionHtml(
+  items: readonly AuctionArchiveDescription[],
+  lang: ClientReportLang,
+  translations: ReadonlyMap<string, string> = new Map(),
+): string {
   if (items.length === 0) return "";
+  // Tulkojums atskaites valodā + oriģināls (kā «Izsoļu arhīva» PDF); bez tulkojuma - oriģināls.
   return `<div class="ah-block"><p class="ah-lbl">${esc(auctionCardText("Izsoles apraksts", lang))}</p>${items
-    .map((d) => `<p class="ah-desc">${esc(d.text)}</p>`)
+    .map((d) => {
+      const tr = translations.get(d.text)?.trim() ?? "";
+      if (!tr || tr.toLowerCase() === d.text.toLowerCase()) return `<p class="ah-desc">${esc(d.text)}</p>`;
+      if (d.fromKey) return `<p class="ah-desc">${esc(tr)}</p>`;
+      return `<p class="ah-desc">${esc(tr)}</p><p class="aa-desc__orig"><span>${esc(auctionCardText("(oriģināls)", lang))}</span> ${esc(d.text)}</p>`;
+    })
     .join("")}</div>`;
 }
 
 /** Apraksti, krāsas mērījumi, riepas/bremzes - vienreiz grupai (vienādi bloki netiek atkārtoti). */
-function extrasHtml(lots: readonly Lot[], lang: ClientReportLang): string {
+function extrasHtml(lots: readonly Lot[], lang: ClientReportLang, translations?: ReadonlyMap<string, string>): string {
   const seen = new Set<string>();
   const out: string[] = [];
   const push = (html: string) => {
@@ -546,7 +556,7 @@ function extrasHtml(lots: readonly Lot[], lang: ClientReportLang): string {
         descs.push(d);
       }
     }
-  push(descriptionHtml(descs.slice(0, 6), lang));
+  push(descriptionHtml(descs.slice(0, 6), lang, translations));
   return out.join("");
 }
 
@@ -554,7 +564,7 @@ function photoCount(l: Lot): number {
   return l.record.photos.length;
 }
 
-function groupCardHtml(g: AuctionLotGroup, showPrices: boolean, lang: ClientReportLang): string {
+function groupCardHtml(g: AuctionLotGroup, showPrices: boolean, lang: ClientReportLang, translations?: ReadonlyMap<string, string>): string {
   const lots = g.lots;
   const n = lots.length;
   const first = lots[0]!;
@@ -649,10 +659,11 @@ function groupCardHtml(g: AuctionLotGroup, showPrices: boolean, lang: ClientRepo
   )}</span><span class="ah-grow"></span><span class="ah-pill">${esc(pill)}</span></div>${head1}<div class="ah-block">${table}${foot}</div>${commonHtml}${dmgHtml}${extrasHtml(
     lots,
     lang,
+    translations,
   )}</section>`;
 }
 
-function singleCardHtml(l: Lot, showPrices: boolean, lang: ClientReportLang): string {
+function singleCardHtml(l: Lot, showPrices: boolean, lang: ClientReportLang, translations?: ReadonlyMap<string, string>): string {
   const textual = l.damages.length === 1 && !l.damages[0]!.zone.trim() && !l.damages[0]!.part.trim();
   const cells: Cell[] = [];
   if (showPrices) {
@@ -666,7 +677,7 @@ function singleCardHtml(l: Lot, showPrices: boolean, lang: ClientReportLang): st
   const status = l.status === "Izsole" ? "" : statusText(l.status, lang);
   return `<section class="ah-card"><div class="ah-plat"><span class="ah-plat__name">${esc(l.platform)}</span><span class="ah-plat__meta">${esc(meta)}</span><span class="ah-grow"></span>${
     status ? `<span class="ah-pill">${esc(lowerFirst(status))}</span>` : ""
-  }</div>${strip(cells)}${textual ? "" : damageBlockHtml(l.damages, T("Bojājumi", lang), lang)}${extrasHtml([l], lang)}</section>`;
+  }</div>${strip(cells)}${textual ? "" : damageBlockHtml(l.damages, T("Bojājumi", lang), lang)}${extrasHtml([l], lang, translations)}</section>`;
 }
 
 /* ---------- Foto ---------- */
@@ -769,24 +780,47 @@ export type AuctionHistoryInput = {
   lang?: ClientReportLang;
   /** Transportlīdzekļa dati no izsolēm (jau tulkoti) - kompakta josla aiz kartītēm. */
   vehicleRows?: readonly ArchiveKv[];
+  /** Izsoļu aprakstu tulkojums (oriģināls -> atskaites valoda); bez tā rāda oriģinālu. */
+  translations?: ReadonlyMap<string, string>;
+  /** Cenu aizsardzības rindkopa (noklusēti - jā); izsauc. var to likt pats vienreiz visai sadaļai. */
+  priceDisclaimer?: boolean;
 };
+
+function auctionLotsShowPrices(lots: readonly Pick<Lot, "priceEur" | "facts">[], showPrices: boolean): boolean {
+  return showPrices && lots.some((l) => l.priceEur != null || l.facts.prices.length > 0);
+}
+
+/** Vai izsoļu kartītēs būs redzama kāda cena / solījums (aizsardzības rindkopai). */
+export function auctionHistoryHasPrices(records: readonly ThecarapiAdminRecord[], showPrices = true): boolean {
+  const list = records.filter((r) => r.fields.length > 0 || r.photos.length > 0);
+  return list.length > 0 && auctionLotsShowPrices(buildLots(list, showPrices), showPrices);
+}
 
 export function buildAuctionHistoryHtml(input: AuctionHistoryInput): string {
   const records = input.records.filter((r) => r.fields.length > 0 || r.photos.length > 0);
   if (records.length === 0) return "";
   const lang: ClientReportLang = input.lang ?? "lv";
   const showPrices = input.showPrices !== false;
-  const lots = buildLots(records, showPrices);
+  // ASV izsoļu portāli (IAAI, Copart) klientam - «Izsole (ASV)» klienta valodā.
+  const lots = buildLots(records, showPrices).map((l) => ({ ...l, platform: clientAuctionPlatformLabel(l.platform, lang) }));
   const groups = groupAuctionLots(lots);
   const tiles = factTilesHtml(lots, groups, showPrices, lang);
-  const cards = groups.map((g) => (g.lots.length > 1 ? groupCardHtml(g, showPrices, lang) : singleCardHtml(g.lots[0]!, showPrices, lang))).join("");
+  const translations = input.translations ?? new Map<string, string>();
+  const cards = groups
+    .map((g) => (g.lots.length > 1 ? groupCardHtml(g, showPrices, lang, translations) : singleCardHtml(g.lots[0]!, showPrices, lang, translations)))
+    .join("");
   const vehicle = input.vehicleRows?.length
     ? `<section class="ah-card ah-card--plain"><p class="ah-lbl">${esc(T("Transportlīdzekļa dati", lang))}</p>${strip(
         input.vehicleRows.filter((r) => !r.missing).map((r) => ({ k: r.k, v: r.v })),
       )}</section>`
     : "";
   const gallery = galleryHtml(auctionHistoryPhotos(lots, input.photos ?? []), groups, input.dataUrls ?? new Map(), lang);
-  return `<div class="ah">${tiles}${cards}${vehicle}${gallery}</div>`;
+  // B11 (Nils): pie redzamām izsoles cenām / solījumiem - vienmēr aizsardzības rindkopa.
+  const priceNote =
+    input.priceDisclaimer !== false && auctionLotsShowPrices(lots, showPrices)
+      ? `<p class="ah-foot ah-price-note">${esc(auctionPriceDisclaimer(lang))}</p>`
+      : "";
+  return `<div class="ah">${tiles}${cards}${priceNote}${vehicle}${gallery}</div>`;
 }
 
 /** Klienta PDF CSS (maketa A klases, PROVIN PDF mainīgie un krāsas). */

@@ -264,6 +264,10 @@ const DAMAGE_TYPES: Record<string, string> = {
   welding: "Metināts",
   "panel-repair": "Paneļa remonts",
   unevenness: "Nelīdzenums",
+  // 01.12 (AUTO1 damages-v3, YV1DZ7054B2210862): palika angliski.
+  repaint: "Pārkrāsots",
+  "upholstery-worn": "Nodilis polsterējums",
+  "upholstery-damage": "Polsterējuma bojājums",
 };
 
 const DAMAGE_DESCRIPTIONS: Record<string, string> = {
@@ -296,6 +300,15 @@ const DAMAGE_DESCRIPTIONS: Record<string, string> = {
   significant: "būtisks",
   cosmetic: "kosmētisks",
   structural: "konstruktīvs",
+  // 01.12 (AUTO1 damages-v3): «paint damaged», «professional repaint» palika angliski.
+  "depth.paint-damaged": "krāsa bojāta",
+  "depth.paint-not-damaged": "krāsa nav bojāta",
+  "paint-damaged": "krāsa bojāta",
+  "paint-not-damaged": "krāsa nav bojāta",
+  "paintQuality.professional-repaint": "profesionāli pārkrāsots",
+  "paintQuality.non-professional-repaint": "neprofesionāli pārkrāsots",
+  "professional-repaint": "profesionāli pārkrāsots",
+  "non-professional-repaint": "neprofesionāli pārkrāsots",
 };
 
 /**
@@ -318,6 +331,10 @@ const DAMAGE_DESCRIPTIONS_STANDALONE: Record<string, string> = {
   "depth.through-paint": "Cauri krāsas slānim",
   "with-paint-damage": "Ar lakas bojājumu",
   "without-paint-damage": "Bez lakas bojājuma",
+  "depth.paint-damaged": "Krāsa bojāta",
+  "depth.paint-not-damaged": "Krāsa nav bojāta",
+  "paintQuality.professional-repaint": "Profesionāli pārkrāsots",
+  "paintQuality.non-professional-repaint": "Neprofesionāli pārkrāsots",
 };
 
 const BRAKES: Record<string, string> = {
@@ -328,6 +345,9 @@ const BRAKES: Record<string, string> = {
   disc: "Disku bremzes",
   drum: "Trumuļa bremzes",
   "discCondition.not-measurable": "nav izmērāms",
+  "condition.as-good-as-new": "Kā jaunas",
+  "condition.good": "Labas",
+  "condition.worn": "Nodilušas",
   "discCondition.ok": "OK",
   "discCondition.good": "labs",
   "discCondition.worn": "nodilis",
@@ -350,6 +370,10 @@ const WHEELS: Record<string, string> = {
   "tireCondition.worn": "Nodilusi",
   "tireCondition.damaged": "Bojāta",
   "as-good-as-new": "Kā jauns",
+  "rimType.aluminium-original": "Alumīnija, oriģinālais",
+  "rimType.aluminum-original": "Alumīnija, oriģinālais",
+  "rimType.steel-original": "Tērauda, oriģinālais",
+  "rimType.aluminium-aftermarket": "Alumīnija, neoriģinālais",
   "rimType.alloy": "Alumīnija",
   "rimType.aluminium": "Alumīnija",
   "rimType.aluminum": "Alumīnija",
@@ -792,12 +816,14 @@ export function humanizeToken(raw: string): string {
 }
 
 function sizeText(rest: string): string {
-  const between = /gte-(\d+(?:\.\d+)?)(mm|cm)-lt-(\d+(?:\.\d+)?)(mm|cm)/.exec(rest);
-  if (between) return `${between[1]}-${between[3]} ${between[4]}`;
-  const lt = /(?:^|\.|-)lt-(\d+(?:\.\d+)?)(mm|cm)/.exec(rest);
-  if (lt) return `līdz ${lt[1]} ${lt[2]}`;
-  const gte = /(?:^|\.|-)gte?-(\d+(?:\.\d+)?)(mm|cm)/.exec(rest);
-  if (gte) return `no ${gte[1]} ${gte[2]}`;
+  // 01.12: arī lakas biezums µm («thickness.gte-125µm-lt-250µm» -> «125-250 µm»).
+  const unit = (u: string) => (/^(µm|um|μm)$/i.test(u) ? "µm" : u);
+  const between = /gte-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)-lt-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)/.exec(rest);
+  if (between) return `${between[1]}-${between[3]} ${unit(between[4]!)}`;
+  const lt = /(?:^|\.|-)lt-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)/.exec(rest);
+  if (lt) return `līdz ${lt[1]} ${unit(lt[2]!)}`;
+  const gte = /(?:^|\.|-)gte?-(\d+(?:\.\d+)?)(mm|cm|µm|μm|um)/.exec(rest);
+  if (gte) return `no ${gte[1]} ${unit(gte[2]!)}`;
   return "";
 }
 
@@ -812,9 +838,23 @@ function thicknessText(last: string): string {
 }
 
 /** `rear-bumper` -> «Aizmugurējais buferis». */
+/** Salona detaļas, ko pozīcija + lietvārds neatrisina (01.12: «Driver seat», «Other seats» palika angliski). */
+const PART_OVERRIDES: Record<string, string> = {
+  "driver-seat": "Vadītāja sēdeklis",
+  "passenger-seat": "Pasažiera sēdeklis",
+  "co-driver-seat": "Pasažiera sēdeklis",
+  "front-seats": "Priekšējie sēdekļi",
+  "rear-seats": "Aizmugurējie sēdekļi",
+  "rear-seat": "Aizmugurējais sēdeklis",
+  "other-seats": "Citi sēdekļi",
+  seats: "Sēdekļi",
+  seat: "Sēdeklis",
+};
+
 export function translatePart(raw: string): string {
   const key = raw.trim().toLowerCase().replace(/[_\s]+/g, "-");
   if (!key) return "";
+  if (PART_OVERRIDES[key]) return PART_OVERRIDES[key]!;
   if (NOUNS[key]) return capitalize(NOUNS[key].lv);
   if (POSITIONS[key]) return POSITIONS[key];
   const tokens = key.split("-").filter(Boolean);
@@ -899,6 +939,24 @@ export function countryName(code: string): string {
   if (!/^[A-Z]{2}$/.test(c)) return code.trim();
   const name = COUNTRIES[c];
   return name ? `${name} (${c})` : c;
+}
+
+/**
+ * AUTO1 «quick highlight» bojājuma atzīme bez apraksta: `damage-type-quick` / `damage-type-quick-highlight-description`
+ * (arī ar `global.damages.` priedēkli) ir AUTO1 netulkotas vietturu atslēgas, ne teksts (01.12, WBAUY11090A908811).
+ */
+export const AUTO1_QUICK_HIGHLIGHT_PART_LV = "Bojājums atzīmēts bildē";
+
+export function auto1QuickHighlightKind(raw: string): "part" | "description" | null {
+  const t = raw.trim().toLowerCase().replace(/^global\.damages[\w-]*\./, "");
+  if (t === "damage-type-quick") return "part";
+  if (t === "damage-type-quick-highlight-description" || t === "damage-type-quick-highlight") return "description";
+  return null;
+}
+
+/** Netulkota avota atslēga bez atstarpēm («damage-type-quick-highlight-description») - klientam nav teksts. */
+export function isUntranslatedSlug(raw: string): boolean {
+  return /^[a-z0-9]+(?:[-_][a-z0-9]+){2,}$/.test(raw.trim());
 }
 
 export function isI18nKey(raw: string): boolean {
