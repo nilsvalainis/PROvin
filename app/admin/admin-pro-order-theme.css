@@ -424,20 +424,143 @@
   margin-bottom: 0 !important;
 }
 
-/* ---------- Laika josla (visi avoti) ---------- */
+/* ---------- Laika josla (visi avoti) ----------
+   29.11 makets A: galvenes rindā VIN / Reģ. nr. / progress; josla zemāka.
+   Dators: valsts un gadi vienā rindā. Telefons (<768 px): progress blakus virsrakstam,
+   VIN rinda zem tā, valsts un gadi divās rindās (nosaukumi netiek nogriezti). */
 .provin-timeline-strip {
   border-radius: 12px;
   background: var(--admin-surface-elevated, #fff);
   box-shadow: 0 0 0 0.5px var(--admin-border-subtle, rgba(60, 60, 67, 0.14));
-  padding: 10px 14px 12px;
+  padding: 10px 14px 11px;
+}
+
+.provin-timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 9px;
+  min-width: 0;
+}
+
+.provin-timeline-spacer {
+  flex: 1 1 0;
 }
 
 .admin-ios-theme .provin-timeline-strip p.provin-timeline-label {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--pro-muted, #86868b) !important;
+}
+
+.provin-timeline-ids {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.provin-timeline-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-ios-theme .provin-timeline-strip .provin-timeline-vin {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--color-apple-text, #1d1d1f) !important;
+}
+
+.admin-ios-theme .provin-timeline-strip .provin-timeline-vin--empty {
+  color: var(--pro-muted, #86868b) !important;
+}
+
+.admin-ios-theme .provin-timeline-strip .provin-timeline-k {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--pro-muted, #86868b) !important;
+}
+
+/* Kopēšanas pogas galvenē 24×24 (makets A), plakanas. */
+.provin-timeline-strip .provin-timeline-grp > button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.admin-ios-theme .provin-timeline-strip a.provin-timeline-ss {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--admin-border-subtle, rgba(226, 232, 240, 0.95));
+  background: var(--admin-surface-elevated, #fff);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--color-apple-text, #1d1d1f) !important;
+}
+
+.provin-timeline-strip a.provin-timeline-ss:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.provin-timeline-sep {
+  width: 1px;
+  height: 18px;
+  flex-shrink: 0;
+  background: var(--admin-border-subtle, rgba(60, 60, 67, 0.14));
+}
+
+.provin-timeline-mini {
+  display: block;
+  width: 64px;
+  height: 4px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.provin-timeline-mini > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #10b981;
+  transition: width 0.3s ease-out;
+}
+
+.admin-order-page.dark .provin-timeline-mini {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.admin-order-page.dark .provin-timeline-mini > i {
+  background: #34d399;
+}
+
+.admin-ios-theme .provin-timeline-strip .provin-timeline-pct {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--pro-muted, #86868b) !important;
 }
 
@@ -458,39 +581,87 @@
   min-width: 56px;
   flex-basis: 0;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .provin-timeline-bar {
   display: block;
-  height: 6px;
+  height: 4px;
   border-radius: 3px;
 }
 
 .provin-timeline-text {
-  display: flex;
+  display: block;
   min-width: 0;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.admin-ios-theme .provin-timeline-text .provin-timeline-country {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.25;
+}
+
+.admin-ios-theme .provin-timeline-text .provin-timeline-country {
   font-size: 12px;
   font-weight: 600;
   color: var(--color-apple-text, #1d1d1f) !important;
 }
 
 .admin-ios-theme .provin-timeline-text .provin-timeline-years {
+  margin-left: 5px;
   font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--pro-muted, #86868b) !important;
 }
 
 .admin-order-page.dark .provin-timeline-bar {
   filter: invert(1);
+}
+
+@media (max-width: 767px) {
+  .provin-timeline-strip {
+    padding: 12px 14px 13px;
+  }
+
+  .provin-timeline-head {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .provin-timeline-progress {
+    order: 3;
+  }
+
+  .provin-timeline-ids {
+    order: 5;
+    flex-basis: 100%;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .provin-timeline-ids .provin-timeline-sep,
+  .provin-timeline-sep--pct {
+    display: none;
+  }
+
+  .provin-timeline-mini {
+    width: 44px;
+  }
+
+  .provin-timeline-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .admin-ios-theme .provin-timeline-text .provin-timeline-country {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-ios-theme .provin-timeline-text .provin-timeline-years {
+    margin-left: 0;
+  }
 }
 
 /* ---------- Vienots nobraukuma diapazons (visi avoti) ---------- */
