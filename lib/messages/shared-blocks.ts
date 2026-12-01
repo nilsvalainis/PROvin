@@ -28,7 +28,7 @@ export function defaultAuditsCtaBlock(): string {
 }
 
 export function defaultRefundBankNote(): string {
-  return "Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.";
+  return "Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.";
 }
 
 export function defaultEmailFooterPlain(): string {

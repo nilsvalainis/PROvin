@@ -1102,9 +1102,9 @@ export function dealerDataNoDataRefundEmailHtml(opts: {
       facts,
       emailRow(
         emailParagraph(
-          `Atcēlām Jūsu oficiālā dīlera datu pasūtījumu un atmaksājām ${esc(amount)} pilnā apmērā uz karti, ar kuru maksājāt.`,
+          `Jūsu oficiālā dīlera datu pasūtījums ir atcelts, un maksājums (${esc(amount)}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.`,
           "margin:0 0 10px;",
-        ) + emailParagraph("Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.", "margin:0;"),
+        ) + emailParagraph("Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.", "margin:0;"),
         "20px 36px 0",
       ),
       emailRow(question, "18px 36px 0"),
@@ -1125,7 +1125,7 @@ export function dealerDataNoDataRefundEmailHtml(opts: {
     ),
     facts,
     emailRow(
-      emailSmall("Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā."),
+      emailSmall("Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā."),
       "14px 36px 0",
     ),
     emailRow(

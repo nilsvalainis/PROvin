@@ -101,9 +101,9 @@ export function whatsappPrefillDealerNoDataRefunded(
 
 Pārbaudījām Jūsu auto${vinSuffix(vin)}. Diemžēl oficiālā dīlera dati par to nav pieejami.
 
-Atmaksājām ${amount} pilnā apmērā uz karti, ar kuru maksājāt.
+Maksājums (${amount}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.
 
-Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.
+Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
 
 Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.
 
@@ -122,9 +122,9 @@ export function whatsappPrefillDealerPaymentCancelled(vin?: string | null, templ
 
   return `Labdien!
 
-Atcēlām Jūsu oficiālā dīlera datu pasūtījumu${vinSuffix(vin)} un atmaksājām visu summu.
+Jūsu oficiālā dīlera datu pasūtījums${vinSuffix(vin)} ir atcelts, un maksājums ir atmaksāts pilnā apmērā.
 
-Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.
+Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
 
 Ja vēlaties pasūtīt atkārtoti, rakstiet šeit.
 
