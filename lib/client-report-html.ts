@@ -122,7 +122,7 @@ import {
   CSDD_BLOKI_PDF_CSS,
   type CsddBlokiPdfParts,
 } from "@/lib/csdd-bloki-pdf-html";
-import { buildOilChangeIntervalPdfHtml } from "@/lib/oil-change-intervals";
+import { buildOilChangeIntervalPdfHtml, oilClaimCautionHtml } from "@/lib/oil-change-intervals";
 import { AUTODNA_PREVIOUS_SEARCHES_PDF_CSS, buildAutodnaPreviousSearchesPdfHtml } from "@/lib/autodna-previous-searches";
 import { buildPdfFactCardHtml, buildPdfKvPairHtml, collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
 import { capitalizeFactValue, translateTextLv } from "@/lib/vin-sources/translate-lv";
@@ -2344,6 +2344,15 @@ function buildAutoRecordsAvotuSubsection(
         omitRecommendation:
           productScope?.pdfReportKind === "dealer" || productScope?.pdfReportKind === "business",
         makeModel,
+        // Nils 01.12: «Par apkopes datiem» zem dīlera komentāriem, nevis starp tabulu un komentāru.
+        omitCaution: true,
+      })
+    : "";
+  const oilCautionHtml = oilTableHtml
+    ? oilClaimCautionHtml({
+        omitRecommendation:
+          productScope?.pdfReportKind === "dealer" || productScope?.pdfReportKind === "business",
+        makeModel,
       })
     : "";
   const oilIntervalBox =
@@ -2404,6 +2413,8 @@ function buildAutoRecordsAvotuSubsection(
   if (hasOilInterval && oilIntervalBox) bodyParts.push(oilIntervalBox);
   if (hasPhotos) bodyParts.push(photosHtml);
   if (hasComments) bodyParts.push(pdfAvotuCommentIsland(commentBlock));
+  // Sistēmas skaidrojums zem visiem dīlera komentāriem (mazs pelēks, bez kartītes - Nils 01.12).
+  if (oilCautionHtml) bodyParts.push(oilCautionHtml);
   // Aprīkojums zem komentāra (dīlera PDF kanons).
   if (hasEquipment) bodyParts.push(`<div class="pdf-outvin-dealer-stack">${equipmentHtml}</div>`);
   // 27.11: virsraksts nedrīkst palikt lapas apakšā viens - tas un pirmais bloks ir viena nedalāma grupa

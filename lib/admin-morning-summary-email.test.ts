@@ -94,7 +94,7 @@ describe("admin-morning-summary-email", () => {
 
     expect(mail.subject).toBe("PROVIN: rīta kopsavilkums, 13. oktobris, 1 kavēti");
     expect(mail.text).toContain("Atvērti: 3");
-    expect(mail.text).toContain("Kavētie auditi (48 h)");
+    expect(mail.text).toContain("Kavētie auditi (48 h, dīleri 24 h)");
     expect(mail.text).toContain("Audi A4");
     expect(mail.text).toContain("Šodienas termiņi");
     expect(mail.text).toContain("VINURGENT");
