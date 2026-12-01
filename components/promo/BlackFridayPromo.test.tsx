@@ -22,7 +22,8 @@ const renderHtml = (el: Parameters<typeof renderHtmlRaw>[0]) => renderHtmlRaw(el
 const renderText = (el: Parameters<typeof renderTextRaw>[0]) => renderTextRaw(el).replace(/\u00a0/g, " ");
 
 const IN = Date.parse("2026-11-28T10:00:00Z");
-const AFTER = Date.parse("2026-12-02T10:00:00Z");
+/** Pēc visām akcijām (BF beidzās 01.12, 19,99 akcija - 31.12). */
+const AFTER = Date.parse("2027-01-02T10:00:00Z");
 
 function wrap(locale: string, enabled: boolean, nowMs: number | null, el: ReactNode) {
   return (
@@ -84,5 +85,18 @@ describe("Black Friday publiskās cenas", () => {
     const text = renderText(wrap("lv", true, null, ui));
     expect(text).toContain("REGULAR");
     expect(text).not.toContain("Iepriekšējā cena");
+  });
+
+  it("19,99 akcija: pārsvītrots 24,99 €, 19,99 €, -20 %, Omnibus 17,49 €, bez BF joslas", () => {
+    const D = Date.parse("2026-12-02T08:00:00Z");
+    const html = renderHtml(wrap("lv", true, D, ui));
+    const text = renderText(wrap("lv", true, D, ui));
+    expect(html).toMatch(/<s[^>]*>24,99 €<\/s>/);
+    expect(text).toContain("19,99 €");
+    expect(text).toContain("-20 %");
+    expect(text).toContain("Zemākā cena pēdējās 30 dienās: 17,49 €");
+    expect(html).toContain('data-promo="dealer1999"');
+    expect(html).not.toContain("data-promo-banner");
+    expect(text).not.toContain("Black Friday");
   });
 });
