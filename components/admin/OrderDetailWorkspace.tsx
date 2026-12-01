@@ -438,7 +438,7 @@ import {
 } from "@/lib/dealer-admin-service-rows";
 import type { AutoRecordsServiceWorkRow } from "@/lib/auto-records-service-works";
 import { NOTIFY_REPORT_MAX_ATTACHMENTS_BYTES } from "@/lib/notify-report-email-limits";
-import { isValidHttpUrl, isValidOrderEmail } from "@/lib/order-field-validation";
+import { isValidHttpUrl, isValidOrderEmail, normalizeVin } from "@/lib/order-field-validation";
 import {
   canNotifyClientOrder,
   isManualNotifyClientOrder,
@@ -1320,6 +1320,21 @@ export function OrderDetailWorkspace({
   const manualBannersRef = useRef(manualBanners);
   manualBannersRef.current = manualBanners;
   const portfolioBytes = useMemo(() => portfolio.reduce((a, p) => a + p.size, 0), [portfolio]);
+  /**
+   * Nils 01.12 (A5/A7): VIN SCAN kartītes jaunākais ieraksts un AutoDNA priekšpārbaude «Signāliem» - bez tiem
+   * «Pārģenerēt no datiem» redzēja tikai lapas ielādes brīža datus.
+   */
+  const [vinScanLive, setVinScanLive] = useState<OrderVinScanRecord | null>(null);
+  const [autodnaPrecheckLive, setAutodnaPrecheckLive] = useState<{ vin: string; photos: number | null; history: number | null } | null>(
+    null,
+  );
+  const onAutodnaPrecheck = useCallback((p: { photos: number | null; history: number | null } | null, vin: string) => {
+    setAutodnaPrecheckLive((cur) => {
+      if (!p || (p.photos == null && p.history == null)) return cur && cur.vin === vin ? null : cur;
+      if (cur && cur.vin === vin && cur.photos === p.photos && cur.history === p.history) return cur;
+      return { vin, photos: p.photos, history: p.history };
+    });
+  }, []);
 
   /** Sanitizēti bloki — jāaprēķina pirms jebkuras plain-text / VIN / km heuristikas. */
   const blocksDisplaySafe = useMemo(
@@ -5246,8 +5261,16 @@ export function OrderDetailWorkspace({
   /** «Signāli ārpus dīlera datiem»: atrastie tipi (aprēķina tikai atverot / pārģenerējot). */
   const detectDealerSignalKinds = useCallback(
     (): DealerSignalsDetection =>
-      detectDealerSignalsFull({ sourceBlocks: blocksDisplaySafe, sourceIssues, vinScan: payload.vinScan ?? null, vin: payload.vin ?? null }),
-    [blocksDisplaySafe, sourceIssues, payload.vinScan, payload.vin],
+      detectDealerSignalsFull({
+        sourceBlocks: blocksDisplaySafe,
+        sourceIssues,
+        // Nils 01.12 (A5): kartītes jaunākais VIN SCAN (pārlūka importi, fona skenēšana), ne lapas ielādes brīža kopija.
+        vinScan: vinScanLive ?? payload.vinScan ?? null,
+        vin: payload.vin ?? null,
+        autodnaPrecheck:
+          autodnaPrecheckLive && normalizeVin(autodnaPrecheckLive.vin) === normalizeVin(payload.vin ?? "") ? autodnaPrecheckLive : null,
+      }),
+    [blocksDisplaySafe, sourceIssues, vinScanLive, payload.vinScan, payload.vin, autodnaPrecheckLive],
   );
   const detectDealerSignalKindsRef = useRef(detectDealerSignalKinds);
   detectDealerSignalKindsRef.current = detectDealerSignalKinds;
@@ -6176,8 +6199,10 @@ export function OrderDetailWorkspace({
       sessionId={payload.sessionId}
       vin={payload.vin ?? ""}
       listingUrl={payload.listingUrl ?? ""}
-      initial={payload.vinScan ?? null}
+      // Pārslēdzot cilni kartīte uzstādās no jauna - jaunākais ieraksts, ne lapas ielādes kopija.
+      initial={vinScanLive ?? payload.vinScan ?? null}
       kfz={vinScanKfz}
+      onRecordChange={setVinScanLive}
       // Nils 29.11: pārslēdzot avota cilni (datorā) vai sadaļu (telefonā), izvērstais VIN SCAN saraksts aizveras.
       activeSourceKey={phoneStack ? `m:${mobileSection}` : `w:${wizardStep}`}
       onImportAuction={async (scan) => {
@@ -7416,6 +7441,7 @@ export function OrderDetailWorkspace({
             <div id="admin-order-block-autodna" className="flex min-h-0 min-w-0 flex-col">
               <AdminVendorAvotuSourceBlock
                 blockKey="autodna"
+                onAutodnaPrecheck={onAutodnaPrecheck}
                 value={blocksDisplaySafe.autodna}
                 readOnly={false}
                 onChange={(next) => updateSourceBlock("autodna", next)}

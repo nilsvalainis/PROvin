@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PROVIN VIN un Tirgus dati auto-fill
 // @namespace    https://github.com/nilsvalainis/PROvin
-// @version      1.28.1
+// @version      1.28.2
 // @description  Admin MENU VIN auto-fill. VIN SCAN cilnes atver jau aizpildītu meklēšanu. Izsoļu arhīva HTML (stat.vin, bid.cars, bidfax, poctra, checkcar.vin, plc.auction, CARFAX.eu) un Zviedrijas reģistrs (biluppgifter, Transportstyrelsen, car.info) nosūta adminam. stat.vin, bid.cars, BidFax, checkcar.vin, plc.auction, CARFAX.eu, Poctra, biluppgifter.se un NICB ielādē no jūsu pārlūka (GM_xmlhttpRequest), jo servera IP ir bloķēti. kfzgutachten.at (Austrijas §57a) sarakstu pēc «Suchen» nosūta pasūtījumam (atzinumus nepērk, neko nespiež). checkcar.vin atvērtajā atskaitē poga «Nosūtīt uz PROVIN» nosūta vēsturi un foto pasūtījumam vai ātrajam vērtējumam (neko nepērk). Pēc apstiprināta CarVertical pirkuma iziet checkout soļus; 3-D Secure paliek operatoram.
 // @updateURL    https://www.provin.lv/userscripts/provin-vin-autofill.user.js
 // @downloadURL  https://www.provin.lv/userscripts/provin-vin-autofill.user.js
@@ -115,7 +115,7 @@
 (function () {
   "use strict";
 
-  const SCRIPT_VERSION = "1.28.1";
+  const SCRIPT_VERSION = "1.28.2";
   const host = window.location.hostname.replace(/^www\./, "");
   const params = new URLSearchParams(window.location.search);
   const path = window.location.pathname || "";
@@ -1940,9 +1940,14 @@
       return null;
     }
     if (id === "carfax_eu") {
+      /*
+       * 1.28.2 (01.12): «We found 0 records» ir lapas noklusējums, kamēr CARFAX vēl nav atbildējis (pārbaude iet
+       * caur lapas JS). Agrāk skripts to uzreiz nosūtīja kā rezultātu, serveris to noraidīja kā nepabeigtu lapu,
+       * un CARFAX rinda palika «no pārlūka». Tagad gaida īsto skaitu (tāpat kā serveris).
+       */
       const found = /we found\s+(\d+)\s+record/i.exec(text);
-      if (found) return { status: "found", summary: found[1] + " ieraksti CARFAX priekšskatījumā" };
-      if (/no records found|couldn.t find any records|we didn.t find any/i.test(text)) {
+      if (found && Number(found[1]) > 0) return { status: "found", summary: found[1] + " ieraksti CARFAX priekšskatījumā" };
+      if (/no records found|couldn.t find any records|we didn.t find any|0 records for this (car|vin)/i.test(text)) {
         return { status: "none", summary: "CARFAX priekšskatījumā ierakstu nav" };
       }
       return null;

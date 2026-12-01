@@ -231,6 +231,7 @@ describe("PDF sadaļa", () => {
     expect(dealerSignalText(custom, "en")).toBe("Accident or damage records are available for this car");
     expect(dealerSignalText({ kind: "incidents", text: "3 ieraksti" }, "lv")).toBe("Par šo auto pieejami negadījumu vai bojājumu ieraksti");
     expect(dealerSignalsPdfRows({ enabled: true, items: [{ kind: "incidents", checked: true }] }, "de")[0]).toEqual({
+      key: "incidents",
       kind: "incidents",
       title: "Unfall- und Schadenseinträge",
       text: "Für dieses Fahrzeug liegen Unfall- oder Schadenseinträge vor",
