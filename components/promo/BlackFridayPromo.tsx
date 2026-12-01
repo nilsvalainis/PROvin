@@ -80,7 +80,7 @@ export function PromoPrice({ planId, regularLabel }: { planId: string; regularLa
 export function PromoOmnibusLine({ planId, className }: { planId: string; className?: string }) {
   const locale = useLocale();
   const promo = useBlackFridayPlanPrice(planId);
-  if (!promo) return null;
+  if (!promo || promo.omnibusKind === "hidden") return null;
   return (
     <span className={`${styles.omnibus}${className ? ` ${className}` : ""}`} data-omnibus>
       {omnibusLowestPriceLine(promo.lowest30dCents, locale, promo.omnibusKind)}

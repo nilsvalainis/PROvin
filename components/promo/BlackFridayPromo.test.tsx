@@ -87,14 +87,14 @@ describe("Black Friday publiskās cenas", () => {
     expect(text).not.toContain("Iepriekšējā cena");
   });
 
-  it("19,99 akcija: pārsvītrots 24,99 €, 19,99 €, -20 %, Omnibus 17,49 €, bez BF joslas", () => {
+  it("19,99 akcija: pārsvītrots 24,99 €, 19,99 €, -20 %, bez Omnibus rindas, bez BF joslas", () => {
     const D = Date.parse("2026-12-02T08:00:00Z");
     const html = renderHtml(wrap("lv", true, D, ui));
     const text = renderText(wrap("lv", true, D, ui));
     expect(html).toMatch(/<s[^>]*>24,99 €<\/s>/);
     expect(text).toContain("19,99 €");
     expect(text).toContain("-20 %");
-    expect(text).toContain("Zemākā cena pēdējās 30 dienās: 17,49 €");
+    expect(text).not.toContain("Zemākā cena pēdējās 30 dienās");
     expect(html).toContain('data-promo="dealer1999"');
     expect(html).not.toContain("data-promo-banner");
     expect(text).not.toContain("Black Friday");

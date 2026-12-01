@@ -129,7 +129,7 @@ describe("Dīlera datu akcija 19,99 € (dealer1999)", () => {
       lowest30dCents: 1749,
       discountLabel: "-20 %",
       brand: "plain",
-      omnibusKind: "lowest30d",
+      omnibusKind: "hidden",
     });
     expect(getBlackFridayPlanPrice("dealer", { nowMs: at("2026-12-31T21:59:59Z"), enabled: true })?.promoCents).toBe(1999);
     expect(getBlackFridayPlanPrice("dealer", { nowMs: at("2026-12-31T22:00:00Z"), enabled: true })).toBeNull();

@@ -26,7 +26,8 @@ export const BLACK_FRIDAY_END_RIGA = "2026-12-01T23:59:59";
 /** Akcijas izskats: `black-friday` = BF zīmols (josla, kapsula, logs, lente, taimeris); `plain` = tikai cena. */
 export type PromoBrand = "black-friday" | "plain";
 /** Omnibus rindas teksts: `previous` = «Iepriekšējā cena:» (BF), `lowest30d` = «Zemākā cena pēdējās 30 dienās:». */
-export type PromoOmnibusKind = "previous" | "lowest30d";
+/** "hidden" - Omnibus rindu nerāda (Nila lēmums 02.12.2026 decembra akcijai, viņa risks). */
+export type PromoOmnibusKind = "previous" | "lowest30d" | "hidden";
 
 export type BlackFridayPriceConfig = {
   /** Parastā (pārsvītrotā) cena centos. */
@@ -131,7 +132,8 @@ export const PROMO_CAMPAIGNS: readonly PromoCampaign[] = [
   {
     promoId: DEALER_1999_PROMO_ID,
     brand: "plain",
-    omnibusKind: "lowest30d",
+    /** Nils 02.12.2026 («B»): rindu «Zemākā cena pēdējās 30 dienās: 17,49 €» nerādīt - informēts par Omnibus risku. */
+    omnibusKind: "hidden",
     startMs: rigaLocalToUtcMs(DEALER_1999_START_RIGA),
     endExclusiveMs: rigaLocalToUtcMs(DEALER_1999_END_RIGA) + 1000,
     prices: DEALER_1999_PRICES,

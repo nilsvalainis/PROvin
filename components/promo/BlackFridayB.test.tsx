@@ -160,7 +160,7 @@ describe("Black Friday B4 noteikumi", () => {
     expect(popupDueAt(now - BF_POPUP_INTERVAL_MS, now)).toBe(true);
   });
 
-  it("19,99 akcija (02.12-31.12): bez BF zīmola, tikai pārsvītrots 24,99 € + 19,99 € un Omnibus 17,49 €", () => {
+  it("19,99 akcija (02.12-31.12): bez BF zīmola, tikai pārsvītrots 24,99 € + 19,99 € bez Omnibus rindas (Nils 02.12 «B»)", () => {
     const D = Date.parse("2026-12-05T10:00:00Z");
     const cases: Array<[string, string, string, string]> = [
       ["lv", "19,99 €", "24,99 €", "Zemākā cena pēdējās 30 dienās: 17,49 €"],
@@ -180,7 +180,7 @@ describe("Black Friday B4 noteikumi", () => {
       expect(html).toMatch(new RegExp(`<s[^>]*>${old.replace(/[.€]/g, "\\$&")}</s>`));
       expect(text).toContain(now);
       expect(text).toContain("-20 %");
-      expect(text).toContain(omni);
+      expect(text).not.toContain(omni);
       expect(text).not.toContain("Iepriekšējā cena");
     }
   });
