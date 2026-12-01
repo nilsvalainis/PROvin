@@ -409,6 +409,25 @@ describe("userscript avota lapā skenēšanas laikā", () => {
     expect(result).toMatchObject({ status: "unknown", summary: "stat.vin: pieprasījumu limits" });
   });
 
+  it("01.12 CARFAX.eu: «We found 0 records» (lapa vēl gaida atbildi) nav rezultāts - gaida īsto skaitu", () => {
+    const href = vinScanCatalogItem("carfax_eu").openUrl(VIN);
+    const run = runUserscriptAt(href, {
+      gm: { provin_scan_job: JSON.stringify({ vin: VIN, sources: ["carfax_eu"], index: 0, startedAt: Date.parse("2026-11-17T10:00:00.000Z") }) },
+      bodyText: "Free availability check. We found 0 records for this vehicle so far",
+    });
+    for (let i = 0; i < 6; i += 1) run.tickIntervals();
+    expect(run.gm.set.has("provin_scan_result")).toBe(false);
+    run.body.innerText = "Free availability check. We found 12 records";
+    run.body.textContent = run.body.innerText;
+    for (let i = 0; i < 4 && !run.gm.set.has("provin_scan_result"); i += 1) run.tickIntervals();
+    expect(JSON.parse(String(run.gm.set.get("provin_scan_result")))).toMatchObject({
+      id: "carfax_eu",
+      status: "found",
+      summary: "12 ieraksti CARFAX priekšskatījumā",
+    });
+    expect(run.errors).toEqual([]);
+  });
+
   it("GOV.UK atsaukumi: tikai pārlūkā, bez automātiskas nolasīšanas", () => {
     const { result } = probeSourcePage("recall_vw", vwGroupRecallCheckUrl(VIN), "Check if a vehicle has been recalled");
     expect(result).toMatchObject({

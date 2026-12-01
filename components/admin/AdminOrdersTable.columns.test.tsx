@@ -34,7 +34,7 @@ const headers = (html: string) =>
 describe("Pasūtījumu saraksts datorā - kolonnas", () => {
   it("secība: Termiņš · Marka, modelis, VIN · Rez. · Summa · Klients · Datums", () => {
     const html = renderHtml(<AdminOrdersTable orders={[row({})]} />);
-    expect(headers(html)).toEqual(["Termiņš (48 h)", "Marka, modelis, VIN", "Rez.", "Summa", "Klients", "Datums"]);
+    expect(headers(html)).toEqual(["Termiņš (48 / 24 h)", "Marka, modelis, VIN", "Rez.", "Summa", "Klients", "Datums"]);
     expect(desktop(html)).toContain(`colSpan="6"`);
   });
 

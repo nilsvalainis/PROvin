@@ -1,13 +1,16 @@
 "use client";
 
-import { formatAuditDeadlineRemaining } from "@/lib/admin-audit-deadline";
+import { AUDIT_PREPARATION_DEADLINE_MS, formatAuditDeadlineRemaining } from "@/lib/admin-audit-deadline";
 import { useAdminAuditDeadlineTick } from "@/components/admin/AdminAuditDeadlineTickProvider";
 
 export function AdminAuditSlaOrderBanner({
   createdUnixSec,
   hidden = false,
   inactiveLabel,
+  windowMs = AUDIT_PREPARATION_DEADLINE_MS,
 }: {
+  /** Termiņa garums (ms): audits 48 h, dīlera dati 24 h. */
+  windowMs?: number;
   createdUnixSec: number;
   hidden?: boolean;
   /** 20.11 audits: atmaksāts / zaudēts strīds - termiņa vietā šis statuss (kā sarakstā). */
@@ -23,7 +26,8 @@ export function AdminAuditSlaOrderBanner({
     );
   }
   if (hidden || !Number.isFinite(createdUnixSec) || createdUnixSec <= 0) return null;
-  const { label, status } = formatAuditDeadlineRemaining(createdUnixSec);
+  const { label, status } = formatAuditDeadlineRemaining(createdUnixSec, Date.now(), windowMs);
+  const hours = `${Math.round(windowMs / 3_600_000)} h`;
   if (status !== "urgent" && status !== "overdue") return null;
   const overdue = status === "overdue";
   return (
@@ -37,9 +41,9 @@ export function AdminAuditSlaOrderBanner({
     >
       {overdue
         ? label === "Termiņš beidzies"
-          ? "48 h termiņš beidzies."
-          : `48 h termiņš: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`
-        : `48 h termiņš: atlikušas ${label}.`}
+          ? `${hours} termiņš beidzies.`
+          : `${hours} termiņš: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`
+        : `${hours} termiņš: atlikušas ${label}.`}
     </p>
   );
 }

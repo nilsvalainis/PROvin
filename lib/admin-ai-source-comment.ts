@@ -378,7 +378,10 @@ ${
       input.sourceBlocks.auto_records,
       dropDealerRecommendationSentences(dropAwd(generated)),
       lang,
-      isBev ? { bev: true, engineCode: bevFingerprint?.engineCode || powertrainIdentity.engineCode } : undefined,
+      isBev
+        ? { bev: true, engineCode: bevFingerprint?.engineCode || powertrainIdentity.engineCode }
+        : // 01.12 (A1): garš periods bez dīlera ierakstiem līdz šodienai -> piebilde par apkopēm ārpus oficiālā servisa.
+          { nowMs: Date.now() },
     );
   }
   if (isServiceHistory) return dropAwd(generated);

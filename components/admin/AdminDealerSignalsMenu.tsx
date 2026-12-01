@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
+  addCustomDealerSignal,
   addManualDealerSignal,
   DEALER_SIGNAL_ADMIN_KIND_LV,
+  DEALER_SIGNAL_CUSTOM_KIND,
   DEALER_SIGNAL_KINDS,
   DEALER_SIGNAL_TITLES,
   DEALER_SIGNAL_TONE_LABEL_LV,
@@ -16,10 +18,15 @@ import {
   dealerSignalsMissingTranslations,
   dealerSignalsPdfRows,
   dealerSignalDefaultText,
+  dealerSignalDefaultTitle,
   dealerSignalDefaultTone,
+  dealerSignalItemKey,
+  dealerSignalsCanAddCustom,
   dealerSignalTitle,
   isDealerSignalStandardText,
+  isDealerSignalStandardTitle,
   isDealerSignalTextAllowed,
+  patchDealerSignalItem,
   regenerateDealerSignals,
   dealerSignalTone,
   removeDealerSignal,
@@ -30,6 +37,7 @@ import {
   type DealerSignalsDetected,
   type DealerSignalsState,
   type DealerSignalTone,
+  type DealerSignalTrMap,
 } from "@/lib/dealer-signals";
 
 /** Admin etiķetes krāsa pēc signāla krāsas (Nils 29.11 palete: ikonas tonis). */
@@ -75,7 +83,8 @@ export function DealerSignalTonePicker({
   onPick,
   touch = false,
 }: {
-  kind: DealerSignalKind;
+  /** Ieraksta atslēga (tips vai `custom:<id>`). */
+  kind: string;
   tone: DealerSignalTone;
   onPick: (tone: DealerSignalTone) => void;
   touch?: boolean;
@@ -140,18 +149,14 @@ export function DealerSignalsCountBadge({ count, touch = false }: { count: numbe
   );
 }
 
-type TranslateFn = (
-  lang: Exclude<ClientReportLang, "lv">,
-  texts: Partial<Record<DealerSignalKind, string>>,
-) => Promise<Partial<Record<DealerSignalKind, string>>>;
+type TranslateFn = (lang: Exclude<ClientReportLang, "lv">, texts: DealerSignalTrMap) => Promise<DealerSignalTrMap>;
 
-/** Tas pats tulkošanas ceļš kā PDF komentāriem (`/api/admin/report-translate`). */
+/** Tas pats tulkošanas ceļš kā PDF komentāriem (`/api/admin/report-translate`). Atslēgas - teksta un nosaukuma vietas. */
 export function dealerSignalsReportTranslate(sessionId: string): TranslateFn {
   return async (lang, texts) => {
     const body: Record<string, string> = {};
-    for (const kind of DEALER_SIGNAL_KINDS) {
-      const t = texts[kind];
-      if (t) body[`dealerSignal.${kind}`] = t;
+    for (const [slot, t] of Object.entries(texts)) {
+      if (t) body[`dealerSignal.${slot}`] = t;
     }
     const res = await fetch("/api/admin/report-translate", {
       method: "POST",
@@ -161,10 +166,10 @@ export function dealerSignalsReportTranslate(sessionId: string): TranslateFn {
     });
     if (!res.ok) throw new Error(`translate_${res.status}`);
     const data = (await res.json().catch(() => ({}))) as { texts?: Record<string, string> };
-    const out: Partial<Record<DealerSignalKind, string>> = {};
-    for (const kind of DEALER_SIGNAL_KINDS) {
-      const t = data.texts?.[`dealerSignal.${kind}`];
-      if (typeof t === "string" && t.trim()) out[kind] = t;
+    const out: DealerSignalTrMap = {};
+    for (const slot of Object.keys(texts)) {
+      const t = data.texts?.[`dealerSignal.${slot}`];
+      if (typeof t === "string" && t.trim()) out[slot] = t;
     }
     return out;
   };
@@ -193,23 +198,23 @@ function useDealerSignalsTranslation(
       return;
     }
     let cancelled = false;
-    const texts = JSON.parse(key) as Partial<Record<DealerSignalKind, string>>;
+    const texts = JSON.parse(key) as DealerSignalTrMap;
     const t = window.setTimeout(() => {
       setPhase("busy");
       translate(lang, texts)
         .then((out) => {
           if (cancelled) return;
-          const pairs: Partial<Record<DealerSignalKind, { src: string; text: string }>> = {};
-          for (const kind of DEALER_SIGNAL_KINDS) {
-            const src = texts[kind];
-            const text = out[kind];
-            if (src && text) pairs[kind] = { src, text: tidyDealerSignalText(text) };
+          const pairs: Partial<Record<string, { src: string; text: string }>> = {};
+          for (const slot of Object.keys(texts)) {
+            const src = texts[slot];
+            const text = out[slot];
+            if (src && text) pairs[slot] = { src, text: tidyDealerSignalText(text) };
           }
           const next = withDealerSignalTranslations(stateRef.current, lang, pairs);
           if (next !== stateRef.current) onChangeRef.current(next);
           // Tulkojumā cipari / avots vai trūkst -> PDF būs standarta teksts (rāda sarkanā).
           const allOk = Object.keys(texts).every((k) => {
-            const p = pairs[k as DealerSignalKind];
+            const p = pairs[k];
             return Boolean(p && isDealerSignalTextAllowed(p.text));
           });
           setPhase(allOk ? "idle" : "error");
@@ -233,15 +238,30 @@ function useDealerSignalsTranslation(
 export function DealerSignalsAddMenu({
   state,
   onAdd,
+  onAddCustom,
   touch = false,
 }: {
   state: DealerSignalsState;
   onAdd: (kind: DealerSignalKind) => void;
+  /** Nils 01.12 (B13): brīvs ieraksts ar paša nosaukumu un tekstu. */
+  onAddCustom?: () => void;
   touch?: boolean;
 }) {
-  const present = new Set(state.items.map((i) => i.kind));
+  const present = new Set<string>(state.items.map((i) => i.kind));
   return (
     <div role="menu" aria-label="Pievienot signālu" data-dealer-signals-add-menu className="flex flex-col gap-1">
+      {onAddCustom ? (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={!dealerSignalsCanAddCustom(state)}
+          data-dealer-signals-add-kind={DEALER_SIGNAL_CUSTOM_KIND}
+          onClick={() => onAddCustom()}
+          className={`${touch ? "min-h-11 text-[15px]" : "h-7 text-[12px]"} rounded-lg border border-dashed border-[var(--admin-border-subtle)] px-2.5 text-left font-semibold text-[var(--color-apple-text)] disabled:cursor-default disabled:opacity-40`}
+        >
+          Brīvs ieraksts (savs nosaukums)
+        </button>
+      ) : null}
       {DEALER_SIGNAL_KINDS.map((kind) => {
         const has = present.has(kind);
         return (
@@ -283,22 +303,9 @@ export function DealerSignalsEditor({
   const [addOpen, setAddOpen] = useState(false);
   const rows = dealerSignalsPdfRows({ ...state, enabled: true }, previewLang);
   const trPhase = useDealerSignalsTranslation(state, previewLang, onChange, translate);
-  const setItem = (kind: DealerSignalKind, patch: { checked?: boolean; text?: string }) => {
-    onChange({
-      ...state,
-      items: state.items.map((it) => {
-        if (it.kind !== kind) return it;
-        const next = { ...it, ...patch };
-        if (patch.text !== undefined) {
-          const t = patch.text;
-          if (!t.trim() || isDealerSignalStandardText(kind, t.trim())) delete next.text;
-          // Vecais tulkojums vairs neatbilst - jauno pieprasa priekšskats.
-          delete next.tr;
-        }
-        return next;
-      }),
-    });
-  };
+  // Nils 01.12: labojams arī nosaukums; vecais tulkojums vairs neatbilst - jauno pieprasa priekšskats.
+  const setItem = (key: string, patch: { checked?: boolean; text?: string; title?: string }) =>
+    onChange(patchDealerSignalItem(state, key, patch));
   const btn = touch
     ? "min-h-11 rounded-lg border border-[var(--admin-border-subtle)] px-3 text-[15px] font-semibold text-[var(--color-apple-text)]"
     : "h-7 rounded-lg border border-[var(--admin-border-subtle)] px-2.5 text-[11px] font-semibold text-[var(--color-apple-text)] hover:bg-black/[0.04]";
@@ -332,30 +339,51 @@ export function DealerSignalsEditor({
       ) : (
         <div className="flex flex-col gap-1.5" role="group" aria-label="Signāli">
           {state.items.map((it) => {
+            const key = dealerSignalItemKey(it);
+            const isCustom = it.kind === DEALER_SIGNAL_CUSTOM_KIND;
             const stored = it.text?.trim();
             const text = stored && !isDealerSignalStandardText(it.kind, stored) ? it.text! : dealerSignalDefaultText(it, "lv");
+            const storedTitle = it.title?.trim();
+            const title =
+              storedTitle && !isDealerSignalStandardTitle(it.kind, storedTitle) ? it.title! : isCustom ? "" : dealerSignalDefaultTitle(it, "lv");
             const bad = !isDealerSignalTextAllowed(text);
+            const badTitle = !isDealerSignalTextAllowed(title) || (isCustom && !title.trim());
             const tone = dealerSignalTone(it);
+            const field = `w-full rounded-md border bg-transparent px-2 py-1 ${touch ? "text-[16px]" : "text-[12px]"} leading-snug text-[var(--color-apple-text)]`;
             return (
               <div
-                key={it.kind}
-                data-dealer-signal-row={it.kind}
+                key={key}
+                data-dealer-signal-row={key}
                 className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-lg border border-[var(--admin-border-subtle)] p-2 ${it.checked ? "" : "opacity-55"}`}
               >
                 <input
                   type="checkbox"
-                  aria-label={DEALER_SIGNAL_ADMIN_KIND_LV[it.kind]}
+                  aria-label={isCustom ? title || DEALER_SIGNAL_ADMIN_KIND_LV[it.kind] : DEALER_SIGNAL_ADMIN_KIND_LV[it.kind]}
                   className={`${touch ? "mt-3 h-5 w-5" : "mt-1.5 h-4 w-4"} rounded border-slate-300 text-[var(--color-provin-accent)]`}
                   checked={it.checked}
-                  onChange={(e) => setItem(it.kind, { checked: e.target.checked })}
+                  onChange={(e) => setItem(key, { checked: e.target.checked })}
                 />
-                <textarea
-                  rows={1}
-                  value={text}
-                  aria-invalid={bad}
-                  onChange={(e) => setItem(it.kind, { text: e.target.value })}
-                  className={`w-full resize-y rounded-md border bg-transparent px-2 py-1 ${touch ? "text-[16px]" : "text-[12px]"} leading-snug text-[var(--color-apple-text)] ${bad ? "border-[#b42318]" : "border-[var(--admin-border-subtle)]"}`}
-                />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <input
+                    type="text"
+                    data-dealer-signal-title-input={key}
+                    aria-label="Nosaukums"
+                    placeholder={isCustom ? "Nosaukums" : undefined}
+                    value={title}
+                    aria-invalid={badTitle}
+                    onChange={(e) => setItem(key, { title: e.target.value })}
+                    className={`${field} font-semibold ${badTitle ? "border-[#b42318]" : "border-[var(--admin-border-subtle)]"}`}
+                  />
+                  <textarea
+                    rows={1}
+                    value={text}
+                    aria-label="Teksts"
+                    placeholder={isCustom ? "Teksts" : undefined}
+                    aria-invalid={bad}
+                    onChange={(e) => setItem(key, { text: e.target.value })}
+                    className={`${field} resize-y ${bad ? "border-[#b42318]" : "border-[var(--admin-border-subtle)]"}`}
+                  />
+                </span>
                 <span className="mt-1.5 flex flex-col items-end gap-1">
                   <span
                     data-dealer-signal-kind-label={tone}
@@ -364,10 +392,10 @@ export function DealerSignalsEditor({
                     {DEALER_SIGNAL_ADMIN_KIND_LV[it.kind]}
                   </span>
                   <DealerSignalTonePicker
-                    kind={it.kind}
+                    kind={key}
                     tone={tone}
                     touch={touch}
-                    onPick={(t) => onChange(setDealerSignalTone(state, it.kind, t))}
+                    onPick={(t) => onChange(setDealerSignalTone(state, key, t))}
                   />
                   {it.manual ? (
                     <span className="flex items-center gap-1">
@@ -376,9 +404,9 @@ export function DealerSignalsEditor({
                       </span>
                       <button
                         type="button"
-                        data-dealer-signal-remove={it.kind}
+                        data-dealer-signal-remove={key}
                         aria-label={`Noņemt: ${dealerSignalTitle(it, "lv")}`}
-                        onClick={() => onChange(removeDealerSignal(state, it.kind))}
+                        onClick={() => onChange(removeDealerSignal(state, key))}
                         className={`${touch ? "min-h-11 min-w-11 text-[18px]" : "h-5 w-5 text-[13px]"} rounded leading-none text-[var(--color-provin-muted)] hover:text-[#b42318]`}
                       >
                         ×
@@ -414,6 +442,10 @@ export function DealerSignalsEditor({
             onChange(addManualDealerSignal(state, kind));
             setAddOpen(false);
           }}
+          onAddCustom={() => {
+            onChange(addCustomDealerSignal(state).state);
+            setAddOpen(false);
+          }}
         />
       ) : null}
       <div
@@ -436,9 +468,9 @@ export function DealerSignalsEditor({
               <tbody>
                 {rows.map((r) => (
                   <tr
-                    key={r.kind}
+                    key={r.key}
                     className={TONE_PREVIEW_ROW[r.tone]}
-                    data-dealer-signal-preview-row={r.kind}
+                    data-dealer-signal-preview-row={r.key}
                     data-dealer-signal-preview-tone={r.tone}
                   >
                     <td className="w-[38%] border-b border-white px-2 py-1.5 align-top font-bold">{r.title}</td>

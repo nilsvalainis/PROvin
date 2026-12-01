@@ -36,10 +36,11 @@ export function adminPhoneDeadlineTone(
   tag: AdminMobileDeadlineTag,
   deadlineFromUnix: number,
   nowMs: number,
+  windowMs?: number,
 ): AdminPhoneChipTone {
   if (tag.tone === "overdue") return "err";
   if (tag.tone === "done") return "ok";
-  const left = auditDeadlineMs(deadlineFromUnix) - nowMs;
+  const left = auditDeadlineMs(deadlineFromUnix, windowMs) - nowMs;
   return left < ADMIN_PHONE_DEADLINE_SOON_MS ? "warn" : "neutral";
 }
 

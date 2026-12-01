@@ -42,6 +42,11 @@ export type DealerSignalsDetectInput = {
   vinScan?: { indicators?: readonly VinScanIndicator[] | null } | null;
   /** Pasūtījuma VIN: ASV-tikai avoti (NICB) ne-ASV VIN nedod zādzības / bojāejas statusu. Nav - kā agrāk. */
   vin?: string | null;
+  /**
+   * AutoDNA priekšpārbaude no AutoDNA bloka paneļa (Nils 01.12, A7): tā var būt nolasīta svaigi (pirkuma pogai)
+   * vai no kopīgā VIN SCAN momentuzņēmuma, ne pasūtījuma VIN SCAN. null skaits - nav zināms.
+   */
+  autodnaPrecheck?: { photos: number | null; history: number | null } | null;
 };
 
 /** Noteikšanas rezultāts: tipi + īpašā statusa veids (Nils 29.11). */
@@ -147,11 +152,74 @@ export function hasIncidentSignal(blocks: WorkspaceSourceBlocks, input: Pick<Dea
   if (rows.length > 0) return true;
   // Negadījums ar datumu, bet bez summas (AutoDNA / CarVertical / citi avoti / reģistri).
   if (vendor.some((b) => (b.incidentRows ?? []).some((r) => filled(r.csngDate) || filled(r.lossAmount)))) return true;
-  if ((blocks.ltab.rows ?? []).some((r) => filled(r.csngDate) && filled(r.lossAmount))) return true;
+  // LTAB (Nils 01.12, A7): rinda ar datumu ir OCTA atlīdzības gadījums arī bez summas («Dati nav pieejami» / tukšs).
+  if ((blocks.ltab.rows ?? []).some((r) => /\d/.test(str(r.csngDate)))) return true;
+  if (ltabCertificateIncidentCount(blocks.ltab.certificate) > 0) return true;
+  if (csddCsngRecordCount(blocks.csdd) > 0) return true;
   if ([...(blocks.cc_vin.damages ?? []), ...(blocks.asv.damages ?? [])].some((d) => damageRowCounts(d as Row))) return true;
   const parsed = scanParsed(input);
-  return (parsed?.damages ?? []).some((d) => damageRowCounts(d as Row));
+  if ((parsed?.damages ?? []).some((d) => damageRowCounts(d as Row))) return true;
+  return scanIndicators(input).some((i) => i.status === "found" && (i.incidents ?? []).some((x) => scanIncidentCounts(x)));
 }
+
+/** VIN SCAN negadījuma rinda (piem. e.csdd CSNg): faktisks apraksts, ne «Nav» / «nav ierakstu». */
+function scanIncidentCounts(x: { date?: string; summary?: string } | null | undefined): boolean {
+  const t = str(x?.summary).replace(/^(?:policija|apdrošinātāji)\s*:\s*/i, "");
+  if (!t) return false;
+  return !/^(?:nav|none|no|-)\.?$/i.test(t) && !STATUS_NEGATION_ONLY_RE.test(t);
+}
+
+/** Noliegums visā rindā («Nav reģistrēts neviens negadījums», «No records found»). */
+const STATUS_NEGATION_ONLY_RE = /^(?:nav\b|netika\b|not found|no records?\b|no data\b|neviens\b)/i;
+
+/**
+ * LTAB OCTA izziņa (relejs): «Negadījumu skaits» vai atlīdzību rindas. «0» / tukšs -> 0 (nav signāla).
+ */
+export function ltabCertificateIncidentCount(
+  cert: { accidentCount?: string; claims?: readonly { date?: string; amount?: string }[] } | null | undefined,
+): number {
+  if (!cert) return 0;
+  const claims = (cert.claims ?? []).filter((c) => filled(c?.date) || filled(c?.amount)).length;
+  const n = Number(String(cert.accidentCount ?? "").replace(/\s+/g, ""));
+  return Math.max(claims, Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+}
+
+/**
+ * CSDD (e.csdd) «Būtiski bojājumi CSNg»: policijas / apdrošinātāju ieraksti. Skaita tikai rindas ar datumu
+ * tieši aiz «Informācija no policijas / apdrošinātājiem» (arī tajā pašā rindā); «Nav» -> 0.
+ */
+export function csddCsngRecordCount(csdd: { rawUnprocessedData?: string; aiContextRaw?: string } | null | undefined): number {
+  let total = 0;
+  for (const raw of [csdd?.rawUnprocessedData, csdd?.aiContextRaw]) {
+    const text = str(raw);
+    const at = text.search(/Būtiski\s+bojājumi\s+CSNg/i);
+    if (at < 0) continue;
+    const lines = text.slice(at).split("\n").map((l) => l.trim()).slice(1, 40);
+    let inSection = false;
+    let n = 0;
+    for (const line of lines) {
+      const head = /^Informācija\s+no\s+(?:policijas|apdrošinātājiem)\s*:?\s*(.*)$/i.exec(line);
+      if (head) {
+        inSection = true;
+        const rest = head[1]!.trim();
+        if (rest && CSNG_ROW_RE.test(rest)) n += 1;
+        continue;
+      }
+      if (!inSection) continue;
+      // Sadaļa beidzas pie tukšas rindas vai nākamā virsraksta (bez datuma).
+      if (!line || !CSNG_ROW_RE.test(line)) {
+        if (!line || !/^nav\.?$/i.test(line)) inSection = false;
+        continue;
+      }
+      n += 1;
+    }
+    total = Math.max(total, n);
+  }
+  return total;
+}
+
+/** CSNg ieraksts: datums (DD.MM.GGGG vai GGGG-MM-DD) un nav noliegums. */
+const CSNG_ROW_RE = /^(?!nav\b)(?=.*(?:\b\d{2}\.\d{2}\.\d{4}\b|\b\d{4}-\d{2}-\d{2}\b))/i;
 
 /** Izsoļu fotogrāfijas: izsoļu arhīva bildes, izsoļu ierakstu (TheCarApi) bildes vai VIN SCAN izsoļu foto. */
 export function hasAuctionPhotoSignal(blocks: WorkspaceSourceBlocks, input: Pick<DealerSignalsDetectInput, "vinScan"> = {}): boolean {
@@ -190,6 +258,8 @@ export function hasUsHistorySignal(blocks: WorkspaceSourceBlocks, input: Pick<De
     if (i.status !== "found") continue;
     if (US_AUCTION_SCAN_IDS.has(i.id) && ((i.auctions ?? []).length > 0 || (i.jojFacts?.sales ?? []).length > 0)) return true;
     if ((i.flags?.countries ?? []).some((c) => isUs(c))) return true;
+    // CARFAX.eu priekšskats: ASV atskaites ieraksti («ASV vēsture: N»), arī ja valstu sadalījumā US nav.
+    if (i.id === "carfax_eu" && countIn(str(i.detail), /^ASV vēsture:\s*(\d+)/m) > 0) return true;
   }
   return false;
 }
@@ -351,8 +421,9 @@ function countIn(text: string, re: RegExp): number {
  * Arhīva fotogrāfijas: maksas atskaites priekšskatā ir vēsturiskas bildes (AutoDNA «Auto arhīva fotogrāfijas»,
  * CheckCar.vin atskaitē foto). Kas tieši tur ir, nav zināms (bojājumi, izsoles, sludinājumi u.c.).
  */
-export function hasArchivePhotoSignal(input: Pick<DealerSignalsDetectInput, "vinScan">): boolean {
+export function hasArchivePhotoSignal(input: Pick<DealerSignalsDetectInput, "vinScan" | "autodnaPrecheck">): boolean {
   if ((autodnaSectionCount(autodnaPreview(input), AUTODNA_KEY_SECTIONS[1]) ?? 0) > 0) return true;
+  if ((input.autodnaPrecheck?.photos ?? 0) > 0) return true;
   const cc = scanRow(input, "checkcar_vin");
   return cc?.status === "found" && countIn(str(cc.summary), /(\d+)\s*foto/i) > 0;
 }
@@ -361,8 +432,9 @@ export function hasArchivePhotoSignal(input: Pick<DealerSignalsDetectInput, "vin
  * Papildu vēstures ieraksti: maksas atskaites priekšskatā ir vēstures ieraksti (AutoDNA «Transportlīdzekļa vēsture»,
  * CARFAX.eu nobraukums / apskates / serviss vai vairāki ieraksti), ko dīlera dati nesatur.
  */
-export function hasExtraHistorySignal(input: Pick<DealerSignalsDetectInput, "vinScan">): boolean {
+export function hasExtraHistorySignal(input: Pick<DealerSignalsDetectInput, "vinScan" | "autodnaPrecheck">): boolean {
   if ((autodnaSectionCount(autodnaPreview(input), AUTODNA_KEY_SECTIONS[0]) ?? 0) > 0) return true;
+  if ((input.autodnaPrecheck?.history ?? 0) > 0) return true;
   const cf = scanRow(input, "carfax_eu");
   if (cf?.status !== "found") return false;
   const detail = str(cf.detail);

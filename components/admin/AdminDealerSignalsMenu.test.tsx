@@ -207,3 +207,40 @@ describe("«+ Pievienot signālu» (Nils 27.11)", () => {
     expect(html).toContain("Papildu vēstures ieraksti");
   });
 });
+
+describe("Brīvs ieraksts un labojams nosaukums (Nils 01.12, B13)", () => {
+  it("izvēlnē «Brīvs ieraksts»; katrai rindai labojams nosaukums; brīvajai - noņemšana", () => {
+    const menu = renderToStaticMarkup(
+      <DealerSignalsAddMenu state={{ enabled: true, items: [] }} onAdd={() => {}} onAddCustom={() => {}} />,
+    );
+    expect(menu).toContain('data-dealer-signals-add-kind="custom"');
+    expect(menu).toContain("Brīvs ieraksts");
+    const html = renderToStaticMarkup(
+      <DealerSignalsEditor
+        state={{
+          enabled: true,
+          items: [
+            { kind: "incidents", checked: true, title: "Bojājumu vēsture" },
+            { kind: "custom", id: "c1", checked: true, manual: true, title: "Servisa atsaukums", text: "Ražotājs izsludinājis atsaukumu" },
+          ],
+        }}
+        onChange={() => {}}
+        onRegenerate={() => {}}
+      />,
+    );
+    expect(html).toContain('data-dealer-signal-title-input="incidents"');
+    expect(html).toContain('value="Bojājumu vēsture"');
+    expect(html).toContain('data-dealer-signal-title-input="custom:c1"');
+    expect(html).toContain('data-dealer-signal-remove="custom:c1"');
+    // Priekšskatā (kā PDF) - labotie nosaukumi.
+    expect(html).toMatch(/data-dealer-signal-preview-row="incidents"[\s\S]*?Bojājumu vēsture/);
+    expect(html).toMatch(/data-dealer-signal-preview-row="custom:c1"[\s\S]*?Servisa atsaukums/);
+  });
+
+  it("darba zona: «Signāli» lieto VIN SCAN kartītes jaunāko ierakstu un AutoDNA priekšpārbaudi (A5)", () => {
+    const src = read("components/admin/OrderDetailWorkspace.tsx");
+    expect(src).toContain("vinScan: vinScanLive ?? payload.vinScan ?? null,");
+    expect(src).toContain("onRecordChange={setVinScanLive}");
+    expect(src).toContain("onAutodnaPrecheck={onAutodnaPrecheck}");
+  });
+});
