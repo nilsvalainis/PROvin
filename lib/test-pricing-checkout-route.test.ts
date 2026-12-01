@@ -165,7 +165,7 @@ describe("Black Friday checkout (serveris nosaka cenu)", () => {
   });
 
   it("slēdzis izslēgts vai pēc beigām: dīlera dati 24,99 €, bez promo", async () => {
-    for (const [env, when] of [["", "2026-11-28T10:00:00Z"], ["1", "2026-12-02T10:00:00Z"]] as const) {
+    for (const [env, when] of [["", "2026-11-28T10:00:00Z"], ["1", "2027-01-02T10:00:00Z"]] as const) {
       state.created.length = 0;
       vi.stubEnv("PROMO_BF_ENABLED", env);
       vi.useFakeTimers({ toFake: ["Date"] });
