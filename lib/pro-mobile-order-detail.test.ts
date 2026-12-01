@@ -17,8 +17,9 @@ describe("PRO order detail deadline banner", () => {
 
   it("does not repeat 'kavējas' twice in the banner", () => {
     const banner = read("components/admin/AdminAuditSlaWarningBanner.tsx");
-    expect(banner).not.toContain("48 h termiņš kavējas (${label})");
-    expect(banner).toContain("`48 h termiņš: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`");
+    expect(banner).not.toContain("termiņš kavējas (${label})");
+    // Termiņa garums pēc produkta (audits 48 h, dīlera dati 24 h - Nils 01.12).
+    expect(banner).toContain("`${hours} termiņš: ${label.charAt(0).toLowerCase()}${label.slice(1)}.`");
   });
 });
 

@@ -2008,7 +2008,10 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     expect(doc).toContain("pdf-oil-int__cov");
     expect(doc).toContain("pdf-oil-int__kpis");
     expect(doc).toContain("pdf-oil-int__caution");
-    expect(doc).toContain("Svarīgi par apkopes datiem");
+    expect(doc).toContain("Par apkopes datiem");
+    expect(doc).not.toContain("Svarīgi par apkopes datiem");
+    // Nils 01.12: piezīme vairs nav eļļas tabulas iekšā (tā ir zem dīlera komentāriem).
+    expect(doc.indexOf('class="pdf-oil-int__caution"')).toBeGreaterThan(doc.indexOf("</table>", doc.indexOf('class="pdf-oil-int__table"')));
     expect(doc).not.toContain("pdf-oil-int__ring");
     expect(doc).toContain("fiksētas maiņas");
     expect(doc).toContain("vidējais intervāls");
@@ -2022,6 +2025,33 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     expect(doc).not.toContain("pdf-oil-int__note");
     expect(doc).not.toMatch(/Vidējie rādītāji rēķināti/i);
     expect(doc).not.toMatch(/Pēdējais solis.*īsāks par OEM/i);
+  });
+
+  it("«Par apkopes datiem» ir zem dīlera komentāriem (Nils 01.12)", () => {
+    const autoRecords = {
+      ...createDefaultSourceBlocks().auto_records,
+      serviceWorks: [
+        { date: "03.04.2016", odometer: "31400", location: "BMW Bonn", works: "Eļļas maiņa" },
+        { date: "12.03.2018", odometer: "61200", location: "BMW Bonn", works: "Regulārā apkope: eļļas maiņa" },
+      ],
+      comments: "Dīlera komentārs PARBAUDE123.",
+    };
+    const doc = buildClientReportDocumentHtml({
+      payload: minimalPayload({
+        autoRecordsBlock: autoRecords,
+        pdfVisibility: mergePdfVisibility({ auto_records: true }),
+      }),
+      portfolio: [],
+      pdfInsights: [],
+      dateFmt: new Intl.DateTimeFormat("lv-LV"),
+      formatBytes: () => "0 B",
+    });
+    const comment = doc.indexOf("PARBAUDE123");
+    const note = doc.indexOf('class="pdf-oil-int__caution"');
+    expect(comment).toBeGreaterThan(-1);
+    expect(note).toBeGreaterThan(comment);
+    expect(doc.match(/class="pdf-oil-int__caution"/g)?.length).toBe(1);
+    expect(doc).toContain("pdf-oil-int__caution-icon");
   });
 
   it("counts Dzinēja eļļa from dealer works and original OneAuto timeline", () => {

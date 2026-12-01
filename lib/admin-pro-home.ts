@@ -1,4 +1,9 @@
-import { formatAuditDeadlineRemaining, isAdminOrderInactive } from "@/lib/admin-audit-deadline";
+import {
+  AUDIT_PREPARATION_DEADLINE_MS,
+  DEALER_PREPARATION_DEADLINE_MS,
+  formatAuditDeadlineRemaining,
+  isAdminOrderInactive,
+} from "@/lib/admin-audit-deadline";
 import { isDealerHighlightAdminOrder } from "@/lib/admin-customer-identity";
 
 /** PRO sākuma flīze: aktīvo skaits, kavētie un tuvākā VĒL NEKAVĒTĀ termiņa sākuma laiks (unix s). */
@@ -8,6 +13,8 @@ export type ProHomeTile = {
   nextDeadlineFromUnix: number | null;
   /** Vecākā kavētā termiņa sākums (unix s) - telefona «Šodien»: «vecākais 24 d». Tikai, ja ir kavētie. */
   oldestOverdueFromUnix?: number;
+  /** Termiņa garums (ms): pasūtījumi 48 h, dīleri 24 h (Nils 01.12). Nav = 48 h. */
+  windowMs?: number;
 };
 
 export type ProHomeSummary = {
@@ -35,8 +42,8 @@ type Row = {
   amountTotalCents?: number | null;
 };
 
-function emptyTile(): ProHomeTile {
-  return { count: 0, overdue: 0, nextDeadlineFromUnix: null };
+function emptyTile(windowMs: number): ProHomeTile {
+  return { count: 0, overdue: 0, nextDeadlineFromUnix: null, windowMs };
 }
 
 /**
@@ -44,7 +51,11 @@ function emptyTile(): ProHomeTile {
  * nav "Izpildīts" un nav B2B paka. Dīleri atsevišķi, pārējie (MINI + auditi) kopā.
  */
 export function summarizeProHome(rows: readonly Row[], nowMs: number): ProHomeSummary {
-  const out: ProHomeSummary = { orders: emptyTile(), dealers: emptyTile(), today: { revenueCents: 0, count: 0 } };
+  const out: ProHomeSummary = {
+    orders: emptyTile(AUDIT_PREPARATION_DEADLINE_MS),
+    dealers: emptyTile(DEALER_PREPARATION_DEADLINE_MS),
+    today: { revenueCents: 0, count: 0 },
+  };
   const todayKey = rigaDayKey(nowMs);
   for (const r of rows) {
     // Ieņēmumi neatkarīgi no tā, vai audits jau gatavs.
@@ -56,7 +67,7 @@ export function summarizeProHome(rows: readonly Row[], nowMs: number): ProHomeSu
     const tile = isDealerHighlightAdminOrder({ checkoutLine: r.checkoutLine, amountTotalCents: r.amountTotalCents }) ? out.dealers : out.orders;
     const from = r.deadlineFromUnix ?? r.created;
     tile.count += 1;
-    if (formatAuditDeadlineRemaining(from, nowMs).status === "overdue") {
+    if (formatAuditDeadlineRemaining(from, nowMs, tile.windowMs).status === "overdue") {
       tile.overdue += 1;
       if (tile.oldestOverdueFromUnix == null || from < tile.oldestOverdueFromUnix) tile.oldestOverdueFromUnix = from;
       continue;

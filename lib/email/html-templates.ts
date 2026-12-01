@@ -1212,7 +1212,7 @@ export function morningSummaryEmailHtml(opts: {
 </tr>
 </table>
 <p style="margin:12px 0 0;font-size:13px;color:${MUTED};">Atvērtie auditi: ${opts.openAudits} · ātrie vērtējumi: ${opts.openPeeks} · jauni pēdējās 24 h: ${opts.newPeeksLast24h}</p>
-${morningSummaryEmailSection("Kavētie auditi (48 h)", opts.overdueAudits)}
+${morningSummaryEmailSection("Kavētie auditi (48 h, dīleri 24 h)", opts.overdueAudits)}
 ${morningSummaryEmailSection("Šodienas termiņi", opts.dueTodayAudits)}
 ${morningSummaryEmailSection("Jauni ātrie vērtējumi (24 h)", opts.newPeeks)}
 ${morningSummaryEmailSection("Datu avoti ar kļūdām 3 reizes pēc kārtas (pārbaudi piekļuvi)", opts.failingSources ?? [])}

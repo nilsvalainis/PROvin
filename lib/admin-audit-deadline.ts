@@ -1,4 +1,8 @@
-/** PROVIN audita sagatavošanas SLA: 48 h no pasūtījuma laika (Stripe `created`). */
+/**
+ * Sagatavošanas SLA no pasūtījuma laika (Stripe `created`, piepirkumam - apmaksas brīdis):
+ * PROVIN AUDITS / MINI / Business 48 h, OFICIĀLĀ DĪLERA DATI 24 h (Nils 01.12).
+ */
+import { isDealerHighlightAdminOrder } from "@/lib/admin-customer-identity";
 
 /**
  * Pasūtījums nav aktīvs (neskaitās «aktīvs» / «kavē»): «Izpildīts», B2B paka vai audits 20.11 -
@@ -9,17 +13,53 @@ export function isAdminOrderInactive(r: { auditComplete?: boolean; isB2bPack?: b
 }
 
 export const AUDIT_PREPARATION_DEADLINE_MS = 48 * 60 * 60 * 1000;
+/** Dīlera datu atskaite: līdz 24 h (Nils 01.12). */
+export const DEALER_PREPARATION_DEADLINE_MS = 24 * 60 * 60 * 1000;
 /** Pill + proaktīvais brīdinājums: atlikušas ≤ 3 h. */
 export const AUDIT_PREPARATION_URGENT_MS = 3 * 60 * 60 * 1000;
 
 export type AuditDeadlineStatus = "ok" | "urgent" | "overdue";
 
-export function auditDeadlineMs(createdUnixSec: number): number {
-  return createdUnixSec * 1000 + AUDIT_PREPARATION_DEADLINE_MS;
+/** Pasūtījuma produkts, pēc kura izvēlas termiņa garumu. Piepirkumam - jau mērķa produkts (dīleris -> audits = 48 h). */
+export type OrderDeadlineProduct = {
+  checkoutLine?: string | null;
+  amountTotalCents?: number | null;
+};
+
+/** Termiņa garums (ms): dīlera dati 24 h, pārējie 48 h. */
+export function orderPreparationWindowMs(product?: OrderDeadlineProduct | null): number {
+  if (!product) return AUDIT_PREPARATION_DEADLINE_MS;
+  const line = (product.checkoutLine ?? "").trim().toLowerCase();
+  if (line === "dealer") return DEALER_PREPARATION_DEADLINE_MS;
+  // Skaidri cits produkts - cenai nav nozīmes (piem. akcijas cena zem dīlera griestiem).
+  if (NON_DEALER_DEADLINE_LINES.has(line)) return AUDIT_PREPARATION_DEADLINE_MS;
+  // Veci / «audit» līnijas pasūtījumi bez skaidra produkta: tāpat kā sarakstā - pēc summas.
+  return isDealerHighlightAdminOrder(product) ? DEALER_PREPARATION_DEADLINE_MS : AUDIT_PREPARATION_DEADLINE_MS;
 }
 
-export function auditDeadlineUnix(createdUnixSec: number): number {
-  return Math.floor(auditDeadlineMs(createdUnixSec) / 1000);
+const NON_DEALER_DEADLINE_LINES = new Set([
+  "provin_select",
+  "consultation",
+  "mini",
+  "listing_filter",
+  "plus",
+  "premium",
+  "audits",
+  "business",
+  "koreausa",
+]);
+
+/** Kolonnas virsraksts / žetoni: «24 h» vai «48 h». */
+export function orderPreparationWindowLabel(product?: OrderDeadlineProduct | null): string {
+  return `${Math.round(orderPreparationWindowMs(product) / (60 * 60 * 1000))} h`;
+}
+
+export function auditDeadlineMs(createdUnixSec: number, windowMs: number = AUDIT_PREPARATION_DEADLINE_MS): number {
+  return createdUnixSec * 1000 + windowMs;
+}
+
+export function auditDeadlineUnix(createdUnixSec: number, windowMs: number = AUDIT_PREPARATION_DEADLINE_MS): number {
+  return Math.floor(auditDeadlineMs(createdUnixSec, windowMs) / 1000);
 }
 
 /** Viens brīdinājums uz konkrētu termiņu. Ja piepirkums pārbīda termiņu, sūta vēlreiz. */
@@ -33,8 +73,9 @@ export function shouldSendAuditSlaWarning(
 export function formatAuditDeadlineRemaining(
   createdUnixSec: number,
   nowMs = Date.now(),
+  windowMs: number = AUDIT_PREPARATION_DEADLINE_MS,
 ): { label: string; status: AuditDeadlineStatus } {
-  const remainingMs = auditDeadlineMs(createdUnixSec) - nowMs;
+  const remainingMs = auditDeadlineMs(createdUnixSec, windowMs) - nowMs;
   if (remainingMs <= 0) {
     const overdueH = Math.ceil(Math.abs(remainingMs) / (60 * 60 * 1000));
     return {
@@ -65,12 +106,12 @@ export function collectAuditSlaWarningCandidates<
     auditComplete?: boolean;
     isB2bPack?: boolean;
     fullyReversed?: boolean;
-  },
+  } & OrderDeadlineProduct,
 >(rows: T[], nowMs: number): T[] {
   const out: T[] = [];
   for (const r of rows) {
     if (isAdminOrderInactive(r)) continue;
-    const { status } = formatAuditDeadlineRemaining(r.deadlineFromUnix ?? r.created, nowMs);
+    const { status } = formatAuditDeadlineRemaining(r.deadlineFromUnix ?? r.created, nowMs, orderPreparationWindowMs(r));
     if (status === "urgent") out.push(r);
   }
   return out;

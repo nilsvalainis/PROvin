@@ -60,6 +60,8 @@ type Props = {
   onFlashMax: (selection: FlashMaxSelection) => void;
   /** Avotu bloki - lai FLASH MAX logā redzams, kurām sadaļām ir dati. */
   sourceBlocks?: WorkspaceSourceBlocks | null;
+  /** B2B pasūtījums: FLASH MAX klienta analīzes sadaļas pēc noklusējuma neatķeksētas. */
+  flashMaxB2b?: boolean;
   copilotOpen: boolean;
   copilotBusy: boolean;
   onOpenCopilot: () => void;
@@ -233,6 +235,7 @@ export function AdminOrderMobileDock({
   onVinCopied,
   onMore,
   sourceBlocks,
+  flashMaxB2b,
   flashRequest = 0,
   pdfRequest = 0,
   onSend,
@@ -262,7 +265,7 @@ export function AdminOrderMobileDock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sheet, extraOpen, dealerExtra],
   );
-  const flashDraft = useFlashMaxDraft();
+  const flashDraft = useFlashMaxDraft({ b2b: flashMaxB2b });
   const [localNotice, setLocalNotice] = useState<AdminMobileDockStatus | null>(null);
   const [flashResultHidden, setFlashResultHidden] = useState(false);
   const noticeTimer = useRef<number | null>(null);

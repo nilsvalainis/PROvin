@@ -6991,6 +6991,7 @@ export function OrderDetailWorkspace({
                 busy={flashMaxBusy}
                 onRun={(selection) => void runFlashMax(selection)}
                 sourceBlocks={ws.sourceBlocks}
+                b2b={b2bClientOrder}
               />
             </span>
           ) : null}
@@ -7119,6 +7120,7 @@ export function OrderDetailWorkspace({
         flashMaxBusy={flashMaxBusy}
         onFlashMax={(selection) => void runFlashMax(selection)}
         sourceBlocks={ws.sourceBlocks}
+        flashMaxB2b={b2bClientOrder}
         copilotOpen={copilotOpen}
         copilotBusy={copilotBusy}
         onOpenCopilot={() => {
@@ -7151,11 +7153,12 @@ export function OrderDetailWorkspace({
         onGenerateDealerPdfRu={() => void openPrintReport({ dealerOnly: true, lang: "ru" })}
         onGenerateDealerPdfDe={() => void openPrintReport({ dealerOnly: true, lang: "de" })}
         dealerExtra={dealerExtra}
-        onDealerExtraChange={setDealerExtra}
-        getDealerExtraItems={getDealerExtraItems}
+        /* «+ Extra» un «Signāli» tikai dīlera datu pasūtījumos (Nils 01.12). */
+        onDealerExtraChange={isDealerOrderForMobilePanel ? setDealerExtra : undefined}
+        getDealerExtraItems={isDealerOrderForMobilePanel ? getDealerExtraItems : undefined}
         dealerSignals={ws.dealerSignals ?? null}
-        onDealerSignalsChange={setDealerSignals}
-        detectDealerSignals={detectDealerSignalKinds}
+        onDealerSignalsChange={isDealerOrderForMobilePanel ? setDealerSignals : undefined}
+        detectDealerSignals={isDealerOrderForMobilePanel ? detectDealerSignalKinds : undefined}
         dealerSignalsPreviewLang={orderClientLang}
         dealerSignalsSessionId={payload.sessionId}
         onPreview={() => openReportPreview()}
@@ -7219,6 +7222,7 @@ export function OrderDetailWorkspace({
           window.setTimeout(() => setVinBarCopyFlash(false), 600);
         }}
         sourceBlocks={ws.sourceBlocks}
+        flashMaxB2b={b2bClientOrder}
       />
 
       {/* Apakšējā atstarpe telefonā: fiksētais doks nedrīkst aizsegt pēdējo bloku. */}
@@ -8178,20 +8182,25 @@ export function OrderDetailWorkspace({
               openOemDealerReport: () => void openOemDealerReport(),
             })}
           />
-          <AdminDealerExtraMenu
-            toneClass={PDF_FOOTER_NEUTRAL_TONE}
-            getItems={getDealerExtraItems}
-            selected={dealerExtra}
-            onChange={setDealerExtra}
-          />
-          <AdminDealerSignalsMenu
-            toneClass={PDF_FOOTER_NEUTRAL_TONE}
-            previewLang={orderClientLang}
-            sessionId={payload.sessionId}
-            state={ws.dealerSignals}
-            detect={detectDealerSignalKinds}
-            onChange={setDealerSignals}
-          />
+          {/* «+ Extra» un «Signāli» tikai dīlera datu pasūtījumos (Nils 01.12: AUDITS / Business / MINI tos nevajag). */}
+          {isDealerOrderForMobilePanel ? (
+            <>
+              <AdminDealerExtraMenu
+                toneClass={PDF_FOOTER_NEUTRAL_TONE}
+                getItems={getDealerExtraItems}
+                selected={dealerExtra}
+                onChange={setDealerExtra}
+              />
+              <AdminDealerSignalsMenu
+                toneClass={PDF_FOOTER_NEUTRAL_TONE}
+                previewLang={orderClientLang}
+                sessionId={payload.sessionId}
+                state={ws.dealerSignals}
+                detect={detectDealerSignalKinds}
+                onChange={setDealerSignals}
+              />
+            </>
+          ) : null}
           <button
             type="button"
             data-report-preview-button

@@ -1,5 +1,5 @@
 /**
- * 3 h pirms 48 h audita sagatavošanas SLA.
+ * 3 h pirms sagatavošanas termiņa (audits 48 h, dīlera dati 24 h).
  * Nav IRISS LIST izsoļu atgādinājums (tos Nils noraidīja).
  *
  * Auth: `Authorization: Bearer` = `CRON_SECRET` vai `ADMIN_DRAFT_BACKUP_CRON_SECRET`.
