@@ -278,8 +278,35 @@ export function auctionCardOrdinal(n: number, lang: ClientReportLang | undefined
   return `${n}. izsole`;
 }
 
-/** «BCA izsole» / «BCA auction» / «Аукцион BCA» / «BCA-Auktion». */
+/**
+ * ASV izsoļu portālu (IAAI, Copart) nosaukumi klientam netiek rādīti - tie ir datu piegādātāji (LAW: avotu nosaukumus
+ * klientam nerādīt; 28.11 IAAI PDF kolonnā «Vieta»). Klienta PDF tā vietā: «Izsole (ASV)».
+ */
+export const US_AUCTION_CLIENT_LABEL: Record<ClientReportLang, string> = {
+  lv: "Izsole (ASV)",
+  en: "Auction (USA)",
+  ru: "Аукцион (США)",
+  de: "Auktion (USA)",
+};
+
+const US_AUCTION_NAME_RE = /^(?:iaai|iaa|insurance\s+auto\s+auctions?|copart(?:\s+(?:usa|us|inc\.?))?|copart\.com|iaai\.com)$/i;
+const US_AUCTION_LABELS = new Set(Object.values(US_AUCTION_CLIENT_LABEL).map((v) => v.toLowerCase()));
+
+/** IAAI / Copart (arī jau aizstātais «Izsole (ASV)») -> «Izsole (ASV)» klienta valodā; citas platformas paliek. */
+export function clientAuctionPlatformLabel(platform: string, lang: ClientReportLang | undefined = "lv"): string {
+  const t = platform.trim();
+  if (!t) return platform;
+  if (US_AUCTION_NAME_RE.test(t) || US_AUCTION_LABELS.has(t.toLowerCase())) return US_AUCTION_CLIENT_LABEL[lang ?? "lv"];
+  return platform;
+}
+
+function isUsAuctionClientLabel(platform: string): boolean {
+  return US_AUCTION_LABELS.has(platform.trim().toLowerCase()) || US_AUCTION_NAME_RE.test(platform.trim());
+}
+
+/** «BCA izsole» / «BCA auction» / «Аукцион BCA» / «BCA-Auktion». ASV izsolei - «Izsole (ASV)» bez atkārtota «izsole». */
 export function auctionCardPlatformTitle(platform: string, lang: ClientReportLang | undefined): string {
+  if (isUsAuctionClientLabel(platform)) return clientAuctionPlatformLabel(platform, lang);
   if (lang === "en") return `${platform} auction`;
   if (lang === "ru") return `Аукцион ${platform}`;
   if (lang === "de") return `${platform}-Auktion`;
@@ -348,6 +375,21 @@ export function auctionArchivePdfNote(opts: { showPrices: boolean; marks: boolea
   return `Dati no Eiropas izsoļu portālu arhīva izsoles dienā. Bildes, ${opts.showPrices ? "cenas, " : ""}nobraukums un apraksti ir avota dati; tulkojums un apkopojums - PROVIN.${
     opts.marks ? " «Redzams bildē» - PROVIN atzīme pēc bildes." : ""
   }`;
+}
+
+/**
+ * Nils 30.11 / 01.12 (ATLIKTIE B11): ja izsoļu arhīvā ir pārdošanas cena / solījums, klienta PDF VIENMĒR šī rindkopa -
+ * mūsu aizsardzībai pret nepatiesas informācijas sniegšanu. Bez portāla nosaukuma.
+ */
+export const AUCTION_PRICE_DISCLAIMER: Record<ClientReportLang, string> = {
+  lv: "Izsolē norādītā pārdošanas summa ir aptuvena, un nav iespējams noteikt, vai tā ir neto vai bruto cena. Tā var būt arī izsoles nosauktā (vēlamā) cena, nevis tā, par kuru auto reāli nopirkts. Fiksētās bojājumu summas var būt saistītas ne tikai ar nelieliem negadījumiem, bet arī ar bojājumu aprēķiniem (defektācija, operatīvā līzinga noslēgums u.c.).",
+  en: "The sale amount shown at the auction is approximate, and it is not possible to determine whether it is a net or gross price. It may also be the price named by the auction (the asking price) rather than the price at which the car was actually bought. Recorded damage amounts may relate not only to minor accidents but also to damage assessments (defect inspection, end of an operating lease, etc.).",
+  ru: "Указанная на аукционе сумма продажи является приблизительной, и невозможно определить, указана ли цена нетто или брутто. Это также может быть цена, названная аукционом (желаемая), а не та, за которую автомобиль был фактически куплен. Зафиксированные суммы повреждений могут быть связаны не только с незначительными происшествиями, но и с расчётами повреждений (дефектовка, окончание оперативного лизинга и т. п.).",
+  de: "Der bei der Auktion angegebene Verkaufsbetrag ist ein Näherungswert; es lässt sich nicht feststellen, ob es sich um einen Netto- oder Bruttopreis handelt. Es kann sich auch um den von der Auktion genannten (gewünschten) Preis handeln und nicht um den Preis, zu dem das Fahrzeug tatsächlich gekauft wurde. Erfasste Schadensbeträge können nicht nur mit kleineren Unfällen zusammenhängen, sondern auch mit Schadensberechnungen (Schadensaufnahme, Ende eines Operating-Leasings u. Ä.).",
+};
+
+export function auctionPriceDisclaimer(lang: ClientReportLang | undefined): string {
+  return AUCTION_PRICE_DISCLAIMER[lang ?? "lv"] ?? AUCTION_PRICE_DISCLAIMER.lv;
 }
 
 /** «2 gab.» → «2 pcs» / «2 шт.» / «2 Stk.». */

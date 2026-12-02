@@ -16,6 +16,7 @@ import {
   type CsddFormFields,
   type TirgusFormFields,
 } from "@/lib/admin-source-blocks";
+import { clientAuctionPlatformLabel } from "@/lib/auction-lot-cards-i18n";
 import { readKfzAtStore } from "@/lib/kfzgutachten/apply-citi";
 import { KFZ_AT_COUNTRY_LV, KFZ_AT_SECTION_LABEL, kfzExactDateDdMmYyyy } from "@/lib/kfzgutachten/kfzgutachten";
 import { kfzOverallLv } from "@/lib/kfzgutachten/parse-gutachten";
@@ -31,6 +32,7 @@ import {
 import {
   CC_VIN_PDF_SOURCE_LABEL,
   ccVinAmountToEurDisplay,
+  ccVinDamageInIncidentTable,
   ccVinDamageRowHasData,
   ccVinRecordRowHasData,
   ccVinSaleRowHasData,
@@ -344,7 +346,7 @@ function pushCcVinStyleHistory(
   source: string,
 ): void {
   for (const d of ccVin?.damages ?? []) {
-    if (!ccVinDamageRowHasData(d) || !d.date.trim() || d.amount.trim()) continue;
+    if (!ccVinDamageRowHasData(d) || !d.date.trim() || ccVinDamageInIncidentTable(d)) continue;
     out.push(
       makeEvent({
         kind: "incident",
@@ -403,7 +405,8 @@ function pushCcVinStyleHistory(
     // «Pārdots» tikai, ja avots to tieši norāda (Nils 23.11); citādi neitrāls «Izsole» / «Pārdošanas ieraksts».
     const sale = lifecycleSaleOutcome(s.status);
     const priceText = ccVinAmountToEurDisplay(s.price) || s.price.trim();
-    const venueText = lifecyclePublicCaption(s.venue);
+    // ASV izsoļu portāli (IAAI, Copart) klientam bez nosaukuma - «Izsole (ASV)».
+    const venueText = clientAuctionPlatformLabel(lifecyclePublicCaption(s.venue), "lv");
     out.push(
       makeEvent({
         kind: "sale",
@@ -432,6 +435,7 @@ export function lifecycleSaleTitle(outcome: "sold" | "unsold" | "unknown", venue
   if (outcome === "sold") return venue ? `Pārdots · ${venue}` : "Pārdots izsolē";
   if (outcome === "unsold") return venue ? `Nav pārdots · ${venue}` : "Nepārdota izsole";
   if (!venue) return "Izsole";
+  if (/^izsole\s*\(/i.test(venue)) return venue;
   return AUCTION_VENUE_RE.test(venue) ? `Izsole · ${venue}` : `Pārdošanas ieraksts · ${venue}`;
 }
 

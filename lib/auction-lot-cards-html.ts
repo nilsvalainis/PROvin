@@ -31,7 +31,7 @@ import { buildThecarapiPdfModel, THECARAPI_NUMERIC_ZONE_RE, type ThecarapiPdfDam
 import { thecarapiSalePriceFromFields } from "@/lib/thecarapi-sale-price";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import { splitEquipmentText } from "@/lib/report-language-fixes";
-import { isI18nKey, thecarapiFreeText } from "@/lib/thecarapi-i18n-lv";
+import { auto1QuickHighlightKind, isI18nKey, isUntranslatedSlug, thecarapiFreeText } from "@/lib/thecarapi-i18n-lv";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
   auctionCardCount,
@@ -39,6 +39,7 @@ import {
   auctionCardPieces,
   auctionCardPlatformTitle,
   auctionCardText,
+  clientAuctionPlatformLabel,
   translateAuctionFindings,
   translateAuctionKvLabel,
   translateAuctionKvRows,
@@ -221,6 +222,8 @@ export function auctionArchiveDescriptionItems(r: ThecarapiAdminRecord): Auction
     // Openlane anketas jautājumi (CountryMessages) - atbildes ir «Stāvoklis un dokumenti» rindās, ne aprakstā.
     if (/CountryMessages\[/i.test(f.key)) continue;
     if (!DESC_KEY.test(f.key)) continue;
+    // AUTO1 «damage-type-quick-highlight-description» u.c. netulkotas atslēgas nav apraksts (01.12).
+    if (auto1QuickHighlightKind(raw) || isUntranslatedSlug(raw)) continue;
     const fromKey = isI18nKey(raw);
     // Nekad nerāda pašu atslēgu (`global.damages-v3.description.depth.deep-to-primer`) - tikai tās tulkojumu.
     const v = fromKey ? thecarapiFreeText(raw) : raw;
@@ -476,7 +479,7 @@ export function buildAuctionLotsHtml(input: AuctionLotsHtmlInput): AuctionLotsHt
       n: i + 1,
       record: r,
       auction: a,
-      platform: a?.platform || r.venue || r.site || T("Izsole"),
+      platform: clientAuctionPlatformLabel(a?.platform || r.venue || r.site || T("Izsole"), lang),
       date: a?.date || r.date || "",
       km: a?.km ?? null,
       facts: translateLotFacts(auctionArchiveLotFacts(r, { showPrices }), lang, translations),

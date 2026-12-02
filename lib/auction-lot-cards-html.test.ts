@@ -83,7 +83,7 @@ describe("thecarapiFreeText: i18n atslēga brīvā teksta laukā", () => {
     expect(thecarapiFreeText("global.damages-v3.description.depth.deep-to-metal")).toBe("Dziļš, līdz metālam");
     expect(thecarapiFreeText("global.damages-v3.description.depth.superficial")).toBe("Virspusējs");
     expect(thecarapiFreeText("global.damages-v3.description.depth.clear-coat")).toBe("Tikai lakas slānī");
-    expect(thecarapiFreeText("global.damages-v3.description.with-paint-damage")).toBe("Ar lakas bojājumu");
+    expect(thecarapiFreeText("global.damages-v3.description.with-paint-damage")).toBe("Ar krāsojuma bojājumu");
   });
 
   it("nezināma atslēga -> lasāms teksts no pēdējās daļas, nekad pati atslēga", () => {

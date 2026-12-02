@@ -8,6 +8,8 @@
  * Ārējā pakalpojuma nosaukums modelī neparādās.
  */
 import {
+  AUTO1_QUICK_HIGHLIGHT_PART_LV,
+  auto1QuickHighlightKind,
   countryName,
   equipmentCategory,
   EQUIPMENT_CATEGORY_ORDER,
@@ -518,7 +520,7 @@ function relativeLeaves(value: unknown, skipImages = true): Leaf[] {
 type DamageDraft = ThecarapiPdfDamage & { baseType: string; rawPart: string; qty: number | null; extraTypes?: string[] };
 
 const DAMAGE_TECH_KEYS =
-  /^(id|uuid|index|sort|sortorder|position_index|quantitytype|imageid|damageid|areaid|partid|order|damagekindid|damagelocationid|damagelocationcategoryid|isforbrokencars|areacode|code)$/i;
+  /^(id|uuid|uuidlocal|uuid_local|localuuid|index|sort|sortorder|position_index|quantitytype|imageid|damageid|areaid|partid|order|damagekindid|damagelocationid|damagelocationcategoryid|isforbrokencars|areacode|code)$/i;
 
 /**
  * Openlane zonas ir tikai numuri («1», «13»). Zināmos numurus pārvērš vietā (Openlane vārdnīca,
@@ -559,6 +561,12 @@ function parseDamage(value: unknown, inheritedZone: string, openlane = false): D
     const key = meaningName(leaf.segs);
     const nk = normKey(key);
     const raw = Array.isArray(leaf.value) ? leaf.value.join(", ") : leaf.value;
+    // AUTO1 «quick highlight» vietturi: bojājums atzīmēts bildē bez apraksta - nekad nerāda atslēgu.
+    const quick = typeof raw === "string" ? auto1QuickHighlightKind(raw) : null;
+    if (quick) {
+      if (quick === "part" && !d.baseType) d.baseType = AUTO1_QUICK_HIGHLIGHT_PART_LV;
+      continue;
+    }
     // Openlane `types: [{ code, name: "Chip" }, { code, name: "Dent" }]` - viena zona, vairāki bojājuma veidi.
     if (nk === "name" && stringSegs(leaf.segs).some((sg) => /^types$/i.test(sg)) && typeof raw === "string" && raw.trim()) {
       const t = translateDamageType(raw.trim());
@@ -586,6 +594,21 @@ function parseDamage(value: unknown, inheritedZone: string, openlane = false): D
     }
     if (isStateKey(key) || DAMAGE_TECH_KEYS.test(nk)) continue;
     const str = typeof raw === "string" ? raw.trim() : raw;
+    // AUTO1 damages-v3: `part.name` / `type.name` ir tās pašas detaļas / veida atslēga bez `global.` (01.12: «Nosaukums: Front bumper»).
+    if (nk === "name" && typeof str === "string" && str) {
+      const parent = (stringSegs(leaf.segs).slice(-2, -1)[0] ?? "").toLowerCase();
+      if (/part/.test(parent)) {
+        if (!d.part) {
+          d.part = translatePart(str);
+          d.rawPart = str;
+        }
+        continue;
+      }
+      if (/type|kind/.test(parent)) {
+        d.baseType = d.baseType || translateDamageType(str);
+        continue;
+      }
+    }
     if (/^(area|zone|region|section|areaname|damagelocation)$/.test(nk)) {
       const loc = openlane ? openlaneDamageLocation(str) : null;
       if (loc) {
@@ -822,15 +845,18 @@ const GRID_LABELS: Record<string, string> = {
   brand: "Ražotājs",
   manufacturer: "Ražotājs",
   tirebrand: "Ražotājs",
+  dotnumber: "DOT",
+  condition: "Stāvoklis",
 };
 
-const GRID_ORDER = ["type", "tiretype", "tirecondition", "profiledepth", "treaddepth", "dot", "rimtype", "rim", "tiresize", "size", "brand", "tirebrand", "padthickness", "padcondition", "disccondition", "discthickness"];
+const GRID_ORDER = ["type", "tiretype", "tirecondition", "profiledepth", "treaddepth", "dot", "dotnumber", "rimtype", "rim", "tiresize", "size", "brand", "tirebrand", "padthickness", "padcondition", "disccondition", "discthickness"];
 
-const POSITION_KEYS = /^(position|wheel|wheelposition|location|axle|side|tireposition)$/i;
+// 01.12: AUTO1 `area: global.wheels.area.front-left` ir riteņa pozīcija (kolonna «Area» / «Front left» palika angliski).
+const POSITION_KEYS = /^(position|wheel|wheelposition|location|axle|side|tireposition|area)$/i;
 
 function gridCell(key: string, value: unknown): string {
   const nk = normKey(key);
-  if (nk === "dot") return dotText(value);
+  if (nk === "dot" || nk === "dotnumber") return dotText(value);
   if ((nk === "profiledepth" || nk === "treaddepth") && toNumber(value) != null) return `${numberText(toNumber(value)!)} mm`;
   return formatValue(key, value);
 }
@@ -860,7 +886,9 @@ function buildGrid(items: readonly unknown[], firstColumn: string): { grid: Thec
   const columns = [firstColumn, ...keys.map((k) => GRID_LABELS[normKey(k)] ?? keyLabel(k))];
   if (hasStates) columns.push("Novērtējums");
   const rows = recs.map((rec, i) => {
-    const cells = [posKey ? translatePosition(String(rec[posKey] ?? "")) : `${i + 1}.`];
+    const posRaw = posKey ? String(rec[posKey] ?? "") : "";
+    const pos = isI18nKey(posRaw) ? (posRaw.split(".").pop() ?? "") : posRaw;
+    const cells = [posKey ? translatePosition(pos) || `${i + 1}.` : `${i + 1}.`];
     for (const k of keys) cells.push(gridCell(k, rec[k]));
     if (hasStates) {
       const bad = Object.entries(rec)
@@ -900,11 +928,13 @@ function extractWheels(ctx: Ctx, root: unknown): ThecarapiPdfWheelSet[] {
       if (!rec) return;
       const detailsEntry = Object.entries(rec).find(([, v]) => Array.isArray(v) && v.some((x) => asRecord(x)));
       const details = (detailsEntry?.[1] as unknown[] | undefined) ?? [];
-      const main = Object.entries(rec).find(([k]) => /^(ismainset|ismain|main|primary|isprimary)$/.test(normKey(k)));
+      const main = Object.entries(rec).find(([k]) => /^(ismainset|ismain|main|primary|isprimary|isprimaryset)$/.test(normKey(k)));
       const isMain = main ? main[1] === true : i === 0;
       const bits: string[] = [];
       for (const [k, v] of Object.entries(rec)) {
         if (k === detailsEntry?.[0] || k === main?.[0] || isEmptyValue(v) || isStateKey(k) || EXCLUDED_KEYS.has(normKey(k))) continue;
+        // Riteņu skaits jau ir virsrakstā («4 riteņi»).
+        if (/^(wheelcount|tirecount)$/.test(normKey(k)) && details.length) continue;
         if (typeof v === "object") continue;
         const text = formatValue(k, v);
         if (text) bits.push(`${keyLabel(k)}: ${text}`);
