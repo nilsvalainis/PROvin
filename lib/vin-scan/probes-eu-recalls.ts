@@ -10,6 +10,7 @@ import {
   safetyGateSearchBody,
   selectSafetyGateAlerts,
   SAFETY_GATE_CHUNKS,
+  safetyGateExtraPages,
   SAFETY_GATE_DETAIL_URL,
   SAFETY_GATE_MAX_ALERTS,
   SAFETY_GATE_SEARCH_URL,
@@ -27,8 +28,9 @@ import { decodeVinLocal, preferVinModelYear, vinCodedModelYear } from "@/lib/vin
 
 const ID = "eu_safety_gate" as const;
 
-/** Avota kopējais limits ir 14 s: meklēšana + detaļas kopā paliek zem tā. */
+/** Avota kopējais limits ir 25 s (source-timeouts): 1. kārta + (lielām markām) 2. kārta + detaļas. */
 const SEARCH_TIMEOUT_MS = 9_500;
+const EXTRA_SEARCH_TIMEOUT_MS = 7_000;
 const DETAIL_TIMEOUT_MS = 3_000;
 const VPIC_TIMEOUT_MS = 5_000;
 
@@ -102,25 +104,34 @@ export async function probeEuSafetyGate(ctx: VinScanContext): Promise<VinScanInd
   try {
     const nowYear = new Date().getFullYear();
     // Lapas prasām paralēli: viena liela lapa markām ar daudz brīdinājumiem pārsniedz noildzi.
-    const [pages, vpic, hinted] = await Promise.all([
+    const fetchPages = (pageNos: readonly number[], timeoutMs: number) =>
       Promise.allSettled(
-        Array.from({ length: SAFETY_GATE_CHUNKS }, (_, page) =>
+        pageNos.map((page) =>
           scanFetch(SAFETY_GATE_SEARCH_URL, {
             method: "POST",
             headers: { "content-type": "application/json", accept: "application/json" },
             body: safetyGateSearchBody(make, nowYear, page),
-            timeoutMs: SEARCH_TIMEOUT_MS,
+            timeoutMs,
           }),
         ),
+      );
+    const parsePages = (settled: Awaited<ReturnType<typeof fetchPages>>) =>
+      settled.map((page) => (page.status === "fulfilled" ? parseSafetyGateSearch(page.value.status, page.value.text) : null));
+    const [pages, vpic, hinted] = await Promise.all([
+      fetchPages(
+        Array.from({ length: SAFETY_GATE_CHUNKS }, (_, page) => page),
+        SEARCH_TIMEOUT_MS,
       ),
       vpicPromise,
       vehicleHintBestEffort(ctx),
     ]);
     const first = pages[0];
     if (!first || first.status === "rejected") throw first?.reason ?? new Error("no_page");
-    const search = mergeSafetyGatePages(
-      pages.map((page) => (page.status === "fulfilled" ? parseSafetyGateSearch(page.value.status, page.value.text) : null)),
-    );
+    const parsed = parsePages(pages);
+    const head = parsed[0];
+    const extra = head?.ok ? safetyGateExtraPages(head.total) : [];
+    if (extra.length > 0) parsed.push(...parsePages(await fetchPages(extra, EXTRA_SEARCH_TIMEOUT_MS)));
+    const search = mergeSafetyGatePages(parsed);
     if (!search.ok) return done(ctx, { status: "unknown", summary: search.summary });
     const { model, year: modelYear } = safetyGateModelFor(make, hinted, vpic);
     // ASV tirgus VIN ar ne-ASV WMI (JF2...): VIN modeļa gads priekšā reģistra izlaiduma gadam.

@@ -20,6 +20,18 @@ export const SAFETY_GATE_PAGE_SIZE = 100;
  */
 export const SAFETY_GATE_CHUNK_SIZE = 25;
 export const SAFETY_GATE_CHUNKS = SAFETY_GATE_PAGE_SIZE / SAFETY_GATE_CHUNK_SIZE;
+/**
+ * Markām ar vairāk nekā 100 brīdinājumiem (02.12: BMW 116, Ford 112, Mercedes 181) otrajā kārtā
+ * nolasām atlikušās lapas līdz šim skaitam. Agrāk BMW rinda vienmēr bija «nav starp 100 jaunākajiem».
+ */
+export const SAFETY_GATE_MAX_TOTAL = 250;
+
+/** Lapu numuri otrajai kārtai: no `SAFETY_GATE_CHUNKS` līdz kopskaitam (ne vairāk par `SAFETY_GATE_MAX_TOTAL`). */
+export function safetyGateExtraPages(total: number): number[] {
+  const want = Math.min(Math.max(0, Math.floor(total)), SAFETY_GATE_MAX_TOTAL);
+  const pages = Math.ceil(want / SAFETY_GATE_CHUNK_SIZE);
+  return Array.from({ length: Math.max(0, pages - SAFETY_GATE_CHUNKS) }, (_, i) => SAFETY_GATE_CHUNKS + i);
+}
 /** Cik brīdinājumus rādām un kuriem ielādējam detaļas. */
 export const SAFETY_GATE_MAX_ALERTS = 8;
 export const SAFETY_GATE_MODEL_LEVEL_NOTE = "var neattiekties uz šo auto";
