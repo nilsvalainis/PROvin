@@ -232,9 +232,9 @@ describe("order upsell quotes", () => {
       origin: "https://www.provin.lv",
     };
     const lv = buildOrderUpsellCheckoutSessionParams({ ...base, kind: "mini_to_dealer", targetLine: "mini" });
-    expect(lv.custom_text?.submit.message).toContain("Atmaksa tikai tad, ja ierakstu nav vispār");
+    expect(lv.custom_text?.submit.message).toContain("Ja neatradīsim nevienu ierakstu - atgriezīsim naudu");
     const en = buildOrderUpsellCheckoutSessionParams({ ...base, kind: "mini_to_dealer", targetLine: "mini", lang: "en" });
-    expect(en.custom_text?.submit.message).toContain("Refund only if there are no records at all");
+    expect(en.custom_text?.submit.message).toContain("If we find no records at all, we will refund your money");
     const audit = buildOrderUpsellCheckoutSessionParams({ ...base, kind: "mini_to_audit", targetLine: "audit" });
     expect(audit.custom_text).toBeUndefined();
   });

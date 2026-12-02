@@ -121,7 +121,7 @@ describe("test-pricing checkout robežas", () => {
     const params = state.created[0] as { metadata: Record<string, string>; custom_text?: { submit?: { message?: string } } };
     expect(params.metadata.dealer_consent).toBe("v1");
     expect(Number.isNaN(Date.parse(params.metadata.dealer_consent_at ?? ""))).toBe(false);
-    expect(params.custom_text?.submit?.message).toContain("Atmaksa tikai tad, ja ierakstu nav vispār");
+    expect(params.custom_text?.submit?.message).toContain("Ja neatradīsim nevienu ierakstu - atgriezīsim naudu");
   });
 
   it("citiem produktiem piekrišana nav vajadzīga un metadata to neraksta", async () => {

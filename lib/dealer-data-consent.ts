@@ -18,10 +18,10 @@ function langOf(locale: string | null | undefined): Lang {
 export const DEALER_CONSENT_VERSION = "v1";
 
 export const DEALER_CONSENT_TEXT: Record<Lang, string> = {
-  lv: "Saprotu: dīlera dati ir tikai oficiālo servisu ieraksti. Ja auto apkopts citur, ierakstu var būt maz. Atmaksa - tikai tad, ja ierakstu nav vispār.",
-  en: "I understand: dealer data contains only records from official service centres. If the car was serviced elsewhere, there may be few records. Refund only if there are no records at all.",
-  de: "Mir ist klar: Händlerdaten enthalten nur Einträge offizieller Werkstätten. Wurde das Auto anderswo gewartet, kann es wenige Einträge geben. Erstattung nur, wenn es gar keine Einträge gibt.",
-  ru: "Я понимаю: данные дилера - это только записи официальных сервисов. Если авто обслуживали в другом месте, записей может быть мало. Возврат - только если записей нет совсем.",
+  lv: "Saprotu: dīlera dati ir tikai oficiālo servisu ieraksti. Ja auto apkopts citur, ierakstu var būt maz. Ja neatradīsim nevienu ierakstu - atgriezīsim naudu.",
+  en: "I understand: dealer data contains only records from official service centres. If the car was serviced elsewhere, there may be few records. If we find no records at all, we will refund your money.",
+  de: "Mir ist klar: Händlerdaten enthalten nur Einträge offizieller Werkstätten. Wurde das Auto anderswo gewartet, kann es wenige Einträge geben. Finden wir keinen einzigen Eintrag, erstatten wir Ihr Geld.",
+  ru: "Я понимаю: данные дилера - это только записи официальных сервисов. Если авто обслуживали в другом месте, записей может быть мало. Если мы не найдём ни одной записи - вернём деньги.",
 };
 
 const CONSENT_REQUIRED: Record<Lang, string> = {
@@ -33,10 +33,10 @@ const CONSENT_REQUIRED: Record<Lang, string> = {
 
 /** Stripe Checkout `custom_text.submit.message` - īss atgādinājums tajā pašā nozīmē. */
 export const DEALER_CONSENT_STRIPE_REMINDER: Record<Lang, string> = {
-  lv: "Ja auto apkopts citur, ierakstu var būt maz. Atmaksa tikai tad, ja ierakstu nav vispār.",
-  en: "If the car was serviced elsewhere, there may be few records. Refund only if there are no records at all.",
-  de: "Wurde das Auto anderswo gewartet, kann es wenige Einträge geben. Erstattung nur, wenn es gar keine Einträge gibt.",
-  ru: "Если авто обслуживали в другом месте, записей может быть мало. Возврат только если записей нет совсем.",
+  lv: "Ja auto apkopts citur, ierakstu var būt maz. Ja neatradīsim nevienu ierakstu - atgriezīsim naudu.",
+  en: "If the car was serviced elsewhere, there may be few records. If we find no records at all, we will refund your money.",
+  de: "Wurde das Auto anderswo gewartet, kann es wenige Einträge geben. Finden wir keinen einzigen Eintrag, erstatten wir Ihr Geld.",
+  ru: "Если авто обслуживали в другом месте, записей может быть мало. Если мы не найдём ни одной записи - вернём деньги.",
 };
 
 export function dealerConsentText(locale?: string | null): string {

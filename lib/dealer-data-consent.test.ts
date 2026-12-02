@@ -19,7 +19,7 @@ describe("dīlera piekrišana", () => {
   });
 
   it("teksts visās valodās, bez garās domuzīmes; nezināma valoda -> LV", () => {
-    expect(dealerConsentText("lv")).toContain("Atmaksa - tikai tad, ja ierakstu nav vispār");
+    expect(dealerConsentText("lv")).toContain("Ja neatradīsim nevienu ierakstu - atgriezīsim naudu");
     expect(dealerConsentText("xx")).toBe(DEALER_CONSENT_TEXT.lv);
     for (const t of Object.values(DEALER_CONSENT_TEXT)) expect(t).not.toMatch(/[—–]/);
   });

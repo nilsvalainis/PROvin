@@ -99,7 +99,7 @@ describe("test-pricing-5 inline checkout", () => {
     expect(getTp5MiniCheckoutNote("en")).toContain("used in Latvia");
     expect(getTp5CheckoutSubmitMessage("plus")).toBe(getTp5MiniCheckoutNote());
     expect(getTp5CheckoutSubmitMessage("premium")).toBeNull();
-    expect(getTp5CheckoutSubmitMessage("dealer")).toContain("Atmaksa tikai tad, ja ierakstu nav vispār");
+    expect(getTp5CheckoutSubmitMessage("dealer")).toContain("Ja neatradīsim nevienu ierakstu - atgriezīsim naudu");
     expect(getTp5CheckoutSubmitMessage("koreaUsa")).toContain("Korejas");
     expect(getTp5CheckoutSubmitMessage("dealer")).not.toMatch(/[\u2013\u2014]/);
   });
