@@ -262,6 +262,8 @@ export async function openUpsellOffer(sessionId: string, quote: UpsellQuote, now
   const nowIso = new Date(nowMs).toISOString();
   const reuse = prev && prev.status === "open" && Date.parse(prev.expiresAt) > nowMs ? prev.token : randomBytes(16).toString("hex");
   const reuseOpen = Boolean(prev && prev.status === "open" && reuse === prev.token);
+  /** Atvērtu Stripe sesiju drīkst izmantot atkārtoti tikai ar to pašu summu (piem. 80,00 -> 79,99 maiņa 02.12). */
+  const reuseStripe = reuseOpen && prev?.chargeCents === quote.chargeCents;
   const offer: StoredUpsellOffer = {
     token: reuse,
     kind: quote.kind,
@@ -272,10 +274,10 @@ export async function openUpsellOffer(sessionId: string, quote: UpsellQuote, now
     createdAt: prev && reuse === prev.token ? prev.createdAt : nowIso,
     expiresAt: new Date(nowMs + UPSELL_LINK_TTL_MS).toISOString(),
     status: "open",
-    ...(reuseOpen && prev?.stripeCheckoutSessionId
+    ...(reuseStripe && prev?.stripeCheckoutSessionId
       ? { stripeCheckoutSessionId: prev.stripeCheckoutSessionId }
       : {}),
-    ...(reuseOpen && prev?.stripeCheckoutUrl ? { stripeCheckoutUrl: prev.stripeCheckoutUrl } : {}),
+    ...(reuseStripe && prev?.stripeCheckoutUrl ? { stripeCheckoutUrl: prev.stripeCheckoutUrl } : {}),
   };
   if (prev && prev.token !== offer.token) {
     const marked = await writeToken({

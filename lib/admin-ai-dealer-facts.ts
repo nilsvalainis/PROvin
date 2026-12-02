@@ -335,7 +335,7 @@ export function buildDealerFactsBrief(facts: DealerFacts): string {
   const lines = [
     "### OFICIĀLĀ DĪLERA FAKTI (OneAuto, deterministisks saraksts - NEIZDOMĀ pretējo)",
     "- Katram ierakstam ir ID. Ja risks kartē attiecas uz mezglu, kas te jau ir nomainīts vai apkopts, `already_done_evidence` raksti formā „D<n> <datums> <km>: <darbs latviski>” un riska tekstā nesaki, ka darbs jāveic.",
-    "- Ja ieraksta nav, tas nozīmē tikai to, ka oficiālajā dīlerī darbs nav fiksēts. Darbs var būt veikts ārpus oficiālā dīlera; to lūdz pierādīt pārdevējam.",
+    "- Ja ieraksta nav, raksti «pieejamajos dīlera ierakstos nav redzams», nevis «nav veikts». Darbs var būt veikts ārpus oficiālā dīlera; to lūdz pierādīt pārdevējam.",
     "- Kampaņas (kind=campaign) salīdzini ar atsaukumiem: ja dīleris kampaņu izpildījis, recalls ierakstā to norādi ar D<n>.",
     "- Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.",
   ];

@@ -132,7 +132,8 @@ export type FactCheckFlag = {
     | "km_at_date"
     | "service_count"
     | "auction_damage"
-    | "translation_mismatch";
+    | "translation_mismatch"
+    | "dealer_data_absent";
   message: string;
   sentence: string;
   factId?: string;

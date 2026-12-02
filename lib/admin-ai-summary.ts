@@ -28,6 +28,7 @@ import {
   reportClosingSignalsFromFacts,
   resolveReportClosing,
 } from "@/lib/report-closing-sentence";
+import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 
 function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
   // PROVIN kopsavilkumā nav IRISS zīmoga (zīmolu nošķiršana).
@@ -79,6 +80,7 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
   const guards: ExpertFieldGuardOptions = {
     gearbox,
     sourceText: [orderContext, techText, inspectionText].filter(Boolean).join("\n"),
+    dealerDataMissing: dealerServiceRecordsMissing(blocks),
   };
   // 01.12 (Nils A): noslēguma teikums pēc deterministiskiem faktiem - tikai konstatētais, bez verdikta.
   const closing = resolveReportClosing(reportClosingSignalsFromFacts(buildCanonicalFacts(input)));

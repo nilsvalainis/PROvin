@@ -20,6 +20,9 @@ export const AI_THIN_DATA_NO_PADDING_RULES = `THIN DATA: Ja avotā ir 0-2 fakti:
 
 export const AI_FACTS_THREE_SOURCES_RULES = `FACT SOURCES (mandatory): Skaitļi, datumi, intervāli, ķēžu skaits, atsaukumu numuri, kodi un ražotāja dati tikai no: (1) šī pasūtījuma avotu datiem, (2) kanoniskās faktu lapas, (3) agregātu faktu bāzes ar statusu verified. Ja tur nav, neraksti. Atsaukuma numuru raksti tikai, ja tas ir dīlera datos vai faktu bāzē.`;
 
+/** Nils 02.12.2026: dīlera datu trūkums = mums nav datu, nevis «dīlera datos nav». */
+export const AI_DEALER_DATA_ABSENT_RULES = `DĪLERA DATU TRŪKUMS: Ja faktu lapā „Dīlera servisa ieraksti: … nav pieejami”, dīlera datus nepiemini vispār (ne „dīlera datos nav fiksēts”, ne „dīlera datos nav”) - mums nav šo datu, tas nenozīmē, ka darba nav bijis. Drīkst: „noskaidrot pie autorizētā pārstāvja pēc VIN”. Ja dīlera ieraksti ir, bet konkrēta darba nav: „pieejamajos dīlera ierakstos nav redzams”, ne „nav veikts”.`;
+
 export const AI_EUR_CANON_RULES = `EUR (mandatory, once): Eiro drīkst rakstīt tikai kā avotā fiksētu apdrošināšanas vai zaudējumu summu (AutoDNA, CarVertical, LTAB) negadījumu laukā un tā avota komentārā, kā arī cenu laukā (sludinājums vai tirgus). Remonta, detaļu, apkopes un darba EUR nekad. Kopsavilkumā un tehniskajos riskos EUR nav. Valūta tikai EUR: USD un $ nekad; ASV avota summu dolāros neraksti un nepārrēķini.`;
 
 export const AI_OWNER_COUNT_RULES = `OWNERS: N īpašnieki = N-1 maiņas. Skaitli ņem no kanoniskās faktu lapas, nepārrēķini.`;
@@ -49,6 +52,7 @@ export const AI_STYLE_CANON_SHARED = [
   AI_LENGTH_CEILING_RULES,
   AI_THIN_DATA_NO_PADDING_RULES,
   AI_FACTS_THREE_SOURCES_RULES,
+  AI_DEALER_DATA_ABSENT_RULES,
   AI_EUR_CANON_RULES,
   AI_OWNER_COUNT_RULES,
   AI_MILES_KM_RULES,

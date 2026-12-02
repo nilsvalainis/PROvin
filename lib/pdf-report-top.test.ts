@@ -65,6 +65,17 @@ describe("foto prioritāte", () => {
     expect(p).toMatchObject({ src: AUC + "2", kind: "auction", where: "Openlane", date: "01.10.2026" });
   });
 
+  it("0) ar «Titulbilde» pogu izvēlētā bilde ir pirmā, arī ja ir izsoles foto (Nils 02.12)", () => {
+    const fromAuction = { coverPhoto: { id: "la_1", from: "ih_ph_" + "a".repeat(24), manual: true }, photos: [] };
+    const p = resolvePdfTopPhoto({ ccVinBlock: ccWithAuction(), ...maps, listingAnalysis: fromAuction, tirgusForm, listingUrl: "https://www.ss.com/msg/1.html" });
+    expect(p).toEqual({ src: LA, kind: "auction", where: "", date: "", listingCoverId: "la_1" });
+    const fromArchive = { coverPhoto: { id: "la_1", from: "sbp_ph_" + "b".repeat(24), manual: true }, photos: [] };
+    expect(resolvePdfTopPhoto({ ccVinBlock: ccWithAuction(), ...maps, listingAnalysis: fromArchive })).toMatchObject({ src: LA, kind: "listing", where: "" });
+    // Bez bildes datiem - parastā kārtība.
+    const missing = { coverPhoto: { id: "la_x", manual: true }, photos: [] };
+    expect(resolvePdfTopPhoto({ ccVinBlock: ccWithAuction(), ...maps, listingAnalysis: missing })).toMatchObject({ kind: "auction", where: "Openlane" });
+  });
+
   it("izsoles grupa bez TheCarApi ieraksta - jaunākā grupa pēc virsraksta datuma", () => {
     const cc = { ...ccWithAuction(), thecarapiRecords: [] };
     const p = resolvePdfTopPhoto({ ccVinBlock: cc, ...maps });
