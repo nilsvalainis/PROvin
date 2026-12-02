@@ -385,14 +385,14 @@ export function buildAiOrderContextText(input: AiOrderContextInput): string {
   const winterSalt = buildWinterSaltRustBrief({
     csdd: blocks.csdd,
     sourceBlocks: blocks,
-    extraHaystack: [input.notes, input.operatorNotes].filter(Boolean).join("\n"),
+    extraHaystack: [clientVisibleComment(input.notes), input.operatorNotes].filter(Boolean).join("\n"),
   });
   if (winterSalt) parts.push(winterSalt);
 
   const southernVisual = buildSouthernEuropeVisualCautionBrief({
     csdd: blocks.csdd,
     sourceBlocks: blocks,
-    extraHaystack: [input.notes, input.operatorNotes].filter(Boolean).join("\n"),
+    extraHaystack: [clientVisibleComment(input.notes), input.operatorNotes].filter(Boolean).join("\n"),
   });
   if (southernVisual) parts.push(southernVisual);
 
@@ -471,12 +471,12 @@ function instructionBriefs(input: AiOrderContextInput): string {
     buildWinterSaltRustBrief({
       csdd: blocks.csdd,
       sourceBlocks: blocks,
-      extraHaystack: [input.notes, input.operatorNotes].filter(Boolean).join("\n"),
+      extraHaystack: [clientVisibleComment(input.notes), input.operatorNotes].filter(Boolean).join("\n"),
     }),
     buildSouthernEuropeVisualCautionBrief({
       csdd: blocks.csdd,
       sourceBlocks: blocks,
-      extraHaystack: [input.notes, input.operatorNotes].filter(Boolean).join("\n"),
+      extraHaystack: [clientVisibleComment(input.notes), input.operatorNotes].filter(Boolean).join("\n"),
     }),
     buildLandRoverV6DieselBrief(blocks, { vin: input.vin }),
     buildDealerIncidentLinkBrief(blocks),
