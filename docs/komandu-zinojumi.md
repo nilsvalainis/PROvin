@@ -310,3 +310,4 @@ Ziņai: Andris. **Auto1 dokumentu dublikāti Autoparkā** (Nils 28.10): ~27 no 5
 2026-11-29 12:16 | Galvenais | Ziņai: visiem. Atmaksas e-pastā signāli (#1391), +Extra visi aizpildītie lauki (#1392), signālu palete + īpašā statusa veidi (#1393).
 2026-12-01 00:13 | Galvenais | Ziņai: visiem. Atmaksas/piedāvājuma teksti (#1395), laika josla ar VIN (#1396).
 2026-12-02 01:01 | Galvenais | Ziņai: visiem. 1.-2. posms: signāli redz visus avotus + brīvs ieraksts + Carfax userscript 1.28.2 (#1400), faktu pārbaude/FLASH MAX/komentāri (#1401), dīlera 24 h, auditā bez signāliem/Extra, B2B FLASH MAX ķeksīši, «Par apkopes datiem» (#1404).
+2026-12-02 11:39 | Galvenais | Ziņai: visiem. Dīlera dati: «Vizītes 1» labojums + sūtīšanas aizsardzība (#1407), Volvo nepārdod, jauns LV mīkstāk, tikai kampaņas, brīdinājums pirms apmaksas, prognoze 02.12 (#1408).
