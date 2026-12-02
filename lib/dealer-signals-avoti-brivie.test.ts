@@ -190,11 +190,13 @@ describe("B13: brīvi ieraksti un labojami nosaukumi", () => {
     expect(s.items.map(dealerSignalItemKey)).toEqual(["incidents", "custom:c2"]);
   });
 
-  it("brīvs ieraksts bez nosaukuma vai ar cipariem nosaukumā PDF nenonāk", () => {
+  it("brīvs ieraksts bez nosaukuma vai ar avota nosaukumu PDF nenonāk; skaitļi nosaukumā der (Nils 02.12)", () => {
     const empty = addCustomDealerSignal(base(), { text: "Tikai teksts" }).state;
     expect(dealerSignalsPdfRows(empty, "lv").map((r) => r.key)).toEqual(["incidents"]);
+    const src = addCustomDealerSignal(base(), { title: "AutoDNA atsaukums" }).state;
+    expect(dealerSignalsPdfRows(src, "lv").map((r) => r.key)).toEqual(["incidents"]);
     const digits = addCustomDealerSignal(base(), { title: "Atsaukums 2024" }).state;
-    expect(dealerSignalsPdfRows(digits, "lv").map((r) => r.key)).toEqual(["incidents"]);
+    expect(dealerSignalsPdfRows(digits, "lv").map((r) => r.key)).toEqual(["incidents", "custom:c1"]);
   });
 
   it("standarta ierakstam labojams nosaukums; standarta nosaukums ievadīts atpakaļ - lauks noņemts", () => {

@@ -429,9 +429,17 @@ const DIGIT_RE = /\d/;
 const SOURCE_NAME_RE =
   /autodna|carfax|car\s*vertical|e\.?csdd|csdd|thecarapi|the\s*car\s*api|ltab|copart|iaai|bid\.?cars|checkcar|tjekbil|mnt\.ee|lkf\.ee|car\.?info|oneauto|one\s*auto|joj|carstat|speckr|outvin|traficom|nummerplade|car-?pass|auchistory|autobid|openlane|adesa|auto1|mobile\.de|ecarstrade|stat\.vin|kfzgutachten/i;
 
-/** Admina teksts derīgs tikai bez cipariem (Nila likums: nekādu skaitļu, datumu, km) un bez avotu nosaukumiem. */
+/**
+ * Admina teksts derīgs bez avotu nosaukumiem (Nila likums: klientam tikai datu tipi, ne avoti).
+ * 02.12 Nils: admina ievadītie skaitļi (piem. «~14 foto») jārāda - cipari vairs netiek aizliegti.
+ * Automātiskie standarta teksti joprojām ir bez skaitļiem (`dealerSignalTextHasDigits` testos).
+ */
 export function isDealerSignalTextAllowed(text: string): boolean {
-  return !DIGIT_RE.test(text) && !SOURCE_NAME_RE.test(text);
+  return !SOURCE_NAME_RE.test(text);
+}
+
+export function dealerSignalTextHasDigits(text: string): boolean {
+  return DIGIT_RE.test(text);
 }
 
 export function tidyDealerSignalText(text: string): string {
