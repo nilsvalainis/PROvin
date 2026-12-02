@@ -23,6 +23,11 @@ import { collectEngineOilChangeRows, formatOilStepRangeShortLv } from "@/lib/oil
 import { computeReportIncidentCount, collectDamageEvidence, type DamageEvidence } from "@/lib/damage-evidence";
 import { computeProvinAlertBannersFromWorkspace } from "@/lib/provin-alert-banners";
 import { classifyOdometerAnomalies, resolveLatestConfirmedMileage } from "@/lib/odometer-anomaly-classify";
+import {
+  computeOdometerCorrection,
+  formatOdometerCorrectionFactLines,
+  type OdometerCorrection,
+} from "@/lib/odometer-correction-estimate";
 import { pdfTopOdometerSourceName } from "@/lib/pdf-report-top";
 import {
   ODOMETER_REPLACEMENT_RE,
@@ -282,6 +287,11 @@ export type CanonicalFacts = {
   odometerAnomaly: boolean;
   carverticalMileageWarning: boolean;
   maxRollbackDropKm: number;
+  /**
+   * 02.12 (Nils): pierādītai manipulācijai > 20 000 km - pierādāmā + aprēķinātā odometra korekcija un aplēstais
+   * faktiskais nobraukums (deterministisks; AI skaitļus nepārrēķina). `null`, ja nav.
+   */
+  odometerCorrection?: OdometerCorrection | null;
   incidents: UnifiedIncidentRow[];
   /** Negadījumu skaits, ko rāda atskaites kopsavilkuma kartīte (apvienoti notikumi, ne avotu rindas). */
   reportIncidentCount: number;
@@ -669,6 +679,17 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     odometerAnomaly,
     carverticalMileageWarning,
     maxRollbackDropKm: rollbacks.reduce((m, r) => Math.max(m, r.minDropKm), 0),
+    // 02.12 (Nils): tikai faktu lapas „Kritums” (tabulas `rollback` + forenzikas īsts kritums), ne ievades kļūda.
+    odometerCorrection: rollbacks.some((b) => !b.crossCountryCautious)
+      ? computeOdometerCorrection(mileageRows, {
+          isConfirmedDrop: (c) =>
+            rollbacks.some((b) => !b.crossCountryCautious && (b.toKm === c.toKm || b.fromKm === c.fromKm)),
+          latest:
+            lastConfirmed && latestKm != null
+              ? { date: lastConfirmed.date, km: latestKm, source: lastConfirmed.sourceLabel }
+              : null,
+        })
+      : null,
     incidents,
     damageEvidence: collectDamageEvidence(blocks),
     ltabNoClaims: ltabNoClaimsConfirmed(blocks.ltab),
@@ -829,6 +850,7 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
         `- Liels kritums (${formatForensicsInt(facts.maxRollbackDropKm)} km): aizliegts mīkstināt ar „nelielas nobīdes”.`,
       );
     }
+    if (facts.odometerCorrection) lines.push(...formatOdometerCorrectionFactLines(facts.odometerCorrection));
   }
 
   for (const e of facts.suspectedEntryErrors) {
