@@ -37,6 +37,7 @@ import {
   dealerUnavailableClientText,
   dealerWeakCoverageClientText,
 } from "@/lib/dealer-data-availability";
+import { dealerConsentRequiredText, dealerConsentText, dealerForecastClientLine } from "@/lib/dealer-data-consent";
 
 /**
  * `useSearchParams` atsevišķā Suspense bērnā: citādi statiskajā renderā viss hero (ar H1 un
@@ -156,9 +157,17 @@ export function ProvinPricingHero({
         switchLabel: dealerSwitchToAuditLabel(locale),
       };
     }
-    if (dealerPrecheck.kind === "weak") return { kind: "weak" as const, text: dealerWeakCoverageClientText(locale) };
-    return null;
+    /** Nils 02.12 («A»): prognozes rinda markai/gadam; vājiem - tā aizstāj vispārīgo brīdinājumu. */
+    const line = dealerForecastClientLine(dealerPrecheck, locale);
+    if (dealerPrecheck.kind === "weak") return { kind: "weak" as const, text: line?.text ?? dealerWeakCoverageClientText(locale) };
+    return line ? { kind: "info" as const, text: line.text } : null;
   }, [dealerPrecheck, locale]);
+  /** Obligāta piekrišana pirms dīlera datu apmaksas (Nils 02.12, «A»). */
+  const [dealerConsentChecked, setDealerConsentChecked] = useState(false);
+  const dealerConsent = useMemo(
+    () => ({ checked: dealerConsentChecked, text: dealerConsentText(locale), onChange: setDealerConsentChecked }),
+    [dealerConsentChecked, locale],
+  );
 
   const cancelled = searchParams.get("atcelts") === "1";
 
@@ -221,6 +230,7 @@ export function ProvinPricingHero({
             vin: normalizeVin(vin),
             customerEmail: customerEmail?.trim() || undefined,
             withdrawalConsent: true,
+            ...(planId === TP5_MOBILE_CHECKOUT_PLAN.dealer && dealerConsentChecked ? { dealerConsent: 1 } : {}),
             sourcePage: checkoutSource,
           }),
         });
@@ -240,7 +250,7 @@ export function ProvinPricingHero({
         setLoading(false);
       }
     },
-    [checkoutSource, listingUrl, locale, uiCopy.checkoutErrorFallback, vin],
+    [checkoutSource, dealerConsentChecked, listingUrl, locale, uiCopy.checkoutErrorFallback, vin],
   );
 
   const lookupMiniConfirmVariant = useCallback(async (): Promise<MiniCsddModalVariant> => {
@@ -277,6 +287,10 @@ export function ProvinPricingHero({
         setGlobalError(dealerUnavailableClientText(dealerPrecheck.make, locale));
         return;
       }
+      if (serviceId === "dealer" && !dealerConsentChecked) {
+        setGlobalError(dealerConsentRequiredText(locale));
+        return;
+      }
       if (serviceId !== "mini") {
         setEmailConfirmPlan(TP5_MOBILE_CHECKOUT_PLAN[serviceId]);
         return;
@@ -286,7 +300,7 @@ export function ProvinPricingHero({
       setLoading(false);
       setMiniConfirm(variant);
     },
-    [dealerPrecheck, listingUrl, locale, lookupMiniConfirmVariant, vin],
+    [dealerConsentChecked, dealerPrecheck, listingUrl, locale, lookupMiniConfirmVariant, vin],
   );
 
   const submitCheckoutForActive = useCallback(() => {
@@ -386,6 +400,7 @@ export function ProvinPricingHero({
               onListingUrlChange={setListingUrl}
               onSubmit={submitCheckoutForActive}
               dealerNotice={dealerNotice}
+              dealerConsent={dealerConsent}
             />
             <div className={heroStyles.pills}>
               <PillLink href={HERO_SAMPLE_TARGET[activeId] ?? HERO_SAMPLE_TARGET.audits!} className={`${heroStyles.pill} ${heroStyles.pillSample}`}>

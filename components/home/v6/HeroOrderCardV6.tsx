@@ -89,7 +89,11 @@ type Props = {
    * Dīlera datu piezīme pēc VIN (Nils 02.12): «weak» - mierīgs brīdinājums (apmaksu nebloķē),
    * «blocked» - markas dati nav pieejami (poga atslēgta, piedāvā PROVIN auditu).
    */
-  dealerNotice?: { kind: "weak" | "blocked"; text: string; switchLabel?: string } | null;
+  dealerNotice?: { kind: "weak" | "blocked" | "info"; text: string; switchLabel?: string } | null;
+  /**
+   * Obligāta piekrišana dīlera datiem (Nils 02.12, «A»): bez atzīmes poga neaktīva. Tikai dīlera datu produktam.
+   */
+  dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void } | null;
 };
 
 export function HeroOrderCardV6({
@@ -105,6 +109,7 @@ export function HeroOrderCardV6({
   onListingUrlChange,
   onSubmit,
   dealerNotice = null,
+  dealerConsent = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
@@ -145,6 +150,9 @@ export function HeroOrderCardV6({
   /** Poga (arī telefonā) ar akcijas cenu, ja Black Friday aktīvs. */
   const ctaLabel = usePromoText(TP5_MOBILE_CHECKOUT_PLAN[activeId], getTp5MobileCtaLabel(service, false));
   const fast = activeId === "dealer" || activeId === "mini";
+  const dealerBlocked = activeId === "dealer" && dealerNotice?.kind === "blocked";
+  /** Ķeksis tikai dīlera datiem (ne bloķētai markai). */
+  const consentShown = activeId === "dealer" && !dealerBlocked && dealerConsent != null;
   const [urgentOpen, setUrgentOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -258,7 +266,7 @@ export function HeroOrderCardV6({
                 ) : null}
               </div>
             ) : (
-              <p className={styles.dealerNote} data-dealer-notice="weak">
+              <p className={styles.dealerNote} data-dealer-notice={dealerNotice.kind}>
                 {dealerNotice.text}
               </p>
             )
@@ -338,12 +346,22 @@ export function HeroOrderCardV6({
               {globalError}
             </p>
           ) : null}
+          {consentShown && dealerConsent ? (
+            <label className={`${styles.consent}${dealerConsent.checked ? ` ${styles.consentOn}` : ""}`} data-dealer-consent>
+              <input
+                type="checkbox"
+                checked={dealerConsent.checked}
+                onChange={(e) => dealerConsent.onChange(e.target.checked)}
+              />
+              <span>{dealerConsent.text}</span>
+            </label>
+          ) : null}
           <div className={`${tp5Styles.ctaWrap} ${styles.cta}`}>
             <button
               type="button"
               className={tp5Styles.liquidCta}
               onClick={onSubmit}
-              disabled={loading || (activeId === "dealer" && dealerNotice?.kind === "blocked")}
+              disabled={loading || dealerBlocked || (consentShown && !dealerConsent?.checked)}
             >
               <span className={tp5Styles.liquidCtaShimmer} aria-hidden />
               <span className={tp5Styles.liquidCtaLabel}>{ctaLabel}</span>

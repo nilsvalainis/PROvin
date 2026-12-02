@@ -204,6 +204,8 @@ export function AdminDealerSendDialog({
   coverage = null,
 }: Props) {
   const newInLatvia = risk?.newInLatvia === true;
+  /** Dīlera ierakstu skaits (1-3 -> teikums «Ierakstu ir maz» e-pastā). */
+  const recordsCount = risk?.records?.count ?? null;
   const [channel, setChannel] = useState<DealerSendChannel>("email");
   const [situation, setSituation] = useState<DealerSendMode>(defaultSituation);
   const [opts, setOpts] = useState<DealerSendOptions>({ offer: false, review: false });
@@ -229,6 +231,7 @@ export function AdminDealerSendDialog({
       signalsLine: bridge?.dealerSignalsOn === true,
       signalsBlock: signalsBlockFor(defaultSituation),
       newInLatvia,
+      recordsCount,
     }),
   );
   // Izsoļu arhīvs: stāvoklis tikai kamēr logs atvērts.
@@ -407,10 +410,11 @@ export function AdminDealerSendDialog({
       signalsLine: bridge?.dealerSignalsOn === true,
       signalsBlock,
       newInLatvia,
+      recordsCount,
     });
     setSubject(m.subject ?? "");
     setText(m.text);
-  }, [open, channel, situation, b2b, vin, msgRefundCents, opts, offer, doc, pdfLang, bridge?.dealerSignalsOn, signalsBlock, newInLatvia]);
+  }, [open, channel, situation, b2b, vin, msgRefundCents, opts, offer, doc, pdfLang, bridge?.dealerSignalsOn, signalsBlock, newInLatvia, recordsCount]);
 
   const busyClose = useModalBackdropClose(onClose, busy === null);
   // 22.11 (Nils, iPhone): telefona doks (Kopēt VIN · VIN SCAN · PDF …) nedrīkst aizsegt «Sūtīt e-pastu».

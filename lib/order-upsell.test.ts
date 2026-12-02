@@ -222,6 +222,23 @@ describe("order upsell quotes", () => {
     expect(params.metadata.vin).toBe("WVWZZZ3CZE123456");
   });
 
+  it("MINI -> dealer data: Stripe page shows the few-records reminder in the client language; audit upsell does not", () => {
+    const base = {
+      chargeCents: 1999,
+      parentSessionId: "cs_test_order123",
+      token: "a".repeat(32),
+      vin: "WVWZZZ3CZE123456",
+      email: "anna@example.com",
+      origin: "https://www.provin.lv",
+    };
+    const lv = buildOrderUpsellCheckoutSessionParams({ ...base, kind: "mini_to_dealer", targetLine: "mini" });
+    expect(lv.custom_text?.submit.message).toContain("Atmaksa tikai tad, ja ierakstu nav vispār");
+    const en = buildOrderUpsellCheckoutSessionParams({ ...base, kind: "mini_to_dealer", targetLine: "mini", lang: "en" });
+    expect(en.custom_text?.submit.message).toContain("Refund only if there are no records at all");
+    const audit = buildOrderUpsellCheckoutSessionParams({ ...base, kind: "mini_to_audit", targetLine: "audit" });
+    expect(audit.custom_text).toBeUndefined();
+  });
+
   it("appends the pay link if the operator removed it", () => {
     expect(ensureUpsellUrlInText("Sveiki", "https://checkout.stripe.com/c/pay/cs_test_x")).toBe(
       "Sveiki\n\nApmaksāt: https://checkout.stripe.com/c/pay/cs_test_x",
