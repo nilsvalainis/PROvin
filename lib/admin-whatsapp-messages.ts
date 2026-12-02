@@ -10,6 +10,7 @@ import {
 import { resolveMessageSync } from "@/lib/messages/resolve-message";
 import { buildWaReportReadyVars, reportReadyVinVar, waReportReadyTemplateId } from "@/lib/messages/template-vars";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
+import { DEALER_DATA_SOURCE_NOTE_SHORT } from "@/lib/dealer-data-source-note";
 
 /** „ (VIN WDC…)” vai tukšs, ja VIN nav derīgs. */
 function vinSuffix(vin?: string | null): string {
@@ -44,7 +45,7 @@ export function whatsappPrefillReportReady(
   const parts: string[] = ["Labdien!", ""];
   const v = vinSuffix(opts.vin);
   if (opts.kind === "dealer") {
-    parts.push(`Jūsu pasūtītie oficiālā dīlera dati${v} ir gatavi.`);
+    parts.push(`Jūsu pasūtītie oficiālā dīlera dati${v} ir gatavi.`, "", DEALER_DATA_SOURCE_NOTE_SHORT.lv);
   } else if (opts.kind === "mini") {
     parts.push(`Jūsu PROVIN MINI atskaite${v} ir gatava.`);
   } else {
@@ -101,6 +102,8 @@ export function whatsappPrefillDealerNoDataRefunded(
 
 Pārbaudījām Jūsu auto${vinSuffix(vin)}. Diemžēl oficiālā dīlera dati par to nav pieejami.
 
+${DEALER_DATA_SOURCE_NOTE_SHORT.lv}
+
 Maksājums (${amount}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.
 
 Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
@@ -125,6 +128,8 @@ export function whatsappPrefillDealerPaymentCancelled(vin?: string | null, templ
 Jūsu oficiālā dīlera datu pasūtījums${vinSuffix(vin)} ir atcelts, un maksājums ir atmaksāts pilnā apmērā.
 
 Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
+
+${DEALER_DATA_SOURCE_NOTE_SHORT.lv}
 
 Ja vēlaties pasūtīt atkārtoti, rakstiet šeit.
 

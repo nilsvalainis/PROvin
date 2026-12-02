@@ -58,6 +58,8 @@ import {
   useAuctionArchiveState,
 } from "@/components/admin/AdminAuctionArchive";
 import type { AuctionArchiveManualSource } from "@/lib/auction-archive-offer";
+import type { DealerCoverageBadge, DealerDataRisk } from "@/lib/dealer-data-risk";
+import { AdminDealerRiskNotice } from "@/components/admin/AdminDealerRiskNotice";
 import {
   dealerSignalsMessageBlock,
   dealerSignalsMissingTranslations,
@@ -149,6 +151,13 @@ type Props = {
    * tad sūta ziņu - pēc tam atjauno darbu (atmaksas ieraksts) abos blokos.
    */
   onRefunded?: (job: DealerDataJob | null, marks: OrderClientMarks | null, notice: string) => void;
+  /**
+   * Reputācijas brīdinājums (Nils 02.12): jauns iegādāts Latvijā / maz ierakstu. Noklusējumu «Datu nav (atmaksa)»
+   * izvēlas izsaucējs (`dealerSendDefaultWithRisk`); šeit - brīdinājums un teikums atmaksas ziņā.
+   */
+  risk?: DealerDataRisk | null;
+  /** Pārklājuma žetons («Pārklājums: zems - Audi 2013-2016»). */
+  coverage?: DealerCoverageBadge | null;
 };
 
 const seg = clientSendSegClass;
@@ -191,7 +200,10 @@ export function AdminDealerSendDialog({
   signalsAlreadySentNote = null,
   refundedAt = null,
   onRefunded,
+  risk = null,
+  coverage = null,
 }: Props) {
+  const newInLatvia = risk?.newInLatvia === true;
   const [channel, setChannel] = useState<DealerSendChannel>("email");
   const [situation, setSituation] = useState<DealerSendMode>(defaultSituation);
   const [opts, setOpts] = useState<DealerSendOptions>({ offer: false, review: false });
@@ -216,6 +228,7 @@ export function AdminDealerSendDialog({
       lang: pdfLang,
       signalsLine: bridge?.dealerSignalsOn === true,
       signalsBlock: signalsBlockFor(defaultSituation),
+      newInLatvia,
     }),
   );
   // Izsoļu arhīvs: stāvoklis tikai kamēr logs atvērts.
@@ -393,10 +406,11 @@ export function AdminDealerSendDialog({
       lang: pdfLang,
       signalsLine: bridge?.dealerSignalsOn === true,
       signalsBlock,
+      newInLatvia,
     });
     setSubject(m.subject ?? "");
     setText(m.text);
-  }, [open, channel, situation, b2b, vin, msgRefundCents, opts, offer, doc, pdfLang, bridge?.dealerSignalsOn, signalsBlock]);
+  }, [open, channel, situation, b2b, vin, msgRefundCents, opts, offer, doc, pdfLang, bridge?.dealerSignalsOn, signalsBlock, newInLatvia]);
 
   const busyClose = useModalBackdropClose(onClose, busy === null);
   // 22.11 (Nils, iPhone): telefona doks (Kopēt VIN · VIN SCAN · PDF …) nedrīkst aizsegt «Sūtīt e-pastu».
@@ -797,6 +811,7 @@ export function AdminDealerSendDialog({
         </>
       }
     >
+      <AdminDealerRiskNotice risk={risk} coverage={coverage} />
       <AdminClientLangSegments disabled={busy !== null} />
       <ClientSendChannelTabs channel={channel} onChange={setChannel} />
 

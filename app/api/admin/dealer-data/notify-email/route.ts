@@ -114,7 +114,15 @@ export async function POST(req: Request) {
     b2bClient,
     // Tekstu rediģē un sūta cilvēks - bez «nosūtīts automātiski».
     humanSent: true,
-    context: situation ? { situation, productKind: "dealer", vin: vinRaw || null } : null,
+    context: situation
+      ? {
+          situation,
+          productKind: "dealer",
+          vin: vinRaw || null,
+          // Līguma rinda kājenē (Nils 02.12) - tikai «Dati gatavi» un checkout ar `withdrawal_waiver_ack`.
+          ...(situation === "ready" && order.withdrawalWaiverAck === true && !b2bClient ? { contractNote: true } : {}),
+        }
+      : null,
   });
   if (!emailSent) {
     return NextResponse.json({ error: "email_failed" }, { status: 502 });

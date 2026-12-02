@@ -14,11 +14,69 @@ export const CLIENT_EMAIL_CONTACT_VARIANT: ClientEmailContactVariant = "A";
 
 /** Vienīgā jautājumu rinda klientu e-pastos (visas valodas). */
 export const CLIENT_EMAIL_QUESTION_LINE: Record<ClientReportLang, string> = {
-  lv: "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
-  en: "If you have any questions, simply reply to this email.",
-  ru: "Если у Вас есть вопросы, просто ответьте на это письмо.",
-  de: "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+  lv: "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
+  en: "If you have questions or notice a mistake, write to us - just reply to this email.",
+  ru: "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
+  de: "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
 };
+
+/**
+ * Iepriekšējā jautājumu rinda (līdz 02.12) - lai admina saglabātie šablonu pārraksti joprojām tiek atpazīti
+ * (konsultācijas bloks to neatkārto). Jaunajos tekstos neliek.
+ */
+export const CLIENT_EMAIL_QUESTION_LINE_LEGACY: readonly string[] = [
+  "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+  "If you have any questions, simply reply to this email.",
+  "Если у Вас есть вопросы, просто ответьте на это письмо.",
+  "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+];
+
+/**
+ * Līguma apstiprinājums atskaites e-pasta kājenē (Nils 02.12, 5. punkts) - tikai pasūtījumiem, kuru
+ * Stripe checkout ir `withdrawal_waiver_ack=true`. Bez Nila personas datiem.
+ */
+export const CLIENT_EMAIL_CONTRACT_NOTE: Record<ClientReportLang, string> = {
+  lv: "Pasūtot Jūs piekritāt tūlītējai pakalpojuma izpildei un tam, ka 14 dienu atteikuma tiesības pēc izpildes nav piemērojamas.",
+  en: "When ordering, you agreed to immediate performance of the service and that the 14-day right of withdrawal does not apply once it has been performed.",
+  ru: "При заказе Вы согласились на немедленное оказание услуги и с тем, что 14-дневное право отказа после её оказания не применяется.",
+  de: "Mit Ihrer Bestellung haben Sie der sofortigen Ausführung der Leistung zugestimmt und bestätigt, dass das 14-tägige Widerrufsrecht nach der Ausführung nicht gilt.",
+};
+
+export const CLIENT_EMAIL_CONTRACT_LINK_LABELS: Record<ClientReportLang, { terms: string; privacy: string }> = {
+  lv: { terms: "Lietošanas noteikumi", privacy: "Privātuma politika" },
+  en: { terms: "Terms of use", privacy: "Privacy policy" },
+  ru: { terms: "Условия использования", privacy: "Политика конфиденциальности" },
+  de: { terms: "Nutzungsbedingungen", privacy: "Datenschutzerklärung" },
+};
+
+/** Noteikumu / privātuma politikas saites klienta valodā (lapas ir visās lokalēs). */
+export function clientEmailContractLinks(lang: ClientReportLang): { terms: string; privacy: string } {
+  return {
+    terms: `https://www.provin.lv/${lang}/lietosanas-noteikumi`,
+    privacy: `https://www.provin.lv/${lang}/privatuma-politika`,
+  };
+}
+
+/** Teksta (plain) versija: rinda + saites - pievieno e-pasta teksta beigās. */
+export function clientEmailContractNotePlain(lang: ClientReportLang): string {
+  const l = clientEmailContractLinks(lang);
+  const labels = CLIENT_EMAIL_CONTRACT_LINK_LABELS[lang];
+  return `${CLIENT_EMAIL_CONTRACT_NOTE[lang]}
+${labels.terms}: ${l.terms}
+${labels.privacy}: ${l.privacy}`;
+}
+
+/** Pievieno līguma rindu teksta beigās (vienreiz). */
+export function withContractNotePlain(text: string, lang: ClientReportLang): string {
+  const note = CLIENT_EMAIL_CONTRACT_NOTE[lang];
+  if (text.includes(note)) return text;
+  return `${text.trimEnd()}\n\n${clientEmailContractNotePlain(lang)}`;
+}
+
+/** Vai Stripe checkout metadatos ir klienta apzināta atteikšanās no atteikuma tiesībām. */
+export function hasWithdrawalWaiverAck(metadata: Record<string, string> | null | undefined): boolean {
+  return (metadata?.withdrawal_waiver_ack ?? "").trim() === "true";
+}
 
 export const CLIENT_EMAIL_CONTACT_SITE_LABEL = "provin.lv";
 export const CLIENT_EMAIL_CONTACT_SITE_URL = "https://www.provin.lv/lv";

@@ -4,6 +4,8 @@
  * skaitļi un datumi kopīgi (`HOME_V6_*`), lai valodas nevar atšķirties datos.
  */
 
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+
 export type HomeV6Locale = "lv" | "en" | "ru" | "de";
 
 /** 0 = normāls, 1 = sarkans (risks), 2 = galvenais sarkanais karogs, 3 = PROVIN. */
@@ -35,6 +37,8 @@ export type HomeV6Copy = {
     overNorm: string;
     guaranteeStrong: string;
     guaranteeText: string;
+    /** Datu avota skaidrojums (Nils 02.12) - `lib/dealer-data-source-note.ts`. */
+    sourceNote: string;
     cta: string;
   };
   caseStudy: {
@@ -144,6 +148,7 @@ const LV: HomeV6Copy = {
     guaranteeStrong: "100% naudas atmaksas garantija",
     guaranteeText:
       "Ja oficiālā dīlera datu par auto nav, atmaksājam pilnu summu. Pasūtot pēc tam pilno auditu, 24,99\u00a0€ ieskaitām audita cenā.",
+    sourceNote: DEALER_DATA_SOURCE_NOTE.lv,
     cta: "Pasūtīt dīlera datus · 24,99\u00a0€",
   },
   caseStudy: {
@@ -255,6 +260,7 @@ const EN: HomeV6Copy = {
     guaranteeStrong: "100% money-back guarantee",
     guaranteeText:
       "If there is no official dealer data for the car, we refund the full amount. If you then order the full audit, the €24.99 is credited to the audit price.",
+    sourceNote: DEALER_DATA_SOURCE_NOTE.en,
     cta: "Order dealer data · €24.99",
   },
   caseStudy: {
@@ -366,6 +372,7 @@ const RU: HomeV6Copy = {
     guaranteeStrong: "100% гарантия возврата денег",
     guaranteeText:
       "Если данных официального дилера по авто нет, вернём полную сумму. Если затем закажете полный аудит, 24,99\u00a0€ засчитаем в его цену.",
+    sourceNote: DEALER_DATA_SOURCE_NOTE.ru,
     cta: "Заказать данные дилера · 24,99\u00a0€",
   },
   caseStudy: {
@@ -477,6 +484,7 @@ const DE: HomeV6Copy = {
     guaranteeStrong: "100 % Geld-zurück-Garantie",
     guaranteeText:
       "Gibt es keine offiziellen Händlerdaten zum Fahrzeug, erstatten wir den vollen Betrag. Bestellen Sie danach das volle Audit, rechnen wir die 24,99\u00a0€ auf den Auditpreis an.",
+    sourceNote: DEALER_DATA_SOURCE_NOTE.de,
     cta: "Händlerdaten bestellen · 24,99\u00a0€",
   },
   caseStudy: {

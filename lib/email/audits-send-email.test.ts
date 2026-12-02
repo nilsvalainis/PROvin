@@ -47,7 +47,7 @@ describe("AUDITS forma - B2C e-pasts", () => {
     expect(html).toContain("PROVIN AUDITS");
     expect(html).toContain("Vajag konsultāciju par šo auto?");
     expect(html.indexOf("Vajag konsultāciju")).toBeLessThan(html.indexOf("Ar cieņu,"));
-    expect(html.split("Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.").length - 1).toBe(1);
+    expect(html.split("Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.").length - 1).toBe(1);
     expect(html).not.toMatch(/Rēķins|PRV-20/);
   });
 
@@ -55,6 +55,6 @@ describe("AUDITS forma - B2C e-pasts", () => {
     const msg = buildAuditSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, lang: "en" });
     const html = dealerDataOperatorMessageEmailHtml({ text: msg.text, lang: "en", context: ctx() });
     expect(html).not.toContain("Need advice on this car?");
-    expect(html).toContain("If you have any questions, simply reply to this email.");
+    expect(html).toContain("If you have questions or notice a mistake, write to us - just reply to this email.");
   });
 });

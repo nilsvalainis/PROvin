@@ -14,6 +14,7 @@
  * 5. Pelēks svītrojums: datu iztrūkums. Bez OEM nav zaļa/sarkana.
  */
 
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 import {
   autoRecordsServiceWorkRowIsPrintable,
   formatServiceWorkOdometer,
@@ -63,7 +64,12 @@ export const OIL_CLAIM_CAUTION_TEXT = {
     "Salīdziniet ar servisa grāmatiņu un čekiem, un pirms pirkuma veiciet diagnostiku neatkarīgā servisā.",
 } as const;
 
+/** Datu avota skaidrojums - pirmā rindkopa (Nils 02.12); teksts vienots ar e-pastiem. */
+export const DEALER_DATA_SOURCE_NOTE_PDF = DEALER_DATA_SOURCE_NOTE.lv;
+
 export type OilClaimCautionOpts = {
+  /** Pirmā rindkopa - datu avota skaidrojums (dīlera bloks PDF). */
+  includeSourceNote?: boolean;
   /** PDF: piezīmi neliek zem eļļas tabulas - to izvieto zem dīlera komentāriem (`oilClaimCautionHtml`). */
   omitCaution?: boolean;
   /** Dīlera datu / Business PDF: bez ieteikumiem (Nils 22.11 - ieteikumi ir tikai AUDITS). */
@@ -88,10 +94,22 @@ export function oilClaimCautionHtml(opts: OilClaimCautionOpts = {}): string {
   const recommendation = opts.omitRecommendation ? "" : b(T.recommendationLabel, T.recommendation);
   return `<aside class="pdf-oil-int__caution" role="note">
     <p class="pdf-oil-int__caution-title">${OIL_CLAIM_CAUTION_ICON_SVG}<span>${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</span></p>
+    ${opts.includeSourceNote ? p(escapeHtml(DEALER_DATA_SOURCE_NOTE_PDF)) : ""}
     ${p(escapeHtml(T.sources))}
     ${b(T.missingLabel, T.missing)}
     ${b(T.generalLabel, general)}
     ${recommendation}
+  </aside>`;
+}
+
+/**
+ * Datu avota skaidrojums bez eļļas tabulas (piem. elektroauto vai nav eļļas datu): tā pati sistēmas piezīme,
+ * tikai ar avota rindkopu - lai dīlera PDF to vienmēr satur.
+ */
+export function dealerDataSourceNotePdfHtml(): string {
+  return `<aside class="pdf-oil-int__caution" role="note">
+    <p class="pdf-oil-int__caution-title">${OIL_CLAIM_CAUTION_ICON_SVG}<span>${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</span></p>
+    <p>${escapeHtml(DEALER_DATA_SOURCE_NOTE_PDF)}</p>
   </aside>`;
 }
 

@@ -7,6 +7,7 @@ import {
   type DealerSendSituation,
 } from "@/lib/dealer-send-message";
 import { GOOGLE_REVIEW_URL } from "@/lib/messages/shared-blocks";
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 
 const VIN = "WBAUY11040F054037";
 const offer = { url: "https://www.provin.lv/lv/papildinajums/abc", priorCents: 2499, chargeCents: 7500, targetCents: 9999 };
@@ -65,7 +66,9 @@ describe("dealer send texts", () => {
         "",
         `Jūsu pasūtītie oficiālā dīlera dati auto VIN ${VIN} ir gatavi - PDF pielikumā.`,
         "",
-        "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+        DEALER_DATA_SOURCE_NOTE.lv,
+        "",
+        "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
         "",
         "Ar cieņu,",
         "PROVIN.LV",

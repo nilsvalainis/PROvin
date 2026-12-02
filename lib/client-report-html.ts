@@ -122,7 +122,7 @@ import {
   CSDD_BLOKI_PDF_CSS,
   type CsddBlokiPdfParts,
 } from "@/lib/csdd-bloki-pdf-html";
-import { buildOilChangeIntervalPdfHtml, oilClaimCautionHtml } from "@/lib/oil-change-intervals";
+import { buildOilChangeIntervalPdfHtml, dealerDataSourceNotePdfHtml, oilClaimCautionHtml } from "@/lib/oil-change-intervals";
 import { AUTODNA_PREVIOUS_SEARCHES_PDF_CSS, buildAutodnaPreviousSearchesPdfHtml } from "@/lib/autodna-previous-searches";
 import { buildPdfFactCardHtml, buildPdfKvPairHtml, collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
 import { capitalizeFactValue, translateTextLv } from "@/lib/vin-sources/translate-lv";
@@ -2348,13 +2348,15 @@ function buildAutoRecordsAvotuSubsection(
         omitCaution: true,
       })
     : "";
+  // Nils 02.12: datu avota skaidrojums vienmēr dīlera blokā (ar eļļas tabulu - tās piezīmē, bez - atsevišķi).
   const oilCautionHtml = oilTableHtml
     ? oilClaimCautionHtml({
         omitRecommendation:
           productScope?.pdfReportKind === "dealer" || productScope?.pdfReportKind === "business",
         makeModel,
+        includeSourceNote: true,
       })
-    : "";
+    : dealerDataSourceNotePdfHtml();
   const oilIntervalBox =
     showOilInterval && oilChangeIntervalNotes
       ? pdfReportCommentBox(
