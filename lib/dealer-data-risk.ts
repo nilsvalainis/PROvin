@@ -1,0 +1,190 @@
+/**
+ * Dīlera datu reputācijas brīdinājumi adminā (Nils 02.12, klienta sūdzība VF1KZ0Z0H55807710):
+ *
+ * 1. «Jauns iegādāts Latvijā» - CSDD 1. reģistrācija = 1. reģistrācija Latvijā (un nav iepriekšējās
+ *    reģistrācijas valsts). Vietējo dīleru ieraksti ražotāja starptautiskajā datubāzē bieži nav -
+ *    atskaiti nesūta, sūtīšanas logā noklusējums «Datu nav (atmaksa)».
+ * 2. «Maz ierakstu» - ≤2 servisa ieraksti auto, kas vecāks par 3 gadiem, vai vidēji vairāk nekā 36 mēneši
+ *    uz vienu ierakstu pret auto vecumu. Arī tad noklusējums «Datu nav (atmaksa)» (reputācija > 3 €).
+ * 3. Pārklājuma žetons - no `forecastDealerCoverage` (izpēte 27.11): «Pārklājums: zems - Audi 2013-2016».
+ *
+ * Tīrs modulis (bez server-only) - lieto admin UI un testi. Admins noklusējumu var mainīt.
+ */
+import { dealerServiceWorksFromSources, type DealerFactsAutoRecords } from "@/lib/admin-ai-dealer-facts";
+import { autoRecordsServiceWorkRowHasData } from "@/lib/auto-records-service-works";
+import {
+  DEALER_FORECAST_YEAR_GROUP_LABEL,
+  type DealerForecast,
+  type DealerForecastLevel,
+} from "@/lib/dealer-coverage-forecast";
+
+export type DealerRiskCsddLike = {
+  firstRegistration?: string | null;
+  firstRegistrationLatvia?: string | null;
+  previousRegistrationCountry?: string | null;
+  modelYear?: string | null;
+  registry?: { data?: { year?: string | null; firstRegistrationIso?: string | null } | null } | null;
+} | null | undefined;
+
+/** Mēneša indekss (gads·12 + mēnesis-1) no «YYYY-MM-DD», «DD.MM.YYYY», «MM.YYYY», «MM/YYYY» vai «YYYY». */
+export function dealerRiskMonthIndex(raw: string | null | undefined): number | null {
+  const s = (raw ?? "").trim();
+  if (!s) return null;
+  let m = /^(\d{4})-(\d{1,2})(?:-\d{1,2})?/.exec(s);
+  if (m) return Number(m[1]) * 12 + Number(m[2]) - 1;
+  m = /^\d{1,2}[./-](\d{1,2})[./-](\d{4})/.exec(s);
+  if (m) return Number(m[2]) * 12 + Number(m[1]) - 1;
+  m = /^(\d{1,2})[./](\d{4})$/.exec(s);
+  if (m) return Number(m[2]) * 12 + Number(m[1]) - 1;
+  m = /^(\d{4})$/.exec(s);
+  if (m) return Number(m[1]) * 12;
+  return null;
+}
+
+function yearOf(raw: string | null | undefined): number | null {
+  const m = /\b(19[5-9]\d|20\d{2})\b/.exec((raw ?? "").trim());
+  return m ? Number(m[1]) : null;
+}
+
+const LATVIA_RE = /^(latvija|latvia|lv|lva|латвия)$/i;
+
+/**
+ * Auto jauns iegādāts Latvijā: 1. reģistrācija Latvijā ir zināma, iepriekšējās reģistrācijas valsts nav
+ * (vai tā ir Latvija), un 1. reģistrācija pasaulē ir tajā pašā mēnesī (±1). Ja pasaules 1. reģistrācijas nav
+ * (CSDD izdrukā tā tiek notīrīta, ja sakrīt ar LV datumu), vajag izlaiduma gadu, kas nav vecāks par 1 gadu.
+ */
+export function isDealerNewInLatvia(csdd: DealerRiskCsddLike): boolean {
+  if (!csdd) return false;
+  const lv = dealerRiskMonthIndex(csdd.firstRegistrationLatvia);
+  if (lv == null) return false;
+  const prev = (csdd.previousRegistrationCountry ?? "").trim();
+  if (prev && !LATVIA_RE.test(prev)) return false;
+  const first =
+    dealerRiskMonthIndex(csdd.firstRegistration) ?? dealerRiskMonthIndex(csdd.registry?.data?.firstRegistrationIso);
+  if (first != null) return Math.abs(lv - first) <= 1;
+  const modelYear = yearOf(csdd.modelYear) ?? yearOf(csdd.registry?.data?.year);
+  if (modelYear == null) return false;
+  const lvYear = Math.floor(lv / 12);
+  return lvYear - modelYear >= 0 && lvYear - modelYear <= 1;
+}
+
+/** Auto vecums mēnešos (no 1. reģistrācijas pasaulē / LV / izlaiduma gada). */
+export function dealerRiskCarAgeMonths(csdd: DealerRiskCsddLike, now = new Date()): number | null {
+  if (!csdd) return null;
+  const modelYear = yearOf(csdd.modelYear) ?? yearOf(csdd.registry?.data?.year);
+  const start =
+    dealerRiskMonthIndex(csdd.firstRegistration) ??
+    dealerRiskMonthIndex(csdd.registry?.data?.firstRegistrationIso) ??
+    (modelYear != null ? modelYear * 12 : null) ??
+    dealerRiskMonthIndex(csdd.firstRegistrationLatvia);
+  if (start == null) return null;
+  const nowIdx = now.getFullYear() * 12 + now.getMonth();
+  const age = nowIdx - start;
+  return age >= 0 ? age : null;
+}
+
+/** Mazāk par šo - «maz ierakstu» (ja auto vecāks par 3 gadiem). */
+export const DEALER_FEW_RECORDS_MAX = 2;
+/** Vidēji vairāk mēnešu uz vienu ierakstu pret auto vecumu - «reti ieraksti». */
+export const DEALER_SPARSE_MONTHS_PER_RECORD = 36;
+
+export type DealerRecordsRisk = {
+  count: number;
+  ageMonths: number | null;
+  /** Pēdējā ieraksta mēneša indekss (null - datuma nav). */
+  lastMonthIndex: number | null;
+  /** ≤2 ieraksti (auto > 3 gadi vai vecums nezināms). */
+  few: boolean;
+  /** Vairāk nekā 36 mēn. uz ierakstu pret auto vecumu. */
+  sparse: boolean;
+};
+
+export function dealerRecordsRisk(
+  autoRecords: DealerFactsAutoRecords | null | undefined,
+  csdd: DealerRiskCsddLike,
+  now = new Date(),
+): DealerRecordsRisk | null {
+  if (!autoRecords) return null;
+  const rows = dealerServiceWorksFromSources({ autoRecords }).filter(autoRecordsServiceWorkRowHasData);
+  const count = rows.length;
+  if (count === 0) return null;
+  const ageMonths = dealerRiskCarAgeMonths(csdd, now);
+  const months = rows.map((r) => dealerRiskMonthIndex(r.date)).filter((v): v is number => v != null);
+  const lastMonthIndex = months.length ? Math.max(...months) : null;
+  const few = count <= DEALER_FEW_RECORDS_MAX && (ageMonths == null || ageMonths >= 36);
+  const sparse = ageMonths != null && ageMonths / count > DEALER_SPARSE_MONTHS_PER_RECORD;
+  return { count, ageMonths, lastMonthIndex, few, sparse };
+}
+
+export type DealerDataRisk = {
+  newInLatvia: boolean;
+  records: DealerRecordsRisk | null;
+  /** Sūtīšanas logā noklusējums «Datu nav (atmaksa)». */
+  suggestNoData: boolean;
+  /** «red» - jauns LV vai ≤1 ieraksts; «amber» - maz / reti ieraksti. */
+  tone: "red" | "amber" | null;
+  /** Viena īsa rinda adminam (latviski). */
+  message: string | null;
+};
+
+function lvYearsWord(n: number): string {
+  return n % 10 === 1 && n % 100 !== 11 ? "gadu" : "gadiem";
+}
+
+function lvRecordsWord(n: number): string {
+  return n % 10 === 1 && n % 100 !== 11 ? "ieraksts" : "ieraksti";
+}
+
+export const DEALER_NEW_IN_LATVIA_ADMIN_MESSAGE =
+  "Auto jauns iegādāts Latvijā - vietējo dīleru ieraksti starptautiskajā datubāzē var nebūt. Atskaiti nesūtīt; ieteicams «Datu nav (atmaksa)».";
+
+export function dealerDataRisk(args: {
+  csdd: DealerRiskCsddLike;
+  autoRecords?: DealerFactsAutoRecords | null;
+  now?: Date;
+}): DealerDataRisk {
+  const now = args.now ?? new Date();
+  const newInLatvia = isDealerNewInLatvia(args.csdd);
+  const records = dealerRecordsRisk(args.autoRecords ?? null, args.csdd, now);
+  const recordsWeak = Boolean(records && (records.few || records.sparse));
+  if (newInLatvia) {
+    return { newInLatvia, records, suggestNoData: true, tone: "red", message: DEALER_NEW_IN_LATVIA_ADMIN_MESSAGE };
+  }
+  if (records && recordsWeak) {
+    const years = records.ageMonths != null ? Math.max(1, Math.round(records.ageMonths / 12)) : null;
+    const span = years != null ? ` par ${years} ${lvYearsWord(years)}` : "";
+    return {
+      newInLatvia,
+      records,
+      suggestNoData: true,
+      tone: records.count <= 1 ? "red" : "amber",
+      message: `Maz dīlera ierakstu: ${records.count} ${lvRecordsWord(records.count)}${span}. Ieteicams «Datu nav (atmaksa)».`,
+    };
+  }
+  return { newInLatvia, records, suggestNoData: false, tone: null, message: null };
+}
+
+/** Sūtīšanas loga noklusējums: «Dati gatavi» -> «Datu nav (atmaksa)», ja risks to iesaka. */
+export function dealerSendDefaultWithRisk<T extends string>(base: T, risk: Pick<DealerDataRisk, "suggestNoData"> | null | undefined): T | "no_data" {
+  return base === "ready" && risk?.suggestNoData ? "no_data" : base;
+}
+
+const LEVEL_RANK: Record<DealerForecastLevel, number> = { "nav zināms": 0, zema: 1, "vidēja": 2, augsta: 3 };
+
+export type DealerCoverageBadge = { level: DealerForecastLevel; text: string };
+
+/**
+ * Pārklājuma žetons: labākais zināmais avots (to arī pērk pirmo). «Pārklājums: zems - Audi 2013-2016».
+ * Marka nav zināma -> null (žetonu nerāda).
+ */
+export function dealerCoverageBadge(fc: DealerForecast): DealerCoverageBadge | null {
+  if (!fc.make) return null;
+  const known = fc.rows.filter((r) => r.level !== "nav zināms");
+  const best = known.length
+    ? known.reduce((a, b) => (LEVEL_RANK[b.level] > LEVEL_RANK[a.level] || (LEVEL_RANK[b.level] === LEVEL_RANK[a.level] && b.p > a.p) ? b : a))
+    : null;
+  const level: DealerForecastLevel = best?.level ?? "nav zināms";
+  const word = level === "augsta" ? "augsts" : level === "vidēja" ? "vidējs" : level === "zema" ? "zems" : "nav zināms";
+  const yearLabel = best?.scope === "year" && fc.yearGroup ? ` ${DEALER_FORECAST_YEAR_GROUP_LABEL[fc.yearGroup]}` : "";
+  return { level, text: `Pārklājums: ${word} - ${fc.make}${yearLabel}` };
+}

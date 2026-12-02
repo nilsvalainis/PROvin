@@ -53,7 +53,7 @@ describe("dealer-data-client-email drafts", () => {
     expect(d.subject).toBe("PROVIN · Atskaite gatava · Oficiālā dīlera dati · WVWZZZ3CZME138258");
     expect(d.text).not.toContain("Nils");
     expect(d.text).toContain("PROVIN.LV");
-    expect(d.text).toContain("Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.");
+    expect(d.text).toContain("Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.");
     const html = dealerDataOperatorMessageEmailHtml({ text: d.text });
     expect(html).not.toContain("Nils");
     expect(html).toContain("PROVIN.LV");

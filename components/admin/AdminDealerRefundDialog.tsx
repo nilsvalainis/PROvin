@@ -60,6 +60,8 @@ type Props = {
    * atmaksas ziņā - klients saņem VIENU e-pastu. Bloks ir redzams un labojams tekstā.
    */
   dealerSignals?: DealerSignalsState | null;
+  /** Auto jauns iegādāts Latvijā (CSDD) - atmaksas ziņā īss teikums par vietējo dīleru ierakstiem (Nils 02.12). */
+  newInLatvia?: boolean;
   /** Pēc veiksmīgas atmaksas (pirms atgriešanās uz pasūtījumu sarakstu). */
   onRefunded: (job: DealerDataJob | null, marks: OrderClientMarks | null, notice: string) => void;
 };
@@ -86,6 +88,7 @@ export function AdminDealerRefundDialog({
   customerEmail,
   customerPhoneDigits,
   dealerSignals = null,
+  newInLatvia = false,
   onRefunded,
 }: Props) {
   const [prep, setPrep] = useState<Prep | null>(null);
@@ -189,10 +192,11 @@ export function AdminDealerRefundDialog({
       doc,
       lang,
       signalsBlock,
+      newInLatvia,
     });
     setSubject(m.subject ?? "");
     setText(m.text);
-  }, [open, prep, channel, lang, doc, carVin, amountCents, edited, signalsBlock]);
+  }, [open, prep, channel, lang, doc, carVin, amountCents, edited, signalsBlock, newInLatvia]);
 
   /** Ķeksis: neizlabotam tekstam pārģenerē efekts; izlabotam - bloks ielikts/izņemts, labojumi paliek. */
   const toggleSignals = (on: boolean) => {

@@ -2,6 +2,7 @@
  * C4 (Nils 06.11 „jā”): maksājuma un atmaksas e-pasti klienta valodā.
  * Latviski paliek rediģējamās veidnes (/admin/teksti); šeit tikai EN/RU/DE.
  */
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { clientMessageSignOff } from "@/lib/email/report-ready-copy";
 import { provinEmailSubject } from "@/lib/email/email-subject";
@@ -88,7 +89,7 @@ const REFUND: Record<ForeignLang, { noDataEvent: string; cancelledEvent: string;
     cancelled: (a) => `We have cancelled your official dealer data order and refunded ${a} in full to the card you paid with.`,
     amount: (a) => `Amount: ${a} (refunded in full to the same card).`,
     bank: "Depending on your bank, the money usually appears in your account within 1-7 days, often on the same day.",
-    questions: "If you have any questions, simply reply to this email.",
+    questions: "If you have questions or notice a mistake, write to us - just reply to this email.",
   },
   ru: {
     noDataEvent: "Данные дилера недоступны, деньги возвращены",
@@ -98,7 +99,7 @@ const REFUND: Record<ForeignLang, { noDataEvent: string; cancelledEvent: string;
     cancelled: (a) => `Мы отменили ваш заказ официальных данных дилера и вернули ${a} в полном объёме на карту, которой вы платили.`,
     amount: (a) => `Сумма: ${a} (возвращена в полном объёме на ту же карту).`,
     bank: "В зависимости от банка деньги обычно поступают на счёт в течение 1-7 дней, часто в тот же день.",
-    questions: "Если у Вас есть вопросы, просто ответьте на это письмо.",
+    questions: "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
   },
   de: {
     noDataEvent: "Händlerdaten nicht verfügbar, Geld erstattet",
@@ -108,7 +109,7 @@ const REFUND: Record<ForeignLang, { noDataEvent: string; cancelledEvent: string;
     cancelled: (a) => `Wir haben Ihre Bestellung der offiziellen Händlerdaten storniert und ${a} vollständig auf die verwendete Karte erstattet.`,
     amount: (a) => `Betrag: ${a} (vollständig auf dieselbe Karte erstattet).`,
     bank: "Je nach Bank erscheint das Geld in der Regel innerhalb von 1-7 Tagen auf Ihrem Konto, oft noch am selben Tag.",
-    questions: "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+    questions: "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
   },
 };
 
@@ -117,7 +118,9 @@ export function dealerRefundEmailCopy(
   opts: { cancelled: boolean; amount: string; vin?: string | null },
 ): { subject: string; text: string } {
   const c = REFUND[lang];
-  const body = opts.cancelled ? [c.cancelled(opts.amount)] : [c.noData, "", c.amount(opts.amount)];
+  const body = opts.cancelled
+    ? [c.cancelled(opts.amount)]
+    : [c.noData, "", DEALER_DATA_SOURCE_NOTE[lang], "", c.amount(opts.amount)];
   return {
     subject: provinEmailSubject(opts.cancelled ? c.cancelledEvent : c.noDataEvent, { vin: opts.vin }),
     text: [c.greeting, "", ...body, "", c.bank, "", c.questions, "", clientMessageSignOff(lang)].join("\n"),

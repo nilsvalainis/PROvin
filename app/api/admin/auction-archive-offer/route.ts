@@ -32,6 +32,8 @@ import {
   auctionArchiveReadyEmailHtml,
 } from "@/lib/email/auction-archive-email";
 import { trySendAuctionArchiveClientEmail } from "@/lib/email/send-transactional";
+import { withContractNotePlain } from "@/lib/email/client-email-contact";
+import { auctionArchiveForeignLang } from "@/lib/email/auction-archive-email-i18n";
 import { buildAuctionArchivePdf } from "@/lib/auction-archive-pdf";
 import { auctionArchivePdfFilename } from "@/lib/auction-archive-pdf-html";
 import { formatIsoDayLv, markAuctionArchiveSent, sanitizeOperatorMarks, type AuctionArchiveOfferDoc } from "@/lib/auction-archive-offer";
@@ -83,7 +85,7 @@ function previewCaption(doc: AuctionArchiveOfferDoc, i: number): string {
 async function recipientFor(
   sessionId: string,
   body: Record<string, unknown>,
-): Promise<{ ok: true; to: string } | { ok: false; status: number; body: Record<string, unknown> }> {
+): Promise<{ ok: true; to: string; contractNote: boolean } | { ok: false; status: number; body: Record<string, unknown> }> {
   const order = await getCheckoutSessionDetail(sessionId);
   if (!order) return { ok: false, status: 404, body: { error: "not_found" } };
   const draft = await readOrderDraft(sessionId);
@@ -100,7 +102,8 @@ async function recipientFor(
   if (!canNotifyClientOrder(order, recipient.to)) {
     return { ok: false, status: 400, body: { error: "order_not_eligible", message: "Nepieciešams derīgs klienta e-pasts (un apmaksa, ja nav manuāls)." } };
   }
-  return { ok: true, to: recipient.to };
+  // Līguma rinda kājenē (Nils 02.12): tikai B2C checkout ar `withdrawal_waiver_ack`.
+  return { ok: true, to: recipient.to, contractNote: order.withdrawalWaiverAck === true && !order.partnerId };
 }
 
 function logPdfTimings(b: { photos: number; missingPhotos: number; pdf: Buffer; timings: { photosMs: number; renderMs: number; htmlBytes: number } }) {
@@ -218,11 +221,13 @@ export async function POST(req: Request) {
     const text = String(body.text ?? "").trim().slice(0, TEXT_MAX);
     const showPrices = body.showPrices === true;
     let to = "";
+    let contractNote = false;
     if (channel === "email") {
       if (!subject || !text) return bad("missing_subject_or_text");
       const rec = await recipientFor(sessionId, body);
       if (!rec.ok) return NextResponse.json(rec.body, { status: rec.status });
       to = rec.to;
+      contractNote = rec.contractNote;
     }
 
     if (action === "send_offer") {
@@ -288,12 +293,13 @@ export async function POST(req: Request) {
       const sent = await trySendAuctionArchiveClientEmail({
         to,
         subject,
-        text,
+        text: contractNote ? withContractNotePlain(text, auctionArchiveForeignLang(cur.locale) ?? "lv") : text,
         html: auctionArchiveReadyEmailHtml({
           summary: cur.summary,
           text,
           attachment: { filename: built.filename, bytes: built.pdf.length },
           lang: cur.locale,
+          contractNote,
         }),
         attachments: [{ filename: built.filename, content: built.pdf, contentType: "application/pdf" }],
       });

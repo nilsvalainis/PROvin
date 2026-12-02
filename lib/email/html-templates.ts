@@ -6,7 +6,8 @@ import {
   REPORT_CORRECTED_TITLE,
   type ReportReadyProductKind,
 } from "@/lib/email/report-ready-copy";
-import { CLIENT_EMAIL_QUESTION_LINE } from "@/lib/email/client-email-contact";
+import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 import {
   emailAttachmentsRow,
   emailBorderedBox,
@@ -512,7 +513,7 @@ function consultBoxRow(lang: ClientReportLang, vin: string): string {
 }
 
 const SIGN_OFF_START_RE = /^(Ar cieņu|Best regards|С уважением|Mit freundlichen Grüßen),/;
-const QUESTION_LINES = new Set<string>(Object.values(CLIENT_EMAIL_QUESTION_LINE));
+const QUESTION_LINES = new Set<string>([...Object.values(CLIENT_EMAIL_QUESTION_LINE), ...CLIENT_EMAIL_QUESTION_LINE_LEGACY]);
 
 /** Klienta „atskaite gatava” e-pasts pēc produkta (dīleris / MINI / AUDITS). */
 export function auditCompletedEmailHtml(opts: {
@@ -530,6 +531,8 @@ export function auditCompletedEmailHtml(opts: {
   car?: string | null;
   /** Datums statusa kartē; noklusējums - šodien (Rīga). */
   date?: string | null;
+  /** Kājenē līguma apstiprinājums (checkout `withdrawal_waiver_ack`, Nils 02.12). */
+  contractNote?: boolean;
 }): string {
   const kind = opts.productKind ?? "audits";
   const b2bClient = opts.b2bClient === true;
@@ -570,6 +573,9 @@ export function auditCompletedEmailHtml(opts: {
     emailAttachmentsRow(cards),
   ];
 
+  // Dīlera dati: datu avota skaidrojums (Nils 02.12).
+  if (kind === "dealer") rows.push(emailRow(emailSmall(esc(DEALER_DATA_SOURCE_NOTE[lang])), "18px 36px 0"));
+
   if (kind === "audits") {
     rows.push(consultBoxRow(lang, vin));
   } else {
@@ -584,6 +590,7 @@ export function auditCompletedEmailHtml(opts: {
     lang,
     b2b: b2bClient,
     preheader: `${STATUS_REPORT_READY[lang]} · ${STATUS_PRODUCT_EYEBROW[kind][lang]}`,
+    ...(opts.contractNote && !b2bClient ? { contractNote: true } : {}),
   });
 }
 
@@ -755,6 +762,8 @@ export type ReportEmailExtras = {
   facts?: EmailFact[];
   car?: string | null;
   offerExpiresAt?: string | null;
+  /** Kājenē līguma apstiprinājums (checkout `withdrawal_waiver_ack`, Nils 02.12). */
+  contractNote?: boolean;
 };
 
 /** Sūtīšanas brīža konteksts statusa kartei, faktiem un pielikumiem. Bez tā - tikai teksts rāmī. */
@@ -778,6 +787,8 @@ export type OperatorEmailContext = {
   corrected?: boolean;
   /** B2C: konsultācijas bloks («Vajag konsultāciju par šo auto?») pirms paraksta. */
   consult?: boolean;
+  /** Kājenē līguma apstiprinājums (tikai «Dati gatavi», checkout `withdrawal_waiver_ack`, Nils 02.12). */
+  contractNote?: boolean;
 };
 
 const OFFER_PAY_LINE_RE = /^(apmaksāt|pasūtīt)\s*:\s*(https?:\/\/\S*\/papildinajums\/[^\s)]+)\s*(.*)$/i;
@@ -1065,6 +1076,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
     b2b: b2bClient,
     preheader: ctx ? (ctx.situation === "ready" ? (ctx.corrected ? REPORT_CORRECTED_TITLE[lang] : STATUS_REPORT_READY[lang]) : ctx.situation === "cancelled" ? STATUS_CANCELLED[lang] : STATUS_NO_DATA[lang]) : title || null,
     ...(opts.humanSent ? { humanSent: true } : {}),
+    ...(ctx?.contractNote && ctx.situation === "ready" && !b2bClient && !discreet ? { contractNote: true } : {}),
   });
 }
 
@@ -1104,7 +1116,9 @@ export function dealerDataNoDataRefundEmailHtml(opts: {
         emailParagraph(
           `Jūsu oficiālā dīlera datu pasūtījums ir atcelts, un maksājums (${esc(amount)}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.`,
           "margin:0 0 10px;",
-        ) + emailParagraph("Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.", "margin:0;"),
+        ) +
+          emailParagraph("Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.", "margin:0;") +
+          emailSmall(esc(DEALER_DATA_SOURCE_NOTE.lv), "margin:10px 0 0;"),
         "20px 36px 0",
       ),
       emailRow(question, "18px 36px 0"),
@@ -1120,7 +1134,7 @@ export function dealerDataNoDataRefundEmailHtml(opts: {
         emailParagraph(
           "Pārbaudījām Jūsu auto. Diemžēl oficiālā dīlera dati par to nav pieejami, tāpēc maksājumu atgriezām pilnā apmērā.",
           "margin:0;",
-        ),
+        ) + emailSmall(esc(DEALER_DATA_SOURCE_NOTE.lv), "margin:10px 0 0;"),
       "20px 36px 0",
     ),
     facts,

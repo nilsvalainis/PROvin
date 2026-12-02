@@ -26,7 +26,7 @@ describe("AUDITS sūtīšanas ziņa (makets 27.11)", () => {
     const m = buildAuditSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, car: CAR, lang: "lv" });
     expect(m.subject).toBe(`PROVIN.LV · AUDITS atskaite gatava · ${VIN}`);
     expect(m.text).toBe(
-      `Labdien!\n\nJūsu PROVIN AUDITS atskaite auto ${CAR} (VIN ${VIN}) ir gatava - PDF un pielikumi šajā e-pastā.\n\nJa ir jautājumi, vienkārši atbildiet uz šo e-pastu.\n\nAr cieņu,\nPROVIN.LV`,
+      `Labdien!\n\nJūsu PROVIN AUDITS atskaite auto ${CAR} (VIN ${VIN}) ir gatava - PDF un pielikumi šajā e-pastā.\n\nJa ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.\n\nAr cieņu,\nPROVIN.LV`,
     );
   });
 

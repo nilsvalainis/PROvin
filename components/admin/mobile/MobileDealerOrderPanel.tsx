@@ -43,6 +43,8 @@ import { dealerRefundSignalsSentNote } from "@/lib/admin-dealer-data-refund";
 import { AdminDealerExtLinks } from "@/components/admin/AdminDealerExtLinks";
 import { AdminCheckThisRegChip } from "@/components/admin/AdminCheckThisRegChip";
 import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
+import { AdminDealerRiskNotice, useDealerSendRisk } from "@/components/admin/AdminDealerRiskNotice";
+import { dealerSendDefaultWithRisk } from "@/lib/dealer-data-risk";
 import { checkThisRegHighlighted, checkThisRegMakeFromBlocks } from "@/lib/checkthisreg";
 import {
   AmxButton,
@@ -285,6 +287,9 @@ export function MobileDealerOrderPanel({
   const records = useMemo(() => mobileDealerRecordsFromWorks(serviceWorks), [serviceWorks]);
   const reviewTexts = useMemo(() => (sourceBlocks ? collectSourceBlockTexts(sourceBlocks) : []), [sourceBlocks]);
   const review = useDealerReviewScore({ sessionId, job: c.job, autoRecords, vin: c.vin, extraTexts: reviewTexts });
+  // Nils 02.12: jauns iegādāts Latvijā / maz ierakstu -> brīdinājums un noklusējums «Datu nav (atmaksa)».
+  const { risk, coverage } = useDealerSendRisk({ blocks: sourceBlocks, autoRecords, vin: c.vin || orderVin });
+  const sendDefault = dealerSendDefaultWithRisk(c.defaultSituation, risk);
   const pdfLang = resolveDealerPdfLang(reportLang);
   const sent = c.marks ? (c.marks.dealerSends ?? []).length > 0 : null;
   const ingest = adminIngestFromDealerJob(c.job, sent);
@@ -335,7 +340,7 @@ export function MobileDealerOrderPanel({
         rerunLabel={dealerDataRetryButtonLabel(job)}
         notice={c.notice}
         onPdf={() => void openPdf()}
-        onSend={() => c.setDialog(c.defaultSituation)}
+        onSend={() => c.setDialog(sendDefault)}
         onRefund={() => void c.refund()}
         onRerun={() => {
           if (job) void c.rerun(job.status === "done" || job.status === "no_data");
@@ -354,6 +359,7 @@ export function MobileDealerOrderPanel({
               highlightMake={checkThisRegHighlighted(job?.status, ctrMake) ? ctrMake : null}
             />
             <AdminCheckThisRegChip sessionId={sessionId} />
+            <AdminDealerRiskNotice className="mt-2 px-1" risk={risk} coverage={coverage} />
             <AdminDealerForecastRow
               variant="glass"
               className="mt-2 px-1"
@@ -385,6 +391,7 @@ export function MobileDealerOrderPanel({
         customerEmail={(customerEmail ?? "").trim()}
         customerPhoneDigits={dealerSend?.customerPhoneDigits ?? null}
         dealerSignals={dealerSend?.dealerSignals ?? null}
+        newInLatvia={risk.newInLatvia}
         onRefunded={c.onStripeRefunded}
       />
       <AdminDealerSendDialog
@@ -394,7 +401,7 @@ export function MobileDealerOrderPanel({
         vin={c.vin}
         b2b={b2bClient}
         customerEmail={(customerEmail ?? "").trim()}
-        defaultSituation={c.dialog ?? c.defaultSituation}
+        defaultSituation={c.dialog ?? sendDefault}
         refundCents={dealerRefundCentsOf(job)}
         pdfLang={pdfLang}
         bridge={dealerSend}
@@ -402,6 +409,8 @@ export function MobileDealerOrderPanel({
         signalsAlreadySentNote={dealerRefundSignalsSentNote(job?.refund)}
         refundedAt={job?.refund?.at ?? null}
         onRefunded={c.onStripeRefunded}
+        risk={risk}
+        coverage={coverage}
         onSent={(next, msg) => {
           if (next) c.setMarks(next);
           c.setNotice(msg);

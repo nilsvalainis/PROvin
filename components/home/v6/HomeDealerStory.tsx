@@ -105,6 +105,7 @@ export function HomeDealerStory({ className = "" }: { className?: string }) {
           {c.title}
         </h2>
         <p className={styles.lead}>{c.lead}</p>
+        <p className={styles.sourceNote}>{c.sourceNote}</p>
 
         <div className={styles.grid}>
           <div className={styles.chartCol}>
