@@ -291,6 +291,35 @@ function modelYearFromVin(vin: string): string {
   return String(base > now + 1 ? base - 30 : base);
 }
 
+function yearFromPosition10(vin: string): string {
+  const ch = vin[9] ?? "";
+  if (/[1-9]/.test(ch)) return String(2000 + Number(ch));
+  const base = YEAR_LETTER[ch];
+  if (base == null) return "";
+  const now = new Date().getFullYear();
+  return String(base > now + 1 ? base - 30 : base);
+}
+
+/**
+ * Modeļa gads no VIN 10. zīmes arī ārpus Ziemeļamerikas WMI, ja VIN ir ASV tirgus kodējumā
+ * (piem. JF2... Subaru ASV tirgum: 9. zīme ir derīgs ISO 3779 kontrolcipars, F = 2015).
+ * ES WMI - nekad (tur 10. zīme nav obligāti gads). Ja zināms reģistra gads, VIN gadu ņem tikai tad,
+ * ja tas atšķiras ne vairāk kā par 1 (modeļa gads pret izlaiduma / 1. reģ. gadu) - citādi kontrolcipara
+ * sakritība varēja būt nejauša. Tukšs - VIN gadu nedod.
+ */
+export function vinCodedModelYear(raw: string, opts: { registryYear?: string } = {}): string {
+  const vin = raw.trim().toUpperCase().replace(/[\s-]/g, "");
+  if (vin.length !== 17 || !/^[A-HJ-NPR-Z0-9]+$/.test(vin)) return "";
+  if (vinHasNorthAmericanCoding(vin)) return modelYearFromVin(vin);
+  if (isEuWmiVin(vin)) return "";
+  if (iso3779CheckDigit(vin) !== vin[8]) return "";
+  const year = yearFromPosition10(vin);
+  if (!year) return "";
+  const reg = String(opts.registryYear ?? "").trim();
+  if (/^(19|20)\d{2}$/.test(reg) && Math.abs(Number(reg) - Number(year)) > 1) return "";
+  return year;
+}
+
 export function decodeVinLocal(raw: string): VinDecode {
   const vin = raw.trim().toUpperCase().replace(/[\s-]/g, "");
   const empty: VinDecode = {
@@ -470,7 +499,8 @@ export function mergeVinDecodeWithVpic(
     ? String(opts.registryYear).trim()
     : "";
   if (!northAmerican) {
-    local = { ...local, year: local.year || registryYear };
+    // ASV tirgus VIN ar ne-ASV WMI (JF2 Subaru u.c.): 10. zīmes modeļa gads priekšā reģistra izlaiduma gadam.
+    local = { ...local, year: local.year || vinCodedModelYear(local.vin, { registryYear }) || registryYear };
     if (vpic?.vehicle) vpic = { ...vpic, vehicle: { ...vpic.vehicle, year: "" } };
   }
   const base = vinDecodeParseFromLocal(local);
