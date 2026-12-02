@@ -11,6 +11,7 @@
  */
 import {
   oilAfterLastChangeNotePresent,
+  oilNoRecordsSinceNotePresent,
   oilGenericRecordsNotePresent,
   oilNotSkippedNotePresent,
   oilPossibleChangeNotePresent,
@@ -44,7 +45,8 @@ export function isOilRequiredNoteSentence(sentence: string): boolean {
     oilNotSkippedNotePresent(s) ||
     oilGenericRecordsNotePresent(s) ||
     oilPossibleChangeNotePresent(s) ||
-    oilAfterLastChangeNotePresent(s)
+    oilAfterLastChangeNotePresent(s) ||
+    oilNoRecordsSinceNotePresent(s)
   );
 }
 
@@ -77,4 +79,4 @@ export function dropContextExemptFlags<T extends Pick<FactCheckFlag, "sentence" 
 }
 
 /** AI faktu pārbaudes norāde: vērtēt kontekstā, nekad neatzīmēt obligātās piebildes. */
-export const FACT_CHECK_CONTEXT_DIRECTIVE = `KONTEKSTS (obligāti): vērtē katru teikumu VISA teksta un rindkopas kontekstā, nevis izrautu frāzi. Hipotētisks, nosacījuma vai neziņas teikums («tas nenozīmē, ka … nav veikta», «nevar apgalvot, ka … nav», «ja … nav», «teorētiski var liecināt», «taču ierakstos tas nav apstiprināts», EN «does not mean», RU «не означает», DE «bedeutet nicht») NAV apgalvojums, ka darbs nav veikts - to neatzīmē. NEKAD neatzīmē obligātās eļļas piebildes: «Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā…», «…ir arī dīlera ieraksti bez detalizēta darbu apraksta … teorētiski var liecināt par eļļas maiņu…», «…eļļas filtra korpusa maiņa … nav pierādīts», «Kopš pēdējās fiksētās eļļas maiņas (…) līdz pēdējam dīlera ierakstam (…) … - tas pārsniedz ražotāja intervālu.» (arī tulkojumos). «Visi intervāli starp eļļas maiņām iekļaujas … neviens nepārsniedz» un «periods kopš pēdējās eļļas maiņas pārsniedz ražotāja intervālu» NAV pretruna: pirmais runā par intervāliem STARP maiņām, otrais par periodu PĒC pēdējās maiņas - to neatzīmē.`;
+export const FACT_CHECK_CONTEXT_DIRECTIVE = `KONTEKSTS (obligāti): vērtē katru teikumu VISA teksta un rindkopas kontekstā, nevis izrautu frāzi. Hipotētisks, nosacījuma vai neziņas teikums («tas nenozīmē, ka … nav veikta», «nevar apgalvot, ka … nav», «ja … nav», «teorētiski var liecināt», «taču ierakstos tas nav apstiprināts», EN «does not mean», RU «не означает», DE «bedeutet nicht») NAV apgalvojums, ka darbs nav veikts - to neatzīmē. NEKAD neatzīmē obligātās eļļas piebildes: «Tas nenozīmē, ka eļļas maiņa nav veikta - tā var būt veikta neatkarīgā servisā…», «…ir arī dīlera ieraksti bez detalizēta darbu apraksta … teorētiski var liecināt par eļļas maiņu…», «…eļļas filtra korpusa maiņa … nav pierādīts», «Kopš pēdējās fiksētās eļļas maiņas (…) līdz pēdējam dīlera ierakstam (…) … - tas pārsniedz ražotāja intervālu.», «Pēc pēdējā dīlera ieraksta (…) oficiālajā dīlera sistēmā ierakstu nav - apkopes un eļļas maiņas šajā laikā var būt veiktas neatkarīgā servisā…» (arī tulkojumos). «Visi intervāli starp eļļas maiņām iekļaujas … neviens nepārsniedz» un «periods kopš pēdējās eļļas maiņas pārsniedz ražotāja intervālu» NAV pretruna: pirmais runā par intervāliem STARP maiņām, otrais par periodu PĒC pēdējās maiņas - to neatzīmē. APRĒĶINI (01.12): posma nobraukums («Latvijā nobraukti aptuveni X km»), starpība starp diviem rādījumiem («par X km mazāk», «kritums X km», «Δ»), gadi starp datumiem («N gadu ekspluatācija»), km gadā un procenti NAV odometra rādījumi - tos nekad nesalīdzini ar fiksētu rādījumu; atzīmē tikai, ja aprēķins nesakrīt ar avota datiem (piem. starpība starp abiem nosauktajiem rādījumiem).`;

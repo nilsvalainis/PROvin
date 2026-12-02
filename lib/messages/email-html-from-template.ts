@@ -61,6 +61,7 @@ export function messageHtmlFromTemplate(
       attachments: htmlContext?.attachments as { filename: string; bytes?: number | null }[] | undefined,
       productKind,
       includeGoogleReview,
+      ...(htmlContext?.contractNote === true ? { contractNote: true } : {}),
     });
   }
   if (kind === "partner_verify") {

@@ -41,6 +41,8 @@ type Props = {
   readOnly?: boolean;
   getSourceBlocks: () => WorkspaceSourceBlocks;
   applyPatchedBlocks: (patched: Partial<WorkspaceSourceBlocks>, changedKeys: CopilotSourceKey[]) => void;
+  /** Priekšpārbaudes skaiti (arhīva foto / vēsture) «Signāliem» (Nils 01.12, A7). */
+  onPrecheck?: (precheck: AutodnaPrecheckGuard | null, vin: string) => void;
 };
 
 /**
@@ -48,7 +50,7 @@ type Props = {
  * "Pieslēgt AutoDNA". Saņemto atskaiti vienreiz automātiski ievieto blokā (sapludina, ar roku labotu nepārraksta).
  * Ja relejs nav pieslēgts un pieprasījumu nav bijis, neko nerāda.
  */
-export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, getSourceBlocks, applyPatchedBlocks }: Props) {
+export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, getSourceBlocks, applyPatchedBlocks, onPrecheck }: Props) {
   const vin = normalizeVin(useAdminVinHandoff()?.vin ?? "");
   const [status, setStatus] = useState<AutodnaAutoStatus | null>(null);
   const [balance, setBalance] = useState<AutodnaBalance | null>(null);
@@ -63,6 +65,11 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
   const [error, setError] = useState("");
   const inFlight = useRef(false);
   const appliedFor = useRef("");
+  const onPrecheckRef = useRef(onPrecheck);
+  onPrecheckRef.current = onPrecheck;
+  useEffect(() => {
+    onPrecheckRef.current?.(precheck, vin);
+  }, [precheck, vin]);
 
   const load = useCallback(
     async (refresh = false, livePrecheck = false) => {

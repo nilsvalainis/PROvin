@@ -122,7 +122,7 @@ import {
   CSDD_BLOKI_PDF_CSS,
   type CsddBlokiPdfParts,
 } from "@/lib/csdd-bloki-pdf-html";
-import { buildOilChangeIntervalPdfHtml } from "@/lib/oil-change-intervals";
+import { buildOilChangeIntervalPdfHtml, dealerDataSourceNotePdfHtml, oilClaimCautionHtml } from "@/lib/oil-change-intervals";
 import { AUTODNA_PREVIOUS_SEARCHES_PDF_CSS, buildAutodnaPreviousSearchesPdfHtml } from "@/lib/autodna-previous-searches";
 import { buildPdfFactCardHtml, buildPdfKvPairHtml, collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
 import { capitalizeFactValue, translateTextLv } from "@/lib/vin-sources/translate-lv";
@@ -321,8 +321,9 @@ import {
   DEALER_SIGNALS_HERO_MORE,
   DEALER_SIGNALS_SECTION_TITLE,
   dealerSignalsPdfRows,
-  type DealerSignalKind,
+  type DealerSignalItemKind,
   type DealerSignalsAuditLink,
+  type DealerSignalTrMap,
   type DealerSignalsState,
   type DealerSignalTone,
 } from "@/lib/dealer-signals";
@@ -532,7 +533,7 @@ export type ClientReportPayload = {
   /** Klusā audita saite sadaļas beigās (BF laikā ar cenu). */
   dealerSignalsAuditLink?: DealerSignalsAuditLink | null;
   /** Admina labotā signālu teksta AI tulkojums PDF valodā (no PDF tulkošanas; saglabātais `tr` ir prioritārs). */
-  dealerSignalsTranslated?: Partial<Record<DealerSignalKind, string>> | null;
+  dealerSignalsTranslated?: DealerSignalTrMap | null;
   /** Stripe checkout līnija - dīlera-only pret AUDITS/MINI zarošanai. */
   checkoutLine?: string | null;
   partnerId?: string | null;
@@ -2334,7 +2335,7 @@ function buildAutoRecordsAvotuSubsection(
     b,
     (b.oilChangeIntervalNotes ?? "").trim(),
     lang,
-    isBev ? { bev: true, engineCode: bevHints?.engineCode } : undefined,
+    isBev ? { bev: true, engineCode: bevHints?.engineCode } : { nowMs: Date.now() },
   );
   const showOilInterval = vis.autoRecordsOilInterval !== false;
   const oilTableHtml = showOilInterval && !isBev
@@ -2343,8 +2344,19 @@ function buildAutoRecordsAvotuSubsection(
         omitRecommendation:
           productScope?.pdfReportKind === "dealer" || productScope?.pdfReportKind === "business",
         makeModel,
+        // Nils 01.12: «Par apkopes datiem» zem dīlera komentāriem, nevis starp tabulu un komentāru.
+        omitCaution: true,
       })
     : "";
+  // Nils 02.12: datu avota skaidrojums vienmēr dīlera blokā (ar eļļas tabulu - tās piezīmē, bez - atsevišķi).
+  const oilCautionHtml = oilTableHtml
+    ? oilClaimCautionHtml({
+        omitRecommendation:
+          productScope?.pdfReportKind === "dealer" || productScope?.pdfReportKind === "business",
+        makeModel,
+        includeSourceNote: true,
+      })
+    : dealerDataSourceNotePdfHtml();
   const oilIntervalBox =
     showOilInterval && oilChangeIntervalNotes
       ? pdfReportCommentBox(
@@ -2403,6 +2415,8 @@ function buildAutoRecordsAvotuSubsection(
   if (hasOilInterval && oilIntervalBox) bodyParts.push(oilIntervalBox);
   if (hasPhotos) bodyParts.push(photosHtml);
   if (hasComments) bodyParts.push(pdfAvotuCommentIsland(commentBlock));
+  // Sistēmas skaidrojums zem visiem dīlera komentāriem (mazs pelēks, bez kartītes - Nils 01.12).
+  if (oilCautionHtml) bodyParts.push(oilCautionHtml);
   // Aprīkojums zem komentāra (dīlera PDF kanons).
   if (hasEquipment) bodyParts.push(`<div class="pdf-outvin-dealer-stack">${equipmentHtml}</div>`);
   // 27.11: virsraksts nedrīkst palikt lapas apakšā viens - tas un pirmais bloks ir viena nedalāma grupa
@@ -4563,7 +4577,7 @@ const DEALER_SIGNAL_CHIP_SVG_ATTRS =
   'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 
 /** Žetona ikona pēc signāla tipa (makets B); noklusējums - karodziņš. */
-const DEALER_SIGNAL_CHIP_ICON_PATHS: Partial<Record<DealerSignalKind, string>> & { flag: string } = {
+const DEALER_SIGNAL_CHIP_ICON_PATHS: Partial<Record<DealerSignalItemKind, string>> & { flag: string } = {
   special_status:
     '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
   incidents:
@@ -4580,7 +4594,8 @@ const DEALER_SIGNAL_CHIP_ICON_PATHS: Partial<Record<DealerSignalKind, string>> &
   flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
 };
 
-function dealerSignalChipIconSvg(kind: DealerSignalKind): string {
+function dealerSignalChipIconSvg(kind: DealerSignalItemKind): string {
+  // Brīvajam ierakstam (Nils 01.12) - karogs.
   const paths = DEALER_SIGNAL_CHIP_ICON_PATHS[kind] ?? DEALER_SIGNAL_CHIP_ICON_PATHS.flag;
   return `<svg ${DEALER_SIGNAL_CHIP_SVG_ATTRS}>${paths}</svg>`;
 }

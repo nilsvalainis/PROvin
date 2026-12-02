@@ -248,5 +248,9 @@
  *   Copilot avotu sarakstā `carfax`.
  * - 2026-11-26.0 - Eļļas intervāli: «intervāls / intervāli starp eļļas maiņām», nekad «solis / soļi»
  *   (prompti un faktu lapa); piebildi par neatkarīgu servisu un ierakstiem bez darbu apraksta pievieno kods.
+ * - 2026-12-01.0 - Ziemas sāls: valstis tikai no brīfa rindas «Ekspluatācija fiksēta:» (bez piemēru saraksta
+ *   «Zviedrija, Somija…»); noliegumi («Latvijā nav reģistrēts») nav pierādījums. Neliels kritums starp dažādu
+ *   valstu reģistriem - «iespējama odometra korekcija vai datu neatbilstība; jāpārbauda». FLASH MAX noslēguma
+ *   pārbaude redz visus avotus un neievieš jaunus faktus.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-11-26.0";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-01.0";

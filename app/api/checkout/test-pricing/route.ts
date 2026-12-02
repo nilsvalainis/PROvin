@@ -31,6 +31,7 @@ import {
 import { parseOptionalCheckoutEmail, stripeCheckoutEmailFields } from "@/lib/test-pricing-checkout-email";
 import { routing } from "@/i18n/routing";
 import { applyBlackFridayToCheckout, blackFridayEnabledFromEnv } from "@/lib/promo/black-friday-checkout";
+import { dealerDataUnavailableForVin, dealerUnavailableClientText } from "@/lib/dealer-data-availability";
 
 export const runtime = "nodejs";
 
@@ -123,6 +124,16 @@ export async function POST(req: Request) {
               ? "Заполните обязательные поля."
               : "Aizpildi obligātos laukus.");
       return NextResponse.json({ error: first, errors: Object.values(errors) }, { status: 400 });
+    }
+  }
+  /** Nils 02.12: markas bez dīlera datiem (Volvo) - dīlera produktu nepārdod (numurzīmi nebloķē). */
+  if (plan.id === "dealer") {
+    const unavailable = dealerDataUnavailableForVin(vin);
+    if (unavailable) {
+      return NextResponse.json(
+        { error: dealerUnavailableClientText(unavailable.make, locale), code: "dealer_unavailable_make" },
+        { status: 409 },
+      );
     }
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   adminUiOpenKey,
   readAdminUiOpen,
@@ -94,6 +94,7 @@ export function AdminOrderVinScanCard({
   onImportListing,
   kfz,
   activeSourceKey,
+  onRecordChange,
 }: {
   sessionId: string;
   vin: string;
@@ -109,8 +110,18 @@ export function AdminOrderVinScanCard({
    * pārslēdzoties uz citu avotu, josla ir sakļauta. Bez vērtības - kā līdz šim.
    */
   activeSourceKey?: string;
+  /**
+   * Kartītes jaunākais ieraksts (Nils 01.12, A5): pārlūka importi (AutoDNA / CARFAX priekšskati u.c.) un fona
+   * skenēšana nonāk tikai kartītē - vecākam tie vajadzīgi «Signāliem» bez lapas pārlādes.
+   */
+  onRecordChange?: (record: OrderVinScanRecord | null) => void;
 }) {
   const [record, setRecord] = useState<OrderVinScanRecord | null>(initial);
+  const onRecordChangeRef = useRef(onRecordChange);
+  onRecordChangeRef.current = onRecordChange;
+  useEffect(() => {
+    onRecordChangeRef.current?.(record);
+  }, [record]);
   const [showFields, setShowFieldsState] = useState(
     () => readAdminUiOpen(adminUiOpenKey(sessionId, "vin-scan-fields")) ?? true,
   );

@@ -140,9 +140,9 @@ export function ctrTodoListItems<T extends { id: string; ctrTodo?: CtrTodoRow | 
   return rows.filter((r) => Boolean(r.ctrTodo));
 }
 
-/** Atlikušais laiks līdz 48 h termiņam: «44 h» / «kavē 3 h». */
-export function ctrTimeLeftLabel(deadlineFromUnixSec: number, nowMs: number): string {
-  const remainingMs = auditDeadlineMs(deadlineFromUnixSec) - nowMs;
+/** Atlikušais laiks līdz termiņam (noklusējums 48 h; dīlera pasūtījumam padod 24 h): «44 h» / «kavē 3 h». */
+export function ctrTimeLeftLabel(deadlineFromUnixSec: number, nowMs: number, windowMs?: number): string {
+  const remainingMs = auditDeadlineMs(deadlineFromUnixSec, windowMs) - nowMs;
   const h = Math.max(1, Math.round(Math.abs(remainingMs) / (60 * 60_000)));
   return remainingMs > 0 ? `${h} h` : `kavē ${h} h`;
 }

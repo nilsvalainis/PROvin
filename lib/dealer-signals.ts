@@ -6,10 +6,15 @@
 
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
+  DEALER_SIGNAL_CUSTOM_KIND,
+  DEALER_SIGNAL_CUSTOM_MAX,
   DEALER_SIGNAL_KINDS,
   DEALER_SIGNAL_TEXT_MAX,
+  DEALER_SIGNAL_TITLE_MAX,
   DEALER_SIGNAL_TONES,
+  dealerSignalItemKey,
   type DealerSignalItem,
+  type DealerSignalItemKind,
   type DealerSignalKind,
   type DealerSignalsState,
   type DealerSignalStatusVariant,
@@ -17,7 +22,10 @@ import {
 } from "@/lib/dealer-signals-persist";
 
 export {
+  DEALER_SIGNAL_CUSTOM_KIND,
   DEALER_SIGNAL_KINDS,
+  dealerSignalItemKey,
+  type DealerSignalItemKind,
   DEALER_SIGNAL_STATUS_VARIANTS,
   DEALER_SIGNAL_TONES,
   type DealerSignalStatusVariant,
@@ -263,23 +271,43 @@ function itemVariant(item: VariantItem): DealerSignalStatusVariant | null {
   return item.kind === "special_status" && item.variant ? item.variant : null;
 }
 
-/** Signāla nosaukums klienta valodā (īpašajam statusam - pēc veida). */
-export function dealerSignalTitle(item: VariantItem, lang: ClientReportLang): string {
+/**
+ * Brīvā ieraksta nosaukums, ja admina nosaukumam vēl nav tulkojuma (Nils 01.12): nekad latviski svešvalodas PDF.
+ */
+export const DEALER_SIGNAL_CUSTOM_FALLBACK_TITLE: L4 = {
+  lv: "Cits ieraksts",
+  en: "Other record",
+  ru: "Другая запись",
+  de: "Weiterer Eintrag",
+};
+
+/** Standarta nosaukums klienta valodā (īpašajam statusam - pēc veida; brīvajam - vispārīgs). */
+export function dealerSignalDefaultTitle(item: VariantItem, lang: ClientReportLang): string {
+  if (item.kind === DEALER_SIGNAL_CUSTOM_KIND) return DEALER_SIGNAL_CUSTOM_FALLBACK_TITLE[lang];
   const v = itemVariant(item);
   return v ? DEALER_SIGNAL_STATUS_TITLES[v][lang] : DEALER_SIGNAL_TITLES[item.kind][lang];
 }
 
-/** Standarta secinājums klienta valodā (īpašajam statusam - pēc veida). */
+/** Standarta secinājums klienta valodā (īpašajam statusam - pēc veida). Brīvajam ierakstam standarta nav. */
 export function dealerSignalDefaultText(item: VariantItem, lang: ClientReportLang): string {
+  if (item.kind === DEALER_SIGNAL_CUSTOM_KIND) return "";
   const v = itemVariant(item);
   return v ? DEALER_SIGNAL_STATUS_TEXTS[v][lang] : DEALER_SIGNAL_DEFAULT_TEXTS[item.kind][lang];
 }
 
 /** Visi LV standarta teksti šim tipam (arī citu veidu un agrākais) - tie nav admina labojums. */
-export function isDealerSignalStandardText(kind: DealerSignalKind, text: string): boolean {
+export function isDealerSignalStandardText(kind: DealerSignalItemKind, text: string): boolean {
+  if (kind === DEALER_SIGNAL_CUSTOM_KIND) return false;
   if (text === DEALER_SIGNAL_DEFAULT_TEXTS[kind].lv) return true;
   if (kind !== "special_status") return false;
   return text === LEGACY_SPECIAL_STATUS_TEXT_LV || Object.values(DEALER_SIGNAL_STATUS_TEXTS).some((t) => t.lv === text);
+}
+
+/** Visi LV standarta nosaukumi šim tipam (arī īpašā statusa veidi) - tie nav admina labojums. */
+export function isDealerSignalStandardTitle(kind: DealerSignalItemKind, title: string): boolean {
+  if (kind === DEALER_SIGNAL_CUSTOM_KIND) return false;
+  if (title === DEALER_SIGNAL_TITLES[kind].lv) return true;
+  return kind === "special_status" && Object.values(DEALER_SIGNAL_STATUS_TITLES).some((t) => t.lv === title);
 }
 
 /** 1. lapas žetonu rinda (Nils 28.11, makets B): norāde uz pilno sadaļu. */
@@ -317,7 +345,8 @@ const DEFAULT_TONE_BY_KIND: Record<DealerSignalKind, DealerSignalTone> = {
 };
 
 /** Noklusētā krāsa pēc tipa (un īpašajam statusam - pēc veida). Vecie ieraksti bez `tone` arī. */
-export function dealerSignalDefaultTone(kind: DealerSignalKind, variant?: DealerSignalStatusVariant | null): DealerSignalTone {
+export function dealerSignalDefaultTone(kind: DealerSignalItemKind, variant?: DealerSignalStatusVariant | null): DealerSignalTone {
+  if (kind === DEALER_SIGNAL_CUSTOM_KIND) return "neutral";
   if (kind === "special_status" && variant) return DEALER_SIGNAL_STATUS_TONES[variant];
   return DEFAULT_TONE_BY_KIND[kind];
 }
@@ -339,13 +368,13 @@ export const DEALER_SIGNAL_TONE_LABEL_LV: Record<DealerSignalTone, string> = {
 };
 
 /** Maina krāsu; noklusējuma krāsa -> lauks noņemts (vecie ieraksti paliek tīri). */
-export function setDealerSignalTone(state: DealerSignalsState, kind: DealerSignalKind, tone: DealerSignalTone): DealerSignalsState {
+export function setDealerSignalTone(state: DealerSignalsState, key: string, tone: DealerSignalTone): DealerSignalsState {
   let changed = false;
   const items = state.items.map((it) => {
-    if (it.kind !== kind || dealerSignalTone(it) === tone) return it;
+    if (dealerSignalItemKey(it) !== key || dealerSignalTone(it) === tone) return it;
     changed = true;
     const next: DealerSignalItem = { ...it };
-    if (tone === dealerSignalDefaultTone(kind, itemVariant(it))) delete next.tone;
+    if (tone === dealerSignalDefaultTone(it.kind, itemVariant(it))) delete next.tone;
     else next.tone = tone;
     return next;
   });
@@ -353,7 +382,8 @@ export function setDealerSignalTone(state: DealerSignalsState, kind: DealerSigna
 }
 
 /** Admin rindas īsais tips (latviski). */
-export const DEALER_SIGNAL_ADMIN_KIND_LV: Record<DealerSignalKind, string> = {
+export const DEALER_SIGNAL_ADMIN_KIND_LV: Record<DealerSignalItemKind, string> = {
+  custom: "Brīvs",
   mileage_mismatch: "Nobraukums",
   special_status: "Statuss",
   incidents: "Negadījumi",
@@ -422,17 +452,56 @@ export function dealerSignalCustomText(item: Pick<DealerSignalItem, "kind" | "te
   return custom;
 }
 
+export function tidyDealerSignalTitle(title: string): string {
+  return tidyDealerSignalText(title).slice(0, DEALER_SIGNAL_TITLE_MAX);
+}
+
+/** Admina labotais nosaukums (derīgs, atšķiras no LV standarta) vai `null` (Nils 01.12). */
+export function dealerSignalCustomTitle(item: Pick<DealerSignalItem, "kind" | "title">): string | null {
+  const t = tidyDealerSignalTitle(item.title ?? "");
+  if (!t || !isDealerSignalTextAllowed(t)) return null;
+  if (isDealerSignalStandardTitle(item.kind, t)) return null;
+  return t;
+}
+
+/** Tulkojamās vietas atslēga: teksts - ieraksta atslēga; nosaukums - `<atslēga>.title`. */
+export function dealerSignalTitleSlot(key: string): string {
+  return `${key}.title`;
+}
+
+/** Tulkojumu karte: vieta (`dealerSignalItemKey` vai `.title`) -> teksts. */
+export type DealerSignalTrMap = Partial<Record<string, string>>;
+
+type TrItem = Pick<DealerSignalItem, "kind" | "id" | "text" | "tr" | "title" | "trTitle">;
+
+function storedTr(custom: string | null, tr: DealerSignalItem["tr"], lang: ClientReportLang): string | null {
+  if (lang === "lv" || !custom) return null;
+  const e = tr?.[lang];
+  if (!e || e.src !== custom) return null;
+  const text = tidyText(e.text);
+  return text && isDealerSignalTextAllowed(text) ? text : null;
+}
+
 /** Saglabātais tulkojums (tas, ko admins redzēja priekšskatā), ja tas atbilst pašreizējam tekstam. */
 export function dealerSignalStoredTranslation(
   item: Pick<DealerSignalItem, "kind" | "text" | "tr">,
   lang: ClientReportLang,
 ): string | null {
-  if (lang === "lv") return null;
-  const custom = dealerSignalCustomText(item);
-  const tr = item.tr?.[lang];
-  if (!custom || !tr || tr.src !== custom) return null;
-  const text = tidyText(tr.text);
-  return text && isDealerSignalTextAllowed(text) ? text : null;
+  return storedTr(dealerSignalCustomText(item), item.tr, lang);
+}
+
+/** Saglabātais nosaukuma tulkojums, ja tas atbilst pašreizējam nosaukumam. */
+export function dealerSignalStoredTitleTranslation(
+  item: Pick<DealerSignalItem, "kind" | "title" | "trTitle">,
+  lang: ClientReportLang,
+): string | null {
+  const t = storedTr(dealerSignalCustomTitle(item), item.trTitle, lang);
+  return t ? t.slice(0, DEALER_SIGNAL_TITLE_MAX) : null;
+}
+
+function freshTr(custom: string, translated: string | null | undefined): string | null {
+  const fresh = tidyText(translated ?? "");
+  return fresh && fresh !== custom && isDealerSignalTextAllowed(fresh) ? fresh : null;
 }
 
 /**
@@ -448,23 +517,36 @@ export function dealerSignalText(
   const custom = dealerSignalCustomText(item);
   if (!custom) return dealerSignalDefaultText(item, lang);
   if (lang === "lv") return custom;
-  const stored = dealerSignalStoredTranslation(item, lang);
-  if (stored) return stored;
-  const fresh = tidyText(translated ?? "");
-  if (fresh && fresh !== custom && isDealerSignalTextAllowed(fresh)) return fresh;
-  return dealerSignalDefaultText(item, lang);
+  return storedTr(custom, item.tr, lang) ?? freshTr(custom, translated) ?? dealerSignalDefaultText(item, lang);
 }
 
-/** Tulkojamie teksti: ķeksētie signāli ar admina labotu tekstu (`kind` -> LV teksts). */
-export function dealerSignalsTextsToTranslate(
-  state: DealerSignalsState | null | undefined,
-): Partial<Record<DealerSignalKind, string>> {
-  const out: Partial<Record<DealerSignalKind, string>> = {};
+/**
+ * Signāla nosaukums klienta valodā (Nils 01.12: labojams arī nosaukums). LV - admina nosaukums;
+ * EN/RU/DE - tā tulkojums; nav - standarta nosaukums (īpašajam statusam - pēc veida, brīvajam - vispārīgs).
+ */
+export function dealerSignalTitle(
+  item: VariantItem & Pick<DealerSignalItem, "title" | "trTitle">,
+  lang: ClientReportLang,
+  translated?: string | null,
+): string {
+  const custom = dealerSignalCustomTitle(item);
+  if (!custom) return dealerSignalDefaultTitle(item, lang);
+  if (lang === "lv") return custom;
+  const tr = storedTr(custom, item.trTitle, lang) ?? freshTr(custom, translated);
+  return tr ? tr.slice(0, DEALER_SIGNAL_TITLE_MAX) : dealerSignalDefaultTitle(item, lang);
+}
+
+/** Tulkojamie teksti: ķeksētie signāli ar admina labotu tekstu / nosaukumu (vieta -> LV teksts). */
+export function dealerSignalsTextsToTranslate(state: DealerSignalsState | null | undefined): DealerSignalTrMap {
+  const out: DealerSignalTrMap = {};
   if (!state || state.enabled !== true) return out;
   for (const it of state.items) {
     if (!it.checked) continue;
+    const key = dealerSignalItemKey(it);
     const custom = dealerSignalCustomText(it);
-    if (custom) out[it.kind] = custom;
+    if (custom) out[key] = custom;
+    const title = dealerSignalCustomTitle(it);
+    if (title) out[dealerSignalTitleSlot(key)] = title;
   }
   return out;
 }
@@ -473,34 +555,79 @@ export function dealerSignalsTextsToTranslate(
 export function dealerSignalsMissingTranslations(
   state: DealerSignalsState | null | undefined,
   lang: ClientReportLang,
-): Partial<Record<DealerSignalKind, string>> {
+): DealerSignalTrMap {
   if (lang === "lv" || !state) return {};
   const all = dealerSignalsTextsToTranslate(state);
-  const out: Partial<Record<DealerSignalKind, string>> = {};
+  const out: DealerSignalTrMap = {};
   for (const it of state.items) {
-    const src = all[it.kind];
-    if (src && !dealerSignalStoredTranslation(it, lang)) out[it.kind] = src;
+    const key = dealerSignalItemKey(it);
+    const src = all[key];
+    if (src && !dealerSignalStoredTranslation(it, lang)) out[key] = src;
+    const tSlot = dealerSignalTitleSlot(key);
+    const tSrc = all[tSlot];
+    if (tSrc && !dealerSignalStoredTitleTranslation(it, lang)) out[tSlot] = tSrc;
   }
   return out;
 }
 
-/** Saglabā tulkojumus stāvoklī (tikai tiem tipiem, kuru teksts joprojām ir tas pats `src`). */
+/** Saglabā tulkojumus stāvoklī (tikai tām vietām, kuru teksts joprojām ir tas pats `src`). */
 export function withDealerSignalTranslations(
   state: DealerSignalsState,
   lang: ClientReportLang,
-  translated: Partial<Record<DealerSignalKind, { src: string; text: string }>>,
+  translated: Partial<Record<string, { src: string; text: string }>>,
 ): DealerSignalsState {
   if (lang === "lv") return state;
   let changed = false;
-  const items = state.items.map((it) => {
-    const t = translated[it.kind];
-    const custom = dealerSignalCustomText(it);
-    if (!t || !custom || t.src !== custom) return it;
+  const apply = (
+    cur: DealerSignalItem["tr"],
+    custom: string | null,
+    t: { src: string; text: string } | undefined,
+  ): DealerSignalItem["tr"] | null => {
+    if (!t || !custom || t.src !== custom) return null;
     const text = tidyText(t.text);
-    if (!text) return it;
-    if (it.tr?.[lang]?.src === custom && it.tr?.[lang]?.text === text) return it;
+    if (!text) return null;
+    if (cur?.[lang]?.src === custom && cur?.[lang]?.text === text) return null;
+    return { ...(cur ?? {}), [lang]: { src: custom, text } };
+  };
+  const items = state.items.map((it) => {
+    const key = dealerSignalItemKey(it);
+    const tr = apply(it.tr, dealerSignalCustomText(it), translated[key]);
+    const trTitle = apply(it.trTitle, dealerSignalCustomTitle(it), translated[dealerSignalTitleSlot(key)]);
+    if (!tr && !trTitle) return it;
     changed = true;
-    return { ...it, tr: { ...(it.tr ?? {}), [lang]: { src: custom, text } } };
+    return { ...it, ...(tr ? { tr } : {}), ...(trTitle ? { trTitle } : {}) };
+  });
+  return changed ? { ...state, items } : state;
+}
+
+/**
+ * Admina labojums vienam ierakstam (Nils 01.12): ķeksis, teksts, nosaukums. Standarta teksts / nosaukums -> lauks
+ * noņemts (vecie ieraksti paliek tīri); labojot - vecais tulkojums atmests (jauno pieprasa priekšskats).
+ */
+export function patchDealerSignalItem(
+  state: DealerSignalsState,
+  key: string,
+  patch: { checked?: boolean; text?: string; title?: string },
+): DealerSignalsState {
+  let changed = false;
+  const items = state.items.map((it) => {
+    if (dealerSignalItemKey(it) !== key) return it;
+    changed = true;
+    const next: DealerSignalItem = { ...it };
+    if (patch.checked !== undefined) next.checked = patch.checked;
+    if (patch.text !== undefined) {
+      const t = patch.text.slice(0, DEALER_SIGNAL_TEXT_MAX);
+      if (!t.trim() || isDealerSignalStandardText(it.kind, t.trim())) delete next.text;
+      else next.text = t;
+      delete next.tr;
+    }
+    if (patch.title !== undefined) {
+      const t = patch.title.slice(0, DEALER_SIGNAL_TITLE_MAX);
+      if (!t.trim() || isDealerSignalStandardTitle(it.kind, t.trim())) delete next.title;
+      else next.title = t;
+      delete next.trTitle;
+    }
+    return next;
   });
   return changed ? { ...state, items } : state;
 }
@@ -552,6 +679,8 @@ export function regenerateDealerSignals(
   const keep = opts.keepEdits !== false;
   const { kinds, statusVariant } = detectedParts(detected);
   const prev = new Map((current?.items ?? []).map((i) => [i.kind, i]));
+  // Brīvie ieraksti (Nils 01.12) - admina pašu ieraksti, paliek vienmēr.
+  const custom = (current?.items ?? []).filter((i) => i.kind === DEALER_SIGNAL_CUSTOM_KIND);
   const found = new Set(kinds);
   const items: DealerSignalItem[] = [];
   for (const kind of DEALER_SIGNAL_KINDS) {
@@ -567,7 +696,7 @@ export function regenerateDealerSignals(
     const base: DealerSignalItem = kept ? { ...kept, kind } : { kind, checked: true, ...(p?.tone ? { tone: p.tone } : {}) };
     items.push(withStatusVariant(base, statusVariant));
   }
-  return { enabled: current?.enabled === true, items: withoutPhotoDuplicate(items) };
+  return { enabled: current?.enabled === true, items: [...withoutPhotoDuplicate(items), ...custom] };
 }
 
 /**
@@ -585,17 +714,20 @@ export function dealerSignalsEffective(
 ): DealerSignalsState {
   if (!stored) return { ...regenerateDealerSignals(undefined, detected), enabled: true };
   const { kinds, statusVariant } = detectedParts(detected);
-  const known = new Set<DealerSignalKind>(stored.known ?? stored.items.map((i) => i.kind));
+  const known = new Set<DealerSignalItemKind>(stored.known ?? stored.items.map((i) => i.kind));
   const have = new Set(stored.items.map((i) => i.kind));
   const fresh = kinds.filter((k) => !known.has(k) && !have.has(k));
   const statusInData = kinds.includes("special_status") ? statusVariant : undefined;
   const statusItem = stored.items.find((i) => i.kind === "special_status");
   const variantChanged = Boolean(statusItem && statusInData && statusItem.variant !== statusInData);
   if (fresh.length === 0 && !variantChanged) return stored;
-  const byKind = new Map(stored.items.map((i) => [i.kind, withStatusVariant(i, statusInData)]));
+  const byKind = new Map<DealerSignalItemKind, DealerSignalItem>(
+    stored.items.filter((i) => i.kind !== DEALER_SIGNAL_CUSTOM_KIND).map((i) => [i.kind, withStatusVariant(i, statusInData)]),
+  );
   for (const kind of fresh) byKind.set(kind, withStatusVariant({ kind, checked: true }, statusInData));
+  const custom = stored.items.filter((i) => i.kind === DEALER_SIGNAL_CUSTOM_KIND);
   const items = withoutPhotoDuplicate(DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!));
-  return { ...stored, items };
+  return { ...stored, items: [...items, ...custom] };
 }
 
 /** Saglabājot admina labojumu: atzīmē, kuri tipi jau bija datos (tie vairs automātiski neatgriežas). */
@@ -604,7 +736,7 @@ export function dealerSignalsWithKnown(
   detected: DealerSignalsDetected,
 ): DealerSignalsState {
   const { kinds } = detectedParts(detected);
-  const set = new Set<DealerSignalKind>([...(next.known ?? []), ...next.items.map((i) => i.kind), ...kinds]);
+  const set = new Set<DealerSignalItemKind>([...(next.known ?? []), ...next.items.map((i) => i.kind), ...kinds]);
   return { ...next, known: DEALER_SIGNAL_KINDS.filter((k) => set.has(k)) };
 }
 
@@ -626,19 +758,57 @@ export function dealerSignalsAddableKinds(state: DealerSignalsState | null | und
 export function addManualDealerSignal(state: DealerSignalsState | null | undefined, kind: DealerSignalKind): DealerSignalsState {
   const base = state ?? emptyDealerSignalsState();
   if (base.items.some((i) => i.kind === kind)) return base;
-  const byKind = new Map(base.items.map((i) => [i.kind, i]));
+  const byKind = new Map(base.items.filter((i) => i.kind !== DEALER_SIGNAL_CUSTOM_KIND).map((i) => [i.kind, i]));
   byKind.set(kind, { kind, checked: true, manual: true });
-  return { ...base, items: DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!) };
+  const custom = base.items.filter((i) => i.kind === DEALER_SIGNAL_CUSTOM_KIND);
+  return { ...base, items: [...DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!), ...custom] };
 }
 
-/** Noņem signālu (izmanto manuāli pievienotajiem). */
-export function removeDealerSignal(state: DealerSignalsState, kind: DealerSignalKind): DealerSignalsState {
-  if (!state.items.some((i) => i.kind === kind)) return state;
-  return { ...state, items: state.items.filter((i) => i.kind !== kind) };
+/** Vai var pievienot vēl vienu brīvo ierakstu. */
+export function dealerSignalsCanAddCustom(state: DealerSignalsState | null | undefined): boolean {
+  return (state?.items ?? []).filter((i) => i.kind === DEALER_SIGNAL_CUSTOM_KIND).length < DEALER_SIGNAL_CUSTOM_MAX;
+}
+
+/**
+ * «+ Pievienot signālu» -> «Brīvs ieraksts» (Nils 01.12, B13): jebkurš ieraksts ar paša nosaukumu un tekstu,
+ * ķeksis ieslēgts. `id` - ja nav dots, ģenerē unikālu. Atgriež arī jaunā ieraksta atslēgu.
+ */
+export function addCustomDealerSignal(
+  state: DealerSignalsState | null | undefined,
+  init: { title?: string; text?: string; id?: string } = {},
+): { state: DealerSignalsState; key: string | null } {
+  const base = state ?? emptyDealerSignalsState();
+  if (!dealerSignalsCanAddCustom(base)) return { state: base, key: null };
+  const used = new Set(base.items.filter((i) => i.kind === DEALER_SIGNAL_CUSTOM_KIND).map((i) => i.id));
+  let id = (init.id ?? "").trim();
+  if (!id || used.has(id)) {
+    let n = used.size + 1;
+    while (used.has(`c${n}`)) n += 1;
+    id = `c${n}`;
+  }
+  const title = (init.title ?? "").slice(0, DEALER_SIGNAL_TITLE_MAX);
+  const text = (init.text ?? "").slice(0, DEALER_SIGNAL_TEXT_MAX);
+  const item: DealerSignalItem = {
+    kind: DEALER_SIGNAL_CUSTOM_KIND,
+    id,
+    checked: true,
+    manual: true,
+    ...(title.trim() ? { title } : {}),
+    ...(text.trim() ? { text } : {}),
+  };
+  return { state: { ...base, items: [...base.items, item] }, key: dealerSignalItemKey(item) };
+}
+
+/** Noņem signālu pēc atslēgas (manuāli pievienotie un brīvie ieraksti). Agrākie izsaucēji padod tipu - tas pats. */
+export function removeDealerSignal(state: DealerSignalsState, key: string): DealerSignalsState {
+  if (!state.items.some((i) => dealerSignalItemKey(i) === key)) return state;
+  return { ...state, items: state.items.filter((i) => dealerSignalItemKey(i) !== key) };
 }
 
 export type DealerSignalPdfRow = {
-  kind: DealerSignalKind;
+  /** Ieraksta atslēga (tips vai `custom:<id>`). */
+  key: string;
+  kind: DealerSignalItemKind;
   title: string;
   text: string;
   /** `tone === "red"` (saderībai). */
@@ -650,17 +820,30 @@ export type DealerSignalPdfRow = {
 export function dealerSignalsPdfRows(
   state: DealerSignalsState | null | undefined,
   lang: ClientReportLang,
-  translated?: Partial<Record<DealerSignalKind, string>> | null,
+  translated?: DealerSignalTrMap | null,
 ): DealerSignalPdfRow[] {
   if (!state || state.enabled !== true) return [];
-  const seen = new Set<DealerSignalKind>();
   const out: DealerSignalPdfRow[] = [];
+  const row = (item: DealerSignalItem): DealerSignalPdfRow => {
+    const key = dealerSignalItemKey(item);
+    const tone = dealerSignalTone(item);
+    return {
+      key,
+      kind: item.kind,
+      title: dealerSignalTitle(item, lang, translated?.[dealerSignalTitleSlot(key)]),
+      text: dealerSignalText(item, lang, translated?.[key]),
+      alert: tone === "red",
+      tone,
+    };
+  };
   for (const kind of DEALER_SIGNAL_KINDS) {
     const item = state.items.find((i) => i.kind === kind && i.checked);
-    if (!item || seen.has(kind)) continue;
-    seen.add(kind);
-    const tone = dealerSignalTone(item);
-    out.push({ kind, title: dealerSignalTitle(item, lang), text: dealerSignalText(item, lang, translated?.[kind]), alert: tone === "red", tone });
+    if (item) out.push(row(item));
+  }
+  // Brīvie ieraksti (Nils 01.12): tikai ar derīgu admina nosaukumu (bez cipariem / avotiem).
+  for (const item of state.items) {
+    if (item.kind !== DEALER_SIGNAL_CUSTOM_KIND || !item.checked || !dealerSignalCustomTitle(item)) continue;
+    out.push(row(item));
   }
   return out;
 }
@@ -743,11 +926,11 @@ export const DEALER_SIGNALS_NO_DATA_INTRO: L4 = {
 export function dealerSignalsMessageBlock(
   state: DealerSignalsState | null | undefined,
   lang: ClientReportLang,
-  translated?: Partial<Record<DealerSignalKind, string>> | null,
+  translated?: DealerSignalTrMap | null,
 ): string {
   const rows = dealerSignalsPdfRows(state, lang, translated);
   if (rows.length === 0) return "";
-  return [DEALER_SIGNALS_NO_DATA_INTRO[lang], ...rows.map((r) => `- ${r.title}: ${r.text}`)].join("\n");
+  return [DEALER_SIGNALS_NO_DATA_INTRO[lang], ...rows.map((r) => (r.text ? `- ${r.title}: ${r.text}` : `- ${r.title}`))].join("\n");
 }
 
 /**

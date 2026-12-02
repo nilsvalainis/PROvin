@@ -161,7 +161,7 @@ RESTRAINT (mandatory — every comment window; see RESTRAINED EXPERT VOICE above
 
 DATA FORENSICS (mileage, incidents, source comments, summary — when timeline data exists):
 - Do not blindly copy dates/km. Correlate across sources and flag hidden gaps or contradictions.
-- Odometer: check chronological km across sources. Follow ODOMETER DROP above (drop = odometra manipulācija).
+- Odometer: check chronological km across sources. Follow ODOMETER DROP above (drop = odometra manipulācija; small drop between different countries’ registries marked in the facts = „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”).
 - If the user prompt contains a deterministic mileage brief (temps / avotu neatkarība / odometra robežas), those numbers are calculated facts. Copy them. Do not re-derive. An arithmetic ceiling is not a claim.
 - Align repairs, TA, ownership changes, and registration gaps with mileage and incident timelines.
 - For incidents: cross-check all accident records (AutoDNA, CarVertical, LTAB, other) against km and ownership periods.
@@ -400,7 +400,7 @@ Satura prasības (OBLIGĀTI sintezē no VISIEM avotiem, ne tikai no vienas sada�
 - **Nobraukums / neatbilstības / datu trūkums** — konkrēti, ko mērīt/vaicāt klātienē (nevis atkārtot visu nobraukuma komentāru).
 - **Negadījumi / krāsojums / zaudējumi** - tikai klātienes soļi (šuves, stikli, paneļi). Negadījuma datums, summa un zonas paliek TIKAI negadījumu laukā; šeit viens teikums ar atsauci, ne pārstāsts.
 - **CSDD TA / defekti / īpašniecība** — klātienes sarakstā tikai atkārtoti VAI joprojām aktuāli aizrādījumi. Novērsti ~2+ gadus veci punkti, kuru nākamā/aiznākamā TA vairs nerāda, NAV jāmeklē klātienē. Izņēmums: rūsa/korozija un cietās daļiņas / dūmainība — paliek uzmanības punkts arī vēlāk.
-- **Ziemas sāls / rūsa** — ja kontekstā ir bloks ar Statuss: OBLIGĀTI, viena sadaļa ar vietām no brīfa (arkas zem oderēm, sliekšņu apakšas, apakšdaļa). Bagāžnieka vāka malu ap numura zīmes apgaismojumu nosauc TIKAI ja brīfs saka „Bagāžnieka vāks: tērauds”. Daudziem modeļiem vāks ir plastmasa vai stiklašķiedra - rūsa tur neaug. Svaiga TA un cinkojums to neatceļ. Neizdomā, ka rūsa jau ir. Nosauc tikai brīfa valstis (var būt arī Zviedrija, Somija, Dānija, Austrija, Polija, Vācijas lejasdaļa, Austrumvācija).
+- **Ziemas sāls / rūsa** — ja kontekstā ir bloks ar Statuss: OBLIGĀTI, viena sadaļa ar vietām no brīfa (arkas zem oderēm, sliekšņu apakšas, apakšdaļa). Bagāžnieka vāka malu ap numura zīmes apgaismojumu nosauc TIKAI ja brīfs saka „Bagāžnieka vāks: tērauds”. Daudziem modeļiem vāks ir plastmasa vai stiklašķiedra - rūsa tur neaug. Svaiga TA un cinkojums to neatceļ. Neizdomā, ka rūsa jau ir. Valstis nosauc TIKAI no brīfa rindas „Ekspluatācija fiksēta:” - nekad no piemēriem vai „reģiona” vispārinājuma; ja brīfa nav, valstis nesauc. Gadus nosauc tikai no brīfa rindas „Gadi … joslā”.
 - **Itālija / Francija** — ja kontekstā ir bloks ar VIZUĀLA PIESARDZĪBA: īsa piezīme par pārkrāsotiem paneļiem, kosmētiku un plānāku servisa vēsturi; rūsa parasti zemāka. Ja bloka NAV, šīs valstis NENOSAUK.
 - **Jumta lūka / panorāmas lūka** — ja aprīkojumā, sludinājumā vai identifikācijas datos ir lūka: OBLIGĀTI atsevišķa rindkopa par grīdas paklājiem (paceļot), mitrumu / smaku / pelējumu un iespējami cietām jumta lūkas drenāžām. VW grupā, īpaši Volkswagen, tā ir tipiska problēma. Ja lūkas datos nav - šo rindkopu NERAKSTI. Skat. SUNROOF / PANORAMIC ROOF DRAINAGE.
 - **Dīlera / Outvin / serviss** — visām markām: lasi Veiktos darbus un Komentārus. Ja zobsiksna, ķēde, ūdenssūknis vai kārbas eļļa jau fiksēta, NEIEKĻAUJ to kā „jāmaina”. Ķēde pret zobsiksnu tikai pēc šī motora koda. Ja oficiālajā ierakstā >30 000 km vai >24 mēn. bez apkopes — pieņem, ka darbs var būt bijis ārpus dīlera; jālūdz pārdevējam uzrādīt dokumenti, ne jāapgalvo, ka apkope nav bijusi.
@@ -795,8 +795,9 @@ Rezultāts (šī lauka mandāts - atšķirībā no avotu komentāriem):
 - Km, datumus un neatbilstības raksti parastā tekstā - bez * vai **.
 - Salīdzini avotu km līknes un reģistrācijas/īpašniecības/dīlera atskaites punktus; izceļ tikai būtiskas pretrunas
 - Ja dati ir ierobežoti — norādi, ko vēl pārbaudīt; neizdomā faktus
-- Follow ODOMETER DROP: nosauc abus rādījumus, datumus, avotu un starpību km un sauc to par odometra manipulāciju; vainīgo nenosauc.
+- Follow ODOMETER DROP: nosauc abus rādījumus, datumus, avotu un starpību km un sauc to par odometra manipulāciju; vainīgo nenosauc. Neliels kritums starp dažādu valstu reģistriem (atzīme faktu lapā) - „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”, ne „norāda uz manipulāciju”.
 - Ja kontekstā ir nobraukuma forenzikas brief: lieto tos ciparus; ja temps UN tukšums abi nav ticami, saki, ka līdz galam izskaidrot nevaram, un dod interpretācijas, ne vienu galīgu vērtējumu
+- Ja KANONISKAJOS FAKTOS ir „Odometra korekcija (deterministisks aprēķins)” (pierādīta manipulācija > 20 000 km): tās klienta tekstu ieliec burtiski kā atsevišķu rindkopu uzreiz pēc krituma teikuma; tas aizstāj forenzikas brief „manipulācijas apjoma robežu” (to neraksti otrreiz). Pierādāmo un aprēķināto daļu nejauc; pie aprēķinātās vienmēr „Tā ir datu interpretācija, nevis pierādījums.” Bez šī bloka korekciju un aplēsto faktisko nobraukumu pats nerēķini
 - Bez virsraksta un bez meta-komentāriem par AI
 - GARUMS: šis ir vienīgais lauks pilnai nobraukuma sintēzei, tāpēc drīkst būt nedaudz plašāks par avota komentāru — tipiski **3–5 rindkopas**, ne eseja`,
 );

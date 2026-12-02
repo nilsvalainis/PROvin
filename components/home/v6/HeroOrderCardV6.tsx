@@ -16,7 +16,7 @@ import {
   TP5_MOBILE_CHECKOUT_PLAN,
   type Tp5MobileServiceId,
 } from "@/lib/test-pricing-5-mobile";
-import { PromoOmnibusLine, PromoPrice, useBlackFridayPlanPrice, usePromoText } from "@/components/promo/BlackFridayPromo";
+import { PromoOmnibusLine, PromoPrice, useBlackFridayBrandedPrice, usePromoText } from "@/components/promo/BlackFridayPromo";
 import {
   BlackFridayHeroOmnibusB,
   BlackFridayHeroPriceB,
@@ -85,6 +85,11 @@ type Props = {
   onVinChange: (value: string) => void;
   onListingUrlChange: (value: string) => void;
   onSubmit: () => void;
+  /**
+   * Dīlera datu piezīme pēc VIN (Nils 02.12): «weak» - mierīgs brīdinājums (apmaksu nebloķē),
+   * «blocked» - markas dati nav pieejami (poga atslēgta, piedāvā PROVIN auditu).
+   */
+  dealerNotice?: { kind: "weak" | "blocked"; text: string; switchLabel?: string } | null;
 };
 
 export function HeroOrderCardV6({
@@ -99,6 +104,7 @@ export function HeroOrderCardV6({
   onVinChange,
   onListingUrlChange,
   onSubmit,
+  dealerNotice = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
@@ -134,7 +140,8 @@ export function HeroOrderCardV6({
   const service = getTp5MobileService(activeId, locale);
   const sample = SAMPLE_BY_ID[activeId] ?? null;
   /** Black Friday (tikai dīlera dati): izcelšana, lente, spilgtāka zaļā, bez «JAUNUMS». */
-  const bfDealer = useBlackFridayPlanPrice("dealer");
+  /** Tikai BF zīmola izcelšanai; cena/Omnibus nāk no BlackFridayHero*B (arī vienkāršai akcijai). */
+  const bfDealer = useBlackFridayBrandedPrice("dealer");
   /** Poga (arī telefonā) ar akcijas cenu, ja Black Friday aktīvs. */
   const ctaLabel = usePromoText(TP5_MOBILE_CHECKOUT_PLAN[activeId], getTp5MobileCtaLabel(service, false));
   const fast = activeId === "dealer" || activeId === "mini";
@@ -240,6 +247,22 @@ export function HeroOrderCardV6({
               {errors.vin}
             </p>
           ) : null}
+          {activeId === "dealer" && dealerNotice ? (
+            dealerNotice.kind === "blocked" ? (
+              <div className={styles.dealerNoteBlocked} role="alert" data-dealer-notice="blocked">
+                <p>{dealerNotice.text}</p>
+                {dealerNotice.switchLabel ? (
+                  <button type="button" className={styles.dealerNoteBtn} onClick={() => onSelect("audits")}>
+                    {dealerNotice.switchLabel}
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <p className={styles.dealerNote} data-dealer-notice="weak">
+                {dealerNotice.text}
+              </p>
+            )
+          ) : null}
           {service.hideListingUrl ? null : (
             <>
               <label className={styles.field}>
@@ -316,7 +339,12 @@ export function HeroOrderCardV6({
             </p>
           ) : null}
           <div className={`${tp5Styles.ctaWrap} ${styles.cta}`}>
-            <button type="button" className={tp5Styles.liquidCta} onClick={onSubmit} disabled={loading}>
+            <button
+              type="button"
+              className={tp5Styles.liquidCta}
+              onClick={onSubmit}
+              disabled={loading || (activeId === "dealer" && dealerNotice?.kind === "blocked")}
+            >
               <span className={tp5Styles.liquidCtaShimmer} aria-hidden />
               <span className={tp5Styles.liquidCtaLabel}>{ctaLabel}</span>
             </button>

@@ -71,6 +71,11 @@ export type DealerSendMessageInput = {
    * tāpēc signāli ir pašā ziņā (Nils 28.11).
    */
   signalsBlock?: string | null;
+  /**
+   * Tikai «Datu nav (atmaksa)»: auto jauns iegādāts Latvijā (CSDD, `isDealerNewInLatvia`) - ziņā īss teikums,
+   * ka vietējo dīleru ieraksti datubāzē nav pieejami (Nils 02.12).
+   */
+  newInLatvia?: boolean;
 };
 
 function tidy(text: string): string {
@@ -97,6 +102,7 @@ export function buildDealerSendVars(input: DealerSendMessageInput): Record<strin
     kopa: offer ? formatEurFromCents(offer.targetCents) : "",
     maksajuma_saite: offer?.url ?? "",
     atsauksmes_saite: ready && input.review ? GOOGLE_REVIEW_URL : "",
+    jauns_lv: input.situation === "no_data" && input.newInLatvia === true ? "1" : "",
   };
 }
 

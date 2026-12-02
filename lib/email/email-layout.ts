@@ -14,6 +14,9 @@ import {
   CLIENT_EMAIL_CONTACT_SITE_LABEL,
   CLIENT_EMAIL_CONTACT_SITE_URL,
   CLIENT_EMAIL_CONTACT_VARIANT,
+  CLIENT_EMAIL_CONTRACT_LINK_LABELS,
+  CLIENT_EMAIL_CONTRACT_NOTE,
+  clientEmailContractLinks,
   type ClientEmailContactVariant,
 } from "@/lib/email/client-email-contact";
 
@@ -324,6 +327,13 @@ export function emailFooterRows(b2b: boolean, variant: ClientEmailContactVariant
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="${lineStyle}">${items.join(" · ")}</p></td></tr>`;
 }
 
+/** Maza pelēka rinda zem kartītes: līguma apstiprinājums + saites (bez personas datiem). */
+export function emailContractNoteHtml(lang: ClientReportLang): string {
+  const links = clientEmailContractLinks(lang);
+  const labels = CLIENT_EMAIL_CONTRACT_LINK_LABELS[lang];
+  return `\n<p class="c-mut" data-contract-note="1" style="margin:18px auto 0;max-width:560px;font-family:${F};font-size:11px;line-height:17px;color:${C.mut};text-align:center;">${escHtml(CLIENT_EMAIL_CONTRACT_NOTE[lang])} ${footerLink(links.terms, escHtml(labels.terms))} · ${footerLink(links.privacy, escHtml(labels.privacy))}</p>`;
+}
+
 /**
  * Pilns HTML dokuments: fons → kartīte (max 600 px) → «Šis e-pasts nosūtīts automātiski.».
  * `rows` - <tr> rindas kartītes iekšienē (bez galvenes un kājenes - tās pieliek šeit).
@@ -339,6 +349,8 @@ export function emailDocument(opts: {
   darkMode?: boolean;
   /** Tekstu apstiprināja un sūta cilvēks (piem. atmaksas logs) - bez «nosūtīts automātiski». */
   humanSent?: boolean;
+  /** Līguma apstiprinājums kājenē + noteikumu / privātuma saites (checkout `withdrawal_waiver_ack`, Nils 02.12). */
+  contractNote?: boolean;
 }): string {
   const dark = opts.darkMode !== false;
   const lang = opts.lang ?? "lv";
@@ -374,7 +386,7 @@ ${preheader}<table ${TABLE} width="100%" class="c-bg" bgcolor="${C.bg}" style="b
 ${emailHeaderRow(b2b)}
 ${opts.rows}
 ${opts.omitContacts ? `<tr><td style="padding:0 0 28px;"></td></tr>` : emailFooterRows(b2b)}
-</table>
+</table>${opts.contractNote ? emailContractNoteHtml(lang) : ""}
 ${
     opts.humanSent
       ? ""

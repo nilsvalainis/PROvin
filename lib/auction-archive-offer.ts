@@ -778,7 +778,7 @@ export const AUCTION_ARCHIVE_COPY: Record<AppLocale, AuctionArchiveCopy> = {
     thanksArchiveTitle: "Paldies - izvēle saņemta",
     thanksArchiveBody: "Izsoļu arhīvu sagatavosim un nosūtīsim uz Jūsu e-pastu 24 stundu laikā. Piemaksa nav jāveic.",
     thanksRefundTitle: "Atmaksa pieteikta",
-    thanksRefundBody: (a) => `${a} atgriezīsim uz karti 1 darba dienas laikā. Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.`,
+    thanksRefundBody: (a) => `${a} atgriezīsim uz karti 1 darba dienas laikā. Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.`,
     change: "Mainīt izvēli",
     changeHintArchive: "Izvēli var mainīt, kamēr PDF nav nosūtīts.",
     changeHintRefund: "Izvēli var mainīt, kamēr atmaksa nav veikta.",

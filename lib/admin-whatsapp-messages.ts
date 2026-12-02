@@ -10,6 +10,7 @@ import {
 import { resolveMessageSync } from "@/lib/messages/resolve-message";
 import { buildWaReportReadyVars, reportReadyVinVar, waReportReadyTemplateId } from "@/lib/messages/template-vars";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
+import { DEALER_DATA_SOURCE_NOTE_SHORT } from "@/lib/dealer-data-source-note";
 
 /** „ (VIN WDC…)” vai tukšs, ja VIN nav derīgs. */
 function vinSuffix(vin?: string | null): string {
@@ -44,7 +45,7 @@ export function whatsappPrefillReportReady(
   const parts: string[] = ["Labdien!", ""];
   const v = vinSuffix(opts.vin);
   if (opts.kind === "dealer") {
-    parts.push(`Jūsu pasūtītie oficiālā dīlera dati${v} ir gatavi.`);
+    parts.push(`Jūsu pasūtītie oficiālā dīlera dati${v} ir gatavi.`, "", DEALER_DATA_SOURCE_NOTE_SHORT.lv);
   } else if (opts.kind === "mini") {
     parts.push(`Jūsu PROVIN MINI atskaite${v} ir gatava.`);
   } else {
@@ -101,9 +102,11 @@ export function whatsappPrefillDealerNoDataRefunded(
 
 Pārbaudījām Jūsu auto${vinSuffix(vin)}. Diemžēl oficiālā dīlera dati par to nav pieejami.
 
-Atmaksājām ${amount} pilnā apmērā uz karti, ar kuru maksājāt.
+${DEALER_DATA_SOURCE_NOTE_SHORT.lv}
 
-Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.
+Maksājums (${amount}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.
+
+Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
 
 Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.
 
@@ -122,9 +125,11 @@ export function whatsappPrefillDealerPaymentCancelled(vin?: string | null, templ
 
   return `Labdien!
 
-Atcēlām Jūsu oficiālā dīlera datu pasūtījumu${vinSuffix(vin)} un atmaksājām visu summu.
+Jūsu oficiālā dīlera datu pasūtījums${vinSuffix(vin)} ir atcelts, un maksājums ir atmaksāts pilnā apmērā.
 
-Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.
+Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
+
+${DEALER_DATA_SOURCE_NOTE_SHORT.lv}
 
 Ja vēlaties pasūtīt atkārtoti, rakstiet šeit.
 

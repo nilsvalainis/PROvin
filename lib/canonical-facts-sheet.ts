@@ -23,6 +23,11 @@ import { collectEngineOilChangeRows, formatOilStepRangeShortLv } from "@/lib/oil
 import { computeReportIncidentCount, collectDamageEvidence, type DamageEvidence } from "@/lib/damage-evidence";
 import { computeProvinAlertBannersFromWorkspace } from "@/lib/provin-alert-banners";
 import { classifyOdometerAnomalies, resolveLatestConfirmedMileage } from "@/lib/odometer-anomaly-classify";
+import {
+  computeOdometerCorrection,
+  formatOdometerCorrectionFactLines,
+  type OdometerCorrection,
+} from "@/lib/odometer-correction-estimate";
 import { pdfTopOdometerSourceName } from "@/lib/pdf-report-top";
 import {
   ODOMETER_REPLACEMENT_RE,
@@ -153,6 +158,24 @@ export const IMPLAUSIBLE_READING_LINE_PREFIX =
 export const LARGE_ODOMETER_DROP_KM = 5000;
 
 /**
+ * 01.12 (Nils, #20): kritums starp dažādu valstu reģistriem līdz šim slieksnim nav pietiekams pierādījums
+ * manipulācijai - valstu reģistri fiksē rādījumus atšķirīgi (datums, noapaļošana, km/jūdzes, ievades kļūdas).
+ */
+export const CROSS_COUNTRY_CAUTIOUS_DROP_MAX_KM = 10_000;
+export const CROSS_COUNTRY_CAUTIOUS_DROP_MARKER = "starp dažādu valstu reģistriem, neliels";
+
+function normCountry(c: string | undefined): string {
+  return (c ?? "").trim().toLowerCase();
+}
+
+/** Kritums starp dažādu valstu reģistriem, mazāks par slieksni - piesardzīgs formulējums. */
+export function isCrossCountryCautiousDrop(b: Pick<OdometerRollbackBound, "fromCountry" | "toCountry" | "minDropKm">): boolean {
+  const from = normCountry(b.fromCountry);
+  const to = normCountry(b.toCountry);
+  return Boolean(from && to && from !== to) && b.minDropKm > 0 && b.minDropKm < CROSS_COUNTRY_CAUTIOUS_DROP_MAX_KM;
+}
+
+/**
  * Tikai reāli CarVertical nobraukuma brīdinājumi ("Konstatēts potenciāla nobraukuma samazināšana",
  * "varētu būt viltots nobraukums", "odometer rollback"). NE vārds "odometr" pats par sevi: CV PDF
  * šablonā vienmēr ir "Odometra rādījumu ieraksti" / "...sakrīt ar automašīnas odometrā fiksēto rādījumu".
@@ -264,6 +287,11 @@ export type CanonicalFacts = {
   odometerAnomaly: boolean;
   carverticalMileageWarning: boolean;
   maxRollbackDropKm: number;
+  /**
+   * 02.12 (Nils): pierādītai manipulācijai > 20 000 km - pierādāmā + aprēķinātā odometra korekcija un aplēstais
+   * faktiskais nobraukums (deterministisks; AI skaitļus nepārrēķina). `null`, ja nav.
+   */
+  odometerCorrection?: OdometerCorrection | null;
   incidents: UnifiedIncidentRow[];
   /** Negadījumu skaits, ko rāda atskaites kopsavilkuma kartīte (apvienoti notikumi, ne avotu rindas). */
   reportIncidentCount: number;
@@ -506,7 +534,9 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     tableClasses.some((c) => c.class === "rollback" && (c.fromKm === b.fromKm || c.toKm === b.toKm));
   const tableTypo = (b: OdometerRollbackBound) =>
     tableClasses.some((c) => c.class === "typo_outlier" && c.toKm === b.toKm);
-  const rollbacks = allDrops.filter((b) => isRealOdometerDrop(b) && tableRollback(b));
+  const rollbacks = allDrops
+    .filter((b) => isRealOdometerDrop(b) && tableRollback(b))
+    .map((b) => (isCrossCountryCautiousDrop(b) ? { ...b, crossCountryCautious: true } : b));
   const suspectedOrListing = [
     ...allDrops.filter((b) => !isRealOdometerDrop(b) && b.suspect).map((b) => b.suspect!),
     ...allDrops
@@ -649,6 +679,17 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     odometerAnomaly,
     carverticalMileageWarning,
     maxRollbackDropKm: rollbacks.reduce((m, r) => Math.max(m, r.minDropKm), 0),
+    // 02.12 (Nils): tikai faktu lapas „Kritums” (tabulas `rollback` + forenzikas īsts kritums), ne ievades kļūda.
+    odometerCorrection: rollbacks.some((b) => !b.crossCountryCautious)
+      ? computeOdometerCorrection(mileageRows, {
+          isConfirmedDrop: (c) =>
+            rollbacks.some((b) => !b.crossCountryCautious && (b.toKm === c.toKm || b.fromKm === c.fromKm)),
+          latest:
+            lastConfirmed && latestKm != null
+              ? { date: lastConfirmed.date, km: latestKm, source: lastConfirmed.sourceLabel }
+              : null,
+        })
+      : null,
     incidents,
     damageEvidence: collectDamageEvidence(blocks),
     ltabNoClaims: ltabNoClaimsConfirmed(blocks.ltab),
@@ -797,7 +838,11 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
   } else {
     for (const b of facts.rollbacks) {
       lines.push(
-        `- Kritums: ${b.fromDate} ${formatForensicsInt(b.fromKm)} km${dropPointOrigin(b.fromSource, b.fromCountry)} → ${b.toDate} ${formatForensicsInt(b.toKm)} km${dropPointOrigin(b.toSource, b.toCountry)}; minimums ${formatForensicsInt(b.minDropKm)} km${b.maxDropKm != null ? `, robeža ~${formatForensicsInt(b.maxDropKm)} km` : ""}`,
+        `- Kritums: ${b.fromDate} ${formatForensicsInt(b.fromKm)} km${dropPointOrigin(b.fromSource, b.fromCountry)} → ${b.toDate} ${formatForensicsInt(b.toKm)} km${dropPointOrigin(b.toSource, b.toCountry)}; minimums ${formatForensicsInt(b.minDropKm)} km${b.maxDropKm != null ? `, robeža ~${formatForensicsInt(b.maxDropKm)} km` : ""}${
+          b.crossCountryCautious
+            ? `; ${CROSS_COUNTRY_CAUTIOUS_DROP_MARKER}: raksti „iespējama odometra korekcija vai datu neatbilstība starp reģistriem - jāpārbauda”, NE „norāda uz manipulāciju”`
+            : ""
+        }`,
       );
     }
     if (facts.maxRollbackDropKm >= LARGE_ODOMETER_DROP_KM) {
@@ -805,6 +850,7 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
         `- Liels kritums (${formatForensicsInt(facts.maxRollbackDropKm)} km): aizliegts mīkstināt ar „nelielas nobīdes”.`,
       );
     }
+    if (facts.odometerCorrection) lines.push(...formatOdometerCorrectionFactLines(facts.odometerCorrection));
   }
 
   for (const e of facts.suspectedEntryErrors) {

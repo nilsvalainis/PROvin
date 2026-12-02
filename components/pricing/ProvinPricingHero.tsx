@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -29,8 +29,14 @@ import { parseHeroPlanParam } from "@/lib/home-hero-plan";
 import { publicOrderVinFromQuery, PUBLIC_ORDER_VIN_QUERY } from "@/lib/public-order-vin-prefill";
 import { HERO_PREFILL_EVENT, type HeroPrefillDetail } from "@/lib/hero-prefill";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
-import { useBlackFridayPlanPrice } from "@/components/promo/BlackFridayPromo";
+import { useBlackFridayBrandedPrice } from "@/components/promo/BlackFridayPromo";
 import { BF_SELECT_DEALER_EVENT, focusHeroVinField } from "@/lib/promo/black-friday-hero";
+import {
+  dealerCheckoutPrecheck,
+  dealerSwitchToAuditLabel,
+  dealerUnavailableClientText,
+  dealerWeakCoverageClientText,
+} from "@/lib/dealer-data-availability";
 
 /**
  * `useSearchParams` atsevišķā Suspense bērnā: citādi statiskajā renderā viss hero (ar H1 un
@@ -105,7 +111,8 @@ export function ProvinPricingHero({
     }
   }, []);
   /** Black Friday (dīlera dati): kamēr akcija aktīva, noklusēti izvēlēti dīlera dati. */
-  const bfDealer = useBlackFridayPlanPrice("dealer");
+  /** Tikai BF zīmola akcijā dīlera dati izvēlēti noklusēti (19,99 akcijā - nē). */
+  const bfDealer = useBlackFridayBrandedPrice("dealer");
   const bfActive = Boolean(bfDealer);
   useEffect(() => {
     if (userChose.current) return;
@@ -138,6 +145,20 @@ export function ProvinPricingHero({
   const heroCopy = getTp5HeroCopy(locale, activeId);
   const isDealer = activeId === "dealer";
   const v6 = getHomeV6HeroCopy(locale);
+  /** Nils 02.12: dīlera datu pārbaude pēc VIN (Volvo - nepārdod; vājas markas/gadi - mierīgs brīdinājums). */
+  const dealerPrecheck = useMemo(() => dealerCheckoutPrecheck(vin), [vin]);
+  const dealerNotice = useMemo(() => {
+    if (!dealerPrecheck) return null;
+    if (dealerPrecheck.kind === "unavailable") {
+      return {
+        kind: "blocked" as const,
+        text: dealerUnavailableClientText(dealerPrecheck.make, locale),
+        switchLabel: dealerSwitchToAuditLabel(locale),
+      };
+    }
+    if (dealerPrecheck.kind === "weak") return { kind: "weak" as const, text: dealerWeakCoverageClientText(locale) };
+    return null;
+  }, [dealerPrecheck, locale]);
 
   const cancelled = searchParams.get("atcelts") === "1";
 
@@ -252,6 +273,10 @@ export function ProvinPricingHero({
         return;
       }
       setErrors({});
+      if (serviceId === "dealer" && dealerPrecheck?.kind === "unavailable") {
+        setGlobalError(dealerUnavailableClientText(dealerPrecheck.make, locale));
+        return;
+      }
       if (serviceId !== "mini") {
         setEmailConfirmPlan(TP5_MOBILE_CHECKOUT_PLAN[serviceId]);
         return;
@@ -261,7 +286,7 @@ export function ProvinPricingHero({
       setLoading(false);
       setMiniConfirm(variant);
     },
-    [listingUrl, locale, lookupMiniConfirmVariant, vin],
+    [dealerPrecheck, listingUrl, locale, lookupMiniConfirmVariant, vin],
   );
 
   const submitCheckoutForActive = useCallback(() => {
@@ -270,6 +295,7 @@ export function ProvinPricingHero({
 
   const selectService = useCallback((id: Tp5MobileServiceId) => {
     userChose.current = true;
+    setGlobalError(null);
     setActiveId(id);
     setPicked(true);
   }, []);
@@ -359,6 +385,7 @@ export function ProvinPricingHero({
               onVinChange={setVin}
               onListingUrlChange={setListingUrl}
               onSubmit={submitCheckoutForActive}
+              dealerNotice={dealerNotice}
             />
             <div className={heroStyles.pills}>
               <PillLink href={HERO_SAMPLE_TARGET[activeId] ?? HERO_SAMPLE_TARGET.audits!} className={`${heroStyles.pill} ${heroStyles.pillSample}`}>

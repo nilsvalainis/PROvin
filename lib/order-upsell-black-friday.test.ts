@@ -119,4 +119,13 @@ describe("Black Friday dīlera dati -> AUDITS piemaksa 79,99 €", () => {
     ]);
     expect(o).toMatchObject({ targetCents: 9748, badge: "Piepirkums 17,49 € + 79,99 €" });
   });
+
+  it("19,99 akcija (promo=dealer1999): standarta piemaksa 99,99 - 19,99 = 80,00 €, nevis BF 79,99", () => {
+    const created = Math.floor(Date.parse("2026-12-05T10:00:00Z") / 1000);
+    expect(dealerToAuditPricing({ priorCents: 1999, promo: "dealer1999", createdUnix: created })).toEqual({
+      priorCents: 1999,
+      chargeCents: 8000,
+      targetCents: 9999,
+    });
+  });
 });

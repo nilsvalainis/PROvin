@@ -1,3 +1,4 @@
+import { DEALER_DATA_SOURCE_NOTE_SHORT } from "@/lib/dealer-data-source-note";
 import {
   isPlausibleListingUrl,
   vinOrPlateErrorMessage,
@@ -61,11 +62,12 @@ const TP5_MINI_CHECKOUT_NOTE = {
   ru: "PROVIN MINI рассчитан на автомобили, которые эксплуатировались в Латвии, и не включает платную проверку международных баз. Для остальных машин выберите PROVIN AUDITS.",
 } as const;
 
+/** Nils 02.12: + datu avota skaidrojums (īsā forma, `lib/dealer-data-source-note.ts`). */
 const TP5_DEALER_CHECKOUT_NOTE = {
-  lv: "Oficiālā dīlera servisa vēsture. Ja dati nav pieejami, 100% naudas atmaksa.",
-  en: "Official dealer service history. 100% refund if no data is available.",
-  de: "Servicehistorie des offiziellen Händlers. 100 % Rückerstattung, wenn keine Daten vorliegen.",
-  ru: "Сервисная история официального дилера. 100 % возврат, если данных нет.",
+  lv: `Oficiālā dīlera servisa vēsture. ${DEALER_DATA_SOURCE_NOTE_SHORT.lv} Ja dati nav pieejami, 100% naudas atmaksa.`,
+  en: `Official dealer service history. ${DEALER_DATA_SOURCE_NOTE_SHORT.en} 100% refund if no data is available.`,
+  de: `Servicehistorie des offiziellen Händlers. ${DEALER_DATA_SOURCE_NOTE_SHORT.de} 100 % Rückerstattung, wenn keine Daten vorliegen.`,
+  ru: `Сервисная история официального дилера. ${DEALER_DATA_SOURCE_NOTE_SHORT.ru} 100 % возврат, если данных нет.`,
 } as const;
 
 const TP5_KOREA_USA_CHECKOUT_NOTE = {

@@ -1,6 +1,12 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { REVIEW_ASK_COPY } from "@/lib/review-ask";
 import { AUDITS_SEND_LOCALIZED } from "@/lib/messages/audits-send-template-defs";
+import {
+  DEALER_DATA_SOURCE_NOTE,
+  DEALER_DATA_SOURCE_NOTE_SHORT,
+  DEALER_NEW_IN_LATVIA_NOTE,
+  DEALER_NEW_IN_LATVIA_NOTE_SHORT,
+} from "@/lib/dealer-data-source-note";
 
 /**
  * Klientu e-pastu / WhatsApp šablonu tulkojumi EN / RU / DE (Nils 25.11: «nav tulkojumi, pārbaudi visas valodas»).
@@ -32,6 +38,8 @@ const DEALER_READY_EMAIL: Record<ForeignLang, LocalizedTemplate> = {
       "",
       "The official dealer data you ordered{{#vin}} for the vehicle with VIN {{vin}}{{/vin}} is ready - the PDF is attached.",
       "",
+      DEALER_DATA_SOURCE_NOTE.en,
+      "",
       "{{#maksajuma_saite}}",
       "Dealer data only shows what has been recorded at official service centres. If you are considering buying this car, we recommend the full PROVIN AUDIT. Within the same order we will add:",
       "- accident and mileage history from several European databases;",
@@ -45,7 +53,7 @@ const DEALER_READY_EMAIL: Record<ForeignLang, LocalizedTemplate> = {
       "Pay: {{maksajuma_saite}} (the link is valid for 30 days)",
       "",
       "{{/maksajuma_saite}}",
-      "If you have any questions, simply reply to this email.",
+      "If you have questions or notice a mistake, write to us - just reply to this email.",
       "",
       "{{#atsauksmes_saite}}",
       "If our work was useful to you, we would be grateful for a short Google review: {{atsauksmes_saite}}",
@@ -61,6 +69,8 @@ const DEALER_READY_EMAIL: Record<ForeignLang, LocalizedTemplate> = {
       "",
       "Заказанные Вами официальные данные дилера{{#vin}} по автомобилю с VIN {{vin}}{{/vin}} готовы - PDF во вложении.",
       "",
+      DEALER_DATA_SOURCE_NOTE.ru,
+      "",
       "{{#maksajuma_saite}}",
       "Данные дилера показывают только то, что зарегистрировано в официальных сервисах. Если Вы рассматриваете покупку этого автомобиля, рекомендуем полный PROVIN AUDIT. В рамках того же заказа мы добавим:",
       "- историю ДТП и пробега из нескольких европейских баз данных;",
@@ -74,7 +84,7 @@ const DEALER_READY_EMAIL: Record<ForeignLang, LocalizedTemplate> = {
       "Оплатить: {{maksajuma_saite}} (ссылка действительна 30 дней)",
       "",
       "{{/maksajuma_saite}}",
-      "Если у Вас есть вопросы, просто ответьте на это письмо.",
+      "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
       "",
       "{{#atsauksmes_saite}}",
       "Если наша работа была Вам полезна, будем благодарны за короткий отзыв в Google: {{atsauksmes_saite}}",
@@ -90,6 +100,8 @@ const DEALER_READY_EMAIL: Record<ForeignLang, LocalizedTemplate> = {
       "",
       "die von Ihnen bestellten offiziellen Händlerdaten{{#vin}} für das Fahrzeug mit der FIN {{vin}}{{/vin}} sind fertig - das PDF finden Sie im Anhang.",
       "",
+      DEALER_DATA_SOURCE_NOTE.de,
+      "",
       "{{#maksajuma_saite}}",
       "Händlerdaten zeigen nur, was in offiziellen Werkstätten erfasst wurde. Wenn Sie den Kauf dieses Fahrzeugs in Betracht ziehen, empfehlen wir das vollständige PROVIN AUDIT. Im Rahmen derselben Bestellung ergänzen wir:",
       "- die Unfall- und Kilometerstandshistorie aus mehreren europäischen Datenbanken;",
@@ -103,7 +115,7 @@ const DEALER_READY_EMAIL: Record<ForeignLang, LocalizedTemplate> = {
       "Bezahlen: {{maksajuma_saite}} (der Link ist 30 Tage gültig)",
       "",
       "{{/maksajuma_saite}}",
-      "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+      "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
       "",
       "{{#atsauksmes_saite}}",
       "Wenn Ihnen unsere Arbeit geholfen hat, wären wir für eine kurze Google-Bewertung dankbar: {{atsauksmes_saite}}",
@@ -120,6 +132,8 @@ const DEALER_READY_WA: Record<ForeignLang, LocalizedTemplate> = {
       "Hello,",
       "",
       "The official dealer data you ordered{{#vin}} for the vehicle with VIN {{vin}}{{/vin}} is ready - we are attaching the PDF below.",
+      "",
+      DEALER_DATA_SOURCE_NOTE_SHORT.en,
       "",
       "{{#maksajuma_saite}}",
       "Dealer data only shows official service records. If you are considering the purchase, within the same order we can prepare the full PROVIN AUDIT - accident and mileage history, auction archives and an analysis of the listing and the risks with recommendations for an in-person inspection.",
@@ -143,6 +157,8 @@ const DEALER_READY_WA: Record<ForeignLang, LocalizedTemplate> = {
       "",
       "Заказанные Вами официальные данные дилера{{#vin}} по автомобилю с VIN {{vin}}{{/vin}} готовы - PDF прикладываем ниже.",
       "",
+      DEALER_DATA_SOURCE_NOTE_SHORT.ru,
+      "",
       "{{#maksajuma_saite}}",
       "Данные дилера показывают только записи официальных сервисов. Если Вы рассматриваете покупку, в рамках того же заказа мы можем подготовить полный PROVIN AUDIT - историю ДТП и пробега, аукционные архивы и анализ объявления и рисков с рекомендациями для личного осмотра.",
       "",
@@ -164,6 +180,8 @@ const DEALER_READY_WA: Record<ForeignLang, LocalizedTemplate> = {
       "Guten Tag,",
       "",
       "die von Ihnen bestellten offiziellen Händlerdaten{{#vin}} für das Fahrzeug mit der FIN {{vin}}{{/vin}} sind fertig - das PDF senden wir Ihnen unten.",
+      "",
+      DEALER_DATA_SOURCE_NOTE_SHORT.de,
       "",
       "{{#maksajuma_saite}}",
       "Händlerdaten zeigen nur die Einträge offizieller Werkstätten. Wenn Sie den Kauf in Betracht ziehen, können wir im Rahmen derselben Bestellung das vollständige PROVIN AUDIT erstellen - Unfall- und Kilometerstandshistorie, Auktionsarchive sowie eine Analyse des Inserats und der Risiken mit Empfehlungen für die Besichtigung vor Ort.",
@@ -220,7 +238,7 @@ const NO_DATA_COPY: Record<
     audits:
       "If you are still planning to buy the car, we recommend the PROVIN AUDIT - accident and mileage history from several European databases, a check of auction archives and an analysis of the listing and the risks.",
     order: "Order: {{audits_saite}}",
-    question: "If you have any questions, simply reply to this email.",
+    question: "If you have questions or notice a mistake, write to us - just reply to this email.",
     waAudits: "If you are still planning to buy the car, we can prepare the full PROVIN AUDIT: {{audits_saite}}",
     waQuestion: "If you have any questions, write here or to info@provin.lv.",
   },
@@ -231,7 +249,7 @@ const NO_DATA_COPY: Record<
     audits:
       "Если Вы ещё только планируете покупку, рекомендуем PROVIN AUDIT - историю ДТП и пробега из нескольких европейских баз данных, проверку аукционных архивов и анализ объявления и рисков.",
     order: "Заказать: {{audits_saite}}",
-    question: "Если у Вас есть вопросы, просто ответьте на это письмо.",
+    question: "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
     waAudits: "Если Вы ещё планируете покупку, мы можем подготовить полный PROVIN AUDIT: {{audits_saite}}",
     waQuestion: "Если у Вас есть вопросы, пишите сюда или на info@provin.lv.",
   },
@@ -242,7 +260,7 @@ const NO_DATA_COPY: Record<
     audits:
       "Wenn Sie den Kauf noch planen, empfehlen wir das PROVIN AUDIT - Unfall- und Kilometerstandshistorie aus mehreren europäischen Datenbanken, eine Prüfung der Auktionsarchive sowie eine Analyse des Inserats und der Risiken.",
     order: "Bestellen: {{audits_saite}}",
-    question: "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+    question: "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
     waAudits: "Wenn Sie den Kauf noch planen, können wir das vollständige PROVIN AUDIT erstellen: {{audits_saite}}",
     waQuestion: "Bei Fragen schreiben Sie bitte hier oder an info@provin.lv.",
   },
@@ -252,10 +270,16 @@ function dealerNoData(lang: ForeignLang, channel: "email" | "whatsapp"): Localiz
   const c = NO_DATA_COPY[lang];
   const r = REFUND_LINES[lang];
   const card = channel === "email" ? r.card : r.card.slice(0, 2);
+  const note =
+    channel === "email"
+      ? `${DEALER_DATA_SOURCE_NOTE[lang]}{{#jauns_lv}} ${DEALER_NEW_IN_LATVIA_NOTE[lang]}{{/jauns_lv}}`
+      : `${DEALER_DATA_SOURCE_NOTE_SHORT[lang]}{{#jauns_lv}} ${DEALER_NEW_IN_LATVIA_NOTE_SHORT[lang]}{{/jauns_lv}}`;
   const body = [
     c.greeting,
     "",
     c.lead,
+    "",
+    note,
     "",
     "{{#karte}}",
     ...card,
@@ -321,6 +345,8 @@ function dealerCancelled(lang: ForeignLang, channel: "email" | "whatsapp"): Loca
     "{{#karte}}",
     c.bank,
     "{{/karte}}",
+    "",
+    channel === "email" ? DEALER_DATA_SOURCE_NOTE[lang] : DEALER_DATA_SOURCE_NOTE_SHORT[lang],
     "",
     channel === "email" ? c.again : c.waAgain,
     "",
@@ -700,7 +726,7 @@ const ARCHIVE: Record<ForeignLang, ArchiveCopy> = {
     total: "Total: {{kopa}}",
     pay: "Pay: {{maksajuma_saite}} (the link is valid for 30 days)",
     payWa: "Additional payment: {{piemaksa}} (total {{kopa}}, already paid {{jau_samaksats}})\nPay: {{maksajuma_saite}}",
-    questions: "If you have any questions, simply reply to this email.",
+    questions: "If you have questions or notice a mistake, write to us - just reply to this email.",
     questionsWa: "If you have any questions, write here or to info@provin.lv.",
     review: "If our work was useful to you, we would be grateful for a short Google review: {{atsauksmes_saite}}",
     reviewWa: "If the data was useful, we would be grateful for a short Google review: {{atsauksmes_saite}}",
@@ -744,7 +770,7 @@ const ARCHIVE: Record<ForeignLang, ArchiveCopy> = {
     total: "Итого: {{kopa}}",
     pay: "Оплатить: {{maksajuma_saite}} (ссылка действительна 30 дней)",
     payWa: "Доплата: {{piemaksa}} (итого {{kopa}}, уже оплачено {{jau_samaksats}})\nОплатить: {{maksajuma_saite}}",
-    questions: "Если у Вас есть вопросы, просто ответьте на это письмо.",
+    questions: "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
     questionsWa: "Если есть вопросы, пишите здесь или на info@provin.lv.",
     review: "Если наша работа была Вам полезна, будем благодарны за короткий отзыв в Google: {{atsauksmes_saite}}",
     reviewWa: "Если данные были полезны, будем благодарны за короткий отзыв в Google: {{atsauksmes_saite}}",
@@ -788,7 +814,7 @@ const ARCHIVE: Record<ForeignLang, ArchiveCopy> = {
     total: "Gesamt: {{kopa}}",
     pay: "Bezahlen: {{maksajuma_saite}} (der Link ist 30 Tage gültig)",
     payWa: "Zuzahlung: {{piemaksa}} (gesamt {{kopa}}, bereits bezahlt {{jau_samaksats}})\nBezahlen: {{maksajuma_saite}}",
-    questions: "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+    questions: "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
     questionsWa: "Bei Fragen schreiben Sie hier oder an info@provin.lv.",
     review: "Wenn Ihnen unsere Arbeit geholfen hat, wären wir für eine kurze Google-Bewertung dankbar: {{atsauksmes_saite}}",
     reviewWa: "Wenn Ihnen die Daten geholfen haben, wären wir für eine kurze Google-Bewertung dankbar: {{atsauksmes_saite}}",

@@ -55,6 +55,7 @@ import {
   type AdminMobileDeadlineTag,
 } from "@/lib/admin-mobile-ds";
 import { postAdminAuditComplete } from "@/lib/admin-audit-complete-client";
+import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
 import {
   ADMIN_ORDERS_DEADLINE_PARAM,
   adminOrdersDeadlineFilterLabel,
@@ -137,6 +138,11 @@ export function adminOrderDayLabel(dayKey: string, nowMs: number): string {
   if (dayKey === yesterday) return `Vakar · ${short}`;
   const thisYear = today.slice(0, 4) === String(y);
   return `${d}. ${LV_MONTHS[m - 1]}${thisYear ? "" : ` ${y}`}`;
+}
+
+/** Termiņa garums rindai: dīlera dati 24 h, pārējie 48 h (Nils 01.12). Piepirkumam rinda jau ir mērķa produkts. */
+function rowDeadlineWindowMs(o: { checkoutLine?: string | null; amountTotal?: number | null }): number {
+  return orderPreparationWindowMs({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal });
 }
 
 /** Stripe atmaksa / strīds: sarkans teksts tajā pašā čipa formā. */
@@ -886,7 +892,7 @@ export function AdminOrdersTable({
           : withMeta.filter((o) => o.auditResultColor === colorFilter);
     const byDeadline =
       deadlineFilter && deadlineNow != null
-        ? filtered.filter((o) => matchesAdminOrdersDeadlineFilter(o, deadlineFilter, deadlineNow))
+        ? filtered.filter((o) => matchesAdminOrdersDeadlineFilter({ ...o, amountTotalCents: o.amountTotal }, deadlineFilter, deadlineNow))
         : filtered;
     const byIngest =
       ingestFilter === "all" ? byDeadline : byDeadline.filter((o) => adminIngestMatchesFilter(o.ingest, ingestFilter));
@@ -976,7 +982,7 @@ export function AdminOrdersTable({
 
   return (
     <>
-      {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš (48 h)». */}
+      {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš» (audits 48 h, dīleris 24 h). */}
       {/* V1: viena slaida rinda - rezultāta segmenti kreisi, papildu vadīklas labi. */}
       <div className="mt-2 hidden items-center gap-2 md:flex">
         {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
@@ -1089,6 +1095,7 @@ export function AdminOrdersTable({
               : formatAdminMobileDeadlineTag(o.deadlineFromUnix ?? o.created, {
                   complete: Boolean(o.auditComplete),
                   nowMs: nowMs ?? undefined,
+                  windowMs: rowDeadlineWindowMs(o),
                 });
           // Klients sarakstā tikai konsultācijām, partneriem un pakām (citiem - auto; klients ir pasūtījumā).
           const subClient =
@@ -1189,6 +1196,7 @@ export function AdminOrdersTable({
                   <AdminAuditDeadlineCell
                     sessionId={o.id}
                     createdUnixSec={o.deadlineFromUnix ?? o.created}
+                    windowMs={rowDeadlineWindowMs(o)}
                     initialComplete={Boolean(o.auditComplete)}
                     onCompleteChange={(complete) => markComplete(o.id, complete)}
                   />
@@ -1261,7 +1269,7 @@ export function AdminOrdersTable({
                         tone={
                           o.fullyReversed
                             ? "neutral"
-                            : adminPhoneDeadlineTone(deadline, o.deadlineFromUnix ?? o.created, nowMs ?? Date.now())
+                            : adminPhoneDeadlineTone(deadline, o.deadlineFromUnix ?? o.created, nowMs ?? Date.now(), rowDeadlineWindowMs(o))
                         }
                       >
                         {phoneDeadlineText(deadline)}
@@ -1352,6 +1360,7 @@ export function AdminOrdersTable({
                   <AdminAuditDeadlineCell
                     sessionId={row.id}
                     createdUnixSec={row.deadlineFromUnix ?? row.created}
+                    windowMs={rowDeadlineWindowMs(row)}
                     initialComplete={Boolean(row.auditComplete)}
                     onCompleteChange={(complete) => markComplete(row.id, complete)}
                   />
@@ -1380,7 +1389,7 @@ export function AdminOrdersTable({
         <table className="w-full min-w-[1100px] text-left text-sm">
           <thead>
             <tr className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#6e6e73]">
-              <th className={`${hug} py-2.5 pl-4 pr-4`}>Termiņš (48 h)</th>
+              <th className={`${hug} py-2.5 pl-4 pr-4`} title="Audits 48 h, dīlera dati 24 h">Termiņš (48 / 24 h)</th>
               <th className="py-2.5 pr-4">Marka, modelis, VIN</th>
               <th className={`${hug} py-2.5 pr-4`}>Rez.</th>
               <th className={`${hug} py-2.5 pr-3 text-right`}>Summa</th>
@@ -1466,6 +1475,7 @@ export function AdminOrdersTable({
                       <AdminAuditDeadlineCell
                         sessionId={o.id}
                         createdUnixSec={o.deadlineFromUnix ?? o.created}
+                        windowMs={rowDeadlineWindowMs(o)}
                         initialComplete={Boolean(o.auditComplete)}
                         onCompleteChange={(complete) => markComplete(o.id, complete)}
                       />

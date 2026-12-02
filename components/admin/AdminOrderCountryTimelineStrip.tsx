@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
+import { ExternalLink } from "lucide-react";
 import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import {
   buildCountryTimelineSegments,
@@ -8,20 +9,110 @@ import {
 } from "@/lib/admin-pro-overview-bars";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
 import { collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timeline";
+import { AdminClipboardButton } from "@/components/admin/AdminClipboardButton";
+import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 
 const SEGMENT_SHADES = ["#1d1d1f", "#48484a", "#6e6e73", "#8e8e93", "#aeaeb2"] as const;
 
-/** Valstu laika josla no jau ievadītajiem avotiem. Tikai attēlošana. */
-export function AdminOrderCountryTimelineStrip({ sourceBlocks }: { sourceBlocks: WorkspaceSourceBlocks }) {
+export type AdminOrderCountryTimelineStripProps = {
+  sourceBlocks: WorkspaceSourceBlocks;
+  /** VIN galvenes rindā (29.11, makets A). Ja nav padots - VIN bloku nerāda. */
+  vin?: string;
+  /** Reģistrācijas numurs no CSDD. */
+  plate?: string;
+  /** Sludinājuma saite (SS.LV poga). */
+  listingHref?: string | null;
+  /** Aizpildījuma progress 0-100. Ja nav padots - progresu nerāda. */
+  progressPct?: number;
+  onVinCopied?: () => void;
+  /** Papildu elementi VIN grupā (WhatsApp ikona, «OK» pēc kopēšanas). */
+  idExtra?: ReactNode;
+};
+
+/** Valstu laika josla no jau ievadītajiem avotiem + VIN / Reģ. nr. / progress galvenē (makets A, 29.11). */
+export function AdminOrderCountryTimelineStrip({
+  sourceBlocks,
+  vin,
+  plate,
+  listingHref,
+  progressPct,
+  onVinCopied,
+  idExtra,
+}: AdminOrderCountryTimelineStripProps) {
   const segments = useMemo(
     () => buildCountryTimelineSegments(buildCountryTimeline(collectWorkspaceCountryTimeline(sourceBlocks))),
     [sourceBlocks],
   );
   const weights = useMemo(() => countryTimelineSegmentWeights(segments), [segments]);
+  const showIds = vin !== undefined;
+  const vinValue = (vin ?? "").trim();
+  const plateValue = (plate ?? "").trim();
+  const pct = progressPct === undefined ? null : Math.max(0, Math.min(100, Math.round(progressPct)));
 
   return (
     <section className="provin-timeline-strip" aria-label="Laika josla, visi avoti">
-      <p className="provin-timeline-label">Laika josla · visi avoti</p>
+      <div className="provin-timeline-head">
+        <p className="provin-timeline-label">Laika josla · visi avoti</p>
+        <span className="provin-timeline-spacer" aria-hidden />
+        {showIds ? (
+          <div className="provin-timeline-ids">
+            <span className="provin-timeline-grp">
+              <span
+                className={`provin-timeline-vin${vinValue ? "" : " provin-timeline-vin--empty"}`}
+                title="VIN"
+              >
+                {vinValue || "- VIN -"}
+              </span>
+              {vinValue ? <AdminVinCopyButton value={vinValue} onCopied={onVinCopied} /> : null}
+              {listingHref ? (
+                <a
+                  href={listingHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="provin-timeline-ss"
+                  title={listingHref}
+                >
+                  <ExternalLink className="h-[11px] w-[11px]" strokeWidth={2.4} aria-hidden />
+                  ss.lv
+                </a>
+              ) : null}
+            </span>
+            <span className="provin-timeline-sep" aria-hidden />
+            <span className="provin-timeline-grp" title="Reģistrācijas numurs no CSDD">
+              <span className="provin-timeline-k">Reģ. nr.</span>
+              <span className={`provin-timeline-vin${plateValue ? "" : " provin-timeline-vin--empty"}`}>
+                {plateValue || "-"}
+              </span>
+              <AdminClipboardButton
+                value={plateValue}
+                titleReady="Kopēt reģistrācijas numuru"
+                titleCopied="Kopēts"
+                ariaReady="Kopēt reģistrācijas numuru starpliktuvē"
+                ariaCopied="Reģistrācijas numurs nokopēts"
+              />
+            </span>
+            {idExtra}
+          </div>
+        ) : null}
+        {pct !== null ? (
+          <>
+            {showIds ? <span className="provin-timeline-sep provin-timeline-sep--pct" aria-hidden /> : null}
+            <span className="provin-timeline-grp provin-timeline-progress">
+              <span
+                className="provin-timeline-mini"
+                role="progressbar"
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Aizpildījuma progress"
+              >
+                <i style={{ width: `${pct}%` }} />
+              </span>
+              <span className="provin-timeline-pct">{pct}%</span>
+            </span>
+          </>
+        ) : null}
+      </div>
       {segments.length === 0 ? (
         <p className="provin-timeline-empty">Avotos vēl nav datumu ar valsti.</p>
       ) : (

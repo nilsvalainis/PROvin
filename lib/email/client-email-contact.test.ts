@@ -59,7 +59,7 @@ describe("klientu e-pastu beigas (Nils 26.11, variants A)", () => {
     }
   });
 
-  it("jautājumu rinda - vienkārši atbildiet uz šo e-pastu", () => {
+  it("jautājumu rinda - «jautājumi vai kļūda» (Nils 02.12)", () => {
     const lv = visibleText(clientSamples()[0]);
     expect(lv).toContain(CLIENT_EMAIL_QUESTION_LINE.lv);
     expect(lv).not.toContain("atbildiet uz šo ziņu vai rakstiet");

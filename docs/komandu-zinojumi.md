@@ -308,3 +308,8 @@ Ziņai: Andris. **Auto1 dokumentu dublikāti Autoparkā** (Nils 28.10): ~27 no 5
 2026-11-28 23:10 | Galvenais | Ziņai: visiem. CheckThisReg uzdevums (makets C) #1383, Copilot avoti pēc noklusējuma Dīleris #1382, izsoļu arhīva PDF bez servisiem/specifikācijas #1381.
 2026-11-29 11:50 | Galvenais | Ziņai: visiem. Signāli pēc noklusējuma ieslēgti + sarkana poga ar skaitu (#1389), zaļš tonis (#1388), VIN SCAN aizveras pārslēdzot avotu (#1387).
 2026-11-29 12:16 | Galvenais | Ziņai: visiem. Atmaksas e-pastā signāli (#1391), +Extra visi aizpildītie lauki (#1392), signālu palete + īpašā statusa veidi (#1393).
+2026-12-01 00:13 | Galvenais | Ziņai: visiem. Atmaksas/piedāvājuma teksti (#1395), laika josla ar VIN (#1396).
+2026-12-02 01:01 | Galvenais | Ziņai: visiem. 1.-2. posms: signāli redz visus avotus + brīvs ieraksts + Carfax userscript 1.28.2 (#1400), faktu pārbaude/FLASH MAX/komentāri (#1401), dīlera 24 h, auditā bez signāliem/Extra, B2B FLASH MAX ķeksīši, «Par apkopes datiem» (#1404).
+2026-12-02 11:39 | Galvenais | Ziņai: visiem. Dīlera dati: «Vizītes 1» labojums + sūtīšanas aizsardzība (#1407), Volvo nepārdod, jauns LV mīkstāk, tikai kampaņas, brīdinājums pirms apmaksas, prognoze 02.12 (#1408).
+2026-12-02 14:16 | Galvenais (aģents) | Ziņai: visiem. Odometra korekcija nobraukuma komentārā (#1413, nav sapludināts): manipulācijai > 20 000 km pierādāmā + aprēķinātā (Nils B: intensitāte x posms bez rādījumiem, viens skaitlis ar «~», līdz 1 000 km) + aplēstais faktiskais; deterministiski faktu lapā, AI ieliek burtiski.
+2026-12-02 14:18 | Galvenais | Ziņai: visiem. Pakete: #1411 PDF druka ātrāka (statiski Inter fonti, bez ēnām drukā), #1412 jūdžu piezīme + «Dati gatavi» bez bloķēšanas, #1413 odometra korekcija nobraukuma komentārā (Nils 1B/2A/3A).

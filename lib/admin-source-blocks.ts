@@ -1222,6 +1222,8 @@ export type ListingAnalysisBlockState = {
  */
 export type CarfaxBlockState = {
   report?: CarfaxReport;
+  /** CARFAX ASV (carfax.com) atskaite - glabā atsevišķi, lai neaizstātu CARFAX Europe `report`. */
+  usReport?: CarfaxReport;
   /** Pēdējais «Pirkt CARFAX» klikšķis - pasta ielase zina, kuram pasūtījumam gaidīt PDF. */
   purchase?: CarfaxPurchaseRequest;
   serviceHistory: AutoRecordsServiceRow[];
@@ -1994,6 +1996,7 @@ export function carfaxBlockHasContent(b: CarfaxBlockState | null | undefined): b
   if (!b || typeof b !== "object") return false;
   return (
     carfaxReportHasContent(b.report) ||
+    carfaxReportHasContent(b.usReport) ||
     (b.serviceHistory ?? []).some(autoRecordsRowHasData) ||
     (b.incidents ?? []).some(ltabRowHasData) ||
     (b.vehicleHistoryTimeline ?? []).some(carVerticalTimelineRowHasData) ||
@@ -2014,7 +2017,7 @@ export function carfaxBlockToPlainText(b: CarfaxBlockState | null | undefined): 
     photoGroups: [],
     ...(b.vehicleHistoryTimeline ? { vehicleHistoryTimeline: b.vehicleHistoryTimeline } : {}),
   });
-  return [rows, carfaxReportToPlainText(b.report)].filter(Boolean).join("\n");
+  return [rows, carfaxReportToPlainText(b.report), carfaxReportToPlainText(b.usReport)].filter(Boolean).join("\n");
 }
 
 /** CARFAX ieraksts kopējām tabulām (nobraukums, negadījumi, laikjosla) - avots «CARFAX», bez AutoDNA / CarVertical apstrādes. */
@@ -2026,7 +2029,8 @@ function toPdfCarfaxSourceEntry(b: CarfaxBlockState): ClientManualVendorBlockPdf
   const ownerChangeHints = timelineAll
     .filter((r) => r.date.trim() && VENDOR_REGISTERED_RE.test(r.description.trim()))
     .map((r) => ({ date: r.date, country: r.country, description: r.description }));
-  const facts = carfaxPdfFactTexts(b.report);
+  // EU atskaite priekšā; ja ir tikai CARFAX ASV - tās fakti (īpašnieki, title zīmoli).
+  const facts = carfaxPdfFactTexts(carfaxReportHasContent(b.report) ? b.report : b.usReport);
   return {
     title: SOURCE_BLOCK_LABELS.carfax,
     mileageRows: (b.serviceHistory ?? []).filter(autoRecordsRowHasData),
@@ -2058,7 +2062,12 @@ export type ClientCarfaxBlockPdf = {
 
 export function toPdfCarfaxBlock(b: CarfaxBlockState | null | undefined): ClientCarfaxBlockPdf | null {
   if (!b || !carfaxBlockHasContent(b)) return null;
-  const report = b.report && carfaxReportHasContent(b.report) ? b.report : null;
+  const report =
+    b.report && carfaxReportHasContent(b.report)
+      ? b.report
+      : b.usReport && carfaxReportHasContent(b.usReport)
+        ? b.usReport
+        : null;
   return {
     report,
     mileageRows: (b.serviceHistory ?? []).filter(autoRecordsRowHasData),
@@ -2962,7 +2971,7 @@ function previousSearchesField(raw: unknown): { previousSearches?: AutodnaPrevio
  */
 function carfaxFromVendorShape(
   v: VendorAvotuBlockState,
-  extra: { report: CarfaxReport | null; purchase: CarfaxPurchaseRequest | undefined },
+  extra: { report: CarfaxReport | null; usReport?: CarfaxReport | null; purchase: CarfaxPurchaseRequest | undefined },
 ): CarfaxBlockState {
   const legacyChecklist = sourcePdfChecklistHasAny(v.pdfChecklist) ? v.pdfChecklist : undefined;
   const comments = legacyChecklist ? mergePdfChecklistAndComments(legacyChecklist, v.comments ?? "") : (v.comments ?? "");
@@ -2972,6 +2981,7 @@ function carfaxFromVendorShape(
     : wsStr(v.aiContextRaw);
   return {
     ...(extra.report ? { report: extra.report } : {}),
+    ...(extra.usReport ? { usReport: { ...extra.usReport, market: "us" as const } } : {}),
     ...(extra.purchase ? { purchase: extra.purchase } : {}),
     serviceHistory: (v.serviceHistory ?? []).filter(autoRecordsRowHasData),
     incidents: (v.incidents ?? []).filter(ltabRowHasData),
@@ -2989,6 +2999,7 @@ function repairCarfaxBlock(b: CarfaxBlockState | undefined): CarfaxBlockState {
   if (!b || typeof b !== "object") return emptyCarfaxBlock();
   return carfaxFromVendorShape(repairVendorBlock(b as VendorAvotuBlockState), {
     report: normalizeCarfaxReport(b.report),
+    usReport: normalizeCarfaxReport(b.usReport),
     purchase: normalizeCarfaxPurchaseRequest(b.purchase),
   });
 }
@@ -2997,6 +3008,7 @@ export function parseCarfaxBlockRaw(raw: Record<string, unknown>): CarfaxBlockSt
   const hasRowShape = "serviceHistory" in raw || "incidents" in raw || "photos" in raw || "photoGroups" in raw;
   return carfaxFromVendorShape(hasRowShape ? parseVendorAvotuBlockRaw(raw) : emptyVendorAvotuBlock(), {
     report: normalizeCarfaxReport(raw.report),
+    usReport: normalizeCarfaxReport(raw.usReport),
     purchase: normalizeCarfaxPurchaseRequest(raw.purchase),
   });
 }

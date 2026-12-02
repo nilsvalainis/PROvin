@@ -26,18 +26,20 @@ describe("admin system prompt sizes", () => {
  * 24.11.2026 (2): lauku aģenta prompti +~265 zīmes (~65 tokeni) - „Pārdevēja apgalvojumi sludinājumā” salīdzināšana ar datiem.
  * 25.11.2026: lauku aģenta prompti +~330-430 zīmes (~85-110 tokeni) - BANNED VOCABULARY «pirkt / nepirkt», «iesakām iegādāties»,
  *   «slēdziens / verdikts» (Nils: PROVIN dod ieteikumus, lēmumu pieņem klients).
+ * 01.12.2026: visi prompti +~100-280 zīmes (~25-70 tokeni) - ziemas sāls valstis tikai no brīfa rindas, neliels kritums
+ *   starp dažādu valstu reģistriem = «iespējama korekcija vai datu neatbilstība; jāpārbauda».
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 32_400,
-  source_dealer: 38_500,
-  technical_risks_v1: 90_350,
-  inspection: 82_740,
-  summary: 81_910,
-  mileage: 81_920,
-  incidents: 83_510,
-  price: 29_450,
-  seller: 78_340,
-  oil_intervals: 35_600,
+  source_csdd: 32_500,
+  source_dealer: 38_550,
+  technical_risks_v1: 90_700,
+  inspection: 83_150,
+  summary: 82_250,
+  mileage: 83_300, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 83_950,
+  price: 29_620,
+  seller: 78_680,
+  oil_intervals: 35_800,
 };
 
 describe("admin system prompt size ceilings", () => {

@@ -640,7 +640,13 @@ export function AdminCarfaxSourceBlock({
             />
           ) : null}
           {report ? <CarfaxReportPanel report={report} /> : null}
-          {!report && !hasRows ? (
+          {block.usReport ? (
+            <>
+              <Sub>CARFAX ASV</Sub>
+              <CarfaxReportPanel report={block.usReport} />
+            </>
+          ) : null}
+          {!report && !block.usReport && !hasRows ? (
             <p className="mt-2 rounded-lg border border-dashed border-slate-200/90 bg-slate-50/60 px-3 py-2 text-[11px] text-[var(--color-provin-muted)]">
               CARFAX atskaite nav ielasīta
             </p>

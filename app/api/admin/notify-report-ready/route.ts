@@ -423,6 +423,9 @@ export async function POST(req: Request) {
     text: customMail?.text ?? null,
     draft,
   }).catch(() => null);
+  // Līguma rinda kājenē (Nils 02.12) - tikai checkout ar `withdrawal_waiver_ack`, ne B2B.
+  const emailContextWithContract =
+    order.withdrawalWaiverAck === true && !mailB2b ? { ...(emailContext ?? {}), contractNote: true } : emailContext;
 
   try {
     await sendReportReadyEmail({
@@ -430,7 +433,7 @@ export async function POST(req: Request) {
       carVin: notifyVin || "-",
       attachments: manualAttachments,
       productKind: reportProductKind,
-      emailContext,
+      emailContext: emailContextWithContract,
       // 26.11 (Nils): atsauksmes lūgums atskaites e-pastā vairs nav - atsevišķs e-pasts nākamajā darba dienā.
       includeGoogleReview: false,
       b2bClient: mailB2b,

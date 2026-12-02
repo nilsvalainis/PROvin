@@ -359,6 +359,34 @@ describe("production corpus regressions (anonymized)", () => {
     expect(isMajorAssemblyRepairWork(BMW_SCHEIBENKLAR_WASHER, "body_glass")).toBe(false);
     expect(hasAnyMajorAssemblyRepair(BMW_SCHEIBENKLAR_WASHER)).toBe(false);
   });
+
+  it("01.12 A2: stiklu mazgāšanas / pretaizsalšanas šķidrumi, koncentrāti un dezinfekcija nav virsbūve / stikls", () => {
+    for (const works of [
+      "Scheibenreiniger Konzentrat (83192298194)",
+      "SCHEIBENREINIGER-KONZENTRAT 1L (83122298194)",
+      "Scheibenfrostschutz (83192298195)",
+      "Scheibenenteiser (83192298196)",
+      "Vējstikla mazgāšanas antifrīzs/koncentrāts (83192298194)",
+      "Vējstikla mazgāšanas līdzeklis (83192298194)",
+      "Vējstikla tīrīšanas līdzeklis (83192298194)",
+      "Dezinfekcijas līdzeklis (83192298194)",
+      "Inspektion mit Ölservice\nScheibenreiniger Konzentrat (83192298194)\nDesinfektionsmittel (83192298199)",
+    ]) {
+      expect(isMajorAssemblyRepairWork(works, "body_glass")).toBe(false);
+      expect(dealerMajorAssembliesInWork(works)).toEqual([]);
+    }
+  });
+
+  it("01.12 A2: īsta stikla nomaiņa / krāsošana paliek virsbūve / stikls arī blakus šķidrumiem", () => {
+    for (const works of [
+      "Windschutzscheibe erneuert (51317345678)",
+      "Vējstikla nomaiņa\nVējstikla mazgāšanas līdzeklis (83192298194)",
+      "Heckscheibe ersetzt, Scheibenreiniger nachgefüllt",
+      "Spārna krāsošana, krāsa un palīglīdzekļi",
+    ]) {
+      expect(dealerMajorAssembliesInWork(works)).toEqual(["body_glass"]);
+    }
+  });
 });
 
 describe("windscreen and window glass replacement stays in Lielie darbi", () => {

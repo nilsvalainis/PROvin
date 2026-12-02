@@ -14,6 +14,7 @@
  * 5. Pelēks svītrojums: datu iztrūkums. Bez OEM nav zaļa/sarkana.
  */
 
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 import {
   autoRecordsServiceWorkRowIsPrintable,
   formatServiceWorkOdometer,
@@ -39,7 +40,11 @@ export const PDF_OIL_NEUTRAL_HEX = "#7A828C";
 export const PDF_OIL_HATCH_CSS =
   "repeating-linear-gradient(-55deg,#F3F4F6 0 3px,#C5CBD3 3px 4px)";
 
-export const OIL_CLAIM_CAUTION_TITLE = "Svarīgi par apkopes datiem";
+/**
+ * Sistēmas piezīme zem dīlera komentāriem (Nils 01.12): mazs pelēks teksts ar «i», bez kartītes,
+ * lai klientam neliekas, ka tas ir vēl viens komentāra lauks.
+ */
+export const OIL_CLAIM_CAUTION_TITLE = "Par apkopes datiem";
 
 /** Teksta teikumi atsevišķi - katrs ir tulkojuma atslēga (`client-report-i18n.ts`). */
 export const OIL_CLAIM_CAUTION_TEXT = {
@@ -59,7 +64,14 @@ export const OIL_CLAIM_CAUTION_TEXT = {
     "Salīdziniet ar servisa grāmatiņu un čekiem, un pirms pirkuma veiciet diagnostiku neatkarīgā servisā.",
 } as const;
 
+/** Datu avota skaidrojums - pirmā rindkopa (Nils 02.12); teksts vienots ar e-pastiem. */
+export const DEALER_DATA_SOURCE_NOTE_PDF = DEALER_DATA_SOURCE_NOTE.lv;
+
 export type OilClaimCautionOpts = {
+  /** Pirmā rindkopa - datu avota skaidrojums (dīlera bloks PDF). */
+  includeSourceNote?: boolean;
+  /** PDF: piezīmi neliek zem eļļas tabulas - to izvieto zem dīlera komentāriem (`oilClaimCautionHtml`). */
+  omitCaution?: boolean;
   /** Dīlera datu / Business PDF: bez ieteikumiem (Nils 22.11 - ieteikumi ir tikai AUDITS). */
   omitRecommendation?: boolean;
   /** Marka/modelis: Mercedes-Benz piemēru („Apkope A/B”) rāda tikai Mercedes auto. */
@@ -67,6 +79,10 @@ export type OilClaimCautionOpts = {
 };
 
 const MERCEDES_MAKE_RE = /mercedes|\bbenz\b|\bmb\b/i;
+
+/** Neliela «i» ikona (aplis + i), pelēka; bez teksta mezgla - tulkotājs to neaiztiek. */
+const OIL_CLAIM_CAUTION_ICON_SVG =
+  '<svg class="pdf-oil-int__caution-icon" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="7.25" y="7" width="1.5" height="4.6" rx=".6" fill="currentColor"/><circle cx="8" cy="4.8" r=".95" fill="currentColor"/></svg>';
 
 export function oilClaimCautionHtml(opts: OilClaimCautionOpts = {}): string {
   const T = OIL_CLAIM_CAUTION_TEXT;
@@ -76,12 +92,24 @@ export function oilClaimCautionHtml(opts: OilClaimCautionOpts = {}): string {
   const mercedes = MERCEDES_MAKE_RE.test(opts.makeModel ?? "");
   const general = `${T.general} ${mercedes ? T.generalPlannedMercedes : T.generalPlanned}`;
   const recommendation = opts.omitRecommendation ? "" : b(T.recommendationLabel, T.recommendation);
-  return `<aside class="pdf-oil-int__caution">
-    <p class="pdf-oil-int__caution-title">${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</p>
+  return `<aside class="pdf-oil-int__caution" role="note">
+    <p class="pdf-oil-int__caution-title">${OIL_CLAIM_CAUTION_ICON_SVG}<span>${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</span></p>
+    ${opts.includeSourceNote ? p(escapeHtml(DEALER_DATA_SOURCE_NOTE_PDF)) : ""}
     ${p(escapeHtml(T.sources))}
     ${b(T.missingLabel, T.missing)}
     ${b(T.generalLabel, general)}
     ${recommendation}
+  </aside>`;
+}
+
+/**
+ * Datu avota skaidrojums bez eļļas tabulas (piem. elektroauto vai nav eļļas datu): tā pati sistēmas piezīme,
+ * tikai ar avota rindkopu - lai dīlera PDF to vienmēr satur.
+ */
+export function dealerDataSourceNotePdfHtml(): string {
+  return `<aside class="pdf-oil-int__caution" role="note">
+    <p class="pdf-oil-int__caution-title">${OIL_CLAIM_CAUTION_ICON_SVG}<span>${escapeHtml(OIL_CLAIM_CAUTION_TITLE)}</span></p>
+    <p>${escapeHtml(DEALER_DATA_SOURCE_NOTE_PDF)}</p>
   </aside>`;
 }
 
@@ -867,7 +895,7 @@ export function buildOilChangeIntervalPdfHtml(
       <tbody>${rows}</tbody>
     </table>
     ${possibleNote}
-    ${oilClaimCautionHtml(cautionOpts)}
+    ${cautionOpts.omitCaution ? "" : oilClaimCautionHtml(cautionOpts)}
   </div>`;
 }
 

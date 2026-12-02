@@ -13,6 +13,8 @@
  * tie paliek nemainīgi visās valodās.
  */
 
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+
 export type ClientReportLang = "lv" | "en" | "ru" | "de";
 
 export const CLIENT_REPORT_LANGS: ClientReportLang[] = ["lv", "en", "ru", "de"];
@@ -384,10 +386,17 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
     en: " The black mark on the bar is this interval.",
     ru: " Чёрная отметка на полосе - этот интервал.",
   },
+  "Par apkopes datiem": {
+    en: "About service data",
+    ru: "О данных обслуживания",
+  },
+  // Vecais virsraksts (līdz 01.12) - paliek tulkojumam vecos HTML.
   "Svarīgi par apkopes datiem": {
     en: "Important: how to read service data",
     ru: "Важно о данных обслуживания",
   },
+  // Datu avota skaidrojums (Nils 02.12) - teksts no `lib/dealer-data-source-note.ts`.
+  [DEALER_DATA_SOURCE_NOTE.lv]: { en: DEALER_DATA_SOURCE_NOTE.en, ru: DEALER_DATA_SOURCE_NOTE.ru },
   "Apkopes ierakstus sniedz autorizētie dīleri un lieli servisu tīkli. Neatkarīgie servisi šos datus nesūta.": {
     en: "Service records come from authorised dealers and large service networks. Independent garages do not send this data.",
     ru: "Записи об обслуживании передают официальные дилеры и крупные сервисные сети. Независимые сервисы эти данные не передают.",
@@ -791,6 +800,8 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   " Gaišā zona ir pieļaujamās robežas, melnā atzīme ir augšējā robeža.":
     " Die helle Zone ist der zulässige Bereich, die schwarze Markierung die Obergrenze.",
   " Melnā atzīme joslā ir šis intervāls.": " Die schwarze Markierung auf dem Balken ist dieses Intervall.",
+  "Par apkopes datiem": "Zu den Servicedaten",
+  [DEALER_DATA_SOURCE_NOTE.lv]: DEALER_DATA_SOURCE_NOTE.de,
   "Svarīgi par apkopes datiem": "Wichtig: so lesen Sie die Servicedaten",
   "Apkopes ierakstus sniedz autorizētie dīleri un lieli servisu tīkli. Neatkarīgie servisi šos datus nesūta.":
     "Serviceeinträge stammen von Vertragshändlern und großen Werkstattnetzen. Freie Werkstätten übermitteln diese Daten nicht.",

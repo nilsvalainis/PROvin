@@ -43,7 +43,7 @@ describe("Pasūtījumu saraksta augša (Nils 25.11)", () => {
       />,
     );
     expect(html).not.toContain("48 h SLA");
-    expect(html).toContain("Termiņš (48 h)");
+    expect(html).toContain("Termiņš (48 / 24 h)");
     expect(read("components/admin/AdminOrdersTable.tsx")).not.toMatch(/AdminAuditSlaListBanner/);
   });
 

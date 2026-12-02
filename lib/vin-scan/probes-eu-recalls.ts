@@ -23,7 +23,7 @@ import {
   type VinScanParse,
   type VinScanVehicle,
 } from "@/lib/vin-scan/types";
-import { decodeVinLocal, preferVinModelYear } from "@/lib/vin-scan/vin-decode";
+import { decodeVinLocal, preferVinModelYear, vinCodedModelYear } from "@/lib/vin-scan/vin-decode";
 
 const ID = "eu_safety_gate" as const;
 
@@ -123,7 +123,9 @@ export async function probeEuSafetyGate(ctx: VinScanContext): Promise<VinScanInd
     );
     if (!search.ok) return done(ctx, { status: "unknown", summary: search.summary });
     const { model, year: modelYear } = safetyGateModelFor(make, hinted, vpic);
-    const year = preferVinModelYear(local.year, modelYear);
+    // ASV tirgus VIN ar ne-ASV WMI (JF2...): VIN modeļa gads priekšā reģistra izlaiduma gadam.
+    const vinYear = local.year ? "" : vinCodedModelYear(vin, { registryYear: modelYear });
+    const year = vinYear || preferVinModelYear(local.year, modelYear);
     const top = selectSafetyGateAlerts(search.alerts, { make, model }).candidates.slice(0, SAFETY_GATE_MAX_ALERTS);
     const details = new Map(await Promise.all(top.map(async (alert) => [alert.id, await alertDetail(alert.id)] as const)));
     return done(ctx, buildSafetyGateResult({ make, model, year, search, details, nowYear }));

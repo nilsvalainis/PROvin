@@ -52,6 +52,7 @@ import { AdminCheckThisRegTaskCard } from "@/components/admin/AdminCheckThisRegT
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
 import { AdminAuditSlaOrderBanner } from "@/components/admin/AdminAuditSlaWarningBanner";
+import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
 import { AdminOrderVinPlateResolutionBanner } from "@/components/admin/AdminOrderVinPlateResolutionBanner";
 import { orderVinPlateResolutionIsFailed } from "@/lib/order-vin-plate-resolution";
 import { AD_CHANNEL_LABELS_LV, isAdChannel } from "@/lib/ad-attribution";
@@ -867,6 +868,7 @@ export function AdminOrderDetailView({
 
       <AdminAuditSlaOrderBanner
         createdUnixSec={order.created}
+        windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
         inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
       />
       <div id={`admin-order-alerts-slot-${order.id}`} className="min-w-0" />

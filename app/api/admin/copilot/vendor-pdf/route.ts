@@ -22,6 +22,7 @@ import { runCcVinPdfAgent, runLtabPdfAgent, runVendorPdfAgent } from "@/lib/copi
 import { applyFinnikReportToBlock } from "@/lib/finnik-report-parse";
 import { applyCarfaxReportToBlock } from "@/lib/carfax-report";
 import { looksLikeCarfaxReport } from "@/lib/carfax-report-parse";
+import { looksLikeCarfaxUsReport, mergeCarfaxUsServiceWorks } from "@/lib/carfax-us-report-parse";
 import { saveCarfaxOriginalPdf } from "@/lib/carfax-pdf-store";
 import { applyTraficomReportToBlock } from "@/lib/traficom-report-parse";
 import { extractPdfTextDetailed } from "@/lib/pdf-text-extract-server";
@@ -186,26 +187,39 @@ export async function POST(req: Request) {
           { status: 422 },
         );
       }
+      const isUs = applied.report.market === "us";
       const saved = await saveCarfaxOriginalPdf({
         sessionId,
         bytes: new Uint8Array(buffer),
         vin: applied.report.vin,
         csdd: sourceBlocks.csdd,
+        market: isUs ? "us" : "eu",
       });
       // md5 - lai tas pats PDF no pasta (`/api/carfax/pdf-inbox`) netiek ielikts otrreiz.
       const md5 = createHash("md5").update(new Uint8Array(buffer)).digest("hex");
+      const slot = isUs ? "usReport" : "report";
       const block = saved.meta
-        ? { ...applied.block, report: { ...applied.report, pdf: { ...saved.meta, md5, via: "upload" as const } } }
+        ? { ...applied.block, [slot]: { ...applied.report, pdf: { ...saved.meta, md5, via: "upload" as const } } }
         : applied.block;
+      // CARFAX ASV servisa ieraksti → dīlera dati (servisa un remontu vēsture), kā citām ASV apkopēm.
+      const us = isUs && applied.usRecords ? mergeCarfaxUsServiceWorks(sourceBlocks.auto_records.serviceWorks ?? [], applied.usRecords) : null;
+      const patched: Partial<WorkspaceSourceBlocks> = { carfax: block };
+      const changedKeys: CopilotSourceKey[] = ["carfax"];
+      const appliedLines = [applied.summary];
+      if (us && us.added > 0) {
+        patched.auto_records = { ...sourceBlocks.auto_records, serviceWorks: us.rows };
+        changedKeys.push("auto_records");
+        appliedLines.push(`Dīlera dati: ${us.added} ASV apkopes`);
+      }
       return NextResponse.json({
         ok: true,
         vendor: "carfax",
-        summary: applied.summary,
+        summary: [applied.summary, us && us.added > 0 ? `dīlera datos +${us.added} ASV apkopes` : ""].filter(Boolean).join("; "),
         notes: saved.notes,
-        applied: [applied.summary],
+        applied: appliedLines,
         skipped: [],
-        patchedSourceBlocks: { carfax: block },
-        changedKeys: ["carfax"] satisfies CopilotSourceKey[],
+        patchedSourceBlocks: patched,
+        changedKeys,
       });
     }
 
@@ -310,7 +324,7 @@ export async function POST(req: Request) {
     if (target === "autodna" || target === "carvertical") {
       // CARFAX ir patstāvīgs avots - tā PDF nekad nenonāk AutoDNA / CarVertical blokā.
       const probe = await extractPdfTextDetailed(buffer, { fileName });
-      if (looksLikeCarfaxReport(probe.text ?? "")) {
+      if (looksLikeCarfaxReport(probe.text ?? "") || looksLikeCarfaxUsReport(probe.text ?? "")) {
         return NextResponse.json(
           { error: "wrong_source", detail: "Šis ir CARFAX PDF - augšupielādē to CARFAX blokā." },
           { status: 422 },

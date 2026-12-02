@@ -54,6 +54,13 @@
     font-size: 17px;
   }
 }
+/* Datu avota skaidrojums (Nils 02.12): mazs, pelēks - kā sistēmas piezīme. */
+.sourceNote {
+  max-width: 62ch;
+  margin-top: 10px;
+  font: 400 13px/1.5 Inter, system-ui, sans-serif;
+  color: #71717a;
+}
 .grid {
   display: grid;
   grid-template-columns: 1fr;
