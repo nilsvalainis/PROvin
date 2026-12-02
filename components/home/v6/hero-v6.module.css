@@ -718,12 +718,14 @@
   gap: 5px;
   margin-top: 6px;
   font: 600 12px/1.2 Inter, system-ui, sans-serif;
-  color: #34d399;
+  /* Nils 02.12: neitrāli pelēks kā apakšvirsraksts, vairogs balts (zaļo nē). */
+  color: #a1a1aa;
 }
 .guarantee svg {
   flex: none;
   width: 13px;
   height: 13px;
+  color: #fff;
 }
 .guaranteeNote {
   display: flex;
