@@ -139,3 +139,62 @@ export function hasPdfTogglesFor(toggles: PdfFieldToggles | null | undefined, bl
   const p = `${block}:`;
   return Object.keys(toggles).some((k) => k.startsWith(p));
 }
+
+/* ---------- Vērtību labojumi (02.12, Nils: «jebkurš lauks ir labojams») ---------- */
+
+/**
+ * Admina labojumi API / PDF ielasītām vērtībām, kuras pašas glabājas nemainīgas (TheCarApi izsoles, CARFAX
+ * atskaite, sludinājuma cenu vēsture). Glabāšana: `pdfVisibility.values` - karte `atslēga -> labotā vērtība`.
+ * Oriģināls paliek avota datos; labojums to pārklāj tikai klienta PDF (un adminā redzams kā labots ar pogu
+ * «atjaunot oriģinālu»). Atslēgas ir tās pašas, kas lauka PDF ķeksim.
+ */
+export type PdfFieldValues = Record<string, string>;
+
+const MAX_VALUE_KEYS = 2000;
+const MAX_VALUE_LEN = 4000;
+
+/** Labotā vērtība vai oriģināls. */
+export function pdfFieldValue(values: PdfFieldValues | null | undefined, key: string, original: string): string {
+  const v = values?.[key];
+  return typeof v === "string" ? v : original;
+}
+
+export function pdfFieldIsEdited(values: PdfFieldValues | null | undefined, key: string): boolean {
+  return typeof values?.[key] === "string";
+}
+
+/** Jauna karte ar vienu labojumu; `null` vai oriģinālam vienāda vērtība labojumu noņem. */
+export function setPdfFieldValue(
+  values: PdfFieldValues | null | undefined,
+  key: string,
+  value: string | null,
+  original?: string,
+): PdfFieldValues {
+  const next: PdfFieldValues = { ...(values ?? {}) };
+  if (value == null || (original !== undefined && value.trim() === original.trim())) delete next[key];
+  else next[key] = value.slice(0, MAX_VALUE_LEN);
+  return next;
+}
+
+export function normalizePdfFieldValues(raw: unknown): PdfFieldValues | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: PdfFieldValues = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v !== "string" || !k || k.length > MAX_KEY_LEN) continue;
+    out[k] = v.slice(0, MAX_VALUE_LEN);
+    if (++n >= MAX_VALUE_KEYS) break;
+  }
+  return n > 0 ? out : undefined;
+}
+
+/** Labojumi ar prefiksu (`prefix` + atlikums -> vērtība). */
+export function pdfFieldValuesWithPrefix(
+  values: PdfFieldValues | null | undefined,
+  prefix: string,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!values) return out;
+  for (const [k, v] of Object.entries(values)) if (k.startsWith(prefix)) out.set(k.slice(prefix.length), v);
+  return out;
+}

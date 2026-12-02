@@ -40,8 +40,11 @@ export type ThecarapiAdminRecord = {
   pdfHide?: ThecarapiPdfHide;
 };
 
-/** `sections` - modeļa sadaļas (`basics`, `prices` ...); `rows` - `<sadaļa>|<etiķete>`. */
-export type ThecarapiPdfHide = { sections: string[]; rows: string[] };
+/**
+ * `sections` - modeļa sadaļas (`basics`, `prices` ...); `rows` - `<sadaļa>|<etiķete>`;
+ * `values` - admina labotās vērtības `<sadaļa>|<etiķete>` -> teksts (oriģināls paliek `fields`).
+ */
+export type ThecarapiPdfHide = { sections: string[]; rows: string[]; values?: Record<string, string> };
 
 /** Dokumentētie un tipiskie TheCarApi lauki. Nezināma atslēga paliek pati. */
 export const THECARAPI_FIELD_LABELS: Record<string, string> = {

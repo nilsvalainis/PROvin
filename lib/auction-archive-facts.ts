@@ -801,12 +801,21 @@ export function auctionArchiveLotFacts(r: ThecarapiAdminRecord, opts: { showPric
   }
 
   const hide = r.pdfHide;
-  if (hide && (hide.sections.length > 0 || hide.rows.length > 0)) {
-    // Operatora izslēgtās PDF rindas / sadaļas (02.12, `lib/pdf-field-toggles-apply.ts`); admin skatā `pdfHide` nav.
+  if (hide && (hide.sections.length > 0 || hide.rows.length > 0 || Object.keys(hide.values ?? {}).length > 0)) {
+    // Operatora izslēgtās PDF rindas / sadaļas un labotās vērtības (02.12, `lib/pdf-field-toggles-apply.ts`);
+    // admin skatā `pdfHide` nav.
     const sec = new Set(hide.sections);
     const rows = new Set(hide.rows);
+    const vals = hide.values ?? {};
     const keep = (section: string, list: ArchiveKv[]) =>
-      sec.has(section) ? [] : list.filter((x) => !rows.has(`${section}|${x.k}`));
+      sec.has(section)
+        ? []
+        : list
+            .filter((x) => !rows.has(`${section}|${x.k}`))
+            .map((x) => {
+              const v = vals[`${section}|${x.k}`];
+              return typeof v === "string" ? { ...x, v } : x;
+            });
     return {
       country,
       location,

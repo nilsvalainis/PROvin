@@ -10,9 +10,13 @@ import {
   filterPdfRows,
   hasPdfTogglesFor,
   pdfFieldOn,
+  pdfFieldValuesWithPrefix,
   pdfRowKey,
   type PdfFieldToggles,
+  type PdfFieldValues,
 } from "@/lib/pdf-field-toggles";
+import type { CarfaxReport } from "@/lib/carfax-report";
+import type { TirgusPriceHistoryRow } from "@/lib/adify-listing-history";
 
 /** Tabulu rindu prefiksi (`<prefikss>#<paraksts>`). */
 export const PDF_FIELD_ROWS = {
@@ -69,8 +73,13 @@ export function pdfTcaRowKey(site: string, id: string, section: string, label: s
   return `cc_vin:tca:${site}:${id}:kv.${section}|${label}`;
 }
 
-/** Izslēgtās TheCarApi sadaļas / rindas vienam ierakstam (klienta PDF modelim). */
-function tcaHides(t: PdfFieldToggles, site: string, id: string): ThecarapiPdfHide | null {
+/** Izslēgtās TheCarApi sadaļas / rindas un labotās vērtības vienam ierakstam (klienta PDF modelim). */
+function tcaHides(
+  t: PdfFieldToggles,
+  values: PdfFieldValues | null | undefined,
+  site: string,
+  id: string,
+): ThecarapiPdfHide | null {
   const base = `cc_vin:tca:${site}:${id}:`;
   const sections: string[] = [];
   const rows: string[] = [];
@@ -80,12 +89,110 @@ function tcaHides(t: PdfFieldToggles, site: string, id: string): ThecarapiPdfHid
     if (rest.startsWith("sec.")) sections.push(rest.slice(4));
     else if (rest.startsWith("kv.")) rows.push(rest.slice(3));
   }
-  return sections.length || rows.length ? { sections, rows } : null;
+  const edited = pdfFieldValuesWithPrefix(values, `${base}kv.`);
+  if (!sections.length && !rows.length && edited.size === 0) return null;
+  return { sections, rows, ...(edited.size > 0 ? { values: Object.fromEntries(edited) } : {}) };
 }
 
-/** Citi avoti - sadaļas bloka nosaukums atslēgām (`citi_avoti.0`). */
-export function citiSectionPdfBlock(index: number): string {
-  return `citi_avoti.${index}`;
+/* ---------- CARFAX atskaites paneļa lauki ---------- */
+
+/** Kura CARFAX atskaite: Eiropas (`report`) vai ASV (`usReport`). */
+export type CarfaxReportSlot = "report" | "usReport";
+
+/** CARFAX atskaites lauka atslēga (gan PDF ķeksim, gan labojumam): `carfax:report:quick|Accident`. */
+export function pdfCarfaxKey(slot: CarfaxReportSlot, group: "quick" | "tech" | "owner" | "mileage", label: string): string {
+  return `carfax:${slot}:${group}|${label}`;
+}
+
+/** «Ātrā pārbaude» - nobraukuma pārbaudes rindas etiķete, ja tā nav starp `quickChecks`. */
+export const CARFAX_MILEAGE_CHECK_LABEL = "__mileageCheck";
+
+function applyCarfaxReport(
+  t: PdfFieldToggles,
+  values: PdfFieldValues | null | undefined,
+  slot: CarfaxReportSlot,
+  r: CarfaxReport | undefined,
+): CarfaxReport | undefined {
+  if (!r) return r;
+  const prefix = `carfax:${slot}:`;
+  const touched =
+    Object.keys(t).some((k) => k.startsWith(prefix)) || Object.keys(values ?? {}).some((k) => k.startsWith(prefix));
+  if (!touched) return r;
+  const on = (g: "quick" | "tech" | "owner" | "mileage", label: string) => pdfFieldOn(t, pdfCarfaxKey(slot, g, label));
+  const val = (g: "quick" | "tech" | "owner" | "mileage", label: string, orig: string) => {
+    const v = values?.[pdfCarfaxKey(slot, g, label)];
+    return typeof v === "string" ? v : orig;
+  };
+  const kv = (g: "tech", list: CarfaxReport["vehicle"]) =>
+    list.filter((x) => on(g, x.label)).map((x) => ({ ...x, value: val(g, x.label, x.value) }));
+  const mcOn = on("quick", CARFAX_MILEAGE_CHECK_LABEL);
+  return {
+    ...r,
+    quickChecks: r.quickChecks.filter((q) => on("quick", q.title)).map((q) => ({ ...q, textLv: val("quick", q.title, q.textLv) })),
+    mileageCheck: {
+      ...r.mileageCheck,
+      statusLv: mcOn ? val("quick", CARFAX_MILEAGE_CHECK_LABEL, r.mileageCheck.statusLv) : "",
+    },
+    vehicle: kv("tech", r.vehicle),
+    technical: kv("tech", r.technical),
+    owners: r.owners.filter((o) => on("owner", String(o.index))),
+    ownersNote: on("owner", "note") ? val("owner", "note", r.ownersNote) : "",
+  };
+}
+
+/* ---------- Sludinājuma cenu vēsture ---------- */
+
+/** Cenu vēstures rindas kolonnas labojuma atslēga: `tirgus:price#<paraksts>.price`. */
+export function pdfPriceRowValueKey(row: TirgusPriceHistoryRow, col: "price" | "mileage" | "date"): string {
+  return `${pdfRowKey(PDF_FIELD_ROWS.tirgusPrice, row)}.${col}`;
+}
+
+function parseIntLoose(s: string): number | null {
+  const d = s.replace(/[^\d-]/g, "");
+  if (!d || d === "-") return null;
+  const n = Number.parseInt(d, 10);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Labotās cenu vēstures rindas (delta pārrēķina pret nākamo vecāko rindu). */
+export function applyPriceHistoryValues(
+  rows: TirgusPriceHistoryRow[],
+  values: PdfFieldValues | null | undefined,
+): TirgusPriceHistoryRow[] {
+  if (!values || !rows.length) return rows;
+  if (!Object.keys(values).some((k) => k.startsWith(`${PDF_FIELD_ROWS.tirgusPrice}#`))) return rows;
+  let changed = false;
+  const next = rows.map((row) => {
+    const p = values[pdfPriceRowValueKey(row, "price")];
+    const m = values[pdfPriceRowValueKey(row, "mileage")];
+    const d = values[pdfPriceRowValueKey(row, "date")];
+    if (p === undefined && m === undefined && d === undefined) return row;
+    changed = true;
+    const price = p !== undefined ? (parseIntLoose(p) ?? row.price) : row.price;
+    const mileage = m !== undefined ? (m.trim() ? parseIntLoose(m) : null) : row.mileage;
+    return { ...row, price, mileage, date: d !== undefined ? d.trim() : row.date };
+  });
+  if (!changed) return rows;
+  return next.map((row, i) => {
+    const older = next[i + 1];
+    return { ...row, delta: older ? row.price - older.price : 0 };
+  });
+}
+
+/** Admin attēlojumam: labotās vērtības teksts kolonnai. */
+export function priceRowOriginalText(row: TirgusPriceHistoryRow, col: "price" | "mileage" | "date"): string {
+  if (col === "price") return String(row.price);
+  if (col === "mileage") return row.mileage != null ? String(row.mileage) : "";
+  return row.date;
+}
+
+
+/**
+ * Citi avoti - sadaļas bloka nosaukums atslēgām: `citi_avoti.<pdfId>` (stabils, 02.12), vecām sadaļām bez id
+ * `citi_avoti.<numurs>` (tās pašas atslēgas kā līdz šim - saglabātie ķekši paliek spēkā).
+ */
+export function citiSectionPdfBlock(section: { pdfId?: string } | null | undefined, index: number): string {
+  return `citi_avoti.${section?.pdfId || index}`;
 }
 
 const CSDD_SCALAR_FIELDS = [
@@ -131,7 +238,11 @@ function applyVendor(t: PdfFieldToggles, block: string, b: VendorAvotuBlockState
     incidents: filterPdfRows(t, pdfRowsPrefix(block, "incidents"), out.incidents) ?? [],
     ...(out.damageDetails ? { damageDetails: filterPdfRows(t, pdfRowsPrefix(block, "damages"), out.damageDetails) } : {}),
     ...(out.previousSearches
-      ? { previousSearches: pdfFieldOn(t, `${block}:previousSearches`) ? out.previousSearches : [] }
+      ? {
+          previousSearches: pdfFieldOn(t, `${block}:previousSearches`)
+            ? (filterPdfRows(t, pdfRowsPrefix(block, "prevSearch"), out.previousSearches) ?? [])
+            : [],
+        }
       : {}),
   };
 }
@@ -155,6 +266,7 @@ const REGISTRY_KEYS = ["tjekbil", "finnik", "mnt_ee", "lkf_ee", "carinfo", "traf
 export function applyPdfFieldToggles(
   blocks: WorkspaceSourceBlocks,
   toggles: PdfFieldToggles | null | undefined,
+  values?: PdfFieldValues | null,
 ): WorkspaceSourceBlocks {
   const t: PdfFieldToggles = toggles ?? {};
   let next: WorkspaceSourceBlocks = blocks;
@@ -216,12 +328,13 @@ export function applyPdfFieldToggles(
     const c0 = blocks.cc_vin;
     const servicesOn = pdfFieldOn(t, PDF_FIELD_GROUPS.ccServices);
     const specsOn = pdfFieldOn(t, PDF_FIELD_GROUPS.ccSpecs);
-    if (hasPdfTogglesFor(t, "cc_vin") || servicesOn || specsOn) {
+    const tcaEdited = Object.keys(values ?? {}).some((k) => k.startsWith("cc_vin:tca:"));
+    if (hasPdfTogglesFor(t, "cc_vin") || servicesOn || specsOn || tcaEdited) {
       const c = blankPdfFields(t, "cc_vin", c0, ["reportDate", "attentionMarks", "ownersCount", "comments"]);
       const records = (c.thecarapiRecords ?? [])
         .filter((r) => pdfFieldOn(t, pdfTcaRecordKey(r.site, r.id)))
         .map((r) => {
-          const pdfHide = tcaHides(t, r.site, r.id);
+          const pdfHide = tcaHides(t, values, r.site, r.id);
           if (!pdfHide) return r;
           return { ...r, pdfHide, ...(pdfHide.sections.includes("photos") ? { photos: [] } : {}) };
         });
@@ -248,12 +361,16 @@ export function applyPdfFieldToggles(
     if (hasPdfTogglesFor(t, k)) set(k, applyVendor(t, k, blocks[k]));
   }
 
-  if (hasPdfTogglesFor(t, "carfax")) {
+  if (hasPdfTogglesFor(t, "carfax") || Object.keys(values ?? {}).some((k) => k.startsWith("carfax:"))) {
     const c = blankPdfFields(t, "carfax", blocks.carfax, ["comments"]);
+    const report = applyCarfaxReport(t, values, "report", c.report);
+    const usReport = applyCarfaxReport(t, values, "usReport", c.usReport);
     set("carfax", {
       ...c,
       serviceHistory: filterPdfRows(t, pdfRowsPrefix("carfax", "mileage"), c.serviceHistory) ?? [],
       incidents: filterPdfRows(t, pdfRowsPrefix("carfax", "incidents"), c.incidents) ?? [],
+      ...(report !== c.report ? { report } : {}),
+      ...(usReport !== c.usReport ? { usReport } : {}),
     });
   }
 
@@ -281,12 +398,12 @@ export function applyPdfFieldToggles(
     if (hasPdfTogglesFor(t, k)) set(k, applyRegistry(t, k, blocks[k]));
   }
 
-  if (hasPdfTogglesFor(t, "tirgus")) {
+  if (hasPdfTogglesFor(t, "tirgus") || Object.keys(values ?? {}).some((k) => k.startsWith("tirgus:"))) {
     const g = blankPdfFields(t, "tirgus", blocks.tirgus, ["listedForSale", "listingCreated", "priceDrop", "comments"]);
     const odoOff = !pdfFieldOn(t, "tirgus:listingMileage");
     set("tirgus", {
       ...g,
-      priceHistory: filterPdfRows(t, PDF_FIELD_ROWS.tirgusPrice, g.priceHistory) ?? [],
+      priceHistory: applyPriceHistoryValues(filterPdfRows(t, PDF_FIELD_ROWS.tirgusPrice, g.priceHistory) ?? [], values),
       ...(odoOff ? { listingMileageOdometer: "", listingMileageDate: "", listingMileageCountry: "" } : {}),
     });
   }
@@ -301,7 +418,7 @@ export function applyPdfFieldToggles(
   if (Object.keys(t).some((k) => k.startsWith("citi_avoti."))) {
     const sections = blocks.citi_avoti.sections
       .map((s, i) => {
-        const b = citiSectionPdfBlock(i);
+        const b = citiSectionPdfBlock(s, i);
         if (!pdfFieldOn(t, `${b}:section`)) return null;
         return hasPdfTogglesFor(t, b) ? { ...s, ...applyVendor(t, b, s) } : s;
       })
@@ -407,15 +524,19 @@ export function migratePdfRowTogglesOnEdit(
 }
 
 function citiTables(prevBlock: unknown, nextBlock: unknown): [string, RowsGetter][] {
-  const n = Math.max(
-    rowsOf("sections")(prevBlock)?.length ?? 0,
-    rowsOf("sections")(nextBlock)?.length ?? 0,
-  );
+  // Sadaļu pāro pēc PDF bloka nosaukuma (id), ne pēc numura - dzēšot sadaļu, rindu ķekši nepārlec.
+  type Sec = { pdfId?: string };
+  const prev = (rowsOf("sections")(prevBlock) ?? []) as Sec[];
+  const next = (rowsOf("sections")(nextBlock) ?? []) as Sec[];
+  const prevIdx = new Map(prev.map((s, i) => [citiSectionPdfBlock(s, i), i]));
   const out: [string, RowsGetter][] = [];
-  for (let i = 0; i < n; i++) {
-    for (const [prefix, get] of vendorTables(citiSectionPdfBlock(i))) {
-      out.push([prefix, (b) => get(rowsOf("sections")(b)?.[i])]);
+  next.forEach((s, j) => {
+    const name = citiSectionPdfBlock(s, j);
+    const i = prevIdx.get(name);
+    if (i == null) return;
+    for (const [prefix, get] of vendorTables(name)) {
+      out.push([prefix, (b) => get(rowsOf("sections")(b)?.[b === prevBlock ? i : j])]);
     }
-  }
+  });
   return out;
 }

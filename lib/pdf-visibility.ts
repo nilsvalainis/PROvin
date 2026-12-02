@@ -3,7 +3,12 @@
  */
 
 import { isPartnerHighlightAdminOrder } from "@/lib/b2b-partner-orders";
-import { normalizePdfFieldToggles, type PdfFieldToggles } from "@/lib/pdf-field-toggles";
+import {
+  normalizePdfFieldToggles,
+  normalizePdfFieldValues,
+  type PdfFieldToggles,
+  type PdfFieldValues,
+} from "@/lib/pdf-field-toggles";
 
 /** e.csdd papildu bloki klienta PDF (23.11.2026) - pēc noklusējuma izslēgti visos režīmos. */
 export const CSDD_PDF_BLOK_KEYS = [
@@ -75,6 +80,8 @@ export type PdfVisibilitySettings = {
    * Tikai atšķirības no noklusējuma; nav lauka = viss pēc noklusējuma.
    */
   fields?: PdfFieldToggles;
+  /** Admina vērtību labojumi API / PDF ielasītiem laukiem (02.12.2026); oriģināls paliek avota datos. */
+  values?: PdfFieldValues;
 } & CsddPdfBlokiFlags;
 
 const IRISS_SUBSECTIONS_ON = {
@@ -346,6 +353,10 @@ export function mergePdfVisibility(raw: unknown): PdfVisibilitySettings {
     ...(() => {
       const fields = normalizePdfFieldToggles(o.fields);
       return fields ? { fields } : {};
+    })(),
+    ...(() => {
+      const values = normalizePdfFieldValues(o.values);
+      return values ? { values } : {};
     })(),
   };
 }

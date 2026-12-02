@@ -13,8 +13,19 @@ import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawFiel
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
-import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
-import { pdfRowsPrefix } from "@/lib/pdf-field-toggles-apply";
+import {
+  AdminPdfFieldToggle,
+  AdminPdfFieldValue,
+  PDF_ROW_OFF_CLASS,
+  usePdfFieldOn,
+  usePdfRowOnFn,
+} from "@/components/admin/AdminPdfFieldToggle";
+import {
+  CARFAX_MILEAGE_CHECK_LABEL,
+  pdfCarfaxKey,
+  pdfRowsPrefix,
+  type CarfaxReportSlot,
+} from "@/lib/pdf-field-toggles-apply";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { AdminSourceBlockPhotos } from "@/components/admin/AdminSourceBlockPhotos";
 import { AdminHistoryVendorPdfUpload } from "@/components/admin/AdminHistoryVendorPdfUpload";
@@ -104,11 +115,32 @@ function Head({ cols }: { cols: string[] }) {
   );
 }
 
-function KvRow({ k, v, tone }: { k: string; v: ReactNode; tone?: string }) {
+function KvRow({
+  k,
+  v,
+  tone,
+  pdfKey,
+  editable,
+}: {
+  k: string;
+  v: ReactNode;
+  tone?: string;
+  /** PDF ķeksis (un ar `editable` - labojama vērtība) - `pdfCarfaxKey`, 02.12. */
+  pdfKey?: string;
+  editable?: boolean;
+}) {
+  const on = usePdfFieldOn(pdfKey ?? "");
   return (
-    <tr className="border-b border-slate-100 last:border-b-0">
+    <tr className={`border-b border-slate-100 last:border-b-0${pdfKey && !on ? ` ${PDF_ROW_OFF_CLASS}` : ""}`}>
       <td className={`${cell} w-[38%] text-[var(--color-provin-muted)]`}>{k}</td>
-      <td className={`${cell} ${tone ?? "text-[var(--color-apple-text)]"}`}>{v}</td>
+      <td className={`${cell} ${tone ?? "text-[var(--color-apple-text)]"}`}>
+        {pdfKey && editable && typeof v === "string" ? <AdminPdfFieldValue k={pdfKey} value={v} label={k} /> : v}
+      </td>
+      {pdfKey ? (
+        <td className={`${cell} w-6 align-middle`}>
+          <AdminPdfFieldToggle k={pdfKey} label={`CARFAX ${k}`} />
+        </td>
+      ) : null}
     </tr>
   );
 }
@@ -125,8 +157,9 @@ function km(v: string): string {
 }
 
 /** Ātrā pārbaude, bojājumi, nobraukuma pārbaude, īpašnieki un tehniskie dati no CARFAX atskaites. */
-export function CarfaxReportPanel({ report }: { report: CarfaxReport }) {
+export function CarfaxReportPanel({ report, slot = "report" }: { report: CarfaxReport; slot?: CarfaxReportSlot }) {
   const mc = report.mileageCheck;
+  const key = (g: "quick" | "tech" | "owner" | "mileage", label: string) => pdfCarfaxKey(slot, g, label);
   const ownerStats = carfaxOwnerStats(report);
   const head = [report.vehicleTitle, report.vin, report.reportCreatedAt ? `izveidota ${report.reportCreatedAt}` : ""]
     .filter(Boolean)
@@ -151,10 +184,23 @@ export function CarfaxReportPanel({ report }: { report: CarfaxReport }) {
           <Wrap>
             <tbody>
               {report.quickChecks.map((q) => (
-                <KvRow key={q.title} k={q.titleLv} v={q.textLv} tone={STATUS_CLASS[q.status]} />
+                <KvRow
+                  key={q.title}
+                  k={q.titleLv}
+                  v={q.textLv}
+                  tone={STATUS_CLASS[q.status]}
+                  pdfKey={key("quick", q.title)}
+                  editable
+                />
               ))}
               {mc.statusLv && !report.quickChecks.some((q) => q.title === "Mileage") ? (
-                <KvRow k="Nobraukuma pārbaude" v={mc.statusLv} tone={STATUS_CLASS[mc.status || "ok"]} />
+                <KvRow
+                  k="Nobraukuma pārbaude"
+                  v={mc.statusLv}
+                  tone={STATUS_CLASS[mc.status || "ok"]}
+                  pdfKey={key("quick", CARFAX_MILEAGE_CHECK_LABEL)}
+                  editable
+                />
               ) : null}
             </tbody>
           </Wrap>
@@ -221,12 +267,15 @@ export function CarfaxReportPanel({ report }: { report: CarfaxReport }) {
                   v={formatCarfaxOwnerCount(ownerStats)}
                 />
               ) : null}
-              {report.ownersNote ? <KvRow k="Īpašnieki" v={report.ownersNote} tone="text-red-700" /> : null}
+              {report.ownersNote ? (
+                <KvRow k="Īpašnieki" v={report.ownersNote} tone="text-red-700" pdfKey={key("owner", "note")} editable />
+              ) : null}
               {report.owners.map((o) => (
                 <KvRow
                   key={o.index}
                   k={`${o.index}. ${o.country}`}
                   v={[o.purchaseYear ? `no ${o.purchaseYear}` : "", o.lengthOfUse, o.ownerType].filter(Boolean).join(" · ") || "-"}
+                  pdfKey={key("owner", String(o.index))}
                 />
               ))}
             </tbody>
@@ -244,7 +293,7 @@ export function CarfaxReportPanel({ report }: { report: CarfaxReport }) {
               <tbody>
                 {[...report.vehicle, ...report.technical.filter((t) => !report.vehicle.some((v) => v.label === t.label))].map(
                   (t) => (
-                    <KvRow key={t.label} k={t.label} v={t.value} />
+                    <KvRow key={t.label} k={t.label} v={t.value} pdfKey={key("tech", t.label)} editable />
                   ),
                 )}
                 {report.originalPrice.total ? (
@@ -707,7 +756,7 @@ export function AdminCarfaxSourceBlock({
           {block.usReport ? (
             <>
               <Sub>CARFAX ASV</Sub>
-              <CarfaxReportPanel report={block.usReport} />
+              <CarfaxReportPanel report={block.usReport} slot="usReport" />
             </>
           ) : null}
           {!report && !block.usReport && !hasRows ? (

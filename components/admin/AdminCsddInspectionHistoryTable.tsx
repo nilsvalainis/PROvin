@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import {
   CSDD_FOREIGN_PERMIT_NO_LV_INSPECTION_TEXT,
   csddInspectionHasNoLatvianRating,
@@ -126,6 +128,7 @@ type Props = {
 };
 
 export function AdminCsddInspectionHistoryTable({ rows }: Props) {
+  const rowPdfOn = usePdfRowOnFn();
   const data = sortCsddInspectionRows(rows.filter((r) => r.date.trim()));
   if (data.length === 0) return null;
 
@@ -142,8 +145,13 @@ export function AdminCsddInspectionHistoryTable({ rows }: Props) {
             {(byYear.get(year) ?? []).map((row, i, arr) => (
               <div
                 key={row.date + row.inspectionType}
-                className={i < arr.length - 1 ? "mb-2 border-b border-slate-100 pb-2" : ""}
+                className={`relative ${i < arr.length - 1 ? "mb-2 border-b border-slate-100 pb-2" : ""}${
+                  rowPdfOn(PDF_FIELD_ROWS.csddTa, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`
+                }`}
               >
+                <span className="absolute right-0 top-1">
+                  <AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.csddTa} row={row} label={`Tehniskā apskate ${row.date}`} />
+                </span>
                 <CsddInspectionBlock row={row} historic={row.date !== newestDate} />
               </div>
             ))}

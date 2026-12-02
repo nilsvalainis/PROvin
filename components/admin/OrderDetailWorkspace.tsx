@@ -218,7 +218,7 @@ import {
 import type { ClientReportTranslationCache } from "@/lib/client-report-translate-client";
 import { PdfFieldTogglesProvider } from "@/components/admin/AdminPdfFieldToggle";
 import { applyPdfFieldToggles, migratePdfRowTogglesOnEdit, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
-import { filterPdfRows, setPdfFieldToggle } from "@/lib/pdf-field-toggles";
+import { filterPdfRows, setPdfFieldToggle, setPdfFieldValue } from "@/lib/pdf-field-toggles";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import { AdminPhoneSectionCollapse } from "@/components/admin/AdminPhoneSectionCollapse";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
@@ -1333,6 +1333,15 @@ export function OrderDetailWorkspace({
     },
     [onPdfVisibilityChange],
   );
+  /** API / PDF ielasītu vērtību labojumi (`pdfVisibility.values`, 02.12); `null` - atjaunot oriģinālu. */
+  const setPdfFieldValueCb = useCallback(
+    (key: string, value: string | null, original: string) => {
+      const values = setPdfFieldValue(pdfVisibilityRef.current.values, key, value, original);
+      pdfVisibilityRef.current = { ...pdfVisibilityRef.current, values };
+      onPdfVisibilityChange({ values });
+    },
+    [onPdfVisibilityChange],
+  );
   const [pdfBannerInclude, setPdfBannerInclude] = useState<ProvinBannerPdfInclude>({});
   const pdfBannerIncludeRef = useRef(pdfBannerInclude);
   pdfBannerIncludeRef.current = pdfBannerInclude;
@@ -1363,8 +1372,8 @@ export function OrderDetailWorkspace({
   );
   /** Klienta PDF bloki: izslēgtie lauki tukši, izslēgtās rindas izņemtas. Admin skats paliek `blocksDisplaySafe`. */
   const blocksForPdf = useMemo(
-    () => applyPdfFieldToggles(blocksDisplaySafe, pdfVisibility.fields),
-    [blocksDisplaySafe, pdfVisibility.fields],
+    () => applyPdfFieldToggles(blocksDisplaySafe, pdfVisibility.fields, pdfVisibility.values),
+    [blocksDisplaySafe, pdfVisibility.fields, pdfVisibility.values],
   );
   /** Pretrunas starp avotiem (josla pie «Ģenerēt PDF», brīdinājums sūtīšanas dialogā). Rakstīšanu nebremzē. */
   const dSourceBlocks = useDeferredValue(ws.sourceBlocks);
@@ -5526,6 +5535,7 @@ export function OrderDetailWorkspace({
       autoRecords: blocks.auto_records,
       oneauto: blocks.oneauto,
       includeEquipment: pdfVisibility.autoRecordsEquipment !== false,
+      pdfFields: pdfVisibilityRef.current.fields,
     });
     const printFileTitle = buildOemDealerPdfFilename(payload.vin);
     const opened = openGeneratedHtmlDocument(html, printFileTitle.replace(/\.pdf$/i, ".html"));
@@ -6737,7 +6747,12 @@ export function OrderDetailWorkspace({
   );
 
   return (
-    <PdfFieldTogglesProvider toggles={pdfVisibility.fields} setToggle={setPdfFieldToggleCb}>
+    <PdfFieldTogglesProvider
+      toggles={pdfVisibility.fields}
+      setToggle={setPdfFieldToggleCb}
+      values={pdfVisibility.values}
+      setValue={setPdfFieldValueCb}
+    >
     <ListingCoverPickContext.Provider value={coverPickCtx}>
     <ContradictionFeedbackContext.Provider value={contradictionFeedbackCtx}>
     <AdminClientLangControlContext.Provider value={clientLangControl}>

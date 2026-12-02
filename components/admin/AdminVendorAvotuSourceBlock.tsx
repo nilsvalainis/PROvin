@@ -146,7 +146,8 @@ export function AdminVendorAvotuSourceBlock({
   const incidents = block.incidents ?? [];
   const rowPdfOn = usePdfRowOnFn();
   /** PDF slēdžu bloka nosaukums: Citi avoti sekcijām `citi_avoti.<n>`. */
-  const pdfBlock = blockKey === "citi_avoti" ? citiSectionPdfBlock(sectionIndex ?? 0) : blockKey;
+  const pdfBlock =
+    blockKey === "citi_avoti" ? citiSectionPdfBlock(value as { pdfId?: string }, sectionIndex ?? 0) : blockKey;
   const incidentsHaveData = incidents.some(ltabRowHasData);
 
   const displayRows =

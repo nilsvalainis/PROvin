@@ -1,6 +1,12 @@
 "use client";
 
-import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import {
+  AdminPdfFieldToggle,
+  AdminPdfFieldValue,
+  PDF_ROW_OFF_CLASS,
+  usePdfRowOnFn,
+} from "@/components/admin/AdminPdfFieldToggle";
+import { pdfPriceRowValueKey, priceRowOriginalText } from "@/lib/pdf-field-toggles-apply";
 import {
   formatAdifyDeltaLabel,
   formatAdifyMileageLabel,
@@ -16,6 +22,12 @@ type Props = {
   foundMessage?: string | null;
   /** PDF ķeksis katrai rindai (`tirgus:price`), `lib/pdf-field-toggles.ts`. */
   pdfRowPrefix?: string;
+};
+
+const numOrNull = (v: string): number | null => {
+  const d = v.replace(/[^\d-]/g, "");
+  const n = Number.parseInt(d, 10);
+  return d && Number.isFinite(n) ? n : null;
 };
 
 export function AdminListingPriceHistoryTable({
@@ -50,7 +62,19 @@ export function AdminListingPriceHistoryTable({
               }`}
             >
               <span className="min-w-0 text-[12px] font-semibold leading-tight text-[var(--color-apple-text)]">
-                <span>{formatAdifyPriceLabel(row.price)}</span>
+                {pdfRowPrefix ? (
+                  <AdminPdfFieldValue
+                    k={pdfPriceRowValueKey(row, "price")}
+                    value={priceRowOriginalText(row, "price")}
+                    label={`Cena ${row.date}`}
+                    display={(v) => {
+                      const n = numOrNull(v);
+                      return n != null ? formatAdifyPriceLabel(n) : v;
+                    }}
+                  />
+                ) : (
+                  <span>{formatAdifyPriceLabel(row.price)}</span>
+                )}
                 {deltaLabel ? (
                   <span
                     className={`ml-1 text-[10px] font-semibold ${
@@ -62,10 +86,23 @@ export function AdminListingPriceHistoryTable({
                 ) : null}
               </span>
               <span className="min-w-0 text-center text-[12px] font-medium tabular-nums text-[var(--color-apple-text)]">
-                {formatAdifyMileageLabel(row.mileage)}
+                {pdfRowPrefix ? (
+                  <AdminPdfFieldValue
+                    k={pdfPriceRowValueKey(row, "mileage")}
+                    value={priceRowOriginalText(row, "mileage")}
+                    label={`Nobraukums ${row.date}`}
+                    display={(v) => formatAdifyMileageLabel(v.trim() ? numOrNull(v) : null)}
+                  />
+                ) : (
+                  formatAdifyMileageLabel(row.mileage)
+                )}
               </span>
               <span className="min-w-0 text-right text-[12px] font-medium tabular-nums text-[var(--color-provin-muted)]">
-                {row.date}
+                {pdfRowPrefix ? (
+                  <AdminPdfFieldValue k={pdfPriceRowValueKey(row, "date")} value={row.date} label={`Datums ${row.date}`} />
+                ) : (
+                  row.date
+                )}
               </span>
               {pdfRowPrefix ? (
                 <AdminPdfFieldToggle rowPrefix={pdfRowPrefix} row={row} label={`Cenas izmaiņa ${row.date}`} />

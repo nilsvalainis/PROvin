@@ -1,11 +1,22 @@
 "use client";
 
-import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { pdfFieldOn, pdfRowKey, type PdfFieldToggles } from "@/lib/pdf-field-toggles";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  pdfFieldIsEdited,
+  pdfFieldOn,
+  pdfFieldValue,
+  pdfRowKey,
+  type PdfFieldToggles,
+  type PdfFieldValues,
+} from "@/lib/pdf-field-toggles";
 
 type Ctx = {
   toggles: PdfFieldToggles | undefined;
   setToggle: (key: string, on: boolean) => void;
+  /** Vērtību labojumi (`pdfVisibility.values`). */
+  values?: PdfFieldValues;
+  /** `null` - atjaunot oriģinālu. */
+  setValue?: (key: string, value: string | null, original: string) => void;
   readOnly: boolean;
 };
 
@@ -15,15 +26,22 @@ const PdfFieldTogglesContext = createContext<Ctx | null>(null);
 export function PdfFieldTogglesProvider({
   toggles,
   setToggle,
+  values,
+  setValue,
   readOnly = false,
   children,
 }: {
   toggles: PdfFieldToggles | undefined;
   setToggle: (key: string, on: boolean) => void;
+  values?: PdfFieldValues;
+  setValue?: (key: string, value: string | null, original: string) => void;
   readOnly?: boolean;
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ toggles, setToggle, readOnly }), [toggles, setToggle, readOnly]);
+  const value = useMemo(
+    () => ({ toggles, setToggle, values, setValue, readOnly }),
+    [toggles, setToggle, values, setValue, readOnly],
+  );
   return <PdfFieldTogglesContext.Provider value={value}>{children}</PdfFieldTogglesContext.Provider>;
 }
 
@@ -80,4 +98,84 @@ export function usePdfRowOnFn(): (rowPrefix: string, row: unknown) => boolean {
 /** Vai komponents ir pasūtījuma darba zonā ar PDF slēdžiem (citur slēdžu paneļus nerāda). */
 export function usePdfFieldTogglesActive(): boolean {
   return useContext(PdfFieldTogglesContext) != null;
+}
+
+/** Labotā vērtība (vai oriģināls) - lasīšanai cilpās ārpus `AdminPdfFieldValue`. */
+export function usePdfFieldValueFn(): (key: string, original: string) => string {
+  const ctx = useContext(PdfFieldTogglesContext);
+  return (key, original) => (ctx ? pdfFieldValue(ctx.values, key, original) : original);
+}
+
+/**
+ * API / PDF ielasīta vērtība, ko admins var labot (02.12): oriģināls paliek avota datos, labojums pārklāj
+ * klienta PDF. Labota vērtība adminā izcelta, blakus poga «atjaunot oriģinālu» (virs tās redzams oriģināls).
+ * Bez providera (vai bez `setValue`) - tikai teksts.
+ */
+export function AdminPdfFieldValue({
+  k,
+  value,
+  label,
+  className = "",
+  display,
+}: {
+  k: string;
+  value: string;
+  label: string;
+  className?: string;
+  /** Attēlošanas formatētājs (piem. «12 300 €»); labošanā redz neformatēto vērtību. */
+  display?: (v: string) => string;
+}) {
+  const ctx = useContext(PdfFieldTogglesContext);
+  const [draft, setDraft] = useState<string | null>(null);
+  const edited = ctx ? pdfFieldIsEdited(ctx.values, k) : false;
+  const shown = ctx ? pdfFieldValue(ctx.values, k, value) : value;
+  const text = (display ? display(shown) : shown) || "-";
+  const canEdit = Boolean(ctx?.setValue) && !ctx?.readOnly;
+  if (!canEdit) return <span className={className}>{text}</span>;
+  const save = () => {
+    if (draft != null) ctx!.setValue!(k, draft, value);
+    setDraft(null);
+  };
+  if (draft != null) {
+    return (
+      <input
+        autoFocus
+        className="w-full min-w-[6rem] rounded border border-[var(--color-provin-accent)]/60 bg-white px-1 py-0 text-[12px] text-[var(--color-apple-text)] focus:outline-none"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") save();
+          else if (e.key === "Escape") setDraft(null);
+        }}
+        aria-label={`${label} - labot`}
+        data-pdf-field-value-input={k}
+      />
+    );
+  }
+  return (
+    <span className={`inline-flex min-w-0 items-center gap-1 ${className}`} data-pdf-field-value={k}>
+      <button
+        type="button"
+        className={`min-w-0 break-words text-left hover:underline hover:decoration-dotted ${edited ? "text-[var(--color-provin-accent)]" : ""}`}
+        onClick={() => setDraft(shown)}
+        title={edited ? `Labots. Oriģināls: ${value || "-"}` : "Labot"}
+        aria-label={`${label} - labot`}
+      >
+        {text}
+      </button>
+      {edited ? (
+        <button
+          type="button"
+          className="shrink-0 text-[10px] text-[var(--color-provin-muted)] hover:text-red-700"
+          onClick={() => ctx!.setValue!(k, null, value)}
+          title={`Atjaunot oriģinālu: ${value || "-"}`}
+          aria-label={`${label} - atjaunot oriģinālu`}
+          data-pdf-field-value-reset={k}
+        >
+          ↺
+        </button>
+      ) : null}
+    </span>
+  );
 }

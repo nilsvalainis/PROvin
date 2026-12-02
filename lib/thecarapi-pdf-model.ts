@@ -1667,11 +1667,19 @@ export const THECARAPI_PDF_SECTIONS = [
 
 /** Operatora izslēgtās sadaļas / rindas (tikai klienta PDF; admin skats rāda visu). */
 function applyThecarapiPdfHide(hide: ThecarapiPdfHide | undefined, m: ThecarapiPdfModel): ThecarapiPdfModel {
-  if (!hide || (hide.sections.length === 0 && hide.rows.length === 0)) return m;
+  const vals = hide?.values ?? {};
+  if (!hide || (hide.sections.length === 0 && hide.rows.length === 0 && Object.keys(vals).length === 0)) return m;
   const sec = new Set(hide.sections);
   const rows = new Set(hide.rows);
   const kv = <T extends ThecarapiPdfKv>(section: string, list: T[]): T[] =>
-    sec.has(section) ? [] : list.filter((r) => !rows.has(`${section}|${r.label}`));
+    sec.has(section)
+      ? []
+      : list
+          .filter((r) => !rows.has(`${section}|${r.label}`))
+          .map((r) => {
+            const v = vals[`${section}|${r.label}`];
+            return typeof v === "string" ? { ...r, value: v } : r;
+          });
   return {
     ...m,
     basics: kv("basics", m.basics),
