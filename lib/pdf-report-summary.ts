@@ -136,7 +136,7 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
     if (loss.found) {
       return {
         id: "incidents",
-        label: "Negadījumi un bojājumi",
+        label: "Bojājumu vēsture",
         value: "Pilnīgs zaudējums",
         note: "Avotos fiksēts pilnīgs zaudējums",
         tone: "alert",
@@ -149,7 +149,7 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
     if (damageCount > 0) {
       return {
         id: "incidents",
-        label: "Negadījumi un bojājumi",
+        label: "Bojājumu vēsture",
         value: `Bojājumi: ${damageCount}`,
         note: ltabNoClaims
           ? "Izsoļu / reģistru bojājumi bez summas · LTAB: OCTA negadījumu nav"
@@ -159,7 +159,7 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
     }
     return {
       id: "incidents",
-      label: "Negadījumi un bojājumi",
+      label: "Bojājumu vēsture",
       value: "Nav ierakstu",
       note: ltabNoClaims ? "Avotos nav fiksētu negadījumu · LTAB: negadījumi nav reģistrēti" : "Avotos nav fiksētu negadījumu",
       tone: "ok",
@@ -173,7 +173,7 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
   if (withDamage > 0) noteParts.push(`${withDamage} ar bojājumu zonām`);
   return {
     id: "incidents",
-    label: "Negadījumi un bojājumi",
+    label: "Bojājumu vēsture",
     value: formatUnifiedIncidentCountLabel(count, unifiedIncidentCountKind(agg.clusters)),
     note: noteParts.join(" · "),
     tone: loss.found || count > 1 ? "alert" : "warn",

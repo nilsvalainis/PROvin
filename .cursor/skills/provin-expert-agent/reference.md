@@ -13,7 +13,7 @@ Runtime AI calls use constants in `lib/admin-ai-prompts.ts`:
 | `AI_PRICE_ANALYSIS_SYSTEM` | Cenas vērtējums |
 | `AI_SUMMARY_ANALYSIS_SYSTEM` | 2. Kopsavilkums |
 | `AI_MILEAGE_COMMENT_SYSTEM` | Nobraukuma vēstures komentārs |
-| `AI_INCIDENTS_SUMMARY_SYSTEM` | Negadījumu vēstures kopsavilkums |
+| `AI_INCIDENTS_SUMMARY_SYSTEM` | Bojājumu vēstures kopsavilkums |
 | `aiSourceCommentSystemPrompt(label)` | Per-source „Komentāri” blocks |
 | `aiAutoRecordsOilIntervalSystemPrompt()` | Oficiālā dīlera „Eļļas maiņas intervāli” |
 

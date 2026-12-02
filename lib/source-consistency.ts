@@ -1454,7 +1454,7 @@ const AI_INCIDENT_COUNT_RE = /(?<![\d.,])(\d{1,3})\s+(?:negadījum[a-zāčēģī
 
 /**
  * 26.11 regresija: AI tekstā «7 negadījumi», bet 1. lapas kartītē 5 unikāli negadījumi. Salīdzina katru
- * tekstā nosaukto skaitu ar unikālo negadījumu skaitu (tā pati agregācija kā kartītē «Negadījumi un bojājumi»).
+ * tekstā nosaukto skaitu ar unikālo negadījumu skaitu (tā pati agregācija kā kartītē «Bojājumu vēsture»).
  * Ja kartītē negadījumu nav (0), pārbaude klusē - kartīte tad rāda bojājumus vai «Nav ierakstu».
  */
 function checkAiIncidentCount(

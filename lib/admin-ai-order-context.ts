@@ -87,7 +87,7 @@ export type AiOrderContextInput = {
   technicalRiskAnalysis?: string;
   priceFit?: string;
   extraSellerName?: string;
-  /** NEGADĪJUMU VĒSTURES KOPSAVILKUMS (iekšējais). */
+  /** BOJĀJUMU VĒSTURES KOPSAVILKUMS (iekšējais). */
   internalComment?: string;
   /** NOBRAUKUMA VĒSTURES KOMENTĀRS. */
   mileageComment?: string;

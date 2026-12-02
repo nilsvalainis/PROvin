@@ -208,7 +208,7 @@ describe("PDF design system", () => {
     });
     expect(html).toContain(PDF_LIFECYCLE_TITLE);
     expect(html).toContain("NOBRAUKUMA VĒSTURE");
-    expect(html).toContain("NEGADĪJUMU VĒSTURE");
+    expect(html).toContain("BOJĀJUMU VĒSTURE");
     expect(html).toContain("189 858");
     expect(html).toContain("01.05.2023");
   });
@@ -1317,7 +1317,7 @@ describe("Vēstures kopsavilkums", () => {
       formatBytes: () => "0 B",
     });
     const zoneStart = html.indexOf('pdf-lifecycle-zone" role="region"');
-    const incidentsStart = html.indexOf(">NEGADĪJUMU VĒSTURE<");
+    const incidentsStart = html.indexOf(">BOJĀJUMU VĒSTURE<");
     const zone = html.slice(zoneStart, incidentsStart);
     expect(zone).toContain("pdf-life-item--incident");
     expect(zone).toContain("pdf-life-card__grid");
@@ -1761,7 +1761,7 @@ describe("unified PDF sections single block", () => {
     const html = buildUnifiedIncidentsTableHtml(p, vis);
     expect(html).toContain("pdf-unified-incidents-zone__body");
     expect(html).not.toContain("pdf-unified-incidents-zone--continued");
-    expect(html).toContain("NEGADĪJUMU VĒSTURES KOPSAVILKUMS");
+    expect(html).toContain("BOJĀJUMU VĒSTURES KOPSAVILKUMS");
     expect(html).toContain("pdf-incident-history-card");
     expect(html).toContain("pdf-inc-list");
     expect(html).toContain("pdf-inc-item");
@@ -2880,8 +2880,8 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     });
     expect(doc).toContain("NOBRAUKUMA VĒSTURE");
     expect(doc).not.toContain("Nobraukuma komentārs slēpts");
-    expect(doc).toContain("NEGADĪJUMU VĒSTURE");
-    expect(doc).not.toContain("NEGADĪJUMU VĒSTURES KOPSAVILKUMS");
+    expect(doc).toContain("BOJĀJUMU VĒSTURE");
+    expect(doc).not.toContain("BOJĀJUMU VĒSTURES KOPSAVILKUMS");
     expect(doc).not.toContain("Negadījumu kopsavilkums slēpts");
     expect(doc).not.toContain('class="pdf-incident-photos"');
   });

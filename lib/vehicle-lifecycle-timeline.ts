@@ -119,7 +119,7 @@ export type LifecycleEvent = {
   odometer: string;
   sources: string[];
   tone: LifecycleEventTone;
-  /** Negadījuma kartīte - tas pats klasteris, ko „Negadījumu vēsture”. */
+  /** Negadījuma kartīte - tas pats klasteris, ko „Bojājumu vēsture”. */
   incident?: UnifiedIncidentCluster;
   /** Sludinājuma cenas izmaiņa pret iepriekšējo rādīto cenu (0 = sākuma punkts). */
   priceDelta?: number;

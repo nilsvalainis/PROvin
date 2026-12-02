@@ -59,7 +59,7 @@ export type PdfVisibilitySettings = {
   irissSummary: boolean;
   /** NOBRAUKUMA VĒSTURES KOMENTĀRS zem nobraukuma grafika. */
   mileageComment: boolean;
-  /** NEGADĪJUMU VĒSTURES KOPSAVILKUMS zem negadījumu kartītēm. */
+  /** BOJĀJUMU VĒSTURES KOPSAVILKUMS zem negadījumu kartītēm. */
   incidentsSummary: boolean;
   /** Negadījuma fotogrāfijas PDF. */
   incidentPhotos: boolean;
@@ -295,7 +295,7 @@ export function mergePdfVisibility(raw: unknown): PdfVisibilitySettings {
     portfolio: isBool(o.portfolio) ? o.portfolio : d.portfolio,
     alerts: isBool(o.alerts) ? o.alerts : d.alerts,
     /**
-     * Vēstures kopsavilkums / NOBRAUKUMA VĒSTURE / NEGADĪJUMU VĒSTURE vienmēr
+     * Vēstures kopsavilkums / NOBRAUKUMA VĒSTURE / BOJĀJUMU VĒSTURE vienmēr
      * drukājas, ja datos ir rindas. Saglabāts `false` (CSDD soļa ķekši pie
      * nereģistrēta importa) vairs nedrīkst izdzēst AutoDNA/CarVertical/dīlera vēsturi.
      */

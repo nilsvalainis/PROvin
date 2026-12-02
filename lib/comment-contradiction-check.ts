@@ -1131,6 +1131,7 @@ export function extractCanonicalFactsFromPrompt(prompt: string): CanonicalFacts 
       withoutAmountCount: 0,
       hasDealerBodyOrGlassWork: false,
     },
+    totalLoss: false,
     alertBannerTexts: [],
     dealerComponentCounts: parseDealerComponentCountsFromSheet(sheet),
     implausibleReadings: [...sheet.matchAll(/- Izlaists neticams rādījums[^:\n]*:\s*([^,\n]+),\s*(\d+)\s*km,\s*([^\n]+)/g)].map(

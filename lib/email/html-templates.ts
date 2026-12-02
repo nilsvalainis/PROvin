@@ -1146,7 +1146,7 @@ export function dealerDataNoDataRefundEmailHtml(opts: {
       emailBorderedBox(
         emailParagraph("Auto vēl tikai plānojat pirkt?", "margin:0 0 4px;font-weight:600;") +
           emailSmall(
-            "Iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.",
+            "Iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.",
             "margin:0 0 16px;",
           ) +
           emailButton("https://provin.lv", "Pasūtīt PROVIN AUDITU"),

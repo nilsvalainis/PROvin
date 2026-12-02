@@ -89,7 +89,7 @@ describe("buildMiniToAuditsRecommendationDraft", () => {
     expect(d.emailText).toContain("✓ Sludinājuma, pārdevēja un tehnisko risku analīzi");
     expect(d.emailText).toContain("✓ carVertical, AutoDNA un izcelsmes valsts reģistru datus");
     expect(d.emailText).toContain("✓ Oficiālā dīlera datus un izsoļu arhīvus");
-    expect(d.emailText).toContain("negadījumu vēsturi, nobraukumu ārvalstīs");
+    expect(d.emailText).toContain("bojājumu vēsturi, nobraukumu ārvalstīs");
     expect(d.emailText).toContain("Ievestam auto tie ir svarīgākie dati.");
     expect(d.emailText).toContain("Iesakām PROVIN AUDITU");
     expect(d.emailText).toContain("turpināsim ar PROVIN MINI");

@@ -626,7 +626,7 @@ export type PdfTopCard = {
 };
 
 const DEFAULT_TILE_LABEL: Record<string, string> = {
-  incidents: "Negadījumi un bojājumi",
+  incidents: "Bojājumu vēsture",
   mileage: "Nobraukums",
   owners: "Īpašnieku skaits",
   service: "Servisa vēsture",

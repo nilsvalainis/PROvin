@@ -7928,7 +7928,7 @@ export function OrderDetailWorkspace({
                   apiBasePath="/api/admin/incident-photo"
                   maxPhotos={INCIDENT_MAX_PHOTOS}
                   emptyGroup={emptyIncidentPhotoGroup}
-                  sectionTitle="Negadījuma fotogrāfijas"
+                  sectionTitle="Bojājumu fotogrāfijas"
                   headerActions={
                     <AdminPdfIncludeToggle
                       checked={pdfVisibility.incidentPhotos}

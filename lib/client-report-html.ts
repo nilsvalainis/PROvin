@@ -389,7 +389,7 @@ function isBusinessBrandReport(p: ClientReportPayload): boolean {
   return p.pdfReportKind === "business";
 }
 const PDF_INCIDENT_INTERNAL_COMMENT_LABEL = "Komentārs";
-/** Vienots komentāru bloka virsraksts visā PDF atskaitē (kā NEGADĪJUMU VĒSTURE). */
+/** Vienots komentāru bloka virsraksts visā PDF atskaitē (kā BOJĀJUMU VĒSTURE). */
 const PDF_REPORT_COMMENT_LABEL = PDF_INCIDENT_INTERNAL_COMMENT_LABEL;
 const PDF_SUB_CSDD = "CSDD";
 const PDF_SECTION_LISTING_ANALYSIS = "SLUDINĀJUMA ANALĪZE";
@@ -1745,7 +1745,7 @@ function buildIncidentClustersCardHtml(agg: UnifiedIncidentAggregation): string 
   return `<ol class="pdf-inc-list pdf-incident-history-card">${body}</ol>`;
 }
 
-/** Apvienota negadījumu vēsture - viena kartīte: loģiskie negadījumi + avotu vērtējumi + skaits. */
+/** Apvienota bojājumu vēsture - viena kartīte: loģiskie negadījumi + avotu vērtējumi + skaits. */
 export function buildUnifiedIncidentsTableHtml(
   p: ClientReportPayload,
   vis: PdfVisibilitySettings,
@@ -4474,7 +4474,7 @@ function dealerExtraOf(p: ClientReportPayload): DealerExtraKey[] {
 }
 
 /**
- * NOBRAUKUMA VĒSTURE + NEGADĪJUMU VĒSTURE tieši tā, kā tās drukājas PDF (pilnā atskaite vai dīlera EXTRA).
+ * NOBRAUKUMA VĒSTURE + BOJĀJUMU VĒSTURE tieši tā, kā tās drukājas PDF (pilnā atskaite vai dīlera EXTRA).
  * Lieto gan PDF dokuments, gan admin «Priekšskats» - abos vienāda redzamība un avotu atlase.
  */
 export function buildReportHistoryTablesHtml(

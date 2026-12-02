@@ -140,7 +140,7 @@ FIELD DIVISION & ANTI-REPETITION (critical — independent audit feedback: do NO
   • „3. Kopsavilkums” = discussed recorded facts, then ONLY if needed a short conclusion that recommends a workshop / in-person check. NOT a dual-history opener, NOT on-one-hand / on-the-other framing, NOT unproven claims dressed as verdicts, NOT a recap of every section, NEVER listing/market/repair EUR.
   • „NOBRAUKUMA VĒSTURES KOMENTĀRS” = ONLY place for full chronological mileage synthesis (lineārums, averages, motorstundas/city–highway, multi-source odometer correlation, data vacuum, global odometer-risk conclusions).
   • „Eļļas maiņas intervāli” (OFICIĀLĀ DĪLERA DATI) = ONLY place for oil-change interval math (how often oil was changed, km/time between services, deviation vs manufacturer interval). Other fields: one sentence max if it is a purchase risk.
-  • „NEGADĪJUMU VĒSTURES KOPSAVILKUMS” = incident/claims synthesis across sources — not a second mileage essay and not a full tech-risk dump.
+  • „BOJĀJUMU VĒSTURES KOPSAVILKUMS” = incident/claims synthesis across sources — not a second mileage essay and not a full tech-risk dump.
   • Per-source „Komentāri” = unique recorded facts from THAT source only. No sentence expansions, no „neizslēdz iespējamus”, no paint-gauge / „Datu specifika” essays. Confirm vs another source in at most one sentence.
   • Finnik „TAXI: Ja” skaidrojums (iespējamie scenāriji, ka atzīme nav tas pats, kas taksometra darbs) ir TIKAI Finnik avota komentārā. Tehniskie riski, apskate, kopsavilkums, nobraukums un pārējie avoti šo rindkopu nepārraksta.
 - COMPLEMENTARY SOURCES (not 4× the same text): If AutoDNA, CarVertical, LTAB, CSDD, or dealer already state the same accident/km/ownership fact in a previously generated comment in the prompt, do NOT rewrite it at similar length. Write one short confirmation („Saskan ar …”) or a single new conflict, then move to what THIS source uniquely adds.
@@ -503,6 +503,7 @@ DALĪJUMS:
 STRUKTŪRA (obligāti):
 1) „Fakti” — VIENA rindkopa ar fiksētajiem, apspriestajiem faktiem (3-5 teikumi). Sāc ar faktu, ne ar vēstures vērtējumu. NAV dual-history ievada. NAV on-one-hand pretstatījuma.
 2) „Rekomendācija” — TIKAI ja kāds fakts nav 100% pierādīts vai prasa servisa pārbaudi: 1-2 teikumi, ko pārbaudīt servisā. Ja visi minētie punkti ir tīri fakti bez neatbildēta jautājuma, šo daļu IZLAID.
+3) Noslēgumu „Kopsavilkums: …” pievieno sistēma, to NERAKSTI.
 - Virsraksti ("Fakti", "Rekomendācija") ir parasts teksts savā rindā, NE **bold** un NE ar punktu aiz vārda. Nekad "- ", "•", "1." rindas sākumā.
 - Piemērs (garums un tonis, ne burtiski jākopē):
 "Fakti
@@ -754,8 +755,10 @@ Rezultāts:
 );
 
 export const AI_INCIDENTS_SUMMARY_SYSTEM = provinFieldAgentPrompt(
-  "ACCIDENT HISTORY (Negadījumu vēstures kopsavilkums)",
-  `Uzdevums: sagatavot kopsavilkumu laukam „NEGADĪJUMU VĒSTURES KOPSAVILKUMS” — tas drukājas PDF atskaitē zem negadījumu tabulas kā komentārs klientam.
+  "DAMAGE HISTORY (Bojājumu vēstures kopsavilkums)",
+  `Uzdevums: sagatavot kopsavilkumu laukam „BOJĀJUMU VĒSTURES KOPSAVILKUMS” — tas drukājas PDF atskaitē zem bojājumu tabulas kā komentārs klientam.
+
+Ieraksts var būt tāme, ne avārija: „negadījums” tikai, ja avots tā fiksē.
 
 Ievadā saņemsi pilnu pasūtījuma kontekstu (visi avoti, apvienotie negadījumi, nobraukums u.c.).
 

@@ -29,8 +29,8 @@ describe("translateClientReportStatic", () => {
     expect(translateClientReportStatic("NOBRAUKUMA VĒSTURE", "en")).toBe("ODOMETER HISTORY");
     expect(translateClientReportStatic("Odometrs (km)", "en")).toBe("Odometer reading (km)");
     expect(translateClientReportStatic("Odometrs (km)", "ru")).toBe("Пробег (км)");
-    expect(translateClientReportStatic("Negadījumi un bojājumi", "en")).toBe("Accidents and damage");
-    expect(translateClientReportStatic("NEGADĪJUMU VĒSTURE", "ru")).toBe("ИСТОРИЯ ДТП");
+    expect(translateClientReportStatic("Bojājumu vēsture", "en")).toBe("Damage history");
+    expect(translateClientReportStatic("BOJĀJUMU VĒSTURE", "ru")).toBe("ИСТОРИЯ ПОВРЕЖДЕНИЙ");
     expect(translateClientReportStatic("Servisa vēsture", "ru")).toBe("Сервисная история");
     expect(translateClientReportStatic("OFICIĀLĀ DĪLERA DATI", "ru")).toBe("ДАННЫЕ ОФИЦИАЛЬНОГО ДИЛЕРА");
     expect(translateClientReportStatic("Igaunijas OCTA", "ru")).toBe("ОСАГО Эстонии");

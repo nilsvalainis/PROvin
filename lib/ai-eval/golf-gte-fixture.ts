@@ -56,7 +56,7 @@ export function golfBlocks(): WorkspaceSourceBlocks {
   return b;
 }
 
-/** PDF kopsavilkuma kartīte „Negadījumi un bojājumi”. */
+/** PDF kopsavilkuma kartīte „Bojājumu vēsture”. */
 export function golfIncidentsTile(b: WorkspaceSourceBlocks) {
   return buildPdfReportSummaryTiles({
     csddForm: b.csdd,

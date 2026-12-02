@@ -21,6 +21,7 @@ import {
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
 import { collectEngineOilChangeRows, formatOilStepRangeShortLv } from "@/lib/oil-change-intervals";
 import { computeReportIncidentCount, collectDamageEvidence, type DamageEvidence } from "@/lib/damage-evidence";
+import { detectTotalLossFromPdfInput } from "@/lib/total-loss-detect";
 import { computeProvinAlertBannersFromWorkspace } from "@/lib/provin-alert-banners";
 import { classifyOdometerAnomalies, resolveLatestConfirmedMileage } from "@/lib/odometer-anomaly-classify";
 import { pdfTopOdometerSourceName } from "@/lib/pdf-report-top";
@@ -287,6 +288,8 @@ export type CanonicalFacts = {
   reportIncidentCount: number;
   /** Visi bojājumu pierādījumi, arī bez summas (izsoles, reģistru izņemšana bojājuma dēļ). */
   damageEvidence: DamageEvidence;
+  /** Pilnīgs zaudējums strukturētajos avotu laukos (tā pati pārbaude kā PDF kartītē). */
+  totalLoss: boolean;
   /** LTAB pārbaudīts pēc LV numura, OCTA negadījumu nav (pozitīvs fakts, attiecas tikai uz Latviju). */
   ltabNoClaims?: boolean;
   /** Automātisko brīdinājumu (sarkano/dzelteno baneru) teksti, kas nonāk atskaitē. */
@@ -671,6 +674,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     maxRollbackDropKm: rollbacks.reduce((m, r) => Math.max(m, r.minDropKm), 0),
     incidents,
     damageEvidence: collectDamageEvidence(blocks),
+    totalLoss: detectTotalLossFromPdfInput(incidentPdfInput).found,
     ltabNoClaims: ltabNoClaimsConfirmed(blocks.ltab),
     reportIncidentCount,
     alertBannerTexts: computeProvinAlertBannersFromWorkspace(blocks).map((b) => b.text.trim()).filter(Boolean),

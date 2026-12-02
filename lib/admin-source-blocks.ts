@@ -798,7 +798,7 @@ export const CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL = "Nezināmā";
 export const CSDD_MILEAGE_UNIFIED_TITLE = "NOBRAUKUMA VĒSTURE";
 
 /** AutoDNA / CarVertical — negadījumu apakšsekcija (saskaņots ar LTAB loģiku). */
-export const NEGADIJUMU_VESTURE_TITLE = "NEGADĪJUMU VĒSTURE";
+export const NEGADIJUMU_VESTURE_TITLE = "BOJĀJUMU VĒSTURE";
 
 /** tjekbil / mnt / car.info — reģistra notikumi ar datumu un nobraukumu (PDF vēstures kopsavilkums). */
 export const VIN_REGISTRY_TIMELINE_TITLE = "REĢISTRA HRONOLOĢIJA";

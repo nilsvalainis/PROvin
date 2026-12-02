@@ -8,7 +8,7 @@ export const PR277_CLIENT_REPORT_CUTOFF_ISO = "2026-10-17T21:29:00.000Z";
 
 const BANNED_AVERAGED_AMOUNT_RE = /(?:^|[^\d])(?:3\s*950|3950|2\s*850|2850)(?:[^\d]|$)/;
 const TILDE_EUR_RE = /~\s*\d/;
-const INCIDENT_SECTION_RE = /NEGADĪJUMU VĒSTURE|Bojājumu ieraksts|Negadījums|Pilnīgs zaudējums/i;
+const INCIDENT_SECTION_RE = /BOJĀJUMU VĒSTURE|NEGADĪJUMU VĒSTURE|Bojājumu ieraksts|Negadījums|Pilnīgs zaudējums/i;
 
 export type ClientReportIncidentScan = {
   hasTildeApprox: boolean;

@@ -23,7 +23,7 @@ ${taskBlock}
 | `AI_PRICE_ANALYSIS_SYSTEM` | Cenas vērtējums |
 | `AI_SUMMARY_ANALYSIS_SYSTEM` | 2. Kopsavilkums (+ email rules) |
 | `AI_MILEAGE_COMMENT_SYSTEM` | Nobraukuma vēstures komentārs |
-| `AI_INCIDENTS_SUMMARY_SYSTEM` | Negadījumu vēstures kopsavilkums |
+| `AI_INCIDENTS_SUMMARY_SYSTEM` | Bojājumu vēstures kopsavilkums |
 | `aiSourceCommentSystemPrompt(label)` | Avota „Komentāri” |
 | `aiAutoRecordsOilIntervalSystemPrompt()` | Oficiālā dīlera „Eļļas maiņas intervāli” |
 
