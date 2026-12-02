@@ -599,6 +599,7 @@ export async function POST(req: Request) {
           lang: reportLang,
           b2b: auditB2b,
           ...(serverSend?.version ? { version: serverSend.version } : {}),
+          ...(serverPdf ? { pdf: serverPdf.filename } : {}),
           files: dealerSentFilesFromAttachments(dealerExtraAttachments),
         }),
       )

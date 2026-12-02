@@ -3,9 +3,11 @@ import {
   auditSendReviewDecision,
   auditSendReviewDefault,
   AUDIT_SEND_CHECKS_EMPTY,
+  AUDIT_SEND_PDF_KINDS,
   auditSendBlockedReason,
   auditSendChecksAfterPdfChange,
   auditSendInitialLang,
+  auditSendInitialPdfKind,
   auditSendLangOptions,
   auditSendTemplateId,
   buildAuditSendMessage,
@@ -110,6 +112,32 @@ describe("B2B noteikšana un valoda", () => {
     expect(auditSendInitialLang({ b2b: true, orderLang: "lv", lockedLang: "de" })).toBe("de");
     expect(auditSendInitialLang({ b2b: false, orderLang: "de" })).toBe("lv");
     expect(auditSendInitialLang({ b2b: false, orderLang: "ru" })).toBe("ru");
+  });
+  it("B2B diskrēts (Nils 30.11): bez partnera fiksētās valodas sāk ar LV, ne pasūtījuma valodu", () => {
+    expect(auditSendInitialLang({ b2b: true, orderLang: "en" })).toBe("lv");
+    expect(auditSendInitialLang({ b2b: true, orderLang: "de", lockedLang: null })).toBe("lv");
+  });
+  it("PDF veids: B2B - PROVIN Business; citiem - pasūtījuma veids", () => {
+    expect(auditSendInitialPdfKind({ b2b: true, orderKind: "audits" })).toBe("business");
+    expect(auditSendInitialPdfKind({ b2b: true, orderKind: "business" })).toBe("business");
+    expect(auditSendInitialPdfKind({ b2b: false, orderKind: "audits" })).toBe("audits");
+    expect(auditSendInitialPdfKind({ b2b: false, orderKind: "business" })).toBe("business");
+    expect(AUDIT_SEND_PDF_KINDS[0]).toBe("business");
+    expect([...AUDIT_SEND_PDF_KINDS].sort()).toEqual(["asv", "audits", "business", "dealer"]);
+  });
+  it("žurnāls: sūtītā PDF veids un faila nosaukums ierakstā un statusa rindā; nederīgs veids netiek saglabāts", () => {
+    const rec = auditSendRecordFromInput(
+      { situation: "ready", kind: "business" },
+      { channel: "email", atIso: "2026-12-02T10:00:00.000Z", lang: "lv", b2b: true, pdf: "PROVIN-Business-WAUZZZ.pdf" },
+    );
+    expect(rec.kind).toBe("business");
+    expect(rec.pdf).toBe("PROVIN-Business-WAUZZZ.pdf");
+    expect(auditSendStatusLine(rec)).toContain("PROVIN Business, LV, B2B");
+    const back = parseOrderClientMarks(JSON.parse(JSON.stringify(withAuditSend({}, rec))));
+    expect(back.auditSends?.[0]).toMatchObject({ kind: "business", pdf: "PROVIN-Business-WAUZZZ.pdf" });
+    const bad = auditSendRecordFromInput({ kind: "flash" }, { channel: "whatsapp", atIso: "2026-12-02T10:00:00.000Z", lang: "en", b2b: false });
+    expect(bad.kind).toBeUndefined();
+    expect(auditSendStatusLine(bad)).not.toContain("Business");
   });
 });
 

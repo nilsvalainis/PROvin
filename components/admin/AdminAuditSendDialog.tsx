@@ -27,14 +27,18 @@ import { sendReportAttachmentDisplay, type SendReportAttachmentInput } from "@/l
 import {
   AUDIT_SEND_CHECKS,
   AUDIT_SEND_CHECKS_EMPTY,
+  AUDIT_SEND_PDF_KIND_LV,
+  AUDIT_SEND_PDF_KINDS,
   AUDIT_SEND_SITUATION_LV,
   auditSendBlockedReason,
   auditSendChecksAfterPdfChange,
   auditSendChecksDone,
+  auditSendInitialPdfKind,
   auditSendLangOptions,
   auditSendReviewDefault,
   buildAuditSendMessage,
   type AuditSendChecks,
+  type AuditSendPdfKind,
   type AuditSendSituation,
 } from "@/lib/audits-send-message";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -50,6 +54,8 @@ export const AUDIT_SEND_OLD_FORM_UNTIL = "2026-12-11";
 
 export type AuditSendInput = {
   prepared: SendReportPrepared;
+  /** Sūtāmā PDF veids (B2B diskrēts - izvēle formā; citiem - pasūtījuma veids). */
+  kind: AuditSendPdfKind;
   lang: ClientReportLang;
   attachmentIds: string[];
   extraFiles: File[];
@@ -58,7 +64,7 @@ export type AuditSendInput = {
   subject: string;
   text: string;
   /** `review` - Google atsauksmes lūgums nākamajā darba dienā (B2B vienmēr `false`). */
-  auditSend: { situation: AuditSendSituation; b2b: boolean; consult: boolean; review: boolean };
+  auditSend: { situation: AuditSendSituation; b2b: boolean; consult: boolean; review: boolean; kind: AuditSendPdfKind };
   confirmRecipientOverride?: boolean;
 };
 
@@ -72,6 +78,8 @@ type Props = {
   /** Pamatdatu rinda pārbaudei (VIN · auto · numurs). */
   basicsLine: string;
   b2b: boolean;
+  /** Pasūtījuma PDF veids (AUDITS vai BUSINESS) - sākums ne-B2B režīmā. */
+  defaultKind: AuditSendPdfKind;
   recipientRole: SendReportRecipientRole;
   customerEmail: string;
   customerPhoneDigits: string | null;
@@ -86,12 +94,19 @@ type Props = {
   onLangPersist?: (lang: ClientReportLang) => void;
   attachments: ReadonlyArray<SendReportAttachmentInput>;
   criticalIssues?: readonly SourceIssue[];
-  prepare: (lang: ClientReportLang) => Promise<SendReportPrepared>;
+  prepare: (kind: AuditSendPdfKind, lang: ClientReportLang) => Promise<SendReportPrepared>;
   send: (input: AuditSendInput) => Promise<SendReportResult>;
   /** WhatsApp: «Izpildīts» atzīme (e-pastam to dara serveris). */
   setComplete: (complete: boolean) => Promise<void>;
   /** WhatsApp sūtījuma ieraksts žurnālā. */
-  recordWhatsapp: (input: { situation: AuditSendSituation; lang: ClientReportLang; b2b: boolean; review: boolean }) => Promise<void>;
+  recordWhatsapp: (input: {
+    situation: AuditSendSituation;
+    lang: ClientReportLang;
+    b2b: boolean;
+    review: boolean;
+    kind: AuditSendPdfKind;
+    pdf: string;
+  }) => Promise<void>;
   /** «Vecā forma» (AdminSendReportDialog). */
   onOpenOldForm: () => void;
   /** Pēc nosūtīšanas «Aizvērt»: saglabā melnrakstu un atgriežas sarakstā. */
@@ -108,6 +123,8 @@ type Sent = {
   bytes: number;
   dropbox: string;
   completed: boolean;
+  /** Sūtītā PDF faila nosaukums. */
+  pdf: string;
 };
 
 const UNDO_SECONDS = 30;
@@ -120,6 +137,7 @@ export function AdminAuditSendDialog(props: Props) {
     car,
     basicsLine,
     b2b,
+    defaultKind,
     recipientRole,
     customerEmail,
     customerPhoneDigits,
@@ -141,6 +159,7 @@ export function AdminAuditSendDialog(props: Props) {
   const [channel, setChannel] = useState<ClientSendChannel>("email");
   const [situation, setSituation] = useState<AuditSendSituation>("ready");
   const [lang, setLang] = useState<ClientReportLang>(initialLang);
+  const [kind, setKind] = useState<AuditSendPdfKind>(() => auditSendInitialPdfKind({ b2b, orderKind: defaultKind }));
   const [doc, setDoc] = useState<MessageTemplatesDoc | null>(cachedAdminMessageTemplatesDoc);
   const [initialMsg] = useState(() =>
     buildAuditSendMessage({ channel: "email", situation: "ready", b2b, vin, car, lang: initialLang, doc: cachedAdminMessageTemplatesDoc() }),
@@ -154,7 +173,12 @@ export function AdminAuditSendDialog(props: Props) {
   const [saveDropbox, setSaveDropbox] = useState(true);
   const [markDone, setMarkDone] = useState(true);
   const [checks, setChecks] = useState<AuditSendChecks>(AUDIT_SEND_CHECKS_EMPTY);
-  const [prepared, setPrepared] = useState<{ p: SendReportPrepared; lang: ClientReportLang; at: string } | null>(null);
+  const [prepared, setPrepared] = useState<{
+    p: SendReportPrepared;
+    kind: AuditSendPdfKind;
+    lang: ClientReportLang;
+    at: string;
+  } | null>(null);
   const [busy, setBusy] = useState<null | "pdf" | "send">(null);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
@@ -171,6 +195,7 @@ export function AdminAuditSendDialog(props: Props) {
     setChannel("email");
     setSituation("ready");
     setLang(initialLang);
+    setKind(auditSendInitialPdfKind({ b2b, orderKind: defaultKind }));
     setPicked(new Set(attachments.map((a) => a.id)));
     setExtraItems([]);
     setConsult(!b2b);
@@ -207,7 +232,7 @@ export function AdminAuditSendDialog(props: Props) {
   useHoldAdminOverlayCover(open);
 
   const langOptions = auditSendLangOptions(b2b);
-  const pdfFresh = prepared && prepared.lang === lang ? prepared : null;
+  const pdfFresh = prepared && prepared.lang === lang && prepared.kind === kind ? prepared : null;
 
   const totals = useMemo(() => {
     const port = attachments.filter((a) => picked.has(a.id));
@@ -228,6 +253,11 @@ export function AdminAuditSendDialog(props: Props) {
     setChecks((c) => auditSendChecksAfterPdfChange(c));
     if (!lockedLang) onLangPersist?.(l);
   };
+  const changeKind = (k: AuditSendPdfKind) => {
+    if (k === kind || busy) return;
+    setKind(k);
+    setChecks((c) => auditSendChecksAfterPdfChange(c));
+  };
   const changeSituation = (s: AuditSendSituation) => {
     if (s === situation) return;
     setSituation(s);
@@ -235,8 +265,8 @@ export function AdminAuditSendDialog(props: Props) {
   };
 
   const doPrepare = async (): Promise<SendReportPrepared> => {
-    const p = await prepare(lang);
-    setPrepared({ p, lang, at: new Date().toISOString() });
+    const p = await prepare(kind, lang);
+    setPrepared({ p, kind, lang, at: new Date().toISOString() });
     return p;
   };
 
@@ -275,7 +305,7 @@ export function AdminAuditSendDialog(props: Props) {
         window.open(p.downloadUrl, "_blank", "noopener,noreferrer");
         window.open(dealerSendWhatsappUrl(customerPhoneDigits, text.trim()), "_blank", "noopener,noreferrer");
         setBusy("send");
-        await recordWhatsapp({ situation, lang, b2b, review: !b2b && reviewAsk });
+        await recordWhatsapp({ situation, lang, b2b, review: !b2b && reviewAsk, kind, pdf: p.filename });
         let completed = false;
         if (markDone) {
           try {
@@ -285,7 +315,16 @@ export function AdminAuditSendDialog(props: Props) {
             setErr("Neizdevās atzīmēt «Izpildīts».");
           }
         }
-        setSent({ channel, sentTo: "", version: null, files: 1, bytes: p.bytes, dropbox: "nav saglabāts (WhatsApp)", completed });
+        setSent({
+          channel,
+          sentTo: "",
+          version: null,
+          files: 1,
+          bytes: p.bytes,
+          dropbox: "nav saglabāts (WhatsApp)",
+          completed,
+          pdf: p.filename,
+        });
         if (completed) setUndoLeft(UNDO_SECONDS);
       } catch (e) {
         setErr(e instanceof Error ? e.message : "PDF netika izveidots.");
@@ -316,6 +355,7 @@ export function AdminAuditSendDialog(props: Props) {
       setBusy("send");
       const input: AuditSendInput = {
         prepared: p,
+        kind,
         lang,
         attachmentIds: attachments.filter((a) => picked.has(a.id)).map((a) => a.id),
         extraFiles,
@@ -323,7 +363,7 @@ export function AdminAuditSendDialog(props: Props) {
         saveDropbox,
         subject: subject.trim(),
         text: text.trim(),
-        auditSend: { situation, b2b, consult: !b2b && consult, review: !b2b && reviewAsk },
+        auditSend: { situation, b2b, consult: !b2b && consult, review: !b2b && reviewAsk, kind },
       };
       let r: SendReportResult;
       try {
@@ -342,6 +382,7 @@ export function AdminAuditSendDialog(props: Props) {
         bytes: p.bytes + totals.bytes,
         dropbox: r.dropboxPath ?? r.dropboxError ?? "nav saglabāts",
         completed: Boolean(r.completedAt),
+        pdf: p.filename,
       });
       if (r.completedAt) setUndoLeft(UNDO_SECONDS);
     } catch (e) {
@@ -398,6 +439,28 @@ export function AdminAuditSendDialog(props: Props) {
     </div>
   );
 
+  // B2B diskrēts (Nils 30.11): kāds PDF tiek sūtīts; pēc noklusējuma PROVIN Business.
+  const kindRow = b2b ? (
+    <div data-audit-send-kind>
+      <p className={clientSendLabelClass}>Atskaites veids</p>
+      <div className="amx-seg flex rounded-lg bg-slate-100 p-[3px]" role="tablist" aria-label="Atskaites veids">
+        {AUDIT_SEND_PDF_KINDS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={kind === k}
+            className={clientSendSegClass(kind === k)}
+            disabled={off}
+            onClick={() => changeKind(k)}
+          >
+            {AUDIT_SEND_PDF_KIND_LV[k]}
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
   const situationRow = (
     <div>
       <p className={clientSendLabelClass}>Situācija</p>
@@ -442,8 +505,8 @@ export function AdminAuditSendDialog(props: Props) {
         </div>
         <p className="amx-mut mt-1 text-[11px] tabular-nums text-slate-500 max-md:text-[12.5px]">
           {pdfFresh
-            ? `${situation === "fixed" ? "Labota versija · " : ""}${lang.toUpperCase()} · ${formatRigaDateTime(pdfFresh.at)} · ${formatFileSize(pdfFresh.p.bytes)}`
-            : `${lang.toUpperCase()} · PDF top serverī, sūtot - automātiski`}
+            ? `${situation === "fixed" ? "Labota versija · " : ""}${b2b ? `${AUDIT_SEND_PDF_KIND_LV[kind]} · ` : ""}${lang.toUpperCase()} · ${formatRigaDateTime(pdfFresh.at)} · ${formatFileSize(pdfFresh.p.bytes)}`
+            : `${b2b ? `${AUDIT_SEND_PDF_KIND_LV[kind]} · ` : ""}${lang.toUpperCase()} · PDF top serverī, sūtot - automātiski`}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" className={`${clientSendBtnClass} amx-btn amx-btn--sm`} disabled={off} onClick={() => void viewPdf(false)}>
@@ -611,6 +674,9 @@ export function AdminAuditSendDialog(props: Props) {
         {sent.channel === "email" ? `Nosūtīts uz ${sent.sentTo}` : "WhatsApp atvērts"}
         {sent.version ? ` · versija ${sent.version}${sent.version > 1 || situation === "fixed" ? " (labota)" : ""}` : ""}
       </p>
+      <p className="amx-mut break-all text-[12.5px] text-slate-500" data-audit-send-sent-pdf>
+        PDF: {sent.pdf} · {AUDIT_SEND_PDF_KIND_LV[kind]} · {lang.toUpperCase()}
+      </p>
       <p className="amx-mut break-all text-[12.5px] text-slate-500">
         {sent.files} {sent.files === 1 ? "fails" : "faili"} · {formatFileSize(sent.bytes)}
       </p>
@@ -706,6 +772,7 @@ export function AdminAuditSendDialog(props: Props) {
         <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_360px] md:items-start md:gap-5">
           <div className="contents md:flex md:flex-col md:gap-3">
             <div className="max-md:order-1">{segRow}</div>
+            {kindRow ? <div className="max-md:order-2">{kindRow}</div> : null}
             <div className="max-md:order-2">{situationRow}</div>
             {issues > 0 ? (
               <div className="max-md:order-3">
