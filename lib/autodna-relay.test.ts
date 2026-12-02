@@ -21,7 +21,9 @@ import {
   pickReportPageHref,
   redact,
   totalLooksLikeCredit,
+  totalIsExplicitZero,
 } from "@/relay/provin-autodna/lib/dna-page.mjs";
+import { isPhotoLikeDomItem, pickArchiveSectionHeadIndex } from "@/relay/provin-autodna/lib/archive-photos.mjs";
 import { createRelayCore } from "@/relay/provin-autodna/lib/relay-core.mjs";
 
 const VIN = "WVWZZZ1JZXW000001";
@@ -92,6 +94,62 @@ describe("AutoDNA relejs: lapu un atbilžu atpazīšana (dzīvi redzētās forma
     expect(analyzePurchasePage({ creditOption: { present: true }, payButtons: ["Maksāt", "Iegādāties"] }, VIN).step).toBe("pay_button_unclear");
     expect(analyzePurchasePage({ creditOption: { present: true }, payButtons: ["Maksāt ar karti"] }, VIN).step).toBe("pay_button_unclear");
     expect(analyzePurchasePage({ creditOption: { present: true, disabled: true }, payButtons: ["Maksāt"] }, VIN).step).toBe("credit_disabled");
+  });
+
+  it("pakotnes režīms (dzīvi 30.11): paslēpts izvēlēts kredītu radio + «Izmantojiet atskaiti no pakotnes» + 0,00 € -> drīkst", () => {
+    const pkg = {
+      vinOnPage: VIN,
+      creditOption: { present: false, checked: true, disabled: false },
+      payButtons: [],
+      totalText: "0,00 € *",
+      packageNote: true,
+      packageTotalText: "0,00 €",
+      packageButtons: ["Izmantojiet atskaiti no pakotnes"],
+    };
+    expect(analyzePurchasePage(pkg, VIN)).toEqual({ step: "ready", payLabel: "Izmantojiet atskaiti no pakotnes", mode: "package" });
+    // Bez paskaidrojuma, ar naudu, bez izvēlēta radio vai ar vairākām pogām - nespiež.
+    expect(analyzePurchasePage({ ...pkg, packageNote: false }, VIN).step).toBe("no_credit_option");
+    expect(analyzePurchasePage({ ...pkg, packageTotalText: "29,99 €" }, VIN).step).toBe("no_credit_option");
+    expect(analyzePurchasePage({ ...pkg, packageTotalText: "" }, VIN).step).toBe("no_credit_option");
+    expect(analyzePurchasePage({ ...pkg, creditOption: { present: false, checked: false } }, VIN).step).toBe("no_credit_option");
+    expect(analyzePurchasePage({ ...pkg, packageButtons: ["Izmantojiet atskaiti no pakotnes", "Pirkt pakotni"] }, VIN).step).toBe("no_credit_option");
+    // Jaunas pakas pirkums nekad nav «pakotnes izmantošana».
+    for (const b of ["Pirkt pakotni", "Iegādāties pakotni 5 atskaites", "Buy package", "Pakotne 3 atskaites"]) {
+      expect(analyzePurchasePage({ ...pkg, packageButtons: [b] }, VIN).step).toBe("no_credit_option");
+    }
+    expect(analyzePurchasePage({ ...pkg, vinOnPage: "WBA5R1C0XLFH42873" }, VIN).step).toBe("vin_mismatch");
+    expect(analyzePurchasePage({ ...pkg, turnstile: true, pending: true }, VIN).step).toBe("turnstile");
+  });
+
+  it("kopsumma skaidri 0 tikai ar skaitli", () => {
+    expect(totalIsExplicitZero("0,00 €")).toBe(true);
+    expect(totalIsExplicitZero("0 EUR")).toBe(true);
+    expect(totalIsExplicitZero("")).toBe(false);
+    expect(totalIsExplicitZero("1 kredīts")).toBe(false);
+    expect(totalIsExplicitZero("4,99 €")).toBe(false);
+  });
+
+  it("arhīva foto: atskaites v2 - navigācijas kartīte nav sadaļa, ņem «Transportlīdzekļa arhīva fotogrāfijas»", () => {
+    expect(
+      pickArchiveSectionHeadIndex([
+        { text: "Arhīva fotogrāfijas Ierakstu skaits: 12", inNav: true },
+        { text: "Arhīva fotogrāfijas", inNav: true },
+        { text: "Transportlīdzekļa arhīva fotogrāfijas", inNav: false },
+      ]),
+    ).toBe(2);
+    // Bez pilnā virsraksta: pēdējais ne-navigācijas virsraksts.
+    expect(pickArchiveSectionHeadIndex([{ text: "Arhīva fotogrāfijas", inNav: true }, { text: "Arhīva fotogrāfijas", inNav: false }])).toBe(1);
+    // Vecais izkārtojums (viens virsraksts) - kā agrāk.
+    expect(pickArchiveSectionHeadIndex([{ text: "Transportlīdzekļa arhīva fotogrāfijas" }])).toBe(0);
+    expect(pickArchiveSectionHeadIndex([{ text: "Arhīva fotogrāfijas", inNav: true }])).toBe(0);
+    expect(pickArchiveSectionHeadIndex([])).toBe(-1);
+  });
+
+  it("arhīva foto: ikonas un vietturi nebeidz sadaļu", () => {
+    expect(isPhotoLikeDomItem({ type: "img", src: "https://www.autodna.lv/assets/images/report-v2/bulb.svg?c=1" })).toBe(false);
+    expect(isPhotoLikeDomItem({ type: "img", src: "data:image/svg+xml;base64,AAAA" })).toBe(false);
+    expect(isPhotoLikeDomItem({ type: "img", src: "data:image/gif;base64,AAAA", dataSrc: "https://img.autodna.lv/photos/1.jpg" })).toBe(true);
+    expect(isPhotoLikeDomItem({ type: "date", text: "01.02.2024" })).toBe(false);
   });
 
   it("kredītu apmaksā kopsumma ir 0 - redzama nauda aptur pirkumu", () => {

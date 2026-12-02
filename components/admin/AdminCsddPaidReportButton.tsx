@@ -31,7 +31,7 @@ type Phase =
 const LOGIN_WAIT_MS = 3 * 60_000;
 
 type AutoInfo = {
-  job: { state: string; label: string; plate: string; appliedAt: string | null; rawText?: string; fields?: CsddFormFields } | null;
+  job: { state: string; label: string; plate: string; appliedAt: string | null; manual?: boolean; rawText?: string; fields?: CsddFormFields } | null;
   dropbox: { state: "ok" | "error" | "pending"; path: string | null; error: string | null } | null;
 };
 const storeKey = (sessionId: string) => `provin:ecsdd-paid:${sessionId}`;
@@ -80,6 +80,19 @@ function QrSvg({ text, size }: { text: string; size: number }) {
       <path d={qr.d} fill="#0f172a" />
     </svg>
   );
+}
+
+/** Servera izziņas gaidīšana (pogas SMS). Kļūda nav kritiska - lapa aptauja pati. */
+async function postAutoStatus(body: { sessionId: string; action: "watch" | "watch_done"; plate?: string }): Promise<void> {
+  try {
+    await fetch("/api/admin/ecsdd/paid/auto-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    /* lapa aptauja pati */
+  }
 }
 
 function mmss(ms: number): string {
@@ -199,6 +212,8 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
           };
           writePending(sessionId, pending);
           setPhase({ kind: "sms", pending });
+          // Serveris gaida izziņu arī tad, ja šī lapa tiek aizvērta (SMS serveris nesūta).
+          void postAutoStatus({ sessionId, action: "watch", plate }).then(() => loadAuto());
           return;
         }
         if (data.status === "needs_login") {
@@ -213,7 +228,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
         linkInFlight.current = false;
       }
     },
-    [query, sessionId],
+    [query, sessionId, loadAuto],
   );
 
   // Smart-ID: gaida, kamēr releja sesija aktīva, tad vēlreiz prasa saiti (bez jauna Smart-ID).
@@ -249,7 +264,8 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
       if (stop || polling.current) return;
       if (Date.now() - Date.parse(pending.since) > PAID_POLL_TOTAL_MS) {
         writePending(sessionId, null);
-        setPhase({ kind: "error", message: "Apmaksātā izziņa 10 min laikā neparādījās" });
+        setPhase({ kind: "error", message: "Izziņa 10 min laikā neparādījās - serveris turpina gaidīt līdz 30 min" });
+        void loadAuto();
         return;
       }
       polling.current = true;
@@ -265,6 +281,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
           onChangeRef.current(applyCsddPaidReportToForm(valueRef.current, data.fields as CsddFormFields, data.rawText));
           writePending(sessionId, null);
           setPhase({ kind: "done", at: new Date().toISOString() });
+          void postAutoStatus({ sessionId, action: "watch_done" }).then(() => loadAuto());
         } else if (data.status === "needs_login") {
           writePending(sessionId, null);
           setPhase({ kind: "error", message: "e.csdd sesija beigusies - spied \"Pieslēgt e.csdd\"" });
@@ -284,7 +301,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
       clearInterval(t);
       clearInterval(clock);
     };
-  }, [pending, sessionId]);
+  }, [pending, sessionId, loadAuto]);
 
   /** "Sūtīt automātiski": e-pasts Nila iPhone Īsceļam (viens pieprasījums = viena SMS; dubultklikšķis bloķēts). */
   const autoSend = async () => {
@@ -337,7 +354,8 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
       <div className="mt-1 flex flex-col gap-0.5" data-testid="csdd-paid-auto-status">
         {autoInfo.job ? (
           <span className={autoInfo.job.state === "error" ? "text-red-700" : "text-slate-600"}>
-            Automātiskā izziņa{autoInfo.job.plate ? ` (${autoInfo.job.plate})` : ""}: {autoInfo.job.label}
+            {autoInfo.job.manual ? "Izziņas gaidīšana" : "Automātiskā izziņa"}
+            {autoInfo.job.plate ? ` (${autoInfo.job.plate})` : ""}: {autoInfo.job.label}
             {autoInfo.job.state === "awaiting_payment" ? (
               <button type="button" className="ml-2 text-slate-500 underline" onClick={() => void recheckAuto()}>
                 Pārbaudīt vēlreiz

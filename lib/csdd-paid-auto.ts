@@ -17,8 +17,11 @@ import {
   csddPaidAutoIsDemo,
   csddPaidAutoPlate,
   csddPaidAutoProductKind,
+  closeCsddPaidManualWatch,
+  csddPaidAutoJobRunnable,
   decideCsddPaidAutoAction,
   rigaDayKey,
+  startCsddPaidManualWatch,
   type CsddPaidAutoJob,
 } from "@/lib/csdd-paid-auto-logic";
 import {
@@ -247,7 +250,8 @@ async function requestSms(sessionId: string, leaseId: string, job: CsddPaidAutoJ
 }
 
 async function poll(sessionId: string, leaseId: string, job: CsddPaidAutoJob, now: number): Promise<CsddPaidAutoJob | null> {
-  const sinceMs = Date.parse(job.smsStartedAt ?? job.pollStartedAt ?? job.createdAt) - 2 * 60_000;
+  // Pogas SMS: izziņa ne vecāka par šo pieprasījumu (agrāka automātikas SMS laiks var būt sen).
+  const sinceMs = Date.parse((job.manual ? job.smsSentAt : undefined) ?? job.smsStartedAt ?? job.pollStartedAt ?? job.createdAt) - 2 * 60_000;
   // Pēc atrastas izziņas relejs nospiež "Nosūtīt uz reģistrēto epastu" (bez maksas) - PDF nonāk info@provin.lv.
   const out = await fetchEcsddPaidReport(job.plate, iso(sinceMs), { sendEmail: true });
   const t = Date.now();
@@ -325,16 +329,21 @@ export async function runCsddPaidAutoOnce(sessionId: string): Promise<CsddPaidAu
  * Cron (ik 5 min dienā): visi atvērtie darbi; kamēr kāds gaida izziņu, aptauja ik 30 s līdz `deadlineMs`.
  * Ja darbu nav, beidz uzreiz (lēti).
  */
-export async function runCsddPaidAutoSweep(deadlineMs: number): Promise<{ processed: number; open: number }> {
+export async function runCsddPaidAutoSweep(
+  deadlineMs: number,
+  opts: { autoEnabled?: boolean } = {},
+): Promise<{ processed: number; open: number }> {
+  const autoEnabled = opts.autoEnabled ?? csddPaidAutoEnabled();
+  const runnable = async () => (await listOpenCsddPaidAutoJobs()).filter((j) => csddPaidAutoJobRunnable(j, autoEnabled));
   let processed = 0;
   for (;;) {
-    const jobs = await listOpenCsddPaidAutoJobs();
+    const jobs = await runnable();
     for (const job of jobs) {
       if (Date.now() > deadlineMs - 60_000) return { processed, open: jobs.length };
       await runCsddPaidAutoOnce(job.sessionId);
       processed++;
     }
-    const waiting = (await listOpenCsddPaidAutoJobs()).filter((j) => j.state === "sms_sent");
+    const waiting = (await runnable()).filter((j) => j.state === "sms_sent");
     if (waiting.length === 0) return { processed, open: jobs.length };
     const nextDue = Math.min(...waiting.map((j) => (Date.parse(j.lastPollAt ?? "") || 0) + CSDD_PAID_POLL_INTERVAL_MS));
     const sleep = Math.max(1000, nextDue - Date.now());
@@ -352,6 +361,21 @@ export async function recheckCsddPaidAuto(sessionId: string): Promise<CsddPaidAu
     delete next.error;
     return next;
   });
+  return job;
+}
+
+/**
+ * Admin poga: Nils SMS nosūtīja pats (vai "Sūtīt automātiski" uz telefonu). Serveris gaida izziņu līdz 30 min un
+ * ielasa to CSDD blokā, arī ja admin lapa aizvērta vai telefons aizslēgts. SMS serveris nesūta.
+ */
+export async function watchCsddPaidReportManual(sessionId: string, plate: string): Promise<CsddPaidAutoJob | null> {
+  const { job } = await updateCsddPaidAutoJob(sessionId, (cur) => startCsddPaidManualWatch(cur, { sessionId, plate, nowIso: iso() }));
+  return job;
+}
+
+/** Admin lapa izziņu atrada un ievietoja pati - servera gaidīšana vairs nav vajadzīga. */
+export async function closeCsddPaidManualWatchJob(sessionId: string): Promise<CsddPaidAutoJob | null> {
+  const { job } = await updateCsddPaidAutoJob(sessionId, (cur) => closeCsddPaidManualWatch(cur, iso()));
   return job;
 }
 
