@@ -796,7 +796,10 @@ export function AdminOrdersTable({
   doneOrder = "desc",
   belowTopBar,
   showUnpaidViewSwitch = false,
+  reviewQueueOrders,
 }: {
+  /** «Gaida atsauksmes lūgumu» kandidāti no visiem pasūtījumiem (nav - ņem redzamās rindas). */
+  reviewQueueOrders?: AdminOrdersTableRow[];
   /** Izpildīto dienu secība (servera kārtošana „Vecākie” → asc). */
   doneOrder?: "desc" | "asc";
   /** Papildu vadīklas tās pašas rīkjoslas labajā pusē (PRO saraksts: summas slēdzis, „＋ Jauns”). */
@@ -1017,7 +1020,7 @@ export function AdminOrdersTable({
       </div>
       {consultationList ? null : (
         <div className="mt-2 hidden md:block">
-          <AdminReviewRequestQueue orders={orders} orderDetailHrefBase={orderDetailHrefBase} variant="desktop" />
+          <AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="desktop" />
         </div>
       )}
 
@@ -1059,7 +1062,7 @@ export function AdminOrdersTable({
       ) : null}
       {consultationList ? null : (
         <div className="mx-4 mt-2">
-          <AdminReviewRequestQueue orders={orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />
+          <AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />
         </div>
       )}
       {/* 22.11 makets v2/v3: dienas grupa - viens stikla saraksts; rindā auto, VIN, produkts · laiks · cena,
