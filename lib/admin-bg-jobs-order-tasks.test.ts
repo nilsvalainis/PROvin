@@ -67,7 +67,7 @@ describe("parseOrderTaskJobInput", () => {
     });
     expect(r).toMatchObject({ ok: true, spec: { scope: "summary", input: { field: "summary", existingDraftPlain: "vecais", vin: VIN } } });
     expect(r.ok && "sourceBlocks" in r.spec.input).toBe(false);
-    expect(parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { field: "mileage" })).toEqual({ ok: false, error: "invalid_field" });
+    expect(parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { field: "nav_tads" })).toEqual({ ok: false, error: "invalid_field" });
   });
 
   it("TheCarApi / JoJ: derīgs VIN; JoJ lots un neielādēto bilžu atkārtojums", () => {
@@ -192,3 +192,35 @@ describe("paziņojuma teksti", () => {
     expect(vendorPdfNoticeText({}, "b.pdf")).toBe("„b.pdf” apstrādāts. Jaunu rindu nebija - tabulas jau atbilst atskaitei.");
   });
 });
+
+describe("ai_field: jaunie lauki (02.12)", () => {
+  const base = { existingDraftPlain: "", operatorNotes: "", modelTier: "", vin: VIN };
+
+  it("avota komentārs: scope = bloks/lauks/sekcija (paralēli drīkst citus avotus); nederīgs bloks/lauks - kļūda", () => {
+    const a = parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { ...base, field: "source_comment", blockKey: "auto_records", targetField: "serviceHistoryNotes" });
+    expect(a).toMatchObject({ ok: true, spec: { scope: "source_comment:auto_records:serviceHistoryNotes" } });
+    const c = parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { ...base, field: "source_comment", blockKey: "citi_avoti", citiAvotiSectionIndex: 2 });
+    expect(c).toMatchObject({ ok: true, spec: { scope: "source_comment:citi_avoti:s2", input: { targetField: "comments", citiAvotiSectionIndex: 2 } } });
+    expect(parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { ...base, field: "source_comment", blockKey: "listing_analysis" })).toEqual({
+      ok: false,
+      error: "invalid_block_key",
+    });
+    expect(parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { ...base, field: "source_comment", blockKey: "csdd", targetField: "serviceHistoryNotes" })).toEqual({
+      ok: false,
+      error: "invalid_target_field",
+    });
+  });
+
+  it("orderEdits / tirgus / sludinājuma lauki: scope = lauks, nosaukums paziņojumā", () => {
+    for (const field of ["incidents", "mileage", "sources_comparison", "tirgus", "listing_photo", "listing_seller"]) {
+      const r = parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { ...base, field, extraSellerName: "Auto SIA" });
+      expect(r.ok && r.spec.scope).toBe(field);
+    }
+    const s = parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { ...base, field: "listing_seller", extraSellerName: "Auto SIA" });
+    expect(s.ok && (s.spec.input as { extraSellerName?: string }).extraSellerName).toBe("Auto SIA");
+    expect(orderTaskDoneTitle(AI_FIELD_JOB_TYPE, "mileage", true)).toBe("AI komentārs (nobraukums): gatavs");
+    expect(orderTaskDoneTitle(AI_FIELD_JOB_TYPE, "source_comment:csdd", true)).toBe("AI avota komentārs (csdd): gatavs");
+    expect(parseOrderTaskJobInput(AI_FIELD_JOB_TYPE, SID, { ...base, field: "flashmax" })).toEqual({ ok: false, error: "invalid_field" });
+  });
+});
+

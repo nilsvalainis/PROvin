@@ -3,11 +3,12 @@ import "server-only";
 import { patchOrderDraft, readOrderDraftUncached } from "@/lib/admin-order-draft-store";
 import {
   writeOrderDraftBlockWith,
+  writeOrderDraftOrderEditsWith,
   writeOrderDraftWorkspaceWith,
   type DraftBlockWriteDeps,
   type DraftBlockWriteResult,
 } from "@/lib/admin-order-draft-block-write-core";
-import type { OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
+import type { OrderDraftOrderEdits, OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
 import { mergeSourceBlocksWithDefaults, type SourceBlockKey, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 
 /**
@@ -49,4 +50,26 @@ export async function readOrderDraftSourceBlocks(sessionId: string): Promise<Wor
 export async function readOrderDraftBlock<K extends SourceBlockKey>(sessionId: string, key: K): Promise<WorkspaceSourceBlocks[K]> {
   const cur = await readOrderDraftUncached(sessionId);
   return mergeSourceBlocksWithDefaults(cur?.workspace?.sourceBlocks)[key];
+}
+
+/**
+ * 02.12: `orderEdits` lauki (negadījumu kopsavilkums, nobraukuma komentārs, avotu salīdzinājums) ar etag pārbaudi -
+ * maina tikai `mutate` atgrieztos laukus. Sk. `writeOrderDraftOrderEditsWith`.
+ */
+export function writeOrderDraftOrderEdits(
+  sessionId: string,
+  mutate: (orderEdits: OrderDraftOrderEdits) => OrderDraftOrderEdits | null,
+): Promise<DraftBlockWriteResult> {
+  return writeOrderDraftOrderEditsWith(
+    {
+      read: (sid) => readOrderDraftUncached(sid),
+      patch: async (sid, orderEdits, expectedEtag) => {
+        const r = await patchOrderDraft(sid, { orderEdits }, { expectedOrderEditsEtag: expectedEtag });
+        return r.ok ? { ok: true } : { ok: false, error: r.error };
+      },
+      sleep: (ms) => new Promise((res) => setTimeout(res, ms)),
+    },
+    sessionId,
+    mutate,
+  );
 }

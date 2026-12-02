@@ -10,7 +10,12 @@ import type { BgJob, BgJobHandler } from "@/lib/admin-bg-jobs-core";
 import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
 import {
   AI_FIELD_LABEL,
+  AI_FIELD_ORDER_EDITS_KEY,
   AI_FIELD_WORKSPACE_KEY,
+  aiFieldJobScope,
+  isAiFieldOrderEditsField,
+  isAiFieldWorkspaceField,
+  orderTaskJobSourceLabel,
   applyParsedBlocksToCurrent,
   CSDD_PDF_JOB_TYPE,
   CSDD_TECH_JOB_TYPE,
@@ -31,14 +36,21 @@ import {
   type VendorPdfParseBody,
   type VinScanPhotosJobInput,
 } from "@/lib/admin-bg-jobs-order-tasks";
-import { readOrderDraftBlock, readOrderDraftSourceBlocks, writeOrderDraftBlock, writeOrderDraftWorkspace } from "@/lib/admin-order-draft-block-write";
+import {
+  readOrderDraftBlock,
+  readOrderDraftSourceBlocks,
+  writeOrderDraftBlock,
+  writeOrderDraftOrderEdits,
+  writeOrderDraftWorkspace,
+} from "@/lib/admin-order-draft-block-write";
 import { mergeSourceBlockFields } from "@/lib/admin-workspace-safety";
 import type { DraftBlockWriteResult } from "@/lib/admin-order-draft-block-write-core";
 import { applyCcVinDefaultCommentPolicy } from "@/lib/admin-cc-vin-comment-presets";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
-import { stampGeneratedAgainstOnBlocks } from "@/lib/comment-powertrain-guard";
+import { stampDealerCommentBlock, stampGeneratedAgainstOnBlocks } from "@/lib/comment-powertrain-guard";
+import { applySourceBlockGeneratedComment, isAiSourceCommentBlockKey, sourceBlockCommentsPlainForAi } from "@/lib/admin-source-comment-blocks";
 import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
 import { applyCsddTechDataToBlock, csddVinMatchesOrder } from "@/lib/csdd-tech-data-apply";
 import { runVendorPdfParse } from "@/lib/vendor-pdf-parse-core";
@@ -281,11 +293,20 @@ export const vinScanPhotosHandler: BgJobHandler = {
 
 const AI_TEXT_RESULT_MAX = 40_000;
 
+function plainOf(html: string | undefined | null): string {
+  return adminRichHtmlToPlainText(html ?? "").trim();
+}
+
+/**
+ * Viens AI lauks vienā darbā. Konteksts - saglabātais melnraksts (pārlūks pirms darba saglabā), `orderEdits`
+ * teksti - no ievades (kā līdz šim maršrutos). Ieraksta TIKAI, ja lauks kopš darba sākuma nav mainīts
+ * (`existingDraftPlain`); citādi teksts paliek rezultātā un atvērtā lapa to ieliek kā līdz šim.
+ */
 export const aiFieldHandler: BgJobHandler = {
   async commit(job: BgJob) {
     const input = job.input as unknown as AiFieldJobInput;
     const field = input?.field;
-    if (!field || !(field in AI_FIELD_WORKSPACE_KEY)) throw new BgJobPermanentError("Nederīgs lauks.");
+    if (!field || !(AI_FIELD_LABEL as Record<string, string>)[field]) throw new BgJobPermanentError("Nederīgs lauks.");
     const { hasAnyAdminAiProviderKey } = await import("@/lib/admin-ai-dispatch");
     const { assertAiAllowedForSession } = await import("@/lib/admin-ai-demo-guard");
     const { parseAiOrderContextFromBody } = await import("@/lib/admin-ai-api-body");
@@ -308,11 +329,13 @@ export const aiFieldHandler: BgJobHandler = {
       } as unknown as Record<string, unknown>,
       sourceBlocks,
     );
+    const existing = (input.existingDraftPlain ?? "").trim();
 
     let text = "";
     let technicalRiskMap: Record<string, unknown> | null = null;
     let lintWarning: string | undefined;
     let operatorFlags: string[] | undefined;
+    let tirgus: { listedForSale: string; listingCreated: string; priceDrop: string } | undefined;
     if (field === "technical_risks") {
       const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
       const r = await generateTechnicalRiskAnalysisWithAi(context);
@@ -323,39 +346,181 @@ export const aiFieldHandler: BgJobHandler = {
     } else if (field === "inspection") {
       const { generateInspectionRecommendationsWithAi } = await import("@/lib/admin-ai-inspection");
       text = (await generateInspectionRecommendationsWithAi(context)).trim();
-    } else {
+    } else if (field === "summary") {
       const { generateSummaryAnalysisWithAi } = await import("@/lib/admin-ai-summary");
       text = (await generateSummaryAnalysisWithAi(context)).trim();
+    } else if (field === "incidents") {
+      const { generateIncidentsSummaryWithAi } = await import("@/lib/admin-ai-incidents-summary");
+      text = (await generateIncidentsSummaryWithAi(context)).trim();
+    } else if (field === "mileage") {
+      const { generateMileageCommentWithAi } = await import("@/lib/admin-ai-mileage-comment");
+      try {
+        text = (await generateMileageCommentWithAi(context)).trim();
+      } catch (e) {
+        if (e instanceof Error && e.message === "empty_mileage_data") throw new BgJobPermanentError("Nav nobraukuma datu.");
+        throw e;
+      }
+    } else if (field === "sources_comparison") {
+      const { generateSourcesComparisonWithAi } = await import("@/lib/admin-ai-sources-comparison");
+      text = (await generateSourcesComparisonWithAi(context)).trim();
+    } else if (field === "tirgus") {
+      const { generateTirgusMarketWithAi } = await import("@/lib/admin-ai-tirgus-market");
+      let r: Awaited<ReturnType<typeof generateTirgusMarketWithAi>>;
+      try {
+        r = await generateTirgusMarketWithAi(context);
+      } catch (e) {
+        if (e instanceof Error && e.message === "empty_order_context") throw new BgJobPermanentError("Nav datu tirgus analīzei.");
+        throw e;
+      }
+      text = (r.comments ?? "").trim();
+      tirgus = { listedForSale: (r.listedForSale ?? "").trim(), listingCreated: (r.listingCreated ?? "").trim(), priceDrop: (r.priceDrop ?? "").trim() };
+    } else if (field === "listing_photo") {
+      const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
+      text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined })).trim();
+    } else if (field === "listing_seller") {
+      const { generateSellerAnalysisWithAi } = await import("@/lib/admin-ai-seller");
+      const seller = input.extraSellerName?.trim() || sourceBlocks.listing_analysis.extraSellerName.trim();
+      try {
+        text = (await generateSellerAnalysisWithAi({ ...context, extraSellerName: seller || context.extraSellerName || undefined })).trim();
+      } catch (e) {
+        if (e instanceof Error && e.message === "missing_seller_input") throw new BgJobPermanentError("Nav pārdevēja datu.");
+        throw e;
+      }
+    } else {
+      // source_comment
+      const { generateSourceCommentWithAi } = await import("@/lib/admin-ai-source-comment");
+      const { parseAiModelTier } = await import("@/lib/ai-admin-model-tier");
+      const blockKey = input.blockKey ?? "";
+      if (!isAiSourceCommentBlockKey(blockKey)) throw new BgJobPermanentError("Nederīgs avots.");
+      try {
+        text = (
+          await generateSourceCommentWithAi({
+            sessionId: job.sessionId,
+            blockKey,
+            citiAvotiSectionIndex: input.citiAvotiSectionIndex,
+            targetField: input.targetField ?? "comments",
+            vin: input.vin || null,
+            listingUrl: input.listingUrl || null,
+            customerName: input.customerName || null,
+            notes: input.notes || null,
+            sourceBlocks,
+            iriss: ws?.iriss ?? "",
+            apskatesPlāns: ws?.apskatesPlāns ?? "",
+            tehniskoRiskuAnalize: ws?.tehniskoRiskuAnalize ?? "",
+            cenasAtbilstiba: ws?.cenasAtbilstiba ?? "",
+            internalComment: input.internalComment,
+            mileageComment: input.mileageComment,
+            sourcesComparisonComment: input.sourcesComparisonComment,
+            operatorNotes: input.operatorNotes,
+            existingDraftPlain:
+              existing ||
+              plainOf(sourceBlockCommentsPlainForAi(blockKey, sourceBlocks, input.citiAvotiSectionIndex, input.targetField ?? "comments")),
+            modelTier: parseAiModelTier(input.modelTier),
+            commentBreadth: null,
+            checkoutLine: input.checkoutLine || null,
+            amountTotalCents: typeof input.amountTotalCents === "number" ? input.amountTotalCents : null,
+            isolateDealerComments: null,
+          })
+        ).trim();
+      } catch (e) {
+        if (e instanceof Error && e.message === "empty_source_data") throw new BgJobPermanentError("Avotā nav datu komentāram.");
+        throw e;
+      }
     }
     if (!text) throw new BgJobPermanentError("AI atgrieza tukšu tekstu - mēģini vēlreiz.");
 
-    const key = AI_FIELD_WORKSPACE_KEY[field];
+    const html = aiExpertSourceCommentToRichHtml(text);
     let changedMeanwhile = false;
-    const w = await writeOrderDraftWorkspace(job.sessionId, (cur) => {
-      // Admins pa to laiku pats rakstīja šajā laukā - neko nepārraksta (teksts paliek rezultātā).
-      if (adminRichHtmlToPlainText(cur[key] ?? "").trim() !== input.existingDraftPlain.trim()) {
-        changedMeanwhile = true;
-        return null;
-      }
-      const next = { ...cur, [key]: aiExpertSourceCommentToRichHtml(text) };
-      if (field === "technical_risks" || field === "summary") {
-        next.sourceBlocks = stampGeneratedAgainstOnBlocks(mergeSourceBlocksWithDefaults(cur.sourceBlocks), input.vin, field);
-      }
-      if (field === "technical_risks" && technicalRiskMap) {
-        next.technicalRiskMap = {
-          ...technicalRiskMap,
-          ...(cur.technicalRiskMap?.hide_cost_bands ? { hide_cost_bands: true } : {}),
-        } as typeof cur.technicalRiskMap;
-      }
-      return next;
-    }).catch(writeFailed);
+    let w: DraftBlockWriteResult | WriteFail;
+    if (isAiFieldOrderEditsField(field)) {
+      // `orderEdits` - atsevišķi no darba zonas: etag + tikai šis lauks (admina citi lauki paliek).
+      const key = AI_FIELD_ORDER_EDITS_KEY[field];
+      w = await writeOrderDraftOrderEdits(job.sessionId, (cur) => {
+        if (plainOf(cur[key]) !== existing) {
+          changedMeanwhile = true;
+          return null;
+        }
+        return { [key]: html };
+      }).catch(writeFailed);
+    } else {
+      w = await writeOrderDraftWorkspace(job.sessionId, (cur) => {
+        const blocks = mergeSourceBlocksWithDefaults(cur.sourceBlocks);
+        if (isAiFieldWorkspaceField(field)) {
+          const key = AI_FIELD_WORKSPACE_KEY[field];
+          // Admins pa to laiku pats rakstīja šajā laukā - neko nepārraksta (teksts paliek rezultātā).
+          if (plainOf(cur[key]) !== existing) {
+            changedMeanwhile = true;
+            return null;
+          }
+          const next = { ...cur, [key]: html };
+          if (field === "technical_risks" || field === "summary") {
+            next.sourceBlocks = stampGeneratedAgainstOnBlocks(blocks, input.vin, field);
+          }
+          if (field === "technical_risks" && technicalRiskMap) {
+            next.technicalRiskMap = {
+              ...technicalRiskMap,
+              ...(cur.technicalRiskMap?.hide_cost_bands ? { hide_cost_bands: true } : {}),
+            } as typeof cur.technicalRiskMap;
+          }
+          return next;
+        }
+        if (field === "tirgus") {
+          const t = blocks.tirgus;
+          if (plainOf(t.comments) !== existing) {
+            changedMeanwhile = true;
+            return null;
+          }
+          return {
+            ...cur,
+            sourceBlocks: {
+              ...blocks,
+              tirgus: {
+                ...t,
+                listedForSale: tirgus?.listedForSale || t.listedForSale,
+                listingCreated: tirgus?.listingCreated || t.listingCreated,
+                priceDrop: tirgus?.priceDrop || t.priceDrop,
+                comments: html,
+              },
+            },
+          };
+        }
+        if (field === "listing_photo" || field === "listing_seller") {
+          const la = blocks.listing_analysis;
+          const k = field === "listing_photo" ? "photoAnalysis" : "sellerPortrait";
+          if (plainOf(la[k]) !== existing) {
+            changedMeanwhile = true;
+            return null;
+          }
+          return { ...cur, sourceBlocks: { ...blocks, listing_analysis: { ...la, [k]: html } } };
+        }
+        // source_comment
+        const blockKey = input.blockKey ?? "";
+        if (!isAiSourceCommentBlockKey(blockKey)) return null;
+        const tf = input.targetField ?? "comments";
+        if (plainOf(sourceBlockCommentsPlainForAi(blockKey, blocks, input.citiAvotiSectionIndex, tf)) !== existing) {
+          changedMeanwhile = true;
+          return null;
+        }
+        const nextBlock = stampDealerCommentBlock(
+          blockKey,
+          tf,
+          applySourceBlockGeneratedComment(blockKey, blocks[blockKey], html, { citiAvotiSectionIndex: input.citiAvotiSectionIndex, targetField: tf }),
+          blocks,
+          input.vin,
+        );
+        return { ...cur, sourceBlocks: { ...blocks, [blockKey]: nextBlock } };
+      }).catch(writeFailed);
+    }
 
+    const scope = job.scope ?? aiFieldJobScope(input);
+    const label = orderTaskJobSourceLabel(AI_FIELD_JOB_TYPE, scope);
     return asResult({
-      title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, field, true),
-      detail: changedMeanwhile ? `${AI_FIELD_LABEL[field]}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : undefined,
+      title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, scope, true),
+      detail: changedMeanwhile ? `${label}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : undefined,
       errorCode: changedMeanwhile ? "field_changed" : null,
       ...draftFields(w),
       text: text.slice(0, AI_TEXT_RESULT_MAX),
+      ...(tirgus ? { tirgus } : {}),
       ...(technicalRiskMap ? { technicalRiskMap } : {}),
       ...(lintWarning ? { lintWarning } : {}),
       ...(operatorFlags?.length ? { operatorFlags } : {}),

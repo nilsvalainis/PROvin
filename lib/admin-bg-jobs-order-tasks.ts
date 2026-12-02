@@ -10,6 +10,7 @@
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { isAllowedSourcePdfBlobUrl } from "@/lib/admin-source-pdf-blob-constants";
 import { mergeSourceBlockFields } from "@/lib/admin-workspace-safety";
+import { isAiSourceCommentBlockKey } from "@/lib/admin-source-comment-blocks";
 import { isValidVin, isValidVinOrPlate, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 
 export const VENDOR_PDF_JOB_TYPE = "vendor_pdf_parse";
@@ -49,14 +50,37 @@ export const VENDOR_PDF_TARGET_LABEL: Record<VendorPdfJobTarget, string> = {
   traficom_fi: "Traficom PDF",
 };
 
-/** AI lauki, ko serveris pats ieraksta darba zonā (viens lauks - viens darbs). */
-export const AI_FIELD_JOB_FIELDS = ["technical_risks", "inspection", "summary"] as const;
+/**
+ * AI lauki, ko serveris pats ieraksta (viens lauks - viens darbs; automātiskas atkārtošanas nav - tokeni).
+ * 02.12 (#1446): tehniskie riski / apskates plāns / kopsavilkums (darba zona).
+ * 02.12 (šis PR): negadījumu kopsavilkums, nobraukuma komentārs, avotu salīdzinājums (`orderEdits`),
+ * tirgus (cenas) analīze, sludinājuma lauki (foto analīze, pārdevējs), avotu komentāri.
+ */
+export const AI_FIELD_JOB_FIELDS = [
+  "technical_risks",
+  "inspection",
+  "summary",
+  "incidents",
+  "mileage",
+  "sources_comparison",
+  "tirgus",
+  "listing_photo",
+  "listing_seller",
+  "source_comment",
+] as const;
 export type AiFieldJobField = (typeof AI_FIELD_JOB_FIELDS)[number];
 
 export const AI_FIELD_LABEL: Record<AiFieldJobField, string> = {
   technical_risks: "AI komentārs (tehniskie riski)",
   inspection: "AI komentārs (apskates plāns)",
   summary: "AI komentārs (kopsavilkums)",
+  incidents: "AI komentārs (negadījumi)",
+  mileage: "AI komentārs (nobraukums)",
+  sources_comparison: "AI avotu salīdzinājums",
+  tirgus: "AI tirgus analīze",
+  listing_photo: "AI foto analīze",
+  listing_seller: "AI pārdevēja analīze",
+  source_comment: "AI avota komentārs",
 };
 
 /** Darba zonas teksta lauks katram AI laukam. */
@@ -64,7 +88,36 @@ export const AI_FIELD_WORKSPACE_KEY = {
   technical_risks: "tehniskoRiskuAnalize",
   inspection: "apskatesPlāns",
   summary: "iriss",
-} as const satisfies Record<AiFieldJobField, "tehniskoRiskuAnalize" | "apskatesPlāns" | "iriss">;
+} as const;
+export type AiFieldWorkspaceField = keyof typeof AI_FIELD_WORKSPACE_KEY;
+
+/** `orderEdits` lauks (glabājas atsevišķi no darba zonas - raksta ar etag, sk. `admin-order-edits-merge`). */
+export const AI_FIELD_ORDER_EDITS_KEY = {
+  incidents: "internalComment",
+  mileage: "mileageComment",
+  sources_comparison: "sourcesComparisonComment",
+} as const;
+export type AiFieldOrderEditsField = keyof typeof AI_FIELD_ORDER_EDITS_KEY;
+
+export function isAiFieldWorkspaceField(f: string): f is AiFieldWorkspaceField {
+  return f in AI_FIELD_WORKSPACE_KEY;
+}
+export function isAiFieldOrderEditsField(f: string): f is AiFieldOrderEditsField {
+  return f in AI_FIELD_ORDER_EDITS_KEY;
+}
+
+/** Avota komentāra mērķa lauki (tie paši, ko pārlūks: `admin-source-comment-blocks`). */
+export const AI_SOURCE_COMMENT_TARGET_FIELDS = ["comments", "serviceHistoryNotes", "oilChangeIntervalNotes"] as const;
+export type AiSourceCommentJobTargetField = (typeof AI_SOURCE_COMMENT_TARGET_FIELDS)[number];
+
+/** `scope` viena lauka darbam (avota komentāram - bloks/lauks/sekcija, lai paralēli drīkst vairākus avotus). */
+export function aiFieldJobScope(input: Pick<AiFieldJobInput, "field" | "blockKey" | "targetField" | "citiAvotiSectionIndex">): string {
+  if (input.field !== "source_comment") return input.field;
+  const parts: string[] = ["source_comment", input.blockKey ?? ""];
+  if (input.targetField && input.targetField !== "comments") parts.push(input.targetField);
+  if (input.blockKey === "citi_avoti" && input.citiAvotiSectionIndex != null) parts.push(`s${input.citiAvotiSectionIndex}`);
+  return parts.join(":");
+}
 
 export type VendorPdfJobInput = { target: VendorPdfJobTarget; blobUrl: string; fileName: string };
 export type CsddPdfJobInput = { blobUrl: string; fileName: string };
@@ -85,6 +138,15 @@ export type AiFieldJobInput = {
   mileageComment: string;
   sourcesComparisonComment: string;
   hideTechnicalRiskCostBands?: boolean;
+  /** Avota komentāram: bloks, mērķa lauks, «Citi avoti» sekcija. */
+  blockKey?: string;
+  targetField?: AiSourceCommentJobTargetField;
+  citiAvotiSectionIndex?: number;
+  /** Avota komentāra kontekstam (tas pats, ko pārlūks sūtīja maršrutam). */
+  checkoutLine?: string;
+  amountTotalCents?: number;
+  /** Pārdevēja analīzei. */
+  extraSellerName?: string;
 };
 
 /** TheCarApi (abonements, bez maksas par izsaukumu). */
@@ -122,6 +184,8 @@ export type OrderTaskJobResult = {
   technicalRiskMap?: unknown;
   lintWarning?: string;
   operatorFlags?: unknown[];
+  /** AI tirgus analīze: lauki, ko lapa ieliek pati, ja serveris neierakstīja. */
+  tirgus?: { listedForSale: string; listingCreated: string; priceDrop: string };
   /** VIN SCAN bildes: neielādētas bildes. */
   failed?: number;
   /** TheCarApi: lietojums / keša statuss joslai. */
@@ -258,6 +322,26 @@ export function parseOrderTaskJobInput(
   // AI_FIELD_JOB_TYPE
   const field = str(r.field, 40);
   if (!isAiField(field)) return { ok: false, error: "invalid_field" };
+  const extra: Partial<AiFieldJobInput> = {};
+  if (field === "source_comment") {
+    const blockKey = str(r.blockKey, 40);
+    if (!isAiSourceCommentBlockKey(blockKey)) return { ok: false, error: "invalid_block_key" };
+    const tf = str(r.targetField, 40) || "comments";
+    if (!(AI_SOURCE_COMMENT_TARGET_FIELDS as readonly string[]).includes(tf)) return { ok: false, error: "invalid_target_field" };
+    if (tf !== "comments" && blockKey !== "auto_records" && blockKey !== "oneauto") return { ok: false, error: "invalid_target_field" };
+    extra.blockKey = blockKey;
+    extra.targetField = tf as AiSourceCommentJobTargetField;
+    if (typeof r.citiAvotiSectionIndex === "number" && Number.isInteger(r.citiAvotiSectionIndex) && r.citiAvotiSectionIndex >= 0) {
+      extra.citiAvotiSectionIndex = Math.min(r.citiAvotiSectionIndex, 200);
+    }
+    const checkoutLine = str(r.checkoutLine, 80);
+    if (checkoutLine) extra.checkoutLine = checkoutLine;
+    if (typeof r.amountTotalCents === "number" && Number.isFinite(r.amountTotalCents)) extra.amountTotalCents = r.amountTotalCents;
+  }
+  if (field === "listing_seller") {
+    const seller = str(r.extraSellerName, 300);
+    if (seller) extra.extraSellerName = seller;
+  }
   const input: AiFieldJobInput = {
     field,
     existingDraftPlain: str(r.existingDraftPlain, 60_000),
@@ -271,10 +355,13 @@ export function parseOrderTaskJobInput(
     mileageComment: str(r.mileageComment, 30_000),
     sourcesComparisonComment: str(r.sourcesComparisonComment, 30_000),
     ...(r.hideTechnicalRiskCostBands === true ? { hideTechnicalRiskCostBands: true } : {}),
+    ...extra,
   };
+  const scope = aiFieldJobScope(input);
+  const what = input.blockKey ? `${AI_FIELD_LABEL[field]} (${input.blockKey})` : AI_FIELD_LABEL[field];
   return {
     ok: true,
-    spec: { input, scope: field, contentKey: `ai_field|${field}|${Date.now()}`, label: input.vin ? `${AI_FIELD_LABEL[field]} · ${input.vin}` : AI_FIELD_LABEL[field] },
+    spec: { input, scope, contentKey: `ai_field|${scope}|${Date.now()}`, label: input.vin ? `${what} · ${input.vin}` : what },
   };
 }
 
@@ -286,6 +373,7 @@ export function orderTaskJobSourceLabel(type: OrderTaskJobType, scope?: string):
   if (type === VIN_SCAN_PHOTOS_JOB_TYPE) return "VIN SCAN bildes";
   if (type === THECARAPI_JOB_TYPE) return "TheCarApi";
   if (type === JOJ_JOB_TYPE) return "JoJ";
+  if (scope?.startsWith("source_comment:")) return `${AI_FIELD_LABEL.source_comment} (${scope.split(":")[1] ?? ""})`;
   return scope && isAiField(scope) ? AI_FIELD_LABEL[scope] : "AI komentārs";
 }
 
