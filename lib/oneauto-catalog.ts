@@ -11,6 +11,7 @@ export const ONEAUTO_PRODUCT_IDS = [
   "oe_vin_lookup",
   "oe_build_sheet",
   "oe_service_history",
+  "oe_service_schedule",
 ] as const;
 
 export type OneautoProductId = (typeof ONEAUTO_PRODUCT_IDS)[number];
@@ -58,6 +59,14 @@ export const ONEAUTO_PRODUCTS: readonly OneautoProduct[] = [
     hint: "Dealer Service Records",
     priceCents: 300,
     path: "/ezyvin/servicehistory/",
+  },
+  {
+    // Nils 02.12.2026: 2,10 € «Per Result» (maksā tikai par rezultātu). Tikai ar admina izvēli.
+    id: "oe_service_schedule",
+    label: "OE Service Schedule (Europe)",
+    hint: "Ražotāja apkopju grafiks",
+    priceCents: 210,
+    path: "/oneauto/oeserviceschedulefromvin/v2",
   },
 ] as const;
 

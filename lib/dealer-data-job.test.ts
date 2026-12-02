@@ -51,6 +51,10 @@ vi.mock("@/lib/dealer-data-job-store", async () => {
     },
   };
 });
+const oneautoBlockedCountryForSession = vi.fn(async (_id: string): Promise<"RU" | "BY" | null> => null);
+vi.mock("@/lib/oneauto-region-server", () => ({
+  oneautoBlockedCountryForSession: (id: string) => oneautoBlockedCountryForSession(id),
+}));
 vi.mock("@/lib/admin-order-draft-store", () => ({
   isSafeOrderDraftSessionId: (id: string) => /^[a-zA-Z0-9_]+$/.test(id),
   readOrderDraft: (id: string) => readOrderDraft(id),
@@ -149,6 +153,18 @@ describe("runDealerDataJob paid idempotency", () => {
         "B2B dealer · partner_id=ptr_1 · wallet_product=dealer_pro · wallet_txn=wtx_1 · wallet_cents=2499 · report_lang=en",
       ),
     );
+  });
+
+  it("RU/BY klients (OneAuto licences 9. p.): neviens OneAuto izsaukums, gala stāvoklis bez maksas", async () => {
+    oneautoBlockedCountryForSession.mockResolvedValueOnce("BY");
+    const r = await runDealerDataJob({ sessionId: SESSION, vin: VIN, trigger: "webhook" });
+    expect(r).toMatchObject({ ok: false, status: "failed", reason: "oneauto_region_blocked" });
+    expect(fetchOneautoProducts).not.toHaveBeenCalled();
+    expect(upsertDealerDataJob.mock.calls[0]![1]).toMatchObject({
+      status: "failed",
+      error: "oneauto_region_blocked",
+      attempts: 3,
+    });
   });
 
   it("pirmajā reizē izsauc OE Service History, tad VIN Lookup, komentāru ģenerē EN", async () => {

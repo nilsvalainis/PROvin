@@ -27,6 +27,8 @@ import { AdminHistoryVendorPdfUpload } from "@/components/admin/AdminHistoryVend
 import { AdminDealerDataJobStrip } from "@/components/admin/AdminDealerDataJobStrip";
 import type { DealerSendBridge } from "@/components/admin/AdminDealerSendDialog";
 import { AdminOneautoIngestBar } from "@/components/admin/AdminOneautoIngestBar";
+import { AdminOneautoServiceSchedulePanel } from "@/components/admin/AdminOneautoServiceSchedulePanel";
+import { oneautoServiceScheduleFromResults } from "@/lib/oneauto-service-schedule";
 import { AdminSpeckrCompactBar } from "@/components/admin/AdminSpeckrCompactBar";
 import {
   AUTO_RECORDS_SERVICE_WORKS_LOCATION_MAX_LEN,
@@ -130,6 +132,8 @@ type Props = {
   onChange: (next: AutoRecordsBlockState) => void;
   trafficFillLevel?: TrafficFillLevel;
   sessionId: string;
+  /** OneAuto licences 9. p.: RU/BY klients - OneAuto joslas pogas atslēgtas. */
+  oneautoRegionBlocked?: "RU" | "BY" | null;
   orderVin?: string;
   customerEmail?: string | null;
   /** Stripe cs_* sesijām true - manuāliem refund nerāda. */
@@ -189,6 +193,7 @@ export function AdminAutoRecordsSourceBlock({
   onChange,
   trafficFillLevel,
   sessionId,
+  oneautoRegionBlocked = null,
   orderVin = "",
   customerEmail = null,
   canDealerRefund = false,
@@ -317,6 +322,10 @@ export function AdminAutoRecordsSourceBlock({
   );
 
   const originalTimeline = value.oneautoIngest?.serviceTimelineOriginal ?? [];
+  const oneautoSchedule = useMemo(
+    () => oneautoServiceScheduleFromResults(value.oneautoIngest?.results),
+    [value.oneautoIngest?.results],
+  );
   const dealerFacts = useMemo(
     () => extractDealerFactsFromServiceWorks(workRows, originalTimeline),
     [workRows, originalTimeline],
@@ -527,6 +536,7 @@ export function AdminAutoRecordsSourceBlock({
             ingest={value.oneautoIngest ?? emptyOneautoIngest()}
             orderVin={orderVin}
             sessionId={sessionId}
+            regionBlocked={oneautoRegionBlocked}
             photosEnabled={photosPersistenceEnabled && Boolean(onAutoRecordsPhotoGroupsStructuralCommit)}
             editable={!readOnly && !disabled}
             hasMappedData={
@@ -559,6 +569,7 @@ export function AdminAutoRecordsSourceBlock({
                 : undefined
             }
           />
+          {oneautoSchedule ? <AdminOneautoServiceSchedulePanel schedule={oneautoSchedule} /> : null}
           <AdminSpeckrCompactBar
             orderVin={orderVin}
             snapshot={value.speckrSnapshot}

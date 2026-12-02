@@ -12,6 +12,8 @@ import {
 import { fetchAndStoreOneautoVehicleImages, getOneautoApiConfig } from "@/lib/oneauto-api";
 import { ONEAUTO_PHOTO_GROUP_TITLE } from "@/lib/oneauto-images";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { oneautoBlockedCountryForSession } from "@/lib/oneauto-region-server";
+import { ONEAUTO_REGION_BLOCKED_ERROR } from "@/lib/oneauto-region";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -53,6 +55,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_vin" }, { status: 400 });
   }
 
+  // OneAuto licences 9. p.: RU/BY klientiem OneAuto netiek izsaukts (Nils 02.12.2026).
+  const blockedCountry = await oneautoBlockedCountryForSession(sessionId);
+  if (blockedCountry) {
+    return NextResponse.json({ error: ONEAUTO_REGION_BLOCKED_ERROR, country: blockedCountry }, { status: 451 });
+  }
   try {
     const fetched = await fetchAndStoreOneautoVehicleImages({ vin, sessionId });
     if (fetched.error === "insufficient_balance") {
