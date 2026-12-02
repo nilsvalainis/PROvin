@@ -63,10 +63,15 @@ export async function readPrivateBlobText(opts: {
   }
 }
 
-/** Pārejoša lasīšanas kļūda: 5xx, tīkls, pārtraukta straume. Ne: JSON/etag bojājums. */
+/**
+ * Pārejoša lasīšanas kļūda: 5xx, tīkls, pārtraukta straume, 200 bez ETag galvenes.
+ * Ne: JSON bojājums, 4xx.
+ * 02.12: Vercel Blob reizēm atbild 200 bez ETag (5x dienā - Aivara pavadzīmju rinda, piemaksu dokuments).
+ * Atkārtota lasīšana ir droša; bez etag dokumentu joprojām nekad neatgriež (otrā kļūda tiek mesta).
+ */
 export function isTransientBlobReadError(err: unknown): boolean {
   if (!(err instanceof BlobReadFailedError)) return false;
-  return !/^blob_get_missing_etag$|^json_/.test(err.message) && !/blob_get_status_4\d\d/.test(err.message);
+  return !/^json_/.test(err.message) && !/blob_get_status_4\d\d/.test(err.message);
 }
 
 async function readPrivateBlobTextOnce(opts: { pathname: string; token: string }): Promise<PrivateBlobTextSnapshot> {
