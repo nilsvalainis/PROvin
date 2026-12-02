@@ -7,6 +7,8 @@
  * (saites, bilžu tehniskie lauki, iekšējie id/laiki, valūtu kursi, tukšas vērtības).
  * Ārējā pakalpojuma nosaukums modelī neparādās.
  */
+import { parseAuto1TestDrive, type Auto1TestDrive } from "@/lib/auto1-test-drive";
+import { isThecarapiVideoUrl } from "@/lib/vin-scan/thecarapi-fields";
 import {
   AUTO1_QUICK_HIGHLIGHT_PART_LV,
   auto1QuickHighlightKind,
@@ -75,6 +77,10 @@ export type ThecarapiPdfModel = {
   equipment: ThecarapiPdfEquipmentGroup[];
   service: { summary: string; rows: ThecarapiPdfKv[]; entries: ThecarapiPdfGrid | null };
   documents: string[];
+  /** AUTO1 testa brauciena anketa (`TestDrive`), ja avots to dod. */
+  testDrive: Auto1TestDrive | null;
+  /** Video saites (AUTO1 motora video) - nav bildes; adminā kā saites. */
+  videos: string[];
   other: ThecarapiPdfKv[];
   /** Bildes saite -> paraksta kategorija (Bojājums: ..., Serviss, Dokuments). Tikai galerijai, PDF tekstā saites nav. */
   photoCategories: Record<string, string>;
@@ -717,9 +723,22 @@ function extractDamages(ctx: Ctx, root: unknown): { rows: ThecarapiPdfDamage[]; 
         rows.push(item);
       }
       if (Array.isArray(node.value)) {
+        // AUTO1 «quick highlight»: katra atzīme ir bilde bez apraksta - skaits = dažādās atzīmētās bildes (6 atzīmes, 5 bildes).
+        const quickUrls = new Set<string>();
+        let quickItems = 0;
         for (const raw of node.value) {
           const item = parseDamage(raw, "", ctx.openlane);
           for (const url of collectUrls(raw)) partByUrl.set(url, item?.part || "");
+          if (item && !item.part && item.baseType === AUTO1_QUICK_HIGHLIGHT_PART_LV) {
+            quickItems += 1;
+            for (const url of collectUrls(raw)) quickUrls.add(url);
+          }
+        }
+        const quickRow = rows.find((row) => !row.part && row.baseType === AUTO1_QUICK_HIGHLIGHT_PART_LV && !row.quantity && row.qty == null);
+        const n = quickUrls.size || quickItems;
+        if (quickRow && n > 1) {
+          quickRow.qty = n;
+          quickRow.quantity = String(n);
         }
       }
     } else {
@@ -1529,6 +1548,33 @@ export function thecarapiPdfSourceObject(record: Pick<ThecarapiAdminRecord, "raw
   return thecarapiRawFromFields(record.fields ?? []);
 }
 
+/** AUTO1 `TestDrive` koks -> lasāma anketa; lapas lauki (id, parentId, translationKey) vairs nenonāk «Citi dati». */
+function extractTestDrive(ctx: Ctx, root: unknown): Auto1TestDrive | null {
+  let found: Auto1TestDrive | null = null;
+  for (const node of findNodes(root, (key, value) => /^test_?drive$/i.test(key) && Array.isArray(value))) {
+    const td = parseAuto1TestDrive(node.value);
+    if (!td) continue;
+    found = found ?? td;
+    mark(ctx, node.path);
+  }
+  return found;
+}
+
+/** Video saites (`VideoUrls`, `vehicle_details.videos[].url`), unikālas. */
+function extractVideos(ctx: Ctx, root: unknown): string[] {
+  const out: string[] = [];
+  for (const leaf of ctx.leaves) {
+    const values = Array.isArray(leaf.value) ? leaf.value : [leaf.value];
+    for (const v of values) {
+      if (typeof v !== "string" || !/^https?:\/\//i.test(v.trim()) || !isThecarapiVideoUrl(v)) continue;
+      const url = v.trim();
+      if (!out.includes(url)) out.push(url);
+    }
+  }
+  void root;
+  return out.slice(0, 10);
+}
+
 export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiPdfModel {
   const root = thecarapiPdfSourceObject(record);
   const leaves: Leaf[] = [];
@@ -1576,6 +1622,8 @@ export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiP
   const prices = extractPrices(ctx, root);
   const mileage = extractMileage(ctx, headerDay, service);
   const dates = extractDates(ctx);
+  const testDrive = extractTestDrive(ctx, root);
+  const videos = extractVideos(ctx, root);
   const other = extractOther(ctx);
 
   return {
@@ -1592,6 +1640,8 @@ export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiP
     equipment,
     service: { summary: service.summary, rows: service.rows, entries: service.entries },
     documents: documents.names,
+    testDrive,
+    videos,
     other,
     photoCategories: photoCategories(root, damages.partByUrl, documents.urlNames, ctx.openlane),
     coverage: leaves.map((leaf) => ({ path: leaf.path, status: ctx.status.get(leaf.path) ?? "other" })),

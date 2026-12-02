@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { AdminPhotoLightbox, type AdminLightboxPhoto } from "@/components/admin/AdminPhotoLightbox";
+import { auto1TestDriveRows } from "@/lib/auto1-test-drive";
 import {
   buildThecarapiPdfModel,
   thecarapiLeafValues,
@@ -189,6 +190,10 @@ function RecordBlock({
   const waitLabel = photos.length === 0 ? thecarapiPhotoWaitLabel(record.photoWait) : "";
   const damages = damageCount(model);
   const priceConflict = useMemo(() => thecarapiSalePriceFromFields(record.fields).conflict, [record]);
+  const testDriveRows: ThecarapiPdfKv[] = useMemo(
+    () => (model.testDrive ? auto1TestDriveRows(model.testDrive).map((r) => ({ label: r.k, value: r.v, highlight: r.alert })) : []),
+    [model],
+  );
   const serviceRows: ThecarapiPdfKv[] = [
     ...(model.service.summary ? [{ label: "Kopsavilkums", value: model.service.summary }] : []),
     ...model.service.rows,
@@ -257,6 +262,24 @@ function RecordBlock({
                 </div>
               ))}
             </div>
+          </Section>
+        ) : null}
+        {testDriveRows.length ? (
+          <Section title="Testa brauciens">
+            <KvList rows={testDriveRows} />
+          </Section>
+        ) : null}
+        {model.videos.length ? (
+          <Section title={`Video (${model.videos.length})`}>
+            <ul className="space-y-0.5">
+              {model.videos.map((url) => (
+                <li key={url} className="truncate text-[12px]">
+                  <a href={url} target="_blank" rel="noreferrer" className="text-[var(--color-provin-accent)] underline">
+                    {/engine/i.test(url) ? "Motora video" : "Video"}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </Section>
         ) : null}
         <Section title={`Citi dati (${model.other.length})`} empty={model.other.length === 0}>
