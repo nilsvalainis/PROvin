@@ -560,6 +560,8 @@ export type OrderWorkspacePayload = {
   licensePlate?: string | null;
   partnerCompanyName?: string | null;
   partnerId?: string | null;
+  /** OneAuto licences 9. p.: RU/BY klients. */
+  oneautoRegionBlocked?: "RU" | "BY" | null;
   listingUrl: string | null;
   customerEmail: string | null;
   customerPhone: string | null;
@@ -7703,6 +7705,7 @@ export function OrderDetailWorkspace({
               onChange={(next) => updateSourceBlock("auto_records", next)}
               trafficFillLevel={traffic.auto_records}
               sessionId={payload.sessionId}
+              oneautoRegionBlocked={payload.oneautoRegionBlocked ?? null}
               pdfInclude={pdfVisibility.auto_records}
               onPdfIncludeChange={(next) => onPdfVisibilityChange({ auto_records: next })}
               pdfIncludeOil={pdfVisibility.autoRecordsOilInterval !== false}

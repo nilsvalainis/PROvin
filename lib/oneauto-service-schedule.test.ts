@@ -3,6 +3,8 @@ import { ONEAUTO_PRODUCTS, oneautoChargedCostCents } from "@/lib/oneauto-catalog
 import { DEALER_CHECK_SOURCES } from "@/lib/dealer-check";
 import { DEALER_AUTO_PRODUCT_IDS } from "@/lib/dealer-data-job-types";
 import { buildOneautoProductResult } from "@/lib/oneauto-product-result";
+import { autoRecordsBlockToPlainText, emptyAutoRecordsBlock } from "@/lib/admin-source-blocks";
+import { emptyOneautoIngest } from "@/lib/oneauto-to-auto-records";
 import {
   ONEAUTO_SERVICE_SCHEDULE_PATH,
   formatOneautoScheduleInterval,
@@ -165,7 +167,26 @@ describe("OneAuto OE Service Schedule", () => {
     expect(s?.normal).toHaveLength(2);
     expect(oneautoServiceScheduleFromResults({})).toBeNull();
     const text = oneautoServiceScheduleToPlainText(s!);
-    expect(text).toContain("Ražotāja apkopju grafiks (OneAuto)");
-    expect(text).toContain("300 000 km / 24 mēn.: Nomainīt: Timing chain(s)");
+    expect(text).toContain("NAV veikto darbu vēsture");
+    expect(text).toContain("Motoreļļas maiņa pēc grafika: 30 000 km / 12 mēn.");
+    expect(text).toContain("- 300 000 km / 24 mēn.: Nomainīt: Timing chain(s)");
+    // visa tabula: abas parastās apkopes, sakārtotas pēc km
+    expect(text.indexOf("- 30 000 km")).toBeLessThan(text.indexOf("- 60 000 km"));
+    const short = oneautoServiceScheduleToPlainText(s!, 120);
+    expect(short.length).toBeLessThanOrEqual(150);
+    expect(short).toContain("saīsināts");
+  });
+
+  it("AI kontekstā (auto_records teksts) ir viss grafiks", () => {
+    const ar = emptyAutoRecordsBlock();
+    const text = autoRecordsBlockToPlainText({
+      ...ar,
+      oneautoIngest: {
+        ...(ar.oneautoIngest ?? emptyOneautoIngest()),
+        results: { oe_service_schedule: { ok: true, payload: FIXTURE } },
+      },
+    });
+    expect(text).toContain("Ražotāja apkopju grafiks (OneAuto OE Service Schedule");
+    expect(text).toContain("Nomainīt: Brake fluid");
   });
 });

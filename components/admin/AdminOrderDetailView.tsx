@@ -130,6 +130,8 @@ export type AdminOrderDetailClientModel = {
   partnerId?: string | null;
   partnerCompanyName?: string | null;
   partnerAuditPurpose?: "client" | "internal" | null;
+  /** OneAuto licences 9. p.: RU/BY klients - OneAuto netiek izsaukts. */
+  oneautoRegionBlocked?: "RU" | "BY" | null;
   /** Stripe `metadata.checkout_line` — MINI vs AUDITS PDF nosaukumam. */
   checkoutLine?: string | null;
   /** Stripe `session.locale` - vietnes valoda pasūtot (klienta PDF / e-pastu noklusētā valoda). */
@@ -943,6 +945,7 @@ export function AdminOrderDetailView({
           licensePlate: serverOrderDraft?.orderEdits?.licensePlate ?? null,
           partnerCompanyName: order.partnerCompanyName?.trim() || null,
           partnerId: order.partnerId?.trim() || null,
+          oneautoRegionBlocked: order.oneautoRegionBlocked ?? null,
           listingUrl: mergedListing.trim() || null,
           customerEmail: mergedCustomerEmail.trim() || null,
           customerPhone: mergedCustomerPhone.trim() || null,

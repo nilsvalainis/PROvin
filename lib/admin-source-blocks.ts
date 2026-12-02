@@ -196,6 +196,10 @@ import {
   resolveInspectionEmissions,
   sortCsddInspectionRows,
 } from "@/lib/csdd-extended-parse";
+import {
+  oneautoServiceScheduleFromResults,
+  oneautoServiceScheduleToPlainText,
+} from "@/lib/oneauto-service-schedule";
 
 export { type OutvinDealerReport } from "@/lib/outvin-dealer-types";
 export type { AutoRecordsServiceRow } from "./auto-records-paste-parse";
@@ -1843,6 +1847,9 @@ export function autoRecordsBlockToPlainText(b: AutoRecordsBlockState): string {
     lines.push(`Eļļas maiņas intervāli\n${(b.oilChangeIntervalNotes ?? "").trim()}`);
   }
   if ((b.comments ?? "").trim()) lines.push(`Komentāri\n${(b.comments ?? "").trim()}`);
+  // Nils 02.12.2026: AI kontekstam visa ražotāja apkopju grafika tabula (kompakti).
+  const schedule = oneautoServiceScheduleFromResults(b.oneautoIngest?.results);
+  if (schedule) lines.push(oneautoServiceScheduleToPlainText(schedule));
   if ((b.rawUnprocessedData ?? "").trim()) lines.push((b.rawUnprocessedData ?? "").trim());
   return lines.join("\n\n");
 }

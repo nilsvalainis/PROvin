@@ -22,6 +22,7 @@ import {
   type OneautoProductId,
 } from "@/lib/oneauto-catalog";
 import { ONEAUTO_IMAGE_MAX_VIEWS, formatOneautoImageCostEur } from "@/lib/oneauto-images";
+import { ONEAUTO_REGION_BLOCKED_ERROR, ONEAUTO_REGION_BLOCKED_LABEL } from "@/lib/oneauto-region";
 import {
   emptyOneautoIngest,
   mergeOneautoProductResults,
@@ -50,6 +51,8 @@ function oneautoFetchErrorLv(code: string): string {
       return "OEM atbilde: šim VIN nav datu. Maksa nav iekasēta.";
     case "api_unavailable":
       return "Šis OneAuto produkts šobrīd nav pieejams. Raksti help@oneautoapi.com.";
+    case ONEAUTO_REGION_BLOCKED_ERROR:
+      return `${ONEAUTO_REGION_BLOCKED_LABEL}.`;
     case "no_images":
       return "OneAuto neatrada kataloga foto šim VIN.";
     case "store_disabled":
@@ -77,6 +80,8 @@ type Props = {
   ingest: AutoRecordsOneautoIngest;
   orderVin: string;
   sessionId?: string;
+  /** OneAuto licences 9. p.: RU/BY klients - neviens OneAuto produkts netiek izsaukts. */
+  regionBlocked?: "RU" | "BY" | null;
   photosEnabled?: boolean;
   editable: boolean;
   hasMappedData: boolean;
@@ -89,13 +94,15 @@ export function AdminOneautoIngestBar({
   ingest,
   orderVin,
   sessionId = "",
+  regionBlocked = null,
   photosEnabled = false,
-  editable,
+  editable: editableProp,
   hasMappedData,
   onIngestChange,
   onFetched,
   onImagesFetched,
 }: Props) {
+  const editable = editableProp && !regionBlocked;
   const [busy, setBusy] = useState(false);
   /** Dubultklikšķa aizsardzība: state atjaunojas tikai pēc renderēšanas, ref - uzreiz. */
   const inFlight = useRef(false);
@@ -262,6 +269,11 @@ export function AdminOneautoIngestBar({
       <p className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
         OneAuto API
       </p>
+      {regionBlocked ? (
+        <p className="mb-2 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-medium text-rose-800">
+          {ONEAUTO_REGION_BLOCKED_LABEL}
+        </p>
+      ) : null}
       <label className="mb-2 block">
         <span className="mb-0.5 block text-[10px] font-medium uppercase tracking-wide text-slate-500">
           VIN

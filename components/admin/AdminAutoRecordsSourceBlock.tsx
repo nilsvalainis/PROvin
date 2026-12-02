@@ -132,6 +132,8 @@ type Props = {
   onChange: (next: AutoRecordsBlockState) => void;
   trafficFillLevel?: TrafficFillLevel;
   sessionId: string;
+  /** OneAuto licences 9. p.: RU/BY klients - OneAuto joslas pogas atslēgtas. */
+  oneautoRegionBlocked?: "RU" | "BY" | null;
   orderVin?: string;
   customerEmail?: string | null;
   /** Stripe cs_* sesijām true - manuāliem refund nerāda. */
@@ -191,6 +193,7 @@ export function AdminAutoRecordsSourceBlock({
   onChange,
   trafficFillLevel,
   sessionId,
+  oneautoRegionBlocked = null,
   orderVin = "",
   customerEmail = null,
   canDealerRefund = false,
@@ -533,6 +536,7 @@ export function AdminAutoRecordsSourceBlock({
             ingest={value.oneautoIngest ?? emptyOneautoIngest()}
             orderVin={orderVin}
             sessionId={sessionId}
+            regionBlocked={oneautoRegionBlocked}
             photosEnabled={photosPersistenceEnabled && Boolean(onAutoRecordsPhotoGroupsStructuralCommit)}
             editable={!readOnly && !disabled}
             hasMappedData={

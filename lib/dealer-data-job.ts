@@ -62,6 +62,8 @@ import {
 } from "@/lib/dealer-comments-review-core";
 import { refundB2bWalletOrderIfNoData } from "@/lib/b2b-wallet-refund";
 import { fetchOneautoProducts, getOneautoApiConfig } from "@/lib/oneauto-api";
+import { oneautoBlockedCountryForSession } from "@/lib/oneauto-region-server";
+import { ONEAUTO_REGION_BLOCKED_ERROR } from "@/lib/oneauto-region";
 import {
   buildOneautoDisplay,
   filledOneautoServiceEvents,
@@ -452,6 +454,18 @@ async function runDealerDataJobInner(args: RunArgs): Promise<DealerDataRunResult
       trigger: args.trigger,
     });
     return { ok: false, status: "failed", reason: "missing_oneauto_credentials" };
+  }
+  // OneAuto licences 9. p.: RU/BY klientiem OneAuto netiek izsaukts (Nils 02.12.2026). Gala stāvoklis -
+  // cron neatkārto (attempts = max), operators redz iemeslu darba ierakstā.
+  if (await oneautoBlockedCountryForSession(sessionId)) {
+    await upsertDealerDataJob(sessionId, {
+      vin,
+      status: "failed",
+      error: ONEAUTO_REGION_BLOCKED_ERROR,
+      attempts: DEALER_DATA_MAX_AUTO_ATTEMPTS,
+      trigger: args.trigger,
+    });
+    return { ok: false, status: "failed", reason: ONEAUTO_REGION_BLOCKED_ERROR };
   }
 
   const draft = await readOrderDraft(sessionId);

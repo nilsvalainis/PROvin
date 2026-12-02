@@ -264,19 +264,41 @@ export function oneautoServiceScheduleFromResults(
   return oneautoServiceScheduleHasRows(parsed) ? parsed : null;
 }
 
-/** Teksts AI kontekstam / kopēšanai (bez rezerves daļu cenām - API tās nedod). */
-export function oneautoServiceScheduleToPlainText(s: OneautoServiceSchedule): string {
-  const lines: string[] = [];
+/** AI kontekstam: visa tabula kompakti (Nils 02.12.2026), ar griestiem, lai neaizņem visu uzvedni. */
+export const ONEAUTO_SCHEDULE_AI_MAX_CHARS = 6000;
+export const ONEAUTO_SCHEDULE_AI_TITLE =
+  "Ražotāja apkopju grafiks (OneAuto OE Service Schedule; ražotāja PLĀNS, NAV veikto darbu vēsture)";
+
+/** Teksts AI kontekstam (bez rezerves daļu cenām - API tās nedod). Viena rinda = viena apkope. */
+export function oneautoServiceScheduleToPlainText(
+  s: OneautoServiceSchedule,
+  maxChars = ONEAUTO_SCHEDULE_AI_MAX_CHARS,
+): string {
+  const lines: string[] = [ONEAUTO_SCHEDULE_AI_TITLE];
+  const norm = oneautoScheduleOilNorm(s);
+  if (norm) lines.push(`Motoreļļas maiņa pēc grafika: ${formatOneautoScheduleOilNorm(norm)}`);
   const block = (title: string, rows: OneautoScheduleService[]) => {
     if (rows.length === 0) return;
     lines.push(title);
-    for (const r of rows) {
-      const head = formatOneautoScheduleInterval(r) || r.intervalDesc || "-";
+    const sorted = [...rows].sort(
+      (a, b) => (a.km ?? Number.MAX_SAFE_INTEGER) - (b.km ?? Number.MAX_SAFE_INTEGER),
+    );
+    for (const r of sorted) {
+      const head = formatOneautoScheduleInterval(r) || "-";
       const works = oneautoScheduleWorkLines(r).join("; ");
-      lines.push(`${head}: ${works}`);
+      lines.push(`- ${head}: ${works || "-"}`);
     }
   };
-  block("Ražotāja apkopju grafiks (OneAuto)", s.normal);
-  block("Papildu apkopes", s.extra);
-  return lines.join("\n");
+  block("Apkopes:", s.normal);
+  block("Papildu apkopes:", s.extra);
+  let out = "";
+  for (const line of lines) {
+    const next = out ? `${out}\n${line}` : line;
+    if (next.length > maxChars) {
+      out += "\n… (grafiks saīsināts)";
+      break;
+    }
+    out = next;
+  }
+  return out;
 }
