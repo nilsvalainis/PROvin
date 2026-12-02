@@ -40,6 +40,7 @@ import {
 } from "@/lib/admin-auto-records-photo-store";
 import { jpegFromAdminPhotoUpload } from "@/lib/admin-photo-normalize";
 import { decodeDealerResponseBytes } from "@/lib/dealer-text-repair";
+import { oneautoServiceSchedulePayloadIsEmpty } from "@/lib/oneauto-service-schedule";
 
 const DEFAULT_BASE_URL = "https://api.oneautoapi.com";
 
@@ -225,7 +226,11 @@ export async function fetchOneautoProducts(opts: {
     try {
       const fetched = await fetchWithPoll(config, product.path, opts.vin, opts.requestIds?.[id] ?? "");
       logOneautoProduct(opts.vin, id, fetched.status, fetched.payload);
-      const classified = buildOneautoProductResult(fetched);
+      let classified = buildOneautoProductResult(fetched);
+      // «Per Result»: grafiks bez neviena servisa nav rezultāts - nav iekasēts, rāda «nav datu».
+      if (id === "oe_service_schedule" && classified.ok && oneautoServiceSchedulePayloadIsEmpty(fetched.payload)) {
+        classified = { ...classified, ok: false, error: "no_data" };
+      }
       results[id] = classified;
       if (classified.error === "pending" && fetched.requestId) pendingRequestIds[id] = fetched.requestId;
       if (classified.ok) rawForDisplay[id] = fetched.payload;

@@ -27,6 +27,8 @@ import { AdminHistoryVendorPdfUpload } from "@/components/admin/AdminHistoryVend
 import { AdminDealerDataJobStrip } from "@/components/admin/AdminDealerDataJobStrip";
 import type { DealerSendBridge } from "@/components/admin/AdminDealerSendDialog";
 import { AdminOneautoIngestBar } from "@/components/admin/AdminOneautoIngestBar";
+import { AdminOneautoServiceSchedulePanel } from "@/components/admin/AdminOneautoServiceSchedulePanel";
+import { oneautoServiceScheduleFromResults } from "@/lib/oneauto-service-schedule";
 import { AdminSpeckrCompactBar } from "@/components/admin/AdminSpeckrCompactBar";
 import {
   AUTO_RECORDS_SERVICE_WORKS_LOCATION_MAX_LEN,
@@ -317,6 +319,10 @@ export function AdminAutoRecordsSourceBlock({
   );
 
   const originalTimeline = value.oneautoIngest?.serviceTimelineOriginal ?? [];
+  const oneautoSchedule = useMemo(
+    () => oneautoServiceScheduleFromResults(value.oneautoIngest?.results),
+    [value.oneautoIngest?.results],
+  );
   const dealerFacts = useMemo(
     () => extractDealerFactsFromServiceWorks(workRows, originalTimeline),
     [workRows, originalTimeline],
@@ -559,6 +565,7 @@ export function AdminAutoRecordsSourceBlock({
                 : undefined
             }
           />
+          {oneautoSchedule ? <AdminOneautoServiceSchedulePanel schedule={oneautoSchedule} /> : null}
           <AdminSpeckrCompactBar
             orderVin={orderVin}
             snapshot={value.speckrSnapshot}

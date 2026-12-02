@@ -108,12 +108,14 @@ const ONEAUTO_HINT: Record<OneautoProductId, string> = {
   oe_build_sheet: "Rūpnīcas komplektācija, PR kodi",
   oe_vin_lookup: "Dzinējs, versija, krāsa",
   vin_decoder: "Pamatdati",
+  oe_service_schedule: "Ražotāja apkopju grafiks",
 };
 const ONEAUTO_SHORT: Record<OneautoProductId, string> = {
   oe_service_history: "OE Service History",
   oe_build_sheet: "OE Build Sheet",
   oe_vin_lookup: "OE VIN Lookup",
   vin_decoder: "VIN Decoder",
+  oe_service_schedule: "OE Service Schedule",
 };
 
 export const ATRA_PAID_SOURCES: readonly AtraPaidSource[] = [

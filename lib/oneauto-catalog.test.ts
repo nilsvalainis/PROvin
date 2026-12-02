@@ -38,7 +38,7 @@ describe("OneAuto katalogs", () => {
 
   it("atlasa tikai zināmos produktu id", () => {
     expect(parseOneautoProductIds(["vin_decoder", "nope", "vin_decoder"])).toEqual(["vin_decoder"]);
-    expect(parseOneautoProductIds(["oe_service_schedule", "oe_service_history"])).toEqual([
+    expect(parseOneautoProductIds(["oe_unknown_product", "oe_service_history"])).toEqual([
       "oe_service_history",
     ]);
     expect(ONEAUTO_DEFAULT_PRODUCT_IDS).toEqual(["oe_service_history"]);

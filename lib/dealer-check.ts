@@ -50,6 +50,7 @@ export const DEALER_CHECK_SOURCE_HINTS: Record<OneautoProductId, string> = {
   oe_vin_lookup: "Rūpnīcas specifikācija",
   oe_build_sheet: "Komplektācija, PR kodi",
   oe_service_history: "Dīlera servisa ieraksti",
+  oe_service_schedule: "Ražotāja apkopju grafiks",
 };
 
 export type DealerCheckSource = {
@@ -59,7 +60,10 @@ export type DealerCheckSource = {
   priceCents: number;
 };
 
-export const DEALER_CHECK_SOURCES: readonly DealerCheckSource[] = ONEAUTO_PRODUCTS.map((p) => ({
+/** Apkopju grafiks (02.12) pagaidām tikai PROVIN admina OneAuto joslā, ne dīlera pārbaudē. */
+export const DEALER_CHECK_SOURCES: readonly DealerCheckSource[] = ONEAUTO_PRODUCTS.filter(
+  (p) => p.id !== "oe_service_schedule",
+).map((p) => ({
   id: p.id,
   label: p.label,
   hint: DEALER_CHECK_SOURCE_HINTS[p.id],
