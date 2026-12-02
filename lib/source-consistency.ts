@@ -566,7 +566,11 @@ function checkMileage(rows: UnifiedMileageRow[], out: SourceIssue[], opts: { vin
   for (const { a, b, drop } of groups) {
     const typo = looksLikeExtraDigitOdometerTypo(Math.max(a.km, b.km), Math.min(a.km, b.km));
     const milesCountry = (r: R) => /^(?:us|usa|ca|gb|uk|asv|kanād|lielbritān|amerik)/i.test((r.row.country ?? "").trim());
-    const miles = looksLikeMilesAsKm(a.km, b.km) || usVin || milesCountry(a) || milesCountry(b);
+    // 02.12 (Subaru JF2SJ...): ja abu pušu vienība ir zināma (avots pārrēķināja jūdzes, CSDD ir km),
+    // «jūdzes kā km» nav skaidrojums - tas ir īsts kritums, nevis pelēka piezīme.
+    const unitKnown = (r: R) => r.row.unit === "mi" || r.row.unit === "km" || isCsddMileageRow(r.row);
+    const miles =
+      !(unitKnown(a) && unitKnown(b)) && (looksLikeMilesAsKm(a.km, b.km) || usVin || milesCountry(a) || milesCountry(b));
     // Sludinājuma km ir pārdevēja apgalvojums (bieži noapaļots) - nav kritisks fakts.
     const listing = /sludinājum/i.test(b.row.sourceLabel) || /sludinājum/i.test(a.row.sourceLabel) || Boolean(b.row.countryUnverified);
     const big = drop >= CROSS_SOURCE_DROP_CRITICAL_KM || drop >= a.km * CROSS_SOURCE_DROP_CRITICAL_RATIO;
@@ -694,6 +698,11 @@ function checkRegistryVsForeignMileage(rows: UnifiedMileageRow[], out: SourceIss
   if (!hit) return;
   const { reg, top, drop } = hit;
   if (out.some((i) => i.kind === "dealer_registry_mileage" && i.id.endsWith(`_${reg.row.date}`))) return;
+  // Tā pati CSDD rinda vispārīgajā kritumā (2) ir dublikāts - paliek tikai šis sarkanais punkts.
+  for (let k = out.length - 1; k >= 0; k--) {
+    const i = out[k]!;
+    if (i.kind === "mileage_drop" && i.id.endsWith(`_${reg.row.date}`) && i.values?.[1]?.source === reg.row.sourceLabel) out.splice(k, 1);
+  }
   const regAsMilesKm = Math.round(reg.km * KM_PER_MILE);
   const milesHint = regAsMilesKm >= top.km ? ` (ja LV odometrs rāda jūdzes, tas būtu ~${fmtKm(regAsMilesKm)} - jāpārbauda mērvienība)` : "";
   const topSource = top.row.sourceLabel.trim() || "ārvalstu avots";
