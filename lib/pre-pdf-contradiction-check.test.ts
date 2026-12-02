@@ -133,7 +133,7 @@ describe("checkPrePdfContradictions", () => {
       tiles: [
         {
           id: "incidents",
-          label: "Negadījumi un bojājumi",
+          label: "Bojājumu vēsture",
           value: "1 negadījums",
           note: "Jaunākais: 01.06.2019",
           tone: "warn",

@@ -1,5 +1,5 @@
 /**
- * OFICIĀLĀ DĪLERA DATI ↔ negadījumu vēsture.
+ * OFICIĀLĀ DĪLERA DATI ↔ bojājumu vēsture.
  * Deterministiska datumu / konteksta sasaiste ✨ komentāriem.
  */
 import {
@@ -202,7 +202,7 @@ export function buildDealerIncidentLinkBrief(sourceBlocks: WorkspaceSourceBlocks
 
   const lines = [
     "### Dīlera remonta un negadījumu sasaiste (deterministisks)",
-    "OBLIGĀTI abos laukos (OFICIĀLĀ DĪLERA DATI „Komentārs” UN NEGADĪJUMU VĒSTURES KOPSAVILKUMS): lasi otru avotu. „Tikai šī avota fakti” šo sasaisti neatceļ.",
+    "OBLIGĀTI abos laukos (OFICIĀLĀ DĪLERA DATI „Komentārs” UN BOJĀJUMU VĒSTURES KOPSAVILKUMS): lasi otru avotu. „Tikai šī avota fakti” šo sasaisti neatceļ.",
   ];
   if (analysis.pairs.length > 0) {
     lines.push("- SASAISTĪTS (raksti kā vienu notikumu, ne divus nesaistītus):");

@@ -290,9 +290,9 @@ export const DEALER_EXTRA_PDF_ICONS: Record<DealerExtraSourceKey, SectionIconId>
 export const DEALER_EXTRA_ADMIN_LABELS: Record<DealerExtraKey, string> = {
   unifiedMileage: "Nobraukuma vēsture",
   mileageComment: "Nobraukuma komentārs",
-  unifiedIncidents: "Negadījumu vēsture",
-  incidentsSummary: "Negadījumu kopsavilkums",
-  incidentPhotos: "Negadījumu foto",
+  unifiedIncidents: "Bojājumu vēsture",
+  incidentsSummary: "Bojājumu kopsavilkums",
+  incidentPhotos: "Bojājumu foto",
   csdd: "CSDD",
   csddBloki: "CSDD brīdinājumi, ierobežojumi, mērījumi, TA",
   autodna: "AutoDNA",

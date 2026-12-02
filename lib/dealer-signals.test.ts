@@ -233,7 +233,7 @@ describe("PDF sadaļa", () => {
     expect(dealerSignalsPdfRows({ enabled: true, items: [{ kind: "incidents", checked: true }] }, "de")[0]).toEqual({
       key: "incidents",
       kind: "incidents",
-      title: "Unfall- und Schadenseinträge",
+      title: "Schadenseinträge",
       text: "Für dieses Fahrzeug liegen Unfall- oder Schadenseinträge vor",
       alert: true,
       tone: "red",

@@ -38,7 +38,7 @@ export type DealerClientEmailDraft = {
 /** Soft CTA bloks (pirms auto iegādes → PROVIN AUDITS). */
 export function dealerNoDataAuditCtaBlock(): string {
   return [
-    "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.",
+    "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.",
     "",
     `Pasūtīt: ${DEALER_NO_DATA_AUDIT_CTA_URL}`,
   ].join("\n");

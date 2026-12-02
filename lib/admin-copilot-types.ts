@@ -172,7 +172,7 @@ export function isCopilotClearableField(v: string): v is CopilotClearableField {
   return (COPILOT_CLEARABLE_FIELDS as readonly string[]).includes(v);
 }
 
-/** NEGADĪJUMU VĒSTURE — rindas dzēšana. Bez `lossAmount` dzēš visas rindas ar šo datumu. */
+/** BOJĀJUMU VĒSTURE — rindas dzēšana. Bez `lossAmount` dzēš visas rindas ar šo datumu. */
 export type CopilotDeleteIncidentAction = {
   type: "delete_incident";
   source: CopilotSourceKey;
@@ -286,7 +286,7 @@ export const COPILOT_AUDIT_FIELD_LABELS: Record<CopilotAuditFieldKey, string> = 
   apskatesPlāns: "2. Ieteikumi klātienes apskatei",
   tehniskoRiskuAnalize: "1. Tehniskie riski",
   cenasAtbilstiba: "Cenas atbilstība",
-  internalComment: "Negadījumu kopsavilkums",
+  internalComment: "Bojājumu kopsavilkums",
   mileageComment: "Nobraukuma komentārs",
   sourcesComparisonComment: "Avotu salīdzinājums",
 };

@@ -18,7 +18,7 @@ const A4_PX = 794;
 const TABS: { id: ReportPreviewTab; label: string }[] = [
   { id: "all", label: "Viss" },
   { id: "mileage", label: "Nobraukums" },
-  { id: "incidents", label: "Negadījumi" },
+  { id: "incidents", label: "Bojājumi" },
 ];
 
 export function AdminReportPreviewDialog({

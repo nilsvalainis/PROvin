@@ -142,7 +142,7 @@ describe("LTAB bez negadījumiem: ievietošana un kopsavilkums", () => {
     expect(ltabNoClaimsConfirmed(empty)).toBe(false);
   });
 
-  it("summary card «Negadījumi un bojājumi» names LTAB as a positive check", () => {
+  it("summary card «Bojājumu vēsture» names LTAB as a positive check", () => {
     const tiles = buildPdfReportSummaryTiles({ manualLtabBlock: { rows: [], comments: "", certificate: NO_CLAIMS } });
     const t = tiles.find((x) => x.id === "incidents");
     expect(t?.tone).toBe("ok");

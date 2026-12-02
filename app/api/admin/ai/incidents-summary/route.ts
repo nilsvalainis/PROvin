@@ -1,5 +1,5 @@
 /**
- * Admin: AI — NEGADĪJUMU VĒSTURES KOPSAVILKUMS (tikai DEMO pasūtījumi).
+ * Admin: AI — BOJĀJUMU VĒSTURES KOPSAVILKUMS (tikai DEMO pasūtījumi).
  */
 import { NextResponse } from "next/server";
 import { nextJsonWithAiUsage } from "@/lib/admin-ai-route-response";

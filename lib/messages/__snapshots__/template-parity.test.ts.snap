@@ -4,7 +4,7 @@ exports[`template snapshots (default text) > snapshot block.audits_cta 1`] = `
 {
   "html": undefined,
   "subject": undefined,
-  "text": "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.
+  "text": "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.
 
 Pasūtīt: https://provin.lv",
 }
@@ -126,7 +126,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:20px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Labdien!</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Pārbaudījām auto VIN WAUZZZF43PA018831 - diemžēl Eiropas izsoļu arhīvā par šo auto ierakstu nav.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Maksājums (24,99 €) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.<br/>Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.</p></td></tr>
-<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-line" style="border:1px solid #e4e7eb;border-radius:14px;"><tr><td class="m-pad2" style="padding:20px 22px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: negadījumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, dīlera servisa vēsture, sludinājuma analīze un risku izvērtējums.</p><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://www.provin.lv/lv?plan=audits" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Pasūtīt PROVIN AUDITU</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr></table></td></tr>
+<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-line" style="border:1px solid #e4e7eb;border-radius:14px;"><tr><td class="m-pad2" style="padding:20px 22px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: bojājumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, dīlera servisa vēsture, sludinājuma analīze un risku izvērtējums.</p><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://www.provin.lv/lv?plan=audits" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Pasūtīt PROVIN AUDITU</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN.LV</p></td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -147,7 +147,7 @@ Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži 
 
 
 
-Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: negadījumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, dīlera servisa vēsture, sludinājuma analīze un risku izvērtējums.
+Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: bojājumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, dīlera servisa vēsture, sludinājuma analīze un risku izvērtējums.
 
 Pasūtīt: https://www.provin.lv/lv?plan=audits
 
@@ -186,7 +186,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:20px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Labdien!</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jūsu pasūtītais izsoļu arhīvs auto VIN WAUZZZF43PA018831 ir gatavs - PDF pielikumā.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Arhīvā: 2 izsoles (21.10.2026, Itālija), 84 oriģinālās izsoles bildes ar datumiem, nobraukums un bojājumi pa zonām. Bildēs redzams auto stāvoklis pirms tā ievešanas Latvijā - skrāpējumi, iespējamie bojājumi un citas detaļas, ko pēc remonta vai sakopšanas vairs neredz.</p></td></tr>
-<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Izsoļu arhīvs rāda auto stāvokli izsoles dienā. Ja apsverat šī auto pirkšanu, iesakām pilno PROVIN AUDITU. Tajā pašā pasūtījumā papildināsim:<br/>- negadījumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm;<br/>- oficiālā dīlera servisa vēsturi, ja tā pieejama;<br/>- sludinājuma un risku analīzi - konstatētos faktus un ieteikumus, arī klātienes apskatei, lai lēmumu par pirkumu varat pieņemt droši.</p></td></tr>
+<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Izsoļu arhīvs rāda auto stāvokli izsoles dienā. Ja apsverat šī auto pirkšanu, iesakām pilno PROVIN AUDITU. Tajā pašā pasūtījumā papildināsim:<br/>- bojājumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm;<br/>- oficiālā dīlera servisa vēsturi, ja tā pieejama;<br/>- sludinājuma un risku analīzi - konstatētos faktus un ieteikumus, arī klātienes apskatei, lai lēmumu par pirkumu varat pieņemt droši.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jau samaksāts: 24,99 €<br/>Piemaksa: 75,00 €<br/>Kopā: 99,99 €</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Apmaksāt: <a href="https://www.provin.lv/lv/papildinajums/…" target="_blank" class="c-lnk" style="color:#0061D2;word-break:break-all;">https://www.provin.lv/lv/papildinajums/…</a> (saite derīga 30 dienas)</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.</p></td></tr>
@@ -210,7 +210,7 @@ Arhīvā: 2 izsoles (21.10.2026, Itālija), 84 oriģinālās izsoles bildes ar d
 
 
 Izsoļu arhīvs rāda auto stāvokli izsoles dienā. Ja apsverat šī auto pirkšanu, iesakām pilno PROVIN AUDITU. Tajā pašā pasūtījumā papildināsim:
-- negadījumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm;
+- bojājumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm;
 - oficiālā dīlera servisa vēsturi, ja tā pieejama;
 - sludinājuma un risku analīzi - konstatētos faktus un ieteikumus, arī klātienes apskatei, lai lēmumu par pirkumu varat pieņemt droši.
 
@@ -543,7 +543,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Oficiālā dīlera dati iegūti no ražotāja starptautiskās dīleru servisa datubāzes. Tajā redzami tikai tie ieraksti, kurus serviss nodevis ražotāja centrālajai sistēmai; vietējo servisu iekšējie ieraksti var neparādīties.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Summa: 24,99 € (atgriezīsim uz to pašu karti).</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.</p></td></tr>
-<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-line" style="border:1px solid #e4e7eb;border-radius:14px;"><tr><td class="m-pad2" style="padding:20px 22px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.</p><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://provin.lv" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Pasūtīt PROVIN AUDITU</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr></table></td></tr>
+<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-line" style="border:1px solid #e4e7eb;border-radius:14px;"><tr><td class="m-pad2" style="padding:20px 22px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.</p><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://provin.lv" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Pasūtīt PROVIN AUDITU</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN.LV</p></td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -564,7 +564,7 @@ Summa: 24,99 € (atgriezīsim uz to pašu karti).
 
 Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
 
-Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.
+Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.
 
 Pasūtīt: https://provin.lv
 
@@ -729,7 +729,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Pārbaudījām auto VIN WVWZZZ1KZAW000123 - diemžēl oficiālā dīlera dati šim auto nav pieejami.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Oficiālā dīlera dati iegūti no ražotāja starptautiskās dīleru servisa datubāzes. Tajā redzami tikai tie ieraksti, kurus serviss nodevis ražotāja centrālajai sistēmai; vietējo servisu iekšējie ieraksti var neparādīties.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Maksājums (24,99 €) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.<br/>Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.</p></td></tr>
-<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-line" style="border:1px solid #e4e7eb;border-radius:14px;"><tr><td class="m-pad2" style="padding:20px 22px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: negadījumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, izsoļu arhīvu pārbaude, sludinājuma analīze un risku izvērtējums.</p><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://www.provin.lv/lv?plan=audits" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Pasūtīt PROVIN AUDITU</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr></table></td></tr>
+<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-line" style="border:1px solid #e4e7eb;border-radius:14px;"><tr><td class="m-pad2" style="padding:20px 22px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: bojājumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, izsoļu arhīvu pārbaude, sludinājuma analīze un risku izvērtējums.</p><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://www.provin.lv/lv?plan=audits" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Pasūtīt PROVIN AUDITU</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN.LV</p></td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -752,7 +752,7 @@ Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži 
 
 
 
-Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: negadījumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, izsoļu arhīvu pārbaude, sludinājuma analīze un risku izvērtējums.
+Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: bojājumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, izsoļu arhīvu pārbaude, sludinājuma analīze un risku izvērtējums.
 
 Pasūtīt: https://www.provin.lv/lv?plan=audits
 
@@ -821,7 +821,7 @@ Oficiālā dīlera dati iegūti no ražotāja starptautiskās dīleru servisa da
 
 
 Dīlera dati parāda tikai to, kas reģistrēts oficiālajos servisos. Ja apsverat šī auto pirkšanu, iesakām pilno PROVIN AUDITU. Tajā pašā pasūtījumā papildināsim:
-- negadījumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm;
+- bojājumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm;
 - pārbaudi izsoļu arhīvos (bildes, bojājumi, cenas);
 - sludinājuma un risku analīzi - konstatētos faktus un ieteikumus, arī klātienes apskatei, lai lēmumu par pirkumu varat pieņemt droši.
 
@@ -1360,7 +1360,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:20px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Labdien!</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jūsu pasūtījumu (VIN WVWZZZ1KZAW000123) varam papildināt līdz pilnai PROVIN AUDITS pārbaudei. Tad redzēsiet visu auto vēsturi, ne tikai dīlera ierakstus.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jau samaksāts: 24,99 €<br/>Papildu apmaksa: 75,00 €<br/>Kopā: 99,99 €</p></td></tr>
-<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: negadījumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.</p></td></tr>
+<tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: bojājumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://buy.stripe.com/…" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Apmaksāt</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Saite ir derīga 30 dienas.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN.LV</p></td></tr>
@@ -1380,7 +1380,7 @@ Jau samaksāts: 24,99 €
 Papildu apmaksa: 75,00 €
 Kopā: 99,99 €
 
-Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: negadījumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.
+Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: bojājumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.
 
 Apmaksāt: https://buy.stripe.com/…
 
@@ -1398,7 +1398,7 @@ exports[`template snapshots (default text) > snapshot email.upsell.mini_to_audit
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Izvērtējot datus, redzam, ka šim auto vairāk atbilst PROVIN AUDITS. Lai Jums būtu vieglāk izlemt, īsumā par atšķirību.</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">PROVIN MINI ietver:<br/>✓ Konsultāciju un ieteikumus klātienes apskatei<br/>✓ OCTA negadījumus un tehnisko apskašu vēsturi<br/>✓ Sludinājuma, pārdevēja un tehnisko risku analīzi</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Tikai PROVIN AUDITS ietver:<br/>✓ carVertical, AutoDNA un izcelsmes valsts reģistru datus<br/>✓ Oficiālā dīlera datus un izsoļu arhīvus</p>
-<p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Tieši PROVIN AUDITS parāda negadījumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.</p>
+<p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Tieši PROVIN AUDITS parāda bojājumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Iesakām PROVIN AUDITU. Starpību (60,00 €) varat apmaksāt šeit:<br/>https://buy.stripe.com/…</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Ja papildu dati nav vajadzīgi, turpināsim ar PROVIN MINI.</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Ar cieņu,<br/>PROVIN.LV</p></body></html>",
@@ -1418,7 +1418,7 @@ Tikai PROVIN AUDITS ietver:
 ✓ carVertical, AutoDNA un izcelsmes valsts reģistru datus
 ✓ Oficiālā dīlera datus un izsoļu arhīvus
 
-Tieši PROVIN AUDITS parāda negadījumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.
+Tieši PROVIN AUDITS parāda bojājumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.
 
 Iesakām PROVIN AUDITU. Starpību (60,00 €) varat apmaksāt šeit:
 https://buy.stripe.com/…
@@ -1861,7 +1861,7 @@ Arhīvā: 2 izsoles (21.10.2026, Itālija), 84 oriģinālās izsoles bildes ar d
 
 
 
-Izsoļu arhīvs rāda auto stāvokli izsoles dienā. Ja apsverat pirkumu, tajā pašā pasūtījumā varam sagatavot pilno PROVIN AUDITU: negadījumu un nobraukuma vēsture, dīlera servisa vēsture, sludinājuma analīze un risku izvērtējums ar ieteikumiem klātienes apskatei.
+Izsoļu arhīvs rāda auto stāvokli izsoles dienā. Ja apsverat pirkumu, tajā pašā pasūtījumā varam sagatavot pilno PROVIN AUDITU: bojājumu un nobraukuma vēsture, dīlera servisa vēsture, sludinājuma analīze un risku izvērtējums ar ieteikumiem klātienes apskatei.
 
 Piemaksa: 75,00 € (kopā 99,99 €, jau samaksāts 24,99 €)
 Apmaksāt: https://www.provin.lv/lv/papildinajums/…
@@ -1966,7 +1966,7 @@ Maksājums (24,99 €) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt a
 
 Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
 
-Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.
+Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.
 
 Pasūtīt: https://provin.lv
 
@@ -2032,7 +2032,7 @@ Jūsu pasūtītie oficiālā dīlera dati auto VIN WVWZZZ1KZAW000123 ir gatavi -
 Dati no ražotāja starptautiskās dīleru servisa datubāzes - vietējo servisu iekšējie ieraksti tajā var neparādīties.
 
 
-Dīlera dati rāda tikai oficiālo servisu ierakstus. Ja apsverat pirkumu, tajā pašā pasūtījumā varam sagatavot pilno PROVIN AUDITU: negadījumu un nobraukuma vēsture, izsoļu arhīvi, sludinājuma analīze un risku izvērtējums ar ieteikumiem klātienes apskatei.
+Dīlera dati rāda tikai oficiālo servisu ierakstus. Ja apsverat pirkumu, tajā pašā pasūtījumā varam sagatavot pilno PROVIN AUDITU: bojājumu un nobraukuma vēsture, izsoļu arhīvi, sludinājuma analīze un risku izvērtējums ar ieteikumiem klātienes apskatei.
 
 Piemaksa: 75,00 € (kopā 99,99 €, jau samaksāts 24,99 €)
 Apmaksāt: https://www.provin.lv/lv/papildinajums/…
@@ -2171,7 +2171,7 @@ exports[`template snapshots (default text) > snapshot wa.upsell.mini_to_audit 1`
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Izvērtējot datus, redzam, ka šim auto vairāk atbilst PROVIN AUDITS. Lai Jums būtu vieglāk izlemt, īsumā par atšķirību.</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">PROVIN MINI ietver:<br/>✓ Konsultāciju un ieteikumus klātienes apskatei<br/>✓ OCTA negadījumus un tehnisko apskašu vēsturi<br/>✓ Sludinājuma, pārdevēja un tehnisko risku analīzi</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Tikai PROVIN AUDITS ietver:<br/>✓ carVertical, AutoDNA un izcelsmes valsts reģistru datus<br/>✓ Oficiālā dīlera datus un izsoļu arhīvus</p>
-<p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Tieši PROVIN AUDITS parāda negadījumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.</p>
+<p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Tieši PROVIN AUDITS parāda bojājumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Iesakām PROVIN AUDITU. Starpību (60,00 €) varat apmaksāt šeit:<br/>https://buy.stripe.com/…</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Ja papildu dati nav vajadzīgi, turpināsim ar PROVIN MINI.</p>
 <p style="margin:0 0 12px;font-size:15px;color:#1d1d1f;line-height:1.6;">Ar cieņu,<br/>PROVIN.LV</p></body></html>",
@@ -2191,7 +2191,7 @@ Tikai PROVIN AUDITS ietver:
 ✓ carVertical, AutoDNA un izcelsmes valsts reģistru datus
 ✓ Oficiālā dīlera datus un izsoļu arhīvus
 
-Tieši PROVIN AUDITS parāda negadījumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.
+Tieši PROVIN AUDITS parāda bojājumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.
 
 Iesakām PROVIN AUDITU. Starpību (60,00 €) varat apmaksāt šeit:
 https://buy.stripe.com/…

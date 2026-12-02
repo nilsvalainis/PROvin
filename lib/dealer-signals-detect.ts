@@ -139,7 +139,7 @@ function damageRowCounts(d: Row): boolean {
 }
 
 /**
- * Negadījumi un bojājumi: kopējās negadījumu tabulas rindas (ar summu) + rindas bez summas
+ * Bojājumu vēsture: kopējās negadījumu tabulas rindas (ar summu) + rindas bez summas
  * (izsoļu / ASV bojājumi, apdrošināšanas ieraksti ar datumu) + VIN SCAN izsoļu bojājumi.
  */
 export function hasIncidentSignal(blocks: WorkspaceSourceBlocks, input: Pick<DealerSignalsDetectInput, "vinScan"> = {}): boolean {

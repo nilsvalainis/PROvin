@@ -356,14 +356,14 @@ export async function runPrepareDraftPipeline(input: {
     });
     if (incidentsText.trim()) {
       orderEdits.internalComment = incidentsText.trim();
-      steps.push({ id: "comment:incidents", label: "Negadījumu kopsavilkums", status: "ok" });
+      steps.push({ id: "comment:incidents", label: "Bojājumu kopsavilkums", status: "ok" });
     } else {
-      steps.push({ id: "comment:incidents", label: "Negadījumu kopsavilkums", status: "skipped" });
+      steps.push({ id: "comment:incidents", label: "Bojājumu kopsavilkums", status: "skipped" });
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    steps.push({ id: "comment:incidents", label: "Negadījumu kopsavilkums", status: "error", detail: msg });
-    warnings.push(`Negadījumu kopsavilkums: ${msg}`);
+    steps.push({ id: "comment:incidents", label: "Bojājumu kopsavilkums", status: "error", detail: msg });
+    warnings.push(`Bojājumu kopsavilkums: ${msg}`);
   }
 
   const ctxAfterSynthesis: AiOrderContextInput = {

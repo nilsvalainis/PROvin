@@ -663,7 +663,7 @@ export function AdminAsvSourceBlock({
               apiBasePath="/api/admin/asv-photo"
               maxPhotos={ASV_MAX_PHOTOS}
               emptyGroup={emptyAsvPhotoGroup}
-              sectionTitle="Negadījumu / izsoļu fotogrāfijas (PDF)"
+              sectionTitle="Bojājumu / izsoļu fotogrāfijas (PDF)"
               hidePhotoWatermarks={value.hidePhotoWatermarks === true}
               onHidePhotoWatermarksChange={(next) =>
                 onChange({ ...value, hidePhotoWatermarks: next })

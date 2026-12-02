@@ -50,9 +50,9 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   // Nobraukuma un negadījumu bloki
   "NOBRAUKUMA VĒSTURE": { en: "ODOMETER HISTORY", ru: "ИСТОРИЯ ПРОБЕГА" },
   "NOBRAUKUMA VĒSTURES KOMENTĀRS": { en: "ODOMETER HISTORY NOTES", ru: "КОММЕНТАРИЙ К ИСТОРИИ ПРОБЕГА" },
-  "NEGADĪJUMU VĒSTURES KOPSAVILKUMS": {
-    en: "ACCIDENT HISTORY SUMMARY",
-    ru: "СВОДКА ПО ИСТОРИИ ДТП",
+  "BOJĀJUMU VĒSTURES KOPSAVILKUMS": {
+    en: "DAMAGE HISTORY SUMMARY",
+    ru: "СВОДКА ПО ИСТОРИИ ПОВРЕЖДЕНИЙ",
   },
   Negadījums: { en: "Accident", ru: "ДТП" },
   "Bojājumu ieraksts": { en: "Damage record", ru: "Запись о повреждении" },
@@ -159,8 +159,8 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   // Kopsavilkuma plāksnītes, laikposms, sludinājums, kājene
   "ATSKAITES KOPSAVILKUMS": { en: "REPORT SUMMARY", ru: "КРАТКАЯ СВОДКА" },
   "Vēstures kopsavilkums": { en: "History overview", ru: "Обзор истории" },
-  "NEGADĪJUMU VĒSTURE": { en: "ACCIDENT HISTORY", ru: "ИСТОРИЯ ДТП" },
-  "Negadījumi un bojājumi": { en: "Accidents and damage", ru: "ДТП и повреждения" },
+  "BOJĀJUMU VĒSTURE": { en: "DAMAGE HISTORY", ru: "ИСТОРИЯ ПОВРЕЖДЕНИЙ" },
+  "Bojājumu vēsture": { en: "Damage history", ru: "История повреждений" },
   "Avotos nav fiksētu negadījumu": {
     en: "No accidents recorded in the sources",
     ru: "В источниках ДТП не зафиксированы",
@@ -545,7 +545,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   Kopsavilkums: "Zusammenfassung",
   "NOBRAUKUMA VĒSTURE": "KILOMETERSTAND-HISTORIE",
   "NOBRAUKUMA VĒSTURES KOMENTĀRS": "KOMMENTAR ZUR KILOMETERSTAND-HISTORIE",
-  "NEGADĪJUMU VĒSTURES KOPSAVILKUMS": "ZUSAMMENFASSUNG DER SCHADENSHISTORIE",
+  "BOJĀJUMU VĒSTURES KOPSAVILKUMS": "ZUSAMMENFASSUNG DER SCHADENSHISTORIE",
   Negadījums: "Schaden",
   "Bojājumu ieraksts": "Schadeneintrag",
   "1 bojājumu ieraksts": "1 Schadeneintrag",
@@ -621,8 +621,8 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   Ģenerēts: "Erstellt",
   "ATSKAITES KOPSAVILKUMS": "BERICHTSZUSAMMENFASSUNG",
   "Vēstures kopsavilkums": "Historienzusammenfassung",
-  "NEGADĪJUMU VĒSTURE": "SCHADENSHISTORIE",
-  "Negadījumi un bojājumi": "Schäden und Beschädigungen",
+  "BOJĀJUMU VĒSTURE": "SCHADENSHISTORIE",
+  "Bojājumu vēsture": "Schadenshistorie",
   "Avotos nav fiksētu negadījumu": "In den Quellen sind keine Unfälle erfasst",
   "Nav ierakstu": "Keine Einträge",
   "Nav datu": "Keine Daten",

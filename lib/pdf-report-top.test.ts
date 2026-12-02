@@ -122,7 +122,7 @@ describe("simetriskais režģis (Nila likums 24.11)", () => {
 
 describe("galvenās kartītes", () => {
   const tiles: PdfSummaryTile[] = [
-    { id: "incidents", label: "Negadījumi un bojājumi", value: "3 bojājumu ieraksti", note: "Jaunākais: 04.2026", tone: "alert" },
+    { id: "incidents", label: "Bojājumu vēsture", value: "3 bojājumu ieraksti", note: "Jaunākais: 04.2026", tone: "alert" },
     { id: "mileage", label: "Nobraukums", value: "210 648 km", note: "18 rādījumi bez pretrunām", tone: "ok", readings: 18 },
     { id: "owners", label: "Īpašnieku skaits", value: "Nav ierakstu", note: "", tone: "neutral" },
     { id: "service", label: "Servisa vēsture", value: "15 ieraksti", note: "", tone: "ok", latestDate: "16.09.2026" },

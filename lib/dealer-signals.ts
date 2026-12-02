@@ -58,10 +58,10 @@ export const DEALER_SIGNAL_TITLES: Record<DealerSignalKind, L4> = {
     de: "Eintrag zu einem Sonderstatus",
   },
   incidents: {
-    lv: "Negadījumu un bojājumu ieraksti",
-    en: "Accident and damage records",
-    ru: "Записи о происшествиях и повреждениях",
-    de: "Unfall- und Schadenseinträge",
+    lv: "Bojājumu ieraksti",
+    en: "Damage records",
+    ru: "Записи о повреждениях",
+    de: "Schadenseinträge",
   },
   us_history: {
     lv: "ASV vēsture",
@@ -386,7 +386,7 @@ export const DEALER_SIGNAL_ADMIN_KIND_LV: Record<DealerSignalItemKind, string> =
   custom: "Brīvs",
   mileage_mismatch: "Nobraukums",
   special_status: "Statuss",
-  incidents: "Negadījumi",
+  incidents: "Bojājumi",
   us_history: "ASV",
   auction_photos: "Foto",
   archive_photos: "Arhīva foto",
