@@ -58,12 +58,12 @@ describe("labotā signāla teksta tulkojums", () => {
     expect(html).toContain("Possible odometer correction");
   });
 
-  it("tulkojums neizdevās vai atgriež LV / ciparus / avotu -> standarta teksts klienta valodā", () => {
+  it("tulkojums neizdevās vai atgriež LV / avotu -> standarta teksts klienta valodā; skaitļi der", () => {
     const item = STATE.items[1]!;
     const std = "Accident or damage records are available for this car";
     expect(dealerSignalText(item, "en")).toBe(std);
     expect(dealerSignalText(item, "en", CUSTOM)).toBe(std);
-    expect(dealerSignalText(item, "en", "3 records found")).toBe(std);
+    expect(dealerSignalText(item, "en", "3 records found")).toBe("3 records found");
     expect(dealerSignalText(item, "en", "CARFAX shows repair")).toBe(std);
     expect(dealerSignalText(item, "lv")).toBe(CUSTOM);
   });

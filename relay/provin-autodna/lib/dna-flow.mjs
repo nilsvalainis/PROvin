@@ -10,7 +10,8 @@
  *   - priekšpārbaude /vin/<VIN> lapā (Nila likums 25.11): pērk TIKAI, ja «Auto arhīva fotogrāfijas» vai
  *     «Transportlīdzekļa vēsture» rāda >0 ierakstu (./dna-precheck.mjs); pārbauda arī tieši pirms klikšķa;
  *   - pirkums ar KREDĪTU /vin/<VIN> lapā: tikai, ja redzama "maksāt ar kredītiem" izvēle, kopsumma 0 € un viena skaidra
- *     apmaksas poga. Kamēr AUTODNA_PURCHASE_LIVE nav "1", pirkuma solis ir sauss (viss pārbaudīts, poga netiek spiesta).
+ *     apmaksas poga. Pakotnes kontā: «Izmantojiet atskaiti no pakotnes» -> «Pirkumu pārskats» (Kopā 0,00 €, šis VIN,
+ *     atteikuma ķeksis) -> «Pērciet un maksājiet kā daļu no paketes». Kamēr AUTODNA_PURCHASE_LIVE nav "1", pirkuma solis ir sauss (viss pārbaudīts, poga netiek spiesta).
  * Ko relejs NEKAD nedara: neiet uz pakām / biznesa pakām / bankas vārtejām (navigācija bloķēta), neievada karti,
  * nerisina Turnstile / captcha (-> needs_human), nesūta e-pastus, nelieto partnera API.
  */
@@ -20,6 +21,7 @@ import path from "node:path";
 import {
   DNA_HOME_URL,
   DNA_ORIGIN,
+  analyzePackageConfirmStep,
   analyzePurchasePage,
   classifyLoginForm,
   classifyLoginResponse,
@@ -437,6 +439,78 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     return { decision, creditOption: snap.creditOption, payButtons: snap.payButtons.slice(0, 10), totalText: snap.totalText };
   }
 
+  /** Pakotnes 2. soļa («Pirkumu pārskats») kopsavilkums (bez klikšķiem). */
+  async function packageConfirmSnapshot(p) {
+    return p
+      .evaluate(() => {
+        const vis = (el) => Boolean(el) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+        const buttons = [...document.querySelectorAll("button, input[type=submit], a.btn, [role=button]")]
+          .filter(vis)
+          .map((b) => (b.innerText || b.value || "").replace(/\s+/g, " ").trim())
+          .filter((t) => t && t.length <= 80);
+        const box = document.getElementById("purchase-checkbox");
+        return { text: document.body?.innerText ?? "", buttons, termsBox: { present: Boolean(box), checked: Boolean(box?.checked) } };
+      })
+      .catch(() => ({ text: "", buttons: [], termsBox: { present: false } }));
+  }
+
+  /** Vai pirkums jau noticis (atskaite kontā vai kredītu mazāk). `null` = nezināms. */
+  async function purchaseDone(p, v, creditsBefore) {
+    const st = await isLogin(p, v).catch(() => ({}));
+    if (st.reportBought) return { done: true, credits: null };
+    const credits = parseClientCredits(await ajax(p, "/ajax/get_client_credits").catch(() => null));
+    if (typeof creditsBefore === "number" && typeof credits === "number" && credits < creditsBefore) return { done: true, credits };
+    return { done: false, credits: typeof credits === "number" ? credits : null };
+  }
+
+  /**
+   * Pēc «Izmantojiet atskaiti no pakotnes»: gaida «Pirkumu pārskats», atzīmē atteikuma tiesību ķeksi un atrod
+   * «Pērciet un maksājiet kā daļu no paketes» - TIKAI, ja visas kopsummas 0,00 € un pārskatā tieši šis VIN.
+   * Atgriež {btn} (spiest drīkst) vai {result} (beigt; clicked=false tikai, ja kredīti skaidri nemainījās).
+   */
+  async function confirmPackageStep(p, v, creditsBefore) {
+    let conf = { step: "not_open" };
+    for (let i = 0; i < 10; i++) {
+      await p.waitForTimeout(1500);
+      conf = analyzePackageConfirmStep(await packageConfirmSnapshot(p), v);
+      if (conf.step !== "not_open") break;
+    }
+    if (conf.step === "terms_unchecked") {
+      const box = p.locator("#purchase-checkbox").first();
+      if (await box.isVisible().catch(() => false)) await box.check({ timeout: 5_000 }).catch(() => undefined);
+      if (!(await box.isChecked().catch(() => false))) {
+        await p.locator("label.accept-conditions-partner").first().click({ timeout: 5_000 }).catch(() => undefined);
+      }
+      await p.waitForTimeout(600);
+      conf = analyzePackageConfirmStep(await packageConfirmSnapshot(p), v);
+    }
+    if (conf.step === "ready") {
+      const cands = p
+        .locator("button:visible, input[type=submit]:visible, a.btn:visible, [role=button]:visible")
+        .filter({ hasText: conf.payLabel });
+      if ((await cands.count()) === 1) {
+        say(`pakotnes apstiprinājums: ${v} ("${conf.payLabel}", kopā 0,00 €)`);
+        return { btn: cands.first() };
+      }
+      conf = { step: "button_unclear" };
+    }
+    const state = await purchaseDone(p, v, creditsBefore);
+    if (state.done) return { result: { ok: true, clicked: true } };
+    await debugDump(p, `purchase-package-confirm-${conf.step}`, { conf });
+    const untouched = typeof creditsBefore === "number" && state.credits === creditsBefore;
+    say(`pakotnes 2. solis ${v}: ${conf.step} - nespiežu (kredīti ${untouched ? "nemainījās" : "nav zināmi"})`);
+    return {
+      result: {
+        ok: false,
+        clicked: !untouched,
+        code: `package_${conf.step}`,
+        message: untouched
+          ? "AutoDNA pakotnes apstiprinājuma solis izskatās citādi - nepērku (kredīti nav tērēti)"
+          : "AutoDNA pakotnes apstiprinājuma solis neskaidrs - pārbaudi AutoDNA kontā (otrreiz nepērku)",
+      },
+    };
+  }
+
   /**
    * Pirkums ar kredītu. Atgriež {ok, clicked, code?}. `clicked` = vai apmaksas poga tika nospiesta
    * (pēc tās VIN reģistrs paliek, lai otrreiz nepirktu).
@@ -521,6 +595,14 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
       }
       await btn.click({ timeout: 10_000 });
       clicked = true;
+      if (packageMode) {
+        // 1. klikšķis tikai atver «Pirkumu pārskats» (dzīvi 02.12: pēc tā kredīti nemainījās). Tagad 2. solis.
+        clicked = false;
+        const second = await confirmPackageStep(p, v, creditsBefore);
+        if (second.result) return second.result;
+        clicked = true; // pirms klikšķa - pēc kļūdas šo VIN otrreiz nepērk
+        await second.btn.click({ timeout: 10_000 });
+      }
       for (let i = 0; i < 40; i++) {
         await p.waitForTimeout(3000);
         if (!p.url().startsWith(DNA_ORIGIN)) continue;

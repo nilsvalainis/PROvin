@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IrissUnsavedChangesGuard } from "@/components/admin/IrissUnsavedChangesGuard";
 import {
@@ -95,9 +96,10 @@ export function IrissTameCommissionSettingsForm() {
 
   return (
     <section className="mt-5 max-w-xl">
-      <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink3)]">
-        Tāmes komisija
-      </p>
+      <div className="mb-2 flex items-center gap-2 px-1 text-[var(--ink3)]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em]">Tāmes komisija</p>
+        <AdminInfoTip label="Par komisiju">Noklusējums 1190 EUR, 990 EUR un 3,5 %. Tāme un pasūtījuma noteikumi lieto šos skaitļus.</AdminInfoTip>
+      </div>
       <div className="divide-y divide-[var(--hair)] overflow-hidden rounded-[22px] bg-[var(--s1)] shadow-[var(--sh)]">
         {IRISS_SETTINGS_COMMISSION_FIELDS.map((field) => (
           <label key={field.key} className="flex min-h-[52px] items-center justify-between gap-3 px-4">
@@ -117,9 +119,6 @@ export function IrissTameCommissionSettingsForm() {
           </label>
         ))}
       </div>
-      <p className="mt-2 px-1 text-[12px] leading-snug text-[var(--ink2)]">
-        Noklusējums 1190 EUR, 990 EUR un 3,5 %. Tāme un pasūtījuma noteikumi lieto šos skaitļus.
-      </p>
       {msg === IRISS_SETTINGS_LOAD_ERROR ? (
         <p className="mt-2 px-1 text-[12px] font-medium text-[var(--warn)]" role="status">
           Neizdevās ielādēt saglabātās likmes. Rāda noklusējumu.

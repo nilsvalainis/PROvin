@@ -10,6 +10,8 @@ import { normalizeAsvBlock } from "@/lib/asv-report";
 import { getOneautoApiConfig } from "@/lib/oneauto-api";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
+import { oneautoBlockedCountryForSession } from "@/lib/oneauto-region-server";
+import { ONEAUTO_REGION_BLOCKED_ERROR } from "@/lib/oneauto-region";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,6 +44,11 @@ export async function POST(req: Request) {
   const sessionId = sessionRaw && isSafeOrderDraftSessionId(sessionRaw) ? sessionRaw : undefined;
   const reportId = typeof o.reportId === "string" ? o.reportId.trim().slice(0, 80) : "";
   const prev = normalizeAsvBlock(o.block);
+  // OneAuto licences 9. p.: RU/BY klientiem OneAuto netiek izsaukts (Nils 02.12.2026).
+  const blockedCountry = await oneautoBlockedCountryForSession(sessionId);
+  if (blockedCountry) {
+    return NextResponse.json({ error: ONEAUTO_REGION_BLOCKED_ERROR, country: blockedCountry }, { status: 451 });
+  }
 
   try {
     const fetched = await fetchAsvProducts({

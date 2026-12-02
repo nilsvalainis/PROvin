@@ -32,27 +32,40 @@ const headers = (html: string) =>
   [...desktop(html).matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
 
 describe("Pasūtījumu saraksts datorā - kolonnas", () => {
-  it("secība: Termiņš · Marka, modelis, VIN · Rez. · Summa · Klients · Datums", () => {
+  it("secība: Termiņš · Marka, modelis, VIN · Summa · Klients · Datums («Rez.» pie VIN, 02.12)", () => {
     const html = renderHtml(<AdminOrdersTable orders={[row({})]} />);
-    expect(headers(html)).toEqual(["Termiņš (48 / 24 h)", "Marka, modelis, VIN", "Rez.", "Summa", "Klients", "Datums"]);
-    expect(desktop(html)).toContain(`colSpan="6"`);
+    expect(headers(html)).toEqual(["Termiņš (48 / 24 h)", "Marka, modelis, VIN", "Summa", "Klients", "Datums"]);
+    expect(desktop(html)).toContain(`colSpan="5"`);
   });
 
-  it("VIN ir tajā pašā šūnā kā marka/modelis; summa pirms klienta", () => {
+  it("VIN ir tajā pašā šūnā kā marka/modelis, tur arī rezultāta poga; summa pirms klienta", () => {
     const d = desktop(renderHtml(<AdminOrdersTable orders={[row({})]} />));
     const cells = d.split("<td").slice(1);
-    // 0 dienas virsraksts, 1 termiņš, 2 auto+VIN, 3 rez., 4 summa, 5 klients, 6 datums
+    // 0 dienas virsraksts, 1 termiņš, 2 auto+VIN+rez., 3 summa, 4 klients, 5 datums
     expect(cells[2]).toContain("Audi A4 2021");
     expect(cells[2]).toContain("WAUZZZF2XMN012345");
-    expect(cells[4]).toContain("99,99");
-    expect(cells[5]).toContain("Testa Klients");
+    const vinRow = cells[2].slice(cells[2].indexOf("data-admin-order-vin"));
+    const copyAt = vinRow.indexOf("<button");
+    expect(copyAt).toBeGreaterThan(-1);
+    expect(vinRow.indexOf("<button", copyAt + 1)).toBeGreaterThan(copyAt);
+    expect(cells[3]).toContain("99,99");
+    expect(cells[4]).toContain("Testa Klients");
+  });
+
+  it("bez manuāliem pasūtījumiem summas šūnā nav tukšu ikonu vietu", () => {
+    const plain = desktop(renderHtml(<AdminOrdersTable orders={[row({})]} />)).split("<td").slice(1)[3];
+    expect(plain).not.toContain("h-[26px] w-[26px]");
+    const mixed = desktop(
+      renderHtml(<AdminOrdersTable orders={[row({}), row({ id: "manual_order_m", isManual: true })]} />),
+    );
+    expect(mixed).toContain("h-[26px] w-[26px]");
   });
 
   it("manuālā pasūtījuma dzēšana ir summas šūnā", () => {
     const d = desktop(renderHtml(<AdminOrdersTable orders={[row({ id: "manual_order_x", isManual: true, paymentStatus: "paid" })]} />));
     const cells = d.split("<td").slice(1);
-    expect(cells[4]).toContain("Dzēst manuālo pasūtījumu");
-    expect(cells[4]).toContain("Labot summu");
+    expect(cells[3]).toContain("Dzēst manuālo pasūtījumu");
+    expect(cells[3]).toContain("Labot summu");
   });
 });
 
@@ -65,14 +78,14 @@ describe("Manuāls, vēl neapmaksāts pasūtījums", () => {
     expect(html.match(/data-manual-unpaid-label/g)?.length).toBe(2);
     expect(html).not.toContain("Manuāls · nav apmaksāts");
     const cells = desktop(html).split("<td").slice(1);
-    expect(cells[4]).toContain("nav apmaksāts");
-    expect(cells[4]).not.toContain("Pirms apmaksas");
+    expect(cells[3]).toContain("nav apmaksāts");
+    expect(cells[3]).not.toContain("Pirms apmaksas");
   });
 
   it("«Manuāls» tikai pie klienta, ne summas šūnā", () => {
     const cells = desktop(renderHtml(<AdminOrdersTable orders={[unpaid]} />)).split("<td").slice(1);
-    expect(cells[4]).not.toContain("Manuāls");
-    expect(cells[5]).toContain(">Manuāls<");
+    expect(cells[3]).not.toContain("Manuāls");
+    expect(cells[4]).toContain(">Manuāls<");
   });
 
   it("pēc apmaksas izskatās kā pārējie", () => {
@@ -98,7 +111,7 @@ describe("Manuāls, vēl neapmaksāts pasūtījums", () => {
     expect(html).not.toContain("data-manual-unpaid");
     expect(html).not.toContain("nav apmaksāts");
     const cells = desktop(html).split("<td").slice(1);
-    expect(cells[4]).toContain("Kredīts");
-    expect(cells[4]).toContain("Ielikt PDF arhīvā");
+    expect(cells[3]).toContain("Kredīts");
+    expect(cells[3]).toContain("Ielikt PDF arhīvā");
   });
 });

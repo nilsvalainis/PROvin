@@ -25,6 +25,19 @@ describe("25.11: AI kontekstā nav klienta personas datu", () => {
     expect(text).toContain("156 042 km");
   });
 
+  it("02.12: partnera nosaukums piezīmēs nav ekspluatācijas valsts (Itālijas brīfs) AI kontekstā", () => {
+    const text = buildAiOrderContextText({
+      sessionId: "cs_test_2",
+      vin: "WBA5R1C0XLFH42873",
+      listingUrl: null,
+      customerName: null,
+      notes: "B2B business · partner_id=ptr_0123456789abcdef · partner_company=Auto Italia · audit_purpose=client · lot=wtx_1 · checkout_line=business · wallet_txn=wtx_1 · wallet_cents=6999 · report_lang=lv",
+      sourceBlocks: createDefaultSourceBlocks(),
+    });
+    expect(text).not.toMatch(/Itālija \/ Francija: vizuālā piesardzība/);
+    expect(text).not.toMatch(/partner_id=|wallet_txn=|report_lang=/);
+  });
+
   it("redactContactDataForAi neskar datumus, cenas un nobraukumu", () => {
     expect(redactContactDataForAi("12.03.2019 · 18 400 € · 225 000 km · 2019")).toBe(
       "12.03.2019 · 18 400 € · 225 000 km · 2019",

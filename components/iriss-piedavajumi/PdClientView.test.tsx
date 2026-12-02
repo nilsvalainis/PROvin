@@ -138,7 +138,9 @@ describe("Statusu čipi un saraksts", () => {
     expect(text).toContain("Jauns uz šī bāzes");
     expect(text).toContain("Beidzies termiņš");
     expect(html).toContain('href="/admin/iriss/pasutijumi/44444444-4444-4444-8444-444444444444"');
-    expect(text).toContain("✓ Auto1 dati ielasīti");
+    // 02.12: avots un Auto1 dati vienā žetonā.
+    expect(text).toContain("Auto1 ✓");
+    expect(text).not.toContain("✓ Auto1 dati ielasīti");
   });
 
   it("tukšs saraksts", () => {

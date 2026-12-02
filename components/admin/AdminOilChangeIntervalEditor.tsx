@@ -16,6 +16,11 @@ import {
 } from "@/lib/oil-change-interval-chart";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import {
+  formatOneautoScheduleOilNorm,
+  oneautoScheduleOilNorm,
+  oneautoServiceScheduleFromResults,
+} from "@/lib/oneauto-service-schedule";
+import {
   AdminSourceCommentField,
   type AdminAiSourceCommentSlot,
 } from "@/components/admin/AdminSourceCommentField";
@@ -104,6 +109,14 @@ export function AdminOilChangeIntervalEditor({
   };
 
   const chart = ensureChart(value);
+  // OneAuto apkopju grafika eļļas norma - tikai ieteikums; Nila iestatījumu nemaina bez «Izmantot».
+  const scheduleOilNorm = oneautoScheduleOilNorm(
+    oneautoServiceScheduleFromResults(value.oneautoIngest?.results),
+  );
+  const scheduleNormApplied =
+    scheduleOilNorm != null &&
+    chart.oemKm === scheduleOilNorm.km &&
+    (scheduleOilNorm.months == null || chart.oemMonths === scheduleOilNorm.months);
   const oemKmStr = formatKmInput(chart.oemKm);
   const oemMonthsStr = chart.oemMonths != null ? String(chart.oemMonths) : "";
 
@@ -164,6 +177,28 @@ export function AdminOilChangeIntervalEditor({
                 />
               </label>
             </div>
+            {scheduleOilNorm ? (
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-slate-600">
+                <span>Ražotāja norma (OneAuto): {formatOneautoScheduleOilNorm(scheduleOilNorm)}</span>
+                {!scheduleNormApplied ? (
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() =>
+                      onChange(
+                        patchChart(value, {
+                          oemKm: scheduleOilNorm.km,
+                          oemMonths: scheduleOilNorm.months ?? chart.oemMonths,
+                        }),
+                      )
+                    }
+                    className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-[var(--color-apple-text)] disabled:opacity-50"
+                  >
+                    Izmantot
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <div>

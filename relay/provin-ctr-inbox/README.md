@@ -26,7 +26,8 @@ Nila «jā» 27.11.2026 (A). Nils pats pērk CheckThisReg atskaiti; šis darbini
   kas vēl nav nosūtīts klientam (`clientReportReadyAt` / dīlera sūtīšanas žurnāls tukšs). Nav -> gaidošo sarakstā + push
   «CheckThisReg bez pasūtījuma» (pievienosies pats, kad pasūtījums būs; 30 d).
 - PDF parsē `lib/checkthisreg-pdf-parse.ts`: Renault «Operation Detail» + «Maintenance program», BMW vehicle history
-  (Key Read / Repair / Service History, aprīkojums, eļļas intervāls). Cits formāts -> PDF + teksts RAW laukā, čips
+  (Key Read / Repair / Service History, aprīkojums, eļļas intervāls), VW grupas (Škoda, VW, Audi, SEAT, CUPRA) digitālā
+  servisa grāmata (kopsavilkums + «Individual record», 02.12). Cits formāts -> PDF + teksts RAW laukā, čips
   «jāapstrādā ar roku».
 - Dīlera bloks: servisa rindas (sapludinātas pēc datuma+km), nobraukuma rindas, RAW, AI konteksts, ražotāja eļļas intervāls
   (tikai, ja grafikā tukšs). Darbi tulkoti latviski (RAW produkts - oriģinālvalodā). Klientam avota nosaukums netiek rādīts
@@ -44,7 +45,7 @@ git -C /root/provin-galvenais/PROvin fetch origin
 SRC=/root/provin-ctr-inbox-src && mkdir -p "$SRC"
 git -C /root/provin-galvenais/PROvin archive origin/main relay/provin-ctr-inbox | tar -x -C "$SRC"   # main HEAD
 bash "$SRC/relay/provin-ctr-inbox/install.sh"   # backup, kods -> /opt/provin-ctr-inbox, /etc/provin-ctr-inbox.env (600)
-nano /etc/provin-ctr-inbox.env                   # CTR_INGEST_TOKEN (tas pats, kas Vercel), CTR_IMAP_USER, CTR_OP_ITEM
+nano /etc/provin-ctr-inbox.env                   # CTR_INGEST_TOKEN (tas pats, kas Vercel), CTR_IMAP_USER, CTR_OP_ITEM="…" (ar atstarpēm - pēdiņās!)
 /opt/provin-ctr-inbox/run.sh --dry-run           # pārbaude: e-pasti + guest pasūtījumi, uz PROVIN nesūta
 bash "$SRC/relay/provin-ctr-inbox/install.sh"   # otrreiz: bāzes līnija + taimeris
 systemctl list-timers provin-ctr-inbox.timer

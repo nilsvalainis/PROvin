@@ -3,13 +3,23 @@
 import { upload } from "@vercel/blob/client";
 import { reportPdfPathPrefix } from "@/lib/report-pdf-constants";
 
-export type ServerReportPdfResult = { pdfPathname: string; downloadUrl: string; filename: string; bytes: number; ms: number; fontsReady: boolean };
+export type ServerReportPdfResult = {
+  pdfPathname: string;
+  downloadUrl: string;
+  filename: string;
+  bytes: number;
+  ms: number;
+  fontsReady: boolean;
+  /** Fona sūtīšana: PDF vēl nav (to veidos fona darbs) - tikai augšupielādētais HTML; `pdfPathname` tukšs. */
+  htmlPathname?: string;
+};
 
 /**
  * Servera PDF izmēģinājums: atskaites HTML -> privāts Blob -> `/api/admin/report-pdf` (Chromium) -> lejupielādes saite.
  * Neko nesūta un pasūtījumu nemaina.
  */
-export async function renderReportPdfOnServer(input: { sessionId: string; html: string; filename: string }): Promise<ServerReportPdfResult> {
+/** Atskaites HTML -> privāts Blob (PDF no tā veido serveris: uzreiz vai fona darbā). */
+export async function uploadReportHtmlForServerPdf(input: { sessionId: string; html: string }): Promise<string> {
   const sid = input.sessionId.trim();
   const blob = new Blob([input.html], { type: "text/html" });
   const htmlPathname = `${reportPdfPathPrefix(sid)}${Date.now()}-atskaite.html`;
@@ -20,6 +30,12 @@ export async function renderReportPdfOnServer(input: { sessionId: string; html: 
     multipart: blob.size > 8 * 1024 * 1024,
     contentType: "text/html",
   });
+  return up.pathname;
+}
+
+export async function renderReportPdfOnServer(input: { sessionId: string; html: string; filename: string }): Promise<ServerReportPdfResult> {
+  const sid = input.sessionId.trim();
+  const up = { pathname: await uploadReportHtmlForServerPdf(input) };
   const res = await fetch("/api/admin/report-pdf", {
     method: "POST",
     credentials: "include",

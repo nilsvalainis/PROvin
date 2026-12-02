@@ -10,6 +10,8 @@ import { fetchOneautoProducts, getOneautoApiConfig } from "@/lib/oneauto-api";
 import { parseOneautoProductIds } from "@/lib/oneauto-catalog";
 import { recordManualOneautoPurchase } from "@/lib/oneauto-manual-purchase";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { oneautoBlockedCountryForSession } from "@/lib/oneauto-region-server";
+import { ONEAUTO_REGION_BLOCKED_ERROR } from "@/lib/oneauto-region";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -44,6 +46,11 @@ export async function POST(req: Request) {
   // automātikas rezultātiem (ne pārrakstīts).
   const sessionId = typeof o.sessionId === "string" ? o.sessionId.trim() : "";
   const toFetch = products;
+  // OneAuto licences 9. p.: RU/BY klientiem OneAuto netiek izsaukts (Nils 02.12.2026).
+  const blockedCountry = await oneautoBlockedCountryForSession(sessionId);
+  if (blockedCountry) {
+    return NextResponse.json({ error: ONEAUTO_REGION_BLOCKED_ERROR, country: blockedCountry }, { status: 451 });
+  }
 
   try {
     const fetched = await fetchOneautoProducts({

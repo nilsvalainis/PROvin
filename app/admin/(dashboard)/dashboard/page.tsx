@@ -27,10 +27,12 @@ import { isDealerDataAutoFetchOrder } from "@/lib/dealer-data-job-types";
 import { AUCTION_ARCHIVE_STATUS_LV, AUCTION_ARCHIVE_STATUS_TONE, type AuctionArchiveStatus } from "@/lib/auction-archive-offer";
 import { readAuctionArchiveOffer } from "@/lib/auction-archive-offer-store";
 import { AdminOrdersSearchBar } from "@/components/admin/AdminOrdersSearchBar";
+import { reviewQueueCandidateRows } from "@/lib/review-queue";
 import Link from "next/link";
 import { getB2bPartnerByEmail, getB2bPartnerById } from "@/lib/b2b-partner-store";
 import {
   isB2bPackAdminOrder,
+  isPartnerHighlightAdminOrder,
   parsePartnerAuditPurposeFromNotes,
   parsePartnerCheckoutLineFromNotes,
   parsePartnerCompanyFromNotes,
@@ -280,6 +282,10 @@ export default async function AdminOrdersPage({
       </Link>
     ) : null;
   const paged = queryAdminOrderRows(tableOrders, ordersQuery);
+  // «Gaida atsauksmes lūgumu»: no visiem pasūtījumiem, ne tikai redzamās lapas (Nils 02.12).
+  const reviewQueueOrders = reviewQueueCandidateRows(tableOrders, Date.now(), (o) =>
+    isPartnerHighlightAdminOrder({ partnerId: o.partnerId, partnerCompanyName: o.partnerCompanyName, notes: o.notes }),
+  );
   const moreHref = (() => {
     const p = new URLSearchParams();
     if (showAll) p.set("show_all", "1");
@@ -347,6 +353,7 @@ export default async function AdminOrdersPage({
         <>
           <AdminOrdersTable
             orders={paged.rows}
+            reviewQueueOrders={reviewQueueOrders}
             showUnpaidViewSwitch
             doneOrder={ordersQuery.sort === "oldest" ? "asc" : "desc"}
             toolbarEnd={

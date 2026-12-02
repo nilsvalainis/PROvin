@@ -34,10 +34,13 @@ export function AdminReviewAskPanel({
   sessionId,
   vin,
   phone,
+  className = "mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-apple-text)]",
 }: {
   sessionId: string;
   vin?: string | null;
   phone?: string | null;
+  /** 02.12: datorā panelis ir pasūtījuma galvenes rindā (bez savas atstarpes). */
+  className?: string;
 }) {
   const [marks, setMarks] = useState<OrderClientMarks | null>(null);
   const [ask, setAsk] = useState<ReviewAskView | null>(null);
@@ -116,7 +119,7 @@ export function AdminReviewAskPanel({
   };
 
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-apple-text)]">
+    <div className={className}>
       <span className="font-medium">{status}</span>
       {!asked ? (
         <label className="inline-flex items-center gap-1.5">

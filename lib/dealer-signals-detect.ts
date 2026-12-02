@@ -1,7 +1,7 @@
 /**
  * «Signāli ārpus dīlera datiem» - tīra noteikšana no pasūtījuma workspace datiem.
  * Atgriež tikai tipus (viens uz tipu neatkarīgi no avotu skaita); teksti - `lib/dealer-signals.ts`.
- * Avotu nosaukumi, skaitļi un datumi ārā netiek doti.
+ * Avotu nosaukumi un datumi ārā netiek doti; skaitļi - tikai aptuvenais bilžu skaits foto signāliem (Nils 02.12).
  */
 
 import {
@@ -14,6 +14,7 @@ import {
   DEALER_SIGNAL_KINDS,
   DEALER_SIGNAL_STATUS_VARIANTS,
   type DealerSignalKind,
+  type DealerSignalPhotoKind,
   type DealerSignalStatusVariant,
 } from "@/lib/dealer-signals-persist";
 import { readVendorPdfAiContextText } from "@/lib/vendor-ai-context-fill";
@@ -54,6 +55,8 @@ export type DealerSignalsDetection = {
   kinds: DealerSignalKind[];
   /** Tikai, ja `kinds` satur `special_status`; nav - veids nav nosakāms (neitrāls formulējums). */
   statusVariant?: DealerSignalStatusVariant;
+  /** Aptuvenais pieejamo bilžu skaits (Nils 02.12): tikai, ja avotā skaits zināms un > 0. */
+  photos?: Partial<Record<DealerSignalPhotoKind, number>>;
 };
 
 type Row = Record<string, unknown>;
@@ -237,6 +240,37 @@ export function hasAuctionPhotoSignal(blocks: WorkspaceSourceBlocks, input: Pick
       i.status === "found" &&
       (i.auctions ?? []).some((a) => (a.photoCount ?? 0) > 0 || Boolean(str(a.photoUrl)) || (a.photoUrls ?? []).some((u) => str(u))),
   );
+}
+
+/**
+ * Aptuvenais izsoļu bilžu skaits (Nils 02.12): izsoļu arhīva bildes, izsoļu ierakstu (TheCarApi) bildes vai VIN SCAN
+ * izsoļu foto. Avoti bieži satur tās pašas bildes (imports), tāpēc lielākais no avotiem, ne summa. 0 - nav zināms.
+ */
+export function auctionPhotoCount(blocks: WorkspaceSourceBlocks, input: Pick<DealerSignalsDetectInput, "vinScan"> = {}): number {
+  const cc = blocks.cc_vin;
+  const own = Math.max(
+    (cc.photos ?? []).length,
+    (cc.photoGroups ?? []).reduce((n, g) => n + (g.photos ?? []).length, 0),
+  );
+  // VIN SCAN imports ieliek foto saites cc_vin RAW (arī ja bilžu augšupielāde neizdevās).
+  const rawSection = /VIN SCAN izsoles foto:\s*\n((?:[ \t]*https?:\/\/\S+[ \t]*(?:\n|$))+)/i.exec(cc.rawUnprocessedData ?? "");
+  const raw = rawSection ? (rawSection[1]!.match(/https?:\/\//g) ?? []).length : 0;
+  const records = (cc.thecarapiRecords ?? []).reduce(
+    (n, r) => n + Math.max((r.photos ?? []).length, (r.photoUrls ?? []).filter((u) => u.trim() !== "").length),
+    0,
+  );
+  const scan = scanIndicators(input)
+    .filter((i) => i.status === "found")
+    .reduce(
+      (n, i) =>
+        n +
+        (i.auctions ?? []).reduce(
+          (m, a) => m + Math.max(a.photoCount ?? 0, (a.photoUrls ?? []).filter((u) => str(u)).length, str(a.photoUrl) ? 1 : 0),
+          0,
+        ),
+      0,
+    );
+  return Math.max(own, raw, records, scan);
 }
 
 /** ASV vēsture: ASV rindas avotos, ASV vēstures bloks ar datiem vai ASV izsoļu ieraksts VIN SCAN. */
@@ -430,6 +464,19 @@ export function hasArchivePhotoSignal(input: Pick<DealerSignalsDetectInput, "vin
 }
 
 /**
+ * Aptuvenais arhīva bilžu skaits maksas atskaišu priekšskatos (AutoDNA «Auto arhīva fotogrāfijas», CheckCar foto).
+ * Lielākais no avotiem; 0 - nav zināms.
+ */
+export function archivePhotoCount(input: Pick<DealerSignalsDetectInput, "vinScan" | "autodnaPrecheck">): number {
+  const cc = scanRow(input, "checkcar_vin");
+  return Math.max(
+    autodnaSectionCount(autodnaPreview(input), AUTODNA_KEY_SECTIONS[1]) ?? 0,
+    input.autodnaPrecheck?.photos ?? 0,
+    cc?.status === "found" ? countIn(str(cc.summary), /(\d+)\s*foto/i) : 0,
+  );
+}
+
+/**
  * Papildu vēstures ieraksti: maksas atskaites priekšskatā ir vēstures ieraksti (AutoDNA «Transportlīdzekļa vēsture»,
  * CARFAX.eu nobraukums / apskates / serviss vai vairāki ieraksti), ko dīlera dati nesatur.
  */
@@ -476,7 +523,37 @@ export function detectDealerSignalsFull(input: DealerSignalsDetectInput): Dealer
   });
   // Izsoļu + arhīva foto -> viena rinda «Arhīva fotogrāfijas» (tās teksts min arī izsoles), bez dublēšanās.
   const kinds = found.includes("archive_photos") ? found.filter((k) => k !== "auction_photos") : found;
-  return statusVariant && kinds.includes("special_status") ? { kinds, statusVariant } : { kinds };
+  const photos = detectPhotoCounts(blocks, input, found);
+  return {
+    kinds,
+    ...(statusVariant && kinds.includes("special_status") ? { statusVariant } : {}),
+    ...(photos ? { photos } : {}),
+  };
+}
+
+/**
+ * Bilžu skaits foto signāliem (Nils 02.12). Arhīva rinda aizstāj izsoļu rindu (tās teksts min arī izsoles) -
+ * tad arhīva skaits ir lielākais no abiem. Kļūda datos -> bez skaita (signāls paliek).
+ */
+function detectPhotoCounts(
+  blocks: WorkspaceSourceBlocks,
+  input: DealerSignalsDetectInput,
+  found: readonly DealerSignalKind[],
+): Partial<Record<DealerSignalPhotoKind, number>> | null {
+  const safe = (f: () => number) => {
+    try {
+      const n = f();
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    } catch {
+      return 0;
+    }
+  };
+  const auction = found.includes("auction_photos") ? safe(() => auctionPhotoCount(blocks, input)) : 0;
+  const archive = found.includes("archive_photos") ? Math.max(safe(() => archivePhotoCount(input)), auction) : 0;
+  const out: Partial<Record<DealerSignalPhotoKind, number>> = {};
+  if (auction > 0) out.auction_photos = auction;
+  if (archive > 0) out.archive_photos = archive;
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 /** Atrastie signālu tipi kanoniskā secībā (bez statusa veida). */

@@ -65,6 +65,7 @@ import { AdminListingCoverPhoto } from "@/components/admin/AdminListingCoverPhot
 import { AdminCitiAvotiSourceBlock } from "@/components/admin/AdminCitiAvotiSourceBlock";
 import { AdminOrderVinScanCard } from "@/components/admin/AdminOrderVinScanCard";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
+import { MobileEmptySourcesToggle } from "@/components/admin/mobile/MobileEmptySourcesToggle";
 import { useLiveElementById } from "@/lib/use-live-element-by-id";
 import {
   ADMIN_MOBILE_ORDER_SECTIONS,
@@ -368,7 +369,7 @@ import {
   type DealerExtraKey,
 } from "@/lib/dealer-pdf-extra";
 import { AdminOtherPdfMenu, orderOtherPdfEntries } from "@/components/admin/AdminOtherPdfMenu";
-import { renderReportPdfOnServer, type ServerReportPdfResult } from "@/lib/report-pdf-client";
+import { renderReportPdfOnServer, uploadReportHtmlForServerPdf, type ServerReportPdfResult } from "@/lib/report-pdf-client";
 import {
   AdminSendReportDialog,
   type SendReportKind,
@@ -446,11 +447,15 @@ import {
   notifyClientSendBlockedReason,
 } from "@/lib/admin-notify-client-eligibility";
 import {
+  buildNotifyReportReadyBody,
   isNotifyBlobUploadEnabled,
   postNotifyReportReadyMultipart,
   postNotifyReportReadyViaBlob,
   type NotifyPortfolioUploadItem,
 } from "@/lib/admin-notify-report-ready-client";
+import { BgJobsUnavailableError, createReportSendJob, preflightReportSendJob, trackBgJob } from "@/lib/admin-bg-jobs-client";
+import type { BgJobView } from "@/lib/admin-bg-jobs-core";
+import { AdminBgJobsOrderLog } from "@/components/admin/AdminBgJobsOrderLog";
 import {
   applyGeneratedAdminAiText,
   formatAdminAiFetchError,
@@ -555,6 +560,8 @@ export type OrderWorkspacePayload = {
   licensePlate?: string | null;
   partnerCompanyName?: string | null;
   partnerId?: string | null;
+  /** OneAuto licences 9. p.: RU/BY klients. */
+  oneautoRegionBlocked?: "RU" | "BY" | null;
   listingUrl: string | null;
   customerEmail: string | null;
   customerPhone: string | null;
@@ -1220,6 +1227,7 @@ export function OrderDetailWorkspace({
         lang?: ClientReportLang;
         serverPdf?: boolean;
         onServerPdf?: (r: ServerReportPdfResult | null, err?: string) => void;
+        serverHtmlOnly?: boolean;
       }
     | undefined
   >(undefined);
@@ -1395,6 +1403,11 @@ export function OrderDetailWorkspace({
     const mobileSlot = isMobileViewport ? document.getElementById(`${alertsPortalDomId}-m`) : null;
     setAlertsPortalEl(mobileSlot ?? document.getElementById(alertsPortalDomId));
   }, [alertsPortalDomId, payload.sessionId, isMobileViewport]);
+  /** 02.12 (3): datorā «Rādīt kartītes» + PDF slēdzis pasūtījuma galvenes rindā (AdminOrderDetailView). */
+  const alertsToolsEl = useLiveElementById(
+    alertsPortalDomId && !isMobileViewport ? `${alertsPortalDomId}-tools` : undefined,
+    payload.sessionId,
+  );
 
   useAdminScrollLock(portfolioAllFilesModalOpen);
 
@@ -4662,6 +4675,8 @@ export function OrderDetailWorkspace({
     /** "Sūtīt atskaiti": tas pats HTML, PDF top serverī ar Chromium; rezultāts nonāk `onServerPdf`. */
     serverPdf?: boolean;
     onServerPdf?: (r: ServerReportPdfResult | null, err?: string) => void;
+    /** Fona sūtīšana (02.12): tikai augšupielādē HTML; PDF veido fona darbs serverī. */
+    serverHtmlOnly?: boolean;
     /** «Priekšskats»: tas pats payload kā PDF (bez foto, tulkojuma, faktu pārbaudes) - PDF netiek veidots. */
     preview?: (payload: ClientReportPayload) => void;
     /** Dīlera «Signāli»: piedāvājuma saite (tikai sūtīšanas brīdī). Bez tās - AUDITS ar VIN. */
@@ -5292,6 +5307,16 @@ export function OrderDetailWorkspace({
         console.warn("[pdf] telefona servera PDF neizdevās, atver drukas skatu", e);
       }
     }
+    if (opts?.serverPdf && opts.serverHtmlOnly) {
+      try {
+        const htmlPathname = await uploadReportHtmlForServerPdf({ sessionId: payload.sessionId, html: translatedHtml });
+        bumpPdf(100);
+        opts.onServerPdf?.({ pdfPathname: "", htmlPathname, downloadUrl: "", filename: printFileTitle, bytes: 0, ms: 0, fontsReady: false });
+      } catch (e) {
+        opts.onServerPdf?.(null, `Atskaites HTML neizdevās augšupielādēt: ${e instanceof Error ? e.message : "kļūda"}`);
+      }
+      return;
+    }
     if (opts?.serverPdf) {
       try {
         const r = await renderReportPdfOnServer({ sessionId: payload.sessionId, html: translatedHtml, filename: printFileTitle });
@@ -5847,11 +5872,6 @@ export function OrderDetailWorkspace({
             : "border-transparent"
         } ${narrowPortfolioLayout ? "flex flex-col gap-1" : "flex flex-wrap items-center gap-x-3 gap-y-0.5"}`}
       >
-        <p
-          className={`text-[10px] leading-tight text-[var(--color-provin-muted)] ${narrowPortfolioLayout ? "" : "max-w-[min(100%,28rem)]"}`}
-        >
-          Velc, izvēlies vai ielīmē attēlu šeit (zonai jābūt fokusā).
-        </p>
         <div className={`flex min-w-0 flex-wrap items-center gap-1 ${narrowPortfolioLayout ? "flex-col items-stretch" : ""}`}>
           <input
             id={fileInputId}
@@ -5866,16 +5886,14 @@ export function OrderDetailWorkspace({
               if (picked.length > 0) void onPickFiles(picked);
             }}
           />
+          {/* 02.12 (5): palīgteksti (velc/ielīmē, limiti) tikai pogas title - zona joprojām pieņem vilkšanu un ielīmēšanu. */}
           <label
             htmlFor={fileInputId}
+            title={`Arī velc vai ielīmē attēlu. Līdz ${formatBytes(MAX_FILE_BYTES)} / fails · kopā ~${formatBytes(MAX_TOTAL_BYTES)} (${formatBytes(Math.round(portfolioBytes))})`}
             className={`${workspaceToolbarBtn} inline-flex min-w-0 cursor-pointer justify-center ${narrowPortfolioLayout ? "w-full sm:w-auto" : "shrink-0"}`}
           >
             Pievienot failus…
           </label>
-          <span className="text-[10px] leading-tight text-[var(--color-provin-muted)]">
-            līdz {formatBytes(MAX_FILE_BYTES)} / fails · kopā ~{formatBytes(MAX_TOTAL_BYTES)} (
-            {formatBytes(Math.round(portfolioBytes))})
-          </span>
         </div>
       </div>
       {fileError ? <p className="mt-1 text-[11px] text-amber-800">{fileError}</p> : null}
@@ -5912,9 +5930,7 @@ export function OrderDetailWorkspace({
             </button>
           ) : null}
         </div>
-      ) : (
-        <p className="mt-1 flex-1 text-[11px] leading-tight text-[var(--color-provin-muted)]">Vēl nav pievienotu failu.</p>
-      )}
+      ) : null}
     </section>
   );
 
@@ -5973,12 +5989,8 @@ export function OrderDetailWorkspace({
   /** Telefonā bez brīdinājumiem sekcija paliek tukša balta kartīte, tāpēc to tur nerāda. */
   const alertsEmpty =
     provinAlertBanners.length === 0 && provinInfoBanners.length === 0 && manualBanners.length === 0;
-  const alertsSection = (
-      <section
-        id="admin-order-section-bridinajumi"
-        className={`${workspaceSectionShell} mb-1.5 ${alertsEmpty ? "max-md:hidden" : ""}`}
-      >
-        <div className={`flex flex-wrap items-center justify-between gap-2 max-md:hidden ${bannerCards.hidden ? "" : "mb-1.5"}`}>
+  const alertsTools = (
+    <>
           <button
             type="button"
             className="inline-flex h-6 items-center rounded-md border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] px-2 text-[10px] font-medium text-[var(--color-apple-text)] hover:bg-black/[0.04]"
@@ -5991,8 +6003,21 @@ export function OrderDetailWorkspace({
             checked={pdfVisibility.alerts}
             onChange={(next) => onPdfVisibilityChange({ alerts: next })}
           />
-        </div>
-        <div className={bannerCards.hidden ? "" : "space-y-2"}>
+    </>
+  );
+  const alertsToolsOut = Boolean(alertsToolsEl);
+  const alertsSection = (
+      <section
+        id="admin-order-section-bridinajumi"
+        className={`admin-alerts-section ${workspaceSectionShell} mb-1.5 ${alertsEmpty ? "max-md:hidden" : ""}`}
+        data-tools-out={alertsToolsOut ? "" : undefined}
+      >
+        {alertsToolsOut ? null : (
+          <div className={`flex flex-wrap items-center justify-between gap-2 max-md:hidden ${bannerCards.hidden ? "" : "mb-1.5"}`}>
+            {alertsTools}
+          </div>
+        )}
+        <div className={`admin-alerts-body ${bannerCards.hidden ? "" : "space-y-2"}`}>
           <AdminProvinAlertBanners
             banners={provinAlertBanners}
             infoBanners={provinInfoBanners}
@@ -6131,6 +6156,8 @@ export function OrderDetailWorkspace({
       /** Sūtīšanas brīdis: ja dīlera PDF ir «Signāli» - vispirms piedāvājums, PDF ar tā saiti. */
       forSend?: boolean;
       skipFactCheck?: boolean;
+      /** Fona sūtīšana: tikai HTML (PDF veido serveris fona darbā). */
+      htmlOnly?: boolean;
     },
   ): Promise<SendReportPrepared> => {
     if (pdfBusyRef.current) throw new Error("PDF jau tiek veidots - pagaidi.");
@@ -6155,6 +6182,7 @@ export function OrderDetailWorkspace({
         businessBrand: kind === "business",
         lang,
         serverPdf: true,
+        ...(prepOpts?.htmlOnly ? { serverHtmlOnly: true } : {}),
         ...(offerLink ? { dealerSignalsAuditLink: offerLink } : {}),
         ...(prepOpts?.skipFactCheck ? { skipFactCheck: true } : {}),
         onServerPdf: (r: ServerReportPdfResult | null, err?: string) => {
@@ -6165,6 +6193,7 @@ export function OrderDetailWorkspace({
               downloadUrl: r.downloadUrl,
               filename: r.filename,
               bytes: r.bytes,
+              ...(r.htmlPathname ? { htmlPathname: r.htmlPathname } : {}),
               ...(kind === "dealer" && dealerSignalsPdfLinkRef.current
                 ? { dealerSignalsAuditLink: dealerSignalsPdfLinkRef.current }
                 : {}),
@@ -6195,6 +6224,110 @@ export function OrderDetailWorkspace({
     return prepareSendReportPdf("dealer", lang, { forSend: true, skipFactCheck: true });
   };
 
+  /** Pielikumi e-pastam: portfeļa faili + loga papildu faili (tikai atļautie veidi). */
+  const collectSendReportUploads = async (attachmentIds: string[], extraFiles?: File[]): Promise<NotifyPortfolioUploadItem[]> => {
+    const uploads: NotifyPortfolioUploadItem[] = [];
+    for (const p of portfolio.filter((x) => attachmentIds.includes(x.id))) {
+      const blob = await fetch(p.blobUrl).then((r) => r.blob());
+      const mime = fileMimeForPortfolio(p, blob);
+      if (!NOTIFY_ALLOWED_MIME.has(mime)) throw new Error(`Neatbalstīts faila veids: «${p.name}». Atļauti PDF un JPEG/PNG/WEBP/GIF.`);
+      uploads.push({ buffer: await blob.arrayBuffer(), name: p.name, mime, lastModified: Date.now() });
+    }
+    for (const f of extraFiles ?? []) {
+      const mime = dealerExtraFileMime(f.name, f.type);
+      if (!mime) throw new Error(`Neatbalstīts faila veids: «${f.name}».`);
+      uploads.push({ buffer: await f.arrayBuffer(), name: f.name, mime, lastModified: f.lastModified });
+    }
+    return uploads;
+  };
+
+  /**
+   * «Sūtīt» fonā (Nils 02.12): PDF + e-pastu dara serveris, pasūtījumu var aizvērt; statuss - stūrī jebkurā admin lapā.
+   * Pārlūkā paliek tikai HTML izveide un failu augšupielāde (sekundes). `null` - fona darbi nav pieejami,
+   * izsaucējs izmanto veco (sinhrono) ceļu; līdz tam nekas nav augšupielādēts un nekas nav sūtīts.
+   */
+  const sendReportInBackground = async (input: {
+    kind: SendReportKind;
+    lang: ClientReportLang;
+    /** Jau izveidots servera PDF (admins to atvēra); citādi PDF veido fona darbs. */
+    prepared: SendReportPrepared | null;
+    attachmentIds: string[];
+    extraFiles?: File[];
+    markComplete: boolean;
+    saveDropbox: boolean;
+    customSubject: string;
+    customText: string;
+    dealerSend?: { situation: string; offer: boolean; review: boolean };
+    auditSend?: AuditSendInput["auditSend"];
+    confirmRecipientOverride?: boolean;
+    /** Tas pats saturs nesen jau nosūtīts - admins apstiprināja vēlreiz. */
+    allowRepeat?: boolean;
+  }): Promise<{ job: BgJobView; existing: boolean } | null> => {
+    if (!canNotifyClientOrder(payload, payload.customerEmail)) throw new Error(notifyClientBlockedMessage(payload));
+    const email = (payload.customerEmail ?? "").trim();
+    if (!email || !isValidOrderEmail(email)) throw new Error("Nepieciešams derīgs klienta e-pasts (sadaļā «Klienta dati»).");
+    const attachmentNames = [
+      ...portfolio.filter((x) => input.attachmentIds.includes(x.id)).map((x) => x.name),
+      ...(input.extraFiles ?? []).map((f) => f.name),
+    ];
+    const content = {
+      customerEmail: email,
+      customSubject: input.customSubject,
+      customText: input.customText,
+      lang: input.lang,
+      ...(input.dealerSend ? { dealerSend: input.dealerSend } : {}),
+      ...(input.auditSend ? { auditSend: input.auditSend } : {}),
+      attachmentNames,
+      ...(input.confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
+    };
+    let pre: Awaited<ReturnType<typeof preflightReportSendJob>>;
+    try {
+      pre = await preflightReportSendJob({ sessionId: payload.sessionId, content, allowRepeat: input.allowRepeat === true });
+    } catch (e) {
+      if (e instanceof BgJobsUnavailableError) return null;
+      throw e;
+    }
+    if (pre.existing) {
+      trackBgJob({ sessionId: pre.existing.sessionId, id: pre.existing.id });
+      return { job: pre.existing, existing: true };
+    }
+    let prepared = input.prepared;
+    // Dīlera «Signāli»: piedāvājuma saite top tikai sūtot - PDF bez tās neder.
+    if (prepared && dealerSignalsPdfNeedsOffer(prepared.dealerSignalsAuditLink)) prepared = null;
+    if (!prepared) {
+      prepared = await prepareSendReportPdf(input.kind, input.lang, {
+        htmlOnly: true,
+        ...(input.kind === "dealer" ? { forSend: true, ...(input.prepared ? { skipFactCheck: true } : {}) } : {}),
+      });
+    }
+    const uploads = await collectSendReportUploads(input.attachmentIds, input.extraFiles);
+    const notify = await buildNotifyReportReadyBody({
+      sessionId: payload.sessionId,
+      customerEmail: email,
+      uploads,
+      includeGoogleReview: false,
+      lang: input.lang,
+      markComplete: input.markComplete,
+      saveDropbox: input.saveDropbox,
+      ...(input.confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
+      customSubject: input.customSubject,
+      customText: input.customText,
+      ...(input.dealerSend ? { dealerSend: input.dealerSend } : {}),
+      ...(input.auditSend ? { auditSend: input.auditSend } : {}),
+    });
+    const car = (blocksDisplaySafe.csdd.makeModel ?? "").trim();
+    return createReportSendJob({
+      sessionId: payload.sessionId,
+      label: [car, (payload.vin ?? "").trim()].filter(Boolean).join(" · ") || payload.sessionId,
+      input: {
+        ...(prepared.htmlPathname ? { htmlPathname: prepared.htmlPathname } : { pdfPathname: prepared.pdfPathname }),
+        filename: prepared.filename,
+        notify,
+      },
+      allowRepeat: input.allowRepeat === true,
+    });
+  };
+
   const sendPreparedReport = async (input: {
     prepared: SendReportPrepared;
     lang: ClientReportLang;
@@ -6217,18 +6350,7 @@ export function OrderDetailWorkspace({
     if (!email || !isValidOrderEmail(email)) throw new Error("Nepieciešams derīgs klienta e-pasts (sadaļā «Klienta dati»).");
     // Dīlera «Signāli»: sūtītajā PDF jābūt piedāvājuma saitei (piedāvājums top tikai tagad).
     const prepared = await ensureDealerSignalsOfferPdf(input.prepared, input.lang);
-    const uploads: NotifyPortfolioUploadItem[] = [];
-    for (const p of portfolio.filter((x) => input.attachmentIds.includes(x.id))) {
-      const blob = await fetch(p.blobUrl).then((r) => r.blob());
-      const mime = fileMimeForPortfolio(p, blob);
-      if (!NOTIFY_ALLOWED_MIME.has(mime)) throw new Error(`Neatbalstīts faila veids: «${p.name}». Atļauti PDF un JPEG/PNG/WEBP/GIF.`);
-      uploads.push({ buffer: await blob.arrayBuffer(), name: p.name, mime, lastModified: Date.now() });
-    }
-    for (const f of input.extraFiles ?? []) {
-      const mime = dealerExtraFileMime(f.name, f.type);
-      if (!mime) throw new Error(`Neatbalstīts faila veids: «${f.name}».`);
-      uploads.push({ buffer: await f.arrayBuffer(), name: f.name, mime, lastModified: f.lastModified });
-    }
+    const uploads = await collectSendReportUploads(input.attachmentIds, input.extraFiles);
     const { res, data } = await postNotifyReportReadyViaBlob({
       sessionId: payload.sessionId,
       customerEmail: email,
@@ -6365,41 +6487,62 @@ export function OrderDetailWorkspace({
    * Pēc «Sūtīt klientam» (dīlera dati ar PDF) - vispirms saglabā melnrakstu (#1216: nekas nepazūd),
    * tad atgriežas uz pasūtījumu sarakstu ar īsu apstiprinājumu. Ja saglabāšana neizdodas - paliek šeit.
    */
-  const returnToOrdersAfterDealerSend = async (): Promise<string | null> => {
+  const returnToOrdersAfterDealerSend = async (opts: { background?: boolean } = {}): Promise<string | null> => {
     syncWsPersistRefFromState();
     if (orderDraftPersistenceEnabled) {
       const saved = await flushWorkspaceServerPatch({ showFlash: false });
-      if (!saved) return "Nosūtīts, bet melnraksts nav saglabāts - paliec pasūtījumā un nospied «Saglabāt».";
+      if (!saved) {
+        return opts.background
+          ? "Sūta fonā, bet melnraksts nav saglabāts - paliec pasūtījumā un nospied «Saglabāt»."
+          : "Nosūtīts, bet melnraksts nav saglabāts - paliec pasūtījumā un nospied «Saglabāt».";
+      }
     }
-    writeOrdersListFlash(dealerSentFlashText(payload.vin));
+    writeOrdersListFlash(dealerSentFlashText(payload.vin, opts));
     router.push(ADMIN_ORDERS_LIST_HREF);
     return null;
   };
 
   /** AUDITS forma pēc nosūtīšanas «Aizvērt»: tāpat kā dīlera logs - saglabā melnrakstu un atgriežas sarakstā. */
-  const returnToOrdersAfterAuditSend = async () => {
+  const returnToOrdersAfterAuditSend = async (opts: { background?: boolean } = {}) => {
     setAuditSendOpen(false);
     syncWsPersistRefFromState();
     if (orderDraftPersistenceEnabled) {
       const saved = await flushWorkspaceServerPatch({ showFlash: false });
       if (!saved) {
-        window.alert("Nosūtīts, bet melnraksts nav saglabāts - paliec pasūtījumā un nospied «Saglabāt».");
+        window.alert(
+          `${opts.background ? "Sūta fonā" : "Nosūtīts"}, bet melnraksts nav saglabāts - paliec pasūtījumā un nospied «Saglabāt».`,
+        );
         return;
       }
     }
-    writeOrdersListFlash(dealerSentFlashText(payload.vin));
+    writeOrdersListFlash(dealerSentFlashText(payload.vin, opts));
     router.push(ADMIN_ORDERS_LIST_HREF);
   };
 
   /** Dīlera bloks «Sūtīt klientam»: tas pats servera PDF un sūtīšanas ceļš kā «Sūtīt atskaiti». */
   const dealerSendBridge: DealerSendBridge = {
-    onDealerDataSent: () => returnToOrdersAfterDealerSend(),
+    onDealerDataSent: (info) => returnToOrdersAfterDealerSend({ background: info.background === true }),
     customerPhoneDigits: whatsappPhoneDigits ?? null,
     paidCents: typeof payload.amountTotal === "number" ? payload.amountTotal : null,
     orderCreatedUnix: payload.created,
     dealerSignalsOn: dealerSignalsSectionOn(dealerSignalsView),
     dealerSignals: dealerSignalsView,
     prepareDealerPdf: (lang, o) => prepareSendReportPdf("dealer", lang, o?.forSend ? { forSend: true } : undefined),
+    sendDealerReportBackground: ({ lang, subject, text, dealerSend, extraFiles, confirmRecipientOverride, allowRepeat }) =>
+      sendReportInBackground({
+        kind: "dealer",
+        lang,
+        prepared: null,
+        attachmentIds: [],
+        ...(extraFiles && extraFiles.length > 0 ? { extraFiles } : {}),
+        markComplete: true,
+        saveDropbox: true,
+        customSubject: subject,
+        customText: text,
+        ...(dealerSend ? { dealerSend } : {}),
+        ...(confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
+        ...(allowRepeat ? { allowRepeat: true } : {}),
+      }),
     sendDealerReport: async ({ prepared, lang, subject, text, dealerSend, extraFiles }) => {
       const run = (confirmRecipientOverride: boolean) =>
         sendPreparedReport({
@@ -6576,6 +6719,8 @@ export function OrderDetailWorkspace({
         ? createPortal(portfolioAllFilesModal, document.body)
         : null}
 
+      <AdminBgJobsOrderLog sessionId={payload.sessionId} />
+
       <AdminSendReportDialog
         open={sendReportOpen}
         onClose={() => setSendReportOpen(false)}
@@ -6645,6 +6790,22 @@ export function OrderDetailWorkspace({
               ...(input.confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
             })
           }
+          sendBackground={async (input) =>
+            sendReportInBackground({
+              kind: input.kind,
+              lang: input.lang,
+              prepared: input.prepared,
+              attachmentIds: input.attachmentIds,
+              extraFiles: input.extraFiles,
+              markComplete: input.markComplete,
+              saveDropbox: input.saveDropbox,
+              customSubject: input.subject,
+              customText: input.text,
+              auditSend: input.auditSend,
+              ...(input.confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
+              ...(input.allowRepeat ? { allowRepeat: true } : {}),
+            })
+          }
           setComplete={async (complete) => {
             if (!(await postAdminAuditComplete(payload.sessionId, complete))) throw new Error("complete_failed");
           }}
@@ -6660,7 +6821,7 @@ export function OrderDetailWorkspace({
             setAuditSendOpen(false);
             setSendReportOpen(true);
           }}
-          onDone={() => void returnToOrdersAfterAuditSend()}
+          onDone={(info) => void returnToOrdersAfterAuditSend(info)}
           whatsappPingHref={sendReportWhatsappHref}
         />
       ) : null}
@@ -6899,6 +7060,7 @@ export function OrderDetailWorkspace({
       {alertsPortalDomId && showAlertsPortal && alertsSection
         ? createPortal(alertsSection, alertsPortalEl!)
         : null}
+      {alertsToolsEl ? createPortal(alertsTools, alertsToolsEl) : null}
       {!alertsPortalDomId && alertsSection}
 
       {showPortfolioPortal ? createPortal(portfolioSection, portfolioPortalEl!) : null}
@@ -7153,7 +7315,9 @@ export function OrderDetailWorkspace({
               iepakojumu, tāpēc soļi paliek pareizā secībā un desktop režģis nemainās. */}
           {/* 27.11 (Nils): soļu pārslēdzējam garantēts platums - ja rindā nepietiek vietas, tas pāriet
               nākamajā rindā, nevis saspiežas līdz punktiem bez nosaukumiem. */}
-          <div className="order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-[34rem] max-md:snap-x max-md:flex-row max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:order-2">
+          {/* QA 03.12: kopš labās ikonu joslas atstarpes (02.12) 1440 px ekrānā soļi palika rindā ar pogām un
+              nosaukumi tika nogriezti («DATU…», «KOPSA»). xl+ garantējam platumu, kurā visi nosaukumi ietilpst. */}
+          <div className="order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-[34rem] xl:min-w-[56rem] max-md:snap-x max-md:flex-row max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:order-2">
             {([1, 2] as const).map((row) => {
               const cols = row === 1 ? "grid-cols-7" : "grid-cols-8";
               return (
@@ -7413,6 +7577,7 @@ export function OrderDetailWorkspace({
 
         {(phoneStack || wizardStep === 1) ? (
           <div id="admin-m-sec-avoti" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 amx amx-src">
+            {phoneStack ? <MobileEmptySourcesToggle containerId="admin-m-sec-avoti" /> : null}
             <div id="admin-order-block-csdd" className="flex min-h-0 min-w-0 flex-col">
               <div id="admin-m-sec-nobraukums" className="contents">
               <AdminCsddSourceBlock
@@ -7470,6 +7635,7 @@ export function OrderDetailWorkspace({
 
         {(phoneStack || wizardStep === 2) ? (
           <div id="admin-m-sec-negadijumi" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 amx amx-src">
+            {phoneStack ? <MobileEmptySourcesToggle containerId="admin-m-sec-negadijumi" /> : null}
             <div id="admin-order-block-autodna" className="flex min-h-0 min-w-0 flex-col">
               <AdminVendorAvotuSourceBlock
                 blockKey="autodna"
@@ -7541,6 +7707,7 @@ export function OrderDetailWorkspace({
               onChange={(next) => updateSourceBlock("auto_records", next)}
               trafficFillLevel={traffic.auto_records}
               sessionId={payload.sessionId}
+              oneautoRegionBlocked={payload.oneautoRegionBlocked ?? null}
               pdfInclude={pdfVisibility.auto_records}
               onPdfIncludeChange={(next) => onPdfVisibilityChange({ auto_records: next })}
               pdfIncludeOil={pdfVisibility.autoRecordsOilInterval !== false}

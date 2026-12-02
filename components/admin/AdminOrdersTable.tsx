@@ -796,7 +796,10 @@ export function AdminOrdersTable({
   doneOrder = "desc",
   belowTopBar,
   showUnpaidViewSwitch = false,
+  reviewQueueOrders,
 }: {
+  /** «Gaida atsauksmes lūgumu» kandidāti no visiem pasūtījumiem (nav - ņem redzamās rindas). */
+  reviewQueueOrders?: AdminOrdersTableRow[];
   /** Izpildīto dienu secība (servera kārtošana „Vecākie” → asc). */
   doneOrder?: "desc" | "asc";
   /** Papildu vadīklas tās pašas rīkjoslas labajā pusē (PRO saraksts: summas slēdzis, „＋ Jauns”). */
@@ -964,6 +967,8 @@ export function AdminOrdersTable({
 
   const detailBaseNormalized = orderDetailHrefBase.replace(/\/$/, "");
   const hug = "w-[1%] whitespace-nowrap";
+  /** 02.12 (2): tukšās ikonu vietas summas šūnā tikai, ja sarakstā ir manuāls pasūtījums (zīmulis / dzēst). */
+  const reserveAmountIcons = useMemo(() => displayedOrders.some((o) => o.isManual), [displayedOrders]);
 
 
   const filterCounts = useMemo(() => {
@@ -984,9 +989,10 @@ export function AdminOrdersTable({
     <>
       {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš» (audits 48 h, dīleris 24 h). */}
       {/* V1: viena slaida rinda - rezultāta segmenti kreisi, papildu vadīklas labi. */}
-      <div className="mt-2 hidden items-center gap-2 md:flex">
+      {/* QA 03.12: čipi nekad nesaspiežas (bija «Neapmaks», «Sarka»); ja rindā nepietiek vietas, labās vadīklas pāriet nākamajā rindā. */}
+      <div className="mt-2 hidden flex-wrap items-center gap-2 md:flex">
         {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
-        <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {(["all", ...AUDIT_RESULT_COLORS, "none"] as const).map((c) => {
             const on = colorFilter === c;
             const label = c === "all" ? "Visi" : c === "none" ? "Bez" : AUDIT_RESULT_COLOR_LABEL_LV[c];
@@ -1011,11 +1017,11 @@ export function AdminOrdersTable({
             );
           })}
         </div>
-        {toolbarEnd ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{toolbarEnd}</div> : null}
+        {toolbarEnd ? <div className="ml-auto flex min-w-0 shrink items-center justify-end gap-1.5 whitespace-nowrap">{toolbarEnd}</div> : null}
       </div>
       {consultationList ? null : (
         <div className="mt-2 hidden md:block">
-          <AdminReviewRequestQueue orders={orders} orderDetailHrefBase={orderDetailHrefBase} variant="desktop" />
+          <AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="desktop" />
         </div>
       )}
 
@@ -1057,7 +1063,7 @@ export function AdminOrdersTable({
       ) : null}
       {consultationList ? null : (
         <div className="mx-4 mt-2">
-          <AdminReviewRequestQueue orders={orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />
+          <AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />
         </div>
       )}
       {/* 22.11 makets v2/v3: dienas grupa - viens stikla saraksts; rindā auto, VIN, produkts · laiks · cena,
@@ -1386,13 +1392,12 @@ export function AdminOrdersTable({
 
       <div className="mt-3 hidden overflow-hidden rounded-xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)] md:block">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-left text-sm">
+        <table className="w-full min-w-[960px] text-left text-sm">
           <thead>
             <tr className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#6e6e73]">
               <th className={`${hug} py-2.5 pl-4 pr-4`} title="Audits 48 h, dīlera dati 24 h">Termiņš (48 / 24 h)</th>
               <th className="py-2.5 pr-4">Marka, modelis, VIN</th>
-              <th className={`${hug} py-2.5 pr-4`}>Rez.</th>
-              <th className={`${hug} py-2.5 pr-3 text-right`}>Summa</th>
+              <th className={`${hug} py-2.5 pr-2 text-right`}>Summa</th>
               <th className="py-2.5 pr-4">Klients</th>
               <th className={`${hug} py-2.5 pr-4`}>Datums</th>
             </tr>
@@ -1400,7 +1405,7 @@ export function AdminOrdersTable({
           {dayGroups.map((g) => (
           <tbody key={g.key}>
             <tr className="border-t border-[#ededed] bg-[#fafafa]">
-              <td colSpan={6} className="px-4 py-1.5 text-[12px] font-semibold text-[#3a3a3c]">
+              <td colSpan={5} className="px-4 py-1.5 text-[12px] font-semibold text-[#3a3a3c]">
                 {g.isActive ? "Aktīvie" : nowMs != null ? adminOrderDayLabel(g.key, nowMs) : g.key}
                 <span className="ml-2 font-normal text-[#aeaeb2]">
                   {g.list.length} pasūt. · {formatMoneyEur(g.sum, "eur")}
@@ -1436,6 +1441,15 @@ export function AdminOrdersTable({
               const mm = isPack ? packLabel : o.makeModel?.trim() || "";
               const manualUnpaid = isManualUnpaidAdminOrder(o);
               const ctrTodo = isPack ? null : o.ctrTodo ?? null;
+              // 02.12 (2): «Rez.» vairs nav atsevišķa kolonna - tā pati poga rindā blakus VIN kopēšanai.
+              const resultControl = isPack ? null : (
+                <AdminAuditResultColorControl
+                  sessionId={o.id}
+                  initialColor={o.auditResultColor ?? null}
+                  compact
+                  onColorChange={(c) => markColor(o.id, c)}
+                />
+              );
               return (
                 <tr
                   key={o.id}
@@ -1498,24 +1512,16 @@ export function AdminOrdersTable({
                         </span>
                         <AdminVinNotSeventeenFlag vin={vin} compact />
                         <AdminVinCopyButton value={vin} />
+                        {resultControl}
                       </span>
                     ) : isPack ? null : (
-                      <span className="mt-0.5 block text-[12px] leading-tight text-[#c7c7cc]">Bez VIN</span>
+                      <span className="mt-0.5 flex items-center gap-1.5">
+                        <span className="text-[12px] leading-tight text-[#c7c7cc]">Bez VIN</span>
+                        {resultControl}
+                      </span>
                     )}
                   </td>
-                  <td className={`${hug} py-1 pr-4`}>
-                    {isPack ? (
-                      <span className="text-[#c7c7cc]">-</span>
-                    ) : (
-                      <AdminAuditResultColorControl
-                        sessionId={o.id}
-                        initialColor={o.auditResultColor ?? null}
-                        compact
-                        onColorChange={(c) => markColor(o.id, c)}
-                      />
-                    )}
-                  </td>
-                  <td className={`${hug} py-1 pr-3 text-right text-[14px] font-semibold tabular-nums text-[#1d1d1f]`} data-admin-order-amount>
+                  <td className={`${hug} py-1 pr-2 text-right text-[14px] font-semibold tabular-nums text-[#1d1d1f]`} data-admin-order-amount>
                     {(() => {
                       const sub =
                         manualUnpaid || (!isPartnerVin && o.paymentStatus.toLowerCase() !== "paid") || o.paymentAdjustmentLabel ? (
@@ -1539,10 +1545,12 @@ export function AdminOrdersTable({
                                 </span>
                               }
                             />
-                            <span className="ml-1 inline-flex">
-                              <AmountIconSlot />
-                              <AmountIconSlot />
-                            </span>
+                            {reserveAmountIcons ? (
+                              <span className="ml-1 inline-flex">
+                                <AmountIconSlot />
+                                <AmountIconSlot />
+                              </span>
+                            ) : null}
                           </span>
                         );
                       }
@@ -1560,16 +1568,19 @@ export function AdminOrdersTable({
                       return (
                         <span className="inline-flex items-center justify-end">
                           <AmountStack main={formatMoneyEur(o.amountTotal, o.currency)} sub={sub} />
-                          <span className="ml-1 inline-flex">
-                            <AmountIconSlot />
-                            <AmountIconSlot />
-                          </span>
+                          {reserveAmountIcons ? (
+                            <span className="ml-1 inline-flex">
+                              <AmountIconSlot />
+                              <AmountIconSlot />
+                            </span>
+                          ) : null}
                         </span>
                       );
                     })()}
                   </td>
                   <td className="max-w-[420px] py-1 pr-4">
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    {/* QA 03.12: žetoni pāriet nākamajā rindā - vārds netiek saīsināts līdz «R..», tabula 1280 px neiziet ārpus rāmja. */}
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                       {isPack ? (
                         <span className="truncate text-[13.5px] text-[#1d1d1f]">{primaryClient}</span>
                       ) : (
