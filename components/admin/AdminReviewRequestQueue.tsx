@@ -34,7 +34,8 @@ type ScoreInfo = { score: number | null; records: number | null; excluded: boole
 const SCORE_CHUNK = 60;
 
 /** Datorā kolonnas; telefonā rinda plūst (flex-wrap). */
-const GRID = "md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_3.5rem_3.5rem_auto]";
+/** QA 03.12: katra rinda ir savs režģis - pogu kolonnai fiksēts platums, citādi «Lūgt vēlreiz» / «Lūgt atsauksmi» nobīda kolonnas. */
+const GRID = "md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_3.5rem_3.5rem_10rem]";
 
 const btn =
   "min-h-8 rounded-md border border-slate-300 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -296,7 +297,7 @@ export function AdminReviewRequestQueue({
                     >
                       <Link
                         href={`${base}/${encodeURIComponent(order.id)}`}
-                        className="min-w-0 flex-1 truncate font-medium text-slate-900 hover:underline"
+                        className="min-w-0 truncate font-medium text-slate-900 hover:underline max-md:basis-full md:flex-1"
                       >
                         {order.customerName || order.makeModel || order.customerEmail || order.id}
                       </Link>
@@ -320,7 +321,7 @@ export function AdminReviewRequestQueue({
                         <span className="font-normal text-slate-400 md:hidden">Reitings </span>
                         {score ?? "…"}
                       </span>
-                      <span className="relative flex justify-end gap-1">
+                      <span className="relative flex justify-end gap-1 max-md:ml-auto">
                         <button
                           type="button"
                           className={btn}

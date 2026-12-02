@@ -41,14 +41,14 @@ export const ONEAUTO_PRODUCTS: readonly OneautoProduct[] = [
   {
     id: "oe_vin_lookup",
     label: "OE VIN Lookup (Europe)",
-    hint: "OEM Engine, Trim, Colour",
+    hint: "Motors, komplektācija, krāsa",
     priceCents: 36,
     path: "/ezyvin/vinlookup/",
   },
   {
     id: "oe_build_sheet",
     label: "OE Build Sheet (Europe)",
-    hint: "Factory Options, PR Codes, Colors",
+    hint: "Rūpnīcas aprīkojums, PR kodi, krāsas",
     priceCents: 195,
     // v2 ir asinhronā (202 → poll). Bez /v2 OneAuto atbild ar „API is not available”, pat ja slēdzis ON.
     path: "/oneauto/oebuildsheeteuropefromvin/v2",
@@ -56,7 +56,7 @@ export const ONEAUTO_PRODUCTS: readonly OneautoProduct[] = [
   {
     id: "oe_service_history",
     label: "OE Service History (Europe)",
-    hint: "Dealer Service Records",
+    hint: "Dīlera servisa ieraksti",
     priceCents: 300,
     path: "/ezyvin/servicehistory/",
   },

@@ -126,11 +126,14 @@ export async function writeLotVinQueue(queue: LotVinQueue): Promise<boolean> {
   return writeText(LOT_VIN_QUEUE_REL, JSON.stringify(queue));
 }
 
-function parseCounts(raw: unknown): StoredArchiveCounts | null {
+/** Keša nolasīšana. QA 03.12: kopsummas (VIN, novērojumi) agrāk netika pārnestas - no keša rādīja «VIN 0 / Novērojumi 0». */
+export function parseStoredArchiveCounts(raw: unknown): StoredArchiveCounts | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Partial<StoredArchiveCounts>;
   if (typeof r.countedAt !== "string" || typeof r.vins !== "number" || typeof r.observations !== "number" || !r.bySource) return null;
   const base = emptyArchiveCounts();
+  base.vins = r.vins;
+  base.observations = r.observations;
   for (const source of Object.keys(base.bySource) as Array<keyof typeof base.bySource>) {
     const row = r.bySource[source];
     if (!row || typeof row !== "object") continue;
@@ -221,7 +224,7 @@ export async function readVinMemoryArchiveCounts(opts: { refresh?: boolean; now?
     const cachedText = await readText(COUNTS_REL);
     if (cachedText) {
       try {
-        const cached = parseCounts(JSON.parse(cachedText));
+        const cached = parseStoredArchiveCounts(JSON.parse(cachedText));
         if (cached && now.getTime() - Date.parse(cached.countedAt) < COUNTS_MAX_AGE_MS) return cached;
       } catch {
         /* pārrēķina */
