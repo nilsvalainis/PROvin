@@ -3,6 +3,7 @@ import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Browser } from "playwright-core";
+import { normalizeReportPdfGlyphs } from "@/lib/report-pdf-glyphs";
 import { REPORT_INTER_STATIC_FACES, embedReportInterFonts, reportInterFontFaceCss } from "@/lib/report-pdf-fonts";
 import { downscaleReportPdfDataUriImages } from "@/lib/report-pdf-image-downscale";
 import { REPORT_PDF_FLATTEN_SHADOWS_SCRIPT } from "@/lib/report-pdf-print-flatten";
@@ -92,7 +93,10 @@ export async function renderReportHtmlToPdf(html: string): Promise<ReportPdfRend
   const started = Date.now();
   // Foto > 1600 px garākajā malā samazina (drukai pietiek; lieli rastri bremzē printeri).
   const { html: lighterHtml } = await downscaleReportPdfDataUriImages(html);
-  const doc = withReportPdfRenderCsp(embedReportInterFonts(lighterHtml, await loadInterFontFaceCss()));
+  // 01.12: simboli, kuru nav Inter apakškopā un Open Sans rezervē (m⁻¹, ↗, ✓ …), citādi PDF ir «▯».
+  const doc = withReportPdfRenderCsp(
+    embedReportInterFonts(normalizeReportPdfGlyphs(lighterHtml), await loadInterFontFaceCss()),
+  );
   return runRenderExclusive(
     () =>
       runWithFreshBrowserRetry((browser) => renderInBrowser(browser, doc, started), {

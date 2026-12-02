@@ -475,7 +475,7 @@ describe("izsoļu arhīva PDF avota vērtības EN/RU/DE (Nils 26.11)", () => {
     expect(html).not.toContain(`>${lvEquip}<`);
   });
 
-  it("EN/RU/DE tulkošana - līdz 3 izsaukumiem pa 40 rindām; LV - viens", async () => {
+  it("tulkošana - līdz 3 izsaukumiem pa 40 rindām visām valodām (02.12: arī LV)", async () => {
     const texts = Array.from({ length: 95 }, (_, i) => `Text number ${i}`);
     let calls = 0;
     const gen = async (a: { userPrompt: string }) => {
@@ -488,7 +488,7 @@ describe("izsoļu arhīva PDF avota vērtības EN/RU/DE (Nils 26.11)", () => {
     expect(out.size).toBe(95);
     expect(out.get("Text number 94")).toBe("T Text number 94");
     calls = 0;
-    expect((await translateAuctionArchiveTexts(texts, gen, "lv")).size).toBe(40);
-    expect(calls).toBe(1);
+    expect((await translateAuctionArchiveTexts(texts, gen, "lv")).size).toBe(95);
+    expect(calls).toBe(3);
   });
 });

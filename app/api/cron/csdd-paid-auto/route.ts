@@ -1,6 +1,6 @@
 /**
  * Automātiskā CSDD maksas izziņa: atvērtie darbi (SMS no rīta / pēc e.csdd pieslēgšanās, izziņas aptauja ik 30 s līdz 30 min).
- * Ik 5 min dienā. Bez darbiem beidz uzreiz. Ar `CSDD_PAID_AUTO_ENABLED` neieslēgtu nekā nedara.
+ * Ik 5 min dienā. Bez darbiem beidz uzreiz. Ar `CSDD_PAID_AUTO_ENABLED` neieslēgtu - tikai pogas SMS gaidīšana (bez SMS).
  * Env: `CRON_SECRET` (Vercel Cron).
  */
 import { NextResponse } from "next/server";
@@ -20,11 +20,11 @@ export async function GET(req: Request) {
   if (!bearerMatchesAnySecret(req.headers.get("authorization"), [secret])) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
-  // Izslēgts slēdzis aptur arī jau rindā esošos darbus (jauna SMS netiek sūtīta).
-  if (!csddPaidAutoEnabled()) return NextResponse.json({ ok: true, disabled: true });
+  // Izslēgts slēdzis aptur automātiskos darbus (jauna SMS netiek sūtīta); pogas SMS gaidīšana (bez SMS) turpinās.
+  const autoEnabled = csddPaidAutoEnabled();
   try {
-    const out = await runCsddPaidAutoSweep(started + 280_000);
-    return NextResponse.json({ ok: true, ...out });
+    const out = await runCsddPaidAutoSweep(started + 280_000, { autoEnabled });
+    return NextResponse.json({ ok: true, ...(autoEnabled ? {} : { disabled: true }), ...out });
   } catch (e) {
     console.error("[cron/csdd-paid-auto] failed", e instanceof Error ? e.message : "unknown");
     return NextResponse.json({ error: "sweep_failed" }, { status: 500 });

@@ -16,6 +16,7 @@ import { AdminCcVinPhotoProbeButton } from "@/components/admin/AdminCcVinPhotoPr
 import { AdminOrderDropboxSync } from "@/components/admin/AdminOrderDropboxSync";
 import { AdminThecarapiIngestBar } from "@/components/admin/AdminThecarapiIngestBar";
 import { AdminThecarapiRecords } from "@/components/admin/AdminThecarapiRecords";
+import { AdminAuctionTextTranslations } from "@/components/admin/AdminAuctionTextTranslations";
 import { useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
 import { AdminAiPolishTextareaShell } from "@/components/admin/AdminAiPolishTextareaShell";
 import { AdminClearOdometerButton } from "@/components/admin/AdminClearOdometerButton";
@@ -321,6 +322,7 @@ export function AdminCcVinSourceBlock({
             onChange={onChange}
           />
           <AdminThecarapiRecords vin={handoffVin} records={value.thecarapiRecords ?? []} />
+          {sessionId ? <AdminAuctionTextTranslations sessionId={sessionId} editable={editable} /> : null}
           {sessionId ? (
             <AdminAuctionArchiveReportStrip
               sessionId={sessionId}

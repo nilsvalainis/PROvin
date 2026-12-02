@@ -53,6 +53,7 @@ import { makeCcVinPhotoGroupId, syncCcVinPhotoGroupsAndFlat } from "@/lib/cc-vin
 import { mergeImportedPhotoGroups } from "@/lib/auction-photo-group-merge";
 import { syncAsvPhotoGroupsAndFlat } from "@/lib/asv-photo-types";
 import { ccVinBlockToPlainText, type CcVinBlockState } from "@/lib/cc-vin-report";
+import { ccVinAuctionTextsToTranslate } from "@/lib/cc-vin-pdf-html";
 import { asvBlockToPlainText, type AsvBlockState } from "@/lib/asv-report";
 import { AdminVendorAvotuSourceBlock } from "@/components/admin/AdminVendorAvotuSourceBlock";
 import { AdminCarfaxSourceBlock } from "@/components/admin/AdminCarfaxSourceBlock";
@@ -5142,6 +5143,26 @@ export function OrderDetailWorkspace({
             checkedAt: new Date().toISOString(),
           },
         }));
+      }
+    }
+
+    // 01.12: izsoļu kartīšu apraksti (AUTO1 vācu teksts u.c.) atskaites valodā - tā pati tulkošana kā «Izsoļu arhīva» PDF.
+    // 02.12: serveris atdod saglabāto tulkojumu (AI tikai jauniem tekstiem). Kļūda netraucē PDF: apraksts paliek oriģinālā.
+    const auctionTexts = ccVinAuctionTextsToTranslate(finalPayload.ccVinBlock, reportLang);
+    if (finalPayload.ccVinBlock && auctionTexts.length > 0) {
+      try {
+        const res = await fetch("/api/admin/auction-text-translate", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: payload.sessionId, lang: reportLang, texts: auctionTexts }),
+        });
+        const data = (await res.json().catch(() => null)) as { translations?: Record<string, string> } | null;
+        if (res.ok && data?.translations && Object.keys(data.translations).length > 0) {
+          finalPayload = { ...finalPayload, ccVinBlock: { ...finalPayload.ccVinBlock, auctionTextTranslations: data.translations } };
+        }
+      } catch (e) {
+        console.warn("[pdf] izsoļu aprakstu tulkojums neizdevās", e instanceof Error ? e.message : e);
       }
     }
 
