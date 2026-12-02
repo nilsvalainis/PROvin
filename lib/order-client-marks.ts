@@ -63,7 +63,53 @@ export type OrderClientMarks = {
   reviewRequestChannel?: DealerSendChannel;
   /** Adminā «Nelūgt» / «Atcelt»: automātiski vairs nesūta. */
   reviewOptOutAt?: string;
+  /** Atkārtots atsauksmes lūgums (admina poga «Lūgt vēlreiz», Nils 02.12). */
+  reviewRepeatAt?: string;
+  reviewRepeatChannel?: DealerSendChannel;
+  /** Klienta reakcija (admina atzīme): sūdzējās - nekad nelūdz atsauksmi. */
+  clientComplaintAt?: string;
+  /** Klients atbildēja pozitīvi (pateicās) - lielāka atsauksmes iespēja. */
+  clientPositiveAt?: string;
+  /** Google atsauksme jau saņemta - vairs nelūdz. */
+  reviewReceivedAt?: string;
 };
+
+export const CLIENT_REACTIONS = ["complaint", "positive", "review_received"] as const;
+export type ClientReaction = (typeof CLIENT_REACTIONS)[number];
+
+export function isClientReaction(v: unknown): v is ClientReaction {
+  return typeof v === "string" && (CLIENT_REACTIONS as readonly string[]).includes(v);
+}
+
+const REACTION_FIELD: Record<ClientReaction, "clientComplaintAt" | "clientPositiveAt" | "reviewReceivedAt"> = {
+  complaint: "clientComplaintAt",
+  positive: "clientPositiveAt",
+  review_received: "reviewReceivedAt",
+};
+
+/** Atzīmē vai noņem klienta reakciju. Sūdzība noņem «pozitīvi» (un otrādi). */
+export function withClientReaction(
+  marks: OrderClientMarks,
+  reaction: ClientReaction,
+  on: boolean,
+  atIso: string,
+): OrderClientMarks {
+  const field = REACTION_FIELD[reaction];
+  const next: OrderClientMarks = { ...marks };
+  if (on) {
+    if (!next[field]) next[field] = atIso;
+    if (reaction === "complaint") delete next.clientPositiveAt;
+    if (reaction === "positive") delete next.clientComplaintAt;
+  } else {
+    delete next[field];
+  }
+  return next;
+}
+
+/** Atkārtots lūgums (pirmais lūgums paliek `reviewRequestedAt`). */
+export function withReviewRepeat(marks: OrderClientMarks, channel: DealerSendChannel, atIso: string): OrderClientMarks {
+  return { ...marks, reviewRepeatAt: atIso, reviewRepeatChannel: channel };
+}
 
 export const DEALER_SEND_LOG_MAX = 20;
 
@@ -110,6 +156,12 @@ export function parseOrderClientMarks(raw: unknown): OrderClientMarks {
   if (typeof r.reviewRequestedAt === "string" && r.reviewRequestedAt) out.reviewRequestedAt = r.reviewRequestedAt;
   if (isDealerSendChannel(r.reviewRequestChannel)) out.reviewRequestChannel = r.reviewRequestChannel;
   if (typeof r.reviewOptOutAt === "string" && r.reviewOptOutAt) out.reviewOptOutAt = r.reviewOptOutAt;
+  if (typeof r.reviewRepeatAt === "string" && r.reviewRepeatAt) out.reviewRepeatAt = r.reviewRepeatAt;
+  if (isDealerSendChannel(r.reviewRepeatChannel)) out.reviewRepeatChannel = r.reviewRepeatChannel;
+  for (const k of ["clientComplaintAt", "clientPositiveAt", "reviewReceivedAt"] as const) {
+    const v = r[k];
+    if (typeof v === "string" && v && Number.isFinite(Date.parse(v))) out[k] = v;
+  }
   return out;
 }
 
