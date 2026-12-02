@@ -47,6 +47,7 @@ import {
 import { probeCzRsv, probeDvsaMot } from "@/lib/vin-scan/probes-cz-uk";
 import { probeEuSafetyGate } from "@/lib/vin-scan/probes-eu-recalls";
 import { probeAutodnaPrecheck } from "@/lib/vin-scan/probe-autodna-precheck";
+import { probeAutoistorija } from "@/lib/vin-scan/probe-autoistorija";
 import { isPlausibleListingUrl } from "@/lib/order-field-validation";
 import { fetchCarinfoPage, type CarinfoFetchTrace } from "@/lib/vin-scan/carinfo-fetch";
 import { runCarinfoLookup } from "@/lib/vin-scan/carinfo-lookup";
@@ -350,6 +351,7 @@ const PROBES: Record<VinScanSourceId, (ctx: VinScanContext) => Promise<VinScanIn
   recall_ford: (ctx) => probeLinkOnly("recall_ford", ctx),
   ca_cpic: (ctx) => probeLinkOnly("ca_cpic", ctx),
   ca_ibc: (ctx) => probeLinkOnly("ca_ibc", ctx),
+  autoistorija_lt: probeAutoistorija,
 };
 
 export function vinScanProbeFor(id: string): ((ctx: VinScanContext) => Promise<VinScanIndicator> | VinScanIndicator) | null {

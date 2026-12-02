@@ -740,3 +740,9 @@
 .admin-alerts-section[data-tools-out]:has(> .admin-alerts-body:empty) {
   display: none;
 }
+/* QA 03.12: telefonā rīki ir paslēpti - ar paslēptām kartītēm sadaļa bija tukša balta josla zem cilnēm. */
+@media (max-width: 767.98px) {
+  .admin-alerts-section:has(> .admin-alerts-body:empty) {
+    display: none;
+  }
+}

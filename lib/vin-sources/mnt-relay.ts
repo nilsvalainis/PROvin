@@ -161,10 +161,33 @@ export type MntRelayOutcome =
   | { kind: "result"; result: VinSourceFetchResult }
   | { kind: "unavailable"; reason: string };
 
+/**
+ * Releja pagaidu kļūmes operatoram saprotamā latviešu tekstā (02.12: VIN SCAN rādīja angļu
+ * «no AJAX response from mnt.ee (timeout)» / «rejected the reCAPTCHA v3 token»). «atver pārlūkā»
+ * pārvieto rindu no «kļūdas» uz «saites pārlūkā» (`vinScanNeedsBrowser`): mnt.ee tur aizpilda Tampermonkey.
+ */
+export function mntRelayFailureText(body: Pick<MntRelayResponse, "status" | "error"> | null): string | null {
+  const st = body?.status ?? "";
+  const err = String(body?.error ?? "");
+  if (st === "captcha_rejected") {
+    return "mnt.ee reCAPTCHA šoreiz noraidīja servera pieprasījumu (Google vērtējums Hetzner IP) - atver pārlūkā vai skenē vēlreiz vēlāk";
+  }
+  if (st === "blocked") return "mnt.ee / Cloudflare bloķēja servera pieprasījumu - atver pārlūkā";
+  if (st === "error" && /no AJAX response|timeout|timed out|Timeout \d+ms/i.test(err)) {
+    return "mnt.ee neatbildēja laikā (releja pārlūks) - atver pārlūkā vai skenē vēlreiz";
+  }
+  if (st === "error" && /browser|Target (page|closed)|disconnected|ENOSPC/i.test(err)) {
+    return "mnt.ee releja pārlūks avarēja - atver pārlūkā vai skenē vēlreiz";
+  }
+  return null;
+}
+
 function relayReason(status: number, body: MntRelayResponse | null): string {
   if (status === 401 || status === 403) return "mnt.ee relejs noraidīja tokenu";
-  if (status === 503) return "mnt.ee relejs ir aizņemts, mēģini vēlreiz";
+  if (status === 503) return "mnt.ee relejs ir aizņemts - atver pārlūkā vai skenē vēlreiz";
   if (status === 400) return "Nederīgs VIN vai reģistrācijas numurs (mnt.ee relejs)";
+  const friendly = mntRelayFailureText(body);
+  if (friendly) return friendly;
   const why = body?.status
     ? `${body.status}${body.error ? `: ${body.error}` : ""}`
     : body?.error
@@ -218,7 +241,10 @@ export async function fetchMntRelay(
     return { kind: "unavailable", reason: relayReason(res.status, body) };
   } catch (e) {
     const aborted = e instanceof Error && e.name === "AbortError";
-    return { kind: "unavailable", reason: aborted ? "mnt.ee relejs noildza" : "Neizdevās sasniegt mnt.ee releju" };
+    return {
+      kind: "unavailable",
+      reason: aborted ? "mnt.ee relejs noildza - atver pārlūkā vai skenē vēlreiz" : "Neizdevās sasniegt mnt.ee releju",
+    };
   } finally {
     clearTimeout(timer);
   }
