@@ -13,6 +13,7 @@ import {
 import {
   dealerForecastInputFromBlocks,
   forecastDealerCoverage,
+  resolveDealerForecastMake,
   type DealerForecastBlocksLike,
   type DealerForecastLevel,
 } from "@/lib/dealer-coverage-forecast";
@@ -40,10 +41,15 @@ export function useDealerSendRisk(args: {
     csdd?.registry?.data?.firstRegistrationIso,
     csdd?.registry?.data?.make,
   ]);
-  const risk = useMemo(
-    () => dealerDataRisk({ csdd, autoRecords: args.autoRecords ?? null }),
+  const make = useMemo(
+    () => resolveDealerForecastMake(dealerForecastInputFromBlocks(args.blocks ?? null, args.vin)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, args.autoRecords],
+    [key, args.vin],
+  );
+  const risk = useMemo(
+    () => dealerDataRisk({ csdd, autoRecords: args.autoRecords ?? null, make }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, args.autoRecords, make],
   );
   const coverage = useMemo(
     () => dealerCoverageBadge(forecastDealerCoverage(dealerForecastInputFromBlocks(args.blocks ?? null, args.vin), dyn)),
@@ -73,9 +79,15 @@ export function AdminDealerCoverageChip({ coverage, className = "" }: { coverage
   );
 }
 
+const NOTICE_TONE: Record<"red" | "amber", string> = {
+  red: "border-red-200 bg-red-50 text-red-700",
+  amber: "border-amber-200 bg-amber-50 text-amber-800",
+};
+
 /**
- * Dīlera datu reputācijas brīdinājums (Nils 02.12): sarkans - jauns iegādāts Latvijā / ≤1 ieraksts,
- * dzeltens - maz vai reti ieraksti. Rāda pasūtījumā (pirms ielases un sūtīšanas) un sūtīšanas logā.
+ * Dīlera datu brīdinājumi (Nils 02.12): sarkans - marka nav pieejama (Volvo), tikai kampaņu ieraksti,
+ * ≤1 ieraksts; dzeltens - maz / reti ieraksti, auto jauns no Latvijas (informatīvi). Rāda pasūtījumā
+ * (pirms ielases un sūtīšanas) un sūtīšanas logā.
  */
 export function AdminDealerRiskNotice({
   risk,
@@ -86,12 +98,8 @@ export function AdminDealerRiskNotice({
   coverage?: DealerCoverageBadge | null;
   className?: string;
 }) {
-  const showRisk = Boolean(risk?.message);
-  if (!showRisk && !coverage) return null;
-  const tone =
-    risk?.tone === "red"
-      ? "border-red-200 bg-red-50 text-red-700"
-      : "border-amber-200 bg-amber-50 text-amber-800";
+  const notices = risk?.notices ?? [];
+  if (!notices.length && !coverage) return null;
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       {coverage ? (
@@ -99,15 +107,16 @@ export function AdminDealerRiskNotice({
           <AdminDealerCoverageChip coverage={coverage} />
         </div>
       ) : null}
-      {showRisk ? (
+      {notices.map((n) => (
         <p
+          key={n.kind}
           role="alert"
-          data-dealer-risk={risk?.newInLatvia ? "new_in_latvia" : "few_records"}
-          className={`rounded-md border px-2 py-1.5 text-[11px] font-medium leading-snug max-md:text-[13px] ${tone}`}
+          data-dealer-risk={n.kind}
+          className={`rounded-md border px-2 py-1.5 text-[11px] font-medium leading-snug max-md:text-[13px] ${NOTICE_TONE[n.tone]}`}
         >
-          {risk?.message}
+          {n.text}
         </p>
-      ) : null}
+      ))}
     </div>
   );
 }
