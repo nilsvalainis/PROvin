@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import { useEffect, useRef, useState } from "react";
 import {
   IRISS_PD_EQ_SUMMARY_TITLE,
@@ -128,7 +129,11 @@ export function PdEquipmentSummaryEditor({
           />
         </div>
       ) : null}
-      {draft ? <p className="pd-hint">Pirmā rinda - ievads. «## » - grupa, «- » - punkts.</p> : null}
+      {draft ? (
+        <div className="pd-hint">
+          <AdminInfoTip label="Formāts">Pirmā rinda - ievads. «## » - grupa, «- » - punkts.</AdminInfoTip>
+        </div>
+      ) : null}
       {stale && saved?.editedByAdmin ? <p className="pd-hint">Avota dati mainījušies - labotais teksts netiek pārrakstīts automātiski.</p> : null}
       {err ? (
         <p className="pd-err" role="alert">

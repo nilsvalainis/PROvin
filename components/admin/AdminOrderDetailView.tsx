@@ -56,6 +56,7 @@ import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
 import { AdminOrderVinPlateResolutionBanner } from "@/components/admin/AdminOrderVinPlateResolutionBanner";
 import { orderVinPlateResolutionIsFailed } from "@/lib/order-vin-plate-resolution";
 import { AD_CHANNEL_LABELS_LV, isAdChannel } from "@/lib/ad-attribution";
+import { adminPaymentStatusLv, composeOrderNotes, splitOrderNotesForAdmin } from "@/lib/admin-order-meta-view";
 
 export function AdminOrderAttributionLines({
   attribution,
@@ -439,6 +440,9 @@ export function AdminOrderDetailView({
     notes: mergedNotes,
   });
   const partnerPaidLabel = b2bPaidServiceLabelLv({ notes: mergedNotes, checkoutLine: order.checkoutLine });
+  /** 02.12 (6): komentāra laukā tikai klienta teksts; servera atzīmes - «Tehniskie dati» pie maksājuma. */
+  const notesView = splitOrderNotesForAdmin(mergedNotes);
+  const notesHaveTechnical = notesView.technical.length > 0;
   const partnerReportLangLabel = b2bChosenReportLangLabel(mergedNotes);
 
   const orderFieldResetKey = `${order.id}-${hydrated ? 1 : 0}`;
@@ -447,10 +451,7 @@ export function AdminOrderDetailView({
   const metaAccordionShellClass =
     "rounded-xl border-0 bg-transparent shadow-[0_2px_22px_rgba(15,23,42,0.055)]";
   const sectionTitle = `font-medium uppercase tracking-wide text-[var(--color-provin-muted)] ${SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS}`;
-  const metaLabel = "text-[9px] font-medium text-[var(--color-provin-muted)]";
   const metaValue = "text-[11px] text-[var(--color-apple-text)]";
-  /** Šaurā kolonnā — vertikāls saraksts (kopīgs ar xl 3-kolonnu režģi). */
-  const metaStack = "mt-1 flex flex-col gap-1 text-[11px]";
 
   const dashboardSlot = (
     <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4">
@@ -493,8 +494,16 @@ export function AdminOrderDetailView({
               <div className="mt-0">
                 <AdminSavableTextField
                   id="edit-notes"
-                  value={edits.notes !== undefined ? mergedNotes : externalPlainTextToRichSeed(mergedNotes)}
-                  onChange={(v) => persistEdits({ notes: v })}
+                  value={
+                    notesHaveTechnical
+                      ? notesView.clientText
+                      : edits.notes !== undefined
+                        ? mergedNotes
+                        : externalPlainTextToRichSeed(mergedNotes)
+                  }
+                  onChange={(v) =>
+                    persistEdits({ notes: notesHaveTechnical ? composeOrderNotes(notesView.technical, v) : v })
+                  }
                   placeholder="Klienta ziņojums…"
                   multiline
                   multilineRich
@@ -543,53 +552,57 @@ export function AdminOrderDetailView({
               }
             >
               <div className="space-y-1 px-2 pb-2">
-                <dl className={metaStack}>
-                  <div className="min-w-0">
-                    <dt className={metaLabel}>Summa</dt>
-                    <dd className={`${metaValue} font-medium tabular-nums`}>
-                      {isPartnerVin ? (
-                        PARTNER_VIN_AMOUNT_LABEL_LV
-                      ) : (
-                        <ClientHydrationGate>
-                          {() => formatMoneyEur(order.amountTotal, order.currency)}
-                        </ClientHydrationGate>
-                      )}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className={metaLabel}>Laiks</dt>
-                    <dd className={metaValue}>
-                      <ClientHydrationGate>{() => formatOrderCreated(order.created)}</ClientHydrationGate>
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className={metaLabel}>Statuss</dt>
-                    <dd className={metaValue}>
-                      {isPartnerVin ? PARTNER_VIN_AMOUNT_LABEL_LV : order.paymentStatus}
-                      {order.paymentAdjustmentLabel ? (
-                        <span className="ml-1.5 font-semibold text-[#c62828]">{order.paymentAdjustmentLabel}</span>
-                      ) : null}
-                    </dd>
-                  </div>
-                  {order.paymentStatus === "paid" && order.amountTotal != null && !isPartnerVin ? (
-                    <div className="min-w-0">
-                      <dt className={metaLabel}>Rēķins</dt>
-                      <dd className={metaValue}>
-                        <a
-                          href={`/api/admin/invoice/${encodeURIComponent(order.id)}/pdf`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="admin-nav-link font-medium text-[var(--color-apple-text)] underline decoration-[#d1d1d6] underline-offset-2"
-                        >
-                          Atvērt PDF ↗
-                        </a>
-                        {order.invoiceNeedsCreditNote ? (
-                          <span className="ml-1.5 text-[12px] text-[#c62828]">Vajag kredītrēķinu</span>
-                        ) : null}
-                      </dd>
-                    </div>
+                {/* 02.12 (5): summa · laiks · statuss · rēķins vienā rindā, statuss latviski. */}
+                <p className={`${metaValue} flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5`} data-admin-payment-row>
+                  <span className="font-medium tabular-nums">
+                    {isPartnerVin ? (
+                      PARTNER_VIN_AMOUNT_LABEL_LV
+                    ) : (
+                      <ClientHydrationGate>{() => formatMoneyEur(order.amountTotal, order.currency)}</ClientHydrationGate>
+                    )}
+                  </span>
+                  <span className="text-[var(--color-provin-muted)]" aria-hidden>·</span>
+                  <span className="tabular-nums">
+                    <ClientHydrationGate>{() => formatOrderCreated(order.created)}</ClientHydrationGate>
+                  </span>
+                  {isPartnerVin ? null : (
+                    <>
+                      <span className="text-[var(--color-provin-muted)]" aria-hidden>·</span>
+                      <span>{adminPaymentStatusLv(order.paymentStatus)}</span>
+                    </>
+                  )}
+                  {order.paymentAdjustmentLabel ? (
+                    <span className="font-semibold text-[#c62828]">{order.paymentAdjustmentLabel}</span>
                   ) : null}
-                </dl>
+                  {order.paymentStatus === "paid" && order.amountTotal != null && !isPartnerVin ? (
+                    <>
+                      <span className="text-[var(--color-provin-muted)]" aria-hidden>·</span>
+                      <a
+                        href={`/api/admin/invoice/${encodeURIComponent(order.id)}/pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="admin-nav-link font-medium text-[var(--color-apple-text)] underline decoration-[#d1d1d6] underline-offset-2"
+                      >
+                        Rēķins PDF ↗
+                      </a>
+                      {order.invoiceNeedsCreditNote ? (
+                        <span className="text-[12px] text-[#c62828]">Vajag kredītrēķinu</span>
+                      ) : null}
+                    </>
+                  ) : null}
+                </p>
+                {notesHaveTechnical ? (
+                  <details className="text-[11px] text-[var(--color-provin-muted)]" data-admin-order-technical>
+                    <summary className="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">
+                      Tehniskie dati ›
+                    </summary>
+                    <ul className="mt-1 space-y-0.5 break-all font-mono text-[10.5px] text-[var(--color-apple-text)]">
+                      {notesView.technical.map((t, i) => (
+                        <li key={`${i}-${t}`}>{t}</li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
               </div>
             </AdminCollapsibleShell>
           </section>
@@ -617,8 +630,6 @@ export function AdminOrderDetailView({
               <div className="space-y-1">
                 <AdminCustomerCard
                   history={customerHistory}
-                  partnerCompanyName={order.partnerCompanyName}
-                  partnerAuditPurpose={order.partnerAuditPurpose}
                   name={mergedCustomerName}
                   email={mergedCustomerEmail}
                   phone={mergedCustomerPhone}
@@ -761,7 +772,7 @@ export function AdminOrderDetailView({
 
   return (
     <div
-      className={`admin-order-page provin-pro min-h-screen bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 ${adminDark ? "dark" : ""}`}
+      className={`admin-order-page provin-pro min-h-screen bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 lg:pr-[3.75rem] ${adminDark ? "dark" : ""}`}
     >
       <AdminVinHandoffBinder vin={mergedVin} />
       <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5 max-md:flex max-md:flex-col">
@@ -779,18 +790,17 @@ export function AdminOrderDetailView({
       </div>
 
       {order.partnerCompanyName?.trim() || order.partnerId ? (
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-violet-200/90 bg-violet-50 px-3 py-2.5 text-sm text-violet-950 shadow-sm ring-1 ring-violet-100/80">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-800">Partneris</p>
-            <p className="mt-0.5 text-[1.05rem] font-semibold leading-snug tracking-tight text-violet-950">
-              {order.partnerCompanyName?.trim() || "B2B partneris"}
-            </p>
+        <div
+          className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-violet-200/90 bg-violet-50 px-3 py-1.5 text-sm text-violet-950 ring-1 ring-violet-100/80"
+          data-admin-partner-bar
+        >
+          <p className="min-w-0 text-[13px] leading-snug">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-800">Partneris</span>
+            <span className="ml-2 font-semibold text-violet-950">{order.partnerCompanyName?.trim() || "B2B partneris"}</span>
             {partnerAuditPurposeLabelLv(order.partnerAuditPurpose) ? (
-              <p className="mt-1 text-[12px] font-medium text-violet-900">
-                Mērķis: {partnerAuditPurposeLabelLv(order.partnerAuditPurpose)}
-              </p>
+              <span className="ml-2 font-medium text-violet-900">· {partnerAuditPurposeLabelLv(order.partnerAuditPurpose)}</span>
             ) : null}
-          </div>
+          </p>
           <AdminPartnerArchivePdfButton sessionId={order.id} />
         </div>
       ) : null}
@@ -815,15 +825,24 @@ export function AdminOrderDetailView({
         </div>
       ) : null}
 
-      {/* Telefonā šī rinda ir pasūtījuma galvenē (mobileHeaderExtra) - makets 06.11. */}
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[var(--admin-border-subtle)] pb-2 max-md:hidden">
-        <h1 className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold tracking-tight text-[var(--color-apple-text)]">
-          {/* Telefonā virsraksts ir mobilajā galvenē; šeit paliek rezultāta krāsa un produkts. */}
+      {/* 02.12 (3): datorā viena rinda - Pasūtījums · Rezultāts · + Piezīme, atsauksme, «Rādīt kartītes», produkts.
+          Telefonā virsraksts ir pasūtījuma galvenē (mobileHeaderExtra), šeit paliek tikai atsauksmes rinda. */}
+      <header className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:mb-0 md:border-b md:border-[var(--admin-border-subtle)] md:pb-2">
+        <h1 className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold tracking-tight text-[var(--color-apple-text)] max-md:hidden">
           <span className="max-md:sr-only">Pasūtījums</span>
           <AdminAuditResultColorControl sessionId={order.id} initialColor={auditResultColor} />
           <AdminOrderNoteChip note={adminNote} onChange={setAdminNote} status={adminNoteStatus} />
         </h1>
-        <p className="text-[11px] font-semibold text-[var(--color-provin-muted)]" title="Pasūtītais produkts">
+        {!isPartnerVin && !order.isDemo ? (
+          <AdminReviewAskPanel
+            sessionId={order.id}
+            vin={order.vin}
+            phone={mergedCustomerPhone}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-apple-text)] max-md:mb-2"
+          />
+        ) : null}
+        <span id={`admin-order-alerts-slot-${order.id}-tools`} className="inline-flex items-center gap-2 empty:hidden max-md:hidden" />
+        <p className="ml-auto text-[11px] font-semibold text-[var(--color-provin-muted)] max-md:hidden" title="Pasūtītais produkts">
           <span className="uppercase tracking-wide text-[var(--color-apple-text)]">
             {partnerPaidLabel ??
               paidProductLabel({
@@ -845,10 +864,6 @@ export function AdminOrderDetailView({
           ) : null}
         </p>
       </header>
-
-      {!isPartnerVin && !order.isDemo ? (
-        <AdminReviewAskPanel sessionId={order.id} vin={order.vin} phone={mergedCustomerPhone} />
-      ) : null}
 
       {/* CheckThisReg uzdevums (28.11 makets C): sistēma pati izlemj, kad rādīt. */}
       {!order.isDemo ? <AdminCheckThisRegTaskCard sessionId={order.id} vin={mergedVin} /> : null}

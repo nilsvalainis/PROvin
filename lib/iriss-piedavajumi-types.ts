@@ -69,6 +69,13 @@ export const IRISS_PD_SOURCE_LV: Record<IrissPdSource, string> = {
   manual: "Ar roku",
 };
 
+/** 02.12 (10): avots un «Auto1 dati ielasīti» vienā žetonā («Auto1 ✓», «mobile.de · Auto1 ✓»). */
+export function irissPdSourceChipLabel(source: IrissPdSource, hasAuto1: boolean | undefined): string {
+  const label = IRISS_PD_SOURCE_LV[source];
+  if (!hasAuto1) return label;
+  return source === "auto1" ? `${label} ✓` : `${label} · Auto1 ✓`;
+}
+
 /** Auto1 bloki (maketa 05/06 numerācija 1-5). */
 export const IRISS_PD_BLOCK_IDS = ["paint", "tech", "equipment", "damage", "vin"] as const;
 export type IrissPdBlockId = (typeof IRISS_PD_BLOCK_IDS)[number];

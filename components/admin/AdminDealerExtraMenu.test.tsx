@@ -105,6 +105,7 @@ describe("pēc «Sūtīt klientam» - atpakaļ uz sarakstu", () => {
   it("apstiprinājuma teksts ar VIN beigām", () => {
     expect(dealerSentFlashText("WBAJL71000BX48215")).toBe("Nosūtīts klientam · VIN …8215");
     expect(dealerSentFlashText(null)).toBe("Nosūtīts klientam");
+    expect(dealerSentFlashText("WBAJL71000BX48215", { background: true })).toBe("Sūta fonā · VIN …8215");
   });
 
   it("flash nolasās vienreiz un noveco", () => {
@@ -126,8 +127,8 @@ describe("pēc «Sūtīt klientam» - atpakaļ uz sarakstu", () => {
     const fn = ws.slice(ws.indexOf("const returnToOrdersAfterDealerSend"), ws.indexOf("const dealerSendBridge"));
     expect(fn.indexOf("flushWorkspaceServerPatch")).toBeGreaterThan(-1);
     expect(fn.indexOf("flushWorkspaceServerPatch")).toBeLessThan(fn.indexOf("router.push(ADMIN_ORDERS_LIST_HREF)"));
-    expect(fn).toMatch(/if \(!saved\) return "/);
-    expect(ws).toContain("onDealerDataSent: () => returnToOrdersAfterDealerSend()");
+    expect(fn).toMatch(/if \(!saved\) \{\s*return /);
+    expect(ws).toContain("onDealerDataSent: (info) => returnToOrdersAfterDealerSend(");
     expect(ADMIN_ORDERS_LIST_HREF).toBe("/admin/dashboard");
   });
 

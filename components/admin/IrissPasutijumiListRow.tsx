@@ -18,6 +18,7 @@ import {
   formatIrissListLinksLabel,
   formatIrissListNextStep,
   formatIrissListSpecBrief,
+  formatIrissNewHitsButtonLabel,
   irissListMailtoHref,
   irissListShowCallAction,
   irissListShowEmailAction,
@@ -221,14 +222,19 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
       <IrissSearchSwitch on={isIrissPasutijumsSearchOn(row)} busy={statusBusy} onChange={(next) => onSetSearch(row.id, next)} />
     ) : null;
 
-  const newHitsLabel =
+  // 02.12 (7): viena poga - atver pasūtījumu uzreiz meklēšanas cilnē (tur ir jaunie sludinājumi).
+  const newHitsButton =
     newHits > 0 ? (
-      <span className="iriss-pas-hits inline-flex h-6 items-center rounded-full bg-[var(--news-bg,var(--ink))] px-2 text-[11px] font-semibold tabular-nums text-[var(--news-fg,var(--onink,#fff))]">
-        {newHits} {newHits === 1 ? "jauns" : "jauni"}
-      </span>
-    ) : (
-      <span className="text-[13px] tabular-nums text-[var(--ink3)]">-</span>
-    );
+      <Link
+        href={`${href}?room=search`}
+        prefetch={false}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="iriss-pas-hits pointer-events-auto relative z-10 inline-flex h-7 max-w-full items-center whitespace-nowrap rounded-full bg-[var(--news-bg,var(--ink))] px-2.5 text-[12px] font-semibold tabular-nums text-[var(--news-fg,var(--onink,#fff))]"
+      >
+        {formatIrissNewHitsButtonLabel(newHits)}
+      </Link>
+    ) : null;
 
   const whatsAppBtn = waDigits ? (
     <a
@@ -358,7 +364,7 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
           <GripVertical className="h-4 w-4" aria-hidden />
         </button>
       ) : null}
-      <div className="pointer-events-none relative z-10 min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_7.5rem_5.5rem_minmax(0,1.1fr)] md:items-center md:gap-3">
+      <div className="pointer-events-none relative z-10 min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_7.5rem_minmax(0,1.4fr)] md:items-center md:gap-3">
         <span className="min-w-0">
           <span className="flex min-w-0 items-start justify-between gap-2 md:block">
             <span className="block min-w-0 break-words text-[16px] font-semibold leading-snug text-[var(--ink)] max-md:line-clamp-2 md:truncate md:text-[15px]">
@@ -381,8 +387,7 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
           </span>
           <span className="mt-1.5 flex min-w-0 flex-col items-start gap-1 md:hidden">
             {/* QA 29.10: telefonā bez jauniem sludinājumiem nerāda lieku «-» rindu. */}
-            {newHits > 0 ? newHitsLabel : null}
-            {nextStep ? <span className="min-w-0 text-[12px] leading-snug text-[var(--ink2)] max-md:line-clamp-2">{nextStep}</span> : null}
+            {newHitsButton ?? (nextStep ? <span className="min-w-0 text-[12px] leading-snug text-[var(--ink2)] max-md:line-clamp-2">{nextStep}</span> : null)}
           </span>
           {mobileActions}
           {offerBadge ? (
@@ -400,9 +405,8 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
           {client.phone ? <span className="mt-0.5 block truncate text-[12px] tabular-nums text-[var(--ink2)]">{client.phone}</span> : null}
         </span>
         <span className="hidden truncate text-[13px] font-medium tabular-nums text-[var(--ink)] md:block">{budget}</span>
-        <span className="hidden md:block">{newHitsLabel}</span>
         <span className="hidden min-w-0 md:block">
-          {nextStep ? <span className="block truncate text-[13px] text-[var(--ink2)]">{nextStep}</span> : <span className="text-[var(--ink3)]">-</span>}
+          {newHitsButton ?? (nextStep ? <span className="block truncate text-[13px] text-[var(--ink2)]">{nextStep}</span> : null)}
         </span>
       </div>
       <div className="relative z-10 flex shrink-0 items-center gap-0.5 max-md:self-start">

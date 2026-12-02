@@ -1,3 +1,4 @@
+import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import { AdminThecarapiRecords } from "@/components/admin/AdminThecarapiRecords";
 import { thecarapiCacheLabel, thecarapiDetailMissing, thecarapiUsageLabel } from "@/lib/thecarapi-admin-copy";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
@@ -72,13 +73,12 @@ function otherObservations(counts: VinMemoryArchiveCounts): { vins: number; obse
   return { vins, observations };
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+/** 02.12 (9): datorā skaitļi vienā rindā (kā telefonā), nevis 4 lielas kartītes. */
+function StatInline({ label, value, title }: { label: string; value: string; title?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-provin-muted)]">{label}</p>
-      <p className="mt-1 text-[22px] font-semibold tabular-nums leading-none text-[var(--color-apple-text)]">{value}</p>
-      <p className="mt-1 text-[12px] text-[var(--color-provin-muted)]">{hint}</p>
-    </div>
+    <span className="whitespace-nowrap" title={title}>
+      {label} <b className="font-semibold tabular-nums text-[var(--color-apple-text)]">{value}</b>
+    </span>
   );
 }
 
@@ -93,10 +93,6 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
     : false;
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-4">
-      <p className="text-[13px] leading-relaxed text-[var(--color-provin-muted)]" data-amx-hint>
-        Izsoļu portālu arhīvs ir mūsu VIN atmiņa: datums, nobraukums, avots, modelis un pirmā reģistrācija. Autobid un Openlane nāk masveidā.
-        TheCarApi ieraksti ar laukiem un bildēm nāk no admin pogas un VIN SCAN. Personas datus šeit neliek.
-      </p>
 
       {/* Telefonā 4 skaitļi vienā rindā (22.11 makets v2), nevis 4 pilna platuma kartītes. */}
       <div className="amx-card amx-pg-stats hidden max-md:grid" data-amx-stats aria-label="Kopsavilkums">
@@ -117,29 +113,34 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
           <span>Openlane</span>
         </div>
       </div>
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 max-md:hidden" aria-label="Kopsavilkums">
-        <Stat label="VIN" value={counts ? counts.vins.toLocaleString("lv-LV") : "-"} hint={counts ? `${counts.shards} šķembas` : "Skaitītāji vēl nav"} />
-        <Stat label="Novērojumi" value={counts ? counts.observations.toLocaleString("lv-LV") : "-"} hint={counts ? `Skaitīts ${lvDate(counts.countedAt)}` : "Gaida pirmo nolasīšanu"} />
-        <Stat
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--color-provin-muted)] max-md:hidden" aria-label="Kopsavilkums" data-admin-archive-stats>
+        <StatInline label="VIN" value={counts ? counts.vins.toLocaleString("lv-LV") : "-"} title={counts ? `${counts.shards} šķembas` : undefined} />
+        <StatInline label="Novērojumi" value={counts ? counts.observations.toLocaleString("lv-LV") : "-"} title={counts ? `Skaitīts ${lvDate(counts.countedAt)}` : undefined} />
+        <StatInline
           label="Autobid"
           value={counts ? counts.bySource.autobid.observations.toLocaleString("lv-LV") : "-"}
-          hint={counts ? `${counts.bySource.autobid.vins.toLocaleString("lv-LV")} VIN` : "Avots autobid"}
+          title={counts ? `${counts.bySource.autobid.vins.toLocaleString("lv-LV")} VIN` : undefined}
         />
-        <Stat
+        <StatInline
           label="Openlane"
           value={counts ? counts.bySource.openline.observations.toLocaleString("lv-LV") : "-"}
-          hint={counts ? `${counts.bySource.openline.vins.toLocaleString("lv-LV")} VIN` : "Avots openline"}
+          title={counts ? `${counts.bySource.openline.vins.toLocaleString("lv-LV")} VIN` : undefined}
         />
-      </section>
-      <p className="text-[12px] text-[var(--color-provin-muted)]" data-amx-hint>
-        Citi avoti (pasūtījumi, eCarsTrade, loģistika, ātrais vērtējums): {others.observations.toLocaleString("lv-LV")} novērojumi, {others.vins.toLocaleString("lv-LV")} VIN.
-        Nakts ielase no jau ielādētajiem IRISS sludinājumiem paliek atsevišķi.
-      </p>
+        <StatInline
+          label="Citi avoti"
+          value={others.observations.toLocaleString("lv-LV")}
+          title={`Pasūtījumi, eCarsTrade, loģistika, ātrais vērtējums: ${others.vins.toLocaleString("lv-LV")} VIN`}
+        />
+        <AdminInfoTip label="Par arhīvu" align="end">
+          Izsoļu portālu arhīvs ir mūsu VIN atmiņa: datums, nobraukums, avots, modelis un pirmā reģistrācija. Autobid un Openlane nāk
+          masveidā. TheCarApi ieraksti ar laukiem un bildēm nāk no admin pogas un VIN SCAN. Personas datus šeit neliek. Nakts ielase no
+          jau ielādētajiem IRISS sludinājumiem paliek atsevišķi.
+        </AdminInfoTip>
+      </div>
 
       <section className="overflow-hidden rounded-xl border border-slate-200/80 bg-white">
         <div className="border-b border-slate-100 px-4 py-3">
           <h2 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Jaunākie VIN</h2>
-          <p className="mt-1 text-[12px] text-[var(--color-provin-muted)]" data-amx-hint>Līdz 40 pēdējiem ierakstiem no šķembām. Atver rindu, lai redzētu visu vēsturi.</p>
         </div>
         {recent.length ? (
           <>
@@ -393,11 +394,16 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
             ) : null}
           </div>
         </div>
-        <p className="mt-2 text-[12px] leading-relaxed text-[var(--color-provin-muted)]">
-          Gājiens no {passDay ? lvDate(passDay) : "-"}
-          {completedDay ? `, pabeigts ${lvDate(completedDay)}` : ""}. Autobid ir publiska meklēšana pa lapām. Openlane iet caur sludinājumu releju, pa vienai markai.
-          Kursora dzēšana nenodzeš VIN šķembas. Tā tikai sāk gājienu no jauna un notīra skaitītāju kešu.
-        </p>
+        <div className="mt-2 flex items-center gap-2 text-[12px] text-[var(--color-provin-muted)]">
+          <span>
+            Gājiens no {passDay ? lvDate(passDay) : "-"}
+            {completedDay ? `, pabeigts ${lvDate(completedDay)}` : ""}
+          </span>
+          <AdminInfoTip label="Par masveida nolasīšanu">
+            Autobid ir publiska meklēšana pa lapām. Openlane iet caur sludinājumu releju, pa vienai markai. Kursora dzēšana nenodzēš VIN
+            šķembas. Tā tikai sāk gājienu no jauna un notīra skaitītāju kešu.
+          </AdminInfoTip>
+        </div>
         {progress ? (
           <ul className="mt-2 space-y-1 text-[13px] text-[var(--color-apple-text)]">
             <li>
