@@ -197,7 +197,7 @@ describe("fetchEcarstradeSource", () => {
       if (url.includes("/api/v1/auth/login")) {
         return { status: 200, body: JSON.stringify({ data: { accessToken: "tok-a", refreshToken: "tok-r" } }) };
       }
-      if (url.includes("/setsession.php")) {
+      if (url.includes(ECARSTRADE_SESSION_WARMUP_PATH)) {
         return { status: 200, body: "", setCookie: ["eCT/PHPSESSID=sess1; Path=/; Domain=.ecarstrade.com"] };
       }
       if (url.includes("/api/v1/cars/") || /\/cars\/\d+/.test(url)) {
@@ -251,7 +251,7 @@ describe("fetchEcarstradeSource", () => {
       if (url.includes("/api/v1/auth/login")) {
         return { status: 200, body: JSON.stringify({ data: { accessToken: "tok-a", refreshToken: "tok-r" } }) };
       }
-      if (url.includes("/setsession.php")) {
+      if (url.includes(ECARSTRADE_SESSION_WARMUP_PATH)) {
         return { status: 200, body: "", setCookie: ["eCT/PHPSESSID=sess1; Path=/"] };
       }
       if (url.includes("/api/v1/cars/") || /\/cars\/\d+/.test(url)) {
@@ -279,7 +279,7 @@ describe("fetchEcarstradeSource", () => {
       if (url.includes("/api/v1/auth/login")) {
         return { status: 200, body: JSON.stringify({ data: { accessToken: "tok-a", refreshToken: "tok-r" } }) };
       }
-      if (url.includes("/setsession.php")) {
+      if (url.includes(ECARSTRADE_SESSION_WARMUP_PATH)) {
         return { status: 200, body: "", setCookie: ["eCT/PHPSESSID=sess1; Path=/"] };
       }
       if (url.includes("/api/v1/cars/") || /\/cars\/\d+/.test(url)) {
@@ -307,7 +307,7 @@ describe("fetchEcarstradeSource", () => {
 
   it("forwards PHPSESSID from warmup onto future_api after login", async () => {
     const { impl, calls } = fetchMock((url) => {
-      if (url.includes("/setsession.php")) {
+      if (url.includes(ECARSTRADE_SESSION_WARMUP_PATH)) {
         return { status: 200, body: "", setCookie: ["eCT/PHPSESSID=abcSession; Path=/"] };
       }
       if (url.includes("/api/v1/auth/login")) {

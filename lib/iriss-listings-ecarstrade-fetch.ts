@@ -29,8 +29,11 @@ import {
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-/** PHP sesija pirms login (ne `/search`: tas viesiem dzēš `eCT/user`). */
-export const ECARSTRADE_SESSION_WARMUP_PATH = "/setsession.php";
+/**
+ * PHP sesija pirms login (ne `/search`: tas viesiem dzēš `eCT/user`).
+ * `/setsession.php` kopš 2026-11-18 pieņem tikai POST (HTTP 405); `/robots.txt` dod eCT/PHPSESSID.
+ */
+export const ECARSTRADE_SESSION_WARMUP_PATH = "/robots.txt";
 /** Pēc JWT: tas pats `location.reload()`, ko dara vietnes login.js. */
 export const ECARSTRADE_SESSION_ACTIVATE_PATH = "/search";
 
