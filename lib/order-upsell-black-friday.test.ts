@@ -31,12 +31,12 @@ describe("Black Friday dīlera dati -> AUDITS piemaksa 79,99 €", () => {
     expect(q?.chargeCents).toBe(7999);
   });
 
-  it("17,49 € ārpus akcijas perioda bez promo -> parastā formula", () => {
+  it("17,49 € ārpus akcijas perioda bez promo -> parastā formula (82,50 -> 81,99)", () => {
     expect(isBlackFridayDealerOrder({ amountTotalCents: 1749, createdUnix: BEFORE_PROMO_UNIX })).toBe(false);
     expect(isBlackFridayDealerOrder({ amountTotalCents: 1749, createdUnix: AFTER_PROMO_UNIX })).toBe(false);
     expect(isBlackFridayDealerOrder({ amountTotalCents: 1749 })).toBe(false);
     const q = quoteOrderUpsell("dealer_to_audit", { checkoutLine: "dealer", amountTotalCents: 1749, createdUnix: BEFORE_PROMO_UNIX });
-    expect(q?.chargeCents).toBe(8250);
+    expect(q?.chargeCents).toBe(8199);
   });
 
   it("piedāvājums pēc 01.12 BF pasūtījumam joprojām 79,99 € (cena pēc pasūtījuma, ne pēc šodienas)", () => {
@@ -45,30 +45,30 @@ describe("Black Friday dīlera dati -> AUDITS piemaksa 79,99 €", () => {
     expect(dealerToAuditPricing({ priorCents: 1749, promo: "bf2026" })?.chargeCents).toBe(7999);
   });
 
-  it("parasts dīlera pasūtījums (24,99 €) -> piemaksa 75,00 €", () => {
+  it("parasts dīlera pasūtījums (24,99 €) -> piemaksa 74,99 €", () => {
     const q = quoteOrderUpsell("dealer_to_audit", { checkoutLine: "dealer", amountTotalCents: 2499, createdUnix: IN_PROMO_UNIX });
-    expect(q).toMatchObject({ chargeCents: 7500, priorCents: 2499, targetCents: 9999 });
+    expect(q).toMatchObject({ chargeCents: 7499, priorCents: 2499, targetCents: 9998 });
   });
 
-  it("B2B nemainās (arī ar BF summu/metadata): kopā 69,99 €", () => {
+  it("B2B bez BF fiksētās summas (arī ar BF summu/metadata): piemaksa X,99, kopā ≤ 69,99 €", () => {
     expect(quoteOrderUpsell("dealer_to_audit", { checkoutLine: "dealer", amountTotalCents: 2499, b2b: true })).toMatchObject({
-      chargeCents: 4500,
-      targetCents: 6999,
+      chargeCents: 4499,
+      targetCents: 6998,
     });
     expect(quoteOrderUpsell("dealer_to_audit", { ...BF_ORDER, b2b: true })).toMatchObject({
-      chargeCents: 5250,
-      targetCents: 6999,
+      chargeCents: 5199,
+      targetCents: 6948,
     });
   });
 
-  it("MINI piepirkumi nemainās", () => {
+  it("MINI piepirkumi: dīleris 19,99, audits 59,99", () => {
     const kinds = availableUpsellQuotes({ checkoutLine: "mini", amountTotalCents: 3999, createdUnix: IN_PROMO_UNIX }).map((q) => [
       q.kind,
       q.chargeCents,
     ]);
     expect(kinds).toEqual([
       ["mini_to_dealer", 1999],
-      ["mini_to_audit", 6000],
+      ["mini_to_audit", 5999],
     ]);
   });
 
@@ -120,12 +120,12 @@ describe("Black Friday dīlera dati -> AUDITS piemaksa 79,99 €", () => {
     expect(o).toMatchObject({ targetCents: 9748, badge: "Piepirkums 17,49 € + 79,99 €" });
   });
 
-  it("19,99 akcija (promo=dealer1999): standarta piemaksa 99,99 - 19,99 = 80,00 €, nevis BF 79,99", () => {
+  it("19,99 akcija (promo=dealer1999): piemaksa 99,99 - 19,99 = 80,00 -> 79,99 € (Nils 02.12)", () => {
     const created = Math.floor(Date.parse("2026-12-05T10:00:00Z") / 1000);
     expect(dealerToAuditPricing({ priorCents: 1999, promo: "dealer1999", createdUnix: created })).toEqual({
       priorCents: 1999,
-      chargeCents: 8000,
-      targetCents: 9999,
+      chargeCents: 7999,
+      targetCents: 9998,
     });
   });
 });

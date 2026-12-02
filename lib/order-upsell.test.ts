@@ -15,6 +15,7 @@ import {
   MINI_CATALOG_CENTS,
   MINI_DEALER_ADDON_CENTS,
   quoteOrderUpsell,
+  roundUpsellChargeTo99,
   upsellKindButtonLabel,
   upsellListOverlay,
   type UpsellOfferSnapshot,
@@ -32,25 +33,41 @@ function offer(partial: Partial<UpsellOfferSnapshot> & Pick<UpsellOfferSnapshot,
   };
 }
 
+describe("roundUpsellChargeTo99 (Nils 02.12.2026)", () => {
+  it.each([
+    [8000, 7999],
+    [7500, 7499],
+    [8250, 8199],
+    [6049, 5999],
+    [6000, 5999],
+    [4001, 3999],
+    [7999, 7999],
+    [4499, 4499],
+    [50, 50],
+  ])("%i -> %i", (input, out) => {
+    expect(roundUpsellChargeTo99(input)).toBe(out);
+  });
+});
+
 describe("order upsell quotes", () => {
-  it("charges the rest up to 99,99 EUR to turn dealer data into a full audit", () => {
+  it("charges the rest up to 99,99 EUR, rounded down to X,99, to turn dealer data into a full audit", () => {
     const q = quoteOrderUpsell("dealer_to_audit", { checkoutLine: "dealer", amountTotalCents: 2499 });
     expect(q).toMatchObject({
-      chargeCents: 7500,
+      chargeCents: 7499,
       priorCents: 2499,
-      targetCents: 9999,
+      targetCents: 9998,
       targetLine: "audit",
     });
   });
 
-  it("keeps the B2C total at 99,99 EUR whatever the dealer order cost", () => {
+  it("19,99 EUR dealer order: charge 79,99 EUR (not 80,00), total = paid + charge", () => {
     const q = quoteOrderUpsell("dealer_to_audit", { checkoutLine: "dealer", amountTotalCents: 1999 });
-    expect(q).toMatchObject({ chargeCents: 8000, priorCents: 1999, targetCents: 9999 });
+    expect(q).toMatchObject({ chargeCents: 7999, priorCents: 1999, targetCents: 9998 });
   });
 
   it("caps a B2B partner dealer order upgrade at 69,99 EUR in total", () => {
     const q = quoteOrderUpsell("dealer_to_audit", { checkoutLine: "dealer", amountTotalCents: 2499, b2b: true });
-    expect(q).toMatchObject({ chargeCents: 4500, priorCents: 2499, targetCents: B2B_AUDIT_TARGET_CENTS });
+    expect(q).toMatchObject({ chargeCents: 4499, priorCents: 2499, targetCents: B2B_AUDIT_TARGET_CENTS - 1 });
   });
 
   it("does not offer the upgrade when the paid amount already reaches the target", () => {
@@ -75,7 +92,7 @@ describe("order upsell quotes", () => {
 
   it("does not offer a consumer 20% audit price", () => {
     const quotes = availableUpsellQuotes({ checkoutLine: "dealer", amountTotalCents: 2499 });
-    expect(quotes.map((q) => q.chargeCents)).not.toContain(7999);
+    expect(quotes.map((q) => q.chargeCents)).toEqual([7499]);
     const draft = buildUpsellDraft({
       kind: "dealer_to_audit",
       vin: "WAUZZZF44LA062962",
@@ -98,9 +115,9 @@ describe("order upsell quotes", () => {
     expect(quoteOrderUpsell("mini_to_dealer", order)?.chargeCents).toBe(MINI_DEALER_ADDON_CENTS);
     const auditQuote = quoteOrderUpsell("mini_to_audit", order);
     expect(auditQuote).toMatchObject({
-      chargeCents: 6000,
+      chargeCents: 5999,
       priorCents: 3999,
-      targetCents: 9999,
+      targetCents: 9998,
     });
     expect(upsellKindButtonLabel(auditQuote!)).toBe(MINI_TO_AUDITS_RECOMMENDATION_LABEL);
     const afterDealer = [
@@ -115,7 +132,7 @@ describe("order upsell quotes", () => {
       }),
     ];
     expect(quoteOrderUpsell("mini_to_dealer", order, afterDealer)).toBeNull();
-    expect(quoteOrderUpsell("mini_to_audit", order, afterDealer)?.chargeCents).toBe(4001);
+    expect(quoteOrderUpsell("mini_to_audit", order, afterDealer)?.chargeCents).toBe(3999);
   });
 
   it("stops offers after the order is already a full audit", () => {
