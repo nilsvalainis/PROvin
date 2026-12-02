@@ -31,12 +31,18 @@ pasūtījuma CarVertical blokā. Līdz tam panelī redzams «Gaida kodu no e-pas
 Adminā CARFAX blokā poga **Pirkt CARFAX** (apstiprinājums «Tiks izlietots 1 CARFAX kredīts») atver Tavā pārlūkā
 `https://www.carfax.eu/preview-page?vin=<VIN>` - kredītu izlieto Tu pats. Blokā redzams «Gaida CARFAX PDF no pasta…».
 ~2 min vēlāk CARFAX sūta uz info@provin.lv vēstuli ar pielikumu **«CARFAX - <VIN>.pdf»**. Skripts (`processCarfaxPdfInbox`):
-1. ņem tikai vēstules no **carfax.eu** ar pielikumu `CARFAX - <VIN>.pdf` (citus PDF nesūta nekur);
+1. ņem tikai vēstules no **carfax.eu** ar pielikumu `CARFAX - <VIN>.pdf` vai `CARFAX US - <VIN>.pdf` (citus PDF nesūta nekur);
 2. sūta PDF (daļās pa 2 MB) uz `https://www.provin.lv/api/carfax/pdf-inbox` ar to pašu `CSDD_PDF_INBOX_TOKEN`;
 3. PROVIN atrod pasūtījumu pēc VIN (priekšroka tam, kurā nesen spiests «Pirkt CARFAX»), ieliek atskaiti CARFAX blokā,
    PDF pasūtījuma krātuvē un Dropbox mapē. Tas pats PDF otrreiz netiek ielikts.
 4. Ja pasūtījuma ar šo VIN nav - PDF saglabāts kā nepiesaistīts, adminam push «CARFAX PDF bez pasūtījuma»; kad pasūtījums
    ar šo VIN ir, CARFAX blokā poga **Pievienot šim pasūtījumam**.
+
+**CARFAX ASV (02.12):** ja VIN ir ASV vēsture, tajā pašā vēstulē ir otrs pielikums **«CARFAX US - <VIN>.pdf»**. Skripts to
+sūta tāpat; PROVIN to atpazīst kā ASV atskaiti (`usReport` CARFAX blokā, EU atskaite paliek), PDF saglabā kā
+«CARFAX USA - <VIN>.pdf» Dropbox mapē, ASV servisa ierakstus pievieno dīlera datiem. Rezerve serverī (ja ASV PDF pastā nav):
+`node /opt/provin-carfax/fetch-report.mjs <reportId>` - atver jau nopirkto atskaiti pēc saites no vēstules (bez pieteikšanās,
+30 dienu piekļuve), nolasa «Get American report!» un izdrukā ASV PDF; `--send` to sūta uz to pašu `/api/carfax/pdf-inbox`.
 
 Etiķetes: **PROVIN-carfax-ok** (nosūtīts), **PROVIN-carfax-pārbaudīt** (PROVIN teica, ka nav CARFAX atskaite),
 **PROVIN-carfax-nav-atskaite** (CARFAX vēstule bez atskaites, piem. rēķins - netika sūtīts).
