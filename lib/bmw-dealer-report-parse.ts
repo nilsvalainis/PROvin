@@ -33,8 +33,20 @@ export type BmwDealerKeyRead = {
   odometer: string;
   /** Dīleris / servisa punkts, ja tas ir nolasījuma galvenē. */
   dealer: string;
-  /** Nākamie termiņi no atslēgas nolasījuma: „Bremžu šķidrums (līdz 10.08.2026)”. */
-  dueDates: { component: string; dueDate: string }[];
+  /**
+   * CBS (Condition Based Service) servisa termiņi no atslēgas nolasījuma: „Bremžu šķidrums
+   * līdz 10.08.2026”, „Motoreļļa līdz 01.05.2027, atlikuši 13 000 km”. Tie ir NĀKOTNES
+   * termiņi un atlikušie km līdz apkopei - nekad ne odometra rādījumi.
+   */
+  dueDates: BmwDealerServiceDue[];
+};
+
+export type BmwDealerServiceDue = {
+  component: string;
+  /** DD.MM.YYYY vai "" (komponentei ir tikai atlikušais attālums). */
+  dueDate: string;
+  /** Atlikušie km līdz apkopei (cipari) vai "". */
+  remainingKm?: string;
 };
 
 export type BmwDealerReportParse = {
@@ -237,11 +249,12 @@ export function bmwComponentLabelLv(raw: string): string {
 const KEY_READ_HEAD_RE = /^(\d{2}\/\d{2}\/\d{4})\s*(.*)$/;
 /** Termiņa datums atsevišķā rindā („01/06/2024-” / „01/06/2024-11185 mi”) — tas nav jauns nolasījums. */
 const KEY_READ_DUE_ONLY_RE = /^\d{2}\/\d{2}\/\d{4}\s*-?\s*(?:[\d.,]+\s*(?:mi|km)\s*)?$/i;
-const KEY_READ_COMPONENT_RE = /^(.+?)(Not due|Due soon|Overdue|-)?\s*(\d{2}\/\d{2}\/\d{4})?\s*-?\s*$/;
 /** Aiz katra nolasījuma seko tabulas galva — pēc tās atpazīstam arī izdrukas, kur ir tikai jūdzes. */
 const COMPONENT_TABLE_HEAD_RE = /^Icon\s*Component/i;
-/** „…01/05/2025-11185 mi” → nogriež atlikuma kolonnu, lai paliek tikai termiņa datums. */
-const REMAINING_DISTANCE_TAIL_RE = /\s*-?[\d.,]+\s*(?:mi|km)\s*$/i;
+const CBS_STATUS_RE = /(Not due|Due soon|Overdue|Nicht fällig|Überfällig|Fällig)/i;
+const SLASH_DATE_RE = /(\d{2})\/(\d{2})\/(\d{4})/;
+/** Atlikušais attālums rindas beigās: „8,078 mi / 13,000 km”, „-11185 mi”, „4,500 km”. */
+const REMAINING_TAIL_RE = /(-?)\s*((?:[\d.,]+\s*mi\s*\/\s*)?[\d.,]+\s*(?:mi|km))\s*$/i;
 
 function dealerFromKeyReadRest(rest: string): string {
   const stripped = normalizeSpace(rest)
@@ -252,12 +265,83 @@ function dealerFromKeyReadRest(rest: string): string {
   return looksLikeDealerName(stripped) ? stripped.slice(0, 200) : "";
 }
 
-function parseKeyReadHistory(lines: string[]): BmwDealerKeyRead[] {
+/** „DD/MM/YYYY” → UTC ms; nederīgs datums → NaN. */
+function slashDateMs(raw: string): number {
+  const m = raw.match(SLASH_DATE_RE);
+  if (!m) return Number.NaN;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return Number.NaN;
+  return Date.UTC(year, month - 1, day);
+}
+
+/**
+ * Nolasījums nevar būt nākotnē: izdrukas datums ≤ šodiena (+1 diena laika joslām).
+ * Nākotnes datums Key Read sadaļā vienmēr ir CBS termiņš („Due Date”), ne rādījums.
+ */
+function isFutureSlashDate(raw: string, now: Date): boolean {
+  const ms = slashDateMs(raw);
+  return Number.isFinite(ms) && ms > now.getTime() + 24 * 60 * 60 * 1000;
+}
+
+
+/**
+ * Viena CBS tabulas rinda (pēc salīmēšanas): komponente + statuss + termiņš + atlikums.
+ * Izdrukā šīs daļas bieži ir atsevišķās rindās („Engine oilNot due” → „01/05/20278,078 mi / 13,000 km”).
+ */
+function splitCbsRow(line: string): { component: string; dueDate: string; remainingKm: string } {
+  let rest = normalizeSpace(line);
+  let dueDate = "";
+  let remainingKm = "";
+
+  const date = rest.match(SLASH_DATE_RE);
+  let afterDate = "";
+  if (date && date.index !== undefined) {
+    dueDate = date[0];
+    afterDate = rest.slice(date.index + date[0].length);
+    rest = rest.slice(0, date.index);
+  }
+  // Atlikums ir aiz termiņa (ja termiņš ir) vai rindas beigās (ja termiņa nav: „-2,796 mi / 4,500 km”).
+  const tailSource = dueDate ? afterDate : rest;
+  const tail = normalizeSpace(tailSource).match(REMAINING_TAIL_RE);
+  if (tail && tail.index !== undefined) {
+    // „-” pirms atlikuma ir tukšās termiņa kolonnas aizstājējs, ne mīnuss.
+    remainingKm = bmwOdometerToKm(tail[2] ?? "");
+    if (!dueDate) rest = normalizeSpace(tailSource).slice(0, tail.index);
+  }
+
+  const component = normalizeSpace(rest.replace(new RegExp(`${CBS_STATUS_RE.source}\\s*$`, "i"), ""))
+    .replace(/[-–—\s]+$/, "")
+    .replace(new RegExp(`${CBS_STATUS_RE.source}\\s*$`, "i"), "")
+    .trim();
+  const named = component && /[A-Za-zÄÖÜäöüß]/.test(component) && !/^\d/.test(component) ? component : "";
+  return { component: named, dueDate: dueDate ? normalizeSlashDate(dueDate) : "", remainingKm };
+}
+
+function nextNonEmpty(lines: string[], from: number): string {
+  for (let j = from; j < lines.length; j++) {
+    const value = normalizeSpace(lines[j] ?? "");
+    if (value) return value;
+  }
+  return "";
+}
+
+function parseKeyReadHistory(lines: string[], now: Date): BmwDealerKeyRead[] {
   const start = lines.findIndex((l) => /^Key\s+Read\s+History$/i.test(normalizeSpace(l)));
   if (start < 0) return [];
 
   const out: BmwDealerKeyRead[] = [];
   let current: BmwDealerKeyRead | null = null;
+  /** Pēdējā CBS komponente, kurai termiņš / atlikums var būt nākamajā rindā. */
+  let pending: BmwDealerServiceDue | null = null;
+
+  const pushDue = (due: BmwDealerServiceDue) => {
+    if (!current) return;
+    if (!due.dueDate && !due.remainingKm) return;
+    if (current.dueDates.some((d) => d.component === due.component && d.dueDate === due.dueDate)) return;
+    current.dueDates.push(due);
+  };
 
   for (let i = start + 1; i < lines.length; i++) {
     const line = normalizeSpace(lines[i] ?? "");
@@ -266,36 +350,50 @@ function parseKeyReadHistory(lines: string[]): BmwDealerKeyRead[] {
     if (COMPONENT_TABLE_HEAD_RE.test(line)) continue;
 
     const head = line.match(KEY_READ_HEAD_RE);
-    if (head) {
-      // Termiņa datums nākamajā rindā pēc komponentes — nav jauns Key Read.
-      if (KEY_READ_DUE_ONLY_RE.test(line)) continue;
-      const parsed = keyReadOdometerAndRest(head[2] ?? "", {
-        allowMilesOnly: COMPONENT_TABLE_HEAD_RE.test(normalizeSpace(lines[i + 1] ?? "")),
-      });
-      if (parsed.odometer) {
+    if (head && !KEY_READ_DUE_ONLY_RE.test(line) && !isFutureSlashDate(head[1] ?? "", now)) {
+      const tableFollows = COMPONENT_TABLE_HEAD_RE.test(nextNonEmpty(lines, i + 1));
+      const parsed = keyReadOdometerAndRest(head[2] ?? "", { allowMilesOnly: tableFollows });
+      const dealer = parsed.odometer ? dealerFromKeyReadRest(parsed.rest) : "";
+      // Jauns nolasījums: aiz tā seko komponentu tabulas galva, galvenē ir dīleris, vai tas ir
+      // pirmais ieraksts sadaļā. Datums + „8,078 mi / 13,000 km” TABULAS IEKŠIENĒ ir CBS termiņš
+      // ar atlikušo attālumu līdz apkopei — nekad ne odometrs (BMW E91 izdruka, 02.12.2026).
+      const isRead = Boolean(parsed.odometer) && (tableFollows || Boolean(dealer) || !current);
+      if (isRead) {
         current = {
           date: normalizeSlashDate(head[1] ?? ""),
           odometer: parsed.odometer,
-          dealer: dealerFromKeyReadRest(parsed.rest),
+          dealer,
           dueDates: [],
         };
         out.push(current);
+        pending = null;
         continue;
       }
     }
     if (!current) continue;
 
-    // Kolonna „Remaining Distance” („-11185 mi”) nav daļa no termiņa rindas.
-    const row = line.replace(REMAINING_DISTANCE_TAIL_RE, "");
-    const comp = row.match(KEY_READ_COMPONENT_RE);
-    if (!comp) continue;
-    // Izdrukā statuss un termiņš mēdz būt nākamajā rindā („Brake FluidNot due” + „30/07/2026-”).
-    const nextLine = normalizeSpace(lines[i + 1] ?? "").replace(REMAINING_DISTANCE_TAIL_RE, "");
-    const dueDate = comp[3] || (nextLine.match(/^(\d{2}\/\d{2}\/\d{4})\s*-?$/)?.[1] ?? "");
-    if (!dueDate) continue;
-    const component = normalizeSpace((comp[1] ?? "").replace(/(Not due|Due soon|Overdue)\s*$/i, ""));
-    if (!component || /^\d/.test(component)) continue;
-    current.dueDates.push({ component: bmwComponentLabelLv(component), dueDate: normalizeSlashDate(dueDate) });
+    const row = splitCbsRow(line);
+    if (row.component) {
+      pending = {
+        component: bmwComponentLabelLv(row.component),
+        dueDate: row.dueDate,
+        ...(row.remainingKm ? { remainingKm: row.remainingKm } : {}),
+      };
+      if (row.dueDate || row.remainingKm) {
+        pushDue(pending);
+        pending = null;
+      }
+      continue;
+    }
+    // Termiņš / atlikums nākamajā rindā pēc komponentes.
+    if (pending && (row.dueDate || row.remainingKm)) {
+      pushDue({
+        component: pending.component,
+        dueDate: row.dueDate,
+        ...(row.remainingKm ? { remainingKm: row.remainingKm } : {}),
+      });
+      pending = null;
+    }
   }
 
   return out.filter((r) => r.date && r.odometer);
@@ -440,7 +538,11 @@ function parseVisitSection(rawLines: string[], heading: RegExp): BmwDealerVisit[
   return out.filter((v) => v.date);
 }
 
-export function parseBmwDealerReport(rawText: string): BmwDealerReportParse {
+export function parseBmwDealerReport(
+  rawText: string,
+  opts?: { now?: Date },
+): BmwDealerReportParse {
+  const now = opts?.now ?? new Date();
   const text = sanitizePdfTextForParsing(rawText);
   const lines = text.split(/\r?\n/);
 
@@ -456,7 +558,7 @@ export function parseBmwDealerReport(rawText: string): BmwDealerReportParse {
   return {
     vehicleInfo,
     equipment: parseEquipment(lines),
-    keyReads: parseKeyReadHistory(lines),
+    keyReads: parseKeyReadHistory(lines, now),
     visits: mergeVisits([...serviceVisits, ...repairVisits]),
     serviceHistoryEmpty: /No\s+service\s+history\s+found/i.test(text),
   };
