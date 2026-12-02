@@ -39,6 +39,8 @@ export type CtrVisit = {
   kind: "operation" | "service" | "repair";
   /** Servisa punkts, ja izdrukā norādīts (BMW Repair History, VW grupas servisa grāmata). */
   location?: string;
+  /** Dīlera pasūtījuma nr. (BMW Repair History «Order: 127939-00|1120130» -> «127939-00»). */
+  orderNo?: string;
   /** VW grupas kopsavilkuma tabulas rinda - ja tai dienai ir arī atsevišķs vizītes PDF, paliek tikai tas. */
   overview?: boolean;
 };
@@ -479,7 +481,6 @@ function parseBmw(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
       for (const cell of row.cells) {
         const h = headerRow.cells.reduce((b, c) => (Math.abs(c.x - cell.x) < Math.abs(b.x - cell.x) ? c : b), headerRow.cells[0]);
         if (Math.abs(h.x - cell.x) > 40) continue;
-        if (/ENGINE NUMBER/i.test(h.text)) continue;
         const value = h.text === "VIN" ? cell.text.replace(/\s+/g, "") : tidyCtrText(cell.text);
         doc.vehicleInfo.push({ label: h.text, value });
         if (h.text === "VIN" && VIN_RE.test(value)) doc.vin = value.match(VIN_RE)![1];
@@ -519,6 +520,7 @@ function parseBmw(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
       const km = kmFromMileageCell(row.cells[1]?.text ?? "");
       const rest = row.cells.slice(2).map((c) => tidyCtrText(c.text));
       const location = rest.find((t) => !/^(Dealer ID|Order)\s*:/i.test(t)) ?? "";
+      const orderNo = rest.map((t) => t.match(/\bOrder\s*:\s*([^|\s]+)/i)?.[1] ?? "").find(Boolean) ?? "";
       currentVisit = {
         date: dmy,
         km,
@@ -529,6 +531,7 @@ function parseBmw(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
         coverage: null,
         kind: section === "repair" ? "repair" : "service",
         ...(location ? { location: location.slice(0, 200) } : {}),
+        ...(orderNo ? { orderNo: orderNo.slice(0, 40) } : {}),
       };
       doc.visits.push(currentVisit);
       partCols = null;
@@ -854,9 +857,8 @@ function coverageLine(c: CtrCoverage | null): string {
 /** Vienas vizītes darbu teksts (rindām «Servisa un remontu vēsture»). Oriģinālais apraksts paliek - tulko AI. */
 export function ctrVisitWorksText(v: CtrVisit): string {
   const lines: string[] = [];
-  if (v.kind === "repair" && v.parts.length > 0 && v.labour.length === 0) {
-    lines.push("Remonta pasūtījums - izmantotās rezerves daļas:");
-  }
+  // «Remonts:» ir kategorijas rinda - admin darbu kārtošanā paliek pirmā (`workSortRank` 0).
+  if (v.kind === "repair" && v.parts.length > 0 && v.labour.length === 0) lines.push("Remonts:");
   for (const t of v.titles) {
     const s = t.replace(/\s+/g, " ").trim();
     // «CLIENT AU COMPTANT 19.07.2018 (A)» ir apmaksas veids, ne darbs.
@@ -877,6 +879,7 @@ export function ctrVisitWorksText(v: CtrVisit): string {
   }
   const cov = coverageLine(v.coverage);
   if (cov) lines.push(cov);
+  if (v.orderNo) lines.push(`Dīlera pasūtījums Nr. ${v.orderNo}`);
   return lines.join("\n");
 }
 
@@ -904,18 +907,179 @@ export function ctrServiceWorkRows(c: CtrCombined, location: string): CtrService
     if (!prev.works.includes(text)) prev.works.push(text);
     byDate.set(v.date, prev);
   }
-  return [...byDate.entries()]
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .map(([date, g]) => ({
-      date: dmyFromIso(date),
-      odometer: g.km != null ? String(Math.round(g.km)) : "",
-      location: g.location || location,
-      works: g.works.join("\n"),
-    }));
+  const rows = [...byDate.entries()].map(([date, g]) => ({
+    iso: date,
+    date: dmyFromIso(date),
+    odometer: g.km != null ? String(Math.round(g.km)) : "",
+    location: g.location || location,
+    works: g.works.join("\n"),
+  }));
+  // BMW atslēgas nolasījumi (CBS) - atsevišķa rinda «Key Read History», ja tajā dienā ar to pašu km nav vizītes
+  // (tā pati konvencija kā dīlera PDF importā `lib/dealer-report-extract.ts`).
+  for (const cb of c.docs.flatMap((d) => d.cbs)) {
+    const km = String(Math.round(cb.km));
+    if (rows.some((r) => r.iso === cb.date && r.odometer === km)) continue;
+    rows.push({ iso: cb.date, date: dmyFromIso(cb.date), odometer: km, location: "", works: KEY_READ_WORKS });
+  }
+  return rows
+    .sort((a, b) => b.iso.localeCompare(a.iso) || Number(b.odometer || 0) - Number(a.odometer || 0))
+    .map(({ iso: _iso, ...r }) => r);
+}
+
+const KEY_READ_WORKS = "Key Read History";
+
+const COUNTRY_LV: Array<{ re: RegExp; lv: string }> = [
+  { re: /\b(Germany|Deutschland)$/i, lv: "Vācija" },
+  { re: /\b(Austria|Österreich)$/i, lv: "Austrija" },
+  { re: /\b(Netherlands|Nederland)$/i, lv: "Nīderlande" },
+  { re: /\b(Belgium|Belgique|België)$/i, lv: "Beļģija" },
+  { re: /\b(France)$/i, lv: "Francija" },
+  { re: /\b(Czech Republic|Czechia)$/i, lv: "Čehija" },
+  { re: /\b(Poland|Polska)$/i, lv: "Polija" },
+  { re: /\b(Latvia|Latvija)$/i, lv: "Latvija" },
+  { re: /\b(Lithuania|Lietuva)$/i, lv: "Lietuva" },
+  { re: /\b(Estonia|Eesti)$/i, lv: "Igaunija" },
+  { re: /\b(Sweden|Sverige)$/i, lv: "Zviedrija" },
+  { re: /\b(Denmark|Danmark)$/i, lv: "Dānija" },
+  { re: /\b(Italy|Italia)$/i, lv: "Itālija" },
+  { re: /\b(Spain|España)$/i, lv: "Spānija" },
+  { re: /\b(Switzerland|Schweiz)$/i, lv: "Šveice" },
+  { re: /\b(United Kingdom)$/i, lv: "Apvienotā Karaliste" },
+];
+
+/** Valsts tikai, ja dīlera adresē tā ir tieši nosaukta (VW grupa: «…, Schierling, Germany»). */
+export function ctrCountryFromLocation(location: string | undefined): string {
+  const t = (location ?? "").trim();
+  return COUNTRY_LV.find((c) => c.re.test(t))?.lv ?? "";
 }
 
 export function ctrServiceHistoryRows(c: CtrCombined): CtrServiceHistoryRow[] {
-  return c.mileage.map((m) => ({ date: dmyFromIso(m.date), odometer: String(Math.round(m.km)), country: "" }));
+  return c.mileage.map((m) => {
+    const visit = c.visits.find((v) => v.date === m.date && v.km === m.km && v.location);
+    return { date: dmyFromIso(m.date), odometer: String(Math.round(m.km)), country: ctrCountryFromLocation(visit?.location) };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Dīlera specifikācija (`auto_records.outvinReport.vehicleInfo`) un CBS termiņi */
+
+const SPEC_KEYS: Array<{ re: RegExp; key: string }> = [
+  { re: /^MODEL SERIES$/i, key: "modelSeries" },
+  { re: /^(VIN)$/i, key: "vinCode" },
+  { re: /^VEHICLE TYPE$/i, key: "vehicleType" },
+  { re: /^TRANSMISSION$/i, key: "transmission" },
+  { re: /^STEERING$/i, key: "steeringSide" },
+  { re: /^(ENGINE|Dzinēja kods)$/i, key: "engineCode" },
+  { re: /^ENGINE NUMBER$/i, key: "engineNumber" },
+  { re: /^BODY$/i, key: "body" },
+  { re: /^DRIVE$/i, key: "drive" },
+  { re: /^POWER$/i, key: "power" },
+  { re: /^INTEGRATION LEVEL$/i, key: "integrationLevel" },
+  { re: /^CURRENT I LEVEL$/i, key: "currentILevel" },
+  { re: /^DEVELOPMENT CODE$/i, key: "developmentCode" },
+  { re: /^MODEL CODE$/i, key: "modelCode" },
+  { re: /^PRODUCTION DATE$/i, key: "productionDate" },
+  { re: /^FIRST REGISTRATION$/i, key: "firstRegistration" },
+  { re: /^WARRANTY START DATE$/i, key: "warrantyStartDate" },
+  { re: /^COUNTRY\/REGION$/i, key: "countryRegion" },
+  { re: /^COLOUR$/i, key: "color" },
+  { re: /^COLOUR CODE$/i, key: "colorCode" },
+  { re: /^UPHOLSTERY$/i, key: "interior" },
+  { re: /^UPHOLSTERY CODE$/i, key: "interiorCode" },
+  { re: /^Modelis$/i, key: "model" },
+  { re: /^Ātrumkārbas kods$/i, key: "transmission" },
+];
+
+function specDate(v: string): string {
+  const m = v.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/) ?? null;
+  if (m) return `${m[1]}.${m[2]}.${m[3]}`;
+  const iso = v.trim().match(ISO_DATE_RE);
+  return iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : v.trim();
+}
+
+/** PDF auto dati -> dīlera specifikācijas lauki (`OutvinVehicleInfo` atslēgas). Tikai tas, kas izdrukā ir. */
+export function ctrSpecFields(c: CtrCombined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const d of c.docs) {
+    for (const i of d.vehicleInfo) {
+      const key = SPEC_KEYS.find((k) => k.re.test(i.label.trim()))?.key;
+      const value = tidyCtrText(i.value);
+      if (!key || !value || value === "-" || out[key]) continue;
+      out[key] = /Date|Registration/i.test(key) ? specDate(value) : value;
+    }
+  }
+  if (c.vin && !out.vinCode) out.vinCode = c.vin;
+  if (!out.model && c.vehicleLine) out.model = c.vehicleLine;
+  return out;
+}
+
+const CBS_LV: Array<{ re: RegExp; lv: string }> = [
+  { re: /^Standard scope/i, lv: "Standarta apkopes apjoms" },
+  { re: /^Brake Fluid/i, lv: "Bremžu šķidrums" },
+  { re: /^Rear brake/i, lv: "Aizmugurējās bremzes" },
+  { re: /^Front brake/i, lv: "Priekšējās bremzes" },
+  { re: /^Engine oil/i, lv: "Motoreļļa" },
+  { re: /^Vehicle check/i, lv: "Transportlīdzekļa pārbaude" },
+  { re: /^Statutory (vehicle )?inspection/i, lv: "Valsts tehniskā apskate" },
+  { re: /^Statutory emissions/i, lv: "Izmešu pārbaude" },
+  { re: /^Fuel filter/i, lv: "Degvielas filtrs" },
+  { re: /^Air filter/i, lv: "Gaisa filtrs" },
+  { re: /^Microfilter/i, lv: "Salona mikrofiltrs" },
+  { re: /^Spark plugs?/i, lv: "Aizdedzes sveces" },
+  { re: /^Coolant/i, lv: "Dzesēšanas šķidrums" },
+];
+
+/** CBS rinda «Engine oil - Not due - 01/05/2027 - 8,078 mi / 13,000 km» -> «Motoreļļa - termiņš 01.05.2027, atlikuši 13 000 km». */
+export function ctrCbsLineLv(line: string): string | null {
+  const parts = line.split(" - ").map((p) => p.trim());
+  const name = parts[0] ?? "";
+  const lv = CBS_LV.find((x) => x.re.test(name))?.lv ?? name;
+  const due = parts.slice(1).find((p) => /^\d{2}\/\d{2}\/\d{4}$/.test(p));
+  const km = parts.slice(1).map((p) => kmFromMileageCell(p)).find((n) => n != null);
+  const bits = [due ? `termiņš ${specDate(due)}` : "", km != null ? `atlikuši ${fmtKm(km)} km` : ""].filter(Boolean);
+  return bits.length ? `${lv} - ${bits.join(", ")}` : null;
+}
+
+/** Rūpnīcas aprīkojums (BMW «Specifications & Options») -> dīlera specifikācijas komplektācija. */
+export function ctrEquipment(c: CtrCombined): Array<{ code: string; description: string }> {
+  const seen = new Set<string>();
+  const out: Array<{ code: string; description: string }> = [];
+  for (const o of c.docs.flatMap((d) => d.options)) {
+    if (seen.has(o.code)) continue;
+    seen.add(o.code);
+    out.push({ code: o.code, description: o.desc });
+  }
+  return out;
+}
+
+/** Fakti laukam «Servisa vēsture» (tikai, ja tas tukšs): spec. kopsavilkums, remonti, atslēgas nolasījumi + CBS termiņi. */
+export function ctrServiceHistoryNotes(c: CtrCombined): string {
+  const lines: string[] = [];
+  const spec = ctrSpecFields(c);
+  const head = [c.vehicleLine, c.vin ? `VIN ${c.vin}` : ""].filter(Boolean).join(", ");
+  if (head) lines.push(`Oficiālā dīlera dati: ${head}.`);
+  const build = [
+    spec.productionDate ? `ražots ${spec.productionDate}` : "",
+    spec.firstRegistration ? `pirmā reģistrācija ${spec.firstRegistration}` : "",
+    spec.warrantyStartDate ? `garantija no ${spec.warrantyStartDate}` : "",
+  ].filter(Boolean);
+  if (build.length) lines.push(`${build.join(" · ")}.`);
+  const visits = [...c.visits].sort((a, b) => a.date.localeCompare(b.date));
+  if (visits.length) {
+    const f = visits[0];
+    const l = visits[visits.length - 1];
+    const km = (v: CtrVisit) => (v.km != null ? ` (${fmtKm(v.km)} km)` : "");
+    lines.push(`Dīlera ieraksti: ${visits.length} - no ${dmyFromIso(f.date)}${km(f)} līdz ${dmyFromIso(l.date)}${km(l)}.`);
+  }
+  const cbs = c.docs.flatMap((d) => d.cbs);
+  if (cbs.length) {
+    lines.push(`Atslēgas nolasījumi: ${cbs.map((r) => `${dmyFromIso(r.date)} (${fmtKm(r.km)} km)`).join("; ")}.`);
+    for (const r of cbs) {
+      const items = r.lines.map(ctrCbsLineLv).filter((x): x is string => Boolean(x));
+      if (items.length) lines.push(`Servisa termiņi pēc nolasījuma ${dmyFromIso(r.date)} (${fmtKm(r.km)} km): ${items.join("; ")}.`);
+    }
+  }
+  return lines.join("\n").slice(0, 8000);
 }
 
 /** Dīlera nosaukums vietas kolonnai (bez avota nosaukuma). */

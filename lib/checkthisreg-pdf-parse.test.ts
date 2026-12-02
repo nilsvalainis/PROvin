@@ -5,7 +5,10 @@ import {
   ctrAiContext,
   ctrRawText,
   ctrServiceHistoryRows,
+  ctrEquipment,
+  ctrServiceHistoryNotes,
   ctrServiceWorkRows,
+  ctrSpecFields,
   groupCtrPdfRows,
   parseCtrPdfItems,
   type CtrPdfTextItem,
@@ -190,7 +193,7 @@ describe("parseCtrPdfItems - BMW vehicle history", () => {
     const doc = parseCtrPdfItems("BMW - X.pdf", bmwHistory());
     expect(doc.format).toBe("bmw_vehicle_history");
     expect(doc.vin).toBe(BMW_VIN);
-    expect(doc.vehicleInfo.some((i) => /ENGINE NUMBER/.test(i.label))).toBe(false);
+    expect(doc.vehicleInfo).toContainEqual({ label: "ENGINE NUMBER", value: "99999999" });
     expect(doc.oilInterval).toEqual({ months: 24, km: 30000 });
     expect(doc.mileage).toContainEqual({ date: "2022-11-09", km: 140735 });
     expect(doc.cbs[0].lines[0]).toContain("Engine oil");
@@ -198,10 +201,18 @@ describe("parseCtrPdfItems - BMW vehicle history", () => {
     const out = ctrServiceWorkRows(c, "BMW dīleris");
     expect(out.map((r) => [r.date, r.odometer, r.location])).toEqual([
       ["11.11.2025", "140740", "BMW dīleris"],
+      ["09.11.2022", "140735", ""],
       ["21.07.2014", "37274", "Autohaus Test GmbH, Teststadt"],
     ]);
-    expect(out[0].works).toContain("O-ring (11000000001)");
-    expect(out[1].works).toContain("Ignition coil x6 (12000000002)");
+    expect(out[0].works.split("\n")).toEqual(["Remonts:", "O-ring (11000000001)", "Dīlera pasūtījums Nr. 000000"]);
+    expect(out[1].works).toBe("Key Read History");
+    expect(out[2].works).toContain("Ignition coil x6 (12000000002)");
+    const spec = ctrSpecFields(c);
+    expect(spec).toMatchObject({ modelSeries: "F 11", vinCode: BMW_VIN, engineCode: "N 53", engineNumber: "99999999", body: "TOU", steeringSide: "LL" });
+    expect(ctrEquipment(c)).toContainEqual({ code: "0205", description: "Automatic transmission" });
+    const notes = ctrServiceHistoryNotes(c);
+    expect(notes).toContain("Atslēgas nolasījumi: 09.11.2022 (140 735 km)");
+    expect(notes).toContain("Motoreļļa - termiņš 26.12.2023");
     const raw = ctrRawText(c, { make: "BMW", receivedDmy: "27.11.2026" });
     expect(raw).toContain("Servisa statusi 2022-11-09");
     // Klienta tekstos avota nosaukums netiek rakstīts.
@@ -300,7 +311,10 @@ describe("CheckThisReg VW grupas servisa grāmata", () => {
       location: "Autohaus Test GmbH & Co. KG, Testdorf, Germany",
       works: "Inspection with oil change\nDust and pollen filter\nGearbox oil\nBrake fluid service",
     });
-    expect(ctrServiceHistoryRows(c).map((r) => r.date)).toEqual(["20.10.2025", "07.08.2023"]);
+    expect(ctrServiceHistoryRows(c).map((r) => [r.date, r.country])).toEqual([
+      ["20.10.2025", "Vācija"],
+      ["07.08.2023", "Vācija"],
+    ]);
     expect(c.unknownDocs).toEqual([]);
     expect(ctrAiContext(c, { make: "Skoda", receivedDmy: "02.12.2026" }).match(/Modelis: KODIAQ TEST 2.0/g)).toHaveLength(1);
   });
