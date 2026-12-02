@@ -1,16 +1,13 @@
 /**
- * Dīlera datu piekrišana pirms apmaksas un prognoze konkrētam auto (Nila «A» 02.12.2026):
+ * Dīlera datu piekrišana pirms apmaksas (Nila «A» 02.12.2026):
  * klienti sūdzas par maz ierakstiem un prasa naudu, lai gan atmaksa ir tikai tad, ja ierakstu nav vispār.
  *
- * 1. Obligāts ķeksis pirms apmaksas (mājas lapas pasūtījuma kartīte + MINI -> dīlera dati piepirkums).
- *    Serveris pārbauda `dealerConsent=1` un ieraksta Stripe metadata `dealer_consent=v1` + laiku.
- * 2. Īsa prognozes rinda pēc VIN (marka + gads) - no `dealerCheckoutPrecheck`.
+ * Obligāts ķeksis pirms apmaksas (mājas lapas pasūtījuma kartīte + MINI -> dīlera dati piepirkums).
+ * Serveris pārbauda `dealerConsent=1` un ieraksta Stripe metadata `dealer_consent=v1` + laiku.
  *
  * B2B partneriem (/api/partner/orders) ķeksis netiek prasīts.
  * Tīrs modulis (bez server-only): lieto mājas lapa, piepirkuma lapa un serveris.
  */
-import type { DealerCheckoutPrecheck } from "@/lib/dealer-data-availability";
-
 type Lang = "lv" | "en" | "de" | "ru";
 
 function langOf(locale: string | null | undefined): Lang {
@@ -62,58 +59,4 @@ export function isDealerConsentGiven(raw: unknown): boolean {
 /** Pierādījums Stripe sesijas metadata (strīda gadījumam). */
 export function dealerConsentStripeMetadata(now = new Date()): Record<string, string> {
   return { dealer_consent: DEALER_CONSENT_VERSION, dealer_consent_at: now.toISOString() };
-}
-
-/* ---------------- Prognoze konkrētam auto ---------------- */
-
-export type DealerForecastTone = "good" | "medium" | "low" | "campaign";
-
-const FORECAST_TEXT: Record<Lang, Record<DealerForecastTone, (withYear: boolean) => string>> = {
-  lv: {
-    good: (y) => `${y ? "Šai markai un gadam" : "Šai markai"} parasti ir plaša dīlera servisa vēsture.`,
-    medium: (y) => `${y ? "Šai markai un gadam" : "Šai markai"} dīlera ieraksti parasti ir, bet ne vienmēr par visiem gadiem.`,
-    low: (y) => `${y ? "Šai markai un gadam" : "Šai markai"} dīlera ierakstu parasti ir maz, bieži tikai garantijas laikā.`,
-    campaign: () => "Šai markai parasti ir tikai garantijas un atsaukumu kampaņu ieraksti.",
-  },
-  en: {
-    good: (y) => `${y ? "For this make and year" : "For this make"} there is usually an extensive dealer service history.`,
-    medium: (y) => `${y ? "For this make and year" : "For this make"} dealer records are usually available, but not always for every year.`,
-    low: (y) => `${y ? "For this make and year" : "For this make"} there are usually few dealer records, often only from the warranty period.`,
-    campaign: () => "For this make there are usually only warranty and recall campaign records.",
-  },
-  de: {
-    good: (y) => `${y ? "Für diese Marke und dieses Baujahr" : "Für diese Marke"} gibt es meist eine umfangreiche Händler-Servicehistorie.`,
-    medium: (y) => `${y ? "Für diese Marke und dieses Baujahr" : "Für diese Marke"} gibt es meist Händlereinträge, aber nicht immer für alle Jahre.`,
-    low: (y) => `${y ? "Für diese Marke und dieses Baujahr" : "Für diese Marke"} gibt es meist wenige Händlereinträge, oft nur aus der Garantiezeit.`,
-    campaign: () => "Für diese Marke gibt es meist nur Garantie- und Rückrufeinträge.",
-  },
-  ru: {
-    good: (y) => `${y ? "Для этой марки и года" : "Для этой марки"} обычно есть подробная сервисная история дилера.`,
-    medium: (y) => `${y ? "Для этой марки и года" : "Для этой марки"} записи дилера обычно есть, но не всегда за все годы.`,
-    low: (y) => `${y ? "Для этой марки и года" : "Для этой марки"} записей дилера обычно мало, часто только за гарантийный период.`,
-    campaign: () => "Для этой марки обычно есть только записи по гарантии и отзывным кампаниям.",
-  },
-};
-
-export type DealerForecastClientLine = { tone: DealerForecastTone; text: string };
-
-/**
- * Īsa prognozes rinda klientam pēc VIN (bez procentiem un avotiem). Nav datu / «nav zināms» /
- * marka nav pieejama (Volvo - to rāda bloķējošais paziņojums) -> null (neko nerāda).
- */
-export function dealerForecastClientLine(
-  precheck: DealerCheckoutPrecheck | null | undefined,
-  locale?: string | null,
-): DealerForecastClientLine | null {
-  if (!precheck || precheck.kind === "unavailable" || !precheck.make) return null;
-  const fc = precheck.forecast;
-  const withYear = fc?.scope === "year";
-  let tone: DealerForecastTone | null = null;
-  if ((precheck.kind === "weak" && precheck.reason === "campaign_only") || fc?.level === "tikai kampaņas") tone = "campaign";
-  else if (fc?.level === "zema") tone = "low";
-  else if (precheck.kind === "weak" && precheck.reason === "weak_make") tone = "low";
-  else if (fc?.level === "vidēja") tone = "medium";
-  else if (fc?.level === "augsta") tone = "good";
-  if (!tone) return null;
-  return { tone, text: FORECAST_TEXT[langOf(locale)][tone](withYear) };
 }

@@ -89,15 +89,4 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => 
     );
     expect(blocked).not.toContain("data-dealer-consent");
   });
-
-  it("info prognozes rinda (laba marka) rādās mierīgi", () => {
-    const html = renderHtml(
-      React.createElement(HeroOrderCardV6, {
-        ...base,
-        activeId: "dealer",
-        dealerNotice: { kind: "info", text: "Šai markai parasti ir plaša dīlera servisa vēsture." },
-      }),
-    );
-    expect(html).toContain('data-dealer-notice="info"');
-  });
 });

@@ -37,7 +37,7 @@ import {
   dealerUnavailableClientText,
   dealerWeakCoverageClientText,
 } from "@/lib/dealer-data-availability";
-import { dealerConsentRequiredText, dealerConsentText, dealerForecastClientLine } from "@/lib/dealer-data-consent";
+import { dealerConsentRequiredText, dealerConsentText } from "@/lib/dealer-data-consent";
 
 /**
  * `useSearchParams` atsevišķā Suspense bērnā: citādi statiskajā renderā viss hero (ar H1 un
@@ -157,10 +157,8 @@ export function ProvinPricingHero({
         switchLabel: dealerSwitchToAuditLabel(locale),
       };
     }
-    /** Nils 02.12 («A»): prognozes rinda markai/gadam; vājiem - tā aizstāj vispārīgo brīdinājumu. */
-    const line = dealerForecastClientLine(dealerPrecheck, locale);
-    if (dealerPrecheck.kind === "weak") return { kind: "weak" as const, text: line?.text ?? dealerWeakCoverageClientText(locale) };
-    return line ? { kind: "info" as const, text: line.text } : null;
+    if (dealerPrecheck.kind === "weak") return { kind: "weak" as const, text: dealerWeakCoverageClientText(locale) };
+    return null;
   }, [dealerPrecheck, locale]);
   /** Obligāta piekrišana pirms dīlera datu apmaksas (Nils 02.12, «A»). */
   const [dealerConsentChecked, setDealerConsentChecked] = useState(false);

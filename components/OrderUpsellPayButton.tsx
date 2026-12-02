@@ -27,7 +27,7 @@ export function OrderUpsellPayButton({
       {requireDealerConsent ? (
         <label
           data-dealer-consent
-          className={`mb-4 flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm leading-relaxed text-neutral-700 ${consent ? "border-emerald-400" : "border-neutral-300"}`}
+          className={`mb-4 flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm leading-relaxed text-neutral-700 ${consent ? "border-neutral-400" : "border-neutral-300"}`}
         >
           <input
             type="checkbox"
