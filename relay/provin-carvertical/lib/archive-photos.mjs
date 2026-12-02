@@ -266,6 +266,31 @@ export function domPhotoShapesSummary(items, max = 12) {
     );
 }
 
+/**
+ * Kuru no virsrakstiem ar «arhīva fotogrāfijas» ņemt par sadaļas sākumu (atskaites v2 izkārtojums, dzīvi 27.-30.11).
+ * Lapas augšā ir navigācijas kartīte «Arhīva fotogrāfijas · Ierakstu skaits: N» (saite), īstā sadaļa ir zemāk -
+ * «Transportlīdzekļa arhīva fotogrāfijas». Agrāk ņēma pirmo (kartīti) un nevienu foto neatrada.
+ * @param {{text?: string, inNav?: boolean}[]} heads virsraksti dokumenta secībā (tikai tie, kas atbilst arhīva foto)
+ * @returns {number} indekss vai -1
+ */
+export function pickArchiveSectionHeadIndex(heads) {
+  const list = Array.isArray(heads) ? heads : [];
+  const usable = list
+    .map((h, i) => ({ i, text: String(h?.text ?? "").replace(/\s+/g, " ").trim(), inNav: h?.inNav === true }))
+    .filter((h) => !h.inNav);
+  const full = usable.find((h) => /transportl[iī]dzek[lļ]a\s+arh[iī]va\s+fotogr|vehicle\s+archive\s+photo/i.test(h.text));
+  if (full) return full.i;
+  if (usable.length) return usable[usable.length - 1].i;
+  return list.length ? 0 : -1;
+}
+
+/** Vai DOM ieraksts ir īsta bilde (ne ikona .svg / data: vietturis) - sadaļas beigu noteikšanai. */
+export function isPhotoLikeDomItem(it) {
+  if (it?.type !== "img") return false;
+  const urls = [it.href, it.dataRemote, it.dataFull, it.dataSrc, it.src].filter((u) => typeof u === "string" && u);
+  return urls.some((u) => !u.startsWith("data:") && !/\.svg(\?|#|$)/i.test(u));
+}
+
 /** [{url, date}] -> [{date, urls}] secībā, vienāds datums -> viena grupa. */
 export function groupPhotoEntries(entries) {
   const groups = [];
