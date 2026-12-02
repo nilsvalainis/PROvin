@@ -286,3 +286,50 @@ export async function startSourceIngestJob(
     throw e;
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Pasūtījuma uzdevumi fonā (PDF parsēšana, CSDD, VIN SCAN bildes, AI komentāri) - Nils 02.12.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Sāk pasūtījuma uzdevumu serverī. `null` - fona darbi nav pieejami (izslēgti, nav krātuves, nav admina sesijas,
+ * tīkls) - izsaucējs izmanto veco ceļu. `existing: true` - tas pats uzdevums šim blokam/laukam jau notiek.
+ */
+export async function startOrderTaskJob(args: {
+  type: string;
+  sessionId: string;
+  label?: string;
+  input: Record<string, unknown>;
+}): Promise<{ job: BgJobView; existing: boolean } | null> {
+  if (!args.sessionId) return null;
+  let r: { res: Response; data: Record<string, unknown> };
+  try {
+    r = await postJobs({ op: "create", ...args });
+  } catch {
+    return null;
+  }
+  const { res, data } = r;
+  if (res.status === 503 || res.status === 404 || res.status === 401 || res.status === 403 || (res.status >= 500 && !data.error)) return null;
+  if (!res.ok || !data.job) throwForResponse(res, data);
+  const job = data.job as BgJobView;
+  trackBgJob({ sessionId: job.sessionId, id: job.id });
+  return { job, existing: data.existing === true };
+}
+
+/**
+ * Sāk un gaida (poga rāda «lasa…»). `"unavailable"` - vecais ceļš; `null` - komponents atvienots vai gaidīšana
+ * beidzās (darbs turpinās serverī, paziņojums stūrī to rāda); citādi - pabeigtais darbs.
+ */
+export async function runOrderTaskJob(
+  args: { type: string; sessionId: string; label?: string; input: Record<string, unknown> },
+  opts: { isAlive: () => boolean; intervalMs?: number },
+): Promise<"unavailable" | { job: BgJobView | null; existing: boolean }> {
+  const started = await startOrderTaskJob(args);
+  if (!started) return "unavailable";
+  if (!isBgJobActive(started.job.status)) {
+    notifyDraftUpdatedOnce(started.job);
+    return { job: started.job, existing: started.existing };
+  }
+  const job = await waitForBgJob({ sessionId: started.job.sessionId, id: started.job.id }, { isAlive: opts.isAlive, intervalMs: opts.intervalMs });
+  return { job, existing: started.existing };
+}

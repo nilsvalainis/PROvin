@@ -62,17 +62,21 @@ export function workspaceWithBlock<K extends SourceBlockKey>(
   return { ...base, sourceBlocks: { ...blocks, [key]: next } };
 }
 
-export async function writeOrderDraftBlockWith<K extends SourceBlockKey>(
+/**
+ * Vispārīgs serveris-raksta-melnrakstā (fona darbi): `mutate` saņem svaigu darba zonu un atgriež jauno
+ * (vai `null` - neko nemaina). Tā pati revīzijas pārbaude un konflikta atkārtošana kā blokam.
+ */
+export async function writeOrderDraftWorkspaceWith(
   deps: DraftBlockWriteDeps,
   sessionId: string,
-  key: K,
-  mutate: (current: WorkspaceSourceBlocks[K], blocks: WorkspaceSourceBlocks) => WorkspaceSourceBlocks[K] | null,
+  mutate: (workspace: OrderDraftWorkspaceBody) => OrderDraftWorkspaceBody | null,
   maxAttempts: number = DRAFT_BLOCK_WRITE_MAX_ATTEMPTS,
 ): Promise<DraftBlockWriteResult> {
   let lastError = "stale_revision";
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const cur = await deps.read(sessionId);
-    const nextWs = workspaceWithBlock(cur?.workspace ?? null, key, mutate);
+    const base = cur?.workspace ?? emptyOrderDraftWorkspace();
+    const nextWs = mutate({ ...base, sourceBlocks: mergeSourceBlocksWithDefaults(base.sourceBlocks) });
     if (!nextWs) return { ok: true, written: false, attempts: attempt };
     const res = await deps.patch(sessionId, nextWs, cur?.workspaceRevision ?? 0);
     if (res.ok) return { ok: true, written: true, workspaceRevision: res.workspaceRevision, attempts: attempt };
@@ -82,6 +86,16 @@ export async function writeOrderDraftBlockWith<K extends SourceBlockKey>(
     if (deps.sleep) await deps.sleep(150 * attempt + Math.floor(Math.random() * 150));
   }
   return { ok: false, error: lastError, attempts: maxAttempts };
+}
+
+export async function writeOrderDraftBlockWith<K extends SourceBlockKey>(
+  deps: DraftBlockWriteDeps,
+  sessionId: string,
+  key: K,
+  mutate: (current: WorkspaceSourceBlocks[K], blocks: WorkspaceSourceBlocks) => WorkspaceSourceBlocks[K] | null,
+  maxAttempts: number = DRAFT_BLOCK_WRITE_MAX_ATTEMPTS,
+): Promise<DraftBlockWriteResult> {
+  return writeOrderDraftWorkspaceWith(deps, sessionId, (ws) => workspaceWithBlock(ws, key, mutate), maxAttempts);
 }
 
 /**

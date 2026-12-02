@@ -14,6 +14,7 @@ import {
 import { REPORT_SEND_JOB_TYPE, type ReportSendJobInput } from "@/lib/admin-bg-jobs-report-send";
 import { ASV_INGEST_JOB_TYPE, ONEAUTO_INGEST_JOB_TYPE, SPECKR_INGEST_JOB_TYPE } from "@/lib/admin-bg-jobs-source-ingest";
 import { asvIngestHandler, oneautoIngestHandler, speckrIngestHandler } from "@/lib/admin-bg-jobs-source-ingest-server";
+import { ORDER_TASK_HANDLERS } from "@/lib/admin-bg-jobs-order-tasks-server";
 import { adminBgJobStore } from "@/lib/admin-bg-jobs-store";
 import { readClientReportSends } from "@/lib/client-report-sends";
 import { deleteNotifyBlobUrls } from "@/lib/email/notify-blob-attachments-fetch";
@@ -98,6 +99,7 @@ const HANDLERS: Record<string, ServerHandler> = {
   [ONEAUTO_INGEST_JOB_TYPE]: oneautoIngestHandler,
   [ASV_INGEST_JOB_TYPE]: asvIngestHandler,
   [SPECKR_INGEST_JOB_TYPE]: speckrIngestHandler,
+  ...ORDER_TASK_HANDLERS,
 };
 
 export function bgJobHandler(type: string): ServerHandler | null {

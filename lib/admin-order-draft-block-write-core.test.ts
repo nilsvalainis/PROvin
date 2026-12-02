@@ -4,6 +4,7 @@ import {
   preferServerBlocks,
   workspaceWithBlock,
   writeOrderDraftBlockWith,
+  writeOrderDraftWorkspaceWith,
   type DraftBlockWriteDeps,
 } from "@/lib/admin-order-draft-block-write-core";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
@@ -113,5 +114,42 @@ describe("preferServerBlocks", () => {
     const m = wsWithIriss("x");
     expect(preferServerBlocks(m, null, ["asv"])).toBe(m);
     expect(preferServerBlocks(m, m, [])).toBe(m);
+  });
+});
+
+describe("writeOrderDraftWorkspaceWith (fona darbi 3: teksta lauki + vairāki bloki)", () => {
+  it("konflikts (admins saglabāja pa vidu) -> lasa no jauna, admina teksts paliek, AI lauks ierakstīts", async () => {
+    const d = memDraft(wsWithIriss("admina kopsavilkums"));
+    let first = true;
+    const r = await writeOrderDraftWorkspaceWith(d.deps, SID, (ws) => {
+      if (first) {
+        first = false;
+        // Admins saglabā starp lasīšanu un rakstīšanu.
+        d.state.workspace = { ...d.state.workspace!, apskatesPlāns: "admina plāns" };
+        d.state.rev += 1;
+      }
+      return { ...ws, tehniskoRiskuAnalize: "<p>AI</p>" };
+    });
+    expect(r).toMatchObject({ ok: true, written: true, attempts: 2 });
+    expect(d.state.workspace?.tehniskoRiskuAnalize).toBe("<p>AI</p>");
+    expect(d.state.workspace?.apskatesPlāns).toBe("admina plāns");
+    expect(d.state.workspace?.iriss).toBe("admina kopsavilkums");
+  });
+
+  it("mutate saņem normalizētus blokus; null -> neko neraksta", async () => {
+    const d = memDraft(null);
+    const r = await writeOrderDraftWorkspaceWith(d.deps, SID, (ws) => {
+      expect(mergeSourceBlocksWithDefaults(ws.sourceBlocks).csdd).toBeDefined();
+      return null;
+    });
+    expect(r).toEqual({ ok: true, written: false, attempts: 1 });
+    expect(d.patch).not.toHaveBeenCalled();
+  });
+
+  it("cita kļūda (krātuve izslēgta) - neatkārto", async () => {
+    const d = memDraft(wsWithIriss(""));
+    d.patch.mockResolvedValueOnce({ ok: false, error: "store_disabled" } as never);
+    const r = await writeOrderDraftWorkspaceWith(d.deps, SID, (ws) => ({ ...ws, iriss: "x" }));
+    expect(r).toEqual({ ok: false, error: "store_disabled", attempts: 1 });
   });
 });

@@ -1,8 +1,34 @@
 import { BG_JOB_STATUS_LV, type BgJobView } from "@/lib/admin-bg-jobs-core";
 import { isSourceIngestJobType, SOURCE_INGEST_LABEL, type SourceIngestJobType } from "@/lib/admin-bg-jobs-source-ingest";
+import {
+  isOrderTaskJobType,
+  orderTaskJobSourceLabel,
+  orderTaskRunningTitle,
+  type OrderTaskJobType,
+} from "@/lib/admin-bg-jobs-order-tasks";
 import { formatRigaDateTime } from "@/lib/order-client-marks";
 
-type BannerJob = Pick<BgJobView, "type" | "status" | "attempts" | "maxAttempts" | "error" | "uncertain" | "result">;
+type BannerJob = Pick<BgJobView, "type" | "status" | "attempts" | "maxAttempts" | "error" | "uncertain" | "result"> & { scope?: string };
+
+/** Pasūtījuma uzdevumi (PDF, CSDD, VIN SCAN bildes, AI): «AutoDNA PDF: ielasīts», «AI komentārs (kopsavilkums): gatavs». */
+function orderTaskBannerLine(type: OrderTaskJobType, job: BannerJob): { title: string; detail: string } {
+  const src = orderTaskJobSourceLabel(type, job.scope);
+  const title = typeof job.result?.title === "string" ? job.result.title : "";
+  const detail = typeof job.result?.detail === "string" ? job.result.detail : "";
+  switch (job.status) {
+    case "queued":
+      return { title: `${src}: rindā`, detail: "" };
+    case "running":
+    case "committing":
+      return { title: orderTaskRunningTitle(type, job.scope), detail: "Vari pārslēgt lapu - rezultāts ierakstīsies pasūtījumā." };
+    case "done":
+      return { title: title || `${src}: gatavs`, detail };
+    case "cancelled":
+      return { title: `${src}: atcelts`, detail: "" };
+    case "error":
+      return { title: job.uncertain ? `${src}: nav zināms, vai nopirkts` : `${src}: kļūda`, detail: job.error ?? "" };
+  }
+}
 
 function sourceIngestBannerLine(type: SourceIngestJobType, job: BannerJob): { title: string; detail: string } {
   const src = SOURCE_INGEST_LABEL[type];
@@ -27,7 +53,14 @@ function sourceIngestBannerLine(type: SourceIngestJobType, job: BannerJob): { ti
 }
 
 /** Apstiprinājumu teksti paziņojuma pogām (atkārtot pēc «nav zināms» / atcelt). */
-export function bgJobConfirmTexts(job: Pick<BgJobView, "type">): { retryUncertain: string; cancel: string } {
+export function bgJobConfirmTexts(job: Pick<BgJobView, "type"> & { scope?: string }): { retryUncertain: string; cancel: string } {
+  if (isOrderTaskJobType(job.type)) {
+    const src = orderTaskJobSourceLabel(job.type, job.scope);
+    return {
+      retryUncertain: `Nav zināms, vai ${src} jau iekasēja maksu. Pārbaudi pasūtījumu (vai dati jau ir). Ielādēt vēlreiz?`,
+      cancel: `Atcelt (${src})?`,
+    };
+  }
   if (isSourceIngestJobType(job.type)) {
     const src = SOURCE_INGEST_LABEL[job.type];
     return {
@@ -47,6 +80,7 @@ export function bgJobBannerLine(job: BannerJob): {
   detail: string;
 } {
   if (isSourceIngestJobType(job.type)) return sourceIngestBannerLine(job.type, job);
+  if (isOrderTaskJobType(job.type)) return orderTaskBannerLine(job.type, job);
   const report = job.type === "report_send";
   const sentTo = typeof job.result?.sentTo === "string" ? job.result.sentTo : "";
   switch (job.status) {

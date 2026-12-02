@@ -1,0 +1,489 @@
+import "server-only";
+
+/**
+ * Fona darbi «pasūtījuma uzdevumi» serverī (Nils 02.12): PDF parsēšana, CSDD, VIN SCAN bildes, AI komentāri.
+ * Katrs darbs pats ieraksta rezultātu melnrakstā ar `writeOrderDraftWorkspace` / `writeOrderDraftBlock`
+ * (revīzijas pārbaude, konflikta atkārtošana, maina tikai savus laukus). Sk. `admin-bg-jobs-order-tasks.ts`.
+ */
+
+import type { BgJob, BgJobHandler } from "@/lib/admin-bg-jobs-core";
+import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
+import {
+  AI_FIELD_LABEL,
+  AI_FIELD_WORKSPACE_KEY,
+  applyParsedBlocksToCurrent,
+  CSDD_PDF_JOB_TYPE,
+  CSDD_TECH_JOB_TYPE,
+  orderTaskDoneTitle,
+  VENDOR_PDF_JOB_TYPE,
+  VIN_SCAN_PHOTOS_JOB_TYPE,
+  vendorPdfNoticeText,
+  AI_FIELD_JOB_TYPE,
+  JOJ_JOB_TYPE,
+  THECARAPI_JOB_TYPE,
+  type AiFieldJobInput,
+  type JojJobInput,
+  type ThecarapiJobInput,
+  type CsddPdfJobInput,
+  type CsddTechJobInput,
+  type OrderTaskJobResult,
+  type VendorPdfJobInput,
+  type VendorPdfParseBody,
+  type VinScanPhotosJobInput,
+} from "@/lib/admin-bg-jobs-order-tasks";
+import { readOrderDraftBlock, readOrderDraftSourceBlocks, writeOrderDraftBlock, writeOrderDraftWorkspace } from "@/lib/admin-order-draft-block-write";
+import { mergeSourceBlockFields } from "@/lib/admin-workspace-safety";
+import type { DraftBlockWriteResult } from "@/lib/admin-order-draft-block-write-core";
+import { applyCcVinDefaultCommentPolicy } from "@/lib/admin-cc-vin-comment-presets";
+import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
+import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
+import { stampGeneratedAgainstOnBlocks } from "@/lib/comment-powertrain-guard";
+import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
+import { applyCsddTechDataToBlock, csddVinMatchesOrder } from "@/lib/csdd-tech-data-apply";
+import { runVendorPdfParse } from "@/lib/vendor-pdf-parse-core";
+
+type WriteFail = { ok: false; error: string; attempts: number };
+
+function writeFailed(e: unknown): WriteFail {
+  return { ok: false, error: e instanceof Error ? e.message : "write_failed", attempts: 0 };
+}
+
+/**
+ * Atvērtā cilne servera ierakstu saņem ar trīspusējo apvienošanu PA LAUKIEM (bez `draftBlocks` «serveris uzvar»):
+ * admina nesaglabātie labojumi citos laukos paliek, darba lauki nāk no servera. Šie darbi nemaina cilnes
+ * stāvokli pirms sākuma (atšķirībā no OneAuto produktu atzīmes), tāpēc «serveris uzvar» nav vajadzīgs.
+ */
+function draftFields(w: DraftBlockWriteResult | null): Pick<OrderTaskJobResult, "draftUpdated" | "draftError"> {
+  if (!w) return { draftUpdated: false };
+  if (!w.ok) return { draftUpdated: false, draftError: w.error };
+  return { draftUpdated: w.written };
+}
+
+function asResult(r: OrderTaskJobResult): Record<string, unknown> {
+  if (r.draftError) {
+    return { ...r, detail: [r.detail, "Pasūtījumā neierakstījās - atver pasūtījumu un mēģini vēlreiz."].filter(Boolean).join(" ") };
+  }
+  return { ...r };
+}
+
+async function fetchJobPdf(sessionId: string, blobUrl: string, fileName: string): Promise<{ buffer: ArrayBuffer; fileName: string }> {
+  try {
+    const [fetched] = await fetchSourcePdfsFromBlob(sessionId, [{ url: blobUrl, name: fileName }]);
+    if (!fetched) throw new BgJobPermanentError("PDF nav atrasts krātuvē - augšupielādē vēlreiz.");
+    return { buffer: fetched.buffer, fileName: fetched.fileName };
+  } catch (e) {
+    if (e instanceof BgJobPermanentError) throw e;
+    const msg = e instanceof Error ? e.message : "";
+    if (msg === "blob_fetch_failed" || msg === "blob_path_session_mismatch" || msg === "file_too_large") {
+      throw new BgJobPermanentError("PDF nav nolasāms no krātuves - augšupielādē vēlreiz.");
+    }
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// 1) Avotu PDF (AutoDNA / CarVertical / CARFAX / LTAB / dīleris / CC VIN / Finnik / Traficom)
+// ---------------------------------------------------------------------------------------------
+
+export const vendorPdfParseHandler: BgJobHandler = {
+  async commit(job: BgJob) {
+    const input = job.input as unknown as VendorPdfJobInput;
+    if (!input?.blobUrl || !input.target) throw new BgJobPermanentError("Nederīga ievade.");
+    const pdf = await fetchJobPdf(job.sessionId, input.blobUrl, input.fileName);
+    // Parsēšanas konteksts - saglabātais melnraksts (pārlūks pirms darba saglabā).
+    const base = await readOrderDraftSourceBlocks(job.sessionId);
+    const r = await runVendorPdfParse({ sessionId: job.sessionId, targetRaw: input.target, fileName: pdf.fileName, buffer: pdf.buffer, sourceBlocks: base });
+    const body = r.body as VendorPdfParseBody;
+    if (r.status >= 300 || body.ok !== true) {
+      // Parsēšanas kļūda (nav datu, nepareizs avots) - PDF paliek krātuvē, lai «Mēģināt vēlreiz» strādā.
+      const msg = [body.error, body.detail].filter(Boolean).join(" - ");
+      throw new BgJobPermanentError(msg || `HTTP ${r.status}`);
+    }
+    const changedKeys = body.changedKeys ?? [];
+    const w =
+      body.patchedSourceBlocks && changedKeys.length > 0
+        ? await writeOrderDraftWorkspace(job.sessionId, (ws) => {
+            const applied = applyParsedBlocksToCurrent({
+              current: mergeSourceBlocksWithDefaults(ws.sourceBlocks),
+              base,
+              patched: body.patchedSourceBlocks!,
+              changedKeys,
+              ccVinPolicy: (next, prev) => applyCcVinDefaultCommentPolicy(next, prev),
+            });
+            return applied.changed.length > 0 ? { ...ws, sourceBlocks: applied.blocks } : null;
+          }).catch(writeFailed)
+        : null;
+    const df = draftFields(w);
+    // Dati ierakstīti - pagaidu PDF vairs nav vajadzīgs (kļūdas gadījumā paliek atkārtošanai).
+    if (!df.draftError) await deleteSourcePdfBlobs(job.sessionId, [input.blobUrl]).catch(() => undefined);
+    return asResult({
+      title: orderTaskDoneTitle(VENDOR_PDF_JOB_TYPE, input.target, true),
+      detail: vendorPdfNoticeText(body, pdf.fileName),
+      errorCode: null,
+      ...df,
+    });
+  },
+  async cleanup(job) {
+    const input = job.input as unknown as VendorPdfJobInput;
+    if (input?.blobUrl) await deleteSourcePdfBlobs(job.sessionId, [input.blobUrl]).catch(() => undefined);
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// 2) CSDD PDF parsēšana un CSDD reģistra tehniskie dati
+// ---------------------------------------------------------------------------------------------
+
+export const csddPdfParseHandler: BgJobHandler = {
+  async commit(job: BgJob) {
+    const input = job.input as unknown as CsddPdfJobInput;
+    if (!input?.blobUrl) throw new BgJobPermanentError("Nederīga ievade.");
+    const pdf = await fetchJobPdf(job.sessionId, input.blobUrl, input.fileName);
+    const { ingestSourcePdfFile } = await import("@/lib/pdf-source-ingest");
+    const { csddParseHasData } = await import("@/lib/source-pdf-ai-extract");
+    let parsed: Awaited<ReturnType<typeof ingestSourcePdfFile>>;
+    try {
+      parsed = await ingestSourcePdfFile({ target: "csdd", buffer: pdf.buffer, fileName: pdf.fileName });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "unknown";
+      if (msg === "missing_ai_key") throw new BgJobPermanentError("Serverī nav AI atslēgas.");
+      if (msg === "pdf_too_large_for_ai") throw new BgJobPermanentError("PDF pārāk liels AI analīzei.");
+      throw e;
+    }
+    const csdd = parsed.result as { rawUnprocessedData?: string; fields?: WorkspaceSourceBlocks["csdd"]; meta?: { extractionMethod?: string } };
+    if (!csddParseHasData(parsed.result as Parameters<typeof csddParseHasData>[0]) || !csdd.fields) {
+      throw new BgJobPermanentError("Neizdevās izvilkt datus no PDF - pārbaudi avotu vai izmanto RAW lauku.");
+    }
+    const fields = csdd.fields;
+    const w = await writeOrderDraftBlock(job.sessionId, "csdd", (cur) => applyCsddPdfImportToForm(cur, fields, csdd.rawUnprocessedData ?? "")).catch(
+      writeFailed,
+    );
+    const df = draftFields(w);
+    if (!df.draftError) await deleteSourcePdfBlobs(job.sessionId, [input.blobUrl]).catch(() => undefined);
+    const engine = csdd.meta?.extractionMethod === "text_layer" || parsed.plan === "local_parser" ? "lokālais parsers" : "Claude";
+    return asResult({
+      title: orderTaskDoneTitle(CSDD_PDF_JOB_TYPE, undefined, true),
+      detail: `CSDD PDF „${pdf.fileName}” importēts (${engine}). Raw lauku var labot vai ielīmēt daļēji.`,
+      errorCode: null,
+      ...df,
+    });
+  },
+  async cleanup(job) {
+    const input = job.input as unknown as CsddPdfJobInput;
+    if (input?.blobUrl) await deleteSourcePdfBlobs(job.sessionId, [input.blobUrl]).catch(() => undefined);
+  },
+};
+
+export const csddTechFetchHandler: BgJobHandler = {
+  async commit(job: BgJob) {
+    const input = job.input as unknown as CsddTechJobInput;
+    if (!input?.nr1) throw new BgJobPermanentError("Nederīga ievade.");
+    const { fetchCsddTechDataCounted } = await import("@/lib/csdd-tech-data-counted");
+    const snapshot = await fetchCsddTechDataCounted(input.nr1, "admin");
+    const csddOk = snapshot.found || /nav atrast|nav reģistr|not found/i.test(snapshot.message);
+    void import("@/lib/source-health-store")
+      .then((m) => m.recordSourceOutcomes([{ id: "csdd", ok: csddOk, msg: snapshot.message }]))
+      .catch(() => undefined);
+    if (!snapshot.found) {
+      return asResult({
+        title: "CSDD reģistrs: nav atrasts",
+        detail: snapshot.message || "CSDD reģistrā šāds numurs netika atrasts",
+        errorCode: "not_found",
+        draftUpdated: false,
+      });
+    }
+    let conflicts = 0;
+    let changed = false;
+    const w = await writeOrderDraftBlock(job.sessionId, "csdd", (cur) => {
+      const next = applyCsddTechDataToBlock(cur, snapshot.data, { nr1: input.nr1 });
+      changed = Boolean(next);
+      conflicts = next ? Object.keys(next.conflicts ?? {}).length : 0;
+      return next;
+    }).catch(writeFailed);
+    const mismatch = csddVinMatchesOrder(snapshot.data.vin, input.orderVin);
+    const parts = [
+      snapshot.message,
+      changed ? "" : "Reģistra dati nav mainījušies.",
+      mismatch === false ? `Reģistra VIN (${snapshot.data.vin}) atšķiras no pasūtījuma.` : "",
+      conflicts > 0 ? `${conflicts} laukos RAW/PDF vērtība atšķiras no reģistra (skat. dzeltenās atzīmes).` : "",
+    ].filter(Boolean);
+    return asResult({
+      title: orderTaskDoneTitle(CSDD_TECH_JOB_TYPE, undefined, true),
+      detail: parts.join(". ").replace(/\.\./g, "."),
+      errorCode: null,
+      ...draftFields(w),
+    });
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// 3) VIN SCAN izsoļu bildes -> AUCTION (cc_vin) galerija
+// ---------------------------------------------------------------------------------------------
+
+export const vinScanPhotosHandler: BgJobHandler = {
+  async commit(job: BgJob) {
+    const input = job.input as unknown as VinScanPhotosJobInput;
+    if (!Array.isArray(input?.groups) || input.groups.length === 0) throw new BgJobPermanentError("Nav bilžu.");
+    const { readOrderDraftUncached } = await import("@/lib/admin-order-draft-store");
+    const { collectCcVinPhotoIdsFromWorkspace } = await import("@/lib/admin-cc-vin-photo-store");
+    const { CC_VIN_MAX_PHOTOS, makeCcVinPhotoGroupId, normalizeCcVinPhotoGroups, syncCcVinPhotoGroupsAndFlat } = await import("@/lib/cc-vin-photo-types");
+    const { importVinScanAuctionPhotoGroupsToCcVin } = await import("@/lib/order-vin-scan-photo-import");
+    const { mergeImportedPhotoGroups } = await import("@/lib/auction-photo-group-merge");
+
+    const draft = await readOrderDraftUncached(job.sessionId);
+    const ccVin = mergeSourceBlocksWithDefaults(draft?.workspace?.sourceBlocks).cc_vin;
+    const existingGroups = normalizeCcVinPhotoGroups(ccVin.photoGroups, ccVin.photos);
+    const existing = collectCcVinPhotoIdsFromWorkspace(draft?.workspace ?? null).size;
+    if (existing >= CC_VIN_MAX_PHOTOS) throw new BgJobPermanentError(`Galerijā jau ir ${CC_VIN_MAX_PHOTOS} bildes - vairāk nevar.`);
+    const total = input.groups.reduce((n, g) => n + g.urls.length, 0);
+    const result = await importVinScanAuctionPhotoGroupsToCcVin(job.sessionId, input.groups, {
+      existingCount: existing,
+      existingSourceUrls: existingGroups.flatMap((g) => g.photos.map((p) => p.sourceUrl).filter((u): u is string => Boolean(u))),
+      existingContentHashes: existingGroups.flatMap((g) => g.photos.map((p) => p.contentHash).filter((h): h is string => Boolean(h))),
+    });
+    const incoming = (result.groups ?? [])
+      .map((g) => ({
+        title: g.title?.trim() || "VIN SCAN",
+        photos: (g.photos ?? [])
+          .filter((p) => Boolean(p.id))
+          .map((p) => ({ id: p.id, ...(p.sourceUrl ? { sourceUrl: p.sourceUrl } : {}), ...(p.contentHash ? { contentHash: p.contentHash } : {}) })),
+      }))
+      .filter((g) => g.photos.length > 0);
+    const added = incoming.reduce((n, g) => n + g.photos.length, 0);
+    const failed = typeof result.failed === "number" ? result.failed : (result.failedUrls?.length ?? 0);
+    const w =
+      incoming.length > 0
+        ? await writeOrderDraftBlock(job.sessionId, "cc_vin", (cur) => {
+            const merged = mergeImportedPhotoGroups(cur.photoGroups ?? [], incoming, makeCcVinPhotoGroupId);
+            const synced = syncCcVinPhotoGroupsAndFlat(merged);
+            return { ...cur, photoGroups: synced.photoGroups, photos: synced.photos };
+          }).catch(writeFailed)
+        : null;
+    const detail = [
+      added > 0 ? `Pievienotas ${added} no ${total}.` : "Jaunu bilžu nav (jau galerijā).",
+      failed > 0 ? `Neizdevās: ${failed}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return asResult({
+      title: orderTaskDoneTitle(VIN_SCAN_PHOTOS_JOB_TYPE, undefined, added > 0 || failed === 0),
+      detail,
+      errorCode: null,
+      failed,
+      ...draftFields(w),
+    });
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// 4) AI komentāri (viens lauks vienā darbā)
+// ---------------------------------------------------------------------------------------------
+
+const AI_TEXT_RESULT_MAX = 40_000;
+
+export const aiFieldHandler: BgJobHandler = {
+  async commit(job: BgJob) {
+    const input = job.input as unknown as AiFieldJobInput;
+    const field = input?.field;
+    if (!field || !(field in AI_FIELD_WORKSPACE_KEY)) throw new BgJobPermanentError("Nederīgs lauks.");
+    const { hasAnyAdminAiProviderKey } = await import("@/lib/admin-ai-dispatch");
+    const { assertAiAllowedForSession } = await import("@/lib/admin-ai-demo-guard");
+    const { parseAiOrderContextFromBody } = await import("@/lib/admin-ai-api-body");
+    const { readOrderDraftUncached } = await import("@/lib/admin-order-draft-store");
+    if (!hasAnyAdminAiProviderKey()) throw new BgJobPermanentError("Serverī nav AI atslēgas.");
+    const guard = await assertAiAllowedForSession(job.sessionId);
+    if (!guard.ok) throw new BgJobPermanentError(guard.detail || guard.error);
+
+    const draft = await readOrderDraftUncached(job.sessionId);
+    const ws = draft?.workspace ?? null;
+    const sourceBlocks = mergeSourceBlocksWithDefaults(ws?.sourceBlocks);
+    const context = parseAiOrderContextFromBody(
+      {
+        ...input,
+        sessionId: job.sessionId,
+        iriss: ws?.iriss ?? "",
+        apskatesPlāns: ws?.apskatesPlāns ?? "",
+        tehniskoRiskuAnalize: ws?.tehniskoRiskuAnalize ?? "",
+        cenasAtbilstiba: ws?.cenasAtbilstiba ?? "",
+      } as unknown as Record<string, unknown>,
+      sourceBlocks,
+    );
+
+    let text = "";
+    let technicalRiskMap: Record<string, unknown> | null = null;
+    let lintWarning: string | undefined;
+    let operatorFlags: string[] | undefined;
+    if (field === "technical_risks") {
+      const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
+      const r = await generateTechnicalRiskAnalysisWithAi(context);
+      text = r.text.trim();
+      technicalRiskMap = (r.technicalRiskMap as Record<string, unknown> | null | undefined) ?? null;
+      lintWarning = r.lintWarning?.trim() || undefined;
+      operatorFlags = r.operatorFlags?.filter((f) => f.trim());
+    } else if (field === "inspection") {
+      const { generateInspectionRecommendationsWithAi } = await import("@/lib/admin-ai-inspection");
+      text = (await generateInspectionRecommendationsWithAi(context)).trim();
+    } else {
+      const { generateSummaryAnalysisWithAi } = await import("@/lib/admin-ai-summary");
+      text = (await generateSummaryAnalysisWithAi(context)).trim();
+    }
+    if (!text) throw new BgJobPermanentError("AI atgrieza tukšu tekstu - mēģini vēlreiz.");
+
+    const key = AI_FIELD_WORKSPACE_KEY[field];
+    let changedMeanwhile = false;
+    const w = await writeOrderDraftWorkspace(job.sessionId, (cur) => {
+      // Admins pa to laiku pats rakstīja šajā laukā - neko nepārraksta (teksts paliek rezultātā).
+      if (adminRichHtmlToPlainText(cur[key] ?? "").trim() !== input.existingDraftPlain.trim()) {
+        changedMeanwhile = true;
+        return null;
+      }
+      const next = { ...cur, [key]: aiExpertSourceCommentToRichHtml(text) };
+      if (field === "technical_risks" || field === "summary") {
+        next.sourceBlocks = stampGeneratedAgainstOnBlocks(mergeSourceBlocksWithDefaults(cur.sourceBlocks), input.vin, field);
+      }
+      if (field === "technical_risks" && technicalRiskMap) {
+        next.technicalRiskMap = {
+          ...technicalRiskMap,
+          ...(cur.technicalRiskMap?.hide_cost_bands ? { hide_cost_bands: true } : {}),
+        } as typeof cur.technicalRiskMap;
+      }
+      return next;
+    }).catch(writeFailed);
+
+    return asResult({
+      title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, field, true),
+      detail: changedMeanwhile ? `${AI_FIELD_LABEL[field]}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : undefined,
+      errorCode: changedMeanwhile ? "field_changed" : null,
+      ...draftFields(w),
+      text: text.slice(0, AI_TEXT_RESULT_MAX),
+      ...(technicalRiskMap ? { technicalRiskMap } : {}),
+      ...(lintWarning ? { lintWarning } : {}),
+      ...(operatorFlags?.length ? { operatorFlags } : {}),
+    });
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// 5) TheCarApi (abonements) un JoJ (maksas meklēšana ar kešu)
+// ---------------------------------------------------------------------------------------------
+
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+}
+
+/**
+ * Avota bloks aprēķināts no `prev` (nolasīts darba sākumā). Ja admins pa to laiku bloku mainīja -
+ * pa laukiem: avota mainītie lauki no jaunā, pārējie paliek.
+ */
+function rebaseBlock<T>(computed: T, prev: T, cur: T): T {
+  return sameJson(cur, prev) ? computed : (mergeSourceBlockFields(computed, cur, prev) as T);
+}
+
+const THECARAPI_BUDGET_MS = 240_000;
+
+export const thecarapiIngestHandler: BgJobHandler = {
+  async commit(job: BgJob) {
+    const input = job.input as unknown as ThecarapiJobInput;
+    if (!input?.vin) throw new BgJobPermanentError("Nederīga ievade.");
+    const { fetchThecarapiCcVinMerge } = await import("@/lib/thecarapi-cc-vin");
+    const { thecarapiJsonHasDetail } = await import("@/lib/vin-scan/thecarapi-fields");
+    const prev = await readOrderDraftBlock(job.sessionId, "cc_vin");
+    const result = await fetchThecarapiCcVinMerge({
+      vin: input.vin,
+      prev,
+      sessionId: job.sessionId,
+      skipCache: input.skipCache,
+      deadline: Date.now() + THECARAPI_BUDGET_MS,
+    });
+    const status = { used: result.used, cap: result.cap, fromCache: result.fromCache, cachedAt: result.cachedAt ?? undefined, summary: result.parse.summary };
+    if (result.error === "missing_thecarapi_credentials" || result.error === "thecarapi_disabled" || result.error === "no_cache") {
+      return asResult({ title: "TheCarApi: nav ielasīts", detail: result.parse.summary, errorCode: result.error, draftUpdated: false, ...status });
+    }
+    const block = result.block;
+    const w = block
+      ? await writeOrderDraftBlock(job.sessionId, "cc_vin", (cur) => {
+          const next = rebaseBlock(block, prev, cur);
+          return sameJson(next, cur) ? null : next;
+        }).catch(writeFailed)
+      : null;
+    const upstreamError = result.parse.status === "unknown" || result.parse.status === "timeout";
+    const cacheHasDetail =
+      result.records.length > 0 &&
+      result.records.every((r) => !r.id || thecarapiJsonHasDetail(r.rawDetail) || thecarapiJsonHasDetail(r.raw));
+    return asResult({
+      title: upstreamError
+        ? "TheCarApi: neatbildēja"
+        : result.parse.status === "none"
+          ? "TheCarApi: nav ierakstu"
+          : orderTaskDoneTitle(THECARAPI_JOB_TYPE, undefined, true),
+      detail: [result.parse.summary, result.partial ? "Ielādēts daļēji (laika limits) - nospied vēlreiz, lai papildinātu." : ""].filter(Boolean).join(" "),
+      errorCode: upstreamError ? "upstream_error" : null,
+      ...draftFields(w),
+      ...status,
+      cacheHasDetail,
+      parseStatus: result.parse.status,
+      partial: result.partial === true,
+    });
+  },
+};
+
+export const jojIngestHandler: BgJobHandler = {
+  // Maksas meklēšana: neparedzēta kļūda -> «nav zināms, vai nopirkts», atkārtot tikai ar apstiprinājumu.
+  commitFailureUncertain: true,
+  async commit(job: BgJob) {
+    const input = job.input as unknown as JojJobInput;
+    if (!input?.vin) throw new BgJobPermanentError("Nederīga ievade.");
+    const { fetchJojAsvMerge } = await import("@/lib/joj-asv-api");
+    const { normalizeJojKnownLot } = await import("@/lib/vin-scan/parse-joj");
+    const { asvBlockAfterJojIngest } = await import("@/lib/joj-asv-merge");
+    const { normalizeAsvBlock } = await import("@/lib/asv-report");
+    const prev = normalizeAsvBlock(await readOrderDraftBlock(job.sessionId, "asv"));
+    const knownLot =
+      normalizeJojKnownLot(input.knownLot) ?? normalizeJojKnownLot({ lot: prev.jojIngest?.lot, domain: prev.jojIngest?.lotDomain });
+    const result = await fetchJojAsvMerge({
+      vin: input.vin,
+      prev,
+      sessionId: job.sessionId,
+      listingUrl: input.listingUrl || undefined,
+      skipCache: input.skipCache,
+      knownLot,
+      retryPhotoGroups: input.retryPhotoGroups,
+    });
+    const credsMissing = result.error === "missing_joj_credentials";
+    const upstream = !credsMissing && result.parse.status === "unknown";
+    // Nav atslēgas / kļūda: tikai statuss (`jojIngest`), dati netiek aiztikti - tāpat kā joslā.
+    const computed = credsMissing ? { ...prev, jojIngest: result.jojIngest } : asvBlockAfterJojIngest(prev, result);
+    const w = computed
+      ? await writeOrderDraftBlock(job.sessionId, "asv", (cur) => {
+          const next = rebaseBlock(computed, prev, normalizeAsvBlock(cur));
+          return sameJson(next, cur) ? null : next;
+        }).catch(writeFailed)
+      : null;
+    const failedPhotoCount = (result.failedPhotoGroups ?? []).reduce((n, g) => n + g.urls.length, 0);
+    const status = result.parse.status;
+    return asResult({
+      title: credsMissing
+        ? "JoJ: nav atslēgas"
+        : upstream
+          ? "JoJ: neatbildēja"
+          : status === "found"
+            ? orderTaskDoneTitle(JOJ_JOB_TYPE, undefined, true)
+            : "JoJ: nav ierakstu",
+      detail: [result.parse.summary, failedPhotoCount > 0 ? `Neielādētas bildes: ${failedPhotoCount}.` : ""].filter(Boolean).join(" "),
+      errorCode: credsMissing ? "missing_joj_credentials" : upstream ? "upstream_error" : null,
+      ...draftFields(w),
+      failedPhotoCount,
+      summary: result.parse.summary,
+    });
+  },
+};
+
+export const ORDER_TASK_HANDLERS: Record<string, BgJobHandler> = {
+  [VENDOR_PDF_JOB_TYPE]: vendorPdfParseHandler,
+  [CSDD_PDF_JOB_TYPE]: csddPdfParseHandler,
+  [CSDD_TECH_JOB_TYPE]: csddTechFetchHandler,
+  [VIN_SCAN_PHOTOS_JOB_TYPE]: vinScanPhotosHandler,
+  [AI_FIELD_JOB_TYPE]: aiFieldHandler,
+  [THECARAPI_JOB_TYPE]: thecarapiIngestHandler,
+  [JOJ_JOB_TYPE]: jojIngestHandler,
+};
