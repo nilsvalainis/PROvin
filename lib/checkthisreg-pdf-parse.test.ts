@@ -325,3 +325,11 @@ describe("CheckThisReg VW grupas servisa grāmata", () => {
     expect(doc.visits[0]).toMatchObject({ date: "2023-12-20", km: 74020, titles: ["Workshop remark", "Aktion 00X0 durchgeführt"], location: "" });
   });
 });
+
+describe("CheckThisReg vizīšu dublikāti", () => {
+  it("identiska vizīte no diviem PDF -> viena", () => {
+    const doc = parseCtrPdfItems("x.pdf", vagIndividual());
+    const c = combineCtrDocs([doc, parseCtrPdfItems("y.pdf", vagIndividual())]);
+    expect(c.visits).toHaveLength(1);
+  });
+});

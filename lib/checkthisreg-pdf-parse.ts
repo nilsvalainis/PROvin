@@ -749,7 +749,15 @@ function parseVag(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
 }
 
 /** VW grupa: kopsavilkuma rinda + tās pašas dienas vizītes PDF -> viena vizīte (darbi apvienoti, adrese no kopsavilkuma). */
-function dedupeOverviewVisits(visits: readonly CtrVisit[]): CtrVisit[] {
+function dedupeOverviewVisits(all: readonly CtrVisit[]): CtrVisit[] {
+  // Identiskas vizītes (BMW izdrukā Repair History var atkārtoties) - vienreiz.
+  const keys = new Set<string>();
+  const visits = all.filter((v) => {
+    const k = JSON.stringify(v);
+    if (keys.has(k)) return false;
+    keys.add(k);
+    return true;
+  });
   const detailed = visits.filter((v) => !v.overview);
   const out: CtrVisit[] = detailed.map((v) => ({ ...v, titles: [...v.titles] }));
   for (const o of visits.filter((v) => v.overview)) {
