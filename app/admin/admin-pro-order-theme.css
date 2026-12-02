@@ -735,3 +735,8 @@
 .admin-ios-theme .provin-pro:not(.dark) .provin-save-saved {
   border-color: #1d1d1f !important;
 }
+
+/* ---------- 02.12 (3): «Rādīt kartītes» ir galvenes rindā - tukšu brīdinājumu kartīti nerāda ---------- */
+.admin-alerts-section[data-tools-out]:has(> .admin-alerts-body:empty) {
+  display: none;
+}

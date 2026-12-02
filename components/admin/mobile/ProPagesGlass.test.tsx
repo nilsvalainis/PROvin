@@ -64,7 +64,9 @@ describe("PRO pārējās lapas telefonā - 1. grupa", () => {
     expect(html).toMatch(/data-amx-stats[^>]*>[\s\S]*<b>51<\/b><span>VIN<\/span>[\s\S]*<b>53<\/b><span>Openlane<\/span>/);
     expect(html).toContain("data-amx-recent");
     expect(html).toContain("Audi A6 Avant");
-    expect(html).toMatch(/data-amx-hint[^>]*>\s*Izsoļu portālu arhīvs ir mūsu VIN atmiņa/);
+    // 02.12: ievads vairs nav pastāvīgs teksts - tikai mazajā «i».
+    expect(html).toMatch(/data-admin-info-tip[\s\S]*Izsoļu portālu arhīvs ir mūsu VIN atmiņa/);
+    expect(html).not.toContain("data-amx-hint");
     expect(html).toContain('id="izsolu-meklesana"');
   });
 
