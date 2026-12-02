@@ -9,9 +9,10 @@ export const ADMIN_ORDERS_LIST_HREF = "/admin/dashboard";
 const KEY = "provin-admin-orders-flash";
 const MAX_AGE_MS = 60_000;
 
-export function dealerSentFlashText(vin: string | null | undefined): string {
+export function dealerSentFlashText(vin: string | null | undefined, opts: { background?: boolean } = {}): string {
   const v = (vin ?? "").trim();
-  return v ? `Nosūtīts klientam · VIN …${v.slice(-4)}` : "Nosūtīts klientam";
+  const head = opts.background ? "Sūta fonā" : "Nosūtīts klientam";
+  return v ? `${head} · VIN …${v.slice(-4)}` : head;
 }
 
 export function writeOrdersListFlash(text: string, storage: Pick<Storage, "setItem"> | null = safeSession()): void {

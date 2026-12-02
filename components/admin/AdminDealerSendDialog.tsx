@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { runBgSendWithConfirms } from "@/lib/admin-bg-jobs-client";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import {
@@ -118,10 +119,22 @@ export type DealerSendBridge = {
     extraFiles?: File[];
   }) => Promise<{ sentTo: string; dealerMarks?: OrderClientMarks }>;
   /**
+   * Tas pats fonā (Nils 02.12): PDF + e-pastu dara serveris, logu var aizvērt. `null` - fona darbi nav pieejami.
+   */
+  sendDealerReportBackground?: (input: {
+    lang: ClientReportLang;
+    subject: string;
+    text: string;
+    dealerSend?: { situation: DealerSendSituation; offer: boolean; review: boolean };
+    extraFiles?: File[];
+    confirmRecipientOverride?: boolean;
+    allowRepeat?: boolean;
+  }) => Promise<{ existing: boolean } | null>;
+  /**
    * Pēc veiksmīgas dīlera datu (PDF) nosūtīšanas e-pastā: saglabā melnrakstu un atgriežas uz pasūtījumu sarakstu.
    * Atgriež kļūdas tekstu, ja saglabāšana neizdevās (tad paliek pasūtījumā).
    */
-  onDealerDataSent?: (info: { sentTo: string }) => Promise<string | null>;
+  onDealerDataSent?: (info: { sentTo: string; background?: boolean }) => Promise<string | null>;
 };
 
 type Props = {
@@ -677,6 +690,39 @@ export function AdminDealerSendDialog({
       if (preErr) {
         setErr(preErr);
         return;
+      }
+      if (bridge.sendDealerReportBackground) {
+        const sendBg = bridge.sendDealerReportBackground;
+        setBusy("send");
+        try {
+          const r = await runBgSendWithConfirms((over) =>
+            sendBg({
+              lang: pdfLang,
+              subject: subject.trim(),
+              text: text.trim(),
+              dealerSend: sendFlags(),
+              ...(extraFiles.length > 0 ? { extraFiles } : {}),
+              ...over,
+            }),
+          );
+          if (r === "stopped") return;
+          if (r) {
+            // Žurnāla ierakstu (dealerSend) serveris izdara pēc veiksmīgas sūtīšanas.
+            onSent(null, r.existing ? "Šis sūtījums jau notiek fonā." : "Sūta fonā - statuss stūrī.");
+            onClose();
+            if (bridge.onDealerDataSent) {
+              const navErr = await bridge.onDealerDataSent({ sentTo: customerEmail.trim(), background: true });
+              if (navErr) window.alert(navErr);
+            }
+            return;
+          }
+          // null - fona darbi nav pieejami: tālāk vecais ceļš.
+        } catch (e) {
+          setErr(e instanceof Error ? e.message : "Neizdevās nosūtīt.");
+          return;
+        } finally {
+          setBusy(null);
+        }
       }
       setBusy("pdf");
       try {
