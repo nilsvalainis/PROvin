@@ -26,6 +26,15 @@ import {
   type SourceIngestJobType,
 } from "@/lib/admin-bg-jobs-source-ingest";
 import { isOrderTaskJobType, parseOrderTaskJobInput, type OrderTaskJobType } from "@/lib/admin-bg-jobs-order-tasks";
+import {
+  FLASHMAX_CHAIN_JOB_TYPE,
+  flashMaxProgress,
+  initialFlashMaxProgress,
+  isFlashMaxChainJob,
+  parseFlashMaxChainInput,
+  resumeFlashMaxChain,
+} from "@/lib/admin-bg-jobs-flashmax";
+import { runAdminFlashMaxChainStep, type FlashMaxForward } from "@/lib/admin-bg-jobs-flashmax-server";
 import { BG_JOB_MAX_ATTEMPTS, bgJobHandler, reconcileStaleAdminBgJobs, runAdminBgJob } from "@/lib/admin-bg-jobs-server";
 import { adminBgJobStore, isAdminBgJobsEnabled } from "@/lib/admin-bg-jobs-store";
 import { isSafeAdminOrderId } from "@/lib/admin-source-pdf-blob-constants";
@@ -40,7 +49,7 @@ export const maxDuration = 300;
  * Admin fona darbi (Nils 02.12): admins var aizvērt pasūtījumu, darbs turpinās serverī.
  * GET  ?sessionId=…            - pasūtījuma žurnāls
  * GET  ?refs=sid~id,sid~id     - konkrēti darbi (paziņojums stūrī)
- * POST { op: "preflight" | "create" | "cancel" | "retry" | "dismiss", … }
+ * POST { op: "preflight" | "create" | "cancel" | "retry" | "dismiss" | "flashmax_step", … }
  */
 
 const MAX_REFS = 20;
@@ -51,6 +60,16 @@ function json(body: Record<string, unknown>, status = 200) {
 
 function str(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
+}
+
+/** FlashMax nākamais solis - tā paša admina sesija (sīkdatne tikai atmiņā), tā pati izcelsme. */
+function flashMaxForward(request: Request): FlashMaxForward {
+  return { origin: new URL(request.url).origin, cookie: request.headers.get("cookie") ?? "" };
+}
+
+function runFlashMaxStepAfter(request: Request, sessionId: string, chainId: string, index: number): void {
+  const fwd = flashMaxForward(request);
+  after(() => runAdminFlashMaxChainStep(sessionId, chainId, index, fwd).catch((e) => console.error("[flashmax-chain] step", e)));
 }
 
 export async function GET(request: Request) {
@@ -93,12 +112,18 @@ export async function POST(request: Request) {
   const sessionId = str(b.sessionId);
   if (!isSafeAdminOrderId(sessionId)) return json({ error: "invalid_session_id" }, 400);
 
+  if (op === "flashmax_step") return flashMaxStep(request, sessionId, b);
+
   if (op === "cancel" || op === "retry" || op === "dismiss") {
     const id = str(b.id);
     if (!isSafeBgJobId(id)) return json({ error: "invalid_id" }, 400);
     let refusal = "";
     const next = await updateBgJob(adminBgJobStore, sessionId, id, (j) => {
-      const r = applyBgJobAction(j, op, new Date().toISOString(), { confirmUncertain: b.confirmUncertain === true });
+      // FlashMax «Turpināt no šī soļa»: no apstājušās vietas, pabeigtie soļi paliek (apstiprinājums pārlūkā).
+      const r =
+        op === "retry" && isFlashMaxChainJob(j)
+          ? resumeFlashMaxChain(j, new Date().toISOString())
+          : applyBgJobAction(j, op, new Date().toISOString(), { confirmUncertain: b.confirmUncertain === true });
       if (!r.ok) {
         refusal = r.error;
         return null;
@@ -106,6 +131,10 @@ export async function POST(request: Request) {
       return r.job;
     });
     if (!next) return json({ error: refusal === "uncertain_needs_confirm" ? refusal : "action_refused", message: refusal || "Darbs nav atrasts." }, 409);
+    if (op === "retry" && isFlashMaxChainJob(next)) {
+      runFlashMaxStepAfter(request, sessionId, id, flashMaxProgress(next)?.current ?? 0);
+      return json({ ok: true, job: bgJobView(next) });
+    }
     if (op === "retry") after(() => runAdminBgJob(sessionId, id).catch((e) => console.error("[admin-bg-jobs] retry", e)));
     if (op === "cancel") {
       const handler = bgJobHandler(next.type);
@@ -119,6 +148,7 @@ export async function POST(request: Request) {
   const allowRepeat = b.allowRepeat === true;
   if (isSourceIngestJobType(type)) return createSourceIngestJob(type, sessionId, b, allowRepeat);
   if (isOrderTaskJobType(type)) return createOrderTaskJob(type, sessionId, b);
+  if (type === FLASHMAX_CHAIN_JOB_TYPE) return createFlashMaxChainJob(request, sessionId, b);
   if (type !== REPORT_SEND_JOB_TYPE) return json({ error: "unknown_type" }, 400);
 
   if (op === "preflight") {
@@ -211,4 +241,48 @@ async function createOrderTaskJob(type: OrderTaskJobType, sessionId: string, b: 
   const jobId = r.job.id;
   after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", e)));
   return json({ ok: true, job: bgJobView(r.job) });
+}
+
+/**
+ * FlashMax fonā (soļu ķēde): viens aktīvs katram pasūtījumam (otrs klikšķis rāda esošo). Pirmais solis sākas uzreiz;
+ * katrs nākamais - jaunā pieprasījumā (`flashmax_step`), ko sāk serveris pats pēc iepriekšējā soļa.
+ */
+async function createFlashMaxChainJob(request: Request, sessionId: string, b: Record<string, unknown>) {
+  if (str(b.op) !== "create") return json({ error: "unknown_op" }, 400);
+  const parsed = parseFlashMaxChainInput(b.input);
+  if (!parsed.ok) return json({ error: parsed.error }, 400);
+  const nowMs = Date.now();
+  const r = await createBgJobInStore(adminBgJobStore, sessionId, {
+    id: newBgJobId(nowMs),
+    type: FLASHMAX_CHAIN_JOB_TYPE,
+    label: str(b.label).slice(0, 80) || `FlashMax · ${parsed.input.ctx.vin || sessionId}`,
+    input: parsed.input as unknown as Record<string, unknown>,
+    contentKey: `flashmax|${nowMs}`,
+    // Ķēdei pašai atkārtošanas nav; soļiem - arī nav (`ai_field` maxAttempts 1).
+    maxAttempts: 1,
+    allowRepeat: true,
+    nowMs,
+  });
+  if (r.kind !== "created") return json({ ok: true, existing: true, job: bgJobView(r.job) });
+  // Progress `result` laukā (klients redz tikai skatu bez ievades).
+  const job = await updateBgJob(adminBgJobStore, sessionId, r.job.id, (j) =>
+    j.status === "queued" && !j.result ? { ...j, result: initialFlashMaxProgress(parsed.input) as unknown as Record<string, unknown> } : null,
+  );
+  if (!job) return json({ error: "create_failed" }, 500);
+  runFlashMaxStepAfter(request, sessionId, job.id, 0);
+  return json({ ok: true, job: bgJobView(job) });
+}
+
+/** Servera iekšējais: sāk ķēdes soli `index` (tikai, ja ķēde to gaida). Atbild uzreiz, solis - `after()`. */
+async function flashMaxStep(request: Request, sessionId: string, b: Record<string, unknown>) {
+  const id = str(b.id);
+  const index = typeof b.index === "number" && Number.isInteger(b.index) && b.index >= 0 ? b.index : -1;
+  if (!isSafeBgJobId(id) || index < 0) return json({ error: "invalid_step" }, 400);
+  const doc = await readBgJobDoc(adminBgJobStore, sessionId);
+  const job = doc.jobs.find((j) => j.id === id);
+  const p = job && isFlashMaxChainJob(job) ? flashMaxProgress(job) : null;
+  if (!job || !p) return json({ error: "not_found" }, 404);
+  if ((job.status !== "running" && job.status !== "queued") || p.current !== index) return json({ error: "not_waiting" }, 409);
+  runFlashMaxStepAfter(request, sessionId, id, index);
+  return json({ ok: true });
 }

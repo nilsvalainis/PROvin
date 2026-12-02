@@ -221,6 +221,19 @@ export function notifyDraftUpdatedOnce(job: Pick<BgJobView, "sessionId" | "id" |
   );
 }
 
+/**
+ * Serveris ierakstīja melnrakstā (piem. FlashMax ķēdes solis) - atvērtā lapa ielādē un apvieno servera versiju.
+ * Vienreiz katrai atslēgai.
+ */
+export function notifyOrderDraftServerUpdated(sessionId: string, key: string): void {
+  const k = `${sessionId}~${key}`;
+  if (draftNotified.has(k)) return;
+  draftNotified.add(k);
+  window.dispatchEvent(
+    new CustomEvent<OrderDraftServerUpdatedDetail>(ORDER_DRAFT_SERVER_UPDATED_EVENT, { detail: { sessionId, jobId: key, blocks: [] } }),
+  );
+}
+
 /** Jau redzēts pabeigts (piem. pēc pārlādes) - neizsauc apvienošanu velti. */
 export function markDraftUpdateSeen(job: Pick<BgJobView, "sessionId" | "id">): void {
   draftNotified.add(`${job.sessionId}~${job.id}`);

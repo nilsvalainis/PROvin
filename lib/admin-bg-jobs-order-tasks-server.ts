@@ -9,6 +9,7 @@ import "server-only";
 import type { BgJob, BgJobHandler } from "@/lib/admin-bg-jobs-core";
 import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
 import {
+  AI_FIELD_EMPTY_DATA_ERRORS,
   AI_FIELD_LABEL,
   AI_FIELD_ORDER_EDITS_KEY,
   AI_FIELD_WORKSPACE_KEY,
@@ -357,7 +358,7 @@ export const aiFieldHandler: BgJobHandler = {
       try {
         text = (await generateMileageCommentWithAi(context)).trim();
       } catch (e) {
-        if (e instanceof Error && e.message === "empty_mileage_data") throw new BgJobPermanentError("Nav nobraukuma datu.");
+        if (e instanceof Error && e.message === "empty_mileage_data") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.mileage);
         throw e;
       }
     } else if (field === "sources_comparison") {
@@ -369,7 +370,7 @@ export const aiFieldHandler: BgJobHandler = {
       try {
         r = await generateTirgusMarketWithAi(context);
       } catch (e) {
-        if (e instanceof Error && e.message === "empty_order_context") throw new BgJobPermanentError("Nav datu tirgus analīzei.");
+        if (e instanceof Error && e.message === "empty_order_context") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.tirgus);
         throw e;
       }
       text = (r.comments ?? "").trim();
@@ -377,19 +378,30 @@ export const aiFieldHandler: BgJobHandler = {
     } else if (field === "listing_photo") {
       const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
       text = (await generateListingFieldCommentWithAi({ ...context, field: "photoAnalysis", existingDraftPlain: existing || undefined })).trim();
+    } else if (field === "listing_sales") {
+      const { generateListingFieldCommentWithAi } = await import("@/lib/admin-ai-listing-field");
+      try {
+        text = (
+          await generateListingFieldCommentWithAi({ ...context, field: "listingSalesContext", existingDraftPlain: existing || undefined })
+        ).trim();
+      } catch (e) {
+        if (e instanceof Error && e.message === "missing_listing_paste") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.listing);
+        throw e;
+      }
     } else if (field === "listing_seller") {
       const { generateSellerAnalysisWithAi } = await import("@/lib/admin-ai-seller");
       const seller = input.extraSellerName?.trim() || sourceBlocks.listing_analysis.extraSellerName.trim();
       try {
         text = (await generateSellerAnalysisWithAi({ ...context, extraSellerName: seller || context.extraSellerName || undefined })).trim();
       } catch (e) {
-        if (e instanceof Error && e.message === "missing_seller_input") throw new BgJobPermanentError("Nav pārdevēja datu.");
+        if (e instanceof Error && e.message === "missing_seller_input") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.seller);
         throw e;
       }
     } else {
       // source_comment
       const { generateSourceCommentWithAi } = await import("@/lib/admin-ai-source-comment");
       const { parseAiModelTier } = await import("@/lib/ai-admin-model-tier");
+      const { parseCommentBreadth } = await import("@/lib/ai-comment-breadth");
       const blockKey = input.blockKey ?? "";
       if (!isAiSourceCommentBlockKey(blockKey)) throw new BgJobPermanentError("Nederīgs avots.");
       try {
@@ -416,14 +428,14 @@ export const aiFieldHandler: BgJobHandler = {
               existing ||
               plainOf(sourceBlockCommentsPlainForAi(blockKey, sourceBlocks, input.citiAvotiSectionIndex, input.targetField ?? "comments")),
             modelTier: parseAiModelTier(input.modelTier),
-            commentBreadth: null,
+            commentBreadth: parseCommentBreadth(input.commentBreadth),
             checkoutLine: input.checkoutLine || null,
             amountTotalCents: typeof input.amountTotalCents === "number" ? input.amountTotalCents : null,
             isolateDealerComments: null,
           })
         ).trim();
       } catch (e) {
-        if (e instanceof Error && e.message === "empty_source_data") throw new BgJobPermanentError("Avotā nav datu komentāram.");
+        if (e instanceof Error && e.message === "empty_source_data") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.source);
         throw e;
       }
     }
@@ -484,9 +496,9 @@ export const aiFieldHandler: BgJobHandler = {
             },
           };
         }
-        if (field === "listing_photo" || field === "listing_seller") {
+        if (field === "listing_photo" || field === "listing_seller" || field === "listing_sales") {
           const la = blocks.listing_analysis;
-          const k = field === "listing_photo" ? "photoAnalysis" : "sellerPortrait";
+          const k = field === "listing_photo" ? "photoAnalysis" : field === "listing_sales" ? "listingSalesContext" : "sellerPortrait";
           if (plainOf(la[k]) !== existing) {
             changedMeanwhile = true;
             return null;

@@ -455,14 +455,29 @@ import {
 } from "@/lib/admin-notify-report-ready-client";
 import { preferServerBlocks } from "@/lib/admin-order-draft-block-write-core";
 import {
+  BG_JOBS_CHANGED_EVENT,
   BgJobsUnavailableError,
   createReportSendJob,
   ORDER_DRAFT_SERVER_UPDATED_EVENT,
+  fetchBgJobs,
+  fetchOrderBgJobs,
+  notifyOrderDraftServerUpdated,
   preflightReportSendJob,
   runOrderTaskJob,
+  startOrderTaskJob,
   trackBgJob,
   type OrderDraftServerUpdatedDetail,
 } from "@/lib/admin-bg-jobs-client";
+import { isBgJobActive } from "@/lib/admin-bg-jobs-core";
+import {
+  buildFlashMaxChainSteps,
+  FLASHMAX_CHAIN_JOB_TYPE,
+  flashMaxChainPhase,
+  flashMaxChainResults,
+  flashMaxFinishedSteps,
+  flashMaxProgress,
+  flashMaxRunJobForRunId,
+} from "@/lib/admin-bg-jobs-flashmax";
 import {
   AI_FIELD_JOB_TYPE,
   isAiFieldOrderEditsField,
@@ -1177,6 +1192,13 @@ export function OrderDetailWorkspace({
   const [flashReviewHandled, setFlashReviewHandled] = useState<Record<string, "accepted" | "rejected">>({});
   const [flashReviewStale, setFlashReviewStale] = useState<Set<string>>(() => new Set());
   const flashReviewJobsRef = useRef<Map<string, FlashMaxRunJob>>(new Map());
+  /** FlashMax fonā (soļu ķēde serverī): ķēdes darba id, ko šī lapa seko. */
+  const [flashMaxChainId, setFlashMaxChainId] = useState<string | null>(null);
+  /** Cik ķēdes soļu jau redzēti pabeigti (pēc katra jauna - ielādē servera melnrakstu). `-1` - vēl nav redzēts. */
+  const flashMaxChainSeenRef = useRef(-1);
+  /** `true` - ķēdi sāka šī lapa (beigās: kopsavilkuma solis, faktu pārbaude, pārbaudes panelis). */
+  const flashMaxChainLiveRef = useRef(false);
+  const flashMaxChainFinalRef = useRef<string | null>(null);
   const adifyAutofillAttemptedRef = useRef(false);
   const portfolioDragDepth = useRef(0);
   const hydrationSnapshotRef = useRef("");
@@ -3222,6 +3244,9 @@ export function OrderDetailWorkspace({
     return "";
   }, []);
 
+  const flashMaxJobPlainRef = useRef(flashMaxJobPlain);
+  flashMaxJobPlainRef.current = flashMaxJobPlain;
+
   /** Noslēguma pārbaudes pieņemtais labojums -> FLASH MAX lauks (bez jaunas ģenerēšanas zīmes). */
   const writeFlashMaxJobHtml = useCallback(
     (job: FlashMaxRunJob, html: string) => {
@@ -3316,6 +3341,191 @@ export function OrderDetailWorkspace({
     reviewPending: flashReviewPending,
   });
 
+  /**
+   * 02.12 (Nils): FlashMax fonā - soļu ķēde serverī (katrs solis = AI lauka fona darbs, savs 300 s logs). Darbs
+   * turpinās arī, ja pasūtījums aizvērts; paziņojums stūrī rāda «FlashMax: 4/12 …». Šī lapa seko ķēdei.
+   */
+  const applyFlashMaxChainJob = useCallback(
+    (job: BgJobView) => {
+      const p = flashMaxProgress(job);
+      if (!p) return;
+      const finished = flashMaxFinishedSteps(p);
+      if (flashMaxChainSeenRef.current < 0) flashMaxChainSeenRef.current = finished;
+      else if (finished > flashMaxChainSeenRef.current) {
+        flashMaxChainSeenRef.current = finished;
+        // Serveris ierakstīja soļa tekstu - ielādē un apvieno (admina nesaglabātie labojumi paliek).
+        notifyOrderDraftServerUpdated(payload.sessionId, `${job.id}:${finished}`);
+      }
+      if (isBgJobActive(job.status)) {
+        setFlashMaxBusy(true);
+        setFlashMaxPhase(flashMaxChainPhase(p));
+        return;
+      }
+      const finalKey = `${job.id}:${job.status}:${job.finishedAt ?? ""}`;
+      if (flashMaxChainFinalRef.current === finalKey) return;
+      flashMaxChainFinalRef.current = finalKey;
+      const live = flashMaxChainLiveRef.current;
+      flashMaxChainLiveRef.current = false;
+      setFlashMaxBusy(false);
+      setFlashMaxPhase(null);
+      const results = flashMaxChainResults(p);
+      setFlashMaxResults(results);
+      const jobs = new Map<string, FlashMaxRunJob>();
+      for (const st of p.steps) {
+        const run = flashMaxRunJobForRunId(st.runId, st.label);
+        if (run) jobs.set(st.runId, run);
+      }
+      let reviewNotice = "";
+      if (p.review) {
+        const state: FlashMaxReviewState =
+          p.review.status === "done"
+            ? { status: "done", findings: p.review.findings, fieldLabels: p.review.fieldLabels }
+            : { status: "error", error: p.review.error };
+        flashReviewJobsRef.current = jobs;
+        setFlashReviewHandled({});
+        setFlashReviewStale(new Set());
+        setFlashReview(state);
+        if (live && state.status === "done" && state.findings.length > 0) setFlashReviewOpen(true);
+        reviewNotice = ` ${formatFlashMaxReviewNotice(state)}`;
+      }
+      setFlashMaxNotice(`${formatFlashMaxNotice(results)}${reviewNotice}`);
+      if (job.status === "error") setFlashMaxErr(job.error || "FlashMax: apstājās");
+      else if (job.status === "cancelled") setFlashMaxErr("FlashMax: atcelts");
+      else setFlashMaxErr(null);
+      if (!live || !results.some((r) => r.status === "ok")) return;
+      setWizardStep(WIZARD_SUMMARY_STEP);
+      // Faktu pārbaude ģenerētajiem laukiem (kā līdz šim) - pēc servera teksta apvienošanas lapā.
+      window.setTimeout(() => {
+        for (const r of results) {
+          if (r.status !== "ok") continue;
+          const run = jobs.get(r.id);
+          if (!run) continue;
+          const factField =
+            run.kind === "source"
+              ? sourceCommentAiBusyKey(run.blockKey, run.targetField, run.citiAvotiSectionIndex)
+              : run.kind === "summary"
+                ? run.id
+                : null;
+          const text = flashMaxJobPlainRef.current(run);
+          if (factField && text) void runFactCheck(factField, text);
+        }
+      }, 4_000);
+    },
+    [payload.sessionId, runFactCheck],
+  );
+
+  /** Seko ķēdei, kamēr tā aktīva (aptauja); beigās - rezultāti un pārbaudes ieteikumi pasūtījumā. */
+  useEffect(() => {
+    if (!flashMaxChainId) return;
+    let alive = true;
+    let timer: number | null = null;
+    const ref = { sessionId: payload.sessionId, id: flashMaxChainId };
+    let inflight = false;
+    let again = false;
+    const tick = async (): Promise<void> => {
+      if (inflight) {
+        again = true;
+        return;
+      }
+      inflight = true;
+      const r = await fetchBgJobs([ref]).finally(() => {
+        inflight = false;
+      });
+      if (!alive) return;
+      if (again) {
+        again = false;
+        return tick();
+      }
+      const job = r?.jobs.find((j) => j.id === ref.id);
+      if (job) applyFlashMaxChainJob(job);
+      if (r && !job) {
+        setFlashMaxBusy(false);
+        setFlashMaxPhase(null);
+        return;
+      }
+      if (!job || isBgJobActive(job.status)) timer = window.setTimeout(() => void tick(), 3_000);
+    };
+    // «Turpināt no šī soļa» / «Atcelt» paziņojumā -> seko atkal.
+    const onChanged = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = null;
+      void tick();
+    };
+    window.addEventListener(BG_JOBS_CHANGED_EVENT, onChanged);
+    void tick();
+    return () => {
+      alive = false;
+      window.removeEventListener(BG_JOBS_CHANGED_EVENT, onChanged);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [applyFlashMaxChainJob, flashMaxChainId, payload.sessionId]);
+
+  /** Atverot pasūtījumu: aktīva (vai neaizvērta) FlashMax ķēde -> seko tai un rāda paziņojumu stūrī. */
+  useEffect(() => {
+    if (!orderDraftPersistenceEnabled || !payload.sessionId) return;
+    let alive = true;
+    void (async () => {
+      const jobs = await fetchOrderBgJobs(payload.sessionId);
+      if (!alive || !jobs) return;
+      const chain = jobs.find((j) => j.type === FLASHMAX_CHAIN_JOB_TYPE && !j.dismissedAt);
+      if (!chain) return;
+      const recent = isBgJobActive(chain.status) || Date.now() - Date.parse(chain.finishedAt ?? chain.updatedAt) < 24 * 3_600_000;
+      if (!recent) return;
+      trackBgJob({ sessionId: chain.sessionId, id: chain.id });
+      setFlashMaxChainId((cur) => cur ?? chain.id);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [orderDraftPersistenceEnabled, payload.sessionId]);
+
+  /** `true` - FlashMax sākts fonā (ķēde); `false` - fona darbi nav pieejami, izmanto veco ceļu. */
+  const startFlashMaxChain = useCallback(
+    async (runs: FlashMaxRunJob[], selection: FlashMaxSelection): Promise<boolean> => {
+      if (!orderDraftPersistenceEnabled || !payload.sessionId) return false;
+      const steps = buildFlashMaxChainSteps(runs, selection);
+      if (steps.length === 0) return false;
+      setFlashMaxPhase("Saglabā pasūtījumu…");
+      // Serveris AI kontekstu un esošos tekstus ņem no saglabātā melnraksta.
+      const saved = await persistFullWorkspaceRef("flash-max", { showFlash: false });
+      if (!saved) return false;
+      if (flushOrderEdits) await flushOrderEdits().catch(() => false);
+      const p = buildAiOrderPayload();
+      let started: Awaited<ReturnType<typeof startOrderTaskJob>>;
+      try {
+        started = await startOrderTaskJob({
+          type: FLASHMAX_CHAIN_JOB_TYPE,
+          sessionId: payload.sessionId,
+          label: `FlashMax · ${p.vin || payload.sessionId}`,
+          input: {
+            steps,
+            operatorNotes: selection.operatorNotes?.trim() ?? "",
+            ctx: {
+              vin: p.vin ?? "",
+              listingUrl: p.listingUrl ?? "",
+              customerName: p.customerName ?? "",
+              notes: p.notes ?? "",
+              ...(p.checkoutLine ? { checkoutLine: p.checkoutLine } : {}),
+              ...(typeof p.amountTotalCents === "number" ? { amountTotalCents: p.amountTotalCents } : {}),
+            },
+          },
+        });
+      } catch {
+        return false;
+      }
+      if (!started) return false;
+      flashMaxChainSeenRef.current = started.existing ? -1 : 0;
+      flashMaxChainLiveRef.current = true;
+      flashMaxChainFinalRef.current = null;
+      setFlashReview({ status: "idle" });
+      setFlashReviewOpen(false);
+      setFlashMaxChainId(started.job.id);
+      applyFlashMaxChainJob(started.job);
+      return true;
+    },
+    [applyFlashMaxChainJob, buildAiOrderPayload, flushOrderEdits, orderDraftPersistenceEnabled, payload.sessionId, persistFullWorkspaceRef],
+  );
+
   const runFlashMax = useCallback(async (selection: FlashMaxSelection) => {
     if (!payload.aiAllowed || flashMaxBusy || !workspaceHydrated) return;
     const picked = flashMaxSelectedJobs(selection);
@@ -3329,6 +3539,8 @@ export function OrderDetailWorkspace({
     const okJobs: FlashMaxRunJob[] = [];
     const runs = expandFlashMaxRunJobs(picked, wsPersistRef.current.sourceBlocks, selection.selectedIds);
     const total = runs.length;
+    // Fona ķēde serverī; nav pieejama -> vecais ceļš (lapā, solis pēc soļa).
+    if (await startFlashMaxChain(runs, selection)) return;
     try {
       for (const [i, job] of runs.entries()) {
         const cur = wsPersistRef.current;
@@ -3556,6 +3768,7 @@ export function OrderDetailWorkspace({
     persistFullWorkspaceRef,
     runFactCheck,
     runFlashMaxFinalReview,
+    startFlashMaxChain,
     updateSourceBlock,
     updateWs,
     workspaceHydrated,

@@ -356,6 +356,24 @@ describe("ai_field", () => {
     expect(nb.csdd.comments).toBe("<p>CSDD admina</p>");
   });
 
+  it("FlashMax: pārdošanas konteksts -> listing_analysis.listingSalesContext; nav sludinājuma teksta -> «nav datu» kļūda", async () => {
+    m.genListing.mockResolvedValue("Pārdošanas konteksts: ilgi tirgū");
+    const r = await aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_sales" }));
+    expect(m.genListing).toHaveBeenCalledWith(expect.objectContaining({ field: "listingSalesContext" }));
+    expect(r).toMatchObject({ draftUpdated: true, errorCode: null });
+    expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).listing_analysis.listingSalesContext).toContain("ilgi tirgū");
+    m.genListing.mockRejectedValue(new Error("missing_listing_paste"));
+    await expect(aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_sales", existingDraftPlain: "Pārdošanas konteksts: ilgi tirgū" }))).rejects.toThrow(
+      "Nav iekopēta sludinājuma teksta.",
+    );
+  });
+
+  it("FlashMax: komentāra platums nonāk avota komentāra ģenerēšanā", async () => {
+    m.genSource.mockResolvedValue("CSDD plaši");
+    await aiFieldHandler.commit(job("ai_field", { ...input, field: "source_comment", blockKey: "csdd", commentBreadth: "wide" }));
+    expect(m.genSource).toHaveBeenCalledWith(expect.objectContaining({ blockKey: "csdd", commentBreadth: "wide" }));
+  });
+
   it("avota komentārs: admins pa to laiku rakstīja -> nepārraksta", async () => {
     const b = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
     draft = { ...draft, sourceBlocks: { ...b, csdd: { ...b.csdd, comments: "<p>Admins</p>" } } };

@@ -14,6 +14,7 @@ import {
 import { REPORT_SEND_JOB_TYPE, type ReportSendJobInput } from "@/lib/admin-bg-jobs-report-send";
 import { ASV_INGEST_JOB_TYPE, ONEAUTO_INGEST_JOB_TYPE, SPECKR_INGEST_JOB_TYPE } from "@/lib/admin-bg-jobs-source-ingest";
 import { asvIngestHandler, oneautoIngestHandler, speckrIngestHandler } from "@/lib/admin-bg-jobs-source-ingest-server";
+import { isFlashMaxChainJob, reconcileStaleFlashMaxChain } from "@/lib/admin-bg-jobs-flashmax";
 import { ORDER_TASK_HANDLERS } from "@/lib/admin-bg-jobs-order-tasks-server";
 import { adminBgJobStore } from "@/lib/admin-bg-jobs-store";
 import { readClientReportSends } from "@/lib/client-report-sends";
@@ -106,11 +107,12 @@ export function bgJobHandler(type: string): ServerHandler | null {
   return HANDLERS[type] ?? null;
 }
 
-export async function runAdminBgJob(sessionId: string, jobId: string): Promise<void> {
+/** Izpilda darbu līdz galam; atgriež beigu stāvokli (`null` - nav ko darīt / cits izpildītājs). */
+export async function runAdminBgJob(sessionId: string, jobId: string): Promise<BgJob | null> {
   const doc = await readBgJobDoc(adminBgJobStore, sessionId);
   const job = doc.jobs.find((j) => j.id === jobId);
   const handler = job ? bgJobHandler(job.type) : null;
-  if (!job || !handler) return;
+  if (!job || !handler) return null;
   const r = await runBgJob(sessionId, jobId, {
     store: adminBgJobStore,
     handler,
@@ -121,6 +123,7 @@ export async function runAdminBgJob(sessionId: string, jobId: string): Promise<v
     prepareBudgetMs: PREPARE_BUDGET_MS,
   });
   console.info("[admin-bg-jobs] run", { sessionId, jobId, type: job.type, status: r?.status ?? "skipped", error: r?.error?.slice(0, 160) });
+  return r;
 }
 
 /** Pārtrauktos (serveris apstājās) darbus pārvērš kļūdā / pabeigtā; pārējos atgriež kā ir. */
@@ -130,8 +133,12 @@ export async function reconcileStaleAdminBgJobs(jobs: BgJob[]): Promise<BgJob[]>
     jobs.map(async (job) => {
       if (!isBgJobStale(job, now)) return job;
       const committed = job.status === "committing" ? ((await bgJobHandler(job.type)?.verifyCommitted?.(job)) ?? null) : null;
-      const next = await updateBgJob(adminBgJobStore, job.sessionId, job.id, (j) =>
-        isBgJobStale(j, Date.now()) ? reconcileStaleBgJob(j, new Date().toISOString(), committed) : null,
+      const next = await updateBgJob(adminBgJobStore, job.sessionId, job.id, (j) => {
+        if (!isBgJobStale(j, Date.now())) return null;
+        // FlashMax ķēde: apstājas pie pašreizējā soļa («Turpināt no šī soļa» - tikai ar apstiprinājumu).
+        if (isFlashMaxChainJob(j)) return reconcileStaleFlashMaxChain(j, new Date().toISOString());
+        return reconcileStaleBgJob(j, new Date().toISOString(), committed);
+      },
       ).catch(() => null);
       return next ?? job;
     }),
