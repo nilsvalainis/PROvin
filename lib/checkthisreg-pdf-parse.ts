@@ -792,6 +792,11 @@ export type CtrCombined = {
   unknownDocs: string[];
 };
 
+/** Šodiena +1 diena (ISO) - vēlāks datums nav rādījums. */
+function ctrMaxReadingIso(): string {
+  return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 export function combineCtrDocs(docs: readonly ParsedCtrDoc[]): CtrCombined {
   const visits = dedupeOverviewVisits(docs.flatMap((d) => d.visits).filter((v) => v.date)).sort((a, b) =>
     b.date.localeCompare(a.date),
@@ -811,7 +816,10 @@ export function combineCtrDocs(docs: readonly ParsedCtrDoc[]): CtrCombined {
     vehicleLine: docs.find((d) => d.vehicleLine)?.vehicleLine ?? "",
     docs: [...docs],
     visits,
-    mileage: [...mileageMap.values()].sort((a, b) => b.date.localeCompare(a.date)),
+    // Nākotnes datums nevar būt odometra rādījums (tas ir servisa termiņš) - drošības filtrs.
+    mileage: [...mileageMap.values()]
+      .filter((m) => m.date <= ctrMaxReadingIso())
+      .sort((a, b) => b.date.localeCompare(a.date)),
     maintenance,
     oilInterval,
     hasStructuredData,

@@ -15,7 +15,7 @@ type Source = { codeExpiresAt?: string; codeExpired?: boolean; browserCodeReject
 
 /**
  * eParaksts "confirm this browser": kods no Nila eParaksts lietotnes -> Traficom relejs (ievada un spiež "Confirm").
- * Termiņam beidzoties - «Pieprasīt jaunu kodu» (relejs pārlādē lapu; SMS nekad).
+ * «Pieprasīt jaunu kodu» - relejs pārlādē lapu (SMS nekad); pieejama visu gaidīšanas laiku.
  */
 export function AdminTraficomBrowserCodeForm({
   source,
@@ -100,14 +100,14 @@ export function AdminTraficomBrowserCodeForm({
             disabled={disabled || busy}
             className="h-7 w-48 rounded-md border border-slate-300 bg-white px-2 text-[13px] tracking-widest text-slate-900"
           />
-          <button type="submit" className={btn} disabled={disabled || busy || !valid}>
+          {/* Aktīva arī ar nederīgu kodu - tad redzams paskaidrojums (01.12: pelēka poga bez iemesla). */}
+          <button type="submit" className={btn} disabled={disabled || busy || !code.trim()}>
             Apstiprināt
           </button>
-          {expired ? (
-            <button type="button" className={btn} disabled={disabled || busy} onClick={() => void send(true)}>
-              Pieprasīt jaunu kodu
-            </button>
-          ) : null}
+          {/* Vienmēr: ja lietotnē kods nav redzams vai jau beidzies, relejs pārlādē eParaksts lapu (jauns kods). */}
+          <button type="button" className={btn} disabled={disabled || busy} onClick={() => void send(true)}>
+            Pieprasīt jaunu kodu
+          </button>
         </form>
       ) : null}
       {error ? <p className="mt-0.5 text-red-700">{error}</p> : null}

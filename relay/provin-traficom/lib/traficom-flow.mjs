@@ -470,13 +470,19 @@ const BROWSER_CODE_MAX_WAIT_MS = 10 * 60_000;
 
 /**
  * Lapa "confirm this browser": paziņo PROVIN (awaiting_browser_code + termiņš) un gaida kodu no admina.
- * Ja lietotne / lapa dod jaunu termiņu, paziņo vēlreiz. Atgriež { status: "code", code } | "renew" | "left" | "timeout".
+ * Jauns kods = lapas taimeris palielinājās (lietotne / lapa izdeva jaunu kodu) - tad paziņo vēlreiz.
+ * Termiņu skaita releja pulkstenis no pirmā paziņojuma: "00:00" lapā vai nekustīgs taimeris nerada jaunu termiņu
+ * (01.12: "00:00" pēc termiņa ik ~2,5 s radīja jaunu paziņojumu - 184 atzvani, termiņš nekad "beidzās").
+ * Atgriež { status: "code", code } | "renew" | "left" | "timeout".
  */
-export async function awaitBrowserCode(page, { broker, onProgress, attempt, rejected, now = () => Date.now(), pollMs = 1000 }) {
+export async function awaitBrowserCode(page, { broker, onProgress, attempt, rejected, now = () => Date.now(), pollMs = 1000, log = () => undefined }) {
   const startedAt = now();
-  let announcedExpiry = -1;
+  let announced = false;
+  let announcedExpiry = 0;
+  let lastSecs = null;
   let expiredAnnounced = false;
   let expiredAt = 0;
+  let announcements = 0;
   broker.open();
   try {
     for (;;) {
@@ -484,14 +490,18 @@ export async function awaitBrowserCode(page, { broker, onProgress, attempt, reje
       if (snap && classifySnapshot(snap) !== "ep_browser_code") return { status: "left" };
       const secs = snap ? extractCodeValidSeconds(snap.text) : null;
       const t = now();
-      const expiresAt = secs === null ? 0 : t + secs * 1000;
-      // Jauns kods / pirmais paziņojums (termiņš pagarinājās vairāk par 5 s).
-      if (announcedExpiry < 0 || (expiresAt && announcedExpiry && expiresAt - announcedExpiry > 5000)) {
-        announcedExpiry = expiresAt;
+      // Jauns kods: pirmais paziņojums vai taimeris pārlēca uz augšu (> 5 s), piem. 00:00 -> 00:43.
+      const newCode = !announced || (secs !== null && secs > 0 && lastSecs !== null && secs > lastSecs + 5);
+      if (secs !== null) lastSecs = secs;
+      if (newCode && announcements < 12) {
+        announced = true;
+        announcements++;
+        announcedExpiry = secs !== null && secs > 0 ? t + secs * 1000 : 0;
         expiredAnnounced = false;
         expiredAt = 0;
+        log(`pārlūka koda lapa: taimeris ${secs === null ? "nav nolasīts" : `${secs} s`} (paziņojums ${announcements})`);
         await onProgress("awaiting_browser_code", {
-          ...(expiresAt ? { codeExpiresAt: new Date(expiresAt).toISOString() } : {}),
+          ...(announcedExpiry ? { codeExpiresAt: new Date(announcedExpiry).toISOString() } : {}),
           browserCodeAttempt: attempt,
           ...(rejected ? { browserCodeRejected: true } : {}),
         });
@@ -500,6 +510,7 @@ export async function awaitBrowserCode(page, { broker, onProgress, attempt, reje
       if (expired && !expiredAnnounced) {
         expiredAnnounced = true;
         expiredAt = t;
+        log("pārlūka koda termiņš beidzies");
         await onProgress("awaiting_browser_code", { codeExpired: true, browserCodeAttempt: attempt });
       }
       const msg = broker.take();
@@ -619,7 +630,9 @@ export async function runTraficomLookup({
         await saveDebug(debugDir, `ep-browser-code-again-${step}`, snap, secrets);
         throw new TraficomFlowError("browser_code_refused", "eParaksts nepieņēma pārlūka kodu");
       }
-      const res = await awaitBrowserCode(page, { broker: browserCode, onProgress, attempt: browserCodeAttempts, rejected });
+      // Lapas uzbūve (cipari aizvietoti ar #) - lai redzētu taimeri / tekstu, ja kods netiek ievadīts.
+      if (browserCodeAttempts === 1 && browserCodeRenews === 0) await saveDebug(debugDir, `ep-browser-code-${step}`, snap, secrets);
+      const res = await awaitBrowserCode(page, { broker: browserCode, onProgress, attempt: browserCodeAttempts, rejected, log });
       log(`pārlūka kods: ${res.status}`);
       if (res.status === "left") {
         browserCodeAttempts--;

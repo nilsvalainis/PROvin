@@ -17,6 +17,7 @@ import {
   type OrderDropboxCategory,
   type OrderDropboxRecord,
 } from "@/lib/order-dropbox-folder";
+import { findOrderFolderByVin, withVinFolderLock } from "@/lib/order-dropbox-vin";
 
 /**
  * PROVIN pasūtījuma Dropbox mape (servera puse): izveide uzreiz pēc pasūtījuma (AUDITS / MINI / BUSINESS; dīlera
@@ -149,6 +150,7 @@ export async function ensureOrderDropboxFolder(
     orderCreatedMs,
     createdAt: prev?.createdAt ?? now,
     updatedAt: now,
+    ...(prev?.adopted ? { adopted: true } : {}),
   };
   // Dīlera dati (Nils 27.11): mape NEtiek veidota pie pasūtījuma ienākšanas - tikai ieraksts `pending` (kategorija,
   // datums), lai pirmais saglabātais fails (dīlera PDF, CheckThisReg, CSDD PDF) izveidotu pareizo mapi DILERA DATI/...
@@ -179,6 +181,15 @@ export async function ensureOrderDropboxFolder(
     const parent = orderDropboxParentPath(category);
     if (prev?.state === "ok" && prev.folderId) {
       const meta = await client.getMetadata(prev.folderId);
+      if (meta && meta.tag === "folder" && prev.adopted) {
+        // Kopīga mape ar citu pasūtījumu / Nila mape: nepārdēvē un nepārvieto, tikai atjauno ceļu.
+        const current = meta.pathDisplay || prev.path || "";
+        if (current === prev.path && category === prev.category) return prev;
+        const rec = { ...base, category, state: "ok" as const, path: current };
+        delete (rec as Partial<OrderDropboxRecord>).error;
+        await writeRecord(rec);
+        return rec;
+      }
       if (meta && meta.tag === "folder") {
         let current = meta.pathDisplay || prev.path || "";
         // Produkta maiņa: tā pati mape (ar visiem failiem) uz citu virsmapi - nevis otra mape.
@@ -214,11 +225,23 @@ export async function ensureOrderDropboxFolder(
       }
       // Mape izdzēsta vai pārvietota ārpus Dropbox - izveido no jauna.
     }
-    const entry = await client.ensureFolder(`${parent}/${desiredName}`);
-    const rec: OrderDropboxRecord = { ...base, state: "ok", folderId: entry.id || undefined, path: entry.pathDisplay || `${parent}/${desiredName}` };
-    delete rec.error;
-    await writeRecord(rec);
-    return rec;
+    // Nils 02.12: viens VIN = viena mape. Ja mape ar šo VIN jau ir jebkur `/_PROv` (cits pasūtījums, LTAB jau
+    // izveidoja, veca Nila mape) - raksta tur, jaunu neveido. Slēdzene: paralēli avoti neveido divas mapes.
+    return await withVinFolderLock(car.vin, async () => {
+      const existing = await findOrderFolderByVin(client, car.vin);
+      const rec: OrderDropboxRecord = existing
+        ? { ...base, state: "ok", folderId: existing.id || undefined, path: existing.path, adopted: true }
+        : await (async () => {
+            const entry = await client.ensureFolder(`${parent}/${desiredName}`);
+            const r: OrderDropboxRecord = { ...base, state: "ok", folderId: entry.id || undefined, path: entry.pathDisplay || `${parent}/${desiredName}` };
+            delete r.adopted;
+            return r;
+          })();
+      delete rec.error;
+      if (existing) console.info(`${LOG} existing VIN folder reused`, { sessionId: sessionId.slice(-8) });
+      await writeRecord(rec);
+      return rec;
+    });
   } catch (e) {
     console.error(`${LOG} ensure failed`, { sessionId: sessionId.slice(-8), error: errCode(e) });
     // Kategoriju maina tikai pēc veiksmīgas pārvietošanas - nākamreiz mēģina vēlreiz.

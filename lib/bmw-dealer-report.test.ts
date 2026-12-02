@@ -288,8 +288,8 @@ describe("BMW dealer PDF", () => {
     // izmantoja tikai pēdējo — visa vēsture tika atmesta.
     const notes = extractDealerReport(BMW_TEXT).serviceHistoryNotes;
     expect(notes).toContain("Key Read History): 2 -");
-    expect(notes).toContain("Termiņi (12.05.2026 · 303 938 km): Bremžu šķidrums - 10.08.2026");
-    expect(notes).toContain("Termiņi (27.10.2024 · 448 142 km): Bremžu šķidrums - 15.11.2024");
+    expect(notes).toContain("Servisa termiņi pēc nolasījuma 12.05.2026 (303 938 km): Bremžu šķidrums - 10.08.2026");
+    expect(notes).toContain("Servisa termiņi pēc nolasījuma 27.10.2024 (448 142 km): Bremžu šķidrums - 15.11.2024");
   });
 
   it("Key Read nolasījumus bez remonta tabulā marķē kā Key Read History", () => {

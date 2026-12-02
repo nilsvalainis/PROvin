@@ -581,7 +581,7 @@ export function AdminAutoRecordsSourceBlock({
           />
           <div className="mb-0.5 flex items-center gap-1">
           <label className="block text-[10px] font-medium text-[var(--color-provin-muted)]">
-            Paste RAW data here
+            RAW dati (ielīmē šeit)
           </label>
           {!readOnly ? (
             <AdminFieldResetButton
