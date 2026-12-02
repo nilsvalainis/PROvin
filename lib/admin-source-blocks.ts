@@ -513,6 +513,8 @@ export type CsddFormFields = {
    * (maksas izziņa / PDF). Sk. `lib/csdd-measurements-carry.ts`.
    */
   measurementsCarry?: CsddMeasurementsCarry;
+  /** Tikai PDF brīdī (netiek saglabāts): operators izslēdza «Īpašnieki un nobraukums» (`csdd:ownersHistory`). */
+  pdfHideOwnerBlock?: boolean;
 };
 
 /** CSDD API atbildes momentuzņēmums (tie paši lauki, ko atgriež `epak.tl_tehn_dati`). */

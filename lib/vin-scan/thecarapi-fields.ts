@@ -36,7 +36,12 @@ export type ThecarapiAdminRecord = {
   photos: ThecarapiStoredPhoto[];
   /** Bildes avotā vēl tiek gatavotas (`pending`) vai avots tās nepiegādāja. */
   photoWait?: ThecarapiPhotoWait;
+  /** Tikai klienta PDF brīdī (netiek saglabāts): operatora izslēgtās sadaļas / rindas (`lib/pdf-field-toggles-apply.ts`). */
+  pdfHide?: ThecarapiPdfHide;
 };
+
+/** `sections` - modeļa sadaļas (`basics`, `prices` ...); `rows` - `<sadaļa>|<etiķete>`. */
+export type ThecarapiPdfHide = { sections: string[]; rows: string[] };
 
 /** Dokumentētie un tipiskie TheCarApi lauki. Nezināma atslēga paliek pati. */
 export const THECARAPI_FIELD_LABELS: Record<string, string> = {

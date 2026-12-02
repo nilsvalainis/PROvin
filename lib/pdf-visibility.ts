@@ -3,6 +3,7 @@
  */
 
 import { isPartnerHighlightAdminOrder } from "@/lib/b2b-partner-orders";
+import { normalizePdfFieldToggles, type PdfFieldToggles } from "@/lib/pdf-field-toggles";
 
 /** e.csdd papildu bloki klienta PDF (23.11.2026) - pēc noklusējuma izslēgti visos režīmos. */
 export const CSDD_PDF_BLOK_KEYS = [
@@ -69,6 +70,11 @@ export type PdfVisibilitySettings = {
   autoRecordsEquipment: boolean;
   /** «Izvilkums» (25.11): ūdenszīme, kājenes piezīme, produkta vārds. Nav lauka = izslēgts. */
   izvilkums?: boolean;
+  /**
+   * Lauku / rindu PDF slēdži avotu blokos (02.12.2026, `lib/pdf-field-toggles.ts`).
+   * Tikai atšķirības no noklusējuma; nav lauka = viss pēc noklusējuma.
+   */
+  fields?: PdfFieldToggles;
 } & CsddPdfBlokiFlags;
 
 const IRISS_SUBSECTIONS_ON = {
@@ -337,6 +343,10 @@ export function mergePdfVisibility(raw: unknown): PdfVisibilitySettings {
     csddPdfMeasurements: o.csddPdfMeasurements === true,
     csddPdfTaAnalysis: o.csddPdfTaAnalysis === true,
     izvilkums: o.izvilkums === true,
+    ...(() => {
+      const fields = normalizePdfFieldToggles(o.fields);
+      return fields ? { fields } : {};
+    })(),
   };
 }
 

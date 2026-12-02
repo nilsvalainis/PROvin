@@ -1920,7 +1920,7 @@ export function buildCsddAvotuZoneHtml(
   const tableHtml = pairHtml || alertsHtml ? `${pairHtml}${alertsHtml}` : "";
 
   // 24.11 (Nils): vecās kartītes «N īpašnieki Latvijā» vietā - bloks «Īpašnieki un nobraukums».
-  const ownerTimelineHtml = buildCsddOwnerMileageBlockHtml(form, opts.ownerReadings, {
+  const ownerTimelineHtml = form.pdfHideOwnerBlock ? "" : buildCsddOwnerMileageBlockHtml(form, opts.ownerReadings, {
     lang: opts.lang ?? "lv",
     nowMs: opts.nowMs,
     countryRecords: opts.ownerCountryRecords,
@@ -4860,7 +4860,12 @@ export function buildDealerPhotosGalleryHtml(
 
 export function reportPreviewPayload(p: ClientReportPayload): ClientReportPayload {
   const vis = mergePdfVisibility(p.pdfVisibility);
-  const allOn = Object.fromEntries(Object.keys(vis).map((k) => [k, true])) as PdfVisibilitySettings;
+  // `fields` (lauku slēdži) nav boolean - priekšskatījumā bloku līmenī viss ieslēgts.
+  const allOn = Object.fromEntries(
+    Object.keys(vis)
+      .filter((k) => k !== "fields")
+      .map((k) => [k, true]),
+  ) as unknown as PdfVisibilitySettings;
   allOn.izvilkums = vis.izvilkums === true;
   return {
     ...p,

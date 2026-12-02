@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
 import {
   formatAdifyDeltaLabel,
   formatAdifyMileageLabel,
@@ -13,6 +14,8 @@ type Props = {
   priceChangeEur: number;
   durationDays: number | null;
   foundMessage?: string | null;
+  /** PDF ķeksis katrai rindai (`tirgus:price`), `lib/pdf-field-toggles.ts`. */
+  pdfRowPrefix?: string;
 };
 
 export function AdminListingPriceHistoryTable({
@@ -20,7 +23,9 @@ export function AdminListingPriceHistoryTable({
   priceChangeEur,
   durationDays,
   foundMessage,
+  pdfRowPrefix,
 }: Props) {
+  const rowPdfOn = usePdfRowOnFn();
   if (rows.length === 0) return null;
 
   return (
@@ -38,7 +43,12 @@ export function AdminListingPriceHistoryTable({
           const deltaLabel = formatAdifyDeltaLabel(row.delta);
           const dropped = row.delta < 0;
           return (
-            <li key={`${row.date}-${row.price}-${i}`} className="grid grid-cols-3 items-center gap-1 px-2 py-1.5">
+            <li
+              key={`${row.date}-${row.price}-${i}`}
+              className={`grid items-center gap-1 px-2 py-1.5 ${pdfRowPrefix ? "grid-cols-[1fr_1fr_1fr_auto]" : "grid-cols-3"}${
+                pdfRowPrefix && !rowPdfOn(pdfRowPrefix, row) ? ` ${PDF_ROW_OFF_CLASS}` : ""
+              }`}
+            >
               <span className="min-w-0 text-[12px] font-semibold leading-tight text-[var(--color-apple-text)]">
                 <span>{formatAdifyPriceLabel(row.price)}</span>
                 {deltaLabel ? (
@@ -57,6 +67,9 @@ export function AdminListingPriceHistoryTable({
               <span className="min-w-0 text-right text-[12px] font-medium tabular-nums text-[var(--color-provin-muted)]">
                 {row.date}
               </span>
+              {pdfRowPrefix ? (
+                <AdminPdfFieldToggle rowPrefix={pdfRowPrefix} row={row} label={`Cenas izmaiņa ${row.date}`} />
+              ) : null}
             </li>
           );
         })}

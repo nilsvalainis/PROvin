@@ -84,6 +84,8 @@ import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminOilChangeIntervalEditor } from "@/components/admin/AdminOilChangeIntervalEditor";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { AdminListingAnalysisPhotos } from "@/components/admin/AdminListingAnalysisPhotos";
@@ -274,6 +276,7 @@ export function AdminAutoRecordsSourceBlock({
 
   const outvinReport = value.outvinReport ?? emptyOutvinDealerReport();
 
+  const rowPdfOn = usePdfRowOnFn();
   const displayRows =
     value.serviceHistory.length > 0
       ? sortAutoRecordsDescending([...value.serviceHistory])
@@ -649,11 +652,15 @@ export function AdminAutoRecordsSourceBlock({
                     Valsts
                   </th>
                   {!readOnly ? <th className={`w-9 ${mileCell}`} aria-hidden /> : null}
+                  <th className={`w-8 ${mileCell}`}>PDF</th>
                 </tr>
               </thead>
               <tbody>
                 {displayRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr
+                    key={i}
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.arMileage, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
+                  >
                     <td className={`${mileCell} align-top`}>
                       {readOnly ? (
                         <span
@@ -742,6 +749,9 @@ export function AdminAutoRecordsSourceBlock({
                         />
                       </td>
                     ) : null}
+                    <td className={`${mileCell} align-middle`}>
+                      <AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.arMileage} row={row} label={`${DEALER_ARIA} odometra rinda ${i + 1}`} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -831,6 +841,7 @@ export function AdminAutoRecordsSourceBlock({
                     Veiktie darbi (LV)
                   </th>
                   {!readOnly ? <th className={`${mileCell} w-[28px]`} aria-label="Noņemt" /> : null}
+                  <th className={`w-8 ${mileCell}`}>PDF</th>
                 </tr>
               </thead>
               <tbody>
@@ -842,7 +853,7 @@ export function AdminAutoRecordsSourceBlock({
                   return (
                   <tr
                     key={i}
-                    className={`border-b border-slate-100 last:border-b-0 ${needsLv ? "bg-amber-50/70" : ""}`}
+                    className={`border-b border-slate-100 last:border-b-0 ${needsLv ? "bg-amber-50/70" : ""}${rowPdfOn(PDF_FIELD_ROWS.arWorks, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     <td className={`${mileCell} align-top`}>
                       {readOnly ? (
@@ -1010,6 +1021,9 @@ export function AdminAutoRecordsSourceBlock({
                         />
                       </td>
                     ) : null}
+                    <td className={`${mileCell} align-top`}>
+                      <AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.arWorks} row={row} label={`${DEALER_ARIA} servisa rinda ${i + 1}`} />
+                    </td>
                   </tr>
                   );
                 })}
@@ -1057,6 +1071,7 @@ export function AdminAutoRecordsSourceBlock({
             disabled={disabled}
             compact
             ai={aiServiceHistory}
+            pdfKey="auto_records:serviceHistoryNotes"
             readonlyClassName="min-h-[36px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]"
             aria-label={`${DEALER_ARIA} - Servisa vēsture`}
           />
@@ -1104,6 +1119,7 @@ export function AdminAutoRecordsSourceBlock({
             compact
             ai={aiComment}
             readonlyClassName="min-h-[36px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]"
+            pdfKey="auto_records:comments"
             aria-label={`${DEALER_ARIA} - komentāri`}
           />
           <AdminAiContextRawField

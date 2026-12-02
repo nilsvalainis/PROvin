@@ -18,6 +18,7 @@ import { AdminClearSourceBlockButton } from "@/components/admin/AdminClearSource
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
 import { AdminSourceCommentField } from "@/components/admin/AdminSourceCommentField";
 import { ListingAnalysisSubsectionHeading } from "@/components/admin/AdminListingAnalysisSectionChrome";
+import { AdminPdfFieldToggle } from "@/components/admin/AdminPdfFieldToggle";
 import {
   emptyListingAnalysisBlock,
   SOURCE_BLOCK_LABELS,
@@ -296,6 +297,7 @@ export function AdminListingAnalysisSourceBlock({
           className="h-full"
           icon={LISTING_ANALYSIS_FIELD_LUCIDE.sellerPortrait}
           title={L.sellerPortrait}
+          titleExtra={<AdminPdfFieldToggle k="listing_analysis:sellerPortrait" label={L.sellerPortrait} />}
           compact={dense}
           action={
             !readOnly ? (
@@ -356,6 +358,7 @@ export function AdminListingAnalysisSourceBlock({
           className="h-full"
           icon={LISTING_ANALYSIS_FIELD_LUCIDE.photoAnalysis}
           title={L.photoAnalysis}
+          titleExtra={<AdminPdfFieldToggle k="listing_analysis:photoAnalysis" label={L.photoAnalysis} />}
           compact={dense}
           action={openListingAction}
         >

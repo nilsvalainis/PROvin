@@ -3,6 +3,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { AdminPhotoLightbox, type AdminLightboxPhoto } from "@/components/admin/AdminPhotoLightbox";
+import { AdminPdfFieldToggle, usePdfFieldTogglesActive } from "@/components/admin/AdminPdfFieldToggle";
+import { auctionArchiveLotFacts } from "@/lib/auction-archive-facts";
+import { pdfTcaRecordKey, pdfTcaRowKey, pdfTcaSectionKey } from "@/lib/pdf-field-toggles-apply";
 import { auto1TestDriveRows } from "@/lib/auto1-test-drive";
 import {
   buildThecarapiPdfModel,
@@ -202,11 +205,15 @@ function RecordBlock({
   return (
     <details open={open} className="rounded-lg border border-slate-200 bg-white" data-testid="tc-admin-lot">
       <summary className="cursor-pointer px-3 py-2">
-        <span className="text-[13px] font-semibold text-[var(--color-apple-text)]">{model.header}</span>
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-apple-text)]">
+          {model.header}
+          <AdminPdfFieldToggle k={pdfTcaRecordKey(record.site, record.id)} label={`Izsole ${model.header}`} />
+        </span>
         {chips.length ? <span className="block text-[12px] text-[var(--color-provin-muted)]">{chips.join(" · ")}</span> : null}
         {waitLabel ? <span className="block text-[12px] font-medium text-red-700">{waitLabel}</span> : null}
       </summary>
       <div className="border-t border-slate-100 px-3 pb-3">
+        <ThecarapiPdfFactsPanel record={record} />
         <Section title={`Pamatdati (${model.basics.length})`} empty={model.basics.length === 0}>
           <KvList rows={model.basics} />
         </Section>
@@ -332,6 +339,63 @@ function RecordBlock({
         </details>
       </div>
     </details>
+  );
+}
+
+const PDF_FACT_SECTIONS: { key: "sale" | "condition" | "prices"; title: string }[] = [
+  { key: "sale", title: "Izsoles dati" },
+  { key: "condition", title: "Stāvoklis un dokumenti" },
+  { key: "prices", title: "Cenas" },
+];
+
+/** Klienta PDF izsoles kartīte: tie paši fakti, ko drukā PDF, ar ķekšiem (sadaļa / rinda / bojājumi / bildes). */
+function ThecarapiPdfFactsPanel({ record }: { record: ThecarapiAdminRecord }) {
+  const active = usePdfFieldTogglesActive();
+  const facts = useMemo(() => {
+    try {
+      return auctionArchiveLotFacts(record, { showPrices: true });
+    } catch {
+      return null;
+    }
+  }, [record]);
+  if (!active || !facts) return null;
+  const { site, id } = record;
+  return (
+    <Section title="Klienta PDF">
+      <div className="space-y-2" data-testid="tc-admin-pdf-facts">
+        {PDF_FACT_SECTIONS.map(({ key, title }) =>
+          facts[key].length ? (
+            <div key={key}>
+              <p className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-apple-text)]">
+                {title}
+                <AdminPdfFieldToggle k={pdfTcaSectionKey(site, id, key)} label={title} />
+              </p>
+              <dl className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                {facts[key].map((row, i) => (
+                  <div key={`${row.k}-${i}`} className="flex min-w-0 items-center justify-between gap-3 border-b border-slate-100 py-1 text-[12px] leading-snug">
+                    <dt className="shrink-0 text-[var(--color-provin-muted)]">{row.k}</dt>
+                    <dd className="flex min-w-0 items-center gap-1.5 break-words text-right font-medium text-[var(--color-apple-text)]">
+                      {row.v || "-"}
+                      <AdminPdfFieldToggle k={pdfTcaRowKey(site, id, key, row.k)} label={row.k} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null,
+        )}
+        <p className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--color-apple-text)]">
+          <span className="inline-flex items-center gap-1.5">
+            Bojājumi
+            <AdminPdfFieldToggle k={pdfTcaSectionKey(site, id, "damages")} label="Bojājumi" />
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            Bildes
+            <AdminPdfFieldToggle k={pdfTcaSectionKey(site, id, "photos")} label="Bildes" />
+          </span>
+        </p>
+      </div>
+    </Section>
   );
 }
 

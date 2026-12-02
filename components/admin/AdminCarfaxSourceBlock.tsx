@@ -13,6 +13,8 @@ import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawFiel
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { pdfRowsPrefix } from "@/lib/pdf-field-toggles-apply";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { AdminSourceBlockPhotos } from "@/components/admin/AdminSourceBlockPhotos";
 import { AdminHistoryVendorPdfUpload } from "@/components/admin/AdminHistoryVendorPdfUpload";
@@ -66,6 +68,9 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 const cell = "px-1.5 py-0.5 align-top";
+/** Kompakts teksta lauks tabulas rindas labošanai (kā citu avotu tabulās). */
+const editInp =
+  "w-full min-w-[72px] rounded border border-slate-200 bg-white px-1 py-0.5 text-[11px] text-[var(--color-apple-text)] focus:border-[var(--color-provin-accent)] focus:outline-none";
 
 function Sub({ children }: { children: ReactNode }) {
   return (
@@ -269,6 +274,9 @@ function DamageRows({
   groups,
   note,
   onRemove,
+  onEdit,
+  pdfToggle,
+  pdfOn = true,
 }: {
   date: string;
   amount: string;
@@ -277,13 +285,31 @@ function DamageRows({
   groups: string;
   note?: string;
   onRemove?: () => void;
+  /** Labošana adminā (datums / summa); bez tā - tikai lasāms. */
+  onEdit?: (patch: { date?: string; amount?: string }) => void;
+  /** PDF ķeksis rindas galā (`lib/pdf-field-toggles.ts`). */
+  pdfToggle?: ReactNode;
+  pdfOn?: boolean;
 }) {
   const showSub = Boolean(sides || groups || note);
+  const cols = 3 + (onRemove ? 1 : 0) + (pdfToggle ? 1 : 0);
   return (
     <>
-      <tr className={showSub ? "" : "border-b border-slate-100 last:border-b-0"}>
-        <td className={`${cell} tabular-nums text-[var(--color-apple-text)]`}>{date || "-"}</td>
-        <td className={`${cell} font-medium text-red-700`}>{amount || "Dati nav pieejami"}</td>
+      <tr className={`${showSub ? "" : "border-b border-slate-100 last:border-b-0"}${pdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+        <td className={`${cell} tabular-nums text-[var(--color-apple-text)]`}>
+          {onEdit ? (
+            <input type="text" className={editInp} value={date} onChange={(e) => onEdit({ date: e.target.value })} aria-label={`CARFAX negadījuma datums ${date}`} />
+          ) : (
+            date || "-"
+          )}
+        </td>
+        <td className={`${cell} font-medium text-red-700`}>
+          {onEdit ? (
+            <input type="text" className={editInp} value={amount} onChange={(e) => onEdit({ amount: e.target.value })} aria-label={`CARFAX zaudējumu summa ${date}`} />
+          ) : (
+            amount || "Dati nav pieejami"
+          )}
+        </td>
         <td className={cell}>
           <CountryFlagWithCode countryLabel={country || "-"} />
         </td>
@@ -292,10 +318,11 @@ function DamageRows({
             <AdminFieldResetButton title="Nodzēst rindu" aria-label={`Nodzēst CARFAX negadījumu ${date}`} onClick={onRemove} />
           </td>
         ) : null}
+        {pdfToggle ? <td className={cell}>{pdfToggle}</td> : null}
       </tr>
       {showSub ? (
         <tr className="border-b border-slate-100/80 bg-slate-50/80">
-          <td colSpan={onRemove ? 4 : 3} className={`${cell} py-1`}>
+          <td colSpan={cols} className={`${cell} py-1`}>
             <div className="overflow-hidden rounded-md border border-slate-200/90 bg-white/90 shadow-sm">
               <div className="grid grid-cols-2 gap-2 border-b border-slate-200/80 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wide text-slate-500">
                 <span>Bojātā puse</span>
@@ -444,10 +471,14 @@ function CarfaxMileageTable({
   onChange: (next: CarfaxBlockState) => void;
   editable: boolean;
 }) {
+  const rowPdfOn = usePdfRowOnFn();
   const rows = sortAutoRecordsDescending([...(value.serviceHistory ?? [])]);
   if (rows.length === 0) return null;
   const remove = (row: (typeof rows)[number]) =>
     onChange({ ...value, serviceHistory: (value.serviceHistory ?? []).filter((r) => r !== row) });
+  const patch = (row: (typeof rows)[number], p: Partial<(typeof rows)[number]>) =>
+    onChange({ ...value, serviceHistory: (value.serviceHistory ?? []).map((r) => (r === row ? { ...r, ...p } : r)) });
+  const prefix = pdfRowsPrefix("carfax", "mileage");
   return (
     <>
       <Sub>
@@ -455,12 +486,27 @@ function CarfaxMileageTable({
         Nobraukums (CARFAX)
       </Sub>
       <Wrap>
-        <Head cols={["Datums", "Odometrs (km)", "Valsts", ...(editable ? [""] : [])]} />
+        <Head cols={["Datums", "Odometrs (km)", "Valsts", ...(editable ? [""] : []), "PDF"]} />
         <tbody data-provin-carfax-mileage>
           {rows.map((r, i) => (
-            <tr key={`${r.date}-${r.odometer}-${i}`} className="border-b border-slate-100 last:border-b-0">
-              <td className={`${cell} tabular-nums`}>{formatAutoRecordsDateForOutput(r.date) || "-"}</td>
-              <td className={`${cell} tabular-nums`}>{kmNum(r.odometer) || r.odometer || "-"}</td>
+            <tr
+              key={i}
+              className={`border-b border-slate-100 last:border-b-0${rowPdfOn(prefix, r) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
+            >
+              <td className={`${cell} tabular-nums`}>
+                {editable ? (
+                  <input type="text" className={editInp} value={r.date} onChange={(e) => patch(r, { date: e.target.value })} aria-label={`CARFAX nobraukuma datums ${i + 1}`} />
+                ) : (
+                  formatAutoRecordsDateForOutput(r.date) || "-"
+                )}
+              </td>
+              <td className={`${cell} tabular-nums`}>
+                {editable ? (
+                  <input type="text" inputMode="numeric" className={editInp} value={r.odometer} onChange={(e) => patch(r, { odometer: e.target.value })} aria-label={`CARFAX odometrs ${i + 1}`} />
+                ) : (
+                  kmNum(r.odometer) || r.odometer || "-"
+                )}
+              </td>
               <td className={cell}>
                 <CountryFlagWithCode countryLabel={r.country || "-"} />
               </td>
@@ -473,6 +519,9 @@ function CarfaxMileageTable({
                   />
                 </td>
               ) : null}
+              <td className={cell}>
+                <AdminPdfFieldToggle rowPrefix={prefix} row={r} label={`CARFAX nobraukuma rinda ${i + 1}`} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -543,6 +592,7 @@ function CarfaxIncidentRows({
   onChange: (next: CarfaxBlockState) => void;
   editable: boolean;
 }) {
+  const rowPdfOn = usePdfRowOnFn();
   const rows = (value.incidents ?? []).filter((r) => r.csngDate.trim() || r.lossAmount.trim() || r.incidentNo.trim());
   if (rows.length === 0) return null;
   const details = value.damageDetails ?? [];
@@ -553,13 +603,27 @@ function CarfaxIncidentRows({
         Negadījumi (CARFAX)
       </Sub>
       <Wrap minW={320}>
-        <Head cols={["Datums", "Zaudējumu summa", "Valsts", ...(editable ? [""] : [])]} />
+        <Head cols={["Datums", "Zaudējumu summa", "Valsts", ...(editable ? [""] : []), "PDF"]} />
         <tbody>
           {rows.map((r, i) => {
             const d = details.find((x) => x.date.trim() === r.csngDate.trim());
+            const prefix = pdfRowsPrefix("carfax", "incidents");
             return (
               <DamageRows
-                key={`${r.csngDate}-${i}`}
+                key={i}
+                pdfToggle={<AdminPdfFieldToggle rowPrefix={prefix} row={r} label={`CARFAX negadījuma rinda ${i + 1}`} />}
+                pdfOn={rowPdfOn(prefix, r)}
+                onEdit={
+                  editable
+                    ? (p) =>
+                        onChange({
+                          ...value,
+                          incidents: (value.incidents ?? []).map((x) =>
+                            x === r ? { ...x, ...(p.date !== undefined ? { csngDate: p.date } : {}), ...(p.amount !== undefined ? { lossAmount: p.amount } : {}) } : x,
+                          ),
+                        })
+                    : undefined
+                }
                 date={r.csngDate}
                 amount={r.lossAmount}
                 country={r.incidentNo}
@@ -675,6 +739,7 @@ export function AdminCarfaxSourceBlock({
             disabled={disabled}
             compact
             ai={aiComment}
+            pdfKey="carfax:comments"
             aria-label="CARFAX - komentāri"
           />
           <AdminAiContextRawField

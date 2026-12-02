@@ -38,7 +38,7 @@ import {
 } from "@/lib/thecarapi-i18n-lv";
 import { openlaneDamageLocation } from "@/lib/openlane-damage-locations";
 import { thecarapiSiteLabel } from "@/lib/vin-scan/parse-thecarapi";
-import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
+import type { ThecarapiAdminRecord, ThecarapiPdfHide } from "@/lib/vin-scan/thecarapi-fields";
 
 export type ThecarapiPdfKv = { label: string; value: string; highlight?: boolean };
 
@@ -1626,7 +1626,7 @@ export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiP
   const videos = extractVideos(ctx, root);
   const other = extractOther(ctx);
 
-  return {
+  return applyThecarapiPdfHide(record.pdfHide, {
     header: header || "Izsole",
     basics,
     prices,
@@ -1645,6 +1645,51 @@ export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiP
     other,
     photoCategories: photoCategories(root, damages.partByUrl, documents.urlNames, ctx.openlane),
     coverage: leaves.map((leaf) => ({ path: leaf.path, status: ctx.status.get(leaf.path) ?? "other" })),
+  });
+}
+
+/** Modeļa sadaļas, ko operators var izslēgt klienta PDF (02.12, `pdfTcaSectionKey`). */
+export const THECARAPI_PDF_SECTIONS = [
+  "basics",
+  "prices",
+  "mileage",
+  "dates",
+  "damages",
+  "paint",
+  "brakes",
+  "wheels",
+  "service",
+  "documents",
+  "equipment",
+  "testDrive",
+  "other",
+] as const;
+
+/** Operatora izslēgtās sadaļas / rindas (tikai klienta PDF; admin skats rāda visu). */
+function applyThecarapiPdfHide(hide: ThecarapiPdfHide | undefined, m: ThecarapiPdfModel): ThecarapiPdfModel {
+  if (!hide || (hide.sections.length === 0 && hide.rows.length === 0)) return m;
+  const sec = new Set(hide.sections);
+  const rows = new Set(hide.rows);
+  const kv = <T extends ThecarapiPdfKv>(section: string, list: T[]): T[] =>
+    sec.has(section) ? [] : list.filter((r) => !rows.has(`${section}|${r.label}`));
+  return {
+    ...m,
+    basics: kv("basics", m.basics),
+    prices: kv("prices", m.prices),
+    mileage: kv("mileage", m.mileage),
+    dates: kv("dates", m.dates),
+    paint: kv("paint", m.paint),
+    other: kv("other", m.other),
+    damages: sec.has("damages") ? [] : m.damages,
+    damagesTotal: sec.has("damages") ? null : m.damagesTotal,
+    brakes: sec.has("brakes") ? null : m.brakes,
+    wheels: sec.has("wheels") ? [] : m.wheels,
+    equipment: sec.has("equipment") ? [] : m.equipment,
+    service: sec.has("service")
+      ? { summary: "", rows: [], entries: null }
+      : { ...m.service, rows: kv("service", m.service.rows) },
+    documents: sec.has("documents") ? [] : m.documents,
+    testDrive: sec.has("testDrive") ? null : m.testDrive,
   };
 }
 
