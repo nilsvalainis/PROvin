@@ -35,7 +35,7 @@ const PROMPT_CHAR_CEILINGS: Record<string, number> = {
   technical_risks_v1: 90_700,
   inspection: 83_150,
   summary: 82_250,
-  mileage: 82_420,
+  mileage: 83_300, // 02.12: odometra korekcijas noteikums (#1413)
   incidents: 83_950,
   price: 29_620,
   seller: 78_680,
