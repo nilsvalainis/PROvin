@@ -10,6 +10,7 @@ import {
   formatIrissListNextStep,
   formatIrissListPhoneText,
   formatIrissListSpecBrief,
+  formatIrissNewHitsButtonLabel,
   irissListBudgetText,
   irissListCriteriaRows,
   irissListMailtoHref,
@@ -186,5 +187,15 @@ describe("saraksta diapazoni (20.11: vienots formāts)", () => {
     expect(formatIrissListKm("15000 - 250000 km")).toBe("15 000-250 000 km");
     expect(formatIrissListKm("250000 km")).toBe("250 000 km");
     expect(formatIrissListKm("250 000 km")).toBe("250 000 km");
+  });
+});
+
+describe("Jauno sludinājumu poga (02.12)", () => {
+  it("viena poga ar skaitu un bultu; bez jauniem - nekas", () => {
+    expect(formatIrissNewHitsButtonLabel(32)).toBe("32 jauni sludinājumi ›");
+    expect(formatIrissNewHitsButtonLabel(1)).toBe("1 jauns sludinājums ›");
+    expect(formatIrissNewHitsButtonLabel(21)).toBe("21 jauns sludinājums ›");
+    expect(formatIrissNewHitsButtonLabel(11)).toBe("11 jauni sludinājumi ›");
+    expect(formatIrissNewHitsButtonLabel(0)).toBe("");
   });
 });

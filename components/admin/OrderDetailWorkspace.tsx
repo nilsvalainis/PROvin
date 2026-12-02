@@ -65,6 +65,7 @@ import { AdminListingCoverPhoto } from "@/components/admin/AdminListingCoverPhot
 import { AdminCitiAvotiSourceBlock } from "@/components/admin/AdminCitiAvotiSourceBlock";
 import { AdminOrderVinScanCard } from "@/components/admin/AdminOrderVinScanCard";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
+import { MobileEmptySourcesToggle } from "@/components/admin/mobile/MobileEmptySourcesToggle";
 import { useLiveElementById } from "@/lib/use-live-element-by-id";
 import {
   ADMIN_MOBILE_ORDER_SECTIONS,
@@ -1395,6 +1396,11 @@ export function OrderDetailWorkspace({
     const mobileSlot = isMobileViewport ? document.getElementById(`${alertsPortalDomId}-m`) : null;
     setAlertsPortalEl(mobileSlot ?? document.getElementById(alertsPortalDomId));
   }, [alertsPortalDomId, payload.sessionId, isMobileViewport]);
+  /** 02.12 (3): datorā «Rādīt kartītes» + PDF slēdzis pasūtījuma galvenes rindā (AdminOrderDetailView). */
+  const alertsToolsEl = useLiveElementById(
+    alertsPortalDomId && !isMobileViewport ? `${alertsPortalDomId}-tools` : undefined,
+    payload.sessionId,
+  );
 
   useAdminScrollLock(portfolioAllFilesModalOpen);
 
@@ -5847,11 +5853,6 @@ export function OrderDetailWorkspace({
             : "border-transparent"
         } ${narrowPortfolioLayout ? "flex flex-col gap-1" : "flex flex-wrap items-center gap-x-3 gap-y-0.5"}`}
       >
-        <p
-          className={`text-[10px] leading-tight text-[var(--color-provin-muted)] ${narrowPortfolioLayout ? "" : "max-w-[min(100%,28rem)]"}`}
-        >
-          Velc, izvēlies vai ielīmē attēlu šeit (zonai jābūt fokusā).
-        </p>
         <div className={`flex min-w-0 flex-wrap items-center gap-1 ${narrowPortfolioLayout ? "flex-col items-stretch" : ""}`}>
           <input
             id={fileInputId}
@@ -5866,16 +5867,14 @@ export function OrderDetailWorkspace({
               if (picked.length > 0) void onPickFiles(picked);
             }}
           />
+          {/* 02.12 (5): palīgteksti (velc/ielīmē, limiti) tikai pogas title - zona joprojām pieņem vilkšanu un ielīmēšanu. */}
           <label
             htmlFor={fileInputId}
+            title={`Arī velc vai ielīmē attēlu. Līdz ${formatBytes(MAX_FILE_BYTES)} / fails · kopā ~${formatBytes(MAX_TOTAL_BYTES)} (${formatBytes(Math.round(portfolioBytes))})`}
             className={`${workspaceToolbarBtn} inline-flex min-w-0 cursor-pointer justify-center ${narrowPortfolioLayout ? "w-full sm:w-auto" : "shrink-0"}`}
           >
             Pievienot failus…
           </label>
-          <span className="text-[10px] leading-tight text-[var(--color-provin-muted)]">
-            līdz {formatBytes(MAX_FILE_BYTES)} / fails · kopā ~{formatBytes(MAX_TOTAL_BYTES)} (
-            {formatBytes(Math.round(portfolioBytes))})
-          </span>
         </div>
       </div>
       {fileError ? <p className="mt-1 text-[11px] text-amber-800">{fileError}</p> : null}
@@ -5912,9 +5911,7 @@ export function OrderDetailWorkspace({
             </button>
           ) : null}
         </div>
-      ) : (
-        <p className="mt-1 flex-1 text-[11px] leading-tight text-[var(--color-provin-muted)]">Vēl nav pievienotu failu.</p>
-      )}
+      ) : null}
     </section>
   );
 
@@ -5973,12 +5970,8 @@ export function OrderDetailWorkspace({
   /** Telefonā bez brīdinājumiem sekcija paliek tukša balta kartīte, tāpēc to tur nerāda. */
   const alertsEmpty =
     provinAlertBanners.length === 0 && provinInfoBanners.length === 0 && manualBanners.length === 0;
-  const alertsSection = (
-      <section
-        id="admin-order-section-bridinajumi"
-        className={`${workspaceSectionShell} mb-1.5 ${alertsEmpty ? "max-md:hidden" : ""}`}
-      >
-        <div className={`flex flex-wrap items-center justify-between gap-2 max-md:hidden ${bannerCards.hidden ? "" : "mb-1.5"}`}>
+  const alertsTools = (
+    <>
           <button
             type="button"
             className="inline-flex h-6 items-center rounded-md border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] px-2 text-[10px] font-medium text-[var(--color-apple-text)] hover:bg-black/[0.04]"
@@ -5991,8 +5984,21 @@ export function OrderDetailWorkspace({
             checked={pdfVisibility.alerts}
             onChange={(next) => onPdfVisibilityChange({ alerts: next })}
           />
-        </div>
-        <div className={bannerCards.hidden ? "" : "space-y-2"}>
+    </>
+  );
+  const alertsToolsOut = Boolean(alertsToolsEl);
+  const alertsSection = (
+      <section
+        id="admin-order-section-bridinajumi"
+        className={`admin-alerts-section ${workspaceSectionShell} mb-1.5 ${alertsEmpty ? "max-md:hidden" : ""}`}
+        data-tools-out={alertsToolsOut ? "" : undefined}
+      >
+        {alertsToolsOut ? null : (
+          <div className={`flex flex-wrap items-center justify-between gap-2 max-md:hidden ${bannerCards.hidden ? "" : "mb-1.5"}`}>
+            {alertsTools}
+          </div>
+        )}
+        <div className={`admin-alerts-body ${bannerCards.hidden ? "" : "space-y-2"}`}>
           <AdminProvinAlertBanners
             banners={provinAlertBanners}
             infoBanners={provinInfoBanners}
@@ -6899,6 +6905,7 @@ export function OrderDetailWorkspace({
       {alertsPortalDomId && showAlertsPortal && alertsSection
         ? createPortal(alertsSection, alertsPortalEl!)
         : null}
+      {alertsToolsEl ? createPortal(alertsTools, alertsToolsEl) : null}
       {!alertsPortalDomId && alertsSection}
 
       {showPortfolioPortal ? createPortal(portfolioSection, portfolioPortalEl!) : null}
@@ -7413,6 +7420,7 @@ export function OrderDetailWorkspace({
 
         {(phoneStack || wizardStep === 1) ? (
           <div id="admin-m-sec-avoti" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 amx amx-src">
+            {phoneStack ? <MobileEmptySourcesToggle containerId="admin-m-sec-avoti" /> : null}
             <div id="admin-order-block-csdd" className="flex min-h-0 min-w-0 flex-col">
               <div id="admin-m-sec-nobraukums" className="contents">
               <AdminCsddSourceBlock
@@ -7470,6 +7478,7 @@ export function OrderDetailWorkspace({
 
         {(phoneStack || wizardStep === 2) ? (
           <div id="admin-m-sec-negadijumi" className="grid min-h-0 min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 amx amx-src">
+            {phoneStack ? <MobileEmptySourcesToggle containerId="admin-m-sec-negadijumi" /> : null}
             <div id="admin-order-block-autodna" className="flex min-h-0 min-w-0 flex-col">
               <AdminVendorAvotuSourceBlock
                 blockKey="autodna"

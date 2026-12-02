@@ -821,12 +821,11 @@ export function IrissPasutijumiListClient({
         </div>
       </AdminMobileSheet>
 
-      <div className="hidden px-1 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink3)] md:grid md:grid-cols-[24px_minmax(0,1.4fr)_minmax(0,1fr)_7.5rem_5.5rem_minmax(0,1.1fr)_9.5rem] md:gap-3 md:px-4">
+      <div className="hidden px-1 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink3)] md:grid md:grid-cols-[24px_minmax(0,1.4fr)_minmax(0,1fr)_7.5rem_minmax(0,1.4fr)_9.5rem] md:gap-3 md:px-4">
         <span />
         <span>Auto</span>
         <span>Klients</span>
         <span>Budžets</span>
-        <span>Jaunie</span>
         <span>Nākamā darbība</span>
         <span className="text-right">Statuss</span>
       </div>
