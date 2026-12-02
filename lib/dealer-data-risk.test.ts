@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEALER_CAMPAIGN_ONLY_ADMIN_MESSAGE,
   DEALER_NEW_IN_LATVIA_ADMIN_MESSAGE,
+  dealerRecordsCampaignOnly,
   dealerCoverageBadge,
   dealerDataRisk,
   dealerRiskMonthIndex,
@@ -53,13 +55,71 @@ describe("isDealerNewInLatvia (Nils 02.12, VF1KZ0Z0H55807710)", () => {
 });
 
 describe("dealerDataRisk", () => {
-  it("jauns LV -> sarkans, noklusējums «Datu nav (atmaksa)»", () => {
+  it("jauns LV (Nils 02.12 B) -> tikai dzeltens informatīvs, noklusējums nemainās", () => {
     const r = dealerDataRisk({ csdd: { firstRegistration: "2016-03-10", firstRegistrationLatvia: "2016-03-10" }, now: NOW });
     expect(r.newInLatvia).toBe(true);
-    expect(r.suggestNoData).toBe(true);
-    expect(r.tone).toBe("red");
+    expect(r.suggestNoData).toBe(false);
+    expect(r.tone).toBe("amber");
     expect(r.message).toBe(DEALER_NEW_IN_LATVIA_ADMIN_MESSAGE);
+    expect(dealerSendDefaultWithRisk("ready", r)).toBe("ready");
+  });
+  it("jauns LV + maz ierakstu -> «Datu nav» pēc ierakstiem, abi brīdinājumi", () => {
+    const r = dealerDataRisk({
+      csdd: { firstRegistration: "2016-03-10", firstRegistrationLatvia: "2016-03-10" },
+      autoRecords: { serviceWorks: [row("18.06.2019")] },
+      now: NOW,
+    });
+    expect(r.suggestNoData).toBe(true);
+    expect(r.notices.map((n) => n.kind)).toEqual(["few_records", "new_in_latvia"]);
+    expect(r.tone).toBe("red");
+  });
+  it("Volvo (marka nav pieejama), ierakstu nav -> sarkans + «Datu nav (atmaksa)»", () => {
+    const r = dealerDataRisk({ csdd: null, make: "Volvo", now: NOW });
+    expect(r.unavailableMake?.make).toBe("Volvo");
+    expect(r.tone).toBe("red");
+    expect(r.message).toMatch(/^Volvo dati pašlaik nav pieejami \(kopš 29\.10\.2026\)/);
     expect(dealerSendDefaultWithRisk("ready", r)).toBe("no_data");
+  });
+  it("Volvo ar pilnu servisa vēsturi -> brīdinājums paliek, noklusējumu nosaka ieraksti", () => {
+    const works = Array.from({ length: 8 }, (_, i) => row(`${2017 + i}-05-01`, "Engine oil and filter change"));
+    const r = dealerDataRisk({ csdd: { firstRegistration: "2016-03-10" }, make: "Volvo", autoRecords: { serviceWorks: works }, now: NOW });
+    expect(r.notices[0]?.kind).toBe("unavailable_make");
+    expect(r.suggestNoData).toBe(false);
+  });
+  it("tikai kampaņu/garantijas ieraksti (Kia tipa OneAuto) -> sarkans + «Datu nav (atmaksa)»", () => {
+    const r = dealerDataRisk({
+      csdd: { firstRegistration: "2018-03-10" },
+      autoRecords: {
+        serviceWorks: [
+          row("2019-05-01", "recall: Campaign SC123 software update"),
+          row("2020-06-01", "warranty: Replace water pump under warranty"),
+          row("2021-07-01", "Recall uitgevoerd volgens QB 12345"),
+          row("2022-08-01", "Technische Aktion 24DX"),
+        ],
+      },
+      now: NOW,
+    });
+    expect(r.campaignOnly).toBe(true);
+    expect(r.suggestNoData).toBe(true);
+    expect(r.message).toBe(DEALER_CAMPAIGN_ONLY_ADMIN_MESSAGE);
+    expect(dealerRecordsCampaignOnly({ serviceWorks: [row("2019-05-01", "recall: Airbag campaign")] })).toBe(true);
+  });
+  it("kampaņa + apkope -> nav «tikai kampaņas»", () => {
+    expect(
+      dealerRecordsCampaignOnly({
+        serviceWorks: [row("2019-05-01", "recall: Airbag campaign"), row("2020-05-01", "Engine oil and filter change")],
+      }),
+    ).toBe(false);
+    expect(dealerRecordsCampaignOnly({ serviceWorks: [] })).toBe(false);
+    expect(dealerRecordsCampaignOnly(null)).toBe(false);
+  });
+  it("oriģinālais OneAuto teksts noteicošais (LV tulkojums bez «recall»)", () => {
+    expect(
+      dealerRecordsCampaignOnly({
+        serviceWorks: [{ date: "01.05.2019", odometer: "12000", location: "", works: "Programmatūras atjaunināšana" } as AutoRecordsServiceWorkRow],
+        oneautoIngest: { serviceTimelineOriginal: [{ date: "01.05.2019", odometer: "12000", place: "", works: "recall: Software update campaign 23V" }] },
+      }),
+    ).toBe(true);
   });
   it("1 ieraksts 10 gadus vecam auto -> sarkans «maz ierakstu»", () => {
     const r = dealerDataRisk({
@@ -114,6 +174,12 @@ describe("dealerCoverageBadge", () => {
   it("BMW -> augsts", () => {
     expect(dealerCoverageBadge(forecast("BMW", 2015))?.text).toMatch(/^Pārklājums: augsts - BMW/);
   });
+  it("Volvo -> «dati pašlaik nav pieejami»; Kia -> «parasti tikai kampaņas»; Renault -> «bieži tikai kampaņas»", () => {
+    expect(dealerCoverageBadge(forecast("Volvo", 2018))).toEqual({ level: "zema", text: "Volvo dati pašlaik nav pieejami" });
+    expect(dealerCoverageBadge(forecast("Kia", 2020))).toEqual({ level: "zema", text: "Pārklājums: parasti tikai kampaņas - Kia" });
+    expect(dealerCoverageBadge(forecast("Peugeot", null))?.text).toBe("Pārklājums: parasti tikai kampaņas - Peugeot");
+    expect(dealerCoverageBadge(forecast("Renault", 2016))?.text).toMatch(/· bieži tikai kampaņas$/);
+  });
   it("marka nav zināma -> null", () => {
     expect(dealerCoverageBadge(forecast("", null))).toBeNull();
   });
@@ -135,7 +201,7 @@ describe("admin UI: brīdinājums sūtīšanas logā (Nils 02.12)", async () => 
         vin: "VF1KZ0Z0H55807710",
         b2b: false,
         customerEmail: "klients@example.com",
-        defaultSituation: dealerSendDefaultWithRisk("ready", risk),
+        defaultSituation: "no_data",
         refundCents: 2499,
         pdfLang: "lv",
         onSent: () => undefined,
@@ -144,7 +210,7 @@ describe("admin UI: brīdinājums sūtīšanas logā (Nils 02.12)", async () => 
       }),
     );
     expect(html).toContain('data-dealer-risk="new_in_latvia"');
-    expect(html).toContain("Auto jauns iegādāts Latvijā");
+    expect(html).toContain("Auto jauns no Latvijas");
     expect(html).toContain("data-dealer-coverage");
     expect(html).toContain("vietējo dīleru servisa ieraksti šajā datubāzē nav pieejami");
   });

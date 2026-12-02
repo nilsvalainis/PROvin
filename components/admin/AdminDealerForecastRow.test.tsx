@@ -4,14 +4,14 @@ import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRo
 import { renderHtml } from "@/lib/test-render";
 
 describe("AdminDealerForecastRow", () => {
-  it("BMW: «Dīlera dati: OneAuto augsta (BMW 66/68) · CheckThisReg augsta · auto-records augsta»", () => {
+  it("BMW: «Dīlera dati: OneAuto augsta (BMW 106/109) · auto-records augsta · CheckThisReg augsta» (izpēte 02.12)", () => {
     const html = renderHtml(<AdminDealerForecastRow make="BMW" vin="WBA8A71070K000000" />);
     const text = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
     expect(text).toContain("Dīlera dati:");
-    expect(text).toContain("OneAuto augsta (BMW 66/68)");
+    expect(text).toContain("OneAuto augsta (BMW 106/109)");
     expect(text).toContain("CheckThisReg augsta");
     expect(text).toContain("auto-records augsta");
-    expect(html).toContain('data-dealer-forecast="oneauto,checkthisreg,autorecords"');
+    expect(html).toContain('data-dealer-forecast="oneauto,autorecords,checkthisreg"');
     expect(html).toContain("text-emerald-700");
   });
 
@@ -24,7 +24,7 @@ describe("AdminDealerForecastRow", () => {
       />,
     );
     expect(html).toContain('data-forecast-level="no_data"');
-    expect(html).toMatch(/data-forecast-source="autorecords"[^>]*data-forecast-next="1"/);
+    expect(html).toMatch(/data-forecast-source="checkthisreg"[^>]*data-forecast-next="1"/);
     expect(html.replace(/<[^>]+>/g, "")).toContain("datu nav");
   });
 

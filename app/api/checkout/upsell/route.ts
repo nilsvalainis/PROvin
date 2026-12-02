@@ -4,6 +4,7 @@ import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isOfferExpired, isUpsellToken } from "@/lib/order-upsell";
 import { createOrderUpsellCheckoutSession } from "@/lib/order-upsell-checkout";
+import { dealerDataUnavailableForVin } from "@/lib/dealer-data-availability";
 import { readUpsellByToken } from "@/lib/order-upsell-store";
 import { normalizeUpsellLang } from "@/lib/order-upsell-i18n";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -40,6 +41,10 @@ async function startUpsellCheckout(req: Request, token: string, lang: ClientRepo
   if (!parent) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const email = (parent.customerEmail ?? parent.customerDetailsEmail ?? "").trim();
   if (!email) return NextResponse.json({ error: "missing_email" }, { status: 400 });
+  /** Nils 02.12: dīlera datus Volvo u.c. pašlaik nepārdod. */
+  if (found.offer.kind === "mini_to_dealer" && dealerDataUnavailableForVin(parent.vin)) {
+    return NextResponse.json({ error: "dealer_unavailable_make" }, { status: 409 });
+  }
 
   try {
     const created = await createOrderUpsellCheckoutSession({
