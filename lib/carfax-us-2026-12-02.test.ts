@@ -162,6 +162,8 @@ describe("CSDD TA km < agrāks ārvalstu km (5)", () => {
     expect(hit[0]!.title).toContain("100 021 km (15.02.2022, CARFAX)");
     expect(hit[0]!.title).toContain("jūdzes");
     expect(hasMileageMismatchSignal(issues)).toBe(true);
+    // Nav maldinošās pelēkās «iespējamas jūdzes kā km» piezīmes tai pašai CSDD rindai.
+    expect(issues.some((i) => i.kind === "mileage_drop" && /jūdzes kā km/.test(i.title))).toBe(false);
   });
 
   it("CSDD km lielāks par agrāko ārvalstu km - pretrunas nav", () => {
