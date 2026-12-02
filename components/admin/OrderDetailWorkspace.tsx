@@ -459,9 +459,11 @@ import {
   createReportSendJob,
   ORDER_DRAFT_SERVER_UPDATED_EVENT,
   preflightReportSendJob,
+  runOrderTaskJob,
   trackBgJob,
   type OrderDraftServerUpdatedDetail,
 } from "@/lib/admin-bg-jobs-client";
+import { AI_FIELD_JOB_TYPE, VIN_SCAN_PHOTOS_JOB_TYPE, type AiFieldJobField } from "@/lib/admin-bg-jobs-order-tasks";
 import type { BgJobView } from "@/lib/admin-bg-jobs-core";
 import { AdminBgJobsOrderLog } from "@/components/admin/AdminBgJobsOrderLog";
 import {
@@ -469,6 +471,7 @@ import {
   formatAdminAiFetchError,
   parseAdminAiResponse,
   readGeneratedAdminAiText,
+  type GeneratedAdminAiText,
 } from "@/lib/admin-ai-client-errors";
 import {
   generateAdminAiText,
@@ -1190,6 +1193,14 @@ export function OrderDetailWorkspace({
   const lastForcedFlushAtRef = useRef(0);
   /** Apvienošanas laikā paralēls PATCH ar to pašu expectedRevision nav atļauts. */
   const mergeInFlightRef = useRef(false);
+  /** Fona darbu gaidīšana beidzas, kad pasūtījums aizvērts (darbs turpinās serverī). */
+  const workspaceMountedRef = useRef(true);
+  useEffect(() => {
+    workspaceMountedRef.current = true;
+    return () => {
+      workspaceMountedRef.current = false;
+    };
+  }, []);
   const autoMergeAfterConflictRef = useRef<(ctx: string, opts?: { serverWinsBlocks?: string[] }) => Promise<boolean>>(
     async () => false,
   );
@@ -2164,13 +2175,84 @@ export function OrderDetailWorkspace({
     [updateWs],
   );
 
+  /**
+   * 02.12 (Nils): AI komentārs fonā serverī - viens lauks vienā darbā, rezultāts ierakstās melnrakstā arī tad,
+   * ja pasūtījums aizvērts. Pirms darba saglabā melnrakstu (serveris AI kontekstu ņem no tā).
+   * `"unavailable"` - vecais ceļš; `null` - pasūtījums aizvērts (darbs turpinās, paziņojums stūrī).
+   * `written` - serveris ierakstīja (atvērtā lapa to saņem apvienojot); citādi tekstu ieliek šī cilne.
+   */
+  const runAiFieldInBackground = useCallback(
+    async (
+      field: AiFieldJobField,
+      operatorNotes: string,
+      modelTier: string,
+      existingDraftPlain: string,
+    ): Promise<"unavailable" | null | (GeneratedAdminAiText & { written: boolean })> => {
+      if (!orderDraftPersistenceEnabled) return "unavailable";
+      const saved = await persistFullWorkspaceRef("ai_bg_job", { showFlash: false });
+      if (!saved) return "unavailable";
+      const p = buildAiOrderPayload({ operatorNotes, existingDraftPlain });
+      let bg: Awaited<ReturnType<typeof runOrderTaskJob>>;
+      try {
+        bg = await runOrderTaskJob(
+          {
+            type: AI_FIELD_JOB_TYPE,
+            sessionId: payload.sessionId,
+            input: {
+              field,
+              existingDraftPlain,
+              operatorNotes,
+              modelTier,
+              vin: p.vin ?? "",
+              listingUrl: p.listingUrl ?? "",
+              customerName: p.customerName ?? "",
+              notes: p.notes ?? "",
+              internalComment: p.internalComment ?? "",
+              mileageComment: p.mileageComment ?? "",
+              sourcesComparisonComment: p.sourcesComparisonComment ?? "",
+              ...(p.hideTechnicalRiskCostBands ? { hideTechnicalRiskCostBands: true } : {}),
+            },
+          },
+          { isAlive: () => workspaceMountedRef.current },
+        );
+      } catch {
+        return "unavailable";
+      }
+      if (bg === "unavailable") return "unavailable";
+      const job = bg.job;
+      if (!job) return null;
+      if (job.status !== "done") return { ok: false, error: job.error || "AI: neizdevās ģenerēt", written: false };
+      const r = job.result ?? {};
+      const text = typeof r.text === "string" ? r.text.trim() : "";
+      if (!text) return { ok: false, error: "AI: tukša atbilde", written: false };
+      return {
+        ok: true,
+        text,
+        ...(r.technicalRiskMap ? { technicalRiskMap: r.technicalRiskMap as NonNullable<Extract<GeneratedAdminAiText, { ok: true }>["technicalRiskMap"]> } : {}),
+        ...(typeof r.lintWarning === "string" ? { lintWarning: r.lintWarning } : {}),
+        ...(Array.isArray(r.operatorFlags) ? { operatorFlags: r.operatorFlags.filter((f): f is string => typeof f === "string") } : {}),
+        written: r.draftUpdated === true,
+      };
+    },
+    [buildAiOrderPayload, orderDraftPersistenceEnabled, payload.sessionId, persistFullWorkspaceRef],
+  );
+
   const runAiTechnicalRiskAnalysis = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.technical_risks) => {
     if (!payload.aiAllowed || aiTechnicalRisksBusy) return;
     setAiTechnicalRisksBusy(true);
     setAiTechnicalRisksErr(null);
     try {
       const cur = wsPersistRef.current;
-      const generated = await generateAdminAiText(
+      const bg = await runAiFieldInBackground(
+        "technical_risks",
+        operatorNotes,
+        modelTier,
+        adminRichHtmlToPlainText(cur.tehniskoRiskuAnalize).trim(),
+      );
+      const generated =
+        bg !== "unavailable"
+          ? bg
+          : await generateAdminAiText(
         "/api/admin/ai/technical-risk-analysis",
         {
           ...buildAiOrderPayload({
@@ -2181,9 +2263,12 @@ export function OrderDetailWorkspace({
         },
         "AI: neizdevās ģenerēt tehnisko risku analīzi",
       );
+      if (!generated) return;
+      const writtenByServer = bg !== "unavailable" && bg !== null && bg.written;
       const applied = applyGeneratedAdminAiText(
         generated,
         (text) =>
+          writtenByServer ||
           updateWs({
             tehniskoRiskuAnalize: aiExpertSourceCommentToRichHtml(text),
             sourceBlocks: stampGeneratedAgainstOnBlocks(wsStateRef.current.sourceBlocks, payload.vin, "technical_risks"),
@@ -2208,7 +2293,7 @@ export function OrderDetailWorkspace({
     } finally {
       setAiTechnicalRisksBusy(false);
     }
-  }, [buildAiOrderPayload, aiTechnicalRisksBusy, payload.aiAllowed, runFactCheck, updateWs]);
+  }, [buildAiOrderPayload, aiTechnicalRisksBusy, payload.aiAllowed, runAiFieldInBackground, runFactCheck, updateWs]);
 
   const runAiInspectionRecommendations = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.inspection) => {
     if (!payload.aiAllowed || aiInspectionBusy) return;
@@ -2216,7 +2301,11 @@ export function OrderDetailWorkspace({
     setAiInspectionErr(null);
     try {
       const cur = wsPersistRef.current;
-      const generated = await generateAdminAiText(
+      const bg = await runAiFieldInBackground("inspection", operatorNotes, modelTier, adminRichHtmlToPlainText(cur.apskatesPlāns).trim());
+      const generated =
+        bg !== "unavailable"
+          ? bg
+          : await generateAdminAiText(
         "/api/admin/ai/inspection-recommendations",
         {
           ...buildAiOrderPayload({
@@ -2227,9 +2316,11 @@ export function OrderDetailWorkspace({
         },
         "AI: neizdevās ģenerēt",
       );
+      if (!generated) return;
+      const writtenByServer = bg !== "unavailable" && bg !== null && bg.written;
       const applied = applyGeneratedAdminAiText(
         generated,
-        (text) => updateWs({ apskatesPlāns: aiExpertSourceCommentToRichHtml(text) }),
+        (text) => writtenByServer || updateWs({ apskatesPlāns: aiExpertSourceCommentToRichHtml(text) }),
         setAiInspectionErr,
       );
       if (applied && generated.text) void runFactCheck("inspection", generated.text);
@@ -2238,7 +2329,7 @@ export function OrderDetailWorkspace({
     } finally {
       setAiInspectionBusy(false);
     }
-  }, [buildAiOrderPayload, aiInspectionBusy, payload.aiAllowed, runFactCheck, updateWs]);
+  }, [buildAiOrderPayload, aiInspectionBusy, payload.aiAllowed, runAiFieldInBackground, runFactCheck, updateWs]);
 
   const runAiSummaryAnalysis = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.summary) => {
     if (!payload.aiAllowed || aiSummaryBusy) return;
@@ -2246,7 +2337,11 @@ export function OrderDetailWorkspace({
     setAiSummaryErr(null);
     try {
       const cur = wsPersistRef.current;
-      const generated = await generateAdminAiText(
+      const bg = await runAiFieldInBackground("summary", operatorNotes, modelTier, adminRichHtmlToPlainText(cur.iriss).trim());
+      const generated =
+        bg !== "unavailable"
+          ? bg
+          : await generateAdminAiText(
         "/api/admin/ai/summary-analysis",
         {
           ...buildAiOrderPayload({
@@ -2257,9 +2352,12 @@ export function OrderDetailWorkspace({
         },
         "AI: neizdevās sagatavot atbildi",
       );
+      if (!generated) return;
+      const writtenByServer = bg !== "unavailable" && bg !== null && bg.written;
       const applied = applyGeneratedAdminAiText(
         generated,
         (text) =>
+          writtenByServer ||
           updateWs({
             iriss: aiExpertSourceCommentToRichHtml(text),
             sourceBlocks: stampGeneratedAgainstOnBlocks(wsStateRef.current.sourceBlocks, payload.vin, "summary"),
@@ -2272,7 +2370,7 @@ export function OrderDetailWorkspace({
     } finally {
       setAiSummaryBusy(false);
     }
-  }, [buildAiOrderPayload, aiSummaryBusy, payload.aiAllowed, payload.vin, runFactCheck, updateWs]);
+  }, [buildAiOrderPayload, aiSummaryBusy, payload.aiAllowed, payload.vin, runAiFieldInBackground, runFactCheck, updateWs]);
 
   const runAiIncidentsSummary = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.incidents) => {
     if (!payload.aiAllowed || aiIncidentsSummaryBusy) return;
@@ -6451,6 +6549,24 @@ export function OrderDetailWorkspace({
         const plans = collectVinScanAuctionPhotoGroups(scan.indicators);
         if (!plans.some((plan) => plan.urls.length > 0)) {
           return { failed: 0 };
+        }
+        // 02.12 (Nils): bildes ielādē fonā serverī un ieraksta galerijā - drīkst pārslēgt lapu.
+        try {
+          const bg = await runOrderTaskJob(
+            {
+              type: VIN_SCAN_PHOTOS_JOB_TYPE,
+              sessionId: payload.sessionId,
+              input: { groups: plans.map((plan) => ({ title: plan.title, urls: plan.urls })) },
+            },
+            { isAlive: () => workspaceMountedRef.current },
+          );
+          if (bg !== "unavailable") {
+            const failed = bg.job?.status === "done" && typeof bg.job.result?.failed === "number" ? bg.job.result.failed : 0;
+            if (bg.job?.status === "error") return { failed: plans.reduce((n, plan) => n + plan.urls.length, 0) };
+            return { failed };
+          }
+        } catch {
+          /* vecais ceļš */
         }
         try {
           const res = await fetch("/api/admin/order-vin-scan-photos", {

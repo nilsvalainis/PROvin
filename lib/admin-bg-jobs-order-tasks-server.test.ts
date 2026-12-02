@@ -1,0 +1,345 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BgJob } from "@/lib/admin-bg-jobs-core";
+import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
+import { emptyOrderDraftWorkspace } from "@/lib/admin-order-draft-block-write-core";
+import type { OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
+import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+
+const SID = "cs_test_order_tasks_srv";
+const BLOB = `https://abc.private.blob.vercel-storage.com/admin-source-pdf/${SID}/1-a.pdf`;
+const VIN = "WBA5R1C0XLFH42873";
+const ph = (n: number) => `ih_ph_${String(n).padStart(24, "0")}`;
+
+const m = vi.hoisted(() => ({
+  writeBlock: vi.fn(),
+  writeWs: vi.fn(),
+  readBlocks: vi.fn(),
+  fetchPdf: vi.fn(),
+  delPdf: vi.fn(),
+  vendorParse: vi.fn(),
+  ingestPdf: vi.fn(),
+  csddHasData: vi.fn(),
+  techFetch: vi.fn(),
+  techApply: vi.fn(),
+  readDraft: vi.fn(),
+  importPhotos: vi.fn(),
+  aiKey: vi.fn(),
+  aiGuard: vi.fn(),
+  genSummary: vi.fn(),
+  genTech: vi.fn(),
+  readBlock: vi.fn(),
+  thecarapi: vi.fn(),
+  joj: vi.fn(),
+}));
+
+vi.mock("@/lib/admin-order-draft-block-write", () => ({
+  writeOrderDraftBlock: m.writeBlock,
+  writeOrderDraftWorkspace: m.writeWs,
+  readOrderDraftSourceBlocks: m.readBlocks,
+  readOrderDraftBlock: m.readBlock,
+}));
+vi.mock("@/lib/thecarapi-cc-vin", () => ({ fetchThecarapiCcVinMerge: m.thecarapi }));
+vi.mock("@/lib/joj-asv-api", () => ({ fetchJojAsvMerge: m.joj }));
+vi.mock("@/lib/admin-source-pdf-blob-fetch", () => ({ fetchSourcePdfsFromBlob: m.fetchPdf, deleteSourcePdfBlobs: m.delPdf }));
+vi.mock("@/lib/vendor-pdf-parse-core", () => ({ runVendorPdfParse: m.vendorParse }));
+vi.mock("@/lib/pdf-source-ingest", () => ({ ingestSourcePdfFile: m.ingestPdf }));
+vi.mock("@/lib/source-pdf-ai-extract", () => ({ csddParseHasData: m.csddHasData }));
+vi.mock("@/lib/csdd-tech-data-counted", () => ({ fetchCsddTechDataCounted: m.techFetch }));
+vi.mock("@/lib/csdd-tech-data-apply", () => ({ applyCsddTechDataToBlock: m.techApply, csddVinMatchesOrder: () => true }));
+vi.mock("@/lib/source-health-store", () => ({ recordSourceOutcomes: vi.fn() }));
+vi.mock("@/lib/admin-order-draft-store", () => ({ readOrderDraftUncached: m.readDraft }));
+vi.mock("@/lib/admin-cc-vin-photo-store", () => ({ collectCcVinPhotoIdsFromWorkspace: () => new Set<string>() }));
+vi.mock("@/lib/order-vin-scan-photo-import", () => ({ importVinScanAuctionPhotoGroupsToCcVin: m.importPhotos }));
+vi.mock("@/lib/admin-ai-dispatch", () => ({ hasAnyAdminAiProviderKey: m.aiKey }));
+vi.mock("@/lib/admin-ai-demo-guard", () => ({ assertAiAllowedForSession: m.aiGuard }));
+vi.mock("@/lib/admin-ai-api-body", () => ({
+  parseAiOrderContextFromBody: (b: Record<string, unknown>, sourceBlocks: unknown) => ({ ...b, sourceBlocks }),
+}));
+vi.mock("@/lib/admin-ai-summary", () => ({ generateSummaryAnalysisWithAi: m.genSummary }));
+vi.mock("@/lib/admin-ai-technical-risks", () => ({ generateTechnicalRiskAnalysisWithAi: m.genTech }));
+
+import {
+  aiFieldHandler,
+  csddPdfParseHandler,
+  csddTechFetchHandler,
+  jojIngestHandler,
+  thecarapiIngestHandler,
+  vendorPdfParseHandler,
+  vinScanPhotosHandler,
+} from "@/lib/admin-bg-jobs-order-tasks-server";
+
+function job(type: string, input: Record<string, unknown>): BgJob {
+  const at = "2026-12-02T20:00:00.000Z";
+  return { id: "jx0000001", sessionId: SID, type, label: "", status: "committing", input, contentKey: "k", attempts: 0, maxAttempts: 1, createdAt: at, updatedAt: at, log: [] };
+}
+
+/** Servera melnraksts atmiņā: rakstītāji izsauc mutate ar to, kas tur ir. */
+let draft: OrderDraftWorkspaceBody;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  draft = emptyOrderDraftWorkspace();
+  m.readBlocks.mockImplementation(async () => mergeSourceBlocksWithDefaults(draft.sourceBlocks));
+  m.readBlock.mockImplementation(async (_sid: string, key: keyof WorkspaceSourceBlocks) => mergeSourceBlocksWithDefaults(draft.sourceBlocks)[key]);
+  m.readDraft.mockImplementation(async () => ({ workspace: draft, workspaceRevision: 3 }));
+  m.writeWs.mockImplementation(async (_sid: string, mutate: (ws: OrderDraftWorkspaceBody) => OrderDraftWorkspaceBody | null) => {
+    const next = mutate({ ...draft, sourceBlocks: mergeSourceBlocksWithDefaults(draft.sourceBlocks) });
+    if (!next) return { ok: true, written: false, attempts: 1 };
+    draft = next;
+    return { ok: true, written: true, workspaceRevision: 4, attempts: 1 };
+  });
+  m.writeBlock.mockImplementation(async (_sid: string, key: keyof WorkspaceSourceBlocks, mutate: (c: unknown, b: unknown) => unknown) => {
+    const blocks = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
+    const next = mutate(blocks[key], blocks);
+    if (next == null) return { ok: true, written: false, attempts: 1 };
+    draft = { ...draft, sourceBlocks: { ...blocks, [key]: next } };
+    return { ok: true, written: true, workspaceRevision: 4, attempts: 1 };
+  });
+  m.fetchPdf.mockResolvedValue([{ fileName: "a.pdf", buffer: new ArrayBuffer(8), url: BLOB }]);
+  m.delPdf.mockResolvedValue(undefined);
+  m.aiKey.mockReturnValue(true);
+  m.aiGuard.mockResolvedValue({ ok: true });
+});
+
+describe("vendor_pdf_parse", () => {
+  it("parsē ar saglabāto melnrakstu, ieraksta blokus, izdzēš pagaidu PDF", async () => {
+    const base = createDefaultSourceBlocks();
+    m.vendorParse.mockResolvedValue({
+      status: 200,
+      body: {
+        ok: true,
+        summary: "AutoDNA: 2 ieraksti",
+        applied: ["a", "b"],
+        changedKeys: ["autodna"],
+        patchedSourceBlocks: { autodna: { ...base.autodna, mileagePasteRaw: "PDF" } },
+      },
+    });
+    const r = await vendorPdfParseHandler.commit(job("vendor_pdf_parse", { target: "autodna", blobUrl: BLOB, fileName: "a.pdf" }));
+    expect(m.vendorParse).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, targetRaw: "autodna", fileName: "a.pdf" }));
+    expect(r).toMatchObject({ title: "AutoDNA PDF: ielasīts", errorCode: null, draftUpdated: true });
+    expect(r.detail).toContain("Aizpildīts: autodna (2 ieraksti)");
+    expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).autodna.mileagePasteRaw).toBe("PDF");
+    expect(m.delPdf).toHaveBeenCalledWith(SID, [BLOB]);
+  });
+
+  it("admina labojums citā laukā pa parsēšanas laiku paliek", async () => {
+    const base = createDefaultSourceBlocks();
+    m.vendorParse.mockImplementation(async () => {
+      // Admins saglabā komentāru, kamēr AI lasa PDF.
+      draft = { ...draft, sourceBlocks: { ...base, autodna: { ...base.autodna, comments: "admins" } } };
+      return { status: 200, body: { ok: true, changedKeys: ["autodna"], patchedSourceBlocks: { autodna: { ...base.autodna, mileagePasteRaw: "PDF" } } } };
+    });
+    await vendorPdfParseHandler.commit(job("vendor_pdf_parse", { target: "autodna", blobUrl: BLOB, fileName: "a.pdf" }));
+    const blocks = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
+    expect(blocks.autodna.comments).toBe("admins");
+    expect(blocks.autodna.mileagePasteRaw).toBe("PDF");
+  });
+
+  it("parsēšanas kļūda -> kļūda bez melnraksta ieraksta; PDF paliek atkārtošanai", async () => {
+    m.vendorParse.mockResolvedValue({ status: 422, body: { error: "extraction_failed", detail: "PDF nav CARFAX atskaite" } });
+    await expect(vendorPdfParseHandler.commit(job("vendor_pdf_parse", { target: "carfax", blobUrl: BLOB, fileName: "a.pdf" }))).rejects.toBeInstanceOf(
+      BgJobPermanentError,
+    );
+    expect(m.writeWs).not.toHaveBeenCalled();
+    expect(m.delPdf).not.toHaveBeenCalled();
+  });
+
+  it("melnraksta ieraksta kļūda -> rezultātā draftError, PDF nedzēš", async () => {
+    m.vendorParse.mockResolvedValue({ status: 200, body: { ok: true, changedKeys: ["ltab"], patchedSourceBlocks: { ltab: { ...createDefaultSourceBlocks().ltab, comments: "x" } } } });
+    m.writeWs.mockResolvedValueOnce({ ok: false, error: "store_disabled", attempts: 1 });
+    const r = await vendorPdfParseHandler.commit(job("vendor_pdf_parse", { target: "ltab", blobUrl: BLOB, fileName: "a.pdf" }));
+    expect(r).toMatchObject({ draftUpdated: false, draftError: "store_disabled" });
+    expect(String(r.detail)).toContain("neierakstījās");
+    expect(m.delPdf).not.toHaveBeenCalled();
+  });
+
+  it("atcelts -> pagaidu PDF izdzēsts", async () => {
+    await vendorPdfParseHandler.cleanup!(job("vendor_pdf_parse", { target: "autodna", blobUrl: BLOB, fileName: "a.pdf" }));
+    expect(m.delPdf).toHaveBeenCalledWith(SID, [BLOB]);
+  });
+});
+
+describe("csdd_pdf_parse", () => {
+  it("PDF lauki -> CSDD bloks (operatora lauki paliek)", async () => {
+    m.ingestPdf.mockResolvedValue({
+      result: { rawUnprocessedData: "VIN WBA5R1C0XLFH42873", fields: { ...createDefaultSourceBlocks().csdd, makeModel: "BMW 530E" }, meta: {} },
+      plan: "local_parser",
+      extract: {},
+    });
+    m.csddHasData.mockReturnValue(true);
+    const r = await csddPdfParseHandler.commit(job("csdd_pdf_parse", { blobUrl: BLOB, fileName: "csdd.pdf" }));
+    expect(r).toMatchObject({ title: "CSDD PDF: ielasīts", draftUpdated: true });
+    expect(String(r.detail)).toContain("lokālais parsers");
+    const csdd = mergeSourceBlocksWithDefaults(draft.sourceBlocks).csdd;
+    expect(csdd.makeModel).toBe("BMW 530E");
+    expect(csdd.rawUnprocessedData).toContain("WBA5R1C0XLFH42873");
+  });
+
+  it("nav datu -> kļūda, neko neraksta", async () => {
+    m.ingestPdf.mockResolvedValue({ result: { fields: null }, plan: "ai", extract: {} });
+    m.csddHasData.mockReturnValue(false);
+    await expect(csddPdfParseHandler.commit(job("csdd_pdf_parse", { blobUrl: BLOB, fileName: "c.pdf" }))).rejects.toThrow(/Neizdevās izvilkt/);
+    expect(m.writeBlock).not.toHaveBeenCalled();
+  });
+});
+
+describe("csdd_tech_fetch", () => {
+  it("atrasts -> ieraksta CSDD bloku", async () => {
+    m.techFetch.mockResolvedValue({ found: true, message: "Ielasīts no CSDD", data: { vin: VIN } });
+    m.techApply.mockImplementation((cur: object) => ({ ...cur, makeModel: "BMW" }));
+    const r = await csddTechFetchHandler.commit(job("csdd_tech_fetch", { nr1: VIN, orderVin: VIN }));
+    expect(m.techFetch).toHaveBeenCalledWith(VIN, "admin");
+    expect(r).toMatchObject({ title: "CSDD reģistrs: ielasīts", errorCode: null, draftUpdated: true });
+    expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).csdd.makeModel).toBe("BMW");
+  });
+
+  it("nav atrasts -> rezultāts ar kodu, neko neraksta", async () => {
+    m.techFetch.mockResolvedValue({ found: false, message: "Nav atrasts" });
+    const r = await csddTechFetchHandler.commit(job("csdd_tech_fetch", { nr1: VIN, orderVin: VIN }));
+    expect(r).toMatchObject({ errorCode: "not_found", draftUpdated: false, detail: "Nav atrasts" });
+    expect(m.writeBlock).not.toHaveBeenCalled();
+  });
+});
+
+describe("vin_scan_photos", () => {
+  it("ielādētās bildes -> cc_vin galerija (esošās paliek)", async () => {
+    const base = createDefaultSourceBlocks();
+    draft = {
+      ...draft,
+      sourceBlocks: { ...base, cc_vin: { ...base.cc_vin, comments: "admins", photoGroups: [{ id: `ih_phg_${"a".repeat(24)}`, title: "Esošā", photos: [{ id: ph(9) }] }] } },
+    };
+    m.importPhotos.mockResolvedValue({
+      groups: [{ title: "Copart 2021 · lot 1", photos: [{ id: ph(1), sourceUrl: "https://img/1.jpg" }, { id: ph(2), sourceUrl: "https://img/2.jpg" }] }],
+      failed: 1,
+      failedUrls: ["https://img/3.jpg"],
+    });
+    const r = await vinScanPhotosHandler.commit(job("vin_scan_photos", { groups: [{ title: "Copart 2021 · lot 1", urls: ["https://img/1.jpg", "https://img/2.jpg", "https://img/3.jpg"] }] }));
+    expect(r).toMatchObject({ title: "VIN SCAN bildes: ielādētas", failed: 1, draftUpdated: true, detail: "Pievienotas 2 no 3. Neizdevās: 1." });
+    const cc = mergeSourceBlocksWithDefaults(draft.sourceBlocks).cc_vin;
+    expect(cc.comments).toBe("admins");
+    expect(cc.photoGroups?.map((g) => g.photos.length)).toEqual([1, 2]);
+  });
+
+  it("nekas jauns -> neraksta", async () => {
+    m.importPhotos.mockResolvedValue({ groups: [], failed: 0, failedUrls: [] });
+    const r = await vinScanPhotosHandler.commit(job("vin_scan_photos", { groups: [{ title: "X", urls: ["https://img/1.jpg"] }] }));
+    expect(r).toMatchObject({ draftUpdated: false, detail: "Jaunu bilžu nav (jau galerijā)." });
+    expect(m.writeBlock).not.toHaveBeenCalled();
+  });
+});
+
+describe("ai_field", () => {
+  const input = {
+    field: "summary",
+    existingDraftPlain: "",
+    operatorNotes: "",
+    modelTier: "",
+    vin: VIN,
+    listingUrl: "",
+    customerName: "",
+    notes: "",
+    internalComment: "",
+    mileageComment: "",
+    sourcesComparisonComment: "",
+  };
+
+  it("ģenerē ar saglabāto melnrakstu un ieraksta lauku (teksts arī rezultātā)", async () => {
+    m.genSummary.mockResolvedValue("Kopsavilkums: viss labi.");
+    const r = await aiFieldHandler.commit(job("ai_field", input));
+    expect(m.genSummary).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, vin: VIN }));
+    expect(r).toMatchObject({ title: "AI komentārs (kopsavilkums): gatavs", errorCode: null, draftUpdated: true, text: "Kopsavilkums: viss labi." });
+    expect(draft.iriss).toContain("Kopsavilkums");
+  });
+
+  it("admins pa to laiku rakstīja laukā -> nepārraksta", async () => {
+    draft = { ...draft, iriss: "<p>Admina teksts</p>" };
+    m.genSummary.mockResolvedValue("AI teksts");
+    const r = await aiFieldHandler.commit(job("ai_field", input));
+    expect(r).toMatchObject({ errorCode: "field_changed", draftUpdated: false, text: "AI teksts" });
+    expect(draft.iriss).toBe("<p>Admina teksts</p>");
+  });
+
+  it("tehniskie riski: karte saglabā admina «slēpt izmaksas»", async () => {
+    draft = { ...draft, technicalRiskMap: { hide_cost_bands: true } as never };
+    m.genTech.mockResolvedValue({ text: "Riski", technicalRiskMap: { risks: [] } });
+    const r = await aiFieldHandler.commit(job("ai_field", { ...input, field: "technical_risks" }));
+    expect(r).toMatchObject({ draftUpdated: true });
+    expect(draft.technicalRiskMap).toMatchObject({ risks: [], hide_cost_bands: true });
+  });
+
+  it("AI nav atļauts -> kļūda bez ģenerēšanas", async () => {
+    m.aiGuard.mockResolvedValue({ ok: false, error: "ai_demo_only", detail: "AI tikai DEMO" });
+    await expect(aiFieldHandler.commit(job("ai_field", input))).rejects.toThrow("AI tikai DEMO");
+    expect(m.genSummary).not.toHaveBeenCalled();
+  });
+});
+
+describe("thecarapi_ingest", () => {
+  it("bloks no TheCarApi -> cc_vin; admina komentārs, kas mainīts pa to laiku, paliek", async () => {
+    const base = createDefaultSourceBlocks();
+    m.thecarapi.mockImplementation(async ({ prev }: { prev: WorkspaceSourceBlocks["cc_vin"] }) => {
+      draft = { ...draft, sourceBlocks: { ...base, cc_vin: { ...base.cc_vin, comments: "admins" } } };
+      return {
+        block: { ...prev, rawUnprocessedData: "TheCarApi dati" },
+        parse: { status: "found", summary: "2 izsoles" },
+        records: [],
+        used: 5,
+        cap: 100000,
+        fromCache: false,
+        cachedAt: "2026-12-02T20:00:00.000Z",
+      };
+    });
+    const r = await thecarapiIngestHandler.commit(job("thecarapi_ingest", { vin: VIN, skipCache: false }));
+    expect(m.thecarapi).toHaveBeenCalledWith(expect.objectContaining({ vin: VIN, sessionId: SID, skipCache: false }));
+    expect(r).toMatchObject({ title: "TheCarApi: ielasīts", errorCode: null, draftUpdated: true, used: 5, cap: 100000, parseStatus: "found" });
+    const cc = mergeSourceBlocksWithDefaults(draft.sourceBlocks).cc_vin;
+    expect(cc.rawUnprocessedData).toBe("TheCarApi dati");
+    expect(cc.comments).toBe("admins");
+  });
+
+  it("izslēgts -> neko neraksta, kods joslai", async () => {
+    m.thecarapi.mockResolvedValue({ error: "thecarapi_disabled", parse: { status: "skipped", summary: "izslēgts" }, records: [], used: 0, cap: 0 });
+    const r = await thecarapiIngestHandler.commit(job("thecarapi_ingest", { vin: VIN, skipCache: false }));
+    expect(r).toMatchObject({ errorCode: "thecarapi_disabled", draftUpdated: false });
+    expect(m.writeBlock).not.toHaveBeenCalled();
+  });
+});
+
+describe("joj_ingest", () => {
+  it("maksas darbs: neparedzēta kļūda -> «nav zināms»", () => {
+    expect(jojIngestHandler.commitFailureUncertain).toBe(true);
+  });
+
+  it("atrasts -> ASV bloks, komentāri paliek", async () => {
+    const base = createDefaultSourceBlocks();
+    draft = { ...draft, sourceBlocks: { ...base, asv: { ...base.asv, comments: "admina" } } };
+    m.joj.mockImplementation(async ({ prev }: { prev: WorkspaceSourceBlocks["asv"] }) => ({
+      parse: { status: "found", summary: "Copart 2021" },
+      block: { ...prev, comments: "", jojIngest: { ...prev.jojIngest, status: "found", lastFetchedVin: VIN } },
+      jojIngest: { ...(prev.jojIngest ?? {}), status: "found", lastFetchedVin: VIN, lot: "12345678", lotDomain: "copart_com" },
+      storedPhotoGroups: [],
+      failedPhotoGroups: [],
+      costUsd: "0,05 $",
+    }));
+    const r = await jojIngestHandler.commit(job("joj_ingest", { vin: VIN, listingUrl: "", skipCache: false }));
+    expect(r).toMatchObject({ title: "JoJ: ielasīts", errorCode: null, draftUpdated: true });
+    const asv = mergeSourceBlocksWithDefaults(draft.sourceBlocks).asv;
+    expect(asv.comments).toBe("admina");
+    expect(asv.jojIngest?.lot).toBe("12345678");
+  });
+
+  it("nav atslēgas -> tikai statuss", async () => {
+    m.joj.mockResolvedValue({
+      error: "missing_joj_credentials",
+      parse: { status: "config_missing", summary: "Nav atslēgas" },
+      block: createDefaultSourceBlocks().asv,
+      jojIngest: { status: "skipped", summary: "Nav atslēgas" },
+      storedPhotoGroups: [],
+      failedPhotoGroups: [],
+      costUsd: "",
+    });
+    const r = await jojIngestHandler.commit(job("joj_ingest", { vin: VIN, listingUrl: "", skipCache: false }));
+    expect(r).toMatchObject({ title: "JoJ: nav atslēgas", errorCode: "missing_joj_credentials" });
+    expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).asv.jojIngest?.status).toBe("skipped");
+  });
+});

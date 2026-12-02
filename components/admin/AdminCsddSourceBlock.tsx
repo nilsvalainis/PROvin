@@ -363,6 +363,7 @@ export function AdminCsddSourceBlock({
       <div className={trafficFillLevel ? "space-y-2 p-2" : "space-y-2 p-2"}>
       {!readOnly ? (
         <AdminCsddTechFetchButton
+          sessionId={sessionId}
           value={value}
           orderVin={orderVin}
           disabled={disabled}
@@ -390,6 +391,7 @@ export function AdminCsddSourceBlock({
       ) : null}
       {!readOnly ? (
         <AdminCsddPdfUpload
+          sessionId={sessionId}
           disabled={disabled}
           readOnly={readOnly}
           onImported={({ rawUnprocessedData, fields }) => {

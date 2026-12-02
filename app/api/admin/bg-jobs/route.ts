@@ -25,6 +25,7 @@ import {
   sourceIngestContentKey,
   type SourceIngestJobType,
 } from "@/lib/admin-bg-jobs-source-ingest";
+import { isOrderTaskJobType, parseOrderTaskJobInput, type OrderTaskJobType } from "@/lib/admin-bg-jobs-order-tasks";
 import { BG_JOB_MAX_ATTEMPTS, bgJobHandler, reconcileStaleAdminBgJobs, runAdminBgJob } from "@/lib/admin-bg-jobs-server";
 import { adminBgJobStore, isAdminBgJobsEnabled } from "@/lib/admin-bg-jobs-store";
 import { isSafeAdminOrderId } from "@/lib/admin-source-pdf-blob-constants";
@@ -117,6 +118,7 @@ export async function POST(request: Request) {
   const type = str(b.type);
   const allowRepeat = b.allowRepeat === true;
   if (isSourceIngestJobType(type)) return createSourceIngestJob(type, sessionId, b, allowRepeat);
+  if (isOrderTaskJobType(type)) return createOrderTaskJob(type, sessionId, b);
   if (type !== REPORT_SEND_JOB_TYPE) return json({ error: "unknown_type" }, 400);
 
   if (op === "preflight") {
@@ -178,6 +180,34 @@ async function createSourceIngestJob(type: SourceIngestJobType, sessionId: strin
   });
   if (r.kind === "duplicate") return json({ error: "duplicate", job: bgJobView(r.job) }, 409);
   if (r.kind === "existing") return json({ ok: true, existing: true, job: bgJobView(r.job) });
+  const jobId = r.job.id;
+  after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", e)));
+  return json({ ok: true, job: bgJobView(r.job) });
+}
+
+/**
+ * Pasūtījuma uzdevumi fonā (PDF parsēšana, CSDD, VIN SCAN bildes, AI komentāri): tikai `create`.
+ * Viens aktīvs darbs katram veidam + apakšveidam (`scope`, piem. PDF bloks / AI lauks); bez maksas par izsaukumu,
+ * tāpēc dublikāta apstiprinājuma nav. Automātiskas atkārtošanas nav (AI tokeni) - «Mēģināt vēlreiz» ar pogu.
+ */
+async function createOrderTaskJob(type: OrderTaskJobType, sessionId: string, b: Record<string, unknown>) {
+  if (str(b.op) !== "create") return json({ error: "unknown_op" }, 400);
+  const parsed = parseOrderTaskJobInput(type, sessionId, b.input);
+  if (!parsed.ok) return json({ error: parsed.error }, 400);
+  const { spec } = parsed;
+  const r = await createBgJobInStore(adminBgJobStore, sessionId, {
+    id: newBgJobId(Date.now()),
+    type,
+    label: str(b.label).slice(0, 80) || spec.label,
+    input: spec.input as unknown as Record<string, unknown>,
+    contentKey: spec.contentKey,
+    maxAttempts: 1,
+    allowRepeat: true,
+    nowMs: Date.now(),
+    ...(spec.scope ? { scope: spec.scope } : {}),
+  });
+  if (r.kind === "existing") return json({ ok: true, existing: true, job: bgJobView(r.job) });
+  if (r.kind === "duplicate") return json({ error: "duplicate", job: bgJobView(r.job) }, 409);
   const jobId = r.job.id;
   after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", e)));
   return json({ ok: true, job: bgJobView(r.job) });

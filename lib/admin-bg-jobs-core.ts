@@ -25,6 +25,11 @@ export type BgJob = {
   type: string;
   /** Īss nosaukums paziņojumam (auto / VIN). */
   label: string;
+  /**
+   * Apakšveids vienam veidam (piem. PDF bloks `autodna`, AI lauks `summary`): «viens aktīvs darbs»
+   * un dublikāta pārbaude ir katram `type` + `scope` atsevišķi. Nav - viss veids kopā (kā līdz šim).
+   */
+  scope?: string;
   status: BgJobStatus;
   /** Veida ievade (servera apstrādātājs to validē). */
   input: Record<string, unknown>;
@@ -129,9 +134,10 @@ export type BgJobCreateDecision =
 
 export function decideBgJobCreate(
   doc: BgJobDoc,
-  args: { type: string; contentKey: string; nowMs: number; allowRepeat: boolean; duplicateWindowMs?: number },
+  args: { type: string; contentKey: string; nowMs: number; allowRepeat: boolean; duplicateWindowMs?: number; scope?: string },
 ): BgJobCreateDecision {
-  const sameType = doc.jobs.filter((j) => j.type === args.type);
+  const scope = args.scope ?? "";
+  const sameType = doc.jobs.filter((j) => j.type === args.type && (j.scope ?? "") === scope);
   const active = sameType.find((j) => isBgJobActive(j.status) && !isBgJobStale(j, args.nowMs));
   if (active) return { kind: "existing", job: active };
   if (!args.allowRepeat) {
@@ -154,11 +160,13 @@ export function buildBgJob(args: {
   contentKey: string;
   maxAttempts: number;
   nowIso: string;
+  scope?: string;
 }): BgJob {
   return {
     id: args.id,
     sessionId: args.sessionId,
     type: args.type,
+    ...(args.scope ? { scope: args.scope.slice(0, 40) } : {}),
     label: args.label.slice(0, 120),
     status: "queued",
     input: args.input,
@@ -394,6 +402,7 @@ export async function createBgJobInStore(
     allowRepeat: boolean;
     nowMs: number;
     duplicateWindowMs?: number;
+    scope?: string;
   },
 ): Promise<{ kind: "created"; job: BgJob } | { kind: "existing" | "duplicate"; job: BgJob }> {
   return compareAndSwap<BgJobDoc, { kind: "created"; job: BgJob } | { kind: "existing" | "duplicate"; job: BgJob }>({
