@@ -3,7 +3,10 @@ import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CARFAX_FIXTURE_SE } from "@/lib/carfax-report-parse.fixtures";
+import { parseCarfaxReportText } from "@/lib/carfax-report-parse";
+import { CARFAX_US_SUBARU_TEXT } from "@/lib/carfax-us-report-parse.fixtures";
 import {
+  carfaxFileNameIsUs,
   carfaxPreviewUrl,
   carfaxPurchasePending,
   carfaxVinFromFileName,
@@ -103,6 +106,12 @@ describe("carfax-inbox-logic", () => {
     expect(carfaxVinFromFileName(`carfax-${VIN.toLowerCase()}.pdf`)).toBe(VIN);
     expect(carfaxVinFromFileName("Rekins 2026153492.pdf")).toBe("");
     expect(carfaxVinFromFileName(`CARFAX - ${VIN}.docx`)).toBe("");
+    // ASV atskaite tajā pašā vēstulē (02.12): «CARFAX US - <VIN>.pdf».
+    expect(carfaxVinFromFileName(`CARFAX US - ${VIN}.pdf`)).toBe(VIN);
+    expect(carfaxVinFromFileName(`CARFAX USA - ${VIN}.pdf`)).toBe(VIN);
+    expect(carfaxFileNameIsUs(`CARFAX US - ${VIN}.pdf`)).toBe(true);
+    expect(carfaxFileNameIsUs(`CARFAX - ${VIN}.pdf`)).toBe(false);
+    expect(carfaxVinFromFileName(`CARFAX UK - ${VIN}.pdf`)).toBe("");
   });
 
   it("priekšskatījuma URL ar VIN; nederīgs VIN -> null", () => {
@@ -222,5 +231,28 @@ describe("CARFAX PDF no pasta -> pasūtījums", () => {
     expect(await receiveCarfaxInboxChunk(mk(1))).toEqual({ status: "attached", orderId: "ord_a", reason: "newest" });
     const bad = { ...mk(1), md5: "b".repeat(32) };
     expect(await receiveCarfaxInboxChunk(bad)).toEqual({ status: "chunk_missing" });
+  });
+
+  it("CARFAX US PDF (tā pati vēstule) -> usReport + dīlera dati; EU atskaite paliek", async () => {
+    const US_VIN = "JF2SJGDC0FH000001"; // fikstūras VIN
+    const euVin = parseCarfaxReportText(CARFAX_FIXTURE_SE)!.vin;
+    orders = [order("ord_us", now - DAY, US_VIN)];
+    const eu = fakePdf(CARFAX_FIXTURE_SE.replaceAll(euVin, US_VIN), "eu");
+    const us = fakePdf(CARFAX_US_SUBARU_TEXT, "us");
+
+    expect((await ingestCarfaxInboxPdf({ ...eu, fileName: `CARFAX - ${US_VIN}.pdf` })).status).toBe("attached");
+    const res = await ingestCarfaxInboxPdf({ ...us, fileName: `CARFAX US - ${US_VIN}.pdf` });
+    expect(res).toEqual({ status: "attached", orderId: "ord_us", reason: "newest" });
+
+    const block = carfaxBlock("ord_us");
+    expect(block.report?.pdf?.md5).toBe(eu.md5);
+    expect(block.usReport?.market).toBe("us");
+    expect(block.usReport?.pdf?.md5).toBe(us.md5);
+    expect(block.usReport?.history.length).toBeGreaterThan(5);
+    const ws = drafts.get("ord_us")!.workspace as { sourceBlocks: object };
+    const ar = mergeSourceBlocksWithDefaults(ws.sourceBlocks).auto_records;
+    expect(ar.serviceWorks.filter((r) => r.date).length).toBeGreaterThan(0);
+
+    expect(await ingestCarfaxInboxPdf({ ...us, fileName: `CARFAX US - ${US_VIN}.pdf` })).toEqual({ status: "duplicate", orderId: "ord_us" });
   });
 });

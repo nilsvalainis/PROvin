@@ -313,12 +313,56 @@ function mergeIncidents(
   return out;
 }
 
+/**
+ * Tas pats nobraukuma rādījums no divām CARFAX atskaitēm (Europe + ASV, km pārrēķināti no jūdzēm):
+ * tas pats datums un km starpība ≤ max(200 km, 1 %). Piem. 83 423 km (EU) un 83 424 km (ASV no 51 837 mi).
+ */
+export function carfaxSameOdometerReading(dateA: string, kmA: string, dateB: string, kmB: string): boolean {
+  const da = formatAutoRecordsDateForOutput(dateA ?? "");
+  if (!da || da !== formatAutoRecordsDateForOutput(dateB ?? "")) return false;
+  const a = Number(String(kmA ?? "").replace(/\D/g, ""));
+  const b = Number(String(kmB ?? "").replace(/\D/g, ""));
+  if (!String(kmA ?? "").trim() || !String(kmB ?? "").trim() || !Number.isFinite(a) || !Number.isFinite(b)) return false;
+  return Math.abs(a - b) <= Math.max(200, Math.max(a, b) * 0.01);
+}
+
+/** Valsts, ja tā tukša esošajā rindā (piem. EU rindai bez valsts - «ASV» no ASV atskaites). */
+function withCountry<R extends { country: string }>(row: R, country: string): R {
+  return !row.country.trim() && country.trim() ? { ...row, country: country.trim() } : row;
+}
+
+/**
+ * Nobraukuma rindas: importētā rinda, kuras rādījums jau ir (tas pats datums, km ±1 % / ±200 km), netiek
+ * dublēta - paliek esošā rinda (valsts papildināta, ja tukša). Atšķirīgie rādījumi paliek.
+ */
+function dropSameMileageRows(existing: AutoRecordsServiceRow[], imported: AutoRecordsServiceRow[]) {
+  const kept = [...existing];
+  const fresh: AutoRecordsServiceRow[] = [];
+  for (const r of imported) {
+    const i = kept.findIndex((x) => carfaxSameOdometerReading(x.date, x.odometer, r.date, r.odometer));
+    if (i >= 0) kept[i] = withCountry(kept[i], r.country);
+    else fresh.push(r);
+  }
+  return { existing: kept, imported: fresh };
+}
+
 function mergeTimeline(existing: CarVerticalTimelineRow[], imported: CarVerticalTimelineRow[]): CarVerticalTimelineRow[] {
   const keyOf = (r: CarVerticalTimelineRow) => `${r.date.trim()}|${r.description.trim().toLowerCase()}`;
   const byKey = new Map<string, CarVerticalTimelineRow>();
   // Operatora rindas paliek (arī viņa PDF ķeksis); jaunās pievienojas.
   for (const r of existing.filter(carVerticalTimelineRowHasData)) byKey.set(keyOf(r), r);
-  for (const r of imported) if (!byKey.has(keyOf(r))) byKey.set(keyOf(r), r);
+  for (const r of imported) {
+    if (byKey.has(keyOf(r))) continue;
+    // Tas pats nobraukuma rādījums no otras CARFAX atskaites (EU / ASV) - viena rinda.
+    const same = r.odometer
+      ? [...byKey.entries()].find(([, x]) => x.odometer && carfaxSameOdometerReading(x.date, x.odometer, r.date, r.odometer!))
+      : undefined;
+    if (same) {
+      byKey.set(same[0], withCountry(same[1], r.country));
+      continue;
+    }
+    byKey.set(keyOf(r), r);
+  }
   return [...byKey.values()];
 }
 
@@ -358,8 +402,8 @@ export function applyCarfaxReportObject<B extends CarfaxBlockLike>(
   const slot = report.market === "us" ? "usReport" : "report";
   const prevSlot = prev[slot];
   const rows = carfaxReportToVendorRows(report);
-  const existingMileage = (prev.serviceHistory ?? []).filter(autoRecordsRowHasData);
-  const serviceHistory = mergeAutoRecordsServiceHistory(existingMileage, rows.serviceHistory);
+  const mileage = dropSameMileageRows((prev.serviceHistory ?? []).filter(autoRecordsRowHasData), rows.serviceHistory);
+  const serviceHistory = mergeAutoRecordsServiceHistory(mileage.existing, mileage.imported);
   const block = {
     ...prev,
     serviceHistory: serviceHistory.length > 0 ? serviceHistory : prev.serviceHistory,
