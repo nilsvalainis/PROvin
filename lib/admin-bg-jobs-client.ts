@@ -1,6 +1,6 @@
 "use client";
 
-import type { BgJobView } from "@/lib/admin-bg-jobs-core";
+import { isBgJobActive, type BgJobView } from "@/lib/admin-bg-jobs-core";
 import type { ReportSendContentFields, ReportSendJobInput } from "@/lib/admin-bg-jobs-report-send";
 import { ReportRecipientMismatchError } from "@/lib/report-recipient-guard";
 
@@ -192,4 +192,97 @@ export async function runBgSendWithConfirms<T>(
     }
   }
   return "stopped";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Avota ielāde fonā (OneAuto / ASV / Speckr): serveris pats ieraksta melnrakstā.
+// ---------------------------------------------------------------------------------------------
+
+/** Serveris ierakstīja pasūtījuma melnrakstā - atvērtā pasūtījuma lapa ielādē un apvieno servera versiju. */
+export const ORDER_DRAFT_SERVER_UPDATED_EVENT = "provin-admin-order-draft-server-updated";
+export type OrderDraftServerUpdatedDetail = { sessionId: string; jobId: string; blocks: string[] };
+
+const draftNotified = new Set<string>();
+
+/** Vienreiz katram darbam (paziņojums un josla abi to var izsaukt). */
+export function notifyDraftUpdatedOnce(job: Pick<BgJobView, "sessionId" | "id" | "status" | "result">): void {
+  if (job.status !== "done" || job.result?.draftUpdated !== true) return;
+  const key = `${job.sessionId}~${job.id}`;
+  if (draftNotified.has(key)) return;
+  draftNotified.add(key);
+  window.dispatchEvent(
+    new CustomEvent<OrderDraftServerUpdatedDetail>(ORDER_DRAFT_SERVER_UPDATED_EVENT, {
+      detail: {
+        sessionId: job.sessionId,
+        jobId: job.id,
+        blocks: Array.isArray(job.result?.draftBlocks) ? job.result.draftBlocks.filter((b): b is string => typeof b === "string") : [],
+      },
+    }),
+  );
+}
+
+/** Jau redzēts pabeigts (piem. pēc pārlādes) - neizsauc apvienošanu velti. */
+export function markDraftUpdateSeen(job: Pick<BgJobView, "sessionId" | "id">): void {
+  draftNotified.add(`${job.sessionId}~${job.id}`);
+}
+
+export async function createSourceIngestJob(args: {
+  type: string;
+  sessionId: string;
+  label?: string;
+  input: Record<string, unknown>;
+  allowRepeat: boolean;
+}): Promise<{ job: BgJobView; existing: boolean }> {
+  const { res, data } = await postJobs({ op: "create", ...args });
+  if (res.status === 503 || res.status === 404 || (res.status >= 500 && !data.error)) throw new BgJobsUnavailableError(String(data.error ?? res.status));
+  if (!res.ok || !data.job) throwForResponse(res, data);
+  const job = data.job as BgJobView;
+  trackBgJob({ sessionId: job.sessionId, id: job.id });
+  return { job, existing: data.existing === true };
+}
+
+/**
+ * Gaida, līdz darbs beidzas (josla rāda «ielasa…»). Atgriež `null`, ja komponents atvienots (`isAlive`) -
+ * darbs turpinās serverī, paziņojums stūrī to rāda.
+ */
+export async function waitForBgJob(
+  ref: BgJobRef,
+  opts: { isAlive: () => boolean; intervalMs?: number; timeoutMs?: number } ,
+): Promise<BgJobView | null> {
+  const interval = opts.intervalMs ?? 3_000;
+  const deadline = Date.now() + (opts.timeoutMs ?? 6 * 60_000);
+  while (opts.isAlive() && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, interval));
+    if (!opts.isAlive()) return null;
+    const r = await fetchBgJobs([ref]);
+    const job = r?.jobs.find((j) => j.id === ref.id);
+    if (job && !isBgJobActive(job.status)) {
+      notifyDraftUpdatedOnce(job);
+      return job;
+    }
+  }
+  return null;
+}
+
+/**
+ * Avota ielāde fonā ar dublikāta apstiprinājumu. `null` - fona darbi nav pieejami (izsaucējs izmanto veco ceļu);
+ * `"stopped"` - admins atteicās no atkārtošanas.
+ */
+export async function startSourceIngestJob(
+  args: { type: string; sessionId: string; label?: string; input: Record<string, unknown>; allowRepeat: boolean },
+  confirm: (message: string) => boolean = (m) => window.confirm(m),
+): Promise<{ job: BgJobView; existing: boolean } | null | "stopped"> {
+  try {
+    return await createSourceIngestJob(args);
+  } catch (e) {
+    if (e instanceof BgJobsUnavailableError) return null;
+    if (e instanceof BgJobDuplicateError && !args.allowRepeat) {
+      const at = e.job.finishedAt
+        ? new Date(e.job.finishedAt).toLocaleString("lv-LV", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Riga" })
+        : "";
+      if (!confirm(`Šie paši dati šim VIN jau ielasīti${at ? ` ${at}` : ""}. Ielādēt vēlreiz? Tas var atkārtoti maksāt.`)) return "stopped";
+      return createSourceIngestJob({ ...args, allowRepeat: true });
+    }
+    throw e;
+  }
 }

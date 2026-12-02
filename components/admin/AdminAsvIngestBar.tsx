@@ -1,6 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { startSourceIngestJob, waitForBgJob } from "@/lib/admin-bg-jobs-client";
+import { ASV_INGEST_JOB_TYPE } from "@/lib/admin-bg-jobs-source-ingest";
+import { bgSourceJobErrorText } from "@/lib/admin-bg-jobs-view";
+import { asvIngestOutcome, type AsvIngestResponseBody } from "@/lib/source-ingest-outcomes";
 import { normalizeVin } from "@/lib/order-field-validation";
 import {
   ASV_DEFAULT_PRODUCT_IDS,
@@ -41,6 +45,13 @@ export function AdminAsvIngestBar({
   onFetched,
 }: Props) {
   const [busy, setBusy] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [vinOverride, setVinOverride] = useState("");
   const effectiveVin = normalizeVin(vinOverride || orderVin);
@@ -70,6 +81,23 @@ export function AdminAsvIngestBar({
     setBusy(true);
     setError(null);
     try {
+      // 02.12: fonā serverī - admins drīkst pārslēgt lapu; serveris pats ieraksta pasūtījumā.
+      if (sessionId) {
+        const started = await startSourceIngestJob({
+          type: ASV_INGEST_JOB_TYPE,
+          sessionId,
+          input: { vin: effectiveVin, products: selectedProducts, reportId: lastReportId && cachedForVin ? lastReportId : "" },
+          // Atkārtojumu admins jau apstiprināja augstāk (ja dati bija) - serveris jautā tikai, ja pārlūks nezināja.
+          allowRepeat: cachedForVin && hasMappedData,
+        });
+        if (started === "stopped") return;
+        if (started) {
+          const job = await waitForBgJob({ sessionId, id: started.job.id }, { isAlive: () => alive.current });
+          if (!job) return;
+          setError(bgSourceJobErrorText(job, asvFetchErrorLv));
+          return;
+        }
+      }
       const res = await fetch("/api/admin/sources/asv", {
         method: "POST",
         credentials: "include",
@@ -83,39 +111,15 @@ export function AdminAsvIngestBar({
           block: value,
         }),
       });
-      const body = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        block?: AsvBlockState;
-        costUsd?: string;
-        storedPhotoGroups?: AsvBlockState["photoGroups"];
-        results?: Partial<Record<AsvProductId, { ok?: boolean; error?: string }>>;
-      };
-      if (!res.ok) {
-        const code = body.error ?? "upstream_error";
-        const results = body.results;
-        const allNoData =
-          results &&
-          selectedProducts.length > 0 &&
-          selectedProducts.every((id) => results[id]?.error === "no_data");
-        setError(allNoData ? asvFetchErrorLv("no_data") : asvFetchErrorLv(code));
+      const body = (await res.json().catch(() => ({}))) as AsvIngestResponseBody;
+      const outcome = asvIngestOutcome({ status: res.status, body, products: selectedProducts });
+      if (!outcome.apply) {
+        setError(asvFetchErrorLv(outcome.errorCode));
         return;
       }
-      if (body.error === "pending" || res.status === 202) {
-        setError(asvFetchErrorLv("pending"));
-        return;
-      }
-      const results = body.results;
-      const allNoData =
-        results &&
-        selectedProducts.length > 0 &&
-        selectedProducts.every((id) => results[id]?.ok === false && results[id]?.error === "no_data");
-      if (allNoData) {
-        setError(asvFetchErrorLv("no_data"));
-        return;
-      }
-      if (body.block) onFetched(body.block);
-    } catch {
-      setError(asvFetchErrorLv("upstream_error"));
+      onFetched(outcome.block);
+    } catch (e) {
+      setError(asvFetchErrorLv(e instanceof Error ? e.message : "upstream_error"));
     } finally {
       setBusy(false);
     }

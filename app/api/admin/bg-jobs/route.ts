@@ -17,6 +17,14 @@ import {
   reportSendAttachmentNames,
   reportSendContentKey,
 } from "@/lib/admin-bg-jobs-report-send";
+import {
+  isSourceIngestJobType,
+  parseSourceIngestJobInput,
+  SOURCE_INGEST_DUPLICATE_WINDOW_MS,
+  SOURCE_INGEST_LABEL,
+  sourceIngestContentKey,
+  type SourceIngestJobType,
+} from "@/lib/admin-bg-jobs-source-ingest";
 import { BG_JOB_MAX_ATTEMPTS, bgJobHandler, reconcileStaleAdminBgJobs, runAdminBgJob } from "@/lib/admin-bg-jobs-server";
 import { adminBgJobStore, isAdminBgJobsEnabled } from "@/lib/admin-bg-jobs-store";
 import { isSafeAdminOrderId } from "@/lib/admin-source-pdf-blob-constants";
@@ -107,8 +115,9 @@ export async function POST(request: Request) {
   }
 
   const type = str(b.type);
-  if (type !== REPORT_SEND_JOB_TYPE) return json({ error: "unknown_type" }, 400);
   const allowRepeat = b.allowRepeat === true;
+  if (isSourceIngestJobType(type)) return createSourceIngestJob(type, sessionId, b, allowRepeat);
+  if (type !== REPORT_SEND_JOB_TYPE) return json({ error: "unknown_type" }, 400);
 
   if (op === "preflight") {
     const f = (b.content ?? {}) as Record<string, unknown>;
@@ -139,6 +148,33 @@ export async function POST(request: Request) {
     maxAttempts: BG_JOB_MAX_ATTEMPTS,
     allowRepeat,
     nowMs: Date.now(),
+  });
+  if (r.kind === "duplicate") return json({ error: "duplicate", job: bgJobView(r.job) }, 409);
+  if (r.kind === "existing") return json({ ok: true, existing: true, job: bgJobView(r.job) });
+  const jobId = r.job.id;
+  after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", e)));
+  return json({ ok: true, job: bgJobView(r.job) });
+}
+
+/**
+ * Avota ielāde (OneAuto / ASV / Speckr) fonā: tikai `create` (pogas apstiprinājumi paliek joslā).
+ * Maksas drošība: viens aktīvs darbs veidam; tas pats VIN + produkti 24 h laikā - 409 `duplicate`.
+ */
+async function createSourceIngestJob(type: SourceIngestJobType, sessionId: string, b: Record<string, unknown>, allowRepeat: boolean) {
+  if (str(b.op) !== "create") return json({ error: "unknown_op" }, 400);
+  const parsed = parseSourceIngestJobInput(type, b.input);
+  if (!parsed.ok) return json({ error: parsed.error }, 400);
+  const r = await createBgJobInStore(adminBgJobStore, sessionId, {
+    id: newBgJobId(Date.now()),
+    type,
+    label: str(b.label).slice(0, 80) || `${SOURCE_INGEST_LABEL[type]} · ${parsed.input.vin}`,
+    input: parsed.input as unknown as Record<string, unknown>,
+    contentKey: sourceIngestContentKey(type, parsed.input),
+    // Maksas solis ir neatgriezeniskajā daļā - automātisku atkārtojumu nav.
+    maxAttempts: 1,
+    allowRepeat,
+    nowMs: Date.now(),
+    duplicateWindowMs: SOURCE_INGEST_DUPLICATE_WINDOW_MS,
   });
   if (r.kind === "duplicate") return json({ error: "duplicate", job: bgJobView(r.job) }, 409);
   if (r.kind === "existing") return json({ ok: true, existing: true, job: bgJobView(r.job) });

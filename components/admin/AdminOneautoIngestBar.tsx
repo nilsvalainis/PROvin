@@ -1,20 +1,19 @@
 "use client";
 
 import { formatRigaIsoShort } from "@/lib/riga-datetime";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { startSourceIngestJob, waitForBgJob } from "@/lib/admin-bg-jobs-client";
+import { ONEAUTO_INGEST_JOB_TYPE } from "@/lib/admin-bg-jobs-source-ingest";
+import { bgSourceJobErrorText } from "@/lib/admin-bg-jobs-view";
+import { oneautoIngestOutcome, type OneautoIngestResponseBody } from "@/lib/oneauto-ingest-apply";
 import { normalizeVin } from "@/lib/order-field-validation";
 import {
   ONEAUTO_PRODUCTS,
-  buildOneautoDisplay,
-  filledOneautoServiceEvents,
   formatOneautoCostEur,
   oneautoChargedCostCents,
-  oneautoDisplayHasRows,
   oneautoProductStatusLabel,
   oneautoProductsCostCents,
-  oneautoResultIsNoData,
   oneautoResultIsPending,
-  oneautoResultIsUnavailable,
   oneautoResultTone,
   oneautoSelectedHaveProblem,
   oneautoServiceHistoryIsEmpty,
@@ -25,7 +24,6 @@ import { ONEAUTO_IMAGE_MAX_VIEWS, formatOneautoImageCostEur } from "@/lib/oneaut
 import { ONEAUTO_REGION_BLOCKED_ERROR, ONEAUTO_REGION_BLOCKED_LABEL } from "@/lib/oneauto-region";
 import {
   emptyOneautoIngest,
-  mergeOneautoProductResults,
   oneautoIngestHasMeta,
   type AutoRecordsOneautoIngest,
 } from "@/lib/oneauto-to-auto-records";
@@ -106,6 +104,13 @@ export function AdminOneautoIngestBar({
   const [busy, setBusy] = useState(false);
   /** Dubultklikšķa aizsardzība: state atjaunojas tikai pēc renderēšanas, ref - uzreiz. */
   const inFlight = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [imagesBusy, setImagesBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imagesNote, setImagesNote] = useState<string | null>(null);
@@ -149,6 +154,22 @@ export function AdminOneautoIngestBar({
     setBusy(true);
     setError(null);
     try {
+      // 02.12: fonā serverī - admins drīkst pārslēgt lapu; serveris pats ieraksta pasūtījumā.
+      if (sessionId) {
+        const started = await startSourceIngestJob({
+          type: ONEAUTO_INGEST_JOB_TYPE,
+          sessionId,
+          input: { vin: effectiveVin, products: productsToFetch, vinOverride: value.vinOverride },
+          allowRepeat: false,
+        });
+        if (started === "stopped") return;
+        if (started) {
+          const job = await waitForBgJob({ sessionId, id: started.job.id }, { isAlive: () => alive.current });
+          if (!job) return;
+          setError(bgSourceJobErrorText(job, oneautoFetchErrorLv));
+          return;
+        }
+      }
       const res = await fetch("/api/admin/sources/oneautoapi", {
         method: "POST",
         credentials: "include",
@@ -159,65 +180,18 @@ export function AdminOneautoIngestBar({
           ...(sessionId ? { sessionId } : {}),
         }),
       });
-      const body = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        vin?: string;
-        costEur?: string;
-        results?: AutoRecordsOneautoIngest["results"];
-        display?: OneautoDisplaySections;
-        displayOriginal?: OneautoDisplaySections;
-      };
-      if (!res.ok && !body.results) {
-        setError(oneautoFetchErrorLv(body.error ?? "upstream_error"));
-        return;
-      }
-      const resultRows = Object.values(body.results ?? {});
-      const onlyNoData =
-        resultRows.length > 0 && resultRows.every((r) => r && oneautoResultIsNoData(r));
-      const onlyUnavailable =
-        resultRows.length > 0 &&
-        resultRows.every((r) => r && (oneautoResultIsUnavailable(r) || oneautoResultIsNoData(r))) &&
-        resultRows.some((r) => r && oneautoResultIsUnavailable(r));
-      if (body.error && res.status === 402) {
-        setError(oneautoFetchErrorLv("insufficient_balance"));
-      } else if (body.error === "pending" || res.status === 202) {
-        setError(oneautoFetchErrorLv("pending"));
-      } else if (onlyNoData) {
-        setError(null);
-      } else if (onlyUnavailable) {
-        setError(oneautoFetchErrorLv("api_unavailable"));
-      } else if (!res.ok) {
-        setError(oneautoFetchErrorLv(body.error ?? "upstream_error"));
-      }
-      // Merge product results so empty/no_data cannot wipe a prior service history payload.
-      const nextResults = mergeOneautoProductResults(value.results, body.results ?? {});
-      const payloads: Partial<Record<OneautoProductId, unknown>> = {};
-      for (const id of Object.keys(nextResults) as OneautoProductId[]) {
-        payloads[id] = nextResults[id]?.payload;
-      }
-      const rebuiltOriginal = buildOneautoDisplay(payloads);
-      const originalFromApi = oneautoDisplayHasRows(body.displayOriginal)
-        ? body.displayOriginal!
-        : rebuiltOriginal;
-      const freshOriginalTimeline = filledOneautoServiceEvents(originalFromApi.serviceTimeline);
-      const serviceTimelineOriginal =
-        freshOriginalTimeline.length > 0
-          ? freshOriginalTimeline
-          : filledOneautoServiceEvents(value.serviceTimelineOriginal);
-      const nextDisplay: OneautoDisplaySections = oneautoDisplayHasRows(body.display)
-        ? body.display!
-        : rebuiltOriginal;
-      const nextIngest: AutoRecordsOneautoIngest = {
-        ...value,
-        lastFetchedVin: body.vin ?? effectiveVin,
-        fetchedAt: new Date().toISOString(),
-        lastCostEur: formatOneautoCostEur(oneautoChargedCostCents(value.selectedProducts, nextResults)),
-        results: nextResults,
-        serviceTimelineOriginal,
-      };
-      onFetched(nextIngest, nextDisplay);
-    } catch {
-      setError(oneautoFetchErrorLv("upstream_error"));
+      const body = (await res.json().catch(() => ({}))) as OneautoIngestResponseBody;
+      const outcome = oneautoIngestOutcome({
+        value,
+        status: res.status,
+        body,
+        effectiveVin,
+        nowIso: new Date().toISOString(),
+      });
+      setError(outcome.errorCode ? oneautoFetchErrorLv(outcome.errorCode) : null);
+      if (outcome.apply) onFetched(outcome.ingest, outcome.display);
+    } catch (e) {
+      setError(oneautoFetchErrorLv(e instanceof Error ? e.message : "upstream_error"));
     } finally {
       setBusy(false);
       inFlight.current = false;
