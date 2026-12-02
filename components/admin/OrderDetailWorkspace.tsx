@@ -453,7 +453,15 @@ import {
   postNotifyReportReadyViaBlob,
   type NotifyPortfolioUploadItem,
 } from "@/lib/admin-notify-report-ready-client";
-import { BgJobsUnavailableError, createReportSendJob, preflightReportSendJob, trackBgJob } from "@/lib/admin-bg-jobs-client";
+import { preferServerBlocks } from "@/lib/admin-order-draft-block-write-core";
+import {
+  BgJobsUnavailableError,
+  createReportSendJob,
+  ORDER_DRAFT_SERVER_UPDATED_EVENT,
+  preflightReportSendJob,
+  trackBgJob,
+  type OrderDraftServerUpdatedDetail,
+} from "@/lib/admin-bg-jobs-client";
 import type { BgJobView } from "@/lib/admin-bg-jobs-core";
 import { AdminBgJobsOrderLog } from "@/components/admin/AdminBgJobsOrderLog";
 import {
@@ -1182,7 +1190,9 @@ export function OrderDetailWorkspace({
   const lastForcedFlushAtRef = useRef(0);
   /** Apvienošanas laikā paralēls PATCH ar to pašu expectedRevision nav atļauts. */
   const mergeInFlightRef = useRef(false);
-  const autoMergeAfterConflictRef = useRef<(ctx: string) => Promise<boolean>>(async () => false);
+  const autoMergeAfterConflictRef = useRef<(ctx: string, opts?: { serverWinsBlocks?: string[] }) => Promise<boolean>>(
+    async () => false,
+  );
   /** EN/DE/RU PDF: keš pēc pēdējā tulkojuma, lai nesauktu AI atkārtoti, ja LV teksts nav mainījies. */
   const reportTranslationCacheRef = useRef<ClientReportTranslationCache>({});
   const pdfBusyRef = useRef(false);
@@ -1790,7 +1800,7 @@ export function OrderDetailWorkspace({
    * 25.11: 409 (cita cilne/pārlūks/servera rakstītājs saglabāja jaunāku) - ielādē servera versiju un apvieno
    * trīspusēji pret to, ko šī cilne pēdējo reizi redzēja: šeit mainītie lauki paliek, pārējie - no servera.
    */
-  autoMergeAfterConflictRef.current = async (ctx: string): Promise<boolean> => {
+  autoMergeAfterConflictRef.current = async (ctx: string, opts?: { serverWinsBlocks?: string[] }): Promise<boolean> => {
     if (!orderDraftPersistenceEnabled) return false;
     if (mergeInFlightRef.current || saveInFlightRef.current) return false;
     const mergeStartedAt = Date.now();
@@ -1801,7 +1811,9 @@ export function OrderDetailWorkspace({
       const serverBody = fresh.workspace ? workspacePersistFromDraftWorkspace(fresh.workspace) : null;
       syncWsPersistRefFromState();
       const local = normalizeOrderWorkspacePersistBody(workspaceToPersistBody(wsPersistRef.current));
-      const { body: merged, fieldMergedBlocks } = mergeStaleLocalWithServer(local, serverBody, serverBaseBodyRef.current);
+      const { body: mergedRaw, fieldMergedBlocks } = mergeStaleLocalWithServer(local, serverBody, serverBaseBodyRef.current);
+      // Fona darba bloki - servera versija (sk. `preferServerBlocks`).
+      const merged = preferServerBlocks(mergedRaw, serverBody, opts?.serverWinsBlocks ?? []);
       const nextWs = applyPersistBodyToWs(merged, { trackDeletes: false });
       suppressEditTrackRef.current = true;
       wsStateRef.current = nextWs;
@@ -1842,11 +1854,14 @@ export function OrderDetailWorkspace({
       setWorkspaceSaveServerOk(true);
       setWorkspaceAutosaveStatus("saved");
       if (lastLocalEditAtRef.current <= mergeStartedAt) unsavedSinceRef.current = null;
-      setConflictNotice(
-        fieldMergedBlocks.length
-          ? `Apvienots ar servera izmaiņām: ${fieldMergedBlocks.map((k) => SOURCE_BLOCK_LABELS[k] ?? k).join(", ")}`
-          : "Pasūtījums bija mainīts citā pārlūkā - izmaiņas apvienotas, nekas nav pazaudēts.",
-      );
+      // Fona darba ieraksts (paziņojums stūrī jau to pateica) - brīdinājumu par «citu pārlūku» nerāda.
+      if (!ctx.startsWith("bg_job")) {
+        setConflictNotice(
+          fieldMergedBlocks.length
+            ? `Apvienots ar servera izmaiņām: ${fieldMergedBlocks.map((k) => SOURCE_BLOCK_LABELS[k] ?? k).join(", ")}`
+            : "Pasūtījums bija mainīts citā pārlūkā - izmaiņas apvienotas, nekas nav pazaudēts.",
+        );
+      }
       sendWorkspaceClientEvent({
         sessionId: payload.sessionId,
         event: "conflict_auto_merged",
@@ -1862,6 +1877,30 @@ export function OrderDetailWorkspace({
       mergeInFlightRef.current = false;
     }
   };
+
+  /**
+   * 02.12: fona darbs (OneAuto/ASV/Speckr ielāde) ierakstīja šī pasūtījuma melnrakstā - ielādē servera versiju
+   * un apvieno trīspusēji (šīs cilnes nesaglabātie labojumi paliek). Ja tieši saglabā - mēģina vēlreiz.
+   */
+  useEffect(() => {
+    const sid = payload.sessionId;
+    const timers: number[] = [];
+    const run = (attempt: number, blocks: string[]) => {
+      if (!workspaceHydratedOnceRef.current) return;
+      void autoMergeAfterConflictRef.current(`bg_job:${attempt}`, { serverWinsBlocks: blocks }).then((ok) => {
+        if (!ok && attempt < 4) timers.push(window.setTimeout(() => run(attempt + 1, blocks), 1_500 * attempt));
+      });
+    };
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<OrderDraftServerUpdatedDetail>).detail;
+      if (detail?.sessionId === sid) run(1, detail.blocks ?? []);
+    };
+    window.addEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
+    return () => {
+      window.removeEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
+      for (const t of timers) window.clearTimeout(t);
+    };
+  }, [payload.sessionId]);
 
   /** Rezerves izvēlne: pārlūka kopija aizstāj darba zonu (lietotājs apstiprināja). */
   const restoreLocalSnapshotFromMenu = useCallback(

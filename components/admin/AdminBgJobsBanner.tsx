@@ -8,10 +8,11 @@ import {
   BG_JOBS_CHANGED_EVENT,
   bgJobAction,
   fetchBgJobs,
+  notifyDraftUpdatedOnce,
   readTrackedBgJobs,
   untrackBgJobs,
 } from "@/lib/admin-bg-jobs-client";
-import { bgJobBannerLine } from "@/lib/admin-bg-jobs-view";
+import { bgJobBannerLine, bgJobConfirmTexts } from "@/lib/admin-bg-jobs-view";
 
 const POLL_MS = 5_000;
 
@@ -23,6 +24,7 @@ export function AdminBgJobsBanner() {
   const [jobs, setJobs] = useState<BgJobView[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
+  const seenActive = useRef(new Set<string>());
 
   const refresh = useCallback(async () => {
     const refs = readTrackedBgJobs();
@@ -34,6 +36,12 @@ export function AdminBgJobsBanner() {
     if (!r) return;
     if (r.missing.length > 0) {
       untrackBgJobs(r.missing.map((m) => ({ sessionId: m.split("~")[0] ?? "", id: m.split("~")[1] ?? "" })));
+    }
+    // Avota ielāde fonā pabeigta, kamēr lapa atvērta -> atvērtais pasūtījums ielādē servera versiju.
+    for (const j of r.jobs) {
+      const key = `${j.sessionId}~${j.id}`;
+      if (isBgJobActive(j.status)) seenActive.current.add(key);
+      else if (seenActive.current.has(key)) notifyDraftUpdatedOnce(j);
     }
     const order = new Map(refs.map((ref, i) => [`${ref.sessionId}~${ref.id}`, i]));
     setJobs(
@@ -82,10 +90,10 @@ export function AdminBgJobsBanner() {
   const act = async (job: BgJobView, op: "cancel" | "retry") => {
     let confirmUncertain = false;
     if (op === "retry" && job.uncertain) {
-      if (!window.confirm("Nav zināms, vai e-pasts aizgāja. Pārbaudi pasūtījuma žurnālu. Sūtīt vēlreiz?")) return;
+      if (!window.confirm(bgJobConfirmTexts(job).retryUncertain)) return;
       confirmUncertain = true;
     }
-    if (op === "cancel" && !window.confirm("Atcelt sūtīšanu?")) return;
+    if (op === "cancel" && !window.confirm(bgJobConfirmTexts(job).cancel)) return;
     setBusyId(job.id);
     const r = await bgJobAction({ sessionId: job.sessionId, id: job.id }, op, { confirmUncertain });
     setBusyId(null);

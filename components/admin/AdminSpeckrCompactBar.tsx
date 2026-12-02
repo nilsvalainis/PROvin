@@ -1,7 +1,12 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { startSourceIngestJob, waitForBgJob } from "@/lib/admin-bg-jobs-client";
+import { SPECKR_INGEST_JOB_TYPE } from "@/lib/admin-bg-jobs-source-ingest";
+import { bgSourceJobErrorText } from "@/lib/admin-bg-jobs-view";
+import { speckrIngestOutcome, type SpeckrIngestResponseBody } from "@/lib/source-ingest-outcomes";
 
 import { normalizeVin } from "@/lib/order-field-validation";
 import type { SpeckrOrderSnapshot } from "@/lib/speckr-order";
@@ -31,13 +36,22 @@ const OUTCOME_DOT: Record<string, string> = {
 
 type Props = {
   orderVin: string;
+  /** Pasūtījums - ielāde notiek fonā serverī un ierakstās pasūtījumā. */
+  sessionId?: string;
   snapshot?: SpeckrOrderSnapshot;
   editable: boolean;
   onSnapshotChange: (next: SpeckrOrderSnapshot | undefined) => void;
 };
 
-export function AdminSpeckrCompactBar({ orderVin, snapshot, editable, onSnapshotChange }: Props) {
+export function AdminSpeckrCompactBar({ orderVin, sessionId = "", snapshot, editable, onSnapshotChange }: Props) {
   const [busy, setBusy] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [err, setErr] = useState<string | null>(null);
 
   const vin = useMemo(() => normalizeVin(orderVin), [orderVin]);
@@ -57,30 +71,33 @@ export function AdminSpeckrCompactBar({ orderVin, snapshot, editable, onSnapshot
     setBusy(true);
     setErr(null);
     try {
+      // 02.12: fonā serverī - admins drīkst pārslēgt lapu; serveris pats ieraksta pasūtījumā.
+      if (sessionId) {
+        const started = await startSourceIngestJob({
+          type: SPECKR_INGEST_JOB_TYPE,
+          sessionId,
+          input: { vin },
+          // Atkārtojumu admins jau apstiprināja augstāk (ja ielāde bija).
+          allowRepeat: Boolean(snapshot?.fetchedAt && snapshot.vin === vin),
+        });
+        if (started === "stopped") return;
+        if (started) {
+          const job = await waitForBgJob({ sessionId, id: started.job.id }, { isAlive: () => alive.current });
+          if (!job) return;
+          setErr(bgSourceJobErrorText(job, speckrErrorLv));
+          return;
+        }
+      }
       const res = await fetch("/api/admin/sources/speckr", {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ vin }),
       });
-      const body = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        fetchedAt?: string;
-        result?: SpeckrOrderSnapshot["result"];
-      };
-      if (!res.ok) {
-        setErr(speckrErrorLv(body.error ?? "upstream_error"));
-        if (body.result && body.fetchedAt) {
-          onSnapshotChange({ vin, fetchedAt: body.fetchedAt, result: body.result });
-        }
-        return;
-      }
-      if (!body.result || !body.fetchedAt) {
-        setErr(speckrErrorLv("upstream_error"));
-        return;
-      }
-      onSnapshotChange({ vin, fetchedAt: body.fetchedAt, result: body.result });
+      const body = (await res.json()) as SpeckrIngestResponseBody;
+      const outcome = speckrIngestOutcome({ status: res.status, body, vin });
+      if (outcome.errorCode) setErr(speckrErrorLv(outcome.errorCode));
+      if (outcome.snapshot) onSnapshotChange(outcome.snapshot);
     } catch {
       setErr(speckrErrorLv("upstream_error"));
     } finally {
