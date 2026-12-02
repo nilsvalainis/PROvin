@@ -129,6 +129,13 @@ export function formatIrissListNextStep(
   return steps[0]?.label ?? "";
 }
 
+/** 02.12 (7): viena poga jauno sludinājumu vietā (agrāk žetons «32 jauni» + rinda «Apskatīt 32 jaunus sludinājumus»). */
+export function formatIrissNewHitsButtonLabel(newHits: number): string {
+  if (newHits <= 0) return "";
+  const one = newHits % 10 === 1 && newHits % 100 !== 11;
+  return `${newHits} ${one ? "jauns sludinājums" : "jauni sludinājumi"} ›`;
+}
+
 export function formatIrissExpiredOfferLabel(validUntil: string | null | undefined): string {
   const raw = (validUntil ?? "").trim();
   if (!raw) return "Piedāvājums beidzies";

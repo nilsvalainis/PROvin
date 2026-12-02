@@ -47,6 +47,7 @@ import { DEALER_EXTRA_MAX_FILES, DEALER_SEND_MAX_TOTAL_BYTES, dealerExtraFilesEr
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import { formatRigaDateTime } from "@/lib/order-client-marks";
 import { ReportRecipientMismatchError } from "@/lib/report-recipient-guard";
+import { runBgSendWithConfirms } from "@/lib/admin-bg-jobs-client";
 import type { SourceIssue } from "@/lib/source-consistency";
 
 /** Vecā forma pieejama 2 nedēļas (Nils 27.11) - pēc tam saiti «Vecā forma» noņem. */
@@ -96,6 +97,13 @@ type Props = {
   criticalIssues?: readonly SourceIssue[];
   prepare: (kind: AuditSendPdfKind, lang: ClientReportLang) => Promise<SendReportPrepared>;
   send: (input: AuditSendInput) => Promise<SendReportResult>;
+  /**
+   * E-pasts fonā (Nils 02.12): PDF + sūtīšanu dara serveris, logu un pasūtījumu var aizvērt.
+   * `prepared: null` - PDF veidos fona darbs. Atgriež `null`, ja fona darbi nav pieejami (tad - `send`).
+   */
+  sendBackground?: (
+    input: Omit<AuditSendInput, "prepared"> & { prepared: SendReportPrepared | null; allowRepeat?: boolean },
+  ) => Promise<{ existing: boolean } | null>;
   /** WhatsApp: «Izpildīts» atzīme (e-pastam to dara serveris). */
   setComplete: (complete: boolean) => Promise<void>;
   /** WhatsApp sūtījuma ieraksts žurnālā. */
@@ -109,8 +117,8 @@ type Props = {
   }) => Promise<void>;
   /** «Vecā forma» (AdminSendReportDialog). */
   onOpenOldForm: () => void;
-  /** Pēc nosūtīšanas «Aizvērt»: saglabā melnrakstu un atgriežas sarakstā. */
-  onDone: () => void;
+  /** Pēc nosūtīšanas «Aizvērt»: saglabā melnrakstu un atgriežas sarakstā (`background` - sūta fonā). */
+  onDone: (info?: { background?: boolean }) => void;
   /** B2C pēc e-pasta: «WhatsApp: atskaite nosūtīta». */
   whatsappPingHref: string | null;
 };
@@ -150,6 +158,7 @@ export function AdminAuditSendDialog(props: Props) {
     criticalIssues,
     prepare,
     send,
+    sendBackground,
     setComplete,
     recordWhatsapp,
     onOpenOldForm,
@@ -182,6 +191,8 @@ export function AdminAuditSendDialog(props: Props) {
   const [busy, setBusy] = useState<null | "pdf" | "send">(null);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
+  /** Fona darbs izveidots (`existing` - tas pats jau notika). */
+  const [bgQueued, setBgQueued] = useState<{ existing: boolean } | null>(null);
   const [undoLeft, setUndoLeft] = useState(0);
   const [undone, setUndone] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -206,6 +217,7 @@ export function AdminAuditSendDialog(props: Props) {
     setPrepared(null);
     setErr(null);
     setSent(null);
+    setBgQueued(null);
     setUndoLeft(0);
     setUndone(false);
     void loadAdminMessageTemplatesDoc().then((d) => d && setDoc(d));
@@ -342,6 +354,40 @@ export function AdminAuditSendDialog(props: Props) {
     if (totals.files > DEALER_EXTRA_MAX_FILES) {
       setErr(`Var pievienot līdz ${DEALER_EXTRA_MAX_FILES} failiem.`);
       return;
+    }
+    const baseInput = {
+      kind,
+      lang,
+      attachmentIds: attachments.filter((a) => picked.has(a.id)).map((a) => a.id),
+      extraFiles,
+      markComplete: markDone,
+      saveDropbox,
+      subject: subject.trim(),
+      text: text.trim(),
+      auditSend: { situation, b2b, consult: !b2b && consult, review: !b2b && reviewAsk, kind },
+    };
+    if (sendBackground) {
+      setBusy("send");
+      try {
+        const freshPdf = pdfFresh?.p ?? null;
+        if (freshPdf && totals.bytes + freshPdf.bytes > DEALER_SEND_MAX_TOTAL_BYTES) {
+          setErr(`Par lielu e-pastam: PDF ${formatFileSize(freshPdf.bytes)} + pielikumi ${formatFileSize(totals.bytes)}. Noņem kādu failu.`);
+          return;
+        }
+        const r = await runBgSendWithConfirms((over) => sendBackground({ ...baseInput, prepared: freshPdf, ...over }));
+        if (r === "stopped") return;
+        if (r) {
+          setPrepared(null);
+          setBgQueued(r);
+          return;
+        }
+        // null - fona darbi nav pieejami: tālāk vecais ceļš.
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : "Neizdevās nosūtīt.");
+        return;
+      } finally {
+        setBusy(null);
+      }
     }
     setBusy("pdf");
     try {
@@ -700,10 +746,21 @@ export function AdminAuditSendDialog(props: Props) {
     </div>
   ) : null;
 
-  const footer = sent ? (
+  const bgView = bgQueued ? (
+    <div className="space-y-2 py-2 text-[13px] text-slate-900" data-audit-send="background">
+      <p className="text-[15px] font-semibold">{bgQueued.existing ? "Šis sūtījums jau notiek fonā" : "Sūta fonā"}</p>
+      <p className="amx-mut text-[12.5px] text-slate-500">Statuss - apakšējā labajā stūrī.</p>
+    </div>
+  ) : null;
+
+  const footer = sent || bgQueued ? (
     <>
       <span />
-      <button type="button" className={`${clientSendPrimaryClass} amx-btn amx-btn--primary max-md:flex-1`} onClick={onDone}>
+      <button
+        type="button"
+        className={`${clientSendPrimaryClass} amx-btn amx-btn--primary max-md:flex-1`}
+        onClick={() => onDone(bgQueued ? { background: true } : undefined)}
+      >
         Aizvērt
       </button>
     </>
@@ -768,7 +825,7 @@ export function AdminAuditSendDialog(props: Props) {
       scrollRef={scrollRef}
       footer={footer}
     >
-      {sentView ?? (
+      {sentView ?? bgView ?? (
         <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_360px] md:items-start md:gap-5">
           <div className="contents md:flex md:flex-col md:gap-3">
             <div className="max-md:order-1">{segRow}</div>

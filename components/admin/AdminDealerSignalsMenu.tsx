@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
   addCustomDealerSignal,
@@ -232,6 +232,60 @@ function useDealerSignalsTranslation(
 }
 
 /**
+ * Signāla lauks (Nils 02.12): kamēr admins raksta, lauks rāda tieši ievadīto (arī iztukšotu) - standarta teksts
+ * atgriežas tikai pēc iziešanas no lauka. Teksta lauks aug līdz saturam (garš teksts nav apgriezts).
+ */
+function DealerSignalField({
+  value,
+  onValue,
+  multiline = false,
+  className,
+  ...rest
+}: {
+  value: string;
+  onValue: (v: string) => void;
+  multiline?: boolean;
+  className: string;
+  placeholder?: string;
+  "aria-label": string;
+  "aria-invalid": boolean;
+  title?: string;
+  "data-dealer-signal-title-input"?: string;
+  "data-dealer-signal-text-input"?: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const areaRef = useRef<HTMLTextAreaElement | null>(null);
+  const shown = draft ?? value;
+  useLayoutEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [shown]);
+  const handlers = {
+    value: shown,
+    onFocus: () => setDraft(value),
+    onBlur: () => setDraft(null),
+    onChange: (e: { target: { value: string } }) => {
+      setDraft(e.target.value);
+      onValue(e.target.value);
+    },
+  };
+  if (multiline) {
+    return (
+      <textarea
+        ref={areaRef}
+        rows={Math.min(6, Math.max(1, Math.ceil(shown.length / 36)))}
+        className={`${className} resize-none overflow-hidden`}
+        {...rest}
+        {...handlers}
+      />
+    );
+  }
+  return <input type="text" className={className} {...rest} {...handlers} />;
+}
+
+/**
  * «+ Pievienot signālu» izvēlne (Nils 27.11): visi tipi; jau esošais (automātisks vai manuāls) - neaktīvs.
  * Teksta krāsa - tipa noklusējuma krāsa PDF (sarkans / oranžs / parasts).
  */
@@ -302,6 +356,18 @@ export function DealerSignalsEditor({
   const on = state.enabled === true;
   const [addOpen, setAddOpen] = useState(false);
   const rows = dealerSignalsPdfRows({ ...state, enabled: true }, previewLang);
+  const pdfKeys = new Set(rows.map((r) => r.key));
+  // Nils 02.12: pievienotais signāls jāredz uzreiz - rinda ritinās redzeslokā, brīvajam fokuss nosaukumā.
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusKey) return;
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-dealer-signal-row="${focusKey}"]`);
+    if (!row) return;
+    row.scrollIntoView?.({ block: "nearest" });
+    if (focusKey.startsWith(`${DEALER_SIGNAL_CUSTOM_KIND}:`)) row.querySelector<HTMLInputElement>("[data-dealer-signal-title-input]")?.focus();
+    setFocusKey(null);
+  }, [focusKey, state.items]);
   const trPhase = useDealerSignalsTranslation(state, previewLang, onChange, translate);
   // Nils 01.12: labojams arī nosaukums; vecais tulkojums vairs neatbilst - jauno pieprasa priekšskats.
   const setItem = (key: string, patch: { checked?: boolean; text?: string; title?: string }) =>
@@ -328,7 +394,7 @@ export function DealerSignalsEditor({
             className={`relative inline-block h-[18px] w-[32px] rounded-full transition-colors ${on ? "bg-[#047857]" : "bg-slate-300"}`}
           >
             <span
-              className={`absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-transform ${on ? "translate-x-[16px]" : "translate-x-[2px]"}`}
+              className={`absolute left-0 top-[2px] h-[14px] w-[14px] rounded-full bg-white transition-transform ${on ? "translate-x-[16px]" : "translate-x-[2px]"}`}
             />
           </span>
           {on ? "Ir PDF" : "Nav PDF"}
@@ -337,24 +403,29 @@ export function DealerSignalsEditor({
       {state.items.length === 0 ? (
         <p className={`${touch ? "text-[15px]" : "text-[12px]"} font-medium text-[#b42318]`}>Nav signālu</p>
       ) : (
-        <div className="flex flex-col gap-1.5" role="group" aria-label="Signāli">
+        <div ref={listRef} className="flex flex-col gap-1.5" role="group" aria-label="Signāli">
           {state.items.map((it) => {
             const key = dealerSignalItemKey(it);
             const isCustom = it.kind === DEALER_SIGNAL_CUSTOM_KIND;
             const stored = it.text?.trim();
-            const text = stored && !isDealerSignalStandardText(it.kind, stored) ? it.text! : dealerSignalDefaultText(it, "lv");
+            const text =
+              stored && !isDealerSignalStandardText(it.kind, stored, it.photos) ? it.text! : dealerSignalDefaultText(it, "lv");
             const storedTitle = it.title?.trim();
             const title =
               storedTitle && !isDealerSignalStandardTitle(it.kind, storedTitle) ? it.title! : isCustom ? "" : dealerSignalDefaultTitle(it, "lv");
             const bad = !isDealerSignalTextAllowed(text);
-            const badTitle = !isDealerSignalTextAllowed(title) || (isCustom && !title.trim());
+            // Brīvajam ierakstam pietiek ar nosaukumu vai tekstu (bez nosaukuma - «Cits ieraksts»).
+            const badTitle = !isDealerSignalTextAllowed(title) || (isCustom && !title.trim() && (!text.trim() || bad));
+            // Ķeksēts, bet PDF nebūs (piem. tukšs brīvais ieraksts) - sarkana atzīme, nevis klusa pazušana.
+            const notInPdf = on && it.checked && !pdfKeys.has(key);
             const tone = dealerSignalTone(it);
             const field = `w-full rounded-md border bg-transparent px-2 py-1 ${touch ? "text-[16px]" : "text-[12px]"} leading-snug text-[var(--color-apple-text)]`;
             return (
               <div
                 key={key}
                 data-dealer-signal-row={key}
-                className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-lg border border-[var(--admin-border-subtle)] p-2 ${it.checked ? "" : "opacity-55"}`}
+                data-dealer-signal-in-pdf={on && it.checked ? (notInPdf ? "false" : "true") : undefined}
+                className={`grid ${touch ? "grid-cols-[auto_minmax(0,1fr)]" : "grid-cols-[auto_minmax(0,1fr)_auto]"} items-start gap-2 rounded-lg border p-2 ${notInPdf ? "border-[#b42318]" : "border-[var(--admin-border-subtle)]"} ${it.checked ? "" : "opacity-55"}`}
               >
                 <input
                   type="checkbox"
@@ -364,33 +435,44 @@ export function DealerSignalsEditor({
                   onChange={(e) => setItem(key, { checked: e.target.checked })}
                 />
                 <span className="flex min-w-0 flex-col gap-1">
-                  <input
-                    type="text"
+                  <DealerSignalField
                     data-dealer-signal-title-input={key}
                     aria-label="Nosaukums"
                     placeholder={isCustom ? "Nosaukums" : undefined}
                     value={title}
                     aria-invalid={badTitle}
-                    onChange={(e) => setItem(key, { title: e.target.value })}
+                    title={badTitle && title.trim() ? "Avota nosaukums - PDF būs standarta nosaukums" : undefined}
+                    onValue={(v) => setItem(key, { title: v })}
                     className={`${field} font-semibold ${badTitle ? "border-[#b42318]" : "border-[var(--admin-border-subtle)]"}`}
                   />
-                  <textarea
-                    rows={1}
+                  <DealerSignalField
+                    multiline
+                    data-dealer-signal-text-input={key}
                     value={text}
                     aria-label="Teksts"
                     placeholder={isCustom ? "Teksts" : undefined}
                     aria-invalid={bad}
-                    onChange={(e) => setItem(key, { text: e.target.value })}
-                    className={`${field} resize-y ${bad ? "border-[#b42318]" : "border-[var(--admin-border-subtle)]"}`}
+                    title={bad ? "Avota nosaukums - PDF būs standarta teksts" : undefined}
+                    onValue={(v) => setItem(key, { text: v })}
+                    className={`${field} ${bad ? "border-[#b42318]" : "border-[var(--admin-border-subtle)]"}`}
                   />
                 </span>
-                <span className="mt-1.5 flex flex-col items-end gap-1">
+                {/* Telefonā (Nils 02.12) krāsu apļi zem laukiem - citādi 5 × 44 px apļi saspiež laukus līdz ~20 px. */}
+                <span
+                  data-dealer-signal-row-tools
+                  className={touch ? "col-start-2 flex flex-wrap items-center justify-between gap-x-2" : "mt-1.5 flex flex-col items-end gap-1"}
+                >
                   <span
                     data-dealer-signal-kind-label={tone}
                     className={`whitespace-nowrap text-[10px] font-bold uppercase tracking-wide ${TONE_LABEL_CLASS[tone]}`}
                   >
                     {DEALER_SIGNAL_ADMIN_KIND_LV[it.kind]}
                   </span>
+                  {notInPdf ? (
+                    <span data-dealer-signal-not-in-pdf className="whitespace-nowrap text-[10px] font-bold text-[#b42318]">
+                      Nav PDF
+                    </span>
+                  ) : null}
                   <DealerSignalTonePicker
                     kind={key}
                     tone={tone}
@@ -441,10 +523,13 @@ export function DealerSignalsEditor({
           onAdd={(kind) => {
             onChange(addManualDealerSignal(state, kind));
             setAddOpen(false);
+            setFocusKey(kind);
           }}
           onAddCustom={() => {
-            onChange(addCustomDealerSignal(state).state);
+            const added = addCustomDealerSignal(state);
+            onChange(added.state);
             setAddOpen(false);
+            setFocusKey(added.key);
           }}
         />
       ) : null}

@@ -45,10 +45,7 @@ export type NotifyPortfolioUploadItem = {
   lastModified?: number;
 };
 
-/**
- * Augšupielādē portfeli (un opcionālo papildu audita PDF) uz Blob, tad nosūta mazu JSON uz notify-report-ready.
- */
-export async function postNotifyReportReadyViaBlob(input: {
+export type NotifyReportReadyViaBlobInput = {
   sessionId: string;
   customerEmail?: string;
   uploads: NotifyPortfolioUploadItem[];
@@ -68,7 +65,10 @@ export async function postNotifyReportReadyViaBlob(input: {
   dealerSend?: { situation: string; offer: boolean; review: boolean };
   /** AUDITS «Sūtīt atskaiti» (jaunā forma): situācija, B2B diskrēts, konsultācijas bloks, PDF veids; serveris ieraksta žurnālā. */
   auditSend?: { situation: "ready" | "fixed"; b2b: boolean; consult: boolean; kind?: AuditSendPdfKind };
-}): Promise<{ res: Response; rawText: string; data: Record<string, unknown> }> {
+};
+
+/** Augšupielādē failus uz Blob un atgriež `notify-report-ready` JSON ķermeni (to izmanto arī fona darbs). */
+export async function buildNotifyReportReadyBody(input: NotifyReportReadyViaBlobInput): Promise<Record<string, unknown>> {
   const files: { blob: Blob; filename: string; mime: string }[] = [];
   for (const u of input.uploads) {
     files.push({
@@ -89,26 +89,35 @@ export async function postNotifyReportReadyViaBlob(input: {
     files.length > 0
       ? await uploadNotifyPortfolioBlobs({ sessionId: input.sessionId, files })
       : [];
+  return {
+    sessionId: input.sessionId,
+    ...(input.customerEmail?.trim() ? { customerEmail: input.customerEmail.trim() } : {}),
+    ...(input.includeGoogleReview ? { includeGoogleReview: true } : {}),
+    ...(input.lang && input.lang !== "lv" ? { lang: input.lang } : {}),
+    blobAttachments,
+    ...(input.serverPdfPathname ? { serverPdfPathname: input.serverPdfPathname } : {}),
+    ...(input.markComplete ? { markComplete: true } : {}),
+    // Bez servera PDF serveris `saveDropbox` neizmanto; fona darbā PDF pievieno vēlāk.
+    ...(input.saveDropbox === false ? { saveDropbox: false } : {}),
+    ...(input.confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
+    ...(input.customSubject?.trim() && input.customText?.trim()
+      ? { customSubject: input.customSubject.trim(), customText: input.customText.trim() }
+      : {}),
+    ...(input.dealerSend ? { dealerSend: input.dealerSend } : {}),
+    ...(input.auditSend ? { auditSend: input.auditSend } : {}),
+  };
+}
+
+/** Augšupielādē portfeli (un opcionālo papildu audita PDF) uz Blob, tad nosūta mazu JSON uz notify-report-ready. */
+export async function postNotifyReportReadyViaBlob(
+  input: NotifyReportReadyViaBlobInput,
+): Promise<{ res: Response; rawText: string; data: Record<string, unknown> }> {
+  const body = await buildNotifyReportReadyBody(input);
   const res = await fetch("/api/admin/notify-report-ready", {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      sessionId: input.sessionId,
-      ...(input.customerEmail?.trim() ? { customerEmail: input.customerEmail.trim() } : {}),
-      ...(input.includeGoogleReview ? { includeGoogleReview: true } : {}),
-      ...(input.lang && input.lang !== "lv" ? { lang: input.lang } : {}),
-      blobAttachments,
-      ...(input.serverPdfPathname ? { serverPdfPathname: input.serverPdfPathname } : {}),
-      ...(input.markComplete ? { markComplete: true } : {}),
-      ...(input.serverPdfPathname && input.saveDropbox === false ? { saveDropbox: false } : {}),
-      ...(input.confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
-      ...(input.customSubject?.trim() && input.customText?.trim()
-        ? { customSubject: input.customSubject.trim(), customText: input.customText.trim() }
-        : {}),
-      ...(input.dealerSend ? { dealerSend: input.dealerSend } : {}),
-      ...(input.auditSend ? { auditSend: input.auditSend } : {}),
-    }),
+    body: JSON.stringify(body),
   });
   const rawText = await res.text();
   return { res, rawText, data: parseNotifyReportReadyResponse(res, rawText) };

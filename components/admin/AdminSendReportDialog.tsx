@@ -48,6 +48,8 @@ export type SendReportPrepared = {
   downloadUrl: string;
   filename: string;
   bytes: number;
+  /** Fona sūtīšana: PDF vēl nav izveidots (to dara fona darbs) - augšupielādētais HTML; `pdfPathname` tukšs. */
+  htmlPathname?: string;
   /** Dīlera PDF «Signāli»: audita saite, kas ir šajā PDF (`offer` - piedāvājuma saite, veidota sūtot). */
   dealerSignalsAuditLink?: DealerSignalsAuditLink | null;
 };
