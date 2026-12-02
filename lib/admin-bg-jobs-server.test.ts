@@ -35,11 +35,11 @@ vi.mock("@vercel/blob", () => ({ get: m.get, put: m.put, del: m.del }));
 vi.mock("@/lib/client-report-sends", () => ({ readClientReportSends: m.sends }));
 vi.mock("@/lib/email/notify-blob-attachments-fetch", () => ({ deleteNotifyBlobUrls: async () => undefined }));
 
-import { createBgJobInStore } from "@/lib/admin-bg-jobs-core";
+import { createBgJobInStore, type BgJobDocStore } from "@/lib/admin-bg-jobs-core";
 import { reconcileStaleAdminBgJobs, runAdminBgJob } from "@/lib/admin-bg-jobs-server";
 
 async function newJob() {
-  const r = await createBgJobInStore(m.store, SID, {
+  const r = await createBgJobInStore(m.store as unknown as BgJobDocStore, SID, {
     id: "jtest0001",
     type: "report_send",
     label: "Mercedes · WDC",
