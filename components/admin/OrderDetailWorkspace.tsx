@@ -5147,7 +5147,7 @@ export function OrderDetailWorkspace({
     }
 
     // 01.12: izsoļu kartīšu apraksti (AUTO1 vācu teksts u.c.) atskaites valodā - tā pati tulkošana kā «Izsoļu arhīva» PDF.
-    // Kļūda netraucē PDF: apraksts paliek oriģinālā.
+    // 02.12: serveris atdod saglabāto tulkojumu (AI tikai jauniem tekstiem). Kļūda netraucē PDF: apraksts paliek oriģinālā.
     const auctionTexts = ccVinAuctionTextsToTranslate(finalPayload.ccVinBlock, reportLang);
     if (finalPayload.ccVinBlock && auctionTexts.length > 0) {
       try {

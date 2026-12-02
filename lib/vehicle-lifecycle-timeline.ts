@@ -32,6 +32,7 @@ import {
 import {
   CC_VIN_PDF_SOURCE_LABEL,
   ccVinAmountToEurDisplay,
+  ccVinDamageInIncidentTable,
   ccVinDamageRowHasData,
   ccVinRecordRowHasData,
   ccVinSaleRowHasData,
@@ -345,7 +346,7 @@ function pushCcVinStyleHistory(
   source: string,
 ): void {
   for (const d of ccVin?.damages ?? []) {
-    if (!ccVinDamageRowHasData(d) || !d.date.trim() || d.amount.trim()) continue;
+    if (!ccVinDamageRowHasData(d) || !d.date.trim() || ccVinDamageInIncidentTable(d)) continue;
     out.push(
       makeEvent({
         kind: "incident",

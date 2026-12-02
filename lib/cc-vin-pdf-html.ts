@@ -18,6 +18,7 @@ import {
   CC_VIN_UNIFIED_INCIDENT_CHECK_LABELS,
   ccVinAlertChecks,
   ccVinAmountToEurDisplay,
+  ccVinDamageInIncidentTable,
   ccVinDamageRowHasData,
   ccVinRecordRowHasData,
   ccVinSaleRowHasData,
@@ -216,7 +217,8 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
 
   // Bojājumi ar summu jau parādās vienotajā „NEGADĪJUMU VĒSTURE” tabulā (unified-incidents.ts) -
   // šeit paliek tikai tie, kam nav summas, lai tas pats ieraksts nedublējas divās PDF vietās.
-  const damages = (b.damages ?? []).filter((r) => ccVinDamageRowHasData(r) && !r.amount.trim());
+  // Remonta tāmes (Nils 02.12) - šeit, bez EUR summas (tabulā summas kolonnas nav).
+  const damages = (b.damages ?? []).filter((r) => ccVinDamageRowHasData(r) && !ccVinDamageInIncidentTable(r));
   if (damages.length > 0) {
     parts.push(subhead(CC_VIN_SUBTITLES.damages));
     parts.push(

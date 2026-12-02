@@ -25,6 +25,22 @@ export function ccVinDamageTextLv(raw: string): string {
   return t;
 }
 
+/**
+ * Remonta tāme / remonta izmaksas (CheckCar «Total Repair (estimate) cost» u.c.)?
+ * 02.12 (Nils, A): remonta tāmju EUR summas klienta bojājumu tabulā NErāda - tās paliek avotu komentāros adminā
+ * (CLAUDE.md 4.2). Notikums pats paliek (izsoļu arhīva bojājumu tabulā / laika joslā bez summas).
+ */
+export function isCcVinRepairEstimateText(description: string): boolean {
+  const t = description.replace(/\s+/g, " ").trim();
+  if (!t) return false;
+  return (
+    /remonta\s+(tāme|izmaksas)/i.test(t) ||
+    /repair\s*(\(\s*estimate\s*\)\s*)?(cost|estimate)/i.test(t) ||
+    /\b(estimated?\s+repair|repair\s+estimate)/i.test(t) ||
+    /reparatur(kosten|kalkulation)|kostenvoranschlag/i.test(t)
+  );
+}
+
 /** „5068” / „5,068” / „5.068,50” -> 5068 (vesels skaitlis) vai null. */
 export function ccVinDamageAmountNumber(raw: string): number | null {
   const digits = raw.replace(/[^\d.,]/g, "");

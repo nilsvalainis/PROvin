@@ -987,8 +987,8 @@ export const PDF_TOP6_CSS = `
 .pdf-top6__hero--nophoto{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;}
 .pdf-top6__hero--nophoto .pdf-top6__odo{margin-top:0;}
 .pdf-top6__id,.pdf-top6__photo{min-width:0;}
-.pdf-top6__ph{position:relative;overflow:hidden;background:var(--t6-soft);height:272px;}
-.pdf-top6__ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.06);transform-origin:50% 100%;}
+.pdf-top6__ph{position:relative;overflow:hidden;background:var(--t6-soft);max-height:272px;}
+.pdf-top6__ph img{display:block;width:100%;height:auto;max-height:272px;object-fit:contain;object-position:50% 50%;}
 .pdf-top6__cap{margin-top:7px!important;font-size:8px;color:var(--t6-mute);letter-spacing:.02em;}
 .pdf-top6__model{margin-top:6px!important;font-weight:800;letter-spacing:-0.035em;line-height:1.02;color:var(--t6-ink);max-width:100%;overflow-wrap:anywhere;}
 .pdf-top6__vin{margin-top:10px!important;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--t6-ink);white-space:nowrap;}

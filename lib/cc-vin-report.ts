@@ -13,7 +13,7 @@ import type { CcVinPhotoGroup, CcVinPhotoMeta } from "@/lib/cc-vin-photo-types";
 import { normalizeThecarapiAdminRecords, type ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import { normalizeCcVinPhotoGroups, syncCcVinPhotoGroupsAndFlat } from "@/lib/cc-vin-photo-types";
 import { convertAmountTextToEur, displayUsdAsEur } from "@/lib/currency-eur-convert";
-import { repairRawCcVinDamageDescription } from "@/lib/cc-vin-damage-text";
+import { isCcVinRepairEstimateText, repairRawCcVinDamageDescription } from "@/lib/cc-vin-damage-text";
 
 /** Admin bloka nosaukums (tikai admin panelis). */
 export const CC_VIN_ADMIN_LABEL = "Izsoļu portālu arhīvs";
@@ -134,8 +134,9 @@ export type CcVinBlockState = {
   /** TheCarApi pilnie ieraksti. Admin un klienta PDF. */
   thecarapiRecords?: ThecarapiAdminRecord[];
   /**
-   * Tikai PDF brīdī (netiek saglabāts): izsoļu aprakstu tulkojums atskaites valodā (oriģināls -> tulkojums),
+   * Tikai PDF brīdī (blokā netiek saglabāts): izsoļu aprakstu tulkojums atskaites valodā (oriģināls -> tulkojums),
    * ko pārlūks pieprasa pirms PDF būves (`/api/admin/auction-text-translate`). 01.12: AUTO1 vācu apraksts bija netulkots.
+   * 02.12: tulkojumi glabājas atsevišķi (`auction_text_translations/<sessionId>.json`), adminā redzami un labojami.
    */
   auctionTextTranslations?: Record<string, string>;
 };
@@ -199,6 +200,14 @@ export function ccVinCheckRowHasData(r: CcVinCheckRow | null | undefined): boole
   return Boolean(r && (r.label.trim() || r.status.trim()));
 }
 
+/**
+ * Vai bojājums iet vienotajā «NEGADĪJUMU VĒSTURE» tabulā (ar summu)? Remonta tāmes - nē (Nils 02.12: EUR summas
+ * klienta bojājumu tabulā nerāda); tās paliek izsoļu arhīva bojājumu sarakstā un laika joslā bez summas.
+ */
+export function ccVinDamageInIncidentTable(r: CcVinDamageRow): boolean {
+  return Boolean(r.amount.trim()) && !isCcVinRepairEstimateText(r.description);
+}
+
 export function ccVinDamageRowHasData(r: CcVinDamageRow | null | undefined): boolean {
   return Boolean(r && (r.date.trim() || r.region.trim() || r.amount.trim() || r.description.trim()));
 }
@@ -256,7 +265,7 @@ export function countCcVinPdfVisibleRecords(b: CcVinBlockState | null | undefine
       !saleKeys.has(`${record.venue.trim().toLowerCase()}|${lotDay(record.date)}`),
   ).length;
   return (
-    (b.damages ?? []).filter((row) => ccVinDamageRowHasData(row) && !row.amount.trim()).length +
+    (b.damages ?? []).filter((row) => ccVinDamageRowHasData(row) && !ccVinDamageInIncidentTable(row)).length +
     (b.insurance ?? []).filter(ccVinRecordRowHasData).length +
     (b.brands ?? []).filter(ccVinRecordRowHasData).length +
     (b.titles ?? []).filter(ccVinTitleRowHasData).length +
