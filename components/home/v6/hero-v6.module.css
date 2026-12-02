@@ -775,3 +775,181 @@
     color: #5c9dff;
   }
 }
+
+/* Dīlera datu kartīte D1 (Nils 02.12): PDF dīlera bloka pāreja, divas satura rindas, fiksēts izmērs
+   424×197 datorā / 324×230 telefonā. Black Friday zīmola režīmā netiek lietota. */
+.card .option.dealerD {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  height: 197px;
+  padding: 18px 18px 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(59, 130, 246, 0.22) 0%, rgba(59, 130, 246, 0) 55%),
+    linear-gradient(135deg, #16223a 0%, #111827 45%, #0d0f14 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.card .option.dealerD.optionOn {
+  border-color: #fff;
+  box-shadow: 0 0 0 1px #fff inset;
+}
+.dealerD.optionOn .radio {
+  border: 5px solid #fff;
+  background: #0d1424;
+}
+.dTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dTop .radio {
+  margin-top: 1px;
+}
+.dHead {
+  flex: 1;
+  min-width: 0;
+}
+.dName {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font: 700 16.5px/1.2 Inter, system-ui, sans-serif;
+  color: #fff;
+}
+.dBadge {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: 800 9px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-style: normal;
+}
+.dSub {
+  display: block;
+  margin-top: 5px;
+  font: 400 13px/1.35 Inter, system-ui, sans-serif;
+  color: #a1a1aa;
+}
+.dFeat {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 0 30px;
+}
+.dFeat > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: 500 13px/1.3 Inter, system-ui, sans-serif;
+  color: #d4d4d8;
+  white-space: nowrap;
+}
+.dFeat svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: #fff;
+  opacity: 0.85;
+}
+.dBottom {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dRefund {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font: 500 12.5px/1.25 Inter, system-ui, sans-serif;
+  color: #a1a1aa;
+}
+.dRefund svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: #fff;
+}
+.card .option .dPrice {
+  font: 800 28px/1 Inter, system-ui, sans-serif;
+  font-style: normal;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  white-space: nowrap;
+}
+.dPrice s {
+  margin-right: 2px;
+  font: 500 14px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0;
+  color: #71717a;
+  opacity: 1;
+  text-decoration-thickness: 1.5px;
+}
+/* Akcijas «-20 %» kapsula D1 kartītē netiek rādīta (makets). */
+.dPrice span > span:last-of-type:not(:first-of-type) {
+  display: none;
+}
+@media (max-width: 900px) {
+  .card .option.dealerD {
+    height: 230px;
+    padding: 16px;
+  }
+  .dFeat {
+    margin-left: 0;
+    margin-top: 12px;
+  }
+  .dFeat > span {
+    gap: 6px;
+    font-size: 12.5px;
+  }
+  .dFeat svg {
+    width: 14px;
+    height: 14px;
+  }
+  .dBottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+}
+/* Šaurāki telefoni (<390 px): rinda drīkst pārnesties, kartītes augstums paliek 230 px. */
+@media (max-width: 389px) {
+  .dFeat > span {
+    white-space: normal;
+    font-size: 12px;
+  }
+}
+/* Šaurāka kartīte datorā (901-1250 px logs): bez atkāpes, rinda drīkst pārnesties - augstums paliek 197 px. */
+.options {
+  container-type: inline-size;
+}
+@container (max-width: 400px) {
+  .dFeat {
+    margin-left: 0;
+  }
+  .dFeat > span {
+    align-items: flex-start;
+    white-space: normal;
+  }
+  .dFeat svg {
+    margin-top: 1px;
+  }
+}
+/* Ļoti šaura kartīte datorā (~901-960 px logs): rindas neietilpst 197 px - paslēpj, lai kartīte neaug. */
+@media (min-width: 901px) {
+  @container (max-width: 319px) {
+    .dFeat {
+      display: none;
+    }
+  }
+}

@@ -89,4 +89,12 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => 
     );
     expect(blocked).not.toContain("data-dealer-consent");
   });
+  it("D1 kartīte (Nils 02.12): divas satura rindas LV, bez avotu nosaukumiem un bez «24 h»", () => {
+    const html = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "dealer" }));
+    expect(html).toContain('data-dealer-card="d1"');
+    expect(html).toContain("Servisa apmeklējumi ar nobraukumu");
+    expect(html).toContain("Reģistrētās eļļas maiņas, remonti, atsaukumi");
+    const card = html.slice(html.indexOf('data-dealer-card="d1"'), html.indexOf("</button>", html.indexOf('data-dealer-card="d1"')));
+    expect(card).not.toMatch(/AutoDNA|CarVertical|CARFAX|24 h/);
+  });
 });

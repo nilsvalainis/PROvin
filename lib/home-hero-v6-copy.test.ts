@@ -24,6 +24,21 @@ describe("home v6 copy", () => {
     expect(strings(lv).every((s) => !/[–—]/.test(s))).toBe(true);
   });
 
+  it("dealer card D1 has exactly two short content lines in every locale (Nils 02.12)", () => {
+    expect(getHomeV6HeroCopy("lv").dealerFeatures).toEqual([
+      "Servisa apmeklējumi ar nobraukumu",
+      "Reģistrētās eļļas maiņas, remonti, atsaukumi",
+    ]);
+    for (const locale of ["lv", "en", "ru", "de"]) {
+      const f = getHomeV6HeroCopy(locale).dealerFeatures;
+      expect(f).toHaveLength(2);
+      for (const s of f) {
+        expect(s.length).toBeLessThanOrEqual(46);
+        expect(s).not.toMatch(/24 h|AutoDNA|CarVertical|CARFAX/i);
+      }
+    }
+  });
+
   it("falls back to Latvian for unknown locales", () => {
     expect(getHomeV6HeroCopy("xx").freeCheck.title).toBe("Bezmaksas VIN koda pārbaude");
   });

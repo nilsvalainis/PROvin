@@ -64,6 +64,24 @@ function ShieldIcon() {
   );
 }
 
+function VisitIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 13l4-3" />
+      <path d="M8 5.5 6.5 4M16 5.5 17.5 4" />
+    </svg>
+  );
+}
+
+function WrenchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />
+    </svg>
+  );
+}
+
 function PhoneIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -190,6 +208,53 @@ export function HeroOrderCardV6({
           const opt = copy.options[id];
           const s = getTp5MobileService(id, locale);
           const on = id === activeId;
+          /** D1 (Nils 02.12): dīlera kartīte ar PDF pāreju un divām satura rindām. Black Friday zīmola režīmā - vecais izkārtojums. */
+          if (id === "dealer" && !bfDealer) {
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                data-id={id}
+                data-dealer-card="d1"
+                tabIndex={on ? 0 : -1}
+                className={`${styles.option} ${styles.optionDealer} ${styles.dealerD}${on ? ` ${styles.optionOn}` : ""}`}
+                onClick={() => onSelect(id)}
+              >
+                <span className={styles.dTop}>
+                  <span className={styles.radio} aria-hidden />
+                  <span className={styles.dHead}>
+                    <b className={styles.dName}>
+                      {opt?.name ?? s.title}
+                      <i className={styles.dBadge}>{uiCopy.newBadge}</i>
+                    </b>
+                    <small className={styles.dSub}>{opt?.sub ?? s.description}</small>
+                    <BlackFridayHeroOmnibusB />
+                  </span>
+                </span>
+                <span className={styles.dFeat}>
+                  <span>
+                    <VisitIcon />
+                    {copy.dealerFeatures[0]}
+                  </span>
+                  <span>
+                    <WrenchIcon />
+                    {copy.dealerFeatures[1]}
+                  </span>
+                </span>
+                <span className={styles.dBottom}>
+                  <span className={styles.dRefund}>
+                    <ShieldIcon />
+                    {copy.guaranteeShort}
+                  </span>
+                  <em className={styles.dPrice}>
+                    <BlackFridayHeroPriceB regularLabel={s.price} />
+                  </em>
+                </span>
+              </button>
+            );
+          }
           return (
             <button
               key={id}
