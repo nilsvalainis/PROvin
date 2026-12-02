@@ -49,6 +49,7 @@ export function AdminOrdersSearchBar() {
       value={q}
       onChange={(e) => setQ(e.target.value)}
       aria-label="Meklēt pasūtījumus"
+      placeholder="Meklēt VIN, klientu"
       className="h-11 min-w-0 flex-1 rounded-lg border border-[#d2d2d7] bg-white px-3 text-[16px] text-[#1d1d1f] focus:border-[#1d1d1f] focus:outline-none md:h-7 md:w-56 md:min-w-[6.5rem] md:flex-initial md:text-[13px]"
     />
   );
