@@ -331,7 +331,11 @@ import { type OneautoBlockState } from "@/lib/oneauto-block";
 import { dealerPhotosGalleryTitle } from "@/lib/dealer-photos";
 import { OFFICIAL_DEALER_SECTION_TITLE, oneautoDisplayToServiceWorks } from "@/lib/oneauto-dealer";
 import { outvinDealerServiceRowHasData } from "@/lib/outvin-data-bundle";
-import { oneautoBlockHasFoldableContent, resolveDealerAutoRecords } from "@/lib/oneauto-to-auto-records";
+import {
+  oneautoBlockHasFoldableContent,
+  resolveDealerAutoRecords,
+  stripOneautoFromAutoRecords,
+} from "@/lib/oneauto-to-auto-records";
 import { adminRichHtmlToPdfSafeHtml, stripIrissBrandStamp } from "@/lib/admin-rich-comment-html";
 import {
   ADMIN_INCIDENTS_SUMMARY_LABEL,
@@ -1920,7 +1924,7 @@ export function buildCsddAvotuZoneHtml(
   const tableHtml = pairHtml || alertsHtml ? `${pairHtml}${alertsHtml}` : "";
 
   // 24.11 (Nils): vecās kartītes «N īpašnieki Latvijā» vietā - bloks «Īpašnieki un nobraukums».
-  const ownerTimelineHtml = buildCsddOwnerMileageBlockHtml(form, opts.ownerReadings, {
+  const ownerTimelineHtml = form.pdfHideOwnerBlock ? "" : buildCsddOwnerMileageBlockHtml(form, opts.ownerReadings, {
     lang: opts.lang ?? "lv",
     nowMs: opts.nowMs,
     countryRecords: opts.ownerCountryRecords,
@@ -4429,9 +4433,24 @@ ${pdfDocFooterCss()}
     `;
 }
 
+/**
+ * 02.12 (kļūda): dīleris ieslēgts, bet «OneAuto PDF» izslēgts - OneAuto dati ielādē tiek ieplūdināti dīlera
+ * blokā, tāpēc slēdzis tika ignorēts. Tagad OneAuto rindas / komplektācija no PDF tiek izņemtas.
+ */
+function withOneautoPdfToggle(p: ClientReportPayload): ClientReportPayload {
+  const vis = resolveReportDocVisibility(p);
+  if (!vis.auto_records || vis.oneauto) return p;
+  return {
+    ...p,
+    autoRecordsBlock: p.autoRecordsBlock ? stripOneautoFromAutoRecords(p.autoRecordsBlock) : p.autoRecordsBlock,
+    oneautoBlock: null,
+  };
+}
+
 /** Admin ķeksītis «Izvilkums» (pdfVisibility.izvilkums); dīlera un ASV atskaitēm nav. */
 /** Izsoļu pārdošanas rindām - noslēguma cena no izsoles ieraksta (nevis publiskā cena ar maksām). */
-function withAuctionPricesPayload(src: ClientReportPayload): ClientReportPayload {
+function withAuctionPricesPayload(raw: ClientReportPayload): ClientReportPayload {
+  const src = withOneautoPdfToggle(raw);
   return src.ccVinBlock?.thecarapiRecords?.length
     ? {
         ...src,
@@ -4860,7 +4879,12 @@ export function buildDealerPhotosGalleryHtml(
 
 export function reportPreviewPayload(p: ClientReportPayload): ClientReportPayload {
   const vis = mergePdfVisibility(p.pdfVisibility);
-  const allOn = Object.fromEntries(Object.keys(vis).map((k) => [k, true])) as PdfVisibilitySettings;
+  // `fields` / `values` (lauku slēdži, labojumi) nav boolean - priekšskatījumā bloku līmenī viss ieslēgts.
+  const allOn = Object.fromEntries(
+    Object.keys(vis)
+      .filter((k) => k !== "fields" && k !== "values")
+      .map((k) => [k, true]),
+  ) as unknown as PdfVisibilitySettings;
   allOn.izvilkums = vis.izvilkums === true;
   return {
     ...p,

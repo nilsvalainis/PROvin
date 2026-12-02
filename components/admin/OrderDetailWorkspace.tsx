@@ -216,6 +216,9 @@ import {
   translateClientReportPayloadForPrint,
 } from "@/lib/client-report-translate-client";
 import type { ClientReportTranslationCache } from "@/lib/client-report-translate-client";
+import { PdfFieldTogglesProvider } from "@/components/admin/AdminPdfFieldToggle";
+import { applyPdfFieldToggles, migratePdfRowTogglesOnEdit, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
+import { filterPdfRows, setPdfFieldToggle, setPdfFieldValue } from "@/lib/pdf-field-toggles";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import { AdminPhoneSectionCollapse } from "@/components/admin/AdminPhoneSectionCollapse";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
@@ -1321,6 +1324,24 @@ export function OrderDetailWorkspace({
   };
   const pdfVisibilityRef = useRef(pdfVisibility);
   pdfVisibilityRef.current = pdfVisibility;
+  /** Lauku / rindu PDF slēdži (`pdfVisibility.fields`, 02.12). */
+  const setPdfFieldToggleCb = useCallback(
+    (key: string, on: boolean) => {
+      const fields = setPdfFieldToggle(pdfVisibilityRef.current.fields, key, on);
+      pdfVisibilityRef.current = { ...pdfVisibilityRef.current, fields };
+      onPdfVisibilityChange({ fields });
+    },
+    [onPdfVisibilityChange],
+  );
+  /** API / PDF ielasītu vērtību labojumi (`pdfVisibility.values`, 02.12); `null` - atjaunot oriģinālu. */
+  const setPdfFieldValueCb = useCallback(
+    (key: string, value: string | null, original: string) => {
+      const values = setPdfFieldValue(pdfVisibilityRef.current.values, key, value, original);
+      pdfVisibilityRef.current = { ...pdfVisibilityRef.current, values };
+      onPdfVisibilityChange({ values });
+    },
+    [onPdfVisibilityChange],
+  );
   const [pdfBannerInclude, setPdfBannerInclude] = useState<ProvinBannerPdfInclude>({});
   const pdfBannerIncludeRef = useRef(pdfBannerInclude);
   pdfBannerIncludeRef.current = pdfBannerInclude;
@@ -1348,6 +1369,11 @@ export function OrderDetailWorkspace({
   const blocksDisplaySafe = useMemo(
     () => mergeSourceBlocksWithDefaults(ws.sourceBlocks as unknown),
     [ws.sourceBlocks],
+  );
+  /** Klienta PDF bloki: izslēgtie lauki tukši, izslēgtās rindas izņemtas. Admin skats paliek `blocksDisplaySafe`. */
+  const blocksForPdf = useMemo(
+    () => applyPdfFieldToggles(blocksDisplaySafe, pdfVisibility.fields, pdfVisibility.values),
+    [blocksDisplaySafe, pdfVisibility.fields, pdfVisibility.values],
   );
   /** Pretrunas starp avotiem (josla pie «Ģenerēt PDF», brīdinājums sūtīšanas dialogā). Rakstīšanu nebremzē. */
   const dSourceBlocks = useDeferredValue(ws.sourceBlocks);
@@ -2382,6 +2408,17 @@ export function OrderDetailWorkspace({
   const updateSourceBlock = useCallback(
     (key: SourceBlockKey, block: WorkspaceSourceBlocks[SourceBlockKey]) => {
       workspaceDirtyRef.current = true;
+      // Labota rinda saglabā savu PDF slēdzi (rindas paraksts mainās līdz ar saturu).
+      const migratedPdfFields = migratePdfRowTogglesOnEdit(
+        pdfVisibilityRef.current.fields,
+        key,
+        wsStateRef.current.sourceBlocks?.[key],
+        block,
+      );
+      if (migratedPdfFields) {
+        pdfVisibilityRef.current = { ...pdfVisibilityRef.current, fields: migratedPdfFields };
+        onPdfVisibilityChange({ fields: migratedPdfFields });
+      }
       setWs((prev) => {
         const nextBlock =
           key === "cc_vin"
@@ -2413,7 +2450,7 @@ export function OrderDetailWorkspace({
       });
       commitWorkspaceLocalNow({ force: true });
     },
-    [applyPersistBodyToWs, commitWorkspaceLocalNow],
+    [applyPersistBodyToWs, commitWorkspaceLocalNow, onPdfVisibilityChange],
   );
 
   const applyCopilotPatchedBlocks = useCallback(
@@ -4470,22 +4507,22 @@ export function OrderDetailWorkspace({
   const pdfSummaryTiles = useMemo(() => {
     try {
       return buildPdfReportSummaryTiles({
-        csddForm: blocksDisplaySafe.csdd,
-        autoRecordsBlock: blocksDisplaySafe.auto_records,
-        oneautoBlock: blocksDisplaySafe.oneauto,
-        ccVinBlock: blocksDisplaySafe.cc_vin,
-        asvBlock: blocksDisplaySafe.asv,
-        manualVendorBlocks: toPdfManualVendorBlocks(blocksDisplaySafe),
-        manualLtabBlock: toPdfLtabManualBlock(blocksDisplaySafe.ltab, { csdd: blocksDisplaySafe.csdd }),
-        citiAvoti: blocksDisplaySafe.citi_avoti,
-        tirgusForm: blocksDisplaySafe.tirgus,
+        csddForm: blocksForPdf.csdd,
+        autoRecordsBlock: blocksForPdf.auto_records,
+        oneautoBlock: blocksForPdf.oneauto,
+        ccVinBlock: blocksForPdf.cc_vin,
+        asvBlock: blocksForPdf.asv,
+        manualVendorBlocks: toPdfManualVendorBlocks(blocksForPdf),
+        manualLtabBlock: toPdfLtabManualBlock(blocksForPdf.ltab, { csdd: blocksForPdf.csdd }),
+        citiAvoti: blocksForPdf.citi_avoti,
+        tirgusForm: blocksForPdf.tirgus,
         listingUrl: payload.listingUrl ?? null,
         odometerAnomalyOverrides,
       });
     } catch {
       return [];
     }
-  }, [blocksDisplaySafe, payload.listingUrl, odometerAnomalyOverrides]);
+  }, [blocksForPdf, payload.listingUrl, odometerAnomalyOverrides]);
 
   const unifiedMileageDisplayRows = useMemo(() => {
     try {
@@ -4890,7 +4927,7 @@ export function OrderDetailWorkspace({
       opts?.lang === "en" ? "en-GB" : opts?.lang === "de" ? "de-DE" : opts?.lang === "ru" ? "ru-RU" : "lv-LV",
       { dateStyle: "long", timeStyle: "short" },
     );
-    const flatSources = blocksToLegacyFlatFields(blocksDisplaySafe);
+    const flatSources = blocksToLegacyFlatFields(blocksForPdf);
     const listingBlocks = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks);
     const coverPhotoId = listingBlocks.listing_analysis.coverPhoto?.id ?? "";
     const galleryPhotoIds = (listingBlocks.listing_analysis.photos ?? [])
@@ -4965,8 +5002,10 @@ export function OrderDetailWorkspace({
       }
     }
     const autoRecordsForPdf = {
-      ...blocksDisplaySafe.auto_records,
-      ...(lvServiceWorks ? { serviceWorks: lvServiceWorks } : {}),
+      ...blocksForPdf.auto_records,
+      ...(lvServiceWorks
+        ? { serviceWorks: filterPdfRows(pdfVisibilityRef.current.fields, PDF_FIELD_ROWS.arWorks, lvServiceWorks) ?? [] }
+        : {}),
       photos: resolvedAutoRecordsPhotoIds
         .filter((id) => autoRecordsPhotoDataUrls.has(id))
         .map((id) => ({ id })),
@@ -5003,7 +5042,7 @@ export function OrderDetailWorkspace({
       }
     }
     const ccVinForPdf = {
-      ...blocksDisplaySafe.cc_vin,
+      ...blocksForPdf.cc_vin,
       photos: resolvedCcVinPhotoIds.filter((id) => ccVinPhotoDataUrls.has(id)).map((id) => ({ id })),
       photoGroups: listingBlocks.cc_vin.photoGroups ?? [],
     };
@@ -5038,7 +5077,7 @@ export function OrderDetailWorkspace({
       }
     }
     const asvForPdf = {
-      ...blocksDisplaySafe.asv,
+      ...blocksForPdf.asv,
       photos: resolvedAsvPhotoIds.filter((id) => asvPhotoDataUrls.has(id)).map((id) => ({ id })),
       photoGroups: listingBlocks.asv.photoGroups ?? [],
     };
@@ -5102,8 +5141,8 @@ export function OrderDetailWorkspace({
     }
 
     let manualVendorBlocks = isolate
-      ? toPdfManualVendorBlocks(blocksDisplaySafe).filter((b) => extraVendorTitles.has(b.title))
-      : toPdfManualVendorBlocks(blocksDisplaySafe);
+      ? toPdfManualVendorBlocks(blocksForPdf).filter((b) => extraVendorTitles.has(b.title))
+      : toPdfManualVendorBlocks(blocksForPdf);
     const portfolioPdfs = isolate
       ? []
       : portfolio.filter((p) => p.mime === "application/pdf" || /\.pdf$/i.test(p.name));
@@ -5142,12 +5181,12 @@ export function OrderDetailWorkspace({
       ...(isolate
         ? { csdd: extraCsdd ? flatSources.csdd : "", ltab: "", tirgus: "", citi: "" }
         : {}),
-      csddForm: isolate && !extraCsdd ? undefined : blocksDisplaySafe.csdd,
-      tirgusForm: isolate && !extraListing ? undefined : blocksDisplaySafe.tirgus,
+      csddForm: isolate && !extraCsdd ? undefined : blocksForPdf.csdd,
+      tirgusForm: isolate && !extraListing ? undefined : blocksForPdf.tirgus,
       manualVendorBlocks,
-      carfaxBlock: isolate && !extraOn("carfax") ? null : toPdfCarfaxBlock(blocksDisplaySafe.carfax),
+      carfaxBlock: isolate && !extraOn("carfax") ? null : toPdfCarfaxBlock(blocksForPdf.carfax),
       manualLtabBlock:
-        isolate && !extraOn("ltab") ? null : toPdfLtabManualBlock(blocksDisplaySafe.ltab, { csdd: blocksDisplaySafe.csdd }),
+        isolate && !extraOn("ltab") ? null : toPdfLtabManualBlock(blocksForPdf.ltab, { csdd: blocksForPdf.csdd }),
       // Ar atlasītu dīlera galeriju augšupielāžu pielikums netiek drukāts otrreiz (tikai atlasītās bildes).
       autoRecordsBlock: asvOnly
         ? undefined
@@ -5155,10 +5194,10 @@ export function OrderDetailWorkspace({
           ? { ...autoRecordsForPdf, photos: [], photoGroups: [] }
           : autoRecordsForPdf,
       dealerPhotos: dealerPhotosForPdf,
-      oneautoBlock: asvOnly ? undefined : blocksDisplaySafe.oneauto,
+      oneautoBlock: asvOnly ? undefined : blocksForPdf.oneauto,
       ccVinBlock: isolate && !extraOn("cc_vin") ? null : ccVinForPdf,
       asvBlock: dealerOnly && !extraOn("asv") ? null : asvForPdf,
-      citiAvoti: isolate && !extraOn("citi_avoti") ? null : blocksDisplaySafe.citi_avoti,
+      citiAvoti: isolate && !extraOn("citi_avoti") ? null : blocksForPdf.citi_avoti,
       listingAnalysis: isolate && !extraListing ? null : listingAnalysisForPdf,
       iriss: isolate && !extraOn("irissSummary") ? "" : ws.iriss,
       apskatesPlāns: isolate && !extraOn("irissInspection") ? "" : ws.apskatesPlāns,
@@ -5496,6 +5535,7 @@ export function OrderDetailWorkspace({
       autoRecords: blocks.auto_records,
       oneauto: blocks.oneauto,
       includeEquipment: pdfVisibility.autoRecordsEquipment !== false,
+      pdfFields: pdfVisibilityRef.current.fields,
     });
     const printFileTitle = buildOemDealerPdfFilename(payload.vin);
     const opened = openGeneratedHtmlDocument(html, printFileTitle.replace(/\.pdf$/i, ".html"));
@@ -6707,6 +6747,12 @@ export function OrderDetailWorkspace({
   );
 
   return (
+    <PdfFieldTogglesProvider
+      toggles={pdfVisibility.fields}
+      setToggle={setPdfFieldToggleCb}
+      values={pdfVisibility.values}
+      setValue={setPdfFieldValueCb}
+    >
     <ListingCoverPickContext.Provider value={coverPickCtx}>
     <ContradictionFeedbackContext.Provider value={contradictionFeedbackCtx}>
     <AdminClientLangControlContext.Provider value={clientLangControl}>
@@ -8523,5 +8569,6 @@ export function OrderDetailWorkspace({
     </AdminClientLangControlContext.Provider>
     </ContradictionFeedbackContext.Provider>
     </ListingCoverPickContext.Provider>
+    </PdfFieldTogglesProvider>
   );
 }

@@ -272,8 +272,23 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
     );
   }
 
-  // 28.11 (Nils): servisa ierakstus un tehnisko specifikāciju no izsoļu arhīva klienta PDF nedrukā -
-  // dīlera dati jau nāk caur API. Dati paliek adminā (cc_vin.services / specs).
+  // 28.11 (Nils): servisa ierakstus un tehnisko specifikāciju no izsoļu arhīva klienta PDF pēc noklusējuma
+  // nedrukā - dīlera dati jau nāk caur API. 02.12 (Nils): adminā ar slēdzi var ieslēgt (`pdfExtraGroups`,
+  // to uzstāda tikai `applyPdfFieldToggles` klienta PDF būvē).
+  if (b.pdfExtraGroups?.services) {
+    const svc = servicesTable(b, lang);
+    if (svc) {
+      parts.push(subhead(CC_VIN_SUBTITLES.services));
+      parts.push(svc);
+    }
+  }
+  if (b.pdfExtraGroups?.specs) {
+    const spec = specsTable(b);
+    if (spec) {
+      parts.push(subhead(CC_VIN_SUBTITLES.specs));
+      parts.push(spec);
+    }
+  }
 
   const thecarapiHtml = buildCcVinAuctionCardsHtml(b, { ...auction, priceDisclaimer: false });
   if (thecarapiHtml) parts.push(thecarapiHtml);

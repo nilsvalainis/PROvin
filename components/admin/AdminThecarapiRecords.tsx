@@ -3,6 +3,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { AdminPhotoLightbox, type AdminLightboxPhoto } from "@/components/admin/AdminPhotoLightbox";
+import {
+  AdminPdfFieldToggle,
+  AdminPdfFieldValue,
+  usePdfFieldTogglesActive,
+  usePdfFieldValueFn,
+} from "@/components/admin/AdminPdfFieldToggle";
+import { auctionArchiveLotFacts } from "@/lib/auction-archive-facts";
+import { pdfTcaRecordKey, pdfTcaRowKey, pdfTcaSectionKey } from "@/lib/pdf-field-toggles-apply";
 import { auto1TestDriveRows } from "@/lib/auto1-test-drive";
 import {
   buildThecarapiPdfModel,
@@ -69,21 +77,45 @@ function Section({ title, children, empty }: { title: string; children?: ReactNo
   );
 }
 
-function KvList({ rows, tone }: { rows: readonly ThecarapiPdfKv[]; tone?: (row: ThecarapiPdfKv) => Tone }) {
+function KvList({
+  rows,
+  tone,
+  editKey,
+  display,
+}: {
+  rows: readonly ThecarapiPdfKv[];
+  tone?: (row: ThecarapiPdfKv) => Tone;
+  /** Labojama vērtība (02.12): lauka atslēga `pdfTcaRowKey`; labojums iet klienta PDF. */
+  editKey?: (row: ThecarapiPdfKv) => string;
+  display?: (v: string) => string;
+}) {
+  const valueOf = usePdfFieldValueFn();
   return (
     <dl className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
       {rows.map((row, i) => {
-        const t = row.highlight ? "alert" : (tone?.(row) ?? "neutral");
+        const k = editKey?.(row);
+        const shown = k ? valueOf(k, row.value) : row.value;
+        const t = row.highlight ? "alert" : (tone?.({ ...row, value: shown }) ?? "neutral");
         return (
           <div key={`${row.label}-${i}`} className="flex min-w-0 justify-between gap-3 border-b border-slate-100 py-1 text-[12px] leading-snug">
             <dt className="shrink-0 text-[var(--color-provin-muted)]">{row.label}</dt>
-            <dd className={`min-w-0 break-words text-right font-medium ${TONE_CLASS[t]}`}>{row.value || "-"}</dd>
+            <dd className={`min-w-0 break-words text-right font-medium ${TONE_CLASS[t]}`}>
+              {k ? (
+                <AdminPdfFieldValue k={k} value={row.value} label={row.label} display={display} />
+              ) : display ? (
+                display(row.value) || "-"
+              ) : (
+                row.value || "-"
+              )}
+            </dd>
           </div>
         );
       })}
     </dl>
   );
 }
+
+const paintDisplay = (v: string) => (/^\d+([.,]\d+)?$/.test(v.trim()) ? `${v} µm` : v);
 
 function Grid({ grid, toneCol }: { grid: ThecarapiPdfGrid; toneCol?: (col: string) => boolean }) {
   const keep = grid.columns.map((_, i) => i === 0 || grid.rows.some((r) => (r[i] ?? "").trim()));
@@ -185,6 +217,7 @@ function RecordBlock({
     return thecarapiLeafValues(record).filter((leaf) => excluded.has(leaf.path));
   }, [model, record]);
   const chips = summaryChips(model);
+  const ek = (section: string) => (row: ThecarapiPdfKv) => pdfTcaRowKey(record.site, record.id, section, row.label);
   const photos = record.photos ?? [];
   const missingPhotos = Math.max(0, (record.photoUrls?.length ?? 0) - photos.length);
   const waitLabel = photos.length === 0 ? thecarapiPhotoWaitLabel(record.photoWait) : "";
@@ -202,30 +235,36 @@ function RecordBlock({
   return (
     <details open={open} className="rounded-lg border border-slate-200 bg-white" data-testid="tc-admin-lot">
       <summary className="cursor-pointer px-3 py-2">
-        <span className="text-[13px] font-semibold text-[var(--color-apple-text)]">{model.header}</span>
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-apple-text)]">
+          {model.header}
+          <AdminPdfFieldToggle k={pdfTcaRecordKey(record.site, record.id)} label={`Izsole ${model.header}`} />
+        </span>
         {chips.length ? <span className="block text-[12px] text-[var(--color-provin-muted)]">{chips.join(" · ")}</span> : null}
         {waitLabel ? <span className="block text-[12px] font-medium text-red-700">{waitLabel}</span> : null}
       </summary>
       <div className="border-t border-slate-100 px-3 pb-3">
+        <ThecarapiPdfFactsPanel record={record} />
         <Section title={`Pamatdati (${model.basics.length})`} empty={model.basics.length === 0}>
-          <KvList rows={model.basics} />
+          <KvList rows={model.basics} editKey={ek("basics")} />
         </Section>
         <Section title="Cenas" empty={model.prices.length === 0}>
-          <KvList rows={model.prices} />
+          <KvList rows={model.prices} editKey={ek("prices")} />
           {priceConflict ? <p className="mt-1 text-[12px] font-medium text-red-700">Pretruna: {priceConflict}</p> : null}
         </Section>
         <Section title="Nobraukums" empty={model.mileage.length === 0}>
-          <KvList rows={model.mileage} />
+          <KvList rows={model.mileage} editKey={ek("mileage")} />
         </Section>
         <Section title="Datumi" empty={model.dates.length === 0}>
-          <KvList rows={model.dates} />
+          <KvList rows={model.dates} editKey={ek("dates")} />
         </Section>
         <Section title={damages != null ? `Bojājumi (${damages})` : "Bojājumi"} empty={model.damages.length === 0}>
           <DamageZones rows={model.damages} />
         </Section>
         <Section title="Lakas biezums" empty={model.paint.length === 0}>
           <KvList
-            rows={model.paint.map((p) => ({ ...p, value: /^\d+([.,]\d+)?$/.test(p.value.trim()) ? `${p.value} µm` : p.value }))}
+            rows={model.paint}
+            editKey={ek("paint")}
+            display={paintDisplay}
             tone={(row) => thecarapiAdminPaintTone(row.value)}
           />
         </Section>
@@ -283,7 +322,7 @@ function RecordBlock({
           </Section>
         ) : null}
         <Section title={`Citi dati (${model.other.length})`} empty={model.other.length === 0}>
-          <KvList rows={model.other} />
+          <KvList rows={model.other} editKey={ek("other")} />
         </Section>
 
         <Section title={`Bildes (${photos.length})`} empty={photos.length === 0}>
@@ -332,6 +371,63 @@ function RecordBlock({
         </details>
       </div>
     </details>
+  );
+}
+
+const PDF_FACT_SECTIONS: { key: "sale" | "condition" | "prices"; title: string }[] = [
+  { key: "sale", title: "Izsoles dati" },
+  { key: "condition", title: "Stāvoklis un dokumenti" },
+  { key: "prices", title: "Cenas" },
+];
+
+/** Klienta PDF izsoles kartīte: tie paši fakti, ko drukā PDF, ar ķekšiem (sadaļa / rinda / bojājumi / bildes). */
+function ThecarapiPdfFactsPanel({ record }: { record: ThecarapiAdminRecord }) {
+  const active = usePdfFieldTogglesActive();
+  const facts = useMemo(() => {
+    try {
+      return auctionArchiveLotFacts(record, { showPrices: true });
+    } catch {
+      return null;
+    }
+  }, [record]);
+  if (!active || !facts) return null;
+  const { site, id } = record;
+  return (
+    <Section title="Klienta PDF">
+      <div className="space-y-2" data-testid="tc-admin-pdf-facts">
+        {PDF_FACT_SECTIONS.map(({ key, title }) =>
+          facts[key].length ? (
+            <div key={key}>
+              <p className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-apple-text)]">
+                {title}
+                <AdminPdfFieldToggle k={pdfTcaSectionKey(site, id, key)} label={title} />
+              </p>
+              <dl className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+                {facts[key].map((row, i) => (
+                  <div key={`${row.k}-${i}`} className="flex min-w-0 items-center justify-between gap-3 border-b border-slate-100 py-1 text-[12px] leading-snug">
+                    <dt className="shrink-0 text-[var(--color-provin-muted)]">{row.k}</dt>
+                    <dd className="flex min-w-0 items-center gap-1.5 break-words text-right font-medium text-[var(--color-apple-text)]">
+                      <AdminPdfFieldValue k={pdfTcaRowKey(site, id, key, row.k)} value={row.v} label={row.k} />
+                      <AdminPdfFieldToggle k={pdfTcaRowKey(site, id, key, row.k)} label={row.k} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null,
+        )}
+        <p className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--color-apple-text)]">
+          <span className="inline-flex items-center gap-1.5">
+            Bojājumi
+            <AdminPdfFieldToggle k={pdfTcaSectionKey(site, id, "damages")} label="Bojājumi" />
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            Bildes
+            <AdminPdfFieldToggle k={pdfTcaSectionKey(site, id, "photos")} label="Bildes" />
+          </span>
+        </p>
+      </div>
+    </Section>
   );
 }
 

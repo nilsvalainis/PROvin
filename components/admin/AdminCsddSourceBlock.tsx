@@ -67,6 +67,8 @@ import {
 } from "@/lib/csdd-ui-flags";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_GROUPS, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { AdminAiPolishTextareaShell } from "@/components/admin/AdminAiPolishTextareaShell";
 import {
@@ -311,6 +313,7 @@ export function AdminCsddSourceBlock({
   );
   const taRows = taDisplay.historyRows;
   const hasPrevInspection = taDisplay.showPrevBlock;
+  const rowPdfOn = usePdfRowOnFn();
   const mileageRows =
     value.mileageHistory.length > 0 ? value.mileageHistory : [emptyCsddMileageRow()];
 
@@ -526,7 +529,10 @@ export function AdminCsddSourceBlock({
                     className={`min-w-0 flex-1 ${csddAlertFrameClass(flag === "red" ? "red" : "yellow")}`}
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="shrink-0 text-[10px] font-normal text-[var(--color-provin-muted)]">{label}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-normal text-[var(--color-provin-muted)]">
+                        {label}
+                        <AdminPdfFieldToggle k={`csdd:${key}`} label={label} />
+                      </span>
                       <div className="min-w-0 flex-1">
                         {readOnly ? (
                           <div className="min-h-[20px] whitespace-pre-wrap text-[11px] text-[var(--color-apple-text)]">
@@ -557,7 +563,16 @@ export function AdminCsddSourceBlock({
                 </div>
               ) : (
                 <>
-                  <label className="mb-0.5 block text-[10px] font-medium text-[var(--color-provin-muted)]">{label}</label>
+                  <div className="mb-0.5 flex items-center gap-1">
+                    <label className="block text-[10px] font-medium text-[var(--color-provin-muted)]">{label}</label>
+                    <AdminPdfFieldToggle k={`csdd:${key}`} label={label} />
+                    {isOwnerCountField ? (
+                      <span className="ml-2 inline-flex items-center gap-1 text-[10px] text-[var(--color-provin-muted)]">
+                        Īpašnieki un nobraukums
+                        <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.csddOwners} label="Īpašnieki un nobraukums" />
+                      </span>
+                    ) : null}
+                  </div>
                   {readOnly ? (
                     <>
                       <div className="min-h-[28px] whitespace-pre-wrap rounded-md border border-slate-200/90 bg-white px-2 py-1 text-[11px] text-[var(--color-provin-muted)]">
@@ -638,11 +653,15 @@ export function AdminCsddSourceBlock({
                   Valsts
                 </th>
                 {!readOnly ? <th className={`w-9 ${mileCell}`} aria-hidden /> : null}
+                <th className={`w-8 ${mileCell}`}>PDF</th>
               </tr>
             </thead>
             <tbody>
               {mileageRows.map((row, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                <tr
+                  key={i}
+                  className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.csddMileage, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
+                >
                   <td className={`${mileCell} align-top`}>
                     {readOnly ? (
                       <span
@@ -729,6 +748,9 @@ export function AdminCsddSourceBlock({
                       />
                     </td>
                   ) : null}
+                  <td className={`${mileCell} align-middle`}>
+                    <AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.csddMileage} row={row} label={`Nobraukuma rinda ${i + 1}`} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -756,6 +778,7 @@ export function AdminCsddSourceBlock({
         <p className="mb-1.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
           <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
           {CSDD_PREVIOUS_INSPECTION_TITLE}
+          <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.csddPrevInspection} label={CSDD_PREVIOUS_INSPECTION_TITLE} />
         </p>
         {hasPrevInspection ? (
           <AdminCsddPreviousInspectionBlock
@@ -774,6 +797,7 @@ export function AdminCsddSourceBlock({
         <p className="mb-1.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
           <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
           {CSDD_TECHNICAL_INSPECTION_HISTORY_TITLE}
+          <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.csddTaHistory} label={CSDD_TECHNICAL_INSPECTION_HISTORY_TITLE} />
         </p>
         {taRows.length > 0 ? (
           <AdminCsddInspectionHistoryTable rows={taRows} />
@@ -838,6 +862,7 @@ export function AdminCsddSourceBlock({
           disabled={disabled}
           compact
           ai={aiComment}
+          pdfKey="csdd:comments"
           aria-label={`CSDD - ${LISTING_ANALYSIS_COMMENT_LABEL}`}
         />
         <AdminAiContextRawField
