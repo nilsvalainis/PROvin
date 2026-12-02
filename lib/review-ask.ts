@@ -553,3 +553,103 @@ export function reviewAskPlannedAt(reportSentAt: string | null | undefined): str
   }
   return null;
 }
+
+/* ---------------- Atkārtots lūgums (Nils 02.12) ---------------- */
+
+type ReviewRepeatCopy = {
+  subject: (car: string) => string;
+  preheader: string;
+  body: (car: string) => string;
+  waBody: (car: string) => string;
+  waThanks: string;
+};
+
+/**
+ * Atkārtotais lūgums: īss, pieklājīgs, bez spiediena; atzīst, ka vērtējums var jau būt atstāts.
+ * Sūta tikai admins ar pogu «Lūgt vēlreiz» (automātiski - nekad). Paraksts tikai PROVIN.LV.
+ */
+export const REVIEW_REPEAT_COPY: Record<ClientReportLang, ReviewRepeatCopy> = {
+  lv: {
+    subject: (car) => `Vai atskaite par ${car} noderēja?`,
+    preheader: "Viena minūte - ja atskaite Jums palīdzēja.",
+    body: (car) =>
+      `Pirms kāda laika nosūtījām Jums PROVIN atskaiti par ${car}. Ja tā Jums palīdzēja, būsim pateicīgi par īsu vērtējumu Google - tas aizņem apmēram minūti. Ja vērtējumu jau esat atstājuši - liels paldies, šo ziņu varat neņemt vērā.`,
+    waBody: (car) =>
+      `Ceram, ka PROVIN atskaite par ${car} Jums palīdzēja. Ja ir minūte, būsim pateicīgi par īsu vērtējumu Google:`,
+    waThanks: "Ja jau esat novērtējuši - paldies!",
+  },
+  en: {
+    subject: (car) => `Did the report on ${car} help?`,
+    preheader: "One minute - if the report helped you.",
+    body: (car) =>
+      `Some time ago we sent you a PROVIN report on ${car}. If it helped you, we would appreciate a short Google review - it takes about a minute. If you have already left one, thank you, and please disregard this message.`,
+    waBody: (car) =>
+      `We hope the PROVIN report on ${car} helped you. If you have a minute, we would appreciate a short Google review:`,
+    waThanks: "If you have already rated us - thank you!",
+  },
+  ru: {
+    subject: (car) => `Помог ли отчёт по ${car}?`,
+    preheader: "Одна минута - если отчёт Вам помог.",
+    body: (car) =>
+      `Некоторое время назад мы отправили Вам отчёт PROVIN по ${car}. Если он Вам помог, будем благодарны за короткий отзыв в Google - это займёт около минуты. Если Вы уже оставили отзыв - большое спасибо, это письмо можно не учитывать.`,
+    waBody: (car) =>
+      `Надеемся, что отчёт PROVIN по ${car} Вам помог. Если есть минута, будем благодарны за короткий отзыв в Google:`,
+    waThanks: "Если Вы уже оставили отзыв - спасибо!",
+  },
+  de: {
+    subject: (car) => `War der Bericht ${car} hilfreich?`,
+    preheader: "Eine Minute - falls der Bericht Ihnen geholfen hat.",
+    body: (car) =>
+      `Vor einiger Zeit haben wir Ihnen einen PROVIN-Bericht ${car} geschickt. Wenn er Ihnen geholfen hat, freuen wir uns über eine kurze Google-Bewertung - das dauert etwa eine Minute. Falls Sie bereits bewertet haben, vielen Dank - dann können Sie diese Nachricht ignorieren.`,
+    waBody: (car) =>
+      `Wir hoffen, dass der PROVIN-Bericht ${car} Ihnen geholfen hat. Wenn Sie eine Minute Zeit haben, freuen wir uns über eine kurze Google-Bewertung:`,
+    waThanks: "Falls Sie bereits bewertet haben - vielen Dank!",
+  },
+};
+
+/** Atkārtotā lūguma e-pasts (tā pati veidne ar pogu «Novērtēt Google»). */
+export function buildReviewRepeatEmail(opts: {
+  lang: ClientReportLang;
+  car?: string | null;
+  vin?: string | null;
+}): ReviewAskEmailContent {
+  const base = REVIEW_ASK_COPY[opts.lang] ?? REVIEW_ASK_COPY.lv;
+  const c = REVIEW_REPEAT_COPY[opts.lang] ?? REVIEW_REPEAT_COPY.lv;
+  const car = reviewCarObject(opts.lang, opts.car, opts.vin);
+  const body = c.body(car);
+  const text = [
+    base.greeting,
+    "",
+    body,
+    "",
+    `${base.button}: ${GOOGLE_REVIEW_URL}`,
+    "",
+    base.questions,
+    "",
+    base.signGreeting,
+    "PROVIN.LV",
+  ].join("\n");
+  return {
+    subject: c.subject(car),
+    preheader: c.preheader,
+    greeting: base.greeting,
+    body,
+    button: base.button,
+    href: GOOGLE_REVIEW_URL,
+    questions: base.questions,
+    signGreeting: base.signGreeting,
+    text,
+  };
+}
+
+/** Atkārtotā lūguma WhatsApp teksts (ziņu atver admins). */
+export function buildReviewRepeatWhatsappText(opts: {
+  lang: ClientReportLang;
+  car?: string | null;
+  vin?: string | null;
+}): string {
+  const base = REVIEW_ASK_COPY[opts.lang] ?? REVIEW_ASK_COPY.lv;
+  const c = REVIEW_REPEAT_COPY[opts.lang] ?? REVIEW_REPEAT_COPY.lv;
+  const car = reviewCarObject(opts.lang, opts.car, opts.vin);
+  return [base.greeting, "", c.waBody(car), GOOGLE_REVIEW_URL, "", c.waThanks, "PROVIN.LV"].join("\n");
+}

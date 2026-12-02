@@ -3,6 +3,7 @@
  * un klienta komentāra atdalīšana no servera tehniskajām atzīmēm (`partner_id=…`, `wallet_txn=…`).
  * Dati glabājas kā līdz šim - mainās tikai tas, kā tos rāda.
  */
+import { externalPlainTextToRichSeed } from "@/lib/admin-rich-comment-html";
 import { clientVisibleComment } from "@/lib/client-comment-sanitize";
 
 /** Stripe `payment_status` latviski («paid» → «Apmaksāts»). Nezināmu vērtību atstāj kā ir. */
@@ -63,4 +64,23 @@ export function composeOrderNotes(technical: readonly string[], clientText: stri
   const head = technical.join(" · ");
   const plain = clientText.replace(TAG_RE, "").replace(/&nbsp;| /g, " ").trim();
   return plain ? `${head} · ${clientText.trim()}` : head;
+}
+
+const HAS_TAG_RE = /<[a-z][^>]*>/i;
+
+/**
+ * Darba zonas «Klienta komentārs» redaktora vērtība: tikai klienta teksts (servera atzīmes
+ * nekad redaktorā). Vienkāršu tekstu (no Stripe / partnera formas) pārvērš bagātinātā sēklā,
+ * lai rindu pārnesumi saglabājas.
+ */
+export function adminNotesEditorValue(mergedNotes: string, editedLocally: boolean): string {
+  const { clientText, technical } = splitOrderNotesForAdmin(mergedNotes);
+  if (technical.length === 0) return editedLocally ? mergedNotes : externalPlainTextToRichSeed(mergedNotes);
+  if (editedLocally || !clientText.trim() || HAS_TAG_RE.test(clientText)) return clientText;
+  return externalPlainTextToRichSeed(clientText);
+}
+
+/** Redaktora izmaiņa -> glabājamās piezīmes: atzīmes priekšā nemainītas, aiz tām klienta teksts. */
+export function adminNotesFromEditor(mergedNotes: string, editorValue: string): string {
+  return composeOrderNotes(orderNotesTechnicalParts(mergedNotes), editorValue);
 }

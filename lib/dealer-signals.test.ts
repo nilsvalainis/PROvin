@@ -229,7 +229,9 @@ describe("PDF sadaļa", () => {
     const custom = { kind: "incidents" as const, text: "Pieejami ieraksti — pārbaudiet" };
     expect(dealerSignalText(custom, "lv")).toBe("Pieejami ieraksti - pārbaudiet");
     expect(dealerSignalText(custom, "en")).toBe("Accident or damage records are available for this car");
-    expect(dealerSignalText({ kind: "incidents", text: "3 ieraksti" }, "lv")).toBe("Par šo auto pieejami negadījumu vai bojājumu ieraksti");
+    // 02.12 Nils: admina skaitļi tiek rādīti; avotu nosaukumi joprojām aizliegti.
+    expect(dealerSignalText({ kind: "incidents", text: "3 ieraksti" }, "lv")).toBe("3 ieraksti");
+    expect(dealerSignalText({ kind: "incidents", text: "AutoDNA ieraksti" }, "lv")).toBe("Par šo auto pieejami negadījumu vai bojājumu ieraksti");
     expect(dealerSignalsPdfRows({ enabled: true, items: [{ kind: "incidents", checked: true }] }, "de")[0]).toEqual({
       key: "incidents",
       kind: "incidents",

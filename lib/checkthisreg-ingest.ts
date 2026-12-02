@@ -42,6 +42,9 @@ import {
   ctrRawText,
   ctrServiceHistoryRows,
   ctrServiceWorkRows,
+  ctrSpecFields,
+  ctrEquipment,
+  ctrServiceHistoryNotes,
   parseCtrPdfItems,
   type ParsedCtrDoc,
 } from "@/lib/checkthisreg-pdf-parse";
@@ -388,6 +391,9 @@ export async function finalizeCtrIngest(fin: CtrFinalize, opts: { nowMs?: number
     rawText: ctrRawText(combined, { make: fin.manufacturer, receivedDmy }),
     aiContext: ctrAiContext(combined, { make: fin.manufacturer, receivedDmy }),
     oilInterval: combined.oilInterval,
+    spec: ctrSpecFields(combined),
+    equipment: ctrEquipment(combined),
+    serviceHistoryNotes: ctrServiceHistoryNotes(combined),
   };
 
   let wrote = false;

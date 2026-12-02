@@ -37,7 +37,6 @@ import { formatOrderTimestampSec } from "@/lib/format-order-datetime";
 import { SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS } from "@/lib/admin-source-blocks";
 import type { OrderDraftState } from "@/lib/admin-order-draft-types";
 import { stripHeardAboutFromClientNotes } from "@/lib/stripe-session";
-import { externalPlainTextToRichSeed } from "@/lib/admin-rich-comment-html";
 import type { CustomerHistory } from "@/lib/admin-customer-history";
 import {
   orderEditsNeedServerPatch,
@@ -56,7 +55,12 @@ import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
 import { AdminOrderVinPlateResolutionBanner } from "@/components/admin/AdminOrderVinPlateResolutionBanner";
 import { orderVinPlateResolutionIsFailed } from "@/lib/order-vin-plate-resolution";
 import { AD_CHANNEL_LABELS_LV, isAdChannel } from "@/lib/ad-attribution";
-import { adminPaymentStatusLv, composeOrderNotes, splitOrderNotesForAdmin } from "@/lib/admin-order-meta-view";
+import {
+  adminNotesEditorValue,
+  adminNotesFromEditor,
+  adminPaymentStatusLv,
+  splitOrderNotesForAdmin,
+} from "@/lib/admin-order-meta-view";
 
 export function AdminOrderAttributionLines({
   attribution,
@@ -496,16 +500,8 @@ export function AdminOrderDetailView({
               <div className="mt-0">
                 <AdminSavableTextField
                   id="edit-notes"
-                  value={
-                    notesHaveTechnical
-                      ? notesView.clientText
-                      : edits.notes !== undefined
-                        ? mergedNotes
-                        : externalPlainTextToRichSeed(mergedNotes)
-                  }
-                  onChange={(v) =>
-                    persistEdits({ notes: notesHaveTechnical ? composeOrderNotes(notesView.technical, v) : v })
-                  }
+                  value={adminNotesEditorValue(mergedNotes, edits.notes !== undefined)}
+                  onChange={(v) => persistEdits({ notes: adminNotesFromEditor(mergedNotes, v) })}
                   placeholder="Klienta ziņojums…"
                   multiline
                   multilineRich
