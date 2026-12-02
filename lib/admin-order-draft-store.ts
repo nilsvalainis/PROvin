@@ -1,6 +1,7 @@
 import "server-only";
 
 import { contradictionFeedbackSnapshotField } from "@/lib/contradiction-feedback";
+import { filterOrderEditsPatchByBase, orderEditsEtag } from "@/lib/admin-order-edits-merge";
 import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "fs/promises";
@@ -457,6 +458,13 @@ export type OrderDraftPatchOptions = {
   saveGeneration?: number;
   /** Atļauj regresīvu overwrite (tikai admin restore). */
   force?: boolean;
+  /**
+   * 02.12: `orderEdits` lauku vērtības, no kurām klients sāka (trīspusēji pa laukiem) - lauks, ko klients nav
+   * mainījis, bet serverī pa to laiku mainīts (fona AI darbs), paliek servera vērtībā.
+   */
+  orderEditsBase?: unknown;
+  /** 02.12: fona darbs raksta `orderEdits` tikai, ja kopš nolasīšanas nekas nav mainīts (citādi `stale_order_edits`). */
+  expectedOrderEditsEtag?: string;
 };
 
 export type OrderDraftPatchSuccess = {
@@ -468,6 +476,9 @@ export type OrderDraftPatchSuccess = {
   workspaceChecksum: string | null;
   writeLatencyMs: number;
   verifyLatencyMs: number;
+  /** 02.12: apvienotie `orderEdits` pēc ieraksta + etag (klients pieņem servera laukus, ko pats nav mainījis). */
+  orderEdits?: OrderDraftOrderEdits;
+  orderEditsEtag?: string;
 };
 
 export type OrderDraftPatchFailure = {
@@ -837,61 +848,76 @@ async function patchOrderDraftUnlocked(
 
   const prevEdits = prev?.orderEdits ?? {};
 
+  if (patch.orderEdits !== undefined && options.expectedOrderEditsEtag != null) {
+    if (orderEditsEtag(prevEdits) !== options.expectedOrderEditsEtag) {
+      return { ok: false, error: "stale_order_edits", currentRevision: prevRev };
+    }
+  }
+  /** 02.12: lauki, ko klients nav mainījis pret savu bāzi, bet serverī pa to laiku mainīti - paliek servera. */
+  let orderEditsPatch = patch.orderEdits;
+  if (orderEditsPatch !== undefined && options.orderEditsBase != null) {
+    const filtered = filterOrderEditsPatchByBase(prevEdits, orderEditsPatch, options.orderEditsBase);
+    if (filtered.kept.length > 0) {
+      console.info("[order-edits:kept_server_fields]", { sessionId, fields: filtered.kept });
+    }
+    orderEditsPatch = filtered.patch;
+  }
+
   /**
    * Klienta `orderEdits` autosaglabāšanā bieži ir tikai daļa lauku (vai `{}` pirms hidratācijas).
    * Agrāk serveris aizvietoja visu `orderEdits` ar tikai PATCH laukiem → pārējie lauki un darba zona
    * pazuda no JSON. Tagad: merge uz iepriekšējo melnrakstu.
    */
   const sanitizedPatch: OrderDraftOrderEdits = {};
-  if (patch.orderEdits !== undefined) {
-    if (typeof patch.orderEdits.vin === "string") {
-      sanitizedPatch.vin = sanitizeDraftTextForStorage(patch.orderEdits.vin, 64);
+  if (orderEditsPatch !== undefined) {
+    if (typeof orderEditsPatch.vin === "string") {
+      sanitizedPatch.vin = sanitizeDraftTextForStorage(orderEditsPatch.vin, 64);
     }
-    if (typeof patch.orderEdits.licensePlate === "string") {
+    if (typeof orderEditsPatch.licensePlate === "string") {
       sanitizedPatch.licensePlate = sanitizeDraftTextForStorage(
-        normalizePlateNumber(patch.orderEdits.licensePlate),
+        normalizePlateNumber(orderEditsPatch.licensePlate),
         12,
       );
     }
-    if (typeof patch.orderEdits.listingUrl === "string") {
-      sanitizedPatch.listingUrl = sanitizeDraftTextForStorage(patch.orderEdits.listingUrl, 8000);
+    if (typeof orderEditsPatch.listingUrl === "string") {
+      sanitizedPatch.listingUrl = sanitizeDraftTextForStorage(orderEditsPatch.listingUrl, 8000);
     }
-    if (typeof patch.orderEdits.customerName === "string") {
-      sanitizedPatch.customerName = sanitizeDraftTextForStorage(patch.orderEdits.customerName, 200);
+    if (typeof orderEditsPatch.customerName === "string") {
+      sanitizedPatch.customerName = sanitizeDraftTextForStorage(orderEditsPatch.customerName, 200);
     }
-    if (typeof patch.orderEdits.customerEmail === "string") {
-      sanitizedPatch.customerEmail = sanitizeDraftTextForStorage(patch.orderEdits.customerEmail, 320);
+    if (typeof orderEditsPatch.customerEmail === "string") {
+      sanitizedPatch.customerEmail = sanitizeDraftTextForStorage(orderEditsPatch.customerEmail, 320);
     }
-    if (typeof patch.orderEdits.customerPhone === "string") {
-      sanitizedPatch.customerPhone = sanitizeDraftTextForStorage(patch.orderEdits.customerPhone, 64);
+    if (typeof orderEditsPatch.customerPhone === "string") {
+      sanitizedPatch.customerPhone = sanitizeDraftTextForStorage(orderEditsPatch.customerPhone, 64);
     }
-    if (typeof patch.orderEdits.contactMethod === "string") {
-      sanitizedPatch.contactMethod = sanitizeDraftTextForStorage(patch.orderEdits.contactMethod, 120);
+    if (typeof orderEditsPatch.contactMethod === "string") {
+      sanitizedPatch.contactMethod = sanitizeDraftTextForStorage(orderEditsPatch.contactMethod, 120);
     }
-    if (typeof patch.orderEdits.notes === "string") {
-      sanitizedPatch.notes = sanitizeDraftTextForStorage(patch.orderEdits.notes);
+    if (typeof orderEditsPatch.notes === "string") {
+      sanitizedPatch.notes = sanitizeDraftTextForStorage(orderEditsPatch.notes);
     }
-    if (typeof patch.orderEdits.internalComment === "string") {
-      sanitizedPatch.internalComment = sanitizeDraftTextForStorage(patch.orderEdits.internalComment);
+    if (typeof orderEditsPatch.internalComment === "string") {
+      sanitizedPatch.internalComment = sanitizeDraftTextForStorage(orderEditsPatch.internalComment);
     }
-    if (typeof patch.orderEdits.mileageComment === "string") {
-      sanitizedPatch.mileageComment = sanitizeDraftTextForStorage(patch.orderEdits.mileageComment);
+    if (typeof orderEditsPatch.mileageComment === "string") {
+      sanitizedPatch.mileageComment = sanitizeDraftTextForStorage(orderEditsPatch.mileageComment);
     }
-    if (typeof patch.orderEdits.sourcesComparisonComment === "string") {
+    if (typeof orderEditsPatch.sourcesComparisonComment === "string") {
       sanitizedPatch.sourcesComparisonComment = sanitizeDraftTextForStorage(
-        patch.orderEdits.sourcesComparisonComment,
+        orderEditsPatch.sourcesComparisonComment,
       );
     }
-    if (typeof patch.orderEdits.clientLangOverride === "string") {
-      const lang = patch.orderEdits.clientLangOverride.trim().toLowerCase();
+    if (typeof orderEditsPatch.clientLangOverride === "string") {
+      const lang = orderEditsPatch.clientLangOverride.trim().toLowerCase();
       sanitizedPatch.clientLangOverride = lang === "lv" || lang === "en" || lang === "ru" || lang === "de" ? lang : "";
     }
-    if (patch.orderEdits.adminNote !== undefined) {
-      sanitizedPatch.adminNote = parseOrderAdminNote(patch.orderEdits.adminNote);
+    if (orderEditsPatch.adminNote !== undefined) {
+      sanitizedPatch.adminNote = parseOrderAdminNote(orderEditsPatch.adminNote);
     }
   }
   const nextOrderEdits: OrderDraftOrderEdits =
-    patch.orderEdits !== undefined ? { ...prevEdits, ...sanitizedPatch } : prevEdits;
+    orderEditsPatch !== undefined ? { ...prevEdits, ...sanitizedPatch } : prevEdits;
   // Iekšējā piezīme: `null` = dzēsta (atslēgu JSON neglabā).
   if (nextOrderEdits.adminNote === null) delete nextOrderEdits.adminNote;
 
@@ -1051,6 +1077,8 @@ async function patchOrderDraftUnlocked(
       workspaceRevision,
       workspaceChecksum: expectedChecksum,
       writeLatencyMs: Date.now() - writeStarted,
+      orderEdits: nextOrderEdits,
+      orderEditsEtag: orderEditsEtag(nextOrderEdits),
     };
 
     const runVerify = async () => {
@@ -1101,6 +1129,8 @@ async function patchOrderDraftUnlocked(
     workspaceChecksum,
     writeLatencyMs: Date.now() - writeStarted,
     verifyLatencyMs: 0,
+    orderEdits: nextOrderEdits,
+    orderEditsEtag: orderEditsEtag(nextOrderEdits),
   };
   } catch (e) {
     if (isConditionalWriteConflict(e)) throw e;

@@ -18,7 +18,8 @@ import {
   type SourceBlockKey,
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
-import type { OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
+import type { OrderDraftOrderEdits, OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
+import { orderEditsEtag } from "@/lib/admin-order-edits-merge";
 
 export type DraftBlockWriteDeps = {
   read: (sessionId: string) => Promise<{ workspace: OrderDraftWorkspaceBody | null; workspaceRevision?: number } | null>;
@@ -96,6 +97,43 @@ export async function writeOrderDraftBlockWith<K extends SourceBlockKey>(
   maxAttempts: number = DRAFT_BLOCK_WRITE_MAX_ATTEMPTS,
 ): Promise<DraftBlockWriteResult> {
   return writeOrderDraftWorkspaceWith(deps, sessionId, (ws) => workspaceWithBlock(ws, key, mutate), maxAttempts);
+}
+
+export type OrderEditsWriteDeps = {
+  read: (sessionId: string) => Promise<{ orderEdits?: OrderDraftOrderEdits | null } | null>;
+  /** Raksta tikai dotos laukus; `expectedEtag` - ja serverī pa vidu mainīts, `stale_order_edits`. */
+  patch: (
+    sessionId: string,
+    orderEdits: OrderDraftOrderEdits,
+    expectedEtag: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+/**
+ * 02.12: serveris (fona AI darbs) ieraksta `orderEdits` laukus (negadījumu kopsavilkums, nobraukuma komentārs,
+ * avotu salīdzinājums) ar etag pārbaudi: `mutate` saņem svaigus `orderEdits` un atgriež TIKAI mainītos laukus
+ * (vai `null` - neko neraksta, piem. admins pa to laiku pats rakstīja). Konflikts -> lasa no jauna un mēģina vēlreiz.
+ */
+export async function writeOrderDraftOrderEditsWith(
+  deps: OrderEditsWriteDeps,
+  sessionId: string,
+  mutate: (orderEdits: OrderDraftOrderEdits) => OrderDraftOrderEdits | null,
+  maxAttempts: number = DRAFT_BLOCK_WRITE_MAX_ATTEMPTS,
+): Promise<DraftBlockWriteResult> {
+  let lastError = "stale_order_edits";
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const cur = await deps.read(sessionId);
+    const edits = cur?.orderEdits ?? {};
+    const fields = mutate({ ...edits });
+    if (!fields || Object.keys(fields).length === 0) return { ok: true, written: false, attempts: attempt };
+    const res = await deps.patch(sessionId, fields, orderEditsEtag(edits));
+    if (res.ok) return { ok: true, written: true, workspaceRevision: -1, attempts: attempt };
+    lastError = res.error;
+    if (res.error !== "stale_order_edits") return { ok: false, error: res.error, attempts: attempt };
+    if (deps.sleep) await deps.sleep(150 * attempt + Math.floor(Math.random() * 150));
+  }
+  return { ok: false, error: lastError, attempts: maxAttempts };
 }
 
 /**

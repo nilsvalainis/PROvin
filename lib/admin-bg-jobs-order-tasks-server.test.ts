@@ -30,11 +30,20 @@ const m = vi.hoisted(() => ({
   readBlock: vi.fn(),
   thecarapi: vi.fn(),
   joj: vi.fn(),
+  writeEdits: vi.fn(),
+  genMileage: vi.fn(),
+  genIncidents: vi.fn(),
+  genComparison: vi.fn(),
+  genTirgus: vi.fn(),
+  genListing: vi.fn(),
+  genSeller: vi.fn(),
+  genSource: vi.fn(),
 }));
 
 vi.mock("@/lib/admin-order-draft-block-write", () => ({
   writeOrderDraftBlock: m.writeBlock,
   writeOrderDraftWorkspace: m.writeWs,
+  writeOrderDraftOrderEdits: m.writeEdits,
   readOrderDraftSourceBlocks: m.readBlocks,
   readOrderDraftBlock: m.readBlock,
 }));
@@ -57,6 +66,13 @@ vi.mock("@/lib/admin-ai-api-body", () => ({
 }));
 vi.mock("@/lib/admin-ai-summary", () => ({ generateSummaryAnalysisWithAi: m.genSummary }));
 vi.mock("@/lib/admin-ai-technical-risks", () => ({ generateTechnicalRiskAnalysisWithAi: m.genTech }));
+vi.mock("@/lib/admin-ai-mileage-comment", () => ({ generateMileageCommentWithAi: m.genMileage }));
+vi.mock("@/lib/admin-ai-incidents-summary", () => ({ generateIncidentsSummaryWithAi: m.genIncidents }));
+vi.mock("@/lib/admin-ai-sources-comparison", () => ({ generateSourcesComparisonWithAi: m.genComparison }));
+vi.mock("@/lib/admin-ai-tirgus-market", () => ({ generateTirgusMarketWithAi: m.genTirgus }));
+vi.mock("@/lib/admin-ai-listing-field", () => ({ generateListingFieldCommentWithAi: m.genListing }));
+vi.mock("@/lib/admin-ai-seller", () => ({ generateSellerAnalysisWithAi: m.genSeller }));
+vi.mock("@/lib/admin-ai-source-comment", () => ({ generateSourceCommentWithAi: m.genSource }));
 
 import {
   aiFieldHandler,
@@ -75,10 +91,18 @@ function job(type: string, input: Record<string, unknown>): BgJob {
 
 /** Servera melnraksts atmiņā: rakstītāji izsauc mutate ar to, kas tur ir. */
 let draft: OrderDraftWorkspaceBody;
+let edits: Record<string, string>;
 
 beforeEach(() => {
   vi.clearAllMocks();
   draft = emptyOrderDraftWorkspace();
+  edits = {};
+  m.writeEdits.mockImplementation(async (_sid: string, mutate: (e: Record<string, string>) => Record<string, string> | null) => {
+    const fields = mutate({ ...edits });
+    if (!fields) return { ok: true, written: false, attempts: 1 };
+    edits = { ...edits, ...fields };
+    return { ok: true, written: true, workspaceRevision: -1, attempts: 1 };
+  });
   m.readBlocks.mockImplementation(async () => mergeSourceBlocksWithDefaults(draft.sourceBlocks));
   m.readBlock.mockImplementation(async (_sid: string, key: keyof WorkspaceSourceBlocks) => mergeSourceBlocksWithDefaults(draft.sourceBlocks)[key]);
   m.readDraft.mockImplementation(async () => ({ workspace: draft, workspaceRevision: 3 }));
@@ -265,6 +289,80 @@ describe("ai_field", () => {
     const r = await aiFieldHandler.commit(job("ai_field", { ...input, field: "technical_risks" }));
     expect(r).toMatchObject({ draftUpdated: true });
     expect(draft.technicalRiskMap).toMatchObject({ risks: [], hide_cost_bands: true });
+  });
+
+  it("nobraukuma komentārs -> tikai `orderEdits.mileageComment` (citi lauki paliek)", async () => {
+    edits = { notes: "klienta piezīme", internalComment: "<p>Admina negadījumi</p>" };
+    m.genMileage.mockResolvedValue("Nobraukums atbilst.");
+    const r = await aiFieldHandler.commit(job("ai_field", { ...input, field: "mileage" }));
+    expect(r).toMatchObject({ title: "AI komentārs (nobraukums): gatavs", errorCode: null, draftUpdated: true });
+    expect(edits.mileageComment).toContain("Nobraukums atbilst");
+    expect(edits.notes).toBe("klienta piezīme");
+    expect(edits.internalComment).toBe("<p>Admina negadījumi</p>");
+    expect(m.writeWs).not.toHaveBeenCalled();
+  });
+
+  it("negadījumu kopsavilkums: admins pa to laiku rakstīja -> nepārraksta, teksts rezultātā", async () => {
+    edits = { internalComment: "<p>Admins raksta</p>" };
+    m.genIncidents.mockResolvedValue("AI negadījumi");
+    const r = await aiFieldHandler.commit(job("ai_field", { ...input, field: "incidents", existingDraftPlain: "" }));
+    expect(r).toMatchObject({ errorCode: "field_changed", draftUpdated: false, text: "AI negadījumi" });
+    expect(edits.internalComment).toBe("<p>Admins raksta</p>");
+  });
+
+  it("avotu salīdzinājums: lauks nemainīts kopš sākuma -> ieraksta", async () => {
+    edits = { sourcesComparisonComment: "<p>vecais</p>" };
+    m.genComparison.mockResolvedValue("Jaunais salīdzinājums");
+    const r = await aiFieldHandler.commit(job("ai_field", { ...input, field: "sources_comparison", existingDraftPlain: "vecais" }));
+    expect(r).toMatchObject({ draftUpdated: true, errorCode: null });
+    expect(edits.sourcesComparisonComment).toContain("Jaunais salīdzinājums");
+  });
+
+  it("tirgus analīze -> tirgus bloks (tukši AI lauki neaizstāj esošos)", async () => {
+    const b = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
+    draft = { ...draft, sourceBlocks: { ...b, tirgus: { ...b.tirgus, listingCreated: "01.11.2026" } } };
+    m.genTirgus.mockResolvedValue({ comments: "Cena atbilst tirgum.", listedForSale: "14", listingCreated: "", priceDrop: "-500" });
+    const r = await aiFieldHandler.commit(job("ai_field", { ...input, field: "tirgus" }));
+    expect(r).toMatchObject({ draftUpdated: true, tirgus: { listedForSale: "14", priceDrop: "-500" } });
+    const t = mergeSourceBlocksWithDefaults(draft.sourceBlocks).tirgus;
+    expect(t).toMatchObject({ listedForSale: "14", listingCreated: "01.11.2026", priceDrop: "-500" });
+    expect(t.comments).toContain("Cena atbilst");
+  });
+
+  it("sludinājuma foto analīze un pārdevējs -> listing_analysis lauki", async () => {
+    m.genListing.mockResolvedValue("Foto: bez bojājumiem");
+    m.genSeller.mockResolvedValue("Pārdevējs: dīleris");
+    await aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_photo" }));
+    await aiFieldHandler.commit(job("ai_field", { ...input, field: "listing_seller", extraSellerName: "Auto SIA" }));
+    expect(m.genListing).toHaveBeenCalledWith(expect.objectContaining({ field: "photoAnalysis" }));
+    expect(m.genSeller).toHaveBeenCalledWith(expect.objectContaining({ extraSellerName: "Auto SIA" }));
+    const la = mergeSourceBlocksWithDefaults(draft.sourceBlocks).listing_analysis;
+    expect(la.photoAnalysis).toContain("bez bojājumiem");
+    expect(la.sellerPortrait).toContain("dīleris");
+  });
+
+  it("avota komentārs (dīlera servisa vēsture) -> tikai šis lauks; cits avots paliek", async () => {
+    const b = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
+    draft = { ...draft, sourceBlocks: { ...b, csdd: { ...b.csdd, comments: "<p>CSDD admina</p>" } } };
+    m.genSource.mockResolvedValue("Servisa vēsture pilna.");
+    const r = await aiFieldHandler.commit(
+      job("ai_field", { ...input, field: "source_comment", blockKey: "auto_records", targetField: "serviceHistoryNotes" }),
+    );
+    expect(m.genSource).toHaveBeenCalledWith(expect.objectContaining({ blockKey: "auto_records", targetField: "serviceHistoryNotes", sessionId: SID }));
+    expect(r).toMatchObject({ title: "AI avota komentārs (auto_records): gatavs", draftUpdated: true });
+    const nb = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
+    expect(nb.auto_records.serviceHistoryNotes).toContain("Servisa vēsture pilna");
+    expect(nb.auto_records.comments).toBe(b.auto_records.comments);
+    expect(nb.csdd.comments).toBe("<p>CSDD admina</p>");
+  });
+
+  it("avota komentārs: admins pa to laiku rakstīja -> nepārraksta", async () => {
+    const b = mergeSourceBlocksWithDefaults(draft.sourceBlocks);
+    draft = { ...draft, sourceBlocks: { ...b, csdd: { ...b.csdd, comments: "<p>Admins</p>" } } };
+    m.genSource.mockResolvedValue("AI CSDD");
+    const r = await aiFieldHandler.commit(job("ai_field", { ...input, field: "source_comment", blockKey: "csdd" }));
+    expect(r).toMatchObject({ errorCode: "field_changed", draftUpdated: false, text: "AI CSDD" });
+    expect(mergeSourceBlocksWithDefaults(draft.sourceBlocks).csdd.comments).toBe("<p>Admins</p>");
   });
 
   it("AI nav atļauts -> kļūda bez ģenerēšanas", async () => {
