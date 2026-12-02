@@ -21,6 +21,8 @@ import { AdminSaveButton } from "@/components/admin/AdminSaveButton";
 import type { ReactNode } from "react";
 import { orderVinScanKfzContext } from "@/lib/kfzgutachten/order-kfz-context";
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ListingCoverPickContext, type ListingCoverPick } from "@/components/admin/ListingCoverPickContext";
+import { isCurrentListingCover } from "@/lib/listing-cover-photo";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import {
   PDF_PREPARING_HTML,
@@ -2549,6 +2551,65 @@ export function OrderDetailWorkspace({
     [applyPersistBodyToWs, commitWorkspaceLocalNow, orderDraftPersistenceEnabled, persistFullWorkspaceRef],
   );
 
+  // «Titulbilde» ar vienu klikšķi (Nils 02.12): jebkura galerijas bilde -> sludinājuma titulbilde (PDF titullapā pirmā).
+  const [coverBusyPhotoId, setCoverBusyPhotoId] = useState<string | null>(null);
+  const [coverPickErrorPhotoId, setCoverPickErrorPhotoId] = useState<string | null>(null);
+  const pickListingCoverFromPhoto = useCallback(
+    async (photoId: string) => {
+      if (coverBusyPhotoId) return;
+      const la = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks).listing_analysis;
+      const prev = la.coverPhoto ?? null;
+      const galleryIds = new Set((la.photos ?? []).map((p) => p.id));
+      const dropPrev = (keepId: string | null) => {
+        // Iepriekšējā titulbilde ir atsevišķa kopija; galerijas bildi nekad nedzēš.
+        if (!prev?.id || prev.id === keepId || galleryIds.has(prev.id)) return;
+        void fetch("/api/admin/listing-analysis-photo", {
+          method: "DELETE",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: payload.sessionId, photoId: prev.id }),
+        });
+      };
+      setCoverPickErrorPhotoId(null);
+      setCoverBusyPhotoId(photoId);
+      try {
+        if (isCurrentListingCover(prev, photoId)) {
+          await commitListingCoverPhoto(null);
+          dropPrev(null);
+          return;
+        }
+        const res = await fetch("/api/admin/listing-cover-from-photo", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: payload.sessionId, photoId }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { id?: string };
+        if (!res.ok || !data.id) {
+          setCoverPickErrorPhotoId(photoId);
+          return;
+        }
+        await commitListingCoverPhoto({ id: data.id, from: photoId, manual: true });
+        dropPrev(data.id);
+      } catch {
+        setCoverPickErrorPhotoId(photoId);
+      } finally {
+        setCoverBusyPhotoId(null);
+      }
+    },
+    [coverBusyPhotoId, commitListingCoverPhoto, payload.sessionId],
+  );
+  const coverPickCtx = useMemo<ListingCoverPick>(
+    () => ({
+      cover: mergeSourceBlocksWithDefaults(ws.sourceBlocks).listing_analysis.coverPhoto ?? null,
+      busyPhotoId: coverBusyPhotoId,
+      errorPhotoId: coverPickErrorPhotoId,
+      disabled: !orderDraftPersistenceEnabled,
+      pick: (id) => void pickListingCoverFromPhoto(id),
+    }),
+    [ws.sourceBlocks, coverBusyPhotoId, coverPickErrorPhotoId, orderDraftPersistenceEnabled, pickListingCoverFromPhoto],
+  );
+
   const commitAutoRecordsPhotoGroupsStructural = useCallback(
     async (nextGroups: AutoRecordsBlockState["photoGroups"]) => {
       const synced = syncAutoRecordsPhotoGroupsAndFlat(nextGroups);
@@ -4855,7 +4916,7 @@ export function OrderDetailWorkspace({
         .filter((id) => id !== coverPhotoId && listingAnalysisPhotoDataUrls.has(id))
         .map((id) => ({ id })),
       ...(coverPhotoId && listingAnalysisPhotoDataUrls.has(coverPhotoId)
-        ? { coverPhoto: { id: coverPhotoId } }
+        ? { coverPhoto: { ...listingBlocks.listing_analysis.coverPhoto, id: coverPhotoId } }
         : {}),
     };
 
@@ -6503,6 +6564,7 @@ export function OrderDetailWorkspace({
   );
 
   return (
+    <ListingCoverPickContext.Provider value={coverPickCtx}>
     <ContradictionFeedbackContext.Provider value={contradictionFeedbackCtx}>
     <AdminClientLangControlContext.Provider value={clientLangControl}>
     <AdminPdfClientLangContext.Provider value={orderClientLang}>
@@ -8293,5 +8355,6 @@ export function OrderDetailWorkspace({
     </AdminPdfClientLangContext.Provider>
     </AdminClientLangControlContext.Provider>
     </ContradictionFeedbackContext.Provider>
+    </ListingCoverPickContext.Provider>
   );
 }

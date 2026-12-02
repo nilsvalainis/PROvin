@@ -7,6 +7,14 @@ export type ListingAnalysisPhotoMeta = {
   id: string;
 };
 
+/** Sludinājuma titulbilde (PDF augšas bilde). `from`/`manual` - izvēlēta ar «Titulbilde» pogu no citas galerijas. */
+export type ListingCoverPhotoMeta = ListingAnalysisPhotoMeta & {
+  /** Avota bildes id (piem. `ih_ph_…` izsoļu arhīvā) - galerijā rāda, kura bilde ir titulbilde. */
+  from?: string;
+  /** Nila izvēle ar pogu: PDF titullapā pirmā (pirms jaunākās izsoles foto). */
+  manual?: boolean;
+};
+
 export type ListingAnalysisPhotoGroup = {
   id: string;
   /** Manuāli ievadāms virsraksts PDF (piem. datums, avots). */
@@ -126,15 +134,21 @@ export function countListingAnalysisPhotos(groups: ListingAnalysisPhotoGroup[] |
 }
 
 /** Viena PDF augšas bilde: sludinājuma ekrānuzņēmums vai auto fotogrāfija. */
-export function parseListingCoverPhoto(raw: unknown): ListingAnalysisPhotoMeta | null {
+export function parseListingCoverPhoto(raw: unknown): ListingCoverPhotoMeta | null {
   if (!raw || typeof raw !== "object") return null;
-  const id = typeof (raw as { id?: unknown }).id === "string" ? (raw as { id: string }).id.trim() : "";
+  const o = raw as { id?: unknown; from?: unknown; manual?: unknown };
+  const id = typeof o.id === "string" ? o.id.trim() : "";
   if (!isListingAnalysisPhotoId(id)) return null;
-  return { id };
+  const from = typeof o.from === "string" ? o.from.trim() : "";
+  return {
+    id,
+    ...(from && /^[a-z]{2,4}_ph_[a-f0-9]{24}$/.test(from) ? { from } : {}),
+    ...(o.manual === true ? { manual: true } : {}),
+  };
 }
 
 /** `null` = operators noņēma bildi. `undefined` = lauka šajā payload nav. */
-export function listingCoverFromRaw(raw: unknown): ListingAnalysisPhotoMeta | null | undefined {
+export function listingCoverFromRaw(raw: unknown): ListingCoverPhotoMeta | null | undefined {
   if (raw === undefined) return undefined;
   if (raw === null) return null;
   return parseListingCoverPhoto(raw) ?? undefined;

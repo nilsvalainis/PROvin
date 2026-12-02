@@ -21,7 +21,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { FolderPlus, GripVertical, ImagePlus, Loader2, Maximize2, Trash2 } from "lucide-react";
+import { FolderPlus, GripVertical, ImagePlus, Loader2, Maximize2, Star, Trash2 } from "lucide-react";
 
 import {
   emptyListingAnalysisPhotoGroup,
@@ -30,6 +30,8 @@ import {
 import { defaultArchivePhotoGroupTitle } from "@/lib/photo-group-default-title";
 import { compressImageFileToJpegForConsultation } from "@/lib/consultation-photo-client-compress";
 import { AdminPhotoLightbox, type AdminLightboxPhoto } from "@/components/admin/AdminPhotoLightbox";
+import { useListingCoverPick } from "@/components/admin/ListingCoverPickContext";
+import { isCurrentListingCover } from "@/lib/listing-cover-photo";
 import { AdminPhotoWatermarkToggle } from "@/components/admin/AdminPhotoWatermarkToggle";
 import { HIDE_PHOTO_WATERMARKS_DEFAULT } from "@/lib/admin-photo-watermark";
 
@@ -167,6 +169,8 @@ type SortablePhotoProps = {
   disabled: boolean;
   onRemove: () => void;
   onZoom: () => void;
+  /** «Titulbilde»: nav - poga nav redzama. */
+  cover?: { current: boolean; busy: boolean; disabled: boolean; onPick: () => void };
 };
 
 function SortablePhoto({
@@ -176,6 +180,7 @@ function SortablePhoto({
   disabled,
   onRemove,
   onZoom,
+  cover,
 }: SortablePhotoProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: photoId,
@@ -193,7 +198,7 @@ function SortablePhoto({
         zIndex: isDragging ? 1 : undefined,
       }}
       className={`group relative flex h-[5.5rem] w-[5.5rem] shrink-0 flex-col overflow-hidden rounded-md border bg-black/[0.06] dark:bg-white/10 ${
-        isDragging
+        isDragging || cover?.current
           ? "border-[var(--color-provin-accent)] ring-2 ring-[var(--color-provin-accent)]/40"
           : "border-[var(--admin-field-border)]"
       } ${disabled ? "" : "cursor-grab active:cursor-grabbing"}`}
@@ -217,6 +222,25 @@ function SortablePhoto({
         decoding="async"
         draggable={false}
       />
+      {cover ? (
+        <button
+          type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={cover.onPick}
+          disabled={cover.disabled || cover.busy}
+          className={`absolute bottom-0.5 right-0.5 z-10 inline-flex h-5 w-5 items-center justify-center rounded transition ${
+            cover.current
+              ? "bg-[var(--color-provin-accent)] text-white"
+              : "bg-black/55 text-white opacity-0 hover:bg-black/75 group-hover:opacity-100 focus-visible:opacity-100"
+          }`}
+          aria-label={cover.current ? "Titulbilde (noņemt)" : "Uzlikt kā titulbildi"}
+          aria-pressed={cover.current}
+          title="Titulbilde"
+          data-testid="photo-cover-toggle"
+        >
+          {cover.busy ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : <Star className={`h-3 w-3 ${cover.current ? "fill-current" : ""}`} aria-hidden />}
+        </button>
+      ) : null}
       <span className="absolute right-0.5 top-0.5 z-10 flex gap-0.5 opacity-0 transition group-hover:opacity-100">
         <button
           type="button"
@@ -726,6 +750,28 @@ export function AdminListingAnalysisPhotos({
     [displaySrc, groups],
   );
   const lightboxIndex = lightboxId ? lightboxPhotos.findIndex((p) => p.id === lightboxId) : -1;
+  const coverPick = useListingCoverPick();
+  const lightboxActions = coverPick
+    ? (i: number) => {
+        const id = lightboxPhotos[i]?.id ?? "";
+        if (!id) return null;
+        const current = isCurrentListingCover(coverPick.cover, id);
+        return (
+          <button
+            type="button"
+            onClick={() => coverPick.pick(id)}
+            disabled={coverPick.disabled || coverPick.busyPhotoId === id}
+            aria-pressed={current}
+            className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white transition disabled:opacity-40 ${
+              current ? "bg-[var(--color-provin-accent)]" : "bg-white/15 hover:bg-white/25"
+            }`}
+          >
+            {coverPick.busyPhotoId === id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Star className={`h-4 w-4 ${current ? "fill-current" : ""}`} aria-hidden />}
+            Titulbilde
+          </button>
+        );
+      }
+    : undefined;
 
   const renderFileInput = (groupId: string) => (
     <input
@@ -927,6 +973,16 @@ export function AdminListingAnalysisPhotos({
                       disabled={disabled || busy}
                       onRemove={() => void removePhoto(group.id, p.id)}
                       onZoom={() => setLightboxId(p.id)}
+                      cover={
+                        coverPick
+                          ? {
+                              current: isCurrentListingCover(coverPick.cover, p.id),
+                              busy: coverPick.busyPhotoId === p.id,
+                              disabled: coverPick.disabled,
+                              onPick: () => coverPick.pick(p.id),
+                            }
+                          : undefined
+                      }
                     />
                   ))}
                 </GroupPhotoList>
@@ -950,11 +1006,15 @@ export function AdminListingAnalysisPhotos({
         </DragOverlay>
       </DndContext>
 
+      {coverPick?.errorPhotoId && groups.some((g) => g.photos.some((ph) => ph.id === coverPick.errorPhotoId)) ? (
+        <p className="mt-1 text-[11px] text-red-700">Titulbildi neizdevās uzlikt</p>
+      ) : null}
       <AdminPhotoLightbox
         photos={lightboxPhotos}
         index={lightboxIndex >= 0 ? lightboxIndex : null}
         onIndexChange={(i) => setLightboxId(lightboxPhotos[i]?.id ?? null)}
         onClose={() => setLightboxId(null)}
+        actions={lightboxActions}
       />
     </div>
   );

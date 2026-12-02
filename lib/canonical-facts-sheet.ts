@@ -49,6 +49,7 @@ import {
   extractDealerFacts,
   type DealerFact,
 } from "@/lib/admin-ai-dealer-facts";
+import { DEALER_RECORDS_MISSING_SHEET_LINE } from "@/lib/dealer-data-absent-guard";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import {
   autoRecordsBlockToPlainText,
@@ -911,7 +912,8 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
   if (facts.dealerRowsLv.trim()) {
     lines.push(...formatDealerSection(facts.dealerRowsLv, facts.dealerComponentCounts));
   } else {
-    lines.push("Dīlera fakti: nav");
+    // 02.12 (Nils): dīlera datu trūkums = mums nav datu, NEVIS «dīlera datos nav». AI dīlera datus nepiemin.
+    lines.push(DEALER_RECORDS_MISSING_SHEET_LINE);
   }
   if (facts.registryStatusLines.length > 0) {
     lines.push("Reģistru statusi (ierobežojumi, izņemšana no uzskaites):");
@@ -987,6 +989,7 @@ function formatDealerSection(dealerRowsLv: string, counts: readonly DealerCompon
     budget -= line.length + 1;
   }
   const omitted = rows.length - kept.length;
+  // «Darba nav rindās» formulējums ir AI_DEALER_DATA_ABSENT_RULES (lapai 4000 zīmju griesti).
   const out = [`Dīlera fakti (latviski): ${rows.length} rindas`];
   if (omitted > 0) out.push(`- … ${omitted} agrākas rindas izlaistas (skaiti zemāk ir no VISĀM rindām)`);
   out.push(...kept);
