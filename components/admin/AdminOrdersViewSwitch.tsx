@@ -50,7 +50,7 @@ export function AdminOrdersViewSwitch({ pendingCount }: { pendingCount?: number 
     <div
       role="tablist"
       aria-label="Pasūtījumu skats"
-      className="flex min-w-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <Link href={paidHref} scroll={false} prefetch={false} role="tab" aria-selected={!unpaid} className={pill(!unpaid)}>
         Visi

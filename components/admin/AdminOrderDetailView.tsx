@@ -886,7 +886,8 @@ export function AdminOrderDetailView({
 
       {/* 02.12 (3): datorā viena rinda - Pasūtījums · Rezultāts · + Piezīme, atsauksme, «Rādīt kartītes», produkts.
           Telefonā virsraksts ir pasūtījuma galvenē (mobileHeaderExtra), šeit paliek tikai atsauksmes rinda. */}
-      <header className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:mb-0 md:border-b md:border-[var(--admin-border-subtle)] md:pb-2">
+      {/* QA 03.12: telefonā šajā galvenē paliek tikai atsauksmes rinda - tā iet lapas beigās, nevis virs pasūtījuma galvenes ar «‹». */}
+      <header className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:order-last max-md:mb-0 max-md:mt-2 md:border-b md:border-[var(--admin-border-subtle)] md:pb-2">
         <h1 className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold tracking-tight text-[var(--color-apple-text)] max-md:hidden">
           <span className="max-md:sr-only">Pasūtījums</span>
           <AdminAuditResultColorControl sessionId={order.id} initialColor={auditResultColor} />

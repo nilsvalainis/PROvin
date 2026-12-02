@@ -18,6 +18,7 @@ import {
   buildSafetyGateResult,
   parseSafetyGateDetail,
   parseSafetyGateSearch,
+  safetyGateExtraPages,
   safetyGateSearchTerm,
   safetyGateYearRange,
   selectSafetyGateAlerts,
@@ -378,6 +379,41 @@ describe("ES Safety Gate zonde", () => {
     const incomplete = await probeEuSafetyGate(ctx(SKODA_VIN));
     expect(incomplete.status).toBe("unknown");
     expect(incomplete.summary).toContain("pārbaudi saitē");
+  });
+
+  it("marka ar >100 brīdinājumiem (02.12: BMW 116): otrā kārta nolasa atlikušās lapas, rezultāts nav «nav starp 100»", async () => {
+    const item = (id: number, brand: string, model: string) => ({
+      id,
+      reference: `A12/${id}/26`,
+      publicationDate: `2026-0${(id % 9) + 1}-01T00:00:00Z`,
+      product: { name: "Passenger car", nameSpecific: model, brands: [{ brand }] },
+      risk: { riskType: [{ name: "Injuries" }] },
+    });
+    const pagesSeen: number[] = [];
+    scanFetch.mockImplementation(async (url: string, init?: { body?: string }) => {
+      if (!url.endsWith("/public/api/search")) return { status: url.includes("vpic") ? 500 : 404, text: "", cookie: "" };
+      const page = (JSON.parse(init?.body ?? "{}") as { pagination: { page: number } }).pagination.page;
+      pagesSeen.push(page);
+      const content =
+        page < 4
+          ? Array.from({ length: 25 }, (_, i) => item(1000 + page * 25 + i, "Kia", "Ceed"))
+          : page === 4
+            ? [item(2000, "BMW", "320d, 330e"), ...Array.from({ length: 15 }, (_, i) => item(2100 + i, "Kia", "Rio"))]
+            : [];
+      return { status: 200, text: JSON.stringify({ content, totalElements: page === 0 ? 116 : page < 5 ? 116 : 0, last: page >= 4 }), cookie: "" };
+    });
+    const row = await probeEuSafetyGate(ctx("WBA8X31000BT15882"));
+    expect([...new Set(pagesSeen)].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
+    expect(row.status).not.toBe("unknown");
+    expect(row.summary).not.toContain("nav starp");
+  });
+
+  it("otrās kārtas lapas: tikai līdz kopskaitam un ne vairāk par 250", () => {
+    expect(safetyGateExtraPages(60)).toEqual([]);
+    expect(safetyGateExtraPages(100)).toEqual([]);
+    expect(safetyGateExtraPages(116)).toEqual([4]);
+    expect(safetyGateExtraPages(181)).toEqual([4, 5, 6, 7]);
+    expect(safetyGateExtraPages(5000)).toEqual([4, 5, 6, 7, 8, 9]);
   });
 
   it("nezināma marka: skipped, Safety Gate netiek saukts", async () => {
