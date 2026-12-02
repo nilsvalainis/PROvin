@@ -66,17 +66,18 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
     expect(c!.firstAfter).toMatchObject({ date: "28.09.2020", km: 181345 });
     expect(c!.provableKm).toBe(72415);
     expect(c!.last).toMatchObject({ date: "30.11.2025", km: 275181 });
-    // Intensitāte pirms krituma (Zviedrija, >= 2 gadi, >= 3 rādījumi) x 5,6 gadi - uzrādītais pieaugums 93 836 km.
-    expect(c!.estimate.shownAfterDropKm).toBe(93836);
+    // Nils 02.12 (B): intensitāte pirms krituma (Zviedrija, >= 2 gadi, >= 3 rādījumi) x posms bez rādījumiem
+    // 11.05.2020 -> 28.09.2020 (0,38 g.): ~90 000 km gadā x 0,38 = ~34 000 km.
     expect(c!.estimate.rateYears!).toBeGreaterThanOrEqual(2);
     expect(c!.estimate.rateReadings).toBeGreaterThanOrEqual(3);
     expect(c!.estimate.estimatedKm % 1000).toBe(0);
-    expect(c!.estimate.estimatedKm).toBeGreaterThan(0);
-    expect(c!.estimatedActualKm).toBe(
-      Math.round((275181 + 72415 + c!.estimate.estimatedKm) / 1000) * 1000,
-    );
+    expect(c!.estimate.estimatedKm).toBe(34000);
+    expect(c!.estimatedActualKm).toBe(382000);
 
     const text = formatOdometerCorrectionClientTextLv(c!);
+    expect(text).toBe(
+      "Pierādāmā odometra korekcija: vismaz 72 415 km (augstākais rādījums pirms krituma 253 760 km 11.05.2020, pirmais rādījums pēc krituma 181 345 km 28.09.2020). Aprēķinātā korekcija: vēl ~34 000 km. Pirms krituma auto vidēji nobrauca ~90 000 km gadā (2018-2020); laikā no 11.05.2020 līdz 28.09.2020, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~34 000 km. Tā ir datu interpretācija, nevis pierādījums. Aplēstais faktiskais nobraukums: ~382 000 km (pēdējais rādījums 275 181 km + pierādāmā korekcija 72 415 km + aprēķinātā ~34 000 km).",
+    );
     expect(text).toContain("Pierādāmā odometra korekcija: vismaz 72 415 km");
     expect(text).toContain("253 760 km 11.05.2020");
     expect(text).toContain("181 345 km 28.09.2020");
@@ -91,7 +92,7 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
     expect(facts.sheet).toContain(text);
   });
 
-  it("Ford F-150 (EE 340 543 -> LV 72 348): augstākais nav krituma 'no' punkts; aprēķinātās daļas nav", () => {
+  it("Ford F-150 (EE 340 543 -> LV 72 348): augstākais nav krituma 'no' punkts; aprēķinātā daļa ~1 000 km", () => {
     const { rows, facts } = load("1FTEX15NXSKB79831");
     // Tabulas kritums sākas no CarVertical 12.2025 339 738, bet augstākais rādījums pirms krituma ir 10.07.2025 340 543.
     expect(classifyOdometerAnomalies(prepareUnifiedMileageDisplayRows(rows)).find((a) => a.class === "rollback")?.fromKm).toBe(339738);
@@ -99,14 +100,12 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
     expect(c).not.toBeNull();
     expect(c!.high).toMatchObject({ date: "10.07.2025", km: 340543 });
     expect(c!.provableKm).toBe(340543 - 72348);
-    // EE intensitāte ~1 000 km gadā; pēc krituma uzrādīts vairāk - nav pamata aprēķinātai daļai.
-    expect(c!.estimate.estimatedKm).toBe(0);
-    expect(c!.estimate.skippedReason).toBe("not_above_shown");
+    // EE intensitāte ~1 000 km gadā x 0,65 g. bez rādījumiem = ~1 000 km.
+    expect(c!.estimate.estimatedKm).toBe(1000);
     const text = formatOdometerCorrectionClientTextLv(c!);
     expect(text).toBe(
-      "Pierādāmā odometra korekcija: vismaz 268 195 km (augstākais rādījums pirms krituma 340 543 km 10.07.2025, pirmais rādījums pēc krituma 72 348 km 05.03.2026). Aplēstais faktiskais nobraukums: vismaz 343 168 km (pēdējais rādījums 74 973 km + pierādāmā korekcija 268 195 km).",
+      "Pierādāmā odometra korekcija: vismaz 268 195 km (augstākais rādījums pirms krituma 340 543 km 10.07.2025, pirmais rādījums pēc krituma 72 348 km 05.03.2026). Aprēķinātā korekcija: vēl ~1 000 km. Pirms krituma auto vidēji nobrauca ~1 000 km gadā (2022-2025); laikā no 10.07.2025 līdz 05.03.2026, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~1 000 km. Tā ir datu interpretācija, nevis pierādījums. Aplēstais faktiskais nobraukums: ~344 000 km (pēdējais rādījums 74 973 km + pierādāmā korekcija 268 195 km + aprēķinātā ~1 000 km).",
     );
-    expect(text).not.toContain("interpretācija");
     expect(facts.odometerCorrection?.provableKm).toBe(268195);
   });
 
@@ -114,8 +113,14 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
     const { rows } = load("WF0K-maskets-VmX9EF");
     const c = computeOdometerCorrection(rows);
     expect(c!.provableKm).toBe(333377);
-    expect(c!.estimate.estimatedKm).toBeGreaterThan(0);
-    expectCleanClientText(formatOdometerCorrectionClientTextLv(c!));
+    // ~69 000 km gadā x 2,37 g. bez rādījumiem (20.04.2022 -> 01.09.2024).
+    expect(c!.estimate.estimatedKm).toBe(163000);
+    expect(c!.estimatedActualKm).toBe(697000);
+    const text = formatOdometerCorrectionClientTextLv(c!);
+    expect(text).toBe(
+      "Pierādāmā odometra korekcija: vismaz 333 377 km (augstākais rādījums pirms krituma 529 000 km 20.04.2022, pirmais rādījums pēc krituma 195 623 km 01.09.2024). Aprēķinātā korekcija: vēl ~163 000 km. Pirms krituma auto vidēji nobrauca ~69 000 km gadā (2019-2022); laikā no 20.04.2022 līdz 01.09.2024, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~163 000 km. Tā ir datu interpretācija, nevis pierādījums. Aplēstais faktiskais nobraukums: ~697 000 km (pēdējais rādījums 200 596 km + pierādāmā korekcija 333 377 km + aprēķinātā ~163 000 km).",
+    );
+    expectCleanClientText(text);
   });
 
   it("operators kritumu atcēlis - korekcijas nav", () => {
@@ -191,18 +196,34 @@ describe("odometra korekcija: robežgadījumi (sintētiski)", () => {
     expect(c?.provableKm).toBe(20_001);
   });
 
-  it("aprēķins: 20 000 km/gadā x 2,17 g. - uzrādītie 20 000 km, noapaļots līdz 1 000", () => {
+  it("aprēķins: 20 000 km/gadā x 60 dienas bez rādījumiem = ~3 000 km (noapaļots līdz 1 000)", () => {
     const c = computeOdometerCorrection(series(50_000))!;
     expect(c.provableKm).toBe(50_000);
     expect(Math.round(c.estimate.ratePerYearKm!)).toBeGreaterThan(19_900);
     expect(Math.round(c.estimate.ratePerYearKm!)).toBeLessThan(20_100);
-    // 01.01.2020 -> 01.03.2022 = ~2,16 g. x 20 000 = ~43 200; - 20 000 = ~23 000.
-    expect(c.estimate.estimatedKm).toBe(23_000);
+    // 01.01.2020 -> 01.03.2020 = 60 d. x 20 000 / 365,25 = ~3 285 -> ~3 000.
+    expect(c.estimate.estimatedKm).toBe(3_000);
     expect(c.last.km).toBe(70_000);
-    expect(c.estimatedActualKm).toBe(143_000);
+    expect(c.estimatedActualKm).toBe(123_000);
     expect(formatOdometerCorrectionClientTextLv(c)).toBe(
-      "Pierādāmā odometra korekcija: vismaz 50 000 km (augstākais rādījums pirms krituma 100 000 km 01.01.2020, pirmais rādījums pēc krituma 50 000 km 01.03.2020). Aprēķinātā korekcija: vēl ~23 000 km. Pirms krituma auto vidēji nobrauca ~20 000 km gadā (2017-2020); ja šāda intensitāte būtu turpinājusies līdz 01.03.2022, nobraukumam būtu jābūt par ~23 000 km lielākam, nekā rāda rādījumi pēc krituma. Tā ir datu interpretācija, nevis pierādījums. Aplēstais faktiskais nobraukums: ~143 000 km (pēdējais rādījums 70 000 km + pierādāmā korekcija 50 000 km + aprēķinātā ~23 000 km).",
+      "Pierādāmā odometra korekcija: vismaz 50 000 km (augstākais rādījums pirms krituma 100 000 km 01.01.2020, pirmais rādījums pēc krituma 50 000 km 01.03.2020). Aprēķinātā korekcija: vēl ~3 000 km. Pirms krituma auto vidēji nobrauca ~20 000 km gadā (2017-2020); laikā no 01.01.2020 līdz 01.03.2020, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~3 000 km. Tā ir datu interpretācija, nevis pierādījums. Aplēstais faktiskais nobraukums: ~123 000 km (pēdējais rādījums 70 000 km + pierādāmā korekcija 50 000 km + aprēķinātā ~3 000 km).",
     );
+  });
+
+  it("posms bez rādījumiem par īsu (< 500 km pēc intensitātes) - tikai pierādāmā daļa", () => {
+    // Augstākais 28.12.2019, kritums 02.01.2020 (5 dienas): ~20 000 km gadā x 5 d. = ~270 km -> 0.
+    const rows = series(50_000).map((r) =>
+      r.sourceOrder === 4
+        ? { ...r, date: "28.12.2019", sortableTime: Date.UTC(2019, 11, 28) }
+        : r.sourceOrder === 5
+          ? { ...r, date: "02.01.2020", sortableTime: Date.UTC(2020, 0, 2) }
+          : r,
+    );
+    const c = computeOdometerCorrection(rows)!;
+    expect(c.provableKm).toBe(50_000);
+    expect(c.estimate.skippedReason).toBe("too_small");
+    expect(c.estimate.estimatedKm).toBe(0);
+    expect(formatOdometerCorrectionClientTextLv(c)).toContain("Aplēstais faktiskais nobraukums: vismaz 120 000 km");
   });
 
   it("par īsu vēsture pirms krituma (< 2 gadi) - tikai pierādāmā daļa", () => {
