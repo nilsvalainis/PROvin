@@ -21,6 +21,7 @@ import {
   type BmwDealerVisit,
 } from "@/lib/bmw-dealer-report-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { isFutureLvDate } from "@/lib/mileage-future-date";
 import { OUTVIN_NO_RECORDS_LV, type OutvinEquipmentLine } from "@/lib/outvin-dealer-types";
 import { sanitizePdfTextForParsing } from "@/lib/pdf-text-sanitize-for-parse";
 import { serviceWorkTermLv, serviceWorkTermsLv } from "@/lib/service-work-term-lv";
@@ -163,11 +164,15 @@ export function buildBmwDealerServiceFacts(parse: BmwDealerReportParse): string 
     // nevis atmet vēsturi uz vienu momentuzņēmumu.
     for (const read of keyReads.slice(0, 3)) {
       if (read.dueDates.length === 0) continue;
+      // CBS termiņi un atlikušie km līdz apkopei - informācija, NE nobraukuma rādījumi.
       const due = read.dueDates
-        .slice(0, 4)
-        .map(({ component, dueDate }) => `${component} - ${dueDate}`)
+        .slice(0, 6)
+        .map(({ component, dueDate, remainingKm }) => {
+          const parts = [dueDate, remainingKm ? `atlikuši ${kmLabel(remainingKm)}` : ""].filter(Boolean);
+          return `${component} - ${parts.join(", ")}`;
+        })
         .join("; ");
-      lines.push(`Termiņi (${read.date} · ${kmLabel(read.odometer)}): ${due}.`);
+      lines.push(`Servisa termiņi pēc nolasījuma ${read.date} (${kmLabel(read.odometer)}): ${due}.`);
     }
   }
 
@@ -182,7 +187,7 @@ function capitalize(value: string): string {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 }
 
-function mileageFromBmw(parse: BmwDealerReportParse): AutoRecordsServiceRow[] {
+function mileageFromBmw(parse: BmwDealerReportParse, now: Date): AutoRecordsServiceRow[] {
   const rows: AutoRecordsServiceRow[] = [];
   const seenDates = new Set<string>();
 
@@ -197,7 +202,7 @@ function mileageFromBmw(parse: BmwDealerReportParse): AutoRecordsServiceRow[] {
     seenDates.add(visit.date);
     rows.push({ date: visit.date, odometer: visit.odometer, country: countryFromDealerName(visit.dealer) });
   }
-  return sortAutoRecordsDescending(rows);
+  return sortAutoRecordsDescending(rows.filter((r) => !isFutureLvDate(r.date, now)));
 }
 
 function timelineFromBmw(parse: BmwDealerReportParse): CountryTimelineEntry[] {
@@ -210,13 +215,13 @@ function timelineFromBmw(parse: BmwDealerReportParse): CountryTimelineEntry[] {
   return out;
 }
 
-function extractBmw(text: string): VendorReportExtract {
+function extractBmw(text: string, now: Date): VendorReportExtract {
   const out = emptyVendorReportExtract("dealer");
-  const parse = parseBmwDealerReport(text);
+  const parse = parseBmwDealerReport(text, { now });
 
   out.vehicleInfo = parse.vehicleInfo;
   out.equipment = parse.equipment;
-  out.mileage = mileageFromBmw(parse);
+  out.mileage = mileageFromBmw(parse, now);
   out.countryTimeline = timelineFromBmw(parse);
   const visitEntries = parse.visits.filter((v) => v.date).map(visitToServiceEntry);
   const visitKeys = new Set(visitEntries.map((e) => visitIdentityKey(e.date, e.odometer)));
@@ -257,7 +262,7 @@ function checkText(text: string, heading: RegExp): string {
   return /^no\s+records\s+found/i.test(value) ? OUTVIN_NO_RECORDS_LV : value.slice(0, 2000);
 }
 
-function extractAutoRecordsDealer(text: string): VendorReportExtract {
+function extractAutoRecordsDealer(text: string, now: Date): VendorReportExtract {
   const out = emptyVendorReportExtract("dealer");
   out.vehicleInfo = parseOutvinVehicleInfoFromAutoRecordsText(text);
   out.equipment = equipmentFromAutoRecords(text);
@@ -269,7 +274,9 @@ function extractAutoRecordsDealer(text: string): VendorReportExtract {
     odometer: r.odometer.replace(/\D/g, ""),
     country: normalizeCountryNameLv(r.country) || r.country,
   }));
-  out.mileage = sortAutoRecordsDescending(rows.filter((r) => r.date && r.odometer));
+  out.mileage = sortAutoRecordsDescending(
+    rows.filter((r) => r.date && r.odometer && !isFutureLvDate(r.date, now)),
+  );
   out.countryTimeline = out.mileage
     .filter((r) => r.country)
     .map((r) => ({ date: r.date, country: r.country }));
@@ -298,9 +305,10 @@ function extractAutoRecordsDealer(text: string): VendorReportExtract {
 }
 
 /** Dīlera PDF teksts → strukturēti dati (BMW portāls vai auto-records.com). */
-export function extractDealerReport(rawText: string): VendorReportExtract {
+export function extractDealerReport(rawText: string, opts?: { now?: Date }): VendorReportExtract {
   const text = sanitizePdfTextForParsing(rawText);
+  const now = opts?.now ?? new Date();
   if (!text.trim()) return emptyVendorReportExtract("dealer");
-  if (looksLikeBmwDealerReport(text)) return extractBmw(text);
-  return extractAutoRecordsDealer(text);
+  if (looksLikeBmwDealerReport(text)) return extractBmw(text, now);
+  return extractAutoRecordsDealer(text, now);
 }

@@ -989,9 +989,10 @@ export function AdminOrdersTable({
     <>
       {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš» (audits 48 h, dīleris 24 h). */}
       {/* V1: viena slaida rinda - rezultāta segmenti kreisi, papildu vadīklas labi. */}
-      <div className="mt-2 hidden items-center gap-2 md:flex">
+      {/* QA 03.12: čipi nekad nesaspiežas (bija «Neapmaks», «Sarka»); ja rindā nepietiek vietas, labās vadīklas pāriet nākamajā rindā. */}
+      <div className="mt-2 hidden flex-wrap items-center gap-2 md:flex">
         {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
-        <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {(["all", ...AUDIT_RESULT_COLORS, "none"] as const).map((c) => {
             const on = colorFilter === c;
             const label = c === "all" ? "Visi" : c === "none" ? "Bez" : AUDIT_RESULT_COLOR_LABEL_LV[c];
@@ -1016,7 +1017,7 @@ export function AdminOrdersTable({
             );
           })}
         </div>
-        {toolbarEnd ? <div className="ml-auto flex min-w-0 shrink items-center gap-1.5 whitespace-nowrap">{toolbarEnd}</div> : null}
+        {toolbarEnd ? <div className="ml-auto flex min-w-0 shrink items-center justify-end gap-1.5 whitespace-nowrap">{toolbarEnd}</div> : null}
       </div>
       {consultationList ? null : (
         <div className="mt-2 hidden md:block">
@@ -1578,7 +1579,8 @@ export function AdminOrdersTable({
                     })()}
                   </td>
                   <td className="max-w-[420px] py-1 pr-4">
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    {/* QA 03.12: žetoni pāriet nākamajā rindā - vārds netiek saīsināts līdz «R..», tabula 1280 px neiziet ārpus rāmja. */}
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                       {isPack ? (
                         <span className="truncate text-[13.5px] text-[#1d1d1f]">{primaryClient}</span>
                       ) : (
