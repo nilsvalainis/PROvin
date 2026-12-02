@@ -395,3 +395,65 @@ describe("PDF pēc saglabātā ceļa, kad dubultmapes apvienotas (Nils 26.11)", 
     await expect(downloadOrderDropboxFile(client, "cs_test_dl5", "/_PROv/a.pdf")).rejects.toThrow();
   });
 });
+
+/** Fake ar `listAll` (Nils 02.12: mape pēc VIN visā /_PROv). */
+function fakeDropboxListed(existing: string[]) {
+  const base = fakeDropbox();
+  let seq = 100;
+  for (const p of existing) base.byId.set(`id:e${++seq}`, p);
+  const client = Object.assign(base.client, {
+    async listAll(dir: string) {
+      const kids = [...base.byId].filter(([, p]) => p.toLowerCase().startsWith(`${dir.toLowerCase()}/`) && !p.slice(dir.length + 1).includes("/"));
+      return { entries: kids.map(([id, p]) => entry("folder", p, id)), cursor: "" };
+    },
+  });
+  return { ...base, client };
+}
+
+describe("viens VIN = viena mape (Nils 02.12)", () => {
+  const VIN = "WVGZZZCRZND003586";
+
+  it("LTAB jau izveidoja veco mapi saknē - pasūtījums to pārņem, otru mapi BUSINESS/ neveido un nepārdēvē", async () => {
+    const dbx = fakeDropboxListed([`/_PROv/VW TOUAREG 2022 ${VIN}`]);
+    h.drafts.set("cs_test_vin1", { workspace: { sourceBlocks: { csdd: { makeModel: "VW TOUAREG", registrationNumber: "OL4587", vin: VIN } } } });
+    const r = await ensureOrderDropboxFolder("cs_test_vin1", { category: "business", createdMs: created, vin: VIN, client: dbx.client });
+    expect(r?.path).toBe(`/_PROv/VW TOUAREG 2022 ${VIN}`);
+    expect(r?.adopted).toBe(true);
+    expect(dbx.calls.create).toBe(0);
+    // Atkārtoti / produkta maiņa: kopīgo mapi nepārvieto.
+    await ensureOrderDropboxFolder("cs_test_vin1", { client: dbx.client });
+    await moveOrderDropboxFolderToCategory("cs_test_vin1", "audits", dbx.client);
+    expect(dbx.calls.move).toBe(0);
+    expect((await readOrderDropboxRecord("cs_test_vin1"))?.path).toBe(`/_PROv/VW TOUAREG 2022 ${VIN}`);
+  });
+
+  it("otrs pasūtījums ar to pašu VIN (dīleris -> audits) raksta pirmā pasūtījuma mapē", async () => {
+    const dbx = fakeDropboxListed([]);
+    h.client = dbx.client;
+    const first = await ensureOrderDropboxFolder("cs_test_vin_d", { category: "dealer", createdMs: created, vin: VIN, client: dbx.client, materialize: true });
+    expect(first?.path).toBe(`/_PROv/DILERA DATI/VOLKSWAGEN_${VIN}_2026-11-23_DILERA DATI`);
+    const second = await ensureOrderDropboxFolder("cs_test_vin_a", { category: "audits", createdMs: created + 86_400_000, vin: VIN, client: dbx.client });
+    expect(second?.path).toBe(first?.path);
+    expect(second?.folderId).toBe(first?.folderId);
+    expect(dbx.calls.create).toBe(1);
+    const saved = await saveFileToOrderFolderOrLegacy("cs_test_vin_a", "LTAB - OL4587.pdf", new Uint8Array([1]), async () => ({ path: "/legacy" }));
+    expect(saved.path).toBe(`${first?.path}/LTAB - OL4587.pdf`);
+  });
+
+  it("paralēli izsaukumi bez ieraksta (LTAB + CSDD vienlaikus) - viena mape", async () => {
+    const dbx = fakeDropboxListed([]);
+    const [a, b] = await Promise.all([
+      ensureOrderDropboxFolder("cs_test_par_a", { category: "audits", createdMs: created, vin: VIN, client: dbx.client }),
+      ensureOrderDropboxFolder("cs_test_par_b", { category: "audits", createdMs: created, vin: VIN, client: dbx.client }),
+    ]);
+    expect(a?.path).toBe(b?.path);
+    expect(dbx.calls.create).toBe(1);
+  });
+
+  it("arhīva mapi (_dubultmapes-arhivs) neizmanto - veido jaunu", async () => {
+    const dbx = fakeDropboxListed([`/_PROv/_dubultmapes-arhivs/Auto ${VIN}`]);
+    const r = await ensureOrderDropboxFolder("cs_test_vin_arh", { category: "audits", createdMs: created, vin: VIN, client: dbx.client });
+    expect(r?.path?.startsWith("/_PROv/AUDITI/")).toBe(true);
+    expect(dbx.calls.create).toBe(1);
+  });
+});
