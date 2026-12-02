@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  adminNotesEditorValue,
+  adminNotesFromEditor,
   adminPaymentStatusLv,
   composeOrderNotes,
   orderNotesTechnicalParts,
@@ -76,5 +78,57 @@ describe("Klienta komentārs bez tehniskajām atzīmēm", () => {
     expect(v.clientText).toContain("Zvaniet pēc 17:00");
     expect(v.clientText).not.toContain("wallet_txn");
     expect(marks(composeOrderNotes(v.technical, v.clientText))).toEqual(marks(html));
+  });
+});
+
+describe("Darba zonas komentāra redaktors (Nils 02.12, B2B maka pasūtījums)", () => {
+  const rkg = buildPartnerOrderNotes({
+    plan: "business",
+    partnerId: "ptr_0123456789abcdef",
+    lotId: "wtx_0123456789",
+    companyName: "RKG GROUP",
+    auditPurpose: "client",
+    extraParts: buildB2bWalletOrderNoteParts({
+      txnId: "wtx_0123456789",
+      product: "business",
+      priceCents: 6999,
+      reportLang: "lv",
+    }),
+  });
+
+  it("redaktorā nav servera atzīmju - lauks tukšs, ja klienta teksta nav", () => {
+    expect(rkg).toContain("partner_company=RKG GROUP");
+    for (const edited of [false, true]) {
+      expect(adminNotesEditorValue(rkg, edited)).toBe("");
+      expect(adminNotesEditorValue(`<p>${rkg}</p>`, edited)).toBe("");
+    }
+  });
+
+  it("klienta teksts redaktorā bez atzīmēm; vienkāršs teksts kļūst par bagātinātu sēklu", () => {
+    const v = adminNotesEditorValue(`${rkg} · Zvaniet pēc 17:00`, false);
+    expect(v).toContain("Zvaniet pēc 17:00");
+    expect(v).not.toMatch(/partner_|wallet_|report_lang|B2B business|RKG GROUP/);
+  });
+
+  it("saglabājot atzīmes paliek priekšā tajā pašā secībā un parseri nolasa to pašu", () => {
+    const before = marks(rkg);
+    const edited = adminNotesFromEditor(rkg, "<p>Pārbaudiet virsbūvi</p>");
+    expect(edited.startsWith(rkg)).toBe(true);
+    expect(marks(edited)).toEqual(before);
+    expect(orderNotesTechnicalParts(edited)).toEqual(orderNotesTechnicalParts(rkg));
+    // Otrā labošana (redaktors jau rāda tikai klienta tekstu) - atzīmes nedublējas.
+    const again = adminNotesFromEditor(edited, "<p>Cits teksts</p>");
+    expect(orderNotesTechnicalParts(again)).toEqual(orderNotesTechnicalParts(rkg));
+    expect(again).not.toContain("Pārbaudiet");
+    expect(marks(again)).toEqual(before);
+    // Notīrīts komentārs -> tieši sākotnējās atzīmes.
+    expect(adminNotesFromEditor(again, "<p><br></p>")).toBe(rkg);
+    expect(adminNotesFromEditor(again, "")).toBe(rkg);
+  });
+
+  it("parastam pasūtījumam uzvedība kā agrāk", () => {
+    expect(adminNotesEditorValue("Rūsa?\nCena 4 500 €", false)).toContain("Rūsa?");
+    expect(adminNotesEditorValue("<p>Labots</p>", true)).toBe("<p>Labots</p>");
+    expect(adminNotesFromEditor("Rūsa?", "<p>Jauns</p>")).toBe("<p>Jauns</p>");
   });
 });
