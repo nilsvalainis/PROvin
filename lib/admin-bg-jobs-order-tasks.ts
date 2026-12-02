@@ -66,6 +66,7 @@ export const AI_FIELD_JOB_FIELDS = [
   "tirgus",
   "listing_photo",
   "listing_seller",
+  "listing_sales",
   "source_comment",
 ] as const;
 export type AiFieldJobField = (typeof AI_FIELD_JOB_FIELDS)[number];
@@ -80,8 +81,21 @@ export const AI_FIELD_LABEL: Record<AiFieldJobField, string> = {
   tirgus: "AI tirgus analīze",
   listing_photo: "AI foto analīze",
   listing_seller: "AI pārdevēja analīze",
+  listing_sales: "AI pārdošanas konteksts",
   source_comment: "AI avota komentārs",
 };
+
+/**
+ * AI «nav datu» kļūdas (BgJobPermanentError teksti): FlashMax ķēdē tāds solis ir «izlaists», nevis kļūda.
+ * `listing_sales` (pārdošanas konteksts) ir tikai FlashMax solis - adminā atsevišķas pogas nav.
+ */
+export const AI_FIELD_EMPTY_DATA_ERRORS = {
+  mileage: "Nav nobraukuma datu.",
+  tirgus: "Nav datu tirgus analīzei.",
+  seller: "Nav pārdevēja datu.",
+  listing: "Nav iekopēta sludinājuma teksta.",
+  source: "Avotā nav datu komentāram.",
+} as const;
 
 /** Darba zonas teksta lauks katram AI laukam. */
 export const AI_FIELD_WORKSPACE_KEY = {
@@ -130,6 +144,8 @@ export type AiFieldJobInput = {
   existingDraftPlain: string;
   operatorNotes: string;
   modelTier: string;
+  /** Komentāra platums (FLASH MAX izvēle; `compact` / `standard` / `wide`). */
+  commentBreadth?: string;
   vin: string;
   listingUrl: string;
   customerName: string;
@@ -347,6 +363,7 @@ export function parseOrderTaskJobInput(
     existingDraftPlain: str(r.existingDraftPlain, 60_000),
     operatorNotes: str(r.operatorNotes, 8000),
     modelTier: str(r.modelTier, 40),
+    ...(str(r.commentBreadth, 20) ? { commentBreadth: str(r.commentBreadth, 20) } : {}),
     vin: str(r.vin, 40),
     listingUrl: str(r.listingUrl, 2000),
     customerName: str(r.customerName, 200),

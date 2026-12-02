@@ -12,7 +12,7 @@ import {
   readTrackedBgJobs,
   untrackBgJobs,
 } from "@/lib/admin-bg-jobs-client";
-import { bgJobBannerLine, bgJobConfirmTexts } from "@/lib/admin-bg-jobs-view";
+import { bgJobBannerLine, bgJobConfirmTexts, bgJobRetryLabel } from "@/lib/admin-bg-jobs-view";
 
 const POLL_MS = 5_000;
 
@@ -89,11 +89,14 @@ export function AdminBgJobsBanner() {
 
   const act = async (job: BgJobView, op: "cancel" | "retry") => {
     let confirmUncertain = false;
-    if (op === "retry" && job.uncertain) {
-      if (!window.confirm(bgJobConfirmTexts(job).retryUncertain)) return;
+    const texts = bgJobConfirmTexts(job);
+    // FlashMax «Turpināt no šī soļa» - vienmēr ar apstiprinājumu (AI tokeni).
+    if (op === "retry" && texts.retry && !window.confirm(texts.retry)) return;
+    if (op === "retry" && job.uncertain && !texts.retry) {
+      if (!window.confirm(texts.retryUncertain)) return;
       confirmUncertain = true;
     }
-    if (op === "cancel" && !window.confirm(bgJobConfirmTexts(job).cancel)) return;
+    if (op === "cancel" && !window.confirm(texts.cancel)) return;
     setBusyId(job.id);
     const r = await bgJobAction({ sessionId: job.sessionId, id: job.id }, op, { confirmUncertain });
     setBusyId(null);
@@ -143,7 +146,7 @@ export function AdminBgJobsBanner() {
                     className="rounded-md border border-rose-300 px-2 py-0.5 text-[12px] text-rose-700"
                     onClick={() => void act(job, "retry")}
                   >
-                    Mēģināt vēlreiz
+                    {bgJobRetryLabel(job)}
                   </button>
                 ) : null}
               </div>

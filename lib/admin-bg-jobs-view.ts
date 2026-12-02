@@ -7,6 +7,7 @@ import {
   type OrderTaskJobType,
 } from "@/lib/admin-bg-jobs-order-tasks";
 import { formatRigaDateTime } from "@/lib/order-client-marks";
+import { FLASHMAX_CHAIN_JOB_TYPE, FLASHMAX_RESUME_CONFIRM, flashMaxBannerLine, flashMaxProgress } from "@/lib/admin-bg-jobs-flashmax";
 
 type BannerJob = Pick<BgJobView, "type" | "status" | "attempts" | "maxAttempts" | "error" | "uncertain" | "result"> & { scope?: string };
 
@@ -53,7 +54,17 @@ function sourceIngestBannerLine(type: SourceIngestJobType, job: BannerJob): { ti
 }
 
 /** Apstiprinājumu teksti paziņojuma pogām (atkārtot pēc «nav zināms» / atcelt). */
-export function bgJobConfirmTexts(job: Pick<BgJobView, "type"> & { scope?: string }): { retryUncertain: string; cancel: string } {
+export function bgJobConfirmTexts(job: Pick<BgJobView, "type"> & { scope?: string; result?: BgJobView["result"] }): {
+  retryUncertain: string;
+  cancel: string;
+  /** Atkārtošana vienmēr ar apstiprinājumu (FlashMax - tērē AI tokenus). */
+  retry?: string;
+} {
+  if (job.type === FLASHMAX_CHAIN_JOB_TYPE) {
+    const p = flashMaxProgress({ result: job.result });
+    const label = p?.steps[Math.min(p.current, Math.max(0, p.total - 1))]?.label ?? "apstāšanās vietas";
+    return { retryUncertain: FLASHMAX_RESUME_CONFIRM(label), retry: FLASHMAX_RESUME_CONFIRM(label), cancel: "Apturēt FlashMax? Pašreizējais solis vēl pabeigsies, nākamie netiks sākti." };
+  }
   if (isOrderTaskJobType(job.type)) {
     const src = orderTaskJobSourceLabel(job.type, job.scope);
     return {
@@ -79,6 +90,7 @@ export function bgJobBannerLine(job: BannerJob): {
   title: string;
   detail: string;
 } {
+  if (job.type === FLASHMAX_CHAIN_JOB_TYPE) return flashMaxBannerLine(job);
   if (isSourceIngestJobType(job.type)) return sourceIngestBannerLine(job.type, job);
   if (isOrderTaskJobType(job.type)) return orderTaskBannerLine(job.type, job);
   const report = job.type === "report_send";
@@ -123,4 +135,9 @@ export function bgSourceJobErrorText(
   if (typeof code === "string" && code) return mapCode(code);
   if (typeof job.result?.draftError === "string" && typeof job.result?.detail === "string") return job.result.detail;
   return null;
+}
+
+/** Kļūdas pogas teksts paziņojumā. */
+export function bgJobRetryLabel(job: Pick<BgJobView, "type">): string {
+  return job.type === FLASHMAX_CHAIN_JOB_TYPE ? "Turpināt no šī soļa" : "Mēģināt vēlreiz";
 }
