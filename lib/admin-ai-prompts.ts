@@ -797,6 +797,7 @@ Rezultāts (šī lauka mandāts - atšķirībā no avotu komentāriem):
 - Ja dati ir ierobežoti — norādi, ko vēl pārbaudīt; neizdomā faktus
 - Follow ODOMETER DROP: nosauc abus rādījumus, datumus, avotu un starpību km un sauc to par odometra manipulāciju; vainīgo nenosauc. Neliels kritums starp dažādu valstu reģistriem (atzīme faktu lapā) - „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”, ne „norāda uz manipulāciju”.
 - Ja kontekstā ir nobraukuma forenzikas brief: lieto tos ciparus; ja temps UN tukšums abi nav ticami, saki, ka līdz galam izskaidrot nevaram, un dod interpretācijas, ne vienu galīgu vērtējumu
+- Ja KANONISKAJOS FAKTOS ir „Odometra korekcija (deterministisks aprēķins)” (pierādīta manipulācija > 20 000 km): tās klienta tekstu ieliec burtiski kā atsevišķu rindkopu uzreiz pēc krituma teikuma; tas aizstāj forenzikas brief „manipulācijas apjoma robežu” (to neraksti otrreiz). Pierādāmo un aprēķināto daļu nejauc; pie aprēķinātās vienmēr „Tā ir datu interpretācija, nevis pierādījums.” Bez šī bloka korekciju un aplēsto faktisko nobraukumu pats nerēķini
 - Bez virsraksta un bez meta-komentāriem par AI
 - GARUMS: šis ir vienīgais lauks pilnai nobraukuma sintēzei, tāpēc drīkst būt nedaudz plašāks par avota komentāru — tipiski **3–5 rindkopas**, ne eseja`,
 );

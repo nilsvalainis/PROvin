@@ -13,6 +13,7 @@ import {
   type CanonicalFacts,
 } from "@/lib/canonical-facts-sheet";
 import { formatForensicsInt } from "@/lib/admin-ai-mileage-forensics";
+import { odometerCorrectionKms } from "@/lib/odometer-correction-estimate";
 import { CSDD_RESTRICTIONS_NOT_CHECKED_LINE } from "@/lib/csdd-registry-signals";
 import { extractCampaignCodes, splitSentences } from "@/lib/unit-facts/check";
 import { compareFactCheckLevel, type FactCheckFlag, type FactCheckLevel } from "@/lib/unit-facts/types";
@@ -893,6 +894,8 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       facts.latestKm,
       ...(facts.mileageKms ?? []),
       ...facts.rollbacks.flatMap((r) => [r.fromKm, r.toKm, r.minDropKm]),
+      // 02.12 (Nils): deterministiskā odometra korekcija (pierādāmā, aprēķinātā, aplēstais faktiskais).
+      ...odometerCorrectionKms(facts.odometerCorrection),
       ...facts.incidents
         .map((r) => Number.parseInt(r.lossAmount.replace(/\s/g, ""), 10))
         .filter((n) => Number.isFinite(n)),
@@ -924,6 +927,8 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       if (isFactCheckExemptSentence(sentence)) continue;
       for (const km of extractComputedDistanceKms(sentence)) {
         if (km <= maxKm + Math.max(1500, maxKm * 0.02)) continue;
+        // 02.12: aplēstais faktiskais nobraukums pēc korekcijas drīkst pārsniegt rādījumus (tas ir aprēķins).
+        if (odometerCorrectionKms(facts.odometerCorrection).some((a) => kmClose(a, km))) continue;
         push({
           id: "computed_km_exceeds_total",
           kind: "contradiction",
