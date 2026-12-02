@@ -7354,7 +7354,9 @@ export function OrderDetailWorkspace({
               iepakojumu, tāpēc soļi paliek pareizā secībā un desktop režģis nemainās. */}
           {/* 27.11 (Nils): soļu pārslēdzējam garantēts platums - ja rindā nepietiek vietas, tas pāriet
               nākamajā rindā, nevis saspiežas līdz punktiem bez nosaukumiem. */}
-          <div className="order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-[34rem] max-md:snap-x max-md:flex-row max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:order-2">
+          {/* QA 03.12: kopš labās ikonu joslas atstarpes (02.12) 1440 px ekrānā soļi palika rindā ar pogām un
+              nosaukumi tika nogriezti («DATU…», «KOPSA»). xl+ garantējam platumu, kurā visi nosaukumi ietilpst. */}
+          <div className="order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-[34rem] xl:min-w-[56rem] max-md:snap-x max-md:flex-row max-md:gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:order-2">
             {([1, 2] as const).map((row) => {
               const cols = row === 1 ? "grid-cols-7" : "grid-cols-8";
               return (

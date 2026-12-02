@@ -37,6 +37,8 @@ const AUCTION_ARCHIVE_IDS: ReadonlySet<string> = new Set([
   "checkcar_vin",
   "plc_auction",
   "carfax_eu",
+  // autoistorija.lt priekšskatījums (sludinājumu portālu vēsture): found 30 d, none 3 d.
+  "autoistorija_lt",
 ]);
 
 const RECALL_IDS: ReadonlySet<string> = new Set([

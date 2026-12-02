@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { fetchMntRelay, isMntRelayConfigured, mntRelayToResult, type MntRelayResponse } from "@/lib/vin-sources/mnt-relay";
+import { emptyVinSourceResult } from "@/lib/vin-sources/types";
+import { parseVinSourceScan } from "@/lib/vin-scan/parse";
+import { vinScanNeedsBrowser } from "@/lib/vin-scan/types";
 
 /** Īsta releja atbilde 2026-10-07 (U5YH6G17GNL050102, saīsināta). */
 const FOUND: MntRelayResponse = {
@@ -157,7 +160,35 @@ describe("fetchMntRelay", () => {
     );
     const out = await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV });
     expect(out.kind).toBe("unavailable");
-    if (out.kind === "unavailable") expect(out.reason).toMatch(/captcha_rejected/);
+    if (out.kind === "unavailable") expect(out.reason).toMatch(/reCAPTCHA.*noraidīja.*atver pārlūkā/);
+    spy.mockRestore();
+  });
+
+  it("02.12: releja pārlūka noildze un avārija ir latviski un ved uz pārlūku, nevis angļu kļūda", async () => {
+    for (const [error, re] of [
+      ["no AJAX response from mnt.ee (timeout)", /neatbildēja laikā.*atver pārlūkā/],
+      ["browser has been closed", /avarēja.*atver pārlūkā/],
+    ] as const) {
+      const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ ok: false, vin: "X", status: "error", error, data: null }), { status: 502 }),
+      );
+      const out = await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV });
+      expect(out.kind).toBe("unavailable");
+      if (out.kind === "unavailable") {
+        expect(out.reason).toMatch(re);
+        expect(out.reason).not.toMatch(/AJAX|rejected the/);
+        expect(vinScanNeedsBrowser("unknown", parseVinSourceScan(emptyVinSourceResult("mnt_ee", "X", out.reason)).summary)).toBe(true);
+      }
+      spy.mockRestore();
+    }
+  });
+
+  it("neatpazīta releja kļūda paliek kļūda (nav «atver pārlūkā»)", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ok: false, vin: "X", status: "unknown", error: "unrecognised mnt.ee response", data: null }), { status: 502 }),
+    );
+    const out = await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV });
+    if (out.kind === "unavailable") expect(vinScanNeedsBrowser("unknown", out.reason)).toBe(false);
     spy.mockRestore();
   });
 
