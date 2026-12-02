@@ -111,7 +111,7 @@ import {
   normalizeListingAnalysisPhotoGroups,
   syncListingAnalysisPhotoGroupsAndFlat,
 } from "@/lib/listing-analysis-photo-types";
-import type { ListingAnalysisPhotoGroup, ListingAnalysisPhotoMeta } from "@/lib/listing-analysis-photo-types";
+import type { ListingAnalysisPhotoGroup, ListingAnalysisPhotoMeta, ListingCoverPhotoMeta } from "@/lib/listing-analysis-photo-types";
 import {
   flattenSourceBlockPhotoGroups,
   LISTING_HISTORY_MAX_PHOTOS,
@@ -1201,7 +1201,7 @@ export type ListingAnalysisBlockState = {
    * PDF augšas bilde uzreiz zem baneriem.
    * `null` nozīmē, ka operators to noņēma (merge nedrīkst atjaunot veco).
    */
-  coverPhoto?: ListingAnalysisPhotoMeta | null;
+  coverPhoto?: ListingCoverPhotoMeta | null;
   /** Papildus pārdevēja / uzņēmuma nosaukums — admin + AI meklēšanai; nav PDF. */
   extraSellerName: string;
   /** Iekopēts neapstrādāts sludinājuma teksts — tikai adminā, nav PDF. */

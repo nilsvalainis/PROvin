@@ -12,6 +12,7 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import type { CcVinBlockState } from "@/lib/cc-vin-report";
 import { CC_VIN_PDF_SOURCE_LABEL, ccVinSaleRowHasData } from "@/lib/cc-vin-report";
+import { manualCoverPdfKind } from "@/lib/listing-cover-photo";
 import { PDF_DEALER_LOGO_DATA_URI } from "@/lib/pdf-source-brand-logo-data";
 import { pdfDealerBrandFileKey, pdfDealerBrandFileKeyFromVin } from "@/lib/pdf-source-brand-logos";
 import { PDF_SOURCE_LOGO_SVG, type PdfSourceLogoKey } from "@/lib/pdf-source-logo-svgs";
@@ -522,13 +523,13 @@ function listingPortal(listingUrl: string | null | undefined): string {
 }
 
 /**
- * Foto prioritāte (Nils 24.11): 1) jaunākās izsoles pirmā bilde (TheCarApi / izsoļu arhīvs);
+ * Foto prioritāte (Nils 24.11): 0) ar «Titulbilde» pogu izvēlētā (Nils 02.12); 1) jaunākās izsoles pirmā bilde (TheCarApi / izsoļu arhīvs);
  * 2) sludinājuma analīzes foto; 3) sludinājuma vēstures titulbilde; citādi nav.
  */
 export function resolvePdfTopPhoto(args: {
   ccVinBlock?: CcVinBlockState | null;
   ccVinPhotoDataUrls?: Map<string, string>;
-  listingAnalysis?: { coverPhoto?: { id: string } | null; photos?: { id: string }[] | null } | null;
+  listingAnalysis?: { coverPhoto?: { id: string; from?: string; manual?: boolean } | null; photos?: { id: string }[] | null } | null;
   listingAnalysisPhotoDataUrls?: Map<string, string>;
   tirgusForm?: { photoGroups?: PhotoGroupLike[] | null } | null;
   sourceBlockPhotoDataUrls?: Map<string, string>;
@@ -538,6 +539,13 @@ export function resolvePdfTopPhoto(args: {
     const src = id ? (m?.get(id) ?? "") : "";
     return src.startsWith("data:image/") ? src : "";
   };
+
+  // 0) Nila ar «Titulbilde» pogu izvēlētā bilde (Nils 02.12) - vienmēr pirmā.
+  const manualCover = args.listingAnalysis?.coverPhoto;
+  if (manualCover?.manual) {
+    const src = img(args.listingAnalysisPhotoDataUrls, manualCover.id?.trim());
+    if (src) return { src, kind: manualCoverPdfKind(manualCover.from), where: "", date: "", listingCoverId: manualCover.id.trim() };
+  }
 
   const cc = args.ccVinBlock;
   if (cc) {
