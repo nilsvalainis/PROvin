@@ -108,7 +108,7 @@ Maksājums (${amount}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt a
 
 Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.
 
-Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.
+Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.
 
 Pasūtīt: https://provin.lv
 

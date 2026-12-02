@@ -100,7 +100,7 @@
     "listingPlaceholder": "Sludinājuma saite (ss.lv, mobile.de, ...)",
     "listingSubmit": "Iesūtīt",
     "listingInvalid": "Ielīmē pilnu sludinājuma saiti, piemēram, https://www.ss.lv/...",
-    "lockedItems": "Nobraukuma vēsture|Negadījumi un bojājumi|Izsoļu foto|Servisa vēsture pie dīlera|Apdrošinātāju dati",
+    "lockedItems": "Nobraukuma vēsture|Bojājumu vēsture|Izsoļu foto|Servisa vēsture pie dīlera|Apdrošinātāju dati",
     "vinSourceLine": "Avoti: VIN koda struktūra (ISO 3779), ražotāja modeļu kodi. Dati ir informatīvi.",
     "newCheck": "Cits auto",
     "lockedOverlayBody": "Šim auto atvērsim PROVIN auditā - 24-72 h, ar konsultāciju.",

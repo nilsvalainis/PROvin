@@ -431,7 +431,7 @@ export const MESSAGE_TEMPLATE_DEFS: MessageTemplateDef[] = [
       "Papildu apmaksa: {{papildus_cena}}",
       "Kopā: {{kopa}}",
       "",
-      "Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: negadījumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.",
+      "Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: bojājumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.",
       "",
       "Apmaksāt: {{maksajuma_saite}}",
       "",

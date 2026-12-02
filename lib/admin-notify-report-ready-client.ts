@@ -2,6 +2,7 @@
 
 import { uploadNotifyPortfolioBlobs } from "@/lib/admin-notify-upload-portfolio-client";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
+import type { AuditSendPdfKind } from "@/lib/audits-send-message";
 
 export async function isNotifyBlobUploadEnabled(): Promise<boolean> {
   const res = await fetch("/api/admin/notify-blob-upload", { credentials: "include" });
@@ -65,8 +66,8 @@ export async function postNotifyReportReadyViaBlob(input: {
   customText?: string;
   /** Dīlera «Sūtīt klientam»: serveris ieraksta sūtījumu klienta saziņas žurnālā. */
   dealerSend?: { situation: string; offer: boolean; review: boolean };
-  /** AUDITS «Sūtīt atskaiti» (jaunā forma): situācija, B2B diskrēts, konsultācijas bloks; serveris ieraksta žurnālā. */
-  auditSend?: { situation: "ready" | "fixed"; b2b: boolean; consult: boolean };
+  /** AUDITS «Sūtīt atskaiti» (jaunā forma): situācija, B2B diskrēts, konsultācijas bloks, PDF veids; serveris ieraksta žurnālā. */
+  auditSend?: { situation: "ready" | "fixed"; b2b: boolean; consult: boolean; kind?: AuditSendPdfKind };
 }): Promise<{ res: Response; rawText: string; data: Record<string, unknown> }> {
   const files: { blob: Blob; filename: string; mime: string }[] = [];
   for (const u of input.uploads) {

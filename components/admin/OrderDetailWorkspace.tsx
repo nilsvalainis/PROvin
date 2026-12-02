@@ -6530,6 +6530,7 @@ export function OrderDetailWorkspace({
             .filter(Boolean)
             .join(" · ")}
           b2b={auditSendB2b}
+          defaultKind={sendReportDefaultKind}
           recipientRole={auditSendRecipientRole}
           customerEmail={(payload.customerEmail ?? "").trim()}
           customerPhoneDigits={whatsappPhoneDigits ?? null}
@@ -6545,7 +6546,7 @@ export function OrderDetailWorkspace({
           onLangPersist={partnerReportLang ? undefined : (l) => setClientLang(l)}
           attachments={portfolio.map((p) => ({ id: p.id, name: p.name, size: p.size, mime: p.mime }))}
           criticalIssues={criticalIssues}
-          prepare={(lang) => prepareSendReportPdf(sendReportDefaultKind, lang)}
+          prepare={(kind, lang) => prepareSendReportPdf(kind, lang)}
           send={async (input) =>
             sendPreparedReport({
               prepared: input.prepared,
@@ -6564,12 +6565,12 @@ export function OrderDetailWorkspace({
           setComplete={async (complete) => {
             if (!(await postAdminAuditComplete(payload.sessionId, complete))) throw new Error("complete_failed");
           }}
-          recordWhatsapp={async ({ situation, lang, b2b, review }) => {
+          recordWhatsapp={async ({ situation, lang, b2b, review, kind, pdf }) => {
             await fetch("/api/admin/order-client-marks", {
               method: "POST",
               credentials: "include",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "audit_send", sessionId: payload.sessionId, channel: "whatsapp", situation, lang, b2b, review }),
+              body: JSON.stringify({ action: "audit_send", sessionId: payload.sessionId, channel: "whatsapp", situation, lang, b2b, review, kind, pdf }),
             }).catch(() => null);
           }}
           onOpenOldForm={() => {
@@ -7928,7 +7929,7 @@ export function OrderDetailWorkspace({
                   apiBasePath="/api/admin/incident-photo"
                   maxPhotos={INCIDENT_MAX_PHOTOS}
                   emptyGroup={emptyIncidentPhotoGroup}
-                  sectionTitle="Negadījuma fotogrāfijas"
+                  sectionTitle="Bojājumu fotogrāfijas"
                   headerActions={
                     <AdminPdfIncludeToggle
                       checked={pdfVisibility.incidentPhotos}

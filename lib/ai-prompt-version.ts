@@ -252,5 +252,8 @@
  *   «Zviedrija, Somija…»); noliegumi («Latvijā nav reģistrēts») nav pierādījums. Neliels kritums starp dažādu
  *   valstu reģistriem - «iespējama odometra korekcija vai datu neatbilstība; jāpārbauda». FLASH MAX noslēguma
  *   pārbaude redz visus avotus un neievieš jaunus faktus.
+ * - 2026-12-02.0 - «Negadījumu vēsture» -> «Bojājumu vēsture» (ieraksts var būt arī tāme / aprēķins, ne avārija;
+ *   «negadījums» tikai, ja avots tā fiksē). «3. Kopsavilkums» noslēguma teikums: 5 scenāriji pēc faktu lapas
+ *   (lib/report-closing-sentence.ts), tikai konstatētais, bez verdikta; teikumu pievieno kods.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-01.0";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-02.0";

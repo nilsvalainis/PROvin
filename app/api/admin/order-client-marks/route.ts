@@ -167,8 +167,14 @@ export async function POST(req: Request) {
       ? (body.lang as ClientReportLang)
       : "lv";
     const rec = auditSendRecordFromInput(
-      { situation: body.situation, consult: body.consult },
-      { channel, atIso: nowIso, lang, b2b: body.b2b === true },
+      { situation: body.situation, consult: body.consult, kind: body.kind },
+      {
+        channel,
+        atIso: nowIso,
+        lang,
+        b2b: body.b2b === true,
+        ...(typeof body.pdf === "string" && body.pdf.trim() ? { pdf: body.pdf } : {}),
+      },
     );
     // Google atsauksmes lūgums (Nils 28.11, kā e-pasta ceļā): ķeksis -> rindā (cron vēlreiz pārbauda B2B, demo,
     // atmaksu, «Nelūgt»); noņemts -> «Nelūgt». Vecie pieprasījumi bez `review` - tikai žurnāls (kā līdz šim).

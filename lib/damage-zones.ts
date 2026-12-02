@@ -59,12 +59,12 @@ const AUTODNA_PAGE_FOOTER_SRC = String.raw`P[āa]rbaudiet\s+zi[ņn]ojuma|QR[\s-]
 
 /** PDF kājene, CarVertical «līdzīgs ieraksts», mūsu kopsavilkuma virsraksts — nav bojājumu grupa. */
 const DAMAGE_META_CUT_RE = new RegExp(
-  String.raw`${AUTODNA_PAGE_FOOTER_SRC}|VIN\s*numurs|Ģenerē[sš]anas\s+datums|Derīguma\s+termiņ|"?Boj[āa]jumu"?\s+sadaļas\s+skaidrojums|carVertical|\d+\s+līdzīg[sz]\s+ierakst|līdzīg[sz]\s+ierakst|NEGADĪJUMU\s+VĒSTUR|Fiks[eē]tie\s+incidenti|datu\s+saskaņotība`,
+  String.raw`${AUTODNA_PAGE_FOOTER_SRC}|VIN\s*numurs|Ģenerē[sš]anas\s+datums|Derīguma\s+termiņ|"?Boj[āa]jumu"?\s+sadaļas\s+skaidrojums|carVertical|\d+\s+līdzīg[sz]\s+ierakst|līdzīg[sz]\s+ierakst|(?:NEGADĪJUMU\s+VĒSTUR|BOJĀJUMU\s+VĒSTURES\s+KOPSAVILKUM)|Fiks[eē]tie\s+incidenti|datu\s+saskaņotība`,
   "i",
 );
 
 const DAMAGE_GROUP_STOP_RE = new RegExp(
-  String.raw`Boj[āa]jumu\s+zona|Boj[āa]t[āa]s\s+deta[ļl]as|Valsts|Summa|Rezult[āa]ts|Aptuven|VIN\s*numurs|Ģenerē[sš]anas|līdzīg[sz]\s+ierakst|NEGADĪJUMU\s+VĒSTUR|Fiks[eē]tie\s+incidenti|${AUTODNA_PAGE_FOOTER_SRC}|\d{1,2}\.\d{4}|$`,
+  String.raw`Boj[āa]jumu\s+zona|Boj[āa]t[āa]s\s+deta[ļl]as|Valsts|Summa|Rezult[āa]ts|Aptuven|VIN\s*numurs|Ģenerē[sš]anas|līdzīg[sz]\s+ierakst|(?:NEGADĪJUMU\s+VĒSTUR|BOJĀJUMU\s+VĒSTURES\s+KOPSAVILKUM)|Fiks[eē]tie\s+incidenti|${AUTODNA_PAGE_FOOTER_SRC}|\d{1,2}\.\d{4}|$`,
   "i",
 );
 

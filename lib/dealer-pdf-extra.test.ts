@@ -113,7 +113,7 @@ describe("dīlera PDF EXTRA", () => {
     expect(extra).not.toContain("LTAB teksts");
     expect(extra).not.toContain('class="pdf-csdd');
     expect(extra).not.toContain("NOBRAUKUMA VĒSTURE");
-    expect(extra).not.toContain("NEGADĪJUMU VĒSTURE");
+    expect(extra).not.toContain("BOJĀJUMU VĒSTURE");
     // Kājene paliek dīlera
     expect(html).not.toContain("PROVIN_BUSINESS");
   });
@@ -300,14 +300,14 @@ describe("priekšskats", () => {
     const all = buildReportPreviewDocumentHtml(p, "all");
     expect(body(all)).not.toContain("pdf-preview-empty");
     expect(all).toContain("NOBRAUKUMA VĒSTURE");
-    expect(all).toContain("NEGADĪJUMU VĒSTURE");
+    expect(all).toContain("BOJĀJUMU VĒSTURE");
     expect(all).toContain("WBAJL71000BX48215");
     const mileage = buildReportPreviewDocumentHtml(p, "mileage");
     // CSDD, dīleris un visi avoti vienā tabulā.
     for (const km of ["143", "47", "99", "98", "120"]) expect(body(mileage)).toMatch(new RegExp(`${km}[\\s\u00a0 ]?\\d{3}`));
-    expect(mileage).not.toContain("NEGADĪJUMU VĒSTURE");
+    expect(mileage).not.toContain("BOJĀJUMU VĒSTURE");
     const inc = buildReportPreviewDocumentHtml(p, "incidents");
-    expect(inc).toContain("NEGADĪJUMU VĒSTURE");
+    expect(inc).toContain("BOJĀJUMU VĒSTURE");
     expect(inc).not.toContain("NOBRAUKUMA VĒSTURE");
     expect(body(inc)).toContain("02.08.2023");
   });

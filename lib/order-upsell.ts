@@ -514,7 +514,7 @@ export function buildUpsellDraft(
     `Papildu apmaksa: ${charge}`,
     `Kopā: ${total}`,
     "",
-    "Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: negadījumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.",
+    "Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: bojājumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.",
     "",
     pay,
     "",

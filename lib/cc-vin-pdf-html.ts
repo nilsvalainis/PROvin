@@ -192,7 +192,7 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
     if (facts) parts.push(facts);
   }
 
-  // Bojājumi ar summu jau parādās vienotajā „NEGADĪJUMU VĒSTURE” tabulā (unified-incidents.ts) -
+  // Bojājumi ar summu jau parādās vienotajā „BOJĀJUMU VĒSTURE” tabulā (unified-incidents.ts) -
   // šeit paliek tikai tie, kam nav summas, lai tas pats ieraksts nedublējas divās PDF vietās.
   const damages = (b.damages ?? []).filter((r) => ccVinDamageRowHasData(r) && !r.amount.trim());
   if (damages.length > 0) {
