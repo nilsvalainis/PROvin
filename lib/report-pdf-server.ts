@@ -3,7 +3,9 @@ import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Browser } from "playwright-core";
-import { REPORT_INTER_SUBSETS, embedReportInterFonts, reportInterFontFaceCss } from "@/lib/report-pdf-fonts";
+import { REPORT_INTER_STATIC_FACES, embedReportInterFonts, reportInterFontFaceCss } from "@/lib/report-pdf-fonts";
+import { downscaleReportPdfDataUriImages } from "@/lib/report-pdf-image-downscale";
+import { REPORT_PDF_FLATTEN_SHADOWS_SCRIPT } from "@/lib/report-pdf-print-flatten";
 import { createBoundedSerialGate, runWithFreshBrowserRetry } from "@/lib/report-pdf-render-retry";
 
 /**
@@ -46,12 +48,16 @@ const runRenderExclusive = createBoundedSerialGate();
 
 let interCss: Promise<string> | null = null;
 
-/** Inter no `public/fonts/report-inter` (iekļauts funkcijā ar outputFileTracingIncludes). */
+/**
+ * Inter no `public/fonts/report-inter/static` (iekļauts funkcijā ar outputFileTracingIncludes).
+ * Statiskie svari, nevis mainīgais fonts: citādi PDF iznāk ar 100+ Type3 fontiem, kas printerī ir ļoti lēni (02.12).
+ */
 function loadInterFontFaceCss(): Promise<string> {
   interCss ??= Promise.all(
-    REPORT_INTER_SUBSETS.map(async (s) => ({
+    REPORT_INTER_STATIC_FACES.map(async (s) => ({
       base64: (await fs.readFile(path.join(process.cwd(), "public", "fonts", "report-inter", s.file))).toString("base64"),
       unicodeRange: s.unicodeRange,
+      weight: s.weight,
     })),
   )
     .then(reportInterFontFaceCss)
@@ -84,7 +90,9 @@ export function withReportPdfRenderCsp(html: string): string {
 
 export async function renderReportHtmlToPdf(html: string): Promise<ReportPdfRenderResult> {
   const started = Date.now();
-  const doc = withReportPdfRenderCsp(embedReportInterFonts(html, await loadInterFontFaceCss()));
+  // Foto > 1600 px garākajā malā samazina (drukai pietiek; lieli rastri bremzē printeri).
+  const { html: lighterHtml } = await downscaleReportPdfDataUriImages(html);
+  const doc = withReportPdfRenderCsp(embedReportInterFonts(lighterHtml, await loadInterFontFaceCss()));
   return runRenderExclusive(
     () =>
       runWithFreshBrowserRetry((browser) => renderInBrowser(browser, doc, started), {
@@ -115,6 +123,9 @@ async function renderInBrowser(browser: Browser, html: string, started: number):
     // Fonts patiešām Inter (ne rezerves Open Sans): `document.fonts.load` izdodas arī bez fonta.
     const interLoaded = await page.evaluate(() => document.fonts.check("400 12px Inter") && document.fonts.check("700 12px Inter"));
     await page.emulateMedia({ media: "print" });
+    // Izpludinātās ēnas -> nekas (citādi lapas izmēra rastra maskas katrā lapā; sk. report-pdf-print-flatten.ts).
+    await page.evaluate(REPORT_PDF_FLATTEN_SHADOWS_SCRIPT);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     return { pdf: new Uint8Array(pdf), ms: Date.now() - started, fontsReady: fontsReady && interLoaded };
   } finally {
