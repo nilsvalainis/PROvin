@@ -104,6 +104,7 @@ export function hasMileageMismatchSignal(issues: DealerSignalsDetectInput["sourc
   return (issues ?? []).some(
     (i) =>
       (i.kind === "dealer_registry_mileage" && i.severity !== "info") ||
+      (i.kind === "registry_foreign_mileage" && i.severity !== "info") ||
       (i.kind === "mileage_drop" && i.severity === "critical"),
   );
 }

@@ -72,6 +72,7 @@ export type SourceIssueKind =
   | "mileage_drop"
   | "mileage_same_day"
   | "dealer_registry_mileage"
+  | "registry_foreign_mileage"
   | "future_date"
   | "country"
   | "first_registration"
@@ -640,6 +641,72 @@ function checkDealerVsRegistryMileage(rows: UnifiedMileageRow[], out: SourceIssu
     values: [
       { source: top.row.sourceLabel || "Oficiālā dīlera dati", value: `${fmtKm(top.km)} (${top.row.date})` },
       { source: regLabel, value: `${fmtKm(reg.km)} (${reg.row.date})` },
+    ],
+  });
+}
+
+/* ---------- 2a2. CSDD TA pret agrāku ārvalstu rādījumu (02.12, Subaru JF2SJ...) ---------- */
+
+const KM_PER_MILE = 1.609344;
+
+function isCsddMileageRow(r: UnifiedMileageRow): boolean {
+  return /^csdd\b/i.test((r.sourceLabel ?? "").trim());
+}
+
+/**
+ * CSDD (TA) rādījums mazāks par AGRĀKU ārvalstu avota rādījumu (CARFAX EU / ASV, AutoDNA, CarVertical,
+ * citu valstu reģistri). Vispārīgajā avotu kritumā (2) ASV / UK rinda to pazemina līdz «info» (iespējamas
+ * jūdzes), bet CARFAX ASV jūdzes jau ir pārrēķinātas km (`unit`), tāpēc šeit tas ir fakts - sarkans.
+ * Ja LV odometrs varētu rādīt jūdzes (ASV auto bez mērinstrumentu maiņas), to pasaka virsrakstā, smagumu nemaina.
+ * Dīlera rindas pārbauda 2a (`dealer_registry_mileage`) - tā pati CSDD rinda otrreiz netiek ziņota.
+ */
+function checkRegistryVsForeignMileage(rows: UnifiedMileageRow[], out: SourceIssue[], opts: { nowMs: number }): void {
+  type P = { row: UnifiedMileageRow; km: number; t: number };
+  const usable = (r: UnifiedMileageRow): P | null => {
+    const km = parseOdometerKm(r.odometer);
+    if (km == null || km <= 0 || !(r.sortableTime > 0)) return null;
+    if (isSentinelOdometerKm(km) || isInvalidMileageDate(r.date)) return null;
+    if (r.sortableTime > opts.nowMs + DAY_MS) return null;
+    return { row: r, km, t: r.sortableTime };
+  };
+  const csdd = rows.filter(isCsddMileageRow).map(usable).filter((p): p is P => p != null);
+  if (csdd.length === 0) return;
+  const foreign = rows
+    .filter((r) => !isCsddMileageRow(r) && !r.documentValue && !r.countryUnverified && !r.countryInferred)
+    .filter((r) => !DEALER_LABEL_RE.test(r.sourceLabel ?? "") && !LOW_TRUST_LABEL_RE.test(r.sourceLabel ?? ""))
+    .filter((r) => {
+      const c = iso2(r.country);
+      return Boolean(c) && c !== "LV";
+    })
+    .map(usable)
+    .filter((p): p is P => p != null && mileageRowTrust(p.row, p.km) !== 4);
+  if (foreign.length === 0) return;
+  let hit: { reg: P; top: P; drop: number } | null = null;
+  for (const reg of csdd) {
+    for (const f of foreign) {
+      const gap = f.row.datePrecision === "month" ? 62 * DAY_MS : 31 * DAY_MS;
+      if (reg.t - f.t < gap) continue;
+      const drop = f.km - reg.km;
+      if (drop < Math.max(CROSS_SOURCE_DROP_MIN_KM, f.km * CROSS_SOURCE_DROP_RATIO)) continue;
+      if (!hit || drop > hit.drop) hit = { reg, top: f, drop };
+    }
+  }
+  if (!hit) return;
+  const { reg, top, drop } = hit;
+  if (out.some((i) => i.kind === "dealer_registry_mileage" && i.id.endsWith(`_${reg.row.date}`))) return;
+  const regAsMilesKm = Math.round(reg.km * KM_PER_MILE);
+  const milesHint = regAsMilesKm >= top.km ? ` (ja LV odometrs rāda jūdzes, tas būtu ~${fmtKm(regAsMilesKm)} - jāpārbauda mērvienība)` : "";
+  const topSource = top.row.sourceLabel.trim() || "ārvalstu avots";
+  const topCountry = countryLv(iso2(top.row.country));
+  const fromMiles = top.row.unit === "mi" || /jūdz|\bmi\b/i.test(top.row.sourceLabel);
+  push(out, {
+    id: `registry_foreign_mileage_${top.row.date}_${reg.row.date}`,
+    kind: "registry_foreign_mileage",
+    severity: "critical",
+    title: `Nobraukuma pretruna: CSDD ${fmtKm(reg.km)} (${reg.row.date}) mazāk nekā agrāk ${topCountry} ${fmtKm(top.km)} (${top.row.date}, ${topSource}), −${fmtKm(drop)}${milesHint}`,
+    values: [
+      { source: `${topSource}${topCountry ? ` (${topCountry})` : ""}`, value: `${fmtKm(top.km)} (${top.row.date})${fromMiles ? " - pārrēķināts no jūdzēm" : ""}` },
+      { source: reg.row.sourceLabel || "CSDD", value: `${fmtKm(reg.km)} (${reg.row.date})` },
     ],
   });
 }
@@ -1556,6 +1623,7 @@ export function checkSourceConsistency(input: SourceConsistencyInput): SourceIss
     () => checkForeignOwnerCounts(blocks, out),
     () => checkMileage(mileageRows(blocks, input.listingUrl), out, { vin: input.vin, nowMs }),
     () => checkDealerVsRegistryMileage(mileageRows(blocks, input.listingUrl), out, { vin: input.vin, nowMs }),
+    () => checkRegistryVsForeignMileage(mileageRows(blocks, input.listingUrl), out, { nowMs }),
     () => checkFutureDates(blocks, nowMs, input.listingUrl, out),
     () => checkCountry(blocks, lots, out),
     () => checkFirstRegistration(blocks, lots, out),
