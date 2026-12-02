@@ -11,6 +11,7 @@ import {
   auctionTextTranslateUserPrompt,
   parseAuctionTextTranslateItems,
 } from "@/lib/auction-text-translate-prompt";
+import { acceptAuctionTextTranslation } from "@/lib/auction-text-translations";
 
 /**
  * Izsoļu aprakstu / stāvokļa piezīmju / aprīkojuma nosaukumu AI tulkojums (AUTO1, Openlane, BCA, Autobid …).
@@ -22,8 +23,8 @@ import {
  */
 
 const TRANSLATE_MAX = 40;
-/** EN/RU/DE PDF: izsaukumu griesti vienam pieprasījumam (40 rindas katrā). */
-const TRANSLATE_BATCHES_FOREIGN = 3;
+/** Izsaukumu griesti vienam pieprasījumam (40 rindas katrā) - visām valodām, arī LV (citādi PDF pa pusei oriģinālvalodā). */
+const TRANSLATE_BATCHES = 3;
 
 type Generate = (args: { userPrompt: string; systemInstruction: string; modelTier: AiAdminModelTier }) => Promise<string>;
 
@@ -62,10 +63,14 @@ async function translateBatch(
     try {
       const items = parseAuctionTextTranslateItems(await generate({ userPrompt, systemInstruction, modelTier }), unique.length);
       if (!items) continue;
+      let rejected = 0;
       unique.forEach((t, i) => {
-        const v = items[i]!.replace(/[–—]/g, "-").trim();
-        if (v) out.set(t, v.slice(0, 2400));
+        // Pārāk garš / pazudis skaitlis -> atmet (oriģināls); remonta EUR summas izņem; nedalāmās atstarpes skaitļos.
+        const v = acceptAuctionTextTranslation(t, items[i]!);
+        if (v) out.set(t, v);
+        else if (items[i]!.trim()) rejected += 1;
       });
+      if (rejected > 0) console.warn("[auction-text-translate] tulkojumi atmesti (garums / skaitļi)", { rejected, of: unique.length });
       return { map: out, model: TIER_LABEL[modelTier] };
     } catch (e) {
       console.warn("[auction-text-translate] tulkojums neizdevās", modelTier, e instanceof Error ? e.message.slice(0, 120) : "error");
@@ -86,10 +91,7 @@ export async function translateAuctionArchiveTextsWithModel(
   tiers: readonly AiAdminModelTier[] = auctionTextTranslateTiers(),
 ): Promise<{ map: Map<string, string>; model: string }> {
   const out = new Map<string, string>();
-  const all = [...new Set(texts.map((t) => t.trim()).filter(Boolean))].slice(
-    0,
-    lang === "lv" ? TRANSLATE_MAX : TRANSLATE_MAX * TRANSLATE_BATCHES_FOREIGN,
-  );
+  const all = [...new Set(texts.map((t) => t.trim()).filter(Boolean))].slice(0, TRANSLATE_MAX * TRANSLATE_BATCHES);
   const batches: string[][] = [];
   for (let i = 0; i < all.length; i += TRANSLATE_MAX) batches.push(all.slice(i, i + TRANSLATE_MAX));
   const parts = await Promise.all(batches.map((b) => translateBatch(b, lang, tiers, generate)));

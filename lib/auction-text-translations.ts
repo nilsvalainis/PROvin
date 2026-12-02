@@ -44,9 +44,71 @@ export function auctionTextTranslationKey(lang: ClientReportLang, source: string
   return `${lang}\u0000${source.replace(/\s+/g, " ").trim()}`;
 }
 
-/** Tulkojuma tīrīšana: garās domuzīmes -> «-», bez liekām atstarpēm malās. */
+/**
+ * Nedalāmā atstarpe (U+00A0) starp tūkstošu grupām un pirms mērvienības - «142 300 km» PDF nepārlūzt divās rindās.
+ * Idempotenta; skaitļa vērtību nemaina.
+ */
+export function nbspAuctionNumbers(text: string): string {
+  return text
+    .replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0")
+    .replace(/(\d) (?=(?:km\/h|km|mm|cm|µm|kW|ZS|Nm|EUR|€|%)(?![\p{L}\d]))/gu, "$1\u00a0");
+}
+
+/** Tulkojuma tīrīšana: garās domuzīmes -> «-», bez liekām atstarpēm malās, skaitļi ar nedalāmo atstarpi. */
 export function cleanAuctionTextTranslation(text: string): string {
-  return text.replace(/[–—]/g, "-").trim().slice(0, AUCTION_TEXT_TRANSLATION_MAX_LEN);
+  return nbspAuctionNumbers(text.replace(/[–—]/g, "-").trim().slice(0, AUCTION_TEXT_TRANSLATION_MAX_LEN));
+}
+
+/** Naudas summa: «1.200 EUR», «€ 1 200», «ca. 850,- Euro», «1 200 eiro». */
+const MONEY_NUM_SRC = String.raw`(?:\d{1,3}(?:[  .']\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)`;
+const MONEY_AMOUNT_SRC = String.raw`(?:(?:€|EUR)\s?${MONEY_NUM_SRC}|${MONEY_NUM_SRC}(?:,-)?\s?(?:€|(?:EUR|eiro|euro|евро)(?![\p{L}])))`;
+const MONEY_LEAD_SRC = String.raw`(?:\s*[:\-]|\s+(?:ir|ap|apm\.|aptuveni|ca\.|līdz|virs|vismaz|about|approx\.|circa|etwa|rund|около|примерно))*\s*`;
+/** Remonts / tāme / rezerves daļas (LV, EN, DE, RU - PDF mērķvalodas). */
+const REPAIR_CONTEXT_RE =
+  /remont|tām[eiēu]|rezerves\s+daļ|labošan|repair|estimate|spare\s+part|reparatur|kostenvoranschlag|instandsetzung|ersatzteil|ремонт|смет|запчаст/i;
+
+/**
+ * CLAUDE.md 4.2: rezerves daļu un remontu EUR summas atskaitēs neraksta. Pārdevēja tekstā («Reparaturkosten ca. 1.200 EUR»)
+ * fakts paliek, summa - nē. Summu izņem tikai tad, ja tuvumā (80 zīmes pirms / 40 pēc) ir remonta / tāmes vārds.
+ */
+export function stripAuctionRepairCostAmounts(text: string): string {
+  const re = new RegExp(MONEY_LEAD_SRC + MONEY_AMOUNT_SRC, "giu");
+  let changed = false;
+  const out = text.replace(re, (m: string, offset: number) => {
+    const around = text.slice(Math.max(0, offset - 80), offset) + " " + text.slice(offset + m.length, offset + m.length + 40);
+    if (!REPAIR_CONTEXT_RE.test(around)) return m;
+    changed = true;
+    return "";
+  });
+  if (!changed) return text;
+  return out
+    .replace(/\(\s*\)/g, "")
+    .replace(/[ \u00a0]{2,}/g, " ")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .replace(/([,;:])(?=[.!?])/g, "")
+    .trim();
+}
+
+/**
+ * Skaitļu pārbaude: katram avota skaitlim (>= 2 cipari; naudas summas neskaita - remonta EUR tulkojumā izņem) jābūt arī
+ * tulkojumā. Salīdzina ciparu virknes bez atdalītājiem, tāpēc «142.300» = «142 300» un «142 tkm» = «142 000 km».
+ */
+export function auctionTextTranslationKeepsNumbers(source: string, translation: string): boolean {
+  const digits = translation.replace(/\D+/g, "");
+  const runs = source.replace(new RegExp(MONEY_AMOUNT_SRC, "giu"), " ").match(/\d{2,}/g) ?? [];
+  return runs.every((n) => digits.includes(n));
+}
+
+/**
+ * AI tulkojuma pieņemšana: null = atmest (PDF rāda oriģinālu, nekas netiek saglabāts). Atmet tukšu, pārāk garu
+ * (nogriezts teikuma vidū būtu pusgatavs teksts) un tādu, kurā pazudis avota skaitlis.
+ */
+export function acceptAuctionTextTranslation(source: string, raw: string): string | null {
+  const t = raw.replace(/[–—]/g, "-").trim();
+  if (!t || t.length > AUCTION_TEXT_TRANSLATION_MAX_LEN) return null;
+  if (!auctionTextTranslationKeepsNumbers(source, t)) return null;
+  const cleaned = cleanAuctionTextTranslation(stripAuctionRepairCostAmounts(t));
+  return cleaned || null;
 }
 
 /** Uzticama normalizācija no saglabātā JSON. */
@@ -139,6 +201,8 @@ export function mergeAuctionTextTranslations(
   const items = [...doc.items];
   for (const [source, text] of translations) {
     const s = source.trim().slice(0, AUCTION_TEXT_SOURCE_MAX_LEN);
+    // Pārāk garu tulkojumu nesaglabā (nogriezts būtu pusgatavs) - PDF rāda oriģinālu.
+    if (text.trim().length > AUCTION_TEXT_TRANSLATION_MAX_LEN) continue;
     const t = cleanAuctionTextTranslation(text);
     if (!s || !t) continue;
     const key = auctionTextTranslationKey(lang, s);
