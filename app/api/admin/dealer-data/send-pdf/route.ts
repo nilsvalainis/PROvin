@@ -23,6 +23,7 @@ import { enqueueReviewAskAfterReport } from "@/lib/review-ask-store";
 import { dealerSendRecipientErrorBody, resolveDealerSendRecipient } from "@/lib/dealer-send-recipient";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { saveOrderDocumentToDropboxSafe } from "@/lib/order-documents-dropbox";
+import { readDealerDataJob } from "@/lib/dealer-data-job-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -94,6 +95,25 @@ export async function POST(req: Request) {
       { error: "order_not_eligible", message: "Nepieciešams derīgs klienta e-pasts (un apmaksa, ja nav manuāls)." },
       { status: 400 },
     );
+  }
+
+  // 02.12: «Dati gatavi» PDF nedrīkst aiziet, ja dīlera ielase beidzās ar «nav datu» un pasūtījumā nav
+  // neviena dīlera ieraksta (tad pareizi ir «Datu nav (atmaksa)»). Apzināti apiet - confirmNoDataSend=true.
+  if (String(form.get("confirmNoDataSend") ?? "").trim() !== "true") {
+    const job = await readDealerDataJob(sessionId).catch(() => null);
+    const ws = draft?.workspace as { sourceBlocks?: { auto_records?: { serviceWorks?: Array<Record<string, unknown>> } } } | null | undefined;
+    const realRows = (ws?.sourceBlocks?.auto_records?.serviceWorks ?? []).filter((r) =>
+      ["date", "odometer", "works"].some((k) => String(r?.[k] ?? "").trim()),
+    );
+    if (job?.status === "no_data" && realRows.length === 0) {
+      return NextResponse.json(
+        {
+          error: "dealer_no_data",
+          message: "Dīlera datu nav - sūti «Datu nav (atmaksa)», nevis gatavu atskaiti.",
+        },
+        { status: 409 },
+      );
+    }
   }
 
   const draftVin = draft?.orderEdits?.vin?.trim() ?? "";

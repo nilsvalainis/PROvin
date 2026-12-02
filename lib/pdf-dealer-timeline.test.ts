@@ -247,3 +247,16 @@ describe("BMW D17 Hood is not an engine swap in Lielie darbi", () => {
   });
 });
 
+
+describe("02.12: tukša servisa rinda nav vizīte", () => {
+  it("tikai tukša rinda -> kopsavilkuma nav", () => {
+    expect(buildDealerVisitSummary([{ date: "", odometer: "", location: "", works: "" }] as never)).toBeNull();
+  });
+  it("viena īsta rinda + tukša -> Vizītes 1", () => {
+    const s = buildDealerVisitSummary([
+      { date: "18.06.2019", odometer: "50233", location: "", works: "" },
+      { date: "", odometer: "", location: "", works: "" },
+    ] as never);
+    expect(s?.visitCount).toBe(1);
+  });
+});

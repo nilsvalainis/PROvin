@@ -87,6 +87,23 @@ describe("test-pricing checkout robežas", () => {
     expect(state.created).toHaveLength(0);
   });
 
+  it("Volvo VIN + dīlera dati -> 409 ar paziņojumu, sesija netiek izveidota (Nils 02.12)", async () => {
+    const res = await post({ ...valid, planId: "dealer", vin: "YV1LCA4BCG1067242" });
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { error: string; code: string };
+    expect(body.code).toBe("dealer_unavailable_make");
+    expect(body.error).toContain("Volvo oficiālā dīlera dati pašlaik nav pieejami");
+    const en = await post({ ...valid, planId: "dealer", vin: "YV1LCA4BCG1067242", locale: "en" });
+    expect(((await en.json()) as { error: string }).error).toContain("currently not available");
+    expect(state.created).toHaveLength(0);
+  });
+
+  it("Volvo VIN + PROVIN audits -> sesija; dīlera dati ar numurzīmi -> netiek bloķēts", async () => {
+    expect((await post({ ...valid, vin: "YV1LCA4BCG1067242" })).status).toBe(200);
+    expect((await post({ ...valid, planId: "dealer", vin: "KR1234" })).status).toBe(200);
+    expect(state.created).toHaveLength(2);
+  });
+
   it("bez VIN vai ar nederīgu VIN netiek izveidota sesija", async () => {
     expect((await post({ ...valid, vin: "" })).status).toBe(400);
     expect((await post({ ...valid, vin: "ABC" })).status).toBe(400);
