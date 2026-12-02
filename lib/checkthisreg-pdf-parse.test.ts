@@ -219,3 +219,109 @@ describe("parseCtrPdfItems - nezināms formāts", () => {
     expect(ctrRawText(c, { make: "Audi", receivedDmy: "01.12.2026" })).toContain("Some other dealer printout");
   });
 });
+
+/* VW grupa: izdomāts VIN, dīleri un adreses - tikai izdrukas struktūra kā Škoda / VW servisa grāmatā. */
+const VAG_VIN = "TMBTEST0000000003";
+
+function vagOverview(): CtrPdfTextItem[] {
+  return rows(1, [
+    [558, [[28, "Your ŠKODA"]]],
+    [544, [[28, "Service record"]]],
+    [525, [[28, "Service history overview"]]],
+    [498, [[28, "Vehicle data"]]],
+    [483, [[31, "Vehicle identification number"], [172, VAG_VIN], [424, "Year"], [565, "2024"]]],
+    [472, [[31, "Type designation"], [172, "KODIAQ TEST 2.0"], [424, "Engine code"], [565, "ABCD"]]],
+    [461, [[31, "Date of delivery"], [172, "2023-08-11"], [424, "Transmission code"], [565, "XYZ"]]],
+    [427, [[28, "Service records"]]],
+    [413, [[30, "Date"], [109, "Mileage"], [188, "Type of Service"], [321, "Work Performed"], [494, "Mobility Guarantee"], [612, "Dealership"]]],
+    [402, [[31, "20/10/2025"], [109, "121241 km"], [188, "Inspection with oil change"], [322, "✓ Dust and pollen filter"], [494, "Yes"], [612, "Autohaus Test GmbH & Co. KG, Teststraße 1, 12345 Testdorf"]]],
+    [394, [[322, "✓ Brake fluid service"], [612, ", Germany"]]],
+    [381, [[31, "07/08/2023"], [109, "15 km"], [188, "Delivery inspection"], [322, "-"], [494, "Yes"], [612, "Muster Autohaus, Musterweg 2, 54321 Musterstadt ,"]]],
+    [372, [[612, "Germany"]]],
+  ]);
+}
+
+function vagIndividual(): CtrPdfTextItem[] {
+  return rows(1, [
+    [765, [[62, "Your ŠKODA"]]],
+    [748, [[62, "Service record"]]],
+    [712, [[62, "Individual record"]]],
+    [666, [[65, "Vehicle data"]]],
+    [651, [[74, "Vehicle identification number"], [286, VAG_VIN]]],
+    [635, [[74, "Type designation"], [286, "KODIAQ TEST 2.0"]]],
+    [584, [[65, "Inspection with oil change"]]],
+    [569, [[74, "Date"], [286, "2025-10-20"]]],
+    [553, [[74, "Mileage/km"], [286, "121241 km"]]],
+    [538, [[74, "Order number"], [286, "A1"]]],
+    [523, [[74, "Additional work carried out"], [298, "Dust and pollen filter"]]],
+    [504, [[298, "Gearbox oil"]]],
+    [438, [[74, "Carried out by"], [286, "Autohaus Test GmbH &amp; Co. KG"]]],
+    [423, [[286, "Teststraße 1"]]],
+    [408, [[286, "12345 Testdorf"]]],
+    [393, [[286, "Germany"]]],
+    [378, [[74, "Authorised ŠKODA service partner"], [286, "Yes"]]],
+    [47, [[62, "2026-12-02 13:19 (+0.0)"], [512, "Page 1 of 1"]]],
+  ]);
+}
+
+describe("CheckThisReg VW grupas servisa grāmata", () => {
+  it("kopsavilkums: auto dati, vizītes ar darbiem un dīlera pilsētu", () => {
+    const doc = parseCtrPdfItems("SKODA - test.pdf", vagOverview());
+    expect(doc.format).toBe("vag_service_record");
+    expect(doc.vin).toBe(VAG_VIN);
+    expect(doc.vehicleLine).toBe("KODIAQ TEST 2.0");
+    expect(doc.vehicleInfo).toContainEqual({ label: "Dzinēja kods", value: "ABCD" });
+    expect(doc.visits).toHaveLength(2);
+    expect(doc.visits[0]).toMatchObject({
+      date: "2025-10-20",
+      km: 121241,
+      titles: ["Inspection with oil change", "Dust and pollen filter", "Brake fluid service"],
+      location: "Autohaus Test GmbH & Co. KG, Testdorf, Germany",
+    });
+    expect(doc.visits[1]).toMatchObject({ date: "2023-08-07", km: 15, titles: ["Delivery inspection"], location: "Muster Autohaus, Musterstadt, Germany" });
+  });
+
+  it("vizītes PDF + kopsavilkums -> viena rinda dienā, darbi apvienoti", () => {
+    const ind = parseCtrPdfItems("2025-10-20 (1).pdf", vagIndividual());
+    expect(ind.format).toBe("vag_service_record");
+    expect(ind.visits).toHaveLength(1);
+    expect(ind.visits[0]).toMatchObject({
+      date: "2025-10-20",
+      km: 121241,
+      titles: ["Inspection with oil change", "Dust and pollen filter", "Gearbox oil"],
+      location: "Autohaus Test GmbH & Co. KG, Testdorf, Germany",
+    });
+    const c = combineCtrDocs([ind, parseCtrPdfItems("SKODA - test.pdf", vagOverview())]);
+    const works = ctrServiceWorkRows(c, "Skoda dīleris");
+    expect(works).toHaveLength(2);
+    expect(works[0]).toEqual({
+      date: "20.10.2025",
+      odometer: "121241",
+      location: "Autohaus Test GmbH & Co. KG, Testdorf, Germany",
+      works: "Inspection with oil change\nDust and pollen filter\nGearbox oil\nBrake fluid service",
+    });
+    expect(ctrServiceHistoryRows(c).map((r) => r.date)).toEqual(["20.10.2025", "07.08.2023"]);
+    expect(c.unknownDocs).toEqual([]);
+    expect(ctrAiContext(c, { make: "Skoda", receivedDmy: "02.12.2026" }).match(/Modelis: KODIAQ TEST 2.0/g)).toHaveLength(1);
+  });
+
+  it("VW variants: juridiskā atruna nav vieta, darbnīcas teksts ir darbs", () => {
+    const doc = parseCtrPdfItems(
+      "2023-12-20 (2).pdf",
+      rows(1, [
+        [776, [[62, "Your Volkswagen"]]],
+        [698, [[62, "Individual record"]]],
+        [636, [[74, "Vehicle identification number"], [286, "WVWTEST0000000004"]]],
+        [570, [[65, "Workshop remark"]]],
+        [554, [[74, "Date"], [286, "2023-12-20"]]],
+        [539, [[74, "Mileage/km"], [286, "74020 km"]]],
+        [524, [[74, "Aktion 00X0 durchgeführt"]]],
+        [509, [[74, "Carried out by"], [286, "For legal reasons, information on the authorised repairer performing the"]]],
+        [494, [[286, "work is only included if the authorised repairer also issued this evidence of"]]],
+        [448, [[74, "Authorised Volkswagen service partner"], [286, "Yes"]]],
+      ]),
+    );
+    expect(doc.format).toBe("vag_service_record");
+    expect(doc.visits[0]).toMatchObject({ date: "2023-12-20", km: 74020, titles: ["Workshop remark", "Aktion 00X0 durchgeführt"], location: "" });
+  });
+});

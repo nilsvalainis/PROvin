@@ -8,6 +8,8 @@
  *  - Renault «Operation Detail» (viena vizīte vienā PDF; datums/km rinda var nebūt - tad datums no faila nosaukuma)
  *  - Renault «MAINTENANCE PROGRAM» (ražotāja intervāli km; gadu atzīmes ir grafika - tekstā nav)
  *  - BMW «Vehicle history» (auto dati, aprīkojums, Service History, Key Read History, Repair History)
+ *  - VW grupa (Škoda, Volkswagen u.c.) digitālā servisa grāmata (02.12): kopsavilkuma tabula «Service records»
+ *    + «Individual record» PDF katrai vizītei (vienas dienas ieraksti sapludināti, adrese no kopsavilkuma)
  * Cits formāts -> `unknown`: PDF + teksts saglabājas, adminā «jāapstrādā ar roku».
  *
  * Tīra funkcija (bez server-only) - testējama. Klienta tekstos avota nosaukums netiek lietots.
@@ -18,7 +20,7 @@ export type CtrPdfTextItem = { page: number; x: number; y: number; w: number; st
 export type CtrPdfCell = { x: number; end: number; text: string };
 export type CtrPdfRow = { page: number; y: number; cells: CtrPdfCell[] };
 
-export type CtrDocFormat = "renault_operation" | "renault_maintenance" | "bmw_vehicle_history" | "unknown";
+export type CtrDocFormat = "renault_operation" | "renault_maintenance" | "bmw_vehicle_history" | "vag_service_record" | "unknown";
 
 export type CtrLabourLine = { code: string; hours: string; desc: string };
 export type CtrPartLine = { partNo: string; qty: number | null; desc: string };
@@ -35,8 +37,10 @@ export type CtrVisit = {
   parts: CtrPartLine[];
   coverage: CtrCoverage | null;
   kind: "operation" | "service" | "repair";
-  /** Servisa punkts, ja izdrukā norādīts (BMW Repair History). */
+  /** Servisa punkts, ja izdrukā norādīts (BMW Repair History, VW grupas servisa grāmata). */
   location?: string;
+  /** VW grupas kopsavilkuma tabulas rinda - ja tai dienai ir arī atsevišķs vizītes PDF, paliek tikai tas. */
+  overview?: boolean;
 };
 
 export type CtrNoteLabel = "symptom" | "complaint" | "record" | "diagnostic";
@@ -209,6 +213,12 @@ export function detectCtrDocFormat(rows: readonly CtrPdfRow[]): CtrDocFormat {
   const all = rows.map(ctrRowText).join("\n");
   if (/MODEL SERIES/.test(all) && /(Key Read History|Repair History|Service History|Specifications & Options)/.test(all)) {
     return "bmw_vehicle_history";
+  }
+  if (
+    /^(Your (ŠKODA|SKODA|Volkswagen|Audi|SEAT|CUPRA)\b|.*Service History Report)/im.test(all) &&
+    /(Individual record|Service records|Service history overview)/i.test(all)
+  ) {
+    return "vag_service_record";
   }
   if (/MAINTENANCE PROGRAM/i.test(all)) return "renault_maintenance";
   if (/Operation Detail/.test(all) || /Code \(labour \/ parts\)/.test(all)) return "renault_operation";
@@ -559,11 +569,200 @@ export function parseCtrPdfItems(fileName: string, items: readonly CtrPdfTextIte
     parseBmw(rows, doc);
     return doc;
   }
+  if (doc.format === "vag_service_record") {
+    parseVag(rows, doc);
+    return doc;
+  }
   const vinIdx = headerInfo(rows, doc);
   const body = vinIdx >= 0 ? rows.slice(vinIdx + 1) : rows;
   if (doc.format === "renault_operation") parseRenaultOperation(body, doc);
   else if (doc.format === "renault_maintenance") parseRenaultMaintenance(body, doc);
   return doc;
+}
+
+/* ------------------------------------------------------------------ */
+/* VW grupa (Škoda, Volkswagen, Audi, SEAT, CUPRA) - digitālā servisa grāmata */
+
+const VAG_LABELS: Array<{ re: RegExp; label: string }> = [
+  { re: /^(Vehicle identification number|VIN)$/i, label: "VIN" },
+  { re: /^(Type designation|Model)$/i, label: "Modelis" },
+  { re: /^Date of delivery$/i, label: "Piegādes datums" },
+  { re: /^Manufacturer$/i, label: "Ražotājs" },
+  { re: /^Year$/i, label: "Gads" },
+  { re: /^Engine code$/i, label: "Dzinēja kods" },
+  { re: /^Transmission code$/i, label: "Ātrumkārbas kods" },
+  { re: /^Sales code$/i, label: "Pārdošanas kods" },
+];
+
+function vagLabel(text: string): string | null {
+  return VAG_LABELS.find((l) => l.re.test(text.trim()))?.label ?? null;
+}
+
+function vagIso(raw: string): string {
+  const t = raw.trim();
+  return validIso(t) || isoFromDmy(t);
+}
+
+function vagKm(raw: string): number | null {
+  const m = raw.match(/([\d\s.,]+)\s*km\b/i);
+  return m ? parseNumber(m[1].replace(/\./g, "")) : null;
+}
+
+/** «✓ Water drain» -> «Water drain»; «-» -> "". */
+function vagWork(raw: string): string {
+  const t = tidyCtrText(raw.replace(/^[✓✔•]\s*/, ""));
+  return t === "-" ? "" : t;
+}
+
+/** Dīlera adrese -> «Nosaukums, pilsēta, valsts» (bez ielas). Juridiskā atruna -> "". */
+export function vagDealerLocation(raw: string): string {
+  const t = tidyCtrText(raw.replace(/&amp;/g, "&")).replace(/,\s*,/g, ",").replace(/^,|,$/g, "").trim();
+  if (!t || /^For legal reasons/i.test(t) || t === "-") return "";
+  const parts = t.split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 3) return t;
+  const name: string[] = [parts[0]];
+  let i = 1;
+  // «GmbH & Co. KG» u.tml. sadalīti ar komatu - pievieno nosaukumam, līdz sākas iela/indekss.
+  while (i < parts.length - 1 && /^(GmbH|KG|AG|Co\.|mbH|e\.K\.|OHG|SE|s\.r\.o\.|a\.s\.)\b/i.test(parts[i])) name.push(parts[i++]);
+  const cityPart = parts.slice(i).find((p) => /^\d{4,5}\s+\S/.test(p));
+  const city = cityPart ? cityPart.replace(/^\d{4,5}\s+/, "") : "";
+  const country = parts[parts.length - 1];
+  return [name.join(", "), city, country !== cityPart ? country : ""].filter(Boolean).join(", ");
+}
+
+function parseVag(rows: readonly CtrPdfRow[], doc: ParsedCtrDoc): void {
+  const body = rows.filter((r) => !/^(Security code:|Page \d+ of \d+)/.test(r.cells[0]?.text ?? "") && !/Page \d+ of \d+$/.test(ctrRowText(r)));
+  const headerIdx = body.findIndex((r) => r.cells.some((c) => /^Date$/.test(c.text)) && r.cells.some((c) => /^Dealership$/i.test(c.text)));
+  const individual = body.some((r) => /^Individual record$/i.test(r.cells[0]?.text ?? ""));
+
+  // Auto dati: pāri «nosaukums | vērtība» (kopsavilkumā divi pāri rindā).
+  const infoEnd = headerIdx >= 0 ? headerIdx : body.length;
+  let valueX = 0;
+  let labelX = 0;
+  for (const r of body.slice(0, infoEnd)) {
+    for (let i = 0; i + 1 < r.cells.length; i++) {
+      const label = vagLabel(r.cells[i].text);
+      if (!label) continue;
+      const value = tidyCtrText(r.cells[i + 1].text);
+      if (label === "VIN") {
+        const m = value.match(VIN_RE);
+        if (m) doc.vin = m[1];
+        if (!valueX) {
+          valueX = r.cells[i + 1].x;
+          labelX = r.cells[i].x;
+        }
+        continue;
+      }
+      if (value && value !== "-" && !doc.vehicleInfo.some((v) => v.label === label)) doc.vehicleInfo.push({ label, value });
+      if (label === "Modelis" && value && value !== "-") doc.vehicleLine = value;
+    }
+  }
+
+  if (headerIdx >= 0) {
+    // Kopsavilkuma tabula: viena vizīte = rinda ar datumu + turpinājuma rindas (darbi, adreses beigas).
+    const h = body[headerIdx];
+    const colX = (re: RegExp) => h.cells.find((c) => re.test(c.text))?.x ?? null;
+    const cols: Col[] = [
+      { key: "date", x: colX(/^Date$/) ?? 0 },
+      { key: "km", x: colX(/^Mileage/i) ?? 0 },
+      { key: "type", x: colX(/^Type of Service/i) ?? 0 },
+      { key: "work", x: colX(/^(Work Performed|Additional Work)/i) ?? 0 },
+      { key: "mobility", x: colX(/^Mobility Guarantee/i) ?? 0 },
+      { key: "dealer", x: colX(/^Dealership/i) ?? 0 },
+    ].filter((c, i) => i === 0 || c.x > 0);
+    let cur: { visit: CtrVisit; dealer: string[] } | null = null;
+    const flush = () => {
+      if (!cur) return;
+      cur.visit.location = vagDealerLocation(cur.dealer.join(" "));
+      doc.visits.push(cur.visit);
+      cur = null;
+    };
+    for (const r of body.slice(headerIdx + 1)) {
+      const a = assignCells(r, cols, 6);
+      const date = vagIso(a.date ?? "");
+      if (date) {
+        flush();
+        const type = tidyCtrText(a.type ?? "");
+        cur = {
+          visit: { date, km: vagKm(a.km ?? ""), titles: type && type !== "-" ? [type] : [], notes: [], labour: [], parts: [], coverage: null, kind: "service", overview: true },
+          dealer: [],
+        };
+      }
+      if (!cur) continue;
+      const c: { visit: CtrVisit; dealer: string[] } = cur;
+      const w = vagWork(a.work ?? "");
+      if (w && !c.visit.titles.includes(w)) c.visit.titles.push(w);
+      if (a.dealer) c.dealer.push(a.dealer);
+    }
+    flush();
+  }
+
+  if (individual) {
+    // «Individual record»: virsraksts (servisa veids), tad pāri Date / Mileage/km / Order number / Additional work /
+    // Carried out by; brīvs teksts (piem. «Aktion 09E8 durchgeführt») - kā darbs.
+    const start = body.findIndex((r) => /^Date$/.test(r.cells[0]?.text ?? "") && r.cells.length >= 2);
+    if (start < 1) return;
+    const titleRow = body[start - 1];
+    const title = titleRow.cells.length === 1 && !vagLabel(titleRow.cells[0].text) ? tidyCtrText(titleRow.cells[0].text) : "";
+    const visit: CtrVisit = { date: "", km: null, titles: title ? [title] : [], notes: [], labour: [], parts: [], coverage: null, kind: "service" };
+    const dealer: string[] = [];
+    let field: "work" | "dealer" | "other" | null = null;
+    const vx = valueX || 250;
+    for (const r of body.slice(start)) {
+      const first = r.cells[0];
+      const isValueOnly = r.cells.length === 1 && first.x >= vx - 20;
+      if (isValueOnly) {
+        if (field === "work") {
+          const w = vagWork(first.text);
+          if (w && !visit.titles.includes(w)) visit.titles.push(w);
+        } else if (field === "dealer") dealer.push(first.text);
+        continue;
+      }
+      const label = first.text.trim();
+      const value = r.cells.slice(1).map((c) => c.text).join(" ");
+      if (/^Date$/i.test(label)) {
+        visit.date = vagIso(value);
+        field = "other";
+      } else if (/^Mileage/i.test(label)) {
+        visit.km = vagKm(value);
+        field = "other";
+      } else if (/^Additional work/i.test(label)) {
+        field = "work";
+        const w = vagWork(value);
+        if (w && !visit.titles.includes(w)) visit.titles.push(w);
+      } else if (/^Carried out by$/i.test(label)) {
+        field = "dealer";
+        dealer.push(value);
+      } else if (/^(Order number|Authorised .* service partner|Mobility guarantee)$/i.test(label)) {
+        field = "other";
+      } else if (r.cells.length === 1 && first.x <= (labelX || 80) + 20) {
+        // Brīvs darbnīcas teksts.
+        const w = tidyCtrText(label);
+        if (w && !visit.titles.includes(w)) visit.titles.push(w);
+        field = "other";
+      }
+    }
+    if (!visit.date) visit.date = ctrDateFromFileName(doc.fileName);
+    visit.location = vagDealerLocation(dealer.join(", ").replace(/,\s*,/g, ","));
+    if (visit.date) doc.visits.push(visit);
+  }
+}
+
+/** VW grupa: kopsavilkuma rinda + tās pašas dienas vizītes PDF -> viena vizīte (darbi apvienoti, adrese no kopsavilkuma). */
+function dedupeOverviewVisits(visits: readonly CtrVisit[]): CtrVisit[] {
+  const detailed = visits.filter((v) => !v.overview);
+  const out: CtrVisit[] = detailed.map((v) => ({ ...v, titles: [...v.titles] }));
+  for (const o of visits.filter((v) => v.overview)) {
+    const same = out.find((v) => !v.overview && v.date === o.date && (v.km == null || o.km == null || v.km === o.km));
+    if (!same) {
+      out.push({ ...o, titles: [...o.titles] });
+      continue;
+    }
+    for (const t of o.titles) if (!same.titles.some((x) => x.toLowerCase() === t.toLowerCase())) same.titles.push(t);
+    if (same.km == null) same.km = o.km;
+    if (!same.location && o.location) same.location = o.location;
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -583,10 +782,9 @@ export type CtrCombined = {
 };
 
 export function combineCtrDocs(docs: readonly ParsedCtrDoc[]): CtrCombined {
-  const visits = docs
-    .flatMap((d) => d.visits)
-    .filter((v) => v.date)
-    .sort((a, b) => b.date.localeCompare(a.date));
+  const visits = dedupeOverviewVisits(docs.flatMap((d) => d.visits).filter((v) => v.date)).sort((a, b) =>
+    b.date.localeCompare(a.date),
+  );
   const mileageMap = new Map<string, CtrMileage>();
   for (const v of visits) if (v.date && v.km != null) mileageMap.set(`${v.date}|${v.km}`, { date: v.date, km: v.km });
   for (const d of docs) for (const m of d.mileage) mileageMap.set(`${m.date}|${m.km}`, m);
@@ -776,7 +974,9 @@ export function ctrAiContext(c: CtrCombined, args: { make: string; receivedDmy: 
   const out: string[] = [];
   out.push(`Dīlera dati: ${ctrDealerLocation(args.make)} - dīlera sistēmas izdrukas (${c.docs.length} PDF), ievadīti automātiski ${args.receivedDmy}.`);
   if (c.vehicleLine) out.push(`Transportlīdzeklis pēc dīlera sistēmas: ${c.vehicleLine}.`);
-  const info = c.docs.flatMap((d) => d.vehicleInfo).filter((i) => i.value && i.label !== "VIN");
+  const info = c.docs
+    .flatMap((d) => d.vehicleInfo)
+    .filter((i, idx, all) => i.value && i.label !== "VIN" && all.findIndex((x) => x.label === i.label && x.value === i.value) === idx);
   if (info.length) out.push(`Auto dati: ${info.map((i) => `${i.label}: ${i.value}`).join("; ")}.`);
   if (c.maintenance?.items.length) {
     out.push(
