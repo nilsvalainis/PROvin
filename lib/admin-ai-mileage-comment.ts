@@ -10,6 +10,8 @@ import {
 import { orderHasMileageDataForAi } from "@/lib/admin-ai-data-availability";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { ADMIN_MILEAGE_HISTORY_COMMENT_LABEL } from "@/lib/admin-workspace-field-labels";
+import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
+import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 
 export async function generateMileageCommentWithAi(input: AiOrderContextInput): Promise<string> {
   if (!orderHasMileageDataForAi(input.sourceBlocks)) {
@@ -40,11 +42,15 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
     },
   );
 
-  return adminGenerateExpertText({
+  const raw = await adminGenerateExpertText({
     modelTier: input.modelTier,
     systemInstruction: AI_MILEAGE_COMMENT_SYSTEM,
     userPrompt,
     qualityField: "mileage",
     temperature: 0.35,
   });
+  // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
+  if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return raw;
+  const cleaned = stripDealerDataMentions(raw);
+  return cleaned.trim() ? cleaned : raw;
 }

@@ -28,18 +28,20 @@ describe("admin system prompt sizes", () => {
  *   «slēdziens / verdikts» (Nils: PROVIN dod ieteikumus, lēmumu pieņem klients).
  * 01.12.2026: visi prompti +~100-280 zīmes (~25-70 tokeni) - ziemas sāls valstis tikai no brīfa rindas, neliels kritums
  *   starp dažādu valstu reģistriem = «iespējama korekcija vai datu neatbilstība; jāpārbauda».
+ * 02.12.2026: visi prompti +390 zīmes (~95 tokeni) - AI_DEALER_DATA_ABSENT_RULES (Nils: ja dīlera datu nav,
+ *   dīlera datus nepiemini; «pieejamajos dīlera ierakstos nav redzams», ne «nav veikts»).
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 32_500,
-  source_dealer: 38_550,
-  technical_risks_v1: 90_700,
-  inspection: 83_150,
-  summary: 82_250,
-  mileage: 83_300, // 02.12: odometra korekcijas noteikums (#1413)
-  incidents: 83_950,
-  price: 29_620,
-  seller: 78_680,
-  oil_intervals: 35_800,
+  source_csdd: 32_890,
+  source_dealer: 38_940,
+  technical_risks_v1: 91_090,
+  inspection: 83_540,
+  summary: 82_640,
+  mileage: 83_690, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 84_340,
+  price: 30_010,
+  seller: 79_070,
+  oil_intervals: 36_190,
 };
 
 describe("admin system prompt size ceilings", () => {

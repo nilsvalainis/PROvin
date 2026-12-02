@@ -30,8 +30,8 @@ const AUDITS_SAITE: MessageTemplateVar = {
 };
 const OFFER_VARS: MessageTemplateVar[] = [
   { key: "jau_samaksats", label: "Jau samaksāts", sample: "24,99 €" },
-  { key: "piemaksa", label: "Piemaksa", sample: "75,00 €" },
-  { key: "kopa", label: "Kopā", sample: "99,99 €" },
+  { key: "piemaksa", label: "Piemaksa", sample: "74,99 €" },
+  { key: "kopa", label: "Kopā", sample: "99,98 €" },
   { key: "maksajuma_saite", label: "Piedāvājuma saite (tukša = bez piedāvājuma)", sample: "https://www.provin.lv/lv/papildinajums/…" },
 ];
 const REVIEW: MessageTemplateVar = {

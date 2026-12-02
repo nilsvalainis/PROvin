@@ -29,6 +29,11 @@ import {
 } from "@/lib/registry-drivetrain";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { isFactCheckExemptSentence, isHypotheticalNegationSentence } from "@/lib/fact-check-context";
+import {
+  DEALER_RECORDS_MISSING_SHEET_LINE,
+  dealerServiceRecordsMissing,
+  findDealerDataMentions,
+} from "@/lib/dealer-data-absent-guard";
 
 export type ContradictionCheckInput = {
   text: string;
@@ -439,6 +444,14 @@ function sentenceHasRowDate(sentence: string, rowDates: readonly string[]): bool
   return false;
 }
 
+/** Dīlera ierakstu nav: faktu lapas rinda (arī no prompta) vai, ja lapa neko nesaka, avotu bloki. */
+function dealerRecordsMissingFor(input: ContradictionCheckInput): boolean {
+  const sheet = input.facts.sheet ?? "";
+  if (sheet.includes("Dīlera fakti (latviski)")) return false;
+  if (sheet.includes(DEALER_RECORDS_MISSING_SHEET_LINE)) return true;
+  return input.sourceBlocks ? dealerServiceRecordsMissing(input.sourceBlocks) : false;
+}
+
 export function checkCommentContradictions(input: ContradictionCheckInput): FactCheckFlag[] {
   const text = (input.text ?? "").trim();
   if (!text) return [];
@@ -459,6 +472,19 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
     const identity = extractLoadedPowertrainIdentity(input.sourceBlocks, { vin: input.vin });
     for (const flag of powertrainContradictionsToFlags(findPowertrainContradictions(text, identity))) {
       push(flag);
+    }
+  }
+
+  // 0a) 02.12 (Nils): dīlera ierakstu nav, bet teksts runā par «dīlera datiem» («… nav fiksēts»). Mēs to nezinām.
+  if (dealerRecordsMissingFor(input)) {
+    for (const hit of findDealerDataMentions(text)) {
+      push({
+        id: "dealer_data_absent",
+        kind: "dealer_data_absent",
+        level: "E",
+        message: "Šim pasūtījumam dīlera datu nav - teksts nedrīkst apgalvot, kas dīlera datos ir vai nav.",
+        sentence: hit.sentence,
+      });
     }
   }
 

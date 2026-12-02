@@ -21,6 +21,7 @@ import {
 } from "@/lib/source-summary-comment-format";
 import { applyExpertFieldGuards, type ExpertFieldGuardOptions } from "@/lib/ai-expert-field-guards";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
+import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 
 function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
   // PROVIN kopsavilkumā nav IRISS zīmoga (zīmolu nošķiršana).
@@ -72,6 +73,7 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
   const guards: ExpertFieldGuardOptions = {
     gearbox,
     sourceText: [orderContext, techText, inspectionText].filter(Boolean).join("\n"),
+    dealerDataMissing: dealerServiceRecordsMissing(blocks),
   };
   const finalize = (t: string) => finalizeSummaryComment(t, guards);
 
