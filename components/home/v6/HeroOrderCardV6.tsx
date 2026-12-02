@@ -64,6 +64,24 @@ function ShieldIcon() {
   );
 }
 
+function VisitIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 13l4-3" />
+      <path d="M8 5.5 6.5 4M16 5.5 17.5 4" />
+    </svg>
+  );
+}
+
+function WrenchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />
+    </svg>
+  );
+}
+
 function PhoneIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -90,6 +108,10 @@ type Props = {
    * «blocked» - markas dati nav pieejami (poga atslēgta, piedāvā PROVIN auditu).
    */
   dealerNotice?: { kind: "weak" | "blocked"; text: string; switchLabel?: string } | null;
+  /**
+   * Obligāta piekrišana dīlera datiem (Nils 02.12, «A»): bez atzīmes poga neaktīva. Tikai dīlera datu produktam.
+   */
+  dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void } | null;
 };
 
 export function HeroOrderCardV6({
@@ -105,6 +127,7 @@ export function HeroOrderCardV6({
   onListingUrlChange,
   onSubmit,
   dealerNotice = null,
+  dealerConsent = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
@@ -145,6 +168,9 @@ export function HeroOrderCardV6({
   /** Poga (arī telefonā) ar akcijas cenu, ja Black Friday aktīvs. */
   const ctaLabel = usePromoText(TP5_MOBILE_CHECKOUT_PLAN[activeId], getTp5MobileCtaLabel(service, false));
   const fast = activeId === "dealer" || activeId === "mini";
+  const dealerBlocked = activeId === "dealer" && dealerNotice?.kind === "blocked";
+  /** Ķeksis tikai dīlera datiem (ne bloķētai markai). */
+  const consentShown = activeId === "dealer" && !dealerBlocked && dealerConsent != null;
   const [urgentOpen, setUrgentOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -182,6 +208,53 @@ export function HeroOrderCardV6({
           const opt = copy.options[id];
           const s = getTp5MobileService(id, locale);
           const on = id === activeId;
+          /** D1 (Nils 02.12): dīlera kartīte ar PDF pāreju un divām satura rindām. Black Friday zīmola režīmā - vecais izkārtojums. */
+          if (id === "dealer" && !bfDealer) {
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                data-id={id}
+                data-dealer-card="d1"
+                tabIndex={on ? 0 : -1}
+                className={`${styles.option} ${styles.optionDealer} ${styles.dealerD}${on ? ` ${styles.optionOn}` : ""}`}
+                onClick={() => onSelect(id)}
+              >
+                <span className={styles.dTop}>
+                  <span className={styles.radio} aria-hidden />
+                  <span className={styles.dHead}>
+                    <b className={styles.dName}>
+                      {opt?.name ?? s.title}
+                      <i className={styles.dBadge}>{uiCopy.newBadge}</i>
+                    </b>
+                    <small className={styles.dSub}>{opt?.sub ?? s.description}</small>
+                    <BlackFridayHeroOmnibusB />
+                  </span>
+                </span>
+                <span className={styles.dFeat}>
+                  <span>
+                    <VisitIcon />
+                    {copy.dealerFeatures[0]}
+                  </span>
+                  <span>
+                    <WrenchIcon />
+                    {copy.dealerFeatures[1]}
+                  </span>
+                </span>
+                <span className={styles.dBottom}>
+                  <span className={styles.dRefund}>
+                    <ShieldIcon />
+                    {copy.guaranteeShort}
+                  </span>
+                  <em className={styles.dPrice}>
+                    <BlackFridayHeroPriceB regularLabel={s.price} />
+                  </em>
+                </span>
+              </button>
+            );
+          }
           return (
             <button
               key={id}
@@ -338,12 +411,22 @@ export function HeroOrderCardV6({
               {globalError}
             </p>
           ) : null}
+          {consentShown && dealerConsent ? (
+            <label className={`${styles.consent}${dealerConsent.checked ? ` ${styles.consentOn}` : ""}`} data-dealer-consent>
+              <input
+                type="checkbox"
+                checked={dealerConsent.checked}
+                onChange={(e) => dealerConsent.onChange(e.target.checked)}
+              />
+              <span>{dealerConsent.text}</span>
+            </label>
+          ) : null}
           <div className={`${tp5Styles.ctaWrap} ${styles.cta}`}>
             <button
               type="button"
               className={tp5Styles.liquidCta}
               onClick={onSubmit}
-              disabled={loading || (activeId === "dealer" && dealerNotice?.kind === "blocked")}
+              disabled={loading || dealerBlocked || (consentShown && !dealerConsent?.checked)}
             >
               <span className={tp5Styles.liquidCtaShimmer} aria-hidden />
               <span className={tp5Styles.liquidCtaLabel}>{ctaLabel}</span>
