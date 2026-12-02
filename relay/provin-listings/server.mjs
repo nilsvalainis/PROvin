@@ -17,6 +17,7 @@
  *   LISTINGS_MAX_QUEUE          noklusējums 40 (garāka rinda -> 503)
  *   LISTINGS_VINSCAN_CONCURRENCY noklusējums 2 (VIN SCAN Chrome joslas; car.info un bid.cars pirmie)
  *   LISTINGS_MANUAL_LOGIN_MINUTES noklusējums 15
+ *   LISTINGS_FETCH_BACKOFF_MIN  noklusējums 15 (pēc 3 secīgām platformas kļūdām pauze, dubultojas līdz 240 min)
  *   OPENLANE_USER / OPENLANE_PASS, AUTOBID_USER / AUTOBID_PASS, ECARSTRADE_USER / ECARSTRADE_PASS
  *   Auto1 tikai manuāli. eCarsTrade: cenas no logged-in /search (Vercel future_api paliek inventāram).
  *   OPENLANE_ALLOW_PUBLIC_FALLBACK=1  lasīt Openlane arī bez login (daļējas cenas)
@@ -51,7 +52,7 @@ import {
   vncViewerPath,
 } from "./lib/novnc.mjs";
 import { bearerTokenMatches, healthResponseBody } from "./lib/health-auth.mjs";
-import { envPositiveInt, shouldReadPublic } from "./lib/policy.mjs";
+import { envPositiveInt, FetchBackoff, shouldReadPublic } from "./lib/policy.mjs";
 import { auto1 } from "./lib/platforms/auto1.mjs";
 import { autobid } from "./lib/platforms/autobid.mjs";
 import { ecarstrade } from "./lib/platforms/ecarstrade.mjs";
@@ -96,6 +97,11 @@ const carfaxCooldown = createCarfaxCooldown();
 const kfzCooldown = createCarfaxCooldown();
 const kfzScheduler = createKfzScheduler();
 const MANUAL_LOGIN_MINUTES = Math.max(1, Number(process.env.LISTINGS_MANUAL_LOGIN_MINUTES || 15));
+const fetchBackoff = new FetchBackoff({
+  threshold: 3,
+  baseMs: envPositiveInt(process.env.LISTINGS_FETCH_BACKOFF_MIN, 15, 240) * 60_000,
+  maxMs: 240 * 60_000,
+});
 const OPENLANE_PUBLIC_FALLBACK = /^(1|true|yes)$/i.test(process.env.OPENLANE_ALLOW_PUBLIC_FALLBACK ?? "");
 
 if (!TOKEN || TOKEN.length < 16) {
@@ -454,6 +460,7 @@ const server = createServer(async (req, res) => {
         credentials: Object.fromEntries(PLATFORMS.map((p) => [p, platforms[p].hasCredentials()])),
         queue: { length: browserQueue.queueLength, current: browserQueue.current },
         vinscan: { waiting: vinScanLanes.queueLength, running: vinScanLanes.runningCount, limit: VINSCAN_CONCURRENCY },
+        backoff: Object.fromEntries(PLATFORMS.map((p) => [p, fetchBackoff.blocked(p)])),
         kfzAt: { pending: kfzScheduler.size, nextInMs: kfzScheduler.waitMs(), cooldownUntil: kfzCooldown.untilIso(), strikes: kfzCooldown.strikes },
         manualLogin: manual.close
           ? { platform: manual.platform, startedAt: manual.startedAt, vncReady: manual.vncReady }
@@ -701,6 +708,12 @@ const server = createServer(async (req, res) => {
         return sendJson(res, 500, { ok: false, status: "error", note, items: [], orderId });
       }
     }
+    const paused = fetchBackoff.blocked(platform);
+    if (paused) {
+      const note = `${platforms[platform].label}: atkāpe līdz ${paused.until} pēc secīgām kļūdām (${paused.note}).`;
+      log(`${platform} fetch ${orderId} izlaists - ${note}`);
+      return sendJson(res, 200, { ok: false, status: paused.status, note, backoffUntil: paused.until, items: [], raw: null, pagesFetched: 0, pageCount: 0, orderId });
+    }
     if (state.countFetch(platform, MAX_FETCHES_PER_DAY)) {
       return sendJson(res, 429, { ok: false, status: "error", error: `dienas limits ${MAX_FETCHES_PER_DAY} nolasīšanas šai platformai` });
     }
@@ -711,11 +724,14 @@ const server = createServer(async (req, res) => {
       const out = await job;
       if (out.raw) out.raw = sanitizeAutobidRelayRaw(out.raw);
       log(`${platform} ${out.status} ${out.items.length} auto ${out.elapsedMs} ms ${out.note ?? ""}`);
+      const pauseUntil = fetchBackoff.record(platform, { status: out.status, itemCount: out.items.length, note: out.note });
+      if (pauseUntil) log(`${platform} atkāpe līdz ${pauseUntil} (${out.status}: ${out.note ?? ""})`);
       return sendJson(res, 200, out);
     } catch (e) {
       const note = e instanceof Error ? e.message.split("\n")[0].slice(0, 200) : "nezināma kļūda";
       state.setFetch(platform, "error", note);
       log(`${platform} kļūda: ${note}`);
+      fetchBackoff.record(platform, { status: "error", note });
       return sendJson(res, 500, { ok: false, status: "error", note, items: [], orderId });
     } finally {
       inflightFetches.delete(fetchKey);

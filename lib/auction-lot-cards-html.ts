@@ -32,6 +32,7 @@ import { thecarapiSalePriceFromFields } from "@/lib/thecarapi-sale-price";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import { splitEquipmentText } from "@/lib/report-language-fixes";
 import { auto1QuickHighlightKind, isI18nKey, isUntranslatedSlug, thecarapiFreeText } from "@/lib/thecarapi-i18n-lv";
+import { auto1TestDriveRows, auto1TestDriveTitle } from "@/lib/auto1-test-drive";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
   auctionCardCount,
@@ -195,11 +196,24 @@ function gridHtml(title: string, grid: ThecarapiPdfGrid | null): string {
   return `<div class="aa-block">${subhead(title)}<table class="aa-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
-/** Riepas/diski un bremzes no izsoles pārbaudes (ja avots tās dod). */
-export function auctionLotInspectionBlocksHtml(model: Pick<ThecarapiPdfModel, "wheels" | "brakes">, lang: ClientReportLang = "lv"): string {
+/** AUTO1 testa brauciena anketa: veikts / kur, «Bez piezīmēm: ...», problēmas sarkanā (02.12, WBAUY11090A908811). */
+export function auctionLotTestDriveBlockHtml(model: Pick<ThecarapiPdfModel, "testDrive">, lang: ClientReportLang = "lv"): string {
+  if (!model.testDrive) return "";
+  const rows = auto1TestDriveRows(model.testDrive, lang);
+  if (rows.length === 0) return "";
+  const alert = rows.some((r) => r.alert);
+  return `<div class="aa-block${alert ? " aa-block--alert" : ""}">${subhead(auto1TestDriveTitle(lang))}${kvGrid(rows, 1)}</div>`;
+}
+
+/** Riepas/diski, bremzes un testa brauciens no izsoles pārbaudes (ja avots tos dod). */
+export function auctionLotInspectionBlocksHtml(
+  model: Pick<ThecarapiPdfModel, "wheels" | "brakes"> & Partial<Pick<ThecarapiPdfModel, "testDrive">>,
+  lang: ClientReportLang = "lv",
+): string {
   return [
     ...model.wheels.map((w) => gridHtml(`${auctionCardText("Riepas un diski", lang)} · ${w.title}`, w.grid)),
     gridHtml(auctionCardText("Bremzes", lang), model.brakes),
+    auctionLotTestDriveBlockHtml({ testDrive: model.testDrive ?? null }, lang),
   ].join("");
 }
 

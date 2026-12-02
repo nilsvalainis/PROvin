@@ -11,7 +11,13 @@ import { makeItem, price as toPrice } from "../items.mjs";
 
 const ORIGIN = "https://ecarstrade.com";
 const AUTH_PATH = "/api/v1/auth/login";
-const WARMUP_PATH = "/setsession.php";
+/**
+ * Viegla same-origin lapa PHP sesijai + localStorage/fetch kontekstam. Agrāk `/setsession.php`,
+ * bet no 2026-11-18 tā pieņem tikai POST (HTTP 405 -> page.goto ERR_HTTP_RESPONSE_CODE_FAILURE).
+ * `/robots.txt` dod eCT/PHPSESSID un nedzēš eCT/user (kā viesu `/search`).
+ */
+export const ECARSTRADE_WARMUP_PATH = process.env.ECARSTRADE_WARMUP_PATH || "/robots.txt";
+const WARMUP_FALLBACK_PATH = "/";
 const COOKIE_MAX_AGE_SEC = 14 * 24 * 60 * 60;
 const LOGIN_RETRY_STATUSES = new Set([520, 521, 522, 523, 524, 502, 503, 429]);
 const LOGGED_IN_RE = new RegExp(
@@ -23,9 +29,10 @@ export const ecarstrade = {
   id: "ecarstrade",
   label: "eCarsTrade",
   hasCredentials: () => Boolean(process.env.ECARSTRADE_USER && process.env.ECARSTRADE_PASS),
-  loginUrl: process.env.ECARSTRADE_LOGIN_URL || `${ORIGIN}${WARMUP_PATH}`,
+  /** Manuālajam login (noVNC) vajag īstu lapu ar «Sign in» pogu. */
+  loginUrl: process.env.ECARSTRADE_LOGIN_URL || `${ORIGIN}/`,
   /** Tukšs /search viesiem dzēš eCT/user. Sesiju pārbauda šeit. */
-  probeUrl: process.env.ECARSTRADE_PROBE_URL || `${ORIGIN}${WARMUP_PATH}`,
+  probeUrl: process.env.ECARSTRADE_PROBE_URL || `${ORIGIN}${ECARSTRADE_WARMUP_PATH}`,
   isLoggedIn,
   persistSession,
   login,
@@ -765,6 +772,23 @@ async function postLogin(page, username, password) {
   );
 }
 
+/** Atver eCarsTrade same-origin lapu; ja galvenā neiet (piem. HTTP 405), mēģina sākumlapu. */
+async function warmup(page) {
+  const paths = [ECARSTRADE_WARMUP_PATH, WARMUP_FALLBACK_PATH].filter((v, i, a) => a.indexOf(v) === i);
+  let lastErr = null;
+  for (const path of paths) {
+    try {
+      const resp = await page.goto(`${ORIGIN}${path}`, { waitUntil: "domcontentloaded", timeout: 45_000 });
+      const status = resp?.status() ?? 0;
+      if (status >= 200 && status < 400) return;
+      lastErr = new Error(`eCarsTrade ${path} HTTP ${status}`);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr ?? new Error("eCarsTrade sākumlapa nav pieejama");
+}
+
 async function login(page) {
   const username = process.env.ECARSTRADE_USER;
   const password = process.env.ECARSTRADE_PASS;
@@ -772,7 +796,7 @@ async function login(page) {
     return { ok: false, status: "login_required", note: "eCarsTrade: nav lietotāja / paroles env." };
   }
   try {
-    await page.goto(`${ORIGIN}${WARMUP_PATH}`, { waitUntil: "domcontentloaded", timeout: 45_000 });
+    await warmup(page);
     await randomPause(400, 900);
     await persistProfileCookies(page);
     const challenge = await hasCaptchaOrChallenge(page);
@@ -844,7 +868,7 @@ async function fetchSource(page, sourceUrl, { maxPages, log, needPriceIds }) {
     const started = Date.now();
     await restoreAuthFromStorage(page);
     if (!/ecarstrade\.com/i.test(page.url())) {
-      await page.goto(`${ORIGIN}${WARMUP_PATH}`, { waitUntil: "domcontentloaded", timeout: 45_000 });
+      await warmup(page);
       await randomPause(400, 900);
       await restoreAuthFromStorage(page);
     }
