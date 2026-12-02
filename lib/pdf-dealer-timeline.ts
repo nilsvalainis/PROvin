@@ -292,6 +292,11 @@ export function buildDealerVisitSummary(
   overrides?: readonly DealerMajorWorkOverride[] | null,
   nowMs: number = Date.now(),
 ): DealerVisitSummary | null {
+  // 02.12: pasūtījuma melnrakstā pēc noklusējuma ir viena tukša servisa rinda - to neskaita kā vizīti
+  // (citādi «nav datu» PDF rādīja «Vizītes 1» bez datuma un ieraksta).
+  rows = rows.filter(
+    (r) => Boolean(String(r.date ?? "").trim() || String(r.odometer ?? "").trim() || String(r.works ?? "").trim()),
+  );
   if (rows.length === 0) return null;
   const chrono = chronoRows(rows);
   const first = chrono[0]!;
