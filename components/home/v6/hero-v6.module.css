@@ -776,15 +776,20 @@
   }
 }
 
-/* Dīlera datu kartīte D1 (Nils 02.12): PDF dīlera bloka pāreja, divas satura rindas, fiksēts izmērs
-   424×197 datorā / 324×230 telefonā. Black Friday zīmola režīmā netiek lietota. */
+/* Dīlera datu kartīte D1 (Nils 02.12): PDF dīlera bloka pāreja, divas satura rindas.
+   D1-B (Nils 02.12): neizvēlēta - šodienas augstums 424×120 dators / 324×153 telefons, rindas paslēptas;
+   izvēlēta - gludi izplešas līdz 424×197 / 324×230 un parāda abas rindas. Black Friday zīmola režīmā netiek lietota. */
 .card .option.dealerD {
   flex-direction: column;
   align-items: stretch;
   gap: 0;
-  height: 197px;
+  height: 120px;
   padding: 18px 18px 16px;
   overflow: hidden;
+  transition:
+    height 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s,
+    box-shadow 0.2s;
   background:
     radial-gradient(90% 120% at 100% 0%, rgba(59, 130, 246, 0.22) 0%, rgba(59, 130, 246, 0) 55%),
     linear-gradient(135deg, #16223a 0%, #111827 45%, #0d0f14 100%);
@@ -792,6 +797,7 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .card .option.dealerD.optionOn {
+  height: 197px;
   border-color: #fff;
   box-shadow: 0 0 0 1px #fff inset;
 }
@@ -840,7 +846,37 @@
 .dFeat {
   display: grid;
   gap: 7px;
-  margin: 14px 0 0 30px;
+  margin: 0 0 0 30px;
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-4px);
+  visibility: hidden;
+  transition:
+    max-height 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 300ms;
+}
+.dealerD.optionOn .dFeat {
+  margin-top: 14px;
+  max-height: 80px;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    max-height 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease-out 80ms,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card .option.dealerD,
+  .dFeat,
+  .dealerD.optionOn .dFeat {
+    transition: none;
+  }
 }
 .dFeat > span {
   display: flex;
@@ -901,11 +937,16 @@
 }
 @media (max-width: 900px) {
   .card .option.dealerD {
-    height: 230px;
+    height: 153px;
     padding: 16px;
+  }
+  .card .option.dealerD.optionOn {
+    height: 230px;
   }
   .dFeat {
     margin-left: 0;
+  }
+  .dealerD.optionOn .dFeat {
     margin-top: 12px;
   }
   .dFeat > span {
@@ -945,11 +986,14 @@
     margin-top: 1px;
   }
 }
-/* Ļoti šaura kartīte datorā (~901-960 px logs): rindas neietilpst 197 px - paslēpj, lai kartīte neaug. */
+/* Ļoti šaura kartīte datorā (~901-960 px logs): rindas neietilpst 197 px - paslēpj, kartīte paliek 120 px. */
 @media (min-width: 901px) {
   @container (max-width: 319px) {
     .dFeat {
       display: none;
+    }
+    .card .option.dealerD.optionOn {
+      height: 120px;
     }
   }
 }
