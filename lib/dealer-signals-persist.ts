@@ -63,7 +63,27 @@ export type DealerSignalItem = {
    * līzings u.c.). Nav - veids nav zināms (neitrāls oranžs formulējums, bez pārspīlējuma).
    */
   variant?: DealerSignalStatusVariant;
+  /**
+   * Tikai `auction_photos` / `archive_photos` (Nils 02.12): aptuvenais pieejamo bilžu skaits no datiem
+   * (izsoļu arhīvs, maksas atskaišu priekšskati). Seko datiem kā `variant`; standarta tekstā «~14 foto».
+   */
+  photos?: number;
 };
+
+/** Signāli, kuru standarta tekstā var būt aptuvenais bilžu skaits. */
+export const DEALER_SIGNAL_PHOTO_KINDS = ["auction_photos", "archive_photos"] as const;
+export type DealerSignalPhotoKind = (typeof DEALER_SIGNAL_PHOTO_KINDS)[number];
+
+export function isDealerSignalPhotoKind(v: unknown): v is DealerSignalPhotoKind {
+  return v === "auction_photos" || v === "archive_photos";
+}
+
+/** Bilžu skaits: vesels pozitīvs skaitlis (līdz 9999) vai `undefined`. */
+export function normalizeDealerSignalPhotoCount(v: unknown): number | undefined {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
+  if (!Number.isFinite(n) || n < 1) return undefined;
+  return Math.min(Math.floor(n), 9999);
+}
 
 /**
  * Īpašā statusa veidi (Nils 29.11): ne visi vienādi smagi. Nosaka tikai pēc pozitīva avota ieraksta,
@@ -168,6 +188,7 @@ export function parseDealerSignals(raw: unknown): DealerSignalsState | undefined
       ...(r.manual === true ? { manual: true as const } : {}),
       ...(isDealerSignalTone(r.tone) ? { tone: r.tone } : {}),
       ...(r.kind === "special_status" && isDealerSignalStatusVariant(r.variant) ? { variant: r.variant } : {}),
+      ...(isDealerSignalPhotoKind(r.kind) && normalizeDealerSignalPhotoCount(r.photos) ? { photos: normalizeDealerSignalPhotoCount(r.photos) } : {}),
     });
   }
   const knownRaw = Array.isArray(rec.known) ? new Set(rec.known.filter(isDealerSignalKind)) : null;

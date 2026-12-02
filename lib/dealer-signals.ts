@@ -1,6 +1,7 @@
 /**
  * Dīlera PDF «Signāli ārpus dīlera datiem» (Nils 27.11): teksti, valodas, stāvokļa loģika un audita saite.
- * Bez skaitļiem, datumiem un km; bez avotu nosaukumiem, bez verdikta. Viens ieraksts uz signāla tipu.
+ * Bez datumiem un km; bez avotu nosaukumiem, bez verdikta. Viens ieraksts uz signāla tipu.
+ * Skaitļi: tikai aptuvenais bilžu skaits foto signālos (Nils 02.12, «~14 foto») un admina paša ievadītie.
  * Tīrs modulis (der klienta komponentei, PDF un testiem).
  */
 
@@ -13,7 +14,10 @@ import {
   DEALER_SIGNAL_TITLE_MAX,
   DEALER_SIGNAL_TONES,
   dealerSignalItemKey,
+  isDealerSignalPhotoKind,
+  normalizeDealerSignalPhotoCount,
   type DealerSignalItem,
+  type DealerSignalPhotoKind,
   type DealerSignalItemKind,
   type DealerSignalKind,
   type DealerSignalsState,
@@ -23,6 +27,9 @@ import {
 
 export {
   DEALER_SIGNAL_CUSTOM_KIND,
+  DEALER_SIGNAL_PHOTO_KINDS,
+  isDealerSignalPhotoKind,
+  type DealerSignalPhotoKind,
   DEALER_SIGNAL_KINDS,
   dealerSignalItemKey,
   type DealerSignalItemKind,
@@ -265,7 +272,38 @@ export const DEALER_SIGNAL_STATUS_TONES: Record<DealerSignalStatusVariant, Deale
 /** Agrākais (līdz 29.11) vispārīgais LV teksts - saglabātajos ierakstos nav admina labojums. */
 const LEGACY_SPECIAL_STATUS_TEXT_LV = "Vēsturē ir ieraksts par totālo bojāeju vai īpašu statusu";
 
-type VariantItem = Pick<DealerSignalItem, "kind"> & { variant?: DealerSignalStatusVariant };
+type VariantItem = Pick<DealerSignalItem, "kind"> & { variant?: DealerSignalStatusVariant; photos?: number };
+
+/** Aptuvenais bilžu skaits klienta valodā (Nils 02.12): «~14 foto». */
+export const DEALER_SIGNAL_PHOTO_COUNT_LABEL: Record<ClientReportLang, (n: number) => string> = {
+  lv: (n) => `~${n} foto`,
+  en: (n) => `~${n} ${n === 1 ? "photo" : "photos"}`,
+  ru: (n) => `~${n} фото`,
+  de: (n) => `~${n} ${n === 1 ? "Foto" : "Fotos"}`,
+};
+
+/** Foto signālu standarta teksts ar bilžu skaitu (bez avotu nosaukumiem). */
+const DEALER_SIGNAL_PHOTO_TEXTS: Record<DealerSignalPhotoKind, Record<ClientReportLang, (count: string) => string>> = {
+  auction_photos: {
+    lv: (c) => `Pieejamas izsoļu fotogrāfijas: ${c}`,
+    en: (c) => `Auction photos are available: ${c}`,
+    ru: (c) => `Доступны фотографии с аукционов: ${c}`,
+    de: (c) => `Auktionsfotos sind verfügbar: ${c}`,
+  },
+  archive_photos: {
+    lv: (c) => `Pieejamas vēsturiskas fotogrāfijas: ${c} (piem. bojājumi, izsoles, sludinājumi)`,
+    en: (c) => `Historical photos are available: ${c} (e.g. damage, auctions, listings)`,
+    ru: (c) => `Доступны исторические фотографии: ${c} (например, повреждения, аукционы, объявления)`,
+    de: (c) => `Historische Fotos sind verfügbar: ${c} (z. B. Schäden, Auktionen, Inserate)`,
+  },
+};
+
+/** Foto signāla teksts ar skaitu vai `null` (nav foto tips / skaits nav zināms). */
+function photoCountText(item: VariantItem, lang: ClientReportLang): string | null {
+  if (!isDealerSignalPhotoKind(item.kind)) return null;
+  const n = normalizeDealerSignalPhotoCount(item.photos);
+  return n ? DEALER_SIGNAL_PHOTO_TEXTS[item.kind][lang](DEALER_SIGNAL_PHOTO_COUNT_LABEL[lang](n)) : null;
+}
 
 function itemVariant(item: VariantItem): DealerSignalStatusVariant | null {
   return item.kind === "special_status" && item.variant ? item.variant : null;
@@ -291,14 +329,20 @@ export function dealerSignalDefaultTitle(item: VariantItem, lang: ClientReportLa
 /** Standarta secinājums klienta valodā (īpašajam statusam - pēc veida). Brīvajam ierakstam standarta nav. */
 export function dealerSignalDefaultText(item: VariantItem, lang: ClientReportLang): string {
   if (item.kind === DEALER_SIGNAL_CUSTOM_KIND) return "";
+  const photos = photoCountText(item, lang);
+  if (photos) return photos;
   const v = itemVariant(item);
   return v ? DEALER_SIGNAL_STATUS_TEXTS[v][lang] : DEALER_SIGNAL_DEFAULT_TEXTS[item.kind][lang];
 }
 
-/** Visi LV standarta teksti šim tipam (arī citu veidu un agrākais) - tie nav admina labojums. */
-export function isDealerSignalStandardText(kind: DealerSignalItemKind, text: string): boolean {
+/**
+ * Visi LV standarta teksti šim tipam (arī citu veidu un agrākais) - tie nav admina labojums.
+ * Foto signālam arī teksts ar pašreizējo bilžu skaitu (`photos`); cits skaits ir admina labojums.
+ */
+export function isDealerSignalStandardText(kind: DealerSignalItemKind, text: string, photos?: number): boolean {
   if (kind === DEALER_SIGNAL_CUSTOM_KIND) return false;
   if (text === DEALER_SIGNAL_DEFAULT_TEXTS[kind].lv) return true;
+  if (photos != null && text === photoCountText({ kind, photos }, "lv")) return true;
   if (kind !== "special_status") return false;
   return text === LEGACY_SPECIAL_STATUS_TEXT_LV || Object.values(DEALER_SIGNAL_STATUS_TEXTS).some((t) => t.lv === text);
 }
@@ -453,10 +497,10 @@ export function tidyDealerSignalText(text: string): string {
 const tidyText = tidyDealerSignalText;
 
 /** Admina labotais teksts (derīgs, atšķiras no LV standarta) vai `null`. */
-export function dealerSignalCustomText(item: Pick<DealerSignalItem, "kind" | "text">): string | null {
+export function dealerSignalCustomText(item: Pick<DealerSignalItem, "kind" | "text" | "photos">): string | null {
   const custom = tidyText(item.text ?? "");
   if (!custom || !isDealerSignalTextAllowed(custom)) return null;
-  if (isDealerSignalStandardText(item.kind, custom)) return null;
+  if (isDealerSignalStandardText(item.kind, custom, item.photos)) return null;
   return custom;
 }
 
@@ -480,7 +524,7 @@ export function dealerSignalTitleSlot(key: string): string {
 /** Tulkojumu karte: vieta (`dealerSignalItemKey` vai `.title`) -> teksts. */
 export type DealerSignalTrMap = Partial<Record<string, string>>;
 
-type TrItem = Pick<DealerSignalItem, "kind" | "id" | "text" | "tr" | "title" | "trTitle">;
+type TrItem = Pick<DealerSignalItem, "kind" | "id" | "text" | "tr" | "title" | "trTitle" | "photos">;
 
 function storedTr(custom: string | null, tr: DealerSignalItem["tr"], lang: ClientReportLang): string | null {
   if (lang === "lv" || !custom) return null;
@@ -492,7 +536,7 @@ function storedTr(custom: string | null, tr: DealerSignalItem["tr"], lang: Clien
 
 /** Saglabātais tulkojums (tas, ko admins redzēja priekšskatā), ja tas atbilst pašreizējam tekstam. */
 export function dealerSignalStoredTranslation(
-  item: Pick<DealerSignalItem, "kind" | "text" | "tr">,
+  item: Pick<DealerSignalItem, "kind" | "text" | "tr" | "photos">,
   lang: ClientReportLang,
 ): string | null {
   return storedTr(dealerSignalCustomText(item), item.tr, lang);
@@ -518,7 +562,7 @@ function freshTr(custom: string, translated: string | null | undefined): string 
  * Nav tulkojuma / tulkojumā cipari vai avots -> standarta teksts klienta valodā (nekad latviski).
  */
 export function dealerSignalText(
-  item: Pick<DealerSignalItem, "kind" | "text" | "tr" | "variant">,
+  item: Pick<DealerSignalItem, "kind" | "text" | "tr" | "variant" | "photos">,
   lang: ClientReportLang,
   translated?: string | null,
 ): string {
@@ -625,7 +669,7 @@ export function patchDealerSignalItem(
     if (patch.checked !== undefined) next.checked = patch.checked;
     if (patch.text !== undefined) {
       const t = patch.text.slice(0, DEALER_SIGNAL_TEXT_MAX);
-      if (!t.trim() || isDealerSignalStandardText(it.kind, t.trim())) delete next.text;
+      if (!t.trim() || isDealerSignalStandardText(it.kind, t.trim(), it.photos)) delete next.text;
       else next.text = t;
       delete next.tr;
     }
@@ -660,19 +704,39 @@ function withoutPhotoDuplicate(items: DealerSignalItem[]): DealerSignalItem[] {
 /**
  * Noteikšanas rezultāts: tipu saraksts (vecie izsaucēji) vai tipi + īpašā statusa veids (`detectDealerSignalsFull`).
  */
-export type DealerSignalsDetected = readonly DealerSignalKind[] | { kinds: readonly DealerSignalKind[]; statusVariant?: DealerSignalStatusVariant };
+export type DealerSignalsDetectedFull = {
+  kinds: readonly DealerSignalKind[];
+  statusVariant?: DealerSignalStatusVariant;
+  /** Aptuvenais bilžu skaits foto signāliem (Nils 02.12). */
+  photos?: Partial<Record<DealerSignalPhotoKind, number>>;
+};
+export type DealerSignalsDetected = readonly DealerSignalKind[] | DealerSignalsDetectedFull;
 
-function detectedParts(detected: DealerSignalsDetected): { kinds: readonly DealerSignalKind[]; statusVariant?: DealerSignalStatusVariant } {
-  return Array.isArray(detected) ? { kinds: detected as readonly DealerSignalKind[] } : (detected as { kinds: readonly DealerSignalKind[]; statusVariant?: DealerSignalStatusVariant });
+function detectedParts(detected: DealerSignalsDetected): DealerSignalsDetectedFull {
+  return Array.isArray(detected) ? { kinds: detected as readonly DealerSignalKind[] } : (detected as DealerSignalsDetectedFull);
+}
+
+/** Datu bilžu skaits šim ierakstam (ja zināms un atšķiras no saglabātā). */
+function freshPhotoCount(item: DealerSignalItem, photos: DealerSignalsDetectedFull["photos"]): number | null {
+  if (!photos || !isDealerSignalPhotoKind(item.kind)) return null;
+  const n = normalizeDealerSignalPhotoCount(photos[item.kind]);
+  return n && n !== item.photos ? n : null;
 }
 
 /**
  * Īpašā statusa veids seko datiem (tas ir fakts, ne admina labojums): ja dati veidu nosauc - tas; citādi paliek saglabātais.
  * Admina krāsa un teksts paliek.
  */
-function withStatusVariant(item: DealerSignalItem, variant: DealerSignalStatusVariant | undefined): DealerSignalItem {
-  if (item.kind !== "special_status" || !variant || item.variant === variant) return item;
-  return { ...item, variant };
+function withStatusVariant(
+  item: DealerSignalItem,
+  variant: DealerSignalStatusVariant | undefined,
+  photos?: DealerSignalsDetectedFull["photos"],
+): DealerSignalItem {
+  // Bilžu skaits arī seko datiem (Nils 02.12); admina labotais teksts paliek.
+  const n = freshPhotoCount(item, photos);
+  const withPhotos = n ? { ...item, photos: n } : item;
+  if (withPhotos.kind !== "special_status" || !variant || withPhotos.variant === variant) return withPhotos;
+  return { ...withPhotos, variant };
 }
 
 /**
@@ -685,7 +749,7 @@ export function regenerateDealerSignals(
   opts: { keepEdits?: boolean } = {},
 ): DealerSignalsState {
   const keep = opts.keepEdits !== false;
-  const { kinds, statusVariant } = detectedParts(detected);
+  const { kinds, statusVariant, photos } = detectedParts(detected);
   const prev = new Map((current?.items ?? []).map((i) => [i.kind, i]));
   // Brīvie ieraksti (Nils 01.12) - admina pašu ieraksti, paliek vienmēr.
   const custom = (current?.items ?? []).filter((i) => i.kind === DEALER_SIGNAL_CUSTOM_KIND);
@@ -695,14 +759,14 @@ export function regenerateDealerSignals(
     const p = prev.get(kind);
     // Manuāli pievienotie paliek ar admina ķeksi un tekstu arī pēc «Pārģenerēt no datiem».
     if (p?.manual) {
-      items.push(withStatusVariant({ ...p, kind }, found.has(kind) ? statusVariant : undefined));
+      items.push(withStatusVariant({ ...p, kind }, found.has(kind) ? statusVariant : undefined, photos));
       continue;
     }
     if (!found.has(kind)) continue;
     const kept = keep ? p : undefined;
     // Admina izvēlētā krāsa paliek arī atiestatot (Nils 27.11).
     const base: DealerSignalItem = kept ? { ...kept, kind } : { kind, checked: true, ...(p?.tone ? { tone: p.tone } : {}) };
-    items.push(withStatusVariant(base, statusVariant));
+    items.push(withStatusVariant(base, statusVariant, photos));
   }
   return { enabled: current?.enabled === true, items: [...withoutPhotoDuplicate(items), ...custom] };
 }
@@ -721,18 +785,21 @@ export function dealerSignalsEffective(
   detected: DealerSignalsDetected,
 ): DealerSignalsState {
   if (!stored) return { ...regenerateDealerSignals(undefined, detected), enabled: true };
-  const { kinds, statusVariant } = detectedParts(detected);
+  const { kinds, statusVariant, photos } = detectedParts(detected);
   const known = new Set<DealerSignalItemKind>(stored.known ?? stored.items.map((i) => i.kind));
   const have = new Set(stored.items.map((i) => i.kind));
   const fresh = kinds.filter((k) => !known.has(k) && !have.has(k));
   const statusInData = kinds.includes("special_status") ? statusVariant : undefined;
   const statusItem = stored.items.find((i) => i.kind === "special_status");
   const variantChanged = Boolean(statusItem && statusInData && statusItem.variant !== statusInData);
-  if (fresh.length === 0 && !variantChanged) return stored;
+  const photosChanged = stored.items.some((i) => freshPhotoCount(i, photos) != null);
+  if (fresh.length === 0 && !variantChanged && !photosChanged) return stored;
   const byKind = new Map<DealerSignalItemKind, DealerSignalItem>(
-    stored.items.filter((i) => i.kind !== DEALER_SIGNAL_CUSTOM_KIND).map((i) => [i.kind, withStatusVariant(i, statusInData)]),
+    stored.items
+      .filter((i) => i.kind !== DEALER_SIGNAL_CUSTOM_KIND)
+      .map((i) => [i.kind, withStatusVariant(i, statusInData, photos)]),
   );
-  for (const kind of fresh) byKind.set(kind, withStatusVariant({ kind, checked: true }, statusInData));
+  for (const kind of fresh) byKind.set(kind, withStatusVariant({ kind, checked: true }, statusInData, photos));
   const custom = stored.items.filter((i) => i.kind === DEALER_SIGNAL_CUSTOM_KIND);
   const items = withoutPhotoDuplicate(DEALER_SIGNAL_KINDS.filter((k) => byKind.has(k)).map((k) => byKind.get(k)!));
   return { ...stored, items: [...items, ...custom] };
@@ -848,9 +915,11 @@ export function dealerSignalsPdfRows(
     const item = state.items.find((i) => i.kind === kind && i.checked);
     if (item) out.push(row(item));
   }
-  // Brīvie ieraksti (Nils 01.12): tikai ar derīgu admina nosaukumu (bez cipariem / avotiem).
+  // Brīvie ieraksti (Nils 01.12): ar derīgu admina nosaukumu vai tekstu (bez avotu nosaukumiem). Tikai teksts ->
+  // vispārīgs nosaukums «Cits ieraksts» (Nils 02.12: pievienotais signāls nedrīkst klusi pazust).
   for (const item of state.items) {
-    if (item.kind !== DEALER_SIGNAL_CUSTOM_KIND || !item.checked || !dealerSignalCustomTitle(item)) continue;
+    if (item.kind !== DEALER_SIGNAL_CUSTOM_KIND || !item.checked) continue;
+    if (!dealerSignalCustomTitle(item) && !dealerSignalCustomText(item)) continue;
     out.push(row(item));
   }
   return out;
