@@ -225,6 +225,10 @@
       "schedule": "20 6 * * *"
     },
     {
+      "path": "/api/cron/dealer-coverage-refresh",
+      "schedule": "23 2 1 * *"
+    },
+    {
       "path": "/api/cron/vin-model-learn",
       "schedule": "10 4 * * 0"
     }

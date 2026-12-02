@@ -29,6 +29,8 @@ import { checkThisRegHighlighted, checkThisRegMakeFromBlocks } from "@/lib/check
 import { AdminDealerExtLinks } from "@/components/admin/AdminDealerExtLinks";
 import { AdminCheckThisRegChip } from "@/components/admin/AdminCheckThisRegChip";
 import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
+import { AdminDealerCoverageKbRow } from "@/components/admin/AdminDealerCoverageKbRow";
+import { dealerForecastInputFromBlocks } from "@/lib/dealer-coverage-forecast";
 import { AdminDealerRiskNotice, useDealerSendRisk } from "@/components/admin/AdminDealerRiskNotice";
 import { dealerSendDefaultWithRisk } from "@/lib/dealer-data-risk";
 
@@ -163,6 +165,8 @@ export function AdminDealerDataJobStrip({
 
   // CheckThisReg + auto-records.com (27.11): pogas jebkuram auto; marku saraksts tikai izcelšanai.
   const ctrMake = checkThisRegMakeFromBlocks(getSourceBlocks ? getSourceBlocks() : null, vin || orderVin);
+  const kbBlocks = getSourceBlocks ? getSourceBlocks() : null;
+  const kbInput = kbBlocks ? dealerForecastInputFromBlocks(kbBlocks, vin || orderVin) : null;
 
   return (
     <section className="mb-2 rounded-lg border border-slate-200/90 bg-white px-2 py-2">
@@ -292,6 +296,12 @@ export function AdminDealerDataJobStrip({
         blocks={getSourceBlocks ? getSourceBlocks() : null}
         vin={vin || orderVin}
         oneautoNoData={job?.status === "no_data"}
+      />
+      <AdminDealerCoverageKbRow
+        className="mt-1"
+        vin={vin || orderVin}
+        make={kbInput?.makeTexts?.[0] ?? null}
+        year={kbInput?.year ?? null}
       />
 
       <p className="mt-1.5 text-[10.5px] text-[var(--color-provin-muted)] [overflow-wrap:anywhere]">

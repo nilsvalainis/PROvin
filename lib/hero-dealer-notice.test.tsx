@@ -45,6 +45,14 @@ describe("HeroOrderCardV6 dīlera piezīme", async () => {
     const audits = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "audits", dealerNotice: weak }));
     expect(audits).not.toContain("data-dealer-notice");
   });
+
+  it("hint (zināšanu bāze, aiz karoga): tā pati vieta un stils kā weak, poga strādā", () => {
+    const hint = { kind: "hint" as const, text: "Šim ražotājam dīlera ieraksti parasti pieejami auto no 2017. gada." };
+    const html = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "dealer", dealerNotice: hint }));
+    expect(html).toContain('data-dealer-notice="hint"');
+    expect(html).toContain("no 2017. gada");
+    expect(html).not.toMatch(/disabled=""/);
+  });
 });
 
 describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => {

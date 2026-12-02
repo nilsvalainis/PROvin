@@ -126,7 +126,7 @@ async function collectDraftJsonFromBlob(): Promise<Map<string, string>> {
   return out;
 }
 
-async function collectAllDraftJson(): Promise<{ map: Map<string, string>; sources: OrdersBackupMeta["draftSources"] }> {
+export async function collectAllDraftJson(): Promise<{ map: Map<string, string>; sources: OrdersBackupMeta["draftSources"] }> {
   const fsMap = await collectDraftJsonFromFs();
   const blobMap = await collectDraftJsonFromBlob();
   const sources: OrdersBackupMeta["draftSources"] = [];
