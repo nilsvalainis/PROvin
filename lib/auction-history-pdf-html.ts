@@ -428,12 +428,12 @@ export function groupAuctionLots<L extends Pick<Lot, "platform" | "km" | "damage
 
 /* ---------- HTML primitīvi ---------- */
 
-type Cell = { k: string; v: string; red?: boolean };
+type Cell = { k: string; v: string; red?: boolean; gray?: boolean };
 
 function strip(cells: readonly Cell[]): string {
   const list = cells.filter((c) => c.v);
   if (list.length === 0) return "";
-  return `<div class="ah-strip">${list.map((c) => `<div><span>${esc(c.k)}</span><b${c.red ? ' class="ah-red"' : ""}>${esc(c.v)}</b></div>`).join("")}</div>`;
+  return `<div class="ah-strip">${list.map((c) => `<div><span>${esc(c.k)}</span><b${c.red ? ' class="ah-red"' : c.gray ? ' class="ah-gray"' : ""}>${esc(c.v)}</b></div>`).join("")}</div>`;
 }
 
 const ICONS: Record<string, string> = {
@@ -648,7 +648,7 @@ function groupCardHtml(g: AuctionLotGroup, showPrices: boolean, lang: ClientRepo
   ]);
   const commonHtml = common.length
     ? `<div class="ah-block"><p class="ah-lbl">${esc(T("Kopīgie dati", lang))}</p>${strip(
-        common.map((r) => ({ k: labelText(r.k, lang), v: valueText(r.v, lang), red: r.missing || r.alert || /^nav norādīt/i.test(r.v) })),
+        common.map((r) => ({ k: labelText(r.k, lang), v: valueText(r.v, lang), red: Boolean(r.alert), gray: !r.alert && (Boolean(r.missing) || /^nav norādīt/i.test(r.v)) })),
       )}</div>`
     : "";
   const dmgHtml = damageBlockHtml(dmg, `${T("Bojājumi", lang)} · ${damagesSameInAll(n, lang)}`, lang);
@@ -671,7 +671,7 @@ function singleCardHtml(l: Lot, showPrices: boolean, lang: ClientReportLang, tra
     for (const r of l.facts.prices) if (r.k !== l.priceLabel) cells.push({ k: labelText(r.k, lang), v: r.v });
   }
   if (l.facts.lotNo) cells.push({ k: T("Izsoles nr.", lang), v: l.facts.lotNo });
-  for (const r of factRows(l, l.damages.length > 0)) cells.push({ k: labelText(r.k, lang), v: valueText(r.v, lang), red: r.missing || r.alert || /^nav norādīt/i.test(r.v) });
+  for (const r of factRows(l, l.damages.length > 0)) cells.push({ k: labelText(r.k, lang), v: valueText(r.v, lang), red: Boolean(r.alert), gray: !r.alert && (Boolean(r.missing) || /^nav norādīt/i.test(r.v)) });
   if (textual) cells.push({ k: T("Bojājumi", lang), v: damageKindText(l.damages[0]!, lang) });
   const meta = [formatIsoDayLv(l.date), valueText(placeMeta(l), lang)].filter(Boolean).join(" · ");
   const status = l.status === "Izsole" ? "" : statusText(l.status, lang);
@@ -834,6 +834,7 @@ export const AUCTION_HISTORY_CSS = `
 .ah{margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
 .ah p{margin:0}
 .ah-red{color:#0f172a!important;background:#FCEBEA;border-radius:4px;padding:0 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ah-gray{color:#0f172a!important;background:#EEF0F3;border-radius:4px;padding:0 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ah-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;break-inside:avoid;page-break-inside:avoid}
 .ah-tiles--3{grid-template-columns:repeat(3,minmax(0,1fr))}.ah-tiles--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ah-tile{padding:12px 14px;border:1px solid var(--pdf-line);border-radius:10px;background:#fff;min-width:0;display:flex;flex-direction:column;gap:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
