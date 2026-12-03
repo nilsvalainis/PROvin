@@ -248,7 +248,7 @@ export function csddPaidAutoJobOpen(job: CsddPaidAutoJob): boolean {
 
 const STATE_LV: Record<CsddPaidAutoState, string> = {
   queued: "gaida",
-  sms_sent: "SMS nosūtīta, gaida izziņu",
+  sms_sent: "Komanda nosūtīta uz telefonu - gaida izziņu",
   found: "izziņa saņemta",
   awaiting_payment: "gaida apmaksu",
   error: "kļūda",
