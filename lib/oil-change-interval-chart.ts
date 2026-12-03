@@ -19,6 +19,7 @@ import {
   parseOemOilIntervalFromText,
   type OemOilInterval,
 } from "@/lib/oem-oil-interval";
+import { tagToyotaLexusServiceOilRowsForBlock } from "@/lib/toyota-lexus-service-oil";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { isImpossibleFutureDate } from "@/lib/future-date-guard";
 import { oneautoDisplayToServiceWorks } from "@/lib/oneauto-dealer";
@@ -136,7 +137,8 @@ export function dealerOilIntervalSourceRows(b: AutoRecordsBlockState): AutoRecor
       location: r.country,
       works: r.serviceNotes,
     }));
-  return [...(b.serviceWorks ?? []), ...original, ...log];
+  // 03.12 (Nils): Toyota/Lexus «Mazā/Lielā apkope» = eļļas maiņa «pēc ražotāja apkopes programmas» (ne BEV).
+  return tagToyotaLexusServiceOilRowsForBlock([...(b.serviceWorks ?? []), ...original, ...log], b);
 }
 
 /**

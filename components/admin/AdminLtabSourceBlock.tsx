@@ -41,6 +41,9 @@ import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { AdminFieldResetButton } from "@/components/admin/AdminFieldResetButton";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
+
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { emptyLtabBlock, emptyLtabRow, SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import { dropOrResetRow } from "@/lib/admin-drop-or-reset-row";
@@ -94,6 +97,7 @@ export function AdminLtabSourceBlock({
   photosPersistenceEnabled = false,
   onPhotoGroupsStructuralCommit,
 }: Props) {
+  const rowPdfOn = usePdfRowOnFn();
   const setRow = (index: number, patch: Partial<LtabIncidentRow>) => {
     const rows = value.rows.map((r, i) => (i === index ? { ...r, ...patch } : r));
     onChange({ ...value, rows });
@@ -198,11 +202,12 @@ export function AdminLtabSourceBlock({
                     <th className={mileCell}>Zaudējumu summa:</th>
                     <th className={mileCell}>Valsts</th>
                     {!readOnly ? <th className={`w-9 ${mileCell}`} aria-hidden /> : null}
-                  </tr>
+                  <th className={`${mileCell} w-[32px]`}>PDF</th>
+                    </tr>
                 </thead>
                 <tbody>
                   {value.rows.map((row, ri) => (
-                    <tr key={ri} className="border-b border-slate-100 last:border-b-0">
+                    <tr key={ri} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ltabRows, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                       <td className={`${mileCell} align-top`}>
                         {readOnly ? (
                           <span className="text-[var(--color-provin-muted)]">{row.csngDate.trim() || "-"}</span>
@@ -293,7 +298,10 @@ export function AdminLtabSourceBlock({
                           />
                         </td>
                       ) : null}
-                    </tr>
+                    <td className={`${mileCell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ltabRows} row={row} label={`LTAB rinda ${ri + 1}`} />
+</td>
+                  </tr>
                   ))}
                 </tbody>
               </table>

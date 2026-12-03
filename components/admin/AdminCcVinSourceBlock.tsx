@@ -28,6 +28,8 @@ import { AdminListingAnalysisPhotos } from "@/components/admin/AdminListingAnaly
 import { AdminArchivePhotoGroupBar } from "@/components/admin/AdminArchivePhotoGroupBar";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfFieldOn, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_GROUPS, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
 import {
@@ -168,6 +170,10 @@ export function AdminCcVinSourceBlock({
     onChange({ ...value, [key]: rows });
   };
 
+  const rowPdfOn = usePdfRowOnFn();
+  /** Izslēgta grupa (specifikācija - noklusējumā OFF) - visa tabula pelēcīga, lai ieslēgtie rindu ķekši nemaldina (03.12 QA). */
+  const servicesPdfOn = usePdfFieldOn(PDF_FIELD_GROUPS.ccServices);
+  const specsPdfOn = usePdfFieldOn(PDF_FIELD_GROUPS.ccSpecs);
   const mileageRows = rowsOf(value.mileage, emptyCcVinMileageRow);
   const checkRows = rowsOf(value.checks, emptyCcVinCheckRow);
   const damageRows = rowsOf(value.damages, emptyCcVinDamageRow);
@@ -200,9 +206,10 @@ export function AdminCcVinSourceBlock({
     field: "reportDate" | "attentionMarks" | "ownersCount",
     placeholder: string,
   ) => (
-    <label className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="text-[9px] font-medium uppercase tracking-wide text-[var(--color-provin-muted)]">
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="inline-flex items-center gap-1 text-[9px] font-medium uppercase tracking-wide text-[var(--color-provin-muted)]">
         {label}
+        <AdminPdfFieldToggle k={`cc_vin:${field}`} label={label} />
       </span>
       {readOnly ? (
         <span className="min-h-[24px] text-[11px] text-[var(--color-provin-muted)]">
@@ -219,7 +226,7 @@ export function AdminCcVinSourceBlock({
           aria-label={`${ARIA} - ${label}`}
         />
       )}
-    </label>
+    </div>
   );
 
   const textCell = (
@@ -353,13 +360,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {checkRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccChecks, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "reģistrs", row.label, (next) =>
                       setRows(
@@ -421,6 +429,9 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccChecks} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -472,13 +483,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {mileageRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccMileage, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     <td className={`${cell} align-top`}>
                       {readOnly ? (
@@ -600,6 +612,9 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccMileage} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -639,13 +654,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {damageRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccDamages, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(
                       i,
@@ -710,6 +726,9 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccDamages} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -761,13 +780,14 @@ export function AdminCcVinSourceBlock({
                           aria-label="Noņemt"
                         />
                       ) : null}
+                    <th className={`${cell} w-[32px]`}>PDF</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row, i) => (
                       <tr
                         key={i}
-                        className="border-b border-slate-100 last:border-b-0"
+                        className={`border-b border-slate-100 last:border-b-0${rowPdfOn(`cc_vin:${key}`, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                       >
                         {textCell(i, `${key} datums`, row.date, (next) =>
                           setRows(
@@ -810,7 +830,10 @@ export function AdminCcVinSourceBlock({
                             ) : null}
                           </td>
                         ) : null}
-                      </tr>
+                      <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={`cc_vin:${key}`} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
+                  </tr>
                     ))}
                   </tbody>
                 </table>
@@ -842,13 +865,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {titleRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccTitles, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "title datums", row.date, (next) =>
                       setRows(
@@ -902,6 +926,9 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccTitles} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -935,13 +962,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {saleRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccSales, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "pārdošanas datums", row.date, (next) =>
                       setRows(
@@ -1006,6 +1034,9 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccSales} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -1026,22 +1057,24 @@ export function AdminCcVinSourceBlock({
           <p className={subhead}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.serviceWorks} />
             {CC_VIN_SUBTITLES.services}
+            <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.ccServices} label={CC_VIN_SUBTITLES.services} />
           </p>
-          <div className={tableWrap}>
+          <div className={`${tableWrap}${servicesPdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[460px]`}>
               <thead>
                 <tr className={headRow}>
-                  <th className={`${cell} w-[92px]`}>Datums</th>
+                  <th className={`${cell} w-[104px]`}>Datums</th>
                   <th className={`${cell} w-[92px]`}>Odometrs (km)</th>
                   <th className={cell}>Veiktie darbi un detaļas</th>
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {serviceRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccServices, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "servisa datums", row.date, (next) =>
                       setRows("services", patchRow<CcVinServiceRow>(serviceRows, i, { date: next })),
                     )}
@@ -1070,6 +1103,9 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccServices} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -1088,8 +1124,9 @@ export function AdminCcVinSourceBlock({
           <p className={subhead}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.listingHistory} />
             {CC_VIN_SUBTITLES.specs}
+            <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.ccSpecs} label={CC_VIN_SUBTITLES.specs} />
           </p>
-          <div className={tableWrap}>
+          <div className={`${tableWrap}${specsPdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[360px]`}>
               <thead>
                 <tr className={headRow}>
@@ -1098,11 +1135,12 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {specRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccSpecs, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "citu datu lauks", row.label, (next) =>
                       setRows("specs", patchRow<CcVinSpecRow>(specRows, i, { label: next })),
                     )}
@@ -1120,6 +1158,9 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccSpecs} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -1243,6 +1284,7 @@ export function AdminCcVinSourceBlock({
             compact
             ai={aiComment}
             readonlyClassName="min-h-[36px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]"
+            pdfKey="cc_vin:comments"
             aria-label={`${CC_VIN_ADMIN_LABEL} - komentāri`}
           />
           <AdminAiContextRawField

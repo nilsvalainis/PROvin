@@ -5,13 +5,10 @@
  */
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { translateOneautoWorksOnIngest } from "@/lib/admin-ai-oneauto-translate";
-import { fetchOneautoProducts, getOneautoApiConfig } from "@/lib/oneauto-api";
+import { getOneautoApiConfig } from "@/lib/oneauto-api";
+import { runOneautoManualIngest } from "@/lib/oneauto-manual-ingest";
 import { parseOneautoProductIds } from "@/lib/oneauto-catalog";
-import { recordManualOneautoPurchase } from "@/lib/oneauto-manual-purchase";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
-import { oneautoBlockedCountryForSession } from "@/lib/oneauto-region-server";
-import { ONEAUTO_REGION_BLOCKED_ERROR } from "@/lib/oneauto-region";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,52 +40,8 @@ export async function POST(req: Request) {
 
   // Nila lēmums 20.11: manuālā poga vienmēr ielasa uzreiz no OneAuto (atkārtota tā paša VIN
   // OE vēsture netiek iekasēta). Pirkums tiek saglabāts serverī uzreiz un sapludināts ar
-  // automātikas rezultātiem (ne pārrakstīts).
+  // automātikas rezultātiem (ne pārrakstīts). Kodols kopīgs ar fona darbu `oneauto_ingest`.
   const sessionId = typeof o.sessionId === "string" ? o.sessionId.trim() : "";
-  const toFetch = products;
-  // OneAuto licences 9. p.: RU/BY klientiem OneAuto netiek izsaukts (Nils 02.12.2026).
-  const blockedCountry = await oneautoBlockedCountryForSession(sessionId);
-  if (blockedCountry) {
-    return NextResponse.json({ error: ONEAUTO_REGION_BLOCKED_ERROR, country: blockedCountry }, { status: 451 });
-  }
-
-  try {
-    const fetched = await fetchOneautoProducts({
-      vin,
-      products: toFetch,
-      manual: true,
-      // Uzreiz serverī (pirms izmaksu ieraksta): dati nepazūd, ja lapu aizver pirms melnraksta saglabāšanas.
-      onResults: sessionId
-        ? (results) => recordManualOneautoPurchase({ sessionId, vin, results })
-        : undefined,
-    });
-    const allFailed = toFetch.every(
-      (id) => fetched.results[id]?.ok === false && fetched.results[id]?.error !== "no_data",
-    );
-    const allPending = toFetch.every((id) => fetched.results[id]?.error === "pending");
-    const balanceFail = Object.values(fetched.results).some((r) => r?.error === "insufficient_balance");
-    if (allFailed && balanceFail) {
-      return NextResponse.json({ error: "insufficient_balance", ...fetched }, { status: 402 });
-    }
-    if (allFailed && allPending) {
-      return NextResponse.json({ error: "pending", ...fetched }, { status: 202 });
-    }
-    if (allFailed) {
-      return NextResponse.json({ error: "upstream_error", ...fetched }, { status: 502 });
-    }
-    const display = await translateOneautoWorksOnIngest(fetched.display);
-    return NextResponse.json({
-      ok: true,
-      ...fetched,
-      display,
-      displayOriginal: fetched.display,
-    });
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    if (msg === "missing_oneauto_credentials") {
-      return NextResponse.json({ error: "missing_oneauto_credentials" }, { status: 503 });
-    }
-    console.error("[admin/sources/oneautoapi]", msg);
-    return NextResponse.json({ error: "upstream_error", detail: msg }, { status: 502 });
-  }
+  const out = await runOneautoManualIngest({ vin, products, sessionId });
+  return NextResponse.json(out.body, { status: out.status });
 }
