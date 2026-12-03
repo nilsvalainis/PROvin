@@ -229,7 +229,7 @@ describe("Reāla SE→DK pārreģistrācija (Volvo, car.info SE lapa)", () => {
     const se = parseCarinfoPastedText(CARINFO_SE_PAGE);
     return mergeSourceBlocksWithDefaults({
       csdd: { vin: FAKE_VOLVO_VIN, makeModel: "VOLVO XC60", firstRegistration: "2010-03-01" },
-      carinfo: regBlock({ rawUnprocessedData: CARINFO_SE_PAGE, mileage: se.mileage }),
+      carinfo: regBlock({ rawUnprocessedData: CARINFO_SE_PAGE, mileage: se.mileage as unknown as Parameters<typeof regBlock>[0]["mileage"] }),
       tjekbil: regBlock({
         mileage: [{ date: "2019-02-11", odometer: "160000", country: "Dānija", origin: "Færdselsstyrelsen (synsrapport)" }],
         timeline: [
