@@ -5,6 +5,7 @@
  * un teksts varētu atsaukties uz konkrētu ierakstu. Tikai deterministiska izvilkšana:
  * nekādu secinājumu, EUR vai intervālu matemātikas.
  */
+import { isBatteryElectricVehicle } from "@/lib/vehicle-bev";
 import { toyotaOilHintsFromBlock, type ToyotaOilBlockLike } from "@/lib/toyota-lexus-service-oil";
 import {
   serviceTermMakeOf,
@@ -332,7 +333,18 @@ export function extractDealerFacts(
 ): DealerFacts {
   const source = resolveDealerFactsSource(input);
   const original = filledOneautoServiceEvents(source.autoRecords?.oneautoIngest?.serviceTimelineOriginal);
-  const termCtx = { make: serviceTermMakeOf(toyotaOilHintsFromBlock(source.autoRecords)) };
+  const termHints = toyotaOilHintsFromBlock(source.autoRecords);
+  const termCtx = {
+    make: serviceTermMakeOf(termHints),
+    bev: termHints
+      ? isBatteryElectricVehicle({
+          fuel: termHints.fuel,
+          engineCodes: termHints.engineCodes,
+          models: (termHints.descriptions ?? []).filter((d): d is string => typeof d === "string"),
+          oilText: termHints.oilText,
+        })
+      : false,
+  };
   const fromWorks = extractDealerFactsFromServiceWorks(dealerServiceWorksFromSources(source), original, termCtx);
   const display = source.oneauto?.display;
   const vehicle = [
@@ -366,8 +378,14 @@ export function buildDealerFactsBrief(facts: DealerFacts): string {
     "- Ja ieraksta nav, raksti «pieejamajos dīlera ierakstos nav redzams», nevis «nav veikts». Darbs var būt veikts ārpus oficiālā dīlera; to lūdz pierādīt pārdevējam.",
     "- Kampaņas (kind=campaign) salīdzini ar atsaukumiem: ja dīleris kampaņu izpildījis, recalls ierakstā to norādi ar D<n>.",
     "- Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.",
-    "- [nozīme: …] skaidro skopu ierakstu (servisa terminu vārdnīca). Informatīvs ieraksts NAV servisa vizīte (neskaiti vizītēs, intervālos, «pēdējā apkope»). Ja «apkopes saturs nav norādīts» - neraksti, ka eļļas maiņa nav veikta; raksti, ka saturs nav norādīts un eļļas maiņa iespējama.",
+    "- [nozīme: …] skaidro skopu ierakstu (servisa terminu vārdnīca). Informatīvs ieraksts NAV servisa vizīte (neskaiti vizītēs, intervālos, «pēdējā apkope»).",
   ];
+  // Eļļas norāde tikai, ja kādam ierakstam tā ir vajadzīga (elektroauto - nekad; Nils 03.12).
+  if (facts.rows.some((r) => /eļļas maiņa iespējama/.test(r.meaningLv ?? ""))) {
+    lines.push(
+      "- Ja «apkopes saturs nav norādīts» - neraksti, ka eļļas maiņa nav veikta; raksti, ka saturs nav norādīts un eļļas maiņa iespējama.",
+    );
+  }
   for (const r of facts.rows) {
     const comp = r.components.length ? ` [mezgli: ${r.components.map(dealerComponentLv).join(", ")}]` : "";
     const kind =

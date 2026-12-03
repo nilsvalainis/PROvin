@@ -18,8 +18,7 @@ import {
   type OutvinVehicleInfo,
 } from "@/lib/outvin-dealer-types";
 import { capitalizeFactValue } from "@/lib/vin-sources/translate-lv";
-import { splitEquipmentText } from "@/lib/report-language-fixes";
-import { buildGroupedEquipmentPdfHtml } from "@/lib/pdf-equipment-groups";
+import { buildGroupedEquipmentPdfHtml, dealerEquipmentItemsFromLines, type EquipmentHighlightMap } from "@/lib/pdf-equipment-groups";
 
 /** „1950 cc” - capitalize padarīja par „1950 Cc” (23.11.2026); tilpuma vienība paliek ar mazo burtu. */
 export function keepVolumeUnitLowercase(v: string): string {
@@ -98,19 +97,15 @@ function vehicleInfoTable(
 /** Aprīkojuma bloks (kods + apraksts) - dīlera PDF liek zem komentāra. */
 export function buildOutvinDealerEquipmentPdfHtml(
   report: OutvinDealerReport | undefined | null,
-  opts?: { lang?: ClientReportLang; makeModel?: string },
+  opts?: { lang?: ClientReportLang; makeModel?: string; highlights?: EquipmentHighlightMap | null },
 ): string {
   if (!report) return "";
   const equip = report.equipment.filter(outvinEquipmentLineHasData);
   if (equip.length === 0) return "";
   const lang = opts?.lang ?? "lv";
-  // 24.11 audits #34: «S0» atliekas un salipušas rindas - atsevišķas pozīcijas.
-  const items = equip.flatMap((line) => {
-    const code = line.code.trim().replace(/^S0?(?=[0-9][0-9A-Z]{2}$)/, "");
-    const [first = "", ...rest] = splitEquipmentText(line.description);
-    return [{ code, description: first }, ...rest.map((d) => ({ code: "", description: d }))];
-  });
-  // 03.12 (Nils, variants B): svarīgākais augšā, pārējais pa grupām, kodi pelēki.
+  // 24.11 audits #34: «S0» atliekas un salipušas rindas - atsevišķas pozīcijas; 03.12: admina zvaigzne pirmajai.
+  const items = dealerEquipmentItemsFromLines(equip, opts?.highlights);
+  // 03.12 (Nils, variants A): svarīgākais augšā, pārējais pa grupām divkolonnu sarakstā, kodi pelēki.
   return buildGroupedEquipmentPdfHtml(items, { makeModel: opts?.makeModel ?? report.vehicleInfo?.model ?? "", lang });
 }
 

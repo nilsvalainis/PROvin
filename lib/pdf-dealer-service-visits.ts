@@ -107,8 +107,8 @@ function workLines(raw: string, hideKeyReadLines: boolean): string[] {
 }
 
 /** Pelēka piebilde pie skopa termina (servisa terminu vārdnīca 03.12), piem. «Apkope A - kārtējā apkope: …». */
-function workTermNoteHtml(line: string, lang: ClientReportLang, make: ServiceTermMake | null): string {
-  const note = serviceTermNote(line, lang, { make });
+function workTermNoteHtml(line: string, lang: ClientReportLang, make: ServiceTermMake | null, bev = false): string {
+  const note = serviceTermNote(line, lang, { make, bev });
   return note ? `<span class="pdf-svc-work-note"> - ${escapeHtml(note)}</span>` : "";
 }
 
@@ -117,6 +117,7 @@ function visitWorksHtml(
   hideKeyReadLines: boolean,
   lang: ClientReportLang,
   make: ServiceTermMake | null = null,
+  bev = false,
 ): string {
   const lines = polishDealerWorkLinesLv(workLines(raw, hideKeyReadLines), {
     maintenanceVisit: classifyDealerVisitKind(raw) === "maintenance",
@@ -127,7 +128,7 @@ function visitWorksHtml(
   const seen = new Set<string>();
   return `<ul class="pdf-svc-works">${lines
     .map((line) => {
-      let note = workTermNoteHtml(line, lang, make);
+      let note = workTermNoteHtml(line, lang, make, bev);
       // Viena un tā pati piebilde vizītē - tikai vienreiz.
       if (note && seen.has(note)) note = "";
       if (note) seen.add(note);
@@ -204,6 +205,7 @@ function visitHtml(
   marks: readonly DealerVisitMajorMark[] = [],
   odometerDrop: DealerOdometerDrop | null = null,
   make: ServiceTermMake | null = null,
+  bev = false,
 ): string {
   const date = row.date.trim();
   const odo = formatServiceWorkOdometer(row.odometer);
@@ -218,7 +220,7 @@ function visitHtml(
   const chips = `<div class="pdf-svc-chips">${tag}${km}</div>`;
   const head = `<div class="pdf-svc-box-top">${place}${chips}</div>`;
   const dropNote = odometerDrop ? odometerDropNoteHtml(odometerDrop, lang) : "";
-  const content = `${head}${visitWorksHtml(row.works, hideKeyReadLines, lang, make)}${dropNote}`;
+  const content = `${head}${visitWorksHtml(row.works, hideKeyReadLines, lang, make, bev)}${dropNote}`;
   const box =
     marks.length === 0
       ? `<article class="pdf-svc-box">${content}</article>`
@@ -309,6 +311,8 @@ export type DealerServiceVisitsPdfOpts = {
   majorMarksForRow?: (row: AutoRecordsServiceWorkRow) => DealerVisitMajorMark[];
   /** Auto marka servisa terminu piebildēm (Toyota «Mazā apkope», BMW «Vehicle check» u.c.). */
   termMake?: ServiceTermMake | null;
+  /** Elektroauto: skaidrojumos nav motoreļļas. */
+  termBev?: boolean;
 };
 
 export function printableDealerServiceWorks(
@@ -365,6 +369,7 @@ export function buildDealerServiceVisitsHtml(
       marks,
       drops.get(row) ?? null,
       opts?.termMake ?? null,
+      opts?.termBev === true,
     );
     // Periods bez ierakstiem - tikai starp servisa vizītēm (informatīvie ieraksti nav vizītes; 03.12).
     const older = isDealerInfoOnlyWorks(row.works) ? undefined : printable.slice(i + 1).find((r) => !isDealerInfoOnlyWorks(r.works));

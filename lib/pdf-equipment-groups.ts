@@ -1,12 +1,27 @@
 /**
- * Klienta PDF: dīlera aprīkojums (Nila «jā» 03.12, variants B) - svarīgākās opcijas augšā dīlera joslās,
- * pārējās sagrupētas pilītēs, kods mazā pelēkā tekstā; nezināmie / tehniskie kodi - rindā «Citi kodi».
+ * Klienta PDF: dīlera aprīkojums (Nila «jā» 03.12, variants A) - augšā svarīgākās opcijas (2 kolonnās ar ikonu),
+ * pārējās pa grupām divkolonnu sarakstā (nosaukums labi lasāms, kods sīki pelēks labajā malā, plānas atdalītājlīnijas),
+ * tad «Nav aprīkots ar» un «Citi kodi» («+N tehniski ražošanas kodi»). Nekāda krāsaina teksta, nekādu kreiso joslu.
  *
  * Klasifikācija: 1) zināmo kodu tabula pa zīmoliem (BMW S-kodi, Mercedes kodi, VW grupas PR kodi);
  * 2) atslēgvārdi aprakstā (EN/DE/LV/RU) - der jebkuram zīmolam. Apraksts paliek oriģinālā (netulko).
+ *
+ * SVARĪGĀKĀS (IZCELTĀS) OPCIJAS - princips (docs/aprikojums-izceltas-opcijas.md):
+ * 1) katrai rindai nosaka «svarīgo opciju» (`EquipmentFeatureId`) pēc koda tabulas vai apraksta atslēgvārdiem;
+ * 2) katrai opcijai ir kategorija un svars (`EQUIPMENT_FEATURE_PRIORITY`): pakas (M Sport / S line / AMG / R-Line),
+ *    drošība un asistenti (ACC, joslu / aklās zonas asistents, 360° kamera), komforts (panorāma, ādas salons,
+ *    sēdekļu ventilācija / apsilde, Climatronic 2+ zonas, keyless), multimēdija (navigācija, premium audio, HUD),
+ *    tehnika (LED / Matrix, pneimopiekare, pilnpiedziņa, automāts, sakabe);
+ * 3) izvēlas pēc svara dilstoši, katru opciju vienreiz, ne vairāk par `EQUIPMENT_HIGHLIGHTS_MAX` (6);
+ *    vienkāršāko nerāda, ja ir vērtīgākā (ACC > parastā kruīza kontrole, 360° > atpakaļskata kamera);
+ * 4) negatīvie («Without… / Bez…») un tehniskie / ražošanas kodi nekad netiek izcelti automātiski;
+ *    piederumi («Gearshift knob», «Steering wheel leather», «Navigation preparation») nav opcija;
+ * 5) admina manuālā izvēle (zvaigzne «Komplektācija» tabulā) pārraksta automātisko: «on» - vienmēr augšā
+ *    (pirmās, līdz `EQUIPMENT_HIGHLIGHTS_MANUAL_MAX`), «off» - nekad; atlikušās vietas līdz 6 aizpilda automātiski.
  */
 
 import type { ClientReportLang } from "@/lib/client-report-i18n";
+import { splitEquipmentText } from "@/lib/report-language-fixes";
 import { textIndicatesSunroof } from "@/lib/sunroof-equipment";
 
 export type EquipmentGroupId = "safety" | "comfort" | "media" | "drive" | "other";
@@ -16,6 +31,7 @@ export type EquipmentFeatureId =
   | "roof"
   | "lights"
   | "cruise"
+  | "assist"
   | "hud"
   | "audio"
   | "camera360"
@@ -34,7 +50,10 @@ export type EquipmentFeatureId =
   | "alloys"
   | "cruiseBasic";
 
-export type EquipmentItem = { code: string; description: string };
+/** Admina manuālā izcelšana: «on» - vienmēr svarīgajā, «off» - nekad; nav - automātiski. */
+export type EquipmentHighlightOverride = "on" | "off";
+
+export type EquipmentItem = { code: string; description: string; highlight?: EquipmentHighlightOverride };
 
 export type ClassifiedEquipment = EquipmentItem & {
   group: EquipmentGroupId;
@@ -280,6 +299,7 @@ const FEATURE_RES: [EquipmentFeatureId, RegExp][] = ([
   ["hud", /head[- ]?up|projekcijas displ/i],
   ["audio", /harman|kardon|bowers|wilkins|burmester|bang ?& ?olufsen|\bB ?& ?O\b|meridian|hi-?fi|premium (sound|audio)|soundsystem|surround sound|dynaudio|\bbose\b|beats audio|fender audio|canton|audi sound system/i],
   ["camera360", /360|surround view|top view|bird|area view|umgebungskamera|panoramic (view )?camera|panorāmas kamera|kameru sistēma/i],
+  ["assist", /lane (?:keep\S*|assist\S*|departure|change|control)|active lane|blind[- ]?spot|side assist|spurhalte\S*|spurwechsel\S*|tot(?:er|wink)\S*|joslu (?:kontrol|asist|maiņ|uzturē|ievēro)\S*|aklās zonas|мертв\S* зон|полос\S* движен/i],
   ["suspension", /air suspension|airmatic|luftfeder|pneimatisk|adaptive (m )?(suspension|chassis|damp)|dynamic chassis|\bDCC\b|dynamic drive|active body control|magic body|adaptīv\S* (balst|piek|šasij)/i],
   ["awd", /xdrive|4matic|4-matic|quattro|4motion|all[- ]?wheel|four[- ]?wheel|allrad|pilnpiedz|četru riteņu piedziņ|\b4x4\b|\bAWD\b/i],
   ["tow", /\btow(?:bar| hitch|ing)|trailer (hitch|coupling)|anhängevorr|anhängerkupp|piekabes sakab|sakabes āķ|vilkšanas āķ/i],
@@ -325,6 +345,7 @@ const FEATURE_EXCLUDE: Partial<Record<EquipmentFeatureId, RegExp>> = {
   alloys: /cover|trim|apdar|kappe/i,
   navigation: /preparation|vorbereitung|sagatavo|map update|sd card|karte/i,
   cruiseBasic: /adaptive|active|distronic/i,
+  assist: /preparation|vorbereitung|sagatavo|warning light|indicator/i,
   seatHeat: /washer|nozzle|sprausl|mirror|spogu|window|logs|steering|stūr/i,
   awd: /transmission|gearbox|getriebe|pārnesumkārb|configuration for|plāksn|badge/i,
 };
@@ -342,7 +363,7 @@ function featureOf(desc: string): EquipmentFeatureId | null {
 function groupOfFeature(f: EquipmentFeatureId): Exclude<EquipmentGroupId, "other"> {
   if (f === "roof" || f === "seatsPremium" || f === "leather" || f === "climate" || f === "keyless" || f === "seatHeat") return "comfort";
   if (f === "audio" || f === "hud" || f === "navigation") return "media";
-  if (f === "lights" || f === "cruise" || f === "cruiseBasic" || f === "camera360" || f === "camera" || f === "parking") return "safety";
+  if (f === "lights" || f === "cruise" || f === "cruiseBasic" || f === "camera360" || f === "assist" || f === "camera" || f === "parking") return "safety";
   return "drive";
 }
 
@@ -368,30 +389,41 @@ export function classifyEquipmentItem(item: EquipmentItem, brand: EquipmentBrand
   return { ...item, group, feature: null };
 }
 
-/** Augšējo joslu secība (vērtīgākās pirmās). */
-const FEATURE_ORDER: EquipmentFeatureId[] = [
-  "sport",
-  "roof",
-  "lights",
-  "cruise",
-  "hud",
-  "audio",
-  "camera360",
-  "suspension",
-  "awd",
-  "navigation",
-  "seatsPremium",
-  "leather",
-  "climate",
-  "camera",
-  "parking",
-  "gearbox",
-  "keyless",
-  "seatHeat",
-  "tow",
-  "alloys",
-  "cruiseBasic",
+export type EquipmentFeatureCategory = "package" | "safety" | "comfort" | "media" | "technical";
+
+/**
+ * Svarīgo opciju kategorijas un svari (lielāks - vērtīgāks; secība = augšējo joslu secība).
+ * Mainot - atjauno arī docs/aprikojums-izceltas-opcijas.md.
+ */
+export const EQUIPMENT_FEATURE_PRIORITY: readonly { feature: EquipmentFeatureId; category: EquipmentFeatureCategory; weight: number }[] = [
+  { feature: "sport", category: "package", weight: 100 }, // M Sport, S line, AMG Line, R-Line, RS, GTI
+  { feature: "roof", category: "comfort", weight: 95 }, // panorāmas / stikla jumts, lūka
+  { feature: "lights", category: "technical", weight: 90 }, // LED / Matrix / Laser / Xenon
+  { feature: "cruise", category: "safety", weight: 88 }, // ACC, Distronic, Stop&Go
+  { feature: "hud", category: "media", weight: 85 }, // Head-Up displejs
+  { feature: "audio", category: "media", weight: 82 }, // Harman Kardon, B&O, Burmester, Bose
+  { feature: "camera360", category: "safety", weight: 80 }, // 360° / Surround View
+  { feature: "assist", category: "safety", weight: 78 }, // joslu / aklās zonas asistents
+  { feature: "suspension", category: "technical", weight: 76 }, // pneimopiekare, adaptīvā šasija
+  { feature: "awd", category: "technical", weight: 74 }, // xDrive, 4MATIC, quattro, 4Motion
+  { feature: "navigation", category: "media", weight: 72 }, // navigācijas sistēma
+  { feature: "seatsPremium", category: "comfort", weight: 70 }, // ventilācija, masāža, komforta sēdekļi
+  { feature: "leather", category: "comfort", weight: 68 }, // ādas salons
+  { feature: "climate", category: "comfort", weight: 66 }, // Climatronic, 2-4 zonu klimata kontrole
+  { feature: "camera", category: "safety", weight: 62 }, // atpakaļskata kamera
+  { feature: "parking", category: "safety", weight: 60 }, // PDC / parkošanās sensori
+  { feature: "gearbox", category: "technical", weight: 58 }, // automāts (DSG, Steptronic, G-Tronic)
+  { feature: "keyless", category: "comfort", weight: 56 }, // Keyless / Comfort Access
+  { feature: "seatHeat", category: "comfort", weight: 54 }, // sēdekļu apsilde
+  { feature: "tow", category: "technical", weight: 50 }, // sakabe
+  { feature: "alloys", category: "technical", weight: 40 }, // vieglmetāla diski
+  { feature: "cruiseBasic", category: "safety", weight: 38 }, // parastā kruīza kontrole
 ];
+
+/** Augšējo joslu secība (vērtīgākās pirmās) - no svariem. */
+const FEATURE_ORDER: EquipmentFeatureId[] = [...EQUIPMENT_FEATURE_PRIORITY]
+  .sort((a, b) => b.weight - a.weight)
+  .map((p) => p.feature);
 
 /** Ja ir vērtīgākā opcija, vienkāršo nerāda (ACC > parastā kruīza kontrole, 360 > atpakaļskata kamera). */
 const FEATURE_DOMINATED_BY: Partial<Record<EquipmentFeatureId, EquipmentFeatureId>> = {
@@ -399,7 +431,43 @@ const FEATURE_DOMINATED_BY: Partial<Record<EquipmentFeatureId, EquipmentFeatureI
   camera: "camera360",
 };
 
+/**
+ * Manuālās izcelšanas atslēga - kods + apraksts tā, kā rinda redzama adminā «Komplektācija» tabulā
+ * (BMW «S0337A» un «337» - viena atslēga). Glabā melnrakstā `auto_records.equipmentHighlights`.
+ */
+export function equipmentHighlightKey(code: string, description: string): string {
+  const c = (code ?? "").trim().toUpperCase().replace(/\s+/g, "").replace(/^S0?(?=[0-9][0-9A-Z]{2}A?$)/, "").replace(/^([0-9][0-9A-Z]{2})A$/, "$1");
+  const d = (description ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  return `${c}|${d}`.slice(0, 200);
+}
+
+export type EquipmentHighlightMap = Record<string, EquipmentHighlightOverride>;
+
+/** Melnraksta karte (tikai «on» / «off» vērtības, ierobežots izmērs). */
+export function normalizeEquipmentHighlightMap(raw: unknown): EquipmentHighlightMap | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: EquipmentHighlightMap = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!k || k.length > 200 || (v !== "on" && v !== "off")) continue;
+    out[k] = v;
+    if (++n >= 400) break;
+  }
+  return n > 0 ? out : undefined;
+}
+
+export function equipmentHighlightFor(
+  map: EquipmentHighlightMap | null | undefined,
+  code: string,
+  description: string,
+): EquipmentHighlightOverride | undefined {
+  if (!map) return undefined;
+  return map[equipmentHighlightKey(code, description)];
+}
+
 export const EQUIPMENT_HIGHLIGHTS_MAX = 6;
+/** Manuāli izceltās (admins) - rāda visas līdz šim skaitam (automātiskās tikai līdz 6 kopā). */
+export const EQUIPMENT_HIGHLIGHTS_MANUAL_MAX = 12;
 /** Mazāk opciju - grupēšana nav vajadzīga, rāda vienkāršu sarakstu (bez joslām). */
 export const EQUIPMENT_GROUPING_MIN = 8;
 /** «Citi kodi» klientam - ne vairāk (pārējie «+N citi kodi»; visi kodi paliek adminā). */
@@ -415,22 +483,33 @@ export function buildEquipmentLayout(items: readonly EquipmentItem[], makeModel:
   const negatives = all.filter((i) => i.negative);
   const positives = all.filter((i) => !i.negative);
   // Dublikāti (piem. VW 9AK un PH2 «Air conditioning Climatronic») - klientam vienreiz.
-  const seenDesc = new Set<string>();
+  const seenDesc = new Map<string, ClassifiedEquipment>();
   const unique = positives.filter((i) => {
     const k = descKey(i);
     if (!k) return true;
-    if (seenDesc.has(k)) return false;
-    seenDesc.add(k);
+    const kept = seenDesc.get(k);
+    if (kept) {
+      // Admina izvēle uz dublikāta attiecas uz rādīto rindu.
+      if (i.highlight && !kept.highlight) kept.highlight = i.highlight;
+      return false;
+    }
+    seenDesc.set(k, i);
     return true;
   });
-  const highlights: ClassifiedEquipment[] = [];
-  const seen = new Set<EquipmentFeatureId>();
+  // 1) Admina manuāli izceltās - vienmēr augšā (negatīvie nekad nav aprīkojums).
+  const highlights: ClassifiedEquipment[] = unique
+    .filter((i) => i.highlight === "on" && (i.description.trim() || i.code.trim()))
+    .slice(0, EQUIPMENT_HIGHLIGHTS_MANUAL_MAX);
+  const seen = new Set<EquipmentFeatureId>(highlights.flatMap((i) => (i.feature ? [i.feature] : [])));
+  // 2) Automātiski pēc svara, līdz EQUIPMENT_HIGHLIGHTS_MAX kopā; «off» rindas nekad.
+  const autoOk = (i: ClassifiedEquipment) => i.highlight !== "off" && !i.tech && i.description.trim();
   for (const f of FEATURE_ORDER) {
     if (highlights.length >= EQUIPMENT_HIGHLIGHTS_MAX) break;
+    if (seen.has(f)) continue;
     const dom = FEATURE_DOMINATED_BY[f];
-    if (dom && unique.some((i) => i.feature === dom)) continue;
-    const hit = unique.find((i) => i.feature === f && i.description.trim());
-    if (hit && !seen.has(f)) {
+    if (dom && (seen.has(dom) || unique.some((i) => i.feature === dom && autoOk(i)))) continue;
+    const hit = unique.find((i) => i.feature === f && autoOk(i) && !highlights.includes(i));
+    if (hit) {
       highlights.push(hit);
       seen.add(f);
     }
@@ -456,6 +535,45 @@ export function buildEquipmentLayout(items: readonly EquipmentItem[], makeModel:
   return { highlights, groups, other, missing, total: all.length, equipmentCount, negativeCount: negatives.length };
 }
 
+/** Dīlera rinda pēc sadalīšanas (viena pozīcija) + oriģinālās rindas indekss. */
+export type DealerEquipmentItem = EquipmentItem & { line: number };
+
+/**
+ * Dīlera «Komplektācija» rindas -> PDF pozīcijas (24.11 audits #34: «S0» atliekas un salipušas rindas atsevišķi).
+ * Admina zvaigzne attiecas uz rindas pirmo pozīciju. Tas pats ceļš PDF un admin skatā.
+ */
+export function dealerEquipmentItemsFromLines(
+  lines: readonly { code: string; description: string }[],
+  highlights?: EquipmentHighlightMap | null,
+): DealerEquipmentItem[] {
+  const out: DealerEquipmentItem[] = [];
+  lines.forEach((l, line) => {
+    if (!(l.code ?? "").trim() && !(l.description ?? "").trim()) return;
+    const code = l.code.trim().replace(/^S0?(?=[0-9][0-9A-Z]{2}$)/, "");
+    const [first = "", ...rest] = splitEquipmentText(l.description);
+    const highlight = equipmentHighlightFor(highlights, l.code, l.description);
+    out.push({ code, description: first, line, ...(highlight ? { highlight } : {}) });
+    for (const d of rest) out.push({ code: "", description: d, line });
+  });
+  return out;
+}
+
+/** Adminam: kuras rindas šobrīd ir PDF svarīgākajā aprīkojumā (automātiski vai manuāli). */
+export function dealerEquipmentHighlightedLines(
+  lines: readonly { code: string; description: string }[],
+  makeModel: string,
+  highlights?: EquipmentHighlightMap | null,
+): Set<number> {
+  const items = dealerEquipmentItemsFromLines(lines, highlights);
+  const layout = buildEquipmentLayout(items, makeModel);
+  const out = new Set<number>();
+  for (const h of layout.highlights) {
+    const line = (h as ClassifiedEquipment & { line?: number }).line;
+    if (typeof line === "number") out.add(line);
+  }
+  return out;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Ikonas (bez rāmja un fona apļa)                                             */
 /* -------------------------------------------------------------------------- */
@@ -466,6 +584,7 @@ const ICON_PATHS: Record<EquipmentFeatureId, string> = {
   lights: '<path d="M10 6c-4 0-6 2.7-6 6s2 6 6 6c1.5 0 2-1 2-3V9c0-2-.5-3-2-3z"/><path d="M15 8h5M15 12h5M15 16h5"/>',
   cruise: '<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l3-5"/><path d="M8 20h8"/>',
   hud: '<path d="M3 17l3-11h12l3 11z"/><path d="M9 10h6M10 13h4"/>',
+  assist: '<path d="M7 21L10 3M17 21L14 3"/><path d="M12 7v2M12 12v2M12 17v2"/>',
   audio: '<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7.5" r="1"/>',
   camera360: '<path d="M4 12a8 4 0 0 0 16 0"/><path d="M4 12a8 4 0 0 1 16 0"/><circle cx="12" cy="12" r="2"/>',
   suspension: '<path d="M12 3v3M12 18v3"/><path d="M8 7l8 2-8 2 8 2-8 2 8 2"/>',
@@ -484,8 +603,11 @@ const ICON_PATHS: Record<EquipmentFeatureId, string> = {
   cruiseBasic: '<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l3-5"/><path d="M8 20h8"/>',
 };
 
-export function equipmentFeatureIconSvg(f: EquipmentFeatureId): string {
-  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[f]}</svg>`;
+/** Manuāli izceltai rindai bez atpazītas opcijas - neitrāla atzīme. */
+const ICON_GENERIC = '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>';
+
+export function equipmentFeatureIconSvg(f: EquipmentFeatureId | null): string {
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${f ? ICON_PATHS[f] : ICON_GENERIC}</svg>`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -501,14 +623,15 @@ function codeHtml(code: string): string {
   return c ? `<span class="pdf-eqx-code">${esc(c)}</span>` : "";
 }
 
-function chipHtml(i: EquipmentItem): string {
+function rowHtml(i: EquipmentItem): string {
   const d = i.description.trim() || i.code.trim();
-  return `<li class="pdf-eqx-chip">${esc(d)}${i.description.trim() ? codeHtml(i.code) : ""}</li>`;
+  return `<li class="pdf-eqx-li"><span class="pdf-eqx-nm">${esc(d)}</span>${i.description.trim() ? codeHtml(i.code) : ""}</li>`;
 }
 
 /**
- * Grupētais aprīkojums. `items` - jau sadalīti (kods + viens apraksts katrā rindā).
- * Maz opciju (< EQUIPMENT_GROUPING_MIN) - vienkāršas pilītes bez joslām.
+ * Grupētais aprīkojums (variants A). `items` - jau sadalīti (kods + viens apraksts katrā rindā);
+ * `highlight` («on» / «off») - admina manuālā izvēle.
+ * Maz opciju (< EQUIPMENT_GROUPING_MIN) - viens divkolonnu saraksts bez grupām.
  */
 export function buildGroupedEquipmentPdfHtml(
   items: readonly EquipmentItem[],
@@ -522,21 +645,21 @@ export function buildGroupedEquipmentPdfHtml(
     shownCount > 0 ? `<span class="pdf-eqx-count">${shownCount} ${esc(equipmentT("options", lang))}</span>` : ""
   }</p>`;
   const missing = layout.missing.length
-    ? `<p class="pdf-eqx-miss"><span class="pdf-eqx-lab">${esc(equipmentT("missing", lang))}:</span>${esc(
+    ? `<p class="pdf-eqx-miss"><span class="pdf-eqx-lab">${esc(equipmentT("missing", lang))}</span>${esc(
         layout.missing.map((m) => MISSING_EQUIPMENT_TX[m][lang] || MISSING_EQUIPMENT_TX[m].lv).join(", "),
       )}</p>`
     : "";
   if (layout.total < EQUIPMENT_GROUPING_MIN) {
-    // Maz rindu - vienkāršas pilītes, bet negatīvos nerāda kā aprīkojumu.
+    // Maz rindu - viens saraksts, bet negatīvos nerāda kā aprīkojumu.
     const flat = items.filter((i) => (i.code.trim() || i.description.trim()) && !isNegativeEquipmentText(i.description));
     if (flat.length === 0 && !missing) return "";
-    return `<div class="pdf-eqx" data-eq-layout="flat">${head}${flat.length ? `<ul class="pdf-eqx-chips">${flat.map(chipHtml).join("")}</ul>` : ""}${missing}</div>`;
+    return `<div class="pdf-eqx" data-eq-layout="flat">${head}${flat.length ? `<ul class="pdf-eqx-ul">${flat.map(rowHtml).join("")}</ul>` : ""}${missing}</div>`;
   }
   const hl = layout.highlights.length
     ? `<div class="pdf-eqx-hl"><p class="pdf-eqx-lab">${esc(equipmentT("highlights", lang))}</p><div class="pdf-eqx-sig">${layout.highlights
         .map(
           (i) =>
-            `<div class="pdf-eqx-sr"><span class="pdf-eqx-ico">${equipmentFeatureIconSvg(i.feature!)}</span><b>${esc(i.description.trim())}</b>${codeHtml(i.code)}</div>`,
+            `<div class="pdf-eqx-sr"><span class="pdf-eqx-ico">${equipmentFeatureIconSvg(i.feature)}</span><b>${esc(i.description.trim() || i.code.trim())}</b>${i.description.trim() ? codeHtml(i.code) : ""}</div>`,
         )
         .join("")}</div></div>`
     : "";
@@ -544,7 +667,7 @@ export function buildGroupedEquipmentPdfHtml(
     ? `<div class="pdf-eqx-gb">${layout.groups
         .map(
           (g) =>
-            `<div class="pdf-eqx-g"><p class="pdf-eqx-gl"><span class="pdf-eqx-dot"></span><span>${esc(equipmentT(g.id, lang))}</span><span class="pdf-eqx-code">${g.items.length}</span></p><ul class="pdf-eqx-chips">${g.items.map(chipHtml).join("")}</ul></div>`,
+            `<section class="pdf-eqx-g"><p class="pdf-eqx-gl"><span class="pdf-eqx-dot"></span><span>${esc(equipmentT(g.id, lang))}</span><span class="pdf-eqx-gn">${g.items.length}</span></p><ul class="pdf-eqx-ul">${g.items.map(rowHtml).join("")}</ul></section>`,
         )
         .join("")}</div>`
     : "";
@@ -566,30 +689,40 @@ export function buildGroupedEquipmentPdfHtml(
   return `<div class="pdf-eqx" data-eq-layout="grouped">${head}${hl}${groups}${missing}${other}</div>`;
 }
 
+/** Variants A (03.12): tikai pelēkie toņi tekstam; ikonas zilas; plānas līnijas; bez kreisajām joslām. */
 export const EQUIPMENT_PDF_CSS = `
-.pdf-eqx{margin:0;}
+.pdf-eqx{margin:0;color:#0F172A;}
 .pdf-eqx-hl{break-inside:avoid;page-break-inside:avoid;}
 .pdf-eqx-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
 .pdf-eqx-count{font-size:9.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#64748B;}
 .pdf-eqx-lab{display:block;margin:2px 0 6px;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;}
-.pdf-eqx-code{margin-left:6px;font-size:8.5px;font-weight:500;color:#94A3B8;font-variant-numeric:tabular-nums;letter-spacing:.02em;}
-.pdf-eqx-sig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;margin:0 0 12px;}
-.pdf-eqx-sr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid #D7E4F5;border-radius:8px;padding:8px 10px;
-  background:linear-gradient(90deg,#E8F1FC 0%,#fff 85%);break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-.pdf-eqx-sr b{font-size:11px;font-weight:650;color:#0F172A;line-height:1.3;}
-.pdf-eqx-ico{display:grid;place-items:center;color:#0061D2;}
+.pdf-eqx-code{flex:none;margin-left:8px;font-size:8px;font-weight:500;color:#94A3B8;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;}
+.pdf-eqx-sig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 14px;}
+.pdf-eqx-sr{display:flex;align-items:center;gap:10px;border-radius:8px;padding:9px 11px;background:#F1F5F9;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-eqx-sr b{flex:1;min-width:0;font-size:11.5px;font-weight:650;color:#0F172A;line-height:1.3;}
+.pdf-eqx-sr .pdf-eqx-code{font-size:8.5px;}
+.pdf-eqx-ico{display:grid;place-items:center;flex:none;color:#0061D2;}
 .pdf-eqx-ico svg{width:20px;height:20px;}
-.pdf-eqx-gb{display:grid;gap:10px;}
-.pdf-eqx-g{break-inside:avoid;}
-.pdf-eqx-gl{display:flex;align-items:center;gap:8px;margin:0 0 5px;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0F172A;}
-.pdf-eqx-gl .pdf-eqx-code{margin-left:0;}
-.pdf-eqx-dot{width:7px;height:7px;border-radius:999px;background:#94A3B8;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-.pdf-eqx-chips{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none;}
-.pdf-eqx-chip{border:1px solid #E9EDF3;border-radius:999px;padding:3px 9px;font-size:9.5px;line-height:1.35;color:#0F172A;background:#fff;}
-.pdf-eqx-oth{margin:10px 0 0;font-size:9px;line-height:1.6;color:#64748B;}
-.pdf-eqx-oth .pdf-eqx-lab{display:inline;margin:0 6px 0 0;}
-.pdf-eqx-oi{color:#0F172A;}
+.pdf-eqx-gb{display:block;}
+.pdf-eqx-g{margin:0 0 12px;}
+.pdf-eqx-gl{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding-bottom:4px;border-bottom:1px solid #CBD5E1;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#0F172A;break-after:avoid;page-break-after:avoid;}
+.pdf-eqx-gn{font-weight:500;letter-spacing:0;color:#64748B;}
+.pdf-eqx-dot{width:6px;height:6px;flex:none;border-radius:999px;background:#94A3B8;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-eqx-ul{list-style:none;margin:0;padding:0;columns:2;column-gap:22px;}
+.pdf-eqx-li{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:3.5px 0;border-bottom:1px solid #EEF2F6;break-inside:avoid;page-break-inside:avoid;font-size:10.5px;line-height:1.3;color:#0F172A;}
+.pdf-eqx-nm{min-width:0;overflow-wrap:anywhere;}
+.pdf-eqx-li .pdf-eqx-code{padding-top:2px;}
+.pdf-eqx-miss{margin:12px 0 0;padding:8px 10px;border-radius:6px;background:#F1F5F9;font-size:10px;line-height:1.5;color:#475569;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-eqx-miss .pdf-eqx-lab,.pdf-eqx-oth .pdf-eqx-lab{display:inline;margin:0 8px 0 0;font-size:9px;color:#0F172A;}
+.pdf-eqx-oth{margin:6px 0 0;padding:0 2px;font-size:9.5px;line-height:1.6;color:#64748B;}
+.pdf-eqx-oth .pdf-eqx-code{margin-left:4px;font-size:8.5px;}
+.pdf-eqx-oi{color:#64748B;}
 .pdf-eqx-more{color:#64748B;}
-.pdf-eqx-miss{margin:10px 0 0;font-size:9.5px;line-height:1.5;color:#64748B;}
-.pdf-eqx-miss .pdf-eqx-lab{display:inline;margin:0 6px 0 0;}
+@media screen and (max-width: 520px){
+  .pdf-eqx-code{display:none;}
+  .pdf-eqx-sig{grid-template-columns:minmax(0,1fr);}
+  .pdf-eqx-ul{columns:1;}
+  .pdf-eqx-li{font-size:13px;padding:6px 0;}
+  .pdf-eqx-sr b{font-size:14px;}
+}
 `;
