@@ -6,7 +6,8 @@ import styles from "./dealer-consent.module.css";
 /**
  * Dīlera datu piekrišanas ķeksis ar kļūdas stāvokli (Nils 03.12, Baymard / NN-g / GOV.UK error pattern).
  * Pasūtīšanas poga paliek klikšķināma; klikšķis bez ķekša palielina `errorTick` -> sarkana apmale un fons,
- * kļūdas rinda ar ikonu (teksts nav krāsains), viegls «shake», fokuss un ritināšana uz ķeksi.
+ * kļūdas rinda ar mierīgu bultiņu uz augšu (norāda uz rūtiņu; teksts un bultiņa nav krāsaini), viegls «shake»,
+ * fokuss un ritināšana uz ķeksi.
  * Atzīmējot ķeksi, kļūda pazūd uzreiz.
  */
 export function DealerConsentField({
@@ -79,10 +80,21 @@ export function DealerConsentField({
       </label>
       {showError ? (
         <p id={errId} role="alert" className={`${styles.errLine} ${tone === "dark" ? styles.dark : styles.light}`} data-consent-error-line>
-          <svg className={styles.errIcon} viewBox="0 0 20 20" width="16" height="16" aria-hidden focusable="false">
-            <circle cx="10" cy="10" r="9" fill="#ef4444" />
-            <rect x="9" y="4.6" width="2" height="7" rx="1" fill="#fff" />
-            <circle cx="10" cy="14.6" r="1.25" fill="#fff" />
+          <svg
+            className={styles.errIcon}
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+            focusable="false"
+            data-consent-error-arrow
+          >
+            <path d="M8 13.5V3M3.5 7.5 8 3l4.5 4.5" />
           </svg>
           <span>{errorText}</span>
         </p>

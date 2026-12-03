@@ -1,4 +1,4 @@
-/* Dīlera datu piekrišanas ķeksis: lielāks kvadrāts + kļūdas stāvoklis (Nils 03.12). Krāsa tikai apmalē/fonā/ikonā. */
+/* Dīlera datu piekrišanas ķeksis: lielāks kvadrāts + kļūdas stāvoklis (Nils 03.12). Krāsa tikai apmalē/fonā. */
 .field {
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -68,8 +68,10 @@
 .errLine.light {
   color: #404040;
 }
+/* Mierīga bultiņa uz augšu (uz rūtiņu), teksta krāsā - bez sarkanā apļa (Nils 03.12). */
 .errIcon {
   flex: none;
+  opacity: 0.85;
 }
 
 .shake {

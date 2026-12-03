@@ -52,10 +52,18 @@ describe("dīlera piekrišanas vārti pirms apmaksas (Nils 03.12)", () => {
   });
 
   it("kļūdas rinda visās valodās", () => {
-    expect(dealerConsentErrorText("lv")).toBe("Lai turpinātu, atzīmējiet ķeksi");
-    expect(dealerConsentErrorText("en")).toBe("Please tick the box to continue");
-    expect(dealerConsentErrorText("de")).toBe("Bitte setzen Sie das Häkchen, um fortzufahren");
-    expect(dealerConsentErrorText("ru")).toBe("Отметьте галочку, чтобы продолжить");
-    expect(dealerConsentErrorText(undefined)).toBe("Lai turpinātu, atzīmējiet ķeksi");
+    expect(dealerConsentErrorText("lv")).toBe("Lai turpinātu, apstipriniet nosacījumus");
+    expect(dealerConsentErrorText("en")).toBe("Please confirm the terms to continue");
+    expect(dealerConsentErrorText("de")).toBe("Bitte bestätigen Sie die Bedingungen, um fortzufahren");
+    expect(dealerConsentErrorText("ru")).toBe("Подтвердите условия, чтобы продолжить");
+    expect(dealerConsentErrorText(undefined)).toBe("Lai turpinātu, apstipriniet nosacījumus");
+  });
+
+  it("kļūdas rinda bez žargona (ķeksis / tick / Häkchen / галочка) un bez garās domuzīmes", () => {
+    for (const l of ["lv", "en", "de", "ru"]) {
+      const t = dealerConsentErrorText(l);
+      expect(t).not.toMatch(/ķeks|tick|häkchen|галочк|[—–]/i);
+      expect(t.length).toBeLessThanOrEqual(60);
+    }
   });
 });

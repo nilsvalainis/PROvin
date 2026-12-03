@@ -34,12 +34,13 @@ const CONSENT_REQUIRED: Record<Lang, string> = {
 /**
  * Īsā kļūdas rinda zem ķekša (GOV.UK error pattern, Nils 03.12): poga paliek klikšķināma,
  * klikšķis bez ķekša apmaksu neveic, bet iezīmē ķeksi un parāda šo tekstu.
+ * Klientam vārdu «ķeksis» / «tick» / «Häkchen» / «галочка» nelieto - žargons (Nils 03.12).
  */
 const CONSENT_ERROR: Record<Lang, string> = {
-  lv: "Lai turpinātu, atzīmējiet ķeksi",
-  en: "Please tick the box to continue",
-  de: "Bitte setzen Sie das Häkchen, um fortzufahren",
-  ru: "Отметьте галочку, чтобы продолжить",
+  lv: "Lai turpinātu, apstipriniet nosacījumus",
+  en: "Please confirm the terms to continue",
+  de: "Bitte bestätigen Sie die Bedingungen, um fortzufahren",
+  ru: "Подтвердите условия, чтобы продолжить",
 };
 
 /** Stripe Checkout `custom_text.submit.message` - īss atgādinājums tajā pašā nozīmē. */
