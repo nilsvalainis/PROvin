@@ -45,6 +45,32 @@ describe("HeroOrderCardV6 dīlera piezīme", async () => {
     const audits = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "audits", dealerNotice: weak }));
     expect(audits).not.toContain("data-dealer-notice");
   });
+
+  it("hint (zināšanu bāze, aiz karoga): tā pati vieta un stils kā weak, poga strādā", () => {
+    const hint = { kind: "hint" as const, text: "Šim ražotājam dīlera ieraksti parasti pieejami auto no 2017. gada." };
+    const html = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "dealer", dealerNotice: hint }));
+    expect(html).toContain('data-dealer-notice="hint"');
+    expect(html).toContain("no 2017. gada");
+    expect(html).not.toMatch(/disabled=""/);
+  });
+
+  it("hint + piekrišana (v4 kartīte): rinda zem VIN, pirms piekrišanas ķekša; abi redzami", () => {
+    const hint = { kind: "hint" as const, text: "Šim ražotājam dīlera ieraksti parasti pieejami auto no 2017. gada." };
+    const html = renderHtml(
+      React.createElement(HeroOrderCardV6, {
+        ...base,
+        activeId: "dealer",
+        dealerNotice: hint,
+        dealerConsent: { checked: false, text: "Piekrītu", onChange: () => undefined },
+      }),
+    );
+    const vinAt = html.indexOf('name="vin"');
+    const hintAt = html.indexOf('data-dealer-notice="hint"');
+    const consentAt = html.indexOf('type="checkbox"');
+    expect(vinAt).toBeGreaterThan(-1);
+    expect(hintAt).toBeGreaterThan(vinAt);
+    expect(consentAt).toBeGreaterThan(hintAt);
+  });
 });
 
 describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => {

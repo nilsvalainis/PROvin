@@ -134,7 +134,7 @@ type Props = {
    * Dīlera datu piezīme pēc VIN (Nils 02.12): «weak» - mierīgs brīdinājums (apmaksu nebloķē),
    * «blocked» - markas dati nav pieejami (poga atslēgta, piedāvā PROVIN auditu).
    */
-  dealerNotice?: { kind: "weak" | "blocked"; text: string; switchLabel?: string } | null;
+  dealerNotice?: { kind: "weak" | "blocked" | "hint"; text: string; switchLabel?: string } | null;
   /**
    * Obligāta piekrišana dīlera datiem (Nils 02.12, «A»). Tikai dīlera datu produktam.
    * Poga paliek klikšķināma (Nils 03.12); klikšķis bez ķekša -> `errorTick` > 0 (kļūdas stāvoklis).
@@ -371,7 +371,7 @@ export function HeroOrderCardV6({
                 ) : null}
               </div>
             ) : (
-              <p className={styles.dealerNote} data-dealer-notice="weak">
+              <p className={styles.dealerNote} data-dealer-notice={dealerNotice.kind}>
                 {dealerNotice.text}
               </p>
             )
