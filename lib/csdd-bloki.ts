@@ -597,8 +597,12 @@ export function parseCsddMeasurements(
   // Dūmainība / daļiņas tikai no TĀS PAŠAS TA (agrāk ņēma pirmo vēstures rindu ar dūmainību - citas, vecākas TA vērtību).
   const history = csdd.technicalInspectionHistory ?? [];
   const sameTaRow = taDate ? history.find((r) => r.date.trim() === taDate) : history[0];
-  const smoke = (prev?.smokeCoefficient ?? "").trim() || (sameTaRow?.smokeCoefficient ?? "").trim();
-  const particles = (prev?.particleNumber ?? "").trim() || (sameTaRow?.particleNumber ?? "").trim();
+  // 03.12 (#1464): pēc atkārtotās pārbaudes `prevInspectionDate` ir atkārtotā TA, bet «Iepriekšējās apskates dati»
+  // bloks - agrākā pamatpārbaude. Tā dūmainību / daļiņas piesaista tikai, ja bloka datums sakrīt ar taDate.
+  const prevBlockDate = ((prev?.inspectionDateText ?? "").match(/\d{2}\.\d{2}\.\d{4}/)?.[0] ?? "").trim();
+  const prevIsSameTa = !prevBlockDate || !taDate || prevBlockDate === taDate;
+  const smoke = (prevIsSameTa ? (prev?.smokeCoefficient ?? "").trim() : "") || (sameTaRow?.smokeCoefficient ?? "").trim();
+  const particles = (prevIsSameTa ? (prev?.particleNumber ?? "").trim() : "") || (sameTaRow?.particleNumber ?? "").trim();
 
   const primary: CsddMeasurements = { ...fromRaw, taDate, euro, smoke, particles };
   const carry = csdd.measurementsCarry;

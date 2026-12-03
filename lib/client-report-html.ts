@@ -1835,6 +1835,8 @@ function ownerMileageCountryRecordsFromPayload(p: ClientReportPayload): OwnerMil
   }
 }
 
+const CSDD_KV_IN_PREV_BLOCK = new Set<keyof CsddFormFields>(["prevInspectionDate", "nextInspectionDate", "opacityCoefficient", "particulateMatter"]);
+
 /** CSDD - strukturētie lauki + komentāri (viena PDF zona, kā audita atskaitē). */
 export function buildCsddAvotuZoneHtml(
   form: CsddFormFields,
@@ -1864,7 +1866,7 @@ export function buildCsddAvotuZoneHtml(
   );
   const commentTrim = mergePdfChecklistAndComments(form.pdfChecklist, form.comments ?? "").trim();
   const hasComments = commentTrim.length > 0;
-  const kvRows: { k: string; v: string; vHtml: string }[] = [];
+  const kvRows: { key: keyof CsddFormFields; k: string; v: string; vHtml: string }[] = [];
   const alertRows: string[] = [];
   const vignette = assessLvVignette({
     vehicleType: form.vehicleType,
@@ -1925,20 +1927,9 @@ export function buildCsddAvotuZoneHtml(
     ) {
       alertRows.push(buildCsddPdfAlertRowHtml(escapeHtml(label), valueHtml, flag));
     } else {
-      kvRows.push({ k: label, v: display, vHtml: valueHtml });
+      kvRows.push({ key, k: label, v: display, vHtml: valueHtml });
     }
   }
-  // 03.12 (Nils, CSDD variants A): tehniskie dati trīs šaurās kolonnās.
-  const pairHtml = kvRows.length
-    ? `<p class="pdf-csddx-lab pdf-csdd-kv3-lab">${escapeHtml(csddBlokiT("techTitle", opts.lang ?? "lv"))}</p><div class="pdf-csdd-kv3">${kvRows
-        .map((r) => `<div><span class="k">${escapeHtml(r.k)}</span><span class="v">${r.vHtml}</span></div>`)
-        .join("")}</div>`
-    : "";
-  const alertsHtml =
-    alertRows.length > 0
-      ? `<table class="mirror-table mirror-table--csdd"><tbody>${alertRows.join("\n")}</tbody></table>`
-      : "";
-  const tableHtml = pairHtml || alertsHtml ? `${pairHtml}${alertsHtml}` : "";
 
   // 24.11 (Nils): vecās kartītes «N īpašnieki Latvijā» vietā - bloks «Īpašnieki un nobraukums».
   const ownerTimelineHtml = buildCsddOwnerMileageBlockHtml(form, opts.ownerReadings, {
@@ -1962,6 +1953,24 @@ export function buildCsddAvotuZoneHtml(
     hasPrevBlock || prevWarnings.length > 0
       ? `<div class="pdf-csdd-ta-section"><p class="pdf-subhead">${escapeHtml(CSDD_PREVIOUS_INSPECTION_TITLE)}</p>${buildPreviousInspectionBlockHtml(prevBlock ?? emptyCsddPreviousInspectionBlock(), prevInspectionDateDisplay, prevWarnings, taDisplay)}</div>`
       : "";
+
+  // 03.12 (Nils, CSDD variants A): tehniskie dati trīs šaurās kolonnās.
+  // 03.12 (Nils: «dublēt neko nevajag»): apskates datumi un dūmainība, kas jau ir «Iepriekšējās apskates dati»
+  // blokā, tabulā neatkārtojas (vērtība paliek blokā - nekas nepazūd).
+  const prevText = prevInspectionHtml.replace(/<[^>]+>/g, " ");
+  const kvShown = kvRows.filter(
+    (r) => !(CSDD_KV_IN_PREV_BLOCK.has(r.key) && prevText.includes(r.vHtml.replace(/<[^>]+>/g, "").trim())),
+  );
+  const pairHtml = kvShown.length
+    ? `<p class="pdf-csddx-lab pdf-csdd-kv3-lab">${escapeHtml(csddBlokiT("techTitle", opts.lang ?? "lv"))}</p><div class="pdf-csdd-kv3">${kvShown
+        .map((r) => `<div><span class="k">${escapeHtml(r.k)}</span><span class="v">${r.vHtml}</span></div>`)
+        .join("")}</div>`
+    : "";
+  const alertsHtml =
+    alertRows.length > 0
+      ? `<table class="mirror-table mirror-table--csdd"><tbody>${alertRows.join("\n")}</tbody></table>`
+      : "";
+  const tableHtml = pairHtml || alertsHtml ? `${pairHtml}${alertsHtml}` : "";
 
   const taRows = taDisplay.historyRows;
   const taWarnings = filterCsddInspectionWarnings(form.technicalInspectionWarnings);
