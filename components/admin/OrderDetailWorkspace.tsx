@@ -43,7 +43,7 @@ import { autoIngestChipsWithCsddCountry, type AutoIngestStatus } from "@/lib/adm
 import { AdminLtabSourceBlock } from "@/components/admin/AdminLtabSourceBlock";
 import { AdminAutoRecordsSourceBlock } from "@/components/admin/AdminAutoRecordsSourceBlock";
 import type { DealerSendBridge } from "@/components/admin/AdminDealerSendDialog";
-import { MobileDealerOrderPanel } from "@/components/admin/mobile/MobileDealerOrderPanel";
+import { MOBILE_DEALER_SEND_EVENT, MobileDealerOrderPanel } from "@/components/admin/mobile/MobileDealerOrderPanel";
 import { MobileOrderMoreSheet, type MobileOrderMoreGroup } from "@/components/admin/mobile/MobileOrderMoreSheet";
 import { generateAuctionArchiveReportPdf } from "@/components/admin/AdminAuctionArchiveReport";
 import { AdminMobileGlassSaveStatus } from "@/components/admin/mobile/AdminMobileGlass";
@@ -6598,7 +6598,10 @@ export function OrderDetailWorkspace({
   /** Dīlera pasūtījumam «Sūtīt» ved uz B1 bloku (tur ir «Sūtīt klientam»), citiem - «Sūtīt atskaiti» logs. */
   const mobileSend = () => {
     if (phoneStack && isDealerOrderForMobilePanel) {
-      document.querySelector("[data-mobile-dealer-panel]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      // 03.12: doka «Sūtīt» atver dīlera «Sūtīt klientam» logu uzreiz (ja bloks vēl ielādējas - ritina līdz tam).
+      const panel = document.querySelector("[data-mobile-dealer-panel]");
+      if (panel) window.dispatchEvent(new CustomEvent(MOBILE_DEALER_SEND_EVENT));
+      else document.querySelector("#admin-order-block-auto-records")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     openSendReport();
@@ -7516,6 +7519,15 @@ export function OrderDetailWorkspace({
             comments={blocksDisplaySafe.auto_records.comments ?? ""}
             autoRecords={blocksDisplaySafe.auto_records}
             sourceBlocks={ws.sourceBlocks}
+            signals={{
+              state: ws.dealerSignals ?? null,
+              onChange: setDealerSignals,
+              detect: detectDealerSignalKinds,
+              previewLang: orderClientLang,
+              extra: dealerExtra,
+              onExtraChange: setDealerExtra,
+              getExtraItems: getDealerExtraItems,
+            }}
           />
         ) : null}
         <AdminOrderCountryTimelineStrip
