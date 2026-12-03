@@ -127,7 +127,7 @@ const NON_ENGINE_OIL_CHUNK_RE =
   /(?:automatiskas?|parnesum(?:u|karbas?)?|karbas?|dsg|dct|cvt|haldex|aizmugurej\w*\s+tilt\w*|diferencial\w*|transfer(?:\s+case)?|getriebe|transmission|axle|atf|dexron|mercon|hidraulisk\w*|stures|power\s+steering)(?::?\s+(?:ellas?|oil|ol)(?:\s+(?:and|un|und)\s+filt\w*)?)*(?:\s+(?:maina|change|wechsel|filtr\w*))?|getriebeol\w*|haldexol\w*|achsol\w*|hinterachs\w*\s+ol\w*/g;
 
 const ENGINE_OIL_NAME_RE =
-  /(?:motor)?ellas?\s+maina|motorell|motorol|motoroil|motor\s+(?:oil|ol)|dzineja\s+ellas?|engine\s+oil|oil\s+change|olwechsel|oilwechsel|ol\s+service|oil\s+service|lube\s+(?:service|oil)|oil\s+and\s+filter/;
+  /(?:motor)?ellas?\s+main[au]|motorell|motorol|motoroil|motor\s+(?:oil|ol)|dzineja\s+ellas?|engine\s+oil|oil\s+change|olwechsel|oilwechsel|ol\s+service|oil\s+service|lube\s+(?:service|oil)|oil\s+and\s+filter/;
 
 const ENGINE_OIL_FILTER_RE =
   /(?:motor)?ellas?\s+filtr|oil\s+filter|olfilter|motorolfilter/;
@@ -219,6 +219,8 @@ export type OilChangeIntervalSeries = {
    * Tikai, ja izsaucējs iedod atskaites laiku (`nowMs`); citādi paliek posms starp pirmo un pēdējo maiņu.
    */
   coverage?: OilCoverage | null;
+  /** Auto ar mainīgu apkopes intervālu - laika pārsniegums netiek iekrāsots (Nils 03.12). */
+  flexibleInterval?: boolean;
 };
 
 /** Aktuāls nobraukuma rādījums no jebkura avota (sludinājums, CSDD, VIN SCAN, dīleris). */
@@ -304,7 +306,7 @@ export function foldOilWorkText(raw: string): string {
  * „Ölwechsel-Service” jau atpazīst `ENGINE_OIL_NAME_RE`.
  */
 const MANUFACTURER_AB_OIL_SERVICE_RE =
-  /(?:^|[^\p{L}\p{N}])(?:service|wartung|serviceumfang|wartungsumfang|apkope|apkopes\s+veids|maintenance\s+service)[\s:]+[ab](?:\s*(?:\+|plus))?(?![\p{L}\p{N}])(?!\s*[/-]\s*c(?![\p{L}]))|(?:^|[^\p{L}\p{N}])[ab]-(?:service|wartung)(?![\p{L}])/u;
+  /(?:^|[^\p{L}\p{N}])(?:service|wartung|serviceumfang|wartungsumfang|apkope|apkopes\s+veids|maintenance\s+service)[\s:]+[ab](?:\s*(?:\+|plus))?(?![\p{L}\p{N}])(?!\s*[/-]\s*c(?![\p{L}]))|(?:^|[^\p{L}\p{N}])[ab]-(?:service|wartung)(?![\p{L}])|(?:^|[^\p{L}\p{N}])maintenance\s+[ab](?=\s*(?:$|[.;,()]|\+|plus\b))|(?:^|[^\p{L}\p{N}])[ab]\s+apkop\p{L}*(?![\p{L}])/u;
 
 /** Piezīme, ko pievieno Toyota/Lexus «Mazā/Lielā apkope» rindām (`toyota-lexus-service-oil.ts`), jebkurā valodā. */
 export const OIL_SCHEDULE_NOTE_RE =
@@ -313,6 +315,13 @@ export const OIL_SCHEDULE_NOTE_RE =
 export function hasOilScheduleNote(works: string): boolean {
   return OIL_SCHEDULE_NOTE_RE.test(works ?? "");
 }
+
+/**
+ * Elektroauto (BEV) ražotāja plānotā apkope (piem. Mercedes EQ «Service A/B») NAV eļļas maiņa (03.12).
+ * Piezīmi pievieno `service-term-meanings.ts`; ar to rinda nekad neskaitās dzinēja eļļas maiņā.
+ */
+export const OIL_BEV_SCHEDULE_NOTE_RE =
+  /elektroauto - plānotā apkope bez motoreļļas|electric vehicle - scheduled service without engine oil|электромобиль - плановое ТО без моторного масла|Elektrofahrzeug - Wartung ohne Motoröl/iu;
 
 /** Vai teksts satur ražotāja A/B apkopi, kas pēc plāna ietver dzinēja eļļas maiņu (sk. `MANUFACTURER_AB_OIL_SERVICE_RE`). */
 export function isManufacturerOilServiceWork(works: string): boolean {
@@ -356,6 +365,7 @@ function engineOilClauses(folded: string): string {
 
 /** Vai rinda fiksē dzinēja eļļas maiņu (ne kārbu / tiltu / ATF atsevišķi, ne tikai eļļas filtra korpusu). */
 export function isEngineOilChangeWork(works: string): boolean {
+  if (OIL_BEV_SCHEDULE_NOTE_RE.test(works ?? "")) return false;
   const folded = foldOilWorkText(works);
   if (!folded) return false;
   OIL_FILTER_HOUSING_RE.lastIndex = 0;
@@ -518,8 +528,18 @@ export function buildOilChangeIntervalSeries(
     current?: OilCurrentReading | null;
     /** Km pielaide pret OEM (noklusējums 3 % / 750 km); 0 - kad komentārs pats saka «pārsniedz» (BF 27.11). */
     kmTolerance?: number;
+    /**
+     * Auto ar mainīgu (elastīgu) apkopes intervālu (VAG Flexible / LongLife, BMW CBS, Mercedes ASSYST, eļļas
+     * kvalitātes sensors): laika pārsniegumu NEiekrāso - laiks ir orientējošs, vērtē pēc km (Nils 03.12).
+     */
+    flexibleInterval?: boolean;
   },
 ): OilChangeIntervalSeries {
+  const flexible = opts?.flexibleInterval === true;
+  const monthsTone = (months: number | null): OilIntervalTone => {
+    const t = ratioTone(months, oem?.months);
+    return flexible && t === "stretch" ? "ok" : t;
+  };
   const oilRows = collectEngineOilChangeRows(rows);
   const raw: Omit<OilChangeIntervalPoint, "kind" | "tone" | "periodTone">[] = [];
   let prevKm: number | null = null;
@@ -563,7 +583,7 @@ export function buildOilChangeIntervalSeries(
       ...p,
       kind,
       tone: kmRatioTone(p.intervalKm, oem?.km, opts?.kmTolerance),
-      periodTone: ratioTone(p.intervalMonths, oem?.months),
+      periodTone: monthsTone(p.intervalMonths),
     };
   });
 
@@ -613,7 +633,8 @@ export function buildOilChangeIntervalSeries(
     maxIntervalKm: ringKm.length ? Math.max(...ringKm) : allKm.length ? Math.max(...allKm) : null,
     oem,
     ringTone: kmRatioTone(ringIntervalKm, oem?.km),
-    periodChipTone: ratioTone(ringIntervalMonths, oem?.months),
+    periodChipTone: monthsTone(ringIntervalMonths),
+    ...(flexible ? { flexibleInterval: true } : {}),
     coverSpanKm,
     coverOkKm,
     coverOverKm,
@@ -848,7 +869,24 @@ export const OIL_POSSIBLE_TABLE_NOTE_LV =
   "«Iespējama» - eļļas filtra korpusa maiņa: iespējams, veikta arī eļļas maiņa, bet tas nav pierādīts. Intervālos to neskaitām.";
 
 export const OIL_SCHEDULE_TABLE_NOTE_LV =
-  "* Toyota / Lexus «Mazā» vai «Lielā apkope» - pēc ražotāja apkopes programmas ietver motoreļļas un eļļas filtra maiņu.";
+  "* Ražotāja plānotā apkope (piem. «Mazā / Lielā apkope», «Apkope A / B») - pēc ražotāja apkopes programmas ietver motoreļļas un eļļas filtra maiņu.";
+
+/** Mainīgs (elastīgs) apkopes intervāls: laika pārsniegumu neiekrāso (Nils 03.12). */
+export const OIL_FLEXIBLE_TABLE_NOTE_LV =
+  "Auto ar mainīgu apkopes intervālu - laiks starp maiņām ir orientējošs, intervālu vērtē pēc nobraukuma.";
+
+/** AI kontekstam: mainīgs intervāls - laika pārsniegumu nesauc par pārkāpumu (Nils 03.12). */
+export function oilFlexibleIntervalPromptLine(series: OilChangeIntervalSeries): string {
+  if (!series.flexibleInterval) return "";
+  return "Auto ar mainīgu (elastīgu) apkopes intervālu: laiks starp eļļas maiņām ir orientējošs - laika (mēnešu) pārsniegumu NEsauc par intervāla pārsniegumu; intervālu vērtē pēc km. Ja min laiku - neitrāli: «auto ar mainīgu apkopes intervālu - laiks starp maiņām ir orientējošs».";
+}
+
+/** Vai mainīga intervāla piezīme vajadzīga: kāds solis pēc laika pārsniedz OEM mēnešus. */
+export function oilFlexibleTimeNoteNeeded(series: OilChangeIntervalSeries): boolean {
+  const m = series.oem?.months;
+  if (!series.flexibleInterval || m == null) return false;
+  return series.points.some((p) => p.kind === "observed" && p.intervalMonths != null && p.intervalMonths > m);
+}
 
 /** PDF: KPI, nobraukuma segums, tabula ar joslām pret OEM. */
 export function buildOilChangeIntervalPdfHtml(
@@ -902,6 +940,9 @@ export function buildOilChangeIntervalPdfHtml(
   const scheduleNote = series.points.some((p) => p.scheduleBased)
     ? `<div class="pdf-oil-int__ref">${escapeHtml(OIL_SCHEDULE_TABLE_NOTE_LV)}</div>`
     : "";
+  const flexibleNote = oilFlexibleTimeNoteNeeded(series)
+    ? `<div class="pdf-oil-int__ref">${escapeHtml(OIL_FLEXIBLE_TABLE_NOTE_LV)}</div>`
+    : "";
   return `<div class="pdf-oil-int">
     <p class="pdf-subhead">Eļļas maiņas intervāli</p>
     ${kpis}
@@ -913,6 +954,7 @@ export function buildOilChangeIntervalPdfHtml(
     </table>
     ${possibleNote}
     ${scheduleNote}
+    ${flexibleNote}
     ${cautionOpts.omitCaution ? "" : oilClaimCautionHtml(cautionOpts)}
   </div>`;
 }

@@ -690,7 +690,7 @@ export function buildPdfTopKeyCards(args: {
       const note =
         mil.tone === "warn"
           ? [mil.noteLead, mil.note].filter((x) => x?.trim()).join(" · ")
-          : [readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · ");
+          : [mil.tone === "alert" ? "" : readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · ");
       out.push({ id: "mileage", label: label(mil, "mileage"), value, note, tone: mil.tone === "ok" ? "plain" : "risk" });
     }
   }

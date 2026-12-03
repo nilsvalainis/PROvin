@@ -7,6 +7,7 @@
  * (saites, bilžu tehniskie lauki, iekšējie id/laiki, valūtu kursi, tukšas vērtības).
  * Ārējā pakalpojuma nosaukums modelī neparādās.
  */
+import { translateFuelValue } from "@/lib/dealer-vehicle-value-i18n";
 import { parseAuto1TestDrive, type Auto1TestDrive } from "@/lib/auto1-test-drive";
 import { isThecarapiVideoUrl } from "@/lib/vin-scan/thecarapi-fields";
 import {
@@ -1284,6 +1285,11 @@ function basicFormat(m: Meaning, leaf: Leaf): string {
   if (m.kind === "day" && typeof leaf.value === "string") return thecarapiPdfDate(leaf.value, false);
   if (m.kind === "country" && typeof leaf.value === "string") return countryName(leaf.value);
   if (m.kind === "plain") return Array.isArray(leaf.value) ? leaf.value.join(", ") : String(leaf.value ?? "").trim();
+  if (m.label === "Degviela") {
+    const rawFuel = Array.isArray(leaf.value) ? leaf.value.join("/") : String(leaf.value ?? "").trim();
+    const f = translateFuelValue(rawFuel, "lv");
+    if (f) return f.charAt(0).toLocaleUpperCase("lv") + f.slice(1);
+  }
   return formatValue(name, leaf.value);
 }
 
