@@ -102,7 +102,7 @@ export function pdfLayoutDraftExtraCss(): string {
       .pdf-v1-panel-ico-wrap .pdf-ico{width:16px;height:16px}
       .pdf-v1-notes-client-wrap{
         margin:0;padding:var(--pdf-pad-inner);border-radius:10px;
-        border:1px solid var(--pdf-comment-line);border-left:3px solid var(--pdf-comment-edge);
+        border:1px solid var(--pdf-comment-line);
         background:var(--pdf-comment-bg);
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }

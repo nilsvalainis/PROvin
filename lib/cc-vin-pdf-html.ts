@@ -148,6 +148,8 @@ export type CcVinPdfAuctionOpts = {
   lang?: ClientReportLang;
   /** Cenu aizsardzības rindkopa kartīšu blokā (noklusēti - jā; sadaļā to liek vienreiz). */
   priceDisclaimer?: boolean;
+  /** 03.12: furgons - bojājumu kartē furgona siluets. */
+  isVan?: boolean;
 };
 
 /**
@@ -168,6 +170,7 @@ export function buildCcVinAuctionCardsHtml(b: CcVinBlockState, opts: CcVinPdfAuc
     // Cenu rindkopu liek buildCcVinPdfInnerHtml vienreiz visai sadaļai (arī pārdošanas tabulai).
     priceDisclaimer: opts.priceDisclaimer ?? true,
     translations: new Map(Object.entries(b.auctionTextTranslations ?? {})),
+    isVan: opts.isVan,
   });
 }
 

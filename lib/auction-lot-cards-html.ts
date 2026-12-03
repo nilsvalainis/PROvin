@@ -6,6 +6,7 @@
  * (`auction-archive-facts.ts`). Pilns lauku saraksts paliek adminā (TheCarApi LAW 17.11).
  * Tīrs modulis (neimportē client-report-html - tas importē šo caur cc-vin-pdf-html).
  */
+import { auctionRecordsLookLikeVan, withVehicleSilhouette } from "@/lib/van-top-svg";
 import {
   formatEurWhole,
   formatIsoDayLv,
@@ -467,6 +468,11 @@ export type AuctionLotsHtml = {
 
 /** Visas izsoļu kartītes (hronoloģija, galvenie fakti, transportlīdzeklis, katra izsole, galerijas, aprīkojums). */
 export function buildAuctionLotsHtml(input: AuctionLotsHtmlInput): AuctionLotsHtml {
+  // 03.12: furgonam bojājumu shēmā furgona siluets.
+  return withVehicleSilhouette(auctionRecordsLookLikeVan(input.records), () => buildAuctionLotsHtmlInner(input));
+}
+
+function buildAuctionLotsHtmlInner(input: AuctionLotsHtmlInput): AuctionLotsHtml {
   const s = input.summary;
   const showPrices = input.showPrices === true;
   const translations = input.translations ?? new Map<string, string>();
