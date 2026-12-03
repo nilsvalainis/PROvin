@@ -732,7 +732,7 @@ export function buildOemDealerDocumentHtml(args: {
     (row) => row.key !== "vinCode",
   ).map((row) => ({
     label: row.labelEn,
-    value: fields && !pdfFieldOn(fields, `auto_records:vi.${row.key}`) ? "" : vi[row.key],
+    value: vi[row.key],
   }));
   for (const row of vehicleLeftovers) {
     if (!row.value.trim()) continue;

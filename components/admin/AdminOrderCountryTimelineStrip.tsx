@@ -29,6 +29,10 @@ export type AdminOrderCountryTimelineStripProps = {
   onVinCopied?: () => void;
   /** Papildu elementi VIN grupā (WhatsApp ikona, «OK» pēc kopēšanas). */
   idExtra?: ReactNode;
+  /** 03.12 (audita 1. punkts A): kompakta josla citās cilnēs (bez valstu joslas); pilnā tikai PĀRSKATS. */
+  compact?: boolean;
+  /** Kompaktajā režīmā zem galvenes tajā pašā kartītē (VIN SCAN avotu josla). */
+  footer?: ReactNode;
 };
 
 /** Valstu laika josla no jau ievadītajiem avotiem + VIN / Reģ. nr. / progress galvenē (makets A, 29.11). */
@@ -40,6 +44,8 @@ export function AdminOrderCountryTimelineStrip({
   progressPct,
   onVinCopied,
   idExtra,
+  compact = false,
+  footer,
 }: AdminOrderCountryTimelineStripProps) {
   const segments = useMemo(
     () =>
@@ -57,7 +63,11 @@ export function AdminOrderCountryTimelineStrip({
   const pct = progressPct === undefined ? null : Math.max(0, Math.min(100, Math.round(progressPct)));
 
   return (
-    <section className="provin-timeline-strip" aria-label="Laika josla, visi avoti">
+    <section
+      className={`provin-timeline-strip${compact ? " provin-timeline-strip--compact" : ""}`}
+      aria-label="Laika josla, visi avoti"
+      data-timeline-compact={compact ? "1" : undefined}
+    >
       <div className="provin-timeline-head">
         <p className="provin-timeline-label">Laika josla · visi avoti</p>
         <span className="provin-timeline-spacer" aria-hidden />
@@ -120,7 +130,9 @@ export function AdminOrderCountryTimelineStrip({
           </>
         ) : null}
       </div>
-      {segments.length === 0 ? (
+      {compact ? (
+        footer ? <div className="provin-timeline-footer amx amx-src">{footer}</div> : null
+      ) : segments.length === 0 ? (
         <p className="provin-timeline-empty">Avotos vēl nav datumu ar valsti.</p>
       ) : (
         <div className="provin-timeline-track">

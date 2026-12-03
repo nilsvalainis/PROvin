@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown, Star } from "lucide-react";
+import { AdminAutoGrowField, longValueSpanClass } from "@/components/admin/AdminAutoGrowField";
 import type { OutvinDealerReport, OutvinEquipmentLine, OutvinVehicleInfo } from "@/lib/outvin-dealer-types";
 import {
   OUTVIN_VEHICLE_INFO_ROWS,
@@ -77,6 +78,22 @@ export function AdminOutvinDealerReportFields({
   };
 
   const rowPdfOn = usePdfRowOnFn();
+  // Lauks, kurā šobrīd raksta, paliek savā grupā (tukšo režģī), līdz ievade tiek pabeigta - citādi tas pārlektu un zaudētu fokusu.
+  const frozen = useRef<{ key: keyof OutvinVehicleInfo; wasFilled: boolean } | null>(null);
+  const [, bump] = useState(0);
+  const isFilled = (key: keyof OutvinVehicleInfo) =>
+    frozen.current?.key === key ? frozen.current.wasFilled : report.vehicleInfo[key].trim().length > 0;
+  const typeInto = (key: keyof OutvinVehicleInfo, v: string) => {
+    if (frozen.current?.key !== key) frozen.current = { key, wasFilled: report.vehicleInfo[key].trim().length > 0 };
+    patchVehicle(key, v);
+  };
+  const release = (key: keyof OutvinVehicleInfo) => {
+    if (frozen.current?.key !== key) return;
+    frozen.current = null;
+    bump((n) => n + 1);
+  };
+  const filledRows = OUTVIN_VEHICLE_INFO_ROWS.filter(({ key }) => isFilled(key));
+  const emptyRows = OUTVIN_VEHICLE_INFO_ROWS.filter(({ key }) => !isFilled(key));
   const displayEquip =
     report.equipment.length > 0 ? report.equipment : readOnly ? [] : [emptyOutvinEquipmentLine()];
 
@@ -104,29 +121,53 @@ export function AdminOutvinDealerReportFields({
         <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
         Transporta informācija
       </p>
-      <div className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
-        {OUTVIN_VEHICLE_INFO_ROWS.map(({ key, labelLv }) => (
-          <div key={key} className="flex min-w-0 flex-col gap-0.5">
-            <span className="inline-flex items-center gap-1 text-[9px] font-medium text-[var(--color-provin-muted)]">
-              {labelLv}
-              <AdminPdfFieldToggle k={`auto_records:vi.${key}`} label={labelLv} />
-            </span>
-            {readOnly ? (
-              <span className="text-[11px] text-[var(--color-provin-muted)]">
-                {report.vehicleInfo[key].trim() || "-"}
-              </span>
-            ) : (
-              <input
-                type="text"
-                className={inp}
-                value={report.vehicleInfo[key]}
-                disabled={disabled}
-                onChange={(e) => patchVehicle(key, e.target.value)}
-                aria-label={labelLv}
-              />
+      {/* 03.12 (audits nr. 9, B): aizpildītie lauki augšā, tukšie kompakti 4 kolonnās (nosaukums laukā). PDF ķekšu nav:
+          tukšs lauks PDF netiek drukāts, aizpildīts - drukājas. Garie teksti aizņem vairāk kolonnu un aug līdz pilnam saturam. */}
+      <div className="@container">
+        {filledRows.length > 0 ? (
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 @md:grid-cols-3 @xl:grid-cols-4">
+            {filledRows.map(({ key, labelLv }) => (
+              <div key={key} className={`flex min-w-0 flex-col gap-0.5 ${longValueSpanClass(report.vehicleInfo[key], 4)}`}>
+                <span className="text-[9px] font-medium text-[var(--color-provin-muted)]">{labelLv}</span>
+                {readOnly ? (
+                  <span className="text-[11px] text-[var(--color-provin-muted)]">{report.vehicleInfo[key].trim() || "-"}</span>
+                ) : (
+                  <AdminAutoGrowField
+                    className={inp}
+                    value={report.vehicleInfo[key]}
+                    disabled={disabled}
+                    onChange={(v) => typeInto(key, v)}
+                    onBlur={() => release(key)}
+                    aria-label={labelLv}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {emptyRows.length > 0 ? (
+          <div className={`grid grid-cols-2 gap-x-2 gap-y-1.5 @md:grid-cols-3 @xl:grid-cols-4 ${filledRows.length > 0 ? "mt-2" : ""}`}>
+            {emptyRows.map(({ key, labelLv }) =>
+              readOnly ? (
+                <span key={key} className="text-[10px] text-slate-400">
+                  {labelLv}: -
+                </span>
+              ) : (
+                <div key={key} className="min-w-0">
+                  <AdminAutoGrowField
+                    className={inp}
+                    value={report.vehicleInfo[key]}
+                    disabled={disabled}
+                    placeholder={labelLv}
+                    onChange={(v) => typeInto(key, v)}
+                    onBlur={() => release(key)}
+                    aria-label={labelLv}
+                  />
+                </div>
+              ),
             )}
           </div>
-        ))}
+        ) : null}
       </div>
 
       <div className="mb-1 mt-3 flex items-center justify-between gap-2 first:mt-1">

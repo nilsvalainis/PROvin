@@ -139,3 +139,16 @@ describe("removeVinFromTable", () => {
     expect(removeVinFromTable(cut.table, vin).removed).toBe(false);
   });
 });
+
+import { isAuctionPageTitle, toObservation as toObs2 } from "@/lib/vin-memory";
+
+describe("Openlane lapas virsraksts nav modelis (03.12)", () => {
+  it("atpazīst lapas virsrakstu", () => {
+    expect(isAuctionPageTitle("Online Car Auctions - Buy & Sell Used Cars - OPENLANE")).toBe(true);
+    expect(isAuctionPageTitle("BMW 320d Touring")).toBe(false);
+  });
+  it("nesaglabā to kā modeli", () => {
+    const r = toObs2({ vin: "WBA5R1C0XLFH42873", date: "2026-12-01T10:00:00Z", source: "openline", model: "Online Car Auctions - Buy & Sell Used Cars - OPENLANE" });
+    expect(r?.obs.model).toBeUndefined();
+  });
+});

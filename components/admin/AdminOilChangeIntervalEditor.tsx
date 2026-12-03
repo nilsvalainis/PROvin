@@ -135,7 +135,7 @@ export function AdminOilChangeIntervalEditor({
         ) : null}
       </div>
 
-      <div className="grid min-w-0 gap-2 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-2 lg:grid-cols-2">
         <div className="min-w-0 space-y-2">
           <div>
             <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -321,6 +321,26 @@ export function AdminOilChangeIntervalEditor({
             Krāsot intervālus virs OEM (sarkans)
           </label>
 
+          <div className="min-w-0">
+            <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-slate-500">
+              PDF priekšskatījums
+            </p>
+            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 p-2">
+              {previewHtml ? (
+                <div
+                  className="admin-oil-preview min-w-0"
+                  dangerouslySetInnerHTML={{ __html: previewHtml }}
+                />
+              ) : (
+                <p className="text-[10px] text-slate-500">
+                  Pievieno eļļas maiņu rindas vai aizpildi servisa tabulu, lai redzētu grafiku.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="min-w-0">
           <AdminSourceCommentField
             label="Papildu komentārs PDF"
             value={value.oilChangeIntervalNotes ?? ""}
@@ -332,24 +352,6 @@ export function AdminOilChangeIntervalEditor({
             readonlyClassName="min-h-[36px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]"
             aria-label={`${dealerAria} - papildu komentārs eļļas intervāliem`}
           />
-        </div>
-
-        <div className="min-w-0">
-          <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-slate-500">
-            PDF priekšskatījums
-          </p>
-          <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 p-2">
-            {previewHtml ? (
-              <div
-                className="admin-oil-preview min-w-0"
-                dangerouslySetInnerHTML={{ __html: previewHtml }}
-              />
-            ) : (
-              <p className="text-[10px] text-slate-500">
-                Pievieno eļļas maiņu rindas vai aizpildi servisa tabulu, lai redzētu grafiku.
-              </p>
-            )}
-          </div>
         </div>
       </div>
     </div>

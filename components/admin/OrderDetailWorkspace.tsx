@@ -5139,6 +5139,9 @@ export function OrderDetailWorkspace({
     [],
   );
 
+  /** Datorā jebkurā cilnē, izņemot PĀRSKATS: laika josla + VIN SCAN vienā kompaktā kartītē. */
+  const compactHead = !phoneStack && payload.checkoutLine !== "provin_select" && wizardStep !== 0;
+
   const wizardProgressPct = useMemo(
     // CARFAX ir papildu (maksas) avots - tukša CARFAX cilne nesamazina aizpildījuma procentu.
     () =>
@@ -7249,7 +7252,7 @@ export function OrderDetailWorkspace({
     <AdminClientLangControlContext.Provider value={clientLangControl}>
     <AdminPdfClientLangContext.Provider value={orderClientLang}>
     <AdminAutoIngestChipProvider chips={autoIngestChips}>
-    <div className="relative min-w-0 pb-24 max-md:pb-[calc(9rem+env(safe-area-inset-bottom,0px))]">
+    <div className="relative min-w-0 pb-24 max-md:pb-0">
       {previewBody}
 
       {portfolioAllFilesModal != null && typeof document !== "undefined"
@@ -8033,8 +8036,8 @@ export function OrderDetailWorkspace({
         flashMaxB2b={b2bClientOrder}
       />
 
-      {/* Apakšējā atstarpe telefonā: fiksētais doks nedrīkst aizsegt pēdējo bloku. */}
-      <div className={`provin-pro-content mx-auto w-full min-w-0 space-y-6 px-1 pt-4 max-md:pb-32 ${ADMIN_CONTENT_MAX}`}>
+      {/* 03.12 (audits nr. 11): telefona apakšējā rezerve (fiksētajam dokam) ir lapas beigās (AdminOrderDetailView), nevis tukšums pirms «Atsauksme» rindas. */}
+      <div className={`provin-pro-content mx-auto w-full min-w-0 space-y-6 px-1 pt-4 ${ADMIN_CONTENT_MAX}`}>
         {/* Telefons, dīlera pasūtījums: B1 «Darbību režģis» lapas augšā (22.11). Datorā nerāda. */}
         {phoneStack && isDealerOrderForMobilePanel ? (
           <MobileDealerOrderPanel
@@ -8068,6 +8071,9 @@ export function OrderDetailWorkspace({
           plate={plateBar}
           listingHref={listingBarHref}
           progressPct={wizardProgressPct}
+          // 03.12 (audita 1. punkts A): datorā citās cilnēs viena kompakta kartīte (josla + VIN SCAN), pilnā tikai PĀRSKATS.
+          compact={compactHead}
+          footer={compactHead ? vinScanCard : undefined}
           onVinCopied={() => {
             setVinBarCopyFlash(true);
             window.setTimeout(() => setVinBarCopyFlash(false), 600);
@@ -8113,7 +8119,7 @@ export function OrderDetailWorkspace({
         ) : null}
 
         {/* Datorā VIN SCAN josla redzama jebkurā cilnē (Nils 27.11: «jābūt visur»), nav sticky. */}
-        {!phoneStack && payload.checkoutLine !== "provin_select" ? (
+        {!phoneStack && !compactHead && payload.checkoutLine !== "provin_select" ? (
           <div className="amx amx-src">{vinScanCard}</div>
         ) : null}
 
@@ -8630,6 +8636,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Sagatavot atbildi"
                           busy={aiIncidentsSummaryBusy}
                           disabled={!payload.aiAllowed}
@@ -8675,6 +8682,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Sagatavot atbildi"
                           busy={aiMileageCommentBusy}
                           disabled={!payload.aiAllowed || !hasMileageDataForAi}
@@ -8767,6 +8775,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Ģenerēt analīzi"
                           busy={aiTechnicalRisksBusy}
                           disabled={!payload.aiAllowed}
@@ -8830,6 +8839,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Ģenerēt ieteikumus"
                           busy={aiInspectionBusy}
                           disabled={!payload.aiAllowed}
@@ -8878,6 +8888,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Sagatavot atbildi"
                           busy={aiSummaryBusy}
                           disabled={!payload.aiAllowed}
@@ -8916,6 +8927,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Salīdzināt avotus"
                           busy={aiSourcesComparisonBusy}
                           disabled={!payload.aiAllowed || !hasSourceDataForAi}

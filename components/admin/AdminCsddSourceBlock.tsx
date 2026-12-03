@@ -25,6 +25,7 @@ import {
   sourcePdfChecklistHasAny,
   SOURCE_BLOCK_LABELS,
 } from "@/lib/admin-source-blocks";
+import { AdminAutoGrowField, longValueSpanClass } from "@/components/admin/AdminAutoGrowField";
 import { AdminSourcePdfChecklist } from "@/components/admin/AdminSourcePdfChecklist";
 import {
   AdminCsddInspectionHistoryTable,
@@ -147,19 +148,14 @@ function CsddApiFieldMeta({
   if (!apiVal) return null;
   const locked = csddFieldIsApiLocked(value, fieldKey);
   const conflict = value.conflicts?.[fieldKey];
+  // 03.12 (audits nr. 2): «CSDD API» zīme ir lauka etiķetes rindā (CsddApiBadge) - zem lauka tikai konflikts / atbloķēts stāvoklis.
+  if (locked && !conflict) return null;
   const current = String(value[fieldKey] ?? "").trim();
   const btn =
     "rounded border border-slate-300 bg-white px-1.5 py-0 text-[9px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
   return (
     <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-[9px]">
-      {locked ? (
-        <span
-          className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1 py-0 font-medium text-emerald-800 ring-1 ring-emerald-200"
-          title="Vērtība no CSDD reģistra (API). RAW un PDF to nepārraksta."
-        >
-          <Lock className="h-2.5 w-2.5" aria-hidden /> CSDD API
-        </span>
-      ) : (
+      {locked ? null : (
         <span
           className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1 py-0 font-medium text-slate-600 ring-1 ring-slate-200"
           title={`CSDD API vērtība: ${apiVal}`}
@@ -200,6 +196,20 @@ function CsddApiFieldMeta({
         </button>
       ) : null}
     </div>
+  );
+}
+
+/** «CSDD API» zīme lauka etiķetes rindā (neitrāls teksts, statuss ar fonu). */
+function CsddApiBadge({ value, fieldKey, inField = false }: { value: CsddFormFields; fieldKey: keyof CsddFormFields; inField?: boolean }) {
+  if (!value.registry || !csddFieldIsApiLocked(value, fieldKey)) return null;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-50 px-1 py-0 text-[9px] font-medium text-slate-700 ring-1 ring-emerald-200${inField ? " pointer-events-none absolute right-1.5 top-1.5" : ""}`}
+      title="Vērtība no CSDD reģistra (API). RAW un PDF to nepārraksta."
+      data-csdd-api-badge={fieldKey}
+    >
+      <Lock className="h-2.5 w-2.5" aria-hidden /> API
+    </span>
   );
 }
 
@@ -469,7 +479,9 @@ export function AdminCsddSourceBlock({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {/* 03.12 (audits nr. 2, A): tehniskie dati 4 kolonnās (šaurā blokā - 2); «CSDD API» zīme etiķetes rindā. */}
+      <div className="@container">
+      <div className="grid grid-cols-2 gap-2 @xl:grid-cols-4">
         {CSDD_FORM_STRUCTURED_FIELDS.map(({ key, label }) => {
           const strVal = typeof value[key] === "string" ? (value[key] as string) : String(value[key] ?? "");
           const vignette = assessLvVignette({
@@ -519,7 +531,7 @@ export function AdminCsddSourceBlock({
           const isOwnerCountField = key === "ownerCountLatvia";
 
           return (
-            <div key={key} className={`min-w-0${isOwnerCountField ? " sm:col-span-2" : ""}`}>
+            <div key={key} className={`min-w-0 ${isOwnerCountField ? "col-span-full" : longValueSpanClass(strVal, 4)}`}>
               {isFlagField && showFlag ? (
                 <div
                   className="flex min-w-0 items-center gap-2"
@@ -535,6 +547,7 @@ export function AdminCsddSourceBlock({
                       <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-normal text-[var(--color-provin-muted)]">
                         {label}
                         <AdminPdfFieldToggle k={`csdd:${key}`} label={label} />
+                        <CsddApiBadge value={value} fieldKey={key} />
                       </span>
                       {/* Min. platums: šaurā kolonnā datums pārnesas jaunā rindā, nevis saspiežas līdz «0:» (03.12 QA). */}
                       <div className="min-w-[8.5rem] flex-1">
@@ -552,12 +565,11 @@ export function AdminCsddSourceBlock({
                             aria-label={label}
                           />
                         ) : (
-                          <input
-                            type="text"
+                          <AdminAutoGrowField
                             className={inpAlertInner}
                             value={strVal}
                             disabled={disabled}
-                            onChange={(e) => setField(key, e.target.value)}
+                            onChange={(v) => setField(key, v)}
                             aria-label={label}
                           />
                         )}
@@ -591,23 +603,28 @@ export function AdminCsddSourceBlock({
                   ) : null}
                     </>
                   ) : dateKeys.has(key) && !isNonDateOctaValue(key, strVal) ? (
-                    <input
-                      type="date"
-                      className={inp}
-                      value={strVal}
-                      disabled={disabled}
-                      onChange={(e) => setField(key, e.target.value)}
-                      aria-label={label}
-                    />
+                    <div className="relative">
+                      <input
+                        type="date"
+                        className={`${inp}${csddFieldIsApiLocked(value, key) ? " pr-10" : ""}`}
+                        value={strVal}
+                        disabled={disabled}
+                        onChange={(e) => setField(key, e.target.value)}
+                        aria-label={label}
+                      />
+                      <CsddApiBadge value={value} fieldKey={key} inField />
+                    </div>
                   ) : (
-                    <input
-                      type="text"
-                      className={inp}
-                      value={strVal}
-                      disabled={disabled}
-                      onChange={(e) => setField(key, e.target.value)}
-                      aria-label={label}
-                    />
+                    <div className="relative">
+                      <AdminAutoGrowField
+                        className={`${inp}${csddFieldIsApiLocked(value, key) ? " pr-10" : ""}`}
+                        value={strVal}
+                        disabled={disabled}
+                        onChange={(v) => setField(key, v)}
+                        aria-label={label}
+                      />
+                      <CsddApiBadge value={value} fieldKey={key} inField />
+                    </div>
                   )}
                   {isOwnerCountField && ownerMileageHtml ? (
                     <div
@@ -628,6 +645,7 @@ export function AdminCsddSourceBlock({
             </div>
           );
         })}
+      </div>
       </div>
 
       <div className="mt-3 border-t border-slate-200/80 pt-2">
