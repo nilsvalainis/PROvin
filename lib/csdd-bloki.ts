@@ -141,6 +141,51 @@ export const CSDD_BLOKI_TX = {
     ru: "Техосмотр в Латвии ещё не проводился",
     de: "In Lettland noch keine HU durchgeführt",
   },
+  kpiRegistration: { lv: "Reģistrācija", en: "Registration", ru: "Регистрация", de: "Zulassung" },
+  kpiRemoved: { lv: "Noņemts no uzskaites", en: "Deregistered", ru: "Снят с учёта", de: "Abgemeldet" },
+  allowedUntilShort: { lv: "Atļauts līdz", en: "Allowed until", ru: "Допуск до", de: "Erlaubt bis" },
+  kpiRegistered: { lv: "Uzskaitē", en: "Registered", ru: "На учёте", de: "Zugelassen" },
+  kpiLastTa: { lv: "Pēdējā tehniskā apskate", en: "Last technical inspection", ru: "Последний техосмотр", de: "Letzte HU" },
+  kpiRating2Of: {
+    lv: "{n} no {m} apskatēm ar vērtējumu 2",
+    en: "{n} of {m} inspections rated 2",
+    ru: "{n} из {m} техосмотров с оценкой 2",
+    de: "{n} von {m} Prüfungen mit Bewertung 2",
+  },
+  kpiInspections: { lv: "{m} apskates", en: "{m} inspections", ru: "Техосмотров: {m}", de: "{m} Prüfungen" },
+  kpiOwners: { lv: "Īpašnieki", en: "Owners", ru: "Владельцы", de: "Halter" },
+  kpiInLatvia: { lv: "Latvijā", en: "in Latvia", ru: "в Латвии", de: "in Lettland" },
+  kpiPrevCountry: { lv: "Iepriekš: {c}", en: "Previously: {c}", ru: "Ранее: {c}", de: "Zuvor: {c}" },
+  kpiMileage: { lv: "Nobraukums", en: "Mileage", ru: "Пробег", de: "Kilometerstand" },
+  kpiReadings: { lv: "{n} rādījumi", en: "{n} readings", ru: "Показаний: {n}", de: "{n} Ablesungen" },
+  signalsTitle: { lv: "Ierobežojumi un brīdinājumi", en: "Restrictions and warnings", ru: "Ограничения и предупреждения", de: "Einschränkungen und Hinweise" },
+  restrictionsNone: {
+    lv: "Aizliegumu un CSNg atzīmju nav",
+    en: "No restrictions or CSNg records",
+    ru: "Запретов и отметок CSNg нет",
+    de: "Keine Verbote oder CSNg-Einträge",
+  },
+  restrictionsNoneNote: {
+    lv: "Aizliegumi · policijas atzīmes · apdrošinātāju atzīmes",
+    en: "Restrictions · police records · insurer records",
+    ru: "Запреты · отметки полиции · отметки страховщиков",
+    de: "Verbote · Polizeieinträge · Versicherereinträge",
+  },
+  odoDrop: { lv: "Nobraukums samazinājies", en: "Mileage decreased", ru: "Пробег уменьшился", de: "Kilometerstand gesunken" },
+  odoDropNote: {
+    lv: "{a} → {b} (CSDD rādījumi)",
+    en: "{a} → {b} (CSDD readings)",
+    ru: "{a} → {b} (показания CSDD)",
+    de: "{a} → {b} (CSDD-Ablesungen)",
+  },
+  odometer: { lv: "Odometrs", en: "Odometer", ru: "Одометр", de: "Tachostand" },
+  repeatTitle: {
+    lv: "Atkārtoti tehniskās apskates defekti",
+    en: "Repeated inspection defects",
+    ru: "Повторяющиеся дефекты техосмотра",
+    de: "Wiederkehrende HU-Mängel",
+  },
+  techTitle: { lv: "Tehniskie dati", en: "Technical data", ru: "Технические данные", de: "Technische Daten" },
 } satisfies Record<string, Tx>;
 
 export function csddBlokiT(key: keyof typeof CSDD_BLOKI_TX, lang: ClientReportLang, vars: Record<string, string | number> = {}): string {
@@ -157,7 +202,8 @@ export function csddSourceRef(infoDate: string): string {
 /* Brīdinājumi                                                                 */
 /* -------------------------------------------------------------------------- */
 
-export type CsddWarningTone = "alert" | "warn";
+/** 03.12 (Nils): sarkans tikai nopietniem (aizliegums, CSNg); statusi (uzskaite, OCTA, nodoklis, pilnvara) - neitrāli. */
+export type CsddWarningTone = "alert" | "warn" | "neutral";
 
 export type CsddWarning = {
   id: "registration" | "octa" | "roadTax" | "powerOfAttorney" | "tradeRegister" | "restrictions" | "csng" | "taRating3";
@@ -270,7 +316,7 @@ function annualTaxRateEur(raw: string, lang: ClientReportLang): string {
   return `${formatNum(n.toFixed(2), lang)} €`;
 }
 
-/** Brīdinājumu kartītes: sarkans - reģistrācija/OCTA nav/nodoklis/aizliegumi/CSNg/TA 3; dzeltens - īsa OCTA, tirdzniecības reģistrs, pilnvara. */
+/** Brīdinājumu kartītes: sarkans - aizliegumi/CSNg; dzintars - TA 3, īsa OCTA, tirdzniecības reģistrs; neitrāls - uzskaite, OCTA nav, nodoklis, pilnvara (03.12). */
 export function buildCsddWarnings(
   csdd: CsddFormFields | null | undefined,
   lang: ClientReportLang = "lv",
@@ -285,7 +331,7 @@ export function buildCsddWarnings(
     if (d && s.status.permitExpired) {
       out.push({
         id: "registration",
-        tone: "alert",
+        tone: "neutral",
         label: w("registration", lang),
         value: w("permitExpired", lang, { d }),
         note: w("removedAllowedUntil", lang, { d }),
@@ -293,7 +339,7 @@ export function buildCsddWarnings(
     } else {
       out.push({
         id: "registration",
-        tone: "alert",
+        tone: "neutral",
         label: w("registration", lang),
         value: w("removed", lang),
         note: d ? w("allowedUntil", lang, { d }) : w("permitNoDate", lang),
@@ -302,10 +348,10 @@ export function buildCsddWarnings(
   }
 
   if (s.octa.state === "none") {
-    out.push({ id: "octa", tone: "alert", label: w("octa", lang), value: w("octaNone", lang), note: w("octaNoneNote", lang) });
+    out.push({ id: "octa", tone: "neutral", label: w("octa", lang), value: w("octaNone", lang), note: w("octaNoneNote", lang) });
   } else if (s.octa.state === "policy" && s.octa.daysLeft != null) {
     if (s.octa.daysLeft < 0) {
-      out.push({ id: "octa", tone: "alert", label: w("octa", lang), value: w("octaExpired", lang, { d: s.octa.validUntil }), note: "" });
+      out.push({ id: "octa", tone: "neutral", label: w("octa", lang), value: w("octaExpired", lang, { d: s.octa.validUntil }), note: "" });
     } else if (s.octa.termDays != null && s.octa.termDays <= 31) {
       out.push({
         id: "octa",
@@ -330,7 +376,7 @@ export function buildCsddWarnings(
     const rate = annualTaxRateEur(csdd.rawUnprocessedData, lang);
     out.push({
       id: "roadTax",
-      tone: "alert",
+      tone: "neutral",
       label: w("roadTax", lang),
       value: y ? w("roadTaxUnpaidYear", lang, { y }) : w("roadTaxUnpaid", lang),
       note: rate ? w("roadTaxRate", lang, { eur: rate }) : "",
@@ -349,7 +395,7 @@ export function buildCsddWarnings(
   if (ta.rating3Count > 0 && ta.lastRating3Date) {
     out.push({
       id: "taRating3",
-      tone: "alert",
+      tone: "warn",
       label: w("taHistory", lang),
       value: w("taRating3", lang, { d: ta.lastRating3Date }),
       note: w("taRating3Note", lang, { n: ta.rating3Count, m: ta.inspectionCount }),
@@ -363,15 +409,15 @@ export function buildCsddWarnings(
     const d = s.powerOfAttorney.match(/\d{2}\.\d{2}\.\d{4}/)?.[0] ?? "";
     out.push({
       id: "powerOfAttorney",
-      tone: "warn",
+      tone: "neutral",
       label: w("poa", lang),
       value: w("poaValue", lang),
       note: d ? w("poaNote", lang, { d }) : "",
     });
   }
 
-  // Sarkanie pirmie, tad dzeltenie (stabila secība grupas iekšienē).
-  return [...out.filter((x) => x.tone === "alert"), ...out.filter((x) => x.tone === "warn")];
+  // Sarkanie pirmie, tad dzintara, tad neitrālie (stabila secība grupas iekšienē).
+  return [...out.filter((x) => x.tone === "alert"), ...out.filter((x) => x.tone === "warn"), ...out.filter((x) => x.tone === "neutral")];
 }
 
 /* -------------------------------------------------------------------------- */

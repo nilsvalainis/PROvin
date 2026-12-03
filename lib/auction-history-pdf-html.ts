@@ -26,7 +26,7 @@ import { auctionCardCount, auctionCardText, auctionPriceDisclaimer, clientAuctio
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
 import { translateOpenlaneDamageText } from "@/lib/openlane-damage-locations";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
-import { damageCarTopDataUri } from "@/lib/damage-car-top-uri";
+import { auctionRecordsLookLikeVan, currentVehicleTopDataUri, withVehicleSilhouette } from "@/lib/van-top-svg";
 import { DAMAGE_PANEL_PATHS, DAMAGE_PANEL_PINS, panelsFromOneLabel, type DamagePanelId } from "@/lib/damage-silhouette-panels";
 import { buildThecarapiPdfModel, THECARAPI_NUMERIC_ZONE_RE, type ThecarapiPdfDamage, type ThecarapiPdfModel } from "@/lib/thecarapi-pdf-model";
 import { thecarapiSalePriceFromFields, thecarapiSaleStatus } from "@/lib/thecarapi-sale-price";
@@ -289,7 +289,7 @@ function damageSilhouetteSvg(rows: readonly PlaceRow[]): string {
       );
     }
   }
-  const car = damageCarTopDataUri();
+  const car = currentVehicleTopDataUri();
   return `<svg class="ah-dmg__svg" viewBox="-28 0 236 270" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-hidden="true">
 <rect x="0" y="0" width="180" height="270" fill="#ffffff"/>
 <image href="${car}" xlink:href="${car}" x="0" y="0" width="180" height="270" preserveAspectRatio="xMidYMid meet"/>
@@ -784,6 +784,8 @@ export type AuctionHistoryInput = {
   translations?: ReadonlyMap<string, string>;
   /** Cenu aizsardzības rindkopa (noklusēti - jā); izsauc. var to likt pats vienreiz visai sadaļai. */
   priceDisclaimer?: boolean;
+  /** 03.12: furgons (no payload); ja nav dots - nosaka pēc izsoļu ierakstiem. */
+  isVan?: boolean;
 };
 
 function auctionLotsShowPrices(lots: readonly Pick<Lot, "priceEur" | "facts">[], showPrices: boolean): boolean {
@@ -799,6 +801,10 @@ export function auctionHistoryHasPrices(records: readonly ThecarapiAdminRecord[]
 export function buildAuctionHistoryHtml(input: AuctionHistoryInput): string {
   const records = input.records.filter((r) => r.fields.length > 0 || r.photos.length > 0);
   if (records.length === 0) return "";
+  return withVehicleSilhouette(Boolean(input.isVan) || auctionRecordsLookLikeVan(records), () => buildAuctionHistoryHtmlInner(input, records));
+}
+
+function buildAuctionHistoryHtmlInner(input: AuctionHistoryInput, records: ThecarapiAdminRecord[]): string {
   const lang: ClientReportLang = input.lang ?? "lv";
   const showPrices = input.showPrices !== false;
   // ASV izsoļu portāli (IAAI, Copart) klientam - «Izsole (ASV)» klienta valodā.

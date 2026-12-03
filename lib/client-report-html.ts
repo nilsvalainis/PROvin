@@ -124,7 +124,9 @@ import {
 } from "@/lib/csdd-bloki-pdf-html";
 import { buildOilChangeIntervalPdfHtml, dealerDataSourceNotePdfHtml, oilClaimCautionHtml } from "@/lib/oil-change-intervals";
 import { AUTODNA_PREVIOUS_SEARCHES_PDF_CSS, buildAutodnaPreviousSearchesPdfHtml } from "@/lib/autodna-previous-searches";
-import { buildPdfFactCardHtml, buildPdfKvPairHtml, collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
+import { buildPdfFactCardHtml, collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
+import { csddBlokiT } from "@/lib/csdd-bloki";
+import { isVanVehicle, vehicleTopDataUri, withVehicleSilhouette } from "@/lib/van-top-svg";
 import { capitalizeFactValue, translateTextLv } from "@/lib/vin-sources/translate-lv";
 import { stripRegistryPersonNames } from "@/lib/vin-registry-client-text";
 import { formatPdfReportMakeModel, resolvePdfReportMakeModel } from "@/lib/pdf-report-vehicle-identity";
@@ -351,6 +353,7 @@ import {
   buildPdfRunningHeaderLine,
   clientReportRunningPageCss,
 } from "@/lib/pdf-running-page";
+import { EQUIPMENT_PDF_CSS } from "@/lib/pdf-equipment-groups";
 import { buildCsddOwnerMileageBlockHtml, OWNER_MILEAGE_BLOCK_CSS } from "@/lib/owner-mileage-block-html";
 import {
   ownerMileageReadingsFromUnifiedRows,
@@ -1705,7 +1708,7 @@ function buildIncidentDamageChipsHtml(dmg: UnifiedIncidentDamage | null): string
   return rows ? `<div class="pdf-incident-dmg">${rows}</div>` : "";
 }
 
-function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number | string): string {
+function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number | string, carHref?: string): string {
   const lossCell = formatIncidentLossAmountHtml(c.displayAmount, { ico: "lg" });
   const sourceTags = buildIncidentSourceTagsHtml(c);
   const countryLabel = c.country.trim() || "-";
@@ -1718,7 +1721,7 @@ function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number |
         dmg.partLabels.length > 0 ||
         dmg.groupLabels.length > 0),
   );
-  const svg = buildDamageZoneSilhouetteSvg(dmg?.zoneIds ?? [], `c${index}`, undefined, dmg?.zoneLabels ?? []);
+  const svg = buildDamageZoneSilhouetteSvg(dmg?.zoneIds ?? [], `c${index}`, undefined, dmg?.zoneLabels ?? [], carHref);
   const chips = buildIncidentDamageChipsHtml(dmg);
   const country = `<span class="pdf-life-country"><span class="pdf-country-flag" aria-hidden="true">${flag}</span><span>${escapeHtml(countryLabel)}</span></span>`;
   const amount = lossCell ? `<span class="pdf-life-km pdf-life-km--loss pdf-inc-amount">${lossCell}</span>` : "";
@@ -1739,9 +1742,19 @@ function buildIncidentClusterCardHtml(c: UnifiedIncidentCluster, index: number |
   </li>`;
 }
 
-function buildIncidentClustersCardHtml(agg: UnifiedIncidentAggregation): string {
+/** 03.12 (Nils): furgoniem - furgona siluets negadījumu kartītēs (CSDD veids/kategorija vai modelis). */
+export function payloadIsVan(p: ClientReportPayload): boolean {
+  const f = p.csddForm;
+  return isVanVehicle({
+    vehicleType: f?.vehicleType,
+    cocCategory: f?.cocCategory,
+    makeModel: [f?.makeModel ?? "", resolvePdfReportMakeModelFromPayload(p)].join(" "),
+  });
+}
+
+function buildIncidentClustersCardHtml(agg: UnifiedIncidentAggregation, carHref?: string): string {
   if (agg.clusters.length === 0) return "";
-  const body = agg.clusters.map((c, i) => buildIncidentClusterCardHtml(c, i)).join("\n");
+  const body = agg.clusters.map((c, i) => buildIncidentClusterCardHtml(c, i, carHref)).join("\n");
   return `<ol class="pdf-inc-list pdf-incident-history-card">${body}</ol>`;
 }
 
@@ -1768,7 +1781,7 @@ export function buildUnifiedIncidentsTableHtml(
   if (collected.length === 0 && !adminNoteHtml && !photosBlock) return "";
   const damageDetails = collectUnifiedIncidentDamageDetails(p.manualVendorBlocks ?? null);
   const agg = aggregateUnifiedIncidents(collected, damageDetails);
-  const card = buildIncidentClustersCardHtml(agg);
+  const card = buildIncidentClustersCardHtml(agg, payloadIsVan(p) ? vehicleTopDataUri(true) : undefined);
   const head = sectionHeadBrand(
     sectionIconPdfHtml("shield"),
     NEGADIJUMU_VESTURE_TITLE,
@@ -1839,6 +1852,7 @@ export function buildCsddAvotuZoneHtml(
   } = {},
 ): string {
   if (!csddFormHasContent(form) && !sparkHtml) return "";
+  const blokiOverview = opts.bloki?.overview ?? "";
   const blokiAfterTable = opts.bloki?.afterTable ?? "";
   const blokiBeforeInspections = opts.bloki?.beforeInspections ?? "";
 
@@ -1912,7 +1926,12 @@ export function buildCsddAvotuZoneHtml(
       kvRows.push({ k: label, v: display, vHtml: valueHtml });
     }
   }
-  const pairHtml = buildPdfKvPairHtml(kvRows);
+  // 03.12 (Nils, CSDD variants A): tehniskie dati trīs šaurās kolonnās.
+  const pairHtml = kvRows.length
+    ? `<p class="pdf-csddx-lab pdf-csdd-kv3-lab">${escapeHtml(csddBlokiT("techTitle", opts.lang ?? "lv"))}</p><div class="pdf-csdd-kv3">${kvRows
+        .map((r) => `<div><span class="k">${escapeHtml(r.k)}</span><span class="v">${r.vHtml}</span></div>`)
+        .join("")}</div>`
+    : "";
   const alertsHtml =
     alertRows.length > 0
       ? `<table class="mirror-table mirror-table--csdd"><tbody>${alertRows.join("\n")}</tbody></table>`
@@ -1955,6 +1974,7 @@ export function buildCsddAvotuZoneHtml(
   );
   if (
     !tableHtml &&
+    !blokiOverview &&
     !blokiAfterTable &&
     !blokiBeforeInspections &&
     !ownerTimelineHtml &&
@@ -1966,7 +1986,7 @@ export function buildCsddAvotuZoneHtml(
   ) {
     return "";
   }
-  const bodyInner = `${sparkHtml}${tableHtml}${blokiAfterTable}${ownerTimelineHtml}${blokiBeforeInspections}${prevInspectionHtml}${taTableHtml}${photosHtml}${commentHtml}`;
+  const bodyInner = `${blokiOverview}${sparkHtml}${tableHtml}${blokiAfterTable}${ownerTimelineHtml}${blokiBeforeInspections}${prevInspectionHtml}${taTableHtml}${photosHtml}${commentHtml}`;
   return `<div class="pdf-unified-mileage-zone pdf-surface-card ${sourceZoneClass(PDF_SUB_CSDD)}" role="region">${head}<div class="pdf-source-section-body">${bodyInner}</div></div>`;
 }
 
@@ -1988,7 +2008,11 @@ function buildCsddAvotuSubsection(
   const form = p.csddForm;
   const bloki = buildCsddBlokiPdfParts(form, vis, lang);
   const hasStruct = Boolean(
-    form && (csddFormHasRegistryContent(form) || (bloki?.afterTable ?? "").trim() || (bloki?.beforeInspections ?? "").trim()),
+    form &&
+      (csddFormHasRegistryContent(form) ||
+        (bloki?.overview ?? "").trim() ||
+        (bloki?.afterTable ?? "").trim() ||
+        (bloki?.beforeInspections ?? "").trim()),
   );
   const hasRaw = form ? (form.rawUnprocessedData ?? "").trim().length > 0 : p.csdd.trim().length > 0;
   if (!hasStruct && !hasRaw && !sparkHtml) return "";
@@ -2288,8 +2312,8 @@ function buildAutoRecordsAvotuSubsection(
   const outvinInner = bundleInner.trim() || legacyInner.trim();
   const showEquipment = vis.autoRecordsEquipment !== false;
   const equipmentHtml = showEquipment
-    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang }).trim() ||
-      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang }).trim()
+    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang, makeModel }).trim() ||
+      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang, makeModel }).trim()
     : "";
   const coverHtml = buildDealerSectionCoverHtml({
     vehicle: resolveDealerCoverVehicle(bundle.vehicleInfo, displayReport?.vehicleInfo),
@@ -2435,6 +2459,7 @@ function buildCcVinAvotuSubsection(
   sparkHtml = "",
   externalPhotoKeys?: ReadonlySet<string>,
   lang: ClientReportLang = "lv",
+  isVan = false,
 ): string {
   if (!vis.cc_vin) return "";
   if ((!b || !ccVinBlockHasContent(b)) && !sparkHtml) return "";
@@ -2476,7 +2501,7 @@ function buildCcVinAvotuSubsection(
     ...groupTcPhotos.filter((photo) => photoDataUrls?.has(photo.id) && ![...collectPdfPhotoKeys([{ photos: [photo] }])].some((k) => !k.startsWith("id:") && haveKeys.has(k))),
   ].slice(0, THECARAPI_PDF_GALLERY_MAX);
   // Izsoļu bildes - kopīgās izsoles kartītes galerijā (tas pats dizains kā «Izsoļu arhīva» PDF).
-  const inner = b && ccVinBlockHasContent(b) ? buildCcVinPdfInnerHtml(b, { photos: tcPhotos, dataUrls: photoDataUrls, vin: "", lang }) : "";
+  const inner = b && ccVinBlockHasContent(b) ? buildCcVinPdfInnerHtml(b, { photos: tcPhotos, dataUrls: photoDataUrls, vin: "", lang, isVan }) : "";
   const tcPhotoIds = new Set([...tcIds, ...groupTcPhotos.map((photo) => photo.id)]);
   const legacyPhotos = (b?.photos ?? []).filter((photo) => !tcPhotoIds.has(photo.id));
   const photosHtml = b ? buildSourcePhotoGroupsPdfHtml(otherGroups, legacyPhotos, photoDataUrls, normalizeCcVinPhotoGroups) : "";
@@ -2965,6 +2990,7 @@ function buildAvotuDatiSectionHtml(
       ...(p.citiAvoti?.sections ?? []).flatMap((section) => section.photoGroups ?? []),
     ]),
     lang,
+    payloadIsVan(p),
   );
   const asv = buildAsvAvotuSubsection(p.asvBlock ?? null, vis, asvPhotoDataUrls, spark("asv"), lang);
   const tjekbil = vendorHtml(SOURCE_BLOCK_LABELS.tjekbil);
@@ -3272,11 +3298,8 @@ ${clientReportPageChromeCss(running)}
         background:#FFF1F2;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-life-alert-edge{
-        position:absolute;top:8px;bottom:8px;left:0;width:3px;border-radius:2px;
-        background:#FF4D4D;pointer-events:none;z-index:1;
-        -webkit-print-color-adjust:exact;print-color-adjust:exact;
-      }
+      /* 03.12 (Nils): kartītēm bez kreisās malas krāsu joslas. */
+      .pdf-life-alert-edge{display:none;}
       .pdf-life-item--alert .pdf-life-date,
       .pdf-life-item--incident .pdf-life-date,
       .pdf-life-item--incident .pdf-life-card__kind,
@@ -3446,7 +3469,7 @@ ${clientReportPageChromeCss(running)}
         font-size:var(--pdf-fs-label);font-weight:600;letter-spacing:0.01em;line-height:1.3;white-space:nowrap;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-src-count-badge--ok{background:#F5FBF7;color:#16a34a;}
+      .pdf-src-count-badge--ok{background:#F1F5F9;color:#334155;}
       .provin-report-doc .pdf-src-zone{border-top:2px solid #94a3b8;}
       .pdf-sec-ico-wrap,
       .pdf-v1-panel-ico-wrap{
@@ -3613,6 +3636,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-dealer-vehicle-kv .pdf-v1-kv td:first-child{width:34%;padding-right:18px;}
       ${oilChangeIntervalPdfBlockCss()}
       ${CSDD_BLOKI_PDF_CSS}
+      ${EQUIPMENT_PDF_CSS}
       ${OWNER_MILEAGE_BLOCK_CSS}
       .pdf-listing-history-frame{
         border:1px solid var(--pdf-line);
@@ -3667,7 +3691,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-incident-internal-note,
       .pdf-mileage-comment-note{
         margin:var(--pdf-gap-block) 0 0;padding:var(--pdf-pad-inner);border:1px solid var(--pdf-comment-line);
-        border-left:3px solid var(--pdf-comment-edge);border-radius:10px;background:var(--pdf-comment-bg);
+        border-radius:10px;background:var(--pdf-comment-bg);
         box-decoration-break:clone;-webkit-box-decoration-break:clone;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
@@ -3772,9 +3796,6 @@ ${clientReportPageChromeCss(running)}
       .pdf-mileage-history-row--anomaly td{
         background:#FFF1F2!important;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
-      }
-      .pdf-mileage-history-row--anomaly td.pdf-mileage-cell-date{
-        box-shadow:inset 3px 0 0 #FF4D4D;
       }
       .pdf-dealer-signals{break-inside:avoid;page-break-inside:avoid;}
       /* Nils 29.11 (makets v3): tabula - «2. variants · atskaites kartīte ar ikonu apļiem»; žetoni - «1. variants». Burti tumši. */
@@ -4188,7 +4209,7 @@ ${sourceDotColorCss()}
         break-inside:avoid;page-break-inside:avoid;
       }
       .pdf-incident-history-card{padding:0;border:none;background:transparent;overflow:visible;}
-      .pdf-incident-card{padding:12px 14px 12px 12px;border:1px solid #E9EDF3;border-radius:10px;border-bottom:1px solid #E9EDF3;border-left:3px solid #F87171!important;}
+      .pdf-incident-card{padding:12px 14px 12px 12px;border:1px solid #E9EDF3;border-radius:10px;border-bottom:1px solid #E9EDF3;}
       .pdf-incident-card:last-of-type{border-bottom:1px solid #E9EDF3;}
       .pdf-incident-card__main{
         display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px 14px;align-items:center;
@@ -4255,7 +4276,6 @@ ${sourceDotColorCss()}
         padding:var(--pdf-pad-inner);
         box-decoration-break:clone;-webkit-box-decoration-break:clone;
         border:1px solid var(--pdf-comment-line);
-        border-left:3px solid var(--pdf-comment-edge);
         border-radius:10px;
         background:var(--pdf-comment-bg);
         font-size:calc(0.72rem + 1px)!important;
@@ -4295,11 +4315,11 @@ ${sourceDotColorCss()}
         border:1px solid #e8eaed;background:#fff;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-csdd-alert--red{border-left:3px solid #FF4D4D;}
-      .pdf-csdd-alert--yellow{border-left:3px solid #FFC107;}
+      .pdf-csdd-alert--red{background:#FCEBEA;border-color:#E9B9B4;}
+      .pdf-csdd-alert--yellow{background:#FFF7EA;border-color:#F0DEBE;}
       .pdf-csdd-alert-label{width:38%;color:#86868b;font-weight:500;white-space:nowrap;}
       .pdf-csdd-alert-val{color:#0f172a;text-align:left;flex:1;min-width:0;}
-      .pdf-csdd-alert-note{color:#b42318;font-weight:600;}
+      .pdf-csdd-alert-note{color:#0f172a;font-weight:600;}
       .mirror-table--csdd td.pdf-csdd-tech-compact{
         width:auto;max-width:none;white-space:normal;padding:5px 0 6px;
         font-size:var(--pdf-fs-table);line-height:1.35;color:#0f172a;text-align:left;
@@ -4315,9 +4335,9 @@ ${sourceDotColorCss()}
         padding:3px 4px!important;line-height:1.25!important;border-bottom:1px solid #eef2f7!important;
         color:#64748b!important;
       }
-      .mirror-table--csdd-defect-historic .pdf-csdd-defect-rating--1{color:#16a34a!important;font-weight:700;}
-      .mirror-table--csdd-defect-historic .pdf-csdd-defect-rating--2{color:#d97706!important;font-weight:700;}
-      .mirror-table--csdd-defect-historic .pdf-csdd-defect-rating--3{color:#dc2626!important;font-weight:700;}
+      .mirror-table--csdd-defect-historic .pdf-csdd-defect-rating--1{color:#0f172a!important;font-weight:700;}
+      .mirror-table--csdd-defect-historic .pdf-csdd-defect-rating--2{color:#0f172a!important;font-weight:700;}
+      .mirror-table--csdd-defect-historic .pdf-csdd-defect-rating--3{color:#0f172a!important;font-weight:700;}
       .mirror-table--csdd-mh{font-size:var(--pdf-fs-table)!important;margin:2px 0 4px!important;}
       .mirror-table--csdd-mh td,.mirror-table--csdd-mh th{padding:3px 4px!important;line-height:1.25!important;border-bottom:1px solid #f1f5f9!important;}
       .mirror-table--csdd-mh thead th{font-size:var(--pdf-fs-table)!important;}
@@ -4326,7 +4346,7 @@ ${sourceDotColorCss()}
       .pdf-csdd-ta-year-block{break-inside:avoid;page-break-inside:avoid;margin:0 0 16px;}
       /* Gads pie apskatēm - tā pati zilā skaitļa valoda kā laikposmā. */
       .pdf-csdd-ta-year-heading{
-        margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.06em;color:${PDF_BRAND_BLUE_HEX};
+        margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.06em;color:#0f172a;
         font-variant-numeric:tabular-nums;
       }
       .pdf-csdd-ta-year-frame{
@@ -4340,9 +4360,9 @@ ${sourceDotColorCss()}
         margin:0;padding:6px 8px;border-radius:4px;font-size:var(--pdf-fs-table);line-height:1.35;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-csdd-ta-warn--gray{border-left:3px solid #94a3b8;background:#f8fafc;color:#334155;}
-      .pdf-csdd-ta-warn--yellow{border-left:3px solid #d97706;background:#fffbeb;color:#78350f;}
-      .pdf-csdd-ta-warn--red{border-left:3px solid #dc2626;background:#fef2f2;color:#991b1b;}
+      .pdf-csdd-ta-warn--gray{border:1px solid #E2E8F0;background:#f8fafc;color:#0f172a;}
+      .pdf-csdd-ta-warn--yellow{border:1px solid #F0DEBE;background:#FFF7EA;color:#0f172a;}
+      .pdf-csdd-ta-warn--red{border:1px solid #E9B9B4;background:#FCEBEA;color:#0f172a;}
       .pdf-csdd-ta-inspection{margin:0 0 8px;}
       .pdf-csdd-ta-inspection:last-child{margin-bottom:0;}
       .pdf-csdd-ta-inspection--historic{opacity:0.92;}
@@ -4359,9 +4379,9 @@ ${sourceDotColorCss()}
       }
       .pdf-csdd-defect-desc{text-align:left!important;white-space:normal;width:auto;padding:3px 0 3px 4px!important;}
       .pdf-csdd-defect-empty{color:#64748b;font-style:italic;}
-      .pdf-csdd-defect-rating--1{color:#16a34a!important;font-weight:700;}
-      .pdf-csdd-defect-rating--2{color:#d97706!important;font-weight:700;}
-      .pdf-csdd-defect-rating--3{color:#dc2626!important;font-weight:700;}
+      .pdf-csdd-defect-rating--1{color:#0f172a!important;font-weight:700;}
+      .pdf-csdd-defect-rating--2{color:#0f172a!important;font-weight:700;}
+      .pdf-csdd-defect-rating--3{color:#0f172a!important;font-weight:700;}
       .mirror-table--csdd-defect-2col th:nth-child(1){
         width:2.25em;min-width:2.25em;text-align:left!important;white-space:nowrap;
         padding:3px 12px 3px 0!important;
@@ -4912,7 +4932,12 @@ export function isIzvilkumsReport(p: Pick<ClientReportPayload, "pdfVisibility" |
   return mergePdfVisibility(p.pdfVisibility).izvilkums === true;
 }
 
-export function buildClientReportDocumentHtml(args: {
+export function buildClientReportDocumentHtml(args: ClientReportDocumentArgs): string {
+  // 03.12 (Nils): furgoniem visās shēmās (negadījumi, izsoles, lakas karte) furgona siluets.
+  return withVehicleSilhouette(payloadIsVan(args.payload), () => buildClientReportDocumentHtmlInner(args));
+}
+
+export type ClientReportDocumentArgs = {
   payload: ClientReportPayload;
   portfolio: ClientReportPortfolioRow[];
   pdfInsights: PdfPortfolioFileInsight[];
@@ -4931,7 +4956,9 @@ export function buildClientReportDocumentHtml(args: {
   /** EN/RU: statiskais apvalks tiek tulkots ar "sweep" pāri gatavajam HTML. Dinamiskais teksts (✨ komentāri)
    * jātulko UN jāieliek `payload` PIRMS šī izsaukuma (sk. lib/client-report-translatable-fields.ts). */
   lang?: ClientReportLang;
-}): string {
+};
+
+function buildClientReportDocumentHtmlInner(args: ClientReportDocumentArgs): string {
   const {
     payload: rawPayload,
     dateFmt,
