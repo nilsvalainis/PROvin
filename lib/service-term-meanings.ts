@@ -339,7 +339,11 @@ const LINE_MICROFILTER_RE =
 const LINE_BRAKE_FLUID_SERVICE_RE = /^(?:brake\s+fluid\s+service|bremzu\s+skidruma\s+serviss|bremsflussigkeit-?service)$/u;
 const LINE_STATUTORY_RE = /^statutory\s+vehicle\s+inspection$/u;
 
-export type ServiceTermNoteContext = { make?: ServiceTermMake | null };
+export type ServiceTermNoteContext = {
+  make?: ServiceTermMake | null;
+  /** Elektroauto (BEV): skaidrojumos nekādas motoreļļas (Nils 03.12). */
+  bev?: boolean;
+};
 
 /**
  * Īss skaidrojums klientam pie skopas darbu rindas (tikai ticamība A/B). Nezināmam terminam - null.
@@ -354,11 +358,14 @@ export function serviceTermNote(
   if (!line) return null;
   const make = ctx.make ?? null;
   const pick = (n: Note) => n[lang] ?? n.lv;
-  if (LINE_SERVICE_A_RE.test(line)) return pick(NOTE_SERVICE_A);
-  if (LINE_SERVICE_B_RE.test(line)) return pick(NOTE_SERVICE_B);
-  if (LINE_OIL_INSPECTION_RE.test(line)) return pick(FLEX_MARK_RE.test(line) ? NOTE_OIL_INSPECTION_FLEX : NOTE_OIL_INSPECTION);
-  if ((make === "toyota" || make === "porsche") && LINE_MINOR_RE.test(line)) return pick(NOTE_MINOR);
-  if (make === "toyota" && LINE_MAJOR_RE.test(line)) return pick(NOTE_MAJOR_TOYOTA);
+  // Elektroauto: apkopes skaidrojumi ar motoreļļu nav patiesi - tos nerāda.
+  if (!ctx.bev) {
+    if (LINE_SERVICE_A_RE.test(line)) return pick(NOTE_SERVICE_A);
+    if (LINE_SERVICE_B_RE.test(line)) return pick(NOTE_SERVICE_B);
+    if (LINE_OIL_INSPECTION_RE.test(line)) return pick(FLEX_MARK_RE.test(line) ? NOTE_OIL_INSPECTION_FLEX : NOTE_OIL_INSPECTION);
+    if ((make === "toyota" || make === "porsche") && LINE_MINOR_RE.test(line)) return pick(NOTE_MINOR);
+    if (make === "toyota" && LINE_MAJOR_RE.test(line)) return pick(NOTE_MAJOR_TOYOTA);
+  }
   if (make === "bmw" && LINE_VEHICLE_CHECK_RE.test(line)) return pick(NOTE_VEHICLE_CHECK);
   if (LINE_MICROFILTER_RE.test(line)) return pick(NOTE_MICROFILTER);
   if (LINE_BRAKE_FLUID_SERVICE_RE.test(line)) return pick(NOTE_BRAKE_FLUID);
@@ -399,6 +406,7 @@ export function serviceTermMeaningForAiLv(works: string, ctx: ServiceTermNoteCon
     return "ražotāja plānotā apkope, kas pēc ražotāja programmas ietver motoreļļas un eļļas filtra maiņu";
   }
   if (isUnspecifiedServiceWorks(works)) {
+    if (ctx.bev) return "apkopes saturs nav norādīts (elektroauto - dzinēja eļļas nav, eļļu NEmin)";
     return "apkopes saturs nav norādīts, eļļas maiņa iespējama - NEapgalvo, ka eļļas maiņa nav veikta";
   }
   const notes = [...new Set(splitWorkLines(works).map((l) => serviceTermNote(l, "lv", ctx)).filter(Boolean))];

@@ -48,6 +48,7 @@ import {
   iso2ToLvDisplayName,
   normalizeCountryNameLv,
 } from "@/lib/country-names-lv";
+import { eventLocationCity } from "@/lib/event-location-city";
 import { dealerVisitTimelineTitle } from "@/lib/dealer-visit-kind";
 import { capitalizeRegistryEvent, translateTextLv } from "@/lib/vin-sources/translate-lv";
 import {
@@ -115,6 +116,13 @@ export type LifecycleEvent = {
   /** Garš avota teksts zem kartītes virsraksta rindas (pilnā platumā). */
   body?: string;
   country: string;
+  /**
+   * 03.12 (Nils, variants A): notikuma pilsēta no avota vietas (AutoDNA / CarVertical / dīleris), ja droša.
+   * PDF rāda «Jelgava, Latvija» tajā pašā rindā pie valsts; dizains nemainās.
+   */
+  city?: string;
+  /** Pilsētas valsts no avota adreses («…, Germany») - ja nesakrīt ar notikuma valsti, pilsētu nerāda. */
+  cityCountryIso?: string;
   /** Tikai `import`: iepriekšējā valsts (mērķa valsts paliek `country`). */
   fromCountry?: string;
   /** Tikai `import`: iepriekšējā valsts nav pierādīta («Nav zināma → Austrija», 26.11). */
@@ -306,6 +314,8 @@ function makeEvent(args: {
   countryUnverified?: boolean;
   timelineInformational?: boolean;
   nationalRegistration?: boolean;
+  /** 03.12: avota notikuma vieta (brīvs teksts) - no tās tikai droša pilsēta. */
+  location?: string;
 }): LifecycleEvent {
   const ms = parseLifecycleTimeMs(args.rawDate);
   const ev: LifecycleEvent = {
@@ -324,8 +334,35 @@ function makeEvent(args: {
     ...(args.timelineInformational ? { timelineInformational: true } : null),
     ...(args.nationalRegistration ? { nationalRegistration: true } : null),
   };
+  const loc = eventLocationCity(args.location);
+  if (loc) {
+    ev.city = loc.city;
+    if (loc.countryIso) ev.cityCountryIso = loc.countryIso;
+  }
   collapseCountryOnlyDetail(ev);
   return ev;
+}
+
+/** Apvienojot notikumus (vairāki avoti), pilsētu paņem no tā, kuram tā ir. */
+function absorbEventCity(host: LifecycleEvent, other: LifecycleEvent): void {
+  if (host.city || !other.city) return;
+  host.city = other.city;
+  if (other.cityCountryIso) host.cityCountryIso = other.cityCountryIso;
+  else delete host.cityCountryIso;
+}
+
+/**
+ * 03.12: pilsēta, ko rādīt pie valsts («Jelgava, Latvija»). Tukšs, ja nav valsts, ja pilsētas valsts no adreses
+ * nesakrīt ar notikuma valsti vai ja pilsēta = valsts.
+ */
+export function lifecycleEventCityForCountry(e: Pick<LifecycleEvent, "city" | "cityCountryIso" | "country">): string {
+  const city = e.city?.trim() ?? "";
+  const country = e.country.trim();
+  if (!city || !country) return "";
+  const iso = countryLabelToIso2(country);
+  if (e.cityCountryIso && iso && e.cityCountryIso !== iso) return "";
+  if (city.toLowerCase() === country.toLowerCase()) return "";
+  return city;
 }
 
 /** „Vācija / Eiropas Savienība”, „Germany, EU” → „Vācija” (ES piebilde aiz valsts ir lieka). */
@@ -809,6 +846,7 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
         // Darbu saraksts paliek dīlera sadaļā; kopsavilkumā - tikai vieta (ne valsts dublikāts).
         detail: locIsCountry ? "" : loc,
         country: locIsCountry ? loc : "",
+        location: w.location,
         odometer: w.odometer,
         // Tas pats avota nosaukums kā nobraukuma rindām → PDF „Dīlera dati” (ne pelēkais „Citi avoti”).
         source: SOURCE_BLOCK_LABELS.auto_records,
@@ -851,6 +889,7 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
               ? dealerApiCountryForRow(apiServiceEvents, { date: t.date, odometer: t.odometer, country: t.country.trim() })
               : t.country.trim()) || (nationalIso ? iso2ToLvDisplayName(nationalIso) : ""),
           odometer: t.odometer,
+          location: t.location,
           source: b.title,
           tone: informational ? "info" : failedInspection ? "warn" : kind === "incident" ? "alert" : "info",
           // Tirgus sludinājums (ss.lv) paliek countryUnverified ar piezīmi.
@@ -1059,7 +1098,8 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
     const informational = vendorTimelineIsInformational(b.title);
     const isVendor = /autodna|carvertical|carfax/i.test(b.title);
     if (informational && !isVendor) continue;
-    const defaultCountry = REGISTRY_DEFAULT_COUNTRY[b.title] ?? "";
+    // car.info nav tikai Zviedrija: bloka tirgus (piem. Dānija) ir priekšroka (03.12, Saab DK→LV).
+    const defaultCountry = b.marketCountry || REGISTRY_DEFAULT_COUNTRY[b.title] || "";
     const estonian = b.title === SOURCE_BLOCK_LABELS.mnt_ee || b.title === SOURCE_BLOCK_LABELS.lkf_ee;
     const ownerList: number[] = [];
     const push = (rawDate: string, country: string, odometer: string, listEntry: boolean) => {
@@ -1320,6 +1360,7 @@ function mergeOdometerIntoFacts(facts: LifecycleEvent[], odo: LifecycleEvent[]):
       host.timelineInformational = false;
     }
     for (const s of o.sources) if (!host.sources.includes(s)) host.sources.push(s);
+    absorbEventCity(host, o);
     collapseCountryOnlyDetail(host);
   }
   return [...facts, ...kept];
@@ -1356,6 +1397,7 @@ function absorbInspection(host: LifecycleEvent, e: LifecycleEvent): void {
   if (!host.body && e.body) host.body = e.body;
   if (TONE_RANK[e.tone] > TONE_RANK[host.tone]) host.tone = e.tone;
   for (const src of e.sources) if (!host.sources.includes(src)) host.sources.push(src);
+  absorbEventCity(host, e);
   collapseCountryOnlyDetail(host);
 }
 
@@ -1454,6 +1496,7 @@ function dedupeSameEvents(events: LifecycleEvent[]): LifecycleEvent[] {
     if (!prev.detail && e.detail) prev.detail = e.detail;
     if (!prev.body && e.body) prev.body = e.body;
     for (const s of e.sources) if (!prev.sources.includes(s)) prev.sources.push(s);
+    absorbEventCity(prev, e);
     collapseCountryOnlyDetail(prev);
   }
   return out;
@@ -1510,6 +1553,7 @@ function mergeSameDateTypeCountryDisagreement(events: LifecycleEvent[]): Lifecyc
       if (!prev.detail && e.detail) prev.detail = e.detail;
       if (!prev.body && e.body) prev.body = e.body;
       for (const s of e.sources) if (!prev.sources.includes(s)) prev.sources.push(s);
+      absorbEventCity(prev, e);
       continue;
     }
     const note = `Avoti atšķiras valstī: ${prev.country} / ${e.country}`;
@@ -1638,6 +1682,7 @@ function resolveFirstRegistration(events: LifecycleEvent[], previousRegistration
       if (c === world) continue;
       drop.add(c);
       for (const s of c.sources) if (!world.sources.includes(s)) world.sources.push(s);
+      absorbEventCity(world, c);
       if (!world.odometer && c.odometer) world.odometer = c.odometer;
       if (!countryLabelToIso2(world.country) && countryLabelToIso2(c.country)) {
         world.country = normalizeCountryNameLv(c.country) || c.country;
