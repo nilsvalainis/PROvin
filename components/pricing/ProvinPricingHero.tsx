@@ -33,10 +33,16 @@ import { useBlackFridayBrandedPrice } from "@/components/promo/BlackFridayPromo"
 import { BF_SELECT_DEALER_EVENT, focusHeroVinField } from "@/lib/promo/black-friday-hero";
 import {
   dealerCheckoutPrecheck,
+  dealerRefundClientText,
   dealerSwitchToAuditLabel,
   dealerUnavailableClientText,
   dealerWeakCoverageClientText,
 } from "@/lib/dealer-data-availability";
+import {
+  DEALER_COVERAGE_HINT_ENABLED,
+  DEALER_COVERAGE_HINT_PREVIEW_PARAM,
+  dealerCoverageHint,
+} from "@/lib/dealer-coverage-kb";
 import { dealerConsentText, guardDealerConsent } from "@/lib/dealer-data-consent";
 
 /**
@@ -157,9 +163,18 @@ export function ProvinPricingHero({
         switchLabel: dealerSwitchToAuditLabel(locale),
       };
     }
-    if (dealerPrecheck.kind === "weak") return { kind: "weak" as const, text: dealerWeakCoverageClientText(locale) };
+    /** Nils 03.12: zināšanu bāzes rinda «no kura gada / kādi ieraksti» - aiz karoga, līdz Nils lems par kartīti. */
+    const hintOn = DEALER_COVERAGE_HINT_ENABLED || searchParams.get(DEALER_COVERAGE_HINT_PREVIEW_PARAM) === "1";
+    const hint = hintOn ? dealerCoverageHint({ vin, locale }) : null;
+    if (dealerPrecheck.kind === "weak") {
+      return {
+        kind: "weak" as const,
+        text: hint ? `${hint.text} ${dealerRefundClientText(locale)}` : dealerWeakCoverageClientText(locale),
+      };
+    }
+    if (hint) return { kind: "hint" as const, text: hint.text };
     return null;
-  }, [dealerPrecheck, locale]);
+  }, [dealerPrecheck, locale, vin, searchParams]);
   /** Obligāta piekrišana pirms dīlera datu apmaksas (Nils 02.12, «A»). */
   const [dealerConsentChecked, setDealerConsentChecked] = useState(false);
   /** Klikšķi bez ķekša (Nils 03.12): >0 - kļūdas stāvoklis pie ķekša; atzīmējot - 0. */
