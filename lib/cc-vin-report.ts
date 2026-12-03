@@ -139,6 +139,11 @@ export type CcVinBlockState = {
    * 02.12: tulkojumi glabājas atsevišķi (`auction_text_translations/<sessionId>.json`), adminā redzami un labojami.
    */
   auctionTextTranslations?: Record<string, string>;
+  /**
+   * Tikai PDF brīdī (netiek saglabāts): grupas, kas klienta PDF pēc noklusējuma nav, bet operators tās ieslēdza
+   * (`cc_vin:services`, `cc_vin:specs` - `lib/pdf-field-toggles-apply.ts`).
+   */
+  pdfExtraGroups?: { services?: boolean; specs?: boolean };
 };
 
 /** Lokāls dublikāts (bez `admin-source-blocks` importa - tas pats importē šo moduli). */

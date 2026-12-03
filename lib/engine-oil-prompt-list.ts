@@ -31,8 +31,9 @@ export function buildEngineOilChangeListForPrompt(sourceBlocks: WorkspaceSourceB
   const tableRows = tableSeries.points.map((p) => ({
     date: p.date,
     odometer: p.odometer,
+    scheduleBased: p.scheduleBased === true,
   }));
-  const rows =
+  const rows: { date: string; odometer: string; scheduleBased?: boolean }[] =
     tableRows.length > 0
       ? tableRows
       : collectEngineOilChangeRows(
@@ -45,7 +46,8 @@ export function buildEngineOilChangeListForPrompt(sourceBlocks: WorkspaceSourceB
   const lines = rows.map((r, i) => {
     const km = r.odometer.replace(/\D/g, "");
     const kmText = km ? `${km.replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km` : "km nav";
-    return `E${i + 1}: ${r.date.trim() || "datums nav"}, ${kmText}`;
+    const sched = r.scheduleBased ? " - eļļas un filtra maiņa pēc ražotāja apkopes programmas (Mazā/Lielā apkope)" : "";
+    return `E${i + 1}: ${r.date.trim() || "datums nav"}, ${kmText}${sched}`;
   });
   return `=== Dzinēja eļļas maiņas no koda (deterministisks saraksts, tas pats, ko PDF tabula) ===
 Skaits: ${rows.length}. Cits skaits AIZLIEGTS (arī laukā „Komentāri”); intervālus rēķini tikai starp šīm rindām.
