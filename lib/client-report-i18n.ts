@@ -337,6 +337,8 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   Kampaņa: { en: "Campaign", ru: "Кампания" },
   Garantija: { en: "Warranty", ru: "Гарантия" },
   Nolasījums: { en: "Key read", ru: "Считывание" },
+  "Informatīvs ieraksts": { en: "Information record", ru: "Информационная запись" },
+  "Dīlera informatīvs ieraksts": { en: "Dealer information record", ru: "Информационная запись дилера" },
   Vizītes: { en: "Visits", ru: "Визиты" },
   "Pirmā vizīte": { en: "First visit", ru: "Первый визит" },
   "Pēdējā vizīte": { en: "Last visit", ru: "Последний визит" },
@@ -390,6 +392,14 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   "mēn.": { en: "mo.", ru: "мес." },
 
   // Eļļas intervāli / ASV / Izsoļu portālu arhīvs / tabulu galviņas, kas paliek LV bez diakritikas
+  "Auto ar mainīgu apkopes intervālu - laiks starp maiņām ir orientējošs, intervālu vērtē pēc nobraukuma.": {
+    en: "Vehicle with a variable service interval - the time between changes is indicative; the interval is assessed by mileage.",
+    ru: "Автомобиль с переменным интервалом обслуживания - время между заменами ориентировочное, интервал оценивается по пробегу.",
+  },
+  "* Ražotāja plānotā apkope (piem. «Mazā / Lielā apkope», «Apkope A / B») - pēc ražotāja apkopes programmas ietver motoreļļas un eļļas filtra maiņu.": {
+    en: "* Manufacturer scheduled service (e.g. minor / major service, service A / B) - per the manufacturer service schedule includes an engine oil and oil filter change.",
+    ru: "* Плановое ТО производителя (например, малое / большое ТО, сервис A / B) - по регламенту производителя включает замену моторного масла и масляного фильтра.",
+  },
   "fiksētas maiņas": { en: "recorded changes", ru: "зафиксированные замены" },
   "vidējais intervāls": { en: "average interval", ru: "средний интервал" },
   "vidējais laiks": { en: "average time", ru: "среднее время" },
@@ -815,6 +825,8 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   Kampaņa: "Aktion",
   Garantija: "Garantie",
   Nolasījums: "Schlüsselauslesung",
+  "Informatīvs ieraksts": "Informationseintrag",
+  "Dīlera informatīvs ieraksts": "Informationseintrag des Händlers",
   Vizītes: "Besuche",
   "Pirmā vizīte": "Erster Besuch",
   "Pēdējā vizīte": "Letzter Besuch",
@@ -859,6 +871,10 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
     "Digitale Daten zeigen lackierte Teile möglicherweise nicht, wenn die Arbeiten in einer freien Werkstatt oder zum Verbergen kleiner Mängel durchgeführt wurden. Die Karosserie muss vor Ort mit einem Lackschichtdickenmessgerät geprüft werden. An Außenteilen liegt der Werkswert meist bei etwa 100 bis 150 µm. Alle Teile sollten ähnliche Werte zeigen. Ein Unterschied von 50 bis 150 µm zwischen benachbarten Teilen kann auf eine kosmetische Nachlackierung hindeuten. Innere Schweller und Strukturteile zeigen meist etwa die Hälfte der Mikronwerte, was normal ist und auf Werkslack statt auf Reparaturspuren hinweist.",
   "Sagatavots klientam:": "Erstellt für: ",
   "mēn.": "Mon.",
+  "Auto ar mainīgu apkopes intervālu - laiks starp maiņām ir orientējošs, intervālu vērtē pēc nobraukuma.":
+    "Fahrzeug mit variablem Wartungsintervall - die Zeit zwischen den Wechseln ist ein Richtwert, das Intervall wird nach Laufleistung bewertet.",
+  "* Ražotāja plānotā apkope (piem. «Mazā / Lielā apkope», «Apkope A / B») - pēc ražotāja apkopes programmas ietver motoreļļas un eļļas filtra maiņu.":
+    "* Planmäßige Herstellerwartung (z. B. kleine / große Wartung, Service A / B) - umfasst laut Herstellerwartungsplan einen Motoröl- und Ölfilterwechsel.",
   "fiksētas maiņas": "erfasste Wechsel",
   "vidējais intervāls": "durchschnittliches Intervall",
   "vidējais laiks": "durchschnittliche Zeit",

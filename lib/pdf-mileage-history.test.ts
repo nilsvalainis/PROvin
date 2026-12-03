@@ -195,7 +195,10 @@ describe("1. lapas nobraukuma kartīte = sadaļa", () => {
     const drops = (mileageHtml.match(/class="pdf-mh-alert-item"/g) ?? []).length;
     expect(drops).toBe(3);
     expect(tile.tone).toBe("alert");
-    expect(tile.note).toContain(`${drops} nobraukuma kritumi`);
+    // 03.12: kartītē viena īsa rinda (lielākais kritums + «un vēl N»); rādījumu skaits tikai sadaļā.
+    expect(tile.note).toContain(`un vēl ${drops - 1}`);
+    expect(tile.note).toMatch(/^\u2212[\d\u00a0 ]+km · /);
+    expect(tile.note).not.toMatch(/rādījum/);
     const last = mileageHtml.match(/Pēdējais rādījums<\/p><p class="pdf-mh-kpi__v tabular">([^<]+)</)![1]!;
     expect(tile.value.replace(/\s/g, "")).toBe(last.replace(/\s/g, ""));
     const readings = mileageHtml.match(/>Rādījumi<\/p><p class="pdf-mh-kpi__v tabular">(\d+)</)![1];

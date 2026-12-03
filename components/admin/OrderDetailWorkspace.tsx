@@ -1,5 +1,6 @@
 "use client";
 
+import { translateRegistryForeignTextsForPdf } from "@/lib/registry-foreign-text-client";
 import {
   applyFeedbackToFactFlags,
   applyFeedbackToSourceIssues,
@@ -5724,6 +5725,9 @@ export function OrderDetailWorkspace({
         }));
       }
     }
+
+    // 03.12 (Nils, Saab): valstu reģistru apskašu trūkumi oriģinālvalodā (da: "...") -> atskaites valodā, kešots.
+    finalPayload = await translateRegistryForeignTextsForPdf(finalPayload, payload.sessionId, reportLang);
 
     // 01.12: izsoļu kartīšu apraksti (AUTO1 vācu teksts u.c.) atskaites valodā - tā pati tulkošana kā «Izsoļu arhīva» PDF.
     // 02.12: serveris atdod saglabāto tulkojumu (AI tikai jauniem tekstiem). Kļūda netraucē PDF: apraksts paliek oriģinālā.

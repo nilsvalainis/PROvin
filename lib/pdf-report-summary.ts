@@ -217,6 +217,41 @@ export function findEarlierHigherMileage(
   return { ...best, newestKm, dropKm: best.km - newestKm };
 }
 
+/** «03.2026» no DD.MM.YYYY / YYYY-MM-DD / MM.YYYY; citādi pilns datums. */
+function monthYearShort(d: string): string {
+  const t = d.trim();
+  let m = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (m) return `${m[2]!.padStart(2, "0")}.${m[3]}`;
+  m = t.match(/(\d{4})-(\d{2})/);
+  if (m) return `${m[2]}.${m[1]}`;
+  m = t.match(/^(\d{1,2})\.(\d{4})$/);
+  if (m) return `${m[1]!.padStart(2, "0")}.${m[2]}`;
+  return t;
+}
+
+/**
+ * 1. lapas kartītes īsā rinda: «−39 509 km · 327 400 km (DK, 03.2026) → 287 891 km (CSDD)».
+ * Skaitļi no `pdfMileageSummaryFacts` kritumiem (tie paši, kas sadaļā); lielākais kritums + skaits pārējiem.
+ */
+export function pdfMileageDropCardLine(
+  rows: UnifiedMileageRow[],
+  drops: { sourceOrder: number; fromKm: number; toKm: number; dropKm: number; fromDate: string; toDate: string }[],
+): { main: string; more: number } | null {
+  if (drops.length === 0) return null;
+  const big = [...drops].sort((a, b) => b.dropKm - a.dropKm)[0]!;
+  const toRow = rows.find((r) => r.sourceOrder === big.sourceOrder);
+  const fromRow = rows.find(
+    (r) => r !== toRow && parseOdometerKm(r.odometer) === big.fromKm && r.sortableTime <= (toRow?.sortableTime ?? Infinity),
+  );
+  const side = (row: UnifiedMileageRow | undefined, km: number, date: string, withDate: boolean) => {
+    const src = row ? mileageRowShortSource(row) : "";
+    const inner = [src, withDate ? monthYearShort(date) : ""].filter(Boolean).join(", ");
+    return `${groupKmLv(km)}${inner ? ` (${inner})` : ""}`;
+  };
+  const main = `\u2212${groupKmLv(big.dropKm)} · ${side(fromRow, big.fromKm, big.fromDate, true)} \u2192 ${side(toRow, big.toKm, big.toDate, false)}`;
+  return { main, more: drops.length - 1 };
+}
+
 function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
   const rows = prepareUnifiedMileageDisplayRows(
     collectUnifiedMileageRows({
@@ -273,14 +308,11 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
   const noteLead = listingBelow.length > 0 && currentListingLine && !listingIsBelowRow ? currentListingLine : undefined;
   // 26.11: agrāk augstāks rādījums - fakts ar abiem rādījumiem un kritumu (bez verdikta), sarkanā tonī.
   // Ja operators kritumu atzīmējis kā kļūdu (override), rollback nav aktīvs - rindu nerāda.
-  const earlier = rollback ? findEarlierHigherMileage(rows, newest) : null;
-  if (earlier) {
-    const segments = [
-      `Pēdējais rādījums ${groupKmLv(earlier.newestKm)} (${mileageRowShortSource(newest)})`,
-      `iepriekš ${groupKmLv(earlier.km)} (${[mileageRowShortSource(earlier.row), earlier.row.date.trim()].filter(Boolean).join(" ")})`,
-      `kritums ${groupKmLv(earlier.dropKm)}`,
-      ...(currentListingLine ? [currentListingLine] : []),
-    ];
+  // 03.12 (Nils): viena īsa rinda - lielākais kritums (km, no → uz ar avotu un mēnesi) + «un vēl N».
+  // Rādījumu skaits un sludinājums paliek tikai nobraukuma sadaļā.
+  const shortDrop = rollback ? pdfMileageDropCardLine(rows, facts.model.drops) : null;
+  if (shortDrop) {
+    const segments = [shortDrop.main, ...(shortDrop.more > 0 ? [`un vēl ${shortDrop.more}`] : [])];
     return {
       id: "mileage",
       label: "Nobraukums",

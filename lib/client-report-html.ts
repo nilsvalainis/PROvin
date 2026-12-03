@@ -3,6 +3,8 @@
  * Nobraukuma sadaļā: divi līknes grafiki (maksas vs bezmaksas/publiski avoti) un tabula.
  */
 
+import { serviceTermMakeOf } from "@/lib/service-term-meanings";
+import { toyotaOilHintsFromBlock } from "@/lib/toyota-lexus-service-oil";
 import { KFZ_AT_SECTION_LABEL } from "@/lib/kfzgutachten/kfzgutachten";
 import { applyClientReportSweepTranslations } from "@/lib/client-report-dynamic-i18n";
 import {
@@ -827,8 +829,10 @@ function buildPdfLifeMetaHtml(e: LifecycleEvent): string {
     : "";
   // Ārvalstu īpašnieka maiņa: valsts no paša avota ieraksta - kā CSDD kartītē, bez pelēkā karoga.
   const mutedCountry = e.kind !== "owner_change" && lifecycleCountryIsSoft(e);
-  const flag = e.country
-    ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(e.country)}</span><span>${escapeHtml(e.country)}</span>${unverifiedNote}</span>`
+  // 03.12 (Lexus): «Nezināmā» nav valsts - nerāda vispār (ne karogu, ne tekstu).
+  const countryShown = /^\s*nezin[āa]m/i.test(e.country ?? "") ? "" : e.country;
+  const flag = countryShown
+    ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(countryShown)}</span><span>${escapeHtml(countryShown)}</span>${unverifiedNote}</span>`
     : "";
   const dots = e.sources.map((s) => pdfSourceDotHtml(s)).join("");
   const srcsWrap = e.sources.length > 4 ? " pdf-life-srcs--wrap" : "";
@@ -1210,7 +1214,6 @@ function buildPdfLifeBreakHtml(e: LifecycleEvent): string {
     <span class="pdf-life-rail pdf-life-rail--dash" aria-hidden="true"></span>
     <div class="pdf-life-break__chip">
       <span class="pdf-life-break__lead">
-        <span class="pdf-data-alert-ico" aria-hidden="true">${pdfLossAmountAlertIconHtml("yellow", "lg")}</span>
         <span class="pdf-life-break__title">${escapeHtml(e.title)}</span>
       </span>
     </div>
@@ -2268,9 +2271,11 @@ function buildAutoRecordsServiceWorksTableHtml(
     lang?: ClientReportLang;
     countryEvidence?: import("@/lib/vehicle-country-timeline").CountryTimelineEntry[];
     majorMarksForRow?: DealerServiceVisitsPdfOpts["majorMarksForRow"];
+    termMake?: DealerServiceVisitsPdfOpts["termMake"];
   },
 ): string {
   const body = buildDealerServiceVisitsHtml(rows, {
+    termMake: extra?.termMake,
     omitSpan,
     condenseRecords: extra?.condenseRecords,
     extraMileageRows: extra?.extraMileageRows,
@@ -2457,6 +2462,10 @@ function buildAutoRecordsAvotuSubsection(
     lang,
     countryEvidence,
     majorMarksForRow: dealerVisitMajorMarker(dealerFacts, dealerMajorWorkOverrides),
+    termMake: serviceTermMakeOf({
+      ...(toyotaOilHintsFromBlock(b) ?? {}),
+      descriptions: [...(toyotaOilHintsFromBlock(b)?.descriptions ?? []), makeModel],
+    }),
   });
   const summaryHtml = buildDealerVisitSummaryHtml(
     b.serviceWorks ?? [],
@@ -3529,7 +3538,7 @@ ${clientReportPageChromeCss(running)}
         display:flex;flex-direction:column;align-items:center;gap:5px;
         max-width:100%;padding:2px 0;
       }
-      .pdf-life-break--gap .pdf-life-break__chip{color:#0f172a;}
+      .pdf-life-break--gap .pdf-life-break__chip{color:#64748b;}
       .pdf-life-break__lead{
         display:flex;align-items:center;justify-content:center;gap:8px;
       }
@@ -4212,6 +4221,7 @@ ${sourceDotColorCss()}
       .pdf-svc-tag--warranty{background:#F8FAFC;color:#334155;border:1px solid #E2E8F0;}
       .pdf-svc-tag--key_read{background:#F8FAFC;color:#64748b;}
       .pdf-svc-tag--record{background:#F8FAFC;color:#64748b;}
+      .pdf-svc-tag--info{background:#F8FAFC;color:#64748b;}
       .pdf-svc-tag--other{background:#F8FAFC;color:#475569;border:1px solid #E2E8F0;}
       .pdf-svc-tag-plus{font-size:10px;font-weight:700;color:#94a3b8;margin:0 -2px;}
       .pdf-svc-tag--accessories{background:#F8FAFC;color:#334155;border:1px solid #E2E8F0;}
@@ -4250,6 +4260,7 @@ ${sourceDotColorCss()}
         overflow-wrap:anywhere;word-break:break-word;white-space:normal;max-width:100%;
       }
       .pdf-svc-work:before{content:"·";position:absolute;left:0;color:#94a3b8;}
+      .pdf-svc-work-note{font-weight:400;color:#64748b;}
       .pdf-svc-empty{margin:8px 0 0;font-size:var(--pdf-fs-table);color:#64748b;font-style:italic;line-height:1.4;}
       .pdf-svc-empty--nodata{color:#0f172a;font-style:normal;}
       @media screen and (max-width: 520px){

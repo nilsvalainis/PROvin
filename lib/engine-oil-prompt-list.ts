@@ -1,7 +1,12 @@
 import { dealerServiceWorksFromSources } from "@/lib/admin-ai-dealer-facts";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
-import { collectEngineOilChangeRows, formatOilStepRangeFactLine } from "@/lib/oil-change-intervals";
+import {
+  collectEngineOilChangeRows,
+  formatOilStepRangeFactLine,
+  oilFlexibleIntervalPromptLine,
+} from "@/lib/oil-change-intervals";
+import { isUnspecifiedServiceWorks } from "@/lib/service-term-meanings";
 /**
  * Iespējamās (nepierādītās) eļļas maiņas - eļļas filtra korpuss bez eļļas maiņas (Nils 27.11, S8).
  * AI tās NESKAITA maiņās un nesauc par «pēdējo eļļas maiņu».
@@ -39,17 +44,29 @@ export function buildEngineOilChangeListForPrompt(sourceBlocks: WorkspaceSourceB
       : collectEngineOilChangeRows(
           dealerServiceWorksFromSources({ oneauto: blocks.oneauto, autoRecords: blocks.auto_records }),
         );
+  const unspecified = dealerServiceWorksFromSources({ oneauto: blocks.oneauto, autoRecords: blocks.auto_records }).filter(
+    (r) => isUnspecifiedServiceWorks(r.works),
+  ).length;
+  // 03.12: apkope bez darbu saraksta - eļļas maiņa «nezināma», nevis «nav».
+  const unspecifiedLine =
+    unspecified > 0
+      ? `\nApkopes bez darbu saraksta: ${unspecified} - apkopes saturs nav norādīts, eļļas maiņa iespējama. NEraksti, ka eļļas maiņa nav veikta vai ka eļļas maiņu nav.`
+      : "";
+  const flexLine = oilFlexibleIntervalPromptLine(tableSeries);
+  const flex = flexLine ? `\n${flexLine}` : "";
   if (rows.length === 0) {
-    return "=== Dzinēja eļļas maiņas no koda ===\nKods dīlera datos dzinēja eļļas maiņas neatrada. Neizdomā maiņas.";
+    return `=== Dzinēja eļļas maiņas no koda ===\nKods dīlera datos dzinēja eļļas maiņas neatrada. Neizdomā maiņas.${unspecifiedLine}`;
   }
   const steps = tableRows.length > 0 ? formatOilStepRangeFactLine(tableSeries) : "";
   const lines = rows.map((r, i) => {
     const km = r.odometer.replace(/\D/g, "");
     const kmText = km ? `${km.replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km` : "km nav";
-    const sched = r.scheduleBased ? " - eļļas un filtra maiņa pēc ražotāja apkopes programmas (Mazā/Lielā apkope)" : "";
+    const sched = r.scheduleBased
+      ? " - eļļas un filtra maiņa pēc ražotāja apkopes programmas (ražotāja plānotā apkope, piem. Mazā/Lielā apkope, Apkope A/B)"
+      : "";
     return `E${i + 1}: ${r.date.trim() || "datums nav"}, ${kmText}${sched}`;
   });
   return `=== Dzinēja eļļas maiņas no koda (deterministisks saraksts, tas pats, ko PDF tabula) ===
 Skaits: ${rows.length}. Cits skaits AIZLIEGTS (arī laukā „Komentāri”); intervālus rēķini tikai starp šīm rindām.
-${lines.join("\n")}${steps ? `\n${steps}` : ""}${possibleOilPromptLines(tableSeries.possiblePoints ?? [])}`;
+${lines.join("\n")}${steps ? `\n${steps}` : ""}${flex}${unspecifiedLine}${possibleOilPromptLines(tableSeries.possiblePoints ?? [])}`;
 }
