@@ -3,6 +3,7 @@
  * Visi skaitļi ir tie paši, ko drukā PDF (kopsavilkums, eļļas tabula, lielie darbi, odometra atzīmes),
  * lai AI tekstam un tabulām nekad nebūtu divu dažādu skaitļu. Tikai fakti, bez secinājumiem.
  */
+import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import {
   dealerInfoKindName,
   isDealerInfoOnlyWorks,
@@ -151,29 +152,36 @@ export function buildDealerCodeFactsForPrompt(
 
   const oilSeries = buildOilIntervalSeriesForBlock(blocks.auto_records);
   const oil = oilSeries.points.map((p) => ({ date: p.date, odometer: p.odometer }));
-  lines.push(
-    oil.length > 0
-      ? `- Dzinēja eļļas maiņas (tā pati tabula kā PDF): ${oil.length} (${oil.map((p) => `${p.date || "datums nav"} ${kmLabel(p.odometer)}`).join("; ")}).`
-      : "- Dzinēja eļļas maiņas: kods dīlera datos neatrada nevienu. Neizdomā maiņas.",
-  );
-  // Ražotāja plānotā apkope (Toyota «Mazā apkope», Mercedes A/B) jau ir eļļas maiņa - to nesauc par neskaidru.
-  const unspecified = tagServiceScheduleOilRowsForBlock(rows, blocks.auto_records).filter((r) =>
-    isUnspecifiedServiceWorks(r.works),
-  );
-  if (unspecified.length > 0) {
-    lines.push(
-      `- Apkopes bez darbu saraksta: ${unspecified.length} (${unspecified.slice(0, 12).map((r) => `${r.date || "datums nav"} ${kmLabel(r.odometer)}`).join("; ")}) - apkopes saturs nav norādīts, eļļas maiņa iespējama. NErakstī, ka eļļas maiņa nav veikta.`,
-    );
+  // Nils 03.12: elektroauto - nekādu eļļas maiņu, intervālu vai «eļļas maiņu nav» faktu.
+  const bev = sourceBlocksAreBev(sourceBlocks);
+  if (bev) {
+    lines.push("- Elektroauto (BEV): dzinēja eļļas nav. Eļļas maiņas, eļļas intervālus un «eļļas maiņu nav» NEmin vispār.");
   }
-  const flexLine = oilFlexibleIntervalPromptLine(oilSeries);
-  if (flexLine) lines.push(`- ${flexLine}`);
-  const oilSteps = formatOilStepRangeFactLine(oilSeries);
-  if (oilSteps) lines.push(`- ${oilSteps}`);
-  const possibleOil = oilSeries.possiblePoints ?? [];
-  if (possibleOil.length > 0) {
+  if (!bev) {
     lines.push(
-      `- Iespējamas eļļas maiņas (eļļas filtra korpuss bez eļļas maiņas, NAV pierādītas, neskaiti maiņās un intervālos): ${possibleOil.map((p) => `${p.date || "datums nav"} ${kmLabel(p.odometer)}`).join("; ")}. Raksti tikai «eļļas filtra korpusa maiņa - iespējams, veikta arī eļļas maiņa, bet tas nav pierādīts».`,
+      oil.length > 0
+        ? `- Dzinēja eļļas maiņas (tā pati tabula kā PDF): ${oil.length} (${oil.map((p) => `${p.date || "datums nav"} ${kmLabel(p.odometer)}`).join("; ")}).`
+        : "- Dzinēja eļļas maiņas: kods dīlera datos neatrada nevienu. Neizdomā maiņas.",
     );
+    // Ražotāja plānotā apkope (Toyota «Mazā apkope», Mercedes A/B) jau ir eļļas maiņa - to nesauc par neskaidru.
+    const unspecified = tagServiceScheduleOilRowsForBlock(rows, blocks.auto_records).filter((r) =>
+      isUnspecifiedServiceWorks(r.works),
+    );
+    if (unspecified.length > 0) {
+      lines.push(
+        `- Apkopes bez darbu saraksta: ${unspecified.length} (${unspecified.slice(0, 12).map((r) => `${r.date || "datums nav"} ${kmLabel(r.odometer)}`).join("; ")}) - apkopes saturs nav norādīts, eļļas maiņa iespējama. NErakstī, ka eļļas maiņa nav veikta.`,
+      );
+    }
+    const flexLine = oilFlexibleIntervalPromptLine(oilSeries);
+    if (flexLine) lines.push(`- ${flexLine}`);
+    const oilSteps = formatOilStepRangeFactLine(oilSeries);
+    if (oilSteps) lines.push(`- ${oilSteps}`);
+    const possibleOil = oilSeries.possiblePoints ?? [];
+    if (possibleOil.length > 0) {
+      lines.push(
+        `- Iespējamas eļļas maiņas (eļļas filtra korpuss bez eļļas maiņas, NAV pierādītas, neskaiti maiņās un intervālos): ${possibleOil.map((p) => `${p.date || "datums nav"} ${kmLabel(p.odometer)}`).join("; ")}. Raksti tikai «eļļas filtra korpusa maiņa - iespējams, veikta arī eļļas maiņa, bet tas nav pierādīts».`,
+      );
+    }
   }
 
   const gearbox = rows.filter((r) => isGearboxOilChangeWork(r.works));
