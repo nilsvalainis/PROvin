@@ -100,7 +100,8 @@ describe("AdminDealerReviewGlassCard (telefons)", () => {
       />,
     );
     expect(text.indexOf("Ielasīt vēlreiz")).toBeLessThan(text.indexOf("Atsauksme un AUDITS"));
-    expect(text.indexOf("Atsauksme un AUDITS")).toBeLessThan(text.indexOf("Pārbaude"));
+    // 03.12 (#1457): «Pārbaude pirms sūtīšanas» apzināti pārcelta pirms darbībām (statuss -> dati -> signāli -> pārbaude -> darbības).
+    expect(text.indexOf("Pārbaude pirms sūtīšanas")).toBeLessThan(text.indexOf("Ielasīt vēlreiz"));
   });
 });
 

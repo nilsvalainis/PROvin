@@ -36,6 +36,12 @@ if (process.env.NODE_ENV === "production") {
 
 const nextConfig: NextConfig = {
   /**
+   * 03.12: Vercel būve vairākkārt krita ar OOM soli «Linting and checking validity of types».
+   * Tipus un lint pārbauda GitHub CI (tsc --noEmit + next build) pirms katra merge, tāpēc Vercel to neatkārto.
+   */
+  typescript: { ignoreBuildErrors: process.env.VERCEL === "1" },
+  eslint: { ignoreDuringBuilds: process.env.VERCEL === "1" },
+  /**
    * Googlebot u.c. nesaņem straumētus metadatus `<body>`: canonical/title paliek `<head>`.
    * Ja šo lauku uzstāda, tas aizvieto Next noklusējumu, tāpēc saraksts ir pilns.
    */

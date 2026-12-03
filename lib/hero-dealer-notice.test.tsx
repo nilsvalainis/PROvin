@@ -65,14 +65,37 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => 
   };
   const consent = (checked: boolean) => ({ checked, text: "Saprotu: dīlera dati ir tikai oficiālo servisu ieraksti.", onChange: () => undefined });
 
-  it("neatzīmēts ķeksis -> pasūtīšanas poga atslēgta; atzīmēts -> aktīva", () => {
+  it("neatzīmēts ķeksis -> poga klikšķināma (nedaudz vājāka), bez kļūdas; atzīmēts -> pilnā krāsā", () => {
     const off = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "dealer", dealerConsent: consent(false) }));
     expect(off).toContain("data-dealer-consent");
     expect(off).toContain("Saprotu: dīlera dati");
-    expect(off).toMatch(/disabled=""/);
+    expect(off).not.toMatch(/disabled=""/);
+    expect(off).toMatch(/<button[^>]*class="[^"]*ctaSoft/);
+    expect(off).not.toContain("data-consent-error-line");
+    expect(off).not.toContain("aria-invalid");
     const on = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "dealer", dealerConsent: consent(true) }));
     expect(on).toMatch(/checked=""/);
     expect(on).not.toMatch(/disabled=""/);
+    expect(on).not.toMatch(/<button[^>]*class="[^"]*ctaSoft/);
+  });
+
+  it("klikšķis bez ķekša (errorTick>0): sarkans rāmis, aria-invalid, kļūdas rinda ar role=alert", () => {
+    const html = renderHtml(
+      React.createElement(HeroOrderCardV6, { ...base, activeId: "dealer", dealerConsent: { ...consent(false), errorTick: 1 } }),
+    );
+    expect(html).toContain('data-consent-error="1"');
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Lai turpinātu, atzīmējiet ķeksi");
+    const errId = /<p id="([^"]+)" role="alert"/.exec(html)?.[1];
+    expect(errId).toBeTruthy();
+    expect(html).toContain(`aria-describedby="${errId}"`);
+    // Atzīmējot - kļūda pazūd uzreiz (arī ja tick vēl nav nonullēts).
+    const fixed = renderHtml(
+      React.createElement(HeroOrderCardV6, { ...base, activeId: "dealer", dealerConsent: { ...consent(true), errorTick: 1 } }),
+    );
+    expect(fixed).not.toContain("data-consent-error");
+    expect(fixed).not.toContain('role="alert"');
   });
 
   it("citā paketē un bloķētai markai ķeksi nerāda", () => {

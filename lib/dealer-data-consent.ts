@@ -31,6 +31,17 @@ const CONSENT_REQUIRED: Record<Lang, string> = {
   ru: "Чтобы продолжить, подтвердите, что понимаете, что входит в данные дилера.",
 };
 
+/**
+ * Īsā kļūdas rinda zem ķekša (GOV.UK error pattern, Nils 03.12): poga paliek klikšķināma,
+ * klikšķis bez ķekša apmaksu neveic, bet iezīmē ķeksi un parāda šo tekstu.
+ */
+const CONSENT_ERROR: Record<Lang, string> = {
+  lv: "Lai turpinātu, atzīmējiet ķeksi",
+  en: "Please tick the box to continue",
+  de: "Bitte setzen Sie das Häkchen, um fortzufahren",
+  ru: "Отметьте галочку, чтобы продолжить",
+};
+
 /** Stripe Checkout `custom_text.submit.message` - īss atgādinājums tajā pašā nozīmē. */
 export const DEALER_CONSENT_STRIPE_REMINDER: Record<Lang, string> = {
   lv: "Ja auto apkopts citur, ierakstu var būt maz. Ja neatradīsim nevienu ierakstu - atgriezīsim naudu.",
@@ -45,6 +56,28 @@ export function dealerConsentText(locale?: string | null): string {
 
 export function dealerConsentRequiredText(locale?: string | null): string {
   return CONSENT_REQUIRED[langOf(locale)];
+}
+
+export function dealerConsentErrorText(locale?: string | null): string {
+  return CONSENT_ERROR[langOf(locale)];
+}
+
+/**
+ * Pasūtīšanas pogas vārti: ja ķeksis vajadzīgs un nav atzīmēts - `onMissing` (kļūdas stāvoklis),
+ * apmaksu (`proceed`) NEsauc. Citādi - `proceed`. Atgriež, vai turpināja.
+ */
+export function guardDealerConsent(opts: {
+  required: boolean;
+  checked: boolean;
+  onMissing: () => void;
+  proceed: () => void;
+}): boolean {
+  if (opts.required && !opts.checked) {
+    opts.onMissing();
+    return false;
+  }
+  opts.proceed();
+  return true;
 }
 
 export function dealerConsentStripeReminder(locale?: string | null): string {
