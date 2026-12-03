@@ -8,7 +8,7 @@
  */
 
 import { AdminClientLangChip } from "@/components/admin/AdminClientLangControl";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AdminClientReportLinkControl } from "@/components/admin/AdminClientReportLinkControl";
 import type { AutoRecordsServiceWorkRow } from "@/lib/auto-records-service-works";
 import {
@@ -40,6 +40,7 @@ import {
 } from "@/components/admin/useDealerDataJobControls";
 import { AdminDealerRefundDialog } from "@/components/admin/AdminDealerRefundDialog";
 import { dealerRefundSignalsSentNote } from "@/lib/admin-dealer-data-refund";
+import { MobileDealerSignalsRows, type MobileDealerSignalsBridge } from "@/components/admin/mobile/MobileDealerSignalsRows";
 import { AdminDealerExtLinks } from "@/components/admin/AdminDealerExtLinks";
 import { AdminCheckThisRegChip } from "@/components/admin/AdminCheckThisRegChip";
 import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
@@ -119,11 +120,20 @@ export type MobileDealerOrderPanelViewProps = {
   onShadowRecheck?: () => void;
   /** «Atsauksmes iespēja» (tikai ieteikums). */
   review?: DealerReviewScore | null;
-  /** Zem 2×2 pogām (piem. «Klienta saite»). */
+  /** Zem 2×2 pogām (piem. «Klienta saite», CheckThisReg, foto, izsoļu arhīvs). */
   afterActions?: ReactNode;
+  /** Zem datu kartītēm (piem. «Foto»). */
+  afterData?: ReactNode;
+  /** «Signāli» / «+ Extra» rindas (03.12 - iepriekš tikai doka PDF lapā). */
+  signals?: ReactNode;
+  /** «Pārbaude pirms sūtīšanas»: riska brīdinājums, pārklājuma prognoze. */
+  checks?: ReactNode;
 };
 
-/** Prezentācija (bez stāvokļa) - testējama ar SSR. */
+/** Prezentācija (bez stāvokļa) - testējama ar SSR.
+ * 03.12 (Nils: «telefonā jābūt 100% autonomam»): secība statuss -> dati -> signāli -> pārbaude -> darbības -> rīki.
+ * Galvenās darbības (PDF, Sūtīt) vienmēr pieejamas arī apakšējā dokā, tāpēc režģis var būt pēc datiem.
+ */
 export function MobileDealerOrderPanelView(p: MobileDealerOrderPanelViewProps) {
   const shown = p.records.slice(0, SHOWN_RECORDS);
   const noRecords = p.records.length === 0;
@@ -137,73 +147,90 @@ export function MobileDealerOrderPanelView(p: MobileDealerOrderPanelViewProps) {
         <AmxStatusDot tone={p.sentLabel === "Nosūtīts" ? "outline" : "neutral"}>{p.sentLabel}</AmxStatusDot>
       </AmxCard>
       <AdminClientLangChip className="mt-2" />
-      {p.onShadowRecheck ? (
-        <AdminDealerShadowGateRow glass gate={p.shadowGate} busy={p.shadowBusy} onRecheck={p.onShadowRecheck} />
-      ) : null}
 
-      <div className="amx-grid2 mt-2.5">
-        <AmxButton icon="doc" disabled={p.pdfDisabled || p.busy !== null} onClick={p.onPdf}>
-          {p.busy === "pdf" ? "Gatavo PDF…" : "Pārbaudīt PDF"}
-        </AmxButton>
-        <AmxButton variant="primary" icon="send" disabled={p.sendDisabled || p.busy !== null} onClick={p.onSend}>
-          Sūtīt klientam
-        </AmxButton>
-        <AmxButton variant="danger" icon="undo" disabled={!p.refundEnabled || p.busy !== null} onClick={p.onRefund}>
-          {p.busy === "refund" ? "Atmaksā…" : p.refundLabel}
-        </AmxButton>
-        <AmxButton icon="re" disabled={!p.rerunEnabled || p.busy !== null} onClick={p.onRerun}>
-          {p.busy === "run" ? "Ielasa…" : p.rerunLabel}
-        </AmxButton>
+      <div data-mobile-dealer-step="dati">
+        <AmxLabel>Dati</AmxLabel>
+        {noRecords ? (
+          <AmxCard className="px-3.5 py-4">
+            <span className="amx-tx--red text-[15px] font-semibold">Servisa ierakstu nav</span>
+          </AmxCard>
+        ) : (
+          <AmxCard>
+            {shown.map((r, i) => (
+              <div key={i} className="amx-sv">
+                <span className="amx-mut tabular-nums">{r.date}</span>
+                <span className="min-w-0 truncate">{r.works || "-"}</span>
+                <span className="tabular-nums">{r.km}</span>
+              </div>
+            ))}
+            <button type="button" className="amx-row w-full text-left text-[14px]" onClick={p.onShowAllRecords}>
+              <span className="w-[66px] shrink-0" />
+              <span className="min-w-0 flex-1 font-semibold">Visi {p.records.length} ieraksti</span>
+              <AmxIcon name="chev" className="h-5 w-5 shrink-0 text-[var(--amx-soft)]" />
+            </button>
+          </AmxCard>
+        )}
+
+        {p.aiFields.map((f) => (
+          <AmxCard key={f.key} className="mt-2.5 px-3.5 py-3 text-[14.5px] leading-normal">
+            <div className="mb-1.5 flex min-h-[30px] items-center justify-between gap-2">
+              <b className="amx-mut text-[12px] font-semibold uppercase tracking-[0.06em]">{f.title}</b>
+              <button
+                type="button"
+                className="amx-pill min-h-11"
+                onClick={() => p.onEditAi(f.key)}
+              >
+                <AmxIcon name="pen" className="h-[15px] w-[15px]" />
+                Labot
+              </button>
+            </div>
+            {f.text.trim() ? (
+              <p className="line-clamp-6 whitespace-pre-line [overflow-wrap:anywhere]">{f.text.trim()}</p>
+            ) : (
+              <p className="amx-tx--red">Nav teksta</p>
+            )}
+          </AmxCard>
+        ))}
+        {p.afterData ?? null}
       </div>
 
-      {p.afterActions ?? null}
+      {p.signals ? (
+        <div data-mobile-dealer-step="signali">
+          <AmxLabel>Signāli</AmxLabel>
+          {p.signals}
+        </div>
+      ) : null}
 
-      {p.notice ? <p className="amx-mut mt-2 px-1 text-[13px] [overflow-wrap:anywhere]">{p.notice}</p> : null}
+      <div data-mobile-dealer-step="parbaude">
+        <AmxLabel>Pārbaude pirms sūtīšanas</AmxLabel>
+        {p.onShadowRecheck ? (
+          <AdminDealerShadowGateRow glass gate={p.shadowGate} busy={p.shadowBusy} onRecheck={p.onShadowRecheck} />
+        ) : null}
+        {p.checks ?? null}
+        {p.review ? <AdminDealerReviewGlassCard review={p.review} /> : null}
+      </div>
 
-      {p.review ? <AdminDealerReviewGlassCard review={p.review} /> : null}
+      <div data-mobile-dealer-step="sutit">
+        <AmxLabel>Darbības</AmxLabel>
+        <div className="amx-grid2">
+          <AmxButton icon="doc" disabled={p.pdfDisabled || p.busy !== null} onClick={p.onPdf}>
+            {p.busy === "pdf" ? "Gatavo PDF…" : "Pārbaudīt PDF"}
+          </AmxButton>
+          <AmxButton variant="primary" icon="send" disabled={p.sendDisabled || p.busy !== null} onClick={p.onSend}>
+            Sūtīt klientam
+          </AmxButton>
+          <AmxButton variant="danger" icon="undo" disabled={!p.refundEnabled || p.busy !== null} onClick={p.onRefund}>
+            {p.busy === "refund" ? "Atmaksā…" : p.refundLabel}
+          </AmxButton>
+          <AmxButton icon="re" disabled={!p.rerunEnabled || p.busy !== null} onClick={p.onRerun}>
+            {p.busy === "run" ? "Ielasa…" : p.rerunLabel}
+          </AmxButton>
+        </div>
 
-      <AmxLabel>Pārbaude</AmxLabel>
-      {noRecords ? (
-        <AmxCard className="px-3.5 py-4">
-          <span className="amx-tx--red text-[15px] font-semibold">Servisa ierakstu nav</span>
-        </AmxCard>
-      ) : (
-        <AmxCard>
-          {shown.map((r, i) => (
-            <div key={i} className="amx-sv">
-              <span className="amx-mut tabular-nums">{r.date}</span>
-              <span className="min-w-0 truncate">{r.works || "-"}</span>
-              <span className="tabular-nums">{r.km}</span>
-            </div>
-          ))}
-          <button type="button" className="amx-row w-full text-left text-[14px]" onClick={p.onShowAllRecords}>
-            <span className="w-[66px] shrink-0" />
-            <span className="min-w-0 flex-1 font-semibold">Visi {p.records.length} ieraksti</span>
-            <AmxIcon name="chev" className="h-5 w-5 shrink-0 text-[var(--amx-soft)]" />
-          </button>
-        </AmxCard>
-      )}
+        {p.notice ? <p className="amx-mut mt-2 px-1 text-[13px] [overflow-wrap:anywhere]">{p.notice}</p> : null}
 
-      {p.aiFields.map((f) => (
-        <AmxCard key={f.key} className="mt-2.5 px-3.5 py-3 text-[14.5px] leading-normal">
-          <div className="mb-1.5 flex min-h-[30px] items-center justify-between gap-2">
-            <b className="amx-mut text-[12px] font-semibold uppercase tracking-[0.06em]">{f.title}</b>
-            <button
-              type="button"
-              className="amx-pill"
-              onClick={() => p.onEditAi(f.key)}
-            >
-              <AmxIcon name="pen" className="h-[15px] w-[15px]" />
-              Labot
-            </button>
-          </div>
-          {f.text.trim() ? (
-            <p className="line-clamp-6 whitespace-pre-line [overflow-wrap:anywhere]">{f.text.trim()}</p>
-          ) : (
-            <p className="amx-tx--red">Nav teksta</p>
-          )}
-        </AmxCard>
-      ))}
+        {p.afterActions ?? null}
+      </div>
     </section>
   );
 }
@@ -264,7 +291,12 @@ type ContainerProps = {
   /** «Atsauksmes iespēja»: dīlera bloks + visu avotu teksti (taxi pazīmes reģistros). */
   autoRecords?: AutoRecordsBlockState | null;
   sourceBlocks?: WorkspaceSourceBlocks | null;
+  /** «Signāli» / «+ Extra» (darba vietas stāvoklis, tas pats kā datora kājenē). */
+  signals?: MobileDealerSignalsBridge | null;
 };
+
+/** Apakšējā doka «Sūtīt» dīlera pasūtījumā atver «Sūtīt klientam» logu uzreiz (03.12). */
+export const MOBILE_DEALER_SEND_EVENT = "provin:mobile-dealer-send";
 
 export function MobileDealerOrderPanel({
   sessionId,
@@ -280,6 +312,7 @@ export function MobileDealerOrderPanel({
   comments,
   autoRecords = null,
   sourceBlocks = null,
+  signals = null,
 }: ContainerProps) {
   const c = useDealerDataJobControls({ sessionId, orderVin, editable: true, canRefund, walletRefund });
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -313,6 +346,14 @@ export function MobileDealerOrderPanel({
       setPdfBusy(false);
     }
   };
+
+  // Doka «Sūtīt» -> tas pats logs ar to pašu noklusējumu kā pogai «Sūtīt klientam».
+  const setDialog = c.setDialog;
+  useEffect(() => {
+    const onSend = () => setDialog(sendDefault);
+    window.addEventListener(MOBILE_DEALER_SEND_EVENT, onSend);
+    return () => window.removeEventListener(MOBILE_DEALER_SEND_EVENT, onSend);
+  }, [setDialog, sendDefault]);
 
   if (!c.loaded) return null;
 
@@ -351,14 +392,22 @@ export function MobileDealerOrderPanel({
         shadowBusy={c.shadowBusy}
         onShadowRecheck={job ? () => void c.recheckShadow("manual") : undefined}
         review={review}
-        afterActions={
+        afterData={
+          <AmxCard className="mt-2.5">
+            <button
+              type="button"
+              className="amx-row w-full text-left text-[14px]"
+              onClick={() => focusInAutoRecords("[data-dealer-photos]")}
+            >
+              <span className="min-w-0 flex-1 font-semibold">Foto</span>
+              <span className="amx-mut tabular-nums">{mobileDealerPhotosLabel(autoRecords)}</span>
+              <AmxIcon name="chev" className="h-5 w-5 shrink-0 text-[var(--amx-soft)]" />
+            </button>
+          </AmxCard>
+        }
+        signals={signals ? <MobileDealerSignalsRows sessionId={sessionId} bridge={signals} /> : null}
+        checks={
           <>
-            <AdminDealerExtLinks
-              variant="glass"
-              vin={c.vin || orderVin}
-              highlightMake={checkThisRegHighlighted(job?.status, ctrMake) ? ctrMake : null}
-            />
-            <AdminCheckThisRegChip sessionId={sessionId} />
             <AdminDealerRiskNotice className="mt-2 px-1" risk={risk} coverage={coverage} />
             <AdminDealerForecastRow
               variant="glass"
@@ -367,18 +416,17 @@ export function MobileDealerOrderPanel({
               vin={c.vin || orderVin}
               oneautoNoData={job?.status === "no_data"}
             />
+          </>
+        }
+        afterActions={
+          <>
+            <AdminDealerExtLinks
+              variant="glass"
+              vin={c.vin || orderVin}
+              highlightMake={checkThisRegHighlighted(job?.status, ctrMake) ? ctrMake : null}
+            />
+            <AdminCheckThisRegChip sessionId={sessionId} />
             <AdminClientReportLinkControl sessionId={sessionId} variant="glass" />
-            <AmxCard className="mt-2.5">
-              <button
-                type="button"
-                className="amx-row w-full text-left text-[14px]"
-                onClick={() => focusInAutoRecords("[data-dealer-photos]")}
-              >
-                <span className="min-w-0 flex-1 font-semibold">Foto</span>
-                <span className="amx-mut tabular-nums">{mobileDealerPhotosLabel(autoRecords)}</span>
-                <AmxIcon name="chev" className="h-5 w-5 shrink-0 text-[var(--amx-soft)]" />
-              </button>
-            </AmxCard>
             <AdminAuctionArchivePanel sessionId={sessionId} refreshKey={archKey} onOpenSend={() => c.setDialog("archive")} />
           </>
         }
