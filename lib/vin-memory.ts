@@ -89,6 +89,20 @@ function cleanShort(v: unknown, max = 80): string | undefined {
   return s ? s.slice(0, max) : undefined;
 }
 
+/**
+ * 03.12: Openlane lapas virsraksts («Online Car Auctions - Buy & Sell Used Cars - OPENLANE») nav modelis.
+ * Tādu vērtību netur arhīvā un nerāda (esošos ierakstus filtrē lasot, datus nemaina).
+ */
+export function isAuctionPageTitle(v: unknown): boolean {
+  if (typeof v !== "string") return false;
+  return /online\s+car\s+auctions|buy\s*&\s*sell\s+used\s+cars|^\s*openlane\s*$|-\s*openlane\s*$|^\s*autobid(\.de)?\s*$/i.test(v);
+}
+
+export function cleanArchiveModel(v: unknown): string | undefined {
+  const m = cleanShort(v);
+  return m && !isAuctionPageTitle(m) ? m : undefined;
+}
+
 export type VinObservationInput = {
   vin: string;
   date: unknown;
@@ -113,7 +127,7 @@ export function toObservation(input: VinObservationInput): { vin: string; obs: V
   const date = cleanDate(input.date);
   if (!date) return null;
   const obs: VinObservation = { date, source: input.source, km: cleanKm(input.km) };
-  const model = cleanShort(input.model);
+  const model = cleanArchiveModel(input.model);
   if (model) obs.model = model;
   const fr = cleanShort(input.firstRegistration, 10);
   if (fr && /^\d{4}(-\d{2}){1,2}$/.test(fr)) obs.firstRegistration = fr;
@@ -273,7 +287,7 @@ export function parseVinMemoryTable(raw: unknown): VinMemoryTable {
       const date = cleanDate(r.date);
       if (!source || !date) continue;
       const obs: VinObservation = { date, source, km: cleanKm(r.km) };
-      const model = cleanShort(r.model);
+      const model = cleanArchiveModel(r.model);
       if (model) obs.model = model;
       const fr = cleanShort(r.firstRegistration, 10);
       if (fr) obs.firstRegistration = fr;

@@ -150,6 +150,39 @@
     color: var(--amx-green) !important;
   }
 
+  /* 03.12 (audits nr. 6, variants A): «Nav ielasīts» avoti telefonā - 2 kolonnu flīzes, ielasītie un atvērtie paliek pilnas rindas.
+     Flīzes ir tie paši bloki (pogas, saites un atvēršana nemainās); `dense` savieno atsevišķi stāvošas flīzes pa pāriem. */
+  .provin-pro-content:has(> .amx-src) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    column-gap: 10px;
+    row-gap: 0;
+  }
+  .provin-pro-content:has(> .amx-src) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) {
+    grid-column: auto;
+    margin-bottom: 12px !important;
+  }
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head {
+    min-height: 56px;
+  }
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head :is(.provin-source-title, h2) > svg:first-child {
+    display: none;
+  }
+
+  /* Flīzē virsraksts un statuss aizņem visu platumu; atvēršana - pieskaroties virsrakstam (josla ar bultiņu paliek pilnā atvērtā blokā). */
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head > [data-accordion-no-toggle="true"] {
+    display: none;
+  }
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head .provin-source-title > span {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
   /* Statuss labajā pusē - čips ar punktu (ielasīts zaļš, daļēji oranžs, kļūda sarkans, nav ielasīts pelēks). */
   [data-source-status] > .amx-st {
     height: 24px;

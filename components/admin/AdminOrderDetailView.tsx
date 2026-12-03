@@ -834,7 +834,7 @@ export function AdminOrderDetailView({
       className={`admin-order-page provin-pro min-h-screen bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 lg:pr-[3.75rem] ${adminDark ? "dark" : ""}`}
     >
       <AdminVinHandoffBinder vin={mergedVin} />
-      <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5 max-md:flex max-md:flex-col">
+      <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5 max-md:flex max-md:flex-col max-md:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
       {/* Telefonā atpakaļ ir mobilajā galvenē ("‹"), tāpēc šī rinda tikai datorā. */}
       <div className="mb-2 flex flex-wrap items-center gap-2 max-md:hidden">
         <AdminCollapsedMenuButton />
