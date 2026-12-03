@@ -61,6 +61,7 @@ import {
   canFillAutoRecordsFromSavedOneauto,
   fillAutoRecordsFromSavedOneauto,
 } from "@/lib/oneauto-ingest-apply";
+import { registryModelCandidates } from "@/lib/oneauto-decoder-trust";
 import { emptyOneautoIngest } from "@/lib/oneauto-to-auto-records";
 import { AdminOutvinDealerReportFields } from "@/components/admin/AdminOutvinDealerReportFields";
 import { parseOutvinVehicleInfoFromAutoRecordsText } from "@/lib/auto-records-vehicle-info-parse";
@@ -280,7 +281,7 @@ export function AdminAutoRecordsSourceBlock({
   const outvinReport = value.outvinReport ?? emptyOutvinDealerReport();
   /** 03.12: ielādētie OneAuto dati var aizpildīt tukšus transporta laukus / komplektāciju (bez maksas). */
   const canFillFromSavedOneauto = useMemo(
-    () => !readOnly && canFillAutoRecordsFromSavedOneauto(value),
+    () => !readOnly && canFillAutoRecordsFromSavedOneauto(value, registryModelCandidates(getSourceBlocks?.() ?? null)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [readOnly, value.oneautoIngest, value.outvinReport],
   );
@@ -533,13 +534,14 @@ export function AdminAutoRecordsSourceBlock({
             onFillFromSaved={
               canFillFromSavedOneauto
                 ? () => {
-                    const filled = fillAutoRecordsFromSavedOneauto(value);
+                    const filled = fillAutoRecordsFromSavedOneauto(value, registryModelCandidates(getSourceBlocks?.() ?? null));
                     if (filled) onChange(filled);
                   }
                 : undefined
             }
             onFetched={(ingest, display) => {
-              const applied = applyOneautoFetchedToAutoRecords(value, ingest, display);
+              // VIN Decoder modelis nepārraksta reģistru (CSDD, mnt.ee) - tas pats kā fona darbā.
+              const applied = applyOneautoFetchedToAutoRecords(value, ingest, display, registryModelCandidates(getSourceBlocks?.() ?? null));
               // Nepārtulkotās rindas pārtulko automātiskais mēģinājums (useEffect augstāk).
               onChange(applied);
             }}

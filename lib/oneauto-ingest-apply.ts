@@ -24,6 +24,13 @@ import {
   type AutoRecordsOneautoTarget,
 } from "@/lib/oneauto-to-auto-records";
 import type { AutoRecordsBlockState } from "@/lib/admin-source-blocks";
+import type { OutvinVehicleInfo } from "@/lib/outvin-dealer-types";
+import {
+  oneautoDecoderConflictText,
+  oneautoDecoderModelConflict,
+  type DecoderModelConflict,
+  type RegistryModelCandidate,
+} from "@/lib/oneauto-decoder-trust";
 
 export type OneautoIngestResponseBody = {
   error?: string;
@@ -98,19 +105,56 @@ export function oneautoIngestValueForProducts(
 /**
  * Svaiga ielāde -> `auto_records` lauki (transporta informācija, komplektācija, servisa vizītes, nobraukums).
  * VIENĪGĀ vieta: to sauc gan pārlūks (`onFetched`), gan fona darbs serverī - abi ceļi nekad neatšķiras.
+ * Admina/citu avotu vērtības nepārraksta (Nila lēmums B, 03.12).
  */
 export function applyOneautoFetchedToAutoRecords<T extends AutoRecordsOneautoTarget>(
   block: T,
   ingest: AutoRecordsOneautoIngest,
   display: OneautoDisplaySections,
+  /** Reģistru modeļi (CSDD, mnt.ee u.c.) - VIN Decoder modelis tos nepārraksta. */
+  registry: readonly RegistryModelCandidate[] = [],
 ): T {
-  return applyOneautoToAutoRecords(block, { display, ingest, vehicleOverride: true });
+  const conflict = oneautoDecoderModelConflict(ingest, registry);
+  // 03.12 (Nila lēmums B): tikai tukšie lauki vai iepriekšējā OneAuto vērtība; komplektāciju papildina.
+  const next = applyOneautoToAutoRecords(block, {
+    display,
+    ingest: { ...ingest, decoderModelConflict: conflict ? oneautoDecoderConflictText(conflict) : "" },
+    fillEmptyOnly: true,
+    ...(conflict ? { skipVehicleKeys: ["model", "modelSeries"] as const } : {}),
+  });
+  return conflict ? withoutDecoderModel(next, conflict) : next;
+}
+
+/** Konfliktā agrāk no VIN Decoder ierakstītais modelis (tieši tā vērtība) tiek noņemts; admina vērtības paliek. */
+function withoutDecoderModel<T extends AutoRecordsOneautoTarget>(block: T, conflict: DecoderModelConflict): T {
+  const keys = ["model", "modelSeries"] as const;
+  const strip = (vi: OutvinVehicleInfo | undefined): OutvinVehicleInfo | undefined => {
+    if (!vi) return vi;
+    let out = vi;
+    for (const k of keys) {
+      const bad = conflict.values[k].trim();
+      if (bad && vi[k].trim() === bad) out = { ...out, [k]: "" };
+    }
+    return out;
+  };
+  const fp = { ...(block.oneautoIngest?.vehicleFingerprint ?? {}) };
+  for (const k of keys) if (fp[k] && fp[k] === conflict.values[k].trim()) delete fp[k];
+  return {
+    ...block,
+    ...(block.outvinReport ? { outvinReport: { ...block.outvinReport, vehicleInfo: strip(block.outvinReport.vehicleInfo)! } } : {}),
+    ...(block.outvin ? { outvin: { ...block.outvin, vehicleInfo: strip(block.outvin.vehicleInfo)! } } : {}),
+    ...(block.oneautoIngest ? { oneautoIngest: { ...block.oneautoIngest, vehicleFingerprint: fp } } : {}),
+  };
 }
 
 /** Serveris: ielādes rezultāts -> `auto_records` bloks (tas pats, ko dara `onFetched` pārlūkā). */
-export function applyOneautoOutcomeToBlock(block: AutoRecordsBlockState, outcome: OneautoIngestOutcome): AutoRecordsBlockState | null {
+export function applyOneautoOutcomeToBlock(
+  block: AutoRecordsBlockState,
+  outcome: OneautoIngestOutcome,
+  registry: readonly RegistryModelCandidate[] = [],
+): AutoRecordsBlockState | null {
   if (!outcome.apply) return null;
-  return applyOneautoFetchedToAutoRecords(block, outcome.ingest, outcome.display);
+  return applyOneautoFetchedToAutoRecords(block, outcome.ingest, outcome.display, registry);
 }
 
 /** Saglabāto (jau samaksāto) OneAuto rezultātu tehniskie dati - bez servisa vēstures (tā jau ir blokā, tulkota). */
@@ -129,23 +173,25 @@ function savedOneautoSpecDisplay(ingest: AutoRecordsOneautoIngest | null | undef
  * 03.12 «Aizpildīt no ielādētā»: transporta informāciju un komplektāciju aizpilda no melnrakstā jau saglabātajiem
  * OneAuto rezultātiem - bez jauna (maksas) pieprasījuma. Tikai tukšie lauki; `null`, ja nav ko aizpildīt.
  */
-export function fillAutoRecordsFromSavedOneauto<T extends AutoRecordsOneautoTarget>(block: T): T | null {
+export function fillAutoRecordsFromSavedOneauto<T extends AutoRecordsOneautoTarget>(
+  block: T,
+  registry: readonly RegistryModelCandidate[] = [],
+): T | null {
   const ingest = block.oneautoIngest;
   const display = savedOneautoSpecDisplay(ingest);
   if (!ingest || !display) return null;
-  const next = applyOneautoToAutoRecords(block, {
-    display,
-    ingest: { ...ingest, serviceTimelineOriginal: [] },
-    fillEmptyOnly: true,
-  });
+  const next = applyOneautoFetchedToAutoRecords(block, { ...ingest, serviceTimelineOriginal: [] }, display, registry);
   const before = JSON.stringify({ r: block.outvinReport ?? null, a: block.aiContextRaw ?? "" });
   const after = JSON.stringify({ r: next.outvinReport ?? null, a: next.aiContextRaw ?? "" });
   return before === after ? null : next;
 }
 
 /** Vai saglabātie OneAuto rezultāti var aizpildīt kādu tukšu transporta lauku vai komplektāciju. */
-export function canFillAutoRecordsFromSavedOneauto<T extends AutoRecordsOneautoTarget>(block: T): boolean {
-  const next = fillAutoRecordsFromSavedOneauto(block);
+export function canFillAutoRecordsFromSavedOneauto<T extends AutoRecordsOneautoTarget>(
+  block: T,
+  registry: readonly RegistryModelCandidate[] = [],
+): boolean {
+  const next = fillAutoRecordsFromSavedOneauto(block, registry);
   if (!next) return false;
   return JSON.stringify(next.outvinReport ?? null) !== JSON.stringify(block.outvinReport ?? null);
 }
