@@ -6618,11 +6618,33 @@ export function OrderDetailWorkspace({
     else setArchiveRefreshKey((n) => n + 1);
   };
 
+  const mobilePortfolioHasPdf = portfolio.some((p) => p.mime === "application/pdf" || /\.pdf$/i.test(p.name));
   const mobileMoreGroups: MobileOrderMoreGroup[] = [
     {
       id: "report",
       label: "Atskaite",
       items: [
+        // 03.12 (2. kārta): AI melnraksts no portfeļa PDF - agrāk tikai «Pielikumi» blokā.
+        ...(payload.aiAllowed
+          ? [
+              {
+                id: "prepare-draft",
+                label: "Sagatavot melnrakstu",
+                sub: mobilePortfolioHasPdf ? "AI no pielikumu PDF" : "Vispirms pievieno PDF pielikumos",
+                disabled: prepareDraftBusy || !mobilePortfolioHasPdf,
+                onClick: () => {
+                  void runPrepareDraft();
+                  // Statuss («Lasa PDF…», kļūda) ir Pielikumu blokā - parādām to.
+                  window.setTimeout(() => {
+                    const sec = document.getElementById("admin-order-section-pielikumi");
+                    const det = sec?.closest("details");
+                    if (det && !det.open) det.open = true;
+                    sec?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }, 60);
+                },
+              },
+            ]
+          : []),
         { id: "pdf", label: "Ģenerēt PDF", sub: "LV · EN · RU · DE", onClick: () => setMobilePdfRequest((n) => n + 1) },
         { id: "send-report", label: "Sūtīt atskaiti", onClick: () => openSendReport() },
         {
