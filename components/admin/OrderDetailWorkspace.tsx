@@ -1842,7 +1842,8 @@ export function OrderDetailWorkspace({
       setWorkspaceSaveServerOk(true);
       setWorkspaceAutosaveStatus("saved");
       if (lastLocalEditAtRef.current <= mergeStartedAt) unsavedSinceRef.current = null;
-      setConflictNotice(
+      // Avota «Pārskenēt» ielāde nav konflikts - bloks pats rāda «atjaunots HH:MM».
+      if (ctx !== "vin_scan_block_refresh") setConflictNotice(
         fieldMergedBlocks.length
           ? `Apvienots ar servera izmaiņām: ${fieldMergedBlocks.map((k) => SOURCE_BLOCK_LABELS[k] ?? k).join(", ")}`
           : "Pasūtījums bija mainīts citā pārlūkā - izmaiņas apvienotas, nekas nav pazaudēts.",
@@ -1862,6 +1863,31 @@ export function OrderDetailWorkspace({
       mergeInFlightRef.current = false;
     }
   };
+
+  /**
+   * 03.12: avota «Pārskenēt» serverī atjaunoja reģistra bloku (mnt.ee u.c.) - ielādē servera versiju un apvieno
+   * ar šīs cilnes nesaglabātajiem labojumiem (tā pati trīspusējā apvienošana kā 409 gadījumā).
+   */
+  const appliedBlockRefreshRef = useRef<string>(
+    payload.vinScan?.blockRefresh?.applied ? `${payload.vinScan.blockRefresh.sourceId}@${payload.vinScan.blockRefresh.at}` : "",
+  );
+  useEffect(() => {
+    const r = vinScanLive?.blockRefresh;
+    if (!r?.applied || vinScanLive?.status === "running") return;
+    const key = `${r.sourceId}@${r.at}`;
+    if (appliedBlockRefreshRef.current === key) return;
+    appliedBlockRefreshRef.current = key;
+    let cancelled = false;
+    const pull = async (attempt: number) => {
+      if (cancelled) return;
+      const ok = await autoMergeAfterConflictRef.current("vin_scan_block_refresh");
+      if (!ok && attempt < 3 && !cancelled) window.setTimeout(() => void pull(attempt + 1), 2_000);
+    };
+    void pull(0);
+    return () => {
+      cancelled = true;
+    };
+  }, [vinScanLive]);
 
   /** Rezerves izvēlne: pārlūka kopija aizstāj darba zonu (lietotājs apstiprināja). */
   const restoreLocalSnapshotFromMenu = useCallback(

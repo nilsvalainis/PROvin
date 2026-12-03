@@ -25,7 +25,17 @@ export const VIN_SOURCE_NEEDS_BROWSER: Record<VinSourceId, boolean> = {
   carinfo: false,
 };
 
-async function fetchVinSourceOnce(source: VinSourceId, vin: string, regMark = ""): Promise<VinSourceFetchResult> {
+export type FetchVinSourceOptions = {
+  /** 03.12: operatora «Pārskenēt» - relejs neatdod keša atbildi (mnt.ee `nocache`). */
+  noCache?: boolean;
+};
+
+async function fetchVinSourceOnce(
+  source: VinSourceId,
+  vin: string,
+  regMark = "",
+  opts: FetchVinSourceOptions = {},
+): Promise<VinSourceFetchResult> {
   if (vinSourceNeedsBrowser(source) && !isVinSourcesBrowserAllowed()) {
     return emptyVinSourceResult(source, vin, VIN_SOURCES_BROWSER_UNAVAILABLE);
   }
@@ -33,7 +43,7 @@ async function fetchVinSourceOnce(source: VinSourceId, vin: string, regMark = ""
     case "tjekbil":
       return fetchTjekbil(vin);
     case "mnt_ee":
-      return fetchMnt(vin, regMark);
+      return fetchMnt(vin, regMark, { noCache: opts.noCache === true });
     case "lkf_ee":
       return fetchLkf(vin);
     case "carinfo":
@@ -41,7 +51,13 @@ async function fetchVinSourceOnce(source: VinSourceId, vin: string, regMark = ""
   }
 }
 
-export function fetchVinSource(source: VinSourceId, vin: string, regMark = ""): Promise<VinSourceFetchResult> {
-  const key = `vin-source:${source}:${vin.trim().toUpperCase()}:${regMark.trim().toUpperCase()}`;
-  return dedupeAsync(key, () => fetchVinSourceOnce(source, vin, regMark));
+export function fetchVinSource(
+  source: VinSourceId,
+  vin: string,
+  regMark = "",
+  opts: FetchVinSourceOptions = {},
+): Promise<VinSourceFetchResult> {
+  const fresh = opts.noCache === true ? ":fresh" : "";
+  const key = `vin-source:${source}:${vin.trim().toUpperCase()}:${regMark.trim().toUpperCase()}${fresh}`;
+  return dedupeAsync(key, () => fetchVinSourceOnce(source, vin, regMark, opts));
 }

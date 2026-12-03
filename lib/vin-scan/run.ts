@@ -57,6 +57,10 @@ export type RunVinScanInput = {
    * Bez šī saraksta maksas avoti nekad neskrien.
    */
   allowPaid?: readonly string[];
+  /** 03.12: viena avota «Pārskenēt» - releji lasa avotu no jauna (bez 24 h keša). */
+  noCache?: boolean;
+  /** Reģistra zondes pilnais rezultāts (mnt.ee, lkf.ee) - pasūtījuma bloka atjaunošanai. */
+  onVinSourceResult?: VinScanContext["onVinSourceResult"];
 };
 
 /** Maksas VIN SCAN avoti, ko drīkst palaist pēc admina ķekša (ar cenu pirms palaišanas). */
@@ -105,6 +109,8 @@ export async function runVinScan(
     plates: input.plates ?? emptyVinScanPlates(),
     listingUrl: input.listingUrl?.trim() ?? "",
     ...(input.firstRegDate?.trim() ? { firstRegDate: input.firstRegDate.trim() } : {}),
+    ...(input.noCache ? { noCache: true } : {}),
+    ...(input.onVinSourceResult ? { onVinSourceResult: input.onVinSourceResult } : {}),
   };
   const ids = input.sourceIds?.length
     ? input.sourceIds.filter((id): id is VinScanSourceId => isRunnableVinScanSourceId(id, input.allowPaid))

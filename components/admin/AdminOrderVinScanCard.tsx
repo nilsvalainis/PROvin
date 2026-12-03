@@ -36,6 +36,7 @@ import {
   buildOrderVinScanSummary,
   orderVinScanCollapsedDots,
   formatOrderVinScanClock,
+  isOrderVinScanBlockRefreshId,
   parseOrderVinScanRecord,
   sameOrderVinScanRecord,
   type OrderVinScanRecord,
@@ -533,16 +534,42 @@ export function AdminOrderVinScanCard({
                   }}
                   rowAction={(r) => {
                     const row = summary?.rows.find((x) => x.id === r.id) ?? summary?.noneRows.find((x) => x.id === r.id);
-                    if (!row || row.action === "open" || row.action === "retry") return null;
-                    return (
+                    const main =
+                      !row || row.action === "open" || row.action === "retry" ? null : (
+                        <button
+                          type="button"
+                          className={row.action === "import_auction" ? VIN_SCAN_V4_BTN_DARK : VIN_SCAN_V4_BTN}
+                          disabled={busy}
+                          onClick={() => runAction(row)}
+                        >
+                          {actionLabel(row.action)}
+                        </button>
+                      );
+                    // 03.12: reģistra avots (mnt.ee u.c.) - «Pārskenēt» lasa no jauna un atjauno arī pasūtījuma bloku.
+                    const rescan = isOrderVinScanBlockRefreshId(r.id) ? (
                       <button
                         type="button"
-                        className={row.action === "import_auction" ? VIN_SCAN_V4_BTN_DARK : VIN_SCAN_V4_BTN}
-                        disabled={busy}
-                        onClick={() => runAction(row)}
+                        className={VIN_SCAN_V4_BTN}
+                        disabled={busy || record.status === "running"}
+                        title="Nolasa avotu no jauna (bez keša) un atjauno pasūtījuma bloku. Manuāli labotie lauki paliek."
+                        onClick={() => void startScan(r.id)}
                       >
-                        {actionLabel(row.action)}
+                        Pārskenēt
                       </button>
+                    ) : null;
+                    const refresh =
+                      record.blockRefresh?.sourceId === r.id && record.status !== "running" ? (
+                        <span className="text-[11.5px] text-[#6e6e73]" data-v4-block-refresh={r.id}>
+                          {record.blockRefresh.note}
+                        </span>
+                      ) : null;
+                    if (!main && !rescan && !refresh) return null;
+                    return (
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        {main}
+                        {rescan}
+                        {refresh}
+                      </span>
                     );
                   }}
                 />

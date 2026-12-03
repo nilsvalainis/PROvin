@@ -133,7 +133,8 @@ export async function POST(req: Request) {
         vin,
         listingUrl,
         force,
-        ...(sourceId ? { sourceIds: [sourceId] } : {}),
+        // 03.12: viena avota «Pārskenēt» - bez releja keša un ar pasūtījuma bloka atjaunošanu.
+        ...(sourceId ? { sourceIds: [sourceId], sourceRescan: true } : {}),
       }).then(
         (r) => console.info("[order-vin-scan] retry", { sessionId, sourceId: sourceId || "all", ...r }),
         (err) => console.error("[order-vin-scan] retry:", err),

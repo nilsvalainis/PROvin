@@ -27,7 +27,7 @@
  *   GET  /listings/health                 bez auth: tikai { ok: true }; ar Bearer: sesiju stāvoklis, rinda, dienas skaitītāji
  *   POST /listings/fetch                  {platform, sourceUrl, orderId, maxPages?}
  *   POST /listings/page                   {url}  VIN SCAN izsoļu HTML (stat.vin, bid.cars, …)
- *   POST /listings/vinsource              {source, vin}  bid.cars / CARFAX.eu pēc VIN (Chrome ≤40 s, kešs 24 h)
+ *   POST /listings/vinsource              {source, vin, nocache?}  bid.cars / CARFAX.eu pēc VIN (Chrome ≤40 s, kešs 24 h; nocache - lasa no jauna)
  *                                         {source: "kfz_at", vin, date: TT.MM.GGGG}  kfzgutachten.at §57a saraksts
  *                                         (≤1 vaicājums / 2 min, rinda, reCAPTCHA atdzišana 20 min -> 3 h, kešs 7 d)
  *   POST /listings/http                   {url}  car.info super-search JSON (plain HTTP, ne Chrome)
@@ -200,9 +200,10 @@ setInterval(async () => {
  * kfz_at pieprasījums: kešs -> (atdzišana | intervāls) -> rinda, citādi viens vaicājums uzreiz.
  * Atbilde vienmēr 200 ar `kind`: found | none | queued | blocked | error.
  */
-async function handleKfzVinSource(res, vin, date) {
+async function handleKfzVinSource(res, vin, date, noCache = false) {
   const key = vinSourceLaneKey("kfz_at", vin, date);
   const base = { ok: true, source: "kfz_at", vin, date };
+  if (noCache) vinSourceCache.delete(key);
   const hit = vinSourceCache.get(key);
   if (hit) {
     log(`vinsource kfz_at kešs ${hit.kind}`);
@@ -547,9 +548,13 @@ const server = createServer(async (req, res) => {
   if (path === "/vinsource") {
     const reqd = validVinSourceRequest(body);
     if (!reqd.ok) return sendJson(res, 400, { ok: false, error: reqd.error });
-    if (reqd.source === "kfz_at") return handleKfzVinSource(res, reqd.vin, reqd.date);
+    if (reqd.source === "kfz_at") return handleKfzVinSource(res, reqd.vin, reqd.date, reqd.noCache);
     const { source, vin } = reqd;
     const key = vinSourceLaneKey(source, vin);
+    if (reqd.noCache) {
+      vinSourceCache.delete(key);
+      log(`vinsource ${source} nocache (pārskenēt)`);
+    }
     const hit = vinSourceCache.get(key);
     if (hit) {
       log(`vinsource ${source} kešs ${hit.kind}`);
