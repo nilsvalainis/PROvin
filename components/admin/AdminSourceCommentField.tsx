@@ -84,6 +84,7 @@ export function AdminSourceCommentField({
         {ai ? (
           <AdminAiGenerateWithPrefill
             label="Ģenerēt komentāru"
+            shortLabel="AI"
             busy={ai.busy}
             disabled={!ai.allowed || !ai.hasSourceData || disabled}
             demoOnly={!ai.allowed}

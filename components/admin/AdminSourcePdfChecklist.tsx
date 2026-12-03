@@ -8,6 +8,13 @@ import {
   formatSourcePdfChecklistForPdf,
 } from "@/lib/admin-source-blocks";
 
+/** Īsie nosaukumi tikai adminā; PDF teksts nāk no SOURCE_PDF_CHECKLIST_META. */
+const PDF_CHECKLIST_SHORT: Record<keyof SourcePdfChecklist, string> = {
+  incidents: "Negadījumi",
+  mileageHistory: "Nobraukuma info",
+  mileageLine: "Nobraukuma līkne",
+};
+
 const rowCls =
   "flex items-start gap-2 rounded-md border border-slate-200/80 bg-slate-50/60 px-2 py-1.5 text-[11px] text-[var(--color-apple-text)]";
 
@@ -44,31 +51,37 @@ export function AdminSourcePdfChecklist({ idPrefix, value, onChange, readOnly, d
     );
   }
 
+  // 03.12 (Nils, audita 7. punkts A): 3 kartītes vienā rindā + īsāki nosaukumi; PDF teksts (meta.label) nemainās.
   return (
-    <div className="mb-2 rounded-lg border border-slate-200/80 bg-slate-50/40 px-2 py-2">
-      <p className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-        PDF apstiprinājumi (drukājas zem „Komentāri”)
+    <div className="mb-2 rounded-lg border border-slate-200/80 bg-slate-50/40 px-2 py-1.5" data-pdf-checklist>
+      <p
+        className="mb-1 text-[10px] font-medium uppercase tracking-wide text-slate-500"
+        title="Drukājas zem „Komentāri”"
+      >
+        PDF apstiprinājumi
       </p>
-      <ul className="flex flex-col gap-1.5">
+      <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-3">
         {SOURCE_PDF_CHECKLIST_KEYS.map((key) => {
           const meta = SOURCE_PDF_CHECKLIST_META[key];
           const id = `${idPrefix}-pdf-check-${key}`;
           return (
-            <li key={key} className={rowCls}>
+            <li key={key} className={`${rowCls} items-center max-md:min-h-[44px]`}>
               <input
                 id={id}
                 type="checkbox"
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-[var(--color-provin-accent)] focus:ring-[var(--color-provin-accent)]/30"
+                className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-[var(--color-provin-accent)] focus:ring-[var(--color-provin-accent)]/30"
                 checked={c[key]}
                 disabled={disabled}
                 onChange={(e) => setKey(key, e.target.checked)}
-                aria-describedby={`${id}-hint`}
+                title={`PDF: ${meta.label} - ${meta.pdfSuffix}`}
               />
-              <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer leading-snug">
-                <span className="font-medium">{meta.label}</span>
-                <span id={`${id}-hint`} className="block text-[10px] text-slate-500">
-                  PDF: {meta.label} - {meta.pdfSuffix}
-                </span>
+              <label
+                htmlFor={id}
+                className="min-w-0 flex-1 cursor-pointer truncate leading-snug"
+                title={`PDF: ${meta.label} - ${meta.pdfSuffix}`}
+              >
+                <span className="font-medium">{PDF_CHECKLIST_SHORT[key]}</span>
+                <span className="text-slate-500"> · {meta.pdfSuffix}</span>
               </label>
             </li>
           );
