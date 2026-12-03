@@ -1083,7 +1083,7 @@ export function AdminEstoniaVinRegistryPair({
             type="button"
             disabled={disabled || busy}
             onClick={() => void loadBoth()}
-            className="rounded-md border border-[var(--color-provin-accent)]/40 bg-[var(--color-provin-accent-soft)]/40 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-apple-text)] transition hover:bg-[var(--color-provin-accent-soft)]/70 disabled:opacity-50"
+            className="rounded-md border border-[var(--color-provin-accent)]/40 bg-[var(--color-provin-accent-soft)]/40 px-2 py-1 text-[10px] font-semibold uppercase max-md:min-h-11 max-md:px-3.5 max-md:text-[13px] tracking-wide text-[var(--color-apple-text)] transition hover:bg-[var(--color-provin-accent-soft)]/70 disabled:opacity-50"
           >
             {busy ? "Ielasu…" : "Ielasīt abus pēc VIN"}
           </button>
