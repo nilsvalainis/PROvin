@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ChevronDown, Star } from "lucide-react";
 import { AdminAutoGrowField, longValueSpanClass } from "@/components/admin/AdminAutoGrowField";
 import type { OutvinDealerReport, OutvinEquipmentLine, OutvinVehicleInfo } from "@/lib/outvin-dealer-types";
 import {
@@ -15,6 +16,12 @@ import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/compone
 import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
+import {
+  dealerEquipmentHighlightedLines,
+  equipmentHighlightFor,
+  equipmentHighlightKey,
+  type EquipmentHighlightMap,
+} from "@/lib/pdf-equipment-groups";
 
 const inp =
   "min-w-0 w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-[var(--color-apple-text)] placeholder:text-slate-400 focus:border-[var(--color-provin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/25";
@@ -30,6 +37,11 @@ type Props = {
   pdfIncludeEquipment?: boolean;
   onPdfIncludeEquipmentChange?: (next: boolean) => void;
   onClearEquipment?: () => void;
+  /** 03.12: «Izcelt / Noņemt izcelšanu» (svarīgākais aprīkojums PDF) - admina izvēle pārraksta automātisko. */
+  equipmentHighlights?: EquipmentHighlightMap;
+  onEquipmentHighlightsChange?: (next: EquipmentHighlightMap) => void;
+  /** Marka + modelis (kodu tabulai, kā PDF). */
+  makeModel?: string;
 };
 
 export function AdminOutvinDealerReportFields({
@@ -40,6 +52,9 @@ export function AdminOutvinDealerReportFields({
   pdfIncludeEquipment = true,
   onPdfIncludeEquipmentChange,
   onClearEquipment,
+  equipmentHighlights,
+  onEquipmentHighlightsChange,
+  makeModel,
 }: Props) {
   const patchVehicle = (key: keyof OutvinVehicleInfo, value: string) => {
     onChange({
@@ -81,6 +96,24 @@ export function AdminOutvinDealerReportFields({
   const emptyRows = OUTVIN_VEHICLE_INFO_ROWS.filter(({ key }) => !isFilled(key));
   const displayEquip =
     report.equipment.length > 0 ? report.equipment : readOnly ? [] : [emptyOutvinEquipmentLine()];
+
+  // 03.12: kuras rindas PDF «Svarīgākais aprīkojums» (tas pats aprēķins kā PDF; izslēgtās PDF rindas neskaita).
+  const brandHint = makeModel?.trim() || report.vehicleInfo.model;
+  const highlightedLines = dealerEquipmentHighlightedLines(
+    displayEquip.map((l) => (rowPdfOn(PDF_FIELD_ROWS.arEquipment, l) ? l : { code: "", description: "" })),
+    brandHint,
+    equipmentHighlights,
+  );
+  const canHighlight = Boolean(onEquipmentHighlightsChange) && !readOnly && !disabled;
+  const toggleHighlight = (line: OutvinEquipmentLine, index: number) => {
+    if (!onEquipmentHighlightsChange) return;
+    const key = equipmentHighlightKey(line.code, line.description);
+    // Karte netiek iztukšota: «on» / «off» paliek kā admina izvēle (pārraksta automātisko).
+    onEquipmentHighlightsChange({ ...(equipmentHighlights ?? {}), [key]: highlightedLines.has(index) ? "off" : "on" });
+  };
+  const equipCount = displayEquip.filter(outvinEquipmentLineHasData).length;
+  // Telefonā (≤767px) sadaļa pēc noklusējuma sakļauta: redzamas tikai izceltās rindas.
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="mt-3 border-t border-slate-200/80 pt-2">
@@ -138,9 +171,27 @@ export function AdminOutvinDealerReportFields({
       </div>
 
       <div className="mb-1 mt-3 flex items-center justify-between gap-2 first:mt-1">
-        <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+        <p className="hidden items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-slate-600 md:flex">
           Komplektācija
         </p>
+        <button
+          type="button"
+          className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 !rounded-none !border-0 bg-transparent p-0 text-left !backdrop-blur-none md:hidden"
+          aria-expanded={mobileOpen}
+          aria-controls="admin-dealer-equipment-table"
+          onClick={() => setMobileOpen((v) => !v)}
+          data-testid="equipment-mobile-toggle"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">Komplektācija</span>
+          <span className="truncate text-[11px] text-slate-500">
+            {equipCount}
+            {highlightedLines.size > 0 ? ` · ★ ${highlightedLines.size}` : ""}
+          </span>
+          <ChevronDown
+            className={`ml-auto h-4 w-4 shrink-0 text-slate-500 transition-transform${mobileOpen ? " rotate-180" : ""}`}
+            aria-hidden
+          />
+        </button>
         <span className="flex shrink-0 items-center gap-1.5">
           {onPdfIncludeEquipmentChange ? (
             <AdminPdfIncludeToggle
@@ -166,22 +217,62 @@ export function AdminOutvinDealerReportFields({
       {displayEquip.length === 0 && readOnly ? (
         <p className="text-[11px] text-slate-400">-</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200/90">
+        <div
+          id="admin-dealer-equipment-table"
+          className={`overflow-x-auto rounded-lg border border-slate-200/90${!mobileOpen && highlightedLines.size === 0 ? " max-md:hidden" : ""}`}
+          data-mobile-collapsed={mobileOpen ? undefined : "1"}
+        >
           <table className="w-full min-w-[240px] border-collapse text-[11px]">
-            <thead>
+            <thead className={mobileOpen ? "" : "max-md:hidden"}>
               <tr className="border-b border-slate-200 bg-slate-50/90 text-left text-[10px] font-medium text-[var(--color-provin-muted)]">
-                <th className="px-1.5 py-0.5">Kods</th>
+                <th className="w-8 px-1 py-0.5" aria-label="Svarīgākais aprīkojums PDF" title="Svarīgākais aprīkojums PDF">
+                  <Star className="mx-auto h-3 w-3" strokeWidth={2} aria-hidden />
+                </th>
+                <th className="px-1.5 py-0.5 max-md:hidden">Kods</th>
                 <th className="px-1.5 py-0.5">Apraksts</th>
                 <th className="w-8 px-1.5 py-0.5">PDF</th>
               </tr>
             </thead>
             <tbody>
-              {displayEquip.map((line, i) => (
+              {displayEquip.map((line, i) => {
+                const hasData = outvinEquipmentLineHasData(line);
+                const on = highlightedLines.has(i);
+                const manual = hasData ? equipmentHighlightFor(equipmentHighlights, line.code, line.description) : undefined;
+                const starTitle = on
+                  ? manual === "on"
+                    ? "Noņemt izcelšanu"
+                    : "Izcelts automātiski - noņemt izcelšanu"
+                  : manual === "off"
+                    ? "Izcelt (izcelšana noņemta)"
+                    : "Izcelt";
+                return (
                 <tr
                   key={i}
-                  className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.arEquipment, line) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
+                  className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.arEquipment, line) ? "" : ` ${PDF_ROW_OFF_CLASS}`}${!mobileOpen && !on ? " max-md:hidden" : ""}`}
+                  data-highlighted={on ? "1" : undefined}
                 >
-                  <td className="px-1.5 py-0.5 align-top">
+                  <td className="px-0.5 py-0 align-middle">
+                    {hasData ? (
+                      <button
+                        type="button"
+                        className="mx-auto flex min-h-[44px] min-w-[44px] items-center justify-center !rounded-[7px] !border-0 bg-transparent !backdrop-blur-none text-slate-400 hover:bg-slate-100 disabled:cursor-default disabled:hover:bg-transparent md:h-7 md:min-h-0 md:w-7 md:min-w-0"
+                        aria-pressed={on}
+                        aria-label={`${starTitle}: ${line.description.trim() || line.code.trim()}`}
+                        title={starTitle}
+                        disabled={!canHighlight}
+                        onClick={() => toggleHighlight(line, i)}
+                        data-testid="equipment-highlight-toggle"
+                      >
+                        <Star
+                          className={`h-4 w-4 md:h-3.5 md:w-3.5 ${on ? (manual === "on" ? "text-slate-900" : "text-slate-500") : "text-slate-300"}`}
+                          fill={on ? "currentColor" : "none"}
+                          strokeWidth={1.8}
+                          aria-hidden
+                        />
+                      </button>
+                    ) : null}
+                  </td>
+                  <td className="px-1.5 py-0.5 align-top max-md:hidden">
                     {readOnly ? (
                       <span className="text-[var(--color-provin-muted)]">{line.code.trim() || "-"}</span>
                     ) : (
@@ -213,7 +304,8 @@ export function AdminOutvinDealerReportFields({
                     <AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.arEquipment} row={line} label={`Komplektācijas rinda ${i + 1}`} />
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -221,7 +313,7 @@ export function AdminOutvinDealerReportFields({
       {!readOnly && !disabled ? (
         <button
           type="button"
-          className="mt-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-[var(--color-provin-muted)] hover:bg-slate-50"
+          className={`${mobileOpen ? "" : "max-md:hidden "}mt-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-[var(--color-provin-muted)] hover:bg-slate-50`}
           onClick={addEquipRow}
         >
           + Rinda

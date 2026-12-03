@@ -76,6 +76,7 @@ import {
   lifecycleCountryIsSoft,
   lifecycleDatedCountryRecords,
   lifecycleDetailDuplicatesCountry,
+  lifecycleEventCityForCountry,
   PDF_LIFECYCLE_TITLE,
   type LifecycleEvent,
 } from "@/lib/vehicle-lifecycle-timeline";
@@ -831,8 +832,11 @@ function buildPdfLifeMetaHtml(e: LifecycleEvent): string {
   const mutedCountry = e.kind !== "owner_change" && lifecycleCountryIsSoft(e);
   // 03.12 (Lexus): «Nezināmā» nav valsts - nerāda vispār (ne karogu, ne tekstu).
   const countryShown = /^\s*nezin[āa]m/i.test(e.country ?? "") ? "" : e.country;
+  // 03.12 (Nils, variants A): tajā pašā rindā pie valsts - pilsēta, ja avotā ir («Jelgava, Latvija»). Dizains nemainās.
+  const city = countryShown ? lifecycleEventCityForCountry(e) : "";
+  const place = city ? `${city}, ${countryShown}` : countryShown;
   const flag = countryShown
-    ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(countryShown)}</span><span>${escapeHtml(countryShown)}</span>${unverifiedNote}</span>`
+    ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(countryShown)}</span><span>${escapeHtml(place)}</span>${unverifiedNote}</span>`
     : "";
   const dots = e.sources.map((s) => pdfSourceDotHtml(s)).join("");
   const srcsWrap = e.sources.length > 4 ? " pdf-life-srcs--wrap" : "";
@@ -2438,8 +2442,8 @@ function buildAutoRecordsAvotuSubsection(
   const outvinInner = bundleInner.trim() || legacyInner.trim();
   const showEquipment = vis.autoRecordsEquipment !== false;
   const equipmentHtml = showEquipment
-    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang, makeModel }).trim() ||
-      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang, makeModel }).trim()
+    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang, makeModel, highlights: b.equipmentHighlights }).trim() ||
+      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang, makeModel, highlights: b.equipmentHighlights }).trim()
     : "";
   const coverHtml = buildDealerSectionCoverHtml({
     vehicle: resolveDealerCoverVehicle(bundle.vehicleInfo, displayReport?.vehicleInfo),
