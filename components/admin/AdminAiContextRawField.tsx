@@ -1,7 +1,5 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
-
 import { AdminFieldResetButton } from "@/components/admin/AdminFieldResetButton";
 import {
   AI_CONTEXT_RAW_FIELD_LABEL,
@@ -28,15 +26,6 @@ export function AdminAiContextRawField({
   id,
   ariaLabel,
 }: Props) {
-  const taRef = useRef<HTMLTextAreaElement | null>(null);
-  // Auto-augšana: lauks aug līdz ievadītā teksta augstumam, ievadīto tekstu nekad neslēpj.
-  useLayoutEffect(() => {
-    const el = taRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
-
   // 03.12 (Nils, audita 5. punkts B): virsraksts un lauks vienā rindā (telefonā zem virsraksta).
   return (
     <div className="mt-2 flex min-w-0 flex-col gap-1 border-t border-slate-200/80 pt-2 md:flex-row md:items-start md:gap-3">
@@ -60,10 +49,10 @@ export function AdminAiContextRawField({
           </div>
         ) : (
           <textarea
-            ref={taRef}
             id={id}
-            rows={1}
-            className={`${inp} min-h-[34px] resize-none overflow-hidden max-md:min-h-[44px]`}
+            rows={2}
+            // Nils 03.12: fiksēts augstums, palielina pats ar stūri (auto-augšana ar garu PDF tekstu neder)
+            className={`${inp} h-[52px] min-h-[44px] resize-y overflow-auto`}
             value={value}
             disabled={disabled}
             maxLength={AI_CONTEXT_RAW_MAX_LEN}

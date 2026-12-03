@@ -21,10 +21,11 @@ describe("kompakti avotu bloku elementi", () => {
     expect(html.match(/type="checkbox"/g)?.length).toBe(3);
   });
 
-  it("Papildu AI konteksts: virsraksts un lauks vienā rindā, lauks 1 rinda", () => {
+  it("Papildu AI konteksts: virsraksts un lauks vienā rindā, lauks kompakts, palielināms ar roku", () => {
     const html = renderHtml(<AdminAiContextRawField value="" onChange={noop} />);
     expect(html).toContain("md:flex-row");
-    expect(html).toContain('rows="1"');
+    expect(html).toContain('rows="2"');
+    expect(html).toContain("resize-y");
     expect(html).toContain("Papildu AI konteksts (nav PDF)");
   });
 
