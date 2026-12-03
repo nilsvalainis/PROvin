@@ -72,11 +72,16 @@ body:has(.admin-ios-theme) {
 }
 
 /*
+ * --admin-ios-force-ink: nav definēts = #000 (gaišais, dators). PRO telefonā tumšajā to uzliek
+ * mobile/dark-contrast.css (gaišs), citādi teksts bija melns uz tumša (03.12).
+ */
+
+/*
  * Melnais teksts tikai PRO. IRISS lieto 00-tema tokenus; šie #000 noteikumi
  * pārspēja chip/CTA `text-[var(--chip-active-fg)]` un tumšā režīma --ink.
  */
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) a:not(.iriss-listing-platform-chip):not(.admin-nav-link):not(.iriss-waybill-chip) {
-  color: #000000;
+  color: var(--admin-ios-force-ink, #000000);
 }
 
 /*
@@ -86,14 +91,14 @@ body:has(.admin-ios-theme) {
  * Viss :where() iekšā - specifiskums nemainās.
  */
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd):not(:where(.am-badge, .am-icon, .am-chip-count, [class*="text-white"], :is(a, button, [role="button"])[class*="text-white"] *)) {
-  color: #000000;
+  color: var(--admin-ios-force-ink, #000000);
 }
 
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-slate-"],
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-zinc-"],
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-neutral-"],
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-gray-"] {
-  color: #000000 !important;
+  color: var(--admin-ios-force-ink, #000000) !important;
 }
 
 /*

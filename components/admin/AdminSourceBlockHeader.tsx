@@ -116,6 +116,8 @@ export function AdminSourceBlockHeader({ blockKey, className = "mb-2", trafficFi
         <AdminProvinLucide icon={Icon} />
         <span className="min-w-0 truncate whitespace-nowrap">{SOURCE_BLOCK_PHONE_LABELS[blockKey] ?? label}</span>
       </span>
+      {/* Statuss + ↗ kopā: ja garš nosaukums («Nīderlande») neietilpst, abi pāriet nākamajā rindā (order-sources-glass.css). */}
+      <span className="inline-flex shrink-0 items-center gap-2" data-source-head-tail>
       {phoneStatus ? (
         <span className="amx inline-flex shrink-0" data-source-status={phoneStatus.tone} title={ingestChip?.label}>
           <AmxStatusDot tone={phoneStatus.tone}>{phoneStatus.label}</AmxStatusDot>
@@ -132,6 +134,7 @@ export function AdminSourceBlockHeader({ blockKey, className = "mb-2", trafficFi
       >
         <ExternalLinkIcon className="shrink-0" />
       </a>
+      </span>
     </div>
   );
 
