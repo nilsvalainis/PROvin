@@ -1,4 +1,5 @@
 import { DEALER_DATA_SOURCE_NOTE_SHORT } from "@/lib/dealer-data-source-note";
+import { DEALER_CONSENT_STRIPE_REMINDER } from "@/lib/dealer-data-consent";
 import {
   isPlausibleListingUrl,
   vinOrPlateErrorMessage,
@@ -64,10 +65,10 @@ const TP5_MINI_CHECKOUT_NOTE = {
 
 /** Nils 02.12: + datu avota skaidrojums (īsā forma, `lib/dealer-data-source-note.ts`). */
 const TP5_DEALER_CHECKOUT_NOTE = {
-  lv: `Oficiālā dīlera servisa vēsture. ${DEALER_DATA_SOURCE_NOTE_SHORT.lv} Ja dati nav pieejami, 100% naudas atmaksa.`,
-  en: `Official dealer service history. ${DEALER_DATA_SOURCE_NOTE_SHORT.en} 100% refund if no data is available.`,
-  de: `Servicehistorie des offiziellen Händlers. ${DEALER_DATA_SOURCE_NOTE_SHORT.de} 100 % Rückerstattung, wenn keine Daten vorliegen.`,
-  ru: `Сервисная история официального дилера. ${DEALER_DATA_SOURCE_NOTE_SHORT.ru} 100 % возврат, если данных нет.`,
+  lv: `Oficiālā dīlera servisa vēsture. ${DEALER_DATA_SOURCE_NOTE_SHORT.lv} ${DEALER_CONSENT_STRIPE_REMINDER.lv}`,
+  en: `Official dealer service history. ${DEALER_DATA_SOURCE_NOTE_SHORT.en} ${DEALER_CONSENT_STRIPE_REMINDER.en}`,
+  de: `Servicehistorie des offiziellen Händlers. ${DEALER_DATA_SOURCE_NOTE_SHORT.de} ${DEALER_CONSENT_STRIPE_REMINDER.de}`,
+  ru: `Сервисная история официального дилера. ${DEALER_DATA_SOURCE_NOTE_SHORT.ru} ${DEALER_CONSENT_STRIPE_REMINDER.ru}`,
 } as const;
 
 const TP5_KOREA_USA_CHECKOUT_NOTE = {
