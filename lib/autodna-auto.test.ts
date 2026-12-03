@@ -7,6 +7,9 @@ import { autodnaAutoCanApply, decideAutodnaStart, reduceAutodnaProgress } from "
 import { AUTODNA_AUTOMATIC_FLOW_SOURCE_FILES, authorizeAutodnaBackgroundPurchase } from "@/lib/autodna-background-purchase";
 import { importChain, importedBindings, reachableProjectFiles } from "@/lib/vin-scan/test-helpers/import-graph";
 
+// Importu grafa skenēšana ir lēna noslogotā CI (nejauši pārsniedza 5 s) - 03.12.
+vi.setConfig({ testTimeout: 30_000 });
+
 const VIN = "WVWZZZ3CZWE123456";
 const SID = "cs_test_order_1";
 const PDF = new Uint8Array(Buffer.from("%PDF-1.7\nanonimizēts\n"));
