@@ -67,7 +67,7 @@ describe("Pasūtījumu saraksta augša (Nils 25.11)", () => {
       expect(btn).toMatch(/text-white/);
     }
     const css = read("app/admin/admin-ios-theme.css");
-    const blackSpanRule = css.match(/[^{}]*:is\(p, span[^{]*\{\s*color: #000000;/)?.[0] ?? "";
+    const blackSpanRule = css.match(/[^{}]*:is\(p, span[^{]*\{\s*color: var\(--admin-ios-force-ink, #000000\);/)?.[0] ?? "";
     expect(blackSpanRule).toContain('[class*="text-white"]');
     expect(blackSpanRule).toContain(':is(a, button, [role="button"])[class*="text-white"] *');
     // izņēmums :where() iekšā - specifiskums nemainās
