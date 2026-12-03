@@ -117,7 +117,8 @@ describe("1-2. vizītes veids pēc darbu vairākuma (čips + galvene)", () => {
   });
 
   it("„Ieraksts bez detaļām” tikai bez darbiem; neatpazīti darbi = „Citi darbi”", () => {
-    expect(classifyDealerVisitKind("Servisa piezīme")).toBe("record");
+    // 03.12: «Servisa piezīme» (Workshop remark) viena pati = informatīvs ieraksts, nav vizīte.
+    expect(classifyDealerVisitKind("Servisa piezīme")).toBe("info");
     expect(classifyDealerVisitKind("Nav norādīts.")).toBe("record");
     expect(classifyDealerVisitKind("Apkope")).toBe("record");
     expect(classifyDealerVisitKind("Roadside Recovery.")).toBe("other");

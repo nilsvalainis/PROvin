@@ -12,6 +12,7 @@
  *
  * Tīrs modulis (bez server-only) - lieto admin UI un testi. Admins noklusējumu var mainīt.
  */
+import { withoutDealerInfoOnlyRows } from "@/lib/service-term-meanings";
 import {
   dealerServiceWorksFromSources,
   originalDealerWorksForRow,
@@ -119,11 +120,15 @@ export function dealerRecordsRisk(
   now = new Date(),
 ): DealerRecordsRisk | null {
   if (!autoRecords) return null;
-  const rows = dealerServiceWorksFromSources({ autoRecords }).filter(autoRecordsServiceWorkRowHasData);
+  const allRows = dealerServiceWorksFromSources({ autoRecords }).filter(autoRecordsServiceWorkRowHasData);
+  // Informatīvie ieraksti nav servisa vizītes (03.12) - «maz ierakstu» vērtē bez tiem.
+  const visits = withoutDealerInfoOnlyRows(allRows);
+  const rows = visits.length > 0 ? visits : allRows;
   const count = rows.length;
   if (count === 0) return null;
   const ageMonths = dealerRiskCarAgeMonths(csdd, now);
-  const months = rows.map((r) => dealerRiskMonthIndex(r.date)).filter((v): v is number => v != null);
+  // Pēdējais dīlera kontakts - arī informatīvie ieraksti (atslēgas nolasīšana u.c.).
+  const months = allRows.map((r) => dealerRiskMonthIndex(r.date)).filter((v): v is number => v != null);
   const lastMonthIndex = months.length ? Math.max(...months) : null;
   const few = count <= DEALER_FEW_RECORDS_MAX && (ageMonths == null || ageMonths >= 36);
   const sparse = ageMonths != null && ageMonths / count > DEALER_SPARSE_MONTHS_PER_RECORD;
@@ -167,7 +172,7 @@ export const DEALER_CAMPAIGN_ONLY_ADMIN_MESSAGE =
   "Tikai kampaņu/garantijas ieraksti, servisa vēstures nav. Ieteicams «Datu nav (atmaksa)».";
 
 /** Vizītes veidi, kas NAV servisa vēsture (kampaņa, garantija, atslēgas nolasījums). */
-const NON_SERVICE_KINDS = new Set(["campaign", "warranty", "key_read"]);
+const NON_SERVICE_KINDS = new Set(["campaign", "warranty", "key_read", "info"]);
 
 /**
  * Ielasītie dīlera ieraksti ir TIKAI kampaņas/garantija/atsaukumi (Kia/Peugeot tipa OneAuto atbilde):

@@ -2,7 +2,7 @@ import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import { AdminThecarapiRecords } from "@/components/admin/AdminThecarapiRecords";
 import { thecarapiCacheLabel, thecarapiDetailMissing, thecarapiUsageLabel } from "@/lib/thecarapi-admin-copy";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
-import type { VinObservation } from "@/lib/vin-memory";
+import { isAuctionPageTitle, type VinObservation } from "@/lib/vin-memory";
 import type { AuctionSourceProgress, VinMemoryArchiveCounts, VinMemoryBrowseRow } from "@/lib/vin-memory-auction";
 
 const SOURCE_LV: Record<string, string> = {
@@ -33,6 +33,8 @@ export type AuctionArchiveViewProps = {
   onRun?: () => void;
   onDeleteVin?: () => void;
   onDeleteLedger?: () => void;
+  /** Datora skaitītāji ir lapas virsraksta rindā (rāda `AdminAuctionArchiveStatsRow` ārpusē). */
+  statsInHeader?: boolean;
   thecarapi?: {
     enabled: boolean;
     used: number;
@@ -56,6 +58,11 @@ function lvDate(iso: string): string {
 
 function km(v: number | null | undefined): string {
   return typeof v === "number" && v > 0 ? `${v.toLocaleString("lv-LV")} km` : "-";
+}
+
+/** Openlane lapas virsraksts nav modelis (03.12) - rāda tukšu, nevis lapas nosaukumu. */
+function modelOf(model: string | undefined): string {
+  return model && !isAuctionPageTitle(model) ? model : "";
 }
 
 function sourceLabel(id: string): string {
@@ -82,10 +89,40 @@ function StatInline({ label, value, title }: { label: string; value: string; tit
   );
 }
 
+/** Skaitītāji vienā rindā (datorā). 03.12: lapas virsraksta rindā (audits nr. 13). */
+export function AdminAuctionArchiveStatsRow({ counts, className = "" }: { counts: AuctionArchiveCounts | null; className?: string }) {
+  const others = counts ? otherObservations(counts) : { vins: 0, observations: 0 };
+  return (
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--color-provin-muted)] max-md:hidden ${className}`} aria-label="Kopsavilkums" data-admin-archive-stats>
+      <StatInline label="VIN" value={counts ? counts.vins.toLocaleString("lv-LV") : "-"} title={counts ? `${counts.shards} šķembas` : undefined} />
+      <StatInline label="Novērojumi" value={counts ? counts.observations.toLocaleString("lv-LV") : "-"} title={counts ? `Skaitīts ${lvDate(counts.countedAt)}` : undefined} />
+      <StatInline
+        label="Autobid"
+        value={counts ? counts.bySource.autobid.observations.toLocaleString("lv-LV") : "-"}
+        title={counts ? `${counts.bySource.autobid.vins.toLocaleString("lv-LV")} VIN` : undefined}
+      />
+      <StatInline
+        label="Openlane"
+        value={counts ? counts.bySource.openline.observations.toLocaleString("lv-LV") : "-"}
+        title={counts ? `${counts.bySource.openline.vins.toLocaleString("lv-LV")} VIN` : undefined}
+      />
+      <StatInline
+        label="Citi avoti"
+        value={others.observations.toLocaleString("lv-LV")}
+        title={`Pasūtījumi, eCarsTrade, loģistika, ātrais vērtējums: ${others.vins.toLocaleString("lv-LV")} VIN`}
+      />
+      <AdminInfoTip label="Par arhīvu" align="end">
+        Izsoļu portālu arhīvs ir mūsu VIN atmiņa: datums, nobraukums, avots, modelis un pirmā reģistrācija. Autobid un Openlane nāk
+        masveidā. TheCarApi ieraksti ar laukiem un bildēm nāk no admin pogas un VIN SCAN. Personas datus šeit neliek. Nakts ielase no
+        jau ielādētajiem IRISS sludinājumiem paliek atsevišķi.
+      </AdminInfoTip>
+    </div>
+  );
+}
+
 /** Pilns admin skats. Nosaukums vienmēr Izsoļu portālu arhīvs. */
 export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
   const { counts, recent, progress, passDay, completedDay, vin, observations, rollback, vinNote, message, busy } = props;
-  const others = counts ? otherObservations(counts) : { vins: 0, observations: 0 };
   const tc = props.thecarapi;
   const tcCacheLabel = tc ? thecarapiCacheLabel({ status: tc.cachedStatus, summary: tc.cachedSummary, cachedAt: tc.cachedAt }) : null;
   const tcDetailMissing = tc
@@ -113,30 +150,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
           <span>Openlane</span>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--color-provin-muted)] max-md:hidden" aria-label="Kopsavilkums" data-admin-archive-stats>
-        <StatInline label="VIN" value={counts ? counts.vins.toLocaleString("lv-LV") : "-"} title={counts ? `${counts.shards} šķembas` : undefined} />
-        <StatInline label="Novērojumi" value={counts ? counts.observations.toLocaleString("lv-LV") : "-"} title={counts ? `Skaitīts ${lvDate(counts.countedAt)}` : undefined} />
-        <StatInline
-          label="Autobid"
-          value={counts ? counts.bySource.autobid.observations.toLocaleString("lv-LV") : "-"}
-          title={counts ? `${counts.bySource.autobid.vins.toLocaleString("lv-LV")} VIN` : undefined}
-        />
-        <StatInline
-          label="Openlane"
-          value={counts ? counts.bySource.openline.observations.toLocaleString("lv-LV") : "-"}
-          title={counts ? `${counts.bySource.openline.vins.toLocaleString("lv-LV")} VIN` : undefined}
-        />
-        <StatInline
-          label="Citi avoti"
-          value={others.observations.toLocaleString("lv-LV")}
-          title={`Pasūtījumi, eCarsTrade, loģistika, ātrais vērtējums: ${others.vins.toLocaleString("lv-LV")} VIN`}
-        />
-        <AdminInfoTip label="Par arhīvu" align="end">
-          Izsoļu portālu arhīvs ir mūsu VIN atmiņa: datums, nobraukums, avots, modelis un pirmā reģistrācija. Autobid un Openlane nāk
-          masveidā. TheCarApi ieraksti ar laukiem un bildēm nāk no admin pogas un VIN SCAN. Personas datus šeit neliek. Nakts ielase no
-          jau ielādētajiem IRISS sludinājumiem paliek atsevišķi.
-        </AdminInfoTip>
-      </div>
+      {props.statsInHeader ? null : <AdminAuctionArchiveStatsRow counts={counts} />}
 
       <section className="overflow-hidden rounded-xl border border-slate-200/80 bg-white">
         <div className="border-b border-slate-100 px-4 py-3">
@@ -149,11 +163,11 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
             {recent.map((row) => (
               <li key={row.vin} className="border-t border-slate-100 first:border-t-0">
                 <a className="flex min-h-[54px] flex-col justify-center px-4 py-2.5" href={`/admin/izsolu-arhivs?vin=${encodeURIComponent(row.vin)}`}>
-                  <b className="truncate text-[15px] font-semibold">{row.model || row.vin}</b>
+                  <b className="truncate text-[15px] font-semibold">{modelOf(row.model) || row.vin}</b>
                   <span className="truncate text-[13px] text-[var(--color-provin-muted)] tabular-nums">
                     {[row.sources.map(sourceLabel).join(", "), lvDate(row.date), km(row.km)].filter((x) => x && x !== "-").join(" · ")}
                   </span>
-                  {row.model ? <span className="truncate font-mono text-[12px] text-[var(--color-provin-muted)]">{row.vin}</span> : null}
+                  {modelOf(row.model) ? <span className="truncate font-mono text-[12px] text-[var(--color-provin-muted)]">{row.vin}</span> : null}
                 </a>
               </li>
             ))}
@@ -180,7 +194,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
                     <td className="px-3 py-2 tabular-nums">{lvDate(row.date)}</td>
                     <td className="px-3 py-2 tabular-nums">{km(row.km)}</td>
                     <td className="px-3 py-2">{row.sources.map(sourceLabel).join(", ")}</td>
-                    <td className="px-3 py-2">{row.model || "-"}</td>
+                    <td className="px-3 py-2">{modelOf(row.model) || "-"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -315,7 +329,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
                     <td className="py-2 pr-3 tabular-nums">{lvDate(o.date)}</td>
                     <td className="py-2 pr-3 tabular-nums">{km(o.km)}</td>
                     <td className="py-2 pr-3">{o.venue || sourceLabel(o.source)}</td>
-                    <td className="py-2 pr-3">{o.model || "-"}</td>
+                    <td className="py-2 pr-3">{modelOf(o.model) || "-"}</td>
                     <td className="py-2 pr-3 tabular-nums">{o.firstRegistration || "-"}</td>
                     <td className="py-2">{o.country || "-"}</td>
                   </tr>

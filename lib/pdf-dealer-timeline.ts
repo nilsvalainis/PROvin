@@ -37,6 +37,12 @@ import {
   monthsSinceLastDealerRecord,
 } from "@/lib/dealer-odometer-checks";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
+import {
+  dealerInfoOnlyKind,
+  dealerLastInfoRecordNote,
+  withoutDealerInfoOnlyRows,
+  type DealerInfoOnlyKind,
+} from "@/lib/service-term-meanings";
 import { formatDealerGapMonths } from "@/lib/dealer-gap-format";
 import { OIL_DEALER_GAP_KM, OIL_DEALER_GAP_MONTHS } from "@/lib/oil-change-intervals";
 import { stripPartNumbersFromWorkLine } from "@/lib/service-works-lines";
@@ -74,7 +80,18 @@ export type DealerVisitSummary = {
   lastDate: string;
   lastKm: string;
   longestGap: DealerVisitGap | null;
-  /** Mēneši no pēdējā dīlera ieraksta līdz atskaites dienai. */
+  /**
+   * Pēdējais dīlera ieraksts (arī informatīvs: atslēgas nolasīšana, dīlera piezīme) - auto bija pie dīlera,
+   * odometrs nolasīts (03.12). `lastDate` / `lastKm` ir pēdējā SERVISA vizīte.
+   */
+  firstRecordDate: string;
+  lastRecordDate: string;
+  lastRecordKm: string;
+  /** Ja pēdējais ieraksts ir informatīvs un vēlāks par pēdējo vizīti - tā veids; citādi null. */
+  lastRecordInfoKind: DealerInfoOnlyKind | null;
+  /** Informatīvie ieraksti garākā pārtraukuma iekšienē (starp vizītēm) - AI kontekstam. */
+  longestGapInfoRecords: { date: string; kind: DealerInfoOnlyKind }[];
+  /** Mēneši no pēdējā dīlera ieraksta (arī informatīvā) līdz atskaites dienai. */
   monthsSinceLast: number | null;
   campaignsDone: boolean;
   majorWorks: DealerMajorWorkHit[];
@@ -186,17 +203,19 @@ export function dealerVisitGapResolver(
     visitGapBetween(older, newer, { ignoreKm: outliers.has(older) || outliers.has(newer) });
 }
 
-function longestGap(rows: readonly AutoRecordsServiceWorkRow[]): DealerVisitGap | null {
+function longestGapWithEnds(
+  rows: readonly AutoRecordsServiceWorkRow[],
+): { gap: DealerVisitGap; from: AutoRecordsServiceWorkRow; to: AutoRecordsServiceWorkRow } | null {
   const chrono = chronoRows(rows);
   const gapBetween = dealerVisitGapResolver(chrono);
-  let best: DealerVisitGap | null = null;
+  let best: { gap: DealerVisitGap; from: AutoRecordsServiceWorkRow; to: AutoRecordsServiceWorkRow } | null = null;
   let bestScore = 0;
   for (let i = 1; i < chrono.length; i++) {
     const gap = gapBetween(chrono[i - 1]!, chrono[i]!);
     if (!gap) continue;
     const score = (gap.months ?? 0) * 1000 + (gap.km ?? 0);
     if (score > bestScore) {
-      best = gap;
+      best = { gap, from: chrono[i - 1]!, to: chrono[i]! };
       bestScore = score;
     }
   }
@@ -298,20 +317,62 @@ export function buildDealerVisitSummary(
     (r) => Boolean(String(r.date ?? "").trim() || String(r.odometer ?? "").trim() || String(r.works ?? "").trim()),
   );
   if (rows.length === 0) return null;
-  const chrono = chronoRows(rows);
+  const resolvedFacts = facts ?? extractDealerFactsFromServiceWorks(rows);
+  // 03.12 (servisa terminu vārdnīca): pirmspārdošanas sagatavošana, dīlera piezīme, atslēgas nolasījums,
+  // programmatūras biļetens NAV servisa vizītes - neskaita vizītēs, periodos un «pēdējā vizīte».
+  // Kampaņas / lielie mezgli - no visiem ierakstiem. Ja ir tikai informatīvie - rāda tos (nav tukšuma).
+  // Pēdējais dīlera ieraksts un svaigums - no VISIEM ierakstiem (auto tomēr bija pie dīlera, koordinators 03.12).
+  const visits = withoutDealerInfoOnlyRows(rows);
+  const counted = visits.length > 0 ? visits : rows;
+  const chrono = chronoRows(counted);
   const first = chrono[0]!;
   const last = chrono[chrono.length - 1]!;
-  const resolvedFacts = facts ?? extractDealerFactsFromServiceWorks(rows);
+  const all = chronoRows(rows);
+  const lastRecord = all[all.length - 1]!;
+  const lastRecordLater =
+    lastRecord !== last &&
+    (parseDotOrIsoDateToMs(lastRecord.date) > parseDotOrIsoDateToMs(last.date) ||
+      (parseKm(lastRecord.odometer) ?? 0) > (parseKm(last.odometer) ?? 0));
+  // Pārtraukums starp apkopēm; ja pēc pēdējās vizītes ir vēlāks informatīvs ieraksts (atslēgas nolasīšana
+  // 2026, pēdējā apkope 2012), arī tas periods ir «bez apkopēm» - to salīdzina kā vēl vienu posmu.
+  const lg = longestGapWithEnds(lastRecordLater && visits.length > 0 ? [...chrono, lastRecord] : chrono);
+  const longestGapInfoRecords: { date: string; kind: DealerInfoOnlyKind }[] = [];
+  if (lg) {
+    const fromMs = parseDotOrIsoDateToMs(lg.from.date);
+    const toMs = parseDotOrIsoDateToMs(lg.to.date);
+    for (const r of all) {
+      const kind = dealerInfoOnlyKind(r.works ?? "");
+      const ms = parseDotOrIsoDateToMs(r.date);
+      if (kind && ms && fromMs && toMs && ms > fromMs && (ms < toMs || r === lg.to)) {
+        longestGapInfoRecords.push({ date: r.date.trim(), kind });
+      }
+    }
+  }
   return {
-    visitCount: rows.length,
+    visitCount: visits.length,
     firstDate: first.date.trim(),
     lastDate: last.date.trim(),
     lastKm: formatServiceWorkOdometer(last.odometer),
-    longestGap: longestGap(chrono),
-    monthsSinceLast: monthsSinceLastDealerRecord(chrono, nowMs),
+    firstRecordDate: all[0]!.date.trim(),
+    lastRecordDate: lastRecord.date.trim(),
+    lastRecordKm: formatServiceWorkOdometer(lastRecord.odometer),
+    lastRecordInfoKind: lastRecordLater ? dealerInfoOnlyKind(lastRecord.works ?? "") : null,
+    longestGap: lg?.gap ?? null,
+    longestGapInfoRecords,
+    monthsSinceLast: monthsSinceLastDealerRecord(all, nowMs),
     campaignsDone: resolvedFacts.rows.some((r) => r.kind === "campaign"),
     majorWorks: collectDealerMajorWorkHits(resolvedFacts, overrides),
   };
+}
+
+/**
+ * Pēdējais dīlera ieraksts ir informatīvs un vēlāks par pēdējo vizīti (piem. atslēgas nolasīšana 2026,
+ * pēdējā apkope 2012): pelēka rinda zem kopsavilkuma - auto pie dīlera bija, bet apkope nav fiksēta.
+ */
+function lastRecordNoteHtml(summary: DealerVisitSummary, lang: ClientReportLang): string {
+  if (!summary.lastRecordInfoKind || !summary.lastRecordDate) return "";
+  const text = dealerLastInfoRecordNote(summary.lastRecordInfoKind, summary.lastRecordDate, lang);
+  return `<p class="pdf-svc-empty">${escapeHtml(text)}</p>`;
 }
 
 /** „15 mēneši, 51 933 km” - periods bez ierakstiem. */
@@ -353,7 +414,8 @@ export function buildDealerVisitSummaryHtml(
     { k: t("Vizītes"), v: String(summary.visitCount) },
     { k: t("Pirmā vizīte"), v: summary.firstDate || none },
     { k: t("Pēdējā vizīte"), v: summary.lastDate || none },
-    { k: t("Pēdējais dīlera km"), v: summary.lastKm || none },
+    // Odometrs no pēdējā dīlera ieraksta (arī atslēgas nolasīšanas) - reāls rādījums.
+    { k: t("Pēdējais dīlera km"), v: summary.lastRecordKm || summary.lastKm || none },
     { k: t(DEALER_LONGEST_GAP_LABEL), v: gapText },
     {
       k: t("Kopš pēdējā ieraksta"),
@@ -369,7 +431,7 @@ export function buildDealerVisitSummaryHtml(
           `<div class="pdf-svc-summary__cell${c.missing ? " pdf-svc-summary__cell--nodata" : ""}"><span>${escapeHtml(c.k)}</span><b>${escapeHtml(c.v)}</b></div>`,
       )
       .join("")}
-  </div>`;
+  </div>${lastRecordNoteHtml(summary, lang)}`;
 }
 
 export function buildDealerMajorWorksHtml(

@@ -373,7 +373,7 @@ export function AdminVinRegistrySourceBlock({
     placeholder: string,
     rows: number,
   ) => (
-    <div className="mt-3">
+    <div className="min-w-0">
       <div className="mb-0.5 flex items-center gap-1">
         <label className={`${labelCls} mb-0`} htmlFor={`${blockKey}-${key}`}>
           {fieldLabel}
@@ -846,6 +846,9 @@ export function AdminVinRegistrySourceBlock({
           ) : null}
         </div>
 
+        {/* 03.12 (Nils, audits nr. 4): divās kolonnās - Īpašnieku skaits + Piezīmes, Fakti + RAW; šaurā blokā (Igaunija pa pāriem) - viena kolonna. */}
+        <div className="@container mt-3">
+          <div className="grid grid-cols-1 gap-x-3 gap-y-3 @xl:grid-cols-2">
         {textField(
           "ownersSummary",
           "Īpašnieku skaits",
@@ -854,13 +857,7 @@ export function AdminVinRegistrySourceBlock({
             : blockKey === "traficom_fi"
               ? "Piem.: Īpašnieku skaits Somijā: 2."
               : "Piem.: Īpašnieku skaits Dānijā: 2.",
-          2,
-        )}
-        {textField(
-          "statusRecords",
-          "Fakti: izmantošana, degviela, līzings, apskate",
-          "Izmantošanas veids, degviela, jauda, līzings, reģistrācijas statuss, pēdējā / nākamā apskate, OCTA…",
-          8,
+          3,
         )}
         {textField(
           "autoNotes",
@@ -868,7 +865,13 @@ export function AdminVinRegistrySourceBlock({
           "TAXI, neizturēta apskate, aizdomīgs km, ķīla. Hronoloģijas dublikātus šeit neliek…",
           3,
         )}
-        <div className="mt-3">
+        {textField(
+          "statusRecords",
+          "Fakti: izmantošana, degviela, līzings, apskate",
+          "Izmantošanas veids, degviela, jauda, līzings, reģistrācijas statuss, pēdējā / nākamā apskate, OCTA…",
+          6,
+        )}
+        <div className="min-w-0">
           <div className="mb-0.5 flex items-center gap-1">
             <label className={`${labelCls} mb-0`} htmlFor={`${blockKey}-rawUnprocessedData`}>
               {blockKey === "carinfo"
@@ -954,6 +957,8 @@ Neviena periodiskā apskate nav izgāzta.`
               }}
             />
           )}
+        </div>
+          </div>
         </div>
       </div>
 

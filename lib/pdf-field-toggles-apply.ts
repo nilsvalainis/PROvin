@@ -303,13 +303,10 @@ export function applyPdfFieldToggles(
     ]);
     let report = a.outvinReport;
     if (report) {
-      const vi = { ...report.vehicleInfo };
-      for (const k of Object.keys(vi) as (keyof typeof vi)[]) {
-        if (!pdfFieldOn(t, `auto_records:vi.${k}`)) vi[k] = "" as (typeof vi)[typeof k];
-      }
+      // 03.12 (Nils): transporta informācijas laukiem PDF ķekšu nav - tukšs lauks netiek drukāts, aizpildīts drukājas
+      // (agrāk saglabātie `auto_records:vi.*` slēdži tiek ignorēti).
       report = {
         ...report,
-        vehicleInfo: vi,
         accidentCheck: pdfFieldOn(t, "auto_records:accidentCheck") ? report.accidentCheck : "",
         stolenCheck: pdfFieldOn(t, "auto_records:stolenCheck") ? report.stolenCheck : "",
         equipment: filterPdfRows(t, PDF_FIELD_ROWS.arEquipment, report.equipment) ?? [],

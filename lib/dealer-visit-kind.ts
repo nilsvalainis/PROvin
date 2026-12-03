@@ -21,6 +21,7 @@ import {
   looksLikeCbsKeyReadWorks,
   looksLikeIntervalMaintenanceWorks,
 } from "@/lib/vendor-service-history";
+import { dealerInfoOnlyKind, DEALER_INFO_ONLY_LABEL_LV } from "@/lib/service-term-meanings";
 
 /**
  * `record` = ieraksts bez darbu atšifrējuma (tukša vizīte, vietturis vai tikai kategorija),
@@ -33,6 +34,8 @@ export type DealerVisitKind =
   | "campaign"
   | "warranty"
   | "key_read"
+  /** Informatīvs ieraksts, NAV servisa vizīte (pirmspārdošanas sagatavošana, dīlera piezīme, programmatūra; 03.12). */
+  | "info"
   | "record"
   | "other"
   | "accessories";
@@ -140,6 +143,9 @@ export type DealerVisitKinds = {
  * tikai, ja tā rindu ir vismaz trešdaļa no galvenā (viena mazsvarīga rinda kategoriju nemaina).
  */
 export function classifyDealerVisitKinds(works: string): DealerVisitKinds {
+  const info = dealerInfoOnlyKind(works);
+  if (info === "key_read") return { primary: "key_read", secondary: null };
+  if (info) return { primary: "info", secondary: null };
   const whole = classifyDealerVisitKindWhole(works);
   if (whole === "key_read" || whole === "warranty" || whole === "campaign") {
     return { primary: whole, secondary: null };
@@ -207,6 +213,8 @@ export function dealerVisitKindLabel(kind: DealerVisitKind): string {
       return "Garantija";
     case "key_read":
       return "Nolasījums";
+    case "info":
+      return DEALER_INFO_ONLY_LABEL_LV;
     case "record":
       return "Ieraksts bez detaļām";
     case "other":
@@ -220,6 +228,7 @@ export function dealerVisitKindLabel(kind: DealerVisitKind): string {
 export function dealerVisitTimelineTitle(works: string): string {
   const { primary, secondary } = classifyDealerVisitKinds(works);
   if (primary === "key_read") return "Dīlera nolasījums";
+  if (primary === "info") return "Dīlera informatīvs ieraksts";
   if (primary === "record") return "Servisa apmeklējums";
   const main = dealerVisitKindLabel(primary);
   return secondary ? `${main} + ${dealerVisitKindLabel(secondary).toLocaleLowerCase("lv")}` : main;

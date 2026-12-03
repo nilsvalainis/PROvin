@@ -7,6 +7,7 @@ import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { dealerServiceWorksFromSources, type DealerFactsAutoRecords } from "@/lib/admin-ai-dealer-facts";
 import type { EmailFact } from "@/lib/email/email-layout";
 import { collectEngineOilChangeRows } from "@/lib/oil-change-intervals";
+import { withoutDealerInfoOnlyRows } from "@/lib/service-term-meanings";
 import { autoRecordsServiceWorkRowHasData } from "@/lib/auto-records-service-works";
 
 function lvPlural(n: number, one: string, many: string): string {
@@ -55,11 +56,15 @@ export function dealerEmailFacts(
   lang: ClientReportLang = "lv",
 ): EmailFact[] {
   if (!autoRecords) return [];
-  const rows = dealerServiceWorksFromSources({ autoRecords }).filter(autoRecordsServiceWorkRowHasData);
+  const allRows = dealerServiceWorksFromSources({ autoRecords }).filter(autoRecordsServiceWorkRowHasData);
+  // Informatīvie ieraksti (pirmspārdošanas sagatavošana, piezīme, nolasījums) nav servisa ieraksti (03.12).
+  const visits = withoutDealerInfoOnlyRows(allRows);
+  const rows = visits.length > 0 ? visits : allRows;
   if (rows.length === 0) return [];
   const L = LABELS[lang];
   const facts: EmailFact[] = [{ value: String(rows.length), label: L.service(rows.length) }];
-  const years = rows.map((r) => yearOf(r.date ?? "")).filter((y): y is number => y != null);
+  // «pēdējais ieraksts» - arī informatīvie ieraksti (auto bija pie dīlera).
+  const years = allRows.map((r) => yearOf(r.date ?? "")).filter((y): y is number => y != null);
   if (years.length > 0) facts.push({ value: String(Math.max(...years)), label: L.last });
   const oil = collectEngineOilChangeRows(rows).length;
   if (oil > 0) facts.push({ value: String(oil), label: L.oil(oil) });
