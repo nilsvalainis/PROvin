@@ -136,3 +136,20 @@ export function autodnaPdfFileName(vin: string): string {
 export function autodnaVinPageUrl(vin: string): string {
   return `https://www.autodna.lv/vin/${encodeURIComponent(String(vin ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17))}`;
 }
+
+/** «Pieslēgt AutoDNA» rezultāts -> saprotams teksts Nilam (null = viss kārtībā, kļūdu nerāda). */
+export function autodnaLoginMessage(out: { ok?: boolean; session?: string; error?: string; code?: string } | null | undefined): {
+  text: string;
+  isError: boolean;
+} {
+  if (!out) return { text: "Relejs nav sasniedzams - mēģini pēc brīža", isError: true };
+  if (out.ok || out.session === "active") return { text: "Pieslēgts", isError: false };
+  if (out.error === "busy") return { text: "Relejs aizņemts (veic pārbaudi vai pirkumu) - mēģini pēc brīža", isError: true };
+  if (out.error === "relay_unreachable") return { text: "Relejs nav sasniedzams - mēģini pēc brīža", isError: true };
+  if (out.error === "not_configured") return { text: "AutoDNA relejs nav pieslēgts (Vercel iestatījumi)", isError: true };
+  if (out.session === "needs_human" || out.code === "turnstile" || out.code === "2fa" || out.code === "captcha") {
+    return { text: "Vajag cilvēka darbību (2FA vai captcha) - pieslēdzies AutoDNA ar roku", isError: true };
+  }
+  if (out.session === "logged_out") return { text: "AutoDNA pieslēgšanās neizdevās - pārbaudi konta datus", isError: true };
+  return { text: `AutoDNA pieslēgšana neizdevās${out.code ? ` (${out.code})` : out.error ? ` (${out.error})` : ""}`, isError: true };
+}
