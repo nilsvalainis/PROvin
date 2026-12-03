@@ -19,7 +19,7 @@ import {
   parseOemOilIntervalFromText,
   type OemOilInterval,
 } from "@/lib/oem-oil-interval";
-import { tagToyotaLexusServiceOilRowsForBlock } from "@/lib/toyota-lexus-service-oil";
+import { tagServiceScheduleOilRowsForBlock } from "@/lib/service-term-meanings";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { isImpossibleFutureDate } from "@/lib/future-date-guard";
 import { oneautoDisplayToServiceWorks } from "@/lib/oneauto-dealer";
@@ -137,8 +137,9 @@ export function dealerOilIntervalSourceRows(b: AutoRecordsBlockState): AutoRecor
       location: r.country,
       works: r.serviceNotes,
     }));
-  // 03.12 (Nils): Toyota/Lexus «Mazā/Lielā apkope» = eļļas maiņa «pēc ražotāja apkopes programmas» (ne BEV).
-  return tagToyotaLexusServiceOilRowsForBlock([...(b.serviceWorks ?? []), ...original, ...log], b);
+  // 03.12 (Nils): ražotāja plānotā apkope (Toyota/Lexus «Mazā/Lielā», Mercedes «Service A/B», Porsche
+  // «Minor maintenance») = eļļas maiņa «pēc ražotāja apkopes programmas» (ne BEV).
+  return tagServiceScheduleOilRowsForBlock([...(b.serviceWorks ?? []), ...original, ...log], b);
 }
 
 /**
@@ -225,6 +226,43 @@ export function defaultOemOilIntervalForBlock(block: AutoRecordsBlockState): Oem
   });
 }
 
+/** BMW / MINI (CBS) un Mercedes-Benz (ASSYST / Flexible Service) - apkopes intervāls pēc auto aprēķina. */
+const FLEXIBLE_MAKE_WMI_RE = /^(?:WBA|WBS|WBX|WBY|WMW|4US|5UX|5YM|WDD|WDB|WDC|WDF|W1K|W1N|W1V|WCD|WEB|4JG|55S)/i;
+const FLEXIBLE_MAKE_TEXT_RE = /(?:^|[^\p{L}])(?:BMW|MINI|Mercedes(?:-Benz)?)(?:[^\p{L}]|$)/iu;
+/**
+ * Dīlera ieraksts / aprīkojums saka, ka intervāls ir mainīgs: VAG «(flexible)» / «elastīgais / mainīgais
+ * intervāls» / LongLife / QG1 / QI6 / WIV, BMW CBS, Mercedes ASSYST, eļļas dzīves / kvalitātes sensors.
+ */
+const FLEXIBLE_INTERVAL_TEXT_RE =
+  /flexib\p{L}*|flexibel\p{L}*|elast[īi]g\p{L}*\s+(?:interv|e[ļl][ļl]|motore|apkop|servis)|main[īi]g\p{L}*\s+(?:apkopes\s+)?interv\p{L}*|elast[īi]g\p{L}*\s+interv\p{L}*|\(elast[īi]g\p{L}*|\(main[īi]g\p{L}*|variable\s+(?:service|interval)|long\s?-?life(?!\s*-?\s*0?4)|\bassyst\b|\bcbs\b|condition\s+based\s+service|oil\s+life\s+monitor|e[ļl][ļl]as\s+(?:dz[īi]ves|kvalit[āa]tes)\s+(?:monitor|sensor|dev[ēe]j)\p{L}*|(?:ö|oe)lqualit(?:ä|ae)tssensor|wartungsintervallverl(?:ä|ae)ngerung|\bQG1\b|\bQI6\b|\bWIV\b/iu;
+
+/**
+ * Nils 03.12: vai auto ir ar mainīgu (elastīgu) apkopes intervālu - tad eļļas tabulā laika (mēnešu)
+ * pārsniegumu neiekrāso. Pēc markas (BMW/MINI CBS, Mercedes ASSYST) vai dīlera / aprīkojuma teksta
+ * (VAG «flexible», LongLife, QG1/QI6 u.c.). Fiksēta intervāla auto (Toyota, Porsche u.c.) - nē.
+ */
+export function oilIntervalIsFlexibleForBlock(block: AutoRecordsBlockState | null | undefined): boolean {
+  if (!block) return false;
+  const vi = block.outvinReport?.vehicleInfo;
+  const vin = (vi?.vinCode || block.oneautoIngest?.lastFetchedVin || "").trim();
+  if (FLEXIBLE_MAKE_WMI_RE.test(vin)) return true;
+  const descs = [
+    vi?.model,
+    vi?.modelSeries,
+    ...oneautoVehicleStrings(block, /make|manufacturer|brand|model|desc/i),
+  ];
+  if (descs.some((d) => FLEXIBLE_MAKE_TEXT_RE.test(d ?? ""))) return true;
+  const works = dealerOilIntervalSourceRows(block).map((r) => r.works ?? "");
+  if (works.some((w) => FLEXIBLE_INTERVAL_TEXT_RE.test(w))) return true;
+  let equipment = "";
+  try {
+    equipment = JSON.stringify(block.outvinReport?.equipment ?? []);
+  } catch {
+    equipment = "";
+  }
+  return FLEXIBLE_INTERVAL_TEXT_RE.test(equipment);
+}
+
 /**
  * Nils 27.11.2026: vai dīlera bloka auto ir tīrs elektroauto (BEV). `extra` - CSDD degviela, modelis,
  * dzinēja kods no citiem blokiem; `oilText` - eļļas lauka pirmā rinda «nav piemērojams (elektroauto …)».
@@ -289,6 +327,7 @@ export function buildOilIntervalSeriesForBlock(
   const series = buildOilChangeIntervalSeries(rows, oem, {
     nowMs: opts?.nowMs ?? Date.now(),
     current: opts?.current ?? null,
+    flexibleInterval: oilIntervalIsFlexibleForBlock(block),
   });
   return withOilIntervalHighlight(series, chart?.highlightOverOem !== false);
 }
@@ -315,6 +354,7 @@ function tailExceededInterval(
   series: ReturnType<typeof buildOilChangeIntervalSeries>,
   sourceRows: readonly AutoRecordsServiceWorkRow[],
   oem: OemOilInterval | null,
+  flexible = false,
 ): OilExceededInterval | null {
   if (!oem) return null;
   const dated = sourceRows
@@ -333,7 +373,8 @@ function tailExceededInterval(
   const spanKm = fromKm != null && lastKm > fromKm ? lastKm - fromKm : null;
   const spanMonths = monthsBetweenMs(fromMs, last.ms);
   const overKm = spanKm != null && spanKm > oem.km + oilIntervalKmTolerance(oem.km);
-  const overMonths = spanMonths != null && oem.months != null && spanMonths > oem.months;
+  // Mainīgs intervāls (Nils 03.12): laiks ir orientējošs - pārsniegums tikai pēc km.
+  const overMonths = !flexible && spanMonths != null && oem.months != null && spanMonths > oem.months;
   if (!overKm && !overMonths) return null;
   const genericDates: string[] = [];
   const seen = new Set<string>();
@@ -442,14 +483,15 @@ function oilExceededIntervalsCore(
         resolveOilIntervalOem(block))
       : resolveOilIntervalOem(block);
   const sourceRows = dealerOilIntervalSourceRows(block);
-  const series = buildOilChangeIntervalSeries(rows, oem);
+  const flexibleInterval = oilIntervalIsFlexibleForBlock(block);
+  const series = buildOilChangeIntervalSeries(rows, oem, { flexibleInterval });
   const out = findExceededOilIntervals(series, sourceRows);
-  const tail = tailExceededInterval(series, sourceRows, oem);
+  const tail = tailExceededInterval(series, sourceRows, oem, flexibleInterval);
   if (tail) out.push(tail);
   if (out.length > 0) return withPossibleOilDates(out, series);
   const claim = opts?.claimText ?? opts?.oemText ?? block.oilChangeIntervalNotes ?? "";
   if (!oilTextClaimsExceeded(claim)) return out;
-  const strictSeries = buildOilChangeIntervalSeries(rows, oem, { kmTolerance: 0 });
+  const strictSeries = buildOilChangeIntervalSeries(rows, oem, { kmTolerance: 0, flexibleInterval });
   const strict = findExceededOilIntervals(strictSeries, sourceRows);
   if (strict.length > 0) return withPossibleOilDates(strict, strictSeries);
   // Teksts saka «pārsniedz», kods periodu nenosaka - 1. piebilde vienalga (bez 2. piebildes datumiem).

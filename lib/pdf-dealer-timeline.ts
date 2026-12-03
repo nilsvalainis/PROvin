@@ -37,6 +37,7 @@ import {
   monthsSinceLastDealerRecord,
 } from "@/lib/dealer-odometer-checks";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
+import { withoutDealerInfoOnlyRows } from "@/lib/service-term-meanings";
 import { formatDealerGapMonths } from "@/lib/dealer-gap-format";
 import { OIL_DEALER_GAP_KM, OIL_DEALER_GAP_MONTHS } from "@/lib/oil-change-intervals";
 import { stripPartNumbersFromWorkLine } from "@/lib/service-works-lines";
@@ -298,12 +299,17 @@ export function buildDealerVisitSummary(
     (r) => Boolean(String(r.date ?? "").trim() || String(r.odometer ?? "").trim() || String(r.works ?? "").trim()),
   );
   if (rows.length === 0) return null;
-  const chrono = chronoRows(rows);
+  const resolvedFacts = facts ?? extractDealerFactsFromServiceWorks(rows);
+  // 03.12 (servisa terminu vārdnīca): pirmspārdošanas sagatavošana, dīlera piezīme, atslēgas nolasījums,
+  // programmatūras biļetens NAV servisa vizītes - neskaita vizītēs, periodos un «pēdējā vizīte».
+  // Kampaņas / lielie mezgli - no visiem ierakstiem. Ja ir tikai informatīvie - rāda tos (nav tukšuma).
+  const visits = withoutDealerInfoOnlyRows(rows);
+  const counted = visits.length > 0 ? visits : rows;
+  const chrono = chronoRows(counted);
   const first = chrono[0]!;
   const last = chrono[chrono.length - 1]!;
-  const resolvedFacts = facts ?? extractDealerFactsFromServiceWorks(rows);
   return {
-    visitCount: rows.length,
+    visitCount: visits.length,
     firstDate: first.date.trim(),
     lastDate: last.date.trim(),
     lastKm: formatServiceWorkOdometer(last.odometer),

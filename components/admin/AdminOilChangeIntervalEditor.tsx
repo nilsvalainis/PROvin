@@ -252,7 +252,11 @@ export function AdminOilChangeIntervalEditor({
                             onChange={(e) => setRow(i, { odometer: e.target.value })}
                           />
                         </td>
-                        <td className="px-1.5 py-1 align-top text-[10px] text-slate-600 whitespace-nowrap">
+                        <td
+                          className={`px-1.5 py-1 align-top text-[10px] whitespace-nowrap ${
+                            pt?.kind === "observed" && pt.tone === "stretch" ? "font-bold text-slate-900" : "text-slate-600"
+                          }`}
+                        >
                           {intervalLabel}
                           {pt?.kind === "gap" ? (
                             <span className="mt-0.5 block text-[8px] font-semibold uppercase text-slate-400">
@@ -260,7 +264,14 @@ export function AdminOilChangeIntervalEditor({
                             </span>
                           ) : null}
                         </td>
-                        <td className="px-1.5 py-1 align-top text-[10px] text-slate-600 whitespace-nowrap">
+                        <td
+                          className={`px-1.5 py-1 align-top text-[10px] whitespace-nowrap ${
+                            pt?.kind === "observed" && pt.periodTone === "stretch"
+                              ? "font-bold text-slate-900"
+                              : "text-slate-600"
+                          }`}
+                          data-over-oem={pt?.kind === "observed" && pt.periodTone === "stretch" ? "1" : undefined}
+                        >
                           {periodLabel}
                         </td>
                         <td className="px-0.5 py-0.5 align-top">

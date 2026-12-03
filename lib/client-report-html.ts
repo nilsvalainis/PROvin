@@ -3,6 +3,8 @@
  * Nobraukuma sadaļā: divi līknes grafiki (maksas vs bezmaksas/publiski avoti) un tabula.
  */
 
+import { serviceTermMakeOf } from "@/lib/service-term-meanings";
+import { toyotaOilHintsFromBlock } from "@/lib/toyota-lexus-service-oil";
 import { KFZ_AT_SECTION_LABEL } from "@/lib/kfzgutachten/kfzgutachten";
 import { applyClientReportSweepTranslations } from "@/lib/client-report-dynamic-i18n";
 import {
@@ -2228,9 +2230,11 @@ function buildAutoRecordsServiceWorksTableHtml(
     lang?: ClientReportLang;
     countryEvidence?: import("@/lib/vehicle-country-timeline").CountryTimelineEntry[];
     majorMarksForRow?: DealerServiceVisitsPdfOpts["majorMarksForRow"];
+    termMake?: DealerServiceVisitsPdfOpts["termMake"];
   },
 ): string {
   const body = buildDealerServiceVisitsHtml(rows, {
+    termMake: extra?.termMake,
     omitSpan,
     condenseRecords: extra?.condenseRecords,
     extraMileageRows: extra?.extraMileageRows,
@@ -2417,6 +2421,10 @@ function buildAutoRecordsAvotuSubsection(
     lang,
     countryEvidence,
     majorMarksForRow: dealerVisitMajorMarker(dealerFacts, dealerMajorWorkOverrides),
+    termMake: serviceTermMakeOf({
+      ...(toyotaOilHintsFromBlock(b) ?? {}),
+      descriptions: [...(toyotaOilHintsFromBlock(b)?.descriptions ?? []), makeModel],
+    }),
   });
   const summaryHtml = buildDealerVisitSummaryHtml(
     b.serviceWorks ?? [],
@@ -4156,6 +4164,7 @@ ${sourceDotColorCss()}
       .pdf-svc-tag--warranty{background:#F8FAFC;color:#334155;border:1px solid #E2E8F0;}
       .pdf-svc-tag--key_read{background:#F8FAFC;color:#64748b;}
       .pdf-svc-tag--record{background:#F8FAFC;color:#64748b;}
+      .pdf-svc-tag--info{background:#F8FAFC;color:#64748b;}
       .pdf-svc-tag--other{background:#F8FAFC;color:#475569;border:1px solid #E2E8F0;}
       .pdf-svc-tag-plus{font-size:10px;font-weight:700;color:#94a3b8;margin:0 -2px;}
       .pdf-svc-tag--accessories{background:#F8FAFC;color:#334155;border:1px solid #E2E8F0;}
@@ -4194,6 +4203,7 @@ ${sourceDotColorCss()}
         overflow-wrap:anywhere;word-break:break-word;white-space:normal;max-width:100%;
       }
       .pdf-svc-work:before{content:"·";position:absolute;left:0;color:#94a3b8;}
+      .pdf-svc-work-note{font-weight:400;color:#64748b;}
       .pdf-svc-empty{margin:8px 0 0;font-size:var(--pdf-fs-table);color:#64748b;font-style:italic;line-height:1.4;}
       .pdf-svc-empty--nodata{color:#0f172a;font-style:normal;}
       @media screen and (max-width: 520px){

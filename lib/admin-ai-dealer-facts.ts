@@ -5,7 +5,13 @@
  * un teksts varētu atsaukties uz konkrētu ierakstu. Tikai deterministiska izvilkšana:
  * nekādu secinājumu, EUR vai intervālu matemātikas.
  */
-import { tagToyotaLexusServiceOilRowsForBlock, type ToyotaOilBlockLike } from "@/lib/toyota-lexus-service-oil";
+import { toyotaOilHintsFromBlock, type ToyotaOilBlockLike } from "@/lib/toyota-lexus-service-oil";
+import {
+  serviceTermMakeOf,
+  serviceTermMeaningForAiLv,
+  tagServiceScheduleOilRowsForBlock,
+  type ServiceTermNoteContext,
+} from "@/lib/service-term-meanings";
 import { dropFutureDatedRows } from "@/lib/future-date-guard";
 import type { OneautoBlockState } from "@/lib/oneauto-block";
 import { oneautoDisplayToServiceWorks, oneautoWorksNeedLvTranslation } from "@/lib/oneauto-dealer";
@@ -61,6 +67,8 @@ export type DealerFact = {
   components: DealerComponentId[];
   /** Kampaņas / atsaukuma kods no oriģinālvalodas teksta, ja ir. */
   campaignCode: string | null;
+  /** Termina nozīme AI kontekstam (servisa terminu vārdnīca 03.12), piem. «Service A» = kārtējā apkope ar eļļu. */
+  meaningLv?: string | null;
 };
 
 /** Draftos OneAuto `display.serviceTimeline` parasti ir tukšs; dati ir auto_records. */
@@ -71,7 +79,7 @@ export type DealerFactsAutoRecords = {
     lastFetchedVin?: string | null;
     results?: unknown;
   } | null;
-  /** Auto dati Toyota/Lexus «Mazā/Lielā apkope» = eļļas maiņa noteikumam (03.12). */
+  /** Auto dati ražotāja plānotās apkopes = eļļas maiņa noteikumam (Toyota/Lexus, Mercedes A/B, Porsche; 03.12). */
   outvinReport?: ToyotaOilBlockLike["outvinReport"];
   oilChangeIntervalNotes?: string | null;
 };
@@ -243,7 +251,7 @@ function resolveDealerFactsSource(
  * Vecais OneAuto display - pēdējais ceļš.
  */
 export function dealerServiceWorksFromSources(source: DealerFactsSource): AutoRecordsServiceWorkRow[] {
-  const tag = (rows: AutoRecordsServiceWorkRow[]) => tagToyotaLexusServiceOilRowsForBlock(rows, source.autoRecords);
+  const tag = (rows: AutoRecordsServiceWorkRow[]) => tagServiceScheduleOilRowsForBlock(rows, source.autoRecords);
   const works = (source.autoRecords?.serviceWorks ?? []).filter(autoRecordsServiceWorkRowHasData);
   if (works.length > 0) return tag(works);
   const original = filledOneautoServiceEvents(source.autoRecords?.oneautoIngest?.serviceTimelineOriginal);
@@ -259,10 +267,16 @@ export function dealerServiceWorksFromSources(source: DealerFactsSource): AutoRe
   return tag(oneautoDisplayToServiceWorks(source.oneauto?.display));
 }
 
+function termMeaning(lv: string, original: string, ctx: ServiceTermNoteContext): { meaningLv?: string } {
+  const m = serviceTermMeaningForAiLv(lv, ctx) ?? (original ? serviceTermMeaningForAiLv(original, ctx) : null);
+  return m ? { meaningLv: m } : {};
+}
+
 function factFromServiceWork(
   w: AutoRecordsServiceWorkRow,
   id: string,
   originalTimeline?: readonly OneautoServiceEvent[] | null,
+  termCtx: ServiceTermNoteContext = {},
 ): DealerFact | null {
   const worksLvRaw = (w.works ?? "").replace(/\s+/g, " ").trim();
   const worksOriginal = originalDealerWorksForRow(w, originalTimeline).replace(/\s+/g, " ").trim();
@@ -291,6 +305,7 @@ function factFromServiceWork(
     kind,
     components,
     campaignCode,
+    ...termMeaning(w.works ?? "", worksOriginal, termCtx),
   };
 }
 
@@ -298,6 +313,7 @@ function factFromServiceWork(
 export function extractDealerFactsFromServiceWorks(
   serviceWorks: readonly AutoRecordsServiceWorkRow[] | null | undefined,
   originalTimeline?: readonly OneautoServiceEvent[] | null,
+  termCtx: ServiceTermNoteContext = {},
 ): DealerFacts {
   // Datums nākotnē nav fakts (Nils 23.11.2026) - AI faktos tādu D-ierakstu nav.
   const works = dropFutureDatedRows([...(serviceWorks ?? [])]).sort(
@@ -305,7 +321,7 @@ export function extractDealerFactsFromServiceWorks(
   );
   const rows: DealerFact[] = [];
   for (const w of works) {
-    const fact = factFromServiceWork(w, `D${rows.length + 1}`, originalTimeline);
+    const fact = factFromServiceWork(w, `D${rows.length + 1}`, originalTimeline, termCtx);
     if (fact) rows.push(fact);
   }
   return { rows, vehicle: [] };
@@ -316,7 +332,8 @@ export function extractDealerFacts(
 ): DealerFacts {
   const source = resolveDealerFactsSource(input);
   const original = filledOneautoServiceEvents(source.autoRecords?.oneautoIngest?.serviceTimelineOriginal);
-  const fromWorks = extractDealerFactsFromServiceWorks(dealerServiceWorksFromSources(source), original);
+  const termCtx = { make: serviceTermMakeOf(toyotaOilHintsFromBlock(source.autoRecords)) };
+  const fromWorks = extractDealerFactsFromServiceWorks(dealerServiceWorksFromSources(source), original, termCtx);
   const display = source.oneauto?.display;
   const vehicle = [
     ...filledOneautoKvRows(display?.powertrain ?? []),
@@ -349,6 +366,7 @@ export function buildDealerFactsBrief(facts: DealerFacts): string {
     "- Ja ieraksta nav, raksti «pieejamajos dīlera ierakstos nav redzams», nevis «nav veikts». Darbs var būt veikts ārpus oficiālā dīlera; to lūdz pierādīt pārdevējam.",
     "- Kampaņas (kind=campaign) salīdzini ar atsaukumiem: ja dīleris kampaņu izpildījis, recalls ierakstā to norādi ar D<n>.",
     "- Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.",
+    "- [nozīme: …] skaidro skopu ierakstu (servisa terminu vārdnīca). Informatīvs ieraksts NAV servisa vizīte (neskaiti vizītēs, intervālos, «pēdējā apkope»). Ja «apkopes saturs nav norādīts» - neraksti, ka eļļas maiņa nav veikta; raksti, ka saturs nav norādīts un eļļas maiņa iespējama.",
   ];
   for (const r of facts.rows) {
     const comp = r.components.length ? ` [mezgli: ${r.components.map(dealerComponentLv).join(", ")}]` : "";
@@ -358,7 +376,8 @@ export function buildDealerFactsBrief(facts: DealerFacts): string {
           ? ` [kampaņa ${r.campaignCode}]`
           : " [kampaņa]"
         : "";
-    lines.push(`- ${r.id} ${r.date || "datums nav"}, ${fmtKm(r.odometerKm)}${r.place ? `, ${r.place}` : ""}: ${r.worksLv || "darbs nav norādīts"}${kind}${comp}`);
+    const meaning = r.meaningLv ? ` [nozīme: ${r.meaningLv}]` : "";
+    lines.push(`- ${r.id} ${r.date || "datums nav"}, ${fmtKm(r.odometerKm)}${r.place ? `, ${r.place}` : ""}: ${r.worksLv || "darbs nav norādīts"}${kind}${comp}${meaning}`);
   }
   for (const v of facts.vehicle) {
     lines.push(`- Auto dati: ${v.label}: ${v.value} (tikai fakts, bez secinājumiem par garantijas segumu)`);
