@@ -26,6 +26,9 @@ const PROFILE_DIR = env.MNT_PROFILE_DIR || "/var/lib/provin-mnt/profile";
 const NATIVE_ATTEMPTS = Math.max(1, Number(env.MNT_NATIVE_ATTEMPTS || 5));
 const TWOCAPTCHA_KEY = env.TWOCAPTCHA_API_KEY || "";
 const TWOCAPTCHA_FALLBACK = /^(1|true|yes)$/i.test(env.MNT_TWOCAPTCHA_FALLBACK || "") && !!TWOCAPTCHA_KEY;
+// 03.12: rezerves dienas limits (Rīgas datums), skaitītājs failā - restarts to neatiestata. ~0,003 $/reize.
+const TWOCAPTCHA_DAILY_MAX = Math.max(1, Number(env.MNT_TWOCAPTCHA_DAILY_MAX || 20));
+const TWOCAPTCHA_COUNTER_FILE = env.MNT_TWOCAPTCHA_COUNTER_FILE || "/var/lib/provin-mnt/twocaptcha-day.json";
 const BROWSER_PROXY = env.MNT_BROWSER_PROXY || ""; // e.g. http://user:pass@residential-host:port
 const CHANNEL = env.MNT_CHANNEL || "chrome";
 const HEADLESS = /^(1|true|yes)$/i.test(env.MNT_HEADLESS || "");
@@ -92,6 +95,16 @@ async function saveState(ctx) {
 }
 
 // ---------- 2Captcha (fallback only) ----------
+function rigaDay() { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Riga" }).format(new Date()); }
+function readTwoCaptchaDay() {
+  try { const d = JSON.parse(fs.readFileSync(TWOCAPTCHA_COUNTER_FILE, "utf8")); if (d.date === rigaDay()) return { date: d.date, used: Number(d.used) || 0 }; } catch {}
+  return { date: rigaDay(), used: 0 };
+}
+function bumpTwoCaptchaDay() {
+  const d = readTwoCaptchaDay(); d.used += 1;
+  try { fs.writeFileSync(TWOCAPTCHA_COUNTER_FILE + ".tmp", JSON.stringify(d)); fs.renameSync(TWOCAPTCHA_COUNTER_FILE + ".tmp", TWOCAPTCHA_COUNTER_FILE); } catch {}
+  return d;
+}
 async function twoCaptchaToken(deadline) {
   const q = new URLSearchParams({ key: TWOCAPTCHA_KEY, method: "userrecaptcha", version: "v3", action: ACTION, min_score: "0.9", googlekey: SITEKEY, pageurl: MNT_URL, json: "1" });
   const c = await (await fetch("https://2captcha.com/in.php?" + q)).json();
@@ -237,8 +250,13 @@ async function lookup(vin, regMark) {
     consecutiveRejects = 0;
     break;
   }
-  if (last?.status === "captcha_rejected" && TWOCAPTCHA_FALLBACK && Date.now() < deadline - 30_000) {
+  const day = readTwoCaptchaDay();
+  if (last?.status === "captcha_rejected" && TWOCAPTCHA_FALLBACK && day.used >= TWOCAPTCHA_DAILY_MAX) {
+    tried.push("2captcha:limit"); log(`2captcha dienas limits ${day.used}/${TWOCAPTCHA_DAILY_MAX}`);
+  } else if (last?.status === "captcha_rejected" && TWOCAPTCHA_FALLBACK && Date.now() < deadline - 30_000) {
     try {
+      const used = bumpTwoCaptchaDay();
+      log(`2captcha rezerve ${used.used}/${TWOCAPTCHA_DAILY_MAX} šodien (~0,003 $)`);
       const token = await twoCaptchaToken(deadline);
       last = await attempt(vin, regMark, { injectToken: token, deadline });
       tried.push(`2captcha:${last.status}`);
@@ -382,5 +400,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.requestTimeout = LOOKUP_TIMEOUT_MS * 4;
-server.listen(PORT, HOST, () => log(`provin-mnt relay on ${HOST}:${PORT}`, { concurrency: CONCURRENCY, twoCaptchaFallback: TWOCAPTCHA_FALLBACK, proxy: !!BROWSER_PROXY }));
+server.listen(PORT, HOST, () => log(`provin-mnt relay on ${HOST}:${PORT}`, { concurrency: CONCURRENCY, twoCaptchaFallback: TWOCAPTCHA_FALLBACK, twoCaptchaDailyMax: TWOCAPTCHA_DAILY_MAX, proxy: !!BROWSER_PROXY }));
 for (const s of ["SIGTERM", "SIGINT"]) process.on(s, async () => { await closeBrowser(); process.exit(0); });

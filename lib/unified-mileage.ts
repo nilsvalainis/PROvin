@@ -17,6 +17,7 @@ import {
   type OneautoBlockState,
 } from "@/lib/admin-source-blocks";
 import { resolveDealerAutoRecords } from "@/lib/oneauto-to-auto-records";
+import { dealerApiCountryForRow, dealerApiServiceEvents } from "@/lib/dealer-api-service-priority";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import {
   autoRecordsRowHasData,
@@ -1472,6 +1473,11 @@ export function collectUnifiedMileageRows(
 
   const omitTitles = options?.omitVendorBlockTitles;
   const vendors = (p.manualVendorBlocks ?? []).filter((b) => !omitTitles || !omitTitles.has(b.title));
+  // Dīlera API prioritāte (03.12): vendora rādījums, kas ir API vizīte (mēnesis + km ±50), ņem API valsti.
+  const apiServiceEvents =
+    vendors.length > 0
+      ? dealerApiServiceEvents(resolveDealerAutoRecords(p.autoRecordsBlock, p.oneautoBlock, emptyAutoRecordsBlock()))
+      : [];
   for (const b of vendors) {
     // 17.11 (etalons, B2): rādījums, kas avota laika joslā ir sludinājums ("Pārdošanai piedāvātas automašīnas",
     // dīlera piedāvājums, izsole), nav oficiāls fiksējums - apzīmē kā sludinājumu (nav kritumu bāze, nav kritums).
@@ -1486,7 +1492,7 @@ export function collectUnifiedMileageRows(
       pushRow(
         r.date,
         odoOut,
-        r.country,
+        isListing ? r.country : dealerApiCountryForRow(apiServiceEvents, { date: r.date, odometer: odoOut, country: r.country }),
         isListing ? `${b.title} ${VENDOR_LISTING_LABEL_SUFFIX}` : b.title,
         false,
         isListing,
