@@ -24,7 +24,7 @@ type ReviewAskView = {
 };
 
 const btn =
-  "min-h-7 rounded-md border border-slate-300 bg-white px-2 text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-7 rounded-md border border-slate-300 bg-white px-2 text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 max-md:px-3 max-md:text-[14px]";
 
 /**
  * Pasūtījumā: «Atsauksme: lūgta 29.11» / «plānota 27.11» / «nav lūgta (indikators nav zaļš)»,

@@ -206,7 +206,7 @@ export function AdminOrderNoteChip({ note, onChange, status, variant = "desktop"
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-dashed border-[#d1d1d6] px-2.5 text-[11px] font-semibold text-[#8e8e93] hover:border-[#8e8e93] hover:text-[#1c1c1e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] dark:border-[#3a3a3c] dark:hover:text-[#f2f2f7]"
+          className="relative inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-dashed before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] max-md:h-8 max-md:text-[13px] border-[#d1d1d6] px-2.5 text-[11px] font-semibold text-[#8e8e93] hover:border-[#8e8e93] hover:text-[#1c1c1e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] dark:border-[#3a3a3c] dark:hover:text-[#f2f2f7]"
           data-admin-order-note-add
         >
           + Piezīme

@@ -155,6 +155,10 @@
     color: var(--amx-acctx) !important;
     font-weight: 600;
   }
+  /* 03.12: «Sūtīt» uzraksts bija tumši zils uz zila (iOS tēmas span kārtula). */
+  .admin-m .amx-dock5 > :is(a, button)[data-amx-primary="true"] span {
+    color: inherit !important;
+  }
   .amx-dock5 > :is(a, button):disabled,
   .amx-dock5 > [aria-disabled="true"] {
     opacity: 0.4;

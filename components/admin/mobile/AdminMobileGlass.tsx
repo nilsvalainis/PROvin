@@ -129,7 +129,8 @@ export function AmxButton({ variant = "secondary", icon, small = false, classNam
   return (
     <button type="button" className={cls} data-amx-variant={variant} {...rest}>
       {icon ? <AmxIcon name={icon} /> : null}
-      <span className="min-w-0 truncate">{children}</span>
+      {/* 03.12: garš teksts (piem. «Atgriezt maksājumu» 2×2 režģī) pāriet 2 rindās, nevis nogriežas ar «…». */}
+      <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{children}</span>
     </button>
   );
 }
