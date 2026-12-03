@@ -308,6 +308,7 @@ export function AdminCsddSourceBlock({
     value.prevInspectionBlock,
     value.technicalInspectionHistory,
     value.prevInspectionDate,
+    { mileageHistory: value.mileageHistory, nextInspectionDateIso: value.nextInspectionDate },
   );
   const taRows = taDisplay.historyRows;
   const hasPrevInspection = taDisplay.showPrevBlock;
@@ -761,6 +762,7 @@ export function AdminCsddSourceBlock({
           <AdminCsddPreviousInspectionBlock
             block={value.prevInspectionBlock}
             prevInspectionDateIso={value.prevInspectionDate}
+            display={taDisplay}
           />
         ) : !readOnly && !disabled ? null : (
           <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-2 py-2 text-[10px] text-slate-400">

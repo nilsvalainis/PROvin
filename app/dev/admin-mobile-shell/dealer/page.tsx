@@ -10,7 +10,8 @@ import "../../../admin/mobile/glass.css";
 import "../../../admin/mobile/order-glass.css";
 import { MobileDealerOrderPanelView } from "@/components/admin/mobile/MobileDealerOrderPanel";
 import { MobileDealerSignalsRowsView } from "@/components/admin/mobile/MobileDealerSignalsRows";
-import { AdminMobileActionDock } from "@/components/admin/mobile/AdminMobileChrome";
+import { AdminMobileActionDock, AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
+import { AdminMobileGlassSaveStatus } from "@/components/admin/mobile/AdminMobileGlass";
 import { adminIngestFromDealerJob } from "@/lib/admin-mobile-ingest";
 
 const noop = () => undefined;
@@ -19,7 +20,18 @@ export default function AdminMobileDealerTestPage() {
   const [signals, setSignals] = useState(2);
   return (
     <div className="admin-m amx-ws px-4 pb-36 pt-4" data-section="pro">
-      <h1 className="mb-3 text-[24px] font-bold">Testa Klients</h1>
+      <div className="-mx-4 -mt-4 mb-2" data-amx-order-head>
+        <AdminMobileTopBar
+          title="Testa Klients"
+          subtitle="JTMRCREV60D032760"
+          backHref="/admin/dashboard"
+          wrapTitle
+          monoSubtitle
+          hideWorkspaceSwitch
+          trailing={<AdminMobileGlassSaveStatus saved iconOnlyWhenSaved />}
+          headerExtra={<span className="text-[13px]">Dīlera dati · 24,99 €</span>}
+        />
+      </div>
       <MobileDealerOrderPanelView
         ingest={adminIngestFromDealerJob({ status: "done", serviceEventCount: 5 }, false)}
         statusSub="šodien 11:17 · OneAuto"
@@ -59,6 +71,14 @@ export default function AdminMobileDealerTestPage() {
         }
         checks={<p className="mt-2 px-1 text-[13px]">Pārklājums: vidējs - Toyota</p>}
       />
+      {/* Tāpat kā OrderDetailWorkspace dīlera pasūtījumā telefonā: AUDITS Pielikumi sakļauti. */}
+      <details className="amx-dealer-pielikumi mt-4" data-mobile-dealer-pielikumi>
+        <summary>
+          <span className="min-w-0 flex-1">Pielikumi (AUDITS)</span>
+          <span className="amx-dealer-pielikumi-sub">faili, AUDITS sūtīšana</span>
+        </summary>
+        <section className="p-4 text-[13px]">Pielikumu bloks (testa vietturis)</section>
+      </details>
       <AdminMobileActionDock
         glass
         actions={[

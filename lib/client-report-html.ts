@@ -1932,11 +1932,14 @@ export function buildCsddAvotuZoneHtml(
     : "";
   const prevWarnings = filterCsddInspectionWarnings(form.prevInspectionWarnings);
   // Tas pats kā admin: viena apskate nav divreiz, secība jaunākā augšā.
-  const taDisplay = resolveCsddInspectionDisplay(prevBlock, form.technicalInspectionHistory ?? [], form.prevInspectionDate);
+  const taDisplay = resolveCsddInspectionDisplay(prevBlock, form.technicalInspectionHistory ?? [], form.prevInspectionDate, {
+    mileageHistory: form.mileageHistory,
+    nextInspectionDateIso: form.nextInspectionDate,
+  });
   const hasPrevBlock = taDisplay.showPrevBlock;
   const prevInspectionHtml =
     hasPrevBlock || prevWarnings.length > 0
-      ? `<div class="pdf-csdd-ta-section"><p class="pdf-subhead">${escapeHtml(CSDD_PREVIOUS_INSPECTION_TITLE)}</p>${buildPreviousInspectionBlockHtml(prevBlock ?? emptyCsddPreviousInspectionBlock(), prevInspectionDateDisplay, prevWarnings)}</div>`
+      ? `<div class="pdf-csdd-ta-section"><p class="pdf-subhead">${escapeHtml(CSDD_PREVIOUS_INSPECTION_TITLE)}</p>${buildPreviousInspectionBlockHtml(prevBlock ?? emptyCsddPreviousInspectionBlock(), prevInspectionDateDisplay, prevWarnings, taDisplay)}</div>`
       : "";
 
   const taRows = taDisplay.historyRows;
