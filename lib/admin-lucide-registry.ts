@@ -104,7 +104,7 @@ export const SUBHEADING_LUCIDE = {
   ltabCertificate: FileText,
 } as const;
 
-/** Servisa darbu ikonas (`lib/service-work-icon.ts` ID sinhronizēti ar `lib/section-icons.ts`). */
+/** Servisa darbu ikonas (sinhronizēti ar `lib/section-icons.ts`). */
 export const SERVICE_WORK_LUCIDE = {
   oilDrop: Droplet,
   brakeDisc: Disc,

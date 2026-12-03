@@ -13,7 +13,6 @@ const FILES = [
   "lib/admin-rich-comment-fonts.ts",
   "lib/autodna-api.ts",
   "lib/outvin-history-probe.ts",
-  "lib/history-reports-compare.ts",
 ].filter((f) => !/\.test\.|fixture/.test(f));
 
 const SPACED_LONG_DASH = / [–—] /;
