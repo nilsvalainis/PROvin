@@ -57,10 +57,6 @@ import {
   type OutvinVehicleInfo,
 } from "@/lib/outvin-dealer-types";
 import { applyOneautoToAutoRecords, emptyOneautoIngest } from "@/lib/oneauto-to-auto-records";
-import {
-  appendPhotosToAutoRecordsGroup,
-  syncAutoRecordsPhotoGroupsAndFlat,
-} from "@/lib/auto-records-photo-types";
 import { AdminOutvinDealerReportFields } from "@/components/admin/AdminOutvinDealerReportFields";
 import { parseOutvinVehicleInfoFromAutoRecordsText } from "@/lib/auto-records-vehicle-info-parse";
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
@@ -517,7 +513,6 @@ export function AdminAutoRecordsSourceBlock({
             orderVin={orderVin}
             sessionId={sessionId}
             regionBlocked={oneautoRegionBlocked}
-            photosEnabled={photosPersistenceEnabled && Boolean(onAutoRecordsPhotoGroupsStructuralCommit)}
             editable={!readOnly && !disabled}
             hasMappedData={
               (value.serviceWorks ?? []).some(autoRecordsServiceWorkRowHasData) ||
@@ -533,19 +528,6 @@ export function AdminAutoRecordsSourceBlock({
               // Nepārtulkotās rindas pārtulko automātiskais mēģinājums (useEffect augstāk).
               onChange(applied);
             }}
-            onImagesFetched={
-              onAutoRecordsPhotoGroupsStructuralCommit
-                ? (photoIds, groupTitle) => {
-                    const merged = appendPhotosToAutoRecordsGroup(
-                      value.photoGroups ?? [],
-                      photoIds,
-                      groupTitle,
-                    );
-                    const synced = syncAutoRecordsPhotoGroupsAndFlat(merged);
-                    onAutoRecordsPhotoGroupsStructuralCommit(synced.photoGroups);
-                  }
-                : undefined
-            }
           />
           {oneautoSchedule ? <AdminOneautoServiceSchedulePanel schedule={oneautoSchedule} /> : null}
           <AdminSpeckrCompactBar

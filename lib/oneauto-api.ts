@@ -6,7 +6,6 @@ import {
   buildOneautoDisplay,
   formatOneautoCostEur,
   oneautoChargedCostCents,
-  oneautoPayloadIsApiUnavailable,
   oneautoPayloadIsPending,
   oneautoResultIsNoData,
   type OneautoProductId,
@@ -15,7 +14,6 @@ import { oneautoChargedCostEventDrafts } from "@/lib/oneauto-cost-events";
 import type { OneautoProductResult } from "@/lib/oneauto-block";
 import {
   buildOneautoProductResult,
-  classifyOneautoError,
   oneautoResponseLogSummary,
 } from "@/lib/oneauto-product-result";
 import {
@@ -25,20 +23,6 @@ import {
 } from "@/lib/oneauto-vin-fallback";
 import { decodeVinLocal, mergeVinDecodeWithVpic } from "@/lib/vin-scan/vin-decode";
 import { parseNhtsaDecode } from "@/lib/vin-scan/parse";
-import {
-  ONEAUTO_IMAGE_FROM_ID_PATH,
-  ONEAUTO_IMAGE_SEARCH_BY_VIN_PATH,
-  formatOneautoImageCostEur,
-  oneautoImageFetchCostCents,
-  parseOneautoImageFromIdUrl,
-  parseOneautoImageSearchPayload,
-} from "@/lib/oneauto-images";
-import {
-  AUTO_RECORDS_PHOTO_MAX_BYTES,
-  makeAutoRecordsPhotoId,
-  writeAutoRecordsPhotoJpeg,
-} from "@/lib/admin-auto-records-photo-store";
-import { jpegFromAdminPhotoUpload } from "@/lib/admin-photo-normalize";
 import { decodeDealerResponseBytes } from "@/lib/dealer-text-repair";
 import { oneautoServiceSchedulePayloadIsEmpty } from "@/lib/oneauto-service-schedule";
 
@@ -56,10 +40,6 @@ export function getOneautoApiConfig(): OneautoApiConfig | null {
   if (!apiKey) return null;
   const baseUrl = (process.env.ONEAUTO_API_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/$/, "");
   return { apiKey, baseUrl };
-}
-
-function classifyError(status: number, bodyText: string): string {
-  return classifyOneautoError(status, bodyText);
 }
 
 function logOneautoProduct(vin: string, product: string, status: number, payload: unknown): void {
@@ -327,117 +307,4 @@ export async function fetchOneautoVinPath(
   const config = getOneautoApiConfig();
   if (!config) throw new Error("missing_oneauto_credentials");
   return fetchWithPoll(config, path, vin);
-}
-
-async function downloadImageToJpeg(url: string): Promise<Buffer | null> {
-  const res = await fetch(url, { method: "GET", cache: "no-store", redirect: "follow" });
-  if (!res.ok) return null;
-  const ab = await res.arrayBuffer();
-  const normalized = await jpegFromAdminPhotoUpload(Buffer.from(ab), AUTO_RECORDS_PHOTO_MAX_BYTES);
-  return normalized.ok ? normalized.jpeg : null;
-}
-
-export type OneautoVehicleImagesResult = {
-  vin: string;
-  photoIds: string[];
-  views: string[];
-  label: string;
-  costEur: string;
-  costCents: number;
-  error?: string;
-};
-
-/** Image Search by VIN + Image from ID → saglabā JPEG oficiālā dīlera foto veikalā. */
-export async function fetchAndStoreOneautoVehicleImages(opts: {
-  vin: string;
-  sessionId: string;
-}): Promise<OneautoVehicleImagesResult> {
-  const config = getOneautoApiConfig();
-  if (!config) throw new Error("missing_oneauto_credentials");
-
-  const search = await fetchOneautoQuery(config, ONEAUTO_IMAGE_SEARCH_BY_VIN_PATH, {
-    vehicle_identification_number: opts.vin,
-  });
-  if (!search.ok) {
-    const errText =
-      search.payload && typeof search.payload === "object"
-        ? JSON.stringify(search.payload).slice(0, 400)
-        : "";
-    if (oneautoPayloadIsApiUnavailable(search.payload, errText)) {
-      return {
-        vin: opts.vin,
-        photoIds: [],
-        views: [],
-        label: "",
-        costEur: formatOneautoImageCostEur(0),
-        costCents: oneautoImageFetchCostCents(0),
-        error: "api_unavailable",
-      };
-    }
-    return {
-      vin: opts.vin,
-      photoIds: [],
-      views: [],
-      label: "",
-      costEur: formatOneautoImageCostEur(0),
-      costCents: oneautoImageFetchCostCents(0),
-      error: classifyError(search.status, errText),
-    };
-  }
-
-  const match = parseOneautoImageSearchPayload(search.payload);
-  if (!match) {
-    return {
-      vin: opts.vin,
-      photoIds: [],
-      views: [],
-      label: "",
-      costEur: formatOneautoImageCostEur(0),
-      costCents: oneautoImageFetchCostCents(0),
-      error: "no_images",
-    };
-  }
-
-  const colourHint = match.colourHints[0]?.trim() ?? "";
-  const photoIds: string[] = [];
-  const views: string[] = [];
-
-  for (const row of match.views) {
-    const query: Record<string, string> = { image_id: row.imageId };
-    if (colourHint) query.generic_colour_desc = colourHint;
-    const imgRes = await fetchOneautoQuery(config, ONEAUTO_IMAGE_FROM_ID_PATH, query);
-    let imageUrl = parseOneautoImageFromIdUrl(imgRes.payload);
-    if (!imageUrl && colourHint) {
-      const retry = await fetchOneautoQuery(config, ONEAUTO_IMAGE_FROM_ID_PATH, {
-        image_id: row.imageId,
-      });
-      imageUrl = parseOneautoImageFromIdUrl(retry.payload);
-    }
-    if (!imageUrl) continue;
-    const jpeg = await downloadImageToJpeg(imageUrl);
-    if (!jpeg) continue;
-    const photoId = makeAutoRecordsPhotoId();
-    await writeAutoRecordsPhotoJpeg(opts.sessionId, photoId, jpeg);
-    photoIds.push(photoId);
-    views.push(row.view);
-  }
-
-  const labelParts = [
-    match.manufacturer,
-    match.modelRange,
-    match.manufacturedYear ? String(match.manufacturedYear) : "",
-  ]
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  await recordOneautoSpendSafe(oneautoImageFetchCostCents(photoIds.length), true);
-  return {
-    vin: opts.vin,
-    photoIds,
-    views,
-    label: labelParts.join(" ").slice(0, 80),
-    costEur: formatOneautoImageCostEur(photoIds.length),
-    costCents: oneautoImageFetchCostCents(photoIds.length),
-    error: photoIds.length === 0 ? "no_images" : undefined,
-  };
 }

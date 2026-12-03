@@ -5139,6 +5139,9 @@ export function OrderDetailWorkspace({
     [],
   );
 
+  /** Datorā jebkurā cilnē, izņemot PĀRSKATS: laika josla + VIN SCAN vienā kompaktā kartītē. */
+  const compactHead = !phoneStack && payload.checkoutLine !== "provin_select" && wizardStep !== 0;
+
   const wizardProgressPct = useMemo(
     // CARFAX ir papildu (maksas) avots - tukša CARFAX cilne nesamazina aizpildījuma procentu.
     () =>
@@ -8068,6 +8071,9 @@ export function OrderDetailWorkspace({
           plate={plateBar}
           listingHref={listingBarHref}
           progressPct={wizardProgressPct}
+          // 03.12 (audita 1. punkts A): datorā citās cilnēs viena kompakta kartīte (josla + VIN SCAN), pilnā tikai PĀRSKATS.
+          compact={compactHead}
+          footer={compactHead ? vinScanCard : undefined}
           onVinCopied={() => {
             setVinBarCopyFlash(true);
             window.setTimeout(() => setVinBarCopyFlash(false), 600);
@@ -8113,7 +8119,7 @@ export function OrderDetailWorkspace({
         ) : null}
 
         {/* Datorā VIN SCAN josla redzama jebkurā cilnē (Nils 27.11: «jābūt visur»), nav sticky. */}
-        {!phoneStack && payload.checkoutLine !== "provin_select" ? (
+        {!phoneStack && !compactHead && payload.checkoutLine !== "provin_select" ? (
           <div className="amx amx-src">{vinScanCard}</div>
         ) : null}
 
@@ -8630,6 +8636,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Sagatavot atbildi"
                           busy={aiIncidentsSummaryBusy}
                           disabled={!payload.aiAllowed}
@@ -8675,6 +8682,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Sagatavot atbildi"
                           busy={aiMileageCommentBusy}
                           disabled={!payload.aiAllowed || !hasMileageDataForAi}
@@ -8767,6 +8775,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Ģenerēt analīzi"
                           busy={aiTechnicalRisksBusy}
                           disabled={!payload.aiAllowed}
@@ -8830,6 +8839,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Ģenerēt ieteikumus"
                           busy={aiInspectionBusy}
                           disabled={!payload.aiAllowed}
@@ -8878,6 +8888,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Sagatavot atbildi"
                           busy={aiSummaryBusy}
                           disabled={!payload.aiAllowed}
@@ -8916,6 +8927,7 @@ export function OrderDetailWorkspace({
                     actions={
                       <span className="inline-flex flex-wrap items-center gap-1">
                         <AdminAiGenerateWithPrefill
+                          shortLabel="AI"
                           label="Salīdzināt avotus"
                           busy={aiSourcesComparisonBusy}
                           disabled={!payload.aiAllowed || !hasSourceDataForAi}

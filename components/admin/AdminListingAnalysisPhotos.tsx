@@ -797,25 +797,35 @@ export function AdminListingAnalysisPhotos({
     </label>
   );
 
-  const renderDropZone = (groupId: string, hint: string) => (
+  const renderDropZone = (groupId: string, hint: string, inline = false) => (
     <div
       onDragEnter={(e) => onDragEnterZone(e, groupId)}
       onDragOver={onDragOverZone}
       onDragLeave={onDragLeaveZone}
       onDrop={(e) => void onDropZone(e, groupId)}
-      className={`rounded-md border border-dashed px-3 py-3 transition-colors ${
+      data-photo-dropzone={inline ? "inline" : "block"}
+      className={`rounded-md border border-dashed transition-colors ${
+        inline ? "min-w-[10rem] flex-1 px-2 py-1 max-md:min-h-[44px] max-md:py-3" : "px-3 py-3"
+      } ${
         dropActiveGroupId === groupId
           ? "border-[var(--color-provin-accent)] bg-[var(--color-provin-accent-soft)]/40"
           : "border-[var(--admin-field-border)] bg-black/[0.02] dark:bg-white/[0.02]"
       } ${disabled ? "pointer-events-none opacity-45" : ""}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {inline ? (
         <p className="text-[10px] leading-snug text-[var(--color-provin-muted)]">{hint}</p>
-        {!disabled ? renderOpenLabel(groupId, true) : null}
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[10px] leading-snug text-[var(--color-provin-muted)]">{hint}</p>
+          {!disabled ? renderOpenLabel(groupId, true) : null}
+        </div>
+      )}
       {renderFileInput(groupId)}
     </div>
   );
+
+  /** Tukšs bloks (nav grupu): viss vienā rindā - virsraksts, vilkšanas josla, pogas (wrap tikai šaurā ekrānā). */
+  const emptyInline = photoGroups.length === 0 && !disabled;
 
   return (
     <div
@@ -834,6 +844,7 @@ export function AdminListingAnalysisPhotos({
           </p>
           {headerActions}
         </div>
+        {emptyInline ? renderDropZone(defaultGroupId, "Velc attēlus šeit", true) : null}
         {!disabled ? (
           <div className="flex flex-wrap items-center gap-2">
             <AdminPhotoWatermarkToggle
@@ -850,6 +861,7 @@ export function AdminListingAnalysisPhotos({
               <FolderPlus className="h-3.5 w-3.5" aria-hidden />
               Pievienot grupu
             </button>
+            {emptyInline ? renderOpenLabel(defaultGroupId, true) : null}
             {photoCount > 0 ? (
               <button
                 type="button"
@@ -893,12 +905,6 @@ export function AdminListingAnalysisPhotos({
 
       {error ? <p className="text-[10px] text-red-600 dark:text-red-400">{error}</p> : null}
 
-      {photoGroups.length === 0 && !disabled
-        ? renderDropZone(
-            defaultGroupId,
-            "Velc attēlus šeit vai izmanto „Atvērt no datora…” - tiks izveidota pirmā grupa. Pēc tam vari pievienot virsrakstu (datums, avots).",
-          )
-        : null}
 
       {photoCount > 1 ? (
         <p className="text-[10px] text-[var(--color-provin-muted)]">

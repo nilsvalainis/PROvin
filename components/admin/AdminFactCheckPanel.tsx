@@ -54,14 +54,14 @@ export function AdminFactCheckButton({
   const main = (
     <button
       type="button"
-      className={adminProBtn("neutral")}
+      className={`${adminProBtn("neutral")} max-md:min-h-[44px]`}
       disabled={disabled || busy}
       onClick={onClick}
-      title="Pārbaudīt komentāra faktus pret pasūtījuma datiem (tekstu nemaina)"
+      title="Pārbaudīt faktus: komentāra faktus pret pasūtījuma datiem (tekstu nemaina)"
       aria-busy={busy}
     >
       {busy ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden /> : null}
-      Pārbaudīt faktus
+      Fakti
     </button>
   );
   if (!onAiClick) return main;
@@ -71,12 +71,12 @@ export function AdminFactCheckButton({
       <button
         type="button"
         data-fact-check-ai=""
-        className={adminProBtn("neutral")}
+        className={`${adminProBtn("neutral")} max-md:min-h-[44px]`}
         disabled={disabled || busy}
         onClick={onAiClick}
-        title="Otrā faktu pārbaude ar AI (Gemini Flash), tekstu nemaina"
+        title="AI pārbaude: otrā faktu pārbaude ar AI (Gemini Flash), tekstu nemaina"
       >
-        AI pārbaude
+        Pārbaude
       </button>
     </>
   );

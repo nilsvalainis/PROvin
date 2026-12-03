@@ -60,7 +60,7 @@ export function AdminAtraFreeSources({
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const on = groups.reduce((n, g) => n + g.items.filter((i) => selected.includes(i.id)).length, 0);
   return (
-    <details className="group" data-atra-free>
+    <details className="group md:open:col-span-full" data-atra-free>
       <summary className={summaryCls}>
         <Chevron />
         <span className={summaryTitle}>Bezmaksas avoti</span>
@@ -130,7 +130,7 @@ export function AdminAtraPaidSources({
   const carvertical = buildCarverticalPrecheckPurchaseUrl(vin);
   const row = "grid w-full grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-2.5 py-2 text-left";
   return (
-    <details className="group border-t border-[#e5e5ea]" data-atra-paid>
+    <details className="group border-t border-[#e5e5ea] md:border-t-0 md:open:col-span-full md:open:border-t" data-atra-paid>
       <summary className={summaryCls}>
         <Chevron />
         <span className={summaryTitle}>Maksas avoti</span>
