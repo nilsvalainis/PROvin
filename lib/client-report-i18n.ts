@@ -48,6 +48,33 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   Kopsavilkums: { en: "Summary", ru: "Заключение" },
 
   // Nobraukuma un negadījumu bloki
+  // 03.12 (maketa v4 A): nobraukuma brīdinājums, skaitļi, tabula; negadījuma summa
+  "(sludinājums)": { en: "(listing)", ru: "(объявление)" },
+  "Sludinājumā mazāks nobraukums": { en: "Lower mileage in the listing", ru: "Меньший пробег в объявлении" },
+  "Ieraksts atspoguļo dokumenta grāmatošanas brīdi vai datu ievades kļūdu, radot mākslīgu nobraukuma kritumu. Tas nav nobraukuma viltojums, tāpēc grafikā netiek attēlots.":
+    { en: "The record reflects the document booking date or a data entry error, creating an artificial mileage drop. It is not odometer tampering, so it is not shown on the chart.", ru: "Запись отражает момент оформления документа или ошибку ввода данных, из-за чего возникает искусственное падение пробега. Это не скручивание пробега, поэтому на графике не показано." },
+  "Sludinājumā pārdevēja norādītais nobraukums ir mazāks par iepriekš fiksēto. Sludinājums nav oficiāls nobraukuma fiksējums, tāpēc grafikā netiek attēlots. Klātienē pārbaudiet faktisko odometra rādījumu.":
+    { en: "The mileage stated by the seller in the listing is lower than previously recorded. A listing is not an official mileage record, so it is not shown on the chart. Check the actual odometer reading in person.", ru: "Пробег, указанный продавцом в объявлении, меньше ранее зафиксированного. Объявление не является официальной фиксацией пробега, поэтому на графике не показано. Проверьте фактические показания одометра на месте." },
+  "Daļa rādījumu avotā bija norādīti jūdzēs. Tie pārrēķināti uz kilometriem (1 jūdze = 1,609 km), tāpēc tabulā un grafikā viss ir kilometros.":
+    { en: "Some readings were given in miles in the source. They have been converted to kilometres (1 mile = 1.609 km), so the table and chart show kilometres only.", ru: "Часть показаний в источнике была указана в милях. Они пересчитаны в километры (1 миля = 1,609 км), поэтому в таблице и на графике всё в километрах." },
+  "* Datums aptuvens - CSDD rādījums bez datuma, pielīdzināts sludinājuma pirmās publicēšanas mēnesim. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
+    { en: "* Approximate date - CSDD reading without a date, matched to the month the listing was first published. This point is not shown on the chart and is not used to detect drops.", ru: "* Дата приблизительная - показание CSDD без даты, приравнено к месяцу первой публикации объявления. На графике эта точка не показана и при расчёте падений не используется." },
+  "* CSDD rādījums bez datuma, datums nav zināms. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
+    { en: "* CSDD reading without a date, the date is unknown. This point is not shown on the chart and is not used to detect drops.", ru: "* Показание CSDD без даты, дата неизвестна. На графике эта точка не показана и при расчёте падений не используется." },
+  "Nobraukuma kritums - iespējama odometra korekcija": { en: "Mileage drop - possible odometer rollback", ru: "Падение пробега - возможная корректировка одометра" },
+  "Klātienē pārbaudiet odometru un servisa dokumentus.": { en: "Check the odometer and service documents in person.", ru: "Проверьте одометр и сервисные документы на месте." },
+  "Pirmais rādījums": { en: "First reading", ru: "Первое показание" },
+  "Pēdējais rādījums": { en: "Latest reading", ru: "Последнее показание" },
+  "Vidēji gadā": { en: "Average per year", ru: "В среднем за год" },
+  "pēc ticamajiem rādījumiem": { en: "based on reliable readings", ru: "по достоверным показаниям" },
+  "Rādījumi": { en: "Readings", ru: "Показания" },
+  "Starpība": { en: "Change", ru: "Разница" },
+  "ievades kļūda": { en: "entry error", ru: "ошибка ввода" },
+  "nobraukuma kritums": { en: "mileage drop", ru: "падение пробега" },
+  "nav iekļauts grafikā": { en: "not shown on the chart", ru: "не показано на графике" },
+  "Starpība - pret iepriekšējo ticamo rādījumu.": { en: "Change - compared with the previous reliable reading.", ru: "Разница - по сравнению с предыдущим достоверным показанием." },
+  "Pārsvītrots - acīmredzama ievades kļūda, grafikā netiek ņemta vērā.": { en: "Struck through - an obvious entry error, not used in the chart.", ru: "Зачёркнуто - очевидная ошибка ввода, на графике не учитывается." },
+  "Bojājuma summa": { en: "Damage amount", ru: "Сумма ущерба" },
   "NOBRAUKUMA VĒSTURE": { en: "ODOMETER HISTORY", ru: "ИСТОРИЯ ПРОБЕГА" },
   "NOBRAUKUMA VĒSTURES KOMENTĀRS": { en: "ODOMETER HISTORY NOTES", ru: "КОММЕНТАРИЙ К ИСТОРИИ ПРОБЕГА" },
   "BOJĀJUMU VĒSTURES KOPSAVILKUMS": {
@@ -546,6 +573,32 @@ function staticKeyPattern(lv: string): RegExp {
 
 /** Vācu statiskais apvalks. Katram STATIC_TRANSLATIONS atslēgas vārdam jābūt ierakstam. */
 export const CLIENT_REPORT_DE: Record<string, string> = {
+  "(sludinājums)": "(Inserat)",
+  "Sludinājumā mazāks nobraukums": "Niedrigerer Kilometerstand im Inserat",
+  "Ieraksts atspoguļo dokumenta grāmatošanas brīdi vai datu ievades kļūdu, radot mākslīgu nobraukuma kritumu. Tas nav nobraukuma viltojums, tāpēc grafikā netiek attēlots.":
+    "Der Eintrag gibt den Buchungszeitpunkt des Dokuments oder einen Eingabefehler wieder und erzeugt einen scheinbaren Rückgang des Kilometerstands. Es handelt sich nicht um eine Tachomanipulation, daher wird er im Diagramm nicht gezeigt.",
+  "Sludinājumā pārdevēja norādītais nobraukums ir mazāks par iepriekš fiksēto. Sludinājums nav oficiāls nobraukuma fiksējums, tāpēc grafikā netiek attēlots. Klātienē pārbaudiet faktisko odometra rādījumu.":
+    "Der vom Verkäufer im Inserat angegebene Kilometerstand ist niedriger als der zuvor erfasste. Ein Inserat ist keine offizielle Erfassung, daher wird er im Diagramm nicht gezeigt. Prüfen Sie den tatsächlichen Kilometerstand vor Ort.",
+  "Daļa rādījumu avotā bija norādīti jūdzēs. Tie pārrēķināti uz kilometriem (1 jūdze = 1,609 km), tāpēc tabulā un grafikā viss ir kilometros.":
+    "Einige Ablesungen waren in der Quelle in Meilen angegeben. Sie wurden in Kilometer umgerechnet (1 Meile = 1,609 km), daher zeigen Tabelle und Diagramm nur Kilometer.",
+  "* Datums aptuvens - CSDD rādījums bez datuma, pielīdzināts sludinājuma pirmās publicēšanas mēnesim. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
+    "* Datum ungefähr - CSDD-Ablesung ohne Datum, dem Monat der Erstveröffentlichung des Inserats zugeordnet. Dieser Punkt wird im Diagramm nicht gezeigt und bei der Rückgangsprüfung nicht verwendet.",
+  "* CSDD rādījums bez datuma, datums nav zināms. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
+    "* CSDD-Ablesung ohne Datum, das Datum ist unbekannt. Dieser Punkt wird im Diagramm nicht gezeigt und bei der Rückgangsprüfung nicht verwendet.",
+  "Nobraukuma kritums - iespējama odometra korekcija": "Rückgang des Kilometerstands - mögliche Tachomanipulation",
+  "Klātienē pārbaudiet odometru un servisa dokumentus.": "Prüfen Sie den Kilometerzähler und die Servicedokumente vor Ort.",
+  "Pirmais rādījums": "Erste Ablesung",
+  "Pēdējais rādījums": "Letzte Ablesung",
+  "Vidēji gadā": "Durchschnitt pro Jahr",
+  "pēc ticamajiem rādījumiem": "aus zuverlässigen Ablesungen",
+  "Rādījumi": "Ablesungen",
+  "Starpība": "Differenz",
+  "ievades kļūda": "Eingabefehler",
+  "nobraukuma kritums": "Rückgang des Kilometerstands",
+  "nav iekļauts grafikā": "nicht im Diagramm",
+  "Starpība - pret iepriekšējo ticamo rādījumu.": "Differenz - gegenüber der vorherigen zuverlässigen Ablesung.",
+  "Pārsvītrots - acīmredzama ievades kļūda, grafikā netiek ņemta vērā.": "Durchgestrichen - offensichtlicher Eingabefehler, im Diagramm nicht berücksichtigt.",
+  "Bojājuma summa": "Schadensbetrag",
   "TRANSPORTLĪDZEKĻA AUDITS": "FAHRZEUGHISTORIE-AUDIT",
   "Business Datu atskaite": "Business Datenbericht",
   "Datu atskaite": "Datenbericht",

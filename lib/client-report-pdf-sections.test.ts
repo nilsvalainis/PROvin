@@ -1865,7 +1865,8 @@ describe("unified PDF sections single block", () => {
     expect(html).toContain("pdf-incident-card__body");
     expect(html).toContain("pdf-inc-amount");
     expect(html).toContain("pdf-dmg-sil");
-    expect(html).toContain("pdf-incident-chips");
+    // 03.12 (maketa v4 A): zonas/detaļas/grupas teksta rindās, nevis čipos.
+    expect(html).toContain("pdf-incident-dmg__val");
     expect(html).toContain("pdf-incident-dmg__lab");
     expect(html).toContain(">Zonas<");
     expect(html).toContain(">Detaļas<");
@@ -1905,7 +1906,8 @@ Bojājumu zona
     const vis = mergePdfVisibility({ unifiedIncidents: true });
     const html = buildUnifiedIncidentsTableHtml(p, vis);
     expect(html).toContain("pdf-dmg-sil");
-    expect(html).toContain("pdf-incident-chips");
+    // 03.12 (maketa v4 A): zonas/detaļas/grupas teksta rindās, nevis čipos.
+    expect(html).toContain("pdf-incident-dmg__val");
     expect(html).toContain(">Zonas<");
     expect(html).toContain(">Grupas<");
     expect(html).not.toContain(">Detaļas<");
@@ -3172,7 +3174,7 @@ describe("PDF v4 client report", () => {
     expect(html).toContain("pdf-cmt-p");
     expect(html).toMatch(/\.pdf-cmt-p \+ \.pdf-cmt-p\{[\s\S]*margin-top:var\(--pdf-gap-block\)/);
     expect(html).toContain(".pdf-src-zone--csdd .pdf-v1-kv-pair .pdf-v1-kv td:first-child{width:52%");
-    expect(html).toContain(".pdf-incident-card__car .pdf-dmg-sil{width:84px;}");
+    expect(html).toContain(".pdf-incident-card__car .pdf-dmg-sil{width:50px;}");
     // 03.12 (Nils): kartītēm nav kreisās malas krāsu joslu.
     expect(html).not.toContain("border-left:3px solid #F87171");
     expect(html).toContain("120 000");
