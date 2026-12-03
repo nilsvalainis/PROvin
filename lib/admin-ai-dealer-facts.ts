@@ -5,6 +5,7 @@
  * un teksts varētu atsaukties uz konkrētu ierakstu. Tikai deterministiska izvilkšana:
  * nekādu secinājumu, EUR vai intervālu matemātikas.
  */
+import { tagToyotaLexusServiceOilRowsForBlock, type ToyotaOilBlockLike } from "@/lib/toyota-lexus-service-oil";
 import { dropFutureDatedRows } from "@/lib/future-date-guard";
 import type { OneautoBlockState } from "@/lib/oneauto-block";
 import { oneautoDisplayToServiceWorks, oneautoWorksNeedLvTranslation } from "@/lib/oneauto-dealer";
@@ -65,7 +66,14 @@ export type DealerFact = {
 /** Draftos OneAuto `display.serviceTimeline` parasti ir tukšs; dati ir auto_records. */
 export type DealerFactsAutoRecords = {
   serviceWorks?: AutoRecordsServiceWorkRow[] | null;
-  oneautoIngest?: { serviceTimelineOriginal?: OneautoServiceEvent[] | null } | null;
+  oneautoIngest?: {
+    serviceTimelineOriginal?: OneautoServiceEvent[] | null;
+    lastFetchedVin?: string | null;
+    results?: unknown;
+  } | null;
+  /** Auto dati Toyota/Lexus «Mazā/Lielā apkope» = eļļas maiņa noteikumam (03.12). */
+  outvinReport?: ToyotaOilBlockLike["outvinReport"];
+  oilChangeIntervalNotes?: string | null;
 };
 
 export type DealerFactsSource = {
@@ -235,17 +243,20 @@ function resolveDealerFactsSource(
  * Vecais OneAuto display - pēdējais ceļš.
  */
 export function dealerServiceWorksFromSources(source: DealerFactsSource): AutoRecordsServiceWorkRow[] {
+  const tag = (rows: AutoRecordsServiceWorkRow[]) => tagToyotaLexusServiceOilRowsForBlock(rows, source.autoRecords);
   const works = (source.autoRecords?.serviceWorks ?? []).filter(autoRecordsServiceWorkRowHasData);
-  if (works.length > 0) return works;
+  if (works.length > 0) return tag(works);
   const original = filledOneautoServiceEvents(source.autoRecords?.oneautoIngest?.serviceTimelineOriginal);
   if (original.length > 0) {
-    return oneautoDisplayToServiceWorks({
-      equipment: [],
-      powertrain: [],
-      serviceTimeline: original,
-    });
+    return tag(
+      oneautoDisplayToServiceWorks({
+        equipment: [],
+        powertrain: [],
+        serviceTimeline: original,
+      }),
+    );
   }
-  return oneautoDisplayToServiceWorks(source.oneauto?.display);
+  return tag(oneautoDisplayToServiceWorks(source.oneauto?.display));
 }
 
 function factFromServiceWork(
