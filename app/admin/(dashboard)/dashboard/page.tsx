@@ -250,7 +250,7 @@ export default async function AdminOrdersPage({
         key={st}
         href={archFilter === st ? "/admin/dashboard" : `/admin/dashboard?arh=${st}`}
         aria-pressed={archFilter === st}
-        className={`admin-nav-link inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[12px] transition ${
+        className={`admin-nav-link inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[12px] transition ${
           archFilter === st ? "bg-[#1d1d1f] font-semibold text-white" : st === "chose_refund" ? "bg-[#fdecec] text-[#c62828]" : "bg-[#e9e9ee] text-[#3a3a3c]"
         }`}
       >
@@ -272,7 +272,7 @@ export default async function AdminOrdersPage({
             : `Rāda tikai pasūtījumus virs 10 € (${orders.length} no ${allOrders.length}). Slēpti: ${hiddenByAmount}. Klikšķis: rādīt visus.`
         }
         aria-pressed={!showAll}
-        className={`admin-nav-link inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[12px] transition ${
+        className={`admin-nav-link inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[12px] transition ${
           showAll ? "bg-[#e9e9ee] text-[#8e8e93]" : "bg-[#e9e9ee] font-semibold text-[#3a3a3c]"
         }`}
       >
@@ -294,13 +294,14 @@ export default async function AdminOrdersPage({
     p.set("limit", String(ordersQuery.limit + ordersQuery.pageSize));
     return `/admin/dashboard?${p.toString()}`;
   })();
-  const toolbarEnd = (
+  /** 03.12: rīkjosla 2 rindās - 1. filtri + plaša meklēšana, 2. skaitītāji (kreisi) un darbības (labi). */
+  const toolbarInfo = (
     <>
-      {archChips}
       {amountChip}
-      <AdminCreateManualOrderButton compact />
+      {archChips}
     </>
   );
+  const toolbarActionsEnd = <AdminCreateManualOrderButton compact />;
 
   return (
     <div className="w-full max-w-none">
@@ -356,12 +357,13 @@ export default async function AdminOrdersPage({
             reviewQueueOrders={reviewQueueOrders}
             showUnpaidViewSwitch
             doneOrder={ordersQuery.sort === "oldest" ? "asc" : "desc"}
-            toolbarEnd={
+            toolbarSearch={<AdminOrdersSearchBar />}
+            toolbarInfo={toolbarInfo}
+            toolbarActions={
               <>
                 <AdminClientLinkButton />
                 <AdminBusinessLinkButton />
-                <AdminOrdersSearchBar />
-                {toolbarEnd}
+                {toolbarActionsEnd}
               </>
             }
           />
@@ -390,7 +392,8 @@ export default async function AdminOrdersPage({
           <div className="flex items-center gap-1.5">
             <AdminClientLinkButton />
             <AdminBusinessLinkButton />
-            {toolbarEnd}
+            {toolbarInfo}
+            {toolbarActionsEnd}
           </div>
         </div>
       )}
