@@ -1945,7 +1945,21 @@ export function mergeVendorHistoryTimeline(
     const row = { ...norm, includeInPdf: vendorTimelineRowDefaultInPdf(norm.description) };
     if (!carVerticalTimelineRowHasData(row)) continue;
     const key = `${row.date}|${row.description.replace(/\s+/g, " ").trim().toLowerCase()}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      // 03.12: atkārtota PDF ielase papildina esošajai rindai vietu / detaļas (operatora izvēli «PDF» nemaina).
+      const idx = out.findIndex(
+        (r) => `${r.date}|${r.description.replace(/\s+/g, " ").trim().toLowerCase()}` === key,
+      );
+      const cur = idx >= 0 ? out[idx] : undefined;
+      if (cur && ((!cur.location && row.location) || (!cur.details && row.details))) {
+        out[idx] = {
+          ...cur,
+          ...(!cur.location && row.location ? { location: row.location } : {}),
+          ...(!cur.details && row.details ? { details: row.details } : {}),
+        };
+      }
+      continue;
+    }
     seen.add(key);
     out.push(row);
   }
@@ -2003,7 +2017,33 @@ export function vendorAvotuBlockToPlainText(b: VendorAvotuBlockState | null | un
       const listingNote = isVendorTimelineListingRecord(r.description)
         ? `\t[${VENDOR_TIMELINE_LISTING_AI_NOTE}]`
         : "";
-      lines.push(`${[r.date, r.country, r.description].join("\t")}${listingNote}`);
+      // 03.12: km, vieta (apskates stacija / serviss) un pārējie notikuma lauki - lai AI nesaka «vieta nav norādīta».
+      const extra = [
+        r.odometer?.trim() ? `${r.odometer.trim()} km` : "",
+        r.location?.trim() ? `Vieta: ${r.location.trim()}` : "",
+        r.details?.trim() ? r.details.trim() : "",
+      ].filter(Boolean);
+      lines.push(`${[r.date, r.country, r.description, ...extra].join("\t")}${listingNote}`);
+    }
+  }
+  const damageDetails = (safe.damageDetails ?? []).filter(
+    (r) => (r.date ?? "").trim() || (r.lossAmount ?? "").trim() || (r.damagedSides ?? "").trim() || (r.damageGroups ?? "").trim(),
+  );
+  if (damageDetails.length > 0) {
+    // 03.12: bojājumu zonas / detaļu grupas līdz šim AI kontekstā negāja (tikai PDF grafikā).
+    lines.push("Bojājumu detaļas (datums · valsts · summa · zonas · detaļu grupas)");
+    for (const r of damageDetails) {
+      lines.push(
+        [
+          (r.date ?? "").trim(),
+          (r.country ?? "").trim(),
+          (r.lossAmount ?? "").trim(),
+          (r.damagedSides ?? "").trim() ? `Zonas: ${(r.damagedSides ?? "").trim()}` : "",
+          (r.damageGroups ?? "").trim() ? `Detaļu grupas: ${(r.damageGroups ?? "").trim()}` : "",
+        ]
+          .filter(Boolean)
+          .join("\t"),
+      );
     }
   }
   const checklistTxt = formatSourcePdfChecklistForPdf(safe.pdfChecklist);

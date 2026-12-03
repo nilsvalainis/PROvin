@@ -27,6 +27,7 @@ import { asvBlockToPlainText, type AsvBlockState } from "@/lib/asv-report";
 import { autoRecordsServiceWorkRowsToPlainText } from "@/lib/auto-records-service-works";
 import { oneautoDisplayToServiceWorks } from "@/lib/oneauto-dealer";
 import { appendAiContextRawSection } from "@/lib/admin-ai-context-raw";
+import { parseDamageDetailsForVendorTitle } from "@/lib/vendor-damage-hydrate";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 
 /** Avotu bloki ar „Komentāri” lauku (bez sludinājuma analīzes). */
@@ -94,6 +95,27 @@ export function isAiSourceCommentBlockKey(v: string): v is AiSourceCommentBlockK
   return (AI_SOURCE_COMMENT_BLOCK_KEYS as string[]).includes(v);
 }
 
+/**
+ * 03.12: AutoDNA / CarVertical bloks AI kontekstam ar bojājumu zonām / detaļu grupām. Ja saglabātajā blokā tās
+ * nav (AutoDNA ielase tās līdz šim nesaglabāja - klienta PDF tās atvasina no RAW renderēšanas brīdī), atvasina
+ * no ieliktā PDF teksta tāpat kā PDF.
+ */
+export function vendorBlockWithDamageDetailsForAi(
+  key: "autodna" | "carvertical",
+  block: VendorAvotuBlockState,
+): VendorAvotuBlockState {
+  if ((block.damageDetails ?? []).some((d) => d.damagedSides.trim() || d.damageGroups.trim())) return block;
+  const raw = (block.aiContextRaw ?? "").trim();
+  if (!raw) return block;
+  let parsed: ReturnType<typeof parseDamageDetailsForVendorTitle> = [];
+  try {
+    parsed = parseDamageDetailsForVendorTitle(key === "autodna" ? "AutoDNA" : "CarVertical", raw);
+  } catch {
+    parsed = [];
+  }
+  return parsed.length > 0 ? { ...block, damageDetails: parsed } : block;
+}
+
 export function sourceBlockPlainTextExcludingComments(
   blockKey: AiSourceCommentBlockKey,
   sourceBlocks: WorkspaceSourceBlocks,
@@ -106,7 +128,10 @@ export function sourceBlockPlainTextExcludingComments(
       return appendAiContextRawSection(base, blocks.csdd.aiContextRaw);
     case "autodna":
     case "carvertical":
-      base = vendorAvotuBlockToPlainText({ ...blocks[blockKey], comments: "" }).trim();
+      base = vendorAvotuBlockToPlainText({
+        ...vendorBlockWithDamageDetailsForAi(blockKey, blocks[blockKey]),
+        comments: "",
+      }).trim();
       return appendAiContextRawSection(base, blocks[blockKey].aiContextRaw);
     case "carfax":
       // Strukturētā atskaite (ātrā pārbaude, bojājumu zonas, īpašnieki, vēsture) - AI komentāram viss.

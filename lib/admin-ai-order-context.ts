@@ -32,7 +32,10 @@ import { asvBlockToPlainText } from "@/lib/asv-report";
 import { OFFICIAL_DEALER_SECTION_TITLE } from "@/lib/oneauto-dealer";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { appendAiContextRawSection } from "@/lib/admin-ai-context-raw";
-import { buildPreviouslyGeneratedSourceCommentsContext } from "@/lib/admin-source-comment-blocks";
+import {
+  buildPreviouslyGeneratedSourceCommentsContext,
+  vendorBlockWithDamageDetailsForAi,
+} from "@/lib/admin-source-comment-blocks";
 import {
   ADMIN_INCIDENTS_SUMMARY_LABEL,
   ADMIN_MILEAGE_HISTORY_COMMENT_LABEL,
@@ -287,8 +290,11 @@ export function buildAiOrderContextText(input: AiOrderContextInput): string {
 
   const sourceSections: { key: keyof WorkspaceSourceBlocks; text: string; label?: string }[] = [
     { key: "csdd", text: csddFormToPlainText(blocks.csdd) },
-    { key: "autodna", text: vendorAvotuBlockToPlainText(blocks.autodna) },
-    { key: "carvertical", text: vendorAvotuBlockToPlainText(blocks.carvertical) },
+    { key: "autodna", text: vendorAvotuBlockToPlainText(vendorBlockWithDamageDetailsForAi("autodna", blocks.autodna)) },
+    {
+      key: "carvertical",
+      text: vendorAvotuBlockToPlainText(vendorBlockWithDamageDetailsForAi("carvertical", blocks.carvertical)),
+    },
     {
       key: "carfax",
       text: carfaxBlockToPlainText(blocks.carfax),

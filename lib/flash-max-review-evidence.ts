@@ -18,20 +18,27 @@ import {
   type AiSourceCommentBlockKey,
 } from "@/lib/admin-source-comment-blocks";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
+import { compactVendorPdfTextForAi } from "@/lib/vendor-pdf-text-compact";
 
-/** Avotu daļas griesti (rakstzīmes). */
-export const FLASH_MAX_REVIEW_SOURCES_MAX_CHARS = 40_000;
+/**
+ * Avotu daļas griesti (rakstzīmes). 03.12: 40k -> 56k, jo AutoDNA / CarVertical PDF teksts (pēc šablona
+ * izmešanas) netika līdz notikumu datiem («Atrašanās vieta Jelgava» bija 5 242. zīmē, griesti 5 000).
+ */
+export const FLASH_MAX_REVIEW_SOURCES_MAX_CHARS = 56_000;
 /** Citu lauku komentāru griesti. */
 export const FLASH_MAX_REVIEW_OTHER_COMMENTS_MAX_CHARS = 10_000;
+
+/** Avoti, kuru AI kontekstā ir vendor PDF teksts - no tā izmet šablonu (galvenes, noteikumus, skaidrojumus). */
+const VENDOR_PDF_TEXT_KEYS = new Set<AiSourceCommentBlockKey>(["autodna", "carvertical", "carfax", "citi_avoti"]);
 
 /** Secība = prioritāte (ja griesti beidzas, pēdējie tiek apgriezti pirmie). */
 const SOURCE_ORDER: Array<{ key: AiSourceCommentBlockKey; max: number }> = [
   { key: "csdd", max: 5_000 },
   { key: "auto_records", max: 8_000 },
   { key: "oneauto", max: 6_000 },
-  { key: "carvertical", max: 5_000 },
-  { key: "autodna", max: 5_000 },
-  { key: "carfax", max: 5_000 },
+  { key: "carvertical", max: 14_000 },
+  { key: "autodna", max: 9_000 },
+  { key: "carfax", max: 6_000 },
   { key: "cc_vin", max: 3_000 },
   { key: "asv", max: 3_000 },
   { key: "tirgus", max: 3_000 },
@@ -84,6 +91,7 @@ export function buildFlashMaxReviewSourceEvidence(sourceBlocks: WorkspaceSourceB
     } catch {
       text = "";
     }
+    if (VENDOR_PDF_TEXT_KEYS.has(key)) text = compactVendorPdfTextForAi(text);
     if (text.trim()) add(aiSourceBlockLabel(key), text, max);
   }
   return parts.join("\n\n");
