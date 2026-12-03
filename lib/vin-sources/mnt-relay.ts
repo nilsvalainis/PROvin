@@ -193,7 +193,8 @@ function relayReason(status: number, body: MntRelayResponse | null): string {
 export async function fetchMntRelay(
   vin: string,
   regMark = "",
-  opts: { env?: NodeJS.ProcessEnv; timeoutMs?: number } = {},
+  /** noCache: relejs (`relay/provin-mnt`) lasa mnt.ee no jauna, nevis atdod 24 h keša atbildi. */
+  opts: { env?: NodeJS.ProcessEnv; timeoutMs?: number; noCache?: boolean } = {},
 ): Promise<MntRelayOutcome> {
   const env = opts.env ?? process.env;
   const url = env.MNT_RELAY_URL?.trim() ?? "";
@@ -210,7 +211,7 @@ export async function fetchMntRelay(
         accept: "application/json",
         authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ vin, regMark: regMark || undefined }),
+      body: JSON.stringify({ vin, regMark: regMark || undefined, ...(opts.noCache ? { nocache: true } : {}) }),
       signal: ctrl.signal,
       cache: "no-store",
     });

@@ -8,6 +8,7 @@ import {
   sortVinRegistryTimeline,
   type VinRegistryBlockState,
 } from "@/lib/admin-source-blocks";
+import { withVinRegistryAutoFingerprint } from "@/lib/vin-sources/registry-block-refresh";
 import { capitalizeRegistryEvent } from "@/lib/vin-sources/translate-lv";
 import type { VinSourceFetchResult } from "@/lib/vin-sources/types";
 
@@ -37,7 +38,8 @@ export function vinSourceResultToBlock(result: VinSourceFetchResult): VinRegistr
     })),
   );
 
-  return repairVinRegistryBlock({
+  // 03.12: nospiedumi - vēlāk «Pārskenēt» atšķir operatora labotos laukus no automātikas ierakstītajiem.
+  return withVinRegistryAutoFingerprint(repairVinRegistryBlock({
     ...empty,
     mileage: mileage.length > 0 ? mileage : empty.mileage,
     incidents: incidents.length > 0 ? incidents : empty.incidents,
@@ -50,5 +52,5 @@ export function vinSourceResultToBlock(result: VinSourceFetchResult): VinRegistr
     aiContextRaw: "",
     fetchedAt: result.fetchedAt,
     fetchMessage: result.message,
-  });
+  }));
 }

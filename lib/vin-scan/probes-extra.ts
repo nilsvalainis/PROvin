@@ -471,7 +471,7 @@ export async function probeStatVin(ctx: VinScanContext): Promise<VinScanIndicato
 async function fromRelayOrBrowser(id: Exclude<VinSourceRelayId, "kfz_at">, ctx: VinScanContext): Promise<VinScanIndicator> {
   const lane = fromBrowser(id, ctx);
   if (!vinSourceRelayConfigured()) return lane;
-  const got = await fetchVinSourceViaRelay(id, ctx.vin);
+  const got = await fetchVinSourceViaRelay(id, ctx.vin, { noCache: ctx.noCache === true });
   if (got.ok) {
     const parsed = vinScanParseFromVinSource(id, ctx.vin, got, lane.openUrl ?? "");
     if (parsed) return done(id, ctx, parsed);
