@@ -111,7 +111,7 @@ function isOfficialDealerBlock(blockKey: AiSourceCommentBlockKey): boolean {
 
 export async function generateSourceCommentWithAi(input: AiSourceCommentInput): Promise<string> {
   const blockLabel =
-    input.blockKey === "oneauto" ? "OFICIĀLĀ DĪLERA DATI" : aiSourceBlockLabel(input.blockKey);
+    input.blockKey === "oneauto" ? "OFICIĀLĀ DĪLERA DATI" : aiSourceBlockLabel(input.blockKey, input.sourceBlocks);
   const targetField = input.targetField ?? "comments";
   const focusDataText = sourceBlockPlainTextForAi(
     input.blockKey,

@@ -2276,10 +2276,12 @@ function buildAutoRecordsServiceWorksTableHtml(
     countryEvidence?: import("@/lib/vehicle-country-timeline").CountryTimelineEntry[];
     majorMarksForRow?: DealerServiceVisitsPdfOpts["majorMarksForRow"];
     termMake?: DealerServiceVisitsPdfOpts["termMake"];
+    termBev?: boolean;
   },
 ): string {
   const body = buildDealerServiceVisitsHtml(rows, {
     termMake: extra?.termMake,
+    termBev: extra?.termBev,
     omitSpan,
     condenseRecords: extra?.condenseRecords,
     extraMileageRows: extra?.extraMileageRows,
@@ -2470,6 +2472,7 @@ function buildAutoRecordsAvotuSubsection(
       ...(toyotaOilHintsFromBlock(b) ?? {}),
       descriptions: [...(toyotaOilHintsFromBlock(b)?.descriptions ?? []), makeModel],
     }),
+    termBev: oilBlockIsBev(b, { fuel: [bevHints?.fuel], engineCodes: [bevHints?.engineCode], models: [makeModel] }),
   });
   const summaryHtml = buildDealerVisitSummaryHtml(
     b.serviceWorks ?? [],
@@ -5451,6 +5454,20 @@ ${CLIENT_REPORT_A4_VIEWPORT_META}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <title>${escapeHtml(docTitle)}</title><style>${runningCss}${CLIENT_REPORT_SCREEN_A4_CSS}${PDF_TOP6_CSS}${izvilkums ? PDF_IZVILKUMS_CSS : ""}${inkCss}</style></head><body class="provin-report-doc">${chrome.join("\n")}${izvilkums ? buildIzvilkumsWatermarkHtml(lang) : ""}${lines.join("\n")}${reportFontGuardScript()}</body></html>`;
-  const translated = applyClientReportSweepTranslations(html, lang);
+  const translated = applyClientReportSweepTranslations(applyCarinfoMarketTitle(html, p), lang);
   return b2bInternational ? applyB2bInternationalReportChrome(translated) : translated;
+}
+
+/**
+ * 03.12 (Saab YS3, DK→LV): car.info bloks ar Dānijas (vai cita) tirgus lapu klientam nav «ZVIEDRIJAS REĢISTRI».
+ * Iekšējais bloka nosaukums paliek (pēc tā meklē avotu), mainās tikai gatavā HTML teksts (arī aria-label).
+ */
+function applyCarinfoMarketTitle(html: string, p: ClientReportPayload): string {
+  const carinfo = (p.manualVendorBlocks ?? []).find((b) => b.title === SOURCE_BLOCK_LABELS.carinfo);
+  const display = carinfo?.displayTitle?.trim();
+  if (!display) return html;
+  const from = SOURCE_BLOCK_LABELS.carinfo;
+  const to = escapeHtml(display);
+  // Vienīgais «ZVIEDRIJAS REĢISTRI» avots ir car.info bloks, tāpēc aizstāj visur (virsraksti, leģendas, 1. lapa).
+  return html.split(from).join(to);
 }

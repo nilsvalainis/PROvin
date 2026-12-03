@@ -20,6 +20,7 @@ Nila lēmums 03.12.2026 (variants A). Kods: `lib/pdf-equipment-groups.ts` (`EQUI
 | 76 | Pneimopiekare / adaptīvā šasija | tehnika |
 | 74 | Pilnpiedziņa (xDrive, 4MATIC, quattro, 4Motion) | tehnika |
 | 72 | Navigācija | multimēdija |
+| 71 | Elektriskas bīdāmās durvis | komforts |
 | 70 | Sēdekļu ventilācija / masāža / komforta sēdekļi | komforts |
 | 68 | Ādas salons | komforts |
 | 66 | Climatronic / 2-4 zonu klimata kontrole | komforts |
@@ -40,6 +41,14 @@ Nila lēmums 03.12.2026 (variants A). Kods: `lib/pdf-equipment-groups.ts` (`EQUI
    - manuāli izceltās rāda visas (līdz 12); brīvās vietas līdz 6 aizpilda automātiski;
    - izvēle glabājas melnrakstā `auto_records.equipmentHighlights` (atslēga - kods + apraksts), PDF to ņem vērā.
 6. Neviena rinda nepazūd: noņemtā izcelšana paliek savā grupā.
+
+## Toyota / Lexus OE build sheet (03.12)
+
+Rindas formātā «Kategorija. Vērtība (saīsinājumi)» (piem. «Seat heater. D&p & rr1») PDF rāda ar tīru nosaukumu angliski («Heated seats (front + 2nd row)») - `lib/oem-build-sheet-equipment.ts` (kategoriju vārdnīca + saīsinājumi, bez AI). Adminā paliek oriģināls.
+- «X. Without / W/o / None / Not equipped» - negatīvs (arī citiem zīmoliem), nekad nav svarīgajā un grupās.
+- Vērtība bez jēgas («Front seat. D&p») un ražošanas rindas - «Citi kodi» (tikai skaits).
+- Vārdnīcā zināmām kategorijām svarīgā opcija tikai skaidri norādīta: Toyota bāzes LED lukturi, joslu asistents un AVS netiek izcelti, lai vietu dabū panorāmas jumts, ACC, 360° kamera, navigācija, bīdāmās durvis, sēdekļu ventilācija.
+- Atbalsta arī formātu «vērtība kategorija» («With (all range acc) cruise control») un pielipušus pseido kodus.
 
 ## Telefonā (admin, ≤767px)
 

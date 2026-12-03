@@ -14,6 +14,7 @@ import {
   dealerForecastYearFrom,
   dealerForecastYearFromVin,
 } from "@/lib/dealer-coverage-forecast";
+import { isDealerInfoOnlyWorks, isUnspecifiedServiceWorks } from "@/lib/service-term-meanings";
 import {
   dealerKbResultOf,
   dealerKbTypesOfText,
@@ -44,6 +45,12 @@ export function dealerKbRecordYear(s: string, now = new Date()): number | null {
   return y != null && y >= 1990 && y <= now.getUTCFullYear() ? y : null;
 }
 
+/** Tiešs APKOPES ieraksts (Nils 03.12): apkopes/eļļas darbs vai «Serviss/Apkope» bez saraksta; ne PDI, ne informatīvs. */
+function isServiceRecord(types: readonly DealerKbType[], works: string): boolean {
+  if (types.includes("delivery") || isDealerInfoOnlyWorks(works)) return false;
+  return types.includes("maintenance") || isUnspecifiedServiceWorks(works);
+}
+
 function oneautoRecords(r: unknown): { recs: DealerKbRecord[]; noData: boolean } | null {
   const o = obj(r);
   if (!Object.keys(o).length) return null;
@@ -55,7 +62,12 @@ function oneautoRecords(r: unknown): { recs: DealerKbRecord[]; noData: boolean }
       const types = new Set<DealerKbType>(dealerKbTypesOfText(acts));
       if (str(ev.service_type) === "delivery") types.add("delivery");
       if (!types.size) types.add("mileage");
-      return { date: str(ev.date_of_service_event), types: [...types], hasActions: acts.trim().length > 0 };
+      return {
+        date: str(ev.date_of_service_event),
+        types: [...types],
+        hasActions: acts.trim().length > 0,
+        service: isServiceRecord([...types], acts),
+      };
     });
     return { recs, noData: recs.length === 0 };
   }
@@ -75,6 +87,7 @@ function toObservation(
   const years = recs.map((r) => dealerKbRecordYear(r.date, now)).filter((y): y is number => y != null);
   return {
     k: dealerKbVinKey(vin),
+    svc: res !== "none" && recs.some((r) => r.service === true),
     make: make ?? "?",
     year,
     res,
@@ -135,7 +148,12 @@ export function dealerKbObservationsFromDraft(draft: unknown, now = new Date()):
     if (rows.length) {
       const recs: DealerKbRecord[] = rows.map((r) => {
         const t = dealerKbTypesOfText(r.works);
-        return { date: r.date, types: t.length ? t : ["mileage"], hasActions: r.works.trim().length > 0 };
+        return {
+          date: r.date,
+          types: t.length ? t : ["mileage"],
+          hasActions: r.works.trim().length > 0,
+          service: isServiceRecord(t, r.works),
+        };
       });
       const mk = makeOf(vin);
       push(toObservation(vin, mk, yearOf(vin, mk), recs, d, now));

@@ -12,6 +12,7 @@ import { hasCaptchaSolverKey } from "@/lib/captcha-solver";
 import { applyCsddTechDataToBlock, csddTechSeedNeeded } from "@/lib/csdd-tech-data-apply";
 import { fetchCsddTechDataCounted } from "@/lib/csdd-tech-data-counted";
 import { fetchListingPriceHistory } from "@/lib/listing-price-history";
+import { isListingAutofillUrl } from "@/lib/listing-host";
 import { isMobileDePageUrl } from "@/lib/marketplace/mobile-de-guard";
 import { formatListingSnapshotForPasteField, sameListingUrl, unwrapListingHistoryLink } from "@/lib/listing-scrape";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
@@ -35,11 +36,16 @@ export type FreeSourceSeedParts = {
   carinfo?: string;
 };
 
+/** Sludinājums ielasīts, bet cenu vēstures nav (Adify / Tirgus Dati bloķēja) - vērts atkārtot fonā. */
+export const LISTING_PART_HISTORY_MISSING = "history_missing";
+
 export type FreeSourceSeedOutcome = {
   blocks: WorkspaceSourceBlocks;
   parts: FreeSourceSeedParts;
   changed: boolean;
   listingFilled: boolean;
+  /** Sludinājuma vēsture netika atrasta (serveris bloķēts) - jāatkārto fonā. */
+  listingHistoryMissing: boolean;
   /** VIN pēc CSDD (ja klients deva numurzīmi), citādi normalizētais ievadītais VIN. */
   resolvedVin: string;
 };
@@ -121,6 +127,7 @@ export async function computeFreeSourceSeed(
   ]);
 
   let listingFilled = false;
+  let listingHistoryMissing = false;
   if (doListing) {
     if (!listingPair) {
       parts.listing = "error";
@@ -147,12 +154,18 @@ export async function computeFreeSourceSeed(
         listingFilled = true;
         parts.listing = "filled";
       }
+      // Tā pati ielase kā adminā pogai «Ielasīt vēsturi» (serveris). Ja vēstures nav, sludinājuma lapas
+      // datums/odometrs nav pilna aizpildīšana - atzīmē, lai fonā atkārtotu.
+      if (isListingAutofillUrl(listingUrl) && !listingPair[0]?.found) {
+        listingHistoryMissing = true;
+        parts.listing = LISTING_PART_HISTORY_MISSING;
+      }
       const pasteText = scrape ? formatListingSnapshotForPasteField(scrape) : "";
       if (listingPasteEmpty && pasteText) {
         blocks = { ...blocks, listing_analysis: { ...blocks.listing_analysis, listingPasteRaw: pasteText } };
         listingFilled = true;
-        if (parts.listing !== "filled") parts.listing = "paste";
-      } else if (!nextTirgus && parts.listing !== "filled") {
+        if (parts.listing !== "filled" && !listingHistoryMissing) parts.listing = "paste";
+      } else if (!nextTirgus && parts.listing !== "filled" && !listingHistoryMissing) {
         parts.listing = "no_adify_data";
       }
     }
@@ -214,6 +227,7 @@ export async function computeFreeSourceSeed(
     parts,
     changed: listingFilled || csddFilled || nordic.applied.length > 0,
     listingFilled,
+    listingHistoryMissing,
     resolvedVin: nordicVin || (isValidVin(nr1) ? nr1 : ""),
   };
 }

@@ -1,3 +1,5 @@
+import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
+import { BEV_OIL_FIELD_DIRECTIVE_LV } from "@/lib/vehicle-bev";
 import { dealerServiceWorksFromSources } from "@/lib/admin-ai-dealer-facts";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
@@ -32,6 +34,8 @@ Ja min - raksti tikai: «eļļas filtra korpusa maiņa - iespējams, veikta arī
  */
 export function buildEngineOilChangeListForPrompt(sourceBlocks: WorkspaceSourceBlocks): string {
   const blocks = mergeSourceBlocksWithDefaults(sourceBlocks);
+  // Nils 03.12: elektroauto - nekāda eļļas saraksta, «eļļas maiņu nav» vai intervālu.
+  if (sourceBlocksAreBev(sourceBlocks)) return BEV_OIL_FIELD_DIRECTIVE_LV;
   const tableSeries = buildOilIntervalSeriesForBlock(blocks.auto_records);
   const tableRows = tableSeries.points.map((p) => ({
     date: p.date,
