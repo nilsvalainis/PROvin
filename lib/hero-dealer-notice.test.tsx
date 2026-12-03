@@ -86,12 +86,14 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => 
     expect(html).toContain('data-consent-error="1"');
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('role="alert"');
-    expect(html).toContain("Lai turpinātu, apstipriniet nosacījumus");
+    expect(html).toContain("Apstipriniet nosacījumus");
     expect(html).not.toContain("ķeksi");
-    // Ikona: mierīga bultiņa uz augšu teksta krāsā, bez sarkanā apļa ar izsaukuma zīmi.
+    // Ikona: kvadrāts ar ķeksīti (kartītes ikonu saime: 24 viewBox, līnija 1.9), bez sarkanā apļa.
     const errLine = /<p[^>]*data-consent-error-line[^>]*>[\s\S]*?<\/p>/.exec(html)?.[0] ?? "";
-    expect(errLine).toContain("data-consent-error-arrow");
+    expect(errLine).toContain("data-consent-error-icon");
     expect(errLine).toContain('stroke="currentColor"');
+    expect(errLine).toContain('stroke-width="1.9"');
+    expect(errLine).toMatch(/<rect[^>]*width="18"[^>]*height="18"/);
     expect(errLine).not.toMatch(/<circle|#ef4444/);
     const errId = /<p id="([^"]+)" role="alert"/.exec(html)?.[1];
     expect(errId).toBeTruthy();

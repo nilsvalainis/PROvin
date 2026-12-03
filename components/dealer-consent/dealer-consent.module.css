@@ -54,11 +54,13 @@
   border-color: #ef4444;
 }
 
+/* Kreisā mala sakrīt ar rūtiņas kreiso malu: kartītes apmale 1px + iekšējā atkāpe 12px. */
 .errLine {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding-left: 13px;
   font: 500 13px/1.4 Inter, system-ui, sans-serif;
   text-align: left;
 }
@@ -68,10 +70,15 @@
 .errLine.light {
   color: #404040;
 }
-/* Mierīga bultiņa uz augšu (uz rūtiņu), teksta krāsā - bez sarkanā apļa (Nils 03.12). */
+/* Kvadrāts ar ķeksīti - tā pati saime kā kartītes ikonas (24 viewBox, līnija 1.9, ~16px), bez sarkanā apļa (Nils 03.12). */
 .errIcon {
   flex: none;
+  width: 16px;
+  height: 16px;
   opacity: 0.85;
+}
+.errLine.dark .errIcon {
+  color: #fff;
 }
 
 .shake {
