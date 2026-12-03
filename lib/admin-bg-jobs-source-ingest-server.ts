@@ -29,6 +29,7 @@ import {
   type OneautoIngestOutcome,
   type OneautoIngestResponseBody,
 } from "@/lib/oneauto-ingest-apply";
+import { oneautoIngestProductsSummary } from "@/lib/oneauto-catalog";
 import { runOneautoManualIngest } from "@/lib/oneauto-manual-ingest";
 import { asvBlockAfterIngest, asvIngestOutcome, speckrIngestOutcome, type AsvIngestResponseBody } from "@/lib/source-ingest-outcomes";
 import { runSpeckrManualIngest } from "@/lib/speckr-manual-ingest";
@@ -72,8 +73,20 @@ export const oneautoIngestHandler: BgJobHandler = {
     const outcome = last as OneautoIngestOutcome | null;
     const errorCode = outcome ? outcome.errorCode : body.error ?? (out.status >= 300 ? "upstream_error" : null);
     const applied = Boolean(outcome?.apply);
+    // 03.12: paziņojumā - kuri produkti deva datus un kuri ne (204/206 = nav datu, bez maksas).
+    const summary = outcome?.apply ? oneautoIngestProductsSummary(input.products, outcome.ingest.results) : null;
+    let title = sourceIngestDoneTitle(ONEAUTO_INGEST_JOB_TYPE, errorCode, applied);
+    if (summary && !errorCode && summary.total > 0) {
+      title =
+        summary.withData === 0
+          ? "OneAuto: nav datu (bez maksas)"
+          : summary.withData < summary.total
+            ? `OneAuto: dati ielasīti (${summary.withData} no ${summary.total})`
+            : "OneAuto: dati ielasīti";
+    }
     return asResult({
-      title: sourceIngestDoneTitle(ONEAUTO_INGEST_JOB_TYPE, errorCode, applied),
+      title,
+      ...(summary?.text ? { detail: summary.text } : {}),
       errorCode,
       ...draftFields(w, "auto_records"),
       repeatFree: !anyOk(body.results),

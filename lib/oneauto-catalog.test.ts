@@ -192,11 +192,11 @@ describe("OneAuto katalogs", () => {
     expect(oneautoPayloadPrimaryMessage(payload)).toMatch(/no data available/i);
     expect(oneautoResultTone({ ok: false, error: "no_data", payload })).toBe("problem");
     expect(oneautoProductStatusLabel({ ok: false, error: "no_data", payload })).toBe(
-      "nav datu (nav iekasēts)",
+      "nav datu · bez maksas",
     );
     expect(
       oneautoProductStatusLabel({ ok: false, error: "no_data", payload, fallback: "vin_scan" }),
-    ).toBe("nav datu (nav iekasēts) · fallback: lokālais VIN dekodējums");
+    ).toBe("nav datu · bez maksas · fallback: lokālais VIN dekodējums");
   });
 
   it("no_data un kļūdas produktus neiekasē un neslēpj sarkanajā kopsavilkumā", () => {

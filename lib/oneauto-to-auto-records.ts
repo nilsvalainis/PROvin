@@ -271,7 +271,11 @@ const LABEL_TO_FIELD: { re: RegExp; key: keyof OutvinVehicleInfo }[] = [
   { re: /^(colou?r|paint|kr[aā]sa)/i, key: "color" },
   { re: /^(upholstery\s*code|interior\s*code|interjera\s*kods)$/i, key: "interiorCode" },
   { re: /^(upholstery|interior|interjers)/i, key: "interior" },
-  { re: /^(manufactured(\s*year)?|production|ra[zž]o[sš]anas|build\s*date)$/i, key: "productionDate" },
+  // 03.12 (Lexus NX): build sheet `manufactured_date` -> «manufactured date».
+  {
+    re: /^(manufactured(\s*(year|date))?|production(\s*date)?|ra[zž]o[sš]anas(\s*datums)?|build\s*date|date\s*of\s*manufacture)$/i,
+    key: "productionDate",
+  },
   { re: /^(first\s*reg|pirm[aā]\s*re[gģ])/i, key: "firstRegistration" },
   { re: /^(warranty)/i, key: "warrantyStartDate" },
   { re: /^(country|valsts|region)/i, key: "countryRegion" },
@@ -281,6 +285,12 @@ const POWER_BHP_RE = /^(power\s*(bhp|hp|ps)|bhp|hp|ps|zs)$/i;
 const MODEL_YEAR_RE = /^(oem\s*)?model\s*year$/i;
 const MANUFACTURER_RE = /^(manufacturer|make|marka)(\s*desc)?$/i;
 const COLOR_CODE_IN_VALUE_RE = /^(.*?)\s*\(([0-9A-Za-z][0-9A-Za-z /-]{0,20})\)\s*$/;
+
+/** «2024-08-22» / «2024-08-22T00:00:00Z» -> «22.08.2024» (kā citi datumi adminā). Citus formātus neaiztiek. */
+function isoDateToLv(raw: string): string {
+  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : raw.trim();
+}
 
 function normalizeLabel(label: string): string {
   return label.replace(/^oem[_\s-]+/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
@@ -334,6 +344,8 @@ export function oneautoPowertrainToVehicleInfo(rows: readonly OneautoKvRow[]): {
     const current = (vehicleInfo[hit.key] ?? "").trim();
     if (!current) vehicleInfo[hit.key] = value.slice(0, 500);
   }
+
+  if (vehicleInfo.productionDate) vehicleInfo.productionDate = isoDateToLv(vehicleInfo.productionDate);
 
   if (vehicleInfo.color) {
     const split = splitColourAndCode(vehicleInfo.color);
@@ -444,11 +456,26 @@ function fillEmptyNote(current: string, incoming: string): string {
   return incoming.trim().slice(0, 12000);
 }
 
+const OEM_LEFTOVERS_SECTION_RE = /OEM \(OneAuto\)\n[^\n]+(?:\n[^\n]+)*/;
+
 function appendOemLeftovers(current: string, leftovers: OneautoKvRow[]): string {
-  if (leftovers.length === 0) return current;
+  if (leftovers.length === 0) {
+    // Jaunā ielādē atlikuma nav - vecā OneAuto sadaļa (piem. opciju rindas) vairs nav patiesa.
+    if (!OEM_LEFTOVERS_SECTION_RE.test(current)) return current;
+    return current.replace(OEM_LEFTOVERS_SECTION_RE, "").replace(/\n{3,}/g, "\n\n").trim();
+  }
   const body = leftovers.map((r) => `${r.label}: ${r.value}`).join("\n");
+  const section = `OEM (OneAuto)\n${body}`;
+  // 03.12: atkārtota ielāde aizstāj iepriekšējo OneAuto sadaļu (piem. ar opciju rindām), nevis pieliek vēl vienu.
+  if (OEM_LEFTOVERS_SECTION_RE.test(current)) return current.replace(OEM_LEFTOVERS_SECTION_RE, () => section).slice(0, 12000);
   if (current.includes(body)) return current;
-  return [current.trim(), `OEM (OneAuto)\n${body}`].filter(Boolean).join("\n\n").slice(0, 12000);
+  return [current.trim(), section].filter(Boolean).join("\n\n").slice(0, 12000);
+}
+
+function equipmentIsSubsetOf(lines: OutvinEquipmentLine[], of: OutvinEquipmentLine[]): boolean {
+  const key = (l: OutvinEquipmentLine) => `${l.code.trim()}|${l.description.trim()}`.toLowerCase();
+  const set = new Set(of.map(key));
+  return lines.every((l) => set.has(key(l)));
 }
 
 export type AutoRecordsOneautoTarget = {
@@ -475,9 +502,15 @@ export function applyOneautoToAutoRecords<T extends AutoRecordsOneautoTarget>(
       aiContextRaw?: string;
     };
     vehicleOverride?: boolean;
+    /**
+     * 03.12 «Aizpildīt no ielādētā»: tikai tukšie lauki un tukša komplektācija - admina/citu avotu vērtības paliek.
+     * Svaigai ielādei (pārlūks un fona darbs) - `vehicleOverride` (API prioritāte, #1458).
+     */
+    fillEmptyOnly?: boolean;
   },
 ): T {
-  const override = input.vehicleOverride === true;
+  const fillEmptyOnly = input.fillEmptyOnly === true;
+  const override = input.vehicleOverride === true && !fillEmptyOnly;
   const report = current.outvinReport ?? emptyOutvinDealerReport();
   const mapped = oneautoPowertrainToVehicleInfo(input.display.powertrain);
   const mappedInfo = sanitizeDealerVehicleInfo(mapped.vehicleInfo);
@@ -485,26 +518,32 @@ export function applyOneautoToAutoRecords<T extends AutoRecordsOneautoTarget>(
   for (const { key } of OUTVIN_VEHICLE_INFO_ROWS) {
     const incoming = (mappedInfo[key] ?? "").trim();
     if (!incoming) continue;
+    if (fillEmptyOnly && vehicleInfo[key].trim()) continue;
     vehicleInfo[key] = mergeVehicleField(vehicleInfo[key], incoming, override);
   }
   if (!vehicleInfo.vinCode.trim() && input.ingest.lastFetchedVin.trim()) {
     vehicleInfo.vinCode = input.ingest.lastFetchedVin.trim().slice(0, 24);
   }
 
-  const incomingEquip = oneautoDisplayToEquipment(input.display);
+  const reportEquip = report.equipment.filter(outvinEquipmentLineHasData);
+  const fullIncomingEquip = oneautoDisplayToEquipment(input.display);
+  // «Aizpildīt»: komplektāciju papildina tikai, ja tā tukša vai visa nāk no OneAuto (piem. agrāk nogriezta pie 80).
+  const incomingEquip =
+    fillEmptyOnly && reportEquip.length > 0 && !equipmentIsSubsetOf(reportEquip, fullIncomingEquip) ? [] : fullIncomingEquip;
   const apiMapped =
     OUTVIN_VEHICLE_INFO_ROWS.some(({ key }) => (mappedInfo[key] ?? "").trim()) || incomingEquip.length > 0;
   const apiBase = current.outvin ?? (apiMapped ? emptyOutvinDataBundle(vehicleInfo.vinCode) : undefined);
   const nextOutvin = apiBase
     ? {
         ...apiBase,
-        vehicleInfo: overlayNonemptyVehicleInfo(apiBase.vehicleInfo, mappedInfo),
+        vehicleInfo: fillEmptyOnly
+          ? overlayNonemptyVehicleInfo(mappedInfo as OutvinVehicleInfo, apiBase.vehicleInfo)
+          : overlayNonemptyVehicleInfo(apiBase.vehicleInfo, mappedInfo),
         ...(incomingEquip.length > 0 ? { equipment: incomingEquip } : {}),
       }
     : undefined;
 
-  const equipment =
-    incomingEquip.length > 0 ? incomingEquip : report.equipment.filter(outvinEquipmentLineHasData);
+  const equipment = incomingEquip.length > 0 ? incomingEquip : reportEquip;
 
   let serviceWorks = dropFutureDatedRows(current.serviceWorks ?? []);
   for (const row of dropFutureDatedRows(oneautoDisplayToServiceWorks(input.display))) {
