@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   DEALER_CONSENT_TEXT,
   dealerConsentStripeMetadata,
+  dealerConsentErrorText,
   dealerConsentText,
+  guardDealerConsent,
   isDealerConsentGiven,
 } from "@/lib/dealer-data-consent";
+import { vi } from "vitest";
 
 const NOW = new Date("2026-12-02T10:00:00Z");
 
@@ -22,5 +25,37 @@ describe("dīlera piekrišana", () => {
     expect(dealerConsentText("lv")).toContain("Ja neatradīsim nevienu ierakstu - atgriezīsim naudu");
     expect(dealerConsentText("xx")).toBe(DEALER_CONSENT_TEXT.lv);
     for (const t of Object.values(DEALER_CONSENT_TEXT)) expect(t).not.toMatch(/[—–]/);
+  });
+});
+
+describe("dīlera piekrišanas vārti pirms apmaksas (Nils 03.12)", () => {
+  it("klikšķis bez ķekša: checkout NEsauc, rāda kļūdu", () => {
+    const checkout = vi.fn();
+    const showError = vi.fn();
+    expect(guardDealerConsent({ required: true, checked: false, onMissing: showError, proceed: checkout })).toBe(false);
+    expect(checkout).not.toHaveBeenCalled();
+    expect(showError).toHaveBeenCalledTimes(1);
+  });
+
+  it("ar ķeksi: checkout sauc, kļūdu nerāda", () => {
+    const checkout = vi.fn();
+    const showError = vi.fn();
+    expect(guardDealerConsent({ required: true, checked: true, onMissing: showError, proceed: checkout })).toBe(true);
+    expect(checkout).toHaveBeenCalledTimes(1);
+    expect(showError).not.toHaveBeenCalled();
+  });
+
+  it("citām paketēm ķeksis nav vajadzīgs", () => {
+    const checkout = vi.fn();
+    guardDealerConsent({ required: false, checked: false, onMissing: () => undefined, proceed: checkout });
+    expect(checkout).toHaveBeenCalledTimes(1);
+  });
+
+  it("kļūdas rinda visās valodās", () => {
+    expect(dealerConsentErrorText("lv")).toBe("Lai turpinātu, atzīmējiet ķeksi");
+    expect(dealerConsentErrorText("en")).toBe("Please tick the box to continue");
+    expect(dealerConsentErrorText("de")).toBe("Bitte setzen Sie das Häkchen, um fortzufahren");
+    expect(dealerConsentErrorText("ru")).toBe("Отметьте галочку, чтобы продолжить");
+    expect(dealerConsentErrorText(undefined)).toBe("Lai turpinātu, atzīmējiet ķeksi");
   });
 });
