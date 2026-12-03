@@ -383,6 +383,23 @@ export function formatDealerGapValue(gap: DealerVisitGap, lang: ClientReportLang
   return parts.join(", ");
 }
 
+const SHORT_DURATION_UNITS: Record<ClientReportLang, { y: string; m: string }> = {
+  lv: { y: "g.", m: "mēn." },
+  en: { y: "yr", m: "mo" },
+  ru: { y: "г.", m: "мес." },
+  de: { y: "J.", m: "Mon." },
+};
+
+/** Kartītes galvenā vērtība īsi (Nils 04.12): «6 g. 1 mēn.», «6 yr 1 mo», «6 г. 1 мес.», «6 J. 1 Mon.». */
+export function formatShortMonthsDuration(months: number, lang: ClientReportLang = "lv"): string {
+  const u = SHORT_DURATION_UNITS[lang] ?? SHORT_DURATION_UNITS.lv;
+  const total = Math.max(0, Math.round(months));
+  const y = Math.floor(total / 12);
+  const m = total % 12;
+  if (y === 0) return `${m} ${u.m}`;
+  return m === 0 ? `${y} ${u.y}` : `${y} ${u.y} ${m} ${u.m}`;
+}
+
 /** Etiķete laika joslā un kopsavilkumā („robs” ir žargons - Nils 23.11). */
 export const DEALER_GAP_LABEL = "Periods bez ierakstiem";
 /** Kartītes etiķete īsa, lai neplīst 2 rindās (Nils 27.11: garais teksts lauza kartīti). */
@@ -400,35 +417,41 @@ export function buildDealerVisitSummaryHtml(
   const t = (lv: string) => translateClientReportStatic(lv, lang);
   const none = translateClientReportNone(lang);
   const gap = summary.longestGap;
-  const gapText = gap ? formatDealerGapValue(gap, lang) : none;
+  // 04.12 (Nils): «6 gadi 1 mēnesis, 40 865 km» lauza kartīti - viena rinda īsā formā «6 g. 1 mēn. · 40 865 km»
+  // (nedaudz mazāks fonts tieši šai vērtībai, bez otrās rindas).
+  const gapText = gap
+    ? [gap.months != null ? formatShortMonthsDuration(gap.months, lang) : "", gap.km != null ? `${groupDigits(gap.km)} km` : ""]
+        .filter(Boolean)
+        .join(" · ") || none
+    : none;
   // Kampaņas: „Jā” tikai, ja dīlera ierakstos ir kampaņa. Ja nav - tas ir datu trūkums, nevis
   // apliecinājums, ka kampaņu nav bijis (Nils 22.11: nemelot „Nē”), tāpēc „Nav datu” neitrāli pelēkā (Nils 03.12: datu trūkums nav risks).
   const campaigns = summary.campaignsDone
     ? translateClientReportYesNo(true, lang)
     : translateClientReportStatic("Nav datu", lang);
-  const major =
-    summary.majorWorks.length > 0
-      ? [...new Set(summary.majorWorks.map((w) => t(w.label)))].join(", ")
-      : t("Nav fiksēts");
-  const cells: { k: string; v: string; missing?: boolean }[] = [
+  // Galvenā vērtība viena īsa rinda: pirmais mezgls, pārējie sekundārajā rindā.
+  const majorLabels = [...new Set(summary.majorWorks.map((w) => t(w.label)))];
+  const major = majorLabels[0] ?? t("Nav fiksēts");
+  const majorSub = majorLabels.slice(1).join(", ");
+  const cells: { k: string; v: string; sub?: string; missing?: boolean; compact?: boolean }[] = [
     { k: t("Vizītes"), v: String(summary.visitCount) },
     { k: t("Pirmā vizīte"), v: summary.firstDate || none },
     { k: t("Pēdējā vizīte"), v: summary.lastDate || none },
     // Odometrs no pēdējā dīlera ieraksta (arī atslēgas nolasīšanas) - reāls rādījums.
     { k: t("Pēdējais dīlera km"), v: summary.lastRecordKm || summary.lastKm || none },
-    { k: t(DEALER_LONGEST_GAP_LABEL), v: gapText },
+    { k: t(DEALER_LONGEST_GAP_LABEL), v: gapText, compact: gapText.length > 14 },
     {
       k: t("Kopš pēdējā ieraksta"),
       v: summary.monthsSinceLast != null ? `${summary.monthsSinceLast} ${t("mēn.")}` : none,
     },
     { k: t("Kampaņas veiktas"), v: campaigns, missing: !summary.campaignsDone },
-    { k: t("Lielie mezgli"), v: major },
+    { k: t("Lielie mezgli"), v: major, sub: majorSub },
   ];
   return `<div class="pdf-svc-summary" role="region" aria-label="${escapeHtml(t("Dīlera kopsavilkums"))}">
     ${cells
       .map(
         (c) =>
-          `<div class="pdf-svc-summary__cell${c.missing ? " pdf-svc-summary__cell--nodata" : ""}"><span>${escapeHtml(c.k)}</span><b>${escapeHtml(c.v)}</b></div>`,
+          `<div class="pdf-svc-summary__cell${c.missing ? " pdf-svc-summary__cell--nodata" : ""}"><span>${escapeHtml(c.k)}</span><b${c.compact ? ' class="pdf-svc-summary__v--compact"' : ""}>${escapeHtml(c.v)}</b>${c.sub ? `<i class="pdf-svc-summary__sub">${escapeHtml(c.sub)}</i>` : ""}</div>`,
       )
       .join("")}
   </div>${lastRecordNoteHtml(summary, lang)}`;

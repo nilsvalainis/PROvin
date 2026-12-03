@@ -296,7 +296,8 @@ export function buildPdfMileageHistoryChartSvg(
   );
   const km = (r: UnifiedMileageRow) => parseChartOdometerKm(r.odometer)!;
   const line = sorted.filter((r) => model.lineOrders.has(r.sourceOrder));
-  if (line.length === 0) return "";
+  // Nils 04.12: grafiks tikai ar ≥2 punktiem dažādos datumos (1 punkts = milzīgs tukšums) - tad tikai tabula.
+  if (line.length < 2 || new Set(line.map((r) => r.sortableTime)).size < 2) return "";
   const drops = sorted.filter((r) => model.dropOrders.has(r.sourceOrder));
   const errors = sorted.filter((r) => model.entryErrorOrders.has(r.sourceOrder));
   const markerSet = opts?.markerSourceOrders ?? model.activeListingOrders;
@@ -383,5 +384,5 @@ export function buildPdfMileageHistoryChartSvg(
       `<circle class="pdf-mileage-chart-marker" cx="${f(X(r.sortableTime))}" cy="${f(Y(km(r)))}" r="4.2" fill="${RED}" stroke="#fff" stroke-width="1.3"/>`,
     );
   }
-  return `<svg class="pdf-mh-chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Inter,sans-serif" role="img" aria-label="Nobraukuma līkne">${g.join("")}${p.join("")}</svg>`;
+  return `<svg class="pdf-mh-chart" data-pdf-chart-points="${line.length}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Inter,sans-serif" role="img" aria-label="Nobraukuma līkne">${g.join("")}${p.join("")}</svg>`;
 }

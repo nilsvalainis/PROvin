@@ -284,7 +284,8 @@ export function buildUnifiedMileageChartWrapHtml(
     opts?.chartExcludeSourceOrders ?? analyzeUnifiedMileageAnomalies(rows).chartExcludeSourceOrders;
   const series = chartSeriesFromRows(rows, chartExclude);
 
-  if (series.length === 0) return "";
+  // Nils 04.12: grafiks tikai ar ≥2 punktiem dažādos datumos.
+  if (series.length < 2 || series[0]!.time === series[series.length - 1]!.time) return "";
 
   const markerSet = opts?.markerSourceOrders;
   const markers =
@@ -390,7 +391,7 @@ export function buildUnifiedMileageChartWrapHtml(
     : "";
 
   const svgInner = `
-<svg class="pdf-mileage-chart-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nobraukuma līkne pēc gada">
+<svg class="pdf-mileage-chart-svg" data-pdf-chart-points="${series.length}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nobraukuma līkne pēc gada">
   <defs>
     <linearGradient id="pdfMileageBlendFade" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="${PDF_MILEAGE_CHART_LINE}" stop-opacity="0.22"/>
@@ -432,8 +433,10 @@ export function buildSourceMileageSparkHtml(
   const mine = series.filter((s) => s.sourceKeys.includes(sourceKey));
   // Nils 24.11: mini grafiks rādās arī ar 1-2 rādījumiem (1 punkts = punkts); gadu ass paliek (D37).
   if (mine.length === 0) return "";
-  // Nils 27.11 (izsoļu sadaļa): viena punkta grafiku nerāda.
-  if (mine.length < (opts?.minPoints ?? 1)) return "";
+  // Nils 27.11 (izsoļu sadaļa) un 04.12 (visas sadaļas, piem. MNT.EE ar 1 rādījumu - milzīgs tukšums):
+  // grafiks tikai ar ≥2 rādījumiem dažādos datumos; citādi avota sadaļā paliek tikai rindas.
+  if (mine.length < Math.max(2, opts?.minPoints ?? 2)) return "";
+  if (mine[0]!.time === mine[mine.length - 1]!.time) return "";
 
   const tMin = series[0]!.time;
   const tMax = series[series.length - 1]!.time;
@@ -492,7 +495,7 @@ export function buildSourceMileageSparkHtml(
         ? `<path class="pdf-src-mileage-spark-path" fill="none" stroke="${color}" d="${mineD}" />`
         : "";
   return `<div class="pdf-src-mileage-spark" data-src-spark="${sourceKey}">
-<svg class="pdf-src-mileage-spark-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nobraukuma līkne: ${escChartText(sourceKey)}">
+<svg class="pdf-src-mileage-spark-svg" data-pdf-chart-points="${mine.length}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Nobraukuma līkne: ${escChartText(sourceKey)}">
   <defs>
     <linearGradient id="${fadeId}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="${color}" stop-opacity="0.22"/>
