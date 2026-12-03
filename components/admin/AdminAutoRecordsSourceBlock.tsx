@@ -550,6 +550,7 @@ export function AdminAutoRecordsSourceBlock({
           {oneautoSchedule ? <AdminOneautoServiceSchedulePanel schedule={oneautoSchedule} /> : null}
           <AdminSpeckrCompactBar
             orderVin={orderVin}
+            sessionId={sessionId}
             snapshot={value.speckrSnapshot}
             editable={!readOnly && !disabled}
             onSnapshotChange={(next) => onChange({ ...value, speckrSnapshot: next })}
