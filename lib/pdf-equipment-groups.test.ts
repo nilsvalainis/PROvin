@@ -233,6 +233,8 @@ describe("aprīkojums - variants A un izceltās opcijas (03.12)", () => {
     expect(new Set(textColors)).toEqual(new Set(["#0F172A", "#64748B", "#94A3B8", "#475569", "#0061D2"]));
     expect(EQUIPMENT_PDF_CSS).toMatch(/\.pdf-eqx-ico\{[^}]*color:#0061D2/);
     expect(EQUIPMENT_PDF_CSS).not.toMatch(/border-left/);
+    // Šaurā ekrānā (telefons) kodus nerāda; PDF A4 / drukā kodi paliek.
+    expect(EQUIPMENT_PDF_CSS).toMatch(/@media screen and \(max-width: 520px\)\{\s*\.pdf-eqx-code\{display:none;\}/);
   });
 
   it("princips: svari pa kategorijām, unikāli, secība = svars; max 6", () => {

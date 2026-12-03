@@ -43,4 +43,4 @@ Nila lēmums 03.12.2026 (variants A). Kods: `lib/pdf-equipment-groups.ts` (`EQUI
 
 ## Telefonā (admin, ≤767px)
 
-«Komplektācija» pēc noklusējuma sakļauta vienā rindā («Komplektācija 54 · ★ 6»); sakļautā stāvoklī redzamas tikai izceltās rindas (ar zvaigznēm), pieskāriens izvērš visu tabulu. Pogas ≥44px.
+«Komplektācija» pēc noklusējuma sakļauta vienā rindā («Komplektācija 54 · ★ 6»); sakļautā stāvoklī redzamas tikai izceltās rindas (ar zvaigznēm), pieskāriens izvērš visu tabulu. Telefonā opciju kodus nerāda (tikai nosaukums + zvaigzne); datorā un PDF A4 kodi paliek. Pogas ≥44px.

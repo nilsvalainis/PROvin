@@ -178,9 +178,12 @@ describe("Volvo XC90 RAW visit kinds and Lielie darbi", () => {
     expect(classifyDealerVisitKind(VOLVO_XC90_QB_FUEL_LINE)).toBe("campaign");
     expect(classifyDealerVisitKind(VOLVO_XC90_QB_BLEED_AND_CHARGE_AIR_HOSE)).toBe("repair");
     expect(classifyDealerVisitKind(VOLVO_XC90_WARRANTY_SEAL_TIMING_BELT)).toBe("warranty");
-    expect(classifyDealerVisitKind(VOLVO_XC90_SOFTWARE_DOWNLOAD)).toBe("campaign");
-    expect(classifyDealerVisitKind(VOLVO_XC90_TOTAL_UPGRADE)).toBe("campaign");
-    expect(classifyDealerVisitKind(VOLVO_XC90_VCM_UPGRADE)).toBe("campaign");
+    // 03.12: programmatūras biļetens kā vienīgais darbs = informatīvs ieraksts, nav servisa vizīte.
+    expect(classifyDealerVisitKind(VOLVO_XC90_SOFTWARE_DOWNLOAD)).toBe("info");
+    // 03.12: programmatūras biļetens kā vienīgais darbs = informatīvs ieraksts, nav servisa vizīte.
+    expect(classifyDealerVisitKind(VOLVO_XC90_TOTAL_UPGRADE)).toBe("info");
+    // 03.12: programmatūras biļetens kā vienīgais darbs = informatīvs ieraksts, nav servisa vizīte.
+    expect(classifyDealerVisitKind(VOLVO_XC90_VCM_UPGRADE)).toBe("info");
     expect(classifyDealerVisitKind(VOLVO_XC90_SUNROOF_MECHANISM)).toBe("repair");
     expect(classifyDealerVisitKind(VOLVO_XC90_CLIMATE_DRAIN_NO_FAULT)).toBe("maintenance");
   });

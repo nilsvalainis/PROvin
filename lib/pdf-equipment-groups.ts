@@ -719,6 +719,7 @@ export const EQUIPMENT_PDF_CSS = `
 .pdf-eqx-oi{color:#64748B;}
 .pdf-eqx-more{color:#64748B;}
 @media screen and (max-width: 520px){
+  .pdf-eqx-code{display:none;}
   .pdf-eqx-sig{grid-template-columns:minmax(0,1fr);}
   .pdf-eqx-ul{columns:1;}
   .pdf-eqx-li{font-size:13px;padding:6px 0;}

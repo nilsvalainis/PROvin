@@ -228,7 +228,7 @@ export function AdminOutvinDealerReportFields({
                 <th className="w-8 px-1 py-0.5" aria-label="Svarīgākais aprīkojums PDF" title="Svarīgākais aprīkojums PDF">
                   <Star className="mx-auto h-3 w-3" strokeWidth={2} aria-hidden />
                 </th>
-                <th className="px-1.5 py-0.5 max-md:w-[64px]">Kods</th>
+                <th className="px-1.5 py-0.5 max-md:hidden">Kods</th>
                 <th className="px-1.5 py-0.5">Apraksts</th>
                 <th className="w-8 px-1.5 py-0.5">PDF</th>
               </tr>
@@ -272,7 +272,7 @@ export function AdminOutvinDealerReportFields({
                       </button>
                     ) : null}
                   </td>
-                  <td className="px-1.5 py-0.5 align-top max-md:w-[64px]">
+                  <td className="px-1.5 py-0.5 align-top max-md:hidden">
                     {readOnly ? (
                       <span className="text-[var(--color-provin-muted)]">{line.code.trim() || "-"}</span>
                     ) : (
