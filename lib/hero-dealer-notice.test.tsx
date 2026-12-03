@@ -108,6 +108,6 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => 
     const audits = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "audits" }));
     expect(audits).not.toContain("data-dealer-details");
     expect(audits).toContain("Populārākais");
-    expect(audits).toContain("Pilna vēsture");
+    expect(audits).toContain("Visi avoti, analīze un konsultācija");
   });
 });

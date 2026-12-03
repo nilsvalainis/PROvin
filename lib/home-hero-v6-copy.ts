@@ -66,7 +66,7 @@ const LV: HomeV6HeroCopy = {
   readMore: "Lasīt vairāk",
   rating: "Google",
   options: {
-    audits: { name: "PROVIN audits", sub: "Pilna vēsture" },
+    audits: { name: "PROVIN audits", sub: "Visi avoti, analīze un konsultācija" },
     mini: { name: "PROVIN MINI", sub: "Latvijas reģistri un sludinājuma analīze" },
     dealer: { name: "Dīlera dati", sub: "Servisa vēsture un nobraukums" },
   },
@@ -137,7 +137,7 @@ const EN: HomeV6HeroCopy = {
   readMore: "Read more",
   rating: "Google",
   options: {
-    audits: { name: "PROVIN audit", sub: "Full history" },
+    audits: { name: "PROVIN audit", sub: "All sources, analysis and consultation" },
     mini: { name: "PROVIN MINI", sub: "Latvian registers and listing analysis" },
     dealer: { name: "Dealer data", sub: "Service history and mileage" },
   },
@@ -208,7 +208,7 @@ const RU: HomeV6HeroCopy = {
   readMore: "Читать далее",
   rating: "Google",
   options: {
-    audits: { name: "Аудит PROVIN", sub: "Полная история" },
+    audits: { name: "Аудит PROVIN", sub: "Все источники, анализ и консультация" },
     mini: { name: "PROVIN MINI", sub: "Реестры Латвии и разбор объявления" },
     dealer: { name: "Данные дилера", sub: "Сервисная история и пробег" },
   },
@@ -279,7 +279,7 @@ const DE: HomeV6HeroCopy = {
   readMore: "Weiterlesen",
   rating: "Google",
   options: {
-    audits: { name: "PROVIN-Audit", sub: "Vollständige Historie" },
+    audits: { name: "PROVIN-Audit", sub: "Alle Quellen, Analyse und Beratung" },
     mini: { name: "PROVIN MINI", sub: "Lettische Register und Inseratsanalyse" },
     dealer: { name: "Händlerdaten", sub: "Servicehistorie und Kilometerstand" },
   },

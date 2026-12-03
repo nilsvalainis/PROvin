@@ -41,7 +41,7 @@ describe("home v6 copy", () => {
 
   it("audit row: popular badge + short sub without source count in every locale (Nils 03.12)", () => {
     expect(getHomeV6HeroCopy("lv").popularBadge).toBe("Populārākais");
-    expect(getHomeV6HeroCopy("lv").options.audits?.sub).toBe("Pilna vēsture");
+    expect(getHomeV6HeroCopy("lv").options.audits?.sub).toBe("Visi avoti, analīze un konsultācija");
     for (const locale of ["lv", "en", "ru", "de"]) {
       const c = getHomeV6HeroCopy(locale);
       expect(c.popularBadge.length).toBeGreaterThan(3);
