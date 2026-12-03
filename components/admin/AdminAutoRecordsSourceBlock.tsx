@@ -56,7 +56,12 @@ import {
   outvinVehicleInfoHasData,
   type OutvinVehicleInfo,
 } from "@/lib/outvin-dealer-types";
-import { applyOneautoToAutoRecords, emptyOneautoIngest } from "@/lib/oneauto-to-auto-records";
+import {
+  applyOneautoFetchedToAutoRecords,
+  canFillAutoRecordsFromSavedOneauto,
+  fillAutoRecordsFromSavedOneauto,
+} from "@/lib/oneauto-ingest-apply";
+import { emptyOneautoIngest } from "@/lib/oneauto-to-auto-records";
 import { AdminOutvinDealerReportFields } from "@/components/admin/AdminOutvinDealerReportFields";
 import { parseOutvinVehicleInfoFromAutoRecordsText } from "@/lib/auto-records-vehicle-info-parse";
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
@@ -273,6 +278,12 @@ export function AdminAutoRecordsSourceBlock({
   };
 
   const outvinReport = value.outvinReport ?? emptyOutvinDealerReport();
+  /** 03.12: ielādētie OneAuto dati var aizpildīt tukšus transporta laukus / komplektāciju (bez maksas). */
+  const canFillFromSavedOneauto = useMemo(
+    () => !readOnly && canFillAutoRecordsFromSavedOneauto(value),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [readOnly, value.oneautoIngest, value.outvinReport],
+  );
 
   const displayRows =
     value.serviceHistory.length > 0
@@ -519,12 +530,16 @@ export function AdminAutoRecordsSourceBlock({
               outvinDealerReportHasContent(value.outvinReport)
             }
             onIngestChange={(next) => onChange({ ...value, oneautoIngest: next })}
+            onFillFromSaved={
+              canFillFromSavedOneauto
+                ? () => {
+                    const filled = fillAutoRecordsFromSavedOneauto(value);
+                    if (filled) onChange(filled);
+                  }
+                : undefined
+            }
             onFetched={(ingest, display) => {
-              const applied = applyOneautoToAutoRecords(value, {
-                display,
-                ingest,
-                vehicleOverride: true,
-              });
+              const applied = applyOneautoFetchedToAutoRecords(value, ingest, display);
               // Nepārtulkotās rindas pārtulko automātiskais mēģinājums (useEffect augstāk).
               onChange(applied);
             }}

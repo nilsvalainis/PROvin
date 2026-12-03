@@ -16,7 +16,8 @@ import {
   oneautoProductsCostCents,
   oneautoResultIsPending,
   oneautoResultTone,
-  oneautoSelectedHaveProblem,
+  oneautoResultIsEmptyNoCharge,
+  oneautoSelectedHaveError,
   oneautoServiceHistoryIsEmpty,
   type OneautoDisplaySections,
   type OneautoProductId,
@@ -78,6 +79,8 @@ type Props = {
   hasMappedData: boolean;
   onIngestChange: (next: AutoRecordsOneautoIngest) => void;
   onFetched: (ingest: AutoRecordsOneautoIngest, display: OneautoDisplaySections) => void;
+  /** 03.12: tukšos transporta laukus un komplektāciju aizpilda no jau ielādētā (bez jauna pieprasījuma). */
+  onFillFromSaved?: () => void;
 };
 
 export function AdminOneautoIngestBar({
@@ -89,6 +92,7 @@ export function AdminOneautoIngestBar({
   hasMappedData,
   onIngestChange,
   onFetched,
+  onFillFromSaved,
 }: Props) {
   const editable = editableProp && !regionBlocked;
   const [ownBusy, setBusy] = useState(false);
@@ -119,7 +123,8 @@ export function AdminOneautoIngestBar({
   const historyEmpty = Boolean(
     historyResult && oneautoServiceHistoryIsEmpty(historyResult.payload),
   );
-  const selectedHaveProblem = oneautoSelectedHaveProblem(value.selectedProducts, value.results);
+  /** 03.12: «nav datu» (204/206) nav kļūda - sarkanais brīdinājums tikai īstām kļūdām. */
+  const selectedHaveProblem = oneautoSelectedHaveError(value.selectedProducts, value.results);
 
   const toggleProduct = (id: OneautoProductId, checked: boolean) => {
     const next = checked
@@ -216,9 +221,10 @@ export function AdminOneautoIngestBar({
         <legend className="sr-only">OneAuto produkti</legend>
         {ONEAUTO_PRODUCTS.map((p) => {
           const result = value.results[p.id];
+          const empty = Boolean(result && oneautoResultIsEmptyNoCharge(result));
           const tone = result ? oneautoResultTone(result) : null;
           const detail =
-            result && tone === "problem"
+            result && tone === "problem" && !empty
               ? [result.httpStatus ? `HTTP ${result.httpStatus}` : "", result.message ?? ""]
                   .filter(Boolean)
                   .join(" · ")
@@ -243,9 +249,9 @@ export function AdminOneautoIngestBar({
                   <span className="ml-1 text-[var(--color-provin-muted)]">- {p.hint}</span>
                 ) : null}
                 {result && tone ? (
-                  <span className={`ml-1 inline-flex items-center gap-1 ${STATUS_TEXT[tone]}`}>
+                  <span className={`ml-1 inline-flex items-center gap-1 ${empty ? "text-slate-500" : STATUS_TEXT[tone]}`}>
                     <span
-                      className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT[tone]}`}
+                      className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${empty ? "bg-slate-400" : STATUS_DOT[tone]}`}
                       aria-hidden
                     />
                     {oneautoProductStatusLabel(result)}
@@ -264,6 +270,17 @@ export function AdminOneautoIngestBar({
           Paredzamās izmaksas: {estimatedCost}
         </p>
         {error ? <p className="min-w-0 flex-1 text-[11px] text-rose-700">{error}</p> : <span className="flex-1" />}
+        {onFillFromSaved ? (
+          <button
+            type="button"
+            disabled={!editable || busy}
+            onClick={onFillFromSaved}
+            title="Bez maksas - no jau saglabātās OneAuto atbildes"
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--color-apple-text)] disabled:opacity-50 max-md:min-h-[44px]"
+          >
+            Aizpildīt no ielādētā
+          </button>
+        ) : null}
         <button
           type="button"
           disabled={!editable || busy || !effectiveVin}

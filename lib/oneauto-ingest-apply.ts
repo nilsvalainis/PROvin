@@ -11,7 +11,9 @@ import {
   oneautoDisplayHasRows,
   oneautoResultIsNoData,
   oneautoResultIsUnavailable,
+  oneautoResultTone,
   type OneautoDisplaySections,
+  type OneautoResultLike,
   type OneautoProductId,
 } from "@/lib/oneauto-catalog";
 import {
@@ -19,6 +21,7 @@ import {
   emptyOneautoIngest,
   mergeOneautoProductResults,
   type AutoRecordsOneautoIngest,
+  type AutoRecordsOneautoTarget,
 } from "@/lib/oneauto-to-auto-records";
 import type { AutoRecordsBlockState } from "@/lib/admin-source-blocks";
 
@@ -92,8 +95,57 @@ export function oneautoIngestValueForProducts(
   return { ...value, selectedProducts: [...products], vinOverride };
 }
 
+/**
+ * Svaiga ielāde -> `auto_records` lauki (transporta informācija, komplektācija, servisa vizītes, nobraukums).
+ * VIENĪGĀ vieta: to sauc gan pārlūks (`onFetched`), gan fona darbs serverī - abi ceļi nekad neatšķiras.
+ */
+export function applyOneautoFetchedToAutoRecords<T extends AutoRecordsOneautoTarget>(
+  block: T,
+  ingest: AutoRecordsOneautoIngest,
+  display: OneautoDisplaySections,
+): T {
+  return applyOneautoToAutoRecords(block, { display, ingest, vehicleOverride: true });
+}
+
 /** Serveris: ielādes rezultāts -> `auto_records` bloks (tas pats, ko dara `onFetched` pārlūkā). */
 export function applyOneautoOutcomeToBlock(block: AutoRecordsBlockState, outcome: OneautoIngestOutcome): AutoRecordsBlockState | null {
   if (!outcome.apply) return null;
-  return applyOneautoToAutoRecords(block, { display: outcome.display, ingest: outcome.ingest, vehicleOverride: true });
+  return applyOneautoFetchedToAutoRecords(block, outcome.ingest, outcome.display);
+}
+
+/** Saglabāto (jau samaksāto) OneAuto rezultātu tehniskie dati - bez servisa vēstures (tā jau ir blokā, tulkota). */
+function savedOneautoSpecDisplay(ingest: AutoRecordsOneautoIngest | null | undefined): OneautoDisplaySections | null {
+  if (!ingest) return null;
+  const payloads: Partial<Record<OneautoProductId, unknown>> = {};
+  for (const [id, r] of Object.entries(ingest.results ?? {}) as [OneautoProductId, OneautoResultLike | undefined][]) {
+    if (r && oneautoResultTone(r) === "ok" && r.payload != null) payloads[id] = r.payload;
+  }
+  if (Object.keys(payloads).length === 0) return null;
+  const display = buildOneautoDisplay(payloads);
+  return { ...display, serviceTimeline: [] };
+}
+
+/**
+ * 03.12 «Aizpildīt no ielādētā»: transporta informāciju un komplektāciju aizpilda no melnrakstā jau saglabātajiem
+ * OneAuto rezultātiem - bez jauna (maksas) pieprasījuma. Tikai tukšie lauki; `null`, ja nav ko aizpildīt.
+ */
+export function fillAutoRecordsFromSavedOneauto<T extends AutoRecordsOneautoTarget>(block: T): T | null {
+  const ingest = block.oneautoIngest;
+  const display = savedOneautoSpecDisplay(ingest);
+  if (!ingest || !display) return null;
+  const next = applyOneautoToAutoRecords(block, {
+    display,
+    ingest: { ...ingest, serviceTimelineOriginal: [] },
+    fillEmptyOnly: true,
+  });
+  const before = JSON.stringify({ r: block.outvinReport ?? null, a: block.aiContextRaw ?? "" });
+  const after = JSON.stringify({ r: next.outvinReport ?? null, a: next.aiContextRaw ?? "" });
+  return before === after ? null : next;
+}
+
+/** Vai saglabātie OneAuto rezultāti var aizpildīt kādu tukšu transporta lauku vai komplektāciju. */
+export function canFillAutoRecordsFromSavedOneauto<T extends AutoRecordsOneautoTarget>(block: T): boolean {
+  const next = fillAutoRecordsFromSavedOneauto(block);
+  if (!next) return false;
+  return JSON.stringify(next.outvinReport ?? null) !== JSON.stringify(block.outvinReport ?? null);
 }
