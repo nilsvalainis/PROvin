@@ -6,16 +6,14 @@
 import { KFZ_AT_SECTION_LABEL } from "@/lib/kfzgutachten/kfzgutachten";
 import { applyClientReportSweepTranslations } from "@/lib/client-report-dynamic-i18n";
 import {
-  activeListingBelowAnomalies,
   formatListingBelowFactLv,
   type ClassifiedOdometerAnomaly,
   type OdometerAnomalyOverride,
 } from "@/lib/odometer-anomaly-classify";
 import {
   buildPdfMileageHistoryChartSvg,
-  buildPdfMileageHistoryModel,
-  pdfMileageFirstLast,
-  type PdfMileageHistoryModel,
+  pdfMileageSummaryFacts,
+  type PdfMileageSummaryFacts,
 } from "@/lib/pdf-mileage-history";
 import type { PdfPortfolioFileInsight } from "@/lib/admin-portfolio-pdf-analysis";
 import {
@@ -1541,8 +1539,19 @@ function buildMileageHistoryTableHtml(
 }
 
 /** Augšējais brīdinājums - tikai, ja ir nobraukuma kritums (rollback). Datumi/skaitļi valodas neitrāli. */
-function buildPdfMileageDropAlertHtml(rows: UnifiedMileageDisplayRow[], drops: ClassifiedOdometerAnomaly[]): string {
+function buildPdfMileageDropAlertHtml(
+  rows: UnifiedMileageDisplayRow[],
+  dropsOnly: ClassifiedOdometerAnomaly[],
+  listingBelow: ClassifiedOdometerAnomaly[] = [],
+): string {
+  // Tās pašas rindas, kas tabulā sarkanas (viens avots patiesībai), hronoloģiski.
+  const drops = [...dropsOnly, ...listingBelow].sort((a, b) => {
+    const ta = rows.find((r) => r.sourceOrder === a.sourceOrder)?.sortableTime ?? 0;
+    const tb = rows.find((r) => r.sourceOrder === b.sourceOrder)?.sortableTime ?? 0;
+    return ta - tb;
+  });
   if (drops.length === 0) return "";
+  const title = dropsOnly.length > 0 ? "Nobraukuma kritums - iespējama odometra korekcija" : "Sludinājumā mazāks nobraukums";
   const country = (date: string, km: number, so?: number) => {
     const r =
       (so != null ? rows.find((x) => x.sourceOrder === so) : undefined) ??
@@ -1553,10 +1562,10 @@ function buildPdfMileageDropAlertHtml(rows: UnifiedMileageDisplayRow[], drops: C
     .map((d) => {
       const fromKm = escapeHtml(formatPdfOdometerDisplay(String(d.fromKm)));
       const toKm = escapeHtml(formatPdfOdometerDisplay(String(d.toKm)));
-      return `<li class="pdf-mh-alert-item"><span class="pdf-mh-alert-drop tabular">−${escapeHtml(formatPdfOdometerDisplay(String(d.dropKm)))} km</span><span class="pdf-mh-alert-path tabular">${escapeHtml(d.fromDate)} ${country(d.fromDate, d.fromKm)} <b>${fromKm} km</b> <span class="pdf-mh-alert-arrow" aria-hidden="true">→</span> ${escapeHtml(d.toDate)} ${country(d.toDate, d.toKm, d.sourceOrder)} <b>${toKm} km</b></span></li>`;
+      return `<li class="pdf-mh-alert-item"><span class="pdf-mh-alert-drop tabular">−${escapeHtml(formatPdfOdometerDisplay(String(d.dropKm)))} km</span><span class="pdf-mh-alert-path tabular">${escapeHtml(d.fromDate)} ${country(d.fromDate, d.fromKm)} <b>${fromKm} km</b> <span class="pdf-mh-alert-arrow" aria-hidden="true">→</span> ${escapeHtml(d.toDate)} ${country(d.toDate, d.toKm, d.sourceOrder)} <b>${toKm} km</b>${d.class === "listing_below" ? ` <span class="pdf-mh-alert-kind">(sludinājums)</span>` : ""}</span></li>`;
     })
     .join("");
-  return `<div class="pdf-mh-alert" role="note"><span class="pdf-mh-alert-ico" aria-hidden="true">${pdfLossAmountAlertIconHtml("red", "lg")}</span><div class="pdf-mh-alert-body"><p class="pdf-mh-alert-title">Nobraukuma kritums - iespējama odometra korekcija</p><ul class="pdf-mh-alert-list">${items}</ul><p class="pdf-mh-alert-tx">Klātienē pārbaudiet odometru un servisa dokumentus.</p></div></div>`;
+  return `<div class="pdf-mh-alert" role="note"><span class="pdf-mh-alert-ico" aria-hidden="true">${pdfLossAmountAlertIconHtml("red", "lg")}</span><div class="pdf-mh-alert-body"><p class="pdf-mh-alert-title">${escapeHtml(title)}</p><ul class="pdf-mh-alert-list">${items}</ul><p class="pdf-mh-alert-tx">Klātienē pārbaudiet odometru un servisa dokumentus.</p></div></div>`;
 }
 
 function pdfMhYear(r: UnifiedMileageRow): number | null {
@@ -1564,32 +1573,22 @@ function pdfMhYear(r: UnifiedMileageRow): number | null {
   return new Date(r.sortableTime).getUTCFullYear();
 }
 
-/** 4 skaitļi: pirmais, pēdējais, vidēji gadā, rādījumu skaits. */
-function buildPdfMileageKpisHtml(
-  mileageRows: UnifiedMileageDisplayRow[],
-  model: PdfMileageHistoryModel,
-  readingCount: number,
-): string {
-  const fl = pdfMileageFirstLast(mileageRows, model);
-  if (!fl) return "";
+/** 4 skaitļi: pirmais, pēdējais, vidēji gadā, rādījumu skaits (tie paši fakti kā 1. lapas kartītē). */
+function buildPdfMileageKpisHtml(mileageRows: UnifiedMileageDisplayRow[], facts: PdfMileageSummaryFacts): string {
+  const { first, last, avgKmPerYear: avg } = facts;
+  if (!first || !last) return "";
   const kpi = (label: string, value: string, sub: string) =>
     `<div class="pdf-mh-kpi"><p class="pdf-mh-kpi__l">${escapeHtml(label)}</p><p class="pdf-mh-kpi__v tabular">${value}</p><p class="pdf-mh-kpi__s">${sub}</p></div>`;
   const km = (r: UnifiedMileageRow) => `${escapeHtml(formatPdfOdometerDisplay(r.odometer))} km`;
   const where = (r: UnifiedMileageRow) =>
     `<span class="tabular">${escapeHtml(formatMileageRowDateLabel(r as UnifiedMileageDisplayRow))}</span> ${buildPdfCountryFlagCellHtml(r.country, "pdf-mh-kpi-flag")}`;
-  // Vidēji gadā pa grafika līniju (ticamie rādījumi, bez kritumiem un kļūdām) - tas pats, ko klients redz grafikā.
-  // `computeAverageAnnualMileage` šeit neder: tas pieskaita kritumus teorētiskajai līknei (korekcijas aplēsei).
-  const years0 = (fl.last.sortableTime - fl.first.sortableTime) / (365.25 * 24 * 3600 * 1000);
-  const avg = years0 >= 0.5 ? ((parseChartOdometerKm(fl.last.odometer) ?? 0) - (parseChartOdometerKm(fl.first.odometer) ?? 0)) / years0 : null;
   const years = mileageRows.map(pdfMhYear).filter((y): y is number => y != null);
   const span = years.length > 0 ? `${Math.min(...years)}-${Math.max(...years)}` : "";
   const parts = [
-    kpi("Pirmais rādījums", km(fl.first), where(fl.first)),
-    kpi("Pēdējais rādījums", km(fl.last), where(fl.last)),
-    avg != null && avg > 0
-      ? kpi("Vidēji gadā", `≈ ${escapeHtml(formatPdfOdometerDisplay(String(Math.round(avg / 100) * 100)))} km`, "pēc ticamajiem rādījumiem")
-      : "",
-    kpi("Rādījumi", String(readingCount), escapeHtml(span)),
+    kpi("Pirmais rādījums", km(first), where(first)),
+    kpi("Pēdējais rādījums", km(last), where(last)),
+    avg != null ? kpi("Vidēji gadā", `≈ ${escapeHtml(formatPdfOdometerDisplay(String(avg)))} km`, "pēc ticamajiem rādījumiem") : "",
+    kpi("Rādījumi", String(facts.readingCount), escapeHtml(span)),
   ].filter(Boolean);
   return `<div class="pdf-mh-kpis pdf-mh-kpis--${parts.length}">${parts.join("")}</div>`;
 }
@@ -1625,20 +1624,22 @@ export function buildUnifiedMileageTableHtml(
   if (mileageRows.length === 0) return "";
 
   // 03.12 (Nila «jā» maketam v4 A): kritumi = klasifikators (tas pats, ko rāda admin), ievades kļūdas - adapteris.
-  const model = buildPdfMileageHistoryModel(mileageRows);
+  const facts = pdfMileageSummaryFacts(mileageRows, p.odometerAnomalyOverrides ?? null);
+  const model = facts.model;
   const { staleDocumentSourceOrders, listingBelowRecordedSourceOrders } = model.analysis;
   // 24.11 (Nils A): „sludinājumā mazāk” (> 1 000 km un > 2 %) - sarkana rinda, sarkans marķieris grafikā un
   // piezīme ar abiem skaitļiem. Ja operators karogu atcēlis - kā līdz šim (dzeltena rinda, grafikā nav).
-  const activeListingBelow = activeListingBelowAnomalies(mileageRows, p.odometerAnomalyOverrides ?? null);
-  const activeListingOrders = new Set(activeListingBelow.map((a) => a.sourceOrder));
+  // 03.12: izolēts sludinājuma izlēcējs (sērija turpinās no atskaites līmeņa) ir ievades kļūda, nevis sarkans.
+  const activeListingBelow = model.activeListingBelow;
+  const activeListingOrders = model.activeListingOrders;
   const dismissedListingOrders = [...listingBelowRecordedSourceOrders].filter((so) => !activeListingOrders.has(so));
-  const warnOrders = new Set<number>([...staleDocumentSourceOrders, ...dismissedListingOrders]);
+  // Sarkans fons TIKAI rindām, kas ir brīdinājumā (drops + activeListingBelow).
   const statusOf = (r: UnifiedMileageDisplayRow): PdfMhRowStatus =>
     model.dropOrders.has(r.sourceOrder) || activeListingOrders.has(r.sourceOrder)
       ? "drop"
       : model.entryErrorOrders.has(r.sourceOrder)
         ? "err"
-        : warnOrders.has(r.sourceOrder) || r.visitOdometer
+        : model.warnOrders.has(r.sourceOrder) || dismissedListingOrders.includes(r.sourceOrder)
           ? "warn"
           : "ok";
   const diffOf = (r: UnifiedMileageDisplayRow) => model.diffBySourceOrder.get(r.sourceOrder);
@@ -1662,8 +1663,8 @@ export function buildUnifiedMileageTableHtml(
   }
   const chartSvg = buildPdfMileageHistoryChartSvg(mileageRows, model, { markerSourceOrders: activeListingOrders });
   const chartHtml = chartSvg ? `<div class="pdf-mh-chart-wrap">${chartSvg}</div>` : "";
-  const alertHtml = buildPdfMileageDropAlertHtml(mileageRows, model.drops);
-  const kpisHtml = buildPdfMileageKpisHtml(mileageRows, model, display.length);
+  const alertHtml = buildPdfMileageDropAlertHtml(mileageRows, model.drops, activeListingBelow);
+  const kpisHtml = buildPdfMileageKpisHtml(mileageRows, facts);
 
   const mid = Math.ceil(display.length / 2) || 0;
   const leftRows = display.slice(0, mid);
@@ -3895,6 +3896,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-mh-alert-drop{font-weight:700;color:#0f172a;min-width:84px;}
       .pdf-mh-alert-path b{font-weight:600;color:#0f172a;}
       .pdf-mh-alert-arrow{color:#64748b;margin:0 2px;}
+      .pdf-mh-alert-kind{color:#64748b;font-size:10px;}
       .pdf-mh-alert-flag{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;}
       .pdf-mh-alert-flag .pdf-country-code{font-size:10px;color:#64748b;}
       .pdf-mh-alert-tx{margin:4px 0 0;font-size:11px;color:#334155;line-height:1.45;}

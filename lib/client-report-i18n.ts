@@ -49,6 +49,8 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
 
   // Nobraukuma un negadījumu bloki
   // 03.12 (maketa v4 A): nobraukuma brīdinājums, skaitļi, tabula; negadījuma summa
+  "(sludinājums)": { en: "(listing)", ru: "(объявление)" },
+  "Sludinājumā mazāks nobraukums": { en: "Lower mileage in the listing", ru: "Меньший пробег в объявлении" },
   "Ieraksts atspoguļo dokumenta grāmatošanas brīdi vai datu ievades kļūdu, radot mākslīgu nobraukuma kritumu. Tas nav nobraukuma viltojums, tāpēc grafikā netiek attēlots.":
     { en: "The record reflects the document booking date or a data entry error, creating an artificial mileage drop. It is not odometer tampering, so it is not shown on the chart.", ru: "Запись отражает момент оформления документа или ошибку ввода данных, из-за чего возникает искусственное падение пробега. Это не скручивание пробега, поэтому на графике не показано." },
   "Sludinājumā pārdevēja norādītais nobraukums ir mazāks par iepriekš fiksēto. Sludinājums nav oficiāls nobraukuma fiksējums, tāpēc grafikā netiek attēlots. Klātienē pārbaudiet faktisko odometra rādījumu.":
@@ -571,6 +573,8 @@ function staticKeyPattern(lv: string): RegExp {
 
 /** Vācu statiskais apvalks. Katram STATIC_TRANSLATIONS atslēgas vārdam jābūt ierakstam. */
 export const CLIENT_REPORT_DE: Record<string, string> = {
+  "(sludinājums)": "(Inserat)",
+  "Sludinājumā mazāks nobraukums": "Niedrigerer Kilometerstand im Inserat",
   "Ieraksts atspoguļo dokumenta grāmatošanas brīdi vai datu ievades kļūdu, radot mākslīgu nobraukuma kritumu. Tas nav nobraukuma viltojums, tāpēc grafikā netiek attēlots.":
     "Der Eintrag gibt den Buchungszeitpunkt des Dokuments oder einen Eingabefehler wieder und erzeugt einen scheinbaren Rückgang des Kilometerstands. Es handelt sich nicht um eine Tachomanipulation, daher wird er im Diagramm nicht gezeigt.",
   "Sludinājumā pārdevēja norādītais nobraukums ir mazāks par iepriekš fiksēto. Sludinājums nav oficiāls nobraukuma fiksējums, tāpēc grafikā netiek attēlots. Klātienē pārbaudiet faktisko odometra rādījumu.":

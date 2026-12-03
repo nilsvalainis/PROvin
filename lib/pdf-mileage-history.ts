@@ -3,11 +3,16 @@
  * sarkans brīdinājums tikai krituma gadījumā, 4 skaitļi, viens grafiks ar gadu asi, divkolonnu tabula ar starpību.
  *
  * Šeit tikai aprēķini un grafika SVG (bez HTML čaulas) - lai tos var pārbaudīt atsevišķi.
- * Anomāliju loģika netiek mainīta: kritumi = `classifyOdometerAnomalies` klase `rollback` (tā pati, ko rāda admin),
+ * Kritumi = `classifyOdometerAnomalies` klase `rollback` ar operatora lēmumiem (tā pati, ko rāda admin),
  * ievades kļūdas = `detectPdfOdometerEntryErrors`, novecojuši dokumenti / sludinājums zem fiksētā / vizītes odometrs =
  * `analyzeUnifiedMileageAnomalies`.
  */
-import { classifyOdometerAnomalies, type ClassifiedOdometerAnomaly } from "@/lib/odometer-anomaly-classify";
+import {
+  applyOdometerAnomalyOverrides,
+  classifyOdometerAnomalies,
+  type ClassifiedOdometerAnomaly,
+  type OdometerAnomalyOverride,
+} from "@/lib/odometer-anomaly-classify";
 import { pdfOdometerEntryErrorSourceOrders } from "@/lib/pdf-odometer-entry-errors";
 import {
   analyzeUnifiedMileageAnomalies,
@@ -18,14 +23,17 @@ import {
   type UnifiedMileageRow,
 } from "@/lib/unified-mileage";
 
-export type PdfMileageRowStatus = "ok" | "drop" | "entry_error" | "excluded";
-
 export type PdfMileageHistoryModel = {
   analysis: UnifiedMileageAnomalyAnalysis;
-  /** Kritumi (rollback), hronoloģiski. */
+  /** Kritumi (rollback, operatora neatcelti), hronoloģiski. Brīdinājums augšā = tieši šie + `activeListingBelow`. */
   drops: ClassifiedOdometerAnomaly[];
   dropOrders: Set<number>;
+  /** „Sludinājumā mazāk” (operatora neatcelti, ne izolēti izlēcēji). */
+  activeListingBelow: ClassifiedOdometerAnomaly[];
+  activeListingOrders: Set<number>;
   entryErrorOrders: Set<number>;
+  /** Dzeltenīgas rindas (grafikā nav): dokumenta datums, atcelts karogs, mēneša precizitāte, vizītes odometrs. */
+  warnOrders: Set<number>;
   /** Līnijas punkti (hronoloģiski). */
   lineOrders: Set<number>;
   /** Starpība pret iepriekšējo līnijas rādījumu (km); nav - pirmajam vai ievades kļūdai. */
@@ -33,28 +41,46 @@ export type PdfMileageHistoryModel = {
 };
 
 /**
- * @param activeListingOrders aktīvās „sludinājumā mazāk” rindas (sarkans marķieris, līnijā nav)
+ * Viens avots patiesībai PDF nobraukumam (sadaļa + 1. lapas kartīte): sarkans = tikai `drops` un
+ * `activeListingBelow`, tie paši ir brīdinājumā. Operatora lēmumi (`overrides`) - kā adminā.
  */
-export function buildPdfMileageHistoryModel(rows: UnifiedMileageRow[]): PdfMileageHistoryModel {
+export function buildPdfMileageHistoryModel(
+  rows: UnifiedMileageRow[],
+  overrides?: OdometerAnomalyOverride[] | null,
+): PdfMileageHistoryModel {
   const sorted = sortMileageChronological(rows);
   const analysis = analyzeUnifiedMileageAnomalies(sorted);
   const classified = classifyOdometerAnomalies(sorted);
-  const drops = classified.filter((a) => a.class === "rollback");
+  const active = applyOdometerAnomalyOverrides(classified, overrides);
+  const activeKeys = new Set(active.map((a) => a.sourceOrder + "|" + a.class));
+  const drops = active.filter((a) => a.class === "rollback");
   const dropOrders = new Set(drops.map((a) => a.sourceOrder));
+  const activeListingBelow = active.filter((a) => a.class === "listing_below");
+  const activeListingOrders = new Set(activeListingBelow.map((a) => a.sourceOrder));
   const entryErrorOrders = pdfOdometerEntryErrorSourceOrders(sorted, classified);
-  for (const so of dropOrders) entryErrorOrders.delete(so);
+  for (const so of [...dropOrders, ...activeListingOrders]) entryErrorOrders.delete(so);
+
+  const warnOrders = new Set<number>(analysis.staleDocumentSourceOrders);
+  for (const a of classified) {
+    const dismissed = !activeKeys.has(a.sourceOrder + "|" + a.class);
+    if (a.class === "date_precision" || ((a.class === "rollback" || a.class === "listing_below") && dismissed)) {
+      warnOrders.add(a.sourceOrder);
+    }
+  }
+  for (const r of sorted) if (r.visitOdometer) warnOrders.add(r.sourceOrder);
+  for (const so of [...dropOrders, ...activeListingOrders, ...entryErrorOrders]) warnOrders.delete(so);
 
   // Līnija: izlēcēju / novecojušu dokumentu / sludinājuma pārbaudi atkārto BEZ kritumiem un ievades kļūdām - citādi
   // ticams rādījums blakus kļūdai (piem. CSDD pirms Austrijas rādījuma vai pirms «33 900») izskatās pēc izlēcēja un
   // pazūd no līnijas. Sarkanās rindas un ievades kļūdas tas nemaina.
-  const candidates = sorted.filter((r) => !dropOrders.has(r.sourceOrder) && !entryErrorOrders.has(r.sourceOrder));
+  const offLine = new Set<number>([...dropOrders, ...activeListingOrders, ...entryErrorOrders, ...warnOrders]);
+  const candidates = sorted.filter((r) => !offLine.has(r.sourceOrder));
   const lineAnalysis = analyzeUnifiedMileageAnomalies(candidates);
   const lineOrders = new Set<number>();
   for (const r of candidates) {
     if (parseChartOdometerKm(r.odometer) == null) continue;
     const so = r.sourceOrder;
-    if (lineAnalysis.chartExcludeSourceOrders.has(so) || analysis.staleDocumentSourceOrders.has(so)) continue;
-    if (analysis.listingBelowRecordedSourceOrders.has(so) || r.visitOdometer) continue;
+    if (lineAnalysis.chartExcludeSourceOrders.has(so) || analysis.listingBelowRecordedSourceOrders.has(so)) continue;
     lineOrders.add(so);
   }
 
@@ -66,18 +92,75 @@ export function buildPdfMileageHistoryModel(rows: UnifiedMileageRow[]): PdfMilea
     if (!entryErrorOrders.has(r.sourceOrder) && prevLineKm != null) diffBySourceOrder.set(r.sourceOrder, km - prevLineKm);
     if (lineOrders.has(r.sourceOrder) && !isListingMileageSource(r)) prevLineKm = km;
   }
-  return { analysis, drops, dropOrders, entryErrorOrders, lineOrders, diffBySourceOrder };
+  return {
+    analysis,
+    drops,
+    dropOrders,
+    activeListingBelow,
+    activeListingOrders,
+    entryErrorOrders,
+    warnOrders,
+    lineOrders,
+    diffBySourceOrder,
+  };
 }
 
-/** Pirmais un pēdējais ticamais rādījums (pēdējais - ne sludinājums, ja ir cits). */
+/**
+ * Pirmais un pēdējais rādījums: līnijas punkti + kritumi (kritums var būt pats jaunākais rādījums - tad tas ir
+ * «pēdējais», 26.11 baneris). Pēdējais - ne sludinājums, ja ir cits.
+ */
 export function pdfMileageFirstLast(
   rows: UnifiedMileageRow[],
-  model: Pick<PdfMileageHistoryModel, "lineOrders">,
+  model: Pick<PdfMileageHistoryModel, "lineOrders" | "dropOrders">,
 ): { first: UnifiedMileageRow; last: UnifiedMileageRow } | null {
-  const line = sortMileageChronological(rows).filter((r) => model.lineOrders.has(r.sourceOrder));
-  if (line.length === 0) return null;
-  const official = line.filter((r) => !isListingMileageSource(r));
-  return { first: line[0]!, last: (official.length > 0 ? official : line)[(official.length > 0 ? official : line).length - 1]! };
+  const pts = sortMileageChronological(rows).filter(
+    (r) => model.lineOrders.has(r.sourceOrder) || model.dropOrders.has(r.sourceOrder),
+  );
+  if (pts.length === 0) return null;
+  const official = pts.filter((r) => !isListingMileageSource(r));
+  const pick = official.length > 0 ? official : pts;
+  return { first: pts[0]!, last: pick[pick.length - 1]! };
+}
+
+/** Vidēji gadā pa grafika līniju (no pirmā līdz pēdējam ticamajam līnijas punktam); null, ja periods < 0,5 g. */
+export function pdfMileageAveragePerYear(
+  rows: UnifiedMileageRow[],
+  model: Pick<PdfMileageHistoryModel, "lineOrders">,
+): number | null {
+  const line = sortMileageChronological(rows).filter((r) => model.lineOrders.has(r.sourceOrder) && !isListingMileageSource(r));
+  if (line.length < 2) return null;
+  const first = line[0]!;
+  const last = line[line.length - 1]!;
+  const years = (last.sortableTime - first.sortableTime) / (365.25 * 24 * 3600 * 1000);
+  if (!(years >= 0.5)) return null;
+  const km = (parseChartOdometerKm(last.odometer) ?? 0) - (parseChartOdometerKm(first.odometer) ?? 0);
+  return km > 0 ? Math.round(km / years / 100) * 100 : null;
+}
+
+/** Kopsavilkums, ko lieto gan sadaļa, gan 1. lapas kartīte - lai skaitļi nekad neatšķiras. */
+export type PdfMileageSummaryFacts = {
+  model: PdfMileageHistoryModel;
+  first: UnifiedMileageRow | null;
+  last: UnifiedMileageRow | null;
+  avgKmPerYear: number | null;
+  dropCount: number;
+  readingCount: number;
+};
+
+export function pdfMileageSummaryFacts(
+  rows: UnifiedMileageRow[],
+  overrides?: OdometerAnomalyOverride[] | null,
+): PdfMileageSummaryFacts {
+  const model = buildPdfMileageHistoryModel(rows, overrides);
+  const fl = pdfMileageFirstLast(rows, model);
+  return {
+    model,
+    first: fl?.first ?? null,
+    last: fl?.last ?? null,
+    avgKmPerYear: pdfMileageAveragePerYear(rows, model),
+    dropCount: model.drops.length,
+    readingCount: rows.length,
+  };
 }
 
 /* ---------------- Grafiks ---------------- */
@@ -126,7 +209,8 @@ export function buildPdfMileageHistoryChartSvg(
   if (line.length === 0) return "";
   const drops = sorted.filter((r) => model.dropOrders.has(r.sourceOrder));
   const errors = sorted.filter((r) => model.entryErrorOrders.has(r.sourceOrder));
-  const markers = sorted.filter((r) => opts?.markerSourceOrders?.has(r.sourceOrder));
+  const markerSet = opts?.markerSourceOrders ?? model.activeListingOrders;
+  const markers = sorted.filter((r) => markerSet.has(r.sourceOrder));
 
   const domainRows = [...line, ...drops, ...markers];
   const maxKm = Math.max(...domainRows.map(km), ...model.drops.map((d) => d.fromKm));

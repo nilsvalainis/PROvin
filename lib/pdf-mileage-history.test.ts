@@ -14,6 +14,7 @@ import {
 import { applyClientReportSweepTranslations } from "@/lib/client-report-dynamic-i18n";
 import { lvResiduePayload, lvResidueSparsePayload } from "@/lib/client-report-lv-residue.fixtures";
 import { classifyOdometerAnomalies } from "@/lib/odometer-anomaly-classify";
+import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
 import { buildPdfMileageHistoryModel } from "@/lib/pdf-mileage-history";
 import { detectPdfOdometerEntryErrors } from "@/lib/pdf-odometer-entry-errors";
 import { formatPdfOdometerDisplay } from "@/lib/pdf-odometer-display";
@@ -63,8 +64,39 @@ describe("PDF nobraukuma vēsture (maketa v4 A)", () => {
     expect(mileageHtml.match(/<svg class="pdf-mh-chart"/g)?.length).toBe(1);
     expect(mileageHtml).toContain(">2017<");
     expect(mileageHtml).toContain(">2026<");
-    // Esošās piezīmes paliek
-    expect(mileageHtml).toContain("Sludinājumā (01.12.2024) norādīts 2 845 km");
+    // Sludinājuma izlēcējs 2 845 km (349 619 -> 2 845 -> 370 629) - ievades kļūda, nevis sarkans kritums.
+    const listing = rowHtml(mileageHtml, "01.12.2024");
+    expect(listing).toContain("pdf-mh-row--err");
+    expect(listing).toContain("ievades kļūda");
+    expect(listing).toContain("2 845");
+    expect(listing).not.toContain("pdf-mh-row--drop");
+    // Fakts nepazūd - neitrāla sludinājuma piezīme paliek.
+    expect(mileageHtml).toContain("Sludinājumā pārdevēja norādītais nobraukums ir mazāks par iepriekš fiksēto");
+  });
+
+  it("viens avots patiesībai: sarkanas tabulas rindas = brīdinājuma ieraksti", () => {
+    for (const p of [lvResiduePayload({ auctions: true }), residueWithEntryError()]) {
+      const { mileageHtml } = buildReportHistoryTablesHtml(p);
+      const redDates = [...mileageHtml.matchAll(/pdf-mh-row--drop"><td class="pdf-mileage-cell-date">([^<]+)</g)].map((m) => m[1]);
+      const alert = mileageHtml.slice(mileageHtml.indexOf("pdf-mh-alert-list"), mileageHtml.indexOf("pdf-mh-alert-tx"));
+      const alertTo = [...alert.matchAll(/→<\/span> ([0-9.]+) /g)].map((m) => m[1]);
+      expect(redDates.length).toBeGreaterThan(0);
+      // Tabulā mēneša precizitātes datums rādīts kā MM.GGGG - salīdzina pēc beigu daļas.
+      expect(alertTo.length).toBe(redDates.length);
+      for (const d of redDates) expect(alertTo.some((a) => a!.endsWith(d!)), d).toBe(true);
+    }
+  });
+
+  it("mēneša precizitāte: neliels kritums tajā pašā mēnesī nav korekcija (kā adminā)", () => {
+    const rows = [
+      row("10.03.2019", 50000, "CSDD", "Latvija", 1),
+      row("20.08.2020", 80000, "CSDD", "Latvija", 2),
+      { ...row("01.08.2020", 77000, "CarVertical", "Latvija", 3), datePrecision: "month" as const },
+      row("15.09.2021", 100000, "CSDD", "Latvija", 4),
+    ];
+    const m = buildPdfMileageHistoryModel(rows);
+    expect(m.dropOrders.size).toBe(0);
+    expect(classifyOdometerAnomalies(rows).some((a) => a.class === "rollback")).toBe(false);
   });
 
   it("bez krituma - nav sarkanā brīdinājuma", () => {
@@ -137,9 +169,28 @@ describe("PDF nobraukuma vēsture (maketa v4 A)", () => {
       }
       const m = buildPdfMileageHistoryModel(rows);
       for (const so of m.dropOrders) expect(m.entryErrorOrders.has(so), `${f} ${so}`).toBe(false);
-      const hasRollback = classifyOdometerAnomalies(rows).some((a) => a.class === "rollback");
-      expect(html.includes("pdf-mh-alert"), f).toBe(hasRollback);
+      const hasRed = m.drops.length + m.activeListingBelow.length > 0;
+      const mo = buildPdfMileageHistoryModel(rows, fx.odometerAnomalyOverrides);
+      expect(html.includes("pdf-mh-alert"), f).toBe(mo.drops.length + mo.activeListingBelow.length > 0);
+      expect(html.includes("pdf-mh-row--drop"), f).toBe(mo.drops.length + mo.activeListingBelow.length > 0);
+      void hasRed;
     }
+  });
+});
+
+describe("1. lapas nobraukuma kartīte = sadaļa", () => {
+  it("fikstūra ar mainīgām valstīm (LV / AT / NL): kritumu skaits, pēdējais rādījums, rādījumi", () => {
+    const p = lvResiduePayload({ auctions: true });
+    const tile = buildPdfReportSummaryTiles(p).find((t) => t.id === "mileage")!;
+    const { mileageHtml } = buildReportHistoryTablesHtml(p);
+    const drops = (mileageHtml.match(/class="pdf-mh-alert-item"/g) ?? []).length;
+    expect(drops).toBe(3);
+    expect(tile.tone).toBe("alert");
+    expect(tile.note).toContain(`${drops} nobraukuma kritumi`);
+    const last = mileageHtml.match(/Pēdējais rādījums<\/p><p class="pdf-mh-kpi__v tabular">([^<]+)</)![1]!;
+    expect(tile.value.replace(/\s/g, "")).toBe(last.replace(/\s/g, ""));
+    const readings = mileageHtml.match(/>Rādījumi<\/p><p class="pdf-mh-kpi__v tabular">(\d+)</)![1];
+    expect(String(tile.readings)).toBe(readings);
   });
 });
 

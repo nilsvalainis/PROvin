@@ -55,11 +55,9 @@ import {
   type UnifiedMileageRow,
 } from "@/lib/unified-mileage";
 import { countryLabelToIso2 } from "@/lib/country-names-lv";
+import { pdfMileageSummaryFacts } from "@/lib/pdf-mileage-history";
 import {
-  activeListingBelowAnomalies,
-  countChartMileageReadings,
   formatListingBelowShortLv,
-  hasActiveRollbackAnomaly,
   resolveLatestConfirmedMileage,
   selectNewestChartMileageRow,
   type OdometerAnomalyOverride,
@@ -242,19 +240,19 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
       tone: "neutral",
     };
   }
+  // 03.12 (PDF v4): tie paši fakti kā sadaļā «Nobraukuma vēsture» (kritumi, pēdējais rādījums, rādījumu skaits).
+  const facts = pdfMileageSummaryFacts(rows, input.odometerAnomalyOverrides);
   const newest =
-    selectNewestChartMileageRow(rows) ?? [...rows].sort((a, b) => b.sortableTime - a.sortableTime)[0]!;
+    facts.last ?? selectNewestChartMileageRow(rows) ?? [...rows].sort((a, b) => b.sortableTime - a.sortableTime)[0]!;
   const value = newest.odometer.trim()
     ? formatPdfOdometerDisplay(newest.odometer, true)
     : "Nav ierakstu";
-  const chartCount = countChartMileageReadings(rows);
-  const rollback = hasActiveRollbackAnomaly(rows, input.odometerAnomalyOverrides);
+  const chartCount = facts.readingCount;
+  const rollback = facts.dropCount > 0;
   // 24.11 (Nils A): sludinājumā mazāk nekā agrāk fiksēts - nav „bez pretrunām”, bet fakts brīdinājuma tonī.
-  const listingBelow = rollback
-    ? []
-    : activeListingBelowAnomalies(rows, input.odometerAnomalyOverrides).sort((a, b) => b.dropKm - a.dropKm);
+  const listingBelow = rollback ? [] : [...facts.model.activeListingBelow].sort((a, b) => b.dropKm - a.dropKm);
   const note = rollback
-    ? pluralLv(1, "nobraukuma kritums", "nobraukuma kritumi")
+    ? pluralLv(facts.dropCount, "nobraukuma kritums", "nobraukuma kritumi")
     : listingBelow.length > 0
       ? formatListingBelowShortLv(listingBelow[0]!.dropKm, listingBelow[0]!.toDate)
       : `${pluralLv(chartCount, "rādījums", "rādījumi")} bez pretrunām`;
