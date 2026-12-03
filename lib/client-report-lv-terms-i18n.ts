@@ -391,6 +391,7 @@ const RULES: Rule[] = [
       return `${l === "en" ? "earlier" : l === "de" ? "zuvor" : "ранее"} ${m[1]}${src}`;
     },
   },
+  { re: /^un vēl (\d+)$/u, to: (m, l) => (l === "en" ? `and ${m[1]} more` : l === "de" ? `und ${m[1]} weitere` : `и ещё ${m[1]}`) },
   {
     re: /^kritums (\d[\d\s\u00a0]*km)$/u,
     to: (m, l) => `${l === "en" ? "decrease" : l === "de" ? "Rückgang" : "снижение"} ${m[1]}`,

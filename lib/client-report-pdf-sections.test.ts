@@ -813,7 +813,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(gap).toBeTruthy();
     expect(gap!.title).toMatch(/^Aptuveni \d+ mēneši bez ierakstiem$/);
     expect(gap!.detail).toBe("");
-    expect(gap!.tone).toBe("warn");
+    expect(gap!.tone).toBe("info");
   });
 
   it("skips AutoDNA/CarVertical laikposma rindas, kam operators nav ieslēdzis PDF", () => {
@@ -1211,7 +1211,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(merged!.countryUnverified).toBeFalsy();
   });
 
-  it("highlights a long record gap as an amber warning on the timeline", () => {
+  it("long record gap is a neutral grey line (no yellow warning icon)", () => {
     const html = buildClientReportDocumentHtml({
       payload: minimalPayload({
         manualVendorBlocks: [
@@ -1242,6 +1242,31 @@ describe("Vēstures kopsavilkums", () => {
     const gapLi = html.match(/<li class="pdf-life-break pdf-life-break--gap">[\s\S]*?<\/li>/);
     expect(gapLi?.[0]).toContain("pdf-life-rail--dash");
     expect(gapLi?.[0]).not.toContain("pdf-life-break__detail");
+    expect(gapLi?.[0]).not.toContain("pdf-data-alert-ico");
+  });
+
+  it("nezināma valsts («Nezināmā») laika joslā netiek rādīta vispār", () => {
+    const html = buildClientReportDocumentHtml({
+      payload: minimalPayload({
+        manualVendorBlocks: [
+          {
+            title: SOURCE_BLOCK_LABELS.autodna,
+            mileageRows: [
+              { date: "01.01.2020", odometer: "10000", country: "Nezināmā" },
+              { date: "01.01.2021", odometer: "20000", country: "Nezināmā" },
+            ],
+            incidentRows: [],
+            comments: "",
+          },
+        ],
+      }),
+      portfolio: [],
+      pdfInsights: [],
+      dateFmt: new Intl.DateTimeFormat("lv-LV"),
+      formatBytes: () => "0 B",
+    });
+    const life = html.slice(html.indexOf('class="pdf-life-list"'));
+    expect(life.slice(0, life.indexOf("</ol>"))).not.toContain("Nezināmā");
   });
 
   it("renders a country change as a centered flag card without a Valsts maiņa label", () => {

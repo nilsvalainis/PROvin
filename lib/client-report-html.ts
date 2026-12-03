@@ -820,8 +820,10 @@ function buildPdfLifeMetaHtml(e: LifecycleEvent): string {
     : "";
   // Ārvalstu īpašnieka maiņa: valsts no paša avota ieraksta - kā CSDD kartītē, bez pelēkā karoga.
   const mutedCountry = e.kind !== "owner_change" && lifecycleCountryIsSoft(e);
-  const flag = e.country
-    ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(e.country)}</span><span>${escapeHtml(e.country)}</span>${unverifiedNote}</span>`
+  // 03.12 (Lexus): «Nezināmā» nav valsts - nerāda vispār (ne karogu, ne tekstu).
+  const countryShown = /^\s*nezin[āa]m/i.test(e.country ?? "") ? "" : e.country;
+  const flag = countryShown
+    ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(countryShown)}</span><span>${escapeHtml(countryShown)}</span>${unverifiedNote}</span>`
     : "";
   const dots = e.sources.map((s) => pdfSourceDotHtml(s)).join("");
   const srcsWrap = e.sources.length > 4 ? " pdf-life-srcs--wrap" : "";
@@ -1203,7 +1205,6 @@ function buildPdfLifeBreakHtml(e: LifecycleEvent): string {
     <span class="pdf-life-rail pdf-life-rail--dash" aria-hidden="true"></span>
     <div class="pdf-life-break__chip">
       <span class="pdf-life-break__lead">
-        <span class="pdf-data-alert-ico" aria-hidden="true">${pdfLossAmountAlertIconHtml("yellow", "lg")}</span>
         <span class="pdf-life-break__title">${escapeHtml(e.title)}</span>
       </span>
     </div>
@@ -3497,7 +3498,7 @@ ${clientReportPageChromeCss(running)}
         display:flex;flex-direction:column;align-items:center;gap:5px;
         max-width:100%;padding:2px 0;
       }
-      .pdf-life-break--gap .pdf-life-break__chip{color:#0f172a;}
+      .pdf-life-break--gap .pdf-life-break__chip{color:#64748b;}
       .pdf-life-break__lead{
         display:flex;align-items:center;justify-content:center;gap:8px;
       }
