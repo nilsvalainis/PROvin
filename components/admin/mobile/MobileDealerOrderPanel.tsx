@@ -207,7 +207,6 @@ export function MobileDealerOrderPanelView(p: MobileDealerOrderPanelViewProps) {
           <AdminDealerShadowGateRow glass gate={p.shadowGate} busy={p.shadowBusy} onRecheck={p.onShadowRecheck} />
         ) : null}
         {p.checks ?? null}
-        {p.review ? <AdminDealerReviewGlassCard review={p.review} /> : null}
       </div>
 
       <div data-mobile-dealer-step="sutit">
@@ -230,6 +229,9 @@ export function MobileDealerOrderPanelView(p: MobileDealerOrderPanelViewProps) {
         {p.notice ? <p className="amx-mut mt-2 px-1 text-[13px] [overflow-wrap:anywhere]">{p.notice}</p> : null}
 
         {p.afterActions ?? null}
+
+        {/* Atsauksmes lūgums un AUDITS iespēja - pēc sūtīšanas darbībām (kā līdz 03.12), nevis pārbaudē pirms sūtīšanas. */}
+        {p.review ? <AdminDealerReviewGlassCard review={p.review} /> : null}
       </div>
     </section>
   );
