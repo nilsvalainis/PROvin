@@ -13,11 +13,20 @@ import {
   type ClassifiedOdometerAnomaly,
   type OdometerAnomalyOverride,
 } from "@/lib/odometer-anomaly-classify";
+import {
+  computeOdometerCorrection,
+  isConfirmedOdometerDrop,
+  odometerCorrectionProvisional,
+  type ConfirmedOdometerDrop,
+  type OdometerCorrectionProvisional,
+} from "@/lib/odometer-correction-estimate";
+import { mileageRowDisplayCountry } from "@/lib/mileage-row-country";
 import { pdfOdometerEntryErrorSourceOrders } from "@/lib/pdf-odometer-entry-errors";
 import {
   analyzeUnifiedMileageAnomalies,
   isListingMileageSource,
   parseChartOdometerKm,
+  parseOdometerKm,
   sortMileageChronological,
   type UnifiedMileageAnomalyAnalysis,
   type UnifiedMileageRow,
@@ -161,6 +170,87 @@ export function pdfMileageSummaryFacts(
     dropCount: model.drops.length,
     readingCount: rows.length,
   };
+}
+
+/* ---------------- Krituma brīdinājums (maketa A, Nila «jā» 03.12) ---------------- */
+
+export type PdfMileageDropReading = { km: number; date: string; country: string };
+
+export type PdfMileageDropItem = {
+  kind: "rollback" | "listing_below";
+  sourceOrder: number;
+  /** Pierādītā korekcija (km, pozitīvs). */
+  provenKm: number;
+  from: PdfMileageDropReading;
+  to: PdfMileageDropReading;
+  /** Provizoriskā korekcija - tikai, ja posms ≥ 6 mēn. un komentāra aprēķinā ir aprēķinātā daļa. */
+  provisional: OdometerCorrectionProvisional | null;
+};
+
+/**
+ * Brīdinājuma ieraksti = `model.drops` + `model.activeListingBelow` (tās pašas sarkanās rindas). Kritumam, kuram
+ * komentāra korekcijas aprēķins (`computeOdometerCorrection`, > 20 000 km) atrod to pašu rādījumu pēc krituma, ņem
+ * tā skaitļus (augstākais rādījums pirms krituma, pierādāmā un aprēķinātā daļa) - lai PDF un komentārs sakrīt.
+ * Kārtība: lielākais kritums pirmais (maketa saraksts).
+ */
+export function buildPdfMileageDropItems(
+  displayRows: UnifiedMileageRow[],
+  model: Pick<PdfMileageHistoryModel, "drops" | "activeListingBelow">,
+  opts?: {
+    /**
+     * Savāktās (neapvienotās) rindas - tās pašas, ko saņem komentāra faktu lapa. Nav - `displayRows`.
+     * Korekciju rēķina bez operatora lēmumiem, tieši kā faktu lapa (`buildCanonicalFacts`); atcelts kritums te
+     * tāpat nav, jo `model.drops` jau ir pēc lēmumiem.
+     */
+    collectedRows?: UnifiedMileageRow[];
+    /**
+     * Faktu lapas apstiprinātie kritumi (`odometerCorrectionConfirmedDropsFromBlocks`) - tas pats `isConfirmedDrop`
+     * filtrs kā komentāra korekcijai. `null`/nav - bez filtra (vecs maksājums, testi).
+     */
+    confirmedDrops?: readonly ConfirmedOdometerDrop[] | null;
+  },
+): PdfMileageDropItem[] {
+  if (model.drops.length + model.activeListingBelow.length === 0) return [];
+  const rows = sortMileageChronological(displayRows);
+  const countryOf = (date: string, km: number, so?: number) => {
+    const r =
+      (so != null ? rows.find((x) => x.sourceOrder === so && parseOdometerKm(x.odometer) === km) : undefined) ??
+      rows.find((x) => x.date === date && parseOdometerKm(x.odometer) === km);
+    return r ? mileageRowDisplayCountry(r) : "";
+  };
+  const confirmed = opts?.confirmedDrops;
+  const correction =
+    model.drops.length > 0
+      ? computeOdometerCorrection(opts?.collectedRows ?? displayRows, {
+          ...(confirmed ? { isConfirmedDrop: isConfirmedOdometerDrop(confirmed) } : {}),
+        })
+      : null;
+  const items: PdfMileageDropItem[] = [];
+  for (const d of model.drops) {
+    const c =
+      correction && correction.firstAfter.km === d.toKm && correction.firstAfter.date === d.toDate ? correction : null;
+    const fromKm = c ? c.high.km : d.fromKm;
+    const fromDate = c ? c.high.date : d.fromDate;
+    items.push({
+      kind: "rollback",
+      sourceOrder: d.sourceOrder,
+      provenKm: c ? c.provableKm : d.dropKm,
+      from: { km: fromKm, date: fromDate, country: countryOf(fromDate, fromKm) },
+      to: { km: d.toKm, date: d.toDate, country: countryOf(d.toDate, d.toKm, d.sourceOrder) },
+      provisional: c ? odometerCorrectionProvisional(c) : null,
+    });
+  }
+  for (const d of model.activeListingBelow) {
+    items.push({
+      kind: "listing_below",
+      sourceOrder: d.sourceOrder,
+      provenKm: d.dropKm,
+      from: { km: d.fromKm, date: d.fromDate, country: countryOf(d.fromDate, d.fromKm) },
+      to: { km: d.toKm, date: d.toDate, country: countryOf(d.toDate, d.toKm, d.sourceOrder) },
+      provisional: null,
+    });
+  }
+  return items.sort((a, b) => b.provenKm - a.provenKm);
 }
 
 /* ---------------- Grafiks ---------------- */
