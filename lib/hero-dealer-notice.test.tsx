@@ -89,12 +89,25 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => 
     );
     expect(blocked).not.toContain("data-dealer-consent");
   });
-  it("D1 kartīte (Nils 02.12): divas satura rindas LV, bez avotu nosaukumiem un bez «24 h»", () => {
+  it("1. risinājums «Vienādas rindas» (Nils 03.12): dīlera saturs tikai pēc izvēles, zem kartītēm", () => {
     const html = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "dealer" }));
-    expect(html).toContain('data-dealer-card="d1"');
-    expect(html).toContain("Servisa apmeklējumi ar nobraukumu");
-    expect(html).toContain("Reģistrētās eļļas maiņas, remonti, atsaukumi");
-    const card = html.slice(html.indexOf('data-dealer-card="d1"'), html.indexOf("</button>", html.indexOf('data-dealer-card="d1"')));
-    expect(card).not.toMatch(/AutoDNA|CarVertical|CARFAX|24 h/);
+    const rows = html.match(/data-row="r1"/g) ?? [];
+    expect(rows).toHaveLength(2);
+    const dealerRowStart = html.indexOf('data-id="dealer"');
+    const dealerRow = html.slice(dealerRowStart, html.indexOf("</button>", dealerRowStart));
+    expect(dealerRow).toContain("100% atmaksa, ja datu nav");
+    expect(dealerRow).toContain("Jaunums");
+    expect(dealerRow).not.toContain("Servisa apmeklējumi");
+    expect(dealerRow).not.toMatch(/-\s?20\s?%/);
+    const det = html.slice(html.indexOf("data-dealer-details"));
+    expect(det).toContain("Servisa apmeklējumi ar nobraukumu");
+    expect(det).toContain("Reģistrētās eļļas maiņas, remonti, atsaukumi");
+    expect(html.indexOf("data-dealer-details")).toBeGreaterThan(html.lastIndexOf("</button>", html.indexOf("data-dealer-details")));
+    expect(det.slice(0, det.indexOf("</div>"))).not.toMatch(/AutoDNA|CarVertical|CARFAX|24 h/);
+
+    const audits = renderHtml(React.createElement(HeroOrderCardV6, { ...base, activeId: "audits" }));
+    expect(audits).not.toContain("data-dealer-details");
+    expect(audits).toContain("Populārākais");
+    expect(audits).toContain("Pilna vēsture");
   });
 });

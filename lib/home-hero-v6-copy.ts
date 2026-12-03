@@ -10,6 +10,8 @@ export type HomeV6HeroCopy = {
   guaranteeShort: string;
   /** Dīlera datu kartītes (D1, Nils 02.12) divas satura rindas: ko klients saņem. Bez avotu nosaukumiem. */
   dealerFeatures: [string, string];
+  /** Zīmīte pie PROVIN audita rindas (1. risinājums «Vienādas rindas», Nils 03.12). */
+  popularBadge: string;
   samplePill: string;
   includedPill: string;
   readMore: string;
@@ -58,12 +60,13 @@ const LV: HomeV6HeroCopy = {
     "Apkopes, remonti un nobraukums no autorizēto servisu sistēmām vienā saprotamā atskaitē - kā standarta vēstures atskaite, tikai ar oficiālā dīlera datiem. Ja datu nav, atmaksājam pilnu summu.",
   guaranteeShort: "100% atmaksa, ja datu nav",
   dealerFeatures: ["Servisa apmeklējumi ar nobraukumu", "Reģistrētās eļļas maiņas, remonti, atsaukumi"],
+  popularBadge: "Populārākais",
   samplePill: "Atskaites piemērs",
   includedPill: "Kas iekļauts",
   readMore: "Lasīt vairāk",
   rating: "Google",
   options: {
-    audits: { name: "PROVIN audits", sub: "Visi avoti, analīze un konsultācija" },
+    audits: { name: "PROVIN audits", sub: "Pilna vēsture" },
     mini: { name: "PROVIN MINI", sub: "Latvijas reģistri un sludinājuma analīze" },
     dealer: { name: "Dīlera dati", sub: "Servisa vēsture un nobraukums" },
   },
@@ -128,12 +131,13 @@ const EN: HomeV6HeroCopy = {
     "Maintenance, repairs and mileage from authorised service systems in one clear report - like a standard history report, but with official dealer data only. If there is no data, we refund the full amount.",
   guaranteeShort: "100% refund if there is no data",
   dealerFeatures: ["Service visits with mileage", "Recorded oil changes, repairs, recalls"],
+  popularBadge: "Most popular",
   samplePill: "Sample report",
   includedPill: "What's included",
   readMore: "Read more",
   rating: "Google",
   options: {
-    audits: { name: "PROVIN audit", sub: "All sources, analysis and consultation" },
+    audits: { name: "PROVIN audit", sub: "Full history" },
     mini: { name: "PROVIN MINI", sub: "Latvian registers and listing analysis" },
     dealer: { name: "Dealer data", sub: "Service history and mileage" },
   },
@@ -198,12 +202,13 @@ const RU: HomeV6HeroCopy = {
     "ТО, ремонты и пробег из систем авторизованных сервисов в одном понятном отчёте - как стандартный отчёт об истории, но только с данными официального дилера. Если данных нет, вернём всю сумму.",
   guaranteeShort: "100% возврат, если данных нет",
   dealerFeatures: ["Визиты в сервис с пробегом", "Учтённые замены масла, ремонты, отзывы"],
+  popularBadge: "Популярный",
   samplePill: "Пример отчёта",
   includedPill: "Что входит",
   readMore: "Читать далее",
   rating: "Google",
   options: {
-    audits: { name: "Аудит PROVIN", sub: "Все источники, анализ и консультация" },
+    audits: { name: "Аудит PROVIN", sub: "Полная история" },
     mini: { name: "PROVIN MINI", sub: "Реестры Латвии и разбор объявления" },
     dealer: { name: "Данные дилера", sub: "Сервисная история и пробег" },
   },
@@ -268,12 +273,13 @@ const DE: HomeV6HeroCopy = {
     "Wartungen, Reparaturen und Kilometerstände aus den Systemen autorisierter Werkstätten in einem klaren Bericht - wie ein Standard-Historienbericht, nur mit offiziellen Händlerdaten. Gibt es keine Daten, erstatten wir den vollen Betrag.",
   guaranteeShort: "100 % Erstattung, wenn keine Daten vorliegen",
   dealerFeatures: ["Werkstattbesuche mit Kilometerstand", "Erfasste Ölwechsel, Reparaturen, Rückrufe"],
+  popularBadge: "Am beliebtesten",
   samplePill: "Beispielbericht",
   includedPill: "Was enthalten ist",
   readMore: "Weiterlesen",
   rating: "Google",
   options: {
-    audits: { name: "PROVIN-Audit", sub: "Alle Quellen, Analyse und Beratung" },
+    audits: { name: "PROVIN-Audit", sub: "Vollständige Historie" },
     mini: { name: "PROVIN MINI", sub: "Lettische Register und Inseratsanalyse" },
     dealer: { name: "Händlerdaten", sub: "Servicehistorie und Kilometerstand" },
   },

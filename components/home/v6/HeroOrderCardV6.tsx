@@ -16,7 +16,13 @@ import {
   TP5_MOBILE_CHECKOUT_PLAN,
   type Tp5MobileServiceId,
 } from "@/lib/test-pricing-5-mobile";
-import { PromoOmnibusLine, PromoPrice, useBlackFridayBrandedPrice, usePromoText } from "@/components/promo/BlackFridayPromo";
+import {
+  PromoOmnibusLine,
+  PromoPrice,
+  useBlackFridayBrandedPrice,
+  useBlackFridayPlanPrice,
+  usePromoText,
+} from "@/components/promo/BlackFridayPromo";
 import {
   BlackFridayHeroOmnibusB,
   BlackFridayHeroPriceB,
@@ -24,6 +30,7 @@ import {
   bfHeroClasses,
 } from "@/components/promo/BlackFridayB";
 import { BF_HERO_CARD_ATTR } from "@/lib/promo/black-friday-hero";
+import { formatPromoEur } from "@/lib/promo/black-friday";
 import {
   TP5_AUDITS_SAMPLE_REPORT_HREF,
   TP5_DEALER_SAMPLE_REPORT_HREF,
@@ -64,21 +71,38 @@ function ShieldIcon() {
   );
 }
 
-function VisitIcon() {
+function GaugeIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="12" cy="13" r="8" />
-      <path d="M12 13l4-3" />
-      <path d="M8 5.5 6.5 4M16 5.5 17.5 4" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 16a8 8 0 1 1 16 0" />
+      <path d="M12 16l4-5" />
+      <circle cx="12" cy="16" r="1.2" />
     </svg>
   );
 }
 
 function WrenchIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L20 11l-9 9a2.1 2.1 0 0 1-3-3l9-9 .6.6" />
+      <path d="M14.5 5.5L17 3" />
     </svg>
+  );
+}
+
+/**
+ * Dīlera rindas cena (makets v4, 1. risinājums): akcijas laikā pārsvītrotā cena mazāka virs jaunās,
+ * bez «-20 %» kapsulas. Bez akcijas - parastā cena.
+ */
+function DealerRowPrice({ regularLabel }: { regularLabel: string }) {
+  const locale = useLocale();
+  const promo = useBlackFridayPlanPrice(TP5_MOBILE_CHECKOUT_PLAN.dealer);
+  if (!promo) return <>{regularLabel}</>;
+  return (
+    <span data-promo={promo.promoId}>
+      <s className={styles.rOld}>{formatPromoEur(promo.regularCents, locale)}</s>
+      {formatPromoEur(promo.promoCents, locale)}
+    </span>
   );
 }
 
@@ -203,13 +227,18 @@ export function HeroOrderCardV6({
       {...{ [BF_HERO_CARD_ATTR]: "" }}
       className={`${styles.card}${picked ? ` ${styles.isPicked}` : ""}${activeId === "dealer" ? ` ${styles.isDealer}` : ""}`}
     >
-      <div className={styles.options} role="radiogroup" aria-label={uiCopy.packageTabsAria} onKeyDown={onOptionsKey}>
+      <div className={`${styles.options}${bfDealer ? "" : ` ${styles.optionsR1}`}`} role="radiogroup" aria-label={uiCopy.packageTabsAria} onKeyDown={onOptionsKey}>
         {ids.map((id) => {
           const opt = copy.options[id];
           const s = getTp5MobileService(id, locale);
           const on = id === activeId;
-          /** D1 (Nils 02.12): dīlera kartīte ar PDF pāreju un divām satura rindām. Black Friday zīmola režīmā - vecais izkārtojums. */
-          if (id === "dealer" && !bfDealer) {
+          /**
+           * 1. risinājums «Vienādas rindas» (Nils 03.12, makets v4): visas rindas vienā augstumā (nosaukums + viena
+           * rinda + cena). Audits ar zilu fonu un «Populārākais»; dīlera dati blāvāki ar «JAUNUMS» un pelēku atmaksas
+           * rindu. Dīlera saturs un ķeksis - zem kartītēm. Black Friday zīmola režīmā - vecais izkārtojums.
+           */
+          if (!bfDealer) {
+            const isDealer = id === "dealer";
             return (
               <button
                 key={id}
@@ -217,41 +246,35 @@ export function HeroOrderCardV6({
                 role="radio"
                 aria-checked={on}
                 data-id={id}
-                data-dealer-card="d1"
+                data-row="r1"
                 tabIndex={on ? 0 : -1}
-                className={`${styles.option} ${styles.optionDealer} ${styles.dealerD}${on ? ` ${styles.optionOn}` : ""}`}
+                className={`${styles.option} ${styles.rRow} ${isDealer ? styles.rDealer : styles.rMain}${on ? ` ${styles.optionOn}` : ""}`}
                 onClick={() => onSelect(id)}
               >
-                <span className={styles.dTop}>
-                  <span className={styles.radio} aria-hidden />
-                  <span className={styles.dHead}>
-                    <b className={styles.dName}>
-                      {opt?.name ?? s.title}
-                      <i className={styles.dBadge}>{uiCopy.newBadge}</i>
-                    </b>
-                    <small className={styles.dSub}>{opt?.sub ?? s.description}</small>
-                    <BlackFridayHeroOmnibusB />
-                  </span>
+                <span className={styles.radio} aria-hidden />
+                <span className={styles.rText}>
+                  <b className={styles.rName}>
+                    <span>{opt?.name ?? s.title}</span>
+                    {id === "audits" ? <i className={`${styles.rTag} ${styles.rTagPop}`}>{copy.popularBadge}</i> : null}
+                    {isDealer ? <i className={`${styles.rTag} ${styles.rTagNew}`}>{uiCopy.newBadge}</i> : null}
+                  </b>
+                  {isDealer ? (
+                    <small className={styles.rRefund}>
+                      <ShieldIcon />
+                      {copy.guaranteeShort}
+                    </small>
+                  ) : (
+                    <small className={styles.rSub}>{opt?.sub ?? s.description}</small>
+                  )}
+                  {isDealer ? null : <PromoOmnibusLine planId={TP5_MOBILE_CHECKOUT_PLAN[id]} />}
                 </span>
-                <span className={styles.dFeat}>
-                  <span>
-                    <VisitIcon />
-                    {copy.dealerFeatures[0]}
-                  </span>
-                  <span>
-                    <WrenchIcon />
-                    {copy.dealerFeatures[1]}
-                  </span>
-                </span>
-                <span className={styles.dBottom}>
-                  <span className={styles.dRefund}>
-                    <ShieldIcon />
-                    {copy.guaranteeShort}
-                  </span>
-                  <em className={styles.dPrice}>
-                    <BlackFridayHeroPriceB regularLabel={s.price} />
-                  </em>
-                </span>
+                <em className={styles.rPrice}>
+                  {isDealer ? (
+                    <DealerRowPrice regularLabel={s.price} />
+                  ) : (
+                    <PromoPrice planId={TP5_MOBILE_CHECKOUT_PLAN[id]} regularLabel={s.price} />
+                  )}
+                </em>
               </button>
             );
           }
@@ -296,6 +319,19 @@ export function HeroOrderCardV6({
 
       <div className={styles.expand} inert={fieldsHidden || undefined}>
         <div className={styles.expandInner}>
+          {activeId === "dealer" && !bfDealer ? (
+            <div className={styles.rDet} data-dealer-details>
+              <span>
+                <GaugeIcon />
+                {copy.dealerFeatures[0]}
+              </span>
+              <span>
+                <WrenchIcon />
+                {copy.dealerFeatures[1]}
+              </span>
+              <PromoOmnibusLine planId={TP5_MOBILE_CHECKOUT_PLAN.dealer} className={styles.rOmni} />
+            </div>
+          ) : null}
           <label className={styles.field}>
             <span>{copy.vinLabel}</span>
             <input

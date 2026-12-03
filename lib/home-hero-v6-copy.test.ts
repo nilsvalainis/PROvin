@@ -39,6 +39,16 @@ describe("home v6 copy", () => {
     }
   });
 
+  it("audit row: popular badge + short sub without source count in every locale (Nils 03.12)", () => {
+    expect(getHomeV6HeroCopy("lv").popularBadge).toBe("Populārākais");
+    expect(getHomeV6HeroCopy("lv").options.audits?.sub).toBe("Pilna vēsture");
+    for (const locale of ["lv", "en", "ru", "de"]) {
+      const c = getHomeV6HeroCopy(locale);
+      expect(c.popularBadge.length).toBeGreaterThan(3);
+      expect(c.options.audits?.sub).not.toMatch(/\d/);
+    }
+  });
+
   it("falls back to Latvian for unknown locales", () => {
     expect(getHomeV6HeroCopy("xx").freeCheck.title).toBe("Bezmaksas VIN koda pārbaude");
   });
