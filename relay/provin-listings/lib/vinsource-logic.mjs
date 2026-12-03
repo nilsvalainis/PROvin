@@ -39,13 +39,15 @@ export function validVinSourceRequest(body) {
   const vin = String(body?.vin ?? "").trim().toUpperCase();
   if (!VINSOURCE_IDS.includes(source)) return { ok: false, error: "nezināms avots" };
   if (!VIN_RE.test(vin)) return { ok: false, error: "nederīgs VIN" };
+  // 03.12: operatora «Pārskenēt» - keša atbildi neatdod, avotu lasa no jauna (rezultāts kešā tiek pārrakstīts).
+  const noCache = body?.nocache === true;
   if (source === "kfz_at") {
     // kfzgutachten.at bez precīza 1. reģ. datuma nemeklē - datumu neizdomājam.
     const date = kfzExactDate(body?.date);
     if (!date) return { ok: false, error: "vajag precīzu 1. reģ. datumu (TT.MM.GGGG)" };
-    return { ok: true, source, vin, date };
+    return { ok: true, source, vin, date, noCache };
   }
-  return { ok: true, source, vin };
+  return { ok: true, source, vin, noCache };
 }
 
 /** Rindas atslēga: visi vinsource darbi dala vienu Chrome vietu (viens Chrome vienlaikus). kfz_at: + datums. */
@@ -340,6 +342,10 @@ export function createVinSourceCache(opts = {}) {
         return null;
       }
       return { ...hit.value, cached: true, cachedAt: new Date(hit.at).toISOString() };
+    },
+    /** 03.12: «Pārskenēt» (nocache) - vecā atbilde izmesta, arī rindas darbs to vairs neredz. */
+    delete(key) {
+      map.delete(key);
     },
     set(key, value) {
       if (!value || (value.kind !== "found" && value.kind !== "none")) return;

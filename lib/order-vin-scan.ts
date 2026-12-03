@@ -20,13 +20,47 @@ import { vinScanCatalogItem, type VinScanSourceId } from "@/lib/vin-scan/catalog
 export const ORDER_VIN_SCAN_STATUSES = ["running", "done", "error"] as const;
 export type OrderVinScanRunStatus = (typeof ORDER_VIN_SCAN_STATUSES)[number];
 
+/**
+ * 03.12: viena reģistra avota «Pārskenēt» rezultāts pasūtījuma blokam (mnt.ee, lkf.ee, tjekbil, car.info).
+ * applied - bloks atjaunots no jaunajiem datiem; kept - operatora labotie lauki, kas palika.
+ */
+export type OrderVinScanBlockRefresh = {
+  sourceId: string;
+  at: string;
+  applied: boolean;
+  kept: string[];
+  note: string;
+};
+
 export type OrderVinScanRecord = {
   at: string;
   vin: string;
   status: OrderVinScanRunStatus;
   error?: string;
   indicators: VinScanIndicator[];
+  blockRefresh?: OrderVinScanBlockRefresh;
 };
+
+/** VIN SCAN avoti, kuru «Pārskenēt» atjauno arī pasūtījuma reģistra bloku (bloka atslēga = avota id). */
+export const ORDER_VIN_SCAN_BLOCK_REFRESH_IDS = ["mnt_ee", "lkf_ee", "tjekbil", "carinfo"] as const;
+export type OrderVinScanBlockRefreshId = (typeof ORDER_VIN_SCAN_BLOCK_REFRESH_IDS)[number];
+
+export function isOrderVinScanBlockRefreshId(id: string): id is OrderVinScanBlockRefreshId {
+  return (ORDER_VIN_SCAN_BLOCK_REFRESH_IDS as readonly string[]).includes(id);
+}
+
+function parseOrderVinScanBlockRefresh(raw: unknown): OrderVinScanBlockRefresh | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const sourceId = typeof o.sourceId === "string" ? o.sourceId.trim().slice(0, 40) : "";
+  const at = typeof o.at === "string" ? o.at.trim().slice(0, 40) : "";
+  if (!sourceId || !at) return null;
+  const kept = Array.isArray(o.kept)
+    ? o.kept.filter((k): k is string => typeof k === "string" && k.length <= 40).slice(0, 10)
+    : [];
+  const note = typeof o.note === "string" ? o.note.trim().slice(0, 300) : "";
+  return { sourceId, at, applied: o.applied === true, kept, note };
+}
 
 export type OrderVinScanSourceState =
   | "found"
@@ -218,6 +252,7 @@ export function sameOrderVinScanRecord(
   if (a.at !== b.at || a.vin !== b.vin || a.status !== b.status || (a.error ?? "") !== (b.error ?? "")) return false;
   if (a.indicators.length !== b.indicators.length) return false;
   try {
+    if (JSON.stringify(a.blockRefresh ?? null) !== JSON.stringify(b.blockRefresh ?? null)) return false;
     return JSON.stringify(a.indicators) === JSON.stringify(b.indicators);
   } catch {
     return false;
@@ -236,7 +271,8 @@ export function parseOrderVinScanRecord(raw: unknown): OrderVinScanRecord | null
     ? o.indicators.map(parseVinScanIndicator).filter((row): row is VinScanIndicator => Boolean(row))
     : [];
   const error = typeof o.error === "string" && o.error.trim() ? o.error.trim().slice(0, 300) : undefined;
-  return { at, vin, status, ...(error ? { error } : {}), indicators };
+  const blockRefresh = parseOrderVinScanBlockRefresh(o.blockRefresh);
+  return { at, vin, status, ...(error ? { error } : {}), indicators, ...(blockRefresh ? { blockRefresh } : {}) };
 }
 
 function sourceState(status: string, summary: string): OrderVinScanSourceState {

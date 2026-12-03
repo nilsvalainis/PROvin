@@ -197,6 +197,18 @@ describe("mntRelayToResult", () => {
 });
 
 describe("fetchMntRelay", () => {
+  it("03.12: noCache - relejam sūta nocache:true (24 h keša atbilde netiek atdota)", async () => {
+    const bodies: unknown[] = [];
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify(FOUND), { status: 200 });
+    });
+    await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV, noCache: true });
+    await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV });
+    expect(bodies).toEqual([{ vin: "U5YH6G17GNL050102", nocache: true }, { vin: "U5YH6G17GNL050102" }]);
+    spy.mockRestore();
+  });
+
   it("bez env → unavailable", async () => {
     expect((await fetchMntRelay("U5YH6G17GNL050102", "", { env: {} as NodeJS.ProcessEnv })).kind).toBe("unavailable");
   });

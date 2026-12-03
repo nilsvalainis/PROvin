@@ -1,6 +1,7 @@
 import { vinScanCatalogItem, type VinScanSourceId } from "@/lib/vin-scan/catalog";
 import type { JojCcVinFacts } from "@/lib/vin-scan/joj-labels";
 import { emptyVinScanPlates, type VinScanPlates } from "@/lib/vin-scan/plates";
+import type { VinSourceFetchResult } from "@/lib/vin-sources/types";
 
 /** found: ir dati. none: atbildēja, ieraksta nav. unknown: tīkls/captcha.
  *  blocked: avots bloķē serveri. timeout: noildze. config_missing: nav atslēgas.
@@ -155,6 +156,13 @@ export type VinScanContext = {
   firstRegHint?: () => Promise<string>;
   /** CSDD zonde paziņo savu 1. reģ. datumu (ISO vai DD.MM.YYYY). */
   reportFirstReg?: (date: string) => void;
+  /**
+   * 03.12: operators skaidri spieda viena avota «Pārskenēt» - releji (mnt.ee, bid.cars, CARFAX.eu,
+   * kfzgutachten.at) neatdod 24 h keša atbildi, bet lasa avotu no jauna.
+   */
+  noCache?: boolean;
+  /** Reģistra zonde (mnt.ee, lkf.ee) nodod pilno avota rezultātu - pasūtījuma bloka atjaunošanai. */
+  onVinSourceResult?: (result: VinSourceFetchResult) => void;
 };
 
 export function buildVinScanIndicator(

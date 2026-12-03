@@ -96,7 +96,7 @@ describe("pasūtījuma VIN SCAN kartīte", () => {
   it("25.11: skenēšanu sāk tikai lietotāja darbība (poga, «Atkārtot», telefona doks) - nekad efekts", () => {
     const src = readFileSync(path.join(process.cwd(), "components/admin/AdminOrderVinScanCard.tsx"), "utf8");
     const calls = [...src.matchAll(/startScan\(/g)].map((m) => src.slice(Math.max(0, m.index! - 700), m.index!));
-    expect(calls).toHaveLength(4);
+    expect(calls).toHaveLength(5);
     for (const before of calls) {
       const tail = before.slice(-160);
       expect(/onClick=\{\(\) => void $/.test(tail) || /row\.action === "retry"/.test(tail) || /const onMobileScan = \(\) => \{/.test(before)).toBe(true);

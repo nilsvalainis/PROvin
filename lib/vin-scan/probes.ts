@@ -274,7 +274,9 @@ export async function probeCsdd(ctx: VinScanContext): Promise<VinScanIndicator> 
 export async function probeMntEe(ctx: VinScanContext): Promise<VinScanIndicator> {
   try {
     // mnt.ee `regMark` ir Igaunijas numurs. LV numurs tur nav derīgs un var sabojāt meklējumu, tāpēc tikai VIN.
-    return done("mnt_ee", ctx, parseVinSourceScan(await fetchVinSource("mnt_ee", ctx.vin)));
+    const res = await fetchVinSource("mnt_ee", ctx.vin, "", { noCache: ctx.noCache });
+    ctx.onVinSourceResult?.(res);
+    return done("mnt_ee", ctx, parseVinSourceScan(res));
   } catch (e) {
     return failed("mnt_ee", ctx, e);
   }
@@ -282,7 +284,9 @@ export async function probeMntEe(ctx: VinScanContext): Promise<VinScanIndicator>
 
 export async function probeLkfEe(ctx: VinScanContext): Promise<VinScanIndicator> {
   try {
-    return done("lkf_ee", ctx, parseVinSourceScan(await fetchVinSource("lkf_ee", ctx.vin)));
+    const res = await fetchVinSource("lkf_ee", ctx.vin);
+    ctx.onVinSourceResult?.(res);
+    return done("lkf_ee", ctx, parseVinSourceScan(res));
   } catch (e) {
     return failed("lkf_ee", ctx, e);
   }
