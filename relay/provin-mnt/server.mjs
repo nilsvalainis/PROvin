@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { chromium as pwChromium } from "playwright";
+import { resolveMileage } from "./mileage.mjs";
 
 const env = process.env;
 const PORT = Number(env.MNT_PORT || 8788);
@@ -122,18 +123,6 @@ function extractFormFromPartial(xml) {
   const m = /<update id="soidukOtsingForm"><!\[CDATA\[([\s\S]*?)\]\]><\/update>/.exec(xml);
   return m ? m[1] : "";
 }
-// Fallback: jqPlot data array in the original detail HTML, e.g. data:[[[1636934400000,15],[...]]]
-function mileageFromHtml(html) {
-  const out = [];
-  const i = html.search(/labisoitPanel[_:]linear/);
-  if (i < 0) return out;
-  const seg = html.slice(i, i + 20000);
-  for (const m of seg.matchAll(/\[\s*"?(\d{13}|\d{4}-\d{2}-\d{2})"?\s*,\s*(\d{1,7})(?:\s*,[^\]]*)?\]/g)) {
-    const d = /^\d{13}$/.test(m[1]) ? new Date(Number(m[1])).toISOString().slice(0, 10) : m[1];
-    out.push({ date: d, odometerKm: Number(m[2]) });
-  }
-  return out;
-}
 function classify(formHtml, httpStatus) {
   if (httpStatus === 403 || httpStatus === 429 || httpStatus === 503) return "blocked";
   if (!formHtml) return "error";
@@ -208,7 +197,8 @@ async function attempt(vin, regMark, { injectToken = null, deadline }) {
       await sleep(1500);
       if (!DETAIL_RE.test(page.url())) return { status: "error", error: "redirect to detail page did not complete" };
       const detail = await page.evaluate(`(${DETAIL_EXTRACT})()`);
-      if (!detail.mileage?.length && detailDocBody) detail.mileage = mileageFromHtml(detailDocBody);
+      // Tikai Läbisõit grafiks/tabula (nekad OCTA polises nr. u.c.), >2 000 000 km ignorē.
+      detail.mileage = resolveMileage(detail, detailDocBody);
       return { status: "found", httpStatus: 200, detail };
     }
     if (!ajax) return { status: "error", error: "no AJAX response from mnt.ee (timeout)" };
