@@ -116,24 +116,151 @@ function rdwKeuringActualDate(row: Record<string, unknown>): string {
   return str(row.meld_datum_door_keuringsinstantie) || str(row.datum_keuring);
 }
 
-export function parseRdwOpenData(parts: {
+/** RDW «tellerstandoordeel» (NAP nobraukuma vērtējums) latviski. */
+export function rdwNapLv(raw: string): string {
+  const t = raw.trim().toLowerCase();
+  if (!t) return "";
+  if (t === "logisch") return "loģisks";
+  if (t === "onlogisch") return "neloģisks";
+  if (t === "geen oordeel") return "nav vērtējuma";
+  if (t === "niet geregistreerd") return "nav reģistrēts";
+  return raw.trim();
+}
+
+function rdwJaNee(raw: unknown): boolean | null {
+  const t = str(raw).toLowerCase();
+  if (t === "ja") return true;
+  if (t === "nee") return false;
+  return null;
+}
+
+/** Atsaukuma statuss (t49b-isb7 `code_status`) latviski. */
+function rdwRecallStatusLv(code: string, raw: string): string {
+  const c = code.trim().toUpperCase();
+  if (c === "O") return "atvērts";
+  if (c === "P") return "ražotājs ziņojis par novēršanu";
+  return raw.trim();
+}
+
+/** Marka salīdzināšanai: tikai burti, bez diakritikas; pirmais vārds. */
+function makeKey(raw: string): string {
+  const t = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/mercedes[\s-]*benz/g, "mercedes")
+    .replace(/volkswagen|^vw\b/g, "volkswagen")
+    .trim();
+  return (t.split(/[^a-z0-9]+/).find(Boolean) ?? "").replace(/[^a-z0-9]/g, "");
+}
+
+/** true: RDW marka sakrīt ar VIN marku (vai vienu no tām nevar noteikt). */
+export function rdwMakeMatchesVin(rdwMake: string, vinMake: string): boolean {
+  const a = makeKey(rdwMake);
+  const b = makeKey(vinMake);
+  if (!a || !b) return true;
+  return a === b || a.startsWith(b) || b.startsWith(a);
+}
+
+export type RdwOpenDataParts = {
+  /** m9d7-ebf2 Gekentekende_voertuigen. */
   vehicle: unknown;
+  /** a34c-vvps Geconstateerde gebreken (APK apmeklējumi ar defektiem). */
   keuring: unknown;
+  /** t49b-isb7 Terugroep_actie_status. */
   recalls: unknown;
-}): VinScanParse {
+  /** hx2c-gt7k Gebreken (defektu apraksti pēc `gebrek_identificatie`). */
+  defectDefs?: unknown;
+  /** j9yg-7rg9 Terugroep_actie (atsaukuma apraksts pēc `referentiecode_rdw`). */
+  recallDetails?: unknown;
+  /** 8ys7-d773 Gekentekende_voertuigen_brandstof. */
+  fuel?: unknown;
+  /** Marka no VIN (WMI). Ja nesakrīt ar RDW marku - numurs pieder citam auto. */
+  vinMake?: string;
+};
+
+function defectsLv(n: number): string {
+  return `${n} ${n % 10 === 1 && n % 100 !== 11 ? "defekts" : "defekti"}`;
+}
+
+type RdwApkVisit = { date: string; count: number; defects: string[]; kind: string };
+
+function rdwApkVisits(keuring: Record<string, unknown>[], defectDefs: Record<string, unknown>[]): RdwApkVisit[] {
+  const defs = new Map<string, string>();
+  for (const row of defectDefs) {
+    const id = str(row.gebrek_identificatie);
+    const text = str(row.gebrek_omschrijving);
+    if (id && text) defs.set(id, text);
+  }
+  const byDate = new Map<string, RdwApkVisit>();
+  for (const row of keuring) {
+    const date = rdwIsoDay(rdwKeuringActualDate(row));
+    if (!date) continue;
+    const visit = byDate.get(date) ?? { date, count: 0, defects: [], kind: str(row.soort_erkenning_omschrijving) };
+    const n = Number(str(row.aantal_gebreken_geconstateerd));
+    visit.count += Number.isFinite(n) && n > 0 ? n : 1;
+    const id = str(row.gebrek_identificatie);
+    const text = defs.get(id) || (id ? `kods ${id}` : "");
+    if (text && !visit.defects.includes(text)) visit.defects.push(text);
+    byDate.set(date, visit);
+  }
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function parseRdwOpenData(parts: RdwOpenDataParts): VinScanParse {
   const rows = asArray(parts.vehicle).map(asRecord);
   if (rows.length === 0) return { status: "none", summary: "RDW reģistrā nav" };
   const v = rows[0]!;
   const make = str(v.merk);
-  const model = str(v.handelsbenaming) || str(v.voertuigsoort);
+  const tradeName = str(v.handelsbenaming);
+  // RDW handelsbenaming bieži atkārto marku («AUDI E-TRON» pie merk AUDI).
+  const model =
+    (make && tradeName.toUpperCase().startsWith(`${make.toUpperCase()} `) ? tradeName.slice(make.length).trim() : tradeName) ||
+    str(v.voertuigsoort);
   const year = str(v.datum_eerste_toelating).slice(0, 4);
   const plate = str(v.kenteken);
+  const vinMake = str(parts.vinMake);
+  if (make && vinMake && !rdwMakeMatchesVin(make, vinMake)) {
+    return {
+      status: "unknown",
+      summary: `NL numurs ${plate} RDW pieder citam auto (${[make, model].filter(Boolean).join(" ")}), VIN marka ${vinMake} - pārbaudi numuru`,
+    };
+  }
   const apk = str(v.vervaldatum_apk);
-  const nap = str(v.tellerstandoordeel) || str(v.nap_aanduiding);
+  const napRaw = str(v.tellerstandoordeel) || str(v.nap_aanduiding);
+  const nap = rdwNapLv(napRaw);
+  const napCode = str(v.code_toelichting_tellerstandoordeel);
   const mileageRaw = str(v.tellerstand);
   const lastOdoYear = str(v.jaar_laatste_registratie_tellerstand);
+  const firstAdmission = str(v.datum_eerste_toelating);
+  const firstNl = str(v.datum_eerste_tenaamstelling_in_nederland);
+  const lastOwnerChange = str(v.datum_tenaamstelling);
+  const exported = rdwJaNee(v.export_indicator);
+  const taxi = rdwJaNee(v.taxi_indicator);
+  const openRecall = rdwJaNee(v.openstaande_terugroepactie_indicator);
+  const insured = rdwJaNee(v.wam_verzekerd);
+  const canRegister = rdwJaNee(v.tenaamstellen_mogelijk);
+  const imported = Boolean(firstAdmission && firstNl && rdwIsoDay(firstAdmission) !== rdwIsoDay(firstNl));
   const keuring = asArray(parts.keuring).map(asRecord);
   const recalls = asArray(parts.recalls).map(asRecord);
+  const recallDefs = new Map<string, Record<string, unknown>>();
+  for (const row of asArray(parts.recallDetails).map(asRecord)) {
+    const ref = str(row.referentiecode_rdw);
+    if (ref) recallDefs.set(ref, row);
+  }
+  const fuelRows = asArray(parts.fuel).map(asRecord);
+  const fuelText = fuelRows
+    .map((row) => {
+      const kw = str(row.nettomaximumvermogen) || str(row.netto_max_vermogen_elektrisch);
+      const kwN = Number(kw);
+      return [str(row.brandstof_omschrijving), Number.isFinite(kwN) && kwN > 0 ? `${Math.round(kwN)} kW` : ""]
+        .filter(Boolean)
+        .join(" ");
+    })
+    .filter(Boolean)
+    .join(" + ");
+  const visits = rdwApkVisits(keuring, asArray(parts.defectDefs).map(asRecord));
+
   const bits = [
     [make, model].filter(Boolean).join(" "),
     year,
@@ -141,44 +268,87 @@ export function parseRdwOpenData(parts: {
     apk ? `APK līdz ${rdwDisplayDay(apk)}` : "",
     nap ? `NAP: ${nap}` : "",
     mileageRaw ? kmLv(mileageRaw) : "",
+    exported ? "eksportēts" : "",
+    taxi ? "taksometrs" : "",
+    openRecall ? "atvērts atsaukums" : "",
   ].filter(Boolean);
+
+  const detailLines: string[] = [];
+  if (firstAdmission) detailLines.push(`1. reģistrācija: ${rdwDisplayDay(firstAdmission)}`);
+  if (firstNl) detailLines.push(`${imported ? "Imports uz NL (1. reģ. NL)" : "1. reģ. NL"}: ${rdwDisplayDay(firstNl)}`);
+  if (lastOwnerChange) detailLines.push(`Pēdējā īpašnieka maiņa NL: ${rdwDisplayDay(lastOwnerChange)}`);
+  if (apk) detailLines.push(`APK derīga līdz: ${rdwDisplayDay(apk)}`);
+  if (nap) {
+    const tail = [napCode ? `kods ${napCode}` : "", /^\d{4}$/.test(lastOdoYear) ? `pēdējais rādījums reģistrēts ${lastOdoYear}` : ""]
+      .filter(Boolean)
+      .join(", ");
+    detailLines.push(`NAP nobraukuma vērtējums: ${nap}${tail ? ` (${tail})` : ""}`);
+  }
+  if (exported != null) detailLines.push(`Eksportēts no NL: ${exported ? "jā" : "nē"}`);
+  if (taxi) detailLines.push("Taksometrs: jā");
+  if (insured != null) detailLines.push(`OCTA (WAM) NL: ${insured ? "jā" : "nē"}`);
+  if (canRegister === false) detailLines.push("Pārreģistrēt NL: nav iespējams");
+  if (fuelText) detailLines.push(`Degviela: ${fuelText}`);
+  for (const visit of visits.slice(0, 8)) {
+    const kind = /apk/i.test(visit.kind) ? "APK" : visit.kind || "Apskate";
+    const defects = visit.defects.length ? `: ${visit.defects.slice(0, 4).join("; ")} (oriģināls NL)` : "";
+    detailLines.push(`${kind} ${rdwDisplayDay(visit.date)} - ${defectsLv(visit.count)}${defects}`);
+  }
+  const recallRows = recalls
+    .map((row) => {
+      const ref = str(row.referentiecode_rdw) || str(row.referentiecode) || str(row.referentie);
+      const def = ref ? recallDefs.get(ref) : undefined;
+      const date = str(def?.publicatiedatum_rdw) || str(row.datum);
+      const desc = str(def?.omschrijving_defect);
+      const statusLv = rdwRecallStatusLv(str(row.code_status), str(row.status));
+      return { ref, date, desc, statusLv };
+    })
+    .filter((row) => row.ref || row.desc);
+  for (const row of recallRows.slice(0, 8)) {
+    const head = [`Atsaukums ${row.ref || ""}`.trim(), row.date ? rdwDisplayDay(row.date) : ""].filter(Boolean).join(" ");
+    const desc = row.desc ? `: ${row.desc.length > 220 ? `${row.desc.slice(0, 217)}...` : row.desc} (oriģināls NL)` : "";
+    detailLines.push(`${head}${row.statusLv ? ` [${row.statusLv}]` : ""}${desc}`);
+  }
+
   /**
-   * `vervaldatum_apk` ir APK derīguma beigas (nākotnē), nevis rādījuma datums. RDW m9d7-ebf2 dod tikai
-   * pēdējās rādījuma reģistrācijas GADU (`jaar_laatste_registratie_tellerstand`), tāpēc rindu datējam
-   * ar `${gads}-01-01`: ISO formāts, ko saprot rollback detektors un kārtošana, un 1. janvāris ir
-   * agrākais iespējamais datums tajā gadā, lai neizskatītos jaunāks par citiem tā paša gada rādījumiem.
-   * Bez gada rindu neveidojam; nobraukums paliek kopsavilkumā.
+   * RDW atvērtajos datos nav paša nobraukuma (tikai NAP vērtējums un pēdējā rādījuma gads).
+   * Ja vecā forma tomēr dod `tellerstand`, rindu datējam ar `${gads}-01-01` (agrākais iespējamais datums).
    */
   const mileage: { date: string; odometer: string }[] =
     mileageRaw && /^\d{4}$/.test(lastOdoYear) ? [{ date: `${lastOdoYear}-01-01`, odometer: kmLv(mileageRaw) }] : [];
-  const keuringLines = keuring.slice(0, 6).map((row) => {
-    const d = rdwKeuringActualDate(row) || str(row.vervaldatum_keuring);
-    const kms = str(row.tellerstand);
-    return [d ? rdwDisplayDay(d) : "", kms ? kmLv(kms) : ""].filter(Boolean).join(" · ");
-  });
   for (const row of keuring) {
     const d = rdwIsoDay(rdwKeuringActualDate(row));
     const kms = str(row.tellerstand);
     if (d && kms) mileage.push({ date: d, odometer: kmLv(kms) });
   }
+  const inspections = visits.length
+    ? visits.map((visit) => ({
+        date: visit.date,
+        result: visit.defects.length ? `${defectsLv(visit.count)}: ${visit.defects.join("; ")}` : defectsLv(visit.count),
+        odometer: "",
+      }))
+    : keuring
+        .map((row) => {
+          const raw = rdwKeuringActualDate(row) || str(row.vervaldatum_keuring);
+          const kms = str(row.tellerstand);
+          return { date: rdwIsoDay(raw) ?? raw, odometer: kms ? kmLv(kms) : "" };
+        })
+        .filter((row) => row.date || row.odometer);
   return {
     status: "found",
     summary: bits.join(", ") || "Ir RDW reģistrā",
-    detail: [keuringLines.join("\n"), recalls.length ? `${recalls.length} RDW atsaukumi` : ""].filter(Boolean).join("\n"),
+    detail: detailLines.join("\n"),
     vehicle: make || model || year ? { make, model, year } : undefined,
     mileage,
-    inspections: keuring.map((row) => {
-      const raw = rdwKeuringActualDate(row) || str(row.vervaldatum_keuring);
-      const kms = str(row.tellerstand);
-      return { date: rdwIsoDay(raw) ?? raw, odometer: kms ? kmLv(kms) : "" };
-    }).filter((row) => row.date || row.odometer),
-    recalls: recalls
-      .map((row) => ({ title: str(row.referentiecode) || str(row.referentie) || "Atsaukums", date: str(row.datum) }))
-      .filter((row) => row.title),
+    inspections,
+    recalls: recallRows.map((row) => ({
+      title: [row.ref, row.desc].filter(Boolean).join(" - ").slice(0, 240) || "Atsaukums",
+      date: row.date ? (rdwIsoDay(row.date) ?? row.date) : "",
+    })),
     flags: {
       registrationCountry: "NL",
       napJudgement: nap || undefined,
-      recallCount: recalls.length || undefined,
+      recallCount: recallRows.length || undefined,
     },
   };
 }

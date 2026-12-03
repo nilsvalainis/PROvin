@@ -298,7 +298,7 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     label: "RDW",
     country: "NL",
     category: "registri",
-    hint: "Nīderlandes atvērtie dati: APK, NAP, atsaukumi. Vajag NL numuru",
+    hint: "Nīderlandes atvērtie dati: APK defekti, NAP, eksports, atsaukumi. Vajag NL numuru (ņem arī no citiem avotiem)",
     needs: ["nl"],
     openUrl: (vin, plates) => {
       void vin;

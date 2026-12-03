@@ -29,6 +29,9 @@ import { VIN_SCAN_BROWSER_AUTO_CLICK_IDS, vinScanBrowserMayAutoClick } from "@/l
 import { importChain, importedBindings, reachableProjectFiles } from "@/lib/vin-scan/test-helpers/import-graph";
 import { FakeElement, runUserscriptAt } from "@/lib/vin-scan/test-helpers/userscript-vm";
 
+// Importu grafa skenēšana ir lēna noslogotā CI (nejauši pārsniedza 5 s) - 03.12.
+vi.setConfig({ testTimeout: 30_000 });
+
 const VIN = "WVWZZZ1JZXW000001";
 
 describe("purchaseCarVerticalReport", () => {

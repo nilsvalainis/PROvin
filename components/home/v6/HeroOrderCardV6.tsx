@@ -16,7 +16,13 @@ import {
   TP5_MOBILE_CHECKOUT_PLAN,
   type Tp5MobileServiceId,
 } from "@/lib/test-pricing-5-mobile";
-import { PromoOmnibusLine, PromoPrice, useBlackFridayBrandedPrice, usePromoText } from "@/components/promo/BlackFridayPromo";
+import {
+  PromoOmnibusLine,
+  PromoPrice,
+  useBlackFridayBrandedPrice,
+  useBlackFridayPlanPrice,
+  usePromoText,
+} from "@/components/promo/BlackFridayPromo";
 import {
   BlackFridayHeroOmnibusB,
   BlackFridayHeroPriceB,
@@ -24,6 +30,7 @@ import {
   bfHeroClasses,
 } from "@/components/promo/BlackFridayB";
 import { BF_HERO_CARD_ATTR } from "@/lib/promo/black-friday-hero";
+import { formatPromoEur } from "@/lib/promo/black-friday";
 import {
   TP5_AUDITS_SAMPLE_REPORT_HREF,
   TP5_DEALER_SAMPLE_REPORT_HREF,
@@ -64,6 +71,41 @@ function ShieldIcon() {
   );
 }
 
+function GaugeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 16a8 8 0 1 1 16 0" />
+      <path d="M12 16l4-5" />
+      <circle cx="12" cy="16" r="1.2" />
+    </svg>
+  );
+}
+
+function WrenchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L20 11l-9 9a2.1 2.1 0 0 1-3-3l9-9 .6.6" />
+      <path d="M14.5 5.5L17 3" />
+    </svg>
+  );
+}
+
+/**
+ * Dīlera rindas cena (makets v4, 1. risinājums): akcijas laikā pārsvītrotā cena mazāka virs jaunās,
+ * bez «-20 %» kapsulas. Bez akcijas - parastā cena.
+ */
+function DealerRowPrice({ regularLabel }: { regularLabel: string }) {
+  const locale = useLocale();
+  const promo = useBlackFridayPlanPrice(TP5_MOBILE_CHECKOUT_PLAN.dealer);
+  if (!promo) return <>{regularLabel}</>;
+  return (
+    <span data-promo={promo.promoId}>
+      <s className={styles.rOld}>{formatPromoEur(promo.regularCents, locale)}</s>
+      {formatPromoEur(promo.promoCents, locale)}
+    </span>
+  );
+}
+
 function PhoneIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -90,6 +132,10 @@ type Props = {
    * «blocked» - markas dati nav pieejami (poga atslēgta, piedāvā PROVIN auditu).
    */
   dealerNotice?: { kind: "weak" | "blocked"; text: string; switchLabel?: string } | null;
+  /**
+   * Obligāta piekrišana dīlera datiem (Nils 02.12, «A»): bez atzīmes poga neaktīva. Tikai dīlera datu produktam.
+   */
+  dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void } | null;
 };
 
 export function HeroOrderCardV6({
@@ -105,6 +151,7 @@ export function HeroOrderCardV6({
   onListingUrlChange,
   onSubmit,
   dealerNotice = null,
+  dealerConsent = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
@@ -145,6 +192,9 @@ export function HeroOrderCardV6({
   /** Poga (arī telefonā) ar akcijas cenu, ja Black Friday aktīvs. */
   const ctaLabel = usePromoText(TP5_MOBILE_CHECKOUT_PLAN[activeId], getTp5MobileCtaLabel(service, false));
   const fast = activeId === "dealer" || activeId === "mini";
+  const dealerBlocked = activeId === "dealer" && dealerNotice?.kind === "blocked";
+  /** Ķeksis tikai dīlera datiem (ne bloķētai markai). */
+  const consentShown = activeId === "dealer" && !dealerBlocked && dealerConsent != null;
   const [urgentOpen, setUrgentOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -177,11 +227,57 @@ export function HeroOrderCardV6({
       {...{ [BF_HERO_CARD_ATTR]: "" }}
       className={`${styles.card}${picked ? ` ${styles.isPicked}` : ""}${activeId === "dealer" ? ` ${styles.isDealer}` : ""}`}
     >
-      <div className={styles.options} role="radiogroup" aria-label={uiCopy.packageTabsAria} onKeyDown={onOptionsKey}>
+      <div className={`${styles.options}${bfDealer ? "" : ` ${styles.optionsR1}`}`} role="radiogroup" aria-label={uiCopy.packageTabsAria} onKeyDown={onOptionsKey}>
         {ids.map((id) => {
           const opt = copy.options[id];
           const s = getTp5MobileService(id, locale);
           const on = id === activeId;
+          /**
+           * 1. risinājums «Vienādas rindas» (Nils 03.12, makets v4): visas rindas vienā augstumā (nosaukums + viena
+           * rinda + cena). Audits ar zilu fonu un «Populārākais»; dīlera dati blāvāki ar «JAUNUMS» un pelēku atmaksas
+           * rindu. Dīlera saturs un ķeksis - zem kartītēm. Black Friday zīmola režīmā - vecais izkārtojums.
+           */
+          if (!bfDealer) {
+            const isDealer = id === "dealer";
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                data-id={id}
+                data-row="r1"
+                tabIndex={on ? 0 : -1}
+                className={`${styles.option} ${styles.rRow} ${isDealer ? styles.rDealer : styles.rMain}${on ? ` ${styles.optionOn}` : ""}`}
+                onClick={() => onSelect(id)}
+              >
+                <span className={styles.radio} aria-hidden />
+                <span className={styles.rText}>
+                  <b className={styles.rName}>
+                    <span>{opt?.name ?? s.title}</span>
+                    {id === "audits" ? <i className={`${styles.rTag} ${styles.rTagPop}`}>{copy.popularBadge}</i> : null}
+                    {isDealer ? <i className={`${styles.rTag} ${styles.rTagNew}`}>{uiCopy.newBadge}</i> : null}
+                  </b>
+                  {isDealer ? (
+                    <small className={styles.rRefund}>
+                      <ShieldIcon />
+                      {copy.guaranteeShort}
+                    </small>
+                  ) : (
+                    <small className={styles.rSub}>{opt?.sub ?? s.description}</small>
+                  )}
+                  {isDealer ? null : <PromoOmnibusLine planId={TP5_MOBILE_CHECKOUT_PLAN[id]} />}
+                </span>
+                <em className={styles.rPrice}>
+                  {isDealer ? (
+                    <DealerRowPrice regularLabel={s.price} />
+                  ) : (
+                    <PromoPrice planId={TP5_MOBILE_CHECKOUT_PLAN[id]} regularLabel={s.price} />
+                  )}
+                </em>
+              </button>
+            );
+          }
           return (
             <button
               key={id}
@@ -223,6 +319,19 @@ export function HeroOrderCardV6({
 
       <div className={styles.expand} inert={fieldsHidden || undefined}>
         <div className={styles.expandInner}>
+          {activeId === "dealer" && !bfDealer ? (
+            <div className={styles.rDet} data-dealer-details>
+              <span>
+                <GaugeIcon />
+                {copy.dealerFeatures[0]}
+              </span>
+              <span>
+                <WrenchIcon />
+                {copy.dealerFeatures[1]}
+              </span>
+              <PromoOmnibusLine planId={TP5_MOBILE_CHECKOUT_PLAN.dealer} className={styles.rOmni} />
+            </div>
+          ) : null}
           <label className={styles.field}>
             <span>{copy.vinLabel}</span>
             <input
@@ -338,12 +447,22 @@ export function HeroOrderCardV6({
               {globalError}
             </p>
           ) : null}
+          {consentShown && dealerConsent ? (
+            <label className={`${styles.consent}${dealerConsent.checked ? ` ${styles.consentOn}` : ""}`} data-dealer-consent>
+              <input
+                type="checkbox"
+                checked={dealerConsent.checked}
+                onChange={(e) => dealerConsent.onChange(e.target.checked)}
+              />
+              <span>{dealerConsent.text}</span>
+            </label>
+          ) : null}
           <div className={`${tp5Styles.ctaWrap} ${styles.cta}`}>
             <button
               type="button"
               className={tp5Styles.liquidCta}
               onClick={onSubmit}
-              disabled={loading || (activeId === "dealer" && dealerNotice?.kind === "blocked")}
+              disabled={loading || dealerBlocked || (consentShown && !dealerConsent?.checked)}
             >
               <span className={tp5Styles.liquidCtaShimmer} aria-hidden />
               <span className={tp5Styles.liquidCtaLabel}>{ctaLabel}</span>

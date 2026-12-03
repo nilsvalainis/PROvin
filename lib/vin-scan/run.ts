@@ -5,6 +5,7 @@ import { freeVinScanSourceIds, isFreeVinScanSourceId } from "@/lib/vin-scan/free
 import { sourceNeedsInput, vinScanProbeFor } from "@/lib/vin-scan/probes";
 import { emptyVinScanPlates, type VinScanPlates } from "@/lib/vin-scan/plates";
 import { applyFinlandLinkToIndicators } from "@/lib/vin-scan/finland-link";
+import { nlKentekenFromIndicators } from "@/lib/vin-scan/nl-plate-extract";
 import { runWithVinScanDeadline } from "@/lib/vin-scan/http";
 import { withVinScanRelayDedupe } from "@/lib/vin-scan/listings-page-relay";
 import { vinScanSourceTimeoutMs } from "@/lib/vin-scan/source-timeouts";
@@ -166,8 +167,31 @@ export async function runVinScan(
       }
     }),
   );
-  return applyFinlandLinkToIndicators(rows, ctx.plates);
+  const withNl = await rdwFromOtherSources(rows, ctx);
+  return applyFinlandLinkToIndicators(withNl, ctx.plates);
   });
+}
+
+/**
+ * RDW prasa NL numuru. Ja operators to nav ievadījis, bet citā avotā (izsole, sludinājums) tas ir
+ * stingrā kontekstā (kenteken / NL numura zīme), RDW nolasa otrreiz ar šo numuru.
+ */
+async function rdwFromOtherSources(rows: VinScanIndicator[], ctx: VinScanContext): Promise<VinScanIndicator[]> {
+  const idx = rows.findIndex((row) => row.id === "rdw");
+  if (idx < 0 || rows[idx]!.status !== "needs_input" || ctx.plates.nl) return rows;
+  const nl = nlKentekenFromIndicators(rows);
+  if (!nl) return rows;
+  const probe = vinScanProbeFor("rdw");
+  if (!probe) return rows;
+  const nlCtx: VinScanContext = { ...ctx, plates: { ...ctx.plates, nl } };
+  try {
+    const row = await runWithVinScanDeadline(Date.now() + timeoutMsFor("rdw"), () => withTimeout("rdw", nlCtx, probe(nlCtx)));
+    const next = rows.slice();
+    next[idx] = { ...row, detail: [`NL numurs ${nl} no cita avota`, row.detail].filter(Boolean).join("\n") };
+    return next;
+  } catch {
+    return rows;
+  }
 }
 
 export function sanitizeVinScanSourceIds(raw: unknown, allowPaid: readonly string[] = []): VinScanSourceId[] | undefined {
