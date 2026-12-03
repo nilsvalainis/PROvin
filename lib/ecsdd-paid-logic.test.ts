@@ -10,6 +10,10 @@ import {
   autoSmsTakeable,
   buildSmsHref,
   isValidAutoSms,
+  paidAutoCommandStale,
+  paidAutoResendId,
+  paidPendingExpired,
+  paidPendingRemainingMs,
   parseAutoSmsRecord,
   resolvePaidQuery,
   smsPlatformFromUserAgent,
@@ -122,5 +126,45 @@ describe("CSDD maksas izziņa: \"Sūtīt automātiski\" tikai ar iestatītu env 
     expect(ecsddAutoSmsMode({ ...smtp, ECSDD_SMS_TRIGGER_EMAIL: "a@example.com" })).toBe("email");
     expect(ecsddAutoSmsMode({ ECSDD_SMS_TRIGGER_MODE: "pull" })).toBeNull();
     expect(ecsddAutoSmsMode({ ECSDD_SMS_TRIGGER_MODE: "pull", ECSDD_PAID_API_TOKEN: "x".repeat(24) })).toBe("pull");
+  });
+});
+
+describe("CSDD maksas izziņa: komanda uz telefonu un 10 min bez izziņas", () => {
+  const since = "2026-12-03T10:00:00.000Z";
+  const sentAt = "2026-12-03T10:02:00.000Z";
+  const t = (iso: string, plusMin: number) => Date.parse(iso) + plusMin * 60_000;
+
+  it("pirms 10 min no komandas paziņojuma nav, pēc 10 min ir", () => {
+    const p = { since, autoSent: true, autoSentAt: sentAt };
+    expect(paidAutoCommandStale(p, t(sentAt, 9.9))).toBe(false);
+    expect(paidAutoCommandStale(p, t(sentAt, 10.1))).toBe(true);
+  });
+  it("bez komandas paziņojuma nav nekad", () => {
+    expect(paidAutoCommandStale({ since }, t(since, 60))).toBe(false);
+  });
+  it("gaidīšana pēc komandas nebeidzas ātrāk: lapa prasa izziņu līdz 30 min no komandas", () => {
+    const p = { since, autoSent: true, autoSentAt: sentAt };
+    // vecā loģika (10 min no saites) būtu beigusies 10:10, bet SMS ar roku 10:20 vēl jāatrod
+    expect(paidPendingExpired(p, t(sentAt, 18))).toBe(false);
+    expect(paidPendingExpired(p, t(sentAt, 29))).toBe(false);
+    expect(paidPendingExpired(p, t(sentAt, 31))).toBe(true);
+    expect(paidPendingExpired({ since }, t(since, 11))).toBe(true);
+  });
+  it("«Sūtīt vēlreiz» pārstartē gaidīšanu un liek 10 min atpakaļ", () => {
+    const again = { since, autoSent: true, autoSentAt: new Date(t(sentAt, 12)).toISOString() };
+    expect(paidAutoCommandStale(again, t(sentAt, 12 + 5))).toBe(false);
+    expect(paidAutoCommandStale(again, t(sentAt, 12 + 11))).toBe(true);
+    expect(paidPendingRemainingMs(again, t(sentAt, 12))).toBe(30 * 60_000);
+  });
+  it("atkārtotai komandai jauns id, pirmajai - vecais", () => {
+    expect(paidAutoResendId("AB1234", since, 0)).toBe(`AB1234-${since}`);
+    expect(paidAutoResendId("AB1234", since, 1)).toBe(`AB1234-${since}-r1`);
+    expect(`AB1234-${since}-r1`).toMatch(/^[A-Za-z0-9:._-]{8,80}$/);
+  });
+  it("servera statuss: komanda, nevis SMS", async () => {
+    const { csddPaidAutoStatusLv } = await import("@/lib/csdd-paid-auto-logic");
+    expect(csddPaidAutoStatusLv({ sessionId: "s", plate: "AB1234", state: "sms_sent", createdAt: since, updatedAt: since })).toBe(
+      "Komanda nosūtīta uz telefonu - gaida izziņu",
+    );
   });
 });
