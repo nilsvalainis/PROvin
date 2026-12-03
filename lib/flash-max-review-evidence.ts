@@ -92,7 +92,7 @@ export function buildFlashMaxReviewSourceEvidence(sourceBlocks: WorkspaceSourceB
       text = "";
     }
     if (VENDOR_PDF_TEXT_KEYS.has(key)) text = compactVendorPdfTextForAi(text);
-    if (text.trim()) add(aiSourceBlockLabel(key), text, max);
+    if (text.trim()) add(aiSourceBlockLabel(key, blocks), text, max);
   }
   return parts.join("\n\n");
 }
@@ -122,7 +122,7 @@ export function buildFlashMaxReviewOtherComments(
     if (room <= 200) break;
     const body = clip(text, Math.min(2_500, room));
     total += body.length;
-    parts.push(`### ${aiSourceBlockLabel(key)} - komentārs\n${body}`);
+    parts.push(`### ${aiSourceBlockLabel(key, blocks)} - komentārs\n${body}`);
   }
   return parts.join("\n\n");
 }

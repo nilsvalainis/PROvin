@@ -3,6 +3,7 @@
  * Aģentam nav jāmin, vai Q7 pēc 10 gadiem Latvijā jāskata arkas —
  * to aprēķina kods. Neizdomā, ka rūsa jau ir.
  */
+import { carinfoMarketIsNotSweden } from "@/lib/vin-sources/carinfo-market";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import {
   CSDD_MILEAGE_COUNTRY_LV,
@@ -157,6 +158,8 @@ function registryBlock(
 ): VinRegistryBlockState | undefined {
   const value = sourceBlocks?.[key];
   if (!value || typeof value !== "object") return undefined;
+  // car.info citas valsts tirgus lapa (piem. Dānija) nav Zviedrijas pierādījums (03.12, Saab DK→LV).
+  if (key === "carinfo" && carinfoMarketIsNotSweden(value as VinRegistryBlockState)) return undefined;
   if (!("mileage" in value) && !("ownersSummary" in value)) return undefined;
   return value as VinRegistryBlockState;
 }
