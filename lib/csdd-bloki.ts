@@ -153,6 +153,21 @@ export const CSDD_BLOKI_TX = {
     de: "{n} von {m} Prüfungen mit Bewertung 2",
   },
   kpiInspections: { lv: "{m} apskates", en: "{m} inspections", ru: "Техосмотров: {m}", de: "{m} Prüfungen" },
+  kpiOcta: { lv: "OCTA", en: "Motor liability (OCTA)", ru: "ОСАГО (OCTA)", de: "Kfz-Haftpflicht (OCTA)" },
+  kpiOctaNone: { lv: "Nav spēkā", en: "Not valid", ru: "Не действует", de: "Nicht gültig" },
+  kpiOctaValid: { lv: "Spēkā", en: "Valid", ru: "Действует", de: "Gültig" },
+  kpiOctaExpired: { lv: "Beigusies", en: "Expired", ru: "Истёк", de: "Abgelaufen" },
+  kpiUntil: { lv: "līdz {d}", en: "until {d}", ru: "до {d}", de: "bis {d}" },
+  kpiEnded: { lv: "beidzās {d}", en: "ended {d}", ru: "истёк {d}", de: "endete {d}" },
+  kpiTax: { lv: "Transporta nodoklis", en: "Vehicle operation tax", ru: "Налог на эксплуатацию ТС", de: "Kfz-Betriebssteuer" },
+  kpiTaxUnpaid: { lv: "Nav samaksāts", en: "Not paid", ru: "Не уплачен", de: "Nicht bezahlt" },
+  kpiTaxPaid: { lv: "Samaksāts", en: "Paid", ru: "Уплачен", de: "Bezahlt" },
+  kpiTaxYear: { lv: "Par {y}", en: "For {y}", ru: "За {y}", de: "Für {y}" },
+  roadTaxRateShort: { lv: "gada likme {eur}", en: "annual rate {eur}", ru: "годовая ставка {eur}", de: "Jahressatz {eur}" },
+  kpiRestrictions: { lv: "Aizliegumi un CSNg", en: "Restrictions and CSNg", ru: "Запреты и CSNg", de: "Verbote und CSNg" },
+  kpiRestrictionsYes: { lv: "Ir aizliegumi", en: "Restrictions recorded", ru: "Есть запреты", de: "Verbote eingetragen" },
+  kpiCsngYes: { lv: "Ir CSNg atzīmes", en: "CSNg records present", ru: "Есть отметки CSNg", de: "CSNg-Einträge vorhanden" },
+  kpiNextTa: { lv: "Nākamā {d}", en: "Next {d}", ru: "Следующий {d}", de: "Nächste {d}" },
   kpiOwners: { lv: "Īpašnieki", en: "Owners", ru: "Владельцы", de: "Halter" },
   kpiInLatvia: { lv: "Latvijā", en: "in Latvia", ru: "в Латвии", de: "in Lettland" },
   kpiPrevCountry: { lv: "Iepriekš: {c}", en: "Previously: {c}", ru: "Ранее: {c}", de: "Zuvor: {c}" },
@@ -308,7 +323,7 @@ function w(key: keyof typeof W, lang: ClientReportLang, vars: Record<string, str
   return fill((W[key] as Tx)[lang] || W[key].lv, vars);
 }
 
-function annualTaxRateEur(raw: string, lang: ClientReportLang): string {
+export function annualTaxRateEur(raw: string, lang: ClientReportLang): string {
   const m = normalizeCsddRawText(raw).match(/([\d\s]+[.,]\d{2})\s*EUR\s*-?\s*uz\s+gadu/i);
   if (!m?.[1]) return "";
   const n = Number.parseFloat(m[1].replace(/\s/g, "").replace(",", "."));
@@ -946,6 +961,8 @@ export type CsddBloki = {
    * `last_only` - tikai pēdējā apskate. Tukšs - ir vēsture vai nav nekā.
    */
   taHistoryState: "" | "last_only" | "no_lv_rating";
+  /** Reģistra signāli (PDF sākuma kartītēm: OCTA, nodoklis). */
+  signals: CsddRegistrySignals;
 };
 
 /** TA vēstures stāvoklis, ja analīzei nav rindu (sk. CsddBloki.taHistoryState). */
@@ -978,5 +995,6 @@ export function buildCsddBloki(
     measurements: parseCsddMeasurements(csdd),
     ta,
     taHistoryState: csddTaHistoryState(csdd, ta),
+    signals,
   };
 }

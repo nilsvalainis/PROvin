@@ -328,7 +328,7 @@ describe("e.csdd bloki - klienta PDF", () => {
     // 03.12 (variants A): 4 kartītes + signālu joslas CSDD sadaļas sākumā.
     expect(html).toContain("data-csdd-overview");
     expect(html).toContain('data-csdd-bloks="signals"');
-    expect(html).toContain("Aizliegumu un CSNg atzīmju nav");
+    expect(html).toContain("Aizliegumi un būtiski bojājumi (CSNg)");
     // Jaunajā formātā mērījumu (izņemot dūmainību, kas jau tabulā) nav - bloks neparādās.
     expect(html).not.toContain('data-csdd-bloks="measurements"');
     expect(html).toContain('data-csdd-bloks="ta"');
@@ -356,7 +356,7 @@ describe("e.csdd bloki - klienta PDF", () => {
     const html = doc(payload(ML, { csddPdfWarnings: true }));
     expect(html).toContain("Nav spēkā esošas OCTA");
     expect(html).toContain('data-csdd-bloks="signals"');
-    expect(html).not.toContain("Aizliegumu un CSNg atzīmju nav");
+    expect(html).not.toContain("Aizliegumi un būtiski bojājumi (CSNg)");
     expect(html).not.toContain('data-csdd-bloks="ta"');
   });
 
@@ -578,27 +578,30 @@ describe("e.csdd: tukšas vērtības, piezīmes un TA hronoloģija (maksas izzi�
   });
 });
 
-describe("CSDD sadaļas sākums (03.12, variants A)", () => {
+describe("CSDD sadaļas sākums (03.12, variants A, bez dublēšanas)", () => {
   const ALL = { csddPdfWarnings: true, csddPdfRestrictions: true, csddPdfMeasurements: true, csddPdfTaAnalysis: true };
 
-  it("4 kartītes: reģistrācija, pēdējā TA, īpašnieki, nobraukums", () => {
+  it("4 kartītes: reģistrācija, OCTA, nodoklis, aizliegumi; tie paši fakti joslās un tabulā neatkārtojas", () => {
     const parts = buildCsddBlokiPdfParts(ML, ALL, "lv", NOW);
     expect(parts.overview).toContain("pdf-csddx-kpis--4");
-    expect(parts.overview).toContain("Noņemts no uzskaites");
-    expect(parts.overview).toContain("14.08.2026");
-    expect(parts.overview).toContain("6 no 14 apskatēm ar vērtējumu 2");
-    expect(parts.overview).toContain("Iepriekš: Nīderlande");
-    expect(parts.overview).toContain("393 905 km");
+    for (const t of ["Noņemts no uzskaites", "Nav spēkā", "Nav samaksāts", "gada likme 213,00 €", "Aizliegumi un būtiski bojājumi (CSNg)"]) {
+      expect(parts.overview).toContain(t);
+    }
+    // Joslās tikai tas, kā kartītēs nav (pilnvara).
+    expect(parts.overview).toContain("Izsniegta pilnvara atsavināt");
+    expect(parts.overview).not.toContain("Nav spēkā esošas OCTA");
+    expect(parts.overview).not.toContain("Par 2026 nav samaksāts");
+    expect([...parts.kpiFieldKeys].sort()).toEqual(["insuranceValidUntil", "registrationStatus", "roadTaxEur"]);
+    const html = doc(payload(ML, ALL));
+    const zone = html.slice(html.indexOf(`pdf-src-zone--csdd" role`));
+    expect(zone.split("Noņemts no uzskaites").length - 1).toBe(1);
+    expect(zone).not.toContain("OCTA polise derīga līdz");
+    // Nekas nepazūd: apskates dati, TA vēsture, īpašnieku bloks paliek.
+    expect(zone).toContain("Iepriekšējās apskates dati");
+    expect(zone).toContain("Tehnisko apskašu vēsture");
   });
 
-  it("statusi neitrālās joslās, tīri aizliegumi - viena zaļa «nav» josla; sarkana nav", () => {
-    const b = buildCsddBlokiPdfParts(ML, ALL, "lv", NOW);
-    expect(b.overview).toContain("pdf-csddx-sr--neutral");
-    expect(b.overview).toContain("Aizliegumu un CSNg atzīmju nav");
-    expect(b.overview).not.toContain("pdf-csddx-sr--alert");
-  });
-
-  it("aktīvs aizliegums un nobraukuma kritums - sarkanas joslas pirmās", () => {
+  it("aktīvs aizliegums - sarkana kartīte ar visām 3 rindām; nobraukuma kritums - sarkana josla", () => {
     const raw = ML.rawUnprocessedData.replace("Aizliegumi\nNav", "Aizliegumi\nAktīvs reģistrācijas darbību aizliegums");
     const f = form(raw);
     f.mileageHistory = [
@@ -606,11 +609,12 @@ describe("CSDD sadaļas sākums (03.12, variants A)", () => {
       { date: "12.04.2023", odometer: "201900", country: "LV" },
     ];
     expect(csddOdometerDrop(f)).toMatchObject({ from: { km: 286400 }, to: { km: 201900 } });
+    const o = buildCsddBlokiPdfParts(f, ALL, "lv", NOW).overview;
+    expect(o).toContain("pdf-csddx-kpi--alert");
+    expect(o).toContain("Ir aizliegumi");
+    expect(o).toContain("Policijas atzīmes (CSNg): nav");
     const rows = buildCsddSignalRows(f, buildCsddBloki(f, "lv", NOW), ALL, "lv");
-    expect(rows.slice(0, 2).map((r) => [r.tone, r.title])).toEqual([
-      ["alert", "Nobraukums samazinājies"],
-      ["alert", "Ir aizliegumi"],
-    ]);
-    expect(rows.find((r) => r.title === "Nav spēkā esošas OCTA")?.tone).toBe("neutral");
+    expect(rows[0]).toMatchObject({ tone: "alert", title: "Nobraukums samazinājies" });
+    expect(rows.map((r) => r.title)).not.toContain("Ir aizliegumi");
   });
 });

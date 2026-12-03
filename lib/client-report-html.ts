@@ -1876,6 +1876,8 @@ export function buildCsddAvotuZoneHtml(
   for (const { key, label } of CSDD_FORM_STRUCTURED_FIELDS) {
     // Īpašnieku skaits paliek laika joslā, ne kv tabulā.
     if (key === "ownerCountLatvia") continue;
+    // 03.12: kartītēs jau parādītie fakti (reģistrācija, TA datumi, OCTA, nodoklis) tabulā neatkārtojas.
+    if (opts.bloki?.kpiFieldKeys?.has(key)) continue;
     const v =
       key === "opacityCoefficient"
         ? formatSmokeCoefficient(topEmissions.smokeCoefficient)
