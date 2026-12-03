@@ -175,6 +175,8 @@ export type OilChangeIntervalPoint = {
   intervalKm: number | null;
   intervalMonths: number | null;
   kind: OilIntervalKind;
+  /** Rinda ir ražotāja apkope (Toyota/Lexus «Mazā/Lielā apkope»), kas ietver eļļas maiņu - «pēc ražotāja apkopes programmas». */
+  scheduleBased?: boolean;
   /** Intervāla (km) krāsa pret OEM km. */
   tone: OilIntervalTone;
   /** Perioda krāsa pret OEM mēnešiem. */
@@ -303,6 +305,14 @@ export function foldOilWorkText(raw: string): string {
  */
 const MANUFACTURER_AB_OIL_SERVICE_RE =
   /(?:^|[^\p{L}\p{N}])(?:service|wartung|serviceumfang|wartungsumfang|apkope|apkopes\s+veids|maintenance\s+service)[\s:]+[ab](?:\s*(?:\+|plus))?(?![\p{L}\p{N}])(?!\s*[/-]\s*c(?![\p{L}]))|(?:^|[^\p{L}\p{N}])[ab]-(?:service|wartung)(?![\p{L}])/u;
+
+/** Piezīme, ko pievieno Toyota/Lexus «Mazā/Lielā apkope» rindām (`toyota-lexus-service-oil.ts`), jebkurā valodā. */
+export const OIL_SCHEDULE_NOTE_RE =
+  /pēc ražotāja apkopes programmas|per manufacturer service schedule|по регламенту производителя|gemäß Herstellerwartungsplan/iu;
+
+export function hasOilScheduleNote(works: string): boolean {
+  return OIL_SCHEDULE_NOTE_RE.test(works ?? "");
+}
 
 /** Vai teksts satur ražotāja A/B apkopi, kas pēc plāna ietver dzinēja eļļas maiņu (sk. `MANUFACTURER_AB_OIL_SERVICE_RE`). */
 export function isManufacturerOilServiceWork(works: string): boolean {
@@ -531,6 +541,7 @@ export function buildOilChangeIntervalSeries(
       km,
       intervalKm: isFirst ? null : intervalKm,
       intervalMonths: isFirst ? null : intervalMonths,
+      ...(hasOilScheduleNote(row.works) ? { scheduleBased: true } : {}),
     });
     if (km != null) prevKm = km;
     if (ms) prevMs = ms;
@@ -836,6 +847,9 @@ export const OIL_POSSIBLE_TAG_LV = "Iespējama";
 export const OIL_POSSIBLE_TABLE_NOTE_LV =
   "«Iespējama» - eļļas filtra korpusa maiņa: iespējams, veikta arī eļļas maiņa, bet tas nav pierādīts. Intervālos to neskaitām.";
 
+export const OIL_SCHEDULE_TABLE_NOTE_LV =
+  "* Toyota / Lexus «Mazā» vai «Lielā apkope» - pēc ražotāja apkopes programmas ietver motoreļļas un eļļas filtra maiņu.";
+
 /** PDF: KPI, nobraukuma segums, tabula ar joslām pret OEM. */
 export function buildOilChangeIntervalPdfHtml(
   series: OilChangeIntervalSeries,
@@ -856,7 +870,7 @@ export function buildOilChangeIntervalPdfHtml(
     return {
       ms: parseDotOrIsoDateToMs(p.date) || 0,
       html: `<tr class="pdf-oil-int__row pdf-oil-int__row--${p.tone}">
-        <td>${escapeHtml(p.date)}</td>
+        <td>${escapeHtml(p.date)}${p.scheduleBased ? " *" : ""}</td>
         <td>${escapeHtml(kmLabel)}</td>
         <td>${intervalKmCell(p)}</td>
         <td>${periodCell(p)}</td>
@@ -885,6 +899,9 @@ export function buildOilChangeIntervalPdfHtml(
     .map((r) => r.html)
     .join("");
   const possibleNote = possible.length > 0 ? `<div class="pdf-oil-int__ref">${escapeHtml(OIL_POSSIBLE_TABLE_NOTE_LV)}</div>` : "";
+  const scheduleNote = series.points.some((p) => p.scheduleBased)
+    ? `<div class="pdf-oil-int__ref">${escapeHtml(OIL_SCHEDULE_TABLE_NOTE_LV)}</div>`
+    : "";
   return `<div class="pdf-oil-int">
     <p class="pdf-subhead">Eļļas maiņas intervāli</p>
     ${kpis}
@@ -895,6 +912,7 @@ export function buildOilChangeIntervalPdfHtml(
       <tbody>${rows}</tbody>
     </table>
     ${possibleNote}
+    ${scheduleNote}
     ${cautionOpts.omitCaution ? "" : oilClaimCautionHtml(cautionOpts)}
   </div>`;
 }
