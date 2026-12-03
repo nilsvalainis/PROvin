@@ -86,7 +86,12 @@ describe("HeroOrderCardV6 dīlera piekrišana (Nils 02.12, «A»)", async () => 
     expect(html).toContain('data-consent-error="1"');
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('role="alert"');
-    expect(html).toContain("Lai turpinātu, atzīmējiet ķeksi");
+    expect(html).toContain("Apstipriniet nosacījumus");
+    expect(html).not.toContain("ķeksi");
+    // Kļūdas rinda - tikai teksts, bez ikonas (GOV.UK, Nils 03.12).
+    const errLine = /<p[^>]*data-consent-error-line[^>]*>[\s\S]*?<\/p>/.exec(html)?.[0] ?? "";
+    expect(errLine).toMatch(/>Apstipriniet nosacījumus<\/p>$/);
+    expect(errLine).not.toMatch(/<svg|<img|#ef4444/);
     const errId = /<p id="([^"]+)" role="alert"/.exec(html)?.[1];
     expect(errId).toBeTruthy();
     expect(html).toContain(`aria-describedby="${errId}"`);

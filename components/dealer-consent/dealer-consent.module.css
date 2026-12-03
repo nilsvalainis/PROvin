@@ -1,4 +1,4 @@
-/* Dīlera datu piekrišanas ķeksis: lielāks kvadrāts + kļūdas stāvoklis (Nils 03.12). Krāsa tikai apmalē/fonā/ikonā. */
+/* Dīlera datu piekrišanas ķeksis: lielāks kvadrāts + kļūdas stāvoklis (Nils 03.12). Krāsa tikai apmalē/fonā. */
 .field {
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -54,22 +54,19 @@
   border-color: #ef4444;
 }
 
+/* Kreisā mala sakrīt ar rūtiņas kreiso malu: kartītes apmale 1px + iekšējā atkāpe 12px. */
+/* Tikai teksts, bez ikonas (GOV.UK, Nils 03.12); izmērs/krāsa kā kartītes palīgtekstam. */
 .errLine {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
-  font: 500 13px/1.4 Inter, system-ui, sans-serif;
+  margin: 8px 0 0;
+  padding-left: 13px;
+  font: 500 12.5px/1.45 Inter, system-ui, sans-serif;
   text-align: left;
 }
 .errLine.dark {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.72);
 }
 .errLine.light {
-  color: #404040;
-}
-.errIcon {
-  flex: none;
+  color: #525252;
 }
 
 .shake {
