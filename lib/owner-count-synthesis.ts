@@ -2,6 +2,7 @@
  * Īpašnieku skaits no visiem avotiem — reconcilē pa valstīm, neskaita AutoDNA+CarVertical kopā.
  */
 
+import { carinfoBlockMarketCountry } from "@/lib/vin-sources/carinfo-market";
 import {
   SOURCE_BLOCK_LABELS,
   type CitiAvotiBlockState,
@@ -128,6 +129,14 @@ export function ownerCountFocusText(text: string): string {
   const parts = t.split(/(?<=[.!?])\s+|\n+/);
   const hits = parts.map((p) => p.trim()).filter((p) => p && extractExplicitOwnerCount(p) != null);
   return hits.join(" ").trim();
+}
+
+/** car.info tirgus -> īpašnieku valsts; cits tirgus ir dublikāts tās valsts reģistram (zemāka prioritāte). */
+function carinfoOwnerCountry(market: string): { country: OwnerCountryId; priority: number } {
+  if (!market || market === "Zviedrija") return { country: "sweden", priority: 0 };
+  if (market === "Dānija") return { country: "denmark", priority: 1 };
+  if (market === "Somija") return { country: "finland", priority: 1 };
+  return { country: "other", priority: 2 };
 }
 
 export function inferOwnerCountry(text: string, sourceHint?: string): OwnerCountryId {
@@ -356,7 +365,8 @@ function collectFromVendorPdf(
   for (const b of blocks ?? []) {
     const title = (b.title ?? "").trim();
     if (title === TITLE.carinfo) {
-      pushCandidate(out, "sweden", extractExplicitOwnerCount(b.ownersSummary ?? ""), title, 0);
+      const c = carinfoOwnerCountry(b.marketCountry ?? "");
+      pushCandidate(out, c.country, extractExplicitOwnerCount(b.ownersSummary ?? ""), title, c.priority);
       continue;
     }
     if (title === TITLE.tjekbil) {
@@ -507,12 +517,14 @@ export function synthesizeOwnerCountsFromBlocks(blocks: WorkspaceSourceBlocks): 
   ];
   for (const r of registry) {
     const b = blocks[r.key];
+    // car.info Dānijas u.c. tirgus lapa nav Zviedrijas īpašnieku skaits (03.12, Saab DK→LV).
+    const c = r.key === "carinfo" ? carinfoOwnerCountry(carinfoBlockMarketCountry(b)) : r;
     pushCandidate(
       candidates,
-      r.country,
+      c.country,
       extractExplicitOwnerCount(b.ownersSummary),
       SOURCE_BLOCK_LABELS[r.key],
-      r.priority,
+      c.priority,
     );
   }
 

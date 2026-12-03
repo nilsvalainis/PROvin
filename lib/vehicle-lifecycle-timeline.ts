@@ -1059,7 +1059,8 @@ function collectForeignOwnerChangeEvents(input: LifecycleInput, facts: Lifecycle
     const informational = vendorTimelineIsInformational(b.title);
     const isVendor = /autodna|carvertical|carfax/i.test(b.title);
     if (informational && !isVendor) continue;
-    const defaultCountry = REGISTRY_DEFAULT_COUNTRY[b.title] ?? "";
+    // car.info nav tikai Zviedrija: bloka tirgus (piem. Dānija) ir priekšroka (03.12, Saab DK→LV).
+    const defaultCountry = b.marketCountry || REGISTRY_DEFAULT_COUNTRY[b.title] || "";
     const estonian = b.title === SOURCE_BLOCK_LABELS.mnt_ee || b.title === SOURCE_BLOCK_LABELS.lkf_ee;
     const ownerList: number[] = [];
     const push = (rawDate: string, country: string, odometer: string, listEntry: boolean) => {
