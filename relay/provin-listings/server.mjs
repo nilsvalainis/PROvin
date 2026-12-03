@@ -76,7 +76,8 @@ import {
   VINSOURCE_TIMEOUT_MS,
   vinSourceLaneKey,
 } from "./lib/vinsource-logic.mjs";
-import { readVinSource } from "./lib/vinsource-page.mjs";
+import { readCarfaxWithSolver, readVinSource } from "./lib/vinsource-page.mjs";
+import { captchaSolverConfig, captchaSourceEnabled, createCaptchaBudget } from "./lib/captcha-solver.mjs";
 
 const HOST = process.env.LISTINGS_RELAY_HOST || "127.0.0.1";
 const PORT = Number(process.env.LISTINGS_RELAY_PORT || 8789);
@@ -118,6 +119,15 @@ const manual = { platform: "", startedAt: "", vncToken: "", vncReady: false, clo
 function log(msg) {
   console.log(`[listings-relay] ${new Date().toISOString()} ${msg}`);
 }
+
+/** Maksas captcha (2Captcha): karogi noklusējumā OFF, dienas limiti, skaitītājs failā (sk. lib/captcha-solver.mjs). */
+const captchaCfg = captchaSolverConfig(process.env);
+const captchaBudget = createCaptchaBudget({
+  cfg: captchaCfg,
+  file: process.env.CAPTCHA_BUDGET_FILE || "/var/lib/provin-listings/captcha-budget.json",
+  log,
+});
+const captchaFor = (source) => (captchaSourceEnabled(captchaCfg, source) ? { cfg: captchaCfg, budget: captchaBudget } : undefined);
 
 function bearerOk(req) {
   return bearerTokenMatches(req.headers.authorization, TOKEN);
@@ -461,6 +471,7 @@ const server = createServer(async (req, res) => {
         queue: { length: browserQueue.queueLength, current: browserQueue.current },
         vinscan: { waiting: vinScanLanes.queueLength, running: vinScanLanes.runningCount, limit: VINSCAN_CONCURRENCY },
         backoff: Object.fromEntries(PLATFORMS.map((p) => [p, fetchBackoff.blocked(p)])),
+        captcha: captchaBudget.snapshot(),
         kfzAt: { pending: kfzScheduler.size, nextInMs: kfzScheduler.waitMs(), cooldownUntil: kfzCooldown.untilIso(), strikes: kfzCooldown.strikes },
         manualLogin: manual.close
           ? { platform: manual.platform, startedAt: manual.startedAt, vncReady: manual.vncReady }
@@ -513,7 +524,8 @@ const server = createServer(async (req, res) => {
         const started = Date.now();
         const { page, context, close } = await openProfile(vinScanProfileName(pageHost), { headless: false, timeoutMs: 55_000 });
         try {
-          const got = await fetchVinScanPageHtml(page, pageUrl, { context, timeoutMs: 52_000 });
+          const captcha = pageHost === "adify.lv" ? captchaFor("adify") : undefined;
+          const got = await fetchVinScanPageHtml(page, pageUrl, { context, timeoutMs: 52_000, captcha, captchaSource: "adify" });
           return { ok: true, ...got, elapsedMs: Date.now() - started };
         } finally {
           await close();
@@ -544,6 +556,18 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, source, vin, ...hit });
     }
     const shared = vinScanLanes.peek(key);
+    if (!shared && source === "carfax_eu" && carfaxCooldown.remainingMs() > 0 && captchaFor("carfax_eu")) {
+      // Atdzišanas laikā Chrome neatveram; ja risinātājs ieslēgts - tikai HTTP + reCAPTCHA v2 Enterprise.
+      const started = Date.now();
+      const solved = await readCarfaxWithSolver(vin, captchaFor("carfax_eu"));
+      if (solved && (solved.kind === "found" || solved.kind === "none")) {
+        const out = { ...solved, elapsedMs: Date.now() - started };
+        vinSourceCache.set(key, out);
+        carfaxCooldown.record(out);
+        log(`vinsource ${source} ${out.kind} ${out.elapsedMs} ms (risinātājs atdzišanas laikā)`);
+        return sendJson(res, 200, { ok: true, source, vin, cached: false, ...out });
+      }
+    }
     if (!shared && source === "carfax_eu" && carfaxCooldown.remainingMs() > 0) {
       const until = carfaxCooldown.untilIso();
       log(`vinsource ${source} atdziest līdz ${until} (reCAPTCHA)`);
@@ -570,7 +594,7 @@ const server = createServer(async (req, res) => {
         const { page, close } = await openProfile(`vinsource-${source}`, { headless: false, timeoutMs: 20_000 });
         try {
           const budget = Math.max(5_000, VINSOURCE_TIMEOUT_MS - (Date.now() - started));
-          const got = await readVinSource(page, source, vin, { timeoutMs: budget });
+          const got = await readVinSource(page, source, vin, { timeoutMs: budget, captcha: captchaFor(source) });
           return { ...got, elapsedMs: Date.now() - started };
         } finally {
           await close();

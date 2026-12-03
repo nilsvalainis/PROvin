@@ -248,6 +248,41 @@ describe("parseMntExtract", () => {
   });
 });
 
+describe("parseMntExtract nobraukums tikai no Läbisõit", () => {
+  it("OCTA (Liikluskindlustus) dokumenta nr. nav nobraukums", () => {
+    const res = parseMntExtract(
+      "JTHAAAAA000000001",
+      {
+        text: "",
+        tables: [
+          {
+            headers: ["", "Dokumendi nr", "Kindlustusandja", "Tüüp", "Kehtiv alates", "Kehtiv kuni"],
+            rows: [["OK", "LK123456789", "If P&C Insurance AS", "Leping", "17.12.2025", "Tulevikus"]],
+          },
+          {
+            headers: ["Kuupäev", "Läbisõit", "Toiming", "Sisestaja", "Ülevaatusliik"],
+            rows: [["05.02.2026", "14063", "Parandusmeetme rakendamine", "Toyota Baltic Aktsiaselts", "-"]],
+          },
+        ],
+        pairs: [{ label: "Esmane registreerimine", value: "16.12.2024" }],
+      },
+      { resultConfirmed: true },
+    );
+    expect(res.mileage.map((m) => [m.date, m.odometer])).toEqual([["2026-02-05", "14063"]]);
+    expect(res.notes.join("\n")).not.toMatch(/Odometra pretruna/);
+  });
+
+  it(">2 000 000 km Läbisõit šūnā ignorē", () => {
+    const res = parseMntExtract(
+      "JTHAAAAA000000001",
+      { text: "", tables: [{ headers: ["Kuupäev", "Läbisõit"], rows: [["17.12.2025", "292948313"], ["05.02.2026", "14063"]] }], pairs: [] },
+      { resultConfirmed: true },
+    );
+    expect(res.mileage.map((m) => m.odometer)).toEqual(["14063"]);
+    expect(res.notes).toEqual([]);
+  });
+});
+
 describe("parseLkfExtract", () => {
   it("klasificē VIN, kas nav OCTA reģistrā", () => {
     const miss = parseLkfExtract("1FTEX15NXSKB79831", {
