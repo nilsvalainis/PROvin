@@ -10,6 +10,7 @@ import { reportReadyVinVar } from "@/lib/messages/template-vars";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { withDealerSignalsEmailLine, withDealerSignalsMessageBlock } from "@/lib/dealer-signals";
+import { dealerFewRecordsLineNeeded, withDealerFewRecordsEmailLine } from "@/lib/dealer-data-source-note";
 
 export type DealerSendChannel = "email" | "whatsapp";
 export type DealerSendSituation = "ready" | "no_data" | "cancelled";
@@ -76,6 +77,11 @@ export type DealerSendMessageInput = {
    * ka vietējo dīleru ieraksti datubāzē nav pieejami (Nils 02.12).
    */
   newInLatvia?: boolean;
+  /**
+   * Tikai «Dati gatavi» e-pastā: dīlera ierakstu skaits. 1-3 -> viens teikums, ka maz ierakstu parasti nozīmē
+   * neatkarīgu servisu (Nils 02.12, «A»). Bez saitēm un piedāvājuma.
+   */
+  recordsCount?: number | null;
 };
 
 function tidy(text: string): string {
@@ -116,8 +122,12 @@ export function buildDealerSendMessage(input: DealerSendMessageInput): { subject
       : input.situation === "no_data" && input.signalsBlock
         ? withDealerSignalsMessageBlock(base, input.signalsBlock)
         : base;
+  const withFew =
+    input.channel === "email" && input.situation === "ready" && dealerFewRecordsLineNeeded(input.recordsCount)
+      ? withDealerFewRecordsEmailLine(raw, input.lang ?? "lv")
+      : raw;
   // B2B paraksts tikai «PROVIN» (Nils 25.11) - arī, ja admina pārrakstā palicis «Nils».
-  const text = input.b2b ? applyB2bSignature(raw) : raw;
+  const text = input.b2b ? applyB2bSignature(withFew) : withFew;
   const subject = input.channel === "email" ? rendered?.subject?.trim() : undefined;
   return subject ? { subject, text } : { text };
 }

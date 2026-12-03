@@ -75,33 +75,66 @@ async function getJson(url: string, timeoutMs = 12_000): Promise<{ status: numbe
   return { status: res.status, data, text: res.text };
 }
 
+const RDW_BASE = "https://opendata.rdw.nl/resource";
+
+/** Socrata `$where ... in (...)` ar drošiem ID (tikai A-Z0-9). */
+function rdwInWhere(field: string, ids: readonly string[]): string {
+  const safe = [...new Set(ids.map((id) => id.trim().toUpperCase()).filter((id) => /^[A-Z0-9]{1,20}$/.test(id)))].slice(0, 50);
+  return safe.length ? `${field} in(${safe.map((id) => `'${id}'`).join(",")})` : "";
+}
+
+async function rdwRows(dataset: string, params: Record<string, string>): Promise<unknown[]> {
+  try {
+    const res = await getJson(jsonUrl(`${RDW_BASE}/${dataset}.json`, params), 7_000);
+    return res.status === 200 && Array.isArray(res.data) ? res.data : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * RDW atvērtie dati pēc NL numura (VIN kolonnas datu kopās nav):
+ * m9d7-ebf2 pamatdati + NAP + eksports, a34c-vvps APK defekti (apmeklējumu datumi), hx2c-gt7k defektu apraksti,
+ * t49b-isb7 atsaukumu statuss + j9yg-7rg9 apraksti, 8ys7-d773 degviela/jauda. Papildu kopas ir best-effort.
+ */
 export async function probeRdw(ctx: VinScanContext): Promise<VinScanIndicator> {
   try {
-    const plate = ctx.plates.nl.replace(/[\s-]/g, "").toUpperCase();
+    const plate = ctx.plates.nl.replace(/[\s.-]/g, "").toUpperCase();
     if (!plate) return done("rdw", ctx, { status: "needs_input", summary: "Vajag NL numuru" });
-    const vehicleUrl = jsonUrl("https://opendata.rdw.nl/resource/m9d7-ebf2.json", { kenteken: plate });
-    const kentekenAfter = async (rows: unknown): Promise<string> => {
-      const first = Array.isArray(rows) && rows[0] && typeof rows[0] === "object" ? (rows[0] as { kenteken?: string }) : null;
-      return String(first?.kenteken || plate || "").replace(/[\s-]/g, "").toUpperCase();
-    };
-    const vehicle = await getJson(vehicleUrl);
+    const vehicle = await getJson(jsonUrl(`${RDW_BASE}/m9d7-ebf2.json`, { kenteken: plate }), 9_000);
     if (vehicle.status !== 200) return done("rdw", ctx, { status: "unknown", summary: `RDW HTTP ${vehicle.status}` });
-    const kenteken = await kentekenAfter(vehicle.data);
-    const keuringP = kenteken
-      ? getJson(jsonUrl("https://opendata.rdw.nl/resource/aiee-iswj.json", { kenteken }))
-      : Promise.resolve({ status: 200, data: [], text: "[]" });
-    const recallP = kenteken
-      ? getJson(jsonUrl("https://opendata.rdw.nl/resource/t49b-isb7.json", { kenteken }))
-      : Promise.resolve({ status: 200, data: [], text: "[]" });
-    const [keuring, recalls] = await Promise.all([keuringP, recallP]);
+    const first =
+      Array.isArray(vehicle.data) && vehicle.data[0] && typeof vehicle.data[0] === "object"
+        ? (vehicle.data[0] as { kenteken?: string })
+        : null;
+    const vinMake = ctx.vin.length >= 11 ? decodeVinLocal(ctx.vin).make : "";
+    if (!first) return done("rdw", ctx, parseRdwOpenData({ vehicle: vehicle.data, keuring: [], recalls: [], vinMake }));
+    const kenteken = String(first.kenteken || plate).replace(/[\s-]/g, "").toUpperCase();
+    const [keuring, recalls, fuel] = await Promise.all([
+      rdwRows("a34c-vvps", { kenteken, $limit: "200", $order: "meld_datum_door_keuringsinstantie DESC" }),
+      rdwRows("t49b-isb7", { kenteken, $limit: "50" }),
+      rdwRows("8ys7-d773", { kenteken, $limit: "5" }),
+    ]);
+    const field = (rows: unknown[], key: string) =>
+      rows.map((row) => (row && typeof row === "object" ? String((row as Record<string, unknown>)[key] ?? "") : ""));
+    const defectWhere = rdwInWhere("gebrek_identificatie", field(keuring, "gebrek_identificatie"));
+    const recallWhere = rdwInWhere("referentiecode_rdw", field(recalls, "referentiecode_rdw"));
+    const [defectDefs, recallDetails] = await Promise.all([
+      defectWhere
+        ? rdwRows("hx2c-gt7k", { $where: defectWhere, $select: "gebrek_identificatie,gebrek_omschrijving", $limit: "100" })
+        : Promise.resolve([]),
+      recallWhere
+        ? rdwRows("j9yg-7rg9", {
+            $where: recallWhere,
+            $select: "referentiecode_rdw,publicatiedatum_rdw,omschrijving_defect",
+            $limit: "50",
+          })
+        : Promise.resolve([]),
+    ]);
     return done(
       "rdw",
       ctx,
-      parseRdwOpenData({
-        vehicle: vehicle.data,
-        keuring: keuring.status === 200 ? keuring.data : [],
-        recalls: recalls.status === 200 ? recalls.data : [],
-      }),
+      parseRdwOpenData({ vehicle: vehicle.data, keuring, recalls, defectDefs, recallDetails, fuel, vinMake }),
     );
   } catch (e) {
     return failed("rdw", ctx, e);

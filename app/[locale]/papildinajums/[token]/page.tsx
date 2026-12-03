@@ -117,7 +117,12 @@ export default async function OrderUpsellPage({
         </div>
       </dl>
       <div className="mt-8">
-        <OrderUpsellPayButton token={token} lang={lang} label={c.pay(formatEurFromCents(found.offer.chargeCents))} />
+        <OrderUpsellPayButton
+          token={token}
+          lang={lang}
+          label={c.pay(formatEurFromCents(found.offer.chargeCents))}
+          requireDealerConsent={found.offer.kind === "mini_to_dealer"}
+        />
       </div>
     </main>
   );
