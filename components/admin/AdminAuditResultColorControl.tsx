@@ -108,7 +108,7 @@ export function AdminAuditResultColorControl({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-provin-accent)]/40 disabled:opacity-50 ${
+        className={`relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition before:absolute before:-inset-3 before:content-[''] max-md:h-7 max-md:w-7 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-provin-accent)]/40 disabled:opacity-50 ${
           color
             ? `ring-1 ring-offset-0 ${AUDIT_RESULT_COLOR_RING_CLASS[color]}/40`
             : "ring-1 ring-dashed ring-slate-300/90 hover:ring-slate-400"

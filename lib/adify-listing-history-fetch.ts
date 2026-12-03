@@ -8,6 +8,9 @@ import "server-only";
  * neviens neiziet CF izaicinājumu (Jina HTTP 422), un Chrome aizņem vienīgo
  * releja rindu (tirgusdati.lv Chrome tad gaida 40 s). Ja serveris neizdodas,
  * admin klients lapu ielasa caur Tampermonkey no operatora IP.
+ *
+ * 03.12 (Nila norāde): `ADIFY_CHROME_RELAY=1` atkal laiž Hetzner Chrome Adify lapai - relejā
+ * ar `ADIFY_CAPTCHA_SOLVER=1` Cloudflare izaicinājumu risina 2Captcha Turnstile (dienas limits).
  */
 
 import {
@@ -23,9 +26,15 @@ import { fetchAdifyHistoryHtmlViaCapsolver } from "@/lib/adify-listing-history-b
 import { looksLikeListingHistoryCloudflareChallenge } from "@/lib/listing-history-cloudflare";
 import { loadListingHistoryHtmlViaRelays } from "@/lib/listing-history-relay";
 
+/** Hetzner Chrome relejs Adify vēsturei (ar releja captcha risinātāju). Noklusējumā izslēgts. */
+export function adifyChromeRelayEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return /^(1|true|yes|on)$/i.test((env.ADIFY_CHROME_RELAY ?? "").trim());
+}
+
 export type FetchAdifyListingHistoryDeps = {
   bypass?: typeof fetchAdifyHistoryHtmlViaCapsolver;
   loadRelays?: typeof loadListingHistoryHtmlViaRelays;
+  chromeRelay?: boolean;
 };
 
 export async function fetchAdifyListingHistory(
@@ -81,11 +90,12 @@ export async function fetchAdifyListingHistory(
     message = parsed.message;
   }
 
-  // Tikai pašu HTTP relejs (ja uzstādīts). Jina un Chrome Adify neiziet CF.
+  // Pašu HTTP relejs (ja uzstādīts). Jina Adify neiziet CF; Chrome tikai ar ADIFY_CHROME_RELAY=1
+  // (relejs tad risina izaicinājumu ar 2Captcha, ja ADIFY_CAPTCHA_SOLVER=1).
   const relayed = await loadRelays(pageUrl, {
     timeoutMs: sawCloudflare ? 12_000 : undefined,
     retryDelayMs: 0,
-    chrome: false,
+    chrome: deps.chromeRelay ?? adifyChromeRelayEnabled(),
     jina: false,
   });
   if (relayed.html) {

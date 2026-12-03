@@ -5,6 +5,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { isOfferExpired, isUpsellToken } from "@/lib/order-upsell";
 import { createOrderUpsellCheckoutSession } from "@/lib/order-upsell-checkout";
 import { dealerDataUnavailableForVin } from "@/lib/dealer-data-availability";
+import { dealerConsentStripeMetadata, isDealerConsentGiven } from "@/lib/dealer-data-consent";
 import { readUpsellByToken } from "@/lib/order-upsell-store";
 import { normalizeUpsellLang } from "@/lib/order-upsell-i18n";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -22,7 +23,12 @@ export const dynamic = "force-dynamic";
 const MAX_PER_WINDOW = 20;
 const WINDOW_MS = 10 * 60 * 1000;
 
-async function startUpsellCheckout(req: Request, token: string, lang: ClientReportLang = "lv"): Promise<NextResponse> {
+async function startUpsellCheckout(
+  req: Request,
+  token: string,
+  lang: ClientReportLang = "lv",
+  dealerConsent = false,
+): Promise<NextResponse> {
   if (!isUpsellToken(token)) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
@@ -45,6 +51,11 @@ async function startUpsellCheckout(req: Request, token: string, lang: ClientRepo
   if (found.offer.kind === "mini_to_dealer" && dealerDataUnavailableForVin(parent.vin)) {
     return NextResponse.json({ error: "dealer_unavailable_make" }, { status: 409 });
   }
+  /** Nils 02.12 («A»): MINI -> dīlera dati tikai ar klienta piekrišanu (ķeksis lapā). */
+  const dealerAddon = found.offer.kind === "mini_to_dealer";
+  if (dealerAddon && !dealerConsent) {
+    return NextResponse.json({ error: "dealer_consent_required" }, { status: 400 });
+  }
 
   try {
     const created = await createOrderUpsellCheckoutSession({
@@ -56,7 +67,10 @@ async function startUpsellCheckout(req: Request, token: string, lang: ClientRepo
       vin: parent.vin,
       phone: parent.phone,
       email,
-      trackingMetadata: stripeMetaCapiMetadataFromRequest(req),
+      trackingMetadata: {
+        ...stripeMetaCapiMetadataFromRequest(req),
+        ...(dealerAddon ? dealerConsentStripeMetadata() : {}),
+      },
       lang,
     });
     const eventId = createMetaEventId();
@@ -82,13 +96,15 @@ export async function POST(req: Request) {
 
   let token = "";
   let lang: ClientReportLang = "lv";
+  let dealerConsent = false;
   try {
-    const body = (await req.json()) as { token?: unknown; lang?: unknown };
+    const body = (await req.json()) as { token?: unknown; lang?: unknown; dealerConsent?: unknown };
+    dealerConsent = isDealerConsentGiven(body.dealerConsent);
     token = typeof body.token === "string" ? body.token.trim() : "";
     /** Lapas valoda (/{lang}/papildinajums) - Stripe un atgriešanās lapa tajā pašā valodā. */
     lang = normalizeUpsellLang(body.lang);
   } catch {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
-  return startUpsellCheckout(req, token, lang);
+  return startUpsellCheckout(req, token, lang, dealerConsent);
 }

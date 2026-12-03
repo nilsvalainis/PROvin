@@ -128,9 +128,9 @@ describe("Business PDF audits 23.11 - nobraukums un kopsavilkums", () => {
   it("A15/A16/A17: grafiks sākas ar 2020, punkti ir «rādījumi», avotu skaits = leģenda", () => {
     const html = buildUnifiedMileageTableHtml(input());
     expect(html).toContain(">2020<");
-    expect(html).toMatch(/\d+ rādījumi/);
-    const legendItems = (html.match(/pdf-src-legend__item/g) ?? []).length;
-    expect(html).toContain(`avotu skaits: ${legendItems}<`);
+    // 03.12 (maketa v4 A): rādījumu skaits 4 skaitļu joslā; avoti - leģendā (atsevišķa «avotu skaits» rinda vairs nav).
+    expect(html).toContain(">Rādījumi<");
+    expect((html.match(/pdf-src-legend__item/g) ?? []).length).toBeGreaterThan(1);
     expect(html).toContain("04.2026");
     expect(html).not.toContain("01.04.2026");
   });

@@ -1,4 +1,5 @@
 import type { DamageZoneId } from "@/lib/damage-zones";
+import { DAMAGE_VAN_TOP_DATA_URI } from "@/lib/van-top-svg";
 
 /** Paneļi, ko var iekrāsot atsevišķi — tikai ja avots nosauc detaļu. */
 export type DamagePanelId =
@@ -83,6 +84,41 @@ const ZONE_HATCH: Record<DamageZoneId, { x: number; y: number; w: number; h: num
   rear_right: { x: 96, y: 188, w: 56, h: 40, rx: 9 },
   rear: { x: 52, y: 246, w: 76, h: 16, rx: 6 },
 };
+
+/**
+ * 03.12: furgonam (`damage-van-top.svg`) zonas pabīdītas virsbūves robežās (x 38-142), lai priekšējās
+ * zonas nepārklāj vējstiklu / kabīnes logus. Pārējās zonas - kā sedanam.
+ */
+const ZONE_HATCH_VAN: Partial<Record<DamageZoneId, { x: number; y: number; w: number; h: number; rx: number }>> = {
+  front: { x: 50, y: 6, w: 80, h: 14, rx: 6 },
+  front_left: { x: 39, y: 16, w: 42, h: 38, rx: 8 },
+  front_right: { x: 99, y: 16, w: 42, h: 38, rx: 8 },
+  left: { x: 39, y: 104, w: 22, h: 84, rx: 7 },
+  right: { x: 119, y: 104, w: 22, h: 84, rx: 7 },
+  rear_left: { x: 39, y: 196, w: 42, h: 54, rx: 8 },
+  rear_right: { x: 99, y: 196, w: 42, h: 54, rx: 8 },
+  rear: { x: 46, y: 250, w: 88, h: 14, rx: 6 },
+};
+
+export const PANEL_PATHS_VAN: Partial<Record<DamagePanelId, string>> = {
+  front_bumper: "M50 8 L130 8 L128 20 L52 20 Z",
+  hood: "M58 18 L122 18 L120 54 L60 54 Z",
+  front_left_fender: "M39 20 L58 16 L58 56 L39 56 Z",
+  front_right_fender: "M122 16 L141 20 L141 56 L122 56 Z",
+  front_left_door: "M39 104 L58 104 L58 158 L39 158 Z",
+  front_right_door: "M122 104 L141 104 L141 158 L122 158 Z",
+  rear_left_door: "M39 156 L58 156 L58 196 L39 196 Z",
+  rear_right_door: "M122 156 L141 156 L141 196 L122 196 Z",
+  rear_left_fender: "M39 196 L58 196 L58 248 L39 248 Z",
+  rear_right_fender: "M122 196 L141 196 L141 248 L122 248 Z",
+  trunk: "M60 214 L120 214 L120 248 L60 248 Z",
+  rear_bumper: "M44 250 L136 250 L134 264 L46 264 Z",
+};
+
+/** Detaļas kontūra pēc silueta (furgonam - pabīdīta). */
+export function damagePanelPathFor(id: DamagePanelId, isVan: boolean): string {
+  return (isVan && PANEL_PATHS_VAN[id]) || DAMAGE_PANEL_PATHS[id];
+}
 
 /** Precīzas detaļas — pikseli mērīti no oriģinālā sedana. */
 export const DAMAGE_PANEL_PATHS: Record<DamagePanelId, string> = {
@@ -254,11 +290,12 @@ export function buildPanelDamageSilhouetteSvg(
   const style = opts?.mark ?? DAMAGE_MARK_STYLE;
   const carHref = opts?.carHref ?? "/brand/damage-car-top.jpg";
   const heading = opts?.heading ?? "north";
+  const isVan = carHref === DAMAGE_VAN_TOP_DATA_URI;
   const panels = PANEL_ORDER.filter((id) => new Set(marks.panels).has(id));
   const zones = ZONE_ORDER.filter((id) => new Set(marks.zones as Iterable<string>).has(id));
   const wash = [
-    ...zones.map((id) => markShape(uid, style, id, { kind: "rect", ...ZONE_HATCH[id] })),
-    ...panels.map((id) => markShape(uid, style, id, { kind: "path", d: DAMAGE_PANEL_PATHS[id] })),
+    ...zones.map((id) => markShape(uid, style, id, { kind: "rect", ...((isVan && ZONE_HATCH_VAN[id]) || ZONE_HATCH[id]) })),
+    ...panels.map((id) => markShape(uid, style, id, { kind: "path", d: (isVan && PANEL_PATHS_VAN[id]) || DAMAGE_PANEL_PATHS[id] })),
   ].join("");
   const pins = style === "pin" ? pinMarks(panels) : "";
   const labels = opts?.labeled

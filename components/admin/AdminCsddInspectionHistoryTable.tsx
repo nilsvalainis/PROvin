@@ -6,7 +6,10 @@ import {
 } from "@/lib/csdd-registry-signals";
 import {
   CSDD_DEFECTS_NOT_LISTED_TEXT,
+  CSDD_FOLLOW_UP_PASSED_TEXT,
+  CSDD_LATER_RECORD_TEXT,
   CSDD_NO_DEFECTS_TEXT,
+  csddFollowUpPrevCaption,
   csddInspectionDefectsMissing,
   formatParticleNumber,
   sortCsddInspectionRows,
@@ -15,6 +18,7 @@ import {
   previousInspectionBlockToRow,
   resolveInspectionEmissions,
   type CsddInspectionDefectRow,
+  type CsddInspectionDisplay,
   type CsddPreviousInspectionBlock,
   type CsddTechnicalInspectionRow,
 } from "@/lib/csdd-extended-parse";
@@ -157,26 +161,69 @@ export function AdminCsddInspectionHistoryTable({ rows }: Props) {
 type PreviousProps = {
   block: CsddPreviousInspectionBlock;
   prevInspectionDateIso: string;
+  /** Atkārtotā pārbaude / vēlāks ieraksts (sk. resolveCsddInspectionDisplay). */
+  display?: Pick<CsddInspectionDisplay, "followUp" | "laterRecord" | "hidePrevNextDate">;
 };
 
-export function AdminCsddPreviousInspectionBlock({ block, prevInspectionDateIso }: PreviousProps) {
+function formatKm(raw: string): string {
+  const t = raw.trim();
+  return /^\d+$/.test(t) ? t.replace(/\B(?=(\d{3})+(?!\d))/g, " ") : t;
+}
+
+const frameCls =
+  "overflow-x-auto rounded-md border border-slate-200 bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
+
+export function AdminCsddPreviousInspectionBlock({ block, prevInspectionDateIso, display }: PreviousProps) {
   const dateDisplay =
     block.inspectionDateText.trim() ||
     (prevInspectionDateIso.trim() ? isoDateToLvDisplay(prevInspectionDateIso) : "");
   const row = previousInspectionBlockToRow(block, dateDisplay);
-  const year = inspectionYearFromDate(dateDisplay);
+  const followUp = display?.followUp ?? null;
+  const laterRecord = display?.laterRecord ?? null;
+  const year = inspectionYearFromDate(followUp?.row.date ?? dateDisplay);
 
   return (
     <div>
       {year != null ? (
         <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600">{year}</p>
       ) : null}
-      <div className="overflow-x-auto rounded-md border border-slate-200 bg-white px-2 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      {followUp ? (
+        <div className={`${frameCls} mb-2`} data-csdd-follow-up="1">
+          {followUp.passed ? (
+            <p className="px-1.5 pt-0.5">
+              <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-apple-text)]">
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden />
+                {CSDD_FOLLOW_UP_PASSED_TEXT}
+              </span>
+            </p>
+          ) : null}
+          <CsddInspectionBlock
+            row={followUp.row}
+            odometer={followUp.odometer}
+            nextInspectionDateText={followUp.nextInspectionDateText}
+          />
+        </div>
+      ) : null}
+      <div className={frameCls}>
+        {followUp ? (
+          <p className="px-1.5 pb-0.5 text-[10px] font-medium text-[var(--color-provin-muted)]">
+            {csddFollowUpPrevCaption(followUp)}
+          </p>
+        ) : null}
         <CsddInspectionBlock
           row={row}
+          historic={Boolean(followUp)}
           odometer={block.odometer}
-          nextInspectionDateText={block.nextInspectionDateText}
+          nextInspectionDateText={display?.hidePrevNextDate ? "" : block.nextInspectionDateText}
         />
+        {laterRecord ? (
+          <p className="mt-1 border-t border-slate-100 px-1.5 pt-1 text-[10px] text-[var(--color-provin-muted)]">
+            <span className="text-[var(--color-apple-text)]">
+              {laterRecord.date} · {formatKm(laterRecord.odometer)} km
+            </span>{" "}
+            {CSDD_LATER_RECORD_TEXT}
+          </p>
+        ) : null}
       </div>
     </div>
   );

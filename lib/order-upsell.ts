@@ -21,6 +21,7 @@ import {
 } from "@/lib/email/mini-to-audits-recommendation";
 import { clientMessageSignOff } from "@/lib/email/report-ready-copy";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { dealerConsentStripeReminder } from "@/lib/dealer-data-consent";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { buildUpsellEmailVars, buildUpsellWaVars } from "@/lib/messages/template-vars";
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
@@ -346,6 +347,8 @@ export type OrderUpsellCheckoutSessionParams = {
   success_url: string;
   cancel_url: string;
   metadata: Record<string, string>;
+  /** MINI -> dīlera dati: īss atgādinājums Stripe lapā (Nils 02.12, «A»). */
+  custom_text?: { submit: { message: string } };
   locale: ClientReportLang;
 };
 
@@ -386,6 +389,9 @@ export function buildOrderUpsellCheckoutSessionParams(opts: {
     success_url: `${back}?paid=1`,
     cancel_url: back,
     metadata: buildOrderUpsellStripeMetadata(opts),
+    ...(opts.kind === "mini_to_dealer"
+      ? { custom_text: { submit: { message: dealerConsentStripeReminder(lang) } } }
+      : {}),
     locale: lang,
   };
 }

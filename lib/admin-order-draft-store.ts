@@ -457,6 +457,8 @@ export type OrderDraftPatchOptions = {
   saveGeneration?: number;
   /** Atļauj regresīvu overwrite (tikai admin restore). */
   force?: boolean;
+  /** 03.12: vienmēr raksta Blob revīziju pirms šī PATCH (servera bloka atjaunošana - jāvar atsaukt). */
+  forceRevision?: boolean;
 };
 
 export type OrderDraftPatchSuccess = {
@@ -944,7 +946,7 @@ async function patchOrderDraftUnlocked(
     }
   }
   if (blobCfg && prev && (workspacePatch !== undefined || patch.orderEdits !== undefined)) {
-    if (shouldWriteBlobRevision(sessionId, { force: shrinkDetected })) {
+    if (shouldWriteBlobRevision(sessionId, { force: shrinkDetected || options.forceRevision === true })) {
       try {
         await writeBlobRevision(blobCfg, sessionId, { sessionId, ...prev }, {
           revision: prevRev,

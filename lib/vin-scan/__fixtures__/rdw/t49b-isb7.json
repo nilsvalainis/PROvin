@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "status": 200,
+    "source": "opendata.rdw.nl",
+    "note": "Reālās t49b-isb7 forma; numurs izdomāts."
+  },
+  "body": [
+    {
+      "kenteken": "GX441K",
+      "referentiecode_rdw": "MGP240051",
+      "code_status": "P",
+      "status": "Producent heeft herstel gemeld"
+    },
+    {
+      "kenteken": "GX441K",
+      "referentiecode_rdw": "MGP260229",
+      "code_status": "O",
+      "status": "Openstaande terugroepactie"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "status": 200,
+    "source": "opendata.rdw.nl",
+    "note": "Publiski atsaukumu apraksti (j9yg-7rg9)."
+  },
+  "body": [
+    {
+      "referentiecode_rdw": "MGP240051",
+      "publicatiedatum_rdw": "20240220",
+      "omschrijving_defect": "Er kan een afwijking optreden in celmodules van de hoogvoltaccu."
+    },
+    {
+      "referentiecode_rdw": "MGP260229",
+      "publicatiedatum_rdw": "20260626",
+      "omschrijving_defect": "De batterijmodules in de hoogspanningsbatterij hebben mogelijk een productiefout."
+    }
+  ]
+}

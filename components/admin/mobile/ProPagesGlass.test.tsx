@@ -11,7 +11,7 @@ import { AdminListingPeekMobileFilters } from "@/components/admin/AdminListingPe
 import { AdminMorningSummaryView } from "@/components/admin/AdminMorningSummaryView";
 import type { MorningQueueItem, MorningSummary } from "@/lib/admin-morning-summary";
 import { emptyArchiveCounts } from "@/lib/vin-memory-auction";
-import { renderHtml } from "@/lib/test-render";
+import { renderHtml, renderText } from "@/lib/test-render";
 
 /** 3. posms (22.11 makets v2, sadaļa 5): telefonā stikla stils un vienkāršojumi, funkcijas tās pašas. */
 describe("PRO pārējās lapas telefonā - 1. grupa", () => {
@@ -74,7 +74,8 @@ describe("PRO pārējās lapas telefonā - 1. grupa", () => {
     const closed = renderHtml(<AdminListingPeekMobileFilters tab="pending" q="" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />);
     expect(closed).toContain('aria-label="Meklēt"');
     expect(closed).toContain('aria-expanded="false"');
-    expect(closed).toContain("Gaida 2");
+    // 03.12: skaits zem nosaukuma (segments 44 px, «Pabeigti 195» vairs netiek nogriezts).
+    expect(renderText(<AdminListingPeekMobileFilters tab="pending" q="" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />)).toMatch(/Gaida\s*2/);
     const open = renderHtml(<AdminListingPeekMobileFilters tab="pending" q="WAUZZZ" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />);
     expect(open).toContain('aria-expanded="true"');
   });
