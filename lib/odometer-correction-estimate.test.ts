@@ -11,6 +11,7 @@ import {
   ODOMETER_CORRECTION_INTERPRETATION_NOTE,
   computeOdometerCorrection,
   formatOdometerCorrectionClientTextLv,
+  odometerCorrectionProvisional,
 } from "@/lib/odometer-correction-estimate";
 import {
   collectUnifiedMileageRows,
@@ -66,24 +67,19 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
     expect(c!.firstAfter).toMatchObject({ date: "28.09.2020", km: 181345 });
     expect(c!.provableKm).toBe(72415);
     expect(c!.last).toMatchObject({ date: "30.11.2025", km: 275181 });
-    // Nils 02.12 (B): intensitāte pirms krituma (Zviedrija, >= 2 gadi, >= 3 rādījumi) x posms bez rādījumiem
-    // 11.05.2020 -> 28.09.2020 (0,38 g.): ~90 000 km gadā x 0,38 = ~34 000 km.
-    expect(c!.estimate.rateYears!).toBeGreaterThanOrEqual(2);
-    expect(c!.estimate.rateReadings).toBeGreaterThanOrEqual(3);
-    expect(c!.estimate.estimatedKm % 1000).toBe(0);
-    expect(c!.estimate.estimatedKm).toBe(34000);
-    expect(c!.estimatedActualKm).toBe(382000);
+    // Nils 03.12: posms bez rādījumiem 11.05.2020 -> 28.09.2020 ir 4,6 mēn. (< 6) - aprēķināto daļu nerēķina,
+    // tikai pierādāmā (PDF tāpat bez provizoriskās korekcijas).
+    expect(c!.estimate.gapYears * 12).toBeLessThan(6);
+    expect(c!.estimate.skippedReason).toBe("short_gap");
+    expect(c!.estimate.estimatedKm).toBe(0);
+    expect(c!.estimatedActualKm).toBe(275181 + 72415);
 
     const text = formatOdometerCorrectionClientTextLv(c!);
     expect(text).toBe(
-      "Pierādāmā odometra korekcija: vismaz 72 415 km (augstākais rādījums pirms krituma 253 760 km 11.05.2020, pirmais rādījums pēc krituma 181 345 km 28.09.2020). Aprēķinātā korekcija: vēl ~34 000 km. Pirms krituma auto vidēji nobrauca ~90 000 km gadā (2018-2020); laikā no 11.05.2020 līdz 28.09.2020, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~34 000 km. Tā ir datu interpretācija, nevis pierādījums. Aplēstais faktiskais nobraukums: ~382 000 km (pēdējais rādījums 275 181 km + pierādāmā korekcija 72 415 km + aprēķinātā ~34 000 km).",
+      "Pierādāmā odometra korekcija: vismaz 72 415 km (augstākais rādījums pirms krituma 253 760 km 11.05.2020, pirmais rādījums pēc krituma 181 345 km 28.09.2020). Aplēstais faktiskais nobraukums: vismaz 347 596 km (pēdējais rādījums 275 181 km + pierādāmā korekcija 72 415 km).",
     );
-    expect(text).toContain("Pierādāmā odometra korekcija: vismaz 72 415 km");
-    expect(text).toContain("253 760 km 11.05.2020");
-    expect(text).toContain("181 345 km 28.09.2020");
-    expect(text).toContain(`Aprēķinātā korekcija: vēl ~${c!.estimate.estimatedKm.toLocaleString("en").replace(/,/g, " ")} km`);
-    expect(text).toContain(ODOMETER_CORRECTION_INTERPRETATION_NOTE);
-    expect(text).toContain("Aplēstais faktiskais nobraukums: ~");
+    expect(text).not.toContain("Aprēķinātā");
+    expect(text).not.toContain(ODOMETER_CORRECTION_INTERPRETATION_NOTE);
     expectCleanClientText(text);
 
     // Faktu lapā (AI uzvedne) - bloks ar gatavu tekstu; tie paši skaitļi.
@@ -175,6 +171,9 @@ describe("odometra korekcija: robežgadījumi (sintētiski)", () => {
     sourceLabel: "CSDD",
     ...extra,
   });
+  /** Tā pati sērija, bet pirmais rādījums pēc krituma 01.09.2020 (8 mēn. bez rādījumiem, ≥ 6). */
+  const seriesLong = (dropKm: number) =>
+    series(dropKm).map((r) => (r.sourceOrder === 5 ? { ...r, date: "01.09.2020", sortableTime: Y(2020, 9) } : r));
   /** 4 gadi pa 20 000 km, tad kritums uz `afterKm`, tad 2 gadi pa 10 000 km. */
   const series = (dropKm: number, extra: Partial<UnifiedMileageRow> = {}) => {
     const after = 100_000 - dropKm;
@@ -196,38 +195,46 @@ describe("odometra korekcija: robežgadījumi (sintētiski)", () => {
     expect(c?.provableKm).toBe(20_001);
   });
 
-  it("aprēķins: 20 000 km/gadā x 60 dienas bez rādījumiem = ~3 000 km (noapaļots līdz 1 000)", () => {
+  it("posms < 6 mēn. (60 dienas) - aprēķināto daļu nerēķina, tikai pierādāmā (Nils 03.12)", () => {
     const c = computeOdometerCorrection(series(50_000))!;
+    expect(c.provableKm).toBe(50_000);
+    expect(c.estimate.skippedReason).toBe("short_gap");
+    expect(c.estimate.estimatedKm).toBe(0);
+    expect(c.estimatedActualKm).toBe(120_000);
+    expect(odometerCorrectionProvisional(c)).toBeNull();
+    expect(formatOdometerCorrectionClientTextLv(c)).toBe(
+      "Pierādāmā odometra korekcija: vismaz 50 000 km (augstākais rādījums pirms krituma 100 000 km 01.01.2020, pirmais rādījums pēc krituma 50 000 km 01.03.2020). Aplēstais faktiskais nobraukums: vismaz 120 000 km (pēdējais rādījums 70 000 km + pierādāmā korekcija 50 000 km).",
+    );
+  });
+
+  it("posms tieši ap 6 mēn.: 5,9 mēn. - nav; 6,0 mēn. - ir", () => {
+    const at = (date: string, t: number) =>
+      series(50_000).map((r) => (r.sourceOrder === 5 ? { ...r, date, sortableTime: t } : r));
+    // 01.01.2020 + 179 d. = 5,88 mēn.; + 183 d. = 6,01 mēn.
+    expect(computeOdometerCorrection(at("28.06.2020", Y(2020, 6, 28)))!.estimate.skippedReason).toBe("short_gap");
+    const c = computeOdometerCorrection(at("02.07.2020", Y(2020, 7, 2)))!;
+    expect(c.estimate.skippedReason).toBeNull();
+    expect(c.estimate.estimatedKm).toBeGreaterThan(0);
+  });
+
+  it("aprēķins: ~20 000 km/gadā x 8 mēn. bez rādījumiem = ~13 000 km (noapaļots līdz 1 000); PDF provizoriskā", () => {
+    const c = computeOdometerCorrection(seriesLong(50_000))!;
     expect(c.provableKm).toBe(50_000);
     expect(Math.round(c.estimate.ratePerYearKm!)).toBeGreaterThan(19_900);
     expect(Math.round(c.estimate.ratePerYearKm!)).toBeLessThan(20_100);
-    // 01.01.2020 -> 01.03.2020 = 60 d. x 20 000 / 365,25 = ~3 285 -> ~3 000.
-    expect(c.estimate.estimatedKm).toBe(3_000);
+    // 01.01.2020 -> 01.09.2020 = 244 d. x 20 000 / 365,25 = ~13 360 -> ~13 000.
+    expect(c.estimate.estimatedKm).toBe(13_000);
     expect(c.last.km).toBe(70_000);
-    expect(c.estimatedActualKm).toBe(123_000);
+    expect(c.estimatedActualKm).toBe(133_000);
     expect(formatOdometerCorrectionClientTextLv(c)).toBe(
-      "Pierādāmā odometra korekcija: vismaz 50 000 km (augstākais rādījums pirms krituma 100 000 km 01.01.2020, pirmais rādījums pēc krituma 50 000 km 01.03.2020). Aprēķinātā korekcija: vēl ~3 000 km. Pirms krituma auto vidēji nobrauca ~20 000 km gadā (2017-2020); laikā no 01.01.2020 līdz 01.03.2020, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~3 000 km. Tā ir datu interpretācija, nevis pierādījums. Aplēstais faktiskais nobraukums: ~123 000 km (pēdējais rādījums 70 000 km + pierādāmā korekcija 50 000 km + aprēķinātā ~3 000 km).",
+      "Pierādāmā odometra korekcija: vismaz 50 000 km (augstākais rādījums pirms krituma 100 000 km 01.01.2020, pirmais rādījums pēc krituma 50 000 km 01.09.2020). Aprēķinātā korekcija: vēl ~13 000 km. Pirms krituma auto vidēji nobrauca ~20 000 km gadā (2017-2020); laikā no 01.01.2020 līdz 01.09.2020, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~13 000 km. Tā ir datu interpretācija, nevis pierādījums. Aplēstais faktiskais nobraukums: ~133 000 km (pēdējais rādījums 70 000 km + pierādāmā korekcija 50 000 km + aprēķinātā ~13 000 km).",
     );
-  });
-
-  it("posms bez rādījumiem par īsu (< 500 km pēc intensitātes) - tikai pierādāmā daļa", () => {
-    // Augstākais 28.12.2019, kritums 02.01.2020 (5 dienas): ~20 000 km gadā x 5 d. = ~270 km -> 0.
-    const rows = series(50_000).map((r) =>
-      r.sourceOrder === 4
-        ? { ...r, date: "28.12.2019", sortableTime: Date.UTC(2019, 11, 28) }
-        : r.sourceOrder === 5
-          ? { ...r, date: "02.01.2020", sortableTime: Date.UTC(2020, 0, 2) }
-          : r,
-    );
-    const c = computeOdometerCorrection(rows)!;
-    expect(c.provableKm).toBe(50_000);
-    expect(c.estimate.skippedReason).toBe("too_small");
-    expect(c.estimate.estimatedKm).toBe(0);
-    expect(formatOdometerCorrectionClientTextLv(c)).toContain("Aplēstais faktiskais nobraukums: vismaz 120 000 km");
+    // PDF «Provizoriski ≈»: pierādāmā + aprēķinātā (tie paši skaitļi), līdz 100 km; intensitāte km/mēn.
+    expect(odometerCorrectionProvisional(c)).toEqual({ totalKm: 63_000, ratePerMonthKm: 1_700 });
   });
 
   it("par īsu vēsture pirms krituma (< 2 gadi) - tikai pierādāmā daļa", () => {
-    const rows = series(50_000).filter((r) => r.sortableTime >= Y(2019));
+    const rows = seriesLong(50_000).filter((r) => r.sortableTime >= Y(2019));
     const c = computeOdometerCorrection(rows)!;
     expect(c.provableKm).toBe(50_000);
     expect(c.estimate.estimatedKm).toBe(0);
@@ -236,7 +243,7 @@ describe("odometra korekcija: robežgadījumi (sintētiski)", () => {
   });
 
   it("par maz rādījumu pirms krituma (< 3) - tikai pierādāmā daļa", () => {
-    const rows = series(50_000).filter((r) => ![1, 2, 3].includes(r.sourceOrder));
+    const rows = seriesLong(50_000).filter((r) => ![1, 2, 3].includes(r.sourceOrder));
     const c = computeOdometerCorrection(rows)!;
     expect(c.estimate.skippedReason).toBe("few_readings");
     expect(c.estimate.estimatedKm).toBe(0);
