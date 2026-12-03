@@ -78,11 +78,19 @@ export type CopilotVehicleHistoryTimelineAction = {
   note?: string;
 };
 
+/** Darbības izcelsme (tikai servera pusē, AI to nedod). */
+export type CopilotRowOrigin = "vendor" | "dealer";
+
 /** Oficiālā dīlera „Servisa vēsture” — faktu rindas (datums + km + darbi). */
 export type CopilotServiceHistoryAction = {
   type: "set_service_history";
   source: "auto_records";
   text: string;
+  /**
+   * Kas rindu ieteica: `vendor` = AutoDNA / CarVertical / Carfax atskaite, `dealer` = oficiālā dīlera izdruka.
+   * Ja pasūtījumā ir dīlera API (OneAuto / CheckThisReg), `vendor` servisa rindas netiek ierakstītas (Nils 03.12).
+   */
+  origin?: CopilotRowOrigin;
   confidence: CopilotConfidence;
   note?: string;
 };
@@ -96,6 +104,11 @@ export type CopilotServiceWorkAction = {
   /** Servisa punkts („Niederlassung Bonn BMW AG, Bonn”) — atsevišķa kolonna. */
   location: string;
   works: string;
+  /**
+   * Kas rindu ieteica: `vendor` = AutoDNA / CarVertical / Carfax atskaite, `dealer` = oficiālā dīlera izdruka.
+   * Ja pasūtījumā ir dīlera API (OneAuto / CheckThisReg), `vendor` servisa rindas netiek ierakstītas (Nils 03.12).
+   */
+  origin?: CopilotRowOrigin;
   confidence: CopilotConfidence;
   note?: string;
 };
@@ -117,6 +130,11 @@ export type CopilotDealerVehicleInfoAction = {
    * arī jau aizpildītās vērtības (piem. no AutoDNA vai CarVertical).
    */
   override?: boolean;
+  /**
+   * Kas rindu ieteica: `vendor` = AutoDNA / CarVertical / Carfax atskaite, `dealer` = oficiālā dīlera izdruka.
+   * Ja pasūtījumā ir dīlera API (OneAuto / CheckThisReg), `vendor` servisa rindas netiek ierakstītas (Nils 03.12).
+   */
+  origin?: CopilotRowOrigin;
   confidence: CopilotConfidence;
   note?: string;
 };

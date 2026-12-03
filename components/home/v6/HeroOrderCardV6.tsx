@@ -41,6 +41,9 @@ import {
 } from "@/lib/test-pricing-5-ui-copy";
 import { whatsappWebUrl } from "@/lib/contact";
 import styles from "./hero-v6.module.css";
+import consentStyles from "@/components/dealer-consent/dealer-consent.module.css";
+import { DealerConsentField } from "@/components/dealer-consent/DealerConsentField";
+import { dealerConsentErrorText } from "@/lib/dealer-data-consent";
 
 /** „29 502 039” - redzamais formāts (tikai «Steidzami?»). */
 function phoneGroups(local: string): string {
@@ -133,9 +136,10 @@ type Props = {
    */
   dealerNotice?: { kind: "weak" | "blocked"; text: string; switchLabel?: string } | null;
   /**
-   * Obligāta piekrišana dīlera datiem (Nils 02.12, «A»): bez atzīmes poga neaktīva. Tikai dīlera datu produktam.
+   * Obligāta piekrišana dīlera datiem (Nils 02.12, «A»). Tikai dīlera datu produktam.
+   * Poga paliek klikšķināma (Nils 03.12); klikšķis bez ķekša -> `errorTick` > 0 (kļūdas stāvoklis).
    */
-  dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void } | null;
+  dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void; errorTick?: number } | null;
 };
 
 export function HeroOrderCardV6({
@@ -448,21 +452,23 @@ export function HeroOrderCardV6({
             </p>
           ) : null}
           {consentShown && dealerConsent ? (
-            <label className={`${styles.consent}${dealerConsent.checked ? ` ${styles.consentOn}` : ""}`} data-dealer-consent>
-              <input
-                type="checkbox"
-                checked={dealerConsent.checked}
-                onChange={(e) => dealerConsent.onChange(e.target.checked)}
-              />
-              <span>{dealerConsent.text}</span>
-            </label>
+            <DealerConsentField
+              tone="dark"
+              className={styles.consent}
+              checkedClassName={styles.consentOn}
+              checked={dealerConsent.checked}
+              text={dealerConsent.text}
+              errorText={dealerConsentErrorText(locale)}
+              errorTick={dealerConsent.errorTick ?? 0}
+              onChange={dealerConsent.onChange}
+            />
           ) : null}
           <div className={`${tp5Styles.ctaWrap} ${styles.cta}`}>
             <button
               type="button"
-              className={tp5Styles.liquidCta}
+              className={`${tp5Styles.liquidCta}${consentShown && !dealerConsent?.checked ? ` ${consentStyles.ctaSoft}` : ""}`}
               onClick={onSubmit}
-              disabled={loading || dealerBlocked || (consentShown && !dealerConsent?.checked)}
+              disabled={loading || dealerBlocked}
             >
               <span className={tp5Styles.liquidCtaShimmer} aria-hidden />
               <span className={tp5Styles.liquidCtaLabel}>{ctaLabel}</span>

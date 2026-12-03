@@ -1,0 +1,109 @@
+/* Dīlera datu piekrišanas ķeksis: lielāks kvadrāts + kļūdas stāvoklis (Nils 03.12). Krāsa tikai apmalē/fonā/ikonā. */
+.field {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.field .box {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid;
+  border-radius: 5px;
+  background: transparent center / 14px 14px no-repeat;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.dark .box {
+  border-color: rgba(255, 255, 255, 0.78);
+}
+.light .box {
+  border-color: #525252;
+  background-color: #fff;
+}
+.field .box:checked {
+  border-color: #1a6fd4;
+  background-color: #1a6fd4;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4l3 3 6.6-6.8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.light .box:checked {
+  border-color: #0061d2;
+  background-color: #0061d2;
+}
+.field .box:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+/* Kļūdas stāvoklis */
+.field.error.dark {
+  border-color: #f87171;
+  background-color: rgba(239, 68, 68, 0.14);
+}
+.field.error.light {
+  border-color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.06);
+}
+.dark.error .box {
+  border-color: #f87171;
+}
+.light.error .box {
+  border-color: #ef4444;
+}
+
+.errLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font: 500 13px/1.4 Inter, system-ui, sans-serif;
+  text-align: left;
+}
+.errLine.dark {
+  color: rgba(255, 255, 255, 0.88);
+}
+.errLine.light {
+  color: #404040;
+}
+.errIcon {
+  flex: none;
+}
+
+.shake {
+  animation: consentShake 0.4s ease-in-out;
+}
+@keyframes consentShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shake {
+    animation: none;
+  }
+  .field,
+  .field .box {
+    transition: none;
+  }
+}
+
+/* Pasūtīšanas poga bez ķekša: klikšķināma, tikai nedaudz vājāka. */
+.ctaSoft {
+  opacity: 0.82;
+}
