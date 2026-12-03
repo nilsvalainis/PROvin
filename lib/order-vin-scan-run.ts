@@ -18,6 +18,7 @@ import { runVinScan } from "@/lib/vin-scan/run";
 import { vinScanSourceHealthOutcomes } from "@/lib/vin-scan/source-health-outcomes";
 import { recordSourceOutcomes } from "@/lib/source-health-store";
 import { emptyVinScanPlates, type VinScanPlates } from "@/lib/vin-scan/plates";
+import { nlKentekenFromSourceBlocks } from "@/lib/vin-scan/nl-plate-extract";
 import { writeVinScanSnapshot } from "@/lib/vin-scan/store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { orderVinScanKfzContext } from "@/lib/kfzgutachten/order-kfz-context";
@@ -126,7 +127,11 @@ async function runOrderFreeVinScanOnce(
     const sourceIds = vinScanAutoSourceIds({
       sourceIds: opts.sourceIds?.length ? opts.sourceIds : retryIds.length && !opts.force ? retryIds : undefined,
     });
-    const plates = opts.plates ?? emptyVinScanPlates();
+    const basePlates = opts.plates ?? emptyVinScanPlates();
+    // RDW prasa NL numuru: ja nav padots, ņem no jau aizpildītajiem blokiem (Finnik, izsoles teksts u.c.).
+    const plates: VinScanPlates = basePlates.nl
+      ? basePlates
+      : { ...basePlates, nl: nlKentekenFromSourceBlocks(draft?.workspace?.sourceBlocks) };
     const scanned = await runVinScan({
       vin,
       plates,

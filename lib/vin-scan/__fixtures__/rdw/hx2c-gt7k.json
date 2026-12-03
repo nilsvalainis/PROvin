@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "status": 200,
+    "source": "opendata.rdw.nl",
+    "note": "Publiska RDW defektu vārdnīca (hx2c-gt7k)."
+  },
+  "body": [
+    {
+      "gebrek_identificatie": "205",
+      "gebrek_omschrijving": "Band onvoldoende profiel"
+    },
+    {
+      "gebrek_identificatie": "393",
+      "gebrek_omschrijving": "Ruitensproeierinstallatie werkt niet goed"
+    },
+    {
+      "gebrek_identificatie": "AC5",
+      "gebrek_omschrijving": "Mechanische delen van het remsysteem vertonen slijtage"
+    }
+  ]
+}
