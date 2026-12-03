@@ -26,8 +26,8 @@ import { auctionCardCount, auctionCardText, auctionPriceDisclaimer, clientAuctio
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
 import { translateOpenlaneDamageText } from "@/lib/openlane-damage-locations";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
-import { auctionRecordsLookLikeVan, currentVehicleTopDataUri, withVehicleSilhouette } from "@/lib/van-top-svg";
-import { DAMAGE_PANEL_PATHS, DAMAGE_PANEL_PINS, panelsFromOneLabel, type DamagePanelId } from "@/lib/damage-silhouette-panels";
+import { auctionRecordsLookLikeVan, currentVehicleTopDataUri, DAMAGE_VAN_TOP_DATA_URI, withVehicleSilhouette } from "@/lib/van-top-svg";
+import { DAMAGE_PANEL_PINS, damagePanelPathFor, panelsFromOneLabel, type DamagePanelId } from "@/lib/damage-silhouette-panels";
 import { buildThecarapiPdfModel, THECARAPI_NUMERIC_ZONE_RE, type ThecarapiPdfDamage, type ThecarapiPdfModel } from "@/lib/thecarapi-pdf-model";
 import { thecarapiSalePriceFromFields, thecarapiSaleStatus } from "@/lib/thecarapi-sale-price";
 import type { ThecarapiAdminRecord, ThecarapiStoredPhoto } from "@/lib/vin-scan/thecarapi-fields";
@@ -293,7 +293,7 @@ function damageSilhouetteSvg(rows: readonly PlaceRow[]): string {
   return `<svg class="ah-dmg__svg" viewBox="-28 0 236 270" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-hidden="true">
 <rect x="0" y="0" width="180" height="270" fill="#ffffff"/>
 <image href="${car}" xlink:href="${car}" x="0" y="0" width="180" height="270" preserveAspectRatio="xMidYMid meet"/>
-<g fill="#0061D2" fill-opacity="0.16" stroke="#0061D2" stroke-opacity="0.55" stroke-width="1.2">${panels.map((p) => `<path d="${DAMAGE_PANEL_PATHS[p]}"/>`).join("")}</g>
+<g fill="#0061D2" fill-opacity="0.16" stroke="#0061D2" stroke-opacity="0.55" stroke-width="1.2">${panels.map((p) => `<path d="${damagePanelPathFor(p, car === DAMAGE_VAN_TOP_DATA_URI)}"/>`).join("")}</g>
 <g stroke="#94A3B8" stroke-width="0.8" fill="none">${lines.join("")}</g>
 <g font-family="Inter,sans-serif" font-size="9" font-weight="700" text-anchor="middle">${badges.join("")}</g>
 </svg>`;
@@ -833,7 +833,7 @@ function buildAuctionHistoryHtmlInner(input: AuctionHistoryInput, records: Theca
 export const AUCTION_HISTORY_CSS = `
 .ah{margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
 .ah p{margin:0}
-.ah-red{color:#B91C1C!important}
+.ah-red{color:#0f172a!important;background:#FCEBEA;border-radius:4px;padding:0 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ah-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;break-inside:avoid;page-break-inside:avoid}
 .ah-tiles--3{grid-template-columns:repeat(3,minmax(0,1fr))}.ah-tiles--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ah-tile{padding:12px 14px;border:1px solid var(--pdf-line);border-radius:10px;background:#fff;min-width:0;display:flex;flex-direction:column;gap:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}

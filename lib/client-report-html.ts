@@ -3269,7 +3269,7 @@ ${clientReportPageChromeCss(running)}
       }
       .pdf-life-list > li:first-child.pdf-life-year{margin-top:0;}
       .pdf-life-year__num{
-        display:block;font-size:13px;font-weight:700;color:${PDF_BRAND_BLUE_HEX};letter-spacing:0.04em;line-height:1.3;
+        display:block;font-size:13px;font-weight:700;color:#0f172a;letter-spacing:0.04em;line-height:1.3;
         font-variant-numeric:tabular-nums;
       }
       .pdf-life-item,
@@ -3304,9 +3304,9 @@ ${clientReportPageChromeCss(running)}
       .pdf-life-item--incident .pdf-life-date,
       .pdf-life-item--incident .pdf-life-card__kind,
       .pdf-life-card--alert .pdf-life-card__kind{
-        color:#B91C1C;
+        color:#0f172a;
       }
-      .pdf-life-item--alert .pdf-num-warn-digits{color:#B91C1C!important;font-weight:700;}
+      .pdf-life-item--alert .pdf-num-warn-digits{color:#0f172a!important;font-weight:700;}
       .pdf-life-date{
         padding:10px 0;font-size:var(--pdf-fs-base);font-weight:600;color:#0f172a;white-space:nowrap;
         font-variant-numeric:tabular-nums;line-height:1.3;text-align:right;
@@ -3337,7 +3337,7 @@ ${clientReportPageChromeCss(running)}
         -webkit-line-clamp:unset;line-clamp:unset;overflow:visible;
       }
       .pdf-life-card__more{
-        margin:4px 0 0;padding:0;border:0;background:none;color:${PDF_BRAND_BLUE_HEX};
+        margin:4px 0 0;padding:0;border:0;background:none;color:#0f172a;
         font:inherit;font-size:11px;font-weight:650;cursor:pointer;
       }
       @media print{
@@ -3348,11 +3348,17 @@ ${clientReportPageChromeCss(running)}
         .pdf-life-card__more{display:none!important;}
       }
       .pdf-life-price-delta{margin-left:0.35em;font-weight:700;font-variant-numeric:tabular-nums;}
-      .pdf-life-price-delta--up{color:#047857;}
-      .pdf-life-price-delta--down{color:#B91C1C;}
+      .pdf-life-price-delta--up{color:#0f172a;}
+      .pdf-life-price-delta--down{color:#0f172a;}
       .pdf-life-ta{margin:0;font-size:var(--pdf-fs-table);font-weight:650;line-height:1.35;}
-      .pdf-life-ta--ok{color:#047857;}
-      .pdf-life-ta--warn{color:#B45309;}
+      .pdf-life-ta--ok{color:#0f172a;}
+      .pdf-life-ta--warn{color:#0f172a;}
+      /* 03.12 (Nils): bez krāsainiem burtiem - statuss ar punktu. */
+      .pdf-life-ta--ok::before,.pdf-life-ta--warn::before{content:"";display:inline-block;width:6px;height:6px;border-radius:999px;margin-right:6px;vertical-align:1px;
+        background:#2E9D5A;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-life-ta--warn::before{background:#D9902A;}
+      .pdf-svc-summary__cell--nodata b,.pdf-svc-km--nodata,.pdf-svc-empty--nodata{background:#FCEBEA;border-radius:4px;padding:0 5px;
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;}
       .pdf-life-meta{
         margin:3px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;
         font-size:11px;color:#64748b;line-height:1.3;min-width:0;
@@ -3373,7 +3379,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-life-km--loss,
       .pdf-life-km--loss .pdf-num-warn,
       .pdf-life-km--loss .pdf-num-warn-digits{
-        color:#B91C1C!important;font-weight:800!important;font-size:13px!important;
+        color:#0f172a!important;font-weight:800!important;font-size:13px!important;
       }
       .pdf-life-km--loss .pdf-warn-tri-ico{width:15px!important;height:15px!important;}
       .pdf-life-srcs{
@@ -3402,7 +3408,7 @@ ${clientReportPageChromeCss(running)}
         display:flex;flex-direction:column;align-items:center;gap:5px;
         max-width:100%;padding:2px 0;
       }
-      .pdf-life-break--gap .pdf-life-break__chip{color:#B45309;}
+      .pdf-life-break--gap .pdf-life-break__chip{color:#0f172a;}
       .pdf-life-break__lead{
         display:flex;align-items:center;justify-content:center;gap:8px;
       }
@@ -3441,7 +3447,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-summary-tile--ok,
       .pdf-summary-tile--warn,
       .pdf-summary-tile--alert{background:#fff;}
-      .pdf-summary-tile--alert .pdf-summary-tile__value{color:#B91C1C;}
+      .pdf-summary-tile--alert .pdf-summary-tile__value{color:#0f172a;}
       .pdf-summary-tile__value{
         margin:6px 0 0;font-size:15px;font-weight:700;color:#0f172a;line-height:1.2;letter-spacing:-0.01em;
       }
@@ -3853,7 +3859,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-dealer-signals-info{margin:16px 0 28px;font-size:10px;line-height:1.4;color:#64748b;display:flex;align-items:center;gap:5px;}
       .pdf-dealer-signals-info__ic{display:inline-flex;color:#94a3b8;}
       .pdf-dealer-signals-info__ic svg{width:11px;height:11px;display:block;}
-      .pdf-dealer-signals-info a{color:#0061D2;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;}
+      .pdf-dealer-signals-info a{color:#0f172a;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;}
       .pdf-mileage-history-table th.pdf-mileage-th-date{text-align:left!important;}
       .pdf-mileage-history-table th.pdf-mileage-th-odo{text-align:center!important;}
       .pdf-mileage-history-table th.pdf-mileage-th-src{text-align:center!important;}
@@ -3925,7 +3931,7 @@ ${sourceDotColorCss()}
       .pdf-svc-span__pt--end{text-align:right;}
       .pdf-svc-year{
         margin:10px 0 6px;padding:5px 12px;border-radius:8px;background:#E8F1FC;
-        font-size:13px;font-weight:700;color:${PDF_BRAND_BLUE_HEX};letter-spacing:0.04em;
+        font-size:13px;font-weight:700;color:#0f172a;letter-spacing:0.04em;
         font-variant-numeric:tabular-nums;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
@@ -3947,13 +3953,13 @@ ${sourceDotColorCss()}
         white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;
       }
       .pdf-svc-summary__cell b{display:block;margin-top:2px;font-size:12px;font-weight:750;color:#0f172a;line-height:1.3;}
-      .pdf-svc-summary__cell--nodata b{color:#b91c1c;}
+      .pdf-svc-summary__cell--nodata b{color:#0f172a;}
       .pdf-svc-major{margin:0 0 12px;padding:10px 12px;border:1px solid var(--pdf-line);border-radius:8px;background:#fff;}
       .pdf-svc-major__list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
       .pdf-svc-major__item{display:flex;justify-content:space-between;gap:10px;align-items:baseline;}
       .pdf-svc-major__item b{font-size:12px;font-weight:750;color:#0f172a;}
       .pdf-svc-major__item span,.pdf-svc-major__meta{font-size:10.5px;color:#64748b;font-variant-numeric:tabular-nums;}
-      .pdf-svc-major__item--accident b{color:#B42318;}
+      .pdf-svc-major__item--accident b{color:#0f172a;}
       .pdf-svc-year-block{break-before:auto;break-after:auto;page-break-after:auto;break-inside:auto;page-break-inside:auto;}
       .pdf-svc-visit{
         display:grid;grid-template-columns:78px 18px minmax(0,1fr);gap:0 12px;align-items:stretch;
@@ -3993,16 +3999,16 @@ ${sourceDotColorCss()}
       .pdf-svc-tag{
         padding:0 8px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;
       }
-      .pdf-svc-tag--maintenance{background:#E8F1FC;color:${PDF_BRAND_BLUE_HEX};}
+      .pdf-svc-tag--maintenance{background:#E8F1FC;color:#0f172a;}
       .pdf-svc-tag--repair{background:#F1F5F9;color:#475569;}
-      .pdf-svc-tag--campaign{background:#E8EEEC;color:#0E4F42;}
+      .pdf-svc-tag--campaign{background:#E8EEEC;color:#0f172a;}
       .pdf-svc-tag--warranty{background:#F8FAFC;color:#334155;border:1px solid #E2E8F0;}
       .pdf-svc-tag--key_read{background:#F8FAFC;color:#64748b;}
       .pdf-svc-tag--record{background:#F8FAFC;color:#64748b;}
       .pdf-svc-tag--other{background:#F8FAFC;color:#475569;border:1px solid #E2E8F0;}
       .pdf-svc-tag-plus{font-size:10px;font-weight:700;color:#94a3b8;margin:0 -2px;}
       .pdf-svc-tag--accessories{background:#F8FAFC;color:#334155;border:1px solid #E2E8F0;}
-      .pdf-svc-km--nodata{color:#b91c1c;}
+      .pdf-svc-km--nodata{color:#0f172a;}
       .pdf-svc-box--hl{
         margin:6px 0;padding:0;border-radius:10px;overflow:hidden;border:1px solid #CBD5E1;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
@@ -4014,9 +4020,9 @@ ${sourceDotColorCss()}
         font-size:9.5px;line-height:1.3;background:#F1F5F9;color:#334155;border-bottom:1px solid #CBD5E1;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-svc-box--accident .pdf-svc-hl{background:#FBEEED;color:#B42318;border-bottom-color:#EBC3BF;}
+      .pdf-svc-box--accident .pdf-svc-hl{background:#FBEEED;color:#0f172a;border-bottom-color:#EBC3BF;}
       .pdf-svc-hl__item{display:inline-flex;align-items:center;gap:6px;}
-      .pdf-svc-hl__item--accident{color:#B42318;}
+      .pdf-svc-hl__item--accident{color:#0f172a;}
       .pdf-svc-hl__item--mechanical{color:#334155;}
       .pdf-svc-hl__item b{font-weight:750;letter-spacing:0.05em;text-transform:uppercase;}
       .pdf-svc-hl__detail{font-weight:500;}
@@ -4038,7 +4044,7 @@ ${sourceDotColorCss()}
       }
       .pdf-svc-work:before{content:"·";position:absolute;left:0;color:#94a3b8;}
       .pdf-svc-empty{margin:8px 0 0;font-size:var(--pdf-fs-table);color:#64748b;font-style:italic;line-height:1.4;}
-      .pdf-svc-empty--nodata{color:#b91c1c;font-style:normal;}
+      .pdf-svc-empty--nodata{color:#0f172a;font-style:normal;}
       @media screen and (max-width: 520px){
         .pdf-svc-summary{grid-template-columns:1fr 1fr;}
         .pdf-svc-visit{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--pdf-line);border-radius:10px;background:#fff;}
@@ -4165,7 +4171,7 @@ ${sourceDotColorCss()}
         color:#000!important;font-weight:600!important;
       }
       .pdf-num-warn--red .pdf-num-warn-digits{
-        color:#B91C1C!important;font-weight:700!important;
+        color:#0f172a!important;font-weight:700!important;
       }
       .pdf-loss-amt-ico,.pdf-warn-tri-ico{flex-shrink:0;display:block;width:13px;height:13px;}
       .pdf-warn-tri-ico--lg{width:17px!important;height:17px!important;}
@@ -4179,7 +4185,7 @@ ${sourceDotColorCss()}
         border-color:#DCEFE1;background:#FBFEFC;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
-      .pdf-listing-price-history--tirgus .pdf-subhead--boxed{color:#15803D;}
+      .pdf-listing-price-history--tirgus .pdf-subhead--boxed{color:#0f172a;}
       /* LTAB zaudējumu tabula - tā pati baltā kartīte; sarkans paliek tikai summām. */
       .pdf-ltab-loss-history{
         border-color:var(--pdf-line);background:#fff;
@@ -4194,12 +4200,12 @@ ${sourceDotColorCss()}
       .pdf-listing-price-history-table td:nth-child(2){text-align:center;}
       .pdf-listing-price-history-table td:last-child{text-align:right;color:#64748b;font-weight:500;}
       .pdf-listing-price-delta{margin-left:4px;font-size:0.62rem;font-weight:600;}
-      .pdf-listing-price-delta--down{color:#059669;}
-      .pdf-listing-price-delta--up{color:#dc2626;}
+      .pdf-listing-price-delta--down{color:#0f172a;}
+      .pdf-listing-price-delta--up{color:#0f172a;}
       .pdf-listing-price-delta--note{color:#64748b;font-weight:500;}
       .pdf-incident-source-vals{display:block;margin-top:3px;font-size:0.62rem;font-weight:500;color:#64748b;line-height:1.35;}
       .pdf-incident-count{
-        flex-shrink:0;padding:3px 9px;border-radius:999px;background:#F8FAFC;color:#B91C1C;
+        flex-shrink:0;padding:3px 9px;border-radius:999px;background:#F8FAFC;color:#0f172a;
         font-size:var(--pdf-fs-label);font-weight:700;letter-spacing:0.01em;line-height:1.3;white-space:nowrap;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
@@ -4219,12 +4225,12 @@ ${sourceDotColorCss()}
       }
       .pdf-incident-card__car .pdf-dmg-sil{width:84px;}
       .pdf-incident-card__body{min-width:0;}
-      .pdf-incident-card .pdf-life-card__kind{color:#B91C1C;}
+      .pdf-incident-card .pdf-life-card__kind{color:#0f172a;}
       .pdf-inc-amount{font-size:15px;padding:5px 10px;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
       .pdf-inc-amount,
       .pdf-inc-amount .pdf-num-warn,
       .pdf-inc-amount .pdf-num-warn-digits{
-        font-size:15px!important;font-weight:800!important;color:#B91C1C!important;
+        font-size:15px!important;font-weight:800!important;color:#0f172a!important;
       }
       .pdf-inc-amount .pdf-warn-tri-ico{width:17px!important;height:17px!important;}
       .pdf-incident-dmg{margin:6px 0 0;display:flex;flex-direction:column;gap:7px;}
@@ -4249,9 +4255,9 @@ ${sourceDotColorCss()}
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-listing-price-history-foot strong{font-weight:700;color:#0f172a;}
-      .pdf-listing-price-history-foot strong.pdf-stat-tone--down{color:#059669;}
-      .pdf-listing-price-history-foot strong.pdf-stat-tone--up{color:#dc2626;}
-      .pdf-listing-price-history-foot strong.pdf-stat-tone--alert{color:#B91C1C;}
+      .pdf-listing-price-history-foot strong.pdf-stat-tone--down{color:#0f172a;}
+      .pdf-listing-price-history-foot strong.pdf-stat-tone--up{color:#0f172a;}
+      .pdf-listing-price-history-foot strong.pdf-stat-tone--alert{color:#0f172a;}
       .pdf-listing-price-history--tirgus .pdf-listing-price-history-foot{
         background:#F2FBF6;border-top-color:#DCEFE1;
       }
@@ -4411,7 +4417,7 @@ ${sourceDotColorCss()}
       .pdf-outvin-dealer-stack{margin:0;}
       .pdf-outvin-plain{font-size:var(--pdf-fs-base);line-height:1.5;color:#0f172a;margin:0;}
       .tabular{font-variant-numeric:tabular-nums;}
-      .mirror-font-error{padding:16px;color:#991b1b;font-size:13px;}
+      .mirror-font-error{padding:16px;color:#0f172a;font-size:13px;}
 ${pdfDocFooterCss()}
       code{font-family:Inter,sans-serif!important;font-variant-numeric:normal!important;font-size:0.72rem;background:#f5f5f7;padding:1px 6px;border-radius:4px;}
       .pdf-vin{font-family:Inter,sans-serif!important;font-variant-numeric:normal!important;font-size:0.72rem;background:transparent;padding:0;}
