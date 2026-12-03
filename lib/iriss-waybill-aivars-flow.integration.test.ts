@@ -45,7 +45,10 @@ vi.mock("@/lib/iriss-waybill-auto-server", () => ({
   busyWaybillPlatesNow: async () => () => false,
   waybillAutoContext: async () => ({ enabled: false, replaceEnabled: false }),
 }));
-vi.mock("@/lib/iriss-waybill-csdd-plates-store", () => ({ readCsddPlatesDocSafe: async () => null }));
+vi.mock("@/lib/iriss-waybill-csdd-plates-store", () => ({
+  readCsddPlatesDocSafe: async () => null,
+  saveCsddPlatesReport: vi.fn(async () => ({ version: 1 as const, updatedAt: "", plates: [] })),
+}));
 vi.mock("@/lib/iriss-ttr-control-store", () => ({
   readTtrControlDoc: async () => null,
   noteWaybillWorkerHeartbeat: vi.fn(),
