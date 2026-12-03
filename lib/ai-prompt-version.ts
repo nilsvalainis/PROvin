@@ -255,5 +255,10 @@
  * - 2026-12-02.0 - «Negadījumu vēsture» -> «Bojājumu vēsture» (ieraksts var būt arī tāme / aprēķins, ne avārija;
  *   «negadījums» tikai, ja avots tā fiksē). «3. Kopsavilkums» noslēguma teikums: 5 scenāriji pēc faktu lapas
  *   (lib/report-closing-sentence.ts), tikai konstatētais, bez verdikta; teikumu pievieno kods.
+ * - 2026-12-04.0 - Viena eļļas faktu lapa (lib/engine-oil-prompt-list.ts `buildEngineOilFactsLines`) autoram,
+ *   kanoniskajai faktu lapai un faktu pārbaudei: maiņas («pēc ražotāja apkopes programmas» = eļļas maiņa),
+ *   intervāli km/mēn., ražotāja intervāls ar avotu, pārsniegumi. Eļļas lauka autors vairs neredz savu veco
+ *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
+ *   skaitļi (starpības, intervāli) ir pamatoti.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-02.0";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-04.0";
