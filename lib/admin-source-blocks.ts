@@ -2,7 +2,9 @@
  * Strukturēti avotu bloki admin portfelī → sintēze uz PDF / km / VIN heuristiku.
  */
 
+import { normalizeEquipmentHighlightMap } from "@/lib/pdf-equipment-groups";
 import { reconcileRegistryBlockCountries, registryBlockDisplayView } from "@/lib/registry-country-reconcile";
+import { carinfoBlockMarketCountry, carinfoDisplayTitleForMarket } from "@/lib/vin-sources/carinfo-market";
 import { contradictionFeedbackSnapshotField, parseContradictionFeedback } from "@/lib/contradiction-feedback";
 import { dropFutureDatedRows, isImpossibleFutureDate } from "@/lib/future-date-guard";
 import { VENDOR_REGISTERED_RE } from "@/lib/lifecycle-owner-change-text";
@@ -278,7 +280,12 @@ export const SOURCE_BLOCK_LABELS: Record<SourceBlockKey, string> = {
  * Avotu nosaukumi ✨ kontekstā: admin „Izsoļu portālu arhīvs” (internal id: cc_vin) modelim ir
  * „IZSOĻU PORTĀLU ARHĪVS” (kā PDF). Admin UI paliek SOURCE_BLOCK_LABELS.
  */
-export function aiSourceBlockLabel(key: SourceBlockKey): string {
+export function aiSourceBlockLabel(key: SourceBlockKey, blocks?: WorkspaceSourceBlocks | null): string {
+  if (key === "carinfo" && blocks?.carinfo) {
+    // 03.12: car.info Dānijas u.c. tirgus lapa - AI nedrīkst to lasīt kā «ZVIEDRIJAS REĢISTRI».
+    const title = carinfoDisplayTitleForMarket(carinfoBlockMarketCountry(blocks.carinfo));
+    if (title) return title;
+  }
   return key === "cc_vin" ? CC_VIN_PDF_SOURCE_LABEL : SOURCE_BLOCK_LABELS[key];
 }
 
@@ -1083,6 +1090,11 @@ export type AutoRecordsBlockState = {
   speckrSnapshot?: import("@/lib/speckr-order").SpeckrOrderSnapshot;
   /** Dīlera atskaites foto: atsauces uz pasūtījuma galeriju bildēm (Blur / Titulbilde / Sūtīt klientam). */
   dealerPhotos?: import("@/lib/dealer-photos").DealerPhotosState;
+  /**
+   * 03.12: admina manuālā «Komplektācija» izcelšana (zvaigzne) - `equipmentHighlightKey(kods, apraksts)` -> «on» / «off».
+   * Pārraksta automātisko svarīgāko opciju izvēli PDF (lib/pdf-equipment-groups.ts).
+   */
+  equipmentHighlights?: import("@/lib/pdf-equipment-groups").EquipmentHighlightMap;
 };
 
 export type { OutvinDataBundle } from "@/lib/outvin-data-bundle";
@@ -2238,6 +2250,12 @@ export type ClientManualVendorBlockPdf = {
   previousSearches?: AutodnaPreviousSearch[];
   /** AutoDNA / CarVertical iekopētais RAW — zonu hidratācijai, netiek drukāts. */
   sourceRaw?: string;
+  /**
+   * car.info: lapas tirgus valsts, ja tā nav Zviedrija (piem. «Dānija»), un klientam redzamais nosaukums
+   * («DĀNIJAS REĢISTRI (car.info)»). `title` paliek iekšējais atslēgas nosaukums.
+   */
+  marketCountry?: string;
+  displayTitle?: string;
   /** Publisko reģistru (tjekbil / mnt / lkf / car.info) īsie fakti PDF. */
   ownersSummary?: string;
   statusRecords?: string;
@@ -2322,8 +2340,11 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
     const moved = moveFailedInspectionIncidentsToTimeline(liens.incidents, b.timeline ?? []);
     const view = registryBlockDisplayView(blocks, k, { ...b, timeline: moved.timeline, statusRecords });
     const timeline = view.timeline.filter(vinRegistryTimelineRowHasData);
+    const carinfoMarket = k === "carinfo" ? carinfoBlockMarketCountry(b) : "";
+    const carinfoDisplay = carinfoMarket ? carinfoDisplayTitleForMarket(carinfoMarket) : "";
     out.push({
       title: SOURCE_BLOCK_LABELS[k],
+      ...(carinfoDisplay ? { marketCountry: carinfoMarket, displayTitle: carinfoDisplay } : {}),
       mileageRows: (view.mileage ?? []).filter(vinRegistryMileageRowHasData).map((r) => ({
         date: r.date,
         odometer: r.odometer,
@@ -2510,6 +2531,10 @@ function parseAutoRecordsBlockRaw(raw: Record<string, unknown>): AutoRecordsBloc
       ...(() => {
         const dealerPhotos = normalizeDealerPhotos(raw.dealerPhotos);
         return dealerPhotos ? { dealerPhotos } : {};
+      })(),
+      ...(() => {
+        const equipmentHighlights = normalizeEquipmentHighlightMap(raw.equipmentHighlights);
+        return equipmentHighlights ? { equipmentHighlights } : {};
       })(),
     };
   }

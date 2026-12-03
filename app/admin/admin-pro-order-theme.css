@@ -618,6 +618,18 @@
   filter: invert(1);
 }
 
+/* 03.12 (variants A): pilsētas zem gadiem - viena rinda, šaurā posmā «…» (nekas neiziet ārā). */
+.admin-ios-theme .provin-timeline-seg .provin-timeline-cities {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--pro-muted, #86868b) !important;
+}
+
 /* 03.12 (Nils, audita 1. punkts A): citās cilnēs viena kompakta kartīte - galvene + VIN SCAN avoti; bez valstu joslas. */
 .provin-timeline-strip--compact {
   padding: 6px 12px 4px;

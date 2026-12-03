@@ -2738,11 +2738,11 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     expect(html).not.toContain("pdf-outvin-equipment-grid");
   });
 
-  it("outvin equipment prints as pills without a dash between code and text", () => {
+  it("outvin equipment prints as a list row (variants A, 03.12) without a dash between code and text", () => {
     const report = emptyOutvinDealerReport();
     report.equipment = [{ code: "S403A", description: "Panorāmas stikla jumts" }];
     const html = buildOutvinDealerReportPdfInnerHtml(report);
-    expect(html).toContain("pdf-eqx-chip");
+    expect(html).toContain("pdf-eqx-li");
     expect(html).toContain("S403A");
     expect(html).toContain("Panorāmas stikla jumts");
     expect(html).not.toContain("\u2014");

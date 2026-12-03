@@ -156,7 +156,7 @@ function allIncidentRowsPlainText(blocks: WorkspaceSourceBlocks): string {
   for (const key of ["autodna", "carvertical", "carfax"] as const) {
     const inc = blocks[key].incidents.filter(ltabRowHasData);
     if (inc.length === 0) continue;
-    parts.push(`【${aiSourceBlockLabel(key)} — ${NEGADIJUMU_VESTURE_TITLE}】`);
+    parts.push(`【${aiSourceBlockLabel(key, blocks)} — ${NEGADIJUMU_VESTURE_TITLE}】`);
     for (const r of inc) {
       parts.push([r.csngDate.trim(), r.lossAmount.trim(), r.incidentNo.trim()].filter(Boolean).join("\t"));
     }
@@ -181,7 +181,7 @@ function allIncidentRowsPlainText(blocks: WorkspaceSourceBlocks): string {
   for (const key of ["tjekbil", "finnik", "mnt_ee", "lkf_ee", "carinfo", "traficom_fi"] as const) {
     const inc = (blocks[key].incidents ?? []).filter(vinRegistryIncidentRowHasData);
     if (inc.length === 0) continue;
-    parts.push(`【${aiSourceBlockLabel(key)} — ${NEGADIJUMU_VESTURE_TITLE}】`);
+    parts.push(`【${aiSourceBlockLabel(key, blocks)} — ${NEGADIJUMU_VESTURE_TITLE}】`);
     for (const r of inc) {
       parts.push([r.date.trim(), r.amount.trim(), r.country.trim(), r.note.trim()].filter(Boolean).join("\t"));
     }
@@ -194,7 +194,7 @@ function vendorRawLogsPlainText(blocks: WorkspaceSourceBlocks): string {
   for (const key of ["autodna", "carvertical"] as const) {
     const raw = blocks[key].mileagePasteRaw?.trim();
     if (!raw) continue;
-    parts.push(`【${aiSourceBlockLabel(key)} raw logs】\n${raw.slice(0, 12_000)}`);
+    parts.push(`【${aiSourceBlockLabel(key, blocks)} raw logs】\n${raw.slice(0, 12_000)}`);
   }
   const citiTotal = blocks.citi_avoti.sections.length;
   for (const [i, section] of blocks.citi_avoti.sections.entries()) {
@@ -326,7 +326,7 @@ export function buildAiOrderContextText(input: AiOrderContextInput): string {
       }
     }
     sectionText = appendAiContextRawSection(sectionText, blockAiContextRaw(blocks, key));
-    const section = block(label ?? aiSourceBlockLabel(key), sectionText);
+    const section = block(label ?? aiSourceBlockLabel(key, blocks), sectionText);
     if (section) parts.push(section);
   }
 

@@ -4,11 +4,13 @@ import { useMemo, type ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import {
+  attachCitiesToCountrySegments,
   buildCountryTimelineSegments,
+  countryTimelineCitiesLabel,
   countryTimelineSegmentWeights,
 } from "@/lib/admin-pro-overview-bars";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
-import { collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timeline";
+import { collectWorkspaceCityEvidence, collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timeline";
 import { AdminClipboardButton } from "@/components/admin/AdminClipboardButton";
 import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 
@@ -46,7 +48,12 @@ export function AdminOrderCountryTimelineStrip({
   footer,
 }: AdminOrderCountryTimelineStripProps) {
   const segments = useMemo(
-    () => buildCountryTimelineSegments(buildCountryTimeline(collectWorkspaceCountryTimeline(sourceBlocks))),
+    () =>
+      // 03.12 (variants A): zem gadiem - pilsētas no notikumu vietām (līdz 2, pārējās «+N»).
+      attachCitiesToCountrySegments(
+        buildCountryTimelineSegments(buildCountryTimeline(collectWorkspaceCountryTimeline(sourceBlocks))),
+        collectWorkspaceCityEvidence(sourceBlocks),
+      ),
     [sourceBlocks],
   );
   const weights = useMemo(() => countryTimelineSegmentWeights(segments), [segments]);
@@ -129,12 +136,15 @@ export function AdminOrderCountryTimelineStrip({
         <p className="provin-timeline-empty">Avotos vēl nav datumu ar valsti.</p>
       ) : (
         <div className="provin-timeline-track">
-          {segments.map((s, i) => (
+          {segments.map((s, i) => {
+            const cities = countryTimelineCitiesLabel(s.cities);
+            const all = (s.cities ?? []).join(", ");
+            return (
             <div
               key={`${s.country}-${s.startMs}`}
               className="provin-timeline-seg"
               style={{ flexGrow: weights[i] ?? 1 }}
-              title={`${s.country}: ${s.yearLabel}`}
+              title={`${s.country}: ${s.yearLabel}${all ? ` · ${all}` : ""}`}
             >
               <span
                 className="provin-timeline-bar"
@@ -145,8 +155,14 @@ export function AdminOrderCountryTimelineStrip({
                 <span className="provin-timeline-country">{s.country}</span>
                 <span className="provin-timeline-years">{s.yearLabel}</span>
               </span>
+              {cities ? (
+                <span className="provin-timeline-cities" data-testid="timeline-cities">
+                  {cities}
+                </span>
+              ) : null}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
