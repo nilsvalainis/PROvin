@@ -5,7 +5,8 @@ import { buildOilIntervalSeriesForBlock, oilExceededIntervalsForBlock, oilInterv
 import { buildOilChangeIntervalPdfHtml, isEngineOilChangeWork, OIL_FLEXIBLE_TABLE_NOTE_LV } from "@/lib/oil-change-intervals";
 import { buildDealerFactsBrief, extractDealerFacts } from "@/lib/admin-ai-dealer-facts";
 import { buildEngineOilChangeListForPrompt } from "@/lib/engine-oil-prompt-list";
-import { buildDealerVisitSummary } from "@/lib/pdf-dealer-timeline";
+import { buildDealerVisitSummary, buildDealerVisitSummaryHtml } from "@/lib/pdf-dealer-timeline";
+import { buildDealerCodeFactsForPrompt } from "@/lib/dealer-code-facts-prompt";
 import { buildDealerServiceVisitsHtml } from "@/lib/pdf-dealer-service-visits";
 import { classifyDealerVisitKind } from "@/lib/dealer-visit-kind";
 import { DEALER_OIL_UNSPECIFIED_TEXT, scoreDealerReview, type DealerReviewScoreInput } from "@/lib/dealer-review-score";
@@ -159,6 +160,48 @@ describe("2. Informatīvi ieraksti - nav servisa vizīte", () => {
     expect(s.firstDate).toBe("10.02.2020");
     expect(s.lastDate).toBe("10.02.2021");
     expect(classifyDealerVisitKind("Delivery inspection")).toBe("info");
+    // Pēdējais dīlera kontakts un svaigums - arī informatīvie ieraksti (auto tomēr bija pie dīlera).
+    expect(s.lastRecordDate).toBe("10.06.2024");
+    expect(s.lastRecordKm).toBe("90 000 km");
+    expect(s.lastRecordInfoKind).toBe("workshop_remark");
+    expect(s.firstRecordDate).toBe("10.01.2019");
+    expect(s.monthsSinceLast).toBe(30);
+  });
+
+  it("BMW: pēdējā apkope 2012, atslēgas nolasīšana 2026 - PDF un AI saka abus", () => {
+    const rows = [
+      { date: "30.01.2012", odometer: "60072", location: "BMW", works: "Motoreļļa\nEļļas filtra elements" },
+      { date: "04.03.2021", odometer: "267646", location: "BMW", works: "Key Read History" },
+      { date: "02.06.2026", odometer: "375191", location: "BMW", works: "Key Read History" },
+      { date: "09.11.2010", odometer: "30438", location: "BMW", works: "Motoreļļa" },
+    ];
+    const s = buildDealerVisitSummary(rows, null, null, NOW)!;
+    expect(s.visitCount).toBe(2);
+    expect(s.lastDate).toBe("30.01.2012");
+    expect(s.lastRecordDate).toBe("02.06.2026");
+    expect(s.lastRecordInfoKind).toBe("key_read");
+    expect(s.monthsSinceLast).toBe(6);
+    // Bez apkopēm no 2012 līdz atslēgas nolasīšanai 2026 - tas ir garākais pārtraukums, ar informatīvajiem ierakstiem.
+    expect(s.longestGap?.months).toBeGreaterThan(160);
+    expect(s.longestGapInfoRecords.map((r) => r.date)).toEqual(["04.03.2021", "02.06.2026"]);
+    const html = buildDealerVisitSummaryHtml(rows, null, "lv", null, NOW);
+    expect(html).toContain("Pēdējais dīlera ieraksts 02.06.2026 - atslēgas datu nolasīšana (auto bija pie dīlera, apkope nav fiksēta).");
+    expect(html).toContain("375 191 km");
+    const b = blockOf(VIN_BMW, "BMW 320d", "Diesel", rows.map((r) => [r.date, r.odometer, r.works]));
+    const facts = buildDealerCodeFactsForPrompt(mergeSourceBlocksWithDefaults({ auto_records: b } as never), NOW);
+    expect(facts).toContain("Pēdējais dīlera ieraksts: 02.06.2026");
+    expect(facts).toContain("pēdējā apkope 30.01.2012, pēdējais dīlera ieraksts (atslēgas datu nolasīšana) 02.06.2026");
+  });
+
+  it("garākais pārtraukums - starp apkopēm; informatīvais ieraksts vidū pieminēts AI kontekstam", () => {
+    const rows = [
+      { date: "10.02.2015", odometer: "20000", location: "VW", works: "Apkope ar eļļas maiņu" },
+      { date: "10.02.2018", odometer: "50000", location: "VW", works: "Servisa piezīme" },
+      { date: "10.02.2021", odometer: "80000", location: "VW", works: "Apkope ar eļļas maiņu" },
+    ];
+    const s = buildDealerVisitSummary(rows, null, null, NOW)!;
+    expect(s.longestGap?.km).toBe(60000);
+    expect(s.longestGapInfoRecords).toEqual([{ date: "10.02.2018", kind: "workshop_remark" }]);
   });
 
   it("PDF: pelēks «Informatīvs ieraksts» čips un skaidrojums", () => {

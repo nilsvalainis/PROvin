@@ -127,7 +127,8 @@ export function dealerRecordsRisk(
   const count = rows.length;
   if (count === 0) return null;
   const ageMonths = dealerRiskCarAgeMonths(csdd, now);
-  const months = rows.map((r) => dealerRiskMonthIndex(r.date)).filter((v): v is number => v != null);
+  // Pēdējais dīlera kontakts - arī informatīvie ieraksti (atslēgas nolasīšana u.c.).
+  const months = allRows.map((r) => dealerRiskMonthIndex(r.date)).filter((v): v is number => v != null);
   const lastMonthIndex = months.length ? Math.max(...months) : null;
   const few = count <= DEALER_FEW_RECORDS_MAX && (ageMonths == null || ageMonths >= 36);
   const sparse = ageMonths != null && ageMonths / count > DEALER_SPARSE_MONTHS_PER_RECORD;

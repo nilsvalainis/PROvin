@@ -63,7 +63,8 @@ export function dealerEmailFacts(
   if (rows.length === 0) return [];
   const L = LABELS[lang];
   const facts: EmailFact[] = [{ value: String(rows.length), label: L.service(rows.length) }];
-  const years = rows.map((r) => yearOf(r.date ?? "")).filter((y): y is number => y != null);
+  // «pēdējais ieraksts» - arī informatīvie ieraksti (auto bija pie dīlera).
+  const years = allRows.map((r) => yearOf(r.date ?? "")).filter((y): y is number => y != null);
   if (years.length > 0) facts.push({ value: String(Math.max(...years)), label: L.last });
   const oil = collectEngineOilChangeRows(rows).length;
   if (oil > 0) facts.push({ value: String(oil), label: L.oil(oil) });

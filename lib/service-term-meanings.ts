@@ -210,6 +210,42 @@ export function withoutDealerInfoOnlyRows<T extends { works?: string | null }>(r
 
 export const DEALER_INFO_ONLY_LABEL_LV = "Informatīvs ieraksts";
 
+const INFO_KIND_NAME: Record<DealerInfoOnlyKind, Record<ServiceTermLang, string>> = {
+  delivery_inspection: {
+    lv: "pirmspārdošanas sagatavošana",
+    en: "pre-delivery preparation",
+    ru: "предпродажная подготовка",
+    de: "Auslieferungsvorbereitung",
+  },
+  workshop_remark: { lv: "dīlera piezīme", en: "dealer note", ru: "заметка дилера", de: "Händlernotiz" },
+  key_read: { lv: "atslēgas datu nolasīšana", en: "key data read-out", ru: "считывание данных ключа", de: "Schlüsselauslesung" },
+  software_update: {
+    lv: "programmatūras atjauninājums",
+    en: "software update",
+    ru: "обновление ПО",
+    de: "Software-Update",
+  },
+};
+
+export function dealerInfoKindName(kind: DealerInfoOnlyKind, lang: ServiceTermLang = "lv"): string {
+  return INFO_KIND_NAME[kind][lang] ?? INFO_KIND_NAME[kind].lv;
+}
+
+/** PDF: «Pēdējais dīlera ieraksts 02.06.2026 - atslēgas datu nolasīšana (auto bija pie dīlera, apkope nav fiksēta).» */
+export function dealerLastInfoRecordNote(kind: DealerInfoOnlyKind, date: string, lang: ServiceTermLang = "lv"): string {
+  const name = dealerInfoKindName(kind, lang);
+  switch (lang) {
+    case "en":
+      return `Latest dealer record ${date} - ${name} (the car was at the dealer; no service recorded).`;
+    case "ru":
+      return `Последняя запись дилера ${date} - ${name} (автомобиль был у дилера; ТО не зафиксировано).`;
+    case "de":
+      return `Letzter Händlereintrag ${date} - ${name} (Fahrzeug war beim Händler; keine Wartung erfasst).`;
+    default:
+      return `Pēdējais dīlera ieraksts ${date} - ${name} (auto bija pie dīlera, apkope nav fiksēta).`;
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // 3. Skaidrojums klientam pie skopa ieraksta
 // ---------------------------------------------------------------------------------------------

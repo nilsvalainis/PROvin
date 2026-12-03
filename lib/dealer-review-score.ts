@@ -717,8 +717,9 @@ export function buildDealerReviewScoreInput(args: {
     // Informatīvie ieraksti (pirmspārdošanas sagatavošana, piezīme, nolasījums) nav vizītes (03.12).
     recordCount: withoutDealerInfoOnlyRows(rows).length,
     unspecifiedServiceCount: tagServiceScheduleOilRowsForBlock(rows, block).filter((r) => isUnspecifiedServiceWorks(r.works)).length,
-    firstDate: summary?.firstDate ?? "",
-    lastDate: summary?.lastDate ?? "",
+    // Periods un svaigums - no visiem dīlera ierakstiem (arī informatīvajiem: auto bija pie dīlera; 03.12).
+    firstDate: summary?.firstRecordDate || summary?.firstDate || "",
+    lastDate: summary?.lastRecordDate || summary?.lastDate || "",
     orderDateMs,
     majorWorks,
     odometerDrops,

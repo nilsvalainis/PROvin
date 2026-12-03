@@ -255,9 +255,10 @@ function spanHtml(
   allRows: AutoRecordsServiceWorkRow[],
   opts?: { cover?: boolean; lang?: ClientReportLang },
 ): string {
-  // Informatīvie ieraksti (pirmspārdošanas sagatavošana, piezīme, nolasījums) nav vizītes (03.12).
-  const visits = withoutDealerInfoOnlyRows(allRows);
-  const rows = visits.length > 0 ? visits : allRows;
+  // Pirmais / pēdējais rādījums - no visiem ierakstiem (arī atslēgas nolasīšana ir reāls odometrs);
+  // vizīšu skaitā informatīvie ieraksti neskaitās (03.12).
+  const rows = allRows;
+  const visitTotal = withoutDealerInfoOnlyRows(allRows).length;
   if (rows.length < 2) return "";
   const newest = rows[0]!;
   const oldest = rows[rows.length - 1]!;
@@ -267,7 +268,7 @@ function spanHtml(
   const firstDate = oldest.date.trim();
   const lastDate = newest.date.trim();
   const lang = opts?.lang ?? "lv";
-  const visitCount = `${rows.length} ${translateClientReportStatic("vizītes", lang)}`;
+  const visitCount = `${visitTotal} ${translateClientReportStatic("vizītes", lang)}`;
   const firstMeta = opts?.cover
     ? firstDate
     : [translateClientReportStatic("Pirmais ieraksts", lang), firstDate].filter(Boolean).join(" · ");

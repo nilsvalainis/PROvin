@@ -4,6 +4,7 @@
  * lai AI tekstam un tabulām nekad nebūtu divu dažādu skaitļu. Tikai fakti, bez secinājumiem.
  */
 import {
+  dealerInfoKindName,
   isDealerInfoOnlyWorks,
   isUnspecifiedServiceWorks,
   tagServiceScheduleOilRowsForBlock,
@@ -126,13 +127,25 @@ export function buildDealerCodeFactsForPrompt(
     lines.push(
       `- Dīlera servisa vizītes: ${summary.visitCount}${infoNote}; pirmā ${summary.firstDate || "datums nav"}, pēdējā ${summary.lastDate || "datums nav"} (${summary.lastKm || "km nav"}).`,
     );
+    if (summary.lastRecordInfoKind) {
+      lines.push(
+        `- Pēdējais dīlera ieraksts: ${summary.lastRecordDate} (${summary.lastRecordKm || "km nav"}) - ${dealerInfoKindName(summary.lastRecordInfoKind)}, informatīvs ieraksts: auto bija pie dīlera, bet apkope nav fiksēta. Raksti «pēdējā apkope ${summary.lastDate || "nav zināma"}, pēdējais dīlera ieraksts (${dealerInfoKindName(summary.lastRecordInfoKind)}) ${summary.lastRecordDate}»; nesaki, ka pēc pēdējās apkopes auto pie dīlera nav bijis.`,
+      );
+    }
     if (summary.monthsSinceLast != null) {
       lines.push(`- Kopš pēdējā dīlera ieraksta līdz šodienai: ${summary.monthsSinceLast} mēn. (tas nav apgalvojums, ka apkopes nav veiktas).`);
     }
     const g = summary.longestGap;
     if (g) {
       const parts = [g.months != null ? `${g.months} mēn.` : "", g.km != null ? `${groupDigits(g.km)} km` : ""].filter(Boolean);
-      lines.push(`- Garākais periods bez ierakstiem: ${parts.join(" / ")} (tekstā raksti „periods bez ierakstiem”, nekad „robs”).`);
+      const inside = summary.longestGapInfoRecords;
+      const insideNote =
+        inside.length > 0
+          ? ` Šajā periodā ir informatīvi dīlera ieraksti (nav apkopes): ${inside.map((r) => `${r.date} ${dealerInfoKindName(r.kind)}`).join("; ")} - auto pie dīlera bija, bet apkope nav fiksēta; to piemini.`
+          : "";
+      lines.push(
+        `- Garākais periods bez servisa vizītēm: ${parts.join(" / ")} (tekstā raksti „periods bez ierakstiem”, nekad „robs”).${insideNote}`,
+      );
     }
   }
 
