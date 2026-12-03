@@ -8,10 +8,11 @@ import {
   BG_JOBS_CHANGED_EVENT,
   bgJobAction,
   fetchBgJobs,
+  notifyDraftUpdatedOnce,
   readTrackedBgJobs,
   untrackBgJobs,
 } from "@/lib/admin-bg-jobs-client";
-import { bgJobBannerLine } from "@/lib/admin-bg-jobs-view";
+import { bgJobBannerLine, bgJobConfirmTexts, bgJobRetryLabel } from "@/lib/admin-bg-jobs-view";
 
 const POLL_MS = 5_000;
 
@@ -23,6 +24,9 @@ export function AdminBgJobsBanner() {
   const [jobs, setJobs] = useState<BgJobView[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
+  const seenActive = useRef(new Set<string>());
+  /** Darbs, kas beidzās pēc lapas atvēršanas, bet pirms pirmās pārbaudes - arī jāielādē servera versija. */
+  const mountedAt = useRef(Date.now());
 
   const refresh = useCallback(async () => {
     const refs = readTrackedBgJobs();
@@ -34,6 +38,14 @@ export function AdminBgJobsBanner() {
     if (!r) return;
     if (r.missing.length > 0) {
       untrackBgJobs(r.missing.map((m) => ({ sessionId: m.split("~")[0] ?? "", id: m.split("~")[1] ?? "" })));
+    }
+    // Avota ielāde fonā pabeigta, kamēr lapa atvērta -> atvērtais pasūtījums ielādē servera versiju.
+    for (const j of r.jobs) {
+      const key = `${j.sessionId}~${j.id}`;
+      if (isBgJobActive(j.status)) seenActive.current.add(key);
+      else if (seenActive.current.has(key) || (j.finishedAt && Date.parse(j.finishedAt) > mountedAt.current)) {
+        notifyDraftUpdatedOnce(j);
+      }
     }
     const order = new Map(refs.map((ref, i) => [`${ref.sessionId}~${ref.id}`, i]));
     setJobs(
@@ -81,11 +93,14 @@ export function AdminBgJobsBanner() {
 
   const act = async (job: BgJobView, op: "cancel" | "retry") => {
     let confirmUncertain = false;
-    if (op === "retry" && job.uncertain) {
-      if (!window.confirm("Nav zināms, vai e-pasts aizgāja. Pārbaudi pasūtījuma žurnālu. Sūtīt vēlreiz?")) return;
+    const texts = bgJobConfirmTexts(job);
+    // FlashMax «Turpināt no šī soļa» - vienmēr ar apstiprinājumu (AI tokeni).
+    if (op === "retry" && texts.retry && !window.confirm(texts.retry)) return;
+    if (op === "retry" && job.uncertain && !texts.retry) {
+      if (!window.confirm(texts.retryUncertain)) return;
       confirmUncertain = true;
     }
-    if (op === "cancel" && !window.confirm("Atcelt sūtīšanu?")) return;
+    if (op === "cancel" && !window.confirm(texts.cancel)) return;
     setBusyId(job.id);
     const r = await bgJobAction({ sessionId: job.sessionId, id: job.id }, op, { confirmUncertain });
     setBusyId(null);
@@ -93,9 +108,10 @@ export function AdminBgJobsBanner() {
     void refresh();
   };
 
+  // max-h + ritināšana: līdz 20 darbiem saraksts neaiziet ārpus ekrāna (telefonā, 03.12 QA).
   return (
     <div
-      className="fixed bottom-4 right-4 z-[90] flex w-[min(360px,calc(100vw-24px))] flex-col gap-2 max-md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] max-md:right-3"
+      className="fixed bottom-4 right-4 z-[90] flex max-h-[70dvh] w-[min(360px,calc(100vw-24px))] flex-col gap-2 overflow-y-auto overscroll-contain max-md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] max-md:right-3"
       data-admin-bg-jobs
       aria-live="polite"
     >
@@ -107,7 +123,7 @@ export function AdminBgJobsBanner() {
           <div
             key={`${job.sessionId}~${job.id}`}
             data-bg-job-status={job.status}
-            className={`rounded-lg border bg-white px-3 py-2 text-[12.5px] text-slate-900 shadow-sm ${red ? "border-rose-300" : "border-slate-200"}`}
+            className={`shrink-0 rounded-lg border bg-white px-3 py-2 text-[12.5px] text-slate-900 shadow-sm ${red ? "border-rose-300" : "border-slate-200"}`}
           >
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
@@ -135,7 +151,7 @@ export function AdminBgJobsBanner() {
                     className="rounded-md border border-rose-300 px-2 py-0.5 text-[12px] text-rose-700"
                     onClick={() => void act(job, "retry")}
                   >
-                    Mēģināt vēlreiz
+                    {bgJobRetryLabel(job)}
                   </button>
                 ) : null}
               </div>

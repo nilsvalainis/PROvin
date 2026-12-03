@@ -38,12 +38,10 @@ import { SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS } from "@/lib/admin-source-blocks";
 import type { OrderDraftState } from "@/lib/admin-order-draft-types";
 import { stripHeardAboutFromClientNotes } from "@/lib/stripe-session";
 import type { CustomerHistory } from "@/lib/admin-customer-history";
-import {
-  orderEditsNeedServerPatch,
-  orderEditsPersistKey,
-  pickOrderEditsForHydration,
-  serializeOrderEditsForLocalStorage,
-} from "@/lib/admin-order-edits-persist";
+import { pickOrderEditsForHydration, serializeOrderEditsForLocalStorage } from "@/lib/admin-order-edits-persist";
+import { diffOrderEditsForPatch, rebaseLocalOrderEdits, type OrderEditsTextField } from "@/lib/admin-order-edits-merge";
+import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
+import { ORDER_DRAFT_SERVER_UPDATED_EVENT, type OrderDraftServerUpdatedDetail } from "@/lib/admin-bg-jobs-client";
 import { AdminAuditResultColorControl } from "@/components/admin/AdminAuditResultColorControl";
 import { AdminOrderNoteChip, useAdminOrderNote } from "@/components/admin/AdminOrderNote";
 import { AdminReviewAskPanel } from "@/components/admin/AdminReviewAskPanel";
@@ -191,6 +189,20 @@ function orderEditsFromServerDraft(serverOrderDraft: Pick<OrderDraftState, "orde
   };
 }
 
+/** Lapas pārvaldītie `orderEdits` lauki (pārējos - valoda, piezīme - saglabā atsevišķi). */
+const VIEW_ORDER_EDITS_FIELDS: readonly OrderEditsTextField[] = [
+  "vin",
+  "listingUrl",
+  "customerName",
+  "customerEmail",
+  "customerPhone",
+  "contactMethod",
+  "notes",
+  "internalComment",
+  "mileageComment",
+  "sourcesComparisonComment",
+];
+
 function storageKeyOrderEdits(sessionId: string) {
   return `provin-admin-order-edits-v1-${sessionId}`;
 }
@@ -231,8 +243,11 @@ export function AdminOrderDetailView({
   const skipOrderEditsAutosaveFlash = useRef(true);
   const editsRef = useRef(edits);
   editsRef.current = edits;
-  /** Pēdējais servera orderEdits stāvoklis (atslēga) - nemainītu nesūta. */
-  const lastServerEditsKeyRef = useRef<string | null>(null);
+  /**
+   * Pēdējais zināmais servera `orderEdits` stāvoklis. 02.12: serverim sūta TIKAI laukus, kas atšķiras no tā
+   * (+ bāzi), lai fona AI darba ierakstītais lauks (nobraukuma komentārs u.c.) netiktu pārrakstīts ar veco vērtību.
+   */
+  const lastServerEditsRef = useRef<OrderDraftOrderEdits>({});
   const [pdfVisibility, setPdfVisibility] = useState<PdfVisibilitySettings>(() =>
     defaultPdfVisibilityForOrder({
       checkoutLine: order.checkoutLine,
@@ -261,8 +276,8 @@ export function AdminOrderDetailView({
       /* ignore */
     }
     const picked = pickOrderEditsForHydration(serverOrderDraft, localRaw);
-    // Servera stāvoklis: ja lokālais = serveris, atverot neko nesūta; ja lokāli ir jaunāks - sūta.
-    lastServerEditsKeyRef.current = orderEditsPersistKey(serverOrderDraft?.orderEdits);
+    // Servera stāvoklis: ja lokālais = serveris, atverot neko nesūta; ja lokāli ir jaunāks - sūta (tikai mainītos laukus).
+    lastServerEditsRef.current = { ...(serverOrderDraft?.orderEdits ?? {}) };
     setEdits({
       ...(typeof picked.vin === "string" ? { vin: picked.vin } : {}),
       ...(typeof picked.listingUrl === "string" ? { listingUrl: picked.listingUrl } : {}),
@@ -278,7 +293,7 @@ export function AdminOrderDetailView({
         : {}),
     });
     try {
-      localStorage.setItem(key, serializeOrderEditsForLocalStorage(picked));
+      localStorage.setItem(key, serializeOrderEditsForLocalStorage(picked, lastServerEditsRef.current));
     } catch {
       /* quota */
     }
@@ -301,34 +316,87 @@ export function AdminOrderDetailView({
     }
   }, []);
 
+  /**
+   * 02.12: sūta tikai mainītos laukus + bāzi (serveris apvieno pa laukiem). Atbildē - apvienotie servera lauki:
+   * lauki, ko šī lapa nav mainījusi (piem. fona AI darbs ierakstīja), tiek pieņemti.
+   */
+  const sendOrderEditsPatch = useCallback(
+    async (opts: { keepalive?: boolean } = {}): Promise<boolean> => {
+      if (!orderDraftPersistenceEnabled) return true;
+      const prevServer = lastServerEditsRef.current;
+      const sent = editsRef.current;
+      const diff = diffOrderEditsForPatch(sent, prevServer);
+      if (!diff.changed) return true;
+      try {
+        const res = await fetch("/api/admin/order-draft", {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          keepalive: opts.keepalive ?? true,
+          body: JSON.stringify({ sessionId: order.id, orderEdits: diff.patch, orderEditsBase: diff.base }),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json().catch(() => ({}))) as { orderEdits?: OrderDraftOrderEdits };
+        const server = data.orderEdits && typeof data.orderEdits === "object" ? data.orderEdits : null;
+        // Nosūtītās vērtības = zināmais servera stāvoklis (serveris tās var nedaudz attīrīt - nesūtām atkārtoti).
+        lastServerEditsRef.current = { ...prevServer, ...(server ?? {}), ...diff.patch };
+        if (server) {
+          const others = VIEW_ORDER_EDITS_FIELDS.filter((f) => !(f in diff.patch));
+          const { adopted } = rebaseLocalOrderEdits(editsRef.current, prevServer, server, others);
+          if (adopted.length > 0) {
+            setEdits((cur) => rebaseLocalOrderEdits(cur, prevServer, server, adopted).next);
+          }
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [order.id, orderDraftPersistenceEnabled],
+  );
+
+  /** Fona AI darbam: pirms sākuma saglabā `orderEdits` (serveris lauka maiņu pārbauda pret saglabāto). */
+  const flushOrderEditsNow = useCallback(() => sendOrderEditsPatch({ keepalive: false }), [sendOrderEditsPatch]);
+
+  /** 02.12: fona darbs ierakstīja melnrakstā - ielādē servera `orderEdits` un pieņem laukus, ko lapa nav mainījusi. */
+  useEffect(() => {
+    if (!orderDraftPersistenceEnabled) return;
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<OrderDraftServerUpdatedDetail>).detail;
+      if (detail?.sessionId !== order.id) return;
+      void (async () => {
+        try {
+          const res = await fetch(`/api/admin/order-draft?sessionId=${encodeURIComponent(order.id)}&workspace=1`, {
+            credentials: "include",
+            cache: "no-store",
+          });
+          if (!res.ok) return;
+          const data = (await res.json().catch(() => ({}))) as { orderEdits?: OrderDraftOrderEdits };
+          if (!data.orderEdits || typeof data.orderEdits !== "object") return;
+          const server = data.orderEdits;
+          const prevServer = lastServerEditsRef.current;
+          lastServerEditsRef.current = { ...server };
+          const { adopted } = rebaseLocalOrderEdits(editsRef.current, prevServer, server, VIEW_ORDER_EDITS_FIELDS);
+          if (adopted.length > 0) setEdits((cur) => rebaseLocalOrderEdits(cur, prevServer, server, adopted).next);
+        } catch {
+          /* nākamais notikums / saglabāšana */
+        }
+      })();
+    };
+    window.addEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
+  }, [order.id, orderDraftPersistenceEnabled]);
+
   useEffect(() => {
     if (!hydrated) return;
     const t = window.setTimeout(() => {
       void (async () => {
         try {
-          localStorage.setItem(storageKeyOrderEdits(order.id), serializeOrderEditsForLocalStorage(edits));
+          localStorage.setItem(storageKeyOrderEdits(order.id), serializeOrderEditsForLocalStorage(edits, lastServerEditsRef.current));
         } catch {
           /* quota */
         }
-        let srvOk = !orderDraftPersistenceEnabled;
-        if (orderDraftPersistenceEnabled && !orderEditsNeedServerPatch(edits, lastServerEditsKeyRef.current)) {
-          srvOk = true;
-        } else if (orderDraftPersistenceEnabled) {
-          try {
-            const sentKey = orderEditsPersistKey(edits);
-            const res = await fetch("/api/admin/order-draft", {
-              method: "PATCH",
-              credentials: "include",
-              headers: { "Content-Type": "application/json" },
-              keepalive: true,
-              body: JSON.stringify({ sessionId: order.id, orderEdits: edits }),
-            });
-            srvOk = res.ok;
-            if (res.ok) lastServerEditsKeyRef.current = sentKey;
-          } catch {
-            srvOk = false;
-          }
-        }
+        const srvOk = await sendOrderEditsPatch();
         if (skipOrderEditsAutosaveFlash.current) {
           skipOrderEditsAutosaveFlash.current = false;
         } else {
@@ -342,14 +410,14 @@ export function AdminOrderDetailView({
       try {
         localStorage.setItem(
           storageKeyOrderEdits(order.id),
-          serializeOrderEditsForLocalStorage(editsRef.current),
+          serializeOrderEditsForLocalStorage(editsRef.current, lastServerEditsRef.current),
         );
       } catch {
         /* quota */
       }
       // Servera flush aizejot - atsevišķā efektā zemāk (tikai, ja ir nenosūtītas izmaiņas), ne pie katras izmaiņas.
     };
-  }, [edits, hydrated, order.id, orderDraftPersistenceEnabled]);
+  }, [edits, hydrated, order.id, sendOrderEditsPatch]);
 
   useEffect(() => {
     if (!orderEditsAutosaveFlash) return;
@@ -365,7 +433,7 @@ export function AdminOrderDetailView({
     try {
       localStorage.setItem(
         storageKeyOrderEdits(order.id),
-        serializeOrderEditsForLocalStorage(editsRef.current),
+        serializeOrderEditsForLocalStorage(editsRef.current, lastServerEditsRef.current),
       );
     } catch {
       /* quota */
@@ -388,22 +456,15 @@ export function AdminOrderDetailView({
       try {
         localStorage.setItem(
           storageKeyOrderEdits(order.id),
-          serializeOrderEditsForLocalStorage(editsRef.current),
+          serializeOrderEditsForLocalStorage(editsRef.current, lastServerEditsRef.current),
         );
       } catch {
         /* quota */
       }
-      if (orderDraftPersistenceEnabled && orderEditsNeedServerPatch(editsRef.current, lastServerEditsKeyRef.current)) {
-        void fetch("/api/admin/order-draft", {
-          method: "PATCH",
-          credentials: "include",
-          keepalive: true,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId: order.id, orderEdits: editsRef.current }),
-        });
-      }
+      // Tikai mainītie lauki + bāze (02.12) - fona darba ierakstītie lauki netiek pārrakstīti.
+      void sendOrderEditsPatch({ keepalive: true });
     };
-  }, [order.id, orderDraftPersistenceEnabled]);
+  }, [order.id, sendOrderEditsPatch]);
 
   const formatOrderCreated = (createdSec: number): string => formatOrderTimestampSec(createdSec);
 
@@ -898,6 +959,7 @@ export function AdminOrderDetailView({
           setEdits((prev) => ({ ...prev, sourcesComparisonComment: v }))
         }
         onOrderEditsPatch={(patch) => setEdits((prev) => ({ ...prev, ...patch }))}
+        flushOrderEdits={flushOrderEditsNow}
         dashboardSlot={dashboardSlot}
         mobileHeaderExtra={
           <>

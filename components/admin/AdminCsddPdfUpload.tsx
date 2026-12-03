@@ -1,8 +1,11 @@
 "use client";
 
 import { FileUp, Loader2 } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { runOrderTaskJob } from "@/lib/admin-bg-jobs-client";
+import { CSDD_PDF_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
 import type { CsddFormFields } from "@/lib/admin-source-blocks";
+import { uploadSourcePdfToBlob } from "@/lib/admin-source-pdf-blob-client";
 
 type CsddPdfImportPayload = {
   rawUnprocessedData: string;
@@ -13,6 +16,8 @@ type CsddPdfImportPayload = {
 };
 
 type Props = {
+  /** Pasūtījums - parsēšana notiek fonā serverī un ierakstās pasūtījumā (Nils 02.12). */
+  sessionId?: string;
   disabled?: boolean;
   readOnly?: boolean;
   onImported: (payload: CsddPdfImportPayload) => void;
@@ -20,6 +25,7 @@ type Props = {
 };
 
 export function AdminCsddPdfUpload({
+  sessionId = "",
   disabled,
   readOnly,
   onImported,
@@ -32,6 +38,13 @@ export function AdminCsddPdfUpload({
   const [dropActive, setDropActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const uploadFile = useCallback(
     async (file: File) => {
@@ -41,6 +54,29 @@ export function AdminCsddPdfUpload({
       setError(null);
       setNotice(null);
       try {
+        // 02.12: fonā serverī - drīkst pārslēgt lapu, serveris pats ieraksta CSDD blokā.
+        if (sessionId) {
+          // Krātuve nav pieejama - vecais ceļš (fails pieprasījumā).
+          const ref = await uploadSourcePdfToBlob(sessionId, file).catch(() => null);
+          const bg = ref
+            ? await runOrderTaskJob(
+                { type: CSDD_PDF_JOB_TYPE, sessionId, input: { blobUrl: ref.url, fileName: file.name } },
+                { isAlive: () => alive.current },
+              )
+            : "unavailable";
+          if (bg !== "unavailable") {
+            if (!alive.current) return;
+            const job = bg.job;
+            if (bg.existing) setNotice("CSDD PDF jau tiek lasīts fonā - rezultāts ierakstīsies pasūtījumā.");
+            else if (!job) setNotice("Lasa fonā - rezultāts ierakstīsies pasūtījumā (paziņojums stūrī).");
+            else if (job.status === "done" && typeof job.result?.draftError !== "string") {
+              setNotice(typeof job.result?.detail === "string" ? job.result.detail : `CSDD PDF „${file.name}” importēts.`);
+            } else {
+              setError((job.status === "done" ? String(job.result?.detail ?? "") : job.error) || "Neizdevās apstrādāt CSDD PDF");
+            }
+            return;
+          }
+        }
         const fd = new FormData();
         fd.set("file", file);
         fd.set("target", "csdd");
@@ -81,7 +117,7 @@ export function AdminCsddPdfUpload({
         onParseActiveChange?.(false);
       }
     },
-    [busy, disabled, onImported, onParseActiveChange, readOnly],
+    [busy, disabled, onImported, onParseActiveChange, readOnly, sessionId],
   );
 
   const onFiles = useCallback(

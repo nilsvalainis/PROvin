@@ -2,12 +2,13 @@
  * JoJ Copart/IAAI → ASV avota slānis (apvienošana ar deduplikāciju: lib/asv-source-merge).
  */
 
-import type { AsvBlockState, AsvJojIngest } from "@/lib/asv-report";
+import { emptyAsvJojIngest, type AsvBlockState, type AsvJojIngest } from "@/lib/asv-report";
 import {
   ASV_MAX_PHOTOS,
   countAsvPhotos,
   makeAsvPhotoGroupId,
   normalizeAsvPhotoGroups,
+  syncAsvPhotoGroupsAndFlat,
   type AsvPhotoGroup,
 } from "@/lib/asv-photo-types";
 import { mergeImportedPhotoGroups } from "@/lib/auction-photo-group-merge";
@@ -154,4 +155,36 @@ export function appendAsvPhotoGroups(
     out.push({ ...group, photos });
   }
   return out;
+}
+
+/** JoJ maršruta / fona darba atbilde - lauki, ko vajag ASV blokam. */
+export type JojIngestBlockBody = {
+  block?: AsvBlockState;
+  jojIngest?: AsvJojIngest;
+  storedPhotoGroups?: AsvBlockState["photoGroups"];
+  failedPhotoGroups?: AsvJojIngest["failedPhotoGroups"];
+};
+
+/**
+ * JoJ atbilde -> ASV bloks (tīri; to pašu lieto josla pārlūkā un fona darbs serverī): jaunās bildes pievieno
+ * esošajām, komentāri paliek, zināmais lots paliek, ja JoJ to neatgrieza. `null` - atbildē nav bloka.
+ */
+export function asvBlockAfterJojIngest(prev: AsvBlockState, body: JojIngestBlockBody): AsvBlockState | null {
+  if (!body.block) return null;
+  const photoGroups = appendAsvPhotoGroups(prev.photoGroups, body.storedPhotoGroups);
+  const synced = syncAsvPhotoGroupsAndFlat(photoGroups.length > 0 ? photoGroups : body.block.photoGroups);
+  const nextIngest = { ...(body.jojIngest ?? body.block.jojIngest ?? emptyAsvJojIngest()) };
+  if (body.failedPhotoGroups?.length) nextIngest.failedPhotoGroups = body.failedPhotoGroups;
+  else delete nextIngest.failedPhotoGroups;
+  if (!nextIngest.lot && prev.jojIngest?.lot) {
+    nextIngest.lot = prev.jojIngest.lot;
+    nextIngest.lotDomain = prev.jojIngest.lotDomain;
+  }
+  return {
+    ...body.block,
+    photoGroups: synced.photoGroups,
+    photos: synced.photos,
+    comments: prev.comments,
+    jojIngest: nextIngest,
+  };
 }

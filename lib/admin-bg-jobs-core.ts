@@ -25,6 +25,11 @@ export type BgJob = {
   type: string;
   /** Īss nosaukums paziņojumam (auto / VIN). */
   label: string;
+  /**
+   * Apakšveids vienam veidam (piem. PDF bloks `autodna`, AI lauks `summary`): «viens aktīvs darbs»
+   * un dublikāta pārbaude ir katram `type` + `scope` atsevišķi. Nav - viss veids kopā (kā līdz šim).
+   */
+  scope?: string;
   status: BgJobStatus;
   /** Veida ievade (servera apstrādātājs to validē). */
   input: Record<string, unknown>;
@@ -129,15 +134,18 @@ export type BgJobCreateDecision =
 
 export function decideBgJobCreate(
   doc: BgJobDoc,
-  args: { type: string; contentKey: string; nowMs: number; allowRepeat: boolean },
+  args: { type: string; contentKey: string; nowMs: number; allowRepeat: boolean; duplicateWindowMs?: number; scope?: string },
 ): BgJobCreateDecision {
-  const sameType = doc.jobs.filter((j) => j.type === args.type);
+  const scope = args.scope ?? "";
+  const sameType = doc.jobs.filter((j) => j.type === args.type && (j.scope ?? "") === scope);
   const active = sameType.find((j) => isBgJobActive(j.status) && !isBgJobStale(j, args.nowMs));
   if (active) return { kind: "existing", job: active };
   if (!args.allowRepeat) {
+    const windowMs = args.duplicateWindowMs ?? BG_JOB_DUPLICATE_WINDOW_MS;
     const dup = sameType
-      .filter((j) => j.contentKey === args.contentKey && j.status === "done")
-      .find((j) => args.nowMs - Date.parse(j.finishedAt ?? j.updatedAt) < BG_JOB_DUPLICATE_WINDOW_MS);
+      // `repeatFree` - iepriekšējā reizē nekas netika iekasēts (piem. OEM vēl apstrādā) - nav dublikāts.
+      .filter((j) => j.contentKey === args.contentKey && j.status === "done" && j.result?.repeatFree !== true)
+      .find((j) => args.nowMs - Date.parse(j.finishedAt ?? j.updatedAt) < windowMs);
     if (dup) return { kind: "duplicate", job: dup };
   }
   return { kind: "create" };
@@ -152,11 +160,13 @@ export function buildBgJob(args: {
   contentKey: string;
   maxAttempts: number;
   nowIso: string;
+  scope?: string;
 }): BgJob {
   return {
     id: args.id,
     sessionId: args.sessionId,
     type: args.type,
+    ...(args.scope ? { scope: args.scope.slice(0, 40) } : {}),
     label: args.label.slice(0, 120),
     status: "queued",
     input: args.input,
@@ -281,6 +291,11 @@ export type BgJobHandler = {
   commit: (job: BgJob) => Promise<Record<string, unknown>>;
   /** Pēc atcelšanas: pagaidu failu tīrīšana. */
   cleanup?: (job: BgJob) => Promise<void>;
+  /**
+   * Maksas darbības: neparedzēta kļūda neatgriezeniskajā daļā -> «nav zināms, vai notika» (atkārtot tikai ar
+   * apstiprinājumu), jo nevar zināt, vai avots jau iekasēja.
+   */
+  commitFailureUncertain?: boolean;
 };
 
 export type BgJobRunDeps = {
@@ -364,8 +379,11 @@ export async function runBgJob(sessionId: string, jobId: string, deps: BgJobRunD
     );
   } catch (e) {
     const msg = errText(e);
+    const uncertain = handler.commitFailureUncertain === true && !(e instanceof BgJobPermanentError);
     return await updateBgJob(store, sessionId, jobId, (j) =>
-      j.runId === runId ? { ...withLog(j, "error", iso(), msg), runId: undefined, finishedAt: iso(), error: msg } : null,
+      j.runId === runId
+        ? { ...withLog(j, "error", iso(), msg), runId: undefined, finishedAt: iso(), error: msg, ...(uncertain ? { uncertain: true } : {}) }
+        : null,
     );
   }
 }
@@ -383,6 +401,8 @@ export async function createBgJobInStore(
     maxAttempts: number;
     allowRepeat: boolean;
     nowMs: number;
+    duplicateWindowMs?: number;
+    scope?: string;
   },
 ): Promise<{ kind: "created"; job: BgJob } | { kind: "existing" | "duplicate"; job: BgJob }> {
   return compareAndSwap<BgJobDoc, { kind: "created"; job: BgJob } | { kind: "existing" | "duplicate"; job: BgJob }>({
