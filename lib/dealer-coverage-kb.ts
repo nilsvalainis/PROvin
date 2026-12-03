@@ -400,6 +400,12 @@ export type DealerCoverageHint = {
   supplier: { claim: DealerKbSupplierClaim; note: string } | null;
 };
 
+/** Vecākais modeļa gads, kuram dīlera dati atrasti (Nila 03.12 likums: klientam vienmēr vecākais). */
+export function dealerKbOldestYear(stats: DealerKbMake): number | null {
+  const ys = [stats.oldestModelYearWithData, stats.bestFromYear].filter((x): x is number => typeof x === "number");
+  return ys.length ? Math.min(...ys) : null;
+}
+
 const SHOWN_TYPES: readonly DealerKbType[] = ["maintenance", "repair", "warranty", "recall"];
 
 function typicalTypes(c: DealerKbCell | null | undefined): DealerKbType[] {
@@ -608,9 +614,10 @@ export function dealerCoverageHint(input: DealerCoverageHintInput, kb: DealerCov
     !(year != null && year < stats.bestFromYear && (stats.olderSet?.n ?? 0) >= DEALER_KB_MIN_N)
   ) {
     level = "high";
-    h = { c: "all", oldest: Math.max(stats.bestFromYear, stats.oldestModelYearWithData ?? 0) };
+    h = { c: "all", oldest: dealerKbOldestYear(stats) ?? stats.bestFromYear };
   } else if (stats.bestFromYear != null) {
-    const y = stats.bestFromYear;
+    // Nils 03.12: vienmēr pēc vecākā gada, kurā dati atrasti (ne pēc kvalitātes sliekšņa)
+    const y = dealerKbOldestYear(stats) ?? stats.bestFromYear;
     const older = stats.olderSet;
     const olderFew = !older || older.n < DEALER_KB_MIN_N;
     if (year == null) {
