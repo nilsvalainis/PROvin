@@ -28,14 +28,16 @@ describe("PRO telefons tumšajā režīmā (dark-contrast.css)", () => {
     expect(theme).not.toMatch(/:is\(p, span[^{]*\{\s*color: #000000;/);
   });
 
-  it("visas kārtulas tikai telefonā tumšajā režīmā un tikai PRO", () => {
+  it("visas kārtulas tikai PRO: telefonā tumšajā vai datorā .admin-order-page.dark", () => {
     const blocks = css.replace(/\/\*[\s\S]*?\*\//g, "").trim();
-    // augšējā līmenī tikai media un @layer base (kurā atkal tā pati media)
-    const top = blocks.replace(/@media \(max-width: 767px\) and \(prefers-color-scheme: dark\) \{[\s\S]*?\n\}/, "");
-    expect(top.trim().startsWith("@layer base {")).toBe(true);
-    expect(top).toContain("@media (max-width: 767px) and (prefers-color-scheme: dark)");
+    const medias = [...blocks.matchAll(/@media ([^{]+)\{/g)].map((m) => m[1].trim());
+    expect(new Set(medias)).toEqual(new Set(["(max-width: 767px) and (prefers-color-scheme: dark)", "(min-width: 768px)"]));
     const rules = [...blocks.matchAll(/^\s*([^@{}\n/][^{}]*)\{/gm)].map((m) => m[1].trim()).filter((s) => s && !s.startsWith("[class") && !s.startsWith("@"));
-    for (const sel of rules) expect(sel.startsWith('body:has(.admin-m[data-section="pro"])'), sel).toBe(true);
+    for (const sel of rules) expect(/^(:is\()?body:has\(\.admin-m\[data-section="pro"\]\)/.test(sel), sel).toBe(true);
+    const desk = blocks.slice(blocks.indexOf("@media (min-width: 768px)"));
+    const deskRules = [...desk.matchAll(/^\s*(:is\(body:has[^{}]*)\{/gm)].map((m) => m[1]);
+    expect(deskRules.length).toBeGreaterThan(10);
+    for (const sel of deskRules) expect(sel).toMatch(/^:is\(body:has\(\.admin-m\[data-section="pro"\]\) \.admin-order-page\.dark, /);
     expect(css).not.toContain("iriss");
   });
 

@@ -25,7 +25,7 @@ for (const h of ["slate", "zinc", "gray", "neutral", "stone"]) {
   for (const s of [50, 100, 200]) grays.push(...alphas(`bg-${h}-${s}`, [30, 40, 50, 60, 70, 80, 90, 95]));
 }
 grays.push(
-  ...["f2f2f7", "f5f5f7", "fafafa", "e9e9ee", "ececf3", "F8FAFC", "f8fafc", "F4F6F9", "f4f6f9", "f9fafb", "f3f4f6", "e5e5ea", "eef0f3", "f1f5f9", "fff", "ffffff", "FFFFFF"].map(
+  ...["f2f2f7", "f2f2f4", "f5f5f7", "fafafa", "e9e9ee", "ececf3", "F8FAFC", "f8fafc", "F4F6F9", "f4f6f9", "f9fafb", "f3f4f6", "e5e5ea", "eef0f3", "f1f5f9", "fff", "ffffff", "FFFFFF"].map(
     (x) => `bg-[#${x}]`,
   ),
   "bg-[var(--admin-ios-bg)]",
@@ -102,16 +102,19 @@ for (const h of ["slate", "zinc", "gray", "neutral", "stone"]) {
   for (const sh of [400, 500, 600]) midText.push(`text-${h}-${sh}`);
 }
 
-const out = [];
-out.push(`/*
+const HEADER = `/*
  * ĢENERĒTS ar scripts/admin-dark-contrast-css.mjs - nelabot ar roku.
  * PRO admin telefonā (<768 px) tumšajā režīmā: lasāms teksts (WCAG AA ≥4.5:1) tēmas līmenī.
  * Cēlonis: admin-ios-theme.css piespiež tekstu melnu (span, p, a, text-slate-* …) - tumšajā tas ir
  * --admin-ios-force-ink (gaišs); gaišās Tailwind klases (foni, teksts, apmales) šeit kļūst tumšas.
- * Gaišais režīms un dators netiek aiztikti (viss ir media (max-width: 767px) and (prefers-color-scheme: dark)).
+ * Telefons: media (max-width: 767px) and (prefers-color-scheme: dark). Dators: tikai PRO pasūtījuma lapa ar .dark
+ * (.admin-order-page.dark). Gaišais režīms netiek aiztikts.
  * Krāsains teksts tikai tur, kur tas jau bija (gaišāks tonis); datu trūkums - caurspīdīgs sarkans fons.
- */
-@media (max-width: 767px) and (prefers-color-scheme: dark) {
+ */`;
+function build(P, MEDIA, first, NOTE = "") {
+const out = [];
+out.push(`${first ? HEADER : `\n/* ${NOTE} */`}
+@media ${MEDIA} {
   /* Tokeni uz body: der arī portāliem (Copilot, apakšējās lapas), kas nav .admin-ios-theme iekšā. */
   ${P} {
     --admin-ios-force-ink: #f2f2f7;
@@ -137,6 +140,9 @@ out.push(`/*
     --amx-edge: rgba(255, 255, 255, 0.12);
     --amx-tx: #f3f3f5;
     --amx-mut: #9b9da4;
+    --admin-field-ink: var(--admin-dk-ink);
+    /* admin-ios-theme.css oranžo tekstu pārkrāso šajā zilajā - tumšajā gaišāks. */
+    --admin-ios-blue: #6ea8ff;
   }
   ${P} :is(.admin-ios-theme, .admin-ios-theme .admin-m, .admin-ios-theme .admin-order-page.dark) {
     --color-apple-text: var(--admin-dk-ink);
@@ -248,7 +254,7 @@ out.push(`
  * tāpēc šie pārrakstījumi ir @layer base (nesaslāņots !important šeit zaudētu).
  */
 @layer base {
-  @media (max-width: 767px) and (prefers-color-scheme: dark) {
+  @media ${MEDIA} {
 ${layered
   .map(
     ([toks, tx]) => `    ${P} :is(
@@ -261,6 +267,16 @@ ${layered
   }
 }
 `);
+  return out.join("");
+}
 
-writeFileSync(OUT, out.join(""));
-console.log("dark-contrast.css:", out.join("").split("\n").length, "rindas");
+const css =
+  build(P, "(max-width: 767px) and (prefers-color-scheme: dark)", true) +
+  build(
+    ':is(body:has(.admin-m[data-section="pro"]) .admin-order-page.dark, body:has(.admin-m[data-section="pro"]):has(.admin-order-page.dark) > :not(.admin-ios-theme, :has(.admin-ios-theme)))',
+    "(min-width: 768px)",
+    false,
+    "Dators: PRO pasūtījuma lapa tumšajā (.admin-order-page.dark, sk. globals.css) un tās portāli uz body (Copilot) - tie paši pārkrāsojumi.",
+  );
+writeFileSync(OUT, css);
+console.log("dark-contrast.css:", css.split("\n").length, "rindas");
