@@ -10,6 +10,7 @@ import {
   ODOMETER_ENTRY_MIN_DEVIATION_KM,
   detectOdometerEntryErrors,
   explainOdometerDigitError,
+  odometerEntryErrorHintLv,
   odometerEntryErrorLabelLv,
   type OdometerEntryReading,
 } from "@/lib/odometer-entry-errors";
@@ -54,10 +55,10 @@ describe("konstantes saskan ar nobraukuma tabulas loģiku", () => {
 
 describe("ciparu skaidrojums", () => {
   it("trūkst cipara / lieks cipars / samainīti / x10 / ÷10", () => {
-    expect(explainOdometerDigitError(15_040, 149_800, 152_200, 150_000)).toEqual({ reason: "missing_digit", expectedKm: 150_040 });
+    expect(explainOdometerDigitError(15_040, 149_800, 152_200, 150_000)).toEqual({ reason: "missing_digit", expectedKm: 150_040, unique: false });
     expect(explainOdometerDigitError(1_503_400, 149_800, 152_200)?.reason).toBe("extra_digit");
     expect(explainOdometerDigitError(135_000, 149_800, 152_200)).toBeNull();
-    expect(explainOdometerDigitError(84_500, 47_000, 49_000)).toEqual({ reason: "swapped_digits", expectedKm: 48_500 });
+    expect(explainOdometerDigitError(84_500, 47_000, 49_000)).toEqual({ reason: "swapped_digits", expectedKm: 48_500, unique: true });
     expect(explainOdometerDigitError(1_234_567, 120_000, 125_000)?.reason).toBe("extra_digit");
     expect(explainOdometerDigitError(1_298_765, 120_000, 125_000)?.reason).toBe("times10");
     expect(explainOdometerDigitError(12_398, 120_000, 125_000)?.reason).toBe("missing_digit");
@@ -77,8 +78,8 @@ describe("atzīmē izolētus izlēcējus", () => {
     const out = detect(rows);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ index: 2, reason: "missing_digit", confidence: "high" });
-    expect(out[0]!.expectedKm).toBeGreaterThanOrEqual(85_000);
-    expect(out[0]!.expectedKm).toBeLessThanOrEqual(87_300);
+    // 8 640 -> 85 640 vai 86 640: vairāki iespējamie labojumi - konkrētu skaitli neiesaka.
+    expect(out[0]!.expectedKm).toBeUndefined();
     expect(odometerEntryErrorLabelLv(out[0]!.reason)).toBe("Iespējama ievades kļūda: trūkst cipara");
   });
 
@@ -153,6 +154,22 @@ describe("atzīmē izolētus izlēcējus", () => {
   it("pēdējais rādījums ar lieku ciparu (x10)", () => {
     const rows = [r("01.01.2019", 100_000), r("01.01.2020", 120_000), r("01.03.2020", 1_240_000)];
     expect(flaggedIdx(rows)).toEqual([2]);
+  });
+});
+
+describe("ieteiktā vērtība", () => {
+  it("viennozīmīgs labojums (samainīti cipari) - iesaka konkrētu km", () => {
+    const rows = [r("11.09.2024", 91_870, "Latvija"), r("02.04.2025", 69_120, "Latvija"), r("14.09.2025", 103_435, "Latvija")];
+    expect(detect(rows)).toEqual([{ index: 1, reason: "swapped_digits", confidence: "high", expectedKm: 96_120 }]);
+    expect(odometerEntryErrorHintLv(detect(rows)[0]!)).toBe("samainīti cipari - iespējams 96 120 km");
+  });
+
+  it("vairāki iespējami labojumi - tikai iemesls", () => {
+    const rows = [r("11.09.2024", 91_870, "Latvija"), r("02.04.2025", 9_612, "Latvija"), r("14.09.2025", 103_435, "Latvija")];
+    const out = detect(rows);
+    expect(out).toHaveLength(1);
+    expect(out[0]!.expectedKm).toBeUndefined();
+    expect(odometerEntryErrorHintLv(out[0]!)).toBe("trūkst cipara");
   });
 });
 

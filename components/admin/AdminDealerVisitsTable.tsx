@@ -12,8 +12,12 @@ import { AdminCountryCombobox } from "@/components/admin/AdminCountryCombobox";
 import { CountryFlagWithCode } from "@/components/admin/CountryFlagWithCode";
 import { AdminMobileSheet } from "@/components/admin/AdminMobileSheet";
 import { formatServiceWorkOdometer } from "@/lib/auto-records-service-works";
+import { pdfCountryCodeLetters, pdfCountryFlagEmoji } from "@/lib/pdf-country-flags";
 import type { DealerVisitPatch, DealerVisitViewRow } from "@/lib/dealer-visits-view";
-import { odometerEntryErrorLabelLv, type OdometerEntryError } from "@/lib/odometer-entry-errors";
+import {
+  odometerEntryErrorHintLv,
+  type OdometerEntryError,
+} from "@/lib/odometer-entry-errors";
 
 export type DealerVisitRowMeta = {
   original: string;
@@ -132,7 +136,7 @@ function InlineEdit({
     return (
       <button
         type="button"
-        className="block w-full min-w-0 cursor-text truncate rounded px-0 py-0 text-left"
+        className="block w-full min-w-0 cursor-text truncate !rounded-none !border-0 !bg-transparent px-0 py-0 text-left"
         onClick={onStart}
         aria-label={ariaLabel}
       >
@@ -274,12 +278,12 @@ function DesktopTable({
   return (
     <table className="w-full table-fixed border-collapse text-[12px] text-[var(--color-apple-text)]" data-dealer-visits="desktop">
       <colgroup>
-        <col style={{ width: 84 }} />
+        <col style={{ width: 90 }} />
         <col style={{ width: 70 }} />
         <col style={{ width: 58 }} />
         <col style={{ width: 150 }} />
         <col />
-        <col style={{ width: errors.size > 0 ? 76 : 34 }} />
+        <col style={{ width: errors.size > 0 ? 132 : 34 }} />
       </colgroup>
       <thead>
         <tr className="text-left text-[9.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">
@@ -297,7 +301,7 @@ function DesktopTable({
           const m = meta(row);
           const open = expanded.has(row.key);
           const kmMissing = row.kind === "visit" && !row.odometer.replace(/\D/g, "");
-          const rowBg = err ? "bg-amber-50" : open ? "bg-[#f5f8fe]" : "hover:bg-slate-50/70";
+          const rowBg = err ? "[&>td]:!bg-amber-50" : open ? "[&>td]:!bg-[#f5f8fe]" : "";
           const editingWorks = isEditing(row, "works");
           return [
             <tr key={row.key} className={rowBg} data-dealer-visit-kind={row.kind} data-entry-error={err ? err.reason : undefined}>
@@ -313,7 +317,7 @@ function DesktopTable({
                   placeholder="01.12.2023"
                 />
               </td>
-              <td className={`${td} text-right tabular-nums ${kmMissing && !isEditing(row, "odometer") ? "bg-rose-50" : ""}`}>
+              <td className={`${td} text-right tabular-nums ${kmMissing && !isEditing(row, "odometer") ? "!bg-rose-50" : ""}`}>
                 <InlineEdit
                   value={row.odometer}
                   numeric
@@ -336,7 +340,7 @@ function DesktopTable({
                 ) : (
                   <button
                     type="button"
-                    className="block w-full text-left"
+                    className="block w-full !rounded-none !border-0 !bg-transparent text-left"
                     onClick={() => start(row, "country")}
                     disabled={!editable || (row.odoIndex == null && !row.odometer.replace(/\D/g, ""))}
                     aria-label={`${ariaPrefix} valsts ${row.date}`}
@@ -349,7 +353,7 @@ function DesktopTable({
                 <td className={td} colSpan={2}>
                   <button
                     type="button"
-                    className="block w-full text-left"
+                    className="block w-full !rounded-none !border-0 !bg-transparent text-left"
                     onClick={() => start(row, "works")}
                     disabled={!editable}
                     aria-label={`${ariaPrefix} pievienot darbus ${row.date}`}
@@ -371,13 +375,13 @@ function DesktopTable({
                     />
                   </td>
                   <td
-                    className={`${td} ${editingWorks ? "h-auto whitespace-normal py-1" : ""} ${m.needsLv && !err ? "bg-amber-50" : ""}`}
+                    className={`${td} ${editingWorks ? "h-auto whitespace-normal py-1" : ""} ${m.needsLv && !err ? "!bg-amber-50" : ""}`}
                     title={editingWorks ? undefined : row.works}
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       {err && !editingWorks ? (
                         <span className="inline-flex shrink-0 items-center rounded-full border border-amber-300 bg-amber-100 px-1.5 py-px text-[10px] font-semibold text-slate-800">
-                          {odometerEntryErrorLabelLv(err.reason)}
+                          {`Iespējama ievades kļūda: ${odometerEntryErrorHintLv(err)}`}
                         </span>
                       ) : null}
                       <span className="min-w-0 flex-1">
@@ -405,6 +409,17 @@ function DesktopTable({
               )}
               <td className={`${td} pr-0 text-right`}>
                 <span className="inline-flex items-center justify-end gap-1">
+                  {err && editable && err.expectedKm != null ? (
+                    <button
+                      type="button"
+                      className="rounded-md border border-slate-300 bg-white px-1.5 py-px text-[10px] font-semibold text-slate-800 hover:bg-slate-50"
+                      onClick={() => onPatch(row, { odometer: String(err.expectedKm) })}
+                      title={`Labot uz ${kmText(String(err.expectedKm))} km`}
+                      aria-label={`${ariaPrefix} labot km ${row.date}`}
+                    >
+                      Labot
+                    </button>
+                  ) : null}
                   {err && editable ? (
                     <button
                       type="button"
@@ -417,7 +432,7 @@ function DesktopTable({
                   ) : null}
                   <button
                     type="button"
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"
+                    className="inline-flex h-6 w-6 items-center justify-center !rounded-md !border-0 !bg-transparent text-slate-500 hover:!bg-slate-100"
                     onClick={() => toggle(row.key)}
                     aria-expanded={open}
                     aria-label={`${ariaPrefix} vairāk ${row.date}`}
@@ -428,7 +443,7 @@ function DesktopTable({
               </td>
             </tr>,
             open ? (
-              <tr key={`${row.key}-x`} className="bg-[#f5f8fe]">
+              <tr key={`${row.key}-x`} className="[&>td]:!bg-[#f5f8fe]">
                 <td colSpan={6} className="border-b border-slate-100 px-1.5 pb-2 pt-1">
                   <div className="grid grid-cols-[72px_1fr] gap-x-2.5 gap-y-1 text-[11px] leading-snug">
                     {m.original ? (
@@ -475,7 +490,7 @@ function DesktopTable({
 type Draft = { date: string; odometer: string; country: string; location: string; works: string };
 
 const sheetInp =
-  "block w-full min-w-0 min-h-[44px] rounded-[10px] border border-slate-200 bg-white px-3 py-2.5 text-[16px] leading-snug text-[var(--color-apple-text)] focus:border-[var(--color-provin-accent)] focus:outline-none";
+  "block w-full min-w-0 min-h-[44px] rounded-[10px] border border-[var(--am-hair,#e2e8f0)] bg-[var(--am-s1,#ffffff)] px-3 py-2.5 text-[16px] leading-snug text-[var(--am-ink,#1d1d1f)] focus:border-[var(--color-provin-accent)] focus:outline-none";
 const sheetLbl = "mb-1 block text-[11px] font-semibold text-[var(--am-ink2,#6e6e73)]";
 
 function MobileSheet({
@@ -510,7 +525,7 @@ function MobileSheet({
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const title = !row ? "Jauna rinda" : row.kind === "odometer" ? "Odometrs" : "Vizīte";
   return (
-    <AdminMobileSheet open={target != null} title={title} subtitle={error ? odometerEntryErrorLabelLv(error.reason) : undefined} onClose={onClose} opaque>
+    <AdminMobileSheet open={target != null} title={title} subtitle={error ? `Iespējama ievades kļūda: ${odometerEntryErrorHintLv(error)}` : undefined} onClose={onClose} opaque>
       <div className="pb-1" data-dealer-visit-sheet="1">
         <div className="mb-2.5 grid grid-cols-[1.1fr_1fr_0.9fr] gap-2">
           <label>
@@ -520,7 +535,7 @@ function MobileSheet({
           <label>
             <span className={sheetLbl}>km</span>
             <input
-              className={`${sheetInp} tabular-nums ${!draft.odometer.replace(/\D/g, "") && row?.kind === "visit" ? "bg-rose-50" : ""}`}
+              className={`${sheetInp} tabular-nums ${!draft.odometer.replace(/\D/g, "") && row?.kind === "visit" ? "!bg-[rgba(239,68,68,0.14)]" : ""}`}
               value={draft.odometer}
               disabled={!editable}
               inputMode="numeric"
@@ -532,6 +547,15 @@ function MobileSheet({
             <AdminCountryCombobox className={sheetInp} value={draft.country} disabled={!editable} onChange={(v) => set({ country: v })} aria-label="Valsts" />
           </label>
         </div>
+        {editable && error?.expectedKm != null && draft.odometer.replace(/\D/g, "") !== String(error.expectedKm) ? (
+          <button
+            type="button"
+            className="mb-2.5 flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[var(--am-hair,#e2e8f0)] bg-[var(--am-s1,#ffffff)] text-[15px] font-semibold text-[var(--am-ink,#1d1d1f)]"
+            onClick={() => set({ odometer: String(error.expectedKm) })}
+          >
+            {`Labot uz ${kmText(String(error.expectedKm))} km`}
+          </button>
+        ) : null}
         <label className="mb-2.5 block">
           <span className={sheetLbl}>Serviss</span>
           <input className={sheetInp} value={draft.location} disabled={!editable} onChange={(e) => set({ location: e.target.value })} />
@@ -539,7 +563,7 @@ function MobileSheet({
         <label className="mb-2.5 block">
           <span className={sheetLbl}>Darbi (LV)</span>
           <textarea
-            className={`${sheetInp} min-h-[88px] resize-y ${meta?.needsLv ? "bg-amber-50" : ""}`}
+            className={`${sheetInp} min-h-[88px] resize-y ${meta?.needsLv ? "!bg-[rgba(245,158,11,0.12)]" : ""}`}
             rows={3}
             value={draft.works}
             disabled={!editable}
@@ -547,7 +571,7 @@ function MobileSheet({
           />
         </label>
         {meta?.original ? (
-          <div className="mb-2.5 rounded-[10px] bg-slate-100 px-3 py-2 text-[13px] leading-snug text-slate-600">
+          <div className="mb-2.5 rounded-[10px] bg-[var(--am-fill,#f1f5f9)] px-3 py-2 text-[13px] leading-snug text-[var(--am-ink2,#475569)]">
             <span className="font-semibold">Oriģināls: </span>
             {meta.original}
           </div>
@@ -567,7 +591,7 @@ function MobileSheet({
             {onDelete ? (
               <button
                 type="button"
-                className="min-h-[44px] flex-1 rounded-xl border border-slate-200 bg-white text-[15px] font-semibold text-slate-800"
+                className="min-h-[44px] flex-1 rounded-xl border border-[var(--am-hair,#e2e8f0)] bg-[var(--am-s1,#ffffff)] text-[15px] font-semibold text-[var(--am-ink,#1d1d1f)]"
                 onClick={onDelete}
               >
                 Dzēst
@@ -604,56 +628,69 @@ function MobileList({
   return (
     <div data-dealer-visits="mobile">
       {rows.length > 0 ? (
-        <div className="overflow-hidden rounded-[14px] border border-slate-200 bg-white text-[#1d1d1f]">
+        // Telefonā teksts `div`/`b` elementos ar --amx-* tokeniem: PRO tēmas `span { color: #000 }` tumšajā režīmā
+        // citādi dod melnu uz tumša (sk. admin-ios-theme.css).
+        <div className="overflow-hidden rounded-[14px] border border-[var(--amx-hair,#e5e7eb)] bg-[var(--amx-glass,#ffffff)] text-[var(--amx-tx,#1d1d1f)]">
           {rows.map((r) => {
             const err = errors.get(r.key) ?? null;
             const m = meta(r);
             const kmMissing = r.kind === "visit" && !r.odometer.replace(/\D/g, "");
             const line2 = err
-              ? odometerEntryErrorLabelLv(err.reason)
+              ? `Iespējama ievades kļūda: ${odometerEntryErrorHintLv(err)}`
               : r.kind === "odometer"
                 ? "Tikai odometrs"
                 : r.works || (m.original ? `nav pārtulkots - ${m.original}` : r.location || "-");
             return (
               <div
                 key={r.key}
-                className={`flex min-h-[44px] items-center gap-2 border-b border-slate-100 last:border-b-0 ${
-                  err ? "bg-amber-50" : m.needsLv ? "bg-amber-50/70" : ""
+                className={`flex items-center gap-1.5 border-b border-[var(--amx-hair,#f1f5f9)] last:border-b-0 ${
+                  err ? "bg-[rgba(245,158,11,0.16)]" : m.needsLv ? "bg-[rgba(245,158,11,0.10)]" : ""
                 }`}
                 data-entry-error={err ? err.reason : undefined}
+                data-dealer-visit-row="1"
               >
                 <button
                   type="button"
-                  className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 py-2 pl-3 text-left"
+                  className="flex min-h-[44px] min-w-0 flex-1 items-center gap-1.5 !rounded-none !border-0 !bg-transparent py-[5px] pl-3 pr-1 text-left text-[var(--amx-tx,#1d1d1f)]"
                   onClick={() => setTarget({ row: r })}
                   aria-label={`${ariaPrefix} ${r.date}`}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-[14px] tabular-nums text-[#1d1d1f]">
-                      <span className="font-semibold">{r.date || "-"}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-[14px] leading-[18px] tabular-nums">
+                      <b className="font-semibold">{r.date || "-"}</b>
                       {r.country.trim() ? (
-                        <span className={r.countryInferred ? "opacity-60" : ""}>
-                          <CountryFlagWithCode countryLabel={r.country} className="!gap-1 !text-[11px]" />
-                        </span>
+                        <b
+                          className={`inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-[var(--amx-mut,#6e6e73)] ${r.countryInferred ? "opacity-60" : ""}`}
+                          title={r.country}
+                        >
+                          <b className="text-[13px] font-normal leading-none" aria-hidden>
+                            {pdfCountryFlagEmoji(r.country)}
+                          </b>
+                          {pdfCountryCodeLetters(r.country)}
+                        </b>
                       ) : null}
                       {kmMissing ? (
-                        <span className="ml-auto rounded-md bg-rose-50 px-1.5 text-[12px] font-semibold">nav km</span>
+                        <b className="ml-auto rounded-md bg-[rgba(239,68,68,0.18)] px-1.5 text-[12px] font-semibold">nav km</b>
                       ) : (
-                        <span className="ml-auto font-semibold">{kmText(r.odometer)} km</span>
+                        <b className="ml-auto font-semibold">{kmText(r.odometer)} km</b>
                       )}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[12.5px] text-slate-500">{line2}</span>
-                  </span>
+                    </div>
+                    <div
+                      className={`text-[13px] leading-[16px] text-[var(--amx-mut,#6e6e73)] ${err ? "whitespace-normal" : "truncate"}`}
+                    >
+                      {line2}
+                    </div>
+                  </div>
                   {!err ? (
-                    <span className="w-4 shrink-0 text-slate-300">
+                    <div className="w-3.5 shrink-0 text-[var(--amx-soft,#c7c7cc)]">
                       <ChevronIcon />
-                    </span>
+                    </div>
                   ) : null}
                 </button>
                 {err && editable ? (
                   <button
                     type="button"
-                    className="mr-2 min-h-[44px] shrink-0 rounded-[10px] border border-slate-300 bg-white px-3 text-[14px] font-semibold text-slate-800"
+                    className="mr-2 min-h-[44px] shrink-0 rounded-[10px] border border-[var(--amx-hair,#cbd5e1)] bg-[var(--amx-glass,#ffffff)] px-3 text-[14px] font-semibold text-[var(--amx-tx,#1d1d1f)]"
                     onClick={() => onDelete(r)}
                     aria-label={`${ariaPrefix} dzēst rindu ${r.date}`}
                   >
@@ -752,10 +789,10 @@ export function AdminDealerVisitsTable(props: Props) {
   return (
     <div data-dealer-visits-root="1">
       <div className="mb-1.5 mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">Servisa vēsture un nobraukums</span>
+        <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--amx-mut,#64748b)]">Servisa vēsture un nobraukums</div>
         {rows.length > 0 ? (
           <span className={pill}>
-            {lv(visits, "vizīte", "vizītes")} · {lv(readings, "km rādījums", "km rādījumi")}
+            {lv(visits, "vizīte", "vizītes")} · {lv(readings, "rādījums", "rādījumi")}
           </span>
         ) : null}
         {untranslated > 0 ? <span className={pillAmber}>{lv(untranslated, "nav pārtulkota", "nav pārtulkotas")}</span> : null}

@@ -42,7 +42,7 @@ export type OdometerEntryError = {
   index: number;
   reason: OdometerEntryErrorReason;
   confidence: OdometerEntryErrorConfidence;
-  /** Ticamākā pareizā vērtība, ja to var noteikt no cipariem. */
+  /** Pareizā vērtība - tikai, ja cipari to nosaka viennozīmīgi (citādi nav, lai neieteiktu nepareizu skaitli). */
   expectedKm?: number;
 };
 
@@ -62,12 +62,20 @@ export function odometerEntryErrorLabelLv(reason: OdometerEntryErrorReason): str
   return `Iespējama ievades kļūda: ${ODOMETER_ENTRY_ERROR_REASON_LV[reason]}`;
 }
 
+/** Īsais iemesls + ieteiktā vērtība, ja zināma: «trūkst cipara - iespējams 96 120 km». */
+export function odometerEntryErrorHintLv(e: Pick<OdometerEntryError, "reason" | "expectedKm">): string {
+  const base = ODOMETER_ENTRY_ERROR_REASON_LV[e.reason];
+  if (e.expectedKm == null || !Number.isFinite(e.expectedKm)) return base;
+  const km = String(Math.round(e.expectedKm)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `${base} - iespējams ${km} km`;
+}
+
 /** Min. novirze, lai rādījums skaitītos izlēcējs (= `UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM`). */
 export const ODOMETER_ENTRY_MIN_DEVIATION_KM = 1_000;
 /** Kaimiņi «loģiski»: nākamais drīkst būt mazliet zemāks (dīlera vizītes atvēršana / aizvēršana, avotu noapaļošana). */
 export const ODOMETER_ENTRY_NEIGHBOR_SLACK_KM = 200;
 /** Saprātīgs maksimums km dienā (ilgstoši); virs tā - nereāli. */
-export const ODOMETER_ENTRY_MAX_KM_PER_DAY = 700;
+export const ODOMETER_ENTRY_MAX_KM_PER_DAY = 400;
 /** Īsiem intervāliem: līdz tik km var nobraukt vienā braucienā. */
 export const ODOMETER_ENTRY_SHORT_TRIP_KM = 3_000;
 /** Kritums ar atgūšanos: atgūšanās ne vēlāk kā (= `ISOLATED_MILEAGE_DROP_MAX_RECOVERY_MS`). */
@@ -145,13 +153,20 @@ export function explainOdometerDigitError(
   hi: number,
   /** Sagaidāmā vērtība (piem. interpolācija starp kaimiņiem); no vairākiem labojumiem izvēlas tuvāko. */
   target?: number,
-): { reason: Exclude<OdometerEntryErrorReason, "zero_km" | "future_date" | "unrealistic_rate" | "outlier">; expectedKm: number } | null {
+): {
+  reason: Exclude<OdometerEntryErrorReason, "zero_km" | "future_date" | "unrealistic_rate" | "outlier">;
+  expectedKm: number;
+  /** Tikai viens iespējamais labojums - drīkst ieteikt konkrētu vērtību. */
+  unique: boolean;
+} | null {
   if (!(km > 0) || !(hi >= lo)) return null;
   const s = String(km);
   const aim = target != null && Number.isFinite(target) ? target : (lo + hi) / 2;
+  let unique = false;
   const pick = (cands: number[]): number | null => {
-    const ok = cands.filter((v) => inRange(v, lo, hi));
+    const ok = [...new Set(cands.filter((v) => inRange(v, lo, hi)))];
     if (ok.length === 0) return null;
+    unique = ok.length === 1;
     return ok.reduce((best, v) => (Math.abs(v - aim) < Math.abs(best - aim) ? v : best));
   };
   // Trūkst cipara: ievieto vienu ciparu jebkurā vietā.
@@ -163,7 +178,7 @@ export function explainOdometerDigitError(
     }
   }
   const m = pick(missing);
-  if (m != null) return { reason: "missing_digit", expectedKm: m };
+  if (m != null) return { reason: "missing_digit", expectedKm: m, unique };
   // Lieks cipars: izņem vienu ciparu.
   const extra: number[] = [];
   if (s.length >= 2) {
@@ -173,7 +188,7 @@ export function explainOdometerDigitError(
     }
   }
   const e = pick(extra);
-  if (e != null) return { reason: "extra_digit", expectedKm: e };
+  if (e != null) return { reason: "extra_digit", expectedKm: e, unique };
   // Samainīti blakus cipari.
   const swapped: number[] = [];
   for (let pos = 0; pos + 1 < s.length; pos++) {
@@ -182,11 +197,11 @@ export function explainOdometerDigitError(
     if (!sw.startsWith("0")) swapped.push(Number(sw));
   }
   const w = pick(swapped);
-  if (w != null) return { reason: "swapped_digits", expectedKm: w };
+  if (w != null) return { reason: "swapped_digits", expectedKm: w, unique };
   // x10 / ÷10 ar 5 % pielaidi (piem. 1 298 765 pret ~124 000).
   const tol = Math.max(hi - lo, hi) * 0.05;
-  if (inRange(km / 10, lo - tol, hi + tol)) return { reason: "times10", expectedKm: Math.round(km / 10) };
-  if (inRange(km * 10, lo - tol, hi + tol)) return { reason: "div10", expectedKm: km * 10 };
+  if (inRange(km / 10, lo - tol, hi + tol)) return { reason: "times10", expectedKm: Math.round(km / 10), unique: true };
+  if (inRange(km * 10, lo - tol, hi + tol)) return { reason: "div10", expectedKm: km * 10, unique: true };
   return null;
 }
 
@@ -250,7 +265,7 @@ export function detectOdometerEntryErrors(
         const recoveryDays = (n.t - c.t) / DAY_MS;
         if (recoveryDays > ODOMETER_ENTRY_MAX_RECOVERY_DAYS) continue;
         const digit = explainOdometerDigitError(c.km, lo, hi, target);
-        if (digit) flag({ index: c.index, reason: digit.reason, confidence: "high", expectedKm: digit.expectedKm });
+        if (digit) flag({ index: c.index, reason: digit.reason, confidence: "high", ...(digit.unique ? { expectedKm: digit.expectedKm } : {}) });
         else flag({ index: c.index, reason: "outlier", confidence: "medium" });
         continue;
       }
@@ -263,7 +278,7 @@ export function detectOdometerEntryErrors(
         const magnitude = digit != null && MAGNITUDE_REASONS.has(digit.reason) && c.km >= 3 * n.km;
         // Ja lēciens fiziski iespējams un nav kārtas kļūdas - šaubas (var būt reāls kritums pēc tā): neatzīmē.
         if (!unrealistic && !magnitude) continue;
-        if (digit) flag({ index: c.index, reason: digit.reason, confidence: "high", expectedKm: digit.expectedKm });
+        if (digit) flag({ index: c.index, reason: digit.reason, confidence: "high", ...(digit.unique ? { expectedKm: digit.expectedKm } : {}) });
         else flag({ index: c.index, reason: "unrealistic_rate", confidence: "high" });
       }
       continue;
@@ -277,7 +292,7 @@ export function detectOdometerEntryErrors(
       const days = Math.max(0, (n.t - c.t) / DAY_MS);
       const digit = explainOdometerDigitError(c.km, n.km - maxPlausibleKm(days), n.km + ODOMETER_ENTRY_NEIGHBOR_SLACK_KM);
       if (digit && MAGNITUDE_REASONS.has(digit.reason)) {
-        flag({ index: c.index, reason: digit.reason, confidence: "high", expectedKm: digit.expectedKm });
+        flag({ index: c.index, reason: digit.reason, confidence: "high", ...(digit.unique ? { expectedKm: digit.expectedKm } : {}) });
       }
       continue;
     }
@@ -291,7 +306,7 @@ export function detectOdometerEntryErrors(
       if (c.km - p.km <= maxPlausibleKm(days)) continue;
       const digit = explainOdometerDigitError(c.km, p.km - ODOMETER_ENTRY_NEIGHBOR_SLACK_KM, p.km + maxPlausibleKm(days));
       if (digit && MAGNITUDE_REASONS.has(digit.reason)) {
-        flag({ index: c.index, reason: digit.reason, confidence: "high", expectedKm: digit.expectedKm });
+        flag({ index: c.index, reason: digit.reason, confidence: "high", ...(digit.unique ? { expectedKm: digit.expectedKm } : {}) });
       }
     }
   }
