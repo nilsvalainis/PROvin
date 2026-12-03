@@ -76,3 +76,16 @@ describe("laika josla - galvene ar VIN, Reģ. nr. un progresu", () => {
     expect(block).not.toContain("sticky");
   });
 });
+
+describe("03.12: kompakta galvene citās cilnēs (audita 1. punkts A)", () => {
+  it("compact režīmā nav valstu joslas, VIN SCAN kartīte iekšā tajā pašā kartītē", () => {
+    const html = renderHtml(
+      <AdminOrderCountryTimelineStrip sourceBlocks={createDefaultSourceBlocks()} vin="WBA5R1C0XLFH42873" compact footer={<b>VINSCAN</b>} />,
+    );
+    expect(html).toContain("provin-timeline-strip--compact");
+    expect(html).toContain("WBA5R1C0XLFH42873");
+    expect(html).toContain("VINSCAN");
+    expect(html).not.toContain("provin-timeline-track");
+    expect(html).not.toContain("Avotos vēl nav datumu");
+  });
+});
