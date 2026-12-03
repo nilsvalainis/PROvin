@@ -151,7 +151,7 @@
   }
 
   /* 03.12 (audits nr. 6, variants A): «Nav ielasīts» avoti telefonā - 2 kolonnu flīzes, ielasītie un atvērtie paliek pilnas rindas.
-     Flīzes ir tie paši bloki (pogas, saites un atvēršana nemainās); `dense` savieno atsevišķi stāvošas flīzes pa pāriem. */
+     Flīzes ir tie paši bloki (pogas, saites un atvēršana nemainās); `dense` savieno atsevišķi stāvošas flīzes pa pāriem. Ikonu krāsu neaiztiek. */
   .provin-pro-content:has(> .amx-src) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -170,11 +170,6 @@
   .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head {
     min-height: 56px;
   }
-  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head :is(.provin-source-title, h2) > svg:first-child {
-    display: none;
-  }
-
-  /* Flīzē virsraksts un statuss aizņem visu platumu; atvēršana - pieskaroties virsrakstam (josla ar bultiņu paliek pilnā atvērtā blokā). */
   .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head > [data-accordion-no-toggle="true"] {
     display: none;
   }
