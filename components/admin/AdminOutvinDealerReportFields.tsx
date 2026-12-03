@@ -228,7 +228,7 @@ export function AdminOutvinDealerReportFields({
                 <th className="w-8 px-1 py-0.5" aria-label="Svarīgākais aprīkojums PDF" title="Svarīgākais aprīkojums PDF">
                   <Star className="mx-auto h-3 w-3" strokeWidth={2} aria-hidden />
                 </th>
-                <th className="px-1.5 py-0.5 max-md:hidden">Kods</th>
+                <th className="w-28 px-1.5 py-0.5 max-md:hidden">Kods</th>
                 <th className="px-1.5 py-0.5">Apraksts</th>
                 <th className="w-8 px-1.5 py-0.5">PDF</th>
               </tr>
@@ -264,7 +264,7 @@ export function AdminOutvinDealerReportFields({
                         data-testid="equipment-highlight-toggle"
                       >
                         <Star
-                          className={`h-4 w-4 md:h-3.5 md:w-3.5 ${on ? (manual === "on" ? "text-slate-900" : "text-slate-500") : "text-slate-300"}`}
+                          className={`h-4 w-4 md:h-3.5 md:w-3.5 ${on ? "text-[#F5B301]" : "text-slate-300"}`}
                           fill={on ? "currentColor" : "none"}
                           strokeWidth={1.8}
                           aria-hidden
