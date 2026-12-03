@@ -713,6 +713,27 @@ export function adminOrderCardTitle(
 }
 
 /** «Atlikušas 45 h» -> «45 h» (rindā vieta ir maza); «Kavē 6 h», «Gatavs» paliek. */
+/** Telefona kartītē īss laiks: «03.12 12:09» (cits gads - «03.12.25 12:09»). Rīgas laikā. */
+export function phoneShortDate(createdUnix: number, nowMs: number | null): string {
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Europe/Riga",
+  });
+  const partsOf = (d: Date) => {
+    const parts = fmt.formatToParts(d);
+    return (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  };
+  const get = partsOf(new Date(createdUnix * 1000));
+  const sameYear = nowMs == null || partsOf(new Date(nowMs))("year") === get("year");
+  const date = sameYear ? `${get("day")}.${get("month")}` : `${get("day")}.${get("month")}.${get("year")}`;
+  return `${date} ${get("hour")}:${get("minute")}`;
+}
+
 export function phoneDeadlineText(tag: AdminMobileDeadlineTag): string {
   return tag.label.replace(/^Atlikušas\s+/, "");
 }
@@ -817,7 +838,6 @@ export function AdminOrdersTable({
 }) {
   void consultationList;
   const router = useRouter();
-  const dateFmt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Riga" });
   const [completeOverride, setCompleteOverride] = useState<Record<string, boolean>>({});
   const [colorOverride, setColorOverride] = useState<Record<string, AuditResultColor | null>>({});
   const [colorFilter, setColorFilter] = useState<AuditResultColor | "all" | "none">("all");
@@ -1224,13 +1244,31 @@ export function AdminOrdersTable({
                 ) : (
                   <p className="amx-row-title min-w-0 break-words max-md:line-clamp-2">{title}</p>
                 )}
-                <p className={`mt-0.5 truncate ${!v.isPack && v.hasVin ? "amx-row-vin" : "amx-row-sub"}`}>
-                  {v.isPack ? v.primaryClient : v.hasVin ? v.vin : "Bez VIN"}
+                {/* 03.12 (2. kārta): kartīte kā aplikācijā - produkts + VIN beigas, statuss, laiks · cena. */}
+                <p className="amx-row-meta mt-1 flex min-w-0 items-center gap-1.5">
+                  {product ? <AmxProductChip kind={adminPhoneProductKind(product)}>{product}</AmxProductChip> : null}
+                  <span className={`min-w-0 truncate ${!v.isPack && v.hasVin ? "amx-row-vin" : "amx-row-sub"}`}>
+                    {v.isPack ? (
+                      v.primaryClient
+                    ) : v.hasVin ? (
+                      <>
+                        <span className="amx-vin-head">{v.vin.slice(0, -6)}</span>
+                        <span className="amx-vin-tail">{v.vin.slice(-6)}</span>
+                      </>
+                    ) : (
+                      "Bez VIN"
+                    )}
+                  </span>
                   {!v.isPack && v.hasVin ? <AdminVinNotSeventeenFlag vin={v.vin} compact /> : null}
                 </p>
-                {ingest ? (
-                  <p className={`amx-tx--${ingest.state} mt-0.5 truncate text-[13px] font-medium`} data-admin-ingest={ingest.state}>
-                    {ingest.label}
+                {ingest || sentLabel ? (
+                  <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    {ingest ? (
+                      <span className={`amx-tx--${ingest.state} min-w-0 truncate text-[13px] font-medium`} data-admin-ingest={ingest.state}>
+                        {ingest.label}
+                      </span>
+                    ) : null}
+                    {sentLabel ? <AmxChip tone={adminPhoneSentTone(sentLabel)}>{sentLabel}</AmxChip> : null}
                   </p>
                 ) : null}
                 {ctrTodo ? (
@@ -1238,9 +1276,7 @@ export function AdminOrdersTable({
                     <CtrListTag size={12} />
                   </div>
                 ) : null}
-                <p className="amx-row-sub mt-1 flex min-w-0 items-center gap-1.5 tabular-nums">
-                  {product ? <AmxProductChip kind={adminPhoneProductKind(product)}>{product}</AmxProductChip> : null}
-                  <span className="min-w-0 truncate">
+                <p className="amx-row-sub mt-1 min-w-0 truncate tabular-nums">
                   {subClient ? (
                     <>
                       <span>{subClient}</span>
@@ -1248,10 +1284,9 @@ export function AdminOrdersTable({
                       {" · "}
                     </>
                   ) : null}
-                  {dateFmt.format(new Date(o.created * 1000))}
+                  {phoneShortDate(o.created, nowMs)}
                   {" · "}
                   {v.isPartnerVin ? PARTNER_VIN_AMOUNT_LABEL_LV : formatMoneyEur(o.amountTotal, o.currency)}
-                  </span>
                 </p>
                 {manualUnpaid ? (
                   <p className="amx-row-sub mt-0.5 truncate text-[12px]" data-manual-unpaid-label>
@@ -1259,41 +1294,32 @@ export function AdminOrdersTable({
                   </p>
                 ) : null}
               </div>
-              {deadline || sentLabel ? (
-                <div className="flex shrink-0 flex-col items-end gap-0.5">
-                  {deadline ? (
-                    <button
-                      type="button"
-                      className="amx-row-end"
-                      aria-label={`${deadline.label}. Darbības`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCardMenuId(o.id);
-                      }}
-                    >
-                      <AmxChip
-                        tone={
-                          o.fullyReversed
-                            ? "neutral"
-                            : adminPhoneDeadlineTone(deadline, o.deadlineFromUnix ?? o.created, nowMs ?? Date.now(), rowDeadlineWindowMs(o))
-                        }
-                      >
-                        {phoneDeadlineText(deadline)}
-                      </AmxChip>
-                    </button>
-                  ) : null}
-                  {sentLabel ? <AmxChip tone={adminPhoneSentTone(sentLabel)}>{sentLabel}</AmxChip> : null}
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className="sr-only"
-                aria-label="Kartītes darbības"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCardMenuId(o.id);
-                }}
-              />
+              <div className="amx-row-side flex shrink-0 flex-col items-end justify-between self-stretch">
+                {deadline ? (
+                  <AmxChip
+                    tone={
+                      o.fullyReversed
+                        ? "neutral"
+                        : adminPhoneDeadlineTone(deadline, o.deadlineFromUnix ?? o.created, nowMs ?? Date.now(), rowDeadlineWindowMs(o))
+                    }
+                  >
+                    {phoneDeadlineText(deadline)}
+                  </AmxChip>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  className="amx-row-more"
+                  aria-label="Kartītes darbības"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCardMenuId(o.id);
+                  }}
+                >
+                  <AdminMobileIcon name="vairak" className="h-[18px] w-[18px]" />
+                </button>
+              </div>
             </li>
           );
         })}

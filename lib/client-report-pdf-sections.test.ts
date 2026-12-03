@@ -321,7 +321,8 @@ describe("PDF design system", () => {
     expect(html).toContain("pdf-src-zone pdf-src-zone--autodna");
     expect(html).toContain("pdf-src-count-badge pdf-src-count-badge--ok");
     expect(html).toContain("2 ieraksti");
-    expect(html).toContain(".pdf-src-count-badge--ok{background:#F5FBF7;color:#16a34a;}");
+    // 03.12 (Nils): ierakstu skaits pelēks, bez krāsaina teksta.
+    expect(html).toContain(".pdf-src-count-badge--ok{background:#F1F5F9;color:#334155;}");
     expect(html).toContain(".pdf-src-zone--autodna{border-top-color:#1E3A8A;");
     expect(html).toContain("background:linear-gradient(180deg,#FFF1E8 0%,#fff 42%)");
     expect(html).toContain('class="pdf-ico pdf-ico--brand-logo"');
@@ -1864,7 +1865,8 @@ describe("unified PDF sections single block", () => {
     expect(html).toContain("pdf-incident-card__body");
     expect(html).toContain("pdf-inc-amount");
     expect(html).toContain("pdf-dmg-sil");
-    expect(html).toContain("pdf-incident-chips");
+    // 03.12 (maketa v4 A): zonas/detaļas/grupas teksta rindās, nevis čipos.
+    expect(html).toContain("pdf-incident-dmg__val");
     expect(html).toContain("pdf-incident-dmg__lab");
     expect(html).toContain(">Zonas<");
     expect(html).toContain(">Detaļas<");
@@ -1904,7 +1906,8 @@ Bojājumu zona
     const vis = mergePdfVisibility({ unifiedIncidents: true });
     const html = buildUnifiedIncidentsTableHtml(p, vis);
     expect(html).toContain("pdf-dmg-sil");
-    expect(html).toContain("pdf-incident-chips");
+    // 03.12 (maketa v4 A): zonas/detaļas/grupas teksta rindās, nevis čipos.
+    expect(html).toContain("pdf-incident-dmg__val");
     expect(html).toContain(">Zonas<");
     expect(html).toContain(">Grupas<");
     expect(html).not.toContain(">Detaļas<");
@@ -2714,7 +2717,7 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     const report = emptyOutvinDealerReport();
     report.equipment = [{ code: "S403A", description: "Panorāmas stikla jumts" }];
     const html = buildOutvinDealerReportPdfInnerHtml(report);
-    expect(html).toContain("pdf-dealer-eq");
+    expect(html).toContain("pdf-eqx-chip");
     expect(html).toContain("S403A");
     expect(html).toContain("Panorāmas stikla jumts");
     expect(html).not.toContain("\u2014");
@@ -3171,8 +3174,9 @@ describe("PDF v4 client report", () => {
     expect(html).toContain("pdf-cmt-p");
     expect(html).toMatch(/\.pdf-cmt-p \+ \.pdf-cmt-p\{[\s\S]*margin-top:var\(--pdf-gap-block\)/);
     expect(html).toContain(".pdf-src-zone--csdd .pdf-v1-kv-pair .pdf-v1-kv td:first-child{width:52%");
-    expect(html).toContain(".pdf-incident-card__car .pdf-dmg-sil{width:84px;}");
-    expect(html).toContain("border-left:3px solid #F87171");
+    expect(html).toContain(".pdf-incident-card__car .pdf-dmg-sil{width:50px;}");
+    // 03.12 (Nils): kartītēm nav kreisās malas krāsu joslu.
+    expect(html).not.toContain("border-left:3px solid #F87171");
     expect(html).toContain("120 000");
     expect(html).toContain(">Īpašnieki<");
     expect(html).toContain("Skaits nav fiksēts");

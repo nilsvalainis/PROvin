@@ -84,4 +84,20 @@ describe("releja /vinsource klients", () => {
     });
     expect(queued).toEqual({ ok: false, kind: "queued", reason: "kfzgutachten.at: rindā 1. - nolasīs ap 21:02" });
   });
+
+  it("03.12: «Pārskenēt» (noCache) sūta nocache:true; parastā skenēšana - nē", async () => {
+    const bodies: unknown[] = [];
+    const fetchImpl = async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ ok: true, kind: "none" }), { status: 200 });
+    };
+    await fetchVinSourceViaRelay("carfax_eu", VIN, { env: ENV, fetchImpl, noCache: true });
+    await fetchVinSourceViaRelay("carfax_eu", VIN, { env: ENV, fetchImpl });
+    await fetchVinSourceViaRelay("kfz_at", VIN, { env: ENV, fetchImpl, date: "20.08.2004", noCache: true });
+    expect(bodies).toEqual([
+      { source: "carfax_eu", vin: VIN, nocache: true },
+      { source: "carfax_eu", vin: VIN },
+      { source: "kfz_at", vin: VIN, date: "20.08.2004", nocache: true },
+    ]);
+  });
 });

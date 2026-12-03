@@ -3,7 +3,7 @@
  * (`lib/paint-map-geometry.ts`), bet kā statisks SVG serverī ģenerētam HTML (druka, bez JS).
  * Bilde ir data-URI (`damage-car-top.jpg`), pagriezta SVG iekšā - strādā arī about:blank drukā.
  */
-import { damageCarTopDataUri } from "@/lib/damage-car-top-uri";
+import { currentVehicleTopDataUri } from "@/lib/van-top-svg";
 import { IRISS_PD_PAINT_ZONE_LV, type IrissPdPaintZoneId } from "@/lib/iriss-piedavajumi-auto1";
 import {
   PAINT_MAP_H,
@@ -96,7 +96,7 @@ function chip(cx: number, cy: number, text: string, ink: string, opts: { bold?: 
  * `readings` ar vienu un to pašu vietu: tiek zīmēta pirmā (pārējās izsaucējs rāda zem shēmas).
  */
 export function buildPaintMapSvg(readings: readonly PaintMapReading[], opts: { carHref?: string; className?: string } = {}): string {
-  const href = opts.carHref ?? damageCarTopDataUri();
+  const href = opts.carHref ?? currentVehicleTopDataUri();
   const worst = new Map<IrissPdPaintZoneId, PaintMapTone>();
   for (const r of readings) {
     const cur = worst.get(r.slot.zone);

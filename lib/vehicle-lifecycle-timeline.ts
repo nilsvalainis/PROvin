@@ -3,6 +3,7 @@
  * Fakti nāk no jau savāktajiem blokiem; loģikas slānis pievieno importu, robus un pretrunas.
  */
 
+import { dealerApiCountryForRow, dealerApiServiceEvents } from "@/lib/dealer-api-service-priority";
 import {
   citiAvotiSectionLabel,
   emptyAutoRecordsBlock,
@@ -477,6 +478,9 @@ function classifyInformationalVendorTimelineKind(description: string): Lifecycle
 
 const VENDOR_SHORT_TITLE_MAX = 32;
 
+/** Vendora laika joslas ieraksts, kas apraksta dīlera / servisa vizīti (valsts drīkst nākt no dīlera API). */
+const DEALER_VISIT_LIKE_RE = /d[īi]ler|serviss|servisa|apkop|remont|pieg[āa]d|vizīt|inspection|service/i;
+
 function vendorKindShortTitle(kind: LifecycleEventKind): string {
   switch (kind) {
     case "first_registration":
@@ -812,6 +816,8 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
     );
   }
 
+  // Dīlera API prioritāte (03.12): vendora notikums, kas ir API vizīte (mēnesis + km ±50), ņem API valsti.
+  const apiServiceEvents = dealerApiServiceEvents(dealer);
   for (const b of input.manualVendorBlocks ?? []) {
     const informational = vendorTimelineIsInformational(b.title);
     const estonian = b.title === SOURCE_BLOCK_LABELS.mnt_ee || b.title === SOURCE_BLOCK_LABELS.lkf_ee;
@@ -840,7 +846,10 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
           title,
           detail,
           body,
-          country: t.country.trim() || (nationalIso ? iso2ToLvDisplayName(nationalIso) : ""),
+          country:
+            (kind === "service" || DEALER_VISIT_LIKE_RE.test(description)
+              ? dealerApiCountryForRow(apiServiceEvents, { date: t.date, odometer: t.odometer, country: t.country.trim() })
+              : t.country.trim()) || (nationalIso ? iso2ToLvDisplayName(nationalIso) : ""),
           odometer: t.odometer,
           source: b.title,
           tone: informational ? "info" : failedInspection ? "warn" : kind === "incident" ? "alert" : "info",

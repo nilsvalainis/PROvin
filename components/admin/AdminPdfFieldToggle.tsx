@@ -95,6 +95,32 @@ export function usePdfRowOnFn(): (rowPrefix: string, row: unknown) => boolean {
   return (rowPrefix, row) => (ctx ? pdfFieldOn(ctx.toggles, pdfRowKey(rowPrefix, row)) : true);
 }
 
+/**
+ * Vairāku atslēgu PDF slēdzis vienai skata rindai (03.12: dīlera vizīšu tabulā viena rinda = vizīte
+ * `serviceWorks` + odometra rādījums `serviceHistory`). `on` = visas atslēgas ieslēgtas; `set` maina visas.
+ * Bez providera - `null` (slēdzi nerāda).
+ */
+export function usePdfKeysToggle(): {
+  on: (keys: readonly string[]) => boolean;
+  set: (keys: readonly string[], on: boolean) => void;
+  readOnly: boolean;
+} | null {
+  const ctx = useContext(PdfFieldTogglesContext);
+  return useMemo(
+    () =>
+      ctx
+        ? {
+            on: (keys: readonly string[]) => keys.every((k) => pdfFieldOn(ctx.toggles, k)),
+            set: (keys: readonly string[], on: boolean) => {
+              for (const k of keys) ctx.setToggle(k, on);
+            },
+            readOnly: ctx.readOnly,
+          }
+        : null,
+    [ctx],
+  );
+}
+
 /** Vai komponents ir pasūtījuma darba zonā ar PDF slēdžiem (citur slēdžu paneļus nerāda). */
 export function usePdfFieldTogglesActive(): boolean {
   return useContext(PdfFieldTogglesContext) != null;

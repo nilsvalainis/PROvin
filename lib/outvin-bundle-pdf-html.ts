@@ -80,12 +80,12 @@ function europeanTable(
 export function buildOutvinBundleEquipmentPdfHtml(
   bundle: OutvinDataBundle | undefined | null,
   toggles?: OutvinPdfSectionToggles,
-  opts?: { lang?: ClientReportLang },
+  opts?: { lang?: ClientReportLang; makeModel?: string },
 ): string {
   if (!bundle) return "";
   const pdf = toggles ?? bundle.pdfSections;
   if (!pdf.vehicleEquipment) return "";
-  return buildOutvinDealerEquipmentPdfHtml(outvinBundleToDealerReport(bundle), { lang: opts?.lang });
+  return buildOutvinDealerEquipmentPdfHtml(outvinBundleToDealerReport(bundle), { lang: opts?.lang, makeModel: opts?.makeModel });
 }
 
 export function buildOutvinBundlePdfInnerHtml(

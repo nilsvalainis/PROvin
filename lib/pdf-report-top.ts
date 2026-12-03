@@ -1000,7 +1000,7 @@ export const PDF_TOP6_CSS = `
 .pdf-top6__cap{margin-top:7px!important;font-size:8px;color:var(--t6-mute);letter-spacing:.02em;}
 .pdf-top6__model{margin-top:6px!important;font-weight:800;letter-spacing:-0.035em;line-height:1.02;color:var(--t6-ink);max-width:100%;overflow-wrap:anywhere;}
 .pdf-top6__vin{margin-top:10px!important;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--t6-ink);white-space:nowrap;}
-.pdf-top6__vin b{font-weight:800;letter-spacing:-0.01em;color:var(--t6-blue);margin-right:8px;}
+.pdf-top6__vin b{font-weight:800;letter-spacing:-0.01em;color:var(--t6-ink2);margin-right:8px;}
 .pdf-top6__spec{margin-top:10px!important;color:var(--t6-mute);letter-spacing:.02em;white-space:nowrap;}
 .pdf-top6__odo{margin-top:30px;}
 .pdf-top6__big{margin-top:6px!important;font-weight:800;letter-spacing:-0.035em;line-height:1;color:var(--t6-ink);white-space:nowrap;}
@@ -1015,7 +1015,9 @@ export const PDF_TOP6_CSS = `
 .pdf-top6-card{border:1px solid #D2D2D7;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.07);padding:13px 14px 12px;background:#fff;min-width:0;min-height:82px;display:flex;flex-direction:column;}
 .pdf-top6-card__v{margin-top:7px!important;font-weight:700;letter-spacing:-0.015em;line-height:1.15;color:var(--t6-ink);white-space:nowrap;}
 .pdf-top6-card__sub{margin-top:auto!important;padding-top:6px;font-size:8.5px;color:var(--t6-mute);line-height:1.35;}
-.pdf-top6 .s-alert{color:var(--t6-risk)!important;font-weight:800!important;}
+/* 03.12 (Nils): bez krāsainiem burtiem - risks ar sarkanu punktu, teksts melns. */
+.pdf-top6 .s-alert{color:var(--t6-ink)!important;font-weight:800!important;}
+.pdf-top6 .s-alert::before{content:"";display:inline-block;width:7px;height:7px;border-radius:999px;background:var(--t6-risk);margin-right:6px;vertical-align:.15em;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .pdf-top6 .s-none{color:var(--t6-mute)!important;}
 .pdf-top6__src{margin-top:30px;}
 .pdf-top6__shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:16px;row-gap:4px;margin-bottom:8px;}

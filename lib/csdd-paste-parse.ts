@@ -27,7 +27,18 @@ import {
   findMileageDateForOdometer,
   isImplausibleSmokeOpacity,
   looksLikeSmokeOpacity,
+  parseCurrentInspectionAboveIeprieksejas,
+  sortCsddInspectionRows,
 } from "@/lib/csdd-extended-parse";
+
+function lvDateMs(s: string): number {
+  const t = String(s ?? "").trim();
+  const dot = t.match(/^(\d{2})[./](\d{2})[./](\d{4})/);
+  if (dot) return Date.UTC(Number(dot[3]), Number(dot[2]) - 1, Number(dot[1]));
+  const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+  return Number.NEGATIVE_INFINITY;
+}
 import { csddOctaFieldValueFromRaw } from "@/lib/csdd-registry-signals";
 import { nextCsddMeasurementsCarry } from "@/lib/csdd-measurements-carry";
 import {
@@ -735,6 +746,25 @@ export function backfillCsddExtendedFromRaw(csdd: CsddFormFields): CsddFormField
     ta.some((r) => (r.defects?.length ?? 0) > 0)
   ) {
     patch.technicalInspectionHistory = ta;
+  }
+
+  // Vecais e.csdd formāts: «Tehniskie dati» galva = jaunākā apskate (piem. atkārtotā pārbaude), ko agrāk neparsēja.
+  // Saglabātajā vēsturē tās nav -> pievieno (tikai jaunāku par visām esošajām) un pārceļ «Iepriekšējās apskates datums».
+  const current = parseCurrentInspectionAboveIeprieksejas(raw);
+  const storedTa = patch.technicalInspectionHistory ?? csdd.technicalInspectionHistory ?? [];
+  if (current && storedTa.some((r) => r.date.trim())) {
+    const curMs = lvDateMs(current.row.date);
+    const known = storedTa.some((r) => lvDateMs(r.date) === curMs);
+    const newerThanAll = storedTa.every((r) => !r.date.trim() || lvDateMs(r.date) < curMs);
+    if (!known && newerThanAll) {
+      patch.technicalInspectionHistory = sortCsddInspectionRows([current.row, ...storedTa]);
+    }
+    const inHistory = known || newerThanAll;
+    const prevIso = String(csdd.prevInspectionDate ?? "").trim();
+    if (inHistory && (!prevIso || lvDateMs(prevIso) < curMs)) {
+      const iso = lvDateToIsoFlexible(current.row.date);
+      if (iso) patch.prevInspectionDate = iso;
+    }
   }
 
   const tech = parseCsddTechnicalFields(raw);
