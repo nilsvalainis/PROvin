@@ -25,6 +25,8 @@ export function AdminBgJobsBanner() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
   const seenActive = useRef(new Set<string>());
+  /** Darbs, kas beidzās pēc lapas atvēršanas, bet pirms pirmās pārbaudes - arī jāielādē servera versija. */
+  const mountedAt = useRef(Date.now());
 
   const refresh = useCallback(async () => {
     const refs = readTrackedBgJobs();
@@ -41,7 +43,9 @@ export function AdminBgJobsBanner() {
     for (const j of r.jobs) {
       const key = `${j.sessionId}~${j.id}`;
       if (isBgJobActive(j.status)) seenActive.current.add(key);
-      else if (seenActive.current.has(key)) notifyDraftUpdatedOnce(j);
+      else if (seenActive.current.has(key) || (j.finishedAt && Date.parse(j.finishedAt) > mountedAt.current)) {
+        notifyDraftUpdatedOnce(j);
+      }
     }
     const order = new Map(refs.map((ref, i) => [`${ref.sessionId}~${ref.id}`, i]));
     setJobs(

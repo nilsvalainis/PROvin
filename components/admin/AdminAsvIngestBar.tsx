@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { startSourceIngestJob, waitForBgJob } from "@/lib/admin-bg-jobs-client";
+import { useActiveBgJob } from "@/components/admin/useActiveBgJob";
 import { ASV_INGEST_JOB_TYPE } from "@/lib/admin-bg-jobs-source-ingest";
 import { bgSourceJobErrorText } from "@/lib/admin-bg-jobs-view";
 import { asvIngestOutcome, type AsvIngestResponseBody } from "@/lib/source-ingest-outcomes";
@@ -44,7 +45,10 @@ export function AdminAsvIngestBar({
   onSelectedProductsChange,
   onFetched,
 }: Props) {
-  const [busy, setBusy] = useState(false);
+  const [ownBusy, setBusy] = useState(false);
+  /** 03.12: šī avota fona darbs jau notiek (sākts pirms sadaļas maiņas / pārlādes) - josla rāda «notiek». */
+  const resumedJob = useActiveBgJob(sessionId, ASV_INGEST_JOB_TYPE, { onFinished: (job) => setError(bgSourceJobErrorText(job, asvFetchErrorLv)) });
+  const busy = ownBusy || resumedJob != null;
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;

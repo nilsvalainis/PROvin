@@ -141,3 +141,19 @@ export function bgSourceJobErrorText(
 export function bgJobRetryLabel(job: Pick<BgJobView, "type">): string {
   return job.type === FLASHMAX_CHAIN_JOB_TYPE ? "Turpināt no šī soļa" : "Mēģināt vēlreiz";
 }
+
+/**
+ * 03.12: viens solis avota joslas sekošanai serverī notiekošam darbam (`useActiveBgJob`): `running` - šī veida
+ * darbs notiek (josla «notiek»); `finished` - darbs, kam sekojām, ir beidzies (ielādēt servera versiju / rādīt kļūdu).
+ */
+export function followActiveBgJobStep<J extends { id: string; type: string; status: string }>(
+  jobs: readonly J[],
+  type: string,
+  followedId: string | null,
+  isActive: (status: string) => boolean,
+): { running: J | null; finished: J | null } {
+  const running = jobs.find((j) => j.type === type && isActive(j.status)) ?? null;
+  if (running) return { running, finished: null };
+  const finished = followedId ? (jobs.find((j) => j.id === followedId) ?? null) : null;
+  return { running: null, finished };
+}

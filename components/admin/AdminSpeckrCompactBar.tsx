@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { startSourceIngestJob, waitForBgJob } from "@/lib/admin-bg-jobs-client";
+import { useActiveBgJob } from "@/components/admin/useActiveBgJob";
 import { SPECKR_INGEST_JOB_TYPE } from "@/lib/admin-bg-jobs-source-ingest";
 import { bgSourceJobErrorText } from "@/lib/admin-bg-jobs-view";
 import { speckrIngestOutcome, type SpeckrIngestResponseBody } from "@/lib/source-ingest-outcomes";
@@ -44,7 +45,10 @@ type Props = {
 };
 
 export function AdminSpeckrCompactBar({ orderVin, sessionId = "", snapshot, editable, onSnapshotChange }: Props) {
-  const [busy, setBusy] = useState(false);
+  const [ownBusy, setBusy] = useState(false);
+  /** 03.12: šī avota fona darbs jau notiek (sākts pirms sadaļas maiņas / pārlādes) - josla rāda «notiek». */
+  const resumedJob = useActiveBgJob(sessionId, SPECKR_INGEST_JOB_TYPE, { onFinished: (job) => setErr(bgSourceJobErrorText(job, speckrErrorLv)) });
+  const busy = ownBusy || resumedJob != null;
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
