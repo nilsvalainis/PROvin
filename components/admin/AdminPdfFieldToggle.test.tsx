@@ -56,7 +56,7 @@ describe("AdminPdfFieldToggle", () => {
   });
 
   it("labojama vērtība: bez providera tikai teksts; labota - izcelta ar «atjaunot oriģinālu»", () => {
-    expect(renderHtml(<AdminPdfFieldValue k="x" value="ORIG" label="L" />)).toBe("<span class=\"\">ORIG</span>");
+    expect(renderHtml(<AdminPdfFieldValue k="x" value="ORIG" label="L" />)).toBe("<span class=\"![color:inherit]\">ORIG</span>");
     const plain = renderHtml(
       <PdfFieldTogglesProvider toggles={{}} setToggle={noop} values={{}} setValue={noop}>
         <AdminPdfFieldValue k="x" value="ORIG" label="L" />

@@ -28,7 +28,7 @@ import { AdminListingAnalysisPhotos } from "@/components/admin/AdminListingAnaly
 import { AdminArchivePhotoGroupBar } from "@/components/admin/AdminArchivePhotoGroupBar";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
-import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfFieldOn, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
 import { PDF_FIELD_GROUPS, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
@@ -171,6 +171,9 @@ export function AdminCcVinSourceBlock({
   };
 
   const rowPdfOn = usePdfRowOnFn();
+  /** Izslēgta grupa (specifikācija - noklusējumā OFF) - visa tabula pelēcīga, lai ieslēgtie rindu ķekši nemaldina (03.12 QA). */
+  const servicesPdfOn = usePdfFieldOn(PDF_FIELD_GROUPS.ccServices);
+  const specsPdfOn = usePdfFieldOn(PDF_FIELD_GROUPS.ccSpecs);
   const mileageRows = rowsOf(value.mileage, emptyCcVinMileageRow);
   const checkRows = rowsOf(value.checks, emptyCcVinCheckRow);
   const damageRows = rowsOf(value.damages, emptyCcVinDamageRow);
@@ -1056,11 +1059,11 @@ export function AdminCcVinSourceBlock({
             {CC_VIN_SUBTITLES.services}
             <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.ccServices} label={CC_VIN_SUBTITLES.services} />
           </p>
-          <div className={tableWrap}>
+          <div className={`${tableWrap}${servicesPdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[460px]`}>
               <thead>
                 <tr className={headRow}>
-                  <th className={`${cell} w-[92px]`}>Datums</th>
+                  <th className={`${cell} w-[104px]`}>Datums</th>
                   <th className={`${cell} w-[92px]`}>Odometrs (km)</th>
                   <th className={cell}>Veiktie darbi un detaļas</th>
                   {!readOnly ? (
@@ -1123,7 +1126,7 @@ export function AdminCcVinSourceBlock({
             {CC_VIN_SUBTITLES.specs}
             <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.ccSpecs} label={CC_VIN_SUBTITLES.specs} />
           </p>
-          <div className={tableWrap}>
+          <div className={`${tableWrap}${specsPdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[360px]`}>
               <thead>
                 <tr className={headRow}>

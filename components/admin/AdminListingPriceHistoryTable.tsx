@@ -77,7 +77,7 @@ export function AdminListingPriceHistoryTable({
                 )}
                 {deltaLabel ? (
                   <span
-                    className={`ml-1 text-[10px] font-semibold ${
+                    className={`ml-1 inline-block whitespace-nowrap text-[10px] font-semibold ${
                       dropped ? "text-emerald-600" : "text-red-600"
                     }`}
                   >

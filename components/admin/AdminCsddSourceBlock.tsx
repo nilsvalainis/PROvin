@@ -533,7 +533,8 @@ export function AdminCsddSourceBlock({
                         {label}
                         <AdminPdfFieldToggle k={`csdd:${key}`} label={label} />
                       </span>
-                      <div className="min-w-0 flex-1">
+                      {/* Min. platums: šaurā kolonnā datums pārnesas jaunā rindā, nevis saspiežas līdz «0:» (03.12 QA). */}
+                      <div className="min-w-[8.5rem] flex-1">
                         {readOnly ? (
                           <div className="min-h-[20px] whitespace-pre-wrap text-[11px] text-[var(--color-apple-text)]">
                             {strVal.trim() ? strVal : <span className="text-slate-400">-</span>}

@@ -131,7 +131,8 @@ export function AdminPdfFieldValue({
   const shown = ctx ? pdfFieldValue(ctx.values, k, value) : value;
   const text = (display ? display(shown) : shown) || "-";
   const canEdit = Boolean(ctx?.setValue) && !ctx?.readOnly;
-  if (!canEdit) return <span className={className}>{text}</span>;
+  // `![color:inherit]`: admin tēma krāso visus `span` melnus - vērtība paliek šūnas krāsā (balts uz sarkana CARFAX u.c.).
+  if (!canEdit) return <span className={`![color:inherit] ${className}`.trim()}>{text}</span>;
   const save = () => {
     if (draft != null) ctx!.setValue!(k, draft, value);
     setDraft(null);
@@ -154,10 +155,10 @@ export function AdminPdfFieldValue({
     );
   }
   return (
-    <span className={`inline-flex min-w-0 items-center gap-1 ${className}`} data-pdf-field-value={k}>
+    <span className={`inline-flex min-w-0 items-center gap-1 ![color:inherit] ${className}`} data-pdf-field-value={k}>
       <button
         type="button"
-        className={`min-w-0 break-words text-left hover:underline hover:decoration-dotted ${edited ? "text-[var(--color-provin-accent)]" : ""}`}
+        className={`min-w-0 !rounded-none !border-0 bg-transparent p-0 break-words text-left hover:underline hover:decoration-dotted ${edited ? "text-[var(--color-provin-accent)]" : ""}`}
         onClick={() => setDraft(shown)}
         title={edited ? `Labots. Oriģināls: ${value || "-"}` : "Labot"}
         aria-label={`${label} - labot`}
@@ -167,7 +168,7 @@ export function AdminPdfFieldValue({
       {edited ? (
         <button
           type="button"
-          className="shrink-0 text-[10px] text-[var(--color-provin-muted)] hover:text-red-700"
+          className="shrink-0 !rounded-none !border-0 bg-transparent p-0 text-[10px] text-[var(--color-provin-muted)] hover:text-red-700"
           onClick={() => ctx!.setValue!(k, null, value)}
           title={`Atjaunot oriģinālu: ${value || "-"}`}
           aria-label={`${label} - atjaunot oriģinālu`}
