@@ -59,6 +59,16 @@ import { applyFinnikReportToBlock, looksLikeFinnikReport } from "@/lib/finnik-re
 import { applyTraficomReportToBlock, looksLikeTraficomReport } from "@/lib/traficom-report-parse";
 import { AdminTraficomFiAutoPanel } from "@/components/admin/AdminTraficomFiAutoPanel";
 import { parseCarinfoPastedText } from "@/lib/vin-sources/carinfo-parse";
+import { VIN_REGISTRY_AUTO_FIELD_LABELS } from "@/lib/vin-sources/registry-block-refresh";
+
+/** «atjaunots 14:05» (Rīgas laiks; vecākam par šodienu - arī datums). */
+function rescanClockLv(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const time = d.toLocaleTimeString("lv-LV", { timeZone: "Europe/Riga", hour: "2-digit", minute: "2-digit" });
+  const day = (x: Date) => x.toLocaleDateString("lv-LV", { timeZone: "Europe/Riga" });
+  return day(d) === day(new Date()) ? time : `${day(d)} ${time}`;
+}
 import {
   looksLikeVinRegistryTimelinePaste,
   parseVinRegistryTimelinePaste,
@@ -473,6 +483,14 @@ export function AdminVinRegistrySourceBlock({
               <span className="text-[10px] text-slate-400">
                 Pēdējā ielāde: {new Date(block.fetchedAt).toLocaleString("lv-LV")}
                 {!status && block.fetchMessage?.trim() ? ` · ${block.fetchMessage.trim()}` : ""}
+              </span>
+            ) : null}
+            {block.refreshedAt ? (
+              <span className="text-[10px] font-medium text-slate-600" data-registry-refreshed={blockKey}>
+                Atjaunots pēc pārskenēšanas {rescanClockLv(block.refreshedAt)}
+                {block.refreshKeptFields?.length
+                  ? ` · manuāli labotie lauki saglabāti: ${block.refreshKeptFields.map((f) => VIN_REGISTRY_AUTO_FIELD_LABELS[f]).join(", ")}`
+                  : " · visi avota lauki no jaunās ielases"}
               </span>
             ) : null}
           </div>
@@ -1083,7 +1101,7 @@ export function AdminEstoniaVinRegistryPair({
             type="button"
             disabled={disabled || busy}
             onClick={() => void loadBoth()}
-            className="rounded-md border border-[var(--color-provin-accent)]/40 bg-[var(--color-provin-accent-soft)]/40 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-apple-text)] transition hover:bg-[var(--color-provin-accent-soft)]/70 disabled:opacity-50"
+            className="rounded-md border border-[var(--color-provin-accent)]/40 bg-[var(--color-provin-accent-soft)]/40 px-2 py-1 text-[10px] font-semibold uppercase max-md:min-h-11 max-md:px-3.5 max-md:text-[13px] tracking-wide text-[var(--color-apple-text)] transition hover:bg-[var(--color-provin-accent-soft)]/70 disabled:opacity-50"
           >
             {busy ? "Ielasu…" : "Ielasīt abus pēc VIN"}
           </button>

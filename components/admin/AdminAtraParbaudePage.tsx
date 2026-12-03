@@ -775,6 +775,7 @@ export function AdminAtraParbaudeShell({
       {props.isAdmin && dealer ? (
         <div className="px-4 pt-3">
           <AdminMobileSegments
+            size="lg"
             value={tab}
             onChange={(id) => setTab(id === "dilera" ? "dilera" : "vin")}
             items={[

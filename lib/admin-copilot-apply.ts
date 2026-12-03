@@ -58,6 +58,12 @@ import {
 } from "@/lib/outvin-dealer-types";
 import { mergeServiceHistoryFieldText } from "@/lib/vendor-service-history";
 import {
+  dealerApiServiceEvents,
+  hasDealerApiData,
+  hasDealerApiServiceHistory,
+  matchDealerApiServiceEvent,
+} from "@/lib/dealer-api-service-priority";
+import {
   autoRecordsServiceWorkRowHasData,
   autoRecordsServiceWorkRowsToPlainText,
   emptyAutoRecordsServiceWorkRow,
@@ -570,7 +576,9 @@ function hasSpecCode(value: string): boolean {
 function applyDealerVehicleInfo(
   b: AutoRecordsBlockState,
   action: CopilotDealerVehicleInfoAction,
+  opts?: { fillOnlyEmpty?: boolean },
 ): AutoRecordsBlockState {
+  const fillOnlyEmpty = opts?.fillOnlyEmpty === true;
   const report = b.outvinReport ?? emptyOutvinDealerReport();
   const vehicleInfo: OutvinVehicleInfo = { ...report.vehicleInfo };
   const apiInfo = b.outvin?.vehicleInfo;
@@ -593,6 +601,7 @@ function applyDealerVehicleInfo(
     const incoming = (incomingInfo[key] ?? "").trim();
     if (!incoming) continue;
     if (current === incoming) continue;
+    if (fillOnlyEmpty && current) continue;
     if (!action.override && current && !(hasSpecCode(incoming) && !hasSpecCode(current))) continue;
     vehicleInfo[key] = incoming.slice(0, 500);
     changed = true;
@@ -602,7 +611,8 @@ function applyDealerVehicleInfo(
   const incomingEquipment = (action.equipment ?? []).filter(outvinEquipmentLineHasData);
   if (incomingEquipment.length > 0) {
     const apiEquip = (b.outvin?.equipment ?? []).filter(outvinEquipmentLineHasData);
-    if (action.override || apiEquip.length === 0) {
+    const fillAllowed = !fillOnlyEmpty || report.equipment.filter(outvinEquipmentLineHasData).length === 0;
+    if ((action.override || apiEquip.length === 0) && fillAllowed) {
       const merged = mergeDealerEquipment(report.equipment, incomingEquipment, action.override === true);
       if (merged !== report.equipment) {
         equipment = merged;
@@ -1153,6 +1163,11 @@ export function applyCopilotActions(
     }
 
     if (action.type === "set_service_history") {
+      // Dīlera API prioritāte (03.12): vendora brīvais servisa teksts neienāk dīlera blokā.
+      if (action.origin === "vendor" && hasDealerApiServiceHistory(next.auto_records)) {
+        skipped.push({ action, reason: "dealer_api_priority" });
+        continue;
+      }
       const tableFilled =
         (next.auto_records.serviceWorks ?? []).some(autoRecordsServiceWorkRowHasData) ||
         enrichedActions.some((a) => a.type === "upsert_service_work");
@@ -1172,6 +1187,26 @@ export function applyCopilotActions(
     }
 
     if (action.type === "upsert_service_work") {
+      // Dīlera API prioritāte (Nils 03.12): AutoDNA / CarVertical / Carfax servisa rindas dīlera tabulā neraksta,
+      // ja ir OneAuto / CheckThisReg servisa vēsture. Tās paliek savā avota blokā.
+      if (action.origin === "vendor" && hasDealerApiServiceHistory(next.auto_records)) {
+        skipped.push({ action, reason: "dealer_api_priority" });
+        continue;
+      }
+      // Copilot rinda, kas ir tā pati vizīte kā API notikums (mēnesis + km ±50) un API rinda jau ir tabulā - dublikātu neveido.
+      if (action.origin !== "dealer") {
+        const apiHit = matchDealerApiServiceEvent(dealerApiServiceEvents(next.auto_records), action);
+        // Tikai, ja API vizīte tabulā vēl ir (operatora labojums «dzēst + ielikt» iet cauri).
+        const apiRowInTable =
+          apiHit != null &&
+          (next.auto_records.serviceWorks ?? []).some(
+            (r) => autoRecordsServiceWorkRowHasData(r) && matchDealerApiServiceEvent([apiHit], r) != null,
+          );
+        if (apiRowInTable) {
+          skipped.push({ action, reason: "dealer_api_duplicate" });
+          continue;
+        }
+      }
       const rows = mergeAutoRecordsServiceWorkRow(next.auto_records.serviceWorks ?? [], {
         date: action.date,
         odometer: action.odometer,
@@ -1193,7 +1228,10 @@ export function applyCopilotActions(
     }
 
     if (action.type === "set_dealer_vehicle_info") {
-      const updated = applyDealerVehicleInfo(next.auto_records, action);
+      // Nila precizējums 03.12: OneAuto specifikācija bieži nav pieejama - vendors drīkst aizpildīt tukšos laukus,
+      // bet jau aizpildītos (API) nepārraksta.
+      const fillOnlyEmpty = action.origin === "vendor" && !action.override && hasDealerApiData(next.auto_records);
+      const updated = applyDealerVehicleInfo(next.auto_records, action, { fillOnlyEmpty });
       if (updated === next.auto_records) {
         skipped.push({ action, reason: "dealer_fields_already_filled" });
         continue;

@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { AdminPhotoLightbox, type AdminLightboxPhoto } from "@/components/admin/AdminPhotoLightbox";
+import { AdminStatusCell, AdminStatusDot, AdminStatusPill, type AdminStatusTone } from "@/components/admin/AdminStatus";
 import { auto1TestDriveRows } from "@/lib/auto1-test-drive";
 import {
   buildThecarapiPdfModel,
@@ -17,14 +18,7 @@ import { thecarapiSalePriceFromFields } from "@/lib/thecarapi-sale-price";
 import { thecarapiPhotoWaitLabel } from "@/lib/thecarapi-photo-wait";
 import { thecarapiPhotoCaption, type ThecarapiAdminRecord, type ThecarapiStoredPhoto } from "@/lib/vin-scan/thecarapi-fields";
 
-type Tone = "ok" | "warn" | "alert" | "neutral";
-
-const TONE_CLASS: Record<Tone, string> = {
-  ok: "text-green-700",
-  warn: "text-amber-700",
-  alert: "text-red-700",
-  neutral: "text-[var(--color-apple-text)]",
-};
+type Tone = AdminStatusTone;
 
 /** Tā pati skala kā PDF: ≤160 rūpnīcas, 161-300 pārkrāsots, >300 špaktelis. */
 export function thecarapiAdminPaintTone(value: string): Tone {
@@ -64,7 +58,7 @@ function Section({ title, children, empty }: { title: string; children?: ReactNo
   return (
     <section className="mt-3 min-w-0">
       <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-provin-muted)]">{title}</h4>
-      {empty ? <p className="text-[12px] font-medium text-red-700">nav datu</p> : children}
+      {empty ? <AdminStatusPill tone="alert">nav datu</AdminStatusPill> : children}
     </section>
   );
 }
@@ -77,7 +71,15 @@ function KvList({ rows, tone }: { rows: readonly ThecarapiPdfKv[]; tone?: (row: 
         return (
           <div key={`${row.label}-${i}`} className="flex min-w-0 justify-between gap-3 border-b border-slate-100 py-1 text-[12px] leading-snug">
             <dt className="shrink-0 text-[var(--color-provin-muted)]">{row.label}</dt>
-            <dd className={`min-w-0 break-words text-right font-medium ${TONE_CLASS[t]}`}>{row.value || "-"}</dd>
+            <dd className="min-w-0 break-words text-right font-medium text-[var(--color-apple-text)]">
+              {t === "ok" ? (
+                <AdminStatusDot tone="ok">{row.value || "-"}</AdminStatusDot>
+              ) : t === "neutral" ? (
+                row.value || "-"
+              ) : (
+                <AdminStatusPill tone={t}>{row.value || "-"}</AdminStatusPill>
+              )}
+            </dd>
           </div>
         );
       })}
@@ -100,9 +102,9 @@ function Grid({ grid, toneCol }: { grid: ThecarapiPdfGrid; toneCol?: (col: strin
                 if (!keep[i]) return null;
                 const t = c.trim() && toneCol?.(grid.columns[i] ?? "") ? statusTone(c) : "neutral";
                 return (
-                  <td key={i} className={`py-1 pr-3 ${TONE_CLASS[t]}`}>
+                  <AdminStatusCell key={i} tone={t} className="py-1 pr-3 text-[var(--color-apple-text)]">
                     {c.trim() || "-"}
-                  </td>
+                  </AdminStatusCell>
                 );
               })}
             </tr>
@@ -204,7 +206,11 @@ function RecordBlock({
       <summary className="cursor-pointer px-3 py-2">
         <span className="text-[13px] font-semibold text-[var(--color-apple-text)]">{model.header}</span>
         {chips.length ? <span className="block text-[12px] text-[var(--color-provin-muted)]">{chips.join(" · ")}</span> : null}
-        {waitLabel ? <span className="block text-[12px] font-medium text-red-700">{waitLabel}</span> : null}
+        {waitLabel ? (
+          <span className="mt-0.5 block">
+            <AdminStatusPill tone="warn">{waitLabel}</AdminStatusPill>
+          </span>
+        ) : null}
       </summary>
       <div className="border-t border-slate-100 px-3 pb-3">
         <Section title={`Pamatdati (${model.basics.length})`} empty={model.basics.length === 0}>
@@ -212,7 +218,11 @@ function RecordBlock({
         </Section>
         <Section title="Cenas" empty={model.prices.length === 0}>
           <KvList rows={model.prices} />
-          {priceConflict ? <p className="mt-1 text-[12px] font-medium text-red-700">Pretruna: {priceConflict}</p> : null}
+          {priceConflict ? (
+            <p className="mt-1">
+              <AdminStatusPill tone="alert">Pretruna: {priceConflict}</AdminStatusPill>
+            </p>
+          ) : null}
         </Section>
         <Section title="Nobraukums" empty={model.mileage.length === 0}>
           <KvList rows={model.mileage} />
@@ -306,9 +316,13 @@ function RecordBlock({
           </div>
         </Section>
         {waitLabel ? (
-          <p className="mt-1 text-[12px] font-medium text-red-700" data-testid="tc-photo-wait">{waitLabel}</p>
+          <p className="mt-1" data-testid="tc-photo-wait">
+            <AdminStatusPill tone="warn">{waitLabel}</AdminStatusPill>
+          </p>
         ) : missingPhotos > 0 ? (
-          <p className="mt-1 text-[12px] font-medium text-red-700">Nav saglabātas: {missingPhotos} bildes</p>
+          <p className="mt-1">
+            <AdminStatusPill tone="warn">Nav saglabātas: {missingPhotos} bildes</AdminStatusPill>
+          </p>
         ) : null}
 
         {technical.length ? (

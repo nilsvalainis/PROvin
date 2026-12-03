@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 
 import { getAnthropicApiKeyFromEnv } from "@/lib/admin-ai";
 import { assertAiAllowedForSession } from "@/lib/admin-ai-demo-guard";
+import { ensureDealerServiceWorksLatvian } from "@/lib/admin-ai-oneauto-translate";
 import { applyCopilotActions } from "@/lib/admin-copilot-apply";
 import type { CopilotAction, CopilotSourceKey } from "@/lib/admin-copilot-types";
 import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -27,6 +28,28 @@ import { tryImportVendorArchivePhotosFromPdf, type VendorArchiveImportResult } f
 import type { VendorReportVendor } from "@/lib/vendor-report-extract";
 
 const LOG_PREFIX = "[admin/copilot/vendor-pdf]";
+
+/**
+ * Nils 03.12 (#1467): dīlera darbi latviski automātiski arī PDF ielasē (kā OneAuto / CheckThisReg ielasē).
+ * Kļūda vai AI liegums ielasi neatceļ - rindas paliek kā ir, admin blokā tulkojums tiek mēģināts vēlreiz.
+ */
+async function dealerWorksToLatvian(
+  sessionId: string,
+  block: WorkspaceSourceBlocks["auto_records"],
+): Promise<WorkspaceSourceBlocks["auto_records"]> {
+  try {
+    const guard = await assertAiAllowedForSession(sessionId);
+    if (!guard.ok) return block;
+    const r = await ensureDealerServiceWorksLatvian({
+      serviceWorks: block.serviceWorks ?? [],
+      originalTimeline: block.oneautoIngest?.serviceTimelineOriginal ?? [],
+    });
+    return r.translatedCount > 0 ? { ...block, serviceWorks: r.serviceWorks } : block;
+  } catch (e) {
+    console.warn(`${LOG_PREFIX} dealer_works_lv`, e instanceof Error ? e.message : e);
+    return block;
+  }
+}
 
 export type VendorPdfParseOutcome = { status: number; body: Record<string, unknown> };
 
@@ -156,7 +179,7 @@ export async function runVendorPdfParse(args: {
       const changedKeys: CopilotSourceKey[] = ["carfax"];
       const appliedLines = [applied.summary];
       if (us && us.added > 0) {
-        patched.auto_records = { ...sourceBlocks.auto_records, serviceWorks: us.rows };
+        patched.auto_records = await dealerWorksToLatvian(sessionId, { ...sourceBlocks.auto_records, serviceWorks: us.rows });
         changedKeys.push("auto_records");
         appliedLines.push(`Dīlera dati: ${us.added} ASV apkopes`);
       }
@@ -302,6 +325,12 @@ export async function runVendorPdfParse(args: {
 
     const result = applyCopilotActions(sourceBlocks, agent.actions, { onlyAuto: false });
     const changedKeys: CopilotSourceKey[] = result.changedKeys;
+    if (!aiBlocked && changedKeys.includes("auto_records")) {
+      result.sourceBlocks = {
+        ...result.sourceBlocks,
+        auto_records: await dealerWorksToLatvian(sessionId, result.sourceBlocks.auto_records),
+      };
+    }
     let archive: VendorArchiveImportResult | null = null;
     if (target === "autodna" || target === "carvertical") {
       // Arhīva foto -> «Sludinājuma vēsture» (dedup; jau esošās bildes izlaiž).

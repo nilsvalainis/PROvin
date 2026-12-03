@@ -1174,10 +1174,47 @@ export type VinRegistryBlockState = {
   /** Pēdējās automātiskās ielādes laiks (ISO) un avota atbildes statuss. */
   fetchedAt?: string;
   fetchMessage?: string;
+  /**
+   * 03.12: automātikas ierakstīto lauku nospiedumi (lauks -> īss hash). Ja lauka vērtība vairs neatbilst
+   * nospiedumam, to ir labojis operators - avota «Pārskenēt» to nepārraksta.
+   */
+  autoFingerprint?: Partial<Record<VinRegistryAutoField, string>>;
+  /** Pēdējā bloka atjaunošana pēc avota «Pārskenēt» (ISO). */
+  refreshedAt?: string;
+  /** Lauki, ko pēdējā atjaunošana atstāja, jo tos bija labojis operators. */
+  refreshKeptFields?: VinRegistryAutoField[];
   photos: SourceBlockPhotoMeta[];
   photoGroups: SourceBlockPhotoGroup[];
   hidePhotoWatermarks?: boolean;
 };
+
+/** Reģistra bloka lauki, ko aizpilda automātika (avota ielase). Pārējie (komentārs, AI, foto) ir operatora. */
+export const VIN_REGISTRY_AUTO_FIELDS = [
+  "mileage",
+  "incidents",
+  "timeline",
+  "ownersSummary",
+  "statusRecords",
+  "rawUnprocessedData",
+  "autoNotes",
+] as const;
+export type VinRegistryAutoField = (typeof VIN_REGISTRY_AUTO_FIELDS)[number];
+
+function parseVinRegistryAutoFingerprint(raw: unknown): Partial<Record<VinRegistryAutoField, string>> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const out: Partial<Record<VinRegistryAutoField, string>> = {};
+  for (const k of VIN_REGISTRY_AUTO_FIELDS) {
+    const v = o[k];
+    if (typeof v === "string" && /^[0-9a-z]{1,16}$/.test(v)) out[k] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function parseVinRegistryKeptFields(raw: unknown): VinRegistryAutoField[] {
+  if (!Array.isArray(raw)) return [];
+  return VIN_REGISTRY_AUTO_FIELDS.filter((k) => raw.includes(k));
+}
 
 /** Viens papildu avots „Citi avoti” — struktūra kā AutoDNA / CarVertical + RAW žurnāls. */
 export type CitiAvotiSectionState = VendorAvotuBlockState & {
@@ -1592,6 +1629,15 @@ export function repairVinRegistryBlock(b: VinRegistryBlockState | undefined): Vi
     aiContextRaw: clipAiContextRaw(b.aiContextRaw),
     ...(wsStr(b.fetchedAt).trim() ? { fetchedAt: wsStr(b.fetchedAt).slice(0, 40) } : {}),
     ...(wsStr(b.fetchMessage).trim() ? { fetchMessage: wsStr(b.fetchMessage).slice(0, 400) } : {}),
+    ...(() => {
+      const fp = parseVinRegistryAutoFingerprint(b.autoFingerprint);
+      return fp ? { autoFingerprint: fp } : {};
+    })(),
+    ...(wsStr(b.refreshedAt).trim() ? { refreshedAt: wsStr(b.refreshedAt).slice(0, 40) } : {}),
+    ...(() => {
+      const kept = parseVinRegistryKeptFields(b.refreshKeptFields);
+      return kept.length ? { refreshKeptFields: kept } : {};
+    })(),
     ...syncedSourceBlockPhotos(b),
   };
 }

@@ -465,6 +465,8 @@ export type OrderDraftPatchOptions = {
   orderEditsBase?: unknown;
   /** 02.12: fona darbs raksta `orderEdits` tikai, ja kopš nolasīšanas nekas nav mainīts (citādi `stale_order_edits`). */
   expectedOrderEditsEtag?: string;
+  /** 03.12: vienmēr raksta Blob revīziju pirms šī PATCH (servera bloka atjaunošana - jāvar atsaukt). */
+  forceRevision?: boolean;
 };
 
 export type OrderDraftPatchSuccess = {
@@ -970,7 +972,7 @@ async function patchOrderDraftUnlocked(
     }
   }
   if (blobCfg && prev && (workspacePatch !== undefined || patch.orderEdits !== undefined)) {
-    if (shouldWriteBlobRevision(sessionId, { force: shrinkDetected })) {
+    if (shouldWriteBlobRevision(sessionId, { force: shrinkDetected || options.forceRevision === true })) {
       try {
         await writeBlobRevision(blobCfg, sessionId, { sessionId, ...prev }, {
           revision: prevRev,

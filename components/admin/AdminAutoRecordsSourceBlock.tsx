@@ -12,13 +12,9 @@ import {
 } from "@/components/admin/AdminSourceCommentField";
 import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawField";
 import { AdminAiPolishTextareaShell } from "@/components/admin/AdminAiPolishTextareaShell";
-import { CountryFlagWithCode } from "@/components/admin/CountryFlagWithCode";
-import { AdminCountryCombobox } from "@/components/admin/AdminCountryCombobox";
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
-import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import type {
   AutoRecordsBlockState,
-  AutoRecordsServiceRow,
   AutoRecordsServiceWorkRow,
   WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
@@ -31,27 +27,17 @@ import { AdminOneautoServiceSchedulePanel } from "@/components/admin/AdminOneaut
 import { oneautoServiceScheduleFromResults } from "@/lib/oneauto-service-schedule";
 import { AdminSpeckrCompactBar } from "@/components/admin/AdminSpeckrCompactBar";
 import {
-  AUTO_RECORDS_SERVICE_WORKS_LOCATION_MAX_LEN,
-  AUTO_RECORDS_SERVICE_WORKS_MAX_LEN,
   autoRecordsServiceWorkRowHasData,
   emptyAutoRecordsServiceWorkRow,
-  formatServiceWorkOdometer,
   mergeAutoRecordsServiceWorkRow,
   parseDealerNarrativeServiceWorks,
-  PROVIN_SERVICE_WORKS_TABLE_DOM_KIND,
-  PROVIN_SERVICE_WORKS_TABLE_FIELD,
-  PROVIN_SERVICE_WORKS_TABLE_TITLE,
-  SERVICE_WORKS_LOCATION_LABEL,
-  sortAutoRecordsServiceWorkRows,
 } from "@/lib/auto-records-service-works";
 import {
   DEALER_MILEAGE_TABLE_EMPTY_VISITS_WARNING,
   dealerMileageTableEmptyButVisitsHaveOdometer,
 } from "@/lib/unified-mileage";
 import {
-  CSDD_MILEAGE_UNIFIED_TITLE,
   PROVIN_MILEAGE_TABLE_DOM_KIND,
-  PROVIN_MILEAGE_TABLE_FIELD,
   emptyAutoRecordsBlock,
   emptyAutoRecordsServiceRow,
   SOURCE_BLOCK_LABELS,
@@ -59,10 +45,7 @@ import {
 } from "@/lib/admin-source-blocks";
 import { AdminSourcePdfChecklist } from "@/components/admin/AdminSourcePdfChecklist";
 import {
-  autoRecordsRowHasData,
-  formatAutoRecordsDateForOutput,
   looksLikeOfficialDealerServiceNarrative,
-  normalizeAutoRecordsOdometer,
   parseAutoRecordsPaste,
   parseOfficialDealerServiceNarrativePaste,
   sortAutoRecordsDescending,
@@ -80,7 +63,6 @@ import {
 } from "@/lib/auto-records-photo-types";
 import { AdminOutvinDealerReportFields } from "@/components/admin/AdminOutvinDealerReportFields";
 import { parseOutvinVehicleInfoFromAutoRecordsText } from "@/lib/auto-records-vehicle-info-parse";
-import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
@@ -97,15 +79,22 @@ import {
   clearAutoRecordsOdometerReadings,
   countAutoRecordsOdometerReadings,
 } from "@/lib/admin-clear-odometer-readings";
-import { dropOrResetRow } from "@/lib/admin-drop-or-reset-row";
 import { clearAutoRecordsEquipment } from "@/lib/outvin-admin-sync";
-import { AdminAutoGrowTextarea } from "@/components/admin/AdminAutoGrowTextarea";
-import {
-  ADMIN_SOURCE_DATA_TABLE_CLASS,
-  ADMIN_SOURCE_TABLE_CELL,
-  ADMIN_SOURCE_TABLE_WRAP_CLASS,
-} from "@/lib/admin-source-data-table";
 import { extractDealerFactsFromServiceWorks } from "@/lib/admin-ai-dealer-facts";
+import {
+  AdminDealerVisitsTable,
+  type DealerVisitRowMeta,
+} from "@/components/admin/AdminDealerVisitsTable";
+import { useAdminMobileViewport } from "@/components/admin/useAdminMobileViewport";
+import {
+  addDealerVisit,
+  applyDealerVisitPatch,
+  buildDealerVisitRows,
+  dealerVisitEntryErrors,
+  deleteDealerVisitRow,
+  type DealerVisitViewRow,
+  type DealerVisitsState,
+} from "@/lib/dealer-visits-view";
 import { AdminDealerMajorWorksEditor } from "@/components/admin/AdminDealerMajorWorksEditor";
 import type { DealerMajorWorkOverride } from "@/lib/dealer-major-works-overrides";
 import type { TechnicalRiskMap } from "@/lib/admin-ai-technical-risk-map-types";
@@ -120,10 +109,21 @@ import {
 
 const DEALER_ARIA = "Oficiālā dīlera dati";
 
-const inp =
-  "min-w-0 w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-[var(--color-apple-text)] placeholder:text-slate-400 focus:border-[var(--color-provin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/25";
+/** Automātiskā tulkojuma mēģinājumi vienam nepārtulkoto rindu kopumam (lapas dzīves laikā, arī pēc pārmontēšanas). */
+export const DEALER_AUTO_TRANSLATE_MAX_TRIES = 2;
+const dealerAutoTranslateTriesBySession = new Map<string, Map<string, number>>();
+function dealerAutoTranslateTries(sessionId: string, sig: string): number {
+  return dealerAutoTranslateTriesBySession.get(sessionId)?.get(sig) ?? 0;
+}
+function bumpDealerAutoTranslateTries(sessionId: string, sig: string): void {
+  let m = dealerAutoTranslateTriesBySession.get(sessionId);
+  if (!m) {
+    m = new Map();
+    dealerAutoTranslateTriesBySession.set(sessionId, m);
+  }
+  m.set(sig, (m.get(sig) ?? 0) + 1);
+}
 
-const mileCell = ADMIN_SOURCE_TABLE_CELL;
 
 type Props = {
   value: AutoRecordsBlockState;
@@ -279,40 +279,19 @@ export function AdminAutoRecordsSourceBlock({
       ? sortAutoRecordsDescending([...value.serviceHistory])
       : [emptyAutoRecordsServiceRow()];
 
-  const setRow = (index: number, patch: Partial<AutoRecordsServiceRow>) => {
-    const rows = value.serviceHistory.length > 0 ? [...value.serviceHistory] : [emptyAutoRecordsServiceRow()];
-    rows[index] = { ...rows[index]!, ...patch };
-    const next = sortAutoRecordsDescending(rows);
-    const data = next.filter(autoRecordsRowHasData);
-    onChange({ ...value, serviceHistory: data.length > 0 ? next : [emptyAutoRecordsServiceRow()] });
-  };
-
-  const addRow = () => {
-    onChange({
-      ...value,
-      serviceHistory: sortAutoRecordsDescending([...value.serviceHistory, emptyAutoRecordsServiceRow()]),
-    });
-  };
-
-  const removeRow = (index: number) => {
-    const rows = value.serviceHistory.length > 0 ? value.serviceHistory : [emptyAutoRecordsServiceRow()];
-    const next = dropOrResetRow(rows, index, emptyAutoRecordsServiceRow);
-    const data = next.filter(autoRecordsRowHasData);
-    onChange({ ...value, serviceHistory: data.length > 0 ? next : [emptyAutoRecordsServiceRow()] });
-  };
-
-  const [translateBusyIndex, setTranslateBusyIndex] = useState<number | null>(null);
   const [bulkTranslateBusy, setBulkTranslateBusy] = useState(false);
+  const bulkBusyRef = useRef(false);
   const [translateError, setTranslateError] = useState<string | null>(null);
   const latestValueRef = useRef(value);
   useEffect(() => {
     latestValueRef.current = value;
   }, [value]);
 
-  const workRows =
-    (value.serviceWorks ?? []).length > 0
-      ? (value.serviceWorks ?? [])
-      : [emptyAutoRecordsServiceWorkRow()];
+  const workRows = useMemo(
+    () =>
+      (value.serviceWorks ?? []).length > 0 ? (value.serviceWorks ?? []) : [emptyAutoRecordsServiceWorkRow()],
+    [value.serviceWorks],
+  );
   const workRowCountries = useMemo(
     () =>
       countryEvidence && countryEvidence.length > 0
@@ -321,7 +300,10 @@ export function AdminAutoRecordsSourceBlock({
     [workRows, countryEvidence],
   );
 
-  const originalTimeline = value.oneautoIngest?.serviceTimelineOriginal ?? [];
+  const originalTimeline = useMemo(
+    () => value.oneautoIngest?.serviceTimelineOriginal ?? [],
+    [value.oneautoIngest?.serviceTimelineOriginal],
+  );
   const oneautoSchedule = useMemo(
     () => oneautoServiceScheduleFromResults(value.oneautoIngest?.results),
     [value.oneautoIngest?.results],
@@ -329,10 +311,6 @@ export function AdminAutoRecordsSourceBlock({
   const dealerFacts = useMemo(
     () => extractDealerFactsFromServiceWorks(workRows, originalTimeline),
     [workRows, originalTimeline],
-  );
-  const untranslatedWorkCount = useMemo(
-    () => countUntranslatedDealerWorkRows(workRows),
-    [workRows],
   );
   const dealerWarnings = useMemo(
     () =>
@@ -346,9 +324,10 @@ export function AdminAutoRecordsSourceBlock({
 
   /** Visas svešvalodas rindas latviski; rezultātu liek tikai tām rindām, kuras operators pa to laiku nav mainījis. */
   const translateAllWorkRows = async (base: AutoRecordsBlockState) => {
-    if (readOnly || disabled || bulkTranslateBusy) return;
+    if (readOnly || disabled || bulkBusyRef.current) return;
     const sent = base.serviceWorks ?? [];
     if (countUntranslatedDealerWorkRows(sent) === 0) return;
+    bulkBusyRef.current = true;
     setBulkTranslateBusy(true);
     setTranslateError(null);
     try {
@@ -392,77 +371,57 @@ export function AdminAutoRecordsSourceBlock({
     } catch (e) {
       setTranslateError(`Tulkojums neizdevās (${e instanceof Error ? e.message : "tīkla kļūda"}).`);
     } finally {
+      bulkBusyRef.current = false;
       setBulkTranslateBusy(false);
     }
   };
 
-  const translateWorkRow = async (index: number) => {
-    if (readOnly || disabled || translateBusyIndex != null) return;
-    const row = workRows[index];
-    if (!row) return;
-    const sourceWorks = originalDealerWorksForRow(row, originalTimeline) || row.works;
-    if (!sourceWorks.trim()) return;
-    setTranslateBusyIndex(index);
-    setTranslateError(null);
-    try {
-      const res = await fetch("/api/admin/ai/oneauto-translate", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionId,
-          scope: "works",
-          display: {
-            equipment: [],
-            powertrain: [],
-            serviceTimeline: [
-              {
-                date: row.date,
-                odometer: row.odometer,
-                place: row.location,
-                works: sourceWorks,
-              },
-            ],
-          },
-        }),
-      });
-      const body = (await res.json().catch(() => ({}))) as {
-        display?: { serviceTimeline?: { works?: string }[] };
-        error?: string;
-      };
-      const translated = body.display?.serviceTimeline?.[0]?.works?.trim();
-      if (!res.ok || !translated) {
-        setTranslateError(`Rindas tulkojums neizdevās (${body.error ?? `HTTP ${res.status}`}).`);
-        return;
-      }
-      setWorkRow(index, { works: translated });
-    } catch (e) {
-      setTranslateError(`Rindas tulkojums neizdevās (${e instanceof Error ? e.message : "tīkla kļūda"}).`);
-    } finally {
-      setTranslateBusyIndex(null);
-    }
-  };
+  /**
+   * Nils 03.12: tulkošana notiek automātiski (pogu nav). Ja pēc jebkuras ielases (OneAuto, CheckThisReg, PDF,
+   * Copilot, RAW) rinda palikusi svešvalodā, bloks pats mēģina vēlreiz - katram nepārtulkoto rindu kopumam
+   * ne vairāk kā {@link DEALER_AUTO_TRANSLATE_MAX_TRIES} reizes lapas dzīves laikā (bez cikla un liekiem AI tēriņiem).
+   */
+  useEffect(() => {
+    if (readOnly || disabled || bulkTranslateBusy || !sessionId) return;
+    const pending = (value.serviceWorks ?? []).filter((r) => dealerWorkRowNeedsLvTranslation(r.works ?? ""));
+    if (pending.length === 0) return;
+    const sig = pending.map((r) => `${r.date}|${r.odometer}|${r.works}`).join("\n");
+    const tries = dealerAutoTranslateTries(sessionId, sig);
+    if (tries >= DEALER_AUTO_TRANSLATE_MAX_TRIES) return;
+    const timer = window.setTimeout(
+      () => {
+        bumpDealerAutoTranslateTries(sessionId, sig);
+        void translateAllWorkRows(latestValueRef.current);
+      },
+      tries === 0 ? 1500 : 20_000,
+    );
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- translateAllWorkRows lasa jaunāko vērtību no ref
+  }, [value.serviceWorks, readOnly, disabled, bulkTranslateBusy, sessionId]);
 
-  const setWorkRow = (index: number, patch: Partial<AutoRecordsServiceWorkRow>) => {
-    const rows = [...workRows];
-    rows[index] = { ...rows[index]!, ...patch };
-    onChange({ ...value, serviceWorks: rows });
+  const isMobile = useAdminMobileViewport();
+  const visitRows = useMemo(
+    () => buildDealerVisitRows(value.serviceHistory, value.serviceWorks ?? [], workRowCountries),
+    [value.serviceHistory, value.serviceWorks, workRowCountries],
+  );
+  const visitEntryErrors = useMemo(() => dealerVisitEntryErrors(visitRows), [visitRows]);
+  const visitMeta = (row: DealerVisitViewRow): DealerVisitRowMeta => {
+    const work = row.workIndex != null ? (value.serviceWorks ?? [])[row.workIndex] : undefined;
+    if (!work) return { original: "", factId: null, tags: [], needsLv: false };
+    const fact = dealerFactForWorkRow(work, dealerFacts);
+    return {
+      original: originalDealerWorksForRow(work, originalTimeline).trim(),
+      factId: fact?.id ?? null,
+      tags: dealerFactComponentLabels(fact),
+      needsLv: dealerWorkRowNeedsLvTranslation(work.works),
+    };
   };
-
-  /** Kārtošana tikai pēc ievades beigām, lai rinda nepazūd zem kursora rakstīšanas laikā. */
-  const sortWorkRows = () => {
-    const rows = sortAutoRecordsServiceWorkRows(workRows.filter(autoRecordsServiceWorkRowHasData));
-    onChange({ ...value, serviceWorks: rows.length > 0 ? rows : [emptyAutoRecordsServiceWorkRow()] });
-  };
-
-  const addWorkRow = () => {
-    onChange({ ...value, serviceWorks: [...workRows, emptyAutoRecordsServiceWorkRow()] });
-  };
-
-  const removeWorkRow = (index: number) => {
-    const rows = workRows.filter((_, i) => i !== index);
-    onChange({ ...value, serviceWorks: rows.length > 0 ? rows : [emptyAutoRecordsServiceWorkRow()] });
-  };
+  const visitsState = (): DealerVisitsState => ({
+    serviceHistory: value.serviceHistory,
+    serviceWorks: value.serviceWorks ?? [],
+  });
+  const commitVisits = (next: DealerVisitsState) =>
+    onChange({ ...value, serviceHistory: next.serviceHistory, serviceWorks: next.serviceWorks });
 
   return (
     <AdminCollapsibleShell
@@ -550,10 +509,8 @@ export function AdminAutoRecordsSourceBlock({
                 ingest,
                 vehicleOverride: true,
               });
+              // Nepārtulkotās rindas pārtulko automātiskais mēģinājums (useEffect augstāk).
               onChange(applied);
-              if (countUntranslatedDealerWorkRows(applied.serviceWorks ?? []) > 0) {
-                void translateAllWorkRows(applied);
-              }
             }}
             onImagesFetched={
               onAutoRecordsPhotoGroupsStructuralCommit
@@ -622,152 +579,51 @@ export function AdminAutoRecordsSourceBlock({
             onClearEquipment={() => onChange(clearAutoRecordsEquipment(value))}
           />
 
-          <p className="mb-1.5 mt-3 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-            <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
-            {CSDD_MILEAGE_UNIFIED_TITLE}
-          </p>
-          {dealerMileageTableEmptyButVisitsHaveOdometer(value) ? (
-            <p className="mb-1.5 text-[10px] leading-snug text-amber-800" role="status">
-              {DEALER_MILEAGE_TABLE_EMPTY_VISITS_WARNING}
-            </p>
-          ) : null}
-          <AdminMileageRangeBar rows={displayRows} />
           <div
-            className={ADMIN_SOURCE_TABLE_WRAP_CLASS}
             data-provin-mileage-table={PROVIN_MILEAGE_TABLE_DOM_KIND}
             data-provin-block="auto_records"
           >
-            <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[280px]`}>
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/90 text-left text-[10px] font-medium text-[var(--color-provin-muted)]">
-                  <th className={mileCell} data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.datums}>
-                    Datums
-                  </th>
-                  <th className={mileCell} data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.odometrsKm}>
-                    Odometrs (km)
-                  </th>
-                  <th className={mileCell} data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.valsts}>
-                    Valsts
-                  </th>
-                  {!readOnly ? <th className={`w-9 ${mileCell}`} aria-hidden /> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {displayRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
-                    <td className={`${mileCell} align-top`}>
-                      {readOnly ? (
-                        <span
-                          className="text-[var(--color-provin-muted)]"
-                          data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.datums}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                        >
-                          {formatAutoRecordsDateForOutput(row.date).trim() || "-"}
-                        </span>
-                      ) : (
-                        <input
-                          type="text"
-                          className={inp}
-                          value={row.date}
-                          disabled={disabled}
-                          id={`auto_records-${PROVIN_MILEAGE_TABLE_FIELD.datums}-${i}`}
-                          name={`${PROVIN_MILEAGE_TABLE_FIELD.datums}[${i}]`}
-                          data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.datums}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                          onChange={(e) => setRow(i, { date: e.target.value })}
-                          aria-label={`${DEALER_ARIA} datums ${i + 1}`}
-                        />
-                      )}
-                    </td>
-                    <td className={`${mileCell} align-top`}>
-                      {readOnly ? (
-                        <span
-                          className="text-[var(--color-provin-muted)]"
-                          data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.odometrsKm}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                        >
-                          {row.odometer.trim() || "-"}
-                        </span>
-                      ) : (
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          className={inp}
-                          value={row.odometer}
-                          disabled={disabled}
-                          id={`auto_records-${PROVIN_MILEAGE_TABLE_FIELD.odometrsKm}-${i}`}
-                          name={`${PROVIN_MILEAGE_TABLE_FIELD.odometrsKm}[${i}]`}
-                          data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.odometrsKm}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                          onChange={(e) =>
-                            setRow(i, { odometer: normalizeAutoRecordsOdometer(e.target.value) })
-                          }
-                          aria-label={`${DEALER_ARIA} odometrs ${i + 1}`}
-                        />
-                      )}
-                    </td>
-                    <td className={`${mileCell} align-top`}>
-                      {readOnly ? (
-                        <CountryFlagWithCode
-                          countryLabel={row.country.trim() || "-"}
-                          data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.valsts}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                        />
-                      ) : (
-                        <AdminCountryCombobox
-                          className={inp}
-                          value={row.country}
-                          disabled={disabled}
-                          id={`auto_records-${PROVIN_MILEAGE_TABLE_FIELD.valsts}-${i}`}
-                          name={`${PROVIN_MILEAGE_TABLE_FIELD.valsts}[${i}]`}
-                          data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.valsts}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                          onChange={(next) => setRow(i, { country: next })}
-                          aria-label={`${DEALER_ARIA} valsts ${i + 1}`}
-                        />
-                      )}
-                    </td>
-                    {!readOnly ? (
-                      <td className={`${mileCell} align-top`}>
-                        <AdminFieldResetButton
-                          disabled={disabled}
-                          title="Nodzēst odometra rindu"
-                          aria-label={`${DEALER_ARIA} nodzēst odometra rindu ${i + 1}`}
-                          onClick={() => removeRow(i)}
-                        />
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <AdminDealerVisitsTable
+              rows={visitRows}
+              errors={visitEntryErrors}
+              meta={visitMeta}
+              readOnly={readOnly}
+              disabled={disabled}
+              mobile={isMobile}
+              ariaPrefix={DEALER_ARIA}
+              onPatch={(row, patch) => commitVisits(applyDealerVisitPatch(visitsState(), row, patch))}
+              onAdd={(input) => commitVisits(addDealerVisit(visitsState(), input))}
+              onDelete={(row) => commitVisits(deleteDealerVisitRow(visitsState(), row))}
+              tools={
+                !readOnly && !disabled ? (
+                  <AdminClearOdometerButton
+                    sourceLabel={DEALER_ARIA}
+                    count={countAutoRecordsOdometerReadings(value)}
+                    onClear={() => onChange(clearAutoRecordsOdometerReadings(value))}
+                  />
+                ) : null
+              }
+              belowHeader={
+                <>
+                  {dealerMileageTableEmptyButVisitsHaveOdometer(value) ? (
+                    <p className="mb-1.5 rounded-md bg-amber-50 px-2 py-1 text-[10px] leading-snug text-slate-800" role="status">
+                      {DEALER_MILEAGE_TABLE_EMPTY_VISITS_WARNING}
+                    </p>
+                  ) : null}
+                  <AdminMileageRangeBar rows={displayRows} />
+                  {translateError ? (
+                    <p className="mb-1.5 rounded-md bg-rose-50 px-2 py-1 text-[11px] text-slate-800" role="alert">
+                      {translateError}
+                    </p>
+                  ) : null}
+                </>
+              }
+            />
           </div>
-          {!readOnly && !disabled ? (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-[var(--color-provin-muted)] hover:bg-slate-50"
-                onClick={addRow}
-              >
-                + Rinda
-              </button>
-              <AdminClearOdometerButton
-                sourceLabel={DEALER_ARIA}
-                count={countAutoRecordsOdometerReadings(value)}
-                onClear={() => onChange(clearAutoRecordsOdometerReadings(value))}
-              />
-            </div>
-          ) : null}
 
           {dealerWarnings.length > 0 ? (
             <div
-              className="mb-1.5 mt-3 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] leading-snug text-amber-900"
+              className="mb-1.5 mt-3 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] leading-snug text-slate-800"
               role="status"
             >
               <p className="font-medium uppercase tracking-wide">Dīlera / kartes brīdinājumi</p>
@@ -779,252 +635,6 @@ export function AdminAutoRecordsSourceBlock({
                 ))}
               </ul>
             </div>
-          ) : null}
-          <p className="mb-1.5 mt-3 flex flex-wrap items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-            <AdminProvinLucide icon={SUBHEADING_LUCIDE.serviceWorks} />
-            {PROVIN_SERVICE_WORKS_TABLE_TITLE}
-            {untranslatedWorkCount > 0 ? (
-              <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-semibold normal-case tracking-normal text-amber-800">
-                {untranslatedWorkCount} nav pārtulkotas
-              </span>
-            ) : null}
-            {untranslatedWorkCount > 0 && !readOnly ? (
-              <button
-                type="button"
-                className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[9px] font-medium normal-case tracking-normal text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-                disabled={disabled || bulkTranslateBusy || translateBusyIndex != null}
-                onClick={() => void translateAllWorkRows(value)}
-              >
-                {bulkTranslateBusy ? "Tulko…" : "Pārtulkot visas"}
-              </button>
-            ) : null}
-          </p>
-          {translateError ? (
-            <p className="mb-1.5 text-[11px] text-rose-700" role="alert">
-              {translateError}
-            </p>
-          ) : null}
-          <div
-            className={ADMIN_SOURCE_TABLE_WRAP_CLASS}
-            data-provin-mileage-table={PROVIN_SERVICE_WORKS_TABLE_DOM_KIND}
-            data-provin-block="auto_records"
-          >
-            <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[620px]`}>
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/90 text-left text-[10px] font-medium text-[var(--color-provin-muted)]">
-                  <th
-                    className={mileCell}
-                    data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.datums}
-                  >
-                    Datums
-                  </th>
-                  <th
-                    className={mileCell}
-                    data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.odometrsKm}
-                  >
-                    Odometrs (km)
-                  </th>
-                  <th className={mileCell} data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.vieta}>
-                    {SERVICE_WORKS_LOCATION_LABEL}
-                  </th>
-                  <th className={mileCell}>Oriģināls</th>
-                  <th className={mileCell} data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.darbi}>
-                    Veiktie darbi (LV)
-                  </th>
-                  {!readOnly ? <th className={`${mileCell} w-[28px]`} aria-label="Noņemt" /> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {workRows.map((row, i) => {
-                  const originalWorks = originalDealerWorksForRow(row, originalTimeline);
-                  const needsLv = dealerWorkRowNeedsLvTranslation(row.works);
-                  const fact = dealerFactForWorkRow(row, dealerFacts);
-                  const tags = dealerFactComponentLabels(fact);
-                  return (
-                  <tr
-                    key={i}
-                    className={`border-b border-slate-100 last:border-b-0 ${needsLv ? "bg-amber-50/70" : ""}`}
-                  >
-                    <td className={`${mileCell} align-top`}>
-                      {readOnly ? (
-                        <span
-                          className="text-[var(--color-provin-muted)]"
-                          data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.datums}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                        >
-                          {formatAutoRecordsDateForOutput(row.date).trim() || "-"}
-                        </span>
-                      ) : (
-                        <input
-                          type="text"
-                          className={inp}
-                          value={row.date}
-                          disabled={disabled}
-                          id={`auto_records-${PROVIN_SERVICE_WORKS_TABLE_FIELD.datums}-${i}`}
-                          name={`${PROVIN_SERVICE_WORKS_TABLE_FIELD.datums}[${i}]`}
-                          data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.datums}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                          placeholder="01.12.2023"
-                          onChange={(e) => setWorkRow(i, { date: e.target.value })}
-                          onBlur={sortWorkRows}
-                          aria-label={`${DEALER_ARIA} servisa datums ${i + 1}`}
-                        />
-                      )}
-                    </td>
-                    <td className={`${mileCell} align-top`}>
-                      {readOnly ? (
-                        <span
-                          className="text-[var(--color-provin-muted)]"
-                          data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.odometrsKm}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                        >
-                          {formatServiceWorkOdometer(row.odometer) || "-"}
-                        </span>
-                      ) : (
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          className={inp}
-                          value={row.odometer}
-                          disabled={disabled}
-                          id={`auto_records-${PROVIN_SERVICE_WORKS_TABLE_FIELD.odometrsKm}-${i}`}
-                          name={`${PROVIN_SERVICE_WORKS_TABLE_FIELD.odometrsKm}[${i}]`}
-                          data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.odometrsKm}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                          onChange={(e) =>
-                            setWorkRow(i, { odometer: normalizeAutoRecordsOdometer(e.target.value) })
-                          }
-                          onBlur={sortWorkRows}
-                          aria-label={`${DEALER_ARIA} servisa odometrs ${i + 1}`}
-                        />
-                      )}
-                    </td>
-                    <td className={`${mileCell} align-top`}>
-                      {readOnly ? (
-                        <span
-                          className="block text-[var(--color-provin-muted)]"
-                          data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.vieta}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                        >
-                          {row.location.trim() || "-"}
-                          {workRowCountries[i]?.countryInferred ? ` · ${workRowCountries[i]!.country}` : ""}
-                        </span>
-                      ) : (
-                        <>
-                        <AdminAutoGrowTextarea
-                          className={inp}
-                          rows={1}
-                          value={row.location}
-                          disabled={disabled}
-                          maxLength={AUTO_RECORDS_SERVICE_WORKS_LOCATION_MAX_LEN}
-                          id={`auto_records-${PROVIN_SERVICE_WORKS_TABLE_FIELD.vieta}-${i}`}
-                          name={`${PROVIN_SERVICE_WORKS_TABLE_FIELD.vieta}[${i}]`}
-                          data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.vieta}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                          placeholder="Niederlassung Bonn BMW AG, Bonn"
-                          onChange={(e) => setWorkRow(i, { location: e.target.value })}
-                          aria-label={`${DEALER_ARIA} servisa vieta ${i + 1}`}
-                        />
-                        {workRowCountries[i]?.countryInferred ? (
-                          <span
-                            className="mt-0.5 block text-[10px] text-[var(--color-provin-muted)]"
-                            data-country-inferred="1"
-                            title="Valsts secināta no citiem avotiem"
-                          >
-                            {workRowCountries[i]!.country}
-                          </span>
-                        ) : null}
-                        </>
-                      )}
-                    </td>
-                    <td className={`${mileCell} align-top`}>
-                      <span className="block whitespace-pre-wrap text-[10px] text-slate-500">
-                        {originalWorks.trim() || "-"}
-                      </span>
-                    </td>
-                    <td className={`${mileCell} align-top`}>
-                      {readOnly ? (
-                        <span
-                          className="block whitespace-pre-wrap text-[var(--color-provin-muted)]"
-                          data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.darbi}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                        >
-                          {row.works.trim() || "-"}
-                        </span>
-                      ) : (
-                        <AdminAutoGrowTextarea
-                          className={inp}
-                          rows={1}
-                          value={row.works}
-                          disabled={disabled}
-                          maxLength={AUTO_RECORDS_SERVICE_WORKS_MAX_LEN}
-                          id={`auto_records-${PROVIN_SERVICE_WORKS_TABLE_FIELD.darbi}-${i}`}
-                          name={`${PROVIN_SERVICE_WORKS_TABLE_FIELD.darbi}[${i}]`}
-                          data-provin-field={PROVIN_SERVICE_WORKS_TABLE_FIELD.darbi}
-                          data-provin-block="auto_records"
-                          data-row-index={i}
-                          placeholder="Regulārā apkope: eļļas maiņa, salona gaisa filtra maiņa…"
-                          onChange={(e) => setWorkRow(i, { works: e.target.value })}
-                          aria-label={`${DEALER_ARIA} veiktie darbi ${i + 1}`}
-                        />
-                      )}
-                      <div className="mt-1 flex flex-wrap items-center gap-1">
-                        {fact ? (
-                          <span className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[9px] font-semibold text-slate-600">
-                            {fact.id}
-                          </span>
-                        ) : null}
-                        {tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded border border-slate-200 bg-white px-1 py-0.5 text-[9px] text-slate-500"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                        {!readOnly && (originalWorks.trim() || needsLv) ? (
-                          <button
-                            type="button"
-                            className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[9px] font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-                            disabled={disabled || translateBusyIndex != null}
-                            onClick={() => void translateWorkRow(i)}
-                          >
-                            {translateBusyIndex === i ? "Tulko…" : "Pārtulkot šo rindu"}
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                    {!readOnly ? (
-                      <td className={`${mileCell} align-top`}>
-                        <AdminFieldResetButton
-                          disabled={disabled}
-                          title="Nodzēst servisa rindu"
-                          aria-label={`${DEALER_ARIA} nodzēst servisa rindu ${i + 1}`}
-                          onClick={() => removeWorkRow(i)}
-                        />
-                      </td>
-                    ) : null}
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {!readOnly && !disabled ? (
-            <button
-              type="button"
-              className="mt-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-[var(--color-provin-muted)] hover:bg-slate-50"
-              onClick={addWorkRow}
-            >
-              + Rinda
-            </button>
           ) : null}
           {onDealerMajorWorkOverridesChange ? (
             <AdminDealerMajorWorksEditor

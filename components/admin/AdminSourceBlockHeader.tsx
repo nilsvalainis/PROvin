@@ -128,7 +128,7 @@ export function AdminSourceBlockHeader({ blockKey, className = "mb-2", trafficFi
         aria-label={`${label} - atvērt avotu jaunā cilnē`}
         data-provin-handoff-vin={handoffVin || undefined}
         onClick={openCompanions}
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 active:bg-slate-200/50"
+        className="-my-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-500 active:bg-slate-200/50"
       >
         <ExternalLinkIcon className="shrink-0" />
       </a>

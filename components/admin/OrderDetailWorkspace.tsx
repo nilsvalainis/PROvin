@@ -43,7 +43,7 @@ import { autoIngestChipsWithCsddCountry, type AutoIngestStatus } from "@/lib/adm
 import { AdminLtabSourceBlock } from "@/components/admin/AdminLtabSourceBlock";
 import { AdminAutoRecordsSourceBlock } from "@/components/admin/AdminAutoRecordsSourceBlock";
 import type { DealerSendBridge } from "@/components/admin/AdminDealerSendDialog";
-import { MobileDealerOrderPanel } from "@/components/admin/mobile/MobileDealerOrderPanel";
+import { MOBILE_DEALER_SEND_EVENT, MobileDealerOrderPanel } from "@/components/admin/mobile/MobileDealerOrderPanel";
 import { MobileOrderMoreSheet, type MobileOrderMoreGroup } from "@/components/admin/mobile/MobileOrderMoreSheet";
 import { generateAuctionArchiveReportPdf } from "@/components/admin/AdminAuctionArchiveReport";
 import { AdminMobileGlassSaveStatus } from "@/components/admin/mobile/AdminMobileGlass";
@@ -1896,8 +1896,9 @@ export function OrderDetailWorkspace({
       setWorkspaceSaveServerOk(true);
       setWorkspaceAutosaveStatus("saved");
       if (lastLocalEditAtRef.current <= mergeStartedAt) unsavedSinceRef.current = null;
-      // Fona darba ieraksts (paziņojums stūrī jau to pateica) - brīdinājumu par «citu pārlūku» nerāda.
-      if (!ctx.startsWith("bg_job")) {
+      // Fona darba ieraksts (paziņojums stūrī jau to pateica) un avota «Pārskenēt» ielāde (bloks pats rāda
+      // «atjaunots HH:MM») nav konflikts - brīdinājumu par «citu pārlūku» nerāda.
+      if (!ctx.startsWith("bg_job") && ctx !== "vin_scan_block_refresh") {
         setConflictNotice(
           fieldMergedBlocks.length
             ? `Apvienots ar servera izmaiņām: ${fieldMergedBlocks.map((k) => SOURCE_BLOCK_LABELS[k] ?? k).join(", ")}`
@@ -1943,6 +1944,31 @@ export function OrderDetailWorkspace({
       for (const t of timers) window.clearTimeout(t);
     };
   }, [payload.sessionId]);
+
+  /**
+   * 03.12: avota «Pārskenēt» serverī atjaunoja reģistra bloku (mnt.ee u.c.) - ielādē servera versiju un apvieno
+   * ar šīs cilnes nesaglabātajiem labojumiem (tā pati trīspusējā apvienošana kā 409 gadījumā).
+   */
+  const appliedBlockRefreshRef = useRef<string>(
+    payload.vinScan?.blockRefresh?.applied ? `${payload.vinScan.blockRefresh.sourceId}@${payload.vinScan.blockRefresh.at}` : "",
+  );
+  useEffect(() => {
+    const r = vinScanLive?.blockRefresh;
+    if (!r?.applied || vinScanLive?.status === "running") return;
+    const key = `${r.sourceId}@${r.at}`;
+    if (appliedBlockRefreshRef.current === key) return;
+    appliedBlockRefreshRef.current = key;
+    let cancelled = false;
+    const pull = async (attempt: number) => {
+      if (cancelled) return;
+      const ok = await autoMergeAfterConflictRef.current("vin_scan_block_refresh");
+      if (!ok && attempt < 3 && !cancelled) window.setTimeout(() => void pull(attempt + 1), 2_000);
+    };
+    void pull(0);
+    return () => {
+      cancelled = true;
+    };
+  }, [vinScanLive]);
 
   /** Rezerves izvēlne: pārlūka kopija aizstāj darba zonu (lietotājs apstiprināja). */
   const restoreLocalSnapshotFromMenu = useCallback(
@@ -7038,7 +7064,10 @@ export function OrderDetailWorkspace({
   /** Dīlera pasūtījumam «Sūtīt» ved uz B1 bloku (tur ir «Sūtīt klientam»), citiem - «Sūtīt atskaiti» logs. */
   const mobileSend = () => {
     if (phoneStack && isDealerOrderForMobilePanel) {
-      document.querySelector("[data-mobile-dealer-panel]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      // 03.12: doka «Sūtīt» atver dīlera «Sūtīt klientam» logu uzreiz (ja bloks vēl ielādējas - ritina līdz tam).
+      const panel = document.querySelector("[data-mobile-dealer-panel]");
+      if (panel) window.dispatchEvent(new CustomEvent(MOBILE_DEALER_SEND_EVENT));
+      else document.querySelector("#admin-order-block-auto-records")?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     openSendReport();
@@ -7055,11 +7084,33 @@ export function OrderDetailWorkspace({
     else setArchiveRefreshKey((n) => n + 1);
   };
 
+  const mobilePortfolioHasPdf = portfolio.some((p) => p.mime === "application/pdf" || /\.pdf$/i.test(p.name));
   const mobileMoreGroups: MobileOrderMoreGroup[] = [
     {
       id: "report",
       label: "Atskaite",
       items: [
+        // 03.12 (2. kārta): AI melnraksts no portfeļa PDF - agrāk tikai «Pielikumi» blokā.
+        ...(payload.aiAllowed
+          ? [
+              {
+                id: "prepare-draft",
+                label: "Sagatavot melnrakstu",
+                sub: mobilePortfolioHasPdf ? "AI no pielikumu PDF" : "Vispirms pievieno PDF pielikumos",
+                disabled: prepareDraftBusy || !mobilePortfolioHasPdf,
+                onClick: () => {
+                  void runPrepareDraft();
+                  // Statuss («Lasa PDF…», kļūda) ir Pielikumu blokā - parādām to.
+                  window.setTimeout(() => {
+                    const sec = document.getElementById("admin-order-section-pielikumi");
+                    const det = sec?.closest("details");
+                    if (det && !det.open) det.open = true;
+                    sec?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }, 60);
+                },
+              },
+            ]
+          : []),
         { id: "pdf", label: "Ģenerēt PDF", sub: "LV · EN · RU · DE", onClick: () => setMobilePdfRequest((n) => n + 1) },
         { id: "send-report", label: "Sūtīt atskaiti", onClick: () => openSendReport() },
         {
@@ -7573,23 +7624,21 @@ export function OrderDetailWorkspace({
           wrapTitle
           monoSubtitle
           hideWorkspaceSwitch
-          headerExtra={
-            <>
-              {mobileHeaderExtra}
-              <span className="ml-auto">
-                <AdminMobileGlassSaveStatus
-                  saved={
-                    (workspaceAutosaveStatus === "idle" || workspaceAutosaveStatus === "saved" || workspaceSaveFlash) &&
-                    workspaceAutosaveStatus !== "error" &&
-                    !workspaceSaveBusy
-                  }
-                  failed={workspaceAutosaveStatus === "error"}
-                  busy={workspaceSaveBusy || workspaceAutosaveStatus === "saving"}
-                  onSave={saveWorkspaceNow}
-                />
-              </span>
-            </>
+          // 03.12 (2. kārta): «Saglabāts» virsraksta rindā labajā pusē (agrāk - atsevišķa gandrīz tukša rinda).
+          trailing={
+            <AdminMobileGlassSaveStatus
+              saved={
+                (workspaceAutosaveStatus === "idle" || workspaceAutosaveStatus === "saved" || workspaceSaveFlash) &&
+                workspaceAutosaveStatus !== "error" &&
+                !workspaceSaveBusy
+              }
+              failed={workspaceAutosaveStatus === "error"}
+              busy={workspaceSaveBusy || workspaceAutosaveStatus === "saving"}
+              onSave={saveWorkspaceNow}
+              iconOnlyWhenSaved
+            />
           }
+          headerExtra={mobileHeaderExtra}
         >
           <AdminMobileSectionNav
             items={ADMIN_MOBILE_ORDER_SECTIONS.map((s) => ({ id: s.id, label: s.label }))}
@@ -7956,6 +8005,15 @@ export function OrderDetailWorkspace({
             comments={blocksDisplaySafe.auto_records.comments ?? ""}
             autoRecords={blocksDisplaySafe.auto_records}
             sourceBlocks={ws.sourceBlocks}
+            signals={{
+              state: ws.dealerSignals ?? null,
+              onChange: setDealerSignals,
+              detect: detectDealerSignalKinds,
+              previewLang: orderClientLang,
+              extra: dealerExtra,
+              onExtraChange: setDealerExtra,
+              getExtraItems: getDealerExtraItems,
+            }}
           />
         ) : null}
         <AdminOrderCountryTimelineStrip
@@ -7992,7 +8050,21 @@ export function OrderDetailWorkspace({
         {portfolioPortalDomId && !portfolioPortalTargetInParent ? (
           <div id={portfolioPortalDomId} className="min-h-0 min-w-0" />
         ) : null}
-        {showPortfolioInline ? portfolioSection : null}
+        {showPortfolioInline ? (
+          phoneStack && isDealerOrderForMobilePanel ? (
+            // 03.12 (2. kārta): dīlera pasūtījumā telefonā AUDITS «Pielikumi» ar savām sūtīšanas pogām jauca
+            // (sūtīšana ir dīlera blokā). Funkcijas paliek - sakļautā rindā zem dīlera bloka.
+            <details className="amx-dealer-pielikumi" data-mobile-dealer-pielikumi>
+              <summary>
+                <span className="min-w-0 flex-1">Pielikumi (AUDITS)</span>
+                <span className="amx-dealer-pielikumi-sub">{portfolio.length ? `${portfolio.length} ${portfolio.length === 1 ? "fails" : "faili"}` : "faili, AUDITS sūtīšana"}</span>
+              </summary>
+              {portfolioSection}
+            </details>
+          ) : (
+            portfolioSection
+          )
+        ) : null}
 
         {/* Datorā VIN SCAN josla redzama jebkurā cilnē (Nils 27.11: «jābūt visur»), nav sticky. */}
         {!phoneStack && payload.checkoutLine !== "provin_select" ? (
