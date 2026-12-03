@@ -15,9 +15,14 @@ import { applyClientReportSweepTranslations } from "@/lib/client-report-dynamic-
 import { lvResiduePayload, lvResidueSparsePayload } from "@/lib/client-report-lv-residue.fixtures";
 import { classifyOdometerAnomalies } from "@/lib/odometer-anomaly-classify";
 import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
-import { buildPdfMileageHistoryModel } from "@/lib/pdf-mileage-history";
+import { buildPdfMileageDropItems, buildPdfMileageHistoryModel } from "@/lib/pdf-mileage-history";
 import { detectPdfOdometerEntryErrors } from "@/lib/pdf-odometer-entry-errors";
 import { formatPdfOdometerDisplay } from "@/lib/pdf-odometer-display";
+import {
+  computeOdometerCorrection,
+  formatOdometerCorrectionClientTextLv,
+  odometerCorrectionProvisional,
+} from "@/lib/odometer-correction-estimate";
 import {
   collectUnifiedMileageRows,
   formatMileageRowDateLabel,
@@ -49,9 +54,10 @@ describe("PDF nobraukuma vēsture (maketa v4 A)", () => {
   it("kritums: sarkans brīdinājums augšā ar abiem rādījumiem, sarkanas rindas, starpība", () => {
     const { mileageHtml } = buildReportHistoryTablesHtml(lvResiduePayload({ auctions: true }));
     expect(mileageHtml).toContain("pdf-mh-alert");
-    expect(mileageHtml).toContain("Nobraukuma kritums - iespējama odometra korekcija");
+    // 3 kritumi - kopīgs saraksts (maketa A), lielākais pirmais.
+    expect(mileageHtml).toContain("<span>Nobraukuma kritumi</span> (3)");
     // Austrijas rādījums ir kritums pret Latvijas CSDD, nevis otrādi.
-    expect(mileageHtml).toContain("−132 400 km");
+    expect(mileageHtml).toContain(">−132 400<");
     expect(rowHtml(mileageHtml, "02.10.2021")).toContain("pdf-mh-row--drop");
     expect(rowHtml(mileageHtml, "02.10.2021")).toContain("−132 400");
     expect(rowHtml(mileageHtml, "05.10.2022")).toContain("pdf-mh-row--drop");
@@ -78,8 +84,11 @@ describe("PDF nobraukuma vēsture (maketa v4 A)", () => {
     for (const p of [lvResiduePayload({ auctions: true }), residueWithEntryError()]) {
       const { mileageHtml } = buildReportHistoryTablesHtml(p);
       const redDates = [...mileageHtml.matchAll(/pdf-mh-row--drop"><td class="pdf-mileage-cell-date">([^<]+)</g)].map((m) => m[1]);
-      const alert = mileageHtml.slice(mileageHtml.indexOf("pdf-mh-alert-list"), mileageHtml.indexOf("pdf-mh-alert-tx"));
-      const alertTo = [...alert.matchAll(/→<\/span> ([0-9.]+) /g)].map((m) => m[1]);
+      const alert = mileageHtml.slice(mileageHtml.indexOf("pdf-mh-alert-wrap"), mileageHtml.indexOf("pdf-mh-alert-tx"));
+      const alertTo = [
+        ...alert.matchAll(/pdf-mh-alert-path__dt tabular">[0-9.]+ → ([0-9.]+)/g),
+        ...alert.matchAll(/pdf-mh-alert-rdg__dt tabular">(?:[A-Z]{2} · )?([0-9.]+)<\/span><\/div><\/div>/g),
+      ].map((m) => m[1]);
       expect(redDates.length).toBeGreaterThan(0);
       // Tabulā mēneša precizitātes datums rādīts kā MM.GGGG - salīdzina pēc beigu daļas.
       expect(alertTo.length).toBe(redDates.length);
@@ -221,13 +230,13 @@ describe("tulkojumi un krāsas", () => {
   const doc = `<html lang="lv"><body>${mileageHtml}${incidentsHtml}</body></html>`;
 
   it.each([
-    ["en", ["Mileage drop - possible odometer rollback", "First reading", "Average per year", "Change", "entry error", "Damage amount"]],
-    ["ru", ["Падение пробега - возможная корректировка одометра", "Первое показание", "Разница", "ошибка ввода", "Сумма ущерба"]],
-    ["de", ["Rückgang des Kilometerstands - mögliche Tachomanipulation", "Erste Ablesung", "Differenz", "Eingabefehler", "Schadensbetrag"]],
+    ["en", ["Mileage drops", "First reading", "Average per year", "Change", "entry error", "Damage amount"]],
+    ["ru", ["Падения пробега", "Первое показание", "Разница", "ошибка ввода", "Сумма ущерба"]],
+    ["de", ["Rückgänge des Kilometerstands", "Erste Ablesung", "Differenz", "Eingabefehler", "Schadensbetrag"]],
   ] as const)("%s", (lang, expected) => {
     const out = applyClientReportSweepTranslations(doc, lang);
     for (const t of expected) expect(out).toContain(t);
-    for (const lv of ["Bojājuma summa", "Pirmais rādījums", "Nobraukuma kritums - iespējama", "Starpība - pret", "Klātienē pārbaudiet odometru"]) {
+    for (const lv of ["Bojājuma summa", "Pirmais rādījums", "Nobraukuma kritumi", "Starpība - pret", "Klātienē pārbaudiet odometru"]) {
       expect(out).not.toContain(lv);
     }
   });
@@ -241,5 +250,177 @@ describe("tulkojumi un krāsas", () => {
       for (const m of r.matchAll(/(?<![-\w])color:\s*(#[0-9a-fA-F]{3,6})/g)) expect(neutral, r).toContain(m[1]!.toLowerCase());
       expect(r).not.toMatch(/border-left:\s*[2-9]px/);
     }
+  });
+});
+
+/* 03.12 (Nila «jā» maketam A): krituma bloks - liels pierādītās korekcijas skaitlis, abi rādījumi kartītēs,
+   provizoriskā korekcija tikai posmam ≥ 6 mēn. (tie paši skaitļi kā komentāra korekcijas aprēķinā). */
+describe("krituma bloks (maketa A)", () => {
+  function payloadWith(serviceHistory: { date: string; odometer: string; country: string }[]) {
+    const p = lvResidueSparsePayload();
+    p.autoRecordsBlock = { ...p.autoRecordsBlock!, serviceHistory };
+    return p;
+  }
+  const alertOf = (html: string) => html.slice(html.indexOf("pdf-mh-alert-wrap"), html.indexOf("pdf-mh-kpis"));
+  // Tās pašas rindas, ko PDF sadaļa savāc no maksājuma (`buildUnifiedMileageTableHtml`).
+  const rowsOf = (p: ReturnType<typeof payloadWith>) =>
+    collectUnifiedMileageRows({
+      csddForm: p.csddForm,
+      autoRecordsBlock: p.autoRecordsBlock,
+      oneautoBlock: p.oneautoBlock ?? null,
+      ccVinBlock: p.ccVinBlock ?? null,
+      asvBlock: p.asvBlock ?? null,
+      manualVendorBlocks: p.manualVendorBlocks,
+      citiAvotiBlock: p.citiAvoti ?? null,
+      tirgusForm: p.tirgusForm ?? null,
+      listingUrl: p.listingUrl ?? null,
+    });
+
+  // Saab tips: DK 327 400 (06.03.2026) -> LV 287 891 (25.05.2026), 2,6 mēn.
+  const saab = () =>
+    payloadWith([
+      { date: "06.03.2015", odometer: "109000", country: "DK" },
+      { date: "14.02.2017", odometer: "148000", country: "DK" },
+      { date: "05.03.2019", odometer: "196000", country: "DK" },
+      { date: "15.02.2021", odometer: "240000", country: "DK" },
+      { date: "10.03.2023", odometer: "279000", country: "DK" },
+      { date: "07.03.2025", odometer: "315508", country: "DK" },
+      { date: "06.03.2026", odometer: "327400", country: "DK" },
+      { date: "25.05.2026", odometer: "287891", country: "LV" },
+    ]);
+  // Tas pats, bet pirmais rādījums pēc krituma 25.11.2026 (8,6 mēn.).
+  const long = () =>
+    payloadWith([
+      { date: "06.03.2015", odometer: "109000", country: "DK" },
+      { date: "14.02.2017", odometer: "148000", country: "DK" },
+      { date: "05.03.2019", odometer: "196000", country: "DK" },
+      { date: "15.02.2021", odometer: "240000", country: "DK" },
+      { date: "10.03.2023", odometer: "279000", country: "DK" },
+      { date: "07.03.2025", odometer: "315508", country: "DK" },
+      { date: "06.03.2026", odometer: "327400", country: "DK" },
+      { date: "25.11.2026", odometer: "287891", country: "LV" },
+    ]);
+
+  it("posms < 6 mēn. (Saab tips): tikai pierādītā korekcija, abi rādījumi ar karogu un valsti", () => {
+    const p = saab();
+    const c = computeOdometerCorrection(rowsOf(p))!;
+    expect(c.provableKm).toBe(39509);
+    expect(c.estimate.skippedReason).toBe("short_gap");
+    const a = alertOf(buildReportHistoryTablesHtml(p).mileageHtml);
+    expect(a).toContain(`<p class="pdf-mh-alert-num tabular">−39 509 km</p>`);
+    expect(a).toContain(">Nobraukuma kritums<");
+    expect(a).toContain(">iespējama odometra korekcija<");
+    expect(a.match(/class="pdf-mh-alert-rdg"/g)?.length).toBe(2);
+    expect(a).toContain("327 400 km");
+    expect(a).toContain("DK · 06.03.2026");
+    expect(a).toContain("287 891 km");
+    expect(a).toContain("LV · 25.05.2026");
+    expect(a.match(/class="pdf-country-flag"/g)?.length).toBe(2);
+    expect(a).not.toContain("Provizoriski");
+    expect(a).not.toContain("pdf-mh-alert-prov");
+    // Viena ieteikuma rinda zem bloka.
+    expect(a.match(/Klātienē pārbaudiet odometru un servisa dokumentus\./g)?.length).toBe(1);
+  });
+
+  it("posms ≥ 6 mēn.: provizoriskā = pierādītā + komentāra aprēķinātā daļa, noapaļota līdz 100 km", () => {
+    const p = long();
+    const c = computeOdometerCorrection(rowsOf(p))!;
+    expect(c.estimate.gapYears * 12).toBeGreaterThanOrEqual(6);
+    expect(c.estimate.estimatedKm).toBeGreaterThan(0);
+    const prov = odometerCorrectionProvisional(c)!;
+    expect(prov.totalKm).toBe(Math.round((39509 + c.estimate.estimatedKm) / 100) * 100);
+    const a = alertOf(buildReportHistoryTablesHtml(p).mileageHtml);
+    expect(a).toContain(`<p class="pdf-mh-alert-num tabular">−39 509 km</p>`);
+    expect(a).toContain("pdf-mh-alert-prov");
+    expect(a).toContain(`<span>Provizoriski</span> ≈ <b class="tabular">−${formatPdfOdometerDisplay(String(prov.totalKm))} km</b>`);
+    expect(a).toContain(`(aptuveni, pēc iepriekšējās intensitātes ~${formatPdfOdometerDisplay(String(prov.ratePerMonthKm))} km/mēn.)`);
+    // Komentāra teksts ar to pašu aprēķināto daļu.
+    expect(formatOdometerCorrectionClientTextLv(c)).toContain(`Aprēķinātā korekcija: vēl ~${formatPdfOdometerDisplay(String(c.estimate.estimatedKm))} km`);
+  });
+
+  it("vairāki kritumi: kopīgs saraksts, lielākais pirmais, provizoriskā tikai rindai ar posmu ≥ 6 mēn.", () => {
+    const p = payloadWith([
+      { date: "10.01.2016", odometer: "100000", country: "DE" },
+      { date: "10.01.2017", odometer: "130000", country: "DE" },
+      { date: "10.03.2017", odometer: "124000", country: "DE" },
+      { date: "10.06.2017", odometer: "128000", country: "DE" },
+      { date: "10.01.2018", odometer: "150000", country: "DE" },
+      { date: "10.01.2019", odometer: "180000", country: "DE" },
+      { date: "10.01.2020", odometer: "210000", country: "DE" },
+      { date: "10.09.2020", odometer: "140000", country: "LV" },
+      { date: "10.09.2021", odometer: "160000", country: "LV" },
+    ]);
+    const html = buildReportHistoryTablesHtml(p).mileageHtml;
+    const a = alertOf(html);
+    expect(a).toContain("<span>Nobraukuma kritumi</span> (2)");
+    const nums = [...a.matchAll(/pdf-mh-alert-drop tabular">−([0-9 ]+)</g)].map((m) => m[1]);
+    expect(nums).toEqual(["70 000", "6 000"]);
+    const c = computeOdometerCorrection(rowsOf(p))!;
+    const prov = odometerCorrectionProvisional(c)!;
+    expect(prov).not.toBeNull();
+    expect(a).toContain(`10.01.2020 → 10.09.2020 · <span>provizoriski</span> ≈ −${formatPdfOdometerDisplay(String(prov.totalKm))} km <span>(aptuveni)</span>`);
+    expect(a.match(/provizoriski/g)?.length).toBe(1);
+    expect(a).toContain("10.01.2017 → 10.03.2017</span>");
+  });
+
+  it.each([
+    ["en", ["Mileage drop", "possible odometer rollback", "Provisionally", "approximate, based on previous usage", "km/month", "Check the odometer"]],
+    ["ru", ["Падение пробега", "возможная корректировка одометра", "Предварительно", "приблизительно, по прежней интенсивности", "km/мес.", "Проверьте одометр"]],
+    ["de", ["Rückgang des Kilometerstands", "mögliche Tachomanipulation", "Vorläufig", "ungefähr, nach bisheriger Fahrleistung", "km/Monat", "Prüfen Sie den Kilometerzähler"]],
+  ] as const)("tulkojums %s", (lang, expected) => {
+    const doc = `<html lang="lv"><body>${alertOf(buildReportHistoryTablesHtml(long()).mileageHtml)}</body></html>`;
+    const out = applyClientReportSweepTranslations(doc, lang);
+    for (const t of expected) expect(out).toContain(t);
+    for (const lv of ["Nobraukuma kritums", "iespējama", "Provizoriski", "aptuveni", "mēn.", "Klātienē"]) expect(out).not.toContain(lv);
+  });
+});
+
+describe("krituma bloks: viens avots ar komentāru (forenzikas filtrs) un valsts no avota", () => {
+  // 4 gadi pa ~30 000 km, kritums 70 000 km pēc 8 mēn., tad turpinās.
+  const rows = () => [
+    row("10.01.2016", 100000, "CSDD", "Latvija", 1),
+    row("10.01.2017", 130000, "CSDD", "Latvija", 2),
+    row("10.01.2018", 160000, "CSDD", "Latvija", 3),
+    row("10.01.2019", 190000, "CSDD", "Latvija", 4),
+    // 190 000 / 110 000 nav ~1,609 (jūdžu sajaukums korekciju nedod).
+    row("10.09.2019", 110000, "CSDD", "Latvija", 5),
+    row("10.09.2020", 130000, "CSDD", "Latvija", 6),
+  ];
+
+  it("faktu lapa kritumu apstiprinājusi - augstākais rādījums un provizoriskā kā komentārā", () => {
+    const rs = rows();
+    const m = buildPdfMileageHistoryModel(rs);
+    const c = computeOdometerCorrection(rs)!;
+    const [it0] = buildPdfMileageDropItems(rs, m, { confirmedDrops: [{ fromKm: 190000, toKm: 110000 }] });
+    expect(it0!.provenKm).toBe(c.provableKm);
+    expect(it0!.provisional).toEqual(odometerCorrectionProvisional(c));
+    expect(it0!.provisional).not.toBeNull();
+    expect(it0!.from).toMatchObject({ km: 190000, country: "Latvija" });
+  });
+
+  it("faktu lapa kritumu NAV apstiprinājusi - PDF bez korekcijas skaitļiem (komentārā to nav)", () => {
+    const rs = rows();
+    const m = buildPdfMileageHistoryModel(rs);
+    const [it0] = buildPdfMileageDropItems(rs, m, { confirmedDrops: [] });
+    expect(it0!.provisional).toBeNull();
+    // Paliek tabulas kritums (tā pati sarkanā rinda), bez komentāra aprēķina.
+    expect(it0!.provenKm).toBe(m.drops[0]!.dropKm);
+  });
+
+  it("bez saraksta (vecs maksājums) - kā līdz šim", () => {
+    const rs = rows();
+    const [it0] = buildPdfMileageDropItems(rs, buildPdfMileageHistoryModel(rs));
+    expect(it0!.provisional).not.toBeNull();
+  });
+
+  it("apvienota DK+SE reģistru rinda (Saab 06.03.2026) - kartītē DK", () => {
+    const rs = [
+      row("07.03.2025", 315508, "DĀNIJAS REĢISTRI", "Dānija", 1),
+      { ...row("06.03.2026", 327400, "DĀNIJAS REĢISTRI", "Dānija / Zviedrija / Dānija", 2), sourceLabels: ["DĀNIJAS REĢISTRI", "ZVIEDRIJAS REĢISTRI"] },
+      row("25.05.2026", 287891, "CSDD", "Latvija", 3),
+    ];
+    const [it0] = buildPdfMileageDropItems(rs, buildPdfMileageHistoryModel(rs));
+    expect(it0!.from).toMatchObject({ km: 327400, date: "06.03.2026", country: "Dānija" });
+    expect(it0!.to).toMatchObject({ km: 287891, country: "Latvija" });
   });
 });
