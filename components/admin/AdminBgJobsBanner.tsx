@@ -104,9 +104,10 @@ export function AdminBgJobsBanner() {
     void refresh();
   };
 
+  // max-h + ritināšana: līdz 20 darbiem saraksts neaiziet ārpus ekrāna (telefonā, 03.12 QA).
   return (
     <div
-      className="fixed bottom-4 right-4 z-[90] flex w-[min(360px,calc(100vw-24px))] flex-col gap-2 max-md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] max-md:right-3"
+      className="fixed bottom-4 right-4 z-[90] flex max-h-[70dvh] w-[min(360px,calc(100vw-24px))] flex-col gap-2 overflow-y-auto overscroll-contain max-md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] max-md:right-3"
       data-admin-bg-jobs
       aria-live="polite"
     >
@@ -118,7 +119,7 @@ export function AdminBgJobsBanner() {
           <div
             key={`${job.sessionId}~${job.id}`}
             data-bg-job-status={job.status}
-            className={`rounded-lg border bg-white px-3 py-2 text-[12.5px] text-slate-900 shadow-sm ${red ? "border-rose-300" : "border-slate-200"}`}
+            className={`shrink-0 rounded-lg border bg-white px-3 py-2 text-[12.5px] text-slate-900 shadow-sm ${red ? "border-rose-300" : "border-slate-200"}`}
           >
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
