@@ -7,6 +7,9 @@ import { AdminCountryCombobox } from "@/components/admin/AdminCountryCombobox";
 import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawField";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { pdfRowsPrefix } from "@/lib/pdf-field-toggles-apply";
+
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import {
   AdminSourceCommentField,
@@ -187,6 +190,7 @@ export function AdminVinRegistrySourceBlock({
   const mileage = block.mileage.length > 0 ? block.mileage : [emptyMileageRow()];
   const incidents = block.incidents.length > 0 ? block.incidents : [emptyIncidentRow()];
   const timeline = block.timeline.length > 0 ? block.timeline : [emptyVinRegistryTimelineRow()];
+  const rowPdfOn = usePdfRowOnFn();
   const label = SOURCE_BLOCK_LABELS[blockKey];
 
   const setMileageRow = (index: number, patch: Partial<VinRegistryMileageRow>) => {
@@ -520,11 +524,12 @@ export function AdminVinRegistrySourceBlock({
                 <th className={cell}>Valsts</th>
                 <th className={cell}>Ieraksta avots</th>
                 {!readOnly ? <th className={`w-9 ${cell}`} aria-hidden /> : null}
-              </tr>
+              <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
             </thead>
             <tbody>
               {mileage.map((row, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                   <td className={`${cell} align-top`}>
                     {readOnly ? (
                       <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>
@@ -593,7 +598,10 @@ export function AdminVinRegistrySourceBlock({
                       />
                     </td>
                   ) : null}
-                </tr>
+                <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix(blockKey, "mileage")} row={row} label={`${label} rinda ${i + 1}`} />
+</td>
+                  </tr>
               ))}
             </tbody>
           </table>
@@ -632,11 +640,12 @@ export function AdminVinRegistrySourceBlock({
                   <th className={cell}>Valsts</th>
                   <th className={cell}>Notikums</th>
                   {!readOnly ? <th className={`w-9 ${cell}`} aria-hidden /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {timeline.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "timeline"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     <td className={`${cell} align-top`}>
                       {readOnly ? (
                         <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>
@@ -705,6 +714,9 @@ export function AdminVinRegistrySourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix(blockKey, "timeline")} row={row} label={`${label} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -735,11 +747,12 @@ export function AdminVinRegistrySourceBlock({
                   <th className={cell}>Valsts</th>
                   <th className={cell}>Apraksts</th>
                   {!readOnly ? <th className={`w-9 ${cell}`} aria-hidden /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {incidents.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "incidents"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     <td className={`${cell} align-top`}>
                       {readOnly ? (
                         <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>
@@ -814,6 +827,9 @@ export function AdminVinRegistrySourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix(blockKey, "incidents")} row={row} label={`${label} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>

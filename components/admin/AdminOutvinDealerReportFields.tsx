@@ -9,6 +9,8 @@ import {
 } from "@/lib/outvin-dealer-types";
 import { AdminFieldResetButton } from "@/components/admin/AdminFieldResetButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 
@@ -58,6 +60,7 @@ export function AdminOutvinDealerReportFields({
     setEquipment([...report.equipment, emptyOutvinEquipmentLine()]);
   };
 
+  const rowPdfOn = usePdfRowOnFn();
   const displayEquip =
     report.equipment.length > 0 ? report.equipment : readOnly ? [] : [emptyOutvinEquipmentLine()];
 
@@ -69,8 +72,11 @@ export function AdminOutvinDealerReportFields({
       </p>
       <div className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
         {OUTVIN_VEHICLE_INFO_ROWS.map(({ key, labelLv }) => (
-          <label key={key} className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[9px] font-medium text-[var(--color-provin-muted)]">{labelLv}</span>
+          <div key={key} className="flex min-w-0 flex-col gap-0.5">
+            <span className="inline-flex items-center gap-1 text-[9px] font-medium text-[var(--color-provin-muted)]">
+              {labelLv}
+              <AdminPdfFieldToggle k={`auto_records:vi.${key}`} label={labelLv} />
+            </span>
             {readOnly ? (
               <span className="text-[11px] text-[var(--color-provin-muted)]">
                 {report.vehicleInfo[key].trim() || "-"}
@@ -85,7 +91,7 @@ export function AdminOutvinDealerReportFields({
                 aria-label={labelLv}
               />
             )}
-          </label>
+          </div>
         ))}
       </div>
 
@@ -124,11 +130,15 @@ export function AdminOutvinDealerReportFields({
               <tr className="border-b border-slate-200 bg-slate-50/90 text-left text-[10px] font-medium text-[var(--color-provin-muted)]">
                 <th className="px-1.5 py-0.5">Kods</th>
                 <th className="px-1.5 py-0.5">Apraksts</th>
+                <th className="w-8 px-1.5 py-0.5">PDF</th>
               </tr>
             </thead>
             <tbody>
               {displayEquip.map((line, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                <tr
+                  key={i}
+                  className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.arEquipment, line) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
+                >
                   <td className="px-1.5 py-0.5 align-top">
                     {readOnly ? (
                       <span className="text-[var(--color-provin-muted)]">{line.code.trim() || "-"}</span>
@@ -156,6 +166,9 @@ export function AdminOutvinDealerReportFields({
                         aria-label={`Komplektācijas apraksts ${i + 1}`}
                       />
                     )}
+                  </td>
+                  <td className="px-1.5 py-0.5 align-middle">
+                    <AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.arEquipment} row={line} label={`Komplektācijas rinda ${i + 1}`} />
                   </td>
                 </tr>
               ))}

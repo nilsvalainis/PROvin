@@ -612,3 +612,39 @@ export function oneautoIngestHasMeta(ingest: AutoRecordsOneautoIngest | null | u
   if (!ingest) return false;
   return Boolean(ingest.lastFetchedVin.trim() || ingest.fetchedAt.trim() || Object.keys(ingest.results).length > 0);
 }
+
+/**
+ * Klienta PDF ar dīlera sadaļu, bet izslēgtu «OneAuto PDF» slēdzi (02.12 kļūda: slēdzis tika ignorēts, jo
+ * OneAuto dati ielādes brīdī tiek ieplūdināti dīlera blokā). Izņem rindas, kas nāk no OneAuto servisa laika
+ * līnijas (datums + odometrs), OneAuto komplektāciju un OneAuto ielādes metadatus. Transportlīdzekļa dati paliek
+ * (tie ir arī no citiem dīlera avotiem, un tos atsevišķi izslēdz lauku ķekši).
+ */
+export function stripOneautoFromAutoRecords<T extends AutoRecordsOneautoTarget>(ar: T): T {
+  const ingest = ar.oneautoIngest;
+  if (!ingest) return ar;
+  const payloads: Partial<Record<OneautoProductId, unknown>> = {};
+  for (const id of ONEAUTO_PRODUCT_IDS) {
+    const payload = ingest.results?.[id]?.payload;
+    if (payload != null) payloads[id] = payload;
+  }
+  const display = buildOneautoDisplay(payloads);
+  const fromApi = oneautoDisplayToServiceWorks(display);
+  const fromOriginal = oneautoDisplayToServiceWorks({ ...display, serviceTimeline: ingest.serviceTimelineOriginal ?? [] });
+  const workKey = (r: { date: string; odometer: string }) =>
+    `${formatAutoRecordsDateForOutput(r.date) || r.date.trim()}|${normalizeAutoRecordsOdometer(r.odometer)}`;
+  const oneautoKeys = new Set([...fromApi, ...fromOriginal].map(workKey));
+  const equipKey = (l: OutvinEquipmentLine) => `${l.code.trim()}|${l.description.trim()}`.toLowerCase();
+  const oneautoEquip = new Set(oneautoDisplayToEquipment(display).map(equipKey));
+  const dropEquip = (lines: OutvinEquipmentLine[] | undefined) =>
+    lines && oneautoEquip.size > 0 ? lines.filter((l) => !oneautoEquip.has(equipKey(l))) : lines;
+  const next: T = {
+    ...ar,
+    serviceWorks: oneautoKeys.size > 0 ? (ar.serviceWorks ?? []).filter((r) => !oneautoKeys.has(workKey(r))) : ar.serviceWorks,
+    serviceHistory:
+      oneautoKeys.size > 0 ? (ar.serviceHistory ?? []).filter((r) => !oneautoKeys.has(workKey(r))) : ar.serviceHistory,
+    ...(ar.outvinReport ? { outvinReport: { ...ar.outvinReport, equipment: dropEquip(ar.outvinReport.equipment) ?? [] } } : {}),
+    ...(ar.outvin ? { outvin: { ...ar.outvin, equipment: dropEquip(ar.outvin.equipment) ?? [] } } : {}),
+  };
+  delete next.oneautoIngest;
+  return next;
+}

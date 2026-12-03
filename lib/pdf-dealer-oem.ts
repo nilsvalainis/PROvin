@@ -25,6 +25,9 @@ import {
   type OneautoServiceEvent,
 } from "@/lib/oneauto-catalog";
 import type { OneautoBlockState } from "@/lib/oneauto-block";
+import { pdfFieldOn, pdfRowKey, type PdfFieldToggles } from "@/lib/pdf-field-toggles";
+import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
+import { formatAutoRecordsDateForOutput, normalizeAutoRecordsOdometer } from "@/lib/auto-records-paste-parse";
 import {
   oneautoDisplayToEquipment,
   oneautoPowertrainToVehicleInfo,
@@ -662,7 +665,13 @@ export function buildOemDealerDocumentHtml(args: {
   /** Live OneAuto block (before fold). After fold, payloads are read from autoRecords.oneautoIngest. */
   oneauto?: OneautoBlockState | null;
   includeEquipment?: boolean;
+  /**
+   * Admina lauku / rindu PDF ķekši (`pdfVisibility.fields`, 02.12): izslēgtās dīlera servisa rindas (pēc datuma +
+   * km), komplektācijas rindas un transporta informācijas lauki šajā OneAuto dokumentā arī netiek drukāti.
+   */
+  pdfFields?: PdfFieldToggles | null;
 }): string {
+  const fields = args.pdfFields ?? null;
   const makeModel = (args.makeModel ?? "").trim();
   const bundle = getAutoRecordsOutvinBundle(args.autoRecords, args.vin ?? "");
   const payloads = collectOemOneautoPayloads(args.autoRecords, args.oneauto);
@@ -690,7 +699,18 @@ export function buildOemDealerDocumentHtml(args: {
   const logoIsMono = logoResolved ? pdfDealerLogoIsMonogram(logoResolved.uri) : false;
   const logoIsWide = logoResolved?.layout === "wide";
 
-  const visits = collectOemDealerVisits(args.autoRecords, bundle, oneautoDisplay);
+  const visitKey = (date: string, km: string) =>
+    `${formatAutoRecordsDateForOutput(date) || date.trim()}|${normalizeAutoRecordsOdometer(km)}`;
+  const offVisits = new Set(
+    fields
+      ? (args.autoRecords.serviceWorks ?? [])
+          .filter((r) => !pdfFieldOn(fields, pdfRowKey(PDF_FIELD_ROWS.arWorks, r)))
+          .map((r) => visitKey(r.date, r.odometer))
+      : [],
+  );
+  const visits = collectOemDealerVisits(args.autoRecords, bundle, oneautoDisplay).filter(
+    (v) => !offVisits.has(visitKey(v.date, v.km)),
+  );
   // 24.11: ražošanas datums vēlāks par pirmo reģistrāciju / agrāko dīlera ierakstu - nerāda.
   const prodRefs = [
     vi.firstRegistration,
@@ -706,13 +726,13 @@ export function buildOemDealerDocumentHtml(args: {
   const equipmentDeduped = mergeEquipmentLines(
     equipmentFromBundle,
     mergeEquipmentLines(equipmentFromDisplay, equipmentFromLeftovers),
-  );
+  ).filter((l) => !fields || pdfFieldOn(fields, pdfRowKey(PDF_FIELD_ROWS.arEquipment, { code: l.code, description: l.description })));
 
   const specRows: Array<{ label: string; value: string }> = OUTVIN_VEHICLE_INFO_ROWS.filter(
     (row) => row.key !== "vinCode",
   ).map((row) => ({
     label: row.labelEn,
-    value: vi[row.key],
+    value: fields && !pdfFieldOn(fields, `auto_records:vi.${row.key}`) ? "" : vi[row.key],
   }));
   for (const row of vehicleLeftovers) {
     if (!row.value.trim()) continue;

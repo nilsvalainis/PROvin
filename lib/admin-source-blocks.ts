@@ -513,6 +513,8 @@ export type CsddFormFields = {
    * (maksas izziņa / PDF). Sk. `lib/csdd-measurements-carry.ts`.
    */
   measurementsCarry?: CsddMeasurementsCarry;
+  /** Tikai PDF brīdī (netiek saglabāts): operators izslēdza «Īpašnieki un nobraukums» (`csdd:ownersHistory`). */
+  pdfHideOwnerBlock?: boolean;
 };
 
 /** CSDD API atbildes momentuzņēmums (tie paši lauki, ko atgriež `epak.tl_tehn_dati`). */
@@ -1222,6 +1224,11 @@ export type CitiAvotiSectionState = VendorAvotuBlockState & {
   rawUnprocessedData?: string;
   /** Opc. nosaukums (PDF / tabulas avota kolonnā). */
   label?: string;
+  /**
+   * Stabils sadaļas id lauku PDF ķekšiem (`citi_avoti.<id>:…`, 02.12). Vecām sadaļām nav - tad ķekšu atslēga
+   * ir sadaļas numurs; dzēšot sadaļu, atlikušajām numurs tiek iesaldēts kā id (`freezeCitiSectionPdfIds`).
+   */
+  pdfId?: string;
 };
 
 /** Citi avoti — vairākas identiskas avotu sekcijas. */
@@ -3072,7 +3079,22 @@ function repairCitiSection(s: CitiAvotiSectionState | undefined): CitiAvotiSecti
     ...v,
     rawUnprocessedData: wsStr(s?.rawUnprocessedData),
     label: wsStr(s?.label),
+    ...citiPdfIdField(s?.pdfId),
   };
+}
+
+function citiPdfIdField(raw: unknown): { pdfId?: string } {
+  return typeof raw === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(raw) ? { pdfId: raw } : {};
+}
+
+/** Pirms sadaļu dzēšanas / pārkārtošanas: sadaļām bez id piešķir to pašreizējo numuru (ķekši nenobīdās). */
+export function freezeCitiSectionPdfIds(sections: CitiAvotiSectionState[]): CitiAvotiSectionState[] {
+  return sections.map((s, i) => (s.pdfId ? s : { ...s, pdfId: String(i) }));
+}
+
+/** Jaunas sadaļas id (nesakrīt ar iesaldētajiem numuriem). */
+export function newCitiSectionPdfId(): string {
+  return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 /** Garantē masīvus un string laukus pēc merge (bojāts localStorage / daļējs stāvoklis). */
@@ -3302,6 +3324,7 @@ function parseCitiAvotiSectionRaw(raw: unknown): CitiAvotiSectionState {
     rawUnprocessedData:
       typeof o.rawUnprocessedData === "string" ? o.rawUnprocessedData.slice(0, ADMIN_RAW_UNPROCESSED_MAX_LEN) : "",
     label: typeof o.label === "string" ? o.label.slice(0, 120) : "",
+    ...citiPdfIdField(o.pdfId),
   };
 }
 

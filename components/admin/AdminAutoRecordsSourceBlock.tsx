@@ -66,6 +66,9 @@ import { parseOutvinVehicleInfoFromAutoRecordsText } from "@/lib/auto-records-ve
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { usePdfKeysToggle } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
+import { pdfRowKey } from "@/lib/pdf-field-toggles";
 import { AdminOilChangeIntervalEditor } from "@/components/admin/AdminOilChangeIntervalEditor";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { AdminListingAnalysisPhotos } from "@/components/admin/AdminListingAnalysisPhotos";
@@ -83,6 +86,7 @@ import { clearAutoRecordsEquipment } from "@/lib/outvin-admin-sync";
 import { extractDealerFactsFromServiceWorks } from "@/lib/admin-ai-dealer-facts";
 import {
   AdminDealerVisitsTable,
+  type DealerVisitPdfControl,
   type DealerVisitRowMeta,
 } from "@/components/admin/AdminDealerVisitsTable";
 import { useAdminMobileViewport } from "@/components/admin/useAdminMobileViewport";
@@ -420,6 +424,23 @@ export function AdminAutoRecordsSourceBlock({
     serviceHistory: value.serviceHistory,
     serviceWorks: value.serviceWorks ?? [],
   });
+  /** PDF ķeksis apvienotajai rindai: vizīte (`serviceWorks`) un piesaistītais odometra rādījums (`serviceHistory`). */
+  const pdfKeysToggle = usePdfKeysToggle();
+  const visitPdfKeys = (row: DealerVisitViewRow): string[] => {
+    const keys: string[] = [];
+    const work = row.workIndex != null ? (value.serviceWorks ?? [])[row.workIndex] : undefined;
+    if (work) keys.push(pdfRowKey(PDF_FIELD_ROWS.arWorks, work));
+    const odo = row.odoIndex != null ? value.serviceHistory[row.odoIndex] : undefined;
+    if (odo) keys.push(pdfRowKey(PDF_FIELD_ROWS.arMileage, odo));
+    return keys;
+  };
+  const visitPdf: DealerVisitPdfControl | null = pdfKeysToggle
+    ? {
+        isOn: (row) => pdfKeysToggle.on(visitPdfKeys(row)),
+        set: (row, on) => pdfKeysToggle.set(visitPdfKeys(row), on),
+        readOnly: pdfKeysToggle.readOnly,
+      }
+    : null;
   const commitVisits = (next: DealerVisitsState) =>
     onChange({ ...value, serviceHistory: next.serviceHistory, serviceWorks: next.serviceWorks });
 
@@ -590,6 +611,7 @@ export function AdminAutoRecordsSourceBlock({
               disabled={disabled}
               mobile={isMobile}
               ariaPrefix={DEALER_ARIA}
+              pdf={visitPdf}
               onPatch={(row, patch) => commitVisits(applyDealerVisitPatch(visitsState(), row, patch))}
               onAdd={(input) => commitVisits(addDealerVisit(visitsState(), input))}
               onDelete={(row) => commitVisits(deleteDealerVisitRow(visitsState(), row))}
@@ -667,6 +689,7 @@ export function AdminAutoRecordsSourceBlock({
             disabled={disabled}
             compact
             ai={aiServiceHistory}
+            pdfKey="auto_records:serviceHistoryNotes"
             readonlyClassName="min-h-[36px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]"
             aria-label={`${DEALER_ARIA} - Servisa vēsture`}
           />
@@ -714,6 +737,7 @@ export function AdminAutoRecordsSourceBlock({
             compact
             ai={aiComment}
             readonlyClassName="min-h-[36px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]"
+            pdfKey="auto_records:comments"
             aria-label={`${DEALER_ARIA} - komentāri`}
           />
           <AdminAiContextRawField
