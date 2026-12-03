@@ -7136,23 +7136,21 @@ export function OrderDetailWorkspace({
           wrapTitle
           monoSubtitle
           hideWorkspaceSwitch
-          headerExtra={
-            <>
-              {mobileHeaderExtra}
-              <span className="ml-auto">
-                <AdminMobileGlassSaveStatus
-                  saved={
-                    (workspaceAutosaveStatus === "idle" || workspaceAutosaveStatus === "saved" || workspaceSaveFlash) &&
-                    workspaceAutosaveStatus !== "error" &&
-                    !workspaceSaveBusy
-                  }
-                  failed={workspaceAutosaveStatus === "error"}
-                  busy={workspaceSaveBusy || workspaceAutosaveStatus === "saving"}
-                  onSave={saveWorkspaceNow}
-                />
-              </span>
-            </>
+          // 03.12 (2. kārta): «Saglabāts» virsraksta rindā labajā pusē (agrāk - atsevišķa gandrīz tukša rinda).
+          trailing={
+            <AdminMobileGlassSaveStatus
+              saved={
+                (workspaceAutosaveStatus === "idle" || workspaceAutosaveStatus === "saved" || workspaceSaveFlash) &&
+                workspaceAutosaveStatus !== "error" &&
+                !workspaceSaveBusy
+              }
+              failed={workspaceAutosaveStatus === "error"}
+              busy={workspaceSaveBusy || workspaceAutosaveStatus === "saving"}
+              onSave={saveWorkspaceNow}
+              iconOnlyWhenSaved
+            />
           }
+          headerExtra={mobileHeaderExtra}
         >
           <AdminMobileSectionNav
             items={ADMIN_MOBILE_ORDER_SECTIONS.map((s) => ({ id: s.id, label: s.label }))}
@@ -7564,7 +7562,21 @@ export function OrderDetailWorkspace({
         {portfolioPortalDomId && !portfolioPortalTargetInParent ? (
           <div id={portfolioPortalDomId} className="min-h-0 min-w-0" />
         ) : null}
-        {showPortfolioInline ? portfolioSection : null}
+        {showPortfolioInline ? (
+          phoneStack && isDealerOrderForMobilePanel ? (
+            // 03.12 (2. kārta): dīlera pasūtījumā telefonā AUDITS «Pielikumi» ar savām sūtīšanas pogām jauca
+            // (sūtīšana ir dīlera blokā). Funkcijas paliek - sakļautā rindā zem dīlera bloka.
+            <details className="amx-dealer-pielikumi" data-mobile-dealer-pielikumi>
+              <summary>
+                <span className="min-w-0 flex-1">Pielikumi (AUDITS)</span>
+                <span className="amx-dealer-pielikumi-sub">{portfolio.length ? `${portfolio.length} ${portfolio.length === 1 ? "fails" : "faili"}` : "faili, AUDITS sūtīšana"}</span>
+              </summary>
+              {portfolioSection}
+            </details>
+          ) : (
+            portfolioSection
+          )
+        ) : null}
 
         {/* Datorā VIN SCAN josla redzama jebkurā cilnē (Nils 27.11: «jābūt visur»), nav sticky. */}
         {!phoneStack && payload.checkoutLine !== "provin_select" ? (
