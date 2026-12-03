@@ -71,6 +71,7 @@ import {
   lifecycleCountryIsSoft,
   lifecycleDatedCountryRecords,
   lifecycleDetailDuplicatesCountry,
+  lifecycleEventCityForCountry,
   PDF_LIFECYCLE_TITLE,
   type LifecycleEvent,
 } from "@/lib/vehicle-lifecycle-timeline";
@@ -818,8 +819,11 @@ function buildPdfLifeMetaHtml(e: LifecycleEvent): string {
     : "";
   // Ārvalstu īpašnieka maiņa: valsts no paša avota ieraksta - kā CSDD kartītē, bez pelēkā karoga.
   const mutedCountry = e.kind !== "owner_change" && lifecycleCountryIsSoft(e);
+  // 03.12 (Nils, variants A): tajā pašā rindā pie valsts - pilsēta, ja avotā ir («Jelgava, Latvija»). Dizains nemainās.
+  const city = lifecycleEventCityForCountry(e);
+  const place = city ? `${city}, ${e.country}` : e.country;
   const flag = e.country
-    ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(e.country)}</span><span>${escapeHtml(e.country)}</span>${unverifiedNote}</span>`
+    ? `<span class="pdf-life-country${mutedCountry ? " pdf-life-country--unverified" : ""}"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(e.country)}</span><span>${escapeHtml(place)}</span>${unverifiedNote}</span>`
     : "";
   const dots = e.sources.map((s) => pdfSourceDotHtml(s)).join("");
   const srcsWrap = e.sources.length > 4 ? " pdf-life-srcs--wrap" : "";
@@ -2393,8 +2397,8 @@ function buildAutoRecordsAvotuSubsection(
   const outvinInner = bundleInner.trim() || legacyInner.trim();
   const showEquipment = vis.autoRecordsEquipment !== false;
   const equipmentHtml = showEquipment
-    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang, makeModel }).trim() ||
-      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang, makeModel }).trim()
+    ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang, makeModel, highlights: b.equipmentHighlights }).trim() ||
+      buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang, makeModel, highlights: b.equipmentHighlights }).trim()
     : "";
   const coverHtml = buildDealerSectionCoverHtml({
     vehicle: resolveDealerCoverVehicle(bundle.vehicleInfo, displayReport?.vehicleInfo),

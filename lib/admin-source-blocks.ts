@@ -2,6 +2,7 @@
  * Strukturēti avotu bloki admin portfelī → sintēze uz PDF / km / VIN heuristiku.
  */
 
+import { normalizeEquipmentHighlightMap } from "@/lib/pdf-equipment-groups";
 import { reconcileRegistryBlockCountries, registryBlockDisplayView } from "@/lib/registry-country-reconcile";
 import { contradictionFeedbackSnapshotField, parseContradictionFeedback } from "@/lib/contradiction-feedback";
 import { dropFutureDatedRows, isImpossibleFutureDate } from "@/lib/future-date-guard";
@@ -1083,6 +1084,11 @@ export type AutoRecordsBlockState = {
   speckrSnapshot?: import("@/lib/speckr-order").SpeckrOrderSnapshot;
   /** Dīlera atskaites foto: atsauces uz pasūtījuma galeriju bildēm (Blur / Titulbilde / Sūtīt klientam). */
   dealerPhotos?: import("@/lib/dealer-photos").DealerPhotosState;
+  /**
+   * 03.12: admina manuālā «Komplektācija» izcelšana (zvaigzne) - `equipmentHighlightKey(kods, apraksts)` -> «on» / «off».
+   * Pārraksta automātisko svarīgāko opciju izvēli PDF (lib/pdf-equipment-groups.ts).
+   */
+  equipmentHighlights?: import("@/lib/pdf-equipment-groups").EquipmentHighlightMap;
 };
 
 export type { OutvinDataBundle } from "@/lib/outvin-data-bundle";
@@ -2510,6 +2516,10 @@ function parseAutoRecordsBlockRaw(raw: Record<string, unknown>): AutoRecordsBloc
       ...(() => {
         const dealerPhotos = normalizeDealerPhotos(raw.dealerPhotos);
         return dealerPhotos ? { dealerPhotos } : {};
+      })(),
+      ...(() => {
+        const equipmentHighlights = normalizeEquipmentHighlightMap(raw.equipmentHighlights);
+        return equipmentHighlights ? { equipmentHighlights } : {};
       })(),
     };
   }

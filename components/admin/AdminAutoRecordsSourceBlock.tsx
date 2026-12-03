@@ -1,5 +1,6 @@
 "use client";
 
+import { decodeVinLocal } from "@/lib/vin-scan/vin-decode";
 import { AdminDealerPhotos, type DealerPhotosUpdater } from "@/components/admin/AdminDealerPhotos";
 import type { DealerPhotoGallery } from "@/lib/dealer-photos";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -598,6 +599,9 @@ export function AdminAutoRecordsSourceBlock({
             pdfIncludeEquipment={pdfIncludeEquipment}
             onPdfIncludeEquipmentChange={onPdfIncludeEquipmentChange}
             onClearEquipment={() => onChange(clearAutoRecordsEquipment(value))}
+            equipmentHighlights={value.equipmentHighlights}
+            onEquipmentHighlightsChange={(equipmentHighlights) => onChange({ ...value, equipmentHighlights })}
+            makeModel={`${decodeVinLocal(orderVin).make} ${outvinReport.vehicleInfo.model}`.trim()}
           />
 
           <div

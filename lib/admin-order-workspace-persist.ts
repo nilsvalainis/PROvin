@@ -253,11 +253,14 @@ function pickRicherAutoRecordsBlock(
   const synced = syncAutoRecordsPhotoGroupsAndFlat(mergedGroups);
   // Dīlera foto atlase - admina pēdējā izvēle (arī tad, ja «bagātākais» bloks ir bāzes).
   const dealerPhotos = incoming.dealerPhotos ?? baseline.dealerPhotos;
+  // 03.12: «Komplektācija» zvaigznes - admina pēdējā izvēle (karte netiek iztukšota, tikai «on» / «off»).
+  const equipmentHighlights = incoming.equipmentHighlights ?? baseline.equipmentHighlights;
   return {
     ...picked,
     photoGroups: synced.photoGroups,
     photos: synced.photos,
     ...(dealerPhotos ? { dealerPhotos } : {}),
+    ...(equipmentHighlights ? { equipmentHighlights } : {}),
   };
 }
 

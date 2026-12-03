@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   buildEquipmentLayout,
+  dealerEquipmentHighlightedLines,
+  dealerEquipmentItemsFromLines,
+  EQUIPMENT_FEATURE_PRIORITY,
+  EQUIPMENT_PDF_CSS,
+  equipmentHighlightKey,
+  normalizeEquipmentHighlightMap,
   EQUIPMENT_OTHER_MAX,
   isNegativeEquipmentText,
   buildGroupedEquipmentPdfHtml,
@@ -26,7 +32,7 @@ const BMW: [string, string][] = [
   ["S9QXA", "Market launch identifier"],
 ];
 
-describe("dīlera aprīkojums (03.12, variants B)", () => {
+describe("dīlera aprīkojums (03.12, variants A)", () => {
   it("BMW S-kodus normalizē un atpazīst zīmolu", () => {
     expect(normalizeEquipmentCode("S0337A", "bmw")).toBe("337");
     expect(normalizeEquipmentCode("S5DFA", "bmw")).toBe("5DF");
@@ -67,7 +73,7 @@ describe("dīlera aprīkojums (03.12, variants B)", () => {
     expect(html).toContain("2 tehniski ražošanas kodi");
   });
 
-  it("maz opciju - vienkāršas pilītes; EN valodā grupu teksti angliski", () => {
+  it("maz opciju - viens saraksts bez grupām; EN valodā grupu teksti angliski", () => {
     const flat = buildGroupedEquipmentPdfHtml([{ code: "S403A", description: "Panorāmas stikla jumts" }]);
     expect(flat).toContain('data-eq-layout="flat"');
     expect(flat).not.toContain("Svarīgākais");
@@ -144,16 +150,16 @@ describe("dīlera aprīkojums - negatīvie un tehniskie kodi (03.12)", () => {
   it("HTML: «Nav aprīkots ar» pelēkā rindā, tehniskie kodi tikai skaitā, nav «Without»", () => {
     const html = buildGroupedEquipmentPdfHtml(items, { makeModel: "VW Touran" });
     expect(html).toContain('class="pdf-eqx-miss"');
-    expect(html).toContain("Nav aprīkots ar:</span>sakabe, navigācija, parkošanās sensori");
+    expect(html).toContain("Nav aprīkots ar</span>sakabe, navigācija, parkošanās sensori");
     expect(html).not.toMatch(/Without|Deletion of|Not hot/);
     expect(html).not.toContain("Battery 330 A");
     expect(html).toMatch(/\d+ tehniski ražošanas kodi/);
     const en = buildGroupedEquipmentPdfHtml(items, { makeModel: "VW Touran", lang: "en" });
-    expect(en).toContain("Not equipped with:</span>tow hitch, navigation, parking sensors");
+    expect(en).toContain("Not equipped with</span>tow hitch, navigation, parking sensors");
     const ru = buildGroupedEquipmentPdfHtml(items, { makeModel: "VW Touran", lang: "ru" });
-    expect(ru).toContain("Не оснащено:</span>фаркоп, навигация, парктроник");
+    expect(ru).toContain("Не оснащено</span>фаркоп, навигация, парктроник");
     const de = buildGroupedEquipmentPdfHtml(items, { makeModel: "VW Touran", lang: "de" });
-    expect(de).toContain("Nicht ausgestattet mit:</span>Anhängerkupplung, Navigation, Einparkhilfe");
+    expect(de).toContain("Nicht ausgestattet mit</span>Anhängerkupplung, Navigation, Einparkhilfe");
   });
 
   it("ja opcija ir (navigācija), «Without CD/DVD for navigation» nerada «Nav aprīkots ar: navigācija»", () => {
@@ -209,5 +215,85 @@ describe("dīlera aprīkojums - negatīvie un tehniskie kodi (03.12)", () => {
     );
     expect(mb.highlights.map((h) => h.code)).toEqual(["581", "427", "873"]);
     expect(mb.missing).toEqual(["tow"]);
+  });
+});
+
+describe("aprīkojums - variants A un izceltās opcijas (03.12)", () => {
+  const bmwItems = BMW.map(([code, description]) => ({ code, description }));
+
+  it("HTML: divkolonnu saraksts pa grupām (nosaukums + kods labajā malā), nav pilīšu, nav krāsaina teksta", () => {
+    const html = buildGroupedEquipmentPdfHtml(bmwItems, { makeModel: "BMW 530D" });
+    expect(html).toContain('<ul class="pdf-eqx-ul">');
+    expect(html).toContain('<li class="pdf-eqx-li"><span class="pdf-eqx-nm">Reversing camera</span><span class="pdf-eqx-code">S3AGA</span></li>');
+    expect(html).not.toContain("pdf-eqx-chip");
+    expect(EQUIPMENT_PDF_CSS).toMatch(/\.pdf-eqx-ul\{[^}]*columns:2/);
+    expect(EQUIPMENT_PDF_CSS).toMatch(/\.pdf-eqx-li\{[^}]*font-size:10\.5px/);
+    // Teksta krāsas tikai pelēkie toņi (zils tikai ikonām), bez kreisajām joslām.
+    const textColors = [...EQUIPMENT_PDF_CSS.matchAll(/(?<![-\w])color:(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]!.toUpperCase());
+    expect(new Set(textColors)).toEqual(new Set(["#0F172A", "#64748B", "#94A3B8", "#475569", "#0061D2"]));
+    expect(EQUIPMENT_PDF_CSS).toMatch(/\.pdf-eqx-ico\{[^}]*color:#0061D2/);
+    expect(EQUIPMENT_PDF_CSS).not.toMatch(/border-left/);
+  });
+
+  it("princips: svari pa kategorijām, unikāli, secība = svars; max 6", () => {
+    const ids = EQUIPMENT_FEATURE_PRIORITY.map((p) => p.feature);
+    expect(new Set(ids).size).toBe(ids.length);
+    const w = EQUIPMENT_FEATURE_PRIORITY.map((p) => p.weight);
+    expect([...w].sort((a, b) => b - a)).toEqual(w);
+    expect(EQUIPMENT_FEATURE_PRIORITY.find((p) => p.feature === "sport")?.category).toBe("package");
+    expect(EQUIPMENT_FEATURE_PRIORITY.find((p) => p.feature === "assist")?.category).toBe("safety");
+    expect(EQUIPMENT_HIGHLIGHTS_MAX).toBe(6);
+  });
+
+  it("joslu / aklās zonas asistents ir svarīga opcija (drošība), sagatavošana - nē", () => {
+    expect(classifyEquipmentItem({ code: "", description: "Lane keeping assist" }, "other").feature).toBe("assist");
+    expect(classifyEquipmentItem({ code: "", description: "Totwinkel-Assistent" }, "other").feature).toBe("assist");
+    expect(classifyEquipmentItem({ code: "", description: "Blind spot assist" }, "other").group).toBe("safety");
+    expect(classifyEquipmentItem({ code: "", description: "Preparation for lane assist" }, "other").feature).not.toBe("assist");
+  });
+
+  it("manuāli: «on» vienmēr augšā (arī bez opcijas), «off» nekad; automātiskās aizpilda līdz 6", () => {
+    const items = bmwItems.map((i) =>
+      i.code === "S337A" ? { ...i, highlight: "off" as const } : i.code === "S6U3A" ? { ...i, highlight: "on" as const } : i,
+    );
+    const l = buildEquipmentLayout(items, "BMW 530D");
+    expect(l.highlights[0]!.code).toBe("S6U3A");
+    expect(l.highlights.map((h) => h.code)).not.toContain("S337A");
+    expect(l.highlights.length).toBe(EQUIPMENT_HIGHLIGHTS_MAX);
+    // Neviena reāla opcija nepazūd: «off» rinda paliek savā grupā.
+    expect(l.groups.flatMap((g) => g.items).map((i) => i.code)).toContain("S337A");
+    expect(l.equipmentCount).toBe(11);
+    // HTML ikona arī rindai bez atpazītas opcijas.
+    const html = buildGroupedEquipmentPdfHtml(items, { makeModel: "BMW 530D" });
+    expect(html).toContain("<b>BMW Live Cockpit Professional</b>");
+  });
+
+  it("manuāli izceltas var būt vairāk par 6 (automātiskās tad nepievieno); negatīvie nekad", () => {
+    const items = bmwItems.map((i) => ({ ...i, highlight: "on" as const }));
+    const l = buildEquipmentLayout([...items, { code: "S1D0A", description: "Without trailer hitch", highlight: "on" }], "BMW 530D");
+    expect(l.highlights.length).toBeGreaterThan(EQUIPMENT_HIGHLIGHTS_MAX);
+    expect(l.highlights.map((h) => h.code)).not.toContain("S1D0A");
+  });
+
+  it("atslēga: BMW S0337A = 337; karte tikai «on» / «off»", () => {
+    expect(equipmentHighlightKey("S0337A", " M Sport  package ")).toBe(equipmentHighlightKey("337", "m sport package"));
+    expect(normalizeEquipmentHighlightMap({ a: "on", b: "off", c: "x", d: 1 })).toEqual({ a: "on", b: "off" });
+    expect(normalizeEquipmentHighlightMap({})).toBeUndefined();
+  });
+
+  it("dīlera rindas: zvaigzne attiecas uz rindas pirmo pozīciju; admin redz tās pašas izceltās rindas kā PDF", () => {
+    const lines = [
+      { code: "S0337A", description: "M Sport package" },
+      { code: "", description: "" },
+      { code: "S06U3A", description: "BMW Live Cockpit Professional" },
+      { code: "S0494A", description: "Seat heating driver/passenger" },
+    ];
+    const map = { [equipmentHighlightKey("S06U3A", "BMW Live Cockpit Professional")]: "on" as const };
+    const items = dealerEquipmentItemsFromLines(lines, map);
+    expect(items.map((i) => i.line)).toEqual([0, 2, 3]);
+    expect(items.find((i) => i.line === 2)?.highlight).toBe("on");
+    expect([...dealerEquipmentHighlightedLines(lines, "BMW", map)].sort()).toEqual([0, 2, 3]);
+    const off = { [equipmentHighlightKey("S0337A", "M Sport package")]: "off" as const };
+    expect(dealerEquipmentHighlightedLines(lines, "BMW", off).has(0)).toBe(false);
   });
 });
