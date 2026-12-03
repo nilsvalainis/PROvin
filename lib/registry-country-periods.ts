@@ -10,6 +10,7 @@ import {
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
 import { parseMileageDateForSort } from "@/lib/unified-mileage";
+import { carinfoMarketIsNotSweden } from "@/lib/vin-sources/carinfo-market";
 
 export type RegistryCountryPeriod = {
   country: string;
@@ -75,6 +76,8 @@ export function collectRegistryCountryPeriods(sourceBlocks: WorkspaceSourceBlock
   const blocks = mergeSourceBlocksWithDefaults(sourceBlocks);
   const periods: RegistryCountryPeriod[] = [];
   for (const { key, country } of REGISTRY_COUNTRY) {
+    // car.info citas valsts tirgus lapa dublē tās valsts reģistru - Zviedrijas posmu nerada (03.12, Saab DK→LV).
+    if (key === "carinfo" && carinfoMarketIsNotSweden(blocks.carinfo)) continue;
     const timeline = blocks[key]?.timeline ?? [];
     const starts = registrationStartTimes(timeline, country);
     if (starts.length === 0) continue;

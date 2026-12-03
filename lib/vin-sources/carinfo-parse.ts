@@ -9,6 +9,7 @@
 import { detectSpecialUseLabels } from "@/lib/vin-sources/translate-lv";
 import type { VinSourceIncidentRow, VinSourceMileageRow } from "@/lib/vin-sources/types";
 import { formatRegistryDateLv } from "@/lib/vin-registry-client-text";
+import { inferCarinfoMarketCountry } from "@/lib/vin-sources/carinfo-market";
 
 const COUNTRY_BY_CODE: Record<string, string> = {
   se: "Zviedrija",
@@ -87,14 +88,13 @@ function detectCountry(cells: string[]): string {
   return "";
 }
 
+/**
+ * Lapas tirgus valsts. 03.12.2026: agrāk «sverige» jebkurā vietā (arī tirgus izvēlnē, kas ir
+ * katrā car.info lapā) deva «Zviedrija» - Dānijas auto ieguva Zviedrijas rindas. Tagad tikai
+ * stingras pazīmes (sk. carinfo-market.ts); nezināms tirgus = "".
+ */
 function inferPageCountry(text: string): string {
-  if (/transportstyrelsen|en\s*\/\s*se\b|car\.info sweden|from sweden|sverige/i.test(text)) {
-    return "Zviedrija";
-  }
-  if (/en\s*\/\s*dk\b|car\.info denmark|danmark/i.test(text)) return "Dānija";
-  if (/en\s*\/\s*no\b|car\.info norway|norge/i.test(text)) return "Norvēģija";
-  if (/en\s*\/\s*de\b|car\.info germany|deutschland/i.test(text)) return "Vācija";
-  return detectCountry([text]);
+  return inferCarinfoMarketCountry(text);
 }
 
 function normalizeDate(cell: string): string {
