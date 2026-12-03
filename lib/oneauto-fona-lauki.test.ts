@@ -4,12 +4,14 @@ import { createDefaultSourceBlocks, type AutoRecordsBlockState, type WorkspaceSo
 import { buildOneautoDisplay, oneautoChargedCostCents, oneautoProductStatusLabel } from "@/lib/oneauto-catalog";
 import { canFillAutoRecordsFromSavedOneauto, fillAutoRecordsFromSavedOneauto } from "@/lib/oneauto-ingest-apply";
 import { buildOneautoProductResult } from "@/lib/oneauto-product-result";
+import { parseOneautoIngestRaw } from "@/lib/oneauto-to-auto-records";
+import { emptyOutvinDealerReport } from "@/lib/outvin-dealer-types";
 
 /** Viltots VIN un viltota OneAuto atbilde (Lexus NX 03.12 struktūra: VIN Decoder + OE Build Sheet + 204 grafiks). */
 const VIN = "JTHTESTAD00000001";
 const SID = "cs_test_oneauto_fona_lauki";
 
-const m = vi.hoisted(() => ({ oneauto: vi.fn(), write: vi.fn(), start: { block: null as unknown } }));
+const m = vi.hoisted(() => ({ oneauto: vi.fn(), write: vi.fn(), start: { block: null as unknown, mntSummary: "" } }));
 vi.mock("@/lib/oneauto-manual-ingest", () => ({ runOneautoManualIngest: m.oneauto }));
 vi.mock("@/lib/asv-manual-ingest", () => ({ runAsvManualIngest: vi.fn() }));
 vi.mock("@/lib/speckr-manual-ingest", () => ({ runSpeckrManualIngest: vi.fn() }));
@@ -78,12 +80,14 @@ beforeEach(() => {
   written = null;
   m.write.mockImplementation(async (_sid: string, key: keyof WorkspaceSourceBlocks, mutate: (c: unknown, b: unknown) => unknown) => {
     const blocks = createDefaultSourceBlocks();
+    if (m.start.mntSummary) blocks.mnt_ee = { ...blocks.mnt_ee, ownersSummary: m.start.mntSummary };
     const next = mutate((m.start.block as AutoRecordsBlockState | null) ?? blocks[key], blocks);
     if (next == null) return { ok: true, written: false, attempts: 1 };
     written = next as AutoRecordsBlockState;
     return { ok: true, written: true, workspaceRevision: 15, attempts: 1 };
   });
   m.start.block = null;
+  m.start.mntSummary = "";
   const display = buildOneautoDisplay({ vin_decoder: DECODER, oe_build_sheet: BUILD });
   m.oneauto.mockResolvedValue({
     status: 200,
@@ -185,7 +189,9 @@ describe("«Aizpildīt no ielādētā» (bez jauna pieprasījuma)", () => {
     expect(next.outvinReport?.vehicleInfo.transmission).toBe("Admina kārba");
     expect(next.outvinReport?.vehicleInfo.color).toBe("Balta");
     expect(next.outvinReport?.vehicleInfo.productionDate).toBe("22.08.2024");
-    expect(next.outvinReport?.equipment).toEqual([{ code: "X1", description: "Admina rinda" }]);
+    // Komplektāciju papildina: admina rinda paliek pirmā, OneAuto rindas klāt.
+    expect(next.outvinReport?.equipment?.[0]).toEqual({ code: "X1", description: "Admina rinda" });
+    expect(next.outvinReport?.equipment).toHaveLength(121);
   });
 
   it("agrāk nogriezto OneAuto komplektāciju (80) papildina līdz pilnai; veco opciju sadaļu AI kontekstā aizstāj", () => {
@@ -210,5 +216,127 @@ describe("«Aizpildīt no ielādētā» (bez jauna pieprasījuma)", () => {
 
   it("bez saglabātiem rezultātiem nedara neko", () => {
     expect(fillAutoRecordsFromSavedOneauto(createDefaultSourceBlocks().auto_records)).toBeNull();
+  });
+});
+
+describe("Nila lēmums B: svaiga ielāde aizpilda tikai tukšos laukus", () => {
+  function adminBlock(): AutoRecordsBlockState {
+    const r = emptyOutvinDealerReport();
+    return {
+      ...createDefaultSourceBlocks().auto_records,
+      outvinReport: {
+        ...r,
+        vehicleInfo: { ...r.vehicleInfo, transmission: "Admina kārba", color: "Balta" },
+        equipment: [{ code: "X1", description: "Admina rinda" }],
+      },
+    };
+  }
+
+  it("fona darbs: admina vērtības un rindas paliek, tukšie aizpildās, komplektācija papildināta", async () => {
+    m.start.block = adminBlock();
+    await oneautoIngestHandler.commit(job());
+    const vi = written?.outvinReport?.vehicleInfo;
+    expect(vi?.transmission).toBe("Admina kārba");
+    expect(vi?.color).toBe("Balta");
+    expect(vi?.engineCode).toBe("A25A-FXS");
+    expect(vi?.productionDate).toBe("22.08.2024");
+    const eq = written?.outvinReport?.equipment ?? [];
+    expect(eq[0]).toEqual({ code: "X1", description: "Admina rinda" });
+    expect(eq).toHaveLength(121);
+    // Izcelsme: tikai OneAuto ierakstītie lauki.
+    const fp = written?.oneautoIngest?.vehicleFingerprint ?? {};
+    expect(fp.engineCode).toBe("A25A-FXS");
+    expect(fp.transmission).toBeUndefined();
+    expect(fp.color).toBeUndefined();
+  });
+
+  it("lauku, kurā joprojām OneAuto vērtība, nākamā ielāde atjauno; admina labojumu - nē", async () => {
+    await oneautoIngestHandler.commit(job());
+    const first = written!;
+    expect(first.outvinReport?.vehicleInfo.engineCode).toBe("A25A-FXS");
+    // Admins izlabo krāsu; dzinējs paliek OneAuto vērtība.
+    const edited: AutoRecordsBlockState = {
+      ...first,
+      outvinReport: { ...first.outvinReport!, vehicleInfo: { ...first.outvinReport!.vehicleInfo, color: "Melna" } },
+    };
+    m.start.block = edited;
+    const newBuild = { ...BUILD, result: { ...BUILD.result, oem_engine_desc: "A25A-FXS (2.5 HV)", oem_colour_desc: "Sonic Grey (1L1)" } };
+    const display = buildOneautoDisplay({ vin_decoder: DECODER, oe_build_sheet: newBuild });
+    m.oneauto.mockResolvedValue({
+      status: 200,
+      body: {
+        ok: true,
+        vin: VIN,
+        results: { ...RESULTS, oe_build_sheet: { ok: true, payload: newBuild, httpStatus: 200 } },
+        display,
+        displayOriginal: display,
+      },
+    });
+    await oneautoIngestHandler.commit(job());
+    expect(written?.outvinReport?.vehicleInfo.engineCode).toBe("A25A-FXS (2.5 HV)");
+    expect(written?.outvinReport?.vehicleInfo.color).toBe("Melna");
+    expect(written?.oneautoIngest?.vehicleFingerprint?.color).toBeUndefined();
+  });
+
+  it("izcelsme saglabājas pēc melnraksta nolasīšanas (parse)", async () => {
+    await oneautoIngestHandler.commit(job());
+    const parsed = parseOneautoIngestRaw(JSON.parse(JSON.stringify(written!.oneautoIngest)));
+    expect(parsed.vehicleFingerprint?.engineCode).toBe("A25A-FXS");
+  });
+});
+
+describe("VIN Decoder modelis pret reģistru (Lexus LM, 03.12)", () => {
+  it("konfliktā modeli no Decoder neaizpilda, rāda «avoti nesakrīt»; pārējie lauki aizpildās", async () => {
+    m.start.mntSummary = "Igaunijas reģ. nr. / modelis: 999TST - LEXUS LM350H\npirmā reģistrācija: 16.12.2024";
+    await oneautoIngestHandler.commit(job());
+    const vi = written?.outvinReport?.vehicleInfo;
+    expect(vi?.model).toBe("");
+    expect(vi?.modelSeries).toBe("");
+    expect(vi?.transmission).toBe("Continuously Variable Transmission");
+    expect(written?.oneautoIngest?.decoderModelConflict).toContain("avoti nesakrīt");
+    expect(written?.oneautoIngest?.decoderModelConflict).toContain("LEXUS LM350H");
+  });
+
+  it("agrāk no Decoder ierakstīto nepareizo modeli noņem, admina modeli atstāj", async () => {
+    await oneautoIngestHandler.commit(job());
+    const legacy = written!;
+    expect(legacy.outvinReport?.vehicleInfo.modelSeries).toBe("NX");
+    m.start.block = {
+      ...legacy,
+      outvinReport: { ...legacy.outvinReport!, vehicleInfo: { ...legacy.outvinReport!.vehicleInfo, model: "Admina modelis" } },
+    };
+    m.start.mntSummary = "Igaunijas reģ. nr. / modelis: 999TST - LEXUS LM350H";
+    await oneautoIngestHandler.commit(job());
+    expect(written?.outvinReport?.vehicleInfo.modelSeries).toBe("");
+    expect(written?.outvinReport?.vehicleInfo.model).toBe("Admina modelis");
+  });
+
+  it("sakrītoša reģistra modelis (NX 350h) - Decoder modelis aizpildās, atzīmes nav", async () => {
+    m.start.mntSummary = "Igaunijas reģ. nr. / modelis: 999TST - LEXUS NX350H";
+    await oneautoIngestHandler.commit(job());
+    expect(written?.outvinReport?.vehicleInfo.modelSeries).toBe("NX");
+    expect(written?.oneautoIngest?.decoderModelConflict).toBeUndefined();
+  });
+});
+
+describe("Saglabātā summa bez 204 (veci ieraksti, piem. «€7.23»)", () => {
+  it("parse atskaita 204 produktu vienreiz un pārvērš to par «nav datu»", () => {
+    const raw = {
+      lastFetchedVin: VIN,
+      selectedProducts: ["vin_decoder", "oe_build_sheet", "oe_service_history", "oe_service_schedule"],
+      lastCostEur: "€7.23",
+      results: {
+        vin_decoder: { ok: true, payload: DECODER, httpStatus: 200 },
+        oe_build_sheet: { ok: true, payload: BUILD, httpStatus: 200 },
+        oe_service_history: { ok: true, payload: { result: { service_events: [] } }, httpStatus: 200 },
+        oe_service_schedule: { ok: true, payload: null, httpStatus: 204 },
+      },
+    };
+    const once = parseOneautoIngestRaw(raw);
+    expect(once.lastCostEur).toBe("€5.13");
+    expect(once.results.oe_service_schedule).toMatchObject({ ok: false, error: "no_data" });
+    const twice = parseOneautoIngestRaw(JSON.parse(JSON.stringify(once)));
+    expect(twice.lastCostEur).toBe("€5.13");
+    expect(oneautoChargedCostCents(twice.selectedProducts, twice.results)).toBe(513);
   });
 });

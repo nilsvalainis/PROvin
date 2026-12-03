@@ -368,6 +368,39 @@ function translateColorLikeValue(raw: string, lang: ClientReportLang): string {
   ).replace(/\s+\)/g, ")").replace(/\(\s+/g, "(");
 }
 
+/* ---------- Degviela (03.12, Lexus JTHADAAD905005103): «PETROL/ELECTRIC» -> «Benzīns/elektro» ---------- */
+
+const FUEL_PART: Array<{ re: RegExp; out: LangMap }> = [
+  { re: /^(?:petrol|gasoline|gas\.?oline|benzin[e]?|benzīns|essence|super|unleaded|бензин)$/i, out: { lv: "benzīns", en: "petrol", ru: "бензин", de: "Benzin" } },
+  { re: /^(?:diesel|dīzelis|dīzeļdegviela|dizel|дизель)$/i, out: { lv: "dīzelis", en: "diesel", ru: "дизель", de: "Diesel" } },
+  { re: /^(?:electric|electricity|elektro|elektrisks|ev|bev|électrique|электро|электричество)$/i, out: { lv: "elektro", en: "electric", ru: "электро", de: "Elektro" } },
+  { re: /^(?:hybrid|hibrīds|hybride|гибрид)$/i, out: { lv: "hibrīds", en: "hybrid", ru: "гибрид", de: "Hybrid" } },
+  { re: /^(?:phev|plug-?in(?: hybrid)?)$/i, out: { lv: "PHEV", en: "PHEV", ru: "PHEV", de: "PHEV" } },
+  { re: /^lpg$/i, out: { lv: "LPG", en: "LPG", ru: "LPG", de: "LPG" } },
+  { re: /^cng$/i, out: { lv: "CNG", en: "CNG", ru: "CNG", de: "CNG" } },
+  { re: /^(?:gas|gāze)$/i, out: { lv: "gāze", en: "gas", ru: "газ", de: "Gas" } },
+  { re: /^(?:hydrogen|ūdeņradis|wasserstoff|водород)$/i, out: { lv: "ūdeņradis", en: "hydrogen", ru: "водород", de: "Wasserstoff" } },
+];
+
+/**
+ * Degvielas vērtība atskaites valodā; kombinācijas ar «/», «,», «+», «and»: «PETROL/ELECTRIC» -> «benzīns/elektro» (pirmo burtu liek izsaucējs, kā pārējiem laukiem).
+ * Neatpazīta daļa -> null (izsaucējs atstāj kā ir).
+ */
+export function translateFuelValue(raw: string, lang: ClientReportLang): string | null {
+  const parts = collapse(raw)
+    .split(/\s*(?:\/|,|\+|&|\band\b|\bund\b|\bun\b)\s*/i)
+    .filter(Boolean);
+  if (parts.length === 0) return null;
+  const out: string[] = [];
+  for (const part of parts) {
+    const hit = FUEL_PART.find((r) => r.re.test(part.trim()));
+    if (!hit) return null;
+    const v = hit.out[lang];
+    if (!out.includes(v)) out.push(v);
+  }
+  return out.join("/");
+}
+
 /** Vispārīga dīlera vērtība atskaites valodā. Kodiem / VIN / datumiem nemaina. */
 export function translateDealerVehicleValue(
   field: keyof OutvinVehicleInfo | string,
@@ -377,6 +410,10 @@ export function translateDealerVehicleValue(
   const t = collapse(raw);
   if (!t) return t;
   if (field === "model" || field === "modelSeries") return t;
+  if (field === "fuel") {
+    const f = translateFuelValue(t, lang);
+    if (f) return f;
+  }
   if (field === "countryRegion") return normalizeCountryName(t, lang) || t;
   if (field === "power") return localizePower(t, lang);
   if (KEEP_FIELDS.has(field as keyof OutvinVehicleInfo) && looksLikeCode(t.split(/\s+/)[0] ?? t)) {
