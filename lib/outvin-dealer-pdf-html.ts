@@ -19,6 +19,7 @@ import {
 } from "@/lib/outvin-dealer-types";
 import { capitalizeFactValue } from "@/lib/vin-sources/translate-lv";
 import { splitEquipmentText } from "@/lib/report-language-fixes";
+import { buildGroupedEquipmentPdfHtml } from "@/lib/pdf-equipment-groups";
 
 /** „1950 cc” - capitalize padarīja par „1950 Cc” (23.11.2026); tilpuma vienība paliek ar mazo burtu. */
 export function keepVolumeUnitLowercase(v: string): string {
@@ -97,25 +98,20 @@ function vehicleInfoTable(
 /** Aprīkojuma bloks (kods + apraksts) - dīlera PDF liek zem komentāra. */
 export function buildOutvinDealerEquipmentPdfHtml(
   report: OutvinDealerReport | undefined | null,
-  opts?: { lang?: ClientReportLang },
+  opts?: { lang?: ClientReportLang; makeModel?: string },
 ): string {
   if (!report) return "";
   const equip = report.equipment.filter(outvinEquipmentLineHasData);
   if (equip.length === 0) return "";
   const lang = opts?.lang ?? "lv";
-  return [
-    pdfSubLabel(translateClientReportStatic("Aprīkojums", lang)),
-    `<ul class="pdf-dealer-eq">${equip
-      .map((line) => {
-        // 24.11 audits #34: «S0» atliekas un salipušas rindas - atsevišķas pozīcijas.
-        const code = line.code.trim().replace(/^S0?(?=[0-9][0-9A-Z]{2}$)/, "");
-        const descParts = splitEquipmentText(line.description);
-        const [first = "", ...rest] = descParts;
-        const label = code ? `<b>${escapeHtml(code)}</b>${escapeHtml(first)}` : escapeHtml(first);
-        return [`<li>${label}</li>`, ...rest.map((d) => `<li>${escapeHtml(d)}</li>`)].join("");
-      })
-      .join("")}</ul>`,
-  ].join("\n");
+  // 24.11 audits #34: «S0» atliekas un salipušas rindas - atsevišķas pozīcijas.
+  const items = equip.flatMap((line) => {
+    const code = line.code.trim().replace(/^S0?(?=[0-9][0-9A-Z]{2}$)/, "");
+    const [first = "", ...rest] = splitEquipmentText(line.description);
+    return [{ code, description: first }, ...rest.map((d) => ({ code: "", description: d }))];
+  });
+  // 03.12 (Nils, variants B): svarīgākais augšā, pārējais pa grupām, kodi pelēki.
+  return buildGroupedEquipmentPdfHtml(items, { makeModel: opts?.makeModel ?? report.vehicleInfo?.model ?? "", lang });
 }
 
 export function buildOutvinDealerReportPdfInnerHtml(

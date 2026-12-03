@@ -2,7 +2,7 @@
  * Bojājumu zonas — ielasīšana pēc avota SADALAS, nevis pēc konkrēta VIN detaļu saraksta.
  * Siluets: kreisā/labā × priekšpuse/aizmugure/jumts. Etiķetes: avota teksts kā ir (buferis, durvis, lukturi…).
  */
-import { damageCarTopDataUri } from "@/lib/damage-car-top-uri";
+import { currentVehicleTopDataUri } from "@/lib/van-top-svg";
 import {
   buildPanelDamageSilhouetteSvg,
   isDamagePanelId,
@@ -438,10 +438,12 @@ export function buildDamageZoneSilhouetteSvg(
   uid: string,
   variant: DamageSilhouetteVariant = DAMAGE_SILHOUETTE_VARIANT,
   labels: Iterable<string> = [],
+  /** 03.12: furgonam - furgona siluets (`vehicleTopDataUri(true)`), tas pats rāmis. */
+  carHref?: string,
 ): string {
   if (variant === "panels") {
     const marks = resolveDamageMarks(active, labels);
-    return buildPanelDamageSilhouetteSvg(marks, uid, { carHref: damageCarTopDataUri() });
+    return buildPanelDamageSilhouetteSvg(marks, uid, { carHref: carHref ?? currentVehicleTopDataUri() });
   }
   const on = new Set<DamageZoneId>();
   for (const id of active) {

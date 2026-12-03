@@ -16,6 +16,7 @@ import {
 } from "@/lib/csdd-extended-parse";
 import { buildPreviousInspectionBlockHtml } from "@/lib/csdd-inspection-history-html";
 import { buildCsddAvotuZoneHtml } from "@/lib/client-report-html";
+import { parseCsddMeasurements } from "@/lib/csdd-bloki";
 import { applyClientReportStaticTranslations } from "@/lib/client-report-i18n";
 
 const RAW = `Tehniskie dati
@@ -185,5 +186,17 @@ describe("CSDD atkārtotā pārbaude virs «Iepriekšējās apskates dati» (03.
     ];
     const d1 = resolveCsddInspectionDisplay(f.prevInspectionBlock, yearLater, "", {});
     expect(d1.followUp).toBeNull();
+  });
+});
+
+describe("atkārtotā pārbaude - mērījumi piesaistīti savai apskatei (PDF v3, 03.12)", () => {
+  it("dūmainība no pamatpārbaudes (08.04) netiek pierakstīta atkārtotajai TA (20.04)", () => {
+    const f = applyCsddPasteToForm({ ...emptyCsddFields(), rawUnprocessedData: RAW }, RAW, parseCsddPaste(RAW));
+    const m = parseCsddMeasurements(f);
+    expect(m.taDate).toBe("20.04.2026");
+    expect(m.smoke).toBe("");
+    // Pati vērtība PDF nepazūd - tā ir pamatpārbaudes blokā.
+    const html = buildPreviousInspectionBlockHtml(f.prevInspectionBlock, "08.04.2026", []);
+    expect(html).toContain("0,02");
   });
 });
