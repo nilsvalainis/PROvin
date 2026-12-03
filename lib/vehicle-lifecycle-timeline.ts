@@ -1758,7 +1758,8 @@ function addDerivedEvents(
           country: "",
           odometer: "",
           sources: [],
-          tone: "warn",
+          // 03.12 (Nils): bez ierakstiem periods ir neitrāls fakts, nevis brīdinājums.
+          tone: "info",
         });
       }
     }
