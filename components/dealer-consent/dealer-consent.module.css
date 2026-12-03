@@ -55,30 +55,18 @@
 }
 
 /* Kreisā mala sakrīt ar rūtiņas kreiso malu: kartītes apmale 1px + iekšējā atkāpe 12px. */
+/* Tikai teksts, bez ikonas (GOV.UK, Nils 03.12); izmērs/krāsa kā kartītes palīgtekstam. */
 .errLine {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin: 8px 0 0;
   padding-left: 13px;
-  font: 500 13px/1.4 Inter, system-ui, sans-serif;
+  font: 500 12.5px/1.45 Inter, system-ui, sans-serif;
   text-align: left;
 }
 .errLine.dark {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.72);
 }
 .errLine.light {
-  color: #404040;
-}
-/* Kvadrāts ar ķeksīti - tā pati saime kā kartītes ikonas (24 viewBox, līnija 1.9, ~16px), bez sarkanā apļa (Nils 03.12). */
-.errIcon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  opacity: 0.85;
-}
-.errLine.dark .errIcon {
-  color: #fff;
+  color: #525252;
 }
 
 .shake {
