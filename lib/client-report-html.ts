@@ -212,6 +212,7 @@ import {
   provincLogoSvg,
 } from "@/lib/client-report-pdf-layout-draft";
 import { pdfCountryCodeLetters, pdfCountryFlagEmoji } from "@/lib/pdf-country-flags";
+import { mileageRowDisplayCountry } from "@/lib/mileage-row-country";
 import {
   computeProvinAlertBannersFromPayloadSlice,
   computeProvinInfoBannersFromPayloadSlice,
@@ -568,6 +569,11 @@ export type ClientReportPayload = {
   mileageComment?: string | null;
   /** Operatora apstiprinājums / atcelšana nobraukuma anomālijām (nav veco pasūtījumu datu pārraksts). */
   odometerAnomalyOverrides?: import("@/lib/odometer-anomaly-classify").OdometerAnomalyOverride[] | null;
+  /**
+   * 03.12: faktu lapas apstiprinātie kritumi (forenzika + tabula) - tie paši, kuriem komentārā rēķina korekciju.
+   * PDF krituma bloks skaitļus (augstākais pirms krituma, provizoriskā) rāda tikai tiem. Nav (vecs maksājums) - bez filtra.
+   */
+  odometerConfirmedDrops?: import("@/lib/odometer-correction-estimate").ConfirmedOdometerDrop[] | null;
   /** Operatora Lielie darbi labojumi. Nav veco pasūtījumu pārraksts. */
   dealerMajorWorkOverrides?: import("@/lib/dealer-major-works-override-persist").DealerMajorWorkOverride[] | null;
   /** Dīlera PDF foto (Nils 27.11): titulbilde augšā + atlasītā galerija pirms kājenes. Tukšs - kā līdz šim. */
@@ -1522,7 +1528,7 @@ function buildPdfMhRowHtml(r: UnifiedMileageDisplayRow, status: PdfMhRowStatus, 
   // Vecās klases (--anomaly / --doc-date) paliek - uz tām balstās testi un drukas stili.
   const legacy = status === "drop" ? " pdf-mileage-history-row--anomaly" : status === "warn" ? " pdf-mileage-history-row--doc-date" : status === "err" ? " pdf-mileage-history-row--entry-error" : "";
   const cls = status === "ok" ? "pdf-mileage-history-row" : `pdf-mileage-history-row${legacy} pdf-mh-row--${status}`;
-  return `<tr class="${cls}"><td class="pdf-mileage-cell-date">${escapeHtml(formatMileageRowDateLabel(r))}</td><td class="tabular pdf-mileage-cell-odo">${kmInner}</td><td class="tabular pdf-mh-cell-diff">${diffCell}</td><td class="pdf-mileage-cell-flag">${buildPdfCountryFlagCellHtml(r.country)}</td><td class="pdf-mileage-cell-src"><span class="pdf-mileage-cell-src-inner">${buildPdfMileageSourceDotsHtml(labels)}</span></td></tr>`;
+  return `<tr class="${cls}"><td class="pdf-mileage-cell-date">${escapeHtml(formatMileageRowDateLabel(r))}</td><td class="tabular pdf-mileage-cell-odo">${kmInner}</td><td class="tabular pdf-mh-cell-diff">${diffCell}</td><td class="pdf-mileage-cell-flag">${buildPdfCountryFlagCellHtml(mileageRowDisplayCountry(r))}</td><td class="pdf-mileage-cell-src"><span class="pdf-mileage-cell-src-inner">${buildPdfMileageSourceDotsHtml(labels)}</span></td></tr>`;
 }
 
 function buildApproxMileageTableRowHtml(u: CsddUndatedOdometer): string {
@@ -1613,7 +1619,7 @@ function buildPdfMileageKpisHtml(mileageRows: UnifiedMileageDisplayRow[], facts:
     `<div class="pdf-mh-kpi"><p class="pdf-mh-kpi__l">${escapeHtml(label)}</p><p class="pdf-mh-kpi__v tabular">${value}</p><p class="pdf-mh-kpi__s">${sub}</p></div>`;
   const km = (r: UnifiedMileageRow) => `${escapeHtml(formatPdfOdometerDisplay(r.odometer))} km`;
   const where = (r: UnifiedMileageRow) =>
-    `<span class="tabular">${escapeHtml(formatMileageRowDateLabel(r as UnifiedMileageDisplayRow))}</span> ${buildPdfCountryFlagCellHtml(r.country, "pdf-mh-kpi-flag")}`;
+    `<span class="tabular">${escapeHtml(formatMileageRowDateLabel(r as UnifiedMileageDisplayRow))}</span> ${buildPdfCountryFlagCellHtml(mileageRowDisplayCountry(r), "pdf-mh-kpi-flag")}`;
   const years = mileageRows.map(pdfMhYear).filter((y): y is number => y != null);
   const span = years.length > 0 ? `${Math.min(...years)}-${Math.max(...years)}` : "";
   const parts = [
@@ -1630,6 +1636,7 @@ export function buildUnifiedMileageTableHtml(
     mileageComment?: string | null;
     /** 24.11 (Nils A): operatora atceltais „sludinājumā mazāk” karogs - rinda paliek dzeltena, grafikā nav. */
     odometerAnomalyOverrides?: OdometerAnomalyOverride[] | null;
+    odometerConfirmedDrops?: import("@/lib/odometer-correction-estimate").ConfirmedOdometerDrop[] | null;
   },
   mileageOpts?: CollectUnifiedMileageOptions,
 ): string {
@@ -1696,7 +1703,10 @@ export function buildUnifiedMileageTableHtml(
   const chartSvg = buildPdfMileageHistoryChartSvg(mileageRows, model, { markerSourceOrders: activeListingOrders });
   const chartHtml = chartSvg ? `<div class="pdf-mh-chart-wrap">${chartSvg}</div>` : "";
   const alertHtml = buildPdfMileageDropAlertHtml(
-    buildPdfMileageDropItems(mileageRows, model, { collectedRows: collected }),
+    buildPdfMileageDropItems(mileageRows, model, {
+      collectedRows: collected,
+      confirmedDrops: p.odometerConfirmedDrops ?? null,
+    }),
   );
   const kpisHtml = buildPdfMileageKpisHtml(mileageRows, facts);
 

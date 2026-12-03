@@ -15,9 +15,12 @@ import {
 } from "@/lib/odometer-anomaly-classify";
 import {
   computeOdometerCorrection,
+  isConfirmedOdometerDrop,
   odometerCorrectionProvisional,
+  type ConfirmedOdometerDrop,
   type OdometerCorrectionProvisional,
 } from "@/lib/odometer-correction-estimate";
+import { mileageRowDisplayCountry } from "@/lib/mileage-row-country";
 import { pdfOdometerEntryErrorSourceOrders } from "@/lib/pdf-odometer-entry-errors";
 import {
   analyzeUnifiedMileageAnomalies,
@@ -200,14 +203,28 @@ export function buildPdfMileageDropItems(
      * tāpat nav, jo `model.drops` jau ir pēc lēmumiem.
      */
     collectedRows?: UnifiedMileageRow[];
+    /**
+     * Faktu lapas apstiprinātie kritumi (`odometerCorrectionConfirmedDropsFromBlocks`) - tas pats `isConfirmedDrop`
+     * filtrs kā komentāra korekcijai. `null`/nav - bez filtra (vecs maksājums, testi).
+     */
+    confirmedDrops?: readonly ConfirmedOdometerDrop[] | null;
   },
 ): PdfMileageDropItem[] {
   if (model.drops.length + model.activeListingBelow.length === 0) return [];
   const rows = sortMileageChronological(displayRows);
-  const countryOf = (date: string, km: number, so?: number) =>
-    ((so != null ? rows.find((r) => r.sourceOrder === so && parseOdometerKm(r.odometer) === km) : undefined) ??
-      rows.find((r) => r.date === date && parseOdometerKm(r.odometer) === km))?.country ?? "";
-  const correction = model.drops.length > 0 ? computeOdometerCorrection(opts?.collectedRows ?? displayRows) : null;
+  const countryOf = (date: string, km: number, so?: number) => {
+    const r =
+      (so != null ? rows.find((x) => x.sourceOrder === so && parseOdometerKm(x.odometer) === km) : undefined) ??
+      rows.find((x) => x.date === date && parseOdometerKm(x.odometer) === km);
+    return r ? mileageRowDisplayCountry(r) : "";
+  };
+  const confirmed = opts?.confirmedDrops;
+  const correction =
+    model.drops.length > 0
+      ? computeOdometerCorrection(opts?.collectedRows ?? displayRows, {
+          ...(confirmed ? { isConfirmedDrop: isConfirmedOdometerDrop(confirmed) } : {}),
+        })
+      : null;
   const items: PdfMileageDropItem[] = [];
   for (const d of model.drops) {
     const c =

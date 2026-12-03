@@ -15,7 +15,7 @@ import { applyClientReportSweepTranslations } from "@/lib/client-report-dynamic-
 import { lvResiduePayload, lvResidueSparsePayload } from "@/lib/client-report-lv-residue.fixtures";
 import { classifyOdometerAnomalies } from "@/lib/odometer-anomaly-classify";
 import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
-import { buildPdfMileageHistoryModel } from "@/lib/pdf-mileage-history";
+import { buildPdfMileageDropItems, buildPdfMileageHistoryModel } from "@/lib/pdf-mileage-history";
 import { detectPdfOdometerEntryErrors } from "@/lib/pdf-odometer-entry-errors";
 import { formatPdfOdometerDisplay } from "@/lib/pdf-odometer-display";
 import {
@@ -369,5 +369,55 @@ describe("krituma bloks (maketa A)", () => {
     const out = applyClientReportSweepTranslations(doc, lang);
     for (const t of expected) expect(out).toContain(t);
     for (const lv of ["Nobraukuma kritums", "iespējama", "Provizoriski", "aptuveni", "mēn.", "Klātienē"]) expect(out).not.toContain(lv);
+  });
+});
+
+describe("krituma bloks: viens avots ar komentāru (forenzikas filtrs) un valsts no avota", () => {
+  // 4 gadi pa ~30 000 km, kritums 70 000 km pēc 8 mēn., tad turpinās.
+  const rows = () => [
+    row("10.01.2016", 100000, "CSDD", "Latvija", 1),
+    row("10.01.2017", 130000, "CSDD", "Latvija", 2),
+    row("10.01.2018", 160000, "CSDD", "Latvija", 3),
+    row("10.01.2019", 190000, "CSDD", "Latvija", 4),
+    // 190 000 / 110 000 nav ~1,609 (jūdžu sajaukums korekciju nedod).
+    row("10.09.2019", 110000, "CSDD", "Latvija", 5),
+    row("10.09.2020", 130000, "CSDD", "Latvija", 6),
+  ];
+
+  it("faktu lapa kritumu apstiprinājusi - augstākais rādījums un provizoriskā kā komentārā", () => {
+    const rs = rows();
+    const m = buildPdfMileageHistoryModel(rs);
+    const c = computeOdometerCorrection(rs)!;
+    const [it0] = buildPdfMileageDropItems(rs, m, { confirmedDrops: [{ fromKm: 190000, toKm: 110000 }] });
+    expect(it0!.provenKm).toBe(c.provableKm);
+    expect(it0!.provisional).toEqual(odometerCorrectionProvisional(c));
+    expect(it0!.provisional).not.toBeNull();
+    expect(it0!.from).toMatchObject({ km: 190000, country: "Latvija" });
+  });
+
+  it("faktu lapa kritumu NAV apstiprinājusi - PDF bez korekcijas skaitļiem (komentārā to nav)", () => {
+    const rs = rows();
+    const m = buildPdfMileageHistoryModel(rs);
+    const [it0] = buildPdfMileageDropItems(rs, m, { confirmedDrops: [] });
+    expect(it0!.provisional).toBeNull();
+    // Paliek tabulas kritums (tā pati sarkanā rinda), bez komentāra aprēķina.
+    expect(it0!.provenKm).toBe(m.drops[0]!.dropKm);
+  });
+
+  it("bez saraksta (vecs maksājums) - kā līdz šim", () => {
+    const rs = rows();
+    const [it0] = buildPdfMileageDropItems(rs, buildPdfMileageHistoryModel(rs));
+    expect(it0!.provisional).not.toBeNull();
+  });
+
+  it("apvienota DK+SE reģistru rinda (Saab 06.03.2026) - kartītē DK", () => {
+    const rs = [
+      row("07.03.2025", 315508, "DĀNIJAS REĢISTRI", "Dānija", 1),
+      { ...row("06.03.2026", 327400, "DĀNIJAS REĢISTRI", "Dānija / Zviedrija / Dānija", 2), sourceLabels: ["DĀNIJAS REĢISTRI", "ZVIEDRIJAS REĢISTRI"] },
+      row("25.05.2026", 287891, "CSDD", "Latvija", 3),
+    ];
+    const [it0] = buildPdfMileageDropItems(rs, buildPdfMileageHistoryModel(rs));
+    expect(it0!.from).toMatchObject({ km: 327400, date: "06.03.2026", country: "Dānija" });
+    expect(it0!.to).toMatchObject({ km: 287891, country: "Latvija" });
   });
 });
