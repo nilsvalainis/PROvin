@@ -166,7 +166,7 @@ describe("admin «Komplektācija» - zvaigzne «Izcelt» un telefonā sakļauta 
     expect(buttons.length).toBe(4);
     expect(html).toContain("min-h-[44px] min-w-[44px]");
     // Telefonā kodus nerāda (tikai nosaukums + zvaigzne); datorā kods paliek.
-    expect(html).toContain('<th class="px-1.5 py-0.5 max-md:hidden">Kods</th>');
+    expect(html).toContain('<th class="w-28 px-1.5 py-0.5 max-md:hidden">Kods</th>');
     expect(html.match(/<td class="px-1\.5 py-0\.5 align-top max-md:hidden">/g)?.length).toBe(4);
     expect(html).toMatch(/aria-pressed="true"[^>]*aria-label="Izcelts automātiski - noņemt izcelšanu: M Sport package"/);
     expect(html).toMatch(/aria-pressed="false"[^>]*aria-label="Izcelt: Oil service interval/);
