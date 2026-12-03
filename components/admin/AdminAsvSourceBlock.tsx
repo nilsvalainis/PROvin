@@ -14,6 +14,9 @@ import { AdminHistoryVendorPdfUpload } from "@/components/admin/AdminHistoryVend
 import { AdminJojIngestBar } from "@/components/admin/AdminJojIngestBar";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { pdfRowsPrefix } from "@/lib/pdf-field-toggles-apply";
+
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
 import {
@@ -122,6 +125,7 @@ export function AdminAsvSourceBlock({
   };
 
   const mileageRows = rowsOf(value.mileage, emptyAsvMileageRow);
+  const rowPdfOn = usePdfRowOnFn();
   const checkRows = rowsOf(value.checks, emptyAsvCheckRow);
   const damageRows = rowsOf(value.damages, emptyAsvDamageRow);
   const brandRows = rowsOf(value.brands, emptyAsvRecordRow);
@@ -321,11 +325,12 @@ export function AdminAsvSourceBlock({
                   <th className={cell}>Reģistrs</th>
                   <th className={cell}>Statuss</th>
                   {!readOnly ? <th className={`${cell} w-[28px]`} aria-label="Noņemt" /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {checkRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "checks"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "reģistrs", row.label, (next) =>
                       setRows("checks", patchRow<AsvCheckRow>(checkRows, i, { label: next })),
                     )}
@@ -341,6 +346,9 @@ export function AdminAsvSourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix("asv", "checks")} row={row} label={`ASV rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -371,11 +379,12 @@ export function AdminAsvSourceBlock({
                   <th className={`${cell} w-[90px]`}>km</th>
                   <th className={cell}>Valsts / štats</th>
                   {!readOnly ? <th className={`${cell} w-[28px]`} aria-label="Noņemt" /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {mileageRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "odometra datums", row.date, (next) =>
                       setRows("mileage", patchRow(mileageRows, i, { date: next })),
                     )}
@@ -394,6 +403,9 @@ export function AdminAsvSourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix("asv", "mileage")} row={row} label={`ASV rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -422,11 +434,12 @@ export function AdminAsvSourceBlock({
                   <th className={`${cell} w-[80px]`}>Summa</th>
                   <th className={`${cell} w-[110px]`}>Vieta</th>
                   {!readOnly ? <th className={`${cell} w-[28px]`} aria-label="Noņemt" /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {damageRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "damages"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "bojājuma datums", row.date, (next) =>
                       setRows("damages", patchRow<AsvDamageRow>(damageRows, i, { date: next })),
                     )}
@@ -453,6 +466,9 @@ export function AdminAsvSourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix("asv", "damages")} row={row} label={`ASV rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -488,11 +504,12 @@ export function AdminAsvSourceBlock({
                       <th className={`${cell} w-[160px]`}>Ieraksts</th>
                       <th className={cell}>Detaļas</th>
                       {!readOnly ? <th className={`${cell} w-[28px]`} aria-label="Noņemt" /> : null}
+                    <th className={`${cell} w-[32px]`}>PDF</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row, i) => (
-                      <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                      <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", key), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                         {textCell(i, `${key} datums`, row.date, (next) =>
                           setRows(key, patchRow<AsvRecordRow>(rows, i, { date: next })),
                         )}
@@ -510,7 +527,10 @@ export function AdminAsvSourceBlock({
                             />
                           </td>
                         ) : null}
-                      </tr>
+                      <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix("asv", key)} row={row} label={`ASV rinda ${i + 1}`} />
+</td>
+                  </tr>
                     ))}
                   </tbody>
                 </table>
@@ -536,11 +556,12 @@ export function AdminAsvSourceBlock({
                   <th className={`${cell} w-[80px]`}>km</th>
                   <th className={cell}>Piezīme</th>
                   {!readOnly ? <th className={`${cell} w-[28px]`} aria-label="Noņemt" /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {titleRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "titles"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "title datums", row.date, (next) =>
                       setRows("titles", patchRow<AsvTitleRow>(titleRows, i, { date: next })),
                     )}
@@ -560,6 +581,9 @@ export function AdminAsvSourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix("asv", "titles")} row={row} label={`ASV rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -585,11 +609,12 @@ export function AdminAsvSourceBlock({
                   <th className={`${cell} w-[80px]`}>Cena</th>
                   <th className={`${cell} w-[90px]`}>Statuss</th>
                   {!readOnly ? <th className={`${cell} w-[28px]`} aria-label="Noņemt" /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {saleRows.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "sales"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "izsoles datums", row.date, (next) =>
                       setRows("sales", patchRow<AsvSaleRow>(saleRows, i, { date: next })),
                     )}
@@ -616,6 +641,9 @@ export function AdminAsvSourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix("asv", "sales")} row={row} label={`ASV rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>

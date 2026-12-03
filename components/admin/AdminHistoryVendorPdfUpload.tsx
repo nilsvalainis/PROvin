@@ -7,7 +7,10 @@
 "use client";
 
 import { FileUp, Loader2 } from "lucide-react";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+
+import { runOrderTaskJob } from "@/lib/admin-bg-jobs-client";
+import { VENDOR_PDF_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
 
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -152,6 +155,13 @@ export function AdminHistoryVendorPdfUpload({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pendingApply, setPendingApply] = useState<PendingApply | null>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const labels = {
     title: title ?? LABELS[target].title,
     hint: hint ?? LABELS[target].hint,
@@ -170,7 +180,41 @@ export function AdminHistoryVendorPdfUpload({
         fd.set("target", target);
         fd.set("sessionId", sessionId);
         fd.set("sourceBlocks", JSON.stringify(getSourceBlocks()));
-        if (sourcePdfNeedsBlobUpload(file)) {
+        // 02.12 (Nils): parsēšana fonā serverī - var pārslēgt lapu, rezultāts ierakstās pasūtījumā.
+        // «Ievietot ar pogu» (deferApply) paliek vecajā ceļā: tur operators pats izlemj, vai ielikt.
+        if (!deferApply && sessionId) {
+          setNotice(`„${file.name}” - augšupielāde…`);
+          // Krātuve nav pieejama - vecais ceļš (fails pieprasījumā).
+          const ref = await uploadSourcePdfToBlob(sessionId, file).catch(() => null);
+          setNotice(null);
+          const bg = ref
+            ? await runOrderTaskJob(
+                { type: VENDOR_PDF_JOB_TYPE, sessionId, input: { target, blobUrl: ref.url, fileName: file.name } },
+                { isAlive: () => alive.current },
+              )
+            : "unavailable";
+          if (bg !== "unavailable") {
+            if (!alive.current) return;
+            if (bg.existing) {
+              setNotice("Šī bloka PDF jau tiek lasīts fonā - rezultāts ierakstīsies pasūtījumā.");
+              return;
+            }
+            const job = bg.job;
+            if (!job) {
+              setNotice("Lasa fonā - rezultāts ierakstīsies pasūtījumā (paziņojums stūrī).");
+              return;
+            }
+            const detail = typeof job.result?.detail === "string" ? job.result.detail : "";
+            if (job.status === "done" && typeof job.result?.draftError !== "string") setNotice(detail || `„${file.name}” apstrādāts.`);
+            else setError(job.status === "done" ? detail : job.error || "Neizdevās nolasīt PDF");
+            return;
+          }
+          // Fona darbi nav pieejami - tas pats PDF pa veco ceļu (jau krātuvē).
+          if (ref) fd.set("fileUrls", JSON.stringify([ref]));
+        }
+        if (fd.has("fileUrls")) {
+          /* jau krātuvē */
+        } else if (sourcePdfNeedsBlobUpload(file)) {
           setNotice(`„${file.name}” (${Math.round(file.size / (1024 * 1024))} MB) - augšupielāde krātuvē…`);
           const ref = await uploadSourcePdfToBlob(sessionId, file);
           fd.set("fileUrls", JSON.stringify([ref]));

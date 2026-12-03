@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AdminDealerVisitsTable } from "@/components/admin/AdminDealerVisitsTable";
-import { buildDealerVisitRows, dealerVisitEntryErrors } from "@/lib/dealer-visits-view";
+import { buildDealerVisitRows, dealerVisitEntryErrors, type DealerVisitViewRow } from "@/lib/dealer-visits-view";
+import { filterPdfRows, pdfRowKey, setPdfFieldToggle } from "@/lib/pdf-field-toggles";
+import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 
 /** Viltoti dati. */
 const serviceHistory = [
@@ -109,5 +111,48 @@ describe("dīlera vizīšu tabula (makets A)", () => {
     expect(html).toContain("Iespējama ievades kļūda: samainīti cipari - iespējams 96 120 km");
     expect(html).toContain('aria-label="Dīleris labot km 02.04.2025"');
     expect(html).toContain("0 vizītes · 3 rādījumi");
+  });
+
+  it("PDF ķeksis (#1440): dators - ķeksis rindas galā, izslēgta rinda pelēcīga; telefons - «Nav PDF» + lapā slēdzis", () => {
+    const rows = buildDealerVisitRows(serviceHistory, serviceWorks);
+    const off = rows.find((r) => r.date === "14.09.2025")!;
+    const pdf = {
+      isOn: (r: DealerVisitViewRow) => r.key !== off.key,
+      set: () => {},
+      readOnly: false,
+    };
+    const props = {
+      rows,
+      errors: new Map(),
+      meta: () => ({ original: "", factId: null, tags: [], needsLv: false }),
+      readOnly: false,
+      ariaPrefix: "Dīleris",
+      onPatch: () => {},
+      onAdd: () => {},
+      onDelete: () => {},
+      pdf,
+    };
+    const desk = renderToStaticMarkup(<AdminDealerVisitsTable {...props} mobile={false} />);
+    expect(desk.match(/data-dealer-visit-pdf="1"/g)).toHaveLength(rows.length);
+    expect(desk.match(/data-pdf-off="1"/g)).toHaveLength(1);
+    expect(desk).toContain('aria-label="Dīleris rinda 14.09.2025 - rādīt PDF"');
+    const mob = renderToStaticMarkup(<AdminDealerVisitsTable {...props} mobile />);
+    expect(mob.match(/data-pdf-off="1"/g)).toHaveLength(1);
+    expect(mob).toContain("Nav PDF");
+    // Bez `pdf` (konsultācijas u.c.) - ķekšu nav.
+    const plain = renderToStaticMarkup(<AdminDealerVisitsTable {...props} pdf={null} mobile={false} />);
+    expect(plain).not.toContain("data-dealer-visit-pdf");
+  });
+
+  it("PDF ķeksis apvienotajai rindai izslēdz gan vizīti, gan odometra rādījumu", () => {
+    const rows = buildDealerVisitRows(serviceHistory, serviceWorks);
+    const row = rows.find((r) => r.date === "11.09.2024")!;
+    let t = setPdfFieldToggle(undefined, pdfRowKey(PDF_FIELD_ROWS.arWorks, serviceWorks[row.workIndex!]), false);
+    t = setPdfFieldToggle(t, pdfRowKey(PDF_FIELD_ROWS.arMileage, serviceHistory[row.odoIndex!]), false);
+    expect(filterPdfRows(t, PDF_FIELD_ROWS.arWorks, serviceWorks)?.map((r) => r.date)).not.toContain("11.09.2024");
+    expect(filterPdfRows(t, PDF_FIELD_ROWS.arMileage, serviceHistory)?.map((r) => r.date)).not.toContain("11.09.2024");
+    expect(filterPdfRows(t, PDF_FIELD_ROWS.arWorks, serviceWorks)).toHaveLength(3);
+    const src = readFileSync("components/admin/AdminAutoRecordsSourceBlock.tsx", "utf8");
+    expect(src).toContain("pdf={visitPdf}");
   });
 });

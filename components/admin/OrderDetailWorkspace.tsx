@@ -60,7 +60,7 @@ import { asvBlockToPlainText, type AsvBlockState } from "@/lib/asv-report";
 import { AdminVendorAvotuSourceBlock } from "@/components/admin/AdminVendorAvotuSourceBlock";
 import { AdminCarfaxSourceBlock } from "@/components/admin/AdminCarfaxSourceBlock";
 import { AdminTirgusSourceBlock } from "@/components/admin/AdminTirgusSourceBlock";
-import { AdminListingAnalysisSourceBlock } from "@/components/admin/AdminListingAnalysisSourceBlock";
+import { type ListingAiBackgroundRunner, AdminListingAnalysisSourceBlock } from "@/components/admin/AdminListingAnalysisSourceBlock";
 import { AdminListingCoverPhoto } from "@/components/admin/AdminListingCoverPhoto";
 import { AdminCitiAvotiSourceBlock } from "@/components/admin/AdminCitiAvotiSourceBlock";
 import { AdminOrderVinScanCard } from "@/components/admin/AdminOrderVinScanCard";
@@ -216,6 +216,9 @@ import {
   translateClientReportPayloadForPrint,
 } from "@/lib/client-report-translate-client";
 import type { ClientReportTranslationCache } from "@/lib/client-report-translate-client";
+import { PdfFieldTogglesProvider } from "@/components/admin/AdminPdfFieldToggle";
+import { applyPdfFieldToggles, migratePdfRowTogglesOnEdit, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
+import { filterPdfRows, setPdfFieldToggle, setPdfFieldValue } from "@/lib/pdf-field-toggles";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import { AdminPhoneSectionCollapse } from "@/components/admin/AdminPhoneSectionCollapse";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
@@ -453,7 +456,38 @@ import {
   postNotifyReportReadyViaBlob,
   type NotifyPortfolioUploadItem,
 } from "@/lib/admin-notify-report-ready-client";
-import { BgJobsUnavailableError, createReportSendJob, preflightReportSendJob, trackBgJob } from "@/lib/admin-bg-jobs-client";
+import { preferServerBlocks } from "@/lib/admin-order-draft-block-write-core";
+import {
+  BG_JOBS_CHANGED_EVENT,
+  BgJobsUnavailableError,
+  createReportSendJob,
+  ORDER_DRAFT_SERVER_UPDATED_EVENT,
+  fetchBgJobs,
+  fetchOrderBgJobs,
+  notifyOrderDraftServerUpdated,
+  preflightReportSendJob,
+  runOrderTaskJob,
+  startOrderTaskJob,
+  trackBgJob,
+  type OrderDraftServerUpdatedDetail,
+} from "@/lib/admin-bg-jobs-client";
+import { isBgJobActive } from "@/lib/admin-bg-jobs-core";
+import {
+  buildFlashMaxChainSteps,
+  FLASHMAX_CHAIN_JOB_TYPE,
+  flashMaxChainPhase,
+  flashMaxChainResults,
+  flashMaxFinishedSteps,
+  flashMaxProgress,
+  flashMaxRunJobForRunId,
+} from "@/lib/admin-bg-jobs-flashmax";
+import {
+  AI_FIELD_JOB_TYPE,
+  isAiFieldOrderEditsField,
+  VIN_SCAN_PHOTOS_JOB_TYPE,
+  type AiFieldJobField,
+  type OrderTaskJobResult,
+} from "@/lib/admin-bg-jobs-order-tasks";
 import type { BgJobView } from "@/lib/admin-bg-jobs-core";
 import { AdminBgJobsOrderLog } from "@/components/admin/AdminBgJobsOrderLog";
 import {
@@ -461,6 +495,7 @@ import {
   formatAdminAiFetchError,
   parseAdminAiResponse,
   readGeneratedAdminAiText,
+  type GeneratedAdminAiText,
 } from "@/lib/admin-ai-client-errors";
 import {
   generateAdminAiText,
@@ -948,6 +983,7 @@ export function OrderDetailWorkspace({
   sourcesComparisonCommentDraft,
   onSourcesComparisonCommentChange,
   onOrderEditsPatch,
+  flushOrderEdits,
   dashboardSlot,
   mobileHeaderExtra,
   portfolioPortalDomId,
@@ -968,6 +1004,8 @@ export function OrderDetailWorkspace({
   onSourcesComparisonCommentChange: (value: string) => void;
   /** VIN un citi meta lauki no AI importa. */
   onOrderEditsPatch?: (patch: { vin?: string }) => void;
+  /** 02.12: saglabā `orderEdits` tūlīt (pirms fona AI darba, kas raksta negadījumu / nobraukuma / salīdzinājuma lauku). */
+  flushOrderEdits?: () => Promise<boolean>;
   /** 0. solis — maksājums, transports, klients, pielikumi, komentārs (vecāka 2×2 režģis). */
   dashboardSlot?: ReactNode;
   /** Telefonā galvenes otrā rinda (rezultāta krāsa, produkts, summa) - makets 06.11. */
@@ -1157,6 +1195,13 @@ export function OrderDetailWorkspace({
   const [flashReviewHandled, setFlashReviewHandled] = useState<Record<string, "accepted" | "rejected">>({});
   const [flashReviewStale, setFlashReviewStale] = useState<Set<string>>(() => new Set());
   const flashReviewJobsRef = useRef<Map<string, FlashMaxRunJob>>(new Map());
+  /** FlashMax fonā (soļu ķēde serverī): ķēdes darba id, ko šī lapa seko. */
+  const [flashMaxChainId, setFlashMaxChainId] = useState<string | null>(null);
+  /** Cik ķēdes soļu jau redzēti pabeigti (pēc katra jauna - ielādē servera melnrakstu). `-1` - vēl nav redzēts. */
+  const flashMaxChainSeenRef = useRef(-1);
+  /** `true` - ķēdi sāka šī lapa (beigās: kopsavilkuma solis, faktu pārbaude, pārbaudes panelis). */
+  const flashMaxChainLiveRef = useRef(false);
+  const flashMaxChainFinalRef = useRef<string | null>(null);
   const adifyAutofillAttemptedRef = useRef(false);
   const portfolioDragDepth = useRef(0);
   const hydrationSnapshotRef = useRef("");
@@ -1182,7 +1227,17 @@ export function OrderDetailWorkspace({
   const lastForcedFlushAtRef = useRef(0);
   /** Apvienošanas laikā paralēls PATCH ar to pašu expectedRevision nav atļauts. */
   const mergeInFlightRef = useRef(false);
-  const autoMergeAfterConflictRef = useRef<(ctx: string) => Promise<boolean>>(async () => false);
+  /** Fona darbu gaidīšana beidzas, kad pasūtījums aizvērts (darbs turpinās serverī). */
+  const workspaceMountedRef = useRef(true);
+  useEffect(() => {
+    workspaceMountedRef.current = true;
+    return () => {
+      workspaceMountedRef.current = false;
+    };
+  }, []);
+  const autoMergeAfterConflictRef = useRef<(ctx: string, opts?: { serverWinsBlocks?: string[] }) => Promise<boolean>>(
+    async () => false,
+  );
   /** EN/DE/RU PDF: keš pēc pēdējā tulkojuma, lai nesauktu AI atkārtoti, ja LV teksts nav mainījies. */
   const reportTranslationCacheRef = useRef<ClientReportTranslationCache>({});
   const pdfBusyRef = useRef(false);
@@ -1321,6 +1376,24 @@ export function OrderDetailWorkspace({
   };
   const pdfVisibilityRef = useRef(pdfVisibility);
   pdfVisibilityRef.current = pdfVisibility;
+  /** Lauku / rindu PDF slēdži (`pdfVisibility.fields`, 02.12). */
+  const setPdfFieldToggleCb = useCallback(
+    (key: string, on: boolean) => {
+      const fields = setPdfFieldToggle(pdfVisibilityRef.current.fields, key, on);
+      pdfVisibilityRef.current = { ...pdfVisibilityRef.current, fields };
+      onPdfVisibilityChange({ fields });
+    },
+    [onPdfVisibilityChange],
+  );
+  /** API / PDF ielasītu vērtību labojumi (`pdfVisibility.values`, 02.12); `null` - atjaunot oriģinālu. */
+  const setPdfFieldValueCb = useCallback(
+    (key: string, value: string | null, original: string) => {
+      const values = setPdfFieldValue(pdfVisibilityRef.current.values, key, value, original);
+      pdfVisibilityRef.current = { ...pdfVisibilityRef.current, values };
+      onPdfVisibilityChange({ values });
+    },
+    [onPdfVisibilityChange],
+  );
   const [pdfBannerInclude, setPdfBannerInclude] = useState<ProvinBannerPdfInclude>({});
   const pdfBannerIncludeRef = useRef(pdfBannerInclude);
   pdfBannerIncludeRef.current = pdfBannerInclude;
@@ -1348,6 +1421,11 @@ export function OrderDetailWorkspace({
   const blocksDisplaySafe = useMemo(
     () => mergeSourceBlocksWithDefaults(ws.sourceBlocks as unknown),
     [ws.sourceBlocks],
+  );
+  /** Klienta PDF bloki: izslēgtie lauki tukši, izslēgtās rindas izņemtas. Admin skats paliek `blocksDisplaySafe`. */
+  const blocksForPdf = useMemo(
+    () => applyPdfFieldToggles(blocksDisplaySafe, pdfVisibility.fields, pdfVisibility.values),
+    [blocksDisplaySafe, pdfVisibility.fields, pdfVisibility.values],
   );
   /** Pretrunas starp avotiem (josla pie «Ģenerēt PDF», brīdinājums sūtīšanas dialogā). Rakstīšanu nebremzē. */
   const dSourceBlocks = useDeferredValue(ws.sourceBlocks);
@@ -1790,7 +1868,7 @@ export function OrderDetailWorkspace({
    * 25.11: 409 (cita cilne/pārlūks/servera rakstītājs saglabāja jaunāku) - ielādē servera versiju un apvieno
    * trīspusēji pret to, ko šī cilne pēdējo reizi redzēja: šeit mainītie lauki paliek, pārējie - no servera.
    */
-  autoMergeAfterConflictRef.current = async (ctx: string): Promise<boolean> => {
+  autoMergeAfterConflictRef.current = async (ctx: string, opts?: { serverWinsBlocks?: string[] }): Promise<boolean> => {
     if (!orderDraftPersistenceEnabled) return false;
     if (mergeInFlightRef.current || saveInFlightRef.current) return false;
     const mergeStartedAt = Date.now();
@@ -1801,7 +1879,9 @@ export function OrderDetailWorkspace({
       const serverBody = fresh.workspace ? workspacePersistFromDraftWorkspace(fresh.workspace) : null;
       syncWsPersistRefFromState();
       const local = normalizeOrderWorkspacePersistBody(workspaceToPersistBody(wsPersistRef.current));
-      const { body: merged, fieldMergedBlocks } = mergeStaleLocalWithServer(local, serverBody, serverBaseBodyRef.current);
+      const { body: mergedRaw, fieldMergedBlocks } = mergeStaleLocalWithServer(local, serverBody, serverBaseBodyRef.current);
+      // Fona darba bloki - servera versija (sk. `preferServerBlocks`).
+      const merged = preferServerBlocks(mergedRaw, serverBody, opts?.serverWinsBlocks ?? []);
       const nextWs = applyPersistBodyToWs(merged, { trackDeletes: false });
       suppressEditTrackRef.current = true;
       wsStateRef.current = nextWs;
@@ -1842,12 +1922,15 @@ export function OrderDetailWorkspace({
       setWorkspaceSaveServerOk(true);
       setWorkspaceAutosaveStatus("saved");
       if (lastLocalEditAtRef.current <= mergeStartedAt) unsavedSinceRef.current = null;
-      // Avota «Pārskenēt» ielāde nav konflikts - bloks pats rāda «atjaunots HH:MM».
-      if (ctx !== "vin_scan_block_refresh") setConflictNotice(
-        fieldMergedBlocks.length
-          ? `Apvienots ar servera izmaiņām: ${fieldMergedBlocks.map((k) => SOURCE_BLOCK_LABELS[k] ?? k).join(", ")}`
-          : "Pasūtījums bija mainīts citā pārlūkā - izmaiņas apvienotas, nekas nav pazaudēts.",
-      );
+      // Fona darba ieraksts (paziņojums stūrī jau to pateica) un avota «Pārskenēt» ielāde (bloks pats rāda
+      // «atjaunots HH:MM») nav konflikts - brīdinājumu par «citu pārlūku» nerāda.
+      if (!ctx.startsWith("bg_job") && ctx !== "vin_scan_block_refresh") {
+        setConflictNotice(
+          fieldMergedBlocks.length
+            ? `Apvienots ar servera izmaiņām: ${fieldMergedBlocks.map((k) => SOURCE_BLOCK_LABELS[k] ?? k).join(", ")}`
+            : "Pasūtījums bija mainīts citā pārlūkā - izmaiņas apvienotas, nekas nav pazaudēts.",
+        );
+      }
       sendWorkspaceClientEvent({
         sessionId: payload.sessionId,
         event: "conflict_auto_merged",
@@ -1863,6 +1946,30 @@ export function OrderDetailWorkspace({
       mergeInFlightRef.current = false;
     }
   };
+
+  /**
+   * 02.12: fona darbs (OneAuto/ASV/Speckr ielāde) ierakstīja šī pasūtījuma melnrakstā - ielādē servera versiju
+   * un apvieno trīspusēji (šīs cilnes nesaglabātie labojumi paliek). Ja tieši saglabā - mēģina vēlreiz.
+   */
+  useEffect(() => {
+    const sid = payload.sessionId;
+    const timers: number[] = [];
+    const run = (attempt: number, blocks: string[]) => {
+      if (!workspaceHydratedOnceRef.current) return;
+      void autoMergeAfterConflictRef.current(`bg_job:${attempt}`, { serverWinsBlocks: blocks }).then((ok) => {
+        if (!ok && attempt < 4) timers.push(window.setTimeout(() => run(attempt + 1, blocks), 1_500 * attempt));
+      });
+    };
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<OrderDraftServerUpdatedDetail>).detail;
+      if (detail?.sessionId === sid) run(1, detail.blocks ?? []);
+    };
+    window.addEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
+    return () => {
+      window.removeEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
+      for (const t of timers) window.clearTimeout(t);
+    };
+  }, [payload.sessionId]);
 
   /**
    * 03.12: avota «Pārskenēt» serverī atjaunoja reģistra bloku (mnt.ee u.c.) - ielādē servera versiju un apvieno
@@ -2151,13 +2258,98 @@ export function OrderDetailWorkspace({
     [updateWs],
   );
 
+  /**
+   * 02.12 (Nils): AI komentārs fonā serverī - viens lauks vienā darbā, rezultāts ierakstās melnrakstā arī tad,
+   * ja pasūtījums aizvērts. Pirms darba saglabā melnrakstu (serveris AI kontekstu ņem no tā).
+   * `"unavailable"` - vecais ceļš; `null` - pasūtījums aizvērts (darbs turpinās, paziņojums stūrī).
+   * `written` - serveris ierakstīja (atvērtā lapa to saņem apvienojot); citādi tekstu ieliek šī cilne.
+   */
+  const runAiFieldInBackground = useCallback(
+    async (
+      field: AiFieldJobField,
+      operatorNotes: string,
+      modelTier: string,
+      existingDraftPlain: string,
+      extra: Record<string, unknown> = {},
+    ): Promise<"unavailable" | null | (GeneratedAdminAiText & { written: boolean; tirgus?: OrderTaskJobResult["tirgus"] })> => {
+      if (!orderDraftPersistenceEnabled) return "unavailable";
+      const saved = await persistFullWorkspaceRef("ai_bg_job", { showFlash: false });
+      if (!saved) return "unavailable";
+      // `orderEdits` lauks: serveris salīdzina ar saglabāto - vispirms saglabā (neizdodas -> lapa ieliek pati).
+      if (isAiFieldOrderEditsField(field) && flushOrderEdits) await flushOrderEdits().catch(() => false);
+      const p = buildAiOrderPayload({ operatorNotes, existingDraftPlain });
+      let bg: Awaited<ReturnType<typeof runOrderTaskJob>>;
+      try {
+        bg = await runOrderTaskJob(
+          {
+            type: AI_FIELD_JOB_TYPE,
+            sessionId: payload.sessionId,
+            input: {
+              field,
+              existingDraftPlain,
+              operatorNotes,
+              modelTier,
+              vin: p.vin ?? "",
+              listingUrl: p.listingUrl ?? "",
+              customerName: p.customerName ?? "",
+              notes: p.notes ?? "",
+              internalComment: p.internalComment ?? "",
+              mileageComment: p.mileageComment ?? "",
+              sourcesComparisonComment: p.sourcesComparisonComment ?? "",
+              ...(p.hideTechnicalRiskCostBands ? { hideTechnicalRiskCostBands: true } : {}),
+              ...(p.checkoutLine ? { checkoutLine: p.checkoutLine } : {}),
+              ...(typeof p.amountTotalCents === "number" ? { amountTotalCents: p.amountTotalCents } : {}),
+              ...extra,
+            },
+          },
+          { isAlive: () => workspaceMountedRef.current },
+        );
+      } catch {
+        return "unavailable";
+      }
+      if (bg === "unavailable") return "unavailable";
+      const job = bg.job;
+      if (!job) return null;
+      if (job.status !== "done") return { ok: false, error: job.error || "AI: neizdevās ģenerēt", written: false };
+      const r = job.result ?? {};
+      const text = typeof r.text === "string" ? r.text.trim() : "";
+      if (!text) return { ok: false, error: "AI: tukša atbilde", written: false };
+      return {
+        ok: true,
+        text,
+        ...(r.technicalRiskMap ? { technicalRiskMap: r.technicalRiskMap as NonNullable<Extract<GeneratedAdminAiText, { ok: true }>["technicalRiskMap"]> } : {}),
+        ...(typeof r.lintWarning === "string" ? { lintWarning: r.lintWarning } : {}),
+        ...(Array.isArray(r.operatorFlags) ? { operatorFlags: r.operatorFlags.filter((f): f is string => typeof f === "string") } : {}),
+        written: r.draftUpdated === true,
+        ...(r.tirgus && typeof r.tirgus === "object" ? { tirgus: r.tirgus as OrderTaskJobResult["tirgus"] } : {}),
+      };
+    },
+    [buildAiOrderPayload, flushOrderEdits, orderDraftPersistenceEnabled, payload.sessionId, persistFullWorkspaceRef],
+  );
+
+  /** Sludinājuma analīzes AI lauki (foto, pārdevējs) fonā - tas pats viena lauka darbs. */
+  const runListingAiInBackground = useCallback<ListingAiBackgroundRunner>(
+    (field, operatorNotes, modelTier, existingDraftPlain, extra) =>
+      runAiFieldInBackground(field, operatorNotes, modelTier, existingDraftPlain, extra ?? {}),
+    [runAiFieldInBackground],
+  );
+
   const runAiTechnicalRiskAnalysis = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.technical_risks) => {
     if (!payload.aiAllowed || aiTechnicalRisksBusy) return;
     setAiTechnicalRisksBusy(true);
     setAiTechnicalRisksErr(null);
     try {
       const cur = wsPersistRef.current;
-      const generated = await generateAdminAiText(
+      const bg = await runAiFieldInBackground(
+        "technical_risks",
+        operatorNotes,
+        modelTier,
+        adminRichHtmlToPlainText(cur.tehniskoRiskuAnalize).trim(),
+      );
+      const generated =
+        bg !== "unavailable"
+          ? bg
+          : await generateAdminAiText(
         "/api/admin/ai/technical-risk-analysis",
         {
           ...buildAiOrderPayload({
@@ -2168,9 +2360,12 @@ export function OrderDetailWorkspace({
         },
         "AI: neizdevās ģenerēt tehnisko risku analīzi",
       );
+      if (!generated) return;
+      const writtenByServer = bg !== "unavailable" && bg !== null && bg.written;
       const applied = applyGeneratedAdminAiText(
         generated,
         (text) =>
+          writtenByServer ||
           updateWs({
             tehniskoRiskuAnalize: aiExpertSourceCommentToRichHtml(text),
             sourceBlocks: stampGeneratedAgainstOnBlocks(wsStateRef.current.sourceBlocks, payload.vin, "technical_risks"),
@@ -2195,7 +2390,7 @@ export function OrderDetailWorkspace({
     } finally {
       setAiTechnicalRisksBusy(false);
     }
-  }, [buildAiOrderPayload, aiTechnicalRisksBusy, payload.aiAllowed, runFactCheck, updateWs]);
+  }, [buildAiOrderPayload, aiTechnicalRisksBusy, payload.aiAllowed, runAiFieldInBackground, runFactCheck, updateWs]);
 
   const runAiInspectionRecommendations = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.inspection) => {
     if (!payload.aiAllowed || aiInspectionBusy) return;
@@ -2203,7 +2398,11 @@ export function OrderDetailWorkspace({
     setAiInspectionErr(null);
     try {
       const cur = wsPersistRef.current;
-      const generated = await generateAdminAiText(
+      const bg = await runAiFieldInBackground("inspection", operatorNotes, modelTier, adminRichHtmlToPlainText(cur.apskatesPlāns).trim());
+      const generated =
+        bg !== "unavailable"
+          ? bg
+          : await generateAdminAiText(
         "/api/admin/ai/inspection-recommendations",
         {
           ...buildAiOrderPayload({
@@ -2214,9 +2413,11 @@ export function OrderDetailWorkspace({
         },
         "AI: neizdevās ģenerēt",
       );
+      if (!generated) return;
+      const writtenByServer = bg !== "unavailable" && bg !== null && bg.written;
       const applied = applyGeneratedAdminAiText(
         generated,
-        (text) => updateWs({ apskatesPlāns: aiExpertSourceCommentToRichHtml(text) }),
+        (text) => writtenByServer || updateWs({ apskatesPlāns: aiExpertSourceCommentToRichHtml(text) }),
         setAiInspectionErr,
       );
       if (applied && generated.text) void runFactCheck("inspection", generated.text);
@@ -2225,7 +2426,7 @@ export function OrderDetailWorkspace({
     } finally {
       setAiInspectionBusy(false);
     }
-  }, [buildAiOrderPayload, aiInspectionBusy, payload.aiAllowed, runFactCheck, updateWs]);
+  }, [buildAiOrderPayload, aiInspectionBusy, payload.aiAllowed, runAiFieldInBackground, runFactCheck, updateWs]);
 
   const runAiSummaryAnalysis = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.summary) => {
     if (!payload.aiAllowed || aiSummaryBusy) return;
@@ -2233,7 +2434,11 @@ export function OrderDetailWorkspace({
     setAiSummaryErr(null);
     try {
       const cur = wsPersistRef.current;
-      const generated = await generateAdminAiText(
+      const bg = await runAiFieldInBackground("summary", operatorNotes, modelTier, adminRichHtmlToPlainText(cur.iriss).trim());
+      const generated =
+        bg !== "unavailable"
+          ? bg
+          : await generateAdminAiText(
         "/api/admin/ai/summary-analysis",
         {
           ...buildAiOrderPayload({
@@ -2244,9 +2449,12 @@ export function OrderDetailWorkspace({
         },
         "AI: neizdevās sagatavot atbildi",
       );
+      if (!generated) return;
+      const writtenByServer = bg !== "unavailable" && bg !== null && bg.written;
       const applied = applyGeneratedAdminAiText(
         generated,
         (text) =>
+          writtenByServer ||
           updateWs({
             iriss: aiExpertSourceCommentToRichHtml(text),
             sourceBlocks: stampGeneratedAgainstOnBlocks(wsStateRef.current.sourceBlocks, payload.vin, "summary"),
@@ -2259,36 +2467,40 @@ export function OrderDetailWorkspace({
     } finally {
       setAiSummaryBusy(false);
     }
-  }, [buildAiOrderPayload, aiSummaryBusy, payload.aiAllowed, payload.vin, runFactCheck, updateWs]);
+  }, [buildAiOrderPayload, aiSummaryBusy, payload.aiAllowed, payload.vin, runAiFieldInBackground, runFactCheck, updateWs]);
 
   const runAiIncidentsSummary = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.incidents) => {
     if (!payload.aiAllowed || aiIncidentsSummaryBusy) return;
     setAiIncidentsSummaryBusy(true);
     setAiIncidentsSummaryErr(null);
     try {
-      const res = await fetch("/api/admin/ai/incidents-summary", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...buildAiOrderPayload({
-            operatorNotes,
-            existingDraftPlain: adminRichHtmlToPlainText(internalCommentDraft).trim(),
+      const existingPlain = adminRichHtmlToPlainText(internalCommentDraft).trim();
+      // 02.12: fonā serverī (serveris ieraksta `orderEdits` ar etag; lapa to saņem pa laukiem). Nav pieejams -> vecais ceļš.
+      const bg = await runAiFieldInBackground("incidents", operatorNotes, modelTier, existingPlain);
+      if (bg === null) return;
+      let generated: GeneratedAdminAiText;
+      if (bg !== "unavailable") {
+        generated = bg;
+      } else {
+        const res = await fetch("/api/admin/ai/incidents-summary", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...buildAiOrderPayload({ operatorNotes, existingDraftPlain: existingPlain }),
+            modelTier,
           }),
-          modelTier,
-        }),
-      });
-      const { data, parseFailed } = await parseAdminAiResponse(res);
-      const generated = readGeneratedAdminAiText(
-        res,
-        data,
-        parseFailed,
-        "AI: neizdevās sagatavot atbildi",
-      );
+        });
+        const { data, parseFailed } = await parseAdminAiResponse(res);
+        generated = readGeneratedAdminAiText(res, data, parseFailed, "AI: neizdevās sagatavot atbildi");
+      }
+      const writtenByServer = bg !== "unavailable" && bg.written;
       if (
         !applyGeneratedAdminAiText(
           generated,
-          (text) => onInternalCommentChange(aiExpertSourceCommentToRichHtml(text)),
+          (text) => {
+            if (!writtenByServer) onInternalCommentChange(aiExpertSourceCommentToRichHtml(text));
+          },
           setAiIncidentsSummaryErr,
         )
       ) {
@@ -2306,6 +2518,7 @@ export function OrderDetailWorkspace({
     internalCommentDraft,
     onInternalCommentChange,
     payload.aiAllowed,
+    runAiFieldInBackground,
     runFactCheck,
   ]);
 
@@ -2314,29 +2527,33 @@ export function OrderDetailWorkspace({
     setAiMileageCommentBusy(true);
     setAiMileageCommentErr(null);
     try {
-      const res = await fetch("/api/admin/ai/mileage-comment", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...buildAiOrderPayload({
-            operatorNotes,
-            existingDraftPlain: adminRichHtmlToPlainText(mileageCommentDraft).trim(),
+      const existingPlain = adminRichHtmlToPlainText(mileageCommentDraft).trim();
+      // 02.12: fonā serverī (serveris ieraksta `orderEdits` ar etag; lapa to saņem pa laukiem). Nav pieejams -> vecais ceļš.
+      const bg = await runAiFieldInBackground("mileage", operatorNotes, modelTier, existingPlain);
+      if (bg === null) return;
+      let generated: GeneratedAdminAiText;
+      if (bg !== "unavailable") {
+        generated = bg;
+      } else {
+        const res = await fetch("/api/admin/ai/mileage-comment", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...buildAiOrderPayload({ operatorNotes, existingDraftPlain: existingPlain }),
+            modelTier,
           }),
-          modelTier,
-        }),
-      });
-      const { data, parseFailed } = await parseAdminAiResponse(res);
-      const generated = readGeneratedAdminAiText(
-        res,
-        data,
-        parseFailed,
-        "AI: neizdevās sagatavot atbildi",
-      );
+        });
+        const { data, parseFailed } = await parseAdminAiResponse(res);
+        generated = readGeneratedAdminAiText(res, data, parseFailed, "AI: neizdevās sagatavot atbildi");
+      }
+      const writtenByServer = bg !== "unavailable" && bg.written;
       if (
         !applyGeneratedAdminAiText(
           generated,
-          (text) => onMileageCommentChange(aiExpertSourceCommentToRichHtml(text)),
+          (text) => {
+            if (!writtenByServer) onMileageCommentChange(aiExpertSourceCommentToRichHtml(text));
+          },
           setAiMileageCommentErr,
         )
       ) {
@@ -2354,6 +2571,7 @@ export function OrderDetailWorkspace({
     mileageCommentDraft,
     onMileageCommentChange,
     payload.aiAllowed,
+    runAiFieldInBackground,
     runFactCheck,
   ]);
 
@@ -2362,29 +2580,33 @@ export function OrderDetailWorkspace({
     setAiSourcesComparisonBusy(true);
     setAiSourcesComparisonErr(null);
     try {
-      const res = await fetch("/api/admin/ai/sources-comparison", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...buildAiOrderPayload({
-            operatorNotes,
-            existingDraftPlain: adminRichHtmlToPlainText(sourcesComparisonCommentDraft).trim(),
+      const existingPlain = adminRichHtmlToPlainText(sourcesComparisonCommentDraft).trim();
+      // 02.12: fonā serverī (serveris ieraksta `orderEdits` ar etag; lapa to saņem pa laukiem). Nav pieejams -> vecais ceļš.
+      const bg = await runAiFieldInBackground("sources_comparison", operatorNotes, modelTier, existingPlain);
+      if (bg === null) return;
+      let generated: GeneratedAdminAiText;
+      if (bg !== "unavailable") {
+        generated = bg;
+      } else {
+        const res = await fetch("/api/admin/ai/sources-comparison", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...buildAiOrderPayload({ operatorNotes, existingDraftPlain: existingPlain }),
+            modelTier,
           }),
-          modelTier,
-        }),
-      });
-      const { data, parseFailed } = await parseAdminAiResponse(res);
-      const generated = readGeneratedAdminAiText(
-        res,
-        data,
-        parseFailed,
-        "AI: neizdevās sagatavot avotu salīdzinājumu",
-      );
+        });
+        const { data, parseFailed } = await parseAdminAiResponse(res);
+        generated = readGeneratedAdminAiText(res, data, parseFailed, "AI: neizdevās sagatavot avotu salīdzinājumu");
+      }
+      const writtenByServer = bg !== "unavailable" && bg.written;
       if (
         !applyGeneratedAdminAiText(
           generated,
-          (text) => onSourcesComparisonCommentChange(aiExpertSourceCommentToRichHtml(text)),
+          (text) => {
+            if (!writtenByServer) onSourcesComparisonCommentChange(aiExpertSourceCommentToRichHtml(text));
+          },
           setAiSourcesComparisonErr,
         )
       ) {
@@ -2401,6 +2623,7 @@ export function OrderDetailWorkspace({
     aiSourcesComparisonBusy,
     onSourcesComparisonCommentChange,
     payload.aiAllowed,
+    runAiFieldInBackground,
     runFactCheck,
     sourcesComparisonCommentDraft,
   ]);
@@ -2408,6 +2631,17 @@ export function OrderDetailWorkspace({
   const updateSourceBlock = useCallback(
     (key: SourceBlockKey, block: WorkspaceSourceBlocks[SourceBlockKey]) => {
       workspaceDirtyRef.current = true;
+      // Labota rinda saglabā savu PDF slēdzi (rindas paraksts mainās līdz ar saturu).
+      const migratedPdfFields = migratePdfRowTogglesOnEdit(
+        pdfVisibilityRef.current.fields,
+        key,
+        wsStateRef.current.sourceBlocks?.[key],
+        block,
+      );
+      if (migratedPdfFields) {
+        pdfVisibilityRef.current = { ...pdfVisibilityRef.current, fields: migratedPdfFields };
+        onPdfVisibilityChange({ fields: migratedPdfFields });
+      }
       setWs((prev) => {
         const nextBlock =
           key === "cc_vin"
@@ -2439,7 +2673,7 @@ export function OrderDetailWorkspace({
       });
       commitWorkspaceLocalNow({ force: true });
     },
-    [applyPersistBodyToWs, commitWorkspaceLocalNow],
+    [applyPersistBodyToWs, commitWorkspaceLocalNow, onPdfVisibilityChange],
   );
 
   const applyCopilotPatchedBlocks = useCallback(
@@ -2875,6 +3109,27 @@ export function OrderDetailWorkspace({
       setAiTirgusMarketErr(null);
       try {
         const cur = wsPersistRef.current;
+        const existingPlain = adminRichHtmlToPlainText(cur.sourceBlocks.tirgus.comments).trim();
+        // 02.12: fonā serverī (ieraksta tirgus bloku, ja komentārs pa to laiku nav mainīts). Nav pieejams -> vecais ceļš.
+        const bg = await runAiFieldInBackground("tirgus", operatorNotes, modelTier, existingPlain);
+        if (bg === null) return;
+        if (bg !== "unavailable") {
+          if (!bg.ok) {
+            setAiTirgusMarketErr(bg.error);
+            return;
+          }
+          if (!bg.written) {
+            const prevT = wsStateRef.current.sourceBlocks.tirgus;
+            updateSourceBlock("tirgus", {
+              ...prevT,
+              listedForSale: bg.tirgus?.listedForSale || prevT.listedForSale,
+              listingCreated: bg.tirgus?.listingCreated || prevT.listingCreated,
+              priceDrop: bg.tirgus?.priceDrop || prevT.priceDrop,
+              comments: aiExpertSourceCommentToRichHtml(bg.text),
+            });
+          }
+          return;
+        }
         const res = await fetch("/api/admin/ai/tirgus-market", {
           method: "POST",
           credentials: "include",
@@ -2882,7 +3137,7 @@ export function OrderDetailWorkspace({
           body: JSON.stringify({
             ...buildAiOrderPayload({
               operatorNotes,
-              existingDraftPlain: adminRichHtmlToPlainText(cur.sourceBlocks.tirgus.comments).trim(),
+              existingDraftPlain: existingPlain,
             }),
             modelTier,
           }),
@@ -2928,7 +3183,7 @@ export function OrderDetailWorkspace({
         setAiTirgusMarketBusy(false);
       }
     },
-    [buildAiOrderPayload, aiTirgusMarketBusy, payload.aiAllowed, updateSourceBlock],
+    [buildAiOrderPayload, aiTirgusMarketBusy, payload.aiAllowed, runAiFieldInBackground, updateSourceBlock],
   );
 
   const runAiSourceComment = useCallback(
@@ -2959,25 +3214,38 @@ export function OrderDetailWorkspace({
           citiAvotiSectionIndex,
           targetField,
         );
-        const generated = await generateAdminAiText(
-          "/api/admin/ai/source-comment",
-          {
-            ...buildAiOrderPayload({
-              operatorNotes,
-              existingDraftPlain: adminRichHtmlToPlainText(existingComments).trim(),
-            }),
-            blockKey,
-            targetField,
-            ...(citiAvotiSectionIndex != null ? { citiAvotiSectionIndex } : {}),
-            modelTier,
-          },
-          "AI: neizdevās ģenerēt komentāru",
-        );
+        const existingPlain = adminRichHtmlToPlainText(existingComments).trim();
+        // 02.12: fonā serverī (viens avots / lauks - viens darbs). Nav pieejams -> vecais ceļš.
+        const bg = await runAiFieldInBackground("source_comment", operatorNotes, modelTier, existingPlain, {
+          blockKey,
+          targetField,
+          ...(citiAvotiSectionIndex != null ? { citiAvotiSectionIndex } : {}),
+        });
+        if (bg === null) return;
+        const writtenByServer = bg !== "unavailable" && bg.written;
+        const generated =
+          bg !== "unavailable"
+            ? bg
+            : await generateAdminAiText(
+                "/api/admin/ai/source-comment",
+                {
+                  ...buildAiOrderPayload({
+                    operatorNotes,
+                    existingDraftPlain: existingPlain,
+                  }),
+                  blockKey,
+                  targetField,
+                  ...(citiAvotiSectionIndex != null ? { citiAvotiSectionIndex } : {}),
+                  modelTier,
+                },
+                "AI: neizdevās ģenerēt komentāru",
+              );
         let applied = false;
         flushSync(() => {
           applied = applyGeneratedAdminAiText(
             generated,
             (text) => {
+              if (writtenByServer) return;
               const html = aiExpertSourceCommentToRichHtml(text);
               const prevBlock = wsStateRef.current.sourceBlocks[blockKey];
               const nextBlock = stampDealerCommentBlock(
@@ -2999,7 +3267,7 @@ export function OrderDetailWorkspace({
         if (generated.text) {
           void runFactCheck(busyKey, generated.text);
         }
-        if (orderDraftPersistenceEnabled) {
+        if (orderDraftPersistenceEnabled && !writtenByServer) {
           await persistFullWorkspaceRef("source-comment", { showFlash: false });
         }
       } catch {
@@ -3011,7 +3279,7 @@ export function OrderDetailWorkspace({
         setAiSourceCommentBusy(cleared);
       }
     },
-    [buildAiOrderPayload, orderDraftPersistenceEnabled, payload.aiAllowed, payload.vin, persistFullWorkspaceRef, runFactCheck, updateSourceBlock],
+    [buildAiOrderPayload, orderDraftPersistenceEnabled, payload.aiAllowed, payload.vin, persistFullWorkspaceRef, runAiFieldInBackground, runFactCheck, updateSourceBlock],
   );
 
   /** FLASH MAX lauka pašreizējais teksts (vienkāršs teksts). */
@@ -3038,6 +3306,9 @@ export function OrderDetailWorkspace({
     if (job.id === "summary") return adminRichHtmlToPlainText(cur.iriss).trim();
     return "";
   }, []);
+
+  const flashMaxJobPlainRef = useRef(flashMaxJobPlain);
+  flashMaxJobPlainRef.current = flashMaxJobPlain;
 
   /** Noslēguma pārbaudes pieņemtais labojums -> FLASH MAX lauks (bez jaunas ģenerēšanas zīmes). */
   const writeFlashMaxJobHtml = useCallback(
@@ -3133,6 +3404,191 @@ export function OrderDetailWorkspace({
     reviewPending: flashReviewPending,
   });
 
+  /**
+   * 02.12 (Nils): FlashMax fonā - soļu ķēde serverī (katrs solis = AI lauka fona darbs, savs 300 s logs). Darbs
+   * turpinās arī, ja pasūtījums aizvērts; paziņojums stūrī rāda «FlashMax: 4/12 …». Šī lapa seko ķēdei.
+   */
+  const applyFlashMaxChainJob = useCallback(
+    (job: BgJobView) => {
+      const p = flashMaxProgress(job);
+      if (!p) return;
+      const finished = flashMaxFinishedSteps(p);
+      if (flashMaxChainSeenRef.current < 0) flashMaxChainSeenRef.current = finished;
+      else if (finished > flashMaxChainSeenRef.current) {
+        flashMaxChainSeenRef.current = finished;
+        // Serveris ierakstīja soļa tekstu - ielādē un apvieno (admina nesaglabātie labojumi paliek).
+        notifyOrderDraftServerUpdated(payload.sessionId, `${job.id}:${finished}`);
+      }
+      if (isBgJobActive(job.status)) {
+        setFlashMaxBusy(true);
+        setFlashMaxPhase(flashMaxChainPhase(p));
+        return;
+      }
+      const finalKey = `${job.id}:${job.status}:${job.finishedAt ?? ""}`;
+      if (flashMaxChainFinalRef.current === finalKey) return;
+      flashMaxChainFinalRef.current = finalKey;
+      const live = flashMaxChainLiveRef.current;
+      flashMaxChainLiveRef.current = false;
+      setFlashMaxBusy(false);
+      setFlashMaxPhase(null);
+      const results = flashMaxChainResults(p);
+      setFlashMaxResults(results);
+      const jobs = new Map<string, FlashMaxRunJob>();
+      for (const st of p.steps) {
+        const run = flashMaxRunJobForRunId(st.runId, st.label);
+        if (run) jobs.set(st.runId, run);
+      }
+      let reviewNotice = "";
+      if (p.review) {
+        const state: FlashMaxReviewState =
+          p.review.status === "done"
+            ? { status: "done", findings: p.review.findings, fieldLabels: p.review.fieldLabels }
+            : { status: "error", error: p.review.error };
+        flashReviewJobsRef.current = jobs;
+        setFlashReviewHandled({});
+        setFlashReviewStale(new Set());
+        setFlashReview(state);
+        if (live && state.status === "done" && state.findings.length > 0) setFlashReviewOpen(true);
+        reviewNotice = ` ${formatFlashMaxReviewNotice(state)}`;
+      }
+      setFlashMaxNotice(`${formatFlashMaxNotice(results)}${reviewNotice}`);
+      if (job.status === "error") setFlashMaxErr(job.error || "FlashMax: apstājās");
+      else if (job.status === "cancelled") setFlashMaxErr("FlashMax: atcelts");
+      else setFlashMaxErr(null);
+      if (!live || !results.some((r) => r.status === "ok")) return;
+      setWizardStep(WIZARD_SUMMARY_STEP);
+      // Faktu pārbaude ģenerētajiem laukiem (kā līdz šim) - pēc servera teksta apvienošanas lapā.
+      window.setTimeout(() => {
+        for (const r of results) {
+          if (r.status !== "ok") continue;
+          const run = jobs.get(r.id);
+          if (!run) continue;
+          const factField =
+            run.kind === "source"
+              ? sourceCommentAiBusyKey(run.blockKey, run.targetField, run.citiAvotiSectionIndex)
+              : run.kind === "summary"
+                ? run.id
+                : null;
+          const text = flashMaxJobPlainRef.current(run);
+          if (factField && text) void runFactCheck(factField, text);
+        }
+      }, 4_000);
+    },
+    [payload.sessionId, runFactCheck],
+  );
+
+  /** Seko ķēdei, kamēr tā aktīva (aptauja); beigās - rezultāti un pārbaudes ieteikumi pasūtījumā. */
+  useEffect(() => {
+    if (!flashMaxChainId) return;
+    let alive = true;
+    let timer: number | null = null;
+    const ref = { sessionId: payload.sessionId, id: flashMaxChainId };
+    let inflight = false;
+    let again = false;
+    const tick = async (): Promise<void> => {
+      if (inflight) {
+        again = true;
+        return;
+      }
+      inflight = true;
+      const r = await fetchBgJobs([ref]).finally(() => {
+        inflight = false;
+      });
+      if (!alive) return;
+      if (again) {
+        again = false;
+        return tick();
+      }
+      const job = r?.jobs.find((j) => j.id === ref.id);
+      if (job) applyFlashMaxChainJob(job);
+      if (r && !job) {
+        setFlashMaxBusy(false);
+        setFlashMaxPhase(null);
+        return;
+      }
+      if (!job || isBgJobActive(job.status)) timer = window.setTimeout(() => void tick(), 3_000);
+    };
+    // «Turpināt no šī soļa» / «Atcelt» paziņojumā -> seko atkal.
+    const onChanged = () => {
+      if (timer) window.clearTimeout(timer);
+      timer = null;
+      void tick();
+    };
+    window.addEventListener(BG_JOBS_CHANGED_EVENT, onChanged);
+    void tick();
+    return () => {
+      alive = false;
+      window.removeEventListener(BG_JOBS_CHANGED_EVENT, onChanged);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [applyFlashMaxChainJob, flashMaxChainId, payload.sessionId]);
+
+  /** Atverot pasūtījumu: aktīva (vai neaizvērta) FlashMax ķēde -> seko tai un rāda paziņojumu stūrī. */
+  useEffect(() => {
+    if (!orderDraftPersistenceEnabled || !payload.sessionId) return;
+    let alive = true;
+    void (async () => {
+      const jobs = await fetchOrderBgJobs(payload.sessionId);
+      if (!alive || !jobs) return;
+      const chain = jobs.find((j) => j.type === FLASHMAX_CHAIN_JOB_TYPE && !j.dismissedAt);
+      if (!chain) return;
+      const recent = isBgJobActive(chain.status) || Date.now() - Date.parse(chain.finishedAt ?? chain.updatedAt) < 24 * 3_600_000;
+      if (!recent) return;
+      trackBgJob({ sessionId: chain.sessionId, id: chain.id });
+      setFlashMaxChainId((cur) => cur ?? chain.id);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [orderDraftPersistenceEnabled, payload.sessionId]);
+
+  /** `true` - FlashMax sākts fonā (ķēde); `false` - fona darbi nav pieejami, izmanto veco ceļu. */
+  const startFlashMaxChain = useCallback(
+    async (runs: FlashMaxRunJob[], selection: FlashMaxSelection): Promise<boolean> => {
+      if (!orderDraftPersistenceEnabled || !payload.sessionId) return false;
+      const steps = buildFlashMaxChainSteps(runs, selection);
+      if (steps.length === 0) return false;
+      setFlashMaxPhase("Saglabā pasūtījumu…");
+      // Serveris AI kontekstu un esošos tekstus ņem no saglabātā melnraksta.
+      const saved = await persistFullWorkspaceRef("flash-max", { showFlash: false });
+      if (!saved) return false;
+      if (flushOrderEdits) await flushOrderEdits().catch(() => false);
+      const p = buildAiOrderPayload();
+      let started: Awaited<ReturnType<typeof startOrderTaskJob>>;
+      try {
+        started = await startOrderTaskJob({
+          type: FLASHMAX_CHAIN_JOB_TYPE,
+          sessionId: payload.sessionId,
+          label: `FlashMax · ${p.vin || payload.sessionId}`,
+          input: {
+            steps,
+            operatorNotes: selection.operatorNotes?.trim() ?? "",
+            ctx: {
+              vin: p.vin ?? "",
+              listingUrl: p.listingUrl ?? "",
+              customerName: p.customerName ?? "",
+              notes: p.notes ?? "",
+              ...(p.checkoutLine ? { checkoutLine: p.checkoutLine } : {}),
+              ...(typeof p.amountTotalCents === "number" ? { amountTotalCents: p.amountTotalCents } : {}),
+            },
+          },
+        });
+      } catch {
+        return false;
+      }
+      if (!started) return false;
+      flashMaxChainSeenRef.current = started.existing ? -1 : 0;
+      flashMaxChainLiveRef.current = true;
+      flashMaxChainFinalRef.current = null;
+      setFlashReview({ status: "idle" });
+      setFlashReviewOpen(false);
+      setFlashMaxChainId(started.job.id);
+      applyFlashMaxChainJob(started.job);
+      return true;
+    },
+    [applyFlashMaxChainJob, buildAiOrderPayload, flushOrderEdits, orderDraftPersistenceEnabled, payload.sessionId, persistFullWorkspaceRef],
+  );
+
   const runFlashMax = useCallback(async (selection: FlashMaxSelection) => {
     if (!payload.aiAllowed || flashMaxBusy || !workspaceHydrated) return;
     const picked = flashMaxSelectedJobs(selection);
@@ -3146,6 +3602,8 @@ export function OrderDetailWorkspace({
     const okJobs: FlashMaxRunJob[] = [];
     const runs = expandFlashMaxRunJobs(picked, wsPersistRef.current.sourceBlocks, selection.selectedIds);
     const total = runs.length;
+    // Fona ķēde serverī; nav pieejama -> vecais ceļš (lapā, solis pēc soļa).
+    if (await startFlashMaxChain(runs, selection)) return;
     try {
       for (const [i, job] of runs.entries()) {
         const cur = wsPersistRef.current;
@@ -3373,6 +3831,7 @@ export function OrderDetailWorkspace({
     persistFullWorkspaceRef,
     runFactCheck,
     runFlashMaxFinalReview,
+    startFlashMaxChain,
     updateSourceBlock,
     updateWs,
     workspaceHydrated,
@@ -4496,22 +4955,22 @@ export function OrderDetailWorkspace({
   const pdfSummaryTiles = useMemo(() => {
     try {
       return buildPdfReportSummaryTiles({
-        csddForm: blocksDisplaySafe.csdd,
-        autoRecordsBlock: blocksDisplaySafe.auto_records,
-        oneautoBlock: blocksDisplaySafe.oneauto,
-        ccVinBlock: blocksDisplaySafe.cc_vin,
-        asvBlock: blocksDisplaySafe.asv,
-        manualVendorBlocks: toPdfManualVendorBlocks(blocksDisplaySafe),
-        manualLtabBlock: toPdfLtabManualBlock(blocksDisplaySafe.ltab, { csdd: blocksDisplaySafe.csdd }),
-        citiAvoti: blocksDisplaySafe.citi_avoti,
-        tirgusForm: blocksDisplaySafe.tirgus,
+        csddForm: blocksForPdf.csdd,
+        autoRecordsBlock: blocksForPdf.auto_records,
+        oneautoBlock: blocksForPdf.oneauto,
+        ccVinBlock: blocksForPdf.cc_vin,
+        asvBlock: blocksForPdf.asv,
+        manualVendorBlocks: toPdfManualVendorBlocks(blocksForPdf),
+        manualLtabBlock: toPdfLtabManualBlock(blocksForPdf.ltab, { csdd: blocksForPdf.csdd }),
+        citiAvoti: blocksForPdf.citi_avoti,
+        tirgusForm: blocksForPdf.tirgus,
         listingUrl: payload.listingUrl ?? null,
         odometerAnomalyOverrides,
       });
     } catch {
       return [];
     }
-  }, [blocksDisplaySafe, payload.listingUrl, odometerAnomalyOverrides]);
+  }, [blocksForPdf, payload.listingUrl, odometerAnomalyOverrides]);
 
   const unifiedMileageDisplayRows = useMemo(() => {
     try {
@@ -4916,7 +5375,7 @@ export function OrderDetailWorkspace({
       opts?.lang === "en" ? "en-GB" : opts?.lang === "de" ? "de-DE" : opts?.lang === "ru" ? "ru-RU" : "lv-LV",
       { dateStyle: "long", timeStyle: "short" },
     );
-    const flatSources = blocksToLegacyFlatFields(blocksDisplaySafe);
+    const flatSources = blocksToLegacyFlatFields(blocksForPdf);
     const listingBlocks = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks);
     const coverPhotoId = listingBlocks.listing_analysis.coverPhoto?.id ?? "";
     const galleryPhotoIds = (listingBlocks.listing_analysis.photos ?? [])
@@ -4991,8 +5450,10 @@ export function OrderDetailWorkspace({
       }
     }
     const autoRecordsForPdf = {
-      ...blocksDisplaySafe.auto_records,
-      ...(lvServiceWorks ? { serviceWorks: lvServiceWorks } : {}),
+      ...blocksForPdf.auto_records,
+      ...(lvServiceWorks
+        ? { serviceWorks: filterPdfRows(pdfVisibilityRef.current.fields, PDF_FIELD_ROWS.arWorks, lvServiceWorks) ?? [] }
+        : {}),
       photos: resolvedAutoRecordsPhotoIds
         .filter((id) => autoRecordsPhotoDataUrls.has(id))
         .map((id) => ({ id })),
@@ -5029,7 +5490,7 @@ export function OrderDetailWorkspace({
       }
     }
     const ccVinForPdf = {
-      ...blocksDisplaySafe.cc_vin,
+      ...blocksForPdf.cc_vin,
       photos: resolvedCcVinPhotoIds.filter((id) => ccVinPhotoDataUrls.has(id)).map((id) => ({ id })),
       photoGroups: listingBlocks.cc_vin.photoGroups ?? [],
     };
@@ -5064,7 +5525,7 @@ export function OrderDetailWorkspace({
       }
     }
     const asvForPdf = {
-      ...blocksDisplaySafe.asv,
+      ...blocksForPdf.asv,
       photos: resolvedAsvPhotoIds.filter((id) => asvPhotoDataUrls.has(id)).map((id) => ({ id })),
       photoGroups: listingBlocks.asv.photoGroups ?? [],
     };
@@ -5128,8 +5589,8 @@ export function OrderDetailWorkspace({
     }
 
     let manualVendorBlocks = isolate
-      ? toPdfManualVendorBlocks(blocksDisplaySafe).filter((b) => extraVendorTitles.has(b.title))
-      : toPdfManualVendorBlocks(blocksDisplaySafe);
+      ? toPdfManualVendorBlocks(blocksForPdf).filter((b) => extraVendorTitles.has(b.title))
+      : toPdfManualVendorBlocks(blocksForPdf);
     const portfolioPdfs = isolate
       ? []
       : portfolio.filter((p) => p.mime === "application/pdf" || /\.pdf$/i.test(p.name));
@@ -5168,12 +5629,12 @@ export function OrderDetailWorkspace({
       ...(isolate
         ? { csdd: extraCsdd ? flatSources.csdd : "", ltab: "", tirgus: "", citi: "" }
         : {}),
-      csddForm: isolate && !extraCsdd ? undefined : blocksDisplaySafe.csdd,
-      tirgusForm: isolate && !extraListing ? undefined : blocksDisplaySafe.tirgus,
+      csddForm: isolate && !extraCsdd ? undefined : blocksForPdf.csdd,
+      tirgusForm: isolate && !extraListing ? undefined : blocksForPdf.tirgus,
       manualVendorBlocks,
-      carfaxBlock: isolate && !extraOn("carfax") ? null : toPdfCarfaxBlock(blocksDisplaySafe.carfax),
+      carfaxBlock: isolate && !extraOn("carfax") ? null : toPdfCarfaxBlock(blocksForPdf.carfax),
       manualLtabBlock:
-        isolate && !extraOn("ltab") ? null : toPdfLtabManualBlock(blocksDisplaySafe.ltab, { csdd: blocksDisplaySafe.csdd }),
+        isolate && !extraOn("ltab") ? null : toPdfLtabManualBlock(blocksForPdf.ltab, { csdd: blocksForPdf.csdd }),
       // Ar atlasītu dīlera galeriju augšupielāžu pielikums netiek drukāts otrreiz (tikai atlasītās bildes).
       autoRecordsBlock: asvOnly
         ? undefined
@@ -5181,10 +5642,10 @@ export function OrderDetailWorkspace({
           ? { ...autoRecordsForPdf, photos: [], photoGroups: [] }
           : autoRecordsForPdf,
       dealerPhotos: dealerPhotosForPdf,
-      oneautoBlock: asvOnly ? undefined : blocksDisplaySafe.oneauto,
+      oneautoBlock: asvOnly ? undefined : blocksForPdf.oneauto,
       ccVinBlock: isolate && !extraOn("cc_vin") ? null : ccVinForPdf,
       asvBlock: dealerOnly && !extraOn("asv") ? null : asvForPdf,
-      citiAvoti: isolate && !extraOn("citi_avoti") ? null : blocksDisplaySafe.citi_avoti,
+      citiAvoti: isolate && !extraOn("citi_avoti") ? null : blocksForPdf.citi_avoti,
       listingAnalysis: isolate && !extraListing ? null : listingAnalysisForPdf,
       iriss: isolate && !extraOn("irissSummary") ? "" : ws.iriss,
       apskatesPlāns: isolate && !extraOn("irissInspection") ? "" : ws.apskatesPlāns,
@@ -5522,6 +5983,7 @@ export function OrderDetailWorkspace({
       autoRecords: blocks.auto_records,
       oneauto: blocks.oneauto,
       includeEquipment: pdfVisibility.autoRecordsEquipment !== false,
+      pdfFields: pdfVisibilityRef.current.fields,
     });
     const printFileTitle = buildOemDealerPdfFilename(payload.vin);
     const opened = openGeneratedHtmlDocument(html, printFileTitle.replace(/\.pdf$/i, ".html"));
@@ -6439,6 +6901,24 @@ export function OrderDetailWorkspace({
         if (!plans.some((plan) => plan.urls.length > 0)) {
           return { failed: 0 };
         }
+        // 02.12 (Nils): bildes ielādē fonā serverī un ieraksta galerijā - drīkst pārslēgt lapu.
+        try {
+          const bg = await runOrderTaskJob(
+            {
+              type: VIN_SCAN_PHOTOS_JOB_TYPE,
+              sessionId: payload.sessionId,
+              input: { groups: plans.map((plan) => ({ title: plan.title, urls: plan.urls })) },
+            },
+            { isAlive: () => workspaceMountedRef.current },
+          );
+          if (bg !== "unavailable") {
+            const failed = bg.job?.status === "done" && typeof bg.job.result?.failed === "number" ? bg.job.result.failed : 0;
+            if (bg.job?.status === "error") return { failed: plans.reduce((n, plan) => n + plan.urls.length, 0) };
+            return { failed };
+          }
+        } catch {
+          /* vecais ceļš */
+        }
         try {
           const res = await fetch("/api/admin/order-vin-scan-photos", {
             method: "POST",
@@ -6758,6 +7238,12 @@ export function OrderDetailWorkspace({
   );
 
   return (
+    <PdfFieldTogglesProvider
+      toggles={pdfVisibility.fields}
+      setToggle={setPdfFieldToggleCb}
+      values={pdfVisibility.values}
+      setValue={setPdfFieldValueCb}
+    >
     <ListingCoverPickContext.Provider value={coverPickCtx}>
     <ContradictionFeedbackContext.Provider value={contradictionFeedbackCtx}>
     <AdminClientLangControlContext.Provider value={clientLangControl}>
@@ -8072,6 +8558,7 @@ export function OrderDetailWorkspace({
                     panels="seller"
                     aiAllowed={payload.aiAllowed}
                     buildAiPayload={buildAiListingPayload}
+                    runAiInBackground={runListingAiInBackground}
                     sessionId={payload.sessionId}
                     photosPersistenceEnabled={orderDraftPersistenceEnabled}
                     onListingPhotoGroupsStructuralCommit={commitListingPhotoGroupsStructural}
@@ -8089,6 +8576,7 @@ export function OrderDetailWorkspace({
                     panels="media"
                     aiAllowed={payload.aiAllowed}
                     buildAiPayload={buildAiListingPayload}
+                    runAiInBackground={runListingAiInBackground}
                     sessionId={payload.sessionId}
                     photosPersistenceEnabled={orderDraftPersistenceEnabled}
                     onListingPhotoGroupsStructuralCommit={commitListingPhotoGroupsStructural}
@@ -8595,5 +9083,6 @@ export function OrderDetailWorkspace({
     </AdminClientLangControlContext.Provider>
     </ContradictionFeedbackContext.Provider>
     </ListingCoverPickContext.Provider>
+    </PdfFieldTogglesProvider>
   );
 }

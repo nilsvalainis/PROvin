@@ -119,6 +119,18 @@ const WEAK_TEXT: Record<Lang, string> = {
   ru: "Данные официального дилера по этому авто могут быть неполными. Если данных не будет - возврат 100%.",
 };
 
+const REFUND_TEXT: Record<Lang, string> = {
+  lv: "Ja datu nebūs - 100% atmaksa.",
+  en: "If there is no data - 100% refund.",
+  de: "Wenn keine Daten vorliegen - 100 % Erstattung.",
+  ru: "Если данных не будет - возврат 100%.",
+};
+
+/** Atmaksas teikums (pievieno zināšanu bāzes rindai vājiem gadījumiem). */
+export function dealerRefundClientText(locale?: string | null): string {
+  return REFUND_TEXT[langOf(locale)];
+}
+
 export function dealerUnavailableClientText(make: string, locale?: string | null): string {
   return UNAVAILABLE_TEXT[langOf(locale)](make);
 }
