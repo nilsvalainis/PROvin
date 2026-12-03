@@ -3,6 +3,7 @@
  * Bez LLM: īpašnieki, nobraukums + forenzika, negadījumi, TA, dīleris (LV),
  * atsaukumi, sludinājums, foto kopsavilkums. Nav EUR remonta tāmes.
  */
+import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import { lvCount } from "@/lib/lv-plural";
 import { ltabNoClaimsConfirmed } from "@/lib/ltab-auto-logic";
 import {
@@ -619,9 +620,13 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   // 26.11 (WDD2122931A366915): skaits no TĀS PAŠAS sērijas, ko zīmē PDF eļļas tabula (tur 13, šeit bija 12).
   const oilSeries = buildOilIntervalSeriesForBlock(blocks.auto_records);
   const oilTableRows = oilSeries.points.map((p) => ({ date: p.date }));
+  // Nils 03.12: elektroauto - dzinēja eļļas maiņu skaita rindu nerāda.
+  const bevVehicle = sourceBlocksAreBev(blocks, { vin: input.vin ?? null });
   const dealerComponentCounts = buildDealerComponentCounts(
     dealer.rows,
-    oilTableRows.length > 0
+    bevVehicle
+      ? []
+      : oilTableRows.length > 0
       ? oilTableRows
       : collectEngineOilChangeRows(dealerServiceWorksFromSources({ oneauto: blocks.oneauto, autoRecords: blocks.auto_records })),
     oilTableRows.length > 0 ? formatOilStepRangeShortLv(oilSeries) : "",

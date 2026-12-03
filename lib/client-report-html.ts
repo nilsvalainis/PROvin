@@ -2232,10 +2232,12 @@ function buildAutoRecordsServiceWorksTableHtml(
     countryEvidence?: import("@/lib/vehicle-country-timeline").CountryTimelineEntry[];
     majorMarksForRow?: DealerServiceVisitsPdfOpts["majorMarksForRow"];
     termMake?: DealerServiceVisitsPdfOpts["termMake"];
+    termBev?: boolean;
   },
 ): string {
   const body = buildDealerServiceVisitsHtml(rows, {
     termMake: extra?.termMake,
+    termBev: extra?.termBev,
     omitSpan,
     condenseRecords: extra?.condenseRecords,
     extraMileageRows: extra?.extraMileageRows,
@@ -2426,6 +2428,7 @@ function buildAutoRecordsAvotuSubsection(
       ...(toyotaOilHintsFromBlock(b) ?? {}),
       descriptions: [...(toyotaOilHintsFromBlock(b)?.descriptions ?? []), makeModel],
     }),
+    termBev: oilBlockIsBev(b, { fuel: [bevHints?.fuel], engineCodes: [bevHints?.engineCode], models: [makeModel] }),
   });
   const summaryHtml = buildDealerVisitSummaryHtml(
     b.serviceWorks ?? [],

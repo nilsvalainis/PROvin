@@ -1,5 +1,6 @@
 import "server-only";
 
+import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import { getAuditResultColor } from "@/lib/admin-audit-result-color-store";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -55,7 +56,11 @@ export async function computeReviewQueueScore(sessionId: string, product: Review
           autoRecords: blocks.auto_records,
           job,
           vin: draft?.orderEdits?.vin ?? null,
-          context: { auditsPurchased: product === "audit", extraTexts: collectSourceBlockTexts(rawBlocks) },
+          context: {
+            auditsPurchased: product === "audit",
+            extraTexts: collectSourceBlockTexts(rawBlocks),
+            bev: sourceBlocksAreBev(rawBlocks, { vin: draft?.orderEdits?.vin ?? null }),
+          },
         }).score ?? null;
     } catch {
       dealerScore = null;
