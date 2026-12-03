@@ -7252,7 +7252,7 @@ export function OrderDetailWorkspace({
     <AdminClientLangControlContext.Provider value={clientLangControl}>
     <AdminPdfClientLangContext.Provider value={orderClientLang}>
     <AdminAutoIngestChipProvider chips={autoIngestChips}>
-    <div className="relative min-w-0 pb-24 max-md:pb-[calc(9rem+env(safe-area-inset-bottom,0px))]">
+    <div className="relative min-w-0 pb-24 max-md:pb-0">
       {previewBody}
 
       {portfolioAllFilesModal != null && typeof document !== "undefined"
@@ -8036,8 +8036,8 @@ export function OrderDetailWorkspace({
         flashMaxB2b={b2bClientOrder}
       />
 
-      {/* Apakšējā atstarpe telefonā: fiksētais doks nedrīkst aizsegt pēdējo bloku. */}
-      <div className={`provin-pro-content mx-auto w-full min-w-0 space-y-6 px-1 pt-4 max-md:pb-32 ${ADMIN_CONTENT_MAX}`}>
+      {/* 03.12 (audits nr. 11): telefona apakšējā rezerve (fiksētajam dokam) ir lapas beigās (AdminOrderDetailView), nevis tukšums pirms «Atsauksme» rindas. */}
+      <div className={`provin-pro-content mx-auto w-full min-w-0 space-y-6 px-1 pt-4 ${ADMIN_CONTENT_MAX}`}>
         {/* Telefons, dīlera pasūtījums: B1 «Darbību režģis» lapas augšā (22.11). Datorā nerāda. */}
         {phoneStack && isDealerOrderForMobilePanel ? (
           <MobileDealerOrderPanel

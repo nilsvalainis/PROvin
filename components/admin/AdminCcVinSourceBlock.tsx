@@ -95,6 +95,15 @@ const inp =
 
 const cell = "px-1.5 py-0.5";
 
+/** Tukša tabula (visas rindas bez teksta): kolonnu galvene tiek rādīta tikai kā uzraksts laukā (03.12, audits nr. 8). */
+const colPlaceholder = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);
+
+function rowsBlank(rows: readonly object[]): boolean {
+  return rows.every((r) =>
+    Object.entries(r).every(([k, v]) => typeof v !== "string" || v.trim() === "" || k === "severity"),
+  );
+}
+
 const subhead =
   "mb-1.5 mt-3 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500";
 
@@ -103,8 +112,11 @@ const tableWrap = "overflow-x-auto rounded-lg border border-slate-200/90";
 const headRow =
   "border-b border-slate-200 bg-slate-50/90 text-left text-[10px] font-medium text-[var(--color-provin-muted)]";
 
-const addBtn =
-  "mt-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-[var(--color-provin-muted)] hover:bg-slate-50";
+const subheadRow = "mb-1.5 mt-3 flex items-center justify-between gap-2";
+const subheadFlush = "flex min-w-0 items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500";
+
+const addBtnTop =
+  "shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-[var(--color-provin-muted)] hover:bg-slate-50";
 
 type Props = {
   value: CcVinBlockState;
@@ -252,7 +264,7 @@ export function AdminCcVinSourceBlock({
           rows={1}
           value={value_}
           disabled={disabled}
-          placeholder={opts?.placeholder}
+          placeholder={opts?.placeholder ?? colPlaceholder(fieldLabel)}
           onChange={(e) => onNext(e.target.value)}
           aria-label={`${ARIA} - ${fieldLabel} ${index + 1}`}
         />
@@ -263,7 +275,7 @@ export function AdminCcVinSourceBlock({
           className={inp}
           value={value_}
           disabled={disabled}
-          placeholder={opts?.placeholder}
+          placeholder={opts?.placeholder ?? colPlaceholder(fieldLabel)}
           onChange={(e) => onNext(e.target.value)}
           onBlur={(e) => {
             // Pārrēķins pēc ievades, ne katrā taustiņā: „$1” citādi kļūst par „1 €” un sabojā summu.
@@ -346,13 +358,24 @@ export function AdminCcVinSourceBlock({
             {headerField("Īpašnieku skaits", "ownersCount", "4")}
           </div>
 
-          <p className={subhead}>
+          <div className={subheadRow}><p className={subheadFlush}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
             {CC_VIN_SUBTITLES.checks}
           </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() =>
+                setRows("checks", [...checkRows, emptyCcVinCheckRow()])
+              }
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
           <div className={tableWrap}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[320px]`}>
-              <thead>
+              <thead className={rowsBlank(checkRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={cell}>Reģistrs</th>
                   <th className={`${cell} w-[130px]`}>Rezultāts</th>
@@ -437,17 +460,7 @@ export function AdminCcVinSourceBlock({
               </tbody>
             </table>
           </div>
-          {editable ? (
-            <button
-              type="button"
-              className={addBtn}
-              onClick={() =>
-                setRows("checks", [...checkRows, emptyCcVinCheckRow()])
-              }
-            >
-              + Rinda
-            </button>
-          ) : null}
+          
 
           <p className={subhead}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
@@ -639,13 +652,24 @@ export function AdminCcVinSourceBlock({
             </div>
           ) : null}
 
-          <p className={subhead}>
+          <div className={subheadRow}><p className={subheadFlush}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
             {CC_VIN_SUBTITLES.damages}
           </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() =>
+                setRows("damages", [...damageRows, emptyCcVinDamageRow()])
+              }
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
           <div className={tableWrap}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[420px]`}>
-              <thead>
+              <thead className={rowsBlank(damageRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={`${cell} `}>Datums</th>
                   <th className={`${cell} w-[110px]`}>Vieta / reģions</th>
@@ -734,17 +758,7 @@ export function AdminCcVinSourceBlock({
               </tbody>
             </table>
           </div>
-          {editable ? (
-            <button
-              type="button"
-              className={addBtn}
-              onClick={() =>
-                setRows("damages", [...damageRows, emptyCcVinDamageRow()])
-              }
-            >
-              + Rinda
-            </button>
-          ) : null}
+          
 
           {(
             [
@@ -763,13 +777,22 @@ export function AdminCcVinSourceBlock({
             ] as const
           ).map(([key, title, rows, labelHead]) => (
             <div key={key}>
-              <p className={subhead}>
+              <div className={subheadRow}><p className={subheadFlush}>
                 <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
                 {title}
               </p>
+{editable ? (
+                <button
+                  type="button"
+                  className={addBtnTop}
+                  onClick={() => setRows(key, [...rows, emptyCcVinRecordRow()])}
+                >
+                  + Rinda
+                </button>
+              ) : null}</div>
               <div className={tableWrap}>
                 <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[380px]`}>
-                  <thead>
+                  <thead className={rowsBlank(rows) ? "hidden" : undefined}>
                     <tr className={headRow}>
                       <th className={`${cell} `}>Datums</th>
                       <th className={`${cell} w-[170px]`}>{labelHead}</th>
@@ -838,25 +861,28 @@ export function AdminCcVinSourceBlock({
                   </tbody>
                 </table>
               </div>
-              {editable ? (
-                <button
-                  type="button"
-                  className={addBtn}
-                  onClick={() => setRows(key, [...rows, emptyCcVinRecordRow()])}
-                >
-                  + Rinda
-                </button>
-              ) : null}
+              
             </div>
           ))}
 
-          <p className={subhead}>
+          <div className={subheadRow}><p className={subheadFlush}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
             {CC_VIN_SUBTITLES.titles}
           </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() =>
+                setRows("titles", [...titleRows, emptyCcVinTitleRow()])
+              }
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
           <div className={tableWrap}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[380px]`}>
-              <thead>
+              <thead className={rowsBlank(titleRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={`${cell} `}>Datums</th>
                   <th className={`${cell} `}>Reģions</th>
@@ -934,25 +960,26 @@ export function AdminCcVinSourceBlock({
               </tbody>
             </table>
           </div>
-          {editable ? (
+          
+
+          <div className={subheadRow}><p className={subheadFlush}>
+            <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
+            {CC_VIN_SUBTITLES.sales}
+          </p>
+{editable ? (
             <button
               type="button"
-              className={addBtn}
+              className={addBtnTop}
               onClick={() =>
-                setRows("titles", [...titleRows, emptyCcVinTitleRow()])
+                setRows("sales", [...saleRows, emptyCcVinSaleRow()])
               }
             >
               + Rinda
             </button>
-          ) : null}
-
-          <p className={subhead}>
-            <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
-            {CC_VIN_SUBTITLES.sales}
-          </p>
+          ) : null}</div>
           <div className={tableWrap}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[460px]`}>
-              <thead>
+              <thead className={rowsBlank(saleRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={`${cell} `}>Datums</th>
                   <th className={cell}>Vieta / izsole</th>
@@ -1042,26 +1069,25 @@ export function AdminCcVinSourceBlock({
               </tbody>
             </table>
           </div>
-          {editable ? (
-            <button
-              type="button"
-              className={addBtn}
-              onClick={() =>
-                setRows("sales", [...saleRows, emptyCcVinSaleRow()])
-              }
-            >
-              + Rinda
-            </button>
-          ) : null}
+          
 
-          <p className={subhead}>
+          <div className={subheadRow}><p className={subheadFlush}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.serviceWorks} />
             {CC_VIN_SUBTITLES.services}
             <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.ccServices} label={CC_VIN_SUBTITLES.services} />
           </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() => setRows("services", [...serviceRows, emptyCcVinServiceRow()])}
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
           <div className={`${tableWrap}${servicesPdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[460px]`}>
-              <thead>
+              <thead className={rowsBlank(serviceRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={`${cell} w-[104px]`}>Datums</th>
                   <th className={`${cell} w-[92px]`}>Odometrs (km)</th>
@@ -1111,21 +1137,22 @@ export function AdminCcVinSourceBlock({
               </tbody>
             </table>
           </div>
-          {editable ? (
-            <button
-              type="button"
-              className={addBtn}
-              onClick={() => setRows("services", [...serviceRows, emptyCcVinServiceRow()])}
-            >
-              + Rinda
-            </button>
-          ) : null}
+          
 
-          <p className={subhead}>
+          <div className={subheadRow}><p className={subheadFlush}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.listingHistory} />
             {CC_VIN_SUBTITLES.specs}
             <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.ccSpecs} label={CC_VIN_SUBTITLES.specs} />
           </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() => setRows("specs", [...specRows, emptyCcVinSpecRow()])}
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
           <div className={`${tableWrap}${specsPdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[360px]`}>
               <thead>
@@ -1166,15 +1193,7 @@ export function AdminCcVinSourceBlock({
               </tbody>
             </table>
           </div>
-          {editable ? (
-            <button
-              type="button"
-              className={addBtn}
-              onClick={() => setRows("specs", [...specRows, emptyCcVinSpecRow()])}
-            >
-              + Rinda
-            </button>
-          ) : null}
+          
 
           <p className="mb-0.5 mt-3 block text-[10px] font-medium text-[var(--color-provin-muted)]">
             Neapstrādātie dati (tikai admin)
