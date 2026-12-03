@@ -145,6 +145,55 @@ describe("mntRelayToResult", () => {
     expect(r.found).toBe(false);
     expect(r.message).toMatch(/nav Igaunijas/);
   });
+
+  /** Īsta releja atbilde 2026-12 (Lexus LM350h, VIN un polises nr. aizstāti): OCTA tabulas dokumenta nr. nav nobraukums. */
+  it("OCTA polises nr. nav nobraukums; 14 063 km no Läbisõit tabulas, bez pretrunas", () => {
+    const body: MntRelayResponse = {
+      ok: true,
+      vin: "JTHAAAAA000000001",
+      status: "found",
+      cached: true,
+      data: {
+        found: true,
+        header: { regMark: "000AAA", makeModel: "LEXUS LM350H", vin: "JTHAAAAA000000001" },
+        pairs: [{ label: "Esmane registreerimine", value: "16.12.2024" }],
+        inspections: [],
+        operations: [{ date: "16.12.2024", action: "Registreerimine Eestis, Tellitud numbrimärk väljastatud" }],
+        mileage: [],
+        tables: [
+          {
+            headers: ["", "Dokumendi nr", "Kindlustusandja", "Tüüp", "Kehtiv alates", "Kehtiv kuni"],
+            rows: [["OK", "LK123456789", "If P&C Insurance AS", "Leping", "17.12.2025", "Tulevikus"]],
+          },
+          {
+            headers: ["Kuupäev", "Läbisõit", "Toiming", "Sisestaja", "Ülevaatusliik"],
+            rows: [["05.02.2026", "14063", "Parandusmeetme rakendamine", "Toyota Baltic Aktsiaselts", "-"]],
+          },
+          {
+            headers: ["Teljed", "Rehvid", "Lubatud suurim teljekoormus", "Registri teljekoormus", "Juhttelg", "Veotelg"],
+            rows: [["1.telg", "225/55R19 103H", "1440 kg", "1440 kg", "OK", "OK"]],
+          },
+          {
+            headers: ["Kuupäev", "Toiming"],
+            rows: [["16.12.2024", "Registreerimine Eestis, Tellitud numbrimärk väljastatud"]],
+          },
+        ],
+      },
+    };
+    const r = mntRelayToResult("JTHAAAAA000000001", body);
+    expect(r.mileage.map((m) => [m.date, m.odometer])).toEqual([["2026-02-05", "14063"]]);
+    expect(r.notes.join("\n")).not.toMatch(/Odometra pretruna/);
+    expect(r.message).toContain("1 nobraukuma ieraksti");
+  });
+
+  it("releja grafika punkts >2 000 000 km tiek ignorēts pirms pretrunu loģikas", () => {
+    const r = mntRelayToResult("U5YH6G17GNL050102", {
+      ...FOUND,
+      data: { ...FOUND.data!, mileage: [...FOUND.data!.mileage!, { date: "2023-01-01", odometerKm: 123456789 }] },
+    });
+    expect(r.mileage.some((m) => m.odometer === "123456789")).toBe(false);
+    expect(r.notes.join("\n")).not.toMatch(/Odometra pretruna/);
+  });
 });
 
 describe("fetchMntRelay", () => {
