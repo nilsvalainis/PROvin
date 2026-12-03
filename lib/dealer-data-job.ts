@@ -71,8 +71,9 @@ import {
   type OneautoProductId,
 } from "@/lib/oneauto-catalog";
 import { parseResultMap } from "@/lib/oneauto-block";
+import { applyOneautoFetchedToAutoRecords } from "@/lib/oneauto-ingest-apply";
+import { registryModelCandidates } from "@/lib/oneauto-decoder-trust";
 import {
-  applyOneautoToAutoRecords,
   emptyOneautoIngest,
   mergeOneautoProductResults,
   type AutoRecordsOneautoIngest,
@@ -803,14 +804,9 @@ async function runDealerDataJobInner(args: RunArgs): Promise<DealerDataRunResult
       };
       return {
         ...blocks,
-        auto_records: applyOneautoToAutoRecords(blocks.auto_records, {
-          display,
-          ingest,
-          vehicleOverride:
-            firstDraftWrite &&
-            (dealerDecodeResultGaveData(mergedResults.oe_vin_lookup) ||
-              dealerDecodeResultGaveData(mergedResults.vin_decoder)),
-        }),
+        // 03.12 (Nila lēmums B): tā pati aizpilde kā pogai un fona darbam - tikai tukšie lauki (vai iepriekšējā
+        // OneAuto vērtība), komplektāciju papildina, VIN Decoder modelis nepārraksta reģistru.
+        auto_records: applyOneautoFetchedToAutoRecords(blocks.auto_records, ingest, display, registryModelCandidates(blocks)),
       };
     });
   }

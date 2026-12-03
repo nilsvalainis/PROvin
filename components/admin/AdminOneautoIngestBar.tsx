@@ -291,6 +291,11 @@ export function AdminOneautoIngestBar({
           {busy ? "Ielādē…" : "Ielādēt datus"}
         </button>
       </div>
+      {cachedForVin && value.decoderModelConflict ? (
+        <p className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600">
+          {value.decoderModelConflict}
+        </p>
+      ) : null}
       {cachedForVin && selectedHaveProblem ? (
         <p className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] text-rose-800">
           VIN {value.lastFetchedVin}

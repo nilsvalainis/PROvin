@@ -30,6 +30,7 @@ import {
   type OneautoIngestResponseBody,
 } from "@/lib/oneauto-ingest-apply";
 import { oneautoIngestProductsSummary } from "@/lib/oneauto-catalog";
+import { registryModelCandidates } from "@/lib/oneauto-decoder-trust";
 import { runOneautoManualIngest } from "@/lib/oneauto-manual-ingest";
 import { asvBlockAfterIngest, asvIngestOutcome, speckrIngestOutcome, type AsvIngestResponseBody } from "@/lib/source-ingest-outcomes";
 import { runSpeckrManualIngest } from "@/lib/speckr-manual-ingest";
@@ -59,7 +60,7 @@ export const oneautoIngestHandler: BgJobHandler = {
     const body = out.body as OneautoIngestResponseBody;
     const nowIso = new Date().toISOString();
     let last: OneautoIngestOutcome | null = null;
-    const w = await writeOrderDraftBlock(job.sessionId, "auto_records", (cur) => {
+    const w = await writeOrderDraftBlock(job.sessionId, "auto_records", (cur, blocks) => {
       const outcome = oneautoIngestOutcome({
         value: oneautoIngestValueForProducts(cur, input.products, input.vinOverride),
         status: out.status,
@@ -68,7 +69,8 @@ export const oneautoIngestHandler: BgJobHandler = {
         nowIso,
       });
       last = outcome;
-      return applyOneautoOutcomeToBlock(cur, outcome);
+      // VIN Decoder modelis nepārraksta reģistru (CSDD, mnt.ee u.c.) - tas pats kā pārlūkā.
+      return applyOneautoOutcomeToBlock(cur, outcome, registryModelCandidates(blocks));
     }).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "write_failed", attempts: 0 }));
     const outcome = last as OneautoIngestOutcome | null;
     const errorCode = outcome ? outcome.errorCode : body.error ?? (out.status >= 300 ? "upstream_error" : null);
