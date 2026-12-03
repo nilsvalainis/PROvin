@@ -241,6 +241,8 @@ import {
 } from "@/components/admin/AdminListingAnalysisSectionChrome";
 import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
 import { checkPrePdfContradictions } from "@/lib/pre-pdf-contradiction-check";
+import { odometerCorrectionConfirmedDropsFromBlocks } from "@/lib/canonical-facts-sheet";
+import type { ConfirmedOdometerDrop } from "@/lib/odometer-correction-estimate";
 import { checkSourceConsistency, criticalSourceIssues } from "@/lib/source-consistency";
 import { AdminSourceConsistencyBar, CriticalSourceIssuesAlert } from "@/components/admin/AdminSourceConsistencyBar";
 import {
@@ -562,6 +564,15 @@ import { collectClientReportTranslatableTexts } from "@/lib/client-report-transl
 import { applyFactCheckFixToField } from "@/lib/fact-check-suggested-fix";
 import type { FactCheckFlag, FactCheckResult } from "@/lib/unit-facts/types";
 import { collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timeline";
+
+/** Faktu lapas apstiprinātie kritumi PDF krituma blokam; kļūdas gadījumā null (PDF tad bez filtra, kā līdz šim). */
+function pdfConfirmedDropsOrNull(blocks: WorkspaceSourceBlocks): ConfirmedOdometerDrop[] | null {
+  try {
+    return odometerCorrectionConfirmedDropsFromBlocks(blocks);
+  } catch {
+    return null;
+  }
+}
 
 function aiFetchErrorMessage(
   res: Response,
@@ -5672,6 +5683,8 @@ export function OrderDetailWorkspace({
       incidentPhotoGroups: isolate && !extraOn("incidentPhotos") ? [] : wsPersistRef.current.incidentPhotoGroups,
       incidentPhotos: isolate && !extraOn("incidentPhotos") ? [] : wsPersistRef.current.incidentPhotos,
       odometerAnomalyOverrides,
+      // 03.12: PDF krituma bloks lieto to pašu forenzikas filtru kā komentāra korekcija (faktu lapa).
+      odometerConfirmedDrops: pdfConfirmedDropsOrNull(listingBlocks),
       dealerMajorWorkOverrides,
     };
 

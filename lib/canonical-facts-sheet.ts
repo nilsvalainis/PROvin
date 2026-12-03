@@ -27,6 +27,8 @@ import { classifyOdometerAnomalies, resolveLatestConfirmedMileage } from "@/lib/
 import {
   computeOdometerCorrection,
   formatOdometerCorrectionFactLines,
+  isConfirmedOdometerDrop,
+  type ConfirmedOdometerDrop,
   type OdometerCorrection,
 } from "@/lib/odometer-correction-estimate";
 import { pdfTopOdometerSourceName } from "@/lib/pdf-report-top";
@@ -515,14 +517,16 @@ export function firstRegFromBlocks(blocks: WorkspaceSourceBlocks, listingUrl: st
   };
 }
 
-export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts {
-  const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
-  const csdd = blocks.csdd;
-  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks));
+/**
+ * Faktu lapas kritumi: forenzikas robežas (`analyzeOdometerRollbackBounds`), kas sakrīt ar tabulas `rollback`.
+ * Tas pats filtrs nosaka, kuram kritumam rēķina odometra korekciju (komentārs un PDF krituma bloks).
+ */
+function canonicalOdometerRollbacks(
+  blocks: WorkspaceSourceBlocks,
+  mileageRows: UnifiedMileageRow[],
+  countryPeriods: RegistryCountryPeriod[],
+) {
   const mileagePayload = unifiedMileagePayload(blocks);
-  const csddUndated = resolveCsddUndatedOdometer(mileagePayload);
-  const countryPeriods = collectRegistryCountryPeriods(blocks);
-  const implausibleReadings = collectImplausibleMileageReadings(mileagePayload);
   const allDrops = analyzeOdometerRollbackBounds(mileageRows, {
     odometerReplacementNoted: ODOMETER_REPLACEMENT_RE.test(sourceHaystackFrom(blocks, [])),
     approxLaterReading: approxLaterReadingFromPayload(mileagePayload),
@@ -541,6 +545,37 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   const rollbacks = allDrops
     .filter((b) => isRealOdometerDrop(b) && tableRollback(b))
     .map((b) => (isCrossCountryCautiousDrop(b) ? { ...b, crossCountryCautious: true } : b));
+  return { allDrops, tableClasses, tableRollback, tableTypo, rollbacks };
+}
+
+/**
+ * 03.12: kritumi, kuriem faktu lapa rēķina odometra korekciju (forenzika + tabula, bez piesardzīgajiem starpvalstu).
+ * PDF krituma bloks lieto TO PAŠU sarakstu (`ClientReportPayload.odometerConfirmedDrops`) - viens avots ar komentāru.
+ */
+export function odometerCorrectionConfirmedDropsFromBlocks(sourceBlocks: WorkspaceSourceBlocks): ConfirmedOdometerDrop[] {
+  const blocks = mergeSourceBlocksWithDefaults(sourceBlocks);
+  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks));
+  const { rollbacks } = canonicalOdometerRollbacks(blocks, mileageRows, collectRegistryCountryPeriods(blocks));
+  return confirmedDropsOf(rollbacks);
+}
+
+function confirmedDropsOf(rollbacks: Array<{ fromKm: number; toKm: number; crossCountryCautious?: boolean }>): ConfirmedOdometerDrop[] {
+  return rollbacks.filter((b) => !b.crossCountryCautious).map((b) => ({ fromKm: b.fromKm, toKm: b.toKm }));
+}
+
+export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts {
+  const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
+  const csdd = blocks.csdd;
+  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks));
+  const mileagePayload = unifiedMileagePayload(blocks);
+  const csddUndated = resolveCsddUndatedOdometer(mileagePayload);
+  const countryPeriods = collectRegistryCountryPeriods(blocks);
+  const implausibleReadings = collectImplausibleMileageReadings(mileagePayload);
+  const { allDrops, tableClasses, tableRollback, tableTypo, rollbacks } = canonicalOdometerRollbacks(
+    blocks,
+    mileageRows,
+    countryPeriods,
+  );
   const suspectedOrListing = [
     ...allDrops.filter((b) => !isRealOdometerDrop(b) && b.suspect).map((b) => b.suspect!),
     ...allDrops
@@ -686,8 +721,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     // 02.12 (Nils): tikai faktu lapas „Kritums” (tabulas `rollback` + forenzikas īsts kritums), ne ievades kļūda.
     odometerCorrection: rollbacks.some((b) => !b.crossCountryCautious)
       ? computeOdometerCorrection(mileageRows, {
-          isConfirmedDrop: (c) =>
-            rollbacks.some((b) => !b.crossCountryCautious && (b.toKm === c.toKm || b.fromKm === c.fromKm)),
+          isConfirmedDrop: isConfirmedOdometerDrop(confirmedDropsOf(rollbacks)),
           latest:
             lastConfirmed && latestKm != null
               ? { date: lastConfirmed.date, km: latestKm, source: lastConfirmed.sourceLabel }
