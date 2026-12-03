@@ -5,6 +5,7 @@
  * Dators: viena zema rinda = datums, km, valsts, serviss, darbi; «⋯» izvērš oriģinālu, fakta kodu, tagus, dzēšanu.
  * Telefons: saraksts; pieskāriens atver apakšējo lapu ar 44 px laukiem.
  * Dati paliek `serviceWorks` + `serviceHistory` (sk. `lib/dealer-visits-view.ts`).
+ * PDF ķeksis (`pdf`): datorā mazs ķeksis rindas galā, telefonā apakšējā lapā; izslēgta rinda pelēcīga.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -18,6 +19,15 @@ import {
   odometerEntryErrorHintLv,
   type OdometerEntryError,
 } from "@/lib/odometer-entry-errors";
+
+/** Rindas PDF slēdzis (vizīte + tai piesaistītais odometra rādījums vienlaikus). */
+export type DealerVisitPdfControl = {
+  isOn: (row: DealerVisitViewRow) => boolean;
+  set: (row: DealerVisitViewRow, on: boolean) => void;
+  readOnly: boolean;
+};
+
+const PDF_OFF_ROW = "opacity-50";
 
 export type DealerVisitRowMeta = {
   original: string;
@@ -41,6 +51,8 @@ type Props = {
   /** Zem virsrakstes (km josla, brīdinājumi). */
   belowHeader?: ReactNode;
   ariaPrefix: string;
+  /** Rindu PDF ķekši (tikai pasūtījuma darba zonā). */
+  pdf?: DealerVisitPdfControl | null;
 };
 
 const COUNTRY_SET = new Set([
@@ -251,6 +263,7 @@ function DesktopTable({
   onPatch,
   onDelete,
   ariaPrefix,
+  pdf,
 }: Omit<Props, "mobile" | "onAdd" | "tools" | "belowHeader">) {
   const [editing, setEditing] = useState<{ key: string; field: Field } | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -283,7 +296,7 @@ function DesktopTable({
         <col style={{ width: 58 }} />
         <col style={{ width: 150 }} />
         <col />
-        <col style={{ width: errors.size > 0 ? 132 : 34 }} />
+        <col style={{ width: (errors.size > 0 ? 132 : 34) + (pdf ? 20 : 0) }} />
       </colgroup>
       <thead>
         <tr className="text-left text-[9.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">
@@ -292,7 +305,9 @@ function DesktopTable({
           <th className="border-b border-slate-200 px-1.5 pb-1">Valsts</th>
           <th className="border-b border-slate-200 px-1.5 pb-1">Serviss</th>
           <th className="border-b border-slate-200 px-1.5 pb-1">Darbi (LV)</th>
-          <th className="border-b border-slate-200 px-1.5 pb-1" aria-label="Darbības" />
+          <th className="border-b border-slate-200 px-1.5 pb-1 pr-7 text-right" aria-label="Darbības">
+            {pdf ? "PDF" : null}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -303,8 +318,9 @@ function DesktopTable({
           const kmMissing = row.kind === "visit" && !row.odometer.replace(/\D/g, "");
           const rowBg = err ? "[&>td]:!bg-amber-50" : open ? "[&>td]:!bg-[#f5f8fe]" : "";
           const editingWorks = isEditing(row, "works");
+          const pdfOn = pdf ? pdf.isOn(row) : true;
           return [
-            <tr key={row.key} className={rowBg} data-dealer-visit-kind={row.kind} data-entry-error={err ? err.reason : undefined}>
+            <tr key={row.key} className={`${rowBg}${pdfOn ? "" : ` ${PDF_OFF_ROW}`}`} data-pdf-off={pdfOn ? undefined : "1"} data-dealer-visit-kind={row.kind} data-entry-error={err ? err.reason : undefined}>
               <td className={`${td} tabular-nums`}>
                 <InlineEdit
                   value={row.date}
@@ -430,6 +446,18 @@ function DesktopTable({
                       Dzēst
                     </button>
                   ) : null}
+                  {pdf ? (
+                    <input
+                      type="checkbox"
+                      className="provin-pdf-field-toggle h-3 w-3 shrink-0 cursor-pointer rounded border-slate-300/80 text-[var(--color-provin-accent)] opacity-70 hover:opacity-100 focus:ring-[var(--color-provin-accent)]/25"
+                      checked={pdfOn}
+                      disabled={pdf.readOnly}
+                      onChange={(e) => pdf.set(row, e.target.checked)}
+                      title={pdfOn ? "Rāda PDF" : "Nerāda PDF"}
+                      aria-label={`${ariaPrefix} rinda ${row.date} - rādīt PDF`}
+                      data-dealer-visit-pdf="1"
+                    />
+                  ) : null}
                   <button
                     type="button"
                     className="inline-flex h-6 w-6 items-center justify-center !rounded-md !border-0 !bg-transparent text-slate-500 hover:!bg-slate-100"
@@ -501,7 +529,9 @@ function MobileSheet({
   onClose,
   onSave,
   onDelete,
+  pdf,
 }: {
+  pdf?: DealerVisitPdfControl | null;
   target: { row: DealerVisitViewRow | null } | null;
   meta: DealerVisitRowMeta | null;
   error: OdometerEntryError | null;
@@ -586,6 +616,19 @@ function MobileSheet({
             ))}
           </div>
         ) : null}
+        {pdf && row ? (
+          <label className="mb-2.5 flex min-h-[44px] items-center gap-3 rounded-[10px] border border-[var(--am-hair,#e2e8f0)] bg-[var(--am-s1,#ffffff)] px-3 text-[15px] text-[var(--am-ink,#1d1d1f)]">
+            <input
+              type="checkbox"
+              className="h-5 w-5 shrink-0 rounded border-slate-300 text-[var(--color-provin-accent)]"
+              checked={pdf.isOn(row)}
+              disabled={pdf.readOnly}
+              onChange={(e) => pdf.set(row, e.target.checked)}
+              data-dealer-visit-pdf="1"
+            />
+            <span className="flex-1">Rādīt klienta PDF</span>
+          </label>
+        ) : null}
         {editable ? (
           <div className="mt-3 flex gap-2">
             {onDelete ? (
@@ -621,6 +664,7 @@ function MobileList({
   onAdd,
   onDelete,
   ariaPrefix,
+  pdf,
 }: Omit<Props, "mobile" | "tools" | "belowHeader">) {
   const [target, setTarget] = useState<{ row: DealerVisitViewRow | null } | null>(null);
   const editable = !readOnly && !disabled;
@@ -635,6 +679,7 @@ function MobileList({
             const err = errors.get(r.key) ?? null;
             const m = meta(r);
             const kmMissing = r.kind === "visit" && !r.odometer.replace(/\D/g, "");
+            const pdfOn = pdf ? pdf.isOn(r) : true;
             const line2 = err
               ? `Iespējama ievades kļūda: ${odometerEntryErrorHintLv(err)}`
               : r.kind === "odometer"
@@ -648,6 +693,7 @@ function MobileList({
                 }`}
                 data-entry-error={err ? err.reason : undefined}
                 data-dealer-visit-row="1"
+                data-pdf-off={pdfOn ? undefined : "1"}
               >
                 <button
                   type="button"
@@ -676,8 +722,9 @@ function MobileList({
                       )}
                     </div>
                     <div
-                      className={`text-[13px] leading-[16px] text-[var(--amx-mut,#6e6e73)] ${err ? "whitespace-normal" : "truncate"}`}
+                      className={`text-[13px] leading-[16px] text-[var(--amx-mut,#6e6e73)] ${err ? "whitespace-normal" : "truncate"} ${pdfOn ? "" : PDF_OFF_ROW}`}
                     >
+                      {pdfOn ? null : <b className="mr-1 rounded border border-[var(--amx-hair,#cbd5e1)] px-1 text-[11px] font-semibold">Nav PDF</b>}
                       {line2}
                     </div>
                   </div>
@@ -712,6 +759,7 @@ function MobileList({
         </button>
       ) : null}
       <MobileSheet
+        pdf={pdf}
         target={target}
         meta={row ? meta(row) : null}
         error={row ? errors.get(row.key) ?? null : null}

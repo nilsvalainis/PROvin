@@ -58,6 +58,15 @@
     white-space: normal !important;
     line-height: 1.2;
   }
+  /* Garš viena vārda nosaukums («Nīderlande», «Zviedrija») vairs nepārklājas ar statusu: statuss + ↗ pāriet nākamajā rindā (03.12). */
+  .amx-src [data-admin-block] > .provin-card-head .provin-source-title {
+    flex: 1 0 auto !important;
+    max-width: 100%;
+  }
+  .amx-src [data-admin-block] > .provin-card-head :has(> .provin-source-title) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
   .amx-src [data-admin-block] > .provin-card-head [data-source-status] > .amx-st {
     height: 20px;
     padding: 0 7px;
