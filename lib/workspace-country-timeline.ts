@@ -10,7 +10,8 @@ import {
   mergeSourceBlocksWithDefaults,
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
-import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { countryLabelToIso2, normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { eventLocationCity } from "@/lib/event-location-city";
 import type { CountryTimelineEntry } from "@/lib/vehicle-country-timeline";
 
 export function collectWorkspaceCountryTimeline(
@@ -50,5 +51,38 @@ export function collectWorkspaceCountryTimeline(
   ].filter(ltabRowHasData);
   for (const r of incidentRows) push(r.csngDate, r.incidentNo);
 
+  return out;
+}
+
+/** 03.12: notikuma pilsēta (datums + avota valsts, ja ir) admin laika joslai. */
+export type CountryTimelineCityEvidence = {
+  /** DD.MM.YYYY */
+  date: string;
+  city: string;
+  /** ISO valsts no rindas valsts vai adreses («…, Germany»); null - nezināma. */
+  countryIso: string | null;
+};
+
+/**
+ * Pilsētas no avotu notikumu vietām: AutoDNA / CarVertical / CARFAX laikposms (`location`) un dīlera servisa
+ * vizītes (`serviceWorks.location`). Tikai droša pilsēta (`eventLocationCity`); nekas netiek izdomāts.
+ */
+export function collectWorkspaceCityEvidence(blocks: WorkspaceSourceBlocks): CountryTimelineCityEvidence[] {
+  const b = mergeSourceBlocksWithDefaults(blocks);
+  const out: CountryTimelineCityEvidence[] = [];
+  const push = (date: string, location: string | undefined, country: string) => {
+    const d = date.trim();
+    if (!d || !location?.trim()) return;
+    const loc = eventLocationCity(location);
+    if (!loc) return;
+    const rowIso = country.trim() ? countryLabelToIso2(country) : null;
+    // Adreses valsts un rindas valsts pretrunā - pilsētu neliek.
+    if (rowIso && loc.countryIso && rowIso !== loc.countryIso) return;
+    out.push({ date: d, city: loc.city, countryIso: rowIso ?? loc.countryIso });
+  };
+  for (const blk of [b.autodna, b.carvertical, b.carfax]) {
+    for (const r of blk.vehicleHistoryTimeline ?? []) push(r.date, r.location, r.country);
+  }
+  for (const w of b.auto_records.serviceWorks ?? []) push(w.date, w.location, "");
   return out;
 }

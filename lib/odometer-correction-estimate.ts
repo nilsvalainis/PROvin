@@ -9,6 +9,8 @@
  *   min. 3 rādījumi) x laiks no augstākā rādījuma līdz pirmajam rādījumam pēc krituma (posms bez rādījumiem, kurā
  *   auto brauca, bet nobraukums nav fiksēts). Noapaļo līdz 1 000 km, viens skaitlis ar «~».
  *   Tā ir datu interpretācija, nevis pierādījums.
+ *   Tikai, ja šis posms ir vismaz 6 mēneši (Nils 03.12); īsākā posmā - tikai pierādāmā. Posmu ierobežo līdz
+ *   24 mēnešiem (Nils 03.12): aprēķinātā = intensitāte x min(posms, 24 mēn.).
  * - Aplēstais faktiskais nobraukums = pēdējais rādījums + pierādāmā + aprēķinātā.
  *
  * Teksts klientam bez avotu nosaukumiem (avotus nobraukuma komentārā jau nosauc krituma teikums).
@@ -38,6 +40,15 @@ export const ODOMETER_CORRECTION_MIN_HISTORY_YEARS = 2;
 export const ODOMETER_CORRECTION_MIN_HISTORY_READINGS = 3;
 /** Aprēķinātās daļas un intensitātes noapaļošana. */
 export const ODOMETER_CORRECTION_ROUND_KM = 1_000;
+/**
+ * 03.12 (Nils): aprēķināto (provizorisko) daļu rēķina tikai, ja posms starp rādījumu pirms krituma un pirmo rādījumu
+ * pēc krituma ir vismaz tik mēnešu. Īsākā posmā rāda tikai pierādīto korekciju (komentārs, faktu lapa un PDF vienādi).
+ */
+export const ODOMETER_CORRECTION_MIN_GAP_MONTHS = 6;
+/** PDF provizoriskās korekcijas un intensitātes km/mēn. noapaļošana. */
+export const ODOMETER_CORRECTION_PDF_ROUND_KM = 100;
+/** 03.12 (Nils): aprēķinātajā daļā posmu bez rādījumiem ņem ne vairāk kā 24 mēnešus (garāks posms netiek ekstrapolēts). */
+export const ODOMETER_CORRECTION_MAX_GAP_MONTHS = 24;
 /** Kritums, kura attiecība ~ 1,609, var būt jūdzes / km sajaukums - korekciju nerēķina. */
 const MILES_RATIO_TOLERANCE = 0.02;
 
@@ -50,7 +61,7 @@ export type OdometerCorrectionPoint = { date: string; km: number; source: string
 
 export type OdometerCorrectionEstimate = {
   /** Kāpēc aprēķinātās daļas nav (`null`, ja ir). */
-  skippedReason: null | "short_history" | "few_readings" | "no_rate" | "too_small" | "multiple_drops";
+  skippedReason: null | "short_gap" | "short_history" | "few_readings" | "no_rate" | "too_small" | "multiple_drops";
   /** Vidējā intensitāte pirms krituma, km gadā (neapaļota). */
   ratePerYearKm: number | null;
   /** Intensitātes periods: bāzes rādījums -> augstākais rādījums. */
@@ -59,7 +70,9 @@ export type OdometerCorrectionEstimate = {
   rateReadings: number;
   /** Gadi no augstākā rādījuma līdz pirmajam rādījumam pēc krituma (posms bez rādījumiem). */
   gapYears: number;
-  /** Aprēķinātā korekcija = intensitāte x `gapYears`, noapaļota līdz 1 000 km; 0, ja nav. */
+  /** Aprēķinā izmantotais posms: min(`gapYears`, 24 mēn.). */
+  countedGapYears: number;
+  /** Aprēķinātā korekcija = intensitāte x `countedGapYears`, noapaļota līdz 1 000 km; 0, ja nav. */
   estimatedKm: number;
 };
 
@@ -93,6 +106,16 @@ function looksLikeMilesMix(highKm: number, afterKm: number, high: UnifiedMileage
   if (high.unit === "mi" || after.unit === "mi") return true;
   if (afterKm <= 0) return false;
   return Math.abs(highKm / afterKm - MILES_TO_KM) / MILES_TO_KM <= MILES_RATIO_TOLERANCE;
+}
+
+/** Faktu lapas apstiprināts kritums (forenzika + tabula) - sākuma un beigu km. */
+export type ConfirmedOdometerDrop = { fromKm: number; toKm: number };
+
+/** `isConfirmedDrop` no apstiprināto kritumu saraksta (sakrīt sākuma vai beigu km) - faktu lapa un PDF vienādi. */
+export function isConfirmedOdometerDrop(
+  drops: readonly ConfirmedOdometerDrop[],
+): (a: ClassifiedOdometerAnomaly) => boolean {
+  return (a) => drops.some((b) => b.toKm === a.toKm || b.fromKm === a.fromKm);
 }
 
 export type ComputeOdometerCorrectionOptions = {
@@ -176,6 +199,7 @@ export function computeOdometerCorrection(
     rateYears: null,
     rateReadings: 0,
     gapYears,
+    countedGapYears: Math.min(gapYears, ODOMETER_CORRECTION_MAX_GAP_MONTHS / 12),
     estimatedKm: 0,
   };
 
@@ -185,7 +209,9 @@ export function computeOdometerCorrection(
   const windowStart = high.t - windowMs;
   const atOrBefore = before.filter((p) => p.t <= windowStart);
   const base = atOrBefore.length > 0 ? atOrBefore[atOrBefore.length - 1]! : before[0];
-  if (!base || base === high) {
+  if (gapYears * 12 < ODOMETER_CORRECTION_MIN_GAP_MONTHS) {
+    estimate.skippedReason = "short_gap";
+  } else if (!base || base === high) {
     estimate.skippedReason = "short_history";
   } else {
     const years = (high.t - base.t) / YEAR_MS;
@@ -199,7 +225,7 @@ export function computeOdometerCorrection(
     else if (!(rate > 0)) estimate.skippedReason = "no_rate";
     else {
       estimate.ratePerYearKm = rate;
-      const hidden = roundTo(rate * gapYears, ODOMETER_CORRECTION_ROUND_KM);
+      const hidden = roundTo(rate * estimate.countedGapYears, ODOMETER_CORRECTION_ROUND_KM);
       if (multipleDrops || hidden < ODOMETER_CORRECTION_ROUND_KM) {
         estimate.skippedReason = multipleDrops ? "multiple_drops" : "too_small";
       } else {
@@ -218,6 +244,11 @@ export function computeOdometerCorrection(
     estimatedActualKm: estimate.estimatedKm > 0 ? roundTo(sum, ODOMETER_CORRECTION_ROUND_KM) : sum,
     multipleDrops,
   };
+}
+
+/** Posms bez rādījumiem garāks par 24 mēn. - aprēķinātajā daļā ņemti tikai 24 mēn. */
+export function odometerCorrectionGapCapped(e: Pick<OdometerCorrectionEstimate, "gapYears" | "countedGapYears">): boolean {
+  return e.countedGapYears < e.gapYears - 1e-9;
 }
 
 function kmLv(n: number): string {
@@ -243,7 +274,11 @@ export function formatOdometerCorrectionClientTextLv(c: OdometerCorrection): str
     const y1 = yearOf(e.rateFrom.date);
     const y2 = yearOf(c.high.date);
     parts.push(
-      `Aprēķinātā korekcija: vēl ~${kmLv(e.estimatedKm)} km. Pirms krituma auto vidēji nobrauca ~${kmLv(rate)} km gadā (${y1 === y2 ? y1 : `${y1}-${y2}`}); laikā no ${c.high.date} līdz ${c.firstAfter.date}, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~${kmLv(e.estimatedKm)} km. ${ODOMETER_CORRECTION_INTERPRETATION_NOTE}`,
+      `Aprēķinātā korekcija: vēl ~${kmLv(e.estimatedKm)} km. Pirms krituma auto vidēji nobrauca ~${kmLv(rate)} km gadā (${y1 === y2 ? y1 : `${y1}-${y2}`}); ${
+        odometerCorrectionGapCapped(e)
+          ? `laiks no ${c.high.date} līdz ${c.firstAfter.date}, par kuru rādījumu nav, ir ${Math.round(e.gapYears * 12)} mēneši - aprēķinā ņemti ne vairāk kā ${ODOMETER_CORRECTION_MAX_GAP_MONTHS} mēneši, ar šādu intensitāti tas ir ~${kmLv(e.estimatedKm)} km.`
+          : `laikā no ${c.high.date} līdz ${c.firstAfter.date}, par kuru rādījumu nav, ar šādu intensitāti auto būtu nobraucis ~${kmLv(e.estimatedKm)} km.`
+      } ${ODOMETER_CORRECTION_INTERPRETATION_NOTE}`,
     );
     parts.push(
       `Aplēstais faktiskais nobraukums: ~${kmLv(c.estimatedActualKm)} km (pēdējais rādījums ${kmLv(c.last.km)} km + pierādāmā korekcija ${kmLv(c.provableKm)} km + aprēķinātā ~${kmLv(e.estimatedKm)} km).`,
@@ -265,7 +300,7 @@ export function formatOdometerCorrectionFactLines(c: OdometerCorrection): string
   ];
   if (e.estimatedKm > 0 && e.ratePerYearKm != null && e.rateFrom && e.rateYears != null) {
     lines.push(
-      `- Aprēķinātā (nav pierādāma): ~${kmLv(e.estimatedKm)} km = ${kmLv(e.ratePerYearKm)} km gadā (${e.rateFrom.date} ${kmLv(e.rateFrom.km)} km -> ${c.high.date}, ${e.rateYears.toFixed(1)} g., ${e.rateReadings} rādījumi) x ${e.gapYears.toFixed(2)} g. (${c.high.date} -> ${c.firstAfter.date}, posms bez rādījumiem)`,
+      `- Aprēķinātā (nav pierādāma): ~${kmLv(e.estimatedKm)} km = ${kmLv(e.ratePerYearKm)} km gadā (${e.rateFrom.date} ${kmLv(e.rateFrom.km)} km -> ${c.high.date}, ${e.rateYears.toFixed(1)} g., ${e.rateReadings} rādījumi) x ${e.countedGapYears.toFixed(2)} g. (${c.high.date} -> ${c.firstAfter.date}, posms bez rādījumiem${odometerCorrectionGapCapped(e) ? ` ${e.gapYears.toFixed(2)} g., ņemti max ${ODOMETER_CORRECTION_MAX_GAP_MONTHS} mēn.` : ""})`,
     );
   } else {
     lines.push("- Aprēķinātā: nav (par maz datu pirms krituma vai posms bez rādījumiem par īsu) - to NERAKSTI");
@@ -292,4 +327,24 @@ export function odometerCorrectionKms(c: OdometerCorrection | null | undefined):
     ...(e.estimatedKm > 0 ? [e.estimatedKm] : []),
     ...(e.ratePerYearKm != null ? [roundTo(e.ratePerYearKm, ODOMETER_CORRECTION_ROUND_KM)] : []),
   ];
+}
+
+export type OdometerCorrectionProvisional = {
+  /** Pierādāmā + aprēķinātā, noapaļota līdz 100 km (PDF «Provizoriski ≈»). */
+  totalKm: number;
+  /** Intensitāte pirms krituma, km mēnesī, noapaļota līdz 100 km. */
+  ratePerMonthKm: number;
+};
+
+/**
+ * PDF «Nobraukuma vēsture» provizoriskā korekcija - tie paši skaitļi, ko komentārā (pierādāmā + aprēķinātā), bez
+ * jaunas formulas. `null`, ja aprēķinātās daļas nav (posms < 6 mēn., par maz vēstures, vairāki lieli kritumi u.c.).
+ */
+export function odometerCorrectionProvisional(c: OdometerCorrection | null | undefined): OdometerCorrectionProvisional | null {
+  const e = c?.estimate;
+  if (!c || !e || e.estimatedKm <= 0 || e.ratePerYearKm == null) return null;
+  return {
+    totalKm: roundTo(c.provableKm + e.estimatedKm, ODOMETER_CORRECTION_PDF_ROUND_KM),
+    ratePerMonthKm: Math.max(ODOMETER_CORRECTION_PDF_ROUND_KM, roundTo(e.ratePerYearKm / 12, ODOMETER_CORRECTION_PDF_ROUND_KM)),
+  };
 }

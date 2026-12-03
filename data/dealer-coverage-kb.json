@@ -1,18 +1,19 @@
 {
  "v": 1,
- "generatedAt": "2026-12-02T21:40:36.940Z",
- "basis": "Avoti: 495 VIN novērojumi (bāze 03.12.2026). Līmenis: augsts ≥75%, vidējs 45-74%, zems <45%, «maz datu» <3 VIN.",
+ "generatedAt": "2026-12-03T22:41:57.790Z",
+ "basis": "Avoti: 498 VIN novērojumi (bāze 03.12.2026 + 345 no pasūtījumiem 2026-12-03). Līmenis: augsts ≥75%, vidējs 45-74%, zems <45%, «maz datu» <3 VIN.",
  "total": {
-  "n": 495,
-  "data": 333,
+  "n": 498,
+  "data": 334,
   "workshop": 25,
+  "svc": 236,
   "medRecords": 10,
   "types": {
    "maintenance": 0.66,
    "repair": 0.37,
    "warranty": 0.04,
    "recall": 0.05,
-   "mileage": 0.7,
+   "mileage": 0.71,
    "delivery": 0.2,
    "inspection": 0.13,
    "damage": 0.11,
@@ -22,9 +23,10 @@
  },
  "makes": {
   "BMW": {
-   "n": 154,
+   "n": 155,
    "data": 151,
    "workshop": 0,
+   "svc": 110,
    "medRecords": 21,
    "types": {
     "maintenance": 0.73,
@@ -42,9 +44,10 @@
    "bestFromYear": 1998,
    "allYears": true,
    "fromSet": {
-    "n": 142,
+    "n": 143,
     "data": 141,
     "workshop": 0,
+    "svc": 107,
     "medRecords": 22,
     "types": {
      "maintenance": 0.76,
@@ -63,24 +66,38 @@
     "n": 1,
     "data": 0,
     "workshop": 0,
+    "svc": 0,
     "medRecords": null,
     "types": {}
    },
    "oldestRecordYear": 2000,
    "oldestModelYearWithData": 2000,
+   "svcFromYear": 2000,
+   "svcAllYears": true,
+   "svcOlderSet": {
+    "n": 2,
+    "data": 1,
+    "workshop": 0,
+    "svc": 0,
+    "medRecords": 14,
+    "types": {
+     "repair": 1
+    }
+   },
    "fromNew": [
     125,
     141
    ],
    "recent": [
     115,
-    118
+    119
    ],
    "years": {
     "le2008": {
      "n": 40,
      "data": 38,
      "workshop": 0,
+     "svc": 30,
      "medRecords": 16,
      "types": {
       "maintenance": 0.79,
@@ -99,6 +116,7 @@
      "n": 37,
      "data": 37,
      "workshop": 0,
+     "svc": 28,
      "medRecords": 24,
      "types": {
       "maintenance": 0.76,
@@ -116,6 +134,7 @@
      "n": 27,
      "data": 27,
      "workshop": 0,
+     "svc": 21,
      "medRecords": 31,
      "types": {
       "maintenance": 0.78,
@@ -134,6 +153,7 @@
      "n": 24,
      "data": 24,
      "workshop": 0,
+     "svc": 18,
      "medRecords": 29.5,
      "types": {
       "maintenance": 0.75,
@@ -148,9 +168,10 @@
      }
     },
     "2020+": {
-     "n": 15,
+     "n": 16,
      "data": 15,
      "workshop": 0,
+     "svc": 10,
      "medRecords": 15,
      "types": {
       "maintenance": 0.67,
@@ -169,6 +190,7 @@
    "n": 78,
    "data": 39,
    "workshop": 0,
+   "svc": 27,
    "medRecords": 6,
    "types": {
     "maintenance": 0.69,
@@ -185,6 +207,7 @@
     "n": 26,
     "data": 25,
     "workshop": 0,
+    "svc": 20,
     "medRecords": 6,
     "types": {
      "maintenance": 0.8,
@@ -198,6 +221,7 @@
     "n": 52,
     "data": 14,
     "workshop": 0,
+    "svc": 7,
     "medRecords": 4.5,
     "types": {
      "maintenance": 0.5,
@@ -208,6 +232,20 @@
    },
    "oldestRecordYear": 2014,
    "oldestModelYearWithData": 2012,
+   "svcFromYear": 2016,
+   "svcAllYears": false,
+   "svcOlderSet": {
+    "n": 43,
+    "data": 10,
+    "workshop": 0,
+    "svc": 3,
+    "medRecords": 4,
+    "types": {
+     "maintenance": 0.3,
+     "mileage": 0.2,
+     "delivery": 0.2
+    }
+   },
    "fromNew": [
     33,
     38
@@ -221,6 +259,7 @@
      "n": 7,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -228,6 +267,7 @@
      "n": 16,
      "data": 3,
      "workshop": 0,
+     "svc": 0,
      "medRecords": 8,
      "types": {}
     },
@@ -235,6 +275,7 @@
      "n": 29,
      "data": 11,
      "workshop": 0,
+     "svc": 7,
      "medRecords": 4,
      "types": {
       "maintenance": 0.64,
@@ -247,6 +288,7 @@
      "n": 13,
      "data": 13,
      "workshop": 0,
+     "svc": 12,
      "medRecords": 8,
      "types": {
       "maintenance": 0.92,
@@ -259,6 +301,7 @@
      "n": 13,
      "data": 12,
      "workshop": 0,
+     "svc": 8,
      "medRecords": 5,
      "types": {
       "maintenance": 0.67,
@@ -273,6 +316,7 @@
    "n": 56,
    "data": 40,
    "workshop": 0,
+   "svc": 26,
    "medRecords": 6.5,
    "types": {
     "maintenance": 0.65,
@@ -287,6 +331,7 @@
     "n": 38,
     "data": 34,
     "workshop": 0,
+    "svc": 23,
     "medRecords": 7,
     "types": {
      "maintenance": 0.68,
@@ -299,11 +344,22 @@
     "n": 2,
     "data": 0,
     "workshop": 0,
+    "svc": 0,
     "medRecords": null,
     "types": {}
    },
    "oldestRecordYear": 2010,
    "oldestModelYearWithData": 2009,
+   "svcFromYear": 2009,
+   "svcAllYears": true,
+   "svcOlderSet": {
+    "n": 2,
+    "data": 0,
+    "workshop": 0,
+    "svc": 0,
+    "medRecords": null,
+    "types": {}
+   },
    "fromNew": [
     31,
     34
@@ -317,6 +373,7 @@
      "n": 2,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -324,6 +381,7 @@
      "n": 15,
      "data": 13,
      "workshop": 0,
+     "svc": 12,
      "medRecords": 8,
      "types": {
       "maintenance": 0.92,
@@ -336,6 +394,7 @@
      "n": 10,
      "data": 9,
      "workshop": 0,
+     "svc": 4,
      "medRecords": 9,
      "types": {
       "maintenance": 0.44,
@@ -347,6 +406,7 @@
      "n": 7,
      "data": 7,
      "workshop": 0,
+     "svc": 4,
      "medRecords": 5,
      "types": {
       "maintenance": 0.57,
@@ -358,6 +418,7 @@
      "n": 6,
      "data": 5,
      "workshop": 0,
+     "svc": 3,
      "medRecords": 6,
      "types": {
       "maintenance": 0.6,
@@ -372,11 +433,12 @@
    "n": 56,
    "data": 32,
    "workshop": 2,
+   "svc": 22,
    "medRecords": 6,
    "types": {
     "maintenance": 0.65,
     "repair": 0.03,
-    "mileage": 0.59,
+    "mileage": 0.62,
     "delivery": 0.59
    },
    "level": "medium",
@@ -386,10 +448,11 @@
     "n": 29,
     "data": 29,
     "workshop": 0,
+    "svc": 19,
     "medRecords": 7,
     "types": {
      "maintenance": 0.66,
-     "mileage": 0.55,
+     "mileage": 0.59,
      "delivery": 0.66
     }
    },
@@ -397,6 +460,7 @@
     "n": 27,
     "data": 3,
     "workshop": 2,
+    "svc": 3,
     "medRecords": 2,
     "types": {
      "maintenance": 0.6,
@@ -407,6 +471,21 @@
    },
    "oldestRecordYear": 2017,
    "oldestModelYearWithData": 2016,
+   "svcFromYear": 2017,
+   "svcAllYears": false,
+   "svcOlderSet": {
+    "n": 27,
+    "data": 3,
+    "workshop": 2,
+    "svc": 3,
+    "medRecords": 2,
+    "types": {
+     "maintenance": 0.6,
+     "repair": 0.2,
+     "mileage": 0.8,
+     "delivery": 0.2
+    }
+   },
    "fromNew": [
     29,
     32
@@ -420,6 +499,7 @@
      "n": 5,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -427,6 +507,7 @@
      "n": 8,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 1,
      "types": {
       "maintenance": 1,
@@ -438,6 +519,7 @@
      "n": 14,
      "data": 2,
      "workshop": 2,
+     "svc": 2,
      "medRecords": 2.5,
      "types": {
       "maintenance": 0.5,
@@ -449,6 +531,7 @@
      "n": 12,
      "data": 12,
      "workshop": 0,
+     "svc": 9,
      "medRecords": 7,
      "types": {
       "maintenance": 0.75,
@@ -460,10 +543,11 @@
      "n": 17,
      "data": 17,
      "workshop": 0,
+     "svc": 10,
      "medRecords": 6,
      "types": {
       "maintenance": 0.59,
-      "mileage": 0.65,
+      "mileage": 0.71,
       "delivery": 0.65
      }
     }
@@ -473,6 +557,7 @@
    "n": 38,
    "data": 10,
    "workshop": 4,
+   "svc": 2,
    "medRecords": 5.5,
    "types": {
     "maintenance": 0.14,
@@ -491,6 +576,9 @@
    "olderSet": null,
    "oldestRecordYear": 2010,
    "oldestModelYearWithData": 2007,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     8,
     10
@@ -504,6 +592,7 @@
      "n": 5,
      "data": 2,
      "workshop": 0,
+     "svc": 2,
      "medRecords": 7.5,
      "types": {
       "maintenance": 1,
@@ -518,6 +607,7 @@
      "n": 9,
      "data": 2,
      "workshop": 1,
+     "svc": 0,
      "medRecords": 8,
      "types": {
       "repair": 0.33,
@@ -528,6 +618,7 @@
      "n": 8,
      "data": 1,
      "workshop": 3,
+     "svc": 0,
      "medRecords": 3,
      "types": {
       "repair": 0.25,
@@ -542,6 +633,7 @@
      "n": 7,
      "data": 4,
      "workshop": 0,
+     "svc": 0,
      "medRecords": 5.5,
      "types": {
       "mileage": 0.75
@@ -551,6 +643,7 @@
      "n": 9,
      "data": 1,
      "workshop": 0,
+     "svc": 0,
      "medRecords": 2,
      "types": {
       "mileage": 1
@@ -562,6 +655,7 @@
    "n": 21,
    "data": 20,
    "workshop": 0,
+   "svc": 14,
    "medRecords": 6.5,
    "types": {
     "maintenance": 0.7,
@@ -576,6 +670,7 @@
     "n": 20,
     "data": 20,
     "workshop": 0,
+    "svc": 14,
     "medRecords": 6.5,
     "types": {
      "maintenance": 0.7,
@@ -588,11 +683,22 @@
     "n": 1,
     "data": 0,
     "workshop": 0,
+    "svc": 0,
     "medRecords": null,
     "types": {}
    },
    "oldestRecordYear": 2017,
    "oldestModelYearWithData": 2017,
+   "svcFromYear": 2016,
+   "svcAllYears": false,
+   "svcOlderSet": {
+    "n": 1,
+    "data": 0,
+    "workshop": 0,
+    "svc": 0,
+    "medRecords": null,
+    "types": {}
+   },
    "fromNew": [
     20,
     20
@@ -606,6 +712,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -613,6 +720,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 7,
      "types": {
       "maintenance": 1,
@@ -624,6 +732,7 @@
      "n": 7,
      "data": 7,
      "workshop": 0,
+     "svc": 5,
      "medRecords": 8,
      "types": {
       "maintenance": 0.71,
@@ -636,6 +745,7 @@
      "n": 12,
      "data": 12,
      "workshop": 0,
+     "svc": 8,
      "medRecords": 6,
      "types": {
       "maintenance": 0.67,
@@ -650,6 +760,7 @@
    "n": 11,
    "data": 8,
    "workshop": 2,
+   "svc": 7,
    "medRecords": 5.5,
    "types": {
     "maintenance": 0.7,
@@ -669,6 +780,7 @@
     "n": 10,
     "data": 8,
     "workshop": 1,
+    "svc": 7,
     "medRecords": 5.5,
     "types": {
      "maintenance": 0.78,
@@ -686,6 +798,7 @@
     "n": 1,
     "data": 0,
     "workshop": 1,
+    "svc": 0,
     "medRecords": null,
     "types": {
      "repair": 1
@@ -693,6 +806,9 @@
    },
    "oldestRecordYear": 2011,
    "oldestModelYearWithData": 2011,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     6,
     8
@@ -706,6 +822,7 @@
      "n": 2,
      "data": 1,
      "workshop": 1,
+     "svc": 1,
      "medRecords": 5,
      "types": {
       "maintenance": 0.5,
@@ -718,6 +835,7 @@
      "n": 2,
      "data": 2,
      "workshop": 0,
+     "svc": 2,
      "medRecords": 29,
      "types": {
       "maintenance": 1,
@@ -731,6 +849,7 @@
      "n": 4,
      "data": 2,
      "workshop": 1,
+     "svc": 2,
      "medRecords": 7.5,
      "types": {
       "maintenance": 0.67,
@@ -746,6 +865,7 @@
      "n": 3,
      "data": 3,
      "workshop": 0,
+     "svc": 2,
      "medRecords": 6,
      "types": {
       "maintenance": 0.67,
@@ -762,6 +882,7 @@
    "n": 11,
    "data": 6,
    "workshop": 5,
+   "svc": 3,
    "medRecords": 5.5,
    "types": {
     "maintenance": 0.27,
@@ -780,6 +901,9 @@
    "olderSet": null,
    "oldestRecordYear": 2018,
    "oldestModelYearWithData": 2012,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     2,
     5
@@ -793,6 +917,7 @@
      "n": 1,
      "data": 0,
      "workshop": 1,
+     "svc": 0,
      "medRecords": null,
      "types": {
       "mileage": 1
@@ -802,6 +927,7 @@
      "n": 2,
      "data": 2,
      "workshop": 0,
+     "svc": 0,
      "medRecords": 8.5,
      "types": {
       "repair": 0.5,
@@ -813,6 +939,7 @@
      "n": 1,
      "data": 0,
      "workshop": 1,
+     "svc": 0,
      "medRecords": null,
      "types": {
       "mileage": 1
@@ -822,6 +949,7 @@
      "n": 2,
      "data": 1,
      "workshop": 1,
+     "svc": 1,
      "medRecords": 6,
      "types": {
       "maintenance": 0.5,
@@ -833,6 +961,7 @@
      "n": 4,
      "data": 2,
      "workshop": 2,
+     "svc": 2,
      "medRecords": 5.5,
      "types": {
       "maintenance": 0.5,
@@ -847,15 +976,16 @@
    }
   },
   "Toyota": {
-   "n": 9,
-   "data": 5,
+   "n": 10,
+   "data": 6,
    "workshop": 1,
-   "medRecords": 6,
+   "svc": 6,
+   "medRecords": 5.5,
    "types": {
-    "maintenance": 0.83,
-    "repair": 0.5,
+    "maintenance": 0.86,
+    "repair": 0.57,
     "mileage": 1,
-    "other": 0.17
+    "other": 0.14
    },
    "level": "medium",
    "bestFromYear": 2013,
@@ -864,6 +994,7 @@
     "n": 6,
     "data": 5,
     "workshop": 1,
+    "svc": 5,
     "medRecords": 6,
     "types": {
      "maintenance": 0.83,
@@ -876,24 +1007,29 @@
     "n": 1,
     "data": 0,
     "workshop": 0,
+    "svc": 0,
     "medRecords": null,
     "types": {}
    },
    "oldestRecordYear": 2016,
    "oldestModelYearWithData": 2014,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     4,
     5
    ],
    "recent": [
-    5,
-    9
+    6,
+    10
    ],
    "years": {
     "2009-2012": {
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -901,6 +1037,7 @@
      "n": 2,
      "data": 2,
      "workshop": 0,
+     "svc": 2,
      "medRecords": 5,
      "types": {
       "maintenance": 1,
@@ -911,6 +1048,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 10,
      "types": {
       "maintenance": 1,
@@ -923,6 +1061,7 @@
      "n": 3,
      "data": 2,
      "workshop": 1,
+     "svc": 2,
      "medRecords": 5.5,
      "types": {
       "maintenance": 0.67,
@@ -936,6 +1075,7 @@
    "n": 7,
    "data": 3,
    "workshop": 0,
+   "svc": 2,
    "medRecords": 6,
    "types": {
     "maintenance": 0.67,
@@ -949,6 +1089,7 @@
     "n": 3,
     "data": 3,
     "workshop": 0,
+    "svc": 2,
     "medRecords": 6,
     "types": {
      "maintenance": 0.67,
@@ -960,11 +1101,15 @@
     "n": 3,
     "data": 0,
     "workshop": 0,
+    "svc": 0,
     "medRecords": null,
     "types": {}
    },
    "oldestRecordYear": 2016,
    "oldestModelYearWithData": 2021,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     3,
     3
@@ -978,6 +1123,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -985,6 +1131,7 @@
      "n": 2,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -992,6 +1139,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 11,
      "types": {
       "maintenance": 1,
@@ -1002,6 +1150,7 @@
      "n": 2,
      "data": 2,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 4.5,
      "types": {
       "maintenance": 0.5,
@@ -1014,6 +1163,7 @@
    "n": 6,
    "data": 1,
    "workshop": 4,
+   "svc": 1,
    "medRecords": 7,
    "types": {
     "maintenance": 0.2,
@@ -1028,6 +1178,9 @@
    "olderSet": null,
    "oldestRecordYear": 2020,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     1,
     1
@@ -1041,6 +1194,7 @@
      "n": 2,
      "data": 1,
      "workshop": 1,
+     "svc": 1,
      "medRecords": 7,
      "types": {
       "maintenance": 0.5,
@@ -1052,6 +1206,7 @@
      "n": 2,
      "data": 0,
      "workshop": 2,
+     "svc": 0,
      "medRecords": null,
      "types": {
       "repair": 1,
@@ -1065,6 +1220,7 @@
    "n": 5,
    "data": 3,
    "workshop": 0,
+   "svc": 3,
    "medRecords": 4,
    "types": {
     "maintenance": 1,
@@ -1073,15 +1229,30 @@
     "other": 0.33
    },
    "level": "medium",
-   "bestFromYear": null,
+   "bestFromYear": 2011,
    "allYears": false,
-   "fromSet": null,
+   "fromSet": {
+    "n": 3,
+    "data": 3,
+    "workshop": 0,
+    "svc": 3,
+    "medRecords": 4,
+    "types": {
+     "maintenance": 1,
+     "repair": 0.33,
+     "mileage": 1,
+     "other": 0.33
+    }
+   },
    "olderSet": null,
    "oldestRecordYear": 2022,
    "oldestModelYearWithData": 2021,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
-    2,
-    2
+    3,
+    3
    ],
    "recent": [
     3,
@@ -1092,6 +1263,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 4,
      "types": {
       "maintenance": 1,
@@ -1100,12 +1272,14 @@
      }
     },
     "2020+": {
-     "n": 1,
-     "data": 1,
+     "n": 2,
+     "data": 2,
      "workshop": 0,
+     "svc": 2,
      "medRecords": 4,
      "types": {
       "maintenance": 1,
+      "repair": 0.5,
       "mileage": 1
      }
     }
@@ -1115,6 +1289,7 @@
    "n": 4,
    "data": 0,
    "workshop": 0,
+   "svc": 0,
    "medRecords": null,
    "types": {},
    "level": "low",
@@ -1124,6 +1299,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1137,6 +1315,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -1144,6 +1323,7 @@
      "n": 2,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -1151,6 +1331,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     }
@@ -1160,6 +1341,7 @@
    "n": 4,
    "data": 3,
    "workshop": 0,
+   "svc": 3,
    "medRecords": 6,
    "types": {
     "maintenance": 1,
@@ -1177,6 +1359,7 @@
     "n": 4,
     "data": 3,
     "workshop": 0,
+    "svc": 3,
     "medRecords": 6,
     "types": {
      "maintenance": 1,
@@ -1191,6 +1374,9 @@
    "olderSet": null,
    "oldestRecordYear": 2019,
    "oldestModelYearWithData": 2019,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     2,
     3
@@ -1204,6 +1390,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 4,
      "types": {
       "maintenance": 1,
@@ -1214,6 +1401,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -1221,6 +1409,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 9,
      "types": {
       "maintenance": 1,
@@ -1235,6 +1424,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 6,
      "types": {
       "maintenance": 1,
@@ -1251,6 +1441,7 @@
    "n": 4,
    "data": 0,
    "workshop": 0,
+   "svc": 0,
    "medRecords": null,
    "types": {},
    "level": "low",
@@ -1260,6 +1451,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1273,6 +1467,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     }
@@ -1282,6 +1477,7 @@
    "n": 3,
    "data": 0,
    "workshop": 0,
+   "svc": 0,
    "medRecords": null,
    "types": {},
    "level": "low",
@@ -1291,6 +1487,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1305,6 +1504,7 @@
    "n": 3,
    "data": 0,
    "workshop": 3,
+   "svc": 0,
    "medRecords": null,
    "types": {
     "repair": 0.67,
@@ -1320,6 +1520,9 @@
    "olderSet": null,
    "oldestRecordYear": 2012,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1333,6 +1536,7 @@
      "n": 2,
      "data": 0,
      "workshop": 2,
+     "svc": 0,
      "medRecords": null,
      "types": {
       "repair": 0.5,
@@ -1346,6 +1550,7 @@
      "n": 1,
      "data": 0,
      "workshop": 1,
+     "svc": 0,
      "medRecords": null,
      "types": {
       "repair": 1,
@@ -1361,6 +1566,7 @@
    "n": 3,
    "data": 3,
    "workshop": 0,
+   "svc": 2,
    "medRecords": 6,
    "types": {
     "maintenance": 0.67,
@@ -1374,6 +1580,7 @@
     "n": 3,
     "data": 3,
     "workshop": 0,
+    "svc": 2,
     "medRecords": 6,
     "types": {
      "maintenance": 0.67,
@@ -1384,6 +1591,9 @@
    "olderSet": null,
    "oldestRecordYear": 2014,
    "oldestModelYearWithData": 2014,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     3,
     3
@@ -1397,6 +1607,7 @@
      "n": 2,
      "data": 2,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 7.5,
      "types": {
       "maintenance": 0.5,
@@ -1408,6 +1619,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 6,
      "types": {
       "maintenance": 1,
@@ -1420,6 +1632,7 @@
    "n": 3,
    "data": 0,
    "workshop": 3,
+   "svc": 0,
    "medRecords": null,
    "types": {
     "repair": 0.33,
@@ -1435,6 +1648,9 @@
    "olderSet": null,
    "oldestRecordYear": 2018,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1448,6 +1664,7 @@
      "n": 1,
      "data": 0,
      "workshop": 1,
+     "svc": 0,
      "medRecords": null,
      "types": {
       "mileage": 1,
@@ -1458,6 +1675,7 @@
      "n": 1,
      "data": 0,
      "workshop": 1,
+     "svc": 0,
      "medRecords": null,
      "types": {
       "repair": 1,
@@ -1473,6 +1691,7 @@
    "n": 3,
    "data": 3,
    "workshop": 0,
+   "svc": 1,
    "medRecords": 1,
    "types": {
     "maintenance": 0.33,
@@ -1486,6 +1705,7 @@
     "n": 3,
     "data": 3,
     "workshop": 0,
+    "svc": 1,
     "medRecords": 1,
     "types": {
      "maintenance": 0.33,
@@ -1496,6 +1716,9 @@
    "olderSet": null,
    "oldestRecordYear": 2020,
    "oldestModelYearWithData": 2020,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     3,
     3
@@ -1509,6 +1732,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 0,
      "medRecords": 1,
      "types": {
       "delivery": 1
@@ -1518,6 +1742,7 @@
      "n": 2,
      "data": 2,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 2.5,
      "types": {
       "maintenance": 0.5,
@@ -1531,6 +1756,7 @@
    "n": 2,
    "data": 2,
    "workshop": 0,
+   "svc": 2,
    "medRecords": 7,
    "types": {
     "maintenance": 1,
@@ -1548,6 +1774,9 @@
    "olderSet": null,
    "oldestRecordYear": 2017,
    "oldestModelYearWithData": 2017,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     2,
     2
@@ -1561,6 +1790,7 @@
      "n": 2,
      "data": 2,
      "workshop": 0,
+     "svc": 2,
      "medRecords": 7,
      "types": {
       "maintenance": 1,
@@ -1578,6 +1808,7 @@
    "n": 2,
    "data": 1,
    "workshop": 0,
+   "svc": 1,
    "medRecords": 8,
    "types": {
     "maintenance": 1,
@@ -1590,6 +1821,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     1,
     1
@@ -1603,6 +1837,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     },
@@ -1610,6 +1845,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 8,
      "types": {
       "maintenance": 1,
@@ -1622,6 +1858,7 @@
    "n": 2,
    "data": 1,
    "workshop": 0,
+   "svc": 1,
    "medRecords": 8,
    "types": {
     "maintenance": 1,
@@ -1635,6 +1872,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     1
@@ -1648,6 +1888,7 @@
      "n": 2,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 8,
      "types": {
       "maintenance": 1,
@@ -1661,6 +1902,7 @@
    "n": 2,
    "data": 0,
    "workshop": 0,
+   "svc": 0,
    "medRecords": null,
    "types": {},
    "level": "unknown",
@@ -1670,6 +1912,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1684,6 +1929,7 @@
    "n": 2,
    "data": 1,
    "workshop": 0,
+   "svc": 1,
    "medRecords": 11,
    "types": {
     "maintenance": 1,
@@ -1697,6 +1943,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     1,
     1
@@ -1710,6 +1959,7 @@
      "n": 2,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 11,
      "types": {
       "maintenance": 1,
@@ -1719,10 +1969,47 @@
     }
    }
   },
+  "?": {
+   "n": 1,
+   "data": 0,
+   "workshop": 0,
+   "svc": 0,
+   "medRecords": null,
+   "types": {},
+   "level": "unknown",
+   "bestFromYear": null,
+   "allYears": false,
+   "fromSet": null,
+   "olderSet": null,
+   "oldestRecordYear": null,
+   "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
+   "fromNew": [
+    0,
+    0
+   ],
+   "recent": [
+    0,
+    1
+   ],
+   "years": {
+    "2009-2012": {
+     "n": 1,
+     "data": 0,
+     "workshop": 0,
+     "svc": 0,
+     "medRecords": null,
+     "types": {}
+    }
+   }
+  },
   "Citroen": {
    "n": 1,
    "data": 0,
    "workshop": 1,
+   "svc": 1,
    "medRecords": null,
    "types": {
     "maintenance": 1,
@@ -1737,6 +2024,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1751,6 +2041,7 @@
    "n": 1,
    "data": 0,
    "workshop": 0,
+   "svc": 0,
    "medRecords": null,
    "types": {},
    "level": "unknown",
@@ -1760,6 +2051,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1773,6 +2067,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     }
@@ -1782,6 +2077,7 @@
    "n": 1,
    "data": 0,
    "workshop": 0,
+   "svc": 0,
    "medRecords": null,
    "types": {},
    "level": "unknown",
@@ -1791,6 +2087,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1804,6 +2103,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     }
@@ -1813,6 +2113,7 @@
    "n": 1,
    "data": 0,
    "workshop": 0,
+   "svc": 0,
    "medRecords": null,
    "types": {},
    "level": "unknown",
@@ -1822,6 +2123,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1835,6 +2139,7 @@
      "n": 1,
      "data": 0,
      "workshop": 0,
+     "svc": 0,
      "medRecords": null,
      "types": {}
     }
@@ -1844,6 +2149,7 @@
    "n": 1,
    "data": 0,
    "workshop": 0,
+   "svc": 0,
    "medRecords": null,
    "types": {},
    "level": "unknown",
@@ -1853,6 +2159,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     0,
     0
@@ -1867,6 +2176,7 @@
    "n": 1,
    "data": 1,
    "workshop": 0,
+   "svc": 1,
    "medRecords": 3,
    "types": {
     "maintenance": 1,
@@ -1881,6 +2191,9 @@
    "olderSet": null,
    "oldestRecordYear": null,
    "oldestModelYearWithData": null,
+   "svcFromYear": null,
+   "svcAllYears": false,
+   "svcOlderSet": null,
    "fromNew": [
     1,
     1
@@ -1894,6 +2207,7 @@
      "n": 1,
      "data": 1,
      "workshop": 0,
+     "svc": 1,
      "medRecords": 3,
      "types": {
       "maintenance": 1,
