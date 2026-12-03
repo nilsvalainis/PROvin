@@ -139,6 +139,21 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   "Īpašnieku skaits Latvijā:": { en: "Owners in Latvia:", ru: "Владельцев в Латвии:" },
   "Tehnisko apskašu vēsture": { en: "Inspection history", ru: "История техосмотров" },
   "Iepriekšējās apskates dati": { en: "Previous inspection results", ru: "Результаты предыдущего техосмотра" },
+  // Atkārtotā pārbaude virs iepriekšējās apskates (csdd-inspection-history-html).
+  "Iepriekšējā apskate - defekti novērsti atkārtotajā pārbaudē": {
+    en: "Previous inspection - defects fixed at the re-inspection",
+    ru: "Предыдущий техосмотр - дефекты устранены при повторной проверке",
+  },
+  "Iepriekšējā apskate - atkārtotā pārbaude izieta ar pieļaujamiem defektiem": {
+    en: "Previous inspection - re-inspection passed with minor defects",
+    ru: "Предыдущий техосмотр - повторная проверка пройдена с допустимыми дефектами",
+  },
+  "Iepriekšējā apskate": { en: "Previous inspection", ru: "Предыдущий техосмотр" },
+  Izieta: { en: "Passed", ru: "Пройден" },
+  "CSDD reģistrēts vēlāks ieraksts - apskates rezultāts avotā nav norādīts.": {
+    en: "A later CSDD record is registered - the inspection result is not stated in the source.",
+    ru: "В CSDD зарегистрирована более поздняя запись - результат техосмотра в источнике не указан.",
+  },
 
   // Tirgus lauki
   "Auto pārdošanā (dienas):": { en: "Days on sale:", ru: "Дней в продаже:" },
@@ -609,6 +624,13 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "Īpašnieku skaits Latvijā:": "Anzahl der Halter in Lettland:",
   "Tehnisko apskašu vēsture": "Historie der technischen Prüfungen",
   "Iepriekšējās apskates dati": "Daten der vorherigen Prüfung",
+  "Iepriekšējā apskate - defekti novērsti atkārtotajā pārbaudē": "Vorherige Prüfung - Mängel bei der Nachprüfung behoben",
+  "Iepriekšējā apskate - atkārtotā pārbaude izieta ar pieļaujamiem defektiem":
+    "Vorherige Prüfung - Nachprüfung mit geringen Mängeln bestanden",
+  "Iepriekšējā apskate": "Vorherige Prüfung",
+  Izieta: "Bestanden",
+  "CSDD reģistrēts vēlāks ieraksts - apskates rezultāts avotā nav norādīts.":
+    "Späterer CSDD-Eintrag registriert - Prüfergebnis in der Quelle nicht angegeben.",
   "Auto pārdošanā (dienas):": "Inseriert (Tage):",
   "Izveidots:": "Erstellt:",
   "Cenas izmaiņas (eiro):": "Preisänderungen (EUR):",

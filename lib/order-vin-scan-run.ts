@@ -22,6 +22,14 @@ import { nlKentekenFromSourceBlocks } from "@/lib/vin-scan/nl-plate-extract";
 import { writeVinScanSnapshot } from "@/lib/vin-scan/store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { orderVinScanKfzContext } from "@/lib/kfzgutachten/order-kfz-context";
+import {
+  applyVinSourceRescanToOrderDraft,
+  isOrderRescanRegistrySourceId,
+  type OrderRescanRegistrySourceId,
+} from "@/lib/order-vin-scan-block-refresh";
+import { fetchVinSource } from "@/lib/vin-sources";
+import type { VinSourceFetchResult } from "@/lib/vin-sources/types";
+import type { OrderVinScanBlockRefresh } from "@/lib/order-vin-scan";
 
 export type RunOrderFreeVinScanInput = {
   vin?: string | null;
@@ -32,6 +40,11 @@ export type RunOrderFreeVinScanInput = {
   plates?: VinScanPlates;
   /** 25.11: precīzs 1. reģistrācijas datums (kfzgutachten.at saitei). */
   firstRegDate?: string;
+  /**
+   * 03.12: operators spieda viena avota «Pārskenēt» - releji lasa no jauna (bez 24 h keša), un
+   * reģistra avotam (mnt.ee, lkf.ee, tjekbil, car.info) atjauno arī pasūtījuma bloku.
+   */
+  sourceRescan?: boolean;
 };
 
 export type RunOrderFreeVinScanResult = {
@@ -70,6 +83,31 @@ async function persistOrderVinScan(sessionId: string, next: OrderVinScanRecord):
   } catch (err) {
     console.error("[order-vin-scan] persist failed", sessionId, err);
     return next;
+  }
+}
+
+/**
+ * tjekbil un car.info VIN SCAN zondes nedod pilno reģistra rezultātu - tos bloka vajadzībām nolasa atsevišķi
+ * (mnt.ee / lkf.ee rezultāts jau ir no zondes). Kļūda nekad neaptur skenēšanu.
+ */
+async function refreshOrderRegistryBlock(
+  sessionId: string,
+  sourceId: OrderRescanRegistrySourceId,
+  vin: string,
+  captured: VinSourceFetchResult | null,
+): Promise<OrderVinScanBlockRefresh> {
+  try {
+    const result = captured ?? (await fetchVinSource(sourceId, vin, "", { noCache: true }));
+    return await applyVinSourceRescanToOrderDraft(sessionId, sourceId, result);
+  } catch (err) {
+    console.error("[order-vin-scan] block refresh", sessionId, err instanceof Error ? err.message : err);
+    return {
+      sourceId,
+      at: new Date().toISOString(),
+      applied: false,
+      kept: [],
+      note: "Bloku neizdevās atjaunot - mēģini vēlreiz",
+    };
   }
 }
 
@@ -132,17 +170,40 @@ async function runOrderFreeVinScanOnce(
     const plates: VinScanPlates = basePlates.nl
       ? basePlates
       : { ...basePlates, nl: nlKentekenFromSourceBlocks(draft?.workspace?.sourceBlocks) };
+    // Viena avota «Pārskenēt»: bez releja keša; reģistra avotam - pilnais rezultāts bloka atjaunošanai.
+    const rescan = opts.sourceRescan === true && wanted.length === 1;
+    const blockSourceId: OrderRescanRegistrySourceId | null =
+      rescan && isOrderRescanRegistrySourceId(wanted[0]!) ? (wanted[0] as OrderRescanRegistrySourceId) : null;
+    const captured: { result: VinSourceFetchResult | null } = { result: null };
     const scanned = await runVinScan({
       vin,
       plates,
       listingUrl: opts.listingUrl?.trim() || "",
       ...(firstRegDate ? { firstRegDate } : {}),
       sourceIds,
+      ...(rescan ? { noCache: true } : {}),
+      ...(blockSourceId
+        ? {
+            onVinSourceResult: (r: VinSourceFetchResult) => {
+              if (r.source === blockSourceId) captured.result = r;
+            },
+          }
+        : {}),
     });
     const base = prev?.vin === vin ? prev.indicators : [];
     const indicators = wanted.length ? mergeVinScanIndicators(base, scanned) : scanned;
+    let blockRefresh: OrderVinScanBlockRefresh | undefined;
+    if (blockSourceId) {
+      blockRefresh = await refreshOrderRegistryBlock(sessionId, blockSourceId, vin, captured.result);
+    }
     const scannedAt = new Date().toISOString();
-    const done: OrderVinScanRecord = { at: scannedAt, vin, status: "done", indicators };
+    const done: OrderVinScanRecord = {
+      at: scannedAt,
+      vin,
+      status: "done",
+      indicators,
+      ...(blockRefresh ? { blockRefresh } : {}),
+    };
     const saved = await persistOrderVinScan(sessionId, done);
     await writeVinScanSnapshot({
       vin,

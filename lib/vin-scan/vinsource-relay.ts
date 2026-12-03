@@ -66,6 +66,8 @@ export async function fetchVinSourceViaRelay(
     timeoutMs?: number;
     /** kfz_at: precīzs 1. reģ. datums DD.MM.YYYY. */
     date?: string;
+    /** 03.12: operatora «Pārskenēt» - relejs neatdod 24 h keša atbildi. */
+    noCache?: boolean;
   } = {},
 ): Promise<VinSourceRelayResult> {
   const cfg = readIrissRelayConfig(deps.env ?? process.env);
@@ -78,7 +80,12 @@ export async function fetchVinSourceViaRelay(
     const res = await fetchImpl(`${cfg.baseUrl}/vinsource`, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${cfg.token}` },
-      body: JSON.stringify(source === "kfz_at" ? { source, vin, date: deps.date ?? "" } : { source, vin }),
+      body: JSON.stringify({
+        source,
+        vin,
+        ...(source === "kfz_at" ? { date: deps.date ?? "" } : {}),
+        ...(deps.noCache ? { nocache: true } : {}),
+      }),
       signal: controller.signal,
       cache: "no-store",
     });

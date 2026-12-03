@@ -14,8 +14,9 @@ vi.mock("@/lib/vin-sources/mnt-relay", () => ({
   fetchMntRelay: vi.fn(),
 }));
 
+const fetchMnt = vi.fn();
 vi.mock("@/lib/vin-sources/estonia", () => ({
-  fetchMnt: vi.fn(),
+  fetchMnt: (...args: unknown[]) => fetchMnt(...args),
   fetchLkf: vi.fn(),
 }));
 
@@ -26,7 +27,7 @@ vi.mock("@/lib/vin-sources/browser", () => ({
   VIN_SOURCES_BROWSER_UNAVAILABLE: "browser off",
 }));
 
-import { vinSourceNeedsBrowser } from "@/lib/vin-sources";
+import { fetchVinSource, vinSourceNeedsBrowser } from "@/lib/vin-sources";
 
 describe("vinSourceNeedsBrowser", () => {
   it("mnt_ee ar releju nevajag pārlūku pat bez CapSolver", () => {
@@ -47,5 +48,18 @@ describe("vinSourceNeedsBrowser", () => {
     hasCaptchaSolverKey.mockReturnValue(false);
     isMntRelayConfigured.mockReturnValue(false);
     expect(vinSourceNeedsBrowser("mnt_ee")).toBe(true);
+  });
+});
+
+describe("fetchVinSource noCache", () => {
+  it("03.12: «Pārskenēt» nodod noCache līdz mnt.ee relejam un neizmanto parastās skenēšanas 60 s dedupe", async () => {
+    hasCaptchaSolverKey.mockReturnValue(false);
+    isMntRelayConfigured.mockReturnValue(true);
+    fetchMnt.mockResolvedValue({ source: "mnt_ee", found: false });
+    await fetchVinSource("mnt_ee", "TESTVIN0000000001");
+    await fetchVinSource("mnt_ee", "TESTVIN0000000001", "", { noCache: true });
+    expect(fetchMnt).toHaveBeenCalledTimes(2);
+    expect(fetchMnt.mock.calls[0]).toEqual(["TESTVIN0000000001", "", { noCache: false }]);
+    expect(fetchMnt.mock.calls[1]).toEqual(["TESTVIN0000000001", "", { noCache: true }]);
   });
 });
