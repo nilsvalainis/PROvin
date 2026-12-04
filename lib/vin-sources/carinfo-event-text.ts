@@ -109,8 +109,8 @@ export function cleanCarinfoEventText(text: string): string {
   if (known) return formatCarinfoNumbers(known);
   if (!wrapped) return formatCarinfoNumbers(raw);
   // 04.12: nezināma frāze - vispārīgs virsraksts, oriģināls iekavās tikai ja īss; avota nosaukuma klientam nav.
-  if (!inner) return "Ieraksts reģistrā";
-  return inner.length <= ORIGINAL_NOTE_MAX ? `Ieraksts reģistrā (${formatCarinfoNumbers(inner)})` : "Ieraksts reģistrā";
+  if (!inner) return "Reģistra ieraksts";
+  return inner.length <= ORIGINAL_NOTE_MAX ? `Reģistra ieraksts (${formatCarinfoNumbers(inner)})` : "Reģistra ieraksts";
 }
 
 /** Vai teksts ir neatpazīts car.info ietinums - laika joslā virsraksts «Reģistra ieraksts», oriģināls zem tā. */
@@ -118,5 +118,5 @@ export function splitCarinfoWrappedEvent(text: string): { title: string; body: s
   const m = WRAPPED_RE.exec((text ?? "").trim());
   if (!m) return null;
   const body = stripArtifacts(m[1]!);
-  return { title: "Ieraksts reģistrā", body: body.length <= ORIGINAL_NOTE_MAX ? `(${formatCarinfoNumbers(body)})` : "" };
+  return { title: "Reģistra ieraksts", body: body.length <= ORIGINAL_NOTE_MAX ? `(${formatCarinfoNumbers(body)})` : "" };
 }

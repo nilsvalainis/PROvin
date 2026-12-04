@@ -20,10 +20,10 @@ describe("car.info klienta teksti (04.12)", () => {
   });
 
   it("nezināma frāze: vispārīgs virsraksts, īss oriģināls iekavās, bez avota nosaukuma", () => {
-    expect(translateStoredCarinfoEvent("Something new happened")).toBe("Ieraksts reģistrā (Something new happened)");
+    expect(translateStoredCarinfoEvent("Something new happened")).toBe("Reģistra ieraksts (Something new happened)");
     const long = "A very long unknown registry sentence that goes on and on and on past sixty characters total";
-    expect(cleanCarinfoEventText(`Reģistra ieraksts (car.info: "${long}")`)).toBe("Ieraksts reģistrā");
+    expect(cleanCarinfoEventText(`Reģistra ieraksts (car.info: "${long}")`)).toBe("Reģistra ieraksts");
     expect(cleanCarinfoEventText('Reģistra ieraksts (car.info: "Show classified")')).not.toMatch(/car\.info/);
-    expect(splitCarinfoWrappedEvent('Reģistra ieraksts (car.info: "Foo bar")')).toEqual({ title: "Ieraksts reģistrā", body: "(Foo bar)" });
+    expect(splitCarinfoWrappedEvent('Reģistra ieraksts (car.info: "Foo bar")')).toEqual({ title: "Reģistra ieraksts", body: "(Foo bar)" });
   });
 });
