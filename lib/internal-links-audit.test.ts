@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const readRepo = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 import {
   adminNavPathResolves,
   collectAdminNavHrefs,
@@ -13,7 +16,7 @@ import { businessLinkLegalHrefs } from "@/lib/business-link-legal";
 import { defaultAuditsCtaBlock } from "@/lib/messages/shared-blocks";
 
 /** Jāsinhronizē ar atlikušajiem `it.todo` (LNK parāds pēc 2. sola). */
-export const INTERNAL_LINKS_KNOWN_DEBT_COUNT = 9;
+export const INTERNAL_LINKS_KNOWN_DEBT_COUNT = 8;
 
 describe("internal-links-audit", () => {
   const pagePatterns = collectAppPageRoutePatterns();
@@ -73,10 +76,14 @@ describe("internal-links-audit", () => {
   it.todo("LNK-011: /admin/dilera-dati PRO izvēlnē ved uz redirect uz /admin/vin-scan");
   it.todo("LNK-012: /partneriem/konts/pakas page redirect - nav iekšēju linku (mirušs maršruts?)");
   it.todo("LNK-013: /pasutit publiskais maršruts redirect uz sākumu - dokumentēt saites");
-  it.todo("LNK-014: E-pastos jauktas https://provin.lv un https://www.provin.lv formas");
+  it("LNK-014: listing peek e-pasts izmanto kanonisko www.provin.lv CTA", () => {
+    const src = readRepo("lib/email/send-transactional.ts");
+    expect(src).toMatch(/publicAuditsPlanCtaUrl\("lv"\)/);
+    expect(src).not.toMatch(/https:\/\/provin\.lv\/\?plan=audits/);
+  });
   it.todo("LNK-015: next/link uz /b/ lapām bez next-intl (apzināts, bet nav locale prefiksa)");
 
   it(`INTERNAL_LINKS_KNOWN_DEBT_COUNT ir ${INTERNAL_LINKS_KNOWN_DEBT_COUNT} (it.todo skaits)`, () => {
-    expect(INTERNAL_LINKS_KNOWN_DEBT_COUNT).toBe(9);
+    expect(INTERNAL_LINKS_KNOWN_DEBT_COUNT).toBe(8);
   });
 });

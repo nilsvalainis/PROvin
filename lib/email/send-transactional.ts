@@ -7,6 +7,7 @@ import type { SendMailOptions, Transporter } from "nodemailer";
 type Attachment = NonNullable<SendMailOptions["attachments"]>[number];
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { getB2bMailFromAddress, getMailFromAddress, getMailReplyTo, getSiteOrigin } from "@/lib/email/mail-config";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 import {
   adminAuditSlaWarningHtml,
   adminNewOrderHtml,
@@ -828,11 +829,7 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
   listingUrl?: string | null;
   photos?: { id: string; jpeg: Buffer }[];
 }): Promise<void> {
-  const origin = getSiteOrigin().replace(/\/$/, "");
-  const auditsUrl =
-    !origin || origin.includes("localhost") || origin.includes("127.0.0.1")
-      ? "https://provin.lv/?plan=audits#home-hero"
-      : `${origin}/?plan=audits#home-hero`;
+  const auditsUrl = publicAuditsPlanCtaUrl("lv");
   const comment = stripListingPeekCommentLeadingGreeting(opts.comment);
   const listingUrl = (opts.listingUrl ?? "").trim();
   const photos = (opts.photos ?? []).filter((p) => p.id.trim() && p.jpeg.length > 0);
