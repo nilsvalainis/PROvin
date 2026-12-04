@@ -157,6 +157,20 @@ export function AdminQuickEvalMileageChart({
           <QuickEvalMileageMarker kind={p.kind} x={x(p.t)} y={y(p.km)} />
         </g>
       ))}
+      {points.length === 1 ? (
+        // Viens rādījums: nav līnijas un krituma loģikas, tikai punkts ar vērtību un datumu.
+        <text
+          data-testid="mileage-single-label"
+          x={Math.max(PAD.l + 75, Math.min(x(points[0]!.t), W - PAD.r - 75))}
+          y={Math.max(PAD.t + 14, y(points[0]!.km) - 14)}
+          textAnchor="middle"
+          fontSize={13}
+          fontWeight={600}
+          fill="#1d1d1f"
+        >
+          {`${kmLv(points[0]!.km)} · ${points[0]!.date}`}
+        </text>
+      ) : null}
       {ltabDated.map((e, i) => {
         // LTAB (Nils 04.12, variants B): plāna sarkana vertikāla līnija ar mazu žetonu «LTAB» augšā.
         const cx = x(e.t);

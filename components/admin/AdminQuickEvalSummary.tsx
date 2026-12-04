@@ -334,7 +334,7 @@ function MileageCard({
     <div className={card} data-testid="qe-mileage">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Nobraukums</h3>
-        <span className="text-[13px] text-[var(--color-provin-muted)]">{points.length} rādījumi</span>
+        <span className="text-[13px] text-[var(--color-provin-muted)]">{points.length} {points.length === 1 ? "rādījums" : "rādījumi"}</span>
       </div>
       <AdminQuickEvalMileageChart points={points} drops={drops} ltab={ltab.events} countries={countries} />
       {range ? <AdminQuickEvalCountryStrip countries={countries} tMin={range.tMin} tMax={range.tMax} /> : null}

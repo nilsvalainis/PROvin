@@ -1,6 +1,7 @@
 import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { AdminListingPeekCommentComposer } from "@/components/admin/AdminListingPeekCommentComposer";
 import { AdminListingPeekPhoneField } from "@/components/admin/AdminListingPeekPhoneField";
@@ -25,11 +26,11 @@ import { buildLetterFacts, buildSourceCards, csddCardFacts, fmtLv, type QuickEva
 import { listQuickEvalExportCandidates } from "@/lib/quick-eval-service";
 import { readQuickEval } from "@/lib/quick-eval-store";
 import { mergeQuickEvalVinScan } from "@/lib/quick-eval-vin-scan";
-import { buildQuickEvalV4View } from "@/lib/quick-eval-v4";
+import { buildQuickEvalV4View, quickEvalMileageReadings } from "@/lib/quick-eval-v4";
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
 import { AdminQuickEvalAutoPanel } from "@/components/admin/AdminQuickEvalAutoPanel";
 import { refreshQuickEvalSmartId } from "@/lib/quick-eval-auto";
-import { quickEvalAutoView, quickEvalProductPriceLabel } from "@/lib/quick-eval-auto-core";
+import { dropBrandLevelSafetyGateFlags, quickEvalAutoView, quickEvalProductPriceLabel } from "@/lib/quick-eval-auto-core";
 import { readVinScanSnapshot } from "@/lib/vin-scan/store";
 import { AdminVinMemoryPanel } from "@/components/admin/AdminVinMemoryPanel";
 import { AdminQuickEvalCheckcarSection } from "@/components/admin/AdminQuickEvalCheckcarSection";
@@ -51,8 +52,8 @@ import {
   mergeSignals,
   type QuickEvalMileageReading,
 } from "@/lib/quick-eval-summary";
-import { quickEvalVehicleFacts } from "@/lib/quick-eval-summary-server";
-import { toDdMmYyyy, type QuickEvalCountrySegment } from "@/lib/quick-eval-summary";
+import { quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
+import { buildQuickEvalIdentTiles, listingSpecsNeedRefresh, toDdMmYyyy, type QuickEvalCountrySegment } from "@/lib/quick-eval-summary";
 import type { QuickEvalSpecTile } from "@/components/admin/AdminQuickEvalSummary";
 import { buildCountryTimelineSegments } from "@/lib/admin-pro-overview-bars";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
@@ -181,12 +182,10 @@ export default async function QuickEvalDetailPage({
   const year = csddYear || v4View.year;
 
   // ── Kopsavilkuma logs (04.12, variants A): problēmas, LTAB, nobraukuma grafiks, signāli, komentārs. ──
-  const readings: QuickEvalMileageReading[] = [
-    ...(blocks?.csdd.mileageHistory ?? []).map((m) => ({ date: m.date, odometer: m.odometer, source: "CSDD apskate" })),
-    ...v4View.rows
-      .filter((r) => r.status === "found")
-      .flatMap((r) => (r.mileage ?? []).map((m) => ({ date: m.date, odometer: m.odometer, source: `${r.id} ${m.source ?? ""} ${r.label}`.trim() }))),
-  ];
+  const readings: QuickEvalMileageReading[] = quickEvalMileageReadings(v4View.rows, blocks?.csdd.mileageHistory ?? []);
+  // ES Safety Gate markas līmeņa brīdinājums («modelis nav zināms») nav šī auto karogs - ne signāls, ne sarkanais/dzeltenais karogs.
+  const autoFlags = dropBrandLevelSafetyGateFlags(autoStatus?.flags ?? [], v4View.rows);
+  const autoStatusShown = autoStatus ? { ...autoStatus, flags: autoFlags } : autoStatus;
   const mileagePoints = buildQuickEvalMileagePoints(readings);
   const mileageDrops = detectMileageDrops(mileagePoints);
   const ltabAuto = await readLtabAutoStatus(quickEvalRelayRef(peek.id)).catch(() => null);
@@ -200,7 +199,7 @@ export default async function QuickEvalDetailPage({
   const autoSignals = buildAutoSignals({
     drops: mileageDrops,
     ltab: ltabView,
-    flags: autoStatus?.flags ?? [],
+    flags: autoFlags,
     problems: summary?.problems?.lines ?? [],
   });
   const signalsState = summary?.signals ?? emptySignalsState();
@@ -237,21 +236,24 @@ export default async function QuickEvalDetailPage({
   ]
     .filter(Boolean)
     .join(", ");
-  const listingSpecs = summary?.problems?.listingSpecs;
-  const guess = summary?.problems?.engineCodeGuess;
-  const identSpecs: QuickEvalSpecTile[] = [
-    engineValue
-      ? { label: "Dzinējs", value: engineValue, source: apiSrc }
-      : { label: "Dzinējs", value: listingSpecs?.engine ?? "", ...(listingSpecs?.engine ? { source: "ss.lv" } : {}) },
-    vehicleFacts?.engineCode
-      ? { label: "Dzinēja kods", value: vehicleFacts.engineCode, source: vehicleFacts.engineCodeSource === "manual" ? "ar roku" : "avoti" }
-      : guess
-        ? { label: "Dzinēja kods", value: `${guess}?`, source: "AI minējums" }
-        : { label: "Dzinēja kods", value: "" },
-    { label: "Kārba", value: listingSpecs?.gearbox ?? "", ...(listingSpecs?.gearbox ? { source: "ss.lv" } : {}) },
-    { label: "Piedziņa", value: listingSpecs?.drive ?? "", ...(listingSpecs?.drive ? { source: "ss.lv" } : {}) },
-    { label: "Gads", value: year ?? "", ...(year ? { source: csddYear ? apiSrc : "avoti" } : {}) },
-  ];
+  // Sludinājuma parametri: saglabātie (no ģenerēšanas) vai uz vietas nolasīti (bezmaksas, īss taimauts).
+  // Lapa negaida ielasi: saglabātie parametri uzreiz, trūkstošos ielasa pēc atbildes (after) un saglabā nākamajai atvēršanai.
+  const listingSpecs = { ...(summary?.problems?.listingSpecs ?? {}), ...(summary?.listingSpecs?.specs ?? {}) };
+  if (listingUrl && peek.status !== "completed" && listingSpecsNeedRefresh(summary?.listingSpecs, Date.now())) {
+    const peekIdForSpecs = peek.id;
+    after(() => refreshQuickEvalListingSpecs(peekIdForSpecs, listingUrl).catch(() => undefined));
+  }
+  const identSpecs: QuickEvalSpecTile[] = buildQuickEvalIdentTiles({
+    csddSource: apiSrc,
+    engineValue,
+    engineCode: vehicleFacts?.engineCode ?? "",
+    engineCodeSource: vehicleFacts?.engineCodeSource ?? "",
+    engineCodeGuess: summary?.problems?.engineCodeGuess,
+    csddYear: csddYear || "",
+    listingSpecs,
+    listingUrl,
+    rowYears: v4View.rows.flatMap((r) => (r.status === "found" && r.vehicle?.year ? [{ id: r.id, label: r.label, year: r.vehicle.year }] : [])),
+  });
 
   const offers: QuickEvalOfferOption[] = [
     { id: "audits", title: "AUDITS", sub: "Pilna vēstures atskaite", price: formatEurFromCents(AUDIT_PRICE_CENTS) },
@@ -402,7 +404,7 @@ export default async function QuickEvalDetailPage({
         }
       />
 
-      <AdminQuickEvalAutoPanel peekId={peek.id} view={autoView} status={autoStatus} productLabels={autoProducts} />
+      <AdminQuickEvalAutoPanel peekId={peek.id} view={autoView} status={autoStatusShown} productLabels={autoProducts} />
 
       <Suspense fallback={null}>
         <VinBarSection peekId={peek.id} keys={vinKeys} />
