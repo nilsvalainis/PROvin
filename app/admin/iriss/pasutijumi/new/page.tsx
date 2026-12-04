@@ -6,6 +6,9 @@ import { emptyIrissPasutijums } from "@/lib/iriss-pasutijumi-types";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { IRISS_OFFER_CREATED_REASON } from "@/lib/iriss-offer-client-picker";
 import { parseOfferSourceRef } from "@/lib/iriss-stock-photos";
+import { adminTitleIriss } from "@/lib/admin-page-titles";
+
+export const metadata = { title: adminTitleIriss("Jauns pasūtījums") };
 
 export const dynamic = "force-dynamic";
 

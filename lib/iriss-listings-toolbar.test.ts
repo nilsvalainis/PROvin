@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 const listClient = readFileSync("components/admin/IrissSludinajumiListClient.tsx", "utf8");
 const notice = readFileSync("components/admin/IrissNewMatchNotice.tsx", "utf8");
 const sidebar = readFileSync("components/admin/AdminSidebar.tsx", "utf8");
-const irissNav = readFileSync("components/admin/IrissAdminSidebarNav.tsx", "utf8");
 const search = readFileSync("lib/admin-global-search.ts", "utf8");
 const moreMenu = readFileSync("components/admin/iriss-sludinajumi/IrissSludinajumiMoreMenu.tsx", "utf8");
 const status = readFileSync("components/admin/iriss-sludinajumi/IrissSludinajumiSourceStatusPanel.tsx", "utf8");
@@ -44,7 +43,7 @@ describe("IRISS listings toolbar", () => {
 
   it("renames the view to Sludinājumi and keeps old search keywords", () => {
     expect(sidebar).toContain('irissList: "Sludinājumi"');
-    expect(irissNav).toContain("Sludinājumi");
+    expect(readFileSync("app/admin/iriss/sludinajumi/page.tsx", "utf8")).toContain('adminTitleIriss("Sludinājumi")');
     expect(search).toContain('title: "Sludinājumi"');
     expect(search).toContain("klientu filtri");
   });

@@ -9,9 +9,11 @@ describe("PRO mobile shell", () => {
     for (const p of ["/admin/statistika", "/admin/partneri/", "/admin/izmaksas", "/admin/blogs"]) {
       expect(proMobileNeedsBack(p)).toBe(true);
     }
-    for (const p of ["/admin/dashboard", "/admin/vin-scan", "/admin/atras-vertesanas", "/admin/partneri/abc", "/admin/iriss/pasutijumi"]) {
+    for (const p of ["/admin/dashboard", "/admin/vin-scan", "/admin/partneri/abc", "/admin/iriss/pasutijumi"]) {
       expect(proMobileNeedsBack(p)).toBe(false);
     }
+    expect(proMobileNeedsBack("/admin/atras-vertesanas")).toBe(true);
+    expect(proMobileNeedsBack("/admin/izsolu-arhivs")).toBe(true);
     expect(PRO_MOBILE_BACK_PATHS).toContain("/admin/kopsavilkums");
   });
 
@@ -24,6 +26,6 @@ describe("PRO mobile shell", () => {
     expect(sidebar).toContain('aria-label="Meklēt"');
     const chrome = read("components/admin/mobile/AdminMobileChrome.tsx");
     expect(chrome).toContain("export function AdminMobileBackRow");
-    expect(chrome).toContain("router.back()");
+    expect(chrome).toContain("adminMobileCanUseHistoryBack");
   });
 });

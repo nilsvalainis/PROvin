@@ -4,13 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminMobileIcon } from "@/components/admin/mobile/AdminMobileIcon";
 import { useAdminShellLayout } from "@/components/admin/AdminShellLayoutContext";
+import { irissAdminParentBackHref } from "@/lib/admin-page-titles";
 
 /** Atpakaļ saite ielādes skeletā: tikai IRISS admin čaulā un ne pašā izvēlnē (tur atpakaļ nav). */
 export function irissLoadingBackHref(pathname: string, workspace: string | null | undefined): string | null {
   if (workspace !== "iriss") return null;
-  const p = pathname.replace(/\/+$/, "");
-  if (p === "/admin/iriss" || !p.startsWith("/admin/iriss/")) return null;
-  return "/admin/iriss";
+  return irissAdminParentBackHref(pathname);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ADMIN_NAV_GROUPS } from "@/components/admin/AdminSidebar";
@@ -9,34 +9,14 @@ import {
   listAdminAppPageHrefs,
   sidebarHrefsMissingAdminPage,
 } from "@/lib/admin-navigation-audit";
+import { PRO_MOBILE_BACK_PATHS, proMobileNeedsBack } from "@/lib/admin-mobile-shell";
 
 const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8");
 
 describe("admin-navigation-audit guards", () => {
-  it("ADMIN_NAVIGATION_KNOWN_DEBT_COUNT atbilst reģistram", () => {
+  it("ADMIN_NAVIGATION_KNOWN_DEBT_COUNT atbilst atvērtajiem lēmumiem", () => {
     expect(ADMIN_NAVIGATION_KNOWN_DEBT_COUNT).toBe(ADMIN_NAVIGATION_DEBT.length);
-    expect(ADMIN_NAVIGATION_DEBT.map((d) => d.id)).toEqual([
-      "NAV-001",
-      "NAV-002",
-      "NAV-003",
-      "NAV-004",
-      "NAV-005",
-      "NAV-006",
-      "NAV-007",
-      "NAV-008",
-      "NAV-009",
-      "NAV-010",
-      "NAV-011",
-      "NAV-012",
-      "NAV-013",
-      "NAV-014",
-      "NAV-015",
-      "NAV-016",
-      "NAV-017",
-      "NAV-018",
-      "NAV-019",
-      "NAV-020",
-    ]);
+    expect(ADMIN_NAVIGATION_DEBT.map((d) => d.id)).toEqual(["NAV-007", "NAV-008", "NAV-010", "NAV-013", "NAV-019"]);
   });
 
   it("visi AdminSidebar href eksistē kā app/admin page.tsx (vai zināms redirect)", () => {
@@ -46,20 +26,30 @@ describe("admin-navigation-audit guards", () => {
     expect(missing).toEqual([]);
   });
 
-  it("adminPageFileToHref atpazīst (dashboard) grupu", () => {
-    const href = listAdminAppPageHrefs().find((h) => h === "/admin/dashboard");
-    expect(href).toBe("/admin/dashboard");
+  it("Statistika match iekļauj pretrunu-statistika", () => {
+    expect(read("components/admin/AdminSidebar.tsx")).toContain("/admin/pretrunu-statistika");
   });
 
-  it("IrissAdminSidebarNav nav importēts produkcijas čaulā", () => {
-    const sources = [
-      "components/admin/AdminShell.tsx",
-      "components/admin/IrissStaffAppShell.tsx",
-      "app/admin/iriss/layout.tsx",
-    ];
-    for (const f of sources) {
-      expect(read(f)).not.toMatch(/IrissAdminSidebarNav/);
-    }
+  it("PRO_MOBILE_BACK_PATHS iekļauj izsoļu arhīvu un ātrās vērtēšanas sarakstu", () => {
+    expect(PRO_MOBILE_BACK_PATHS).toContain("/admin/izsolu-arhivs");
+    expect(PRO_MOBILE_BACK_PATHS).toContain("/admin/atras-vertesanas");
+    expect(proMobileNeedsBack("/admin/izsolu-arhivs")).toBe(true);
+    expect(proMobileNeedsBack("/admin/atras-vertesanas")).toBe(true);
+  });
+
+  it("AdminMobileBackRow pārbauda referrer pirms history.back", () => {
+    expect(read("components/admin/mobile/AdminMobileChrome.tsx")).toContain("adminMobileCanUseHistoryBack");
+  });
+
+  it("miris IrissAdminSidebarNav noņemts", () => {
+    expect(existsSync(path.join(process.cwd(), "components/admin/IrissAdminSidebarNav.tsx"))).toBe(false);
+  });
+
+  it("lapu metadata: PRO dashboard un IRISS pasūtījumi", () => {
+    expect(read("app/admin/(dashboard)/dashboard/page.tsx")).toContain('adminTitlePro("Pasūtījumi")');
+    expect(read("app/admin/iriss/pasutijumi/page.tsx")).toContain('adminTitleIriss("Pasūtījumi")');
+    expect(read("app/admin/(dashboard)/orders/[sessionId]/page.tsx")).toContain("generateMetadata");
+    expect(read("app/admin/iriss/pavadzimes/page.tsx")).toContain('adminTitleIriss("Pavadzīmes")');
   });
 
   it("next.config saglabā PKD rēķina redirect uz commission-invoice", () => {
@@ -76,7 +66,7 @@ describe("admin-navigation-audit guards", () => {
   });
 });
 
-describe("admin-navigation-audit known debt (todo līdz labojumiem)", () => {
+describe("admin-navigation-audit open debt (todo)", () => {
   for (const item of ADMIN_NAVIGATION_DEBT) {
     it.todo(`[${item.id}] ${item.summary}`);
   }

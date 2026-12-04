@@ -13,6 +13,9 @@ import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { attachIrissOrderStageSignals } from "@/lib/iriss-order-stage";
 import { listIrissPdRows } from "@/lib/iriss-piedavajumi-store";
 import { readAutoparksState } from "@/lib/iriss-autoparks-store";
+import { adminTitleIriss } from "@/lib/admin-page-titles";
+
+export const metadata = { title: adminTitleIriss("Pasūtījumi") };
 
 export const dynamic = "force-dynamic";
 

@@ -39,6 +39,9 @@ import {
   parsePartnerIdFromNotes,
 } from "@/lib/b2b-partner-orders";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { adminTitlePro } from "@/lib/admin-page-titles";
+
+export const metadata = { title: adminTitlePro("Pasūtījumi") };
 
 export const dynamic = "force-dynamic";
 

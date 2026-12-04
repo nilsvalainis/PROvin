@@ -14,11 +14,19 @@ import { getCabinetPickup } from "@/lib/iriss-logistics-cabinet-store";
 import { readCargoPlan } from "@/lib/iriss-logistics-cargo-store";
 import { getLogisticsOrder } from "@/lib/iriss-logistics-store";
 import { staffHasLogisticsCabinet } from "@/lib/staff-auth";
+import { adminAutoparksV2CabinetTitle, adminTitleIriss } from "@/lib/admin-page-titles";
 
-export const metadata = { title: "Auto kabinets | IRISS" };
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const { id } = await params;
+  const found = await readAutoparksV2Car(id).catch(() => null);
+  if (!found) return { title: adminTitleIriss("Auto kabinets") };
+  const basics = autoparksV2Basics(found.car, found.v2);
+  return { title: adminAutoparksV2CabinetTitle(basics.plate, basics.vin) };
+}
 
 /** Auto kabinets v2. Pamatdati (bez summām) ielādē serveris; pārējās cilnes - savi API ar savām tiesībām. */
 export default async function AutoparksV2CarPage({ params }: Props) {

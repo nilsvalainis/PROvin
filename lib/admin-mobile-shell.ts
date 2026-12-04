@@ -92,10 +92,12 @@ export function adminMobilePtrLabel(refreshing: boolean, pullPx: number, thresho
  */
 export const PRO_MOBILE_BACK_PATHS = [
   "/admin/agregatu-zinasanas",
+  "/admin/atras-vertesanas",
   "/admin/b2b-demo",
   "/admin/blogs",
   "/admin/commission-invoice",
   "/admin/izmaksas",
+  "/admin/izsolu-arhivs",
   "/admin/konsultacijas",
   "/admin/kopsavilkums",
   "/admin/partneri",

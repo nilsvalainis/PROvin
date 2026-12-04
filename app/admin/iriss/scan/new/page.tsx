@@ -5,6 +5,9 @@ import { isIrissScanStoreEnabled } from "@/lib/iriss-scan-store";
 import { emptyIrissScanRecord } from "@/lib/iriss-scan-types";
 import { irissScanVinFromQuery } from "@/lib/iriss-scan-vin";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
+import { adminTitleIriss } from "@/lib/admin-page-titles";
+
+export const metadata = { title: adminTitleIriss("Jauns radars") };
 
 export const dynamic = "force-dynamic";
 

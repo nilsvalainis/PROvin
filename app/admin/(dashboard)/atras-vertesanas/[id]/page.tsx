@@ -37,8 +37,20 @@ import { heardAboutDisplayLabel } from "@/lib/stripe-session";
 import { findVinHistory } from "@/lib/vin-history";
 import { saveQuickEvalContact, setQuickEvalStatus } from "../actions";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { adminListingPeekDetailTitle, adminTitlePro } from "@/lib/admin-page-titles";
 
 export const dynamic = "force-dynamic";
+
+type PageParams = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: PageParams) {
+  await requireAdminPage();
+  const { id } = await params;
+  const peekId = typeof id === "string" ? id.trim() : "";
+  if (!peekId) return { title: adminTitlePro("Ātrā pārbaude") };
+  const peek = await getListingPeekById(peekId).catch(() => null);
+  return { title: adminListingPeekDetailTitle(peek?.vin ?? null, peekId) };
+}
 
 const candidatesFor = cache((peekId: string) => listQuickEvalExportCandidates(peekId).catch(() => []));
 

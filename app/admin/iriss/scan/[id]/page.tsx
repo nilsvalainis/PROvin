@@ -3,10 +3,19 @@ import { IrissScanListClient } from "@/components/admin/IrissScanListClient";
 import { loadIrissScanPageData } from "@/lib/iriss-scan-page-data";
 import { isIrissScanStoreEnabled, isSafeIrissScanId, readIrissScanWithRetry } from "@/lib/iriss-scan-store";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
+import { adminIrissScanDetailTitle, adminTitleIriss } from "@/lib/admin-page-titles";
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const { id } = await params;
+  if (!isSafeIrissScanId(id)) return { title: adminTitleIriss("Radars") };
+  const rec = await readIrissScanWithRetry(id).catch(() => null);
+  if (!rec) return { title: adminTitleIriss("Radars") };
+  return { title: adminIrissScanDetailTitle(rec.brandModel, rec.vin) };
+}
 
 export default async function IrissScanDetailPage({ params }: Props) {
   await requireIrissSectionPage("radars");
