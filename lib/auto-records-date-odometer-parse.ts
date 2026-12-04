@@ -16,8 +16,11 @@ const DATE_TOKEN =
 const ODOMETER_TOKEN =
   /(\d{1,3}(?:[,.]\d{3})+|\d{1,3}(?: \d{3})+|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/i;
 
-const KM_IN_FRAGMENT =
-  /(\d{1,3}(?:[,.]\d{3})+|\d{1,3}(?: \d{3})+|\d{4,7})\s*km\b/i;
+const KM_IN_FRAGMENT = /([\d][\d\s.,]*)\s*km\b/i;
+
+function looksLikeModelYearKm(km: string): boolean {
+  return /^\d{4}$/.test(km) && Number.parseInt(km, 10) >= 1980 && Number.parseInt(km, 10) <= 2100;
+}
 
 /** No fragmenta izņem datuma tokenus, lai to cipari nepieliptu pie nobraukuma. */
 function stripEmbeddedDateTokens(fragment: string): string {
@@ -50,7 +53,7 @@ export function extractOdometerFromFragment(fragment: string): string {
   const kmMatch = withoutDates.match(KM_IN_FRAGMENT);
   if (kmMatch?.[1]) {
     const km = normalizeAutoRecordsOdometer(kmMatch[1]);
-    if (km) return km;
+    if (km && !looksLikeModelYearKm(km)) return km;
   }
 
   const withoutIsoDate = withoutDates.replace(/^\d{4}-\d{2}-\d{2}\s*[-–—]?\s*/, "");
@@ -59,9 +62,7 @@ export function extractOdometerFromFragment(fragment: string): string {
   const km = normalizeAutoRecordsOdometer(m[1]);
   if (!km || km.length < 1) return "";
   /** Neatpazīt ISO gada prefiksu (2023) kā nobraukumu. */
-  if (/^\d{4}$/.test(km) && Number.parseInt(km, 10) >= 1980 && Number.parseInt(km, 10) <= 2100) {
-    return "";
-  }
+  if (looksLikeModelYearKm(km)) return "";
   return km;
 }
 

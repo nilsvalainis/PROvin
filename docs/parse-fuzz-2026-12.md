@@ -24,12 +24,12 @@ Galvenais fails: `lib/parse-fuzz-2026-12.test.ts`.
 
 1. **Mileage history (EN):** `parseMileageHistoryOdometerPaste` tagad pieņem odometru ar punktu kā tūkstošu atdalītāju (`98.000 km`), ne tikai komatu.
 
-## Atvērtie punkti (`it.todo`)
+## Parseru paplašinājumi (2026-12, zars `cursor/parse-todo`)
 
-- AutoDNA: `tkm` / `mi` bez `km`.
-- `extractOdometerFromFragment`: ļoti mazi km (2-3 cipari) bez paplašināta konteksta.
-- AutoDNA: vairāki ieraksti vienā tabulās rindā.
-- CSDD ārvalstu bloks: `km - datums` (šobrīd strādā LV blokā).
+- AutoDNA: `tkm` (×1000) un `mi` / `mile` / `miles` (× 1.609344, vesels km).
+- `extractOdometerFromFragment`: mazi km ar `km` sufiksu (piem. `12 km`).
+- AutoDNA: vairāki ieraksti vienā tab-atdalītā rindā.
+- CSDD ārvalstu bloks: `km - datums` kā LV blokā.
 
 ## Sintētiskie VIN
 

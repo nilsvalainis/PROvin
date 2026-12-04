@@ -484,6 +484,18 @@ export function parseMileageAbroadBlock(text: string): CsddMileageRow[] {
           continue;
         }
 
+        const kmFirstDash = L.match(/^(\d[\d\s]*)\s*[-–—]\s*(\d{2}\.\d{2}\.\d{4})(?:\s+(.+))?$/iu);
+        if (kmFirstDash?.[1] && kmFirstDash[2]) {
+          const countryTail = (kmFirstDash[3] ?? "").trim();
+          rows.push({
+            date: kmFirstDash[2],
+            odometer: normalizeOdometerFromPaste(kmFirstDash[1]),
+            country: countryTail ? normalizeCountryNameLv(countryTail) : "",
+          });
+          i++;
+          continue;
+        }
+
         const tabs = L0.split("\t").map((c) => c.trim());
         if (tabs.length >= 2 && /^\d{2}\.\d{2}\.\d{4}$/.test(tabs[0])) {
           const country =

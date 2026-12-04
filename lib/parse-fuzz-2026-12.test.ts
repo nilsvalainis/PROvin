@@ -88,7 +88,7 @@ const ODOMETER_FRAGMENT_CASES: { frag: string; km: string }[] = [
   { frag: "2023-05-01 145000 km", km: "145000" },
   { frag: "2023", km: "" },
   { frag: "Gewicht 2019 kg", km: "" },
-  { frag: "12 km", km: "" },
+  { frag: "12 km", km: "12" },
   { frag: "1\u00a0999\u00a0999 km", km: "1999999" },
 ];
 
@@ -292,7 +292,10 @@ describe("parse-fuzz 2026-12: CSDD nobraukuma bloki", () => {
     expect(rows.some((r) => r.date === "28.04.2020" && r.odometer.replace(/\D/g, "") === "211330")).toBe(true);
   });
 
-  it.todo("ārvalstu bloks: km-datums formāts «161 524 - 10.01.2018» (šobrīd tikai LV blokā)");
+  it("ārvalstu bloks: km-datums formāts «161 524 - 10.01.2018»", () => {
+    const rows = parseMileageAbroadBlock(abroad);
+    expect(rows.some((r) => r.date === "10.01.2018" && r.odometer.replace(/\D/g, "") === "161524")).toBe(true);
+  });
 
   it("VIN no CSDD fragmenta", () => {
     const id = parseCsddIdentityFromRaw(`VIN kods:\t${SYNTH_VIN}\nKrāsa:\tBalta`);
@@ -370,10 +373,43 @@ describe("parse-fuzz 2026-12: odometra ievades kļūdas", () => {
   });
 });
 
-describe("parse-fuzz 2026-12: zināmas robežas (todo)", () => {
-  it.todo("AutoDNA: «tkm» un «mi» bez «km» sufiksa");
-  it.todo("extractOdometerFromFragment: 2-3 ciparu km bez konteksta (piem. «12 km»)");
-  it.todo("parseAutodnaMileagePaste: vairāki ieraksti vienā rindā ar tab");
+describe("parse-fuzz 2026-12: parseru paplašinājumi", () => {
+  const header = "TRANSPORTLĪDZEKĻA VĒSTURE";
+
+  it("AutoDNA: tkm un mi bez km sufiksa (vienīgi km izvadē)", () => {
+    const paste = [
+      header,
+      ALT_VIN,
+      "01.05.2019",
+      "142 tkm",
+      "Vācija",
+      "01.06.2020",
+      "10 000 mi",
+      "ASV",
+    ].join("\n");
+    const rows = parseAutodnaMileagePaste(paste);
+    assertMileageRowsInvariant(rows, { minRows: 2 });
+    expect(rows.some((r) => r.date === "01.05.2019" && r.odometer === "142000")).toBe(true);
+    expect(rows.some((r) => r.date === "01.06.2020" && r.odometer === "16093")).toBe(true);
+  });
+
+  it("extractOdometerFromFragment: mazi km ar km sufiksu", () => {
+    expect(extractOdometerFromFragment("12 km")).toBe("12");
+    expect(extractOdometerFromFragment("6 km ServiceVisit")).toBe("6");
+    expect(extractOdometerFromFragment("2023")).toBe("");
+  });
+
+  it("parseAutodnaMileagePaste: vairāki ieraksti vienā rindā ar tab", () => {
+    const paste = [
+      header,
+      ALT_VIN,
+      "10.01.2020\t10 000 km\tLatvija\t11.02.2021\t20 500 km\tLietuva",
+    ].join("\n");
+    const rows = parseAutodnaMileagePaste(paste);
+    assertMileageRowsInvariant(rows, { minRows: 2 });
+    expect(rows.some((r) => r.date === "10.01.2020" && r.odometer === "10000")).toBe(true);
+    expect(rows.some((r) => r.date === "11.02.2021" && r.odometer === "20500")).toBe(true);
+  });
 });
 
 describe("parse-fuzz 2026-12: AutoDNA trokšņi DE/RU", () => {
