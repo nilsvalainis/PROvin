@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SITE_CSP_ENFORCED, SITE_PERMISSIONS_POLICY } from "@/lib/csp";
 import { CLIENT_REPORT_LINK_HEADERS } from "@/lib/client-report-link";
 import {
+  analyzeDownloadDisposition,
   analyzeRouteCachePolicy,
   analyzeRouteMaxDuration,
   classifyApiRoute,
@@ -178,19 +179,48 @@ describe("Lejupielādes: Content-Disposition", () => {
   });
 });
 
-describe("HTTP kešošana un galvenes: zināmi trūkumi (ne labo šajā PR)", () => {
-  it.todo(
-    "P2: app/api/partner/me/route.ts - B2B profils un PATCH atbildes bez Cache-Control: private, no-store",
-  );
-  it.todo("P2: app/api/partner/session/route.ts - sesijas DELETE bez Cache-Control: no-store");
-  it.todo("P2: app/api/partner/wallet/route.ts - maciņš bez Cache-Control: private, no-store");
-  it.todo("P2: app/api/b2b-demo/me/route.ts - demo sesijas profils bez Cache-Control: private, no-store");
-  it.todo("P2: app/api/admin/login/route.ts - pieteikšanās JSON atbildes bez Cache-Control: no-store");
-  it.todo("P2: app/api/listing-peek/route.ts - POST atbilde ar peek id bez Cache-Control: no-store");
-  it.todo(
-    "P2: app/api/atskaite/[token]/route.ts - PDF Content-Disposition bez filename* (pilns Unicode nosaukums)",
-  );
-  it.todo(
-    `P2: ${audit.missingExplicitPrivateCache.length} privāti app/api maršruti maršruta kodā neuzstāda Cache-Control (paļaujas uz force-dynamic vai Next noklusējumu)`,
-  );
+describe("HTTP kešošana un galvenes: P2 maršruti", () => {
+  const criticalPrivateRoutes = [
+    "app/api/partner/me/route.ts",
+    "app/api/partner/session/route.ts",
+    "app/api/partner/wallet/route.ts",
+    "app/api/b2b-demo/me/route.ts",
+    "app/api/admin/login/route.ts",
+  ] as const;
+
+  it.each(criticalPrivateRoutes)("kritisks privāts maršruts %s deklarē nekešošanu", (rel) => {
+    const sample = readFileSync(join(ROOT, rel), "utf8");
+    const row = analyzeRouteCachePolicy(rel, sample, "private");
+    expect(row.declaresPrivateCache).toBe(true);
+  });
+
+  it("listing-peek POST atbilde nekešo", () => {
+    const rel = "app/api/listing-peek/route.ts";
+    const sample = readFileSync(join(ROOT, rel), "utf8");
+    const row = analyzeRouteCachePolicy(rel, sample, "public");
+    expect(row.declaresPrivateCache).toBe(true);
+  });
+
+  it("atskaite PDF Content-Disposition lieto contentDispositionHeader (filename*)", () => {
+    const sample = readFileSync(join(ROOT, "app/api/atskaite/[token]/route.ts"), "utf8");
+    expect(sample).toContain("contentDispositionHeader");
+    expect(analyzeDownloadDisposition("app/api/atskaite/[token]/route.ts", sample).usesSharedHelper).toBe(true);
+    expect(analyzeDownloadDisposition("app/api/atskaite/[token]/route.ts", sample).riskyRawFilenameInterpolation).toBe(
+      false,
+    );
+  });
+
+  it("next.config privātie API prefiksi neietekmē publisko mārketinga s-maxage", () => {
+    const cfg = readFileSync(join(ROOT, "next.config.ts"), "utf8");
+    for (const prefix of ["/api/admin/:path*", "/api/partner/:path*", "/api/b2b-demo/:path*", "/api/iriss/:path*"]) {
+      expect(cfg).toMatch(new RegExp(`${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]*private, no-store`));
+    }
+    const publicRules = extractNextConfigPublicCacheRules(ROOT);
+    expect(publicRules.some((r) => r.source.startsWith("/api/"))).toBe(false);
+  });
+
+  it("zināma parāda: daudzi privāti maršruti vēl bez eksplicīta Cache-Control maršruta kodā", () => {
+    expect(audit.criticalMissingCache).toEqual([]);
+    expect(audit.missingExplicitPrivateCache.length).toBeGreaterThan(50);
+  });
 });

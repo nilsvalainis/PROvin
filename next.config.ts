@@ -317,6 +317,22 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "private, max-age=86400, immutable" }],
       },
       {
+        source: "/api/admin/:path*",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
+      {
+        source: "/api/partner/:path*",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
+      {
+        source: "/api/b2b-demo/:path*",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
+      {
+        source: "/api/iriss/:path*",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
+      },
+      {
         source: "/b2b-demo",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow" },

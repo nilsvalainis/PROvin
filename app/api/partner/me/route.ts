@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
 import { partnerFieldError, type B2bPartnerWriteInput } from "@/lib/b2b-partner-account";
 import { resolveActiveB2bPartner, resolveActiveB2bPartnerProfile } from "@/lib/b2b-partner-auth";
 import { updateB2bPartner } from "@/lib/b2b-partner-store";
 import { getClientIpFromRequest } from "@/lib/client-ip";
+import { noStoreJson } from "@/lib/http-private-cache";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -14,16 +14,16 @@ const PATCH_WINDOW_MS = 15 * 60 * 1000;
 export async function GET() {
   const partner = await resolveActiveB2bPartnerProfile();
   if (!partner) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    return noStoreJson({ error: "unauthorized" }, 401);
   }
-  return NextResponse.json({ partner });
+  return noStoreJson({ partner });
 }
 
 export async function PATCH(req: Request) {
   const ip = getClientIpFromRequest(req);
   const limited = await checkRateLimit(`partner-me-patch:${ip}`, PATCH_MAX_PER_WINDOW, PATCH_WINDOW_MS);
   if (!limited.ok) {
-    return NextResponse.json(
+    return noStoreJson(
       { error: "rate_limited" },
       { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
     );
@@ -31,14 +31,14 @@ export async function PATCH(req: Request) {
 
   const sessionPartner = await resolveActiveB2bPartner();
   if (!sessionPartner) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    return noStoreJson({ error: "unauthorized" }, 401);
   }
 
   let raw: Record<string, unknown>;
   try {
     raw = (await req.json()) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+    return noStoreJson({ error: "invalid_body" }, 400);
   }
 
   const str = (key: string) => (typeof raw[key] === "string" ? raw[key] : "");
@@ -52,7 +52,7 @@ export async function PATCH(req: Request) {
   };
   const field = partnerFieldError(input);
   if (field && field !== "email") {
-    return NextResponse.json({ error: "invalid_fields", field }, { status: 400 });
+    return noStoreJson({ error: "invalid_fields", field }, 400);
   }
 
   const result = await updateB2bPartner(sessionPartner.id, {
@@ -63,7 +63,7 @@ export async function PATCH(req: Request) {
     phone: input.phone,
   });
   if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return noStoreJson({ error: result.error }, 400);
   }
-  return NextResponse.json({ partner: result.partner });
+  return noStoreJson({ partner: result.partner });
 }

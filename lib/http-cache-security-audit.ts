@@ -74,7 +74,7 @@ const CACHE_PUBLIC_RE =
 const CACHE_SMAXAGE_RE = /(?:Cache-Control|cache-control)\s*[:=]\s*[`'"][^`'"]*s-maxage/i;
 
 const PRIVATE_CACHE_RE =
-  /(?:Cache-Control|cache-control)\s*[:=]\s*[`'"][^`'"]*\b(?:no-store|private)\b|NO_STORE|no-store|private,\s*no-store/i;
+  /(?:Cache-Control|cache-control)\s*[:=]\s*[`'"][^`'"]*\b(?:no-store|private)\b|NO_STORE|noStoreJson|http-private-cache|no-store|private,\s*no-store/i;
 
 const BUDGET_MS_RE = /(?:const|export const)\s+(\w*(?:BUDGET|TIMEOUT)_MS)\s*=\s*([\d_]+)/g;
 
