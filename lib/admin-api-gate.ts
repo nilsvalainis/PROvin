@@ -199,7 +199,7 @@ export async function decideAdminApiGate(
 }
 
 /**
- * B2B partneru API (`/api/partner/*`): sīkdatnes sesija, tāpēc mainošiem pieprasījumiem
+ * Sesijas sīkdatņu B2B API (`/api/partner/*`, `/api/b2b-demo/*`): mainošiem pieprasījumiem
  * tāda pati CSRF Origin pārbaude kā adminam. GET paliek atvērts (lasīšana, PDF saites).
  */
 export function decidePartnerApiCsrf(request: { method: string; headers: Headers }): "next" | "forbidden_origin" {

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-import { adminApiOriginAllowed } from "@/lib/admin-api-gate";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { ctrChipLabel } from "@/lib/checkthisreg-ingest-logic";
@@ -44,7 +43,6 @@ export async function GET(req: Request) {
 /** Admina atzīme: `{ sessionId, action: "ordered" | "dismissed" | "clear" }` («clear» atceļ abas - 26.10 LAW). */
 export async function POST(req: Request) {
   if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  if (!adminApiOriginAllowed(req.headers)) return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
   const body = (await req.json().catch(() => null)) as { sessionId?: unknown; action?: unknown } | null;
   const sessionId = typeof body?.sessionId === "string" ? body.sessionId.trim() : "";
   if (!isSafeOrderDraftSessionId(sessionId)) return NextResponse.json({ error: "invalid_session" }, { status: 400 });
