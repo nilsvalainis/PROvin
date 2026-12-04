@@ -79,16 +79,29 @@
 
 ---
 
-## 5. Nākamie soļi (ārpus šī PR)
+## 5. Implementācijas statuss (2. solis, PR #1728)
 
-1. Prioritāte: **AN-004** (saīsņu lapas bez joslas).  
-2. Juridiski lēmumi: AN-001, AN-003, AN-005, AN-008, AN-011.  
-3. Produkta uzlabojumi: AN-007, AN-010, AN-012, AN-020.  
-4. Implementācijas testsi saistīti ar `lib/analytics-consent-audit.test.ts` (`it.todo` un `ANALYTICS_CONSENT_KNOWN_DEBT_COUNT`).
+| ID | Statuss | Komentārs |
+|----|---------|-----------|
+| AN-004 | **Salabots** | `/s/*`, `/b/*` izslēgti `lib/analytics-public-scope.ts` - `ConsentAwareAnalytics` nemontējas (bez jaunas joslas). |
+| AN-006 | **Salabots** | `lib/tiktok-consent.ts`, `CookieConsent`, `ttq.grantConsent()` ielādē; `revokeConsent` pie atteikuma. |
+| AN-010 | **Salabots** | `lib/browser-purchase-dedupe.ts` + `localStorage` TTL 7 d. Google/Meta pārlūka konversijām. |
+| AN-012 | **Salabots** | `buildAttributionLandingUrl` noņem sensitīvus query no `land`. |
+| AN-013 | **Salabots** | `maskThanksCheckoutSessionId` uz `/paldies`. |
+| AN-020 | **Salabots** | `adsAllowed` / `readAdsPixelAllowed` `ConsentAwareAnalytics`. |
+| AN-001, AN-002, AN-003, AN-005, AN-008, AN-011 | Atvērts | **Lēmums Claude/Nils** - `it.todo` testos. |
+| AN-007, AN-009 | Atvērts | UI atkārtotai piekrišanai; Meta dedupe monitorings. |
+
+`ANALYTICS_CONSENT_KNOWN_DEBT_COUNT = 8` (`lib/analytics-consent-audit.test.ts`).
+
+## 6. Nākamie soļi
+
+1. Juridiski lēmumi: AN-001, AN-002, AN-003, AN-005, AN-008, AN-011.  
+2. AN-007 (pārvaldīt sīkdatnes UI), AN-009 (Events Manager uzraudzība).
 
 ---
 
-## 6. Verifikācija šajā solī
+## 7. Verifikācija šajā solī
 
 - Nav veikta pārlūka / production tīkla analīze.  
 - Nav mainīti reklāmu kontu ID vai konversiju etiķetes.  

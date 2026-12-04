@@ -14,11 +14,11 @@ import { MetaPixel } from "@/components/MetaPixel";
 import { shouldEnablePublicSiteAnalytics } from "@/lib/analytics-public-scope";
 import { buildGtagConfigSnippet, gtagScriptId } from "@/lib/google-ads";
 
-function readAnalyticsAllowed(): boolean {
+function readAdsPixelAllowed(): boolean {
   if (typeof window === "undefined") return false;
   try {
     const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
-    // Meta un TikTok pikseļi = reklāmas kategorija (GA vada Consent Mode signāli).
+    // Meta un TikTok pikseļi = reklāmas kategorija (`ads`), neatkarīgi no `analytics`.
     return parseConsent(raw)?.ads === true;
   } catch {
     return false;
@@ -49,7 +49,7 @@ export function ConsentAwareAnalytics({
   requestHostname,
 }: Props) {
   const pathname = usePathname() ?? "/";
-  const [gaAllowed, setGaAllowed] = useState(false);
+  const [adsAllowed, setAdsAllowed] = useState(false);
 
   const [clientHost, setClientHost] = useState<string | null | undefined>(requestHostname ?? undefined);
   useEffect(() => {
@@ -59,7 +59,7 @@ export function ConsentAwareAnalytics({
   const analyticsEnabled = clientHost !== undefined && shouldEnablePublicSiteAnalytics(pathname, clientHost);
 
   const sync = useCallback(() => {
-    setGaAllowed(readAnalyticsAllowed());
+    setAdsAllowed(readAdsPixelAllowed());
   }, []);
 
   useEffect(() => {
@@ -100,8 +100,8 @@ export function ConsentAwareAnalytics({
           </Script>
         </>
       ) : null}
-      {gaAllowed && fbPixel ? <MetaPixel pixelId={fbPixel} /> : null}
-      {gaAllowed && ttPixel ? (
+      {adsAllowed && fbPixel ? <MetaPixel pixelId={fbPixel} /> : null}
+      {adsAllowed && ttPixel ? (
         <Script id="tiktok-pixel" strategy="afterInteractive">
           {`!function (w, d, t) {
   w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(
@@ -109,6 +109,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
 ;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
 
   ttq.load(${JSON.stringify(ttPixel)});
+  ttq.grantConsent();
   ttq.page();
 }(window, document, 'ttq');`}
         </Script>

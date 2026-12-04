@@ -25,6 +25,7 @@ import {
 } from "@/lib/cookie-consent";
 import { applyGtagConsent } from "@/lib/google-consent";
 import { applyMetaConsent } from "@/lib/meta-pixel";
+import { applyTikTokConsent } from "@/lib/tiktok-consent";
 
 const ATTR_MAX_AGE = 180 * 24 * 60 * 60;
 
@@ -118,6 +119,7 @@ export function CookieConsent() {
       }
       applyGtagConsent(c.analytics, c.ads);
       applyMetaConsent(c.ads);
+      applyTikTokConsent(c.ads);
       writeConsentCookie(c.ads);
       if (!c.ads) {
         clearAttrCookie();
@@ -144,6 +146,7 @@ export function CookieConsent() {
     }
     applyGtagConsent(consent.analytics, consent.ads);
     applyMetaConsent(consent.ads);
+    applyTikTokConsent(consent.ads);
     setVisible(false);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(PROVIN_CONSENT_UPDATED_EVENT));

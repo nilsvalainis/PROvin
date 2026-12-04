@@ -8,7 +8,9 @@ import {
   parseAdminOrderAttribution,
   parseAttrCookieValue,
   parsePendingAttr,
+  buildAttributionLandingUrl,
   parseVisitFromSearch,
+  shouldStripAttributionLandQueryKey,
   serializeStripeAttr,
   STRIPE_ATTR_FBCLID_KEY,
   STRIPE_ATTR_LAND_FIRST_KEY,
@@ -18,6 +20,21 @@ import {
   stripeAttributionMetadataFromRequest,
   touchHasMarketingSignal,
 } from "@/lib/ad-attribution";
+
+describe("attribution landing url", () => {
+  it("noņem sensitīvus query parametrus no land", () => {
+    expect(shouldStripAttributionLandQueryKey("email")).toBe(true);
+    expect(shouldStripAttributionLandQueryKey("utm_source")).toBe(false);
+    expect(shouldStripAttributionLandQueryKey("gclid")).toBe(false);
+    const land = buildAttributionLandingUrl(
+      "/lv",
+      "utm_source=google&email=test@example.com&vin=ZZZZZZZZZZZZZZZZZ",
+    );
+    expect(land).toContain("utm_source=google");
+    expect(land).not.toContain("email=");
+    expect(land).not.toContain("vin=");
+  });
+});
 
 describe("parseVisitFromSearch", () => {
   it("parses UTM and click ids from the landing query", () => {

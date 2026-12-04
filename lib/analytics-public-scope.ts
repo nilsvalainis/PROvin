@@ -11,6 +11,9 @@ export function isPublicSiteAnalyticsPath(pathname: string): boolean {
   if (path.startsWith("/admin")) return false;
   if (path.startsWith("/api")) return false;
   if (path === "/b2b-demo" || path.startsWith("/b2b-demo/")) return false;
+  // Klienta / BUSINESS saīsnes: bez sīkdatņu joslas - trešās puses analītika izslēgta (AN-004).
+  if (path === "/s" || path.startsWith("/s/")) return false;
+  if (path === "/b" || path.startsWith("/b/")) return false;
   // Klienta atskaites saite: tokens URL nedrīkst nonākt analītikā.
   if (isClientReportLinkPath(path)) return false;
   // Izsoļu arhīva izvēles lapa: tas pats (tokens URL).

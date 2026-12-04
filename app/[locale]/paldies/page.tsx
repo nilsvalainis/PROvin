@@ -9,6 +9,7 @@ import { ThanksSessionUrlCleanup } from "@/components/ThanksSessionUrlCleanup";
 import { getGoogleAdsPurchaseLabel } from "@/lib/google-ads";
 import { getPaidCheckoutConversionValueEur } from "@/lib/google-ads-purchase-value";
 import { resolveThanksPageConversion } from "@/lib/google-ads-thanks-conversion";
+import { maskThanksCheckoutSessionId } from "@/lib/thanks-display";
 import {
   THANKS_SESSION_COOKIE_NAME,
   parseThanksCheckoutSessionId,
@@ -83,7 +84,7 @@ export default async function ThanksPage({ searchParams, params }: Props) {
           </ol>
           {sid && (
             <p className={styles.session}>
-              {t("sessionLabel")} {sid}
+              {t("sessionLabel")} {maskThanksCheckoutSessionId(sid)}
             </p>
           )}
           <div className={styles.actions}>
