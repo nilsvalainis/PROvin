@@ -15,7 +15,7 @@ const readRepo = (path: string) => readFileSync(new URL(`../${path}`, import.met
  * Atlikušie MOB-ID bez uzvedības testa (docs/audits/mobile-layout.md).
  * Samazini pēc kļūdas novēršanas; dizaina izvēles paliek ar it.todo.
  */
-export const MOBILE_LAYOUT_KNOWN_DEBT_COUNT = 14;
+export const MOBILE_LAYOUT_KNOWN_DEBT_COUNT = 13;
 
 describe("mobilā izkārtojuma audits - labotie (2. solis)", () => {
   it("MOB-001: konsultāciju nav telefonā nav sticky (tikai md+)", () => {
@@ -75,7 +75,10 @@ describe("mobilā izkārtojuma audits - labotie (2. solis)", () => {
 });
 
 describe("mobilā izkārtojuma audits - atlikušais parāds", () => {
-  it.todo("MOB-003: admin-mobile.css bez .am-topbar-sticky regresijas");
+  it("MOB-003: admin-mobile.css .am-topbar-sticky nav sticky galveni", () => {
+    const css = readRepo("app/admin/admin-mobile.css");
+    expect(css).not.toMatch(/\.am-topbar-sticky\s*\{[\s\S]*?position:\s*sticky/);
+  });
   it.todo("MOB-004: OrderForm input ≥16px mobilajā - lēmums Claude/Nils (caur Dizaineri)");
   it.todo("MOB-005: OrderForm 1. solis VIN bez 10.5px fonta ievadē - lēmums Claude/Nils (caur Dizaineri)");
   it.todo("MOB-006: demo-mobile-narrow hero ievades ≥16px - lēmums Claude/Nils (caur Dizaineri)");
