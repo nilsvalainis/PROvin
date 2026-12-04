@@ -66,7 +66,7 @@ async function writeToBlob(
     body: JSON.stringify(wallet),
     token,
     etag: normalizeBlobEtag(etag),
-    seen: etag != null,
+    seen: true,
   });
 }
 

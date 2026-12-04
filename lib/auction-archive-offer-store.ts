@@ -251,7 +251,7 @@ export async function updateAuctionArchiveOffer<R>(
         return { value, etag: snap.etag };
       },
       write: async (next, etag) => {
-        await putBlobBodyIfMatch({ pathname, body: JSON.stringify(next), token: blob.token, etag, seen: etag != null });
+        await putBlobBodyIfMatch({ pathname, body: JSON.stringify(next), token: blob.token, etag, seen: true });
         const dir = localDir();
         if (dir) {
           const dest = path.join(dir, docRel(sessionId));
