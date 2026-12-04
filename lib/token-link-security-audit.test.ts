@@ -19,7 +19,7 @@ import { isPublicSiteAnalyticsPath } from "@/lib/analytics-public-scope";
 import { isSafeUnpaidPaymentToken } from "@/lib/admin-unpaid-payment-link";
 
 /** Jāsakrīt ar it.todo(...) skaitu šajā failā (CI aizsardzība pret ne reģistrētu parādu). */
-export const TOKEN_LINK_SECURITY_KNOWN_DEBT_COUNT = 6;
+export const TOKEN_LINK_SECURITY_KNOWN_DEBT_COUNT = 3;
 
 const AUDIT_SELF = "lib/token-link-security-audit.test.ts";
 const ROOT = process.cwd();
@@ -173,9 +173,8 @@ describe("token link audits: entropija (≥ 128 bit politika)", () => {
     expect(entropyBitsFromSample(newB2bInviteToken, (s) => Buffer.from(s.replace(/^inv_/, ""), "hex"))).toBeGreaterThanOrEqual(128);
   });
 
-  it("IRISS auto saite /a/[token] (zināms parāds: 64 bit)", () => {
-    const bits = entropyBitsFromSample(newIrissCarShareToken, (s) => Buffer.from(s, "base64url"));
-    expect(bits).toBe(64);
+  it("IRISS auto saite /a/[token] jaunajiem tokeniem ≥ 128 bit", () => {
+    expect(entropyBitsFromSample(newIrissCarShareToken, (s) => Buffer.from(s, "base64url"))).toBeGreaterThanOrEqual(128);
   });
 });
 
@@ -248,16 +247,12 @@ describe("token link audits: rate limit inventārs", () => {
     "app/apmaksa/[token]/route.ts",
     "app/api/atskaite/[token]/route.ts",
     "app/izsoles-izvele/[locale]/[token]/page.tsx",
+    "app/[locale]/papildinajums/[token]/page.tsx",
+    "app/s/marsruts/[token]/page.tsx",
   ] as const;
-
-  const WITHOUT_LIMIT = ["app/[locale]/papildinajums/[token]/page.tsx", "app/s/marsruts/[token]/page.tsx"] as const;
 
   it.each(WITH_LIMIT)("%s izmanto checkRateLimit", (rel) => {
     expect(read(rel)).toMatch(/checkRateLimit/);
-  });
-
-  it.each(WITHOUT_LIMIT)("%s šobrīd bez checkRateLimit (parāds)", (rel) => {
-    expect(read(rel)).not.toMatch(/checkRateLimit/);
   });
 });
 
@@ -397,15 +392,10 @@ describe("token link audits: zināmais parāds (it.todo)", () => {
   });
 
   it.todo(
-    "P2: IRISS /a/[token] newIrissCarShareToken ir tikai 64 biti (randomBytes(8)), zem 128 bit politikas",
-  );
-  it.todo(
     "P2: analytics-public-scope neizslēdz /s/, /b/, /p/, /a/, /apmaksa/ - tokenu URL var nonākt publiskajā analītikā",
   );
   it.todo(
     "P2: B2B uzaicinājums (b2b-partner-invite-store) meklē tokenu ar === un glabā plaintext, ne hash + timingSafeEqual",
   );
   it.todo("P2: /apmaksa atšķir 404 (nav) un 410 (beidzies) - token enumerācijas risks");
-  it.todo("P2: papildinajums/[token] lapā nav checkRateLimit");
-  it.todo("P2: s/marsruts/[token] (šofera maršruts) nav checkRateLimit");
 });

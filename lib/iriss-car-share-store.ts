@@ -32,7 +32,7 @@ function hashToken(token: string): string {
 }
 
 export function newIrissCarShareToken(): string {
-  return randomBytes(8).toString("base64url");
+  return randomBytes(16).toString("base64url");
 }
 
 function isIso(value: string): boolean {

@@ -44,6 +44,11 @@ describe("IRISS auto saite bez cenas", () => {
     expect(isSafeIrissCarShareToken("../secret1")).toBe(false);
   });
 
+  it("atbalsta vecos īsos tokenus un garākos jaunos (randomBytes(8) vs 16)", () => {
+    expect(isSafeIrissCarShareToken("k7Q2xAbCd")).toBe(true);
+    expect(isSafeIrissCarShareToken("aB3dEf7Gh9JkLm2NoPqRs")).toBe(true);
+  });
+
   it("shows Saite izveidota and Nosūtīts, always Bez cenas", () => {
     expect(irissCarShareStatusLabel("created")).toBe("Saite izveidota");
     expect(irissCarShareStatusLabel("sent")).toBe("Nosūtīts");
