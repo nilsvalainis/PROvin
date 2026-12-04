@@ -73,7 +73,9 @@ describe("ražotāja / dzinēja saimes noklusējums (BF 27.11, S4)", () => {
     expect(defaultOemOilIntervalForVehicle({ descriptions: ["BMW", "X5"], fuel: ["PETROL"] })).toBeNull();
     expect(defaultOemOilIntervalForVehicle({ descriptions: ["BMW 330i"] })).toBeNull();
     expect(defaultOemOilIntervalForVehicle({ descriptions: ["BMW", "X5"] })).toBeNull();
-    expect(defaultOemOilIntervalForVehicle({ descriptions: ["Toyota Avensis"], fuel: ["Diesel"] })).toBeNull();
+    expect(defaultOemOilIntervalForVehicle({ descriptions: ["Renault Megane"], fuel: ["Diesel"] })).toBeNull();
+    // 04.12 (Nils A): Toyota / Lexus - 15 000 km / 12 mēn.
+    expect(defaultOemOilIntervalForVehicle({ descriptions: ["Toyota Avensis"], fuel: ["Diesel"] })).toEqual({ km: 15_000, kmMin: null, months: 12 });
     expect(defaultOemOilIntervalForVehicle({ vin: "WBA00000000000000", fuel: ["Diesel", "Electric"] })).toBeNull();
   });
 });
