@@ -413,6 +413,20 @@ export async function refreshQuickEvalSmartId(peekId: string, opts: { startIfAct
 }
 
 /**
+ * Vai ir atvērti ātrā vērtējuma pieteikumi, kam cron varētu mēģināt e.csdd/LTAB pēc Smart-ID
+ * (tikai Blob lasīšana; releju sauc tikai `sweepQuickEvalSmartId`).
+ */
+export async function quickEvalSmartIdSweepHasLocalWork(nowMs = Date.now()): Promise<boolean> {
+  const ecsddCfg = readEcsddRelayConfig();
+  const ltabCfg = readLtabRelayConfig();
+  if (!ecsddCfg?.autoEnabled && !ltabCfg?.autoEnabled) return false;
+  const peeks = (await listListingPeeks(200).catch(() => []))
+    .filter((p) => p.status === "new" || p.status === "in_progress")
+    .filter((p) => nowMs - Date.parse(p.createdAt) < QUICK_EVAL_SMARTID_MAX_AGE_MS);
+  return peeks.length > 0;
+}
+
+/**
  * Cron (dealer-data-sweep, ik 5 min): ja Smart-ID sesija ir aktīva, palaiž gaidošos e.csdd / LTAB
  * jaunākajiem atvērtajiem pieteikumiem. Nav aktīvas sesijas - viens releja vaicājums un viss.
  */

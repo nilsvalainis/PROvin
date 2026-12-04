@@ -11,9 +11,11 @@ delete process.env.BLOB_READ_WRITE_TOKEN;
 
 import {
   claimDealerDataJobRun,
+  claimDealerDataSweepRun,
   dealerDataRunLeaseHeld,
   listUnfinishedDealerDataJobs,
   readDealerDataJob,
+  releaseDealerDataSweepRun,
   upsertDealerDataJob,
 } from "@/lib/dealer-data-job-store";
 
@@ -135,5 +137,18 @@ describe("dealer-data-job-store CAS", () => {
       },
     });
     expect((await readDealerDataJob("s_p"))?.status).toBe("done");
+  });
+
+  it("dealer-data-sweep globālo nomu iegūst tikai viena instances", async () => {
+    const first = await claimDealerDataSweepRun();
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const second = await claimDealerDataSweepRun();
+    expect(second.ok).toBe(false);
+    if (second.ok) return;
+    expect(second.reason).toBe("locked");
+    await releaseDealerDataSweepRun(first.runId);
+    const third = await claimDealerDataSweepRun();
+    expect(third.ok).toBe(true);
   });
 });

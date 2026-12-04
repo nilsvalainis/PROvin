@@ -3,7 +3,7 @@ import "server-only";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 
 import { normalizeBlobEtag } from "@/lib/blob-etag";
 import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
@@ -34,6 +34,9 @@ import {
 const DEFAULT_RELATIVE_DIR = ".data/dealer-data-jobs";
 const DEFAULT_BLOB_SUBPREFIX = "dealer-data-jobs/";
 const INDEX_KEY = "_pending-index";
+const SWEEP_RUN_LOCK_KEY = "_sweep-run-lock";
+/** Vercel `maxDuration` dealer-data-sweep maršrutam ir 300 s; noma aptver vienu pilnu tick. */
+export const DEALER_DATA_SWEEP_LEASE_MS = 300_000;
 /** Ēnu režīma statistikai: darbi, kuriem ir kvalitātes pārbaudes spriedums. */
 const SHADOW_INDEX_KEY = "_shadow-index";
 const SHADOW_INDEX_MAX = 500;
@@ -452,6 +455,56 @@ export function writeDealerShadowFeedback(
 }
 
 /** Visi darbi ar ēnu režīma spriedumu (statistikai). */
+type DealerDataSweepRunLock = { runId: string; leaseUntil: string };
+
+export type DealerDataSweepRunClaim =
+  | { ok: true; runId: string }
+  | { ok: false; reason: "locked" | "store_disabled" };
+
+/** Globāla cron instances noma: otrais tick, kam iepriekšējā vēl darbojas, izlaiž sevi. */
+export async function claimDealerDataSweepRun(nowMs = Date.now()): Promise<DealerDataSweepRunClaim> {
+  if (!isDealerDataJobStoreEnabled()) return { ok: false, reason: "store_disabled" };
+  const runId = randomUUID();
+  try {
+    return await compareAndSwap<unknown, DealerDataSweepRunClaim>({
+      read: () => snapshot(SWEEP_RUN_LOCK_KEY),
+      write: (next, etag) => writeConditional(SWEEP_RUN_LOCK_KEY, next, etag),
+      update: (raw) => {
+        const cur = raw && typeof raw === "object" ? (raw as DealerDataSweepRunLock) : null;
+        if (cur?.leaseUntil && Date.parse(cur.leaseUntil) > nowMs) {
+          return { result: { ok: false, reason: "locked" } };
+        }
+        const next: DealerDataSweepRunLock = {
+          runId,
+          leaseUntil: new Date(nowMs + DEALER_DATA_SWEEP_LEASE_MS).toISOString(),
+        };
+        return { next, result: { ok: true, runId } };
+      },
+      maxAttempts: 8,
+    });
+  } catch (err) {
+    console.error("[dealer-data-job-store] sweep claim failed", err);
+    return { ok: false, reason: "locked" };
+  }
+}
+
+export async function releaseDealerDataSweepRun(runId: string, nowMs = Date.now()): Promise<void> {
+  if (!isDealerDataJobStoreEnabled()) return;
+  await compareAndSwap<unknown, void>({
+    read: () => snapshot(SWEEP_RUN_LOCK_KEY),
+    write: (next, etag) => writeConditional(SWEEP_RUN_LOCK_KEY, next, etag),
+    update: (raw) => {
+      const cur = raw && typeof raw === "object" ? (raw as DealerDataSweepRunLock) : null;
+      if (!cur || cur.runId !== runId) return { result: undefined };
+      if (Date.parse(cur.leaseUntil) <= nowMs) return { result: undefined };
+      return { next: null, result: undefined };
+    },
+    maxAttempts: 8,
+  }).catch((err) => {
+    console.error("[dealer-data-job-store] sweep release failed", { runId, err });
+  });
+}
+
 export async function listDealerShadowJobs(): Promise<DealerDataJob[]> {
   const raw = await readJson(SHADOW_INDEX_KEY);
   const ids = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string" && isSafeDealerJobSessionId(x)) : [];
