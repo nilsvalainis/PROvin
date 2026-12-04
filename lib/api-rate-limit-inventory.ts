@@ -26,20 +26,9 @@ export function rateLimitDebtKey(routePath: string, method: HttpMethod): string 
  * Zināmais parāds: skaits precīzi atbilst `KNOWN_RATE_LIMIT_DEBT` un `it.todo` rindām testā.
  * Palielināt tikai apzināti, kad jauns neaizsargāts endpoints ir dokumentēts kā parāds.
  */
-export const API_RATE_LIMIT_KNOWN_DEBT_COUNT = 2;
+export const API_RATE_LIMIT_KNOWN_DEBT_COUNT = 0;
 
-export const KNOWN_RATE_LIMIT_DEBT: readonly { key: string; priority: "P1" | "P2"; reason: string }[] = [
-  {
-    key: rateLimitDebtKey("csp-report", "POST"),
-    priority: "P2",
-    reason: "POST: publisks CSP ziņojums raksta Redis/Blob bez route līmeņa checkRateLimit",
-  },
-  {
-    key: rateLimitDebtKey("invoice/download", "GET"),
-    priority: "P2",
-    reason: "GET: PDF ģenerēšana/lejupielāde ar sīkdatni/saites tokenu bez IP rate limit",
-  },
-] as const;
+export const KNOWN_RATE_LIMIT_DEBT: readonly { key: string; priority: "P1" | "P2"; reason: string }[] = [] as const;
 
 const PARTNER_PUBLIC_AUTH = new Set([
   "partner/login",

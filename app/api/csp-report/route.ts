@@ -1,13 +1,23 @@
 import { NextResponse } from "next/server";
+import { getClientIpFromRequest } from "@/lib/client-ip";
 import { summarizeCspReport } from "@/lib/csp";
 import { recordCspReport } from "@/lib/csp-report-store";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 16_384;
+const CSP_REPORT_MAX_PER_WINDOW = 60;
+const CSP_REPORT_WINDOW_MS = 60 * 1000;
 
 export async function POST(req: Request) {
+  const ip = getClientIpFromRequest(req);
+  const rl = await checkRateLimit(`csp-report:${ip}`, CSP_REPORT_MAX_PER_WINDOW, CSP_REPORT_WINDOW_MS);
+  if (!rl.ok) {
+    return new NextResponse(null, { status: 204 });
+  }
+
   const len = Number(req.headers.get("content-length") || "0");
   if (Number.isFinite(len) && len > MAX_BYTES) {
     return new NextResponse(null, { status: 204 });
