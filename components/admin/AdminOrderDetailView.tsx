@@ -26,7 +26,6 @@ import { isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-custome
 import { b2bPaidServiceLabelLv } from "@/lib/b2b-paid-service-label";
 import { b2bChosenReportLangLabel } from "@/lib/b2b-report-lang-lock";
 import { AdminManualOrderPaymentPanel } from "@/components/admin/AdminManualOrderPaymentPanel";
-import type { ClientLangStoredSignals } from "@/lib/client-lang-detect";
 import { AdminOrderUpsellPanel } from "@/components/admin/AdminOrderUpsellPanel";
 import {
   isPartnerVinAdminOrder,
@@ -53,111 +52,17 @@ import { AdminAuditSlaOrderBanner } from "@/components/admin/AdminAuditSlaWarnin
 import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
 import { AdminOrderVinPlateResolutionBanner } from "@/components/admin/AdminOrderVinPlateResolutionBanner";
 import { orderVinPlateResolutionIsFailed } from "@/lib/order-vin-plate-resolution";
-import { AD_CHANNEL_LABELS_LV, isAdChannel } from "@/lib/ad-attribution";
 import {
   adminNotesEditorValue,
   adminNotesFromEditor,
   adminPaymentStatusLv,
   splitOrderNotesForAdmin,
 } from "@/lib/admin-order-meta-view";
+import { AdminOrderAttributionLines } from "@/components/admin/AdminOrderAttributionLines";
+import type { AdminOrderDetailClientModel } from "@/lib/admin-order-detail-client-model";
 
-export function AdminOrderAttributionLines({
-  attribution,
-}: {
-  attribution?: AdminOrderDetailClientModel["attribution"];
-}) {
-  if (!attribution) {
-    return (
-      <p className="px-0.5 text-[11px] text-[var(--color-provin-muted)]">
-        Reklāmas avots: <span className="font-medium text-[var(--color-apple-text)]">nav datu</span>
-        <span className="ml-1.5 text-[10px]">(tikai jaunie pasūtījumi pēc piekrišanas)</span>
-      </p>
-    );
-  }
-  const channelLabel =
-    attribution.channel && isAdChannel(attribution.channel)
-      ? AD_CHANNEL_LABELS_LV[attribution.channel]
-      : attribution.channel || "nav datu";
-  return (
-    <div className="space-y-0.5 px-0.5 text-[11px] text-[var(--color-provin-muted)]">
-      <p>
-        Reklāmas avots: <span className="font-medium text-[var(--color-apple-text)]">{channelLabel}</span>
-        {attribution.campaign ? ` · kampaņa ${attribution.campaign}` : ""}
-        {attribution.term ? ` · atslēgvārds ${attribution.term}` : ""}
-        {attribution.content ? ` · Reklāma (utm_content) ${attribution.content}` : ""}
-      </p>
-      <p className="break-all">
-        Pirmā lapa: {attribution.firstLanding || "nav datu"}
-      </p>
-      <p className="break-all">
-        Pēdējā lapa: {attribution.lastLanding || attribution.landing || "nav datu"}
-      </p>
-    </div>
-  );
-}
-
-/** Servera pasūtījums, serializējams uz klientu (bez server-only importiem). */
-export type AdminOrderDetailClientModel = {
-  id: string;
-  created: number;
-  amountTotal: number | null;
-  currency: string | null;
-  paymentStatus: string;
-  customerEmail: string | null;
-  customerDetailsEmail: string | null;
-  phone: string | null;
-  customerDetailsPhone: string | null;
-  customerName: string | null;
-  contactMethod: string | null;
-  vin: string | null;
-  listingUrl: string | null;
-  notes: string | null;
-  /** Iekšēji: kur klients uzzināja par PROVIN. Nav PDF. */
-  heardAbout?: string | null;
-  /** Jauns pasūtījums: first-party avots. Veciem: nav datu. */
-  attribution?: {
-    channel: string | null;
-    campaign: string | null;
-    term: string | null;
-    content: string | null;
-    firstLanding: string | null;
-    lastLanding: string | null;
-    landing: string | null;
-  } | null;
-  internalComment?: string | null;
-  attachments?: { label: string; fileName: string }[];
-  isDemo?: boolean;
-  /** Admin panelī manuāli izveidots pasūtījums (ne no Stripe). */
-  isManual?: boolean;
-  fulfillment?: string | null;
-  partnerId?: string | null;
-  partnerCompanyName?: string | null;
-  partnerAuditPurpose?: "client" | "internal" | null;
-  /** OneAuto licences 9. p.: RU/BY klients - OneAuto netiek izsaukts. */
-  oneautoRegionBlocked?: "RU" | "BY" | null;
-  /** Stripe `metadata.checkout_line` — MINI vs AUDITS PDF nosaukumam. */
-  checkoutLine?: string | null;
-  /** Stripe `session.locale` - vietnes valoda pasūtot (klienta PDF / e-pastu noklusētā valoda). */
-  locale?: string | null;
-  /** Latvijas signāli klienta valodai (valstu kodi, numurzīme). */
-  clientLangSignals?: ClientLangStoredSignals | null;
-  selectBrandModel?: string | null;
-  selectProductionYearsDpf?: string | null;
-  selectPlannedBudget?: string | null;
-  selectEngineType?: string | null;
-  selectTransmission?: string | null;
-  selectMaxMileage?: string | null;
-  selectExteriorColor?: string | null;
-  selectInteriorMaterial?: string | null;
-  selectRequiredEquipment?: string | null;
-  selectDesiredEquipment?: string | null;
-  /** Stripe atmaksa / strīds (piem. „Atmaksāts”, „Strīds”). */
-  paymentAdjustmentLabel?: string | null;
-  /** Rēķins izrakstīts pirms atmaksas/strīda: kredītrēķins vēl jāveido. */
-  invoiceNeedsCreditNote?: boolean;
-  /** Pilnībā atmaksāts vai zaudēts strīds (isAdminOrderInactive) - termiņa vietā statuss. */
-  fullyReversed?: boolean;
-};
+export type { AdminOrderDetailClientModel } from "@/lib/admin-order-detail-client-model";
+export { AdminOrderAttributionLines } from "@/components/admin/AdminOrderAttributionLines";
 
 type OrderEdits = {
   vin?: string;

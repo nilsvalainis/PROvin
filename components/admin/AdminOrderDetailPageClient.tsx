@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { AdminOrderDetailClientModel } from "@/components/admin/AdminOrderDetailView";
+import type { AdminOrderDetailClientModel } from "@/lib/admin-order-detail-client-model";
 import { AdminOrderWorkspaceErrorBoundary } from "@/components/admin/AdminOrderWorkspaceErrorBoundary";
 import { AdminOrderDetailLoading } from "@/components/admin/AdminOrderDetailLoading";
 import type { OrderDraftState } from "@/lib/admin-order-draft-types";

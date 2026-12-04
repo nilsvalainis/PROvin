@@ -6,7 +6,7 @@ import type { OrderDraftState } from "@/lib/admin-order-draft-types";
 import { isOrderDraftStorageDurable, readOrderDraft } from "@/lib/admin-order-draft-store";
 import { hydrateWorkspaceFromStorage } from "@/lib/admin-source-blocks";
 import { safeJsonStringify } from "@/lib/safe-json-stringify";
-import type { AdminOrderDetailClientModel } from "@/components/admin/AdminOrderDetailView";
+import type { AdminOrderDetailClientModel } from "@/lib/admin-order-detail-client-model";
 import { toAdminOrderDetailClientModel } from "@/lib/admin-order-detail-client-model";
 import { emptyCustomerHistory, type CustomerHistory } from "@/lib/admin-customer-history";
 import { loadCustomerHistoryForOrder } from "@/lib/admin-customer-history-load";
