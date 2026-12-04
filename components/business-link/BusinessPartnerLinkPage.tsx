@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { formatClientLinkAmount } from "@/lib/client-link";
 import type { BusinessLinkCar } from "@/lib/business-link";
-import { businessLinkLegalHrefsFromDocument } from "@/lib/business-link-legal";
+import { businessLinkLegalLinks } from "@/lib/business-link-legal";
 import { LegalReveal } from "@/components/LegalReveal";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
 import { isValidVin } from "@/lib/order-field-validation";
@@ -99,7 +99,16 @@ function Field({ label, optional, children }: { label: string; optional?: boolea
 const inputClass =
   "mt-[5px] h-11 w-full rounded-xl border border-white/[0.12] bg-black/35 px-3.5 text-[16px] text-white outline-none placeholder:text-[#52525b] focus:border-[#5c9dff] lg:mt-[7px] lg:h-12 lg:border-[#e5e5ea] lg:bg-white lg:text-[#1d1d1f] lg:placeholder:text-[#aeaeb2] lg:focus:border-[#1d1d1f]";
 
-export function BusinessPartnerLinkPage({ token, view }: { token: string; view: BusinessPartnerPageView }) {
+export function BusinessPartnerLinkPage({
+  token,
+  view,
+  locale,
+}: {
+  token: string;
+  view: BusinessPartnerPageView;
+  /** No servera `Cookie` galvenes. Tukšs = LV. Renderī `document.cookie` nelasa. */
+  locale?: string | null;
+}) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [companyName, setCompanyName] = useState("");
@@ -108,7 +117,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const legal = useMemo(() => businessLinkLegalHrefsFromDocument(), []);
+  const legal = useMemo(() => businessLinkLegalLinks(locale), [locale]);
 
   const amount = formatClientLinkAmount(view.amountCents);
   const meta = carMeta(view.car);

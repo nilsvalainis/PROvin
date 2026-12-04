@@ -5,22 +5,39 @@ export function resolveBusinessLinkLocale(cookieValue?: string | null): AppLocal
   return isAppLocale(cookieValue) ? cookieValue : DEFAULT_LOCALE;
 }
 
+function cookieValueFromHeader(cookieHeader: string | null | undefined, name: string): string | undefined {
+  if (!cookieHeader) return undefined;
+  for (const part of cookieHeader.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed.startsWith(`${name}=`)) continue;
+    const raw = trimmed.slice(name.length + 1);
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return undefined;
+}
+
+/** Tā pati `provin-b2b-locale` vērtība, ko serveris redz `Cookie` galvenē un pārlūks `document.cookie`. */
+export function businessLinkLocaleFromCookieHeader(cookieHeader: string | null | undefined): AppLocale {
+  return resolveBusinessLinkLocale(cookieValueFromHeader(cookieHeader, B2B_LOCALE_COOKIE));
+}
+
 /** Juridiskās lapas `/b/` kontekstā (valoda no `provin-b2b-locale` vai noklusējums). */
 export function businessLinkLegalHrefs(locale?: string | null): { terms: string; privacy: string } {
   return clientLinkLegalHrefs(resolveBusinessLinkLocale(locale));
 }
 
-/** Klienta pārlūkā: nolasa B2B locale sīkdatni. */
+/** Saites + locale. Serveris un klients saņem vienu un to pašu `locale` prop, lai hidratācija sakrīt. */
+export function businessLinkLegalLinks(locale?: string | null): { terms: string; privacy: string; locale: AppLocale } {
+  const resolved = resolveBusinessLinkLocale(locale);
+  return { ...clientLinkLegalHrefs(resolved), locale: resolved };
+}
+
+/** Klienta pārlūkā: nolasa B2B locale sīkdatni. Renderī nelietot - SSR un klients citādi nesakrīt. */
 export function businessLinkLegalHrefsFromDocument(): { terms: string; privacy: string; locale: AppLocale } {
-  if (typeof document === "undefined") {
-    const locale = DEFAULT_LOCALE;
-    return { ...clientLinkLegalHrefs(locale), locale };
-  }
-  const raw = document.cookie
-    .split(";")
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${B2B_LOCALE_COOKIE}=`))
-    ?.slice(B2B_LOCALE_COOKIE.length + 1);
-  const locale = resolveBusinessLinkLocale(raw);
-  return { ...clientLinkLegalHrefs(locale), locale };
+  if (typeof document === "undefined") return businessLinkLegalLinks(null);
+  return businessLinkLegalLinks(businessLinkLocaleFromCookieHeader(document.cookie));
 }

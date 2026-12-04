@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatClientLinkAmount, formatClientLinkExpiryLong } from "@/lib/client-link";
 import type { BusinessLinkPublicView } from "@/lib/business-link";
-import { businessLinkLegalHrefsFromDocument } from "@/lib/business-link-legal";
+import { businessLinkLegalLinks } from "@/lib/business-link-legal";
 import {
   VIN_INCOMPLETE_LENGTH_ERROR_LV,
   getVinOrPlateErrorKind,
@@ -36,7 +36,16 @@ const fieldError: Record<string, string> = {
   network: "Tīkla kļūda. Mēģiniet vēlreiz.",
 };
 
-export function BusinessLinkForm({ token, view }: { token: string; view: BusinessLinkPublicView }) {
+export function BusinessLinkForm({
+  token,
+  view,
+  locale,
+}: {
+  token: string;
+  view: BusinessLinkPublicView;
+  /** No servera `Cookie` galvenes. Tukšs = LV. Renderī `document.cookie` nelasa. */
+  locale?: string | null;
+}) {
   const [email, setEmail] = useState(view.prefillEmail);
   /** Ja saitē ir VIN, tas ir fiksēts: šo saiti nevar izmantot citam auto. */
   const vinLocked = Boolean(view.prefillVin);
@@ -49,7 +58,7 @@ export function BusinessLinkForm({ token, view }: { token: string; view: Busines
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const legal = useMemo(() => businessLinkLegalHrefsFromDocument(), []);
+  const legal = useMemo(() => businessLinkLegalLinks(locale), [locale]);
 
   const until = formatClientLinkExpiryLong(view.expiresAt);
   const amount = formatClientLinkAmount(view.amountCents);
