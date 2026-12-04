@@ -145,7 +145,7 @@ export function B2bPartnerArchive({
     };
   }, []);
 
-  const all = rows ?? [];
+  const all = useMemo(() => rows ?? [], [rows]);
   const list = useMemo(() => filterPartnerArchiveRows(all, search), [all, search]);
   const loading = rows === null;
   const HeadingTag = embedded ? "h2" : "h1";

@@ -162,7 +162,10 @@ export function IrissOfferSourceSheet({ onClose, onOpen, onOpenLink }: Props) {
     };
   }, [tab, rows, errors]);
 
-  const list = tab === "empty" || tab === "link" ? [] : rows[tab];
+  const list = useMemo(
+    () => (tab === "empty" || tab === "link" ? [] : rows[tab]),
+    [rows, tab],
+  );
   const visible = useMemo(() => filterOfferSourceCars(list ?? [], query).slice(0, 100), [list, query]);
   const canOpen = tab === "empty" || Boolean(picked && visible.some((r) => r.id === picked));
   const backdropClose = useModalBackdropClose(onClose);

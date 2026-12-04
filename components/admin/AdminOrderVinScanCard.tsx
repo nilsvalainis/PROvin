@@ -167,6 +167,9 @@ export function AdminOrderVinScanCard({
     setRecord((cur) => (sameOrderVinScanRecord(cur, next) ? cur : next));
   }, []);
 
+  const recordRef = useRef(record);
+  recordRef.current = record;
+
   useEffect(() => {
     adoptRecord(initial);
   }, [initial, adoptRecord]);
@@ -179,8 +182,9 @@ export function AdminOrderVinScanCard({
     if (record?.status !== "running") return;
     const started = Date.parse(record.at);
     const age = Number.isFinite(started) ? Date.now() - started : 0;
-    if (age >= ORDER_VIN_SCAN_STUCK_MS) {
-      adoptRecord({ ...record, status: "error", error: record.error || "Skenēšana apstājās" });
+    const runningRecord = recordRef.current;
+    if (age >= ORDER_VIN_SCAN_STUCK_MS && runningRecord) {
+      adoptRecord({ ...runningRecord, status: "error", error: runningRecord.error || "Skenēšana apstājās" });
       return;
     }
     let stop = false;

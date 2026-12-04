@@ -77,6 +77,41 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  const geocode = useCallback(
+    async (q: string) => {
+      setGeoNotice("");
+      try {
+        const res = await fetch("/api/admin/iriss-logistics/geocode", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address: q }),
+        });
+        const body = (await res.json()) as {
+          ok?: boolean;
+          lat?: number;
+          lng?: number;
+          status?: string;
+          formatted?: string;
+          notice?: string;
+          limited?: boolean;
+        };
+        if (!body.ok) {
+          setGeoNotice(body.notice || "Adresi neizdevās ģeokodēt.");
+          return;
+        }
+        setLat(body.lat ?? null);
+        setLng(body.lng ?? null);
+        setGeocodeStatus(body.status || "ok");
+        if (body.lat != null && body.lng != null) onPreviewCoords(body.lat, body.lng);
+        if (body.status === "neprecizs") setGeoNotice("Precizitāte ir pilsētas līmenī - punktu var pārvietot pēc saglabāšanas.");
+      } catch {
+        setGeoNotice("Ģeokodēšana neizdevās.");
+      }
+    },
+    [onPreviewCoords],
+  );
+
   useEffect(() => {
     if (!open) return;
     window.clearTimeout(geoTimer.current);
@@ -86,39 +121,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
       void geocode(q);
     }, 600);
     return () => window.clearTimeout(geoTimer.current);
-  }, [address, open]);
-
-  async function geocode(q: string) {
-    setGeoNotice("");
-    try {
-      const res = await fetch("/api/admin/iriss-logistics/geocode", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ address: q }),
-      });
-      const body = (await res.json()) as {
-        ok?: boolean;
-        lat?: number;
-        lng?: number;
-        status?: string;
-        formatted?: string;
-        notice?: string;
-        limited?: boolean;
-      };
-      if (!body.ok) {
-        setGeoNotice(body.notice || "Adresi neizdevās ģeokodēt.");
-        return;
-      }
-      setLat(body.lat ?? null);
-      setLng(body.lng ?? null);
-      setGeocodeStatus(body.status || "ok");
-      if (body.lat != null && body.lng != null) onPreviewCoords(body.lat, body.lng);
-      if (body.status === "neprecizs") setGeoNotice("Precizitāte ir pilsētas līmenī - punktu var pārvietot pēc saglabāšanas.");
-    } catch {
-      setGeoNotice("Ģeokodēšana neizdevās.");
-    }
-  }
+  }, [address, geocode, open]);
 
   async function onLinkBlur() {
     const url = link.trim();
