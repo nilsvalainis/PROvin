@@ -1,6 +1,8 @@
-# Modāļu, draweru un tastatūras saīsņu audits (1. solis)
+# Modāļu, draweru un tastatūras saīsņu audits
 
-Datums: 2026-12-04. Apjoms: admin PROVIN/IRISS, publiskās lapas (B2B, hero, cookie, promo). Tikai koda lasīšana un meklēšana repozitorijā - bez UI izmaiņām.
+Datums: 2026-12-04 (1. solis: žurnāls). **2. solis (2026-12-04):** drošie labojumi - `lib/use-dialog-a11y.ts`, send dialogi, `IrissUnsavedChangesGuard`, `AdminResponsiveModal`, SSR portāli.
+
+Apjoms: admin PROVIN/IRISS, publiskās lapas (B2B, hero, cookie, promo).
 
 Saistība: nesaglabātu izmaiņu uzvedība (Esc, fons, apstiprinājumi) ir atsevišķi jāvērtē saskaņā ar plānoto `docs/audits/unsaved-changes.md` (šajā solī fails vēl nav repozitorijā).
 
@@ -11,30 +13,30 @@ Saistība: nesaglabātu izmaiņu uzvedība (Esc, fons, apstiprinājumi) ir atsev
 
 ## Atradumi
 
-| ID | Smagums | Fails:rinda (orientieris) |
-|----|---------|---------------------------|
-| MOD-001 | A | vairāki |
-| MOD-002 | A | vairāki |
-| MOD-003 | A | `components/admin/IrissUnsavedChangesGuard.tsx:106-141` |
-| MOD-004 | A | `components/admin/AdminSendReportDialog.tsx:226-235` |
-| MOD-005 | A | `components/admin/AdminClientSendShell.tsx:207-214` |
-| MOD-006 | A | `components/admin/AdminDealerSendDialog.tsx:432-434` |
-| MOD-007 | V | `components/admin/AdminDealerRefundDialog.tsx:353-360` |
-| MOD-008 | V | `components/admin/AdminAuditSendDialog.tsx` (kopīgs ar MOD-004) |
-| MOD-009 | V | `components/admin/AdminResponsiveModal.tsx:47-50` |
-| MOD-010 | V | `components/admin/AdminGlobalSearch.tsx:115-128` |
-| MOD-011 | Z | `lib/admin-save-state.ts:16-18` |
-| MOD-012 | A | vairāki z-index |
-| MOD-013 | V | `components/admin/AdminDealerSendDialog.tsx` / `AdminSendReportDialog.tsx` |
-| MOD-014 | V | publiskie modāļi + `IrissLogistikaClient.tsx:757-777` |
-| MOD-015 | V | `components/admin/iriss-autoparks-v2/FileModal.tsx:51` u.c. |
-| MOD-016 | V | `components/admin/AdminDealerExtraMenu.tsx:140-144` |
-| MOD-017 | V | `components/CookieConsent.tsx:168-171` |
-| MOD-018 | A | `components/admin/AdminSendReportDialog.tsx:451-452` u.c. |
-| MOD-019 | V | `components/admin/AdminPhotoLightbox.tsx:191-197` |
-| MOD-020 | Z | `components/admin/AdminOtherPdfMenu.tsx:122-142` |
-| MOD-021 | V | `components/home/v6/HeroOrderCardV6.tsx:210-221` |
-| MOD-022 | V | `components/promo/BlackFridayB.tsx:355-367` |
+| ID | Smagums | Statuss 2. solī | Fails:rinda (orientieris) |
+|----|---------|-----------------|---------------------------|
+| MOD-001 | A | daļēji | vairāki |
+| MOD-002 | A | daļēji | vairāki |
+| MOD-003 | A | **labots** | `components/admin/IrissUnsavedChangesGuard.tsx` |
+| MOD-004 | A | **labots** | `components/admin/AdminSendReportDialog.tsx` |
+| MOD-005 | A | **labots** | `components/admin/AdminClientSendShell.tsx` |
+| MOD-006 | A | atvērts | `components/admin/AdminDealerSendDialog.tsx:432-434` |
+| MOD-007 | V | **labots** | `components/admin/AdminDealerRefundDialog.tsx` |
+| MOD-008 | V | **labots** | `components/admin/AdminAuditSendDialog.tsx` |
+| MOD-009 | V | **labots** | `components/admin/AdminResponsiveModal.tsx` |
+| MOD-010 | V | atvērts | `components/admin/AdminGlobalSearch.tsx:115-128` |
+| MOD-011 | Z | lēmums | `lib/admin-save-state.ts:16-18` |
+| MOD-012 | A | **labots** (Esc stack) | `lib/dialog-a11y-stack.ts` |
+| MOD-013 | V | **labots** | `lib/use-dialog-a11y.ts` |
+| MOD-014 | V | atvērts | publiskie modāļi + `IrissLogistikaClient.tsx` |
+| MOD-015 | V | atvērts | autoparks v2 |
+| MOD-016 | V | atvērts | `components/admin/AdminDealerExtraMenu.tsx` |
+| MOD-017 | V | lēmums | `components/CookieConsent.tsx` |
+| MOD-018 | A | **labots** | send portāli + `AdminDialogBodyPortal.tsx` |
+| MOD-019 | V | atvērts | `components/admin/AdminPhotoLightbox.tsx` |
+| MOD-020 | Z | etalons | `components/admin/AdminOtherPdfMenu.tsx` |
+| MOD-021 | V | atvērts | `components/home/v6/HeroOrderCardV6.tsx` |
+| MOD-022 | V | atvērts | `components/promo/BlackFridayB.tsx` |
 
 ---
 
@@ -177,10 +179,11 @@ Saistība: nesaglabātu izmaiņu uzvedība (Esc, fons, apstiprinājumi) ir atsev
 
 ## Kopsavilkums
 
-- Kopā reģistrēti **22** apzināti parādi (`MOD-001` līdz `MOD-022`).
-- Tūlītējie augstākie: fokusa slazds un Esc send dialogos (`MOD-001`, `MOD-004`-`MOD-008`), SSR portāli (`MOD-018`), nesaglabātu datu sūtīšanas logos (`MOD-006` + plānotais unsaved audits).
-- 2. solis (izstrāde): kopīgs dialog hooks modulis, pēc tam pakāpeniska migrācija; vispirms PRO pasūtījuma darba zona un IRISS pasūtījuma guards.
+- Kopā **22** MOD ieraksti; pēc 2. solī **13** vēl atvērti (`MODALS_SHORTCUTS_KNOWN_DEBT_COUNT`).
+- 2. solī pievienots `lib/use-dialog-a11y.ts` (Esc tikai stack augšā, Tab slazds, `acquireAdminScrollLock`, fokusa atgriešana) un `AdminDialogBodyPortal` (SSR drošs portāls).
+- Nākamais: autoparks / lightbox / global search / publiskie overlays; nesaglabātu datu politika sūtīšanas logos (`MOD-006`, **lēmums Claude/Nils**).
 
 ## Testu saite
 
-`lib/modals-shortcuts-audit.test.ts` satur `it.todo` katram ID un `MODALS_SHORTCUTS_KNOWN_DEBT_COUNT` - CI atgādina par atvērto parādu skaitu līdz implementācijai.
+- `lib/modals-shortcuts-audit.test.ts` - `it.todo` atvērtajiem MOD, `describe` ar reģistrācijas testiem labotajiem.
+- `lib/dialog-a11y-stack.test.ts`, `lib/dialog-focus-trap.test.ts` - stack un Tab slazds.
