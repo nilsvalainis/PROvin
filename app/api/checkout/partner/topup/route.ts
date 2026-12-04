@@ -8,18 +8,15 @@ import { getOrderCopy } from "@/lib/checkout-copy";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { invoiceBuyerMetadata } from "@/lib/invoice-buyer";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getRequestOrigin } from "@/lib/request-origin";
-import { getPublicSiteOrigin } from "@/lib/site-url";
+import { getTrustedPaymentOrigin } from "@/lib/site-url";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { getStripe } from "@/lib/stripe";
 import { stripeCheckoutLocale } from "@/lib/stripe-session";
 
 export const runtime = "nodejs";
 
-async function checkoutOrigin(): Promise<string> {
-  if ((process.env.NEXT_PUBLIC_SITE_URL ?? "").trim()) return getPublicSiteOrigin();
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return getRequestOrigin();
+function checkoutOrigin(): string {
+  return getTrustedPaymentOrigin();
 }
 
 /** Partnera maka papildināšana: Stripe Checkout uz brīvu summu. Rēķins nāk ar webhook e-pastu. */
@@ -57,7 +54,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: copy.errors.stripeConfig }, { status: 500 });
   }
 
-  const origin = await checkoutOrigin();
+  const origin = checkoutOrigin();
   const prefix = `/${locale}`;
   const session = await stripe.checkout.sessions.create({
     mode: "payment",

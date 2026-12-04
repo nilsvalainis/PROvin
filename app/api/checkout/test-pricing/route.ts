@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { getPublicSiteOrigin } from "@/lib/site-url";
+import { getTrustedPaymentOrigin } from "@/lib/site-url";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit-memory";
 import { normalizeVin } from "@/lib/order-field-validation";
@@ -152,11 +152,7 @@ export async function POST(req: Request) {
   /** Pierādījums strīdam: piekrišanas versija + laiks Stripe sesijas metadata. */
   const dealerConsentMeta = plan.id === "dealer" ? dealerConsentStripeMetadata() : {};
 
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim()
-    ? getPublicSiteOrigin()
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000";
+  const origin = getTrustedPaymentOrigin();
 
   const thanksPath = `/${locale}/paldies`;
   const cancelPath = testPricingCancelPath(sourcePage, locale);

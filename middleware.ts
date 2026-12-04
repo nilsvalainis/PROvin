@@ -33,6 +33,7 @@ import { isUnpaidPaymentPath } from "./lib/admin-unpaid-payment-link";
 import { isIrissCarSharePath } from "./lib/iriss-car-share";
 import { isIrissOfferLinkPath } from "./lib/iriss-offer-client-link";
 import { decideB2bDemoHostRequest } from "./lib/b2b-demo-host";
+import { applyPreviewIndexingHeaders } from "./lib/host-deployment";
 import { decideAdminApiGate, decidePartnerApiCsrf } from "./lib/admin-api-gate";
 import {
   THANKS_SESSION_COOKIE_NAME,
@@ -128,7 +129,7 @@ async function gateAdminApi(request: NextRequest): Promise<NextResponse> {
   return NextResponse.next();
 }
 
-export default async function middleware(request: NextRequest) {
+async function handleMiddleware(request: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = request.nextUrl;
   const b2bDemo = decideB2bDemoHostRequest(request.headers.get("host"), pathname);
   if (b2bDemo.action === "redirect") {
@@ -355,6 +356,11 @@ export default async function middleware(request: NextRequest) {
     intlRes.headers.set("X-Robots-Tag", "noindex, follow");
   }
   return intlRes;
+}
+
+export default async function middleware(request: NextRequest): Promise<NextResponse> {
+  const response = await handleMiddleware(request);
+  return applyPreviewIndexingHeaders(response, request.headers.get("host"), process.env as { VERCEL_ENV?: string });
 }
 
 export const config = {

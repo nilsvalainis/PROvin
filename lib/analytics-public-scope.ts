@@ -1,4 +1,5 @@
 import { stripLocalePrefix } from "@/i18n/locales";
+import { isVercelAppHostname } from "@/lib/host-deployment";
 import { isAuctionArchivePath } from "@/lib/auction-archive-offer";
 import { isClientReportLinkPath } from "@/lib/client-report-link";
 
@@ -27,6 +28,7 @@ export function isPublicSiteAnalyticsHost(hostname: string): boolean {
   const host = hostname.trim().toLowerCase();
   if (!host) return true;
   if (host === "demo.provin.lv" || host.startsWith("demo.")) return false;
+  if (isVercelAppHostname(host)) return false;
   return true;
 }
 
