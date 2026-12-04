@@ -260,7 +260,7 @@ describe("Aivars contract and Pavadzīmes UI boundaries", () => {
 
   it("keeps the chat as a structured form with no fee and no command box", () => {
     const chat = fs.readFileSync("components/admin/IrissKomandaAivaramChat.tsx", "utf8");
-    const plates = fs.readFileSync("lib/iriss-waybill-plates.ts", "utf8");
+    const plates = fs.readFileSync("lib/iriss-waybill-dealer-plates.ts", "utf8");
     // Pieprasījumu (dators un telefons) būvē viena funkcija; komentārs aiziet tikai kā comment_untrusted.
     const builder = fs.readFileSync("lib/iriss-waybill-mobile-form.ts", "utf8");
     expect(builder).toMatch(/comment_untrusted/);
