@@ -57,6 +57,9 @@ describe("partnerVerifyEmailHtml", () => {
     expect(html).toContain("Apstipriniet e-pastu");
     expect(html).toContain("https://provin.lv/lv/partneriem/apstiprinat?token=ver_abc");
     expect(html).toContain("24 stundas");
+    expect(html).not.toMatch(/\bPROVIN\.LV\b/);
+    expect(html).not.toContain(">.LV<");
+    expect(html).not.toMatch(/>provin\.lv</i);
   });
 });
 
@@ -71,6 +74,9 @@ describe("partnerPasswordResetEmailHtml", () => {
     expect(html).toContain("24 stundas");
     expect(html).not.toContain("\u2014");
     expect(html).not.toContain("\u2013");
+    expect(html).not.toMatch(/\bPROVIN\.LV\b/);
+    expect(html).not.toContain(">.LV<");
+    expect(html).not.toMatch(/>provin\.lv</i);
   });
 });
 

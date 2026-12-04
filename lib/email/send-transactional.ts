@@ -896,24 +896,24 @@ export async function sendPartnerVerifyEmail(opts: {
   const loc = partnerMailLocale(opts.locale);
   const change = opts.purpose === "email_change";
   const subject = {
-    lv: change ? "PROVIN.LV: apstipriniet jauno e-pastu" : "PROVIN.LV: apstipriniet e-pastu",
-    en: change ? "PROVIN.LV: confirm your new email" : "PROVIN.LV: confirm your email",
-    de: change ? "PROVIN.LV: neue E-Mail bestätigen" : "PROVIN.LV: E-Mail bestätigen",
-    ru: change ? "PROVIN.LV: подтвердите новый адрес" : "PROVIN.LV: подтвердите адрес почты",
+    lv: change ? "PROVIN · Apstipriniet jauno e-pastu" : "PROVIN · Apstipriniet e-pastu",
+    en: change ? "PROVIN · Confirm your new email" : "PROVIN · Confirm your email",
+    de: change ? "PROVIN · Neue E-Mail bestätigen" : "PROVIN · E-Mail bestätigen",
+    ru: change ? "PROVIN · Подтвердите новый адрес" : "PROVIN · Подтвердите адрес почты",
   }[loc];
   const lead = {
     lv: change
-      ? "Apstipriniet šo adresi, lai pabeigtu PROVIN.LV partnera konta e-pasta maiņu."
-      : "Apstipriniet šo adresi, lai pabeigtu PROVIN.LV partnera konta atvēršanu.",
+      ? "Apstipriniet šo adresi, lai pabeigtu PROVIN partnera konta e-pasta maiņu."
+      : "Apstipriniet šo adresi, lai pabeigtu PROVIN partnera konta atvēršanu.",
     en: change
-      ? "Confirm this address to finish updating your PROVIN.LV partner account."
-      : "Confirm this address to finish opening your PROVIN.LV partner account.",
+      ? "Confirm this address to finish updating your PROVIN partner account."
+      : "Confirm this address to finish opening your PROVIN partner account.",
     de: change
-      ? "Bestätigen Sie diese Adresse, um die E-Mail Ihres PROVIN.LV-Partnerkontos zu ändern."
-      : "Bestätigen Sie diese Adresse, um Ihr PROVIN.LV-Partnerkonto einzurichten.",
+      ? "Bestätigen Sie diese Adresse, um die E-Mail Ihres PROVIN-Partnerkontos zu ändern."
+      : "Bestätigen Sie diese Adresse, um Ihr PROVIN-Partnerkonto einzurichten.",
     ru: change
-      ? "Подтвердите этот адрес, чтобы сменить адрес почты партнёрского аккаунта PROVIN.LV."
-      : "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.LV.",
+      ? "Подтвердите этот адрес, чтобы сменить адрес почты партнёрского аккаунта PROVIN."
+      : "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.",
   }[loc];
   const hint = {
     lv: "Saite ir derīga 24 stundas un izmantojama vienu reizi.",
@@ -938,6 +938,7 @@ export async function sendPartnerVerifyEmail(opts: {
   const mailSubject = rendered?.subject ?? subject;
   await sendSmtpMail({
     to: opts.to,
+    from: getB2bMailFromAddress(),
     subject: mailSubject,
     text,
     html,
@@ -970,16 +971,16 @@ export async function sendPartnerPasswordResetEmail(opts: {
 }): Promise<void> {
   const loc = partnerMailLocale(opts.locale);
   const subject = {
-    lv: "PROVIN.LV: atjaunojiet paroli",
-    en: "PROVIN.LV: reset your password",
-    de: "PROVIN.LV: Passwort zurücksetzen",
-    ru: "PROVIN.LV: сброс пароля",
+    lv: "PROVIN · Atjaunojiet paroli",
+    en: "PROVIN · Reset your password",
+    de: "PROVIN · Passwort zurücksetzen",
+    ru: "PROVIN · Сброс пароля",
   }[loc];
   const lead = {
-    lv: "Ar šo saiti varat iestatīt jaunu paroli savam PROVIN.LV partnera kontam.",
-    en: "Use this link to set a new password for your PROVIN.LV partner account.",
-    de: "Mit diesem Link legen Sie ein neues Passwort für Ihr PROVIN.LV-Partnerkonto fest.",
-    ru: "По этой ссылке можно задать новый пароль партнёрского аккаунта PROVIN.LV.",
+    lv: "Ar šo saiti varat iestatīt jaunu paroli savam PROVIN partnera kontam.",
+    en: "Use this link to set a new password for your PROVIN partner account.",
+    de: "Mit diesem Link legen Sie ein neues Passwort für Ihr PROVIN-Partnerkonto fest.",
+    ru: "По этой ссылке можно задать новый пароль партнёрского аккаунта PROVIN.",
   }[loc];
   const hint = {
     lv: "Saite ir derīga 24 stundas un izmantojama vienu reizi.",
@@ -1002,6 +1003,7 @@ export async function sendPartnerPasswordResetEmail(opts: {
   const mailSubject = rendered?.subject ?? subject;
   await sendSmtpMail({
     to: opts.to,
+    from: getB2bMailFromAddress(),
     subject: mailSubject,
     text,
     html,

@@ -608,32 +608,32 @@ const PARTNER_VERIFY_COPY: Record<
   lv: {
     title: "Apstipriniet e-pastu",
     titleChange: "Apstipriniet jauno e-pastu",
-    lead: "Apstipriniet šo adresi, lai pabeigtu PROVIN.LV partnera konta atvēršanu.",
-    leadChange: "Apstipriniet šo adresi, lai pabeigtu PROVIN.LV partnera konta e-pasta maiņu.",
+    lead: "Apstipriniet šo adresi, lai pabeigtu PROVIN partnera konta atvēršanu.",
+    leadChange: "Apstipriniet šo adresi, lai pabeigtu PROVIN partnera konta e-pasta maiņu.",
     cta: "Apstiprināt e-pastu",
     hint: "Saite ir derīga 24 stundas un izmantojama vienu reizi. Ja jūs to neprasījāt, ignorējiet šo vēstuli.",
   },
   en: {
     title: "Confirm your email",
     titleChange: "Confirm your new email",
-    lead: "Confirm this address to finish opening your PROVIN.LV partner account.",
-    leadChange: "Confirm this address to finish updating your PROVIN.LV partner account.",
+    lead: "Confirm this address to finish opening your PROVIN partner account.",
+    leadChange: "Confirm this address to finish updating your PROVIN partner account.",
     cta: "Confirm email",
     hint: "The link is valid for 24 hours and can be used once. If you did not request this, ignore the message.",
   },
   de: {
     title: "Bestätigen Sie Ihre E-Mail",
     titleChange: "Bestätigen Sie die neue E-Mail",
-    lead: "Bestätigen Sie diese Adresse, um Ihr PROVIN.LV-Partnerkonto einzurichten.",
-    leadChange: "Bestätigen Sie diese Adresse, um die E-Mail Ihres PROVIN.LV-Partnerkontos zu ändern.",
+    lead: "Bestätigen Sie diese Adresse, um Ihr PROVIN-Partnerkonto einzurichten.",
+    leadChange: "Bestätigen Sie diese Adresse, um die E-Mail Ihres PROVIN-Partnerkontos zu ändern.",
     cta: "E-Mail bestätigen",
     hint: "Der Link ist 24 Stunden gültig und nur einmal verwendbar. Wenn Sie das nicht angefordert haben, ignorieren Sie die Nachricht.",
   },
   ru: {
     title: "Подтвердите адрес почты",
     titleChange: "Подтвердите новый адрес почты",
-    lead: "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.LV.",
-    leadChange: "Подтвердите этот адрес, чтобы сменить адрес почты партнёрского аккаунта PROVIN.LV.",
+    lead: "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.",
+    leadChange: "Подтвердите этот адрес, чтобы сменить адрес почты партнёрского аккаунта PROVIN.",
     cta: "Подтвердить адрес",
     hint: "Ссылка действует 24 часа и срабатывает только один раз. Если вы этого не запрашивали, просто проигнорируйте письмо.",
   },
@@ -645,25 +645,25 @@ const PARTNER_RESET_COPY: Record<
 > = {
   lv: {
     title: "Atjaunojiet paroli",
-    lead: "Ar šo saiti varat iestatīt jaunu paroli savam PROVIN.LV partnera kontam.",
+    lead: "Ar šo saiti varat iestatīt jaunu paroli savam PROVIN partnera kontam.",
     cta: "Iestatīt jaunu paroli",
     hint: "Saite ir derīga 24 stundas un izmantojama vienu reizi. Ja jūs to neprasījāt, ignorējiet šo vēstuli.",
   },
   en: {
     title: "Reset your password",
-    lead: "Use this link to set a new password for your PROVIN.LV partner account.",
+    lead: "Use this link to set a new password for your PROVIN partner account.",
     cta: "Set a new password",
     hint: "The link is valid for 24 hours and can be used once. If you did not request this, ignore the message.",
   },
   de: {
     title: "Setzen Sie Ihr Passwort zurück",
-    lead: "Mit diesem Link legen Sie ein neues Passwort für Ihr PROVIN.LV-Partnerkonto fest.",
+    lead: "Mit diesem Link legen Sie ein neues Passwort für Ihr PROVIN-Partnerkonto fest.",
     cta: "Neues Passwort festlegen",
     hint: "Der Link ist 24 Stunden gültig und nur einmal verwendbar. Wenn Sie das nicht angefordert haben, ignorieren Sie die Nachricht.",
   },
   ru: {
     title: "Восстановление пароля",
-    lead: "По этой ссылке можно задать новый пароль партнёрского аккаунта PROVIN.LV.",
+    lead: "По этой ссылке можно задать новый пароль партнёрского аккаунта PROVIN.",
     cta: "Задать новый пароль",
     hint: "Ссылка действует 24 часа и срабатывает только один раз. Если вы этого не запрашивали, просто проигнорируйте письмо.",
   },
@@ -706,6 +706,7 @@ export function partnerVerifyEmailHtml(opts: {
     ctaLabel: copy.cta,
     hint: copy.hint,
     lang: locale,
+    b2b: true,
   });
 }
 
@@ -722,6 +723,7 @@ export function partnerPasswordResetEmailHtml(opts: {
     ctaLabel: copy.cta,
     hint: copy.hint,
     lang: locale,
+    b2b: true,
   });
 }
 
