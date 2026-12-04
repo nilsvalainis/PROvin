@@ -13,7 +13,8 @@ import {
 const HEADER_RE =
   /^(mileage\s+history|reported\s+odometer\s+readings|odometer\s+readings?)$/i;
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const ODOMETER_KM_RE = /^([\d,]+)\s*km\s*$/i;
+/** Komats vai punkts kā tūkstošu atdalītājs (piem. 120,500 vai 98.000). */
+const ODOMETER_KM_RE = /^([\d\s.,]+)\s*km\s*$/i;
 
 function normalizeSpaces(s: string): string {
   return s.replace(/\u00a0/g, " ").replace(/[;]+$/g, "").trim();
