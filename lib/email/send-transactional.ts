@@ -45,6 +45,12 @@ import { getCachedMessageTemplatesDoc, warmMessageTemplatesCache } from "@/lib/m
 import { resolveMessageSync } from "@/lib/messages/resolve-message";
 import { buildReportReadyEmailVars, reportReadyTemplateId, reportReadyVinVar } from "@/lib/messages/template-vars";
 import { formatEmailAmountEur, provinEmailSubject } from "@/lib/email/email-subject";
+import {
+  normalizeMailAddressField,
+  normalizeMailAddressValue,
+  normalizeOptionalMailFrom,
+  sanitizeMailSubject,
+} from "@/lib/email/mail-header-sanitize";
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
 import { withContractNotePlain } from "@/lib/email/client-email-contact";
 import { dealerRefundEmailCopy, paymentConfirmationCopy, resolveClientEmailLang } from "@/lib/email/client-lang-email-copy";
@@ -127,11 +133,17 @@ async function sendSmtpMail(opts: {
   if (!transport) {
     throw new Error("SMTP_USER / SMTP_PASS nav iestatīti");
   }
+  const from = normalizeOptionalMailFrom(opts.from, getMailFromAddress());
+  const to = normalizeMailAddressField(opts.to, "to");
+  if (to === undefined) throw new Error("missing_to");
+  const replyTo = normalizeMailAddressValue(opts.replyTo?.trim() || getMailReplyTo(), "replyTo");
+  const subject = sanitizeMailSubject(opts.subject);
+
   await transport.sendMail({
-    from: opts.from?.trim() || getMailFromAddress(),
-    to: opts.to,
-    replyTo: opts.replyTo?.trim() || getMailReplyTo(),
-    subject: opts.subject,
+    from,
+    to,
+    replyTo,
+    subject,
     text: opts.text,
     html: opts.html,
     attachments: opts.attachments,

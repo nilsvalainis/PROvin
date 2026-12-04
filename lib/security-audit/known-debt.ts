@@ -13,40 +13,14 @@ export type AuditDebt = {
 };
 
 /** CI: jāsakrīt ar CORS_KNOWN_DEBTS.length */
-export const CORS_KNOWN_DEBT_COUNT = 2;
+export const CORS_KNOWN_DEBT_COUNT = 0;
 
 /** CI: jāsakrīt ar EMAIL_HEADER_KNOWN_DEBTS.length */
-export const EMAIL_HEADER_KNOWN_DEBT_COUNT = 2;
+export const EMAIL_HEADER_KNOWN_DEBT_COUNT = 0;
 
-export const CORS_KNOWN_DEBTS: AuditDebt[] = [
-  {
-    id: "cors-admin-webhook-cron-origin-skip",
-    priority: "P2",
-    title:
-      "Rezerves ceļi /api/admin/webhooks/* un /api/admin/cron/* apiet arī Origin CSRF (sesijas atbrīvošana pēc dizaina).",
-  },
-  {
-    id: "cors-admin-options-no-origin-gate",
-    priority: "P2",
-    title:
-      "OPTIONS uz /api/admin/* nav unsafe metode, tāpēc middleware neprasa Origin (nav Access-Control-* atbilžu; zems risks).",
-  },
-];
+export const CORS_KNOWN_DEBTS: AuditDebt[] = [];
 
-export const EMAIL_HEADER_KNOWN_DEBTS: AuditDebt[] = [
-  {
-    id: "email-smtp-subject-crlf",
-    priority: "P1",
-    title:
-      "sendSmtpMail un operatora ceļi nodod subject ar trim(), bet bez \\r/\\n izmešanas; nodemailer saglabā papildu galviņu līnijas.",
-  },
-  {
-    id: "email-smtp-to-replyto-crlf",
-    priority: "P1",
-    title:
-      "to un replyTo tikai trim(); ja adrese kadreiz apiet isValidOrderEmail, nodemailer interpretē \\r\\nBcc: kā papildu adresātus.",
-  },
-];
+export const EMAIL_HEADER_KNOWN_DEBTS: AuditDebt[] = [];
 
 export function assertKnownDebtCounts(): void {
   if (CORS_KNOWN_DEBTS.length !== CORS_KNOWN_DEBT_COUNT) {

@@ -16,10 +16,6 @@ describe("CORS known debt reģistrs", () => {
     assertKnownDebtCounts();
     expect(CORS_KNOWN_DEBTS.length).toBe(CORS_KNOWN_DEBT_COUNT);
   });
-
-  for (const debt of CORS_KNOWN_DEBTS) {
-    it.todo(`${debt.priority}: ${debt.title}`);
-  }
 });
 
 describe("CORS inventārs (statisks)", () => {
@@ -83,19 +79,32 @@ describe("middleware CSRF / Origin (Request mock, ļaunprātīgs Origin)", () =>
     expect(decidePartnerApiCsrf({ method: "POST", headers })).toBe("next");
   });
 
-  it("OPTIONS uz admin login netiek bloķēts pēc Origin (parāds cors-admin-options-no-origin-gate)", async () => {
+  it("OPTIONS ar evil Origin uz admin login -> forbidden_origin", async () => {
     const decision = await decideAdminApiGate(
       gateRequest({ path: "/api/admin/login", method: "OPTIONS", origin: EVIL_ORIGIN }),
+    );
+    expect(decision.action).toBe("forbidden_origin");
+  });
+
+  it("OPTIONS bez Origin uz admin login -> next", async () => {
+    const decision = await decideAdminApiGate(
+      gateRequest({ path: "/api/admin/login", method: "OPTIONS" }),
     );
     expect(decision.action).toBe("next");
   });
 
-  it("rezerves webhook ceļš apiet Origin pārbaudi (parāds cors-admin-webhook-cron-origin-skip)", async () => {
+  it("rezerves webhook ar evil Origin -> forbidden_origin; bez Origin -> next", async () => {
     expect(isAdminApiWebhookOrCronPath("/api/admin/webhooks/stripe")).toBe(true);
-    const decision = await decideAdminApiGate(
-      gateRequest({ path: "/api/admin/webhooks/stripe", method: "POST", origin: EVIL_ORIGIN }),
-    );
-    expect(decision.action).toBe("next");
+    expect(
+      (
+        await decideAdminApiGate(
+          gateRequest({ path: "/api/admin/webhooks/stripe", method: "POST", origin: EVIL_ORIGIN }),
+        )
+      ).action,
+    ).toBe("forbidden_origin");
+    expect(
+      (await decideAdminApiGate(gateRequest({ path: "/api/admin/webhooks/stripe", method: "POST" }))).action,
+    ).toBe("next");
   });
 });
 

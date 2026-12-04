@@ -37,10 +37,6 @@ describe("e-pasta galviņu parāda reģistrs", () => {
     assertKnownDebtCounts();
     expect(EMAIL_HEADER_KNOWN_DEBTS.length).toBe(EMAIL_HEADER_KNOWN_DEBT_COUNT);
   });
-
-  for (const debt of EMAIL_HEADER_KNOWN_DEBTS) {
-    it.todo(`${debt.priority}: ${debt.title}`);
-  }
 });
 
 describe("isValidOrderEmail (ievade uz To)", () => {
@@ -82,7 +78,7 @@ describe("send-transactional (mock transport)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("operatora subject ar CRLF nonāk sendMail (parāds email-smtp-subject-crlf)", async () => {
+  it("operatora subject ar CRLF tiek sanitizēts pirms sendMail", async () => {
     const { sendDealerDataOperatorEmail } = await import("@/lib/email/send-transactional");
     await sendDealerDataOperatorEmail({
       to: "klients@example.com",
@@ -91,24 +87,30 @@ describe("send-transactional (mock transport)", () => {
     });
     expect(sent.length).toBe(1);
     const mail = sent[0]!;
-    expect(mail.subject).toBe(EMAIL_HEADER_INJECTION_SAMPLES.subjectCrlf);
-    expect(smtpOptionsShowHeaderInjection({ subject: String(mail.subject) })).toBe(true);
-    expect(mailFieldContainsCrlf(String(mail.subject))).toBe(true);
+    expect(mail.subject).toBe("Temats X-Injected: 1");
+    expect(smtpOptionsShowHeaderInjection({ subject: String(mail.subject) })).toBe(false);
   });
 
-  it("replyTo ar CRLF nonāk sendMail (parāds email-smtp-to-replyto-crlf)", async () => {
+  it("replyTo ar CRLF met kļūdu, sendMail netiek izsaukts", async () => {
     const { sendProvinSelectConsultationLeadEmail } = await import("@/lib/email/send-transactional");
-    await sendProvinSelectConsultationLeadEmail({
-      adminTo: "admin@example.com",
-      name: "Tests",
-      email: EMAIL_HEADER_INJECTION_SAMPLES.replyToCrlf,
-      phone: "+37120000000",
-      message: "Ziņa",
-    });
-    expect(sent.length).toBe(1);
-    const mail = sent[0]!;
-    expect(mail.replyTo).toBe(EMAIL_HEADER_INJECTION_SAMPLES.replyToCrlf);
-    expect(smtpOptionsShowHeaderInjection({ replyTo: String(mail.replyTo) })).toBe(true);
+    await expect(
+      sendProvinSelectConsultationLeadEmail({
+        adminTo: "admin@example.com",
+        name: "Tests",
+        email: EMAIL_HEADER_INJECTION_SAMPLES.replyToCrlf,
+        phone: "+37120000000",
+        message: "Ziņa",
+      }),
+    ).rejects.toThrow(/invalid_mail_replyTo/);
+    expect(sent.length).toBe(0);
+  });
+
+  it("partneru verifikācijas vēstules: temati kā pirms sanitizācijas slāņa", async () => {
+    const { sendPartnerVerifyEmail } = await import("@/lib/email/send-transactional");
+    sent.length = 0;
+    await sendPartnerVerifyEmail({ to: "a@b.lv", verifyUrl: "https://www.provin.lv/x", locale: "en" });
+    expect(sent[0]!.subject).toBe("PROVIN.LV: confirm your email");
+    expect(smtpOptionsShowHeaderInjection({ subject: String(sent[0]!.subject) })).toBe(false);
   });
 
   it("derīgs to bez CRLF iet cauri bez injekcijas zīmēm subject", async () => {
