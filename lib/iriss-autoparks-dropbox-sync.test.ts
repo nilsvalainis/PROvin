@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DropboxEntry } from "@/lib/dropbox-client";
 
 const SEP = " – ";
-const FOLDER = `/STOCK/Volvo XC60 2013 sudrabs${SEP}439274${SEP}A1`;
+const FOLDER = `/STOCK/Volvo XC60 2013 sudrabs${SEP}000008${SEP}A1`;
 
 /** Atmiņas Dropbox ar izmaiņu žurnālu kursoram. */
 function memoryDropbox() {
@@ -77,10 +77,10 @@ describe("Autoparks <-> /STOCK sinhronizācija", () => {
     db.add("folder", FOLDER);
     db.add("file", `${FOLDER}/01.jpg`, "img");
     db.add("file", `${FOLDER}/proforma_DEPR02396489.pdf`, "pdf");
-    db.add("file", `${FOLDER}/info.txt`, "VIN: YV1DZ8256D2439274\nBuild year: 2013\nOdometer: 355,756 km\nColour: Silver");
+    db.add("file", `${FOLDER}/info.txt`, "VIN: YV1ZZZ000D2000008\nBuild year: 2013\nOdometer: 355,756 km\nColour: Silver");
     holder.client = db.client;
     const { store, sync } = await load();
-    const car = await store.createAutoparksCar({ make: "Volvo", vin: "YV1DZ8256D2439274", color: "Sudraba" }, actor);
+    const car = await store.createAutoparksCar({ make: "Volvo", vin: "YV1ZZZ000D2000008", color: "Sudraba" }, actor);
     const r = await sync.runAutoparksDropboxSync();
     expect(r).toMatchObject({ ok: true, linked: 1, filesAdded: 1 });
     const room = await store.getAutoparksRoom(car.id);
@@ -106,9 +106,9 @@ describe("Autoparks <-> /STOCK sinhronizācija", () => {
     db.add("folder", "/STOCK");
     holder.client = db.client;
     const { store, sync } = await load();
-    const car = await store.createAutoparksCar({ make: "Audi", model: "A4 Avant", year: "2014", color: "pelēks", vin: "WAUZZZ8K0EA036715" }, actor);
+    const car = await store.createAutoparksCar({ make: "Audi", model: "A4 Avant", year: "2014", color: "pelēks", vin: "WAUZZZ000EA000003" }, actor);
     const r = await sync.linkAutoparksCarToDropbox(car.id);
-    expect(r).toMatchObject({ linked: true, path: `/STOCK/Audi A4 Avant 2014 pelēks${SEP}036715` });
+    expect(r).toMatchObject({ linked: true, path: `/STOCK/Audi A4 Avant 2014 pelēks${SEP}000003` });
     expect((await store.getAutoparksRoom(car.id))?.car.dropboxFolderId).toMatch(/^id:/);
 
     const noVin = await store.createAutoparksCar({ make: "BMW" }, actor);
@@ -121,8 +121,8 @@ describe("Autoparks <-> /STOCK sinhronizācija", () => {
     db.add("folder", FOLDER);
     holder.client = db.client;
     const { store, sync } = await load();
-    await store.createAutoparksCar({ make: "Volvo", vin: "YV1DZ8256D2439274" }, actor);
-    await store.createAutoparksCar({ make: "Volvo", vin: "YV1XXXXXXXX439274" }, actor);
+    await store.createAutoparksCar({ make: "Volvo", vin: "YV1ZZZ000D2000008" }, actor);
+    await store.createAutoparksCar({ make: "Volvo", vin: "YV1XXX000XX000008" }, actor);
     const r = await sync.runAutoparksDropboxSync();
     expect(r.linked).toBe(0);
   });
@@ -137,7 +137,7 @@ describe("Autoparks <-> /STOCK sinhronizācija", () => {
     const db = memoryDropbox();
     db.add("folder", "/STOCK");
     db.add("folder", FOLDER);
-    db.add("file", `${FOLDER}/info.txt`, "VIN: YV1DZ8256D2439274\nBuild year: 2013\nOdometer: 355,756 km\nColour: Silver");
+    db.add("file", `${FOLDER}/info.txt`, "VIN: YV1ZZZ000D2000008\nBuild year: 2013\nOdometer: 355,756 km\nColour: Silver");
     db.add("folder", `${FOLDER}/doc`);
     db.add("file", `${FOLDER}/doc/proforma_DEPR02396489.pdf`, "pdf");
     db.add("folder", `${FOLDER}/bildes-izsole`);
@@ -146,7 +146,7 @@ describe("Autoparks <-> /STOCK sinhronizācija", () => {
     db.add("file", `${FOLDER}/legacy_CMR.pdf`, "cmr");
     holder.client = db.client;
     const { store, sync } = await load();
-    const car = await store.createAutoparksCar({ make: "Volvo", vin: "YV1DZ8256D2439274", color: "Sudraba" }, actor);
+    const car = await store.createAutoparksCar({ make: "Volvo", vin: "YV1ZZZ000D2000008", color: "Sudraba" }, actor);
     const r = await sync.runAutoparksDropboxSync();
     expect(r).toMatchObject({ ok: true, linked: 1 });
     const room = await store.getAutoparksRoom(car.id);

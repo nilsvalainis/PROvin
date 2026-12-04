@@ -13,7 +13,7 @@ import { autoparksRowsForActor } from "@/lib/iriss-autoparks-access";
 import { autoparksListRows, normalizeAutoparksState } from "@/lib/iriss-autoparks";
 
 const vehicle = {
-  vin: "wauzzz8k0fa036715",
+  vin: "wauzzz000fa000003",
   makeModel: "AUDI A4 AVANT",
   firstRegistrationDate: "14.05.2018",
   odometerKm: "123 456",
@@ -48,7 +48,7 @@ describe("CSDD reģistra fails", () => {
   it("parses whitelisted fields, normalizes VIN, dates and numbers", () => {
     const r = parse([vehicle]);
     const v = r.file.vehicles[0]!;
-    expect(v.vin).toBe("WAUZZZ8K0FA036715");
+    expect(v.vin).toBe("WAUZZZ000FA000003");
     expect(v.values).toEqual({
       makeModel: "AUDI A4 AVANT",
       firstRegDate: "2018-05-14",
@@ -120,7 +120,7 @@ describe("Reģistra imports kartītē", () => {
 });
 
 describe("Auto kartīte un vecie ieraksti", () => {
-  const old = { id: "ap-1", vin: "WAUZZZ8K0FA036715", make: "Audi", status: "for_sale" };
+  const old = { id: "ap-1", vin: "WAUZZZ000FA000003", make: "Audi", status: "for_sale" };
 
   it("keeps old records without new keys", () => {
     const car = normalizeAutoparksCar(old)!;

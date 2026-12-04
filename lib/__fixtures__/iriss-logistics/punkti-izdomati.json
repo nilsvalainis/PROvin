@@ -1,0 +1,95 @@
+{
+  "atjaunots": "2026-10-20T14:05:00+03:00",
+  "avots": "Izdomāti testa dati - nav reālu personu, VIN vai kontaktu",
+  "izsoles": {
+    "Autobid": [
+      {
+        "punkts": "Testa Fahrzeugwerkstatt Hannover",
+        "adrese": "Hansastraße 1, 30419 Hannover, DE (testa vieta)",
+        "kontakti": "Testa Kontaktpersona, kontakts@example.com, tel. +49 000 0000-00000",
+        "darba_laiks": "nav norādīts (ierašanās 07:30 pieteikta)",
+        "auto": [
+          {
+            "marka": "Testmarke",
+            "modelis": "Kipper (piekabe)",
+            "vin": "WVWZZZ0ZZ00000011",
+            "ref": "AB.00000.001",
+            "saite": "https://autobid.de/test/0001",
+            "pickup_kods": "0T000000",
+            "termins": "savākšana apstiprināta 01.01.2030 07:30",
+            "statuss": "savākšana apstiprināta"
+          }
+        ]
+      },
+      {
+        "punkts": "Testa Automotive GmbH",
+        "adrese": "Hersfelder Str. 1, 36179 Bebra, DE",
+        "kontakti": "",
+        "darba_laiks": "",
+        "auto": [
+          { "marka": "Mercedes-Benz", "modelis": "Sprinter", "vin": "WVWZZZ0ZZ00000012", "ref": "AB.00000.002", "saite": "https://autobid.de/test/0002", "pickup_kods": "", "termins": "Nopirkts 01.01.2030", "statuss": "gaida apmaksu" }
+        ]
+      },
+      {
+        "punkts": "Testa Autohaus Dresden",
+        "adrese": "Kesselsdorfer Str. 1, 01169 Dresden, DE",
+        "kontakti": "",
+        "darba_laiks": "",
+        "auto": [
+          { "marka": "Audi", "modelis": "A4 Avant", "vin": "WVWZZZ0ZZ00000013", "ref": "AB.00000.003", "saite": "https://autobid.de/test/0003", "pickup_kods": "", "termins": "Nopirkts 01.01.2030", "statuss": "jāorganizē savākšana" }
+        ]
+      },
+      {
+        "punkts": "Testa Mobility GmbH",
+        "adrese": "An der Autobahn 1, 27404 Bockel, DE",
+        "kontakti": "Testa Persona, persona@example.com",
+        "darba_laiks": "nav norādīts; dienu jāpaziņo precīzi",
+        "auto": [
+          { "marka": "Testmarke", "modelis": "Pacēlājs", "vin": "WVWZZZ0ZZ00000014", "ref": "AB.00000.004", "saite": "https://autobid.de/test/0004", "pickup_kods": "abholcode T00TES0", "termins": "Nopirkts 01.01.2030", "statuss": "jāsaskaņo diena" }
+        ]
+      }
+    ],
+    "AUTO1": [
+      {
+        "punkts": "Testa Logistics Ghislenghien",
+        "adrese": "Rue du Parc Industriel 1, 7822 Ghislenghien, BE",
+        "kontakti": "Testa Dispečers; e-pasts dispecers@example.com",
+        "darba_laiks": "P-Pk 08:00-11:45, 12:30-16:00; svētku dienās slēgts",
+        "auto": [
+          { "marka": "Skoda", "modelis": "Superb", "vin": "WVWZZZ0ZZ00000015", "ref": "AA00001", "saite": "", "pickup_kods": "pickup code TE-00000000-00000000", "termins": "pieraksts 01.01.2030 08:00", "statuss": "pieraksts apstiprināts" },
+          { "marka": "Volvo", "modelis": "XC60", "vin": "WVWZZZ0ZZ00000016", "ref": "AA00002", "saite": "", "pickup_kods": "pickup code TE-00000000-00000001", "termins": "pieraksts 01.01.2030", "statuss": "pieraksts apstiprināts" }
+        ]
+      },
+      {
+        "punkts": "Testa Logistikzentrum Ketzin",
+        "adrese": "Gewerbegebiet Etzin, 14669 Ketzin, DE",
+        "kontakti": "",
+        "darba_laiks": "P-Pk 07:00-15:30",
+        "auto": [
+          { "marka": "BMW", "modelis": "3er", "vin": "WVWZZZ0ZZ00000017", "ref": "AA00003", "saite": "", "pickup_kods": "kods nav", "termins": "plānots 01.01.2030", "statuss": "plānots, savākšana nav apstiprināta e-pastā" }
+        ]
+      },
+      {
+        "punkts": "Testa Logistikzentrum Hattingen",
+        "adrese": "Hattingen, DE (precīza adrese vēl nav)",
+        "kontakti": "",
+        "darba_laiks": "",
+        "auto": [
+          { "marka": "Volvo", "modelis": "XC60", "vin": "WVWZZZ0ZZ00000018", "ref": "AA00004", "saite": "https://www.auto1.com/en/app/inventory/my-orders/all/test", "pickup_kods": "", "termins": "Nopirkts 01.01.2030", "statuss": "gaida pārvešanu uz savākšanas punktu" }
+        ]
+      }
+    ],
+    "Openlane": [
+      {
+        "punkts": "Testa HUB Bilzen",
+        "adrese": "Kruisbosstraat 1, 3740 Bilzen, BE",
+        "kontakti": "+32 00 000000, hub@example.com",
+        "darba_laiks": "P-Pk 07:00-16:30; pieraksts obligāts vismaz 24 h iepriekš",
+        "auto": [
+          { "marka": "BMW", "modelis": "iX", "vin": "WVWZZZ0ZZ00000019", "ref": "00000001", "saite": "", "pickup_kods": "PIN 00000000", "termins": "gatavs 01.01.2030", "statuss": "gatavs izsniegšanai" },
+          { "marka": "Volvo", "modelis": "S60", "vin": "WVWZZZ0ZZ00000020", "ref": "00000002", "saite": "", "pickup_kods": "PIN 00000001", "termins": "gatavs 01.01.2030", "statuss": "gatavs izsniegšanai, nav savākts" }
+        ]
+      }
+    ]
+  }
+}

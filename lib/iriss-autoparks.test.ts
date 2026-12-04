@@ -22,7 +22,7 @@ import { decideAdminPageAccess } from "@/lib/staff-roles";
 const car = {
   id: "ap-1",
   orderId: "lo-1",
-  vin: "wauzzz8k0fa036715",
+  vin: "wauzzz000fa000003",
   make: "Audi",
   model: "A4 Avant",
   year: "2015",
@@ -44,7 +44,7 @@ describe("Autoparks dati", () => {
       work: [{ id: "w1", carId: "ap-1", title: "Eļļa", priceEur: "45,50", done: false }],
     });
     expect(state.cars).toHaveLength(2);
-    expect(state.cars[0]!.vin).toBe("WAUZZZ8K0FA036715");
+    expect(state.cars[0]!.vin).toBe("WAUZZZ000FA000003");
     expect(state.cars[1]!.status).toBe("prep_waiting");
     expect(state.notes).toHaveLength(0);
     expect(state.work[0]!.priceEur).toBe(45.5);
@@ -73,8 +73,8 @@ describe("Autoparks dati", () => {
   });
 
   it("builds download names without Latvian diacritics or odd characters", () => {
-    expect(autoparksDownloadName({ make: "Škoda", model: "Superb", vin: "TMBJG9NP9H7045709" }, { title: "Servisa rēķins #1", stage: "service", fileName: "x.PDF" })).toBe(
-      "Skoda-Superb-045709-Serviss-Servisa-rekins-1.pdf",
+    expect(autoparksDownloadName({ make: "Škoda", model: "Superb", vin: "TMBZZZ000H7000005" }, { title: "Servisa rēķins #1", stage: "service", fileName: "x.PDF" })).toBe(
+      "Skoda-Superb-000005-Serviss-Servisa-rekins-1.pdf",
     );
     expect(autoparksBundleName({ make: "Audi", model: "A4", vin: "" }, null)).toBe("Audi-A4-visi-dokumenti.pdf");
   });

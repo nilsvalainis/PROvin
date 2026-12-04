@@ -66,7 +66,7 @@ afterEach(async () => {
 describe("autoparks.json rakstīšana ar etag (CAS)", () => {
   it("paralēlas izmaiņas netiek pazaudētas", async () => {
     const store = await loadStore();
-    const car = await store.createAutoparksCar({ make: "Volvo", model: "XC60", vin: "YV1DZ8256D2439274" }, actor);
+    const car = await store.createAutoparksCar({ make: "Volvo", model: "XC60", vin: "YV1ZZZ000D2000008" }, actor);
     await Promise.all([
       ...Array.from({ length: 6 }, (_, i) => store.addAutoparksNote(car.id, "service", `piezīme ${i}`, actor)),
       store.patchAutoparksCar(car.id, { location: "Hermaņi" }, actor),
@@ -100,18 +100,18 @@ describe("autoparks.json rakstīšana ar etag (CAS)", () => {
 describe("faili Dropbox", () => {
   it("jauns fails nonāk esošajā /STOCK mapē pēc VIN, Blob paliek tukšs", async () => {
     const SEP = " – ";
-    const db = memoryDropbox(["/STOCK", `/STOCK/Volvo XC60 2013 sudrabs${SEP}439274${SEP}A1`]);
+    const db = memoryDropbox(["/STOCK", `/STOCK/Volvo XC60 2013 sudrabs${SEP}000008${SEP}A1`]);
     holder.client = db.client;
     const store = await loadStore();
-    const car = await store.createAutoparksCar({ make: "Volvo", model: "XC60", vin: "YV1DZ8256D2439274" }, actor);
+    const car = await store.createAutoparksCar({ make: "Volvo", model: "XC60", vin: "YV1ZZZ000D2000008" }, actor);
     const res = await store.addAutoparksFile({
       carId: car.id, stage: "service", kind: "invoice", title: "Rēķins", fileName: "r.pdf", contentType: "application/pdf",
       bytes: Buffer.from("PDF1"), scanned: false, actor,
     });
     expect(res?.file.blobPath).toBe("");
-    expect(res?.file.dropboxPath).toBe(`/STOCK/Volvo XC60 2013 sudrabs${SEP}439274${SEP}A1/Serviss - Rēķins.pdf`);
+    expect(res?.file.dropboxPath).toBe(`/STOCK/Volvo XC60 2013 sudrabs${SEP}000008${SEP}A1/Serviss - Rēķins.pdf`);
     const state = await store.readAutoparksState();
-    expect(state.cars[0]!.dropboxFolderPath).toContain("439274");
+    expect(state.cars[0]!.dropboxFolderPath).toContain("000008");
     expect(db.client.ensureFolder).not.toHaveBeenCalled();
     expect((await store.readAutoparksFileBytes(res!.file.id))?.bytes.toString()).toBe("PDF1");
     await expect(fs.readdir(path.join(dir, "autoparks"))).rejects.toThrow();
@@ -121,11 +121,11 @@ describe("faili Dropbox", () => {
     const db = memoryDropbox(["/STOCK"]);
     holder.client = db.client;
     const store = await loadStore();
-    const car = await store.createAutoparksCar({ make: "Audi", model: "A4", year: "2014", color: "pelēks", vin: "WAUZZZ8K0EA036715" }, actor);
+    const car = await store.createAutoparksCar({ make: "Audi", model: "A4", year: "2014", color: "pelēks", vin: "WAUZZZ000EA000003" }, actor);
     const input = { carId: car.id, stage: "purchase" as const, kind: "invoice" as const, title: "", fileName: "a.pdf", contentType: "application/pdf", bytes: Buffer.from("X"), scanned: false, actor };
     const first = await store.addAutoparksFile(input);
     const second = await store.addAutoparksFile(input);
-    expect(db.client.ensureFolder).toHaveBeenCalledWith("/STOCK/Audi A4 2014 pelēks – 036715");
+    expect(db.client.ensureFolder).toHaveBeenCalledWith("/STOCK/Audi A4 2014 pelēks – 000003");
     expect(second).toMatchObject({ duplicate: true, file: { id: first!.file.id } });
     expect(db.client.upload).toHaveBeenCalledTimes(1);
   });
