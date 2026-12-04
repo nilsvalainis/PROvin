@@ -38,4 +38,10 @@ describe("parseLogisticsOrderPatchBody", () => {
     const { action } = parseLogisticsOrderPatchBody({ action: "hack" });
     expect(action).toBeNull();
   });
+
+  it("atlasa wake (Pamodināt) arhīva darbībai", () => {
+    const { action, patch } = parseLogisticsOrderPatchBody({ action: "wake" });
+    expect(action).toBe("wake");
+    expect(patch).toEqual({});
+  });
 });

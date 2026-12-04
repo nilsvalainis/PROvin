@@ -49,7 +49,8 @@ describe("IRISS Loģistika UI contracts", () => {
     expect(client).toContain("+ Nopirkts");
     expect(listApi).toContain("LOGISTICS_DEFAULT_LIST_VIEW");
     expect(listApi).toContain("filterLogisticsOrdersByView");
-    expect(orderPatch).toContain('row.action === "wake"');
+    expect(orderPatch).toContain("parseLogisticsOrderPatchBody");
+    expect(orderPatch).toContain("if (action) {");
     expect(map).toContain("isLogisticsOrderArchived");
     const activeFixture = readFileSync("scripts/iriss-logistika-fixture.html", "utf8");
     const archiveFixture = readFileSync("scripts/iriss-logistika-archive-fixture.html", "utf8");
