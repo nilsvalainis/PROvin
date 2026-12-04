@@ -10,6 +10,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **ID** | Atkārtojama atsauce testos (`CC-00N`). |
 | **Smagums** | `kritisks` (nauda / juridisks numurs), `augsts` (datu zudums adminā), `vidējs` (biežs UX / operācijas), `zems` (statistika / labojams nākamajā ciklā). |
 | **lēmums Claude/Nils** | Biznesa vai arhitektūras izvēle, ko šis audits neizdara automātiski. |
+| **Status** | `atvērts` \| `salabots` (PR #1721) \| `lēmums Claude/Nils` (apzināti atlikts). |
 
 ## Pozitīvi paraugi (īsumā)
 
@@ -34,6 +35,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | kritisks |
 | **Ieteikums** | CAS uz skaitītāja (kā `putBlobBodyIfMatch`) vai cits atomārs secības avots; pēc konflikta retry. Pārbaudīt jau esošo `repairPaidOrderInvoiceNumbers`. |
 | **lēmums Claude/Nils** | Vai dubultā numura risks ir pieņemams līdz migrācijai, ja PDF jau kešots ar numuru melnrakstā. |
+| **Status** | salabots (`lib/blob-json-cas.ts`, `nextInvoiceSequenceForYear` ar CAS; `lib/invoice-counter.test.ts`). |
 
 ### CC-002
 
@@ -44,6 +46,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | augsts |
 | **Ieteikums** | Gada secības skaitītājs ar CAS (atsevišķs no PKD list) vai `create` ar sagaidāmu konfliktu un retry. |
 | **lēmums Claude/Nils** | Vai PKD rēķinus turpināt veidot rokas darba režīmā ar retu paralēlismu. |
+| **Status** | salabots (gada secība caur `mutateJsonDocument` / `pkd-commission-invoice-year-sequence.json`). |
 
 ### CC-003
 
@@ -54,6 +57,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | augsts |
 | **Ieteikums** | `compareAndSwap` uz indeksa dokumenta vai sadalīt: viens JSON fails uz pasūtījumu + retais indeksa rebuild. |
 | **lēmums Claude/Nils** | |
+| **Status** | salabots (`mutateManualOrdersIndex` / CAS). |
 
 ### CC-004
 
@@ -64,6 +68,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | vidējs |
 | **Ieteikums** | CAS rakstīšana; merge pēc `id` ar monotonu `created`; indeksu uzskatīt par kešu un biežāk pārbūvēt no avota. |
 | **lēmums Claude/Nils** | |
+| **Status** | salabots (`mutateStripePaidIndex`). |
 
 ### CC-005
 
@@ -74,6 +79,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | vidējs |
 | **Ieteikums** | Viena ieraksta CAS uz `listing-peeks/index.json` vai idempotence pēc e-pasta/telefona atslēgas servera pusē. |
 | **lēmums Claude/Nils** | Vai dubults pieteikums ir tikai operacionāla kaitēšana. |
+| **Status** | salabots (`mutateListingPeekDoc`). |
 
 ### CC-006
 
@@ -84,6 +90,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | zems |
 | **Ieteikums** | Ja precizitāte svarīga: CAS vai pieņemt aptuveno skaitu (pašreizējais komentārs). |
 | **lēmums Claude/Nils** | |
+| **Status** | atvērts. |
 
 ### CC-007
 
@@ -94,6 +101,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | vidējs |
 | **Ieteikums** | CAS uz slug dokumenta; moderācijai - tā pati shēma. |
 | **lēmums Claude/Nils** | |
+| **Status** | atvērts. |
 
 ### CC-008
 
@@ -104,6 +112,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | zems |
 | **Ieteikums** | CAS vai pieņemt aptuveno statistiku (kā dokumentēts). |
 | **lēmums Claude/Nils** | Jau apzināti pieņemts zudums statistikā. |
+| **Status** | atvērts. |
 
 ### CC-009
 
@@ -114,6 +123,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | vidējs |
 | **Ieteikums** | CAS uz `cron_notify/<scope>.json` vai dedupe atslēga ar atomāru „set if absent”. |
 | **lēmums Claude/Nils** | |
+| **Status** | salabots (`updateCronNotifyEntries` / CAS). |
 
 ### CC-010
 
@@ -124,6 +134,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | vidējs |
 | **Ieteikums** | ETag/CAS uz `quick-evals/<id>.json` vai `expectedRevision` kā pasūtījuma melnrakstam. |
 | **lēmums Claude/Nils** | |
+| **Status** | salabots (`updateQuickEval` ar CAS). |
 
 ### CC-011
 
@@ -134,6 +145,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | augsts |
 | **Ieteikums** | Vienmēr nodot `expectedWorkspaceRevision` vai `force` tikai ar apzinātu konfliktu risinājumu; serializēt ar `withDraftWriteLock` jau notiek, bet bez revīzijas pārbaude nav. |
 | **lēmums Claude/Nils** | |
+| **Status** | salabots (`expectedWorkspaceRevision` / 409 `stale_revision`). |
 
 ### CC-012
 
@@ -144,6 +156,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | vidējs |
 | **Ieteikums** | Idempotency-Key no klienta vai servera „pending checkout” ieraksts uz VIN/e-pastu TTL. |
 | **lēmums Claude/Nils** | Vai pietiek ar rate limit un Stripe dashboard. |
+| **Status** | lēmums Claude/Nils (šajā PR nemainīts). |
 
 ### CC-013
 
@@ -154,6 +167,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | augsts |
 | **Ieteikums** | Obligāta idempotency atslēga partnera API (kā `app/api/partner/wallet/purchase/route.ts:77-79`). |
 | **lēmums Claude/Nils** | |
+| **Status** | lēmums Claude/Nils (partnera API līgums). |
 
 ### CC-014
 
@@ -164,6 +178,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | augsts |
 | **Ieteikums** | `Idempotency-Key` vai unikāls `externalRef` no integrācijas ar dedupe indeksā. |
 | **lēmums Claude/Nils** | |
+| **Status** | atvērts. |
 
 ### CC-015
 
@@ -174,6 +189,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | augsts |
 | **Ieteikums** | Distributed lock (Blob CAS uz `cron-locks/<job>.json`) vai `schedule` garāks par maxDuration; palielināt `MAX_JOBS_PER_RUN` tikai pēc lock. |
 | **lēmums Claude/Nils** | |
+| **Status** | salabots (`lib/cron-run-lock.ts` uz abiem cron; `vercel.json` grafiks nemainīts). |
 
 ### CC-016
 
@@ -184,6 +200,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | augsts |
 | **Ieteikums** | CAS uz `marketplace/listings.json`; cron overlap skat. CC-015. |
 | **lēmums Claude/Nils** | |
+| **Status** | salabots (`mutateMarketplaceListingsState` load ceļā). |
 
 ### CC-017
 
@@ -194,6 +211,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | vidējs |
 | **Ieteikums** | Indeksa atjaunināšana ar CAS vai tikai derivēts kešs (pārbūve no ierakstiem). |
 | **lēmums Claude/Nils** | |
+| **Status** | atvērts. |
 
 ### CC-018
 
@@ -204,6 +222,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | zems (demo) |
 | **Ieteikums** | CAS vai nepublicēt demo uz vairākām instancēm bez JSON doc store. |
 | **lēmums Claude/Nils** | |
+| **Status** | atvērts (demo). |
 
 ### CC-019
 
@@ -214,6 +233,7 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | vidējs |
 | **Ieteikums** | `Promise.allSettled`, atgriezt `failed` sarakstu; idempotents delete. |
 | **lēmums Claude/Nils** | |
+| **Status** | salabots (`deleteAdminPhotosBatch` + `failedIds` sešos admin foto DELETE ceļos). |
 
 ### CC-020
 
@@ -224,11 +244,12 @@ Mērķis: dokumentēt zināmo paralēlisma risku (pazaudēti ieraksti, dublikāt
 | **Smagums** | zems |
 | **Ieteikums** | Append-only CAS, atsevišķs fails uz ierakstu, vai pieņemt risku analītikai. |
 | **lēmums Claude/Nils** | Jau atzīts kā pieņemams žurnālam. |
+| **Status** | atvērts. |
 
 ---
 
 ## Nākamie soļi (ārpus šī PR)
 
-1. Prioritāte: CC-001, CC-013, CC-011, CC-015, CC-016.
-2. Katram CC-00N - implementācijas PR ar zaļiem testiem (`lib/concurrency-audit.test.ts` no `it.todo`).
-3. Pēc labojumiem: samazināt `CONCURRENCY_KNOWN_DEBT_COUNT` un noņemt atbilstošos `it.todo`.
+1. Prioritāte: CC-013 (obligāta Idempotency-Key), CC-014, CC-017, CC-012 (Stripe idempotence).
+2. Zemāka prioritāte: CC-006–CC-008, CC-018, CC-020.
+3. `CONCURRENCY_KNOWN_DEBT_COUNT` = 9 (`lib/concurrency-audit.test.ts`); salabotie CC bez `it.todo`.

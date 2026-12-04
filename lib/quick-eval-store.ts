@@ -2,7 +2,8 @@ import "server-only";
 
 import fs from "fs/promises";
 import path from "path";
-import { del, get, put } from "@vercel/blob";
+import { del, get } from "@vercel/blob";
+import { mutateJsonDocument } from "@/lib/blob-json-cas";
 import { isSafeListingPeekId } from "@/lib/listing-peek-photos";
 import type { FreeSourceSeedParts } from "@/lib/admin-free-source-seed";
 import { mergeSourceBlocksWithDefaults, type SourceBlockKey, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -132,28 +133,6 @@ export async function readQuickEval(peekId: string): Promise<QuickEvalDoc | null
   }
 }
 
-export async function writeQuickEval(doc: QuickEvalDoc): Promise<void> {
-  const id = safeId(doc.peekId);
-  if (!id) throw new Error("invalid_peek_id");
-  const body = JSON.stringify({ ...doc, peekId: id, updatedAt: new Date().toISOString() });
-  const token = blobToken();
-  if (token) {
-    await put(`${BLOB_PREFIX}${id}.json`, body, {
-      access: "private",
-      token,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-    });
-    if (process.env.VERCEL === "1") return;
-  }
-  const fp = fsPath(id);
-  await fs.mkdir(path.dirname(fp), { recursive: true });
-  const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmp, body, "utf8");
-  await fs.rename(tmp, fp);
-}
-
 /** Nolasa, izmaina un saglabā (viens vērtējums = viens fails, tāpēc citu ierakstus neaizskar). */
 export async function updateQuickEval(
   peekId: string,
@@ -161,10 +140,27 @@ export async function updateQuickEval(
 ): Promise<QuickEvalDoc | null> {
   const id = safeId(peekId);
   if (!id) return null;
-  const current = (await readQuickEval(id)) ?? emptyQuickEvalDoc(id);
-  const next = await fn(current);
-  await writeQuickEval(next);
-  return next;
+  const token = blobToken();
+  const fp = fsPath(id);
+  return mutateJsonDocument<QuickEvalDoc, QuickEvalDoc | null>({
+    blobPathname: token ? `${BLOB_PREFIX}${id}.json` : null,
+    token,
+    filesystemPath: token && process.env.VERCEL === "1" ? null : fp,
+    empty: () => emptyQuickEvalDoc(id),
+    parse: (raw) => parseQuickEvalDoc(raw, id) ?? emptyQuickEvalDoc(id),
+    serialize: (doc) =>
+      JSON.stringify({ ...doc, peekId: id, updatedAt: new Date().toISOString() }),
+    mutate: async (current) => {
+      const next = await fn(current);
+      return { next, result: next };
+    },
+  });
+}
+
+export async function writeQuickEval(doc: QuickEvalDoc): Promise<void> {
+  const id = safeId(doc.peekId);
+  if (!id) throw new Error("invalid_peek_id");
+  await updateQuickEval(id, async () => ({ ...doc, peekId: id }));
 }
 
 export async function deleteQuickEval(peekId: string): Promise<void> {

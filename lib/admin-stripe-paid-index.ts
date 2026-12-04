@@ -2,11 +2,12 @@ import "server-only";
 
 import fs from "fs/promises";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
+import { get } from "@vercel/blob";
 import { parseAdminOrderAttribution } from "@/lib/ad-attribution";
 import type { AdminOrderRow } from "@/lib/admin-orders";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import { invalidateStripePaidListCache } from "@/lib/admin-stripe-cache";
+import { mutateJsonDocument } from "@/lib/blob-json-cas";
 
 const INDEX_FILENAME = "admin-stripe-paid-index.json";
 
@@ -111,66 +112,75 @@ export async function readStripePaidIndex(): Promise<StripePaidIndexDoc | null> 
   return pickNewer(fromFs, fromBlob);
 }
 
-export async function writeStripePaidIndex(rows: AdminOrderRow[]): Promise<void> {
+function stripePaidIndexPaths(): {
+  blobPathname: string | null;
+  token: string | null;
+  filesystemPath: string | null;
+} {
   const dir = getOrderDraftStorageDir();
   const blob = getOrderDraftBlobConfig();
-  if (!dir && !blob) return;
-
-  const doc: StripePaidIndexDoc = {
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    rows: [...rows].sort((a, b) => b.created - a.created),
+  return {
+    blobPathname: blob ? indexBlobPath(blob.prefix) : null,
+    token: blob?.token ?? null,
+    filesystemPath: dir ? indexFsPath(dir) : null,
   };
-  const body = JSON.stringify(doc);
+}
 
-  if (dir) {
-    try {
-      await fs.mkdir(dir, { recursive: true });
-      const fp = indexFsPath(dir);
-      const tmp = `${fp}.tmp`;
-      await fs.writeFile(tmp, body, "utf8");
-      await fs.rename(tmp, fp);
-    } catch {
-      /* ignore */
-    }
-  }
+function emptyStripePaidIndex(): StripePaidIndexDoc {
+  return { version: 1, updatedAt: new Date(0).toISOString(), rows: [] };
+}
 
-  if (blob) {
-    try {
-      await put(indexBlobPath(blob.prefix), body, {
-        access: "private",
-        token: blob.token,
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-      });
-    } catch {
-      /* ignore */
-    }
-  }
-
+async function mutateStripePaidIndex(
+  mutate: (doc: StripePaidIndexDoc) => StripePaidIndexDoc,
+): Promise<void> {
+  const paths = stripePaidIndexPaths();
+  if (!paths.token && !paths.filesystemPath) return;
+  await mutateJsonDocument<StripePaidIndexDoc, void>({
+    blobPathname: paths.blobPathname,
+    token: paths.token,
+    filesystemPath: paths.filesystemPath,
+    empty: emptyStripePaidIndex,
+    parse: (t) => normalizeDoc(JSON.parse(t) as unknown) ?? emptyStripePaidIndex(),
+    serialize: (doc) => JSON.stringify(doc),
+    mutate: (cur) => ({ next: mutate(cur), result: undefined }),
+  });
   invalidateStripePaidListCache();
 }
 
+export async function writeStripePaidIndex(rows: AdminOrderRow[]): Promise<void> {
+  const sorted = [...rows].sort((a, b) => b.created - a.created);
+  await mutateStripePaidIndex((prev) => ({
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    rows: sorted,
+  }));
+}
+
 export async function upsertStripePaidIndexRow(row: AdminOrderRow): Promise<void> {
-  const existing = (await readStripePaidIndex())?.rows ?? [];
-  const next = existing.filter((r) => r.id !== row.id);
-  next.push(row);
-  await writeStripePaidIndex(next);
+  await mutateStripePaidIndex((prev) => {
+    const next = prev.rows.filter((r) => r.id !== row.id);
+    next.push(row);
+    return {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      rows: next.sort((a, b) => b.created - a.created),
+    };
+  });
 }
 
 /** Pēc CSDD VIN atrisināšanas no numurzīmes — admin saraksta VIN kolonna. */
 export async function patchStripePaidIndexVin(sessionId: string, vin: string): Promise<void> {
   const trimmed = vin.trim();
   if (!trimmed) return;
-  const existing = (await readStripePaidIndex())?.rows ?? [];
-  const idx = existing.findIndex((r) => r.id === sessionId);
-  if (idx < 0) return;
-  const row = existing[idx]!;
-  if (row.vin === trimmed) return;
-  const next = [...existing];
-  next[idx] = { ...row, vin: trimmed };
-  await writeStripePaidIndex(next);
+  await mutateStripePaidIndex((prev) => {
+    const idx = prev.rows.findIndex((r) => r.id === sessionId);
+    if (idx < 0) return prev;
+    const row = prev.rows[idx]!;
+    if (row.vin === trimmed) return prev;
+    const rows = [...prev.rows];
+    rows[idx] = { ...row, vin: trimmed };
+    return { version: 1, updatedAt: new Date().toISOString(), rows };
+  });
 }
 
 /** Jauns webhook upsert, kas ienāca Stripe skenēšanas laikā, paliek indeksā. */

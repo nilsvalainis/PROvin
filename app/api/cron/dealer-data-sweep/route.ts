@@ -17,6 +17,7 @@ import {
 } from "@/lib/dealer-data-job-types";
 import { listUnfinishedDealerDataJobs, upsertDealerDataJob } from "@/lib/dealer-data-job-store";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
+import { beginCronRunLock, endCronRunLock } from "@/lib/cron-run-lock";
 import { retryDealerNoVinFromPlate } from "@/lib/order-plate-vin-resolve";
 import { sweepQuickEvalSmartId } from "@/lib/quick-eval-auto";
 import { sweepThecarapiPhotoWait } from "@/lib/thecarapi-photo-wait-index";
@@ -51,6 +52,11 @@ export async function GET(req: Request) {
   const startedAt = Date.now();
   const gate = isAuthorized(req);
   if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+
+  const lock = await beginCronRunLock("dealer-data-sweep", 280_000, startedAt);
+  if (!lock.acquired && lock.reason === "overlap") {
+    return NextResponse.json({ ok: true, skipped: true, reason: "overlap" });
+  }
 
   try {
     // Ātrie vērtējumi: gaidošie e.csdd / LTAB, tiklīdz Smart-ID sesija aktīva (citādi viens releja vaicājums).
@@ -129,5 +135,7 @@ export async function GET(req: Request) {
       { error: "sweep_failed", detail: e instanceof Error ? e.message : String(e) },
       { status: 500 },
     );
+  } finally {
+    if (lock.acquired) await endCronRunLock(lock);
   }
 }
