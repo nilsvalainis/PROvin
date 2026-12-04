@@ -41,9 +41,13 @@ vi.mock("@/lib/order-upsell-checkout", () => ({
     amountTotal: 6000,
   })),
 }));
-vi.mock("@/lib/dealer-data-availability", () => ({
-  dealerDataUnavailableForVin: vi.fn(() => null),
-}));
+vi.mock("@/lib/dealer-data-availability", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/dealer-data-availability")>();
+  return {
+    ...actual,
+    dealerDataUnavailableForVin: vi.fn(actual.dealerDataUnavailableForVin),
+  };
+});
 
 import { readUpsellByToken } from "@/lib/order-upsell-store";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
