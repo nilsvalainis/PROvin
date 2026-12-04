@@ -322,7 +322,7 @@ export const CC_VIN_PDF_CSS = AUCTION_LOT_CARDS_CSS + AUCTION_HISTORY_CSS + `
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-ccvin-flag-label{flex:1 1 auto;color:#0f172a;font-weight:600}
-      .pdf-ccvin-flag-value{flex:0 0 auto;color:#B91C1C;font-weight:600;text-align:right}
+      .pdf-ccvin-flag-value{flex:0 0 auto;color:#0f172a;font-weight:600;text-align:right}
       .pdf-ccvin-facts{margin:0 0 4px;font-size:var(--pdf-fs-label);color:#86868b;line-height:1.5}
       /* Izsoles bloks: tās pašas klases kā OFICIĀLĀ DĪLERA DATI; šeit tikai izkārtojums un krāsu teksts. */
       .pdf-tc-lot{margin:14px 0 18px}
@@ -339,9 +339,9 @@ export const CC_VIN_PDF_CSS = AUCTION_LOT_CARDS_CSS + AUCTION_HISTORY_CSS + `
       .pdf-tc-paint-map{margin:2px 0 4px;break-inside:avoid;page-break-inside:avoid}
       .pdf-tc-paint-map svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
       .pdf-tc-tone{font-weight:600}
-      .pdf-tc-tone--ok{color:#15803d}
-      .pdf-tc-tone--warn{color:#B45309}
-      .pdf-tc-tone--alert{color:#B91C1C}
+      .pdf-tc-tone--ok{color:#0f172a}
+      .pdf-tc-tone--warn{color:#0f172a}
+      .pdf-tc-tone--alert{color:#0f172a}
       .pdf-tc-lot .pdf-tc-grid{margin:0 0 8px}
       .pdf-tc-lot .pdf-dealer-eq{margin:0 0 8px}
 `;

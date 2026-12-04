@@ -217,6 +217,7 @@ import {
   translateClientReportPayloadForPrint,
 } from "@/lib/client-report-translate-client";
 import type { ClientReportTranslationCache } from "@/lib/client-report-translate-client";
+import { applyPdfTextNormalization } from "@/lib/client-report-pdf-lint";
 import { PdfFieldTogglesProvider } from "@/components/admin/AdminPdfFieldToggle";
 import { applyPdfFieldToggles, migratePdfRowTogglesOnEdit, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { filterPdfRows, setPdfFieldToggle, setPdfFieldValue } from "@/lib/pdf-field-toggles";
@@ -5785,6 +5786,8 @@ export function OrderDetailWorkspace({
           `Daļa atskaites palika latviski (${e instanceof Error ? e.message : "kļūda"}).`,
         );
       }
+      // 04.12: AI atlieku tulkojums var atdot etiķeti ar mazo burtu / garo defisi - tā pati tīrīšana kā LV.
+      translatedHtml = applyPdfTextNormalization(translatedHtml);
     }
 
     // Viena funkcija visiem PDF nosaukumiem (Nils 25.11): valoda + «Izvilkums» + druka.

@@ -57,9 +57,9 @@ describe("PDF nobraukuma vēsture (maketa v4 A)", () => {
     // 3 kritumi - kopīgs saraksts (maketa A), lielākais pirmais.
     expect(mileageHtml).toContain("<span>Nobraukuma kritumi</span> (3)");
     // Austrijas rādījums ir kritums pret Latvijas CSDD, nevis otrādi.
-    expect(mileageHtml).toContain(">−132 400<");
+    expect(mileageHtml).toContain(">-132 400<");
     expect(rowHtml(mileageHtml, "02.10.2021")).toContain("pdf-mh-row--drop");
-    expect(rowHtml(mileageHtml, "02.10.2021")).toContain("−132 400");
+    expect(rowHtml(mileageHtml, "02.10.2021")).toContain("-132 400");
     expect(rowHtml(mileageHtml, "05.10.2022")).toContain("pdf-mh-row--drop");
     expect(rowHtml(mileageHtml, "12.04.2022")).not.toContain("pdf-mh-row--drop");
     expect(rowHtml(mileageHtml, "12.04.2022")).toContain("+21 384");
@@ -197,7 +197,7 @@ describe("1. lapas nobraukuma kartīte = sadaļa", () => {
     expect(tile.tone).toBe("alert");
     // 03.12: kartītē viena īsa rinda (lielākais kritums + «un vēl N»); rādījumu skaits tikai sadaļā.
     expect(tile.note).toContain(`un vēl ${drops - 1}`);
-    expect(tile.note).toMatch(/^\u2212[\d\u00a0 ]+km · /);
+    expect(tile.note).toMatch(/^-[\d\u00a0 ]+km · /);
     expect(tile.note).not.toMatch(/rādījum/);
     const last = mileageHtml.match(/Pēdējais rādījums<\/p><p class="pdf-mh-kpi__v tabular">([^<]+)</)![1]!;
     expect(tile.value.replace(/\s/g, "")).toBe(last.replace(/\s/g, ""));
@@ -307,7 +307,7 @@ describe("krituma bloks (maketa A)", () => {
     expect(c.provableKm).toBe(39509);
     expect(c.estimate.skippedReason).toBe("short_gap");
     const a = alertOf(buildReportHistoryTablesHtml(p).mileageHtml);
-    expect(a).toContain(`<p class="pdf-mh-alert-num tabular">−39 509 km</p>`);
+    expect(a).toContain(`<p class="pdf-mh-alert-num tabular">-39 509 km</p>`);
     expect(a).toContain(">Nobraukuma kritums<");
     expect(a).toContain(">iespējama odometra korekcija<");
     expect(a.match(/class="pdf-mh-alert-rdg"/g)?.length).toBe(2);
@@ -330,9 +330,9 @@ describe("krituma bloks (maketa A)", () => {
     const prov = odometerCorrectionProvisional(c)!;
     expect(prov.totalKm).toBe(Math.round((39509 + c.estimate.estimatedKm) / 100) * 100);
     const a = alertOf(buildReportHistoryTablesHtml(p).mileageHtml);
-    expect(a).toContain(`<p class="pdf-mh-alert-num tabular">−39 509 km</p>`);
+    expect(a).toContain(`<p class="pdf-mh-alert-num tabular">-39 509 km</p>`);
     expect(a).toContain("pdf-mh-alert-prov");
-    expect(a).toContain(`<span>Provizoriski</span> ≈ <b class="tabular">−${formatPdfOdometerDisplay(String(prov.totalKm))} km</b>`);
+    expect(a).toContain(`<span>Provizoriski</span> ≈ <b class="tabular">-${formatPdfOdometerDisplay(String(prov.totalKm))} km</b>`);
     expect(a).toContain(`(aptuveni, pēc iepriekšējās intensitātes ~${formatPdfOdometerDisplay(String(prov.ratePerMonthKm))} km/mēn.)`);
     // Komentāra teksts ar to pašu aprēķināto daļu.
     expect(formatOdometerCorrectionClientTextLv(c)).toContain(`Aprēķinātā korekcija: vēl ~${formatPdfOdometerDisplay(String(c.estimate.estimatedKm))} km`);
@@ -353,12 +353,12 @@ describe("krituma bloks (maketa A)", () => {
     const html = buildReportHistoryTablesHtml(p).mileageHtml;
     const a = alertOf(html);
     expect(a).toContain("<span>Nobraukuma kritumi</span> (2)");
-    const nums = [...a.matchAll(/pdf-mh-alert-drop tabular">−([0-9 ]+)</g)].map((m) => m[1]);
+    const nums = [...a.matchAll(/pdf-mh-alert-drop tabular">-([0-9 ]+)</g)].map((m) => m[1]);
     expect(nums).toEqual(["70 000", "6 000"]);
     const c = computeOdometerCorrection(rowsOf(p))!;
     const prov = odometerCorrectionProvisional(c)!;
     expect(prov).not.toBeNull();
-    expect(a).toContain(`10.01.2020 → 10.09.2020 · <span>provizoriski</span> ≈ −${formatPdfOdometerDisplay(String(prov.totalKm))} km <span>(aptuveni)</span>`);
+    expect(a).toContain(`10.01.2020 → 10.09.2020 · <span>provizoriski</span> ≈ -${formatPdfOdometerDisplay(String(prov.totalKm))} km <span>(aptuveni)</span>`);
     expect(a.match(/provizoriski/g)?.length).toBe(1);
     expect(a).toContain("10.01.2017 → 10.03.2017</span>");
   });

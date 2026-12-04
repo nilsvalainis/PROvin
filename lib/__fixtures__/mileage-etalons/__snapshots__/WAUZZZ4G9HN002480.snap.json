@@ -7,10 +7,9 @@
   "CarVertical": 15
  },
  "rindasSavaktas": 61,
- "rindasTabula": 42,
+ "rindasTabula": 41,
  "tabula": [
-  "01.06.2016 | 10 | Beļģija | OFICIĀLĀ DĪLERA DATI",
-  "01.06.2016 | 10 | Beļģija | CarVertical | mēnesis",
+  "01.06.2016 | 10 | Beļģija | OFICIĀLĀ DĪLERA DATI + CarVertical",
   "20.09.2016 | 11050 | Beļģija | CSDD",
   "14.10.2016 | 12240 | Beļģija | CSDD",
   "01.03.2017 | 29409 | Beļģija | OFICIĀLĀ DĪLERA DATI + AutoDNA",

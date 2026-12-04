@@ -94,7 +94,7 @@ export function pdfDocFooterCss(): string {
       }
       .pdf-doc-footer__text{margin:0;font-size:9px;font-weight:400;line-height:1.5;color:#64748b;}
       .pdf-doc-footer__col--confidential{
-        padding:9px 12px;background:#F7F9FC;border-left:2px solid #CBD5E1;
+        padding:9px 12px;background:#F7F9FC;border-radius:6px;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-doc-footer__col--confidential .pdf-doc-footer__text{font-weight:600;color:#475569;}
