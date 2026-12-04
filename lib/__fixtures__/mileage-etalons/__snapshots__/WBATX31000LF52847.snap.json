@@ -8,11 +8,9 @@
   "Sludinājums": 1
  },
  "rindasSavaktas": 57,
- "rindasTabula": 38,
+ "rindasTabula": 36,
  "tabula": [
-  "01.01.2019 | 7 | Vācija | CarVertical | mēnesis",
-  "08.01.2019 | 0 | Vācija | OFICIĀLĀ DĪLERA DATI",
-  "10.01.2019 | 7 | Vācija | OFICIĀLĀ DĪLERA DATI",
+  "10.01.2019 | 7 | Vācija | CarVertical + OFICIĀLĀ DĪLERA DATI",
   "27.05.2019 | 15890 | Vācija | OFICIĀLĀ DĪLERA DATI + CarVertical",
   "16.07.2019 | 25019 | Vācija | OFICIĀLĀ DĪLERA DATI",
   "06.08.2019 | 28820 | Vācija | OFICIĀLĀ DĪLERA DATI + CarVertical",

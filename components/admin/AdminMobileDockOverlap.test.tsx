@@ -49,7 +49,9 @@ describe("Telefona doks nenosedz logu pogas", () => {
 
   it("lapas apakšā atkāpe telefonā ietver drošo zonu; dators bez izmaiņām (pb-24)", () => {
     const w = src("components/admin/OrderDetailWorkspace.tsx");
-    expect(w).toContain('className="relative min-w-0 pb-24 max-md:pb-[calc(9rem+env(safe-area-inset-bottom,0px))]"');
+    expect(w).toContain('className="relative min-w-0 pb-24 max-md:pb-0"');
+    // 03.12: telefona rezerve (doks + drošā zona) ir lapas beigās, pēc «Atsauksme» rindas.
+    expect(src("components/admin/AdminOrderDetailView.tsx")).toContain("max-md:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]");
   });
 
   it("1. Pielikumi pogu rinda pārnesas jebkurā platumā (27.11: arī datorā nekas netiek nogriezts)", () => {

@@ -1,6 +1,6 @@
 /**
  * FABLE 25.10: MINI PDF (AutoDNA / CarVertical / dīleris nav cenā) nobraukuma grafikā tos izslēdza, bet
- * kopsavilkums, «Vēstures kopsavilkums» (laikjosla) un «Negadījumu vēsture» rādīja to datus.
+ * kopsavilkums, «Vēstures kopsavilkums» (laikjosla) un «Bojājumu vēsture» rādīja to datus.
  */
 import { describe, expect, it } from "vitest";
 import { emptyCsddFields } from "@/lib/admin-source-blocks";

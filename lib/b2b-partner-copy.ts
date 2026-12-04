@@ -15,14 +15,14 @@ const B2B_DNA_SWAP_NOTE_RU =
   "Отчёт может быть заменён другой базой, которая лучше подходит для региона.";
 
 export const B2B_BUSINESS_GOAL =
-  "PROVIN BUSINESS apvieno datus no oficiālajiem dīleru tīkliem, carVertical, AutoDNA un Eiropas/Amerikas valstu reģistriem. Vienā ērtā atskaitē jūs saņemat pilnu nobraukuma hronoloģiju, negadījumu vēsturi un servisa ierakstus, būtiski samazinot riskus un iegūstot pārliecību katrā darījumā.";
+  "PROVIN BUSINESS apvieno datus no oficiālajiem dīleru tīkliem, carVertical, AutoDNA un Eiropas/Amerikas valstu reģistriem. Vienā ērtā atskaitē jūs saņemat pilnu nobraukuma hronoloģiju, bojājumu vēsturi un servisa ierakstus, būtiski samazinot riskus un iegūstot pārliecību katrā darījumā.";
 
 const B2B_BUSINESS_GOAL_EN =
-  "PROVIN BUSINESS combines data from official dealer networks, carVertical, AutoDNA and European/US registries. In one clear report you get a full mileage timeline, accident history and service records, reducing risk and giving confidence in every deal.";
+  "PROVIN BUSINESS combines data from official dealer networks, carVertical, AutoDNA and European/US registries. In one clear report you get a full mileage timeline, damage history and service records, reducing risk and giving confidence in every deal.";
 const B2B_BUSINESS_GOAL_DE =
-  "PROVIN BUSINESS bündelt Daten aus offiziellen Händlernetzen, carVertical, AutoDNA und europäischen sowie US-Registern. In einem übersichtlichen Bericht erhalten Sie den vollständigen Kilometerverlauf, die Unfallhistorie und die Serviceeinträge. Das senkt Risiken spürbar und gibt Ihnen Sicherheit bei jedem Geschäft.";
+  "PROVIN BUSINESS bündelt Daten aus offiziellen Händlernetzen, carVertical, AutoDNA und europäischen sowie US-Registern. In einem übersichtlichen Bericht erhalten Sie den vollständigen Kilometerverlauf, die Schadenshistorie und die Serviceeinträge. Das senkt Risiken spürbar und gibt Ihnen Sicherheit bei jedem Geschäft.";
 const B2B_BUSINESS_GOAL_RU =
-  "PROVIN BUSINESS собирает данные официальных дилерских сетей, carVertical, AutoDNA и реестров Европы и США. В одном отчёте вы получаете хронологию пробега, историю ДТП и записи обслуживания: меньше риска и больше уверенности в каждой сделке.";
+  "PROVIN BUSINESS собирает данные официальных дилерских сетей, carVertical, AutoDNA и реестров Европы и США. В одном отчёте вы получаете хронологию пробега, историю повреждений и записи обслуживания: меньше риска и больше уверенности в каждой сделке.";
 
 export const B2B_DEALER_GOAL =
   "DĪLERA DATI nodrošina padziļinātu oficiālo servisu ierakstu analīzi tieši no ražotāju datubāzēm. Vienā pārskatāmā atskaitē jūs saņemat pilnu nobraukuma hronoloģiju, veiktos remontus, apkopes un izpildītās kampaņas no oficiālās dīlera servisa vēstures, sniedzot maksimālu pārredzamību un tiešu piekļuvi atbalstīto zīmolu sistēmām.";

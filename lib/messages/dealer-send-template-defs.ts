@@ -1,4 +1,10 @@
 import type { MessageTemplateDef, MessageTemplateVar } from "@/lib/messages/types";
+import {
+  DEALER_DATA_SOURCE_NOTE,
+  DEALER_DATA_SOURCE_NOTE_SHORT,
+  DEALER_NEW_IN_LATVIA_NOTE,
+  DEALER_NEW_IN_LATVIA_NOTE_SHORT,
+} from "@/lib/dealer-data-source-note";
 
 /**
  * Dīlera dati «Sūtīt klientam» logs (Nila apstiprinātais makets 19.11.2026) un atsauksmes lūgums.
@@ -6,6 +12,7 @@ import type { MessageTemplateDef, MessageTemplateVar } from "@/lib/messages/type
  * {{#karte}} - B2C (atmaksa uz karti), {{#atlikums}} - B2B (atgriezts PROVIN konta atlikumā).
  * {{zimols}}: «PROVIN.LV» privātam klientam, «PROVIN» B2B partnerim.
  * Teksts nesola «pirkt / nepirkt» ieteikumu.
+ * Datu avota skaidrojums (Nils 02.12) visās situācijās; {{#jauns_lv}} - auto jauns iegādāts Latvijā (CSDD).
  */
 
 const GROUP = "Dīlera dati - Sūtīt klientam";
@@ -23,14 +30,20 @@ const AUDITS_SAITE: MessageTemplateVar = {
 };
 const OFFER_VARS: MessageTemplateVar[] = [
   { key: "jau_samaksats", label: "Jau samaksāts", sample: "24,99 €" },
-  { key: "piemaksa", label: "Piemaksa", sample: "75,00 €" },
-  { key: "kopa", label: "Kopā", sample: "99,99 €" },
+  { key: "piemaksa", label: "Piemaksa", sample: "74,99 €" },
+  { key: "kopa", label: "Kopā", sample: "99,98 €" },
   { key: "maksajuma_saite", label: "Piedāvājuma saite (tukša = bez piedāvājuma)", sample: "https://www.provin.lv/lv/papildinajums/…" },
 ];
 const REVIEW: MessageTemplateVar = {
   key: "atsauksmes_saite",
   label: "Google atsauksmes saite (tukša = bez lūguma)",
   sample: "https://g.page/r/…/review",
+};
+
+const JAUNS_LV: MessageTemplateVar = {
+  key: "jauns_lv",
+  label: "Auto jauns iegādāts Latvijā (tukšs = nē)",
+  sample: "",
 };
 
 const AUTO: MessageTemplateVar = { key: "auto", label: "Auto (marka modelis vai «Jūsu auto (VIN …1234)»)", sample: "VW Golf", required: true };
@@ -50,9 +63,11 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
       "",
       "Jūsu pasūtītie oficiālā dīlera dati{{#vin}} auto VIN {{vin}}{{/vin}} ir gatavi - PDF pielikumā.",
       "",
+      DEALER_DATA_SOURCE_NOTE.lv,
+      "",
       "{{#maksajuma_saite}}",
       "Dīlera dati parāda tikai to, kas reģistrēts oficiālajos servisos. Ja apsverat šī auto pirkšanu, iesakām pilno PROVIN AUDITU. Tajā pašā pasūtījumā papildināsim:",
-      "- negadījumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm;",
+      "- bojājumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm;",
       "- pārbaudi izsoļu arhīvos (bildes, bojājumi, cenas);",
       "- sludinājuma un risku analīzi - konstatētos faktus un ieteikumus, arī klātienes apskatei, lai lēmumu par pirkumu varat pieņemt droši.",
       "",
@@ -63,7 +78,7 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
       "Apmaksāt: {{maksajuma_saite}} (saite derīga 30 dienas)",
       "",
       "{{/maksajuma_saite}}",
-      "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+      "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
       "",
       "{{#atsauksmes_saite}}",
       "Ja mūsu darbs Jums noderēja, būsim pateicīgi par īsu atsauksmi Google: {{atsauksmes_saite}}",
@@ -84,8 +99,10 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
       "",
       "Jūsu pasūtītie oficiālā dīlera dati{{#vin}} auto VIN {{vin}}{{/vin}} ir gatavi - PDF pievienojam zemāk.",
       "",
+      DEALER_DATA_SOURCE_NOTE_SHORT.lv,
+      "",
       "{{#maksajuma_saite}}",
-      "Dīlera dati rāda tikai oficiālo servisu ierakstus. Ja apsverat pirkumu, tajā pašā pasūtījumā varam sagatavot pilno PROVIN AUDITU - negadījumu un nobraukuma vēsturi, izsoļu arhīvus un sludinājuma un risku analīzi ar ieteikumiem klātienes apskatei.",
+      "Dīlera dati rāda tikai oficiālo servisu ierakstus. Ja apsverat pirkumu, tajā pašā pasūtījumā varam sagatavot pilno PROVIN AUDITU: bojājumu un nobraukuma vēsture, izsoļu arhīvi, sludinājuma analīze un risku izvērtējums ar ieteikumiem klātienes apskatei.",
       "",
       "Piemaksa: {{piemaksa}} (kopā {{kopa}}, jau samaksāts {{jau_samaksats}})",
       "Apmaksāt: {{maksajuma_saite}}",
@@ -112,23 +129,25 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
       "",
       "Pārbaudījām auto{{#vin}} VIN {{vin}}{{/vin}} - diemžēl oficiālā dīlera dati šim auto nav pieejami.",
       "",
+      `${DEALER_DATA_SOURCE_NOTE.lv}{{#jauns_lv}} ${DEALER_NEW_IN_LATVIA_NOTE.lv}{{/jauns_lv}}`,
+      "",
       "{{#karte}}",
-      "Atmaksājām {{summa}} pilnā apmērā uz karti, ar kuru maksājāt.",
-      "Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.",
+      "Maksājums{{#summa}} ({{summa}}){{/summa}} ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.",
+      "Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.",
       "{{/karte}}",
       "{{#atlikums}}",
       "Summu {{summa}} atgriezām Jūsu PROVIN konta atlikumā.",
       "{{/atlikums}}",
       "",
-      "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU - negadījumu un nobraukuma vēsturi no vairākām Eiropas datubāzēm, izsoļu arhīvu pārbaudi un sludinājuma un risku analīzi.",
+      "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: bojājumu un nobraukuma vēsture no vairākām Eiropas datubāzēm, izsoļu arhīvu pārbaude, sludinājuma analīze un risku izvērtējums.",
       "",
       "Pasūtīt: {{audits_saite}}",
       "",
-      "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+      "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
       "",
       EMAIL_SIGN,
     ].join("\n"),
-    vars: [VIN, SUMMA, KARTE, ATLIKUMS, AUDITS_SAITE, ZIMOLS],
+    vars: [VIN, SUMMA, KARTE, ATLIKUMS, AUDITS_SAITE, JAUNS_LV, ZIMOLS],
     htmlKind: "dealer_operator",
   },
   {
@@ -141,9 +160,11 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
       "",
       "Pārbaudījām auto{{#vin}} VIN {{vin}}{{/vin}} - diemžēl oficiālā dīlera dati šim auto nav pieejami.",
       "",
+      `${DEALER_DATA_SOURCE_NOTE_SHORT.lv}{{#jauns_lv}} ${DEALER_NEW_IN_LATVIA_NOTE_SHORT.lv}{{/jauns_lv}}`,
+      "",
       "{{#karte}}",
-      "Atmaksājām {{summa}} pilnā apmērā uz karti, ar kuru maksājāt.",
-      "Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.",
+      "Maksājums{{#summa}} ({{summa}}){{/summa}} ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.",
+      "Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.",
       "{{/karte}}",
       "{{#atlikums}}",
       "Summu {{summa}} atgriezām Jūsu PROVIN konta atlikumā.",
@@ -155,7 +176,7 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
       "",
       WA_SIGN,
     ].join("\n"),
-    vars: [VIN, SUMMA, KARTE, ATLIKUMS, AUDITS_SAITE, ZIMOLS],
+    vars: [VIN, SUMMA, KARTE, ATLIKUMS, AUDITS_SAITE, JAUNS_LV, ZIMOLS],
   },
   {
     id: "email.dealer_send.cancelled",
@@ -166,11 +187,13 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
     body: [
       "Labdien!",
       "",
-      "Atcēlām Jūsu oficiālā dīlera datu pasūtījumu{{#vin}} auto VIN {{vin}}{{/vin}}.{{#karte}} Atmaksājām {{summa}} pilnā apmērā uz karti, ar kuru maksājāt.{{/karte}}{{#atlikums}} Summu {{summa}} atgriezām Jūsu PROVIN konta atlikumā.{{/atlikums}}",
+      "Jūsu oficiālā dīlera datu pasūtījums{{#vin}} (auto VIN {{vin}}){{/vin}} ir atcelts.{{#karte}} Maksājums{{#summa}} ({{summa}}){{/summa}} ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.{{/karte}}{{#atlikums}} Summu {{summa}} atgriezām Jūsu PROVIN konta atlikumā.{{/atlikums}}",
       "",
       "{{#karte}}",
-      "Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.",
+      "Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.",
       "{{/karte}}",
+      "",
+      DEALER_DATA_SOURCE_NOTE.lv,
       "",
       "Ja vēlaties pasūtīt atkārtoti, atbildiet uz šo ziņu.",
       "",
@@ -187,11 +210,13 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
     body: [
       "Labdien!",
       "",
-      "Atcēlām Jūsu oficiālā dīlera datu pasūtījumu{{#vin}} auto VIN {{vin}}{{/vin}}.{{#karte}} Atmaksājām {{summa}} pilnā apmērā uz karti, ar kuru maksājāt.{{/karte}}{{#atlikums}} Summu {{summa}} atgriezām Jūsu PROVIN konta atlikumā.{{/atlikums}}",
+      "Jūsu oficiālā dīlera datu pasūtījums{{#vin}} (auto VIN {{vin}}){{/vin}} ir atcelts.{{#karte}} Maksājums{{#summa}} ({{summa}}){{/summa}} ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.{{/karte}}{{#atlikums}} Summu {{summa}} atgriezām Jūsu PROVIN konta atlikumā.{{/atlikums}}",
       "",
       "{{#karte}}",
-      "Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.",
+      "Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.",
       "{{/karte}}",
+      "",
+      DEALER_DATA_SOURCE_NOTE_SHORT.lv,
       "",
       "Ja vēlaties pasūtīt atkārtoti, rakstiet šeit.",
       "",

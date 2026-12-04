@@ -5,7 +5,6 @@
  */
 
 import {
-  BLACK_FRIDAY_PROMO_ID,
   getBlackFridayPlanPrice,
   isBlackFridaySwitchOn,
 } from "@/lib/promo/black-friday";
@@ -60,7 +59,7 @@ export function applyBlackFridayToCheckout(args: {
       quantity: 1,
     },
     metadata: {
-      promo: BLACK_FRIDAY_PROMO_ID,
+      promo: promo.promoId,
       promo_regular_cents: String(promo.regularCents),
     },
     amountCents: promo.promoCents,

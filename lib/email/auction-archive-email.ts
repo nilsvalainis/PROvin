@@ -461,6 +461,8 @@ export function auctionArchiveReadyEmailHtml(o: {
   attachment: { filename: string; bytes: number };
   date?: Date;
   lang?: ClientReportLang | null;
+  /** Kājenē līguma apstiprinājums (checkout `withdrawal_waiver_ack`, Nils 02.12). */
+  contractNote?: boolean;
 }): string {
   const h = foreign(o.lang)?.c.html;
   const paragraphs = o.text
@@ -482,5 +484,10 @@ export function auctionArchiveReadyEmailHtml(o: {
     paragraphs ? emailRow(paragraphs, "22px 36px 0") : "",
     emailAttachmentsRow([{ name: o.attachment.filename, meta: ["PDF", formatEmailFileSize(o.attachment.bytes)].filter(Boolean).join(" · ") }]),
   ].join("\n");
-  return emailDocument({ rows, lang: auctionArchiveForeignLang(o.lang) ?? "lv", preheader: h ? h.readyPreheader : "Izsoļu arhīvs pielikumā" });
+  return emailDocument({
+    rows,
+    lang: auctionArchiveForeignLang(o.lang) ?? "lv",
+    preheader: h ? h.readyPreheader : "Izsoļu arhīvs pielikumā",
+    ...(o.contractNote ? { contractNote: true } : {}),
+  });
 }

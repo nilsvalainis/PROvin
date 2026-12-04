@@ -225,7 +225,7 @@ export function collectDealerPhotoGalleries(args: {
     ...galleriesOf("Izsoļu portālu arhīvs", "cc_vin", b.cc_vin),
     ...galleriesOf("Sludinājuma analīze", "listing_analysis", b.listing_analysis),
     ...galleriesOf("ASV", "asv", b.asv),
-    ...galleriesOf("Negadījumi", "incident", { photoGroups: args.incidentPhotoGroups, photos: args.incidentPhotos }),
+    ...galleriesOf("Bojājumi", "incident", { photoGroups: args.incidentPhotoGroups, photos: args.incidentPhotos }),
   ];
   for (const [key, label] of SOURCE_BLOCK_SECTIONS) out.push(...galleriesOf(label, key, b[key]));
   (b.citi_avoti?.sections ?? []).forEach((s, i) => {

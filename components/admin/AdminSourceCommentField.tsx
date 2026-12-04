@@ -6,6 +6,7 @@ import { AdminAiPolishRichCommentShell } from "@/components/admin/AdminAiPolishR
 import { AdminAiGenerateWithPrefill } from "@/components/admin/AdminAiGenerateWithPrefill";
 import { AdminRichCommentReadonly } from "@/components/admin/AdminInternalRichCommentEditor";
 import { aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
+import { AdminPdfFieldToggle } from "@/components/admin/AdminPdfFieldToggle";
 import { LISTING_ANALYSIS_COMMENT_LABEL } from "@/lib/admin-source-blocks";
 import { applyFactCheckFixToField } from "@/lib/fact-check-suggested-fix";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
@@ -46,6 +47,8 @@ type Props = {
   readonlyClassName?: string;
   ai?: AdminAiSourceCommentSlot;
   headerExtra?: ReactNode;
+  /** Lauka PDF slēdža atslēga (`<bloks>:comments`), `lib/pdf-field-toggles.ts`. */
+  pdfKey?: string;
 };
 
 export function AdminSourceCommentField({
@@ -59,10 +62,14 @@ export function AdminSourceCommentField({
   readonlyClassName = "min-h-[40px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]",
   ai,
   headerExtra,
+  pdfKey,
 }: Props) {
   const title = label.trim();
   const titleNode = title ? (
-    <span className="text-[10px] font-medium text-[var(--color-provin-muted)]">{title}</span>
+    <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-[var(--color-provin-muted)]">
+      {title}
+      {pdfKey ? <AdminPdfFieldToggle k={pdfKey} label={title} /> : null}
+    </span>
   ) : null;
   const header =
     titleNode || headerExtra ? (
@@ -77,6 +84,7 @@ export function AdminSourceCommentField({
         {ai ? (
           <AdminAiGenerateWithPrefill
             label="Ģenerēt komentāru"
+            shortLabel="AI"
             busy={ai.busy}
             disabled={!ai.allowed || !ai.hasSourceData || disabled}
             demoOnly={!ai.allowed}

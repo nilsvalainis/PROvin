@@ -62,6 +62,11 @@ export type CsddPaidAutoJob = {
   /** Īslaicīga noma pret paralēlu palaišanu (webhook + cron). */
   leaseId?: string;
   leaseUntil?: string;
+  /**
+   * Nils SMS nosūtīja ar pogu (ne automātika): serveris tikai gaida izziņu un ielasa to - arī ja admin lapa aizvērta.
+   * Strādā arī ar izslēgtu `CSDD_PAID_AUTO_ENABLED` (SMS netiek sūtīta nekad).
+   */
+  manual?: boolean;
 };
 
 export const CSDD_PAID_POLL_INTERVAL_MS = 30_000;
@@ -71,6 +76,8 @@ export const CSDD_PAID_MAX_ATTEMPTS = 3;
 export const CSDD_PAID_RETRY_MS = 5 * 60_000;
 /** Cik ilgi gaidīt e.csdd sesiju, pirms darbs kļūst par kļūdu (rīts + darba diena). */
 export const CSDD_PAID_LOGIN_WAIT_MS = 24 * 60 * 60_000;
+/** Pogas SMS: serveris sāk aptaujāt pēc admin lapas 10 min loga (lai abi neaptaujā vienlaikus). */
+export const CSDD_PAID_MANUAL_SERVER_DELAY_MS = 10 * 60_000;
 
 /** `CSDD_PAID_AUTO_ENABLED` - noklusējums izslēgts. */
 export function csddPaidAutoEnabled(env: Record<string, string | undefined> = process.env): boolean {
@@ -218,6 +225,8 @@ export function decideCsddPaidAutoAction(job: CsddPaidAutoJob, now: number, opts
       return { kind: "request_sms" };
     }
     case "sms_sent": {
+      // Pogas SMS: pirmās 10 min aptauj admin lapa pati, serveris sāk pēc tam (ja lapa aizvērta vai neatrada).
+      if (job.manual && ms(job.nextAttemptAt) > now) return { kind: "wait", until: ms(job.nextAttemptAt) };
       const start = ms(job.pollStartedAt) || ms(job.smsSentAt) || ms(job.smsStartedAt);
       if (now - start > CSDD_PAID_POLL_TOTAL_MS) return { kind: "expire" };
       const next = ms(job.lastPollAt) + CSDD_PAID_POLL_INTERVAL_MS;
@@ -239,7 +248,7 @@ export function csddPaidAutoJobOpen(job: CsddPaidAutoJob): boolean {
 
 const STATE_LV: Record<CsddPaidAutoState, string> = {
   queued: "gaida",
-  sms_sent: "SMS nosūtīta, gaida izziņu",
+  sms_sent: "Komanda nosūtīta uz telefonu - gaida izziņu",
   found: "izziņa saņemta",
   awaiting_payment: "gaida apmaksu",
   error: "kļūda",
@@ -299,5 +308,50 @@ export function normalizeCsddPaidAutoJob(raw: unknown, sessionId: string): CsddP
   if (o.product === "audit" || o.product === "b2b") out.product = o.product;
   if (typeof o.polls === "number" && Number.isFinite(o.polls)) out.polls = o.polls;
   if (typeof o.attempts === "number" && Number.isFinite(o.attempts)) out.attempts = o.attempts;
+  if (o.manual === true) out.manual = true;
   return out;
+}
+
+/**
+ * Admin pogas SMS (Nils sūta un maksā pats): servera gaidīšana uz izziņu. Pēc tās darbs nekad vairs nesūta SMS
+ * (`smsStartedAt`). Neaiztiek vēl neievietotu atrastu izziņu. null - nemainīt.
+ */
+export function startCsddPaidManualWatch(
+  cur: CsddPaidAutoJob | null,
+  args: { sessionId: string; plate: string; nowIso: string },
+): CsddPaidAutoJob | null {
+  const plate = normalizePlateNumber(args.plate);
+  if (!plate) return null;
+  if (cur && cur.state === "found" && !cur.appliedAt && cur.rawText) return null;
+  const base: CsddPaidAutoJob = cur ? { ...cur } : { sessionId: args.sessionId, plate, state: "sms_sent", createdAt: args.nowIso, updatedAt: args.nowIso };
+  const next: CsddPaidAutoJob = {
+    ...base,
+    sessionId: args.sessionId,
+    plate,
+    state: "sms_sent",
+    manual: true,
+    smsStartedAt: cur?.smsStartedAt ?? args.nowIso,
+    smsSentAt: args.nowIso,
+    pollStartedAt: args.nowIso,
+    nextAttemptAt: new Date(Date.parse(args.nowIso) + CSDD_PAID_MANUAL_SERVER_DELAY_MS).toISOString(),
+    updatedAt: args.nowIso,
+  };
+  for (const k of ["lastPollAt", "polls", "error", "deferReason", "rawText", "foundAt", "paidAt", "appliedAt", "leaseId", "leaseUntil"] as const) {
+    delete next[k];
+  }
+  return next;
+}
+
+/** Admin lapa pati atrada un ievietoja izziņu: pogas gaidīšanu aizver (serveris vairs neaptaujā). */
+export function closeCsddPaidManualWatch(cur: CsddPaidAutoJob | null, nowIso: string): CsddPaidAutoJob | null {
+  if (!cur || !cur.manual || cur.state !== "sms_sent") return null;
+  const next: CsddPaidAutoJob = { ...cur, state: "found", foundAt: nowIso, appliedAt: nowIso, updatedAt: nowIso };
+  delete next.leaseId;
+  delete next.leaseUntil;
+  return next;
+}
+
+/** Ar izslēgtu automātiku cron apstrādā tikai pogas gaidīšanas darbus (tie nekad nesūta SMS). */
+export function csddPaidAutoJobRunnable(job: CsddPaidAutoJob, autoEnabled: boolean): boolean {
+  return autoEnabled || job.manual === true;
 }

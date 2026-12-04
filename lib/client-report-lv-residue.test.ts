@@ -76,7 +76,7 @@ describe("klienta PDF EN/RU/DE - nav latviešu atlieku", () => {
 
   it("LV versijā bagātais payload patiešām satur pārbaudāmos LV tekstus (tests nav tukšs)", () => {
     const lv = textNodes(render(lvResiduePayload(), "lv"));
-    for (const s of ["3 bojājumu ieraksti", "4 ieraksti", "Ātrā pārbaude", "Iepriekšējie meklējumi", "LTAB datubāzē negadījumi nav reģistrēti", "Datu iztrūkums"]) {
+    for (const s of ["3 bojājumu ieraksti", "4 ieraksti", "Ātrā pārbaude", "Iepriekšējie meklējumi", "Negadījumi nav reģistrēti", "Datu iztrūkums"]) {
       expect(lv).toContain(s);
     }
     expect(textNodes(render(lvResidueSparsePayload(), "lv"))).toEqual(

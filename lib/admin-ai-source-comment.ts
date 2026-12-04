@@ -18,7 +18,9 @@ import {
   type AiSourceCommentTargetField,
 } from "@/lib/admin-source-comment-blocks";
 import { aiSourceBlockLabel, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
-import { buildEngineOilChangeListForPrompt } from "@/lib/engine-oil-prompt-list";
+import { buildEngineOilChangeListForPrompt, OIL_FACTS_SHEET_TITLE } from "@/lib/engine-oil-prompt-list";
+
+const OIL_FACTS_TITLE_SHORT = "Dzinēja eļļas maiņas no koda";
 import { buildDealerCodeFactsForPrompt } from "@/lib/dealer-code-facts-prompt";
 import { extractVehicleDrivetrain, stripAwdClaimsForTwoWheelDrive } from "@/lib/registry-drivetrain";
 import { keepSourceCommentAfterExpansionStrip } from "@/lib/source-summary-comment-format";
@@ -111,7 +113,7 @@ function isOfficialDealerBlock(blockKey: AiSourceCommentBlockKey): boolean {
 
 export async function generateSourceCommentWithAi(input: AiSourceCommentInput): Promise<string> {
   const blockLabel =
-    input.blockKey === "oneauto" ? "OFICIĀLĀ DĪLERA DATI" : aiSourceBlockLabel(input.blockKey);
+    input.blockKey === "oneauto" ? "OFICIĀLĀ DĪLERA DATI" : aiSourceBlockLabel(input.blockKey, input.sourceBlocks);
   const targetField = input.targetField ?? "comments";
   const focusDataText = sourceBlockPlainTextForAi(
     input.blockKey,
@@ -183,6 +185,8 @@ export async function generateSourceCommentWithAi(input: AiSourceCommentInput): 
           sourcesComparisonComment: input.sourcesComparisonComment ?? undefined,
           // CSDD reģistra signāli (liegumi, OCTA, TA defekti) ir AUDITS/PRO komentāriem, ne dīlera datiem.
           omitCsddRegistrySignals: isOfficialDealerBlock(input.blockKey),
+          // 04.12: eļļas lauku raksta no jauna - vecais eļļas teksts (piem. «eļļas maiņa nav izdalīta») kontekstā nav.
+          omitOilFieldComment: isOilInterval,
         },
         isOilInterval ? "summary" : "source",
       );
@@ -207,11 +211,15 @@ export async function generateSourceCommentWithAi(input: AiSourceCommentInput): 
   const includeOilIntervalRole = isDealerComments && Boolean(input.includeOilIntervalSummary) && !isBev;
   const oilRoleHint = includeOilIntervalRole
     ? isolateDealer
-      ? `\n\nPAPILDU LOMA ŠAJĀ PAŠĀ LAUKĀ (tikai automātiskās API ielases reizē): pievieno vienu papildu lomu ar virsrakstu tieši „<strong>Eļļas maiņas intervāli</strong><br>” (bez papildinājumiem virsrakstā; nākamā rinda sākas ar „Ražotāja intervāls:”), kur izskaidro eļļas maiņas biežumu un novirzi no ražotāja intervāla. Pirmā teikuma formāts: „Ražotāja intervāls: X XXX km / Y mēn.” šim motora kodam (vai „nav droši zināms”). Rēķini TIKAI no oficiālā dīlera tabulas. Citus avotus ignorē. Ja datu nav vai ir pārāk maz - tā arī saki, neizdomā maiņas. Bez EUR šajā lomā.`
-      : `\n\nPAPILDU LOMA ŠAJĀ PAŠĀ LAUKĀ (tikai automātiskās API ielases reizē): pievieno vienu papildu lomu ar virsrakstu tieši „<strong>Eļļas maiņas intervāli</strong><br>” (bez papildinājumiem virsrakstā; nākamā rinda sākas ar „Ražotāja intervāls:”), kur izskaidro eļļas maiņas biežumu un novirzi no ražotāja intervāla. Pirmā teikuma formāts: „Ražotāja intervāls: X XXX km / Y mēn.” šim motora kodam (vai „nav droši zināms”). Izmanto VISUS iegūtos datus (dīlera tabula, AutoDNA/CarVertical/RAW, nobraukuma/motorstundu profils, OEM intervāls). Ja datu nav vai ir pārāk maz - tā arī saki, neizdomā maiņas. Bez EUR šajā lomā.`
+      ? `\n\nPAPILDU LOMA ŠAJĀ PAŠĀ LAUKĀ (tikai automātiskās API ielases reizē): pievieno vienu papildu lomu ar virsrakstu tieši „<strong>Eļļas maiņas intervāli</strong><br>” (bez papildinājumiem virsrakstā; nākamā rinda sākas ar „Ražotāja intervāls:”), kur izskaidro eļļas maiņas biežumu un novirzi no ražotāja intervāla. Pirmā teikuma formāts: „Ražotāja intervāls: X XXX km / Y mēn.” šim motora kodam (vai „nav droši zināms”). Rēķini TIKAI no eļļas faktu lapas („Dzinēja eļļas maiņas no koda”) - tā pati, ko PDF tabula; tur «pēc ražotāja apkopes programmas» rindas IR eļļas maiņas. Citus avotus ignorē. Ja datu nav vai ir pārāk maz - tā arī saki, neizdomā maiņas. Bez EUR šajā lomā.`
+      : `\n\nPAPILDU LOMA ŠAJĀ PAŠĀ LAUKĀ (tikai automātiskās API ielases reizē): pievieno vienu papildu lomu ar virsrakstu tieši „<strong>Eļļas maiņas intervāli</strong><br>” (bez papildinājumiem virsrakstā; nākamā rinda sākas ar „Ražotāja intervāls:”), kur izskaidro eļļas maiņas biežumu un novirzi no ražotāja intervāla. Pirmā teikuma formāts: „Ražotāja intervāls: X XXX km / Y mēn.” šim motora kodam (vai „nav droši zināms”). Maiņu skaitu, intervālus un ražotāja intervālu ņem no eļļas faktu lapas („Dzinēja eļļas maiņas no koda”) - tā pati, ko PDF tabula; tur «pēc ražotāja apkopes programmas» rindas IR eļļas maiņas. Kontekstam drīkst izmantot AutoDNA/CarVertical/RAW un nobraukuma profilu. Ja datu nav vai ir pārāk maz - tā arī saki, neizdomā maiņas. Bez EUR šajā lomā.`
     : "";
 
   const isolateBanner = isolateDealer ? `${DEALER_ISOLATED_COMMENT_DIRECTIVE}\n\n` : "";
+  // 04.12: tā pati eļļas faktu lapa, kas kanoniskajā lapā (portfolioContext) - nedublē, ja tā jau tur ir.
+  const oilFactsForPrompt = portfolioContext.includes(OIL_FACTS_SHEET_TITLE)
+    ? `(Eļļas faktu lapa - „${OIL_FACTS_TITLE_SHORT}” kanoniskajā faktu lapā augstāk.)`
+    : buildEngineOilChangeListForPrompt(input.sourceBlocks);
   const userPrompt = isOilInterval
     ? appendAiOperatorNotesSection(
         `Pasūtījuma ID: ${input.sessionId}
@@ -230,11 +238,12 @@ ${focusDataText || "(dīlera tabulā nav atsevišķu rindu - rēķini no pārēj
 === Identifikācija šim motoram (OEM intervālam) ===
 ${oilIdentityBlock || "(dzinēja kods / marka šajos datos nav fiksēti)"}
 
-${isBev ? `${BEV_OIL_FIELD_DIRECTIVE_LV}\n` : buildEngineOilChangeListForPrompt(input.sourceBlocks)}
+${isBev ? `${BEV_OIL_FIELD_DIRECTIVE_LV}\n` : oilFactsForPrompt}
 
 ${buildDealerCodeFactsForPrompt(input.sourceBlocks)}
 
 Sagatavo lauku „Eļļas maiņas intervāli” klienta PDF.
+EĻĻAS FAKTU LAPA („${OIL_FACTS_TITLE_SHORT}”) ir vienīgā patiesība par eļļas maiņām, intervāliem un ražotāja intervālu - tā pati, ko PDF tabula un faktu pārbaude. Dīlera rindas, kas tur atzīmētas «pēc ražotāja apkopes programmas» (piem. Toyota/Lexus «Mazā apkope»), IR eļļas maiņas: NEraksti, ka eļļas maiņa «nav izdalīta», «nav fiksēta» vai ka intervālu nevar aprēķināt.
 Uzdevums: ĪSI un PRECĪZI izrēķini un izanalizē ŠĪ auto eļļas maiņas intervālus ${
           isolateDealer
             ? "TIKAI no oficiālā dīlera servisa tabulas (citi avoti šajā produktā nav)."
@@ -242,7 +251,7 @@ Uzdevums: ĪSI un PRECĪZI izrēķini un izanalizē ŠĪ auto eļļas maiņas in
         }
 PIRMĀ teikuma formāts (obligāti, lai PDF krāsotu pret OEM; „mēn.” ar punktu):
 Ražotāja intervāls: [km] km / [mēneši] mēn. ([motora kods])
-„fiksēts” / „Longlife” / „CBS” drīkst rakstīt TIKAI, ja tas ir dīlera datos vai agregātu pakā ŠIM motora kodam. Ja kods/intervāls nav drošs: „Ražotāja intervāls: nav droši zināms”. NEIZDOMĀ 15 000 km pēc noklusējuma.
+Ja eļļas faktu lapā ir rinda „Ražotāja intervāls: …” vai OneAuto OE Service Schedule norma - pirmajā rindā raksti TIEŠI to skaitli (OneAuto grafikam priekšroka, ja tas atšķiras no iepriekšējā teksta normas). „fiksēts” / „Longlife” / „CBS” drīkst rakstīt TIKAI, ja tas ir dīlera datos vai agregātu pakā ŠIM motora kodam. „Ražotāja intervāls: nav droši zināms” - TIKAI, ja faktu lapā normas nav un ražotāja plānu šim dzinēja kodam / markai nevar noteikt. NEIZDOMĀ 15 000 km pēc noklusējuma.
 PDF virs šī teksta jau drukā tabulu ar KATRU eļļas maiņu (datums, km, intervāls km, mēneši, josla pret ražotāja intervālu) un kopsavilkuma kartītes (skaits, vidējais km, vidējais laiks). Tabulas rindas NEPĀRRAKSTI: nekādu „26 435 km (9 mēn.), 25 005 km (8 mēn.) …” uzskaitījumu un nekādu visu datumu saraksta.
 Jāatbild tālāk (tikai secinājumi):
 - kopējā aina: intervālu starp eļļas maiņām diapazons (piem. „Intervāli starp tām ir no 29 660 līdz 38 620 km un 10-17 mēneši.”) un vai tas atbilst ražotāja intervālam;
@@ -304,6 +313,8 @@ ${portfolioContext}
 ${focusDataText}
 ${isDealerComments ? `
 ${buildDealerCodeFactsForPrompt(input.sourceBlocks)}
+` : ""}${includeOilIntervalRole && !portfolioContext.includes(OIL_FACTS_SHEET_TITLE) ? `
+${buildEngineOilChangeListForPrompt(input.sourceBlocks)}
 ` : ""}
 Sagatavo komentāru TIKAI šai avota sadaļai klienta atskaitei.
 Galvenais jautājums, uz ko atbildi: ko tieši šis avots fiksē? To pasaki pirmajā rindkopā un apstājies pie fakta.
@@ -378,7 +389,10 @@ ${
       input.sourceBlocks.auto_records,
       dropDealerRecommendationSentences(dropAwd(generated)),
       lang,
-      isBev ? { bev: true, engineCode: bevFingerprint?.engineCode || powertrainIdentity.engineCode } : undefined,
+      isBev
+        ? { bev: true, engineCode: bevFingerprint?.engineCode || powertrainIdentity.engineCode }
+        : // 01.12 (A1): garš periods bez dīlera ierakstiem līdz šodienai -> piebilde par apkopēm ārpus oficiālā servisa.
+          { nowMs: Date.now() },
     );
   }
   if (isServiceHistory) return dropAwd(generated);

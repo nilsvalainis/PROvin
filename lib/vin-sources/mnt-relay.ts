@@ -9,8 +9,7 @@ import "server-only";
  * formas partial update). Env: MNT_RELAY_URL (pilns /mnt/lookup URL) + MNT_RELAY_TOKEN (Bearer).
  */
 
-import { formatRegistryDateLv } from "@/lib/vin-registry-client-text";
-import { parseMntExtract } from "@/lib/vin-sources/estonia-parse";
+import { isPlausibleOdometerKm, mileageNotes, parseMntExtract } from "@/lib/vin-sources/estonia-parse";
 import { translateTermLv, translateTextLv } from "@/lib/vin-sources/translate-lv";
 import {
   emptyVinSourceResult,
@@ -74,14 +73,17 @@ export function mntRelayToResult(vin: string, body: MntRelayResponse): VinSource
   const page = d.page ?? { text: "", tables: d.tables ?? [], pairs: d.pairs ?? [] };
   const base = parseMntExtract(vin, page, { resultConfirmed: true });
 
-  const mileage: VinSourceMileageRow[] = (d.mileage ?? [])
-    .filter((m) => m.date && Number.isFinite(m.odometerKm))
+  /** Releja grafiks (d.mileage) + Läbisõit tabula (base.mileage, arī veciem releja kešiem); >2 000 000 km ignorē. */
+  const fromRelay: VinSourceMileageRow[] = (d.mileage ?? [])
+    .filter((m) => m.date && isPlausibleOdometerKm(Number(m.odometerKm)))
     .map((m) => ({
       date: isoFromEt(m.date) || m.date,
       odometer: String(m.odometerKm),
       country: COUNTRY_LV,
       origin: "Transpordiamet (tehniskā apskate)",
-    }))
+    }));
+  const mileage: VinSourceMileageRow[] = [...fromRelay, ...base.mileage]
+    .filter((row, i, all) => all.findIndex((r) => r.date === row.date && r.odometer === row.odometer) === i)
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const timeline: VinSourceFetchResult["timeline"] = [];
@@ -104,19 +106,7 @@ export function mntRelayToResult(vin: string, body: MntRelayResponse): VinSource
   }
   timeline.sort((a, b) => b.date.localeCompare(a.date));
 
-  const notes = [...base.notes];
-  const asc = [...mileage].sort((a, b) => a.date.localeCompare(b.date));
-  let peak: VinSourceMileageRow | null = null;
-  for (const row of asc) {
-    const km = Number(row.odometer);
-    const peakKm = peak ? Number(peak.odometer) : -1;
-    if (peak && km < peakKm - 1000) {
-      notes.push(
-        `Odometra pretruna: ${peakKm.toLocaleString("lv-LV")} km (${formatRegistryDateLv(peak.date)}), pēc tam ${km.toLocaleString("lv-LV")} km (${formatRegistryDateLv(row.date)}).`,
-      );
-    }
-    if (!peak || km > peakKm) peak = row;
-  }
+  const notes = [...base.notes.filter((n) => !n.startsWith("Odometra pretruna:")), ...mileageNotes(mileage)];
   const dereg = (d.operations ?? []).find((o) => /kustutamine|registrist kustutatud/i.test(o.action));
   if (dereg) notes.push(`Igaunijas reģistrā: ${translateTextLv(dereg.action, "et")} (${dereg.date}).`);
   const failedInsp = (d.inspections ?? []).filter((i) => /^(FAIL|WARN)/i.test(i["Ülevaatuse otsus"] ?? ""));
@@ -161,10 +151,33 @@ export type MntRelayOutcome =
   | { kind: "result"; result: VinSourceFetchResult }
   | { kind: "unavailable"; reason: string };
 
+/**
+ * Releja pagaidu kļūmes operatoram saprotamā latviešu tekstā (02.12: VIN SCAN rādīja angļu
+ * «no AJAX response from mnt.ee (timeout)» / «rejected the reCAPTCHA v3 token»). «atver pārlūkā»
+ * pārvieto rindu no «kļūdas» uz «saites pārlūkā» (`vinScanNeedsBrowser`): mnt.ee tur aizpilda Tampermonkey.
+ */
+export function mntRelayFailureText(body: Pick<MntRelayResponse, "status" | "error"> | null): string | null {
+  const st = body?.status ?? "";
+  const err = String(body?.error ?? "");
+  if (st === "captcha_rejected") {
+    return "mnt.ee reCAPTCHA šoreiz noraidīja servera pieprasījumu (Google vērtējums Hetzner IP) - atver pārlūkā vai skenē vēlreiz vēlāk";
+  }
+  if (st === "blocked") return "mnt.ee / Cloudflare bloķēja servera pieprasījumu - atver pārlūkā";
+  if (st === "error" && /no AJAX response|timeout|timed out|Timeout \d+ms/i.test(err)) {
+    return "mnt.ee neatbildēja laikā (releja pārlūks) - atver pārlūkā vai skenē vēlreiz";
+  }
+  if (st === "error" && /browser|Target (page|closed)|disconnected|ENOSPC/i.test(err)) {
+    return "mnt.ee releja pārlūks avarēja - atver pārlūkā vai skenē vēlreiz";
+  }
+  return null;
+}
+
 function relayReason(status: number, body: MntRelayResponse | null): string {
   if (status === 401 || status === 403) return "mnt.ee relejs noraidīja tokenu";
-  if (status === 503) return "mnt.ee relejs ir aizņemts, mēģini vēlreiz";
+  if (status === 503) return "mnt.ee relejs ir aizņemts - atver pārlūkā vai skenē vēlreiz";
   if (status === 400) return "Nederīgs VIN vai reģistrācijas numurs (mnt.ee relejs)";
+  const friendly = mntRelayFailureText(body);
+  if (friendly) return friendly;
   const why = body?.status
     ? `${body.status}${body.error ? `: ${body.error}` : ""}`
     : body?.error
@@ -180,7 +193,8 @@ function relayReason(status: number, body: MntRelayResponse | null): string {
 export async function fetchMntRelay(
   vin: string,
   regMark = "",
-  opts: { env?: NodeJS.ProcessEnv; timeoutMs?: number } = {},
+  /** noCache: relejs (`relay/provin-mnt`) lasa mnt.ee no jauna, nevis atdod 24 h keša atbildi. */
+  opts: { env?: NodeJS.ProcessEnv; timeoutMs?: number; noCache?: boolean } = {},
 ): Promise<MntRelayOutcome> {
   const env = opts.env ?? process.env;
   const url = env.MNT_RELAY_URL?.trim() ?? "";
@@ -197,7 +211,7 @@ export async function fetchMntRelay(
         accept: "application/json",
         authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ vin, regMark: regMark || undefined }),
+      body: JSON.stringify({ vin, regMark: regMark || undefined, ...(opts.noCache ? { nocache: true } : {}) }),
       signal: ctrl.signal,
       cache: "no-store",
     });
@@ -218,7 +232,10 @@ export async function fetchMntRelay(
     return { kind: "unavailable", reason: relayReason(res.status, body) };
   } catch (e) {
     const aborted = e instanceof Error && e.name === "AbortError";
-    return { kind: "unavailable", reason: aborted ? "mnt.ee relejs noildza" : "Neizdevās sasniegt mnt.ee releju" };
+    return {
+      kind: "unavailable",
+      reason: aborted ? "mnt.ee relejs noildza - atver pārlūkā vai skenē vēlreiz" : "Neizdevās sasniegt mnt.ee releju",
+    };
   } finally {
     clearTimeout(timer);
   }

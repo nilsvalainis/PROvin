@@ -587,7 +587,7 @@ export function AdminAtraParbaudePage({
       </section>
 
       {/* Avoti: sakļauti pēc noklusējuma (bezmaksas ieslēgti, maksas izslēgti) */}
-      <section className="rounded-[14px] border border-[#e5e5ea] bg-white px-[18px] py-1" data-atra-source-picker>
+      <section className="grid grid-cols-1 rounded-[14px] border border-[#e5e5ea] bg-white px-[18px] py-1 md:grid-cols-2 md:gap-x-6" data-atra-source-picker>
         <AdminAtraFreeSources
           groups={groups}
           selected={freeOn}
@@ -775,6 +775,7 @@ export function AdminAtraParbaudeShell({
       {props.isAdmin && dealer ? (
         <div className="px-4 pt-3">
           <AdminMobileSegments
+            size="lg"
             value={tab}
             onChange={(id) => setTab(id === "dilera" ? "dilera" : "vin")}
             items={[

@@ -29,6 +29,7 @@ import {
 } from "@/lib/admin-copilot-helpers";
 import { aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
 import {
+  COPILOT_DEFAULT_SOURCES,
   COPILOT_SOURCE_KEYS,
   type CopilotAction,
   type CopilotAuditFieldKey,
@@ -398,9 +399,11 @@ export function AdminOrderCopilotPanel({
     setChatHydrated(false);
     const stored = loadStoredChat(sessionId);
     // Ieslēgtie avoti palika saglabāti, bet netika atjaunoti — operators tos ķeksēja katru reizi no jauna.
-    // Pēc noklusējuma ieslēgti visi avoti (izslēgts avots klusi atmeta darbības).
-    const hasLocalSources = Boolean(stored?.allowedSources?.length);
-    setAllowedSources(hasLocalSources ? stored!.allowedSources! : [...COPILOT_SOURCE_KEYS]);
+    // 28.11 (Nils): pēc noklusējuma tikai dīlera dati; «Visi» ieslēdz visus. Vecais noklusējums (visi 14)
+    // netiek uzskatīts par operatora izvēli.
+    const storedSources = stored?.allowedSources ?? [];
+    const hasLocalSources = storedSources.length > 0 && storedSources.length < COPILOT_SOURCE_KEYS.length;
+    setAllowedSources(hasLocalSources ? storedSources : [...COPILOT_DEFAULT_SOURCES]);
     setMessages(stored?.messages ?? [WELCOME_MESSAGE]);
     setChatHydrated(true);
 
@@ -429,7 +432,7 @@ export function AdminOrderCopilotPanel({
         const localCount = (stored?.messages ?? []).filter((m) => m.role !== "system").length;
         const serverCount = serverMessages.filter((m) => m.role !== "system").length;
         if (serverCount > localCount) setMessages([WELCOME_MESSAGE, ...serverMessages]);
-        if (!hasLocalSources && data.allowedSources?.length) {
+        if (!hasLocalSources && data.allowedSources?.length && data.allowedSources.length < COPILOT_SOURCE_KEYS.length) {
           setAllowedSources(data.allowedSources);
         }
       } catch {
@@ -562,6 +565,10 @@ export function AdminOrderCopilotPanel({
             : m.content,
       }));
   }, [messages]);
+
+  const toggleAllSources = useCallback(() => {
+    setAllowedSources((prev) => (prev.length === COPILOT_SOURCE_KEYS.length ? [...COPILOT_DEFAULT_SOURCES] : [...COPILOT_SOURCE_KEYS]));
+  }, []);
 
   const toggleSource = useCallback((source: CopilotSourceKey) => {
     setAllowedSources((prev) => {
@@ -1103,9 +1110,16 @@ export function AdminOrderCopilotPanel({
             <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-provin-muted)]">
               Mērķa avoti
             </p>
-            <p className="text-[10px] text-[var(--color-provin-muted)]">
-              {allowedSources.length}/{COPILOT_SOURCE_KEYS.length} ieslēgti
-            </p>
+            <label className="flex cursor-pointer items-center gap-1.5 text-[10px] text-[var(--color-provin-muted)]">
+              <input
+                type="checkbox"
+                className="h-3 w-3 accent-emerald-600"
+                checked={allowedSources.length === COPILOT_SOURCE_KEYS.length}
+                disabled={busy || !aiAllowed}
+                onChange={toggleAllSources}
+              />
+              Visi · {allowedSources.length}/{COPILOT_SOURCE_KEYS.length}
+            </label>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {COPILOT_SOURCE_KEYS.map((source) => {

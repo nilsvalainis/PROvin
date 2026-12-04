@@ -8,7 +8,7 @@ import {
   buildLtabNoClaimsCertificate,
   emptyLtabCertificate,
   ltabCertificateIsNoClaims,
-  LTAB_NO_CLAIMS_STATUS_LV,
+  LTAB_PDF_NO_CLAIMS_LV,
   LTAB_NOT_POSSIBLE_NO_LV_PLATE_LV,
   type LtabCertificate,
 } from "@/lib/ltab-report-extract";
@@ -84,20 +84,22 @@ describe("LTAB bez negadījumiem: izziņa", () => {
 });
 
 describe("LTAB bez negadījumiem: klienta PDF", () => {
-  it("no claims with policy period: neutral status + period, no red loss table", () => {
+  it("no claims with policy period: short text + insured card, no table", () => {
     const out = html({ rows: [], comments: "", certificate: NO_CLAIMS });
-    expect(out).toContain(LTAB_NO_CLAIMS_STATUS_LV);
+    expect(out).toContain(LTAB_PDF_NO_CLAIMS_LV);
     expect(out).toContain("pdf-ltab-izzi-status");
-    expect(out).toContain("Laikā no 01.03.2016 līdz 25.11.2026");
-    expect(out).toContain("3920 dienas");
-    expect(out).toContain("Transportlīdzekļa zaudējumu dati uz 25.11.2026 11:29:16");
-    expect(out).not.toContain('class="pdf-listing-price-history pdf-ltab-loss-history"');
+    expect(out).toContain("Kopš 01.03.2016");
+    expect(out).toContain("10 g. 8 mēn.");
+    expect(out).toContain("LTAB izziņa uz 25.11.2026");
+    expect(out).not.toContain('class="pdf-ltab-tbl"');
+    expect(out).not.toContain('class="pdf-ltab-remarks"');
+    expect(out).not.toContain("Laikā no");
   });
 
-  it("with claims: loss table, no «nav reģistrēti» status", () => {
+  it("with claims: table, no «nav reģistrēti» status", () => {
     const out = html({ rows: [], comments: "", certificate: WITH_CLAIMS });
-    expect(out).toContain('class="pdf-listing-price-history pdf-ltab-loss-history"');
-    expect(out).not.toContain(LTAB_NO_CLAIMS_STATUS_LV);
+    expect(out).toContain('class="pdf-ltab-tbl"');
+    expect(out).not.toContain(LTAB_PDF_NO_CLAIMS_LV);
   });
 
   it("no LV plate: block says LTAB check is not possible (grey), not empty", () => {
@@ -142,7 +144,7 @@ describe("LTAB bez negadījumiem: ievietošana un kopsavilkums", () => {
     expect(ltabNoClaimsConfirmed(empty)).toBe(false);
   });
 
-  it("summary card «Negadījumi un bojājumi» names LTAB as a positive check", () => {
+  it("summary card «Bojājumu vēsture» names LTAB as a positive check", () => {
     const tiles = buildPdfReportSummaryTiles({ manualLtabBlock: { rows: [], comments: "", certificate: NO_CLAIMS } });
     const t = tiles.find((x) => x.id === "incidents");
     expect(t?.tone).toBe("ok");

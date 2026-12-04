@@ -26,7 +26,8 @@ describe("BMW 640i WBALW3C59CC891863 valstu ķēde", () => {
     expect(input.csddForm?.vin).toBe(BMW_640I_VIN);
     const events = buildVehicleLifecycleEvents(input);
 
-    const copart = events.find((e) => /COPART/i.test(e.title));
+    // #1402: ASV izsoļu portāli klientam bez nosaukuma («Izsole (ASV)»).
+    const copart = events.find((e) => e.kind === "sale" && e.date === "28.06.2021");
     expect(copart).toBeTruthy();
     expect(copart!.date).toBe("28.06.2021");
     expect(lifecycleEventKnownCountryIso(copart!)).toBeNull();

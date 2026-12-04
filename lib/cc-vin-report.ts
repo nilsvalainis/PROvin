@@ -3,8 +3,8 @@
  * strukturētie lauki, normalizācija un LV vārdnīcas.
  *
  * Klienta PDF šo avotu sauc tikai par „IZSOĻU PORTĀLU ARHĪVS”: ne sadaļā, ne tabulās, ne leģendā
- * nedrīkst parādīties ārējā pakalpojuma nosaukums. Specifikācijas šeit netiek dublētas - akcents ir
- * uz sarkanajiem karogiem (bojājumi, total loss, īpašumtiesību atzīmes, īpašnieku maiņas).
+ * nedrīkst parādīties ārējā pakalpojuma nosaukums. Akcents ir uz sarkanajiem karogiem (bojājumi, total loss,
+ * īpašumtiesību atzīmes, īpašnieku maiņas); 28.11 klāt servisa ieraksti un «Citi dati» (specifikācija).
  */
 
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
@@ -13,6 +13,7 @@ import type { CcVinPhotoGroup, CcVinPhotoMeta } from "@/lib/cc-vin-photo-types";
 import { normalizeThecarapiAdminRecords, type ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import { normalizeCcVinPhotoGroups, syncCcVinPhotoGroupsAndFlat } from "@/lib/cc-vin-photo-types";
 import { convertAmountTextToEur, displayUsdAsEur } from "@/lib/currency-eur-convert";
+import { isCcVinRepairEstimateText, repairRawCcVinDamageDescription } from "@/lib/cc-vin-damage-text";
 
 /** Admin bloka nosaukums (tikai admin panelis). */
 export const CC_VIN_ADMIN_LABEL = "Izsoļu portālu arhīvs";
@@ -34,6 +35,8 @@ export const CC_VIN_SUBTITLES = {
   brands: "Īpašumtiesību atzīmes",
   titles: "Īpašumtiesību (title) ieraksti",
   sales: "Pārdošanas un izsoļu vēsture",
+  services: "Servisa ieraksti",
+  specs: "Citi dati: tehniskā specifikācija",
 } as const;
 
 export type CcVinCheckSeverity = "ok" | "alert";
@@ -79,6 +82,19 @@ export type CcVinSaleRow = {
   priceLabel?: string;
 };
 
+/** Servisa ieraksts (28.11): datums + nobraukums (ja zināms) + veiktie darbi / detaļas (rindas ar \n). */
+export type CcVinServiceRow = {
+  date: string;
+  odometer: string;
+  description: string;
+};
+
+/** «Citi dati»: tehniskās specifikācijas un citu sadaļu lauki (nosaukums LV + vērtība). */
+export type CcVinSpecRow = {
+  label: string;
+  value: string;
+};
+
 /** Strukturāli identisks `SourcePdfChecklist` (bez importa, lai nav cikliskas atkarības). */
 export type CcVinPdfChecklist = {
   incidents: boolean;
@@ -101,6 +117,10 @@ export type CcVinBlockState = {
   brands: CcVinRecordRow[];
   titles: CcVinTitleRow[];
   sales: CcVinSaleRow[];
+  /** Servisa ieraksti (CheckCar «Services records»). Vecākos blokos nav. */
+  services?: CcVinServiceRow[];
+  /** Tehniskā specifikācija un citi lauki («Citi dati»). Vecākos blokos nav. */
+  specs?: CcVinSpecRow[];
   comments: string;
   /** Neapstrādātais avota teksts - tikai admin. */
   rawUnprocessedData: string;
@@ -113,6 +133,17 @@ export type CcVinBlockState = {
   pdfChecklist?: CcVinPdfChecklist;
   /** TheCarApi pilnie ieraksti. Admin un klienta PDF. */
   thecarapiRecords?: ThecarapiAdminRecord[];
+  /**
+   * Tikai PDF brīdī (blokā netiek saglabāts): izsoļu aprakstu tulkojums atskaites valodā (oriģināls -> tulkojums),
+   * ko pārlūks pieprasa pirms PDF būves (`/api/admin/auction-text-translate`). 01.12: AUTO1 vācu apraksts bija netulkots.
+   * 02.12: tulkojumi glabājas atsevišķi (`auction_text_translations/<sessionId>.json`), adminā redzami un labojami.
+   */
+  auctionTextTranslations?: Record<string, string>;
+  /**
+   * Tikai PDF brīdī (netiek saglabāts): grupas, kas klienta PDF pēc noklusējuma nav, bet operators tās ieslēdza
+   * (`cc_vin:services`, `cc_vin:specs` - `lib/pdf-field-toggles-apply.ts`).
+   */
+  pdfExtraGroups?: { services?: boolean; specs?: boolean };
 };
 
 /** Lokāls dublikāts (bez `admin-source-blocks` importa - tas pats importē šo moduli). */
@@ -138,6 +169,14 @@ export function emptyCcVinTitleRow(): CcVinTitleRow {
 
 export function emptyCcVinSaleRow(): CcVinSaleRow {
   return { date: "", venue: "", odometer: "", price: "", status: "" };
+}
+
+export function emptyCcVinServiceRow(): CcVinServiceRow {
+  return { date: "", odometer: "", description: "" };
+}
+
+export function emptyCcVinSpecRow(): CcVinSpecRow {
+  return { label: "", value: "" };
 }
 
 export function emptyCcVinBlock(): CcVinBlockState {
@@ -166,6 +205,14 @@ export function ccVinCheckRowHasData(r: CcVinCheckRow | null | undefined): boole
   return Boolean(r && (r.label.trim() || r.status.trim()));
 }
 
+/**
+ * Vai bojājums iet vienotajā «NEGADĪJUMU VĒSTURE» tabulā (ar summu)? Remonta tāmes - nē (Nils 02.12: EUR summas
+ * klienta bojājumu tabulā nerāda); tās paliek izsoļu arhīva bojājumu sarakstā un laika joslā bez summas.
+ */
+export function ccVinDamageInIncidentTable(r: CcVinDamageRow): boolean {
+  return Boolean(r.amount.trim()) && !isCcVinRepairEstimateText(r.description);
+}
+
 export function ccVinDamageRowHasData(r: CcVinDamageRow | null | undefined): boolean {
   return Boolean(r && (r.date.trim() || r.region.trim() || r.amount.trim() || r.description.trim()));
 }
@@ -176,6 +223,14 @@ export function ccVinRecordRowHasData(r: CcVinRecordRow | null | undefined): boo
 
 export function ccVinTitleRowHasData(r: CcVinTitleRow | null | undefined): boolean {
   return Boolean(r && (r.date.trim() || r.region.trim() || r.odometer.trim() || r.note.trim()));
+}
+
+export function ccVinServiceRowHasData(r: CcVinServiceRow | null | undefined): boolean {
+  return Boolean(r && (r.date.trim() || r.odometer.trim() || r.description.trim()));
+}
+
+export function ccVinSpecRowHasData(r: CcVinSpecRow | null | undefined): boolean {
+  return Boolean(r && r.label.trim() && r.value.trim());
 }
 
 export function ccVinSaleRowHasData(r: CcVinSaleRow | null | undefined): boolean {
@@ -215,11 +270,12 @@ export function countCcVinPdfVisibleRecords(b: CcVinBlockState | null | undefine
       !saleKeys.has(`${record.venue.trim().toLowerCase()}|${lotDay(record.date)}`),
   ).length;
   return (
-    (b.damages ?? []).filter((row) => ccVinDamageRowHasData(row) && !row.amount.trim()).length +
+    (b.damages ?? []).filter((row) => ccVinDamageRowHasData(row) && !ccVinDamageInIncidentTable(row)).length +
     (b.insurance ?? []).filter(ccVinRecordRowHasData).length +
     (b.brands ?? []).filter(ccVinRecordRowHasData).length +
     (b.titles ?? []).filter(ccVinTitleRowHasData).length +
     sales.length +
+    (b.services ?? []).filter(ccVinServiceRowHasData).length +
     lots
   );
 }
@@ -233,7 +289,8 @@ export function countCcVinRecords(b: CcVinBlockState | null | undefined): number
     (b.insurance ?? []).filter(ccVinRecordRowHasData).length +
     (b.brands ?? []).filter(ccVinRecordRowHasData).length +
     (b.titles ?? []).filter(ccVinTitleRowHasData).length +
-    (b.sales ?? []).filter(ccVinSaleRowHasData).length
+    (b.sales ?? []).filter(ccVinSaleRowHasData).length +
+    (b.services ?? []).filter(ccVinServiceRowHasData).length
   );
 }
 
@@ -245,6 +302,7 @@ export function ccVinBlockHasContent(b: CcVinBlockState | null | undefined): boo
   if (!b) return false;
   if (countCcVinRecords(b) > 0) return true;
   if ((b.checks ?? []).some(ccVinCheckRowHasData)) return true;
+  if ((b.specs ?? []).some(ccVinSpecRowHasData)) return true;
   if ((b.photoGroups ?? []).some((g) => (g.photos ?? []).length > 0)) return true;
   if ((b.thecarapiRecords ?? []).some((record) => record.fields.length > 0 || record.photos.length > 0)) return true;
   return Boolean(b.comments.trim() || b.reportDate.trim() || b.attentionMarks.trim());
@@ -281,6 +339,25 @@ function rowObj(raw: unknown): Record<string, unknown> {
   return raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
 }
 
+/**
+ * Viens notikums no diviem parsētājiem (teksts: „Negadījums” + datums; lapas dati: tas pats datums ar aprakstu):
+ * tukšais „Negadījums” / „Bojājums” bez summas izkrīt, ja tajā pašā datumā ir pilnāks ieraksts.
+ */
+function dedupeCcVinDamageRows(rows: CcVinDamageRow[]): CcVinDamageRow[] {
+  return rows.filter((r, i) => {
+    const label = r.description.trim();
+    if (!/^(Negadījums|Bojājums)$/i.test(label) || !r.date.trim()) return true;
+    return !rows.some(
+      (o, j) =>
+        j !== i &&
+        o.date.trim() === r.date.trim() &&
+        o.description.trim().toLowerCase().startsWith(label.toLowerCase()) &&
+        (o.description.trim().length > label.length || (o.amount.trim() && !r.amount.trim())) &&
+        (!r.amount.trim() || r.amount.trim() === o.amount.trim()),
+    );
+  });
+}
+
 /** Uzticama normalizācija no saglabātā JSON (localStorage / servera melnraksts). */
 export function normalizeCcVinBlock(raw: unknown): CcVinBlockState {
   const e = emptyCcVinBlock();
@@ -308,17 +385,27 @@ export function normalizeCcVinBlock(raw: unknown): CcVinBlockState {
     })
     .filter(autoRecordsRowHasData);
 
-  const damages = arr(o.damages)
-    .map((x) => {
-      const r = rowObj(x);
-      return {
-        date: str(r.date, 40),
-        region: str(r.region, 120),
-        amount: displayUsdAsEur(str(r.amount, 60)),
-        description: str(r.description, 400),
-      } as CcVinDamageRow;
-    })
-    .filter(ccVinDamageRowHasData);
+  const damages = dedupeCcVinDamageRows(
+    arr(o.damages)
+      .map((x) => {
+        const r = rowObj(x);
+        const row = {
+          date: str(r.date, 40),
+          region: str(r.region, 120),
+          amount: displayUsdAsEur(str(r.amount, 60)),
+          description: str(r.description, 400),
+        } as CcVinDamageRow;
+        // 01.12: vecais „Negadījums: date: …; value: 5068; …” teksts -> sakārtots apraksts (prod dati nemainās).
+        const fixed = repairRawCcVinDamageDescription(row.description);
+        if (fixed) {
+          row.description = fixed.description;
+          if (!row.amount.trim() && fixed.amount) row.amount = displayUsdAsEur(fixed.amount);
+          if (!row.region.trim() && fixed.country) row.region = fixed.country;
+        }
+        return row;
+      })
+      .filter(ccVinDamageRowHasData),
+  );
 
   const records = (key: "insurance" | "brands") =>
     arr(o[key])
@@ -353,6 +440,26 @@ export function normalizeCcVinBlock(raw: unknown): CcVinBlockState {
     })
     .filter(ccVinSaleRowHasData);
 
+  const services = arr(o.services)
+    .slice(0, 300)
+    .map((x) => {
+      const r = rowObj(x);
+      return {
+        date: str(r.date, 40),
+        odometer: str(r.odometer, 40),
+        description: str(r.description, 4000),
+      } as CcVinServiceRow;
+    })
+    .filter(ccVinServiceRowHasData);
+
+  const specs = arr(o.specs)
+    .slice(0, 200)
+    .map((x) => {
+      const r = rowObj(x);
+      return { label: str(r.label, 120), value: str(r.value, 600) } as CcVinSpecRow;
+    })
+    .filter(ccVinSpecRowHasData);
+
   const synced = syncCcVinPhotoGroupsAndFlat(normalizeCcVinPhotoGroups(o.photoGroups, o.photos));
   const thecarapiRecords = normalizeThecarapiAdminRecords(o.thecarapiRecords);
   const salesAligned = alignCcVinSaleDatesWithRecords(sales, thecarapiRecords);
@@ -368,6 +475,8 @@ export function normalizeCcVinBlock(raw: unknown): CcVinBlockState {
     brands: withFallback(records("brands"), emptyCcVinRecordRow),
     titles: withFallback(titles, emptyCcVinTitleRow),
     sales: withFallback(salesAligned, emptyCcVinSaleRow),
+    ...(services.length > 0 ? { services } : {}),
+    ...(specs.length > 0 ? { specs } : {}),
     comments: str(o.comments, 12000),
     rawUnprocessedData: str(o.rawUnprocessedData, 200000),
     aiContextRaw: str(o.aiContextRaw, 200000),
@@ -459,6 +568,20 @@ export function ccVinBlockToPlainText(b: CcVinBlockState | null | undefined): st
     for (const r of sales) {
       lines.push([r.date, r.venue, r.odometer, r.price, r.status].filter(Boolean).join("\t"));
     }
+  }
+
+  const services = (b.services ?? []).filter(ccVinServiceRowHasData);
+  if (services.length > 0) {
+    lines.push(CC_VIN_SUBTITLES.services);
+    for (const r of services) {
+      lines.push([r.date, r.odometer && `${r.odometer} km`, r.description.replace(/\n+/g, "; ")].filter(Boolean).join("\t"));
+    }
+  }
+
+  const specs = (b.specs ?? []).filter(ccVinSpecRowHasData);
+  if (specs.length > 0) {
+    lines.push(CC_VIN_SUBTITLES.specs);
+    for (const r of specs) lines.push(`${r.label}: ${r.value}`);
   }
 
   if (b.comments.trim()) lines.push(b.comments.trim());

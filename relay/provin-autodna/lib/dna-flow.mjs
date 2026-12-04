@@ -10,7 +10,8 @@
  *   - priekšpārbaude /vin/<VIN> lapā (Nila likums 25.11): pērk TIKAI, ja «Auto arhīva fotogrāfijas» vai
  *     «Transportlīdzekļa vēsture» rāda >0 ierakstu (./dna-precheck.mjs); pārbauda arī tieši pirms klikšķa;
  *   - pirkums ar KREDĪTU /vin/<VIN> lapā: tikai, ja redzama "maksāt ar kredītiem" izvēle, kopsumma 0 € un viena skaidra
- *     apmaksas poga. Kamēr AUTODNA_PURCHASE_LIVE nav "1", pirkuma solis ir sauss (viss pārbaudīts, poga netiek spiesta).
+ *     apmaksas poga. Pakotnes kontā: «Izmantojiet atskaiti no pakotnes» -> «Pirkumu pārskats» (Kopā 0,00 €, šis VIN,
+ *     atteikuma ķeksis) -> «Pērciet un maksājiet kā daļu no paketes». Kamēr AUTODNA_PURCHASE_LIVE nav "1", pirkuma solis ir sauss (viss pārbaudīts, poga netiek spiesta).
  * Ko relejs NEKAD nedara: neiet uz pakām / biznesa pakām / bankas vārtejām (navigācija bloķēta), neievada karti,
  * nerisina Turnstile / captcha (-> needs_human), nesūta e-pastus, nelieto partnera API.
  */
@@ -20,6 +21,7 @@ import path from "node:path";
 import {
   DNA_HOME_URL,
   DNA_ORIGIN,
+  analyzePackageConfirmStep,
   analyzePurchasePage,
   classifyLoginForm,
   classifyLoginResponse,
@@ -37,7 +39,7 @@ import {
   totalLooksLikeCredit,
 } from "./dna-page.mjs";
 import { DNA_PRECHECK_MESSAGE_LV, decidePrecheck, parsePrecheckHtml } from "./dna-precheck.mjs";
-import { collectDomPhotoEntries, domPhotoShapesSummary, downloadArchivePhotos } from "./archive-photos.mjs";
+import { collectDomPhotoEntries, domPhotoShapesSummary, downloadArchivePhotos, pickArchiveSectionHeadIndex } from "./archive-photos.mjs";
 
 /** Pēc nepareizas paroles nemēģina atkal 6 h (konta bloķēšanas risks); citādi ne biežāk kā reizi 10 min. */
 const BAD_CREDENTIALS_COOLDOWN_MS = 6 * 3600_000;
@@ -375,7 +377,17 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
           ? [...scope.querySelectorAll("button, input[type=submit], a.btn, [role=button]")].filter(vis).map((b) => (b.innerText || b.value || "").replace(/\s+/g, " ").trim())
           : [];
         const totalEl = scope?.querySelector("[class*=total], [class*=summary-price], [class*=price-sum]");
+        // Pakotnes režīms (kredītu radio paslēpts): paskaidrojums, kopsumma no lapas teksta un pogas ar «pakotn/package».
+        const packageNote = /izmantojot\s+ziņojumu\s+no\s+pieejam[aā]s\s+pakotnes|ziņojumu\s+skaits\s+tiks\s+samazin[aā]ts\s+par\s+vienu|using\s+a\s+report\s+from\s+(?:the|your)\s+(?:available\s+)?package/i.test(text);
+        const packageTotalText = (/(?:Kopējā cena|Total price)\s*:?\s*([0-9][0-9.,]*\s*(?:€|EUR))/i.exec(text)?.[1] ?? "").trim();
+        const packageButtons = [...document.querySelectorAll("button, input[type=submit], a.btn, [role=button]")]
+          .filter(vis)
+          .map((b) => (b.innerText || b.value || "").replace(/\s+/g, " ").trim())
+          .filter((t) => t && t.length <= 80 && /pakotn|package/i.test(t));
         return {
+          packageNote,
+          packageTotalText,
+          packageButtons,
           pending,
           turnstile: pending && captcha,
           invalidVin: /nepareizs vin|invalid vin|vin nav derīgs/i.test(text) && !text.includes(v),
@@ -427,6 +439,78 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     return { decision, creditOption: snap.creditOption, payButtons: snap.payButtons.slice(0, 10), totalText: snap.totalText };
   }
 
+  /** Pakotnes 2. soļa («Pirkumu pārskats») kopsavilkums (bez klikšķiem). */
+  async function packageConfirmSnapshot(p) {
+    return p
+      .evaluate(() => {
+        const vis = (el) => Boolean(el) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+        const buttons = [...document.querySelectorAll("button, input[type=submit], a.btn, [role=button]")]
+          .filter(vis)
+          .map((b) => (b.innerText || b.value || "").replace(/\s+/g, " ").trim())
+          .filter((t) => t && t.length <= 80);
+        const box = document.getElementById("purchase-checkbox");
+        return { text: document.body?.innerText ?? "", buttons, termsBox: { present: Boolean(box), checked: Boolean(box?.checked) } };
+      })
+      .catch(() => ({ text: "", buttons: [], termsBox: { present: false } }));
+  }
+
+  /** Vai pirkums jau noticis (atskaite kontā vai kredītu mazāk). `null` = nezināms. */
+  async function purchaseDone(p, v, creditsBefore) {
+    const st = await isLogin(p, v).catch(() => ({}));
+    if (st.reportBought) return { done: true, credits: null };
+    const credits = parseClientCredits(await ajax(p, "/ajax/get_client_credits").catch(() => null));
+    if (typeof creditsBefore === "number" && typeof credits === "number" && credits < creditsBefore) return { done: true, credits };
+    return { done: false, credits: typeof credits === "number" ? credits : null };
+  }
+
+  /**
+   * Pēc «Izmantojiet atskaiti no pakotnes»: gaida «Pirkumu pārskats», atzīmē atteikuma tiesību ķeksi un atrod
+   * «Pērciet un maksājiet kā daļu no paketes» - TIKAI, ja visas kopsummas 0,00 € un pārskatā tieši šis VIN.
+   * Atgriež {btn} (spiest drīkst) vai {result} (beigt; clicked=false tikai, ja kredīti skaidri nemainījās).
+   */
+  async function confirmPackageStep(p, v, creditsBefore) {
+    let conf = { step: "not_open" };
+    for (let i = 0; i < 10; i++) {
+      await p.waitForTimeout(1500);
+      conf = analyzePackageConfirmStep(await packageConfirmSnapshot(p), v);
+      if (conf.step !== "not_open") break;
+    }
+    if (conf.step === "terms_unchecked") {
+      const box = p.locator("#purchase-checkbox").first();
+      if (await box.isVisible().catch(() => false)) await box.check({ timeout: 5_000 }).catch(() => undefined);
+      if (!(await box.isChecked().catch(() => false))) {
+        await p.locator("label.accept-conditions-partner").first().click({ timeout: 5_000 }).catch(() => undefined);
+      }
+      await p.waitForTimeout(600);
+      conf = analyzePackageConfirmStep(await packageConfirmSnapshot(p), v);
+    }
+    if (conf.step === "ready") {
+      const cands = p
+        .locator("button:visible, input[type=submit]:visible, a.btn:visible, [role=button]:visible")
+        .filter({ hasText: conf.payLabel });
+      if ((await cands.count()) === 1) {
+        say(`pakotnes apstiprinājums: ${v} ("${conf.payLabel}", kopā 0,00 €)`);
+        return { btn: cands.first() };
+      }
+      conf = { step: "button_unclear" };
+    }
+    const state = await purchaseDone(p, v, creditsBefore);
+    if (state.done) return { result: { ok: true, clicked: true } };
+    await debugDump(p, `purchase-package-confirm-${conf.step}`, { conf });
+    const untouched = typeof creditsBefore === "number" && state.credits === creditsBefore;
+    say(`pakotnes 2. solis ${v}: ${conf.step} - nespiežu (kredīti ${untouched ? "nemainījās" : "nav zināmi"})`);
+    return {
+      result: {
+        ok: false,
+        clicked: !untouched,
+        code: `package_${conf.step}`,
+        message: untouched
+          ? "AutoDNA pakotnes apstiprinājuma solis izskatās citādi - nepērku (kredīti nav tērēti)"
+          : "AutoDNA pakotnes apstiprinājuma solis neskaidrs - pārbaudi AutoDNA kontā (otrreiz nepērku)",
+      },
+    };
+  }
+
   /**
    * Pirkums ar kredītu. Atgriež {ok, clicked, code?}. `clicked` = vai apmaksas poga tika nospiesta
    * (pēc tās VIN reģistrs paliek, lai otrreiz nepirktu).
@@ -454,13 +538,17 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
       }[first.step];
       return { ok: false, clicked: false, code: first.step, message: msg ?? "AutoDNA pirkuma lapa nav atpazīta" };
     }
-    // Apmaksa ar kredītiem: izvēle + pārbaude, ka kopsumma nav nauda.
-    if (!snap.creditOption.checked) {
+    const packageMode = first.mode === "package";
+    // Apmaksa ar kredītiem: izvēle + pārbaude, ka kopsumma nav nauda (pakotnes režīmā radio jau izvēlēts un paslēpts).
+    if (!packageMode && !snap.creditOption.checked) {
       await p.locator("#payment-select-credit").first().click().catch(() => undefined);
       await p.waitForTimeout(1200);
     }
     const armedSnap = await purchaseSnapshot(p, v);
-    if (!armedSnap.creditOption.checked || !totalLooksLikeCredit(armedSnap.totalText)) {
+    const armed = packageMode
+      ? analyzePurchasePage(armedSnap, v).mode === "package"
+      : armedSnap.creditOption.checked && totalLooksLikeCredit(armedSnap.totalText);
+    if (!armed) {
       await debugDump(p, "purchase-credit-not-selected", { armedSnap });
       return { ok: false, clicked: false, code: "credit_not_selected", message: "Neizdevās izvēlēties apmaksu ar kredītiem - nepērku" };
     }
@@ -487,15 +575,34 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
       say(`pirkums ${v}: sausais režīms (AUTODNA_PURCHASE_LIVE nav 1) - poga "${first.payLabel}" netika spiesta`);
       return { ok: false, clicked: false, code: "dry_run", message: "Pirkuma solis pārbaudīts, bet tiešais pirkums vēl nav ieslēgts (AUTODNA_PURCHASE_LIVE)" };
     }
-    say(`pirkums ar kredītu: ${v} ("${first.payLabel}")`);
+    say(`pirkums ar ${packageMode ? "pakotnes atskaiti" : "kredītu"}: ${v} ("${first.payLabel}")`);
     paymentArmed = true;
     let clicked = false;
     try {
-      const credit = p.locator("#payment-select-credit").first();
-      const scope = p.locator("form").filter({ has: credit }).first();
-      const btn = (await scope.count()) ? scope.getByText(first.payLabel, { exact: true }).first() : p.getByText(first.payLabel, { exact: true }).first();
+      let btn;
+      if (packageMode) {
+        // Tieši viena redzama poga ar precīzo frāzi, citādi nespiež.
+        const cands = p.locator("button:visible, input[type=submit]:visible, a.btn:visible, [role=button]:visible").filter({ hasText: first.payLabel });
+        if ((await cands.count()) !== 1) {
+          await debugDump(p, "purchase-package-button-unclear", { payLabel: first.payLabel });
+          return { ok: false, clicked: false, code: "pay_button_unclear", message: "AutoDNA pirkuma lapa izskatās citādi - pērc ar roku" };
+        }
+        btn = cands.first();
+      } else {
+        const credit = p.locator("#payment-select-credit").first();
+        const scope = p.locator("form").filter({ has: credit }).first();
+        btn = (await scope.count()) ? scope.getByText(first.payLabel, { exact: true }).first() : p.getByText(first.payLabel, { exact: true }).first();
+      }
       await btn.click({ timeout: 10_000 });
       clicked = true;
+      if (packageMode) {
+        // 1. klikšķis tikai atver «Pirkumu pārskats» (dzīvi 02.12: pēc tā kredīti nemainījās). Tagad 2. solis.
+        clicked = false;
+        const second = await confirmPackageStep(p, v, creditsBefore);
+        if (second.result) return second.result;
+        clicked = true; // pirms klikšķa - pēc kļūdas šo VIN otrreiz nepērk
+        await second.btn.click({ timeout: 10_000 });
+      }
       for (let i = 0; i < 40; i++) {
         await p.waitForTimeout(3000);
         if (!p.url().startsWith(DNA_ORIGIN)) continue;
@@ -527,26 +634,43 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
     await p.goto(href, { waitUntil: "domcontentloaded", timeout: 60_000 });
     await p.waitForTimeout(3500);
     await dismissConsent(p);
+    // Atskaites v2: augšā navigācijas kartīte «Arhīva fotogrāfijas» (saite), īstā sadaļa zemāk - izvēlas īsto virsrakstu.
+    const headInfo = await p
+      .evaluate(() => {
+        const re = /arh[iī]va\s+fotogr|archive\s+photo|archiwaln/i;
+        return [...document.querySelectorAll("h1,h2,h3,h4,h5,.title,.section-title,[class*='title']")]
+          .filter((el) => re.test(el.textContent || ""))
+          .map((el) => ({
+            text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120),
+            inNav: Boolean(el.closest("a[href], nav, [class*='navigation'], [class*='nav-card']")),
+          }));
+      })
+      .catch(() => []);
+    const headIndex = pickArchiveSectionHeadIndex(headInfo);
     // Slinkā ielāde: aizritina līdz sadaļai un tai cauri.
     await p
-      .evaluate(async () => {
+      .evaluate(async (idx) => {
         const re = /arh[iī]va\s+fotogr|archive\s+photo|archiwaln/i;
-        const head = [...document.querySelectorAll("h1,h2,h3,h4,h5,.title,.section-title,[class*='title']")].find((el) => re.test(el.textContent || ""));
+        const head = [...document.querySelectorAll("h1,h2,h3,h4,h5,.title,.section-title,[class*='title']")].filter((el) => re.test(el.textContent || ""))[idx];
         if (!head) return;
         head.scrollIntoView();
         for (let i = 0; i < 12; i++) {
           window.scrollBy(0, 700);
           await new Promise((r) => setTimeout(r, 250));
         }
-      })
+      }, headIndex)
       .catch(() => undefined);
     await p.waitForTimeout(1500);
     const items = await p
-      .evaluate(() => {
+      .evaluate((idx) => {
         const re = /arh[iī]va\s+fotogr|archive\s+photo|archiwaln/i;
-        const heads = [...document.querySelectorAll("h1,h2,h3,h4,h5,.title,.section-title,[class*='title']")];
-        const head = heads.find((el) => re.test(el.textContent || ""));
+        const heads = [...document.querySelectorAll("h1,h2,h3,h4,h5,.title,.section-title,[class*='title']")].filter((el) => re.test(el.textContent || ""));
+        const head = heads[idx];
         if (!head) return null;
+        // Ikonas (.svg) un data: vietturi nav bildes - sadaļa nebeidzas pēc tām.
+        const photoLike = (x) =>
+          x.type === "img" &&
+          [x.href, x.dataRemote, x.dataFull, x.dataSrc, x.src].some((u) => typeof u === "string" && u && !u.startsWith("data:") && !/\.svg(\?|#|$)/i.test(u));
         const level = /^H[1-6]$/.test(head.tagName) ? Number(head.tagName[1]) : 3;
         const out = [];
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
@@ -557,7 +681,7 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
           n++;
           if (node.nodeType === 1) {
             const el = node;
-            if (/^H[1-6]$/.test(el.tagName) && Number(el.tagName[1]) <= level && !re.test(el.textContent || "") && out.some((x) => x.type === "img")) break;
+            if (/^H[1-6]$/.test(el.tagName) && Number(el.tagName[1]) <= level && !re.test(el.textContent || "") && out.some(photoLike)) break;
             const pick = (els, names) => {
               for (const e of els) {
                 if (!e) continue;
@@ -613,16 +737,16 @@ export function createAutodnaBrowser({ getContext, email, password, log, debugDi
           node = walker.nextNode();
         }
         return out;
-      })
+      }, headIndex)
       .catch(() => null);
     if (!items) {
-      await debugDump(p, "photos-no-section");
+      await debugDump(p, "photos-no-section", { heads: headInfo, headIndex });
       return { ok: true, groups: [] };
     }
     const entries = collectDomPhotoEntries(items, { dateStyle: "day" });
     const shapes = domPhotoShapesSummary(items);
     if (!entries.length) {
-      await debugDump(p, "photos-none", { shapes });
+      await debugDump(p, "photos-none", { shapes, heads: headInfo, headIndex });
       return { ok: true, groups: [] };
     }
     const groups = await downloadArchivePhotos(p, entries, { log: say });

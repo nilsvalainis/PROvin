@@ -6,12 +6,33 @@ export const REPORT_INTER_SUBSETS: ReadonlyArray<{ file: string; unicodeRange: s
   { file: "inter-cyrillic-ext.woff2", unicodeRange: "U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F" },
 ];
 
-/** `@font-face` bloki ar iegultiem fontiem (data URL), viens katrai apakškopai. */
-export function reportInterFontFaceCss(subsets: ReadonlyArray<{ base64: string; unicodeRange: string }>): string {
-  return subsets
+/**
+ * Svari, ko lieto atskaišu CSS (400/500/550/600/650/700/750/800 + 900 `bolder` gadījumam).
+ * Jāsakrīt ar `WEIGHTS` failā scripts/report-inter-static-fonts.py.
+ */
+export const REPORT_INTER_STATIC_WEIGHTS: ReadonlyArray<number> = [400, 500, 550, 600, 650, 700, 750, 800, 900];
+
+export type ReportInterFace = { file: string; unicodeRange: string; weight?: number };
+
+/**
+ * Statiskie Inter eksemplāri (02.12.2026): tie paši glifi no mainīgā fonta, nofiksēti katrā svarā.
+ * Mainīgo fontu Chromium PDF iegulst kā Type3 (100+ Type3 fontu vienā atskaitē) - printeri tos apstrādā ļoti lēni.
+ * Statiskos iegulst kā parastu TrueType, izskats tas pats.
+ */
+export const REPORT_INTER_STATIC_FACES: ReadonlyArray<ReportInterFace> = REPORT_INTER_SUBSETS.flatMap((s) =>
+  REPORT_INTER_STATIC_WEIGHTS.map((weight) => ({
+    file: `static/${s.file.replace(/\.woff2$/, "")}-${weight}.woff2`,
+    unicodeRange: s.unicodeRange,
+    weight,
+  })),
+);
+
+/** `@font-face` bloki ar iegultiem fontiem (data URL), viens katrai apakškopai (un svaram, ja dots). */
+export function reportInterFontFaceCss(faces: ReadonlyArray<{ base64: string; unicodeRange: string; weight?: number }>): string {
+  return faces
     .map(
       (s) =>
-        `@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,${s.base64}) format('woff2');unicode-range:${s.unicodeRange};}`,
+        `@font-face{font-family:'Inter';font-style:normal;font-weight:${s.weight ?? "100 900"};font-display:block;src:url(data:font/woff2;base64,${s.base64}) format('woff2');unicode-range:${s.unicodeRange};}`,
     )
     .join("\n");
 }

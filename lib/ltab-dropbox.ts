@@ -5,6 +5,7 @@ import {
   sanitizeDropboxName,
 } from "@/lib/iriss-autoparks-dropbox-path";
 import { normalizeVin } from "@/lib/order-field-validation";
+import { findOrderFolderByVin, withVinFolderLock } from "@/lib/order-dropbox-vin";
 import { dealerForecastMakeFromVin } from "@/lib/dealer-coverage-forecast";
 import { decodeVinLocal } from "@/lib/vin-scan/vin-decode";
 
@@ -36,29 +37,34 @@ export function ltabPdfFileName(plate: string): string {
   return `${sanitizeDropboxName(`LTAB - ${plate.trim().toUpperCase()}`, 80) || "LTAB"}.pdf`;
 }
 
-/** Atrod pasūtījuma mapi `/_PROv/` pēc VIN vai izveido jaunu ("Marka Modelis Gads VIN"). */
+/**
+ * Atrod pasūtījuma mapi pēc VIN visā `/_PROv` (sakne + AUDITI / BUSINESS / MINI / DILERA DATI, bez `_` arhīviem)
+ * vai izveido jaunu saknē ("Marka Modelis Gads VIN"). Nils 02.12: viens VIN = viena mape - ja jaunā kārtībā mape
+ * jau ir `BUSINESS/...`, LTAB / AutoDNA PDF iet tur, nevis otrā mapē saknē.
+ */
 export async function findOrCreateProvOrderFolder(
   client: DropboxClient,
   car: LtabOrderCar,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ folderPath: string; folderCreated: boolean }> {
   const root = provOrdersDropboxRoot(env);
-  const { entries } = await client.listAll(root, { recursive: false, maxPages: 20 });
-  const folders = entries.filter((e) => e.tag === "folder");
   const vin = normalizeVin(car.vin);
-  if (vin.length === 17) {
-    const hit = matchStockFolderByVin(
-      folders.map((f) => f.name),
-      vin,
-    );
-    if (hit.kind === "found") return { folderPath: folders[hit.index]!.pathDisplay || joinDropboxPath(root, hit.name), folderCreated: false };
-    if (hit.kind === "ambiguous") {
-      // Vairākas vienlīdz derīgas mapes (pilnā VIN priekšroku jau deva matchStockFolderByVin): pirmā pēc nosaukuma.
-      return { folderPath: joinDropboxPath(root, [...hit.names].sort()[0]!), folderCreated: false };
+  return withVinFolderLock(vin, async () => {
+    const byVin = await findOrderFolderByVin(client, vin, env);
+    if (byVin) return { folderPath: byVin.path, folderCreated: false };
+    if (vin.length === 17) {
+      // Vecās Nila mapes saknē ar VIN asti (pēdējās 6 zīmes) - tikai, ja trāpījums viennozīmīgs.
+      const { entries } = await client.listAll(root, { recursive: false, maxPages: 20 });
+      const folders = entries.filter((e) => e.tag === "folder");
+      const hit = matchStockFolderByVin(
+        folders.map((f) => f.name),
+        vin,
+      );
+      if (hit.kind === "found") return { folderPath: folders[hit.index]!.pathDisplay || joinDropboxPath(root, hit.name), folderCreated: false };
     }
-  }
-  const entry = await client.ensureFolder(joinDropboxPath(root, provOrderFolderName(car)));
-  return { folderPath: entry.pathDisplay || joinDropboxPath(root, provOrderFolderName(car)), folderCreated: true };
+    const entry = await client.ensureFolder(joinDropboxPath(root, provOrderFolderName(car)));
+    return { folderPath: entry.pathDisplay || joinDropboxPath(root, provOrderFolderName(car)), folderCreated: true };
+  });
 }
 
 /**

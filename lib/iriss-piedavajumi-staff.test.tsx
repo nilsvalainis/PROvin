@@ -26,7 +26,7 @@ import {
   sanitizeIrissPdPatchForStaff,
   type IrissPdViewer,
 } from "@/lib/iriss-piedavajumi-staff";
-import { emptyIrissPiedavajums, type IrissPiedavajums } from "@/lib/iriss-piedavajumi-types";
+import { emptyIrissPiedavajums, irissPdSourceChipLabel, type IrissPiedavajums } from "@/lib/iriss-piedavajumi-types";
 import type { IrissOfferRecord } from "@/lib/iriss-pasutijumi-types";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -361,5 +361,25 @@ describe("P4: WhatsApp klientam un redaktora lauki", () => {
     expect(html(base)).toMatch(/data-pd-draft="whatsapp"[^>]*disabled|disabled=""[^>]*data-pd-draft="whatsapp"/);
     const withPhone = html({ ...base, client: { name: "Jānis", phone: "+37129123456", email: "", orderId: "" } });
     expect(withPhone).not.toMatch(/data-pd-draft="whatsapp"[^>]*disabled|disabled=""[^>]*data-pd-draft="whatsapp"/);
+  });
+});
+
+describe("Piedāvājumu saraksts - kompakts (02.12)", () => {
+  it("avots un Auto1 dati vienā žetonā", () => {
+    expect(irissPdSourceChipLabel("auto1", true)).toBe("Auto1 ✓");
+    expect(irissPdSourceChipLabel("auto1", false)).toBe("Auto1");
+    expect(irissPdSourceChipLabel("mobilede", true)).toBe("mobile.de · Auto1 ✓");
+  });
+
+  it("tukši lauki bez «-», paskaidrojums tikai zem «i»", () => {
+    const row = { ...irissPdToListRow(rec()), vin: "", clientName: "", hasAuto1: true };
+    const html = renderHtml(<PiedavajumiList rows={[row]} nowMs={Date.parse(AT)} storeEnabled loadError="" />);
+    const text = renderText(<PiedavajumiList rows={[row]} nowMs={Date.parse(AT)} storeEnabled loadError="" />);
+    expect(text).toContain("Auto1 ✓");
+    expect(text).not.toContain("Auto1 dati ielasīti");
+    expect(html).not.toMatch(/class="pd-mono pd-el">-</);
+    expect(html).not.toMatch(/class="pd-el">-</);
+    expect(html).not.toContain('class="pd-foot"');
+    expect(html).toContain("data-admin-info-tip");
   });
 });

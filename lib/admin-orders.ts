@@ -1,4 +1,5 @@
 import "server-only";
+import { hasWithdrawalWaiverAck } from "@/lib/email/client-email-contact";
 import { checkoutSessionSiteLang } from "@/lib/checkout-session-site-lang";
 import { clientLangSignalsFromSession, type ClientLangStoredSignals } from "@/lib/client-lang-detect";
 
@@ -144,6 +145,8 @@ export type AdminOrderDetail = AdminOrderRow & {
   companyName?: string | null;
   companyReg?: string | null;
   companyAddress?: string | null;
+  /** Stripe `customer_details.address.country` (ISO-2) - OneAuto RU/BY ierobežojumam. */
+  billingCountry?: string | null;
   phone: string | null;
   /** Kā klients vēlas sazināties (no pasūtījuma formas / metadata). */
   contactMethod: string | null;
@@ -171,6 +174,8 @@ export type AdminOrderDetail = AdminOrderRow & {
   locale?: string | null;
   /** Stripe `metadata.promo` (piem. `bf2026` - Black Friday dīlera dati). */
   promo?: string | null;
+  /** Stripe `metadata.withdrawal_waiver_ack` = «true» - klients checkout piekrita tūlītējai izpildei (līguma rinda e-pastā). */
+  withdrawalWaiverAck?: boolean;
   /** Latvijas signāli klienta valodai (tikai valstu kodi un numurzīme; IP adrese netiek glabāta). */
   clientLangSignals?: ClientLangStoredSignals | null;
 };
@@ -462,6 +467,7 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
     companyName: order.companyName,
     companyReg: order.companyReg,
     companyAddress: order.companyAddress,
+    billingCountry: session.customer_details?.address?.country?.trim().toUpperCase() || null,
     contactMethod: order.contactMethod,
     phone,
     notes: order.notes,
@@ -471,6 +477,7 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
     customerDetailsPhone: session.customer_details?.phone ?? null,
     locale: checkoutSessionSiteLang(session),
     promo: session.metadata?.promo?.trim() || null,
+    withdrawalWaiverAck: hasWithdrawalWaiverAck(session.metadata),
     clientLangSignals: clientLangSignalsFromSession(session),
     ...(select
       ? {

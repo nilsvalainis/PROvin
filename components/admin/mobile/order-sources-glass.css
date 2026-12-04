@@ -45,6 +45,68 @@
     min-height: 54px;
     align-items: center;
   }
+  /* 02.12 (4): avoti - zemas rindas ar pilnu nosaukumu (agrāk ~75 px kartītes ar nogrieztu nosaukumu). */
+  .amx-src [data-admin-block] > .provin-card-head {
+    min-height: 44px;
+  }
+  .amx-src [data-admin-block] > .provin-card-head .mb-2 {
+    margin-bottom: 0 !important;
+  }
+  .amx-src [data-admin-block] > .provin-card-head .provin-source-title > span {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    line-height: 1.2;
+  }
+  /* Garš viena vārda nosaukums («Nīderlande», «Zviedrija») vairs nepārklājas ar statusu: statuss + ↗ pāriet nākamajā rindā (03.12). */
+  .amx-src [data-admin-block] > .provin-card-head .provin-source-title {
+    flex: 1 0 auto !important;
+    max-width: 100%;
+  }
+  .amx-src [data-admin-block] > .provin-card-head :has(> .provin-source-title) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .amx-src [data-admin-block] > .provin-card-head [data-source-status] > .amx-st {
+    height: 20px;
+    padding: 0 7px;
+    font-size: 11.5px;
+  }
+  /* Ielasītie augšā, tad rinda «Nav ielasīts · N», zem tās (atverot) neielasītie. */
+  .amx-src[data-empty-src] > :has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"]) {
+    order: -1;
+  }
+  .amx-src[data-empty-src] > .amx-src-empty-toggle {
+    order: 1;
+  }
+  .amx-src[data-empty-src] > :has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])) {
+    order: 2;
+  }
+  .amx-src[data-empty-src="closed"] > :has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])) {
+    display: none;
+  }
+  .amx-src-empty-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: -1px;
+    padding: 0 14px;
+    border: 0;
+    border-top: 1px solid var(--amx-hair);
+    background: transparent;
+    color: var(--amx-mut);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .amx-src-empty-toggle > svg {
+    flex: none;
+    transition: transform 0.15s ease;
+  }
+  .amx-src-empty-toggle[data-open] > svg {
+    transform: rotate(90deg);
+  }
   /* Nosaukums parastiem burtiem; 23.11 - visiem avotiem ikona + nosaukums + statuss (vienots izskats). */
   :is(.amx-src, .amx-meta) [data-admin-block] > .provin-card-head :is(.provin-source-title, h2) {
     text-transform: none !important;
@@ -86,6 +148,34 @@
   /* Ielasīts - nosaukums arī zaļš, lai ielasītie avoti uzreiz pamanāmi. */
   .amx-src [data-admin-block] > .provin-card-head:has([data-source-status="ok"]) :is(.provin-source-title, h2) {
     color: var(--amx-green) !important;
+  }
+
+  /* 03.12 (audits nr. 6, variants A): «Nav ielasīts» avoti telefonā - 2 kolonnu flīzes, ielasītie un atvērtie paliek pilnas rindas.
+     Flīzes ir tie paši bloki (pogas, saites un atvēršana nemainās); `dense` savieno atsevišķi stāvošas flīzes pa pāriem. Ikonu krāsu neaiztiek. */
+  .provin-pro-content:has(> .amx-src) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    column-gap: 10px;
+    row-gap: 0;
+  }
+  .provin-pro-content:has(> .amx-src) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) {
+    grid-column: auto;
+    margin-bottom: 12px !important;
+  }
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head {
+    min-height: 56px;
+  }
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head > [data-accordion-no-toggle="true"] {
+    display: none;
+  }
+  .provin-pro-content > .amx-src[id^="admin-order-block-"]:has([data-source-status="muted"]):not(:has([data-source-status="ok"], [data-source-status="warn"], [data-source-status="err"])):not(:has([aria-expanded="true"])) [data-admin-block] > .provin-card-head .provin-source-title > span {
+    font-size: 14px;
+    overflow-wrap: anywhere;
   }
 
   /* Statuss labajā pusē - čips ar punktu (ielasīts zaļš, daļēji oranžs, kļūda sarkans, nav ielasīts pelēks). */

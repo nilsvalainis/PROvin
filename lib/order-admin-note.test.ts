@@ -116,6 +116,9 @@ describe("piezīme nekad nenonāk klientam", () => {
       "lib/admin-dashboard-draft-index.ts",
       "lib/admin-order-draft-summaries.ts",
       "lib/serialize-admin-order-table.ts",
+      // 02.12: atsauksmju rinda (tikai admins) - sūdzības pazīme no admina piezīmes.
+      "lib/review-queue.ts",
+      "lib/review-queue-server.ts",
       "app/api/admin/order-draft/route.ts",
       "app/admin/(dashboard)/dashboard/page.tsx",
       "components/admin/AdminOrderDetailView.tsx",

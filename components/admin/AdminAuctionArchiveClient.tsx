@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AdminAuctionArchiveView, type AuctionArchiveCounts } from "@/components/admin/AdminAuctionArchiveView";
+import { AdminAuctionArchiveStatsRow, AdminAuctionArchiveView, type AuctionArchiveCounts } from "@/components/admin/AdminAuctionArchiveView";
+import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
+import { AdminMobileIcon } from "@/components/admin/mobile/AdminMobileIcon";
 import { normalizeThecarapiAdminRecords, type ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import type { VinObservation } from "@/lib/vin-memory";
 import type { AuctionSourceProgress, VinMemoryBrowseRow } from "@/lib/vin-memory-auction";
@@ -160,7 +162,26 @@ export function AdminAuctionArchiveClient({
   }
 
   return (
+    <div className="amx amx-pg amx-pg--arhivs w-full max-w-none">
+    <AdminDashboardHeaderWithMenu
+      mobileTitle="Izsoļu arhīvs"
+      mobileTrailing={
+        // Telefonā meklēšana - ikona galvenē (22.11 makets v2): aizved uz VIN meklēšanu lapā.
+        <a href="#izsolu-meklesana" aria-label="Meklēt VIN" className="am-press grid h-11 w-11 place-items-center rounded-full bg-[var(--fill-secondary)] text-[var(--label)]">
+          <AdminMobileIcon name="meklet" className="h-[18px] w-[18px]" />
+        </a>
+      }
+    >
+      {/* 03.12 (audits nr. 13): skaitītāji virsraksta rindā, nevis atsevišķā rindā zem tā. */}
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+        <h1 className="text-[1.35rem] font-semibold leading-tight tracking-tight text-[var(--color-apple-text)] sm:text-[1.5rem]">
+          Izsoļu portālu arhīvs
+        </h1>
+        <AdminAuctionArchiveStatsRow counts={data?.counts ?? null} />
+      </div>
+    </AdminDashboardHeaderWithMenu>
     <AdminAuctionArchiveView
+      statsInHeader
       counts={data?.counts ?? null}
       recent={data?.recent ?? data?.counts?.recent ?? []}
       progress={data?.progress ?? null}
@@ -194,5 +215,6 @@ export function AdminAuctionArchiveClient({
           : null
       }
     />
+    </div>
   );
 }

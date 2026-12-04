@@ -14,6 +14,8 @@
 import type { VinRegistryBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { collapseDkLeaseInsuranceRows } from "@/lib/vin-sources/dk-lease-timeline";
 import { translateStoredCarinfoEvent } from "@/lib/vin-sources/carinfo-parse";
+import { inferCarinfoMarketCountry, repairCarinfoBlockCountries } from "@/lib/vin-sources/carinfo-market";
+import { assignCarinfoRowCountries } from "@/lib/vin-sources/carinfo-row-country";
 import { tjekbilDerivedFromRaw } from "@/lib/vin-sources/tjekbil-map";
 
 export const REGISTRY_HOME_COUNTRY = {
@@ -170,7 +172,14 @@ export function reconcileRegistryBlockCountries(blocks: WorkspaceSourceBlocks): 
   for (const key of KEYS) {
     const b = out[key] as VinRegistryBlockState | undefined;
     if (!b) continue;
-    let next = fixFirstRegistrationCountry(b, REGISTRY_HOME_COUNTRY[key]);
+    // 03.12 (Saab YS3, DK→LV): car.info Dānijas tirgus lapas rindas agrāk saglabātas kā «Zviedrija».
+    let next = key === "carinfo" ? repairCarinfoBlockCountries(b) : b;
+    // 04.12 (WUAZZZF21MN901013, SE -> NL): car.info rindām valsts pēc ieraksta teksta vai tikai līdz izvešanai.
+    if (key === "carinfo") {
+      const market = inferCarinfoMarketCountry(next.rawUnprocessedData ?? "") || REGISTRY_HOME_COUNTRY.carinfo;
+      next = assignCarinfoRowCountries(next, market);
+    }
+    next = fixFirstRegistrationCountry(next, REGISTRY_HOME_COUNTRY[key]);
     if (key === "tjekbil") next = refreshTjekbilDerived(next);
     set(key, next);
   }

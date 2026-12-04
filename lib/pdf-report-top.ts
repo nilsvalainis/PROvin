@@ -12,6 +12,7 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import type { CcVinBlockState } from "@/lib/cc-vin-report";
 import { CC_VIN_PDF_SOURCE_LABEL, ccVinSaleRowHasData } from "@/lib/cc-vin-report";
+import { manualCoverPdfKind } from "@/lib/listing-cover-photo";
 import { PDF_DEALER_LOGO_DATA_URI } from "@/lib/pdf-source-brand-logo-data";
 import { pdfDealerBrandFileKey, pdfDealerBrandFileKeyFromVin } from "@/lib/pdf-source-brand-logos";
 import { PDF_SOURCE_LOGO_SVG, type PdfSourceLogoKey } from "@/lib/pdf-source-logo-svgs";
@@ -39,7 +40,6 @@ const TXT = {
   odometer: { lv: "Pēdējais odometra rādījums", en: "Latest odometer reading", ru: "Последние показания одометра", de: "Letzter Kilometerstand" },
   age: { lv: "Vecums", en: "Age", ru: "Возраст", de: "Alter" },
   firstReg: { lv: "Pirmā reģistrācija", en: "First registration", ru: "Первая регистрация", de: "Erstzulassung" },
-  firstRegCountryUnknown: { lv: "Valsts nav zināma", en: "Country unknown", ru: "Страна неизвестна", de: "Land unbekannt" },
   keyInfo: { lv: "Galvenā informācija", en: "Key information", ru: "Основная информация", de: "Wichtigste Informationen" },
   incidents: { lv: "Bojājumi", en: "Damage", ru: "Повреждения", de: "Schäden" },
   mileage: { lv: "Odometrs", en: "Odometer", ru: "Одометр", de: "Kilometerstand" },
@@ -522,13 +522,13 @@ function listingPortal(listingUrl: string | null | undefined): string {
 }
 
 /**
- * Foto prioritāte (Nils 24.11): 1) jaunākās izsoles pirmā bilde (TheCarApi / izsoļu arhīvs);
+ * Foto prioritāte (Nils 24.11): 0) ar «Titulbilde» pogu izvēlētā (Nils 02.12); 1) jaunākās izsoles pirmā bilde (TheCarApi / izsoļu arhīvs);
  * 2) sludinājuma analīzes foto; 3) sludinājuma vēstures titulbilde; citādi nav.
  */
 export function resolvePdfTopPhoto(args: {
   ccVinBlock?: CcVinBlockState | null;
   ccVinPhotoDataUrls?: Map<string, string>;
-  listingAnalysis?: { coverPhoto?: { id: string } | null; photos?: { id: string }[] | null } | null;
+  listingAnalysis?: { coverPhoto?: { id: string; from?: string; manual?: boolean } | null; photos?: { id: string }[] | null } | null;
   listingAnalysisPhotoDataUrls?: Map<string, string>;
   tirgusForm?: { photoGroups?: PhotoGroupLike[] | null } | null;
   sourceBlockPhotoDataUrls?: Map<string, string>;
@@ -538,6 +538,13 @@ export function resolvePdfTopPhoto(args: {
     const src = id ? (m?.get(id) ?? "") : "";
     return src.startsWith("data:image/") ? src : "";
   };
+
+  // 0) Nila ar «Titulbilde» pogu izvēlētā bilde (Nils 02.12) - vienmēr pirmā.
+  const manualCover = args.listingAnalysis?.coverPhoto;
+  if (manualCover?.manual) {
+    const src = img(args.listingAnalysisPhotoDataUrls, manualCover.id?.trim());
+    if (src) return { src, kind: manualCoverPdfKind(manualCover.from), where: "", date: "", listingCoverId: manualCover.id.trim() };
+  }
 
   const cc = args.ccVinBlock;
   if (cc) {
@@ -626,7 +633,7 @@ export type PdfTopCard = {
 };
 
 const DEFAULT_TILE_LABEL: Record<string, string> = {
-  incidents: "Negadījumi un bojājumi",
+  incidents: "Bojājumu vēsture",
   mileage: "Nobraukums",
   owners: "Īpašnieku skaits",
   service: "Servisa vēsture",
@@ -682,7 +689,7 @@ export function buildPdfTopKeyCards(args: {
       const note =
         mil.tone === "warn"
           ? [mil.noteLead, mil.note].filter((x) => x?.trim()).join(" · ")
-          : [readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · ");
+          : [mil.tone === "alert" ? "" : readings, ...(mil.noteSegments ?? [])].filter((x) => x.trim()).join(" · ");
       out.push({ id: "mileage", label: label(mil, "mileage"), value, note, tone: mil.tone === "ok" ? "plain" : "risk" });
     }
   }
@@ -807,8 +814,14 @@ export function pdfTopSvgAspect(uri: string): number {
   return vb && Number(vb[1]) > 0 && Number(vb[2]) > 0 ? Number(vb[1]) / Number(vb[2]) : 1;
 }
 
-function cardsHtml(cards: PdfTopCard[], lang: Lang): string {
-  if (cards.length === 0) return "";
+function cardsHtml(rawCards: PdfTopCard[], lang: Lang): string {
+  if (rawCards.length === 0) return "";
+  // 04.12 (Nils): «Atļauja beigusies 18.01.2026» - garā vērtība samazināja fontu VISĀM kartītēm (kopīgs izmērs).
+  // Datums vērtības beigās pāriet uz pelēko rindu, vērtība paliek īsa.
+  const cards = rawCards.map((c) => {
+    const m = c.value && c.value.length > 18 ? /^(.+?)\s+(\d{2}\.\d{2}\.\d{4})$/.exec(c.value) : null;
+    return m ? { ...c, value: m[1]!, note: [m[2]!, c.note].filter(Boolean).join(" · ") } : c;
+  });
   const { cols, cells } = pdfSymmetricGridPlacement(cards.length);
   const cardW = (CONTENT_W - CARD_GAP * (cols - 1)) / cols;
   const inner = cardW - CARD_PAD_X * 2 - 2;
@@ -987,12 +1000,12 @@ export const PDF_TOP6_CSS = `
 .pdf-top6__hero--nophoto{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;}
 .pdf-top6__hero--nophoto .pdf-top6__odo{margin-top:0;}
 .pdf-top6__id,.pdf-top6__photo{min-width:0;}
-.pdf-top6__ph{position:relative;overflow:hidden;background:var(--t6-soft);height:272px;}
-.pdf-top6__ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.06);transform-origin:50% 100%;}
+.pdf-top6__ph{position:relative;overflow:hidden;background:var(--t6-soft);max-height:272px;}
+.pdf-top6__ph img{display:block;width:100%;height:auto;max-height:272px;object-fit:contain;object-position:50% 50%;}
 .pdf-top6__cap{margin-top:7px!important;font-size:8px;color:var(--t6-mute);letter-spacing:.02em;}
 .pdf-top6__model{margin-top:6px!important;font-weight:800;letter-spacing:-0.035em;line-height:1.02;color:var(--t6-ink);max-width:100%;overflow-wrap:anywhere;}
 .pdf-top6__vin{margin-top:10px!important;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--t6-ink);white-space:nowrap;}
-.pdf-top6__vin b{font-weight:800;letter-spacing:-0.01em;color:var(--t6-blue);margin-right:8px;}
+.pdf-top6__vin b{font-weight:800;letter-spacing:-0.01em;color:var(--t6-ink2);margin-right:8px;}
 .pdf-top6__spec{margin-top:10px!important;color:var(--t6-mute);letter-spacing:.02em;white-space:nowrap;}
 .pdf-top6__odo{margin-top:30px;}
 .pdf-top6__big{margin-top:6px!important;font-weight:800;letter-spacing:-0.035em;line-height:1;color:var(--t6-ink);white-space:nowrap;}
@@ -1007,7 +1020,9 @@ export const PDF_TOP6_CSS = `
 .pdf-top6-card{border:1px solid #D2D2D7;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.07);padding:13px 14px 12px;background:#fff;min-width:0;min-height:82px;display:flex;flex-direction:column;}
 .pdf-top6-card__v{margin-top:7px!important;font-weight:700;letter-spacing:-0.015em;line-height:1.15;color:var(--t6-ink);white-space:nowrap;}
 .pdf-top6-card__sub{margin-top:auto!important;padding-top:6px;font-size:8.5px;color:var(--t6-mute);line-height:1.35;}
-.pdf-top6 .s-alert{color:var(--t6-risk)!important;font-weight:800!important;}
+/* 03.12 (Nils): bez krāsainiem burtiem - risks ar sarkanu punktu, teksts melns. */
+.pdf-top6 .s-alert{color:var(--t6-ink)!important;font-weight:800!important;}
+.pdf-top6 .s-alert::before{content:"";display:inline-block;width:7px;height:7px;border-radius:999px;background:var(--t6-risk);margin-right:6px;vertical-align:.15em;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .pdf-top6 .s-none{color:var(--t6-mute)!important;}
 .pdf-top6__src{margin-top:30px;}
 .pdf-top6__shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:16px;row-gap:4px;margin-bottom:8px;}

@@ -94,6 +94,41 @@ export function applyCsddPaidReportToForm(current: CsddFormFields, fields: CsddF
 /** Cik ilgi un cik bieži admin gaida apmaksāto izziņu. */
 export const PAID_POLL_INTERVAL_MS = 20_000;
 export const PAID_POLL_TOTAL_MS = 10 * 60_000;
+/** Pēc "Sūtīt automātiski" komandas: ja izziņa tik ilgi nav atnākusi, SMS iespējams netika nosūtīta. */
+export const PAID_AUTO_NO_REPORT_MS = 10 * 60_000;
+/** Pēc komandas lapa un serveris gaida izziņu tik ilgi (ja SMS nosūtīta vēlāk ar roku, izziņa tāpat ielasās). */
+export const PAID_AUTO_WAIT_TOTAL_MS = 30 * 60_000;
+
+type PaidPendingTimes = { since: string; autoSentAt?: string };
+
+/** Atskaites punkts gaidīšanai: komandas laiks (ja bija), citādi saites laiks. */
+function paidWaitFrom(p: PaidPendingTimes): number {
+  const since = Date.parse(p.since) || 0;
+  const sent = p.autoSentAt ? Date.parse(p.autoSentAt) || 0 : 0;
+  return Math.max(since, sent);
+}
+
+/** Vai lapa vairs neprasa izziņu: bez komandas 10 min no saites; pēc komandas 30 min no komandas. */
+export function paidPendingExpired(p: PaidPendingTimes, now: number): boolean {
+  const total = p.autoSentAt ? PAID_AUTO_WAIT_TOTAL_MS : PAID_POLL_TOTAL_MS;
+  return now - paidWaitFrom(p) > total;
+}
+
+/** Cik ms vēl gaidīt (rādītājam). */
+export function paidPendingRemainingMs(p: PaidPendingTimes, now: number): number {
+  const total = p.autoSentAt ? PAID_AUTO_WAIT_TOTAL_MS : PAID_POLL_TOTAL_MS;
+  return Math.max(0, total - (now - paidWaitFrom(p)));
+}
+
+/** Komanda uz telefonu aizgāja, bet 10 min izziņas nav - jāparāda «Sūtīt vēlreiz». */
+export function paidAutoCommandStale(p: PaidPendingTimes & { autoSent?: boolean }, now: number): boolean {
+  return Boolean(p.autoSent && p.autoSentAt && now - paidWaitFrom(p) > PAID_AUTO_NO_REPORT_MS);
+}
+
+/** Atkārtotai komandai jauns id (tas pats id = dublikāts). */
+export function paidAutoResendId(plate: string, since: string, resends: number): string {
+  return resends > 0 ? `${plate}-${since}-r${resends}` : `${plate}-${since}`;
+}
 
 /** "Sūtīt automātiski": viens pieprasījums = viena SMS (Nila iPhone Īsceļš). */
 export type EcsddAutoSmsRecord = {

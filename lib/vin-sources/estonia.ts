@@ -53,9 +53,13 @@ async function fetchMntBrowser(vin: string, regMark = ""): Promise<VinSourceFetc
   }
 }
 
-export async function fetchMnt(vin: string, regMark = ""): Promise<VinSourceFetchResult> {
+export async function fetchMnt(
+  vin: string,
+  regMark = "",
+  opts: { noCache?: boolean } = {},
+): Promise<VinSourceFetchResult> {
   if (isMntRelayConfigured()) {
-    const relay = await fetchMntRelay(vin, regMark);
+    const relay = await fetchMntRelay(vin, regMark, { noCache: opts.noCache === true });
     if (relay.kind === "result") return relay.result;
     if (isVinSourcesBrowserAllowed()) {
       const browser = await fetchMntBrowser(vin, regMark);

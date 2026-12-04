@@ -182,6 +182,9 @@ function laterPointsStayBelow(
   return !recovered;
 }
 
+/** Sludinājuma rādījums zem šīs daļas no fiksētā (un sērija atgūstas) - ievades kļūda, nevis „sludinājumā mazāk”. */
+export const LISTING_OUTLIER_MAX_RATIO = 0.5;
+
 export function classifyOdometerAnomalies(rows: UnifiedMileageRow[]): ClassifiedOdometerAnomaly[] {
   // 24.11 audits: 999 999 / 0 km un nederīgi datumi («01.00.2018») nav rādījumi.
   const sorted = sortMileageChronological(
@@ -213,6 +216,32 @@ export function classifyOdometerAnomalies(rows: UnifiedMileageRow[]): Classified
     const km = parseOdometerKm(r.odometer);
     if (!ref || km == null) continue;
     seen.add(r.sourceOrder);
+    // 03.12 (PDF v4): izolēts, acīmredzami neiespējams sludinājuma izlēcējs (< pusei no fiksētā, un vēlāk fiksētie
+    // rādījumi turpinās no atskaites līmeņa, piem. 349 619 -> sludinājums 2 845 -> 370 629) ir ievades kļūda, nevis
+    // „sludinājumā mazāk”. Ticams pārdevēja samazinājums (90 000 pret 103 880, Nils 24.11) paliek `listing_below`.
+    const recovered = km < ref.km * LISTING_OUTLIER_MAX_RATIO && sorted.some((o) => {
+      if (o.sortableTime <= r.sortableTime || isListingMileageSource(o)) return false;
+      if (analysis.staleDocumentSourceOrders.has(o.sourceOrder)) return false;
+      const okm = parseOdometerKm(o.odometer);
+      return okm != null && okm >= ref.km - UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM;
+    });
+    if (recovered) {
+      out.push({
+        key: odometerAnomalyStableKey("typo_outlier", r, km),
+        legacyKey: odometerAnomalyKey(r),
+        sourceOrder: r.sourceOrder,
+        class: "typo_outlier",
+        labelLv: ODOMETER_ANOMALY_LABEL_LV.typo_outlier,
+        fromDate: ref.date,
+        toDate: r.date,
+        fromKm: ref.km,
+        toKm: km,
+        dropKm: ref.km - km,
+        fromSource: ref.sourceLabel,
+        toSource: r.sourceLabel,
+      });
+      continue;
+    }
     out.push({
       key: odometerAnomalyStableKey("listing_below", r, km),
       legacyKey: odometerAnomalyKey(r),

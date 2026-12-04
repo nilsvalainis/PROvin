@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
-import { AdminListingPeekConversionCard } from "@/components/admin/AdminListingPeekConversionCard";
 import { AdminListingPeekMobileFilters } from "@/components/admin/AdminListingPeekMobileFilters";
 import { AdminListingPeekSla } from "@/components/admin/AdminListingPeekSla";
 import { formatAdminMobilePhone } from "@/lib/admin-mobile-ds";
@@ -40,11 +38,6 @@ async function loadVinSeenCounts(entries: ListingPeekEntry[]): Promise<Map<strin
     for (const k of keys) counts.set(k, (counts.get(k) ?? 0) + 1);
   }
   return counts;
-}
-
-async function ListingPeekConversionPanel() {
-  const stats = await loadListingPeekConversionStats();
-  return <AdminListingPeekConversionCard stats={stats} variant="compact" />;
 }
 
 function inTab(e: ListingPeekEntry, tab: TabId): boolean {
@@ -101,16 +94,21 @@ export default async function AdminListingPeeksPage({
     <div className="amx amx-pg amx-pg--atrie w-full max-w-none pb-[var(--admin-tabbar-h,5.5rem)] md:pb-0">
       <AdminDashboardHeaderWithMenu mobileTitle="Ātrie vērtējumi" mobileSubtitle={convLine}>
         <p className="hidden text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--color-provin-muted)] md:block">Lead</p>
-        <h1 className="mt-1 text-[1.35rem] font-semibold leading-tight tracking-tight text-[var(--color-apple-text)] sm:text-[1.5rem]">
-          Ātrie vērtējumi
-        </h1>
+        {/* 02.12 (9): konversija vienā rindā pie virsraksta (kā telefonā), nevis liela kartīte. */}
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="text-[1.35rem] font-semibold leading-tight tracking-tight text-[var(--color-apple-text)] sm:text-[1.5rem]">
+            Ātrie vērtējumi
+          </h1>
+          {convLine ? (
+            <p className="hidden text-[13px] tabular-nums text-[var(--color-provin-muted)] md:block" data-admin-peek-conversion>
+              {convLine} ·{" "}
+              <Link href="/admin/statistika" className="font-medium text-[var(--color-provin-accent)] hover:underline">
+                Pilna statistika
+              </Link>
+            </p>
+          ) : null}
+        </div>
       </AdminDashboardHeaderWithMenu>
-
-      <div className="mt-6 max-md:hidden">
-        <Suspense fallback={<div className="h-[8.5rem] rounded-2xl border border-slate-200/80 bg-white" />}>
-          <ListingPeekConversionPanel />
-        </Suspense>
-      </div>
 
       <AdminListingPeekMobileFilters tab={tab} q={q} counts={counts} />
 

@@ -11,6 +11,8 @@ import { aiAdminModelTierLabel, type AiAdminModelTier } from "@/lib/ai-admin-mod
 
 type Props = {
   label: string;
+  /** Īss uzraksts ieteicamajai pogai (piem. «AI»); pilnais `label` paliek kā title/tooltip. Lieto, lai AI pogu grupa ietilptu vienā rindā. */
+  shortLabel?: string;
   disabled?: boolean;
   busy?: boolean;
   demoOnly?: boolean;
@@ -48,6 +50,7 @@ function confirmTierLabel(tier: AiAdminModelTier): string {
 
 export function AdminAiGenerateWithPrefill({
   label,
+  shortLabel,
   disabled,
   busy,
   demoOnly,
@@ -116,16 +119,18 @@ export function AdminAiGenerateWithPrefill({
         {tiers.map((tier) => (
           <AdminAiGenerateButton
             key={tier}
-            label={tier === recommendedTier ? label : SHORT_LABEL[tier]}
+            label={tier === recommendedTier ? (shortLabel ?? label) : SHORT_LABEL[tier]}
             variant={tier}
-            badge={tier === recommendedTier}
+            badge={tier === recommendedTier && !shortLabel}
             disabled={disabled}
             busy={busy}
             demoOnly={demoOnly}
             title={
               title ??
               (tier === recommendedTier
-                ? `${aiAdminModelTierLabel(tier)}: ieteicams šim laukam`
+                ? shortLabel
+                  ? `${label} (${aiAdminModelTierLabel(tier)}, ieteicams šim laukam)`
+                  : `${aiAdminModelTierLabel(tier)}: ieteicams šim laukam`
                 : undefined)
             }
             onClick={() => openDialog(tier)}

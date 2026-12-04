@@ -108,7 +108,16 @@ describe("AdminThecarapiRecords", () => {
     const text = renderText(<AdminThecarapiRecords vin={VIN} records={[old]} />);
     expect(text).toContain("AUTO1 GmbH");
     expect(text.toLowerCase()).toContain("keep");
-    expect(renderHtml(<AdminThecarapiRecords vin={VIN} records={[old]} />)).toContain('text-red-700">nav datu');
+    const html = renderHtml(<AdminThecarapiRecords vin={VIN} records={[old]} />);
+    expect(html).toMatch(/data-admin-status="alert"[^>]*>.*?nav datu/);
+    expect(html).not.toMatch(/text-(red|green|amber|emerald)-\d00/);
+  });
+
+  it("statusi vienotā stilā: neitrāls teksts + punkts, bez krāsainiem burtiem un pilnām šūnām", () => {
+    const html = renderHtml(<AdminThecarapiRecords vin={VIN} records={[auto1()]} />);
+    expect(html).not.toMatch(/text-(red|green|amber|emerald|rose)-\d00/);
+    expect(html).toContain('data-admin-status="ok"');
+    expect(html).toMatch(/<td class="[^"]*"><span[^>]*data-admin-status="ok"[^>]*>.*?OK<\/span>/);
   });
 
   it("lakas tonis kā PDF", () => {

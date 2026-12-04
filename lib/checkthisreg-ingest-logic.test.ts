@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
 import {
   applyCtrToAutoRecords,
+  mergeCtrSpec,
   ctrChipLabel,
   decideCtrResult,
   matchCtrOrder,
@@ -185,5 +186,19 @@ describe("ctrPendingDue", () => {
     expect(ctrPendingDue({}, NOW)).toBe(true);
     expect(ctrPendingDue({ triedAt: new Date(NOW - 10 * 60_000).toISOString() }, NOW)).toBe(false);
     expect(ctrPendingDue({ triedAt: new Date(NOW - 61 * 60_000).toISOString() }, NOW)).toBe(true);
+  });
+});
+
+describe("mergeCtrSpec", () => {
+  it("aizpilda tikai tukšos specifikācijas laukus, esošā komplektācija paliek", () => {
+    const first = mergeCtrSpec(undefined, { engineCode: "N47", power: "130 kW", bogus: "x" }, [{ code: "0205", description: "Auto" }]);
+    expect(first?.vehicleInfo.engineCode).toBe("N47");
+    expect(first?.vehicleInfo.model).toBe("");
+    expect(first?.equipment).toHaveLength(1);
+    expect((first?.vehicleInfo as Record<string, string>).bogus).toBeUndefined();
+    const second = mergeCtrSpec({ ...first!, vehicleInfo: { ...first!.vehicleInfo, power: "135 kW" } }, { power: "130 kW", body: "TOU" }, []);
+    expect(second?.vehicleInfo.power).toBe("135 kW");
+    expect(second?.vehicleInfo.body).toBe("TOU");
+    expect(mergeCtrSpec(undefined, {}, [])).toBeNull();
   });
 });

@@ -31,6 +31,12 @@ import {
 import { parseOptionalCheckoutEmail, stripeCheckoutEmailFields } from "@/lib/test-pricing-checkout-email";
 import { routing } from "@/i18n/routing";
 import { applyBlackFridayToCheckout, blackFridayEnabledFromEnv } from "@/lib/promo/black-friday-checkout";
+import { dealerDataUnavailableForVin, dealerUnavailableClientText } from "@/lib/dealer-data-availability";
+import {
+  dealerConsentRequiredText,
+  dealerConsentStripeMetadata,
+  isDealerConsentGiven,
+} from "@/lib/dealer-data-consent";
 
 export const runtime = "nodejs";
 
@@ -66,6 +72,7 @@ export async function POST(req: Request) {
     vin?: unknown;
     customerEmail?: unknown;
     withdrawalConsent?: unknown;
+    dealerConsent?: unknown;
     sourcePage?: unknown;
     companyName?: unknown;
     companyReg?: unknown;
@@ -125,6 +132,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: first, errors: Object.values(errors) }, { status: 400 });
     }
   }
+  /** Nils 02.12: markas bez dīlera datiem (Volvo) - dīlera produktu nepārdod (numurzīmi nebloķē). */
+  if (plan.id === "dealer") {
+    const unavailable = dealerDataUnavailableForVin(vin);
+    if (unavailable) {
+      return NextResponse.json(
+        { error: dealerUnavailableClientText(unavailable.make, locale), code: "dealer_unavailable_make" },
+        { status: 409 },
+      );
+    }
+    /** Nils 02.12 («A»): bez klienta piekrišanas (ķeksis kartītē) dīlera datus nepārdod. */
+    if (!isDealerConsentGiven(raw.dealerConsent)) {
+      return NextResponse.json(
+        { error: dealerConsentRequiredText(locale), code: "dealer_consent_required" },
+        { status: 400 },
+      );
+    }
+  }
+  /** Pierādījums strīdam: piekrišanas versija + laiks Stripe sesijas metadata. */
+  const dealerConsentMeta = plan.id === "dealer" ? dealerConsentStripeMetadata() : {};
 
   const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim()
     ? getPublicSiteOrigin()
@@ -208,6 +234,7 @@ export async function POST(req: Request) {
         authorization_ack: "true",
         inline_checkout: "true",
         ...bf.metadata,
+        ...dealerConsentMeta,
         ...checkoutIpCountryMetadata(req.headers),
       },
     ),

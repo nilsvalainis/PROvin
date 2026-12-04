@@ -13,6 +13,8 @@
  * tie paliek nemainīgi visās valodās.
  */
 
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+
 export type ClientReportLang = "lv" | "en" | "ru" | "de";
 
 export const CLIENT_REPORT_LANGS: ClientReportLang[] = ["lv", "en", "ru", "de"];
@@ -46,11 +48,47 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   Kopsavilkums: { en: "Summary", ru: "Заключение" },
 
   // Nobraukuma un negadījumu bloki
+  // 03.12 (maketa v4 A): nobraukuma brīdinājums, skaitļi, tabula; negadījuma summa
+  "(sludinājums)": { en: "(listing)", ru: "(объявление)" },
+  "Sludinājumā mazāks nobraukums": { en: "Lower mileage in the listing", ru: "Меньший пробег в объявлении" },
+  "Ieraksts atspoguļo dokumenta grāmatošanas brīdi vai datu ievades kļūdu, radot mākslīgu nobraukuma kritumu. Tas nav nobraukuma viltojums, tāpēc grafikā netiek attēlots.":
+    { en: "The record reflects the document booking date or a data entry error, creating an artificial mileage drop. It is not odometer tampering, so it is not shown on the chart.", ru: "Запись отражает момент оформления документа или ошибку ввода данных, из-за чего возникает искусственное падение пробега. Это не скручивание пробега, поэтому на графике не показано." },
+  "Sludinājumā pārdevēja norādītais nobraukums ir mazāks par iepriekš fiksēto. Sludinājums nav oficiāls nobraukuma fiksējums, tāpēc grafikā netiek attēlots. Klātienē pārbaudiet faktisko odometra rādījumu.":
+    { en: "The mileage stated by the seller in the listing is lower than previously recorded. A listing is not an official mileage record, so it is not shown on the chart. Check the actual odometer reading in person.", ru: "Пробег, указанный продавцом в объявлении, меньше ранее зафиксированного. Объявление не является официальной фиксацией пробега, поэтому на графике не показано. Проверьте фактические показания одометра на месте." },
+  "Daļa rādījumu avotā bija norādīti jūdzēs. Tie pārrēķināti uz kilometriem (1 jūdze = 1,609 km), tāpēc tabulā un grafikā viss ir kilometros.":
+    { en: "Some readings were given in miles in the source. They have been converted to kilometres (1 mile = 1.609 km), so the table and chart show kilometres only.", ru: "Часть показаний в источнике была указана в милях. Они пересчитаны в километры (1 миля = 1,609 км), поэтому в таблице и на графике всё в километрах." },
+  "* Datums aptuvens - CSDD rādījums bez datuma, pielīdzināts sludinājuma pirmās publicēšanas mēnesim. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
+    { en: "* Approximate date - CSDD reading without a date, matched to the month the listing was first published. This point is not shown on the chart and is not used to detect drops.", ru: "* Дата приблизительная - показание CSDD без даты, приравнено к месяцу первой публикации объявления. На графике эта точка не показана и при расчёте падений не используется." },
+  "* CSDD rādījums bez datuma, datums nav zināms. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
+    { en: "* CSDD reading without a date, the date is unknown. This point is not shown on the chart and is not used to detect drops.", ru: "* Показание CSDD без даты, дата неизвестна. На графике эта точка не показана и при расчёте падений не используется." },
+  "Nobraukuma kritums - iespējama odometra korekcija": { en: "Mileage drop - possible odometer rollback", ru: "Падение пробега - возможная корректировка одометра" },
+  "Klātienē pārbaudiet odometru un servisa dokumentus.": { en: "Check the odometer and service documents in person.", ru: "Проверьте одометр и сервисные документы на месте." },
+  // 03.12 (maketa A): krituma bloks - liels skaitlis, rādījumu kartītes, provizoriskā korekcija
+  "Nobraukuma kritums": { en: "Mileage drop", ru: "Падение пробега" },
+  "Nobraukuma kritumi": { en: "Mileage drops", ru: "Падения пробега" },
+  "iespējama odometra korekcija": { en: "possible odometer rollback", ru: "возможная корректировка одометра" },
+  Provizoriski: { en: "Provisionally", ru: "Предварительно" },
+  provizoriski: { en: "provisionally", ru: "предварительно" },
+  "aptuveni, pēc iepriekšējās intensitātes": { en: "approximate, based on previous usage", ru: "приблизительно, по прежней интенсивности" },
+  "(aptuveni)": { en: "(approximate)", ru: "(приблизительно)" },
+  "km/mēn.": { en: "km/month", ru: "km/мес." },
+  "Pirmais rādījums": { en: "First reading", ru: "Первое показание" },
+  "Pēdējais rādījums": { en: "Latest reading", ru: "Последнее показание" },
+  "Vidēji gadā": { en: "Average per year", ru: "В среднем за год" },
+  "pēc ticamajiem rādījumiem": { en: "based on reliable readings", ru: "по достоверным показаниям" },
+  "Rādījumi": { en: "Readings", ru: "Показания" },
+  "Starpība": { en: "Change", ru: "Разница" },
+  "ievades kļūda": { en: "entry error", ru: "ошибка ввода" },
+  "nobraukuma kritums": { en: "mileage drop", ru: "падение пробега" },
+  "nav iekļauts grafikā": { en: "not shown on the chart", ru: "не показано на графике" },
+  "Starpība - pret iepriekšējo ticamo rādījumu.": { en: "Change - compared with the previous reliable reading.", ru: "Разница - по сравнению с предыдущим достоверным показанием." },
+  "Pārsvītrots - acīmredzama ievades kļūda, grafikā netiek ņemta vērā.": { en: "Struck through - an obvious entry error, not used in the chart.", ru: "Зачёркнуто - очевидная ошибка ввода, на графике не учитывается." },
+  "Bojājuma summa": { en: "Damage amount", ru: "Сумма ущерба" },
   "NOBRAUKUMA VĒSTURE": { en: "ODOMETER HISTORY", ru: "ИСТОРИЯ ПРОБЕГА" },
   "NOBRAUKUMA VĒSTURES KOMENTĀRS": { en: "ODOMETER HISTORY NOTES", ru: "КОММЕНТАРИЙ К ИСТОРИИ ПРОБЕГА" },
-  "NEGADĪJUMU VĒSTURES KOPSAVILKUMS": {
-    en: "ACCIDENT HISTORY SUMMARY",
-    ru: "СВОДКА ПО ИСТОРИИ ДТП",
+  "BOJĀJUMU VĒSTURES KOPSAVILKUMS": {
+    en: "DAMAGE HISTORY SUMMARY",
+    ru: "СВОДКА ПО ИСТОРИИ ПОВРЕЖДЕНИЙ",
   },
   Negadījums: { en: "Accident", ru: "ДТП" },
   "Bojājumu ieraksts": { en: "Damage record", ru: "Запись о повреждении" },
@@ -80,6 +118,7 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   "NĪDERLANDES REĢISTRI": { en: "DUTCH REGISTERS", ru: "РЕЕСТРЫ НИДЕРЛАНДОВ" },
   "ZVIEDRIJAS REĢISTRI": { en: "SWEDISH REGISTERS", ru: "РЕЕСТРЫ ШВЕЦИИ" },
   "Igaunijas reģistrs": { en: "Estonian vehicle register", ru: "Реестр транспортных средств Эстонии" },
+  "Dati nav pieejami": { en: "No data available", ru: "Данные недоступны" },
   "Igaunijas OCTA": { en: "Estonian MTPL insurance", ru: "ОСАГО Эстонии" },
   "CITI AVOTI": { en: "OTHER SOURCES", ru: "ДРУГИЕ ИСТОЧНИКИ" },
   "Servisa vēsture": { en: "Service history", ru: "Сервисная история" },
@@ -137,6 +176,21 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   "Īpašnieku skaits Latvijā:": { en: "Owners in Latvia:", ru: "Владельцев в Латвии:" },
   "Tehnisko apskašu vēsture": { en: "Inspection history", ru: "История техосмотров" },
   "Iepriekšējās apskates dati": { en: "Previous inspection results", ru: "Результаты предыдущего техосмотра" },
+  // Atkārtotā pārbaude virs iepriekšējās apskates (csdd-inspection-history-html).
+  "Iepriekšējā apskate - defekti novērsti atkārtotajā pārbaudē": {
+    en: "Previous inspection - defects fixed at the re-inspection",
+    ru: "Предыдущий техосмотр - дефекты устранены при повторной проверке",
+  },
+  "Iepriekšējā apskate - atkārtotā pārbaude izieta ar pieļaujamiem defektiem": {
+    en: "Previous inspection - re-inspection passed with minor defects",
+    ru: "Предыдущий техосмотр - повторная проверка пройдена с допустимыми дефектами",
+  },
+  "Iepriekšējā apskate": { en: "Previous inspection", ru: "Предыдущий техосмотр" },
+  Izieta: { en: "Passed", ru: "Пройден" },
+  "CSDD reģistrēts vēlāks ieraksts - apskates rezultāts avotā nav norādīts.": {
+    en: "A later CSDD record is registered - the inspection result is not stated in the source.",
+    ru: "В CSDD зарегистрирована более поздняя запись - результат техосмотра в источнике не указан.",
+  },
 
   // Tirgus lauki
   "Auto pārdošanā (dienas):": { en: "Days on sale:", ru: "Дней в продаже:" },
@@ -157,8 +211,8 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   // Kopsavilkuma plāksnītes, laikposms, sludinājums, kājene
   "ATSKAITES KOPSAVILKUMS": { en: "REPORT SUMMARY", ru: "КРАТКАЯ СВОДКА" },
   "Vēstures kopsavilkums": { en: "History overview", ru: "Обзор истории" },
-  "NEGADĪJUMU VĒSTURE": { en: "ACCIDENT HISTORY", ru: "ИСТОРИЯ ДТП" },
-  "Negadījumi un bojājumi": { en: "Accidents and damage", ru: "ДТП и повреждения" },
+  "BOJĀJUMU VĒSTURE": { en: "DAMAGE HISTORY", ru: "ИСТОРИЯ ПОВРЕЖДЕНИЙ" },
+  "Bojājumu vēsture": { en: "Damage history", ru: "История повреждений" },
   "Avotos nav fiksētu negadījumu": {
     en: "No accidents recorded in the sources",
     ru: "В источниках ДТП не зафиксированы",
@@ -284,6 +338,8 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   Kampaņa: { en: "Campaign", ru: "Кампания" },
   Garantija: { en: "Warranty", ru: "Гарантия" },
   Nolasījums: { en: "Key read", ru: "Считывание" },
+  "Informatīvs ieraksts": { en: "Information record", ru: "Информационная запись" },
+  "Dīlera informatīvs ieraksts": { en: "Dealer information record", ru: "Информационная запись дилера" },
   Vizītes: { en: "Visits", ru: "Визиты" },
   "Pirmā vizīte": { en: "First visit", ru: "Первый визит" },
   "Pēdējā vizīte": { en: "Last visit", ru: "Последний визит" },
@@ -337,6 +393,14 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   "mēn.": { en: "mo.", ru: "мес." },
 
   // Eļļas intervāli / ASV / Izsoļu portālu arhīvs / tabulu galviņas, kas paliek LV bez diakritikas
+  "Auto ar mainīgu apkopes intervālu - laiks starp maiņām ir orientējošs, intervālu vērtē pēc nobraukuma.": {
+    en: "Vehicle with a variable service interval - the time between changes is indicative; the interval is assessed by mileage.",
+    ru: "Автомобиль с переменным интервалом обслуживания - время между заменами ориентировочное, интервал оценивается по пробегу.",
+  },
+  "* Ražotāja plānotā apkope (piem. «Mazā / Lielā apkope», «Apkope A / B») - pēc ražotāja apkopes programmas ietver motoreļļas un eļļas filtra maiņu.": {
+    en: "* Manufacturer scheduled service (e.g. minor / major service, service A / B) - per the manufacturer service schedule includes an engine oil and oil filter change.",
+    ru: "* Плановое ТО производителя (например, малое / большое ТО, сервис A / B) - по регламенту производителя включает замену моторного масла и масляного фильтра.",
+  },
   "fiksētas maiņas": { en: "recorded changes", ru: "зафиксированные замены" },
   "vidējais intervāls": { en: "average interval", ru: "средний интервал" },
   "vidējais laiks": { en: "average time", ru: "среднее время" },
@@ -384,10 +448,17 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
     en: " The black mark on the bar is this interval.",
     ru: " Чёрная отметка на полосе - этот интервал.",
   },
+  "Par apkopes datiem": {
+    en: "About service data",
+    ru: "О данных обслуживания",
+  },
+  // Vecais virsraksts (līdz 01.12) - paliek tulkojumam vecos HTML.
   "Svarīgi par apkopes datiem": {
     en: "Important: how to read service data",
     ru: "Важно о данных обслуживания",
   },
+  // Datu avota skaidrojums (Nils 02.12) - teksts no `lib/dealer-data-source-note.ts`.
+  [DEALER_DATA_SOURCE_NOTE.lv]: { en: DEALER_DATA_SOURCE_NOTE.en, ru: DEALER_DATA_SOURCE_NOTE.ru },
   "Apkopes ierakstus sniedz autorizētie dīleri un lieli servisu tīkli. Neatkarīgie servisi šos datus nesūta.": {
     en: "Service records come from authorised dealers and large service networks. Independent garages do not send this data.",
     ru: "Записи об обслуживании передают официальные дилеры и крупные сервисные сети. Независимые сервисы эти данные не передают.",
@@ -522,6 +593,40 @@ function staticKeyPattern(lv: string): RegExp {
 
 /** Vācu statiskais apvalks. Katram STATIC_TRANSLATIONS atslēgas vārdam jābūt ierakstam. */
 export const CLIENT_REPORT_DE: Record<string, string> = {
+  "(sludinājums)": "(Inserat)",
+  "Sludinājumā mazāks nobraukums": "Niedrigerer Kilometerstand im Inserat",
+  "Ieraksts atspoguļo dokumenta grāmatošanas brīdi vai datu ievades kļūdu, radot mākslīgu nobraukuma kritumu. Tas nav nobraukuma viltojums, tāpēc grafikā netiek attēlots.":
+    "Der Eintrag gibt den Buchungszeitpunkt des Dokuments oder einen Eingabefehler wieder und erzeugt einen scheinbaren Rückgang des Kilometerstands. Es handelt sich nicht um eine Tachomanipulation, daher wird er im Diagramm nicht gezeigt.",
+  "Sludinājumā pārdevēja norādītais nobraukums ir mazāks par iepriekš fiksēto. Sludinājums nav oficiāls nobraukuma fiksējums, tāpēc grafikā netiek attēlots. Klātienē pārbaudiet faktisko odometra rādījumu.":
+    "Der vom Verkäufer im Inserat angegebene Kilometerstand ist niedriger als der zuvor erfasste. Ein Inserat ist keine offizielle Erfassung, daher wird er im Diagramm nicht gezeigt. Prüfen Sie den tatsächlichen Kilometerstand vor Ort.",
+  "Daļa rādījumu avotā bija norādīti jūdzēs. Tie pārrēķināti uz kilometriem (1 jūdze = 1,609 km), tāpēc tabulā un grafikā viss ir kilometros.":
+    "Einige Ablesungen waren in der Quelle in Meilen angegeben. Sie wurden in Kilometer umgerechnet (1 Meile = 1,609 km), daher zeigen Tabelle und Diagramm nur Kilometer.",
+  "* Datums aptuvens - CSDD rādījums bez datuma, pielīdzināts sludinājuma pirmās publicēšanas mēnesim. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
+    "* Datum ungefähr - CSDD-Ablesung ohne Datum, dem Monat der Erstveröffentlichung des Inserats zugeordnet. Dieser Punkt wird im Diagramm nicht gezeigt und bei der Rückgangsprüfung nicht verwendet.",
+  "* CSDD rādījums bez datuma, datums nav zināms. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
+    "* CSDD-Ablesung ohne Datum, das Datum ist unbekannt. Dieser Punkt wird im Diagramm nicht gezeigt und bei der Rückgangsprüfung nicht verwendet.",
+  "Nobraukuma kritums - iespējama odometra korekcija": "Rückgang des Kilometerstands - mögliche Tachomanipulation",
+  "Klātienē pārbaudiet odometru un servisa dokumentus.": "Prüfen Sie den Kilometerzähler und die Servicedokumente vor Ort.",
+  "Nobraukuma kritums": "Rückgang des Kilometerstands",
+  "Nobraukuma kritumi": "Rückgänge des Kilometerstands",
+  "iespējama odometra korekcija": "mögliche Tachomanipulation",
+  Provizoriski: "Vorläufig",
+  provizoriski: "vorläufig",
+  "aptuveni, pēc iepriekšējās intensitātes": "ungefähr, nach bisheriger Fahrleistung",
+  "(aptuveni)": "(ungefähr)",
+  "km/mēn.": "km/Monat",
+  "Pirmais rādījums": "Erste Ablesung",
+  "Pēdējais rādījums": "Letzte Ablesung",
+  "Vidēji gadā": "Durchschnitt pro Jahr",
+  "pēc ticamajiem rādījumiem": "aus zuverlässigen Ablesungen",
+  "Rādījumi": "Ablesungen",
+  "Starpība": "Differenz",
+  "ievades kļūda": "Eingabefehler",
+  "nobraukuma kritums": "Rückgang des Kilometerstands",
+  "nav iekļauts grafikā": "nicht im Diagramm",
+  "Starpība - pret iepriekšējo ticamo rādījumu.": "Differenz - gegenüber der vorherigen zuverlässigen Ablesung.",
+  "Pārsvītrots - acīmredzama ievades kļūda, grafikā netiek ņemta vērā.": "Durchgestrichen - offensichtlicher Eingabefehler, im Diagramm nicht berücksichtigt.",
+  "Bojājuma summa": "Schadensbetrag",
   "TRANSPORTLĪDZEKĻA AUDITS": "FAHRZEUGHISTORIE-AUDIT",
   "Business Datu atskaite": "Business Datenbericht",
   "Datu atskaite": "Datenbericht",
@@ -536,7 +641,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   Kopsavilkums: "Zusammenfassung",
   "NOBRAUKUMA VĒSTURE": "KILOMETERSTAND-HISTORIE",
   "NOBRAUKUMA VĒSTURES KOMENTĀRS": "KOMMENTAR ZUR KILOMETERSTAND-HISTORIE",
-  "NEGADĪJUMU VĒSTURES KOPSAVILKUMS": "ZUSAMMENFASSUNG DER SCHADENSHISTORIE",
+  "BOJĀJUMU VĒSTURES KOPSAVILKUMS": "ZUSAMMENFASSUNG DER SCHADENSHISTORIE",
   Negadījums: "Schaden",
   "Bojājumu ieraksts": "Schadeneintrag",
   "1 bojājumu ieraksts": "1 Schadeneintrag",
@@ -558,6 +663,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "NĪDERLANDES REĢISTRI": "NIEDERLÄNDISCHE REGISTER",
   "ZVIEDRIJAS REĢISTRI": "SCHWEDISCHE REGISTER",
   "Igaunijas reģistrs": "Estnisches Register",
+  "Dati nav pieejami": "Keine Daten verfügbar",
   "Igaunijas OCTA": "Estnische OCTA",
   "CITI AVOTI": "WEITERE QUELLEN",
   "Servisa vēsture": "Servicehistorie",
@@ -600,6 +706,13 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "Īpašnieku skaits Latvijā:": "Anzahl der Halter in Lettland:",
   "Tehnisko apskašu vēsture": "Historie der technischen Prüfungen",
   "Iepriekšējās apskates dati": "Daten der vorherigen Prüfung",
+  "Iepriekšējā apskate - defekti novērsti atkārtotajā pārbaudē": "Vorherige Prüfung - Mängel bei der Nachprüfung behoben",
+  "Iepriekšējā apskate - atkārtotā pārbaude izieta ar pieļaujamiem defektiem":
+    "Vorherige Prüfung - Nachprüfung mit geringen Mängeln bestanden",
+  "Iepriekšējā apskate": "Vorherige Prüfung",
+  Izieta: "Bestanden",
+  "CSDD reģistrēts vēlāks ieraksts - apskates rezultāts avotā nav norādīts.":
+    "Späterer CSDD-Eintrag registriert - Prüfergebnis in der Quelle nicht angegeben.",
   "Auto pārdošanā (dienas):": "Inseriert (Tage):",
   "Izveidots:": "Erstellt:",
   "Cenas izmaiņas (eiro):": "Preisänderungen (EUR):",
@@ -612,8 +725,8 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   Ģenerēts: "Erstellt",
   "ATSKAITES KOPSAVILKUMS": "BERICHTSZUSAMMENFASSUNG",
   "Vēstures kopsavilkums": "Historienzusammenfassung",
-  "NEGADĪJUMU VĒSTURE": "SCHADENSHISTORIE",
-  "Negadījumi un bojājumi": "Schäden und Beschädigungen",
+  "BOJĀJUMU VĒSTURE": "SCHADENSHISTORIE",
+  "Bojājumu vēsture": "Schadenshistorie",
   "Avotos nav fiksētu negadījumu": "In den Quellen sind keine Unfälle erfasst",
   "Nav ierakstu": "Keine Einträge",
   "Nav datu": "Keine Daten",
@@ -714,6 +827,8 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   Kampaņa: "Aktion",
   Garantija: "Garantie",
   Nolasījums: "Schlüsselauslesung",
+  "Informatīvs ieraksts": "Informationseintrag",
+  "Dīlera informatīvs ieraksts": "Informationseintrag des Händlers",
   Vizītes: "Besuche",
   "Pirmā vizīte": "Erster Besuch",
   "Pēdējā vizīte": "Letzter Besuch",
@@ -758,6 +873,10 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
     "Digitale Daten zeigen lackierte Teile möglicherweise nicht, wenn die Arbeiten in einer freien Werkstatt oder zum Verbergen kleiner Mängel durchgeführt wurden. Die Karosserie muss vor Ort mit einem Lackschichtdickenmessgerät geprüft werden. An Außenteilen liegt der Werkswert meist bei etwa 100 bis 150 µm. Alle Teile sollten ähnliche Werte zeigen. Ein Unterschied von 50 bis 150 µm zwischen benachbarten Teilen kann auf eine kosmetische Nachlackierung hindeuten. Innere Schweller und Strukturteile zeigen meist etwa die Hälfte der Mikronwerte, was normal ist und auf Werkslack statt auf Reparaturspuren hinweist.",
   "Sagatavots klientam:": "Erstellt für: ",
   "mēn.": "Mon.",
+  "Auto ar mainīgu apkopes intervālu - laiks starp maiņām ir orientējošs, intervālu vērtē pēc nobraukuma.":
+    "Fahrzeug mit variablem Wartungsintervall - die Zeit zwischen den Wechseln ist ein Richtwert, das Intervall wird nach Laufleistung bewertet.",
+  "* Ražotāja plānotā apkope (piem. «Mazā / Lielā apkope», «Apkope A / B») - pēc ražotāja apkopes programmas ietver motoreļļas un eļļas filtra maiņu.":
+    "* Planmäßige Herstellerwartung (z. B. kleine / große Wartung, Service A / B) - umfasst laut Herstellerwartungsplan einen Motoröl- und Ölfilterwechsel.",
   "fiksētas maiņas": "erfasste Wechsel",
   "vidējais intervāls": "durchschnittliches Intervall",
   "vidējais laiks": "durchschnittliche Zeit",
@@ -791,6 +910,8 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   " Gaišā zona ir pieļaujamās robežas, melnā atzīme ir augšējā robeža.":
     " Die helle Zone ist der zulässige Bereich, die schwarze Markierung die Obergrenze.",
   " Melnā atzīme joslā ir šis intervāls.": " Die schwarze Markierung auf dem Balken ist dieses Intervall.",
+  "Par apkopes datiem": "Zu den Servicedaten",
+  [DEALER_DATA_SOURCE_NOTE.lv]: DEALER_DATA_SOURCE_NOTE.de,
   "Svarīgi par apkopes datiem": "Wichtig: so lesen Sie die Servicedaten",
   "Apkopes ierakstus sniedz autorizētie dīleri un lieli servisu tīkli. Neatkarīgie servisi šos datus nesūta.":
     "Serviceeinträge stammen von Vertragshändlern und großen Werkstattnetzen. Freie Werkstätten übermitteln diese Daten nicht.",
@@ -974,6 +1095,12 @@ export function translateClientReportNone(lang: ClientReportLang): string {
  * praktiski neaizskar dinamisko (AI ģenerēto) tekstu, kas šajā brīdī jau ir
  * iztulkots atsevišķi.
  */
+const LISTING_CREATED_META: Partial<Record<ClientReportLang, string>> = {
+  en: "Listed on",
+  ru: "Опубликовано",
+  de: "Erstellt am",
+};
+
 export function applyClientReportStaticTranslations(html: string, lang: ClientReportLang): string {
   if (lang === "lv") return html;
   let out = html.replace(/<html lang="lv"/, `<html lang="${lang}"`);
@@ -982,6 +1109,9 @@ export function applyClientReportStaticTranslations(html: string, lang: ClientRe
     if (!translated || translated === lv) continue;
     out = out.replace(staticKeyPattern(lv), translated);
   }
+  // Sludinājuma vēstures virsraksta «Izveidots dd.mm.gggg» - šaura aizstāšana (bez globālas atslēgas).
+  const created = LISTING_CREATED_META[lang];
+  if (created) out = out.replace(/(<span class="pdf-lh-meta">)Izveidots /g, `$1${created} `);
   const more = translateClientReportLifeMore(lang);
   if (more !== "Vēl") {
     out = out.replace(/(<button\b[^>]*\bdata-life-more\b[^>]*>)Vēl(<\/button>)/g, `$1${more}$2`);
@@ -1011,10 +1141,10 @@ const OWNER_MILEAGE_TEXT: Record<OwnerMileageTextKey, Record<ClientReportLang, s
   title: { lv: "Īpašnieki un nobraukums", en: "Owners and mileage", ru: "Владельцы и пробег", de: "Halter und Laufleistung" },
   abroad: { lv: "Ārvalstīs", en: "Abroad", ru: "За рубежом", de: "Im Ausland" },
   abroadUnknown: {
-    lv: "Iepriekš - valsts nav zināma",
-    en: "Earlier - country unknown",
-    ru: "Ранее - страна неизвестна",
-    de: "Zuvor - Land unbekannt",
+    lv: "Iepriekš ārvalstīs",
+    en: "Earlier abroad",
+    ru: "Ранее за рубежом",
+    de: "Zuvor im Ausland",
   },
   provenFrom: { lv: "pierādāms no", en: "proven from", ru: "подтверждено с", de: "belegt ab" },
   latvia: { lv: "Latvijā", en: "In Latvia", ru: "В Латвии", de: "In Lettland" },

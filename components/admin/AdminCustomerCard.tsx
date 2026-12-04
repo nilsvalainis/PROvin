@@ -109,71 +109,75 @@ export function AdminCustomerCard({
         <p className="text-[12px] font-medium leading-snug text-[var(--color-apple-text)]">{summary}</p>
       ) : null}
 
-      <AdminSavableTextField
-        id="edit-customer-name"
-        label="Vārds, uzvārds"
-        value={name}
-        onChange={onName}
-        placeholder="Klienta vārds"
-        compact
-        hideToolbar
-        resetVersion={resetVersion}
-      />
-      <AdminSavableTextField
-        id="edit-customer-email"
-        label="E-pasts"
-        value={email}
-        onChange={onEmail}
-        placeholder="epasts@piemers.lv"
-        compact
-        hideToolbar
-        resetVersion={resetVersion}
-      />
+      {/* 03.12 (audits nr. 12): vārds / tālrunis / e-pasts / kanāls divās kolonnās (šaurā kolonnā - viena). */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-x-2 gap-y-2 @sm:grid-cols-2">
+          <AdminSavableTextField
+            id="edit-customer-name"
+            label="Vārds, uzvārds"
+            value={name}
+            onChange={onName}
+            placeholder="Klienta vārds"
+            compact
+            hideToolbar
+            resetVersion={resetVersion}
+          />
+          <AdminSavableTextField
+            id="edit-customer-phone"
+            label="Tālrunis"
+            value={phone}
+            onChange={onPhone}
+            placeholder="+371..."
+            compact
+            hideToolbar
+            resetVersion={resetVersion}
+          />
+          <AdminSavableTextField
+            id="edit-customer-email"
+            label="E-pasts"
+            value={email}
+            onChange={onEmail}
+            placeholder="epasts@piemers.lv"
+            compact
+            hideToolbar
+            resetVersion={resetVersion}
+          />
+          <label className="block min-w-0">
+            <span className="mb-0.5 block text-[9px] font-medium text-[var(--color-provin-muted)]">Kontaktkanāls</span>
+            <select
+              id="edit-customer-channel"
+              value={known ? channel : "__other"}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "__other") return;
+                onContactMethod(v);
+              }}
+              className="h-8 w-full rounded-md border border-slate-200/90 bg-white px-2 text-[12px] text-[var(--color-apple-text)] outline-none focus:ring-2 focus:ring-[var(--color-provin-accent)]/30"
+            >
+              {CHANNEL_OPTIONS.map((o) => (
+                <option key={o.value || "email"} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+              {!known ? <option value="__other">{adminContactChannelLabel(contactMethod)}</option> : null}
+            </select>
+          </label>
+        </div>
+      </div>
       {emailOrders.length > 0 ? (
-        <p className="-mt-1 flex items-center gap-1.5 px-1 text-[11.5px] text-[#8e8e93]">
+        <p className="flex items-center gap-1.5 px-1 text-[11.5px] text-[#8e8e93]">
           E-pasts
           <AdminClientOrdersChip items={toChip(emailOrders)} />
         </p>
       ) : null}
-      <AdminSavableTextField
-        id="edit-customer-phone"
-        label="Tālrunis"
-        value={phone}
-        onChange={onPhone}
-        placeholder="+371..."
-        compact
-        hideToolbar
-        resetVersion={resetVersion}
-      />
       {/* 17.11: pilna izmēra WhatsApp poga zem tālruņa lauka; telefonā blakus "Zvanīt". */}
       <AdminWhatsAppOpenButton phone={phone} variant="labeled" prefillMessage={whatsappPrefill} />
       {phoneOnlyOrders.length > 0 ? (
-        <p className="-mt-1 flex items-center gap-1.5 px-1 text-[11.5px] text-[#8e8e93]">
+        <p className="flex items-center gap-1.5 px-1 text-[11.5px] text-[#8e8e93]">
           Tālrunis
           <AdminClientOrdersChip items={toChip(phoneOnlyOrders)} />
         </p>
       ) : null}
-
-      <label className="block min-w-0">
-        <span className="mb-0.5 block text-[9px] font-medium text-[var(--color-provin-muted)]">Kontaktkanāls</span>
-        <select
-          id="edit-customer-channel"
-          value={known ? channel : "__other"}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === "__other") return;
-            onContactMethod(v);
-          }}
-          className="h-8 w-full rounded-md border border-slate-200/90 bg-white px-2 text-[12px] text-[var(--color-apple-text)] outline-none focus:ring-2 focus:ring-[var(--color-provin-accent)]/30"
-        >
-          {CHANNEL_OPTIONS.map((o) => (
-            <option key={o.value || "email"} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-          {!known ? <option value="__other">{adminContactChannelLabel(contactMethod)}</option> : null}
-        </select>
-      </label>
 
       {peeks.length > 0 ? (
         <ul className="space-y-1 rounded-lg border border-emerald-100/90 bg-emerald-50/30 px-2 py-1.5">

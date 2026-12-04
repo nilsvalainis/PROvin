@@ -19,6 +19,7 @@ import {
   parseOemOilIntervalFromText,
   type OemOilInterval,
 } from "@/lib/oem-oil-interval";
+import { tagServiceScheduleOilRowsForBlock } from "@/lib/service-term-meanings";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { isImpossibleFutureDate } from "@/lib/future-date-guard";
 import { oneautoDisplayToServiceWorks } from "@/lib/oneauto-dealer";
@@ -136,7 +137,9 @@ export function dealerOilIntervalSourceRows(b: AutoRecordsBlockState): AutoRecor
       location: r.country,
       works: r.serviceNotes,
     }));
-  return [...(b.serviceWorks ?? []), ...original, ...log];
+  // 03.12 (Nils): ražotāja plānotā apkope (Toyota/Lexus «Mazā/Lielā», Mercedes «Service A/B», Porsche
+  // «Minor maintenance») = eļļas maiņa «pēc ražotāja apkopes programmas» (ne BEV).
+  return tagServiceScheduleOilRowsForBlock([...(b.serviceWorks ?? []), ...original, ...log], b);
 }
 
 /**
@@ -223,6 +226,43 @@ export function defaultOemOilIntervalForBlock(block: AutoRecordsBlockState): Oem
   });
 }
 
+/** BMW / MINI (CBS) un Mercedes-Benz (ASSYST / Flexible Service) - apkopes intervāls pēc auto aprēķina. */
+const FLEXIBLE_MAKE_WMI_RE = /^(?:WBA|WBS|WBX|WBY|WMW|4US|5UX|5YM|WDD|WDB|WDC|WDF|W1K|W1N|W1V|WCD|WEB|4JG|55S)/i;
+const FLEXIBLE_MAKE_TEXT_RE = /(?:^|[^\p{L}])(?:BMW|MINI|Mercedes(?:-Benz)?)(?:[^\p{L}]|$)/iu;
+/**
+ * Dīlera ieraksts / aprīkojums saka, ka intervāls ir mainīgs: VAG «(flexible)» / «elastīgais / mainīgais
+ * intervāls» / LongLife / QG1 / QI6 / WIV, BMW CBS, Mercedes ASSYST, eļļas dzīves / kvalitātes sensors.
+ */
+const FLEXIBLE_INTERVAL_TEXT_RE =
+  /flexib\p{L}*|flexibel\p{L}*|elast[īi]g\p{L}*\s+(?:interv|e[ļl][ļl]|motore|apkop|servis)|main[īi]g\p{L}*\s+(?:apkopes\s+)?interv\p{L}*|elast[īi]g\p{L}*\s+interv\p{L}*|\(elast[īi]g\p{L}*|\(main[īi]g\p{L}*|variable\s+(?:service|interval)|long\s?-?life(?!\s*-?\s*0?4)|\bassyst\b|\bcbs\b|condition\s+based\s+service|oil\s+life\s+monitor|e[ļl][ļl]as\s+(?:dz[īi]ves|kvalit[āa]tes)\s+(?:monitor|sensor|dev[ēe]j)\p{L}*|(?:ö|oe)lqualit(?:ä|ae)tssensor|wartungsintervallverl(?:ä|ae)ngerung|\bQG1\b|\bQI6\b|\bWIV\b/iu;
+
+/**
+ * Nils 03.12: vai auto ir ar mainīgu (elastīgu) apkopes intervālu - tad eļļas tabulā laika (mēnešu)
+ * pārsniegumu neiekrāso. Pēc markas (BMW/MINI CBS, Mercedes ASSYST) vai dīlera / aprīkojuma teksta
+ * (VAG «flexible», LongLife, QG1/QI6 u.c.). Fiksēta intervāla auto (Toyota, Porsche u.c.) - nē.
+ */
+export function oilIntervalIsFlexibleForBlock(block: AutoRecordsBlockState | null | undefined): boolean {
+  if (!block) return false;
+  const vi = block.outvinReport?.vehicleInfo;
+  const vin = (vi?.vinCode || block.oneautoIngest?.lastFetchedVin || "").trim();
+  if (FLEXIBLE_MAKE_WMI_RE.test(vin)) return true;
+  const descs = [
+    vi?.model,
+    vi?.modelSeries,
+    ...oneautoVehicleStrings(block, /make|manufacturer|brand|model|desc/i),
+  ];
+  if (descs.some((d) => FLEXIBLE_MAKE_TEXT_RE.test(d ?? ""))) return true;
+  const works = dealerOilIntervalSourceRows(block).map((r) => r.works ?? "");
+  if (works.some((w) => FLEXIBLE_INTERVAL_TEXT_RE.test(w))) return true;
+  let equipment = "";
+  try {
+    equipment = JSON.stringify(block.outvinReport?.equipment ?? []);
+  } catch {
+    equipment = "";
+  }
+  return FLEXIBLE_INTERVAL_TEXT_RE.test(equipment);
+}
+
 /**
  * Nils 27.11.2026: vai dīlera bloka auto ir tīrs elektroauto (BEV). `extra` - CSDD degviela, modelis,
  * dzinēja kods no citiem blokiem; `oilText` - eļļas lauka pirmā rinda «nav piemērojams (elektroauto …)».
@@ -258,6 +298,29 @@ export function resolveOilIntervalOem(block: AutoRecordsBlockState): OemOilInter
   return parseOemOilIntervalFromText(oemFallbackText(block)) ?? defaultOemOilIntervalForBlock(block);
 }
 
+/** Kur ņemts ražotāja intervāls, ko lieto PDF eļļas tabula (04.12: tas pats autoram un faktu pārbaudei). */
+export type OilOemSource = "admin" | "oil_field_text" | "code_default";
+
+export const OIL_OEM_SOURCE_LABEL_LV: Record<OilOemSource, string> = {
+  admin: "admina iestatīts eļļas tabulā",
+  oil_field_text: "eļļas komentāra pirmā rinda (iepriekš uzrakstītais teksts; PDF krāsas rēķina pēc tās)",
+  code_default: "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG LongLife, Toyota/Lexus 15 000 km / 12 mēn.)",
+};
+
+/** Tā pati secība kā `resolveOilIntervalOem` + avots. */
+export function resolveOilIntervalOemWithSource(
+  block: AutoRecordsBlockState,
+): { oem: OemOilInterval; source: OilOemSource } | null {
+  const chart = block.oilIntervalChart;
+  if (chart?.oemKm != null) {
+    return { oem: { km: chart.oemKm, kmMin: null, months: chart.oemMonths }, source: "admin" };
+  }
+  const fromText = parseOemOilIntervalFromText(oemFallbackText(block));
+  if (fromText) return { oem: fromText, source: "oil_field_text" };
+  const def = defaultOemOilIntervalForBlock(block);
+  return def ? { oem: def, source: "code_default" } : null;
+}
+
 export function withOilIntervalHighlight(
   series: OilChangeIntervalSeries,
   highlightOverOem: boolean,
@@ -287,6 +350,7 @@ export function buildOilIntervalSeriesForBlock(
   const series = buildOilChangeIntervalSeries(rows, oem, {
     nowMs: opts?.nowMs ?? Date.now(),
     current: opts?.current ?? null,
+    flexibleInterval: oilIntervalIsFlexibleForBlock(block),
   });
   return withOilIntervalHighlight(series, chart?.highlightOverOem !== false);
 }
@@ -313,6 +377,7 @@ function tailExceededInterval(
   series: ReturnType<typeof buildOilChangeIntervalSeries>,
   sourceRows: readonly AutoRecordsServiceWorkRow[],
   oem: OemOilInterval | null,
+  flexible = false,
 ): OilExceededInterval | null {
   if (!oem) return null;
   const dated = sourceRows
@@ -331,7 +396,8 @@ function tailExceededInterval(
   const spanKm = fromKm != null && lastKm > fromKm ? lastKm - fromKm : null;
   const spanMonths = monthsBetweenMs(fromMs, last.ms);
   const overKm = spanKm != null && spanKm > oem.km + oilIntervalKmTolerance(oem.km);
-  const overMonths = spanMonths != null && oem.months != null && spanMonths > oem.months;
+  // Mainīgs intervāls (Nils 03.12): laiks ir orientējošs - pārsniegums tikai pēc km.
+  const overMonths = !flexible && spanMonths != null && oem.months != null && spanMonths > oem.months;
   if (!overKm && !overMonths) return null;
   const genericDates: string[] = [];
   const seen = new Set<string>();
@@ -351,6 +417,31 @@ function tailExceededInterval(
       ? { afterLastChange: { fromKm: fromKm ?? null, toKm: lastKm > 0 ? lastKm : null, km: spanKm, months: spanMonths } }
       : {}),
   };
+}
+
+/** Bez ražotāja mēnešu normas - garš periods bez ierakstiem ir vairāk par 24 mēnešiem. */
+const NO_RECORDS_DEFAULT_MONTHS = 24;
+
+/**
+ * 01.12 (A1, Nils): pēc pēdējā dīlera ieraksta līdz šodienai ierakstu nav ilgāk par ražotāja intervālu
+ * (mēneši) - komentārā piebilde, ka apkopes un eļļas maiņas var būt veiktas ārpus oficiālā servisa.
+ */
+function noRecordsSinceInterval(
+  sourceRows: readonly AutoRecordsServiceWorkRow[],
+  oem: OemOilInterval | null,
+  nowMs: number,
+): OilExceededInterval | null {
+  const dated = sourceRows
+    .filter((r) => (r.date ?? "").trim() && !isImpossibleFutureDate(r.date))
+    .map((r) => ({ date: r.date.trim(), ms: parseDotOrIsoDateToMs(r.date) || 0 }))
+    .filter((x) => x.ms > 0)
+    .sort((a, b) => a.ms - b.ms);
+  const last = dated.at(-1);
+  if (!last) return null;
+  const months = monthsBetweenMs(last.ms, nowMs);
+  const limit = oem?.months ?? NO_RECORDS_DEFAULT_MONTHS;
+  if (months == null || months <= limit) return null;
+  return { fromDate: last.date, toDate: "", genericDates: [], noRecordsSince: true };
 }
 
 /**
@@ -390,6 +481,22 @@ function withPossibleOilDates(
  */
 export function oilExceededIntervalsForBlock(
   block: AutoRecordsBlockState,
+  opts?: { oemText?: string; claimText?: string; nowMs?: number },
+): OilExceededInterval[] {
+  const base = oilExceededIntervalsCore(block, opts);
+  // Periods līdz šodienai - tikai, ja izsaucējs dod „šodienu” (komentāra ģenerēšana / PDF), lai rezultāts būtu noteikts.
+  const nowMs = opts?.nowMs;
+  if (nowMs == null) return base;
+  const oem =
+    opts?.oemText != null
+      ? (resolveOilIntervalOem({ ...block, oilChangeIntervalNotes: opts.oemText }) ?? resolveOilIntervalOem(block))
+      : resolveOilIntervalOem(block);
+  const since = noRecordsSinceInterval(dealerOilIntervalSourceRows(block), oem, nowMs);
+  return since ? [...base, since] : base;
+}
+
+function oilExceededIntervalsCore(
+  block: AutoRecordsBlockState,
   opts?: { oemText?: string; claimText?: string },
 ): OilExceededInterval[] {
   const rows = chartRowsToServiceWorks(resolveOilIntervalChartRows(block));
@@ -399,14 +506,15 @@ export function oilExceededIntervalsForBlock(
         resolveOilIntervalOem(block))
       : resolveOilIntervalOem(block);
   const sourceRows = dealerOilIntervalSourceRows(block);
-  const series = buildOilChangeIntervalSeries(rows, oem);
+  const flexibleInterval = oilIntervalIsFlexibleForBlock(block);
+  const series = buildOilChangeIntervalSeries(rows, oem, { flexibleInterval });
   const out = findExceededOilIntervals(series, sourceRows);
-  const tail = tailExceededInterval(series, sourceRows, oem);
+  const tail = tailExceededInterval(series, sourceRows, oem, flexibleInterval);
   if (tail) out.push(tail);
   if (out.length > 0) return withPossibleOilDates(out, series);
   const claim = opts?.claimText ?? opts?.oemText ?? block.oilChangeIntervalNotes ?? "";
   if (!oilTextClaimsExceeded(claim)) return out;
-  const strictSeries = buildOilChangeIntervalSeries(rows, oem, { kmTolerance: 0 });
+  const strictSeries = buildOilChangeIntervalSeries(rows, oem, { kmTolerance: 0, flexibleInterval });
   const strict = findExceededOilIntervals(strictSeries, sourceRows);
   if (strict.length > 0) return withPossibleOilDates(strict, strictSeries);
   // Teksts saka «pārsniedz», kods periodu nenosaka - 1. piebilde vienalga (bez 2. piebildes datumiem).
@@ -433,7 +541,7 @@ export function oilIntervalNotesWithRequiredNotes(
   block: AutoRecordsBlockState,
   text: string,
   lang?: OilNoteLang | null,
-  opts?: { bev?: boolean; engineCode?: string | null },
+  opts?: { bev?: boolean; engineCode?: string | null; nowMs?: number },
 ): string {
   if (!(text ?? "").trim()) return text ?? "";
   const bev = opts?.bev ?? oilBlockIsBev(block, { oilText: text });
@@ -442,6 +550,6 @@ export function oilIntervalNotesWithRequiredNotes(
     return stripOilChangeContentForBev(normalizeBevOemLine(replaceOilStepWordingLv(text), code));
   }
   const worded = applyDefaultOemLine(block, replaceOilStepWordingLv(text));
-  const intervals = oilExceededIntervalsForBlock(block, { oemText: worded });
+  const intervals = oilExceededIntervalsForBlock(block, { oemText: worded, nowMs: opts?.nowMs });
   return ensureOilIntervalNotes(worded, intervals, lang ?? detectOilNoteLang(worded));
 }

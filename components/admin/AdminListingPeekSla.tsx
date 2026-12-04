@@ -96,12 +96,13 @@ export function AdminListingPeekSla({
           {sla.label}
         </span>
       ) : null}
-      {hours ? (
+      {/* 03.12: telefonā pabeigtam/noraidītam - vārds, nevis «-69 h» (negatīvas stundas nebija saprotamas). */}
+      {hours || complete || rejected ? (
         <span
           className="inline-flex h-[22px] items-center rounded-[7px] bg-[var(--am-fill,#f2f2f7)] px-1.5 text-[11px] font-medium text-[var(--am-ink2,#5e636e)] md:hidden"
           data-amx-sla={complete ? "done" : rejected ? "rejected" : (sla?.status ?? "ok")}
         >
-          {hours}
+          {complete ? "Atbildēts" : rejected ? "Noraidīts" : hours}
         </span>
       ) : null}
     </div>
