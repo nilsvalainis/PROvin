@@ -6,10 +6,12 @@ Datums: 2026-12-04. Mērķis: `findVinHistory`, B2B partnera VIN dedupe un ātro
 
 Tā pati krātuve kā pasūtījumu melnraksti un citi admin JSON indeksi:
 
-- Lokāli: `{ORDER_DRAFT_STORAGE_DIR}/order-vin-index.json` (noklusējuma `.data/admin-order-drafts/order-vin-index.json` caur `getOrderDraftStorageDir()`).
-- Vercel: privāts Blob ar prefiksu no `BLOB_READ_WRITE_TOKEN` + `ORDER_DRAFT_BLOB_PREFIX` (tā pati kā `admin-stripe-paid-index.json` un `admin-dashboard-draft-index.json`).
+- Lokāli: `{ORDER_DRAFT_STORAGE_DIR}/order-vin-index/` (šķembas, skat. zemāk).
+- Vercel: privāts Blob ar prefiksu no `BLOB_READ_WRITE_TOKEN` + `ORDER_DRAFT_BLOB_PREFIX` (tā pati kā citi admin indeksi).
 
-Nav jaunu env, nav KV. Viens JSON dokuments uz FS un/vai Blob; lasīšanā ņem jaunāko `updatedAt` (kā Stripe paid indeksam).
+Nav jaunu env, nav KV. **Rakstīšana:** viena JSON šķemba uz transporta atslēgu (`order-vin-index/vehicle/<atslēga>.json`), atsevišķi `paid-contact/<orderId>.json` un `placement/` (lai VIN maiņā noņemtu vecos ierakstus bez visa indeksa pārrakstīšanas). **Lasīšana ar flag:** tikai vaicājamās atslēgas šķembas. Mantotais monolīts `order-vin-index.json` tiek nolasīts tikai ja šķembu vēl nav (pēc backfill vairs neizmanto).
+
+Kompromiss: paralēla rakstīšana **tajā pašā** transporta šķembā joprojām ir read-modify-write (retāk nekā uz visa Blob); starp Vercel instancēm 100% serializācijas nav.
 
 ## Atslēgu formāts
 

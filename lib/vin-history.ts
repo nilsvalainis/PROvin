@@ -24,7 +24,7 @@ import {
   lookupStripeOrderIdsForVehicleKeys,
   vinIndexHasAnyDataForVehicleKeys,
 } from "@/lib/order-vin-index-core";
-import { readOrderVinIndex } from "@/lib/order-vin-index-store";
+import { readOrderVinIndexForVehicleKeys } from "@/lib/order-vin-index-store";
 
 /**
  * VIN kā globāla atslēga: kas par šo auto jau ir zināms (citi ātrie vērtējumi, apmaksāti pasūtījumi),
@@ -70,7 +70,7 @@ export async function findVinHistory(
   let orderCandidates = paid;
   let peekCandidates = peeks;
   if (isOrderVinIndexReadEnabled()) {
-    const indexDoc = await readOrderVinIndex().catch(() => null);
+    const indexDoc = await readOrderVinIndexForVehicleKeys(keys).catch(() => null);
     if (indexDoc && vinIndexHasAnyDataForVehicleKeys(indexDoc, keys)) {
       const orderIds = lookupStripeOrderIdsForVehicleKeys(indexDoc, keys);
       const peekIds = lookupPeekIdsForVehicleKeys(indexDoc, keys);
