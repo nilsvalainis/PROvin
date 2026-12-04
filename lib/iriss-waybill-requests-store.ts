@@ -11,7 +11,12 @@ import {
   waybillPushMessage,
   waybillPushRecipients,
 } from "@/lib/iriss-waybill-push";
-import { sanitizeNoteUntrusted, waybillValidityWindow, type CreateWaybillInput } from "@/lib/iriss-waybill-create";
+import {
+  sanitizeNoteUntrusted,
+  WAYBILL_VALID_MAX_MS,
+  waybillValidityWindow,
+  type CreateWaybillInput,
+} from "@/lib/iriss-waybill-create";
 import {
   emptyWaybillRequestsDoc,
   inProgressIsStale,
@@ -432,7 +437,7 @@ export async function replaceBusyWaybillRequest(input: {
           brandModel: "",
           vin: "",
           // Aktīvās pavadzīmes beigas nav zināmas; tā nevar būt derīga ilgāk par CSDD max 48 h (citādi darbs uzreiz "beidzies").
-          validUntil: new Date(Date.parse(now) + 48 * 3_600_000).toISOString(),
+          validUntil: new Date(Date.parse(now) + WAYBILL_VALID_MAX_MS).toISOString(),
         },
         now,
       );

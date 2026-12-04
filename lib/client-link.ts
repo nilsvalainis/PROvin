@@ -1,7 +1,9 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { provinEmailSubject } from "@/lib/email/email-subject";
 import { canonicalizeListingUrl, isIncompleteVinLength, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone, isValidVin, isValidVinOrPlate, normalizeVin } from "@/lib/order-field-validation";
-import { formatEurFromCents } from "@/lib/order-upsell";
+import { formatEurFromCents, parseEuroTextToCents } from "@/lib/money-eur";
+import { AUDIT_PRICE_CENTS } from "@/lib/product-prices";
+import { MS_PER_HOUR } from "@/lib/time-units";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { clientLinkCopy, normalizeClientLinkLang } from "@/lib/client-link-i18n";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
@@ -11,7 +13,7 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{20,32}$/;
 export const CLIENT_LINK_PATH_PREFIX = "/s";
 export const CLIENT_LINK_FULFILLMENT = "client_link";
 export const CLIENT_LINK_DEFAULT_PRODUCT = "PROVIN AUDITS";
-export const CLIENT_LINK_DEFAULT_AMOUNT_CENTS = 9999;
+export const CLIENT_LINK_DEFAULT_AMOUNT_CENTS = AUDIT_PRICE_CENTS;
 export const CLIENT_LINK_DEFAULT_VALIDITY_HOURS = 48;
 export const CLIENT_LINK_VALIDITY_HOURS = [1, 6, 12, 24, 48, 72, 168] as const;
 export type ClientLinkValidityHours = (typeof CLIENT_LINK_VALIDITY_HOURS)[number];
@@ -112,12 +114,12 @@ export function defaultClientLinkAdminInput(): ClientLinkAdminInput {
 }
 
 export function parseEurToCents(raw: string): number | null {
-  const t = raw.trim().replace(/\s/g, "").replace(/€/g, "").replace(",", ".");
-  if (!t || !/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  const cents = Math.round(Number(t) * 100);
-  if (!Number.isFinite(cents)) return null;
-  if (cents < CLIENT_LINK_MIN_AMOUNT_CENTS || cents > CLIENT_LINK_MAX_AMOUNT_CENTS) return null;
-  return cents;
+  const parsed = parseEuroTextToCents(raw, {
+    minCents: CLIENT_LINK_MIN_AMOUNT_CENTS,
+    maxCents: CLIENT_LINK_MAX_AMOUNT_CENTS,
+  });
+  if (parsed === "invalid" || parsed == null) return null;
+  return parsed;
 }
 
 export function formatClientLinkAmount(cents: number): string {
@@ -131,7 +133,7 @@ export function sanitizeProductName(raw: string): string {
 export function expiresAtFromCreated(createdAtIso: string, validityHours: number): string {
   const created = Date.parse(createdAtIso);
   const hours = isClientLinkValidityHours(validityHours) ? validityHours : CLIENT_LINK_DEFAULT_VALIDITY_HOURS;
-  return new Date(created + hours * 60 * 60 * 1000).toISOString();
+  return new Date(created + hours * MS_PER_HOUR).toISOString();
 }
 
 export function isClientLinkExpired(expiresAt: string, nowMs = Date.now()): boolean {

@@ -1,4 +1,12 @@
 /** Klienta sakritība adminā — tas pats e-pasta/tālruņa atslēgu modelis kā ātrajiem vērtējumiem. */
+import { DEALER_DATA_MAX_AMOUNT_CENTS } from "@/lib/dealer-data-job-types";
+import {
+  BF_DEALER_TO_AUDIT_CHARGE_CENTS,
+  BUSINESS_CATALOG_CENTS,
+  DEALER_CATALOG_CENTS,
+  MINI_CATALOG_CENTS,
+  B2B_DEALER_RAW_DEFAULT_CENTS,
+} from "@/lib/product-prices";
 import { isAnyPromoDealerAmount } from "@/lib/promo/black-friday";
 
 export type CustomerContactMatchVia = "email" | "phone" | "email_and_phone";
@@ -80,7 +88,7 @@ export function isTelegramGroupPayment(amountCents: number | null | undefined): 
 }
 
 /** Dīlera pasūtījums sarakstā (gaiši zila rinda): `dealer` līnija vai summa ≤ 30 €, bez Telegram 9,99 €. */
-export const DEALER_ORDER_AMOUNT_MAX_CENTS = 3000;
+export const DEALER_ORDER_AMOUNT_MAX_CENTS = DEALER_DATA_MAX_AMOUNT_CENTS;
 
 export function isDealerHighlightAdminOrder(args: {
   checkoutLine?: string | null;
@@ -102,7 +110,7 @@ export function isMiniHighlightAdminOrder(args: {
   if (isDealerHighlightAdminOrder(args)) return false;
   const line = (args.checkoutLine ?? "").trim().toLowerCase();
   if (line === "mini" || line === "plus" || line === "listing_filter") return true;
-  return args.amountTotalCents === 3999;
+  return args.amountTotalCents === MINI_CATALOG_CENTS;
 }
 
 export function paidProductLabel(args: {
@@ -116,12 +124,16 @@ export function paidProductLabel(args: {
   if (line === "mini" || line === "plus" || line === "listing_filter") return "PROVIN MINI";
   if (line === "consultation" || line === "provin_select") return "PROVIN SELECT";
   if (line === "premium" || line === "audit" || line === "audits") return "PROVIN AUDITS";
-  if (args.amountTotalCents === 3999) return "PROVIN MINI";
-  if (args.amountTotalCents === 6999) return "PROVIN BUSINESS";
-  if (args.amountTotalCents === 1999 || args.amountTotalCents === 2499) return "Dīlera dati";
+  if (args.amountTotalCents === MINI_CATALOG_CENTS) return "PROVIN MINI";
+  if (args.amountTotalCents === BUSINESS_CATALOG_CENTS) return "PROVIN BUSINESS";
+  if (args.amountTotalCents === B2B_DEALER_RAW_DEFAULT_CENTS || args.amountTotalCents === DEALER_CATALOG_CENTS) {
+    return "Dīlera dati";
+  }
   /** Akciju dīlera cenas (`lib/promo/black-friday.ts` PROMO_CAMPAIGNS). */
   if (isAnyPromoDealerAmount(args.amountTotalCents)) return "Dīlera dati";
-  if (args.amountTotalCents != null && args.amountTotalCents >= 7999) return "PROVIN AUDITS";
+  if (args.amountTotalCents != null && args.amountTotalCents >= BF_DEALER_TO_AUDIT_CHARGE_CENTS) {
+    return "PROVIN AUDITS";
+  }
   return "Apmaksāts pasūtījums";
 }
 

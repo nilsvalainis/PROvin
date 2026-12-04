@@ -1,3 +1,5 @@
+import { formatEurFromCents } from "@/lib/money-eur";
+import { B2B_DEALER_RAW_DEFAULT_CENTS, BUSINESS_CATALOG_CENTS } from "@/lib/product-prices";
 import type { Tp5DesktopHeroFeature } from "@/lib/test-pricing-5-desktop-hero-features";
 import {
   TP5_BUSINESS_SAMPLE_REPORT_HREF,
@@ -375,14 +377,14 @@ export function getB2bDnaSwapNote(locale?: string): string {
   return B2B_DNA_SWAP_NOTE;
 }
 
-export const B2B_PARTNER_PRICE: Record<B2bPartnerPlanId, string> = {
-  business: "69,99 €",
-  dealer: "19,99 €",
+export const B2B_PARTNER_PRICE_CENTS: Record<B2bPartnerPlanId, number> = {
+  business: BUSINESS_CATALOG_CENTS,
+  dealer: B2B_DEALER_RAW_DEFAULT_CENTS,
 };
 
-export const B2B_PARTNER_PRICE_CENTS: Record<B2bPartnerPlanId, number> = {
-  business: 6999,
-  dealer: 1999,
+export const B2B_PARTNER_PRICE: Record<B2bPartnerPlanId, string> = {
+  business: formatEurFromCents(BUSINESS_CATALOG_CENTS),
+  dealer: formatEurFromCents(B2B_DEALER_RAW_DEFAULT_CENTS),
 };
 
 export type B2bPackQty = 1 | 10;
@@ -393,17 +395,17 @@ export type B2bPackOffer = {
 };
 
 export const B2B_BUSINESS_PACKS: readonly B2bPackOffer[] = [
-  { qty: 1, unitCents: 6999 },
-  { qty: 10, unitCents: 6999 },
+  { qty: 1, unitCents: BUSINESS_CATALOG_CENTS },
+  { qty: 10, unitCents: BUSINESS_CATALOG_CENTS },
 ];
 
 export const B2B_DEALER_PACKS: readonly B2bPackOffer[] = [
-  { qty: 1, unitCents: 1999 },
+  { qty: 1, unitCents: B2B_DEALER_RAW_DEFAULT_CENTS },
   { qty: 10, unitCents: 1799 },
 ];
 
 export function formatB2bEuroFromCents(cents: number): string {
-  return `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+  return formatEurFromCents(cents);
 }
 
 export function b2bPackListCents(plan: B2bPartnerPlanId): number {

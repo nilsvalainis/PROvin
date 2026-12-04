@@ -1,6 +1,8 @@
-# Konstantes: dublētas un maģiskās vērtības (1. solis)
+# Konstantes: dublētas un maģiskās vērtības
 
-Statuss: **tikai audits** - kods šajā solī netiek labots.
+Statuss: **2. solis (PR #1753)** - laboti tikai «Droši» atradumi un identisku centu/importu konsolidācija koda ceļos (`lib/product-prices.ts`, `lib/money-eur.ts`, `lib/time-units.ts`). Vērtības, `messages/**` literāļi, rate limit 40/20, Apify noklusējumu maiņa un SLA FAQ paliek «Lēmums» (`lib/constants-audit.test.ts`: `CONSTANTS_KNOWN_DEBT_COUNT = 20`).
+
+**1. solis** (audits vienīgi): zemākējās tabulas sākotnējais stāvoklis.
 
 Leģenda:
 
@@ -21,7 +23,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/order-upsell.ts:39` (`AUDIT_PRICE_CENTS`); `app/api/checkout/route.ts:46` (`AUDIT_UNIT_AMOUNT_CENTS`); `lib/test-pricing-5-inline-checkout.ts:35`; `lib/client-link.ts:14` (`CLIENT_LINK_DEFAULT_AMOUNT_CENTS`); `lib/b2b-partner-copy.ts` (nav tieši, sk. CONST-004); `messages/lv/legal.json`, `messages/*/faq.json`, `messages/*/misc.json`, `messages/*/vinCheck.json`; `lib/messages/registry-data.ts` (paraugi) |
 | Risks | Stripe `/api/checkout` un sākumlapas `test-pricing` var atšķirties, ja maina tikai vienu failu; juridiskie teksti un Meta CAPI (`99.99`) dzīvo atsevišķi. |
 | Ieteikums | Viena eksporta `AUDIT_PRICE_CENTS`; checkout un tp5 importē; juridiskie teksti ģenerēti no centiem + i18n formāta. |
-| **Lēmums** | Jā |
+| **Lēmums** | Jā (kods 2. solī: `product-prices` + tp5/checkout/client-link; `messages/**` vēl `it.todo`) |
 
 ## CONST-002 PROVIN MINI 39,99 € (3999)
 
@@ -31,7 +33,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/order-upsell.ts:41`; `lib/test-pricing-5-inline-checkout.ts:29`; `lib/admin-customer-identity.ts:105`; `lib/dealer-product-scope.ts:59,77`; `lib/audit-report-pdf-filename.ts:125` (`MINI_AMOUNT_CENTS`); `messages/*/legal.json` |
 | Risks | `MINI_CATALOG_CENTS` un `MINI_AMOUNT_CENTS` ir divi nosaukumi vienai summai; produkta noteikšana pēc summas (`>= 3999`) sakrīt ar MINI, bet nav saistīta ar eksportu. |
 | Ieteikums | Viens `MINI_CATALOG_CENTS`; PDF filename importē; `3999` literāli izņemt no `dealer-product-scope`. |
-| **Lēmums** | Jā |
+| **Lēmums** | Jā (kods 2. solī: `MINI_CATALOG_CENTS`; `messages/**` vēl `it.todo`) |
 
 ## CONST-003 Dīlera dati katalogs 24,99 € (2499)
 
@@ -41,7 +43,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/order-upsell.ts:40`; `lib/test-pricing-5-inline-checkout.ts:41`; `lib/promo/black-friday.ts:45,108` (`regularCents`); `lib/b2b-wallet.ts:30` (`dealer_pro.defaultCents`); `lib/admin-customer-identity.ts:121`; `messages/lv/hero.json`, `messages/lv/order.json`, `messages/lv/pricing.json` ("no 24,99 €"); `messages/*/legal.json` |
 | Risks | Hero/order CTA "no 24,99 €" nav saistīts ar Stripe; akciju `regularCents` dublē katalogu. |
 | Ieteikums | `DEALER_CATALOG_CENTS` + `formatEurFromCents` publiskajiem CTA caur i18n parametru. |
-| **Lēmums** | Jā |
+| **Lēmums** | Jā (kods 2. solī: tp5 + `black-friday` regularCents; hero CTA vēl `it.todo`) |
 
 ## CONST-004 PROVIN BUSINESS 69,99 € (6999)
 
@@ -51,7 +53,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/b2b-wallet.ts:28`; `lib/b2b-partner-copy.ts:379-386`; `lib/business-link.ts:31`; `lib/order-upsell.ts:43` (`B2B_AUDIT_TARGET_CENTS` - **cits** produkts, tā pati summa); `lib/admin-customer-identity.ts:120` |
 | Risks | `B2B_AUDIT_TARGET_CENTS` un `business.defaultCents` ir vienādi skaitļi dažādos kontekstos; partneru **teksts** "69,99 €" (`B2B_PARTNER_PRICE`) dzīvo atsevišķi no centiem. |
 | Ieteikums | Business cena tikai no `B2B_WALLET_PRODUCTS.business`; partner copy ģenerē virkni no centiem; B2B audit mērķi nosaukt skaidri (vai tiešām = business cena). |
-| **Lēmums** | Jā |
+| **Lēmums** | Jā (kods 2. solī: wallet + partner copy no `product-prices`; 10-pak. 1799 vēl `it.todo`) |
 
 ## CONST-005 B2B dīlera pakotnes un minimālās cenas
 
@@ -91,7 +93,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/test-pricing-5-inline-checkout.ts:47` |
 | Risks | Nav `order-upsell` eksporta; tikai tp5 checkout. |
 | Ieteikums | Pievienot `KOREA_USA_CATALOG_CENTS` blakus pārējām cenām vai dokumentēt kā atsevišķu produktu moduli. |
-| **Lēmums** | Jā |
+| **Lēmums** | Jā; **2. solis: labots** (`KOREA_USA_CATALOG_CENTS` + tp5 import) |
 
 ## CONST-009 Dīlera summas josla (11-30 €) un admin noteikšana
 
@@ -101,7 +103,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/dealer-data-job-types.ts:169-170`; `lib/admin-customer-identity.ts:83-93`; `lib/dealer-product-scope.ts` (importē MIN/MAX) |
 | Risks | Trīs moduļi - gandrīz saskaņoti, bet `DEALER_ORDER_AMOUNT_MAX_CENTS` nav importēts no `DEALER_DATA_MAX_AMOUNT_CENTS`. |
 | Ieteikums | `DEALER_ORDER_AMOUNT_MAX_CENTS = DEALER_DATA_MAX_AMOUNT_CENTS`. |
-| **Droši** | Jā (ja 3000 paliek) |
+| **Droši** | **2. solis: labots** (`DEALER_ORDER_AMOUNT_MAX_CENTS` importē `DEALER_DATA_MAX_AMOUNT_CENTS`) |
 
 ## CONST-010 Telegram grupa 9,99 € (999 ±900-1000)
 
@@ -121,7 +123,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/order-upsell.ts:97-101`; `lib/client-link.ts:114+`; `lib/b2b-wallet.ts:198+`; `lib/b2b-partner-account.ts:128+` |
 | Risks | Trīs parsētāji ar līdzīgu uzvedību; admin placeholder "79,99" (`AdminOrdersTable.tsx`) nav saistīts ar lib. |
 | Ieteikums | Viens `lib/money-eur.ts` (format + parse); admin placeholder no tā paša. |
-| **Droši** | Jā |
+| **Droši** | **2. solis: labots** (`lib/money-eur.ts`; wallet/partner/client-link parsēšana) |
 
 ## CONST-012 LV PVN 21 % (0,21)
 
@@ -131,7 +133,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/iriss-listings-cost.ts:27` (`LV_VAT_RATE`); `lib/b2b-demo-order-pricing.ts:5` (lokāls `LV_VAT_RATE`); UI literāļi `LISTING_VAT_LABEL`, `IrissListDrawer` |
 | Risks | Divi faili - ja likme mainās likumā, viegli aizmirst demo moduli. |
 | Ieteikums | `LV_VAT_RATE` tikai `iriss-listings-cost.ts`; demo importē. |
-| **Lēmums** | Jā (likmes maiņa) |
+| **Lēmums** | Jā likmes maiņa; **2. solis: labots** imports (`b2b-demo-order-pricing` -> `iriss-listings-cost`) |
 
 ## CONST-013 Apify un marketplace USD griesti
 
@@ -141,7 +143,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/marketplace/cost-caps.ts:10-11`; `.env.example:427-428`; `lib/admin-costs-load.ts:47-55`; `components/admin/IrissMarketplaceLoadPanel.tsx:239`; `scripts/admin-costs-fixture.html` |
 | Risks | **Trīs avoti** noklusējumam (kods 20/0.5, env 4.5/0.5, UI cieti 4.5); dokumentācija un operatora uztvere atsaucas uz 0,25/4,50 $, bet repo noklusējuma kods run caps ir 0,50 $. |
 | Ieteikums | Nav cietā `4.5` UI; vienmēr `marketplaceMonthlyUsdCap()` / env; `.env.example` un `cost-caps` defaults saskaņot. |
-| **Lēmums** | Jā (īstie griesti) |
+| **Lēmums** | Jā; **2. solis**: komentārs `cost-caps.ts` (vērtības nemainītas) |
 
 ## CONST-014 Apify actor izmaksu heuristika
 
@@ -161,7 +163,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/admin-costs.ts:248-262` (`defaultLimitUnits` dynamic + geocoding); `lib/admin-costs.test.ts:92-93` |
 | Risks | Google Cloud kvota nav kodā automātiski lasāma - snapshots/agent manuāli. |
 | Ieteikums | Konstanti nosaukt `GOOGLE_MAPS_FREE_MONTHLY_UNITS`; sync ar billing API vēlāk. |
-| **Droši** | Daļēji |
+| **Droši** | **2. solis: labots** (`GOOGLE_MAPS_FREE_MONTHLY_UNITS` admin-costs) |
 
 ## CONST-016 IRISS pavadzīme 48 h (CSDD max)
 
@@ -171,7 +173,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/iriss-waybill-create.ts:30-31`; `components/admin/IrissWaybillMobileForm.tsx`; `scripts/iriss-ttr/*`; `relay/provin-autodna/server.mjs:35` (PDF TTL komentārs) |
 | Risks | Dažās vietās `48 * 3_600_000` / `48 * 60 * 60 * 1000` atkārtots, ne vienmēr importē `WAYBILL_VALID_MAX_HOURS`. |
 | Ieteikums | Visur importēt no `iriss-waybill-create`; relay dokumentācija atsaucas uz lib. |
-| **Droši** | Jā |
+| **Droši** | **2. solis: labots** (`WAYBILL_VALID_MAX_MS`, importi lib/; relay/scripts paliek atsevišķi) |
 
 ## CONST-017 Sagatavošanas SLA 48 h / dīlera 24 h
 
@@ -191,7 +193,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/client-link.ts:15-16`; `lib/business-link.ts:32`; testi `48 * 60 * 60 * 1000` |
 | Risks | Business saite kopē default no client-link - labs; admin UI jāpārliecās, ka serveris validē to pašu masīvu. |
 | Ieteikums | **Droši** - jau centralizēts. |
-| **Droši** | Jā |
+| **Droši** | Jā (jau centralizēts; `MS_PER_HOUR` `expiresAtFromCreated`) |
 
 ## CONST-019 Klienta atskaites saite 30 dienas
 
@@ -211,7 +213,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/order-upsell.ts:37` (`UPSELL_LINK_TTL_MS`) |
 | Risks | Nav dublējuma; atšķiras no client-link 48 h. |
 | Ieteikums | Palikt; iespējams `lib/constants/time.ts` kopā ar citiem TTL. |
-| **Droši** | Konsolidācija |
+| **Droši** | **2. solis: labots** (`UPSELL_LINK_TTL_MS` = `30 * MS_PER_DAY`) |
 
 ## CONST-021 Checkout rate limit
 
@@ -291,7 +293,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/messages/registry-data.ts`; `lib/messages/auction-archive-send-template-defs.ts` |
 | Risks | Tikai paraugi admin UI; ja operators kopē, var novecot. |
 | Ieteikums | Paraugi no `AUDIT_PRICE_CENTS` runtime vai skaidrs "paraugs, ne produkcija". |
-| **Droši** | Jā |
+| **Droši** | **2. solis: labots** (`registry-data`, `auction-archive-send-template-defs` no `AUDIT_PRICE_CENTS`) |
 
 ## CONST-029 `roundUpsellChargeTo99` biznesa noteikums
 
@@ -326,4 +328,4 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | PVN 21 % | Divi `LV_VAT_RATE` |
 | Limiti | RAW/PDF labi failā; rate limit dublēts |
 
-Nākamais solis (ārpus šī PR): izvēlēties prioritārus CONST-ID un izveidot `lib/constants/` (vai paplašināt `order-upsell` par `product-prices.ts`) ar vienvirziena importiem, bez cenu maiņas bez lēmuma.
+Nākamais solis: atlikušie 20 `it.todo` (`CONSTANTS_KNOWN_DEBT_COUNT`) - galvenokārt `messages/**`, Apify/env saskaņošana, rate limit, Meta CAPI, SLA FAQ.

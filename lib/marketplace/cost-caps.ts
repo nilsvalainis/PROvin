@@ -7,6 +7,7 @@ import type {
 } from "@/lib/marketplace/types";
 
 // Automātiskā (15 $) + manuālās ielādes.
+// CONST-013 (docs/audits/constants.md): šeit koda noklusējums; `.env.example` un admin UI var atšķirties — vērtību maiņa ir lēmums.
 export const MARKETPLACE_DEFAULT_MONTHLY_USD_CAP = 20;
 export const MARKETPLACE_DEFAULT_PER_RUN_USD_CAP = 0.5;
 export const MARKETPLACE_DEFAULT_MAX_ITEMS = 150;

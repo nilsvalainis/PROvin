@@ -5,7 +5,7 @@
  */
 
 import { adminIngestMatchesFilter, type AdminIngestFilter, type AdminOrderIngest } from "@/lib/admin-mobile-ingest";
-import { isAdminOrderInactive } from "@/lib/admin-audit-deadline";
+import { AUDIT_PREPARATION_DEADLINE_MS, isAdminOrderInactive } from "@/lib/admin-audit-deadline";
 import { ADMIN_ORDERS_DEADLINE_PARAM } from "@/lib/admin-orders-deadline-filter";
 import type { ProHomeSummary } from "@/lib/admin-pro-home";
 
@@ -102,7 +102,7 @@ export function proTodayRows(input: ProTodayInput): ProTodayRow[] {
     // Kavējums skaitās no termiņa beigām (audits 48 h, dīleris 24 h pēc sākuma).
     const oldestEnds = [proHome.orders, proHome.dealers]
       .filter((t) => typeof t.oldestOverdueFromUnix === "number" && Number.isFinite(t.oldestOverdueFromUnix))
-      .map((t) => (t.oldestOverdueFromUnix as number) * 1000 + (t.windowMs ?? 48 * 3_600_000));
+      .map((t) => (t.oldestOverdueFromUnix as number) * 1000 + (t.windowMs ?? AUDIT_PREPARATION_DEADLINE_MS));
     const oldestEnd = oldestEnds.length > 0 ? Math.min(...oldestEnds) : null;
     rows.push({
       id: "overdue",
