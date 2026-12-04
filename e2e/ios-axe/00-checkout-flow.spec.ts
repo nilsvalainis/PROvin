@@ -44,6 +44,9 @@ test("pasūtījuma forma līdz Stripe pāradresācijai (sākums)", async ({ page
   await dismissCookieBannerIfPresent(page);
   await page.locator("#home-hero").scrollIntoViewIfNeeded();
 
+  const auditsPackage = page.locator("#home-hero").getByRole("radio", { name: /PROVIN AUDIT/i }).first();
+  await auditsPackage.click({ timeout: 10_000 });
+
   const vinInput = page.locator("#home-hero").getByRole("textbox", { name: /VIN kods vai numurzīme/i });
   await expect(vinInput).toBeVisible({ timeout: 20_000 });
   await vinInput.fill(TEST_VIN);
@@ -51,14 +54,23 @@ test("pasūtījuma forma līdz Stripe pāradresācijai (sākums)", async ({ page
   const cta = page.locator("#home-hero").getByRole("button", { name: /PASŪTĪT PROVIN AUDITU/i });
   await expect(cta).toBeVisible();
 
-  const uiFindings: UiFinding[] = [
-    {
+  const uiFindings: UiFinding[] = [];
+
+  const intercepted = await cta
+    .click({ timeout: 8000, trial: true })
+    .then(() => false)
+    .catch((err: Error) => /intercepts pointer events|outside of the viewport/i.test(err.message));
+
+  if (intercepted) {
+    uiFindings.push({
       kind: "small-tap-target",
       priority: "kritiska",
       detail:
         "iPhone WebKit: «PASŪTĪT PROVIN AUDITU» pārklāj paketes radiogroup / turnaround rinda. Playwright tap click interceptēts.",
-    },
-  ];
+    });
+  } else {
+    await cta.click({ timeout: 8000 });
+  }
 
   const checkoutPayload = await page.evaluate(async (vin) => {
     const res = await fetch("/api/checkout/test-pricing", {

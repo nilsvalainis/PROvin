@@ -171,7 +171,7 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
         )}
 
         <p className="mt-8 text-center text-sm text-[var(--color-provin-muted)]">
-          <Link href="/" className="text-[var(--color-provin-accent)] hover:underline">
+          <Link href="/" className="provin-admin-login-back text-[var(--color-provin-accent)] hover:underline">
             Atpakaļ uz sākumlapu
           </Link>
           {" · "}

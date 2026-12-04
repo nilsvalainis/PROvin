@@ -11,3 +11,14 @@
 .admin-ios-theme a[class*="text-white"] {
   color: #fff !important;
 }
+
+@media (max-width: 767px) {
+  .provin-admin-login-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 8px;
+    margin: -10px -8px;
+  }
+}

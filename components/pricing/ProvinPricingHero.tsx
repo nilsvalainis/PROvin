@@ -342,6 +342,11 @@ export function ProvinPricingHero({
     setPicked(true);
   }, []);
 
+  const onVinChange = useCallback((value: string) => {
+    setVin(value);
+    if (value.trim()) setPicked(true);
+  }, []);
+
   const closeMiniConfirm = useCallback(() => {
     setMiniConfirm(null);
   }, []);
@@ -424,7 +429,7 @@ export function ProvinPricingHero({
               errors={errors}
               globalError={globalError}
               loading={loading}
-              onVinChange={setVin}
+              onVinChange={onVinChange}
               onListingUrlChange={setListingUrl}
               onSubmit={submitCheckoutForActive}
               dealerNotice={dealerNotice}

@@ -114,6 +114,9 @@
 }
 .readMore {
   display: none;
+  min-height: 44px;
+  padding: 10px 4px;
+  margin: -10px -4px;
 }
 .rating {
   margin-top: 28px;
@@ -690,6 +693,10 @@
   }
 }
 @media (max-width: 900px) {
+  .urgentBtn {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
   .card {
     display: flex;
     flex-direction: column;
@@ -702,12 +709,12 @@
   }
   .expandCta {
     order: 3;
+    position: relative;
+    z-index: 2;
   }
-  .turn {
-    order: 4;
-  }
-  .urgentPanel {
-    order: 5;
+  .options {
+    position: relative;
+    z-index: 1;
   }
 }
 

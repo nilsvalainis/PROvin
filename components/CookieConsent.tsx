@@ -233,7 +233,7 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={onNecessary}
-            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[40px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
+            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[44px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
           >
             {t("reject")}
           </button>
@@ -241,7 +241,7 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={onSaveChoice}
-            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[40px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
+            className="cookie-consent-panel__btn-secondary provin-press flex min-h-[44px] w-full items-center justify-center rounded-full border border-white/20 px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-white transition hover:border-white"
           >
             {t("saveChoice")}
           </button>
@@ -250,7 +250,7 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={onAcceptAll}
-            className={`provin-press flex min-h-[40px] w-full items-center justify-center rounded-full bg-white px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-[#0a0a0a] transition hover:-translate-y-px ${settingsOpen ? "col-span-2" : ""}`}
+            className={`provin-press flex min-h-[44px] w-full items-center justify-center rounded-full bg-white px-3 py-1.5 text-center text-[12.5px] font-bold leading-tight text-[#0a0a0a] transition hover:-translate-y-px ${settingsOpen ? "col-span-2" : ""}`}
           >
             {t("acceptAnalytics")}
           </button>
