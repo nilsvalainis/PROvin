@@ -251,4 +251,43 @@ Nekas no šī saraksta nav sapludināts `main`. Konflikta PR paliek ārpusē, ka
 
 Šī secība (1-7, bez nesalabotā #1767 un bez #1754) ir tas, ko pilnais vitest līdz #1764 un vienīgais kritiens pēc #1767 apstiprina kā zaļu.
 
+## Labojumu statuss
+
+Šī sadaļa ir pēc G3 bisect. #1754 un #1767 zari pēc tam ir laboti un pushoti (bez force, bez rebase). Nekas nav sapludināts `main`. Nav deploy. `package-lock.json` nav commitots. Produkcijas izskats nav mainīts, izņemot #1754 CSS konflikta vietu, kas tagad sakrīt ar #1734 MOB-003 (bez `position: sticky`).
+
+### #1767 `e8ce161e8`
+
+`lib/debt-register.test.ts`: cietā `expect(sum).toBe(0)` ir noņemta. Per-faila sakritība paliek. DR-TARGET paliek `it.todo` ar komentāru, ka `DEBT_REGISTER_TOTAL` 0 ir pareizi tikai tukšam `main`.
+
+Šajā zarā: `tsc` zaļš, eslint zaļš, vitest 567 ms (1 todo, jo citi audita faili šajā zarā vēl nav). GitHub CI `47377127401` zaļš (vitest, tsc, build).
+
+### #1754 `848f712b2`
+
+`git merge --no-ff origin/main` (toreiz `e57e29044`, #1720 jau `main`). Merge commitis `9ec12af97`. Pret to `main` `admin-mobile.css` konflikta nebija: `main` joprojām saturēja `position: sticky`, un #1754 dzēšana uzvarēja tīri. Konflikts ir ar #1734, ne ar `main`.
+
+Pēc merge failā ielikts #1734 MOB-003 bloks (komentārs un `.am-topbar-sticky` bez `position: sticky`, stuck fons paliek). `am-topbar-sticky` izmests no `REMOVED_CSS_MARKERS`. `merge-tree` pret #1734 `09ba2a3c7` ir tīrs. Pret vēlāko `main` `d7af4944e` (#1777) arī tīrs.
+
+Šajā zarā: `tsc` zaļš, eslint zaļš (`admin-mobile.css` nav eslint konfigurācijas, brīdinājums nav kļūda), dead-css vitest 1,19 s, katrs tests zem 15 ms. GitHub CI `47377131363` zaļš (vitest, tsc, build). Vercel preview šiem zariem izlaiž ignored build step. Production nav aiztikts.
+
+### Zaļā secība ar abiem labotajiem PR
+
+Viena lokāla pārbaude, nav pushota. Bāze `origin/main` `d7af4944e` (#1760, #1720, #1775, #1777 jau iekšā). `git merge --no-ff`, konflikts = abort. Gals `795b4c65c`.
+
+#1754 pēc #1734 ienāca tīri (`0f4db1298`). #1767 beigās ienāca tīri. Pilns vitest: **zaļš**, 407 s, 1638 faili, 23256 testi, 396 todo, 0 kritienu. Atsevišķi testi zem 5 s. Četri faili kopā ilgst vairāk, jo tajos ir daudz testu (mileage etaloni, listing match, IRISS PDF, client-report residue). Mainītie testi ir milisekundēs.
+
+Jauni aborti, kuru iepriekšējā secībā nebija, jo `main` tagad satur #1720:
+
+- **#1726** konfliktē `lib/email/send-transactional.ts` un `lib/messages/registry-data.ts`.
+- **#1770** konfliktē `app/admin/(dashboard)/atras-vertesanas/[id]/page.tsx`.
+
+Atjauninātā secība, kas šajā pārbaudē patur vitest zaļu (41 PR, nekas uz `main`):
+
+1. `origin/main` (`d7af4944e`).
+2. G2 veiksmīgie kā tabulā, izņemot **#1726** (jaunais konflikts) un iepriekšējos 10 konfliktus.
+3. G3: **#1746, #1751, #1754, #1762**. #1756 joprojām ārā.
+4. G4: **#1765, #1723**. #1733 ārā.
+5. G5: **#1714, #1735, #1736, #1766**. Pārējie G5 konflikti, ieskaitot #1761, ārā.
+6. G6: **#1700**.
+7. G7: **#1764, #1768, #1767**. #1770 šoreiz ārā. #1763 un #1769 joprojām ārā.
+
 Ziņai: Andris
