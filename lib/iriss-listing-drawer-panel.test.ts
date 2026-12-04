@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { formatIrissEurCents, formatIrissEurWhole } from "@/lib/iriss-price-format";
+import { Z_INDEX, Z_INDEX_TW } from "@/lib/z-index";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
@@ -22,8 +23,13 @@ describe("IRISS listing side panel", () => {
 
   it("is opaque, sits above the list toolbar with a dimmed backdrop on desktop", () => {
     expect(drawer).toContain('style={{ backgroundColor: "var(--iriss-bg)" }}');
-    expect(drawer).toContain("fixed inset-0 z-[60]");
-    expect(list).toContain("fixed inset-0 z-[55] hidden bg-slate-900/30");
+    expect(drawer).toContain("Z_INDEX_TW.drawer");
+    expect(Z_INDEX.drawer).toBe(60);
+    expect(Z_INDEX_TW.drawer).toBe("z-[60]");
+    expect(list).toContain("Z_INDEX_TW.drawerBackdrop");
+    expect(Z_INDEX.drawerBackdrop).toBe(55);
+    expect(list).toContain("fixed inset-0");
+    expect(list).toContain("hidden bg-slate-900/30");
   });
 
   it("shows the platform label, one close X, favourite / hide and the actions bar", () => {
