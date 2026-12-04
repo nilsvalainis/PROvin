@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { runDailyAdminDraftBackup } from "@/lib/admin-drafts-daily-backup";
-import { cronSecretGate } from "@/lib/cron-bearer";
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
 /** Vercel Cron sūta `CRON_SECRET`; manuāli/ārējie izsaukumi var lietot `ADMIN_DRAFT_BACKUP_CRON_SECRET`. */
 function isAuthorized(req: Request) {
-  return cronSecretGate(req.headers.get("authorization"), [
+  return cronScheduledGate(req.headers.get("authorization"), [
     process.env.CRON_SECRET,
     process.env.ADMIN_DRAFT_BACKUP_CRON_SECRET,
   ]);
@@ -15,7 +16,8 @@ function isAuthorized(req: Request) {
 
 export async function GET(req: Request) {
   const gate = isAuthorized(req);
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   try {
     const result = await runDailyAdminDraftBackup();
     const status = result.ok ? 200 : 500;

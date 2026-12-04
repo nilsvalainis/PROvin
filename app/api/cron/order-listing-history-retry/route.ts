@@ -6,6 +6,7 @@
 import { NextResponse, after } from "next/server";
 
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
 import { listingHistoryRetryRouteGate, runListingHistoryRetries } from "@/lib/order-listing-history-retry";
 
 export const runtime = "nodejs";
@@ -14,7 +15,8 @@ export const maxDuration = 300;
 
 export async function POST(req: Request) {
   const gate = listingHistoryRetryRouteGate(req.headers.get("authorization"));
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   let body: Record<string, unknown> = {};
   try {
     const raw = (await req.json()) as unknown;

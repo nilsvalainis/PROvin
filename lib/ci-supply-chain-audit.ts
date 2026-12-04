@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /** Zināmais parāds (it.todo testos + docs); atjaunini kopā ar jauniem P1/P2 atklājumiem. */
-export const CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT = 7;
+export const CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT = 4;
 
 export type SupplyChainSeverity = "P1" | "P2";
 
@@ -285,39 +285,24 @@ export const KNOWN_SUPPLY_CHAIN_DEBT: { severity: SupplyChainSeverity; id: strin
   {
     severity: "P2",
     id: "gha-actions-tag-pins",
-    summary: "GitHub Actions `checkout`/`setup-node` piesprausti pie `@v4`, ne commit SHA.",
-  },
-  {
-    severity: "P2",
-    id: "gha-implicit-permissions",
-    summary: "`.github/workflows/ci.yml` nav eksplicīta `permissions: contents: read`.",
-  },
-  {
-    severity: "P2",
-    id: "gha-npm-install",
-    summary: "CI izmanto `npm install`, ne `npm ci` (lockfile integritāte).",
+    summary: "GitHub Actions `checkout`/`setup-node` piesprausti pie `@v4`, ne commit SHA. Lēmums: Claude/Nils.",
   },
   {
     severity: "P2",
     id: "no-dependabot-renovate",
-    summary: "Nav Dependabot vai Renovate konfigurācijas repozitorijā.",
+    summary: "Nav Dependabot vai Renovate konfigurācijas repozitorijā. Lēmums: Claude/Nils.",
   },
   {
     severity: "P1",
     id: "vercel-preview-env",
     summary:
-      "Preview deploy var saņemt produkcijas env, ja Vercel iestatījumos Production secrets ir kopēti uz Preview.",
-  },
-  {
-    severity: "P1",
-    id: "cron-no-vercel-env-gate",
-    summary:
-      "Daudzi `/api/cron/*` maršruti nepārbauda `VERCEL_ENV === production`; ar zināmu CRON_SECRET un preview URL var izsaukt manuāli.",
+      "Preview deploy var saņemt produkcijas env, ja Vercel iestatījumos Production secrets ir kopēti uz Preview. Lēmums: Claude/Nils.",
   },
   {
     severity: "P1",
     id: "vercel-preview-protection",
-    summary: "Preview aizsardzība (Deployment Protection, atsevišķi Preview env) nav kodā, tikai Vercel Dashboard politikā.",
+    summary:
+      "Preview aizsardzība (Deployment Protection, atsevišķi Preview env) nav kodā, tikai Vercel Dashboard politikā. Lēmums: Claude/Nils.",
   },
 ];
 

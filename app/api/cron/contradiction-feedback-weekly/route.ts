@@ -5,7 +5,8 @@
  */
 import { NextResponse } from "next/server";
 
-import { cronSecretGate } from "@/lib/cron-bearer";
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
 import { sendAdminPush, isAdminPushConfigured } from "@/lib/admin-push";
 import { contradictionWeeklyPushBody } from "@/lib/contradiction-feedback";
 import { loadContradictionFeedbackSummary } from "@/lib/contradiction-feedback-store";
@@ -15,8 +16,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const gate = cronSecretGate(req.headers.get("authorization"));
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const gate = cronScheduledGate(req.headers.get("authorization"));
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   try {
     const week = await loadContradictionFeedbackSummary(7);
     const body = contradictionWeeklyPushBody(week.stats, week.downgraded);

@@ -1,8 +1,8 @@
 # CI/CD un piegādes ķēdes drošības audits (PROVIN)
 
-Statuss: lasīšanas audits + Vitest aizsardzība (`lib/ci-supply-chain-audit.test.ts`). Workflow faili šajā solī netika mainīti.
+Statuss: audits + Vitest (`lib/ci-supply-chain-audit.test.ts`, `lib/cron-bearer.test.ts`, `lib/cron-routes-preview-gate.test.ts`).
 
-Atjaunināts: 2026-12-04.
+Atjaunināts: 2026-12-04 (PR #1690 papildinājums: `permissions`, `npm ci`, cron preview vārti).
 
 ## Kopsavilkums
 
@@ -11,15 +11,16 @@ Atjaunināts: 2026-12-04.
 | GitHub Actions triggeri | Labi | Tikai `pull_request` uz `main`; nav `pull_request_target` / `workflow_run`. |
 | Secrets CI | Labi | Workflow neizmanto `secrets.*`; fork PR nesaņem repo secrets. |
 | Script injection | Labi | Nav `${{ github.event.* }}` `run` blokos. |
-| GITHUB_TOKEN permissions | Uzlabojams (P2) | Nav eksplicīta `permissions: contents: read`. |
-| Action pin | Uzlabojams (P2) | `actions/checkout@v4`, `actions/setup-node@v4` (tag, ne SHA). |
-| Lockfile CI | Uzlabojams (P2) | `npm install`, ne `npm ci`. |
+| GITHUB_TOKEN permissions | Labi | Workflow līmenī `permissions: contents: read`. |
+| Action pin | Uzlabojams (P2) | `actions/checkout@v4`, `actions/setup-node@v4` (tag, ne SHA). Lēmums: Claude/Nils. |
+| Lockfile CI | Labi | `npm ci` (bez lock izmaiņām). |
 | Dependabot/Renovate | Trūkst (P2) | Nav konfigurācijas faila. |
 | npm lifecycle | Labi | Nav `postinstall` / `preinstall` / `prepare` skriptu. |
 | Repo higiēna | Labi | `.gitignore` sedz `.env*`, `*.pem`, `.data/`; nav komitētu atslēgu (skenējums testā). |
-| Vercel Preview | Operatīvs risks (P1) | Atkarīgs no Dashboard env un aizsardzības; daļēji kompensē kods. |
+| Vercel Preview | Daļēji (P1 atlikums) | Cron maršruti preview nedarba ar derīgu Bearer (`skipped: non-production`); Dashboard env/aizsardzība joprojām manuāli. |
+| Cron preview | Labi (kods) | `cronScheduledGate` + `respondCronScheduledGate` visos `app/api/cron/*`. |
 
-Zināmais parāds: **`CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT = 7`** (sk. `lib/ci-supply-chain-audit.ts`, `KNOWN_SUPPLY_CHAIN_DEBT`).
+Zināmais parāds: **`CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT = 4`** (sk. `lib/ci-supply-chain-audit.ts`, `KNOWN_SUPPLY_CHAIN_DEBT`).
 
 ## 1. GitHub Actions (`.github/workflows/ci.yml`)
 
@@ -32,8 +33,7 @@ Zināmais parāds: **`CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT = 7`** (sk. `lib/ci-suppl
 
 ### Permissions
 
-- Nav `permissions:` bloka. GitHub noklusējums publiskam repo PR jobiem parasti ierobežo `GITHUB_TOKEN` (fork PR: read-only, bez secrets).
-- **Ieteikums (P2):** pievienot job līmenī `permissions: contents: read`.
+- Workflow līmenī: `permissions: contents: read`.
 
 ### Secrets un fork PR
 
@@ -51,7 +51,7 @@ Zināmais parāds: **`CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT = 7`** (sk. `lib/ci-suppl
 
 ### CI install
 
-- `npm install` (komentārs par lock drift). **P2:** ilgtermiņā `npm ci` + lock uzturēšana.
+- `npm ci` (lockfile bez izmaiņām šajā PR).
 
 ## 2. Vercel preview un production
 
@@ -63,9 +63,7 @@ Zināmais parāds: **`CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT = 7`** (sk. `lib/ci-suppl
 ### Vides mainīgie
 
 - Vercel atbalsta **Production / Preview / Development** atsevišķi.
-- **P1:** ja Production `STRIPE_SECRET_KEY`, `CRON_SECRET`, Dropbox, CSDD u.c. ir arī Preview, preview instance var:
-  - apstrādāt Stripe webhook (ja endpoint norādīts uz preview URL),
-  - izpildīt `/api/cron/*` ar `Authorization: Bearer CRON_SECRET` (manuāli, pat ja Vercel Cron scheduler sit tikai production).
+- **P1 (Dashboard):** ja Production secrets ir arī Preview, Stripe webhook u.c. joprojām risks; cron **kods** preview ar Bearer atgriež `{ ok: true, skipped: "non-production" }` un neizpilda darbu.
 
 ### Koda aizsardzības (daļējas)
 
@@ -77,7 +75,7 @@ Zināmais parāds: **`CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT = 7`** (sk. `lib/ci-suppl
 ### Cron un webhook
 
 - `vercel.json` `crons` - platforma parasti aktivizē tikai **production** deployment.
-- Maršruti paši bieži pārbauda tikai `CRON_SECRET`, ne `VERCEL_ENV` (sk. `app/api/cron/csdd-paid-auto/route.ts` u.c.).
+- `lib/cron-bearer.ts`: `cronScheduledGate` pēc Bearer pārbaudes bloķē blakus efektus, ja `VERCEL_ENV === "preview"` (tests: `CRON_ALLOW_NON_PRODUCTION=1`).
 - Dropbox webhook: HMAC ar `DROPBOX_APP_SECRET` (`app/api/webhooks/dropbox-pavadzimes/route.ts`).
 - Stripe webhook: signing secret (`STRIPE_WEBHOOK_SECRET`).
 
@@ -110,7 +108,7 @@ Testos un fixtures parasti `example.com`, `010101-12345`, sintētiski VIN; perso
 
 ## Nākamie soļi (ārpus šī PR darba scope)
 
-1. P2: SHA-pin actions + `permissions: contents: read` + `npm ci`.
-2. P2: Dependabot npm + GitHub Actions.
-3. P1: Vercel - Preview env tukšs vai test atslēgas; Deployment Protection; cron route `VERCEL_ENV === production"` vai atsevišķs preview `CRON_SECRET`.
-4. Periodiski palaist `npm test -- lib/ci-supply-chain-audit.test.ts` pēc workflow izmaiņām.
+1. P2: SHA-pin actions (lēmums Claude/Nils).
+2. P2: Dependabot npm + GitHub Actions (lēmums Claude/Nils).
+3. P1: Vercel Dashboard - Preview env atdalīt; Deployment Protection (lēmums Claude/Nils).
+4. Periodiski: `npm test -- lib/ci-supply-chain-audit.test.ts lib/cron-routes-preview-gate.test.ts`.

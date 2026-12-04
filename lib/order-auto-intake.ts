@@ -16,7 +16,7 @@ import type { OrderDraftState, OrderDraftWorkspaceBody } from "@/lib/admin-order
 import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { mergeImportedPhotoGroups } from "@/lib/auction-photo-group-merge";
 import { CC_VIN_MAX_PHOTOS, makeCcVinPhotoGroupId, syncCcVinPhotoGroupsAndFlat } from "@/lib/cc-vin-photo-types";
-import { cronSecretGate } from "@/lib/cron-bearer";
+import { cronScheduledGate } from "@/lib/cron-bearer";
 import { completeStripeEvent, releaseStripeEvent, tryBeginStripeEvent } from "@/lib/stripe-webhook-dedupe-store";
 import { getSiteOrigin } from "@/lib/email/mail-config";
 import {
@@ -274,9 +274,9 @@ async function runOrderAutoIntakeLocked(
 
 export const ORDER_AUTO_INTAKE_ROUTE = "/api/cron/order-auto-intake";
 
-/** Fona maršruta vārti: tas pats CRON_SECRET, ko lieto Vercel Cron. */
+/** Fona maršruta vārti: CRON_SECRET + preview neizmanto blakus efektus. */
 export function orderAutoIntakeRouteGate(authorization: string | null | undefined) {
-  return cronSecretGate(authorization);
+  return cronScheduledGate(authorization);
 }
 
 /** Vai drīkst atlikt fona maršrutā (tikai production, kur ir CRON_SECRET un vietnes adrese). */

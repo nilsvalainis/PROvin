@@ -8,27 +8,22 @@
  */
 import { NextResponse } from "next/server";
 
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
+
 import { runAdminAuditSlaWarnings } from "@/lib/admin-audit-sla-warning-run";
-import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-function isAuthorized(req: Request): { ok: true } | { ok: false; status: number; error: string } {
-  const secrets = [process.env.CRON_SECRET, process.env.ADMIN_DRAFT_BACKUP_CRON_SECRET]
-    .map((s) => s?.trim() ?? "")
-    .filter(Boolean);
-  if (secrets.length === 0) return { ok: false, status: 503, error: "missing_cron_secret" };
-  const auth = req.headers.get("authorization")?.trim() ?? "";
-  if (!auth) return { ok: false, status: 401, error: "missing_authorization" };
-  if (!bearerMatchesAnySecret(auth, secrets)) return { ok: false, status: 403, error: "forbidden" };
-  return { ok: true };
-}
-
 export async function GET(req: Request) {
-  const gate = isAuthorized(req);
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const gate = cronScheduledGate(req.headers.get("authorization"), [
+    process.env.CRON_SECRET,
+    process.env.ADMIN_DRAFT_BACKUP_CRON_SECRET,
+  ]);
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   try {
     const result = await runAdminAuditSlaWarnings();
     return NextResponse.json(result);

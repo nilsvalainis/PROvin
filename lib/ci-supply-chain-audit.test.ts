@@ -57,11 +57,18 @@ describe("CI piegādes ķēdes audits (GitHub Actions)", () => {
     expect(uses.every((u) => !u.pinnedToSha)).toBe(true);
   });
 
-  it("auditWorkflowFile atgriež paredzētus P2 par action tag pin", () => {
+  it("ci.yml ir permissions: contents: read un npm ci", () => {
+    const content = readRepo(".github/workflows/ci.yml");
+    expect(content).toMatch(/permissions:\s*\n\s*contents:\s*read/);
+    expect(content).toMatch(/npm ci/);
+    expect(content).not.toMatch(/npm install/);
+  });
+
+  it("auditWorkflowFile atgriež tikai action tag pin P2", () => {
     const content = readRepo(".github/workflows/ci.yml");
     const issues = auditWorkflowFile(".github/workflows/ci.yml", content);
     expect(issues.some((i) => i.code === "action_not_sha_pinned")).toBe(true);
-    expect(issues.some((i) => i.code === "permissions_implicit")).toBe(true);
+    expect(issues.some((i) => i.code === "permissions_implicit")).toBe(false);
     expect(issues.filter((i) => i.severity === "P1")).toEqual([]);
   });
 });
@@ -94,19 +101,13 @@ describe("zināmais parāds (CI_SUPPLY_CHAIN)", () => {
     expect(KNOWN_SUPPLY_CHAIN_DEBT).toHaveLength(CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT);
   });
 
-  it.todo("P2: GitHub Actions piespraust pie pilna commit SHA (ne tikai @v4 tag)", () => {
+  it.todo("P2: GitHub Actions piespraust pie pilna commit SHA (lēmums Claude/Nils)", () => {
     expect(CI_SUPPLY_CHAIN_KNOWN_DEBT_COUNT).toBeGreaterThan(0);
   });
 
-  it.todo("P2: ci.yml - eksplicīts permissions: contents: read", () => {});
+  it.todo("P2: Dependabot vai Renovate (lēmums Claude/Nils)", () => {});
 
-  it.todo("P2: CI - npm ci ar package-lock.json, ne npm install", () => {});
+  it.todo("P1: Vercel Preview env atdalīt no Production (lēmums Claude/Nils)", () => {});
 
-  it.todo("P2: pievienot Dependabot vai Renovate atkarību atjauninājumiem", () => {});
-
-  it.todo("P1: Vercel Preview env atdalīt no Production (Stripe live, DB, Dropbox, CSDD)", () => {});
-
-  it.todo("P1: cron maršrutos vai Vercel politikā bloķēt manuālu izsaukumu no preview", () => {});
-
-  it.todo("P1: ieslēgt Vercel Deployment Protection preview URL (ja vēl nav)", () => {});
+  it.todo("P1: Vercel Deployment Protection preview (lēmums Claude/Nils)", () => {});
 });

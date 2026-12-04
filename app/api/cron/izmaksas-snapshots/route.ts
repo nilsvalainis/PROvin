@@ -4,9 +4,11 @@
  */
 import { NextResponse } from "next/server";
 
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
+
 import { resolveCostMonth } from "@/lib/admin-costs";
 import {
-  authorizeCostSnapshotCron,
   isCostSnapshotRefreshSlot,
   refreshCostSnapshots,
 } from "@/lib/admin-costs-refresh";
@@ -16,9 +18,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const gate = authorizeCostSnapshotCron(req.headers.get("authorization"));
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
-
+  const gate = cronScheduledGate(req.headers.get("authorization"), [process.env.CRON_SECRET]);
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   const nowMs = Date.now();
   const force = new URL(req.url).searchParams.get("force") === "1";
   if (!force && !isCostSnapshotRefreshSlot(nowMs)) {

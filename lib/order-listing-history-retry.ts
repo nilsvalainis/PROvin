@@ -3,7 +3,7 @@ import "server-only";
 import { applyAdifyHistoryLate } from "@/lib/admin-ss-lv-adify-autofill";
 import { upsertOrderDraftAutoIngest, patchOrderDraft, readOrderDraft, isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults, tirgusPriceHistoryHasRows } from "@/lib/admin-source-blocks";
-import { cronSecretGate } from "@/lib/cron-bearer";
+import { cronScheduledGate } from "@/lib/cron-bearer";
 import { getSiteOrigin } from "@/lib/email/mail-config";
 import { fetchListingPriceHistory } from "@/lib/listing-price-history";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
@@ -24,7 +24,7 @@ export const LISTING_PART_FAILED = "history_failed";
 const LOG = "[order-listing-history-retry]";
 
 export function listingHistoryRetryRouteGate(authorization: string | null | undefined) {
-  return cronSecretGate(authorization);
+  return cronScheduledGate(authorization);
 }
 
 async function setListingPart(sessionId: string, value: string): Promise<void> {

@@ -7,15 +7,17 @@ import { NextResponse } from "next/server";
 
 import { formatDismissedFeedbackDigest } from "@/lib/contradiction-feedback";
 import { loadDismissedFeedbackDigest } from "@/lib/contradiction-feedback-store";
-import { cronSecretGate } from "@/lib/cron-bearer";
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const gate = cronSecretGate(req.headers.get("authorization"));
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const gate = cronScheduledGate(req.headers.get("authorization"));
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   const url = new URL(req.url);
   try {
     const digest = await loadDismissedFeedbackDigest(Number(url.searchParams.get("days") ?? "7"));
