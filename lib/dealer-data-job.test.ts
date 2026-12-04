@@ -424,6 +424,55 @@ describe("runDealerDataJob paid idempotency", () => {
     expect(recordDealerCoverageForSession).toHaveBeenCalledWith({ sessionId: SESSION, source: "oneauto", hasData: false, vin: VIN });
   });
 
+  it("A1 04.12: Opus pārbaude izmet piebildi par neatkarīgo servisu -> gala tekstā tā tiek atjaunota", async () => {
+    const draft = emptyDraft(
+      "B2B dealer · wallet_product=dealer_pro · wallet_txn=wtx_1 · wallet_cents=2499 · report_lang=lv",
+    );
+    draft.workspace.sourceBlocks.auto_records.comments = "<p>Komentārs jau ir.</p>";
+    const row = (date: string, odometer: string, works: string) => ({ date, odometer, location: "", works });
+    draft.workspace.sourceBlocks.auto_records.serviceWorks = [
+      row("10.05.2015", "130000", "Motoreļļa 5W-30 / Eļļas filtrs"),
+      row("20.04.2013", "88000", "Motoreļļa 5W-30 / Eļļas filtrs"),
+      row("01.03.2012", "60000", "Motoreļļa 5W-30 / Eļļas filtrs"),
+    ];
+    draft.workspace.sourceBlocks.auto_records.oneautoIngest = {
+      vinOverride: "",
+      lastFetchedVin: VIN,
+      fetchedAt: "2026-10-19T00:00:00.000Z",
+      selectedProducts: ["oe_vin_lookup", "oe_service_history"],
+      lastCostEur: "3.36",
+      results: {
+        oe_vin_lookup: { ok: true, payload: lookupPayload() },
+        oe_service_history: { ok: true, payload: historyPayload() },
+      },
+      serviceTimelineOriginal: [],
+    };
+    readDealerDataJob.mockResolvedValue({
+      sessionId: SESSION,
+      vin: VIN,
+      status: "done",
+      attempts: 1,
+      createdAt: "2026-10-19T00:00:00.000Z",
+      updatedAt: "2026-10-19T00:00:00.000Z",
+      paidOutcomes: { oe_vin_lookup: "ok", oe_service_history: "ok" },
+      oneautoResults: {
+        oe_vin_lookup: { ok: true, payload: lookupPayload() },
+        oe_service_history: { ok: true, payload: historyPayload() },
+      },
+    });
+    readOrderDraft.mockResolvedValue(draft);
+    const aiOil =
+      "Ražotāja intervāls: 25 000-30 000 km (CBS, N52 B30 A).\n\nEļļas maiņu regularitāte\nIntervāls starp 2013 un 2015 ir 42 000 km un pārsniedz ražotāja intervālu.";
+    generateSourceCommentWithAi.mockResolvedValue(aiOil);
+
+    await runDealerDataJob({ sessionId: SESSION, vin: VIN, trigger: "manual", force: true });
+    const written = patchOrderDraft.mock.calls
+      .map((call) => call[1]?.workspace?.sourceBlocks?.auto_records?.oilChangeIntervalNotes)
+      .filter((v): v is string => typeof v === "string" && v.length > 0);
+    expect(written.length).toBeGreaterThan(0);
+    expect(written.some((v) => v.includes("neatkarīgā servisā"))).toBe(true);
+  });
+
   it("pārraksta dīzeļa komentāru, kad VIN Lookup ieliek benzīnu", async () => {
     const draft = emptyDraft(
       "B2B dealer · wallet_product=dealer_pro · wallet_txn=wtx_1 · wallet_cents=2499 · report_lang=en",

@@ -25,7 +25,7 @@ describe("26.11: nobraukuma baneris - agrāk augstāks rādījums", () => {
     expect(tile.value.replace(/\s/g, " ")).toBe("287 469 km");
     expect(tile.tone).toBe("alert");
     const note = tile.note.replace(/\u00a0/g, " ");
-    expect(note).toBe("\u221270 159 km · 357 628 km (DK, 08.2026) \u2192 287 469 km (LV)");
+    expect(note).toBe("-70 159 km · 357 628 km (DK, 08.2026) \u2192 287 469 km (LV)");
     expect(note).not.toMatch(/rādījum|sludinājum|manipul|sagroz|krāpn|nepirkt/i);
   });
 
@@ -51,7 +51,7 @@ describe("26.11: nobraukuma baneris - agrāk augstāks rādījums", () => {
       ],
     }).find((t) => t.id === "mileage")!;
     const note = tile.note.replace(/\u00a0/g, " ");
-    expect(note).toContain("\u2212100 000 km · 250 000 km (DK, 09.2024) \u2192 150 000 km (DK)");
+    expect(note).toContain("-100 000 km · 250 000 km (DK, 09.2024) \u2192 150 000 km (DK)");
     expect(note).toMatch(/un vēl 1$/);
   });
 });

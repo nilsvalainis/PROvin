@@ -11,12 +11,9 @@
   "ss.lv": 1
  },
  "rindasSavaktas": 13,
- "rindasTabula": 8,
+ "rindasTabula": 5,
  "tabula": [
-  "01.11.2021 | 5 | Somija | AutoDNA",
-  "01.11.2021 | 5 | Somija | CarVertical | mēnesis",
-  "02.11.2021 | 5 | Somija | OFICIĀLĀ DĪLERA DATI",
-  "02.11.2021 | 5 | Somija | SOMIJAS REĢISTRI",
+  "02.11.2021 | 5 | Somija | AutoDNA + CarVertical + OFICIĀLĀ DĪLERA DATI + SOMIJAS REĢISTRI",
   "25.10.2023 | 49469 | Somija | AutoDNA + OFICIĀLĀ DĪLERA DATI + SOMIJAS REĢISTRI + CarVertical",
   "12.11.2024 | 73500 | Somija | SOMIJAS REĢISTRI + CITI AVOTI - REKKARI + REKKARI",
   "05.01.2026 | 76 255 | Latvija | ss.lv",

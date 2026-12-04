@@ -7,6 +7,7 @@
  * - `AdminAuctionArchivePanel` - pasūtījuma dīlera blokā: laika josla, «Sūtīt izsoļu arhīvu», «Atzīmēt manuāli: 1 / 2».
  * Klientam šeit nekas netiek sūtīts - tikai sūtīšanas logā pēc Nila pogas.
  */
+import { auctionPriceDisclaimer } from "@/lib/auction-lot-cards-i18n";
 import { useCallback, useEffect, useState } from "react";
 import {
   AUCTION_ARCHIVE_MARK_ZONES,
@@ -197,6 +198,12 @@ export function AuctionArchiveSendSection({
             </li>
           ))}
         </ul>
+        {s.auctions.some((a) => a.priceEur != null) ? (
+          <p className="amx-mut mt-1 text-[11px] leading-snug text-slate-500" data-auction-price-disclaimer>
+            {showPrices ? "PDF aizsardzības teksts pie cenām: " : "Ja PDF rādīs cenas, pievienosies: "}
+            {auctionPriceDisclaimer("lv", { portals: s.auctions.map((a) => a.platform) })}
+          </p>
+        ) : null}
         <p className="amx-mut mt-1 text-[11px] text-slate-500">
           Samaksāts {formatEurCents(state.paidCents) || "-"} · {state.refunded ? "atmaksāts" : "neatmaksāts"}
         </p>

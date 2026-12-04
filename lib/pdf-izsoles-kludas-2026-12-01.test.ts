@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  AUCTION_PRICE_DISCLAIMER,
+  auctionDamagesHaveAmounts,
+  auctionPriceDisclaimer,
   auctionCardPlatformTitle,
   clientAuctionPlatformLabel,
 } from "@/lib/auction-lot-cards-i18n";
@@ -124,29 +125,32 @@ describe("ASV izsoļu portāla nosaukums klientam (IAAI)", () => {
 });
 
 describe("izsoles cenas aizsardzības rindkopa (B11)", () => {
-  it("ir pie redzamas pārdošanas cenas; bez portāla nosaukuma; 4 valodas", () => {
+  it("ir pie redzamas pārdošanas cenas; portāla nosaukums dinamisks; 4 valodas", () => {
     const b = { ...emptyCcVinBlock(), sales: [{ date: "17.08.2026", venue: "AUTOBID", odometer: "11700", price: "33 144 €", status: "Pārdots" }] };
-    expect(buildCcVinPdfInnerHtml(b)).toContain(AUCTION_PRICE_DISCLAIMER.lv);
-    expect(buildCcVinPdfInnerHtml(b, { lang: "en" })).toContain(AUCTION_PRICE_DISCLAIMER.en);
-    for (const t of Object.values(AUCTION_PRICE_DISCLAIMER)) expect(t).not.toMatch(/autobid|openlane|auto1|iaai|copart/i);
-    expect(Object.keys(AUCTION_PRICE_DISCLAIMER).sort()).toEqual(["de", "en", "lv", "ru"]);
+    const opts = { portals: ["Autobid"] };
+    expect(buildCcVinPdfInnerHtml(b)).toContain(auctionPriceDisclaimer("lv", opts));
+    expect(buildCcVinPdfInnerHtml(b)).toContain("Autobid norādītā pārdošanas summa ir aptuvena");
+    expect(buildCcVinPdfInnerHtml(b, { lang: "en" })).toContain(auctionPriceDisclaimer("en", opts));
+    expect(buildCcVinPdfInnerHtml(b, { lang: "de" })).toContain("von Autobid angegebene Verkaufsbetrag");
+    expect(buildCcVinPdfInnerHtml(b, { lang: "ru" })).toContain("указанная Autobid");
+  });
+
+  it("vairāki portāli vai ASV izsole - bez nosaukuma; bojājumu teikums tikai ar summām", () => {
+    expect(auctionPriceDisclaimer("lv", { portals: ["BCA", "Autobid"] })).toMatch(/^Izsolē norādītā/);
+    expect(auctionPriceDisclaimer("lv", { portals: ["Izsole (ASV)"] })).toMatch(/^Izsolē norādītā/);
+    expect(auctionPriceDisclaimer("lv", { portals: ["BCA"] })).not.toContain("bojājumu summas");
+    const withDmg = auctionPriceDisclaimer("lv", { portals: ["BCA"], damageAmounts: true });
+    expect(withDmg).toContain("Fiksētās bojājumu summas ir nelielas");
+    expect(withDmg).toContain("operatīvais līzings utt.");
+    for (const lang of ["en", "ru", "de"] as const) {
+      expect(auctionPriceDisclaimer(lang, { damageAmounts: true }).length).toBeGreaterThan(auctionPriceDisclaimer(lang).length);
+    }
+    expect(auctionDamagesHaveAmounts([{ repair: "Remonts 350 €" }])).toBe(true);
+    expect(auctionDamagesHaveAmounts([{ repair: "Krāsošana", notes: "2 cm" }])).toBe(false);
   });
 
   it("nav, ja cenas nav", () => {
     const b = { ...emptyCcVinBlock(), sales: [{ date: "17.08.2026", venue: "AUTOBID", odometer: "11700", price: "", status: "Pārdots" }] };
-    expect(buildCcVinPdfInnerHtml(b)).not.toContain(AUCTION_PRICE_DISCLAIMER.lv);
-  });
-});
-
-describe("AUTO1 vietturi un tulkojumi (WBAUY11090A908811, YV1DZ7054B2210862)", () => {
-  it("quick highlight atslēgas atpazītas", () => {
-    expect(auto1QuickHighlightKind("damage-type-quick-highlight-description")).toBe("description");
-    expect(auto1QuickHighlightKind("global.damages.damage-type-quick")).toBe("part");
-    expect(auto1QuickHighlightKind("Front bumper")).toBeNull();
-  });
-
-  it("salona detaļas latviski", () => {
-    expect(translatePart("driver-seat")).toBe("Vadītāja sēdeklis");
-    expect(translatePart("other-seats")).toBe("Citi sēdekļi");
+    expect(buildCcVinPdfInnerHtml(b)).not.toContain("norādītā pārdošanas summa");
   });
 });

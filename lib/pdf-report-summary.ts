@@ -230,7 +230,7 @@ function monthYearShort(d: string): string {
 }
 
 /**
- * 1. lapas kartītes īsā rinda: «−39 509 km · 327 400 km (DK, 03.2026) → 287 891 km (CSDD)».
+ * 1. lapas kartītes īsā rinda: «-39 509 km · 327 400 km (DK, 03.2026) → 287 891 km (CSDD)».
  * Skaitļi no `pdfMileageSummaryFacts` kritumiem (tie paši, kas sadaļā); lielākais kritums + skaits pārējiem.
  */
 export function pdfMileageDropCardLine(
@@ -248,7 +248,7 @@ export function pdfMileageDropCardLine(
     const inner = [src, withDate ? monthYearShort(date) : ""].filter(Boolean).join(", ");
     return `${groupKmLv(km)}${inner ? ` (${inner})` : ""}`;
   };
-  const main = `\u2212${groupKmLv(big.dropKm)} · ${side(fromRow, big.fromKm, big.fromDate, true)} \u2192 ${side(toRow, big.toKm, big.toDate, false)}`;
+  const main = `-${groupKmLv(big.dropKm)} · ${side(fromRow, big.fromKm, big.fromDate, true)} \u2192 ${side(toRow, big.toKm, big.toDate, false)}`;
   return { main, more: drops.length - 1 };
 }
 
