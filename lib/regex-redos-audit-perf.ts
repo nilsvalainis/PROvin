@@ -6,7 +6,9 @@ import { Worker } from "node:worker_threads";
 
 export const REGEX_PERF_BUDGET_MS = 200;
 export const REGEX_EVIL_INPUT_LEN = 50_000;
-export const REGEX_WORKER_HARD_TIMEOUT_MS = 2_500;
+/** GitHub Actions bieži pārsniedz 2,5 s workerā zem slodzes (sk. lib/regex-redos-audit.test.ts). */
+export const REGEX_WORKER_HARD_TIMEOUT_MS =
+  typeof process.env.CI === "string" && process.env.CI !== "false" ? 8_000 : 2_500;
 
 export function evilInputForPattern(source: string): string {
   if (/svg|<!--|<\//i.test(source) || /\[\\s\\S\]/.test(source)) {

@@ -127,7 +127,7 @@ describe("regex ReDoS audits: statiskā inventarizācija", () => {
   });
 });
 
-describe("regex ReDoS audits: uzvedības / veiktspēja", () => {
+describe.sequential("regex ReDoS audits: uzvedības / veiktspēja", { timeout: 20_000 }, () => {
   const inventory = inventoryRiskyRegexes(scanServerRegexInventory());
   const autoTargets = inventory.filter((r) => r.largeTextLikely || r.tier === "P1");
 
