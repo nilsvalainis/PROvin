@@ -41,7 +41,9 @@ export class AdminOrderWorkspaceErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.error) {
+      const showDevDetail = process.env.NODE_ENV === "development";
       const msg = this.state.error.message?.slice(0, 240) || "Nezināma kļūda";
+      const digest = (this.state.error as Error & { digest?: string }).digest?.trim();
       return (
         <div className="mx-auto max-w-lg rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950 shadow-sm">
           <p className="font-semibold">Neizdevās ielādēt pasūtījuma darba zonu</p>
@@ -49,7 +51,8 @@ export class AdminOrderWorkspaceErrorBoundary extends Component<Props, State> {
             Iespējams, pārlūkā ir bojāts saglabātais melnraksts. Vari notīrīt lokālo kopiju un ielādēt no servera
             (ja tāda ir).
           </p>
-          <p className="mt-2 font-mono text-[10px] text-red-800/80">{msg}</p>
+          {digest ? <p className="mt-2 font-mono text-[10px] text-red-800/80">Kļūdas kods: {digest}</p> : null}
+          {showDevDetail ? <p className="mt-2 font-mono text-[10px] text-red-800/80">{msg}</p> : null}
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"

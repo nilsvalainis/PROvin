@@ -91,7 +91,10 @@ export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
   const limit = await checkRateLimit(`upsell:${ip}`, MAX_PER_WINDOW, WINDOW_MS);
   if (!limit.ok) {
-    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
   }
 
   let token = "";

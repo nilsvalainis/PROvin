@@ -16,7 +16,11 @@
     "notFoundHeading": "Šī lapa nav atrasta.",
     "notFoundLinkHome": "Sākums",
     "notFoundLinkServices": "Pakalpojumi",
-    "notFoundLinkFreeCheck": "Bezmaksas VIN pārbaude"
+    "notFoundLinkFreeCheck": "Bezmaksas VIN pārbaude",
+    "errorHeading": "Kaut kas nogāja greizi.",
+    "errorLead": "Mēģini vēlreiz. Ja problēma atkārtojas, atver lapu no sākuma vai sazinies ar mums.",
+    "errorTryAgain": "Mēģināt vēlreiz",
+    "errorDigestLabel": "Kļūdas kods"
   },
   "Blogs": {
     "comingSoon": "DRĪZUMĀ",

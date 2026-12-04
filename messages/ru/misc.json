@@ -16,7 +16,11 @@
     "notFoundHeading": "Страница не найдена.",
     "notFoundLinkHome": "Главная",
     "notFoundLinkServices": "Услуги",
-    "notFoundLinkFreeCheck": "Бесплатная проверка VIN"
+    "notFoundLinkFreeCheck": "Бесплатная проверка VIN",
+    "errorHeading": "Что-то пошло не так.",
+    "errorLead": "Попробуйте ещё раз. Если ошибка повторяется, откройте страницу с главной или свяжитесь с нами.",
+    "errorTryAgain": "Попробовать снова",
+    "errorDigestLabel": "Код ошибки"
   },
   "Blogs": {
     "comingSoon": "СКОРО",
