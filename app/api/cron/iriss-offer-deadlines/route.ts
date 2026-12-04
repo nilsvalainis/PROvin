@@ -2,6 +2,8 @@
  * Reizi 15 min: push Nilam par IRISS piedāvājumiem, kuru termiņš beidzies bez klienta atbildes.
  * Auth: `Authorization: Bearer` = `CRON_SECRET` vai `ADMIN_DRAFT_BACKUP_CRON_SECRET`.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -22,7 +24,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runIrissOfferExpiryNotices());
   } catch (e) {
-    console.error("[cron/iriss-offer-deadlines] failed", e instanceof Error ? e.message : e);
+    recordCronRouteFailure("cron/iriss-offer-deadlines", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "offer_deadlines_failed" }, { status: 500 });
   }
 }

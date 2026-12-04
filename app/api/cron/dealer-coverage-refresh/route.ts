@@ -5,6 +5,8 @@
  *
  * Env: `CRON_SECRET` (Vercel Cron sūta `Authorization: Bearer …`).
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -22,7 +24,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runDealerCoverageRefresh());
   } catch (err) {
-    console.error("[cron dealer-coverage-refresh]", err);
+    recordCronRouteFailure("cron dealer-coverage-refresh", err);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

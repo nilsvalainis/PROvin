@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 
 import { runAuctionArchiveReminders } from "@/lib/auction-archive-offer-service";
 import { cronSecretGate } from "@/lib/cron-bearer";
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runAuctionArchiveReminders());
   } catch (e) {
-    console.error("[cron/auction-archive-remind] failed", e instanceof Error ? e.message.slice(0, 160) : "error");
+    recordCronRouteFailure("cron/auction-archive-remind", e);
     return NextResponse.json({ error: "auction_archive_remind_failed" }, { status: 500 });
   }
 }

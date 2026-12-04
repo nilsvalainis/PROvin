@@ -4,6 +4,8 @@
  *
  * Env: `CRON_SECRET` (Vercel Cron sūta `Authorization: Bearer …`).
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { cleanupExpiredQuickEvals } from "@/lib/quick-eval-service";
@@ -28,7 +30,7 @@ export async function GET(req: Request) {
     const r = await cleanupExpiredQuickEvals();
     return NextResponse.json({ ok: true, ...r });
   } catch (err) {
-    console.error("[cron quick-eval-cleanup]", err);
+    recordCronRouteFailure("cron quick-eval-cleanup", err);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

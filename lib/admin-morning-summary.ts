@@ -95,6 +95,8 @@ export type MorningSummary = {
   dealerShadowLine?: string | null;
   /** «VIN SCAN: N/M avoti strādā; sabrukuši: …» un pārlūka avotu problēmas (7 d). */
   vinScanLines?: string[];
+  /** Operācijas kļūdas pēdējās 24 h (rīta e-pasts). */
+  operationalAlertLines?: string[];
 };
 
 function peekHost(url: string | undefined): string {
@@ -252,5 +254,6 @@ export function buildMorningSummary(
     newPeeksLast24h,
     failingSources: [],
     costAlerts: [],
+    operationalAlertLines: [],
   };
 }

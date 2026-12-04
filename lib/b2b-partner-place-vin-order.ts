@@ -1,6 +1,7 @@
 import "server-only";
 
 import { after } from "next/server";
+import { appendOperationalAlert } from "@/lib/admin-operational-alerts-store";
 import { notifyAdminB2bCreditOrders } from "@/lib/b2b-order-notify";
 import type { B2bCreditOrderNotice } from "@/lib/b2b-order-notify-shared";
 import { patchOrderDraft } from "@/lib/admin-order-draft-store";
@@ -145,9 +146,14 @@ export function schedulePartnerCreditVinOrderFollowups(
 ): void {
   if (jobs.length === 0) return;
   after(async () => {
-    await notifyAdminB2bCreditOrders({ ...notice, orders: jobs.map((j) => ({ orderId: j.orderId, vin: j.vin })) }).catch((err) =>
-      console.error("[partner/orders] notify:", err),
-    );
+    await notifyAdminB2bCreditOrders({ ...notice, orders: jobs.map((j) => ({ orderId: j.orderId, vin: j.vin })) }).catch((err) => {
+      console.error("[partner/orders] notify:", err);
+      void appendOperationalAlert({
+        kind: "b2b_notify",
+        code: "notify_schedule_failed",
+        message: "B2B kredīta paziņojums neizdevās",
+      });
+    });
     for (const job of jobs) {
       await runPartnerCreditVinOrderFollowup(job);
     }

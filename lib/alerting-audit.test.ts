@@ -45,7 +45,7 @@ vi.mock("@/lib/stripe-webhook-dedupe-store", () => ({
 import { runStripeFulfillmentStepOnce } from "@/lib/stripe-webhook-step";
 
 /** Jāatjaunina, ja pievieno vai noņem it.todo par zināmo parādu. */
-export const ALERTING_KNOWN_DEBT_COUNT = 8;
+export const ALERTING_KNOWN_DEBT_COUNT = 4;
 
 function costRow(id: string, usd: number, limitUsd: number | null): CostSourceView {
   return {
@@ -126,6 +126,16 @@ describe("alerting audit: rīta kopsavilkums", () => {
     expect(text).toMatch(/autodna: 3 reizes pēc kārtas/);
     expect(text).toMatch(/Izmaksas/);
     expect(text).toMatch(/Anthropic/);
+  });
+
+  it("buildMorningSummaryEmailText iekļauj operācijas kļūdas", () => {
+    const base = buildMorningSummary([], [], NOW);
+    const text = buildMorningSummaryEmailText(
+      { ...base, operationalAlertLines: ["Cron (failed): cron/izmaksas-snapshots · cron/izmaksas-snapshots"] },
+      { pageUrl: "https://www.provin.lv/admin/kopsavilkums", nowMs: NOW },
+    );
+    expect(text).toMatch(/Operācijas kļūdas \(24 h\)/);
+    expect(text).toMatch(/Cron/);
   });
 });
 
@@ -212,12 +222,15 @@ describe("alerting audit: neapmaksātie cron", () => {
 });
 
 describe("alerting known debt (nav implementēts)", () => {
-  it.todo("lēmums Claude/Nils: ārējs kļūdu uzraudzības serviss (piem. Sentry)");
-  it.todo("health/ping galapunkts ar Blob, Stripe, SMTP un cron atkarību pārbaudi");
-  it.todo("vispārīga cron 500 → admin push vai rīta kopsavilkuma rinda");
+  it.todo("lēmums Claude/Nils: ārējs kļūdu uzraudzības serviss (piem. Sentry/APM)");
   it.todo("izmaksu 80%/100% tūlītējs push, ne tikai rīta e-pasts un /admin/izmaksas");
-  it.todo("vienots strukturēts žurnāla formāts (plūsma, kods, sessionId) visām kritiskajām plūsmām");
   it.todo("Stripe webhook admin Telegram/e-pasta kļūma redzama admin pasūtījumā, ne tikai Vercel logos");
   it.todo("klienta skaidrs stāvoklis pēc apmaksas, kamēr ielāde/atgriešanās vēl nav pabeigta");
-  it.todo("izmaksas-snapshots cron neveiksme ģenerē admin brīdinājumu");
+});
+
+describe("alerting audit: health", () => {
+  it("ORDER_ADMIN_NOTE_INVOICE_PERSIST_FAILED teksts admin čipam", async () => {
+    const { ORDER_ADMIN_NOTE_INVOICE_PERSIST_FAILED } = await import("@/lib/order-admin-note-set");
+    expect(ORDER_ADMIN_NOTE_INVOICE_PERSIST_FAILED).toBe("Rēķina saglabāšana neizdevās");
+  });
 });

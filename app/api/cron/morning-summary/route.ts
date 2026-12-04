@@ -3,6 +3,8 @@
  * Auth: Vercel Cron `Authorization: Bearer CRON_SECRET`.
  * Saņēmējs: `MORNING_SUMMARY_TO` (bez noklusējuma adreses).
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { isAdminPushConfigured, sendAdminPush } from "@/lib/admin-push";
@@ -41,7 +43,7 @@ export async function GET(req: Request) {
       const { summary } = loaded;
       pushed = (await sendAdminPush(adminPushMorningMessage(summary.counts))).sent;
     } catch (err) {
-      console.error("[cron/morning-summary] push failed", err);
+      recordCronRouteFailure("cron/morning-summary", err);
     }
   }
 
@@ -73,7 +75,7 @@ export async function GET(req: Request) {
       newPeeksLast24h: summary.counts.newPeeksLast24h,
     });
   } catch (err) {
-    console.error("[cron/morning-summary] failed", err);
+    recordCronRouteFailure("cron/morning-summary", err);
     return NextResponse.json({ error: "send_failed" }, { status: 500 });
   }
 }

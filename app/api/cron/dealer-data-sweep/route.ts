@@ -6,6 +6,8 @@
  *
  * Env: `ADMIN_DEALER_DATA_CRON_SECRET`.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { runDealerDataJob } from "@/lib/dealer-data-job";
@@ -124,7 +126,7 @@ export async function GET(req: Request) {
         .map((job) => ({ sessionId: job.sessionId, error: job.error ?? "" })),
     });
   } catch (e) {
-    console.error("[cron/dealer-data-sweep] failed", e);
+    recordCronRouteFailure("cron/dealer-data-sweep", e);
     return NextResponse.json(
       { error: "sweep_failed", detail: e instanceof Error ? e.message : String(e) },
       { status: 500 },

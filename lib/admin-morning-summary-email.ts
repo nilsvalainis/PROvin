@@ -124,6 +124,12 @@ export function buildMorningSummaryEmailText(
   const vinScan = summary.vinScanLines ?? [];
   if (vinScan.length > 0) lines.push("", ...vinScan);
 
+  const operational = summary.operationalAlertLines ?? [];
+  if (operational.length > 0) {
+    lines.push("", "Operācijas kļūdas (24 h):");
+    for (const line of operational.slice(0, MORNING_SUMMARY_EMAIL_LIST_CAP)) lines.push(line);
+  }
+
   if (summary.dealerShadowLine) lines.push("", summary.dealerShadowLine);
 
   lines.push("", "Atvērt kopsavilkumu:", opts.pageUrl);
@@ -157,6 +163,7 @@ export function buildMorningSummaryEmail(
     })),
     dealerShadowLine: summary.dealerShadowLine ?? null,
     vinScanLines: summary.vinScanLines ?? [],
+    operationalAlertLines: summary.operationalAlertLines ?? [],
   });
   return {
     subject: buildMorningSummaryEmailSubject(summary, opts.nowMs),

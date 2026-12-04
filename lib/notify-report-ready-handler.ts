@@ -13,6 +13,7 @@ import { deleteNotifyBlobUrls, fetchNotifyBlobAttachmentsForEmail } from "@/lib/
 import { isSmtpConfigured, sendReportReadyEmail, type ReportReadyMailAttachment } from "@/lib/email/send-transactional";
 import { loadReportEmailExtras } from "@/lib/email/dealer-email-context-server";
 import { persistClientReportFromNotify } from "@/lib/partner-client-report-storage";
+import { appendOperationalAlert } from "@/lib/admin-operational-alerts-store";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { canNotifyClientOrder } from "@/lib/admin-notify-client-eligibility";
 import { isValidOrderEmail, isValidVin, normalizeVin } from "@/lib/order-field-validation";
@@ -521,7 +522,21 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       } catch (e) {
         console.error("[api/admin/notify-report-ready] dropbox", e instanceof Error ? e.message.slice(0, 200) : e);
         serverSend.dropboxError = "PDF neizdevās saglabāt Dropbox";
+        void appendOperationalAlert({
+          kind: "report_dropbox",
+          code: "dropbox_save_failed",
+          message: serverSend.dropboxError,
+          sessionId,
+        });
       }
+    }
+    if (serverSend.dropboxError && serverSend.dropboxError !== "PDF neizdevās saglabāt Dropbox") {
+      void appendOperationalAlert({
+        kind: "report_dropbox",
+        code: "dropbox_skipped",
+        message: serverSend.dropboxError,
+        sessionId,
+      });
     }
     try {
       const rec = await recordClientReportSend(

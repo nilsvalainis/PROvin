@@ -2,6 +2,8 @@
  * Neapmaksāto pasūtījumu atgādinājums TIKAI Nilam (admin push), nekad klientam.
  * Auth: `Authorization: Bearer CRON_SECRET` (Vercel Cron).
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { runUnpaidOrdersAdminReminder } from "@/lib/admin-unpaid-remind-cron";
@@ -18,7 +20,7 @@ export async function GET(req: Request) {
     const result = await runUnpaidOrdersAdminReminder();
     return NextResponse.json(result, { status: result.ok ? 200 : 502 });
   } catch (e) {
-    console.error("[cron/unpaid-orders-remind] failed", e);
+    recordCronRouteFailure("cron/unpaid-orders-remind", e);
     return NextResponse.json({ error: "unpaid_remind_failed" }, { status: 500 });
   }
 }

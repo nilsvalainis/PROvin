@@ -3,6 +3,8 @@
  * Ik 5 min dienā. Bez darbiem beidz uzreiz. Ar `CSDD_PAID_AUTO_ENABLED` neieslēgtu - tikai pogas SMS gaidīšana (bez SMS).
  * Env: `CRON_SECRET` (Vercel Cron).
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -26,7 +28,7 @@ export async function GET(req: Request) {
     const out = await runCsddPaidAutoSweep(started + 280_000, { autoEnabled });
     return NextResponse.json({ ok: true, ...(autoEnabled ? {} : { disabled: true }), ...out });
   } catch (e) {
-    console.error("[cron/csdd-paid-auto] failed", e instanceof Error ? e.message : "unknown");
+    recordCronRouteFailure("cron/csdd-paid-auto", e instanceof Error ? e.message : "unknown");
     return NextResponse.json({ error: "sweep_failed" }, { status: 500 });
   }
 }

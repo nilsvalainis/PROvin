@@ -3,6 +3,8 @@
  * GET ?days=7&format=text|json. Auth: `Authorization: Bearer CRON_SECRET`. Neko neraksta, nesūta un necommito.
  * Izvadē nav VIN, pasūtījuma id un personas datu.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { formatDismissedFeedbackDigest } from "@/lib/contradiction-feedback";
@@ -26,7 +28,7 @@ export async function GET(req: Request) {
     }
     return NextResponse.json({ ok: true, ...digest }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
-    console.error("[cron/contradiction-dismissed-digest] failed", e instanceof Error ? e.message : e);
+    recordCronRouteFailure("cron/contradiction-dismissed-digest", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "digest_failed" }, { status: 500 });
   }
 }
