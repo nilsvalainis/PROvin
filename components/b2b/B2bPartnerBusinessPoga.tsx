@@ -25,6 +25,7 @@ export function B2bPartnerBusinessPoga() {
   const locale = useLocale();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [enabled, setEnabled] = useState(false);
+  const [ready, setReady] = useState(false);
   const thisMonth = useMemo(() => rigaMonth(new Date().toISOString()), []);
   const [month, setMonth] = useState<string | "all">(thisMonth);
 
@@ -33,16 +34,20 @@ export function B2bPartnerBusinessPoga() {
     void fetch("/api/partner/business-poga", { credentials: "include", cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { enabled?: boolean; rows?: Row[] } | null) => {
-        if (cancelled || !data) return;
-        setEnabled(data.enabled === true);
-        setRows(Array.isArray(data.rows) ? data.rows : []);
+        if (cancelled) return;
+        setEnabled(data?.enabled === true);
+        setRows(Array.isArray(data?.rows) ? data.rows : []);
+        setReady(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setReady(true);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
+  if (!ready) return null;
   if (!enabled || !rows) return null;
   const shown = month === "all" ? rows : rows.filter((r) => rigaMonth(r.readyAt) === month);
   const monthLabel = (m: string) =>

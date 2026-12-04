@@ -40,7 +40,9 @@ vi.mock("@/lib/admin-push", () => ({
     return { sent: 1, removed: 0 };
   },
 }));
-vi.mock("@/lib/admin-orders", () => ({ listAdminOrders: async () => ({ rows: orders, stripeError: null }) }));
+vi.mock("@/lib/admin-orders", () => ({
+  listAdminOrders: async () => ({ rows: orders, stripeError: null, manualLoadError: null }),
+}));
 vi.mock("@/lib/admin-order-draft-store", () => ({
   getOrderDraftBlobConfig: () => null,
   isSafeOrderDraftSessionId: (id: string) => /^[A-Za-z0-9_-]+$/.test(id),

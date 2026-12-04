@@ -16,6 +16,8 @@ import {
   type AdminSearchGroup,
   type AdminSearchHit,
 } from "@/lib/admin-global-search";
+import { UiAsyncRetryAlert } from "@/components/UiAsyncRetryAlert";
+import { UI_ASYNC_SEARCH_FAILED, UI_ASYNC_SEARCH_LOADING } from "@/lib/ui-async-retry";
 
 function HitButton({
   hit,
@@ -87,6 +89,8 @@ function AdminGlobalSearchPanel() {
   const [recent, setRecent] = useState<AdminSearchHit[]>([]);
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchAttempt, setSearchAttempt] = useState(0);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -149,11 +153,14 @@ function AdminGlobalSearchPanel() {
     if (q.length < ADMIN_SEARCH_QUERY_MIN) {
       setGroups([]);
       setLoading(false);
+      setSearchError(null);
       return;
     }
     const ac = new AbortController();
     let alive = true;
     setLoading(true);
+    setSearchError(null);
+    setGroups([]);
     const t = window.setTimeout(() => {
       void fetch(`/api/admin/search?q=${encodeURIComponent(q)}`, {
         credentials: "include",
@@ -161,7 +168,7 @@ function AdminGlobalSearchPanel() {
         signal: ac.signal,
       })
         .then(async (res) => {
-          if (!res.ok) return { groups: [] as AdminSearchGroup[] };
+          if (!res.ok) throw new Error("search_failed");
           return (await res.json()) as { groups?: AdminSearchGroup[] };
         })
         .then((data) => {
@@ -173,6 +180,7 @@ function AdminGlobalSearchPanel() {
           if (!alive) return;
           if (err instanceof DOMException && err.name === "AbortError") return;
           setGroups([]);
+          setSearchError(UI_ASYNC_SEARCH_FAILED);
         })
         .finally(() => {
           if (alive) setLoading(false);
@@ -183,7 +191,12 @@ function AdminGlobalSearchPanel() {
       window.clearTimeout(t);
       ac.abort();
     };
-  }, [open, query]);
+  }, [open, query, searchAttempt]);
+
+  const retrySearch = useCallback(() => {
+    setSearchError(null);
+    setSearchAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -248,7 +261,10 @@ function AdminGlobalSearchPanel() {
                 aria-activedescendant={flat[active] ? `admin-search-hit-${active}` : undefined}
                 placeholder="Meklēt"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSearchError(null);
+                }}
                 className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#1d1d1f] outline-none placeholder:text-[#8e8e93] md:text-[14px]"
               />
               </label>
@@ -271,7 +287,25 @@ function AdminGlobalSearchPanel() {
                   })}
                 </div>
               ) : null}
-              {showingRecent
+              {searchError ? (
+                <div className="px-3 pt-3">
+                  <UiAsyncRetryAlert
+                    variant="pro"
+                    message={searchError}
+                    onRetry={retrySearch}
+                    className="border-amber-200/80 bg-amber-50/90 text-amber-950 [&_button]:border-amber-200"
+                  />
+                </div>
+              ) : null}
+              {loading && !showingRecent && !searchError ? (
+                <p className="px-3 py-3 text-[13px] text-[#8e8e93]" role="status">
+                  {UI_ASYNC_SEARCH_LOADING}
+                </p>
+              ) : null}
+              {!showingRecent && !loading && !searchError && flat.length === 0 ? (
+                <p className="px-3 py-3 text-[13px] text-[#8e8e93]">Nekas neatbilst meklējumam.</p>
+              ) : null}
+              {showingRecent || searchError
                 ? null
                 : groupAdminSearchHits(groups.flatMap((g) => g.hits)).map((group) => (
                     <div key={group.kind}>

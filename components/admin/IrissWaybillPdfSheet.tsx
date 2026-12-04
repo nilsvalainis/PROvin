@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
 import { pdfjsWorkerSrc } from "@/lib/pdfjs-worker-src";
+import { UI_ASYNC_RETRY_LABEL } from "@/lib/ui-async-retry";
 
 /**
  * PDF priekšskatījums lietotnē (arī iPhone): lapas tiek uzzīmētas ar pdf.js, nevis iframe,
@@ -11,6 +12,7 @@ import { pdfjsWorkerSrc } from "@/lib/pdfjs-worker-src";
 export function IrissWaybillPdfSheet({ href, title, onClose }: { href: string | null; title: string; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     if (!href) return;
@@ -51,12 +53,19 @@ export function IrissWaybillPdfSheet({ href, title, onClose }: { href: string | 
     return () => {
       cancelled = true;
     };
-  }, [href]);
+  }, [href, loadAttempt]);
 
   return (
     <AdminMobileSheet open={Boolean(href)} title={title || "Pavadzīme"} onClose={onClose}>
       {state === "loading" ? <p className="py-6 text-center text-[13px] text-[var(--iriss-ink-2)]">Ielādē PDF...</p> : null}
-      {state === "error" ? <p className="py-6 text-center text-[13px] text-[#b91c1c]">PDF neizdevās atvērt.</p> : null}
+      {state === "error" ? (
+        <p className="py-6 text-center text-[13px] text-[#b91c1c]">
+          PDF neizdevās atvērt.{" "}
+          <button type="button" className="font-semibold underline" onClick={() => setLoadAttempt((n) => n + 1)}>
+            {UI_ASYNC_RETRY_LABEL}
+          </button>
+        </p>
+      ) : null}
       <div ref={box} className="iriss-wb-pdf" />
       {href ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[var(--iriss-surface-2)] text-[14px] font-semibold text-[var(--iriss-ink)]">

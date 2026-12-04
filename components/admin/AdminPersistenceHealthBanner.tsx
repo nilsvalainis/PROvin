@@ -62,7 +62,13 @@ export function AdminPersistenceHealthBanner({ durableConfigured }: Props) {
     );
   }
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <p className="mx-auto mb-3 max-w-2xl text-center text-[10px] font-medium text-[var(--color-provin-muted)]" role="status">
+        Pārbauda servera glabātuvi…
+      </p>
+    );
+  }
 
   if (health?.ok && health.durable) {
     return null;

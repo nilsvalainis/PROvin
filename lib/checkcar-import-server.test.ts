@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/admin-orders", () => ({
-  listAdminOrders: async () => ({ rows: state.rows, stripeError: null }),
+  listAdminOrders: async () => ({ rows: state.rows, stripeError: null, manualLoadError: null }),
   getCheckoutSessionDetail: async (id: string) => state.rows.find((r) => r.id === id) ?? null,
 }));
 vi.mock("@/lib/admin-dashboard-draft-index", () => ({
