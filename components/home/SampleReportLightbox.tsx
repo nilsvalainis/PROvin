@@ -17,7 +17,7 @@ type Props = {
 };
 
 /**
- * Native PDF iframe lightbox (browser viewer — no pdf.js re-raster).
+ * Native PDF iframe lightbox (browser viewer - no pdf.js re-raster).
  * Pakalpojumi „Pietuvināt”; hero „Skatīt atskaites piemēru” opens the PDF in a new tab.
  */
 export function SampleReportLightbox({

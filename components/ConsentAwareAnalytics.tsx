@@ -26,13 +26,13 @@ function readAnalyticsAllowed(): boolean {
 }
 
 type Props = {
-  /** Derīgs `G-…` no servera (`getGaMeasurementId`); `null` — GA neielādē. */
+  /** Derīgs `G-…` no servera (`getGaMeasurementId`); `null` - GA neielādē. */
   gaMeasurementId: string | null;
-  /** TikTok Pixel SDK ID; `null` — pixel neielādē. */
+  /** TikTok Pixel SDK ID; `null` - pixel neielādē. */
   tiktokPixelId: string | null;
-  /** Meta Pixel ID; `null` — fbevents.js neielādē. */
+  /** Meta Pixel ID; `null` - fbevents.js neielādē. */
   metaPixelId: string | null;
-  /** Hosts (bez porta). Ja nav dots — nolasa klientā (`window.location`), lai izkārtojums nelasa `headers()` un lapas paliek statiskas/CDN kešojamas. */
+  /** Hosts (bez porta). Ja nav dots - nolasa klientā (`window.location`), lai izkārtojums nelasa `headers()` un lapas paliek statiskas/CDN kešojamas. */
   requestHostname?: string | null;
 };
 
@@ -55,7 +55,7 @@ export function ConsentAwareAnalytics({
   useEffect(() => {
     if (requestHostname === undefined || requestHostname === null) setClientHost(window.location.hostname.toLowerCase());
   }, [requestHostname]);
-  // Līdz hosts zināms — analītiku neieslēdzam (citādi preview domēni uz brīdi skaitītos).
+  // Līdz hosts zināms - analītiku neieslēdzam (citādi preview domēni uz brīdi skaitītos).
   const analyticsEnabled = clientHost !== undefined && shouldEnablePublicSiteAnalytics(pathname, clientHost);
 
   const sync = useCallback(() => {

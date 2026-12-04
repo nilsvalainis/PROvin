@@ -127,7 +127,7 @@ export async function POST(req: Request) {
     }
   } else {
     console.warn(
-      "[listing-peek] SMTP / admin e-pasts nav konfigurēts — pieprasījums saglabāts bez paziņojuma.",
+      "[listing-peek] SMTP / admin e-pasts nav konfigurēts - pieprasījums saglabāts bez paziņojuma.",
     );
   }
 

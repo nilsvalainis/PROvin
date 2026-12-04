@@ -10,7 +10,7 @@ import { AdminVinScanBrowserFetchHandoff } from "@/components/admin/AdminVinScan
 import { AdminVinScanSourceTable, type SourceTableItem } from "@/components/admin/AdminVinScanSourceTable";
 import { AdminVinScanV4, VIN_SCAN_V4_BTN, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 
-// Rezultātu kartītes vajag tikai pēc pārbaudes — atsevišķs gabals, nav sākuma JS.
+// Rezultātu kartītes vajag tikai pēc pārbaudes - atsevišķs gabals, nav sākuma JS.
 const AdminVinScanResultCards = dynamic(
   () => import("@/components/admin/AdminVinScanResultCards").then((m) => m.AdminVinScanResultCards),
   { ssr: false },
@@ -335,7 +335,7 @@ export function AdminVinScanPanel({
   scanNonce?: number;
   scanForce?: boolean;
   onSnapshot?: (snapshot: VinScanPanelSnapshot) => void;
-  /** Iepriekšējās pārbaudes — ielādē un rāda tikai, kad atvērts. */
+  /** Iepriekšējās pārbaudes - ielādē un rāda tikai, kad atvērts. */
   historyOpen?: boolean;
   /**
    * «Ātrā pārbaude»: ieķeksētie avoti (bezmaksas + TheCarApi paketē). Bez tā - visi bezmaksas (vecā uzvedība).

@@ -1,5 +1,5 @@
 /**
- * Avota bloka PDF augšupielāde (AutoDNA / CarVertical) — Copilot aģents aizpilda tabulas.
+ * Avota bloka PDF augšupielāde (AutoDNA / CarVertical) - Copilot aģents aizpilda tabulas.
  *
  * Aizpilda TIKAI strukturētās rindas (datums, odometrs, valsts, negadījumi EUR) un
  * OFICIĀLĀ DĪLERA DATI specifikācijas laukus. RAW / AI konteksta laukus neaiztiek.
@@ -76,7 +76,7 @@ type Props = {
     patched: Partial<WorkspaceSourceBlocks>,
     changedKeys: CopilotSourceKey[],
   ) => void;
-  /** `true` kamēr aģents strādā — bloķē autosaglabāšanu. */
+  /** `true` kamēr aģents strādā - bloķē autosaglabāšanu. */
   onParseActiveChange?: (active: boolean) => void;
   title?: string;
   hint?: string;

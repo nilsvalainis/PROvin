@@ -268,7 +268,7 @@ export function AdminAutoRecordsSourceBlock({
       if (parsed.length > 0) {
         next = { ...next, serviceHistory: parsed };
       }
-      // Nobraukuma tabula neglabā darbu aprakstu — tas iet servisa tabulā.
+      // Nobraukuma tabula neglabā darbu aprakstu - tas iet servisa tabulā.
       const works = parseDealerNarrativeServiceWorks(raw);
       if (works.length > 0) {
         let rows = next.serviceWorks ?? [];

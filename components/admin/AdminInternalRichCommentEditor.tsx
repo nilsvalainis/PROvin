@@ -47,7 +47,7 @@ const toolBtnBase =
 const toolBtnIdle =
   "border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] text-[var(--color-apple-text)] hover:bg-black/[0.05] dark:hover:bg-white/10";
 
-/** Aktīvs formatējums pie kursora — lai redaktors nav „akls”. */
+/** Aktīvs formatējums pie kursora - lai redaktors nav „akls”. */
 const toolBtnActive =
   "border-[var(--color-provin-accent)] bg-[var(--color-provin-accent)]/15 text-[var(--color-provin-accent)]";
 
@@ -63,7 +63,7 @@ export function AdminRichCommentReadonly({
 }: {
   html: string;
   className?: string;
-  /** `inline` — bez apmales / fona; ietvēruma kaste dod ārējais konteiners. */
+  /** `inline` - bez apmales / fona; ietvēruma kaste dod ārējais konteiners. */
   variant?: "card" | "inline";
 }) {
   const t = (typeof html === "string" ? html : "").trim();
@@ -386,7 +386,7 @@ export function AdminInternalRichCommentEditor({
     (e: KeyboardEvent<HTMLDivElement>) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const key = e.key.toLowerCase();
-      /** Pārlūka noklusējums nelieto styleWithCSS — pārņemam, lai HTML paliek vienots. */
+      /** Pārlūka noklusējums nelieto styleWithCSS - pārņemam, lai HTML paliek vienots. */
       if (key === "b" || key === "i" || key === "u") {
         e.preventDefault();
         runFormat(key === "b" ? "bold" : key === "i" ? "italic" : "underline");

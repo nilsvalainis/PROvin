@@ -158,7 +158,7 @@ export function ConsultationDetailWorkspace({
   payload: ConsultationWorkspaceOrderPayload;
   pdfVisibility: PdfVisibilitySettings;
   onPdfVisibilityChange: (patch: Partial<PdfVisibilitySettings>) => void;
-  /** Cilne „Klients” — maksājums, klienta dati, komentāri (no vecākā). */
+  /** Cilne „Klients” - maksājums, klienta dati, komentāri (no vecākā). */
   clientDashboardSlot: ReactNode;
   clientTabLevelInputs: { customerName: string; customerEmail: string; customerPhone: string };
 }) {
@@ -428,7 +428,7 @@ export function ConsultationDetailWorkspace({
       }
     }
     const dateFmt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "long", timeStyle: "short" });
-    // Smagais PDF HTML ģenerators (~290 kB gz) — ielādē tikai drukas brīdī.
+    // Smagais PDF HTML ģenerators (~290 kB gz) - ielādē tikai drukas brīdī.
     const { buildSelectConsultationDocumentHtml } = await import("@/lib/select-consultation-report-html");
     const html = buildSelectConsultationDocumentHtml({
       order: {
@@ -470,7 +470,7 @@ export function ConsultationDetailWorkspace({
 
   const generateConsultationPdfForWhatsApp = useCallback(async (): Promise<File | null> => {
     try {
-      // pdf-lib + fontkit (~175 kB gz) — tikai, kad tiešām veido PDF.
+      // pdf-lib + fontkit (~175 kB gz) - tikai, kad tiešām veido PDF.
       const { buildConsultationQuickPdfForWhatsApp } = await import("@/lib/consultation-whatsapp-quick-pdf");
       return await buildConsultationQuickPdfForWhatsApp(ws, {
         sessionId: payload.sessionId,

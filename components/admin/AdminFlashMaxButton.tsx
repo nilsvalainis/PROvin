@@ -20,7 +20,7 @@ type Props = {
   /** Sticky joslai: izvēlne atveras pa kreisi. */
   menuAlign?: "start" | "end";
   compact?: boolean;
-  /** PRO pasūtījuma labā josla — zibens ikona, bez fona. */
+  /** PRO pasūtījuma labā josla - zibens ikona, bez fona. */
   rail?: boolean;
   sourceBlocks?: WorkspaceSourceBlocks | null;
   /** B2B pasūtījums: klienta analīzes sadaļas pēc noklusējuma neatķeksētas. */

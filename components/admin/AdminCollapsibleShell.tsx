@@ -32,9 +32,9 @@ function CaretIcon({ expanded }: { expanded: boolean }) {
 }
 
 /**
- * Universāla admin bloka sakļaušana — tikai UI; neietekmē PDF ne saglabāto JSON.
+ * Universāla admin bloka sakļaušana - tikai UI; neietekmē PDF ne saglabāto JSON.
  * Kreisajā pusē paliek `header` (t.sk. luksofors, ja iekš AdminSourceBlockHeader).
- * Labajā — PDF rīki un bultiņa.
+ * Labajā - PDF rīki un bultiņa.
  */
 export function AdminCollapsibleShell({
   sessionId,
@@ -52,7 +52,7 @@ export function AdminCollapsibleShell({
   /** Ja norādīts, papildus kreisā „luksofora” josla uz visa apvalka (meta blokiem bez iekšējā header). */
   trafficLevel?: TrafficFillLevel;
   defaultCollapsed?: boolean;
-  /** Ja true — bloks vienmēr atvērts, bez sakļaušanas (wizard / bez akordeoniem). */
+  /** Ja true - bloks vienmēr atvērts, bez sakļaušanas (wizard / bez akordeoniem). */
   disableCollapse?: boolean;
   header: React.ReactNode;
   headerActions?: React.ReactNode;

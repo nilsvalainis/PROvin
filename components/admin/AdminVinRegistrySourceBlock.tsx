@@ -238,7 +238,7 @@ export function AdminVinRegistrySourceBlock({
         setError(data.error);
         return;
       }
-      // operatora komentārs un AI konteksts saglabājas — pārrakstām tikai avota datus
+      // operatora komentārs un AI konteksts saglabājas - pārrakstām tikai avota datus
       onChange({
         ...data.block,
         comments: block.comments,

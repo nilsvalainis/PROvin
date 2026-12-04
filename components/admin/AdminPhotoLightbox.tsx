@@ -19,7 +19,7 @@ import {
 export type AdminLightboxPhoto = {
   id: string;
   src: string;
-  /** Virsraksts virs attēla — piem. grupas nosaukums vai komentārs. */
+  /** Virsraksts virs attēla - piem. grupas nosaukums vai komentārs. */
   caption?: string;
   /** Mazs attēls sīktēlu joslai (ja nav - src). */
   thumbSrc?: string;
@@ -27,7 +27,7 @@ export type AdminLightboxPhoto = {
 
 type Props = {
   photos: AdminLightboxPhoto[];
-  /** Aktīvā attēla indekss; `null` — aizvērts. */
+  /** Aktīvā attēla indekss; `null` - aizvērts. */
   index: number | null;
   onIndexChange: (index: number) => void;
   onClose: () => void;
@@ -42,7 +42,7 @@ const ctrlBtn =
 
 type Pointer = { x: number; y: number };
 
-/** Pilnekrāna priekšskatījums ar tālummaiņu — režģa sīktēli ir par maziem, lai novērtētu bildi. */
+/** Pilnekrāna priekšskatījums ar tālummaiņu - režģa sīktēli ir par maziem, lai novērtētu bildi. */
 export function AdminPhotoLightbox({ photos, index, onIndexChange, onClose, thumbnails = false, actions }: Props) {
   const open = index !== null && index >= 0 && index < photos.length;
   const [zoom, setZoom] = useState<PhotoZoomState>(PHOTO_ZOOM_RESET);

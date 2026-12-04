@@ -66,7 +66,7 @@ type Props = {
 
 const IMAGE_FILE_RE = /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp|tiff?)$/i;
 
-/** Grupas konteinera droppable id — lai var iemest arī tukšā grupā. */
+/** Grupas konteinera droppable id - lai var iemest arī tukšā grupā. */
 const GROUP_DROP_PREFIX = "group-drop:";
 
 function uploadErrorMessage(error: string | undefined, maxPhotos: number, detail?: string): string {
@@ -331,7 +331,7 @@ export function AdminListingAnalysisPhotos({
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [dropActiveGroupId, setDropActiveGroupId] = useState<string | null>(null);
   const [activePhotoId, setActivePhotoId] = useState<string | null>(null);
-  /** Kārtošanas melnraksts — serverī saglabā tikai vienu reizi, kad vilkšana beidzas. */
+  /** Kārtošanas melnraksts - serverī saglabā tikai vienu reizi, kad vilkšana beidzas. */
   const [dragDraft, setDragDraft] = useState<PhotoGroupLike[] | null>(null);
   const [lightboxId, setLightboxId] = useState<string | null>(null);
   const [localHideWatermarks, setLocalHideWatermarks] = useState(HIDE_PHOTO_WATERMARKS_DEFAULT);
@@ -365,7 +365,7 @@ export function AdminListingAnalysisPhotos({
     };
   }, []);
 
-  /** Novērš pārlūka noklusējumu — atvērt attēlu jauns tabs, nevis importēt. */
+  /** Novērš pārlūka noklusējumu - atvērt attēlu jauns tabs, nevis importēt. */
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -425,7 +425,7 @@ export function AdminListingAnalysisPhotos({
           body: JSON.stringify({ sessionId, photoIds: group.photos.map((p) => p.id) }),
         });
         if (!delRes.ok) {
-          // K1b: serveris neapstiprināja dzēšanu — stāvokli nemainām, lai bilde nepazūd tikai lokāli.
+          // K1b: serveris neapstiprināja dzēšanu - stāvokli nemainām, lai bilde nepazūd tikai lokāli.
           setError("Neizdevās izdzēst fotogrāfiju. Mēģini vēlreiz.");
           return;
         }
@@ -531,7 +531,7 @@ export function AdminListingAnalysisPhotos({
   const onFileChange = async (groupId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     /**
      * `input.files` ir dzīvs saraksts: `value = ""` to iztukšo. Tāpēc failus vispirms
-     * nokopē masīvā — citādi izvēle caur failu pārlūku klusi neizdarīja neko.
+     * nokopē masīvā - citādi izvēle caur failu pārlūku klusi neizdarīja neko.
      */
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
@@ -585,7 +585,7 @@ export function AdminListingAnalysisPhotos({
         body: JSON.stringify({ sessionId, deleteAll: true }),
       });
       if (!delRes.ok) {
-        // K1b: serveris neapstiprināja dzēšanu — stāvokli nemainām, lai bilde nepazūd tikai lokāli.
+        // K1b: serveris neapstiprināja dzēšanu - stāvokli nemainām, lai bilde nepazūd tikai lokāli.
         setError("Neizdevās izdzēst fotogrāfiju. Mēģini vēlreiz.");
         return;
       }
@@ -618,7 +618,7 @@ export function AdminListingAnalysisPhotos({
         body: JSON.stringify({ sessionId, photoId }),
       });
       if (!delRes.ok) {
-        // K1b: serveris neapstiprināja dzēšanu — stāvokli nemainām, lai bilde nepazūd tikai lokāli.
+        // K1b: serveris neapstiprināja dzēšanu - stāvokli nemainām, lai bilde nepazūd tikai lokāli.
         setError("Neizdevās izdzēst fotogrāfiju. Mēģini vēlreiz.");
         return;
       }
@@ -638,12 +638,12 @@ export function AdminListingAnalysisPhotos({
   };
 
   const sensors = useSensors(
-    /** 5px slieksnis — klikšķis uz bildes joprojām atver priekšskatījumu. */
+    /** 5px slieksnis - klikšķis uz bildes joprojām atver priekšskatījumu. */
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  /** Vispirms rādītājs, tad pārklāšanās — stabilāk gan blīvā režģī, gan pie tukšām grupām. */
+  /** Vispirms rādītājs, tad pārklāšanās - stabilāk gan blīvā režģī, gan pie tukšām grupām. */
   const collisionDetection: CollisionDetection = useCallback((args) => {
     const pointer = pointerWithin(args);
     if (pointer.length > 0) return pointer;
@@ -741,7 +741,7 @@ export function AdminListingAnalysisPhotos({
   const atLimit = photoCount >= maxPhotos;
   const defaultGroupId = defaultGroupIdRef.current;
 
-  /** Lightbox strādā pāri visām grupām — ērtāk pārskatīt visu sēriju. */
+  /** Lightbox strādā pāri visām grupām - ērtāk pārskatīt visu sēriju. */
   const lightboxPhotos = useMemo<AdminLightboxPhoto[]>(
     () =>
       groups.flatMap((g) =>

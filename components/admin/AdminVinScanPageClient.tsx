@@ -77,7 +77,7 @@ const dockInp =
 
 /**
  * Variants A: telefonā VIN + LV numurs piestiprināti apakšā (vienas rokas lietošana), zem tiem ↺ vēsture + „Pārbaudīt”;
- * rezultāti virs tiem. Galddatorā — viena rinda augšā (VIN · numurs · Pārbaudīt). Vēsture sakļauta, ielādējas tikai pēc pieskāriena.
+ * rezultāti virs tiem. Galddatorā - viena rinda augšā (VIN · numurs · Pārbaudīt). Vēsture sakļauta, ielādējas tikai pēc pieskāriena.
  */
 export function AdminVinScanPageClient({
   initialVin = "",
@@ -87,7 +87,7 @@ export function AdminVinScanPageClient({
   initialVin?: string;
   /** e.csdd / LTAB (Smart-ID), CSDD SMS izziņa un maksas pakalpojumi - tikai adminam. */
   isAdmin?: boolean;
-  /** Avotu stāvoklis — pašā apakšā (straumēts no servera). */
+  /** Avotu stāvoklis - pašā apakšā (straumēts no servera). */
   footer?: React.ReactNode;
 }) {
   const router = useRouter();

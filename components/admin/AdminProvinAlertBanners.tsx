@@ -74,7 +74,7 @@ export function AdminProvinAlertBanners({
   summaryTiles?: PdfSummaryTile[];
   pdfInclude?: ProvinBannerPdfInclude;
   onPdfIncludeChange?: (kind: ProvinBannerKind, included: boolean) => void;
-  /** Pilns saraksts — aprēķināto brīdinājumu labojumi glabājas tajā pašā masīvā. */
+  /** Pilns saraksts - aprēķināto brīdinājumu labojumi glabājas tajā pašā masīvā. */
   manualBanners?: ProvinManualBanner[];
   onManualBannersChange?: (next: ProvinManualBanner[]) => void;
   /** Paslēpt pilnās kartītes. Sarkanie un oranžie brīdinājumi paliek kompaktā joslā. */

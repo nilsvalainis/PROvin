@@ -73,7 +73,7 @@ function sectionFromVendor(
   };
 }
 
-/** Citi avoti — vairākas identiskas avotu sekcijas ar RAW žurnālu katram. */
+/** Citi avoti - vairākas identiskas avotu sekcijas ar RAW žurnālu katram. */
 export function AdminCitiAvotiSourceBlock({
   value,
   readOnly,

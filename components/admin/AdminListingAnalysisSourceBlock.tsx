@@ -91,19 +91,19 @@ type Props = {
   readOnly: boolean;
   disabled?: boolean;
   onChange: (next: ListingAnalysisBlockState) => void;
-  /** Ārējā „SLUDINĀJUMA ANALĪZE” prioritārā josla — bez atkārtota bloka galvenes. */
+  /** Ārējā „SLUDINĀJUMA ANALĪZE” prioritārā josla - bez atkārtota bloka galvenes. */
   variant?: "default" | "priority";
   /** Zemāks augstums (admin kompaktais skats). */
   compact?: boolean;
   /** Teksta lauku augstums pēc scrollHeight (+ aptuveni viena rinda). */
   autoGrow?: boolean;
-  /** AI — ja atļauts šim pasūtījumam (skat. AI_DEMO_ONLY). */
+  /** AI - ja atļauts šim pasūtījumam (skat. AI_DEMO_ONLY). */
   aiAllowed?: boolean;
   buildAiPayload?: () => AiListingAnalysisPayload;
   sessionId?: string;
   photosPersistenceEnabled?: boolean;
   onListingPhotoGroupsStructuralCommit?: (next: ListingAnalysisBlockState["photoGroups"]) => void;
-  /** Pasūtījuma sludinājuma saite — atvēršanai jaunā cilnē pie fotogrāfiju analīzes. */
+  /** Pasūtījuma sludinājuma saite - atvēršanai jaunā cilnē pie fotogrāfiju analīzes. */
   listingUrl?: string | null;
   /** Sadala sludinājuma soli: pārdevējs blakus vēsturei, foto blakus aprakstam. */
   panels?: "all" | "seller" | "media";

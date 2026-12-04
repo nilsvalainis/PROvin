@@ -20,7 +20,7 @@ export const LISTING_PEEK_TONE_BTN_CLASS: Record<ListingPeekTone, string> = {
     "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100 data-[on=true]:border-slate-700 data-[on=true]:bg-slate-700 data-[on=true]:text-white disabled:opacity-40",
 };
 
-/** Zaļā / dzeltenā / sarkanā sagatave — vairākas frāzes vienā sadaļā (toggle). */
+/** Zaļā / dzeltenā / sarkanā sagatave - vairākas frāzes vienā sadaļā (toggle). */
 export function AdminListingPeekTopicChips({
   topicId,
   fieldText,
@@ -28,7 +28,7 @@ export function AdminListingPeekTopicChips({
   onToggle,
 }: {
   topicId: ListingPeekTopicId;
-  /** Pašreizējais sadaļas teksts — no tā secina, kuras frāzes ir ieslēgtas. */
+  /** Pašreizējais sadaļas teksts - no tā secina, kuras frāzes ir ieslēgtas. */
   fieldText: string;
   disabled?: boolean;
   onToggle: (text: string) => void;

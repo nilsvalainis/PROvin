@@ -96,7 +96,7 @@ const inp =
 const inpAlertInner =
   "min-w-0 w-full flex-1 rounded border-0 bg-transparent px-0 py-0 text-[11px] text-[var(--color-apple-text)] focus:outline-none focus:ring-0";
 
-/** Maigs fons, neitrāla apmale (kā `inp`); krāsainā kontūra nav — brīdinājumu rāda ikona kreisajā pusē. */
+/** Maigs fons, neitrāla apmale (kā `inp`); krāsainā kontūra nav - brīdinājumu rāda ikona kreisajā pusē. */
 function csddAlertFrameClass(flag: Exclude<CsddFieldUiFlag, "none">): string {
   if (flag === "red") {
     return "rounded-lg border-l-2 border-l-[#FF4D4D] bg-[#FF4D4D]/[0.04] px-3 py-1.5 shadow-[0_2px_16px_rgba(15,23,42,0.06)]";
@@ -229,7 +229,7 @@ type Props = {
   sessionId: string;
   /** Pasūtījuma VIN vai numurzīme, ja CSDD bloka reģistrācijas numurs vēl tukšs. */
   orderVin?: string;
-  /** localStorage atslēgai — noklusējums `csdd`. */
+  /** localStorage atslēgai - noklusējums `csdd`. */
   collapseBlockId?: string;
   aiComment?: AdminAiSourceCommentSlot;
   photosPersistenceEnabled?: boolean;

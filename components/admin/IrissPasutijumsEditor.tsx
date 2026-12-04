@@ -132,7 +132,7 @@ import {
   mergeIrissOfferImageDataUrls,
 } from "@/lib/iriss-pasutijums-offer-images";
 
-/** Mobilajā — kvadrātveida FAB (`rounded-xl`); no `sm:` — apaļas pogas ar tekstu. */
+/** Mobilajā - kvadrātveida FAB (`rounded-xl`); no `sm:` - apaļas pogas ar tekstu. */
 const toolbarBtnBase =
   "inline-flex shrink-0 items-center justify-center rounded-xl transition active:scale-95 disabled:opacity-50 " +
   "h-12 w-12 shadow-md hover:opacity-95 " +
@@ -185,7 +185,7 @@ function formatXhrPatchFailure(result: Extract<JsonPatchResult, { ok: false }>):
   return formatPatchFailureMessage(result.status, result.data, result.responseTextSnippet, result.networkError);
 }
 
-/** PDF no API — slēpts `<a download target="_self">`; mobilajam — `onFallbackLink` atkārtotai lejupielādei. */
+/** PDF no API - slēpts `<a download target="_self">`; mobilajam - `onFallbackLink` atkārtotai lejupielādei. */
 async function downloadPdfBlobFromResponse(
   res: Response,
   fallbackName: string,

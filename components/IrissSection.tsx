@@ -18,7 +18,7 @@ export async function IrissSection({ editorialColumn = false }: { editorialColum
 
   const core = (
     <div className="about-provin-section mx-auto w-full max-w-[min(100%,80rem)] px-1 sm:px-2">
-      {/* Hero-stila virsraksts — centrēts */}
+      {/* Hero-stila virsraksts - centrēts */}
       <header className="mx-auto max-w-[min(100%,46rem)] text-center">
         {editorialColumn ? (
           <h1

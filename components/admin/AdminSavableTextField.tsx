@@ -15,27 +15,27 @@ const toolbarBtnCompact =
 
 export type AdminSavableTextFieldProps = {
   id: string;
-  /** Ja nav — rāda tikai pogas (piem., zem sadaļas virsraksta) */
+  /** Ja nav - rāda tikai pogas (piem., zem sadaļas virsraksta) */
   label?: string;
   value: string;
   onChange: (next: string) => void;
   /** Pēc apstiprināta saglabājuma (piem., papildu flush) */
   onAfterSave?: () => void;
   multiline?: boolean;
-  /** contentEditable + ✨ polish — glabā kā HTML (PDF u.c. to pārveido par plakanu tekstu). */
+  /** contentEditable + ✨ polish - glabā kā HTML (PDF u.c. to pārveido par plakanu tekstu). */
   multilineRich?: boolean;
   minHeightClass?: string;
   placeholder?: string;
   mono?: boolean;
   disabled?: boolean;
   inputType?: "text" | "url";
-  /** Kad mainās pasūtījums / hidrācija — atiestata iekšējo „pēdējo saglabāto” punktu */
+  /** Kad mainās pasūtījums / hidrācija - atiestata iekšējo „pēdējo saglabāto” punktu */
   resetVersion?: number | string;
   /** Papildu klases textarea (piem. max augstums, resize). */
   textareaExtraClass?: string;
-  /** Ja true — bez Saglabāt/Labot (vadība ārpus komponenta). */
+  /** Ja true - bez Saglabāt/Labot (vadība ārpus komponenta). */
   hideToolbar?: boolean;
-  /** Kompakts izmērs — saskaņots ar CSDD / LTAB admin laukiem (11px, šauri apmale). */
+  /** Kompakts izmērs - saskaņots ar CSDD / LTAB admin laukiem (11px, šauri apmale). */
   compact?: boolean;
   /** Viendimensiju laukam: elements labajā pusē ievades rindā (piem., Copy). */
   endAdornment?: ReactNode;

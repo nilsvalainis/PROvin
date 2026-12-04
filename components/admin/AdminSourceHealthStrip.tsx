@@ -35,7 +35,7 @@ function fullTime(iso: string): string {
   return new Date(iso).toLocaleString("lv-LV", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Riga" });
 }
 
-/** VIN pārbaudes augšējā josla: katram avotam punkts (zaļš/oranžs/sarkans) + pēdējā veiksme/kļūda; klikšķis — pēdējās kļūdas. */
+/** VIN pārbaudes augšējā josla: katram avotam punkts (zaļš/oranžs/sarkans) + pēdējā veiksme/kļūda; klikšķis - pēdējās kļūdas. */
 export function AdminSourceHealthStrip({ doc, items }: { doc: SourceHealthDoc; items: SourceHealthItem[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number | null>(null);

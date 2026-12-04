@@ -7,7 +7,7 @@ export type CountryFlagWithCodeProps = {
 } & Omit<HTMLAttributes<HTMLSpanElement>, "children">;
 
 /**
- * Karoga emocijzīme + ISO alpha-2 (PDF un admin tabulām — vienota kartēšana).
+ * Karoga emocijzīme + ISO alpha-2 (PDF un admin tabulām - vienota kartēšana).
  */
 export function CountryFlagWithCode({
   countryLabel,
