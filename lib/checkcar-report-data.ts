@@ -10,6 +10,8 @@
  */
 
 import { normalizeAutoRecordsOdometer } from "@/lib/auto-records-paste-parse";
+import { ccVinDamageAmountDisplay, ccVinDamageTextLv } from "@/lib/cc-vin-damage-text";
+import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 import type { CcVinParsedReport } from "@/lib/cc-vin-report-parse";
 import type { CcVinDamageRow, CcVinSaleRow, CcVinServiceRow, CcVinSpecRow, CcVinTitleRow } from "@/lib/cc-vin-report";
 
@@ -259,6 +261,29 @@ function flattenRecord(o: Obj): string {
   return parts.join("; ");
 }
 
+/** Zināmie bojājuma / negadījuma ieraksta lauki (01.12: «date: …; currency: EUR; value: 5068; text: …» izlīda laika joslā). */
+const DAMAGE_KNOWN_KEYS = /^(date|sort_date|country|location|place|currency|value|amount|cost|text|description|title|odometer|mileage|meter|metric)$/i;
+
+/**
+ * Bojājuma / negadījuma ieraksts -> rinda kā teksta parserī: datums, valsts, summa atsevišķā laukā
+ * (vienotā negadījumu tabula to rāda kā zaudējumu summu), apraksts latviski bez „atslēga: vērtība”.
+ * Nobraukums 0 netiek rādīts.
+ */
+function checkcarDamageRow(r: Obj, label: "Bojājums" | "Negadījums"): CcVinDamageRow | null {
+  if (!flattenRecord(r)) return null;
+  const date = checkcarDateLv(r.date ?? r.sort_date);
+  const country = s(r.country ?? r.location ?? r.place);
+  const region = country ? normalizeCountryNameLv(country) || country : "";
+  const amount = ccVinDamageAmountDisplay(s(r.value ?? r.amount ?? r.cost), s(r.currency));
+  const text = ccVinDamageTextLv(s(r.text ?? r.description ?? r.title));
+  const odo = odometerDigits(r.odometer ?? r.mileage ?? r.meter, s(r.metric));
+  const odoPart = odo && Number(odo) > 0 ? `nobraukums ${kmSpaced(odo)} km` : "";
+  const extra = flattenRecord(Object.fromEntries(Object.entries(r).filter(([k]) => !DAMAGE_KNOWN_KEYS.test(k))));
+  const description = [label, text, odoPart, extra].filter(Boolean).join(" · ").slice(0, 400);
+  if (!date && !region && !amount && description === label) return null;
+  return { date, region, amount, description };
+}
+
 function serviceDescription(materials: string[], labor: string[]): string {
   const lines: string[] = [];
   const clean = (xs: string[]) => xs.map((x) => x.replace(/\s+/g, " ").trim()).filter(hasValue);
@@ -356,27 +381,27 @@ export function parseCheckcarReportData(raw: unknown): CheckcarReportDataParsed 
   ] as const) {
     const sec = obj(root[key]);
     for (const r of arr(sec[listKey]).map(obj)) {
-      const flat = flattenRecord(r);
-      if (!flat) continue;
-      out.damages.push({
-        date: checkcarDateLv(r.date ?? r.sort_date),
-        region: s(r.country ?? r.location ?? r.place),
-        amount: "",
-        description: `${label}: ${flat}`.slice(0, 400),
-      });
+      const row = checkcarDamageRow(r, label);
+      if (row) out.damages.push(row);
     }
   }
 
   /* Reģistrācijas. */
   const reg = obj(root.registration_record);
   for (const r of arr(reg.registrations).map(obj)) {
-    const flat = flattenRecord(r);
-    if (!flat) continue;
+    if (!flattenRecord(r)) continue;
+    // Datums / reģions / nobraukums ir savās kolonnās - piezīmē tikai pārējais (01.12: bez „date: …T00:00:00Z”).
+    const note = flattenRecord(
+      Object.fromEntries(
+        Object.entries(r).filter(([k]) => !/^(date|sort_date|country|region|state|mileage|odometer|meter|metric)$/i.test(k)),
+      ),
+    );
+    const odo = odometerDigits(r.mileage ?? r.odometer ?? r.meter);
     out.titles.push({
       date: checkcarDateLv(r.date ?? r.sort_date),
       region: s(r.country ?? r.region ?? r.state),
-      odometer: odometerDigits(r.mileage ?? r.odometer ?? r.meter),
-      note: flat.slice(0, 200),
+      odometer: odo && Number(odo) > 0 ? odo : "",
+      note: note.slice(0, 200),
     });
   }
 
@@ -493,8 +518,24 @@ export function mergeCheckcarParsed(
   }
   out.sales = [...sales.values()];
 
-  const damageKeys = new Set(main.damages.map((d) => `${d.date}|${squish(d.description)}`));
-  out.damages = [...main.damages, ...(data?.damages ?? []).filter((d) => !damageKeys.has(`${d.date}|${squish(d.description)}`))];
+  // Teksta parsera „Negadījums” (datums, valsts, summa) un lapas datu ieraksts par to pašu datumu ir viens notikums.
+  const damages = main.damages.map((d) => ({ ...d }));
+  for (const d of data?.damages ?? []) {
+    const label = d.description.split(" · ")[0]!.trim();
+    const same = damages.find(
+      (m) =>
+        m.date === d.date &&
+        (squish(m.description) === squish(d.description) || squish(m.description) === squish(label)),
+    );
+    if (!same) {
+      damages.push(d);
+      continue;
+    }
+    if (d.description.length > same.description.length) same.description = d.description;
+    if (!same.region) same.region = d.region;
+    if (!same.amount) same.amount = d.amount;
+  }
+  out.damages = damages;
   out.titles = [...main.titles, ...(data?.titles ?? [])];
 
   const textServices = parseCheckcarServicesText(text);

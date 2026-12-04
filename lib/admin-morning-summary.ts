@@ -1,4 +1,10 @@
-import { auditDeadlineMs, formatAuditDeadlineRemaining, isAdminOrderInactive, type AuditDeadlineStatus } from "@/lib/admin-audit-deadline";
+import {
+  auditDeadlineMs,
+  formatAuditDeadlineRemaining,
+  isAdminOrderInactive,
+  orderPreparationWindowMs,
+  type AuditDeadlineStatus,
+} from "@/lib/admin-audit-deadline";
 import { paidProductLabel } from "@/lib/admin-customer-identity";
 import type { CostAlert } from "@/lib/admin-costs";
 import { rigaCalendarDayKey } from "@/lib/admin-riga-calendar";
@@ -143,7 +149,7 @@ function deadlineUnix(order: MorningSummaryOrderInput): number {
 
 export function isAuditDueToday(order: MorningSummaryOrderInput, nowMs: number): boolean {
   if (!isActiveAudit(order)) return false;
-  return rigaCalendarDayKey(auditDeadlineMs(deadlineUnix(order))) === rigaCalendarDayKey(nowMs);
+  return rigaCalendarDayKey(auditDeadlineMs(deadlineUnix(order), orderPreparationWindowMs(order))) === rigaCalendarDayKey(nowMs);
 }
 
 function sortQueue(a: MorningQueueItem, b: MorningQueueItem): number {
@@ -155,7 +161,7 @@ function sortQueue(a: MorningQueueItem, b: MorningQueueItem): number {
 }
 
 function toAuditItem(order: MorningSummaryOrderInput, nowMs: number): MorningQueueItem {
-  const sla = formatAuditDeadlineRemaining(deadlineUnix(order), nowMs);
+  const sla = formatAuditDeadlineRemaining(deadlineUnix(order), nowMs, orderPreparationWindowMs(order));
   const email = (order.customerEmail ?? "").trim();
   const vin = (order.vin ?? "").trim();
   const product = morningProductLabel(order);

@@ -13,6 +13,7 @@ import { withAiUsageOnJsonResponse } from "@/lib/admin-ai-route-response";
 import { AI_ROUTE_BUDGET_MS, createAiRequestBudget } from "@/lib/ai-request-budget";
 import { clipFlashMaxReviewFields } from "@/lib/flash-max-final-review";
 import { runFlashMaxFinalReview } from "@/lib/flash-max-final-review-server";
+import { buildFlashMaxReviewOtherComments, buildFlashMaxReviewSourceEvidence } from "@/lib/flash-max-review-evidence";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -48,6 +49,9 @@ export async function POST(req: Request) {
     const result = await runFlashMaxFinalReview({
       fields,
       facts: context,
+      // 01.12 (A8/A11): pārbaude redz visus avotus (aprīkojums, sludinājums, CSDD), ne tikai faktu lapu.
+      sourceEvidence: buildFlashMaxReviewSourceEvidence(sourceBlocks),
+      otherComments: buildFlashMaxReviewOtherComments(sourceBlocks, new Set(fields.map((f) => f.id))),
       budget: createAiRequestBudget(AI_ROUTE_BUDGET_MS.text),
     });
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 });

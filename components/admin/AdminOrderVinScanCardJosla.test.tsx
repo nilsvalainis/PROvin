@@ -5,7 +5,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/use-admin-is-phone", () => ({ useAdminIsPhone: () => false }));
 
 import { AdminOrderVinScanCard } from "@/components/admin/AdminOrderVinScanCard";
-import { adminUiOpenKey, clearAdminUiOpenMemoryForTests, writeAdminUiOpen } from "@/lib/admin-ui-open-memory";
+import {
+  adminUiOpenKey,
+  clearAdminUiOpenMemoryForTests,
+  writeAdminUiOpen,
+  writeAdminUiText,
+} from "@/lib/admin-ui-open-memory";
 import { buildOrderVinScanSummary, orderVinScanCollapsedDots, type OrderVinScanRecord } from "@/lib/order-vin-scan";
 import { renderHtml } from "@/lib/test-render";
 
@@ -85,5 +90,21 @@ describe("VIN SCAN josla (Nils 27.11)", () => {
     const html = card();
     expect(html).toContain("Sakļaut");
     expect(html).toMatch(/<b class="tabular-nums">1<\/b>kļūda/);
+  });
+
+  it("29.11: izvērsts saraksts paliek tajā avota cilnē, kurā atvērts, citā cilnē sakļauts", () => {
+    writeAdminUiOpen(adminUiOpenKey("s1", "vin-scan-list"), true);
+    writeAdminUiText(adminUiOpenKey("s1", "vin-scan-list-at"), "w:1");
+    const same = card({ activeSourceKey: "w:1" });
+    expect(same).toContain("Sakļaut");
+    expect(same).not.toContain("Rādīt sarakstu");
+    const other = card({ activeSourceKey: "w:2" });
+    expect(other).toContain("Rādīt sarakstu");
+    expect(other).not.toContain("Sakļaut");
+  });
+
+  it("29.11: izvērsts bez zināmas cilnes netiek pārnests uz konkrētu avotu", () => {
+    writeAdminUiOpen(adminUiOpenKey("s1", "vin-scan-list"), true);
+    expect(card({ activeSourceKey: "m:admin-m-sec-avoti" })).toContain("Rādīt sarakstu");
   });
 });

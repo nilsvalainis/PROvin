@@ -32,7 +32,7 @@
       {
         "id": "dealer-data",
         "q": "What is official dealer service history data?",
-        "a": "It is a standalone product (€24.99): official dealer or manufacturer service history records. This report contains only data from official dealer databases. Delivery within 24 hours. If the official dealer database holds no records, you get a 100% refund."
+        "a": "It is a standalone product (€24.99): official dealer or manufacturer service history records. This report contains only data from official dealer databases. Delivery within 24 hours. If the official dealer database holds no records, you get a 100% refund.\n\nOfficial dealer data comes from the manufacturer's international dealer service database. It shows only the records that service centres have passed on to the manufacturer's central system; internal records of local service centres may not appear."
       },
       {
         "id": "delivery-time",

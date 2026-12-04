@@ -16,6 +16,7 @@ import { AdminCcVinPhotoProbeButton } from "@/components/admin/AdminCcVinPhotoPr
 import { AdminOrderDropboxSync } from "@/components/admin/AdminOrderDropboxSync";
 import { AdminThecarapiIngestBar } from "@/components/admin/AdminThecarapiIngestBar";
 import { AdminThecarapiRecords } from "@/components/admin/AdminThecarapiRecords";
+import { AdminAuctionTextTranslations } from "@/components/admin/AdminAuctionTextTranslations";
 import { useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
 import { AdminAiPolishTextareaShell } from "@/components/admin/AdminAiPolishTextareaShell";
 import { AdminClearOdometerButton } from "@/components/admin/AdminClearOdometerButton";
@@ -27,6 +28,8 @@ import { AdminListingAnalysisPhotos } from "@/components/admin/AdminListingAnaly
 import { AdminArchivePhotoGroupBar } from "@/components/admin/AdminArchivePhotoGroupBar";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfFieldOn, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_GROUPS, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
 import {
@@ -92,6 +95,15 @@ const inp =
 
 const cell = "px-1.5 py-0.5";
 
+/** Tukša tabula (visas rindas bez teksta): kolonnu galvene tiek rādīta tikai kā uzraksts laukā (03.12, audits nr. 8). */
+const colPlaceholder = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);
+
+function rowsBlank(rows: readonly object[]): boolean {
+  return rows.every((r) =>
+    Object.entries(r).every(([k, v]) => typeof v !== "string" || v.trim() === "" || k === "severity"),
+  );
+}
+
 const subhead =
   "mb-1.5 mt-3 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500";
 
@@ -100,8 +112,11 @@ const tableWrap = "overflow-x-auto rounded-lg border border-slate-200/90";
 const headRow =
   "border-b border-slate-200 bg-slate-50/90 text-left text-[10px] font-medium text-[var(--color-provin-muted)]";
 
-const addBtn =
-  "mt-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-[var(--color-provin-muted)] hover:bg-slate-50";
+const subheadRow = "mb-1.5 mt-3 flex items-center justify-between gap-2";
+const subheadFlush = "flex min-w-0 items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500";
+
+const addBtnTop =
+  "shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-[var(--color-provin-muted)] hover:bg-slate-50";
 
 type Props = {
   value: CcVinBlockState;
@@ -167,6 +182,10 @@ export function AdminCcVinSourceBlock({
     onChange({ ...value, [key]: rows });
   };
 
+  const rowPdfOn = usePdfRowOnFn();
+  /** Izslēgta grupa (specifikācija - noklusējumā OFF) - visa tabula pelēcīga, lai ieslēgtie rindu ķekši nemaldina (03.12 QA). */
+  const servicesPdfOn = usePdfFieldOn(PDF_FIELD_GROUPS.ccServices);
+  const specsPdfOn = usePdfFieldOn(PDF_FIELD_GROUPS.ccSpecs);
   const mileageRows = rowsOf(value.mileage, emptyCcVinMileageRow);
   const checkRows = rowsOf(value.checks, emptyCcVinCheckRow);
   const damageRows = rowsOf(value.damages, emptyCcVinDamageRow);
@@ -199,9 +218,10 @@ export function AdminCcVinSourceBlock({
     field: "reportDate" | "attentionMarks" | "ownersCount",
     placeholder: string,
   ) => (
-    <label className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="text-[9px] font-medium uppercase tracking-wide text-[var(--color-provin-muted)]">
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="inline-flex items-center gap-1 text-[9px] font-medium uppercase tracking-wide text-[var(--color-provin-muted)]">
         {label}
+        <AdminPdfFieldToggle k={`cc_vin:${field}`} label={label} />
       </span>
       {readOnly ? (
         <span className="min-h-[24px] text-[11px] text-[var(--color-provin-muted)]">
@@ -218,7 +238,7 @@ export function AdminCcVinSourceBlock({
           aria-label={`${ARIA} - ${label}`}
         />
       )}
-    </label>
+    </div>
   );
 
   const textCell = (
@@ -244,7 +264,7 @@ export function AdminCcVinSourceBlock({
           rows={1}
           value={value_}
           disabled={disabled}
-          placeholder={opts?.placeholder}
+          placeholder={opts?.placeholder ?? colPlaceholder(fieldLabel)}
           onChange={(e) => onNext(e.target.value)}
           aria-label={`${ARIA} - ${fieldLabel} ${index + 1}`}
         />
@@ -255,7 +275,7 @@ export function AdminCcVinSourceBlock({
           className={inp}
           value={value_}
           disabled={disabled}
-          placeholder={opts?.placeholder}
+          placeholder={opts?.placeholder ?? colPlaceholder(fieldLabel)}
           onChange={(e) => onNext(e.target.value)}
           onBlur={(e) => {
             // Pārrēķins pēc ievades, ne katrā taustiņā: „$1” citādi kļūst par „1 €” un sabojā summu.
@@ -321,6 +341,7 @@ export function AdminCcVinSourceBlock({
             onChange={onChange}
           />
           <AdminThecarapiRecords vin={handoffVin} records={value.thecarapiRecords ?? []} />
+          {sessionId ? <AdminAuctionTextTranslations sessionId={sessionId} editable={editable} /> : null}
           {sessionId ? (
             <AdminAuctionArchiveReportStrip
               sessionId={sessionId}
@@ -337,13 +358,24 @@ export function AdminCcVinSourceBlock({
             {headerField("Īpašnieku skaits", "ownersCount", "4")}
           </div>
 
-          <p className={subhead}>
+          <div className={subheadRow}><p className={subheadFlush}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
             {CC_VIN_SUBTITLES.checks}
           </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() =>
+                setRows("checks", [...checkRows, emptyCcVinCheckRow()])
+              }
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
           <div className={tableWrap}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[320px]`}>
-              <thead>
+              <thead className={rowsBlank(checkRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={cell}>Reģistrs</th>
                   <th className={`${cell} w-[130px]`}>Rezultāts</th>
@@ -351,13 +383,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {checkRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccChecks, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "reģistrs", row.label, (next) =>
                       setRows(
@@ -419,22 +452,15 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccChecks} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {editable ? (
-            <button
-              type="button"
-              className={addBtn}
-              onClick={() =>
-                setRows("checks", [...checkRows, emptyCcVinCheckRow()])
-              }
-            >
-              + Rinda
-            </button>
-          ) : null}
+          
 
           <p className={subhead}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
@@ -470,13 +496,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {mileageRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccMileage, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     <td className={`${cell} align-top`}>
                       {readOnly ? (
@@ -598,6 +625,9 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccMileage} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -622,13 +652,24 @@ export function AdminCcVinSourceBlock({
             </div>
           ) : null}
 
-          <p className={subhead}>
+          <div className={subheadRow}><p className={subheadFlush}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
             {CC_VIN_SUBTITLES.damages}
           </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() =>
+                setRows("damages", [...damageRows, emptyCcVinDamageRow()])
+              }
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
           <div className={tableWrap}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[420px]`}>
-              <thead>
+              <thead className={rowsBlank(damageRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={`${cell} `}>Datums</th>
                   <th className={`${cell} w-[110px]`}>Vieta / reģions</th>
@@ -637,13 +678,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {damageRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccDamages, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(
                       i,
@@ -708,22 +750,15 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccDamages} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {editable ? (
-            <button
-              type="button"
-              className={addBtn}
-              onClick={() =>
-                setRows("damages", [...damageRows, emptyCcVinDamageRow()])
-              }
-            >
-              + Rinda
-            </button>
-          ) : null}
+          
 
           {(
             [
@@ -742,13 +777,22 @@ export function AdminCcVinSourceBlock({
             ] as const
           ).map(([key, title, rows, labelHead]) => (
             <div key={key}>
-              <p className={subhead}>
+              <div className={subheadRow}><p className={subheadFlush}>
                 <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
                 {title}
               </p>
+{editable ? (
+                <button
+                  type="button"
+                  className={addBtnTop}
+                  onClick={() => setRows(key, [...rows, emptyCcVinRecordRow()])}
+                >
+                  + Rinda
+                </button>
+              ) : null}</div>
               <div className={tableWrap}>
                 <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[380px]`}>
-                  <thead>
+                  <thead className={rowsBlank(rows) ? "hidden" : undefined}>
                     <tr className={headRow}>
                       <th className={`${cell} `}>Datums</th>
                       <th className={`${cell} w-[170px]`}>{labelHead}</th>
@@ -759,13 +803,14 @@ export function AdminCcVinSourceBlock({
                           aria-label="Noņemt"
                         />
                       ) : null}
+                    <th className={`${cell} w-[32px]`}>PDF</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row, i) => (
                       <tr
                         key={i}
-                        className="border-b border-slate-100 last:border-b-0"
+                        className={`border-b border-slate-100 last:border-b-0${rowPdfOn(`cc_vin:${key}`, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                       >
                         {textCell(i, `${key} datums`, row.date, (next) =>
                           setRows(
@@ -808,30 +853,36 @@ export function AdminCcVinSourceBlock({
                             ) : null}
                           </td>
                         ) : null}
-                      </tr>
+                      <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={`cc_vin:${key}`} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
+                  </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              {editable ? (
-                <button
-                  type="button"
-                  className={addBtn}
-                  onClick={() => setRows(key, [...rows, emptyCcVinRecordRow()])}
-                >
-                  + Rinda
-                </button>
-              ) : null}
+              
             </div>
           ))}
 
-          <p className={subhead}>
+          <div className={subheadRow}><p className={subheadFlush}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
             {CC_VIN_SUBTITLES.titles}
           </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() =>
+                setRows("titles", [...titleRows, emptyCcVinTitleRow()])
+              }
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
           <div className={tableWrap}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[380px]`}>
-              <thead>
+              <thead className={rowsBlank(titleRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={`${cell} `}>Datums</th>
                   <th className={`${cell} `}>Reģions</th>
@@ -840,13 +891,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {titleRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccTitles, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "title datums", row.date, (next) =>
                       setRows(
@@ -900,30 +952,34 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccTitles} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {editable ? (
+          
+
+          <div className={subheadRow}><p className={subheadFlush}>
+            <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
+            {CC_VIN_SUBTITLES.sales}
+          </p>
+{editable ? (
             <button
               type="button"
-              className={addBtn}
+              className={addBtnTop}
               onClick={() =>
-                setRows("titles", [...titleRows, emptyCcVinTitleRow()])
+                setRows("sales", [...saleRows, emptyCcVinSaleRow()])
               }
             >
               + Rinda
             </button>
-          ) : null}
-
-          <p className={subhead}>
-            <AdminProvinLucide icon={SUBHEADING_LUCIDE.incidents} />
-            {CC_VIN_SUBTITLES.sales}
-          </p>
+          ) : null}</div>
           <div className={tableWrap}>
             <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[460px]`}>
-              <thead>
+              <thead className={rowsBlank(saleRows) ? "hidden" : undefined}>
                 <tr className={headRow}>
                   <th className={`${cell} `}>Datums</th>
                   <th className={cell}>Vieta / izsole</th>
@@ -933,13 +989,14 @@ export function AdminCcVinSourceBlock({
                   {!readOnly ? (
                     <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
                   ) : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {saleRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-slate-100 last:border-b-0"
+                    className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccSales, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "pārdošanas datums", row.date, (next) =>
                       setRows(
@@ -1004,22 +1061,139 @@ export function AdminCcVinSourceBlock({
                         ) : null}
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccSales} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {editable ? (
+          
+
+          <div className={subheadRow}><p className={subheadFlush}>
+            <AdminProvinLucide icon={SUBHEADING_LUCIDE.serviceWorks} />
+            {CC_VIN_SUBTITLES.services}
+            <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.ccServices} label={CC_VIN_SUBTITLES.services} />
+          </p>
+{editable ? (
             <button
               type="button"
-              className={addBtn}
-              onClick={() =>
-                setRows("sales", [...saleRows, emptyCcVinSaleRow()])
-              }
+              className={addBtnTop}
+              onClick={() => setRows("services", [...serviceRows, emptyCcVinServiceRow()])}
             >
               + Rinda
             </button>
-          ) : null}
+          ) : null}</div>
+          <div className={`${tableWrap}${servicesPdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+            <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[460px]`}>
+              <thead className={rowsBlank(serviceRows) ? "hidden" : undefined}>
+                <tr className={headRow}>
+                  <th className={`${cell} w-[104px]`}>Datums</th>
+                  <th className={`${cell} w-[92px]`}>Odometrs (km)</th>
+                  <th className={cell}>Veiktie darbi un detaļas</th>
+                  {!readOnly ? (
+                    <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
+                  ) : null}
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
+              </thead>
+              <tbody>
+                {serviceRows.map((row, i) => (
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccServices, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                    {textCell(i, "servisa datums", row.date, (next) =>
+                      setRows("services", patchRow<CcVinServiceRow>(serviceRows, i, { date: next })),
+                    )}
+                    {textCell(
+                      i,
+                      "servisa odometrs",
+                      row.odometer,
+                      (next) => setRows("services", patchRow<CcVinServiceRow>(serviceRows, i, { odometer: next })),
+                      { numeric: true },
+                    )}
+                    {textCell(
+                      i,
+                      "servisa darbi",
+                      row.description,
+                      (next) => setRows("services", patchRow<CcVinServiceRow>(serviceRows, i, { description: next })),
+                      { multiline: true },
+                    )}
+                    {!readOnly ? (
+                      <td className={`${cell} align-top`}>
+                        {editable ? (
+                          <AdminFieldResetButton
+                            title="Nodzēst rindu"
+                            aria-label={`${ARIA} - nodzēst servisa ierakstu ${i + 1}`}
+                            onClick={() => setRows("services", dropRow(serviceRows, i, emptyCcVinServiceRow))}
+                          />
+                        ) : null}
+                      </td>
+                    ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccServices} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
+
+          <div className={subheadRow}><p className={subheadFlush}>
+            <AdminProvinLucide icon={SUBHEADING_LUCIDE.listingHistory} />
+            {CC_VIN_SUBTITLES.specs}
+            <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.ccSpecs} label={CC_VIN_SUBTITLES.specs} />
+          </p>
+{editable ? (
+            <button
+              type="button"
+              className={addBtnTop}
+              onClick={() => setRows("specs", [...specRows, emptyCcVinSpecRow()])}
+            >
+              + Rinda
+            </button>
+          ) : null}</div>
+          <div className={`${tableWrap}${specsPdfOn ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+            <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[360px]`}>
+              <thead>
+                <tr className={headRow}>
+                  <th className={`${cell} w-[40%]`}>Lauks</th>
+                  <th className={cell}>Vērtība</th>
+                  {!readOnly ? (
+                    <th className={`${cell} w-[28px]`} aria-label="Noņemt" />
+                  ) : null}
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
+              </thead>
+              <tbody>
+                {specRows.map((row, i) => (
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccSpecs, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                    {textCell(i, "citu datu lauks", row.label, (next) =>
+                      setRows("specs", patchRow<CcVinSpecRow>(specRows, i, { label: next })),
+                    )}
+                    {textCell(i, "citu datu vērtība", row.value, (next) =>
+                      setRows("specs", patchRow<CcVinSpecRow>(specRows, i, { value: next })),
+                    )}
+                    {!readOnly ? (
+                      <td className={`${cell} align-top`}>
+                        {editable ? (
+                          <AdminFieldResetButton
+                            title="Nodzēst rindu"
+                            aria-label={`${ARIA} - nodzēst citu datu rindu ${i + 1}`}
+                            onClick={() => setRows("specs", dropRow(specRows, i, emptyCcVinSpecRow))}
+                          />
+                        ) : null}
+                      </td>
+                    ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.ccSpecs} row={row} label={`${ARIA} rinda ${i + 1}`} />
+</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
 
           <p className={subhead}>
             <AdminProvinLucide icon={SUBHEADING_LUCIDE.serviceWorks} />
@@ -1241,6 +1415,7 @@ export function AdminCcVinSourceBlock({
             compact
             ai={aiComment}
             readonlyClassName="min-h-[36px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]"
+            pdfKey="cc_vin:comments"
             aria-label={`${CC_VIN_ADMIN_LABEL} - komentāri`}
           />
           <AdminAiContextRawField

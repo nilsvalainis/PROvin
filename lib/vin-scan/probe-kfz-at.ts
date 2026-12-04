@@ -69,6 +69,6 @@ export async function probeKfzAt(ctx: VinScanContext): Promise<VinScanIndicator>
       ctx.plates,
     );
   }
-  const got = await fetchVinSourceViaRelay("kfz_at", ctx.vin, { date });
+  const got = await fetchVinSourceViaRelay("kfz_at", ctx.vin, { date, noCache: ctx.noCache === true });
   return buildVinScanIndicator("kfz_at", ctx.vin, parseKfzAtRelay(ctx.vin, date, got), ctx.plates);
 }

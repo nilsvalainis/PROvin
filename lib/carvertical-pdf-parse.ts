@@ -30,6 +30,13 @@ export type CarVerticalTimelineRow = {
   description: string;
   /** Reģistra hronoloģija (tjekbil u.c.) - km pie notikuma, ja zināms. */
   odometer?: string;
+  /**
+   * 03.12: notikuma vieta, kā avotā («Atrašanās vieta Jelgava» -> «Jelgava»: apskates stacija, serviss, adrese).
+   * Iet AI / FLASH MAX kontekstā - lai pārbaude neapgalvo «vieta nav norādīta», ja avotā tā ir.
+   */
+  location?: string;
+  /** 03.12: pārējie notikuma lauki no avota («Tehniskā apskate derīga līdz …», «Iepriekšējās reģistrācijas valsts …»). */
+  details?: string;
   /** Operatora izvēle: rādīt PDF laikposma joslā. Ielasīšanas noklusējums: false. */
   includeInPdf?: boolean;
 };
@@ -60,11 +67,15 @@ export function carVerticalTimelineRowInPdf(r: CarVerticalTimelineRow): boolean 
 export function normalizeCarVerticalTimelineRow(raw: unknown): CarVerticalTimelineRow {
   const x = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const odometer = String(x.odometer ?? "").replace(/\D/g, "").slice(0, 12);
+  const location = String(x.location ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+  const details = String(x.details ?? "").trim().slice(0, 600);
   return {
     date: String(x.date ?? "").slice(0, 40),
     country: String(x.country ?? "").slice(0, 120),
     description: String(x.description ?? "").slice(0, 400),
     ...(odometer ? { odometer } : {}),
+    ...(location ? { location } : {}),
+    ...(details ? { details } : {}),
     includeInPdf: x.includeInPdf === true,
   };
 }
@@ -566,7 +577,7 @@ function extractCarVerticalSides(block: string): string {
 
 function extractCarVerticalGroups(block: string): string {
   const groupsM = block.match(
-    /Boj[āa]jumu\s*grupas?\s*([\s\S]{0,800}?)(?:VIN\s*numurs|Ģenerē[sš]anas\s+datums|Derīguma\s+termiņ|sadaļas\s+skaidrojums|Dabas stih|Tirgus|Remonta\s+izmaksu|līdzīg[sz]\s+ierakst|NEGADĪJUMU\s+VĒSTUR|Fiks[eē]tie\s+incidenti|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.\d{4}|$)/i,
+    /Boj[āa]jumu\s*grupas?\s*([\s\S]{0,800}?)(?:VIN\s*numurs|Ģenerē[sš]anas\s+datums|Derīguma\s+termiņ|sadaļas\s+skaidrojums|Dabas stih|Tirgus|Remonta\s+izmaksu|līdzīg[sz]\s+ierakst|(?:NEGADĪJUMU\s+VĒSTUR|BOJĀJUMU\s+VĒSTURES\s+KOPSAVILKUM)|Fiks[eē]tie\s+incidenti|\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.\d{4}|$)/i,
   );
   return flattenDamageGroups(groupsM?.[1] ?? "");
 }

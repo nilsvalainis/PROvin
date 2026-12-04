@@ -75,11 +75,11 @@ describe("izsoļu arhīvs - atsevišķais pakalpojums", () => {
     const no = buildAuctionArchiveSendMessage({ channel: "email", situation: "no_data", b2b: false, vin: S.vin, summary: S, refundCents: 2499 });
     expect(no.subject).toContain("Izsoļu arhīvā datu nav");
     expect(no.text).toContain("Eiropas izsoļu arhīvā par šo auto ierakstu nav");
-    expect(no.text).toContain("Atmaksājām 24,99 €");
+    expect(no.text).toContain("Maksājums (24,99 €) ir atmaksāts");
     expect(no.text).not.toContain("Arhīvā:");
     const wa = buildAuctionArchiveSendMessage({ channel: "whatsapp", situation: "cancelled", b2b: true, vin: S.vin, refundCents: 2499 });
     expect(wa.subject).toBeUndefined();
-    expect(wa.text).toContain("Atcēlām Jūsu izsoļu arhīva pasūtījumu");
+    expect(wa.text).toContain("Jūsu izsoļu arhīva pasūtījums");
     expect(wa.text).toContain("PROVIN konta atlikumā");
     expect(wa.text.endsWith("\nPROVIN")).toBe(true); // B2B bez «Nils» (Nils 25.11)
   });

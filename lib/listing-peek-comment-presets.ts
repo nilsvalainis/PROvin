@@ -150,19 +150,19 @@ export const LISTING_PEEK_TOPICS: readonly ListingPeekTopic[] = [
   },
   {
     id: "incidents",
-    title: "Negadījumi",
+    title: "Bojājumi",
     phrases: [
       {
         id: "incidents-nav-redzams",
         tone: "positive",
         label: "Nav redzams",
-        text: "Sākotnēji bojājumu pazīmes negadījumu vēsturē nav redzamas.",
+        text: "Sākotnēji bojājumu vēsturē ieraksti nav redzami.",
       },
       {
         id: "incidents-japeta",
         tone: "caution",
         label: "Jāpēta",
-        text: "Automašīnas negadījumu vēsturi nepieciešams padziļināti pārbaudīt, lai izslēgtu slēptos bojājumus un remontus.",
+        text: "Automašīnas bojājumu vēsturi nepieciešams padziļināti pārbaudīt, lai izslēgtu slēptos bojājumus un remontus.",
       },
       {
         id: "incidents-pazimes",

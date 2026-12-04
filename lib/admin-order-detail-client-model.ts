@@ -73,6 +73,9 @@ export function toAdminOrderDetailClientModel(order: Record<string, unknown>): A
     ...(typeof order.partnerCompanyName === "string" && order.partnerCompanyName.trim()
       ? { partnerCompanyName: order.partnerCompanyName.trim() }
       : {}),
+    ...(order.oneautoRegionBlocked === "RU" || order.oneautoRegionBlocked === "BY"
+      ? { oneautoRegionBlocked: order.oneautoRegionBlocked }
+      : {}),
     ...(typeof order.partnerId === "string" && order.partnerId.trim()
       ? { partnerId: order.partnerId.trim() }
       : {}),

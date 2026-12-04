@@ -18,6 +18,7 @@ import { AdminClearSourceBlockButton } from "@/components/admin/AdminClearSource
 import { AdminSourceBlockHeader } from "@/components/admin/AdminSourceBlockHeader";
 import { AdminSourceCommentField } from "@/components/admin/AdminSourceCommentField";
 import { ListingAnalysisSubsectionHeading } from "@/components/admin/AdminListingAnalysisSectionChrome";
+import { AdminPdfFieldToggle } from "@/components/admin/AdminPdfFieldToggle";
 import {
   emptyListingAnalysisBlock,
   SOURCE_BLOCK_LABELS,
@@ -73,6 +74,18 @@ export type AiListingAnalysisPayload = {
   mileageComment?: string;
 };
 
+/**
+ * 02.12: AI lauks fonā serverī (serveris ieraksta melnrakstā, ja lauks pa to laiku nav mainīts).
+ * `"unavailable"` - vecais ceļš; `null` - pasūtījums aizvērts (darbs turpinās); `written` - serveris ierakstīja.
+ */
+export type ListingAiBackgroundRunner = (
+  field: "listing_photo" | "listing_seller",
+  operatorNotes: string,
+  modelTier: string,
+  existingDraftPlain: string,
+  extra?: Record<string, unknown>,
+) => Promise<"unavailable" | null | (({ ok: true; text: string } | { ok: false; error: string; text?: string }) & { written: boolean })>;
+
 type Props = {
   value?: ListingAnalysisBlockState | null;
   readOnly: boolean;
@@ -94,6 +107,7 @@ type Props = {
   listingUrl?: string | null;
   /** Sadala sludinājuma soli: pārdevējs blakus vēsturei, foto blakus aprakstam. */
   panels?: "all" | "seller" | "media";
+  runAiInBackground?: ListingAiBackgroundRunner;
 };
 
 export function AdminListingAnalysisSourceBlock({
@@ -111,6 +125,7 @@ export function AdminListingAnalysisSourceBlock({
   onListingPhotoGroupsStructuralCommit,
   listingUrl,
   panels = "all",
+  runAiInBackground,
 }: Props) {
   const v = value ?? emptyListingAnalysisBlock();
   const L = LISTING_ANALYSIS_SUBSECTIONS;
@@ -167,8 +182,20 @@ export function AdminListingAnalysisSourceBlock({
       setListingFieldBusy(field);
       setListingFieldErr(null);
       try {
-        const base = buildAiPayload();
         const existing = adminRichHtmlToPlainText(v.photoAnalysis).trim();
+        const bg = runAiInBackground ? await runAiInBackground("listing_photo", operatorNotes, modelTier, existing) : "unavailable";
+        if (bg === null) return;
+        if (bg !== "unavailable") {
+          applyGeneratedAdminAiText(
+            bg,
+            (text) => {
+              if (!bg.written) onChange({ ...v, photoAnalysis: aiExpertSourceCommentToRichHtml(text) });
+            },
+            (error) => setListingFieldErr({ field, msg: error }),
+          );
+          return;
+        }
+        const base = buildAiPayload();
         const res = await fetch("/api/admin/ai/listing-field-comment", {
           method: "POST",
           credentials: "include",
@@ -210,6 +237,7 @@ export function AdminListingAnalysisSourceBlock({
       listingFieldBusy,
       onChange,
       readOnly,
+      runAiInBackground,
       v,
     ],
   );
@@ -220,6 +248,21 @@ export function AdminListingAnalysisSourceBlock({
       setSellerAnalyzing(true);
       setSellerAnalyzeErr(null);
       try {
+        const existingSeller = adminRichHtmlToPlainText(v.sellerPortrait).trim();
+        const bg = runAiInBackground
+          ? await runAiInBackground("listing_seller", operatorNotes, modelTier, existingSeller, { extraSellerName: v.extraSellerName })
+          : "unavailable";
+        if (bg === null) return;
+        if (bg !== "unavailable") {
+          applyGeneratedAdminAiText(
+            bg,
+            (text) => {
+              if (!bg.written) onChange({ ...v, sellerPortrait: aiExpertSourceCommentToRichHtml(text) });
+            },
+            setSellerAnalyzeErr,
+          );
+          return;
+        }
         const generated = await generateAdminAiText(
           "/api/admin/ai/seller-analysis",
           {
@@ -242,7 +285,7 @@ export function AdminListingAnalysisSourceBlock({
         setSellerAnalyzing(false);
       }
     },
-    [buildAiPayload, canRunSellerAi, disabled, onChange, readOnly, sellerAnalyzing, v],
+    [buildAiPayload, canRunSellerAi, disabled, onChange, readOnly, runAiInBackground, sellerAnalyzing, v],
   );
 
   const shell =
@@ -296,6 +339,7 @@ export function AdminListingAnalysisSourceBlock({
           className="h-full"
           icon={LISTING_ANALYSIS_FIELD_LUCIDE.sellerPortrait}
           title={L.sellerPortrait}
+          titleExtra={<AdminPdfFieldToggle k="listing_analysis:sellerPortrait" label={L.sellerPortrait} />}
           compact={dense}
           action={
             !readOnly ? (
@@ -356,6 +400,7 @@ export function AdminListingAnalysisSourceBlock({
           className="h-full"
           icon={LISTING_ANALYSIS_FIELD_LUCIDE.photoAnalysis}
           title={L.photoAnalysis}
+          titleExtra={<AdminPdfFieldToggle k="listing_analysis:photoAnalysis" label={L.photoAnalysis} />}
           compact={dense}
           action={openListingAction}
         >

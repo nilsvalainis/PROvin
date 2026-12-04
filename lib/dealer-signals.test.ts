@@ -176,15 +176,17 @@ describe("PDF sadaļa", () => {
     const html = buildDealerSignalsSectionHtml(dealer(ALL_ON), "lv");
     expect(html).toContain(DEALER_SIGNALS_SECTION_TITLE.lv);
     expect(html.match(/<tr class="pdf-dealer-signal-row/g)).toHaveLength(DEALER_SIGNAL_KINDS.length);
+    // Nils 29.11: sarkans - nobraukums un negadījumi; īpašs statuss bez veida - oranžs.
     expect(html.match(/pdf-dealer-signal-row--alert/g)).toHaveLength(2);
     expect(html).toMatch(/pdf-dealer-signal-row--alert" data-signal="mileage_mismatch"/);
-    expect(html).toMatch(/pdf-dealer-signal-row--alert" data-signal="special_status"/);
+    expect(html).toMatch(/pdf-dealer-signal-row--alert" data-signal="incidents"/);
+    expect(html).toMatch(/pdf-dealer-signal-row--warn" data-signal="special_status"/);
     expect(html).toContain("Nobraukuma nesakritība");
     expect(html).toContain("Iespējama odometra korekcija");
     expect(html).toContain("Par šo auto pieejami negadījumu vai bojājumu ieraksti");
     expect(html).toContain("Pieejamas izsoļu fotogrāfijas");
     expect(html).toContain('<p class="pdf-dealer-signals-info">');
-    expect(html).toContain('Detalizētu pārbaudi piedāvā PROVIN AUDITS - <a href="https://www.provin.lv/lv/papildinajums/abc">pasūtīt</a> ↗');
+    expect(html).toContain('Detalizētu pārbaudi piedāvā PROVIN AUDITS - <a href="https://www.provin.lv/lv/papildinajums/abc">pasūtīt</a>');
     expect(html).not.toMatch(/eksperts|pirkt|nepirkt|AutoDNA|carVertical|CARFAX|LTAB|CSDD|mnt\.ee/i);
     expect(html).not.toMatch(/[–—]/);
   });
@@ -227,13 +229,16 @@ describe("PDF sadaļa", () => {
     const custom = { kind: "incidents" as const, text: "Pieejami ieraksti — pārbaudiet" };
     expect(dealerSignalText(custom, "lv")).toBe("Pieejami ieraksti - pārbaudiet");
     expect(dealerSignalText(custom, "en")).toBe("Accident or damage records are available for this car");
-    expect(dealerSignalText({ kind: "incidents", text: "3 ieraksti" }, "lv")).toBe("Par šo auto pieejami negadījumu vai bojājumu ieraksti");
+    // 02.12 Nils: admina skaitļi tiek rādīti; avotu nosaukumi joprojām aizliegti.
+    expect(dealerSignalText({ kind: "incidents", text: "3 ieraksti" }, "lv")).toBe("3 ieraksti");
+    expect(dealerSignalText({ kind: "incidents", text: "AutoDNA ieraksti" }, "lv")).toBe("Par šo auto pieejami negadījumu vai bojājumu ieraksti");
     expect(dealerSignalsPdfRows({ enabled: true, items: [{ kind: "incidents", checked: true }] }, "de")[0]).toEqual({
+      key: "incidents",
       kind: "incidents",
-      title: "Unfall- und Schadenseinträge",
+      title: "Schadenseinträge",
       text: "Für dieses Fahrzeug liegen Unfall- oder Schadenseinträge vor",
-      alert: false,
-      tone: "neutral",
+      alert: true,
+      tone: "red",
     });
   });
 });

@@ -50,6 +50,12 @@ export function useBlackFridayPlanPrice(planId: string): BlackFridayPlanPrice | 
   return getBlackFridayPlanPrice(planId, { nowMs, enabled });
 }
 
+/** Tikai Black Friday zīmola akcija (josla, kapsula, logs, lente, taimeris). Vienkāršai akcijai - `null`. */
+export function useBlackFridayBrandedPrice(planId: string): BlackFridayPlanPrice | null {
+  const promo = useBlackFridayPlanPrice(planId);
+  return promo && promo.brand === "black-friday" ? promo : null;
+}
+
 /** Teksts ar akcijas cenu (pogas), ja akcija aktīva. */
 export function usePromoText(planId: string, text: string): string {
   const promo = useBlackFridayPlanPrice(planId);
@@ -74,10 +80,10 @@ export function PromoPrice({ planId, regularLabel }: { planId: string; regularLa
 export function PromoOmnibusLine({ planId, className }: { planId: string; className?: string }) {
   const locale = useLocale();
   const promo = useBlackFridayPlanPrice(planId);
-  if (!promo) return null;
+  if (!promo || promo.omnibusKind === "hidden") return null;
   return (
     <span className={`${styles.omnibus}${className ? ` ${className}` : ""}`} data-omnibus>
-      {omnibusLowestPriceLine(promo.lowest30dCents, locale)}
+      {omnibusLowestPriceLine(promo.lowest30dCents, locale, promo.omnibusKind)}
     </span>
   );
 }
@@ -88,7 +94,7 @@ export function PromoOmnibusLine({ planId, className }: { planId: string; classN
  */
 export function BlackFridayBannerSlot({ children }: { children?: ReactNode }) {
   const locale = useLocale();
-  const promo = useBlackFridayPlanPrice("dealer");
+  const promo = useBlackFridayBrandedPrice("dealer");
   if (!promo) return null;
   if (children) return <>{children}</>;
   return (

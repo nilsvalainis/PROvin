@@ -7,6 +7,9 @@ import { AdminCountryCombobox } from "@/components/admin/AdminCountryCombobox";
 import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawField";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { pdfRowsPrefix } from "@/lib/pdf-field-toggles-apply";
+
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import {
   AdminSourceCommentField,
@@ -59,6 +62,16 @@ import { applyFinnikReportToBlock, looksLikeFinnikReport } from "@/lib/finnik-re
 import { applyTraficomReportToBlock, looksLikeTraficomReport } from "@/lib/traficom-report-parse";
 import { AdminTraficomFiAutoPanel } from "@/components/admin/AdminTraficomFiAutoPanel";
 import { parseCarinfoPastedText } from "@/lib/vin-sources/carinfo-parse";
+import { VIN_REGISTRY_AUTO_FIELD_LABELS } from "@/lib/vin-sources/registry-block-refresh";
+
+/** «atjaunots 14:05» (Rīgas laiks; vecākam par šodienu - arī datums). */
+function rescanClockLv(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const time = d.toLocaleTimeString("lv-LV", { timeZone: "Europe/Riga", hour: "2-digit", minute: "2-digit" });
+  const day = (x: Date) => x.toLocaleDateString("lv-LV", { timeZone: "Europe/Riga" });
+  return day(d) === day(new Date()) ? time : `${day(d)} ${time}`;
+}
 import {
   looksLikeVinRegistryTimelinePaste,
   parseVinRegistryTimelinePaste,
@@ -177,6 +190,7 @@ export function AdminVinRegistrySourceBlock({
   const mileage = block.mileage.length > 0 ? block.mileage : [emptyMileageRow()];
   const incidents = block.incidents.length > 0 ? block.incidents : [emptyIncidentRow()];
   const timeline = block.timeline.length > 0 ? block.timeline : [emptyVinRegistryTimelineRow()];
+  const rowPdfOn = usePdfRowOnFn();
   const label = SOURCE_BLOCK_LABELS[blockKey];
 
   const setMileageRow = (index: number, patch: Partial<VinRegistryMileageRow>) => {
@@ -359,7 +373,7 @@ export function AdminVinRegistrySourceBlock({
     placeholder: string,
     rows: number,
   ) => (
-    <div className="mt-3">
+    <div className="min-w-0">
       <div className="mb-0.5 flex items-center gap-1">
         <label className={`${labelCls} mb-0`} htmlFor={`${blockKey}-${key}`}>
           {fieldLabel}
@@ -475,6 +489,14 @@ export function AdminVinRegistrySourceBlock({
                 {!status && block.fetchMessage?.trim() ? ` · ${block.fetchMessage.trim()}` : ""}
               </span>
             ) : null}
+            {block.refreshedAt ? (
+              <span className="text-[10px] font-medium text-slate-600" data-registry-refreshed={blockKey}>
+                Atjaunots pēc pārskenēšanas {rescanClockLv(block.refreshedAt)}
+                {block.refreshKeptFields?.length
+                  ? ` · manuāli labotie lauki saglabāti: ${block.refreshKeptFields.map((f) => VIN_REGISTRY_AUTO_FIELD_LABELS[f]).join(", ")}`
+                  : " · visi avota lauki no jaunās ielases"}
+              </span>
+            ) : null}
           </div>
         ) : null}
         {status ? (
@@ -502,11 +524,12 @@ export function AdminVinRegistrySourceBlock({
                 <th className={cell}>Valsts</th>
                 <th className={cell}>Ieraksta avots</th>
                 {!readOnly ? <th className={`w-9 ${cell}`} aria-hidden /> : null}
-              </tr>
+              <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
             </thead>
             <tbody>
               {mileage.map((row, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                   <td className={`${cell} align-top`}>
                     {readOnly ? (
                       <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>
@@ -575,7 +598,10 @@ export function AdminVinRegistrySourceBlock({
                       />
                     </td>
                   ) : null}
-                </tr>
+                <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix(blockKey, "mileage")} row={row} label={`${label} rinda ${i + 1}`} />
+</td>
+                  </tr>
               ))}
             </tbody>
           </table>
@@ -614,11 +640,12 @@ export function AdminVinRegistrySourceBlock({
                   <th className={cell}>Valsts</th>
                   <th className={cell}>Notikums</th>
                   {!readOnly ? <th className={`w-9 ${cell}`} aria-hidden /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {timeline.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "timeline"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     <td className={`${cell} align-top`}>
                       {readOnly ? (
                         <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>
@@ -687,6 +714,9 @@ export function AdminVinRegistrySourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix(blockKey, "timeline")} row={row} label={`${label} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -717,11 +747,12 @@ export function AdminVinRegistrySourceBlock({
                   <th className={cell}>Valsts</th>
                   <th className={cell}>Apraksts</th>
                   {!readOnly ? <th className={`w-9 ${cell}`} aria-hidden /> : null}
-                </tr>
+                <th className={`${cell} w-[32px]`}>PDF</th>
+                    </tr>
               </thead>
               <tbody>
                 {incidents.map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "incidents"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     <td className={`${cell} align-top`}>
                       {readOnly ? (
                         <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>
@@ -796,6 +827,9 @@ export function AdminVinRegistrySourceBlock({
                         />
                       </td>
                     ) : null}
+                  <td className={`${cell} align-middle`}>
+<AdminPdfFieldToggle rowPrefix={pdfRowsPrefix(blockKey, "incidents")} row={row} label={`${label} rinda ${i + 1}`} />
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -812,6 +846,9 @@ export function AdminVinRegistrySourceBlock({
           ) : null}
         </div>
 
+        {/* 03.12 (Nils, audits nr. 4): divās kolonnās - Īpašnieku skaits + Piezīmes, Fakti + RAW; šaurā blokā (Igaunija pa pāriem) - viena kolonna. */}
+        <div className="@container mt-3">
+          <div className="grid grid-cols-1 gap-x-3 gap-y-3 @xl:grid-cols-2">
         {textField(
           "ownersSummary",
           "Īpašnieku skaits",
@@ -820,13 +857,7 @@ export function AdminVinRegistrySourceBlock({
             : blockKey === "traficom_fi"
               ? "Piem.: Īpašnieku skaits Somijā: 2."
               : "Piem.: Īpašnieku skaits Dānijā: 2.",
-          2,
-        )}
-        {textField(
-          "statusRecords",
-          "Fakti: izmantošana, degviela, līzings, apskate",
-          "Izmantošanas veids, degviela, jauda, līzings, reģistrācijas statuss, pēdējā / nākamā apskate, OCTA…",
-          8,
+          3,
         )}
         {textField(
           "autoNotes",
@@ -834,7 +865,13 @@ export function AdminVinRegistrySourceBlock({
           "TAXI, neizturēta apskate, aizdomīgs km, ķīla. Hronoloģijas dublikātus šeit neliek…",
           3,
         )}
-        <div className="mt-3">
+        {textField(
+          "statusRecords",
+          "Fakti: izmantošana, degviela, līzings, apskate",
+          "Izmantošanas veids, degviela, jauda, līzings, reģistrācijas statuss, pēdējā / nākamā apskate, OCTA…",
+          6,
+        )}
+        <div className="min-w-0">
           <div className="mb-0.5 flex items-center gap-1">
             <label className={`${labelCls} mb-0`} htmlFor={`${blockKey}-rawUnprocessedData`}>
               {blockKey === "carinfo"
@@ -920,6 +957,8 @@ Neviena periodiskā apskate nav izgāzta.`
               }}
             />
           )}
+        </div>
+          </div>
         </div>
       </div>
 
@@ -1083,7 +1122,7 @@ export function AdminEstoniaVinRegistryPair({
             type="button"
             disabled={disabled || busy}
             onClick={() => void loadBoth()}
-            className="rounded-md border border-[var(--color-provin-accent)]/40 bg-[var(--color-provin-accent-soft)]/40 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-apple-text)] transition hover:bg-[var(--color-provin-accent-soft)]/70 disabled:opacity-50"
+            className="rounded-md border border-[var(--color-provin-accent)]/40 bg-[var(--color-provin-accent-soft)]/40 px-2 py-1 text-[10px] font-semibold uppercase max-md:min-h-11 max-md:px-3.5 max-md:text-[13px] tracking-wide text-[var(--color-apple-text)] transition hover:bg-[var(--color-provin-accent-soft)]/70 disabled:opacity-50"
           >
             {busy ? "Ielasu…" : "Ielasīt abus pēc VIN"}
           </button>

@@ -61,7 +61,7 @@ export function AdminClientLangChip({ className = "" }: { className?: string }) 
         aria-controls={menuId}
         title={label}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-left text-[10px] font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+        className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-left text-[10px] font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-50 max-md:min-h-11 max-md:px-3.5 max-md:text-[13px]"
       >
         Klienta valoda: {decision.lang.toUpperCase()}
         {decision.source === "auto_lv" || decision.source === "manual" ? (
@@ -132,7 +132,7 @@ export function AdminClientLangSegments({ disabled = false }: { disabled?: boole
             onClick={() => {
               if (cur !== item.lang) ctl.setLang(item.lang);
             }}
-            className={`min-h-8 rounded-md px-2.5 text-[11.5px] font-semibold transition disabled:opacity-50 ${
+            className={`min-h-8 rounded-md px-2.5 text-[11.5px] font-semibold transition disabled:opacity-50 max-md:min-h-11 max-md:min-w-11 max-md:text-[14px] ${
               cur === item.lang ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(0,0,0,0.12)]" : "text-slate-600 hover:text-slate-900"
             }`}
           >

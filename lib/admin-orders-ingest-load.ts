@@ -3,6 +3,9 @@ import "server-only";
 import { adminOrderFullyReversed, type AdminPaymentAdjustment } from "@/lib/admin-orders";
 import { adminIngestFromDealerJob, adminIngestFromVinScan, type AdminOrderIngest } from "@/lib/admin-mobile-ingest";
 import type { OrderDraftDashboardSummary } from "@/lib/admin-order-draft-summaries";
+import { checkThisRegMake } from "@/lib/checkthisreg";
+import type { CtrTodoRow } from "@/lib/checkthisreg-task";
+import { loadCtrTaskView } from "@/lib/checkthisreg-task-store";
 import { readDealerDataJobs } from "@/lib/dealer-data-job-store";
 import {
   dealerDataJobHistoryReady,
@@ -23,6 +26,9 @@ export type AdminIngestOrderRow = {
   isB2bPack?: boolean;
   auditComplete?: boolean;
   paymentAdjustment?: AdminPaymentAdjustment | null;
+  /** CheckThisReg uzdevuma ātrajai atlasei (marka pēc teksta / VIN). */
+  vin?: string | null;
+  makeModel?: string | null;
 };
 
 export type AdminOrderIngestInfo = {
@@ -30,6 +36,8 @@ export type AdminOrderIngestInfo = {
   dealerJobAlert: string | null;
   /** Telefona ielases indikācija. */
   ingest: AdminOrderIngest | null;
+  /** «Jāpasūta CheckThisReg» (28.11 makets C) - tikai, ja uzdevums vēl atvērts. */
+  ctrTodo: CtrTodoRow | null;
 };
 
 /**
@@ -75,6 +83,21 @@ export async function loadAdminOrderIngests<T extends AdminIngestOrderRow>(
       dealerNotSent.add(id);
     }
   }
+  // CheckThisReg uzdevums: tikai «datu nav» darbi ar atbilstošu marku (bez gada - to pārbauda pēc melnraksta).
+  const ctrTodo = new Map<string, CtrTodoRow>();
+  const rowById = new Map(orders.map((o) => [o.id, o] as const));
+  await Promise.all(
+    [...dealerJobs.entries()]
+      .filter(([id, job]) => {
+        if (job.status !== "no_data") return false;
+        const o = rowById.get(id);
+        return Boolean(checkThisRegMake({ vin: o?.vin || job.vin, makeTexts: [o?.makeModel], year: 9999 }));
+      })
+      .map(async ([id, job]) => {
+        const { view } = await loadCtrTaskView(id, job, { nowMs }).catch(() => ({ view: null }));
+        if (view?.kind === "todo") ctrTodo.set(id, { car: view.car });
+      }),
+  );
   const dealerIdSet = new Set(dealerIdsForAlerts);
   const out = new Map<string, AdminOrderIngestInfo>();
   for (const o of orders) {
@@ -91,7 +114,7 @@ export async function loadAdminOrderIngests<T extends AdminIngestOrderRow>(
         : adminIngestFromVinScan(draftSummaries.get(o.id)?.vinScan ?? null, {
             complete: Boolean(o.auditComplete) || adminOrderFullyReversed(o),
           });
-    out.set(o.id, { dealerJobAlert, ingest });
+    out.set(o.id, { dealerJobAlert, ingest, ctrTodo: ctrTodo.get(o.id) ?? null });
   }
   return out;
 }

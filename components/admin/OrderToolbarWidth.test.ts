@@ -13,8 +13,10 @@ describe("pasūtījuma rīkjoslas platums", () => {
     expect(src).toMatch(/order-1 flex min-w-0 flex-1 flex-col gap-1 md:min-w-\[34rem\]/);
   });
 
-  it("VIN kartīte nesaspiežas un netiek nogriezta", () => {
-    expect(src).toMatch(/order-3 ml-auto hidden max-w-full flex-none flex-col/);
+  it("VIN kartīte vairs nav rīkjoslā - pārcelta laika joslas galvenē (29.11 makets A)", () => {
+    expect(src).not.toMatch(/order-3 ml-auto hidden max-w-full flex-none flex-col/);
+    // Tukšā progresa josla zem pogām pazudusi.
+    expect(src).not.toContain('className="h-1 w-full overflow-hidden rounded-full bg-black/[0.08]');
   });
 
   it("AI izmaksu teksts šaurā ekrānā paslēpts", () => {

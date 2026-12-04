@@ -22,7 +22,10 @@ export function AdminAuditDeadlineCell({
   initialComplete = false,
   onCompleteChange,
   calm = false,
+  windowMs,
 }: {
+  /** Termiņa garums (ms): audits 48 h, dīlera dati 24 h (`orderPreparationWindowMs`). Nav = 48 h. */
+  windowMs?: number;
   /** H2 mierīgais stils: teksts bez burbuļa; krāsa tikai kavējumam. */
   calm?: boolean;
   sessionId: string;
@@ -41,7 +44,7 @@ export function AdminAuditDeadlineCell({
   }, [initialComplete, sessionId]);
 
   void tick;
-  const { label, status } = formatAuditDeadlineRemaining(createdUnixSec);
+  const { label, status } = formatAuditDeadlineRemaining(createdUnixSec, Date.now(), windowMs);
 
   const onToggle = useCallback(async () => {
     if (saving) return;

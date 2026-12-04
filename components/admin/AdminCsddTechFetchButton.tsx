@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { adminActionPillBase } from "@/components/admin/adminActionPill";
+import { runOrderTaskJob } from "@/lib/admin-bg-jobs-client";
+import { CSDD_TECH_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
 import type { CsddFormFields } from "@/lib/admin-source-blocks";
 import {
   applyCsddTechDataToBlock,
@@ -14,17 +16,26 @@ import type { CsddTechDataResult } from "@/lib/csdd-tech-data";
 const pillClass = `${adminActionPillBase} bg-emerald-800 hover:bg-emerald-900 focus-visible:ring-emerald-700`;
 
 type Props = {
+  /** Pasūtījums - ielase notiek fonā serverī un ierakstās pasūtījumā (Nils 02.12). */
+  sessionId?: string;
   value: CsddFormFields;
   orderVin?: string;
   disabled?: boolean;
   onChange: (next: CsddFormFields) => void;
 };
 
-export function AdminCsddTechFetchButton({ value, orderVin = "", disabled, onChange }: Props) {
+export function AdminCsddTechFetchButton({ sessionId = "", value, orderVin = "", disabled, onChange }: Props) {
   const nr1 = csddTechLookupNr1(value.registrationNumber, orderVin);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   const load = async () => {
     if (!nr1 || disabled || busy) return;
@@ -32,6 +43,23 @@ export function AdminCsddTechFetchButton({ value, orderVin = "", disabled, onCha
     setError(null);
     setStatus(null);
     try {
+      // 02.12: fonā serverī - drīkst pārslēgt lapu, serveris pats ieraksta CSDD blokā.
+      if (sessionId) {
+        const bg = await runOrderTaskJob(
+          { type: CSDD_TECH_JOB_TYPE, sessionId, input: { nr1, orderVin } },
+          { isAlive: () => alive.current, intervalMs: 2_000 },
+        );
+        if (bg !== "unavailable") {
+          if (!alive.current) return;
+          const job = bg.job;
+          const detail = typeof job?.result?.detail === "string" ? job.result.detail : "";
+          if (bg.existing || !job) setStatus("Ielasa reģistru fonā - dati ierakstīsies pasūtījumā.");
+          else if (job.status !== "done") setError(job.error || "Neizdevās ielādēt CSDD reģistra datus");
+          else if (job.result?.errorCode || typeof job.result?.draftError === "string") setError(detail || "Neizdevās ielādēt CSDD reģistra datus");
+          else setStatus(detail || "Reģistra dati ielasīti.");
+          return;
+        }
+      }
       const res = await fetch("/api/admin/csdd-tech-data", {
         method: "POST",
         credentials: "include",

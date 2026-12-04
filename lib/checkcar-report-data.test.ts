@@ -135,16 +135,13 @@ describe("imports pasūtījumā", () => {
     expect(back.specs).toEqual(twice.specs);
   });
 
-  it("klienta PDF: servisi un «Citi dati» latviski, bez avota nosaukuma", () => {
+  it("klienta PDF: servisi un «Citi dati» nedrukājas (28.11 - dīlera dati caur API), bez avota nosaukuma", () => {
     const imported = parseCheckcarImport({ vin: "WBAMW91040DV10103", text: BMW_TEXT, data: BMW_DATA });
     const block = applyCheckcarImportToBlock(emptyCcVinBlock(), imported, "28.11.2026");
+    expect(block.services?.length ?? 0).toBeGreaterThan(0);
     const html = buildCcVinPdfInnerHtml(block);
-    expect(html).toContain("Servisa ieraksti");
-    expect(html).toContain("Veiktie darbi un detaļas (oriģināls)");
-    expect(html).toContain("Exhaust gas radiator high temperature (11717822350)");
-    expect(html).toContain("Citi dati: tehniskā specifikācija");
-    expect(html).toContain("N57D30A");
+    expect(html).not.toContain("Servisa ieraksti");
+    expect(html).not.toContain("Citi dati: tehniskā specifikācija");
     expect(html).not.toMatch(/checkcar/i);
-    expect((html.match(/<br>/g) ?? []).length).toBeGreaterThan(29);
   });
 });

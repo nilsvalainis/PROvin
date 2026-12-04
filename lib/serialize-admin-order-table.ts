@@ -2,6 +2,7 @@ import type { CheckoutLineKind } from "@/lib/stripe-session";
 import { parseAuditResultColor } from "@/lib/admin-audit-result-color";
 import { parseAdminOrderIngest, type AdminOrderIngest } from "@/lib/admin-mobile-ingest";
 import { parseOrderAdminNote, type OrderAdminNote } from "@/lib/order-admin-note";
+import { parseCtrTodoRow, type CtrTodoRow } from "@/lib/checkthisreg-task";
 
 /**
  * RSC → client `AdminOrdersTable`: tikai string | number | null | boolean (bez Date, Decimal, Stripe instancēm).
@@ -64,6 +65,8 @@ export type SerializedAdminOrderTableRow = {
   ingest?: AdminOrderIngest;
   /** Iekšēja admina piezīme - krāsains punkts pie klienta (tikai adminā). */
   adminNote?: OrderAdminNote;
+  /** «Jāpasūta CheckThisReg» (28.11 makets C): auto nosaukums ātrajai saitei. */
+  ctrTodo?: CtrTodoRow;
 };
 
 type RowInput = {
@@ -102,6 +105,7 @@ type RowInput = {
   archiveStatus?: unknown;
   ingest?: unknown;
   adminNote?: unknown;
+  ctrTodo?: unknown;
 };
 
 function paymentAdjustmentFields(
@@ -228,6 +232,10 @@ export function serializeAdminOrderTableRows(rows: RowInput[]): SerializedAdminO
       ...(() => {
         const adminNote = parseOrderAdminNote(o.adminNote);
         return adminNote ? { adminNote } : {};
+      })(),
+      ...(() => {
+        const ctrTodo = parseCtrTodoRow(o.ctrTodo);
+        return ctrTodo ? { ctrTodo } : {};
       })(),
       invoicePdfUrl:
         o.invoicePdfUrl == null || o.invoicePdfUrl === undefined ? null : String(o.invoicePdfUrl),

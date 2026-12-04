@@ -2,7 +2,10 @@
  * Strukturēti avotu bloki admin portfelī → sintēze uz PDF / km / VIN heuristiku.
  */
 
+import { cleanCarinfoEventText } from "@/lib/vin-sources/carinfo-event-text";
+import { normalizeEquipmentHighlightMap } from "@/lib/pdf-equipment-groups";
 import { reconcileRegistryBlockCountries, registryBlockDisplayView } from "@/lib/registry-country-reconcile";
+import { carinfoBlockMarketCountry, carinfoDisplayTitleForMarket } from "@/lib/vin-sources/carinfo-market";
 import { contradictionFeedbackSnapshotField, parseContradictionFeedback } from "@/lib/contradiction-feedback";
 import { dropFutureDatedRows, isImpossibleFutureDate } from "@/lib/future-date-guard";
 import { VENDOR_REGISTERED_RE } from "@/lib/lifecycle-owner-change-text";
@@ -111,7 +114,7 @@ import {
   normalizeListingAnalysisPhotoGroups,
   syncListingAnalysisPhotoGroupsAndFlat,
 } from "@/lib/listing-analysis-photo-types";
-import type { ListingAnalysisPhotoGroup, ListingAnalysisPhotoMeta } from "@/lib/listing-analysis-photo-types";
+import type { ListingAnalysisPhotoGroup, ListingAnalysisPhotoMeta, ListingCoverPhotoMeta } from "@/lib/listing-analysis-photo-types";
 import {
   flattenSourceBlockPhotoGroups,
   LISTING_HISTORY_MAX_PHOTOS,
@@ -196,6 +199,10 @@ import {
   resolveInspectionEmissions,
   sortCsddInspectionRows,
 } from "@/lib/csdd-extended-parse";
+import {
+  oneautoServiceScheduleFromResults,
+  oneautoServiceScheduleToPlainText,
+} from "@/lib/oneauto-service-schedule";
 
 export { type OutvinDealerReport } from "@/lib/outvin-dealer-types";
 export type { AutoRecordsServiceRow } from "./auto-records-paste-parse";
@@ -274,7 +281,12 @@ export const SOURCE_BLOCK_LABELS: Record<SourceBlockKey, string> = {
  * Avotu nosaukumi ✨ kontekstā: admin „Izsoļu portālu arhīvs” (internal id: cc_vin) modelim ir
  * „IZSOĻU PORTĀLU ARHĪVS” (kā PDF). Admin UI paliek SOURCE_BLOCK_LABELS.
  */
-export function aiSourceBlockLabel(key: SourceBlockKey): string {
+export function aiSourceBlockLabel(key: SourceBlockKey, blocks?: WorkspaceSourceBlocks | null): string {
+  if (key === "carinfo" && blocks?.carinfo) {
+    // 03.12: car.info Dānijas u.c. tirgus lapa - AI nedrīkst to lasīt kā «ZVIEDRIJAS REĢISTRI».
+    const title = carinfoDisplayTitleForMarket(carinfoBlockMarketCountry(blocks.carinfo));
+    if (title) return title;
+  }
   return key === "cc_vin" ? CC_VIN_PDF_SOURCE_LABEL : SOURCE_BLOCK_LABELS[key];
 }
 
@@ -509,6 +521,8 @@ export type CsddFormFields = {
    * (maksas izziņa / PDF). Sk. `lib/csdd-measurements-carry.ts`.
    */
   measurementsCarry?: CsddMeasurementsCarry;
+  /** Tikai PDF brīdī (netiek saglabāts): operators izslēdza «Īpašnieki un nobraukums» (`csdd:ownersHistory`). */
+  pdfHideOwnerBlock?: boolean;
 };
 
 /** CSDD API atbildes momentuzņēmums (tie paši lauki, ko atgriež `epak.tl_tehn_dati`). */
@@ -798,7 +812,7 @@ export const CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL = "Nezināmā";
 export const CSDD_MILEAGE_UNIFIED_TITLE = "NOBRAUKUMA VĒSTURE";
 
 /** AutoDNA / CarVertical — negadījumu apakšsekcija (saskaņots ar LTAB loģiku). */
-export const NEGADIJUMU_VESTURE_TITLE = "NEGADĪJUMU VĒSTURE";
+export const NEGADIJUMU_VESTURE_TITLE = "BOJĀJUMU VĒSTURE";
 
 /** tjekbil / mnt / car.info — reģistra notikumi ar datumu un nobraukumu (PDF vēstures kopsavilkums). */
 export const VIN_REGISTRY_TIMELINE_TITLE = "REĢISTRA HRONOLOĢIJA";
@@ -1077,6 +1091,11 @@ export type AutoRecordsBlockState = {
   speckrSnapshot?: import("@/lib/speckr-order").SpeckrOrderSnapshot;
   /** Dīlera atskaites foto: atsauces uz pasūtījuma galeriju bildēm (Blur / Titulbilde / Sūtīt klientam). */
   dealerPhotos?: import("@/lib/dealer-photos").DealerPhotosState;
+  /**
+   * 03.12: admina manuālā «Komplektācija» izcelšana (zvaigzne) - `equipmentHighlightKey(kods, apraksts)` -> «on» / «off».
+   * Pārraksta automātisko svarīgāko opciju izvēli PDF (lib/pdf-equipment-groups.ts).
+   */
+  equipmentHighlights?: import("@/lib/pdf-equipment-groups").EquipmentHighlightMap;
 };
 
 export type { OutvinDataBundle } from "@/lib/outvin-data-bundle";
@@ -1170,10 +1189,47 @@ export type VinRegistryBlockState = {
   /** Pēdējās automātiskās ielādes laiks (ISO) un avota atbildes statuss. */
   fetchedAt?: string;
   fetchMessage?: string;
+  /**
+   * 03.12: automātikas ierakstīto lauku nospiedumi (lauks -> īss hash). Ja lauka vērtība vairs neatbilst
+   * nospiedumam, to ir labojis operators - avota «Pārskenēt» to nepārraksta.
+   */
+  autoFingerprint?: Partial<Record<VinRegistryAutoField, string>>;
+  /** Pēdējā bloka atjaunošana pēc avota «Pārskenēt» (ISO). */
+  refreshedAt?: string;
+  /** Lauki, ko pēdējā atjaunošana atstāja, jo tos bija labojis operators. */
+  refreshKeptFields?: VinRegistryAutoField[];
   photos: SourceBlockPhotoMeta[];
   photoGroups: SourceBlockPhotoGroup[];
   hidePhotoWatermarks?: boolean;
 };
+
+/** Reģistra bloka lauki, ko aizpilda automātika (avota ielase). Pārējie (komentārs, AI, foto) ir operatora. */
+export const VIN_REGISTRY_AUTO_FIELDS = [
+  "mileage",
+  "incidents",
+  "timeline",
+  "ownersSummary",
+  "statusRecords",
+  "rawUnprocessedData",
+  "autoNotes",
+] as const;
+export type VinRegistryAutoField = (typeof VIN_REGISTRY_AUTO_FIELDS)[number];
+
+function parseVinRegistryAutoFingerprint(raw: unknown): Partial<Record<VinRegistryAutoField, string>> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const out: Partial<Record<VinRegistryAutoField, string>> = {};
+  for (const k of VIN_REGISTRY_AUTO_FIELDS) {
+    const v = o[k];
+    if (typeof v === "string" && /^[0-9a-z]{1,16}$/.test(v)) out[k] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function parseVinRegistryKeptFields(raw: unknown): VinRegistryAutoField[] {
+  if (!Array.isArray(raw)) return [];
+  return VIN_REGISTRY_AUTO_FIELDS.filter((k) => raw.includes(k));
+}
 
 /** Viens papildu avots „Citi avoti” — struktūra kā AutoDNA / CarVertical + RAW žurnāls. */
 export type CitiAvotiSectionState = VendorAvotuBlockState & {
@@ -1181,6 +1237,11 @@ export type CitiAvotiSectionState = VendorAvotuBlockState & {
   rawUnprocessedData?: string;
   /** Opc. nosaukums (PDF / tabulas avota kolonnā). */
   label?: string;
+  /**
+   * Stabils sadaļas id lauku PDF ķekšiem (`citi_avoti.<id>:…`, 02.12). Vecām sadaļām nav - tad ķekšu atslēga
+   * ir sadaļas numurs; dzēšot sadaļu, atlikušajām numurs tiek iesaldēts kā id (`freezeCitiSectionPdfIds`).
+   */
+  pdfId?: string;
 };
 
 /** Citi avoti — vairākas identiskas avotu sekcijas. */
@@ -1201,7 +1262,7 @@ export type ListingAnalysisBlockState = {
    * PDF augšas bilde uzreiz zem baneriem.
    * `null` nozīmē, ka operators to noņēma (merge nedrīkst atjaunot veco).
    */
-  coverPhoto?: ListingAnalysisPhotoMeta | null;
+  coverPhoto?: ListingCoverPhotoMeta | null;
   /** Papildus pārdevēja / uzņēmuma nosaukums — admin + AI meklēšanai; nav PDF. */
   extraSellerName: string;
   /** Iekopēts neapstrādāts sludinājuma teksts — tikai adminā, nav PDF. */
@@ -1222,6 +1283,8 @@ export type ListingAnalysisBlockState = {
  */
 export type CarfaxBlockState = {
   report?: CarfaxReport;
+  /** CARFAX ASV (carfax.com) atskaite - glabā atsevišķi, lai neaizstātu CARFAX Europe `report`. */
+  usReport?: CarfaxReport;
   /** Pēdējais «Pirkt CARFAX» klikšķis - pasta ielase zina, kuram pasūtījumam gaidīt PDF. */
   purchase?: CarfaxPurchaseRequest;
   serviceHistory: AutoRecordsServiceRow[];
@@ -1586,6 +1649,15 @@ export function repairVinRegistryBlock(b: VinRegistryBlockState | undefined): Vi
     aiContextRaw: clipAiContextRaw(b.aiContextRaw),
     ...(wsStr(b.fetchedAt).trim() ? { fetchedAt: wsStr(b.fetchedAt).slice(0, 40) } : {}),
     ...(wsStr(b.fetchMessage).trim() ? { fetchMessage: wsStr(b.fetchMessage).slice(0, 400) } : {}),
+    ...(() => {
+      const fp = parseVinRegistryAutoFingerprint(b.autoFingerprint);
+      return fp ? { autoFingerprint: fp } : {};
+    })(),
+    ...(wsStr(b.refreshedAt).trim() ? { refreshedAt: wsStr(b.refreshedAt).slice(0, 40) } : {}),
+    ...(() => {
+      const kept = parseVinRegistryKeptFields(b.refreshKeptFields);
+      return kept.length ? { refreshKeptFields: kept } : {};
+    })(),
     ...syncedSourceBlockPhotos(b),
   };
 }
@@ -1841,6 +1913,9 @@ export function autoRecordsBlockToPlainText(b: AutoRecordsBlockState): string {
     lines.push(`Eļļas maiņas intervāli\n${(b.oilChangeIntervalNotes ?? "").trim()}`);
   }
   if ((b.comments ?? "").trim()) lines.push(`Komentāri\n${(b.comments ?? "").trim()}`);
+  // Nils 02.12.2026: AI kontekstam visa ražotāja apkopju grafika tabula (kompakti).
+  const schedule = oneautoServiceScheduleFromResults(b.oneautoIngest?.results);
+  if (schedule) lines.push(oneautoServiceScheduleToPlainText(schedule));
   if ((b.rawUnprocessedData ?? "").trim()) lines.push((b.rawUnprocessedData ?? "").trim());
   return lines.join("\n\n");
 }
@@ -1890,7 +1965,21 @@ export function mergeVendorHistoryTimeline(
     const row = { ...norm, includeInPdf: vendorTimelineRowDefaultInPdf(norm.description) };
     if (!carVerticalTimelineRowHasData(row)) continue;
     const key = `${row.date}|${row.description.replace(/\s+/g, " ").trim().toLowerCase()}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      // 03.12: atkārtota PDF ielase papildina esošajai rindai vietu / detaļas (operatora izvēli «PDF» nemaina).
+      const idx = out.findIndex(
+        (r) => `${r.date}|${r.description.replace(/\s+/g, " ").trim().toLowerCase()}` === key,
+      );
+      const cur = idx >= 0 ? out[idx] : undefined;
+      if (cur && ((!cur.location && row.location) || (!cur.details && row.details))) {
+        out[idx] = {
+          ...cur,
+          ...(!cur.location && row.location ? { location: row.location } : {}),
+          ...(!cur.details && row.details ? { details: row.details } : {}),
+        };
+      }
+      continue;
+    }
     seen.add(key);
     out.push(row);
   }
@@ -1948,7 +2037,33 @@ export function vendorAvotuBlockToPlainText(b: VendorAvotuBlockState | null | un
       const listingNote = isVendorTimelineListingRecord(r.description)
         ? `\t[${VENDOR_TIMELINE_LISTING_AI_NOTE}]`
         : "";
-      lines.push(`${[r.date, r.country, r.description].join("\t")}${listingNote}`);
+      // 03.12: km, vieta (apskates stacija / serviss) un pārējie notikuma lauki - lai AI nesaka «vieta nav norādīta».
+      const extra = [
+        r.odometer?.trim() ? `${r.odometer.trim()} km` : "",
+        r.location?.trim() ? `Vieta: ${r.location.trim()}` : "",
+        r.details?.trim() ? r.details.trim() : "",
+      ].filter(Boolean);
+      lines.push(`${[r.date, r.country, r.description, ...extra].join("\t")}${listingNote}`);
+    }
+  }
+  const damageDetails = (safe.damageDetails ?? []).filter(
+    (r) => (r.date ?? "").trim() || (r.lossAmount ?? "").trim() || (r.damagedSides ?? "").trim() || (r.damageGroups ?? "").trim(),
+  );
+  if (damageDetails.length > 0) {
+    // 03.12: bojājumu zonas / detaļu grupas līdz šim AI kontekstā negāja (tikai PDF grafikā).
+    lines.push("Bojājumu detaļas (datums · valsts · summa · zonas · detaļu grupas)");
+    for (const r of damageDetails) {
+      lines.push(
+        [
+          (r.date ?? "").trim(),
+          (r.country ?? "").trim(),
+          (r.lossAmount ?? "").trim(),
+          (r.damagedSides ?? "").trim() ? `Zonas: ${(r.damagedSides ?? "").trim()}` : "",
+          (r.damageGroups ?? "").trim() ? `Detaļu grupas: ${(r.damageGroups ?? "").trim()}` : "",
+        ]
+          .filter(Boolean)
+          .join("\t"),
+      );
     }
   }
   const checklistTxt = formatSourcePdfChecklistForPdf(safe.pdfChecklist);
@@ -1994,6 +2109,7 @@ export function carfaxBlockHasContent(b: CarfaxBlockState | null | undefined): b
   if (!b || typeof b !== "object") return false;
   return (
     carfaxReportHasContent(b.report) ||
+    carfaxReportHasContent(b.usReport) ||
     (b.serviceHistory ?? []).some(autoRecordsRowHasData) ||
     (b.incidents ?? []).some(ltabRowHasData) ||
     (b.vehicleHistoryTimeline ?? []).some(carVerticalTimelineRowHasData) ||
@@ -2014,7 +2130,7 @@ export function carfaxBlockToPlainText(b: CarfaxBlockState | null | undefined): 
     photoGroups: [],
     ...(b.vehicleHistoryTimeline ? { vehicleHistoryTimeline: b.vehicleHistoryTimeline } : {}),
   });
-  return [rows, carfaxReportToPlainText(b.report)].filter(Boolean).join("\n");
+  return [rows, carfaxReportToPlainText(b.report), carfaxReportToPlainText(b.usReport)].filter(Boolean).join("\n");
 }
 
 /** CARFAX ieraksts kopējām tabulām (nobraukums, negadījumi, laikjosla) - avots «CARFAX», bez AutoDNA / CarVertical apstrādes. */
@@ -2026,7 +2142,8 @@ function toPdfCarfaxSourceEntry(b: CarfaxBlockState): ClientManualVendorBlockPdf
   const ownerChangeHints = timelineAll
     .filter((r) => r.date.trim() && VENDOR_REGISTERED_RE.test(r.description.trim()))
     .map((r) => ({ date: r.date, country: r.country, description: r.description }));
-  const facts = carfaxPdfFactTexts(b.report);
+  // EU atskaite priekšā; ja ir tikai CARFAX ASV - tās fakti (īpašnieki, title zīmoli).
+  const facts = carfaxPdfFactTexts(carfaxReportHasContent(b.report) ? b.report : b.usReport);
   return {
     title: SOURCE_BLOCK_LABELS.carfax,
     mileageRows: (b.serviceHistory ?? []).filter(autoRecordsRowHasData),
@@ -2058,7 +2175,12 @@ export type ClientCarfaxBlockPdf = {
 
 export function toPdfCarfaxBlock(b: CarfaxBlockState | null | undefined): ClientCarfaxBlockPdf | null {
   if (!b || !carfaxBlockHasContent(b)) return null;
-  const report = b.report && carfaxReportHasContent(b.report) ? b.report : null;
+  const report =
+    b.report && carfaxReportHasContent(b.report)
+      ? b.report
+      : b.usReport && carfaxReportHasContent(b.usReport)
+        ? b.usReport
+        : null;
   return {
     report,
     mileageRows: (b.serviceHistory ?? []).filter(autoRecordsRowHasData),
@@ -2129,6 +2251,12 @@ export type ClientManualVendorBlockPdf = {
   previousSearches?: AutodnaPreviousSearch[];
   /** AutoDNA / CarVertical iekopētais RAW — zonu hidratācijai, netiek drukāts. */
   sourceRaw?: string;
+  /**
+   * car.info: lapas tirgus valsts, ja tā nav Zviedrija (piem. «Dānija»), un klientam redzamais nosaukums
+   * («DĀNIJAS REĢISTRI (car.info)»). `title` paliek iekšējais atslēgas nosaukums.
+   */
+  marketCountry?: string;
+  displayTitle?: string;
   /** Publisko reģistru (tjekbil / mnt / lkf / car.info) īsie fakti PDF. */
   ownersSummary?: string;
   statusRecords?: string;
@@ -2213,8 +2341,11 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
     const moved = moveFailedInspectionIncidentsToTimeline(liens.incidents, b.timeline ?? []);
     const view = registryBlockDisplayView(blocks, k, { ...b, timeline: moved.timeline, statusRecords });
     const timeline = view.timeline.filter(vinRegistryTimelineRowHasData);
+    const carinfoMarket = k === "carinfo" ? carinfoBlockMarketCountry(b) : "";
+    const carinfoDisplay = carinfoMarket ? carinfoDisplayTitleForMarket(carinfoMarket) : "";
     out.push({
       title: SOURCE_BLOCK_LABELS[k],
+      ...(carinfoDisplay ? { marketCountry: carinfoMarket, displayTitle: carinfoDisplay } : {}),
       mileageRows: (view.mileage ?? []).filter(vinRegistryMileageRowHasData).map((r) => ({
         date: r.date,
         odometer: r.odometer,
@@ -2235,7 +2366,8 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
             vehicleHistoryTimeline: timeline.map((r) => ({
               date: r.date,
               country: r.country,
-              description: stripRegistryPersonNames(r.event),
+              // 04.12: car.info angļu frāzes / «Read more» latviski pirms personu vārdu filtra.
+              description: stripRegistryPersonNames(cleanCarinfoEventText(r.event)),
               ...(wsStr(r.odometer).trim() ? { odometer: r.odometer } : {}),
               includeInPdf: true,
             })),
@@ -2401,6 +2533,10 @@ function parseAutoRecordsBlockRaw(raw: Record<string, unknown>): AutoRecordsBloc
       ...(() => {
         const dealerPhotos = normalizeDealerPhotos(raw.dealerPhotos);
         return dealerPhotos ? { dealerPhotos } : {};
+      })(),
+      ...(() => {
+        const equipmentHighlights = normalizeEquipmentHighlightMap(raw.equipmentHighlights);
+        return equipmentHighlights ? { equipmentHighlights } : {};
       })(),
     };
   }
@@ -2962,7 +3098,7 @@ function previousSearchesField(raw: unknown): { previousSearches?: AutodnaPrevio
  */
 function carfaxFromVendorShape(
   v: VendorAvotuBlockState,
-  extra: { report: CarfaxReport | null; purchase: CarfaxPurchaseRequest | undefined },
+  extra: { report: CarfaxReport | null; usReport?: CarfaxReport | null; purchase: CarfaxPurchaseRequest | undefined },
 ): CarfaxBlockState {
   const legacyChecklist = sourcePdfChecklistHasAny(v.pdfChecklist) ? v.pdfChecklist : undefined;
   const comments = legacyChecklist ? mergePdfChecklistAndComments(legacyChecklist, v.comments ?? "") : (v.comments ?? "");
@@ -2972,6 +3108,7 @@ function carfaxFromVendorShape(
     : wsStr(v.aiContextRaw);
   return {
     ...(extra.report ? { report: extra.report } : {}),
+    ...(extra.usReport ? { usReport: { ...extra.usReport, market: "us" as const } } : {}),
     ...(extra.purchase ? { purchase: extra.purchase } : {}),
     serviceHistory: (v.serviceHistory ?? []).filter(autoRecordsRowHasData),
     incidents: (v.incidents ?? []).filter(ltabRowHasData),
@@ -2989,6 +3126,7 @@ function repairCarfaxBlock(b: CarfaxBlockState | undefined): CarfaxBlockState {
   if (!b || typeof b !== "object") return emptyCarfaxBlock();
   return carfaxFromVendorShape(repairVendorBlock(b as VendorAvotuBlockState), {
     report: normalizeCarfaxReport(b.report),
+    usReport: normalizeCarfaxReport(b.usReport),
     purchase: normalizeCarfaxPurchaseRequest(b.purchase),
   });
 }
@@ -2997,6 +3135,7 @@ export function parseCarfaxBlockRaw(raw: Record<string, unknown>): CarfaxBlockSt
   const hasRowShape = "serviceHistory" in raw || "incidents" in raw || "photos" in raw || "photoGroups" in raw;
   return carfaxFromVendorShape(hasRowShape ? parseVendorAvotuBlockRaw(raw) : emptyVendorAvotuBlock(), {
     report: normalizeCarfaxReport(raw.report),
+    usReport: normalizeCarfaxReport(raw.usReport),
     purchase: normalizeCarfaxPurchaseRequest(raw.purchase),
   });
 }
@@ -3007,7 +3146,22 @@ function repairCitiSection(s: CitiAvotiSectionState | undefined): CitiAvotiSecti
     ...v,
     rawUnprocessedData: wsStr(s?.rawUnprocessedData),
     label: wsStr(s?.label),
+    ...citiPdfIdField(s?.pdfId),
   };
+}
+
+function citiPdfIdField(raw: unknown): { pdfId?: string } {
+  return typeof raw === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(raw) ? { pdfId: raw } : {};
+}
+
+/** Pirms sadaļu dzēšanas / pārkārtošanas: sadaļām bez id piešķir to pašreizējo numuru (ķekši nenobīdās). */
+export function freezeCitiSectionPdfIds(sections: CitiAvotiSectionState[]): CitiAvotiSectionState[] {
+  return sections.map((s, i) => (s.pdfId ? s : { ...s, pdfId: String(i) }));
+}
+
+/** Jaunas sadaļas id (nesakrīt ar iesaldētajiem numuriem). */
+export function newCitiSectionPdfId(): string {
+  return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 /** Garantē masīvus un string laukus pēc merge (bojāts localStorage / daļējs stāvoklis). */
@@ -3237,6 +3391,7 @@ function parseCitiAvotiSectionRaw(raw: unknown): CitiAvotiSectionState {
     rawUnprocessedData:
       typeof o.rawUnprocessedData === "string" ? o.rawUnprocessedData.slice(0, ADMIN_RAW_UNPROCESSED_MAX_LEN) : "",
     label: typeof o.label === "string" ? o.label.slice(0, 120) : "",
+    ...citiPdfIdField(o.pdfId),
   };
 }
 

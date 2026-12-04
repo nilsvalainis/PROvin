@@ -208,6 +208,11 @@ export type OrderDropboxRecord = {
   /** `pending` ierakstam: VIN / numurs no pasūtījuma - mapes nosaukumam, kad to izveidos pirmais fails. */
   vin?: string;
   plate?: string;
+  /**
+   * Nils 02.12 (viens VIN = viena mape): mape jau bija `/_PROv` (cits pasūtījums ar to pašu VIN, veca Nila mape,
+   * cita produkta virsmape) - šis pasūtījums raksta tajā. Tādu mapi nekad nepārdēvē un nepārvieto.
+   */
+  adopted?: boolean;
 };
 
 export function parseOrderDropboxRecord(raw: unknown): OrderDropboxRecord | null {
@@ -230,5 +235,6 @@ export function parseOrderDropboxRecord(raw: unknown): OrderDropboxRecord | null
     ...(s(o.error, 200) ? { error: s(o.error, 200) } : {}),
     ...(s(o.vin, 40) ? { vin: s(o.vin, 40) } : {}),
     ...(s(o.plate, 40) ? { plate: s(o.plate, 40) } : {}),
+    ...(o.adopted === true ? { adopted: true } : {}),
   };
 }

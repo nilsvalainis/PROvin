@@ -148,6 +148,13 @@ export function mergeDealerDataJobPatch(
             ...(patch.refund?.emailSentAt && !current?.refund?.emailSentAt
               ? { emailSentAt: patch.refund.emailSentAt }
               : {}),
+            // Signāli atmaksas ziņā (Nils 29.11): atzīmi drīkst pievienot vēlāk, nomest - nē.
+            ...(patch.refund?.signalsSentAt && !current?.refund?.signalsSentAt
+              ? {
+                  signalsSentAt: patch.refund.signalsSentAt,
+                  ...(patch.refund.signalsChannel ? { signalsChannel: patch.refund.signalsChannel } : {}),
+                }
+              : {}),
           },
         }
       : {}),

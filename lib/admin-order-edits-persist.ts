@@ -1,9 +1,15 @@
 import type { OrderDraftOrderEdits, OrderDraftState } from "@/lib/admin-order-draft-types";
 import { orderDraftHasOrderEdits } from "@/lib/admin-order-draft-types";
+import { rebaseLocalOrderEdits } from "@/lib/admin-order-edits-merge";
 
 export type OrderEditsLocalEnvelope = {
   savedAt?: string;
   orderEdits?: OrderDraftOrderEdits;
+  /**
+   * 02.12: pēdējais zināmais servera stāvoklis, no kura lokālie lauki sākās. Atverot pasūtījumu - lauks, kas
+   * lokāli nav mainīts pret bāzi, ņem servera vērtību (fona AI darbs pa to laiku varēja ierakstīt serverī).
+   */
+  serverBase?: OrderDraftOrderEdits;
 };
 
 function parseSavedAtMs(raw: unknown): number {
@@ -32,6 +38,7 @@ function normalizeOrderEditsObject(v: unknown): OrderDraftOrderEdits {
 export function parseOrderEditsFromLocalStorage(raw: string | null): {
   orderEdits: OrderDraftOrderEdits;
   savedAtMs: number;
+  serverBase?: OrderDraftOrderEdits;
 } {
   if (!raw?.trim()) return { orderEdits: {}, savedAtMs: 0 };
   try {
@@ -41,6 +48,7 @@ export function parseOrderEditsFromLocalStorage(raw: string | null): {
       return {
         orderEdits: normalizeOrderEditsObject(p.orderEdits),
         savedAtMs: parseSavedAtMs(p.savedAt),
+        ...(p.serverBase && typeof p.serverBase === "object" ? { serverBase: normalizeOrderEditsObject(p.serverBase) } : {}),
       };
     }
     return { orderEdits: normalizeOrderEditsObject(p), savedAtMs: 0 };
@@ -49,15 +57,18 @@ export function parseOrderEditsFromLocalStorage(raw: string | null): {
   }
 }
 
-export function serializeOrderEditsForLocalStorage(orderEdits: OrderDraftOrderEdits): string {
+export function serializeOrderEditsForLocalStorage(orderEdits: OrderDraftOrderEdits, serverBase?: OrderDraftOrderEdits | null): string {
   return JSON.stringify({
     savedAt: new Date().toISOString(),
     orderEdits,
+    ...(serverBase ? { serverBase: normalizeOrderEditsObject(serverBase) } : {}),
   } satisfies OrderEditsLocalEnvelope);
 }
 
 /**
  * Pasūtījuma meta lauki — ja pārlūkā ir `localStorage` ieraksts, tas ir patiesība (serveris tikai papildina tukšus).
+ * 02.12: ja ierakstā ir `serverBase` - pa laukiem: lokāli nemainītie lauki ņem servera vērtību (fona darbs
+ * varēja ierakstīt serverī, kamēr pasūtījums bija aizvērts), lokāli mainītie paliek.
  */
 export function pickOrderEditsForHydration(
   serverDraft: Pick<OrderDraftState, "orderEdits"> | OrderDraftState | null | undefined,
@@ -67,6 +78,9 @@ export function pickOrderEditsForHydration(
   const serverEdits = serverDraft?.orderEdits ?? {};
 
   if (localRaw?.trim()) {
+    if (local.serverBase) {
+      return rebaseLocalOrderEdits({ ...serverEdits, ...local.orderEdits }, local.serverBase, serverEdits).next;
+    }
     return { ...serverEdits, ...local.orderEdits };
   }
   if (orderDraftHasOrderEdits(serverEdits)) return serverEdits;

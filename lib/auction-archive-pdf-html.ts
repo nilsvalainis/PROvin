@@ -29,7 +29,8 @@ import {
   auctionArchiveVehicleRows,
   auctionArchiveVersion,
 } from "@/lib/auction-archive-facts";
-import { auctionArchiveKvLeftovers, auctionArchivePdfNote, auctionCardCount, auctionCardText } from "@/lib/auction-lot-cards-i18n";
+import { auctionArchiveKvLeftovers, auctionArchivePdfNote, auctionCardCount, auctionCardText, auctionPriceDisclaimer } from "@/lib/auction-lot-cards-i18n";
+import { auctionDisclaimerOptsForRecords, auctionHistoryHasPrices } from "@/lib/auction-history-pdf-html";
 import { applyClientReportSweepTranslations } from "@/lib/client-report-dynamic-i18n";
 import { getClientReportPrintCss } from "@/lib/client-report-html";
 import { buildPdfDocFooterHtml } from "@/lib/client-report-pdf-footer";
@@ -151,7 +152,12 @@ export function buildAuctionArchivePdfHtml(input: AuctionArchivePdfInput): strin
   const header = buildPdfRunningHeaderLine(title, s.vin, `PROVIN.LV · ${docTitle}`);
   const footer = buildPdfRunningFooterLine({ vin: s.vin, dateLabel: fmtDateTime(now), preparedBy: input.preparedFor ?? "", lang });
   const css = `${getClientReportPrintCss()}${clientReportRunningPageCss({ header, footer, lang })}${AUCTION_LOT_CARDS_CSS}${ARCHIVE_ONLY_CSS}`;
-  const note = `<p class="aa-foot">${esc(auctionArchivePdfNote({ showPrices, marks: marks.length > 0 }, lang))}</p>`;
+  // B11 (Nils): redzamām izsoles cenām / solījumiem - vienmēr aizsardzības rindkopa (bez portāla nosaukuma).
+  const priceNote =
+    showPrices && (s.auctions.some((a) => a.priceEur != null) || auctionHistoryHasPrices(records, true))
+      ? `<p class="aa-foot aa-price-note">${esc(auctionPriceDisclaimer(lang, auctionDisclaimerOptsForRecords(records, true)))}</p>`
+      : "";
+  const note = `${priceNote}<p class="aa-foot">${esc(auctionArchivePdfNote({ showPrices, marks: marks.length > 0 }, lang))}</p>`;
   const foot = `${buildPdfDocFooterHtml({
     vin: s.vin,
     amountTotalCents: null,

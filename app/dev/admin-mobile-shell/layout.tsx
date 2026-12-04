@@ -10,6 +10,7 @@ import "../../admin/mobile/link-contrast.css";
 import "../../admin/mobile/order-tones.css";
 import "../../admin/mobile/menu-grid.css";
 import "../../admin/admin-iriss-theme.css";
+import "../../admin/mobile/dark-contrast.css";
 
 export const metadata = {
   title: "Admin mobile shell test",

@@ -5,6 +5,7 @@
 import type { RegistryCountryPeriod } from "@/lib/registry-country-periods";
 import {
   CANONICAL_FACTS_HEADER,
+  CROSS_COUNTRY_CAUTIOUS_DROP_MARKER,
   LARGE_ODOMETER_DROP_KM,
   SUSPECTED_ENTRY_ERROR_LINE_PREFIX,
   isMileageRelatedCommentField,
@@ -12,6 +13,7 @@ import {
   type CanonicalFacts,
 } from "@/lib/canonical-facts-sheet";
 import { formatForensicsInt } from "@/lib/admin-ai-mileage-forensics";
+import { odometerCorrectionKms } from "@/lib/odometer-correction-estimate";
 import { CSDD_RESTRICTIONS_NOT_CHECKED_LINE } from "@/lib/csdd-registry-signals";
 import { extractCampaignCodes, splitSentences } from "@/lib/unit-facts/check";
 import { compareFactCheckLevel, type FactCheckFlag, type FactCheckLevel } from "@/lib/unit-facts/types";
@@ -27,6 +29,11 @@ import {
 } from "@/lib/registry-drivetrain";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { isFactCheckExemptSentence, isHypotheticalNegationSentence } from "@/lib/fact-check-context";
+import {
+  DEALER_RECORDS_MISSING_SHEET_LINE,
+  dealerServiceRecordsMissing,
+  findDealerDataMentions,
+} from "@/lib/dealer-data-absent-guard";
 
 export type ContradictionCheckInput = {
   text: string;
@@ -66,6 +73,11 @@ function isCsddFocus(field: string, focus?: string | null): boolean {
 
 const ROLLBACK_MENTION_RE =
   /odometr|kritum|atpakaļgait|rollback|neatbilstīb.{0,40}nobrauk|nobraukum.{0,40}neatbilst|korekcij|anomāl/i;
+/** Kategorisks manipulācijas apgalvojums („norāda uz manipulāciju”, „odometrs attīts”). */
+const MANIPULATION_OVERCLAIM_RE =
+  /(?:norād\p{L}*|liecin\p{L}*|apstiprin\p{L}*|pierād\p{L}*)\s+(?:uz\s+|par\s+)?(?:\p{L}+\s+){0,2}?(?:manipulācij|attīšan|attīt)|(?:konstatēt\p{L}*|fiksēt\p{L}*|skaidr\p{L}*|acīmredzam\p{L}*)\s+(?:odometra\s+)?manipulācij|odometrs\s+(?:ir\s+|tika\s+)?(?:attīts|griezts|tīts)|\bir\s+(?:odometra\s+)?manipulācij/iu;
+/** Piesardzīgs formulējums - nav kategorisks. */
+const MANIPULATION_HEDGE_RE = /iespējam\p{L}*|var\s+(?:būt|liecināt|norādīt)|nav\s+pierādīt/iu;
 const MINIMISING_RE =
   /nelielas?\s+nobīd|niecīg\w*\s+(?:nobīd|atšķir|kritum)|minimāl\w*\s+(?:nobīd|atšķir)|sīkas?\s+atšķir|neliels\s+kritums/i;
 const NO_ACCIDENT_RE =
@@ -117,7 +129,36 @@ function dealerCountMentionSource(label: string): string {
     .join("\\s+");
 }
 
+/** Ieraksta / vizītes vārdi - teikums runā par konkrētu ierakstu. */
+const SINGLE_RECORD_WORD_RE = /(?<!\p{L})(?:ierakst\p{L}*|vizīt\p{L}*|apmeklējum\p{L}*)(?!\p{L})/iu;
+/** Kopējs noliegums («nevienas», «visos ierakstos», «nekad») - attiecas uz visu, ne vienu ierakstu. */
+const GLOBAL_NEGATION_RE = /(?<!\p{L})(?:nevien\p{L}*|visos|visu\s+ierakst|nekad|kopumā)(?!\p{L})/iu;
+const FULL_DATE_RE = /\b(\d{1,2})\.(\d{1,2})\.((?:19|20)\d{2})\b/g;
+
+function normDate(d: string): string {
+  const m = d.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (m) return `${m[1]!.padStart(2, "0")}.${m[2]!.padStart(2, "0")}.${m[3]}`;
+  const iso = d.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : d.trim();
+}
+
+/**
+ * 04.12: teikums nosauc konkrētu ierakstu ar pilnu datumu, kura NAV komponenta datumos, un nav kopēja
+ * nolieguma vārda - tas apraksta šo ierakstu («remonta ieraksts bez norādes par eļļas maiņu»), ne visus.
+ */
+export function isSingleRecordScopedSentence(sentence: string, componentDates: readonly string[]): boolean {
+  if (!SINGLE_RECORD_WORD_RE.test(sentence) || GLOBAL_NEGATION_RE.test(sentence)) return false;
+  const dates = [...sentence.matchAll(FULL_DATE_RE)].map((m) => normDate(m[0]));
+  if (dates.length === 0) return false;
+  const known = new Set(componentDates.map(normDate));
+  return dates.every((d) => !known.has(d));
+}
+
 /** „nav (nevienas) X” / „X nav” / „bez X” tuvu komponentam. */
+/** Teikums apraksta intervālu/periodu bez darba, nevis to, ka darba nav vispār. */
+const DEALER_GAP_SENTENCE_RE =
+  /\b(?:pagāju(?:ši|sis|šas)|pagājis)\s+(?:\d+|vairāk nekā \d+)\s+(?:mēneš|gad|dien)|\bno\s+(?:šī|tā|šā)\s+ieraksta\b|\bkopš\s+pēdēj|\bpēc\s+pēdēj(?:ās|ā)\s+(?:maiņas|ieraksta)|\bperiodā\s+(?:pēc|no|starp)\b|\bstarp\s+(?:šīm|tām|abām)\s+maiņām/i;
+
 function negatesDealerComponent(sentence: string, mention: string): boolean {
   const before = new RegExp(`(?:\\bnav\\b|nevien\\p{L}*|netika|\\bbez\\b)(?:\\s+\\S+){0,4}?\\s+(?:${mention})`, "iu");
   const after = new RegExp(`(?:${mention})(?:\\s+\\S+){0,3}?\\s+(?:nav|netika)\\b`, "iu");
@@ -220,11 +261,102 @@ function parseKmMatch(m: RegExpExecArray): number | null {
   return n >= 1000 ? n : null;
 }
 
-/** Vai „X km” ir odometra rādījums, ne intervāls / diapazons / „pēc/līdz/ik”. */
-export function isOdometerReadingKmContext(text: string, matchIndex: number): boolean {
+/**
+ * 01.12 (A10): aprēķināts noskrējiens - posma nobraukums, starpība, kritums, „par X km mazāk”, Δ -
+ * nav fiksēts odometra rādījums, tāpēc to nesalīdzina ar avotu rādījumiem.
+ * Pazīme tieši pirms skaitļa (līdz 2 vārdiem, piem. „nobraukti aptuveni 15 730 km”).
+ */
+const KM_COMPUTED_BEFORE_RE =
+  /(?:\bnobrauk(?:ti|ts|ta|tas|tie|a)\b|\bnobrauca\b|\bnobraucis\b|\bnoskrē\p{L}*|\bpieau\p{L}*|\bpalielin\p{L}*|\bsamazin\p{L}*|\bkritu\p{L}*|\bkrit\p{L}*\s+par|\bstarpīb\p{L}*|\batšķirīb\p{L}*|\bposms\b|\bposma\s+nobraukum\p{L}*|Δ|\bdelta\b)\s*[:\-–]?\s*(?:(?:par|aptuveni|apmēram|apm\.|ap\.|tikai|vēl|vismaz|kopā|vien|gandrīz|~|≈|\+|−)\s*){0,3}$/iu;
+/** Pazīme tieši aiz „X km” (piem. „par 4 135 km mazāk”, „15 730 km starpība”). */
+const KM_COMPUTED_AFTER_RE = /^\s*(?:mazāk|vairāk|lielāk|zemāk|augstāk|starpīb|atšķirīb|kritum|pieaugum|garāk|īsāk)/iu;
+
+/**
+ * 04.12 (A10, vispārināts): zīme vai „par” tieši pirms skaitļa («+15 730 km», «atšķiras par 15 730 km»,
+ * «palielinājies par aptuveni 15 730 km») - starpība, ne rādījums.
+ */
+const KM_COMPUTED_SIGN_RE = /(?:(?:^|[\s(])[+±]|\bpar)\s*(?:aptuveni|apmēram|apm\.|~|≈)?\s*$/iu;
+/**
+ * 04.12 (A10): posma / perioda vārds teikuma daļā pirms skaitļa («Šajā posmā - 15 730 km», «periodā starp abām
+ * apskatēm ~15 730 km», «četros gados 15 730 km»), ja starp to un skaitli nav rādījuma pazīmes («rādījums», «pie»).
+ */
+const KM_COMPUTED_SCOPE_RE =
+  /(?:\bposm\p{L}*|\bperiod\p{L}*|\blaikā\b|\bgados\b|\bmēnešos\b|\bstarp\b[^.;]{0,50}\bun\b)(?![^.;]*?(?:rādījum|odometr|\bpie\b|\bnobraukums\b))[^.;]*$/iu;
+
+const KM_COMPUTED_SPAN_RE = /\b(?:pēdēj|nākam)\p{L}*\s+(?:(?:aptuveni|apmēram|~|≈)\s*)?$/iu;
+const KM_RANGE_OR_THRESHOLD_BEFORE_RE = /(?:\bno|\blīdz|\bpēc|\bvirs|\bpie|\bap)\s*(?:[\d\s.]*\d\s*)?$/iu;
+
+/** Vai „X km” šajā vietā ir aprēķināts noskrējiens (starpība / posms), nevis odometra rādījums. */
+export function isComputedDistanceKmContext(text: string, matchIndex: number, matchLength: number): boolean {
+  const before = text.slice(Math.max(0, matchIndex - 60), matchIndex).replace(/\s+/g, " ");
+  if (KM_COMPUTED_BEFORE_RE.test(before)) return true;
+  if (KM_COMPUTED_SIGN_RE.test(before)) return true;
+  // «pēdējos (aptuveni) 27 000 km», «nākamo 60 000 km» - nobraukts / nobraucams posms, ne rādījums.
+  if (KM_COMPUTED_SPAN_RE.test(before)) return true;
+  // Tikai tās pašas teikuma daļas (pēc pēdējā komata / kola) posma vārds; diapazons / robeža («no … līdz»,
+  // «pēc», «virs», «pie») paliek rādījuma / sliekšņa forma.
+  const clause = before.split(/[,:]/).pop() ?? before;
+  if (!KM_RANGE_OR_THRESHOLD_BEFORE_RE.test(before) && KM_COMPUTED_SCOPE_RE.test(clause)) return true;
+  const after = text.slice(matchIndex + matchLength, matchIndex + matchLength + 40);
+  return KM_COMPUTED_AFTER_RE.test(after);
+}
+
+/**
+ * 04.12 (A10, kā #1507 eļļai): skaitlis, kas ir starpība starp diviem rādījumiem, NAV pretruna ar rādījumiem.
+ * Pāri: (1) km tajā pašā teikumā (jebkurā kontekstā), (2) datētie rādījumi, kuru datumi minēti teikumā,
+ * (3) hronoloģiski blakus esošie rādījumi (posma nobraukums) un jaunākais pret katru. Pielaide ±max(150 km, 1 %).
+ */
+export function isDerivedKmDifference(
+  km: number,
+  sentence: string,
+  readings: readonly { date: string; km: number }[],
+  latestKm: number | null,
+): boolean {
+  const close = (d: number) => Math.abs(d - km) <= Math.max(150, km * 0.01);
+  const pairsHit = (vals: readonly number[]) => {
+    for (let i = 0; i < vals.length; i += 1) {
+      for (let j = i + 1; j < vals.length; j += 1) if (close(Math.abs(vals[j]! - vals[i]!))) return true;
+    }
+    return false;
+  };
+  const inSentence: number[] = [];
+  const re = new RegExp(KM_READING_RE.source, "gi");
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(sentence))) {
+    const n = parseKmMatch(m);
+    if (n != null && n !== km) inSentence.push(n);
+  }
+  if (pairsHit(inSentence)) return true;
+  const dated = readings.filter((r) => r.date && sentenceHasRowDate(sentence, [r.date])).map((r) => r.km);
+  if (pairsHit([...dated, ...inSentence])) return true;
+  const chrono = [...readings]
+    .map((r) => ({ ...r, t: Date.parse(normalizeDateToken(r.date)) }))
+    .filter((r) => Number.isFinite(r.t))
+    .sort((a, b) => a.t - b.t);
+  for (let i = 1; i < chrono.length; i += 1) if (close(Math.abs(chrono[i]!.km - chrono[i - 1]!.km))) return true;
+  if (latestKm != null && chrono.some((r) => close(Math.abs(latestKm - r.km)))) return true;
+  return false;
+}
+
+/** Aprēķinātie noskrējieni tekstā (posms, starpība, kritums) - tie NAV odometra rādījumi. */
+export function extractComputedDistanceKms(text: string): number[] {
+  const out: number[] = [];
+  const re = new RegExp(KM_READING_RE.source, "gi");
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (!isComputedDistanceKmContext(text, m.index, m[0].length)) continue;
+    const n = parseKmMatch(m);
+    if (n != null) out.push(n);
+  }
+  return out;
+}
+
+/** Vai „X km” ir odometra rādījums, ne intervāls / diapazons / „pēc/līdz/ik” / aprēķināta starpība. */
+export function isOdometerReadingKmContext(text: string, matchIndex: number, matchLength = 0): boolean {
   const before = text.slice(Math.max(0, matchIndex - 80), matchIndex);
   const window = text.slice(Math.max(0, matchIndex - 80), matchIndex + 28);
   if (KM_EXCLUDE_WINDOW_RE.test(window)) return false;
+  if (isComputedDistanceKmContext(text, matchIndex, matchLength)) return false;
   if (KM_EXCLUDE_IMMEDIATE_RE.test(before.replace(/\s+/g, " "))) return false;
   if (KM_INCLUDE_RE.test(before)) return true;
   if (KM_DATE_NEAR_RE.test(before)) return true;
@@ -237,7 +369,7 @@ export function extractOdometerReadingKms(text: string): number[] {
   const re = new RegExp(KM_READING_RE.source, "gi");
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    if (!isOdometerReadingKmContext(text, m.index)) continue;
+    if (!isOdometerReadingKmContext(text, m.index, m[0].length)) continue;
     const n = parseKmMatch(m);
     if (n != null) out.push(n);
   }
@@ -396,6 +528,14 @@ function sentenceHasRowDate(sentence: string, rowDates: readonly string[]): bool
   return false;
 }
 
+/** Dīlera ierakstu nav: faktu lapas rinda (arī no prompta) vai, ja lapa neko nesaka, avotu bloki. */
+function dealerRecordsMissingFor(input: ContradictionCheckInput): boolean {
+  const sheet = input.facts.sheet ?? "";
+  if (sheet.includes("Dīlera fakti (latviski)")) return false;
+  if (sheet.includes(DEALER_RECORDS_MISSING_SHEET_LINE)) return true;
+  return input.sourceBlocks ? dealerServiceRecordsMissing(input.sourceBlocks) : false;
+}
+
 export function checkCommentContradictions(input: ContradictionCheckInput): FactCheckFlag[] {
   const text = (input.text ?? "").trim();
   if (!text) return [];
@@ -416,6 +556,19 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
     const identity = extractLoadedPowertrainIdentity(input.sourceBlocks, { vin: input.vin });
     for (const flag of powertrainContradictionsToFlags(findPowertrainContradictions(text, identity))) {
       push(flag);
+    }
+  }
+
+  // 0a) 02.12 (Nils): dīlera ierakstu nav, bet teksts runā par «dīlera datiem» («… nav fiksēts»). Mēs to nezinām.
+  if (dealerRecordsMissingFor(input)) {
+    for (const hit of findDealerDataMentions(text)) {
+      push({
+        id: "dealer_data_absent",
+        kind: "dealer_data_absent",
+        level: "E",
+        message: "Šim pasūtījumam dīlera datu nav - teksts nedrīkst apgalvot, kas dīlera datos ir vai nav.",
+        sentence: hit.sentence,
+      });
     }
   }
 
@@ -448,6 +601,22 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       message: `Kritums ${formatForensicsInt(facts.maxRollbackDropKm)} km nav „nelielas nobīdes”.`,
       sentence: firstMatchingSentence(sentences, MINIMISING_RE),
     });
+  }
+
+  // 1a) 01.12 (Nils, #20): neliels kritums starp dažādu valstu reģistriem - kategorisks „norāda uz manipulāciju”
+  // ir par stipru; jāraksta „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”.
+  if (facts.rollbacks.length > 0 && facts.rollbacks.every((r) => r.crossCountryCautious)) {
+    for (const sentence of sentences) {
+      if (!MANIPULATION_OVERCLAIM_RE.test(sentence) || MANIPULATION_HEDGE_RE.test(sentence)) continue;
+      push({
+        id: "manipulation_overclaim",
+        kind: "contradiction",
+        level: "W",
+        message:
+          "Neliels kritums starp dažādu valstu reģistriem nav pierādīta manipulācija - raksti „iespējama odometra korekcija vai datu neatbilstība starp reģistriem; jāpārbauda”.",
+        sentence,
+      });
+    }
   }
 
   // 1b) Izolēta ievades kļūda nav korekcija un nav jāatkārto vairākos laukos (tikai karodziņš).
@@ -688,6 +857,12 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
     const mention = dealerCountMentionSource(c.label);
     const bad = sentences.find((s) => {
       if (!negatesDealerComponent(s, mention) || DAMAGE_UNCERTAIN_RE.test(s) || isNegationExempt(s)) return false;
+      // 28.11 (Nils, WBA5K71000D296408): teikums par laika posmu bez maiņas („no šī ieraksta līdz …
+      // pagājuši 53 mēneši bez fiksētas eļļas maiņas”) nenoliedz iepriekšējās maiņas.
+      if (DEALER_GAP_SENTENCE_RE.test(s)) return false;
+      // 04.12 (Nils): teikums par VIENU konkrētu ierakstu («07.08.2019 … remonta ieraksts bez norādes par eļļas
+      // maiņu») nenoliedz pārējās maiņas - pretruna tikai, ja tas pats datums ir eļļas maiņu sarakstā.
+      if (isSingleRecordScopedSentence(s, c.dates)) return false;
       // 24.11 audits: teikums par periodu - pretruna tikai, ja dīlera datumi šajā periodā ir.
       const yf = sentenceYearFilter(s);
       if (yf && !c.dates.some((d) => {
@@ -832,6 +1007,8 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       facts.latestKm,
       ...(facts.mileageKms ?? []),
       ...facts.rollbacks.flatMap((r) => [r.fromKm, r.toKm, r.minDropKm]),
+      // 02.12 (Nils): deterministiskā odometra korekcija (pierādāmā, aprēķinātā, aplēstais faktiskais).
+      ...odometerCorrectionKms(facts.odometerCorrection),
       ...facts.incidents
         .map((r) => Number.parseInt(r.lossAmount.replace(/\s/g, ""), 10))
         .filter((n) => Number.isFinite(n)),
@@ -844,11 +1021,34 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
         if (Math.abs(km - facts.latestKm) <= 25_000 || km <= 10_000) continue;
         const current = KM_CURRENT_CLAIM_RE.test(sentence);
         if (!current && sentenceHasRowDate(sentence, facts.mileageDates ?? [])) continue;
+        // 04.12 (A10): starpība starp diviem rādījumiem (posma nobraukums) nav rādījums.
+        if (!current && isDerivedKmDifference(km, sentence, facts.mileageReadings ?? [], facts.latestKm)) continue;
         push({
           id: "km_mismatch",
           kind: "contradiction",
           level: current ? "W" : "I",
           message: `Nobraukums ${formatForensicsInt(km)} km neatbilst nevienam avota rādījumam (jaunākais ${formatForensicsInt(facts.latestKm)} km).`,
+          sentence,
+        });
+      }
+    }
+  }
+
+  // 8a) 01.12 (A10): aprēķināts noskrējiens (posms / starpība / kritums) nav rādījums - to ar rādījumiem
+  // nesalīdzina (augstāk izlaists). Vienīgā drošā pārbaude: aprēķins nevar pārsniegt jaunāko rādījumu.
+  if (facts.latestKm != null) {
+    const maxKm = Math.max(facts.latestKm, ...(facts.mileageKms ?? []));
+    for (const sentence of sentences) {
+      if (isFactCheckExemptSentence(sentence)) continue;
+      for (const km of extractComputedDistanceKms(sentence)) {
+        if (km <= maxKm + Math.max(1500, maxKm * 0.02)) continue;
+        // 02.12: aplēstais faktiskais nobraukums pēc korekcijas drīkst pārsniegt rādījumus (tas ir aprēķins).
+        if (odometerCorrectionKms(facts.odometerCorrection).some((a) => kmClose(a, km))) continue;
+        push({
+          id: "computed_km_exceeds_total",
+          kind: "contradiction",
+          level: "W",
+          message: `Aprēķinātais noskrējiens ${formatForensicsInt(km)} km ir lielāks par lielāko avota rādījumu (${formatForensicsInt(maxKm)} km).`,
           sentence,
         });
       }
@@ -965,7 +1165,9 @@ export function extractCanonicalFactsFromPrompt(prompt: string): CanonicalFacts 
     /- Kritums:\s+(\S+)\s+([\d\s]+?)\s+km(?:\s+\(([^)\n]*)\))?\s+[→-]\s+(\S+)\s+([\d\s]+?)\s+km(?:\s+\(([^)\n]*)\))?;\s+minimums\s+([\d\s]+?)\s+km/g,
   )].map((row) => {
     const minDropKm = parseSpacedInt(row[7] ?? "0");
+    const line = sheet.slice(row.index ?? 0).split("\n")[0] ?? "";
     return {
+      ...(line.includes(CROSS_COUNTRY_CAUTIOUS_DROP_MARKER) ? { crossCountryCautious: true } : {}),
       fromDate: row[1] ?? "",
       toDate: row[4] ?? "",
       fromKm: parseSpacedInt(row[2] ?? "0"),
@@ -1049,6 +1251,7 @@ export function extractCanonicalFactsFromPrompt(prompt: string): CanonicalFacts 
       withoutAmountCount: 0,
       hasDealerBodyOrGlassWork: false,
     },
+    totalLoss: false,
     alertBannerTexts: [],
     dealerComponentCounts: parseDealerComponentCountsFromSheet(sheet),
     implausibleReadings: [...sheet.matchAll(/- Izlaists neticams rādījums[^:\n]*:\s*([^,\n]+),\s*(\d+)\s*km,\s*([^\n]+)/g)].map(

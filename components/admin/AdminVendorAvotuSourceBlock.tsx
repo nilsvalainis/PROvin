@@ -57,6 +57,8 @@ import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { citiSectionPdfBlock, pdfRowsPrefix } from "@/lib/pdf-field-toggles-apply";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { AdminHistoryVendorPdfUpload } from "@/components/admin/AdminHistoryVendorPdfUpload";
 import { AdminClearOdometerButton } from "@/components/admin/AdminClearOdometerButton";
@@ -116,6 +118,8 @@ type Props = {
   ) => void;
   photosPersistenceEnabled?: boolean;
   onPhotoGroupsStructuralCommit?: (next: SourceBlockPhotoGroup[]) => void;
+  /** Tikai AutoDNA: priekšpārbaudes skaiti «Signāliem» (Nils 01.12). */
+  onAutodnaPrecheck?: (precheck: { photos: number | null; history: number | null } | null, vin: string) => void;
 };
 
 export function AdminVendorAvotuSourceBlock({
@@ -135,10 +139,15 @@ export function AdminVendorAvotuSourceBlock({
   applyPatchedBlocks,
   photosPersistenceEnabled = false,
   onPhotoGroupsStructuralCommit,
+  onAutodnaPrecheck,
 }: Props) {
   const block = coerceVendorAvotuBlock(value);
   const serviceHistory = block.serviceHistory ?? [];
   const incidents = block.incidents ?? [];
+  const rowPdfOn = usePdfRowOnFn();
+  /** PDF slēdžu bloka nosaukums: Citi avoti sekcijām `citi_avoti.<n>`. */
+  const pdfBlock =
+    blockKey === "citi_avoti" ? citiSectionPdfBlock(value as { pdfId?: string }, sectionIndex ?? 0) : blockKey;
   const incidentsHaveData = incidents.some(ltabRowHasData);
 
   const displayRows =
@@ -238,6 +247,7 @@ export function AdminVendorAvotuSourceBlock({
             readOnly={readOnly}
             getSourceBlocks={getSourceBlocks}
             applyPatchedBlocks={applyPatchedBlocks}
+            onPrecheck={onAutodnaPrecheck}
           />
         ) : null}
         {blockKey === "carvertical" || blockKey === "autodna" ? (
@@ -270,11 +280,15 @@ export function AdminVendorAvotuSourceBlock({
                   Valsts
                 </th>
                 {!readOnly ? <th className={`w-9 ${mileCell}`} aria-hidden /> : null}
+                <th className={`w-8 ${mileCell}`}>PDF</th>
               </tr>
             </thead>
             <tbody>
               {displayRows.map((row, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                <tr
+                  key={i}
+                  className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(pdfBlock, "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
+                >
                   <td className={`${mileCell} align-top`}>
                     {readOnly ? (
                       <span
@@ -363,6 +377,9 @@ export function AdminVendorAvotuSourceBlock({
                       />
                     </td>
                   ) : null}
+                  <td className={`${mileCell} align-middle`}>
+                    <AdminPdfFieldToggle rowPrefix={pdfRowsPrefix(pdfBlock, "mileage")} row={row} label={`${blockKey} odometra rinda ${i + 1}`} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -532,6 +549,7 @@ export function AdminVendorAvotuSourceBlock({
                   <th className={mileCell}>Zaudējumu summa:</th>
                   <th className={mileCell}>Valsts</th>
                   {!readOnly ? <th className={`w-9 ${mileCell}`} aria-hidden /> : null}
+                  <th className={`w-8 ${mileCell}`}>PDF</th>
                 </tr>
               </thead>
               <tbody>
@@ -547,15 +565,16 @@ export function AdminVendorAvotuSourceBlock({
                   const showDamageSub =
                     damageDetail &&
                     (damageDetail.damagedSides.trim() || damageDetail.damageGroups.trim());
-                  const colSpan = readOnly ? 3 : 4;
+                  const colSpan = readOnly ? 4 : 5;
                   const rowHasData = ltabRowHasData(row);
                   return (
                     <Fragment key={ri}>
                       <tr
                         className={
-                          rowHasData
+                          (rowHasData
                             ? "border-b border-slate-100 last:border-b-0"
-                            : "border-b border-slate-100/70 last:border-b-0 opacity-60"
+                            : "border-b border-slate-100/70 last:border-b-0 opacity-60") +
+                          (rowPdfOn(pdfRowsPrefix(pdfBlock, "incidents"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`)
                         }
                       >
                     <td className={`${mileCell} align-top`}>
@@ -662,6 +681,9 @@ export function AdminVendorAvotuSourceBlock({
                         />
                       </td>
                     ) : null}
+                    <td className={`${mileCell} align-middle`}>
+                      <AdminPdfFieldToggle rowPrefix={pdfRowsPrefix(pdfBlock, "incidents")} row={row} label={`${blockKey} negadījuma rinda ${ri + 1}`} />
+                    </td>
                       </tr>
                       {showDamageSub ? (
                         <tr className="border-b border-slate-100/80 bg-slate-50/80">
@@ -751,6 +773,7 @@ export function AdminVendorAvotuSourceBlock({
           disabled={disabled}
           compact
           ai={aiComment}
+          pdfKey={`${pdfBlock}:comments`}
           aria-label="Avota komentāri"
         />
         <AdminAiContextRawField

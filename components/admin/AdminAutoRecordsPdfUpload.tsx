@@ -111,7 +111,7 @@ export function AdminAutoRecordsPdfUpload({ disabled, readOnly, onImported, onPa
   if (readOnly) return null;
 
   return (
-    <div className="mb-3">
+    <div className="mb-2">
       <input
         ref={fileRef}
         id={inputId}
@@ -157,7 +157,7 @@ export function AdminAutoRecordsPdfUpload({ disabled, readOnly, onImported, onPa
           onFiles(e.dataTransfer.files);
         }}
         className={[
-          "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-3 py-4 text-center transition",
+          "flex min-h-[48px] cursor-pointer flex-row flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-lg border-2 border-dashed px-3 py-1.5 text-center transition",
           dropActive
             ? "border-[var(--color-provin-accent)] bg-[var(--color-provin-accent)]/5"
             : "border-slate-300/90 bg-slate-50/80 hover:border-slate-400 hover:bg-slate-50",
@@ -166,9 +166,9 @@ export function AdminAutoRecordsPdfUpload({ disabled, readOnly, onImported, onPa
         aria-busy={busy}
       >
         {busy ? (
-          <Loader2 className="h-5 w-5 animate-spin text-[var(--color-provin-accent)]" aria-hidden />
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--color-provin-accent)]" aria-hidden />
         ) : (
-          <FileUp className="h-5 w-5 text-[var(--color-provin-accent)]" aria-hidden />
+          <FileUp className="h-4 w-4 shrink-0 text-[var(--color-provin-accent)]" aria-hidden />
         )}
         <span className="text-[11px] font-medium text-[var(--color-apple-text)]">
           Augšupielādēt oficiālā dīlera PDF atskaiti

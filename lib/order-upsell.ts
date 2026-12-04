@@ -2,8 +2,9 @@ import { provinEmailSubject } from "@/lib/email/email-subject";
 import { normalizeUpsellLang, upsellPageCopy, upsellStripeProductNameFor } from "@/lib/order-upsell-i18n";
 /**
  * Piepirkums esošam pasūtījumam.
- * Dīlera dati -> pilnais audits: B2C kopā vienmēr 99,99 €, B2B kopā 69,99 €
- * (piemaksa = mērķis - jau samaksātais; ja samaksāts >= mērķis, piedāvājuma nav).
+ * Dīlera dati -> pilnais audits: mērķis B2C 99,99 €, B2B 69,99 €
+ * (piemaksa = mērķis - jau samaksātais, noapaļota uz leju līdz X,99 - Nils 02.12.2026;
+ * ja samaksāts >= mērķis, piedāvājuma nav). Kopā = samaksātais + piemaksa (sakrīt ar Stripe).
  * Black Friday dīlera datu pasūtījumam (17,49 €) piemaksa līdz AUDITS ir fiksēti 79,99 €
  * (Nila lēmums 26.11.2026), arī ja piedāvājumu sūta pēc akcijas beigām.
  * MINI pasūtījumam dīlera dati par 19,99 €. Jaunam klientam atlaides nav.
@@ -20,6 +21,7 @@ import {
 } from "@/lib/email/mini-to-audits-recommendation";
 import { clientMessageSignOff } from "@/lib/email/report-ready-copy";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { dealerConsentStripeReminder } from "@/lib/dealer-data-consent";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { buildUpsellEmailVars, buildUpsellWaVars } from "@/lib/messages/template-vars";
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
@@ -46,6 +48,18 @@ export const MINI_DEALER_ADDON_CENTS = 1999;
  * apaļāka summa e-pastā; pēc formulas būtu 82,50 €). Kopā klients samaksā 97,48 €.
  */
 export const BF_DEALER_TO_AUDIT_CHARGE_CENTS = 7999;
+
+/**
+ * Piemaksa līdz AUDITS vienmēr beidzas ar «,99» (Nils 02.12.2026: «piemaksai jābūt 79,99,
+ * tas labāk strādās no mārketinga viedokļa»). Noapaļo UZ LEJU līdz tuvākajai X,99 summai
+ * (klientam nekad nesanāk dārgāk): 80,00 -> 79,99; 75,00 -> 74,99; 82,50 -> 81,99;
+ * 60,49 -> 59,99; 79,99 paliek 79,99. Summas zem 1,00 € paliek kā ir.
+ */
+export function roundUpsellChargeTo99(cents: number): number {
+  const c = Math.round(cents);
+  if (c < 100 || c % 100 === 99) return c;
+  return Math.floor((c + 1) / 100) * 100 - 1;
+}
 
 export const ORDER_UPSELL_KINDS = ["dealer_to_audit", "mini_to_dealer", "mini_to_audit"] as const;
 export type OrderUpsellKind = (typeof ORDER_UPSELL_KINDS)[number];
@@ -124,7 +138,8 @@ export function isBlackFridayDealerOrder(order: {
 
 /**
  * Dīlera dati -> AUDITS cena: B2C piemaksa = 99,99 € - samaksātais, B2B līdz 69,99 €,
- * Black Friday (ne B2B) fiksēti 79,99 €. Kopā = samaksātais + piemaksa (sakrīt ar Stripe).
+ * noapaļota uz leju līdz X,99 (`roundUpsellChargeTo99`); Black Friday (ne B2B) fiksēti 79,99 €.
+ * Kopā = samaksātais + piemaksa (sakrīt ar Stripe).
  */
 export function dealerToAuditPricing(opts: {
   priorCents: number;
@@ -139,10 +154,10 @@ export function dealerToAuditPricing(opts: {
   ) {
     return { priorCents: prior, chargeCents: BF_DEALER_TO_AUDIT_CHARGE_CENTS, targetCents: prior + BF_DEALER_TO_AUDIT_CHARGE_CENTS };
   }
-  const target = dealerToAuditTargetCents(opts.b2b);
-  const charge = target - prior;
-  if (charge <= 0) return null;
-  return { priorCents: prior, chargeCents: charge, targetCents: target };
+  const raw = dealerToAuditTargetCents(opts.b2b) - prior;
+  if (raw <= 0) return null;
+  const charge = roundUpsellChargeTo99(raw);
+  return { priorCents: prior, chargeCents: charge, targetCents: prior + charge };
 }
 
 export type UpsellOfferSnapshot = {
@@ -235,13 +250,14 @@ export function quoteOrderUpsell(
   }
 
   const prior = paidCentsSoFar(order, offers);
-  const charge = AUDIT_PRICE_CENTS - prior;
-  if (charge <= 0) return null;
+  const raw = AUDIT_PRICE_CENTS - prior;
+  if (raw <= 0) return null;
+  const charge = roundUpsellChargeTo99(raw);
   return {
     kind: "mini_to_audit",
     chargeCents: charge,
     priorCents: prior,
-    targetCents: AUDIT_PRICE_CENTS,
+    targetCents: prior + charge,
     targetLine: "audit",
   };
 }
@@ -331,6 +347,8 @@ export type OrderUpsellCheckoutSessionParams = {
   success_url: string;
   cancel_url: string;
   metadata: Record<string, string>;
+  /** MINI -> dīlera dati: īss atgādinājums Stripe lapā (Nils 02.12, «A»). */
+  custom_text?: { submit: { message: string } };
   locale: ClientReportLang;
 };
 
@@ -371,6 +389,9 @@ export function buildOrderUpsellCheckoutSessionParams(opts: {
     success_url: `${back}?paid=1`,
     cancel_url: back,
     metadata: buildOrderUpsellStripeMetadata(opts),
+    ...(opts.kind === "mini_to_dealer"
+      ? { custom_text: { submit: { message: dealerConsentStripeReminder(lang) } } }
+      : {}),
     locale: lang,
   };
 }
@@ -514,7 +535,7 @@ export function buildUpsellDraft(
     `Papildu apmaksa: ${charge}`,
     `Kopā: ${total}`,
     "",
-    "Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: negadījumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.",
+    "Jau ievadītie dati paliek. Pievienosim to, kas vēl trūkst: bojājumu vēsturi, izsoļu fotogrāfijas, sludinājuma un risku analīzi.",
     "",
     pay,
     "",

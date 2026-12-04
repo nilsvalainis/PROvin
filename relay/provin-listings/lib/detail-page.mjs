@@ -13,7 +13,7 @@
 import { DETAIL_PLATFORMS } from "./detail-platforms.mjs";
 
 const MAX_FIELDS = 600;
-const MAX_PHOTOS = 60;
+const MAX_PHOTOS = 100;
 const MAX_JSON_FIELDS = 800;
 
 /** https detaļu saite uz atļauto hostu, citādi "". Openlane vienmēr /en/. */
@@ -82,7 +82,7 @@ export function findDetailObject(json, key, depth = 0) {
 }
 
 const IMG_EXT_RE = /\.(?:jpe?g|webp|png|avif)(?:[?#]|$)/i;
-const NOT_PHOTO_RE = /logo|icon|sprite|flag|avatar|placeholder|badge|banner|favicon|pixel|tracking|\.svg(?:[?#]|$)|^data:/i;
+const NOT_PHOTO_RE = /logo|icon|sprite|flag|avatar|placeholder|badge|banner|favicon|pixel|tracking|\.(?:svg|mp4|webm|mov|m3u8)(?:[?#]|$)|^data:/i;
 
 /** Foto URL saraksts no JSON: garākais attēlu URL masīvs (secība kā avotā). */
 export function findJsonPhotoList(json) {
@@ -127,8 +127,18 @@ export function photoIdentity(url) {
   }
 }
 
+/** Hosts + ceļš bez vaicājuma: `bat.bing.com/...?p=https://www.auto1.com/...` nav Auto1 bilde. */
+function urlHostPath(url) {
+  try {
+    const u = new URL(url);
+    return `${u.hostname}${u.pathname}`;
+  } catch {
+    return String(url);
+  }
+}
+
 /** DOM foto filtrs: platformas attēlu hosts, ne ikonas, bez dublikātiem; secība saglabāta. */
-export function filterDetailPhotos(platform, candidates) {
+export function filterDetailPhotos(platform, candidates, key = "") {
   const cfg = DETAIL_PLATFORMS[platform];
   const out = [];
   const seen = new Set();
@@ -137,8 +147,9 @@ export function filterDetailPhotos(platform, candidates) {
     const w = typeof c === "object" && c ? Number(c.w) || 0 : 0;
     if (!url || !/^https:\/\//i.test(url) || NOT_PHOTO_RE.test(url)) continue;
     if (w > 0 && w < 160) continue;
-    if (cfg?.photoHostRe ? !cfg.photoHostRe.test(url) : !(IMG_EXT_RE.test(url) || /\/(?:img|image|images|photo|photos|picture|media)\b/i.test(url))) continue;
-    const id = photoIdentity(url);
+    if (cfg?.photoHostRe ? !cfg.photoHostRe.test(urlHostPath(url)) : !(IMG_EXT_RE.test(url) || /\/(?:img|image|images|photo|photos|picture|media)\b/i.test(url))) continue;
+    if (key && cfg?.photoExclude && cfg.photoExclude(url, key)) continue;
+    const id = (cfg?.photoIdentity && cfg.photoIdentity(url)) || photoIdentity(url);
     if (seen.has(id)) continue;
     seen.add(id);
     out.push(url);
@@ -304,10 +315,18 @@ export function damageSectionTable(raw) {
 
 const isDamageTable = (t) => {
   const head = (t?.[0] ?? []).map((c) => clean(c).toLowerCase());
-  return head.some((h) => /^(damage|schaden|bojājums)$/.test(h)) && head.some((h) => /^(area|zone|bereich|quantity|anzahl)$/.test(h));
+  // Nils 02.12: Auto1 «Panel | Damage | ...» (vienas zonas apakštabula) nav kopsavilkums - bez «Area» kolonnas
+  // PROVIN to neatpazīst, un tās dēļ pilnā «DAMAGE SUMMARY» (visas zonas) agrāk netika pielikta.
+  return head.some((h) => /^(damage|schaden|bojājums)$/.test(h)) && head.some((h) => /^(area|zone|bereich|zona)$/.test(h));
 };
 
 /** Vairāku ciļņu DOM izvilkumi -> viens (lauki bez dublikātiem, foto pirmās parādīšanās secībā). */
+/** Vai īsākā tabula ir garākās sākums (tā pati tabula pirms un pēc izvēršanas). */
+function sameStart(a, b) {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.every((row, i) => JSON.stringify(row) === JSON.stringify(long[i]));
+}
+
 export function mergeDetailExtracts(extracts) {
   const fields = [];
   const fieldSeen = new Set();
@@ -333,14 +352,23 @@ export function mergeDetailExtracts(extracts) {
       fieldSeen.add(k);
       fields.push([clean(l), clean(v)]);
     }
+    // Nils 02.12: atslēga bija pirmās 400 zīmes - pēc «Show more» izvērstais saraksts / tabula (97 pozīcijas) sākas
+    // tāpat kā neizvērstais (10) un tika izmests kā dublikāts. Tagad pilna atslēga; tā pati tabula -> garākā.
     for (const t of e.tables ?? []) {
-      const k = JSON.stringify(t).slice(0, 400);
-      if (tableSeen.has(k) || tables.length >= 12) continue;
+      const k = JSON.stringify(t);
+      if (tableSeen.has(k)) continue;
       tableSeen.add(k);
+      const head = JSON.stringify(t[0] ?? []);
+      const same = tables.findIndex((x) => JSON.stringify(x[0] ?? []) === head && sameStart(x, t));
+      if (same >= 0) {
+        if (t.length > tables[same].length) tables[same] = t;
+        continue;
+      }
+      if (tables.length >= 12) continue;
       tables.push(t);
     }
     for (const l of e.lists ?? []) {
-      const k = `${l.heading}|${(l.items ?? []).join("|")}`.slice(0, 400);
+      const k = `${l.heading}|${(l.items ?? []).join("|")}`;
       if (listSeen.has(k)) continue;
       // Tas pats virsraksts pēc «Show more +» - paliek garākais saraksts (lietotne ņem pirmo atbilstošo).
       const same = l.heading ? lists.findIndex((x) => x.heading === l.heading) : -1;
@@ -436,7 +464,7 @@ export function extractDetailDom() {
       }
       el = el.parentElement;
     }
-    lists.push({ heading: heading.slice(0, 80), items: items.slice(0, 120) });
+    lists.push({ heading: heading.slice(0, 80), items: items.slice(0, 300) });
   });
   // Nils 20.11: Auto1 «CAR DATA ACCORDING TO IDENTIFICATION NUMBER (VIN)» - <ul> ir tikai pirmie 10, pārējie pēc
   // «Show more» ir citā elementā. Pilnais saraksts = sadaļas innerText rindas aiz virsraksta (bez pogām), konteinerā,
@@ -776,7 +804,9 @@ export async function fetchAuctionDetail(page, platform, url, opts = {}) {
     // Nils 30.10 / 20.11: Auto1 «Dati pēc VIN» u.c. saraksti paslēpti zem «Show more» / «+» / aria-expanded pogām,
     // un pārējās pozīcijas DOM parādās tikai PĒC klikšķa. Spiež tikai izvēršanas pogas (pickExpandControls), gaida pieaugumu.
     if (await expandDetailSections(page, { sleep, aria: Boolean(cfg.expandAria) })) await grab();
-    const merged = mergeDetailExtracts(extracts);
+    // Nils 02.12: lapas JSON jau satur visas pozīcijas / bildes - tās ir drošākas par DOM (nav atkarīgas no klikšķiem).
+    const fromJson = cfg.fromJson ? cfg.fromJson(jsonBodies, key) : null;
+    const merged = mergeDetailExtracts(fromJson && fromJson.lists.length ? [...extracts, { lists: fromJson.lists }] : extracts);
     if (merged.fields.length === 0 && /sign in|log ?in|password/i.test(merged.text.slice(0, 2_000))) {
       return detailFail("login_required", `${cfg.label}: sesija beigusies, jāielogojas no jauna.`);
     }
@@ -794,8 +824,13 @@ export async function fetchAuctionDetail(page, platform, url, opts = {}) {
         if (p.length > jsonPhotos.length) jsonPhotos = p;
       }
     }
-    const domPhotos = filterDetailPhotos(platform, merged.photos);
-    const photos = filterDetailPhotos(platform, jsonPhotos.length >= 2 ? [...jsonPhotos, ...domPhotos] : domPhotos);
+    const domPhotos = filterDetailPhotos(platform, merged.photos, key);
+    const ownJsonPhotos = fromJson && fromJson.photos.length >= 2 ? fromJson.photos : [];
+    const photos = filterDetailPhotos(
+      platform,
+      [...ownJsonPhotos, ...(jsonPhotos.length >= 2 ? jsonPhotos : []), ...domPhotos],
+      key,
+    );
     const item = detailObj && cfg.mapItem ? cfg.mapItem(detailObj) : null;
     log(`${platform} detail ${merged.fields.length} lauki, ${photos.length} foto, json ${jsonBodies.length}${detailObj ? " (auto objekts)" : ""}`);
     if (merged.fields.length === 0 && !detailObj) return detailFail("error", `${cfg.label}: detaļu lapā neatradu auto datus.`);

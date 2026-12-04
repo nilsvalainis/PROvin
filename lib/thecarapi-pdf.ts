@@ -3,6 +3,7 @@
  * «OFICIĀLĀ DĪLERA DATI» sadaļā (pdf-dealer-cover, pdf-svc-summary, pdf-dealer-vehicle-kv, pdf-svc-major, pdf-dealer-eq).
  * Ārējā pakalpojuma nosaukums netiek drukāts. Saites, bilžu tehniskie lauki un iekšējie id netiek drukāti.
  */
+import { auctionRecordsLookLikeVan, withVehicleSilhouette } from "@/lib/van-top-svg";
 import { CC_VIN_MAX_PHOTOS } from "@/lib/cc-vin-photo-types";
 import { buildPaintMapSvg, paintMapSlotOf, type PaintMapReading } from "@/lib/paint-map-svg";
 import { buildPdfKvPairHtml } from "@/lib/pdf-fact-card";
@@ -319,7 +320,8 @@ export function buildThecarapiRecordsPdfHtml(records: readonly ThecarapiAdminRec
   const parts: string[] = [];
   for (const record of records ?? []) {
     if (!recordHasData(record)) continue;
-    parts.push(renderThecarapiPdfModelHtml(buildThecarapiPdfModel(record)));
+    // 03.12: furgonam lakas shēmā furgona siluets.
+    parts.push(withVehicleSilhouette(auctionRecordsLookLikeVan([record]), () => renderThecarapiPdfModelHtml(buildThecarapiPdfModel(record))));
   }
   return parts.join("\n");
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
 import { getAuditResultColor } from "@/lib/admin-audit-result-color-store";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
@@ -64,7 +65,10 @@ async function loadFacts(entry: ReviewAskEntry, policy: ReviewAskPolicy): Promis
         autoRecords: blocks.auto_records,
         job: dealerJob,
         vin: entry.vin ?? null,
-        context: { extraTexts: collectSourceBlockTexts(draft?.workspace?.sourceBlocks ?? {}) },
+        context: {
+          extraTexts: collectSourceBlockTexts(draft?.workspace?.sourceBlocks ?? {}),
+          bev: sourceBlocksAreBev(draft?.workspace?.sourceBlocks ?? {}, { vin: entry.vin ?? null }),
+        },
         nowMs: Date.now(),
       }).level;
     } catch {

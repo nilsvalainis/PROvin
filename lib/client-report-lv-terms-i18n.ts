@@ -42,7 +42,7 @@ const TERMS: Record<string, Tr> = {
   ),
   "LTAB: negadījumi nav reģistrēti": t("LTAB: no incidents registered", "LTAB: ДТП не зарегистрированы", "LTAB: keine Unfälle registriert"),
   "LTAB: OCTA negadījumu nav": t("LTAB: no MTPL claims", "LTAB: страховых случаев ОСАГО нет", "LTAB: keine Haftpflichtschäden"),
-  "Skaits nav fiksēts": t("Count not recorded", "Количество не зафиксировано", "Anzahl nicht erfasst"),
+  "Skaits nav fiksēts": t("Count not recorded", "Нет данных о числе", "Anzahl nicht erfasst"),
   "CSDD ir reģistrācijas ieraksti, bet īpašnieku skaits nav norādīts": t(
     "CSDD has registration records, but the number of owners is not stated",
     "В CSDD есть записи о регистрации, но число владельцев не указано",
@@ -77,6 +77,39 @@ const TERMS: Record<string, Tr> = {
   "Sēdvietu skaits": t("Number of seats", "Количество мест", "Sitzplätze"),
   "Reģistrācijas numurs": t("Registration number", "Регистрационный номер", "Kennzeichen"),
   "Pirmā reģistrācija": t("First registration", "Первая регистрация", "Erstzulassung"),
+  // 04.12 (PDF lints): statiskās etiķetes, kas EN/RU/DE PDF palika latviski.
+  "SOMIJAS REĢISTRI": t("FINNISH REGISTERS", "РЕЕСТРЫ ФИНЛЯНДИИ", "FINNISCHE REGISTER"),
+  "Somijas reģistri": t("Finnish registers", "Реестры Финляндии", "Finnische Register"),
+  "Igaunijas reģistri": t("Estonian registers", "Реестры Эстонии", "Estnische Register"),
+  "Dānijas reģistri": t("Danish registers", "Реестры Дании", "Dänische Register"),
+  "Zviedrijas reģistri": t("Swedish registers", "Реестры Швеции", "Schwedische Register"),
+  "Nīderlandes reģistri": t("Dutch registers", "Реестры Нидерландов", "Niederländische Register"),
+  "Dati nav pieejami": t("No data available", "Данные недоступны", "Keine Daten verfügbar"),
+  "Stāvoklis": t("Condition", "Состояние", "Zustand"),
+  "Kluču biezums": t("Pad thickness", "Толщина колодок", "Belagstärke"),
+  "Pārdevēja vērtējums": t("Seller's rating", "Оценка продавца", "Verkäuferbewertung"),
+  "Pret ražotāja intervālu": t("Against manufacturer interval", "К интервалу производителя", "Im Vergleich zum Herstellerintervall"),
+  "Motora pārsegs": t("Bonnet", "Капот", "Motorhaube"),
+  "Priekšējais buferis": t("Front bumper", "Передний бампер", "Stoßstange vorne"),
+  "Aizmugurējais buferis": t("Rear bumper", "Задний бампер", "Stoßstange hinten"),
+  "Bagāžnieka vāks": t("Tailgate", "Крышка багажника", "Heckklappe"),
+  "Vējstikls": t("Windscreen", "Лобовое стекло", "Windschutzscheibe"),
+  "Priekšējās kreisās durvis": t("Front left door", "Передняя левая дверь", "Tür vorne links"),
+  "Priekšējās labās durvis": t("Front right door", "Передняя правая дверь", "Tür vorne rechts"),
+  "Aizmugurējās kreisās durvis": t("Rear left door", "Задняя левая дверь", "Tür hinten links"),
+  "Aizmugurējās labās durvis": t("Rear right door", "Задняя правая дверь", "Tür hinten rechts"),
+  "Priekšējais kreisais spārns": t("Front left wing", "Переднее левое крыло", "Kotflügel vorne links"),
+  "Priekšējais labais spārns": t("Front right wing", "Переднее правое крыло", "Kotflügel vorne rechts"),
+  "Aizmugurējais kreisais spārns": t("Rear left wing", "Заднее левое крыло", "Seitenwand hinten links"),
+  "Aizmugurējais labais spārns": t("Rear right wing", "Заднее правое крыло", "Seitenwand hinten rechts"),
+  "Kreisais spogulis": t("Left mirror", "Левое зеркало", "Spiegel links"),
+  "Labais spogulis": t("Right mirror", "Правое зеркало", "Spiegel rechts"),
+  "Kreisais slieksnis": t("Left sill", "Левый порог", "Schweller links"),
+  "Labais slieksnis": t("Right sill", "Правый порог", "Schweller rechts"),
+  "Vadītāja sēdeklis": t("Driver's seat", "Сиденье водителя", "Fahrersitz"),
+  "Pasažiera sēdeklis": t("Passenger seat", "Сиденье пассажира", "Beifahrersitz"),
+  "Nodilis polsterējums": t("Worn upholstery", "Изношенная обивка", "Abgenutzte Polsterung"),
+  "Bojājums atzīmēts bildē": t("Damage marked in photo", "Повреждение отмечено на фото", "Schaden im Foto markiert"),
   "Pirmā reģistrācija Latvijā": t("First registration in Latvia", "Первая регистрация в Латвии", "Erstzulassung in Lettland"),
   "Nākamās apskates datums": t("Next inspection date", "Дата следующего техосмотра", "Nächster HU-Termin"),
   "Iepriekšējās apskates datums": t("Previous inspection date", "Дата предыдущего техосмотра", "Vorheriger HU-Termin"),
@@ -187,6 +220,18 @@ const TERMS: Record<string, Tr> = {
   Eksportēts: t("Exported", "Экспортирован", "Exportiert"),
   Norakstīts: t("Scrapped", "Списан", "Verschrottet"),
   Līzings: t("Leasing", "Лизинг", "Leasing"),
+  // 04.12 (Audi RS6): car.info reģistra notikumi latviski - EN/RU/DE PDF.
+  "Modelis iekļauts ES bīstamo produktu datubāzē": t(
+    "Model added to the EU dangerous products database",
+    "Модель внесена в базу данных опасных продуктов ЕС",
+    "Modell in die EU-Datenbank für gefährliche Produkte aufgenommen",
+  ),
+  "Iespējama īpašnieka maiņa": t("Possible change of owner", "Возможная смена владельца", "Möglicher Halterwechsel"),
+  "Reģistra ieraksts": t("Registry record", "Запись в реестре", "Registereintrag"),
+  "Apdrošināšana sākta": t("Insurance started", "Страховка начата", "Versicherung begonnen"),
+  "Apdrošināšana beigusies": t("Insurance ended", "Страховка закончилась", "Versicherung beendet"),
+  "Līzings beidzies": t("Leasing ended", "Лизинг закончился", "Leasing beendet"),
+  "Noņemts no satiksmes": t("Taken off the road", "Снят с эксплуатации", "Außer Betrieb gesetzt"),
   "Nobraukuma pārbaude": t("Mileage check", "Проверка пробега", "Laufleistungsprüfung"),
   "Īpašnieku skaits": t("Number of owners", "Число владельцев", "Halteranzahl"),
   "Mazāk par mēnesi": t("Less than a month", "Меньше месяца", "Weniger als ein Monat"),
@@ -276,8 +321,8 @@ const TERMS: Record<string, Tr> = {
   "Tikai lakas slānī": t("Clear coat only", "Только в слое лака", "Nur im Klarlack"),
   "Līdz krāsas slānim": t("Down to the paint layer", "До слоя краски", "Bis zur Farbschicht"),
   "Cauri krāsas slānim": t("Through the paint layer", "Сквозь слой краски", "Durch die Farbschicht"),
-  "Ar lakas bojājumu": t("With paint damage", "С повреждением лака", "Mit Lackschaden"),
-  "Bez lakas bojājuma": t("Without paint damage", "Без повреждения лака", "Ohne Lackschaden"),
+  "Ar krāsojuma bojājumu": t("With paint damage", "С повреждением лака", "Mit Lackschaden"),
+  "Bez krāsojuma bojājuma": t("Without paint damage", "Без повреждения лака", "Ohne Lackschaden"),
   "Virsbūves ārējās daļas": t("Exterior body parts", "Наружные детали кузова", "Karosserieaußenteile"),
   "Virsbūves konstrukcija": t("Body structure", "Конструкция кузова", "Karosseriestruktur"),
   Stikli: t("Glass", "Стёкла", "Verglasung"),
@@ -308,6 +353,33 @@ const TERMS: Record<string, Tr> = {
     "Die Bescheinigung wurde automatisch aus dem Kfz-Haftpflicht-Informationssystem erstellt.",
   ),
   "Zaudējumu dati": t("Loss data", "Данные об убытках", "Schadensdaten"),
+  "Negadījumi nav reģistrēti": t("No incidents registered", "ДТП не зарегистрированы", "Keine Unfälle registriert"),
+  Negadījumi: t("Incidents", "ДТП", "Unfälle"),
+  "Zaudējumu summa": t("Loss amount", "Сумма убытков", "Schadenssumme"),
+  Loma: t("Role", "Роль", "Rolle"),
+  Cietušais: t("Injured party", "Потерпевший", "Geschädigter"),
+  Vainīgais: t("At fault", "Виновник", "Verursacher"),
+  Norakstāms: t("Write-off", "Подлежит списанию", "Totalschaden"),
+  "šī auto vadītājs nebija vainīgs.": t(
+    "the driver of this car was not at fault.",
+    "водитель этого авто не был виновен.",
+    "der Fahrer dieses Fahrzeugs war nicht schuld.",
+  ),
+  "vainīgs bija šī auto vadītājs; šī auto bojājumu apjoms nav zināms.": t(
+    "the driver of this car was at fault; the extent of damage to this car is not known.",
+    "виновен был водитель этого авто; объём повреждений этого авто неизвестен.",
+    "der Fahrer dieses Fahrzeugs war schuld; der Schadensumfang an diesem Fahrzeug ist nicht bekannt.",
+  ),
+  "Vienā no gadījumiem transportlīdzeklis atzīts par norakstāmu.": t(
+    "In one of the cases the vehicle was declared a write-off.",
+    "В одном из случаев транспортное средство признано подлежащим списанию.",
+    "In einem der Fälle wurde das Fahrzeug als Totalschaden eingestuft.",
+  ),
+  "LTAB, OCTA informācijas sistēma. Izziņa sagatavota automātiski.": t(
+    "LTAB, MTPL information system. The certificate was generated automatically.",
+    "LTAB, информационная система ОСАГО. Справка сформирована автоматически.",
+    "LTAB, Kfz-Haftpflicht-Informationssystem. Die Bescheinigung wurde automatisch erstellt.",
+  ),
 
   // kfzgutachten.at §57a rezultāts
   "atbilst, bez trūkumiem": t("passed, no defects", "соответствует, без недостатков", "entspricht, mängelfrei"),
@@ -362,11 +434,11 @@ const RULES: Rule[] = [
     to: (m, l) => (l === "en" ? `${m[1]} ${m[1] === "1" ? "day" : "days"}` : l === "de" ? `${m[1]} ${m[1] === "1" ? "Tag" : "Tage"}` : `${m[1]} дн.`),
   },
   {
-    re: /^(\d+) (?:mēn\.?|mēneši|mēnesis|mēnešu)$/,
+    re: /^(\d+) (?:mēn\.?|mēneši|mēnesis|mēnešu|mo\.|мес\.|Mon\.)$/,
     to: (m, l) => (l === "en" ? `${m[1]} mo.` : l === "de" ? `${m[1]} Mon.` : `${m[1]} мес.`),
   },
   {
-    re: /^(\d+) g\.(?: (\d+) mēn\.?)?$/,
+    re: /^(\d+) g\.(?: (\d+) (?:mēn\.?|mo\.|мес\.|Mon\.))?$/,
     to: (m, l) => {
       const y = l === "en" ? `${m[1]} ${m[1] === "1" ? "yr" : "yrs"}` : l === "de" ? `${m[1]} J.` : `${m[1]} г.`;
       if (!m[2]) return y;
@@ -391,6 +463,7 @@ const RULES: Rule[] = [
       return `${l === "en" ? "earlier" : l === "de" ? "zuvor" : "ранее"} ${m[1]}${src}`;
     },
   },
+  { re: /^un vēl (\d+)$/u, to: (m, l) => (l === "en" ? `and ${m[1]} more` : l === "de" ? `und ${m[1]} weitere` : `и ещё ${m[1]}`) },
   {
     re: /^kritums (\d[\d\s\u00a0]*km)$/u,
     to: (m, l) => `${l === "en" ? "decrease" : l === "de" ? "Rückgang" : "снижение"} ${m[1]}`,
@@ -411,6 +484,15 @@ const RULES: Rule[] = [
   {
     re: /^Transportlīdzekļa zaudējumu dati uz (.+)$/,
     to: (m, l) => (l === "en" ? `Vehicle loss data as of ${m[1]}` : l === "de" ? `Schadensdaten des Fahrzeugs zum ${m[1]}` : `Данные об убытках ТС на ${m[1]}`),
+  },
+  {
+    re: /^LTAB izziņa uz (.+)$/,
+    to: (m, l) => (l === "en" ? `LTAB certificate as of ${m[1]}` : l === "de" ? `LTAB-Bescheinigung vom ${m[1]}` : `Справка LTAB на ${m[1]}`),
+  },
+  {
+    // LTAB «Apdrošināts» kartīte: ilgums dienās («12 d.»), ja periods īsāks par mēnesi.
+    re: /^(\d+) d\.$/,
+    to: (m, l) => `${m[1]} ${l === "en" ? "d" : l === "de" ? "T." : "дн."}`,
   },
   {
     re: /^Laikā no (\S+) līdz (\S+) apdrošināts (\d+) dienas\.$/,

@@ -157,16 +157,16 @@ describe("jaunie tipi: teksti un krāsas", () => {
     expect(DEALER_SIGNAL_DEFAULT_TEXTS.extra_history.lv).toBe("Citos avotos pieejami papildu vēstures ieraksti");
   });
 
-  it("arhīva foto - oranžs, papildu vēsture - parasts; PDF rindās tā pati krāsa", () => {
-    expect(dealerSignalDefaultTone("archive_photos")).toBe("orange");
-    expect(dealerSignalDefaultTone("extra_history")).toBe("neutral");
+  it("arhīva foto un papildu vēsture - zaļš (29.11); PDF rindās tā pati krāsa", () => {
+    expect(dealerSignalDefaultTone("archive_photos")).toBe("green");
+    expect(dealerSignalDefaultTone("extra_history")).toBe("green");
     const rows = dealerSignalsPdfRows(
       { enabled: true, items: [{ kind: "archive_photos", checked: true }, { kind: "extra_history", checked: true }] },
       "de",
     );
     expect(rows.map((r) => [r.kind, r.tone, r.alert])).toEqual([
-      ["archive_photos", "orange", false],
-      ["extra_history", "neutral", false],
+      ["archive_photos", "green", false],
+      ["extra_history", "green", false],
     ]);
     expect(rows[0]!.title).toBe("Archivfotos");
   });

@@ -282,7 +282,8 @@
 }
 .pdv .pd-tr {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.5fr);
+  /* QA 03.12: statusam un darbībai minimālais platums - 1280 px «Beidzies termiņš» gāja zem «Jauns uz šī bāzes». */
+  grid-template-columns: 64px minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(128px, 1.1fr) minmax(136px, 1.5fr);
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
@@ -2250,4 +2251,29 @@ button.pd-lv {
   border: 1px dashed var(--line);
   color: var(--ink3);
   font-size: 12.5px;
+}
+
+/* 02.12 (10): avots + «Auto1 dati ielasīti» vienā žetonā. */
+:is(.pdv, .pdc) .pd-src.pd-src.pd-src-ok {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 8%, #fff);
+}
+
+/* 02.12 (10): datorā meklēšana, statusi un «Avots» vienā rindā (meklēšana sašaurinās, statusi ritinās). */
+@media (min-width: 901px) {
+  .pdv .pd-fl {
+    flex-wrap: nowrap;
+  }
+  .pdv .pd-fl .pd-srch {
+    flex: 0 1 300px;
+    min-width: 150px;
+  }
+  .pdv .pd-fl .pd-seg {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .pdv .pd-fl .pd-sel {
+    flex: none;
+  }
 }

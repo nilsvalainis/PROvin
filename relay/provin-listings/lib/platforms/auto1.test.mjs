@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { yearOf } from "../items.mjs";
-import { auto1ApiTemplate, auto1ListApiRe, auto1SearchPageUrl, auto1Stage, findCarArrays, isAuto1EmptySearchJson, looksLikeAuto1EmptyResultsPage, mapAuto1Car } from "./auto1.mjs";
+import { readFileSync } from "node:fs";
+
+import { auto1ApiTemplate, auto1DetailFromJson, auto1PhotoIdentity, auto1PhotoOtherStock, auto1ListApiRe, auto1SearchPageUrl, auto1Stage, findCarArrays, isAuto1EmptySearchJson, looksLikeAuto1EmptyResultsPage, mapAuto1Car } from "./auto1.mjs";
 
 /** yearOf(String(ms)) šeit atrod "1960", kalendāra gads ir 2010. */
 const REG_MS = 1262304196000;
@@ -188,4 +190,42 @@ test("stage uses auction times or seconds when auctionType is empty", () => {
   assert.equal(auto1Stage(during, END_MS + 1000), "AFTER_AUCTION");
   assert.equal(auto1Stage(hit({ auctionType: "", auctionStartDatetime: null, auctionEndDatetime: null, auctionSecLeft: 12 }), 0), "IN_AUCTION");
   assert.equal(auto1Stage(hit({ auctionType: "", auctionStartDatetime: null, auctionEndDatetime: null, auctionSecLeft: 0 }), 0), "AFTER_AUCTION");
+});
+
+// Nils 02.12: «Dati pēc VIN» bija tikai 10 redzamās pozīcijas. Fikstūra - sintētisks car-details-view (bez personas datiem).
+const FX = JSON.parse(readFileSync(new URL("./fixtures/auto1-car-details.json", import.meta.url), "utf8"));
+
+test("auto1DetailFromJson: visas «Dati pēc VIN» pozīcijas (arī aiz «Show more»), aprīkojums kā lapā", () => {
+  const r = auto1DetailFromJson(FX.bodies, "XX12345");
+  const vin = r.lists.find((l) => /IDENTIFICATION NUMBER/.test(l.heading));
+  assert.equal(vin.items.length, 14);
+  assert.equal(vin.items[0], "Driver Assistance System: Front collision warning");
+  assert.ok(vin.items.includes("Ventilated front seats"));
+  // Bez tulkojuma -> oriģināls (tulko PROVIN izsoļu tulkojumu plūsma).
+  assert.ok(vin.items.includes("Komfortzugang"));
+  assert.ok(!vin.items.includes("Other car item"));
+  const eq = r.lists.find((l) => l.heading === "CAR EQUIPMENT");
+  assert.deepEqual(eq.items, ["Towbar Trailer hitch", "Heated seats Seat heating front Seat heating rear", "ABS Anti-lock Braking System (ABS)"]);
+});
+
+test("auto1DetailFromJson: bildes - auto, izceltās, bojājumu, servisa; bez dublikātiem un citu auto", () => {
+  const r = auto1DetailFromJson(FX.bodies, "XX12345");
+  const ids = r.photos.map((u) => auto1PhotoIdentity(u).split("_")[1][0]);
+  assert.deepEqual(ids, ["1", "2", "3", "4", "E", "D", "F"]);
+  assert.ok(r.photos.every((u) => !/YY99999/.test(u)));
+  assert.deepEqual(auto1DetailFromJson(FX.bodies, "AB00000"), { lists: [], photos: [] });
+  assert.deepEqual(auto1DetailFromJson(null, "XX12345"), { lists: [], photos: [] });
+});
+
+test("auto1PhotoIdentity / auto1PhotoOtherStock: izmēra prefiksi un «Similar cars»", () => {
+  const base = "https://img-pa.auto1.com/img91/41/91418a0b902c4d66102400320f8fc19b/pa/";
+  const h = "48b518fed21f59b9e21eafa621e0a1ef";
+  const id = auto1PhotoIdentity(`${base}SJ05832_${h}.jpg`);
+  assert.equal(id, `SJ05832_${h}`.toUpperCase());
+  assert.equal(auto1PhotoIdentity(`${base}sr-x2-SJ05832_${h}.jpg`), id);
+  assert.equal(auto1PhotoIdentity(`${base}max-SJ05832_${h}.jpg`), id);
+  assert.equal(auto1PhotoIdentity("https://img-pa.auto1.com/video/x/overview_engine_video.mp4"), "");
+  assert.equal(auto1PhotoOtherStock(`${base}sr-x2-GT82129_${h}.jpg`, "SJ05832"), true);
+  assert.equal(auto1PhotoOtherStock(`${base}sr-x2-SJ05832_${h}.jpg`, "sj05832"), false);
+  assert.equal(auto1PhotoOtherStock("https://img-pa.auto1.com/a/1.jpg", "SJ05832"), false);
 });

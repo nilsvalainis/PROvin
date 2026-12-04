@@ -7,7 +7,12 @@
  * (saites, bilžu tehniskie lauki, iekšējie id/laiki, valūtu kursi, tukšas vērtības).
  * Ārējā pakalpojuma nosaukums modelī neparādās.
  */
+import { translateFuelValue, translateVehicleSpecValue, type VehicleSpecKind } from "@/lib/dealer-vehicle-value-i18n";
+import { parseAuto1TestDrive, type Auto1TestDrive } from "@/lib/auto1-test-drive";
+import { isThecarapiVideoUrl } from "@/lib/vin-scan/thecarapi-fields";
 import {
+  AUTO1_QUICK_HIGHLIGHT_PART_LV,
+  auto1QuickHighlightKind,
   countryName,
   equipmentCategory,
   EQUIPMENT_CATEGORY_ORDER,
@@ -34,7 +39,7 @@ import {
 } from "@/lib/thecarapi-i18n-lv";
 import { openlaneDamageLocation } from "@/lib/openlane-damage-locations";
 import { thecarapiSiteLabel } from "@/lib/vin-scan/parse-thecarapi";
-import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
+import type { ThecarapiAdminRecord, ThecarapiPdfHide } from "@/lib/vin-scan/thecarapi-fields";
 
 export type ThecarapiPdfKv = { label: string; value: string; highlight?: boolean };
 
@@ -73,6 +78,10 @@ export type ThecarapiPdfModel = {
   equipment: ThecarapiPdfEquipmentGroup[];
   service: { summary: string; rows: ThecarapiPdfKv[]; entries: ThecarapiPdfGrid | null };
   documents: string[];
+  /** AUTO1 testa brauciena anketa (`TestDrive`), ja avots to dod. */
+  testDrive: Auto1TestDrive | null;
+  /** Video saites (AUTO1 motora video) - nav bildes; adminā kā saites. */
+  videos: string[];
   other: ThecarapiPdfKv[];
   /** Bildes saite -> paraksta kategorija (Bojājums: ..., Serviss, Dokuments). Tikai galerijai, PDF tekstā saites nav. */
   photoCategories: Record<string, string>;
@@ -484,6 +493,8 @@ type Ctx = {
   detail: Record<string, unknown> | null;
   /** Openlane: bojājuma vieta ir numurs (`DamageLocation`, `areaName`, bilžu `locationId`) - `openlane-damage-locations`. */
   openlane: boolean;
+  /** Klienta PDF: tehnisko datu vērtības latviski; admins (`original: true`) redz avota tekstu. */
+  translateSpecs: boolean;
 };
 
 function mark(ctx: Ctx, prefix: string, status: ThecarapiPdfLeafStatus = "section"): void {
@@ -518,7 +529,7 @@ function relativeLeaves(value: unknown, skipImages = true): Leaf[] {
 type DamageDraft = ThecarapiPdfDamage & { baseType: string; rawPart: string; qty: number | null; extraTypes?: string[] };
 
 const DAMAGE_TECH_KEYS =
-  /^(id|uuid|index|sort|sortorder|position_index|quantitytype|imageid|damageid|areaid|partid|order|damagekindid|damagelocationid|damagelocationcategoryid|isforbrokencars|areacode|code)$/i;
+  /^(id|uuid|uuidlocal|uuid_local|localuuid|index|sort|sortorder|position_index|quantitytype|imageid|damageid|areaid|partid|order|damagekindid|damagelocationid|damagelocationcategoryid|isforbrokencars|areacode|code)$/i;
 
 /**
  * Openlane zonas ir tikai numuri («1», «13»). Zināmos numurus pārvērš vietā (Openlane vārdnīca,
@@ -559,6 +570,12 @@ function parseDamage(value: unknown, inheritedZone: string, openlane = false): D
     const key = meaningName(leaf.segs);
     const nk = normKey(key);
     const raw = Array.isArray(leaf.value) ? leaf.value.join(", ") : leaf.value;
+    // AUTO1 «quick highlight» vietturi: bojājums atzīmēts bildē bez apraksta - nekad nerāda atslēgu.
+    const quick = typeof raw === "string" ? auto1QuickHighlightKind(raw) : null;
+    if (quick) {
+      if (quick === "part" && !d.baseType) d.baseType = AUTO1_QUICK_HIGHLIGHT_PART_LV;
+      continue;
+    }
     // Openlane `types: [{ code, name: "Chip" }, { code, name: "Dent" }]` - viena zona, vairāki bojājuma veidi.
     if (nk === "name" && stringSegs(leaf.segs).some((sg) => /^types$/i.test(sg)) && typeof raw === "string" && raw.trim()) {
       const t = translateDamageType(raw.trim());
@@ -586,6 +603,21 @@ function parseDamage(value: unknown, inheritedZone: string, openlane = false): D
     }
     if (isStateKey(key) || DAMAGE_TECH_KEYS.test(nk)) continue;
     const str = typeof raw === "string" ? raw.trim() : raw;
+    // AUTO1 damages-v3: `part.name` / `type.name` ir tās pašas detaļas / veida atslēga bez `global.` (01.12: «Nosaukums: Front bumper»).
+    if (nk === "name" && typeof str === "string" && str) {
+      const parent = (stringSegs(leaf.segs).slice(-2, -1)[0] ?? "").toLowerCase();
+      if (/part/.test(parent)) {
+        if (!d.part) {
+          d.part = translatePart(str);
+          d.rawPart = str;
+        }
+        continue;
+      }
+      if (/type|kind/.test(parent)) {
+        d.baseType = d.baseType || translateDamageType(str);
+        continue;
+      }
+    }
     if (/^(area|zone|region|section|areaname|damagelocation)$/.test(nk)) {
       const loc = openlane ? openlaneDamageLocation(str) : null;
       if (loc) {
@@ -694,9 +726,22 @@ function extractDamages(ctx: Ctx, root: unknown): { rows: ThecarapiPdfDamage[]; 
         rows.push(item);
       }
       if (Array.isArray(node.value)) {
+        // AUTO1 «quick highlight»: katra atzīme ir bilde bez apraksta - skaits = dažādās atzīmētās bildes (6 atzīmes, 5 bildes).
+        const quickUrls = new Set<string>();
+        let quickItems = 0;
         for (const raw of node.value) {
           const item = parseDamage(raw, "", ctx.openlane);
           for (const url of collectUrls(raw)) partByUrl.set(url, item?.part || "");
+          if (item && !item.part && item.baseType === AUTO1_QUICK_HIGHLIGHT_PART_LV) {
+            quickItems += 1;
+            for (const url of collectUrls(raw)) quickUrls.add(url);
+          }
+        }
+        const quickRow = rows.find((row) => !row.part && row.baseType === AUTO1_QUICK_HIGHLIGHT_PART_LV && !row.quantity && row.qty == null);
+        const n = quickUrls.size || quickItems;
+        if (quickRow && n > 1) {
+          quickRow.qty = n;
+          quickRow.quantity = String(n);
         }
       }
     } else {
@@ -822,15 +867,18 @@ const GRID_LABELS: Record<string, string> = {
   brand: "Ražotājs",
   manufacturer: "Ražotājs",
   tirebrand: "Ražotājs",
+  dotnumber: "DOT",
+  condition: "Stāvoklis",
 };
 
-const GRID_ORDER = ["type", "tiretype", "tirecondition", "profiledepth", "treaddepth", "dot", "rimtype", "rim", "tiresize", "size", "brand", "tirebrand", "padthickness", "padcondition", "disccondition", "discthickness"];
+const GRID_ORDER = ["type", "tiretype", "tirecondition", "profiledepth", "treaddepth", "dot", "dotnumber", "rimtype", "rim", "tiresize", "size", "brand", "tirebrand", "padthickness", "padcondition", "disccondition", "discthickness"];
 
-const POSITION_KEYS = /^(position|wheel|wheelposition|location|axle|side|tireposition)$/i;
+// 01.12: AUTO1 `area: global.wheels.area.front-left` ir riteņa pozīcija (kolonna «Area» / «Front left» palika angliski).
+const POSITION_KEYS = /^(position|wheel|wheelposition|location|axle|side|tireposition|area)$/i;
 
 function gridCell(key: string, value: unknown): string {
   const nk = normKey(key);
-  if (nk === "dot") return dotText(value);
+  if (nk === "dot" || nk === "dotnumber") return dotText(value);
   if ((nk === "profiledepth" || nk === "treaddepth") && toNumber(value) != null) return `${numberText(toNumber(value)!)} mm`;
   return formatValue(key, value);
 }
@@ -860,7 +908,9 @@ function buildGrid(items: readonly unknown[], firstColumn: string): { grid: Thec
   const columns = [firstColumn, ...keys.map((k) => GRID_LABELS[normKey(k)] ?? keyLabel(k))];
   if (hasStates) columns.push("Novērtējums");
   const rows = recs.map((rec, i) => {
-    const cells = [posKey ? translatePosition(String(rec[posKey] ?? "")) : `${i + 1}.`];
+    const posRaw = posKey ? String(rec[posKey] ?? "") : "";
+    const pos = isI18nKey(posRaw) ? (posRaw.split(".").pop() ?? "") : posRaw;
+    const cells = [posKey ? translatePosition(pos) || `${i + 1}.` : `${i + 1}.`];
     for (const k of keys) cells.push(gridCell(k, rec[k]));
     if (hasStates) {
       const bad = Object.entries(rec)
@@ -900,11 +950,13 @@ function extractWheels(ctx: Ctx, root: unknown): ThecarapiPdfWheelSet[] {
       if (!rec) return;
       const detailsEntry = Object.entries(rec).find(([, v]) => Array.isArray(v) && v.some((x) => asRecord(x)));
       const details = (detailsEntry?.[1] as unknown[] | undefined) ?? [];
-      const main = Object.entries(rec).find(([k]) => /^(ismainset|ismain|main|primary|isprimary)$/.test(normKey(k)));
+      const main = Object.entries(rec).find(([k]) => /^(ismainset|ismain|main|primary|isprimary|isprimaryset)$/.test(normKey(k)));
       const isMain = main ? main[1] === true : i === 0;
       const bits: string[] = [];
       for (const [k, v] of Object.entries(rec)) {
         if (k === detailsEntry?.[0] || k === main?.[0] || isEmptyValue(v) || isStateKey(k) || EXCLUDED_KEYS.has(normKey(k))) continue;
+        // Riteņu skaits jau ir virsrakstā («4 riteņi»).
+        if (/^(wheelcount|tirecount)$/.test(normKey(k)) && details.length) continue;
         if (typeof v === "object") continue;
         const text = formatValue(k, v);
         if (text) bits.push(`${keyLabel(k)}: ${text}`);
@@ -1230,11 +1282,33 @@ function meaningRows(ctx: Ctx, meanings: readonly Meaning[], fmt: (m: Meaning, l
   return out;
 }
 
-function basicFormat(m: Meaning, leaf: Leaf): string {
+/** Pamatdatu etiķete -> tehnisko datu veids, ko tulko `translateVehicleSpecValue` (03.12, «Tulkot visu klientam»). */
+const BASIC_SPEC_KIND: Record<string, VehicleSpecKind> = {
+  Virsbūve: "body",
+  Ātrumkārba: "transmission",
+  Krāsa: "color",
+  Piedziņa: "drive",
+  "Piedziņas sistēma": "drive",
+};
+
+function basicFormat(m: Meaning, leaf: Leaf, translate = true): string {
   const name = meaningName(leaf.segs);
   if (m.kind === "day" && typeof leaf.value === "string") return thecarapiPdfDate(leaf.value, false);
   if (m.kind === "country" && typeof leaf.value === "string") return countryName(leaf.value);
   if (m.kind === "plain") return Array.isArray(leaf.value) ? leaf.value.join(", ") : String(leaf.value ?? "").trim();
+  if (translate && m.label === "Degviela") {
+    const rawFuel = Array.isArray(leaf.value) ? leaf.value.join("/") : String(leaf.value ?? "").trim();
+    const f = translateFuelValue(rawFuel, "lv");
+    if (f) return f.charAt(0).toLocaleUpperCase("lv") + f.slice(1);
+  }
+  const specKind = BASIC_SPEC_KIND[m.label];
+  if (translate && specKind) {
+    const text = formatValue(name, leaf.value);
+    return text
+      .split(", ")
+      .map((part) => translateVehicleSpecValue(specKind, part, "lv"))
+      .join(", ");
+  }
   return formatValue(name, leaf.value);
 }
 
@@ -1255,7 +1329,7 @@ function extractBasics(ctx: Ctx, title: string): ThecarapiPdfKv[] {
     if (carName.toLowerCase().includes(v.toLowerCase())) ctx.status.set(leaf.path, "section");
   }
   if (carName) out.push({ label: "Marka, modelis", value: carName });
-  out.push(...meaningRows(ctx, BASIC_MEANINGS.slice(0, 7), basicFormat));
+  out.push(...meaningRows(ctx, BASIC_MEANINGS.slice(0, 7), (m, l) => basicFormat(m, l, ctx.translateSpecs)));
   // Dzinējs: tilpums + jauda vienā rindā; CO2 atsevišķi.
   const ccm = leavesNamed(ctx, ["ccm", "engineSize", "displacement", "cubicCapacity", "engine_size"]);
   const kw = leavesNamed(ctx, ["kw", "powerKw", "power_kw"]);
@@ -1278,7 +1352,7 @@ function extractBasics(ctx: Ctx, title: string): ThecarapiPdfKv[] {
   const co2Values = [...new Set(co2.map((l) => toNumber(l.value)).filter((n): n is number => n != null))];
   if (co2Values.length) out.push({ label: "CO₂", value: co2Values.map((n) => `${n} g/km`).join(" / ") });
   for (const leaf of co2) if (toNumber(leaf.value) != null) ctx.status.set(leaf.path, "section");
-  out.push(...meaningRows(ctx, BASIC_MEANINGS.slice(7), basicFormat));
+  out.push(...meaningRows(ctx, BASIC_MEANINGS.slice(7), (m, l) => basicFormat(m, l, ctx.translateSpecs)));
   return out;
 }
 
@@ -1499,7 +1573,34 @@ export function thecarapiPdfSourceObject(record: Pick<ThecarapiAdminRecord, "raw
   return thecarapiRawFromFields(record.fields ?? []);
 }
 
-export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiPdfModel {
+/** AUTO1 `TestDrive` koks -> lasāma anketa; lapas lauki (id, parentId, translationKey) vairs nenonāk «Citi dati». */
+function extractTestDrive(ctx: Ctx, root: unknown): Auto1TestDrive | null {
+  let found: Auto1TestDrive | null = null;
+  for (const node of findNodes(root, (key, value) => /^test_?drive$/i.test(key) && Array.isArray(value))) {
+    const td = parseAuto1TestDrive(node.value);
+    if (!td) continue;
+    found = found ?? td;
+    mark(ctx, node.path);
+  }
+  return found;
+}
+
+/** Video saites (`VideoUrls`, `vehicle_details.videos[].url`), unikālas. */
+function extractVideos(ctx: Ctx, root: unknown): string[] {
+  const out: string[] = [];
+  for (const leaf of ctx.leaves) {
+    const values = Array.isArray(leaf.value) ? leaf.value : [leaf.value];
+    for (const v of values) {
+      if (typeof v !== "string" || !/^https?:\/\//i.test(v.trim()) || !isThecarapiVideoUrl(v)) continue;
+      const url = v.trim();
+      if (!out.includes(url)) out.push(url);
+    }
+  }
+  void root;
+  return out.slice(0, 10);
+}
+
+export function buildThecarapiPdfModel(record: ThecarapiAdminRecord, opts?: { original?: boolean }): ThecarapiPdfModel {
   const root = thecarapiPdfSourceObject(record);
   const leaves: Leaf[] = [];
   flatten(root, [], leaves, 0);
@@ -1510,6 +1611,7 @@ export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiP
     currency: typeof root.currency === "string" ? root.currency : "EUR",
     history: asRecord(record.rawHistory),
     detail: asRecord(record.rawDetail),
+    translateSpecs: !opts?.original,
     openlane: [record.site, record.venue, root.site_name, root.site, root.platform].some((v) => typeof v === "string" && /openlane/i.test(v)),
   };
   for (const leaf of leaves) if (isExcludedLeaf(leaf)) ctx.status.set(leaf.path, "excluded");
@@ -1546,9 +1648,11 @@ export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiP
   const prices = extractPrices(ctx, root);
   const mileage = extractMileage(ctx, headerDay, service);
   const dates = extractDates(ctx);
+  const testDrive = extractTestDrive(ctx, root);
+  const videos = extractVideos(ctx, root);
   const other = extractOther(ctx);
 
-  return {
+  return applyThecarapiPdfHide(record.pdfHide, {
     header: header || "Izsole",
     basics,
     prices,
@@ -1562,9 +1666,64 @@ export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiP
     equipment,
     service: { summary: service.summary, rows: service.rows, entries: service.entries },
     documents: documents.names,
+    testDrive,
+    videos,
     other,
     photoCategories: photoCategories(root, damages.partByUrl, documents.urlNames, ctx.openlane),
     coverage: leaves.map((leaf) => ({ path: leaf.path, status: ctx.status.get(leaf.path) ?? "other" })),
+  });
+}
+
+/** Modeļa sadaļas, ko operators var izslēgt klienta PDF (02.12, `pdfTcaSectionKey`). */
+export const THECARAPI_PDF_SECTIONS = [
+  "basics",
+  "prices",
+  "mileage",
+  "dates",
+  "damages",
+  "paint",
+  "brakes",
+  "wheels",
+  "service",
+  "documents",
+  "equipment",
+  "testDrive",
+  "other",
+] as const;
+
+/** Operatora izslēgtās sadaļas / rindas (tikai klienta PDF; admin skats rāda visu). */
+function applyThecarapiPdfHide(hide: ThecarapiPdfHide | undefined, m: ThecarapiPdfModel): ThecarapiPdfModel {
+  const vals = hide?.values ?? {};
+  if (!hide || (hide.sections.length === 0 && hide.rows.length === 0 && Object.keys(vals).length === 0)) return m;
+  const sec = new Set(hide.sections);
+  const rows = new Set(hide.rows);
+  const kv = <T extends ThecarapiPdfKv>(section: string, list: T[]): T[] =>
+    sec.has(section)
+      ? []
+      : list
+          .filter((r) => !rows.has(`${section}|${r.label}`))
+          .map((r) => {
+            const v = vals[`${section}|${r.label}`];
+            return typeof v === "string" ? { ...r, value: v } : r;
+          });
+  return {
+    ...m,
+    basics: kv("basics", m.basics),
+    prices: kv("prices", m.prices),
+    mileage: kv("mileage", m.mileage),
+    dates: kv("dates", m.dates),
+    paint: kv("paint", m.paint),
+    other: kv("other", m.other),
+    damages: sec.has("damages") ? [] : m.damages,
+    damagesTotal: sec.has("damages") ? null : m.damagesTotal,
+    brakes: sec.has("brakes") ? null : m.brakes,
+    wheels: sec.has("wheels") ? [] : m.wheels,
+    equipment: sec.has("equipment") ? [] : m.equipment,
+    service: sec.has("service")
+      ? { summary: "", rows: [], entries: null }
+      : { ...m.service, rows: kv("service", m.service.rows) },
+    documents: sec.has("documents") ? [] : m.documents,
+    testDrive: sec.has("testDrive") ? null : m.testDrive,
   };
 }
 
