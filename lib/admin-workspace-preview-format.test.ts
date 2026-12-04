@@ -7,7 +7,7 @@ import {
 } from "@/lib/admin-workspace-preview-format";
 
 /** Izdomāts 17-zīmju VIN (ne reāls auto). */
-const VIN_FAKE = "1M8GDM9AXKP042788";
+const VIN_FAKE = "1M8TEST0000000001";
 
 describe("stripListingFluff", () => {
   it("removes known ss.com promo lines and keeps substance", () => {
