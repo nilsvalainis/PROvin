@@ -22,7 +22,7 @@ vi.mock("@/lib/traficom-fi-auto-store", () => ({ readTraficomFiAutoStatus: async
 
 import { GET } from "@/app/api/admin/vin-scan/traficom/route";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA00000000000001";
 
 beforeEach(() => {
   state.actor = null;

@@ -29,7 +29,7 @@ const validBody = {
   email: "tests@example.com",
   phone: "37120000000",
   listingUrl: "https://www.ss.com/lv/transport/cars/bmw/12345678.html",
-  vin: "WBA5R1C0XLFH42873",
+  vin: "WBA00000000000001",
   heardAbout: "instagram",
 };
 

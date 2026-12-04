@@ -28,7 +28,7 @@ vi.mock("@/lib/ltab-auto-store", () => ({ readLtabAutoStatus: async () => null }
 
 import { GET } from "@/app/api/admin/vin-scan/smartid/route";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA00000000000001";
 
 beforeEach(() => {
   state.actor = null;
