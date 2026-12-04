@@ -1,5 +1,6 @@
 import "server-only";
 
+import { parseEnvBooleanOptInNoOn } from "@/lib/env-boolean";
 import { readIrissListingsLatestView } from "@/lib/iriss-listings-aggregate-store";
 import { fetchIrissRelayHealth, listingPlatformFromRelay, readIrissRelayConfig, relayPlatformFor, type IrissRelayHealth } from "@/lib/iriss-listings-relay";
 import {
@@ -88,8 +89,8 @@ export async function getIrissPlatformHealthReport(): Promise<IrissPlatformHealt
   const checkedAt = new Date().toISOString();
   const cfg = readIrissRelayConfig();
   const [latest, relay] = await Promise.all([readIrissListingsLatestView(), cfg ? fetchIrissRelayHealth(cfg) : Promise.resolve(null)]);
-  const autobidViaRelay = /^(1|true|yes)$/i.test(process.env.IRISS_LISTINGS_AUTOBID_VIA_RELAY ?? "");
-  const ecarstradeViaRelay = /^(1|true|yes)$/i.test(process.env.IRISS_LISTINGS_ECARSTRADE_VIA_RELAY ?? "");
+  const autobidViaRelay = parseEnvBooleanOptInNoOn(process.env.IRISS_LISTINGS_AUTOBID_VIA_RELAY);
+  const ecarstradeViaRelay = parseEnvBooleanOptInNoOn(process.env.IRISS_LISTINGS_ECARSTRADE_VIA_RELAY);
   const loginPlatform = relay?.manualLogin ? listingPlatformFromRelay(relay.manualLogin.platform) : null;
   const loginOpen =
     relay?.reachable && relay.manualLogin && loginPlatform && isIrissAuctionListingPlatform(loginPlatform)

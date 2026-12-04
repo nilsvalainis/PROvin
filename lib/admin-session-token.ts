@@ -4,6 +4,8 @@
  * `base64url(JSON {typ:"admin",exp}).hex(HMAC-SHA256(secret, payload))`.
  */
 
+import { parseEnvBoolean } from "@/lib/env-boolean";
+
 export const ADMIN_SESSION_COOKIE_NAME = "provin_admin_session";
 export const ADMIN_SESSION_TOKEN_TYP = "admin";
 
@@ -26,9 +28,14 @@ export const ADMIN_GOOGLE_SESSION_VIA = "google";
 export const ADMIN_GOOGLE_ALLOWED_EMAIL = "info@provin.lv";
 export const ADMIN_GOOGLE_ALLOWED_HD = "provin.lv";
 
-/** Karogs: izslēgts pēc noklusējuma. Izslēdzot, visas Google sesijas uzreiz kļūst nederīgas. */
+/** Karogs: izslēgts pēc noklusējuma. Tikai `ADMIN_GOOGLE_LOGIN_ENABLED=1` (sk. `.env.example`). */
 export function isAdminGoogleLoginEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return (env.ADMIN_GOOGLE_LOGIN_ENABLED ?? "").trim() === "1";
+  return parseEnvBoolean(env.ADMIN_GOOGLE_LOGIN_ENABLED, {
+    defaultWhenEmpty: false,
+    trueValues: ["1"],
+    caseInsensitive: false,
+    defaultWhenUnknown: false,
+  });
 }
 
 export type AdminGoogleSessionPayload = AdminSessionPayload & {

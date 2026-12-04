@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isDemoOrdersEnabled } from "@/lib/admin-orders";
 import { filterAdminOrdersForDashboard } from "@/lib/admin-order-amount-filter";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { listManualOrders, type ManualOrderRecord } from "@/lib/admin-manual-orders";
@@ -37,12 +38,6 @@ type ProSource = {
 };
 
 let catalogCache: { at: number; records: AdminSearchRecord[] } | null = null;
-
-function demoOrdersEnabled(): boolean {
-  const v = (process.env.ADMIN_DEMO_ORDERS ?? "").trim().toLowerCase();
-  if (v === "0" || v === "false" || v === "no" || v === "off") return false;
-  return true;
-}
 
 function clip(value: string, max: number): string {
   const t = value.trim();
@@ -152,7 +147,7 @@ async function loadProOrders(): Promise<AdminSearchRecord[]> {
   const stripeRows = (index?.rows ?? []).filter(
     (row) => row.fulfillment !== "order_upsell" && row.fulfillment !== MANUAL_ORDER_PAYMENT_FULFILLMENT,
   );
-  const demo = demoOrdersEnabled() ? getDemoOrderRows() : [];
+  const demo = isDemoOrdersEnabled() ? getDemoOrderRows() : [];
   const merged: ProSource[] = [...demo, ...manual.map(manualSource), ...stripeRows];
   const visible = filterAdminOrdersForDashboard(merged, false);
   const drafts = await readOrderDraftSummaries(visible.map((row) => row.id)).catch(() => new Map());

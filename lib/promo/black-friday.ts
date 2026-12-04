@@ -11,6 +11,7 @@
  * Fails ir tīrs (bez `process.env` lasīšanas modulī), lai to var lietot gan serverī, gan klientā.
  */
 
+import { parseEnvBooleanOptInOn } from "@/lib/env-boolean";
 import type { TestPricingPlanId } from "@/lib/test-pricing-plans";
 
 export const BLACK_FRIDAY_PROMO_ID = "bf2026" as const;
@@ -79,8 +80,7 @@ export const BLACK_FRIDAY_END_EXCLUSIVE_MS = rigaLocalToUtcMs(BLACK_FRIDAY_END_R
 
 /** Vai env slēdzis ir ieslēgts. Noklusēti izslēgts. */
 export function isBlackFridaySwitchOn(raw: string | null | undefined): boolean {
-  const v = (raw ?? "").trim().toLowerCase();
-  return v === "1" || v === "true" || v === "yes" || v === "on";
+  return parseEnvBooleanOptInOn(raw);
 }
 
 /** Vai laiks ir akcijas intervālā (neatkarīgi no slēdža). */

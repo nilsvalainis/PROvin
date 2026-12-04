@@ -52,11 +52,11 @@ import {
   type CheckoutLineKind,
 } from "@/lib/stripe-session";
 
+import { parseEnvBooleanOptOut } from "@/lib/env-boolean";
+
 /** Noklusējums: ieslēgts (lokāli un produkcijā). Izslēgt: `ADMIN_DEMO_ORDERS=0` (vai `false` / `no` / `off`). */
 export function isDemoOrdersEnabled(): boolean {
-  const v = (process.env.ADMIN_DEMO_ORDERS ?? "").trim().toLowerCase();
-  if (v === "0" || v === "false" || v === "no" || v === "off") return false;
-  return true;
+  return parseEnvBooleanOptOut(process.env.ADMIN_DEMO_ORDERS);
 }
 
 export type AdminOrderRow = {

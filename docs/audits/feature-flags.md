@@ -1,6 +1,8 @@
-# Feature flags un env slēdžu audits (1. solis)
+# Feature flags un env slēdžu audits
 
-Datums: 2025-12-04. Apjoms: tikai dokumentācija un testa reģistrs; produkta uzvedība nemainīta.
+Datums: 2025-12-04. **1. solis:** dokumentācija un reģistrs. **2. solis:** `lib/env-boolean.ts` un droša migrācija bez uzvedības maiņas (izņemot komentārus / `.env.example`).
+
+Atvērtie parādi: `FEATURE_FLAGS_OPEN_DEBT_COUNT = 11` (atbilst `it.todo` skaitam `lib/feature-flags-audit.test.ts`).
 
 ## Mērķis
 
@@ -14,17 +16,16 @@ Sistemātiski uzskaitīt funkciju slēdžus, env vārtotos ceļus, hardcoded kar
 
 ## Parsēšanas shēmas (fragmentācija)
 
-| Shēma | Piemērs | Kur lietots |
+| Shēma | Palīgfunkcija | Kur lietots (pēc 2. solis) |
 | --- | --- | --- |
-| `1` / `true` / `yes` / `on` (case-insensitive) | `envOn()` | `lib/feature-flags-v2.ts`, daļa promo/AI |
-| Regex `^(1\|true\|yes\|on)$` | CSDD auto | `lib/csdd-paid-auto-logic.ts` |
-| Tikai `=== "1"` | Google admin login | `lib/admin-session-token.ts` |
-| Tikai `=== "true"` | TheCarApi | `lib/vin-scan/thecarapi-flags.ts` |
-| Tikai `=== "1"` (izslēgšanai) | Review ask cron | `lib/review-ask-cron.ts` |
-| Opt-out: tukšs = **ieslēgts**, `false/0/off/no` = izslēgts | Marketplace loads | `lib/marketplace/cost-caps.ts` |
-| Opt-out ar noklusējuma stringu `1` | VIN OCR | `lib/iriss-listings-vin-ocr.ts` |
-| `envFlag(name, defaultBoolean)` | Daily backup | `lib/admin-drafts-daily-backup.ts` |
-| Hardcoded `false` / `true` | PROVIN SELECT, radars | `lib/provin-select-flags.ts`, `lib/marketplace/radar-pause.ts` |
+| Opt-in `1/true/yes/on` | `parseEnvBooleanOptInOn` | promo, CSDD enabled, admin AI demo, legacy standalone audits |
+| Opt-in `1/true/yes` (bez `on`) | `parseEnvBooleanOptInNoOn` | feature-flags v2, ecsdd/ltab/traficom, fixtures, captcha force proxy, relay |
+| Opt-out tukšs = ieslēgts | `parseEnvBooleanOptOut` | marketplace, CSDD B2B, demo orders, listings raw/OCR, M1 fallback |
+| Strikti `true` (case-sensitive) | `parseEnvBoolean` | TheCarApi karogi |
+| Strikti `1` (case-sensitive) | `parseEnvBoolean` | Google admin login, avotu salīdzinājums |
+| Tri-state + default | `parseEnvBooleanWithDefault` | ikdienas draft backup `envFlag` |
+| Nav migrēts | tiešā salīdzināšana | `TECH_RISK_V2`, `ALLOW_COST_BANDS` (bez trim), review ask, waybill auto, dealer hint |
+| Hardcoded | - | PROVIN SELECT, radars, miris UI |
 
 ## Slēdžu reģistrs
 
@@ -126,12 +127,12 @@ Sistemātiski uzskaitīt funkciju slēdžus, env vārtotos ceļus, hardcoded kar
 
 | ID | Risks | Apraksts | Ieteikums | Lēmums |
 | --- | --- | --- | --- | --- |
-| **FF-001** | Vidējs (izmaksas) | `MARKETPLACE_LOADS_ENABLED` un `MARKETPLACE_AUTO_ENABLED`: tukšs env = **ieslēgts**; Apify iespējams bez apzināta `APIFY_TOKEN` tikai skip, bet ar tokenu cron `/api/cron/iriss-marketplace-auto` var palaist auto. | Produkcijā dokumentēt obligātu `MARKETPLACE_AUTO_ENABLED=false`, ja auto nav vajadzīgs; apsvērt safe-by-default nākamajā solī. | **lēmums Claude/Nils** |
-| **FF-002** | Zems (dokumentācija) | `lib/marketplace/cost-caps.ts` komentārs saka, ka automātiskā ielāde „vienmēr izslēgta kodā”, bet `marketplaceAutoEnabled()` un testi apstiprina pretējo (tukšs = on). | Labot komentāru vai implementāciju, lai atbilst Nila 29.10/30.10 lēmumam. | **lēmums Claude/Nils** |
+| **FF-001** | Vidējs (izmaksas) | `MARKETPLACE_LOADS_ENABLED` un `MARKETPLACE_AUTO_ENABLED`: tukšs env = **ieslēgts** (Nils 30.10.2026). | Dokumentēts `.env.example` un šeit kā apzināts; uzvedība nemainīta. Ja vajag auto izslēgt, `MARKETPLACE_AUTO_ENABLED=false`. | **Apzināts (2025-12-04)** |
+| **FF-002** | Zems (dokumentācija) | Bijušais komentārs apgalvoja, ka auto „vienmēr izslēgts kodā”. | Komentārs labots `lib/marketplace/cost-caps.ts`; loģika nemainīta. | **Aizvērts (2. solis)** |
 | **FF-003** | Vidējs (konsekvence) | `MARKETPLACE_RADAR_LOADS_ENABLED` ir hardcoded `false`, kamēr pasūtījumu ielādei izmanto env. Admin UI rāda atšķirīgu uzvedību radaram vs pasūtījumam. | Vienot vai nu env slēdzis, vai skaidri dokumentēt, ka radars apzināti miris. | **lēmums Claude/Nils** |
-| **FF-004** | Vidējs (drift) | `.env.example` min `NEXT_PUBLIC_PROVIN_SELECT_PUBLIC`, bet `isProvinSelectPublic()` vienmēr atgriež `false` (`lib/provin-select-flags.ts`). | Noņemt env no piemēra vai atjaunot lasīšanu; līdz tam FF reģistrā. | **lēmums Claude/Nils** |
-| **FF-005** | Vidējs (operācijas) | TheCarApi karogi pieņem tikai `true`, ne `1`/`yes` (atšķiras no CSDD un promo). | Vienot parsēšanu vai skaidri rakstīt `.env.example` tikai `=true`. | 2. solis: `lib/env-boolean.ts` |
-| **FF-006** | Zems | `ADMIN_GOOGLE_LOGIN_ENABLED` tikai `=== "1"`. | Paplašināt uz `true/yes` vai dokumentēt strikti. | 2. solis |
+| **FF-004** | Vidējs (drift) | `.env.example` minēja `NEXT_PUBLIC_PROVIN_SELECT_PUBLIC`, bet kods to nelasa. | `.env.example` skaidro, ka SELECT slēgts kodā; env noņemts no piemēra. | **Aizvērts (2. solis)** |
+| **FF-005** | Vidējs (operācijas) | TheCarApi karogi pieņem tikai `true`, ne `1`/`yes`. | Migrēts uz `parseEnvBoolean` (strikti); `.env.example` precizēts. Paplašināšana uz `1` = **lēmums Claude/Nils**. | **Daļēji (dok. + refaktor)** |
+| **FF-006** | Zems | `ADMIN_GOOGLE_LOGIN_ENABLED` tikai `1`. | Migrēts ar to pašu striktumu; `.env.example` komentārs. `true`/`yes` atbalsts = **lēmums Claude/Nils**. | **Daļēji (dok. + refaktor)** |
 | **FF-007** | Vidējs | `TECH_RISK_V2` / `PROVIN_AUTO_SOURCES_COMPARISON` tikai `=== "1"`; `TECH_RISK_V2_ENABLED` fiksēts moduļa ielādē (bez hot toggle). | Runtime lasīšana vai build-time dokumentācija admin panelī. | **lēmums Claude/Nils** |
 | **FF-008** | Vidējs (bundle split) | `TRAINING_V2` un `NEXT_PUBLIC_TRAINING_V2` (un `LENGTH_RULES_V2` pāris) var šķirt serveri no UI. | Vienots avots vai deploy checklist abi env. | 2. solis |
 | **FF-009** | Vidējs (izmaksas/AI) | `AI_HISTORICAL_REPORTS` noklusējums **ieslēgts**; papildu konteksts katram ✨ izsaukumam. | Ja vajag taupīt, produkcijā `AI_HISTORICAL_REPORTS=0` un pārbaudīt testus. | **lēmums Claude/Nils** |
@@ -139,20 +140,20 @@ Sistemātiski uzskaitīt funkciju slēdžus, env vārtotos ceļus, hardcoded kar
 | **FF-011** | Zems | `NEXT_PUBLIC_DEALER_COVERAGE_HINT` tikai `=== "1"` (ne `true`). | Vienot ar `legacy-standalone` parsēšanu. | 2. solis |
 | **FF-012** | Zems (krātuve) | `IRISS_LISTINGS_STORE_RAW` tukšs = ieslēgts; var piepildīt Blob. | Preview/produkcijā `=0`, ja nav vajadzīgs debug. | **lēmums Claude/Nils** |
 | **FF-013** | Vidējs (izmaksas/CPU) | `IRISS_LISTINGS_VIN_OCR` noklusējums ieslēgts (`?? "1"`). | Dokumentēt izslēgšanu ar `0` periodos bez OCR. | **lēmums Claude/Nils** |
-| **FF-014** | Vidējs (tehniskā parāda) | Nav kopīgas `parseEnvBoolean()` utilītas; vismaz 6 dažādas shēmas. | Centralizēt ar vienotu tabulu un Vitest matricu. | 2. solis (tests `lib/feature-flags-audit.test.ts`) |
+| **FF-014** | Vidējs (tehniskā parāda) | Bija fragmentēta parsēšana. | `lib/env-boolean.ts` + `lib/env-boolean.test.ts`; migrēti drošie slēdži. Atlikušie striktie bez trim - vēl lokāli. | **Aizvērts (2. solis)** |
 | **FF-015** | Zems (miris kods) | `AI_EXTRACT_DISABLED`, `PROVIN_KB_EUR_ACTIVE`, vairāki `SHOW_*` UI karogi - vienmēr viena vērtība. | Dzēst ceļu, ja nav atgriešanās plāna, vai pārvietot uz env. | **lēmums Claude/Nils** |
 | **FF-016** | Zems | `REVIEW_ASK_AUTO_DISABLED` un `IRISS_WAYBILL_AUTO` tikai `=== "1"` (asimetriski pret ieslēgšanu). | Vienot ar `REVIEW_ASK_AUTO_ENABLED` shēmu nākotnē. | 2. solis |
-| **FF-017** | Zems (testi) | Daļai opt-out slēdžu (marketplace) ir abi zari testos; TheCarApi / Google login / review ask - tikai daļēji. | Paplašināt `feature-flags-audit.test.ts` implementāciju pēc FF-014. | 2. solis |
-| **FF-018** | Zems | `CSDD_PAID_AUTO_B2B_ENABLED` ir opt-out (tukšs = on), bet galvenais slēdzis ir opt-in - labs avārijas modelis, bet jāmāk lasīt operātoram. | Īsa RUNBOOK rinda admin dokumentācijā. | Dokumentācija |
+| **FF-017** | Zems (testi) | Nepilns testu pārklājums. | `env-boolean.test.ts` matrica + `feature-flags-audit.test.ts` FF-005/006; paplašinājums = **lēmums Claude/Nils**. | **Daļēji** |
+| **FF-018** | Zems | `CSDD_PAID_AUTO_B2B_ENABLED` opt-out pret opt-in galvenajam slēdzim. | RUNBOOK adminā = **lēmums Claude/Nils**. | **Atvērts** |
 
-## Nākamais solis (2.)
+## Nākamais solis (3.)
 
-1. `lib/env-boolean.ts` + migrācija kritiskajiem slēdžiem (sākt ar maksas API).
-2. Implementēt `it()` no `lib/feature-flags-audit.test.ts` (šobrīd `it.todo`).
+1. Lēmumi: FF-003, FF-007, FF-008, FF-009, FF-010, FF-011, FF-012, FF-013, FF-015, FF-016, FF-018.
+2. Paplašināt `parseEnvBoolean` tikai kur apzināti nemaina uzvedību (vai mainīt ar Nila lēmumu).
 3. Produkcijas env checklist Vercel (bez vērtību drukāšanas repo).
 
 ## Saistītie faili
 
-- `lib/feature-flags-v2.ts`, `lib/feature-flags-audit.test.ts`
+- `lib/env-boolean.ts`, `lib/env-boolean.test.ts`, `lib/feature-flags-v2.ts`, `lib/feature-flags-audit.test.ts`
 - `.env.example`
 - `docs/tech-risk-v2.md`, `DEPLOY.md`

@@ -25,6 +25,7 @@ import {
 } from "@/lib/ecsdd-auto-store";
 import { isEcsddAutoActive, type EcsddAutoStatus, type EcsddRelaySession } from "@/lib/ecsdd-auto-types";
 import { extractBearerToken } from "@/lib/iriss-aivars-api-token";
+import { parseEnvBooleanOptInNoOn } from "@/lib/env-boolean";
 import { recordSourceOutcomes } from "@/lib/source-health-store";
 
 /**
@@ -41,7 +42,7 @@ export function readEcsddRelayConfig(env: Record<string, string | undefined> = p
   const baseUrl = (env.ECSDD_RELAY_URL ?? "").trim().replace(/\/+$/, "");
   const token = (env.ECSDD_RELAY_TOKEN ?? "").trim();
   if (!baseUrl.startsWith("https://") || token.length < 16) return null;
-  return { baseUrl, token, autoEnabled: /^(1|true|yes)$/i.test((env.ECSDD_AUTO_ENABLED ?? "").trim()) };
+  return { baseUrl, token, autoEnabled: parseEnvBooleanOptInNoOn(env.ECSDD_AUTO_ENABLED) };
 }
 
 /** Releja atzvans uz PROVIN: tas pats `ECSDD_RELAY_TOKEN` (abos virzienos). */

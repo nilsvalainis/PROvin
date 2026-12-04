@@ -7,6 +7,9 @@
  * Ja mnt.ee noraida standarta žetonu, viens mēģinājums ar M1 (CAPSOLVER_MNT_V3_M1=0 izslēdz).
  * CAPSOLVER_FORCE_PROXY=1 atjauno veco mnt.ee ceļu (V3 + HTTP caur Fixie).
  */
+
+import { parseEnvBooleanOptInNoOn, parseEnvBooleanOptOut } from "@/lib/env-boolean";
+
 export type RecaptchaV3Task = {
   kind: "recaptcha_v3";
   websiteURL: string;
@@ -455,7 +458,7 @@ export function vinStickyHttpProxyUrl(): string | undefined {
 
 /** `1` / `true` / `yes` - mnt.ee atkal sūta V3 un formu caur Fixie (vecais ceļš). */
 export function isCapsolverForceProxy(raw = process.env.CAPSOLVER_FORCE_PROXY): boolean {
-  return /^(1|true|yes)$/i.test((raw ?? "").trim());
+  return parseEnvBooleanOptInNoOn(raw);
 }
 
 /**
@@ -479,7 +482,7 @@ export function mntRecaptchaV3Proxy(): string | undefined {
  * mēģina CapSolver M1 (augstā score) žetonu. Noklusējums ieslēgts; `CAPSOLVER_MNT_V3_M1=0` izslēdz.
  */
 export function isMntRecaptchaM1FallbackEnabled(raw = process.env.CAPSOLVER_MNT_V3_M1): boolean {
-  return !/^(0|false|no|off)$/i.test((raw ?? "").trim());
+  return parseEnvBooleanOptOut(raw);
 }
 
 /** Piem. `mnt.ee: CapSolver: žetons neatnāca laikā`. */
