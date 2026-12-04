@@ -53,6 +53,7 @@ import { recordDealerCoverageForSession } from "@/lib/dealer-coverage-store";
 import { dealerJobPatchForDraftData } from "@/lib/dealer-manual-data";
 import { runDealerShadowGate } from "@/lib/dealer-shadow-gate-run";
 import { reviewDealerCommentsWithOpus } from "@/lib/dealer-comments-review";
+import { oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
 import {
   dealerCommentPlainCleanup,
   dropDealerCommentsDuplicatingOil,
@@ -249,6 +250,20 @@ async function generateDealerNotes(
     if (!cur) continue;
     const cleaned = dropDealerRecommendationSentences(cur);
     if (cleaned.trim()) texts = { ...texts, [field]: cleaned };
+  }
+  // Nils 26.11 / 04.12 (A1): piebilde par neatkarīgo servisu ir likums. Opus pārbaude un ieteikumu
+  // filtrs var izmest teikumus pēc ģenerēšanas, tāpēc gala tekstam to pārbauda vēlreiz (idempotenti).
+  if (texts.oilChangeIntervalNotes?.trim()) {
+    const oilLang = commentLang === "source" ? null : commentLang;
+    texts = {
+      ...texts,
+      oilChangeIntervalNotes: oilIntervalNotesWithRequiredNotes(
+        blocks.auto_records,
+        texts.oilChangeIntervalNotes,
+        oilLang,
+        { nowMs: Date.now() },
+      ),
+    };
   }
   const toHtml = (text: string | undefined): string =>
     text?.trim() ? highlightMajorAssembliesInRichHtml(aiExpertSourceCommentToRichHtml(dealerCommentPlainCleanup(text))) : "";
