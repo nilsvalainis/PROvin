@@ -149,7 +149,8 @@ describe("4. vārdnīca tikai pilnās etiķetēs - datu teikumi paliek AI gājie
   it.each(LANGS)("%s: nav jauktu teikumu", (lang) => {
     const nodes = textNodes(applyClientReportSweepTranslations(html, lang));
     expect(nodes).toContain("Durvis nav atveramas");
-    expect(nodes).toContain("Dati nav pieejami");
+    // 04.12: «Dati nav pieejami» ir pilna statiska frāze (avotu birka) - tulkota bez AI, nevis jaukta.
+    expect(nodes).not.toContain("Dati nav pieejami");
     expect(nodes).toContain("Ieraksts atspoguļo stāvokli");
     expect(nodes).toContain("Pelēka, metālika");
     expect(nodes).not.toContain("Durvis");

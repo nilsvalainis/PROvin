@@ -288,7 +288,8 @@ describe("„Periods bez ierakstiem” (ne „robs”), pilni vārdi", () => {
       "lv",
     );
     expect(summary).toContain("Garākais pārtraukums");
-    expect(summary).toContain("15 mēneši, 51 933 km");
+    // 04.12 (Nils): kartītē viena īsa rinda (nelūzt).
+    expect(summary).toContain("1 g. 3 mēn. · 51 933 km");
   });
 });
 

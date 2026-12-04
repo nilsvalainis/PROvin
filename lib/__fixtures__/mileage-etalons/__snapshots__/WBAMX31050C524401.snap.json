@@ -8,10 +8,9 @@
   "CITI AVOTI": 1
  },
  "rindasSavaktas": 38,
- "rindasTabula": 31,
+ "rindasTabula": 30,
  "tabula": [
-  "01.02.2011 | 1 | Vācija | CarVertical | mēnesis",
-  "07.02.2011 | 1 | Vācija | OFICIĀLĀ DĪLERA DATI",
+  "07.02.2011 | 1 | Vācija | CarVertical + OFICIĀLĀ DĪLERA DATI",
   "01.10.2011 | 30495 | Vācija | CarVertical | mēnesis",
   "11.10.2011 | 30695 | Vācija | OFICIĀLĀ DĪLERA DATI",
   "01.02.2012 | 43784 | Vācija | CarVertical | mēnesis",

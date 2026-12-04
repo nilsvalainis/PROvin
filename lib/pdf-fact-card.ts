@@ -70,9 +70,13 @@ export function polishPdfFactCardRows(rows: readonly { k: string; v: string }[])
     if (!k || !v || isPdfEmptyPlaceholder(v)) continue;
     // 26.11 (Mercedes SE→DK→LV): car.info «Pēdējais zināmais reģistrācijas numurs» un «Īpašais statuss» ir gan statusā,
     // gan automātiskajās piezīmēs - kartītē tikai vienreiz.
-    const dupKey = `${factKeyNorm(k)}|${v.replace(/\s+/g, " ").toLocaleLowerCase("lv")}`;
+    const vNorm = v.replace(/\s+/g, " ").replace(/[.]+$/, "").toLocaleLowerCase("lv");
+    const dupKey = `${factKeyNorm(k)}|${vNorm}`;
     if (seen.has(dupKey)) continue;
+    // 04.12 (Traficom): tas pats fakts «Ierobežojumi» un vēlreiz «Piezīmes» - piezīmēs otrreiz nerāda.
+    if (factKeyNorm(k) === "piezīmes" && seen.has(`*|${vNorm}`)) continue;
     seen.add(dupKey);
+    seen.add(`*|${vNorm}`);
     out.push({ k, v });
   }
   return out;
@@ -112,8 +116,34 @@ function kvTableHtml(rows: readonly PdfKvRow[]): string {
   return `<table class="pdf-v1-kv"><tbody>${body}</tbody></table>`;
 }
 
+/**
+ * 04.12 (Nils): viena tīrīšana visām etiķešu tabulām - bez tukšām vērtībām («-», «—», «null»), etiķete ar lielo
+ * burtu (piegādātāju lauki «pirmā reģistrācija» -> «Pirmā reģistrācija»), tā pati rinda divreiz netiek rādīta.
+ */
+export function cleanPdfKvRows<T extends PdfKvRow>(rows: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const r of rows) {
+    const v = (r.v ?? "").replace(/\s+/g, " ").trim();
+    if (!r.vHtml && (!v || /^(-|—|–|null|undefined|n\/a)$/i.test(v))) continue;
+    const k = (r.k ?? "").replace(/\s+/g, " ").trim();
+    // Domēni / zīmoli (lkf.ee, e.csdd) paliek kā rakstīti.
+    const label = k && !/^[a-z0-9-]+\.[a-z]{2,}\b/.test(k) ? k.charAt(0).toLocaleUpperCase("lv") + k.slice(1) : k;
+    const key = `${label.toLowerCase()}\u0000${r.vHtml ?? v}`;
+    if (seen.has(key)) continue;
+    // «Kopējā jauda» un «Iekšdedzes motora jauda» ar vienu vērtību (nav hibrīds) - viens fakts, viena rinda.
+    const powerKey = /\bkW\b/.test(v) ? `kw\u0000${v.toLowerCase()}` : "";
+    if (powerKey && seen.has(powerKey)) continue;
+    if (powerKey) seen.add(powerKey);
+    seen.add(key);
+    out.push({ ...r, k: label });
+  }
+  return out;
+}
+
 /** Divas kolonnas visiem faktiem (koncepts D). */
-export function buildPdfKvPairHtml(rows: readonly PdfKvRow[]): string {
+export function buildPdfKvPairHtml(rawRows: readonly PdfKvRow[]): string {
+  const rows = cleanPdfKvRows(rawRows);
   if (rows.length === 0) return "";
   if (rows.length === 1) return kvTableHtml(rows);
   const { left, right } = splitPdfKvPairRows(rows);

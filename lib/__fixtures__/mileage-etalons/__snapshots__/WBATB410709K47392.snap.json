@@ -6,12 +6,10 @@
   "CarVertical": 15
  },
  "rindasSavaktas": 52,
- "rindasTabula": 43,
+ "rindasTabula": 41,
  "tabula": [
-  "01.02.2022 | 1 | Vācija | CarVertical | mēnesis",
-  "07.02.2022 | 1 | Vācija | OFICIĀLĀ DĪLERA DATI",
-  "01.05.2022 | 24 | Spānija | CarVertical | mēnesis",
-  "03.05.2022 | 24 | Spānija | OFICIĀLĀ DĪLERA DATI",
+  "07.02.2022 | 1 | Vācija | CarVertical + OFICIĀLĀ DĪLERA DATI",
+  "03.05.2022 | 24 | Spānija | CarVertical + OFICIĀLĀ DĪLERA DATI",
   "24.06.2022 | 1438 | Spānija | OFICIĀLĀ DĪLERA DATI",
   "01.11.2022 | 1413 | Spānija | CarVertical | mēnesis",
   "01.01.2023 | 4400 | Spānija | CarVertical | mēnesis",

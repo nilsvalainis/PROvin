@@ -7,9 +7,10 @@
  */
 
 import { AUCTION_LOT_CARDS_CSS, auctionArchiveDescriptionItems } from "@/lib/auction-lot-cards-html";
-import { AUCTION_HISTORY_CSS, auctionHistoryHasPrices, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
+import { AUCTION_HISTORY_CSS, auctionDisclaimerOptsForRecords, auctionHistoryHasPrices, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
 import { auctionArchiveVehicleRows } from "@/lib/auction-archive-facts";
 import { auctionPriceDisclaimer, clientAuctionPlatformLabel, translateAuctionKvRows } from "@/lib/auction-lot-cards-i18n";
+import { auctionPlatformName } from "@/lib/auction-archive-offer";
 import type { ThecarapiStoredPhoto } from "@/lib/vin-scan/thecarapi-fields";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
@@ -299,7 +300,9 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
   // B11 (Nils 30.11/01.12): ja redzama izsoles pārdošanas cena / solījums - vienmēr aizsardzības rindkopa (bez portāla nosaukuma).
   const cardRecords = (b.thecarapiRecords ?? []).filter((r) => r.fields.length > 0 || r.photos.length > 0);
   if ((sales.some((r) => r.price.trim()) || (thecarapiHtml && auctionHistoryHasPrices(cardRecords))) && parts.length > 0) {
-    parts.push(`<p class="ah-foot ah-price-note">${escapeHtml(auctionPriceDisclaimer(lang))}</p>`);
+    const dis = auctionDisclaimerOptsForRecords(cardRecords);
+    const portals = [...(dis.portals ?? []), ...sales.map((r) => auctionPlatformName(r.venue, r.venue))];
+    parts.push(`<p class="ah-foot ah-price-note">${escapeHtml(auctionPriceDisclaimer(lang, { ...dis, portals }))}</p>`);
   }
 
 
@@ -322,7 +325,7 @@ export const CC_VIN_PDF_CSS = AUCTION_LOT_CARDS_CSS + AUCTION_HISTORY_CSS + `
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-ccvin-flag-label{flex:1 1 auto;color:#0f172a;font-weight:600}
-      .pdf-ccvin-flag-value{flex:0 0 auto;color:#B91C1C;font-weight:600;text-align:right}
+      .pdf-ccvin-flag-value{flex:0 0 auto;color:#0f172a;font-weight:600;text-align:right}
       .pdf-ccvin-facts{margin:0 0 4px;font-size:var(--pdf-fs-label);color:#86868b;line-height:1.5}
       /* Izsoles bloks: tās pašas klases kā OFICIĀLĀ DĪLERA DATI; šeit tikai izkārtojums un krāsu teksts. */
       .pdf-tc-lot{margin:14px 0 18px}
@@ -339,9 +342,9 @@ export const CC_VIN_PDF_CSS = AUCTION_LOT_CARDS_CSS + AUCTION_HISTORY_CSS + `
       .pdf-tc-paint-map{margin:2px 0 4px;break-inside:avoid;page-break-inside:avoid}
       .pdf-tc-paint-map svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
       .pdf-tc-tone{font-weight:600}
-      .pdf-tc-tone--ok{color:#15803d}
-      .pdf-tc-tone--warn{color:#B45309}
-      .pdf-tc-tone--alert{color:#B91C1C}
+      .pdf-tc-tone--ok{color:#0f172a}
+      .pdf-tc-tone--warn{color:#0f172a}
+      .pdf-tc-tone--alert{color:#0f172a}
       .pdf-tc-lot .pdf-tc-grid{margin:0 0 8px}
       .pdf-tc-lot .pdf-dealer-eq{margin:0 0 8px}
 `;

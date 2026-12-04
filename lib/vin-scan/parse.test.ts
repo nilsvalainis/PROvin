@@ -401,7 +401,7 @@ describe("vinScanSourceTimeoutMs", () => {
     }
     // bid.cars un CARFAX.eu iet caur releja Chrome (/listings/vinsource ≤40 s + klienta 47 s).
     expect(vinScanSourceTimeoutMs("bid_cars")).toBe(50_000);
-    expect(vinScanSourceTimeoutMs("carfax_eu")).toBe(50_000);
+    expect(vinScanSourceTimeoutMs("carfax_eu")).toBe(155_000);
     expect(vinScanSourceTimeoutMs("vin_decode")).toBe(14_000);
     expect(vinScanSourceTimeoutMs("thecarapi_eu")).toBe(45_000);
   });
@@ -424,7 +424,8 @@ describe("vinScanSourceTimeoutMs", () => {
 
   it("neviens avots nepārsniedz maršruta maxDuration 300 s ar rezervi", () => {
     const max = Math.max(...VIN_SCAN_SOURCE_IDS.map((id) => vinScanSourceTimeoutMs(id)));
-    expect(max).toBeLessThanOrEqual(120_000);
+    // 04.12 (A6): CARFAX.eu ar captcha risinātāju 155 s; lēnie avoti iet atsevišķā pieprasījumā (progressive.ts).
+    expect(max).toBeLessThanOrEqual(160_000);
   });
 
   it("CapSolver budžets ir ārējais timeouts mīnus 8 s, un zem 4 s nesāk", () => {
