@@ -6,6 +6,7 @@ import type { AbstractIntlMessages } from "next-intl";
  * `lib/i18n/client-messages.test.ts` pārbauda, ka jauns klienta namespace netiek aizmirsts.
  */
 export const CLIENT_MESSAGE_NAMESPACES = [
+  "BusinessLink",
   "Cookies",
   "Header",
   "Misc",
