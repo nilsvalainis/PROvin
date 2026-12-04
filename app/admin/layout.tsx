@@ -23,6 +23,7 @@ import "./mobile/pages-glass-2.css";
 import "./admin-costs-theme.css";
 import "./mobile/pages-glass.css";
 import "./mobile/dark-contrast.css";
+import "./admin-print.css";
 
 export const metadata: Metadata = {
   title: "Administrēšana | PROVIN",

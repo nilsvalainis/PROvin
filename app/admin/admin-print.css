@@ -1,0 +1,25 @@
+/**
+ * Tikai @media print - ekrāna izkārtojums nemainās.
+ * 2. solis: drošie admin UI slēpšanas un overflow labojumi.
+ */
+@media print {
+  .admin-ios-theme [data-admin-bg-jobs],
+  .admin-ios-theme .admin-m > aside[aria-label="Galvenā izvēlne"],
+  .admin-ios-theme .admin-m-tabbar-dock,
+  .admin-ios-theme [data-amx-dock],
+  .admin-ios-theme nav[aria-label="Soli pa solim"],
+  .admin-ios-theme [data-order-pdf-bar] {
+    display: none !important;
+  }
+
+  .admin-ios-theme,
+  .admin-ios-theme .admin-m,
+  .admin-ios-theme .admin-m main {
+    overflow: visible !important;
+  }
+
+  .admin-ios-theme nav[aria-label="Soli pa solim"],
+  .admin-ios-theme .admin-m > aside[aria-label="Galvenā izvēlne"] {
+    position: static !important;
+  }
+}

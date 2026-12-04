@@ -267,6 +267,8 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
     @media print{
       body{padding:12mm 10mm;}
       .inv-summary{box-shadow:none;}
+      thead{display:table-header-group;}
+      .inv-panel,.inv-table tr{break-inside:avoid;page-break-inside:avoid;}
     }
   `;
 
