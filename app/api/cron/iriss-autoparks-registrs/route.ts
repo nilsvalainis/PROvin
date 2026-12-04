@@ -4,6 +4,7 @@ import { runAutoparksRegistryImport } from "@/lib/iriss-autoparks-registry-dropb
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /** 1x dienā: CSDD tirdzniecības reģistra JSON no Dropbox -> Autoparka kartītes pēc VIN. `?force=1` importē arī nemainītu failu. */
 export async function GET(req: Request) {
