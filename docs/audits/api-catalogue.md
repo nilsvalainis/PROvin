@@ -1,6 +1,8 @@
 # Iekšējo API maršrutu katalogs (audits, 1. solis)
 
-Datums: 2026-12-04. Apjoms: statisks lasījums `app/api/**/route.ts` (bez produkta izmaiņām).
+Datums: 2026-12-04. Apjoms: statisks lasījums `app/api/**/route.ts`.
+
+**2. solis (2026-12-04):** drošie labojumi PR #1719. Zināmais parāds **22 → 15** (`API_CATALOGUE_KNOWN_DEBT_COUNT`; API-003 daļēji, palicis it.todo). Uzvedības maiņa: tikai kļūdu kodi (`method_not_allowed`, `invalid_json`, cron 401/403 secība TTL maršrutā) un vienots cron Bearer vārts; bez maksājumu, publiskās virsmas vai IRISS middleware izmaiņām.
 
 ## Kopsavilkums
 
@@ -475,6 +477,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-001
 
+- **Statuss:** atvērts (1. solis)
 - **Fails:rinda:** `app/api/**/route.ts:1`
 - **Tips:** test_gap
 - **Risks:** 432 maršrutu katalogā tikai 7 ar blakus esošu route.test.ts; lielākajai daļai nav tieša API testa.
@@ -482,6 +485,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-002
 
+- **Statuss:** atvērts
 - **Fails:rinda:** `lib/**/*.test.ts:1`
 - **Tips:** test_partial
 - **Risks:** Aptuveni 130 maršruti ir nosegti netieši (lib testi importē handlerus); pārējie ~302 nav dokumentēti testu kartē.
@@ -489,6 +493,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-003
 
+- **Statuss:** daļēji salabots (2. solis) - `authorizeMorningSummaryCron` un `lib/iriss-listings-cron-gate.ts` izmanto `cronSecretGate`; pārējie cron helperi vēl atsevišķi
 - **Fails:rinda:** `app/api/cron/morning-summary/route.ts:27`
 - **Tips:** auth_inconsistent
 - **Risks:** Cron maršruti lieto dažādus vārtus (cronSecretGate, authorizeMorningSummaryCron, orderAutoIntakeRouteGate u.c.), ne vienotu lib/cron-bearer.ts API.
@@ -496,6 +501,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-004
 
+- **Statuss:** atvērts - lēmums Claude/Nils
 - **Fails:rinda:** `middleware.ts:361`
 - **Tips:** auth_zone
 - **Risks:** /api/iriss/* nav middleware admin vārtos; autentifikācija tikai handlerī (upload token, x-sync-secret, u.c.).
@@ -504,6 +510,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-005
 
+- **Statuss:** atvērts - lēmums Claude/Nils
 - **Fails:rinda:** `app/api/iriss-piedavajums/respond/route.ts:30`
 - **Tips:** duplicate
 - **Risks:** Divi klienta PD atbildes ceļi: /api/iriss-piedavajums/respond un /api/iriss-offer-link/respond (citas PD ģenerācijas).
@@ -512,6 +519,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-006
 
+- **Statuss:** atvērts
 - **Fails:rinda:** `app/api/checkout/test-pricing/route.ts:1`
 - **Tips:** public_surface
 - **Risks:** Publisks Stripe checkout variants; guardTestPricingCheckout ierobežo plānus un sourcePage.
@@ -519,6 +527,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-007
 
+- **Statuss:** atvērts
 - **Fails:rinda:** `app/api/listing-peek/route.ts:37`
 - **Tips:** public_surface
 - **Risks:** Publisks POST bez sesijas; rate limit un ātrā vērtējuma automātika (maxDuration 300).
@@ -526,6 +535,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-008
 
+- **Statuss:** atvērts - lēmums Claude/Nils
 - **Fails:rinda:** `app/api/operator-order/route.ts:14`
 - **Tips:** auth_shared_secret
 - **Risks:** Operatora pasūtījumu API ar operatorKey ķermenī + rate limit; nav lapas sesijas.
@@ -534,6 +544,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-009
 
+- **Statuss:** atvērts - lēmums Claude/Nils
 - **Fails:rinda:** `app/api/iriss-offer-link/respond/route.ts:23`
 - **Tips:** error_shape
 - **Risks:** Klienta saites API maskē ar 404 { ok: false } bez error koda; citur { error: string }.
@@ -542,6 +553,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-010
 
+- **Statuss:** salabots (2. solis) - `invalid_json` / `invalid_tenant_id` b2b-demo tenant API
 - **Fails:rinda:** `app/api/admin/b2b-demo/tenants/route.ts:30`
 - **Tips:** error_shape
 - **Risks:** Daļa admin API atgriež LV tekstu error laukā (Nederīgs JSON), citur mašīnrakstāmi kodi.
@@ -549,6 +561,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-011
 
+- **Statuss:** salabots (2. solis) - dokumentēts izņēmums route komentārā; tests pret `isAdminApiSessionExemptPath`
 - **Fails:rinda:** `app/api/admin/logout/route.ts:9`
 - **Tips:** middleware_only
 - **Risks:** POST logout paļaujas uz middleware admin sesiju, handlerī nav require* (apzināts izņēmums).
@@ -556,6 +569,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-012
 
+- **Statuss:** atvērts - lēmums Claude/Nils (vercel.json)
 - **Fails:rinda:** `app/api/cron/order-listing-history-retry/route.ts:1`
 - **Tips:** cron_schedule
 - **Risks:** Maršruts eksistē un tiek izsaukts fona HTTP no lib/order-listing-history-retry, bet nav vercel.json crons sarakstā.
@@ -564,6 +578,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-013
 
+- **Statuss:** atvērts - lēmums Claude/Nils (vercel.json)
 - **Fails:rinda:** `app/api/cron/contradiction-dismissed-digest/route.ts:1`
 - **Tips:** cron_schedule
 - **Risks:** Cron route ir kodsā; vercel.json crons to nemin (nedēļas digest var būt neplānots).
@@ -572,6 +587,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-014
 
+- **Statuss:** atvērts - lēmums Claude/Nils (vercel.json / iekšējais dispatch)
 - **Fails:rinda:** `app/api/cron/order-auto-intake/route.ts:1`
 - **Tips:** cron_schedule
 - **Risks:** Nav vercel.json cron ieraksta; galvenokārt izsauc stripe webhook / startOrderAutoIntake HTTP.
@@ -580,6 +596,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-015
 
+- **Statuss:** salabots (2. solis) - GET `{ error: "method_not_allowed" }`; POST/Webhook loģika nemainīta
 - **Fails:rinda:** `app/api/webhooks/stripe/route.ts:1`
 - **Tips:** webhook
 - **Risks:** Stripe webhook + GET health; autentifikācija caur Stripe parakstu / konfigurāciju (nav admin sesijas).
@@ -587,6 +604,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-016
 
+- **Statuss:** salabots (2. solis) - auth tests (`verifyCarverticalRelayToken`); kopīgs helperis vēl atvērts
 - **Fails:rinda:** `app/api/carvertical/relay-callback/route.ts:1`
 - **Tips:** relay_pattern
 - **Risks:** Vairāki *relay-callback maršruti ar līdzīgu relay noslēpumu modeli, bet atsevišķi faili.
@@ -594,6 +612,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-017
 
+- **Statuss:** salabots (2. solis) - skenējums apstiprina `resolveActiveB2bPartner` visos aizsargātajos partner route
 - **Fails:rinda:** `middleware.ts:147`
 - **Tips:** partner_auth
 - **Risks:** /api/partner/* saņem CSRF Origin pārbaudi middleware, sesija - requireB2bPartnerApi route līmenī.
@@ -601,6 +620,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-018
 
+- **Statuss:** salabots (2. solis) - OAuth plūsmas komentārs + `google_contacts_not_configured`
 - **Fails:rinda:** `app/api/admin/google-contacts/oauth/route.ts:1`
 - **Tips:** possibly_unused
 - **Risks:** Statisks kodā references meklētājs nerāda izsaukumus (OAuth callback plūsma var būt tikai pārlūkā).
@@ -608,6 +628,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-019
 
+- **Statuss:** atvērts - lēmums Claude/Nils (lietots caur `scripts/list-affected-client-reports`, nav UI fetch)
 - **Fails:rinda:** `app/api/admin/affected-client-reports/route.ts:1`
 - **Tips:** possibly_unused
 - **Risks:** Nav tieša /api/... stringa kodā ārpus route (iespējams izsauc tikai admin UI ar dinamisku URL).
@@ -616,6 +637,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-020
 
+- **Statuss:** salabots (2. solis) - GET `method_not_allowed`; POST tests ar mock store
 - **Fails:rinda:** `app/api/ad-visit/route.ts:1`
 - **Tips:** no_handler_gate_detected
 - **Risks:** Publisks ad-visit POST/GET tikai ar rateLimit; nav autentifikācijas (paredzēts tracking).
@@ -623,6 +645,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-021
 
+- **Statuss:** atvērts - lēmums Claude/Nils
 - **Fails:rinda:** `app/api/b2b-demo/login/route.ts:1`
 - **Tips:** b2b_demo
 - **Risks:** Atsevišķa demo autentifikācija ārpus /api/partner un /api/admin.
@@ -631,6 +654,7 @@ Middleware admin vārti: `middleware.ts` matcher `/api/admin/:path*`; detaļas `
 
 ### API-022
 
+- **Statuss:** atvērts (dokumentācija / token rotācija)
 - **Fails:rinda:** `app/api/iriss/logistics/cars/route.ts:29`
 - **Tips:** iriss_logistics_dup
 - **Risks:** Loģistikas dati pieejami gan /api/admin/iriss-logistics/* (admin+staff), gan /api/iriss/logistics/* (upload token).

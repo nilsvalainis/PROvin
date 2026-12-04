@@ -15,14 +15,14 @@ export async function POST(req: Request, ctx: Ctx) {
 
   const { tenantId } = await ctx.params;
   if (!isSafeB2bDemoTenantId(tenantId)) {
-    return NextResponse.json({ error: "Nederīgs tenant_id." }, { status: 400 });
+    return NextResponse.json({ error: "invalid_tenant_id" }, { status: 400 });
   }
 
   let body: { email?: string; name?: string; password?: string };
   try {
     body = (await req.json()) as typeof body;
   } catch {
-    return NextResponse.json({ error: "Nederīgs JSON." }, { status: 400 });
+    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
 
   try {

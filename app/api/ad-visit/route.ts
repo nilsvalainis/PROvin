@@ -33,5 +33,5 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
-  return NextResponse.json({ error: "Izmanto POST." }, { status: 405, headers: { Allow: "POST" } });
+  return NextResponse.json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: "POST" } });
 }

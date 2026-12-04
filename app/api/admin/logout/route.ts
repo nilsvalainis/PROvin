@@ -1,3 +1,7 @@
+/**
+ * Admin/staff iziešana. Middleware `/api/admin/*` prasa sesiju (izņēmums `lib/admin-api-gate.ts`
+ * `isAdminApiLoginOrLogoutPath`); handlerī nav require*, jo darbība ir tieši sesijas dzēšana.
+ */
 import { NextResponse } from "next/server";
 import { clearAdminSessionCookie, readAdminGoogleCookiePayload } from "@/lib/admin-auth";
 import { revokeAdminGoogleSession } from "@/lib/admin-google-sessions";
