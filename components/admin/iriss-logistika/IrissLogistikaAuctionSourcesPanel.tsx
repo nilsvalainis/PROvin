@@ -133,7 +133,7 @@ export function IrissLogistikaAuctionSourcesPanel({ initialSources, compact }: P
                 />
               </label>
               {source.url ? (
-                <a href={source.url} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-[var(--acc,#3d5bd9)]">
+                <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-[var(--acc,#3d5bd9)]">
                   Atvērt
                 </a>
               ) : null}
@@ -222,14 +222,12 @@ export function IrissLogistikaAuctionSourcesPanel({ initialSources, compact }: P
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             placeholder="Nosaukums (piem. BCA)"
-            className="h-9 rounded-lg border border-[var(--iriss-line)] px-2.5 text-[13px]"
-          />
+            className="h-9 rounded-lg border border-[var(--iriss-line)] px-2.5 text-[13px]" aria-label="Nosaukums (piem. BCA)" />
           <input
             value={draftUrl}
             onChange={(e) => setDraftUrl(e.target.value)}
             placeholder="Pirkumu / pasūtījumu saite"
-            className="h-9 rounded-lg border border-[var(--iriss-line)] px-2.5 text-[13px]"
-          />
+            className="h-9 rounded-lg border border-[var(--iriss-line)] px-2.5 text-[13px]" aria-label="Pirkumu / pasūtījumu saite" />
           <button
             type="button"
             onClick={() => void addSource()}

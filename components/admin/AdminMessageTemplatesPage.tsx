@@ -318,8 +318,7 @@ export function AdminMessageTemplatesPage() {
                   <input
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    className="mb-3 mt-1 w-full rounded-[10px] border border-[#d2d2d7] bg-[#fbfbfd] px-3 py-2.5 text-[14px]"
-                  />
+                    className="mb-3 mt-1 w-full rounded-[10px] border border-[#d2d2d7] bg-[#fbfbfd] px-3 py-2.5 text-[14px]" aria-label="Veidnes teksts"/>
                 </>
               ) : null}
               <label className="text-[12px] text-[#8e8e93]">Teksts</label>

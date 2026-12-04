@@ -335,7 +335,7 @@ export function AdminBlogPostEditor({ initialPost, initialComments }: Props) {
                           className={fieldClass}
                           placeholder="Etiķete"
                           value={row.label}
-                          onChange={(e) => {
+                          aria-label="Etiķete" onChange={(e) => {
                             const rows = block.rows.map((r, i) =>
                               i === ri ? { ...r, label: e.target.value } : r,
                             );
@@ -346,7 +346,7 @@ export function AdminBlogPostEditor({ initialPost, initialComments }: Props) {
                           className={fieldClass}
                           placeholder="Vērtība"
                           value={row.value}
-                          onChange={(e) => {
+                          aria-label="Vērtība" onChange={(e) => {
                             const rows = block.rows.map((r, i) =>
                               i === ri ? { ...r, value: e.target.value } : r,
                             );
@@ -374,17 +374,18 @@ export function AdminBlogPostEditor({ initialPost, initialComments }: Props) {
                       className={fieldClass}
                       placeholder="src (/blog/...)"
                       value={block.src}
-                      onChange={(e) => updateBlock(index, { ...block, src: e.target.value })}
+                      aria-label="src (/blog/...)" onChange={(e) => updateBlock(index, { ...block, src: e.target.value })}
                     />
                     <input
                       className={fieldClass}
                       placeholder="alt (SEO)"
                       value={block.alt}
-                      onChange={(e) => updateBlock(index, { ...block, alt: e.target.value })}
+                      aria-label="alt (SEO)" onChange={(e) => updateBlock(index, { ...block, alt: e.target.value })}
                     />
                     <input
                       className={fieldClass}
                       placeholder="paraksts"
+                      aria-label="paraksts"
                       value={block.caption ?? ""}
                       onChange={(e) =>
                         updateBlock(index, {

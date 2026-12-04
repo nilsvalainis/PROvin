@@ -241,16 +241,14 @@ export function AdminOilChangeIntervalEditor({
                             className="w-full min-w-[72px] rounded border border-slate-200 px-1.5 py-0.5 text-[11px]"
                             value={row.date}
                             disabled={locked}
-                            onChange={(e) => setRow(i, { date: e.target.value })}
-                          />
+                            onChange={(e) => setRow(i, { date: e.target.value })} aria-label="Km intervāls"/>
                         </td>
                         <td className="px-1 py-0.5 align-top">
                           <input
                             className="w-full min-w-[64px] rounded border border-slate-200 px-1.5 py-0.5 text-[11px]"
                             value={row.odometer}
                             disabled={locked}
-                            onChange={(e) => setRow(i, { odometer: e.target.value })}
-                          />
+                            onChange={(e) => setRow(i, { odometer: e.target.value })} aria-label="Mēnešu intervāls"/>
                         </td>
                         <td
                           className={`px-1.5 py-1 align-top text-[10px] whitespace-nowrap ${

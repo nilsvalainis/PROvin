@@ -498,6 +498,7 @@ export function IrissLogistikaCargoPlan({
                     Maršruts
                     <button
                       type="button"
+                      aria-label="Maršruts"
                       aria-pressed={route.enabled}
                       className={`iriss-log-switch ${route.enabled ? "on" : ""}`}
                       style={route.enabled ? { background: colorVar } : undefined}
@@ -514,6 +515,7 @@ export function IrissLogistikaCargoPlan({
                       <button
                         type="button"
                         role="switch"
+                        aria-label="Gatavība"
                         aria-checked={readinessOn}
                         data-testid="toggle-readiness-colors"
                         className={`iriss-log-switch ${readinessOn ? "on" : ""}`}
@@ -930,10 +932,10 @@ function ManualCarAdd({ bucket, onAdd }: { bucket: CargoBucket; onAdd: (bucket: 
     <div className="iriss-log-manual-form">
       <p className="text-[13px] font-semibold">Cita klienta auto</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <input className="iriss-log-manual-input" value={make} onChange={(e) => setMake(e.target.value)} placeholder="Marka" autoFocus />
-        <input className="iriss-log-manual-input" value={model} onChange={(e) => setModel(e.target.value)} placeholder="Modelis" />
+        <input className="iriss-log-manual-input" value={make} onChange={(e) => setMake(e.target.value)} placeholder="Marka" autoFocus aria-label="Marka" />
+        <input className="iriss-log-manual-input" value={model} onChange={(e) => setModel(e.target.value)} placeholder="Modelis" aria-label="Modelis" />
       </div>
-      <input className="iriss-log-manual-input mt-2 w-full" value={client} onChange={(e) => setClient(e.target.value)} placeholder="Klients vai piezīme (nav obligāti)" />
+      <input className="iriss-log-manual-input mt-2 w-full" value={client} onChange={(e) => setClient(e.target.value)} placeholder="Klients vai piezīme (nav obligāti)" aria-label="Klients vai piezīme (nav obligāti)" />
       <div className="mt-2">
         <IrissAddressAutocomplete
           placeholder="Adrese: sāc rakstīt iela, pilsēta vai indekss"
@@ -1163,7 +1165,7 @@ function RouteBlock({
           {busy ? "Sastāda…" : !hasLine ? "Sastādīt maršrutu kartē" : stale ? "Pārrēķināt maršrutu" : "Pārrēķināt"}
         </button>
         {mapsUrl ? (
-          <a href={mapsUrl} target="_blank" rel="noreferrer" className="iriss-log-btn-sec">
+          <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="iriss-log-btn-sec">
             Atvērt Google Maps
           </a>
         ) : (
@@ -1305,7 +1307,7 @@ function TemplateEditor({
   return (
     <div className="iriss-log-tpl-edit">
       <div className="flex gap-2">
-        <input className="iriss-log-manual-input min-w-0 flex-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nosaukums" autoFocus />
+        <input className="iriss-log-manual-input min-w-0 flex-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nosaukums" autoFocus aria-label="Nosaukums" />
         <select className="iriss-log-manual-input" value={type} onChange={(e) => setType(e.target.value as RouteTemplateType)} aria-label="Veids">
           {ROUTE_TEMPLATE_TYPES.map((t) => (
             <option key={t} value={t}>
@@ -1453,7 +1455,7 @@ function EndpointRow({
         Saglabāt kā šablonu
       </label>
       {saveTpl ? (
-        <input className="iriss-log-manual-input mt-1.5 w-full" value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="Šablona nosaukums, piem. Rostoka" />
+        <input className="iriss-log-manual-input mt-1.5 w-full" value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="Šablona nosaukums, piem. Rostoka" aria-label="Šablona nosaukums, piem. Rostoka" />
       ) : null}
     </div>
   );

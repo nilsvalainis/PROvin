@@ -265,7 +265,7 @@ export function AuctionArchiveSendSection({
                 placeholder="https://… (saite vai PDF)"
                 value={link}
                 disabled={disabled}
-                onChange={(e) => setLink(e.target.value)}
+                aria-label="https://… (saite vai PDF)" onChange={(e) => setLink(e.target.value)}
               />
               <button
                 type="button"
@@ -439,8 +439,7 @@ export function AdminAuctionArchivePanel({
           <select
             className="amx-fld rounded-md border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-slate-900"
             value={markZone}
-            onChange={(e) => setMarkZone(e.target.value as AuctionArchiveMarkZone)}
-          >
+            onChange={(e) => setMarkZone(e.target.value as AuctionArchiveMarkZone)} aria-label="Bojājuma zona">
             {AUCTION_ARCHIVE_MARK_ZONES.map((z) => (
               <option key={z} value={z}>
                 {ZONE_LV[z]}
@@ -451,7 +450,7 @@ export function AdminAuctionArchivePanel({
             className="amx-fld min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-900"
             placeholder="piem. pēdas aizmugurējās durvīs"
             value={markNote}
-            onChange={(e) => setMarkNote(e.target.value)}
+            aria-label="piem. pēdas aizmugurējās durvīs" onChange={(e) => setMarkNote(e.target.value)}
           />
           <button
             type="button"

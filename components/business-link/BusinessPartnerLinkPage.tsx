@@ -2,7 +2,15 @@
 
 import { Info, Lock } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useState,
+  type FormEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { formatClientLinkAmount } from "@/lib/client-link";
 import type { BusinessLinkCar } from "@/lib/business-link";
 import { LegalReveal } from "@/components/LegalReveal";
@@ -83,6 +91,14 @@ function carMeta(car: BusinessLinkCar): string {
   return [car.year, km, car.fuel, car.gearbox].filter(Boolean).join(" · ");
 }
 
+function fieldControlWithAria(children: ReactNode, ariaLabel: string): ReactNode {
+  const child = Children.only(children);
+  if (!isValidElement(child)) return children;
+  const props = child.props as { "aria-label"?: string; "aria-labelledby"?: string };
+  if (props["aria-label"] ?? props["aria-labelledby"]) return children;
+  return cloneElement(child as ReactElement<Record<string, unknown>>, { "aria-label": ariaLabel });
+}
+
 function Field({ label, optional, children }: { label: string; optional?: boolean; children: ReactNode }) {
   return (
     <label className="mt-2.5 block lg:mt-3.5">
@@ -90,7 +106,7 @@ function Field({ label, optional, children }: { label: string; optional?: boolea
         {label}
         {optional ? <span className="font-normal opacity-60"> (neobligāti)</span> : null}
       </span>
-      {children}
+      {fieldControlWithAria(children, label)}
     </label>
   );
 }
@@ -218,7 +234,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               <Info className="mt-px h-4 w-4 shrink-0 opacity-70" aria-hidden />
               <span>
                 Šī ir vēstures datu atskaite. Tehnisko risku izvērtējumu un konsultāciju piedāvā{" "}
-                <Link href="/lv" target="_blank" className="font-semibold text-white underline lg:text-[#1d1d1f]">
+                <Link href="/lv" target="_blank" rel="noopener noreferrer" className="font-semibold text-white underline lg:text-[#1d1d1f]">
                   PROVIN audits
                 </Link>
                 .
@@ -237,7 +253,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               placeholder="epasts@piemers.lv"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              aria-label="epasts@piemers.lv" onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
           <Field label="Tālrunis" optional>
@@ -248,7 +264,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               inputMode="tel"
               placeholder="+371"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              aria-label="+371" onChange={(e) => setPhone(e.target.value)}
             />
           </Field>
 
@@ -257,13 +273,13 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               Rēķins uzņēmumam
             </summary>
             <Field label="Uzņēmums">
-              <input className={inputClass} autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+              <input className={inputClass} autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} aria-label="Uzņēmums"/>
             </Field>
             <Field label="Reģ. nr.">
-              <input className={inputClass} autoComplete="off" value={companyReg} onChange={(e) => setCompanyReg(e.target.value)} />
+              <input className={inputClass} autoComplete="off" value={companyReg} onChange={(e) => setCompanyReg(e.target.value)} aria-label="Reģ. nr."/>
             </Field>
             <Field label="Juridiskā adrese">
-              <input className={inputClass} autoComplete="street-address" value={companyAddress} onChange={(e) => setCompanyAddress(e.target.value)} />
+              <input className={inputClass} autoComplete="street-address" value={companyAddress} onChange={(e) => setCompanyAddress(e.target.value)} aria-label="Juridiskā adrese"/>
             </Field>
           </details>
 
@@ -276,11 +292,11 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
             />
             <span>
               Piekrītu{" "}
-              <Link href="/lv/lietosanas-noteikumi" className="underline" target="_blank">
+              <Link href="/lv/lietosanas-noteikumi" className="underline" target="_blank" rel="noopener noreferrer">
                 Lietošanas noteikumiem
               </Link>{" "}
               un{" "}
-              <Link href="/lv/privatuma-politika" className="underline" target="_blank">
+              <Link href="/lv/privatuma-politika" className="underline" target="_blank" rel="noopener noreferrer">
                 Privātuma politikai
               </Link>
               , pilnvaroju PROVIN iegūt auto datus manā vārdā, piekrītu tūlītējai izpildei un apzinos, ka zaudēju atteikuma

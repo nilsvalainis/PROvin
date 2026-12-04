@@ -117,8 +117,7 @@ export function ClientSendSubjectField({
         className="amx-fld w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[12.5px] text-slate-900"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-      />
+        disabled={disabled} aria-label="E-pasta virsraksts"/>
       <p className="amx-mut mt-0.5 truncate text-[11px] text-slate-500 max-md:mt-1 max-md:text-[13px]">
         {recipientLabel}: {recipient.trim() || <span className="text-rose-600">nav e-pasta</span>}
       </p>
@@ -149,8 +148,7 @@ export function ClientSendTextField({
         className="amx-fld amx-fld--ta min-h-[220px] w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[12.5px] leading-relaxed text-slate-900"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-      />
+        disabled={disabled} aria-label="Ziņojuma teksts"/>
     </div>
   );
 }

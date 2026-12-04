@@ -177,8 +177,7 @@ export function Scanner({ carId, target, onClose, onDone }: { carId: string; tar
         onChange={async (e) => {
           for (const f of Array.from(e.target.files ?? [])) await addBlob(f);
           e.target.value = "";
-        }}
-      />
+        }} aria-label="Skenēt VIN"/>
     </div>
   );
 }

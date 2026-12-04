@@ -326,8 +326,7 @@ export function AdminConsultationSlotPhotos({
         multiple
         className="sr-only"
         onChange={(e) => void onFileChange(e)}
-        disabled={disabled || busy || atLimit}
-      />
+        disabled={disabled || busy || atLimit} aria-label="Foto fails"/>
       {disabled ? (
         <p className="text-[10px] text-amber-700 dark:text-amber-300">
           Melnraksta glabātuve izslēgta - fotogrāfijas nevar saglabāt serverī.

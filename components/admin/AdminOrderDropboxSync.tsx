@@ -124,8 +124,7 @@ export function AdminOrderDropboxSync({ sessionId }: { sessionId: string }) {
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) void uploadFile(f);
-        }}
-      />
+        }} aria-label="Dropbox mape"/>
       <button
         type="button"
         onClick={() => fileRef.current?.click()}

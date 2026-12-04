@@ -213,7 +213,7 @@ export function ServissProblemsCard({
       <div className="ap2-sv-sec ap2-sv-sechd">
         <span>Problēmas</span>
         {printHref ? (
-          <a className="ap2-sv-print" href={printHref} target="_blank" rel="noreferrer">
+          <a className="ap2-sv-print" href={printHref} target="_blank" rel="noopener noreferrer">
             Drukāt servisa lapu
           </a>
         ) : null}

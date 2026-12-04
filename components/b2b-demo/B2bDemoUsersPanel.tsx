@@ -61,9 +61,9 @@ export function B2bDemoUsersPanel({ users }: { users: B2bDemoUserPublic[] }) {
       </ul>
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold">Pievienot darbinieku</h2>
-        <input className={fieldClass} placeholder="Vārds" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className={fieldClass} type="email" placeholder="E-pasts" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className={fieldClass} type="password" placeholder="Parole (min. 8)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+        <input className={fieldClass} placeholder="Vārds" value={name} aria-label="Vārds" onChange={(e) => setName(e.target.value)} />
+        <input className={fieldClass} type="email" placeholder="E-pasts" value={email} aria-label="E-pasts" onChange={(e) => setEmail(e.target.value)} required />
+        <input className={fieldClass} type="password" placeholder="Parole (min. 8)" value={password} aria-label="Parole (min. 8)" onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
         <button type="submit" disabled={loading} className="rounded-xl bg-[#F26522] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
           {loading ? "Pievieno…" : "Pievienot"}

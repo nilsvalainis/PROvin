@@ -189,11 +189,11 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
         />
         <span>
           {c.consent[0]}
-          <Link href={legal.terms} className="underline" target="_blank">
+          <Link href={legal.terms} className="underline" target="_blank" rel="noopener noreferrer">
             {c.consent[1]}
           </Link>
           {c.consent[2]}
-          <Link href={legal.privacy} className="underline" target="_blank">
+          <Link href={legal.privacy} className="underline" target="_blank" rel="noopener noreferrer">
             {c.consent[3]}
           </Link>
           {c.consent[4]}

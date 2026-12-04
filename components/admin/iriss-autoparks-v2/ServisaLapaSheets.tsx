@@ -107,7 +107,7 @@ export function ServisaDiagSheet({ s, page, pages, state }: { s: ServisaLapa; pa
           <p>
             CSDD diagnostiku neizdevās parādīt drukai.
             <br />
-            <a className="ap2-noprint" href={state.href} target="_blank" rel="noreferrer">
+            <a className="ap2-noprint" href={state.href} target="_blank" rel="noopener noreferrer">
               Atvērt skenējumu
             </a>
           </p>

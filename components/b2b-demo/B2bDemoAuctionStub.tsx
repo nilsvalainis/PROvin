@@ -70,8 +70,7 @@ export function B2bDemoAuctionStub({ items }: { items: B2bDemoAuctionSessionStat
         <select
           className="w-full rounded-xl border border-slate-200 px-3 py-2.5"
           value={platform}
-          onChange={(e) => setPlatform(e.target.value as B2bDemoAuctionPlatform)}
-        >
+          onChange={(e) => setPlatform(e.target.value as B2bDemoAuctionPlatform)} aria-label="sessionBlob">
           <option value="openlane">Openlane</option>
           <option value="auto1">Auto1</option>
           <option value="autobid">Autobid</option>
@@ -80,7 +79,7 @@ export function B2bDemoAuctionStub({ items }: { items: B2bDemoAuctionSessionStat
           className="min-h-24 w-full rounded-xl border border-slate-200 px-3 py-2.5"
           placeholder="sessionBlob (sīkdatnes / tokens, ne parole)"
           value={sessionBlob}
-          onChange={(e) => setSessionBlob(e.target.value)}
+          aria-label="sessionBlob (sīkdatnes / tokens, ne parole)" onChange={(e) => setSessionBlob(e.target.value)}
         />
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
         {note ? <p className="text-sm text-emerald-700">{note}</p> : null}

@@ -281,8 +281,7 @@ export function AdminKfzGutachtenPanel({ vin, sessionId, value, onChange, getSou
                 const files = Array.from(e.target.files ?? []);
                 e.target.value = "";
                 void uploadPdfs(files);
-              }}
-            />
+              }} aria-label="Gutachten datne"/>
             <button
               type="button"
               className="flex w-full min-h-[48px] items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300/90 bg-slate-50/80 px-2 text-[11px] font-medium text-[var(--color-apple-text)] hover:border-slate-400 disabled:opacity-50"

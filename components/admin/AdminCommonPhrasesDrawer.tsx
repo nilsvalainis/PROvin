@@ -96,8 +96,7 @@ export function AdminCommonPhrasesDrawer({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Meklēt…"
-            className="w-full rounded-lg border border-[var(--admin-field-border)] bg-[var(--admin-field-bg)] px-2 py-1.5 text-[11px] text-[var(--admin-field-text)] placeholder:text-[var(--admin-field-placeholder)] focus:border-[var(--color-provin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/30"
-          />
+            className="w-full rounded-lg border border-[var(--admin-field-border)] bg-[var(--admin-field-bg)] px-2 py-1.5 text-[11px] text-[var(--admin-field-text)] placeholder:text-[var(--admin-field-placeholder)] focus:border-[var(--color-provin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/30" aria-label="Meklēt…" />
           <div className="mt-2 flex max-h-24 flex-wrap gap-1 overflow-y-auto">
             <button
               type="button"

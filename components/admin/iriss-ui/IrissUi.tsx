@@ -20,9 +20,17 @@ export function IrissButton({
   size = "md",
   className = "",
   type = "button",
+  "aria-label": ariaLabel,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: IrissButtonVariant; size?: "md" | "sm" }) {
-  return <button type={type} className={irissButtonClass(variant, size, className)} {...rest} />;
+  return (
+    <button
+      type={type}
+      className={irissButtonClass(variant, size, className)}
+      aria-label={ariaLabel}
+      {...rest}
+    />
+  );
 }
 
 /** Vienotā auto ceļa krāsu grupas: pelēks - nekas nav noticis, zils - procesā, oranžs - gaida, zaļš - gatavs, sarkans - kļūda/atcelts. */

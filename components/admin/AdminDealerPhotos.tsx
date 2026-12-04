@@ -134,8 +134,7 @@ export function AdminDealerPhotos({ sessionId, state, getGalleries, onCommit, up
               const files = Array.from(e.target.files ?? []);
               e.target.value = "";
               void upload(files);
-            }}
-          />
+            }} aria-label="Foto fails"/>
         </div>
       </div>
 

@@ -394,7 +394,7 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
           <a
             href={order.auctionUrl || order.listingUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[var(--iriss-line)] px-3 text-[12px] font-semibold"
           >
             {order.source === "private" ? "Sludinājums" : "Atvērt izsolē"}
@@ -544,8 +544,7 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
             onChange={(e) => setPickupAddress(e.target.value)}
             onBlur={() => void saveLocation(pickupAddress)}
             placeholder="Pilsēta, valsts (piem. Venlo, Nīderlande)"
-            className="min-w-0 flex-1 border-none bg-transparent text-[12.5px] outline-none disabled:text-[var(--ink3)]"
-          />
+            className="min-w-0 flex-1 border-none bg-transparent text-[12.5px] outline-none disabled:text-[var(--ink3)]" aria-label="Pilsēta, valsts (piem. Venlo, Nīderlande)" />
         </div>
         <p className="mt-1 text-[10.5px] text-[var(--ink3)]">
           {geoNotice || 'Ievadīta pēc pirkuma - tūlīt redzama kartē "Punkti". Vakarā precizēsim ar izsoles adresi.'}
@@ -703,8 +702,7 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
               void saveOrderFields({ transportCostEur: parsed, transportCostAuto: false });
             }}
             placeholder="-"
-            className="mt-1.5 h-9 w-full rounded-lg border border-[var(--iriss-line)] px-2 text-[13px] font-semibold"
-          />
+            className="mt-1.5 h-9 w-full rounded-lg border border-[var(--iriss-line)] px-2 text-[13px] font-semibold" aria-label="-" />
         ) : (
           <p className="mt-1.5 text-[13px] font-semibold">{order.transportCostEur != null ? formatLogisticsEur(order.transportCostEur) : "-"}</p>
         )}
@@ -714,14 +712,14 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {pickupPdf ? (
-          <a href={`/api/admin/iriss-logistics/documents/${encodeURIComponent(pickupPdf.id)}`} target="_blank" rel="noreferrer" className="iriss-log-cab-btn">
+          <a href={`/api/admin/iriss-logistics/documents/${encodeURIComponent(pickupPdf.id)}`} target="_blank" rel="noopener noreferrer" className="iriss-log-cab-btn">
             Atvērt pickup dokumentu
           </a>
         ) : (
           <span className="iriss-log-cab-btn opacity-50">Atvērt pickup dokumentu</span>
         )}
         {dirUrl ? (
-          <a href={dirUrl} target="_blank" rel="noreferrer" className="iriss-log-cab-btn">
+          <a href={dirUrl} target="_blank" rel="noopener noreferrer" className="iriss-log-cab-btn">
             Pievienot maršrutam
           </a>
         ) : (
@@ -831,7 +829,7 @@ function DocPresentRow({ doc, badge }: { doc: CabinetDocument; badge?: string })
         <a
           href={`/api/admin/iriss-logistics/documents/${encodeURIComponent(doc.id)}`}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="iriss-log-btn-sec h-8 shrink-0 px-2.5 text-[12px]"
         >
           Atvērt
@@ -889,7 +887,7 @@ function UploadRow({
     >
       <p>Ievilc failu vai izvēlies. PDF, JPG, PNG līdz 20 MB.</p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-        <select value={safeType} onChange={(e) => setType(e.target.value as CabinetDocType)} className="h-8 rounded-[10px] border border-[var(--iriss-line)] px-2 text-[12px]">
+        <select value={safeType} onChange={(e) => setType(e.target.value as CabinetDocType)} className="h-8 rounded-[10px] border border-[var(--iriss-line)] px-2 text-[12px]" aria-label="Dokumenti">
           {types.map((t) => (
             <option key={t} value={t}>
               {CABINET_DOC_TYPE_LABEL[t]}

@@ -362,8 +362,7 @@ function ManualOrderDateCell({ id, created }: { id: string; created: number }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           disabled={saving}
-          className="rounded-md border border-slate-200/90 bg-white px-1.5 py-1 text-[11px] text-[var(--color-apple-text)] shadow-sm focus:border-[var(--color-provin-accent)]/50 focus:outline-none"
-        />
+          className="rounded-md border border-slate-200/90 bg-white px-1.5 py-1 text-[11px] text-[var(--color-apple-text)] shadow-sm focus:border-[var(--color-provin-accent)]/50 focus:outline-none" aria-label="Pirms apmaksas"/>
         <button type="button" onClick={() => void save()} disabled={saving} className={manualCellEditBtn} aria-label="Saglabāt laiku" title="Saglabāt">
           {saving ? (
             <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -457,8 +456,7 @@ function ManualOrderAmountCell({
           disabled={saving}
           placeholder="79,99"
           className="w-20 rounded-md border border-slate-200/90 bg-white px-1.5 py-1 text-right text-[11px] tabular-nums text-[var(--color-apple-text)] shadow-sm focus:border-[var(--color-provin-accent)]/50 focus:outline-none"
-          autoFocus
-        />
+          autoFocus aria-label="79,99" />
         <span className="text-[11px] text-[var(--color-provin-muted)]">€</span>
         <button type="button" onClick={() => void save()} disabled={saving} className={manualCellEditBtn} aria-label="Saglabāt summu" title="Saglabāt">
           {saving ? (

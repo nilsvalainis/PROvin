@@ -495,7 +495,7 @@ function AmountRow({
               : String(inv.amountEur).replace(".", ",")
           }
           placeholder="0,00 €"
-          onBlur={(e) => {
+          aria-label="0,00 €" onBlur={(e) => {
             setEdit(false);
             const n = parseEurInput(e.target.value);
             if (

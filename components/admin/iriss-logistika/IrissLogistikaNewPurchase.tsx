@@ -229,8 +229,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
               onChange={(e) => setLink(e.target.value)}
               onBlur={() => void onLinkBlur()}
               placeholder="https://suchen.mobile.de/..."
-              className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--iriss-line)] px-3 text-[13px]"
-            />
+              className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--iriss-line)] px-3 text-[13px]" aria-label="https://suchen.mobile.de/..." />
             <button type="button" onClick={() => void onLinkBlur()} className="h-10 rounded-xl border border-[var(--iriss-line)] px-3 text-[12px] font-semibold">
               {parseBusy ? "…" : "Atpazīt"}
             </button>
@@ -241,24 +240,24 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
               <dl className="mt-2 grid grid-cols-[7rem_1fr] gap-y-1">
                 <dt className="text-[var(--iriss-ink-2)]">Marka</dt>
                 <dd>
-                  <input value={make} onChange={(e) => setMake(e.target.value)} className="w-full bg-transparent" />
+                  <input value={make} onChange={(e) => setMake(e.target.value)} className="w-full bg-transparent" aria-label="Marka"/>
                 </dd>
                 <dt className="text-[var(--iriss-ink-2)]">Modelis</dt>
                 <dd>
-                  <input value={model} onChange={(e) => setModel(e.target.value)} className="w-full bg-transparent" />
+                  <input value={model} onChange={(e) => setModel(e.target.value)} className="w-full bg-transparent" aria-label="Modelis"/>
                 </dd>
                 <dt className="text-[var(--iriss-ink-2)]">VIN</dt>
                 <dd>
-                  <input value={vin} onChange={(e) => setVin(e.target.value)} className="w-full bg-transparent font-mono text-[12px]" />
+                  <input value={vin} onChange={(e) => setVin(e.target.value)} className="w-full bg-transparent font-mono text-[12px]" aria-label="VIN"/>
                 </dd>
                 <dt className="text-[var(--iriss-ink-2)]">Cena</dt>
                 <dd>
-                  <input value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-transparent" />
+                  <input value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-transparent" aria-label="Cena"/>
                   {parsed.priceEur != null ? <span className="text-[11px] text-[var(--iriss-ink-2)]"> {formatLogisticsEur(parsed.priceEur)}</span> : null}
                 </dd>
                 <dt className="text-[var(--iriss-ink-2)]">Nobraukums</dt>
                 <dd>
-                  <input value={km} onChange={(e) => setKm(e.target.value)} className="w-full bg-transparent" />
+                  <input value={km} onChange={(e) => setKm(e.target.value)} className="w-full bg-transparent" aria-label="Nobraukums"/>
                   {parsed.mileageKm != null ? <span className="text-[11px] text-[var(--iriss-ink-2)]"> {formatLogisticsKm(parsed.mileageKm)}</span> : null}
                 </dd>
               </dl>
@@ -302,8 +301,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Musterweg 7, 21000 Lüneburg, DE"
-            className="mt-1 h-10 w-full rounded-xl border border-[var(--iriss-line)] px-3 text-[13px]"
-          />
+            className="mt-1 h-10 w-full rounded-xl border border-[var(--iriss-line)] px-3 text-[13px]" aria-label="Musterweg 7, 21000 Lüneburg, DE" />
           {geoNotice ? <p className="mt-1 text-[12px] text-[var(--warn)]">{geoNotice}</p> : null}
           {lat != null && lng != null ? (
             <p className="mt-1 text-[12px] text-[var(--iriss-ink-2)]">

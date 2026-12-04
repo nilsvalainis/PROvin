@@ -172,7 +172,7 @@ export function B2bPartnerInviteRegister({ token }: { token: string }) {
         <span className="text-[0.75rem] leading-snug text-zinc-400">
           {t.rich("registerTermsConsent", {
             terms: (chunks) => (
-              <Link href="/partneriem/noteikumi" target="_blank" className="text-[#93c5fd] underline-offset-2 hover:underline">
+              <Link href="/partneriem/noteikumi" target="_blank" rel="noopener noreferrer" className="text-[#93c5fd] underline-offset-2 hover:underline">
                 {chunks}
               </Link>
             ),

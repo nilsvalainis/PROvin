@@ -357,8 +357,7 @@ export function AdminUnpaidOrdersPanel({
                   <input
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    className="h-9 w-full rounded-lg border border-[#e5e5ea] bg-[#f5f5f7] px-3 text-[13px] text-[#1d1d1f] outline-none focus:border-[#1d1d1f] focus:bg-white"
-                  />
+                    className="h-9 w-full rounded-lg border border-[#e5e5ea] bg-[#f5f5f7] px-3 text-[13px] text-[#1d1d1f] outline-none focus:border-[#1d1d1f] focus:bg-white" aria-label="Meklēt"/>
                   <label className="mt-3 mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8e8e93]">
                     Teksts
                   </label>
@@ -366,8 +365,7 @@ export function AdminUnpaidOrdersPanel({
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     rows={12}
-                    className="w-full rounded-lg border border-[#e5e5ea] bg-[#f5f5f7] px-3 py-2 text-[13px] leading-relaxed text-[#1d1d1f] outline-none focus:border-[#1d1d1f] focus:bg-white"
-                  />
+                    className="w-full rounded-lg border border-[#e5e5ea] bg-[#f5f5f7] px-3 py-2 text-[13px] leading-relaxed text-[#1d1d1f] outline-none focus:border-[#1d1d1f] focus:bg-white" aria-label="Filtrēt pēc partnera"/>
                   <p className="mt-2 text-[12px] text-[#8e8e93]">
                     Saite: nosūtot tiks izveidota jauna 72 h pasūtījuma saite (provin.lv/apmaksa/…), kas ved uz
                     /lv/pasutit, nevis beigušos Stripe sesiju.

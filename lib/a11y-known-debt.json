@@ -1,14 +1,14 @@
 {
   "generatedAt": "2026-12-04",
-  "total": 255,
+  "total": 95,
   "byRule": {
-    "img-missing-alt": 1,
+    "img-missing-alt": 0,
     "next-image-missing-alt": 0,
-    "button-missing-accessible-name": 5,
-    "field-missing-label": 123,
+    "button-missing-accessible-name": 0,
+    "field-missing-label": 0,
     "clickable-noninteractive": 81,
     "anchor-empty-href": 0,
-    "blank-target-noopener": 31,
+    "blank-target-noopener": 0,
     "public-page-missing-h1": 7,
     "public-page-multiple-h1": 7,
     "locale-layout-lang": 0
@@ -111,30 +111,6 @@
       "note": "publiskā maršruta mapē nav <h1>"
     },
     {
-      "key": "app/admin/(dashboard)/atras-vertesanas/page.tsx:129:field-missing-label",
-      "file": "app/admin/(dashboard)/atras-vertesanas/page.tsx",
-      "line": 129,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "app/s/marsruts/[token]/page.tsx:49:blank-target-noopener",
-      "file": "app/s/marsruts/[token]/page.tsx",
-      "line": 49,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "app/s/marsruts/[token]/page.tsx:83:blank-target-noopener",
-      "file": "app/s/marsruts/[token]/page.tsx",
-      "line": 83,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
       "key": "components/admin/AdminAdifyHistoryButton.tsx:88:clickable-noninteractive",
       "file": "components/admin/AdminAdifyHistoryButton.tsx",
       "line": 88,
@@ -151,60 +127,12 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminAuctionArchive.tsx:263:field-missing-label",
-      "file": "components/admin/AdminAuctionArchive.tsx",
-      "line": 263,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminAuctionArchive.tsx:439:field-missing-label",
-      "file": "components/admin/AdminAuctionArchive.tsx",
-      "line": 439,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminAuctionArchive.tsx:450:field-missing-label",
-      "file": "components/admin/AdminAuctionArchive.tsx",
-      "line": 450,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/AdminAuctionArchiveReport.tsx:547:clickable-noninteractive",
       "file": "components/admin/AdminAuctionArchiveReport.tsx",
       "line": 547,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/AdminAuctionTextTranslations.tsx:81:field-missing-label",
-      "file": "components/admin/AdminAuctionTextTranslations.tsx",
-      "line": 81,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminAuditKnowledgePanelV2.tsx:319:field-missing-label",
-      "file": "components/admin/AdminAuditKnowledgePanelV2.tsx",
-      "line": 319,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminAuditKnowledgePanelV2.tsx:332:field-missing-label",
-      "file": "components/admin/AdminAuditKnowledgePanelV2.tsx",
-      "line": 332,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/AdminAuditResultColorControl.tsx:93:clickable-noninteractive",
@@ -215,100 +143,12 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminAutoGrowTextarea.tsx:38:field-missing-label",
-      "file": "components/admin/AdminAutoGrowTextarea.tsx",
-      "line": 38,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminBlogPostEditor.tsx:334:field-missing-label",
-      "file": "components/admin/AdminBlogPostEditor.tsx",
-      "line": 334,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminBlogPostEditor.tsx:345:field-missing-label",
-      "file": "components/admin/AdminBlogPostEditor.tsx",
-      "line": 345,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminBlogPostEditor.tsx:373:field-missing-label",
-      "file": "components/admin/AdminBlogPostEditor.tsx",
-      "line": 373,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminBlogPostEditor.tsx:379:field-missing-label",
-      "file": "components/admin/AdminBlogPostEditor.tsx",
-      "line": 379,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminBlogPostEditor.tsx:385:field-missing-label",
-      "file": "components/admin/AdminBlogPostEditor.tsx",
-      "line": 385,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/AdminBusinessLinkButton.tsx:137:clickable-noninteractive",
       "file": "components/admin/AdminBusinessLinkButton.tsx",
       "line": 137,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/AdminBusinessLinkButton.tsx:175:field-missing-label",
-      "file": "components/admin/AdminBusinessLinkButton.tsx",
-      "line": 175,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminBusinessLinkButton.tsx:185:field-missing-label",
-      "file": "components/admin/AdminBusinessLinkButton.tsx",
-      "line": 185,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminBusinessLinkButton.tsx:194:field-missing-label",
-      "file": "components/admin/AdminBusinessLinkButton.tsx",
-      "line": 194,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminBusinessLinkButton.tsx:210:field-missing-label",
-      "file": "components/admin/AdminBusinessLinkButton.tsx",
-      "line": 210,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminCitiAvotiCopilotUpload.tsx:121:field-missing-label",
-      "file": "components/admin/AdminCitiAvotiCopilotUpload.tsx",
-      "line": 121,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/AdminClientLinkButton.tsx:299:clickable-noninteractive",
@@ -319,62 +159,6 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminClientLinkButton.tsx:339:field-missing-label",
-      "file": "components/admin/AdminClientLinkButton.tsx",
-      "line": 339,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminClientLinkButton.tsx:364:field-missing-label",
-      "file": "components/admin/AdminClientLinkButton.tsx",
-      "line": 364,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminClientLinkButton.tsx:365:field-missing-label",
-      "file": "components/admin/AdminClientLinkButton.tsx",
-      "line": 365,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminClientLinkButton.tsx:379:field-missing-label",
-      "file": "components/admin/AdminClientLinkButton.tsx",
-      "line": 379,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminClientLinkButton.tsx:380:field-missing-label",
-      "file": "components/admin/AdminClientLinkButton.tsx",
-      "line": 380,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminClientLinkButton.tsx:411:field-missing-label",
-      "file": "components/admin/AdminClientLinkButton.tsx",
-      "line": 411,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminClientLinkButton.tsx:425:field-missing-label",
-      "file": "components/admin/AdminClientLinkButton.tsx",
-      "line": 425,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/AdminClientOrdersChip.tsx:46:clickable-noninteractive",
       "file": "components/admin/AdminClientOrdersChip.tsx",
       "line": 46,
@@ -383,68 +167,12 @@
       "note": "<span> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminClientSendShell.tsx:115:field-missing-label",
+      "key": "components/admin/AdminClientSendShell.tsx:213:clickable-noninteractive",
       "file": "components/admin/AdminClientSendShell.tsx",
-      "line": 115,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminClientSendShell.tsx:146:field-missing-label",
-      "file": "components/admin/AdminClientSendShell.tsx",
-      "line": 146,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminClientSendShell.tsx:215:clickable-noninteractive",
-      "file": "components/admin/AdminClientSendShell.tsx",
-      "line": 215,
+      "line": 213,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/AdminCommonPhrasesDrawer.tsx:94:field-missing-label",
-      "file": "components/admin/AdminCommonPhrasesDrawer.tsx",
-      "line": 94,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminConsultationSlotPhotos.tsx:322:field-missing-label",
-      "file": "components/admin/AdminConsultationSlotPhotos.tsx",
-      "line": 322,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminDealerCheckDelivery.tsx:290:blank-target-noopener",
-      "file": "components/admin/AdminDealerCheckDelivery.tsx",
-      "line": 290,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/AdminDealerCheckPage.tsx:972:field-missing-label",
-      "file": "components/admin/AdminDealerCheckPage.tsx",
-      "line": 972,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminDealerPhotos.tsx:127:field-missing-label",
-      "file": "components/admin/AdminDealerPhotos.tsx",
-      "line": 127,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/AdminDealerRefundDialog.tsx:362:clickable-noninteractive",
@@ -455,68 +183,12 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminDealerSendExtraFiles.tsx:167:field-missing-label",
-      "file": "components/admin/AdminDealerSendExtraFiles.tsx",
-      "line": 167,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminDealerSignalsMenu.tsx:276:field-missing-label",
-      "file": "components/admin/AdminDealerSignalsMenu.tsx",
-      "line": 276,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminDealerSignalsMenu.tsx:285:field-missing-label",
-      "file": "components/admin/AdminDealerSignalsMenu.tsx",
-      "line": 285,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminFactCheckPanel.tsx:187:blank-target-noopener",
-      "file": "components/admin/AdminFactCheckPanel.tsx",
-      "line": 187,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
       "key": "components/admin/AdminFactCheckPanel.tsx:448:clickable-noninteractive",
       "file": "components/admin/AdminFactCheckPanel.tsx",
       "line": 448,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/AdminKfzGutachtenPanel.tsx:274:field-missing-label",
-      "file": "components/admin/AdminKfzGutachtenPanel.tsx",
-      "line": 274,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminListingAnalysisPhotos.tsx:777:field-missing-label",
-      "file": "components/admin/AdminListingAnalysisPhotos.tsx",
-      "line": 777,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminListingAnalysisPhotos.tsx:936:field-missing-label",
-      "file": "components/admin/AdminListingAnalysisPhotos.tsx",
-      "line": 936,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/AdminListingCoverPhoto.tsx:112:clickable-noninteractive",
@@ -527,76 +199,12 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminListingPeekCommentComposer.tsx:264:field-missing-label",
-      "file": "components/admin/AdminListingPeekCommentComposer.tsx",
-      "line": 264,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminListingPeekCommentComposer.tsx:329:field-missing-label",
-      "file": "components/admin/AdminListingPeekCommentComposer.tsx",
-      "line": 329,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/AdminListingPeekPhotos.tsx:123:clickable-noninteractive",
       "file": "components/admin/AdminListingPeekPhotos.tsx",
       "line": 123,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/AdminMessageTemplatesPage.tsx:318:field-missing-label",
-      "file": "components/admin/AdminMessageTemplatesPage.tsx",
-      "line": 318,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOilChangeIntervalEditor.tsx:240:field-missing-label",
-      "file": "components/admin/AdminOilChangeIntervalEditor.tsx",
-      "line": 240,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOilChangeIntervalEditor.tsx:248:field-missing-label",
-      "file": "components/admin/AdminOilChangeIntervalEditor.tsx",
-      "line": 248,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOrderCopilotPanel.tsx:1152:field-missing-label",
-      "file": "components/admin/AdminOrderCopilotPanel.tsx",
-      "line": 1152,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOrderCopilotPanel.tsx:1201:field-missing-label",
-      "file": "components/admin/AdminOrderCopilotPanel.tsx",
-      "line": 1201,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOrderDropboxSync.tsx:120:field-missing-label",
-      "file": "components/admin/AdminOrderDropboxSync.tsx",
-      "line": 120,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/AdminOrderNote.tsx:182:clickable-noninteractive",
@@ -615,68 +223,12 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminOrdersTable.tsx:360:field-missing-label",
+      "key": "components/admin/AdminOrdersTable.tsx:1410:clickable-noninteractive",
       "file": "components/admin/AdminOrdersTable.tsx",
-      "line": 360,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOrdersTable.tsx:448:field-missing-label",
-      "file": "components/admin/AdminOrdersTable.tsx",
-      "line": 448,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOrdersTable.tsx:1412:clickable-noninteractive",
-      "file": "components/admin/AdminOrdersTable.tsx",
-      "line": 1412,
+      "line": 1410,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/AdminOutvinStructuredSections.tsx:161:field-missing-label",
-      "file": "components/admin/AdminOutvinStructuredSections.tsx",
-      "line": 161,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOutvinStructuredSections.tsx:169:field-missing-label",
-      "file": "components/admin/AdminOutvinStructuredSections.tsx",
-      "line": 169,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOutvinStructuredSections.tsx:177:field-missing-label",
-      "file": "components/admin/AdminOutvinStructuredSections.tsx",
-      "line": 177,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminOutvinStructuredSections.tsx:284:field-missing-label",
-      "file": "components/admin/AdminOutvinStructuredSections.tsx",
-      "line": 284,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminPersistenceHealthBanner.tsx:84:blank-target-noopener",
-      "file": "components/admin/AdminPersistenceHealthBanner.tsx",
-      "line": 84,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
     },
     {
       "key": "components/admin/AdminPhotoLightbox.tsx:199:clickable-noninteractive",
@@ -743,30 +295,6 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminSavableTextField.tsx:185:field-missing-label",
-      "file": "components/admin/AdminSavableTextField.tsx",
-      "line": 185,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminSavableTextField.tsx:198:field-missing-label",
-      "file": "components/admin/AdminSavableTextField.tsx",
-      "line": 198,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminSavableTextField.tsx:212:field-missing-label",
-      "file": "components/admin/AdminSavableTextField.tsx",
-      "line": 212,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/AdminSendReportDialog.tsx:227:clickable-noninteractive",
       "file": "components/admin/AdminSendReportDialog.tsx",
       "line": 227,
@@ -783,110 +311,6 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/AdminThecarapiRecords.tsx:328:blank-target-noopener",
-      "file": "components/admin/AdminThecarapiRecords.tsx",
-      "line": 328,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/AdminUnpaidOrdersPanel.tsx:357:field-missing-label",
-      "file": "components/admin/AdminUnpaidOrdersPanel.tsx",
-      "line": 357,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminUnpaidOrdersPanel.tsx:365:field-missing-label",
-      "file": "components/admin/AdminUnpaidOrdersPanel.tsx",
-      "line": 365,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminVinRegistrySourceBlock.tsx:395:field-missing-label",
-      "file": "components/admin/AdminVinRegistrySourceBlock.tsx",
-      "line": 395,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/AdminVinRegistrySourceBlock.tsx:900:field-missing-label",
-      "file": "components/admin/AdminVinRegistrySourceBlock.tsx",
-      "line": 900,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/DzintarzemeTameSection.tsx:298:field-missing-label",
-      "file": "components/admin/DzintarzemeTameSection.tsx",
-      "line": 298,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/DzintarzemeTameSection.tsx:301:field-missing-label",
-      "file": "components/admin/DzintarzemeTameSection.tsx",
-      "line": 301,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/DzintarzemeTameSection.tsx:304:field-missing-label",
-      "file": "components/admin/DzintarzemeTameSection.tsx",
-      "line": 304,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/DzintarzemeTameSection.tsx:313:field-missing-label",
-      "file": "components/admin/DzintarzemeTameSection.tsx",
-      "line": 313,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/DzintarzemeTameSection.tsx:324:field-missing-label",
-      "file": "components/admin/DzintarzemeTameSection.tsx",
-      "line": 324,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/DzintarzemeTameSection.tsx:362:field-missing-label",
-      "file": "components/admin/DzintarzemeTameSection.tsx",
-      "line": 362,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/DzintarzemeTameSection.tsx:377:field-missing-label",
-      "file": "components/admin/DzintarzemeTameSection.tsx",
-      "line": 377,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/DzintarzemeTameSection.tsx:385:field-missing-label",
-      "file": "components/admin/DzintarzemeTameSection.tsx",
-      "line": 385,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/iriss-autoparks-v2/AutoparksV2Cabinet.tsx:290:clickable-noninteractive",
       "file": "components/admin/iriss-autoparks-v2/AutoparksV2Cabinet.tsx",
       "line": 290,
@@ -895,108 +319,44 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:278:field-missing-label",
+      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:365:clickable-noninteractive",
       "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 278,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:304:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 304,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:367:clickable-noninteractive",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 367,
+      "line": 365,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:373:field-missing-label",
+      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:503:clickable-noninteractive",
       "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 373,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:399:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 399,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:458:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 458,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:508:clickable-noninteractive",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 508,
+      "line": 503,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:509:clickable-noninteractive",
+      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:504:clickable-noninteractive",
       "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 509,
+      "line": 504,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:524:clickable-noninteractive",
+      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:519:clickable-noninteractive",
       "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 524,
+      "line": 519,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:525:clickable-noninteractive",
+      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx:520:clickable-noninteractive",
       "file": "components/admin/iriss-autoparks-v2/AutoparksV2Iegade.tsx",
-      "line": 525,
+      "line": 520,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Izdevumi.tsx:46:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Izdevumi.tsx",
-      "line": 46,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Izdevumi.tsx:61:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Izdevumi.tsx",
-      "line": 61,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Izdevumi.tsx:80:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Izdevumi.tsx",
-      "line": 80,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/iriss-autoparks-v2/AutoparksV2List.tsx:358:clickable-noninteractive",
@@ -1005,14 +365,6 @@
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Pamatdati.tsx:130:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Pamatdati.tsx",
-      "line": 130,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/iriss-autoparks-v2/AutoparksV2PhotoPicker.tsx:79:clickable-noninteractive",
@@ -1029,14 +381,6 @@
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/AutoparksV2Serviss.tsx:486:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/AutoparksV2Serviss.tsx",
-      "line": 486,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/iriss-autoparks-v2/AutoparksV2TitlePhoto.tsx:20:clickable-noninteractive",
@@ -1079,220 +423,12 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/iriss-autoparks-v2/PrintButton.tsx:81:blank-target-noopener",
-      "file": "components/admin/iriss-autoparks-v2/PrintButton.tsx",
-      "line": 81,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/Scanner.tsx:170:field-missing-label",
-      "file": "components/admin/iriss-autoparks-v2/Scanner.tsx",
-      "line": 170,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/ServisaLapaSheets.tsx:110:blank-target-noopener",
-      "file": "components/admin/iriss-autoparks-v2/ServisaLapaSheets.tsx",
-      "line": 110,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/ServissPhone.tsx:216:blank-target-noopener",
-      "file": "components/admin/iriss-autoparks-v2/ServissPhone.tsx",
-      "line": 216,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-autoparks-v2/ui.tsx:59:img-missing-alt",
-      "file": "components/admin/iriss-autoparks-v2/ui.tsx",
-      "line": 59,
-      "rule": "img-missing-alt",
-      "priority": "P2",
-      "note": "<img> bez alt"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissAddressAutocomplete.tsx:122:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissAddressAutocomplete.tsx",
-      "line": 122,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaAuctionSourcesPanel.tsx:136:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaAuctionSourcesPanel.tsx",
-      "line": 136,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaAuctionSourcesPanel.tsx:221:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaAuctionSourcesPanel.tsx",
-      "line": 221,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaAuctionSourcesPanel.tsx:227:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaAuctionSourcesPanel.tsx",
-      "line": 227,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx:394:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx",
-      "line": 394,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx:541:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx",
-      "line": 541,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx:690:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx",
-      "line": 690,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx:717:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx",
-      "line": 717,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx:724:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx",
-      "line": 724,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx:831:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx",
-      "line": 831,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx:892:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx",
-      "line": 892,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:499:button-missing-accessible-name",
+      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:746:clickable-noninteractive",
       "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 499,
-      "rule": "button-missing-accessible-name",
-      "priority": "P2",
-      "note": "<button> bez redzama teksta vai aria-label"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:514:button-missing-accessible-name",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 514,
-      "rule": "button-missing-accessible-name",
-      "priority": "P2",
-      "note": "<button> bez redzama teksta vai aria-label"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:744:clickable-noninteractive",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 744,
+      "line": 746,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:933:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 933,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:934:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 934,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:936:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 936,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:1166:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 1166,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:1308:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 1308,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx:1456:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaCargoPlan.tsx",
-      "line": 1456,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaClient.tsx:1008:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaClient.tsx",
-      "line": 1008,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaClient.tsx:1073:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaClient.tsx",
-      "line": 1073,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
     },
     {
       "key": "components/admin/iriss-logistika/IrissLogistikaClient.tsx:1079:clickable-noninteractive",
@@ -1311,134 +447,6 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/iriss-logistika/IrissLogistikaClient.tsx:1126:button-missing-accessible-name",
-      "file": "components/admin/iriss-logistika/IrissLogistikaClient.tsx",
-      "line": 1126,
-      "rule": "button-missing-accessible-name",
-      "priority": "P2",
-      "note": "<button> bez redzama teksta vai aria-label"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaClient.tsx:1136:button-missing-accessible-name",
-      "file": "components/admin/iriss-logistika/IrissLogistikaClient.tsx",
-      "line": 1136,
-      "rule": "button-missing-accessible-name",
-      "priority": "P2",
-      "note": "<button> bez redzama teksta vai aria-label"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaClient.tsx:1341:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaClient.tsx",
-      "line": 1341,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaClient.tsx:1380:blank-target-noopener",
-      "file": "components/admin/iriss-logistika/IrissLogistikaClient.tsx",
-      "line": 1380,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaClient.tsx:1428:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaClient.tsx",
-      "line": 1428,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:227:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx",
-      "line": 227,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:244:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx",
-      "line": 244,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:248:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx",
-      "line": 248,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:252:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx",
-      "line": 252,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:256:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx",
-      "line": 256,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:261:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx",
-      "line": 261,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:301:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx",
-      "line": 301,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel.tsx:77:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel.tsx",
-      "line": 77,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel.tsx:78:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel.tsx",
-      "line": 78,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel.tsx:79:field-missing-label",
-      "file": "components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel.tsx",
-      "line": 79,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-piedavajumi/PdClientPicker.tsx:28:field-missing-label",
-      "file": "components/admin/iriss-piedavajumi/PdClientPicker.tsx",
-      "line": 28,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/iriss-piedavajumi/PdPhotoSorter.tsx:389:clickable-noninteractive",
       "file": "components/admin/iriss-piedavajumi/PdPhotoSorter.tsx",
       "line": 389,
@@ -1455,52 +463,12 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx:762:field-missing-label",
-      "file": "components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx",
-      "line": 762,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx:823:field-missing-label",
-      "file": "components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx",
-      "line": 823,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx:1136:blank-target-noopener",
-      "file": "components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx",
-      "line": 1136,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/admin/iriss-ui/IrissUi.tsx:25:button-missing-accessible-name",
-      "file": "components/admin/iriss-ui/IrissUi.tsx",
-      "line": 25,
-      "rule": "button-missing-accessible-name",
-      "priority": "P2",
-      "note": "<button> bez redzama teksta vai aria-label"
-    },
-    {
       "key": "components/admin/IrissAnchoredPopover.tsx:126:clickable-noninteractive",
       "file": "components/admin/IrissAnchoredPopover.tsx",
       "line": 126,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/IrissListDrawer.tsx:432:field-missing-label",
-      "file": "components/admin/IrissListDrawer.tsx",
-      "line": 432,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/IrissListingCardPhotoGallery.tsx:112:clickable-noninteractive",
@@ -1543,28 +511,12 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/IrissListingVehicleCard.tsx:433:field-missing-label",
-      "file": "components/admin/IrissListingVehicleCard.tsx",
-      "line": 433,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/IrissListingVehicleCard.tsx:444:clickable-noninteractive",
       "file": "components/admin/IrissListingVehicleCard.tsx",
       "line": 444,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/IrissLogisticsHomeClient.tsx:114:field-missing-label",
-      "file": "components/admin/IrissLogisticsHomeClient.tsx",
-      "line": 114,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
     },
     {
       "key": "components/admin/IrissMonthlyReportView.tsx:219:clickable-noninteractive",
@@ -1647,14 +599,6 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/IrissOrderSortSelect.tsx:42:field-missing-label",
-      "file": "components/admin/IrissOrderSortSelect.tsx",
-      "line": 42,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/IrissOverflowMenu.tsx:67:clickable-noninteractive",
       "file": "components/admin/IrissOverflowMenu.tsx",
       "line": 67,
@@ -1711,14 +655,6 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/IrissStaffUsersClient.tsx:704:field-missing-label",
-      "file": "components/admin/IrissStaffUsersClient.tsx",
-      "line": 704,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/IrissWaybillMobileForm.tsx:589:clickable-noninteractive",
       "file": "components/admin/IrissWaybillMobileForm.tsx",
       "line": 589,
@@ -1751,14 +687,6 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/mobile/AdminMobileVinCameraSheet.tsx:474:field-missing-label",
-      "file": "components/admin/mobile/AdminMobileVinCameraSheet.tsx",
-      "line": 474,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
       "key": "components/admin/OrderDetailWorkspace.tsx:6036:clickable-noninteractive",
       "file": "components/admin/OrderDetailWorkspace.tsx",
       "line": 6036,
@@ -1775,132 +703,28 @@
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/OrderDetailWorkspace.tsx:6387:field-missing-label",
+      "key": "components/admin/OrderDetailWorkspace.tsx:6455:clickable-noninteractive",
       "file": "components/admin/OrderDetailWorkspace.tsx",
-      "line": 6387,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/OrderDetailWorkspace.tsx:6456:clickable-noninteractive",
-      "file": "components/admin/OrderDetailWorkspace.tsx",
-      "line": 6456,
+      "line": 6455,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/OrderDetailWorkspace.tsx:7391:clickable-noninteractive",
+      "key": "components/admin/OrderDetailWorkspace.tsx:7390:clickable-noninteractive",
       "file": "components/admin/OrderDetailWorkspace.tsx",
-      "line": 7391,
+      "line": 7390,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
     },
     {
-      "key": "components/admin/OrderDetailWorkspace.tsx:7400:clickable-noninteractive",
+      "key": "components/admin/OrderDetailWorkspace.tsx:7399:clickable-noninteractive",
       "file": "components/admin/OrderDetailWorkspace.tsx",
-      "line": 7400,
+      "line": 7399,
       "rule": "clickable-noninteractive",
       "priority": "P2",
       "note": "<div> ar onClick bez role/tabIndex/onKeyDown"
-    },
-    {
-      "key": "components/admin/OrderDetailWorkspace.tsx:7518:field-missing-label",
-      "file": "components/admin/OrderDetailWorkspace.tsx",
-      "line": 7518,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/admin/OrderDetailWorkspace.tsx:7539:field-missing-label",
-      "file": "components/admin/OrderDetailWorkspace.tsx",
-      "line": 7539,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/b2b-demo/B2bDemoAuctionStub.tsx:70:field-missing-label",
-      "file": "components/b2b-demo/B2bDemoAuctionStub.tsx",
-      "line": 70,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<select> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/b2b-demo/B2bDemoAuctionStub.tsx:79:field-missing-label",
-      "file": "components/b2b-demo/B2bDemoAuctionStub.tsx",
-      "line": 79,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<textarea> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/b2b-demo/B2bDemoOrdersClient.tsx:401:blank-target-noopener",
-      "file": "components/b2b-demo/B2bDemoOrdersClient.tsx",
-      "line": 401,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/b2b-demo/B2bDemoOrdersClient.tsx:450:blank-target-noopener",
-      "file": "components/b2b-demo/B2bDemoOrdersClient.tsx",
-      "line": 450,
-      "rule": "blank-target-noopener",
-      "priority": "P2",
-      "note": "target=\"_blank\" bez rel=\"noopener\""
-    },
-    {
-      "key": "components/b2b-demo/B2bDemoUsersPanel.tsx:64:field-missing-label",
-      "file": "components/b2b-demo/B2bDemoUsersPanel.tsx",
-      "line": 64,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/b2b-demo/B2bDemoUsersPanel.tsx:65:field-missing-label",
-      "file": "components/b2b-demo/B2bDemoUsersPanel.tsx",
-      "line": 65,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/b2b-demo/B2bDemoUsersPanel.tsx:66:field-missing-label",
-      "file": "components/b2b-demo/B2bDemoUsersPanel.tsx",
-      "line": 66,
-      "rule": "field-missing-label",
-      "priority": "P2",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/b2b/B2bPartnerBulkVin.tsx:826:field-missing-label",
-      "file": "components/b2b/B2bPartnerBulkVin.tsx",
-      "line": 826,
-      "rule": "field-missing-label",
-      "priority": "P1",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/b2b/B2bPartnerInviteRegister.tsx:175:blank-target-noopener",
-      "file": "components/b2b/B2bPartnerInviteRegister.tsx",
-      "line": 175,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
-    },
-    {
-      "key": "components/b2b/B2bPartnerQuoteDialog.tsx:197:blank-target-noopener",
-      "file": "components/b2b/B2bPartnerQuoteDialog.tsx",
-      "line": 197,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
     },
     {
       "key": "components/b2b/B2bPartnerRawData.tsx:78:public-page-multiple-h1",
@@ -1917,110 +741,6 @@
       "rule": "public-page-multiple-h1",
       "priority": "P1",
       "note": "vairāki <h1> publiskajā lapā"
-    },
-    {
-      "key": "components/blog/BlogComments.tsx:112:field-missing-label",
-      "file": "components/blog/BlogComments.tsx",
-      "line": 112,
-      "rule": "field-missing-label",
-      "priority": "P1",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/business-link/BusinessLinkForm.tsx:214:blank-target-noopener",
-      "file": "components/business-link/BusinessLinkForm.tsx",
-      "line": 214,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
-    },
-    {
-      "key": "components/business-link/BusinessLinkForm.tsx:218:blank-target-noopener",
-      "file": "components/business-link/BusinessLinkForm.tsx",
-      "line": 218,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
-    },
-    {
-      "key": "components/business-link/BusinessPartnerLinkPage.tsx:221:blank-target-noopener",
-      "file": "components/business-link/BusinessPartnerLinkPage.tsx",
-      "line": 221,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
-    },
-    {
-      "key": "components/business-link/BusinessPartnerLinkPage.tsx:232:field-missing-label",
-      "file": "components/business-link/BusinessPartnerLinkPage.tsx",
-      "line": 232,
-      "rule": "field-missing-label",
-      "priority": "P1",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/business-link/BusinessPartnerLinkPage.tsx:244:field-missing-label",
-      "file": "components/business-link/BusinessPartnerLinkPage.tsx",
-      "line": 244,
-      "rule": "field-missing-label",
-      "priority": "P1",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/business-link/BusinessPartnerLinkPage.tsx:260:field-missing-label",
-      "file": "components/business-link/BusinessPartnerLinkPage.tsx",
-      "line": 260,
-      "rule": "field-missing-label",
-      "priority": "P1",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/business-link/BusinessPartnerLinkPage.tsx:263:field-missing-label",
-      "file": "components/business-link/BusinessPartnerLinkPage.tsx",
-      "line": 263,
-      "rule": "field-missing-label",
-      "priority": "P1",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/business-link/BusinessPartnerLinkPage.tsx:266:field-missing-label",
-      "file": "components/business-link/BusinessPartnerLinkPage.tsx",
-      "line": 266,
-      "rule": "field-missing-label",
-      "priority": "P1",
-      "note": "<input> bez saistīta label vai aria-*"
-    },
-    {
-      "key": "components/business-link/BusinessPartnerLinkPage.tsx:279:blank-target-noopener",
-      "file": "components/business-link/BusinessPartnerLinkPage.tsx",
-      "line": 279,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
-    },
-    {
-      "key": "components/business-link/BusinessPartnerLinkPage.tsx:283:blank-target-noopener",
-      "file": "components/business-link/BusinessPartnerLinkPage.tsx",
-      "line": 283,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
-    },
-    {
-      "key": "components/client-link/ClientLinkForm.tsx:192:blank-target-noopener",
-      "file": "components/client-link/ClientLinkForm.tsx",
-      "line": 192,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
-    },
-    {
-      "key": "components/client-link/ClientLinkForm.tsx:196:blank-target-noopener",
-      "file": "components/client-link/ClientLinkForm.tsx",
-      "line": 196,
-      "rule": "blank-target-noopener",
-      "priority": "P1",
-      "note": "Link ar target _blank bez noopener"
     },
     {
       "key": "components/home/SampleReportLightbox.tsx:63:clickable-noninteractive",

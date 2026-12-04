@@ -129,8 +129,7 @@ export function AdminCitiAvotiCopilotUpload({
           const file = e.target.files?.[0];
           e.target.value = "";
           if (file) void uploadFile(file);
-        }}
-      />
+        }} aria-label="Augšupielādēt failu"/>
       <div
         role="button"
         tabIndex={disabled || busy ? -1 : 0}

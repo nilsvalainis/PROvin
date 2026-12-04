@@ -56,7 +56,7 @@ export function CarPlaceholder() {
 /**
  * Galvenā bilde no /STOCK (API to atrod pirmajā pieprasījumā) virs vietturā; ja bildes nav - paliek vietturis.
  * `onEditPhoto` (J29 B): ja dots, rāda kameras pogu stūrī "Mainīt galveno bildi" izvēlei. `version` - atjaunina
- * `<img>` src pēc izvēles, lai pārlūks neizmanto vecā attēla kešu.
+ * img elements src pēc izvēles, lai pārlūks neizmanto vecā attēla kešu.
  * `onOpenPhoto` (LAW 30.10): klikšķis uz bildes atver titulbildes popup (kameras poga paliek atsevišķa).
  */
 export function CarImg({

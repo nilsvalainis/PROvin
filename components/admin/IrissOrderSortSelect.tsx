@@ -39,7 +39,7 @@ export function IrissOrderSortSelect({
   compact = false,
 }: {
   className?: string;
-  /** Papildu Tailwind klasei `<select>` (piem. `w-full` mobilajam). */
+  /** Papildu Tailwind klasei `<select aria-label="Kārtot pēc">` (piem. `w-full` mobilajam). */
   selectClassName?: string;
   compact?: boolean;
 }) {

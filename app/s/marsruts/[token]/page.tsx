@@ -46,7 +46,7 @@ export default async function DriverRoutePage({ params }: { params: Promise<{ to
         {dur ? ` · ${dur}` : ""}
       </p>
       {view.fullNavUrl ? (
-        <a href={view.fullNavUrl} target="_blank" rel="noreferrer" className={`${navBtn} mt-4 w-full`}>
+        <a href={view.fullNavUrl} target="_blank" rel="noopener noreferrer" className={`${navBtn} mt-4 w-full`}>
           Atvērt visu maršrutu Google Maps
         </a>
       ) : null}
@@ -80,7 +80,7 @@ export default async function DriverRoutePage({ params }: { params: Promise<{ to
                 {s.pickupDate ? <p className="text-[13px] text-[#6e6e73]">Datums: {s.pickupDate}</p> : null}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {s.navUrl ? (
-                    <a href={s.navUrl} target="_blank" rel="noreferrer" className={navBtn}>
+                    <a href={s.navUrl} target="_blank" rel="noopener noreferrer" className={navBtn}>
                       Navigēt
                     </a>
                   ) : null}

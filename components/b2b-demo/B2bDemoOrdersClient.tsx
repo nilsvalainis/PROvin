@@ -401,7 +401,7 @@ export function B2bDemoOrderForm({
             <a
               href={`/api/b2b-demo/orders/${encodeURIComponent(initial.orderId)}/pdf?view=1`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold"
             >
               Pasūtījuma PDF
@@ -450,7 +450,7 @@ function OfferEditor({
           <a
             href={`/api/b2b-demo/orders/${encodeURIComponent(orderId)}/offer/${encodeURIComponent(offer.offerId)}/pdf?view=1`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="rounded-lg border border-slate-200 px-2 py-1 text-[12px] font-semibold"
           >
             PDF

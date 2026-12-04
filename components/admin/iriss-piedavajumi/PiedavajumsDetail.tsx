@@ -766,7 +766,7 @@ export function PiedavajumsDetail({
                   placeholder={ph}
                   inputMode={k === "mileageKm" || k === "year" ? "numeric" : undefined}
                   disabled={!editable}
-                  onChange={(e) => setV(k, k === "vin" ? e.target.value.toUpperCase() : irissPdEditorInput(k, e.target.value))}
+                  aria-label={ph} onChange={(e) => setV(k, k === "vin" ? e.target.value.toUpperCase() : irissPdEditorInput(k, e.target.value))}
                 />
               </div>
             ))}
@@ -820,7 +820,7 @@ export function PiedavajumsDetail({
             {MORE_FIELDS.map(([k, l]) => (
               <div className="pd-fld" key={k}>
                 <label htmlFor={`pd-${k}`}>{l}</label>
-                <input id={`pd-${k}`} value={irissPdEditorValue(k, d.vehicle[k])} disabled={!editable} onChange={(e) => setV(k, irissPdEditorInput(k, e.target.value))} />
+                <input id={`pd-${k}`} value={irissPdEditorValue(k, d.vehicle[k])} disabled={!editable} onChange={(e) => setV(k, irissPdEditorInput(k, e.target.value))} aria-label="Klients"/>
               </div>
             ))}
           </div>
@@ -1133,7 +1133,7 @@ export function PiedavajumsDetail({
               PDF
             </Link>
             {rec.linkToken && (rec.status === "sent" || rec.status === "approved" || (rec.status === "declined" && rec.declinedByClient)) ? (
-              <a className="pd-btn" href={`${irissPdPublicPath(rec.linkToken)}?admins=1`} target="_blank" rel="noreferrer">
+              <a className="pd-btn" href={`${irissPdPublicPath(rec.linkToken)}?admins=1`} target="_blank" rel="noopener noreferrer">
                 Klienta skats
               </a>
             ) : null}

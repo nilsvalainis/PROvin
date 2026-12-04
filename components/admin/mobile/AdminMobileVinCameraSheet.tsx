@@ -483,8 +483,7 @@ export function AdminMobileVinCameraSheet({
           const file = e.target.files?.[0];
           e.target.value = "";
           if (file) void onNativePhoto(file);
-        }}
-      />
+        }} aria-label="VIN"/>
     </AdminMobileSheet>
   );
 }

@@ -184,7 +184,7 @@ function FlagCard({
           {flag.sources.map((s, i) => (
             <li key={`${s.title}-${i}`} className="text-[10px] leading-snug">
               {s.url ? (
-                <a href={s.url} target="_blank" rel="noreferrer" className="underline decoration-dotted">
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted">
                   {s.title}
                 </a>
               ) : (

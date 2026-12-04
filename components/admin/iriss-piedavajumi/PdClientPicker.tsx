@@ -31,7 +31,7 @@ export function PdClientPicker({
           disabled={disabled}
           placeholder="Izvēlies pasūtījuma klientu vai ieraksti jaunu"
           autoComplete="off"
-          onFocus={() => setOpen(true)}
+          aria-label="Izvēlies pasūtījuma klientu vai ieraksti jaunu" onFocus={() => setOpen(true)}
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
           onChange={(e) => onChange({ name: e.target.value, phone: value.orderId ? "" : value.phone, email: value.orderId ? "" : value.email, orderId: "" })}
         />

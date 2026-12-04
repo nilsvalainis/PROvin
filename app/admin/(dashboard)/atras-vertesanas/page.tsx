@@ -130,8 +130,7 @@ export default async function AdminListingPeeksPage({
             name="q"
             defaultValue={q}
             placeholder="Meklēt: VIN, e-pasts, tālrunis, saite"
-            className="w-[17rem] max-w-[60vw] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] outline-none focus:border-[var(--color-provin-accent)] max-md:h-9 max-md:max-w-none max-md:flex-1 max-md:rounded-[10px] max-md:border-0 max-md:bg-[#e5e5ea] max-md:text-base"
-          />
+            className="w-[17rem] max-w-[60vw] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] outline-none focus:border-[var(--color-provin-accent)] max-md:h-9 max-md:max-w-none max-md:flex-1 max-md:rounded-[10px] max-md:border-0 max-md:bg-[#e5e5ea] max-md:text-base" aria-label="Meklēt: VIN, e-pasts, tālrunis, saite" />
           <button type="submit" className="rounded-lg border border-slate-300 bg-white px-3 text-[12px] font-semibold hover:bg-slate-50 max-md:h-9 max-md:px-4 max-md:text-[13px]">
             Meklēt
           </button>
