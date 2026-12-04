@@ -81,9 +81,14 @@ export function buildFactCheckAiFixUserPrompt(
   return `CANONICAL FACTS (avotu dati - vienīgā patiesība):\n${facts}\n\nFACT CHECK PROBLEMS (${flags.length}):\n${problems}\n\n<field id="${field.id}" label="${field.label.replace(/"/g, "'")}">\n${body}\n</field>\n\nReturn the JSON object now.`;
 }
 
-/** Modeļa atbilde -> droši labojumi šim laukam (fragmentam jābūt laukā, bez «eksperts»). */
-export function parseFactCheckAiFixResponse(raw: string, field: FlashMaxReviewField): FlashMaxReviewFinding[] {
-  return parseFlashMaxReviewResponse(raw, [field])
+/**
+ * Modeļa atbilde -> droši labojumi šim laukam (fragmentam jābūt laukā, bez «eksperts»).
+ * 04.12 (A11): ar `evidence` (faktu lapa + pārbaudes ziņas) labojums nedrīkst ienest valsti / skaitli, kura nav
+ * ne tur, ne pašā laukā.
+ */
+export function parseFactCheckAiFixResponse(raw: string, field: FlashMaxReviewField, evidence?: string): FlashMaxReviewFinding[] {
+  const opts = evidence != null ? { evidenceText: `${evidence}\n${field.text}` } : {};
+  return parseFlashMaxReviewResponse(raw, [field], opts)
     .filter((f) => f.find)
     .map((f) => ({ ...f, kind: "fakts" as const }));
 }
