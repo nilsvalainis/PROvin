@@ -24,6 +24,7 @@ import {
 } from "@/lib/iriss-scan-list-view";
 import { irissScanSourceCounts } from "@/lib/iriss-scan-sources";
 import type { IrissScanListOrder, IrissScanListRow, IrissScanRecord } from "@/lib/iriss-scan-types";
+import { formatLvCount } from "@/lib/lv-plural";
 
 const EMPTY_FINDS: IrissScanFindCard[] = [];
 const EMPTY_HITS_BY_SCAN: Record<string, number> = {};
@@ -215,7 +216,7 @@ export function IrissScanListClient({
                     </div>
                     {/* Bez izsoļu logo (Nils 21.10): viena klusa rinda ar avotu skaitu un pēdējo nolasīšanu. */}
                     <p className="mt-1 truncate text-[12.5px] text-[var(--ink3)]" title={sourceText || "Nav saišu"}>
-                      {sources.length === 0 ? "Nav saišu" : `${sources.length} ${sources.length === 1 ? "avots" : "avoti"}`}
+                      {sources.length === 0 ? "Nav saišu" : `${formatLvCount(sources.length, "avots", "avoti")}`}
                       {last ? ` · ${last}` : ""}
                     </p>
                   </div>
@@ -290,7 +291,7 @@ export function IrissScanListClient({
             </Link>
           </div>
           <p className="mt-1 text-[12px] text-[var(--ink3)]">
-            {localRows.length} {localRows.length === 1 ? "ieraksts" : "ieraksti"} · {linkTotal} saites
+            {formatLvCount(localRows.length, "ieraksts", "ieraksti")} · {linkTotal} saites
             {query ? ` · atrasti ${visibleRows.length}` : ""}
             {ectMsg ? ` · ${ectMsg}` : ""}
           </p>

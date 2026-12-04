@@ -11,6 +11,7 @@ import { useCallback, useState } from "react";
 import { adminProBtn } from "@/lib/admin-pro-tones";
 import { formatClientReportDate } from "@/lib/client-report-link";
 import { AmxButton, AmxCard } from "@/components/admin/mobile/AdminMobileGlass";
+import { formatLvDayCount } from "@/lib/lv-day-plural";
 
 export type ClientReportLinkStatus = {
   pdf: { available: boolean; version: number; sentAt: string | null };
@@ -92,7 +93,7 @@ export function AdminClientReportLinkPanelView(p: AdminClientReportLinkPanelProp
           {p.url ? "" : ` · izveidota ${formatClientReportDate(active.createdAt)} (saiti rāda tikai izveidojot)`}
         </p>
       ) : s && !pdfMissing && !p.url ? (
-        <p className={txt}>Saite nav izveidota · derīgums {s.ttlDays} dienas</p>
+        <p className={txt}>Saite nav izveidota · derīgums {formatLvDayCount(s.ttlDays)}</p>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-1.5">

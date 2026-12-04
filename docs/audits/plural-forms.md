@@ -4,7 +4,7 @@
 **Apjoms:** publiskā UI (`messages/**`, B2B), admin komponentes un paziņojumi, `lib/email/**` teksti. **Nav** iekļauts PDF ģenerēšanas kods (`lib/pdf-*`, `lib/client-report-html.ts` u.c.).  
 **Likums (LV):** skaitļi, kas beidzas ar 1, izņemot 11 (`1`, `21`, `31`, …), lieto vienskaitli (`21 diena`, `1 pasūtījums`); pārējie - daudzskaitli (`2 dienas`, `11 dienas`). Nulles un dažu konstrukciju locījums - skat. atsevišķos ierakstus.
 
-**2. solis (vēl nav):** kopīgs `lib/lv-plural.ts` (vai `Intl.PluralRules('lv')` + locījumu kartes), `next-intl` ICU `plural` B2B virknēs, testu aktivizācija.
+**2. solis (PR #1743, 2025-12-04):** pievienots `lib/lv-plural.ts` (`lvUsesSingularNoun`, `Intl.PluralRules('lv')`, `formatLvCount`); `formatLvDayCount` delegē uz to; ~51 ID laboti admin/lib/UI un `messages/lv/partner.json` ICU (`bulkOrderCta`, `bulkCreditsLine`, `packQtyN`, `bulkWalletOrderCta`); PL-059. **Nav mainīts:** PDF, e-pasta saturs/izkārtojums, datīvs/ģenitīvs/nulle (sk. `it.todo` ar «lēmums Claude/Nils»). **Atlikušais parāds:** 19 ID (`PLURAL_FORMS_KNOWN_DEBT_COUNT`).
 
 ---
 
@@ -12,7 +12,8 @@
 
 | Vieta | Kas darbojas |
 |-------|----------------|
-| `lib/lv-day-plural.ts` | `formatLvDayCount` - `21 diena`, `11 dienas` |
+| `lib/lv-plural.ts` | Kopīgais nominatīvs: `formatLvCount`, `lvPickNoun` (2. solis) |
+| `lib/lv-day-plural.ts` | `formatLvDayCount` - izmanto `formatLvCount` |
 | `lib/dealer-gap-format.ts` | `pluralForm` LV/RU mēnešiem un gadiem |
 | `lib/csdd-bloki.ts` | `lvOne()` apskates/gadu tekstiem (ne visām virknēm) |
 | `lib/dealer-review-score.ts` | lokāls `lvPlural()` |
@@ -21,10 +22,8 @@
 | `lib/iriss-autoparks-v2-servisa-lapa.ts` | `servisaLapaCounts` ar pareizo likumu |
 | `lib/iriss-autoparks-registry-freshness.ts` | `dien` / `dienas` ģenitīvam |
 
-**PL-ARCH-001:** Vairāki neatkarīgi `lvPlural` / `lvOne` / `lvSingular` bez vienotas importa vietas.  
-**Ieteikums:** 2. solī vienot `lib/lv-plural.ts` (skaitlis + nominatīvs, opcijas ģenitīvam/datīvam).  
-**PL-ARCH-002:** `Intl.PluralRules` ar `'lv'` repozitorijā netiek lietots; B2B `messages` neizmanto ICU `plural` (atšķirībā no `messages/ru/partner.json` `packQtyN`).  
-**Ieteikums:** Lēmums Claude/Nils - vai centralizēt uz `Intl` + mazi locījumu helperi, vai `next-intl` plural visās `messages/lv/**` virknēs ar skaitli.
+**PL-ARCH-001 (atlikts):** Vairāki lokāli `lvPlural` / `lvOne` (PDF, `dealer-review-score`, izsoļu e-pasti u.c.) - nav migrēti 2. solī.  
+**PL-ARCH-002 (labots):** `lib/lv-plural.ts` lieto `Intl.PluralRules('lv')`; B2B `messages/lv/partner.json` ICU `plural` skaitļa virknēm (ne visām - sk. PL-013, PL-016, PL-017).
 
 ---
 
@@ -34,16 +33,8 @@
 
 | ID | Fails:rinda | Pašreizējais teksts / loģika | Kļūdas piemērs | Ieteikums |
 |----|-------------|------------------------------|----------------|-----------|
-| PL-001 | `lib/latvia-registration-tenure.ts:72-73` | `days === 1 ? "diena" : "dienas"` | `21 dienas` kartītē | Lietot `formatLvDayCount` vai kopīgu `lvPlural` |
-| PL-002 | `lib/csdd-bloki.ts:272` | `octaShort.lv`: `Polise {n} dienas` | `Polise 21 dienas` | Dinamiska forma `{n}` vietā (kā `formatLvDayCount`) |
-| PL-003 | `lib/csdd-bloki.ts:274` | `octaDaysLeft.lv`: `Atlikušas {n} dienas` | `Atlikušas 21 dienas` | `formatLvDayCount(n)` vai `Atlikušas` + pareizs locījums |
-| PL-004 | `lib/csdd-registry-signals.ts:401` | `` `${termDays} dienas` `` | `21 dienas` | `formatLvDayCount(termDays)` |
-| PL-005 | `lib/csdd-registry-signals.ts:404` | `` `atlikušas ${daysLeft} dienas` `` | `atlikušas 21 dienas` | Kā PL-003 |
-| PL-006 | `lib/quick-eval-cards.ts:165` | `` `${days} dienas` `` | `21 dienas` MINI kartē | `formatLvDayCount(days)` |
-| PL-007 | `lib/ltab-report-extract.ts:290` | `` `apdrošināts ${days} dienas` `` | `21 dienas` | `formatLvDayCount` |
-| PL-008 | `components/admin/AdminLtabSourceBlock.tsx:344` | `` `apdrošināts ${cert.insuredDays} dienas` `` | `21 dienas` admin | Kā PL-007 |
-| PL-009 | `components/admin/AdminClientReportLinkControl.tsx:95` | `` `derīgums ${s.ttlDays} dienas` `` | `21 dienas` | `formatLvDayCount` |
-| PL-010 | `lib/iriss-offer-client-link.ts:552` | `` `${validRaw} dienas` `` | `21 dienas` | `formatLvDayCount` |
+| PL-001 | `lib/latvia-registration-tenure.ts` | **Labots** | `formatLvDayCount` / `lv-plural` |
+| PL-002 … PL-010 | csdd, quick-eval, ltab, admin, iriss-offer | **Labots** | `formatLvDayCount` vai `formatLvCount` |
 
 ### Dienas (datīvs “pēc X dienām”)
 
@@ -149,7 +140,8 @@ Līdzīgas `=== 1` / `lvOne` vietas: `lib/pdf-report-top.ts`, `lib/pdf-dealer-co
 | Kategorija | Skaits |
 |------------|--------|
 | PL-ARCH, PL-001 … PL-064, PL-EN-001 … PL-EN-004 | **70** reģistrēti ID |
-| No tiem obligāti labojami (skaidra 21. forma) | ~55 |
-| Lēmums Claude/Nils (locījums, 0, stils) | PL-011, PL-016, PL-017, PL-025, PL-027, PL-046, PL-058, PL-062, PL-064, PL-037 |
+| **Labots 2. solī** (drošie nominatīvi + ICU) | **51** |
+| **Atlikušais parāds** (`it.todo`) | **19** (`PLURAL_FORMS_KNOWN_DEBT_COUNT`) |
+| Lēmums Claude/Nils (locījums, 0, stils) | PL-011, PL-013, PL-016, PL-017, PL-025, PL-027, PL-046, PL-051, PL-058, PL-062, PL-064, PL-037, PL-061 |
 
 Testu fails: `lib/plural-forms-audit.test.ts` - `PLURAL_FORMS_KNOWN_DEBT_COUNT` un `it.todo` katram ID.

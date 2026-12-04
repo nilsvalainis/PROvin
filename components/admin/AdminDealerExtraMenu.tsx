@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatLvCount } from "@/lib/lv-plural";
 import {
   DEALER_EXTRA_GROUP_LABELS,
   DEALER_EXTRA_GROUP_ORDER,
@@ -16,7 +17,7 @@ import {
  */
 
 export function dealerExtraSelectedLabel(n: number): string {
-  return n === 1 ? "1 izvēlēta" : `${n} izvēlētas`;
+  return n === 1 ? "1 izvēlēta" : formatLvCount(n, "izvēlēta", "izvēlētas");
 }
 
 export function DealerExtraList({

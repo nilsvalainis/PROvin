@@ -8,6 +8,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { getAnthropicApiKeyFromEnv } from "@/lib/admin-ai";
+import { lvPickNoun } from "@/lib/lv-plural";
 import { assertAiAllowedForSession } from "@/lib/admin-ai-demo-guard";
 import { ensureDealerServiceWorksLatvian } from "@/lib/admin-ai-oneauto-translate";
 import { applyCopilotActions } from "@/lib/admin-copilot-apply";
@@ -81,7 +82,7 @@ function describeAction(a: CopilotAction): string {
   }
   if (a.type === "set_ltab_certificate") {
     const n = a.certificate.claims.length;
-    return `LTAB izziņa · ${n} CSNg ${n === 1 ? "ieraksts" : "ieraksti"}`;
+    return `LTAB izziņa · ${n} CSNg ${lvPickNoun(n, "ieraksts", "ieraksti")}`;
   }
   return a.type;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLvCount } from "@/lib/lv-plural";
 import {
   CalendarRange,
   Car,
@@ -115,7 +116,7 @@ export function IrissStaffAppShell({
           <div className="min-w-0">
             <p className="truncate text-[13px] font-medium">{name}</p>
             <p className="text-[11px] text-[var(--iriss-ink-3)]">
-              {navSections.length} {navSections.length === 1 ? "sadaļa" : "sadaļas"}
+              {formatLvCount(navSections.length, "sadaļa", "sadaļas")}
             </p>
           </div>
         </div>

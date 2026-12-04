@@ -6,6 +6,7 @@
  * nosacījuma / salīdzinājums ar citu versiju, neatzīmē (27.11 likumi: noliegumi teikuma kontekstā, hipotētiski
  * teikumi un eļļas piebildes nekad nav kļūda).
  */
+import { formatLvCount } from "@/lib/lv-plural";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { formatForensicsInt } from "@/lib/admin-ai-mileage-forensics";
 import { auctionArchiveVehicleRows } from "@/lib/auction-archive-facts";
@@ -294,7 +295,7 @@ function checkAuctionDamage(input: ExtraFactsInput, sentences: string[], push: (
       id: "auction_damage_denied",
       kind: "auction_damage",
       level: auctionScoped ? "E" : "W",
-      message: `Teksts saka, ka bojājumu nav, bet izsolē norādīti ${max} bojājum${max === 1 ? "s" : "i"} (izsoļu sadaļa PDF).`,
+      message: `Teksts saka, ka bojājumu nav, bet izsolē norādīti ${formatLvCount(max, "bojājums", "bojājumi")} (izsoļu sadaļa PDF).`,
       sentence: s,
     });
   }

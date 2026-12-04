@@ -3,6 +3,7 @@ import { filledIrissListingLinks } from "@/lib/iriss-listing-link-lists";
 import { parseListingSearchUrl } from "@/lib/iriss-listings-ecarstrade-search";
 import { IRISS_SCAN_SOURCES, type IrissScanFilterPlatform, type IrissScanLinkKey } from "@/lib/iriss-scan-sources";
 import type { IrissScanRecord } from "@/lib/iriss-scan-types";
+import { formatLvCount } from "@/lib/lv-plural";
 
 export type IrissScanFilterTableAction = "open" | "create";
 
@@ -94,7 +95,7 @@ export function irissScanFilterTableRows(
       else if (fromUrl) description = fromUrl;
       else if (brand) description = brand;
       else if (paidManual) description = "Manuāli, maksas";
-      else description = `${links.length} ${links.length === 1 ? "saite" : "saites"}`;
+      else description = `${formatLvCount(links.length, "saite", "saites")}`;
     }
     return {
       key: s.key,

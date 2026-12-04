@@ -12,7 +12,7 @@ import {
 } from "@/lib/admin-source-blocks";
 import { buildClientReportDocumentHtml, type ClientReportPayload } from "@/lib/client-report-html";
 import { computeLatviaRegistrationTenure } from "@/lib/latvia-registration-tenure";
-import { lvCount } from "@/lib/lv-plural";
+import { formatLvCount } from "@/lib/lv-plural";
 import { collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
 import { computeProvinInfoBannersFromPayloadSlice } from "@/lib/provin-alert-banners";
 import { collectRegistryCountryPeriods } from "@/lib/registry-country-periods";
@@ -342,9 +342,9 @@ describe("5. Zviedrijas reģistru bloks", () => {
     expect(facts.find((r) => /Aprēķinātais nobraukums/.test(r.k))?.v).toBe("357 630 km");
     expect(collectRegistryFactCardRows({ ownersSummary: "Īpašnieki: 1 īpašnieki" })[0]?.v).toBe("1 īpašnieks");
     expect(capitalizeFactValue("27.10.2016 - 24.09.2026 (10 periodi)")).toBe("27.10.2016 - 24.09.2026 (10 periodi)");
-    expect(lvCount(1, "īpašnieks", "īpašnieki")).toBe("1 īpašnieks");
-    expect(lvCount(11, "īpašnieks", "īpašnieki")).toBe("11 īpašnieki");
-    expect(lvCount(21, "īpašnieks", "īpašnieki")).toBe("21 īpašnieks");
+    expect(formatLvCount(1, "īpašnieks", "īpašnieki")).toBe("1 īpašnieks");
+    expect(formatLvCount(11, "īpašnieks", "īpašnieki")).toBe("11 īpašnieki");
+    expect(formatLvCount(21, "īpašnieks", "īpašnieki")).toBe("21 īpašnieks");
   });
 });
 

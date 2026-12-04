@@ -21,6 +21,8 @@ import {
   type CsddRegistrySignals,
   type CsddSectionState,
 } from "@/lib/csdd-registry-signals";
+import { formatLvDayCount } from "@/lib/lv-day-plural";
+import { lvUsesSingularNoun } from "@/lib/lv-plural";
 
 /* -------------------------------------------------------------------------- */
 /* PDF karogi                                                                  */
@@ -324,6 +326,16 @@ function w(key: keyof typeof W, lang: ClientReportLang, vars: Record<string, str
   return fill((W[key] as Tx)[lang] || W[key].lv, vars);
 }
 
+function octaShortValue(lang: ClientReportLang, n: number): string {
+  if (lang === "lv") return `Polise ${formatLvDayCount(n)}`;
+  return w("octaShort", lang, { n });
+}
+
+function octaDaysLeftNote(lang: ClientReportLang, n: number): string {
+  if (lang === "lv") return `Atlikušas ${formatLvDayCount(n)}`;
+  return w("octaDaysLeft", lang, { n });
+}
+
 export function annualTaxRateEur(raw: string, lang: ClientReportLang): string {
   const m = normalizeCsddRawText(raw).match(/([\d\s]+[.,]\d{2})\s*EUR\s*-?\s*uz\s+gadu/i);
   if (!m?.[1]) return "";
@@ -373,7 +385,7 @@ export function buildCsddWarnings(
         id: "octa",
         tone: "warn",
         label: w("octa", lang),
-        value: w("octaShort", lang, { n: s.octa.termDays }),
+        value: octaShortValue(lang, s.octa.termDays),
         note: `${s.octa.validFrom}-${s.octa.validUntil}`,
       });
     } else if (s.octa.daysLeft < 30) {
@@ -382,7 +394,7 @@ export function buildCsddWarnings(
         tone: "warn",
         label: w("octa", lang),
         value: w("octaEnds", lang, { d: s.octa.validUntil }),
-        note: w("octaDaysLeft", lang, { n: s.octa.daysLeft }),
+        note: octaDaysLeftNote(lang, s.octa.daysLeft),
       });
     }
   }
@@ -899,9 +911,7 @@ function numWord(n: number, lang: ClientReportLang): string {
 }
 
 /** LV: vienskaitlis skaitļiem, kas beidzas ar 1 (izņemot 11). */
-function lvOne(n: number): boolean {
-  return n % 10 === 1 && n % 100 !== 11;
-}
+const lvOne = lvUsesSingularNoun;
 
 /** RU: 0 - one, 1 - few (2-4), 2 - many. */
 function ruForm(n: number): 0 | 1 | 2 {
