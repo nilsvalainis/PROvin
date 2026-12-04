@@ -5,6 +5,7 @@
  * Izņēmums (Nils 27.10, kārtošana): iegādes summa rindā ir TIKAI ar tiesību «summas» (serveris to citādi nesūta).
  */
 
+import { adminListMatchesSearchQuery } from "@/lib/admin-list-search";
 import { effectiveAutoparksCar } from "@/lib/iriss-autoparks-effective";
 import { autoparksCarArchived, type AutoparksCar, type AutoparksOwner, type AutoparksStatus } from "@/lib/iriss-autoparks";
 import { isTransitWithoutLogistics } from "@/lib/iriss-autoparks-transit";
@@ -124,7 +125,7 @@ export function filterAutoparksV2Rows(
   rows: readonly AutoparksV2ListRow[],
   opts: { owner: AutoparksV2OwnerFilter; status?: AutoparksStatus | null; query?: string; inTradeOnly?: boolean },
 ): AutoparksV2ListRow[] {
-  const q = (opts.query ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  const query = (opts.query ?? "").trim();
   return rows.filter((r) => {
     if (opts.owner === "archive" ? !r.archived : r.archived) return false;
     if (opts.owner === "IRISS" || opts.owner === "DZA") {
@@ -132,13 +133,9 @@ export function filterAutoparksV2Rows(
     }
     if (opts.status && r.status !== opts.status) return false;
     if (opts.inTradeOnly && !r.inTrade) return false;
-    if (!q) return true;
-    // Atstarpes salīdzināšanā ignorē (marka/modelis un VIN tajā pašā laukā): «E 350» = «E350». Burtu lielums kā līdz šim.
-    // Arī pēc numurzīmes (bez defises/atstarpēm: «AB-1234» = «ab1234»).
-    const hay = `${r.title} ${r.vin} ${r.plate ?? ""}`.toLowerCase().replace(/\s+/g, "");
-    const hayPlate = (r.plate ?? "").toLowerCase().replace(/[\s-]+/g, "");
-    if (hayPlate && q.replace(/[\s-]+/g, "").length >= 2 && hayPlate.includes(q.replace(/[\s-]+/g, ""))) return true;
-    return q.split(" ").every((part) => hay.includes(part));
+    if (!query) return true;
+    const hay = `${r.title} ${r.vin} ${r.plate ?? ""}`;
+    return adminListMatchesSearchQuery(hay, query, { vin: r.vin, plate: r.plate, compactHay: true });
   });
 }
 

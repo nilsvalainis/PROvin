@@ -1,8 +1,8 @@
 # Admin sarakstu meklēšana, filtri, kārtošana un lapošana
 
-Audits (1. solis): tikai testi un šī dokumentācija. Produkta kods nemainīts.
+Audits (1.-2. solis): testi, dokumentācija, kopīga meklēšanas loģika `lib/admin-list-search.ts`.
 
-Datums: 2026-12-04. Tests: `lib/admin-list-search-audit.test.ts`. Zināmo defektu skaits testos: `LIST_SEARCH_KNOWN_DEBT_COUNT` (= 8).
+Datums: 2026-12-04. Tests: `lib/admin-list-search-audit.test.ts`, `lib/admin-list-search.test.ts`, `lib/iriss-admin-list-search.test.ts`. Zināmo P2 defektu skaits: `LIST_SEARCH_KNOWN_DEBT_COUNT` (= 0).
 
 ## Kopsavilkums
 
@@ -118,11 +118,16 @@ Kārtošana: `localeCompare(..., "lv")` markai; tukšs datums/summa beigās (`60
 - **IRISS pasūtījumi / LIST:** pilns komplekts no servera/Blob - klienta filtrs neizslēdz «aizmirstos» ierakstus limita dēļ.
 - **B2B demo:** API `page`/`limit` - pārbaude testos.
 
-## Nākamais solis (2. solis, ārpus šī PR)
+## 2. solis (izdarīts šajā zarā)
 
-1. Kopīgs `lib/admin-list-search.ts` (vai `foldSearchText` + `matchesFoldedWords`) un izmantošana IRISS pasūtījumos, Autoparkā, LIST/Radar komponentēs (iznest no JSX).
-2. Produkta lēmumi: pavadzīmes, partneri, VIN vēsture.
-3. IRISS LIST veiktspējas mērījums komponentē pēc izvēles iznešanas lib.
+- `lib/admin-list-search.ts` - `foldSearchText`, `adminListMatchesSearchQuery` (VIN, numurzīme, vārdu AND, opcija `compactHay`)
+- Pieslēgts: PRO (`adminOrderMatchesQuery`), IRISS pasūtījumi, Autoparks, LIST/Radars (`lib/iriss-admin-list-search.ts` + komponentes), pavadzīmju auto izvēle, «Klients ▾»
+
+## Atvērti produkta lēmumi (`it.todo` testos)
+
+- Pavadzīmju galvenais saraksts bez teksta meklēšanas
+- B2B Partneri admin bez filtra
+- VIN SCAN vēsture max 15 bez meklēšanas
 
 ## Tests
 

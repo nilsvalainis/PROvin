@@ -10,6 +10,7 @@ import { paginateB2bDemoOrderIndex, parseB2bDemoOrderListQuery, emptyB2bDemoOrde
 import { createB2bDemoOrder } from "@/lib/b2b-demo-orders";
 import { filterAutoparksV2Rows, sortAutoparksV2Rows, type AutoparksV2ListRow } from "@/lib/iriss-autoparks-v2-list";
 import { filterIrissOfferClientOptions, irissOfferClientOptions } from "@/lib/iriss-offer-client-picker";
+import { irissListingVehicleMatchesQuery, irissScanRecordMatchesQuery } from "@/lib/iriss-admin-list-search";
 import { irissListRowMatchesQuery, irissPasutijumsToListRow } from "@/lib/iriss-pasutijumi-list-row";
 import { emptyIrissPasutijums } from "@/lib/iriss-pasutijumi-types";
 import { parseListingSort, parsePriceBound, sortListingVehicles, vehicleInPriceRange } from "@/lib/iriss-listings-list-view";
@@ -17,7 +18,7 @@ import { filterWaybillTradeCars, type WaybillTradeCar } from "@/lib/iriss-waybil
 import { mergeVinScanHistory, parseVinScanHistory, pushVinScanHistory } from "@/lib/vin-scan/camera-vin";
 
 /** Sinhronizēt ar `it.todo` zemāk (īstie defekti, ne produkta lēmumi). */
-export const LIST_SEARCH_KNOWN_DEBT_COUNT = 8;
+export const LIST_SEARCH_KNOWN_DEBT_COUNT = 0;
 
 const samplePasutijumsRow = () => {
   const rec = emptyIrissPasutijums("audit-1", "2026-04-22T10:00:00.000Z");
@@ -129,18 +130,14 @@ describe("audits: globālā admin meklēšana", () => {
 });
 
 describe("audits: IRISS pasūtījumu saraksts (lib)", () => {
-  it("atrod garumzīmes meklējumā, ja vaicājums satur tās pašas", () => {
+  it("meklēšana: garumzīmes, vairāki vārdi, daļējs VIN", () => {
     const row = samplePasutijumsRow();
     expect(irissListRowMatchesQuery(row, "bērzi")).toBe(true);
-    expect(irissListRowMatchesQuery(row, "golf")).toBe(true);
-    expect(irissListRowMatchesQuery(row, "WVWZZZ")).toBe(true);
+    expect(irissListRowMatchesQuery(row, "berzina")).toBe(true);
+    expect(irissListRowMatchesQuery(row, "anna golf")).toBe(true);
+    expect(irissListRowMatchesQuery(row, "WVW ZZZ")).toBe(true);
+    expect(irissListRowMatchesQuery(row, "386752")).toBe(true);
   });
-
-  it.todo("P2: IRISS pasūtījumi: meklēšana «berzins» neatrod «Bērziņa» (nav foldSearchText kā PRO)");
-
-  it.todo("P2: IRISS pasūtījumi: «anna golf» neatrod, ja vārdi nav blakus virknē (nav katram vārdam AND)");
-
-  it.todo("P3: IRISS pasūtījumi: VIN meklēšana ar atstarpēm («WVW ZZZ») atšķiras no PRO (bez atstarpju normalizācijas)");
 });
 
 describe("audits: Autoparks v2 (lib)", () => {
@@ -153,6 +150,7 @@ describe("audits: Autoparks v2 (lib)", () => {
     expect(filterAutoparksV2Rows(rows, { owner: "all", query: "passat ke012" }).map((r) => r.id)).toEqual(["vw"]);
     expect(filterAutoparksV2Rows(rows, { owner: "all", query: "ab-1234" }).map((r) => r.id)).toEqual(["vw"]);
     expect(filterAutoparksV2Rows(rows, { owner: "all", query: "škoda" }).map((r) => r.id)).toEqual(["sk"]);
+    expect(filterAutoparksV2Rows(rows, { owner: "all", query: "skoda" }).map((r) => r.id)).toEqual(["sk"]);
   });
 
   it("kārtošana: tukšs iegādes datums / summa beigās", () => {
@@ -164,7 +162,6 @@ describe("audits: Autoparks v2 (lib)", () => {
     expect(sortAutoparksV2Rows(mixed, "sum_asc").map((r) => r.id)).toEqual(["b", "a"]);
   });
 
-  it.todo("P2: Autoparks: «skoda» neatrod «Škoda» (nav diakritikas noņemšanas)");
 });
 
 describe("audits: IRISS LIST kārtošana un URL (lib)", () => {
@@ -198,13 +195,30 @@ describe("audits: IRISS LIST kārtošana un URL (lib)", () => {
     expect(sortListingVehicles(rows, "price-asc", now).map((r) => r.id)).toEqual(["b", "a"]);
   });
 
-  it.todo("P2: IRISS LIST: meklēšana komponentē bez foldSearchText (sk. IrissSludinajumiListClient.tsx)");
-
-  it.todo("P2: IRISS LIST: meklēšana komponentē - viens apakšvirknes `includes`, ne katrs vārds atsevišķi");
+  it("LIST meklēšanas lib: vairāki vārdi un VIN", () => {
+    expect(
+      irissListingVehicleMatchesQuery(
+        {
+          title: "Golf",
+          manufacturer: "VW",
+          year: "2018",
+          location: "DE",
+          vin: "WVWZZZ1JZ3W386752",
+          stockNumber: "",
+          orderBrandModels: [],
+          linkedOrderText: "Anna Bērziņa",
+          platformLabel: "Auto1",
+        },
+        "anna auto1",
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("audits: IRISS Radars un pavadzīmes (lib / komponente)", () => {
-  it.todo("P3: IRISS Radars: meklēšana komponentē tikai toLowerCase (sk. IrissScanListClient.tsx)");
+  it("Radars meklēšanas lib: marka bez garumzīmēm", () => {
+    expect(irissScanRecordMatchesQuery({ brandModel: "Škoda Octavia", vin: "TMBZZZ5FZMD012345" }, "skoda")).toBe(true);
+  });
 
   it("filterWaybillTradeCars: vairāki vārdi AND", () => {
     const cars: WaybillTradeCar[] = [
@@ -212,9 +226,8 @@ describe("audits: IRISS Radars un pavadzīmes (lib / komponente)", () => {
       { id: "b", brandModel: "Audi A4", vin: "WAUZZZ8V9KA876543", year: "2019", statusLabel: "Tirdzniecībā", owner: "DZA", accepted: true },
     ];
     expect(filterWaybillTradeCars(cars, "xc60 2021").map((c) => c.id)).toEqual(["a"]);
+    expect(filterWaybillTradeCars(cars, "volvo xc60").map((c) => c.id)).toEqual(["a"]);
   });
-
-  it.todo("P3: Pavadzīmju auto izvēle: filterWaybillTradeCars bez garumzīmju salīdzināšanas");
 });
 
 describe("audits: B2B un klienti", () => {
