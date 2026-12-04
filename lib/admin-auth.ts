@@ -20,6 +20,7 @@ import {
   readAdminGoogleState,
   touchAdminGoogleSession,
 } from "@/lib/admin-google-sessions";
+import { buildAdminSessionCookieOptions } from "@/lib/session-cookie-options";
 
 const COOKIE_NAME = ADMIN_SESSION_COOKIE_NAME;
 const TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -95,13 +96,11 @@ function signGoogleToken(google: Pick<AdminGoogleSessionPayload, "sid" | "sub" |
 
 async function setGoogleCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: Math.floor(GOOGLE_TOKEN_MAX_AGE_MS / 1000),
-  });
+  cookieStore.set(
+    COOKIE_NAME,
+    token,
+    buildAdminSessionCookieOptions(Math.floor(GOOGLE_TOKEN_MAX_AGE_MS / 1000)),
+  );
 }
 
 export async function setAdminGoogleSessionCookie(google: Pick<AdminGoogleSessionPayload, "sid" | "sub" | "ver">): Promise<void> {
@@ -237,24 +236,12 @@ export function verifyAdminCredentials(username: string, password: string): bool
 export async function setAdminSessionCookie(): Promise<void> {
   const token = signToken();
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: Math.floor(TOKEN_MAX_AGE_MS / 1000),
-  });
+  cookieStore.set(COOKIE_NAME, token, buildAdminSessionCookieOptions(Math.floor(TOKEN_MAX_AGE_MS / 1000)));
 }
 
 export async function clearAdminSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
+  cookieStore.set(COOKIE_NAME, "", buildAdminSessionCookieOptions(0));
 }
 
 export { COOKIE_NAME };
