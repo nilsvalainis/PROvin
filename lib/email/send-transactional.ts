@@ -177,6 +177,35 @@ export async function sendAdminNewOrderNotificationEmail(payload: OrderEmailPayl
   }
 }
 
+/** Admin: B2B partnera maka papildināšana (Stripe checkout, ne VIN pasūtījums). */
+export async function sendAdminB2bWalletTopupEmail(opts: {
+  to: string;
+  sessionId: string;
+  amountTotal: string | null;
+  currency: string | null;
+  companyName: string | null;
+  adminUrl: string;
+}): Promise<void> {
+  const sum = `${opts.amountTotal ?? "-"} ${opts.currency ?? ""}`.trim();
+  const subject = `PROVIN: B2B konta papildināšana ${sum}`.trim();
+  const partner = (opts.companyName ?? "").trim() || "B2B partneris";
+  const text = [
+    "Saņemta B2B partnera konta papildināšana (Stripe).",
+    `Partneris: ${partner}`,
+    `Summa: ${sum}`,
+    `Sesijas ID: ${opts.sessionId}`,
+    `Admin: ${opts.adminUrl}`,
+  ].join("\n");
+  const html = adminNewOrderHtml([
+    { label: "Notikums", value: "B2B konta papildināšana" },
+    { label: "Partneris", value: partner },
+    { label: "Summa", value: sum },
+    { label: "Sesijas ID", value: opts.sessionId },
+    { label: "Admin", value: opts.adminUrl },
+  ]);
+  await sendSmtpMail({ to: opts.to, subject, text, html, headers: { "X-Priority": "1", Importance: "high" } });
+}
+
 /** B2B pasūtījumi no konta (Stripe tos nesūta): viena vēstule par vienu dīlera darbību. */
 export async function sendAdminB2bCreditOrdersEmail(opts: {
   to: string;

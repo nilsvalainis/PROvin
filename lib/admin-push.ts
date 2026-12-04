@@ -4,6 +4,7 @@
  */
 import "server-only";
 
+import { filterActiveStaffPushSubscriptions } from "@/lib/admin-push-staff-eligibility";
 import { listAdminPushSubscriptions, removeAdminPushSubscriptions } from "@/lib/admin-push-store";
 import { safeAdminPushUrl, type AdminPushMessage } from "@/lib/admin-push-shared";
 
@@ -30,9 +31,10 @@ export async function sendAdminPush(msg: AdminPushMessage, onlyUserKey?: string)
       adminPushPublicKey(),
       process.env.VAPID_PRIVATE_KEY!.trim(),
     );
-    const subs = (await listAdminPushSubscriptions()).filter((s) =>
+    let subs = (await listAdminPushSubscriptions()).filter((s) =>
       onlyUserKey ? s.userKey === onlyUserKey : audienceAllows(s.userKey, msg.audience),
     );
+    subs = await filterActiveStaffPushSubscriptions(subs);
     const payload = JSON.stringify({ title: msg.title, body: msg.body, url: safeAdminPushUrl(msg.url), tag: msg.tag });
     const gone: string[] = [];
     let sent = 0;

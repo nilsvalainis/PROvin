@@ -8,14 +8,16 @@ PROVIN admin un klientu paziņojumi ir sadalīti pa kanāliem: SMTP (`lib/email/
 
 Galvenais zīmola risks: B2B maka papildināšanas **Stripe checkout rindas nosaukums** joprojām ir «IRISS», kamēr partnera e-pasts un rēķins lieto «PROVIN». Citi riski: cron atkārtojums bez atslēgas (rīta kopsavilkums), admin «Sūtīt atskaiti» bez idempotences (dubultklikšķis), push abonementi pēc staff atsaukšanas.
 
-Zināmo defektu skaits testos: konstante `NOTIFY_KNOWN_DEBT_COUNT` failā `lib/notify-system-audit.test.ts`.
+Zināmo defektu skaits testos: konstante `NOTIFY_KNOWN_DEBT_COUNT` failā `lib/notify-system-audit.test.ts` (pēc 2. solīša labojumiem: 3).
+
+**2. solis (šis PR turpinājums):** N-01 (PROVIN Stripe nosaukums), N-02 (atsevišķs top-up admin kanāls), N-03 (rīta cron dedupe), N-04 (report-ready servera idempotence + `forceResend`), N-06 (staff push revoke + filtrs sūtīšanā).
 
 ## Notikumu kartējums
 
 | Notikums | Klienta e-pasts | Admin e-pasts | Telegram | Push |
 | --- | --- | --- | --- | --- |
 | Stripe pasūtījums apmaksāts | `sendPaymentConfirmationEmail` (`app/api/webhooks/stripe/route.ts` ~239) | `notifyAdminEmail` (~179) | `notifyAdminTelegram` (~174) | `adminPushNewOrderMessage` (~184) |
-| B2B maka papildināšana | `sendB2bWalletTopupInvoiceEmail` + `renderB2bTopupInvoiceEmail` (~217-236) | **Tas pats** «jauns pasūtījums» (~172-185) | **Tas pats** | **Tas pats** |
+| B2B maka papildināšana | `sendB2bWalletTopupInvoiceEmail` + `renderB2bTopupInvoiceEmail` (~217-236) | `notifyAdminB2bWalletTopup` | tajā pašā funkcijā | `adminPushB2bWalletTopupMessage` |
 | Atskaite gatava | `sendReportReadyEmail` (`lib/notify-report-ready-handler.ts`) | - | - | - |
 | MINI → AUDITS ieteikums | operators / šablons (`lib/email/mini-to-audits-recommendation.ts`) | - | - | - |
 | B2B VIN no konta | partnera plūsma | `notifyAdminB2bCreditOrders` (`lib/b2b-order-notify.ts`) | šajā modulī | `sendAdminPush` |

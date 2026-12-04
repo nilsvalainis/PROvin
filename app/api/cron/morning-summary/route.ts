@@ -13,8 +13,13 @@ import {
   buildMorningSummaryEmail,
   getMorningSummaryRecipients,
   isMorningSummarySendSlot,
+  markMorningSummarySent,
+  morningSummaryAlreadySentToday,
+  morningSummaryDedupeKey,
+  MORNING_SUMMARY_CRON_SCOPE,
   morningSummaryAdminUrl,
 } from "@/lib/admin-morning-summary-email";
+import { isCronNotifyStoreDurable, readCronNotifyEntries, writeCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
 import { loadMorningSummary } from "@/lib/admin-morning-summary-load";
 import { getSiteOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendMorningSummaryEmail } from "@/lib/email/send-transactional";
@@ -32,6 +37,14 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, skipped: "not_riga_send_hour" });
   }
 
+  const dedupeKey = morningSummaryDedupeKey(nowMs);
+  if (isCronNotifyStoreDurable()) {
+    const sentMap = await readCronNotifyEntries(MORNING_SUMMARY_CRON_SCOPE);
+    if (morningSummaryAlreadySentToday(sentMap, nowMs)) {
+      return NextResponse.json({ ok: true, skipped: "already_sent_today", date: dedupeKey });
+    }
+  }
+
   // Push neatkarīgi no e-pasta: pietiek ar VAPID atslēgām un abonētu ierīci.
   let pushed = 0;
   let loaded: Awaited<ReturnType<typeof loadMorningSummary>> | null = null;
@@ -47,7 +60,13 @@ export async function GET(req: Request) {
 
   const to = getMorningSummaryRecipients();
   if (to.length === 0) {
-    if (pushed > 0) return NextResponse.json({ ok: true, pushed, email: "missing_morning_summary_to" });
+    if (pushed > 0) {
+      if (isCronNotifyStoreDurable()) {
+        const sentMap = await readCronNotifyEntries(MORNING_SUMMARY_CRON_SCOPE);
+        await writeCronNotifyEntries(MORNING_SUMMARY_CRON_SCOPE, markMorningSummarySent(sentMap, nowMs));
+      }
+      return NextResponse.json({ ok: true, pushed, email: "missing_morning_summary_to", date: dedupeKey });
+    }
     return NextResponse.json({ error: "missing_morning_summary_to" }, { status: 503 });
   }
   if (!isSmtpConfigured()) {
@@ -62,11 +81,16 @@ export async function GET(req: Request) {
       nowMs,
     });
     await sendMorningSummaryEmail({ to, ...mail });
+    if (isCronNotifyStoreDurable()) {
+      const sentMap = await readCronNotifyEntries(MORNING_SUMMARY_CRON_SCOPE);
+      await writeCronNotifyEntries(MORNING_SUMMARY_CRON_SCOPE, markMorningSummarySent(sentMap, nowMs));
+    }
     return NextResponse.json({
       ok: true,
       sent: true,
       pushed,
       toCount: to.length,
+      date: dedupeKey,
       open: summary.counts.open,
       urgent: summary.counts.urgent,
       overdue: summary.counts.overdue,
