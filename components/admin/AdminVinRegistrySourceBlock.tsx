@@ -398,6 +398,7 @@ export function AdminVinRegistrySourceBlock({
           rows={rows}
           disabled={disabled}
           placeholder={placeholder}
+          aria-label={placeholder}
           value={block[key]}
           onChange={(e) => onChange({ ...block, [key]: e.target.value.slice(0, ADMIN_RAW_UNPROCESSED_MAX_LEN) })}
         />
@@ -902,6 +903,15 @@ export function AdminVinRegistrySourceBlock({
               className={areaCls}
               rows={5}
               disabled={disabled}
+              aria-label={
+                blockKey === "carinfo"
+                  ? "Car.info lapas teksts"
+                  : blockKey === "finnik"
+                    ? "Finnik atskaites teksts"
+                    : blockKey === "traficom_fi"
+                      ? "Traficom atskaites teksts"
+                      : "VIN reģistra hronoloģijas ielīme"
+              }
               placeholder={
                 blockKey === "carinfo"
                   ? "Pēc car.info ielīmē šeit visu lapas tekstu (Cmd+V). Nobraukums, īpašnieki un RED FLAG aizpildās paši."

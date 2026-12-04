@@ -74,9 +74,9 @@ export function IrissLogistikaRouteTemplatesPanel() {
         ))}
       </ul>
       <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_8rem_auto]">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nosaukums" className="h-10 rounded-[10px] border border-[var(--iriss-log-line)] px-3 text-[13px]" />
-        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Adrese" className="h-10 rounded-[10px] border border-[var(--iriss-log-line)] px-3 text-[13px]" />
-        <select value={type} onChange={(e) => setType(e.target.value as RouteTemplateType)} className="h-10 rounded-[10px] border border-[var(--iriss-log-line)] px-2 text-[13px]">
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nosaukums" className="h-10 rounded-[10px] border border-[var(--iriss-log-line)] px-3 text-[13px]" aria-label="Nosaukums" />
+        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Adrese" className="h-10 rounded-[10px] border border-[var(--iriss-log-line)] px-3 text-[13px]" aria-label="Adrese" />
+        <select value={type} onChange={(e) => setType(e.target.value as RouteTemplateType)} className="h-10 rounded-[10px] border border-[var(--iriss-log-line)] px-2 text-[13px]" aria-label="Maršruta nosaukums">
           {ROUTE_TEMPLATE_TYPES.map((t) => (
             <option key={t} value={t}>
               {ROUTE_TEMPLATE_TYPE_LV[t]}

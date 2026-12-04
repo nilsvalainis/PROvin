@@ -54,8 +54,7 @@ export function AutoparksV2Izdevumi({ carId }: CabinetPaneProps) {
                     ? { id: r.id, text: e.target.value }
                     : { id: r.id, remove: true },
                 )
-              }
-            />
+              } aria-label="Izdevuma nosaukums"/>
             <small>{fmtDateLv(r.date)}</small>
             {v.canSums ? (
               <input
@@ -64,7 +63,7 @@ export function AutoparksV2Izdevumi({ carId }: CabinetPaneProps) {
                 inputMode="decimal"
                 placeholder="+ Summa"
                 defaultValue={r.amountEur == null ? "" : fmtEur(r.amountEur)}
-                onBlur={(e) => {
+                aria-label="+ Summa" onBlur={(e) => {
                   const raw = e.target.value;
                   if (raw !== (r.amountEur == null ? "" : fmtEur(r.amountEur)))
                     void patch({ id: r.id, amountEur: raw });
@@ -82,7 +81,7 @@ export function AutoparksV2Izdevumi({ carId }: CabinetPaneProps) {
               className="t"
               autoFocus
               placeholder="Izdevums"
-              onBlur={(e) => {
+              aria-label="Izdevums" onBlur={(e) => {
                 setAdding(false);
                 if (e.target.value.trim()) void patch({ text: e.target.value });
               }}

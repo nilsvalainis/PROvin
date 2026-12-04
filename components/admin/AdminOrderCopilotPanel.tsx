@@ -1169,8 +1169,7 @@ export function AdminOrderCopilotPanel({
               return next;
             });
             e.target.value = "";
-          }}
-        />
+          }} aria-label="Pievienot failu"/>
 
         {files.length > 0 ? (
           <ul className="mb-2 max-h-20 space-y-1 overflow-y-auto">
@@ -1214,6 +1213,13 @@ export function AdminOrderCopilotPanel({
             }
             value={draft}
             disabled={busy || !aiAllowed}
+            aria-label={
+              aiAllowed
+                ? files.length
+                  ? "Piem. izvelc datus no PDF…"
+                  : "Uzraksti uzdevumu, ielīmē car.info / tjekbil tekstu vai pievieno PDF…"
+                : "AI nav pieejams šim pasūtījumam"
+            }
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {

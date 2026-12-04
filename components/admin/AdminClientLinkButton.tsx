@@ -341,7 +341,7 @@ export function AdminClientLinkButton({
               type={channel === "email" ? "email" : "tel"}
               placeholder={channel === "email" ? "klients@piemers.lv" : "+371 ..."}
               value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
+              aria-label={channel === "email" ? "klients@piemers.lv" : "+371 ..."} onChange={(e) => setRecipient(e.target.value)}
             />
 
             <p className={`${fieldLabel} mt-4`}>Klienta valoda</p>
@@ -361,7 +361,7 @@ export function AdminClientLinkButton({
 
             <p className={`${fieldLabel} mt-4`}>Produkts un summa</p>
             <div className="grid grid-cols-[1fr_7.5rem] gap-2">
-              <input className={inputClass} value={productName} onChange={(e) => setProductName(e.target.value)} />
+              <input className={inputClass} value={productName} onChange={(e) => setProductName(e.target.value)} aria-label="Produkta nosaukums"/>
               <input
                 className={inputClass}
                 inputMode="decimal"
@@ -370,18 +370,17 @@ export function AdminClientLinkButton({
                 onBlur={() => {
                   const cents = parseEurToCents(amountText);
                   if (cents != null) setAmountText(formatClientLinkAmount(cents).replace(" €", ""));
-                }}
-              />
+                }} aria-label="Summa"/>
             </div>
 
             <p className={`${fieldLabel} mt-4`}>Aizpildīts iepriekš (neobligāti)</p>
             <div className="grid grid-cols-2 gap-2">
-              <input className={inputClass} placeholder="VIN" value={prefillVin} onChange={(e) => setPrefillVin(e.target.value)} />
+              <input className={inputClass} placeholder="VIN" value={prefillVin} aria-label="VIN" onChange={(e) => setPrefillVin(e.target.value)} />
               <input
                 className={inputClass}
                 placeholder="Sludinājuma saite"
                 value={prefillListingUrl}
-                onChange={(e) => setPrefillListingUrl(e.target.value)}
+                aria-label="Sludinājuma saite" onChange={(e) => setPrefillListingUrl(e.target.value)}
               />
             </div>
 
@@ -411,8 +410,7 @@ export function AdminClientLinkButton({
             <select
               className={`${inputClass} max-w-[8rem]`}
               value={validityHours}
-              onChange={(e) => setValidityHours(Number(e.target.value))}
-            >
+              onChange={(e) => setValidityHours(Number(e.target.value))} aria-label="Derīgums">
               {CLIENT_LINK_VALIDITY_HOURS.map((h) => (
                 <option key={h} value={h}>
                   {validityLabel(h)}
@@ -422,7 +420,7 @@ export function AdminClientLinkButton({
 
             <p className={`${fieldLabel} mt-4`}>Saite</p>
             <div className="flex gap-2">
-              <input className={inputClass} readOnly value={url} placeholder="Ģenerē…" />
+              <input className={inputClass} readOnly value={url} placeholder="Ģenerē…" aria-label="Ģenerē…" />
             </div>
 
             {expiresAt ? (

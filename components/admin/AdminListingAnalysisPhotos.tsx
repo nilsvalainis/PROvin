@@ -781,8 +781,7 @@ export function AdminListingAnalysisPhotos({
       multiple
       className="sr-only"
       onChange={(e) => void onFileChange(groupId, e)}
-      disabled={disabled || busy || atLimit}
-    />
+      disabled={disabled || busy || atLimit} aria-label="Foto fails"/>
   );
 
   const renderOpenLabel = (groupId: string, compact = false) => (
@@ -940,8 +939,7 @@ export function AdminListingAnalysisPhotos({
                     onBlur={(e) => updateGroupTitleOnBlur(group.id, e.target.value)}
                     disabled={disabled || busy}
                     placeholder="piem. 2024-06-12 - ss.com sludinājums"
-                    className="w-full rounded-md border border-[var(--admin-field-border)] bg-[var(--admin-field-bg)] px-2 py-1 text-[11px] text-[var(--admin-field-text)] placeholder:text-[var(--admin-field-placeholder)] focus:border-[var(--color-provin-accent)]/60 focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/20 disabled:opacity-45"
-                  />
+                    className="w-full rounded-md border border-[var(--admin-field-border)] bg-[var(--admin-field-bg)] px-2 py-1 text-[11px] text-[var(--admin-field-text)] placeholder:text-[var(--admin-field-placeholder)] focus:border-[var(--color-provin-accent)]/60 focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/20 disabled:opacity-45" aria-label="piem. 2024-06-12 - ss.com sludinājums" />
                 </div>
                 {!disabled ? (
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5 pt-4">

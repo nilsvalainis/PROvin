@@ -197,6 +197,7 @@ export function B2bPartnerQuoteDialog({ open, onClose }: { open: boolean; onClos
                     <Link
                       href="/privatuma-politika"
                       target="_blank"
+                      rel="noopener noreferrer"
                       className="text-[#93c5fd] underline-offset-2 hover:underline"
                     >
                       {chunks}

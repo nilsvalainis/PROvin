@@ -1,6 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -295,10 +301,10 @@ export function DzintarzemeTameSection({
           <TameCap>Auto</TameCap>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[1.4fr_1.2fr]">
             <TameField label="Marka / modelis" className="col-span-2 sm:col-span-1">
-              <input className={fieldClass} value={displayBrand} onChange={(e) => set({ tameBrandModel: e.target.value })} autoComplete="off" />
+              <input className={fieldClass} value={displayBrand} onChange={(e) => set({ tameBrandModel: e.target.value })} autoComplete="off" aria-label="Marka / modelis"/>
             </TameField>
             <TameField label="VIN" className="col-span-2 sm:col-span-1">
-              <input className={fieldClass} value={d.tameVin} onChange={(e) => set({ tameVin: e.target.value })} autoCapitalize="characters" autoComplete="off" />
+              <input className={fieldClass} value={d.tameVin} onChange={(e) => set({ tameVin: e.target.value })} autoCapitalize="characters" autoComplete="off" aria-label="VIN"/>
             </TameField>
             <TameField label="Gads">
               <input
@@ -306,8 +312,7 @@ export function DzintarzemeTameSection({
                 inputMode="numeric"
                 value={d.tameYearStr ?? ""}
                 onChange={(e) => set({ tameYearStr: e.target.value.replace(/[^\d]/g, "").slice(0, 4) })}
-                autoComplete="off"
-              />
+                autoComplete="off" aria-label="Gads"/>
             </TameField>
             <TameField label="Nobraukums" suffix="km">
               <input
@@ -315,8 +320,7 @@ export function DzintarzemeTameSection({
                 inputMode="numeric"
                 value={d.tameMileageStr ?? ""}
                 onChange={(e) => set({ tameMileageStr: e.target.value.replace(/[^\d ]/g, "").slice(0, 9) })}
-                autoComplete="off"
-              />
+                autoComplete="off" aria-label="Nobraukums"/>
             </TameField>
           </div>
           <div className="mt-2.5 flex flex-wrap items-end gap-2.5">
@@ -327,8 +331,7 @@ export function DzintarzemeTameSection({
                 value={d.tameAutoPriceStr}
                 onChange={(e) => set({ tameAutoPriceStr: e.target.value })}
                 placeholder="ievadi cenu"
-                autoComplete="off"
-              />
+                autoComplete="off" aria-label="ievadi cenu" />
             </TameField>
             <TameSegmented
               label="PVN režīms"
@@ -368,8 +371,7 @@ export function DzintarzemeTameSection({
                     onChange={(e) => {
                       const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 3);
                       set({ tameDepositPercent: raw === "" ? 0 : Math.min(100, Number.parseInt(raw, 10)) });
-                    }}
-                  />
+                    }} aria-label="Priekšapmaksa"/>
                 </TameField>
                 {variant === "C" ? (
                   <>
@@ -378,16 +380,14 @@ export function DzintarzemeTameSection({
                         className={`${fieldClass} pr-8 text-right`}
                         inputMode="decimal"
                         value={d.tameCommissionManualEurStr}
-                        onChange={(e) => set({ tameCommissionManualEurStr: e.target.value })}
-                      />
+                        onChange={(e) => set({ tameCommissionManualEurStr: e.target.value })} aria-label="Komisija"/>
                     </TameField>
                     <TameField label="+ no atlikuma" suffix="%" className="w-[120px]">
                       <input
                         className={`${fieldClass} pr-8 text-right`}
                         inputMode="decimal"
                         value={d.tameCommissionManualPercentStr}
-                        onChange={(e) => set({ tameCommissionManualPercentStr: e.target.value })}
-                      />
+                        onChange={(e) => set({ tameCommissionManualPercentStr: e.target.value })} aria-label="+ no atlikuma"/>
                     </TameField>
                   </>
                 ) : null}
@@ -509,12 +509,20 @@ function TameCap({ children }: { children: ReactNode }) {
   return <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--iriss-ink-2)]">{children}</p>;
 }
 
+function tameFieldControlWithAria(children: ReactNode, ariaLabel: string): ReactNode {
+  const child = Children.only(children);
+  if (!isValidElement(child)) return children;
+  const props = child.props as { "aria-label"?: string; "aria-labelledby"?: string };
+  if (props["aria-label"] ?? props["aria-labelledby"]) return children;
+  return cloneElement(child as ReactElement<Record<string, unknown>>, { "aria-label": ariaLabel });
+}
+
 function TameField({ label, suffix, className = "", children }: { label: string; suffix?: string; className?: string; children: ReactNode }) {
   return (
     <label className={`block min-w-0 ${className}`}>
       <span className="mb-1 block text-[12px] font-semibold text-[var(--iriss-ink-2)]">{label}</span>
       <span className="relative block">
-        {children}
+        {tameFieldControlWithAria(children, label)}
         {suffix ? (
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] text-[var(--iriss-ink-3)]">{suffix}</span>
         ) : null}

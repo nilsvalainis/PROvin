@@ -162,24 +162,21 @@ export function AdminOutvinStructuredSections({ bundle, readOnly, disabled, onBu
                       className={inp}
                       value={row.date}
                       disabled={readOnly || disabled}
-                      onChange={(e) => setDealerRow(i, { date: e.target.value })}
-                    />
+                      onChange={(e) => setDealerRow(i, { date: e.target.value })} aria-label="Servisa datums"/>
                   </td>
                   <td className="px-1.5 py-0.5">
                     <input
                       className={inp}
                       value={row.odometer}
                       disabled={readOnly || disabled}
-                      onChange={(e) => setDealerRow(i, { odometer: e.target.value })}
-                    />
+                      onChange={(e) => setDealerRow(i, { odometer: e.target.value })} aria-label="Nobraukums"/>
                   </td>
                   <td className="px-1.5 py-0.5">
                     <input
                       className={inp}
                       value={row.serviceNotes}
                       disabled={readOnly || disabled}
-                      onChange={(e) => setDealerRow(i, { serviceNotes: e.target.value })}
-                    />
+                      onChange={(e) => setDealerRow(i, { serviceNotes: e.target.value })} aria-label="Servisa piezīmes"/>
                   </td>
                 </tr>
               ))}
@@ -285,8 +282,7 @@ export function AdminOutvinStructuredSections({ bundle, readOnly, disabled, onBu
                         className={inp}
                         value={row[field]}
                         disabled={readOnly || disabled}
-                        onChange={(e) => setEuRow(i, { [field]: e.target.value })}
-                      />
+                        onChange={(e) => setEuRow(i, { [field]: e.target.value })} aria-label="Reģistra dati"/>
                     </td>
                   ))}
                 </tr>

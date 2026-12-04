@@ -287,7 +287,7 @@ export function AdminDealerCheckDelivery({
             {text}
           </pre>
           <p className="text-[13px]">
-            <a href={dealerCheckServerPdfHref(record.id)} target="_blank" rel="noreferrer" className="font-semibold text-[#2563EB] underline">
+            <a href={dealerCheckServerPdfHref(record.id)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2563EB] underline">
               Pielikums: PDF
             </a>
           </p>

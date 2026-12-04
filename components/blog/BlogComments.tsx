@@ -117,8 +117,7 @@ export function BlogComments({ slug, labels }: Props) {
           tabIndex={-1}
           autoComplete="off"
           className="absolute left-[-9999px] h-0 w-0 opacity-0"
-          aria-hidden
-        />
+          aria-hidden aria-label="Komentārs"/>
 
         <label className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
           {labels.name}

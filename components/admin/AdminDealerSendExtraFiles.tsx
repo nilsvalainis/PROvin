@@ -170,8 +170,7 @@ export function AdminDealerSendExtraFiles({
           multiple
           accept={DEALER_EXTRA_ACCEPT}
           className="hidden"
-          onChange={(e) => void add(e.target.files)}
-        />
+          onChange={(e) => void add(e.target.files)} aria-label="Pielikuma fails"/>
       </div>
 
       {items.length > 0 ? (

@@ -325,7 +325,7 @@ function RecordBlock({
             <ul className="space-y-0.5">
               {model.videos.map((url) => (
                 <li key={url} className="truncate text-[12px]">
-                  <a href={url} target="_blank" rel="noreferrer" className="text-[var(--color-provin-accent)] underline">
+                  <a href={url} target="_blank" rel="noopener noreferrer" className="text-[var(--color-provin-accent)] underline">
                     {/engine/i.test(url) ? "Motora video" : "Video"}
                   </a>
                 </li>

@@ -278,11 +278,10 @@ function DealerSignalField({
         rows={Math.min(6, Math.max(1, Math.ceil(shown.length / 36)))}
         className={`${className} resize-none overflow-hidden`}
         {...rest}
-        {...handlers}
-      />
+        {...handlers} aria-label="Filtrs"/>
     );
   }
-  return <input type="text" className={className} {...rest} {...handlers} />;
+  return <input type="text" className={className} {...rest} {...handlers} aria-label="Meklēt signālus"/>;
 }
 
 /**

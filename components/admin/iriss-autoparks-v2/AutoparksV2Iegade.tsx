@@ -283,8 +283,7 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
           onKeyDown={(e) => {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
             if (e.key === "Escape") setEditing(null);
-          }}
-        />
+          }} aria-label="Iegādes cena"/>
       ) : (
         <button
           type="button"
@@ -305,8 +304,7 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
           autoFocus
           defaultValue={view.vatMode}
           onChange={(e) => void save("vatMode", e.target.value)}
-          onBlur={() => setEditing(null)}
-        >
+          onBlur={() => setEditing(null)} aria-label="Pārdevējs">
           <option value="">-</option>
           {(["margin", "gross", "net"] as V2VatMode[]).map((m) => (
             <option key={m} value={m}>
@@ -379,8 +377,7 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
                     }
                     onKeyDown={(e) =>
                       e.key === "Enter" && (e.target as HTMLInputElement).blur()
-                    }
-                  />
+                    } aria-label="Piezīmes"/>
                 ) : (
                   <button
                     type="button"
@@ -403,8 +400,7 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
                     onBlur={(e) => void save("transportEur", e.target.value)}
                     onKeyDown={(e) =>
                       e.key === "Enter" && (e.target as HTMLInputElement).blur()
-                    }
-                  />
+                    } aria-label="PVN summa"/>
                 ) : (
                   <button
                     type="button"
@@ -464,8 +460,7 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
             const file = e.target.files?.[0];
             e.target.value = "";
             if (file) void uploadFile(file);
-          }}
-        />
+          }} aria-label="Maksājuma veids"/>
       </div>
       {view.missingAuto1Docs.length > 0 ? (
         <div className="ap2-warn">

@@ -6395,8 +6395,7 @@ export function OrderDetailWorkspace({
               const picked = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (picked.length > 0) void onPickFiles(picked);
-            }}
-          />
+            }} aria-label="Saglabāts"/>
           {/* 02.12 (5): palīgteksti (velc/ielīmē, limiti) tikai pogas title - zona joprojām pieņem vilkšanu un ielīmēšanu. */}
           <label
             htmlFor={fileInputId}
@@ -7519,8 +7518,7 @@ export function OrderDetailWorkspace({
                       className="mb-3 w-full rounded-md border border-[var(--admin-border-subtle)] bg-[var(--admin-surface)] px-2 py-1.5 text-[12px] text-[var(--color-apple-text)]"
                       value={notifyLang}
                       disabled={notifyPhase === "loading"}
-                      onChange={(e) => setNotifyLang(e.target.value as ClientReportLang)}
-                    >
+                      onChange={(e) => setNotifyLang(e.target.value as ClientReportLang)} aria-label="Saglabāts">
                       <option value="lv">Latviešu (LV)</option>
                       <option value="en">English (EN)</option>
                       <option value="ru">Русский (RU)</option>
@@ -7560,8 +7558,7 @@ export function OrderDetailWorkspace({
                           size: raw.size,
                         });
                         void persistNotifyExtraAuditPdf(raw, name);
-                      }}
-                    />
+                      }} aria-label="Saglabāts"/>
                     {notifyExtraPdfSaveBusy ? (
                       <p className="mt-1 text-[11px] leading-snug text-[var(--color-provin-muted)]" role="status">
                         Saglabā PDF pasūtījumā...

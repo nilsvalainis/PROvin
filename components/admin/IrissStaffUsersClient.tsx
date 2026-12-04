@@ -706,8 +706,7 @@ function UserDetailCard({
             onChange={(e) => setTotpCode(e.target.value)}
             className="w-full rounded-xl border border-[var(--iriss-line)] px-3 py-2 text-[16px]"
             placeholder="6 ciparu kods"
-            inputMode="numeric"
-          />
+            inputMode="numeric" aria-label="6 ciparu kods" />
           <button
             type="button"
             className="rounded-full bg-[var(--iriss-graphite)] px-3 py-1.5 text-[12px] text-white"

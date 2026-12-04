@@ -78,7 +78,7 @@ export function PrintA4Button({ href, className, children }: { href: string; cla
   }
 
   return (
-    <a className={className} href={withPrintParam(href, "autoprint")} target="_blank" rel="noreferrer" onClick={onClick}>
+    <a className={className} href={withPrintParam(href, "autoprint")} target="_blank" rel="noopener noreferrer" onClick={onClick}>
       {children}
     </a>
   );

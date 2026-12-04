@@ -211,11 +211,11 @@ export function BusinessLinkForm({ token, view }: { token: string; view: Busines
         />
         <span>
           Apstiprinu, ka esmu iepazinies ar{" "}
-          <Link href="/lv/lietosanas-noteikumi" className="underline" target="_blank">
+          <Link href="/lv/lietosanas-noteikumi" className="underline" target="_blank" rel="noopener noreferrer">
             Lietošanas noteikumiem
           </Link>{" "}
           un{" "}
-          <Link href="/lv/privatuma-politika" className="underline" target="_blank">
+          <Link href="/lv/privatuma-politika" className="underline" target="_blank" rel="noopener noreferrer">
             Privātuma politiku
           </Link>
           , pilnvaroju PROVIN iegūt transportlīdzekļa datus manā vārdā, piekrītu digitālā pakalpojuma tūlītējai izpildei un apzinos, ka zaudēju atteikuma tiesības, kad izpilde ir sākusies.

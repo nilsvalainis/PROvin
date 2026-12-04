@@ -82,8 +82,7 @@ export function AdminAuctionTextTranslations({ sessionId, editable }: { sessionI
                     className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-[12px] leading-snug"
                     rows={Math.min(6, Math.max(2, Math.ceil(value.length / 90)))}
                     value={value}
-                    onChange={(e) => setDrafts((d) => ({ ...d, [k]: e.target.value }))}
-                  />
+                    onChange={(e) => setDrafts((d) => ({ ...d, [k]: e.target.value }))} aria-label="Tulkojuma teksts"/>
                   <div className="mt-1 flex gap-2">
                     <button
                       type="button"

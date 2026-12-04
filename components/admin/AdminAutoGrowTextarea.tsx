@@ -14,6 +14,7 @@ export function AdminAutoGrowTextarea({
   rows = 1,
   onChange,
   onBlur,
+  "aria-label": ariaLabel,
   ...rest
 }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -41,6 +42,7 @@ export function AdminAutoGrowTextarea({
       rows={rows}
       value={value}
       disabled={disabled}
+      aria-label={ariaLabel}
       className={`resize-none overflow-hidden leading-snug ${className}`}
       onChange={(e) => {
         onChange(e);

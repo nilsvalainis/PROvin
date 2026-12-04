@@ -433,8 +433,7 @@ export function IrissListDrawer({
             value={prefs.notes[v.id] ?? ""}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Piezīme par šo auto (redzama visās ierīcēs)"
-            className="min-h-[72px] w-full rounded-[12px] bg-[var(--iriss-surface)] p-3 text-[16px] text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-line-strong)] outline-none sm:text-[14px]"
-          />
+            className="min-h-[72px] w-full rounded-[12px] bg-[var(--iriss-surface)] p-3 text-[16px] text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-line-strong)] outline-none sm:text-[14px]" aria-label="Piezīme par šo auto (redzama visās ierīcēs)" />
         </section>
 
         <section className={card}>

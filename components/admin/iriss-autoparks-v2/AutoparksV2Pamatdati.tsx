@@ -138,8 +138,7 @@ export function AutoparksV2Pamatdati({ basics, onBasics }: { basics: AutoparksV2
             onKeyDown={(e) => {
               if (e.key === "Enter") (e.target as HTMLInputElement).blur();
               if (e.key === "Escape") setEditing(null);
-            }}
-          />
+            }} aria-label="Valsts reģ. nr."/>
         ) : (
           <button type="button" className={`v ${shown ? "" : "add"}`} onClick={() => setEditing(key)}>
             {shown || "+ Pievienot"}

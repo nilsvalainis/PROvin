@@ -188,6 +188,7 @@ export function AdminSavableTextField({
             value={safeValue}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
+            aria-label={label ?? placeholder ?? id}
             spellCheck
             disabled={disabled}
             maxLength={maxLength}
@@ -202,6 +203,7 @@ export function AdminSavableTextField({
             value={safeValue}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
+            aria-label={label ?? placeholder ?? id}
             autoComplete="off"
             disabled={disabled}
             maxLength={maxLength}
@@ -216,6 +218,7 @@ export function AdminSavableTextField({
           value={safeValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          aria-label={label ?? placeholder ?? id}
           autoComplete="off"
           disabled={disabled}
           maxLength={maxLength}

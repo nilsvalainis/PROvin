@@ -81,7 +81,7 @@ export function AdminPersistenceHealthBanner({ durableConfigured }: Props) {
           ? ` ${blobErr}`
           : " Pārbaudi Vercel env un veic Redeploy."}
       {" "}
-      <a href="/api/admin/debug/persistence" className="underline" target="_blank" rel="noreferrer">
+      <a href="/api/admin/debug/persistence" className="underline" target="_blank" rel="noopener noreferrer">
         Diagnostika
       </a>
     </p>

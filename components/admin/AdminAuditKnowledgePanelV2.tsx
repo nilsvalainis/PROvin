@@ -320,8 +320,7 @@ function ItemActions({
             className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px]"
             rows={3}
             value={editClaim}
-            onChange={(e) => onEditClaim(e.target.value)}
-          />
+            onChange={(e) => onEditClaim(e.target.value)} aria-label="Komentārs"/>
           <button type="button" className={btnClass} disabled={disabled} onClick={() => onSaveEdit(item.id)}>
             Saglabāt
           </button>
@@ -333,7 +332,7 @@ function ItemActions({
             className="w-full rounded-xl border border-slate-200 px-3 py-2 text-[13px]"
             placeholder="Noraidījuma iemesls"
             value={rejectReason}
-            onChange={(e) => onRejectReason(e.target.value)}
+            aria-label="Noraidījuma iemesls" onChange={(e) => onRejectReason(e.target.value)}
           />
           <button type="button" className={btnClass} disabled={disabled} onClick={() => onConfirmReject(item.id)}>
             Apstiprināt noraidījumu

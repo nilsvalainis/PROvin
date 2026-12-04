@@ -125,6 +125,7 @@ export function IrissAddressAutocomplete({ placeholder = "Meklēt adresi", defau
           placeholder={placeholder}
           role="combobox"
           aria-expanded={open && items.length > 0}
+          aria-label={placeholder}
           aria-controls={listId}
           aria-autocomplete="list"
           autoComplete="off"

@@ -269,8 +269,7 @@ export function AdminListingPeekCommentComposer({
                     setLines((prev) => ({ ...prev, [topic.id]: next }));
                   }}
                   placeholder="Īsa frāze vai izvēlies no ikonas (vairākas)…"
-                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] text-[var(--color-apple-text)] outline-none focus:border-[var(--color-provin-accent)]"
-                />
+                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] text-[var(--color-apple-text)] outline-none focus:border-[var(--color-provin-accent)]" aria-label="Īsa frāze vai izvēlies no ikonas (vairākas)…" />
               </div>
               {facts?.[topic.id] ? (
                 <p className="mt-1 pl-10 text-[11px] leading-snug text-[var(--color-provin-muted)]">
@@ -336,8 +335,7 @@ export function AdminListingPeekCommentComposer({
           }}
           rows={10}
           placeholder="Izvēlies sagataves augšā - šeit parādīsies pilnā vēstule, ko vari papildināt."
-          className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] leading-relaxed text-[var(--color-apple-text)] outline-none focus:border-[var(--color-provin-accent)]"
-        />
+          className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] leading-relaxed text-[var(--color-apple-text)] outline-none focus:border-[var(--color-provin-accent)]" aria-label="Izvēlies sagataves augšā - šeit parādīsies pilnā vēstule, ko vari papildināt." />
       </div>
 
       <div className="flex flex-wrap items-center gap-3 pt-0.5">

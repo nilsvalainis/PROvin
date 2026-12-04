@@ -178,7 +178,7 @@ export function AdminBusinessLinkButton({ variant = "toolbar" }: { variant?: "to
                 placeholder={channel === "email" ? "klients@piemers.lv" : "+371 ..."}
                 value={recipient}
                 readOnly={created}
-                onChange={(e) => setRecipient(e.target.value)}
+                aria-label={channel === "email" ? "klients@piemers.lv" : "+371 ..."} onChange={(e) => setRecipient(e.target.value)}
               />
 
               <p className={`${fieldLabel} mt-4`}>VIN (neobligāti)</p>
@@ -187,7 +187,7 @@ export function AdminBusinessLinkButton({ variant = "toolbar" }: { variant?: "to
                 placeholder="VIN"
                 value={prefillVin}
                 readOnly={created}
-                onChange={(e) => setPrefillVin(e.target.value)}
+                aria-label="VIN" onChange={(e) => setPrefillVin(e.target.value)}
               />
 
               <p className={`${fieldLabel} mt-4`}>Derīgums</p>
@@ -195,8 +195,7 @@ export function AdminBusinessLinkButton({ variant = "toolbar" }: { variant?: "to
                 className={`${inputClass} max-w-[8rem]`}
                 value={validityHours}
                 disabled={created}
-                onChange={(e) => setValidityHours(Number(e.target.value))}
-              >
+                onChange={(e) => setValidityHours(Number(e.target.value))} aria-label="Derīgums">
                 {CLIENT_LINK_VALIDITY_HOURS.map((h) => (
                   <option key={h} value={h}>
                     {validityLabel(h)}
@@ -207,7 +206,7 @@ export function AdminBusinessLinkButton({ variant = "toolbar" }: { variant?: "to
               {created ? (
                 <>
                   <p className={`${fieldLabel} mt-4`}>Saite</p>
-                  <input className={inputClass} readOnly value={url} />
+                  <input className={inputClass} readOnly value={url} aria-label="Maksājuma saite"/>
                   {expiresAt ? (
                     <div className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-[12px] leading-snug text-emerald-800">
                       <p>Unikāla, neuzminama, vienreizēja - derīga līdz {formatClientLinkExpiryShort(expiresAt)}</p>

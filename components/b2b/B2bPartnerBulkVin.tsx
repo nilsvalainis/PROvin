@@ -833,8 +833,7 @@ export function B2bPartnerBulkVin({
             const file = event.target.files?.[0];
             void onFile(file);
             event.target.value = "";
-          }}
-        />
+          }} aria-label="VIN saraksts"/>
         <button
           type="button"
           className="text-[0.78rem] font-medium text-zinc-400 underline-offset-2 hover:text-zinc-200 hover:underline"

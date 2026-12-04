@@ -1009,7 +1009,7 @@ export function IrissLogistikaClient({
                     className="inline-flex h-8 items-center rounded-full border border-[var(--iriss-line)] px-3 text-[12px] font-semibold"
                     href={logisticsGoogleMapsPlaceUrl(selectedPoint.lat, selectedPoint.lng)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                   >
                     Google Maps
                   </a>
@@ -1070,7 +1070,7 @@ export function IrissLogistikaClient({
                   Drukāt karti
                 </button>
                 {dirUrl ? (
-                  <a href={dirUrl} target="_blank" rel="noreferrer" className="rounded-full bg-[var(--ink,#111827)] px-3 py-1 font-semibold text-white">
+                  <a href={dirUrl} target="_blank" rel="noopener noreferrer" className="rounded-full bg-[var(--ink,#111827)] px-3 py-1 font-semibold text-white">
                     Sastādīt maršrutu
                   </a>
                 ) : null}
@@ -1126,6 +1126,7 @@ export function IrissLogistikaClient({
                     <button
                       type="button"
                       role="switch"
+                      aria-label="Nosaukumi"
                       aria-checked={showLabels}
                       className={`iriss-log-switch sm ${showLabels ? "on" : ""}`}
                       onClick={() => toggleLabels()}
@@ -1136,6 +1137,7 @@ export function IrissLogistikaClient({
                     <button
                       type="button"
                       role="switch"
+                      aria-label="Abām pusēm"
                       aria-checked={printDuplex}
                       className={`iriss-log-switch sm ${printDuplex ? "on" : ""}`}
                       onClick={() => togglePrintDuplex()}
@@ -1338,7 +1340,7 @@ export function IrissLogistikaClient({
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink2)]">
                         {o.auction ? <IrissAuctionLogo name={o.auction} /> : <span>Privāts</span>}
                         {href ? (
-                          <a href={href} target="_blank" rel="noreferrer" className="font-semibold text-[var(--acc)]" onClick={(e) => e.stopPropagation()}>
+                          <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--acc)]" onClick={(e) => e.stopPropagation()}>
                             {o.source === "private" ? "Sludinājums" : "Atvērt izsolē"}
                           </a>
                         ) : null}
@@ -1377,7 +1379,7 @@ export function IrissLogistikaClient({
             Drukāt
           </button>
           {dirUrl ? (
-            <a href={dirUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-[var(--ink,#111827)] px-3 text-[13px] font-semibold text-white">
+            <a href={dirUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-[var(--ink,#111827)] px-3 text-[13px] font-semibold text-white">
               Sastādīt maršrutu
             </a>
           ) : null}
@@ -1430,8 +1432,7 @@ function IrissLogistikaStaffTotp({ viewerName }: { viewerName: string }) {
             onChange={(e) => setTotpCode(e.target.value)}
             className="h-10 w-full rounded-xl border border-[var(--iriss-line)] px-3 text-[16px]"
             placeholder="6 ciparu kods"
-            inputMode="numeric"
-          />
+            inputMode="numeric" aria-label="6 ciparu kods" />
           <button
             type="button"
             className="h-9 rounded-full bg-[var(--ink,#111827)] px-3 text-[12.5px] font-semibold text-white"

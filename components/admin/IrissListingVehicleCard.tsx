@@ -434,7 +434,7 @@ export function IrissListingVehicleCard({
             className={`mt-auto w-full rounded-md border border-dashed px-2 py-1 text-[12px] outline-none ${prefs.notes[v.id] ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50"}`}
             placeholder="Piezīme…"
             value={prefs.notes[v.id] ?? ""}
-            onClick={(e) => e.stopPropagation()}
+            aria-label="Piezīme…" onClick={(e) => e.stopPropagation()}
             onChange={(e) => onPrefs({ ...prefs, notes: { ...prefs.notes, [v.id]: e.target.value } })}
           />
         )}

@@ -972,8 +972,7 @@ function DealerCheckResult({
               <textarea
                 className="mt-2 min-h-[72px] w-full rounded-lg border border-[#d1d1d6] bg-white px-2 py-1.5 text-[13px] text-[#3a3a3c]"
                 value={draftComments[key]}
-                onChange={(e) => onDraft({ ...draftComments, [key]: e.target.value })}
-              />
+                onChange={(e) => onDraft({ ...draftComments, [key]: e.target.value })} aria-label="Valsts numurzīme (v/n)"/>
             ) : (
               <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#3a3a3c]">{record.comments[key]}</p>
             )}
