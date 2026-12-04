@@ -32,7 +32,6 @@ plate_number: TEST-01
     expect(f.firstReg).toMatch(/2015/);
     expect(f.grossWeight).toBe("1850");
     expect(f.plateNumber).toMatch(/TEST/);
+    expect(f.roadTax).toBe("45,00 EUR");
   });
-
-  it.todo("extractRegistryStructuredFields: road_tax vērtībā jānoņem teksts iekavās (normalizeRoadTaxDisplay)");
 });

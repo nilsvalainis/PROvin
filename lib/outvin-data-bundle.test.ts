@@ -48,5 +48,8 @@ describe("outvin data bundle helpers", () => {
     expect(parsed?.vin).toBe(VIN);
   });
 
-  it.todo("parseOutvinDataBundleRaw: tukša vin string jāaizstāj ar fallbackVin");
+  it("uses fallbackVin when raw vin key is empty string", () => {
+    const parsed = parseOutvinDataBundleRaw({ vin: "", purchases: [] }, VIN);
+    expect(parsed?.vin).toBe(VIN);
+  });
 });

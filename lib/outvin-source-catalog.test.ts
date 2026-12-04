@@ -16,9 +16,9 @@ describe("vinFactoryRegion", () => {
     expect(vinFactoryRegion("JKTEST00000000001")).toBe("asia");
   });
 
-  it.todo("vinFactoryRegion: tukšam VIN jāatgriež other, ne europe (includes(''))");
-  it("empty string currently maps to europe (WMI includes empty)", () => {
-    expect(vinFactoryRegion("")).toBe("europe");
+  it("returns other for empty or whitespace-only VIN", () => {
+    expect(vinFactoryRegion("")).toBe("other");
+    expect(vinFactoryRegion("   ")).toBe("other");
   });
 });
 

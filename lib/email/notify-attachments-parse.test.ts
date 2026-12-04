@@ -7,11 +7,10 @@ describe("notify attachment filename", () => {
     expect(sanitizeAttachmentFilename("auto  report (1).pdf", "x.pdf")).toMatch(/auto_report/);
   });
 
-  it("sanitizes symbols to underscores", () => {
-    expect(sanitizeAttachmentFilename("%%%", "safe.pdf")).toBe("_");
+  it("returns fallback when name has no alphanumeric characters after sanitize", () => {
+    expect(sanitizeAttachmentFilename("%%%", "safe.pdf")).toBe("safe.pdf");
+    expect(sanitizeAttachmentFilename("---", "safe.pdf")).toBe("safe.pdf");
   });
-
-  it.todo("sanitizeAttachmentFilename: tikai simboli jāatgriež fallback, ne '_'");
 
   it("exposes max file count constant", () => {
     expect(MAX_NOTIFY_FILES).toBeGreaterThan(10);

@@ -223,7 +223,8 @@ function parseDealerRow(raw: unknown): OutvinDealerServiceRow {
 export function parseOutvinDataBundleRaw(raw: unknown, fallbackVin = ""): OutvinDataBundle | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const o = raw as Record<string, unknown>;
-  const base = emptyOutvinDataBundle(typeof o.vin === "string" ? o.vin : fallbackVin);
+  const rawVin = typeof o.vin === "string" ? o.vin.trim() : "";
+  const base = emptyOutvinDataBundle(rawVin || fallbackVin);
 
   if (typeof o.precheckAt === "string") base.precheckAt = o.precheckAt.slice(0, 40);
 

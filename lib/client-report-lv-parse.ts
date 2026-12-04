@@ -212,7 +212,7 @@ export function extractRegistryStructuredFields(csdd: string): RegistryStructure
       nk.includes("celanodoklis") ||
       (nk.includes("transporta") && nk.includes("nodokl"))
     ) {
-      out.roadTax = val;
+      out.roadTax = normalizeRoadTaxDisplay(val);
       continue;
     }
     if (
