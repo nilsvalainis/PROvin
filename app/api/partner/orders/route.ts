@@ -31,6 +31,7 @@ import {
   isValidVin,
   normalizeVin,
 } from "@/lib/order-field-validation";
+import { recordPartnerRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -189,6 +190,14 @@ export async function POST(req: Request) {
     id: created.orderId,
     vin,
     plan: planRaw,
+  });
+  await recordPartnerRouteStaffAudit({
+    req,
+    partnerId: partner.id,
+    logTag: "partner/orders",
+    action: "partner_order_placed",
+    target: created.orderId,
+    meta: { plan: planRaw, reorder },
   });
   return NextResponse.json({
     ok: true,

@@ -6,6 +6,7 @@ import {
   readIrissListingOrderOv,
   writeIrissListingOrderOv,
 } from "@/lib/iriss-pasutijumi-store";
+import { recordIrissListingsStaffAudit } from "@/lib/admin-iriss-listings-staff-audit";
 
 export const runtime = "nodejs";
 
@@ -35,5 +36,11 @@ export async function PUT(req: Request) {
   const orderOv = parseIrissListingOrderOv(raw);
   const w = await writeIrissListingOrderOv(orderOv);
   if (!w.ok) return NextResponse.json({ error: w.error }, { status: 500 });
+  await recordIrissListingsStaffAudit({
+    req,
+    logTag: "admin/iriss-listings/order-ov",
+    op: "order_ov",
+    meta: { entryCount: Object.keys(orderOv).length },
+  });
   return NextResponse.json({ ok: true, orderOv });
 }

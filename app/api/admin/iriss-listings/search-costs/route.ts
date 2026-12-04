@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { readListingSearchCostsSetting, writeListingSearchCostsSetting } from "@/lib/iriss-listings-search-costs-store";
+import { recordIrissListingsStaffAudit } from "@/lib/admin-iriss-listings-staff-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +26,11 @@ export async function PUT(req: Request) {
   const raw = body && typeof body === "object" && "costs" in body ? (body as { costs: unknown }).costs : body;
   try {
     const costs = await writeListingSearchCostsSetting(raw);
+    await recordIrissListingsStaffAudit({
+      req,
+      logTag: "admin/iriss-listings/search-costs",
+      op: "search_costs",
+    });
     return NextResponse.json({ ok: true, costs }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "write_failed" }, { status: 500 });

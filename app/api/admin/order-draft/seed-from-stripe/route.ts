@@ -9,6 +9,7 @@ import {
 import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
 import { classifyOrderVinOrPlateInput } from "@/lib/order-vin-plate-resolution";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 
@@ -96,6 +97,13 @@ export async function POST(req: Request) {
       }
       return NextResponse.json({ error: result.error }, { status: result.error === "not_found" ? 404 : 500 });
     }
+    await recordAdminRouteStaffAudit({
+      req,
+      logTag: "admin/order-draft/seed-from-stripe",
+      action: "order_draft_seeded",
+      target: sessionId,
+      meta: { filledCount: filledKeys.length },
+    });
   }
 
   return NextResponse.json({

@@ -34,6 +34,7 @@ import {
   parseDealerMajorWorkOverrides,
 } from "@/lib/dealer-major-works-override-persist";
 import { dealerSignalsSnapshotField, parseDealerSignals } from "@/lib/dealer-signals-persist";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const maxDuration = 300;
 export const runtime = "nodejs";
@@ -137,6 +138,13 @@ export async function POST(req: Request) {
       }
       return NextResponse.json({ error: err }, { status: 500 });
     }
+    await recordAdminRouteStaffAudit({
+      req,
+      logTag: "admin/order-draft",
+      action: "order_draft_revision_restored",
+      target: sessionId,
+      meta: { revisionId },
+    });
     return NextResponse.json({
       ok: true,
       updatedAt: result.updatedAt,

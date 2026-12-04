@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readIrissListingsLatestView, saveIrissListingsLatestView } from "@/lib/iriss-listings-aggregate-store";
 import { requireAdminOnlyApi } from "@/lib/staff-auth";
+import { recordIrissListingsStaffAudit } from "@/lib/admin-iriss-listings-staff-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,5 +30,11 @@ export async function POST(req: Request) {
   const saved = await saveIrissListingsLatestView({ ...view, vehicles: [] });
   if (!saved.ok) return NextResponse.json({ error: saved.error }, { status: 500, headers: noStore });
   console.info("[iriss-listings/reset]", { by: gate.actor.name, removed, runId: view.summary.runId });
+  await recordIrissListingsStaffAudit({
+    req,
+    logTag: "admin/iriss-listings/reset",
+    op: "reset_listings",
+    meta: { removed, runId: view.summary.runId },
+  });
   return NextResponse.json({ ok: true, removed, keptSnapshot: view.summary.runId }, { headers: noStore });
 }

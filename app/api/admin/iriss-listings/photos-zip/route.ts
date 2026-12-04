@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { listingOfferSlug } from "@/lib/iriss-listings-offer";
 import { zipListingPhotoUrls } from "@/lib/iriss-listings-photos-zip";
+import { recordIrissListingsStaffAudit } from "@/lib/admin-iriss-listings-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -21,6 +22,12 @@ export async function POST(req: Request) {
   try {
     const zip = await zipListingPhotoUrls(urls);
     const name = `${listingOfferSlug(typeof b.title === "string" ? b.title : "auto", typeof b.year === "string" ? b.year : "") || "auto"}.zip`;
+    await recordIrissListingsStaffAudit({
+      req,
+      logTag: "admin/iriss-listings/photos-zip",
+      op: "photos_zip",
+      meta: { urlCount: urls.length },
+    });
     return new NextResponse(new Uint8Array(zip), {
       status: 200,
       headers: {

@@ -5,6 +5,7 @@ import { isUsableB2bDemoPassword } from "@/lib/b2b-demo-users";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 
@@ -45,5 +46,13 @@ export async function POST(req: Request) {
   if (!login.ok) {
     return NextResponse.json({ error: login.error }, { status: 401 });
   }
+  await recordActorStaffAudit({
+    req,
+    userId: login.session.userId,
+    logTag: "b2b-demo/bootstrap",
+    action: "b2b_demo_bootstrap",
+    target: login.session.tenantId,
+    meta: { role: login.session.role },
+  });
   return NextResponse.json({ ok: true, tenantId: login.session.tenantId, role: login.session.role });
 }

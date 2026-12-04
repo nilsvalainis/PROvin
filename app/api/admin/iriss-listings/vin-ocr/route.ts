@@ -4,6 +4,7 @@ import { patchIrissListingVehicleVin, readIrissListingsLatestView } from "@/lib/
 import { isIrissListingsVinOcrEnabled, ocrVinFromListingPhotos } from "@/lib/iriss-listings-vin-ocr";
 import { listingVinOcrIsCrossChecked } from "@/lib/iriss-listings-vin-from-photos";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { recordIrissListingsStaffAudit } from "@/lib/admin-iriss-listings-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -66,6 +67,12 @@ export async function POST(req: Request) {
         vinOcrStatus: r.vinOcrStatus,
         vinOcrAlts: r.alts,
       });
+      await recordIrissListingsStaffAudit({
+        req,
+        logTag: "admin/iriss-listings/vin-ocr",
+        op: "vin_ocr",
+        meta: { vehicleId: id, ocrStatus: r.vinOcrStatus, persisted: saved.persisted },
+      });
       return NextResponse.json({
         status: r.vinOcrStatus,
         vin: r.vin,
@@ -76,6 +83,12 @@ export async function POST(req: Request) {
       });
     }
     await patchIrissListingVehicleVin(id, { vinOcrAt: at, vinOcrStatus: "miss", vinOcrAlts: [] });
+    await recordIrissListingsStaffAudit({
+      req,
+      logTag: "admin/iriss-listings/vin-ocr",
+      op: "vin_ocr",
+      meta: { vehicleId: id, ocrStatus: "miss" },
+    });
     return NextResponse.json({ status: "miss", vin: "", vinSource: "", vinOcrAlts: [] as string[], photosTried: r.photosTried });
   } catch (e) {
     return NextResponse.json(

@@ -3,6 +3,7 @@ import { adminActorLabel } from "@/lib/admin-auth";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { parseListingMatchPatches } from "@/lib/iriss-listing-match";
 import { patchIrissListingMatchStatus } from "@/lib/iriss-listing-match-store";
+import { recordIrissListingsStaffAudit } from "@/lib/admin-iriss-listings-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -23,5 +24,11 @@ export async function PATCH(req: Request) {
 
   const next = await patchIrissListingMatchStatus(patches, new Date().toISOString(), { by: adminActorLabel() });
   if (!next) return NextResponse.json({ error: "store_disabled" }, { status: 503 });
+  await recordIrissListingsStaffAudit({
+    req,
+    logTag: "admin/iriss-listings/match-status",
+    op: "match_status",
+    meta: { patchCount: patches.length },
+  });
   return NextResponse.json({ ok: true, unseenCount: next.unseenCount });
 }

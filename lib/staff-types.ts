@@ -96,6 +96,18 @@ export type StaffAuditAction =
   | "unpaid_order_hidden"
   | "dealer_client_email_sent"
   | "order_upsell_email_sent"
+  | "order_upsell_opened"
+  | "order_upsell_manual_settled"
+  | "order_draft_revision_restored"
+  | "order_draft_seeded"
+  | "notify_portfolio_blob_uploaded"
+  | "iriss_listing_mutated"
+  | "partner_profile_updated"
+  | "partner_order_placed"
+  | "partner_wallet_bulk_purchase"
+  | "b2b_demo_login_success"
+  | "b2b_demo_bootstrap"
+  | "b2b_demo_order_created"
   | "iriss_order_restored"
   | "partner_login_success"
   | "partner_email_change_requested"
@@ -186,6 +198,18 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "unpaid_order_hidden" ||
     value === "dealer_client_email_sent" ||
     value === "order_upsell_email_sent" ||
+    value === "order_upsell_opened" ||
+    value === "order_upsell_manual_settled" ||
+    value === "order_draft_revision_restored" ||
+    value === "order_draft_seeded" ||
+    value === "notify_portfolio_blob_uploaded" ||
+    value === "iriss_listing_mutated" ||
+    value === "partner_profile_updated" ||
+    value === "partner_order_placed" ||
+    value === "partner_wallet_bulk_purchase" ||
+    value === "b2b_demo_login_success" ||
+    value === "b2b_demo_bootstrap" ||
+    value === "b2b_demo_order_created" ||
     value === "iriss_order_restored" ||
     value === "partner_login_success" ||
     value === "partner_email_change_requested" ||

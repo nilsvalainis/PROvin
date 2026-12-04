@@ -11,6 +11,7 @@ import {
   settleUpsellOffer,
   toOfferSnapshot,
 } from "@/lib/order-upsell-store";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,5 +69,12 @@ export async function POST(req: Request) {
       console.error("[order-upsell] dealer enqueue failed", err);
     });
   }
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/order-upsell/mark",
+    action: "order_upsell_manual_settled",
+    target: sessionId,
+    meta: { kind: kindRaw },
+  });
   return NextResponse.json({ ok: true });
 }
