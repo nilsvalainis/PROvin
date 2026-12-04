@@ -68,6 +68,21 @@ vi.mock("@/lib/email/notify-blob-attachments-fetch", () => ({
   deleteNotifyBlobUrls: vi.fn(),
 }));
 vi.mock("@/lib/order-photo-dropbox", () => ({ stashOrderPhotoOriginal: vi.fn() }));
+const writeCheckcarPhoto = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/admin-cc-vin-photo-store", () => ({
+  CC_VIN_PHOTO_MAX_BYTES: 320_000,
+  makeCcVinPhotoId: () => "cc_ph_checkcar_test",
+  writeCcVinPhotoJpeg: writeCheckcarPhoto,
+  readCcVinPhotoJpeg: vi.fn(),
+}));
+vi.mock("@/lib/checkcar-import-server", () => ({
+  checkcarPhotoSession: (kind: string, id: string) => `${kind}:${id}`,
+  checkcarTargetExists: vi.fn(async () => true),
+  findCheckcarTarget: vi.fn(),
+  readAutobidOriginalHint: vi.fn(async () => null),
+  writeCheckcarBlock: vi.fn(),
+}));
+vi.mock("@/lib/quick-eval-store", () => ({ readQuickEval: vi.fn(async () => null) }));
 vi.mock("@/lib/admin-incident-photo-store", () => ({
   INCIDENT_PHOTO_MAX_BYTES: 400_000,
   makeIncidentPhotoId: () => "ip_1",
@@ -122,6 +137,7 @@ const SESSION = "cs_test_zz9999";
 
 beforeEach(() => {
   admin.ok = true;
+  writeCheckcarPhoto.mockClear();
 });
 
 describe("prepare-draft portfeļa PDF", () => {
@@ -230,7 +246,36 @@ describe("papildu foto maršruti (auth)", () => {
   }
 });
 
+describe("checkcar-import photo", () => {
+  it("ne-PDF/MIME pirms normalizācijas - 415", async () => {
+    const { POST } = await import("@/app/api/admin/checkcar-import/route");
+    const res = await POST(
+      postMultipart(
+        "http://localhost/x",
+        multipart(
+          { action: "photo", kind: "order", id: SESSION },
+          [{ name: "x.pdf", bytes: tinyPdfBytes(), type: "application/pdf" }],
+        ),
+      ),
+    );
+    expect(res.status).toBe(415);
+  });
+
+  it("derīgs JPEG tiek pieņemts", async () => {
+    const jpeg = await tinyJpegBytes();
+    const { POST } = await import("@/app/api/admin/checkcar-import/route");
+    const res = await POST(
+      postMultipart(
+        "http://localhost/x",
+        multipart({ action: "photo", kind: "order", id: SESSION }, [{ name: "f.jpg", bytes: jpeg, type: "image/jpeg" }]),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(writeCheckcarPhoto).toHaveBeenCalled();
+    await expectNoLeak(res, "checkcar-import");
+  });
+});
+
 describe("neaptverts maršruts", () => {
-  it.todo("P2: admin/checkcar-import photo - nav atsevišķa MIME pārbaude pirms jpegFromAdminPhotoUpload");
   it.todo("P2: iriss/logistics/cars multipart - atsevišķs drošības tests (nepārnests no documents)");
 });

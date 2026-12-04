@@ -18,6 +18,7 @@ const dropboxSave = vi.hoisted(() =>
     photo: false,
   })),
 );
+const writeCcVin = vi.hoisted(() => vi.fn(async () => undefined));
 const orderDetail = vi.hoisted(() => ({
   id: "cs_test_zz9999",
   checkoutLine: "audit",
@@ -65,7 +66,7 @@ vi.mock("@/lib/admin-cc-vin-photo-store", () => ({
   CC_VIN_MAX_PHOTOS: 20,
   makeCcVinPhotoId: () => "cc_ph_1",
   readCcVinPhotoJpeg: vi.fn(),
-  writeCcVinPhotoJpeg: vi.fn(),
+  writeCcVinPhotoJpeg: writeCcVin,
   collectCcVinPhotoIdsFromWorkspace: () => new Set(),
 }));
 vi.mock("@/lib/order-photo-dropbox", () => ({ stashOrderPhotoOriginal: vi.fn() }));
@@ -105,6 +106,8 @@ const SESSION = "cs_test_zz9999";
 beforeEach(() => {
   admin.ok = true;
   dropboxSave.mockClear();
+  writeCcVin.mockReset();
+  writeCcVin.mockResolvedValue(undefined);
 });
 
 describe("admin order-dropbox-upload", () => {
@@ -128,7 +131,31 @@ describe("admin order-dropbox-upload", () => {
     await expectNoLeak(res, "order-dropbox-upload");
   });
 
-  it.todo("P1: order-dropbox-upload — file.name ar .. nonāk saveOrderUploadToDropbox bez sanitizeDropboxName (PDF saknē)");
+  it("sanitizē bīstamu file.name pirms saveOrderUploadToDropbox", async () => {
+    const { POST } = await import("@/app/api/admin/order-dropbox-upload/route");
+    const res = await POST(
+      postMultipart(
+        "http://localhost/api/admin/order-dropbox-upload",
+        multipart({ sessionId: SESSION }, [{ name: "../../sekrets.pdf", bytes: tinyPdfBytes(), type: "application/pdf" }]),
+      ),
+    );
+    expect(res.status).toBe(200);
+    const arg = dropboxSave.mock.calls[0]?.[1] as { name: string };
+    expect(arg.name).toBe("sekrets.pdf");
+    await expectNoLeak(res, "order-dropbox-upload");
+  });
+
+  it("saglabā lasāmu latviešu faila nosaukumu", async () => {
+    const { POST } = await import("@/app/api/admin/order-dropbox-upload/route");
+    await POST(
+      postMultipart(
+        "http://localhost/api/admin/order-dropbox-upload",
+        multipart({ sessionId: SESSION }, [{ name: "Rēķins par auto.pdf", bytes: tinyPdfBytes(), type: "application/pdf" }]),
+      ),
+    );
+    const arg = dropboxSave.mock.calls[0]?.[1] as { name: string };
+    expect(arg.name).toBe("Rēķins par auto.pdf");
+  });
 });
 
 describe("admin PDF parse maršruti", () => {
@@ -291,7 +318,19 @@ function fileFrom(name: string, bytes: Buffer, type: string): File {
   return new File([Uint8Array.from(bytes)], name, { type });
 }
 
-describe("trūkumi (ne labot)", () => {
-  it.todo("P2: notify-blob-upload un pdf-blob-upload - `message` laukā nonāk Error.message no iekšējās validācijas");
-  it.todo("P2: cc-vin-photo POST - `detail` pie write_failed var atklāt failu sistēmas kļūdu");
+describe("cc-vin-photo write kļūdas", () => {
+  it("write_failed atbilde bez detail", async () => {
+    writeCcVin.mockRejectedValueOnce(new Error("EACCES permission denied"));
+    const { POST } = await import("@/app/api/admin/cc-vin-photo/route");
+    const jpeg = await tinyJpegBytes();
+    const res = await POST(
+      postMultipart(
+        "http://localhost/x",
+        multipart({ sessionId: SESSION, currentCount: "0" }, [{ name: "a.jpg", bytes: jpeg, type: "image/jpeg" }]),
+      ),
+    );
+    expect(res.status).toBe(503);
+    await expectNoLeak(res, "cc-vin-photo");
+    expect(await res.json()).toEqual({ error: "write_failed" });
+  });
 });

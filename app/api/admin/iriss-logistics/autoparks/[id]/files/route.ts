@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAutoparksFileKind, isAutoparksStage } from "@/lib/iriss-autoparks";
 import { autoparksActor } from "@/lib/iriss-autoparks-access";
 import { imagesToPdf } from "@/lib/iriss-autoparks-pdf";
+import { sanitizeUploadFileName } from "@/lib/iriss-autoparks-dropbox-path";
 import { addAutoparksFile } from "@/lib/iriss-autoparks-store";
 import { irissLogisticsScopeHeader, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 
@@ -68,7 +69,7 @@ export async function POST(req: Request, ctx: Ctx) {
           stage,
           kind,
           title: files.length === 1 ? title : "",
-          fileName: f.name || "dokuments",
+          fileName: sanitizeUploadFileName(f.name || "dokuments", 140, "dokuments"),
           contentType: f.type || "application/octet-stream",
           bytes: Buffer.from(await f.arrayBuffer()),
           scanned: false,

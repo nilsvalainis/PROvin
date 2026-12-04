@@ -80,12 +80,14 @@ describe("notify-blob-upload", () => {
     await expect(blobUpload.onBefore!(good, JSON.stringify({ sessionId: "../evil" }))).rejects.toThrow();
   });
 
-  it("kļūda bez stack", async () => {
-    blobUpload.rejectNext = new Error("boom");
+  it("kļūda bez stack un bez Error.message", async () => {
+    blobUpload.rejectNext = new Error("Invalid clientPayload.sessionId");
     const { POST } = await import("@/app/api/admin/notify-blob-upload/route");
     const res = await POST(jsonPost("/api/admin/notify-blob-upload", { type: "blob.generate-client-token", payload: {} }));
     expect(res.status).toBe(400);
-    await expectNoLeak(res);
+    const body = await res.text();
+    assertNoInternalLeak(body, "blob-upload");
+    expect(JSON.parse(body)).toEqual({ error: "handle_upload_failed" });
   });
 });
 
@@ -104,6 +106,16 @@ describe("copilot/pdf-blob-upload", () => {
     expect(opts.maximumSizeInBytes).toBe(PDF_MAX_FILE_BYTES);
     expect(opts.allowedContentTypes).toEqual(["application/pdf"]);
     expect(isSafeAdminOrderId(SID)).toBe(true);
+  });
+
+  it("kļūda bez Error.message", async () => {
+    blobUpload.rejectNext = new Error("Invalid pathname prefix for source PDF upload");
+    const { POST } = await import("@/app/api/admin/copilot/pdf-blob-upload/route");
+    const res = await POST(jsonPost("/api/admin/copilot/pdf-blob-upload", { type: "blob.generate-client-token", payload: {} }));
+    expect(res.status).toBe(400);
+    const body = await res.text();
+    assertNoInternalLeak(body, "blob-upload");
+    expect(JSON.parse(body)).toEqual({ error: "handle_upload_failed" });
   });
 });
 

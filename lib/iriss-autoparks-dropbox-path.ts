@@ -46,6 +46,18 @@ export function sanitizeDropboxName(name: string, max = 120): string {
   return cleaned;
 }
 
+/** Augšupielādes fails: lapas nosaukums bez absolūta ceļa, NUL un `..` segmentiem. */
+export function sanitizeUploadFileName(raw: string, max = 140, fallback = "fails"): string {
+  const leaf =
+    String(raw ?? "")
+      .replace(/\0/g, "")
+      .split(/[/\\]+/)
+      .pop()
+      ?.trim() ?? "";
+  const withoutDotSegments = leaf.replace(/\.\./g, " ");
+  return sanitizeDropboxName(withoutDotSegments, max) || fallback;
+}
+
 export function vinTail(vin: string): string {
   const v = vin.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   return v.length >= 6 ? v.slice(-6) : "";

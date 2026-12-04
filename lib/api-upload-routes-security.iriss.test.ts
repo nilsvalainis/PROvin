@@ -201,7 +201,19 @@ describe("IRISS loģistikas autoparks faili", () => {
     await expectNoLeak(res, "logistics/autoparks/files");
   });
 
-  it.todo("P2: logistics/autoparks/files — file.name ar .. tiek nodots addAutoparksFile bez sanitizācijas");
+  it("sanitizē file.name pirms addAutoparksFile", async () => {
+    const { POST } = await import("@/app/api/admin/iriss-logistics/autoparks/[id]/files/route");
+    const res = await POST(
+      postMultipart(
+        "http://localhost/x",
+        multipart({ stage: "service", kind: "invoice" }, [{ name: "../../../../../evil.pdf", bytes: tinyPdfBytes() }]),
+      ),
+      { params: Promise.resolve({ id: CAR }) },
+    );
+    expect(res.status).toBe(200);
+    expect(autoparksFileNames.names).toEqual(["evil.pdf"]);
+    await expectNoLeak(res, "logistics/autoparks/files");
+  });
 });
 
 describe("IRISS pavadzīmju PDF", () => {

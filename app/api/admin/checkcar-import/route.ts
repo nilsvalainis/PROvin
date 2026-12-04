@@ -25,6 +25,7 @@ import {
   writeCcVinPhotoJpeg,
 } from "@/lib/admin-cc-vin-photo-store";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
+import { rejectAdminPhotoUpload } from "@/lib/admin-photo-upload-guard";
 import { jpegFromAdminPhotoUpload } from "@/lib/admin-photo-normalize";
 import { describeCcVinParsedReport } from "@/lib/cc-vin-report-apply";
 import { CC_VIN_MAX_PHOTOS, flattenCcVinPhotoGroups, normalizeCcVinPhotoGroups } from "@/lib/cc-vin-photo-types";
@@ -158,7 +159,9 @@ async function photo(form: FormData) {
     const count = block ? flattenCcVinPhotoGroups(normalizeCcVinPhotoGroups(block.photoGroups, block.photos)).length : 0;
     if (count >= CC_VIN_MAX_PHOTOS) return bad("photo_limit");
   }
-  const normalized = await jpegFromAdminPhotoUpload(Buffer.from(await file.arrayBuffer()), CC_VIN_PHOTO_MAX_BYTES, {
+  const raw = Buffer.from(await file.arrayBuffer());
+  if (rejectAdminPhotoUpload(file, raw)) return bad("not_image", 415);
+  const normalized = await jpegFromAdminPhotoUpload(raw, CC_VIN_PHOTO_MAX_BYTES, {
     coverCheckcarWatermark: false,
   });
   if (!normalized.ok) return bad(normalized.error);
