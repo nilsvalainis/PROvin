@@ -8,6 +8,7 @@ vi.mock("@/lib/dropbox-client", async (orig) => ({
   ...(await orig<typeof import("@/lib/dropbox-client")>()),
   getDropboxClient: () => null,
 }));
+vi.mock("@/lib/staff-store", () => ({ appendStaffAudit: async () => {} }));
 vi.mock("@/lib/csdd-tech-data", () => ({
   fetchCsddTechData: vi.fn(async () => ({
     found: true,
@@ -65,6 +66,17 @@ describe("autoparks-v2.json krātuve", () => {
     const found = await v2.readAutoparksV2Car(car.id);
     expect(found?.v2.fields.plate).toBe("AB1234");
     expect(found?.car.plate).toBe("");
+  });
+
+  it("atkārtota tā pati statusa maiņa ir no-op (bez vēstures)", async () => {
+    const { v1, v2 } = await load();
+    const car = await v1.createAutoparksCar({ make: "VW", model: "Golf", status: "for_sale" }, actor);
+    const first = await v2.changeAutoparksStatusV2(car.id, "reserved", actor);
+    expect(first.ok).toBe(true);
+    const histBefore = (await v2.listAutoparksV2History(car.id)).length;
+    const again = await v2.changeAutoparksStatusV2(car.id, "reserved", actor);
+    expect(again).toEqual({ ok: false, reason: "same" });
+    expect((await v2.listAutoparksV2History(car.id)).length).toBe(histBefore);
   });
 
   it("atsaukšana atgriež statusu; otrreiz vai pēc citas maiņas - kļūda, nekas netiek pārrakstīts", async () => {

@@ -704,6 +704,9 @@ const STATUSES: readonly DealerDataJobStatus[] = [
 ];
 
 function asStatus(v: unknown): DealerDataJobStatus {
+  if (typeof v === "string" && !(STATUSES as readonly string[]).includes(v)) {
+    console.warn("[dealer-data-job] unknown status normalized to pending", { raw: v.trim().slice(0, 64) });
+  }
   return typeof v === "string" && (STATUSES as readonly string[]).includes(v)
     ? (v as DealerDataJobStatus)
     : "pending";

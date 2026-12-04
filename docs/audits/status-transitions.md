@@ -308,6 +308,14 @@ stateDiagram-v2
 | P2 | 14 | Atgriezeniskums, audits, cron, B2B atvasinājumi, PD/store |
 | P3 | 6 | Salikts PROVIN statuss, normalizācijas, dokumentācija |
 
-**Nākamais solis (2. posms):** `lib/status-transitions.ts` ar `assertTransition(entity, from, to)` un pakāpeniska ieviešana API slāņos; biznesa tabulas no Nila apstiprinājuma.
+## 10. 2. solis (ieviesots 2026-12-04, bez produkta bloķēšanas)
 
-Testaža: `lib/status-transitions-audit.test.ts` (palīgfunkcijas + `it.todo` katram ID).
+| Modulis | Saturs |
+| --- | --- |
+| `lib/status-transitions.ts` | Entītiju statusu saraksti, dokumentētās pārejas (dealer - pipeline; pārējās - faktiskais PATCH grafs), `checkTransition(entity, from, to)` -> `{ ok, reason }`. |
+| `lib/status-transitions-server.ts` | `rejectUnknownStatusInput`, `warnUndocumentedStatusTransition` (staff audit `status_transition_warn`), `recordStaffStatusChange` (`status_changed`), klusās normalizācijas `console.warn`. |
+| Integrācija | `upsertDealerDataJob`, `changeAutoparksStatusV2`, `PATCH /api/admin/iriss-pasutijumi/[id]`, `PATCH /api/admin/iriss-logistics/orders/[id]`. |
+
+**Noteikumi:** nezināma enum vērtība API ievadē (kur nav klusās normalizācijas) -> **400** ar LV `message`. Nedokumentēta pāreja -> **turpina**, staff brīdinājums. Stingra bloķēšana paliek `it.todo("lēmums Claude/Nils: …")`. PDF kods nemainīts.
+
+Testaža: `lib/status-transitions.test.ts`, `lib/status-transitions-server.test.ts`, `lib/status-transitions-audit.test.ts` (parāds `STATUS_TRANSITIONS_KNOWN_DEBT_COUNT`, `it.todo` atlikušajiem ID).

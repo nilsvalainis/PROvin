@@ -20,9 +20,10 @@ import { computeWaybillLifecycles } from "@/lib/iriss-pavadzimes-lifecycle";
 import { irissPdAvailableActions } from "@/lib/iriss-piedavajumi";
 import { resolvePartnerArchiveStatus } from "@/lib/b2b-partner-archive-rows";
 import { parseWaybillRequest } from "@/lib/iriss-waybill-requests";
+import { checkTransition } from "@/lib/status-transitions";
 
 /** Saskaitīts ar `it.todo("...")` atradumiem zemāk (bez biznesa lēmumu rindām). */
-export const STATUS_TRANSITIONS_KNOWN_DEBT_COUNT = 32;
+export const STATUS_TRANSITIONS_KNOWN_DEBT_COUNT = 29;
 
 const VIN = "ZZ999ZZZZZZZZZZZ9";
 
@@ -179,7 +180,11 @@ describe("status transitions known debt (reģistrēts, nav labots)", () => {
   it.todo("PROVIN-03: fullyReversed + DealerDataJob force ielase");
   it.todo("PROVIN-04: atkārtotas sūtīšanas idempotence matrica");
 
-  it.todo("DEALER-01: mergeDealerDataJobPatch bez pāreju tabulas");
+  it("DEALER-01: ir katalogs un brīdinājums par šķērsām pārejām", () => {
+    const r = checkTransition("dealer_data_job", "no_data", "done");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain("undocumented");
+  });
   it.todo("DEALER-02: status done pēc refund caur tiešu upsert");
   it.todo("DEALER-03: klusā nezināma statusa normalizācija");
   it.todo("DEALER-04: strukturēta DealerDataJob statusa vēsture");
@@ -190,7 +195,6 @@ describe("status transitions known debt (reģistrēts, nav labots)", () => {
   it.todo("B2B-02: wallet_refunded otrreizēja maiņa");
   it.todo("B2B-03: arhīva statuss tikai atvasinājums");
 
-  it.todo("IRISS-ORD-01: PATCH listStatus bez pāreju guard");
   it.todo("IRISS-ORD-02: posms vs listStatus desync");
   it.todo("IRISS-ORD-03: parseIrissPasutijumsListStatus fallback active");
   it.todo("IRISS-ORD-04: searching/offered kanons vs UI");
@@ -211,7 +215,6 @@ describe("status transitions known debt (reģistrēts, nav labots)", () => {
 
   it.todo("LOG-01: upsertLogisticsOrder brīvās statusa pārejas");
   it.todo("LOG-02: wake no delivered/picked_up");
-  it.todo("LOG-03: PATCH bez audita");
   it.todo("LOG-04: kravas bucket vs order status");
 
   it.todo("lēmums Claude/Nils: PROVIN atļautās pārejas (apmaksa, nosūtīts, review)");
