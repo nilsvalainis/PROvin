@@ -1,0 +1,248 @@
+app/api/admin/orders/unread-ids/route.ts	11	localStorage	(dinamisks/inline)	* Apmaksāto (nav demo) Checkout session ID saraksts — salīdzināšanai ar localStorage „atvērtajiem”.
+components/ConsentAwareAnalytics.tsx	20	localStorage	CONSENT_STORAGE_KEY	const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
+components/CookieConsent.tsx	40	sessionStorage	(dinamisks/inline)	if (typeof sessionStorage === "undefined") return null;
+components/CookieConsent.tsx	42	sessionStorage	PENDING_ATTR_KEY	return parsePendingAttr(sessionStorage.getItem(PENDING_ATTR_KEY));
+components/CookieConsent.tsx	49	sessionStorage	(dinamisks/inline)	if (typeof sessionStorage === "undefined") return;
+components/CookieConsent.tsx	50	sessionStorage	"provin_pending_done"	if (sessionStorage.getItem("provin_pending_done")) return;
+components/CookieConsent.tsx	51	sessionStorage	PENDING_ATTR_KEY, JSON.stringify(visit	sessionStorage.setItem(PENDING_ATTR_KEY, JSON.stringify(visit));
+components/CookieConsent.tsx	52	sessionStorage	"provin_pending_done", "1"	sessionStorage.setItem("provin_pending_done", "1");
+components/CookieConsent.tsx	56	cookie	(dinamisks/inline)	const match = document.cookie.split(";").map((p) => p.trim());
+components/CookieConsent.tsx	73	cookie	(dinamisks/inline)	document.cookie = `${ATTR_COOKIE_NAME}=${encodeAttrCookieValue(merged)}; Max-Age=${ATTR_MAX_AGE}; Pa
+components/CookieConsent.tsx	78	cookie	(dinamisks/inline)	document.cookie = `${ATTR_COOKIE_NAME}=; Max-Age=0; Path=/; SameSite=Lax`;
+components/CookieConsent.tsx	84	cookie	(dinamisks/inline)	document.cookie = `${CONSENT_COOKIE_NAME}=1; Max-Age=${CONSENT_COOKIE_MAX_AGE}; Path=/; SameSite=Lax
+components/CookieConsent.tsx	87	cookie	(dinamisks/inline)	document.cookie = `${CONSENT_COOKIE_NAME}=; Max-Age=0; Path=/; SameSite=Lax`;
+components/CookieConsent.tsx	113	localStorage	CONSENT_STORAGE_KEY	const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
+components/CookieConsent.tsx	133	localStorage	CONSENT_STORAGE_KEY, JSON.stringify(consent	localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent));
+components/GoogleAdsPurchaseConversion.tsx	24	sessionStorage	(dinamisks/inline)	if (typeof window === "undefined" || typeof sessionStorage === "undefined") return false;
+components/GoogleAdsPurchaseConversion.tsx	31	sessionStorage	(dinamisks/inline)	storage: sessionStorage,
+components/MetaPurchaseConversion.tsx	25	sessionStorage	(dinamisks/inline)	if (typeof window === "undefined" || typeof sessionStorage === "undefined") return false;
+components/MetaPurchaseConversion.tsx	28	sessionStorage	key	if (sessionStorage.getItem(key) === "1") return true;
+components/MetaPurchaseConversion.tsx	30	sessionStorage	key, "1"	if (ok) sessionStorage.setItem(key, "1");
+components/RootHtml.tsx	56	localStorage,cookie	k,"dark"	__html: `(function(){try{var k=${JSON.stringify(SITE_THEME_STORAGE_KEY)};var c=${JSON.stringify(SITE
+components/WhatsAppFab.tsx	52	localStorage	CONSENT_STORAGE_KEY	setConsentDone(parseConsent(localStorage.getItem(CONSENT_STORAGE_KEY)) !== null);
+components/admin/AdminAtraParbaudePage.tsx	215	localStorage	VIN_SCAN_HISTORY_KEY	local = parseVinScanHistory(localStorage.getItem(VIN_SCAN_HISTORY_KEY));
+components/admin/AdminAtraParbaudePage.tsx	237	localStorage	VIN_SCAN_HISTORY_KEY, JSON.stringify(recent	localStorage.setItem(VIN_SCAN_HISTORY_KEY, JSON.stringify(recent));
+components/admin/AdminCcVinPhotoProbeButton.tsx	23	sessionStorage	(dinamisks/inline)	if (!vin || typeof sessionStorage === "undefined") return null;
+components/admin/AdminCcVinPhotoProbeButton.tsx	24	sessionStorage	memoryKey(vin	const raw = sessionStorage.getItem(memoryKey(vin));
+components/admin/AdminCcVinPhotoProbeButton.tsx	71	sessionStorage	memoryKey(effective	sessionStorage.setItem(memoryKey(effective), yes ? "yes" : "no");
+components/admin/AdminCollapsibleShell.tsx	128	localStorage	accordionStorageKey(sessionId, blockId	const raw = localStorage.getItem(accordionStorageKey(sessionId, blockId));
+components/admin/AdminCollapsibleShell.tsx	142	localStorage	accordionStorageKey(sessionId, blockId	localStorage.setItem(accordionStorageKey(sessionId, blockId), collapsed ? "1" : "0");
+components/admin/AdminConsultationDetailView.tsx	111	localStorage	storageKeyConsultationEdits(order.id	localStorage.setItem(storageKeyConsultationEdits(order.id), JSON.stringify(fromServer));
+components/admin/AdminConsultationDetailView.tsx	119	localStorage	storageKeyConsultationEdits(order.id	const raw = localStorage.getItem(storageKeyConsultationEdits(order.id));
+components/admin/AdminConsultationDetailView.tsx	153	localStorage	"provin-admin-dark"	const s = localStorage.getItem("provin-admin-dark");
+components/admin/AdminConsultationDetailView.tsx	167	localStorage	storageKeyConsultationEdits(order.id	localStorage.setItem(storageKeyConsultationEdits(order.id), JSON.stringify(edits));
+components/admin/AdminCsddPaidReportButton.tsx	44	localStorage	storeKey(sessionId	const raw = window.localStorage.getItem(storeKey(sessionId));
+components/admin/AdminCsddPaidReportButton.tsx	56	localStorage	storeKey(sessionId	if (p) window.localStorage.setItem(storeKey(sessionId), JSON.stringify(p));
+components/admin/AdminCsddPaidReportButton.tsx	57	localStorage	storeKey(sessionId	else window.localStorage.removeItem(storeKey(sessionId));
+components/admin/AdminCsddSourceBlock.tsx	232	localStorage	(dinamisks/inline)	/** localStorage atslēgai — noklusējums `csdd`. */
+components/admin/AdminGlobalSearch.tsx	105	localStorage	ADMIN_SEARCH_RECENT_KEY, JSON.stringify(next	window.localStorage.setItem(ADMIN_SEARCH_RECENT_KEY, JSON.stringify(next));
+components/admin/AdminGlobalSearch.tsx	135	localStorage	ADMIN_SEARCH_RECENT_KEY	setRecent(parseAdminSearchRecent(window.localStorage.getItem(ADMIN_SEARCH_RECENT_KEY)));
+components/admin/AdminOrderCopilotPanel.tsx	195	localStorage	POS_STORAGE_KEY	const raw = localStorage.getItem(POS_STORAGE_KEY);
+components/admin/AdminOrderCopilotPanel.tsx	207	localStorage	POS_STORAGE_KEY, JSON.stringify(pos	localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(pos));
+components/admin/AdminOrderCopilotPanel.tsx	220	localStorage	chatStorageKey(sessionId	const raw = localStorage.getItem(chatStorageKey(sessionId));
+components/admin/AdminOrderCopilotPanel.tsx	271	localStorage	(dinamisks/inline)	localStorage.setItem(
+components/admin/AdminOrderCopilotPanel.tsx	410	localStorage	(dinamisks/inline)	// Servera atmiņa uzvar, ja tā ir bagātāka: cita ierīce vai iztīrīts localStorage.
+components/admin/AdminOrderDetailView.tsx	275	localStorage	key	localRaw = localStorage.getItem(key);
+components/admin/AdminOrderDetailView.tsx	297	localStorage	key, serializeOrderEditsForLocalStorage(picked, lastServerEditsRef.current	localStorage.setItem(key, serializeOrderEditsForLocalStorage(picked, lastServerEditsRef.current));
+components/admin/AdminOrderDetailView.tsx	311	localStorage	"provin-admin-dark"	const s = localStorage.getItem("provin-admin-dark");
+components/admin/AdminOrderDetailView.tsx	396	localStorage	storageKeyOrderEdits(order.id	localStorage.setItem(storageKeyOrderEdits(order.id), serializeOrderEditsForLocalStorage(edits, lastS
+components/admin/AdminOrderDetailView.tsx	412	localStorage	(dinamisks/inline)	localStorage.setItem(
+components/admin/AdminOrderDetailView.tsx	435	localStorage	(dinamisks/inline)	localStorage.setItem(
+components/admin/AdminOrderDetailView.tsx	458	localStorage	(dinamisks/inline)	localStorage.setItem(
+components/admin/AdminOrderWorkspaceErrorBoundary.tsx	25	localStorage	key	localStorage.removeItem(key);
+components/admin/AdminOrdersTable.tsx	883	localStorage	`${prefix}${o.id}`	const raw = localStorage.getItem(`${prefix}${o.id}`);
+components/admin/AdminOrdersTable.tsx	898	localStorage	(dinamisks/inline)	/* ignore localStorage parsing issues */
+components/admin/AdminOutvinDealerReportFields.tsx	49	localStorage	(dinamisks/inline)	/** Testiem: sākuma stāvoklis (parasti sakļauts, atmiņā localStorage). */
+components/admin/AdminOutvinDealerReportFields.tsx	140	localStorage	(dinamisks/inline)	// Stāvoklis paliek atmiņā (localStorage, droši ar try/catch).
+components/admin/AdminOutvinDealerReportFields.tsx	144	localStorage	EQUIPMENT_OPEN_KEY	if (window.localStorage.getItem(EQUIPMENT_OPEN_KEY) === "1") setOpen(true);
+components/admin/AdminOutvinDealerReportFields.tsx	152	localStorage	EQUIPMENT_OPEN_KEY, v ? "0" : "1"	window.localStorage.setItem(EQUIPMENT_OPEN_KEY, v ? "0" : "1");
+components/admin/AdminSidebar.tsx	205	cookie	(dinamisks/inline)	const m = /(?:^|; )admin_ws=(pro|iriss)/.exec(document.cookie);
+components/admin/AdminSidebar.tsx	209	cookie	(dinamisks/inline)	document.cookie = `${ADMIN_WS_COOKIE}=${ws}; Path=/admin; Max-Age=31536000; SameSite=Lax`;
+components/admin/AdminSidebar.tsx	250	sessionStorage	(dinamisks/inline)	* Tagad: pēdējā zināmā vērtība no sessionStorage uzreiz pēc montēšanas, viens pieprasījums uz URL,
+components/admin/AdminSidebar.tsx	262	sessionStorage	SS_PREFIX + url	const raw = window.sessionStorage.getItem(SS_PREFIX + url);
+components/admin/AdminSidebar.tsx	288	sessionStorage	SS_PREFIX + url, JSON.stringify(next	window.sessionStorage.setItem(SS_PREFIX + url, JSON.stringify(next));
+components/admin/AdminSidebar.tsx	441	localStorage	STORAGE_KEY	setCollapsed(window.localStorage.getItem(STORAGE_KEY) === "1");
+components/admin/AdminSidebar.tsx	448	localStorage	STORAGE_KEY, next ? "1" : "0"	window.localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+components/admin/AdminSidebar.tsx	456	localStorage	(dinamisks/inline)	/** Desktop (md+) sānjosla. Noklusējumā atvērta; sakļauta = ikonu josla (stāvoklis localStorage). */
+components/admin/AdminVinScanPageClient.tsx	117	localStorage	VIN_SCAN_HISTORY_KEY	local = parseVinScanHistory(localStorage.getItem(VIN_SCAN_HISTORY_KEY));
+components/admin/AdminVinScanPageClient.tsx	138	localStorage	VIN_SCAN_HISTORY_KEY, JSON.stringify(recent	localStorage.setItem(VIN_SCAN_HISTORY_KEY, JSON.stringify(recent));
+components/admin/AdminVinScanPanel.tsx	379	localStorage	cacheKey(clean	const raw = localStorage.getItem(cacheKey(clean));
+components/admin/AdminVinScanPanel.tsx	406	localStorage	cacheKey(clean	localStorage.setItem(cacheKey(clean), JSON.stringify(data.snapshot));
+components/admin/AdminVinScanPanel.tsx	537	localStorage	(dinamisks/inline)	localStorage.setItem(
+components/admin/AdminVinScanPanel.tsx	671	localStorage	(dinamisks/inline)	localStorage.setItem(
+components/admin/AdminWorkspaceRestoreMenu.tsx	58	localStorage	backupStorageKey	const raw = localStorage.getItem(backupStorageKey);
+components/admin/ConsultationDetailWorkspace.tsx	212	localStorage	storageKeyConsultationWorkspace(payload.sessionId	localStorage.setItem(storageKeyConsultationWorkspace(payload.sessionId), snapshot);
+components/admin/ConsultationDetailWorkspace.tsx	222	localStorage	key	const prev = JSON.parse(localStorage.getItem(key) ?? "[]") as { savedAt: string; data: string }[];
+components/admin/ConsultationDetailWorkspace.tsx	227	localStorage	key, JSON.stringify(next	localStorage.setItem(key, JSON.stringify(next));
+components/admin/ConsultationDetailWorkspace.tsx	240	localStorage	keyWs	const localRaw = localStorage.getItem(keyWs);
+components/admin/ConsultationDetailWorkspace.tsx	244	localStorage	keyBackup	const rawBackup = localStorage.getItem(keyBackup);
+components/admin/ConsultationDetailWorkspace.tsx	279	localStorage	keyWs, hydrationSnapshotRef.current	localStorage.setItem(keyWs, hydrationSnapshotRef.current);
+components/admin/IrissOfferForm.tsx	347	localStorage	(dinamisks/inline)	// Melnraksta autosave (localStorage): drošības tīkls, ja logs aizveras pirms "Saglabāt".
+components/admin/IrissOrderSortSelect.tsx	31	localStorage	IRISS_ORDER_SORT_KEY	const raw = localStorage.getItem(IRISS_ORDER_SORT_KEY);
+components/admin/IrissOrderSortSelect.tsx	61	localStorage	IRISS_ORDER_SORT_KEY, next	localStorage.setItem(IRISS_ORDER_SORT_KEY, next);
+components/admin/IrissPasutijumiListClient.tsx	292	localStorage	IRISS_ORDER_SORT_KEY	const raw = localStorage.getItem(IRISS_ORDER_SORT_KEY);
+components/admin/IrissPasutijumiListClient.tsx	302	localStorage	IRISS_ORDER_SORT_KEY, sortMode	localStorage.setItem(IRISS_ORDER_SORT_KEY, sortMode);
+components/admin/IrissPasutijumiListClient.tsx	336	localStorage	IRISS_ORDER_SORT_KEY, next	localStorage.setItem(IRISS_ORDER_SORT_KEY, next);
+components/admin/IrissPasutijumsEditor.tsx	815	localStorage	(dinamisks/inline)	storage = window.localStorage;
+components/admin/IrissPasutijumsEditor.tsx	835	localStorage	(dinamisks/inline)	storage = window.localStorage;
+components/admin/IrissPasutijumsEditor.tsx	861	localStorage	(dinamisks/inline)	clearIrissOrderBackup(window.localStorage, persistedIdRef.current);
+components/admin/IrissPasutijumsEditor.tsx	887	sessionStorage	(dinamisks/inline)	window.sessionStorage,
+components/admin/IrissPasutijumsEditor.tsx	898	sessionStorage	(dinamisks/inline)	const handoff = takeIrissDraftHandoff<IrissPasutijumsRecord>(window.sessionStorage, initialRecord.id
+components/admin/IrissSludinajumiListClient.tsx	239	localStorage	(dinamisks/inline)	/* localStorage jau atjaunots; nākamā ielāde mēģinās vēlreiz */
+components/admin/IrissSludinajumiListClient.tsx	276	localStorage	DATASET_STORAGE_KEY	if (window.localStorage.getItem(DATASET_STORAGE_KEY) === "scan") setDatasetState("scan");
+components/admin/IrissSludinajumiListClient.tsx	370	localStorage	(dinamisks/inline)	// Atverot lapu vienmēr: cilne "Jauni", kārtot "Jaunākie" (neatjauno no localStorage).
+components/admin/IrissSludinajumiListClient.tsx	906	localStorage	DATASET_STORAGE_KEY, next	window.localStorage.setItem(DATASET_STORAGE_KEY, next);
+components/admin/OrderDetailWorkspace.tsx	737	localStorage	(dinamisks/inline)	/** Blob rezerve — localStorage katru reizi; serveris debounce (nav katras rakstzīmes). */
+components/admin/OrderDetailWorkspace.tsx	1031	localStorage	(dinamisks/inline)	/** SSR ielādēts darba zonas JSON (prioritāte pār localStorage). */
+components/admin/OrderDetailWorkspace.tsx	1321	sessionStorage	`provin-fact-check-dismissed:${payload.sessionId}`	const raw = sessionStorage.getItem(`provin-fact-check-dismissed:${payload.sessionId}`);
+components/admin/OrderDetailWorkspace.tsx	1338	sessionStorage	(dinamisks/inline)	sessionStorage.setItem(
+components/admin/OrderDetailWorkspace.tsx	1545	localStorage	key	const raw = localStorage.getItem(key);
+components/admin/OrderDetailWorkspace.tsx	1552	localStorage	key, JSON.stringify(next	localStorage.setItem(key, JSON.stringify(next));
+components/admin/OrderDetailWorkspace.tsx	1579	localStorage	storageKeyWorkspace(payload.sessionId	localStorage.setItem(storageKeyWorkspace(payload.sessionId), snapshot);
+components/admin/OrderDetailWorkspace.tsx	1580	localStorage	storageKeyInternalLegacy(payload.sessionId	const leg = localStorage.getItem(storageKeyInternalLegacy(payload.sessionId));
+components/admin/OrderDetailWorkspace.tsx	1581	localStorage	storageKeyInternalLegacy(payload.sessionId	if (leg) localStorage.removeItem(storageKeyInternalLegacy(payload.sessionId));
+components/admin/OrderDetailWorkspace.tsx	1591	localStorage	(dinamisks/inline)	/** Sinhrons `localStorage` — navigācijas / link klikšķa brīdī (bez gaidīšanas uz React unmount). */
+components/admin/OrderDetailWorkspace.tsx	3982	localStorage	keyV3	const rawV3 = localStorage.getItem(keyV3);
+components/admin/OrderDetailWorkspace.tsx	3983	localStorage	keyV2	const rawV2 = localStorage.getItem(keyV2);
+components/admin/OrderDetailWorkspace.tsx	3984	localStorage	keyBackup	const rawBackup = localStorage.getItem(keyBackup);
+components/admin/OrderDetailWorkspace.tsx	3987	localStorage	storageKeyInternalLegacy(payload.sessionId	legacyInternal = localStorage.getItem(storageKeyInternalLegacy(payload.sessionId));
+components/admin/OrderDetailWorkspace.tsx	4037	localStorage	(dinamisks/inline)	? "localStorage"
+components/admin/OrderDetailWorkspace.tsx	4123	localStorage	keyV2	localStorage.removeItem(keyV2);
+components/admin/OrderDetailWorkspace.tsx	4157	localStorage	(dinamisks/inline)	// eslint-disable-next-line react-hooks/exhaustive-deps -- serverWorkspaceJson apzināti nav deps: lo
+components/admin/OrderDetailWorkspace.tsx	4246	localStorage	storageKeyWorkspace(payload.sessionId	localStorage.setItem(storageKeyWorkspace(payload.sessionId), snapshot);
+components/admin/OrderDetailWorkspace.tsx	4247	localStorage	storageKeyInternalLegacy(payload.sessionId	const leg = localStorage.getItem(storageKeyInternalLegacy(payload.sessionId));
+components/admin/OrderDetailWorkspace.tsx	4248	localStorage	storageKeyInternalLegacy(payload.sessionId	if (leg) localStorage.removeItem(storageKeyInternalLegacy(payload.sessionId));
+components/admin/OrderDetailWorkspace.tsx	4379	localStorage	storageKeyWorkspace(payload.sessionId	localStorage.removeItem(storageKeyWorkspace(payload.sessionId));
+components/admin/ProMobileMenuHome.tsx	46	localStorage	VIEW_KEY	if (localStorage.getItem(VIEW_KEY) === "grid") setView("grid");
+components/admin/ProMobileMenuHome.tsx	54	localStorage	VIEW_KEY, v	localStorage.setItem(VIEW_KEY, v);
+components/admin/iriss-autoparks-v2/scan-queue.ts	82	indexedDB	(dinamisks/inline)	const req = indexedDB.open(DB, 1);
+components/admin/iriss-logistika/IrissLogistikaCabinet.tsx	44	localStorage	(dinamisks/inline)	/** localStorage var būt bloķēts (privātais režīms, iframe). Tad prefs paliek tikai serverī. */
+components/admin/iriss-logistika/IrissLogistikaCabinet.tsx	47	localStorage	CABINET_LOCAL_PREFS_KEY	return readCabinetPrefsFromStorage(window.localStorage.getItem(CABINET_LOCAL_PREFS_KEY));
+components/admin/iriss-logistika/IrissLogistikaCabinet.tsx	55	localStorage	CABINET_LOCAL_PREFS_KEY, JSON.stringify(prefs	window.localStorage.setItem(CABINET_LOCAL_PREFS_KEY, JSON.stringify(prefs));
+components/admin/iriss-logistika/IrissLogistikaCabinet.tsx	112	localStorage	(dinamisks/inline)	// Nelasām localStorage renderēšanas laikā: serveris renderē bez tā, tāpēc hidratācija nesakrīt.
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	146	localStorage	PRINT_DUPLEX_PREF_KEY	setPrintDuplex(window.localStorage.getItem(PRINT_DUPLEX_PREF_KEY) === "1");
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	163	localStorage	"iriss.logistics.panelCollapsed"	setPanelCollapsed(window.localStorage.getItem("iriss.logistics.panelCollapsed") === "1");
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	170	localStorage	"iriss.logistics.panelCollapsed", next ? "1" : "0"	window.localStorage.setItem("iriss.logistics.panelCollapsed", next ? "1" : "0");
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	420	localStorage	LABELS_PREF_KEY	setShowLabels(window.localStorage.getItem(LABELS_PREF_KEY) === "1");
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	421	localStorage	READINESS_PREF_KEY	setReadinessOn(window.localStorage.getItem(READINESS_PREF_KEY) !== "0");
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	429	localStorage	FOCUS_PREF_KEY	const v = window.localStorage.getItem(FOCUS_PREF_KEY);
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	439	localStorage	FOCUS_PREF_KEY, next	window.localStorage.setItem(FOCUS_PREF_KEY, next);
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	448	localStorage	PRINT_DUPLEX_PREF_KEY, v ? "0" : "1"	window.localStorage.setItem(PRINT_DUPLEX_PREF_KEY, v ? "0" : "1");
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	459	localStorage	READINESS_PREF_KEY, v ? "0" : "1"	window.localStorage.setItem(READINESS_PREF_KEY, v ? "0" : "1");
+components/admin/iriss-logistika/IrissLogistikaClient.tsx	470	localStorage	LABELS_PREF_KEY, v ? "0" : "1"	window.localStorage.setItem(LABELS_PREF_KEY, v ? "0" : "1");
+components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx	423	localStorage	(dinamisks/inline)	storage = window.localStorage;
+components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx	442	localStorage	(dinamisks/inline)	storage = window.localStorage;
+components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx	466	localStorage	(dinamisks/inline)	clearIrissLocalBackup(window.localStorage, backupKey);
+components/admin/mobile/AdminWorkspaceSwitch.tsx	20	cookie	(dinamisks/inline)	document.cookie = `admin_ws=${target}; Path=/admin; Max-Age=31536000; SameSite=Lax`;
+components/admin/mobile/MenuGrid.tsx	103	localStorage	storageKey	raw = parseMenuLayout(localStorage.getItem(storageKey));
+components/admin/mobile/MenuGrid.tsx	131	localStorage	storageKey, JSON.stringify(layout	localStorage.setItem(storageKey, JSON.stringify(layout));
+components/admin/mobile/MobileOrderSources.test.tsx	43	localStorage	(dinamisks/inline)	it("23.11: telefonā atverot pasūtījumu visi bloki un sadaļas sakļauti (bez localStorage); datorā kā 
+components/admin/mobile/MobileOrderSources.test.tsx	45	localStorage	(dinamisks/inline)	// 24.11: noklusējums sakļauts; atvērtais paliek tikai atmiņā, kamēr lapa atvērta (ne localStorage).
+components/admin/mobile/MobileOrderSources.test.tsx	50	localStorage	(dinamisks/inline)	expect(sec).not.toContain("localStorage");
+components/admin/use-admin-banner-cards-hidden.ts	14	localStorage	STORAGE_KEY	setHidden(localStorage.getItem(STORAGE_KEY) !== "0");
+components/admin/use-admin-banner-cards-hidden.ts	24	localStorage	STORAGE_KEY, next ? "1" : "0"	localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+components/b2b/B2bLocaleSwitcher.tsx	109	cookie	(dinamisks/inline)	document.cookie = `${B2B_LOCALE_COOKIE}=${id}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
+components/b2b/B2bLocaleSwitcher.tsx	110	cookie	(dinamisks/inline)	document.cookie = `NEXT_LOCALE=${id}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
+components/blog/BlogViewTracker.tsx	18	sessionStorage	key	if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(key)) return;
+components/blog/BlogViewTracker.tsx	19	sessionStorage	key, "1"	sessionStorage.setItem(key, "1");
+components/home/HomeRiskAuditGuide.tsx	62	sessionStorage	"provin-risk-guide-view"	if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("provin-risk-guide-view")) {
+components/home/HomeRiskAuditGuide.tsx	65	sessionStorage	"provin-risk-guide-view", "1"	sessionStorage.setItem("provin-risk-guide-view", "1");
+components/promo/BlackFridayB.tsx	220	localStorage	BF_POPUP_STORAGE_KEY	const v = Number(window.localStorage.getItem(BF_POPUP_STORAGE_KEY));
+components/promo/BlackFridayB.tsx	229	localStorage	BF_POPUP_STORAGE_KEY, String(Date.now(	window.localStorage.setItem(BF_POPUP_STORAGE_KEY, String(Date.now()));
+components/providers/SiteThemeProvider.tsx	6	localStorage	(dinamisks/inline)	/** Vienmēr tumšā tēma — sinhronizē `<html data-site-theme>` un localStorage. */
+lib/ad-visit-client.ts	9	sessionStorage	VISIT_DONE_KEY	if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(VISIT_DONE_KEY)) return;
+lib/ad-visit-client.ts	10	sessionStorage	VISIT_DONE_KEY, "1"	sessionStorage?.setItem(VISIT_DONE_KEY, "1");
+lib/admin-audit-deadline-complete.ts	4	localStorage	(dinamisks/inline)	* localStorage — tikai īslaicīgs UX kešs / migrācija no vecās versijas.
+lib/admin-bg-jobs-client.ts	8	localStorage	(dinamisks/inline)	* Admin fona darbi pārlūkā: izveide, statuss, darbības. Šajā pārlūkā sāktos darbus atceras localStor
+lib/admin-bg-jobs-client.ts	20	localStorage	STORAGE_KEY	const raw = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]") as unknown;
+lib/admin-bg-jobs-client.ts	32	localStorage	STORAGE_KEY, JSON.stringify(refs.slice(-MAX_TRACKED	window.localStorage.setItem(STORAGE_KEY, JSON.stringify(refs.slice(-MAX_TRACKED)));
+lib/admin-cleared-fields.test.ts	49	localStorage	(dinamisks/inline)	it("marķieri izdzīvo localStorage un server draft apli", () => {
+lib/admin-iriss-theme.test.ts	111	localStorage	(dinamisks/inline)	expect(vp).not.toMatch(/localStorage/);
+lib/admin-opened-sessions.test.ts	11	localStorage	(dinamisks/inline)	vi.stubGlobal("window", { localStorage: storage, dispatchEvent: vi.fn() });
+lib/admin-opened-sessions.test.ts	14	localStorage	(dinamisks/inline)	describe("admin-opened-sessions localStorage guards", () => {
+lib/admin-opened-sessions.ts	1	localStorage	(dinamisks/inline)	/** localStorage: Stripe Checkout session ID, kas adminā jau atvērta (detaļlapā). */
+lib/admin-opened-sessions.ts	17	localStorage	key	return window.localStorage.getItem(key);
+lib/admin-opened-sessions.ts	26	localStorage	key, value	window.localStorage.setItem(key, value);
+lib/admin-opened-sessions.ts	35	localStorage	key	window.localStorage.removeItem(key);
+lib/admin-opened-sessions.ts	36	localStorage	key, value	window.localStorage.setItem(key, value);
+lib/admin-opened-sessions.ts	74	localStorage	ADMIN_OPENED_SESSION_IDS_KEY	window.localStorage.removeItem(ADMIN_OPENED_SESSION_IDS_KEY);
+lib/admin-order-edits-merge.test.ts	107	localStorage	(dinamisks/inline)	describe("localStorage hidratācija ar servera bāzi", () => {
+lib/admin-order-edits-persist.test.ts	10	localStorage	(dinamisks/inline)	it("prefers newer localStorage over older server", () => {
+lib/admin-order-edits-persist.test.ts	21	localStorage	(dinamisks/inline)	it("keeps localStorage when entry exists even if server is newer", () => {
+lib/admin-order-edits-persist.ts	69	localStorage	(dinamisks/inline)	* Pasūtījuma meta lauki — ja pārlūkā ir `localStorage` ieraksts, tas ir patiesība (serveris tikai pa
+lib/admin-order-workspace-hydrate.ts	4	localStorage	(dinamisks/inline)	* Foto lauki: salipina visus avotus, lai jaunāks tukšs localStorage nepazaudētu servera bildes.
+lib/admin-order-workspace-persist.ts	580	localStorage	(dinamisks/inline)	/** Pilni bloki no atmiņas — bez baseline apvienošanas (localStorage uzticības avots). */
+lib/admin-order-workspace-persist.ts	726	localStorage	(dinamisks/inline)	* Ja `localStorage` ir jaunāks par izvēlēto avotu, vienmēr uzvar pārlūks —
+lib/admin-order-workspace-persist.ts	749	localStorage	(dinamisks/inline)	/** Aizpildījuma heuristika hidratācijai — jaunāks `savedAt` ar tukšu serveri nedrīkst pārrakstīt ba
+lib/admin-order-workspace-persist.ts	870	localStorage	(dinamisks/inline)	* ne tikai jaunākā servera `savedAt` (tukšs servera flush nedrīkst pārrakstīt pilnu localStorage).
+lib/admin-orders-list-flash.ts	3	sessionStorage	(dinamisks/inline)	* nosūtīšanas lapa pati atgriežas sarakstā). Glabājas tikai šīs cilnes sessionStorage, nolasās vienr
+lib/admin-orders-list-flash.ts	45	sessionStorage	(dinamisks/inline)	return typeof window !== "undefined" ? window.sessionStorage : null;
+lib/admin-photo-tombstones.test.ts	73	localStorage	(dinamisks/inline)	it("kapakmeņi izdzīvo localStorage serializāciju un server draft apli", () => {
+lib/admin-portfolio-idb.ts	2	localStorage	(dinamisks/inline)	* Admin portfeļa faili pārlūkā — IndexedDB (daudz lielāka kvota nekā localStorage).
+lib/admin-portfolio-idb.ts	21	indexedDB	(dinamisks/inline)	const req = indexedDB.open(DB_NAME, DB_VERSION);
+lib/admin-portfolio-idb.ts	63	localStorage	(dinamisks/inline)	/** Vecais formāts: localStorage JSON ar data URL. Pārnes uz IDB un izdzēš atslēgu. */
+lib/admin-portfolio-idb.ts	82	localStorage	LEGACY_LS_KEY(sessionId	const raw = localStorage.getItem(LEGACY_LS_KEY(sessionId));
+lib/admin-portfolio-idb.ts	94	localStorage	LEGACY_LS_KEY(sessionId	localStorage.removeItem(LEGACY_LS_KEY(sessionId));
+lib/admin-portfolio-idb.ts	99	localStorage	LEGACY_LS_KEY(sessionId	localStorage.removeItem(LEGACY_LS_KEY(sessionId));
+lib/admin-portfolio-idb.ts	119	localStorage	LEGACY_LS_KEY(sessionId	localStorage.removeItem(LEGACY_LS_KEY(sessionId));
+lib/admin-source-blocks.ts	3165	localStorage	(dinamisks/inline)	/** Garantē masīvus un string laukus pēc merge (bojāts localStorage / daļējs stāvoklis). */
+lib/admin-ui-open-memory.ts	4	localStorage	(dinamisks/inline)	* Glabā atmiņā (ne localStorage): jauna lapas ielāde = noklusējums (23.11 telefona likums).
+lib/admin-workspace-client-signal.ts	8	localStorage	CLIENT_ID_KEY	const cur = localStorage.getItem(CLIENT_ID_KEY);
+lib/admin-workspace-client-signal.ts	14	localStorage	CLIENT_ID_KEY, rnd	localStorage.setItem(CLIENT_ID_KEY, rnd);
+lib/admin-workspace-debug-log.ts	10	localStorage	(dinamisks/inline)	| "localStorage"
+lib/admin-workspace-local-restore.test.ts	67	localStorage	(dinamisks/inline)	vi.stubGlobal("localStorage", {
+lib/admin-workspace-local-restore.ts	2	localStorage	(dinamisks/inline)	* Atverot pasūtījumu: vai šīs ierīces localStorage (melnraksts + rezerves kopijas) satur
+lib/admin-workspace-local-restore.ts	107	localStorage	`${DISMISS_KEY_PREFIX}${sessionId}`	const raw = localStorage.getItem(`${DISMISS_KEY_PREFIX}${sessionId}`);
+lib/admin-workspace-local-restore.ts	119	localStorage	key	const raw = localStorage.getItem(key);
+lib/admin-workspace-local-restore.ts	123	localStorage	key, JSON.stringify(list.slice(0, 20	localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
+lib/admin-workspace-persist-reliability.test.ts	181	localStorage	(dinamisks/inline)	it("upload → persist → reload without localStorage keeps server data", () => {
+lib/admin-workspace-persist-reliability.test.ts	199	localStorage	(dinamisks/inline)	const localStorageEmpty = null;
+lib/admin-workspace-persist-reliability.test.ts	200	localStorage	(dinamisks/inline)	expect(localStorageEmpty).toBeNull();
+lib/auto-records-service-works.ts	154	localStorage	(dinamisks/inline)	/** Nezināma forma (localStorage / API) → derīgas rindas ar vismaz vienu tukšu ievades rindu. */
+lib/azvin-locale.ts	27	localStorage	AZVIN_LOCALE_STORAGE_KEY	const raw = window.localStorage.getItem(AZVIN_LOCALE_STORAGE_KEY);
+lib/azvin-locale.ts	32	localStorage	AZVIN_LOCALE_STORAGE_KEY, locale	window.localStorage.setItem(AZVIN_LOCALE_STORAGE_KEY, locale);
+lib/b2b-partner-archive-rows.ts	265	sessionStorage	(dinamisks/inline)	if (typeof sessionStorage === "undefined") return;
+lib/b2b-partner-archive-rows.ts	266	sessionStorage	PARTNER_ARCHIVE_PENDING_KEY	const pending = parsePendingPartnerArchiveRows(sessionStorage.getItem(PARTNER_ARCHIVE_PENDING_KEY));
+lib/b2b-partner-archive-rows.ts	268	sessionStorage	PARTNER_ARCHIVE_PENDING_KEY, JSON.stringify(next.slice(0, 20	sessionStorage.setItem(PARTNER_ARCHIVE_PENDING_KEY, JSON.stringify(next.slice(0, 20)));
+lib/b2b-partner-archive-rows.ts	272	sessionStorage	(dinamisks/inline)	if (typeof sessionStorage === "undefined") return [];
+lib/b2b-partner-archive-rows.ts	273	sessionStorage	PARTNER_ARCHIVE_PENDING_KEY	return parsePendingPartnerArchiveRows(sessionStorage.getItem(PARTNER_ARCHIVE_PENDING_KEY));
+lib/cc-vin-report.ts	361	localStorage	(dinamisks/inline)	/** Uzticama normalizācija no saglabātā JSON (localStorage / servera melnraksts). */
+lib/cookie-consent.ts	13	localStorage	(dinamisks/inline)	/** Serverim lasāma piekrišanas karodziņa sīkdatne (localStorage nav pieejams checkout/webhook). */
+lib/form-draft-storage.ts	2	localStorage	(dinamisks/inline)	* Formas melnraksta glabāšana (localStorage): drošības tīkls, lai ievadītie dati nepazūd, ja
+lib/form-draft-storage.ts	4	localStorage	(dinamisks/inline)	* Krātuve ir injicējama (nevis tieši `window.localStorage`), lai šo loģiku var testēt bez DOM.
+lib/google-consent.test.ts	35	localStorage	(dinamisks/inline)	localStorage: { getItem: () => saved },
+lib/google-consent.ts	43	localStorage	${JSON.stringify(CONSENT_STORAGE_KEY)}	`var r=localStorage.getItem(${JSON.stringify(CONSENT_STORAGE_KEY)});` +
+lib/iriss-listing-order-ov.ts	2	localStorage	(dinamisks/inline)	* LIST auto → pasūtījuma saite (`orderOv`). Avots ir serveris, ne localStorage.
+lib/iriss-listing-order-ov.ts	3	localStorage	(dinamisks/inline)	* Vecais localStorage paliek lasāms migrācijai; datus nedzēš.
+lib/iriss-listing-order-ov.ts	50	localStorage	(dinamisks/inline)	* Serveris ir kanons, ja tajā jau ir saites. Ja serveris tukšs, ņem localStorage.
+lib/iriss-listings-dismiss.test.ts	80	localStorage	(dinamisks/inline)	it("applies a localStorage migration batch without dropping prior dismissals", () => {
+lib/iriss-listings-operator-prefs.ts	3	localStorage	(dinamisks/inline)	* localStorage: tikai mazi UI lauki (filtri, kārtošana, izmaksas, budžets, ID, piezīmes).
+lib/iriss-listings-operator-prefs.ts	112	localStorage	(dinamisks/inline)	return window.localStorage;
+lib/iriss-listings-search-costs-store.ts	3	localStorage	(dinamisks/inline)	* pārlūka localStorage serverim nav pieejams. Loģistikas krātuvē, viens mazs JSON fails.
+lib/iriss-listings-search-costs.ts	8	localStorage	(dinamisks/inline)	* 2. Pārlūkā: localStorage `provin-iriss-list-v4` -> `costs` (kešots, tīrās `storage` notikumā).
+lib/iriss-listings-search-costs.ts	47	localStorage	IRISS_LIST_PREFS_KEY	const raw = window.localStorage.getItem(IRISS_LIST_PREFS_KEY);
+lib/iriss-logistics-cabinet.test.ts	122	localStorage	(dinamisks/inline)	it("parses localStorage prefs without throwing", () => {
+lib/iriss-offer-draft-autosave.ts	2	localStorage	(dinamisks/inline)	* Piedāvājuma formas autosave (localStorage) - kuri lauki tiek salīdzināti, lai lemtu, vai rādīt
+lib/iriss-offer-draft-autosave.ts	3	localStorage	(dinamisks/inline)	* "atrasts nesaglabāts melnraksts" joslu. Bildes (attachments) netiek glabātas localStorage -
+lib/iriss-pasutijumi-draft-handoff.ts	5	sessionStorage	(dinamisks/inline)	* stāvoklis un fokusētais lauks tiek nodoti jaunajam caur sessionStorage.
+lib/iriss-pasutijumi-status-filter.ts	69	localStorage	IRISS_LIST_STATUS_FILTER_KEY	return parseIrissListStatusFilter(localStorage.getItem(IRISS_LIST_STATUS_FILTER_KEY), localStorage.g
+lib/iriss-pasutijumi-status-filter.ts	77	localStorage	IRISS_LIST_STATUS_FILTER_KEY, JSON.stringify(next	localStorage.setItem(IRISS_LIST_STATUS_FILTER_KEY, JSON.stringify(next));
+lib/iriss-pasutijumi-status-filter.ts	95	localStorage	IRISS_LIST_TRASH_KEY	return localStorage.getItem(IRISS_LIST_TRASH_KEY) === "1";
+lib/iriss-pasutijumi-status-filter.ts	103	localStorage	IRISS_LIST_TRASH_KEY, next ? "1" : "0"	localStorage.setItem(IRISS_LIST_TRASH_KEY, next ? "1" : "0");
+lib/iriss-pasutijumi-status-filter.ts	117	localStorage	IRISS_LIST_SEARCH_ON_KEY	return localStorage.getItem(IRISS_LIST_SEARCH_ON_KEY) === "1";
+lib/iriss-pasutijumi-status-filter.ts	125	localStorage	IRISS_LIST_SEARCH_ON_KEY, next ? "1" : "0"	localStorage.setItem(IRISS_LIST_SEARCH_ON_KEY, next ? "1" : "0");
+lib/iriss-waybill-saruna.ts	169	localStorage,sessionStorage	(dinamisks/inline)	/** Pēdējā izlasīšana šajā ierīcē (localStorage paliek pēc cilnes aizvēršanas; sessionStorage - tika
+lib/iriss-waybill-saruna.ts	172	localStorage	(dinamisks/inline)	if (typeof localStorage !== "undefined") return localStorage;
+lib/iriss-waybill-saruna.ts	177	sessionStorage	(dinamisks/inline)	return typeof sessionStorage === "undefined" ? null : sessionStorage;
+lib/meta-pixel.ts	42	localStorage	(dinamisks/inline)	storage: Pick<Storage, "getItem"> | null | undefined = typeof window === "undefined" ? null : window
+lib/order-vin-scan-browser-html.test.ts	412	cookie	(dinamisks/inline)	for (const pageUrl of ["javascript:alert(document.cookie)", `http://stat.vin/cars/${VIN}`, `https://
+lib/provin-userscript-presence.test.ts	107	sessionStorage	(dinamisks/inline)	sessionStorage: {
+lib/provin-userscript-presence.test.ts	266	sessionStorage	(dinamisks/inline)	it("atjauno versiju no sessionStorage, ja React noņem html atribūtu", () => {
+lib/provin-userscript-presence.test.ts	269	sessionStorage	(dinamisks/inline)	const ss = dom.win.sessionStorage as { getItem: (k: string) => string | null };
+lib/provin-userscript-presence.ts	53	sessionStorage	PROVIN_USERSCRIPT_SS_KEY	return cleanVersion(window.sessionStorage?.getItem(PROVIN_USERSCRIPT_SS_KEY));
+lib/provin-userscript-presence.ts	67	sessionStorage	PROVIN_USERSCRIPT_SS_KEY, version	window.sessionStorage.setItem(PROVIN_USERSCRIPT_SS_KEY, version);
+lib/site-theme.ts	12	localStorage	SITE_THEME_STORAGE_KEY, "dark"	localStorage.setItem(SITE_THEME_STORAGE_KEY, "dark");
+lib/site-theme.ts	14	cookie	(dinamisks/inline)	document.cookie = `${SITE_THEME_COOKIE_KEY}=dark; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=La
+lib/vin-scan/test-helpers/userscript-vm.ts	310	localStorage	(dinamisks/inline)	const localStorage = {
+lib/vin-scan/test-helpers/userscript-vm.ts	327	localStorage	(dinamisks/inline)	localStorage,
+lib/vin-scan/test-helpers/userscript-vm.ts	343	localStorage	(dinamisks/inline)	localStorage,
