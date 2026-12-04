@@ -3,6 +3,7 @@
  */
 import "server-only";
 
+import { isAllowlistedPushEndpoint } from "@/lib/admin-push-endpoint-allowlist";
 import { isIrissLogisticsStoreEnabled, readLogisticsJsonFile, writeLogisticsJsonFile } from "@/lib/iriss-logistics-store";
 import type { AdminPushSubscriptionRecord } from "@/lib/admin-push-shared";
 import type { AdminOrStaffActor } from "@/lib/staff-auth";
@@ -15,7 +16,7 @@ function isRecord(x: unknown): x is AdminPushSubscriptionRecord {
   const r = x as AdminPushSubscriptionRecord;
   return (
     typeof r.endpoint === "string" &&
-    r.endpoint.startsWith("https://") &&
+    isAllowlistedPushEndpoint(r.endpoint) &&
     typeof r.userKey === "string" &&
     !!r.keys &&
     typeof r.keys.p256dh === "string" &&

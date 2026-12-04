@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminOrStaffActor } from "@/lib/staff-auth";
 import { adminPushPublicKey, isAdminPushConfigured, sendAdminPush } from "@/lib/admin-push";
+import { isValidPushSubscriptionInput } from "@/lib/admin-push-endpoint-allowlist";
 import {
   adminPushUserKey,
   isAdminPushStoreEnabled,
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
   const endpoint = typeof s?.endpoint === "string" ? s.endpoint : "";
   const p256dh = typeof s?.keys?.p256dh === "string" ? s.keys.p256dh : "";
   const auth = typeof s?.keys?.auth === "string" ? s.keys.auth : "";
-  if (!endpoint.startsWith("https://") || !p256dh || !auth) {
+  if (!isValidPushSubscriptionInput(endpoint, { p256dh, auth })) {
     return NextResponse.json({ error: "invalid_subscription" }, { status: 400 });
   }
   await saveAdminPushSubscription({ endpoint, keys: { p256dh, auth }, userKey, createdAt: new Date().toISOString() });

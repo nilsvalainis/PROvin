@@ -7,9 +7,14 @@ export function IrissLogisticsAppShell({ name, children }: { name: string; child
   const router = useRouter();
 
   async function logout() {
-    await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
-    router.replace("/admin/login");
-    router.refresh();
+    const { adminClientLogout } = await import("@/lib/admin-logout-browser-storage");
+    await adminClientLogout(
+      () => fetch("/api/admin/logout", { method: "POST", credentials: "include" }),
+      () => {
+        router.replace("/admin/login");
+        router.refresh();
+      },
+    );
   }
 
   return (

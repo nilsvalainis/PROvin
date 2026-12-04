@@ -1,36 +1,20 @@
 /**
- * Web push un service worker drošības audita palīgfunkcijas (tikai testiem un docs).
- * Nesaskaņo automātiski ar API — testi salīdzina ar faktisko uzvedību.
+ * Web push un service worker drošības audita palīgfunkcijas (testi un docs).
  */
 
+import { isAllowlistedPushEndpoint, isValidPushSubscriptionInput } from "@/lib/admin-push-endpoint-allowlist";
+
 /** Reģistrs: ja pievieno/noņem it.todo push audita testā, atjauno šo skaitli. */
-export const PUSH_SW_KNOWN_DEBT_COUNT = 2;
+export const PUSH_SW_KNOWN_DEBT_COUNT = 0;
 
-/** Zināmi publiskie push servisi (Web Push). */
-export const KNOWN_PUSH_ENDPOINT_HOST_SUFFIXES = [
-  "fcm.googleapis.com",
-  "updates.push.services.mozilla.com",
-  "notify.windows.com",
-  "web.push.apple.com",
-  "push.services.mozilla.com",
-] as const;
+export { isAllowlistedPushEndpoint };
 
-/** Spogulis: pašreizējā `/api/admin/push` POST validācija. */
+/** Pilna API validācija (allowlist + atslēgas). */
 export function pushSubscriptionPassesCurrentApiRules(
   endpoint: string,
   keys: { p256dh: string; auth: string },
 ): boolean {
-  return endpoint.startsWith("https://") && Boolean(keys.p256dh) && Boolean(keys.auth);
-}
-
-export function isAllowlistedPushEndpoint(endpoint: string): boolean {
-  let host: string;
-  try {
-    host = new URL(endpoint).hostname.toLowerCase();
-  } catch {
-    return false;
-  }
-  return KNOWN_PUSH_ENDPOINT_HOST_SUFFIXES.some((suffix) => host === suffix || host.endsWith(`.${suffix}`));
+  return isValidPushSubscriptionInput(endpoint, keys);
 }
 
 export function adminSwMinimalPushOnly(swSource: string): boolean {

@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { clearAdminSensitiveLocalStorage } from "@/lib/admin-logout-browser-storage";
 import {
   CLIENT_STORAGE_KNOWN_DEBT_COUNT,
   CLIENT_STORAGE_KEY_RULES,
   classifyClientStorageKey,
-  logoutRouteClearsBrowserStorage,
   sensitiveKeysSurvivingLogout,
 } from "@/lib/client-storage-security-audit";
 
@@ -22,9 +22,7 @@ function makeMemoryStorage(): Storage {
     get length() {
       return map.size;
     },
-    clear() {
-      map.clear();
-    },
+    clear: () => map.clear(),
     getItem: (k) => map.get(k) ?? null,
     key: (i) => [...map.keys()][i] ?? null,
     removeItem: (k) => {
@@ -35,6 +33,13 @@ function makeMemoryStorage(): Storage {
     },
   };
 }
+
+const LOGOUT_SHELLS = [
+  "components/admin/AdminSidebar.tsx",
+  "components/admin/IrissStaffAppShell.tsx",
+  "components/admin/IrissLogisticsAppShell.tsx",
+  "components/admin/IrissMobileMenuHome.tsx",
+] as const;
 
 describe("klienta krātuves drošība", () => {
   it("CLIENT_STORAGE_KNOWN_DEBT_COUNT atbilst it.todo skaitam šajā failā", () => {
@@ -51,28 +56,24 @@ describe("klienta krātuves drošība", () => {
     expect(CLIENT_STORAGE_KEY_RULES.length).toBeGreaterThan(5);
   });
 
-  it("admin logout neiztīra pārlūka krātuvi", () => {
-    const logoutSrc = readRepo("app/api/admin/logout/route.ts");
-    expect(logoutRouteClearsBrowserStorage(logoutSrc)).toBe(false);
+  it("visi admin logout ceļi izmanto adminClientLogout", () => {
+    for (const file of LOGOUT_SHELLS) {
+      expect(readRepo(file)).toMatch(/adminClientLogout/);
+    }
   });
 
-  it("pēc logout simulācijas sensitīvās atslēgas paliek localStorage", () => {
+  it("pēc clearAdminSensitiveLocalStorage sensitīvās atslēgas pazūd", () => {
     const ls = makeMemoryStorage();
     const sessionId = "cs_ZZ9999";
-    ls.setItem(`provin-admin-workspace-v3-${sessionId}`, JSON.stringify({ vin: "ZZ999ZZ999ZZZZZ99", customerEmail: "klients@example.com" }));
+    ls.setItem(`provin-admin-workspace-v3-${sessionId}`, JSON.stringify({ vin: "ZZ999ZZ999ZZZZZ99" }));
     ls.setItem("provin-vin-scan-history-v1", JSON.stringify([{ vin: "ZZ999ZZ999ZZZZZ99", at: "2026-01-01" }]));
-    ls.setItem("provin-admin-search-recent", JSON.stringify([{ title: "ZZ999", subtitle: "klients@example.com" }]));
+    ls.setItem("provin-admin-search-recent", JSON.stringify([{ title: "ZZ999" }]));
+    ls.setItem("provin-admin-copilot-chat-v1:cs_1", "{}");
     ls.setItem("provin-admin-client-id", "abcd1234");
-
-    const surviving = sensitiveKeysSurvivingLogout([...Array(ls.length)].map((_, i) => ls.key(i)!));
-    expect(surviving).toEqual(
-      expect.arrayContaining([
-        `provin-admin-workspace-v3-${sessionId}`,
-        "provin-vin-scan-history-v1",
-        "provin-admin-search-recent",
-      ]),
-    );
-    expect(surviving).not.toContain("provin-admin-client-id");
+    clearAdminSensitiveLocalStorage(ls);
+    const remaining = [...Array(ls.length)].map((_, i) => ls.key(i)!);
+    expect(sensitiveKeysSurvivingLogout(remaining)).toEqual([]);
+    expect(ls.getItem("provin-admin-client-id")).toBe("abcd1234");
   });
 
   it("publiskā vietnē nav auth tokenu localStorage ierakstu (grep inventārs)", () => {
@@ -86,16 +87,10 @@ describe("klienta krātuves drošība", () => {
     const src = readRepo("components/admin/OrderDetailWorkspace.tsx");
     expect(src).toMatch(/storageKeyWorkspace/);
     expect(src).toMatch(/localStorage\.setItem\(storageKeyWorkspace/);
-    expect(src).not.toMatch(/logout.*localStorage\.clear/);
   });
 
   it("IndexedDB portfelim ir atsevišķs modulis", () => {
     const idb = readRepo("lib/admin-portfolio-idb.ts");
     expect(idb).toMatch(/indexedDB\.open/);
-    expect(idb).not.toMatch(/logout/);
   });
-
-  it.todo("P1: admin logout neiztīra localStorage darba zonas un VIN SCAN — kopīgā datorā redzami iepriekšējā lietotāja dati");
-  it.todo("P1: provin-admin-search-recent glabā nesen meklētos VIN un klientu subtitrus bez sesijas saites");
-  it.todo("P2: Copilot čats (provin-admin-copilot-chat-v1:) paliek localStorage pēc iziešanas");
 });

@@ -422,8 +422,13 @@ function Badge({
 }
 
 async function logout() {
-  await fetch("/api/admin/logout", { method: "POST" });
-  window.location.href = "/admin/login";
+  const { adminClientLogout } = await import("@/lib/admin-logout-browser-storage");
+  await adminClientLogout(
+    () => fetch("/api/admin/logout", { method: "POST" }),
+    () => {
+      window.location.href = "/admin/login";
+    },
+  );
 }
 
 function useNewIrissOffer() {

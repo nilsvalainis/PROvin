@@ -51,6 +51,11 @@ export function irissSwResponseCacheable(headers, strategy) {
     if (cacheControl.includes("no-store")) return false;
     return true;
   }
+  if (strategy === "network-first-page") {
+    // HTML netiek kešots: offline fallback attiecas tikai uz iepriekšējo versiju (vēsturisks),
+    // jaunas navigācijas neliek PII kešā.
+    return false;
+  }
   if (type && !type.includes("text/html")) return false;
   return true;
 }

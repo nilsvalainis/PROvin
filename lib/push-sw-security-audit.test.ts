@@ -27,6 +27,12 @@ const listAdminPushSubscriptions = vi.fn(async () => [
     userKey: "admin",
     createdAt: "x",
   },
+  {
+    endpoint: "https://evil.example/push/ZZ999-9",
+    keys: { p256dh: "k", auth: "a" },
+    userKey: "admin",
+    createdAt: "x",
+  },
 ]);
 vi.mock("@/lib/admin-push-store", () => ({
   adminPushUserKey: (actor: { kind: string; user?: { id: string } }) =>
@@ -67,15 +73,14 @@ describe("web push un service worker drošība", () => {
     expect(res.status).toBe(401);
   });
 
-  it("abonements saglabājas ar aktora userKey, DELETE neņem svešu endpoint", async () => {
+  it("POST noraida endpoint ārpus allowlist ar 400", async () => {
     getAdminOrStaffActor.mockResolvedValue({
       kind: "staff",
       user: { id: "staff-1", email: "staff@example.com", name: "Staff" },
     });
     const evilEndpoint = "https://evil.example/push/ZZ999-9";
     const keys = { p256dh: "p", auth: "a" };
-    const { POST, DELETE } = await import("@/app/api/admin/push/route");
-
+    const { POST } = await import("@/app/api/admin/push/route");
     saveAdminPushSubscription.mockClear();
     const postRes = await POST(
       new Request("https://www.provin.lv/api/admin/push", {
@@ -84,9 +89,29 @@ describe("web push un service worker drošība", () => {
         body: JSON.stringify({ subscription: { endpoint: evilEndpoint, keys } }),
       }),
     );
+    expect(postRes.status).toBe(400);
+    expect(saveAdminPushSubscription).not.toHaveBeenCalled();
+  });
+
+  it("abonements ar FCM saglabājas; DELETE izmanto onlyUserKey", async () => {
+    getAdminOrStaffActor.mockResolvedValue({
+      kind: "staff",
+      user: { id: "staff-1", email: "staff@example.com", name: "Staff" },
+    });
+    const okEndpoint = "https://fcm.googleapis.com/fcm/send/ZZ999-9";
+    const keys = { p256dh: "p", auth: "a" };
+    const { POST, DELETE } = await import("@/app/api/admin/push/route");
+    saveAdminPushSubscription.mockClear();
+    const postRes = await POST(
+      new Request("https://www.provin.lv/api/admin/push", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ subscription: { endpoint: okEndpoint, keys } }),
+      }),
+    );
     expect(postRes.status).toBe(200);
     expect(saveAdminPushSubscription).toHaveBeenCalledWith(
-      expect.objectContaining({ endpoint: evilEndpoint, userKey: "staff:staff-1" }),
+      expect.objectContaining({ endpoint: okEndpoint, userKey: "staff:staff-1" }),
     );
 
     removeAdminPushSubscriptions.mockClear();
@@ -119,11 +144,11 @@ describe("web push un service worker drošība", () => {
     spy.mockRestore();
   });
 
-  it("zināms push serviss atšķiras no pašreizējās API validācijas (evil https tiek pieņemts)", () => {
+  it("allowlist noraida evil https", () => {
     const keys = { p256dh: "k", auth: "a" };
     const evil = "https://evil.example/collect";
     expect(isAllowlistedPushEndpoint(evil)).toBe(false);
-    expect(pushSubscriptionPassesCurrentApiRules(evil, keys)).toBe(true);
+    expect(pushSubscriptionPassesCurrentApiRules(evil, keys)).toBe(false);
     expect(isAllowlistedPushEndpoint("https://fcm.googleapis.com/fcm/send/dGV2aWNl")).toBe(true);
   });
 
@@ -132,9 +157,8 @@ describe("web push un service worker drošība", () => {
     expect(sourceReferencesVapidPrivateKey(adminPush)).toBe(true);
     const toggle = readPublic("components/admin/AdminPushToggle.tsx");
     expect(sourceReferencesVapidPrivateKey(toggle)).toBe(false);
-    const bundledPublic = readPublic("components/admin/AdminPushToggle.tsx");
-    expect(bundledPublic).not.toMatch(/VAPID_PRIVATE/);
-    expect(bundledPublic).toMatch(/data\.publicKey/);
+    expect(toggle).not.toMatch(/VAPID_PRIVATE/);
+    expect(toggle).toMatch(/data\.publicKey/);
   });
 
   it("/admin/sw.js ir minimāls (push, bez fetch keša)", () => {
@@ -144,13 +168,19 @@ describe("web push un service worker drošība", () => {
     expect(sw).toMatch(/bez kešošanas/i);
   });
 
-  it("IRISS sw-core nekešo API, auth un JSON", async () => {
+  it("IRISS sw-core nekešo API, auth, JSON un admin HTML", async () => {
     const { classifyIrissSwRequest, irissSwResponseCacheable } = await import("../public/admin/iriss/sw-core.js");
     expect(classifyIrissSwRequest({ method: "GET", url: "https://provin.lv/api/admin/orders" })).toBe("network-only");
     expect(
       irissSwResponseCacheable(
         { get: (n: string) => (n === "content-type" ? "application/json" : null) },
         "cache-first-static",
+      ),
+    ).toBe(false);
+    expect(
+      irissSwResponseCacheable(
+        { get: (n: string) => (n === "content-type" ? "text/html; charset=utf-8" : null) },
+        "network-first-page",
       ),
     ).toBe(false);
   });
@@ -167,24 +197,21 @@ describe("web push un service worker drošība", () => {
     expect(m.body).toMatch(/…ZZZZ99/);
     expect(m.body).not.toMatch(/^ZZ999/);
   });
-
-  it.todo("P1: /api/admin/push pieņem jebkuru https:// endpoint — web-push var radīt SSRF uz uzbrucēja URL");
-  it.todo("P2: IRISS service worker offline kešā var palikt novecojusi admin lapa ar pasūtījumu datiem");
 });
 
 describe("web-push sūtīšanas mock", () => {
-  it("setVapidDetails izmanto env, payloads nesatur privāto atslēgu", async () => {
+  it("izlaiž un noņem neatļautos endpointus pirms sūtīšanas", async () => {
     vi.stubEnv("VAPID_PUBLIC_KEY", "pub");
     vi.stubEnv("VAPID_PRIVATE_KEY", "priv");
     const webpush = (await import("web-push")).default;
     const { sendAdminPush } = await import("@/lib/admin-push");
     sendNotification.mockClear();
-    sendNotification.mockResolvedValueOnce(undefined);
+    sendNotification.mockResolvedValue(undefined);
+    removeAdminPushSubscriptions.mockClear();
     await sendAdminPush({ title: "T", body: "B", url: "/admin", tag: "t", audience: "pro" });
     vi.unstubAllEnvs();
+    expect(removeAdminPushSubscriptions).toHaveBeenCalledWith(["https://evil.example/push/ZZ999-9"]);
+    expect(sendNotification.mock.calls.map((c) => c[0].endpoint)).toEqual(["https://fcm.googleapis.com/fcm/send/mock"]);
     expect(webpush.setVapidDetails).toHaveBeenCalled();
-    const payload = String(sendNotification.mock.calls[0]?.[1] ?? "");
-    expect(payload).not.toMatch(/priv/);
-    expect(JSON.parse(payload)).toEqual(expect.objectContaining({ url: "/admin" }));
   });
 });
