@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
+import { rigaTodayYmd } from "@/lib/date-riga";
 import {
   CABINET_DOC_TYPE_LABEL,
   cabinetDocTypeForSection,
@@ -273,7 +274,7 @@ export async function upsertCabinetPickup(patch: Partial<CabinetPickup> & { carI
     stage,
     pickupCode: patch.pickupCode ?? prev?.pickupCode ?? "",
     pickupDate: patch.pickupDate ?? prev?.pickupDate ?? "",
-    arrivedAt: patch.arrivedAt ?? prev?.arrivedAt ?? (stage === "arrived" ? now.slice(0, 10) : ""),
+    arrivedAt: patch.arrivedAt ?? prev?.arrivedAt ?? (stage === "arrived" ? rigaTodayYmd() : ""),
     notes: patch.notes ?? prev?.notes ?? "",
     updatedAt: now,
     updatedBy: patch.updatedBy,

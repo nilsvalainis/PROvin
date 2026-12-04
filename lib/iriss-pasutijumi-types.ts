@@ -2,6 +2,7 @@
  * IRISS admin — pasūtījumu ieraksti (JSON uz disku, neatkarīgi no PROVIN Stripe pasūtījumiem).
  */
 
+import { rigaYmdFromInstant } from "@/lib/date-riga";
 import type { IrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 import type { IrissAdvanceDraft } from "@/lib/iriss-advance";
 import type { IrissCommunicationEvent } from "@/lib/iriss-communication-timeline";
@@ -618,7 +619,7 @@ export function emptyIrissOfferRecord(id: string, nowIso: string, title = "Pied�
 }
 
 export function emptyIrissPasutijums(id: string, nowIso: string): IrissPasutijumsRecord {
-  const d = nowIso.slice(0, 10);
+  const d = rigaYmdFromInstant(nowIso) || nowIso.slice(0, 10);
   return {
     id,
     createdAt: nowIso,
