@@ -50,11 +50,10 @@ export async function POST(req: Request) {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "unknown";
       console.error("[ai/analyze] Groq:", msg);
-      return NextResponse.json({ error: "analysis_failed", detail: msg }, { status: 502 });
+      return NextResponse.json({ error: "analysis_failed" }, { status: 502 });
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
     console.error("[ai/analyze] route:", e);
-    return NextResponse.json({ error: "analysis_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "analysis_failed" }, { status: 502 });
   }
 }

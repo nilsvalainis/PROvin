@@ -126,7 +126,7 @@ export async function GET(req: Request) {
   } catch (e) {
     console.error("[cron/dealer-data-sweep] failed", e);
     return NextResponse.json(
-      { error: "sweep_failed", detail: e instanceof Error ? e.message : String(e) },
+      { error: "sweep_failed" },
       { status: 500 },
     );
   }

@@ -45,6 +45,6 @@ export async function POST(req: Request) {
     if (msg === "invalid_vin") {
       return NextResponse.json({ error: "invalid_vin" }, { status: 400 });
     }
-    return NextResponse.json({ error: "outvin_precheck_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "outvin_precheck_failed" }, { status: 502 });
   }
 }

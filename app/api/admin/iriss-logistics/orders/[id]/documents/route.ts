@@ -4,7 +4,10 @@ import { irissLogisticsScopeHeader, logisticsCabinetAccessQuery, logisticsCabine
 import { evaluateCabinetAccess } from "@/lib/iriss-logistics-cabinet-access";
 import { isCabinetDocType, isCabinetSectionId } from "@/lib/iriss-logistics-cabinet";
 import { appendCabinetAudit, listCabinetAccessRules, upsertCabinetDocument } from "@/lib/iriss-logistics-cabinet-store";
+import { allowlistedThrownCode, logRouteError } from "@/lib/api-route-errors";
 import { applyTransportInvoiceAutofill } from "@/lib/iriss-logistics-store";
+
+const LOGISTICS_PUBLIC_ERRORS = ["save_failed", "order_not_found", "type_section_mismatch", "invalid_document", "too_large"] as const;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -104,6 +107,8 @@ export async function POST(req: Request, ctx: Ctx) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "save_failed";
     const status = msg === "order_not_found" ? 404 : msg === "type_section_mismatch" ? 400 : 500;
-    return NextResponse.json({ error: msg }, { status, headers: irissLogisticsScopeHeader() });
+    const code = allowlistedThrownCode(msg, LOGISTICS_PUBLIC_ERRORS, "save_failed");
+    if (code === "save_failed" && msg !== "save_failed") logRouteError("admin/iriss-logistics/documents", e, { id });
+    return NextResponse.json({ error: code }, { status, headers: irissLogisticsScopeHeader() });
   }
 }

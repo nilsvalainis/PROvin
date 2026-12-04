@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   } catch (e) {
     return NextResponse.json(
       {
-        error: e instanceof Error ? e.message : "list_failed",
+        error: "list_failed",
         rows: [],
         pendingParse: 0,
         dropboxConfigured: false,

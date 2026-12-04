@@ -78,8 +78,9 @@ export async function POST(req: Request) {
     await patchIrissListingVehicleVin(id, { vinOcrAt: at, vinOcrStatus: "miss", vinOcrAlts: [] });
     return NextResponse.json({ status: "miss", vin: "", vinSource: "", vinOcrAlts: [] as string[], photosTried: r.photosTried });
   } catch (e) {
+    console.error("[iriss-listings/vin-ocr]", e);
     return NextResponse.json(
-      { error: "ocr_failed", detail: e instanceof Error ? e.message : "unknown" },
+      { error: "ocr_failed" },
       { status: 502 },
     );
   }

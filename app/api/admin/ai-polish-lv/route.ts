@@ -41,11 +41,10 @@ export async function POST(req: Request) {
     } catch (e) {
       const msg = e instanceof Error ? e.message : "unknown";
       console.error("[ai-polish-lv] AI:", msg);
-      return NextResponse.json({ error: "polish_failed", detail: msg }, { status: 502 });
+      return NextResponse.json({ error: "polish_failed" }, { status: 502 });
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
     console.error("[ai-polish-lv] route:", e);
-    return NextResponse.json({ error: "polish_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "polish_failed" }, { status: 502 });
   }
 }

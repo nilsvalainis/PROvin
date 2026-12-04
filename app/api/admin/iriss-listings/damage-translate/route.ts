@@ -23,6 +23,7 @@ export async function POST(req: Request) {
     const lv = raw.trim() ? await translateListingDamageLv(raw) : "";
     return NextResponse.json({ lv, status: classified.status, cats: classified.cats.map((c) => c.name) });
   } catch (e) {
-    return NextResponse.json({ error: "translate_failed", detail: e instanceof Error ? e.message : "unknown" }, { status: 502 });
+    console.error("[iriss-listings/damage-translate]", e);
+    return NextResponse.json({ error: "translate_failed" }, { status: 502 });
   }
 }

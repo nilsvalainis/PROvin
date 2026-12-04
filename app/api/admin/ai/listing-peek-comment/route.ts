@@ -64,6 +64,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "empty_order_context" }, { status: 400 });
     }
     console.error("[ai/listing-peek-comment]", msg);
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "generation_failed" }, { status: 502 });
   }
 }

@@ -71,7 +71,8 @@ export async function POST(req: Request) {
     const map = await getOrCreateAuctionTextTranslations(sessionId, texts, lang);
     return NextResponse.json({ ok: true, translations: Object.fromEntries(map) });
   } catch (e) {
-    return NextResponse.json({ error: "translate_failed", detail: e instanceof Error ? e.message.slice(0, 200) : "" }, { status: 502 });
+    console.error("[auction-text-translate]", e);
+    return NextResponse.json({ error: "translate_failed" }, { status: 502 });
   }
 }
 

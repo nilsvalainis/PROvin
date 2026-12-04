@@ -321,6 +321,6 @@ export async function POST(req: Request) {
         { status: 502 },
       );
     }
-    return NextResponse.json({ error: "extraction_failed", detail: msg, extractLog }, { status: 502 });
+    return NextResponse.json({ error: "extraction_failed", extractLog }, { status: 502 });
   }
 }
