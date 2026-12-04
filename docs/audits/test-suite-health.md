@@ -1,38 +1,47 @@
 # Vitest komplekta veselības audits
 
-Datums: 2026-12-04. Repo: `nilsvalainis/PROvin`. Vide: Node 22.23.5 (package.json prasa 24.x), `NODE_OPTIONS='--max-old-space-size=8192'`, `npx vitest run` pēc `npm install` (lock fails atjaunots lokāli, bet **nav** commitots).
+Datums: 2026-12-04 (atjaunināts vakarā). Repo: `nilsvalainis/PROvin`. Vide: Node 22.23.5, `NODE_OPTIONS='--max-old-space-size=8192'`.
+
+## Labojumi testu slānī (2026-12-04, PR #1709)
+
+| Joma | Kas mainīts |
+| --- | --- |
+| Setup | `lib/test-setup-no-prod-blob.ts`: globāls **SMTP** aizsargs (`smtp_real_send_forbidden_in_tests`), izņēmums `jsonTransport` un `vi.mock('nodemailer')`; **fetch** tikai localhost/file, citādi `external_fetch_forbidden_in_tests` (atļauts ar `LIVE_TESTS=1`). |
+| Setup testi | `lib/test-setup-no-prod-blob.test.ts`: pārbauda fetch un SMTP aizsargus. |
+| P1 shuffle | `admin-ai-dispatch.test.ts` (`resetAdminAiDispatchTestMocks`), `client-report-translate.test.ts` (`beforeEach` + default Gemini mock), `thecarapi-api.test.ts` (keša dir tīrīšana, `globalThis.fetch` restore), `partner-email-locale.test.ts` (SMTP lv testam). |
+| Timers | `carinfo-lookup.test.ts`: `vi.useFakeTimers` vietā īstajiem `setTimeout`. |
+| Live | `health.live.test.ts`: tikai `LIVE_TESTS=1` (nē `VIN_SCAN_HEALTH`). |
+
+P1 faili ar shuffle (`--sequence.seed` 1, 42, 999, 7, 12345): **47/47 zaļi**.
 
 ## Kopsavilkums
 
 | Rādītājs | Vērtība |
 | --- | --- |
-| Testu faili | 1549 (1544 passed + 5 skipped) |
-| Testi | 22569 (22560 passed + 9 skipped + 0 todo) |
+| Testu faili | 1550 (1545 passed + 5 skipped) |
+| Testi | 22588 (22563 passed + 9 skipped + 16 todo) |
 | `it.only` | 0 |
-| `--sequence.shuffle` (3 skrējieni) | 8 testi ar atšķirīgu statusu starp skrējieniem; 4 testi vienmēr sarkani shuffle režīmā |
-| Secīga kārtība (noklusējums) | **zaļš** pilns komplekts |
-| Kopējais komplekta laiks (siena) | **~256 s** (~4 min 16 s) |
-| Testu `tests` laiks (vitest kopsavilkums) | ~154 s |
-| `collect` fāze | ~333 s (paralēli darbinieki) |
+| P1 faili + shuffle (5 seed) | zaļi |
+| Pilns komplekts shuffle (sākotnējais audits) | bija 5-11 sarkani pirms labojumiem |
+| Secīga kārtība (noklusējums) | **zaļš** |
+| Kopējais komplekta laiks (siena) | **~250-275 s** |
+| Testu `tests` laiks | ~153-167 s |
 
-Pilna komanda bez shuffle: `NODE_OPTIONS='--max-old-space-size=8192' npx vitest run`.
+Pilna komanda: `NODE_OPTIONS='--max-old-space-size=8192' npx vitest run`.
 
-Shuffle pārbaude: trīs reizes `npx vitest run --reporter=json --sequence.shuffle --outputFile.json=/tmp/vitest-shuffle-N.json` (katrs ~258 s).
-
-Reģistrēts parāds kodā: `lib/test-suite-health-audit.test.ts` (`TEST_HEALTH_KNOWN_DEBT_COUNT`, `it.todo`).
+Reģistrēts parāds: `lib/test-suite-health-audit.test.ts` (`TEST_HEALTH_KNOWN_DEBT_COUNT` = **9**).
 
 ## 1. Nestabilitāte un secības atkarība (shuffle)
 
-| Fails:rinda | Problēma | Smagums | Ieteikums |
+| Fails:rinda | Problēma | Smagums | Statuss |
 | --- | --- | --- | --- |
-| `lib/admin-ai-dispatch.test.ts:51-191` | Otrajam `describe` (`final Claude review`) `beforeEach` atiestata `finalizeGeneratedComment`, bet pirmais bloks nē. Shuffle laikā pirmais bloks saņem `Pārskatīts: …` prefiksu un 6-7 testi krīt. | P1 | Pievienot `beforeEach` arī pirmajam `describe`, vai atdalīt mocku failā ar `vi.resetModules()`. |
-| `lib/admin-ai-dispatch.test.ts:57,58` | `does not pay for a second generation…` ar shuffle reizēm krīt arī uz `toHaveBeenCalledTimes(2)` (ne tikai teksts). | P1 | Tas pats izolācijas labojums + `vi.clearAllMocks()` katrā testā. |
-| `lib/client-report-translate.test.ts:33-47` | `geminiGenerateJsonText` izsaukumu skaits: shuffle 0-7 reizes, gaidīts 0 / 1. Kopīgs moduļu kešs ar citiem `@/lib/admin-gemini` mock failiem. | P1 | `vi.resetModules()` pirms importa vai `isolate: true` pool; atjaunot spy `beforeEach`. |
-| `lib/vin-scan/thecarapi-api.test.ts:239-267` | Gaidīti 4 `fetch` URL, shuffle saņem masīvu garumu 1. FS kešs + globālais fetch wrapper. | P1 | Unikāls `tmpdir` kešam katram testam; `afterEach` atjaunot fetch. |
-| `lib/vin-scan/thecarapi-api.test.ts:313-341` | Otrs shuffle tests: `calls[0]` ir `undefined` (keša stāvoklis no cita faila). | P1 | Tīrīt `writeThecarapiVinCache` / izmantot `skipCache: true` ar izolētu keša dir. |
-| `lib/email/partner-email-locale.test.ts:24-28` | `lv paliek latviski` neiestata `SMTP_*`; setup tos dzēš. 1/3 shuffle: `SMTP_USER / SMTP_PASS nav iestatīti`. | P1 | Vienādi kā `it.each`: iestatīt viltotos SMTP pirms sūtīšanas vai vienmēr mockot `send-transactional`. |
+| `lib/admin-ai-dispatch.test.ts` | Mock noplūde starp `describe` | P1 | **Labots** (`resetAdminAiDispatchTestMocks`) |
+| `lib/client-report-translate.test.ts` | Gemini izsaukumu skaits | P1 | **Labots** (`beforeEach`) |
+| `lib/vin-scan/thecarapi-api.test.ts` | FS kešs + fetch | P1 | **Labots** |
+| `lib/email/partner-email-locale.test.ts` | SMTP lv tests | P1 | **Labots** |
+| `lib/admin-google-login-flow.test.ts` | `vi.stubGlobal('fetch')` tikai `beforeAll` | P1 | **Labots** (`beforeEach` atjauno mock) |
 
-Secīgā kārtībā šie faili iziet; problēma parādās galvenokārt ar **`--sequence.shuffle`**, nevis nejaušā «flaky» līmeņa.
+Pilna komplekts shuffle (seed 1): zaļš; seed 42/999 pirms google labojuma: 4 sarkani. Pēc labojuma: pārbaudīt atkārtoti.
 
 ## 2. Lēnākie testi un faili (>1 s)
 
@@ -66,7 +75,7 @@ Secīgā kārtībā šie faili iziet; problēma parādās galvenokārt ar **`--s
 | `lib/client-report-regresija-26-11.test.ts` | 3929 | Regresijas snapshot uzvedība |
 | `lib/carvertical-purchase.test.ts` | 3590 | Iegādes aizsargi |
 
-Īsti `sleep`: `lib/vin-scan/carinfo-lookup.test.ts:266,355` (`setTimeout` 300-400 ms concurrency scenārijos). Nav citu sistemātisku `sleep(>100ms)` bez fake timers.
+`carinfo-lookup.test.ts`: agrāk īsti `setTimeout` - tagad `vi.useFakeTimers`. Citi ilgi testi galvenokārt PDF / lieli fixtures.
 
 ## 3. `Date.now` / `new Date()` bez fake timers
 
@@ -84,8 +93,8 @@ Apmēram **97** testu faili satur `Date.now()` vai `new Date()` bez `vi.useFakeT
 
 | Fails:rinda | Problēma | Smagums | Ieteikums |
 | --- | --- | --- | --- |
-| `lib/test-setup-no-prod-blob.ts:27-41` | Globāli aizliedz tikai `api.thecarapi.com`; pārējie URL iet uz īsto `fetch`. | P2 | Paplašināt denylist / `vi.stubGlobal` ar throw (it.todo setup). |
-| `lib/vin-scan/health.live.test.ts:20,107` | `describe.skipIf(!live)` ar īstu `fetch` uz avotiem. | P2 | CI env: nekad `VIN_SCAN_LIVE=1`; dokumentēt |
+| `lib/test-setup-no-prod-blob.ts` | Globāls fetch aizsargs + SMTP | P2 | **Ieviests** |
+| `lib/vin-scan/health.live.test.ts` | Live fetch | P2 | **`LIVE_TESTS=1` obligāts** |
 | `lib/vin-scan/thecarapi-api.test.ts:215-234` | Pārraksta `globalThis.fetch` uz `prev`; ja `prev` jau bojāts, tests kļūst secības jūtīgs. | P1 | Vienmēr sākt no setup wrapper reference |
 | `lib/carvertical-purchase.test.ts:51` | `vi.spyOn(globalThis, "fetch")` | P2 | `mockRestore` `afterEach` |
 | `lib/vin-sources/mnt-relay.test.ts` | Daudz `spyOn(fetch)` ar mock | P3 | Jau mockots; OK |

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -29,7 +29,20 @@ vi.mock("@/lib/admin-ai", () => ({
 import { geminiGenerateJsonText } from "@/lib/admin-gemini";
 import { translateClientReportTexts } from "@/lib/client-report-translate";
 
+async function defaultGeminiJsonTranslate(opts: { userPrompt: string }): Promise<string> {
+  const match = opts.userPrompt.match(/\{[\s\S]*\}/);
+  const source = match ? (JSON.parse(match[0]) as Record<string, string>) : {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(source)) out[k] = `EN[${v}]`;
+  return JSON.stringify(out);
+}
+
 describe("translateClientReportTexts", () => {
+  beforeEach(() => {
+    vi.mocked(geminiGenerateJsonText).mockImplementation(defaultGeminiJsonTranslate);
+    vi.clearAllMocks();
+  });
+
   it("returns an empty result without calling AI when all texts are empty", async () => {
     const result = await translateClientReportTexts({ a: "", b: "   " }, "en");
     expect(result.texts).toEqual({});

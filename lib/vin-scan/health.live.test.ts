@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { VIN_SCAN_HEALTH_VINS, classifyVinScanHealth } from "@/lib/vin-scan/health";
 import { decodeVinLocal } from "@/lib/vin-scan/vin-decode";
 
-const live = Boolean(process.env.VIN_SCAN_HEALTH);
+/** Tikai ar LIVE_TESTS=1 (ne atsevišķi VIN_SCAN_HEALTH), lai nejauši neiet ārējais fetch CI. */
+const live = process.env.LIVE_TESTS === "1";
 
 type LiveSource = {
   id: string;

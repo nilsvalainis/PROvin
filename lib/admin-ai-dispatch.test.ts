@@ -47,7 +47,29 @@ import { buildCanonicalFactsSheet } from "@/lib/canonical-facts-sheet";
 
 const GOLF_PROMPT = `Lauks: summary\n${buildCanonicalFactsSheet({ sourceBlocks: golfBlocks() })}`;
 
+function resetAdminAiDispatchTestMocks(): void {
+  finalizeGeneratedComment.mockReset();
+  finalizeGeneratedComment.mockImplementation(async (text: string) => text);
+  vi.mocked(getGeminiApiKeyFromEnv).mockReset();
+  vi.mocked(getGeminiApiKeyFromEnv).mockReturnValue(null);
+  vi.mocked(geminiGenerateExpertText).mockReset();
+  vi.mocked(aiGenerateExpertText).mockReset();
+  vi.mocked(aiGenerateExpertText).mockImplementation(async (opts: { userPrompt: string }) =>
+    opts.userPrompt.includes(CORRECTION_MARKER)
+      ? "Šis agregāts ir tehniski uzticams pēc pieejamajiem datiem."
+      : "Šis auto pieder tai pašai saimei un ir kopts.",
+  );
+  vi.mocked(aiGenerateTextWithVocabulary).mockReset();
+  vi.mocked(aiGenerateTextWithVocabulary).mockImplementation(
+    async () => "Tīrs teksts bez aizliegtiem vārdiem un bez € summām.",
+  );
+}
+
 describe("admin-ai-dispatch self-correction retry", () => {
+  beforeEach(() => {
+    resetAdminAiDispatchTestMocks();
+  });
+
   it("does not pay for a second generation when only banned vocabulary appears (P13)", async () => {
     const text = await adminGenerateExpertText({
       systemInstruction: "sys",
@@ -193,8 +215,7 @@ describe("admin-ai-dispatch self-correction retry", () => {
 
 describe("admin-ai-dispatch final Claude review", () => {
   beforeEach(() => {
-    finalizeGeneratedComment.mockReset();
-    finalizeGeneratedComment.mockImplementation(async (text: string) => text);
+    resetAdminAiDispatchTestMocks();
   });
 
   it("runs the final review after generation, including the PRO path", async () => {

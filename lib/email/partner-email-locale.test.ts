@@ -22,6 +22,8 @@ describe("partneru e-pasti citās valodās nav LV hibrīdi", () => {
   });
 
   it("lv paliek latviski", async () => {
+    process.env.SMTP_USER = "x";
+    process.env.SMTP_PASS = "y";
     const m = await import("@/lib/email/send-transactional");
     sent.length = 0;
     await m.sendPartnerVerifyEmail({ to: "a@b.lv", verifyUrl: "https://www.provin.lv/x", locale: "lv" });
