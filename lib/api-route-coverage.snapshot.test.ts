@@ -5,11 +5,12 @@ import { summarizeApiRouteCoverage } from "@/lib/api-route-coverage";
 describe("API route coverage minimums", () => {
   it("handler vai kolokēti testi aptver vairāk nekā sākuma bāzlīnē (~65)", () => {
     const s = summarizeApiRouteCoverage();
-    // Bāzlīne pirms šī PR (2026-12): 432 kopā, 65 ar testiem, 367 bez.
+    // Bāzlīne pēc PR #1535: 432 kopā, 75 ar testiem. Šis PR: 116 ar testiem.
     expect(s.total).toBe(432);
-    expect(s.withTests).toBe(75);
+    expect(s.withTests).toBe(116);
     expect(s.withoutTests).toBe(s.total - s.withTests);
-    expect(s.byCategory.checkout.withTests).toBeGreaterThanOrEqual(2);
-    expect(s.byCategory.webhook.withTests).toBeGreaterThanOrEqual(1);
+    expect(s.byCategory.checkout.withTests).toBe(6);
+    expect(s.byCategory.webhook.withTests).toBe(2);
+    expect(s.byCategory.partner.withTests).toBe(23);
   });
 });

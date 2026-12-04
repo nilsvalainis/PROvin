@@ -4,11 +4,11 @@
 
 ## Kopsavilkums: maršruti ar / bez testiem
 
-| Metrika | Pirms (bāzlīne) | Pēc šī PR |
+| Metrika | Pirms (#1535) | Pēc šī PR (api-testi-3) |
 | --- | ---: | ---: |
 | Kopā `route.ts` | 432 | 432 |
-| Ar Vitest (kolokēts `route.test.ts` vai imports `*.test.ts`) | 65 | 75 |
-| Bez atsevišķa testa | 367 | 357 |
+| Ar Vitest (kolokēts `route.test.ts` vai imports `*.test.ts`) | 75 | 116 |
+| Bez atsevišķa testa | 357 | 316 |
 
 Pilns saraksts ar atzīmi **jā/nē**: [`docs/api-routes-inventory-2026-12.md`](./api-routes-inventory-2026-12.md).
 
@@ -16,12 +16,12 @@ Kategorijas (pēc):
 
 | Kategorija | Kopā | Ar testiem |
 | --- | ---: | ---: |
-| admin | 319 | 51 |
+| admin | 319 | 57 |
 | cron | 28 | 3 |
-| checkout | 6 | 3 |
-| webhook | 2 | 1 |
-| partner | 23 | 3 |
-| public | 29 | 13 |
+| checkout | 6 | 6 |
+| webhook | 2 | 2 |
+| partner | 23 | 23 |
+| public | 29 | 24 |
 | other (iriss, b2b-demo u.c.) | 25 | 1 |
 
 Skaitļus uztur `lib/api-route-coverage.ts` un `lib/api-route-coverage.snapshot.test.ts`.
@@ -31,12 +31,16 @@ Skaitļus uztur `lib/api-route-coverage.ts` un `lib/api-route-coverage.snapshot.
 | Fails | Kas pārbaudīts |
 | --- | --- |
 | `lib/api-route-inventory.test.ts` | Maršrutu skaits, kategorijas, minimums |
-| `lib/api-route-coverage.snapshot.test.ts` | Aptveres reģistrs (75 ar testiem) |
-| `lib/api-security-admin-unauthorized.test.ts` | Admin + `/api/ai/analyze`: bez sesijas 401 |
+| `lib/api-route-coverage.snapshot.test.ts` | Aptveres reģistrs (116 ar testiem) |
+| `lib/api-security-admin-unauthorized.test.ts` | Admin + `/api/ai/analyze`: bez sesijas 401 (paplašināts: unpaid-orders, badges, blog-posts, quick-evals, fact-check) |
 | `lib/api-security-checkout-route.test.ts` | `/api/checkout`: JSON, VIN, piekrišana, Stripe mock |
 | `lib/api-security-stripe-webhook.test.ts` | Stripe paraksts, `constructEvent` mock, bez tīkla |
 | `lib/api-security-cron-routes.test.ts` | Visi cron: statisks gate + handler 401 piemēri |
-| `lib/api-security-public-forms.test.ts` | Blog komentāri, sample klikšķis, listing-peek, operator-order |
+| `lib/api-security-public-forms.test.ts` | Blog komentāri, sample klikšķis, listing-peek, operator-order konfigurācija |
+| `lib/api-security-public-routes-extended.test.ts` | ad-visit, blog-views, csp-report, operator-order, provin-select, vin-dekoders/event, client-link |
+| `lib/api-security-partner-routes.test.ts` | Visi partneru maršruti: 401 bez sesijas, validācija, session DELETE |
+| `lib/api-security-checkout-extra.test.ts` | topup, upsell, mini-csdd (mock CSDD) |
+| `lib/api-security-webhooks-relay.test.ts` | Dropbox webhook, autodna/carvertical/traficom/ltab relay Bearer |
 | `app/api/admin/dealer-data/refund/route.unauthorized.test.ts` | Refund bez sesijas 401 |
 
 Esošie statiskie admin guardi paliek spēkā: `lib/admin-api-auth-guard.test.ts` (321 admin maršruti).
