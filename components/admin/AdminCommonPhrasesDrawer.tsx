@@ -87,7 +87,7 @@ export function AdminCommonPhrasesDrawer({
             aria-label="Aizvērt"
             onClick={onClose}
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
         <div className="border-b border-[var(--admin-border-subtle)] p-2">
@@ -95,6 +95,7 @@ export function AdminCommonPhrasesDrawer({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Meklēt frāzes"
             placeholder="Meklēt…"
             className="w-full rounded-lg border border-[var(--admin-field-border)] bg-[var(--admin-field-bg)] px-2 py-1.5 text-[11px] text-[var(--admin-field-text)] placeholder:text-[var(--admin-field-placeholder)] focus:border-[var(--color-provin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/30"
           />

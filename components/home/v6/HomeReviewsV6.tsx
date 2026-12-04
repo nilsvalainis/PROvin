@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getHomeV6HeroCopy } from "@/lib/home-hero-v6-copy";
 import { GOOGLE_REVIEWS, getGoogleReviewsProfileUrl } from "@/lib/google-reviews-data";
 import styles from "./sections-v6.module.css";
@@ -16,7 +16,17 @@ function initials(name: string): string {
     .join("");
 }
 
-function ReviewCard({ author, text, readAll }: { author: string; text: string; readAll: string }) {
+function ReviewCard({
+  author,
+  text,
+  readAll,
+  starsAria,
+}: {
+  author: string;
+  text: string;
+  readAll: string;
+  starsAria: string;
+}) {
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
   const ref = useRef<HTMLParagraphElement>(null);
@@ -26,7 +36,7 @@ function ReviewCard({ author, text, readAll }: { author: string; text: string; r
   }, []);
   return (
     <article className={styles.review}>
-      <i className={styles.stars} aria-label="5/5">
+      <i className={styles.stars} aria-label={starsAria}>
         ★★★★★
       </i>
       <p ref={ref} className={`${styles.reviewText}${open ? ` ${styles.reviewOpen}` : ""}`}>
@@ -51,6 +61,7 @@ function ReviewCard({ author, text, readAll }: { author: string; text: string; r
 /** «Ko saka pircēji» - visas 7 atsauksmes slīdnī bloka platumā, bez datumiem. */
 export function HomeReviewsV6() {
   const locale = useLocale();
+  const tReviews = useTranslations("GoogleReviews");
   const c = getHomeV6HeroCopy(locale).reviews;
   const track = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
@@ -95,7 +106,7 @@ export function HomeReviewsV6() {
         </div>
         <div ref={track} className={styles.track} onScroll={update}>
           {GOOGLE_REVIEWS.map((r) => (
-            <ReviewCard key={r.id} author={r.author} text={r.text} readAll={c.readAll} />
+            <ReviewCard key={r.id} author={r.author} text={r.text} readAll={c.readAll} starsAria={tReviews("starsAria")} />
           ))}
         </div>
         <div className={styles.trackNav}>

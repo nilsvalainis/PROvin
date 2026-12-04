@@ -164,7 +164,7 @@ export function IrissWaybillSarunaOverlay({
             onClick={onClose}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--iriss-ink-3)]"
           >
-            <X className="h-[18px] w-[18px]" strokeWidth={STROKE} />
+            <X className="h-[18px] w-[18px]" strokeWidth={STROKE} aria-hidden />
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">

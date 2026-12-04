@@ -80,7 +80,7 @@ function Video({ videoId, videoTitle, playLabel }: { videoId: string; videoTitle
           height={720}
         />
         <span className="about-video__play" aria-hidden>
-          <svg viewBox="0 0 24 24" className="ml-[3px] h-6 w-6" fill="currentColor">
+          <svg viewBox="0 0 24 24" className="ml-[3px] h-6 w-6" fill="currentColor" aria-hidden>
             <path d="M8 5.5v13l11-6.5z" />
           </svg>
         </span>

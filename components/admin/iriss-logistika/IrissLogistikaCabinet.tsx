@@ -534,7 +534,7 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
           })()}
         </div>
         <div className="mt-1.5 flex h-9 items-center gap-1.5 rounded-xl border border-[var(--iriss-line)] px-2.5">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 text-[var(--iriss-ink-2)]">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 text-[var(--iriss-ink-2)]" aria-hidden>
             <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
             <circle cx="12" cy="9.5" r="2.5" />
           </svg>
@@ -543,6 +543,7 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
             disabled={!access.write || geocodeBusy}
             onChange={(e) => setPickupAddress(e.target.value)}
             onBlur={() => void saveLocation(pickupAddress)}
+            aria-label="Izgādes adrese"
             placeholder="Pilsēta, valsts (piem. Venlo, Nīderlande)"
             className="min-w-0 flex-1 border-none bg-transparent text-[12.5px] outline-none disabled:text-[var(--ink3)]"
           />

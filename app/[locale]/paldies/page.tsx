@@ -71,7 +71,7 @@ export default async function ThanksPage({ searchParams, params }: Props) {
               <li key={step.title} className={styles.step} style={{ ["--j" as string]: j }}>
                 <i className={styles.dot} aria-hidden>
                   {j === 0 ? (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <path d="M5 12.5l4.5 4.5L19 7.5" />
                     </svg>
                   ) : null}

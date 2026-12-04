@@ -178,6 +178,7 @@ export function B2bPartnerPackPicker({
                       className="h-[0.7rem] w-[0.7rem] stroke-white"
                       fill="none"
                       strokeWidth="2.4"
+                      aria-hidden
                     >
                       <path d="M2.2 6.2 4.8 8.7 9.8 3.3" />
                     </svg>

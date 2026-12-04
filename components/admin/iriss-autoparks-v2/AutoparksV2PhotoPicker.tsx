@@ -106,7 +106,7 @@ export function AutoparksV2PhotoPicker({
                   <img src={`/api/admin/iriss-autoparks-v2/pamatdati/${encodeURIComponent(carId)}/foto/kandidati/${encodeURIComponent(c.id)}`} alt="" loading="lazy" />
                   {c.id === current ? (
                     <span className="ap2-picchk" aria-hidden>
-                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                         <path d="M3.5 8.5l3 3 6-7" />
                       </svg>
                     </span>

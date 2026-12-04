@@ -325,7 +325,7 @@ export function VinDecoderTool({ locale, labels, home, onAudit, onListing, autoF
         </div>
         <label className={inputStyles.field}>
           <span className={inputStyles.euStrip} aria-hidden>
-            <svg viewBox="0 0 24 24">
+            <svg viewBox="0 0 24 24" aria-hidden>
               {Array.from({ length: 12 }, (_, i) => {
                 const a = (i / 12) * Math.PI * 2;
                 return <circle key={i} cx={12 + Math.cos(a) * 8} cy={12 + Math.sin(a) * 8} r={1.3} fill="#ffcc00" />;
