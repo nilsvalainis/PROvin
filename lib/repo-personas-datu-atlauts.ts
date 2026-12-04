@@ -58,13 +58,6 @@ export const ATLAUTS: AtlautsIeraksts[] = [
   { fails: "lib/b2b-company-verify-fixtures.ts", tips: "e-pasts", hash: "e59ac3be3e9cacb0", kapec: "tests: gmail.com = bezmaksas pasts (izdomāts vārds)" },
   { fails: "lib/b2b-company-verify.test.ts", tips: "e-pasts", hash: "df3e7175b291b237", kapec: "tests: inbox.lv = bezmaksas pasts (vispārīga adrese info@)" },
   { fails: "lib/admin-google-oidc.test.ts", tips: "e-pasts", hash: "8b7e4cf8aae0e049", kapec: "tests: neatļauts Gmail konts nevar ielogoties adminā" },
-  // Gaida Nila lēmumu (skenēšana 04.12): aģentu instrukcijas ar Nila darba pastu
-  { fails: ".claude/agents/", tips: "e-pasts", hash: "ade1cd35d4ac51a7", kapec: "aģentu instrukcijas - Nila lēmums, vai aizstāt" },
-  { fails: "CLAUDE.md", tips: "e-pasts", hash: "ade1cd35d4ac51a7", kapec: "aģentu instrukcijas - Nila lēmums, vai aizstāt" },
-  { fails: "docs/grok-clone-instructions.md", tips: "e-pasts", kapec: "aģentu instrukcijas (Nila konti) - Nila lēmums, vai aizstāt" },
-  // Gaida lēmumu: prod konsultācijas atjaunošanas kods ar klienta datiem (mainot - mainās atjaunotie dati)
-  { fails: "lib/consultation-recovery-artis-milicins.ts", kapec: "prod atjaunošanas kods - jāizlemj atsevišķi (dzēst vai pārnest uz Blob)" },
-  { fails: "lib/consultation-recovery-artis-milicins.test.ts", kapec: "prod atjaunošanas koda tests - kopā ar iepriekšējo" },
   // Testu veidnes
   { fails: "lib/order-dropbox.test.ts", tips: "numurzīme", hash: "2d09454dacfdda8f", kapec: "izdomāta numurzīme testā" },
   { fails: "lib/kfzgutachten/", tips: "numurzīme", hash: "75e43aae56d870d8", kapec: "DE parauga numurs (nav LV)" },
