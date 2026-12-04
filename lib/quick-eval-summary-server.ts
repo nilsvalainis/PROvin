@@ -31,12 +31,14 @@ import {
   applyQuickEvalOffer,
   draftCommentFromSignals,
   engineCodeFromTexts,
+  listingSpecsFromOptions,
   mergeProblemLines,
   parseProblemsAiPayload,
   problemsFromKnowledge,
   problemsMissing,
   problemsNeedAi,
   sanitizeQuickEvalClientComment,
+  type QuickEvalListingSpecs,
   type QuickEvalOffer,
   type QuickEvalProblemLine,
   type QuickEvalProblemsState,
@@ -52,6 +54,8 @@ function s(v: unknown): string {
 
 export type QuickEvalVehicleFacts = {
   fp: VehicleReportFingerprint;
+  /** CSDD API dati ir (identitātes joslas avota žetonam). */
+  fromCsddApi: boolean;
   makeModel: string;
   engineCode: string;
   engineCodeSource: "manual" | "sources" | "";
@@ -96,7 +100,7 @@ export function quickEvalVehicleFacts(doc: QuickEvalDoc, listingUrl: string): Qu
   ]
     .filter(Boolean)
     .join(" · ");
-  return { fp: fpFull, makeModel, engineCode, engineCodeSource: manual ? "manual" : fromSources ? "sources" : "", label };
+  return { fp: fpFull, fromCsddApi: Boolean(reg && (s(reg.make) || s(reg.powerKw))), makeModel, engineCode, engineCodeSource: manual ? "manual" : fromSources ? "sources" : "", label };
 }
 
 function knowledgeAggregates(fp: VehicleReportFingerprint): string[] {
@@ -146,18 +150,23 @@ export async function generateQuickEvalProblems(
   let lines = kbLines;
   let engineCodeGuess = "";
   let error = "";
+  // Sludinājums (bezmaksas ss.lv lasīšana): kārba / piedziņa identitātes joslai + AI kontekstam.
+  let listingText = "";
+  let listingSpecs: QuickEvalListingSpecs = {};
+  if (peek.listingUrl) {
+    const snap = await Promise.race([
+      fetchListingAiSnapshot(peek.listingUrl).catch(() => null),
+      new Promise<null>((r) => setTimeout(() => r(null), 8_000)),
+    ]);
+    if (snap) {
+      listingText = formatListingAiSnapshotForAi(snap).slice(0, 1_500);
+      listingSpecs = listingSpecsFromOptions(snap.options ?? []);
+    }
+  }
   if (opts.allowAi && facts.makeModel && problemsNeedAi(kbLines) && hasAnyAdminAiProviderKey()) {
     try {
       const packs = selectAggregateCasePacks(facts.fp, { maxPacks: 2 });
       const packText = formatAggregateCasePacksForAi(packs).slice(0, PACK_CTX_MAX_CHARS);
-      let listingText = "";
-      if (peek.listingUrl) {
-        const snap = await Promise.race([
-          fetchListingAiSnapshot(peek.listingUrl).catch(() => null),
-          new Promise<null>((r) => setTimeout(() => r(null), 8_000)),
-        ]);
-        listingText = snap ? formatListingAiSnapshotForAi(snap).slice(0, 1_500) : "";
-      }
       const userPrompt = [
         `Auto: ${facts.label || facts.makeModel}`,
         `Dzinēja kods: ${facts.engineCode || "nav zināms"}`,
@@ -189,6 +198,7 @@ export async function generateQuickEvalProblems(
     ...(facts.engineCode ? { engineCode: facts.engineCode } : {}),
     ...(engineCodeGuess ? { engineCodeGuess } : {}),
     ...(facts.label ? { vehicleLabel: facts.label } : {}),
+    ...(Object.keys(listingSpecs).length ? { listingSpecs } : {}),
     ...(error && !lines.length ? { error } : {}),
   };
   await updateQuickEval(peek.id, (d) => ({ ...d, summary: { ...d.summary, problems: state } }));

@@ -1,5 +1,6 @@
 import {
   QUICK_EVAL_MILEAGE_KIND_LABEL,
+  type QuickEvalCountrySegment,
   type QuickEvalLtabEvent,
   type QuickEvalMileageDrop,
   type QuickEvalMileageKind,
@@ -8,18 +9,20 @@ import {
 
 /**
  * Nobraukuma grafiks ātrā vērtējuma kopsavilkumā: visi rādījumi (marķiera forma = avota tips),
- * kritums sarkanā joslā, LTAB negadījumi kā sarkani rombi uz laika ass. Sarkans tikai fons / zīme, ne teksts.
+ * valstu periodi gaiši pelēkā fonā ar robežām un kodu, kritums sarkanā joslā ar žetonu,
+ * LTAB negadījumi kā sarkani rombi uz laika ass. Sarkans tikai fons / zīme, ne teksts.
  */
 
 const W = 600;
-const H = 190;
-const PAD = { l: 48, r: 12, t: 12, b: 28 };
+const H = 200;
+const PAD = { l: 48, r: 12, t: 22, b: 28 };
 const INK = "#1d1d1f";
 const MUTED = "#6e6e73";
 const LINE = "#e5e5ea";
 const ACC = "#2563eb";
 const RED = "#d92d20";
 const RED_SOFT = "#fde4e1";
+const COUNTRY_FILLS = ["#f7f7f9", "#efeff3"] as const;
 
 export function QuickEvalMileageMarker({ kind, x, y, size = 5 }: { kind: QuickEvalMileageKind; x: number; y: number; size?: number }) {
   const r = size;
@@ -33,33 +36,56 @@ export function QuickEvalMileageMarker({ kind, x, y, size = 5 }: { kind: QuickEv
 }
 
 function kmTick(n: number): string {
-  return n >= 1000 ? `${Math.round(n / 1000)}k` : String(n);
+  return n >= 1000 ? `${Math.round(n / 1000)} tk` : String(n);
+}
+
+function kmLv(n: number): string {
+  return `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
+}
+
+/** Laika diapazons, kopīgs grafikam un laikposma joslai zem tā. */
+export function quickEvalChartRange(
+  points: readonly QuickEvalMileagePoint[],
+  ltab: readonly QuickEvalLtabEvent[],
+  countries: readonly QuickEvalCountrySegment[],
+): { tMin: number; tMax: number } | null {
+  const ts = [
+    ...points.map((p) => p.t),
+    ...ltab.flatMap((e) => (typeof e.t === "number" ? [e.t] : [])),
+    ...countries.flatMap((c) => [c.startMs, c.endMs]),
+  ];
+  if (!ts.length) return null;
+  let tMin = Math.min(...ts);
+  let tMax = Math.max(...ts);
+  const pad = 1000 * 60 * 60 * 24 * 120;
+  if (tMax - tMin < pad * 1.5) {
+    tMin -= pad;
+    tMax += pad;
+  }
+  return { tMin, tMax };
 }
 
 export function AdminQuickEvalMileageChart({
   points,
   drops,
   ltab,
+  countries = [],
 }: {
   points: readonly QuickEvalMileagePoint[];
   drops: readonly QuickEvalMileageDrop[];
   ltab: readonly QuickEvalLtabEvent[];
+  countries?: readonly QuickEvalCountrySegment[];
 }) {
   const ltabDated = ltab.filter((e): e is QuickEvalLtabEvent & { t: number } => typeof e.t === "number");
-  if (points.length === 0) {
+  const range = quickEvalChartRange(points, ltab, countries);
+  if (points.length === 0 || !range) {
     return (
       <div className="flex h-[110px] items-center justify-center rounded-[10px] bg-[#f5f5f7] text-[13px] text-[var(--color-provin-muted)]">
         Nobraukuma rādījumu nav
       </div>
     );
   }
-  const ts = [...points.map((p) => p.t), ...ltabDated.map((e) => e.t)];
-  let tMin = Math.min(...ts);
-  let tMax = Math.max(...ts);
-  if (tMax - tMin < 1000 * 60 * 60 * 24 * 180) {
-    tMin -= 1000 * 60 * 60 * 24 * 120;
-    tMax += 1000 * 60 * 60 * 24 * 120;
-  }
+  const { tMin, tMax } = range;
   const kmMaxRaw = Math.max(...points.map((p) => p.km));
   const step = kmMaxRaw > 200_000 ? 100_000 : kmMaxRaw > 80_000 ? 50_000 : 20_000;
   const kmMax = Math.max(step, Math.ceil((kmMaxRaw * 1.05) / step) * step);
@@ -73,13 +99,30 @@ export function AdminQuickEvalMileageChart({
   const years: number[] = [];
   for (let yr = y0 + 1; yr <= y1; yr += yearStep) years.push(yr);
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.km).toFixed(1)}`).join(" ");
+  const plotL = PAD.l;
+  const plotR = W - PAD.r;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto max-h-[180px] w-full" role="img" aria-label="Nobraukuma grafiks">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto max-h-[190px] w-full" role="img" aria-label="Nobraukuma grafiks">
+      {countries.map((c, i) => {
+        const next = countries[i + 1];
+        const a = i === 0 ? plotL : Math.max(plotL, x(c.startMs));
+        const b = next ? Math.min(plotR, x(next.startMs)) : plotR;
+        if (b - a < 1) return null;
+        return (
+          <g key={`c${i}`} data-testid="country-band">
+            <rect x={a} y={PAD.t} width={b - a} height={H - PAD.t - PAD.b} fill={COUNTRY_FILLS[i % 2]} />
+            {i > 0 ? <line x1={a} x2={a} y1={PAD.t - 12} y2={H - PAD.b} stroke="#c7c7cc" strokeWidth={1} /> : null}
+            <text x={a + 4} y={PAD.t - 6} fontSize={12} fontWeight={600} fill={MUTED}>
+              {c.code}
+            </text>
+          </g>
+        );
+      })}
       {yTicks.map((v) => (
         <g key={`y${v}`}>
           <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke={LINE} strokeWidth={1} />
-          <text x={PAD.l - 6} y={y(v) + 4} textAnchor="end" fontSize={13} fill={MUTED}>
+          <text x={PAD.l - 6} y={y(v) + 4} textAnchor="end" fontSize={12} fill={MUTED}>
             {kmTick(v)}
           </text>
         </g>
@@ -88,7 +131,7 @@ export function AdminQuickEvalMileageChart({
         const t = Date.UTC(yr, 0, 1);
         if (t < tMin || t > tMax) return null;
         return (
-          <text key={`x${yr}`} x={x(t)} y={H - 8} textAnchor="middle" fontSize={13} fill={MUTED}>
+          <text key={`x${yr}`} x={x(t)} y={H - 8} textAnchor="middle" fontSize={12} fill={MUTED}>
             {yr}
           </text>
         );
@@ -110,7 +153,7 @@ export function AdminQuickEvalMileageChart({
       ))}
       {points.map((p, i) => (
         <g key={`p${i}`}>
-          <title>{`${p.date} · ${p.km.toLocaleString("lv-LV")} km · ${QUICK_EVAL_MILEAGE_KIND_LABEL[p.kind]} (${p.source})`}</title>
+          <title>{`${p.date} · ${kmLv(p.km)} · ${QUICK_EVAL_MILEAGE_KIND_LABEL[p.kind]} (${p.source})`}</title>
           <QuickEvalMileageMarker kind={p.kind} x={x(p.t)} y={y(p.km)} />
         </g>
       ))}
@@ -125,6 +168,55 @@ export function AdminQuickEvalMileageChart({
           </g>
         );
       })}
+      {drops.map((d, i) => {
+        // Žetons «-52 600 km» virs krituma (balts teksts uz sarkana fona - žetons, ne teksta krāsa).
+        const label = `-${kmLv(d.km)}`;
+        const w = label.length * 6.6 + 14;
+        const cx = Math.min(plotR - w / 2, Math.max(plotL + w / 2, (x(d.from.t) + x(d.to.t)) / 2));
+        const top = Math.max(PAD.t + 2, y(d.from.km) - 26);
+        return (
+          <g key={`db${i}`} data-testid="mileage-drop-badge">
+            <rect x={cx - w / 2} y={top} width={w} height={18} rx={9} fill={RED} />
+            <text x={cx} y={top + 13} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#fff">
+              {label}
+            </text>
+          </g>
+        );
+      })}
     </svg>
+  );
+}
+
+/** Neliela laikposma josla zem grafika: valstu segmenti ar gadiem (tie paši toņi kā pasūtījuma laika joslā). */
+const SEGMENT_SHADES = ["#1d1d1f", "#48484a", "#6e6e73", "#8e8e93", "#aeaeb2"] as const;
+
+export function AdminQuickEvalCountryStrip({
+  countries,
+  tMin,
+  tMax,
+}: {
+  countries: readonly QuickEvalCountrySegment[];
+  tMin: number;
+  tMax: number;
+}) {
+  if (!countries.length || tMax <= tMin) return null;
+  const span = tMax - tMin;
+  return (
+    <div className="mt-1.5 flex gap-[3px] pl-[8%] pr-[2%]" aria-label="Valstu laikposmi" data-testid="country-strip">
+      {countries.map((c, i) => {
+        const next = countries[i + 1];
+        const end = next ? next.startMs : tMax;
+        const start = i === 0 ? tMin : c.startMs;
+        const grow = Math.max(0.02, (end - start) / span);
+        return (
+          <div key={`${c.code}-${c.startMs}`} className="flex min-w-[44px] flex-col gap-0.5" style={{ flexGrow: grow, flexBasis: 0 }} title={`${c.country}: ${c.yearLabel}`}>
+            <span className="block h-1 rounded-[3px]" style={{ background: SEGMENT_SHADES[Math.min(i, SEGMENT_SHADES.length - 1)] }} aria-hidden />
+            <span className="truncate text-[11px] leading-tight text-[var(--color-provin-muted)]">
+              <b className="font-semibold text-[var(--color-apple-text)]">{c.code}</b> {c.yearLabel}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }

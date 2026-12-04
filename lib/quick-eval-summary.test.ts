@@ -24,6 +24,8 @@ import {
   quickEvalCommentIssues,
   sanitizeQuickEvalClientComment,
   shortenProblemText,
+  listingSpecsFromOptions,
+  toDdMmYyyy,
 } from "@/lib/quick-eval-summary";
 
 describe("modeļa galvenās problēmas - zināšanu bāze", () => {
@@ -154,6 +156,7 @@ describe("nobraukuma grafiks: kritums un LTAB atzīmes", () => {
     expect(html.match(/data-testid="mileage-drop-band"/g)).toHaveLength(1);
     expect(html.match(/data-testid="ltab-marker"/g)).toHaveLength(1);
     expect(html).toContain("#d92d20");
+    expect(html.match(/data-testid="mileage-drop-badge"/g)).toHaveLength(1);
     // Sarkans nekad nav teksta krāsa.
     expect(html).not.toMatch(/<text[^>]*fill="#d92d20"/);
   });
@@ -253,5 +256,39 @@ describe("klienta komentāra aizsargi", () => {
     expect(draft.endsWith(LISTING_PEEK_COMMENT_CLOSER)).toBe(true);
     expect(quickEvalCommentIssues(draft)).toEqual([]);
     expect(draft).not.toMatch(/236|184|2021|2022/);
+  });
+});
+
+describe("valstis grafikā un identitātes josla", () => {
+  it("valstu periodi: fona joslas ar kodu un laikposma josla", async () => {
+    const { AdminQuickEvalCountryStrip } = await import("@/components/admin/AdminQuickEvalMileageChart");
+    const pts = buildQuickEvalMileagePoints([
+      { date: "2015-01-01", odometer: "50000", source: "carinfo" },
+      { date: "2023-01-01", odometer: "190000", source: "CSDD apskate" },
+    ]);
+    const countries = [
+      { country: "Zviedrija", code: "SE", startMs: Date.UTC(2015, 0, 1), endMs: Date.UTC(2019, 0, 1), yearLabel: "2015-19" },
+      { country: "Latvija", code: "LV", startMs: Date.UTC(2020, 0, 1), endMs: Date.UTC(2023, 0, 1), yearLabel: "2020-23" },
+    ];
+    const html = renderToStaticMarkup(createElement(AdminQuickEvalMileageChart, { points: pts, drops: [], ltab: [], countries }));
+    expect(html.match(/data-testid="country-band"/g)).toHaveLength(2);
+    expect(html).toContain(">SE<");
+    expect(html).toContain(">LV<");
+    const strip = renderToStaticMarkup(createElement(AdminQuickEvalCountryStrip, { countries, tMin: Date.UTC(2015, 0, 1), tMax: Date.UTC(2023, 0, 1) }));
+    expect(strip).toContain("2015-19");
+    expect(strip).toContain("2020-23");
+  });
+
+  it("ss.lv parametri -> kārba / piedziņa; datums -> DD.MM.YYYY", () => {
+    expect(
+      listingSpecsFromOptions([
+        { label: "Ātr.kārba", value: "Automāts 7 ātrumi" },
+        { label: "Piedziņa", value: "Priekšējā" },
+        { label: "Motors", value: "2.0 dīzelis" },
+        { label: "Krāsa", value: "Pelēka" },
+      ]),
+    ).toEqual({ gearbox: "Automāts 7 ātrumi", drive: "Priekšējā", engine: "2.0 dīzelis" });
+    expect(toDdMmYyyy("2021-10-05")).toBe("05.10.2021");
+    expect(toDdMmYyyy("")).toBe("");
   });
 });

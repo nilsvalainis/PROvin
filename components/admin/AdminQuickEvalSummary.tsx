@@ -1,8 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { AdminQuickEvalMileageChart, QuickEvalMileageMarker } from "@/components/admin/AdminQuickEvalMileageChart";
+import { useMemo, useState, type ReactNode } from "react";
+import { Cable, CarFront, Cog, Eye, Mail, RefreshCw, SunMedium, Zap, type LucideIcon } from "lucide-react";
+import {
+  AdminQuickEvalCountryStrip,
+  AdminQuickEvalMileageChart,
+  QuickEvalMileageMarker,
+  quickEvalChartRange,
+} from "@/components/admin/AdminQuickEvalMileageChart";
 import { LISTING_PEEK_COMMENT_MIN_LEN } from "@/lib/listing-peek-send-comment-input";
 import { AdminListingPeekTopicChips } from "@/components/admin/AdminListingPeekTopicChips";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
@@ -23,7 +29,9 @@ import {
   mergeSignals,
   newManualSignalId,
   quickEvalCommentIssues,
+  type QuickEvalCountrySegment,
   type QuickEvalLtabView,
+  type QuickEvalProblemNode,
   type QuickEvalMileageDrop,
   type QuickEvalMileageKind,
   type QuickEvalMileagePoint,
@@ -40,6 +48,20 @@ import {
  */
 
 export type QuickEvalOfferOption = { id: QuickEvalOffer; title: string; sub: string; price: string };
+
+/** Identitātes joslas kartīte (makets: Dzinējs, Dzinēja kods, Kārba, Piedziņa, Gads + avota žetons). */
+export type QuickEvalSpecTile = { label: string; value: string; source?: string };
+
+export type QuickEvalIdent = { title: string; vin: string; specs: QuickEvalSpecTile[] };
+
+const NODE_ICON: Record<QuickEvalProblemNode, LucideIcon> = {
+  engine: Cog,
+  gearbox: SunMedium,
+  electronics: Zap,
+  suspension: CarFront,
+  body: CarFront,
+  other: Cable,
+};
 
 const card = "rounded-[14px] border border-[#e5e5ea] bg-white p-3 lg:p-3.5";
 const chip = "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#f0f0f3] px-2.5 text-[12px] font-medium text-[var(--color-apple-text)]";
@@ -97,8 +119,39 @@ export function AdminQuickEvalSummary(props: {
   comment: { text: string; at: string | null; source: "ai" | "template" | "manual" | "sent" };
   offer: QuickEvalOffer;
   offers: QuickEvalOfferOption[];
+  ident: QuickEvalIdent;
+  countries: QuickEvalCountrySegment[];
+  /** Esošā «Eksportēt uz pasūtījumu» izvēlne ar «Pārvērst par pasūtījumu» pogu (servera komponente). */
+  convertSlot?: ReactNode;
 }) {
   return <SummaryGrid {...props} />;
+}
+
+// ── Identitātes josla ─────────────────────────────────────────────────
+
+function IdentBand({ ident }: { ident: QuickEvalIdent }) {
+  return (
+    <div className={`${card} flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6`} data-testid="qe-ident">
+      <div className="min-w-0 lg:w-[220px] lg:shrink-0">
+        <p className="truncate text-[19px] font-bold leading-tight text-[var(--color-apple-text)]">{ident.title || "Auto"}</p>
+        {ident.vin ? <p className="mt-0.5 font-mono text-[12px] tracking-[0.02em] text-[var(--color-provin-muted)]">VIN {ident.vin}</p> : null}
+      </div>
+      <dl className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {ident.specs.map((t) => (
+          <div
+            key={t.label}
+            className={`flex min-w-0 flex-col gap-0.5 rounded-[10px] px-3 py-2 ${t.value ? "bg-[#f5f5f7]" : "border border-dashed border-[#b0b0b6] bg-[#f7f7f9]"}`}
+          >
+            <dt className="text-[11px] text-[var(--color-provin-muted)]">{t.label}</dt>
+            <dd className="m-0 truncate text-[14px] font-semibold text-[var(--color-apple-text)]" title={t.value}>
+              {t.value || "nav datu"}
+            </dd>
+            {t.source ? <span className={`${chip} mt-0.5 h-5 self-start bg-[#e8eaf0] text-[11px]`}>{t.source}</span> : null}
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
 }
 
 // ── Modeļa galvenās problēmas ─────────────────────────────────────────
@@ -194,11 +247,17 @@ function ProblemsCard({
       ) : null}
 
       {problems?.lines.length ? (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-1.5">
           {problems.lines.map((l, i) => (
-            <li key={`${l.node}-${i}`} className="grid grid-cols-1 gap-0.5 rounded-[8px] bg-[#f5f5f7] px-2.5 py-1.5 sm:grid-cols-[84px_1fr] sm:gap-2">
+            <li key={`${l.node}-${i}`} className="grid grid-cols-[28px_1fr] items-center gap-x-2.5 gap-y-0.5 rounded-[10px] bg-[#f5f5f7] px-2.5 py-2 sm:grid-cols-[28px_104px_1fr]">
+              <span className="grid h-7 w-7 place-items-center rounded-[6px] bg-white text-[var(--color-apple-text)]" aria-hidden>
+                {(() => {
+                  const Icon = NODE_ICON[l.node];
+                  return <Icon size={15} strokeWidth={2} />;
+                })()}
+              </span>
               <b className="text-[13px] font-semibold text-[var(--color-apple-text)]">{QUICK_EVAL_PROBLEM_NODE_LABEL[l.node]}</b>
-              <span className="text-[13px] leading-snug text-[var(--color-apple-text)]">{l.text}</span>
+              <span className="col-span-2 text-[13px] leading-snug text-[var(--color-apple-text)] sm:col-span-1">{l.text}</span>
             </li>
           ))}
         </ul>
@@ -210,7 +269,8 @@ function ProblemsCard({
       {err ? <p className="mt-2 rounded-[10px] bg-[#fde4e1] px-3 py-2 text-[13px]">{err}</p> : null}
       <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[var(--color-provin-muted)]">
         <span>{problems?.at ? `Ģenerēts ${fmtAt(problems.at)}` : ""}</span>
-        <button type="button" onClick={() => void regen()} disabled={busy} className={btnSm}>
+        <button type="button" onClick={() => void regen()} disabled={busy} className={`${btnSm} gap-1.5`}>
+          <RefreshCw size={14} strokeWidth={2.2} aria-hidden />
           {busy ? "Ģenerē…" : problems ? "Ģenerēt vēlreiz" : "Ģenerēt"}
         </button>
       </div>
@@ -223,7 +283,7 @@ function ProblemsCard({
 function LtabCard({ ltab }: { ltab: QuickEvalLtabView }) {
   const n = ltab.events.length;
   return (
-    <div className={card} data-testid="qe-ltab">
+    <div className={`${card} lg:flex-1`} data-testid="qe-ltab">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">LTAB</h3>
         {ltab.claims === true ? (
@@ -257,15 +317,27 @@ function LtabCard({ ltab }: { ltab: QuickEvalLtabView }) {
 
 const LEGEND: QuickEvalMileageKind[] = ["inspection", "service", "auction", "listing"];
 
-function MileageCard({ points, drops, ltab }: { points: QuickEvalMileagePoint[]; drops: QuickEvalMileageDrop[]; ltab: QuickEvalLtabView }) {
+function MileageCard({
+  points,
+  drops,
+  ltab,
+  countries,
+}: {
+  points: QuickEvalMileagePoint[];
+  drops: QuickEvalMileageDrop[];
+  ltab: QuickEvalLtabView;
+  countries: QuickEvalCountrySegment[];
+}) {
   const kinds = new Set(points.map((p) => p.kind));
+  const range = points.length ? quickEvalChartRange(points, ltab.events, countries) : null;
   return (
     <div className={card} data-testid="qe-mileage">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Nobraukums</h3>
-        <span className={chip}>{points.length} rādījumi</span>
+        <span className="text-[13px] text-[var(--color-provin-muted)]">{points.length} rādījumi</span>
       </div>
-      <AdminQuickEvalMileageChart points={points} drops={drops} ltab={ltab.events} />
+      <AdminQuickEvalMileageChart points={points} drops={drops} ltab={ltab.events} countries={countries} />
+      {range ? <AdminQuickEvalCountryStrip countries={countries} tMin={range.tMin} tMax={range.tMax} /> : null}
       {points.length ? (
         <div className="mt-1.5 flex flex-wrap gap-x-3.5 gap-y-1.5 text-[12px] text-[var(--color-provin-muted)]">
           {[...LEGEND, ...(kinds.has("other") ? (["other"] as const) : [])].map((k) => (
@@ -394,14 +466,16 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
   const canSend = props.smtpOk && text.trim().length >= LISTING_PEEK_COMMENT_MIN_LEN && issues.length === 0;
 
   return (
-    <section aria-label="Kopsavilkums" className="mt-4 grid grid-cols-1 items-start gap-2.5 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-3" data-testid="qe-summary">
+    <section aria-label="Kopsavilkums" className="mt-4 flex flex-col gap-2.5 lg:gap-3" data-testid="qe-summary">
+      <IdentBand ident={props.ident} />
+      <div className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-3">
       <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3">
         <ProblemsCard peekId={peekId} problems={props.problems} engineCode={props.engineCode} engineCodeSource={props.engineCodeSource} />
         <LtabCard ltab={props.ltab} />
       </div>
       <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3">
-        <MileageCard points={props.points} drops={props.drops} ltab={props.ltab} />
-      <div className={card} data-testid="qe-signals">
+        <MileageCard points={props.points} drops={props.drops} ltab={props.ltab} countries={props.countries} />
+      <div className={`${card} flex-1`} data-testid="qe-signals">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Signāli e-pastam</h3>
           <span className={chip}>
@@ -505,41 +579,18 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
 
       </div>
       <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3" data-testid="qe-right">
-        <div className={card} data-testid="qe-comment">
+        <div className={`${card} flex flex-1 flex-col`} data-testid="qe-comment">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Komentārs klientam</h3>
             <span className={chip}>{sourceLabel}</span>
-          </div>
-          {/* Tās pašas sagataves un tas pats izskats kā «Vēstule pa tēmām»: tēmas ar ikonu + toņu čipi; klikšķis pievieno / noņem. */}
-          <div className="mb-2 flex flex-col gap-1" data-testid="qe-templates">
-            {LISTING_PEEK_TOPICS.map((topic) => {
-              const Icon = LISTING_PEEK_TOPIC_LUCIDE[topic.id];
-              return (
-                <div key={topic.id} className="flex items-start gap-2 rounded-[10px] border border-slate-200/90 bg-white px-2 py-1.5">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50" aria-hidden>
-                    <AdminProvinLucide icon={Icon} size={14} />
-                  </span>
-                  <span className="mt-1 w-[5.5rem] shrink-0 text-[12px] font-semibold text-[var(--color-apple-text)]">{topic.title}</span>
-                  <div className="min-w-0 flex-1 pt-0.5">
-                    <AdminListingPeekTopicChips
-                      topicId={topic.id}
-                      fieldText={text}
-                      onToggle={(phrase) =>
-                        setText((prev) => (prev.includes(phrase) ? removeListingPeekSentence(prev, phrase) : insertListingPeekLetterSentence(prev, phrase)))
-                      }
-                    />
-                  </div>
-                </div>
-              );
-            })}
           </div>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             onBlur={() => void saveComment(text)}
-            rows={7}
+            rows={9}
             aria-label="Komentārs klientam"
-            className="w-full resize-y rounded-[10px] border border-[#e5e5ea] bg-[#f5f5f7] p-3 text-[13px] leading-relaxed text-[var(--color-apple-text)] outline-none focus:border-[#2563eb] focus:bg-white"
+            className="min-h-[180px] w-full flex-1 resize-y rounded-[10px] border border-[#e5e5ea] bg-[#f5f5f7] p-3 text-[13px] leading-relaxed text-[var(--color-apple-text)] outline-none focus:border-[#2563eb] focus:bg-white"
           />
           {issues.length ? (
             <div className="mt-2 flex flex-wrap gap-1.5" data-testid="comment-issues">
@@ -556,7 +607,8 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
               <button type="button" onClick={() => setText(draftCommentFromSignals(signals, offer))} className={btnSm} title="Melnraksts no esošajiem šabloniem pēc atzīmētajiem signāliem">
                 No signāliem
               </button>
-              <button type="button" onClick={() => void aiDraft()} disabled={aiBusy} className={btnSm}>
+              <button type="button" onClick={() => void aiDraft()} disabled={aiBusy} className={`${btnSm} gap-1.5`}>
+                <RefreshCw size={14} strokeWidth={2.2} aria-hidden />
                 {aiBusy ? "Ģenerē…" : source === "ai" ? "Ģenerēt vēlreiz" : "Ģenerēt ar AI"}
               </button>
             </div>
@@ -588,13 +640,47 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
         {!props.smtpOk ? <p className="rounded-[10px] bg-[#f0f0f3] px-3 py-2 text-[13px]">SMTP nav konfigurēts.</p> : null}
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setPreview("send")} disabled={!canSend} className={`${btnPri} min-w-[150px] flex-1`}>
+          <button type="button" onClick={() => setPreview("send")} disabled={!canSend} className={`${btnPri} min-w-[150px] flex-1 gap-2`}>
+            <Mail size={16} strokeWidth={2.2} aria-hidden />
             {props.sentAt ? "Nosūtīt vēlreiz" : "Nosūtīt klientam"}
           </button>
-          <button type="button" onClick={() => setPreview(preview === "view" ? "off" : "view")} className={`${btnSec} min-w-[150px] flex-1`}>
+          <button type="button" onClick={() => setPreview(preview === "view" ? "off" : "view")} className={`${btnSec} min-w-[150px] flex-1 gap-2`}>
+            <Eye size={16} strokeWidth={2.2} aria-hidden />
             Priekšskatīt
           </button>
         </div>
+        {props.convertSlot ? <div className="qe-convert" data-testid="qe-convert">{props.convertSlot}</div> : null}
+      </div>
+      </div>
+
+      {/* Esošās sagataves ar to pašu izskatu kā «Vēstule pa tēmām»: viena kartīte, tēma vienā rindā, klikšķis pievieno / noņem komentārā. */}
+      <div className={card} data-testid="qe-templates">
+        <h3 className="mb-1 text-[15px] font-semibold text-[var(--color-apple-text)]">Šabloni</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-6">
+          {LISTING_PEEK_TOPICS.map((topic) => {
+            const Icon = LISTING_PEEK_TOPIC_LUCIDE[topic.id];
+            return (
+              <div key={topic.id} className="flex items-start gap-2 border-b border-[#f0f0f3] py-1.5 last:border-0 lg:[&:nth-last-child(2)]:border-0">
+                <span className="flex w-[118px] shrink-0 items-center gap-1.5 pt-0.5" title={topic.title}>
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50" aria-hidden>
+                    <AdminProvinLucide icon={Icon} size={13} />
+                  </span>
+                  <span className="truncate text-[12px] font-semibold text-[var(--color-apple-text)]">{topic.title}</span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <AdminListingPeekTopicChips
+                    topicId={topic.id}
+                    fieldText={text}
+                    onToggle={(phrase) =>
+                      setText((prev) => (prev.includes(phrase) ? removeListingPeekSentence(prev, phrase) : insertListingPeekLetterSentence(prev, phrase)))
+                    }
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
         {preview !== "off" ? (
           <div className="rounded-[14px] bg-[#e6e8ee] p-3" data-testid="qe-preview">
@@ -614,7 +700,6 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
             </div>
           </div>
         ) : null}
-      </div>
     </section>
   );
 }

@@ -61,8 +61,26 @@ export type QuickEvalProblemsState = {
   engineCodeGuess?: string;
   /** «Audi A4 2013 · dīzelis · 130 kW» - ar ko ģenerēts. */
   vehicleLabel?: string;
+  /** Sludinājuma parametri (ss.lv tabula) identitātes joslai: kārba, piedziņa, motors. */
+  listingSpecs?: QuickEvalListingSpecs;
   error?: string;
 };
+
+export type QuickEvalListingSpecs = { gearbox?: string; drive?: string; engine?: string };
+
+/** ss.lv parametru tabula -> kārba / piedziņa / motors (tikai tas, kas tur ir). */
+export function listingSpecsFromOptions(options: readonly { label: string; value: string }[]): QuickEvalListingSpecs {
+  const out: QuickEvalListingSpecs = {};
+  for (const o of options) {
+    const label = String(o.label ?? "").toLowerCase();
+    const value = String(o.value ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (!value) continue;
+    if (!out.gearbox && /kārb|karb|gearbox|getriebe|коробк/.test(label)) out.gearbox = value;
+    else if (!out.drive && /piedziņ|piedzin|drive|antrieb|привод/.test(label)) out.drive = value;
+    else if (!out.engine && /^(motors|dzinējs|engine|двигатель)/.test(label)) out.engine = value;
+  }
+  return out;
+}
 
 const NODE_RULES: Array<{ node: QuickEvalProblemNode; re: RegExp }> = [
   { node: "gearbox", re: /kārb|dsg|s-?tronic|mehatron|sajūg|transmis|pārnesum|tiptronic|steptronic|variator|cvt|reduktor|kardān|pusas|divmas/i },
@@ -234,6 +252,15 @@ export function parseProblemsState(raw: unknown): QuickEvalProblemsState | null 
     ...(str(o.engineCode, 14) ? { engineCode: str(o.engineCode, 14) } : {}),
     ...(str(o.engineCodeGuess, 14) ? { engineCodeGuess: str(o.engineCodeGuess, 14) } : {}),
     ...(str(o.vehicleLabel, 120) ? { vehicleLabel: str(o.vehicleLabel, 120) } : {}),
+    ...(o.listingSpecs && typeof o.listingSpecs === "object"
+      ? {
+          listingSpecs: Object.fromEntries(
+            (["gearbox", "drive", "engine"] as const)
+              .map((k) => [k, str((o.listingSpecs as Record<string, unknown>)[k], 60)])
+              .filter(([, v]) => v),
+          ) as QuickEvalListingSpecs,
+        }
+      : {}),
     ...(str(o.error, 200) ? { error: str(o.error, 200) } : {}),
   };
 }
@@ -334,6 +361,18 @@ export function detectMileageDrops(points: readonly QuickEvalMileagePoint[], thr
     if (!max || p.km > max.km) max = p;
   }
   return out;
+}
+
+// ── Valstu periodi (grafika fons + laikposma josla) ───────────────────
+
+export type QuickEvalCountrySegment = { country: string; code: string; startMs: number; endMs: number; yearLabel: string };
+
+/** Datums jebkurā avota formātā -> DD.MM.YYYY (valstu laika joslas ieejai). */
+export function toDdMmYyyy(raw: string): string {
+  const t = parseLooseDateMs(raw);
+  if (t == null) return "";
+  const d = new Date(t);
+  return `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
 }
 
 // ── LTAB ──────────────────────────────────────────────────────────────
