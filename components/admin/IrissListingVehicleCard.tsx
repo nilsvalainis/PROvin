@@ -27,6 +27,8 @@ import {
 } from "@/lib/iriss-listings-card";
 import { listingBidPrice, listingCardPriceLabel, listingExtrasI, listingFinalPrice, listingMaxBid, listingRealCost } from "@/lib/iriss-listings-cost";
 import { countryFlagLabel } from "@/lib/iriss-listings-country-flag";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
+import { normalizeVin } from "@/lib/order-field-validation";
 import { classifyListingDamage } from "@/lib/iriss-listings-damage";
 import { resolveListingDetailUrl } from "@/lib/iriss-listings-detail-url";
 import type { IrissMobilePlatform } from "@/lib/iriss-listings-mobile-platform";
@@ -160,13 +162,13 @@ export function IrissListingVehicleCard({
 
   function copyVin() {
     if (!vin) return;
-    void navigator.clipboard?.writeText(vin).then(
-      () => {
+    void (async () => {
+      const ok = await copyTextToClipboard(normalizeVin(vin));
+      if (ok) {
         setVinCopied(true);
         window.setTimeout(() => setVinCopied(false), 1400);
-      },
-      () => undefined,
-    );
+      }
+    })();
   }
 
   const grid = layout === "grid";

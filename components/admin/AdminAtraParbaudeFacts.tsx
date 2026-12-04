@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDealerGapMonths } from "@/lib/dealer-gap-format";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { useState } from "react";
 import { ATRA_POTENTIAL_LABEL } from "@/lib/atra-parbaude";
 import {
@@ -416,11 +417,11 @@ export function AdminAtraCopyButton({ text, className }: { text: string; classNa
       type="button"
       className={className}
       onClick={() => {
-        void navigator.clipboard
-          .writeText(text)
-          .then(() => setNote("Nokopēts"))
-          .catch(() => setNote("Neizdevās kopēt"));
-        window.setTimeout(() => setNote(""), 2000);
+        void (async () => {
+          const ok = await copyTextToClipboard(text);
+          setNote(ok ? "Nokopēts" : "Neizdevās kopēt");
+          window.setTimeout(() => setNote(""), 2000);
+        })();
       }}
       data-atra-copy
     >

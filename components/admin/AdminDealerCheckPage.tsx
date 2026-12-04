@@ -43,7 +43,7 @@ import {
   DEALER_CHECK_MANUAL_ORDER_LABEL,
   dealerCheckManualOrderCanCreate,
 } from "@/lib/dealer-check-manual-order";
-import { normalizeVin, sanitizeVinInput } from "@/lib/order-field-validation";
+import { normalizePlateNumber, normalizeVin, sanitizeVinInput } from "@/lib/order-field-validation";
 import type { CsddTechData } from "@/lib/csdd-tech-data";
 import type { OneautoProductId } from "@/lib/oneauto-catalog";
 import { AdminDealerCheckHistory } from "@/components/admin/AdminDealerCheckHistory";
@@ -645,7 +645,7 @@ export function AdminDealerCheckPage({
             <input
               className={inp}
               value={plate}
-              onChange={(e) => setPlate(e.target.value.toUpperCase())}
+              onChange={(e) => setPlate(normalizePlateNumber(e.target.value))}
               placeholder={glass && phone ? "Valsts numurzīme" : "piem. AB-1234"}
               autoComplete="off"
               spellCheck={false}

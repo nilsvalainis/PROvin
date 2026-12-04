@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 /** VIN ar kopēšanas ikonu (bez vārda "Kopēt"); kopē vienmēr PILNU VIN. */
 export function VinCopy({ vin, className = "" }: { vin: string; className?: string }) {
@@ -9,12 +10,10 @@ export function VinCopy({ vin, className = "" }: { vin: string; className?: stri
   async function copy(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(vin);
+    const ok = await copyTextToClipboard(vin);
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
-    } catch {
-      /* pārlūks neatļauj - nekas */
     }
   }
   return (

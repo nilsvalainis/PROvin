@@ -20,6 +20,7 @@ import {
 import { IrissOfferClientPicker, type IrissOfferClientChoice } from "@/components/admin/IrissOfferClientPicker";
 import { IrissOfferSourceSheet } from "@/components/admin/IrissOfferSourceSheet";
 import { irissPdNewHref } from "@/lib/iriss-pd-entry";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { irissHitAuctionUrl } from "@/lib/iriss-order-search-view";
 import { IrissOrderRoom, IrissOrderStepCards } from "@/components/admin/IrissOrderRoom";
 import { IRISS_ORDER_STEPS } from "@/lib/iriss-order-steps";
@@ -1715,13 +1716,14 @@ export function IrissPasutijumsEditor({
     async (offerId: string) => {
       const path = legacyLinkPath(offerId);
       if (!path) return;
-      try {
-        await navigator.clipboard.writeText(`${window.location.origin}${path}`);
+      const url = `${window.location.origin}${path}`;
+      const ok = await copyTextToClipboard(url);
+      if (ok) {
         setLegacyLinkCopied(true);
         window.setTimeout(() => setLegacyLinkCopied(false), 1600);
-      } catch {
-        setSaveMsg(`${window.location.origin}${path}`);
+        return;
       }
+      setSaveMsg("Neizdevās nokopēt saiti - izmanto pogu «Kopēt saiti».");
     },
     [legacyLinkPath],
   );
@@ -1861,14 +1863,7 @@ export function IrissPasutijumsEditor({
         path = data.link.path;
       }
       const url = `${window.location.origin}${path}`;
-      // Pēc await pārlūks (īpaši iOS) var kopēšanu noraidīt vai atstāt karājamies - tad paliek poga "Kopēt".
-      const copied = await Promise.race([
-        navigator.clipboard?.writeText(url).then(
-          () => true,
-          () => false,
-        ) ?? Promise.resolve(false),
-        new Promise<boolean>((resolve) => window.setTimeout(() => resolve(false), 1500)),
-      ]);
+      const copied = await copyTextToClipboard(url);
       setOfferLinkNotice({ text: copied ? "Klienta saite nokopēta" : "Klienta saite gatava", url });
     } catch {
       setOfferLinkNotice({ text: "Tīkla kļūda - saiti neizdevās iegūt.", url: "" });

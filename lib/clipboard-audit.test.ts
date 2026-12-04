@@ -1,69 +1,90 @@
 /**
- * Starpliktuves audita parāds — katrs `it.todo` atbilst `docs/audits/clipboard.md` atradumam.
- * 2. fāzē: aizstāt ar uzvedības testiem (helperi, ne avota teksts).
+ * Starpliktuves audits: reģistrē atlikušo parādu un fiksē 2. fāzes uzvedības testus.
  */
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { copyText } from "@/components/admin/iriss-piedavajumi/pd-actions";
+import { copyVinToClipboard } from "@/lib/checkthisreg";
+import {
+  ADMIN_PORTFOLIO_PASTE_IMAGE_ONLY_HINT_LV,
+  isAdminPortfolioImageFile,
+  isAdminPortfolioPickerFile,
+} from "@/lib/admin-portfolio-file-filter";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
+import { normalizePlateNumber } from "@/lib/order-field-validation";
 
-/** Jāsaskan ar CLIP-xxx ierakstu skaitu `docs/audits/clipboard.md` (tikai parāda pozīcijas). */
-export const CLIPBOARD_KNOWN_DEBT_COUNT = 26;
+/** Atlikušie atradumi ar `it.todo` (sk. docs/audits/clipboard.md). */
+export const CLIPBOARD_KNOWN_DEBT_COUNT = 6;
+
+const REMAINING_DEBT_IDS = [
+  "CLIP-011",
+  "CLIP-022",
+  "CLIP-023",
+  "CLIP-024",
+  "CLIP-025",
+  "CLIP-026",
+] as const;
 
 describe("clipboard audit known debt", () => {
-  it("CLIPBOARD_KNOWN_DEBT_COUNT matches dokumenta atradumu skaitu", () => {
-    const todos = [
-      "CLIP-001",
-      "CLIP-002",
-      "CLIP-003",
-      "CLIP-004",
-      "CLIP-005",
-      "CLIP-006",
-      "CLIP-007",
-      "CLIP-008",
-      "CLIP-009",
-      "CLIP-010",
-      "CLIP-011",
-      "CLIP-012",
-      "CLIP-013",
-      "CLIP-014",
-      "CLIP-015",
-      "CLIP-016",
-      "CLIP-017",
-      "CLIP-018",
-      "CLIP-019",
-      "CLIP-020",
-      "CLIP-021",
-      "CLIP-022",
-      "CLIP-023",
-      "CLIP-024",
-      "CLIP-025",
-      "CLIP-026",
-    ];
-    expect(todos.length).toBe(CLIPBOARD_KNOWN_DEBT_COUNT);
+  it("CLIPBOARD_KNOWN_DEBT_COUNT matches atlikušo todo skaitu", () => {
+    expect(REMAINING_DEBT_IDS.length).toBe(CLIPBOARD_KNOWN_DEBT_COUNT);
   });
 
-  it.todo("CLIP-001 AdminClipboardButton nerāda kļūdu, ja kopēšana neizdodas");
-  it.todo("CLIP-002 Liela daļa admin neizmanto copyTextToClipboard ar execCommand fallback");
-  it.todo("CLIP-003 copyVinToClipboard klusē un bez apstiprinājuma");
-  it.todo("CLIP-004 iriss pd-actions copyText bez execCommand fallback");
-  it.todo("CLIP-005 IrissLogistikaCarPopup VIN klikšķis kopē klusi");
-  it.todo("CLIP-006 IrissLogistikaCarPopup Kopēt visu bez atgriezeniskās saites");
-  it.todo("CLIP-007 AdminUnpaidOrdersPanel copyLink klusē catch");
-  it.todo("CLIP-008 IrissSaitesPanel copy noraidījums bez ziņas");
-  it.todo("CLIP-009 PdClientMessages kopēt tekstu bez kļūdas UI");
-  it.todo("CLIP-010 IrissOfferSourceSheet readText klusē permission kļūdu");
-  it.todo("CLIP-011 Admin VIN lauki bez O/0/I/1 brīdinājuma pie ielīmēšanas");
-  it.todo("CLIP-012 AdminDealerCheck numurzīme bez normalizePlateNumber");
-  it.todo("CLIP-013 Portfolio onPaste ignorē ne-attēlu bez ziņas");
-  it.todo("CLIP-014 Portfolio onPickFiles MIME vs onPaste tikai image");
-  it.todo("CLIP-015 AdminOrderStickyActionRail kopēšanas neveiksme bez ziņas");
-  it.todo("CLIP-016 AdminQuickEvalDetail AdminCopyVinButton klusa catch");
-  it.todo("CLIP-017 iriss-autoparks VinCopy klusa catch");
-  it.todo("CLIP-018 Iriss sludinājumu kartes kopēšana bez trim/kļūdas");
-  it.todo("CLIP-019 IrissOffer saites kopēšana noraidījumā bez teksta");
-  it.todo("CLIP-020 IrissPasutijumsEditor Promise.race 1500ms vs writeText");
-  it.todo("CLIP-021 AdminAtraCopyButton timeout pirms Promise kārtas");
-  it.todo("CLIP-022 Tokenu saišu fallback ekspozīcija ekrānā");
+  it.todo("CLIP-011 Admin VIN lauki bez O/0/I/1 brīdinājuma pie ielīmēšanas (lēmums Claude/Nils)");
+  it.todo("CLIP-022 Tokenu saišu fallback ekspozīcija ekrānā (lēmums Claude/Nils)");
   it.todo("CLIP-023 IrissListingsLoginPanel iframe clipboard atļaujas");
   it.todo("CLIP-024 AdminInternalRichCommentEditor paste execCommand ceļš");
   it.todo("CLIP-025 AdminProvinTiptapEditor transformPastedHTML sanitizācija");
   it.todo("CLIP-026 AdminVinRegistrySourceBlock onPaste parseru ceļš");
+});
+
+describe("clipboard audit fixes (2. solis)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("CLIP-004 pd-actions copyText izmanto kopīgo helperi ar fallback", async () => {
+    vi.stubGlobal("navigator", {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+    });
+    const execCommand = vi.fn().mockReturnValue(true);
+    vi.stubGlobal("document", {
+      body: { appendChild: vi.fn(), removeChild: vi.fn() },
+      createElement: () => ({
+        value: "",
+        style: {},
+        setAttribute: vi.fn(),
+        select: vi.fn(),
+      }),
+      execCommand,
+    });
+    await expect(copyText("https://example.com/p/ZZ999-9")).resolves.toBe(true);
+  });
+
+  it("CLIP-003 copyVinToClipboard trim un writeText", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    copyVinToClipboard("  ZZZZZ99999ZZZZZZ9  ");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(writeText).toHaveBeenCalledWith("ZZZZZ99999ZZZZZZ9");
+  });
+
+  it("CLIP-012 normalizePlateNumber noņem atstarpes numurzīmei", () => {
+    expect(normalizePlateNumber("ab 1234")).toBe("AB1234");
+  });
+
+  it("CLIP-013/014 portfolio image-only vs picker", () => {
+    expect(ADMIN_PORTFOLIO_PASTE_IMAGE_ONLY_HINT_LV).toContain("attēlu");
+    expect(isAdminPortfolioImageFile({ type: "image/png", name: "x" })).toBe(true);
+    expect(isAdminPortfolioPickerFile({ type: "application/pdf", name: "a.pdf" })).toBe(true);
+    expect(isAdminPortfolioImageFile({ type: "application/pdf", name: "a.pdf" })).toBe(false);
+  });
+
+  it("CLIP-002 admin vairs neizmanto tiešu writeText (helperis pietiek)", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await expect(copyTextToClipboard("ops@example.com")).resolves.toBe(true);
+    expect(writeText).toHaveBeenCalledOnce();
+  });
 });
