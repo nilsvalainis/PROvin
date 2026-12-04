@@ -1,7 +1,11 @@
-import sharp from "sharp";
-
 import { isHeicMagicBytes, sniffImageKind } from "@/lib/admin-photo-magic";
 import { jpegWithCheckcarWatermarkCovered } from "@/lib/checkcar-watermark-cover";
+import {
+  IMAGE_METADATA_STRIP_JPEG_QUALITY,
+  isSharpPixelLimitError,
+  mapImageMetadataStripError,
+  stripImageMetadataToCleanJpeg,
+} from "@/lib/image-meta-strip";
 
 function isJpegMagicBuffer(buf: Buffer): boolean {
   return sniffImageKind(buf) === "jpeg";
@@ -22,30 +26,6 @@ export function isLikelyHeicImageFile(file: { type?: string; name?: string }): b
   return /\.hei[cf]$/i.test(file.name ?? "");
 }
 
-async function heicBufferToJpeg(input: Buffer): Promise<Buffer | null> {
-  try {
-    const { default: convert } = await import("heic-convert");
-    const out = await convert({ buffer: input, format: "JPEG", quality: 0.88 });
-    const jpeg = Buffer.from(out);
-    return isJpegMagicBuffer(jpeg) ? jpeg : null;
-  } catch {
-    return null;
-  }
-}
-
-async function rasterBufferToJpeg(input: Buffer): Promise<Buffer | null> {
-  try {
-    const jpeg = await sharp(input)
-      .rotate()
-      .resize(MAX_EDGE, MAX_EDGE, { fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 82, mozjpeg: true })
-      .toBuffer();
-    return isJpegMagicBuffer(jpeg) ? jpeg : null;
-  } catch {
-    return null;
-  }
-}
-
 async function shrinkJpegToMax(jpeg: Buffer, maxBytes: number): Promise<Buffer> {
   if (jpeg.length <= maxBytes) return jpeg;
   let edge = MAX_EDGE;
@@ -55,38 +35,39 @@ async function shrinkJpegToMax(jpeg: Buffer, maxBytes: number): Promise<Buffer> 
     if (out.length <= maxBytes) return out;
     edge = Math.max(480, Math.round(edge * 0.86));
     quality = Math.max(34, quality - 6);
-    out = await sharp(jpeg)
-      .rotate()
-      .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality, mozjpeg: true })
-      .toBuffer();
+    const next = await stripImageMetadataToCleanJpeg(jpeg, { maxEdge: edge, quality });
+    out = next ?? jpeg;
   }
   return out.length <= maxBytes ? out : jpeg;
 }
 
 async function toJpegBuffer(raw: Buffer): Promise<Buffer | null> {
-  const kind = sniffImageKind(raw);
-  if (kind === "jpeg") return raw;
-  if (kind === "heic") {
-    const fromHeic = await heicBufferToJpeg(raw);
-    if (fromHeic) return fromHeic;
-  }
-  return rasterBufferToJpeg(raw);
+  return stripImageMetadataToCleanJpeg(raw, { maxEdge: MAX_EDGE, quality: IMAGE_METADATA_STRIP_JPEG_QUALITY });
 }
 
 /**
- * Admin foto POST: JPEG paliek JPEG; HEIC/HEIF, PNG, WebP, AVIF, GIF, TIFF kļūst par JPEG.
+ * Admin foto POST: visi raster formāti kļūst par metadatu-tīru JPEG (EXIF Orientation pielietots).
  * `coverCheckcarWatermark` - CheckCar.vin centra joslas slēpšana pirms saglabāšanas.
  */
 export async function jpegFromAdminPhotoUpload(
   raw: Buffer,
   storedMaxBytes: number,
   options?: { coverCheckcarWatermark?: boolean },
-): Promise<{ ok: true; jpeg: Buffer } | { ok: false; error: "file_too_large" | "invalid_jpeg" }> {
+): Promise<
+  | { ok: true; jpeg: Buffer }
+  | { ok: false; error: "file_too_large" | "invalid_jpeg" | "image_too_many_pixels" }
+> {
   if (raw.length === 0) return { ok: false, error: "invalid_jpeg" };
   if (raw.length > ADMIN_PHOTO_UPLOAD_MAX_SOURCE_BYTES) return { ok: false, error: "file_too_large" };
 
-  const jpeg = await toJpegBuffer(raw);
+  let jpeg: Buffer | null;
+  try {
+    jpeg = await toJpegBuffer(raw);
+  } catch (e) {
+    const mapped = mapImageMetadataStripError(e);
+    if (mapped === "image_too_many_pixels") return { ok: false, error: "image_too_many_pixels" };
+    return { ok: false, error: "invalid_jpeg" };
+  }
   if (!jpeg || !isJpegMagicBuffer(jpeg)) return { ok: false, error: "invalid_jpeg" };
 
   try {
@@ -98,7 +79,8 @@ export async function jpegFromAdminPhotoUpload(
     if (!isJpegMagicBuffer(covered)) return { ok: true, jpeg: fitted };
     if (covered.length > storedMaxBytes) return { ok: true, jpeg: fitted };
     return { ok: true, jpeg: covered };
-  } catch {
+  } catch (e) {
+    if (isSharpPixelLimitError(e)) return { ok: false, error: "image_too_many_pixels" };
     return { ok: false, error: "invalid_jpeg" };
   }
 }

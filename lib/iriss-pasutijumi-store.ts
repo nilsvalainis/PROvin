@@ -20,6 +20,7 @@ import {
 } from "@/lib/iriss-generated-documents";
 import { retainGoogleContactFields } from "@/lib/iriss-server-owned-fields";
 import { attachmentAfterBlobPut, parseDataUrlPayload } from "@/lib/iriss-offer-attachment-blob";
+import { mapImageMetadataStripError, stripImageMetadataToCleanJpeg } from "@/lib/image-meta-strip";
 import { irissOfferThumbBlobPath, renderIrissOfferThumbJpeg } from "@/lib/iriss-offer-image-thumb";
 import { normalizeIrissAdvanceDraft } from "@/lib/iriss-advance";
 import { parseIrissDealWorkflowStatus } from "@/lib/iriss-order-overview-view";
@@ -862,6 +863,20 @@ export type WriteIrissPasutijumsResult =
   | { ok: true; record: IrissPasutijumsRecord }
   | { ok: false; error: string; stale?: boolean; record?: IrissPasutijumsRecord };
 
+async function normalizeOfferImageForStorage(
+  bytes: Buffer,
+  mimeType: string,
+): Promise<{ bytes: Buffer; mimeType: string } | null> {
+  if (!mimeType.startsWith("image/")) return { bytes, mimeType };
+  try {
+    const cleaned = await stripImageMetadataToCleanJpeg(bytes);
+    return cleaned ? { bytes: cleaned, mimeType: "image/jpeg" } : null;
+  } catch (e) {
+    if (mapImageMetadataStripError(e) === "image_too_many_pixels") return null;
+    return null;
+  }
+}
+
 async function putOfferBytes(
   r: Extract<ResolvedStorage, { kind: "blob" | "fs" }>,
   pathname: string,
@@ -939,9 +954,17 @@ async function persistOneOfferImage(
   const fromDropbox = att.dropboxId && !att.dataUrl && !att.blobPath ? dropboxBytes?.get(att.dropboxId) : undefined;
   if (fromDropbox) {
     const pathname = fullOfferImagePath(r, orderId, offerId, att.id);
-    const stored = await putOfferBytes(r, pathname, fromDropbox, "image/jpeg");
+    const normalizedDropbox = await normalizeOfferImageForStorage(fromDropbox, "image/jpeg");
+    if (!normalizedDropbox) return att;
+    const stored = await putOfferBytes(r, pathname, normalizedDropbox.bytes, normalizedDropbox.mimeType);
     if (stored) {
-      next = { ...att, mimeType: "image/jpeg", size: fromDropbox.length, dataUrl: "", blobPath: stored.path };
+      next = {
+        ...att,
+        mimeType: normalizedDropbox.mimeType,
+        size: normalizedDropbox.bytes.length,
+        dataUrl: "",
+        blobPath: stored.path,
+      };
       delete next.thumbUrl;
       if (stored.url) next.blobUrl = stored.url;
     }
@@ -950,12 +973,14 @@ async function persistOneOfferImage(
     const remote = await fetchRemoteOfferImage(att.blobUrl);
     if (remote) {
       const pathname = fullOfferImagePath(r, orderId, offerId, att.id);
-      const stored = await putOfferBytes(r, pathname, remote.bytes, remote.mimeType);
+      const normalizedRemote = await normalizeOfferImageForStorage(remote.bytes, remote.mimeType);
+      if (!normalizedRemote) return att;
+      const stored = await putOfferBytes(r, pathname, normalizedRemote.bytes, normalizedRemote.mimeType);
       if (stored) {
         next = {
           ...att,
-          mimeType: remote.mimeType,
-          size: remote.bytes.length,
+          mimeType: normalizedRemote.mimeType,
+          size: normalizedRemote.bytes.length,
           dataUrl: "",
           blobPath: stored.path,
           blobUrl: stored.url || att.blobUrl,
@@ -967,9 +992,19 @@ async function persistOneOfferImage(
     const parsed = parseDataUrlPayload(att.dataUrl);
     if (!parsed) return att;
     const pathname = att.blobPath || fullOfferImagePath(r, orderId, offerId, att.id);
-    const stored = await putOfferBytes(r, pathname, parsed.bytes, parsed.mimeType || att.mimeType || "application/octet-stream");
+    const mimeForStore = parsed.mimeType || att.mimeType || "application/octet-stream";
+    const normalizedData =
+      mimeForStore.startsWith("image/") || parsed.mimeType?.startsWith("image/")
+        ? await normalizeOfferImageForStorage(parsed.bytes, mimeForStore)
+        : { bytes: parsed.bytes, mimeType: mimeForStore };
+    if (!normalizedData) return att;
+    const stored = await putOfferBytes(r, pathname, normalizedData.bytes, normalizedData.mimeType);
     if (!stored) return att;
-    next = attachmentAfterBlobPut(att, stored.path, stored.url);
+    next = {
+      ...attachmentAfterBlobPut(att, stored.path, stored.url),
+      mimeType: normalizedData.mimeType,
+      size: normalizedData.bytes.length,
+    };
   }
 
   if (!next.blobPath || next.thumbBlobPath || !next.mimeType.startsWith("image/")) return next;

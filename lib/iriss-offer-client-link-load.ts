@@ -9,6 +9,7 @@ import {
   renderIrissOfferThumbJpeg,
   type IrissOfferImageFormat,
 } from "@/lib/iriss-offer-image-thumb";
+import { ensureMetadataCleanJpegAtFullResolution, mapImageMetadataStripError } from "@/lib/image-meta-strip";
 import { shouldServeOriginalOfferDisplay } from "@/lib/iriss-offer-public-photo";
 import { irissOfferLinkNotCurrentFor } from "@/lib/iriss-public-availability";
 import {
@@ -113,14 +114,28 @@ export async function readIrissOfferPublicPhoto(
   if (!file || file.bytes.length === 0 || !isIrissOfferPublicImageMime(file.mimeType)) return null;
   const mimeType = file.mimeType.split(";")[0]?.trim() || "application/octet-stream";
 
-  if (variant.kind === "display") {
-    const sourceWidth = await readIrissOfferImageWidth(file.bytes);
-    if (shouldServeOriginalOfferDisplay(sourceWidth, variant.width)) {
-      return { mimeType, bytes: file.bytes };
-    }
-    const rendered = await renderIrissOfferDisplayImage(file.bytes, variant.width, variant.format);
-    if (rendered) return { mimeType: irissOfferImageMimeForFormat(variant.format), bytes: rendered };
-  }
+  const publicFullMime = (bytes: Buffer) => {
+    const k = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : mimeType;
+    return k === "image/jpeg" ? "image/jpeg" : mimeType;
+  };
 
-  return { mimeType, bytes: file.bytes };
+  try {
+    if (variant.kind === "display") {
+      const sourceWidth = await readIrissOfferImageWidth(file.bytes);
+      if (shouldServeOriginalOfferDisplay(sourceWidth, variant.width)) {
+        const cleaned = await ensureMetadataCleanJpegAtFullResolution(file.bytes);
+        if (!cleaned) return null;
+        return { mimeType: publicFullMime(cleaned), bytes: cleaned };
+      }
+      const rendered = await renderIrissOfferDisplayImage(file.bytes, variant.width, variant.format);
+      if (rendered) return { mimeType: irissOfferImageMimeForFormat(variant.format), bytes: rendered };
+    }
+
+    const cleaned = await ensureMetadataCleanJpegAtFullResolution(file.bytes);
+    if (!cleaned) return null;
+    return { mimeType: publicFullMime(cleaned), bytes: cleaned };
+  } catch (e) {
+    if (mapImageMetadataStripError(e) === "image_too_many_pixels") return null;
+    return null;
+  }
 }

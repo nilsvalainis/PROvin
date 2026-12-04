@@ -6,7 +6,7 @@
  * Zināmo metadatu / privātuma parādu skaits ar it.todo P1 vai P2 failā
  * `lib/image-meta-audit.test.ts`. Ja pievieno jaunu it.todo, atjauno šo skaitli.
  */
-export const IMAGE_META_KNOWN_DEBT_COUNT = 5;
+export const IMAGE_META_KNOWN_DEBT_COUNT = 1;
 
 /** Vai JPEG satur Exif APP1 segmentu (GPS, Orientation, ierīce u.c.). */
 export function jpegHasExifApp1Segment(jpeg: Buffer): boolean {

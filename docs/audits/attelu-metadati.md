@@ -1,8 +1,10 @@
 # Audits: attēlu un failu metadatu privātums un formātu apstrāde
 
-Datums: 2026-12-04. Apjoms: PROVIN admin foto, IRISS piedāvājumi/STOCK, izsoļu arhīvs, serviss dokumenti, B2B dīlera sūtījumi, publiskās `/p/` bildes. **1. solis:** dokumentācija + testi; produkta koda izmaiņas vēl nav.
+Datums: 2026-12-04 (atjaunināts). Apjoms: PROVIN admin foto, IRISS piedāvājumi/STOCK, izsoļu arhīvs, serviss dokumenti, B2B dīlera sūtījumi, publiskās `/p/` bildes.
 
-Tests: `lib/image-meta-audit.test.ts`, palīgi: `lib/image-meta-audit.ts` (`IMAGE_META_KNOWN_DEBT_COUNT = 5`).
+**2. solis (P2 labojumi):** `lib/image-meta-strip.ts` - Sharp `rotate()`, `keepIccProfile()`, bez EXIF; admin augšupielāde, IRISS Blob saglabāšana, e-pasta pielikumi, publiskais `v=full` lasīšanā.
+
+Tests: `lib/image-meta-audit.test.ts`, `IMAGE_META_KNOWN_DEBT_COUNT = 1` (tikai migrācija vecajiem Blob).
 
 ## Kopsavilkums
 

@@ -146,7 +146,7 @@ describe("IRISS offer client link store", () => {
       { kind: "full" },
       Date.parse("2026-10-15T12:30:00.000Z"),
     );
-    expect(photo?.mimeType).toBe("image/png");
+    expect(photo?.mimeType).toBe("image/jpeg");
     expect(photo?.bytes.length).toBeGreaterThan(8);
     expect(await loadPage.readIrissOfferPublicPhoto(created.record.token, "../etc/passwd")).toBeNull();
 
@@ -165,7 +165,7 @@ describe("IRISS offer client link store", () => {
       { kind: "display", width: 480, format: "webp" },
       Date.parse("2026-10-15T12:30:00.000Z"),
     );
-    expect(display?.mimeType).toBe("image/png");
+    expect(display?.mimeType).toBe("image/jpeg");
     expect(display?.bytes.length).toBeGreaterThan(8);
 
     const replaced = await store.createIrissOfferClientLink({
