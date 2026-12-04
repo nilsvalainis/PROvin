@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({
 
 import { AdminAtraParbaudePage } from "@/components/admin/AdminAtraParbaudePage";
 import { AdminDealerCheckPage } from "@/components/admin/AdminDealerCheckPage";
+import { DEALER_CHECK_DEFAULT_SELECTED, DEALER_CHECK_DEFAULT_TEMPLATE } from "@/lib/dealer-check";
 import { renderHtml } from "@/lib/test-render";
 import { AdminAtraFactCards, AdminAtraPotential } from "@/components/admin/AdminAtraParbaudeFacts";
 import { atraStoryScore, buildAtraFacts } from "@/lib/atra-parbaude-facts";
@@ -41,10 +42,25 @@ describe("Ātrā pārbaude (dators)", () => {
     expect(html).toContain("Copart / IAAI (JoJ)");
     expect(html).toContain("Dzintarzeme Auto");
     expect(html).toContain("Pēdējās pārbaudes");
-    expect(html).toContain("data-dealer-check-embedded");
     // e.csdd.lv saite paliek zemāk (liegumu kartīte augšā tikai ar meklēšanu).
     expect(html).toContain("Liegumi - pārbaudīt e.csdd.lv");
-    // Iegultajā dīlera daļā nav otras meklēšanas un šablona.
+  });
+
+  it("admin iegultajā dīlera daļā: embedded atribūts, bez atsevišķas meklēšanas un šablona", () => {
+    const html = renderHtml(
+      <AdminDealerCheckPage
+        initialVin={VIN}
+        embed={{
+          vin: VIN,
+          plate: "",
+          template: DEALER_CHECK_DEFAULT_TEMPLATE,
+          selected: [...DEALER_CHECK_DEFAULT_SELECTED],
+          csdd: null,
+          loadNonce: 0,
+        }}
+      />,
+    );
+    expect(html).toContain("data-dealer-check-embedded");
     expect(html).not.toContain("Valsts numurzīme (v/n)");
     expect(html).not.toContain("Šablons - kam paredzēts");
   });
