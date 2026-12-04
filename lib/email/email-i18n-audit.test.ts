@@ -157,7 +157,11 @@ describe("pārējie klientu e-pasti - ne-LV bez latviešu teksta", () => {
       expect(def, id).toBeTruthy();
       // Paraugi «Jāni» (LV vokatīvs) un LV «apraksts» ne-LV klientam reālajā plūsmā aizstāj ar valodas vērtībām.
       for (const lang of FOREIGN) {
-        const vars = { ...templateSampleVars(def!), vards: "Anna", apraksts: "In the archive: 1 auction." };
+        const vars: Record<string, string> = {
+          ...templateSampleVars(def!),
+          vards: "Anna",
+          apraksts: "In the archive: 1 auction.",
+        };
         if (id.startsWith("email.report_ready.")) {
           vars.pielikumi =
             lang === "en"
