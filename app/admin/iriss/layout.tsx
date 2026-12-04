@@ -7,6 +7,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { IrissStaffAppShell } from "@/components/admin/IrissStaffAppShell";
 import { autoparksV2StaffEnabled } from "@/lib/iriss-autoparks-v2-flag";
 import { IrissPwaRegister } from "@/components/admin/IrissPwaRegister";
+import { sanitizeAdminIntendedPath } from "@/lib/admin-login-next-path";
 import { getAdminOrStaffActor } from "@/lib/staff-auth";
 import {
   IRISS_PWA_MANIFEST_PATH,
@@ -53,10 +54,7 @@ export default async function AdminIrissLayout({ children }: { children: ReactNo
   if (!actor) {
     const h = await headers();
     const intended = h.get("x-admin-intended-path")?.trim() || "/admin/iriss";
-    const safe =
-      intended.startsWith("/admin") && !intended.startsWith("/admin/login")
-        ? intended
-        : "/admin/iriss";
+    const safe = sanitizeAdminIntendedPath(intended, "/admin/iriss");
     redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
   }
 

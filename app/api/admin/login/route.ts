@@ -17,6 +17,7 @@ import {
   STAFF_LOGIN_MAX_ATTEMPTS,
   STAFF_LOGIN_WINDOW_MS,
 } from "@/lib/staff-store";
+import { sanitizeAdminNextPath } from "@/lib/admin-login-next-path";
 import { verifyTotpCode } from "@/lib/staff-totp";
 
 export const runtime = "nodejs";
@@ -140,7 +141,7 @@ export async function POST(req: Request) {
       ok: true,
       role: staffAuth.user.role,
       sections: staffAuth.user.sections,
-      redirect: staffHomePath(staffAuth.user.sections),
+      redirect: sanitizeAdminNextPath(staffHomePath(staffAuth.user.sections)),
     });
   }
 

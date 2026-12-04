@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { sanitizeAdminNextPath } from "@/lib/admin-login-next-path";
 
 type Props = {
   /** Lokālai izstrādei: aizpilda laukus, ja nav .env */
@@ -43,14 +44,11 @@ export function LoginForm({ devPrefill = null, postLoginPath = "/admin", emailPr
         setChallenge(data.challenge);
         return;
       }
-      if (data.redirect?.startsWith("/admin") && !data.redirect.startsWith("/admin/login")) {
-        window.location.href = data.redirect;
+      if (data.redirect) {
+        window.location.href = sanitizeAdminNextPath(data.redirect);
         return;
       }
-      window.location.href =
-        postLoginPath.startsWith("/admin") && !postLoginPath.startsWith("/admin/login")
-          ? postLoginPath
-          : "/admin";
+      window.location.href = sanitizeAdminNextPath(postLoginPath);
     } catch {
       setError("Tīkla kļūda");
     } finally {
