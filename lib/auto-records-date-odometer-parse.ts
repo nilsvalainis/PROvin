@@ -1,20 +1,22 @@
 /**
- * AUTO RECORDS — elastīgi datuma / odometra tokeni no netīra PDF teksta.
+ * AUTO RECORDS: elastīgi datuma / odometra tokeni no netīra PDF teksta.
+ * Nobraukuma cipari nāk no kanoniskā `readOdometerKm`.
  */
-import { cleanDateInput } from "@/lib/clean-date-str";
+import { cleanDateInput, parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import {
   extractCountryFromLocation,
   formatAutoRecordsDateForOutput,
-  normalizeAutoRecordsOdometer,
   type AutoRecordsServiceRow,
 } from "@/lib/auto-records-paste-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { ODOMETER_NUMBER_SOURCE, readOdometerKm } from "@/lib/odometer-parse";
 
 const DATE_TOKEN =
   /(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}-\d{1,2}-\d{4})/;
 
-const ODOMETER_TOKEN =
-  /(\d{1,3}(?:[,.]\d{3})*|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/i;
+const SCAN_DATE = String.raw`\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4}`;
+
+const MILES_AFTER_RE = /^\s*(?:miles|mi|my|jūdžes|jūdže|jūdz)\b/i;
 
 export function parseFlexibleDateToken(raw: string): string {
   const t = cleanDateInput(raw);
@@ -29,26 +31,12 @@ export function parseFlexibleDateToken(raw: string): string {
   if (dash) {
     return formatAutoRecordsDateForOutput(`${dash[1]}.${dash[2]}.${dash[3]}`);
   }
-  return formatAutoRecordsDateForOutput(t);
+  const out = formatAutoRecordsDateForOutput(t);
+  return parseDotOrIsoDateToMs(out) > 0 ? out : "";
 }
 
 export function extractOdometerFromFragment(fragment: string): string {
-  const kmMatch = fragment.match(/([\d]{1,3}(?:[,.]\d{3})*|\d[\d\s]{0,7})\s*km\b/i);
-  if (kmMatch?.[1]) {
-    const km = normalizeAutoRecordsOdometer(kmMatch[1]);
-    if (km) return km;
-  }
-
-  const withoutIsoDate = fragment.replace(/^\d{4}-\d{2}-\d{2}\s*[-–—]?\s*/, "");
-  const m = withoutIsoDate.match(ODOMETER_TOKEN);
-  if (!m?.[1]) return "";
-  const km = normalizeAutoRecordsOdometer(m[1]);
-  if (!km || km.length < 1) return "";
-  /** Neatpazīt ISO gada prefiksu (2023) kā nobraukumu. */
-  if (/^\d{4}$/.test(km) && Number.parseInt(km, 10) >= 1980 && Number.parseInt(km, 10) <= 2100) {
-    return "";
-  }
-  return km;
+  return readOdometerKm(fragment);
 }
 
 export function findDateInString(s: string): string | null {
@@ -77,20 +65,30 @@ export function rowFromDateKmFragment(
 export function scanAutoRecordsDateOdometerPairs(text: string): AutoRecordsServiceRow[] {
   const out: AutoRecordsServiceRow[] = [];
   const seen = new Set<string>();
-  const re =
-    /(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4})[^\d]{0,160}?(\d{1,3}(?:[,.]\d{3})*|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/gi;
+  const re = new RegExp(
+    `(${SCAN_DATE})([^\\d]{0,160}?)(${ODOMETER_NUMBER_SOURCE})(?!\\d)`,
+    "gi",
+  );
 
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const dateRaw = m[1] ?? "";
-    const kmRaw = m[2] ?? "";
-    const ctx = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 40);
-    const row = rowFromDateKmFragment(dateRaw, `${kmRaw} km ${ctx}`);
-    if (!row?.date || !row.odometer) continue;
-    const key = `${row.date}|${row.odometer}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(row);
+    const after = text.slice(m.index + m[0].length);
+    if (MILES_AFTER_RE.test(after)) {
+      if (m.index === re.lastIndex) re.lastIndex += 1;
+      continue;
+    }
+    const tailStart = m.index + dateRaw.length;
+    const contextTail = text.slice(tailStart, tailStart + 220);
+    const row = rowFromDateKmFragment(dateRaw, contextTail);
+    if (row?.date && row.odometer) {
+      const key = `${row.date}|${row.odometer}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(row);
+      }
+    }
+    if (m.index === re.lastIndex) re.lastIndex += 1;
   }
   return out;
 }
