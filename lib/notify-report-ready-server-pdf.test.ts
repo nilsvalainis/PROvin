@@ -17,6 +17,7 @@ const m = vi.hoisted(() => ({
   partnerByEmail: vi.fn(async (_e: string) => null as { id: string } | null),
   delBlobUrls: vi.fn(async () => undefined),
   enqueueReview: vi.fn(async (_input: unknown) => true),
+  cronNotifyEntries: {} as Record<string, string>,
 }));
 
 const BASE_ORDER = { id: SID, vin: "WDC0000000TEST001", customerEmail: "klients@example.com", paymentStatus: "paid", isManual: true, notes: null as string | null, partnerId: null as string | null };
@@ -24,7 +25,18 @@ const PARTNER_ID = "ptr_0000000000000001";
 
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => true }));
 vi.mock("@/lib/admin-orders", () => ({ getCheckoutSessionDetail: m.order }));
-vi.mock("@/lib/admin-order-draft-store", () => ({ readOrderDraft: m.draft }));
+vi.mock("@/lib/admin-order-draft-store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/admin-order-draft-store")>();
+  return { ...actual, readOrderDraft: m.draft };
+});
+vi.mock("@/lib/cron-notify-dedupe-store", () => ({
+  isCronNotifyStoreDurable: () => false,
+  readCronNotifyEntries: async () => ({ ...m.cronNotifyEntries }),
+  writeCronNotifyEntries: async (_scope: string, entries: Record<string, string>) => {
+    m.cronNotifyEntries = { ...entries };
+    return true;
+  },
+}));
 vi.mock("@/lib/b2b-partner-store", () => ({ getB2bPartnerByEmail: m.partnerByEmail }));
 vi.mock("@/lib/email/notify-blob-attachments-fetch", () => ({
   deleteNotifyBlobUrls: m.delBlobUrls,
@@ -61,6 +73,7 @@ function req(body: object) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.cronNotifyEntries = {};
   m.readSends.mockResolvedValue([]);
   m.order.mockResolvedValue({ ...BASE_ORDER });
   m.draft.mockResolvedValue(null);
