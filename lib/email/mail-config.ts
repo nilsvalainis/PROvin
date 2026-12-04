@@ -1,11 +1,43 @@
 import "server-only";
 
-/** Publiskā bāzes URL (saites e-pastos, bez slīpsvītras). */
+/** Drošs fallback e-pastu un publiskām saitēm, ja env nav konfigurēts. */
+export const EMAIL_LINK_FALLBACK_ORIGIN = "https://provin.lv";
+
+/** Vai hosts nedrīkst nonākt klienta/admin e-pasta saitēs. */
+export function isDisallowedEmailLinkOrigin(origin: string): boolean {
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app")) return true;
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function normalizeOrigin(raw: string | undefined | null): string | null {
+  const u = raw?.trim().replace(/\/$/, "");
+  if (!u) return null;
+  return isDisallowedEmailLinkOrigin(u) ? null : u;
+}
+
+/**
+ * Publiskā bāzes URL servera iekšējiem izsaukumiem (cron, fetch uz savu API).
+ * Preview / localhost atbalstīts izstrādei.
+ */
 export function getSiteOrigin(): string {
-  const u = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  if (u) return u;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`;
+  const fromPublic = normalizeOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+  if (fromPublic) return fromPublic;
+  const vercel = process.env.VERCEL_URL?.trim().replace(/\/$/, "");
+  if (vercel) return `https://${vercel}`;
   return "http://localhost:3000";
+}
+
+/**
+ * E-pastu un klientam redzamu saišu bāzes URL: nekad localhost vai Vercel preview;
+ * ja `NEXT_PUBLIC_SITE_URL` nav vai ir aizliegts hosts, `https://provin.lv`.
+ */
+export function getEmailLinkOrigin(): string {
+  return normalizeOrigin(process.env.NEXT_PUBLIC_SITE_URL) ?? EMAIL_LINK_FALLBACK_ORIGIN;
 }
 
 /** From — Google SMTP parasti prasa sakrist ar autentificēto SMTP_USER (vai Workspace alias). */

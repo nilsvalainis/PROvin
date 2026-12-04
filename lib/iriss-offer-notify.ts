@@ -7,7 +7,7 @@ import "server-only";
 
 import { sendAdminPush } from "@/lib/admin-push";
 import { irissOfferCarConflictPushMessage, type IrissOfferCarReserveOutcome } from "@/lib/iriss-offer-car-conflict";
-import { getSiteOrigin } from "@/lib/email/mail-config";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { sendAdminIrissOfferDecisionEmail, sendAdminIrissOfferQuestionEmail } from "@/lib/email/send-transactional";
 import { irissOfferTotalLabel } from "@/lib/iriss-offer-client-link";
 import {
@@ -45,7 +45,7 @@ export async function notifyIrissOfferDecision(
   try {
     const to = getAdminOrderNotifyEmail();
     if (to) {
-      email = await sendAdminIrissOfferDecisionEmail(buildIrissOfferDecisionEmail(facts, decision, decidedAt, getSiteOrigin()), to);
+      email = await sendAdminIrissOfferDecisionEmail(buildIrissOfferDecisionEmail(facts, decision, decidedAt, getEmailLinkOrigin()), to);
     }
   } catch (e) {
     console.error("[iriss-offer-notify] email", e instanceof Error ? e.message : e);
@@ -68,7 +68,7 @@ export async function notifyIrissOfferQuestion(
   try {
     const to = getAdminOrderNotifyEmail();
     if (to) {
-      email = await sendAdminIrissOfferQuestionEmail(buildIrissOfferQuestionEmail(facts, question, getSiteOrigin()), to);
+      email = await sendAdminIrissOfferQuestionEmail(buildIrissOfferQuestionEmail(facts, question, getEmailLinkOrigin()), to);
     }
   } catch (e) {
     console.error("[iriss-offer-notify] question email", e instanceof Error ? e.message : e);

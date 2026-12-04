@@ -68,6 +68,23 @@ export function renderTemplateSubject(subject: string, vars: Record<string, stri
   return stripEmptySubjectParentheses(renderTemplateString(normalized, vars));
 }
 
+export function escapeTemplateVarForEmailHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Mainīgie pirms ievietošanas e-pasta HTML šablonā (neattiecas uz jau sanitizētu rich HTML ķermeni). */
+export function escapeTemplateVarsForEmailHtml(vars: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(vars)) {
+    out[key] = escapeTemplateVarForEmailHtml(value);
+  }
+  return out;
+}
+
 export type TemplateValidationResult =
   | { ok: true }
   | { ok: false; errors: string[] };

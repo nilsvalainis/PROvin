@@ -6,7 +6,12 @@ import type { SendMailOptions, Transporter } from "nodemailer";
 
 type Attachment = NonNullable<SendMailOptions["attachments"]>[number];
 import type { ClientReportLang } from "@/lib/client-report-i18n";
-import { getB2bMailFromAddress, getMailFromAddress, getMailReplyTo, getSiteOrigin } from "@/lib/email/mail-config";
+import {
+  getB2bMailFromAddress,
+  getEmailLinkOrigin,
+  getMailFromAddress,
+  getMailReplyTo,
+} from "@/lib/email/mail-config";
 import {
   adminAuditSlaWarningHtml,
   adminNewOrderHtml,
@@ -44,7 +49,7 @@ import {
 import { getCachedMessageTemplatesDoc, warmMessageTemplatesCache } from "@/lib/messages/message-runtime";
 import { resolveMessageSync } from "@/lib/messages/resolve-message";
 import { buildReportReadyEmailVars, reportReadyTemplateId, reportReadyVinVar } from "@/lib/messages/template-vars";
-import { formatEmailAmountEur, provinEmailSubject } from "@/lib/email/email-subject";
+import { formatEmailAmountEur, provinEmailSubject, sanitizeEmailSubject } from "@/lib/email/email-subject";
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
 import { withContractNotePlain } from "@/lib/email/client-email-contact";
 import { dealerRefundEmailCopy, paymentConfirmationCopy, resolveClientEmailLang } from "@/lib/email/client-lang-email-copy";
@@ -131,7 +136,7 @@ async function sendSmtpMail(opts: {
     from: opts.from?.trim() || getMailFromAddress(),
     to: opts.to,
     replyTo: opts.replyTo?.trim() || getMailReplyTo(),
-    subject: opts.subject,
+    subject: sanitizeEmailSubject(opts.subject),
     text: opts.text,
     html: opts.html,
     attachments: opts.attachments,
@@ -446,7 +451,7 @@ export async function sendPaymentConfirmationEmail(opts: {
     return;
   }
 
-  const origin = getSiteOrigin();
+  const origin = getEmailLinkOrigin();
   const invoiceUrl = await buildInvoiceDownloadUrl(origin, opts.sessionId);
   const currency = (opts.currency ?? "EUR").toUpperCase();
   const amountLine =
@@ -624,7 +629,7 @@ export async function sendReportReadyEmail(opts: {
     const contractNote = extras?.contractNote === true && !b2b && !opts.audit?.discreet;
     await sendSmtpMail({
       to: opts.to,
-      subject: custom.subject.trim(),
+      subject: sanitizeEmailSubject(custom.subject),
       text: contractNote ? withContractNotePlain(customText, opts.lang ?? "lv") : customText,
       html: dealerDataOperatorMessageEmailHtml({
         text: customText,
@@ -784,7 +789,7 @@ export async function sendListingPeekLeadEmail(opts: {
 }): Promise<void> {
   const subject = "PROVIN: jauns ātrā vērtējuma pieprasījums";
   // Tieša saite uz šo ātro vērtējumu; bez sesijas admin atver pieteikšanos un pēc tās atgriež šeit (?next=).
-  const adminUrl = `${getSiteOrigin()}/admin/atras-vertesanas/${encodeURIComponent(opts.id)}`;
+  const adminUrl = `${getEmailLinkOrigin()}/admin/atras-vertesanas/${encodeURIComponent(opts.id)}`;
   const text = [
     "Jauns bezmaksas ātrā vērtējuma pieprasījums.",
     "",
@@ -828,11 +833,8 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
   listingUrl?: string | null;
   photos?: { id: string; jpeg: Buffer }[];
 }): Promise<void> {
-  const origin = getSiteOrigin().replace(/\/$/, "");
-  const auditsUrl =
-    !origin || origin.includes("localhost") || origin.includes("127.0.0.1")
-      ? "https://provin.lv/?plan=audits#home-hero"
-      : `${origin}/?plan=audits#home-hero`;
+  const origin = getEmailLinkOrigin().replace(/\/$/, "");
+  const auditsUrl = `${origin}/?plan=audits#home-hero`;
   const comment = stripListingPeekCommentLeadingGreeting(opts.comment);
   const listingUrl = (opts.listingUrl ?? "").trim();
   const photos = (opts.photos ?? []).filter((p) => p.id.trim() && p.jpeg.length > 0);
@@ -896,24 +898,24 @@ export async function sendPartnerVerifyEmail(opts: {
   const loc = partnerMailLocale(opts.locale);
   const change = opts.purpose === "email_change";
   const subject = {
-    lv: change ? "PROVIN.LV: apstipriniet jauno e-pastu" : "PROVIN.LV: apstipriniet e-pastu",
-    en: change ? "PROVIN.LV: confirm your new email" : "PROVIN.LV: confirm your email",
-    de: change ? "PROVIN.LV: neue E-Mail bestätigen" : "PROVIN.LV: E-Mail bestätigen",
-    ru: change ? "PROVIN.LV: подтвердите новый адрес" : "PROVIN.LV: подтвердите адрес почты",
+    lv: change ? "PROVIN · Apstipriniet jauno e-pastu" : "PROVIN · Apstipriniet e-pastu",
+    en: change ? "PROVIN · Confirm your new email" : "PROVIN · Confirm your email",
+    de: change ? "PROVIN · Neue E-Mail bestätigen" : "PROVIN · E-Mail bestätigen",
+    ru: change ? "PROVIN · Подтвердите новый адрес" : "PROVIN · Подтвердите адрес почты",
   }[loc];
   const lead = {
     lv: change
-      ? "Apstipriniet šo adresi, lai pabeigtu PROVIN.LV partnera konta e-pasta maiņu."
-      : "Apstipriniet šo adresi, lai pabeigtu PROVIN.LV partnera konta atvēršanu.",
+      ? "Apstipriniet šo adresi, lai pabeigtu PROVIN partnera konta e-pasta maiņu."
+      : "Apstipriniet šo adresi, lai pabeigtu PROVIN partnera konta atvēršanu.",
     en: change
-      ? "Confirm this address to finish updating your PROVIN.LV partner account."
-      : "Confirm this address to finish opening your PROVIN.LV partner account.",
+      ? "Confirm this address to finish updating your PROVIN partner account."
+      : "Confirm this address to finish opening your PROVIN partner account.",
     de: change
-      ? "Bestätigen Sie diese Adresse, um die E-Mail Ihres PROVIN.LV-Partnerkontos zu ändern."
-      : "Bestätigen Sie diese Adresse, um Ihr PROVIN.LV-Partnerkonto einzurichten.",
+      ? "Bestätigen Sie diese Adresse, um die E-Mail Ihres PROVIN-Partnerkontos zu ändern."
+      : "Bestätigen Sie diese Adresse, um Ihr PROVIN-Partnerkonto einzurichten.",
     ru: change
-      ? "Подтвердите этот адрес, чтобы сменить адрес почты партнёрского аккаунта PROVIN.LV."
-      : "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.LV.",
+      ? "Подтвердите этот адрес, чтобы сменить адрес почты партнёрского аккаунта PROVIN."
+      : "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.",
   }[loc];
   const hint = {
     lv: "Saite ir derīga 24 stundas un izmantojama vienu reizi.",
@@ -970,16 +972,16 @@ export async function sendPartnerPasswordResetEmail(opts: {
 }): Promise<void> {
   const loc = partnerMailLocale(opts.locale);
   const subject = {
-    lv: "PROVIN.LV: atjaunojiet paroli",
-    en: "PROVIN.LV: reset your password",
-    de: "PROVIN.LV: Passwort zurücksetzen",
-    ru: "PROVIN.LV: сброс пароля",
+    lv: "PROVIN · Atjaunojiet paroli",
+    en: "PROVIN · Reset your password",
+    de: "PROVIN · Passwort zurücksetzen",
+    ru: "PROVIN · Сброс пароля",
   }[loc];
   const lead = {
-    lv: "Ar šo saiti varat iestatīt jaunu paroli savam PROVIN.LV partnera kontam.",
-    en: "Use this link to set a new password for your PROVIN.LV partner account.",
-    de: "Mit diesem Link legen Sie ein neues Passwort für Ihr PROVIN.LV-Partnerkonto fest.",
-    ru: "По этой ссылке можно задать новый пароль партнёрского аккаунта PROVIN.LV.",
+    lv: "Ar šo saiti varat iestatīt jaunu paroli savam PROVIN partnera kontam.",
+    en: "Use this link to set a new password for your PROVIN partner account.",
+    de: "Mit diesem Link legen Sie ein neues Passwort für Ihr PROVIN-Partnerkonto fest.",
+    ru: "По этой ссылке можно задать новый пароль партнёрского аккаунта PROVIN.",
   }[loc];
   const hint = {
     lv: "Saite ir derīga 24 stundas un izmantojama vienu reizi.",
@@ -1151,7 +1153,7 @@ export async function sendDealerDataOperatorEmail(opts: {
   /** Sūta cilvēks (atmaksas logs): bez «nosūtīts automātiski» kājenē. */
   humanSent?: boolean;
 }): Promise<void> {
-  const subject = opts.subject.trim().slice(0, 180);
+  const subject = sanitizeEmailSubject(opts.subject);
   const b2bClient = opts.b2bClient === true;
   // B2B paraksts tikai «PROVIN» (Nils 25.11) - arī rediģētā tekstā.
   const text = b2bClient ? applyB2bSignature(opts.text.trim()) : opts.text.trim();
@@ -1237,7 +1239,7 @@ export async function trySendReviewAskEmail(opts: {
   try {
     await sendSmtpMail({
       to: opts.to,
-      subject: opts.subject.trim().slice(0, 180),
+      subject: sanitizeEmailSubject(opts.subject),
       text: opts.text,
       html: reviewAskEmailHtml(opts),
     });
@@ -1266,7 +1268,7 @@ export async function trySendAuctionArchiveClientEmail(opts: {
   try {
     await sendSmtpMail({
       to: opts.to,
-      subject: opts.subject.trim().slice(0, 180),
+      subject: sanitizeEmailSubject(opts.subject),
       text: opts.text,
       html: opts.html,
       ...(opts.attachments?.length
@@ -1366,7 +1368,7 @@ export async function sendUnpaidOrderReminderEmail(opts: {
   /** Klienta valoda (HTML `lang`); noklusēti LV. */
   lang?: ClientReportLang;
 }): Promise<void> {
-  const subject = opts.subject.trim().slice(0, 180);
+  const subject = sanitizeEmailSubject(opts.subject);
   const text = opts.text.trim();
   if (!subject || !text) throw new Error("missing_subject_or_text");
   await sendSmtpMail({

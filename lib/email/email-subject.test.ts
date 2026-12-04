@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatEmailAmountEur, provinEmailSubject } from "@/lib/email/email-subject";
+import {
+  EMAIL_SUBJECT_MAX_LENGTH,
+  formatEmailAmountEur,
+  provinEmailSubject,
+  sanitizeEmailSubject,
+} from "@/lib/email/email-subject";
 import { buildReportReadyEmailVars } from "@/lib/messages/template-vars";
 import { unpaidReminderFallbackCopy } from "@/lib/admin-unpaid-reminder-copy";
 import { buildManualOrderPaidEmail } from "@/lib/manual-order-payment";
@@ -42,5 +47,17 @@ describe("e-pastu tēmas un summas", () => {
   it("manuālā pasūtījuma apmaksa saņemta - PROVIN tēma, bez .LV", () => {
     const e = buildManualOrderPaidEmail({ serviceName: "PROVIN AUDITS", amountCents: 9999 });
     expect(e.subject).toBe("PROVIN · Apmaksa saņemta · PROVIN AUDITS");
+  });
+});
+
+describe("sanitizeEmailSubject", () => {
+  it("noņem rindu pārtraukumus un kontrolrakstzīmes", () => {
+    expect(sanitizeEmailSubject("Atskaite\r\nBcc: evil@example.com")).toBe("Atskaite Bcc: evil@example.com");
+    expect(sanitizeEmailSubject("  PROVIN\u0007test  ")).toBe("PROVIN test");
+  });
+
+  it(`apgriež līdz ${EMAIL_SUBJECT_MAX_LENGTH} rakstzīmēm`, () => {
+    const long = "x".repeat(EMAIL_SUBJECT_MAX_LENGTH + 40);
+    expect(sanitizeEmailSubject(long).length).toBe(EMAIL_SUBJECT_MAX_LENGTH);
   });
 });

@@ -6,6 +6,18 @@ import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 
 export const EMAIL_SUBJECT_SEPARATOR = " · ";
 
+export const EMAIL_SUBJECT_MAX_LENGTH = 180;
+
+/** Noņem RFC header injekciju (\r, \n, kontrolrakstzīmes) un apgriež garumu. */
+export function sanitizeEmailSubject(raw: string): string {
+  const collapsed = raw
+    .replace(/[\r\n\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (collapsed.length <= EMAIL_SUBJECT_MAX_LENGTH) return collapsed;
+  return collapsed.slice(0, EMAIL_SUBJECT_MAX_LENGTH);
+}
+
 export function provinEmailSubject(event: string, opts?: { product?: string | null; vin?: string | null }): string {
   const parts = ["PROVIN", event.trim()];
   const product = (opts?.product ?? "").trim();

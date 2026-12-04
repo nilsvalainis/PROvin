@@ -16,6 +16,7 @@ import { persistClientReportFromNotify } from "@/lib/partner-client-report-stora
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { canNotifyClientOrder } from "@/lib/admin-notify-client-eligibility";
 import { isValidOrderEmail, isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { sanitizeEmailSubject } from "@/lib/email/email-subject";
 import { resolveReportReadyProductKind } from "@/lib/email/report-ready-copy";
 import { isB2bInternationalClientReport } from "@/lib/b2b-pdf-brand";
 import { del, get } from "@vercel/blob";
@@ -243,7 +244,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       markComplete = b.markComplete === true;
       saveDropbox = b.saveDropbox !== false;
       confirmRecipientOverride = b.confirmRecipientOverride === true;
-      const cs = typeof b.customSubject === "string" ? b.customSubject.trim().slice(0, 180) : "";
+      const cs = typeof b.customSubject === "string" ? sanitizeEmailSubject(b.customSubject) : "";
       const ct = typeof b.customText === "string" ? b.customText.trim().slice(0, 12_000) : "";
       if (cs && ct) customMail = { subject: cs, text: ct };
       if (b.dealerSend && typeof b.dealerSend === "object") dealerSendInput = b.dealerSend as Record<string, unknown>;

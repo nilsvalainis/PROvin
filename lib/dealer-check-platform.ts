@@ -20,6 +20,7 @@ import { autoparksDropboxEnabled, resolveAutoparksCarFolder } from "@/lib/iriss-
 import { joinDropboxPath } from "@/lib/iriss-autoparks-dropbox-path";
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { setCabinetDocumentDropboxPath, upsertCabinetDocument } from "@/lib/iriss-logistics-cabinet-store";
+import { sanitizeEmailSubject } from "@/lib/email/email-subject";
 import { isSmtpConfigured, sendPlainBrandlessEmail, sendReportReadyEmail } from "@/lib/email/send-transactional";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 import { isRecipientBlocked, parseRecipientBlocklist, REPORT_RECIPIENT_BLOCKLIST_ENV } from "@/lib/report-recipient-guard";
@@ -156,7 +157,7 @@ export function validateDealerCheckEmail(
   const to = input.to.trim();
   if (!to || !isValidOrderEmail(to)) return { ok: false, error: "invalid_email" };
   if (isRecipientBlocked(to, parseRecipientBlocklist(blocklistRaw))) return { ok: false, error: "recipient_blocked" };
-  const subject = input.subject.trim().slice(0, 180);
+  const subject = sanitizeEmailSubject(input.subject);
   const text = input.text.trim().slice(0, 12_000);
   if (!subject || !text) return { ok: false, error: "missing_text" };
   return { ok: true, to, subject, text };

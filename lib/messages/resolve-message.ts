@@ -6,7 +6,12 @@ import {
   templateRequiredVarKeys,
   templateSampleVars,
 } from "@/lib/messages/registry";
-import { renderTemplateString, renderTemplateSubject, validateTemplateDraft } from "@/lib/messages/render-template";
+import {
+  escapeTemplateVarsForEmailHtml,
+  renderTemplateString,
+  renderTemplateSubject,
+  validateTemplateDraft,
+} from "@/lib/messages/render-template";
 import { messageHtmlFromTemplate } from "@/lib/messages/email-html-from-template";
 import { canonicalTemplateId, templateOverrideBody } from "@/lib/messages/template-aliases";
 import { adminTiptapPlainPreview, isAdminTiptapRichStorage } from "@/lib/admin-tiptap/storage-format";
@@ -45,9 +50,11 @@ export function resolveMessageSync(
     ? adminTiptapPlainPreview(renderedBody)
     : renderedBody;
   const subject = tpl.subject ? renderTemplateSubject(tpl.subject, merged) : undefined;
+  const mergedForHtml = escapeTemplateVarsForEmailHtml(merged);
+  const renderedBodyForHtml = renderTemplateString(tpl.body, mergedForHtml);
   const html =
     def.channel === "email"
-      ? messageHtmlFromTemplate(def, renderedBody, subject, merged, opts?.htmlContext)
+      ? messageHtmlFromTemplate(def, renderedBodyForHtml, subject, mergedForHtml, opts?.htmlContext)
       : undefined;
   return { subject, text, html };
 }

@@ -35,20 +35,20 @@ const PARTNER_VERIFY_SUBJECT: Record<string, { signup: string; change: string }>
 
 const PARTNER_VERIFY_BODY: Record<string, { signup: string; change: string }> = {
   lv: {
-    signup: "Apstipriniet šo adresi, lai pabeigtu PROVIN.LV partnera konta atvēršanu.",
-    change: "Apstipriniet šo adresi, lai pabeigtu PROVIN.LV partnera konta e-pasta maiņu.",
+    signup: "Apstipriniet šo adresi, lai pabeigtu PROVIN partnera konta atvēršanu.",
+    change: "Apstipriniet šo adresi, lai pabeigtu PROVIN partnera konta e-pasta maiņu.",
   },
   en: {
-    signup: "Confirm this address to finish opening your PROVIN.LV partner account.",
-    change: "Confirm this address to finish updating your PROVIN.LV partner account.",
+    signup: "Confirm this address to finish opening your PROVIN partner account.",
+    change: "Confirm this address to finish updating your PROVIN partner account.",
   },
   de: {
-    signup: "Bestätigen Sie diese Adresse, um Ihr PROVIN.LV-Partnerkonto einzurichten.",
-    change: "Bestätigen Sie diese Adresse, um die E-Mail Ihres PROVIN.LV-Partnerkontos zu ändern.",
+    signup: "Bestätigen Sie diese Adresse, um Ihr PROVIN-Partnerkonto einzurichten.",
+    change: "Bestätigen Sie diese Adresse, um die E-Mail Ihres PROVIN-Partnerkontos zu ändern.",
   },
   ru: {
-    signup: "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.LV.",
-    change: "Подтвердите этот адрес, чтобы сменить адрес почты партнёрского аккаунта PROVIN.LV.",
+    signup: "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.",
+    change: "Подтвердите этот адрес, чтобы сменить адрес почты партнёрского аккаунта PROVIN.",
   },
 };
 
@@ -67,10 +67,10 @@ const PARTNER_RESET_SUBJECT: Record<string, string> = {
 };
 
 const PARTNER_RESET_LEAD: Record<string, string> = {
-  lv: "Ar šo saiti varat iestatīt jaunu paroli savam PROVIN.LV partnera kontam.",
-  en: "Use this link to set a new password for your PROVIN.LV partner account.",
-  de: "Mit diesem Link legen Sie ein neues Passwort für Ihr PROVIN.LV-Partnerkonto fest.",
-  ru: "По этой ссылке можно задать новый пароль партнёрского аккаунта PROVIN.LV.",
+  lv: "Ar šo saiti varat iestatīt jaunu paroli savam PROVIN partnera kontam.",
+  en: "Use this link to set a new password for your PROVIN partner account.",
+  de: "Mit diesem Link legen Sie ein neues Passwort für Ihr PROVIN-Partnerkonto fest.",
+  ru: "По этой ссылке можно задать новый пароль партнёрского аккаунта PROVIN.",
 };
 
 function partnerVerifyDefs(): MessageTemplateDef[] {

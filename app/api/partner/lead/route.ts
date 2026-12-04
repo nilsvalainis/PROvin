@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { b2bPartnerLeadFieldError, normalizeB2bPartnerLeadInput } from "@/lib/b2b-partner-lead";
 import { createB2bPartnerLead } from "@/lib/b2b-partner-lead-store";
 import { getClientIpFromRequest } from "@/lib/client-ip";
-import { getSiteOrigin } from "@/lib/email/mail-config";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { trySendAdminPartnerLeadEmail } from "@/lib/email/send-transactional";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { gatePartnerLoginTurnstile } from "@/lib/turnstile";
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     phone: input.phone,
     email: input.email,
     message: input.message,
-    adminUrl: `${getSiteOrigin()}/admin/partneri/pieteikumi`,
+    adminUrl: `${getEmailLinkOrigin()}/admin/partneri/pieteikumi`,
   });
 
   return NextResponse.json({ ok: true });

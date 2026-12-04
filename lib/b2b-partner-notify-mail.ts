@@ -1,11 +1,11 @@
 import "server-only";
 
-import { getSiteOrigin } from "@/lib/email/mail-config";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { trySendAdminNewPartnerNotificationEmail } from "@/lib/email/send-transactional";
 import type { B2bPartnerPublicProfile } from "@/lib/b2b-partner-account";
 
 export async function dispatchAdminNewPartnerEmail(partner: B2bPartnerPublicProfile): Promise<void> {
-  const origin = getSiteOrigin();
+  const origin = getEmailLinkOrigin();
   await trySendAdminNewPartnerNotificationEmail({
     partnerId: partner.id,
     companyName: partner.companyName,
