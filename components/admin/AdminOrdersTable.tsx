@@ -10,6 +10,7 @@ import { AdminCreateManualOrderButton } from "@/components/admin/AdminCreateManu
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { Check, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { formatMoneyEur } from "@/lib/format-money";
+import { parseEurInput } from "@/lib/iriss-autoparks-v2-format";
 import type { SerializedAdminOrderTableRow } from "@/lib/serialize-admin-order-table";
 import { isDealerHighlightAdminOrder, isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-customer-identity";
 import { adminOrderCardTone } from "@/lib/admin-order-card-tone";
@@ -297,13 +298,13 @@ function unixToDatetimeLocalValue(unixSec: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** "79,99" / "79.99" / "80" → centi; tukšs → null; nederīgs → undefined. */
+/** "79,99" / "1 234,50" / "17.900" → centi; tukšs → null; nederīgs → undefined. */
 function parseAmountInputToCents(raw: string): number | null | undefined {
-  const t = raw.trim().replace(/\s+/g, "").replace(/€$/u, "").replace(",", ".");
+  const t = raw.trim();
   if (!t) return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return undefined;
-  const cents = Math.round(Number.parseFloat(t) * 100);
-  return Number.isFinite(cents) ? cents : undefined;
+  const eur = parseEurInput(t);
+  if (eur === null) return undefined;
+  return Math.round(eur * 100);
 }
 
 /** Manuālā pasūtījuma “Laiks” - skats + labošana (datetime-local). */

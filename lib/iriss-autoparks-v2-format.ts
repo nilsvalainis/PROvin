@@ -54,7 +54,7 @@ export function parseNumberFieldInput(raw: string): number | null | "invalid" {
 
 /** Lietotāja ievade "1 234,50" / "1234.5" / "258,40 €" -> skaitlis. */
 export function parseEurInput(raw: string): number | null {
-  let t = raw.replace(/[\s\u00a0€]/g, "").replace(/eur$/i, "");
+  let t = raw.replace(/[\s\u00a0\u202f€]/g, "").replace(/eur$/i, "");
   // "17.900" / "1.234.567" - punkts kā tūkstošu atdalītājs (LV ieradums), ne decimāldaļa.
   if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
   t = t.replace(",", ".");

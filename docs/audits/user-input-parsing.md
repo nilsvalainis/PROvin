@@ -1,6 +1,7 @@
 # Lietotāja ievades parsēšana un normalizācija (PROVIN / IRISS)
 
-**1. solis:** inventārs un risku reģistrs. Produkta koda uzvedība šajā PR **nav mainīta**.
+**1. solis:** inventārs un risku reģistrs.  
+**2. solis (PR #1716):** droši labojumi bez PDF koda un bez produkta izskata.
 
 **Tvērums:** `components/`, `app/`, `lib/` (bez PDF ģenerēšanas labojumiem).
 
@@ -18,131 +19,122 @@
 
 **Prioritātes:** P1 = datu kļūda vai naudas/nobraukuma risks; P2 = nekonsistence vai admin/B2B; P3 = dokumentācija / nākotnes lauki.
 
+**Parādu skaits:** `USER_INPUT_KNOWN_DEBT_COUNT` = **15** (`lib/user-input-parsing-audit.test.ts`).
+
 ---
 
 ## Esošie labie palīgi (turpināt lietot)
 
 | Modulis | Lauki | Piezīmes |
 |---------|-------|----------|
-| `lib/order-field-validation.ts` | VIN, numurzīme, e-pasts, tālrunis, sludinājuma URL | Checkout UI + API kopīgs kanons; VIN noņem NBSP/FEFF |
-| `lib/clean-date-str.ts` | `DD.MM.YYYY`, `YYYY-MM-DD`, `00.` → `01.` | `parseDotOrIsoDateToMs` UTC; kanons nobraukuma datumiem |
-| `lib/unified-mileage.ts` | `parseMileageDateForSort`, `parseOdometerKm` | km: tikai cipari, 100–2 000 000 |
-| `lib/iriss-autoparks-v2-format.ts` | `parseEurInput`, `parseNumberFieldInput` | LV tūkstoši (`17.900`), `€`, km suffix |
-| `lib/currency-eur-convert.ts` | `parseAmountBounds`, `parseNumberToken` | Teksta summas, NBSP/narrow space |
-| `lib/iriss-phone-normalize.ts` | `inspectIrissPhone` | IRISS: `+371` LV 8 cipariem |
-| `lib/b2b-company-verify.ts` | `digitsOnlyReg`, `parseVatHint` | UR/VIES: `LV` + 11 cipari |
-| `lib/date-ymd-lv.ts` | `formatYmdLv` | `type="date"` → attēlojums `DD.MM.YYYY` |
-| `lib/iriss-pavadzimes-countdown.ts` | `parseLvTransitPlate` | Tranzīts `A123-4` (≠ reģ. numurzīme) |
+| `lib/order-field-validation.ts` | VIN, numurzīme, e-pasts, tālrunis | `USER_INPUT_INVISIBLE_SEP_RE`; `stripOrderPhoneFormatting` (tikai tīrīšana) |
+| `lib/clean-date-str.ts` | `DD.MM.YYYY`, `YYYY-MM-DD`, `00.` → `01.` | `isValidCalendarYmd`, `rigaCalendarDayToMs`, `parseDotOrIsoDateToMs` |
+| `lib/unified-mileage.ts` | `parseMileageDateForSort`, `parseOdometerKm` | km: 100–2 000 000; mēneša datumi Rīgā |
+| `lib/iriss-autoparks-v2-format.ts` | `parseEurInput`, `parseNumberFieldInput` | LV tūkstoši, `€`, NBSP/`\\u202f` |
+| `lib/currency-eur-convert.ts` | `parseAmountBounds` | Teksta summas ārpus EUR formām |
+| `lib/iriss-phone-normalize.ts` | `inspectIrissPhone` | IRISS `+371`; paste tīrīšana |
+| `lib/b2b-company-verify.ts` | `digitsOnlyReg`, `parseVatHint` | UR/VIES |
+| `lib/quick-eval-cards.ts` | `parseDateLoose` | Delegē uz `parseDotOrIsoDateToMs` |
 
 ---
 
-## Inventārs un atradumi
+## 2. solī salabots (2026-12-04)
+
+| ID | Kas |
+|----|-----|
+| DEBT-001 | `parseDotOrIsoDateToMs` noraida nederīgu kalendāru (`31.02.`, `29.02.` negarajā gadā) |
+| DEBT-002 | `parseDateLoose` delegē uz `clean-date-str` |
+| DEBT-005 | `IrissLogistikaNewPurchase` EUR → `parseEurInput` |
+| DEBT-006 | `AdminOrdersTable` EUR → centi caur `parseEurInput` |
+| DEBT-007 | `dealer-data-job` `centsFromEur` → `parseEurInput` |
+| DEBT-009 | `app/api/admin/izmaksas` → `parseEurInput` |
+| DEBT-010 | Logistika km → `parseOdometerKm` |
+| DEBT-020 | VIN/numurzīme: zero-width + NBSP (`USER_INPUT_INVISIBLE_SEP_RE`) |
+| K3 (daļēji) | Datumi bez laika: `rigaCalendarDayToMs` (Europe/Riga dienas sākums) |
+
+**Datumi:** vairs nav `Date.parse` fallback nezināmiem formātiem ISO/LV skaitļos.
+
+**Tālrunis:** checkout un IRISS loģika **nav apvienota**; pievienota tikai formatējuma/atstarpju tīrīšana.
+
+**E-pasts:** reģistra politika **nav mainīta** (joprojām `lēmums Claude/Nils`).
+
+---
+
+## Atlikušie atradumi
 
 ### Datums
 
 | ID | Vieta | K | P | Apraksts |
 |----|-------|---|---|----------|
-| DEBT-001 | `lib/clean-date-str.ts:42-50` | K2 | P1 | `31.02.2024` → `Date.UTC` nobīda uz nākamo mēnesi (piem. `02.03.2024`), nevis noraida |
-| DEBT-002 | `lib/quick-eval-cards.ts:46-53` | K2,K4 | P2 | `parseDateLoose` dublē datumu bez `cleanDateStr`, bez diapazona pārbaudes; `31.02` arī nobīda |
-| DEBT-003 | `components/admin/IrissOrderRoom.tsx:821` u.c. | K3 | P2 | Daudz `type="date"` (`YYYY-MM-DD`); ja kādā vietā `new Date(iso)` bez UTC, Rīgā var nobīdīt dienu |
-| DEBT-004 | `components/b2b/B2bPartnerArchive.tsx:186,197` | K3 | P3 | B2B arhīva filtri: native date, nav kopīga parse helper |
+| DEBT-003 | `type="date"` admin/B2B | K3 | P2 | Native `YYYY-MM-DD` saglabāšana/attēlojums bez kopīga helper |
+| DEBT-004 | `B2bPartnerArchive.tsx` | K3 | P3 | Arhīva filtri |
 
 ### Summa / cena (EUR)
 
 | ID | Vieta | K | P | Apraksts |
 |----|-------|---|---|----------|
-| DEBT-005 | `components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:166` | K1 | P1 | `parseFloat(price.replace(",", "."))` - `12.500` LV = 12.5 EUR, ne 12 500; `12,5` ok |
-| DEBT-006 | `components/admin/AdminOrdersTable.tsx:302-305` | K1 | P2 | Manuāla EUR→centi: tikai viena komata aizstāde, bez tūkstošu |
-| DEBT-007 | `lib/dealer-data-job.ts:348-350` | K1 | P2 | `centsFromEur`: `replace(",", ".")` + strip; vāja LV tūkstošu formā |
-| DEBT-008 | `lib/pkd-commission-invoice-pdf.ts:171` | K1 | P3 | Tiešs `parseFloat` bez LV normalizācijas |
-| DEBT-009 | `app/api/admin/izmaksas/route.ts:28` | K1 | P2 | Tā pati komata aizstāde kā admin tabulā |
-
-**Pozitīvs paraugs:** `lib/iriss-autoparks-v2-format.ts:55-63` (`parseEurInput`), `lib/currency-eur-convert.ts:142-157`.
+| DEBT-008 | `pkd-commission-invoice-pdf.ts` | K1 | P3 | PDF kods - nav skarts šajā PR |
 
 ### Nobraukums (km)
 
 | ID | Vieta | K | P | Apraksts |
 |----|-------|---|---|----------|
-| DEBT-010 | `components/admin/iriss-logistika/IrissLogistikaNewPurchase.tsx:167` | K4 | P2 | `parseInt(km.replace(/\s/g,""))` bez `parseOdometerKm` robežām |
-| DEBT-011 | `lib/dealer-check-store.ts:190-202` | K7 | P3 | `parseMileage` glabā tekstu, neskanē diapazonu |
-| DEBT-012 | `components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx:767` | K4,K5 | P3 | `inputMode=numeric` mileageKm bez lokāla parse (atkarīgs no API) |
-
-**Pozitīvs paraugs:** `lib/unified-mileage.ts:301-306` (`parseOdometerKm`).
+| DEBT-011 | `dealer-check-store.ts` | K7 | P3 | Teksts bez robežām |
+| DEBT-012 | `PiedavajumsDetail.tsx` | K4 | P3 | `inputMode=numeric` |
 
 ### Tālrunis
 
 | ID | Vieta | K | P | Apraksts |
 |----|-------|---|---|----------|
-| DEBT-013 | `lib/order-field-validation.ts:164-167` vs `lib/iriss-phone-normalize.ts:15-54` | K4 | P1 | Pasūtījums: tikai ciparu garums 8–15; IRISS: `+371` prefikss. Tas pats numurs var iziet checkout, bet brīdināt IRISS |
-| DEBT-014 | `lib/admin-whatsapp-phone.ts:6-23` | K4 | P2 | Trešā līdzīga LV loģika (WhatsApp) |
-| DEBT-015 | `lib/meta-capi.ts:125-136` | K4 | P3 | Servera E.164 hash; atšķiras no checkout glabāšanas |
+| DEBT-013 | order vs IRISS | K4 | P1 | Politika atšķirīga (apzināti) - `lēmums Claude/Nils` |
+| DEBT-014 | `admin-whatsapp-phone.ts` | K4 | P2 | Dublēts kods |
+| DEBT-015 | `meta-capi.ts` | K4 | P3 | Servera hash |
 
-### Reģ. nr. / PVN
+### Reģ. nr. / PVN / IBAN
 
-| ID | Vieta | K | P | Apraksts |
-|----|-------|---|---|----------|
-| DEBT-016 | `components/business-link/BusinessLinkForm.tsx:185`, `lib/business-link.ts:258` | K4,K5 | P2 | `companyReg.trim()`; nav `digitsOnlyReg` / LV formāta |
-| DEBT-017 | `lib/invoice-buyer.ts:22-36` | K4 | P2 | Rēķina pircējs: clip + trim, bez validācijas |
-| DEBT-018 | `components/b2b/B2bPartnerQuoteDialog.tsx:118` | K4 | P2 | `vatNumber` brīva forma; verify tikai `b2b-company-verify` plūsmā |
+| ID | Vieta | P |
+|----|-------|---|
+| DEBT-016 | Business link | P2 |
+| DEBT-017 | `invoice-buyer.ts` | P2 |
+| DEBT-018 | B2B quote PVN | P2 |
+| DEBT-019 | IBAN ievade | P3 |
 
-**Pozitīvs paraugs:** `lib/b2b-company-verify.ts:259-274`, `lib/b2b-partner-lead.ts:51-53`.
+### VIN / e-pasts
 
-### IBAN
-
-| ID | Vieta | K | P | Apraksts |
-|----|-------|---|---|----------|
-| DEBT-019 | (nav lietotāja lauka) `lib/iriss-contract-party.ts:27` | K5 | P3 | Statisks IBAN tekstā; MOD-97 / ievades validācija repozitorijā nav |
-
-### Numurzīme / VIN
-
-| ID | Vieta | K | P | Apraksts |
-|----|-------|---|---|----------|
-| DEBT-020 | `lib/order-field-validation.ts:16-30` | K6 | - | **Labs:** NBSP, FEFF, atstarpes; I/O/Q validācija |
-| DEBT-021 | `app/api/checkout/route.ts:103,117` vs daži admin lauki | K4 | P2 | Daļa admin VIN tikai `normalizeVin`, ne `sanitizeVinInput` |
-
-### E-pasts
-
-| ID | Vieta | K | P | Apraksts |
-|----|-------|---|---|----------|
-| DEBT-022 | `lib/order-field-validation.ts:152-161` vs `lib/admin-customer-identity.ts:16-17` | K4 | P1 | Checkout: tikai `trim`; admin/B2B salīdzināšanai `toLowerCase()` - iespējami dublikāti/atslēgu šķēlumi |
-| DEBT-023 | `lib/order-field-validation.ts:152` | K6 | P2 | Atstarpe `@` apkārtnē noraida; NBSP lokālajā daļā noraida; nav `toLowerCase` |
-
-**Pozitīvs paraugs:** `components/OrderForm.tsx` + `app/api/checkout/route.ts` lieto kopīgu `getOrderContactFieldErrors`.
+| ID | Vieta | P |
+|----|-------|---|
+| DEBT-021 | Admin VIN `sanitizeVinInput` | P2 |
+| DEBT-022 | E-pasta lowercase | P1 - `lēmums Claude/Nils` |
+| DEBT-023 | E-pasta NBSP | P2 |
 
 ---
 
-## Kopsavilkuma tabula (īsā)
+## Kopsavilkuma tabula (atjaunināta)
 
-| Lauks | Galvenais kanons | Bīstamākās vietas | P |
-|-------|------------------|-------------------|---|
-| Datums DD.MM | `clean-date-str` | `parseDateLoose`, nederīgu dienu nobīde | P1 |
-| EUR | `parseEurInput` / `currency-eur-convert` | Logistika jauns pirkums, admin izmaksas | P1–P2 |
-| km | `parseOdometerKm` | Logistika `parseInt`, AP2 dažādi lauki | P2 |
-| Tālrunis | order + IRISS atsevišķi | 4 moduļi, atšķirīgs `+371` | P1 |
-| Reģ./PVN | `b2b-company-verify` | Business link, rēķins | P2 |
-| IBAN | - | Nav ievades | P3 |
-| Numurzīme/VIN | `order-field-validation` | Admin paste bez sanitize | P2 |
-| E-pasts | `order-field-validation` | Reģistrs vs lowercase citur | P1 |
+| Lauks | Kanons | Atlikušais risks |
+|-------|--------|------------------|
+| Datums DD.MM | `clean-date-str` + Rīga | `type="date"` UI |
+| EUR lietotāja ievade | `parseEurInput` | PDF izmaksu rindas |
+| km | `parseOdometerKm` | Daži admin lauki |
+| Tālrunis | atsevišķi moduļi | Politikas lēmums |
+| E-pasts | `trim` checkout | Lowercase |
+| VIN/plate | `order-field-validation` | Admin sanitize |
 
 ---
 
-## Ieteikumi (2. solim, bez šī PR kodā)
+## Ieteikumi (3. solis)
 
-1. **Vienots `lib/user-input-normalize.ts` (vai paplašināt `order-field-validation`)** ar eksportiem: `parseLvDecimal`, `parseLvDateStrict`, `normalizeOrderEmail`, `normalizeOrderPhone` - un migrācijas saraksts pa failiem no tabulas.
-2. **Datumi:** pēc `Date.UTC` pārbaudīt, vai `(d,m,y)` atgriež to pašu dienu; nederīgam atgriezt `0` / kļūdu, ne rollover. `parseDateLoose` aizvietot ar kanonu vai delegēt uz `parseDotOrIsoDateToMs`.
-3. **EUR admin:** visur, kur ir `parseFloat(x.replace(",", "."))`, aizvietot ar `parseEurInput` vai `parseNumberToken`.
-4. **E-pasts:** viena politika: vai nu glabāt `trim().toLowerCase()` visur checkout + Stripe, vai dokumentēt, ka reģistrs ir case-sensitive.
-5. **Tālrunis:** vienots `normalizePhoneForOrder` (minimālais) + opcionāls `normalizePhoneForIriss` dokumentācijā; WhatsApp/Meta importē to pašu kodu.
-6. **Reģ./PVN:** Business link un invoice buyer - vismaz `digitsOnlyReg` + garuma pārbaude pirms saglabāšanas.
-7. **IBAN:** ja parādās B2B/partnera formā, MOD-97 + LV prefikss; līdz tam - nav jaunu lauku bez spec.
-8. **Testi:** paplašināt `lib/user-input-parsing-audit.test.ts` - katram DEBT-* aktīvs regresijas tests pēc labojuma; `USER_INPUT_KNOWN_DEBT_COUNT` (sākotnēji 22) samazināt.
+1. `type="date"` → kopīgs `parseYmdInput` / `formatYmdLv` ar Rīgu.
+2. Atlikušie `parseFloat` admin skrāpēšanā (ne lietotāja forma) - `parseNumberToken`.
+3. Reģ./PVN/IBAN pēc B2B lēmuma.
+4. `USER_INPUT_KNOWN_DEBT_COUNT` samazināt līdz ar katru DEBT labojumu.
 
 ---
 
 ## Produkta lēmumi (Claude / Nils)
 
-Skatīt `lib/user-input-parsing-audit.test.ts` sadaļu `describe("lēmumi")` - `it.todo` bez implementācijas šajā PR.
+`lib/user-input-parsing-audit.test.ts` → `describe("lēmumi")`.
 
 ---
 
-*Audits: 2026-12-04. Saistīts ar MK 255 lauku validāciju checkout (`lib/order-field-validation.ts`).*
+*Audits: 2026-12-04. Saistīts ar MK 255 (`lib/order-field-validation.ts`).*

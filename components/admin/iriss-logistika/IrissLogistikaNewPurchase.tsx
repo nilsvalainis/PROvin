@@ -6,6 +6,8 @@ import { LOGISTICS_AUCTIONS } from "@/lib/iriss-logistics-types";
 import { formatLogisticsEur, formatLogisticsKm } from "@/lib/iriss-logistics-types";
 import { useSearchParams } from "next/navigation";
 import { irissLogistikaPurchasePrefill } from "@/lib/iriss-listing-card-actions";
+import { parseEurInput } from "@/lib/iriss-autoparks-v2-format";
+import { parseOdometerKm } from "@/lib/unified-mileage";
 
 type Parsed = {
   ok?: boolean;
@@ -163,8 +165,8 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
           model,
           vin,
           title: [make, model].filter(Boolean).join(" "),
-          priceEur: price ? Number.parseFloat(price.replace(",", ".")) : null,
-          mileageKm: km ? Number.parseInt(km.replace(/\s/g, ""), 10) : null,
+          priceEur: price ? parseEurInput(price) : null,
+          mileageKm: km ? parseOdometerKm(km) : null,
           pickupAddress: address,
           pickupLat: lat,
           pickupLng: lng,

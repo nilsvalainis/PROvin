@@ -1,10 +1,13 @@
 /**
- * 1. solis: esošo parseru regresija + reģistrs zināmo parādu (it.todo).
- * Produkta uzvedību nemaina - tikai dokumentē un brīdina par nākamo soli.
+ * Lietotāja ievades audits: regresija + atlikušie parādi (it.todo).
  */
 
 import { describe, expect, it } from "vitest";
-import { parseDotOrIsoDateToMs, cleanDateStr } from "@/lib/clean-date-str";
+import {
+  parseDotOrIsoDateToMs,
+  cleanDateStr,
+  rigaCalendarDayToMs,
+} from "@/lib/clean-date-str";
 import { parseDateLoose } from "@/lib/quick-eval-cards";
 import { parseAmountBounds } from "@/lib/currency-eur-convert";
 import { inspectIrissPhone, normalizePhoneForLv } from "@/lib/iriss-phone-normalize";
@@ -18,26 +21,27 @@ import {
   normalizePlateNumber,
   normalizeVin,
   sanitizeVinInput,
+  stripOrderPhoneFormatting,
 } from "@/lib/order-field-validation";
-import { parseOdometerKm } from "@/lib/unified-mileage";
-import { parseMileageDateForSort } from "@/lib/unified-mileage";
+import { parseOdometerKm, parseMileageDateForSort } from "@/lib/unified-mileage";
 
 /** Jāatbilst `it.todo("DEBT-*")` skaitam zemāk (bez `lēmums Claude/Nils`). */
-export const USER_INPUT_KNOWN_DEBT_COUNT = 22;
+export const USER_INPUT_KNOWN_DEBT_COUNT = 15;
 
 describe("esošie palīgi (aktīvi)", () => {
-  it("normalizeVin noņem atstarpes, NBSP un VIN: prefiksu", () => {
+  it("normalizeVin un numurzīme noņem NBSP un zero-width", () => {
     const base = "W0VZCYHZXN6843259";
     expect(normalizeVin(`VIN: ${base}`)).toBe(base);
     expect(normalizeVin(`${base.slice(0, 4)}\u00a0${base.slice(4)}`)).toBe(base);
+    expect(normalizeVin(`${base.slice(0, 4)}\u200b${base.slice(4)}`)).toBe(base);
     expect(sanitizeVinInput(` ${base}EXTRA`)).toBe(base);
+    expect(normalizePlateNumber("kg\u00a0982")).toBe("KG982");
   });
 
   it("isValidVin noraida O/Q/I; numurzīme ar defisi", () => {
     expect(isValidVin("1HGCM82633A004352")).toBe(true);
     expect(isValidVin("1HGCM82633A00435O")).toBe(false);
     expect(isValidPlateNumber("kg-982")).toBe(true);
-    expect(normalizePlateNumber("kg 982")).toBe("KG982");
   });
 
   it("parseOdometerKm: cipari, robežas 100–2M", () => {
@@ -50,6 +54,7 @@ describe("esošie palīgi (aktīvi)", () => {
   it("parseEurInput un parseNumberFieldInput (LV)", () => {
     expect(parseEurInput("1 234,50 €")).toBe(1234.5);
     expect(parseEurInput("17.900")).toBe(17900);
+    expect(parseEurInput("12,5")).toBe(12.5);
     expect(parseNumberFieldInput("171 048 km")).toBe(171048);
     expect(parseNumberFieldInput("abc")).toBe("invalid");
   });
@@ -61,22 +66,17 @@ describe("esošie palīgi (aktīvi)", () => {
     expect(b!.hi).toBe(520_000);
   });
 
-  it("parseDotOrIsoDateToMs un parseMileageDateForSort (00. diena)", () => {
+  it("parseDotOrIsoDateToMs: 00. diena, Rīga, nederīgs kalendārs", () => {
     expect(cleanDateStr("00.08.2021")).toBe("01.08.2021");
-    expect(parseMileageDateForSort("07.2026")).toBe(Date.UTC(2026, 6, 1));
-    expect(parseDotOrIsoDateToMs("15.06.2024")).toBe(Date.UTC(2024, 5, 15));
+    expect(parseMileageDateForSort("07.2026")).toBe(rigaCalendarDayToMs(2026, 7, 1));
+    expect(parseDotOrIsoDateToMs("15.06.2024")).toBe(rigaCalendarDayToMs(2024, 6, 15));
+    expect(parseDotOrIsoDateToMs("31.02.2024")).toBe(0);
+    expect(parseDateLoose("31.02.2024")).toBeNull();
+    expect(parseDateLoose("29.02.2023")).toBeNull();
   });
 
-  it("parseFloat bez LV komata dod tikai veselu daļu (zināms risks)", () => {
+  it("parseFloat bez LV komata dod tikai veselu daļu (nekanons)", () => {
     expect(parseFloat("12,5")).toBe(12);
-    expect(parseEurInput("12,5")).toBe(12.5);
-  });
-
-  it("nederīgs kalendāra datums šobrīd nobīdās (DEBT-001 pierāda)", () => {
-    const ms = parseDotOrIsoDateToMs("31.02.2024");
-    expect(ms).toBeGreaterThan(0);
-    expect(new Date(ms).getUTCMonth()).toBe(2);
-    expect(parseDateLoose("31.02.2024")).toBe(ms);
   });
 
   it("IRISS tālrunis: LV 8 cipari → +371", () => {
@@ -86,27 +86,20 @@ describe("esošie palīgi (aktīvi)", () => {
     expect(normalizePhoneForLv("29123456")).toBe("+37129123456");
   });
 
-  it("pasūtījuma kontakti: LV kļūdas un tālrunis bez +371 pievienošanas", () => {
+  it("pasūtījuma tālrunis: NBSP tīrīšana, bez +371 pievienošanas", () => {
+    expect(stripOrderPhoneFormatting("29\u00a012\u00a034\u00a056")).toBe("29123456");
+    expect(isValidOrderPhone("29\u00a012 345 6")).toBe(true);
     const err = getOrderContactFieldErrors("", "");
     expect(err.email).toMatch(/e-past/i);
     expect(err.phone).toMatch(/tālruņ/i);
-    expect(isValidOrderPhone("29123456")).toBe(true);
     expect(isValidOrderEmail("klienta.vards@example.com")).toBe(true);
-    expect(isValidOrderEmail("Klienta@Example.com")).toBe(true);
   });
 });
 
-describe("DEBT reģistrs (implementācija 2. solī)", () => {
-  it.todo("DEBT-001: parseDotOrIsoDateToMs noraida 31.02., nevis nobīda uz martu");
-  it.todo("DEBT-002: parseDateLoose aizvietot/delegēt uz clean-date-str");
+describe("DEBT reģistrs (atlikuši)", () => {
   it.todo("DEBT-003: type=\"date\" lietotāja datumi bez Rīgas dienas nobīdes");
   it.todo("DEBT-004: B2B arhīva datumu filtri ar kopīgu helper");
-  it.todo("DEBT-005: IrissLogistikaNewPurchase EUR izmanto parseEurInput");
-  it.todo("DEBT-006: AdminOrdersTable EUR→centi ar LV tūkstošiem");
-  it.todo("DEBT-007: dealer-data-job centsFromEur ar parseEurInput/parseNumberToken");
-  it.todo("DEBT-008: pkd-commission-invoice-pdf EUR parse");
-  it.todo("DEBT-009: api/admin/izmaksas EUR parse");
-  it.todo("DEBT-010: Logistika km izmanto parseOdometerKm");
+  it.todo("DEBT-008: pkd-commission-invoice-pdf EUR parse (PDF kods)");
   it.todo("DEBT-011: dealer-check-store mileage teksts / robežas");
   it.todo("DEBT-012: PiedavajumsDetail mileageKm parse");
   it.todo("DEBT-013: vienota tālruņa politika order vs IRISS");

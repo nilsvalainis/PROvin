@@ -9,6 +9,7 @@ import {
 } from "@/lib/admin-costs";
 import { loadCostDashboard } from "@/lib/admin-costs-load";
 import { upsertCostLimit, upsertCostSnapshot } from "@/lib/admin-costs-store";
+import { parseEurInput } from "@/lib/iriss-autoparks-v2-format";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,8 +26,10 @@ export async function GET(req: Request) {
 
 function numOrNull(v: unknown): number | null {
   if (v == null || v === "") return null;
-  const n = typeof v === "number" ? v : Number.parseFloat(String(v).replace(",", "."));
-  if (!Number.isFinite(n) || n < 0) return null;
+  if (typeof v === "number") {
+    return Number.isFinite(v) && v >= 0 ? v : null;
+  }
+  const n = parseEurInput(String(v).trim());
   return n;
 }
 

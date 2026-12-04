@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanDateStr,
+  isValidCalendarYmd,
   normalizeUnknownDayDatesInText,
   parseDotOrIsoDateToMs,
   parseMileageSortTime,
+  rigaCalendarDayToMs,
 } from "@/lib/clean-date-str";
 import {
   autoRecordsDateSortKey,
@@ -82,6 +84,28 @@ describe("parseDotOrIsoDateToMs", () => {
     expect(ms).toBeGreaterThan(0);
     expect(Number.isFinite(ms)).toBe(true);
   });
+
+  it("noraida nederīgu kalendāru (31.02., 29.02. negarajā gadā)", () => {
+    expect(parseDotOrIsoDateToMs("31.02.2024")).toBe(0);
+    expect(parseDotOrIsoDateToMs("29.02.2023")).toBe(0);
+    expect(isValidCalendarYmd(2024, 2, 29)).toBe(true);
+    expect(isValidCalendarYmd(2023, 2, 29)).toBe(false);
+  });
+
+  it("izmanto Europe/Riga kalendāro dienu (ne UTC pusnakti)", () => {
+    const ms = parseDotOrIsoDateToMs("2024-06-15");
+    expect(ms).toBe(rigaCalendarDayToMs(2024, 6, 15));
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Riga",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date(ms));
+    const get = (t: string) => parts.find((p) => p.type === t)?.value;
+    expect(get("year")).toBe("2024");
+    expect(get("month")).toBe("06");
+    expect(get("day")).toBe("15");
+  });
 });
 
 describe("date sort helpers", () => {
@@ -96,7 +120,7 @@ describe("date sort helpers", () => {
     expect(parseMileageSortTime("00.08.2021")).toBe(parseMileageDateForSort("00.08.2021"));
   });
 
-  it("parseMileageDateForSort sorts MM.YYYY as the first of that month", () => {
-    expect(parseMileageDateForSort("07.2026")).toBe(Date.UTC(2026, 6, 1));
+  it("parseMileageDateForSort sorts MM.YYYY as the first of that month (Rīga)", () => {
+    expect(parseMileageDateForSort("07.2026")).toBe(rigaCalendarDayToMs(2026, 7, 1));
   });
 });
