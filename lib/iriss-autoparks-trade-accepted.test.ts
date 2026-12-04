@@ -43,6 +43,7 @@ describe("listTradeAcceptedCars (vienīgais tirdzniecībā pieņemto auto avots)
     car("removed", {}, { tradeActNo: "A-3", status: "Noņemts no tirdzniecības" }),
     car("regsold", {}, { tradeActNo: "A-4", status: "PĀRDOTS" }),
     car("excl", {}, { tradeActNo: "A-5", status: "Izslēgts" }),
+    car("cert", {}, { tradeActNo: "A-8", status: "Īpašuma apliecība izsniegta" }),
   ];
 
   it("atstāj tikai auto ar akta nr. vai datumu, nearhivētus un reģistrā nenoņemtus, krātuves secībā", () => {

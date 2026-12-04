@@ -171,9 +171,11 @@ export function normalizeRegistryVin(v: unknown): string {
   return typeof v === "string" ? v.replace(/[\s-]/g, "").toUpperCase().slice(0, 32) : "";
 }
 
-/** Vai reģistra statuss nozīmē, ka auto PAŠLAIK ir pieņemts tirdzniecībā (sk. `TRADE_REMOVED_STATUS`). Tukšs = jā. */
+/** Vai reģistra statuss nozīmē, ka auto PAŠLAIK ir pieņemts tirdzniecībā (sk. `registryStatusRemoved`). Tukšs = jā. */
 export function registryStatusInTrade(status: string | undefined | null): boolean {
-  return !TRADE_REMOVED_STATUS.test(status ?? "");
+  const raw = status ?? "";
+  if (!raw.trim()) return true;
+  return !registryStatusRemoved(raw);
 }
 
 /** Firmas, kuru auto ir reģistrā (tās pašas kā Autoparka `owner`). */
@@ -333,6 +335,28 @@ export function registryFieldSource(reg: AutoparksRegistry | undefined, key: Reg
  * Tukšs statuss (vecs imports) vai "Tirdzniecībā" = pieņemts.
  */
 const TRADE_REMOVED_STATUS = /no[nņ]em|izsl[eē]g|p[aā]rdot|anul|dz[eē]st|iz[nņ]em|atsauk|sold|removed/i;
+
+/** Pēc diakritikas noņemšanas - salīdzināšanai ar `TRADE_REMOVED_STATUS_NORM` un CSDD izsniegšanas frāzi. */
+function normalizeRegistryTradeStatus(status: string): string {
+  return status
+    .trim()
+    .toLocaleLowerCase("lv")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\s+/g, " ");
+}
+
+const TRADE_REMOVED_STATUS_NORM = /nonem|izsleg|pardot|anul|dzest|iznem|atsauk|sold|removed/;
+
+/** CSDD: auto nav tirdzniecībā, kad izsniegta īpašuma apliecība (normālizēta frāze). */
+const PROPERTY_CERTIFICATE_ISSUED_NORM = "ipasuma aplieciba izsniegta";
+
+function registryStatusRemoved(status: string): boolean {
+  const norm = normalizeRegistryTradeStatus(status);
+  if (!norm) return false;
+  if (norm.includes(PROPERTY_CERTIFICATE_ISSUED_NORM)) return true;
+  return TRADE_REMOVED_STATUS.test(status) || TRADE_REMOVED_STATUS_NORM.test(norm.replace(/\s/g, ""));
+}
 
 export type TradeAcceptedCarInput = Pick<AutoparksCar, "status" | "archivedAt" | "registry"> & { archiveReason?: AutoparksCar["archiveReason"] };
 
