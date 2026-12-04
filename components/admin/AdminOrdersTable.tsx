@@ -814,11 +814,20 @@ export function AdminOrdersTable({
   orderEditsLocalStorageKeyPrefix = "provin-admin-order-edits-v1-",
   consultationList = false,
   toolbarEnd,
+  toolbarSearch,
+  toolbarInfo,
+  toolbarActions,
   doneOrder = "desc",
   belowTopBar,
   showUnpaidViewSwitch = false,
   reviewQueueOrders,
 }: {
+  /** 03.12 (Nila «labāka, ergonomiskāka, kompaktāka» rīkjosla): 1. rinda - filtri + plaša meklēšana. */
+  toolbarSearch?: ReactNode;
+  /** 2. rinda kreisajā pusē: skaitītāji / ātrie filtri (summas čips, arhīva čipi), aiz «Gaida atsauksmes lūgumu». */
+  toolbarInfo?: ReactNode;
+  /** 2. rinda labajā pusē: darbības (Jauna klienta saite, Business saite, Jauns). */
+  toolbarActions?: ReactNode;
   /** «Gaida atsauksmes lūgumu» kandidāti no visiem pasūtījumiem (nav - ņem redzamās rindas). */
   reviewQueueOrders?: AdminOrdersTableRow[];
   /** Izpildīto dienu secība (servera kārtošana „Vecākie” → asc). */
@@ -1010,40 +1019,56 @@ export function AdminOrdersTable({
       {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš» (audits 48 h, dīleris 24 h). */}
       {/* V1: viena slaida rinda - rezultāta segmenti kreisi, papildu vadīklas labi. */}
       {/* QA 03.12: čipi nekad nesaspiežas (bija «Neapmaks», «Sarka»); ja rindā nepietiek vietas, labās vadīklas pāriet nākamajā rindā. */}
-      <div className="mt-2 hidden flex-wrap items-center gap-2 md:flex">
-        {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
-        <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {(["all", ...AUDIT_RESULT_COLORS, "none"] as const).map((c) => {
-            const on = colorFilter === c;
-            const label = c === "all" ? "Visi" : c === "none" ? "Bez" : AUDIT_RESULT_COLOR_LABEL_LV[c];
-            return (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                aria-label={c === "none" ? "Bez krāsas" : label}
-                title={c === "none" ? "Bez krāsas" : label}
-                onClick={() => setColorFilter(c)}
-                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] transition sm:h-7 sm:px-3 sm:text-[12.5px] ${on ? "bg-white font-semibold text-[var(--color-apple-text)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "font-medium text-[#3a3a3c]"}`}
-              >
-                {c === "all" ? null : c === "none" ? (
-                  <span className="h-2 w-2 rounded-full bg-slate-200 ring-1 ring-slate-300/80" aria-hidden />
-                ) : (
-                  <span className={`h-2 w-2 rounded-full ${AUDIT_RESULT_COLOR_DOT_CLASS[c]}`} aria-hidden />
-                )}
-                <span className={c === "all" ? "" : "hidden sm:inline"}>{label}</span>
-              </button>
-            );
-          })}
+      <div className="mt-2 hidden flex-col gap-2 md:flex" data-orders-toolbar>
+        {/* 1. rinda: filtri (skats + rezultāts) kreisi, plaša meklēšana + kārtošana pārējā platumā. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2" data-orders-toolbar-row="filters">
+          {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
+          <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {(["all", ...AUDIT_RESULT_COLORS, "none"] as const).map((c) => {
+              const on = colorFilter === c;
+              const label = c === "all" ? "Visi" : c === "none" ? "Bez" : AUDIT_RESULT_COLOR_LABEL_LV[c];
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  aria-label={c === "none" ? "Bez krāsas" : label}
+                  title={c === "none" ? "Bez krāsas" : label}
+                  onClick={() => setColorFilter(c)}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] transition sm:h-7 sm:px-3 sm:text-[12.5px] ${on ? "bg-white font-semibold text-[var(--color-apple-text)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "font-medium text-[#3a3a3c]"}`}
+                >
+                  {c === "all" ? null : c === "none" ? (
+                    <span className="h-2 w-2 rounded-full bg-slate-200 ring-1 ring-slate-300/80" aria-hidden />
+                  ) : (
+                    <span className={`h-2 w-2 rounded-full ${AUDIT_RESULT_COLOR_DOT_CLASS[c]}`} aria-hidden />
+                  )}
+                  <span className={c === "all" ? "" : "hidden sm:inline"}>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {toolbarSearch ? <div className="flex min-w-[16rem] flex-1 items-center">{toolbarSearch}</div> : null}
+          {toolbarEnd ? <div className="ml-auto flex min-w-0 shrink items-center justify-end gap-1.5 whitespace-nowrap">{toolbarEnd}</div> : null}
         </div>
-        {toolbarEnd ? <div className="ml-auto flex min-w-0 shrink items-center justify-end gap-1.5 whitespace-nowrap">{toolbarEnd}</div> : null}
+        {/* 2. rinda: «Gaida atsauksmes lūgumu» + skaitītāji kreisi, darbības labi. Saraksts atveras zem rindas. */}
+        {consultationList && !toolbarInfo && !toolbarActions ? null : (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2" data-orders-toolbar-row="actions">
+            {consultationList ? null : (
+              <AdminReviewRequestQueue
+                orders={reviewQueueOrders ?? orders}
+                orderDetailHrefBase={orderDetailHrefBase}
+                variant="desktop"
+                layout="toolbar"
+              />
+            )}
+            {toolbarInfo}
+            {toolbarActions ? (
+              <div className="ml-auto flex min-w-0 shrink-0 items-center justify-end gap-1.5 whitespace-nowrap">{toolbarActions}</div>
+            ) : null}
+          </div>
+        )}
       </div>
-      {consultationList ? null : (
-        <div className="mt-2 hidden md:block">
-          <AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="desktop" />
-        </div>
-      )}
 
       {/* Telefonā: stikla josla + kartītes. Desktop tabula zemāk paliek neskarta. */}
       <div className="amx amx-orders md:hidden">
