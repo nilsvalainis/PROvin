@@ -2,6 +2,7 @@ import { formatIrissOrderPowerKwLabel } from "@/lib/engine-power-kw";
 import { parseIrissPasutijumsListingLinks } from "@/lib/iriss-listing-link-lists";
 import { deriveOfferValidUntil, isIrissOfferExpired } from "@/lib/iriss-offer-valid-until";
 import { irissListRowStage } from "@/lib/iriss-order-stage";
+import { isIrissRecordDeleted } from "@/lib/iriss-pasutijumi-audit-fields";
 import {
   IRISS_DEAL_DETAIL_OPTIONS,
   isIrissPasutijumsSearchOn,
@@ -156,7 +157,10 @@ export function irissListRowMatchesQuery(row: IrissPasutijumsListRow, query: str
 /** P5: skaitītāji pa posmiem (bez Miskastes - tās rindas padod atsevišķi). */
 export function countIrissListStatuses(rows: readonly IrissPasutijumsListRow[]): Record<IrissOrderStage, number> {
   const counts: Record<IrissOrderStage, number> = { searching: 0, offered: 0, reserved: 0, transit: 0, sold: 0, inactive: 0 };
-  for (const row of rows) counts[irissListRowStage(row)] += 1;
+  for (const row of rows) {
+    if (isIrissRecordDeleted(row)) continue;
+    counts[irissListRowStage(row)] += 1;
+  }
   return counts;
 }
 

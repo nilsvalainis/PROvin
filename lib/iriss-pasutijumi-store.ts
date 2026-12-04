@@ -1588,7 +1588,10 @@ export async function readIrissGeneratedDocumentBytes(
   return { ...got, name: doc.name };
 }
 
-export async function deleteIrissPasutijums(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function deleteIrissPasutijums(
+  id: string,
+  opts?: { historyBy?: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const r = resolveStorage();
     if (r.kind === "disabled") return { ok: false, error: "store_disabled" };
@@ -1597,7 +1600,11 @@ export async function deleteIrissPasutijums(id: string): Promise<{ ok: true } | 
     if (!existing) return { ok: true };
     if (isIrissRecordDeleted(existing)) return { ok: true };
     const next = markIrissRecordDeleted(existing, new Date().toISOString());
-    const w = await writeIrissPasutijums(next, { expectedWorkspaceRevision: irissWorkspaceRevision(existing) });
+    const w = await writeIrissPasutijums(next, {
+      expectedWorkspaceRevision: irissWorkspaceRevision(existing),
+      historyBy: opts?.historyBy,
+      historyAction: "save",
+    });
     if (!w.ok) return { ok: false, error: w.error };
     return { ok: true };
   } catch (e) {
@@ -1606,12 +1613,19 @@ export async function deleteIrissPasutijums(id: string): Promise<{ ok: true } | 
   }
 }
 
-export async function restoreIrissPasutijums(id: string): Promise<{ ok: true; record: IrissPasutijumsRecord } | { ok: false; error: string }> {
+export async function restoreIrissPasutijums(
+  id: string,
+  opts?: { historyBy?: string },
+): Promise<{ ok: true; record: IrissPasutijumsRecord } | { ok: false; error: string }> {
   if (!isSafeIrissPasutijumsId(id)) return { ok: false, error: "invalid_id" };
   const existing = await readIrissPasutijums(id);
   if (!existing) return { ok: false, error: "not_found" };
   const next = restoreIrissRecord(existing);
-  const w = await writeIrissPasutijums(next, { expectedWorkspaceRevision: irissWorkspaceRevision(existing) });
+  const w = await writeIrissPasutijums(next, {
+    expectedWorkspaceRevision: irissWorkspaceRevision(existing),
+    historyBy: opts?.historyBy,
+    historyAction: "restore",
+  });
   if (!w.ok) return { ok: false, error: w.error };
   return { ok: true, record: w.record };
 }

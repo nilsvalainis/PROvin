@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireIrissSectionApi } from "@/lib/staff-auth";
+import { adminOrStaffActorLabel, requireIrissSectionApi } from "@/lib/staff-auth";
 import { readGoogleContactsConfig } from "@/lib/google-contacts";
 import { maybeSyncGoogleContact } from "@/lib/iriss-google-contact-sync";
 import { parseIrissPasutijumsPatchBody } from "@/lib/iriss-pasutijumi-body";
@@ -124,7 +124,7 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
   if (!isSafeIrissPasutijumsId(id)) return NextResponse.json({ error: "invalid_id" }, { status: 400 });
-  const d = await deleteIrissPasutijums(id);
+  const d = await deleteIrissPasutijums(id, { historyBy: adminOrStaffActorLabel(gate.actor) });
   if (!d.ok) return NextResponse.json({ error: d.error }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

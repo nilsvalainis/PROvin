@@ -147,6 +147,22 @@ describe("IRISS saraksta rinda", () => {
       inactive: 1,
     });
   });
+
+  it("ignores soft-deleted rows in status counts", () => {
+    const live = irissPasutijumsToListRow(emptyIrissPasutijums("live", "2026-01-01T00:00:00.000Z"));
+    const trash = irissPasutijumsToListRow({
+      ...emptyIrissPasutijums("trash", "2026-01-02T00:00:00.000Z"),
+      deletedAt: "2026-10-15T00:00:00.000Z",
+    });
+    expect(countIrissListStatuses([live, trash])).toEqual({
+      searching: 1,
+      offered: 0,
+      reserved: 0,
+      transit: 0,
+      sold: 0,
+      inactive: 0,
+    });
+  });
 });
 
 describe("IRISS statusa filtrs", () => {
