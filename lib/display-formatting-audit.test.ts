@@ -9,6 +9,14 @@ import { formatLtabCentsAsEur } from "@/lib/ltab-report-extract";
 import { normalizeLossAmountEurDisplay } from "@/lib/loss-amount-format";
 import { carfaxUsServiceWorks, milesToKmDigits, parseCarfaxUsReportText } from "@/lib/carfax-us-report-parse";
 import { CARFAX_US_SUBARU_TEXT } from "@/lib/carfax-us-report-parse.fixtures";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import {
+  bidCarsOdometerKm,
+  parseBidCarsLotHtml,
+  vinScanParseFromBidCarsLot,
+} from "@/lib/vin-scan/parse-bidcars";
 import { parseJojSearchVinFull } from "@/lib/vin-scan/parse-joj";
 import { EMPTY_JOJ_NAME_DICT } from "@/lib/vin-scan/joj-labels";
 
@@ -67,6 +75,20 @@ describe("display-formatting audit: kopīgie formatētāji", () => {
     expect(odoRow?.value).not.toMatch(/\bmi\b/i);
     const works = carfaxUsServiceWorks(parsed!.records);
     expect(works.every((w) => !/\bmi\b/i.test(w.works))).toBe(true);
+  });
+
+  it("BidCars: vinScanParse detaļā un pārdošanas rindā tikai km", () => {
+    const raw = bidCarsOdometerKm("31 000 mi");
+    expect(raw).toBe("49 890 km");
+    const vin = "WBA5R1C0XLFH42873";
+    const html = readFileSync(
+      path.join(__dirname, "vin-scan/__fixtures__/bidcars", `lot-${vin}.html`),
+      "utf8",
+    );
+    const lot = parseBidCarsLotHtml(html, vin)!;
+    const p = vinScanParseFromBidCarsLot(lot, "https://bid.cars/en/lot/0-27382814/x");
+    expect(p.detail).not.toMatch(/\bmi\b/i);
+    expect(p.detail).toMatch(/49 890 km/);
   });
 
   it("JoJ: odometra rindā nav jūdžu", () => {
