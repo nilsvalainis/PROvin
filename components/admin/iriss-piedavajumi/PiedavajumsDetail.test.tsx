@@ -64,7 +64,8 @@ describe("j75 Piedāvājuma redaktors (makets 01-redaktors)", () => {
     for (const gone of ["Izsole", "Bojājumu pakāpe", "Atslēgu skaits", "Tulkot ar AI", "Mazs", "Parasts", "Liels", "Stāvoklis"]) expect(text).not.toContain(gone);
     expect(html).not.toContain("pd-bottom");
     expect(html).not.toContain('role="dialog"');
-    expect(html).not.toContain("<details");
+    // Sakļaujamu sadaļu nav; vienīgie <details> ir mazie «i» paskaidrojumi (02.12).
+    expect(html.replace(/<details class="admin-info-tip[\s\S]*?<\/details>/g, "")).not.toContain("<details");
     // Vizuālais / Tehniskais / Papildu piezīme - vienkārši teksta lauki.
     expect(html.match(/<textarea(?![^>]*id="pd-msg-note")/g)?.length).toBe(4);
     // Nils 07.11: «Klienta ziņas» - viens iekšējas piezīmes lauks.

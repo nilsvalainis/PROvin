@@ -163,6 +163,8 @@ describe("3. + 4. Reģistrācija Latvijā - precīzs CSDD datums, nekad no sludi
     const csdd = emptyCsddFields();
     csdd.registrationNumber = "AB1234";
     csdd.mileageHistory = [{ date: "05.11.2026", odometer: "61200", country: "Latvija" }];
+    // 04.12: valsts maiņa no reģistra (CSDD iepriekšējā valsts), ne no viena CarVertical rādījuma Francijā.
+    csdd.previousRegistrationCountry = "Francija";
     const events = buildVehicleLifecycleEvents({
       csddForm: csdd,
       manualVendorBlocks: [

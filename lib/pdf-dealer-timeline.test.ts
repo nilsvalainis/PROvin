@@ -1,3 +1,4 @@
+import { getClientReportPrintCss } from "@/lib/client-report-html";
 import { describe, expect, it } from "vitest";
 import { extractDealerFactsFromServiceWorks } from "@/lib/admin-ai-dealer-facts";
 import { KEY_READ_HISTORY_LABEL } from "@/lib/vendor-service-history";
@@ -178,9 +179,12 @@ describe("Volvo XC90 RAW visit kinds and Lielie darbi", () => {
     expect(classifyDealerVisitKind(VOLVO_XC90_QB_FUEL_LINE)).toBe("campaign");
     expect(classifyDealerVisitKind(VOLVO_XC90_QB_BLEED_AND_CHARGE_AIR_HOSE)).toBe("repair");
     expect(classifyDealerVisitKind(VOLVO_XC90_WARRANTY_SEAL_TIMING_BELT)).toBe("warranty");
-    expect(classifyDealerVisitKind(VOLVO_XC90_SOFTWARE_DOWNLOAD)).toBe("campaign");
-    expect(classifyDealerVisitKind(VOLVO_XC90_TOTAL_UPGRADE)).toBe("campaign");
-    expect(classifyDealerVisitKind(VOLVO_XC90_VCM_UPGRADE)).toBe("campaign");
+    // 03.12: programmatūras biļetens kā vienīgais darbs = informatīvs ieraksts, nav servisa vizīte.
+    expect(classifyDealerVisitKind(VOLVO_XC90_SOFTWARE_DOWNLOAD)).toBe("info");
+    // 03.12: programmatūras biļetens kā vienīgais darbs = informatīvs ieraksts, nav servisa vizīte.
+    expect(classifyDealerVisitKind(VOLVO_XC90_TOTAL_UPGRADE)).toBe("info");
+    // 03.12: programmatūras biļetens kā vienīgais darbs = informatīvs ieraksts, nav servisa vizīte.
+    expect(classifyDealerVisitKind(VOLVO_XC90_VCM_UPGRADE)).toBe("info");
     expect(classifyDealerVisitKind(VOLVO_XC90_SUNROOF_MECHANISM)).toBe("repair");
     expect(classifyDealerVisitKind(VOLVO_XC90_CLIMATE_DRAIN_NO_FAULT)).toBe("maintenance");
   });
@@ -238,12 +242,28 @@ describe("BMW D17 Hood is not an engine swap in Lielie darbi", () => {
     expect(summaryHidden).not.toContain("Virsbūve / stikls");
   });
 
-  it("Kampaņas veiktas: bez kampaņas ierakstiem „Nav datu” (sarkanā), nevis „Nē”", () => {
+  it("Kampaņas veiktas: bez kampaņas ierakstiem „Nav datu” (neitrāli pelēkā, nevis sarkanā), nevis „Nē”", () => {
     const rows = [{ date: "07.07.2010", odometer: "20809", location: "", works: "Apkope A, dzinēja eļļas maiņa" }];
     const html = buildDealerVisitSummaryHtml(rows, extractDealerFactsFromServiceWorks(rows));
     expect(html).toContain("Kampaņas veiktas");
     expect(html).toMatch(/pdf-svc-summary__cell--nodata"><span>Kampaņas veiktas<\/span><b>Nav datu<\/b>/);
+    const css = getClientReportPrintCss();
+    expect(css).toMatch(/\.pdf-svc-summary__cell--nodata b\{background:#EEF0F3/);
+    expect(css).not.toMatch(/pdf-svc-summary__cell--nodata b[^{]*\{background:#FCEBEA/);
     expect(html).not.toMatch(/<b>Nē<\/b>/);
   });
 });
 
+
+describe("02.12: tukša servisa rinda nav vizīte", () => {
+  it("tikai tukša rinda -> kopsavilkuma nav", () => {
+    expect(buildDealerVisitSummary([{ date: "", odometer: "", location: "", works: "" }] as never)).toBeNull();
+  });
+  it("viena īsta rinda + tukša -> Vizītes 1", () => {
+    const s = buildDealerVisitSummary([
+      { date: "18.06.2019", odometer: "50233", location: "", works: "" },
+      { date: "", odometer: "", location: "", works: "" },
+    ] as never);
+    expect(s?.visitCount).toBe(1);
+  });
+});

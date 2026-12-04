@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { runBgSendWithConfirms } from "@/lib/admin-bg-jobs-client";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import {
@@ -35,6 +36,15 @@ import type { OrderClientMarks } from "@/lib/order-client-marks";
 import { dealerToAuditPricing, formatEurFromCents } from "@/lib/order-upsell";
 import { ADMIN_MOBILE_MQ } from "@/lib/admin-mobile-shell";
 import { openWindowSyncThen, PDF_PREPARING_HTML } from "@/lib/admin-open-window";
+import {
+  dealerRefundAlreadyDoneLabel,
+  dealerSendRefundButtonLabel,
+  dealerStripeRefundErrorLv,
+  planDealerSendRefund,
+  type DealerRefundPrep,
+} from "@/lib/admin-dealer-data-refund";
+import { submitDealerStripeRefund } from "@/lib/admin-dealer-refund-submit";
+import type { DealerDataJob } from "@/lib/dealer-data-job-types";
 import type { DealerShadowFeedback, DealerShadowGate } from "@/lib/dealer-shadow-types";
 import { AdminDealerShadowFeedback } from "@/components/admin/AdminDealerShadowGate";
 import type { DealerReviewScore } from "@/lib/dealer-review-score";
@@ -49,11 +59,13 @@ import {
   useAuctionArchiveState,
 } from "@/components/admin/AdminAuctionArchive";
 import type { AuctionArchiveManualSource } from "@/lib/auction-archive-offer";
+import type { DealerCoverageBadge, DealerDataRisk } from "@/lib/dealer-data-risk";
+import { AdminDealerRiskNotice } from "@/components/admin/AdminDealerRiskNotice";
 import {
   dealerSignalsMessageBlock,
   dealerSignalsMissingTranslations,
   dealerSignalsPdfRows,
-  type DealerSignalKind,
+  type DealerSignalTrMap,
   type DealerSignalsState,
 } from "@/lib/dealer-signals";
 import { dealerSignalsReportTranslate } from "@/components/admin/AdminDealerSignalsMenu";
@@ -107,10 +119,22 @@ export type DealerSendBridge = {
     extraFiles?: File[];
   }) => Promise<{ sentTo: string; dealerMarks?: OrderClientMarks }>;
   /**
+   * Tas pats fonā (Nils 02.12): PDF + e-pastu dara serveris, logu var aizvērt. `null` - fona darbi nav pieejami.
+   */
+  sendDealerReportBackground?: (input: {
+    lang: ClientReportLang;
+    subject: string;
+    text: string;
+    dealerSend?: { situation: DealerSendSituation; offer: boolean; review: boolean };
+    extraFiles?: File[];
+    confirmRecipientOverride?: boolean;
+    allowRepeat?: boolean;
+  }) => Promise<{ existing: boolean } | null>;
+  /**
    * Pēc veiksmīgas dīlera datu (PDF) nosūtīšanas e-pastā: saglabā melnrakstu un atgriežas uz pasūtījumu sarakstu.
    * Atgriež kļūdas tekstu, ja saglabāšana neizdevās (tad paliek pasūtījumā).
    */
-  onDealerDataSent?: (info: { sentTo: string }) => Promise<string | null>;
+  onDealerDataSent?: (info: { sentTo: string; background?: boolean }) => Promise<string | null>;
 };
 
 type Props = {
@@ -128,6 +152,25 @@ type Props = {
   shadow?: DealerSendShadow | null;
   /** «Atsauksmes iespēja»: tikai indikators pie ķekša (ķeksis pats neieslēdzas). */
   review?: DealerReviewScore | null;
+  /**
+   * Signāli jau aizgāja atmaksas ziņā (`dealerRefundSignalsSentNote(job.refund)`, Nils 29.11):
+   * «Signāli tekstā» noklusējumā izslēgts + piezīme, lai klients tos nesaņem divreiz.
+   */
+  signalsAlreadySentNote?: string | null;
+  /** `job.refund.at` - B2B: vai atmaksa (kredīts / atlikums) jau veikta. */
+  refundedAt?: string | null;
+  /**
+   * B2C «Datu nav (atmaksa)» / «Atcelts» (Nils 29.11): poga atmaksā caur atmaksas maršrutu un tikai
+   * tad sūta ziņu - pēc tam atjauno darbu (atmaksas ieraksts) abos blokos.
+   */
+  onRefunded?: (job: DealerDataJob | null, marks: OrderClientMarks | null, notice: string) => void;
+  /**
+   * Reputācijas brīdinājums (Nils 02.12): jauns iegādāts Latvijā / maz ierakstu. Noklusējumu «Datu nav (atmaksa)»
+   * izvēlas izsaucējs (`dealerSendDefaultWithRisk`); šeit - brīdinājums un teikums atmaksas ziņā.
+   */
+  risk?: DealerDataRisk | null;
+  /** Pārklājuma žetons («Pārklājums: zems - Audi 2013-2016»). */
+  coverage?: DealerCoverageBadge | null;
 };
 
 const seg = clientSendSegClass;
@@ -167,7 +210,15 @@ export function AdminDealerSendDialog({
   onSent,
   shadow = null,
   review = null,
+  signalsAlreadySentNote = null,
+  refundedAt = null,
+  onRefunded,
+  risk = null,
+  coverage = null,
 }: Props) {
+  const newInLatvia = risk?.newInLatvia === true;
+  /** Dīlera ierakstu skaits (1-3 -> teikums «Ierakstu ir maz» e-pastā). */
+  const recordsCount = risk?.records?.count ?? null;
   const [channel, setChannel] = useState<DealerSendChannel>("email");
   const [situation, setSituation] = useState<DealerSendMode>(defaultSituation);
   const [opts, setOpts] = useState<DealerSendOptions>({ offer: false, review: false });
@@ -177,8 +228,8 @@ export function AdminDealerSendDialog({
   // «Datu nav (atmaksa)»: signāli ziņā (Nils 28.11) - ķeksis redzams, ja sadaļa ieslēgta un ir ķeksēts signāls.
   const signalsState = bridge?.dealerSignals ?? null;
   const signalsCount = useMemo(() => dealerSignalsPdfRows(signalsState, "lv").length, [signalsState]);
-  const [signalsInText, setSignalsInText] = useState(true);
-  const [signalsTr, setSignalsTr] = useState<Partial<Record<DealerSignalKind, string>> | null>(null);
+  const [signalsInText, setSignalsInText] = useState(!signalsAlreadySentNote);
+  const [signalsTr, setSignalsTr] = useState<DealerSignalTrMap | null>(null);
   const signalsBlockFor = (sit: DealerSendMode): string | null =>
     sit === "no_data" && signalsInText && signalsCount > 0 ? dealerSignalsMessageBlock(signalsState, pdfLang, signalsTr) || null : null;
   const [initialMsg] = useState(() =>
@@ -192,6 +243,8 @@ export function AdminDealerSendDialog({
       lang: pdfLang,
       signalsLine: bridge?.dealerSignalsOn === true,
       signalsBlock: signalsBlockFor(defaultSituation),
+      newInLatvia,
+      recordsCount,
     }),
   );
   // Izsoļu arhīvs: stāvoklis tikai kamēr logs atvērts.
@@ -211,6 +264,11 @@ export function AdminDealerSendDialog({
   const [busy, setBusy] = useState<null | "offer" | "pdf" | "send">(null);
   const [err, setErr] = useState<string | null>(null);
   const [pdfLink, setPdfLink] = useState<SendReportPrepared | null>(null);
+  // B2C atmaksas stāvoklis (tikai lasa): summa, vai jau atmaksāts (job vai Stripe pārvaldē).
+  const b2cRefundRoute = sessionId.startsWith("cs_") && !b2b;
+  const [refundPrep, setRefundPrep] = useState<DealerRefundPrep | null>(null);
+  const [refundPrepErr, setRefundPrepErr] = useState<string | null>(null);
+  const [refundPrepKey, setRefundPrepKey] = useState(0);
   const [extraItems, setExtraItems] = useState<DealerExtraItem[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -230,9 +288,51 @@ export function AdminDealerSendDialog({
     setPreviewIds([]);
     setManualSources([]);
     setShowPrices(false);
-    setSignalsInText(true);
+    setSignalsInText(!signalsAlreadySentNote);
     void loadAdminMessageTemplatesDoc().then((d) => d && setDoc(d));
-  }, [open, defaultSituation]);
+  }, [open, defaultSituation, signalsAlreadySentNote]);
+
+  useEffect(() => {
+    if (!open || !b2cRefundRoute) return;
+    let cancelled = false;
+    setRefundPrep(null);
+    setRefundPrepErr(null);
+    void fetch(`/api/admin/dealer-data/refund?sessionId=${encodeURIComponent(sessionId)}`, { credentials: "include", cache: "no-store" })
+      .then(async (r) => ({ ok: r.ok, body: (await r.json().catch(() => ({}))) as Partial<DealerRefundPrep> & { error?: string } }))
+      .then(({ ok, body }) => {
+        if (cancelled) return;
+        if (!ok) {
+          setRefundPrepErr(dealerStripeRefundErrorLv(body.error));
+          return;
+        }
+        setRefundPrep({
+          allowed: body.allowed === true,
+          reason: body.reason,
+          amountCents: typeof body.amountCents === "number" ? body.amountCents : null,
+          override: body.override === true,
+          refunded: body.refunded ?? null,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setRefundPrepErr("Neizdevās pārbaudīt atmaksu - ziņu par atmaksu nesūta.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, b2cRefundRoute, sessionId, refundPrepKey]);
+
+  const refundPlan = planDealerSendRefund({
+    situation,
+    sessionId,
+    b2b,
+    b2bRefunded: Boolean(refundedAt) || (refundCents != null && refundCents > 0),
+    prep: refundPrep,
+    prepError: refundPrepErr,
+  });
+  // Tekstā summa: jau atmaksātā vai tā, ko poga atmaksās.
+  const msgRefundCents =
+    refundCents ??
+    (refundPlan.kind === "send_only" || refundPlan.kind === "refund_and_send" ? refundPlan.amountCents : null);
 
   // Ēnu režīms: atverot formu - pārbaude vēlreiz ar jaunāko melnrakstu (tikai spriedums).
   const shadowRef = useRef(shadow);
@@ -294,7 +394,7 @@ export function AdminDealerSendDialog({
     setSignalsTr(null);
     if (!signalsMissingKey || pdfLang === "lv") return;
     let cancelled = false;
-    const missing = JSON.parse(signalsMissingKey) as Partial<Record<DealerSignalKind, string>>;
+    const missing = JSON.parse(signalsMissingKey) as DealerSignalTrMap;
     void dealerSignalsReportTranslate(sessionId)(pdfLang, missing)
       .then((tr) => {
         if (!cancelled) setSignalsTr(tr);
@@ -315,17 +415,19 @@ export function AdminDealerSendDialog({
       situation,
       b2b,
       vin,
-      refundCents,
+      refundCents: msgRefundCents,
       offer: opts.offer ? offer : null,
       review: opts.review,
       doc,
       lang: pdfLang,
       signalsLine: bridge?.dealerSignalsOn === true,
       signalsBlock,
+      newInLatvia,
+      recordsCount,
     });
     setSubject(m.subject ?? "");
     setText(m.text);
-  }, [open, channel, situation, b2b, vin, refundCents, opts, offer, doc, pdfLang, bridge?.dealerSignalsOn, signalsBlock]);
+  }, [open, channel, situation, b2b, vin, msgRefundCents, opts, offer, doc, pdfLang, bridge?.dealerSignalsOn, signalsBlock, newInLatvia, recordsCount]);
 
   const busyClose = useModalBackdropClose(onClose, busy === null);
   // 22.11 (Nils, iPhone): telefona doks (Kopēt VIN · VIN SCAN · PDF …) nedrīkst aizsegt «Sūtīt e-pastu».
@@ -470,6 +572,84 @@ export function AdminDealerSendDialog({
     }
   };
 
+  /**
+   * B2C «Datu nav (atmaksa)» / «Atcelts» (Nils 29.11): vispirms Stripe atmaksa (atmaksas maršruts ar
+   * visām garantijām - slēdzene, idempotence, ārējās atmaksas atpazīšana), ziņa TIKAI pēc veiksmes.
+   * Jau atmaksātam - tikai ziņa. Paralēla atmaksas ceļa nav.
+   */
+  const sendWithRefund = async () => {
+    if (refundPlan.kind === "loading") {
+      setErr("Pārbauda atmaksu - mirkli.");
+      return;
+    }
+    if (refundPlan.kind === "blocked") {
+      setErr(refundPlan.message);
+      return;
+    }
+    if (refundPlan.kind !== "refund_and_send" && refundPlan.kind !== "send_only") return;
+    if (channel === "email" && !customerEmail.trim()) {
+      setErr("Nav klienta e-pasta (sadaļa «Klienta dati»).");
+      return;
+    }
+    if (channel === "email" && !subject.trim()) {
+      setErr("Temats ir tukšs.");
+      return;
+    }
+    const sendOnly = refundPlan.kind === "send_only";
+    // WhatsApp logs jāatver sinhroni klikšķī (iOS); ja atmaksa neizdodas - aizver.
+    const wa = channel === "whatsapp" ? openWindowSyncThen() : null;
+    setBusy("send");
+    try {
+      const input = {
+        sessionId,
+        channel,
+        subject,
+        text,
+        lang: pdfLang,
+        customerEmail,
+        override: refundPlan.kind === "refund_and_send" ? refundPlan.override : false,
+        signalsIncluded: Boolean(signalsBlock),
+        cancelled: situation === "cancelled",
+        ...(sendOnly ? { sendIfAlreadyRefunded: true } : {}),
+      };
+      let r = await submitDealerStripeRefund(input);
+      if (!r.ok && r.recipientMismatch && window.confirm(`${r.recipientMismatch.message}\n\nSūtīt uz ${r.recipientMismatch.requested}?`)) {
+        r = await submitDealerStripeRefund({ ...input, confirmRecipientOverride: true });
+      }
+      if (!r.ok) {
+        wa?.close();
+        setErr(r.message);
+        // Stāvoklis varēja mainīties (piem. atpazīta ārēja Stripe atmaksa) - pārlasa.
+        if (r.job) onRefunded?.(r.job, null, "");
+        setRefundPrepKey((k) => k + 1);
+        return;
+      }
+      const amount = formatEurFromCents(refundPlan.amountCents);
+      const head = r.alreadyRefunded
+        ? `${dealerRefundAlreadyDoneLabel(sendOnly ? refundPlan.at : r.job?.refund?.at)}.`
+        : `Atmaksāts ${amount}.`;
+      if (channel === "whatsapp") {
+        wa?.navigate(dealerSendWhatsappUrl(bridge?.customerPhoneDigits, text.trim()));
+        const notice = `${head} WhatsApp atvērts.`;
+        onRefunded?.(r.job, r.marks, notice);
+        await finish(notice, r.marks);
+        return;
+      }
+      if (!r.emailSent) {
+        // Nauda atgriezta, ziņa nē: logs paliek atvērts; nākamā poga sūta tikai ziņu.
+        onRefunded?.(r.job, r.marks, `${head} E-pasts NAV nosūtīts.`);
+        setRefundPrepKey((k) => k + 1);
+        setErr(`${head} E-pastu nosūtīt neizdevās - pārbaudi adresi un spied «Sūtīt e-pastu».`);
+        return;
+      }
+      const notice = `${head} E-pasts nosūtīts uz ${r.to ?? customerEmail}.`;
+      onRefunded?.(r.job, r.marks, notice);
+      await finish(notice, r.marks);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const send = async () => {
     if (busy) return;
     setErr(null);
@@ -483,6 +663,10 @@ export function AdminDealerSendDialog({
     }
     if (!text.trim()) {
       setErr("Teksts ir tukšs.");
+      return;
+    }
+    if (refundPlan.kind !== "none" && refundPlan.kind !== "b2b") {
+      await sendWithRefund();
       return;
     }
     if (channel === "whatsapp") {
@@ -510,6 +694,39 @@ export function AdminDealerSendDialog({
       if (preErr) {
         setErr(preErr);
         return;
+      }
+      if (bridge.sendDealerReportBackground) {
+        const sendBg = bridge.sendDealerReportBackground;
+        setBusy("send");
+        try {
+          const r = await runBgSendWithConfirms((over) =>
+            sendBg({
+              lang: pdfLang,
+              subject: subject.trim(),
+              text: text.trim(),
+              dealerSend: sendFlags(),
+              ...(extraFiles.length > 0 ? { extraFiles } : {}),
+              ...over,
+            }),
+          );
+          if (r === "stopped") return;
+          if (r) {
+            // Žurnāla ierakstu (dealerSend) serveris izdara pēc veiksmīgas sūtīšanas.
+            onSent(null, r.existing ? "Šis sūtījums jau notiek fonā." : "Sūta fonā - statuss stūrī.");
+            onClose();
+            if (bridge.onDealerDataSent) {
+              const navErr = await bridge.onDealerDataSent({ sentTo: customerEmail.trim(), background: true });
+              if (navErr) window.alert(navErr);
+            }
+            return;
+          }
+          // null - fona darbi nav pieejami: tālāk vecais ceļš.
+        } catch (e) {
+          setErr(e instanceof Error ? e.message : "Neizdevās nosūtīt.");
+          return;
+        } finally {
+          setBusy(null);
+        }
       }
       setBusy("pdf");
       try {
@@ -566,6 +783,7 @@ export function AdminDealerSendDialog({
             lang: pdfLang,
             ...(confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
             ...sendFlags(),
+            ...(signalsBlock ? { signalsIncluded: true } : {}),
           }),
         });
         return { res, body: (await res.json().catch(() => ({}))) as NotifyBody };
@@ -619,14 +837,20 @@ export function AdminDealerSendDialog({
           <button
             type="button"
             className={`${channel === "email" ? primary : waBtn} amx-btn amx-btn--primary max-md:flex-1`}
-            disabled={busy !== null || (archMode && (!arch || archBlocked))}
+            disabled={
+              busy !== null || (archMode && (!arch || archBlocked)) || refundPlan.kind === "blocked" || refundPlan.kind === "loading"
+            }
             onClick={() => void send()}
           >
             {busy === "pdf" && channel === "email"
               ? "Gatavo PDF…"
               : busy === "send"
-                ? "Sūta…"
-                : channel === "email"
+                ? refundPlan.kind === "refund_and_send"
+                  ? "Atmaksā…"
+                  : "Sūta…"
+                : refundPlan.kind === "refund_and_send"
+                  ? dealerSendRefundButtonLabel(refundPlan.amountCents, channel)
+                  : channel === "email"
                   ? archMode
                     ? archReady
                       ? "Sūtīt izsoļu arhīvu"
@@ -637,6 +861,7 @@ export function AdminDealerSendDialog({
         </>
       }
     >
+      <AdminDealerRiskNotice risk={risk} coverage={coverage} />
       <AdminClientLangSegments disabled={busy !== null} />
       <ClientSendChannelTabs channel={channel} onChange={setChannel} />
 
@@ -738,19 +963,44 @@ export function AdminDealerSendDialog({
                 disabled={busy !== null}
                 onChange={(e) => setSignalsInText(e.target.checked)}
               />
-              <div className="amx-tx text-[12.5px] font-medium text-slate-900 max-md:text-[15px]">
-                Signāli tekstā ({signalsCount})
+              <div>
+                <div className="amx-tx text-[12.5px] font-medium text-slate-900 max-md:text-[15px]">
+                  Signāli tekstā ({signalsCount})
+                </div>
+                {signalsAlreadySentNote ? (
+                  <div data-dealer-send-signals-sent className="amx-mut text-[11px] text-slate-500 max-md:text-[12.5px]">
+                    {signalsAlreadySentNote}
+                  </div>
+                ) : null}
               </div>
             </label>
           ) : null}
-          <div>
-          {refundLabel ? (
+          <div data-dealer-send-refund={refundPlan.kind}>
+          {refundPlan.kind === "send_only" ? (
+            <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+              {dealerRefundAlreadyDoneLabel(refundPlan.at)} · {formatEurFromCents(refundPlan.amountCents)}
+            </span>
+          ) : refundPlan.kind === "refund_and_send" ? (
+            <span className="inline-flex rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">
+              Nav atmaksāts - poga atmaksās {formatEurFromCents(refundPlan.amountCents)} uz karti, tad sūtīs
+            </span>
+          ) : refundPlan.kind === "blocked" ? (
+            <span className="inline-flex rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">
+              {refundPlan.message}
+            </span>
+          ) : refundPlan.kind === "loading" ? (
+            <span className="amx-mut text-[11px] text-slate-500">Pārbauda atmaksu…</span>
+          ) : refundLabel && refundPlan.kind === "b2b" && refundPlan.refunded ? (
             <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
               {refundLabel}
             </span>
+          ) : refundPlan.kind === "b2b" && refundPlan.refunded ? (
+            <span className="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+              Atmaksa veikta
+            </span>
           ) : (
             <span className="inline-flex rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">
-              Nav atmaksāts
+              Atmaksa vēl nav veikta
             </span>
           )}
           </div>

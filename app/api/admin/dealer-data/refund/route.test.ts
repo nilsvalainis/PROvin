@@ -12,6 +12,8 @@ import type { DealerDataJob } from "@/lib/dealer-data-job-types";
 const h = vi.hoisted(() => ({
   jobs: new Map<string, unknown>(),
   refundsCreate: vi.fn(),
+  piRetrieve: vi.fn(),
+  refundsList: vi.fn(),
   sendMail: vi.fn(async (_opts: unknown) => true),
   recordSend: vi.fn(async (_sid: string, _rec: unknown) => ({ dealerSends: [] })),
 }));
@@ -68,7 +70,8 @@ vi.mock("@/lib/stripe", () => ({
         }),
       },
     },
-    refunds: { create: h.refundsCreate },
+    paymentIntents: { retrieve: h.piRetrieve },
+    refunds: { create: h.refundsCreate, list: h.refundsList },
   }),
 }));
 vi.mock("@/lib/stripe-session", () => ({ getCheckoutLineFromSession: () => null }));
@@ -116,6 +119,10 @@ beforeEach(() => {
   });
   h.refundsCreate.mockReset();
   h.refundsCreate.mockResolvedValue({ id: "re_test_1" });
+  h.piRetrieve.mockReset();
+  h.piRetrieve.mockResolvedValue({ id: "pi_test_1", latest_charge: { id: "ch_1", amount_refunded: 0 } });
+  h.refundsList.mockReset();
+  h.refundsList.mockResolvedValue({ data: [] });
   h.sendMail.mockClear();
   h.sendMail.mockResolvedValue(true);
   h.recordSend.mockClear();
@@ -189,5 +196,164 @@ describe("POST /api/admin/dealer-data/refund (Stripe, atmaksas logs)", () => {
     expect(h.sendMail).not.toHaveBeenCalled();
     expect(h.recordSend).toHaveBeenCalledTimes(1);
     expect(h.recordSend.mock.calls[0]![1]).toMatchObject({ channel: "whatsapp", situation: "no_data" });
+  });
+});
+
+describe("Signāli atmaksas e-pastā (Nils 29.11)", () => {
+  const SIG_TEXT =
+    "Labdien!\n\nNila labots teksts par atmaksu.\n\nLai gan dīlera dati nav pieejami, citos datos par šo auto redzami šādi signāli:\n- Negadījumi: x\n\nJa auto vēl plānojat pirkt, varam sagatavot pilno PROVIN AUDITU: https://www.provin.lv/lv?plan=audits\n\nAr cieņu,\nPROVIN.LV";
+
+  it("ieslēgts: aiziet tieši apstiprinātais teksts ar signāliem (serveris neko nepievieno), atzīme ierakstā", async () => {
+    const res = await POST(req({ ...EDITED, text: SIG_TEXT, signalsIncluded: true }));
+    expect(res.status).toBe(200);
+    expect(h.sendMail).toHaveBeenCalledTimes(1);
+    const mail = h.sendMail.mock.calls[0]![0] as { text: string };
+    expect(mail.text).toBe(SIG_TEXT);
+    const job = h.jobs.get(SID) as DealerDataJob;
+    expect(job.refund?.signalsSentAt).toBeTruthy();
+    expect(job.refund?.signalsChannel).toBe("email");
+  });
+
+  it("izslēgts: signālu atzīmes nav, teksts bez signāliem nemainīts", async () => {
+    const res = await POST(req(EDITED));
+    expect(res.status).toBe(200);
+    const mail = h.sendMail.mock.calls[0]![0] as { text: string };
+    expect(mail.text).toBe(EDITED.text);
+    expect((h.jobs.get(SID) as DealerDataJob).refund?.signalsSentAt).toBeUndefined();
+  });
+
+  it("Stripe kļūda ar signāliem -> nav e-pasta, nav atzīmes", async () => {
+    h.refundsCreate.mockRejectedValue(new Error("card_declined"));
+    const res = await POST(req({ ...EDITED, text: SIG_TEXT, signalsIncluded: true }));
+    expect(res.status).toBe(502);
+    expect(h.sendMail).not.toHaveBeenCalled();
+    expect((h.jobs.get(SID) as DealerDataJob).refund).toBeUndefined();
+  });
+
+  it("e-pasts neaizgāja -> signāli nav atzīmēti kā nosūtīti", async () => {
+    h.sendMail.mockResolvedValue(false);
+    const res = await POST(req({ ...EDITED, text: SIG_TEXT, signalsIncluded: true }));
+    expect(res.status).toBe(200);
+    const job = h.jobs.get(SID) as DealerDataJob;
+    expect(job.refund).toBeTruthy();
+    expect(job.refund?.signalsSentAt).toBeUndefined();
+  });
+
+  it("WhatsApp ar signāliem -> atzīme ar kanālu whatsapp", async () => {
+    const res = await POST(req({ ...EDITED, channel: "whatsapp", subject: "", text: SIG_TEXT, signalsIncluded: true }));
+    expect(res.status).toBe(200);
+    expect(h.sendMail).not.toHaveBeenCalled();
+    expect((h.jobs.get(SID) as DealerDataJob).refund?.signalsChannel).toBe("whatsapp");
+  });
+});
+
+describe("Sūtīšanas logs «Datu nav (atmaksa)»: atmaksa + ziņa vienā darbībā (Nils 29.11)", () => {
+  it("datu nav -> Stripe atmaksa, tad ziņa (secība), ieraksts job", async () => {
+    const res = await POST(req(EDITED));
+    expect(res.status).toBe(200);
+    expect(h.refundsCreate).toHaveBeenCalledTimes(1);
+    expect(h.sendMail).toHaveBeenCalledTimes(1);
+    expect(h.piRetrieve.mock.invocationCallOrder[0]!).toBeLessThan(h.refundsCreate.mock.invocationCallOrder[0]!);
+    expect(h.refundsCreate.mock.invocationCallOrder[0]!).toBeLessThan(h.sendMail.mock.invocationCallOrder[0]!);
+    expect((h.jobs.get(SID) as DealerDataJob).refund?.stripeRefundId).toBe("re_test_1");
+  });
+
+  it("Stripe atmaksas kļūda -> nav ziņas (arī WhatsApp nav žurnālā)", async () => {
+    h.refundsCreate.mockRejectedValue(new Error("insufficient_funds"));
+    const res = await POST(req({ ...EDITED, channel: "whatsapp", subject: "" }));
+    expect(res.status).toBe(502);
+    expect(h.sendMail).not.toHaveBeenCalled();
+    expect(h.recordSend).not.toHaveBeenCalled();
+  });
+
+  it("Stripe pārbaude neizdodas -> neatmaksā, nesūta, slēdzene noņemta", async () => {
+    h.piRetrieve.mockRejectedValue(new Error("api_down"));
+    const res = await POST(req(EDITED));
+    expect(res.status).toBe(502);
+    expect(((await res.json()) as { error: string }).error).toBe("stripe_check_failed");
+    expect(h.refundsCreate).not.toHaveBeenCalled();
+    expect(h.sendMail).not.toHaveBeenCalled();
+    expect((h.jobs.get(SID) as DealerDataJob).refundPendingAt).toBeUndefined();
+  });
+
+  it("jau atmaksāts (job ieraksts) + sendIfAlreadyRefunded -> tikai ziņa, Stripe neaiztiek", async () => {
+    const cur = h.jobs.get(SID) as DealerDataJob;
+    h.jobs.set(SID, {
+      ...cur,
+      refund: { at: "2026-11-28T10:00:00.000Z", amountCents: 1749, stripeRefundId: "re_old", by: "admin", reason: "x", kind: "stripe" },
+    });
+    const res = await POST(req({ ...EDITED, sendIfAlreadyRefunded: true }));
+    const body = (await res.json()) as { ok: boolean; alreadyRefunded: string; emailSent: boolean };
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ ok: true, alreadyRefunded: "job", emailSent: true });
+    expect(h.refundsCreate).not.toHaveBeenCalled();
+    expect(h.piRetrieve).not.toHaveBeenCalled();
+    expect(h.sendMail).toHaveBeenCalledTimes(1);
+    const job = h.jobs.get(SID) as DealerDataJob;
+    expect(job.refund?.stripeRefundId).toBe("re_old");
+    expect(job.refund?.emailSentAt).toBeTruthy();
+  });
+
+  it("jau atmaksāts (job) bez karoga -> 409, nekas nenotiek", async () => {
+    const cur = h.jobs.get(SID) as DealerDataJob;
+    h.jobs.set(SID, { ...cur, refund: { at: "a", amountCents: 1749, stripeRefundId: "re_old", by: "admin", reason: "x", kind: "stripe" } });
+    const res = await POST(req(EDITED));
+    expect(res.status).toBe(409);
+    expect(h.refundsCreate).not.toHaveBeenCalled();
+    expect(h.sendMail).not.toHaveBeenCalled();
+  });
+
+  it("atmaksāts ārpus sistēmas (Stripe amount_refunded) -> atpazīts, pierakstīts job, otrreiz neatmaksā, sūta tikai ziņu", async () => {
+    h.piRetrieve.mockResolvedValue({ id: "pi_test_1", latest_charge: { id: "ch_1", amount_refunded: 1749 } });
+    h.refundsList.mockResolvedValue({ data: [{ id: "re_ext_1", status: "succeeded", created: 1764410000, amount: 1749 }] });
+    const res = await POST(req({ ...EDITED, sendIfAlreadyRefunded: true }));
+    const body = (await res.json()) as { ok: boolean; alreadyRefunded: string };
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ ok: true, alreadyRefunded: "stripe" });
+    expect(h.refundsCreate).not.toHaveBeenCalled();
+    expect(h.sendMail).toHaveBeenCalledTimes(1);
+    const job = h.jobs.get(SID) as DealerDataJob;
+    expect(job.refund).toMatchObject({ stripeRefundId: "re_ext_1", amountCents: 1749, by: "stripe_external" });
+    expect(job.refundPendingAt).toBeUndefined();
+  });
+
+  it("ārēja atmaksa bez karoga (atmaksas logs) -> pierakstīta, neatmaksā, nesūta, 409 already_refunded_external", async () => {
+    h.piRetrieve.mockResolvedValue({ id: "pi_test_1", latest_charge: { id: "ch_1", amount_refunded: 1749 } });
+    const res = await POST(req(EDITED));
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toBe("already_refunded_external");
+    expect(h.refundsCreate).not.toHaveBeenCalled();
+    expect(h.sendMail).not.toHaveBeenCalled();
+    expect((h.jobs.get(SID) as DealerDataJob).refund?.stripeRefundId).toBe("external_pi_test_1");
+  });
+
+  it("daļēja ārēja atmaksa -> neatmaksā, nesūta, nepieraksta", async () => {
+    h.piRetrieve.mockResolvedValue({ id: "pi_test_1", latest_charge: { id: "ch_1", amount_refunded: 500 } });
+    const res = await POST(req({ ...EDITED, sendIfAlreadyRefunded: true }));
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toBe("partially_refunded");
+    expect(h.refundsCreate).not.toHaveBeenCalled();
+    expect(h.sendMail).not.toHaveBeenCalled();
+    const job = h.jobs.get(SID) as DealerDataJob;
+    expect(job.refund).toBeUndefined();
+    expect(job.refundPendingAt).toBeUndefined();
+  });
+
+  it("«Atcelts»: cancelled karogs nonāk e-pasta kontekstā un žurnālā", async () => {
+    const res = await POST(req({ ...EDITED, cancelled: true, override: true }));
+    expect(res.status).toBe(200);
+    const mail = h.sendMail.mock.calls[0]![0] as { context: { situation: string } };
+    expect(mail.context.situation).toBe("cancelled");
+    expect(h.recordSend.mock.calls[0]![1]).toMatchObject({ situation: "cancelled" });
+  });
+
+  it("B2B manual_order_* (kredīts) nemainīts: neprasa tekstu, Stripe neaiztiek, e-pastu nesūta", async () => {
+    const res = await POST(req({ sessionId: "manual_order_abc123", override: true }));
+    // partner_id piezīmēs nav -> esošā B2B kļūda, nevis Stripe ceļš
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toBe("partner_missing");
+    expect(h.refundsCreate).not.toHaveBeenCalled();
+    expect(h.piRetrieve).not.toHaveBeenCalled();
+    expect(h.sendMail).not.toHaveBeenCalled();
   });
 });

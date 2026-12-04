@@ -55,6 +55,7 @@ import {
   type AdminMobileDeadlineTag,
 } from "@/lib/admin-mobile-ds";
 import { postAdminAuditComplete } from "@/lib/admin-audit-complete-client";
+import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
 import {
   ADMIN_ORDERS_DEADLINE_PARAM,
   adminOrdersDeadlineFilterLabel,
@@ -67,8 +68,7 @@ import {
 import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
 import { AdminOrdersExportButton } from "@/components/admin/AdminOrdersExportButton";
 import { AdminReviewRequestQueue } from "@/components/admin/AdminReviewRequestQueue";
-import { AdminCheckThisRegTaskBar, CTR_ROW_TINT, CtrListTag, CtrRibbon, type CtrTaskBarItem } from "@/components/admin/AdminCheckThisRegTask";
-import { ctrTaskBarRows, ctrTimeLeftLabel } from "@/lib/checkthisreg-task";
+import { CtrListTag } from "@/components/admin/AdminCheckThisRegTask";
 import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 import { AdminVinNotSeventeenFlag } from "@/components/admin/AdminVinNotSeventeenFlag";
 import { shouldOpenAdminOrderFromRowClick } from "@/lib/admin-vin-urls";
@@ -138,6 +138,11 @@ export function adminOrderDayLabel(dayKey: string, nowMs: number): string {
   if (dayKey === yesterday) return `Vakar · ${short}`;
   const thisYear = today.slice(0, 4) === String(y);
   return `${d}. ${LV_MONTHS[m - 1]}${thisYear ? "" : ` ${y}`}`;
+}
+
+/** Termiņa garums rindai: dīlera dati 24 h, pārējie 48 h (Nils 01.12). Piepirkumam rinda jau ir mērķa produkts. */
+function rowDeadlineWindowMs(o: { checkoutLine?: string | null; amountTotal?: number | null }): number {
+  return orderPreparationWindowMs({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal });
 }
 
 /** Stripe atmaksa / strīds: sarkans teksts tajā pašā čipa formā. */
@@ -708,6 +713,27 @@ export function adminOrderCardTitle(
 }
 
 /** «Atlikušas 45 h» -> «45 h» (rindā vieta ir maza); «Kavē 6 h», «Gatavs» paliek. */
+/** Telefona kartītē īss laiks: «03.12 12:09» (cits gads - «03.12.25 12:09»). Rīgas laikā. */
+export function phoneShortDate(createdUnix: number, nowMs: number | null): string {
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Europe/Riga",
+  });
+  const partsOf = (d: Date) => {
+    const parts = fmt.formatToParts(d);
+    return (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  };
+  const get = partsOf(new Date(createdUnix * 1000));
+  const sameYear = nowMs == null || partsOf(new Date(nowMs))("year") === get("year");
+  const date = sameYear ? `${get("day")}.${get("month")}` : `${get("day")}.${get("month")}.${get("year")}`;
+  return `${date} ${get("hour")}:${get("minute")}`;
+}
+
 export function phoneDeadlineText(tag: AdminMobileDeadlineTag): string {
   return tag.label.replace(/^Atlikušas\s+/, "");
 }
@@ -788,10 +814,22 @@ export function AdminOrdersTable({
   orderEditsLocalStorageKeyPrefix = "provin-admin-order-edits-v1-",
   consultationList = false,
   toolbarEnd,
+  toolbarSearch,
+  toolbarInfo,
+  toolbarActions,
   doneOrder = "desc",
   belowTopBar,
   showUnpaidViewSwitch = false,
+  reviewQueueOrders,
 }: {
+  /** 03.12 (Nila «labāka, ergonomiskāka, kompaktāka» rīkjosla): 1. rinda - filtri + plaša meklēšana. */
+  toolbarSearch?: ReactNode;
+  /** 2. rinda kreisajā pusē: skaitītāji / ātrie filtri (summas čips, arhīva čipi), aiz «Gaida atsauksmes lūgumu». */
+  toolbarInfo?: ReactNode;
+  /** 2. rinda labajā pusē: darbības (Jauna klienta saite, Business saite, Jauns). */
+  toolbarActions?: ReactNode;
+  /** «Gaida atsauksmes lūgumu» kandidāti no visiem pasūtījumiem (nav - ņem redzamās rindas). */
+  reviewQueueOrders?: AdminOrdersTableRow[];
   /** Izpildīto dienu secība (servera kārtošana „Vecākie” → asc). */
   doneOrder?: "desc" | "asc";
   /** Papildu vadīklas tās pašas rīkjoslas labajā pusē (PRO saraksts: summas slēdzis, „＋ Jauns”). */
@@ -809,7 +847,6 @@ export function AdminOrdersTable({
 }) {
   void consultationList;
   const router = useRouter();
-  const dateFmt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Riga" });
   const [completeOverride, setCompleteOverride] = useState<Record<string, boolean>>({});
   const [colorOverride, setColorOverride] = useState<Record<string, AuditResultColor | null>>({});
   const [colorFilter, setColorFilter] = useState<AuditResultColor | "all" | "none">("all");
@@ -887,7 +924,7 @@ export function AdminOrdersTable({
           : withMeta.filter((o) => o.auditResultColor === colorFilter);
     const byDeadline =
       deadlineFilter && deadlineNow != null
-        ? filtered.filter((o) => matchesAdminOrdersDeadlineFilter(o, deadlineFilter, deadlineNow))
+        ? filtered.filter((o) => matchesAdminOrdersDeadlineFilter({ ...o, amountTotalCents: o.amountTotal }, deadlineFilter, deadlineNow))
         : filtered;
     const byIngest =
       ingestFilter === "all" ? byDeadline : byDeadline.filter((o) => adminIngestMatchesFilter(o.ingest, ingestFilter));
@@ -959,17 +996,8 @@ export function AdminOrdersTable({
 
   const detailBaseNormalized = orderDetailHrefBase.replace(/\/$/, "");
   const hug = "w-[1%] whitespace-nowrap";
-  // «Jāpasūta CheckThisReg N» (28.11 makets C): ātrās saites uz auto + atlikušais laiks.
-  const ctrBarItems = useMemo<CtrTaskBarItem[]>(
-    () =>
-      ctrTaskBarRows(orders, completeOverride).map((o) => ({
-        id: o.id,
-        href: orderRowView(o, clientOverrides[o.id], detailBaseNormalized).orderHref,
-        car: o.ctrTodo?.car ?? "",
-        timeLeft: nowMs != null ? ctrTimeLeftLabel(o.deadlineFromUnix ?? o.created, nowMs) : null,
-      })),
-    [orders, completeOverride, clientOverrides, detailBaseNormalized, nowMs],
-  );
+  /** 02.12 (2): tukšās ikonu vietas summas šūnā tikai, ja sarakstā ir manuāls pasūtījums (zīmulis / dzēst). */
+  const reserveAmountIcons = useMemo(() => displayedOrders.some((o) => o.isManual), [displayedOrders]);
 
 
   const filterCounts = useMemo(() => {
@@ -988,42 +1016,59 @@ export function AdminOrdersTable({
 
   return (
     <>
-      {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš (48 h)». */}
+      {/* 48 h SLA josla saraksta augšā noņemta (Nils 25.11) - termiņš redzams kolonnā «Termiņš» (audits 48 h, dīleris 24 h). */}
       {/* V1: viena slaida rinda - rezultāta segmenti kreisi, papildu vadīklas labi. */}
-      <div className="mt-2 hidden items-center gap-2 md:flex">
-        {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
-        <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {(["all", ...AUDIT_RESULT_COLORS, "none"] as const).map((c) => {
-            const on = colorFilter === c;
-            const label = c === "all" ? "Visi" : c === "none" ? "Bez" : AUDIT_RESULT_COLOR_LABEL_LV[c];
-            return (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                aria-label={c === "none" ? "Bez krāsas" : label}
-                title={c === "none" ? "Bez krāsas" : label}
-                onClick={() => setColorFilter(c)}
-                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] transition sm:h-7 sm:px-3 sm:text-[12.5px] ${on ? "bg-white font-semibold text-[var(--color-apple-text)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "font-medium text-[#3a3a3c]"}`}
-              >
-                {c === "all" ? null : c === "none" ? (
-                  <span className="h-2 w-2 rounded-full bg-slate-200 ring-1 ring-slate-300/80" aria-hidden />
-                ) : (
-                  <span className={`h-2 w-2 rounded-full ${AUDIT_RESULT_COLOR_DOT_CLASS[c]}`} aria-hidden />
-                )}
-                <span className={c === "all" ? "" : "hidden sm:inline"}>{label}</span>
-              </button>
-            );
-          })}
+      {/* QA 03.12: čipi nekad nesaspiežas (bija «Neapmaks», «Sarka»); ja rindā nepietiek vietas, labās vadīklas pāriet nākamajā rindā. */}
+      <div className="mt-2 hidden flex-col gap-2 md:flex" data-orders-toolbar>
+        {/* 1. rinda: filtri (skats + rezultāts) kreisi, plaša meklēšana + kārtošana pārējā platumā. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2" data-orders-toolbar-row="filters">
+          {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
+          <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {(["all", ...AUDIT_RESULT_COLORS, "none"] as const).map((c) => {
+              const on = colorFilter === c;
+              const label = c === "all" ? "Visi" : c === "none" ? "Bez" : AUDIT_RESULT_COLOR_LABEL_LV[c];
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  aria-label={c === "none" ? "Bez krāsas" : label}
+                  title={c === "none" ? "Bez krāsas" : label}
+                  onClick={() => setColorFilter(c)}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] transition sm:h-7 sm:px-3 sm:text-[12.5px] ${on ? "bg-white font-semibold text-[var(--color-apple-text)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "font-medium text-[#3a3a3c]"}`}
+                >
+                  {c === "all" ? null : c === "none" ? (
+                    <span className="h-2 w-2 rounded-full bg-slate-200 ring-1 ring-slate-300/80" aria-hidden />
+                  ) : (
+                    <span className={`h-2 w-2 rounded-full ${AUDIT_RESULT_COLOR_DOT_CLASS[c]}`} aria-hidden />
+                  )}
+                  <span className={c === "all" ? "" : "hidden sm:inline"}>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {toolbarSearch ? <div className="flex min-w-[16rem] flex-1 items-center">{toolbarSearch}</div> : null}
+          {toolbarEnd ? <div className="ml-auto flex min-w-0 shrink items-center justify-end gap-1.5 whitespace-nowrap">{toolbarEnd}</div> : null}
         </div>
-        {toolbarEnd ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{toolbarEnd}</div> : null}
+        {/* 2. rinda: «Gaida atsauksmes lūgumu» + skaitītāji kreisi, darbības labi. Saraksts atveras zem rindas. */}
+        {consultationList && !toolbarInfo && !toolbarActions ? null : (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2" data-orders-toolbar-row="actions">
+            {consultationList ? null : (
+              <AdminReviewRequestQueue
+                orders={reviewQueueOrders ?? orders}
+                orderDetailHrefBase={orderDetailHrefBase}
+                variant="desktop"
+                layout="toolbar"
+              />
+            )}
+            {toolbarInfo}
+            {toolbarActions ? (
+              <div className="ml-auto flex min-w-0 shrink-0 items-center justify-end gap-1.5 whitespace-nowrap">{toolbarActions}</div>
+            ) : null}
+          </div>
+        )}
       </div>
-      {consultationList ? null : (
-        <div className="mt-2 hidden md:block">
-          <AdminReviewRequestQueue orders={orders} orderDetailHrefBase={orderDetailHrefBase} variant="desktop" />
-        </div>
-      )}
 
       {/* Telefonā: stikla josla + kartītes. Desktop tabula zemāk paliek neskarta. */}
       <div className="amx amx-orders md:hidden">
@@ -1063,14 +1108,9 @@ export function AdminOrdersTable({
       ) : null}
       {consultationList ? null : (
         <div className="mx-4 mt-2">
-          <AdminReviewRequestQueue orders={orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />
+          <AdminReviewRequestQueue orders={reviewQueueOrders ?? orders} orderDetailHrefBase={orderDetailHrefBase} variant="mobile" />
         </div>
       )}
-      {!consultationList && ctrBarItems.length > 0 ? (
-        <div className="mx-4 mt-2">
-          <AdminCheckThisRegTaskBar items={ctrBarItems} mobile />
-        </div>
-      ) : null}
       {/* 22.11 makets v2/v3: dienas grupa - viens stikla saraksts; rindā auto, VIN, produkts · laiks · cena,
           termiņš labajā pusē (punkts + teksts, sarkans tikai kavējot), ielases ikona kreisajā pusē. */}
       <div className="mt-2 px-4" data-amx-order-list>
@@ -1106,6 +1146,7 @@ export function AdminOrdersTable({
               : formatAdminMobileDeadlineTag(o.deadlineFromUnix ?? o.created, {
                   complete: Boolean(o.auditComplete),
                   nowMs: nowMs ?? undefined,
+                  windowMs: rowDeadlineWindowMs(o),
                 });
           // Klients sarakstā tikai konsultācijām, partneriem un pakām (citiem - auto; klients ir pasūtījumā).
           const subClient =
@@ -1135,7 +1176,6 @@ export function AdminOrdersTable({
               data-amx-tone={tone ?? undefined}
               data-manual-unpaid={manualUnpaid ? "" : undefined}
               data-ctr-todo={ctrTodo ? "" : undefined}
-              style={ctrTodo ? CTR_ROW_TINT : undefined}
               className={`am-press ${v.isPack ? "cursor-default" : "cursor-pointer"}${manualUnpaid ? " opacity-[0.55]" : ""}${ctrTodo ? " relative" : ""}`}
               onPointerDown={(e) => {
                 if (!v.pdfHref && v.isPack) return;
@@ -1207,12 +1247,13 @@ export function AdminOrdersTable({
                   <AdminAuditDeadlineCell
                     sessionId={o.id}
                     createdUnixSec={o.deadlineFromUnix ?? o.created}
+                    windowMs={rowDeadlineWindowMs(o)}
                     initialComplete={Boolean(o.auditComplete)}
                     onCompleteChange={(complete) => markComplete(o.id, complete)}
                   />
                 </div>
               )}
-              {ctrTodo ? <CtrRibbon /> : null}
+
               {ingest ? (
                 <span className="relative mt-0.5 shrink-0">
                   <AmxStatusIcon state={ingest.state} label={ingest.label} />
@@ -1228,13 +1269,31 @@ export function AdminOrdersTable({
                 ) : (
                   <p className="amx-row-title min-w-0 break-words max-md:line-clamp-2">{title}</p>
                 )}
-                <p className={`mt-0.5 truncate ${!v.isPack && v.hasVin ? "amx-row-vin" : "amx-row-sub"}`}>
-                  {v.isPack ? v.primaryClient : v.hasVin ? v.vin : "Bez VIN"}
+                {/* 03.12 (2. kārta): kartīte kā aplikācijā - produkts + VIN beigas, statuss, laiks · cena. */}
+                <p className="amx-row-meta mt-1 flex min-w-0 items-center gap-1.5">
+                  {product ? <AmxProductChip kind={adminPhoneProductKind(product)}>{product}</AmxProductChip> : null}
+                  <span className={`min-w-0 truncate ${!v.isPack && v.hasVin ? "amx-row-vin" : "amx-row-sub"}`}>
+                    {v.isPack ? (
+                      v.primaryClient
+                    ) : v.hasVin ? (
+                      <>
+                        <span className="amx-vin-head">{v.vin.slice(0, -6)}</span>
+                        <span className="amx-vin-tail">{v.vin.slice(-6)}</span>
+                      </>
+                    ) : (
+                      "Bez VIN"
+                    )}
+                  </span>
                   {!v.isPack && v.hasVin ? <AdminVinNotSeventeenFlag vin={v.vin} compact /> : null}
                 </p>
-                {ingest ? (
-                  <p className={`amx-tx--${ingest.state} mt-0.5 truncate text-[13px] font-medium`} data-admin-ingest={ingest.state}>
-                    {ingest.label}
+                {ingest || sentLabel ? (
+                  <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    {ingest ? (
+                      <span className={`amx-tx--${ingest.state} min-w-0 truncate text-[13px] font-medium`} data-admin-ingest={ingest.state}>
+                        {ingest.label}
+                      </span>
+                    ) : null}
+                    {sentLabel ? <AmxChip tone={adminPhoneSentTone(sentLabel)}>{sentLabel}</AmxChip> : null}
                   </p>
                 ) : null}
                 {ctrTodo ? (
@@ -1242,9 +1301,7 @@ export function AdminOrdersTable({
                     <CtrListTag size={12} />
                   </div>
                 ) : null}
-                <p className="amx-row-sub mt-1 flex min-w-0 items-center gap-1.5 tabular-nums">
-                  {product ? <AmxProductChip kind={adminPhoneProductKind(product)}>{product}</AmxProductChip> : null}
-                  <span className="min-w-0 truncate">
+                <p className="amx-row-sub mt-1 min-w-0 truncate tabular-nums">
                   {subClient ? (
                     <>
                       <span>{subClient}</span>
@@ -1252,10 +1309,9 @@ export function AdminOrdersTable({
                       {" · "}
                     </>
                   ) : null}
-                  {dateFmt.format(new Date(o.created * 1000))}
+                  {phoneShortDate(o.created, nowMs)}
                   {" · "}
                   {v.isPartnerVin ? PARTNER_VIN_AMOUNT_LABEL_LV : formatMoneyEur(o.amountTotal, o.currency)}
-                  </span>
                 </p>
                 {manualUnpaid ? (
                   <p className="amx-row-sub mt-0.5 truncate text-[12px]" data-manual-unpaid-label>
@@ -1263,41 +1319,32 @@ export function AdminOrdersTable({
                   </p>
                 ) : null}
               </div>
-              {deadline || sentLabel ? (
-                <div className="flex shrink-0 flex-col items-end gap-0.5">
-                  {deadline ? (
-                    <button
-                      type="button"
-                      className="amx-row-end"
-                      aria-label={`${deadline.label}. Darbības`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCardMenuId(o.id);
-                      }}
-                    >
-                      <AmxChip
-                        tone={
-                          o.fullyReversed
-                            ? "neutral"
-                            : adminPhoneDeadlineTone(deadline, o.deadlineFromUnix ?? o.created, nowMs ?? Date.now())
-                        }
-                      >
-                        {phoneDeadlineText(deadline)}
-                      </AmxChip>
-                    </button>
-                  ) : null}
-                  {sentLabel ? <AmxChip tone={adminPhoneSentTone(sentLabel)}>{sentLabel}</AmxChip> : null}
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className="sr-only"
-                aria-label="Kartītes darbības"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCardMenuId(o.id);
-                }}
-              />
+              <div className="amx-row-side flex shrink-0 flex-col items-end justify-between self-stretch">
+                {deadline ? (
+                  <AmxChip
+                    tone={
+                      o.fullyReversed
+                        ? "neutral"
+                        : adminPhoneDeadlineTone(deadline, o.deadlineFromUnix ?? o.created, nowMs ?? Date.now(), rowDeadlineWindowMs(o))
+                    }
+                  >
+                    {phoneDeadlineText(deadline)}
+                  </AmxChip>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  className="amx-row-more"
+                  aria-label="Kartītes darbības"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCardMenuId(o.id);
+                  }}
+                >
+                  <AdminMobileIcon name="vairak" className="h-[18px] w-[18px]" />
+                </button>
+              </div>
             </li>
           );
         })}
@@ -1370,6 +1417,7 @@ export function AdminOrdersTable({
                   <AdminAuditDeadlineCell
                     sessionId={row.id}
                     createdUnixSec={row.deadlineFromUnix ?? row.created}
+                    windowMs={rowDeadlineWindowMs(row)}
                     initialComplete={Boolean(row.auditComplete)}
                     onCompleteChange={(complete) => markComplete(row.id, complete)}
                   />
@@ -1393,20 +1441,14 @@ export function AdminOrdersTable({
       ) : null}
       </div>
 
-      {!consultationList && ctrBarItems.length > 0 ? (
-        <div className="mt-3 hidden md:block">
-          <AdminCheckThisRegTaskBar items={ctrBarItems} />
-        </div>
-      ) : null}
       <div className="mt-3 hidden overflow-hidden rounded-xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)] md:block">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-left text-sm">
+        <table className="w-full min-w-[960px] text-left text-sm">
           <thead>
             <tr className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#6e6e73]">
-              <th className={`${hug} py-2.5 pl-4 pr-4`}>Termiņš (48 h)</th>
+              <th className={`${hug} py-2.5 pl-4 pr-4`} title="Audits 48 h, dīlera dati 24 h">Termiņš (48 / 24 h)</th>
               <th className="py-2.5 pr-4">Marka, modelis, VIN</th>
-              <th className={`${hug} py-2.5 pr-4`}>Rez.</th>
-              <th className={`${hug} py-2.5 pr-3 text-right`}>Summa</th>
+              <th className={`${hug} py-2.5 pr-2 text-right`}>Summa</th>
               <th className="py-2.5 pr-4">Klients</th>
               <th className={`${hug} py-2.5 pr-4`}>Datums</th>
             </tr>
@@ -1414,7 +1456,7 @@ export function AdminOrdersTable({
           {dayGroups.map((g) => (
           <tbody key={g.key}>
             <tr className="border-t border-[#ededed] bg-[#fafafa]">
-              <td colSpan={6} className="px-4 py-1.5 text-[12px] font-semibold text-[#3a3a3c]">
+              <td colSpan={5} className="px-4 py-1.5 text-[12px] font-semibold text-[#3a3a3c]">
                 {g.isActive ? "Aktīvie" : nowMs != null ? adminOrderDayLabel(g.key, nowMs) : g.key}
                 <span className="ml-2 font-normal text-[#aeaeb2]">
                   {g.list.length} pasūt. · {formatMoneyEur(g.sum, "eur")}
@@ -1450,12 +1492,21 @@ export function AdminOrdersTable({
               const mm = isPack ? packLabel : o.makeModel?.trim() || "";
               const manualUnpaid = isManualUnpaidAdminOrder(o);
               const ctrTodo = isPack ? null : o.ctrTodo ?? null;
+              // 02.12 (2): «Rez.» vairs nav atsevišķa kolonna - tā pati poga rindā blakus VIN kopēšanai.
+              const resultControl = isPack ? null : (
+                <AdminAuditResultColorControl
+                  sessionId={o.id}
+                  initialColor={o.auditResultColor ?? null}
+                  compact
+                  onColorChange={(c) => markColor(o.id, c)}
+                />
+              );
               return (
                 <tr
                   key={o.id}
                   data-manual-unpaid={manualUnpaid ? "" : undefined}
                   data-ctr-todo={ctrTodo ? "" : undefined}
-                  style={ctrTodo ? CTR_ROW_TINT : undefined}
+                 
                   className={`h-[46px] whitespace-nowrap border-t border-[#f0f0f2] transition-[background-color,opacity] ${
                     manualUnpaid ? "opacity-[0.55] hover:opacity-100 focus-within:opacity-100 " : ""
                   }${
@@ -1478,7 +1529,7 @@ export function AdminOrdersTable({
                   }
                 >
                   <td className={`${hug} py-1 pl-4 pr-4${ctrTodo ? " relative" : ""}`}>
-                    {ctrTodo ? <CtrRibbon /> : null}
+
                     {isPack ? (
                       <span className="text-[#c7c7cc]">-</span>
                     ) : o.fullyReversed ? (
@@ -1489,6 +1540,7 @@ export function AdminOrdersTable({
                       <AdminAuditDeadlineCell
                         sessionId={o.id}
                         createdUnixSec={o.deadlineFromUnix ?? o.created}
+                        windowMs={rowDeadlineWindowMs(o)}
                         initialComplete={Boolean(o.auditComplete)}
                         onCompleteChange={(complete) => markComplete(o.id, complete)}
                       />
@@ -1511,24 +1563,16 @@ export function AdminOrdersTable({
                         </span>
                         <AdminVinNotSeventeenFlag vin={vin} compact />
                         <AdminVinCopyButton value={vin} />
+                        {resultControl}
                       </span>
                     ) : isPack ? null : (
-                      <span className="mt-0.5 block text-[12px] leading-tight text-[#c7c7cc]">Bez VIN</span>
+                      <span className="mt-0.5 flex items-center gap-1.5">
+                        <span className="text-[12px] leading-tight text-[#c7c7cc]">Bez VIN</span>
+                        {resultControl}
+                      </span>
                     )}
                   </td>
-                  <td className={`${hug} py-1 pr-4`}>
-                    {isPack ? (
-                      <span className="text-[#c7c7cc]">-</span>
-                    ) : (
-                      <AdminAuditResultColorControl
-                        sessionId={o.id}
-                        initialColor={o.auditResultColor ?? null}
-                        compact
-                        onColorChange={(c) => markColor(o.id, c)}
-                      />
-                    )}
-                  </td>
-                  <td className={`${hug} py-1 pr-3 text-right text-[14px] font-semibold tabular-nums text-[#1d1d1f]`} data-admin-order-amount>
+                  <td className={`${hug} py-1 pr-2 text-right text-[14px] font-semibold tabular-nums text-[#1d1d1f]`} data-admin-order-amount>
                     {(() => {
                       const sub =
                         manualUnpaid || (!isPartnerVin && o.paymentStatus.toLowerCase() !== "paid") || o.paymentAdjustmentLabel ? (
@@ -1552,10 +1596,12 @@ export function AdminOrdersTable({
                                 </span>
                               }
                             />
-                            <span className="ml-1 inline-flex">
-                              <AmountIconSlot />
-                              <AmountIconSlot />
-                            </span>
+                            {reserveAmountIcons ? (
+                              <span className="ml-1 inline-flex">
+                                <AmountIconSlot />
+                                <AmountIconSlot />
+                              </span>
+                            ) : null}
                           </span>
                         );
                       }
@@ -1573,16 +1619,19 @@ export function AdminOrdersTable({
                       return (
                         <span className="inline-flex items-center justify-end">
                           <AmountStack main={formatMoneyEur(o.amountTotal, o.currency)} sub={sub} />
-                          <span className="ml-1 inline-flex">
-                            <AmountIconSlot />
-                            <AmountIconSlot />
-                          </span>
+                          {reserveAmountIcons ? (
+                            <span className="ml-1 inline-flex">
+                              <AmountIconSlot />
+                              <AmountIconSlot />
+                            </span>
+                          ) : null}
                         </span>
                       );
                     })()}
                   </td>
                   <td className="max-w-[420px] py-1 pr-4">
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    {/* QA 03.12: žetoni pāriet nākamajā rindā - vārds netiek saīsināts līdz «R..», tabula 1280 px neiziet ārpus rāmja. */}
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                       {isPack ? (
                         <span className="truncate text-[13.5px] text-[#1d1d1f]">{primaryClient}</span>
                       ) : (

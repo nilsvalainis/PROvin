@@ -1,4 +1,4 @@
-import { isMemoryVin, VIN_MEMORY_SOURCES, type VinMemorySource, type VinObservationInput } from "@/lib/vin-memory";
+import { isAuctionPageTitle, isMemoryVin, VIN_MEMORY_SOURCES, type VinMemorySource, type VinObservationInput } from "@/lib/vin-memory";
 
 /**
  * Tīrās funkcijas: izsoļu ielases auto un pasūtījumu indeksa ieraksti -> VIN atmiņas novērojumi.
@@ -62,7 +62,7 @@ export function observationsFromListings(vehicles: ListingLike[]): { inputs: Vin
     }
     const date = v.lastSeenAt || v.firstSeenAt;
     if (!date) continue;
-    const model = v.title || v.manufacturer || "";
+    const model = (v.title && !isAuctionPageTitle(v.title) ? v.title : "") || v.manufacturer || "";
     inputs.push({
       vin,
       date,

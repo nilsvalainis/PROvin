@@ -73,7 +73,7 @@ export function AdminCheckThisRegChip({ sessionId }: { sessionId: string }) {
       disabled={busy}
       onClick={() => void restore()}
       title="Atjauno uzdevumu «Jāpasūta CheckThisReg» pasūtījuma augšā"
-      className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+      className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 max-md:min-h-11 max-md:px-3 max-md:text-[13px]"
       data-ctr-restore
     >
       CheckThisReg nav vajadzīgs · atjaunot

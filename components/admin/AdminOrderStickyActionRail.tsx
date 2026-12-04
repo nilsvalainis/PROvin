@@ -39,6 +39,8 @@ type Props = {
   customerPhone?: string | null;
   whatsappPrefill?: string;
   sourceBlocks?: WorkspaceSourceBlocks | null;
+  /** B2B pasūtījums: FLASH MAX klienta analīzes sadaļas pēc noklusējuma neatķeksētas. */
+  flashMaxB2b?: boolean;
 };
 
 /** Darbvirsmas labā mala (variants 1): ikona + īss uzraksts. Mobilajā — apakšējā josla. */
@@ -58,6 +60,7 @@ export function AdminOrderStickyActionRail({
   customerPhone,
   whatsappPrefill,
   sourceBlocks,
+  flashMaxB2b,
 }: Props) {
   const listingHref = listingUrl?.trim() && isValidHttpUrl(listingUrl.trim()) ? listingUrl.trim() : null;
   const vinTrim = vin.trim();
@@ -159,6 +162,7 @@ export function AdminOrderStickyActionRail({
               busy={flashMaxBusy}
               onRun={onFlashMax}
               sourceBlocks={sourceBlocks}
+              b2b={flashMaxB2b}
             />
           </AdminStickyRailV1Slot>
         ) : null}

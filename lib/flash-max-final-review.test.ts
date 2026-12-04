@@ -17,6 +17,7 @@ import {
 import { postFlashMaxFinalReview } from "@/lib/flash-max-final-review-client";
 import { runFlashMaxFinalReview } from "@/lib/flash-max-final-review-server";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
+import { emptyOutvinDealerReport } from "@/lib/outvin-dealer-types";
 
 const fields: FlashMaxReviewField[] = [
   { id: "mileage", label: "Nobraukums", text: "Pēdējais nobraukums ir 182 000 km (2023). Atrites pazīmes nav konstatētas." },
@@ -157,5 +158,137 @@ describe("FLASH MAX noslēguma pārbaude - viens izsaukums (mock, bez īsta API)
     });
     expect(await postFlashMaxFinalReview({ fields }, fetchThrow as unknown as typeof fetch)).toEqual({ ok: false, error: "network" });
     expect(fetchThrow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("01.12 A8/A11: noslēguma pārbaude neizdomā faktus un redz visus avotus", () => {
+  const nlFields: FlashMaxReviewField[] = [
+    {
+      id: "inspection",
+      label: "2. Ieteikumi klātienes apskatei",
+      text:
+        "Jāpārbauda elektriskās stikla lūkas darbība un ūdens noteces. Ja pārdevējs piedāvā garantiju, pieprasiet to rakstiski. Auto bijis reģistrēts Nīderlandē.",
+    },
+  ];
+
+  it("labojums ar valsti, kuras nav datos (Somija), tiek izmests; ar valsti no datiem - paliek", () => {
+    const out = parseFlashMaxReviewResponse(
+      json([
+        {
+          field: "inspection",
+          kind: "nepamatots",
+          reason: "Nav datu.",
+          find: "Auto bijis reģistrēts Nīderlandē.",
+          replace: "Ņemot vērā ekspluatāciju reģionā, kur ziemā izmanto sāli (Latvija, Somija), jāpārbauda sliekšņi.",
+        },
+        {
+          field: "inspection",
+          kind: "fakts",
+          reason: "Avotā Vācija.",
+          find: "Auto bijis reģistrēts Nīderlandē.",
+          replace: "Auto bijis reģistrēts Vācijā.",
+        },
+      ]),
+      nlFields,
+      { evidenceText: "Iepriekšējās reģistrācijas valsts: VĀCIJA" },
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]!.replace).toBe("Auto bijis reģistrēts Vācijā.");
+  });
+
+  it("labojums ar jaunu skaitli, kura nav datos, tiek izmests", () => {
+    const out = parseFlashMaxReviewResponse(
+      json([
+        {
+          field: "inspection",
+          kind: "nepamatots",
+          reason: "x",
+          find: "Auto bijis reģistrēts Nīderlandē.",
+          replace: "Auto piecus gadus (2019-2024) bijis reģistrēts Nīderlandē.",
+        },
+      ]),
+      nlFields,
+      { evidenceText: "Nīderlande" },
+    );
+    expect(out).toEqual([]);
+  });
+
+  it("„Ja …” un „Jāpārbauda …” teikumi netiek atzīmēti kā nepamatoti", () => {
+    const out = parseFlashMaxReviewResponse(
+      json([
+        {
+          field: "inspection",
+          kind: "nepamatots",
+          reason: "Aprīkojumā nav stikla lūkas.",
+          find: "Jāpārbauda elektriskās stikla lūkas darbība un ūdens noteces.",
+          replace: "Jāpārbauda salona elektronika.",
+        },
+        {
+          field: "inspection",
+          kind: "nepamatots",
+          reason: "Garantija nav datos.",
+          find: "Ja pārdevējs piedāvā garantiju, pieprasiet to rakstiski.",
+          replace: "Garantijas dati nav pieejami.",
+        },
+      ]),
+      nlFields,
+      { evidenceText: "" },
+    );
+    expect(out).toEqual([]);
+  });
+
+  it("īsts nepamatots fakts (bez jaunām valstīm / skaitļiem) joprojām tiek ieteikts", () => {
+    const out = parseFlashMaxReviewResponse(
+      json([
+        {
+          field: "inspection",
+          kind: "nepamatots",
+          reason: "Reģistrācija Nīderlandē datos nav.",
+          find: "Auto bijis reģistrēts Nīderlandē.",
+          replace: "Iepriekšējās reģistrācijas valsts datos nav norādīta.",
+        },
+      ]),
+      nlFields,
+      { evidenceText: "" },
+    );
+    expect(out).toHaveLength(1);
+  });
+
+  it("user prompt satur avotu datus un citu lauku komentārus; sistēmas prompts aizliedz jaunus faktus", () => {
+    const prompt = buildFlashMaxReviewUserPrompt(nlFields, "Fakti", {
+      sourceEvidence: "### Sludinājuma teksts\nElektriskā stikla lūka",
+      otherComments: "### CSDD - komentārs\nTeksts",
+    });
+    expect(prompt).toContain("SOURCE DATA");
+    expect(prompt).toContain("Elektriskā stikla lūka");
+    expect(prompt).toContain("OTHER FILLED FIELDS");
+    expect(FLASH_MAX_FINAL_REVIEW_SYSTEM).toMatch(/no new country/);
+    expect(FLASH_MAX_FINAL_REVIEW_SYSTEM).toMatch(/conditional/);
+  });
+
+  it("avotu dati: sludinājuma teksts un dīlera aprīkojums nonāk pārbaudē, AI komentāri - atsevišķi", async () => {
+    const { buildFlashMaxReviewSourceEvidence, buildFlashMaxReviewOtherComments } = await import(
+      "@/lib/flash-max-review-evidence"
+    );
+    const blocks = createDefaultSourceBlocks();
+    blocks.listing_analysis = { ...blocks.listing_analysis, listingPasteRaw: "Aprīkojums:\n- Panorāmas lūka\n- Ādas salons" };
+    blocks.csdd = { ...blocks.csdd, makeModel: "BMW X5", previousRegistrationCountry: "NĪDERLANDE", comments: "<p>CSDD AI komentārs</p>" };
+    blocks.auto_records = {
+      ...blocks.auto_records,
+      outvinReport: {
+        vehicleInfo: emptyOutvinDealerReport().vehicleInfo,
+        accidentCheck: "",
+        stolenCheck: "",
+        equipment: [{ code: "402", description: "Panorāmas stikla jumts" }],
+      } as never,
+    };
+    const ev = buildFlashMaxReviewSourceEvidence(blocks);
+    expect(ev).toContain("Panorāmas lūka");
+    expect(ev).toContain("Panorāmas stikla jumts");
+    expect(ev).toContain("NĪDERLANDE");
+    expect(ev).not.toContain("CSDD AI komentārs");
+    const other = buildFlashMaxReviewOtherComments(blocks, new Set(["autodna"]));
+    expect(other).toContain("CSDD AI komentārs");
+    expect(buildFlashMaxReviewOtherComments(blocks, new Set(["csdd"]))).not.toContain("CSDD AI komentārs");
   });
 });

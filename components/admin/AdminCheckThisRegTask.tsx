@@ -70,8 +70,9 @@ async function postAction(sessionId: string, action: "ordered" | "dismissed" | "
   }
 }
 
+// 28.11 (Nils): šaura josla pasūtījumā - neaizņem vietu.
 const BTN_BASE =
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-semibold transition disabled:opacity-60 h-11 flex-1 rounded-xl text-[15px] md:h-9 md:flex-none md:rounded-[10px] md:px-3.5 md:text-[13.5px]";
+  "inline-flex items-center justify-center gap-1 whitespace-nowrap font-semibold transition disabled:opacity-60 h-7 rounded-lg px-2.5 text-[12.5px]";
 
 /**
  * Pasūtījuma lapa, zem atsauksmju rindas: «Jāpasūta CheckThisReg» (pilna platuma kartīte) ->
@@ -221,19 +222,15 @@ export function AdminCheckThisRegTaskCard({ sessionId, vin }: { sessionId: strin
   return (
     <div className="mb-3" data-ctr-task="todo">
       <div
-        className="flex flex-col gap-3 rounded-[14px] p-3.5 text-white md:flex-row md:items-center md:gap-3.5 md:px-3.5 md:py-3"
+        className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl px-2.5 py-1.5 text-white"
         style={{ background: CTR_C.bg, boxShadow: CTR_C.shadow }}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-3.5">
-          <Tile size={40} icon={22} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-semibold tracking-[-0.01em] md:text-[16px]">Jāpasūta CheckThisReg</p>
-            <p className="mt-px truncate text-[13px]" style={{ color: CTR_C.sub }}>
-              {task.car} · dīlera datu nav
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-2">
+        <Tile size={26} icon={15} />
+        <p className="min-w-0 flex-1 truncate text-[13.5px]">
+          <span className="font-semibold">Jāpasūta CheckThisReg</span>
+          <span style={{ color: CTR_C.sub }}> · {task.car} · dīlera datu nav</span>
+        </p>
+        <div className="flex items-center gap-1.5">
           {openCtr}
           <button
             type="button"
@@ -244,16 +241,16 @@ export function AdminCheckThisRegTaskCard({ sessionId, vin }: { sessionId: strin
           >
             Pasūtīts
           </button>
+          <button
+            type="button"
+            className="whitespace-nowrap px-1 text-[12px] font-medium hover:underline disabled:opacity-60"
+            style={{ color: CTR_C.sub }}
+            disabled={busy}
+            onClick={() => void act("dismissed")}
+          >
+            Nav vajadzīgs
+          </button>
         </div>
-        <button
-          type="button"
-          className="self-center whitespace-nowrap text-[13px] font-medium hover:underline disabled:opacity-60 md:self-auto"
-          style={{ color: CTR_C.sub }}
-          disabled={busy}
-          onClick={() => void act("dismissed")}
-        >
-          Nav vajadzīgs
-        </button>
       </div>
       {errLine}
     </div>

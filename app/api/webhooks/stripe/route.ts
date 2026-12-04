@@ -383,15 +383,16 @@ async function startPaidOrderDownstream(
     isDealerData,
     amountTotalCents: session.amount_total,
   });
-  if (dropboxCategory) {
-    after(() =>
-      ensureOrderDropboxFolderSafe(session.id, {
+  // Nils 02.12 (dublikāti): mapes ieraksts jāuzraksta PIRMS avotu ielases. Citādi LTAB / AutoDNA PDF, kas atnāk
+  // pirmais, neredz ierakstu un izveido otru mapi `/_PROv` saknē («VW TOUAREG 2022 WVG…» + «BUSINESS/VW TOUAREG_…»).
+  const dropboxFolderReady: Promise<void> = dropboxCategory
+    ? ensureOrderDropboxFolderSafe(session.id, {
         category: dropboxCategory,
         createdMs: (session.created ?? Math.floor(Date.now() / 1000)) * 1000,
         vin: order.vin,
-      }),
-    );
-  }
+      })
+    : Promise.resolve();
+  if (dropboxCategory) after(() => dropboxFolderReady);
 
   if (checkoutLine === "provin_select") {
     void ensureConsultationDraftSeed(session.id).catch((err) => {
@@ -411,6 +412,9 @@ async function startPaidOrderDownstream(
       }).catch((err) => {
         console.error("[stripe webhook] order draft seed:", err);
       });
+
+      // Dropbox mape (ieraksts) gatava, pirms sākas avoti, kas saglabā PDF (LTAB, CSDD, dīlera dati).
+      await dropboxFolderReady;
 
       let effectiveVin = order.vin?.trim() ? normalizeVin(order.vin) : "";
       const dealerOrder =

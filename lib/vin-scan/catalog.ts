@@ -7,6 +7,7 @@ import { carinfoSwedenVinUrl } from "@/lib/vin-sources/carinfo-search";
 import { kfzgutachtenSearchUrl } from "@/lib/kfzgutachten/kfzgutachten";
 import { thecarapiVinScanEnabled } from "@/lib/vin-scan/thecarapi-flags";
 import { czPoliceSearchUrl } from "@/lib/vin-scan/cz-police";
+import { autoistorijaPreviewUrl } from "@/lib/vin-scan/parse-autoistorija";
 import {
   audiRecallCheckUrl,
   cpicStolenVehicleUrl,
@@ -67,6 +68,7 @@ export const VIN_SCAN_SOURCE_IDS = [
   "recall_ford",
   "ca_cpic",
   "ca_ibc",
+  "autoistorija_lt",
 ] as const;
 
 export type VinScanSourceId = (typeof VIN_SCAN_SOURCE_IDS)[number];
@@ -296,7 +298,7 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     label: "RDW",
     country: "NL",
     category: "registri",
-    hint: "Nīderlandes atvērtie dati: APK, NAP, atsaukumi. Vajag NL numuru",
+    hint: "Nīderlandes atvērtie dati: APK defekti, NAP, eksports, atsaukumi. Vajag NL numuru (ņem arī no citiem avotiem)",
     needs: ["nl"],
     openUrl: (vin, plates) => {
       void vin;
@@ -632,6 +634,15 @@ export const VIN_SCAN_CATALOG: readonly VinScanCatalogItem[] = [
     hint: "Kanādas apdrošinātāju plūdu / ugunsgrēka / salvage statuss pēc VIN. Tikai Ziemeļamerikas VIN; noteikumi jāapstiprina pašam",
     needs: ["vin"],
     openUrl: (vin) => ibcVinVerifyUrl(vin),
+  },
+  {
+    id: "autoistorija_lt",
+    label: "autoistorija.lt",
+    country: "LT",
+    category: "vesture",
+    hint: "Lietuvas/Baltijas sludinājumu portālu vēstures bezmaksas priekšskatījums: ierakstu skaits, nobraukums, sludinājumi, bildes, bojājumi (tikai vai ir). Pilno atskaiti nepērkam",
+    needs: ["vin"],
+    openUrl: (vin) => autoistorijaPreviewUrl(vin),
   },
 ];
 

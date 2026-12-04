@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "status": 200,
+    "source": "opendata.rdw.nl",
+    "note": "Reālās 8ys7-d773 forma."
+  },
+  "body": [
+    {
+      "kenteken": "GX441K",
+      "brandstof_omschrijving": "Elektriciteit",
+      "netto_max_vermogen_elektrisch": "150.00",
+      "emissiecode_omschrijving": "Z"
+    }
+  ]
+}

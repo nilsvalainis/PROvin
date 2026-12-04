@@ -56,3 +56,33 @@ export function applySsLvAdifyAutofill(
   if (!meaningful) return null;
   return next;
 }
+
+/**
+ * Vēlā vēstures papildināšana (fona atkārtojums pēc apmaksas): seed jau ielika sludinājuma lapas datumu un
+ * odometru, bet cenu vēsture trūka. Operatora labotos laukus nepārraksta:
+ * - «Izveidots» tiek aizstāts tikai ja tas ir tukšs vai sakrīt ar sludinājuma lapas datumu (to ielika seed);
+ * - «Pārdošanā (dienas)» un cenas izmaiņa - tikai ja tukši; nobraukums netiek aiztikts, ja jau ir.
+ * Atgriež null, ja nav ko mainīt (vēsture jau ir, vai snapshot nav atrasts).
+ */
+export function applyAdifyHistoryLate(
+  prev: TirgusFormFields,
+  snapshot: AdifyListingHistorySnapshot | null | undefined,
+  scrapePostedDate: string | null | undefined,
+): TirgusFormFields | null {
+  if (!snapshot?.found || snapshot.rows.length === 0) return null;
+  if (tirgusPriceHistoryHasRows(prev.priceHistory)) return null;
+  const full = applyAdifyHistoryToTirgus(prev, snapshot);
+  const created = prev.listingCreated.trim();
+  const seededCreated = !created || created === String(scrapePostedDate ?? "").trim();
+  const listingCreated = seededCreated ? full.listingCreated : created;
+  const mileageDateFollows = !prev.listingMileageDate.trim() || prev.listingMileageDate.trim() === created;
+  return {
+    ...prev,
+    priceHistory: full.priceHistory,
+    listedForSale: prev.listedForSale.trim() || full.listedForSale,
+    priceDrop: prev.priceDrop.trim() || full.priceDrop,
+    listingCreated,
+    listingMileageDate: mileageDateFollows ? listingCreated : prev.listingMileageDate,
+    listingMileageOdometer: prev.listingMileageOdometer.trim() || applyListingOdometerToTirgus(full, {}).listingMileageOdometer,
+  };
+}

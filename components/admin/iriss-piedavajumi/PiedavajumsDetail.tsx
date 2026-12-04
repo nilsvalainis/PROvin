@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -937,7 +938,6 @@ export function PiedavajumsDetail({
               onChange={(e) => setC({ note: e.target.value })}
             />
           </div>
-          <p className="pd-hint">Vienkāršs teksts - bez formatēšanas rīkjoslas.</p>
         </Card>
 
         {rec.auto1 ? (
@@ -1028,7 +1028,9 @@ export function PiedavajumsDetail({
               </span>
             )}
           </div>
-          <p className="pd-hint">Tikai cipari. Kopsumma = visu rindu summa; ja rindas tukšas, kopsummu ievadi pats.</p>
+          <div className="pd-hint">
+            <AdminInfoTip label="Par cenu">Tikai cipari. Kopsumma = visu rindu summa; ja rindas tukšas, kopsummu ievadi pats.</AdminInfoTip>
+          </div>
           <div className="pde-grid" style={{ marginTop: 12 }}>
             <div className="pd-fld">
               <span className="lbl">Marža (iekšēji)</span>
@@ -1067,12 +1069,12 @@ export function PiedavajumsDetail({
         {rec.auto1 ? (
           <Card id="pd-auto1-full" title="Auto1 pilnā atskaite" sub={`Ielasīts ${stamp(rec.auto1ImportedAt)} · klientam rāda ieslēgtos blokus`}>
             <div className="pde-vis">
-              Visi bloki: <PdToggles value={d.visibility.group} disabled={!editable} onToggle={editable ? (m) => toggle("group", m) : undefined} />
+              Visi bloki: <PdToggles value={d.visibility.group} disabled={!editable} onToggle={editable ? (m) => toggle("group", m) : undefined} />{" "}
+              <AdminInfoTip label="Par blokiem">
+                Noklusējums: visi bloki ieslēgti, «Bojājumu kopsavilkums» izslēgts. Grupas OFF izslēdz visus; bloka slēdzis darbojas tikai, ja grupa ON.
+              </AdminInfoTip>
             </div>
             <PdAuto1Blocks blocks={rec.auto1} visibility={d.visibility} onToggle={editable ? toggle : undefined} disabled={!editable} />
-            <p className="pd-hint" style={{ marginTop: 8 }}>
-              Noklusējums: visi bloki ieslēgti, «Bojājumu kopsavilkums» izslēgts. Grupas OFF izslēdz visus; bloka slēdzis darbojas tikai, ja grupa ON.
-            </p>
           </Card>
         ) : null}
 

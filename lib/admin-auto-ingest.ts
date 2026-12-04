@@ -57,6 +57,9 @@ export function isAutoIngestFailure(part: string | undefined): boolean {
 export function autoIngestChipForPart(part: string | undefined): AutoIngestChip | null {
   if (!isAutoIngestFailure(part)) return null;
   if (part === "no_solver") return { label: "nav captcha", tone: "no_data" };
+  // Sludinājuma cenu vēsture pēc apmaksas: fona atkārtojums vēl iet / neizdevās (poga «Ielasīt vēsturi» strādā).
+  if (part === "history_pending") return { label: "vēsture gaida", tone: "no_data" };
+  if (part === "history_missing" || part === "history_failed") return { label: "vēsture nav ielasīta", tone: "failed" };
   return { label: "kļūda", tone: "failed" };
 }
 

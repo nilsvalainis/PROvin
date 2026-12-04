@@ -57,6 +57,10 @@ export function buildOneautoProductResult(fetched: {
   if (fetched.status === 206) {
     return { ok: false, error: "http_206", ...base };
   }
+  // 204 No Content: OneAuto iekasē tikai «200 OK» atbildes (docs.oneautoapi.com «Utilisations») - nav datu, nav maksas.
+  if (fetched.status === 204) {
+    return { ok: false, error: "no_data", ...base };
+  }
   if (oneautoPayloadIsNoData(fetched.payload, errText)) {
     return { ok: false, error: "no_data", ...base };
   }

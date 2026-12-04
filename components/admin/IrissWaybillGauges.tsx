@@ -340,8 +340,9 @@ function cardStatus(g: WaybillGauge): { tone: IrissStatusTone; text: string } {
 }
 
 /**
- * Datora Pavadzīmju lapa (Nils 27.10, makets A): 3 numuri = 3 lielas kartītes. Katrā tā numura aktīvā
- * pavadzīme ar atlikušo laiku un darbībām (PDF, Pagarināt, Pārtraukt) - atsevišķas tabulas vairs nav.
+ * Datora Pavadzīmju lapa: katrs numurs vienā zemā rindā (Nils 02.12; agrāk makets A - 3 lielas kartītes ~260 px).
+ * Rindā: numurs, auto (Nr. · līdz), atlikušais laiks ar joslu, statuss un tās pašas darbības (PDF, Pagarināt, Pārtraukt),
+ * lai forma «Jauna pavadzīme» zem tām redzama uzreiz.
  */
 export function WaybillPlateCards({
   gauges,
@@ -353,7 +354,7 @@ export function WaybillPlateCards({
 }: {
   gauges: WaybillGauge[];
   loading: boolean;
-  /** Ja ir - zem numura «Stāvoklis no CSDD pirms N min». */
+  /** Ja ir - virs rindām «Stāvoklis no CSDD pirms N min». */
   nowMs?: number;
   onExtend?: (gauge: WaybillGauge) => void;
   onStop?: (gauge: WaybillGauge) => void;
@@ -371,22 +372,20 @@ export function WaybillPlateCards({
         const left = waybillGaugeTimeLeft(g);
         const soon = g.busy && (g.status === "soon" || g.status === "expired");
         return (
-          <article key={g.plate} className={styles.pcard}>
-            <div className={styles.pcardTop}>
-              <span className={styles.pcardPlate}>{g.plate}</span>
-              <IrissStatusPill tone={st.tone}>{loading ? "..." : st.text}</IrissStatusPill>
-            </div>
+          <article key={g.plate} className={styles.pcard} data-busy={g.busy ? "1" : undefined}>
+            <span className={styles.pcardPlate}>{g.plate}</span>
             {g.busy ? (
               <>
-                <div>
+                <div className={styles.pcardInfo}>
                   <p className={styles.pcardCar} title={g.brandModel || undefined}>
                     {g.brandModel || "Auto"}
                   </p>
                   <p className={styles.pcardMeta}>
                     {g.number ? `Nr. ${g.number} · ` : ""}līdz {formatWaybillExpiryDdMmHm(g.validUntil)}
+                    {g.id ? "" : " · PDF vēl nav indeksā"}
                   </p>
                 </div>
-                <div>
+                <div className={styles.pcardTime}>
                   <div className={styles.pcardLeftRow}>
                     <span className={soon ? styles.pcardLeftSoon : styles.pcardLeft}>
                       {left.value} {left.unit}
@@ -397,6 +396,7 @@ export function WaybillPlateCards({
                     <span className={soon ? styles.stripFillSoon : styles.stripFill} style={{ width: `${Math.round(g.share * 100)}%` }} />
                   </span>
                 </div>
+                <IrissStatusPill tone={st.tone}>{loading ? "..." : st.text}</IrissStatusPill>
                 {/* 20.11: aizņemtam numuram vienmēr tās pašas 3 darbības; bez indeksa PDF un Pārtraukt neaktīvi. */}
                 <div className={styles.pcardActions}>
                   <IrissButton size="sm" disabled={!g.id} onClick={() => onOpenPdf?.(g)}>
@@ -409,23 +409,24 @@ export function WaybillPlateCards({
                     Pārtraukt
                   </IrissButton>
                 </div>
-                {g.id ? null : <p className={styles.pcardMeta}>Pavadzīme no CSDD - PDF vēl nav indeksā.</p>}
               </>
             ) : (
               <>
-                <div>
+                <div className={styles.pcardInfo}>
                   <p className={styles.pcardCar}>{g.status === "issuing" ? g.brandModel || "Pieprasījums" : "Nav pavadzīmes"}</p>
                   <p className={styles.pcardMeta}>
                     {g.status === "issuing" ? "Pieprasījums pie Aivara" : "Gatavs jaunai pavadzīmei"}
                   </p>
                 </div>
-                {g.status === "issuing" ? null : (
-                  <div className={styles.pcardActions}>
+                <span className={styles.pcardTime} aria-hidden />
+                <IrissStatusPill tone={st.tone}>{loading ? "..." : st.text}</IrissStatusPill>
+                <div className={styles.pcardActions}>
+                  {g.status === "issuing" ? null : (
                     <IrissButton size="sm" onClick={() => selectWaybillPlate(g.plate)}>
                       Izvēlēties formā
                     </IrissButton>
-                  </div>
-                )}
+                  )}
+                </div>
               </>
             )}
           </article>

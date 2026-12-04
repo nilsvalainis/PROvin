@@ -1,5 +1,6 @@
 import { provinEmailSubject } from "@/lib/email/email-subject";
 import { CLIENT_EMAIL_QUESTION_LINE } from "@/lib/email/client-email-contact";
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 /**
  * Klienta „atskaite gatava” e-pasti: dīleris / MINI / AUDITS.
  * Tīri stringi - der HTML veidnei un testiem.
@@ -177,7 +178,7 @@ export function buildReportReadyPlainText(
     if (files.length > 0) {
       parts.push("", ...files.map((n) => `- ${n}`));
     }
-    parts.push("", questionLine, "", ...closing);
+    parts.push("", DEALER_DATA_SOURCE_NOTE[lang], "", questionLine, "", ...closing);
     return parts.join("\n");
   }
 

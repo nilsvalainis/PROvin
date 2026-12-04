@@ -34,3 +34,39 @@ test("envPositiveInt: systemd komentārs, teksts un 0 dod noklusējumu, nevis Na
   assert.equal(envPositiveInt("9", 2, 3), 3);
   assert.ok(Number.isFinite(envPositiveInt("400 # komentārs", 1)));
 });
+
+test("FetchBackoff: 3 kļūdas -> pauze, pauze dubultojas, veiksme nodzēš", async () => {
+  const { FetchBackoff } = await import("./policy.mjs");
+  let t = 1_000_000;
+  const b = new FetchBackoff({ threshold: 3, baseMs: 60_000, maxMs: 200_000, now: () => t });
+  const err = { status: "error", note: "HTTP 405" };
+  assert.equal(b.record("ecarstrade", err), "");
+  assert.equal(b.record("ecarstrade", err), "");
+  assert.equal(b.blocked("ecarstrade"), null);
+  assert.ok(b.record("ecarstrade", err));
+  assert.equal(b.blocked("ecarstrade")?.status, "error");
+  assert.equal(b.blocked("autobid"), null);
+  t += 60_001;
+  assert.equal(b.blocked("ecarstrade"), null);
+  assert.ok(b.record("ecarstrade", { status: "login_required", note: "x" }));
+  assert.equal(b.blocked("ecarstrade")?.status, "login_required");
+  t += 60_001;
+  assert.ok(b.blocked("ecarstrade"), "otrā pauze ir 2x garāka");
+  t += 60_000;
+  assert.equal(b.blocked("ecarstrade"), null);
+  assert.ok(b.record("ecarstrade", err));
+  t += 199_999;
+  assert.ok(b.blocked("ecarstrade"), "maxMs griesti");
+  t += 2;
+  assert.equal(b.record("ecarstrade", { status: "ok", itemCount: 3 }), "");
+  assert.equal(b.blocked("ecarstrade"), null);
+  assert.equal(b.record("ecarstrade", err), "");
+});
+
+test("FetchBackoff: ok ar 0 auto un nezināmi statusi neskaitās", async () => {
+  const { FetchBackoff } = await import("./policy.mjs");
+  const b = new FetchBackoff({ threshold: 1, baseMs: 1000, now: () => 0 });
+  assert.equal(b.record("autobid", { status: "ok", itemCount: 0 }), "");
+  assert.equal(b.record("autobid", { status: "weird" }), "");
+  assert.equal(b.blocked("autobid"), null);
+});

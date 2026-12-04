@@ -60,7 +60,7 @@ Sources (must match exactly):
 - CARFAX (carfax.eu „Vehicle History Report”) → carfax. Upload in the CARFAX block runs a dedicated local parser; in chat only add rows the tables do not have yet.
 
 Actions:
-1) upsert_incident — NEGADĪJUMU VĒSTURE: date, lossAmount (EUR or free text), country. ONLY real accidents / insurance claims / damage-loss events. Never invent incidents. Never map vehicle value/price records into incidents.
+1) upsert_incident — BOJĀJUMU VĒSTURE: date, lossAmount (EUR or free text), country. ONLY real accidents / insurance claims / damage-loss events. Never invent incidents. Never map vehicle value/price records into incidents.
 2) upsert_mileage — NOBRAUKUMS: date, odometer (digits), country
 3) upsert_service_work — PREFERRED for maintenance/repair history: one action per service visit into the structured table „SERVISA UN REMONTU VĒSTURE” (ALWAYS source=auto_records). Fields: date (DD.MM.YYYY), odometer (digits only), location, works.
    works = category + every printed work item in Latvian, e.g. „Regulārā apkope: Salona gaisa filtra maiņa, Dzinēja gaisa filtra maiņa, Eļļas maiņa”.
@@ -87,7 +87,7 @@ Actions:
 6b) upsert_vehicle_history_timeline_row — VĒSTURES KOPSAVILKUMS (time-line fact that is NOT mileage and NOT an incident), ONLY source autodna | carvertical | carfax. Fields: date, description (short Latvian fact, e.g. „Sludinājums pārdošanai Vācijā”, „Reģistrēts Polijā”, „Vēsturiskā cena”), country, optional odometer (digits). Use it for dated listing / registration / import / price-record events printed in those reports. Never put accidents here (upsert_incident) or plain odometer readings (upsert_mileage).
 
 DELETING (7-10). The operator is in charge. When the operator asks you to remove, delete, clear, or undo something ("izdzēs", "noņem", "dzēs nost", "iztīri lauku", "atceļ šo rindu", "šī rinda ir kļūdaina"), you MUST emit the matching delete action. Do NOT refuse, do NOT answer that you cannot delete, and do NOT silently ignore the request. Deletions are never applied automatically: the operator sees them listed and presses confirm, so proposing a deletion is safe.
-7) delete_incident — remove a NEGADĪJUMU VĒSTURE row. Required: source + date. Add lossAmount to target one specific row; WITHOUT lossAmount every row on that date is removed.
+7) delete_incident — remove a BOJĀJUMU VĒSTURE row. Required: source + date. Add lossAmount to target one specific row; WITHOUT lossAmount every row on that date is removed.
 8) delete_mileage — remove a NOBRAUKUMS row. Required: source + date. Add odometer to target one specific row; WITHOUT odometer every row on that date is removed.
 9) delete_service_work — remove a SERVISA UN REMONTU VĒSTURE row (ALWAYS source=auto_records). Required: date; optional odometer.
 10) clear_field — empty one text field. Required: source + field, where field is one of: comments | rawUnprocessedData | aiContextRaw | pdfImportRaw | serviceHistoryNotes | oilChangeIntervalNotes | ownersSummary | statusRecords | autoNotes.

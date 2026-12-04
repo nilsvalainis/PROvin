@@ -10,7 +10,7 @@
  * brīvā teksta lauki.
  */
 import type { ClientReportPayload } from "@/lib/client-report-html";
-import { DEALER_SIGNAL_KINDS, dealerSignalsTextsToTranslate, type DealerSignalKind } from "@/lib/dealer-signals";
+import { dealerSignalsTextsToTranslate, type DealerSignalTrMap } from "@/lib/dealer-signals";
 
 export type TranslatableFieldMap = Record<string, string>;
 
@@ -82,8 +82,9 @@ export function collectClientReportTranslatableTexts(payload: ClientReportPayloa
 
   // Dīlera PDF «Signāli»: admina labotais LV teksts (Nils 27.11) - tulko, nevis aizstāj ar standarta tekstu.
   if (payload.pdfReportKind === "dealer") {
+    // Atslēgas: teksts - ieraksta atslēga (tips vai `custom:<id>`), nosaukums - `<atslēga>.title` (Nils 01.12).
     const sig = dealerSignalsTextsToTranslate(payload.dealerSignals);
-    for (const kind of DEALER_SIGNAL_KINDS) put(out, `dealerSignal.${kind}`, sig[kind]);
+    for (const [slot, text] of Object.entries(sig)) put(out, `dealerSignal.${slot}`, text);
   }
 
   return out;
@@ -189,10 +190,10 @@ export function applyClientReportTranslatedTexts(
   }
 
   if (payload.pdfReportKind === "dealer" && payload.dealerSignals) {
-    const tr: Partial<Record<DealerSignalKind, string>> = {};
-    for (const kind of DEALER_SIGNAL_KINDS) {
-      const v = texts[`dealerSignal.${kind}`];
-      if (typeof v === "string" && v.trim()) tr[kind] = v;
+    const tr: DealerSignalTrMap = {};
+    for (const [id, v] of Object.entries(texts)) {
+      if (!id.startsWith("dealerSignal.")) continue;
+      if (typeof v === "string" && v.trim()) tr[id.slice("dealerSignal.".length)] = v;
     }
     if (Object.keys(tr).length > 0) out.dealerSignalsTranslated = tr;
   }

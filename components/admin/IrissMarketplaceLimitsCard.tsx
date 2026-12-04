@@ -1,3 +1,4 @@
+import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import type { IrissSettingsLimitsView } from "@/lib/iriss-iestatijumi-view";
 import { IRISS_SETTINGS_LIMITS_HINT } from "@/lib/iriss-iestatijumi-view";
 
@@ -13,9 +14,10 @@ function LimitsRow({ label, value }: { label: string; value: string }) {
 export function IrissMarketplaceLimitsCard({ limits }: { limits: IrissSettingsLimitsView }) {
   return (
     <section className="mt-5 max-w-xl">
-      <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink3)]">
-        Sludinājumu ielādes limiti · tikai lasāmi
-      </p>
+      <div className="mb-2 flex items-center gap-2 px-1 text-[var(--ink3)]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em]">Sludinājumu ielādes limiti · tikai lasāmi</p>
+        <AdminInfoTip label="Par limitiem">{IRISS_SETTINGS_LIMITS_HINT}</AdminInfoTip>
+      </div>
       <div className="divide-y divide-[var(--hair)] overflow-hidden rounded-[22px] bg-[var(--s1)] shadow-[var(--sh)]">
         <LimitsRow label="Mēneša griesti" value={limits.monthlyCapLabel} />
         <LimitsRow label="Griesti vienai ielādei" value={limits.perRunCapLabel} />
@@ -28,7 +30,6 @@ export function IrissMarketplaceLimitsCard({ limits }: { limits: IrissSettingsLi
           </span>
         </div>
       </div>
-      <p className="mt-2 px-1 text-[12px] leading-snug text-[var(--ink2)]">{IRISS_SETTINGS_LIMITS_HINT}</p>
     </section>
   );
 }

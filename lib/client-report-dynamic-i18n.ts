@@ -11,6 +11,31 @@ import { translateClientReportLvTerms } from "@/lib/client-report-lv-terms-i18n"
 type Target = Exclude<ClientReportLang, "lv">;
 type Rule = { re: RegExp; to: Record<Target, (m: RegExpExecArray) => string> };
 
+const COUNTRY_NAME_I18N: Record<string, Record<Target, string>> = {
+  DK: { en: "Denmark", ru: "Дания", de: "Dänemark" },
+  DE: { en: "Germany", ru: "Германия", de: "Deutschland" },
+  SE: { en: "Sweden", ru: "Швеция", de: "Schweden" },
+  FI: { en: "Finland", ru: "Финляндия", de: "Finnland" },
+  NL: { en: "Netherlands", ru: "Нидерланды", de: "Niederlande" },
+  EE: { en: "Estonia", ru: "Эстония", de: "Estland" },
+  LT: { en: "Lithuania", ru: "Литва", de: "Litauen" },
+  LV: { en: "Latvia", ru: "Латвия", de: "Lettland" },
+  BE: { en: "Belgium", ru: "Бельгия", de: "Belgien" },
+  FR: { en: "France", ru: "Франция", de: "Frankreich" },
+  PL: { en: "Poland", ru: "Польша", de: "Polen" },
+  CZ: { en: "Czechia", ru: "Чехия", de: "Tschechien" },
+  NO: { en: "Norway", ru: "Норвегия", de: "Norwegen" },
+  IT: { en: "Italy", ru: "Италия", de: "Italien" },
+  ES: { en: "Spain", ru: "Испания", de: "Spanien" },
+  AT: { en: "Austria", ru: "Австрия", de: "Österreich" },
+  CH: { en: "Switzerland", ru: "Швейцария", de: "Schweiz" },
+};
+
+function countryNameFromLocative(word: string, lang: Target): string | null {
+  const iso = countryIsoFromLvLocative(word);
+  return iso ? (COUNTRY_NAME_I18N[iso]?.[lang] ?? null) : null;
+}
+
 const RULES: Rule[] = [
   {
     re: /(\d+) (?:ieraksts|ieraksti|ierakstu) bez pretrunām/g,
@@ -83,6 +108,24 @@ const RULES: Rule[] = [
   {
     re: /(?<![\p{L}\p{N}])Latvijā (\d+)/gu,
     to: { en: (m) => `Latvia ${m[1]}`, ru: (m) => `в Латвии ${m[1]}`, de: (m) => `Lettland ${m[1]}` },
+  },
+  {
+    // 04.12: 1. lapas kartīte «Dānijā 2», «Vācijā 1» (valsts lokatīvs + skaits).
+    re: /^(\s*)(\p{Lu}\p{L}+[āē]) (\d+)(\s*)$/gu,
+    to: {
+      en: (m) => `${m[1]}${countryNameFromLocative(m[2]!, "en") ?? m[2]} ${m[3]}${m[4]}`,
+      ru: (m) => `${m[1]}${countryNameFromLocative(m[2]!, "ru") ?? m[2]} ${m[3]}${m[4]}`,
+      de: (m) => `${m[1]}${countryNameFromLocative(m[2]!, "de") ?? m[2]} ${m[3]}${m[4]}`,
+    },
+  },
+  {
+    // 04.12: izsoles kartīte «Pēdējais solījums 17 500 €», «Portāla publiskā cena 3 946 €».
+    re: /(?<![\p{L}\p{N}])(Pēdējais solījums|Portāla publiskā cena|Sākuma cena) ([\d\s\u00a0]+(?:,\d+)? ?€)/gu,
+    to: {
+      en: (m) => `${({ "Pēdējais solījums": "Last bid", "Portāla publiskā cena": "Portal public price", "Sākuma cena": "Starting price" } as Record<string, string>)[m[1]!]} ${m[2]}`,
+      ru: (m) => `${({ "Pēdējais solījums": "Последняя ставка", "Portāla publiskā cena": "Публичная цена портала", "Sākuma cena": "Стартовая цена" } as Record<string, string>)[m[1]!]} ${m[2]}`,
+      de: (m) => `${({ "Pēdējais solījums": "Letztes Gebot", "Portāla publiskā cena": "Öffentlicher Portalpreis", "Sākuma cena": "Startpreis" } as Record<string, string>)[m[1]!]} ${m[2]}`,
+    },
   },
   {
     re: /(?<![\p{L}\p{N}])ārvalstīs (\d+)/gu,

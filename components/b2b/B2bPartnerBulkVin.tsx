@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { dealerUnavailableClientText } from "@/lib/dealer-data-availability";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import { Link } from "@/i18n/navigation";
 import { rememberPendingPartnerArchiveRow } from "@/lib/b2b-partner-archive-rows";
@@ -364,6 +365,8 @@ export function B2bPartnerBulkVin({
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
+        make?: string;
+        vins?: string[];
         accepted?: AcceptedRow[];
         failed?: { vin: string }[];
         have?: number;
@@ -371,6 +374,10 @@ export function B2bPartnerBulkVin({
       };
       if (res.status === 402 || data.error === "no_credits") {
         setFormError(t("noCredits"));
+        return;
+      }
+      if (data.error === "dealer_unavailable_make") {
+        setFormError(`${dealerUnavailableClientText(data.make || "Volvo", locale)} ${(data.vins ?? []).join(", ")}`.trim());
         return;
       }
       if (res.status === 403 || data.error === "dealer_disabled") {

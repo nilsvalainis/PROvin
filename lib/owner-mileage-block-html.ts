@@ -119,7 +119,7 @@ export function buildOwnerMileageBlockHtml(r: OwnerMileageResult | null, opts: O
   if (!r) return "";
   const lang = opts.lang ?? "lv";
   const items: { p: OwnerMileagePeriod; label: string; flag: string; color: string; ab: boolean }[] = [];
-  // 26.11 (Nils): valsts tikai pierādītajam posmam; agrākais laiks - «Iepriekš - valsts nav zināma».
+  // 26.11 (Nils): valsts tikai pierādītajam posmam; agrākais laiks - «Iepriekš ārvalstīs» (04.12: bez «valsts nav zināma»).
   const abroadCols = r.abroadSegments?.length ? r.abroadSegments : r.abroad ? [r.abroad] : [];
   for (const seg of abroadCols) items.push({ p: seg, ...ownerMileageAbroadLabel(seg, lang), color: ABROAD_BAR, ab: true });
   r.owners.forEach((o, i) =>
@@ -154,13 +154,14 @@ export function buildOwnerMileageBlockHtml(r: OwnerMileageResult | null, opts: O
     .map((x) => {
       const left = pct(x.p.t0);
       const width = Math.max(0, pct(x.p.t1) - left);
-      const kmHtml =
+      // 04.12: bez nobraukuma rinda netiek rādīta (nevis «Nobraukums -»).
+      const kvHtml =
         x.p.km == null
-          ? `<span class="pdf-own-na">-</span>`
-          : `<span class="pdf-own-km">${esc(ownerMileageKmLabel(x.p))}</span>`;
+          ? ""
+          : `<div class="pdf-own-kv"><span>${esc(ownerMileageT("mileage", lang))}</span><span><span class="pdf-own-km">${esc(ownerMileageKmLabel(x.p))}</span></span></div>`;
       return `<div class="pdf-own-col${x.ab ? " pdf-own-col--ab" : ""}${x.p.current ? " pdf-own-col--cur" : ""}"><div class="pdf-own-fl">${x.flag}<span>${esc(x.label)}</span></div>
 <div class="pdf-own-lb"><i style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${x.color}"></i></div><div class="pdf-own-ly"><span>${startYear}</span><span>${esc(ownerMileageT("today", lang))}</span></div>
-<div class="pdf-own-big">${esc(ownerMileageDurationLabel(x.p, lang))}</div><div class="pdf-own-per">${esc(ownerMileagePeriodLabel(x.p, lang))}</div><div class="pdf-own-kv"><span>${esc(ownerMileageT("mileage", lang))}</span><span>${kmHtml}</span></div></div>`;
+<div class="pdf-own-big">${esc(ownerMileageDurationLabel(x.p, lang))}</div><div class="pdf-own-per">${esc(ownerMileagePeriodLabel(x.p, lang))}</div>${kvHtml}</div>`;
     })
     .join("");
   const gridHtml = items.length

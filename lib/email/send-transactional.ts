@@ -46,6 +46,7 @@ import { resolveMessageSync } from "@/lib/messages/resolve-message";
 import { buildReportReadyEmailVars, reportReadyTemplateId, reportReadyVinVar } from "@/lib/messages/template-vars";
 import { formatEmailAmountEur, provinEmailSubject } from "@/lib/email/email-subject";
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
+import { withContractNotePlain } from "@/lib/email/client-email-contact";
 import { dealerRefundEmailCopy, paymentConfirmationCopy, resolveClientEmailLang } from "@/lib/email/client-lang-email-copy";
 import { buildInvoiceDownloadUrl } from "@/lib/thanks-session";
 
@@ -619,10 +620,12 @@ export async function sendReportReadyEmail(opts: {
     const b2b = opts.b2bClient === true;
     // B2B paraksts tikai «PROVIN» (Nils 25.11) - arī rediģētā tekstā.
     const customText = b2b ? applyB2bSignature(custom.text.trim()) : custom.text.trim();
+    // Līguma apstiprinājums (Nils 02.12): tikai B2C ar checkout `withdrawal_waiver_ack`, ne B2B diskrētajā režīmā.
+    const contractNote = extras?.contractNote === true && !b2b && !opts.audit?.discreet;
     await sendSmtpMail({
       to: opts.to,
       subject: custom.subject.trim(),
-      text: customText,
+      text: contractNote ? withContractNotePlain(customText, opts.lang ?? "lv") : customText,
       html: dealerDataOperatorMessageEmailHtml({
         text: customText,
         b2bClient: b2b,
@@ -639,6 +642,7 @@ export async function sendReportReadyEmail(opts: {
           ...(opts.audit?.discreet ? { discreet: true } : {}),
           ...(opts.audit?.corrected ? { corrected: true } : {}),
           ...(opts.audit?.consult && !b2b ? { consult: true } : {}),
+          ...(contractNote ? { contractNote: true } : {}),
         },
       }),
       from: b2b ? getB2bMailFromAddress() : undefined,
@@ -666,10 +670,11 @@ export async function sendReportReadyEmail(opts: {
     includeGoogleReview,
   });
   const templateId = reportReadyTemplateId(productKind);
+  const contractNote = extras?.contractNote === true && !b2bClient;
   const rendered = useEditableTemplates
     ? resolveMessageSync(templateId, vars, {
         doc,
-        htmlContext: { attachmentLines, attachments: sizedAttachments },
+        htmlContext: { attachmentLines, attachments: sizedAttachments, ...(contractNote ? { contractNote: true } : {}) },
       })
     : null;
   const html =
@@ -684,8 +689,9 @@ export async function sendReportReadyEmail(opts: {
       includeGoogleReview,
       b2bClient,
       lang,
+      ...(contractNote ? { contractNote: true } : {}),
     });
-  const text =
+  const textBase =
     rendered?.text ??
     buildReportReadyPlainText(
       {
@@ -698,6 +704,7 @@ export async function sendReportReadyEmail(opts: {
       },
       doc,
     );
+  const text = contractNote ? withContractNotePlain(textBase, lang) : textBase;
   const baseSubject = rendered?.subject ?? buildReportReadySubject(productKind, carVin, lang);
   const subject = opts.corrected ? correctedSubject(baseSubject, lang) : baseSubject;
 
@@ -1153,10 +1160,12 @@ export async function sendDealerDataOperatorEmail(opts: {
   }
   const attachments = dedupeAttachmentFilenames(opts.attachments ?? []);
   const lang = opts.lang ?? "lv";
+  const contractNote =
+    opts.context?.contractNote === true && opts.context.situation === "ready" && !b2bClient && !opts.context.discreet;
   await sendSmtpMail({
     to: opts.to,
     subject,
-    text,
+    text: contractNote ? withContractNotePlain(text, lang) : text,
     html: dealerDataOperatorMessageEmailHtml({
       text,
       b2bClient,

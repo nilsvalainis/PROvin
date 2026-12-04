@@ -208,7 +208,7 @@ describe("PDF design system", () => {
     });
     expect(html).toContain(PDF_LIFECYCLE_TITLE);
     expect(html).toContain("NOBRAUKUMA VĒSTURE");
-    expect(html).toContain("NEGADĪJUMU VĒSTURE");
+    expect(html).toContain("BOJĀJUMU VĒSTURE");
     expect(html).toContain("189 858");
     expect(html).toContain("01.05.2023");
   });
@@ -321,7 +321,8 @@ describe("PDF design system", () => {
     expect(html).toContain("pdf-src-zone pdf-src-zone--autodna");
     expect(html).toContain("pdf-src-count-badge pdf-src-count-badge--ok");
     expect(html).toContain("2 ieraksti");
-    expect(html).toContain(".pdf-src-count-badge--ok{background:#F5FBF7;color:#16a34a;}");
+    // 03.12 (Nils): ierakstu skaits pelēks, bez krāsaina teksta.
+    expect(html).toContain(".pdf-src-count-badge--ok{background:#F1F5F9;color:#334155;}");
     expect(html).toContain(".pdf-src-zone--autodna{border-top-color:#1E3A8A;");
     expect(html).toContain("background:linear-gradient(180deg,#FFF1E8 0%,#fff 42%)");
     expect(html).toContain('class="pdf-ico pdf-ico--brand-logo"');
@@ -812,7 +813,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(gap).toBeTruthy();
     expect(gap!.title).toMatch(/^Aptuveni \d+ mēneši bez ierakstiem$/);
     expect(gap!.detail).toBe("");
-    expect(gap!.tone).toBe("warn");
+    expect(gap!.tone).toBe("info");
   });
 
   it("skips AutoDNA/CarVertical laikposma rindas, kam operators nav ieslēdzis PDF", () => {
@@ -1210,7 +1211,7 @@ describe("Vēstures kopsavilkums", () => {
     expect(merged!.countryUnverified).toBeFalsy();
   });
 
-  it("highlights a long record gap as an amber warning on the timeline", () => {
+  it("long record gap is a neutral grey line (no yellow warning icon)", () => {
     const html = buildClientReportDocumentHtml({
       payload: minimalPayload({
         manualVendorBlocks: [
@@ -1241,6 +1242,31 @@ describe("Vēstures kopsavilkums", () => {
     const gapLi = html.match(/<li class="pdf-life-break pdf-life-break--gap">[\s\S]*?<\/li>/);
     expect(gapLi?.[0]).toContain("pdf-life-rail--dash");
     expect(gapLi?.[0]).not.toContain("pdf-life-break__detail");
+    expect(gapLi?.[0]).not.toContain("pdf-data-alert-ico");
+  });
+
+  it("nezināma valsts («Nezināmā») laika joslā netiek rādīta vispār", () => {
+    const html = buildClientReportDocumentHtml({
+      payload: minimalPayload({
+        manualVendorBlocks: [
+          {
+            title: SOURCE_BLOCK_LABELS.autodna,
+            mileageRows: [
+              { date: "01.01.2020", odometer: "10000", country: "Nezināmā" },
+              { date: "01.01.2021", odometer: "20000", country: "Nezināmā" },
+            ],
+            incidentRows: [],
+            comments: "",
+          },
+        ],
+      }),
+      portfolio: [],
+      pdfInsights: [],
+      dateFmt: new Intl.DateTimeFormat("lv-LV"),
+      formatBytes: () => "0 B",
+    });
+    const life = html.slice(html.indexOf('class="pdf-life-list"'));
+    expect(life.slice(0, life.indexOf("</ol>"))).not.toContain("Nezināmā");
   });
 
   it("renders a country change as a centered flag card without a Valsts maiņa label", () => {
@@ -1250,6 +1276,7 @@ describe("Vēstures kopsavilkums", () => {
           {
             title: SOURCE_BLOCK_LABELS.autodna,
             mileageRows: [
+              { date: "01.01.2019", odometer: "80000", country: "Zviedrija" },
               { date: "01.01.2020", odometer: "100000", country: "Zviedrija" },
               { date: "01.06.2021", odometer: "120000", country: "Latvija" },
             ],
@@ -1317,7 +1344,7 @@ describe("Vēstures kopsavilkums", () => {
       formatBytes: () => "0 B",
     });
     const zoneStart = html.indexOf('pdf-lifecycle-zone" role="region"');
-    const incidentsStart = html.indexOf(">NEGADĪJUMU VĒSTURE<");
+    const incidentsStart = html.indexOf(">BOJĀJUMU VĒSTURE<");
     const zone = html.slice(zoneStart, incidentsStart);
     expect(zone).toContain("pdf-life-item--incident");
     expect(zone).toContain("pdf-life-card__grid");
@@ -1761,7 +1788,7 @@ describe("unified PDF sections single block", () => {
     const html = buildUnifiedIncidentsTableHtml(p, vis);
     expect(html).toContain("pdf-unified-incidents-zone__body");
     expect(html).not.toContain("pdf-unified-incidents-zone--continued");
-    expect(html).toContain("NEGADĪJUMU VĒSTURES KOPSAVILKUMS");
+    expect(html).toContain("BOJĀJUMU VĒSTURES KOPSAVILKUMS");
     expect(html).toContain("pdf-incident-history-card");
     expect(html).toContain("pdf-inc-list");
     expect(html).toContain("pdf-inc-item");
@@ -1864,7 +1891,8 @@ describe("unified PDF sections single block", () => {
     expect(html).toContain("pdf-incident-card__body");
     expect(html).toContain("pdf-inc-amount");
     expect(html).toContain("pdf-dmg-sil");
-    expect(html).toContain("pdf-incident-chips");
+    // 03.12 (maketa v4 A): zonas/detaļas/grupas teksta rindās, nevis čipos.
+    expect(html).toContain("pdf-incident-dmg__val");
     expect(html).toContain("pdf-incident-dmg__lab");
     expect(html).toContain(">Zonas<");
     expect(html).toContain(">Detaļas<");
@@ -1904,7 +1932,8 @@ Bojājumu zona
     const vis = mergePdfVisibility({ unifiedIncidents: true });
     const html = buildUnifiedIncidentsTableHtml(p, vis);
     expect(html).toContain("pdf-dmg-sil");
-    expect(html).toContain("pdf-incident-chips");
+    // 03.12 (maketa v4 A): zonas/detaļas/grupas teksta rindās, nevis čipos.
+    expect(html).toContain("pdf-incident-dmg__val");
     expect(html).toContain(">Zonas<");
     expect(html).toContain(">Grupas<");
     expect(html).not.toContain(">Detaļas<");
@@ -2008,7 +2037,10 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     expect(doc).toContain("pdf-oil-int__cov");
     expect(doc).toContain("pdf-oil-int__kpis");
     expect(doc).toContain("pdf-oil-int__caution");
-    expect(doc).toContain("Svarīgi par apkopes datiem");
+    expect(doc).toContain("Par apkopes datiem");
+    expect(doc).not.toContain("Svarīgi par apkopes datiem");
+    // Nils 01.12: piezīme vairs nav eļļas tabulas iekšā (tā ir zem dīlera komentāriem).
+    expect(doc.indexOf('class="pdf-oil-int__caution"')).toBeGreaterThan(doc.indexOf("</table>", doc.indexOf('class="pdf-oil-int__table"')));
     expect(doc).not.toContain("pdf-oil-int__ring");
     expect(doc).toContain("fiksētas maiņas");
     expect(doc).toContain("vidējais intervāls");
@@ -2022,6 +2054,33 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     expect(doc).not.toContain("pdf-oil-int__note");
     expect(doc).not.toMatch(/Vidējie rādītāji rēķināti/i);
     expect(doc).not.toMatch(/Pēdējais solis.*īsāks par OEM/i);
+  });
+
+  it("«Par apkopes datiem» ir zem dīlera komentāriem (Nils 01.12)", () => {
+    const autoRecords = {
+      ...createDefaultSourceBlocks().auto_records,
+      serviceWorks: [
+        { date: "03.04.2016", odometer: "31400", location: "BMW Bonn", works: "Eļļas maiņa" },
+        { date: "12.03.2018", odometer: "61200", location: "BMW Bonn", works: "Regulārā apkope: eļļas maiņa" },
+      ],
+      comments: "Dīlera komentārs PARBAUDE123.",
+    };
+    const doc = buildClientReportDocumentHtml({
+      payload: minimalPayload({
+        autoRecordsBlock: autoRecords,
+        pdfVisibility: mergePdfVisibility({ auto_records: true }),
+      }),
+      portfolio: [],
+      pdfInsights: [],
+      dateFmt: new Intl.DateTimeFormat("lv-LV"),
+      formatBytes: () => "0 B",
+    });
+    const comment = doc.indexOf("PARBAUDE123");
+    const note = doc.indexOf('class="pdf-oil-int__caution"');
+    expect(comment).toBeGreaterThan(-1);
+    expect(note).toBeGreaterThan(comment);
+    expect(doc.match(/class="pdf-oil-int__caution"/g)?.length).toBe(1);
+    expect(doc).toContain("pdf-oil-int__caution-icon");
   });
 
   it("counts Dzinēja eļļa from dealer works and original OneAuto timeline", () => {
@@ -2680,11 +2739,11 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     expect(html).not.toContain("pdf-outvin-equipment-grid");
   });
 
-  it("outvin equipment prints as pills without a dash between code and text", () => {
+  it("outvin equipment prints as a list row (variants A, 03.12) without a dash between code and text", () => {
     const report = emptyOutvinDealerReport();
     report.equipment = [{ code: "S403A", description: "Panorāmas stikla jumts" }];
     const html = buildOutvinDealerReportPdfInnerHtml(report);
-    expect(html).toContain("pdf-dealer-eq");
+    expect(html).toContain("pdf-eqx-li");
     expect(html).toContain("S403A");
     expect(html).toContain("Panorāmas stikla jumts");
     expect(html).not.toContain("\u2014");
@@ -2850,8 +2909,8 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     });
     expect(doc).toContain("NOBRAUKUMA VĒSTURE");
     expect(doc).not.toContain("Nobraukuma komentārs slēpts");
-    expect(doc).toContain("NEGADĪJUMU VĒSTURE");
-    expect(doc).not.toContain("NEGADĪJUMU VĒSTURES KOPSAVILKUMS");
+    expect(doc).toContain("BOJĀJUMU VĒSTURE");
+    expect(doc).not.toContain("BOJĀJUMU VĒSTURES KOPSAVILKUMS");
     expect(doc).not.toContain("Negadījumu kopsavilkums slēpts");
     expect(doc).not.toContain('class="pdf-incident-photos"');
   });
@@ -3141,8 +3200,9 @@ describe("PDF v4 client report", () => {
     expect(html).toContain("pdf-cmt-p");
     expect(html).toMatch(/\.pdf-cmt-p \+ \.pdf-cmt-p\{[\s\S]*margin-top:var\(--pdf-gap-block\)/);
     expect(html).toContain(".pdf-src-zone--csdd .pdf-v1-kv-pair .pdf-v1-kv td:first-child{width:52%");
-    expect(html).toContain(".pdf-incident-card__car .pdf-dmg-sil{width:84px;}");
-    expect(html).toContain("border-left:3px solid #F87171");
+    expect(html).toContain(".pdf-incident-card__car .pdf-dmg-sil{width:50px;}");
+    // 03.12 (Nils): kartītēm nav kreisās malas krāsu joslu.
+    expect(html).not.toContain("border-left:3px solid #F87171");
     expect(html).toContain("120 000");
     expect(html).toContain(">Īpašnieki<");
     expect(html).toContain("Skaits nav fiksēts");

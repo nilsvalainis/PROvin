@@ -15,6 +15,7 @@ import type { AppLocale } from "@/i18n/locales";
 import type { CcVinBlockState } from "@/lib/cc-vin-report";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import { thecarapiSalePriceFromFields } from "@/lib/thecarapi-sale-price";
+import { US_AUCTION_CLIENT_LABEL, clientAuctionPlatformLabel } from "@/lib/auction-lot-cards-i18n";
 
 export const AUCTION_ARCHIVE_PUBLIC_SEGMENT = "izvele";
 export const AUCTION_ARCHIVE_INTERNAL_PREFIX = "/izsoles-izvele";
@@ -174,8 +175,10 @@ const PLATFORM_NAMES: Record<string, string> = {
   autobid: "Autobid",
   ecarstrade: "eCarsTrade",
   caronsale: "CarOnSale",
-  copart: "Copart",
-  iaai: "IAAI",
+  // ASV izsoļu portāli klientam bez nosaukuma (sk. clientAuctionPlatformLabel).
+  copart: US_AUCTION_CLIENT_LABEL.lv,
+  iaai: US_AUCTION_CLIENT_LABEL.lv,
+  iaa: US_AUCTION_CLIENT_LABEL.lv,
   manheim: "Manheim",
   vwfs: "VWFS",
   ayvens: "Ayvens",
@@ -185,7 +188,7 @@ export function auctionPlatformName(site: string, venue = ""): string {
   const s = site.trim().toLowerCase();
   if (PLATFORM_NAMES[s]) return PLATFORM_NAMES[s]!;
   const v = venue.trim();
-  if (v) return v.slice(0, 60);
+  if (v) return clientAuctionPlatformLabel(v.slice(0, 60), "lv");
   return s ? s.charAt(0).toUpperCase() + s.slice(1, 40) : "Izsole";
 }
 
@@ -775,7 +778,7 @@ export const AUCTION_ARCHIVE_COPY: Record<AppLocale, AuctionArchiveCopy> = {
     thanksArchiveTitle: "Paldies - izvēle saņemta",
     thanksArchiveBody: "Izsoļu arhīvu sagatavosim un nosūtīsim uz Jūsu e-pastu 24 stundu laikā. Piemaksa nav jāveic.",
     thanksRefundTitle: "Atmaksa pieteikta",
-    thanksRefundBody: (a) => `${a} atgriezīsim uz karti 1 darba dienas laikā. Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.`,
+    thanksRefundBody: (a) => `${a} atgriezīsim uz karti 1 darba dienas laikā. Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.`,
     change: "Mainīt izvēli",
     changeHintArchive: "Izvēli var mainīt, kamēr PDF nav nosūtīts.",
     changeHintRefund: "Izvēli var mainīt, kamēr atmaksa nav veikta.",

@@ -17,10 +17,16 @@ import { checkCommentContradictions, mergeFactCheckFlags } from "@/lib/comment-c
 import { dropContextExemptFlags } from "@/lib/fact-check-context";
 import { checkExtraFacts } from "@/lib/fact-check-extra-facts";
 import { checkAiCommentFacts } from "@/lib/unit-facts/check";
+import { normalizeFlashMaxReviewDashes } from "@/lib/flash-max-final-review";
 import { aiCheckAgainstUnitFacts, isUnitFactAiCheckEnabled } from "@/lib/unit-facts/ai-check";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+/** Garās defises nekad (Nils 04.12: «vajag avotu» ziņā bija «—»). */
+function withShortDashes<T extends { message: string }>(flags: T[]): T[] {
+  return flags.map((f) => ({ ...f, message: normalizeFlashMaxReviewDashes(f.message) }));
+}
 
 function str(v: unknown): string {
   return typeof v === "string" ? v : "";
@@ -47,7 +53,12 @@ export async function POST(req: Request) {
   const sourceBlocks = mergeSourceBlocksFromBody(b);
   const context = parseAiOrderContextFromBody(b, sourceBlocks);
   // Tikai šī pasūtījuma dati (bez stila korpusa / citu auto vēstures), lai „avots” ir šis auto.
-  const contextText = str(b.contextText).trim() || buildAiOrderContextText(context);
+  const facts = buildCanonicalFacts(context);
+  // 04.12 (Nils): faktu pārbaude redz TO PAŠU kanonisko lapu (ar eļļas faktu lapu: maiņas, intervāli,
+  // ražotāja intervāls), ko autors - citādi pareizi aprēķini kļūst par «vajag avotu».
+  const contextText = [str(b.contextText).trim() || buildAiOrderContextText(context), facts.sheet]
+    .filter((t) => t.trim())
+    .join("\n\n");
   const year = typeof b.year === "number" ? b.year : null;
   const input = {
     text,
@@ -58,7 +69,6 @@ export async function POST(req: Request) {
   };
 
   const result = checkAiCommentFacts(input);
-  const facts = buildCanonicalFacts(context);
   const otherFieldTexts = collectFilledFactCheckFields({
     tehniskoRiskuAnalize: context.technicalRiskAnalysis ?? "",
     iriss: context.irissSummary ?? "",
@@ -86,7 +96,9 @@ export async function POST(req: Request) {
     contextText,
   });
   // 27.11 (Nils): neviens atradums uz hipotētiska teikuma vai obligātās eļļas piebildes.
-  const mergedFlags = dropContextExemptFlags(mergeFactCheckFlags(mergeFactCheckFlags(result.flags, sheetFlags), extraFlags));
+  const mergedFlags = withShortDashes(
+    dropContextExemptFlags(mergeFactCheckFlags(mergeFactCheckFlags(result.flags, sheetFlags), extraFlags)),
+  );
   const merged = { ...result, flags: mergedFlags };
   if (b.useAi !== true) return NextResponse.json({ ...merged, aiUsed: false });
   if (!isUnitFactAiCheckEnabled()) return NextResponse.json({ ...merged, aiUsed: false, aiSkipped: "ai_disabled" });
@@ -102,6 +114,6 @@ export async function POST(req: Request) {
       ...merged.flags,
       ...dropContextExemptFlags(aiFlags).filter((f) => !seen.has(`${f.factId ?? ""}|${f.sentence}`)),
     ];
-    return { ...merged, flags: withAi, aiUsed: true };
+    return { ...merged, flags: withShortDashes(withAi), aiUsed: true };
   });
 }

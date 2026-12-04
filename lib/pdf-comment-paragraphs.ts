@@ -43,6 +43,14 @@ export function splitPdfCommentParagraphs(bodyHtml: string): string[] {
       out.push(`<div class="${cmtParagraphClass(txt)}"><span class="pdf-cmt-h">${title}</span>${txt}</div>`);
       continue;
     }
+    // 04.12: vienkārša teksta komentārs «Virsraksts<br>Teksts…» (bez <strong>) - pirmā īsā rinda ir virsraksts,
+    // tāpat kā admina treknajiem virsrakstiem (citādi viena sadaļa ar treknu, otra ar parastu virsrakstu).
+    const plainHead = /^([^<]{3,80}?)\s*<br\s*\/?>\s*([\s\S]{40,})$/i.exec(p);
+    if (plainHead && !/[.:;!?]$/.test(plainHead[1]!.trim())) {
+      const txt = plainHead[2]!;
+      out.push(`<div class="${cmtParagraphClass(txt)}"><span class="pdf-cmt-h">${plainHead[1]!.trim()}</span>${txt}</div>`);
+      continue;
+    }
     if (plainLength(p) < 90 && !p.includes("pdf-cmt-h")) {
       out.push(`<div class="pdf-cmt-p"><span class="pdf-cmt-lead">${p}</span></div>`);
       continue;

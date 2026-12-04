@@ -82,6 +82,7 @@ describe("«Vairāk» lapa - saraksts ar nosaukumiem", () => {
   it("darba vietas «Vairāk» satur visas iepriekšējās izvēlnes darbības", () => {
     const ws = src("components/admin/OrderDetailWorkspace.tsx");
     for (const label of [
+      "Sagatavot melnrakstu",
       "Ģenerēt PDF",
       "Sūtīt atskaiti",
       "Nosūtīt klientam",

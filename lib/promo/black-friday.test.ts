@@ -114,3 +114,36 @@ describe("Black Friday teksti 4 valodās", () => {
     }
   });
 });
+
+describe("Dīlera datu akcija 19,99 € (dealer1999)", () => {
+  it("BF līdz 01.12 23:59 Rīga, tad uzreiz 19,99 līdz 31.12 23:59 Rīga, pēc tam parastā cena", () => {
+    expect(getBlackFridayPlanPrice("dealer", { nowMs: at("2026-12-01T21:59:59Z"), enabled: true })).toMatchObject({
+      promoId: "bf2026",
+      promoCents: 1749,
+      brand: "black-friday",
+    });
+    expect(getBlackFridayPlanPrice("dealer", { nowMs: at("2026-12-01T22:00:00Z"), enabled: true })).toMatchObject({
+      promoId: "dealer1999",
+      regularCents: 2499,
+      promoCents: 1999,
+      lowest30dCents: 1749,
+      discountLabel: "-20 %",
+      brand: "plain",
+      omnibusKind: "hidden",
+    });
+    expect(getBlackFridayPlanPrice("dealer", { nowMs: at("2026-12-31T21:59:59Z"), enabled: true })?.promoCents).toBe(1999);
+    expect(getBlackFridayPlanPrice("dealer", { nowMs: at("2026-12-31T22:00:00Z"), enabled: true })).toBeNull();
+  });
+
+  it("slēdzis izslēgts - nav akcijas; AUDITS/MINI bez akcijas", () => {
+    const D = at("2026-12-05T10:00:00Z");
+    expect(getBlackFridayPlanPrice("dealer", { nowMs: D, enabled: false })).toBeNull();
+    expect(getBlackFridayPlanPrice("premium", { nowMs: D, enabled: true })).toBeNull();
+    expect(getBlackFridayPlanPrice("plus", { nowMs: D, enabled: true })).toBeNull();
+  });
+
+  it("Omnibus rinda: zemākā cena pēdējās 30 dienās 17,49 €", () => {
+    expect(omnibusLowestPriceLine(1749, "lv", "lowest30d")).toBe("Zemākā cena pēdējās 30 dienās: 17,49 €");
+    expect(omnibusLowestPriceLine(1749, "en", "lowest30d")).toBe("Lowest price in the last 30 days: €17.49");
+  });
+});

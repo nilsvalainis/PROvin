@@ -24,7 +24,7 @@ import { CLIENT_LINK_LANGS, CLIENT_LINK_LANG_LABEL, normalizeClientLinkLang } fr
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 
 const darkBtn =
-  "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-lg bg-[#1d1d1f] px-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-[#1d1d1f] px-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60";
 
 const fieldLabel = "mb-1 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8e8e93]";
 const inputClass =

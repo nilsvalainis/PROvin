@@ -547,3 +547,40 @@ describe("eļļas piebilde - periods pēc pēdējās maiņas (Nils 27.11, loģik
     ).toEqual([]);
   });
 });
+
+describe("01.12 A1: garš periods bez dīlera ierakstiem līdz šodienai (N52 B30 A, 25 000-30 000 km / 24 mēn.)", () => {
+  const NOW = Date.parse("2026-12-01T12:00:00Z");
+  const row = (date: string, odometer: string, works: string) => ({ date, odometer, location: "", works });
+  const n52Block = (): AutoRecordsBlockState => ({
+    ...emptyAutoRecordsBlock(),
+    outvinReport: {
+      ...emptyOutvinDealerReport(),
+      vehicleInfo: { ...emptyOutvinVehicleInfo(), model: "BMW", modelSeries: "530i", fuel: "PETROL", engineCode: "N52B30A" },
+    },
+    serviceWorks: [
+      row("12.03.2012", "61200", "Motoreļļa / Eļļas filtrs"),
+      row("20.02.2014", "86900", "Motoreļļa / Eļļas filtrs"),
+      row("05.02.2016", "112400", "Motoreļļa / Eļļas filtrs"),
+    ],
+  });
+  const TEXT =
+    "Ražotāja intervāls: 25 000-30 000 km / 24 mēn. (N52 B30 A, CBS).<br><br><strong>Eļļas maiņu regularitāte</strong><br>Visi intervāli starp eļļas maiņām iekļaujas ražotāja intervālā.<br><br><strong>Pēdējais fiksētais ieraksts</strong><br>Pēdējā eļļas maiņa fiksēta 05.02.2016 pie 112 400 km.";
+
+  it("pēc pēdējā ieraksta > 24 mēn. -> piebilde par apkopēm ārpus oficiālā servisa (vienreiz), bez „Tas nenozīmē…”", () => {
+    const out = oilIntervalNotesWithRequiredNotes(n52Block(), TEXT, "lv", { nowMs: NOW });
+    expect(count(out, "Pēc pēdējā dīlera ieraksta (05.02.2016) oficiālajā dīlera sistēmā ierakstu nav")).toBe(1);
+    expect(out).toContain("neatkarīgā servisā");
+    expect(out).not.toContain(OIL_NOT_SKIPPED_NOTE.lv);
+    // Atkārtota apstrāde nedublē.
+    expect(oilIntervalNotesWithRequiredNotes(n52Block(), out, "lv", { nowMs: NOW })).toBe(out);
+    // Piebilde ir izņēmums faktu pārbaudei.
+    expect(isOilRequiredNoteSentence("Pēc pēdējā dīlera ieraksta (05.02.2016) oficiālajā dīlera sistēmā ierakstu nav - apkopes un eļļas maiņas šajā laikā var būt veiktas neatkarīgā servisā, kas datus dīlera sistēmā neievada.")).toBe(true);
+  });
+
+  it("nesens pēdējais ieraksts (< 24 mēn.) -> piebildes nav; bez nowMs -> uzvedība nemainās", () => {
+    const fresh = { ...n52Block(), serviceWorks: [...n52Block().serviceWorks, row("10.03.2026", "131000", "Motoreļļa / Eļļas filtrs")] };
+    expect(oilIntervalNotesWithRequiredNotes(fresh, TEXT, "lv", { nowMs: NOW })).not.toContain("Pēc pēdējā dīlera ieraksta");
+    expect(oilIntervalNotesWithRequiredNotes(n52Block(), TEXT, "lv")).toBe(TEXT);
+    expect(oilExceededIntervalsForBlock(n52Block(), { nowMs: NOW }).some((iv) => iv.noRecordsSince)).toBe(true);
+  });
+});

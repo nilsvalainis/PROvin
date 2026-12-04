@@ -19,6 +19,7 @@ import {
 } from "@/lib/admin-source-blocks";
 import { collectUnifiedIncidentRows } from "@/lib/unified-incidents";
 import { applyExpertFieldGuards } from "@/lib/ai-expert-field-guards";
+import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 import { stripUnauthorizedEuroAmounts } from "@/lib/source-summary-comment-format";
 
 export async function generateIncidentsSummaryWithAi(input: AiOrderContextInput): Promise<string> {
@@ -88,6 +89,9 @@ EUR summas skaitļos NERAKSTI (tās ir negadījumu tabulā un avotu komentāros)
     temperature: 0.35,
   });
   // 27.11 (S-AI2): deterministisks pēcfiltrs - EUR summas un remonta minējumi ārā (avotu komentāros EUR paliek).
-  const guarded = applyExpertFieldGuards(raw, { sourceText: orderContext });
+  const guarded = applyExpertFieldGuards(raw, {
+    sourceText: orderContext,
+    dealerDataMissing: dealerServiceRecordsMissing(blocks),
+  });
   return guarded.trim() ? guarded : stripUnauthorizedEuroAmounts(raw);
 }

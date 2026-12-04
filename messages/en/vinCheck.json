@@ -100,7 +100,7 @@
     "listingPlaceholder": "Listing link (ss.lv, mobile.de, ...)",
     "listingSubmit": "Send",
     "listingInvalid": "Paste the full listing link, e.g. https://www.ss.lv/...",
-    "lockedItems": "Mileage history|Accidents and damage|Auction photos|Dealer service history|Insurer data",
+    "lockedItems": "Mileage history|Damage history|Auction photos|Dealer service history|Insurer data",
     "vinSourceLine": "Sources: VIN structure (ISO 3779), manufacturer model codes. For information only.",
     "newCheck": "Another car",
     "lockedOverlayBody": "We unlock this for your car in the PROVIN audit - 24-72 h, with a consultation.",

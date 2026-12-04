@@ -4,6 +4,7 @@ import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import {
   checkCommentContradictions,
   extractCanonicalFactsFromPrompt,
+  extractComputedDistanceKms,
   extractOdometerReadingKms,
   mergeFactCheckFlags,
 } from "@/lib/comment-contradiction-check";
@@ -154,6 +155,101 @@ describe("comment contradiction check", () => {
       facts,
     });
     expect(close.some((f) => f.id === "km_mismatch")).toBe(false);
+  });
+
+  it("01.12 A10: aprēķināts noskrējiens (posms / starpība / kritums) nav rādījums - bez km_mismatch", () => {
+    const blocks = createDefaultSourceBlocks();
+    blocks.csdd = {
+      ...blocks.csdd,
+      makeModel: "BMW 530d",
+      firstRegistration: "01.03.2011",
+      mileageHistory: [
+        { date: "10.04.2021", odometer: "237699", country: "Latvija" },
+        { date: "15.05.2025", odometer: "253429", country: "Latvija" },
+      ],
+    };
+    const facts = buildCanonicalFacts({ sourceBlocks: blocks, notes: "" });
+    expect(facts.latestKm).toBe(253429);
+    const computed = [
+      "Ekspluatācija Latvijā no 10.04.2021 līdz 15.05.2025: vietējā ekspluatācijas posmā nobraukti aptuveni 15 730 km.",
+      "Starp 2021. un 2025. gada rādījumiem odometrs pieaudzis par 15 730 km.",
+      "Zviedrijas pēdējais rādījums bija par 4 135 km lielāks - Latvijā rādījums ir par 4 135 km mazāks.",
+      "Rādījumu kritums 4 135 km starp Zviedrijas un Latvijas reģistriem.",
+      "Δ 15 730 km četros gados.",
+      "Kopējais ārvalstu posms - 120 000 km.",
+      "Kopš 10.04.2021 noskrēti tikai 15 730 km.",
+    ];
+    for (const sentence of computed) {
+      expect(extractOdometerReadingKms(sentence)).toEqual([]);
+      const flags = checkCommentContradictions({ text: sentence, field: "mileage", facts });
+      expect(flags.filter((f) => f.id === "km_mismatch" || f.id === "km_at_date")).toEqual([]);
+    }
+    expect(extractComputedDistanceKms(computed[0]!)).toEqual([15730]);
+    // Negatīvais: īsts rādījums, kas neatbilst avotiem, joprojām tiek atzīmēts.
+    const wrongReading = checkCommentContradictions({
+      text: "Aktuālais nobraukums 180 000 km.",
+      field: "summary",
+      facts,
+    });
+    expect(wrongReading.some((f) => f.id === "km_mismatch")).toBe(true);
+    // Pareizs rādījums blakus aprēķinam - bez karoga.
+    const mixed = checkCommentContradictions({
+      text: "Pie 253 429 km (15.05.2025) Latvijā nobraukti aptuveni 15 730 km.",
+      field: "mileage",
+      facts,
+    });
+    expect(mixed.filter((f) => f.id === "km_mismatch")).toEqual([]);
+    // Aprēķins nevar pārsniegt lielāko rādījumu.
+    const impossible = checkCommentContradictions({
+      text: "Latvijā nobraukti aptuveni 400 000 km.",
+      field: "mileage",
+      facts,
+    });
+    expect(impossible.some((f) => f.id === "computed_km_exceeds_total")).toBe(true);
+  });
+
+  it("01.12 #20: neliels kritums Zviedrija -> Latvija - piesardzīgs formulējums; kategorisks „norāda uz manipulāciju” tiek atzīmēts", () => {
+    const blocks = createDefaultSourceBlocks();
+    blocks.csdd = {
+      ...blocks.csdd,
+      makeModel: "Volvo V70",
+      firstRegistration: "01.03.2012",
+      previousRegistrationCountry: "Zviedrija",
+      mileageHistory: [
+        { date: "01.03.2019", odometer: "140000", country: "Zviedrija" },
+        { date: "01.03.2020", odometer: "150000", country: "Zviedrija" },
+        { date: "01.08.2020", odometer: "145865", country: "Latvija" },
+        { date: "01.08.2021", odometer: "149000", country: "Latvija" },
+      ],
+    };
+    const facts = buildCanonicalFacts({ sourceBlocks: blocks, notes: "" });
+    expect(facts.rollbacks.length).toBeGreaterThan(0);
+    expect(facts.rollbacks.every((r) => r.crossCountryCautious)).toBe(true);
+    expect(facts.sheet).toContain("starp dažādu valstu reģistriem, neliels");
+    expect(extractCanonicalFactsFromPrompt(facts.sheet)?.rollbacks.every((r) => r.crossCountryCautious)).toBe(true);
+    const bad = checkCommentContradictions({
+      text: "Pēc ievešanas Latvijā odometra rādījums samazinājies par 4 135 km, kas norāda uz odometra manipulāciju.",
+      field: "mileage",
+      facts,
+    });
+    expect(bad.some((f) => f.id === "manipulation_overclaim")).toBe(true);
+    const ok = checkCommentContradictions({
+      text: "Starp Zviedrijas un Latvijas reģistru rādījumiem ir kritums 4 135 km - iespējama odometra korekcija vai datu neatbilstība starp reģistriem; jāpārbauda.",
+      field: "mileage",
+      facts,
+    });
+    expect(ok.filter((f) => f.id === "manipulation_overclaim" || f.kind === "rollback_omitted")).toEqual([]);
+  });
+
+  it("01.12 #20: liels kritums vienas valsts ietvaros paliek manipulācija (bez piesardzības atzīmes)", () => {
+    const facts = rollbackFacts();
+    expect(facts.rollbacks.some((r) => r.crossCountryCautious)).toBe(false);
+    const flags = checkCommentContradictions({
+      text: "Odometra rādījums samazinājies par 90 000 km, kas norāda uz odometra manipulāciju.",
+      field: "mileage",
+      facts,
+    });
+    expect(flags.some((f) => f.id === "manipulation_overclaim")).toBe(false);
   });
 
   it("merges unit-fact flags with sheet flags without duplicating the same sentence", () => {

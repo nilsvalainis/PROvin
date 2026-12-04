@@ -6,10 +6,9 @@
   "CarVertical": 25
  },
  "rindasSavaktas": 79,
- "rindasTabula": 68,
+ "rindasTabula": 67,
  "tabula": [
-  "01.03.2015 | 3 | Vācija | CarVertical | mēnesis",
-  "17.03.2015 | 3 | Vācija | OFICIĀLĀ DĪLERA DATI",
+  "17.03.2015 | 3 | Vācija | CarVertical + OFICIĀLĀ DĪLERA DATI",
   "01.08.2015 | 14422 | Vācija | CarVertical | mēnesis",
   "25.08.2015 | 14622 | Vācija | OFICIĀLĀ DĪLERA DATI",
   "19.11.2015 | 26315 | Vācija | OFICIĀLĀ DĪLERA DATI",

@@ -8,7 +8,7 @@ import { AdminVendorReportSummary } from "@/components/admin/AdminVendorReportSu
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import type { VendorAvotuBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { insertedArchivePhotoCount, vendorReportSummary } from "@/lib/vendor-report-warnings";
-import { autodnaAutoCanApply, autodnaVinPageUrl, isLowCredits } from "@/lib/autodna-auto-logic";
+import { autodnaAutoCanApply, autodnaLoginMessage, autodnaVinPageUrl, isLowCredits } from "@/lib/autodna-auto-logic";
 import {
   isAutodnaAutoActive,
   type AutodnaAutoStatus,
@@ -18,6 +18,8 @@ import {
 import { AUTODNA_PURCHASE_CONFIRM_LV } from "@/lib/autodna-background-purchase";
 import { AUTODNA_PRECHECK_BLOCK_LV, autodnaPrecheckCountsLabel, type AutodnaPrecheckGuard } from "@/lib/autodna-purchase-guard";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+
+const AUTODNA_PRECHECK_AUTO_RETRY_MS = 30_000;
 
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -41,6 +43,8 @@ type Props = {
   readOnly?: boolean;
   getSourceBlocks: () => WorkspaceSourceBlocks;
   applyPatchedBlocks: (patched: Partial<WorkspaceSourceBlocks>, changedKeys: CopilotSourceKey[]) => void;
+  /** Priekšpārbaudes skaiti (arhīva foto / vēsture) «Signāliem» (Nils 01.12, A7). */
+  onPrecheck?: (precheck: AutodnaPrecheckGuard | null, vin: string) => void;
 };
 
 /**
@@ -48,7 +52,7 @@ type Props = {
  * "Pieslēgt AutoDNA". Saņemto atskaiti vienreiz automātiski ievieto blokā (sapludina, ar roku labotu nepārraksta).
  * Ja relejs nav pieslēgts un pieprasījumu nav bijis, neko nerāda.
  */
-export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, getSourceBlocks, applyPatchedBlocks }: Props) {
+export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, getSourceBlocks, applyPatchedBlocks, onPrecheck }: Props) {
   const vin = normalizeVin(useAdminVinHandoff()?.vin ?? "");
   const [status, setStatus] = useState<AutodnaAutoStatus | null>(null);
   const [balance, setBalance] = useState<AutodnaBalance | null>(null);
@@ -61,8 +65,15 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
   const [photosBusy, setPhotosBusy] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [autoRetry, setAutoRetry] = useState(false);
   const inFlight = useRef(false);
   const appliedFor = useRef("");
+  const onPrecheckRef = useRef(onPrecheck);
+  onPrecheckRef.current = onPrecheck;
+  useEffect(() => {
+    onPrecheckRef.current?.(precheck, vin);
+  }, [precheck, vin]);
 
   const load = useCallback(
     async (refresh = false, livePrecheck = false) => {
@@ -72,7 +83,7 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
         if (isValidVin(vin)) q.set("vin", vin);
         if (livePrecheck && isValidVin(vin)) q.set("precheck", "live");
         const res = await fetch(`/api/admin/autodna/fona?${q.toString()}`, { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) return null;
         const data = (await res.json()) as {
           status: AutodnaAutoStatus | null;
           balance: AutodnaBalance | null;
@@ -87,16 +98,36 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
         setRelayConfigured(data.relayConfigured);
         setPurchaseLive(data.purchaseLive === true);
         if (data.precheck !== undefined) setPrecheck(data.precheck ?? null);
+        return data;
       } catch {
         /* nākamajā reizē */
+        return null;
       }
     },
     [sessionId, vin],
   );
 
+  // Priekšpārbaude «pending» / nav pieejama: vienreiz automātiski mēģina vēlreiz pēc ~30 s (Nilam nav jāatver saite).
   useEffect(() => {
-    void load(false, true);
-  }, [load]);
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setAutoRetry(false);
+    void (async () => {
+      const first = await load(false, true);
+      if (cancelled || !first || first.relayConfigured !== true || !isValidVin(vin)) return;
+      if (first.precheck?.code !== "precheck_unavailable") return;
+      setAutoRetry(true);
+      timer = setTimeout(async () => {
+        if (cancelled) return;
+        await load(false, true);
+        if (!cancelled) setAutoRetry(false);
+      }, AUTODNA_PRECHECK_AUTO_RETRY_MS);
+    })();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [load, vin]);
 
   const recheck = async () => {
     setPrecheckBusy(true);
@@ -172,7 +203,8 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
       if (data.status) setStatus(data.status);
       if (data.session) setSession(data.session);
       if (data.precheck) setPrecheck(data.precheck);
-      if (!res.ok) setError(res.status === 409 && data.message ? data.message : failMsg);
+      // Pieslēgšana (login) pati atgriež iemeslu (busy = 409); citām darbībām 409 = priekšpārbaudes teksts.
+      if (!res.ok && body.action !== "login") setError(res.status === 409 && data.message ? data.message : failMsg);
       return data;
     } catch {
       setError(failMsg);
@@ -193,9 +225,16 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
   const fetchExisting = () => post({ action: "report", sessionId, vin }, "Neizdevās pieprasīt nopirkto atskaiti");
 
   const connect = async () => {
-    const data = await post({ action: "login" }, "Pieslēgšana neizdevās");
-    if (data?.ok) void load(true);
-    else if (data) setError("AutoDNA pieslēgšana neizdevās");
+    setNote("");
+    const data = await post({ action: "login" }, "Relejs nav sasniedzams - mēģini pēc brīža");
+    if (!data) return;
+    const msg = autodnaLoginMessage(data as { ok?: boolean; session?: string; error?: string; code?: string });
+    if (msg.isError) setError(msg.text);
+    else {
+      setError("");
+      setNote(msg.text);
+    }
+    void load(true);
   };
 
   const baseSummary = useMemo(
@@ -264,11 +303,20 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
           {precheck && (precheck.photos != null || precheck.history != null) ? (
             <span className={precheckOk ? "text-slate-600" : "text-red-600"}>{autodnaPrecheckCountsLabel(precheck)}</span>
           ) : null}
-          {!precheckOk ? <span className="text-red-600">{precheck && (precheck.photos != null || precheck.history != null) ? " · " : ""}{precheckBlock}</span> : null}
+          {!precheckOk && autoRetry && precheckUnavailable ? (
+            <span className="text-slate-600">Pārbauda vēlreiz…</span>
+          ) : null}
+          {!precheckOk && !(autoRetry && precheckUnavailable) ? <span className="text-red-600">{precheck && (precheck.photos != null || precheck.history != null) ? " · " : ""}{precheckBlock}</span> : null}
         </p>
       ) : null}
       {summaryNode}
       {error ? <p className="mt-1 text-red-700">{error}</p> : null}
+      {!error && note ? (
+        <p className="mt-1 inline-flex items-center gap-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-slate-700">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          {note}
+        </p>
+      ) : null}
       {!readOnly ? (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {turnstile || (canBuy && precheckUnavailable) ? (

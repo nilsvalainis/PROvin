@@ -327,11 +327,9 @@ describe("buildSourceMileageSparkHtml", () => {
     expect(html).toContain(">2020<");
   });
 
-  it("still draws the spark with 1-2 readings (Nils 24.11 - grafiki atpakaļ, gadu ass paliek)", () => {
+  it("draws the spark from 2 readings; 1 reading - no chart (Nils 04.12: viens punkts = milzīgs tukšums)", () => {
     const one = buildSourceMileageSparkHtml([dnaEarly, csddLate], "autodna");
-    expect(one).toContain("pdf-src-mileage-spark-dot");
-    expect(one).not.toContain("pdf-src-mileage-spark-path");
-    expect(one).toContain("pdf-src-mileage-spark-year");
+    expect(one).toBe("");
     const two = buildSourceMileageSparkHtml([dnaEarly, dnaMid, csddLate], "autodna");
     expect(two).toContain("pdf-src-mileage-spark-path");
     expect(two).toContain("2 rādījumi");
@@ -339,13 +337,8 @@ describe("buildSourceMileageSparkHtml", () => {
     expect(two).toContain(">2020<");
   });
 
-  it("shows one year tick (no duplicates) when the whole series is a single reading", () => {
-    const html = buildSourceMileageSparkHtml([dnaEarly], "autodna");
-    expect(html).toContain("pdf-src-mileage-spark-dot");
-    const years = [...html.matchAll(/pdf-src-mileage-spark-year[^>]*>(\d{4})</g)].map((m) => m[1]);
-    expect(years).toEqual(["2016"]);
-    const cx = Number.parseFloat(html.match(/class="pdf-src-mileage-spark-dot" cx="([\d.]+)"/)![1]!);
-    expect(cx).toBeCloseTo(240, 0);
+  it("no chart when the whole series is a single reading (04.12)", () => {
+    expect(buildSourceMileageSparkHtml([dnaEarly], "autodna")).toBe("");
   });
 
   it("shows each year once when 1 reading sits inside a short same-year series", () => {
@@ -412,20 +405,14 @@ describe("buildSourceMileageSparkHtml - nav līknes bez datiem (Nils 27.11)", ()
   const csdd2026 = row("01.06.2026", "190000", Date.UTC(2026, 5, 1), 2, "CSDD");
   const csdd2023 = row("01.06.2023", "160000", Date.UTC(2023, 5, 1), 3, "CSDD");
 
-  it("ar 1 rādījumu zīmē tikai punktu - bez pelēkās līknes līdz 2026", () => {
-    const html = buildSourceMileageSparkHtml([dna2016, csdd2023, csdd2026], "autodna");
-    expect(html).toContain("pdf-src-mileage-spark-dot");
-    expect(html).not.toContain('class="pdf-src-mileage-spark-ghost"');
-    expect(html).not.toContain('class="pdf-src-mileage-spark-path"');
-    expect(html).not.toContain('class="pdf-src-mileage-spark-fill"');
+  it("ar 1 rādījumu grafiku nezīmē vispār (04.12) - tikai rindas sadaļā", () => {
+    expect(buildSourceMileageSparkHtml([dna2016, csdd2023, csdd2026], "autodna")).toBe("");
   });
 
-  it("visi rādījumi vienā datumā - tikai punkts", () => {
+  it("visi rādījumi vienā datumā - grafika nav", () => {
     const same = row("01.03.2016", "50100", Date.UTC(2016, 2, 1), 4, "AutoDNA");
-    const html = buildSourceMileageSparkHtml([dna2016, same, csdd2026], "autodna");
-    expect(html).toContain("pdf-src-mileage-spark-dot");
-    expect(html).not.toContain('class="pdf-src-mileage-spark-path"');
-    expect(html).not.toContain('class="pdf-src-mileage-spark-ghost"');
+    // 04.12: viens datums = viens punkts - grafiku nezīmē.
+    expect(buildSourceMileageSparkHtml([dna2016, same, csdd2026], "autodna")).toBe("");
   });
 
   it("pelēkā līkne nepārsniedz šī avota pēdējo datumu", () => {

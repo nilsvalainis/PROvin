@@ -8,6 +8,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import type { AutoRecordsBlockState } from "@/lib/admin-source-blocks";
+import { OUTVIN_VEHICLE_INFO_ROWS, type OutvinDealerReport, type OutvinVehicleInfo } from "@/lib/outvin-dealer-types";
 import { normalizeAutoRecordsOdometer, sortAutoRecordsDescending, type AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import {
   autoRecordsServiceWorkRowHasData,
@@ -179,6 +180,11 @@ export type CtrAutoRecordsPatch = {
   rawText: string;
   aiContext: string;
   oilInterval: { km: number | null; months: number | null } | null;
+  /** Dīlera specifikācija (`OutvinVehicleInfo` atslēgas) - aizpilda tikai tukšos laukus. */
+  spec?: Record<string, string>;
+  equipment?: Array<{ code: string; description: string }>;
+  /** Fakti laukam «Servisa vēsture» - tikai, ja tas tukšs. */
+  serviceHistoryNotes?: string;
 };
 
 function appendBlock(prev: string, add: string): string {
@@ -198,6 +204,29 @@ function historyKey(r: Pick<AutoRecordsServiceRow, "date" | "odometer">): string
  * nobraukuma rindas pēc datuma+km, RAW / AI konteksts pievienots beigās, ražotāja eļļas intervāls tikai tukšā grafikā.
  * Operatora jau ievadītais netiek dzēsts.
  */
+/** Dīlera specifikācija: esošie lauki paliek (admins / cits avots), CheckThisReg aizpilda tikai tukšos. */
+export function mergeCtrSpec(
+  prev: OutvinDealerReport | undefined,
+  spec: Record<string, string> | undefined,
+  equipment: Array<{ code: string; description: string }> | undefined,
+): OutvinDealerReport | null {
+  const keys = Object.keys(spec ?? {}).filter((k) => OUTVIN_VEHICLE_INFO_ROWS.some((r) => r.key === k));
+  if (keys.length === 0 && !(equipment?.length)) return null;
+  const base: OutvinDealerReport = prev ?? {
+    vehicleInfo: Object.fromEntries(OUTVIN_VEHICLE_INFO_ROWS.map((r) => [r.key, ""])) as OutvinVehicleInfo,
+    accidentCheck: "",
+    stolenCheck: "",
+    equipment: [],
+  };
+  const vehicleInfo = { ...base.vehicleInfo };
+  for (const k of keys) {
+    const key = k as keyof OutvinVehicleInfo;
+    if (!String(vehicleInfo[key] ?? "").trim()) vehicleInfo[key] = String(spec![k]).slice(0, 300);
+  }
+  const eq = base.equipment.length > 0 ? base.equipment : (equipment ?? []).slice(0, 400);
+  return { ...base, vehicleInfo, equipment: eq };
+}
+
 export function applyCtrToAutoRecords(ar: AutoRecordsBlockState, patch: CtrAutoRecordsPatch): AutoRecordsBlockState {
   let works = (ar.serviceWorks ?? []).filter(autoRecordsServiceWorkRowHasData);
   for (const row of patch.serviceWorks) works = mergeAutoRecordsServiceWorkRow(works, row);
@@ -222,8 +251,13 @@ export function applyCtrToAutoRecords(ar: AutoRecordsBlockState, patch: CtrAutoR
     };
   }
 
+  const report = mergeCtrSpec(ar.outvinReport, patch.spec, patch.equipment);
+  const notes = (ar.serviceHistoryNotes ?? "").trim() ? ar.serviceHistoryNotes : (patch.serviceHistoryNotes ?? "").trim();
+
   return {
     ...ar,
+    ...(report ? { outvinReport: report } : {}),
+    ...(notes ? { serviceHistoryNotes: notes } : {}),
     serviceWorks: works,
     serviceHistory: sortAutoRecordsDescending(history),
     rawUnprocessedData: appendBlock(ar.rawUnprocessedData ?? "", patch.rawText),

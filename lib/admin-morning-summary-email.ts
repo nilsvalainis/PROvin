@@ -93,7 +93,7 @@ export function buildMorningSummaryEmailText(
     }
   };
 
-  pushSection("Kavētie auditi (48 h)", summary.overdueAudits);
+  pushSection("Kavētie auditi (48 h, dīleri 24 h)", summary.overdueAudits);
   pushSection("Šodienas termiņi", summary.dueTodayAudits);
   pushSection("Jauni ātrie vērtējumi (24 h)", summary.newPeeksLast24h);
 

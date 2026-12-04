@@ -239,9 +239,25 @@ export const FLASH_MAX_DEFAULT_SELECTED_IDS: readonly string[] = FLASH_MAX_JOBS.
   (id) => id !== "sources_comparison",
 );
 
-export function defaultFlashMaxSelection(): FlashMaxSelection {
+/**
+ * B2B (partneru) pasūtījumi (Nils 30.11/01.12): FLASH MAX paliek, bet šīs sadaļas pēc noklusējuma NEatķeksētas -
+ * Tirgus dati, Pārdevēja portrets, Fotogrāfiju analīze, Risku analīze, Ieteikumi klātienes apskatei,
+ * Kopsavilkums, Avotu salīdzinājums (iekšējs). Admins var ieķeksēt pats.
+ */
+export const FLASH_MAX_B2B_UNCHECKED_IDS: readonly string[] = [
+  "tirgus",
+  "seller",
+  "photo",
+  "technical_risks",
+  "inspection",
+  "summary",
+  "sources_comparison",
+];
+
+export function defaultFlashMaxSelection(opts?: { b2b?: boolean }): FlashMaxSelection {
+  const off = opts?.b2b ? new Set(FLASH_MAX_B2B_UNCHECKED_IDS) : null;
   return {
-    selectedIds: [...FLASH_MAX_DEFAULT_SELECTED_IDS],
+    selectedIds: off ? FLASH_MAX_DEFAULT_SELECTED_IDS.filter((id) => !off.has(id)) : [...FLASH_MAX_DEFAULT_SELECTED_IDS],
     tiers: defaultFlashMaxTiers(),
     breadths: defaultFlashMaxBreadths(),
   };

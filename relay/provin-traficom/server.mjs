@@ -359,9 +359,16 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && p === "/session/browser-code") {
       const body = await readJson(req, 2_000).catch(() => null);
       if (!body || typeof body !== "object") return sendJson(res, 400, { error: "invalid_json" });
-      if (!browserCode.isWaiting()) return sendJson(res, 409, { error: "not_waiting", session: session.view() });
+      if (!browserCode.isWaiting()) {
+        log("pārlūka kods: admins sūtīja, bet relejs kodu negaida (not_waiting)");
+        return sendJson(res, 409, { error: "not_waiting", session: session.view() });
+      }
       const out = body.renew === true ? browserCode.renew() : browserCode.submit(body.code);
-      if (!out.ok) return sendJson(res, out.error === "invalid_code" ? 400 : 409, { error: out.error });
+      if (!out.ok) {
+        // Tikai garums, nekad pats kods.
+        log(`pārlūka kods noraidīts: ${out.error} (garums ${String(body.code ?? "").length})`);
+        return sendJson(res, out.error === "invalid_code" ? 400 : 409, { error: out.error });
+      }
       log(body.renew === true ? "pārlūka kods: admins lūdz jaunu kodu" : "pārlūka kods saņemts no admina");
       return sendJson(res, 202, { ok: true, session: session.view() });
     }

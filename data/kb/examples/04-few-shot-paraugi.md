@@ -137,7 +137,7 @@ Rekomendācija
 Tā kā nav dokumentu par veiktajām dzinēja eļļas maiņām un ir fiksēts iepriekšējs virsbūves remonts, pirms darījuma ieteicams veikt pilnu pārbaudi servisā. Servisā jānovērtē virsbūves remonta kvalitāte automašīnas labajā sānā, kā arī jāpārbauda dzinēja un pārnesumkārbas tehniskais stāvoklis. Papildus jāprecizē pie pārdevēja solītās garantijas segums un nosacījumi.
 ```
 
-## NEGADĪJUMU VĒSTURES KOPSAVILKUMS
+## BOJĀJUMU VĒSTURES KOPSAVILKUMS
 
 ### Paraugs: BMW X5 3.0d (2026-10-15)
 ```
@@ -152,9 +152,9 @@ Lai gan pieejamie avoti nesatur brīdinājumus par avārijām, tas pilnībā nei
 
 ### Paraugs: BMW 650i 4.4 (2026-10-16)
 ```
-Negadījumu vēsture Lietuvā
+Bojājumu vēsture Lietuvā
 Digitālie avoti fiksē trīs apdrošināšanas gadījumus Lietuvas periodā pirms automašīnas importa Latvijā. Būtiskākais ieraksts reģistrēts 2019. gada janvārī ar zaudējumu summu 20 001-22 500 €, skarot dzinēja palīgkomponentes un virsbūvi visā perimetrā (priekšpuse, abi sāni, aizmugure). Šāda summa sešus gadus vecai premium kupejai liecina par nopietnu bojājumu.
-Vēlākie zaudējumu ieraksti 2020. gada novembrī fiksēts otrs negadījums 7 500-8 000 € apmērā, kas skāris priekšējo daļu, apgaismojumu un konstrukcijas elementus (CarVertical šo notikumu dublē arī decembrī). Papildus tam 2018. gada decembrī reģistrēts mazāks zaudējums (1 000-1 100 €) ar bojājumiem vairākās zonās. Kopējā negadījumu vēsture saskan ar fotogrāfiju analīzē fiksētajām nekorektajām spraugām priekšpusē.
+Vēlākie zaudējumu ieraksti 2020. gada novembrī fiksēts otrs negadījums 7 500-8 000 € apmērā, kas skāris priekšējo daļu, apgaismojumu un konstrukcijas elementus (CarVertical šo notikumu dublē arī decembrī). Papildus tam 2018. gada decembrī reģistrēts mazāks zaudējums (1 000-1 100 €) ar bojājumiem vairākās zonās. Kopējā bojājumu vēsture saskan ar fotogrāfiju analīzē fiksētajām nekorektajām spraugām priekšpusē.
 ```
 
 ### Paraugs: Renault Captur 1.3 (2026-10-16)

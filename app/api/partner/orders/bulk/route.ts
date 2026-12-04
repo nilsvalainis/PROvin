@@ -1,5 +1,6 @@
 import { b2bServiceLabel } from "@/lib/b2b-order-notify-shared";
 import { NextResponse } from "next/server";
+import { dealerDataUnavailableForVin } from "@/lib/dealer-data-availability";
 import { resolveActiveB2bPartner } from "@/lib/b2b-partner-auth";
 import {
   buildSubmittedPartnerArchiveRow,
@@ -97,6 +98,20 @@ export async function POST(req: Request) {
   const items = parseItems(raw.items);
   if (!items) {
     return NextResponse.json({ error: "items" }, { status: 400 });
+  }
+  /** Nils 02.12: markas bez dīlera datiem (Volvo) - visu sarakstu atgriež, lai partneris tos izņem. */
+  if (planRaw === "dealer") {
+    const blocked = items.filter((item) => dealerDataUnavailableForVin(item.vin));
+    if (blocked.length > 0) {
+      return NextResponse.json(
+        {
+          error: "dealer_unavailable_make",
+          make: dealerDataUnavailableForVin(blocked[0]!.vin)!.make,
+          vins: blocked.map((item) => item.vin),
+        },
+        { status: 409 },
+      );
+    }
   }
 
   const bulkKey = (req.headers.get("idempotency-key") ?? "").trim().slice(0, 80);

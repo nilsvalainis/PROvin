@@ -2,6 +2,7 @@
  * PRO ADMIN sadaļa «Dīlera datu pārbaude»: tīra loģika bez I/O.
  * Iekšēja OneAuto ielāde bez klienta pasūtījuma. Speckr nav.
  */
+import { translateVehicleSpecValue } from "@/lib/dealer-vehicle-value-i18n";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { isValidPlateNumber, isValidVin, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 import {
@@ -50,6 +51,7 @@ export const DEALER_CHECK_SOURCE_HINTS: Record<OneautoProductId, string> = {
   oe_vin_lookup: "Rūpnīcas specifikācija",
   oe_build_sheet: "Komplektācija, PR kodi",
   oe_service_history: "Dīlera servisa ieraksti",
+  oe_service_schedule: "Ražotāja apkopju grafiks",
 };
 
 export type DealerCheckSource = {
@@ -59,7 +61,10 @@ export type DealerCheckSource = {
   priceCents: number;
 };
 
-export const DEALER_CHECK_SOURCES: readonly DealerCheckSource[] = ONEAUTO_PRODUCTS.map((p) => ({
+/** Apkopju grafiks (02.12) pagaidām tikai PROVIN admina OneAuto joslā, ne dīlera pārbaudē. */
+export const DEALER_CHECK_SOURCES: readonly DealerCheckSource[] = ONEAUTO_PRODUCTS.filter(
+  (p) => p.id !== "oe_service_schedule",
+).map((p) => ({
   id: p.id,
   label: p.label,
   hint: DEALER_CHECK_SOURCE_HINTS[p.id],
@@ -534,11 +539,11 @@ export function buildDealerCheckLvHtml(record: DealerCheckRecord): string {
   const kv = [
     ["Marka", v.make],
     ["Modelis", v.model],
-    ["Virsbūve", v.body],
+    ["Virsbūve", translateVehicleSpecValue("body", v.body, "lv")],
     ["Dzinējs", v.engine],
     ["Pirmā reģ.", v.firstReg],
-    ["Krāsa", v.color],
-    ["Pārnesumkārba", v.gearbox],
+    ["Krāsa", translateVehicleSpecValue("color", v.color, "lv")],
+    ["Pārnesumkārba", translateVehicleSpecValue("transmission", v.gearbox, "lv")],
     ["Ražotājs", v.manufacturer],
     ["VIN", v.vin],
   ]
