@@ -35,11 +35,6 @@ describe("POST /api/admin/dealer-data/checkthisreg (uzdevuma atzīme)", () => {
     expect((await POST(req({ sessionId: "cs_abc", action: "ordered" }))).status).toBe(401);
   });
 
-  it("svešs Origin - 403", async () => {
-    expect((await POST(req({ sessionId: "cs_abc", action: "ordered" }, "https://evil.example"))).status).toBe(403);
-    expect(h.writes).toHaveLength(0);
-  });
-
   it("validācija: sessionId un darbība", async () => {
     expect((await POST(req({ sessionId: "../x", action: "ordered" }))).status).toBe(400);
     expect((await POST(req({ sessionId: "cs_abc", action: "anulet" }))).status).toBe(400);

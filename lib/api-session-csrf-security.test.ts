@@ -1,6 +1,5 @@
 /**
  * CSRF / sesiju API drošības katalogs un izvēles maršrutu uzvedība (mock DB/Redis).
- * Trūkumus nelabo - it.todo ar P1/P2.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +14,7 @@ const SECRET = "test-admin-secret-0123456789";
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** Katalogā: kur middleware / helper jau pārbauda Origin. */
-const CSRF_MIDDLEWARE_PREFIXES = ["/api/admin/", "/api/partner/"] as const;
+const CSRF_MIDDLEWARE_PREFIXES = ["/api/admin/", "/api/partner/", "/api/b2b-demo/"] as const;
 
 /** Sīkdatņu sesijas zonas ar mutējošiem maršrutiem (apraksts testiem). */
 const SESSION_COOKIE_ZONES = [
@@ -168,6 +167,11 @@ describe("API maršrutu katalogs (sesija + mutācija)", () => {
     expect(mutating.some((r) => r.path.startsWith("/api/partner/"))).toBe(true);
     expect(mutating.some((r) => r.path.startsWith("/api/b2b-demo/"))).toBe(true);
   });
+
+  it("b2b-demo un partner ir middleware CSRF sarakstā", () => {
+    expect(CSRF_MIDDLEWARE_PREFIXES).toContain("/api/b2b-demo/");
+    expect(CSRF_MIDDLEWARE_PREFIXES.some((p) => "/api/b2b-demo/orders".startsWith(p))).toBe(true);
+  });
 });
 
 describe("middleware CSRF partneriem", () => {
@@ -201,6 +205,53 @@ describe("middleware CSRF partneriem", () => {
         method: "POST",
         origin: "https://www.provin.lv",
       }),
+    );
+    expect(res.status).toBe(200);
+  });
+});
+
+describe("middleware CSRF B2B demo", () => {
+  beforeEach(() => {
+    vi.stubEnv("ADMIN_SECRET", SECRET);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("POST /api/b2b-demo/orders ar svešu Origin → 403", async () => {
+    const res = await middleware(
+      apiReq("https://demo.provin.lv/api/b2b-demo/orders", {
+        method: "POST",
+        origin: "https://evil.example",
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden origin" });
+  });
+
+  it("DELETE /api/b2b-demo/auction-sessions ar demo.provin.lv Origin → caur", async () => {
+    const res = await middleware(
+      apiReq("https://demo.provin.lv/api/b2b-demo/auction-sessions", {
+        method: "DELETE",
+        origin: "https://demo.provin.lv",
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("POST /api/b2b-demo/settings ar www.provin.lv Origin → caur", async () => {
+    const res = await middleware(
+      apiReq("https://www.provin.lv/api/b2b-demo/settings", {
+        method: "POST",
+        origin: "https://www.provin.lv",
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("GET /api/b2b-demo/orders bez Origin → caur (lasīšana)", async () => {
+    const res = await middleware(
+      apiReq("https://demo.provin.lv/api/b2b-demo/orders", { method: "GET" }),
     );
     expect(res.status).toBe(200);
   });
@@ -263,25 +314,42 @@ describe("Business partnera sīkdatne (/b/p)", () => {
   });
 });
 
-describe("zināmi trūkumi (it.todo)", () => {
-  it("P1: /api/b2b-demo/* mutējošiem nav middleware Origin pārbaudes (tikai demo.provin.lv sesijas sīkdatne)", () => {
-    const hasGate = CSRF_MIDDLEWARE_PREFIXES.some((p) => "/api/b2b-demo/orders".startsWith(p));
-    expect(hasGate).toBe(false);
+describe("admin_ws darba zona (pieņemts UI dizains)", () => {
+  it("AdminSidebar: admin_ws ir tikai pro|iriss, bez HttpOnly - nav sesijas/identitātes", () => {
+    const sidebar = fs.readFileSync(path.join(process.cwd(), "components/admin/AdminSidebar.tsx"), "utf8");
+    expect(sidebar).toContain('ADMIN_WS_COOKIE = "admin_ws"');
+    expect(sidebar).toMatch(/admin_ws=\(pro\|iriss\)/);
+    expect(sidebar).toMatch(/Path=\/admin/);
+    expect(sidebar).not.toMatch(/httpOnly/i);
+    expect(sidebar).not.toMatch(/provin_admin_session|provin_staff_session/);
+  });
+});
+
+describe("checkthisreg POST CSRF caur middleware", () => {
+  beforeEach(() => {
+    vi.stubEnv("ADMIN_SECRET", SECRET);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
-  it.todo(
-    "P1: /api/b2b-demo/* POST|PATCH|DELETE - pievienot tādu pašu Origin/Sec-Fetch gate kā /api/partner (middleware.ts)",
-  );
+  it("maršrutā nav atkārtotas adminApiOriginAllowed (tikai decideAdminApiGate middleware)", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "app/api/admin/dealer-data/checkthisreg/route.ts"),
+      "utf8",
+    );
+    expect(src).not.toContain("adminApiOriginAllowed");
+  });
 
-  it.todo(
-    "P2: admin_ws (AdminSidebar) - klienta JS iestatīta bez HttpOnly; Path=/admin; nav sesijas ID, bet manipulējama zonas izvēle",
-  );
-
-  it.todo(
-    "P2: /api/admin/dealer-data/checkthisreg - atsevišķa adminApiOriginAllowed pārbaude maršrutā, ne centrālā gate (jāturpina sinhronizēt ar middleware)",
-  );
-
-  it("P1 gap dokumentēts: b2b-demo atšķirībā no partner middleware", () => {
-    expect(CSRF_MIDDLEWARE_PREFIXES).not.toContain("/api/b2b-demo/");
+  it("POST ar svešu Origin → 403 no middleware", async () => {
+    const res = await middleware(
+      apiReq("https://www.provin.lv/api/admin/dealer-data/checkthisreg", {
+        method: "POST",
+        cookie: sessionCookie(),
+        origin: "https://evil.example",
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden origin" });
   });
 });

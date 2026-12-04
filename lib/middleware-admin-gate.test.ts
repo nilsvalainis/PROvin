@@ -134,6 +134,49 @@ describe("middleware admin gate", () => {
     expect(res.status).toBe(200);
   });
 
+  it("rejects mutating /api/b2b-demo from a foreign Origin", async () => {
+    const res = await middleware(
+      reqInit("https://demo.provin.lv/api/b2b-demo/orders", {
+        method: "POST",
+        origin: "https://evil.example",
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden origin" });
+  });
+
+  it("allows mutating /api/b2b-demo from demo host Origin", async () => {
+    const res = await middleware(
+      reqInit("https://demo.provin.lv/api/b2b-demo/settings", {
+        method: "PATCH",
+        origin: "https://demo.provin.lv",
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("allows mutating /api/b2b-demo from www host Origin", async () => {
+    const res = await middleware(
+      reqInit("https://www.provin.lv/api/b2b-demo/logout", {
+        method: "POST",
+        origin: "https://www.provin.lv",
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects mutating /api/admin/dealer-data/checkthisreg from a foreign Origin with session", async () => {
+    const res = await middleware(
+      reqInit("https://www.provin.lv/api/admin/dealer-data/checkthisreg", {
+        method: "POST",
+        cookie: sessionCookie(),
+        origin: "https://evil.example",
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden origin" });
+  });
+
   it("rejects mutating /api/admin from a foreign Origin even with a session", async () => {
     const res = await middleware(
       reqInit("https://www.provin.lv/api/admin/partners", {

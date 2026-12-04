@@ -144,7 +144,10 @@ export default async function middleware(request: NextRequest) {
     if (pathname.startsWith("/api/admin")) {
       return gateAdminApi(request);
     }
-    if (pathname.startsWith("/api/partner/") && decidePartnerApiCsrf(request) === "forbidden_origin") {
+    if (
+      (pathname.startsWith("/api/partner/") || pathname.startsWith("/api/b2b-demo/")) &&
+      decidePartnerApiCsrf(request) === "forbidden_origin"
+    ) {
       return adminApiJson(403, "forbidden origin");
     }
     return NextResponse.next();
