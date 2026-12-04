@@ -304,7 +304,7 @@ export type OilOemSource = "admin" | "oil_field_text" | "code_default";
 export const OIL_OEM_SOURCE_LABEL_LV: Record<OilOemSource, string> = {
   admin: "admina iestatīts eļļas tabulā",
   oil_field_text: "eļļas komentāra pirmā rinda (iepriekš uzrakstītais teksts; PDF krāsas rēķina pēc tās)",
-  code_default: "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG LongLife)",
+  code_default: "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG LongLife, Toyota/Lexus 15 000 km / 12 mēn.)",
 };
 
 /** Tā pati secība kā `resolveOilIntervalOem` + avots. */

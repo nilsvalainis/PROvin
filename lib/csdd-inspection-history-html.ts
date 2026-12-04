@@ -54,12 +54,21 @@ function buildDefectTableHtml(defects: CsddInspectionDefectRow[], historic: bool
   const tableClass = historic
     ? "mirror-table mirror-table--csdd-defect-historic mirror-table--csdd-defect-2col"
     : "mirror-table mirror-table--csdd-defect-current mirror-table--csdd-defect-2col";
+  // 04.12: CSDD vienu un to pašu trūkumu dažādiem mezgliem uzskaita ar vienādu tekstu - tabulā viena rinda ar «(2×)».
+  const grouped: { d: CsddInspectionDefectRow; text: string; n: number }[] = [];
+  for (const d of defects) {
+    const text = normalizeCsddDefectText(d.description);
+    const hit = grouped.find((g) => g.d.rating === d.rating && g.text === text);
+    if (hit) hit.n += 1;
+    else grouped.push({ d, text, n: 1 });
+  }
   const defectBody =
     defects.length > 0
-      ? defects
-          .map((d) => {
+      ? grouped
+          .map(({ d, text, n }) => {
             const rc = defectRatingClass(d.rating);
-            return `<tr><td class="pdf-csdd-defect-rating tabular ${rc}">${escapeHtml(d.rating)}</td><td class="pdf-csdd-defect-desc">${normalizeCsddDefectText(d.description).split("\n").map(escapeHtml).join("<br />")}</td></tr>`;
+            const times = n > 1 ? ` (${n}×)` : "";
+            return `<tr><td class="pdf-csdd-defect-rating tabular ${rc}">${escapeHtml(d.rating)}</td><td class="pdf-csdd-defect-desc">${text.split("\n").map(escapeHtml).join("<br />")}${times}</td></tr>`;
           })
           .join("\n")
       : // Vērtējums 1/2/3 bez saraksta avotā - nevis «nav trūkumu» (tā būtu pretruna).

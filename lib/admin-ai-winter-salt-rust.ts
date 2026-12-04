@@ -9,6 +9,9 @@ import {
   CSDD_MILEAGE_COUNTRY_LV,
   emptyCsddFields,
   vinRegistryBlockHasContent,
+  vinRegistryIncidentRowHasData,
+  vinRegistryMileageRowHasData,
+  vinRegistryTimelineRowHasData,
   type CsddFormFields,
   type VinRegistryBlockState,
   type WorkspaceSourceBlocks,
@@ -29,7 +32,8 @@ const RUST_BELT: RustBeltSpec[] = [
   { name: "Lietuva", re: /lietuv|lithuania/i },
   { name: "Igaunija", re: /igaun|estonia/i, registryKeys: ["mnt_ee", "lkf_ee"] },
   { name: "Zviedrija", re: /zviedrij|sweden|\bsverige\b/i, registryKeys: ["carinfo"] },
-  { name: "Somija", re: /somij|finland|\bsuomi\b/i, registryKeys: ["finnik", "traficom_fi"] },
+  // 04.12 (A11): finnik.nl ir NĪDERLANDES reģistrs, ne Somijas - agrāk tas «pierādīja» Somiju («Kur avots dabūja Somiju?!»).
+  { name: "Somija", re: /somij|finland|\bsuomi\b/i, registryKeys: ["traficom_fi"] },
   { name: "Norvēģija", re: /norvēģ|norveg|norway|\bnorge\b/i },
   { name: "Dānija", re: /dānij|danij|denmark|danmark/i, registryKeys: ["tjekbil"] },
   { name: "Austrija", re: /austri|austria|österreich|osterreich/i },
@@ -168,19 +172,25 @@ function collectHaystack(input: {
   csdd: CsddFormFields;
   sourceBlocks?: WorkspaceSourceBlocks | null;
   extraHaystack?: string;
+  /**
+   * 04.12 (A11): valstīm - bez AI rakstītajiem komentāriem (CSDD / dīlera komentārs, foto analīze, pārdevēja
+   * portrets). Citādi viena aģenta izdomāta valsts nākamajam kļūst par «fiksētu ekspluatāciju».
+   */
+  forCountries?: boolean;
 }): string {
   const listing = input.sourceBlocks?.listing_analysis;
   const vi = input.sourceBlocks?.auto_records?.outvinReport?.vehicleInfo;
+  const ai = input.forCountries === true;
   return [
     input.csdd.makeModel,
-    input.csdd.comments,
+    ai ? "" : input.csdd.comments,
     input.csdd.previousRegistrationCountry,
     listing?.listingPasteRaw,
     listing?.listingSalesContext,
-    listing?.photoAnalysis,
-    listing?.sellerPortrait,
+    ai ? "" : listing?.photoAnalysis,
+    ai ? "" : listing?.sellerPortrait,
     vi?.countryRegion,
-    input.sourceBlocks?.auto_records?.comments,
+    ai ? "" : input.sourceBlocks?.auto_records?.comments,
     input.extraHaystack,
   ]
     .filter((s): s is string => Boolean(s?.trim()))
@@ -207,6 +217,22 @@ function parseYearHint(raw: string): number | null {
     if (y >= 1985 && y <= 2100) return y;
   }
   return null;
+}
+
+/**
+ * 04.12 (A11): valsts ir «fiksēta» tikai ar reģistra faktu rindām (nobraukums, hronoloģija, negadījumi) vai
+ * īpašniekiem. Ielases piezīme («VIN nav reģistrā»), RAW vai komentārs NAV pierādījums, ka auto tur bijis.
+ */
+export function registryBlockHasCountryFacts(b: VinRegistryBlockState | null | undefined): boolean {
+  if (!b) return false;
+  const t = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  // Rinda tikai ar valsts nosaukumu (bez datuma / km / notikuma) nav fakts.
+  return (
+    (b.mileage ?? []).some((r) => vinRegistryMileageRowHasData(r) && Boolean(t(r.date) || t(r.odometer))) ||
+    (b.timeline ?? []).some((r) => vinRegistryTimelineRowHasData(r) && Boolean(t(r.date) || t(r.event))) ||
+    (b.incidents ?? []).some((r) => vinRegistryIncidentRowHasData(r) && Boolean(t(r.date) || t(r.amount))) ||
+    t(b.ownersSummary).length > 0
+  );
 }
 
 function pushRegistryDates(b: VinRegistryBlockState | undefined, times: number[]): void {
@@ -294,7 +320,7 @@ function hasRegistryWinterSaltEvidence(csdd: CsddFormFields, sourceBlocks: Works
   if (hasLvRegistry) return true;
   if (isWinterSaltCountry(csdd.previousRegistrationCountry)) return true;
   return RUST_BELT.some((spec) =>
-    (spec.registryKeys ?? []).some((key) => vinRegistryBlockHasContent(registryBlock(sourceBlocks, key))),
+    (spec.registryKeys ?? []).some((key) => registryBlockHasCountryFacts(registryBlock(sourceBlocks, key))),
   );
 }
 
@@ -319,7 +345,7 @@ function evidencedWinterSaltCountries(input: {
   for (const spec of RUST_BELT) {
     if (spec.name === "Latvija") continue;
     const registryHit = (spec.registryKeys ?? []).some((key) =>
-      vinRegistryBlockHasContent(registryBlock(input.sourceBlocks, key)),
+      registryBlockHasCountryFacts(registryBlock(input.sourceBlocks, key)),
     );
     const mileageHit = (csdd.mileageHistory ?? []).some((row) => spec.re.test(row.country));
     if (registryHit || mileageHit || spec.re.test(hay) || spec.re.test(csdd.previousRegistrationCountry)) {
@@ -359,10 +385,11 @@ export function analyzeWinterSaltRust(input: {
   const makeModel = csdd.makeModel.trim();
   const isSuvCrossoverWagon = SUV_CROSSOVER_WAGON_RE.test(`${makeModel}\n${hay}`);
   const tailgateMaterial = inferTailgateRustMaterial(makeModel, hay);
+  const countryHay = collectHaystack({ csdd, sourceBlocks: input.sourceBlocks, extraHaystack: input.extraHaystack, forCountries: true });
   const evidencedCountries = evidencedWinterSaltCountries({
     csdd,
     sourceBlocks: input.sourceBlocks ?? null,
-    hay,
+    hay: countryHay,
   });
   const region = evidencedCountries.length > 0;
 
@@ -376,7 +403,7 @@ export function analyzeWinterSaltRust(input: {
     earliestWinterSaltMs(csdd, input.sourceBlocks) ?? Number.NEGATIVE_INFINITY,
     nowMs,
   );
-  const fromText = parseYearsFromText(stripNegatedCountryMentions(hay));
+  const fromText = parseYearsFromText(stripNegatedCountryMentions(countryHay));
   let yearsInRegion =
     fromDates != null && fromText != null ? Math.max(fromDates, fromText) : (fromDates ?? fromText);
   // 01.12 (A11): visu auto vecumu pieņem kā gadus reģionā tikai, ja reģions fiksēts reģistros (ne tikai tekstā)

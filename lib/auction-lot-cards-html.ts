@@ -390,7 +390,7 @@ export const AUCTION_LOT_CARDS_CSS = `
 .aa-dmg__list{margin:0;padding:0;list-style:none}
 .aa-dmg__list li{display:grid;gap:1px;padding:5px 0;border-bottom:1px solid var(--pdf-line-soft);font:500 var(--pdf-fs-table)/1.4 Inter,sans-serif}
 .aa-dmg__list b{color:var(--aa-red);font-weight:650}.aa-dmg__list span{color:#334155}
-.aa-dmg__list .aa-dmg--seen b{color:#B45309}
+.aa-dmg__list .aa-dmg--seen b{color:#0f172a}
 .aa-desc{margin:0 0 6px}.aa-desc__lv{margin:0;font:500 var(--pdf-fs-table)/1.5 Inter,sans-serif;color:var(--aa-ink)}
 .aa-desc__orig{margin:3px 0 0;font:400 var(--pdf-fs-fine)/1.45 Inter,sans-serif;color:#94a3b8}.aa-desc__orig span{font-weight:600}
 .aa-gallery .pdf-sec-head--brand{margin:0 0 10px;padding-bottom:8px}

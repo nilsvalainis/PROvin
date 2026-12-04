@@ -19,7 +19,7 @@ import { DealerExtraList } from "@/components/admin/AdminDealerExtraMenu";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
   dealerSignalsActiveCount,
-  regenerateDealerSignals,
+  regenerateDealerSignalsFromData,
   type DealerSignalsDetected,
   type DealerSignalsState,
 } from "@/lib/dealer-signals";
@@ -107,7 +107,11 @@ export function MobileDealerSignalsRows({ sessionId, bridge }: { sessionId: stri
               previewLang={bridge.previewLang}
               translate={translate}
               onChange={bridge.onChange}
-              onRegenerate={() => bridge.onChange(regenerateDealerSignals(view, bridge.detect(), { keepEdits: false }))}
+              onRegenerate={() => {
+                const r = regenerateDealerSignalsFromData(view, bridge.detect());
+                bridge.onChange(r.state);
+                return r.notice;
+              }}
             />
           </div>
         ) : null}

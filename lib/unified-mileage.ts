@@ -513,8 +513,9 @@ export function mergeUnifiedMileageRowsByOdometer(
   const mergeable: UnifiedMileageRow[] = [];
   const passthrough: UnifiedMileageDisplayRow[] = [];
 
+  // 04.12: arī jauna auto piegādes rādījumi (5 / 6 km) - divi avoti tajā pašā dienā = viena rinda, ne dublikāts.
   for (const row of rows) {
-    if (parseOdometerKm(row.odometer) === null) {
+    if (parseChartOdometerKm(row.odometer) === null) {
       passthrough.push({ ...row, sourceLabels: [row.sourceLabel.trim() || "Nezināms avots"] });
     } else {
       mergeable.push(row);
@@ -523,7 +524,7 @@ export function mergeUnifiedMileageRowsByOdometer(
 
   const byKm = new Map<number, UnifiedMileageRow[]>();
   for (const row of mergeable) {
-    const km = parseOdometerKm(row.odometer);
+    const km = parseChartOdometerKm(row.odometer);
     if (km === null) continue;
     const bucket = byKm.get(km) ?? [];
     bucket.push(row);
@@ -531,8 +532,14 @@ export function mergeUnifiedMileageRowsByOdometer(
   }
 
   const merged: UnifiedMileageDisplayRow[] = [];
-  for (const bucket of byKm.values()) {
+  for (const [km, bucket] of byKm) {
     for (const cluster of clusterRowsByDateWindow(bucket, maxDateSpanMs)) {
+      // Piegādes rādījumi (< 100 km) apvieno tikai starp dažādiem avotiem - viena avota atsevišķas vizītes paliek.
+      const labels = cluster.map((r) => r.sourceLabel.trim().toLowerCase());
+      if (km < 100 && cluster.length > 1 && new Set(labels).size !== labels.length) {
+        for (const r of cluster) merged.push({ ...r, sourceLabels: [r.sourceLabel.trim() || "Nezināms avots"] });
+        continue;
+      }
       merged.push(mergeMileageCluster(cluster));
     }
   }
@@ -664,10 +671,37 @@ export function mergeCrossSourceMonthDuplicates(
   return out;
 }
 
+const ZERO_KM_NEIGHBOR_DAYS = 60;
+const ZERO_KM_NEIGHBOR_MAX_KM = 5_000;
+
+/**
+ * 04.12 (Nils, Saab): reģistra «pirmās reģistrācijas» 0 km rinda blakus tā paša laika reālam jauna auto rādījumam
+ * (15.04.2011 0 km un 04.2011 13 km) ir lieka. Nerāda 0 km, ja ±60 dienās ir cits rādījums ≤ 5 000 km.
+ * Lielāks blakus rādījums (iespējama korekcija / nullēšana) netiek aiztikts.
+ */
+export function dropRedundantZeroKmRows<T extends UnifiedMileageRow>(rows: T[]): T[] {
+  const dayMs = 86_400_000;
+  return rows.filter((r) => {
+    const isZero = /^0+$/.test((r.odometer ?? "").replace(/\D/g, ""));
+    if (!isZero || !Number.isFinite(r.sortableTime) || r.sortableTime <= 0) return true;
+    return !rows.some((o) => {
+      if (o === r) return false;
+      const km = parseChartOdometerKm(o.odometer);
+      return (
+        km != null &&
+        km > 0 &&
+        km <= ZERO_KM_NEIGHBOR_MAX_KM &&
+        Number.isFinite(o.sortableTime) &&
+        Math.abs(o.sortableTime - r.sortableTime) <= ZERO_KM_NEIGHBOR_DAYS * dayMs
+      );
+    });
+  });
+}
+
 /** Tabulas / grafika rindas — hronoloģiski + km apvienošana. */
 export function prepareUnifiedMileageDisplayRows(rows: UnifiedMileageRow[]): UnifiedMileageDisplayRow[] {
   return mergeCrossSourceMonthDuplicates(
-    mergeUnifiedMileageRowsByOdometer(sortMileageChronological([...rows])),
+    mergeUnifiedMileageRowsByOdometer(sortMileageChronological(dropRedundantZeroKmRows([...rows]))),
   );
 }
 

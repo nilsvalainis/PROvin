@@ -12,6 +12,17 @@ export const LTAB_CERTIFICATE_FOOTER_DEFAULT =
   "Izziņa ir sagatavota automātiski no OCTA informācijas sistēmas.";
 export const LTAB_DEFAULT_COUNTRY = "Latvija";
 
+/** Klienta PDF: īss teksts, kad izziņā negadījumu nav (04.12 makets, variants A). */
+export const LTAB_PDF_NO_CLAIMS_LV = "Negadījumi nav reģistrēti";
+/** Klienta PDF kājene zem izziņas bloka. */
+export const LTAB_PDF_SOURCE_NOTE_LV = "Avots: LTAB, OCTA informācijas sistēma. Izziņa sagatavota automātiski.";
+/** Lomu skaidrojumi (rāda tikai tās lomas, kas ir tabulā). */
+export const LTAB_PDF_ROLE_NOTE_VICTIM_LV = "šī auto vadītājs nebija vainīgs.";
+export const LTAB_PDF_ROLE_NOTE_GUILTY_LV = "vainīgs bija šī auto vadītājs; šī auto bojājumu apjoms nav zināms.";
+export const LTAB_PDF_ROLE_VICTIM_LV = "Cietušais";
+export const LTAB_PDF_ROLE_GUILTY_LV = "Vainīgais";
+export const LTAB_PDF_WRITE_OFF_LV = "Vienā no gadījumiem transportlīdzeklis atzīts par norakstāmu.";
+
 export type LtabCertificateClaim = {
   date: string;
   time: string;
@@ -120,6 +131,56 @@ export function ltabCertificateHasContent(c: LtabCertificate | null | undefined)
       c.insuredFrom.trim() ||
       c.claims.some(ltabCertificateClaimHasData),
   );
+}
+
+export type LtabClaimRole = "victim" | "guilty" | "writeOff" | "other";
+
+/** OCTA statuss → loma klienta PDF («Atbildīgs» = šī auto vadītājs vainīgs). */
+export function ltabClaimRole(status: string): LtabClaimRole {
+  const t = status.trim().toLocaleLowerCase("lv");
+  if (t === "cietušais") return "victim";
+  if (t === "atbildīgs" || t === "vainīgais") return "guilty";
+  if (t === "norakstāms") return "writeOff";
+  return "other";
+}
+
+function parseLtabDate(raw: string): { y: number; m: number; d: number } | null {
+  const m = raw.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (!m) return null;
+  const d = Number(m[1]);
+  const mo = Number(m[2]);
+  const y = Number(m[3]);
+  if (!(d >= 1 && d <= 31 && mo >= 1 && mo <= 12 && y >= 1900)) return null;
+  return { y, m: mo, d };
+}
+
+export type LtabInsuredPeriod = { since: string; years: number; months: number; days: number };
+
+/**
+ * Apdrošināšanas periods LĪDZ IZZIŅAS DATUMAM (nevis līdz nākotnes polises beigām).
+ * Ja polise beigusies pirms izziņas datuma, skaita līdz polises beigām. Bez derīga perioda - null.
+ */
+export function ltabCertificateInsuredPeriod(c: LtabCertificate): LtabInsuredPeriod | null {
+  const from = parseLtabDate(c.insuredFrom);
+  if (!from) return null;
+  let end = parseLtabDate(c.issuedAt) ?? parseLtabDate(c.insuredTo);
+  const policyEnd = parseLtabDate(c.insuredTo);
+  const key = (x: { y: number; m: number; d: number }) => x.y * 10000 + x.m * 100 + x.d;
+  if (end && policyEnd && key(policyEnd) < key(end)) end = policyEnd;
+  if (!end || key(end) < key(from)) return null;
+  let months = (end.y - from.y) * 12 + (end.m - from.m);
+  if (end.d < from.d) months -= 1;
+  if (months < 0) months = 0;
+  const days = Math.round(
+    (Date.UTC(end.y, end.m - 1, end.d) - Date.UTC(from.y, from.m - 1, from.d)) / 86_400_000,
+  );
+  return { since: c.insuredFrom.trim().split(/\s+/)[0]!, years: Math.floor(months / 12), months: months % 12, days };
+}
+
+/** «4 g. 4 mēn.», «7 mēn.», «12 d.» (LV; citas valodas tulko lv-terms šabloni). */
+export function formatLtabInsuredDuration(p: LtabInsuredPeriod): string {
+  if (p.years === 0 && p.months === 0) return `${p.days} d.`;
+  return [p.years ? `${p.years} g.` : "", p.months ? `${p.months} mēn.` : ""].filter(Boolean).join(" ");
 }
 
 /** Klienta PDF / admin: neitrāls statuss, kad LTAB izziņā negadījumu nav. */
@@ -293,7 +354,9 @@ export function extractLtabCertificate(rawText: string): LtabCertificate | null 
       `Transportlīdzeklis ${cert.makeModel}, izlaiduma gads ${cert.year}. Valsts numura zīme ${cert.plate}.`;
   } else {
     const loose = text.match(/Transportlīdzeklis\s+([^\n]+)/i);
-    if (loose?.[1]) cert.vehicleLine = `Transportlīdzeklis ${loose[1].replace(/\s+/g, " ").trim()}`;
+    // Tabulas galviņa «...ja transportlīdzeklis cietis vai norakstāms» nav transportlīdzekļa dati.
+    const looseVal = loose?.[1]?.replace(/\s+/g, " ").trim() ?? "";
+    if (looseVal && !/^cietis\s+vai\s+norakst/i.test(looseVal)) cert.vehicleLine = `Transportlīdzeklis ${looseVal}`;
   }
 
   const count = text.match(/Negadījumu\s+skaits\s*:\s*(\d+)/i);

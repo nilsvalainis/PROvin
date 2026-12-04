@@ -70,7 +70,8 @@ export function formatDealerServicePlace(
   location: string,
   lang: ClientReportLang = "lv",
 ): { place: string; country: string } {
-  const raw = location.replace(/\s+/g, " ").trim();
+  // 04.12: «GmbH&Co. KG , Reichenbach» - atstarpe pirms komata ir avota artefakts.
+  const raw = location.replace(/\s+/g, " ").replace(/\s+,/g, ",").replace(/,(?=\S)/g, ", ").trim();
   if (!raw || UNKNOWN_PLACE_RE.test(raw)) return { place: "", country: "" };
   const lastComma = raw.lastIndexOf(",");
   const lastSeg = lastComma >= 0 ? raw.slice(lastComma + 1).trim() : "";
@@ -228,9 +229,11 @@ function visitHtml(
   const place = visitPlaceHtml(row.location, lang, inferredCountry);
   const tag = visitKindTagHtml(row.works, lang);
   const chips = `<div class="pdf-svc-chips">${tag}${km}</div>`;
-  const head = `<div class="pdf-svc-box-top">${place}${chips}</div>`;
+  // 04.12 (Nils, Lexus): darbi uzreiz datuma līnijā, čipi tajā pašā līnijā labajā malā (bez tukšas joslas);
+  // vieta / valsts visām vizītēm vienādi - maza pelēka rinda zem darbiem (nevis trekns virsraksts dažām).
+  const head = `<div class="pdf-svc-box-top"><div class="pdf-svc-main">${visitWorksHtml(row.works, hideKeyReadLines, lang, make, bev)}</div>${chips}</div>`;
   const dropNote = odometerDrop ? odometerDropNoteHtml(odometerDrop, lang) : "";
-  const content = `${head}${visitWorksHtml(row.works, hideKeyReadLines, lang, make, bev)}${dropNote}`;
+  const content = `${head}${place}${dropNote}`;
   const box =
     marks.length === 0
       ? `<article class="pdf-svc-box">${content}</article>`

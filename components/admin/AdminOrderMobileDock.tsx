@@ -44,7 +44,7 @@ import {
   dealerSignalsReportTranslate,
 } from "@/components/admin/AdminDealerSignalsMenu";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
-import { dealerSignalsActiveCount, regenerateDealerSignals, type DealerSignalsDetected, type DealerSignalsState } from "@/lib/dealer-signals";
+import { dealerSignalsActiveCount, regenerateDealerSignalsFromData, type DealerSignalsDetected, type DealerSignalsState } from "@/lib/dealer-signals";
 import { isValidHttpUrl } from "@/lib/order-field-validation";
 
 /**
@@ -581,9 +581,11 @@ export function AdminOrderMobileDock({
                     previewLang={dealerSignalsPreviewLang}
                     translate={signalsTranslate}
                     onChange={onDealerSignalsChange}
-                    onRegenerate={() =>
-                      onDealerSignalsChange(regenerateDealerSignals(signalsView, detectDealerSignals(), { keepEdits: false }))
-                    }
+                    onRegenerate={() => {
+                      const r = regenerateDealerSignalsFromData(signalsView, detectDealerSignals());
+                      onDealerSignalsChange(r.state);
+                      return r.notice;
+                    }}
                   />
                 </div>
               ) : null}

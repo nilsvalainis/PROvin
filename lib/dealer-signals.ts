@@ -772,6 +772,30 @@ export function regenerateDealerSignals(
 }
 
 /**
+ * «Pārģenerēt no datiem» poga (Nils 04.12, A5: «nestrādā»). Agrāk poga paturēja izslēgto «Nav PDF» slēdzi un
+ * neko neparādīja - ja atrastie tipi sakrita ar redzamajiem, admins neredzēja nekādu izmaiņu. Tagad: atrastie tipi
+ * ar standarta tekstiem un ķekšiem, slēdzis ieslēgts, ja ir ko rādīt (admins tieši lūdza signālus no datiem),
+ * manuālie / brīvie paliek. Atgriež arī īsu paziņojumu, kas mainījās.
+ */
+export function regenerateDealerSignalsFromData(
+  current: DealerSignalsState | null | undefined,
+  detected: DealerSignalsDetected,
+): { state: DealerSignalsState; notice: string } {
+  const next = regenerateDealerSignals(current, detected, { keepEdits: false });
+  const state = next.items.length > 0 ? { ...next, enabled: true } : next;
+  const before = new Set((current?.items ?? []).filter((i) => i.kind !== DEALER_SIGNAL_CUSTOM_KIND).map((i) => i.kind));
+  const after = new Set(state.items.filter((i) => i.kind !== DEALER_SIGNAL_CUSTOM_KIND).map((i) => i.kind));
+  const added = [...after].filter((k) => !before.has(k)).length;
+  const removed = [...before].filter((k) => !after.has(k)).length;
+  const n = dealerSignalsActiveCount(state);
+  const parts = [n > 0 ? `Pārģenerēts no datiem: ${n} ${n === 1 ? "signāls" : "signāli"} PDF` : "Pārģenerēts: datos signālu nav"];
+  if (added > 0) parts.push(`+${added} jauns`);
+  if (removed > 0) parts.push(`${removed} vairs nav datos`);
+  if (added === 0 && removed === 0 && n > 0) parts.push("teksti atjaunoti");
+  return { state, notice: parts.join(" · ") };
+}
+
+/**
  * Nils 29.11: signāli PDF pēc noklusējuma ieslēgti un atpazīti automātiski - redaktors nav jāatver.
  * - Nav saglabāta stāvokļa (admins nav labojis): slēdzis ieslēgts, visi atrastie tipi ķeksēti; sekoja datiem
  *   (jauns VIN SCAN / maksas priekšskats -> jauni signāli, pazudušie pazūd).
