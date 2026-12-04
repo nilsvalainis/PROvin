@@ -13,6 +13,7 @@ export const CLIENT_MESSAGE_NAMESPACES = [
   "ProvinSelect",
   "RiskAuditGuide",
   "HomeFreeTools",
+  "GoogleReviews",
   "Samples",
   "SiteRail",
 ] as const;
