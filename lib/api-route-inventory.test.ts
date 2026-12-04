@@ -25,7 +25,7 @@ describe("API maršrutu inventarizācija", () => {
   it("vitest aptver daļu maršrutu (kolokēti vai importēti lib/components/app testos)", () => {
     const s = summarizeApiRouteCoverage();
     expect(s.total).toBe(routes.length);
-    expect(s.withTests).toBeGreaterThanOrEqual(65);
+    expect(s.withTests).toBeGreaterThanOrEqual(400);
     expect(s.withoutTests).toBe(s.total - s.withTests);
   });
 

@@ -4,25 +4,25 @@
 
 ## Kopsavilkums: maršruti ar / bez testiem
 
-| Metrika | Pirms (#1535) | Pēc #1543 (api-testi-4) | Pēc #1545 (api-testi-5) |
-| --- | ---: | ---: | ---: |
-| Kopā `route.ts` | 432 | 432 | 432 |
-| Ar Vitest (kolokēts `route.test.ts` vai imports `*.test.ts`) | 75 | 195 | 269 |
-| Bez atsevišķa testa | 357 | 237 | 163 |
+| Metrika | Pirms (#1535) | Pēc #1543 (api-testi-4) | Pēc #1545 (api-testi-5) | Pēc #1546 (api-testi-6) |
+| --- | ---: | ---: | ---: | ---: |
+| Kopā `route.ts` | 432 | 432 | 432 | 432 |
+| Ar Vitest (kolokēts `route.test.ts` vai imports `*.test.ts`) | 75 | 195 | 269 | 432 |
+| Bez atsevišķa testa | 357 | 237 | 163 | 0 |
 
 Pilns saraksts ar atzīmi **jā/nē**: [`docs/api-routes-inventory-2026-12.md`](./api-routes-inventory-2026-12.md).
 
 Kategorijas (pēc šī PR - precīzos skaitļus dod `summarizeApiRouteCoverage()`):
 
-| Kategorija | Kopā | Ar testiem |
+| Kategorija | Pirms (#1545) | Pēc #1546 |
 | --- | ---: | ---: |
-| admin | 319 | 161 |
-| cron | 28 | 28 |
-| checkout | 6 | 6 |
-| webhook | 2 | 2 |
-| partner | 23 | 23 |
-| public | 29 | 24 |
-| other (iriss, b2b-demo u.c.) | 25 | 25 |
+| admin | 161 / 319 | 319 / 319 |
+| cron | 28 / 28 | 28 / 28 |
+| checkout | 6 / 6 | 6 / 6 |
+| webhook | 2 / 2 | 2 / 2 |
+| partner | 23 / 23 | 23 / 23 |
+| public | 24 / 29 | 29 / 29 |
+| other (iriss, b2b-demo u.c.) | 25 / 25 | 25 / 25 |
 
 Skaitļus uztur `lib/api-route-coverage.ts`, `lib/api-route-coverage.snapshot.test.ts` un `scripts/generate-api-routes-inventory.mjs`.
 
@@ -57,6 +57,9 @@ Skaitļus uztur `lib/api-route-coverage.ts`, `lib/api-route-coverage.snapshot.te
 | `lib/api-security-admin-reports-audit-write.test.ts` | Audita krāsa, zināšanas, report-preview |
 | `lib/api-security-admin-client-staff-costs-write.test.ts` | Klientu saites, personāls, izmaksas, IRISS iestatījumi |
 | `lib/api-security-admin-iriss-pasutijumi-more-write.test.ts` | IRISS pasūtījumi/piedāvājumi rakstīšana, lomu 403 |
+| `lib/api-security-public-inbox-invoice-iriss.test.ts` | Publiskie: carfax/ecsdd pdf-inbox, paid-sms, invoice/download, iriss-offer-link |
+| `lib/api-security-admin-remaining-unauth.test.ts` | Atlikušie 158 admin maršruti: bez sesijas 401 (vai dokumentēti izņēmumi) |
+| `lib/api-security-admin-remaining-depth.test.ts` | Eksporti, meklēšana, validācija 400, `it.todo` auth secībai |
 
 Esošie statiskie admin guardi paliek spēkā: `lib/admin-api-auth-guard.test.ts` (321 admin maršruti).
 
@@ -76,10 +79,11 @@ Esošie statiskie admin guardi paliek spēkā: `lib/admin-api-auth-guard.test.ts
 | --- | --- | --- | --- |
 | AUD-2026-12-01 | Pieci cron maršruti izmanto lokālu `isAuthorized()` vai lib gate, nevis tiešu `cronSecretGate` importu | **Zema** (informatīvi) | Pārbaudīti: `CRON_SECRET` / Bearer obligāts, 401/403. Nav koda cauruma; statiskajā testā iekļauti marķieri. |
 | AUD-2026-12-02 | `POST /api/csp-report` bez Bearer (pēc dizaina, pārlūka CSP) | **Zema** | Apzināts: tikai 204, izmēra limits, bez sensitīviem datiem testos. |
-| AUD-2026-12-03 | Liela daļa admin maršrutu paļaujas uz middleware + handler `getAdminSession` bez atsevišķa handler testa | **Vidēja** (aptveres trūkums) | Nav atrasts maršruts, kas apiet guard (`admin-api-auth-guard` zaļš). Trūkst tikai vitest handler testu. |
+| AUD-2026-12-03 | Liela daļa admin maršrutu paļaujas uz middleware + handler `getAdminSession` bez atsevišķa handler testa | **Zema** (vēsturisks) | #1546: visiem 432 maršrutiem ir handler vai importa tests. Guard nav apiet. |
 | AUD-2026-12-04 | `POST /api/admin/reports/ai-extract` ar `AI_EXTRACT_DISABLED` atgriež 410 pirms `getAdminSession` | **Zema** (informācija) | Bez sesijas arī 410, nav datu noplūdes. Ieteicams auth pirms feature flag (`it.todo` testā). |
 | AUD-2026-12-05 | `POST /api/b2b-demo/bootstrap` ir publisks (reģistrācija), ne admin - tikai rate limit un validācija | **Zema** (informācija) | Pārbaudīts: tukšs JSON - 400. Nav jāgaida 401. |
 | AUD-2026-12-06 | Daži cron maršruti (`csdd-paid-auto`, `quick-eval-cleanup` u.c.) atgriež 403, ne 401, ja trūkst `Authorization` | **Zema** (informācija) | Pēc dizaina: `bearerMatchesAnySecret` bez atsevišķa tukša header. Gate joprojām bloķē. |
+| AUD-2026-12-07 | `POST /api/admin/copilot/pdf-blob-upload` un `notify-blob-upload`: nederīgs `type` atgriež 400 pirms sesijas; `blob.generate-client-token` bez sesijas - 401 | **Zema** (secība) | Nav tokena noplūdes: `handleUpload` bez tokena neiet. Ieteicams auth pirms validācijas (`it.todo` depth testā). |
 
 **Nav atklāts** kritiska smaguma cauruma (admin bez auth, cron bez noslēpuma, Stripe webhook bez paraksta), kas prasītu tūlītēju koda labojumu šajā PR.
 
