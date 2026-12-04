@@ -18,6 +18,7 @@ import { readBusinessLinkByToken } from "@/lib/business-link-store";
 import { getClientIpFromHeaders } from "@/lib/client-ip";
 import { hashClientLinkToken } from "@/lib/client-link-crypto";
 import { getCompanyLegal } from "@/lib/company";
+import { getBusinessLinkTranslations } from "@/lib/business-link-locale";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -28,19 +29,19 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false, noimageindex: true } },
 };
 
-function LegalFooter() {
+function LegalFooter({ regLabel }: { regLabel: string }) {
   return (
     <div className="mx-auto max-w-[420px] px-4 pb-10">
-      <LegalReveal line={companyLegalLine(getCompanyLegal())} tone="light" align="center" />
+      <LegalReveal line={companyLegalLine(getCompanyLegal(), regLabel)} tone="light" align="center" />
     </div>
   );
 }
 
-function Unavailable() {
+function Unavailable({ regLabel }: { regLabel: string }) {
   return (
     <>
       <ClientLinkNeutralPage />
-      <LegalFooter />
+      <LegalFooter regLabel={regLabel} />
     </>
   );
 }
@@ -48,26 +49,28 @@ function Unavailable() {
 export default async function BusinessLinkPage({ params }: { params: Promise<{ token: string }> }) {
   const { token: raw } = await params;
   const token = raw?.trim() ?? "";
+  const { t } = await getBusinessLinkTranslations();
+  const regLabel = t("form.companyReg");
 
   const h = await headers();
   const ip = getClientIpFromHeaders(h);
-  if (!(await checkRateLimit(`business-link-get:${ip}`, 40, 10 * 60 * 1000)).ok) return <Unavailable />;
-  if (!isSafeBusinessLinkToken(token)) return <Unavailable />;
+  if (!(await checkRateLimit(`business-link-get:${ip}`, 40, 10 * 60 * 1000)).ok) return <Unavailable regLabel={regLabel} />;
+  if (!isSafeBusinessLinkToken(token)) return <Unavailable regLabel={regLabel} />;
   const hashRl = await checkRateLimit(`business-link-hash:${hashClientLinkToken(token).slice(0, 16)}`, 40, 10 * 60 * 1000);
-  if (!hashRl.ok) return <Unavailable />;
+  if (!hashRl.ok) return <Unavailable regLabel={regLabel} />;
 
   const record = await readBusinessLinkByToken(token);
-  if (!record || !isBusinessLinkUsable(record)) return <Unavailable />;
+  if (!record || !isBusinessLinkUsable(record)) return <Unavailable regLabel={regLabel} />;
 
   /** Saite no partnera pogas: PROVIN Business lapa ar partnera logo (GALA-lapa.md). */
   if (record.partnerId) {
     /** Pārsūtīta partnera saite (bez pogas sīkdatnes) neatveras. */
     if (!hasBusinessPartnerCookie(h.get("cookie"), record.tokenHash)) {
       await recordBusinessPogaEvent({ type: "blocked", partnerId: record.partnerId, reason: "forwarded", vin: record.prefillVin });
-      return <Unavailable />;
+      return <Unavailable regLabel={regLabel} />;
     }
     const partner = await getB2bPartnerById(record.partnerId);
-    if (!partner || partner.status !== "active" || !partner.businessEmbed.enabled) return <Unavailable />;
+    if (!partner || partner.status !== "active" || !partner.businessEmbed.enabled) return <Unavailable regLabel={regLabel} />;
     const legal = getCompanyLegal();
     return (
       <BusinessPartnerLinkPage
@@ -78,7 +81,7 @@ export default async function BusinessLinkPage({ params }: { params: Promise<{ t
           car: record.car ?? parseBusinessLinkCar({}),
           partnerName: partner.businessEmbed.displayName || partner.companyName,
           partnerLogoOnDarkUrl: partner.businessEmbed.logoOnDarkUrl,
-          legalLine: companyLegalLine(legal),
+          legalLine: companyLegalLine(legal, regLabel),
         }}
       />
     );
@@ -87,7 +90,7 @@ export default async function BusinessLinkPage({ params }: { params: Promise<{ t
   return (
     <>
       <BusinessLinkForm token={token} view={businessLinkPublicView(record)} />
-      <LegalFooter />
+      <LegalFooter regLabel={regLabel} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { RootHtml } from "@/components/RootHtml";
+import { BusinessLinkIntlShell } from "@/components/business-link/BusinessLinkIntlShell";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +18,5 @@ export const metadata: Metadata = {
 };
 
 export default function BusinessLinkRootLayout({ children }: { children: ReactNode }) {
-  return (
-    <RootHtml lang="lv">
-      <div className="min-h-dvh bg-[#f5f5f7] text-[#1d1d1f]">{children}</div>
-    </RootHtml>
-  );
+  return <BusinessLinkIntlShell>{children}</BusinessLinkIntlShell>;
 }

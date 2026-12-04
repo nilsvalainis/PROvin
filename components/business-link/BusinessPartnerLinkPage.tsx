@@ -1,8 +1,10 @@
 "use client";
 
 import { Info, Lock } from "lucide-react";
-import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useTranslations, useLocale } from "next-intl";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
+import { b2bDateLocale, type AppLocale } from "@/i18n/locales";
 import { formatClientLinkAmount } from "@/lib/client-link";
 import type { BusinessLinkCar } from "@/lib/business-link";
 import { LegalReveal } from "@/components/LegalReveal";
@@ -21,25 +23,19 @@ export type BusinessPartnerPageView = {
   legalLine: string;
 };
 
-const SERVICES: ReadonlyArray<readonly [string, string]> = [
-  ["Oficiālo dīleru servisa dati*", "Detalizēti nobraukuma, apkopju intervālu un remontu dati."],
-  ["Maksas vēstures atskaites", "carVertical, autoDNA u.c. vienā atskaitē - avoti papildina cits citu."],
-  ["Oficiālie valstu reģistri", "Vēsturi pārbaudām arī ES valstu oficiālajos reģistros. Citi reģioni - pēc pieprasījuma."],
-  ["Eiropas izsoļu portālu arhīvi*", "Ieraksti un foto no brīža, kad auto bija bojāts vai pārdots izsolē."],
-  ["Latvijas avoti", "Apdrošinātāju dati, sludinājuma un tehnisko apskašu vēsture."],
-];
+type ServiceItem = { title: string; description: string };
 
-const FIELD_ERROR: Record<string, string> = {
-  email: "Lūdzu, ievadiet derīgu e-pastu.",
-  phone: "Lūdzu, ievadiet tālruņa numuru ar vismaz 8 cipariem.",
-  consent: "Lai turpinātu uz apmaksu, atzīmējiet apstiprinājumu.",
-  vin_locked: "Šī saite ir paredzēta tikai norādītajam auto.",
-  rate_limited: "Pārāk daudz pieprasījumu. Uzgaidiet īsu brīdi un mēģiniet vēlreiz.",
-  not_found: "Saite vairs nav derīga. Atveriet auto sludinājumu un spiediet PROVIN pogu vēlreiz.",
-  stripe_config: "Apmaksa šobrīd nav pieejama. Mēģiniet vēlāk.",
-  session_failed: "Neizdevās sagatavot apmaksu. Mēģiniet vēlreiz.",
-  network: "Tīkla kļūda. Mēģiniet vēlreiz.",
-};
+const PARTNER_ERROR_KEYS = [
+  "email",
+  "phone",
+  "consent",
+  "vin_locked",
+  "rate_limited",
+  "not_found",
+  "stripe_config",
+  "session_failed",
+  "network",
+] as const;
 
 function Wordmark({ className = "" }: { className?: string }) {
   return (
@@ -57,38 +53,38 @@ function Check() {
   );
 }
 
-function Services({ className }: { className: string }) {
+function Services({ className, items, footnote }: { className: string; items: ServiceItem[]; footnote: string }) {
   return (
     <div className={className}>
       <ul className="mt-3 lg:mt-6">
-        {SERVICES.map(([title, desc]) => (
-          <li key={title} className="flex gap-2.5 border-t border-white/[0.08] py-[9px] lg:gap-3 lg:py-[11px]">
+        {items.map((item) => (
+          <li key={item.title} className="flex gap-2.5 border-t border-white/[0.08] py-[9px] lg:gap-3 lg:py-[11px]">
             <Check />
             <div>
-              <p className="text-[14px] font-semibold text-white">{title}</p>
-              <p className="mt-0.5 text-[12px] leading-snug text-[#a1a1aa] lg:mt-[3px] lg:text-[13px]">{desc}</p>
+              <p className="text-[14px] font-semibold text-white">{item.title}</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-[#a1a1aa] lg:mt-[3px] lg:text-[13px]">{item.description}</p>
             </div>
           </li>
         ))}
       </ul>
-      <p className="mt-2.5 text-[11px] leading-normal text-[#71717a] lg:mt-3.5 lg:text-[12px]">
-        * Dīleru un izsoļu dati pieejami noteiktiem ražotājiem un modeļiem. Vecākiem auto dīlera datu var nebūt.
-      </p>
+      <p className="mt-2.5 text-[11px] leading-normal text-[#71717a] lg:mt-3.5 lg:text-[12px]">{footnote}</p>
     </div>
   );
 }
 
-function carMeta(car: BusinessLinkCar): string {
-  const km = car.mileageKm ? `${Number(car.mileageKm).toLocaleString("lv-LV").replace(/ /g, " ")} km` : "";
+function carMeta(car: BusinessLinkCar, locale: AppLocale): string {
+  const km = car.mileageKm
+    ? `${Number(car.mileageKm).toLocaleString(b2bDateLocale(locale)).replace(/\u00a0/g, " ")} km`
+    : "";
   return [car.year, km, car.fuel, car.gearbox].filter(Boolean).join(" · ");
 }
 
-function Field({ label, optional, children }: { label: string; optional?: boolean; children: ReactNode }) {
+function Field({ label, optional, optionalLabel, children }: { label: string; optional?: boolean; optionalLabel: string; children: ReactNode }) {
   return (
     <label className="mt-2.5 block lg:mt-3.5">
       <span className="text-[13px] font-semibold">
         {label}
-        {optional ? <span className="font-normal opacity-60"> (neobligāti)</span> : null}
+        {optional ? <span className="font-normal opacity-60"> {optionalLabel}</span> : null}
       </span>
       {children}
     </label>
@@ -99,6 +95,8 @@ const inputClass =
   "mt-[5px] h-11 w-full rounded-xl border border-white/[0.12] bg-black/35 px-3.5 text-[16px] text-white outline-none placeholder:text-[#52525b] focus:border-[#5c9dff] lg:mt-[7px] lg:h-12 lg:border-[#e5e5ea] lg:bg-white lg:text-[#1d1d1f] lg:placeholder:text-[#aeaeb2] lg:focus:border-[#1d1d1f]";
 
 export function BusinessPartnerLinkPage({ token, view }: { token: string; view: BusinessPartnerPageView }) {
+  const t = useTranslations("BusinessLink");
+  const locale = useLocale() as AppLocale;
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [companyName, setCompanyName] = useState("");
@@ -108,8 +106,19 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const fieldErrors = useMemo(
+    () =>
+      Object.fromEntries(PARTNER_ERROR_KEYS.map((key) => [key, t(`partner.errors.${key}`)])) as Record<
+        (typeof PARTNER_ERROR_KEYS)[number],
+        string
+      >,
+    [t],
+  );
+
+  const services = t.raw("services.items") as ServiceItem[];
+
   const amount = formatClientLinkAmount(view.amountCents);
-  const meta = carMeta(view.car);
+  const meta = carMeta(view.car, locale);
   const hasVin = isValidVin(view.vin);
 
   async function onSubmit(e: FormEvent) {
@@ -135,10 +144,11 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
       });
       const data = (await res.json().catch(() => ({}))) as { url?: string; eventId?: string; value?: number; error?: string };
       if (!res.ok || !followStripeCheckoutUrl(data)) {
-        setError(FIELD_ERROR[data.error ?? ""] ?? FIELD_ERROR.session_failed);
+        const code = data.error ?? "";
+        setError(fieldErrors[code as keyof typeof fieldErrors] ?? fieldErrors.session_failed);
       }
     } catch {
-      setError(FIELD_ERROR.network);
+      setError(fieldErrors.network);
     } finally {
       setLoading(false);
     }
@@ -167,15 +177,15 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               <p className="text-[19px] font-bold tracking-tight lg:text-[22px]">{view.partnerName}</p>
             ) : null}
             <p className="flex items-center gap-2 text-[12px] text-[#a1a1aa]">
-              Auto vēstures pārbaude sadarbībā ar <Wordmark className="text-[14px] text-white" />
+              {t("partner.collabLine")} <Wordmark className="text-[14px] text-white" />
             </p>
           </div>
 
           <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5c9dff] lg:mt-10 lg:text-[12px]">
-            PROVIN Business datu atskaite
+            {t("partner.productKicker")}
           </p>
           <h1 className="mt-1.5 text-[20px] font-extrabold leading-[1.15] tracking-[-0.03em] lg:mt-2.5 lg:text-[26px]">
-            Pilna auto vēstures pārbaude dažādos avotos
+            {t("partner.headline")}
           </h1>
 
           <div className={`mt-3.5 grid items-start gap-3 lg:mt-[26px] lg:items-center lg:gap-[18px] ${view.car.imageUrl ? "grid-cols-[112px_1fr] lg:grid-cols-[200px_1fr]" : ""}`}>
@@ -189,19 +199,19 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               />
             ) : null}
             <div className="min-w-0">
-              <p className="text-[15px] font-bold tracking-[-0.02em] lg:text-[20px]">{view.car.title || "Pārbaudāmais auto"}</p>
+              <p className="text-[15px] font-bold tracking-[-0.02em] lg:text-[20px]">{view.car.title || t("partner.carFallbackTitle")}</p>
               {meta ? <p className="mt-[3px] text-[12px] text-[#a1a1aa] lg:mt-1.5 lg:text-[14px]">{meta}</p> : null}
-              <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55 lg:mt-3 lg:text-[11px]">{hasVin ? "VIN" : "Numurzīme"}</p>
+              <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55 lg:mt-3 lg:text-[11px]">
+                {hasVin ? t("partner.vinLabel") : t("partner.plateLabel")}
+              </p>
               <p className="mt-0.5 break-all font-mono text-[13.5px] font-semibold tracking-[0.04em] lg:mt-1.5 lg:text-[18px] lg:tracking-[0.08em]">
                 {view.vin}
               </p>
-              {hasVin ? null : (
-                <p className="mt-1 text-[11px] text-[#a1a1aa] lg:text-[12px]">VIN noteiksim pēc numurzīmes CSDD reģistrā.</p>
-              )}
+              {hasVin ? null : <p className="mt-1 text-[11px] text-[#a1a1aa] lg:text-[12px]">{t("partner.vinFromPlateHint")}</p>}
             </div>
           </div>
 
-          <Services className="hidden lg:block" />
+          <Services className="hidden lg:block" items={services} footnote={t("services.footnote")} />
         </div>
       </section>
 
@@ -209,44 +219,42 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
       <section className="px-4 lg:flex lg:items-center lg:bg-white lg:px-14 lg:py-10 lg:text-[#1d1d1f]">
         <form onSubmit={(e) => void onSubmit(e)} className="w-full lg:max-w-[420px]">
           <div className="mt-[18px] border-t border-white/10 pt-4 lg:mt-0 lg:border-0 lg:pt-0">
-            <p className="text-[13px] font-semibold text-[#a1a1aa] lg:text-[15px] lg:text-[#6e6e73]">PROVIN Business datu atskaite</p>
+            <p className="text-[13px] font-semibold text-[#a1a1aa] lg:text-[15px] lg:text-[#6e6e73]">{t("partner.checkoutProduct")}</p>
             <p className="mt-1 text-[30px] font-extrabold tracking-[-0.03em] lg:text-[40px]">{amount}</p>
-            <p className="mt-1 text-[13px] leading-normal text-[#a1a1aa] lg:mt-2 lg:text-[14px] lg:text-[#6e6e73]">
-              Visi pieejamie vēstures dati par šo auto vienā atskaitē.
-            </p>
+            <p className="mt-1 text-[13px] leading-normal text-[#a1a1aa] lg:mt-2 lg:text-[14px] lg:text-[#6e6e73]">{t("partner.checkoutLead")}</p>
             <div className="mt-2.5 flex gap-2.5 rounded-xl border border-white/[0.08] bg-white/5 px-3 py-2.5 text-[12px] leading-normal text-[#a1a1aa] lg:mt-4 lg:border-0 lg:bg-[#f5f5f7] lg:px-3.5 lg:py-3 lg:text-[#6e6e73]">
               <Info className="mt-px h-4 w-4 shrink-0 opacity-70" aria-hidden />
               <span>
-                Šī ir vēstures datu atskaite. Tehnisko risku izvērtējumu un konsultāciju piedāvā{" "}
-                <Link href="/lv" target="_blank" className="font-semibold text-white underline lg:text-[#1d1d1f]">
-                  PROVIN audits
+                {t("partner.infoBefore")}{" "}
+                <Link href="/" locale={locale} target="_blank" className="font-semibold text-white underline lg:text-[#1d1d1f]">
+                  {t("partner.infoLink")}
                 </Link>
-                .
+                {t("partner.infoAfter")}
               </span>
             </div>
           </div>
 
           <div className="my-3.5 h-px bg-white/10 lg:my-5 lg:bg-[#1d1d1f]/10" />
 
-          <Field label="E-pasts">
+          <Field label={t("form.email")} optionalLabel={t("form.optional")}>
             <input
               className={inputClass}
               type="email"
               autoComplete="email"
               inputMode="email"
-              placeholder="epasts@piemers.lv"
+              placeholder={t("form.emailPlaceholder")}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
-          <Field label="Tālrunis" optional>
+          <Field label={t("form.phone")} optional optionalLabel={t("form.optional")}>
             <input
               className={inputClass}
               type="tel"
               autoComplete="tel"
               inputMode="tel"
-              placeholder="+371"
+              placeholder={t("form.phonePlaceholderShort")}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />
@@ -254,15 +262,15 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
 
           <details className="mt-3 border-t border-white/10 pt-2.5 lg:mt-4 lg:border-[#1d1d1f]/10 lg:pt-3.5">
             <summary className="flex cursor-pointer list-none justify-between text-[13px] font-semibold after:opacity-50 after:content-['+'] [&::-webkit-details-marker]:hidden">
-              Rēķins uzņēmumam
+              {t("partner.invoiceSummary")}
             </summary>
-            <Field label="Uzņēmums">
+            <Field label={t("form.company")} optionalLabel={t("form.optional")}>
               <input className={inputClass} autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
             </Field>
-            <Field label="Reģ. nr.">
+            <Field label={t("form.companyReg")} optionalLabel={t("form.optional")}>
               <input className={inputClass} autoComplete="off" value={companyReg} onChange={(e) => setCompanyReg(e.target.value)} />
             </Field>
-            <Field label="Juridiskā adrese">
+            <Field label={t("form.companyAddress")} optionalLabel={t("form.optional")}>
               <input className={inputClass} autoComplete="street-address" value={companyAddress} onChange={(e) => setCompanyAddress(e.target.value)} />
             </Field>
           </details>
@@ -275,16 +283,18 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               onChange={(e) => setConsent(e.target.checked)}
             />
             <span>
-              Piekrītu{" "}
-              <Link href="/lv/lietosanas-noteikumi" className="underline" target="_blank">
-                Lietošanas noteikumiem
-              </Link>{" "}
-              un{" "}
-              <Link href="/lv/privatuma-politika" className="underline" target="_blank">
-                Privātuma politikai
-              </Link>
-              , pilnvaroju PROVIN iegūt auto datus manā vārdā, piekrītu tūlītējai izpildei un apzinos, ka zaudēju atteikuma
-              tiesības, kad izpilde ir sākusies.
+              {t.rich("partner.consent", {
+                terms: (chunks) => (
+                  <Link href="/lietosanas-noteikumi" locale={locale} className="underline" target="_blank">
+                    {chunks}
+                  </Link>
+                ),
+                privacy: (chunks) => (
+                  <Link href="/privatuma-politika" locale={locale} className="underline" target="_blank">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </span>
           </label>
 
@@ -296,11 +306,11 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
             style={{ fontWeight: 700 }}
             className="mt-3.5 flex h-[52px] w-full items-center justify-center rounded-[14px] bg-[#2563eb] text-[17px] font-bold text-white transition hover:bg-[#1d4ed8] disabled:opacity-60 lg:mt-[18px] lg:h-14"
           >
-            {loading ? "Sagatavo…" : `Maksāt ${amount}`}
+            {loading ? t("pay.preparing") : t("pay.button", { amount })}
           </button>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] opacity-60">
             <Lock className="h-3.5 w-3.5" aria-hidden />
-            Droša apmaksa ar Stripe
+            {t("pay.stripeNote")}
           </p>
           <LegalReveal line={view.legalLine} tone="light" align="center" className="mt-6 hidden lg:block" />
         </form>
@@ -308,7 +318,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
 
       {/* Telefonā pakalpojumi zem formas */}
       <section className="px-4 pb-6 pt-5 lg:hidden">
-        <Services className="" />
+        <Services className="" items={services} footnote={t("services.footnote")} />
         <LegalReveal line={view.legalLine} tone="dark" align="center" className="mt-6" />
       </section>
     </div>

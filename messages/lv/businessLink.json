@@ -1,0 +1,115 @@
+{
+  "BusinessLink": {
+    "metaTitle": "PROVIN BUSINESS",
+    "partner": {
+      "collabLine": "Auto vēstures pārbaude sadarbībā ar",
+      "productKicker": "PROVIN Business datu atskaite",
+      "headline": "Pilna auto vēstures pārbaude dažādos avotos",
+      "carFallbackTitle": "Pārbaudāmais auto",
+      "vinLabel": "VIN",
+      "plateLabel": "Numurzīme",
+      "vinFromPlateHint": "VIN noteiksim pēc numurzīmes CSDD reģistrā.",
+      "checkoutProduct": "PROVIN Business datu atskaite",
+      "checkoutLead": "Visi pieejamie vēstures dati par šo auto vienā atskaitē.",
+      "infoBefore": "Šī ir vēstures datu atskaite. Tehnisko risku izvērtējumu un konsultāciju piedāvā",
+      "infoLink": "PROVIN audits",
+      "infoAfter": ".",
+      "invoiceSummary": "Rēķins uzņēmumam",
+      "consent": "Piekrītu <terms>Lietošanas noteikumiem</terms> un <privacy>Privātuma politikai</privacy>, pilnvaroju PROVIN iegūt auto datus manā vārdā, piekrītu tūlītējai izpildei un apzinos, ka zaudēju atteikuma tiesības, kad izpilde ir sākusies.",
+      "errors": {
+        "email": "Lūdzu, ievadiet derīgu e-pastu.",
+        "phone": "Lūdzu, ievadiet tālruņa numuru ar vismaz 8 cipariem.",
+        "consent": "Lai turpinātu uz apmaksu, atzīmējiet apstiprinājumu.",
+        "vin_locked": "Šī saite ir paredzēta tikai norādītajam auto.",
+        "rate_limited": "Pārāk daudz pieprasījumu. Uzgaidiet īsu brīdi un mēģiniet vēlreiz.",
+        "not_found": "Saite vairs nav derīga. Atveriet auto sludinājumu un spiediet PROVIN pogu vēlreiz.",
+        "stripe_config": "Apmaksa šobrīd nav pieejama. Mēģiniet vēlāk.",
+        "session_failed": "Neizdevās sagatavot apmaksu. Mēģiniet vēlreiz.",
+        "network": "Tīkla kļūda. Mēģiniet vēlreiz."
+      }
+    },
+    "services": {
+      "items": [
+        {
+          "title": "Oficiālo dīleru servisa dati*",
+          "description": "Detalizēti nobraukuma, apkopju intervālu un remontu dati."
+        },
+        {
+          "title": "Maksas vēstures atskaites",
+          "description": "carVertical, autoDNA u.c. vienā atskaitē - avoti papildina cits citu."
+        },
+        {
+          "title": "Oficiālie valstu reģistri",
+          "description": "Vēsturi pārbaudām arī ES valstu oficiālajos reģistros. Citi reģioni - pēc pieprasījuma."
+        },
+        {
+          "title": "Eiropas izsoļu portālu arhīvi*",
+          "description": "Ieraksti un foto no brīža, kad auto bija bojāts vai pārdots izsolē."
+        },
+        {
+          "title": "Latvijas avoti",
+          "description": "Apdrošinātāju dati, sludinājuma un tehnisko apskašu vēsture."
+        }
+      ],
+      "footnote": "* Dīleru un izsoļu dati pieejami noteiktiem ražotājiem un modeļiem. Vecākiem auto dīlera datu var nebūt."
+    },
+    "form": {
+      "brandHeader": "PROVIN",
+      "brandKicker": "PROVIN BUSINESS",
+      "intro": "Ievadiet savus datus un auto informāciju. Pasūtījums tiks izveidots pēc apmaksas.",
+      "sectionYourData": "Jūsu dati",
+      "sectionInvoice": "Rēķina rekvizīti (neobligāti)",
+      "sectionPayment": "Apmaksa",
+      "email": "E-pasts",
+      "vin": "VIN kods",
+      "listing": "Sludinājuma saite (neobligāti)",
+      "phoneOptional": "Tālrunis (neobligāti)",
+      "company": "Uzņēmums",
+      "companyReg": "Reģ. nr.",
+      "companyAddress": "Juridiskā adrese",
+      "phone": "Tālrunis",
+      "optional": "(neobligāti)",
+      "optionalSuffix": "neobligāti",
+      "emailPlaceholder": "epasts@piemers.lv",
+      "vinPlaceholder": "WBA...",
+      "listingPlaceholder": "https://...",
+      "phonePlaceholder": "+371 ...",
+      "phonePlaceholderShort": "+371",
+      "vinHintProgress": "17 zīmes · {current}/17",
+      "vinLockedHint": "Saite ir piesaistīta šim auto",
+      "totalLabel": "Kopā apmaksai",
+      "consent": "Apstiprinu, ka esmu iepazinies ar <terms>Lietošanas noteikumiem</terms> un <privacy>Privātuma politiku</privacy>, pilnvaroju PROVIN iegūt transportlīdzekļa datus manā vārdā, piekrītu digitālā pakalpojuma tūlītējai izpildei un apzinos, ka zaudēju atteikuma tiesības, kad izpilde ir sākusies.",
+      "linkValidity": "Saite ir personīga un vienreizēja un derīga līdz {until}.",
+      "linkValidityAfter": "Pēc apmaksas tā vairs nebūs aktīva.",
+      "errors": {
+        "email": "Lauks nav aizpildīts pareizi.",
+        "vin": "Lūdzu, ievadiet derīgu VIN kodu (17 zīmes) vai valsts numurzīmi (3-6 zīmes).",
+        "vin_length": "VIN jābūt 17 zīmēm, pārbaudiet VIN numuru",
+        "vin_locked": "Šī saite ir paredzēta tikai norādītajam auto.",
+        "listing": "Lūdzu, ievadiet derīgu saiti uz sludinājumu.",
+        "phone": "Lūdzu, ievadiet tālruņa numuru ar vismaz 8 cipariem.",
+        "consent": "Lai turpinātu uz apmaksu, atzīmējiet apstiprinājumu (noteikumi, privātuma politika, pilnvarojums un atteikuma tiesības).",
+        "rate_limited": "Pārāk daudz pieprasījumu. Uzgaidiet īsu brīdi un mēģiniet vēlreiz.",
+        "not_found": "Saite nav derīga.",
+        "stripe_config": "Apmaksa šobrīd nav pieejama. Mēģiniet vēlāk.",
+        "session_failed": "Neizdevās sagatavot apmaksu. Mēģiniet vēlreiz.",
+        "network": "Tīkla kļūda. Mēģiniet vēlreiz."
+      }
+    },
+    "pay": {
+      "preparing": "Sagatavo…",
+      "button": "Maksāt {amount}",
+      "stripeNote": "Droša apmaksa ar Stripe"
+    },
+    "legal": {
+      "terms": "Lietošanas noteikumiem",
+      "privacyPolicy": "Privātuma politikai",
+      "privacyPolicyAccusative": "Privātuma politiku"
+    },
+    "closed": {
+      "title": "Saite nav pieejama",
+      "body": "Šī lapa atveras tikai no PROVIN partnera auto sludinājuma. Atveriet auto sludinājumu partnera vietnē un spiediet PROVIN pogu vēlreiz.",
+      "home": "Uz provin.lv"
+    }
+  }
+}
