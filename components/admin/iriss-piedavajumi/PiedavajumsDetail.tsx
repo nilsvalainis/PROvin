@@ -19,6 +19,7 @@ import {
 } from "@/lib/iriss-order-save-status";
 import { PdClientPicker } from "./PdClientPicker";
 import { irissPdFactsFromAuto1 } from "@/lib/iriss-piedavajumi-facts";
+import { enqueueIrissPdSave } from "@/lib/iriss-pd-save-queue";
 import { PdPhotoSorter } from "./PdPhotoSorter";
 import { PdAuto1Blocks, PdToggles, type PdToggleTarget } from "@/components/iriss-piedavajumi/PdAuto1Blocks";
 import { PdStatusChip } from "@/components/iriss-piedavajumi/PdStatusChip";
@@ -743,9 +744,8 @@ export function PiedavajumsDetail({
 
         <Card title="Foto" sub={d.photos.length ? `${d.photos.length} foto · velc, lai mainītu secību · pirmā ir vāks · klikšķis atver lielā izmērā` : "Foto nav (nav obligāti)"}>
           <PdPhotoSorter photos={d.photos} editable={editable} urlOf={photoUrl} keyOf={photoKey} onChange={(next) => {
-              // Secība/noņemšana uzreiz serverī (viens PATCH), nevis pēc 1,2 s.
               set("photos", next);
-              window.setTimeout(() => void saveRef.current({ silent: true }), 0);
+              void enqueueIrissPdSave(rec.id, () => saveRef.current({ silent: true }));
             }} />
         </Card>
 

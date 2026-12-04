@@ -7,6 +7,7 @@ import {
   offerImageDeleteToast,
   offerImageGridSrc,
   orderOfferAttachmentsForPdf,
+  resolveOfferCoverId,
   restoreOfferImageSession,
   setOfferCoverPhoto,
   toggleOfferImageSelection,
@@ -22,6 +23,12 @@ describe("IRISS offer image sorter", () => {
   it("reorders one thumbnail and keeps the others", () => {
     const next = moveOfferImage([img("a"), img("b"), img("c")], "c", "a");
     expect(next.map((item) => item.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("pēc pārkārtošanas saglabā esošo vāku, nevis pirmo indeksu (DND-001)", () => {
+    const start = [img("a"), img("b"), img("c")];
+    const next = moveOfferImage(start, "c", "a");
+    expect(resolveOfferCoverId(next, "b")).toBe("b");
   });
 
   it("toggles multi-select without dropping other ids", () => {

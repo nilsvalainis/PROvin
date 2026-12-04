@@ -83,7 +83,9 @@ type Props = {
   onPdfIncludeChange: (next: boolean) => void;
   aiComment?: AdminAiSourceCommentSlot;
   photosPersistenceEnabled?: boolean;
-  onPhotoGroupsStructuralCommit?: (next: AsvBlockState["photoGroups"]) => void | Promise<void>;
+  onPhotoGroupsStructuralCommit?: (
+    next: AsvBlockState["photoGroups"],
+  ) => void | Promise<void | boolean>;
   onGenerateAsvPdf?: () => void;
   orderVin?: string;
   listingUrl?: string;

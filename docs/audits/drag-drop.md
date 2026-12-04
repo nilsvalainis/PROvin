@@ -33,7 +33,8 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Operatoram vāks nav pirmajā bildē (vai pēc «Padarīt par vāku» vāks ir citā id). Velk bildi uz 0. pozīciju.
 - **Risks:** `onDragEnd` izsauc `apply(next, next[0]?.id ?? null)`, nevis saglabā esošo `coverId`. Vāks pāriet uz pirmo saraksta elementu; PDF un klienta saite var rādīt nepareizu vāku.
 - **Ieteikums:** Pēc `moveOfferImage` nodot `apply(next, cover)` (vai `resolveOfferCoverId(next, coverId)`). Atsevišķi «uz vāku» paliek `setOfferCoverPhoto`.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** labots 2. solī (PR #1742) · `resolveOfferCoverId` pēc drag.
+- **Statuss:** Labots 2. solī.
 
 ### DND-002 · Augsts · PRO foto režģis bloķē lapas ritināšanu telefonā
 
@@ -41,7 +42,7 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Šaurs ekrāns, operators ritina avotu bloku ar pirkstu pa foto sīktēliem.
 - **Risks:** `touchAction: "none"` uz katras bildes vienmēr ieslēgts. Pirksts uz režģa nevelk lapu; vilkšana sākas ar 5 px slieksni (PointerSensor).
 - **Ieteikums:** Atdarīt `IrissOfferImageSorter` paraugu: atsevišķs «Kārtot» režīms vai vilkšana tikai no roktura (kā konsultācijas slotos).
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** lēmums Claude/Nils (touchAction / «Kārtot»).
 
 ### DND-003 · Augsts · optimistiska foto secība bez atgriešanas pie saglabāšanas kļūdas
 
@@ -49,7 +50,8 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Pārkārtots galerijas foto; `persistFullWorkspaceRef` atgriež `false` (tīkls, `stale_revision`, Blob izslēgts).
 - **Risks:** `flushSync` jau atjauninājis UI un localStorage. Kļūdas gadījumā stāvoklis netiek atspiests uz servera; pēc pilnas lapas pārlādes secība atkal no servera (mulsinoši).
 - **Ieteikums:** Saglabāt snapshot pirms strukturālās izmaiņas; pie `!result.ok` atjaunot `photoGroups` vai rādīt «Secība nav saglabāta» ar pogām Atcelt / Mēģināt vēlreiz.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** labots 2. solī · `persistStructuralChangeWithRollback`, kļūdas teksts galerijā.
+- **Statuss:** Labots 2. solī.
 
 ### DND-004 · Vidējs · dīlera «Foto klientam» nav secības vilkšanas
 
@@ -57,7 +59,7 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Operators vēlas mainīt PDF galerijas secību atlasītajām atsaucēm.
 - **Risks:** Secību var mainīt tikai pievienošanas/`items` masīva loģikā kodā; UI ir tikai Blur / Titulbilde / Sūtīt. Titulbilde ir pēc `coverId`, ne pēc indeksa (labi), bet galerijas secība paliek neērti nemaināma.
 - **Ieteikums:** Vienota kārtotāja režģa ietvere (kā avotu foto) vai ‹ › pogas katram ierakstam.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** lēmums Claude/Nils.
 
 ### DND-005 · Vidējs · PD foto saīsinātajā režģī nevar vilkt aiz 12. bildes
 
@@ -65,7 +67,7 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Vairāk nekā 12 foto, režīms «Saīsināt», operators vēlas vilkt 15. bildi uz sākumu.
 - **Risks:** `SortableContext items={shownIds}` satur tikai pirmās `COLLAPSED` (12) pozīcijas. Pārējās nav sortable kontekstā līdz «Rādīt visas».
 - **Ieteikums:** Brīdinājums pie saīsinājuma vai automātiska izvēršana, kad sākas vilkšana.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** lēmums Claude/Nils.
 
 ### DND-006 · Vidējs · IRISS papildu bloku secība bez tastatūras
 
@@ -73,7 +75,8 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Tikai `PointerSensor` (6 px); nav `KeyboardSensor`. Operators ar tastatūru / pārslēdzamu kontroli.
 - **Risks:** Blokus nevar pārkārtot bez peles vai touch drag uz ≡.
 - **Ieteikums:** Pievienot `KeyboardSensor` + `sortableKeyboardCoordinates` kā `PdPhotoSorter`.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** labots 2. solī · `KeyboardSensor` + aria, bez vizuālām izmaiņām.
+- **Statuss:** Labots 2. solī.
 
 ### DND-007 · Vidējs · konsultācijas foto dzēšana vienmēr noņem no UI
 
@@ -81,7 +84,7 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** `DELETE` neizdodas (tīkls, 500), bet `onPhotosStructuralCommit` jau filtrē lokāli.
 - **Risks:** Iekšējā pretruna ar `AdminListingAnalysisPhotos` K1b paraugu (serveris neapstiprina - UI nemaina).
 - **Ieteikums:** Commit tikai ja `res.ok`; citādi kļūdas ziņa.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** lēmums Claude/Nils.
 
 ### DND-008 · Vidējs · vēstures PDF drop ņem tikai pirmo failu
 
@@ -89,7 +92,7 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Operators nometa vairākus PDF uz AutoDNA / CarVertical drop zonu.
 - **Risks:** Tiek augšupielādēts tikai `files[0]`; pārējie klusi ignorēti.
 - **Ieteikums:** Rādīt paziņojumu vai secīgi augšupielādēt visus `.pdf` (ja produkts to atļauj).
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** lēmums Claude/Nils.
 
 ### DND-009 · Vidējs · sacensība: ātras PD foto pārvietošanas un PATCH
 
@@ -97,7 +100,8 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Divas vilkšanas pēc kārtas; katra `setTimeout(..., 0)` izsauc `saveRef.current({ silent: true })`.
 - **Risks:** Paralēli PATCH pie vienā piedāvājumā var izdoties «pēdējais uzvar», bet starpīgiem stāvokļiem iespējama īslaicīga servera secības neatbilstība (atkarīgs no API apvienošanas).
 - **Ieteikums:** Secīga rinda (kā `enqueueWorkspacePersist`) vai debounce ar vienu PATCH pēc pauzes.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** labots 2. solī · `enqueueIrissPdSave`.
+- **Statuss:** Labots 2. solī.
 
 ### DND-010 · Zemāks · PRO galerijā nav ↑↓ pogu (tikai drag un tastatūra uz fokusētu elementu)
 
@@ -105,7 +109,7 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Operators bez precīza peles / touch vilkšanas vēlas pabīdīt bildi par vienu vietu.
 - **Risks:** `aria-label` min «atstarpi un bultas», bet pieejama tikai `@dnd-kit` tastatūras kārtotājs uz fokusētas kartītes; skaidru ‹ › nav.
 - **Ieteikums:** Pogas kā PD vai atsevišķs rokturis ar dokumentētu tastatūras shortcuts.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** lēmums Claude/Nils.
 
 ### DND-011 · Zemāks · portfeļa iemešana ārpus zonas var atvērt failu pārlūkā
 
@@ -113,7 +117,8 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Operators nometa PDF/attēlu uz pasūtījuma lapas, bet ne uz portfeļa joslas.
 - **Risks:** Nav globāla `preventDefault` kā `AdminListingAnalysisPhotos` (`useEffect` uz `window` dragover/drop). Pārlūks var atvērt failu jaunā cilnē; nesaglabāts cits darbs risks.
 - **Ieteikums:** Tāds pats `window` blokētājs, kamēr atvērts pasūtījuma workspace.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** labots 2. solī · `attachWorkspaceFileDropGuard` uz workspace sakni.
+- **Statuss:** Labots 2. solī.
 
 ### DND-012 · Zemāks · admin izvēlnes saglabāšana serverī klusi neizdodas
 
@@ -121,7 +126,7 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 - **Scenārijs:** Pēc kārtošanas `PUT /api/admin/menu-layout` neizdodas (bez tīkla).
 - **Risks:** `localStorage` atjaunināts; servera dati vecāki; cita ierīce neatspoguļo izkārtojumu. Nav atgriešanas vai kļūdas bannera.
 - **Ieteikums:** Rādīt «Nav saglabāts serverī» un atkārtot.
-- **lēmums Claude/Nils:** -
+- **lēmums Claude/Nils:** lēmums Claude/Nils.
 
 ### DND-013 · Zemāks · konsultācijas augšupielāde: vairāki faili, par katru strukturāls commit
 
@@ -212,6 +217,6 @@ Metodika: statiska koda pārbaude (`@dnd-kit`, HTML5 drop, Framer Motion `Reorde
 3. **DND-007, DND-009** - datu konistence piedāvājumos / konsultācijās.
 4. Pārējie - UX un skaidrība (pogas, kļūdu ziņas, daudzfails drop).
 
-Tests trackers: `lib/drag-drop-audit.test.ts` (`DRAG_DROP_KNOWN_DEBT_COUNT` = parādi ar `it.todo`).
+Tests trackers: `lib/drag-drop-audit.test.ts` (`DRAG_DROP_KNOWN_DEBT_COUNT` = 9 atlikušie parādi ar `it.todo`; DND-001, 003, 006, 009, 011 aizvērti 2. solī).
 
 Nākamais solis: implementācijas PR ar uzvedības testiem (`lib/` / `renderHtml`), ne ar `toContain` uz komponentu avotu.
