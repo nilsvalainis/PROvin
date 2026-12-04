@@ -1,7 +1,7 @@
 /**
  * Darbinieka (lomu) sesijas sīkdatne. Nav kopīga ar Nila `provin_admin_session`.
  * Edge-drošs HMAC, tāds pats algoritms kā `lib/admin-session-token.ts`.
- * Formāts: `base64url(JSON {typ:"staff",sid,uid,role,sections,exp}).hex(HMAC-SHA256)`.
+ * Formāts: `base64url(JSON {typ:"staff",sid,uid,role,sections,exp,pv?}).hex(HMAC-SHA256)`.
  */
 
 import { resolveAdminSessionSecret } from "@/lib/admin-session-token";
@@ -28,6 +28,8 @@ export type StaffSessionPayload = {
   role: StaffRole;
   sections: IrissSection[];
   exp: number;
+  /** Paroles versija (sk. `lib/staff-session-pv.ts`). */
+  pv?: string;
 };
 
 const HEX_RE = /^[0-9a-f]+$/i;
@@ -54,6 +56,7 @@ export function isStaffSessionPayload(data: unknown): data is StaffSessionPayloa
     role?: unknown;
     sections?: unknown;
     exp?: unknown;
+    pv?: unknown;
   };
   if (o.typ !== STAFF_SESSION_TOKEN_TYP) return false;
   if (typeof o.sid !== "string" || !isStaffSessionId(o.sid)) return false;
@@ -62,6 +65,7 @@ export function isStaffSessionPayload(data: unknown): data is StaffSessionPayloa
   const sections = normalizeStaffSections(o.sections, o.role);
   if (sections.length === 0) return false;
   if (o.role !== undefined && o.role !== null && !isStaffRole(o.role)) return false;
+  if (o.pv !== undefined && o.pv !== null && (typeof o.pv !== "string" || !/^[0-9a-f]{16}$/i.test(o.pv))) return false;
   return true;
 }
 
@@ -126,10 +130,12 @@ export async function verifyStaffSessionToken(
     const data = decodeBase64UrlJson(payload);
     if (!isStaffSessionPayload(data) || data.exp <= nowMs) return null;
     const sections = staffSectionsFromPayload(data);
+    const pv = typeof data.pv === "string" ? data.pv.toLowerCase() : undefined;
     return {
       ...data,
       role: isStaffRole(data.role) ? data.role : "logistics",
       sections,
+      ...(pv ? { pv } : {}),
     };
   } catch {
     return null;

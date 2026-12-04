@@ -9,10 +9,10 @@ export const dynamic = "force-dynamic";
 
 export default async function B2bDemoUsersPage() {
   const actor = await requireB2bDemoPageActor();
-  if (actor.session.role !== "owner") redirect(`${B2B_DEMO_APP_PREFIX}/pasutijumi`);
+  if (actor.user.role !== "owner") redirect(`${B2B_DEMO_APP_PREFIX}/pasutijumi`);
   const users = await listB2bDemoTenantUsers(actor.session.tenantId);
   return (
-    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.session.role}>
+    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.user.role}>
       <h1 className="mb-4 text-xl font-semibold">Lietotāji</h1>
       <B2bDemoUsersPanel users={users} />
     </B2bDemoShell>

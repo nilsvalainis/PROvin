@@ -12,7 +12,7 @@ export default async function B2bDemoOrderDetailPage({ params }: { params: Promi
   const order = await getB2bDemoTenantOrder(actor.session.tenantId, id);
   if (!order) notFound();
   return (
-    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.session.role}>
+    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.user.role}>
       <h1 className="mb-4 text-xl font-semibold">{order.brandModel || "Pasūtījums"}</h1>
       <B2bDemoOrderForm mode="edit" initial={order} />
     </B2bDemoShell>

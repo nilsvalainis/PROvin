@@ -178,10 +178,10 @@ describe("tiesību eskalācija: B2B demo un partneri", () => {
     expect(src).toMatch(/type CheckoutBody/);
   });
 
-  it("B2B demo users POST autorizācija balstās uz session.role (zināms parāds P1)", () => {
+  it("B2B demo users POST autorizācijai lieto gate.actor.user.role", () => {
     const src = fs.readFileSync(path.join(ROOT, "app/api/b2b-demo/users/route.ts"), "utf8");
-    expect(src).toContain("gate.actor.session.role");
-    expect(src).not.toContain("gate.actor.user.role");
+    expect(src).toContain("gate.actor.user.role");
+    expect(src).not.toMatch(/gate\.actor\.session\.role/);
   });
 });
 
@@ -243,10 +243,10 @@ describe("brutālā minēšana un uzskaitīšanas ziņojumi", () => {
     expect(verifyRoute).toContain("consumeB2bPartnerVerifyToken");
   });
 
-  it("partner login route mapē unverified uz email_unverified", () => {
+  it("partner login route: unverified un invalid vienāds invalid_credentials (401)", () => {
     const src = fs.readFileSync(path.join(ROOT, "app/api/partner/login/route.ts"), "utf8");
-    expect(src).toContain('error: "email_unverified"');
-    expect(src).toContain('error: "invalid_credentials"');
+    expect(src).toContain("partnerLoginFailureResponse");
+    expect(src).not.toContain('error: "email_unverified"');
   });
 });
 
@@ -301,5 +301,21 @@ describe("sesijas pēc lomas noņemšanas vai paroles maiņas", () => {
 
   it("partner: sesija bez pv joprojām der pēc paroles maiņas (zināms parāds P2)", () => {
     expect(isB2bPartnerSessionPasswordCurrent({}, "scrypt$salt$new")).toBe(true);
+  });
+
+  it("staff: jaunam lietotājam pēc invite tiek uzstādīts passwordPv", async () => {
+    const email = `pv.${Date.now()}@example.lv`;
+    const invited = await inviteStaffUser({
+      name: "PV",
+      email,
+      sections: ["logistika"],
+      createdBy: "env-admin",
+    });
+    if (!invited.ok) throw new Error("invite");
+    await acceptStaffInvite({ token: invited.token, password: "pietiekami12x" });
+    const auth = await authenticateStaffPassword(email, "pietiekami12x");
+    expect(auth.ok).toBe(true);
+    if (!auth.ok) return;
+    expect(auth.user.passwordPv).toMatch(/^[0-9a-f]{16}$/);
   });
 });

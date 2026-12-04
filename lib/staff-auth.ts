@@ -24,6 +24,7 @@ import {
   revokeStaffSession,
   touchStaffSession,
 } from "@/lib/staff-store";
+import { isStaffSessionPasswordCurrent, staffPasswordPvForHash } from "@/lib/staff-session-pv";
 import type { StaffUser } from "@/lib/staff-types";
 
 export type StaffActor = {
@@ -46,13 +47,22 @@ export async function setStaffSessionCookie(opts: {
   role: StaffUser["role"];
   sections: StaffUser["sections"];
   expiresAtMs: number;
+  passwordHash: string | null;
+  passwordPv?: string | null;
 }): Promise<void> {
+  const pv =
+    opts.passwordPv !== undefined && opts.passwordPv !== null
+      ? opts.passwordPv
+      : opts.passwordHash
+        ? staffPasswordPvForHash(opts.passwordHash)
+        : undefined;
   const token = await signStaffSessionToken({
     sid: opts.sessionId,
     uid: opts.userId,
     role: opts.role,
     sections: opts.sections,
     exp: opts.expiresAtMs,
+    ...(pv ? { pv } : {}),
   });
   const cookieStore = await cookies();
   cookieStore.set(STAFF_SESSION_COOKIE_NAME, token, {
@@ -82,6 +92,7 @@ export async function getStaffSession(): Promise<StaffActor | null> {
   if (!payload) return null;
   const live = await resolveLiveStaffSession(payload.sid, payload.uid);
   if (!live) return null;
+  if (!isStaffSessionPasswordCurrent(payload.pv, live.user)) return null;
   await touchStaffSession(payload.sid);
   return { kind: "staff", user: live.user, sessionId: payload.sid };
 }

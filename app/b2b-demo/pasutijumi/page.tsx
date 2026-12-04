@@ -15,7 +15,7 @@ export default async function B2bDemoOrdersPage() {
     limit: B2B_DEMO_ORDER_PAGE_DEFAULT,
   });
   return (
-    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.session.role}>
+    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.user.role}>
       <div className="mb-2 flex items-center gap-2">
         <h1 className="text-[17px] font-semibold leading-none tracking-tight">Pasūtījumi</h1>
         <Link

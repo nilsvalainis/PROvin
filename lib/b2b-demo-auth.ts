@@ -9,7 +9,7 @@ import {
   signB2bDemoSessionToken,
 } from "@/lib/b2b-demo-session-token";
 import { lookupB2bDemoUserByEmail, readB2bDemoTenant } from "@/lib/b2b-demo-store";
-import { verifyB2bDemoPassword } from "@/lib/b2b-demo-users";
+import { b2bDemoEffectiveRole, verifyB2bDemoPassword } from "@/lib/b2b-demo-users";
 import type { B2bDemoSession, B2bDemoTenant, B2bDemoUserPublic } from "@/lib/b2b-demo-types";
 import { toPublicB2bDemoUser } from "@/lib/b2b-demo-types";
 
@@ -72,14 +72,24 @@ export type B2bDemoActor = {
   user: B2bDemoUserPublic;
 };
 
+/** Autorizācijai vienmēr lieto servera lomu, ne sīkdatnes `role`. */
+export function b2bDemoActorRole(actor: B2bDemoActor): B2bDemoUserPublic["role"] {
+  return actor.user.role;
+}
+
 export async function resolveB2bDemoActor(): Promise<B2bDemoActor | null> {
   const session = await readB2bDemoSession();
   if (!session) return null;
   const doc = await readB2bDemoTenant(session.tenantId);
   if (!doc) return null;
   const user = doc.users.find((u) => u.userId === session.userId && u.tenantId === session.tenantId);
-  if (!user || user.email !== session.email) return null;
-  return { session, tenant: doc.tenant, user: toPublicB2bDemoUser(user) };
+  const role = b2bDemoEffectiveRole(session, user ? toPublicB2bDemoUser(user) : null);
+  if (!user || user.email !== session.email || !role) return null;
+  return {
+    session: { ...session, role },
+    tenant: doc.tenant,
+    user: toPublicB2bDemoUser(user),
+  };
 }
 
 export function b2bDemoAuthConfigured(env: NodeJS.ProcessEnv = process.env): boolean {

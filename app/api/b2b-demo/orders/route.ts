@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const gate = await requireB2bDemoActor();
   if (!gate.ok) return gate.response;
-  if (!canWriteB2bDemoOrders(gate.actor.session.role)) {
+  if (!canWriteB2bDemoOrders(gate.actor.user.role)) {
     return NextResponse.json({ error: "Nav tiesību veidot pasūtījumus." }, { status: 403 });
   }
   let body: Record<string, unknown>;

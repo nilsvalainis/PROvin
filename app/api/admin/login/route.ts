@@ -135,6 +135,8 @@ export async function POST(req: Request) {
       role: staffAuth.user.role,
       sections: staffAuth.user.sections,
       expiresAtMs: Date.parse(session.expiresAt),
+      passwordHash: staffAuth.user.passwordHash,
+      passwordPv: staffAuth.user.passwordPv,
     });
     return NextResponse.json({
       ok: true,

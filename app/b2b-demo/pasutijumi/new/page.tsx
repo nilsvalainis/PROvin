@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function B2bDemoNewOrderPage() {
   const actor = await requireB2bDemoPageActor();
   return (
-    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.session.role}>
+    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.user.role}>
       <h1 className="mb-4 text-xl font-semibold">Jauns pasūtījums</h1>
       <B2bDemoOrderForm mode="create" />
     </B2bDemoShell>

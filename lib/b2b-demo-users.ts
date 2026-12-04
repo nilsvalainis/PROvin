@@ -107,6 +107,15 @@ export function canManageB2bDemoUsers(role: B2bDemoRole): boolean {
   return role === "owner";
 }
 
+/** Autorizācijai: ignorē sīkdatnes `role`, ja krātuvē ir aktīvs lietotājs. */
+export function b2bDemoEffectiveRole(
+  session: { userId: string; email: string; role: B2bDemoRole },
+  user: { userId: string; email: string; role: B2bDemoRole } | null | undefined,
+): B2bDemoRole | null {
+  if (!user || user.userId !== session.userId || user.email !== session.email) return null;
+  return user.role;
+}
+
 export function canWriteB2bDemoSettings(role: B2bDemoRole): boolean {
   return role === "owner";
 }

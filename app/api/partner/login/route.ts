@@ -4,6 +4,7 @@ import { writeB2bPartnerServerSession } from "@/lib/b2b-partner-server-session";
 import { authenticateB2bPartner } from "@/lib/b2b-partner-store";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { partnerLoginFailureResponse } from "@/lib/partner-login-response";
 import { gatePartnerLoginTurnstile } from "@/lib/turnstile";
 
 export const runtime = "nodejs";
@@ -57,9 +58,10 @@ export async function POST(req: Request) {
   const result = await authenticateB2bPartner(email, password);
   if (!result.ok) {
     if (result.error === "unverified") {
-      return NextResponse.json({ error: "email_unverified" }, { status: 403 });
+      console.info("partner_login_unverified", { email: email.trim().toLowerCase().slice(0, 200) });
     }
-    return NextResponse.json({ error: "invalid_credentials" }, { status: 401 });
+    const { status, body } = partnerLoginFailureResponse(result.error === "unverified" ? "unverified" : "invalid");
+    return NextResponse.json(body, { status });
   }
 
   await writeB2bPartnerServerSession({ partnerId: result.partner.id, email: result.partner.email, passwordHash: result.partner.passwordHash });

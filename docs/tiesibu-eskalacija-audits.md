@@ -1,66 +1,59 @@
 # Tiesību eskalācijas un login audits (PROVIN)
 
-Datums: 2025-12-04. Šis dokuments apkopo **auditu**, ne labojumus. Automatizētie pierādījumi: `lib/tiesibu-eskalacija-audits.test.ts`. Zināmo parādu skaits: `PRIVESC_KNOWN_DEBT_COUNT` (`lib/privesc-audit-known-debt.ts`).
+Datums: 2025-12-04. Automatizētie pierādījumi: `lib/tiesibu-eskalacija-audits.test.ts`, `lib/b2b-demo-auth.test.ts`, `lib/staff-session-pv.test.ts`, `lib/partner-login-response.test.ts`. Atlikušo parādu skaits: `PRIVESC_KNOWN_DEBT_COUNT` (`lib/privesc-audit-known-debt.ts`).
 
-## 1. Tiesību eskalācija
+## Labojumi (PR #1689, otrais solis)
 
-### Kas ir aizsargāts (testos apstiprināts)
+### P1-1 B2B demo
 
-- **IRISS darbinieks** nevar sasniegt `/api/admin/staff/users`, ziņu veidnes, manuālos pasūtījumus, VIN vēsturi u.c. admin-only prefiksus, pat ar visām `IRISS_SECTIONS` (`decideAdminApiAccess`, middleware `decideAdminApiGate`).
-- **Staff lietotāju API** (`POST /api/admin/staff/users`) izsauc tikai `getAdminSession()` - staff sesija saņem 401.
-- **Uzaicinājumi** izveido tikai `logistics` lomu ar konkrētām sadaļām; klients nevar iestatīt `role: admin` bez derīga `sections` masīva.
-- **B2B demo**: tikai `owner` var pievienot darbiniekus (`canManageB2bDemoUsers`); `employee` saņem kļūdu.
-- **Publiskais checkout** (`/api/checkout`) tipā nav `role` / `isAdmin` lauku.
-- Papildu matrica: `lib/staff-api-role-matrix.test.ts`, `lib/admin-access-matrix.test.ts`, `lib/iriss-staff-api-live-sections.test.ts`.
+- Autorizācija API un lapās: `gate.actor.user.role` / `actor.user.role` un `b2bDemoEffectiveRole()` (`lib/b2b-demo-users.ts`).
+- `resolveB2bDemoActor()` sinhronizē `session.role` ar servera ierakstu (sīkdatnes `owner` vairs neatver tiesības).
 
-### Zināmie parādi (P1/P2)
+### P1-2 Staff `pv`
 
-| ID | Prioritāte | Apraksts |
-|----|------------|----------|
-| `b2b-demo-session-role` | P1 | B2B demo maršruti autorizācijai lieto `session.role` no sīkdatnes, nevis `user.role` no krātuves. |
-| `b2b-demo-no-password-version` | P1 | Demo sesijā nav partnera tipa `pv`; paroles maiņa nenovāks vecās sesijas. |
+- `lib/staff-session-pv.ts`: `passwordPv` lietotājam pēc invite/paroles uzstādīšanas; `pv` staff sīkdatnē.
+- `getStaffSession()` noraida nesakrītošu `pv` (401 caur `null` aktoru).
+- **Pāreja:** ja lietotājam nav `passwordPv` (legacy JSON), sesija bez `pv` joprojām der, lai pēc deploy neizlogotu visus.
 
-## 2. Brutālā minēšana un uzskaitīšana
+### P2 Partner login
 
-### Admin un IRISS staff login
+- `lib/partner-login-response.ts`: neverificētam un nepareizam - `401` + `invalid_credentials`.
+- `emailVerificationRequired: true` tikai pareizai parolei, neverificētam (servera logs: `partner_login_unverified`).
+- UI: vispārīgs kļūdas teksts; poga „apstiprini e-pastu” tikai ar `emailVerificationRequired`.
 
-- `/api/admin/login`: IP un konta rate limit (`checkRateLimit`), Blob/kopīgs `admin-login-guard` (aizture no 3. neveiksmes, 15 min bloķēšana no 10.), vienots teksts `Nepareizs lietotājvārds vai parole` (izņemot 2FA un lockout 429).
-- Staff konta bloķēšana pēc `STAFF_LOGIN_MAX_ATTEMPTS` (`lib/staff-store`).
+## 1. Tiesību eskalācija (pārbaudes)
 
-### Partneri
+- IRISS staff nevar admin-only API (`decideAdminApiAccess`, middleware).
+- Staff users API tikai `getAdminSession()`.
+- B2B demo: `canManageB2bDemoUsers` tikai ar servera lomu.
+- Checkout bez `role` / `isAdmin`.
 
-- Login: Turnstile pirms limita, IP un konta rate limit, `invalid_credentials` pret nepareizu paroli.
-- Forgot / verify resend: vienmēr `ok: true` (mazāk enumeration).
-- Verify un reset tokeni: TTL (`B2B_EMAIL_VERIFY_TTL_MS` u.c.), `consumeB2bPartnerVerifyToken` vienreizējai lietošanai.
-
-### B2B demo
-
-- `/api/b2b-demo/login`: IP rate limit; kļūda `Nepareizs e-pasts vai parole.` (neatklāj, vai eksistē).
-
-### Zināmie parādi
+### Atlikušie parādi
 
 | ID | Prioritāte | Apraksts |
 |----|------------|----------|
-| `partner-login-email-unverified` | P2 | `email_unverified` atšķiras no `invalid_credentials`. |
-| `rate-limit-memory-fallback` | P2 | Bez Redis/KV limits ir lokāls katrai Vercel instancei. |
+| `b2b-demo-no-password-version` | P1 | Demo sesijā vēl nav `pv`. |
 
-## 3. Sesijas pēc lomas noņemšanas vai paroles maiņas
+## 2. Brutālā minēšana
 
-### Kas strādā
+- Admin/staff: rate limit + admin-login-guard; staff konta lockout.
+- Partner: vienots login JSON (sk. augstāk); forgot/resend `ok: true`.
+- Verify/reset: TTL un vienreizēja lietošana.
 
-- **Staff sadaļu sašaurināšana** (`setStaffSections`): aktīvās servera sesijas tiek atsauktas; `resolveLiveStaffSession` atgriež `null`.
-- **Staff paroles atiestatīšana** (`resetStaffPassword`): sesijas atsauktas, vecais invites invalidēts (sk. `lib/staff-store.test.ts`).
-- **Partneris**: sesijā glabājas `pv`; jaunā parole invalidē citas ierīces (`isB2bPartnerSessionPasswordCurrent`).
-- **Staff uzaicinājuma tokens**: vienreizēji, 24 h TTL.
-
-### Zināmie parādi
+### Atlikušie parādi
 
 | ID | Prioritāte | Apraksts |
 |----|------------|----------|
-| `partner-session-pv-optional` | P2 | Sesijas bez `pv` paliek derīgas pēc paroles maiņas. |
-| `env-admin-hmac-no-revoke` | P2 | Env admin HMAC sesija nav centrāli atsaucama līdz `exp`. |
+| `rate-limit-memory-fallback` | P2 | Lokāls rate limit bez Redis/KV. (lēmums Claude) |
 
-## Nākamie soļi (ārpus šī audita)
+## 3. Sesijas
 
-- Labot P1 parādus pirms B2B demo lomu/paroles maiņas funkcijām produkcijā.
-- P2: vienot partnera login kļūdas, obligāts `pv` jaunām partnera sesijām, dokumentēt Redis prasību rate limitam.
+- Staff: sadaļu sašaurināšana, paroles reset, `pv` pēc jauna uzaicinājuma.
+- Partner: `pv` pēc paroles maiņas.
+
+### Atlikušie parādi
+
+| ID | Prioritāte | Apraksts |
+|----|------------|----------|
+| `partner-session-pv-optional` | P2 | Partnera sesijas bez `pv` pēc paroles maiņas. |
+| `env-admin-hmac-no-revoke` | P2 | Env admin HMAC līdz `exp`. (lēmums Claude) |

@@ -27,7 +27,7 @@ export async function PATCH(req: Request) {
   try {
     const settings = await writeB2bDemoTenantSettings(
       gate.actor.session.tenantId,
-      gate.actor.session.role,
+      gate.actor.user.role,
       rec,
       rec.tenantId,
     );
