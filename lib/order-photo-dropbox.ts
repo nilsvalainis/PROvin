@@ -402,6 +402,14 @@ export function scheduleOrderPhotoDropboxSync(
     .catch(() => void run());
 }
 
+/** Lēts skaits cron early-exit: cik indeksā ir gaidošie un cik jau pienākuši `nextAt`. */
+export async function countOrderPhotoDropboxPendingDue(now = Date.now()): Promise<{ waiting: number; due: number }> {
+  if (!isDropboxEnvConfigured()) return { waiting: 0, due: 0 };
+  const rows = await readIndex();
+  const due = rows.filter((r) => Date.parse(r.nextAt) <= now).length;
+  return { waiting: rows.length, due };
+}
+
 /** Cron solis: pasūtījumi, kuriem pienācis atkārtojums. */
 export async function sweepOrderPhotoDropbox(opts: { deadlineAt: number; maxOrders?: number; now?: number }): Promise<{
   waiting: number;

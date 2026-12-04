@@ -92,6 +92,16 @@ function later(entry: ThecarapiPhotoWaitEntry, now: number): ThecarapiPhotoWaitE
 
 export type ThecarapiPhotoSweepRow = { sessionId: string; result: "loaded" | "waiting" | "failed" | "gone" | "error"; photos: number };
 
+/** Cik indeksa ierakstu gaida un cik no tiem jau der apstrādāt (`nextAt` ≤ now). */
+export function countThecarapiPhotoWaitPendingDue(
+  entries: readonly ThecarapiPhotoWaitEntry[],
+  now: number,
+): { waiting: number; due: number } {
+  const waiting = entries.length;
+  const due = entries.filter((entry) => Date.parse(entry.nextAt) <= now).length;
+  return { waiting, due };
+}
+
 /**
  * Cron solis. Max `maxOrders` pasūtījumi vienā palaišanā; TheCarApi sauc tikai `auction-images`.
  */
