@@ -1,191 +1,185 @@
 # PWA manifest, ikonu un «Pievienot sākuma ekrānam» audits
 
-Datums: 2026-12-04. Apjoms: PROVIN publiskā vietne (`provin.lv`), PRO admin (`/admin`), IRISS admin (`/admin/iriss`), B2B partneru portāls (`/{locale}/partneriem`), B2B demo (`demo.provin.lv` / `/b2b-demo`). Tikai koda un konfigurācijas pārbaude (bez produkta labojumiem šajā solī).
+Datums: 2026-12-04. Apjoms: PROVIN publiskā vietne (`provin.lv`), PRO admin (`/admin`), IRISS admin (`/admin/iriss`), B2B partneru portāls (`/{locale}/partneriem`), B2B demo (`demo.provin.lv` / `/b2b-demo`).
 
-Zīmola noteikums audits laikā: publiski **PROVIN.LV**; admin un B2B produktos **PROVIN** (bez `.LV`); **IRISS** atsevišķi.
+Zīmola noteikums: publiski **PROVIN.LV**; admin un B2B produktos **PROVIN** (bez `.LV`); **IRISS** atsevišķi.
+
+**2. solis (2026-12-04):** drošie, neredzamie labojumi (`lib/pwa-manifest-static.ts`, `next.config.ts`, manifest `id`, PRO `icons` metadata). Atvērtais parāds: **12** (`PWA_MANIFEST_KNOWN_DEBT_COUNT`).
 
 ## Kopsavilkums
 
 | Produkts | Manifest | apple-touch / icons metadata | theme-color (gaišs/tumšs) | SW |
 | --- | --- | --- | --- | --- |
 | Publiskā vietne | Nav | `/favicon.ico`, `/icon`, `/apple-icon` | Viens `#030304` | Nav |
-| PRO admin | `public/admin/manifest.webmanifest` | Tikai caur manifest (`/icon`, `/apple-icon`) | Viewport: abi režīmi; manifest: tikai gaišais | `public/admin/sw.js` (push) |
-| IRISS admin | `public/admin/iriss/manifest.webmanifest` | Pilns komplekts metadata + PNG | Viewport: abi; manifest: tikai gaišais | `public/admin/iriss/sw.js` |
+| PRO admin | `public/admin/manifest.webmanifest` (+ `id`) | Manifest + metadata (`/icon`, `/apple-icon`) | Viewport: abi režīmi; manifest: tikai gaišais | `public/admin/sw.js` (push) |
+| IRISS admin | `public/admin/iriss/manifest.webmanifest` (+ `id`) | Pilns komplekts metadata + PNG | Viewport: abi; manifest: tikai gaišais | `public/admin/iriss/sw.js` |
 | B2B partneri | Nav | Manto publisko; `appleWebApp` dažās landing lapās | Manto publisko `#030304` | Nav |
 | B2B demo | Nav | Nav | `#F26522` (tikai demo layout) | Nav |
 
-IRISS admin ir etalons instalējamai PWA (192/512/maskable, atsevišķs scope, module SW). Pārējos produktos ir atvērti parādi (sk. ID zemāk).
+## Statusu leģenda
+
+- **Atvērts** - gaida lēmumu vai dizainu
+- **Labots (2. solis)** - implementēts šajā zarā
+- **Apstiprināts** - apzināts stāvoklis, izmaiņa nav vajadzīga
 
 ## Atradumi
 
-### PWA-001
+### PWA-001 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
 | **Fails:rinda** | `app/[locale]/layout.tsx:48-86` |
-| **Scenārijs** | Apmeklētājs grib pievienot provin.lv sākuma ekrānam (Android Chrome / Safari). |
-| **Risks** | Nav `Metadata.manifest` un nav `public/**/*.webmanifest` publiskajam frontam. A2HS nav standarta PWA UX; iOS rāda tikai «Pievienot sākumlapai» bez pilna web manifest. |
-| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris):** vai publiskajai lapai vajag instalējamu shortcut. Ja jā - atsevišķs manifest ar `name`/`short_name` **PROVIN.LV**, `start_url` ar lokali, `scope` `/`, ikonas un krāsas saskaņā ar zīmolu. |
+| **Scenārijs** | Apmeklētājs grib pievienot provin.lv sākuma ekrānam. |
+| **Risks** | Nav web app manifest publiskajam frontam. |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris):** vai vajag manifest ar **PROVIN.LV**. |
 
-### PWA-002
+### PWA-002 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
 | **Fails:rinda** | `app/[locale]/layout.tsx:30-31` |
-| **Scenārijs** | Safari / Chrome statusa josla publiskajās lapās. |
-| **Risks** | `viewport.themeColor` ir viens `#030304` bez `prefers-color-scheme` media. Ja tiks ieviests gaišs publiskais režīms, meta nesinhronizēsies. |
-| **Ieteikums** | Ja paliek tikai tumšais dizains - dokumentēt kā apzinātu. Citādi pievienot media vaļus kā admin layout. |
+| **Scenārijs** | Safari statusa josla publiskajās lapās. |
+| **Risks** | `themeColor` bez `prefers-color-scheme`. |
+| **Ieteikums** | Dokumentēt tumšo režīmu vai paplašināt vēlāk. |
 
-### PWA-003
-
-| Lauks | Vērtība |
-| --- | --- |
-| **Fails:rinda** | `app/[locale]/layout.tsx:48-86` (nav `appleWebApp`) |
-| **Scenārijs** | Salīdzinājums ar `app/[locale]/partneriem/page.tsx:30` un admin layout. |
-| **Risks** | Publiskajai vietnei nav `appleWebApp` meta. iOS standalone nosaukums un status josla netiek vadīta (atšķirībā no partneru landing lapām). |
-| **Ieteikums** | Ja PROVIN.LV shortcut ir vajadzīgs - pievienot `appleWebApp` ar title **PROVIN.LV**. Citādi atstāt bez (tikai pārlūks). |
-
-### PWA-004
+### PWA-003 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `public/admin/manifest.webmanifest:11-23` |
-| **Scenārijs** | Android «Install app» PRO admin. |
-| **Risks** | Manifestā ir tikai `512x512` un `180x180` (caur `/icon` un `/apple-icon`). Trūkst `192x192` un `purpose: maskable` (Chrome instalācijas un adaptive icon prasības). |
-| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris):** PRO admin ikonu komplekts `public/admin/` (192, 512, maskable), kā IRISS. |
+| **Fails:rinda** | `app/[locale]/layout.tsx:48-86` |
+| **Scenārijs** | iOS standalone publiskajai lapai. |
+| **Risks** | Nav `appleWebApp`. |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris)** ja shortcut vajadzīgs. |
 
-### PWA-005
-
-| Lauks | Vērtība |
-| --- | --- |
-| **Fails:rinda** | `public/admin/manifest.webmanifest:12-22`, `app/icon.tsx`, `app/apple-icon.tsx` |
-| **Scenārijs** | PRO admin PWA ikona sākuma ekrānā. |
-| **Risks** | PRO admin manifest norāda uz publiskajām ģenerētajām `/icon` un `/apple-icon` (balts fons, «PROVIN» teksts), ne atsevišķu PRO admin zīmolu. Var sajaukt ar publisko īsceļu un ar IRISS ikonām. |
-| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris):** atsevišķas PRO admin ikonas, manifest ceļi uz `/admin/...`. |
-
-### PWA-006
+### PWA-004 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `public/admin/manifest.webmanifest:9-10`, `app/admin/layout.tsx:40-43`, `components/admin/useAdminMobileViewport.ts:52-68` |
-| **Scenārijs** | iOS standalone PRO admin tumšajā sistēmas tēmā. |
-| **Risks** | Manifest `theme_color` / `background_color` fiksēti `#F2F2F7`, bet runtime `theme-color` meta tiek mainīts uz `#000000` tumšajā režīmā. Splash / OS chrome var būt gaišs, saturs tumšs. |
-| **Ieteikums** | Manifestā atspoguļot tumšo krāsu vai dokumentēt ierobežojumu; saskaņot ar `adminMobileThemeColor`. |
+| **Fails:rinda** | `public/admin/manifest.webmanifest` |
+| **Scenārijs** | Android Install PRO admin. |
+| **Risks** | Trūkst 192x192 un maskable. |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris):** PRO ikonu komplekts. |
 
-### PWA-007
-
-| Lauks | Vērtība |
-| --- | --- |
-| **Fails:rinda** | `public/admin/iriss/manifest.webmanifest:9-10`, `app/admin/iriss/layout.tsx:38-42` |
-| **Scenārijs** | IRISS PWA instalēta tumšajā režīmā. |
-| **Risks** | Tā pati kā PWA-006: manifest tikai `#E9ECF1`, bet viewport un `irissPwaThemeColor('dark')` dod `#060607`. |
-| **Ieteikums** | Atjaunināt manifest `theme_color` / `background_color` pēc dizaina vai pieņemt light-only splash. |
-
-### PWA-008
+### PWA-005 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `app/admin/layout.tsx:27-37` (nav `icons`), `app/admin/iriss/layout.tsx:29-35` |
-| **Scenārijs** | iOS «Add to Home Screen» no PRO admin lapas bez manifest lasīšanas. |
-| **Risks** | PRO admin metadata nesatur `icons.apple` / `icons.icon`; tikai `manifest` saite. Safari dažkārt izmanto tikai meta, nevis manifest ikonas. |
-| **Ieteikums** | Līdzīgi IRISS layout - explicit `icons` metadata uz tiem pašiem avotiem kā manifest. |
+| **Fails:rinda** | `public/admin/manifest.webmanifest`, `app/icon.tsx` |
+| **Scenārijs** | PRO PWA ikona. |
+| **Risks** | Kopīgās publiskās `/icon`, `/apple-icon`. |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris):** atsevišķas admin ikonas. |
 
-### PWA-009
-
-| Lauks | Vērtība |
-| --- | --- |
-| **Fails:rinda** | `public/admin/manifest.webmanifest:5-6`, `public/admin/iriss/manifest.webmanifest:5-6` |
-| **Scenārijs** | Lietotājs instalē PRO PWA, pēc tam atver `/admin/iriss/pasutijumi` tajā pašā instalētajā lietotnē. |
-| **Risks** | PRO `scope` ir `/admin/`, tas iekļauj visu IRISS koku. Nav automātiskas pārslēgšanās uz IRISS manifestu; iespējama sajūta «PROVIN admin» ar IRISS saturu (atšķirīgs start_url un ikona no IRISS PWA). |
-| **Ieteikums** | UX: PRO scope sašaurināt (piem. `/admin/dashboard`, `/admin/orders`, izņemot `/admin/iriss/`) vai dokumentēt «instalē atsevišķi IRISS no /admin/iriss». |
-
-### PWA-010
+### PWA-006 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `app/[locale]/partneriem/page.tsx:30`, `app/[locale]/partneriem/konts/page.tsx:8-13`, `app/[locale]/partneriem/konts/layout.tsx` (bez metadata) |
-| **Scenārijs** | B2B partneris strādā konta sadaļā telefonā. |
-| **Risks** | Nav `manifest.webmanifest` ar `start_url` uz `/{locale}/partneriem/konts`, `scope` uz partneru ceļiem. `appleWebApp` ir tikai landing/reģistrācijas lapās, ne kontā. A2HS atver publisko ikonu un ne obligāti kontu. |
-| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris):** atsevišķs B2B partneru manifest (`name` **PROVIN**, `short_name` **PROVIN**), `start_url`/`scope` uz `/lv/partneriem/konts` (un citas locales). |
+| **Fails:rinda** | `public/admin/manifest.webmanifest:9-10`, `useAdminMobileViewport.ts` |
+| **Scenārijs** | PRO admin tumšā tēma instalētajā lietotnē. |
+| **Risks** | Manifest krāsas tikai gaišās. |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris)** pēc krāsu saskaņošanas. |
 
-### PWA-011
-
-| Lauks | Vērtība |
-| --- | --- |
-| **Fails:rinda** | `app/[locale]/layout.tsx:79-85`, `app/[locale]/partneriem/konts/layout.tsx:28-38` |
-| **Scenārijs** | B2B konts izmanto publiskās ikonas. |
-| **Risks** | Partneru konts manto **PROVIN.LV** publiskās ikonas (`/icon`, `/apple-icon`), ne B2B/PROVIN partneru vizuālu. Zīmola nošķiršana īsceļā vājāka. |
-| **Ieteikums** | B2B ikonas kopā ar PWA-010 manifest. |
-
-### PWA-012
+### PWA-007 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `app/b2b-demo/layout.tsx:7-17` |
-| **Scenārijs** | Darbinieks atver `demo.provin.lv` telefonā un grib īsceļu. |
-| **Risks** | Nav manifest, nav `appleWebApp`, nav apple-touch metadata. Tikai `themeColor: #F26522`. Instalācija, ja notiek, izmanto noklusējuma pārlūka favicon. |
-| **Ieteikums** | Ja demo ir jālieto kā PWA: manifest ar `start_url` `/b2b-demo/pasutijumi` (vai login), `scope` `/b2b-demo/`. |
+| **Fails:rinda** | `public/admin/iriss/manifest.webmanifest:9-10` |
+| **Scenārijs** | IRISS PWA tumšā tēma. |
+| **Risks** | Manifest krāsas tikai gaišās. |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris)** pēc krāsu saskaņošanas. |
 
-### PWA-013
-
-| Lauks | Vērtība |
-| --- | --- |
-| **Fails:rinda** | `app/b2b-demo/layout.tsx:8`, `app/b2b-demo/layout.tsx:15`, `components/b2b-demo/B2bDemoShell.tsx:9` |
-| **Scenārijs** | B2B demo zīmols uz ierīces sākuma ekrāna. |
-| **Risks** | Metadata title «IRISS B2B demo» un oranžs akcent `#F26522` mijas ar IRISS admin un ar PROVIN B2B partneru portālu. Bez manifest `name`/`short_name` nav skaidras izvēles. |
-| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris):** nosaukt produktu (piem. «PROVIN B2B» vai «IRISS B2B demo») un vienot ikonas/krāsas ar izvēlēto zīmolu. |
-
-### PWA-014
+### PWA-008 | Labots (2. solis)
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `middleware.ts:256-265`, `middleware.ts:360-365` |
-| **Scenārijs** | Neautentificēts pieprasījums uz `/admin/manifest.webmanifest`. |
-| **Risks** | Matcher izlaiž ceļus ar punktu (`.*\..*`), tāpēc manifesti **netiek** redirectoti uz login un **nav** 401. Tas ir pareizi instalācijai; HTML `/admin/*` joprojām aizsargāts. |
-| **Ieteikums** | Nekas kritiska; saglabāt. Pārbaudīt periodiski pēc matcher izmaiņām. |
+| **Fails:rinda** | `app/admin/layout.tsx` (`icons` metadata) |
+| **Labojums** | Tie paši `/icon` un `/apple-icon` URL kā manifestā (Safari meta). |
 
-### PWA-015
+### PWA-009 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `next.config.ts:172-333` (nav `/admin/manifest.webmanifest` utt.), `app/admin/layout.tsx:30`, `app/robots.ts:12-13` |
-| **Scenārijs** | Mekētājs indeksē admin PWA resursus. |
-| **Risks** | Admin HTML ir `robots: noindex` un `robots.txt` disallow `/admin`, bet statiskie `manifest.webmanifest` un `/admin/iriss/icon-*.png` **nav** ar `X-Robots-Tag: noindex` (atšķirībā no `/icon`, `/apple-icon` publiskajiem). JSON var parādīties meklēšanā neatkarīgi no HTML. |
-| **Ieteikums** | `next.config.ts` headers: `/admin/manifest.webmanifest`, `/admin/iriss/manifest.webmanifest`, `/admin/iriss/icon-:path*`. |
+| **Fails:rinda** | `public/admin/manifest.webmanifest` (`scope: /admin/`) |
+| **Scenārijs** | PRO PWA aptver arī `/admin/iriss/`. |
+| **Risks** | Sajaukts PRO/IRISS instalācijas konteksts. |
+| **Ieteikums** | Scope sašaurināšana mainītu navigāciju instalētajā lietotnē - atlikts. Instalēt IRISS atsevišķi no `/admin/iriss`. |
 
-### PWA-016
-
-| Lauks | Vērtība |
-| --- | --- |
-| **Fails:rinda** | `next.config.ts:172-333`, `public/admin/*.webmanifest` |
-| **Scenārijs** | Deploy pēc manifest satura izmaiņām. |
-| **Risks** | Nav explicit `Cache-Control` admin manifestiem (Vercel/static noklusējums - ilgs publiskais kešs). Vecs manifest pēc deploy var palikt CDN/pārlūkā. |
-| **Ieteikums** | Īss `public, max-age=0, must-revalidate` vai versijas `id` laukā manifest. IRISS SW manifest ieliek cache-first - pārliecināties, ka versioning stratēģija ir. |
-
-### PWA-017
+### PWA-010 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `public/admin/manifest.webmanifest:4-5`, `app/admin/layout.tsx:28-29` |
-| **Scenārijs** | Pēc instalācijas atver PRO admin shortcut. |
-| **Risks** | `start_url` ir `/admin/dashboard`, `name` **PROVIN** (bez `.LV`) - atbilst zīmola noteikumam admin kontekstam. Ja operators gaidīja tieši pasūtījumu sarakstu, ir viens klikšķis uz dashboard (apzināts). |
-| **Ieteikums** | Ja mobilais noklusējums ir cits - pārrunāt `start_url` (piem. `/admin/orders` phone). Nav bloķējošs defects. |
+| **Fails:rinda** | `app/[locale]/partneriem/*` |
+| **Scenārijs** | B2B partnera konts telefonā. |
+| **Risks** | Nav partneru manifest. |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris).** |
 
-### PWA-018
+### PWA-011 | Atvērts
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Fails:rinda** | `public/admin/iriss/manifest.webmanifest:4-6`, `lib/iriss-pwa.ts:2-4` |
-| **Scenārijs** | IRISS shortcut atvēršana. |
-| **Risks** | `_` (zems): `start_url` `/admin/iriss/pasutijumi` un `scope` `/admin/iriss/` ir saskaņoti ar kodu. Instalējot no citas IRISS lapas, start_url joprojām ved uz pasūtījumiem (var būt vēlams). |
-| **Ieteikums** | Dokumentēts kā OK; optional `start_url` ar `?source=homescreen` analītikai. |
+| **Fails:rinda** | `app/[locale]/layout.tsx:79-85` |
+| **Scenārijs** | B2B konta ikonas. |
+| **Risks** | Publiskās PROVIN.LV ikonas. |
+| **Ieteikums** | Kopā ar PWA-010 manifest. |
 
-## Positīvi (bez parāda ID)
+### PWA-012 | Atvērts
 
-- **IRISS** (`lib/iriss-pwa.test.ts`, `public/admin/iriss/manifest.webmanifest`): pilns ikonu komplekts, maskable, atsevišķs SW, start_url/scope, `apple-touch-icon`, `viewportFit: cover`, safe-area CSS admin mobilajā.
-- **PRO admin** (`app/admin/layout.tsx`): `appleWebApp`, `viewportFit: cover`, `maximumScale: 1`, dark/light `themeColor` viewport, `robots: noindex`.
-- **demo.provin.lv** (`lib/b2b-demo-host.ts`, `middleware.ts:132-141`): PROVIN publiskais un `/admin` nav sasniedzams demo hostā - manifestu sajaukšana starp hostiem mazāka.
+| Lauks | Vērtība |
+| --- | --- |
+| **Fails:rinda** | `app/b2b-demo/layout.tsx` |
+| **Scenārijs** | B2B demo īsceļš. |
+| **Risks** | Nav manifest. |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris)** ja demo jāinstalē. |
 
-## Nākamais solis (ārpus šī PR)
+### PWA-013 | Atvērts
 
-Implementācijas PR pēc prioritātes: PWA-004-PWA-011 (ikonas un manifesti), PWA-006-PWA-007 (tumšais theme), PWA-015-PWA-016 (SEO un kešs). Katram atradumam atbilst `it.todo` tests `lib/pwa-manifest-audit.test.ts`.
+| Lauks | Vērtība |
+| --- | --- |
+| **Fails:rinda** | `app/b2b-demo/layout.tsx` |
+| **Scenārijs** | Demo zīmols uz sākuma ekrāna. |
+| **Risks** | Nav manifest `name` (title/layout joprojām «IRISS B2B demo», `#F26522`). |
+| **Ieteikums** | **Lēmums Claude/Nils (Dizaineris)** - nosaukums/krāsas nemainītas 2. solī. |
+
+### PWA-014 | Apstiprināts
+
+| Lauks | Vērtība |
+| --- | --- |
+| **Fails:rinda** | `middleware.ts:360-365` |
+| **Secinājums** | Manifesti bez auth (pareizi A2HS). Tests: `lib/pwa-manifest-audit.test.ts`. |
+
+### PWA-015 | Labots (2. solis)
+
+| Lauks | Vērtība |
+| --- | --- |
+| **Fails:rinda** | `lib/pwa-manifest-static.ts`, `next.config.ts` |
+| **Labojums** | `X-Robots-Tag: noindex, nofollow` admin manifestiem un IRISS PWA ikonām. B2B manifestu failu nav. |
+
+### PWA-016 | Labots (2. solis)
+
+| Lauks | Vērtība |
+| --- | --- |
+| **Fails:rinda** | `lib/pwa-manifest-static.ts`, `next.config.ts` |
+| **Labojums** | `Cache-Control: public, max-age=0, must-revalidate` + manifest `id` atjaunināšanai. |
+
+### PWA-017 | Apstiprināts
+
+| Lauks | Vērtība |
+| --- | --- |
+| **Fails:rinda** | `public/admin/manifest.webmanifest` |
+| **Secinājums** | `start_url` paliek `/admin/dashboard` (2. solis nemaina). |
+
+### PWA-018 | Apstiprināts
+
+| Lauks | Vērtība |
+| --- | --- |
+| **Fails:rinda** | `public/admin/iriss/manifest.webmanifest`, `lib/iriss-pwa.ts` |
+| **Secinājums** | `start_url` / `scope` saskaņoti; nav mainīti. |
+
+## Positīvi
+
+- **IRISS** etalons (ikonas, SW, scope).
+- **PRO admin** `appleWebApp`, viewport, safe-area CSS.
+- **demo.provin.lv** izolēts no PROVIN `/admin` (host middleware).
+
+## Nākamais solis
+
+Dizaina PR: PWA-004-PWA-007, PWA-010-PWA-013. Scope PWA-009 tikai ar UX analīzi.
