@@ -45,6 +45,7 @@ import { ORDER_DRAFT_SERVER_UPDATED_EVENT, type OrderDraftServerUpdatedDetail } 
 import { AdminAuditResultColorControl } from "@/components/admin/AdminAuditResultColorControl";
 import { AdminOrderNoteChip, useAdminOrderNote } from "@/components/admin/AdminOrderNote";
 import { AdminReviewAskPanel } from "@/components/admin/AdminReviewAskPanel";
+import { useAdminMobileViewport } from "@/components/admin/useAdminMobileViewport";
 import { AdminCheckThisRegTaskCard } from "@/components/admin/AdminCheckThisRegTask";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
@@ -829,22 +830,75 @@ export function AdminOrderDetailView({
     </div>
   );
 
+  const isMobileViewport = useAdminMobileViewport();
+  /** 03.12: atsauksmes rinda - datorā OrderDetailWorkspace joslas 3. rinda, telefonā lapas beigās. */
+  const reviewPanel =
+    !isPartnerVin && !order.isDemo ? (
+      <AdminReviewAskPanel
+        sessionId={order.id}
+        vin={order.vin}
+        phone={mergedCustomerPhone}
+        className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-apple-text)] max-md:mb-2"
+      />
+    ) : null;
+
   return (
     <div
       className={`admin-order-page provin-pro min-h-screen bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 lg:pr-[3.75rem] ${adminDark ? "dark" : ""}`}
     >
       <AdminVinHandoffBinder vin={mergedVin} />
       <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5 max-md:flex max-md:flex-col max-md:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
-      {/* Telefonā atpakaļ ir mobilajā galvenē ("‹"), tāpēc šī rinda tikai datorā. */}
-      <div className="mb-2 flex flex-wrap items-center gap-2 max-md:hidden">
+      {/* 03.12 (Nila makets A «trīs rindas»): datorā 1. rinda - Atpakaļ, Pasūtījums, Rezultāts, Piezīme, cena, 24 h josla pa labi;
+          2. rinda (rīkjosla + Rādīt kartītes/laukus) un 3. rinda (Atsauksme) ir OrderDetailWorkspace joslā.
+          Telefonā atpakaļ ir mobilajā galvenē ("‹"), virsraksts - pasūtījuma galvenē, tāpēc šī rinda tikai datorā. */}
+      <div
+        className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-md:hidden"
+        data-order-topbar
+      >
         <AdminCollapsedMenuButton />
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Link
-            href="/admin/dashboard"
-            className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-provin-accent)] shadow-sm transition hover:border-[var(--color-provin-accent)]/30 hover:bg-[var(--color-provin-accent-soft)]/50"
-          >
-            <span aria-hidden>←</span> Atpakaļ
-          </Link>
+        <Link
+          href="/admin/dashboard"
+          className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-provin-accent)] shadow-sm transition hover:border-[var(--color-provin-accent)]/30 hover:bg-[var(--color-provin-accent-soft)]/50"
+        >
+          <span aria-hidden>←</span> Atpakaļ
+        </Link>
+        <h1 className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold tracking-tight text-[var(--color-apple-text)]">
+          <span>Pasūtījums</span>
+          <AdminAuditResultColorControl sessionId={order.id} initialColor={auditResultColor} />
+          <AdminOrderNoteChip note={adminNote} onChange={setAdminNote} status={adminNoteStatus} />
+        </h1>
+        <p
+          className="inline-flex items-center gap-1.5 border-l border-[var(--admin-border-subtle)] pl-2.5 text-[11px] font-semibold text-[var(--color-provin-muted)]"
+          title="Pasūtītais produkts"
+          data-order-product
+        >
+          <span className="uppercase tracking-wide text-[var(--color-apple-text)]">
+            {partnerPaidLabel ??
+              paidProductLabel({
+                checkoutLine: order.checkoutLine,
+                amountTotalCents: order.amountTotal,
+              })}
+          </span>
+          {partnerReportLangLabel ? (
+            <span className="inline-flex items-center rounded-[5px] border border-[#e5e5ea] px-1.5 py-px text-[11px] font-medium normal-case tracking-normal text-[#8e8e93]">
+              {partnerReportLangLabel}
+            </span>
+          ) : null}
+          {isPartnerVin ? (
+            <span className="text-[13px] font-bold text-violet-900">{PARTNER_VIN_AMOUNT_LABEL_LV}</span>
+          ) : order.amountTotal != null && order.amountTotal > 0 ? (
+            <span className="text-[13px] font-bold tabular-nums text-[var(--color-apple-text)]">
+              {formatMoneyEur(order.amountTotal, order.currency)}
+            </span>
+          ) : null}
+        </p>
+        <div className="ml-auto min-w-0">
+          <AdminAuditSlaOrderBanner
+            variant="pill"
+            createdUnixSec={order.created}
+            windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
+            inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
+          />
         </div>
       </div>
 
@@ -884,46 +938,11 @@ export function AdminOrderDetailView({
         </div>
       ) : null}
 
-      {/* 02.12 (3): datorā viena rinda - Pasūtījums · Rezultāts · + Piezīme, atsauksme, «Rādīt kartītes», produkts.
-          Telefonā virsraksts ir pasūtījuma galvenē (mobileHeaderExtra), šeit paliek tikai atsauksmes rinda. */}
-      {/* QA 03.12: telefonā šajā galvenē paliek tikai atsauksmes rinda - tā iet lapas beigās, nevis virs pasūtījuma galvenes ar «‹». */}
-      <header className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:order-last max-md:mb-0 max-md:mt-2 md:border-b md:border-[var(--admin-border-subtle)] md:pb-2">
-        <h1 className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold tracking-tight text-[var(--color-apple-text)] max-md:hidden">
-          <span className="max-md:sr-only">Pasūtījums</span>
-          <AdminAuditResultColorControl sessionId={order.id} initialColor={auditResultColor} />
-          <AdminOrderNoteChip note={adminNote} onChange={setAdminNote} status={adminNoteStatus} />
-        </h1>
-        {!isPartnerVin && !order.isDemo ? (
-          <AdminReviewAskPanel
-            sessionId={order.id}
-            vin={order.vin}
-            phone={mergedCustomerPhone}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-apple-text)] max-md:mb-2"
-          />
-        ) : null}
-        <span id={`admin-order-alerts-slot-${order.id}-tools`} className="inline-flex items-center gap-2 empty:hidden max-md:hidden" />
-        <p className="ml-auto text-[11px] font-semibold text-[var(--color-provin-muted)] max-md:hidden" title="Pasūtītais produkts">
-          <span className="uppercase tracking-wide text-[var(--color-apple-text)]">
-            {partnerPaidLabel ??
-              paidProductLabel({
-                checkoutLine: order.checkoutLine,
-                amountTotalCents: order.amountTotal,
-              })}
-          </span>
-          {partnerReportLangLabel ? (
-            <span className="ml-1.5 inline-flex items-center rounded-[5px] border border-[#e5e5ea] px-1.5 py-px text-[11px] font-medium normal-case tracking-normal text-[#8e8e93]">
-              {partnerReportLangLabel}
-            </span>
-          ) : null}
-          {isPartnerVin ? (
-            <span className="ml-1.5 font-bold text-violet-900">{PARTNER_VIN_AMOUNT_LABEL_LV}</span>
-          ) : order.amountTotal != null && order.amountTotal > 0 ? (
-            <span className="ml-1.5 tabular-nums font-bold text-[var(--color-apple-text)]">
-              {formatMoneyEur(order.amountTotal, order.currency)}
-            </span>
-          ) : null}
-        </p>
-      </header>
+      {/* Telefonā šeit paliek tikai atsauksmes rinda - tā iet lapas beigās, nevis virs pasūtījuma galvenes ar «‹»
+          (QA 03.12). Datorā tā ir joslā zem rīkjoslas (reviewRow). */}
+      {reviewPanel && isMobileViewport ? (
+        <header className="mb-0 mt-2 max-md:order-last">{reviewPanel}</header>
+      ) : null}
 
       {/* CheckThisReg uzdevums (28.11 makets C): sistēma pati izlemj, kad rādīt. */}
       {!order.isDemo ? <AdminCheckThisRegTaskCard sessionId={order.id} vin={mergedVin} /> : null}
@@ -941,11 +960,13 @@ export function AdminOrderDetailView({
         <AdminOrderUpsellPanel sessionId={order.id} placement="mini" />
       ) : null}
 
-      <AdminAuditSlaOrderBanner
-        createdUnixSec={order.created}
-        windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
-        inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
-      />
+      <div className="md:hidden">
+        <AdminAuditSlaOrderBanner
+          createdUnixSec={order.created}
+          windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
+          inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
+        />
+      </div>
       <div id={`admin-order-alerts-slot-${order.id}`} className="min-w-0" />
 
       <OrderDetailWorkspace
@@ -987,6 +1008,7 @@ export function AdminOrderDetailView({
         pdfVisibility={pdfVisibility}
         onPdfVisibilityChange={patchPdfVisibility}
         alertsPortalDomId={`admin-order-alerts-slot-${order.id}`}
+        reviewRow={isMobileViewport ? undefined : reviewPanel}
         payload={{
           sessionId: order.id,
           isDemo: Boolean(order.isDemo),

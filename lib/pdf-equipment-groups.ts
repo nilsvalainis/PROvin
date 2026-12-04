@@ -18,11 +18,15 @@
  *    piederumi («Gearshift knob», «Steering wheel leather», «Navigation preparation») nav opcija;
  * 5) admina manuālā izvēle (zvaigzne «Komplektācija» tabulā) pārraksta automātisko: «on» - vienmēr augšā
  *    (pirmās, līdz `EQUIPMENT_HIGHLIGHTS_MANUAL_MAX`), «off» - nekad; atlikušās vietas līdz 6 aizpilda automātiski.
+ *
+ * OEM build sheet «Kategorija. Vērtība» (Toyota / Lexus, 03.12): `lib/oem-build-sheet-equipment.ts` dod tīru
+ * nosaukumu (`label`, tikai PDF), negatīvos «X. Without / W/o / None» un tehniskās rindas. Adminā - oriģināls.
  */
 
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { splitEquipmentText } from "@/lib/report-language-fixes";
 import { textIndicatesSunroof } from "@/lib/sunroof-equipment";
+import { cleanBuildSheetEquipment } from "@/lib/oem-build-sheet-equipment";
 
 export type EquipmentGroupId = "safety" | "comfort" | "media" | "drive" | "other";
 
@@ -39,6 +43,7 @@ export type EquipmentFeatureId =
   | "awd"
   | "tow"
   | "seatsPremium"
+  | "powerDoors"
   | "navigation"
   | "leather"
   | "climate"
@@ -57,6 +62,8 @@ export type EquipmentItem = { code: string; description: string; highlight?: Equ
 
 export type ClassifiedEquipment = EquipmentItem & {
   group: EquipmentGroupId;
+  /** Tīrs nosaukums klientam (OEM build sheet); nav - rāda `description`. */
+  label?: string;
   /** Svarīgākā opcija (augšējās joslas), ja ir. */
   feature: EquipmentFeatureId | null;
   /** «Without… / Bez… / Nav…» - nav aprīkojums (03.12: nekad svarīgajā, nekad grupās). */
@@ -82,7 +89,7 @@ export type EquipmentLayout = {
   negativeCount: number;
 };
 
-export type EquipmentBrand = "bmw" | "mercedes" | "vw" | "other";
+export type EquipmentBrand = "bmw" | "mercedes" | "vw" | "toyota" | "other";
 
 type Tx = Record<ClientReportLang, string>;
 
@@ -134,6 +141,7 @@ export function equipmentBrandOf(makeModel: string): EquipmentBrand {
   if (/\b(BMW|MINI)\b/.test(t)) return "bmw";
   if (/MERCEDES|\bBENZ\b|\bMB\b|SMART/.test(t)) return "mercedes";
   if (/\b(VW|VOLKSWAGEN|AUDI|SKODA|ŠKODA|SEAT|CUPRA|PORSCHE)\b/.test(t)) return "vw";
+  if (/\b(TOYOTA|LEXUS)\b/.test(t)) return "toyota";
   return "other";
 }
 
@@ -240,6 +248,8 @@ const CODE_TABLE: Record<Exclude<EquipmentBrand, "other">, Record<string, CodeIn
     "1M6": { g: "drive", f: "tow" },
     "1D2": { g: "drive", f: "tow" },
   },
+  // Toyota / Lexus - OE build sheet kodi (7 cipari) nav zīmola nozīmes; klasificē pēc kategorijas (oem-build-sheet-equipment).
+  toyota: {},
 };
 
 /**
@@ -252,20 +262,24 @@ const NEGATIVE_START_RE =
 const NEGATIVE_ANY_RE =
   /\b(?:not (?:included|installed|fitted|available|supplied|provided|possible))\b|(?:^|\s)(?:nav|netiek)\s+(?:iekļaut|uzstādīt|uzklāt|piemērot|konfigurēt|nodrošināt|pieejam|iespējam|paredzēt|papildu)|[,-]\s*(?:deletion|elimination|entfall)\s*$|(?:^|\s)(?:nav|netiek|neietver)(?=\s|$)/iu;
 
+/** OEM build sheet «Kategorija. Without / W/o / None / Not equipped / Without (…)» (Toyota / Lexus u.c.). */
+const NEGATIVE_AFTER_DOT_RE =
+  /^[\p{L}][^.]{1,60}\.\s+(?:without|w\/o|w\/out|none|nil|no|not (?:equipped|fitted|installed|available|applicable))(?=$|[\s(),;.:])/iu;
+
 export function isNegativeEquipmentText(desc: string): boolean {
   const d = (desc ?? "").trim();
   if (!d) return false;
-  return NEGATIVE_START_RE.test(d) || NEGATIVE_ANY_RE.test(d);
+  return NEGATIVE_START_RE.test(d) || NEGATIVE_ANY_RE.test(d) || NEGATIVE_AFTER_DOT_RE.test(d);
 }
 
 /** Svarīgie negatīvie - «Nav aprīkots ar: …». Pārējos negatīvos klientam nerāda. */
 const MISSING_RES: [MissingEquipmentId, RegExp][] = [
   ["tow", /trailer|tow|hitch|anhänge|piekab|sakab|фаркоп|прицеп/iu],
   ["navigation", /^(?!.*(?:cd|dvd|map|karte|kart|sd)).*(?:navi|навигац)/iu],
-  ["parking", /park(?:ing)? (?:distance|aid|sensor|assist|pilot)|\bpdc\b|parktronic|einparkhilfe|parkošanās|парктроник|парков/iu],
+  ["parking", /park(?:ing)? (?:distance|aid|sensor|assist|pilot)|\bpdc\b|parktronic|einparkhilfe|parkošanās|sonar|парктроник|парков/iu],
   ["aircon", /air[- ]?con|climat(?:ronic|e control)|klimaanlage|klimaautomatik|kondicion|кондиционер|климат-контрол/iu],
   ["cruise", /cruise|tempomat|geschwindigkeitsregel|kruīz|круиз/iu],
-  ["camera", /rear ?view camera|revers\w* camera|camera system|rückfahrkamera|kameru sistēm|atpakaļ\S* kamer|камер\S* задн/iu],
+  ["camera", /rear ?view camera|revers\w* camera|camera system|back monitor|rückfahrkamera|kameru sistēm|atpakaļ\S* kamer|камер\S* задн/iu],
   ["seatHeat", /seat heat|heated seat|sitzheiz|sēdekļu (?:sildī|apsild)|apsildām\S* sēdek|подогрев\S* сиден/iu],
 ];
 
@@ -304,6 +318,7 @@ const FEATURE_RES: [EquipmentFeatureId, RegExp][] = ([
   ["awd", /xdrive|4matic|4-matic|quattro|4motion|all[- ]?wheel|four[- ]?wheel|allrad|pilnpiedz|četru riteņu piedziņ|\b4x4\b|\bAWD\b/i],
   ["tow", /\btow(?:bar| hitch|ing)|trailer (hitch|coupling)|anhängevorr|anhängerkupp|piekabes sakab|sakabes āķ|vilkšanas āķ/i],
   ["seatsPremium", /massage|masāž|ventilat\S* seat|seat ventil|sitzbelüft|sēdekļu ventil|active seat|multicontour|komfortsitz|comfort seats/i],
+  ["powerDoors", /power sliding door|electric sliding door|elektrisch\S* schiebet[üu]r|elektrisk\S* bīdām\S* durv/i],
   ["navigation", /navigation (system|device)|navi(gation)? professional|navigationssystem|radio[- ]?navigation|\bcomand\b|\bRNS[ -]?\d|discover (pro|media|navigation)|navigācijas sistēm|навигацион/i],
   ["leather", /(leather|leder|nappa|napa|alcantara|vienna|dakota|merino|ādas|ādu|кож)\S*[^,;]*?(seat|upholster|polster|sitz|sēdek|interior|salon|cover|pārvalk|combination|kombination|сиден)|(seat|upholster|polster|sitz|sēdek|pārvalk|сиден)\S*[^,;]*?(leather|leder|nappa|napa|alcantara|ādas|кож)|^\W*(full |vollleder|leather|leder|ādas salons)/i],
   ["climate", /climatronic|thermotronic|automatic (climate|air[- ]?con|a\/?c)|climate control|klimaautomatik|automatische klimatisierung|\b[234][- ]?zone|klimata kontrol|automātisk\S* klimat|климат-контрол/i],
@@ -361,15 +376,48 @@ function featureOf(desc: string): EquipmentFeatureId | null {
 }
 
 function groupOfFeature(f: EquipmentFeatureId): Exclude<EquipmentGroupId, "other"> {
-  if (f === "roof" || f === "seatsPremium" || f === "leather" || f === "climate" || f === "keyless" || f === "seatHeat") return "comfort";
+  if (f === "roof" || f === "seatsPremium" || f === "powerDoors" || f === "leather" || f === "climate" || f === "keyless" || f === "seatHeat") return "comfort";
   if (f === "audio" || f === "hud" || f === "navigation") return "media";
   if (f === "lights" || f === "cruise" || f === "cruiseBasic" || f === "camera360" || f === "assist" || f === "camera" || f === "parking") return "safety";
   return "drive";
 }
 
+/** Grupa pēc teksta atslēgvārdiem (bez opcijas). */
+function groupOfText(desc: string): EquipmentGroupId {
+  return (
+    GROUP_PRE.find(([, re]) => re.test(desc))?.[0] ??
+    GROUP_RES.find(([, re]) => re.test(desc))?.[0] ??
+    GROUP_POST.find(([, re]) => re.test(desc))?.[0] ??
+    "other"
+  );
+}
+
+/** Toyota / Lexus OE build sheet kods - 7 cipari («0069024»). */
+const OE_BUILD_SHEET_CODE_RE = /^\d{7}$/;
+
 export function classifyEquipmentItem(item: EquipmentItem, brand: EquipmentBrand): ClassifiedEquipment {
   const code = normalizeEquipmentCode(item.code, brand);
   const desc = (item.description ?? "").trim();
+  // OEM build sheet «Kategorija. Vērtība» - tīrs nosaukums, negatīvie, tehniskie (03.12, Lexus LM).
+  const bs = desc
+    ? cleanBuildSheetEquipment(desc, { toyota: brand === "toyota" || OE_BUILD_SHEET_CODE_RE.test(code), hasCode: !!code })
+    : null;
+  if (bs) {
+    const label = bs.label && bs.label !== desc ? bs.label : undefined;
+    const base = { ...item, ...(label ? { label } : {}) };
+    if (bs.negative) return { ...base, group: "other", feature: null, negative: true };
+    if (bs.tech) return { ...base, group: "other", feature: null, tech: true };
+    const text = bs.label || desc;
+    const strongTech = !bs.known && STRONG_TECH_RE.test(text);
+    if (strongTech) return { ...base, group: "other", feature: null, tech: true };
+    // Vārdnīcā zināmām kategorijām opcija tikai skaidri norādīta (LED lukturi / joslu asistents Toyota ir bāzes aprīkojums).
+    const feature = bs.feature !== undefined ? bs.feature : bs.known ? null : featureOf(text);
+    if (!bs.known && !feature && TECH_RE.test(text) && !REAL_EQUIPMENT_RE.test(text)) {
+      return { ...base, group: "other", feature: null, tech: true };
+    }
+    const group: EquipmentGroupId = bs.group ?? (feature ? groupOfFeature(feature) : groupOfText(text));
+    return { ...base, group, feature };
+  }
   if (isNegativeEquipmentText(desc)) return { ...item, group: "other", feature: null, negative: true };
   const known = brand !== "other" && code ? CODE_TABLE[brand][code] : undefined;
   if (known) {
@@ -381,12 +429,7 @@ export function classifyEquipmentItem(item: EquipmentItem, brand: EquipmentBrand
   const feature = featureOf(desc);
   if (feature) return { ...item, group: groupOfFeature(feature), feature };
   if (TECH_RE.test(desc) && !REAL_EQUIPMENT_RE.test(desc)) return { ...item, group: "other", feature: null, tech: true };
-  const group: EquipmentGroupId =
-    GROUP_PRE.find(([, re]) => re.test(desc))?.[0] ??
-    GROUP_RES.find(([, re]) => re.test(desc))?.[0] ??
-    GROUP_POST.find(([, re]) => re.test(desc))?.[0] ??
-    "other";
-  return { ...item, group, feature: null };
+  return { ...item, group: groupOfText(desc), feature: null };
 }
 
 export type EquipmentFeatureCategory = "package" | "safety" | "comfort" | "media" | "technical";
@@ -407,6 +450,7 @@ export const EQUIPMENT_FEATURE_PRIORITY: readonly { feature: EquipmentFeatureId;
   { feature: "suspension", category: "technical", weight: 76 }, // pneimopiekare, adaptīvā šasija
   { feature: "awd", category: "technical", weight: 74 }, // xDrive, 4MATIC, quattro, 4Motion
   { feature: "navigation", category: "media", weight: 72 }, // navigācijas sistēma
+  { feature: "powerDoors", category: "comfort", weight: 71 }, // elektriskas bīdāmās durvis (Lexus LM, minivens)
   { feature: "seatsPremium", category: "comfort", weight: 70 }, // ventilācija, masāža, komforta sēdekļi
   { feature: "leather", category: "comfort", weight: 68 }, // ādas salons
   { feature: "climate", category: "comfort", weight: 66 }, // Climatronic, 2-4 zonu klimata kontrole
@@ -473,8 +517,13 @@ export const EQUIPMENT_GROUPING_MIN = 8;
 /** «Citi kodi» klientam - ne vairāk (pārējie «+N citi kodi»; visi kodi paliek adminā). */
 export const EQUIPMENT_OTHER_MAX = 8;
 
-function descKey(i: EquipmentItem): string {
-  return i.description.trim().toLowerCase().replace(/^[a-z]{2,4}\.\s+/, "").replace(/\s+/g, " ");
+function descKey(i: EquipmentItem & { label?: string }): string {
+  return (i.label ?? i.description).trim().toLowerCase().replace(/^[a-z]{2,4}\.\s+/, "").replace(/\s+/g, " ");
+}
+
+/** Klientam rādāmais nosaukums: tīrais (build sheet) vai oriģinālais apraksts. */
+export function equipmentDisplayName(i: EquipmentItem & { label?: string }): string {
+  return (i.label ?? "").trim() || i.description.trim();
 }
 
 export function buildEquipmentLayout(items: readonly EquipmentItem[], makeModel: string): EquipmentLayout {
@@ -520,10 +569,10 @@ export function buildEquipmentLayout(items: readonly EquipmentItem[], makeModel:
     .filter((g) => g.items.length > 0);
   const otherAll = rest.filter((i) => i.group === "other");
   const other = [...otherAll.filter((i) => !i.tech), ...otherAll.filter((i) => i.tech)];
-  const positiveText = positives.map((i) => i.description).join("\n");
+  const positiveText = positives.map((i) => `${i.description} ${i.label ?? ""}`).join("\n");
   const missing: MissingEquipmentId[] = [];
   for (const [id, re] of MISSING_RES) {
-    if (!negatives.some((n) => re.test(n.description))) continue;
+    if (!negatives.some((n) => re.test(n.description) || (n.label ? re.test(n.label) : false))) continue;
     // Ja ir pozitīva tā pati opcija (piem. «Without CD/DVD for navigation», bet ir navigācija) - nerāda.
     const posFeature: EquipmentFeatureId[] =
       id === "aircon" ? ["climate"] : id === "cruise" ? ["cruise", "cruiseBasic"] : id === "camera" ? ["camera", "camera360"] : [id as EquipmentFeatureId];
@@ -590,6 +639,7 @@ const ICON_PATHS: Record<EquipmentFeatureId, string> = {
   suspension: '<path d="M12 3v3M12 18v3"/><path d="M8 7l8 2-8 2 8 2-8 2 8 2"/>',
   awd: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6h7M8.5 18h7M12 6v12"/>',
   tow: '<path d="M4 8h9v6"/><circle cx="16" cy="16" r="3"/><path d="M13 14l1 1"/>',
+  powerDoors: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><path d="M15 12h4M17 10l2 2-2 2"/>',
   seatsPremium: '<path d="M7 4h5a2 2 0 0 1 2 2v7H9a2 2 0 0 1-2-2z"/><path d="M5 13h12a2 2 0 0 1 2 2v1H7a2 2 0 0 1-2-2z"/><path d="M8 16v4M16 16v4"/>',
   navigation: '<path d="M12 2l7 19-7-4-7 4z"/>',
   leather: '<path d="M7 4h5a2 2 0 0 1 2 2v7H9a2 2 0 0 1-2-2z"/><path d="M5 13h12a2 2 0 0 1 2 2v1H7a2 2 0 0 1-2-2z"/><path d="M8 16v4M16 16v4"/><path d="M9.5 7.5h2M9.5 10h2"/>',
@@ -623,8 +673,8 @@ function codeHtml(code: string): string {
   return c ? `<span class="pdf-eqx-code">${esc(c)}</span>` : "";
 }
 
-function rowHtml(i: EquipmentItem): string {
-  const d = i.description.trim() || i.code.trim();
+function rowHtml(i: EquipmentItem & { label?: string }): string {
+  const d = equipmentDisplayName(i) || i.code.trim();
   return `<li class="pdf-eqx-li"><span class="pdf-eqx-nm">${esc(d)}</span>${i.description.trim() ? codeHtml(i.code) : ""}</li>`;
 }
 
@@ -651,7 +701,11 @@ export function buildGroupedEquipmentPdfHtml(
     : "";
   if (layout.total < EQUIPMENT_GROUPING_MIN) {
     // Maz rindu - viens saraksts, bet negatīvos nerāda kā aprīkojumu.
-    const flat = items.filter((i) => (i.code.trim() || i.description.trim()) && !isNegativeEquipmentText(i.description));
+    const brand = equipmentBrandOf(opts.makeModel ?? "");
+    const flat = items
+      .filter((i) => i.code.trim() || i.description.trim())
+      .map((i) => classifyEquipmentItem(i, brand))
+      .filter((i) => !i.negative);
     if (flat.length === 0 && !missing) return "";
     return `<div class="pdf-eqx" data-eq-layout="flat">${head}${flat.length ? `<ul class="pdf-eqx-ul">${flat.map(rowHtml).join("")}</ul>` : ""}${missing}</div>`;
   }
@@ -659,7 +713,7 @@ export function buildGroupedEquipmentPdfHtml(
     ? `<div class="pdf-eqx-hl"><p class="pdf-eqx-lab">${esc(equipmentT("highlights", lang))}</p><div class="pdf-eqx-sig">${layout.highlights
         .map(
           (i) =>
-            `<div class="pdf-eqx-sr"><span class="pdf-eqx-ico">${equipmentFeatureIconSvg(i.feature)}</span><b>${esc(i.description.trim() || i.code.trim())}</b>${i.description.trim() ? codeHtml(i.code) : ""}</div>`,
+            `<div class="pdf-eqx-sr"><span class="pdf-eqx-ico">${equipmentFeatureIconSvg(i.feature)}</span><b>${esc(equipmentDisplayName(i) || i.code.trim())}</b>${i.description.trim() ? codeHtml(i.code) : ""}</div>`,
         )
         .join("")}</div></div>`
     : "";
@@ -678,7 +732,7 @@ export function buildGroupedEquipmentPdfHtml(
   const otherMore = otherPlain.length - otherShown.length;
   const techCount = layout.other.length - otherPlain.length;
   const otherParts = otherShown.map(
-    (i) => `<span class="pdf-eqx-oi">${esc(i.description.trim() || i.code.trim())}${i.description.trim() ? codeHtml(i.code) : ""}</span>`,
+    (i) => `<span class="pdf-eqx-oi">${esc(equipmentDisplayName(i) || i.code.trim())}${i.description.trim() ? codeHtml(i.code) : ""}</span>`,
   );
   const plus = otherShown.length ? "+" : "";
   if (otherMore > 0) otherParts.push(`<span class="pdf-eqx-more">+${otherMore} ${esc(equipmentT("moreCodes", lang))}</span>`);

@@ -67,7 +67,12 @@ export type DealerKbObservation = {
   first: number | null;
   types: DealerKbType[];
   d: string;
+  /** true - bija TIEŠI apkopes ieraksts (ne PDI/informatīvs/tikai nobraukums). Vecajos novērojumos nav - tad types ∋ maintenance. */
+  svc?: boolean;
 };
+
+/** Vai novērojumā ir tiešs apkopes ieraksts. */
+export const dealerKbHasService = (o: DealerKbObservation): boolean => o.svc ?? (o.res !== "none" && o.types.includes("maintenance"));
 
 /** Kopas statistika (marka vai marka × gadi). */
 export type DealerKbCell = {
@@ -77,6 +82,8 @@ export type DealerKbCell = {
   data: number;
   /** tikai garantija/kampaņas */
   workshop: number;
+  /** ar TIEŠIEM apkopju ierakstiem (ne PDI, ne tikai nobraukums) - Nila 03.12 */
+  svc: number;
   /** ierakstu skaita mediāna VIN ar datiem */
   medRecords: number | null;
   /** tipu daļa (0..1) starp VIN ar jebkādiem ierakstiem (data + workshop) */
@@ -98,6 +105,15 @@ export type DealerKbMake = DealerKbCell & {
   oldestRecordYear: number | null;
   /** Vecākais modeļa gads, kuram bija dati (otrais vecākais, ≥2 VIN). */
   oldestModelYearWithData: number | null;
+  /**
+   * Vecākais modeļa gads, no kura APKOPJU ieraksti ir parasti (Nila 03.12): VIN ar gadu ≥ Y apkopes ≥ 60% (≥3 VIN)
+   * UN pirmie 3 gadi [Y, Y+2] ≥ 50% (≥3 VIN). null - tāda gada nav. undefined - vecā bāze bez apkopju datiem.
+   */
+  svcFromYear?: number | null;
+  /** true - Y ir vismaz 12 gadus vecs un 10+ g. veciem auto (no Y) apkopes arī ≥ 60% (≥3 VIN). */
+  svcAllYears?: boolean;
+  /** VIN ar modeļa gadu < svcFromYear (vecākie auto: cik ar apkopēm / tikai nobraukums / nekā). */
+  svcOlderSet?: DealerKbCell | null;
   /** [ieraksti sākas jauna auto vecumā (≤1 g.), VIN ar zināmu vecumu] */
   fromNew: [number, number];
   /** Pēdējo 90 dienu novērojumi: [ar datiem, kopā] - avota krituma pazīme (Volvo 10.2026). */
@@ -177,6 +193,7 @@ export function dealerKbYearGroup(year: number | null | undefined): DealerKbYear
 }
 
 const hasData = (o: DealerKbObservation) => o.res === "full" || o.res === "partial";
+const hasSvc = (o: DealerKbObservation) => dealerKbHasService(o);
 
 function median(xs: number[]): number | null {
   if (!xs.length) return null;
@@ -196,6 +213,7 @@ export function dealerKbCell(obs: readonly DealerKbObservation[]): DealerKbCell 
     n: obs.length,
     data: obs.filter(hasData).length,
     workshop: obs.filter((o) => o.res === "workshop").length,
+    svc: obs.filter(hasSvc).length,
     medRecords: median(obs.filter(hasData).map((o) => o.n).filter((n) => n > 0)),
     types,
   };
@@ -226,6 +244,27 @@ function bestFromRaw(dated: readonly DealerKbObservation[]): number | null {
   return null;
 }
 
+/** Apkopju slieksnis (Nils 03.12): «parasti» = vismaz 60% VIN ar tiešu apkopes ierakstu; sākuma logā ≥ 50%. */
+export const DEALER_KB_SVC_MIN = 0.6;
+export const DEALER_KB_SVC_WINDOW_MIN = 0.5;
+/** Konkrēts «no X. gada» tikai markai ar ≥15 VIN ar zināmu gadu; klientam konkrēts teikums tikai ≥8 VIN. */
+export const DEALER_KB_SVC_MIN_DATED = 15;
+export const DEALER_KB_SVC_MIN_CLAIM = 8;
+
+/** Vecākais gads Y: ≥Y apkopes ≥60% (≥3 VIN) un [Y, Y+2] ≥50% (≥3 VIN; mazs logs neskaitās - viens vecs izņēmums negroza). */
+function svcFromRaw(dated: readonly DealerKbObservation[]): number | null {
+  const years = [...new Set(dated.map((o) => o.year as number))].sort((a, b) => a - b);
+  const rate = (x: readonly DealerKbObservation[]) => x.filter(hasSvc).length / x.length;
+  for (const y of years) {
+    const rest = dated.filter((o) => (o.year as number) >= y);
+    if (rest.length < DEALER_KB_MIN_N) return null;
+    const w = dated.filter((o) => (o.year as number) >= y && (o.year as number) <= y + 2);
+    if (w.length < DEALER_KB_MIN_N) continue;
+    if (rate(rest) >= DEALER_KB_SVC_MIN && rate(w) >= DEALER_KB_SVC_WINDOW_MIN) return y;
+  }
+  return null;
+}
+
 /** «Vecs auto» - 10+ gadus vecs: šādiem VIN jābūt ≥3 ar ≥75% datiem, lai teiktu «arī vecākiem auto». */
 const OLD_CAR_AGE = 10;
 
@@ -247,6 +286,9 @@ export function buildDealerKbMake(obs: readonly DealerKbObservation[], now = new
   const oldCut = now.getUTCFullYear() - OLD_CAR_AGE;
   const old = dated.filter((o) => (o.year as number) <= oldCut && (raw === minYear || (y != null && (o.year as number) >= y)));
   const allYears = y != null && y <= oldCut && old.length >= DEALER_KB_MIN_N && old.filter(hasData).length / old.length >= DEALER_KB_HIGH;
+  const svcY = dated.length >= DEALER_KB_SVC_MIN_DATED ? svcFromRaw(dated) : null;
+  const svcOld = dated.filter((o) => (o.year as number) <= oldCut && svcY != null && (o.year as number) >= svcY);
+  const svcAllYears = svcY != null && svcY <= oldCut - 2 && svcOld.length >= DEALER_KB_MIN_N && svcOld.filter(hasSvc).length / svcOld.length >= DEALER_KB_SVC_MIN;
   const fromSet = y != null ? dealerKbCell(dated.filter((o) => (o.year as number) >= y)) : null;
   const olderObs = y != null ? dated.filter((o) => (o.year as number) < y) : [];
   const firsts = obs.filter((o) => o.res !== "none" && o.first != null).map((o) => o.first as number).sort((a, b) => a - b);
@@ -267,6 +309,9 @@ export function buildDealerKbMake(obs: readonly DealerKbObservation[], now = new
     oldestRecordYear: firsts.length >= 2 ? firsts[1] : null,
     // otrais vecākais (viens izņēmums neizkropļo)
     oldestModelYearWithData: dataYears.length >= 2 ? dataYears[1] : null,
+    svcFromYear: svcY,
+    svcAllYears,
+    svcOlderSet: svcY != null ? (dated.some((o) => (o.year as number) < svcY) ? dealerKbCell(dated.filter((o) => (o.year as number) < svcY)) : null) : null,
     fromNew: [ages.filter((a) => a <= 1).length, ages.length],
     recent: [recent.filter(hasData).length, recent.length],
     years,
@@ -312,6 +357,7 @@ export function mergeDealerKbObservations(a: DealerKbObservation, b: DealerKbObs
     first: firsts.length ? Math.min(...firsts) : null,
     types: better.res === "none" ? [] : [...new Set([...a.types, ...b.types])].sort(),
     d: a.d > b.d ? a.d : b.d,
+    ...(a.svc !== undefined || b.svc !== undefined ? { svc: dealerKbHasService(a) || dealerKbHasService(b) } : {}),
   };
 }
 
@@ -347,7 +393,7 @@ export function dealerKbTypesOfText(text: string | null | undefined): DealerKbTy
   return TYPE_RX.filter(([, rx]) => rx.test(t)).map(([k]) => k);
 }
 
-export type DealerKbRecord = { date: string; types: DealerKbType[]; hasActions: boolean };
+export type DealerKbRecord = { date: string; types: DealerKbType[]; hasActions: boolean; service?: boolean };
 
 /** Iznākums pēc ierakstiem (tie paši likumi kā izpētē 02.12/03.12). */
 export function dealerKbResultOf(recs: readonly DealerKbRecord[]): DealerKbResult {
@@ -371,7 +417,16 @@ function langOf(locale: string | null | undefined): DealerKbLang {
   return locale === "en" || locale === "de" || locale === "ru" ? locale : "lv";
 }
 
+/** Vecāko auto situācija: mil - bieži tikai nobraukums; rare - apkopes retāk; none - ieraksti bieži netiek atrasti; few - maz pieredzes. */
+export type DealerKbOlderVariant = "mil" | "rare" | "none" | "few";
+
 type HintCase =
+  | { c: "svcAll"; y: number }
+  | { c: "svcFrom"; y: number }
+  | { c: "svcOlder"; y: number; o: number | null; v: DealerKbOlderVariant }
+  | { c: "svcGood" }
+  | { c: "svcMedium" }
+  | { c: "svcMil" }
   | { c: "all"; oldest: number | null }
   | { c: "from"; y: number }
   | { c: "older"; y: number; workshop: boolean }
@@ -406,6 +461,15 @@ export function dealerKbOldestYear(stats: DealerKbMake): number | null {
   return ys.length ? Math.min(...ys) : null;
 }
 
+/** Vecāko auto (gads < «no X») iznākumu sastāvs -> teksta variants. */
+export function dealerKbOlderVariant(c: DealerKbCell | null | undefined): DealerKbOlderVariant {
+  if (!c || c.n < DEALER_KB_MIN_N) return "few";
+  const none = c.n - c.data - c.workshop;
+  if (none / c.n >= 0.5) return "none";
+  const nonSvcRecords = c.data + c.workshop - c.svc;
+  return nonSvcRecords >= c.svc ? "mil" : "rare";
+}
+
 const SHOWN_TYPES: readonly DealerKbType[] = ["maintenance", "repair", "warranty", "recall"];
 
 function typicalTypes(c: DealerKbCell | null | undefined): DealerKbType[] {
@@ -432,6 +496,21 @@ function typeList(types: readonly DealerKbType[], lang: DealerKbLang): string {
 const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
   lv: (h, t) => {
     switch (h.c) {
+      case "svcAll":
+        return `Apkopju ieraksti parasti pieejami arī vecākiem auto (no ${h.y}. gada modeļiem).`;
+      case "svcFrom":
+        return `Apkopju ieraksti parasti pieejami auto no ${h.y}. gada modeļiem.`;
+      case "svcOlder": {
+        const p = h.o != null ? ` (dati atrasti jau no ${h.o}. gada)` : "";
+        const v = { mil: `vecākiem auto${p} bieži ir tikai nobraukuma ieraksti`, rare: `vecākiem auto${p} apkopju ieraksti atrodami retāk`, none: `vecākiem auto${p} ieraksti bieži netiek atrasti`, few: "par vecākiem auto mums vēl maz pieredzes" }[h.v];
+        return `Apkopju ieraksti parasti pieejami auto no ${h.y}. gada modeļiem; ${v}.`;
+      }
+      case "svcGood":
+        return "Šim ražotājam apkopju ieraksti parasti ir pieejami.";
+      case "svcMedium":
+        return "Šim ražotājam apkopju ieraksti ir bieži, bet ne vienmēr.";
+      case "svcMil":
+        return "Šim ražotājam bieži ir tikai nobraukuma ieraksti, apkopju - retāk.";
       case "all":
         return h.oldest
           ? `Šim ražotājam dīlera ieraksti parasti pieejami arī vecākiem auto (jau no ${h.oldest}. gada modeļiem)${t ? `: ${t}` : ""}.`
@@ -466,6 +545,21 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
   },
   en: (h, t) => {
     switch (h.c) {
+      case "svcAll":
+        return `Service records are usually available for older cars too (from ${h.y} models).`;
+      case "svcFrom":
+        return `Service records are usually available for cars from model year ${h.y}.`;
+      case "svcOlder": {
+        const p = h.o != null ? ` (records found as early as ${h.o})` : "";
+        const v = { mil: `for older cars${p} there are often only mileage records`, rare: `for older cars${p} service records are less common`, none: `for older cars${p} records are often not found`, few: "we have little experience with older cars yet" }[h.v];
+        return `Service records are usually available for cars from model year ${h.y}; ${v}.`;
+      }
+      case "svcGood":
+        return "For this manufacturer, service records are usually available.";
+      case "svcMedium":
+        return "For this manufacturer, service records are often, but not always, available.";
+      case "svcMil":
+        return "For this manufacturer, there are often only mileage records and fewer service records.";
       case "all":
         return h.oldest
           ? `For this manufacturer, dealer records are usually available for older cars too (models from as early as ${h.oldest})${t ? `: ${t}` : ""}.`
@@ -500,6 +594,21 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
   },
   de: (h, t) => {
     switch (h.c) {
+      case "svcAll":
+        return `Wartungseinträge sind meist auch für ältere Autos verfügbar (ab Baujahr ${h.y}).`;
+      case "svcFrom":
+        return `Wartungseinträge sind meist ab Baujahr ${h.y} verfügbar.`;
+      case "svcOlder": {
+        const p = h.o != null ? ` (Einträge schon ab ${h.o} gefunden)` : "";
+        const v = { mil: `bei älteren Autos${p} gibt es oft nur Kilometerstände`, rare: `bei älteren Autos${p} sind Wartungseinträge seltener`, none: `bei älteren Autos${p} werden Einträge oft nicht gefunden`, few: "mit älteren Autos haben wir noch wenig Erfahrung" }[h.v];
+        return `Wartungseinträge sind meist ab Baujahr ${h.y} verfügbar; ${v}.`;
+      }
+      case "svcGood":
+        return "Bei diesem Hersteller sind Wartungseinträge meist verfügbar.";
+      case "svcMedium":
+        return "Bei diesem Hersteller sind Wartungseinträge oft, aber nicht immer verfügbar.";
+      case "svcMil":
+        return "Bei diesem Hersteller gibt es oft nur Kilometerstände und seltener Wartungseinträge.";
       case "all":
         return h.oldest
           ? `Bei diesem Hersteller sind Händlereinträge meist auch für ältere Autos verfügbar (schon ab Baujahr ${h.oldest})${t ? `: ${t}` : ""}.`
@@ -534,6 +643,21 @@ const TEXT: Record<DealerKbLang, (h: HintCase, types: string) => string> = {
   },
   ru: (h, t) => {
     switch (h.c) {
+      case "svcAll":
+        return `Записи об обслуживании обычно есть и для старых авто (с моделей ${h.y} года).`;
+      case "svcFrom":
+        return `Записи об обслуживании обычно есть для авто с ${h.y} года.`;
+      case "svcOlder": {
+        const p = h.o != null ? ` (записи найдены уже с ${h.o} года)` : "";
+        const v = { mil: `у более старых авто${p} часто только записи о пробеге`, rare: `у более старых авто${p} записи об обслуживании встречаются реже`, none: `у более старых авто${p} записи часто не находятся`, few: "по более старым авто у нас пока мало опыта" }[h.v];
+        return `Записи об обслуживании обычно есть для авто с ${h.y} года; ${v}.`;
+      }
+      case "svcGood":
+        return "У этого производителя записи об обслуживании обычно есть.";
+      case "svcMedium":
+        return "У этого производителя записи об обслуживании бывают часто, но не всегда.";
+      case "svcMil":
+        return "У этого производителя часто только записи о пробеге, записи об обслуживании - реже.";
       case "all":
         return h.oldest
           ? `У этого производителя дилерские записи обычно есть и для старых авто (уже с моделей ${h.oldest} года)${t ? `: ${t}` : ""}.`
@@ -608,6 +732,36 @@ export function dealerCoverageHint(input: DealerCoverageHintInput, kb: DealerCov
     level = "workshop";
     h = { c: "workshop" };
     typesCell = null;
+  } else if (stats.svcFromYear !== undefined) {
+    // Nils 03.12: «no X. gada» = vecākais modeļa gads, no kura APKOPJU ieraksti ir parasti (≥60%)
+    const Y = stats.svcFromYear;
+    const older = stats.svcOlderSet ?? null;
+    if (stats.n < DEALER_KB_SVC_MIN_CLAIM) {
+      level = "unknown";
+      h = supplier?.claim === "full" ? { c: "fewFull" } : supplier?.claim === "workshop" ? { c: "fewWorkshop" } : { c: "few" };
+      typesCell = null;
+    } else if (Y == null) {
+      level = stats.level;
+      const rate = stats.svc / stats.n;
+      if (rate >= DEALER_KB_HIGH) h = { c: "svcGood" };
+      else if (rate >= 0.4) h = { c: "svcMedium" };
+      else if (stats.data / stats.n >= 0.4) h = { c: "svcMil" };
+      else h = { c: "low" };
+      typesCell = null;
+    } else if (stats.svcAllYears && !(year != null && year < Y && (older?.n ?? 0) >= DEALER_KB_MIN_N)) {
+      level = "high";
+      h = { c: "svcAll", y: Y };
+      typesCell = stats.fromSet;
+    } else if (year != null && year >= Y) {
+      level = "high";
+      h = { c: "svcFrom", y: Y };
+      typesCell = stats.fromSet;
+    } else {
+      const o = dealerKbOldestYear(stats);
+      level = year == null ? stats.level : older && older.n >= DEALER_KB_MIN_N ? dealerKbLevel(older) : "unknown";
+      h = { c: "svcOlder", y: Y, o: o != null && o < Y ? o : null, v: dealerKbOlderVariant(older) };
+      typesCell = null;
+    }
   } else if (
     stats.bestFromYear != null &&
     stats.allYears &&
@@ -681,6 +835,17 @@ export function dealerCoverageAdminSummary(h: DealerCoverageHint): string {
             s.olderSet ? `; vecāki: ${s.olderSet.data}/${s.olderSet.n} (${pct(s.olderSet.data, s.olderSet.n)})` : ""
           }`,
     );
+  }
+  if (s.svcFromYear !== undefined) {
+    parts.push(
+      `apkopes ${s.svc}/${s.n} (${pct(s.svc, s.n)}), apkopju ieraksti parasti ${
+        s.svcFromYear == null ? "nevienā gadā" : s.svcAllYears ? `visos gados (no ${s.svcFromYear})` : `no ${s.svcFromYear}`
+      }${s.svcOlderSet && s.svcFromYear != null ? `; vecākiem: apkopes ${s.svcOlderSet.svc}/${s.svcOlderSet.n}, tikai nobraukums/cits ${s.svcOlderSet.data + s.svcOlderSet.workshop - s.svcOlderSet.svc}, nekā ${s.svcOlderSet.n - s.svcOlderSet.data - s.svcOlderSet.workshop}` : ""}`,
+    );
+    const yg = DEALER_KB_YEAR_GROUPS.filter((g) => (s.years[g]?.n ?? 0) >= DEALER_KB_MIN_N)
+      .map((g) => `${DEALER_KB_YEAR_GROUP_LABEL[g]} ${s.years[g]!.svc}/${s.years[g]!.n}`)
+      .join(", ");
+    if (yg) parts.push(`apkopes pa gadu grupām: ${yg}`);
   }
   if (s.oldestRecordYear) parts.push(`vecākais ieraksts ${s.oldestRecordYear}`);
   if (s.fromNew[1]) parts.push(`no jauna auto ${pct(s.fromNew[0], s.fromNew[1])}`);
