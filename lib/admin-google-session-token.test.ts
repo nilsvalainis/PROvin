@@ -33,21 +33,21 @@ describe("Google admin session token (Edge + Node static checks)", () => {
   it.each(cases)("%s", async (_name, payload, expected) => {
     const token = signPayload(payload);
     expect(await verifyAdminSessionToken(token)).toBe(expected);
-    expect(verifyToken(token)).toBe(expected);
+    expect(await verifyToken(token)).toBe(expected);
   });
 
   it("flag off kills every google session at the edge and on the server", async () => {
     vi.stubEnv("ADMIN_GOOGLE_LOGIN_ENABLED", "");
     const token = signPayload(google);
     expect(await verifyAdminSessionToken(token)).toBe(false);
-    expect(verifyToken(token)).toBe(false);
+    expect(await verifyToken(token)).toBe(false);
   });
 
   it("flag off does not affect password sessions", async () => {
     vi.stubEnv("ADMIN_GOOGLE_LOGIN_ENABLED", "");
     const token = signPayload({ typ: "admin", exp: now + 60_000 });
     expect(await verifyAdminSessionToken(token)).toBe(true);
-    expect(verifyToken(token)).toBe(true);
+    expect(await verifyToken(token)).toBe(true);
   });
 
   it("encodeAdminSessionPayload with google fields round-trips", async () => {

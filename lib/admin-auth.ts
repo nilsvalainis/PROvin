@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -20,6 +20,11 @@ import {
   readAdminGoogleState,
   touchAdminGoogleSession,
 } from "@/lib/admin-google-sessions";
+import {
+  isEnvAdminPasswordSessionLive,
+  readEnvAdminSessionVersion,
+  revokeSignedSessionToken,
+} from "@/lib/server-session-revocation";
 
 const COOKIE_NAME = ADMIN_SESSION_COOKIE_NAME;
 const TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -49,8 +54,11 @@ function resolvePassword(): string {
   return "";
 }
 
-function signToken(): string {
-  return signAdminPayload(encodeAdminSessionPayload(Date.now() + TOKEN_MAX_AGE_MS));
+async function signPasswordToken(): Promise<string> {
+  const ver = await readEnvAdminSessionVersion();
+  const jti = randomBytes(16).toString("hex");
+  const exp = Date.now() + TOKEN_MAX_AGE_MS;
+  return signAdminPayload(encodeAdminSessionPayload(exp, undefined, { jti, ver }));
 }
 
 function signAdminPayload(payload: string): string {
@@ -79,8 +87,17 @@ export function decodeAdminToken(token: string): AdminSessionPayload | null {
   }
 }
 
-export function verifyToken(token: string): boolean {
+/** Paraksts un `exp`. Env admin parolei bez Redis - tikai statika (kā agrāk). */
+export function verifyTokenStatic(token: string): boolean {
   return decodeAdminToken(token) !== null;
+}
+
+/** Pilna pārbaude env admin parolei (ar Redis anulējumu / versiju). Google - statika. */
+export async function verifyToken(token: string): Promise<boolean> {
+  const data = decodeAdminToken(token);
+  if (!data) return false;
+  if (data.via !== undefined) return true;
+  return isEnvAdminPasswordSessionLive(token, data);
 }
 
 /** Google sesijas sīkdatne dzīvo 30 dienas no pēdējās aktivitātes; atjauno ne biežāk kā 1x dienā. */
@@ -146,7 +163,7 @@ export async function getAdminSession(): Promise<boolean> {
   if (!token) return false;
   const data = decodeAdminToken(token);
   if (!data) return false;
-  if (data.via === undefined) return true;
+  if (data.via === undefined) return isEnvAdminPasswordSessionLive(token, data);
   return isAdminGoogleSessionPayload(data) && verifyLiveGoogleSession(data);
 }
 
@@ -234,8 +251,14 @@ export function verifyAdminCredentials(username: string, password: string): bool
   return safeEqualUtf8(username, u) && safeEqualUtf8(password, p);
 }
 
+export async function revokeEnvAdminPasswordSessionToken(token: string): Promise<void> {
+  const data = decodeAdminToken(token);
+  if (!data || data.via !== undefined) return;
+  await revokeSignedSessionToken(token, data.exp);
+}
+
 export async function setAdminSessionCookie(): Promise<void> {
-  const token = signToken();
+  const token = await signPasswordToken();
   const cookieStore = await cookies();
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,

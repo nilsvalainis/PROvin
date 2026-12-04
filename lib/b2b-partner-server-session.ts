@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { isSafeB2bPartnerId } from "@/lib/b2b-partner-account";
+import { isB2bPartnerSessionTokenLive, revokeSignedSessionToken } from "@/lib/server-session-revocation";
 
 const COOKIE_NAME = "provin_b2b_partner";
 const TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -60,7 +61,9 @@ function signSession(session: B2bPartnerServerSession): string {
   return `${payload}.${sig}`;
 }
 
-function readSessionFromToken(token: string): B2bPartnerServerSession | null {
+type ParsedB2bPartnerSession = B2bPartnerServerSession & { exp: number };
+
+function readSessionFromToken(token: string): ParsedB2bPartnerSession | null {
   const secret = resolveSecret();
   if (!secret) return null;
   const parts = token.split(".");
@@ -82,7 +85,8 @@ function readSessionFromToken(token: string): B2bPartnerServerSession | null {
     const email = typeof data.email === "string" ? data.email.trim() : "";
     if (!isSafeB2bPartnerId(partnerId) || !email.includes("@")) return null;
     const pv = typeof data.pv === "string" && /^[0-9a-f]{16}$/.test(data.pv) ? data.pv : undefined;
-    return pv ? { partnerId, email, pv } : { partnerId, email };
+    const base = pv ? { partnerId, email, pv } : { partnerId, email };
+    return { ...base, exp: data.exp };
   } catch {
     return null;
   }
@@ -92,7 +96,11 @@ export async function readB2bPartnerServerSession(): Promise<B2bPartnerServerSes
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
   if (!token) return null;
-  return readSessionFromToken(token);
+  const parsed = readSessionFromToken(token);
+  if (!parsed) return null;
+  if (!(await isB2bPartnerSessionTokenLive(token, parsed))) return null;
+  const { partnerId, email, pv } = parsed;
+  return pv ? { partnerId, email, pv } : { partnerId, email };
 }
 
 export async function readB2bPartnerServerEmail(): Promise<string | null> {
@@ -122,5 +130,10 @@ export async function writeB2bPartnerServerSession(session: {
 
 export async function clearB2bPartnerServerSession(): Promise<void> {
   const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (token) {
+    const parsed = readSessionFromToken(token);
+    if (parsed) await revokeSignedSessionToken(token, parsed.exp).catch(() => undefined);
+  }
   cookieStore.delete(COOKIE_NAME);
 }

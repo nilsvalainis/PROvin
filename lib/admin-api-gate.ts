@@ -15,6 +15,7 @@ import {
   isAdminGoogleSessionPayload,
 } from "@/lib/admin-session-token";
 import { B2B_DEMO_ADMIN_SECRET_HEADER, verifyB2bDemoAdminSecret } from "@/lib/b2b-demo-admin-secret";
+import { isEnvAdminPasswordSessionLive } from "@/lib/server-session-revocation";
 import { getPublicSiteOrigin } from "@/lib/site-url";
 import {
   decideAdminApiAccess,
@@ -67,6 +68,8 @@ export type AdminApiGateOptions = {
   googleState?: AdminGoogleState | null;
   loadGoogleState?: () => Promise<AdminGoogleState | null>;
   nowMs?: number;
+  env?: NodeJS.ProcessEnv;
+  fetchImpl?: typeof fetch;
 };
 
 async function resolveGoogleAdminLive(
@@ -91,7 +94,16 @@ export async function resolveAccessActorFromCookies(
   const adminToken = cookies.get(ADMIN_SESSION_COOKIE_NAME)?.value;
   const admin = await decodeAdminSessionToken(adminToken, undefined, opts?.nowMs);
   if (admin) {
-    if (!isAdminGoogleSessionPayload(admin) || (await resolveGoogleAdminLive(admin, opts))) {
+    if (isAdminGoogleSessionPayload(admin)) {
+      if (await resolveGoogleAdminLive(admin, opts)) return { kind: "admin" };
+    } else if (
+      adminToken &&
+      (await isEnvAdminPasswordSessionLive(adminToken, admin, {
+        nowMs: opts?.nowMs,
+        env: opts?.env,
+        fetchImpl: opts?.fetchImpl,
+      }))
+    ) {
       return { kind: "admin" };
     }
   }
