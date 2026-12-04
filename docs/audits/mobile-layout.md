@@ -22,9 +22,11 @@
 
 | | Skaits |
 |---|--------|
-| Kļūdas | 20 |
+| Kļūdas (sākotnēji) | 20 |
 | Dizaina izvēles | 4 |
 | **Kopā (MOB-001 … MOB-024)** | **24** |
+
+**2. solis (PR #1734):** labotas **10** kļūdas - MOB-001, MOB-002, MOB-015 … MOB-022. Atlikušais parāds: **14** (`MOBILE_LAYOUT_KNOWN_DEBT_COUNT` - MOB-003, MOB-004 … MOB-014, MOB-023, MOB-024). Modāļu `dvh` kopīgās klases: `lib/mobile-viewport-height.ts`.
 
 Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., `AdminOrdersTable`, `partneri/page.tsx`). `AdminMobileChrome` galvene izmanto `.am-topbar` bez `am-topbar-sticky` (saskaņā ar esošajiem testiem `lib/admin-mobile-audit.test.ts`).
 
@@ -32,7 +34,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 
 ## Atradumi
 
-### MOB-001 · kļūda
+### MOB-001 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -41,7 +43,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | Soļu `<nav>` ir `sticky top-0 z-30` bez `max-md:hidden`. Admin telefonā augšējā josla kļūst lipīga, pret Nila likumu un atšķiras no pasūtījuma `am-topbar` (nav sticky). |
 | **Ieteikums** | Telefonā noņemt sticky; soļus pārcelt uz horizontālu ritināmu vai segmentiem zem kompaktās galvenes, kā `OrderDetailWorkspace` (`md:hidden` / `AdminMobileSectionNav`). |
 
-### MOB-002 · kļūda
+### MOB-002 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -158,7 +160,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | Sūtīšanas poga `h-[30px] w-[30px]`. |
 | **Ieteikums** | Min. 44×44 px ar vizuāli kompaktu ikonu. |
 
-### MOB-015 · kļūda
+### MOB-015 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -167,7 +169,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | `<table>` bez `overflow-x-auto` apvalka; kolonnās `whitespace-nowrap` (datums, km, starpība). |
 | **Ieteikums** | Apvalks `overflow-x-auto` vai mobilā kartīšu saraksts kā saīsinātajā skatā. |
 
-### MOB-016 · kļūda
+### MOB-016 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -176,7 +178,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | `whitespace-nowrap text-[40px]` / `max-sm:text-[32px]` - garš formatēts km + «km» var pārplūst 360 px. |
 | **Ieteikums** | `max-sm:whitespace-normal`, mazāks `text-*`, vai `tabular-nums` ar `min-w-0`/`truncate` tikai ozolkoka. |
 
-### MOB-017 · kļūda
+### MOB-017 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -185,7 +187,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | VIN `font-mono` rindā bez `break-all`/`truncate`; garš VIN blakus cenai var izspiest izkārtojumu. |
 | **Ieteikums** | `min-w-0 break-all` vai divās rindās VIN virs summas. |
 
-### MOB-018 · kļūda
+### MOB-018 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -194,7 +196,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | Rinda `whitespace-nowrap overflow-hidden` - garš atmaksas teksts netiek lauzts, tikai apgriezts. |
 | **Ieteikums** | Atļaut `text-wrap`/`line-clamp-2` vai ritināšanu ar skaidru indikatoru. |
 
-### MOB-019 · kļūda
+### MOB-019 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -203,7 +205,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | `max-h-[90vh]` bez `dvh` rezerves. iOS adresejoslā saturs var aiziet zem ekrāna. |
 | **Ieteikums** | `max-h-[min(90dvh,90vh)]` + `overflow-y-auto` (kā citur projektā). |
 
-### MOB-020 · kļūda
+### MOB-020 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -212,7 +214,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | `max-h-[min(88vh,44rem)]` - tikai `vh`. |
 | **Ieteikums** | Pievienot `88dvh` variantu pirms `vh`. |
 
-### MOB-021 · kļūda
+### MOB-021 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|
@@ -221,7 +223,7 @@ Daļa admin sarakstu jau ir ar `overflow-x-auto` un mobilām kartītēm (piem., 
 | **Problēma** | Augstums `calc(100vh-5rem)` bez `dvh`. |
 | **Ieteikums** | `calc(100dvh-5rem)` ar `vh` fallback. |
 
-### MOB-022 · kļūda
+### MOB-022 · kļūda · **labots (2. solis)**
 
 | Lauks | Vērtība |
 |-------|---------|

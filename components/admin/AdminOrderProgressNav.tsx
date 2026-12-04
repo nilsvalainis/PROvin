@@ -106,7 +106,7 @@ export function AdminOrderProgressNavStrip({ items }: { items: AdminProgressNavI
   if (items.length === 0) return null;
   return (
     <nav
-      className="sticky top-0 z-20 -mx-1 mb-2 flex gap-1 overflow-x-auto overscroll-x-contain rounded-xl bg-slate-50/95 px-1 py-1.5 shadow-sm ring-1 ring-slate-200/60 xl:hidden"
+      className="relative z-20 -mx-1 mb-2 flex gap-1 overflow-x-auto overscroll-x-contain rounded-xl bg-slate-50/95 px-1 py-1.5 shadow-sm ring-1 ring-slate-200/60 xl:hidden"
       aria-label="Sadaļu navigācija"
     >
       {items.map((item) => (

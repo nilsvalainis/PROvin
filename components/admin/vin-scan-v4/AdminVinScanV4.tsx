@@ -219,26 +219,28 @@ function MileageFact({ facts }: { facts: AtraFacts }) {
         </button>
       ) : null}
       {open ? (
-        <table className="mt-1.5 w-full border-collapse text-[12px]" data-v4-mileage-table>
-          <thead>
-            <tr className={`${MUTE} text-left`}>
-              <th className="py-1 pr-2 font-medium">Datums</th>
-              <th className="py-1 pr-2 text-right font-medium">km</th>
-              <th className="py-1 pr-2 text-right font-medium">Starpība</th>
-              <th className="py-1 font-medium">Avots</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={`${r.date}-${r.km}-${r.source}`} className={`border-t border-[#f5f5f7] ${r.drop ? RISK : INK}`}>
-                <td className="py-1 pr-2 whitespace-nowrap">{r.date}</td>
-                <td className="py-1 pr-2 text-right whitespace-nowrap">{formatKmLv(r.km)}</td>
-                <td className={`py-1 pr-2 text-right whitespace-nowrap ${r.diff != null && r.diff < 0 ? RISK : MUTE}`}>{diff(r.diff)}</td>
-                <td className="py-1 [overflow-wrap:anywhere]">{[r.source, r.country && r.country !== "LV" ? r.country : ""].filter(Boolean).join(" · ")}</td>
+        <div className="mt-1.5 min-w-0 overflow-x-auto">
+          <table className="w-full min-w-[280px] border-collapse text-[12px]" data-v4-mileage-table>
+            <thead>
+              <tr className={`${MUTE} text-left`}>
+                <th className="py-1 pr-2 font-medium">Datums</th>
+                <th className="py-1 pr-2 text-right font-medium">km</th>
+                <th className="py-1 pr-2 text-right font-medium">Starpība</th>
+                <th className="py-1 font-medium">Avots</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={`${r.date}-${r.km}-${r.source}`} className={`border-t border-[#f5f5f7] ${r.drop ? RISK : INK}`}>
+                  <td className="py-1 pr-2 whitespace-nowrap">{r.date}</td>
+                  <td className="py-1 pr-2 text-right whitespace-nowrap">{formatKmLv(r.km)}</td>
+                  <td className={`py-1 pr-2 text-right whitespace-nowrap ${r.diff != null && r.diff < 0 ? RISK : MUTE}`}>{diff(r.diff)}</td>
+                  <td className="py-1 [overflow-wrap:anywhere]">{[r.source, r.country && r.country !== "LV" ? r.country : ""].filter(Boolean).join(" · ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </div>
   );
@@ -756,7 +758,7 @@ export function AdminVinScanV4({
           <p className={LAB}>Pēdējais odometra rādījums</p>
           {last && vinScanV4LastOdometerLine(last) ? (
             <>
-              <p className={`mt-1.5 whitespace-nowrap text-[40px] font-extrabold leading-none tracking-[-0.035em] max-sm:text-[32px] ${INK}`}>
+              <p className={`mt-1.5 whitespace-nowrap text-[40px] font-extrabold leading-none tracking-[-0.035em] max-sm:whitespace-normal max-sm:break-all max-sm:text-[32px] ${INK}`}>
                 {formatKmLv(last.km)}
                 <small className={`ml-1 text-[0.42em] font-medium tracking-normal ${MUTE}`}>km</small>
               </p>

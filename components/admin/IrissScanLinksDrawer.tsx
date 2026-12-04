@@ -14,6 +14,7 @@ import {
 import { IRISS_SCAN_SOURCES, type IrissScanLinkKey } from "@/lib/iriss-scan-sources";
 import { nextStableRowKeys } from "@/lib/iriss-stable-row-keys";
 import type { IrissScanRecord } from "@/lib/iriss-scan-types";
+import { ADMIN_DRAWER_MAX_H_88_44 } from "@/lib/mobile-viewport-height";
 
 function SourceGroup({
   label,
@@ -114,7 +115,7 @@ export function IrissScanLinksDrawer({
         role="dialog"
         aria-modal="true"
         aria-labelledby="iriss-scan-links-title"
-        className="max-h-[min(88vh,44rem)] w-full max-w-lg overflow-y-auto rounded-3xl bg-[var(--bg-base)] p-4 shadow-[var(--gsh)]"
+        className={`${ADMIN_DRAWER_MAX_H_88_44} w-full max-w-lg overflow-y-auto rounded-3xl bg-[var(--bg-base)] p-4 shadow-[var(--gsh)]`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
