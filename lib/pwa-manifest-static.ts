@@ -1,4 +1,4 @@
-import { IRISS_PWA_MANIFEST_PATH, IRISS_PWA_SCOPE, IRISS_PWA_START_URL } from "@/lib/iriss-pwa";
+import { IRISS_PWA_MANIFEST_PATH, IRISS_PWA_SCOPE, IRISS_PWA_START_URL } from "./iriss-pwa";
 
 export type PwaHeaderPair = { key: string; value: string };
 
