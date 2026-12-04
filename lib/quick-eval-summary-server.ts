@@ -31,12 +31,15 @@ import {
   applyQuickEvalOffer,
   draftCommentFromSignals,
   engineCodeFromTexts,
+  listingSlugMakeModel,
   listingSpecsFromOptions,
+  listingYearFromUrl,
   mergeProblemLines,
   parseProblemsAiPayload,
   problemsFromKnowledge,
   problemsMissing,
   problemsNeedAi,
+  shortenProblemText,
   sanitizeQuickEvalClientComment,
   type QuickEvalListingSpecs,
   type QuickEvalOffer,
@@ -67,8 +70,14 @@ export function quickEvalVehicleFacts(doc: QuickEvalDoc, listingUrl: string): Qu
   const blocks = mergeSourceBlocksWithDefaults(doc.sourceBlocks);
   const reg = blocks.csdd.registry?.data;
   const ss = ssListingMakeModel(listingUrl);
+  const scanVeh = (doc.vinScan?.indicators ?? []).find((r) => r.status === "found" && r.vehicle?.make && r.vehicle?.model && r.id !== "vin_decode")?.vehicle;
+  const slug = listingSlugMakeModel(listingUrl);
   const makeModel =
-    s(blocks.csdd.makeModel) || [s(reg?.make), s(reg?.model)].filter(Boolean).join(" ") || [ss?.make, ss?.model].filter(Boolean).join(" ");
+    s(blocks.csdd.makeModel) ||
+    [s(reg?.make), s(reg?.model)].filter(Boolean).join(" ") ||
+    [ss?.make, ss?.model].filter(Boolean).join(" ") ||
+    [s(scanVeh?.make), s(scanVeh?.model)].filter(Boolean).join(" ") ||
+    slug;
   const filled: WorkspaceSourceBlocks = {
     ...blocks,
     csdd: {
@@ -80,7 +89,14 @@ export function quickEvalVehicleFacts(doc: QuickEvalDoc, listingUrl: string): Qu
       firstRegistration: s(blocks.csdd.firstRegistration) || s(reg?.firstRegistrationIso),
     },
   };
-  const year = Number.parseInt(s(blocks.csdd.modelYear) || s(reg?.year), 10);
+  const year = Number.parseInt(
+    s(blocks.csdd.modelYear) ||
+      s(reg?.year) ||
+      listingYearFromUrl(listingUrl) ||
+      (doc.vinScan?.indicators ?? []).map((r) => (r.status === "found" ? s(r.vehicle?.year) : "")).find(Boolean) ||
+      "",
+    10,
+  );
   const fp = extractVehicleReportFingerprint(filled, { vin: doc.vin, manufactureYear: Number.isFinite(year) ? year : null });
   const manual = s(doc.summary?.engineCodeManual);
   const fromSources =
@@ -101,6 +117,16 @@ export function quickEvalVehicleFacts(doc: QuickEvalDoc, listingUrl: string): Qu
     .filter(Boolean)
     .join(" · ");
   return { fp: fpFull, fromCsddApi: Boolean(reg && (s(reg.make) || s(reg.powerKw))), makeModel, engineCode, engineCodeSource: manual ? "manual" : fromSources ? "sources" : "", label };
+}
+
+/** Sludinājuma parametri (kārba, piedziņa, motors, gads) uz vietas, bezmaksas lasīšana ar īsu taimautu; kļūdas gadījumā tukšs. */
+export async function readListingSpecsLive(listingUrl: string, timeoutMs = 5_000): Promise<QuickEvalListingSpecs> {
+  if (!listingUrl) return {};
+  const snap = await Promise.race([
+    fetchListingAiSnapshot(listingUrl).catch(() => null),
+    new Promise<null>((r) => setTimeout(() => r(null), timeoutMs)),
+  ]);
+  return snap ? listingSpecsFromOptions(snap.options ?? []) : {};
 }
 
 function knowledgeAggregates(fp: VehicleReportFingerprint): string[] {
@@ -182,7 +208,11 @@ export async function generateQuickEvalProblems(
       const raw = await adminGenerateJsonText({ modelTier: "gemini-flash", systemInstruction: PROBLEMS_SYSTEM, userPrompt, temperature: 0.2, maxTokens: 900 });
       const parsed = parseProblemsAiPayload(raw);
       if (parsed) {
-        lines = mergeProblemLines(kbLines, parsed.lines);
+        // Dzinēja kods nezināms: AI rindas ir minējums par visām šī modeļa versijām - atzīmē kā «iespējams».
+        const ai = facts.engineCode
+          ? parsed.lines
+          : parsed.lines.map((l) => (/^iespējam/i.test(l.text) ? l : { ...l, text: shortenProblemText(`Iespējams: ${l.text.charAt(0).toLowerCase()}${l.text.slice(1)}`) }));
+        lines = mergeProblemLines(kbLines, ai);
         engineCodeGuess = facts.engineCode ? "" : parsed.engineCodeGuess;
       } else error = "AI atbilde nav lasāma";
     } catch (err) {

@@ -10,6 +10,7 @@ import type { VinRegistryBlockState, WorkspaceSourceBlocks } from "@/lib/admin-s
 import { SOURCE_BLOCK_EXTERNAL_URL } from "@/lib/admin-source-blocks";
 import { registryCardFacts, tirgusCardFacts } from "@/lib/quick-eval-cards";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
+import type { QuickEvalMileageReading } from "@/lib/quick-eval-summary";
 
 /** Minimālais v4 rindas veids (sakrīt ar `VinScanV4Row` laukiem, ko lieto kopsavilkums). */
 export type QuickEvalV4Row = {
@@ -78,6 +79,12 @@ function kmText(n: number | null | undefined): string {
   return typeof n === "number" && Number.isFinite(n) && n > 0 ? String(Math.round(n)) : "";
 }
 
+/** ISO datums (dd.mm.gggg vai gggg-mm-dd) no avota ielases laika; ja nav - tukšs. */
+function dateOfIso(iso: string | undefined): string {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(s(iso));
+  return m ? m[1]! : "";
+}
+
 function listingRow(blocks: WorkspaceSourceBlocks, listingUrl: string, at: string | undefined): QuickEvalV4Row | null {
   const t = blocks.tirgus;
   const facts = tirgusCardFacts(t);
@@ -92,10 +99,18 @@ function listingRow(blocks: WorkspaceSourceBlocks, listingUrl: string, at: strin
     mileage.push({ date, odometer, source: "Sludinājums" });
   };
   for (const r of t.priceHistory ?? []) push(s(r.date), kmText(r.mileage));
-  push(s(t.listingMileageDate) || s(t.listingCreated), s(t.listingMileageOdometer));
+  // 04.12: sludinājuma odometram datuma var nebūt - tad ņem pirmo pieejamo datumu (cenu vēsture, ielases laiks),
+  // lai rādījums nepazustu no nobraukuma grafika.
+  const fallbackDate =
+    s(t.listingMileageDate) ||
+    s(t.listingCreated) ||
+    s((t.priceHistory ?? []).map((r) => r.date).filter(Boolean).slice(-1)[0]) ||
+    dateOfIso(at) ||
+    new Date().toISOString().slice(0, 10);
+  push(fallbackDate, s(t.listingMileageOdometer));
   const newest = (t.priceHistory ?? []).find((r) => Number.isFinite(r.price) && r.price > 0);
   const year = (t.priceHistory ?? []).map((r) => r.year).find((y) => typeof y === "number" && y > 1950);
-  const listingDate = s(t.listingMileageDate) || s(t.listingCreated) || s(newest?.date);
+  const listingDate = s(t.listingMileageDate) || s(t.listingCreated) || s(newest?.date) || (mileage.length ? fallbackDate : "");
   return {
     id: "listing_history",
     label: "Sludinājuma vēsture",
@@ -267,4 +282,26 @@ function pickTitle(csdd: CsddTechData | null, rows: readonly QuickEvalV4Row[], l
 function rank(id: string): number {
   const i = TITLE_RANK.indexOf(id);
   return i < 0 ? TITLE_RANK.length + (id === "vin_decode" ? 1 : 0) : i;
+}
+
+
+/**
+ * Visi nobraukuma rādījumi grafikam: CSDD apskates, visu v4 rindu `mileage`, apskates (`inspections`),
+ * izsoles (`auctions`) un sludinājumu (`listings`) odometri. Ja rādījumam nav datuma, ņem rindas skenēšanas laiku.
+ */
+export function quickEvalMileageReadings(
+  rows: readonly QuickEvalV4Row[],
+  csddHistory: readonly { date: string; odometer: string }[] = [],
+): QuickEvalMileageReading[] {
+  const out: QuickEvalMileageReading[] = csddHistory.map((m) => ({ date: m.date, odometer: m.odometer, source: "CSDD apskate" }));
+  for (const r of rows) {
+    if (r.status !== "found") continue;
+    const fb = dateOfIso(r.scannedAt);
+    const src = (extra?: string) => `${r.id} ${extra ?? ""} ${r.label}`.replace(/\s+/g, " ").trim();
+    for (const m of r.mileage ?? []) out.push({ date: m.date, odometer: m.odometer, source: src(m.source), fallbackDate: fb });
+    for (const i of r.inspections ?? []) if (i.odometer) out.push({ date: i.date, odometer: i.odometer, source: src("apskate"), fallbackDate: fb });
+    for (const a of r.auctions ?? []) if (a.odometer) out.push({ date: a.date ?? "", odometer: a.odometer, source: src("izsole"), fallbackDate: fb });
+    for (const l of r.listings ?? []) if (l.odometer) out.push({ date: l.date, odometer: l.odometer, source: src("sludinājums"), fallbackDate: fb });
+  }
+  return out;
 }

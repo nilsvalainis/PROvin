@@ -66,7 +66,7 @@ export type QuickEvalProblemsState = {
   error?: string;
 };
 
-export type QuickEvalListingSpecs = { gearbox?: string; drive?: string; engine?: string };
+export type QuickEvalListingSpecs = { gearbox?: string; drive?: string; engine?: string; year?: string };
 
 /** ss.lv parametru tabula -> kārba / piedziņa / motors (tikai tas, kas tur ir). */
 export function listingSpecsFromOptions(options: readonly { label: string; value: string }[]): QuickEvalListingSpecs {
@@ -78,8 +78,100 @@ export function listingSpecsFromOptions(options: readonly { label: string; value
     if (!out.gearbox && /kārb|karb|gearbox|getriebe|коробк/.test(label)) out.gearbox = value;
     else if (!out.drive && /piedziņ|piedzin|drive|antrieb|привод/.test(label)) out.drive = value;
     else if (!out.engine && /^(motors|dzinējs|engine|двигатель)/.test(label)) out.engine = value;
+    else if (!out.year && /^(izlaiduma gads|gads|year|baujahr|erstzulassung|первая рег|год)/.test(label)) {
+      const y = /\b(19[5-9]\d|20[0-4]\d)\b/.exec(value);
+      if (y) out.year = y[1];
+    }
   }
   return out;
+}
+
+/** Izlaiduma gads no sludinājuma saites («…/lietoti-auto/BMW-320-2014/N188873», «…/bmw/320/2014-xyz.html»). */
+export function listingYearFromUrl(url: string | null | undefined): string {
+  let path = String(url ?? "");
+  try {
+    path = decodeURIComponent(new URL(path).pathname);
+  } catch {
+    /* paliek kā teksts */
+  }
+  const m = /(?:^|[^0-9])(19[5-9]\d|20[0-4]\d)(?![0-9])/.exec(path.replace(/\/[A-Z]?\d{5,}\b/g, ""));
+  return m ? m[1]! : "";
+}
+
+/** Marka + modelis no sludinājuma saites slug («…/BMW-320-2014/N188873» -> «BMW 320»), ja ceļā ir gads. */
+export function listingSlugMakeModel(url: string | null | undefined): string {
+  let path = String(url ?? "");
+  try {
+    path = decodeURIComponent(new URL(path).pathname);
+  } catch {
+    return "";
+  }
+  const seg = path.split("/").find((p) => /^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+-(?:19[5-9]\d|20[0-4]\d)$/.test(p));
+  if (!seg) return "";
+  const parts = seg.split("-").slice(0, -1);
+  return parts.map((p) => (p.length <= 3 && /^[A-Za-z]+$/.test(p) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1))).join(" ");
+}
+
+export type QuickEvalIdentTile = { label: string; value: string; source?: string };
+
+/**
+ * Identitātes josla (Dzinējs, Dzinēja kods, Kārba, Piedziņa, Gads): katram laukam pirmais avots no VISIEM
+ * bezmaksas datiem: CSDD API > sludinājuma parametri / saite > VIN dekodēšana (WMI) > citi VIN SCAN avoti.
+ * Kas tiešām nav - tukša vērtība (UI rāda pelēku «nav datu»).
+ */
+export function buildQuickEvalIdentTiles(input: {
+  csddSource: string;
+  engineValue: string;
+  engineCode: string;
+  engineCodeSource: "manual" | "sources" | "";
+  engineCodeGuess?: string;
+  csddYear?: string;
+  listingSpecs?: QuickEvalListingSpecs | null;
+  listingUrl?: string;
+  /** v4 rindas ar `vehicle.year` (id, etiķete, gads). */
+  rowYears?: readonly { id: string; label: string; year: string }[];
+  listingHost?: string;
+}): QuickEvalIdentTile[] {
+  const ls = input.listingSpecs ?? {};
+  const host = input.listingHost || hostOf(input.listingUrl);
+  const listingTok = host || "sludinājums";
+  const tile = (label: string, value: string, source?: string): QuickEvalIdentTile => ({ label, value, ...(value && source ? { source } : {}) });
+
+  const engine = input.engineValue ? tile("Dzinējs", input.engineValue, input.csddSource) : tile("Dzinējs", ls.engine ?? "", listingTok);
+  const code = input.engineCode
+    ? tile("Dzinēja kods", input.engineCode, input.engineCodeSource === "manual" ? "ar roku" : "avoti")
+    : input.engineCodeGuess
+      ? tile("Dzinēja kods", `${input.engineCodeGuess}?`, "AI minējums")
+      : tile("Dzinēja kods", "");
+
+  let year = input.csddYear ? tile("Gads", input.csddYear, input.csddSource) : tile("Gads", "");
+  if (!year.value && ls.year) year = tile("Gads", ls.year, listingTok);
+  if (!year.value) {
+    const fromUrl = listingYearFromUrl(input.listingUrl);
+    if (fromUrl) year = tile("Gads", fromUrl, listingTok);
+  }
+  if (!year.value) {
+    const rows = input.rowYears ?? [];
+    // VIN dekodētājs (WMI) ir pēdējais: Eiropas VIN 10. zīme nav droša, tāpēc reģistri un sludinājums ir pirms.
+    const ranked = [...rows.filter((r) => r.id !== "vin_decode"), ...rows.filter((r) => r.id === "vin_decode")];
+    const hit = ranked.find((r) => /^(19[5-9]\d|20[0-4]\d)$/.test(r.year));
+    if (hit) year = tile("Gads", hit.year, hit.id === "vin_decode" ? "VIN" : hit.id === "listing_history" ? listingTok : hit.label);
+  }
+  return [
+    engine,
+    code,
+    tile("Kārba", ls.gearbox ?? "", listingTok),
+    tile("Piedziņa", ls.drive ?? "", listingTok),
+    year,
+  ];
+}
+
+function hostOf(url: string | null | undefined): string {
+  try {
+    return new URL(String(url ?? "")).hostname.replace(/^(www|m)\./i, "").toLowerCase();
+  } catch {
+    return "";
+  }
 }
 
 const NODE_RULES: Array<{ node: QuickEvalProblemNode; re: RegExp }> = [
@@ -255,7 +347,7 @@ export function parseProblemsState(raw: unknown): QuickEvalProblemsState | null 
     ...(o.listingSpecs && typeof o.listingSpecs === "object"
       ? {
           listingSpecs: Object.fromEntries(
-            (["gearbox", "drive", "engine"] as const)
+            (["gearbox", "drive", "engine", "year"] as const)
               .map((k) => [k, str((o.listingSpecs as Record<string, unknown>)[k], 60)])
               .filter(([, v]) => v),
           ) as QuickEvalListingSpecs,
@@ -290,7 +382,7 @@ export type QuickEvalMileagePoint = {
 
 export type QuickEvalMileageDrop = { from: QuickEvalMileagePoint; to: QuickEvalMileagePoint; km: number };
 
-export type QuickEvalMileageReading = { date: string; odometer: string; source: string };
+export type QuickEvalMileageReading = { date: string; odometer: string; source: string; /** Ja `date` nav lasāms - ņem šo (piem. avota skenēšanas datums). */ fallbackDate?: string };
 
 /** «2021-10-05», «05.10.2021», «2021.10.05», «10/2021», «10.2021», «2021» -> ms (UTC). */
 export function parseLooseDateMs(raw: string): number | null {
@@ -333,13 +425,13 @@ export function buildQuickEvalMileagePoints(readings: readonly QuickEvalMileageR
   const out: QuickEvalMileagePoint[] = [];
   const seen = new Set<string>();
   for (const r of readings) {
-    const t = parseLooseDateMs(r.date);
+    const t = parseLooseDateMs(r.date) ?? parseLooseDateMs(r.fallbackDate ?? "");
     const km = parseOdometerKm(r.odometer);
     if (t == null || km == null) continue;
     const key = `${new Date(t).toISOString().slice(0, 10)}|${km}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ t, km, kind: mileageKindFromSource(r.source), source: r.source.trim() || "Avots", date: r.date.trim() });
+    out.push({ t, km, kind: mileageKindFromSource(r.source), source: r.source.trim() || "Avots", date: (r.date.trim() || (r.fallbackDate ?? "").trim()) });
   }
   return out.sort((a, b) => a.t - b.t || a.km - b.km);
 }
