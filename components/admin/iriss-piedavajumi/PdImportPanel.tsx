@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { filterIrissPdCarPicks, type IrissPdCarPick } from "@/lib/iriss-piedavajumi";
 import { irissPdLinkSourceHint } from "@/lib/iriss-piedavajumi-sources";
+import { formatAdminAiFetchError } from "@/lib/admin-ai-client-errors";
+import { apiResponseFailed, readJsonSafe } from "@/lib/api-client-response";
 import { IRISS_PD_SOURCE_LV, type IrissPiedavajums } from "@/lib/iriss-piedavajumi-types";
 
 /** «Aizpildīt» pieprasījumu: auto no Autoparka vai izsoles saites (tie paši ceļi kā jaunam piedāvājumam). */
@@ -26,7 +28,7 @@ export function PdImportPanel({ id, onDone }: { id: string; onDone: (rec: IrissP
     };
   }, []);
 
-  async function run(body: Record<string, unknown>) {
+  async function run(payload: Record<string, unknown>) {
     setBusy(true);
     setErr("");
     try {
@@ -34,11 +36,14 @@ export function PdImportPanel({ id, onDone }: { id: string; onDone: (rec: IrissP
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "import", ...body }),
+        body: JSON.stringify({ action: "import", ...payload }),
       });
-      const data = (await res.json()) as { ok?: boolean; record?: IrissPiedavajums; message?: string };
-      if (!data.ok || !data.record) throw new Error(data.message || "Neizdevās ielasīt.");
-      onDone(data.record);
+      const parsed = await readJsonSafe(res);
+      const record = parsed?.record as IrissPiedavajums | undefined;
+      if (apiResponseFailed(res, parsed) || !record) {
+        throw new Error(formatAdminAiFetchError(parsed ?? {}, res, "Neizdevās ielasīt."));
+      }
+      onDone(record);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Neizdevās ielasīt.");
     } finally {

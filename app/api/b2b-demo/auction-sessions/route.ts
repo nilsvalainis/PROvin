@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     if (e instanceof B2bDemoAuctionSessionError) {
-      return NextResponse.json({ error: e.message }, { status: e.code === "password_forbidden" ? 400 : 400 });
+      return NextResponse.json({ error: e.code }, { status: 400 });
     }
     return b2bDemoErrorResponse(e);
   }

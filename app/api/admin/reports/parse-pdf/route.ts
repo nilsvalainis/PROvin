@@ -169,6 +169,9 @@ export async function POST(req: Request) {
         { status: 502 },
       );
     }
-    return NextResponse.json({ error: "parse_failed", detail: msg }, { status: 500 });
+    return NextResponse.json(
+      { error: "parse_failed", detail: "Neizdevās apstrādāt PDF. Pārbaudi avotu vai mēģini vēlreiz." },
+      { status: 500 },
+    );
   }
 }

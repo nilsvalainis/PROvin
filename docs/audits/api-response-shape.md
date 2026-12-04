@@ -1,6 +1,8 @@
 # API atbilžu formas audits (API-001+)
 
-Datums: 2026-12-04. Apjoms: `app/api/**` (PROVIN publiskais checkout, B2B partneris, B2B demo, IRISS publiskie/relay, admin, cron) un atbilstošā klienta `fetch` parsēšana (`components/**`, `lib/*-client.ts`). Koda labojumi šajā solī netiek veikti.
+Datums: 2026-12-04 (atjaunināts 2. solis). Apjoms: `app/api/**` un klienta `fetch` parsēšana (`components/**`, `lib/*-client.ts`).
+
+**2. solis (PR #1755):** laboti tikai **drošie** atradumi (`lib/api-client-response.ts`, servera detaļu norobežošana, API-027..030). **Lēmums** un API-003/004/025 paliek atvērti. Atvērto parādu skaits: `API_RESPONSE_SHAPE_KNOWN_DEBT_COUNT = 25` (`lib/api-response-shape-audit.test.ts`).
 
 ## Saistītie auditi (nedublēt)
 
@@ -18,7 +20,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 1. Mašīnkodi (`error: "rate_limited"`) publiskajām/B2B API; cilvēciskas frāzes UI tulkojumos vai `detail` tikai admin.
 2. Viena kļūdas enveide: `{ error: string, errors?: string[], detail?: string }` vai skaidri dokumentēts `{ ok: false, error }` apakšdomēniem.
-3. Klientam: vienreiz `res.json().catch(() => ({}))`, tad `!res.ok` **un** `body.error` / `body.ok`.
+3. Klientam: `readJsonSafe(res)` (`lib/api-client-response.ts`), tad `apiResponseFailed` / `parseApiError`.
 4. Iekšējās detaļas (stack, `extractLog`, ārējā API teksts) nekad publiskajā/admin JSON, izņemot apzinātu admin `detail` bez noslēpumiem.
 
 ---
@@ -27,6 +29,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-001
 
+- **Statuss:** Labots (2. solis). `503` + `{ error: "load_failed" }`; klients jau skatījās `res.ok`.
 - **Vieta:** `app/api/partner/business-poga/route.ts:17`
 - **Risks:** vidējs. Kļūda ar HTTP 200 (`error: "load_failed"`), kamēr `enabled: true` un tukšs `rows`.
 - **Ieteikums:** Atgriezt `503` ar `{ error: "load_failed" }` vai `{ ok: false, error: "load_failed" }`; kabineta UI jāskatās statusam, ne tikai `rows.length`.
@@ -125,6 +128,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-015
 
+- **Statuss:** Labots (2. solis). `extractLog` tikai servera logā / melnraksta meta; HTTP atbilde bez `extractLog`.
 - **Vieta:** `app/api/admin/reports/ai-extract/route.ts:324` (`extractLog` 502 atbildē)
 - **Risks:** augsts. Iekšējs žurnāls nonāk pārlūkā (failu stadijas, kļūdu fragmenti).
 - **Ieteikums:** `extractLog` tikai servera logā; klientam `error` + īss `detail`.
@@ -132,6 +136,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-016
 
+- **Statuss:** Labots (2. solis). Klientam tikai `error` kodi, bez `detail` no izņēmumiem.
 - **Vieta:** `app/api/admin/iriss-pasutijumi/[id]/route.ts:52-54, 81-86, 115-117`
 - **Risks:** vidējs. `detail` ar `e.message` (līdz 400 rakstzīmēm) admin API.
 - **Ieteikums:** Statiski kodi (`invalid_json`, `write_threw`); `detail` tikai zināmiem, drošiem iemesliem.
@@ -139,6 +144,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-017
 
+- **Statuss:** Labots (2. solis). `message` ar stack/saturs noņemts; admin UI tulkojums pēc `error` koda.
 - **Vieta:** `app/api/admin/report-pdf/upload/route.ts:47`, `app/api/admin/report-pdf/route.ts:32-48` (`message` ar exception tekstu)
 - **Risks:** vidējs. Iespējama iekšēja implementācijas informācija admin UI.
 - **Ieteikums:** Kā API-016; `message` aizstāt ar kodu + LV tulkojumu UI.
@@ -146,6 +152,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-018
 
+- **Statuss:** Labots (2. solis). `parse_failed` / `upstream_error` bez neapstrādāta exception teksta; LV `detail` tikai zināmiem gadījumiem.
 - **Vieta:** `app/api/admin/reports/parse-pdf/route.ts:168-172`, `app/api/admin/sources/joj/route.ts:99` (`detail` / upstream `msg`)
 - **Risks:** vidējs. Admin AI/avotu ceļš var atdot ārējā servisa tekstu `detail`.
 - **Ieteikums:** Mapēt uz iekšējiem kodiem; pilnu tekstu tikai logā.
@@ -153,6 +160,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-019
 
+- **Statuss:** Labots (2. solis). `B2bDemoAuctionSessionError` -> `error: e.code`.
 - **Vieta:** `app/api/b2b-demo/auction-sessions/route.ts:60` (`error: e.message`)
 - **Risks:** vidējs. Izņēmuma vārds tieši klientam.
 - **Ieteikums:** `error: "request_failed"` + logs.
@@ -160,6 +168,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-020
 
+- **Statuss:** Labots (2. solis). Tikai `{ error: "sweep_failed" }`.
 - **Vieta:** `app/api/cron/dealer-data-sweep/route.ts:129` (`detail: e.message` cron atbildē)
 - **Risks:** zems. Aizsargāts ar cron secret, bet forma nav konsekventa ar citiem cron.
 - **Ieteikums:** Tikai `{ error: "sweep_failed" }`; detaļas logā.
@@ -209,6 +218,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-027
 
+- **Statuss:** Labots (2. solis). `readJsonSafe` + `body.error` / `res.ok`.
 - **Vieta:** klients `components/b2b/B2bPartnerVerifyEmail.tsx:27-29`
 - **Risks:** vidējs. Tikai `res.ok`; `body.error` (`invalid_token`, `rate_limited`) netiek izmantots.
 - **Ieteikums:** Lasīt JSON arī kļūdām; rādīt atšķirīgu copy, kur iespējams.
@@ -216,6 +226,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-028
 
+- **Statuss:** Labots (2. solis). `readJsonSafe`, `apiResponseFailed`, `formatAdminAiFetchError`.
 - **Vieta:** klients `components/admin/iriss-piedavajumi/PdImportPanel.tsx:39-40`
 - **Risks:** vidējs. Ignorē `res.status` (401/500); tikai `data.ok` un `data.message`.
 - **Ieteikums:** `if (!res.ok || !data.ok)`; izmantot `data.error` / `formatAdminAiFetchError` stilu.
@@ -223,6 +234,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-029
 
+- **Statuss:** Labots (2. solis). `readJsonSafe` GET un POST ceļos.
 - **Vieta:** klients `components/admin/vin-scan-v4/useVinScanTraficom.ts:36` (`await res.json()` bez `catch`); salīdzināt ar `useVinScanSmartId.ts:64` (ar `catch`)
 - **Risks:** vidējs. HTML kļūdlapa vai tukša atbilde var mest un lauzt UI.
 - **Ieteikums:** Vienots `.json().catch(() => null)` + statusa pārbaude.
@@ -230,6 +242,7 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 
 ### API-030
 
+- **Statuss:** Labots (2. solis). `readJsonSafe` + `res.ok` PATCH/upload/geocode/pickup ceļos.
 - **Vieta:** klients `components/admin/iriss-logistika/IrissLogistikaCabinet.tsx:258-355` (vairāki `await res.json()` bez `catch` un bez `res.ok` pirms interpretācijas)
 - **Risks:** vidējs. Tas pats patterns kā API-029 admin IRISS loģistikā.
 - **Ieteikums:** Kopīgs `parseJsonResponse(res)` helper `lib/` (ne komponentē).
@@ -282,10 +295,10 @@ Daļējs admin AI standarts jau eksistē: `lib/admin-ai-client-errors.ts` (`pars
 ## Statistika (orientējoši)
 
 - Pārskatīti ~432 `app/api/**/route.ts` faili.
-- Konstatētas **36** adresējamas parādas (`API-001`..`API-036`); tests `lib/api-response-shape-audit.test.ts` satur atbilstošus `it.todo`.
+- Kopā **36** punkti; pēc 2. sola **11 laboti**, **25 atvērti** (`it.todo`).
 
 ## Nākamais solis (ārpus šī PR)
 
-1. Pieņemt mērķa shēmu (sadaļa augšā).
-2. Implementēt pēc prioritātes: API-015, API-003, API-001, API-027-030.
-3. Paplašināt ar automātisku regex/Vitest sledzi, kad shēma apstiprināta (šobrīd tikai `it.todo` reģistrs).
+1. Pieņemt mērķa shēmu (sadaļa augšā) lēmumu punktiem (API-002, 003, 006, …).
+2. API-031 un pārējie drošie, kas nav konfliktā ar 402/webhook politiku.
+3. Paplašināt Vitest ar maršrutu līmeņa paraugiem pēc shēmas apstiprināšanas.

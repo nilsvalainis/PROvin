@@ -96,6 +96,6 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
     console.error("[admin/sources/joj]", msg);
-    return NextResponse.json({ error: "upstream_error", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "upstream_error" }, { status: 502 });
   }
 }
