@@ -47,7 +47,27 @@ describe("computeFreeSourceSeed - sludinājuma apraksts", () => {
     aiSnapshot.mockResolvedValue(snapshot(SS, "Pārdodu Audi.\nNav sists."));
     const out = await computeFreeSourceSeed(createDefaultSourceBlocks(), { listingUrl: SS });
     expect(out.blocks.listing_analysis.listingPasteRaw).toBe("Audi A4\n\nPārdodu Audi.\nNav sists.\n\nKrāsa: Melna");
-    expect(out.parts.listing).toBe("paste");
+    // Vēsture nav atrasta (bloķēts) - statuss prasa fona atkārtojumu, nevis «paste».
+    expect(out.parts.listing).toBe("history_missing");
+    expect(out.listingHistoryMissing).toBe(true);
+  });
+
+  it("vēsture atrasta - statuss filled, atkārtojums nav vajadzīgs", async () => {
+    priceHistory.mockResolvedValue({
+      found: true,
+      message: "ok",
+      rows: [{ date: "22.09.2026", price: 4650 }],
+      durationDays: 72,
+      oldestDate: "22.09.2026",
+      newestDate: "22.09.2026",
+      priceChangeEur: 0,
+      listingUrl: null,
+    });
+    aiSnapshot.mockResolvedValue(snapshot(SS, "Apraksts"));
+    const out = await computeFreeSourceSeed(createDefaultSourceBlocks(), { listingUrl: SS });
+    expect(out.parts.listing).toBe("filled");
+    expect(out.listingHistoryMissing).toBe(false);
+    expect(out.blocks.tirgus.listingCreated).toBe("22.09.2026");
   });
 
   it("ar roku ievadītu tekstu nepārraksta", async () => {

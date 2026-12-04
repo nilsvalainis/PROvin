@@ -26,10 +26,11 @@ describe("PRO order detail deadline banner", () => {
 describe("PRO order detail on phones", () => {
   it("has one back button (mobile top bar) and no duplicated title", () => {
     const view = read("components/admin/AdminOrderDetailView.tsx");
-    expect(view).toContain('<div className="mb-2 flex flex-wrap items-center gap-2 max-md:hidden">');
+    // 03.12 makets A: datora augšas rinda (Atpakaļ + Pasūtījums) telefonā paslēpta - tur ir mobilā augšjosla.
+    expect(view).toMatch(/className="mb-2 flex flex-wrap items-center[^"]*max-md:hidden"/);
     expect(view).toContain("<span aria-hidden>←</span> Atpakaļ");
     expect(view).not.toContain("</span> Back");
-    expect(view).toContain('<span className="max-md:sr-only">Pasūtījums</span>');
+    expect((view.match(/<span aria-hidden>←<\/span> Atpakaļ/g) ?? []).length).toBe(1);
   });
 
   it("uses the car as a normal-case title (client in its own row), «Vairāk» in the dock and drops the stray hint line", () => {

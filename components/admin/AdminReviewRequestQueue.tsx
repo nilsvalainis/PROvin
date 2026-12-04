@@ -60,7 +60,10 @@ export function AdminReviewRequestQueue({
   orders,
   orderDetailHrefBase = "/admin/orders",
   variant,
+  layout = "block",
 }: {
+  /** 03.12: «toolbar» - poga ir pasūtījumu rīkjoslas rindas elements, saraksts atveras zem rindas pilnā platumā. */
+  layout?: "block" | "toolbar";
   orders: SerializedAdminOrderTableRow[];
   orderDetailHrefBase?: string;
   /** Saraksts ir divās vietās (dators / telefons) - dati tiek ielasīti tikai redzamajā. */
@@ -258,12 +261,12 @@ export function AdminReviewRequestQueue({
   const base = orderDetailHrefBase.replace(/\/$/, "");
 
   return (
-    <div className="min-w-0">
+    <div className={layout === "toolbar" ? "contents" : "min-w-0"}>
       <button
         type="button"
         aria-pressed={open}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3 text-[12.5px] font-medium ${
+        className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[9px] px-3 text-[12.5px] font-medium ${
           open ? "bg-[#1d1d1f] text-white" : "bg-[#e9e9ee] text-[#3a3a3c]"
         }`}
       >
@@ -271,7 +274,7 @@ export function AdminReviewRequestQueue({
         <span className="tabular-nums font-semibold">{awaiting.length}</span>
       </button>
       {open ? (
-        <div className="mt-2 rounded-xl border border-slate-200 bg-white p-2">
+        <div className={`rounded-xl border border-slate-200 bg-white p-2 ${layout === "toolbar" ? "order-[99] w-full basis-full" : "mt-2"}`}>
           {awaiting.length === 0 ? (
             <p className="px-1 py-2 text-[12px] text-slate-500">Visiem atsauksmes lūgums nosūtīts</p>
           ) : (
