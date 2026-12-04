@@ -275,10 +275,12 @@ Viena lokāla pārbaude, nav pushota. Bāze `origin/main` `d7af4944e` (#1760, #1
 
 #1754 pēc #1734 ienāca tīri (`0f4db1298`). #1767 beigās ienāca tīri. Pilns vitest: **zaļš**, 407 s, 1638 faili, 23256 testi, 396 todo, 0 kritienu. Atsevišķi testi zem 5 s. Četri faili kopā ilgst vairāk, jo tajos ir daudz testu (mileage etaloni, listing match, IRISS PDF, client-report residue). Mainītie testi ir milisekundēs.
 
-Jauni aborti, kuru iepriekšējā secībā nebija, jo `main` tagad satur #1720:
+Jauni aborti tajā mērījumā, jo `main` jau saturēja #1720 un šie zari vēl nebija sapludināti ar to:
 
-- **#1726** konfliktē `lib/email/send-transactional.ts` un `lib/messages/registry-data.ts`.
-- **#1770** konfliktē `app/admin/(dashboard)/atras-vertesanas/[id]/page.tsx`.
+- **#1726** konfliktēja `lib/email/send-transactional.ts` un `lib/messages/registry-data.ts`.
+- **#1770** konfliktēja `app/admin/(dashboard)/atras-vertesanas/[id]/page.tsx`.
+
+Abi pēc tam sapludināti ar `main` (nākamā sadaļa).
 
 Atjauninātā secība, kas šajā pārbaudē patur vitest zaļu (41 PR, nekas uz `main`):
 
@@ -289,5 +291,38 @@ Atjauninātā secība, kas šajā pārbaudē patur vitest zaļu (41 PR, nekas uz
 5. G5: **#1714, #1735, #1736, #1766**. Pārējie G5 konflikti, ieskaitot #1761, ārā.
 6. G6: **#1700**.
 7. G7: **#1764, #1768, #1767**. #1770 šoreiz ārā. #1763 un #1769 joprojām ārā.
+
+## #1726 un #1770 pret `main`
+
+Bāze `origin/main` `32fe88d46` (#1778 jau iekšā). `git merge --no-ff`, bez rebase un bez force. Nekas nav uz `main`. Nav deploy. `package-lock.json` nav commitots. Izskats nav mainīts.
+
+### #1726 `6cc1b93fa`
+
+Konflikts ar #1720 divos failos. Atrisinājums patur abas puses:
+
+- `lib/email/send-transactional.ts`: paliek kopsavilkuma piedāvājums (AUDITS, dīleris, tukšs) caur `listingPeekOfferCta`. AUDITS saite ir kanoniskā `publicAuditsPlanCtaUrl("lv")` (LNK-014). Dīlera URL un tukšais piedāvājums paliek kā `main`.
+- `lib/messages/registry-data.ts`: paliek `piedavajums_cta` un `audits_cta_saite` no `main`. Paraugs ir `https://www.provin.lv/lv?plan=audits`.
+
+Šajā zarā: `tsc` zaļš, eslint 0 kļūdas (vecs brīdinājums par neizmantotu importu `send-transactional.ts`), vitest 9 faili, 231 testi, 3,88 s. GitHub CI `47380779990` zaļš (vitest, tsc, build).
+
+### #1770 `62c6f629a`
+
+Konflikts `app/admin/(dashboard)/atras-vertesanas/[id]/page.tsx` ir importu blokā. Paliek `main` kopsavilkuma logs un #1770 `generateMetadata` ar `requireAdminPage` pirms nosaukuma. Lapas izskats ir `main` variants.
+
+Šajā zarā: `tsc` zaļš, eslint zaļš, vitest 6 faili, 58 testi, 3,30 s. GitHub CI `47380787934` zaļš.
+
+### merge-tree pret `32fe88d46`
+
+Pārbaudīti **65** atvērtie secības PR (#1700-#1770, kas vēl nav `main`). **64** tīri, ieskaitot tikko salabotos #1726 un #1770.
+
+Vienīgais konflikts ar `main`:
+
+| PR | Fails | Kāpēc nav mergeots |
+|---|---|---|
+| **#1758** | `lib/email/send-transactional.ts` | Nav docs, tests vai tikai imports. `main` liek `listingPeekOfferCta`. #1758 liek `getEmailLinkOrigin()` un `/?plan=audits#home-hero`. |
+
+Vienkāršu docs, testu vai importu konfliktu ar `main` nav, tāpēc citu zaru merge nav veikts.
+
+`OrderDetailWorkspace.tsx` pret šo `main` nav konflikta nevienā no 65 PR. Tas fails nav risināts.
 
 Ziņai: Andris
