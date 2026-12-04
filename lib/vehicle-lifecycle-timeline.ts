@@ -127,8 +127,6 @@ export type LifecycleEvent = {
   cityCountryIso?: string;
   /** Tikai `import`: iepriekšējā valsts (mērķa valsts paliek `country`). */
   fromCountry?: string;
-  /** Tikai `import`: iepriekšējā valsts nav pierādīta («Nav zināma → Austrija», 26.11). */
-  fromCountryUnknown?: boolean;
   odometer: string;
   sources: string[];
   tone: LifecycleEventTone;
@@ -193,10 +191,6 @@ export function vendorTimelineIsInformational(sourceTitle: string): boolean {
   return !REGISTRY_STYLE_BLOCK_KEYS.some((k) => SOURCE_BLOCK_LABELS[k] === sourceTitle);
 }
 
-/** «Nav zināma → Austrija»: no-valsts puse pārejā, kad agrākā valsts nav pierādīta. */
-export const LIFECYCLE_UNKNOWN_COUNTRY_LV = "Nav zināma";
-/** Agrākie ieraksti bez valsts vismaz tik ilgi pirms pirmā valsts ieraksta - tad rāda «Nav zināma → <valsts>». */
-const UNKNOWN_COUNTRY_TRANSITION_MIN_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** Mēnešu skaits starp notikumiem, no kura robs kļūst par patstāvīgu ierakstu. */
 const GAP_MONTHS_THRESHOLD = 24;
@@ -1781,7 +1775,7 @@ function lifecycleEventIsDeparture(e: LifecycleEvent): boolean {
 
 /**
  * Atrašanās vietas ieraksti, kas drīkst noteikt valsti: secīga vienas valsts virkne (bez citas valsts reģistra
- * ieraksta starpā) ar ≥ 2 ierakstiem un ≥ 6 mēn. garumā, vai pati pēdējā virkne vēsturē (pārvietošanās). Pretruna: reģistrs pirms un pēc virknes ir viena un tā
+ * ieraksta starpā) ar ≥ 2 ierakstiem un ≥ 6 mēn. garumā, vai pati pirmā (sākuma valsts) / pēdējā (pārvietošanās) virkne. Pretruna: reģistrs pirms un pēc virknes ir viena un tā
  * pati cita valsts bez eksporta / noņemšanas no uzskaites starpā (A → serviss B → A) - tad virkne pāreju nerada.
  */
 function qualifiedLocationResidenceEvents(sorted: readonly LifecycleEvent[]): Set<LifecycleEvent> {
@@ -1818,7 +1812,6 @@ function qualifiedLocationResidenceEvents(sorted: readonly LifecycleEvent[]): Se
       (e, i) => i > run.endIdx && e.time > 0 && !lifecycleCountryIsSoft(e) && lifecycleEventKnownCountryIso(e) != null,
     );
     const long = run.events.length >= LOCATION_RUN_MIN_RECORDS && last.time - first.time >= LOCATION_RUN_MIN_MS;
-    if (!long && !trailing) continue;
     let beforeIdx = -1;
     for (let i = run.startIdx - 1; i >= 0; i--) {
       if (registryIso(sorted[i]!)) {
@@ -1826,6 +1819,10 @@ function qualifiedLocationResidenceEvents(sorted: readonly LifecycleEvent[]): Se
         break;
       }
     }
+    // 04.12 (koordinators): sākuma virkne - pirms pirmā reģistra ieraksta, pirmā atrašanās vietas valsts. Tā ir
+    // sākuma valsts («Polija → Vācija»), nevis «Nav zināma» (bez 6 mēn. prasības, kā pēdējai virknei).
+    const leading = run === runs[0] && beforeIdx < 0;
+    if (!long && !trailing && !leading) continue;
     const afterIdx = sorted.findIndex((e, i) => i > run.endIdx && registryIso(e) != null);
     const before = beforeIdx >= 0 ? registryIso(sorted[beforeIdx]!) : null;
     const after = afterIdx >= 0 ? registryIso(sorted[afterIdx]!) : null;
@@ -1849,8 +1846,6 @@ function addDerivedEvents(
   const previousCountryNorm =
     normalizeCountryNameLv(previousRegistrationCountry) || previousRegistrationCountry.trim();
   const previousIso = countryLabelToIso2(previousCountryNorm);
-  // Agrākais ieraksts (piem. pirmā reģistrācija bez valsts) - lai pirmajai pierādītajai ārvalstij rādītu «Nav zināma → X».
-  const earliestT = sorted.find((x) => x.time > 0 && x.kind !== "gap")?.time ?? 0;
   const locationResidence = qualifiedLocationResidenceEvents(sorted);
   for (const [i, e] of sorted.entries()) {
     const prev = i > 0 ? sorted[i - 1]! : null;
@@ -1907,32 +1902,8 @@ function addDerivedEvents(
           });
         }
       }
-      // 26.11: pirmais pierādītais ārvalsts ieraksts pēc ilga laika bez valsts - «Nav zināma → <valsts>».
-      // Maiņu nekad nezīmē NO nepierādītas valsts uz citu; tikai atzīmē, no kura brīža valsts pierādāma.
-      if (
-        hard &&
-        !fromIso &&
-        nextIso !== "LV" &&
-        earliestT > 0 &&
-        e.time > 0 &&
-        e.time - earliestT >= UNKNOWN_COUNTRY_TRANSITION_MIN_MS
-      ) {
-        const toLabel = normalizeCountryNameLv(e.country) || e.country;
-        out.push({
-          kind: "import",
-          date: e.date,
-          time: e.time - 1,
-          year: e.year,
-          title: `${LIFECYCLE_UNKNOWN_COUNTRY_LV} → ${toLabel}`,
-          detail: `${LIFECYCLE_UNKNOWN_COUNTRY_LV} → ${toLabel}`,
-          country: toLabel,
-          fromCountry: LIFECYCLE_UNKNOWN_COUNTRY_LV,
-          fromCountryUnknown: true,
-          odometer: "",
-          sources: [...e.sources],
-          tone: "info",
-        });
-      }
+      // 04.12 (Nils, PDF audits): «Nav zināma → <valsts>» klientam nerāda nekad - bez pierādītas sākuma valsts
+      // pārejas nav, ir tikai galamērķa valsts posms.
       prevCountry = normalizeCountryNameLv(e.country) || e.country;
       prevIso = nextIso;
       prevResidence = e;

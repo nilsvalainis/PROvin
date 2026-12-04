@@ -114,6 +114,37 @@ describe("valsts maiņa tikai no reģistrācijas datiem", () => {
     expect(imports(input)).toEqual(["Zviedrija → Nīderlande"]);
   });
 
+  it("sākuma virkne: viens serviss Polijā pirms pirmā reģistra ieraksta -> «Polija → Vācija», ne «Nav zināma»", () => {
+    const input: LifecycleInput = {
+      manualVendorBlocks: [
+        {
+          title: SOURCE_BLOCK_LABELS.autodna,
+          mileageRows: [{ date: "01.03.2017", odometer: "15000", country: "Polija" }],
+          incidentRows: [],
+          comments: "",
+        },
+        registry(SOURCE_BLOCK_LABELS.finnik, "Vācija", [{ date: "01.07.2020", description: "Tehniskā apskate" }]),
+      ],
+    };
+    expect(imports(input)).toEqual(["Polija → Vācija"]);
+  });
+
+  it("bez sākuma valsts pierādījuma pārejas nav vispār - nekad «Nav zināma →»", () => {
+    const csdd = emptyCsddFields();
+    csdd.firstRegistration = "20.08.2004";
+    const events = buildVehicleLifecycleEvents({
+      csddForm: csdd,
+      manualVendorBlocks: [
+        registry(SOURCE_BLOCK_LABELS.finnik, "Nīderlande", [
+          { date: "13.11.2015", description: "Tehniskā apskate" },
+          { date: "13.11.2016", description: "Tehniskā apskate" },
+        ]),
+      ],
+    });
+    expect(events.filter((e) => e.kind === "import")).toEqual([]);
+    expect(events.some((e) => /nav zināma/i.test(`${e.title} ${e.detail}`))).toBe(false);
+  });
+
   it("CSDD iepriekšējā valsts ir reģistra pierādījums: Vācija → Latvija bez ārvalstu rādījumiem", () => {
     const csdd = emptyCsddFields();
     csdd.previousRegistrationCountry = "Vācija";
