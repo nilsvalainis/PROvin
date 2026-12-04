@@ -1,21 +1,23 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  irissPasutijumsTrashConfirmHeading,
+  irissPdStatusActionConfirm,
+  manualOrderDeleteConfirm,
+} from "@/lib/operator-confirm-text";
 
-/** Atvērtie parādi 1. solī - sk. docs/audits/confirm-dialogs.md */
-export const CONFIRM_DIALOGS_KNOWN_DEBT_COUNT = 20;
+/** Atvērtie parādi pēc 2. solī - sk. docs/audits/confirm-dialogs.md */
+export const CONFIRM_DIALOGS_KNOWN_DEBT_COUNT = 17;
 
 const CONF_DEBT: { id: string; title: string }[] = [
   { id: "CONF-001", title: "masveida window.confirm adminā (~70 izsaukumi)" },
   { id: "CONF-002", title: "iOS/PWA: daļa plūsmu custom, pārējā joprojām native" },
   { id: "CONF-003", title: "native confirm: Enter parasti apstiprina (OK)" },
   { id: "CONF-004", title: "dubultklikšķis pēc confirm - ne visur tūlīt busy" },
-  { id: "CONF-005", title: "PiedavajumsDetail statusa confirm bez PD numura" },
-  { id: "CONF-006", title: "IrissPasutijumiListClient miskaste bez pasūtījuma identifikatora" },
-  { id: "CONF-007", title: "AdminOrdersTable manuālā dzēšana bez VIN/session" },
-  { id: "CONF-008", title: "IrissLogistikaRouteTemplatesPanel dzēš bez confirm" },
-  { id: "CONF-009", title: "IrissLogistikaAuctionSourcesPanel dzēš bez confirm" },
-  { id: "CONF-010", title: "AdminListingCoverPhoto noņemšana bez confirm" },
+  { id: "CONF-008", title: "IrissLogistikaRouteTemplatesPanel dzēš bez confirm (lēmums Claude/Nils)" },
+  { id: "CONF-009", title: "IrissLogistikaAuctionSourcesPanel dzēš bez confirm (lēmums Claude/Nils)" },
+  { id: "CONF-010", title: "AdminListingCoverPhoto noņemšana bez confirm (lēmums Claude/Nils)" },
   { id: "CONF-011", title: "saņēmēja mismatch window.confirm dublikāts daudzos failos" },
   { id: "CONF-012", title: "AdminBlogPostEditor izmanto bare confirm()" },
   { id: "CONF-013", title: "window.prompt (3) - iOS/PWA un UX" },
@@ -24,7 +26,7 @@ const CONF_DEBT: { id: string; title: string }[] = [
   { id: "CONF-016", title: "testu atkarība no window.confirm mock" },
   { id: "CONF-017", title: "PdClientMessages publicēšana - generic confirm" },
   { id: "CONF-018", title: "send/refund tikai modālī bez priekš-confirm (lēmums Claude/Nils)" },
-  { id: "CONF-019", title: "nekaitīgas vs bīstamas darbības confirm politika nav dokumentēta" },
+  { id: "CONF-019", title: "nekaitīgas vs bīstamas darbības confirm politika nav dokumentēta (lēmums Claude/Nils)" },
   { id: "CONF-020", title: "userscript CheckCar VIN mismatch native confirm" },
 ];
 
@@ -40,6 +42,33 @@ describe("apstiprinājuma dialogu audits (known debt)", () => {
   for (const { id, title } of CONF_DEBT) {
     it.todo(`${id}: ${title}`);
   }
+});
+
+describe("2. solis: labotie CONF (uzvedība)", () => {
+  it("CONF-005: PiedavajumsDetail izmanto irissPdStatusActionConfirm un busy aizsardzību", () => {
+    const s = read("components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx");
+    expect(s).toContain("irissPdStatusActionConfirm");
+    expect(s).toMatch(/async function act[\s\S]*if \(busy\) return null/);
+    expect(s).toMatch(/async function remove[\s\S]*if \(busy\) return/);
+    const sample = irissPdStatusActionConfirm("approve", "PD-0217");
+    expect(s).not.toContain('"Atzīmēt kā apstiprinātu? Tiks izveidots');
+    expect(sample).toContain("PD-0217");
+  });
+
+  it("CONF-006: IrissPasutijumiListClient miskaste ar auto un VIN", () => {
+    const s = read("components/admin/IrissPasutijumiListClient.tsx");
+    expect(s).toContain("irissPasutijumsTrashConfirmHeading");
+    expect(irissPasutijumsTrashConfirmHeading({ brandModel: "Audi A4", vin: "WAUZZZ8K9AA000000" })).toContain("Audi A4");
+  });
+
+  it("CONF-007: AdminOrdersTable manuālā dzēšana ar VIN helperi", () => {
+    const s = read("components/admin/AdminOrdersTable.tsx");
+    expect(s).toContain("manualOrderDeleteConfirm");
+    expect(s).toContain("manualOrderDeleteConfirmLabel");
+    expect(s).toMatch(/if \(deleting\) return/);
+    expect(s).toContain("<ManualOrderDeleteButton id={o.id} vin={o.vin}");
+    expect(manualOrderDeleteConfirm("WVWZZZ1JZ3W386752")).toContain("WVWZZZ1JZ3W386752");
+  });
 });
 
 describe("apstiprinājuma dialogu audits (labie paraugi)", () => {

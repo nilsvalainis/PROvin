@@ -1,6 +1,6 @@
 # Apstiprinājuma dialogu audits (`window.confirm`, `window.prompt`, lietotnes modāļi)
 
-Datums: 2026-12-04 (1. solis: žurnāls, bez produkta koda izmaiņām).
+Datums: 2026-12-04 (1. solis: žurnāls). **2. solis (2026-12-04):** drošie labojumi - `lib/operator-confirm-text.ts`, objektu nosaukumi CONF-005..007, busy aizsardzība tur, kur skarti faili.
 
 Apjoms: admin PROVIN/IRISS, B2B admin, publiskās klientu plūsmas (piedāvājuma apstiprinājums, hero).
 
@@ -33,28 +33,28 @@ Apjoms: admin PROVIN/IRISS, B2B admin, publiskās klientu plūsmas (piedāvājum
 
 ## Atradumu kopsavilkums
 
-| ID | Smagums | Fails:rinda (orientieris) |
-|----|---------|---------------------------|
-| CONF-001 | A | vairāki (~50 faili) |
-| CONF-002 | A | `components/admin/IrissWaybillMobileForm.tsx:564-567` vs ~70 native |
-| CONF-003 | A | `window.confirm` visur (platforma) |
-| CONF-004 | V | `components/admin/IrissWaybillStopConfirm.tsx` u.c. vs native |
-| CONF-005 | V | `components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx:490-492` |
-| CONF-006 | V | `components/admin/IrissPasutijumiListClient.tsx:888-889` |
-| CONF-007 | V | `components/admin/AdminOrdersTable.tsx:485` |
-| CONF-008 | A | `components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel.tsx:60-71` |
-| CONF-009 | V | `components/admin/iriss-logistika/IrissLogistikaAuctionSourcesPanel.tsx:73-85` |
-| CONF-010 | V | `components/admin/AdminListingCoverPhoto.tsx:76-87` |
-| CONF-011 | V | 6+ send/refund faili + `lib/admin-bg-jobs-client.ts` |
-| CONF-012 | Z | `components/admin/AdminBlogPostEditor.tsx:103,124` |
-| CONF-013 | A | 3 `prompt` vietas |
-| CONF-014 | Z | `lib/b2b-report-lang-lock.ts:15-19` |
-| CONF-015 | Z | maksas avoti (CarVertical / AutoDNA / ingest) |
-| CONF-016 | Z | `lib/vin-scan/userscript-checkcar-full.test.ts`, `lib/carvertical-purchase.test.ts` |
-| CONF-017 | V | `components/admin/iriss-piedavajumi/PdClientMessages.tsx:183` |
-| CONF-018 | Z | sūtīšana / atmaksa (MOD saistība) |
-| CONF-019 | V | `components/admin/AdminListingAnalysisPhotos.tsx` u.c. vs cover |
-| CONF-020 | Z | `public/userscripts/provin-vin-autofill.user.js:334` |
+| ID | Smagums | Statuss 2. solī | Fails:rinda (orientieris) |
+|----|---------|-----------------|---------------------------|
+| CONF-001 | A | atvērts | vairāki (~50 faili) |
+| CONF-002 | A | atvērts | `components/admin/IrissWaybillMobileForm.tsx:564-567` vs ~70 native |
+| CONF-003 | A | atvērts | `window.confirm` visur (platforma) |
+| CONF-004 | V | daļēji | skarti faili (busy); pārējais admin |
+| CONF-005 | V | **labots** | `components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx` |
+| CONF-006 | V | **labots** | `components/admin/IrissPasutijumiListClient.tsx` |
+| CONF-007 | V | **labots** | `components/admin/AdminOrdersTable.tsx` |
+| CONF-008 | A | lēmums | `components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel.tsx:60-71` |
+| CONF-009 | V | lēmums | `components/admin/iriss-logistika/IrissLogistikaAuctionSourcesPanel.tsx:73-85` |
+| CONF-010 | V | lēmums | `components/admin/AdminListingCoverPhoto.tsx:76-87` |
+| CONF-011 | V | atvērts | 6+ send/refund faili + `lib/admin-bg-jobs-client.ts` |
+| CONF-012 | Z | atvērts | `components/admin/AdminBlogPostEditor.tsx:103,124` |
+| CONF-013 | A | atvērts | 3 `prompt` vietas |
+| CONF-014 | Z | lēmums | `lib/b2b-report-lang-lock.ts:15-19` |
+| CONF-015 | Z | atvērts | maksas avoti (CarVertical / AutoDNA / ingest) |
+| CONF-016 | Z | atvērts | `lib/vin-scan/userscript-checkcar-full.test.ts`, `lib/carvertical-purchase.test.ts` |
+| CONF-017 | V | atvērts | `components/admin/iriss-piedavajumi/PdClientMessages.tsx:183` |
+| CONF-018 | Z | lēmums | sūtīšana / atmaksa (MOD saistība) |
+| CONF-019 | V | lēmums | `components/admin/AdminListingAnalysisPhotos.tsx` u.c. vs cover |
+| CONF-020 | Z | atvērts | `public/userscripts/provin-vin-autofill.user.js:334` |
 
 ---
 
@@ -203,8 +203,9 @@ Apstiprinājumu konstantēs un help tekstos pārbaudītas ar esošajiem testiem 
 
 ## Kopsavilkums
 
-- **20** CONF ieraksti; viss atlikušais parāds = `CONFIRM_DIALOGS_KNOWN_DEBT_COUNT` (1. solis).
-- Nākamais solis: kopīgs operatora apstiprinājuma komponents, migrācija no visbīstamākajām `window.confirm`, trūkstošie confirm uz CONF-008..010, objektu nosaukumi CONF-005..007.
+- Kopā **20** CONF ieraksti; pēc 2. solī **17** atvērti (`CONFIRM_DIALOGS_KNOWN_DEBT_COUNT`).
+- 2. solī: `lib/operator-confirm-text.ts` + wired CONF-005..007; **nav** jaunu confirm uz CONF-008..010; **nav** custom modāļu vietā `window.confirm` (#1735).
+- Nākamais: kopīgs UI komponents (CONF-001), iOS migrācija (CONF-002), lēmumi CONF-008..010 / CONF-014 / CONF-018 / CONF-019.
 - **Nav merge/deploy** šajā solī.
 
 ## Testu saite
