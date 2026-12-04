@@ -40,8 +40,11 @@ Centralizēti caur `lib/email/send-transactional.ts` (`sendSmtpMail`). Inventār
 | Lauks | Rīcība |
 |-------|--------|
 | `subject` | `sanitizeMailSubject`: `\r`/`\n` -> atstarpe |
-| `to`, `replyTo` (un masīvi) | `normalizeMailAddressValue`: CRLF -> `invalid_mail_*`; `isValidOrderEmail` |
-| `from` (env) | tikai CRLF aizliegums |
+| `to`, `replyTo` (un masīvi) | `normalizeMailAddressField`: CRLF -> `invalid_mail_*`; `isValidOrderEmail`; atbalsta `Vārds <epasts>`, komatu listi, masīvu, lielos burtus, punycode IDN |
+| `replyTo` | viena adrese (komati aizliegti) |
+| `from` (env) | tikai CRLF aizliegums; `Vārds <epasts>` saglabājas |
+
+Izsaucēju formātu testi: `lib/email/mail-header-sanitize-callers.test.ts`.
 | `send-template-test-email.ts` | `subject` sanitizācija |
 
 Tīrās funkcijas: `lib/email/mail-header-sanitize.ts` (+ `lib/email/mail-header-sanitize.test.ts`).
