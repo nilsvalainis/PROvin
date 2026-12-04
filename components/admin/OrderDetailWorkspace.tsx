@@ -37,7 +37,7 @@ import { flushSync } from "react-dom";
 import { createPortal } from "react-dom";
 import { AdminSavablePortfolioFileRow } from "@/components/admin/AdminSavablePortfolioFileRow";
 import { AdminOrderCountryTimelineStrip } from "@/components/admin/AdminOrderCountryTimelineStrip";
-import { ADMIN_PRO_TONE, adminProBtn } from "@/lib/admin-pro-tones";
+import { adminProBtn } from "@/lib/admin-pro-tones";
 import { AdminAutoIngestChipProvider } from "@/components/admin/AdminSourceBlockHeader";
 import { AdminCsddSourceBlock } from "@/components/admin/AdminCsddSourceBlock";
 import { autoIngestChipsWithCsddCountry, type AutoIngestStatus } from "@/lib/admin-auto-ingest";
@@ -95,15 +95,12 @@ import {
   createDefaultSourceBlocks,
   csddFormToPlainText,
   emptyCitiAvotiSection,
-  emptyVendorAvotuBlock,
-  hydrateWorkspaceFromStorage,
   listingAnalysisToPlainText,
   ltabBlockToPlainText,
   LISTING_HISTORY_SUBSECTION_TITLE,
   mergeSourceBlocksWithDefaults,
   oneautoBlockToPlainText,
   autoRecordsBlockToPlainText,
-  standardBlockToPlainText,
   vendorAvotuBlockToPlainText,
   carfaxBlockToPlainText,
   vinRegistryBlockToPlainText,
@@ -312,7 +309,6 @@ import {
   Flag,
   RotateCcw,
   Send,
-  ShieldAlert,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -427,7 +423,6 @@ import {
   ADMIN_TECHNICAL_RISKS_LABEL,
 } from "@/lib/admin-workspace-field-labels";
 import {
-  orderHasIncidentDataForAi,
   orderHasMileageDataForAi,
   orderHasSourceDataForAi,
 } from "@/lib/admin-ai-data-availability";
@@ -994,7 +989,6 @@ export function OrderDetailWorkspace({
   onMileageCommentChange,
   sourcesComparisonCommentDraft,
   onSourcesComparisonCommentChange,
-  onOrderEditsPatch,
   flushOrderEdits,
   dashboardSlot,
   mobileHeaderExtra,
@@ -4844,15 +4838,7 @@ export function OrderDetailWorkspace({
       setNotifyErr(e instanceof Error ? e.message : "Tīkla kļūda");
       setNotifyPhase("error");
     }
-  }, [
-    payload,
-    payload.sessionId,
-    payload.customerEmail,
-    payload.vin,
-    portfolio,
-    portfolioBytes,
-    notifyLang,
-  ]);
+  }, [payload, portfolio, portfolioBytes, notifyLang]);
 
   const onPickFiles = async (files: FileList | File[] | null) => {
     setFileError(null);
@@ -4904,7 +4890,6 @@ export function OrderDetailWorkspace({
   };
 
   /** PDF drīkst ģenerēt arī ar tukšiem laukiem — redzamība kontrolēta ar `pdfVisibility`. */
-  const canGeneratePdf = true;
 
   const aiCommentSlot = useCallback(
     (
@@ -5026,14 +5011,6 @@ export function OrderDetailWorkspace({
       return [];
     }
   }, [blocksDisplaySafe, payload.listingUrl]);
-
-  const hasIncidentDataForAi = useMemo(() => {
-    try {
-      return orderHasIncidentDataForAi(blocksDisplaySafe);
-    } catch {
-      return false;
-    }
-  }, [blocksDisplaySafe]);
 
   const hasMileageDataForAi = useMemo(() => {
     try {

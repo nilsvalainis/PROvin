@@ -28,7 +28,6 @@ import { IrissAdvanceSection } from "@/components/admin/IrissAdvanceSection";
 import { parseIrissAdvanceAmount } from "@/lib/iriss-advance";
 import { IrissCommunicationTimeline } from "@/components/admin/IrissCommunicationTimeline";
 import { IrissOrderPhotoAlbumSection } from "@/components/admin/IrissOrderPhotoAlbumSection";
-import { IrissPriceChangeChip, IrissPriceHistoryPanel } from "@/components/admin/IrissPriceChangeChip";
 import { IrissOverflowItem, IrissOverflowMenu } from "@/components/admin/IrissOverflowMenu";
 import { IrissOrderRoomNextSteps } from "@/components/admin/IrissOrderRoomNextSteps";
 import { IrissFilterSourceLinks, IrissListingPlatformChipsRow, IrissListingPlatformsFields } from "@/components/admin/IrissListingPlatformsSection";
@@ -85,7 +84,7 @@ import {
   type IrissCommunicationEvent,
 } from "@/lib/iriss-communication-timeline";
 import { type IrissCommTypeFilter } from "@/lib/iriss-order-comm-view";
-import { hitMatchesIrissPriceFilter, irissPriceChipFilterLabel, irissPriceHistoryRows, latestIrissPriceChip, type IrissPriceChipFilter } from "@/lib/iriss-listing-price-chips";
+import { hitMatchesIrissPriceFilter, irissPriceChipFilterLabel, type IrissPriceChipFilter } from "@/lib/iriss-listing-price-chips";
 import { formatIrissOffersLinksSummary } from "@/lib/iriss-order-offers-view";
 import { formatOfferValidUntilLv } from "@/lib/iriss-offer-valid-until";
 import { formatIrissPdPrice, irissPdRowEffectiveStatus } from "@/lib/iriss-piedavajumi";
@@ -906,7 +905,6 @@ export function IrissOrderRoom({
   saveState,
   orderPdfRetryOpen,
   phoneWarning,
-  vinWarning: _vinWarning,
   canCall,
   canEmail,
   conflict,
@@ -1215,10 +1213,6 @@ export function IrissOrderRoom({
   const progress = irissOrderProgress(rec);
   const financingPercent = irissEffectiveClientFinancingPercent(rec);
   const financingEuro = irissClientFinancingEuroFromBudget(rec.totalBudget, financingPercent);
-  const noteLines = rec.notes
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
   const replies = replyHistoryRows(rec.offers, offerLinks);
 
   function openCriteria() {

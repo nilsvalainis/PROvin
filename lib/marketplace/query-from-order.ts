@@ -240,23 +240,6 @@ function fold(raw: string): string {
     .toLowerCase();
 }
 
-function fuelAlias(raw: string): string {
-  const t = fold(raw);
-  if (/hybrid|hibrid|phev|mhev|hev/.test(t)) return "hybrid";
-  if (/dizel|diesel/.test(t)) return "diesel";
-  if (/petrol|benz|gasoline|otto/.test(t)) return "petrol";
-  if (/electro|electric|ev\b/.test(t)) return "electric";
-  if (/lpg|cng|gas/.test(t)) return "gas";
-  return t;
-}
-
-function gearboxAlias(raw: string): string {
-  const t = fold(raw);
-  if (/auto|dsg|tiptronic|cvt/.test(t)) return "automatic";
-  if (/manu|schalt|mehan/.test(t)) return "manual";
-  return t;
-}
-
 function includesLoose(hay: string, needle: string): boolean {
   const h = fold(hay);
   const n = fold(needle).trim();

@@ -1,4 +1,4 @@
-import { decodeVinLocal, mergeVinDecodeWithVpic, vinDecodeParseFromLocal } from "@/lib/vin-scan/vin-decode";
+import { decodeVinLocal, vinDecodeParseFromLocal } from "@/lib/vin-scan/vin-decode";
 import type { VinScanParse } from "@/lib/vin-scan/types";
 import type { OneautoKvRow } from "@/lib/oneauto-catalog";
 

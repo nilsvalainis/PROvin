@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "path";
 import { deepSanitizeDraftStrings, sanitizeDraftTextForStorage } from "@/lib/admin-draft-sanitize";
 import { normalizeIrissListingLinkList } from "@/lib/iriss-listing-link-lists";
-import { IRISS_STALE_REVISION, parseExpectedIrissRevision, prepareIrissScanWrite } from "@/lib/iriss-scan-save-safety";
+import { parseExpectedIrissRevision, prepareIrissScanWrite } from "@/lib/iriss-scan-save-safety";
 import { parseIrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 import { keepStoredIrissScanCriteria } from "@/lib/iriss-scan-save-safety";
 import { emptyIrissScanRecord, type IrissScanListOrder, type IrissScanListRow, type IrissScanRecord } from "@/lib/iriss-scan-types";
@@ -17,13 +17,7 @@ const BLOB_PREFIX = "iriss-scan/";
 export const IRISS_SCAN_BLOB_PREFIX = BLOB_PREFIX;
 const LIST_ORDER_FILENAME = "_list-order.json";
 const LIST_ROWS_FILENAME = "_list_rows.json";
-const BLOB_LIST_CACHE_TTL_MS = Math.max(
-  0,
-  Number.parseInt(process.env.IRISS_SCAN_BLOB_LIST_CACHE_TTL_MS ?? "600000", 10) || 600_000,
-);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-let blobListRowsCache: { expiresAt: number; rows: IrissScanListRow[] } | null = null;
 
 /** AWS/Netlify u.c. — `/var/task` parasti nav rakstāms; `/tmp` ir (tikai ne-Vercel serverless). */
 function isNonVercelServerlessRuntime(): boolean {
@@ -141,7 +135,7 @@ function sortRowsByUpdatedDesc(rows: IrissScanListRow[]): IrissScanListRow[] {
 }
 
 function invalidateScanListCache(): void {
-  blobListRowsCache = null;
+  /* Blob list keša lasījums šeit vēl nav pieslēgts. */
 }
 
 function parseListRows(raw: unknown): IrissScanListRow[] | null {
@@ -368,7 +362,6 @@ export async function listIrissScan(): Promise<IrissScanListRow[]> {
   if (merged.changed || (indexed.length === 0 && merged.rows.length > 0)) {
     await writeListRowsIndex(r, merged.rows).catch(() => {});
   }
-  blobListRowsCache = { expiresAt: Date.now() + Math.max(BLOB_LIST_CACHE_TTL_MS, 0), rows: merged.rows };
   return merged.rows;
 }
 

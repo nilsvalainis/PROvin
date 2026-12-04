@@ -292,7 +292,7 @@ function adifyBrowserHeaders(site: "none" | "same-origin" = "none"): Record<stri
 /** Diagnostika Vercel serveru logos, ja Adify bloķē (403 utt). Netiek rādīta lietotājam. */
 function logAdifyBlocked(res: Response, snippet: string): void {
   try {
-    // eslint-disable-next-line no-console
+     
     console.error(
       `[adify] HTTP ${res.status} cf-ray=${res.headers.get("cf-ray") ?? "?"} server=${
         res.headers.get("server") ?? "?"

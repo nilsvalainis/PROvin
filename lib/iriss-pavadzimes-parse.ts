@@ -41,10 +41,6 @@ export type IrissPavadzimeParsedFields = {
   validUntil: string;
 };
 
-function pad2(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
 function monthFromLv(raw: string): number | null {
   const key = raw
     .trim()

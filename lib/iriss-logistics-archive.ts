@@ -52,6 +52,7 @@ export function wakeLogisticsOrder(order: LogisticsOrder, at = new Date().toISOS
   const candidate = order.previousStatus;
   const nextStatus: LogisticsOrderStatus =
     candidate && !isLogisticsArchivedStatus(candidate) ? candidate : LOGISTICS_WAKE_DEFAULT_STATUS;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- atmodināšanā archiveReason nepaliek
   const { archiveReason: _reason, ...rest } = order;
   return {
     ...rest,

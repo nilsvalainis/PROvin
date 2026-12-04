@@ -28,10 +28,6 @@ const RIGA_PARTS = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
-function pad2(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
 function formatRigaDateTime(ms: number): string {
   const parts = RIGA_PARTS.formatToParts(new Date(ms));
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";

@@ -3,6 +3,7 @@
  * pasūtījumam vispirms atmaksa, ziņa TIKAI pēc veiksmīgas atmaksas; jau atmaksātam - tikai ziņa;
  * atmaksa ārpus sistēmas atpazīta; B2B nemainīts (tikai brīdinājums).
  */
+/* eslint-disable @typescript-eslint/no-unused-vars -- testu mock signatūras */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";

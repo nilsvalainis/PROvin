@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import { WHATSAPP_BRAND_HEX } from "@/lib/admin-whatsapp-ui";
 import { ADMIN_RAIL_V1_GLYPH, ADMIN_RAIL_V1_GLYPH_INNER } from "@/lib/admin-sticky-rail-v1-styles";
 

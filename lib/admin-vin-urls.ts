@@ -134,7 +134,9 @@ export function vinAutofillServiceHomeUrl(key: VinAutofillServiceKey): string {
  * VIN + automātiskais klikšķis pērk atskaiti. Pirkums paliek admin pogā.
  */
 export function companionSourceOpensForBlock(
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- rezervēts nākotnes paplašinājumam
   _blockKey: "autodna" | "carvertical" | "auto_records" | "carinfo",
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- rezervēts nākotnes paplašinājumam
   _rawVin: string,
 ): SourceBlockExternalOpen[] {
   return [];

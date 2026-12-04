@@ -19,6 +19,7 @@ export function excludeAsvFromCopilotPatch<T extends Record<string, unknown>>(
   patched: T,
   changedKeys: readonly string[],
 ): { patched: Omit<T, "asv">; changedKeys: string[] } {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- izmetam tikai `asv` atslēgu
   const { asv: _drop, ...rest } = patched;
   return {
     patched: rest as Omit<T, "asv">,

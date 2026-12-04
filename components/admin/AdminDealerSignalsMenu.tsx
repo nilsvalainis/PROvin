@@ -612,7 +612,7 @@ export function AdminDealerSignalsMenu({
   const detectRef = useRef(detect);
   detectRef.current = detect;
   // Nils 29.11: efektīvais stāvoklis vajadzīgs arī aizvērtai pogai (sarkana + skaits).
-  const view = useMemo(() => dealerSignalsEditorView(state, () => detectRef.current()), [state, detect]);
+  const view = useMemo(() => dealerSignalsEditorView(state, () => detectRef.current()), [state]);
   const count = dealerSignalsActiveCount(view);
   const translate = useMemo(() => (sessionId ? dealerSignalsReportTranslate(sessionId) : null), [sessionId]);
 

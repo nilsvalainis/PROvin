@@ -10,6 +10,7 @@ type Props = { children: ReactNode };
 type State = { failed: boolean };
 
 /** Atbilstības / statusa / dublikātu kļūda nedrīkst aizvērt pasūtījuma istabu. */
+/* eslint-disable @typescript-eslint/no-unused-vars -- React error boundary paraksti */
 export class IrissOrderMatchBoundary extends Component<Props, State> {
   state: State = { failed: false };
 

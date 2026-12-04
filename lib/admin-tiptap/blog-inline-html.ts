@@ -25,7 +25,7 @@ function decodeHtmlEntities(value: string): string {
 
 /** Tikai http(s), mailto, tel un relatīvas saites; scheme pārbauda pēc entītiju dekodēšanas. */
 export function safeBlogHref(raw: string): string | null {
-  // eslint-disable-next-line no-control-regex
+   
   const url = decodeHtmlEntities(raw).replace(/[\u0000- \u007f-\u009f]+/g, "").trim();
   if (!url) return null;
   if (/^(https?:|mailto:|tel:)/i.test(url)) return url;

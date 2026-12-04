@@ -90,7 +90,6 @@ type Props = {
 export function ProvinPricingHero({
   checkoutSource,
   sectionId = "provin-pricing-hero",
-  mobileTitleId: _mobileTitleId = "provin-pricing-hero-title",
   desktopTitleId = "provin-pricing-hero-title-desktop",
 }: Props) {
   const locale = useLocale();
