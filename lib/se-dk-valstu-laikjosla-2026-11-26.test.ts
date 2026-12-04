@@ -311,7 +311,7 @@ describe("3. car.info notikumi latviski", () => {
       "Apdrošināšana beigusies: FORSIKRING B A/S",
     );
     expect(translateStoredCarinfoEvent("Something new happened")).toBe(
-      "Ieraksts reģistrā (Something new happened)",
+      "Reģistra ieraksts (Something new happened)",
     );
     expect(translateStoredCarinfoEvent("Līzings beidzies")).toBe("Līzings beidzies");
   });
