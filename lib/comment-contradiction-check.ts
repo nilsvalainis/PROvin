@@ -129,6 +129,31 @@ function dealerCountMentionSource(label: string): string {
     .join("\\s+");
 }
 
+/** Ieraksta / vizītes vārdi - teikums runā par konkrētu ierakstu. */
+const SINGLE_RECORD_WORD_RE = /(?<!\p{L})(?:ierakst\p{L}*|vizīt\p{L}*|apmeklējum\p{L}*)(?!\p{L})/iu;
+/** Kopējs noliegums («nevienas», «visos ierakstos», «nekad») - attiecas uz visu, ne vienu ierakstu. */
+const GLOBAL_NEGATION_RE = /(?<!\p{L})(?:nevien\p{L}*|visos|visu\s+ierakst|nekad|kopumā)(?!\p{L})/iu;
+const FULL_DATE_RE = /\b(\d{1,2})\.(\d{1,2})\.((?:19|20)\d{2})\b/g;
+
+function normDate(d: string): string {
+  const m = d.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (m) return `${m[1]!.padStart(2, "0")}.${m[2]!.padStart(2, "0")}.${m[3]}`;
+  const iso = d.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : d.trim();
+}
+
+/**
+ * 04.12: teikums nosauc konkrētu ierakstu ar pilnu datumu, kura NAV komponenta datumos, un nav kopēja
+ * nolieguma vārda - tas apraksta šo ierakstu («remonta ieraksts bez norādes par eļļas maiņu»), ne visus.
+ */
+export function isSingleRecordScopedSentence(sentence: string, componentDates: readonly string[]): boolean {
+  if (!SINGLE_RECORD_WORD_RE.test(sentence) || GLOBAL_NEGATION_RE.test(sentence)) return false;
+  const dates = [...sentence.matchAll(FULL_DATE_RE)].map((m) => normDate(m[0]));
+  if (dates.length === 0) return false;
+  const known = new Set(componentDates.map(normDate));
+  return dates.every((d) => !known.has(d));
+}
+
 /** „nav (nevienas) X” / „X nav” / „bez X” tuvu komponentam. */
 /** Teikums apraksta intervālu/periodu bez darba, nevis to, ka darba nav vispār. */
 const DEALER_GAP_SENTENCE_RE =
@@ -776,6 +801,9 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
       // 28.11 (Nils, WBA5K71000D296408): teikums par laika posmu bez maiņas („no šī ieraksta līdz …
       // pagājuši 53 mēneši bez fiksētas eļļas maiņas”) nenoliedz iepriekšējās maiņas.
       if (DEALER_GAP_SENTENCE_RE.test(s)) return false;
+      // 04.12 (Nils): teikums par VIENU konkrētu ierakstu («07.08.2019 … remonta ieraksts bez norādes par eļļas
+      // maiņu») nenoliedz pārējās maiņas - pretruna tikai, ja tas pats datums ir eļļas maiņu sarakstā.
+      if (isSingleRecordScopedSentence(s, c.dates)) return false;
       // 24.11 audits: teikums par periodu - pretruna tikai, ja dīlera datumi šajā periodā ir.
       const yf = sentenceYearFilter(s);
       if (yf && !c.dates.some((d) => {

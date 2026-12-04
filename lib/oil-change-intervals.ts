@@ -261,6 +261,11 @@ function parseKm(odometer: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Mēneši starp diviem datumiem - tā pati noapaļošana, ko eļļas tabula un dīlera laika līnija (04.12). */
+export function oilMonthsBetween(fromMs: number, toMs: number): number | null {
+  return monthsBetween(fromMs, toMs);
+}
+
 function monthsBetween(fromMs: number, toMs: number): number | null {
   if (!fromMs || !toMs || toMs < fromMs) return null;
   const days = (toMs - fromMs) / (24 * 60 * 60 * 1000);
