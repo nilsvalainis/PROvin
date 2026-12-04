@@ -7,6 +7,7 @@ import { autoparksV2StaffEnabled } from "@/lib/iriss-autoparks-v2-flag";
 import { PostPaymentLegalBanner } from "@/components/admin/PostPaymentLegalBanner";
 import { needsUrgentCompanyLegalOnAdmin } from "@/lib/admin-orders";
 import { getRequestOrigin } from "@/lib/request-origin";
+import { sanitizeAdminIntendedPath } from "@/lib/admin-login-next-path";
 import { getAdminOrStaffActor, staffActorHomePath } from "@/lib/staff-auth";
 import { staffHasSection } from "@/lib/staff-roles";
 
@@ -17,10 +18,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   if (!actor) {
     const h = await headers();
     const intended = h.get("x-admin-intended-path")?.trim() || "/admin/dashboard";
-    const safe =
-      intended.startsWith("/admin") && !intended.startsWith("/admin/login")
-        ? intended
-        : "/admin";
+    const safe = sanitizeAdminIntendedPath(intended, "/admin");
     redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
   }
 

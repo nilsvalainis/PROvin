@@ -32,6 +32,7 @@ import { CLIENT_REPORT_LINK_HEADERS, clientReportLinkRewritePath } from "./lib/c
 import { isUnpaidPaymentPath } from "./lib/admin-unpaid-payment-link";
 import { isIrissCarSharePath } from "./lib/iriss-car-share";
 import { isIrissOfferLinkPath } from "./lib/iriss-offer-client-link";
+import { sanitizeAdminIntendedPath } from "./lib/admin-login-next-path";
 import { decideB2bDemoHostRequest } from "./lib/b2b-demo-host";
 import { decideAdminApiGate, decidePartnerApiCsrf } from "./lib/admin-api-gate";
 import {
@@ -106,7 +107,8 @@ function adminLoginRedirect(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
   const dest = request.nextUrl.clone();
   dest.pathname = "/admin/login";
-  dest.search = `?next=${encodeURIComponent(`${pathname}${search}`)}`;
+  const intended = sanitizeAdminIntendedPath(`${pathname}${search}`, "/admin");
+  dest.search = `?next=${encodeURIComponent(intended)}`;
   const res = redirect307(dest);
   res.headers.set("Cache-Control", "private, no-store");
   res.headers.set("X-Robots-Tag", "noindex, nofollow");

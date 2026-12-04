@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { sanitizeAdminIntendedPath } from "@/lib/admin-login-next-path";
 import { resolveAdminSessionSecret } from "@/lib/admin-session-token";
 import {
   STAFF_SESSION_COOKIE_NAME,
@@ -96,8 +97,9 @@ export async function requireIrissSectionPage(section: IrissSection): Promise<Ad
   if (actor?.kind === "staff") {
     redirect(staffHomePath(actor.user.sections));
   }
-  const intended = (await headers()).get("x-admin-intended-path")?.trim() || staffHomePath([section]);
-  const safe = intended.startsWith("/admin") && !intended.startsWith("/admin/login") ? intended : staffHomePath([section]);
+  const fallback = staffHomePath([section]);
+  const intended = (await headers()).get("x-admin-intended-path")?.trim() || fallback;
+  const safe = sanitizeAdminIntendedPath(intended, fallback);
   redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
 }
 
@@ -112,8 +114,9 @@ export async function requireLogisticsPage(): Promise<AdminOrStaffActor> {
   if (actor?.kind === "staff") {
     redirect(staffHomePath(actor.user.sections));
   }
-  const intended = (await headers()).get("x-admin-intended-path")?.trim() || staffHomePath(["logistika"]);
-  const safe = intended.startsWith("/admin") && !intended.startsWith("/admin/login") ? intended : staffHomePath(["logistika"]);
+  const fallback = staffHomePath(["logistika"]);
+  const intended = (await headers()).get("x-admin-intended-path")?.trim() || fallback;
+  const safe = sanitizeAdminIntendedPath(intended, fallback);
   redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
 }
 

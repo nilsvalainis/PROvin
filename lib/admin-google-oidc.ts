@@ -7,7 +7,10 @@ import {
   isAdminGoogleLoginEnabled,
   resolveAdminSessionSecret,
 } from "@/lib/admin-session-token";
+import { sanitizeAdminNextPath } from "@/lib/admin-login-next-path";
 import { getPublicSiteOrigin } from "@/lib/site-url";
+
+export { sanitizeAdminNextPath } from "@/lib/admin-login-next-path";
 
 /**
  * Admin "Sign in with Google": servera puses authorization code flow ar state + PKCE (S256) + nonce.
@@ -54,16 +57,6 @@ function safeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a, "utf8");
   const bb = Buffer.from(b, "utf8");
   return ba.length === bb.length && timingSafeEqual(ba, bb);
-}
-
-/** Tikai relatīvs `/admin...` ceļš (ne `/admin/login`, ne `//`, ne `\`). */
-export function sanitizeAdminNextPath(raw: unknown): string {
-  const v = typeof raw === "string" ? raw.trim() : "";
-  if (!v.startsWith("/admin") || v.startsWith("/admin/login") || v.includes("\\") || v.startsWith("//")) {
-    return "/admin";
-  }
-  if (!/^\/admin(?:[/?#]|$)/.test(v)) return "/admin";
-  return v.slice(0, 500);
 }
 
 export type AdminGoogleFlow = {

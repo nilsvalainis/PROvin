@@ -13,6 +13,7 @@ import {
   type AdminGoogleSessionPayload,
   type AdminSessionPayload,
 } from "@/lib/admin-session-token";
+import { sanitizeAdminIntendedPath } from "@/lib/admin-login-next-path";
 import {
   ADMIN_GOOGLE_SESSION_IDLE_MS,
   ADMIN_GOOGLE_TOUCH_INTERVAL_MS,
@@ -156,7 +157,7 @@ export async function getAdminSession(): Promise<boolean> {
 export async function requireAdminPage(): Promise<void> {
   if (await getAdminSession()) return;
   const intended = (await headers()).get("x-admin-intended-path")?.trim() || "/admin";
-  const safe = intended.startsWith("/admin") && !intended.startsWith("/admin/login") ? intended : "/admin";
+  const safe = sanitizeAdminIntendedPath(intended, "/admin");
   redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
 }
 
