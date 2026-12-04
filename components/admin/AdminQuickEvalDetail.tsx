@@ -3,6 +3,7 @@
 import { AdminVinScanV4, type VinScanV4Row } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { attachVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
 import { fmtLv, QE_TONE_DOT, type CardTone, type SourceCardModel } from "@/lib/quick-eval-cards";
@@ -384,12 +385,14 @@ export function AdminQuickEvalSourceGrid({
   useEffect(() => {
     if (!pending) return;
     let n = 0;
-    const t = window.setInterval(() => {
+    let dispose: (() => void) | null = null;
+    const onTick = () => {
       n += 1;
       router.refresh();
-      if (n >= 20) window.clearInterval(t);
-    }, 4000);
-    return () => window.clearInterval(t);
+      if (n >= 20) dispose?.();
+    };
+    dispose = attachVisibleInterval(onTick, 4000, window, document);
+    return () => dispose?.();
   }, [pending, router]);
 
   return (

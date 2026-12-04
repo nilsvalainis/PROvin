@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import type { QuickEvalAutoStatus, QuickEvalAutoStepId, QuickEvalAutoView } from "@/lib/quick-eval-auto-core";
 
 /**
@@ -55,11 +57,7 @@ export function AdminQuickEvalAutoPanel({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (view !== "running") return;
-    const t = window.setInterval(() => router.refresh(), 8_000);
-    return () => window.clearInterval(t);
-  }, [view, router]);
+  useVisibleInterval(() => router.refresh(), 8_000, view === "running");
 
   const retry = async () => {
     setBusy(true);

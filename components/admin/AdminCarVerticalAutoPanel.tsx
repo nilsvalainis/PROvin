@@ -9,6 +9,7 @@ import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import type { VendorAvotuBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { insertedArchivePhotoCount, vendorReportSummary } from "@/lib/vendor-report-warnings";
 import { carverticalAutoCanApply, isLowCredits } from "@/lib/carvertical-auto-logic";
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import {
   isCarverticalAutoActive,
   type CarverticalAutoStatus,
@@ -94,11 +95,8 @@ export function AdminCarVerticalAutoPanel({ sessionId, block, disabled, readOnly
   const stale = active && Date.now() - Date.parse(status?.updatedAt ?? "") > 20 * 60_000;
   // Gaida kodu (arī bez uzdevuma): kods no e-pasta var atnākt automātiski - panelis to redz bez pārlādes.
   const pollSession = session === "awaiting_code";
-  useEffect(() => {
-    if (!active && !pollSession) return;
-    const t = setInterval(() => void load(), active ? 5000 : 10_000);
-    return () => clearInterval(t);
-  }, [active, pollSession, load]);
+  const pollMs = active ? 5000 : 10_000;
+  useVisibleInterval(() => void load(), pollMs, active || pollSession);
 
   const apply = useCallback(async () => {
     setBusy(true);

@@ -1,6 +1,21 @@
-# React efektu higiēna un klienta atmiņa (1. solis)
+# React efektu higiēna un klienta atmiņa
 
-Datums: 2026-12-04. Apjoms: `components/`, `app/` (bez produkta koda labojumiem šajā PR). Tests: `lib/react-effects-audit.test.ts`, konstante `REACT_EFFECTS_KNOWN_DEBT_COUNT` (= 20).
+Datums: 2026-12-04 (1. solis audits), 2026-12-04 (2. solis RE-001..017). Apjoms: `components/`, `app/`. Tests: `lib/hooks/use-visible-interval.test.ts`, `lib/react-effects-audit.test.ts`, `REACT_EFFECTS_KNOWN_DEBT_COUNT` (= **3**, tikai RE-018..020).
+
+## 2. solis (izpildīts šajā PR)
+
+Kopīgais hooks: `lib/hooks/use-visible-interval.ts` (`useVisibleInterval`, `attachVisibleInterval`) un `lib/hooks/use-visible-poll-chain.ts` (`attachVisibleDelayedInterval`).
+
+- **RE-001..010:** tīkla/`router.refresh` polling pārnests uz visibility-aware intervālu (intervālu garumi nemainīti).
+- **RE-011:** `useDealerDataJobControls` client-marks fetch ar `cancelled`.
+- **RE-012:** `OrderDetailWorkspace` hydrate lieto `serverWorkspaceJsonRef` (bez `eslint-disable`).
+- **RE-013:** `IrissPasutijumsEditor` backup/handoff efekti ar `[initialRecord.id]`.
+- **RE-014:** `IrissPasutijumiListClient` atbrīvo `localRows` un persist timer unmount.
+- **RE-015:** portfolio `blobUrl` revoke, mainoties `payload.sessionId`.
+- **RE-016:** `useLiveElementById` observera sakne `#admin-main-scroll`, ja mērķis tajā.
+- **RE-017:** PDF/autoceļi nav mainīti; eksporta pogas jau revokē blob (sk. 1. solis tabulu).
+
+**Atlikuši:** RE-018..020 (produkta lēmums par pulksteņiem un intervālu biežumu).
 
 Metodika: statisks `rg` inventārs (efekti, taimerji, listeneri, observeri, blob URL, rAF), izlase ar rokas pārbaudi admin/IRISS kritiskajos ceļos (badge, loģistika, Komanda Aivaram). Nav reālu tīkla izsaukumu auditā.
 
@@ -20,7 +35,7 @@ Metodika: statisks `rg` inventārs (efekti, taimerji, listeneri, observeri, blob
 | `requestAnimationFrame` | 32 |
 | `eslint-disable` `react-hooks/exhaustive-deps` | 42 rindas 39 failos |
 | EventSource / WebSocket | 0 |
-| Zināmais parāds (RE-001..020) | 20 (`REACT_EFFECTS_KNOWN_DEBT_COUNT`) |
+| Zināmais parāds | 3 (`REACT_EFFECTS_KNOWN_DEBT_COUNT`, RE-018..020) |
 
 ## Kritēriji un prioritātes
 
@@ -30,30 +45,21 @@ Metodika: statisks `rg` inventārs (efekti, taimerji, listeneri, observeri, blob
 | **P2** | Stale closure, unmount bez abort, observeri/blob patterni, kas ar laiku sūro |
 | **P3** | Kosmētiski pulksteņi, public lapas, zema ietekme |
 
-## Atradumi (tabula)
+## Atradumi (vēsture + atlikušais)
 
-| ID | P | Kategorija | Vieta | Problēma | Ieteikums |
-| --- | --- | --- | --- | --- | --- |
-| RE-001 | P1 | Polling bez visibility | `components/admin/IrissOrderRoom.tsx:1080` | `refreshOfferLinks()` ik 20 s arī paslēptā cilnē | Kopēt `visibilityState` + `visibilitychange` kā `IrissKomandaAivaramChat.tsx:303-312` |
-| RE-002 | P1 | Polling bez visibility | `components/admin/AdminTraficomFiAutoPanel.tsx:86` | `load()` ik 2-5 s | Pauzēt intervalu, kad `document.hidden` |
-| RE-003 | P1 | Polling bez visibility | `components/admin/AdminQuickEvalAutoPanel.tsx:60` | `router.refresh()` ik 8 s | Pauzēt vai apvienot ar `visibilitychange` |
-| RE-004 | P1 | Polling bez visibility | `components/admin/AdminQuickEvalDetail.tsx:387` | `router.refresh()` ik 4 s, kamēr `pending` | Tas pats; max 20 iterācijas jau ir, bet fonā joprojām sit |
-| RE-005 | P1 | Polling bez visibility | `components/admin/AdminCsddPaidReportButton.tsx:149,300,359,360` | Vairāki `setInterval` ar `fetch` / `tick` | Viena kopīga `useVisibleInterval` palīgfunkcija |
-| RE-006 | P1 | Polling bez visibility | `AdminAutodnaAutoPanel.tsx:142`, `AdminEcsddAutoPanel.tsx:81`, `AdminLtabAutoPanel.tsx:63`, `AdminCarVerticalAutoPanel.tsx:99` | Avotu `load()` ik 5-10 s | Kopīgs hooks paraugs ar visibility |
-| RE-007 | P1 | Polling bez visibility | `components/admin/useActiveBgJob.ts:47` | `setTimeout` ķēde sekojošam `fetchOrderBgJobs` bez `visibilityState` | Kad `hidden`, apturēt ķēdi; atjaunot uz `visible` |
-| RE-008 | P1 | Polling bez visibility | `components/admin/AdminOrderVinScanCard.tsx:200` | `tick()` ik 4 s | Visibility pārbaude pirms `fetch` |
-| RE-009 | P1 | Polling bez visibility | `components/admin/AdminCarfaxSourceBlock.tsx:439` | `refresh()` ik 60 s | Pauzēt fonā |
-| RE-010 | P1 | Polling bez visibility | `components/admin/iriss-autoparks-v2/AutoparksV2Serviss.tsx:373` | `onReload()` ik 4 s līdz 15 reizēm | Pauzēt fonā vai tikai redzamā cilnē |
-| RE-011 | P2 | setState pēc unmount | `components/admin/useDealerDataJobControls.ts:116-124` | `fetch` → `setMarksState` bez `cancelled` | `let cancelled` + early return `.then` |
-| RE-012 | P2 | Stale closure | `components/admin/OrderDetailWorkspace.tsx:4157` | `eslint-disable` workspace hydrate | Dokumentēt invarianti vai sašaurināt deps ar ref |
-| RE-013 | P2 | Stale closure | `components/admin/IrissPasutijumsEditor.tsx:827,930` | `eslint-disable` autosave / backup | Ref uz jaunāko `save` kā `PiedavajumsDetail` |
-| RE-014 | P2 | Liels state | `components/admin/IrissSludinajumiListClient.tsx` | Pilns sludinājumu payloads klientā | Paginācija / virtualizācija / atbrīvot neaktuālos |
-| RE-015 | P2 | Liels state | `components/admin/OrderDetailWorkspace.tsx` (~4600, ~4878) | Portfolio `Blob` + `blobUrl` masīvi | Esošs revoke ir; pārskatīt maks. vienlaicīgo skaitu |
-| RE-016 | P2 | Smags observers | `lib/use-live-element-by-id.ts:38-39` | `MutationObserver` uz `document.body` subtree | Sašaurināt root (konkrēts konteiners) |
-| RE-017 | P3 | objectURL | `IrissPasutijumsEditor.tsx` u.c. | `revokeObjectURL` tikai pēc `setTimeout` (120 s) | `useEffect` cleanup + īsāks delay pēc navigācijas |
-| RE-018 | P3 | Produkta izvēle | vairāki `setNow`/`badgeNow` intervāli | Pulkstenis turpina `setState` fonā (bez tīkla) | **lēmums Claude/Nils** - vai pauzēt |
-| RE-019 | P3 | Produkta izvēle | badge / offer-links biežums | RE-001, `AdminSidebar.tsx:333`, `ProMobileMenuHome.tsx:106` | **lēmums Claude/Nils** par intervāliem |
-| RE-020 | P3 | Produkta izvēle | `useOrderPresence.ts:37` | Heartbeat 20 s; `beat` izlaiž `fetch`, bet timers sit | **lēmums Claude/Nils** (iet uz visibility-only?) |
+| ID | Statuss | Kategorija | Vieta | Piezīme |
+| --- | --- | --- | --- | --- |
+| RE-001..010 | Atrisināts | Polling | admin/IRISS paneļi | `useVisibleInterval` / `attachVisibleInterval` |
+| RE-011 | Atrisināts | unmount | `useDealerDataJobControls.ts` | `cancelled` karogs |
+| RE-012 | Atrisināts | hydrate | `OrderDetailWorkspace.tsx` | `serverWorkspaceJsonRef` |
+| RE-013 | Atrisināts | deps | `IrissPasutijumsEditor.tsx` | `[initialRecord.id]` |
+| RE-014 | Daļēji | liels state | `IrissPasutijumiListClient.tsx` | unmount tīrīšana; virtualizācija nākotnē |
+| RE-015 | Atrisināts | blob | `OrderDetailWorkspace.tsx` | revoke, mainoties sesijai |
+| RE-016 | Atrisināts | observer | `use-live-element-by-id.ts` | `#admin-main-scroll` sakne |
+| RE-017 | Neskarts | objectURL PDF | PDF ceļi | apzināti ārpus 2. soļa |
+| RE-018 | Atlikuši | produkts | pulksteņi | **lēmums Claude/Nils** |
+| RE-019 | Atlikuši | produkts | badge biežums | **lēmums Claude/Nils** |
+| RE-020 | Atlikuši | produkts | presence heartbeat | **lēmums Claude/Nils** |
 
 ### Kas jau ir labi (references)
 
@@ -63,7 +69,8 @@ Metodika: statisks `rg` inventārs (efekti, taimerji, listeneri, observeri, blob
 | Aivars / pavadzīmes rinda | `components/admin/IrissKomandaAivaramChat.tsx:297-313` | Intervāls tikai redzamā cilnē + fokuss atgriežoties |
 | Admin badge polling | `components/admin/AdminSidebar.tsx:320-358` | `visibilityState` + refcount `badgePollRefs` (StrictMode drošāk) |
 | PRO mobilā mājas badge | `components/admin/ProMobileMenuHome.tsx:84-113` | `off` karogs + visibility + 60 s poll tikai redzamā |
-| Dīlera datu darbs | `components/admin/useDealerDataJobControls.ts:127-134` | Pending darbā - load tikai `visible` |
+| Dīlera datu darbs | `components/admin/useDealerDataJobControls.ts` | `useVisibleInterval` 10 s |
+| Kopīgais hooks | `lib/hooks/use-visible-interval.ts` | Etalons jauniem poll |
 | Fona darbi | `components/admin/AdminBgJobsBanner.tsx:74-82` | Poll tikai aktīvu darbu laikā un tikai `visible` |
 | Scroll lock refcount | `lib/admin-scroll-lock.ts:51-76` | `acquireAdminScrollLock` vairākiem pārklājumiem |
 | Userscript novērošana | `lib/provin-userscript-presence.ts:181-204` | `MutationObserver` + ping interval ar `stopPing` cleanup |
@@ -174,12 +181,11 @@ Ieteikums 2. solim: katram izslēgumam pievienot īsu invarianta komentāru vai 
 | Loģistikas klients (`IrissLogistikaClient`) | Nav globāla poll | Kārtošanas/atjaunošanas efekti pēc datu izmaiņām |
 | Pasūtījumu saraksts badge laikam | Pulkstenis fonā | `IrissPasutijumiListClient.tsx:192` (RE-018) |
 
-## Nākamie soļi (ārpus šī PR)
+## Nākamie soļi
 
-1. Kopīgs `lib/use-visible-interval.ts` (vai hooks) ar `document.visibilityState` + `visibilitychange`.
-2. RE-001..RE-010 labojumi pēc prioritātes; produkta intervāli (RE-018..020) pēc Nila/Kārlis lēmuma.
-3. RE-011..RE-013: abort karogi un ref-pattern autosaglabāšanā.
-4. Eval: paplašināt `lib/react-effects-audit.test.ts` - katram RE-* `it` pēc labojuma (noņemt `todo`).
+1. RE-018..020 lēmums (pulksteņi, badge/presence intervāli).
+2. RE-014: saraksta virtualizācija / mazāks servera payloads (atsevišķs darbs).
+3. Pārnest `IrissKomandaAivaramChat` uz `useVisibleInterval` (nav obligāti, jau pareiza uzvedība).
 
 ## Saistītie testi
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { attachVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import {
   fmtDateLv,
   fmtEur,
@@ -370,12 +371,17 @@ function InvoicePage({
   useEffect(() => {
     if (!waiting) return;
     let n = 0;
-    const t = setInterval(() => {
+    let dispose: (() => void) | null = null;
+    const onTick = () => {
       n += 1;
-      if (n > 15) clearInterval(t);
-      else onReload();
-    }, 4000);
-    return () => clearInterval(t);
+      if (n > 15) {
+        dispose?.();
+        return;
+      }
+      onReload();
+    };
+    dispose = attachVisibleInterval(onTick, 4000, window, document);
+    return () => dispose?.();
   }, [waiting, onReload]);
   return (
     <div className="ap2-pane ap2-invpage">
