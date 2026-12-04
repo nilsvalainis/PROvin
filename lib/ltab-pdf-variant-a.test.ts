@@ -51,7 +51,7 @@ function render(certificate: LtabCertificate, lang: ClientReportLang = "lv"): st
       cenasAtbilstiba: "",
       manualLtabBlock: { rows: [], comments: "", certificate },
       pdfVisibility: mergePdfVisibility({ ltab: true, unifiedIncidents: false }),
-    } as ClientReportPayload,
+    } as unknown as ClientReportPayload,
     portfolio: [],
     pdfInsights: [],
     dateFmt: new Intl.DateTimeFormat("lv-LV"),
