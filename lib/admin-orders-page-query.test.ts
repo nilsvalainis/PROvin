@@ -7,7 +7,7 @@ const mk = (i: number, extra: Record<string, unknown> = {}) => ({
   auditComplete: true,
   vin: `WAUZZZF50NA0${String(i).padStart(5, "0")}`,
   makeModel: i % 2 ? "Škoda Octavia" : "Audi A6",
-  customerEmail: `c${i}@ex.lv`,
+  customerEmail: `c${i}@ex.example.lv`,
   customerName: i === 7 ? "Jānis Bērziņš" : null,
   ...extra,
 });
@@ -31,7 +31,7 @@ describe("admin orders page query", () => {
   it("search VIN tail, make/model without diacritics, email, name", () => {
     expect(queryAdminOrderRows(rows, parseAdminOrdersQuery({ q: "00042" })).matched).toBe(1);
     expect(queryAdminOrderRows(rows, parseAdminOrdersQuery({ q: "skoda octavia" })).matched).toBe(61);
-    expect(queryAdminOrderRows(rows, parseAdminOrdersQuery({ q: "c13@ex.lv" })).matched).toBe(1);
+    expect(queryAdminOrderRows(rows, parseAdminOrdersQuery({ q: "c13@ex.example.lv" })).matched).toBe(1);
     expect(queryAdminOrderRows(rows, parseAdminOrdersQuery({ q: "janis berzins" })).rows[0]!.id).toBe("cs_7");
   });
   it("oldest sort", () => {
@@ -46,14 +46,14 @@ describe("telefons: neizpildītie + pa 5 (Nils 06.11)", () => {
       id: `cs_${i}`,
       created: 1000 + i,
       auditComplete: i >= 3,
-      vin: i === 20 ? "WDC1671191A002835" : null,
+      vin: i === 20 ? "WDC1671191A090035" : null,
     }));
     const first = queryAdminOrderRows(rows as never, parseAdminOrdersQuery({}, { mobile: true }));
     expect(first.activeCount).toBe(3);
     expect(first.doneShown).toBe(0);
     expect(queryAdminOrderRows(rows as never, parseAdminOrdersQuery({ limit: "5" }, { mobile: true })).doneShown).toBe(5);
     expect(parseAdminOrdersQuery({ limit: "7" }, { mobile: true }).limit).toBe(10);
-    const found = queryAdminOrderRows(rows as never, parseAdminOrdersQuery({ q: "WDC1671191A002835" }, { mobile: true }));
+    const found = queryAdminOrderRows(rows as never, parseAdminOrdersQuery({ q: "WDC1671191A090035" }, { mobile: true }));
     expect(found.rows.map((r) => r.id)).toEqual(["cs_20"]);
     expect(parseAdminOrdersQuery({}).limit).toBe(50);
   });

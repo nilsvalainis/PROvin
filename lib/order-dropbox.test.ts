@@ -83,20 +83,20 @@ afterEach(async () => {
 describe("ensureOrderDropboxFolder", () => {
   it("izveido uzreiz ar numuru, pēc CSDD pārdēvē uz marku/modeli (tā pati mape), idempotenti", async () => {
     const dbx = fakeDropbox();
-    const r1 = await ensureOrderDropboxFolder("cs_test_order1", { category: "audits", createdMs: created, vin: "RO8544", client: dbx.client });
+    const r1 = await ensureOrderDropboxFolder("cs_test_order1", { category: "audits", createdMs: created, vin: "ZZ9947", client: dbx.client });
     expect(r1?.state).toBe("ok");
-    expect(r1?.path).toBe("/_PROv/AUDITI/RO8544_2026-11-23_AUDITS");
+    expect(r1?.path).toBe("/_PROv/AUDITI/ZZ9947_2026-11-23_AUDITS");
 
     // Atkārtots webhook: nekas jauns netiek veidots.
-    const again = await ensureOrderDropboxFolder("cs_test_order1", { category: "audits", createdMs: created + 999_999, vin: "RO8544", client: dbx.client });
+    const again = await ensureOrderDropboxFolder("cs_test_order1", { category: "audits", createdMs: created + 999_999, vin: "ZZ9947", client: dbx.client });
     expect(again?.path).toBe(r1?.path);
     expect(dbx.calls.create).toBe(1);
 
     h.drafts.set("cs_test_order1", {
-      workspace: { sourceBlocks: { csdd: { makeModel: "LAND ROVER DISCOVERY", registrationNumber: "RO8544", vin: "SALLAAAM6FA743824" } } },
+      workspace: { sourceBlocks: { csdd: { makeModel: "LAND ROVER DISCOVERY", registrationNumber: "ZZ9947", vin: "SALLAAAM6FA743824" } } },
     });
     const r2 = await ensureOrderDropboxFolder("cs_test_order1", { client: dbx.client });
-    expect(r2?.path).toBe("/_PROv/AUDITI/LAND ROVER DISCOVERY_RO8544_SALLAAAM6FA743824_2026-11-23_AUDITS");
+    expect(r2?.path).toBe("/_PROv/AUDITI/LAND ROVER DISCOVERY_ZZ9947_SALLAAAM6FA743824_2026-11-23_AUDITS");
     expect(r2?.folderId).toBe(r1?.folderId);
     expect(dbx.calls.move).toBe(1);
     expect((await readOrderDropboxRecord("cs_test_order1"))?.path).toBe(r2?.path);
@@ -415,7 +415,7 @@ describe("viens VIN = viena mape (Nils 02.12)", () => {
 
   it("LTAB jau izveidoja veco mapi saknē - pasūtījums to pārņem, otru mapi BUSINESS/ neveido un nepārdēvē", async () => {
     const dbx = fakeDropboxListed([`/_PROv/VW TOUAREG 2022 ${VIN}`]);
-    h.drafts.set("cs_test_vin1", { workspace: { sourceBlocks: { csdd: { makeModel: "VW TOUAREG", registrationNumber: "OL4587", vin: VIN } } } });
+    h.drafts.set("cs_test_vin1", { workspace: { sourceBlocks: { csdd: { makeModel: "VW TOUAREG", registrationNumber: "ZZ9963", vin: VIN } } } });
     const r = await ensureOrderDropboxFolder("cs_test_vin1", { category: "business", createdMs: created, vin: VIN, client: dbx.client });
     expect(r?.path).toBe(`/_PROv/VW TOUAREG 2022 ${VIN}`);
     expect(r?.adopted).toBe(true);
@@ -436,8 +436,8 @@ describe("viens VIN = viena mape (Nils 02.12)", () => {
     expect(second?.path).toBe(first?.path);
     expect(second?.folderId).toBe(first?.folderId);
     expect(dbx.calls.create).toBe(1);
-    const saved = await saveFileToOrderFolderOrLegacy("cs_test_vin_a", "LTAB - OL4587.pdf", new Uint8Array([1]), async () => ({ path: "/legacy" }));
-    expect(saved.path).toBe(`${first?.path}/LTAB - OL4587.pdf`);
+    const saved = await saveFileToOrderFolderOrLegacy("cs_test_vin_a", "LTAB - ZZ9963.pdf", new Uint8Array([1]), async () => ({ path: "/legacy" }));
+    expect(saved.path).toBe(`${first?.path}/LTAB - ZZ9963.pdf`);
   });
 
   it("paralēli izsaukumi bez ieraksta (LTAB + CSDD vienlaikus) - viena mape", async () => {

@@ -84,7 +84,7 @@ describe("partnera pastāvīgā saite", () => {
       origin: "https://provin.lv",
       token: "t",
       tokenHash: "a".repeat(64),
-      resolved: { email: "a@b.lv", vin: VIN, listingUrl: "", phone: "", companyName: "", companyReg: "", companyAddress: "" },
+      resolved: { email: "a@b.example.lv", vin: VIN, listingUrl: "", phone: "", companyName: "", companyReg: "", companyAddress: "" },
       partnerRef: "ptr_0123456789abcdef",
     });
     expect(p.metadata.partner_ref).toBe("ptr_0123456789abcdef");
@@ -125,36 +125,36 @@ describe("partnera saites aizsardzība", () => {
 describe("partnera saite bez VIN (numurzīme)", () => {
   const url = encodeURIComponent("https://percunbrauc.lv/cars/audi-q5");
   it("numurzīme der VIN vietā, ja VIN nav dots", () => {
-    const p = parsePartnerClickParams(new URLSearchParams(`plate=oj-2452&url=${url}`));
-    expect(p.plate).toBe("OJ2452");
+    const p = parsePartnerClickParams(new URLSearchParams(`plate=zz-9966&url=${url}`));
+    expect(p.plate).toBe("ZZ9966");
     expect(checkPartnerClick({ partner, referer: "https://percunbrauc.lv/", params: p })).toEqual({ ok: true });
   });
 
   it("numurzīmei jābūt sludinājuma lapā (ar vai bez defises)", () => {
-    expect(listingHtmlHasPlate("<p>Numurs: OJ-2452</p>", "OJ2452")).toBe(true);
-    expect(listingHtmlHasPlate("<p>OJ 2452</p>", "oj-2452")).toBe(true);
-    expect(listingHtmlHasPlate("<p>Numurs pēc pieprasījuma</p>", "OJ2452")).toBe(false);
+    expect(listingHtmlHasPlate("<p>Numurs: ZZ-9966</p>", "ZZ9966")).toBe(true);
+    expect(listingHtmlHasPlate("<p>ZZ 9966</p>", "zz-9966")).toBe(true);
+    expect(listingHtmlHasPlate("<p>Numurs pēc pieprasījuma</p>", "ZZ9966")).toBe(false);
   });
 
   it("numurzīmi nemeklē HTML atribūtos, stilos vai vārdu vidū", () => {
-    expect(listingHtmlHasPlate('<div class="oj2452"></div><style>.a{color:#OJ2452}</style>', "OJ2452")).toBe(false);
-    expect(listingHtmlHasPlate("<p>XOJ2452Y</p>", "OJ2452")).toBe(false);
+    expect(listingHtmlHasPlate('<div class="zz9966"></div><style>.a{color:#OJ2452}</style>', "ZZ9966")).toBe(false);
+    expect(listingHtmlHasPlate("<p>XZZ9966Y</p>", "ZZ9966")).toBe(false);
   });
 
   it("numurzīme sludinājuma adresē neder", () => {
-    const p = parsePartnerClickParams(new URLSearchParams(`plate=OJ2452&url=${encodeURIComponent("https://percunbrauc.lv/?s=OJ-2452")}`));
+    const p = parsePartnerClickParams(new URLSearchParams(`plate=ZZ9966&url=${encodeURIComponent("https://percunbrauc.lv/?s=ZZ-9966")}`));
     expect(checkPartnerClick({ partner, referer: "https://percunbrauc.lv/", params: p }).ok).toBe(false);
   });
 
   it("ja VIN dots, sludinājumā meklē VIN, nevis numurzīmi", () => {
-    expect(listingHtmlHasVehicleId(`<b>${VIN}</b>`, { vin: VIN, plate: "OJ2452" })).toBe(true);
-    expect(listingHtmlHasVehicleId("<b>OJ-2452</b>", { vin: VIN, plate: "OJ2452" })).toBe(false);
+    expect(listingHtmlHasVehicleId(`<b>${VIN}</b>`, { vin: VIN, plate: "ZZ9966" })).toBe(true);
+    expect(listingHtmlHasVehicleId("<b>ZZ-9966</b>", { vin: VIN, plate: "ZZ9966" })).toBe(false);
   });
 
   it("ja VIN nav noteikts, saitē paliek numurzīme (VIN nosaka pēc apmaksas)", () => {
-    const p = parsePartnerClickParams(new URLSearchParams(`plate=OJ-2452&url=${url}`));
+    const p = parsePartnerClickParams(new URLSearchParams(`plate=ZZ-9966&url=${url}`));
     const rec = newPartnerBusinessLinkRecord({ tokenHash: "b".repeat(64), partnerId: "ptr_0123456789abcdef", params: p, listingVerified: true });
-    expect(rec.prefillVin).toBe("OJ2452");
+    expect(rec.prefillVin).toBe("ZZ9966");
   });
 });
 
@@ -164,7 +164,7 @@ describe("partnera pirkumu uzskaite", () => {
       origin: "https://provin.lv",
       token: "t",
       tokenHash: "a".repeat(64),
-      resolved: { email: "a@b.lv", vin: VIN, listingUrl: "", phone: "", companyName: "", companyReg: "", companyAddress: "" },
+      resolved: { email: "a@b.example.lv", vin: VIN, listingUrl: "", phone: "", companyName: "", companyReg: "", companyAddress: "" },
       partnerRef: "ptr_0123456789abcdef",
     });
     expect(p.payment_intent_data?.metadata).toEqual({ partner_ref: "ptr_0123456789abcdef", vin: VIN });
@@ -175,7 +175,7 @@ describe("partnera pirkumu uzskaite", () => {
       origin: "https://provin.lv",
       token: "t",
       tokenHash: "a".repeat(64),
-      resolved: { email: "a@b.lv", vin: VIN, listingUrl: "", phone: "", companyName: "", companyReg: "", companyAddress: "" },
+      resolved: { email: "a@b.example.lv", vin: VIN, listingUrl: "", phone: "", companyName: "", companyReg: "", companyAddress: "" },
     });
     expect(p.payment_intent_data).toBeUndefined();
     expect(p.metadata.partner_ref).toBeUndefined();

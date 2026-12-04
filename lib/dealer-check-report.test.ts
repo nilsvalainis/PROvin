@@ -35,7 +35,7 @@ function record(patch: Partial<DealerCheckRecord> = {}): DealerCheckRecord {
   return {
     id: "dc-test-report-1",
     vin: VIN,
-    plate: "LR-4521",
+    plate: "ZZ-9979",
     template: "dzintarzeme",
     selectedProducts: ["oe_service_history"],
     results: {},

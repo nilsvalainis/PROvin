@@ -144,7 +144,7 @@ describe("Opus automātisko labojumu robežas (drošība)", () => {
   it("noraida saiti, e-pastu vai tālruni aizvietojumā", () => {
     expect(isDealerReviewFindingWithinLimits(f("valoda", "apkopes veiktas", "apkopes veiktas, sk. example.com"), facts)).toBe(false);
     expect(isDealerReviewFindingWithinLimits(f("valoda", "apkopes veiktas", "zvaniet +371 2000 0000"), facts)).toBe(false);
-    expect(isDealerReviewFindingWithinLimits(f("valoda", "apkopes veiktas", "rakstiet a@b.lv"), facts)).toBe(false);
+    expect(isDealerReviewFindingWithinLimits(f("valoda", "apkopes veiktas", "rakstiet a@b.example.lv"), facts)).toBe(false);
   });
   it("noraida pārāk garu fragmentu vai pārāk garu aizvietojumu", () => {
     expect(isDealerReviewFindingWithinLimits(f("fakts", "x".repeat(301), "y"), facts)).toBe(false);

@@ -1,7 +1,11 @@
 import { notFound } from "next/navigation";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { PkdCommissionInvoiceTool } from "@/components/admin/PkdCommissionInvoiceTool";
-import { fallbackPkdCommissionInvoiceDraft, getPkdCommissionInvoiceDraft } from "@/lib/pkd-commission-invoice-store";
+import {
+  fallbackPkdCommissionInvoiceDraft,
+  getPkdCommissionInvoiceDraft,
+  missingPkdIssuerFields,
+} from "@/lib/pkd-commission-invoice-store";
 import { requireAdminPage } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +30,7 @@ export default async function CommissionInvoiceDetailPage({ params }: Props) {
       </AdminDashboardHeaderWithMenu>
       <PkdCommissionInvoiceTool
         invoiceId={draft.id}
+        issuerEnvMissing={missingPkdIssuerFields(draft)}
         initialData={{
           invoiceNumber: draft.invoiceNumber,
           invoiceDate: draft.invoiceDate,

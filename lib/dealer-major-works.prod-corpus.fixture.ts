@@ -81,7 +81,7 @@ export const DE_WIPER_BLADES = "Scheibenwischer erneuert";
 /**
  * BMW F30 D17 12.05.2014 54 832 km: kapote ar OEM numuru.
  * Oriģināls Hood, LV tulkojums Dzinēja pārsegs. Nav dzinēja maiņa.
- * VIN WBA3K31080F656545 (fixtures; live pasūtījuma datus nemaina).
+ * VIN WBA3K31020F690013 (fixtures; live pasūtījuma datus nemaina).
  */
 export const BMW_D17_HOOD_DATE = "12.05.2014";
 export const BMW_D17_HOOD_ODOMETER = "54832";

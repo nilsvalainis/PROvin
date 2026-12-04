@@ -142,13 +142,13 @@ test("readVinSource CARFAX: Chrome 403 -> viens risinājums -> found", async () 
     waitForResponse: (pred) => new Promise((resolve) => (pending = { pred, resolve })),
     keyboard: {
       press: async () => {
-        const url = "https://web-backend.carfax.eu/api/v1/record-check/TMBJH9NP9H7561596?recaptchaToken=x";
+        const url = "https://web-backend.carfax.eu/api/v1/record-check/TMBJH9NP4H7590004?recaptchaToken=x";
         pending.resolve({ url: () => url, status: () => 403, text: async () => '"INVALID_CAPTCHA"' });
       },
     },
   };
   let checks = 0;
-  const out = await readVinSource(page, "carfax_eu", "TMBJH9NP9H7561596", {
+  const out = await readVinSource(page, "carfax_eu", "TMBJH9NP4H7590004", {
     timeoutMs: 40_000,
     captcha: {
       cfg,
@@ -214,11 +214,11 @@ test("bid.cars: izaicinājums nenokrīt -> risinātājs; bez captcha opts paliek
     title: async () => title,
     waitForTimeout: async () => undefined,
   };
-  const plain = await readVinSource(page, "bid_cars", "TMBJH9NP9H7561596", { timeoutMs: 1_500 });
+  const plain = await readVinSource(page, "bid_cars", "TMBJH9NP4H7590004", { timeoutMs: 1_500 });
   assert.equal(plain.kind, "blocked");
   const { cfg, budget } = budgetFor(ON);
   let calls = 0;
-  const out = await readVinSource(page, "bid_cars", "TMBJH9NP9H7561596", {
+  const out = await readVinSource(page, "bid_cars", "TMBJH9NP4H7590004", {
     timeoutMs: 1_500,
     captcha: { cfg, budget, solveChallenge: async () => (calls++, { ok: false, note: "captcha: dienas limits 20 risinājumi" }) },
   });

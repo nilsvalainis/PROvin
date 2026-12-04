@@ -37,10 +37,10 @@ describe("kategorija (dīlera dati strikti atsevišķi)", () => {
 
 describe("nosaukums: marka modelis vispirms", () => {
   it("pilns", () => {
-    const name = orderDropboxFolderName({ ...base, category: "audits", make: "Land Rover", model: "Discovery", plate: "ro-8544", vin: "SALLAAAM6FA743824" });
-    expect(name).toBe("LAND ROVER DISCOVERY_RO8544_SALLAAAM6FA743824_2026-11-23_AUDITS");
-    expect(orderDropboxFolderPath({ ...base, category: "audits", make: "Land Rover", model: "Discovery", plate: "RO8544", vin: "SALLAAAM6FA743824" }, {})).toBe(
-      "/_PROv/AUDITI/LAND ROVER DISCOVERY_RO8544_SALLAAAM6FA743824_2026-11-23_AUDITS",
+    const name = orderDropboxFolderName({ ...base, category: "audits", make: "Land Rover", model: "Discovery", plate: "zz-9947", vin: "SALLAAAM6FA743824" });
+    expect(name).toBe("LAND ROVER DISCOVERY_ZZ9947_SALLAAAM6FA743824_2026-11-23_AUDITS");
+    expect(orderDropboxFolderPath({ ...base, category: "audits", make: "Land Rover", model: "Discovery", plate: "ZZ9947", vin: "SALLAAAM6FA743824" }, {})).toBe(
+      "/_PROv/AUDITI/LAND ROVER DISCOVERY_ZZ9947_SALLAAAM6FA743824_2026-11-23_AUDITS",
     );
   });
   it("dīlera dati citā virsmapē un ar citu produktu nosaukumā", () => {
@@ -48,7 +48,7 @@ describe("nosaukums: marka modelis vispirms", () => {
     expect(p).toBe("/_PROv/DILERA DATI/BMW 530D_WBA5R1C0XLFH42873_2026-11-23_DILERA DATI");
   });
   it("marka vēl nav zināma -> numurs/VIN; ja nav nekā - īss id", () => {
-    expect(orderDropboxFolderName({ ...base, category: "audits", plate: "RO8544" })).toBe("RO8544_2026-11-23_AUDITS");
+    expect(orderDropboxFolderName({ ...base, category: "audits", plate: "ZZ9947" })).toBe("ZZ9947_2026-11-23_AUDITS");
     expect(orderDropboxFolderName({ ...base, category: "audits" })).toBe("2026-11-23_AUDITS_e5f6g7");
   });
   it("Nils 27.11: bez CSDD markas mape sākas ar marku no VIN (WMI), nevis ar VIN", () => {
@@ -60,7 +60,7 @@ describe("nosaukums: marka modelis vispirms", () => {
       "VW PASSAT_WVWZZZ3CZNE054721_2026-11-23_AUDITS",
     );
     expect(makeFromVinForFolder("")).toBe("");
-    expect(makeFromVinForFolder("RO8544")).toBe("");
+    expect(makeFromVinForFolder("ZZ9947")).toBe("");
   });
   it("modelis neatkārto marku; slīpsvītras un _ netiek mapē", () => {
     expect(makeModelPart("BMW", "BMW 640i")).toBe("BMW 640I");
@@ -68,14 +68,14 @@ describe("nosaukums: marka modelis vispirms", () => {
   });
   it("datums Rīgas laikā", () => {
     const late = Date.parse("2026-11-23T23:30:00+02:00");
-    expect(orderDropboxFolderName({ ...base, createdMs: late, category: "audits", plate: "RO8544" })).toBe("RO8544_2026-11-23_AUDITS");
+    expect(orderDropboxFolderName({ ...base, createdMs: late, category: "audits", plate: "ZZ9947" })).toBe("ZZ9947_2026-11-23_AUDITS");
   });
   it("root no env", () => {
     expect(orderDropboxFolderPath({ ...base, category: "mini", plate: "AB123" }, { PROV_ORDERS_DROPBOX_ROOT: "Tests/" })).toBe("/Tests/MINI/AB123_2026-11-23_MINI");
   });
   it("pārdēvē tikai uz bagātāku nosaukumu", () => {
-    expect(orderDropboxShouldRename("RO8544_2026-11-23_AUDITS", "LAND ROVER DISCOVERY_RO8544_2026-11-23_AUDITS")).toBe(true);
-    expect(orderDropboxShouldRename("LAND ROVER DISCOVERY_RO8544_2026-11-23_AUDITS", "RO8544_2026-11-23_AUDITS")).toBe(false);
+    expect(orderDropboxShouldRename("ZZ9947_2026-11-23_AUDITS", "LAND ROVER DISCOVERY_ZZ9947_2026-11-23_AUDITS")).toBe(true);
+    expect(orderDropboxShouldRename("LAND ROVER DISCOVERY_ZZ9947_2026-11-23_AUDITS", "ZZ9947_2026-11-23_AUDITS")).toBe(false);
     expect(orderDropboxShouldRename("A", "A")).toBe(false);
     // marka no VIN -> CSDD marka + modelis (īsāks, bet bagātāks)
     expect(orderDropboxShouldRename("VOLKSWAGEN_WVWZZZ3CZNE054721_2026-11-23_AUDITS", "VW PASSAT_WVWZZZ3CZNE054721_2026-11-23_AUDITS")).toBe(true);

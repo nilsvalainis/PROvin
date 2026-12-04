@@ -65,14 +65,24 @@ type ListingPeekDoc = {
 const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 500;
 
-/** Operatora testkontakti — bez 7 dienu / kontaktlimits. */
-const LISTING_PEEK_RATE_LIMIT_EXEMPT_EMAILS = new Set(["nils.valainis@gmail.com"]);
-const LISTING_PEEK_RATE_LIMIT_EXEMPT_PHONE_KEYS = new Set(["26123193"]);
+/**
+ * Operatora testkontakti - bez 7 dienu / kontaktlimita. Nāk no servera env (komatiem atdalīti),
+ * kodā tos neglabā - repo ir publisks: LISTING_PEEK_OWNER_EMAILS, LISTING_PEEK_OWNER_PHONES.
+ * Nav iestatīts - izņēmumu nav (visiem parastais limits).
+ */
+function envList(name: string): string[] {
+  return (process.env[name] ?? "")
+    .split(/[,;]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
 
 export function isListingPeekRateLimitExempt(email: string, phone: string): boolean {
-  if (LISTING_PEEK_RATE_LIMIT_EXEMPT_EMAILS.has(normalizePeekEmail(email))) return true;
+  const emails = new Set(envList("LISTING_PEEK_OWNER_EMAILS").map(normalizePeekEmail));
+  if (emails.size > 0 && emails.has(normalizePeekEmail(email))) return true;
+  const phoneKeys = new Set(envList("LISTING_PEEK_OWNER_PHONES").map(normalizePeekPhoneKey).filter(Boolean));
   const phoneKey = normalizePeekPhoneKey(phone);
-  return phoneKey.length > 0 && LISTING_PEEK_RATE_LIMIT_EXEMPT_PHONE_KEYS.has(phoneKey);
+  return phoneKey.length > 0 && phoneKeys.has(phoneKey);
 }
 
 function cooldownRetryAfterSec(lastMs: number, now: number): number {

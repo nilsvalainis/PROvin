@@ -417,7 +417,7 @@ describe("Lielie darbi labels in every PDF language", () => {
 describe("BMW D17 Hood generated PDF HTML (fixture, not live order)", () => {
   it("does not label Dzinējs; service history still has Dzinēja pārsegs", () => {
     const rows = bmwD17HoodServiceRows(BMW_D17_HOOD_LV);
-    const doc = render("WBA3K31080F656545", "BMW 3er", rows, "lv");
+    const doc = render("WBA3K31020F690013", "BMW 3er", rows, "lv");
     expect(doc).toContain("Virsbūve / stikls");
     expect(doc).toContain("12.05.2014");
     expect(doc).toContain("54 832 km");
@@ -430,7 +430,7 @@ describe("BMW D17 Hood generated PDF HTML (fixture, not live order)", () => {
     const rows = bmwD17HoodServiceRows(BMW_D17_HOOD_LV);
     const doc = buildClientReportDocumentHtml({
       payload: {
-        ...payload("WBA3K31080F656545", "BMW 3er", rows),
+        ...payload("WBA3K31020F690013", "BMW 3er", rows),
         dealerMajorWorkOverrides: [{ key: "body_glass@D17", action: "hide" }],
       },
       portfolio: [],

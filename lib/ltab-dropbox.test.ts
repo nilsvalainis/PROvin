@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DropboxClient, DropboxEntry } from "@/lib/dropbox-client";
 import { ltabPdfFileName, provOrderFolderName, saveLtabPdfToOrderFolder } from "@/lib/ltab-dropbox";
 
-const VIN = "WBALW3C59CC891863";
+const VIN = "WBALW3C54CC890023";
 
 function entry(tag: DropboxEntry["tag"], pathDisplay: string, size = 0): DropboxEntry {
   const name = pathDisplay.split("/").pop()!;
@@ -45,9 +45,9 @@ const NO_ENV = {} as unknown as NodeJS.ProcessEnv;
 
 describe("LTAB PDF -> pasūtījuma Dropbox mape", () => {
   it("saves next to AutoDNA in the existing order folder found by VIN", async () => {
-    const db = fakeDropbox(["/_PROv/BMW 640i 3.0 2012 WBALW3C59CC891863", "/_PROv/_Arhīvs", "/_PROv/Ford Ranger"]);
+    const db = fakeDropbox(["/_PROv/BMW 640i 3.0 2012 WBALW3C54CC890023", "/_PROv/_Arhīvs", "/_PROv/Ford Ranger"]);
     const saved = await saveLtabPdfToOrderFolder(db.client, car, pdf, NO_ENV);
-    expect(saved.path).toBe("/_PROv/BMW 640i 3.0 2012 WBALW3C59CC891863/LTAB - AB1234.pdf");
+    expect(saved.path).toBe("/_PROv/BMW 640i 3.0 2012 WBALW3C54CC890023/LTAB - AB1234.pdf");
     expect(saved.folderCreated).toBe(false);
     expect(db.files.size).toBe(1);
   });
@@ -56,11 +56,11 @@ describe("LTAB PDF -> pasūtījuma Dropbox mape", () => {
     const db = fakeDropbox(["/_PROv/Ford Ranger"]);
     const saved = await saveLtabPdfToOrderFolder(db.client, car, pdf, NO_ENV);
     expect(saved.folderCreated).toBe(true);
-    expect(saved.path).toBe("/_PROv/BMW 640I 2012 WBALW3C59CC891863/LTAB - AB1234.pdf");
+    expect(saved.path).toBe("/_PROv/BMW 640I 2012 WBALW3C54CC890023/LTAB - AB1234.pdf");
   });
 
   it("never overwrites an earlier LTAB PDF", async () => {
-    const db = fakeDropbox(["/_PROv/BMW 640i 3.0 2012 WBALW3C59CC891863"]);
+    const db = fakeDropbox(["/_PROv/BMW 640i 3.0 2012 WBALW3C54CC890023"]);
     await saveLtabPdfToOrderFolder(db.client, car, pdf, NO_ENV);
     const second = await saveLtabPdfToOrderFolder(db.client, car, pdf, NO_ENV);
     expect(second.path).toMatch(/LTAB - AB1234 \(1\)\.pdf$/);
@@ -68,9 +68,9 @@ describe("LTAB PDF -> pasūtījuma Dropbox mape", () => {
   });
 
   it("uses the PROV_ORDERS_DROPBOX_ROOT override", async () => {
-    const db = fakeDropbox(["/Test/PROv/x WBALW3C59CC891863"]);
+    const db = fakeDropbox(["/Test/PROv/x WBALW3C54CC890023"]);
     const saved = await saveLtabPdfToOrderFolder(db.client, car, pdf, { PROV_ORDERS_DROPBOX_ROOT: "/Test/PROv/" } as unknown as NodeJS.ProcessEnv);
-    expect(saved.path).toBe("/Test/PROv/x WBALW3C59CC891863/LTAB - AB1234.pdf");
+    expect(saved.path).toBe("/Test/PROv/x WBALW3C54CC890023/LTAB - AB1234.pdf");
   });
 
   it("names files and folders safely", () => {

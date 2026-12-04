@@ -143,7 +143,7 @@ describe("adminNewPartnerHtml", () => {
       adminUrl: "https://provin.lv/admin/partneri/ptr_0123456789abcdef",
       lines: [
         { label: "Uzņēmums", value: "SIA Demo Auto" },
-        { label: "E-pasts", value: "demo@salon.lv" },
+        { label: "E-pasts", value: "demo@salon.example.lv" },
       ],
     });
     expect(html).toContain("Jauns B2B partneris");

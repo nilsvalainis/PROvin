@@ -57,9 +57,9 @@ describe("unpaidMatchesPaidIdentity", () => {
   });
 
   it("does not match empty VIN against other empty VINs", () => {
-    const noVin = cand({ id: "cs_novin", vin: null, customerEmail: "a@b.lv" });
-    expect(unpaidMatchesPaidIdentity(noVin, [{ email: "x@y.lv", vin: "" }])).toBe(false);
-    expect(unpaidMatchesPaidIdentity(noVin, [{ email: "x@y.lv", vin: null }])).toBe(false);
+    const noVin = cand({ id: "cs_novin", vin: null, customerEmail: "a@b.example.lv" });
+    expect(unpaidMatchesPaidIdentity(noVin, [{ email: "x@y.example.lv", vin: "" }])).toBe(false);
+    expect(unpaidMatchesPaidIdentity(noVin, [{ email: "x@y.example.lv", vin: null }])).toBe(false);
   });
 
   it("treats an existing order record (manual) with VIN or email as paid identity", () => {
@@ -246,7 +246,7 @@ describe("buildUnpaidOrderRows", () => {
 describe("unpaidGroupKey / product labels", () => {
   it("groups by VIN, then email, then session id", () => {
     expect(unpaidGroupKey({ sessionId: "cs_a", email: null, vin: "WVWZZZ1KZAW000123" })).toBe("v:WVWZZZ1KZAW000123");
-    expect(unpaidGroupKey({ sessionId: "cs_a", email: "a@b.lv", vin: "" })).toBe("e:a@b.lv");
+    expect(unpaidGroupKey({ sessionId: "cs_a", email: "a@b.example.lv", vin: "" })).toBe("e:a@b.example.lv");
     expect(unpaidGroupKey({ sessionId: "cs_a", email: null, vin: null })).toBe("id:cs_a");
     expect(unpaidGroupKey({ sessionId: "cs_b", email: null, vin: null })).toBe("id:cs_b");
   });

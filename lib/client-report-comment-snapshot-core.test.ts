@@ -71,7 +71,7 @@ describe("collectAiCommentFinalTexts", () => {
   });
 
   it("e-pastus un tālruņus komentārā aizvieto", () => {
-    expect(scrubCommentSnapshotText("Rakstiet a.b@c.lv vai +371 29 123 456")).toBe("Rakstiet [e-pasts] vai [tālrunis]");
+    expect(scrubCommentSnapshotText("Rakstiet a.b@c.example.lv vai +371 29 123 456")).toBe("Rakstiet [e-pasts] vai [tālrunis]");
     expect(scrubCommentSnapshotText("Nobraukums 201 234 km 2019. gadā")).toBe("Nobraukums 201 234 km 2019. gadā");
   });
 

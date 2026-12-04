@@ -164,7 +164,7 @@ function sameCalendarMonthMs(a: number, b: number): boolean {
 /**
  * „Atgūšanās” = maksimums atkal sasniegts tajā pašā logā kā izolētai ievades kļūdai (183 d).
  * Pēc attīšanas auto brauc tālāk un pēc gadiem pārsniedz veco maksimumu - tas kritumu neatceļ
- * (Škoda TMBJH9NP9H7561596: SE 253 760 km 05.2020 → LV 181 345 km 09.2020 → 275 181 km 2025).
+ * (Škoda TMBJH9NP4H7590004: SE 253 760 km 05.2020 → LV 181 345 km 09.2020 → 275 181 km 2025).
  */
 function laterPointsStayBelow(
   pts: { km: number; row: Pick<UnifiedMileageRow, "sortableTime"> }[],

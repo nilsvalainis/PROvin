@@ -31,7 +31,7 @@ const RAW: MarketplaceRawListing[] = [
     countryCode: "DE",
     description: "secret text",
     images: ["https://cdn.example/x.jpg"],
-    sellerEmail: "hide@me.de",
+    sellerEmail: "hide@me.example.de",
   },
   {
     externalId: "as-1",

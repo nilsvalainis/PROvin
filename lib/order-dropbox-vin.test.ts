@@ -26,7 +26,7 @@ function fakeList(paths: string[]) {
 describe("folderNameHasVin", () => {
   it("atrod pilnu VIN jebkurā nosaukuma formā", () => {
     expect(folderNameHasVin("VW TOUAREG 2022 WVGZZZCRZND003586", VIN)).toBe(true);
-    expect(folderNameHasVin("VW TOUAREG_OL4587_WVGZZZCRZND003586_2026-12-01_BUSINESS", VIN)).toBe(true);
+    expect(folderNameHasVin("VW TOUAREG_ZZ9963_WVGZZZCRZND003586_2026-12-01_BUSINESS", VIN)).toBe(true);
     expect(folderNameHasVin("wvgzzzcrznd003586_2026-12-01_DILERA DATI", VIN)).toBe(true);
     // Dropbox ir «BMW 540I XDRIVE VINWBAJB5101HWA75406» - salipis priedēklis «VIN»
     expect(folderNameHasVin("BMW 540I XDRIVE VINWBAJB5101HWA75406", "WBAJB5101HWA75406")).toBe(true);
@@ -37,7 +37,7 @@ describe("folderNameHasVin", () => {
     expect(folderNameHasVin("VW TOUAREG 2022 WVGZZZCRZND003587", VIN)).toBe(false);
     expect(folderNameHasVin("VW Touareg 003586", VIN)).toBe(false);
     expect(folderNameHasVin("XWVGZZZCRZND003586", VIN)).toBe(false);
-    expect(folderNameHasVin("anything", "OL4587")).toBe(false);
+    expect(folderNameHasVin("anything", "ZZ9963")).toBe(false);
   });
 });
 
@@ -48,12 +48,12 @@ describe("pickVinFolder", () => {
       [
         c("/_PROv", `VW TOUAREG 2022 ${VIN}`),
         c("/_PROv", `_dubultmapes-arhivs ${VIN}`),
-        c("/_PROv/BUSINESS", `VW TOUAREG_OL4587_${VIN}_2026-12-01_BUSINESS`),
+        c("/_PROv/BUSINESS", `VW TOUAREG_ZZ9963_${VIN}_2026-12-01_BUSINESS`),
       ],
       VIN,
       "/_PROv",
     );
-    expect(hit?.path).toBe(`/_PROv/BUSINESS/VW TOUAREG_OL4587_${VIN}_2026-12-01_BUSINESS`);
+    expect(hit?.path).toBe(`/_PROv/BUSINESS/VW TOUAREG_ZZ9963_${VIN}_2026-12-01_BUSINESS`);
   });
   it("nav trāpījuma - null", () => {
     expect(pickVinFolder([c("/_PROv", "Audi A3 Deivis")], VIN, "/_PROv")).toBeNull();
@@ -74,7 +74,7 @@ describe("findOrderFolderByVin", () => {
   it("arhīvā (_dubultmapes-arhivs) neskatās; nederīgs VIN - nemeklē", async () => {
     const db = fakeList([`/_PROv/_dubultmapes-arhivs/Auto ${VIN}`]);
     expect(await findOrderFolderByVin(db.client, VIN, {})).toBeNull();
-    expect(await findOrderFolderByVin(db.client, "OL4587", {})).toBeNull();
+    expect(await findOrderFolderByVin(db.client, "ZZ9963", {})).toBeNull();
   });
 });
 

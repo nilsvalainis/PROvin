@@ -54,7 +54,7 @@ Odometra rādījumu ieraksti
       "Informācija saņemta no ražotāja",
       "0AGFront stabilizer0BCRear stabilizer",
       "Priekšējais stabilizators uzlabotai vadāmībaiIekļauts aizmugurējais stabilizators",
-      "VIN numurs:WVGZZZE2ZNP009103Ģenerēšanas datums:26.09.2026Derīguma termiņšbeidzas26.10.2026",
+      "VIN numurs:WVGZZZE2ZNP090038Ģenerēšanas datums:26.09.2026Derīguma termiņšbeidzas26.10.2026",
       "0HZVehicle class differentiation 5XD0NBNameplate set in basic style",
       "0YLWeight range 11 installation control only, no requirement",
       "forecast",

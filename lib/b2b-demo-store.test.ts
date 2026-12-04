@@ -30,7 +30,7 @@ describe("b2b demo store isolation", () => {
       {
         name: "A Auto",
         slug: "a-auto",
-        ownerEmail: "a@demo.lv",
+        ownerEmail: "a@demo.example.lv",
         ownerName: "A",
         ownerPassword: "password1",
       },
@@ -40,7 +40,7 @@ describe("b2b demo store isolation", () => {
       {
         name: "B Auto",
         slug: "b-auto",
-        ownerEmail: "b@demo.lv",
+        ownerEmail: "b@demo.example.lv",
         ownerName: "B",
         ownerPassword: "password2",
       },
@@ -66,7 +66,7 @@ describe("b2b demo store isolation", () => {
 
     await expect(
       addB2bDemoTenantEmployee(a.tenant.tenantId, "employee", {
-        email: "c@demo.lv",
+        email: "c@demo.example.lv",
         name: "C",
         password: "password3",
       }, repo),
@@ -79,7 +79,7 @@ describe("b2b demo store isolation", () => {
       {
         name: "Jauns Auto",
         slug: "jauns-auto",
-        ownerEmail: "owner@demo.lv",
+        ownerEmail: "owner@demo.example.lv",
       },
       repo,
     );
@@ -92,7 +92,7 @@ describe("b2b demo store isolation", () => {
     expect(settings?.auctionFeeEur).toBe(0);
     expect(settings?.unexpectedEur).toBe(0);
     expect(settings?.companyName).toBe("");
-    const found = await lookupB2bDemoUserByEmail("owner@demo.lv", repo);
+    const found = await lookupB2bDemoUserByEmail("owner@demo.example.lv", repo);
     expect(found).not.toBeNull();
     expect(verifyB2bDemoPassword(created.generatedPassword!, found!.user.passwordHash)).toBe(true);
 
@@ -100,13 +100,13 @@ describe("b2b demo store isolation", () => {
       {
         name: "Dots Auto",
         slug: "dots-auto",
-        ownerEmail: "given@demo.lv",
+        ownerEmail: "given@demo.example.lv",
         ownerPassword: "given-pass-99",
       },
       repo,
     );
     expect(withGiven.generatedPassword).toBeNull();
-    const givenFound = await lookupB2bDemoUserByEmail("given@demo.lv", repo);
+    const givenFound = await lookupB2bDemoUserByEmail("given@demo.example.lv", repo);
     expect(verifyB2bDemoPassword("given-pass-99", givenFound!.user.passwordHash)).toBe(true);
   });
 
@@ -116,7 +116,7 @@ describe("b2b demo store isolation", () => {
       {
         name: "A Auto",
         slug: "a-salon",
-        ownerEmail: "a@demo.lv",
+        ownerEmail: "a@demo.example.lv",
         ownerName: "A",
         ownerPassword: "password1",
       },
@@ -126,7 +126,7 @@ describe("b2b demo store isolation", () => {
       {
         name: "B Auto",
         slug: "b-salon",
-        ownerEmail: "b@demo.lv",
+        ownerEmail: "b@demo.example.lv",
         ownerName: "B",
         ownerPassword: "password2",
       },
@@ -137,7 +137,7 @@ describe("b2b demo store isolation", () => {
 
     const extra = await addB2bDemoTenantOwner(
       a.tenant.tenantId,
-      { email: "a2@demo.lv", name: "A2" },
+      { email: "a2@demo.example.lv", name: "A2" },
       repo,
     );
     expect(extra.user.role).toBe("owner");
@@ -147,22 +147,22 @@ describe("b2b demo store isolation", () => {
 
     const aUsers = await listB2bDemoTenantUsers(a.tenant.tenantId, repo);
     const bUsers = await listB2bDemoTenantUsers(b.tenant.tenantId, repo);
-    expect(aUsers.map((u) => u.email).sort()).toEqual(["a2@demo.lv", "a@demo.lv"]);
-    expect(bUsers.map((u) => u.email)).toEqual(["b@demo.lv"]);
+    expect(aUsers.map((u) => u.email).sort()).toEqual(["a2@demo.example.lv", "a@demo.example.lv"]);
+    expect(bUsers.map((u) => u.email)).toEqual(["b@demo.example.lv"]);
     expect(aUsers.every((u) => u.tenantId === a.tenant.tenantId)).toBe(true);
 
     const listed = await listB2bDemoAdminTenants(repo);
     expect(listed).toHaveLength(2);
     const listedA = listed.find((t) => t.tenantId === a.tenant.tenantId);
-    expect(listedA?.users.some((u) => u.email === "b@demo.lv")).toBe(false);
+    expect(listedA?.users.some((u) => u.email === "b@demo.example.lv")).toBe(false);
 
     const deleted = await deleteB2bDemoTenant(a.tenant.tenantId, repo);
-    expect(deleted.deletedEmails.sort()).toEqual(["a2@demo.lv", "a@demo.lv"]);
+    expect(deleted.deletedEmails.sort()).toEqual(["a2@demo.example.lv", "a@demo.example.lv"]);
     expect(await readB2bDemoTenant(a.tenant.tenantId, repo)).toBeNull();
-    expect(await lookupB2bDemoUserByEmail("a@demo.lv", repo)).toBeNull();
-    expect(await lookupB2bDemoUserByEmail("a2@demo.lv", repo)).toBeNull();
+    expect(await lookupB2bDemoUserByEmail("a@demo.example.lv", repo)).toBeNull();
+    expect(await lookupB2bDemoUserByEmail("a2@demo.example.lv", repo)).toBeNull();
 
-    const bStill = await lookupB2bDemoUserByEmail("b@demo.lv", repo);
+    const bStill = await lookupB2bDemoUserByEmail("b@demo.example.lv", repo);
     expect(bStill?.user.tenantId).toBe(b.tenant.tenantId);
     const bOrders = await listB2bDemoTenantOrders(b.tenant.tenantId, repo);
     expect(bOrders).toHaveLength(1);
@@ -180,13 +180,13 @@ describe("b2b demo store isolation", () => {
       { tenantId: "tnt_bbbbbb", slug: "b", name: "B" },
     ];
     index.emailIndex = {
-      "a@demo.lv": { tenantId: "tnt_aaaaaa", userId: "usr_aaaaaa" },
-      "b@demo.lv": { tenantId: "tnt_bbbbbb", userId: "usr_bbbbbb" },
+      "a@demo.example.lv": { tenantId: "tnt_aaaaaa", userId: "usr_aaaaaa" },
+      "b@demo.example.lv": { tenantId: "tnt_bbbbbb", userId: "usr_bbbbbb" },
     };
     const next = removeTenantFromB2bDemoIndex(index, "tnt_aaaaaa", now);
     expect(next.tenants).toEqual([{ tenantId: "tnt_bbbbbb", slug: "b", name: "B" }]);
     expect(next.emailIndex).toEqual({
-      "b@demo.lv": { tenantId: "tnt_bbbbbb", userId: "usr_bbbbbb" },
+      "b@demo.example.lv": { tenantId: "tnt_bbbbbb", userId: "usr_bbbbbb" },
     });
   });
 
@@ -196,7 +196,7 @@ describe("b2b demo store isolation", () => {
       {
         name: "A Auto",
         slug: "a-fast",
-        ownerEmail: "fast@demo.lv",
+        ownerEmail: "fast@demo.example.lv",
         ownerName: "A",
         ownerPassword: "password1",
       },

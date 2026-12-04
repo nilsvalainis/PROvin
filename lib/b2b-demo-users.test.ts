@@ -14,12 +14,12 @@ describe("b2b demo users", () => {
   it("hashē paroli un nelaiž svešu tenant_id", () => {
     const user = createB2bDemoUser({
       tenantId: "tnt_user01",
-      email: "Owner@Salon.lv",
+      email: "Owner@Salon.example.lv",
       name: "Anna",
       role: "owner",
       password: "salon-pass-1",
     });
-    expect(user.email).toBe("owner@salon.lv");
+    expect(user.email).toBe("owner@salon.example.lv");
     expect(user.passwordHash.startsWith("scrypt$")).toBe(true);
     expect(verifyB2bDemoPassword("salon-pass-1", user.passwordHash)).toBe(true);
     expect(parseB2bDemoUser({ ...user, tenantId: "tnt_other1" }, "tnt_user01")).toBeNull();
@@ -46,7 +46,7 @@ describe("b2b demo users", () => {
     expect(() => resolveB2bDemoCreatePassword("short")).toThrow(/Parolei/);
     const user = createB2bDemoUser({
       tenantId: "tnt_user02",
-      email: "gen@demo.lv",
+      email: "gen@demo.example.lv",
       name: "G",
       role: "owner",
       password: generated,

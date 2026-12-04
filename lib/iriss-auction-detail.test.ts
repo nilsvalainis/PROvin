@@ -166,7 +166,7 @@ describe("FABLE F3 (26.10): Auto1 «No saites» PE68796", () => {
   it("Auto1 heksadecimālais identifikators nav VIN; īsts VIN paliek", () => {
     expect(isPlausibleListingVin("7B7A4C2C89AE96965")).toBe(false);
     expect(isPlausibleListingVin("BFF496D701AD5C23E")).toBe(false);
-    expect(isPlausibleListingVin("WVGZZZE2ZNP009103")).toBe(true);
+    expect(isPlausibleListingVin("WVGZZZE2ZNP090038")).toBe(true);
     expect(isPlausibleListingVin("WBA5R1C0XLFH42873")).toBe(true);
     const link = parseIrissAuctionLink("https://www.auto1.com/en/app/merchant/car/PE68796")!;
     const { hit } = irissAuctionDetailToSeed(

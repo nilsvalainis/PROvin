@@ -4,7 +4,7 @@ import { fillAutoparksFromStock, parseStockFolderName, parseStockInfoTxt } from 
 const SEP = " – ";
 const INFO = `Volvo XC60 2.4 D5 Summum AWD — AUTO1 purchase 17.10.2026
 Stock number: YE89130
-VIN: YV1ZZZ000D2000008 (licence plate per proforma: EN-TG3005)
+VIN: YV1ZZZ000D2000008 (licence plate per proforma: EN-ZZ9946)
 Build year: 2013 | First registration: 07/2013 (26.07.2013)
 Odometer: 355,756 km
 Body: SUV, 5 doors, 5 seats | Colour: Silver (Original) | Upholstery: Leather (Original)

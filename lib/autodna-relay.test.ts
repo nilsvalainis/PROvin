@@ -65,7 +65,7 @@ describe("AutoDNA relejs: lapu un atbilžu atpazīšana (dzīvi redzētās forma
   it("/ajax/client_is_login: ielogots + vai VIN nopirkts, bez e-pasta", () => {
     const anon = parseIsLogin({ client_email: "", client_id: 0, report_bought: false, report_vid: "", report_date: "", report_is_report: false, report_is_timeout: false });
     expect(anon).toMatchObject({ loggedIn: false, known: true, reportBought: false });
-    const user = parseIsLogin({ client_email: "x@y.lv", client_id: 77, report_bought: "true", report_date: "2026-11-05", report_is_report: true });
+    const user = parseIsLogin({ client_email: "x@y.example.lv", client_id: 77, report_bought: "true", report_date: "2026-11-05", report_is_report: true });
     expect(user).toMatchObject({ loggedIn: true, reportBought: true, reportDate: "2026-11-05", isReport: true });
     expect(JSON.stringify(user)).not.toContain("@");
   });

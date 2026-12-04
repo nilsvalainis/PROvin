@@ -53,7 +53,7 @@ vi.mock("@/lib/admin-order-draft-store", () => ({
   isSafeOrderDraftSessionId: (id: string) => /^[A-Za-z0-9_-]{6,120}$/.test(id),
 }));
 
-const VIN = "WBALW3C59CC891863";
+const VIN = "WBALW3C54CC890023";
 const SESSION = "cs_test_order1";
 
 function csdd(patch: Partial<CsddFormFields> = {}): CsddFormFields {
@@ -82,7 +82,7 @@ describe("e.csdd: ko meklēt un kad", () => {
   it("automation when the CSDD API knew the car or there is an LV plate - also when RAW is already filled", () => {
     expect(ecsddAutoShouldStart(withRegistry())).toBe(true);
     expect(ecsddAutoShouldStart(withRegistry({ rawUnprocessedData: "VIN SCAN piezīmes" }))).toBe(true);
-    expect(ecsddAutoShouldStart(csdd({ registrationNumber: "NB2407" }))).toBe(true);
+    expect(ecsddAutoShouldStart(csdd({ registrationNumber: "ZZ9977" }))).toBe(true);
     expect(ecsddAutoShouldStart(csdd())).toBe(false);
   });
 

@@ -45,7 +45,7 @@ const OLD_UNREGISTERED = [
   "15.07.2025\t207819 km\tBEĻĢIJA",
 ].join("\n");
 
-/** Jaunais e.csdd formāts (PDF teksts) - pēc WDC1671191A002835 parauga. */
+/** Jaunais e.csdd formāts (PDF teksts) - pēc WDC1671191A090035 parauga. */
 function newFormat(opts: { octa: string[]; status?: string; tax?: string; bans?: string[]; extra?: string[] }): string {
   return [
     "Aizliegumi",

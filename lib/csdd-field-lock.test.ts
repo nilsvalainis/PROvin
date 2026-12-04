@@ -23,7 +23,7 @@ import { applyCsddTechDataToBlock } from "@/lib/csdd-tech-data-apply";
 import { parseCsddTechDataXml } from "@/lib/csdd-tech-data";
 
 const SAMPLE_XML = `<TL_DATI>
-<RN>NG8493</RN>
+<RN>ZZ9975</RN>
 <VIN>TMBJH9NP9N7043581</VIN>
 <MARKA>ŠKODA</MARKA>
 <MODELIS>SUPERB</MODELIS>
@@ -47,9 +47,9 @@ const SAMPLE_XML = `<TL_DATI>
 <TA_LIDZ>14092028</TA_LIDZ>
 </TL_DATI>`;
 
-/** e-CSDD izdrukas formāts (kā HB5743), ar apzināti atšķirīgu masu un marku. */
+/** e-CSDD izdrukas formāts (kā ZZ9984), ar apzināti atšķirīgu masu un marku. */
 const RAW_CONFLICTING = `Reģistrācijas dati
-Reģistrācijas numurs NG8493
+Reģistrācijas numurs ZZ9975
 Statuss Uzskaitē
 Marka Modelis SKODA SUPERB COMBI
 Pilna masa (kg) 2200
@@ -84,7 +84,7 @@ function apiData() {
 
 function withApi(base: CsddFormFields = emptyCsddFields()): CsddFormFields {
   const withAi = { ...base, aiContextRaw: base.aiContextRaw || "Operatora AI piezīme" };
-  const next = applyCsddTechDataToBlock(withAi, apiData(), { nr1: "NG8493", now: new Date("2026-10-09T10:00:00Z") });
+  const next = applyCsddTechDataToBlock(withAi, apiData(), { nr1: "ZZ9975", now: new Date("2026-10-09T10:00:00Z") });
   if (!next) throw new Error("API must apply");
   return next;
 }
@@ -92,7 +92,7 @@ function withApi(base: CsddFormFields = emptyCsddFields()): CsddFormFields {
 describe("CSDD API registry snapshot", () => {
   it("stores the full API response with nr1 and fetch time", () => {
     const f = withApi();
-    expect(f.registry?.nr1).toBe("NG8493");
+    expect(f.registry?.nr1).toBe("ZZ9975");
     expect(f.registry?.fetchedAt).toBe("2026-10-09T10:00:00.000Z");
     expect(f.registry?.data.cocVersion).toBe("NFD7FD7GC0044BISTC1B1B");
   });
@@ -129,7 +129,7 @@ describe("RAW paste after API", () => {
 
   it("does not wipe filled fields when the paste lacks them", () => {
     const api = { ...withApi(), roadTaxEur: "150", pdfChecklist: { ok: true } as never, hidePhotoWatermarks: true };
-    const next = applyCsddPasteToForm(api, "Reģistrācijas numurs NG8493", parseCsddPaste("Reģistrācijas numurs NG8493"));
+    const next = applyCsddPasteToForm(api, "Reģistrācijas numurs ZZ9975", parseCsddPaste("Reģistrācijas numurs ZZ9975"));
     expect(next.roadTaxEur).toBe("150");
     expect(next.vehicleType).toBe("Vieglais plašlietojuma (M1)");
     expect(next.color).toBe("Pelēka");

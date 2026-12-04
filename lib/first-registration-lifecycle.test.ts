@@ -54,56 +54,56 @@ function national(events: LifecycleEvent[]): string[] {
 
 const CASES: { vin: string; label: string; date: string; country: string; national: string[] }[] = [
   {
-    vin: "WDC1671191A002835",
+    vin: "WDC1671191A090035",
     label: "GLE 300d EE → LV",
     date: "26.03.2019",
     country: "Igaunija",
     national: ["01.03.2023 Reģistrācija Latvijā"],
   },
   {
-    vin: "SADCA2BK6HA098675",
+    vin: "SADCA2BK5HA090003",
     label: "Jaguar F-Pace DK → LV",
     date: "05.01.2017",
     country: "Dānija",
     national: ["05.02.2025 Reģistrācija Latvijā"],
   },
   {
-    vin: "WBA7J21040G829261",
+    vin: "WBA7J21010G890017",
     label: "BMW 740Le LU → FI → LV",
     date: "20.04.2017",
     country: "Luksemburga",
     national: ["29.09.2021 Reģistrācija Somijā", "26.06.2026 Reģistrācija Latvijā"],
   },
   {
-    vin: "WDD2130501A166423",
+    vin: "WDD2130501A190037",
     label: "E350e NL → FI → LV",
     date: "16.12.2016",
     country: "Nīderlande",
     national: ["03.03.2022 Reģistrācija Somijā", "28.05.2026 Reģistrācija Latvijā"],
   },
   {
-    vin: "WVGZZZE2ZNP009103",
+    vin: "WVGZZZE2ZNP090038",
     label: "VW ID.4 FI → LV",
     date: "08.11.2021",
     country: "Somija",
     national: ["22.09.2026 Reģistrācija Latvijā"],
   },
   {
-    vin: "WBAGW41050BP49719",
+    vin: "WBAGW41060BP90022",
     label: "BMW 840d DE → EE → LV",
     date: "04.03.2020",
     country: "Vācija",
     national: ["23.04.2026 Reģistrācija Latvijā"],
   },
   {
-    vin: "TMBJH9NP9H7561596",
+    vin: "TMBJH9NP4H7590004",
     label: "Škoda Superb SE → LV",
     date: "04.08.2017",
     country: "Zviedrija",
     national: [],
   },
   {
-    vin: "JTEBZ29J500168234",
+    vin: "JTEBZ29J600190002",
     label: "Land Cruiser - jauns Latvijā",
     date: "20.03.2008",
     country: "Latvija",
@@ -126,7 +126,7 @@ describe("Pirmā reģistrācija: viena kartīte, pareiza valsts (etaloni)", () =
   }
 
   it("BMW 740: Traficom „Nodošana ekspluatācijā” ir tā pati pirmā reģistrācija, ne atsevišķa kartīte", () => {
-    const events = lifecycleOf("WBA7J21040G829261");
+    const events = lifecycleOf("WBA7J21010G890017");
     expect(events.some((e) => /ekspluatācijā/i.test(e.title))).toBe(false);
     expect(firstRegs(events)[0]!.sources).toContain(SOURCE_BLOCK_LABELS.traficom_fi);
   });
@@ -147,8 +147,8 @@ describe("Pirmā reģistrācija: viena kartīte, pareiza valsts (etaloni)", () =
   });
 
   it("AI faktu lapa: izcelsme no tās pašas loģikas, nacionālās reģistrācijas atsevišķi", () => {
-    const { blocks, listingUrl } = fixtureBlocks("WBA7J21040G829261");
-    const facts = buildCanonicalFacts({ vin: "WBA7J21040G829261", listingUrl, sourceBlocks: blocks });
+    const { blocks, listingUrl } = fixtureBlocks("WBA7J21010G890017");
+    const facts = buildCanonicalFacts({ vin: "WBA7J21010G890017", listingUrl, sourceBlocks: blocks });
     // CSDD iepriekšējā valsts ir Somija, bet izcelsme ir Luksemburga.
     expect(facts.firstReg.countryIso).toBe("LU");
     expect(facts.firstReg.date).toBe("20.04.2017");
@@ -239,7 +239,7 @@ describe("Pirmā reģistrācija: sintētiski gadījumi", () => {
 function minimalPayload(overrides: Partial<ClientReportPayload> = {}): ClientReportPayload {
   return {
     sessionId: "cs_test",
-    vin: "WBA7J21040G829261",
+    vin: "WBA7J21010G890017",
     created: Date.now(),
     amountTotal: 7999,
     currency: "eur",

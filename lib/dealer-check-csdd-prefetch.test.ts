@@ -20,7 +20,7 @@ describe("prefetchDealerCheckCsdd", () => {
       message: "BMW 320d",
       data: {
         ...emptyCsddTechData(),
-        registrationNumber: "LR4521",
+        registrationNumber: "ZZ9979",
         vin: VIN,
         make: "BMW",
         model: "320d",
@@ -29,10 +29,10 @@ describe("prefetchDealerCheckCsdd", () => {
         firstRegistrationIso: "2016-03-12",
       },
     });
-    const out = await prefetchDealerCheckCsdd({ plate: "lr-4521", vin: "" });
-    expect(mocks.fetchCsdd).toHaveBeenCalledWith("LR4521", "admin");
+    const out = await prefetchDealerCheckCsdd({ plate: "zz-9979", vin: "" });
+    expect(mocks.fetchCsdd).toHaveBeenCalledWith("ZZ9979", "admin");
     expect(out.vin).toBe(VIN);
-    expect(out.plate).toBe("LR-4521");
+    expect(out.plate).toBe("ZZ-9979");
     expect(out.csdd?.make).toBe("BMW");
     expect(out.csdd?.vin).toBe(VIN);
     expect(out.message).toBe("");

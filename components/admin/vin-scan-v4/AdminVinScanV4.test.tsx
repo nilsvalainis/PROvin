@@ -41,7 +41,7 @@ describe("AdminVinScanV4", () => {
         busy={false}
         scannedAt="2026-11-26T08:41:00Z"
         smartId={SMART}
-        smsStep={<VinScanV4CsddSms vin={VIN} plate="NK7310" />}
+        smsStep={<VinScanV4CsddSms vin={VIN} plate="ZZ9974" />}
         paidServices={<VinScanV4PaidServices services={vinScanV4PaidServices(VIN)} />}
       />,
     );
@@ -60,7 +60,7 @@ describe("AdminVinScanV4", () => {
         busy={false}
         scannedAt="2026-11-26T08:41:00Z"
         smartId={SMART}
-        smsStep={<VinScanV4CsddSms vin={VIN} plate="NK7310" />}
+        smsStep={<VinScanV4CsddSms vin={VIN} plate="ZZ9974" />}
       />,
     );
     expect(text).toContain("4821");

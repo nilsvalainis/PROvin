@@ -57,7 +57,7 @@ describe("e.csdd relejs: lapu atpazīšana", () => {
   });
 
   it("tadati: result vs not found only after the search was submitted", () => {
-    const result = { host: "e.csdd.lv", text: "Reģistrācijas numurs AB1234 Marka BMW VIN WBALW3C59CC891863 Pēdējā tehniskā apskate 02.10.2026", buttons: [{ text: "Iziet" }] };
+    const result = { host: "e.csdd.lv", text: "Reģistrācijas numurs AB1234 Marka BMW VIN WBALW3C54CC890023 Pēdējā tehniskā apskate 02.10.2026", buttons: [{ text: "Iziet" }] };
     expect(classifySnapshot(result, { submitted: true })).toBe("tadati_result");
     expect(classifySnapshot(result)).toBe("ecsdd_logged_in");
     expect(classifySnapshot({ host: "e.csdd.lv", text: "Transportlīdzeklis nav atrasts", buttons: [{ text: "Iziet" }] }, { submitted: true })).toBe(
@@ -72,7 +72,7 @@ describe("e.csdd relejs: lapu atpazīšana", () => {
   });
 
   it("query kind: VIN (17, no I/O/Q) or LV plate", () => {
-    expect(queryKind("wbalw3c59cc891863")).toBe("vin");
+    expect(queryKind("wbalw3c54cc890023")).toBe("vin");
     expect(queryKind("AB-1234")).toBe("plate");
     expect(queryKind("WBALW3C59CC89186I")).toBeNull();
     expect(queryKind("1234")).toBeNull();
@@ -93,7 +93,7 @@ describe("e.csdd relejs: tadati teksts CSDD blokam", () => {
     "Reģistrācijas numurs AB1234",
     "Statuss Uzskaitē",
     "Marka Modelis BMW 640I",
-    "VIN WBALW3C59CC891863",
+    "VIN WBALW3C54CC890023",
     "Īpašnieks JĀNIS BĒRZIŅŠ",
     "Personas kods 010101-12345",
     "Adrese Rīga, Brīvības iela 1",
@@ -111,7 +111,7 @@ describe("e.csdd relejs: tadati teksts CSDD blokam", () => {
   it("keeps vehicle data, drops header/footer/menu, never returns names, addresses or personal codes", () => {
     const raw = extractTadatiText(page, [FAKE_CODE]);
     expect(raw.startsWith("Reģistrācijas numurs AB1234")).toBe(true);
-    expect(raw).toContain("VIN WBALW3C59CC891863");
+    expect(raw).toContain("VIN WBALW3C54CC890023");
     expect(raw).toContain("02.10.2026 - Pirmā reģistrācija Latvijā");
     expect(raw).toContain("Īpašnieku skaits 3");
     expect(raw).not.toContain("BĒRZIŅŠ");
@@ -212,7 +212,7 @@ describe("e.csdd relejs: rinda un sesija (viltots pārlūks)", () => {
   it("one Smart-ID login serves all queued lookups; the code goes to PROVIN; result text is sent back", async () => {
     const { core, events, calls } = fakeRelay({ lookups: [{ status: "found", rawText: "Reģistrācijas numurs AB1234" }, { status: "not_found" }] });
     core.enqueue({ ref: "order_aaaaaa", query: "AB1234", kind: "plate", trigger: "auto" });
-    core.enqueue({ ref: "order_bbbbbb", query: "WBALW3C59CC891863", kind: "vin", trigger: "auto" });
+    core.enqueue({ ref: "order_bbbbbb", query: "WBALW3C54CC890023", kind: "vin", trigger: "auto" });
     while (await core.tick()) {
       /* līdz rinda tukša */
     }

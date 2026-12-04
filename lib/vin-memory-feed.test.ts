@@ -30,11 +30,11 @@ describe("observationsFromListings", () => {
 describe("observationsFromOrders", () => {
   it("pasūtījums ar CSDD modeli; datums = audita pabeigšana", () => {
     const r = observationsFromOrders([
-      { vin: "TMBJH9NP9H7561596", makeModel: "ŠKODA SUPERB", auditCompletedAt: "2026-10-20T10:00:00Z", updatedAt: "2026-10-29T10:00:00Z" },
-      { vin: "TMBJH9NP9H7561597", makeModel: null, auditCompletedAt: null, updatedAt: "2026-10-29T10:00:00Z" },
+      { vin: "TMBJH9NP4H7590004", makeModel: "ŠKODA SUPERB", auditCompletedAt: "2026-10-20T10:00:00Z", updatedAt: "2026-10-29T10:00:00Z" },
+      { vin: "TMBJH9NP4H7590099", makeModel: null, auditCompletedAt: null, updatedAt: "2026-10-29T10:00:00Z" },
       { vin: null, makeModel: "BMW X5", auditCompletedAt: null, updatedAt: "2026-10-29T10:00:00Z" },
     ]);
-    expect(r.inputs).toEqual([{ vin: "TMBJH9NP9H7561596", date: "2026-10-20T10:00:00Z", source: "order", km: null, model: "ŠKODA SUPERB" }]);
+    expect(r.inputs).toEqual([{ vin: "TMBJH9NP4H7590004", date: "2026-10-20T10:00:00Z", source: "order", km: null, model: "ŠKODA SUPERB" }]);
     expect(r.skippedNoVin).toBe(1);
   });
 });

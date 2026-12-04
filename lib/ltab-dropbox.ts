@@ -22,7 +22,7 @@ export function provOrdersDropboxRoot(env: NodeJS.ProcessEnv = process.env): str
 export type LtabOrderCar = { vin: string; make: string; model: string; year: string; plate: string };
 
 /**
- * Jaunas mapes nosaukums kā Nila mapēm: "BMW 640i 2012 WBALW3C59CC891863". Nils 27.11: mapei jāsākas ar marku -
+ * Jaunas mapes nosaukums kā Nila mapēm: "BMW 640i 2012 WBALW3C54CC890023". Nils 27.11: mapei jāsākas ar marku -
  * ja markas nav (ārzemju VIN bez CSDD), marka no VIN WMI, nevis «Auto».
  */
 export function provOrderFolderName(car: LtabOrderCar): string {

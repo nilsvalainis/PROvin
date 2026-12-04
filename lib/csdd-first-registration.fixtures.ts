@@ -2,8 +2,8 @@
  * CSDD raw fixtures: imported cars where PDF only has „Pirmā reģistrācija Latvijā”.
  */
 
-/** BMW 640i, VIN WBALW3C59CC891863 - būvēts 2011, ASV 01.2012, LV 02.10.2026. */
-export const BMW_640I_VIN = "WBALW3C59CC891863";
+/** BMW 640i, VIN WBALW3C54CC890023 - būvēts 2011, ASV 01.2012, LV 02.10.2026. */
+export const BMW_640I_VIN = "WBALW3C54CC890023";
 
 export const BMW_640I_CSDD_RAW = `
 Reģistrācijas numurs AB1234

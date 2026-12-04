@@ -20,7 +20,7 @@ function dialog(b2b: boolean, over: Partial<Parameters<typeof AdminAuditSendDial
       b2b={b2b}
       defaultKind="audits"
       recipientRole={b2b ? "partner" : "client"}
-      customerEmail={b2b ? "info@auto-partneris.lv" : "anna.k@gmail.com"}
+      customerEmail={b2b ? "info@auto-partneris.example.lv" : "anna.k@example.com"}
       customerPhoneDigits="37126123456"
       initialLang={b2b ? "de" : "lv"}
       autoLang="lv"
@@ -29,7 +29,7 @@ function dialog(b2b: boolean, over: Partial<Parameters<typeof AdminAuditSendDial
       attachments={[{ id: "p1", name: "Servisa vēsture.pdf", size: 600_000, mime: "application/pdf" }]}
       criticalIssues={[]}
       prepare={async () => ({ pdfPathname: "x", downloadUrl: "https://x", filename: "a.pdf", bytes: 1 })}
-      send={async () => ({ sentTo: "a@b.lv", version: 1 })}
+      send={async () => ({ sentTo: "a@b.example.lv", version: 1 })}
       setComplete={noop}
       recordWhatsapp={noop}
       onOpenOldForm={() => undefined}
@@ -45,7 +45,7 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
     const t = renderText(dialog(false));
     expect(t).toContain("Sūtīt atskaiti PROVIN AUDITS");
     expect(t).toContain("Vecā forma");
-    expect(t).toContain("Klients: anna.k@gmail.com");
+    expect(t).toContain("Klients: anna.k@example.com");
     expect(t).toMatch(/Gatava\s+Labota versija/);
     expect(t).toMatch(/LV\s+EN\s+RU\s+Kanāls/);
     expect(t).not.toMatch(/\bDE\b/);
@@ -83,7 +83,7 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
   it("B2B diskrēts: čips, DE valoda (partnera), bez konsultācijas, temats bez PROVIN.LV, bez partnera nosaukuma", () => {
     const t = renderText(dialog(true));
     expect(t).toContain("B2B · diskrēts");
-    expect(t).toContain("B2B partneris: info@auto-partneris.lv");
+    expect(t).toContain("B2B partneris: info@auto-partneris.example.lv");
     expect(t).toMatch(/LV\s+EN\s+RU\s+DE/);
     expect(t).toContain("Partnera valoda: DE");
     expect(t).not.toContain("Konsultācijas bloks");

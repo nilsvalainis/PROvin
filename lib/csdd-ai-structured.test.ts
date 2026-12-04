@@ -9,12 +9,12 @@ import {
 
 describe("sanitizeCsddRegistrationNumber", () => {
   it("strips glued Statuss label from plate", () => {
-    expect(sanitizeCsddRegistrationNumber("KG982Statuss")).toBe("KG982");
-    expect(sanitizeCsddRegistrationNumber("KG 982 Statuss")).toBe("KG982");
+    expect(sanitizeCsddRegistrationNumber("ZZ988Statuss")).toBe("ZZ988");
+    expect(sanitizeCsddRegistrationNumber("ZZ 988 Statuss")).toBe("ZZ988");
   });
 
   it("keeps valid plate", () => {
-    expect(sanitizeCsddRegistrationNumber("KG982")).toBe("KG982");
+    expect(sanitizeCsddRegistrationNumber("ZZ988")).toBe("ZZ988");
   });
 });
 
@@ -24,7 +24,7 @@ describe("csddFieldsFromStructuredAiPayload", () => {
       {
         pamataDati: {
           markaModelis: "MERCEDES BENZ E220",
-          registracijasNumurs: "KG982Statuss",
+          registracijasNumurs: "ZZ988Statuss",
           pirmasRegistracijaLatvija: "22.01.2016",
           nakosasApskatesDatums: "12.01.2027",
           ieprieksejasApskatesDatums: "30.12.2025",
@@ -55,7 +55,7 @@ describe("csddFieldsFromStructuredAiPayload", () => {
       "",
     );
 
-    expect(fields.registrationNumber).toBe("KG982");
+    expect(fields.registrationNumber).toBe("ZZ988");
     expect(fields.firstRegistration).toBe("");
     expect(fields.firstRegistrationLatvia).toBe("2016-01-22");
     expect(fields.makeModel).toBe("MERCEDES BENZ E220");
@@ -96,7 +96,7 @@ describe("csddFieldsFromStructuredAiPayload", () => {
   it("maps ieprieksejasApskatesDati into prevInspectionBlock", () => {
     const fields = csddFieldsFromStructuredAiPayload(
       {
-        pamataDati: { markaModelis: "TEST", registracijasNumurs: "KG982" },
+        pamataDati: { markaModelis: "TEST", registracijasNumurs: "ZZ988" },
         nobraukumaVesture: [],
         tehniskoApskasuVesture: [],
         ieprieksejasApskatesDati: {
@@ -142,7 +142,7 @@ describe("mergeCsddTaAiIntoFields", () => {
   it("replaces empty TA history with second-pass rows", () => {
     const base = csddFieldsFromStructuredAiPayload(
       {
-        pamataDati: { markaModelis: "MERCEDES", registracijasNumurs: "KG982" },
+        pamataDati: { markaModelis: "MERCEDES", registracijasNumurs: "ZZ988" },
         nobraukumaVesture: [{ datums: "16.12.2025", odometrs: 274726, valsts: "LV" }],
         tehniskoApskasuVesture: [],
       },

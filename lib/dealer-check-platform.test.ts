@@ -162,12 +162,12 @@ describe("Uz Autoparku + STOCK", () => {
 describe("E-pasts", () => {
   it("adreses pārbaude un bloķētais saraksts", () => {
     expect(validateDealerCheckEmail({ to: "nav-adrese", subject: "a", text: "b" }, "")).toEqual({ ok: false, error: "invalid_email" });
-    expect(validateDealerCheckEmail({ to: "a@blocked.lv", subject: "a", text: "b" }, "blocked.lv")).toEqual({
+    expect(validateDealerCheckEmail({ to: "a@blocked.example.lv", subject: "a", text: "b" }, "blocked.example.lv")).toEqual({
       ok: false,
       error: "recipient_blocked",
     });
-    expect(validateDealerCheckEmail({ to: "a@b.lv", subject: " ", text: "b" }, "")).toEqual({ ok: false, error: "missing_text" });
-    expect(validateDealerCheckEmail({ to: " a@b.lv ", subject: "T", text: "X" }, "")).toMatchObject({ ok: true, to: "a@b.lv" });
+    expect(validateDealerCheckEmail({ to: "a@b.example.lv", subject: " ", text: "b" }, "")).toEqual({ ok: false, error: "missing_text" });
+    expect(validateDealerCheckEmail({ to: " a@b.example.lv ", subject: "T", text: "X" }, "")).toMatchObject({ ok: true, to: "a@b.example.lv" });
   });
 
   it("Cits: sūta ar servera PDF pielikumā caur esošo veidni (mock)", async () => {

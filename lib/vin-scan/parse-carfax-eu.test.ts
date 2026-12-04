@@ -27,11 +27,11 @@ describe("CARFAX.eu record-check (releja Chrome)", () => {
   });
 
   it("Zviedrijas Skoda: 10 ieraksti SE, 5 apskates; baneris rāda skaitu un punktus", () => {
-    const { body } = fixture("TMBJH9NP9H7561596");
+    const { body } = fixture("TMBJH9NP4H7590004");
     const p = vinScanParseFromCarfax("found", body, URL);
     expect(p.summary).toBe("10 ieraksti CARFAX priekšskatījumā (SE 10)");
     expect(p.detail).toContain("Tehniskās apskates: 5");
-    const [b] = buildAtraPreviews("TMBJH9NP9H7561596", [
+    const [b] = buildAtraPreviews("TMBJH9NP4H7590004", [
       { id: "carfax_eu", status: p.status, summary: p.summary, detail: p.detail ?? "", openUrl: URL },
     ]);
     expect(b!.headline).toBe("Dati ir: 10 ieraksti");

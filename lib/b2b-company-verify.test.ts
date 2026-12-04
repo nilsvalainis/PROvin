@@ -62,7 +62,7 @@ describe("VAT and email domain", () => {
   it("flags free mail and keeps company domains green", () => {
     expect(classifyEmailDomain("janis@gmail.com")).toEqual({ kind: "free", domain: "gmail.com" });
     expect(classifyEmailDomain("info@inbox.lv")).toEqual({ kind: "free", domain: "inbox.lv" });
-    expect(classifyEmailDomain("janis@demo-auto.lv")).toEqual({ kind: "company", domain: "demo-auto.lv" });
+    expect(classifyEmailDomain("janis@demo-auto.example.lv")).toEqual({ kind: "company", domain: "demo-auto.example.lv" });
     expect(classifyEmailDomain("nav-epasts")).toEqual({ kind: "invalid", domain: "" });
   });
 });
@@ -198,7 +198,7 @@ describe("quote lead optional company fields", () => {
       companyAddress: "Brīvības iela 1",
       vatNumber: "lv40103123456",
       phone: "+371 20000000",
-      email: "janis@demo-auto.lv",
+      email: "janis@demo-auto.example.lv",
       consent: true,
     });
     expect(input.companyReg).toBe("40103123456");

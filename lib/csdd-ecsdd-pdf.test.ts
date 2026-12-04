@@ -5,9 +5,9 @@ import { previousInspectionBlockHasData } from "@/lib/csdd-extended-parse";
 import { applyCsddPasteToForm, parseCsddPaste } from "@/lib/csdd-paste-parse";
 import { emptyCsddFields } from "@/lib/admin-source-blocks";
 
-/** e.csdd.lv TCPDF slānis - FORD RANGER ON8848 (1 lpp.). */
-const ON8848_TCPDF = `
-Reģistrācijas numursON8848
+/** e.csdd.lv TCPDF slānis - FORD RANGER ZZ9958 (1 lpp.). */
+const ZZ9958_TCPDF = `
+Reģistrācijas numursZZ9958
 StatussNoņemts no uzskaites
 Marka ModelisFORD RANGER
 Pilna masa (kg)3270
@@ -47,9 +47,9 @@ bremžu lukturu slēgums.
 Informācija sagatavota elektroniski 14.08.2026 19:09:27.
 `;
 
-/** e.csdd.lv TCPDF - Mercedes KG982 fragments (salīmēts nobraukums + dūmainība). */
-const KG982_TCPDF = `
-Reģistrācijas numursKG982
+/** e.csdd.lv TCPDF - Mercedes ZZ988 fragments (salīmēts nobraukums + dūmainība). */
+const ZZ988_TCPDF = `
+Reģistrācijas numursZZ988
 StatussUzskaitē
 Marka ModelisMERCEDES BENZ E220
 Pilna masa (kg)2360
@@ -102,8 +102,8 @@ Informācija sagatavota elektroniski 31.05.2026 11:56:58.
 
 describe("normalizeEcsddPdfText", () => {
   it("unsticks labels, defect codes and superscript units", () => {
-    const n = normalizeEcsddPdfText(ON8848_TCPDF);
-    expect(n).toContain("Reģistrācijas numurs ON8848");
+    const n = normalizeEcsddPdfText(ZZ9958_TCPDF);
+    expect(n).toContain("Reģistrācijas numurs ZZ9958");
     expect(n).toContain("Apskates datums 19.05.2026");
     expect(n).toContain("8.2.2.3. 2 Cieto");
     expect(n).toMatch(/Atgāzu cietās daļiņas \(cm-3\):\s*2000001/);
@@ -111,7 +111,7 @@ describe("normalizeEcsddPdfText", () => {
   });
 
   it("splits glued mileage pairs", () => {
-    const n = normalizeEcsddPdfText(KG982_TCPDF);
+    const n = normalizeEcsddPdfText(ZZ988_TCPDF);
     expect(n).toContain("274516- 16.12.2025");
     expect(n).toContain("269950- 04.12.2024");
     expect(n).toMatch(/27\.01\.2016\n/);
@@ -119,9 +119,9 @@ describe("normalizeEcsddPdfText", () => {
 });
 
 describe("e.csdd.lv TCPDF → CSDD forma", () => {
-  it("ON8848 fills identity, particles, prev inspection defects and last TA", () => {
-    const { fields } = buildCsddFieldsFromPdfSources({ textHint: ON8848_TCPDF });
-    expect(fields.registrationNumber).toBe("ON8848");
+  it("ZZ9958 fills identity, particles, prev inspection defects and last TA", () => {
+    const { fields } = buildCsddFieldsFromPdfSources({ textHint: ZZ9958_TCPDF });
+    expect(fields.registrationNumber).toBe("ZZ9958");
     expect(fields.makeModel).toMatch(/FORD RANGER/i);
     expect(fields.previousRegistrationCountry).toBe("VĀCIJA");
     expect(fields.fuelType).toMatch(/Dīze[lļ]/i);
@@ -152,9 +152,9 @@ describe("e.csdd.lv TCPDF → CSDD forma", () => {
     expect(fail?.defects.length).toBe(4);
   });
 
-  it("KG982 fills owners, smoke opacity, glued mileage and history defects", () => {
-    const { fields } = buildCsddFieldsFromPdfSources({ textHint: KG982_TCPDF });
-    expect(fields.registrationNumber).toBe("KG982");
+  it("ZZ988 fills owners, smoke opacity, glued mileage and history defects", () => {
+    const { fields } = buildCsddFieldsFromPdfSources({ textHint: ZZ988_TCPDF });
+    expect(fields.registrationNumber).toBe("ZZ988");
     expect(fields.makeModel).toMatch(/MERCEDES/i);
     expect(fields.ownerCountLatvia).toBe("3");
     expect(fields.ownerRegistrationEvents).toHaveLength(3);
@@ -170,11 +170,11 @@ describe("e.csdd.lv TCPDF → CSDD forma", () => {
   });
 
   it("raw paste of TCPDF text still fills the form (partial/full raw path)", () => {
-    const parsed = parseCsddPaste(ON8848_TCPDF);
-    const form = applyCsddPasteToForm(emptyCsddFields(), ON8848_TCPDF, parsed);
-    expect(form.registrationNumber).toBe("ON8848");
+    const parsed = parseCsddPaste(ZZ9958_TCPDF);
+    const form = applyCsddPasteToForm(emptyCsddFields(), ZZ9958_TCPDF, parsed);
+    expect(form.registrationNumber).toBe("ZZ9958");
     expect(form.technicalInspectionHistory.find((r) => r.date === "19.05.2026")?.defects.length).toBe(4);
-    expect(form.rawUnprocessedData).toContain("Reģistrācijas numursON8848");
+    expect(form.rawUnprocessedData).toContain("Reģistrācijas numursZZ9958");
   });
 });
 

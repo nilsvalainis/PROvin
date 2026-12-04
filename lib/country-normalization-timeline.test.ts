@@ -20,7 +20,7 @@ function importHops(events: ReturnType<typeof buildVehicleLifecycleEvents>) {
     .map((e) => `${countryLabelToIso2(e.fromCountry ?? "")}→${countryLabelToIso2(e.country)}`);
 }
 
-describe("BMW 640i WBALW3C59CC891863 valstu ķēde", () => {
+describe("BMW 640i WBALW3C54CC890023 valstu ķēde", () => {
   it("rāda ASV → Lietuva pēc COPART rindas bez valsts, tad Lietuva → Latvija", () => {
     const input = bmw640iLifecycleInput();
     expect(input.csddForm?.vin).toBe(BMW_640I_VIN);

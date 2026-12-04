@@ -81,7 +81,7 @@ describe("Atmaksas e-pasts ar signāliem", () => {
       subject: "S",
       text: "T",
       lang: "lv",
-      customerEmail: "a@b.lv",
+      customerEmail: "a@b.example.lv",
       signalsIncluded: true,
     });
     expect(body.signalsIncluded).toBe(true);

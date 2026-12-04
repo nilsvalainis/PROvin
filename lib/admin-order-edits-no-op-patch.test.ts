@@ -8,7 +8,7 @@ import {
 
 /** FABLE v3: atverot PRO pasūtījumu tika sūtīts orderEdits PATCH ar nemainītiem laukiem. */
 describe("orderEdits PATCH tikai, ja ir izmaiņas pret serveri", () => {
-  const server = { orderEdits: { vin: "WVGZZZE2ZNP009103", customerName: "FABLE DEMO", notes: "x" } };
+  const server = { orderEdits: { vin: "WVGZZZE2ZNP090038", customerName: "FABLE DEMO", notes: "x" } };
 
   it("atverot bez lokāla ieraksta - nekas nav jāsūta", () => {
     const picked = pickOrderEditsForHydration(server, null);
@@ -16,7 +16,7 @@ describe("orderEdits PATCH tikai, ja ir izmaiņas pret serveri", () => {
   });
 
   it("lokālais ieraksts = serveris (cita lauku secība) - nekas nav jāsūta", () => {
-    const local = serializeOrderEditsForLocalStorage({ notes: "x", customerName: "FABLE DEMO", vin: "WVGZZZE2ZNP009103" });
+    const local = serializeOrderEditsForLocalStorage({ notes: "x", customerName: "FABLE DEMO", vin: "WVGZZZE2ZNP090038" });
     const picked = pickOrderEditsForHydration(server, local);
     expect(orderEditsNeedServerPatch(picked, orderEditsPersistKey(server.orderEdits))).toBe(false);
   });

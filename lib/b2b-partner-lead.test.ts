@@ -5,7 +5,7 @@ const valid = {
   contactName: " Jānis  Bērziņš ",
   companyName: "Auto SIA",
   phone: "+371 29 502 039",
-  email: "Info@Auto.lv",
+  email: "Info@Auto.example.lv",
   message: "Ap 20 auto mēnesī",
   consent: true,
 };
@@ -14,7 +14,7 @@ describe("b2b partner lead", () => {
   it("normalizes and accepts a complete request", () => {
     const input = normalizeB2bPartnerLeadInput(valid);
     expect(input.contactName).toBe("Jānis Bērziņš");
-    expect(input.email).toBe("info@auto.lv");
+    expect(input.email).toBe("info@auto.example.lv");
     expect(b2bPartnerLeadFieldError(input)).toBeNull();
   });
 
@@ -39,7 +39,7 @@ describe("b2b partner lead", () => {
           createdAt: "2026-10-18T10:00:00.000Z",
           contactName: "Jānis",
           companyName: "Demo Auto",
-          email: "janis@demo-auto.lv",
+          email: "janis@demo-auto.example.lv",
         },
       ],
     });

@@ -22,7 +22,7 @@ import { paidProductLabel } from "@/lib/admin-customer-identity";
 import type Stripe from "stripe";
 
 const HASH = "a".repeat(64);
-const VIN = "WBAFF41030L065449";
+const VIN = "WBAFF41000L090020";
 const NOW = Date.parse("2026-10-26T10:00:00.000Z");
 
 const emptyFields: BusinessLinkSubmitFields = {
@@ -53,13 +53,13 @@ describe("business link price", () => {
   });
 
   it("checkout session always charges 6999 cents with business line metadata", () => {
-    const validated = validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.lv", vin: VIN }, true);
+    const validated = validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.example.lv", vin: VIN }, true);
     if (!validated.ok) throw new Error(validated.error);
     const p = buildBusinessLinkCheckoutSessionParams({ origin: "https://www.provin.lv/", token: "tok_".padEnd(24, "x"), tokenHash: HASH, resolved: validated.resolved });
     expect(p.line_items[0].price_data.unit_amount).toBe(6999);
     expect(p.line_items[0].quantity).toBe(1);
     expect(p.line_items[0].price_data.product_data.name).toBe("PROVIN BUSINESS");
-    expect(p.customer_email).toBe("a@b.lv");
+    expect(p.customer_email).toBe("a@b.example.lv");
     expect(p.metadata).toMatchObject({
       checkout_line: "business",
       fulfillment: BUSINESS_LINK_FULFILLMENT,
@@ -75,19 +75,19 @@ describe("business link price", () => {
   });
 
   it("paid session is treated as PROVIN BUSINESS by existing admin logic", () => {
-    const metadata = buildBusinessLinkCheckoutSessionParams({ origin: "https://x.lv", token: "t".repeat(24), tokenHash: HASH, resolved: { ...emptyFields, email: "a@b.lv", vin: VIN } }).metadata;
+    const metadata = buildBusinessLinkCheckoutSessionParams({ origin: "https://x.lv", token: "t".repeat(24), tokenHash: HASH, resolved: { ...emptyFields, email: "a@b.example.lv", vin: VIN } }).metadata;
     expect(getCheckoutLineFromSession({ metadata } as unknown as Stripe.Checkout.Session)).toBe("business");
     expect(paidProductLabel({ checkoutLine: metadata.checkout_line, amountTotalCents: 6999 })).toBe("PROVIN BUSINESS");
   });
 
   it("adds invoice buyer fields only when given", () => {
-    const base = buildBusinessLinkCheckoutSessionParams({ origin: "https://x.lv", token: "t".repeat(24), tokenHash: HASH, resolved: { ...emptyFields, email: "a@b.lv", vin: VIN } }).metadata;
+    const base = buildBusinessLinkCheckoutSessionParams({ origin: "https://x.lv", token: "t".repeat(24), tokenHash: HASH, resolved: { ...emptyFields, email: "a@b.example.lv", vin: VIN } }).metadata;
     expect(base).not.toHaveProperty("company_name");
     const withCo = buildBusinessLinkCheckoutSessionParams({
       origin: "https://x.lv",
       token: "t".repeat(24),
       tokenHash: HASH,
-      resolved: { ...emptyFields, email: "a@b.lv", vin: VIN, companyName: "SIA Auto", companyReg: "40000000000" },
+      resolved: { ...emptyFields, email: "a@b.example.lv", vin: VIN, companyName: "SIA Auto", companyReg: "40000000000" },
     }).metadata;
     expect(withCo.company_name).toBe("SIA Auto");
     expect(withCo.company_reg).toBe("40000000000");
@@ -136,36 +136,36 @@ describe("business link validity", () => {
 
 describe("business link submission", () => {
   it("requires consent, email and VIN", () => {
-    expect(validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.lv", vin: VIN }, false)).toEqual({ ok: false, error: "consent" });
+    expect(validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.example.lv", vin: VIN }, false)).toEqual({ ok: false, error: "consent" });
     expect(validateBusinessLinkSubmission(record(), { ...emptyFields, vin: VIN }, true)).toEqual({ ok: false, error: "email" });
-    expect(validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.lv" }, true)).toEqual({ ok: false, error: "vin" });
-    expect(validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.lv", vin: "WBAFF41030L06" }, true)).toEqual({ ok: false, error: "vin_length" });
+    expect(validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.example.lv" }, true)).toEqual({ ok: false, error: "vin" });
+    expect(validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.example.lv", vin: "WBAFF41030L06" }, true)).toEqual({ ok: false, error: "vin_length" });
   });
 
   it("falls back to prefilled VIN and recipient email", () => {
-    const rec = record({ prefillVin: VIN, recipient: "k@b.lv" });
+    const rec = record({ prefillVin: VIN, recipient: "k@b.example.lv" });
     const r = validateBusinessLinkSubmission(rec, emptyFields, true);
-    expect(r).toMatchObject({ ok: true, resolved: { email: "k@b.lv", vin: VIN } });
+    expect(r).toMatchObject({ ok: true, resolved: { email: "k@b.example.lv", vin: VIN } });
   });
 
   it("link with VIN cannot be used for another car", () => {
     const rec = record({ prefillVin: VIN });
-    expect(validateBusinessLinkSubmission(rec, { ...emptyFields, email: "a@b.lv", vin: "WBA8E9C50GK644389" }, true)).toEqual({
+    expect(validateBusinessLinkSubmission(rec, { ...emptyFields, email: "a@b.example.lv", vin: "WBA8E9C50GK644389" }, true)).toEqual({
       ok: false,
       error: "vin_locked",
     });
-    expect(validateBusinessLinkSubmission(rec, { ...emptyFields, email: "a@b.lv", vin: "AB1234" }, true)).toEqual({
+    expect(validateBusinessLinkSubmission(rec, { ...emptyFields, email: "a@b.example.lv", vin: "AB1234" }, true)).toEqual({
       ok: false,
       error: "vin_locked",
     });
-    expect(validateBusinessLinkSubmission(rec, { ...emptyFields, email: "a@b.lv", vin: VIN.toLowerCase() }, true)).toMatchObject({
+    expect(validateBusinessLinkSubmission(rec, { ...emptyFields, email: "a@b.example.lv", vin: VIN.toLowerCase() }, true)).toMatchObject({
       ok: true,
       resolved: { vin: VIN },
     });
   });
 
   it("link without VIN still accepts the client's VIN", () => {
-    expect(validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.lv", vin: VIN }, true)).toMatchObject({
+    expect(validateBusinessLinkSubmission(record(), { ...emptyFields, email: "a@b.example.lv", vin: VIN }, true)).toMatchObject({
       ok: true,
       resolved: { vin: VIN },
     });
@@ -179,14 +179,14 @@ describe("business link submission", () => {
   });
 
   it("validates optional listing and phone", () => {
-    const base = { ...emptyFields, email: "a@b.lv", vin: VIN };
+    const base = { ...emptyFields, email: "a@b.example.lv", vin: VIN };
     expect(validateBusinessLinkSubmission(record(), { ...base, listingUrl: "nav saite" }, true)).toEqual({ ok: false, error: "listing" });
     expect(validateBusinessLinkSubmission(record(), { ...base, phone: "12" }, true)).toEqual({ ok: false, error: "phone" });
   });
 
   it("public view prefills only matching channel", () => {
-    const email = businessLinkPublicView(record({ recipient: "k@b.lv" }));
-    expect(email.prefillEmail).toBe("k@b.lv");
+    const email = businessLinkPublicView(record({ recipient: "k@b.example.lv" }));
+    expect(email.prefillEmail).toBe("k@b.example.lv");
     expect(email.prefillPhone).toBe("");
     const wa = businessLinkPublicView(record({ recipientChannel: "whatsapp", recipient: "+37120000000" }));
     expect(wa.prefillEmail).toBe("");

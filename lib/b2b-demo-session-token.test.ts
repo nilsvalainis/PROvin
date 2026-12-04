@@ -10,7 +10,7 @@ describe("b2b demo session token", () => {
   const session = {
     tenantId: "tnt_sess01",
     userId: "usr_sess01",
-    email: "a@b.lv",
+    email: "a@b.example.lv",
     role: "employee" as const,
   };
 

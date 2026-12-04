@@ -17,7 +17,7 @@ const VIN = "WBA8A71070K896936";
 function sampleCsdd(): CsddTechData {
   return {
     ...emptyCsddTechData(),
-    registrationNumber: "LR4521",
+    registrationNumber: "ZZ9979",
     vin: VIN,
     make: "BMW",
     model: "320d",
@@ -73,13 +73,13 @@ describe("AdminDealerCheckPage", () => {
   it("CSDD bloks redzams pirms dīlera ielādes, Ielādēt paliek izslēgts", () => {
     const csdd = sampleCsdd();
     const html = renderHtml(
-      <AdminDealerCheckPage initialVin={VIN} initialPlate="LR-4521" initialCsdd={csdd} />,
+      <AdminDealerCheckPage initialVin={VIN} initialPlate="ZZ-9979" initialCsdd={csdd} />,
     );
     const text = renderText(
-      <AdminDealerCheckPage initialVin={VIN} initialPlate="LR-4521" initialCsdd={csdd} />,
+      <AdminDealerCheckPage initialVin={VIN} initialPlate="ZZ-9979" initialCsdd={csdd} />,
     );
     expect(html).toContain(`value="${VIN}"`);
-    expect(html).toContain('value="LR-4521"');
+    expect(html).toContain('value="ZZ-9979"');
     expect(html).toContain("data-dealer-check-csdd-preview");
     expect(html).toContain("disabled");
     expect(text).toContain(DEALER_CHECK_CSDD_TITLE);
@@ -105,7 +105,7 @@ describe("AdminDealerCheckPage", () => {
     const saved: DealerCheckRecord = {
       id: "dc-refresh-open1",
       vin: openVin,
-      plate: "LR-4521",
+      plate: "ZZ-9979",
       template: "dzintarzeme",
       selectedProducts: ["vin_decoder"],
       results: { vin_decoder: { ok: true, payload: { make: "BMW" }, httpStatus: 200 } },
@@ -141,7 +141,7 @@ describe("AdminDealerCheckPage", () => {
     const openRow: DealerCheckHistoryEntry = {
       id: saved.id,
       vin: openVin,
-      plate: "LR-4521",
+      plate: "ZZ-9979",
       template: "dzintarzeme",
       createdAt: saved.createdAt,
       fetchedAt: saved.fetchedAt,
@@ -160,10 +160,10 @@ describe("AdminDealerCheckPage", () => {
       orderId: "ord_1",
     };
     const html = renderHtml(
-      <AdminDealerCheckPage initialVin={openVin} initialPlate="LR-4521" initialRecord={saved} initialEntries={[convertedRow, openRow]} />,
+      <AdminDealerCheckPage initialVin={openVin} initialPlate="ZZ-9979" initialRecord={saved} initialEntries={[convertedRow, openRow]} />,
     );
     const text = renderText(
-      <AdminDealerCheckPage initialVin={openVin} initialPlate="LR-4521" initialRecord={saved} initialEntries={[convertedRow, openRow]} />,
+      <AdminDealerCheckPage initialVin={openVin} initialPlate="ZZ-9979" initialRecord={saved} initialEntries={[convertedRow, openRow]} />,
     );
     expect(html).toContain('data-dealer-check-history-row="dc-refresh-open1"');
     expect(html).not.toContain('data-dealer-check-history-row="dc-refresh-conv1"');
@@ -183,7 +183,7 @@ describe("AdminDealerCheckPage", () => {
       {
         id: "dc-order-open1",
         vin: VIN,
-        plate: "LR-4521",
+        plate: "ZZ-9979",
         template: "dzintarzeme",
         createdAt: "2026-11-02T10:00:00.000Z",
         fetchedAt: "2026-11-02T10:00:00.000Z",

@@ -28,7 +28,7 @@ describe("admin-morning-summary", () => {
   it("titles prefer model, then VIN, then client", () => {
     expect(morningAuditTitle({ id: "a", created: 1, makeModel: "VW Golf", vin: "WVWZZZ" })).toBe("VW Golf");
     expect(morningAuditTitle({ id: "a", created: 1, vin: "WVWZZZ" })).toBe("WVWZZZ");
-    expect(morningAuditTitle({ id: "a", created: 1, customerEmail: "a@b.lv" })).toBe("a@b.lv");
+    expect(morningAuditTitle({ id: "a", created: 1, customerEmail: "a@b.example.lv" })).toBe("a@b.example.lv");
     expect(morningPeekTitle({ id: "p", createdAt: "", status: "new", listingUrl: "https://www.ss.com/msg/123" })).toBe(
       "ss.com",
     );
@@ -58,14 +58,14 @@ describe("admin-morning-summary", () => {
           id: "peek-late",
           createdAt: new Date(NOW - 30 * 3600_000).toISOString(),
           status: "new",
-          email: "peek@late.lv",
+          email: "peek@late.example.lv",
           listingUrl: "https://ss.com/1",
         },
         {
           id: "peek-open",
           createdAt: new Date(NOW - 2 * 3600_000).toISOString(),
           status: "in_progress",
-          email: "peek@ok.lv",
+          email: "peek@ok.example.lv",
         },
         {
           id: "peek-done",

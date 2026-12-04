@@ -101,12 +101,12 @@ describe("admin input and submission", () => {
 
   it("normalizes VIN prefill and rejects a listing homepage", () => {
     const ok = normalizeClientLinkAdminInput({
-      prefillVin: " wbaff41030l065449 ",
+      prefillVin: " wbaff41000l090020 ",
       require: { email: true, vin: true, listingUrl: false, phone: false },
     });
     expect("error" in ok).toBe(false);
     if ("error" in ok) return;
-    expect(ok.prefillVin).toBe("WBAFF41030L065449");
+    expect(ok.prefillVin).toBe("WBAFF41000L090020");
 
     const bad = normalizeClientLinkAdminInput({ prefillListingUrl: "https://ss.com/" });
     expect(bad).toEqual({ error: "invalid_listing" });
@@ -122,20 +122,20 @@ describe("admin input and submission", () => {
     };
     const missingVin = validateClientLinkSubmission(
       record,
-      { email: "a@b.lv", vin: "", listingUrl: "", phone: "" },
+      { email: "a@b.example.lv", vin: "", listingUrl: "", phone: "" },
       true,
     );
     expect(missingVin).toMatchObject({ ok: false, error: "vin" });
 
     const ok = validateClientLinkSubmission(
       record,
-      { email: "klients@piemers.lv", vin: "WBAFF41030L065449", listingUrl: "", phone: "" },
+      { email: "klients@piemers.lv", vin: "WBAFF41000L090020", listingUrl: "", phone: "" },
       true,
     );
     expect(ok.ok).toBe(true);
     if (!ok.ok) return;
     expect(ok.resolved.email).toBe("klients@piemers.lv");
-    expect(ok.resolved.vin).toBe("WBAFF41030L065449");
+    expect(ok.resolved.vin).toBe("WBAFF41000L090020");
 
     const shortVin = validateClientLinkSubmission(
       record,
@@ -151,7 +151,7 @@ describe("admin input and submission", () => {
       prefillVin: "",
       prefillListingUrl: "",
       recipientChannel: "email" as const,
-      recipient: "a@b.lv",
+      recipient: "a@b.example.lv",
     };
     expect(validateClientLinkSubmission(record, { email: "", vin: "", listingUrl: "", phone: "" }, false)).toEqual({
       ok: false,
@@ -170,7 +170,7 @@ describe("public view, stripe and messages", () => {
     amountCents: 9999,
     recipientChannel: "email",
     recipient: "klients@piemers.lv",
-    prefillVin: "WBAFF41030L065449",
+    prefillVin: "WBAFF41000L090020",
     prefillListingUrl: "https://www.ss.com/msg/lv/transport/cars/bmw/x5/abc.html",
     require: { email: true, vin: true, listingUrl: true, phone: false },
   });
@@ -184,14 +184,14 @@ describe("public view, stripe and messages", () => {
     expect(record).not.toBeNull();
     const view = clientLinkPublicView(record!);
     expect(view.prefillEmail).toBe("klients@piemers.lv");
-    expect(view.prefillVin).toBe("WBAFF41030L065449");
+    expect(view.prefillVin).toBe("WBAFF41000L090020");
     expect(view.productName).toBe(CLIENT_LINK_DEFAULT_PRODUCT);
   });
 
   it("builds Stripe metadata that creates a normal audit order after payment", () => {
     const meta = buildClientLinkStripeMetadata({
       tokenHash: "b".repeat(64),
-      vin: "WBAFF41030L065449",
+      vin: "WBAFF41000L090020",
       listingUrl: "https://www.ss.com/msg/lv/x/1.html",
       phone: "+37120000000",
     });
@@ -209,15 +209,15 @@ describe("public view, stripe and messages", () => {
       tokenHash: "c".repeat(64),
       productName: CLIENT_LINK_DEFAULT_PRODUCT,
       amountCents: 9999,
-      email: "a@b.lv",
-      vin: "WBAFF41030L065449",
+      email: "a@b.example.lv",
+      vin: "WBAFF41000L090020",
       listingUrl: "",
       phone: "",
     });
     expect(params.line_items[0].price_data.unit_amount).toBe(9999);
     expect(params.success_url).toContain("/lv/paldies?session_id={CHECKOUT_SESSION_ID}");
     expect(params.cancel_url).toBe("https://www.provin.lv/s/k70mTokenValue______");
-    expect(params.customer_email).toBe("a@b.lv");
+    expect(params.customer_email).toBe("a@b.example.lv");
   });
 
   it("WhatsApp and email copy use wa.me, include the URL, and have no unicode dashes", () => {
@@ -266,7 +266,7 @@ describe("client link klienta valodā (Nils 26.11)", () => {
     productName: CLIENT_LINK_DEFAULT_PRODUCT,
     amountCents: 9999,
     recipientChannel: "email",
-    recipient: "a@b.lv",
+    recipient: "a@b.example.lv",
     prefillVin: "",
     prefillListingUrl: "",
     require: { email: true, vin: true, listingUrl: true, phone: false },
@@ -314,7 +314,7 @@ describe("client link klienta valodā (Nils 26.11)", () => {
 
   it("WhatsApp, e-pasts, saites lapa un juridiskās saites klienta valodā", () => {
     const url = "https://www.provin.lv/s/k70mTokenValue______";
-    const opts = { url, productName: CLIENT_LINK_DEFAULT_PRODUCT, expiresAt: "2026-10-16T16:50:00.000Z", amountCents: 9999, vin: "WBAFF41030L065449" };
+    const opts = { url, productName: CLIENT_LINK_DEFAULT_PRODUCT, expiresAt: "2026-10-16T16:50:00.000Z", amountCents: 9999, vin: "WBAFF41000L090020" };
     expect(buildClientLinkWhatsAppText(opts)).toBe(buildClientLinkWhatsAppText({ ...opts, lang: "lv" }));
     const hello = { en: "Hello!", ru: "Здравствуйте!", de: "Guten Tag!" } as const;
     for (const lang of ["en", "ru", "de"] as const) {
@@ -322,7 +322,7 @@ describe("client link klienta valodā (Nils 26.11)", () => {
       expect(wa.startsWith(hello[lang])).toBe(true);
       expect(wa).toContain(url);
       expect(wa).toContain("99,99 €");
-      expect(wa).toContain("WBAFF41030L065449");
+      expect(wa).toContain("WBAFF41000L090020");
       expect(wa).not.toMatch(/Sveiki|saite|derīga|[\u2012\u2013\u2014\u2015\u2212]/);
       const mail = buildClientLinkEmailCopy({ ...opts, lang });
       expect(mail.text).toContain(url);

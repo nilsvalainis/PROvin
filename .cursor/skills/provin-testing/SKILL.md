@@ -32,7 +32,7 @@ Three layers. Do not mix them.
 - Colocate: `lib/foo.ts` → `lib/foo.test.ts`. Import `{ describe, expect, it }` from `vitest`; add `vi` / `beforeEach` / `afterEach` only when mocking.
 - No jsdom, no React Testing Library, no tests under `components/` or `app/` unless the user explicitly asks to change `include`.
 - Unit tests must not hit network, Stripe live, Blob, or real SMTP. Fixtures: inline strings, `readFileSync` of repo files, or JSON next to the test.
-- Live PDF fixtures: `*.integration.test.ts` (e.g. `lib/csdd-kg982-pdf.integration.test.ts`) — keep them hermetic (checked-in PDF), not live vendor APIs.
+- Live PDF fixtures: `*.integration.test.ts` (e.g. `lib/csdd-zz988-pdf.integration.test.ts`) — keep them hermetic (checked-in PDF), not live vendor APIs.
 
 Cover behavior, not snapshots of huge HTML. Parser/persist tests should assert the field the operator cares about (comment text, row count, hydrate `source`).
 

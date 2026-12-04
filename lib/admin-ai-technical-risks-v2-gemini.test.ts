@@ -59,7 +59,7 @@ async function run(modelTier: string, operatorNotes = "") {
   const { generateTechnicalRiskAnalysisWithAi } = await import("@/lib/admin-ai-technical-risks");
   return generateTechnicalRiskAnalysisWithAi({
     sessionId: "t",
-    vin: "WBAMX31050C524401",
+    vin: "WBAMX31010C590024",
     listingUrl: null,
     customerName: null,
     notes: null,

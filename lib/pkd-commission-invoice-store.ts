@@ -260,7 +260,45 @@ export async function getPkdCommissionInvoiceDraft(id: string): Promise<PkdCommi
   return readDraftFile(id);
 }
 
+/**
+ * Izdevēja (SDV) rekvizīti nāk no servera env (Vercel, Sensitive), nevis no koda - repo ir publisks.
+ * Ja env nav iestatīts, lauks paliek tukšs un admins redz kļūdu «nav iestatīts».
+ */
+export const PKD_ISSUER_ENV = {
+  regNo: "PKD_ISSUER_REG_NO",
+  address: "PKD_ISSUER_ADDRESS",
+  iban: "PKD_ISSUER_IBAN",
+  phone: "PKD_ISSUER_PHONE",
+} as const;
+
+export type PkdIssuerFromEnv = { regNo: string; address: string; iban: string; phone: string };
+
+export function pkdIssuerFromEnv(env: NodeJS.ProcessEnv = process.env): PkdIssuerFromEnv {
+  const v = (k: string) => (env[k] ?? "").trim();
+  return {
+    regNo: v(PKD_ISSUER_ENV.regNo),
+    address: v(PKD_ISSUER_ENV.address),
+    iban: v(PKD_ISSUER_ENV.iban),
+    phone: v(PKD_ISSUER_ENV.phone),
+  };
+}
+
+/** Env nosaukumi, kuru vērtība melnrakstā ir tukša un env arī nav iestatīts. */
+export function missingPkdIssuerFields(
+  draft: Pick<PkdCommissionInvoiceInput, "supplierReg" | "supplierAddress" | "supplierBankAccount" | "supplierPhone">,
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  const issuer = pkdIssuerFromEnv(env);
+  const out: string[] = [];
+  if (!draft.supplierReg.trim() && !issuer.regNo) out.push(PKD_ISSUER_ENV.regNo);
+  if (!draft.supplierAddress.trim() && !issuer.address) out.push(PKD_ISSUER_ENV.address);
+  if (!draft.supplierBankAccount.trim() && !issuer.iban) out.push(PKD_ISSUER_ENV.iban);
+  if (!draft.supplierPhone.trim() && !issuer.phone) out.push(PKD_ISSUER_ENV.phone);
+  return out;
+}
+
 function defaultDraft(now: Date, invoiceNumber: string): PkdCommissionInvoiceInput {
+  const issuer = pkdIssuerFromEnv();
   return {
     invoiceNumber,
     invoiceDate: formatInvoiceDate(now),
@@ -269,13 +307,13 @@ function defaultDraft(now: Date, invoiceNumber: string): PkdCommissionInvoiceInp
       "Komisijas pakalpojumi par februārī sniegtajiem pakalpojumiem.\nAfilio numurs: 0220725002.\nKonts: info@provin.lv",
     amountEur: "96.09",
     supplierName: "Nils Valainis",
-    supplierReg: "09118711109",
-    supplierAddress: "Jana iela 3, Tukums, LV3101, Latvija",
+    supplierReg: issuer.regNo,
+    supplierAddress: issuer.address,
     supplierBank: "A/S Industra Bank",
     supplierSwift: "MULTLV2X",
-    supplierBankAccount: "LV87MULT1010B96770010",
+    supplierBankAccount: issuer.iban,
     supplierEmail: "info@provin.lv",
-    supplierPhone: "+37126123193",
+    supplierPhone: issuer.phone,
     recipientCompany: "AUTODNA Sp. z o.o.",
     recipientReg: "5492391545",
     recipientAddress: "Obywatelska 128/152, 94-104 Łódź, Polija",

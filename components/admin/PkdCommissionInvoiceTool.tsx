@@ -5,13 +5,14 @@ import { openGeneratedFileUrl } from "@/lib/admin-open-window";
 
 const DEFAULT_SUPPLIER = {
   name: "Nils Valainis",
-  reg: "09118711109",
-  address: "Jana iela 3, Tukums, LV3101, Latvija",
+  // Rekvizīti nāk no servera (env PKD_ISSUER_*), kodā tos neglabā - repo ir publisks.
+  reg: "",
+  address: "",
   bank: "A/S Industra Bank",
   swift: "MULTLV2X",
-  bankAccount: "LV87MULT1010B96770010",
+  bankAccount: "",
   email: "info@provin.lv",
-  phone: "+37126123193",
+  phone: "",
 };
 
 const DEFAULT_RECIPIENT = {
@@ -64,9 +65,11 @@ const DEFAULT_FORM: PkdCommissionInvoiceFormData = {
 type Props = {
   invoiceId?: string;
   initialData?: PkdCommissionInvoiceFormData;
+  /** Env nosaukumi, kas nav iestatīti (izdevēja rekvizīti). */
+  issuerEnvMissing?: string[];
 };
 
-export function PkdCommissionInvoiceTool({ invoiceId, initialData }: Props) {
+export function PkdCommissionInvoiceTool({ invoiceId, initialData, issuerEnvMissing }: Props) {
   const initial = initialData ?? DEFAULT_FORM;
   const [invoiceNumber, setInvoiceNumber] = useState(initial.invoiceNumber);
   const [invoiceDate, setInvoiceDate] = useState(initial.invoiceDate);
@@ -341,6 +344,11 @@ export function PkdCommissionInvoiceTool({ invoiceId, initialData }: Props) {
           </div>
         </div>
 
+        {issuerEnvMissing && issuerEnvMissing.length > 0 ? (
+          <p className="text-sm text-red-600" data-testid="pkd-issuer-env-missing">
+            Nav iestatīts: {issuerEnvMissing.join(", ")}
+          </p>
+        ) : null}
         {okMsg ? <p className="text-sm text-emerald-700">{okMsg}</p> : null}
         {err ? <p className="text-sm text-red-600">{err}</p> : null}
 

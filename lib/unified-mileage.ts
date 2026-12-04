@@ -935,7 +935,7 @@ function findStaleDocumentSourceOrders(
       (v) => Math.abs(v - pt.km) <= STALE_DOCUMENT_MIRROR_TOLERANCE_KM,
     );
     // 20.11 (PROVIN ADMINS, B6): valsts maiņas brīdī zemāks rādījums nav "novecojis dokuments", pat ja tas nejauši
-    // atkārto agrāku līmeni (Škoda TMBJH9NP9H7561596: SE 253 760 -> LV CSDD 181 345 ~ SE 2019 181 850).
+    // atkārto agrāku līmeni (Škoda TMBJH9NP4H7590004: SE 253 760 -> LV CSDD 181 345 ~ SE 2019 181 850).
     // Ievades kļūdas skaidrojums nedrīkst noslēpt importa attīšanu.
     const atCountryChange = isMileageCountryChange(trustedMaxRow, pt.row);
     if (belowTrusted && !atCountryChange && (repeatsPeakChainKm || mirrorsStaleValue)) {

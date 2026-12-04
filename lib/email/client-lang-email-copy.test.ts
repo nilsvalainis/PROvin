@@ -16,19 +16,19 @@ describe("e-pasti klienta valodā", () => {
   });
 
   it("maksājums angliski un vāciski - tēma, teksts, HTML", () => {
-    const en = paymentConfirmationCopy("en", { amountLine: "99,99 €", vin: "WDC1671191A002835", invoiceUrl: "https://provin.lv/i" });
-    expect(en.subject).toBe("PROVIN · Payment received · WDC1671191A002835");
+    const en = paymentConfirmationCopy("en", { amountLine: "99,99 €", vin: "WDC1671191A090035", invoiceUrl: "https://provin.lv/i" });
+    expect(en.subject).toBe("PROVIN · Payment received · WDC1671191A090035");
     expect(en.text).toContain("Amount: 99,99 €");
     expect(en.text).not.toMatch(/Summa|Labdien|[—–]/);
-    const html = paymentConfirmationHtml({ invoiceUrl: "https://provin.lv/i", amountLine: "99,99 €", vin: "WDC1671191A002835", copy: en });
+    const html = paymentConfirmationHtml({ invoiceUrl: "https://provin.lv/i", amountLine: "99,99 €", vin: "WDC1671191A090035", copy: en });
     expect(html).toContain("Download invoice (PDF)");
     expect(html).not.toContain("Lejupielādēt");
     expect(paymentConfirmationCopy("de", { amountLine: "99,99 €", invoiceUrl: "x" }).subject).toBe("PROVIN · Zahlung erhalten");
   });
 
   it("atmaksa krieviski - nav datu un atcelts", () => {
-    const noData = dealerRefundEmailCopy("ru", { cancelled: false, amount: "24,99 €", vin: "WDC1671191A002835" });
-    expect(noData.subject).toBe("PROVIN · Данные дилера недоступны, деньги возвращены · WDC1671191A002835");
+    const noData = dealerRefundEmailCopy("ru", { cancelled: false, amount: "24,99 €", vin: "WDC1671191A090035" });
+    expect(noData.subject).toBe("PROVIN · Данные дилера недоступны, деньги возвращены · WDC1671191A090035");
     expect(noData.text).toContain("24,99 €");
     const cancelled = dealerRefundEmailCopy("ru", { cancelled: true, amount: "24,99 €" });
     expect(cancelled.subject).toBe("PROVIN · Заказ отменён, деньги возвращены");

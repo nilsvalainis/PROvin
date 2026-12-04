@@ -86,7 +86,7 @@ describe("verifyAdminSessionToken", () => {
     const token = signPayload({
       tenantId: "tnt_sess01",
       userId: "usr_sess01",
-      email: "a@b.lv",
+      email: "a@b.example.lv",
       role: "employee",
       exp: now + 60_000,
     });

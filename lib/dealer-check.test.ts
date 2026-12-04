@@ -64,7 +64,7 @@ function record(patch: Partial<DealerCheckRecord> = {}): DealerCheckRecord {
   return {
     id: "dc-test-record-1",
     vin: VIN,
-    plate: "LR-4521",
+    plate: "ZZ-9979",
     template: "dzintarzeme",
     selectedProducts: ["vin_decoder", "oe_service_history"],
     results: {},
@@ -177,7 +177,7 @@ describe("Dīlera datu pārbaude: deep-link un šablons", () => {
     );
     expect(parseDealerCheckSearchVin(VIN)).toBe(VIN);
     expect(parseDealerCheckSearchVin("abc")).toBe("");
-    expect(parseDealerCheckSearchPlate("lr 4521")).toBe("LR-4521");
+    expect(parseDealerCheckSearchPlate("zz 9979")).toBe("ZZ-9979");
     expect(parseDealerCheckSearchPlate("")).toBe("");
     expect(parseDealerCheckTemplateId("cits")).toBe("cits");
     expect(parseDealerCheckTemplateId("nope")).toBe("dzintarzeme");
@@ -204,7 +204,7 @@ describe("Dīlera datu pārbaude: deep-link un šablons", () => {
   it("id un numurzīme ir droši", () => {
     expect(isSafeDealerCheckId("dc-abcdef12-3456")).toBe(true);
     expect(isSafeDealerCheckId("../etc/passwd")).toBe(false);
-    expect(normalizeDealerCheckPlate("lr 4521")).toBe("LR-4521");
+    expect(normalizeDealerCheckPlate("zz 9979")).toBe("ZZ-9979");
   });
 });
 

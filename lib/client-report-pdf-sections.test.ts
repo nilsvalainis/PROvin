@@ -628,7 +628,7 @@ describe("Pasūtījuma dati", () => {
     csdd.registrationStatus = "Reģistrēts";
     csdd.ownerCountLatvia = "3";
     const html = buildClientReportDocumentHtml({
-      payload: minimalPayload({ vin: "SADCA2BK6HA098675", csddForm: csdd }),
+      payload: minimalPayload({ vin: "SADCA2BK5HA090003", csddForm: csdd }),
       portfolio: [],
       pdfInsights: [],
       dateFmt: new Intl.DateTimeFormat("lv-LV"),
@@ -637,7 +637,7 @@ describe("Pasūtījuma dati", () => {
     expect(html).toContain("PASŪTĪJUMA DATI");
     expect(html).not.toContain("TRANSPORTLĪDZEKĻA DATI");
     expect(html).toMatch(/class="pdf-top6__model"[^>]*>BMW 520D<\/h1>/);
-    expect(html).toContain("<b>VIN</b>SADCA2BK6HA098675");
+    expect(html).toContain("<b>VIN</b>SADCA2BK5HA090003");
     // Dzinējs / degviela no CSDD 1. lapas augšdaļā.
     expect(html).toMatch(/class="pdf-top6__spec"[^>]*>Dīzelis · 2,0 l · 140 kW</);
     expect(html).not.toContain("Marka / modelis");
@@ -3126,7 +3126,7 @@ describe("PDF v4 client report", () => {
   it("uses A4 print margins, running header/footer, and page numbers on the right only", () => {
     const html = buildClientReportDocumentHtml({
       payload: minimalPayload({
-        vin: "WBAPX51050CU09550",
+        vin: "WBAPX51060CU90025",
         customerName: "Jānis Bērziņš",
         csddForm: { ...emptyCsddFields(), makeModel: "BMW 525d" },
       }),
@@ -3136,7 +3136,7 @@ describe("PDF v4 client report", () => {
       formatBytes: () => "0 B",
     });
     expect(html).toContain("margin:16mm 12mm 18mm 12mm");
-    expect(html).toContain("PROVIN.LV · BMW 525d · VIN WBAPX51050CU09550");
+    expect(html).toContain("PROVIN.LV · BMW 525d · VIN WBAPX51060CU90025");
     expect(html).toContain("Sagatavots klientam: Jānis B.");
     expect(html).toContain('@bottom-center{content:none;}');
     expect(html).toContain('content:"Lapa " counter(page) " / " counter(pages)');

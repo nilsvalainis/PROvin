@@ -24,7 +24,7 @@ import {
 const at = (riga: string) => Date.parse(`${riga}+02:00`);
 const job = (p: Partial<CsddPaidAutoJob> = {}): CsddPaidAutoJob => ({
   sessionId: "cs_test_abc",
-  plate: "RO8544",
+  plate: "ZZ9947",
   state: "queued",
   createdAt: "2026-11-23T08:00:00.000Z",
   updatedAt: "2026-11-23T08:00:00.000Z",
@@ -71,9 +71,9 @@ describe("produkta filtrs", () => {
 
 describe("numurzīme", () => {
   it("CSDD reģistra numurs (arī personalizēts) vai LV formāta ievadītais", () => {
-    expect(csddPaidAutoPlate({ registryPlate: "ro 8544" })).toBe("RO8544");
+    expect(csddPaidAutoPlate({ registryPlate: "zz 9947" })).toBe("ZZ9947");
     expect(csddPaidAutoPlate({ registryPlate: "MANTAS" })).toBe("MANTAS");
-    expect(csddPaidAutoPlate({ enteredPlates: ["ro-8544"] })).toBe("RO8544");
+    expect(csddPaidAutoPlate({ enteredPlates: ["zz-9947"] })).toBe("ZZ9947");
   });
   it("VIN vai ārzemju numurs neder", () => {
     expect(csddPaidAutoPlate({ enteredPlates: ["WBA5R1C0XLFH42873"] })).toBeNull();
@@ -185,9 +185,9 @@ describe("statuss un normalizācija", () => {
     expect(csddPaidAutoStatusLv(job({ state: "found", appliedAt: "t" }))).toContain("ielasīta");
   });
   it("bojāts ieraksts -> null", () => {
-    expect(normalizeCsddPaidAutoJob({ state: "x", plate: "RO8544" }, "s")).toBeNull();
+    expect(normalizeCsddPaidAutoJob({ state: "x", plate: "ZZ9947" }, "s")).toBeNull();
     expect(normalizeCsddPaidAutoJob({ state: "queued" }, "s")).toBeNull();
     expect(normalizeCsddPaidAutoJob({ state: "no_plate", product: "b2b" }, "s")).toMatchObject({ state: "no_plate", plate: "", product: "b2b" });
-    expect(normalizeCsddPaidAutoJob({ state: "queued", plate: "ro8544", polls: 2 }, "s")?.plate).toBe("RO8544");
+    expect(normalizeCsddPaidAutoJob({ state: "queued", plate: "zz9947", polls: 2 }, "s")?.plate).toBe("ZZ9947");
   });
 });

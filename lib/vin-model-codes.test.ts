@@ -12,7 +12,7 @@ function model(vin: string) {
 
 describe("decodeVinModel - VW grupa", () => {
   it("Škoda Superb III ar modeļa gadu 2017", () => {
-    expect(model("TMBJH9NP9H7561596")).toMatchObject({
+    expect(model("TMBJH9NP4H7590004")).toMatchObject({
       make: "Škoda",
       model: "Superb",
       generation: "III",
@@ -71,7 +71,7 @@ describe("decodeVinModel - Mercedes-Benz", () => {
 
 describe("decodeVinModel - Volvo un BMW", () => {
   it("Volvo: modelis no 4.-5. zīmes ar modeļa gadu", () => {
-    expect(model("YV1BW7051A1153569")).toMatchObject({ make: "Volvo", model: "V70", generation: "III", modelYear: 2010, scheme: "volvo", code: "BW" });
+    expect(model("YV1BW7051A1190039")).toMatchObject({ make: "Volvo", model: "V70", generation: "III", modelYear: 2010, scheme: "volvo", code: "BW" });
     expect(model("YV1DZ875XC2000123")).toMatchObject({ model: "XC60", generation: "I", modelYear: 2012 });
   });
 

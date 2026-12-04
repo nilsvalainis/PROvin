@@ -30,7 +30,7 @@ describe("iriss order overview view", () => {
     expect(irissDealWorkflowStatusOf(undefined)).toBe("jauns");
     expect(formatIrissOverviewSavedCapsule("18:30")).toBe("Saglabāts 18:30");
     expect(irissOverviewEmailDisplay("")).toBe(IRISS_OVERVIEW_ADD);
-    expect(irissOverviewEmailDisplay("a@b.lv")).toBe("a@b.lv");
+    expect(irissOverviewEmailDisplay("a@b.example.lv")).toBe("a@b.example.lv");
     expect(formatIrissOverviewFinancingChip(100, "2026-09-17")).toBe("Klienta finansējums 100% · 17.09");
     expect(formatIrissOverviewFinancingChip(0, "2026-09-17")).toBeNull();
     expect(irissOverviewAdvanceReceived("2026-09-17")).toBe(true);

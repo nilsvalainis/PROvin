@@ -312,7 +312,7 @@ describe("nhtsa", () => {
 describe("CSDD un valstu reģistri", () => {
   it("CSDD found / none / skipped", () => {
     const xml = parseCsddTechDataXml(
-      "<TL_DATI><RN>NG8493</RN><VIN>TMBJH9NP9N7043581</VIN><MARKA>SKODA</MARKA><MODELIS>SUPERB</MODELIS><GADS>2012</GADS><TA_LIDZ>14092028</TA_LIDZ></TL_DATI>",
+      "<TL_DATI><RN>ZZ9975</RN><VIN>TMBJH9NP9N7043581</VIN><MARKA>SKODA</MARKA><MODELIS>SUPERB</MODELIS><GADS>2012</GADS><TA_LIDZ>14092028</TA_LIDZ></TL_DATI>",
     );
     expect(parseCsddTechScan(xml)).toMatchObject({
       status: "found",

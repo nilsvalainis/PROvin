@@ -33,7 +33,7 @@ describe("google contact phone matching", () => {
     expect(normalizeGoogleContactEmail("  Info@Provin.lv ")).toBe("info@provin.lv");
     expect(orderHasMatchableGoogleContact({ phone: "", email: "" })).toBe(false);
     expect(orderHasMatchableGoogleContact({ phone: "20000000", email: "" })).toBe(true);
-    expect(orderHasMatchableGoogleContact({ phone: "", email: "a@b.lv" })).toBe(true);
+    expect(orderHasMatchableGoogleContact({ phone: "", email: "a@b.example.lv" })).toBe(true);
   });
 
   it("finds a resourceName from the in-memory index", () => {

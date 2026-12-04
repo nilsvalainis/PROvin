@@ -22,7 +22,7 @@ describe("normalizeMarketplaceListing", () => {
         description: "aus 1.Hand, Scheckheft",
         images: ["https://example.com/a.jpg"],
         sellerPhone: "+49 111",
-        sellerEmail: "a@b.de",
+        sellerEmail: "a@b.example.de",
         sellerName: "Hans",
       },
       "2026-10-19T12:00:00.000Z",

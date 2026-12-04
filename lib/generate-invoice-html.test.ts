@@ -50,7 +50,7 @@ describe("invoice HTML buyer requisites", () => {
           created: 1_700_000_000,
           amountTotal: 6999,
           currency: "EUR",
-          customerEmail: `a@b.lv"><img src=x onerror=alert(1)>`,
+          customerEmail: `a@b.example.lv"><img src=x onerror=alert(1)>`,
           customerDetailsEmail: null,
           vin: `WVW"><script>alert(1)</script>`,
           customerName: `<img src=x onerror=alert(1)>`,

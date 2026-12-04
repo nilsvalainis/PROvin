@@ -31,7 +31,7 @@ import { POST } from "@/app/api/checkout/test-pricing/route";
 import { publicTestPricingPlanIds } from "@/lib/test-pricing-checkout-guard";
 import { getTp5StripeCheckoutProduct } from "@/lib/test-pricing-5-inline-checkout";
 
-const VIN = "WBAFF41030L065449";
+const VIN = "WBAFF41000L090020";
 let ipSeq = 0;
 
 function post(body: Record<string, unknown>): Promise<Response> {

@@ -21,7 +21,7 @@ function dealerEntry(over: Partial<DealerCheckHistoryEntry> = {}): DealerCheckHi
   return {
     id: "dc-abcdef123456",
     vin: VIN,
-    plate: "OP4475",
+    plate: "ZZ9950",
     template: "dzintarzeme",
     createdAt: "2026-11-23T08:14:00.000Z",
     fetchedAt: "2026-11-23T08:14:00.000Z",
@@ -68,7 +68,7 @@ describe("Ātrā pārbaude - avoti", () => {
 describe("Ātrā pārbaude - ievade un pāradresācija", () => {
   it("viens lauks: VIN vai LV numurs", () => {
     expect(parseAtraQuery(VIN.toLowerCase())).toEqual({ kind: "vin", vin: VIN });
-    expect(parseAtraQuery("op4475")).toEqual({ kind: "plate", plate: "OP4475" });
+    expect(parseAtraQuery("zz9950")).toEqual({ kind: "plate", plate: "ZZ9950" });
     expect(parseAtraQuery("??")).toEqual({ kind: "none" });
   });
 
@@ -82,17 +82,17 @@ describe("Ātrā pārbaude - ievade un pāradresācija", () => {
 
 describe("Ātrā pārbaude - vēsture", () => {
   it("meta: tikai drošas vērtības", () => {
-    expect(parseAtraHistoryMeta({ plate: "op4475", potential: "augsts", costCents: 46.4, orderId: "x y", dealerCheckId: "bad" })).toEqual({
-      plate: "OP4475",
+    expect(parseAtraHistoryMeta({ plate: "zz9950", potential: "augsts", costCents: 46.4, orderId: "x y", dealerCheckId: "bad" })).toEqual({
+      plate: "ZZ9950",
       potential: "augsts",
       costCents: 46,
     });
   });
 
   it("jauns ieraksts bez meta patur iepriekšējos laukus, ar meta - pārraksta", () => {
-    let list = pushAtraHistory([], VIN, "2026-11-23T08:00:00Z", { plate: "OP4475", title: "BMW 530" });
+    let list = pushAtraHistory([], VIN, "2026-11-23T08:00:00Z", { plate: "ZZ9950", title: "BMW 530" });
     list = pushAtraHistory(list, VIN, "2026-11-23T08:05:00Z", null);
-    expect(list).toEqual([{ vin: VIN, at: "2026-11-23T08:05:00Z", plate: "OP4475", title: "BMW 530" }]);
+    expect(list).toEqual([{ vin: VIN, at: "2026-11-23T08:05:00Z", plate: "ZZ9950", title: "BMW 530" }]);
     list = pushAtraHistory(list, VIN, "2026-11-23T08:06:00Z", { orderId: "ord1" });
     expect(list[0]?.orderId).toBe("ord1");
     expect(list[0]?.title).toBe("BMW 530");
@@ -104,10 +104,10 @@ describe("Ātrā pārbaude - vēsture", () => {
         { vin: VIN, at: "2026-11-23T08:15:00Z", title: "BMW 530", costCents: 46, dealerCheckId: "dc-abcdef123456" },
         { vin: "WAUZZZ4G0EN112604", at: "2026-11-22T15:40:00Z" },
       ],
-      [dealerEntry(), dealerEntry({ id: "dc-zzzzzz999999", vin: "WVWZZZ3CZEE000001", plate: "NE6693", createdAt: "2026-11-21T10:02:00Z", orderId: "1208", chargedCents: 336 })],
+      [dealerEntry(), dealerEntry({ id: "dc-zzzzzz999999", vin: "WVWZZZ3CZEE000001", plate: "ZZ9976", createdAt: "2026-11-21T10:02:00Z", orderId: "1208", chargedCents: 336 })],
     );
     expect(rows.map((r) => r.vin)).toEqual([VIN, "WAUZZZ4G0EN112604", "WVWZZZ3CZEE000001"]);
-    expect(rows[0]).toMatchObject({ costCents: 346, plate: "OP4475", dealerCheckId: "dc-abcdef123456", href: "/admin/vin-scan?id=dc-abcdef123456" });
+    expect(rows[0]).toMatchObject({ costCents: 346, plate: "ZZ9950", dealerCheckId: "dc-abcdef123456", href: "/admin/vin-scan?id=dc-abcdef123456" });
     expect(rows[1]?.href).toBe("/admin/vin-scan?vin=WAUZZZ4G0EN112604");
     expect(rows[2]).toMatchObject({ orderId: "1208", costCents: 336 });
     const csv = atraHistoryToCsv(rows);

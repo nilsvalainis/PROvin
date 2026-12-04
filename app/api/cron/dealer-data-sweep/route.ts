@@ -85,7 +85,7 @@ export async function GET(req: Request) {
     const processed: Array<{ sessionId: string; status: string; reason: string }> = [];
     for (const job of due) {
       if (job.status === "no_vin") {
-        // CSDD nebija sasniedzams pasūtījuma brīdī (26.11 EB5020) - vēlreiz numurzīme → VIN.
+        // CSDD nebija sasniedzams pasūtījuma brīdī (26.11 ZZ9987) - vēlreiz numurzīme → VIN.
         const r = await retryDealerNoVinFromPlate(job);
         processed.push({ sessionId: job.sessionId, ...r });
         continue;
