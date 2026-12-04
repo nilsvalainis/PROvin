@@ -85,6 +85,11 @@ describe("admin meklēšanas normalizācija", () => {
       "/admin/izmaksas",
       "/admin/iriss/izmaksas",
     ]);
+    const sections = adminSearchSectionRecords();
+    expect(sections.some((s) => s.href === "/admin/izsolu-arhivs")).toBe(true);
+    expect(sections.some((s) => s.href === "/admin/b2b-demo")).toBe(true);
+    expect(searchAdminGlobal(sections, "izsolu", { kind: "operator" }).map((h) => h.href)).toEqual(["/admin/izsolu-arhivs"]);
+    expect(searchAdminGlobal(sections, "demo dileri", { kind: "operator" }).map((h) => h.href)).toEqual(["/admin/b2b-demo"]);
     expect(groupAdminSearchHits(hits)).toEqual([
       {
         kind: "section",

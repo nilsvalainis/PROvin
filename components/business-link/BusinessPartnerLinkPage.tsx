@@ -2,9 +2,10 @@
 
 import { Info, Lock } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { formatClientLinkAmount } from "@/lib/client-link";
 import type { BusinessLinkCar } from "@/lib/business-link";
+import { businessLinkLegalHrefsFromDocument } from "@/lib/business-link-legal";
 import { LegalReveal } from "@/components/LegalReveal";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
 import { isValidVin } from "@/lib/order-field-validation";
@@ -107,6 +108,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const legal = useMemo(() => businessLinkLegalHrefsFromDocument(), []);
 
   const amount = formatClientLinkAmount(view.amountCents);
   const meta = carMeta(view.car);
@@ -218,7 +220,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               <Info className="mt-px h-4 w-4 shrink-0 opacity-70" aria-hidden />
               <span>
                 Šī ir vēstures datu atskaite. Tehnisko risku izvērtējumu un konsultāciju piedāvā{" "}
-                <Link href="/lv" target="_blank" className="font-semibold text-white underline lg:text-[#1d1d1f]">
+                <Link href={`/${legal.locale}`} target="_blank" className="font-semibold text-white underline lg:text-[#1d1d1f]">
                   PROVIN audits
                 </Link>
                 .
@@ -276,11 +278,11 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
             />
             <span>
               Piekrītu{" "}
-              <Link href="/lv/lietosanas-noteikumi" className="underline" target="_blank">
+              <Link href={legal.terms} className="underline" target="_blank">
                 Lietošanas noteikumiem
               </Link>{" "}
               un{" "}
-              <Link href="/lv/privatuma-politika" className="underline" target="_blank">
+              <Link href={legal.privacy} className="underline" target="_blank">
                 Privātuma politikai
               </Link>
               , pilnvaroju PROVIN iegūt auto datus manā vārdā, piekrītu tūlītējai izpildei un apzinos, ka zaudēju atteikuma

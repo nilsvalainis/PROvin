@@ -162,10 +162,12 @@ describe("template parity without overrides", () => {
 describe("template snapshots (default text)", () => {
   // HTML statusa kartē ir sūtīšanas datums - snapshotiem fiksēts laiks.
   beforeAll(() => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.provin.lv");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-22T10:00:00.000Z"));
   });
   afterAll(() => {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
   });
   for (const id of MESSAGE_TEMPLATE_IDS) {

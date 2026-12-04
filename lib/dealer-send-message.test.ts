@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 import {
   buildDealerSendMessage,
   dealerSendWhatsappUrl,
@@ -28,6 +29,7 @@ describe("dealer send dialog options", () => {
 });
 
 describe("dealer send texts", () => {
+  afterEach(() => vi.unstubAllEnvs());
   it("ready e-mail with offer lists the paid amount, top-up and total and the link", () => {
     const m = buildDealerSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, offer });
     expect(m.subject).toBe(`PROVIN · Atskaite gatava · Oficiālā dīlera dati · ${VIN}`);
@@ -89,11 +91,12 @@ describe("dealer send texts", () => {
   });
 
   it("B2C no data: card refund with bank timing", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.provin.lv");
     const m = buildDealerSendMessage({ channel: "email", situation: "no_data", b2b: false, vin: VIN, refundCents: 2499 });
     expect(m.subject).toBe(`PROVIN · Dīlera dati nav pieejami, nauda atgriezta · ${VIN}`);
     expect(m.text).toContain("Maksājums (24,99 €) ir atmaksāts pilnā apmērā uz karti");
     expect(m.text).toContain("1-7 dienu laikā");
-    expect(m.text).toContain("Pasūtīt: https://www.provin.lv/lv?plan=audits");
+    expect(m.text).toContain(`Pasūtīt: ${publicAuditsPlanCtaUrl()}`);
   });
 
   it("ignores offer and review outside «Dati gatavi»", () => {

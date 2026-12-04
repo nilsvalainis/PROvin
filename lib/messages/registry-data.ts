@@ -322,7 +322,7 @@ export const MESSAGE_TEMPLATE_DEFS: MessageTemplateDef[] = [
       { key: "komentars", label: "Komentārs", sample: "Īss komentārs par sludinājumu.", required: true },
       { key: "sludinajuma_saite", label: "Sludinājuma saite", sample: "https://www.ss.lv/…" },
       { key: "foto_piezime", label: "Foto piezīme", sample: "Pielikumā 2 fotogrāfijas." },
-      { key: "audits_cta_saite", label: "AUDITS saite", sample: "https://provin.lv/?plan=audits#home-hero", required: true },
+      { key: "audits_cta_saite", label: "AUDITS saite", sample: "https://www.provin.lv/lv?plan=audits", required: true },
       { key: "paraksts", label: "Paraksts", sample: defaultSignOffBlock(), required: true },
     ],
     htmlKind: "listing_peek",

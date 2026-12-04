@@ -1,6 +1,8 @@
 # Iekšējo saišu un navigācijas integritātes audits
 
-Datums: 2025-12-04 (1. solis - tikai audits, bez produkta labojumiem).
+Datums: 2025-12-04 (1. solis audits; 2. solis - drošie labojumi LNK-001-005, LNK-010).
+
+**Parāds (2. solis):** `INTERNAL_LINKS_KNOWN_DEBT_COUNT` **15 → 9** (`lib/internal-links-audit.test.ts`).
 
 Metode: salīdzināti `app/**` `page.tsx` maršruti ar galveno navigāciju (`Footer`, `lib/site-rail-sections.ts`), admin izvēlni (`AdminSidebar`, `lib/admin-menu-catalog.ts`, `lib/admin-global-search.ts`, `lib/iriss-mobile-menu.ts`), `INDEXABLE_PUBLIC_PATHS` / `lib/seo-sitemap.ts`, kā arī izlases pārbaude `href` / `Link` / `router.push` / e-pastu veidnēs.
 
@@ -14,44 +16,44 @@ Leģenda: **Salauzts** = navigācija vai saturs ved uz maršrutu, kas nav `app/`
 |------------|-------------|
 | Galvenā publiskā navigācija + admin izvēlne | Visi statiski href atbilst `app/` lapām (sk. `lib/internal-links-audit.test.ts`) |
 | Sitemap vs maršruti | `INDEXABLE_PUBLIC_PATHS` sakrīt ar `app/[locale]/…/page.tsx` |
-| E-pasta absolūtie URL | Ir nekonsistence apex `provin.lv` vs `www` + `/lv` |
+| E-pasta absolūtie URL | Klientu AUDITS CTA centralizēts (`publicAuditsPlanCtaUrl`); atlikuši citi šabloni (LNK-014) |
 | Apzināti bāreņi | Dažas admin lapas bez izvēlnes; `/vin-dekoders` ārpus kājenes |
 
 ---
 
 ## Atradumi
 
-### LNK-001
+### LNK-001 · Labots (2. solis)
 
-- **Fails:rinda:** `lib/messages/shared-blocks.ts:3`
+- **Fails:rinda:** `lib/public-audits-cta-url.ts`, `lib/messages/shared-blocks.ts`
 - **Mērķis:** `https://provin.lv`
 - **Kāpēc:** Apex hosts bez `www` un bez `/{locale}`; producē papildu 308 ķēdi, neatšķiras no `lib/dealer-send-message.ts` (`https://www.provin.lv/lv?plan=audits`).
 - **Ieteikums:** Vienota konstante ar `getPublicSiteOrigin()` + noklusējuma locale vai `?plan=audits`.
 
-### LNK-002
+### LNK-002 · Labots (2. solis)
 
-- **Fails:rinda:** `lib/email/html-templates.ts:1152`
+- **Fails:rinda:** `lib/email/html-templates.ts` (operatora atmaksas HTML)
 - **Mērķis:** `emailButton("https://provin.lv", …)`
 - **Kāpēc:** Klienta HTML e-pastā poga ved uz apex, nevis kanonisko lapu.
 - **Ieteikums:** Lietot `DEALER_NO_DATA_AUDIT_CTA_URL` pēc LNK-001 labojuma vai `block.audits_cta` šablonu.
 
-### LNK-003
+### LNK-003 · Labots (2. solis)
 
-- **Fails:rinda:** `lib/admin-whatsapp-messages.ts:113`
+- **Fails:rinda:** `lib/admin-whatsapp-messages.ts`, `lib/dealer-send-message.ts`
 - **Mērķis:** `Pasūtīt: https://provin.lv` (fallback teksts)
 - **Kāpēc:** Dublē LNK-001; apiet `shared-blocks` un e-pasta šablonus.
 - **Ieteikums:** Importēt kopīgo CTA URL; saglabāt vienu avotu WA un e-pastam.
 
-### LNK-004
+### LNK-004 · Labots (2. solis, locale no konteksta)
 
-- **Fails:rinda:** `components/business-link/BusinessLinkForm.tsx:214-218`
+- **Fails:rinda:** `lib/business-link-legal.ts`, `components/business-link/BusinessLinkForm.tsx`
 - **Mērķis:** `/lv/lietosanas-noteikumi`, `/lv/privatuma-politika`
 - **Kāpēc:** Lapa `/b/[token]` nav zem `[locale]`; saites vienmēr latviešu juridiskajām lapām, arī ja partnera konteksts ir EN/DE/RU.
 - **Ieteikums:** Noteikt valodu no `businessLink` ieraksta vai rādīt relatīvas saites ar `next-intl` wrapperi. **lēmums Claude/Nils:** vai `/b/` vienmēr LV juridiski.
 
-### LNK-005
+### LNK-005 · Labots (2. solis)
 
-- **Fails:rinda:** `components/business-link/BusinessPartnerLinkPage.tsx:279-283`
+- **Fails:rinda:** `components/business-link/BusinessPartnerLinkPage.tsx`
 - **Mērķis:** tāpat `/lv/…` noteikumi
 - **Kāpēc:** Kā LNK-004 partnera zīmola Business lapā.
 - **Ieteikums:** Kā LNK-004.
@@ -84,9 +86,9 @@ Leģenda: **Salauzts** = navigācija vai saturs ved uz maršrutu, kas nav `app/`
 - **Kāpēc:** Indeksējams (`INDEXABLE_PUBLIC_PATHS`), bet nav kājenes/sliežu navigācijā; iekšējie SEO linki (`VinCheckArticle`, u.c.) ved uz lapu.
 - **Ieteikums:** Pievienot kājenē vai apzināti turēt tikai SEO iekšsaitēm. **lēmums Claude/Nils**
 
-### LNK-010
+### LNK-010 · Labots (2. solis)
 
-- **Fails:rinda:** `lib/admin-global-search.ts:79-102`
+- **Fails:rinda:** `lib/admin-global-search.ts`
 - **Mērķis:** (trūkst) `/admin/izsolu-arhivs`, `/admin/b2b-demo`
 - **Kāpēc:** `AdminSidebar` un `proMenuCatalog` satur šīs sadaļas; globālā meklēšana tās neatrod.
 - **Ieteikums:** Papildināt `ADMIN_SEARCH_SECTIONS` ar tiem pašiem href kā izvēlnē.
@@ -147,6 +149,6 @@ Leģenda: **Salauzts** = navigācija vai saturs ved uz maršrutu, kas nav `app/`
 
 ---
 
-## Nākamais solis (2. fāze, ārpus šī PR)
+## Nākamais solis (3. fāze)
 
-Prioritāte: LNK-001 līdz LNK-003 (klientu CTA URL), tad LNK-010 (admin meklēšana). Biznesa lēmumi: LNK-006, LNK-007, LNK-008, LNK-009, LNK-011, LNK-012, LNK-015.
+Prioritāte: LNK-014 (pārējie e-pasta absolūtie URL, piem. `listing_peek` sūtīšanā), tad biznesa lēmumi LNK-006, LNK-007, LNK-008, LNK-009, LNK-011, LNK-012, LNK-015.

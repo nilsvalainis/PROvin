@@ -4,6 +4,7 @@ import {
   BLOCK_GOOGLE_REVIEW_ID,
   BLOCK_REFUND_NOTE_ID,
   BLOCK_SIGN_OFF_ID,
+  defaultAuditsCtaBlock,
 } from "@/lib/messages/shared-blocks";
 import { getMessageTemplateDef } from "@/lib/messages/registry";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
@@ -25,7 +26,9 @@ export function blockBodyText(id: string, doc?: MessageTemplatesDoc | null): str
   const def = getMessageTemplateDef(id);
   if (!def) return "";
   const o = doc?.overrides[id];
-  return o?.body ?? def.body;
+  if (o?.body) return o.body;
+  if (id === BLOCK_AUDITS_CTA_ID) return defaultAuditsCtaBlock();
+  return def.body;
 }
 
 /**

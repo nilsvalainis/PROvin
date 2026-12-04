@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 
 import {
   B2B_DEALER_READY_SUBJECT,
@@ -6,7 +7,6 @@ import {
   buildDealerCancelledEmailDraft,
   buildDealerNoDataEmailDraft,
   buildDealerReadyEmailDraft,
-  DEALER_NO_DATA_AUDIT_CTA_URL,
   isB2bDealerReadyEmailOrder,
   plainTextToEmailHtmlParagraphs,
   resolveB2bDealerReadyEmailLang,
@@ -19,7 +19,11 @@ import {
 import { B2B_WALLET_REPORT_LANGS } from "@/lib/b2b-wallet";
 
 describe("dealer-data-client-email drafts", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("builds no_data draft after refund with A body and soft CTA", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.provin.lv");
+    const cta = publicAuditsPlanCtaUrl();
     const d = buildDealerNoDataEmailDraft({
       vin: "WDB1400511A032828",
       amountEur: "24,99 €",
@@ -31,7 +35,7 @@ describe("dealer-data-client-email drafts", () => {
     expect(d.text).toContain("24,99 €");
     expect(d.text).toMatch(/1-7 dienu laikā/);
     expect(d.text).toContain("PROVIN AUDITU");
-    expect(d.text).toContain(`Pasūtīt: ${DEALER_NO_DATA_AUDIT_CTA_URL}`);
+    expect(d.text).toContain(`Pasūtīt: ${cta}`);
     expect(d.text).not.toContain("Nils");
     expect(d.text).not.toMatch(/—/);
   });
@@ -147,33 +151,41 @@ describe("dealer-data-client-email html", () => {
 });
 
 describe("dealer no-data WhatsApp + HTML CTA", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("WA template matches A + soft CTA", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.provin.lv");
+    const cta = publicAuditsPlanCtaUrl();
     const t = whatsappPrefillDealerNoDataRefunded("WDB1400511A032828", "24,99 €");
     expect(t).toContain("(VIN WDB1400511A032828)");
     expect(t).toContain("24,99 €");
-    expect(t).toContain("Pasūtīt: https://provin.lv");
+    expect(t).toContain(`Pasūtīt: ${cta}`);
     expect(t).not.toMatch(/—/);
   });
 
   it("operator HTML turns Pasūtīt line into CTA button", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.provin.lv");
+    const cta = publicAuditsPlanCtaUrl();
     const draft = buildDealerNoDataEmailDraft({
       vin: "WDB1400511A032828",
       amountEur: "24,99 €",
       refunded: true,
     });
     const html = dealerDataOperatorMessageEmailHtml({ text: draft.text });
-    expect(html).toContain('href="https://provin.lv"');
+    expect(html).toContain(`href="${cta}"`);
     expect(html).toContain("Pasūtīt PROVIN AUDITU");
     expect(html).not.toMatch(/>Pasūtīt: https:\/\/provin\.lv</);
   });
 
   it("automatic refund HTML includes CTA", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.provin.lv");
+    const cta = publicAuditsPlanCtaUrl();
     const html = dealerDataNoDataRefundEmailHtml({
       vin: "WDB1400511A032828",
       amountEur: "24,99 €",
     });
     expect(html).toContain("Pasūtīt PROVIN AUDITU");
-    expect(html).toContain('href="https://provin.lv"');
+    expect(html).toContain(`href="${cta}"`);
     expect(html).toMatch(/1-7 dienu laikā/);
   });
 });
