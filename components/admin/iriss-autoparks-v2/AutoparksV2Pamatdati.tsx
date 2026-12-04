@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ap2PatchJson } from "./ap2-save";
 import type { AutoparksV2Basics } from "@/lib/iriss-autoparks-v2";
 import { fmtCm3, fmtDateLv, fmtKm, fmtKw, parseNumberFieldInput } from "@/lib/iriss-autoparks-v2-format";
@@ -79,6 +79,25 @@ export function AutoparksV2Pamatdati({ basics, onBasics }: { basics: AutoparksV2
   const [error, setError] = useState("");
   // Ja saglabāšana neizdodas, ievadītā vērtība nepazūd - «Mēģināt vēlreiz».
   const [retry, setRetry] = useState<(() => void) | null>(null);
+
+  useEffect(() => {
+    const flushInlineEdit = () => {
+      if (editing == null) return;
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement && el.classList.contains("v")) {
+        el.blur();
+      }
+    };
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") flushInlineEdit();
+    };
+    window.addEventListener("pagehide", flushInlineEdit);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", flushInlineEdit);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, [editing]);
 
   async function save(key: EditKey, value: string) {
     setEditing(null);

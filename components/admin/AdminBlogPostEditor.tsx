@@ -3,7 +3,7 @@
 import { AdminSaveButton } from "@/components/admin/AdminSaveButton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { BlogBlock, BlogPost } from "@/lib/blog/types";
 import { AdminProvinTiptapEditor } from "@/components/admin/AdminProvinTiptapEditor";
 import type { BlogCommentAdmin } from "@/lib/blog/types";
@@ -24,8 +24,20 @@ export function AdminBlogPostEditor({ initialPost, initialComments }: Props) {
   const [comments, setComments] = useState(initialComments);
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const savedBaselineRef = useRef(JSON.stringify(initialPost));
 
   const tagsText = useMemo(() => post.tags.join(", "), [post.tags]);
+  const editorDirty = useMemo(() => JSON.stringify(post) !== savedBaselineRef.current, [post]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!editorDirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [editorDirty]);
 
   function updateLv<K extends keyof BlogPost["lv"]>(key: K, value: BlogPost["lv"][K]) {
     setPost((p) => ({ ...p, lv: { ...p.lv, [key]: value } }));
@@ -84,7 +96,10 @@ export function AdminBlogPostEditor({ initialPost, initialComments }: Props) {
           setMessage({ kind: "err", text: j.error || `Kļūda ${r.status}` });
           return;
         }
-        if (j.post) setPost(j.post);
+        if (j.post) {
+          setPost(j.post);
+          savedBaselineRef.current = JSON.stringify(j.post);
+        }
         if (j.post && j.post.slug !== originalSlug) {
           await fetch(`/api/admin/blog-posts?slug=${encodeURIComponent(originalSlug)}`, {
             method: "DELETE",

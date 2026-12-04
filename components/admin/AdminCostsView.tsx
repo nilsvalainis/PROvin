@@ -133,6 +133,7 @@ function CostEditForm({ row, month, onSaved }: { row: CostSourceView; month: str
       className="admin-costs-edit mt-2 flex flex-wrap items-end gap-2 rounded-xl p-3"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy) return;
         setBusy(true);
         setErr("");
         void fetch("/api/admin/izmaksas", {
@@ -165,6 +166,7 @@ function CostEditForm({ row, month, onSaved }: { row: CostSourceView; month: str
           value={usd}
           onChange={(e) => setUsd(e.target.value)}
           inputMode="decimal"
+          disabled={busy}
         />
       </label>
       <label className="admin-costs-soft text-[12px]">
@@ -174,6 +176,7 @@ function CostEditForm({ row, month, onSaved }: { row: CostSourceView; month: str
           value={units}
           onChange={(e) => setUnits(e.target.value)}
           inputMode="numeric"
+          disabled={busy}
         />
       </label>
       <label className="admin-costs-soft text-[12px]">
@@ -184,9 +187,16 @@ function CostEditForm({ row, month, onSaved }: { row: CostSourceView; month: str
           onChange={(e) => setLimitUsd(e.target.value)}
           inputMode="decimal"
           placeholder="bez"
+          disabled={busy}
         />
       </label>
-      <AdminSaveButton size="sm" dirty onSave={() => formRef.current?.requestSubmit()} state={busy ? "saving" : err ? "error" : "idle"} />
+      <AdminSaveButton
+        size="sm"
+        dirty
+        disabled={busy}
+        onSave={() => formRef.current?.requestSubmit()}
+        state={busy ? "saving" : err ? "error" : "idle"}
+      />
       {err ? <p className="w-full text-[12px] text-red-700">{err}</p> : null}
     </form>
   );

@@ -95,8 +95,30 @@
 
 ---
 
-## Nākamais solis (ārpus šī PR)
+## 2. solis (drošie labojumi, bez jauna UI)
 
-1. Prioritāte: UC-009, UC-005, UC-004, UC-007, UC-010/011, UC-013.  
-2. Katram UC - implementācija + noņemt atbilstošo `it.todo` un samazināt `UNSAVED_CHANGES_KNOWN_DEBT_COUNT`.  
-3. E2E (Vitest/Playwright) uzvedības testi pēc `.cursor/rules/tests-behavior-first.mdc`.
+**Datums:** 2025-12-04. Implementēti tikai mehānismi, kas novērš datu zudumu vai nepatiesu „Saglabāts”, bez jauniem apstiprinājuma dialogiem vai izskata maiņas.
+
+| UC | Statuss | Kas izdarīts |
+| --- | --- | --- |
+| UC-003 | Labots | `lib/admin-workspace-save-indicator.ts` + PRO darba zona: „saglabāts” tikai pie `autosaveStatus === "saved"` un `saveServerOk` |
+| UC-004 | Labots | `lib/message-template-editor-dirty.ts` + īsts `dirty` šablonu pogā |
+| UC-005 | Labots | Pirms kanāla/šablona pārslēgšanas - `save()` ja dirty un validācija OK; `beforeunload` ja dirty |
+| UC-006 | Labots | Blogam `beforeunload`, kad JSON atšķiras no pēdējā saglabātā |
+| UC-007 | Daļēji | B2B partnera rediģēšanai `beforeunload`, kad forma dirty; bez modāļa |
+| UC-009 | Labots | `lib/iriss-unsaved-nav-bridge.ts` + guard reģistrācija + globālā meklēšana |
+| UC-010, UC-011 | Labots | `irissSaveBeforeNavigate` pirms `router.push` pasūtījuma PD plūsmās |
+| UC-013 | Daļēji | `beforeunload`, kad dirty sadaļās; saraksta/modāļa pārslēgšana - parāds |
+| UC-015 | Labots | Autoparks inline: `pagehide` / `visibilitychange` -> `blur` uz aktīvo lauku |
+| UC-016 | Labots | `ap2WaitPendingPatches()` pirms kabineta `?t=` maiņas |
+| UC-021 | Labots | Izmaksu forma: `if (busy) return`, disabled lauki/poga |
+| UC-024 | Labots | Kā UC-009 (meklētājs izmanto bridge) |
+| UC-027 | Labots | B2B partneris: dubultsubmit `if (busy) return` |
+
+**Atlikušais parāds:** `UNSAVED_CHANGES_KNOWN_DEBT_COUNT = 15` (`lib/unsaved-changes-audit.test.ts`). UC-001, UC-002, UC-008, UC-012, UC-014 u.c. paliek `it.todo` ar *lēmums Claude/Nils*, kur vajag produkta lēmumu vai jaunu UI.
+
+## Nākamais solis (turpinājums)
+
+1. UC-001, UC-002, UC-008, UC-014 - produkta lēmumi.  
+2. UC-013 (saraksts/modālis), UC-022, UC-025 - lielāki UX/CAS uzlabojumi.  
+3. Katram UC - noņemt `it.todo` un samazināt `UNSAVED_CHANGES_KNOWN_DEBT_COUNT`.

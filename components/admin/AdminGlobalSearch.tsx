@@ -16,6 +16,7 @@ import {
   type AdminSearchGroup,
   type AdminSearchHit,
 } from "@/lib/admin-global-search";
+import { irissInterceptInternalNavigate } from "@/lib/iriss-unsaved-nav-bridge";
 
 function HitButton({
   hit,
@@ -107,6 +108,7 @@ function AdminGlobalSearchPanel() {
         /* nav kritiski */
       }
       close();
+      if (irissInterceptInternalNavigate(hit.href)) return;
       router.push(hit.href);
     },
     [close, recent, router],
