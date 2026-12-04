@@ -90,7 +90,7 @@ export function AdminManualBannersEditor({
                 className="rounded p-0.5 text-[var(--color-provin-muted)] hover:bg-black/[0.04] hover:text-red-600"
                 onClick={() => remove(b.id)}
                 aria-label="Dzēst manuālo brīdinājumu"
-                title="Dzēst"
+                title="Dzēst manuālo brīdinājumu"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
               </button>

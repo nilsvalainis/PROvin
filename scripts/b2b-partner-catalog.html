@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex, nofollow"/>
-<title>PROVIN partneriem — PROVIN BUSINESS</title>
+<title>PROVIN partneriem - PROVIN BUSINESS</title>
 <style>
   :root{
     --ink:rgb(245 248 252 / .96);
@@ -180,7 +180,7 @@
       <input id="vin" maxlength="17" placeholder="WVWZZZ…" spellcheck="false" autocapitalize="characters">
       <div class="err" id="vin-err"></div>
       <label for="code">Partnera kods</label>
-      <input id="code" placeholder="————" spellcheck="false" autocapitalize="characters">
+      <input id="code" placeholder="----" spellcheck="false" autocapitalize="characters">
       <div class="err" id="code-err"></div>
     </div>
     <div class="pay-sticky">
@@ -222,13 +222,13 @@
       title: "PROVIN BUSINESS",
       goal: "PROVIN BUSINESS apvieno datus no vairākiem neatkarīgiem avotiem, tostarp oficiālajiem dīleru tīkliem, carVertical, AutoDNA un Eiropas valstu reģistriem. Vienā pārskatāmā atskaitē jūs redzat pilnu vēstures un nobraukuma hronoloģiju, negadījumu vēsturi un servisa ierakstus, nodrošinot pilnīgu caurskatāmību pirms darījuma.",
       items: [
-        { icon: "store", title: "Oficiālo dīleru dati (VW, BMW, MB u.c.)*", desc: "Dati no autorizētajiem servisiem — apkopju, remontu un odometra ieraksti ražotāja tīklā, kur tie ir pieejami." },
+        { icon: "store", title: "Oficiālo dīleru dati (VW, BMW, MB u.c.)*", desc: "Dati no autorizētajiem servisiem - apkopju, remontu un odometra ieraksti ražotāja tīklā, kur tie ir pieejami." },
         { logos: ["/public/brand/carvertical-logo.png", "/public/brand/autodna-logo.png"], title: "CarVertical + AutoDNA", desc: DNA_TIP },
         { icon: "globe", title: "Izcelsmes valsts reģistri", desc: "Publiskie reģistri no auto izcelsmes valsts: reģistrācijas, īpašnieku maiņas un juridiskais statuss." },
         { icon: "camera", title: "Izsoļu portālu arhīva dati", desc: "Vēsturisko izsoļu arhīvi, ieskaitot sākotnējos bojājumu attēlus pirms auto remonta, ja dati ir pieejami." },
         { icon: "shield", title: "Apdrošinātāju dati (OCTA/KASKO)", desc: "Apdrošināšanas gadījumu un atlīdzību ieraksti, kur tie ir fiksēti." },
         { icon: "clipboard", title: "Tehnisko apskašu vēsture", desc: "Periodisko tehnisko apskašu rezultāti un to hronoloģija." },
-        { icon: "list", title: "Datu kopsavilkums", desc: "Visi avoti vienā pārskatāmā atskaitē — bez sludinājuma analīzes un bez konsultācijas." },
+        { icon: "list", title: "Datu kopsavilkums", desc: "Visi avoti vienā pārskatāmā atskaitē - bez sludinājuma analīzes un bez konsultācijas." },
       ],
       foot: "*pieejama noteiktiem ražotājiem.",
       sample: "/public/samples/provin-audits-piemers.pdf",
@@ -278,7 +278,7 @@
       </div>
       <div class="preview-pane">
         ${desk
-          ? `<iframe title="${c.title} — atskaites piemērs" src="${c.sample}#toolbar=0&navpanes=0&scrollbar=1" loading="lazy"></iframe>`
+          ? `<iframe title="${c.title} - atskaites piemērs" src="${c.sample}#toolbar=0&navpanes=0&scrollbar=1" loading="lazy"></iframe>`
           : `<img src="${c.sampleImg}" alt="" draggable="false">`}
       </div>`;
   }
@@ -312,7 +312,7 @@
     const s = vin.selectionStart;
     vin.value = vin.value.toUpperCase().replace(/\s/g,"");
     if (s != null) vin.setSelectionRange(s, s);
-    vinErr.textContent = vin.value && !validVin(vin.value) ? "VIN: 11–17 zīmes, bez I, O, Q." : "";
+    vinErr.textContent = vin.value && !validVin(vin.value) ? "VIN: 11-17 zīmes, bez I, O, Q." : "";
     sync();
   });
   code.addEventListener("input", () => {

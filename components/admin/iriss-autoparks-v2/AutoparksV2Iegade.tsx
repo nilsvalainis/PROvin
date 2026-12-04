@@ -133,6 +133,7 @@ export function AutoparksV2IegadeFiles({
               <button
                 type="button"
                 title="Pārdēvēt / mainīt tipu"
+                aria-label="Pārdēvēt / mainīt tipu"
                 disabled={busy}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -145,6 +146,7 @@ export function AutoparksV2IegadeFiles({
                 type="button"
                 className="danger"
                 title="Dzēst"
+                aria-label="Dzēst"
                 disabled={busy}
                 onClick={(e) => {
                   e.stopPropagation();

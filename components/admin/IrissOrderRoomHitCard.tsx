@@ -123,6 +123,7 @@ export function IrissOrderRoomHitCard({
       <button
         type="button"
         title={isFav ? "Noņemt no saglabātajiem" : "Saglabāt"}
+        aria-label={isFav ? "Noņemt no saglabātajiem" : "Saglabāt"}
         aria-pressed={isFav}
         onClick={(e) => {
           e.stopPropagation();
@@ -135,6 +136,7 @@ export function IrissOrderRoomHitCard({
       <button
         type="button"
         title={dismissed ? "Rādīt atkal" : "Nav interesanti"}
+        aria-label={dismissed ? "Rādīt atkal" : "Nav interesanti"}
         onClick={(e) => {
           e.stopPropagation();
           if (dismissed) onRestore();

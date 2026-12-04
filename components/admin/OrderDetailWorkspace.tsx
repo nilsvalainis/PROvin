@@ -7900,12 +7900,15 @@ export function OrderDetailWorkspace({
                     if (stepRow !== row) return null;
                     const lvl = wizardStepLevels[idx] ?? "empty";
                     const active = wizardStep === idx;
+                    const stepAria = `${label}, aizpildījums: ${lvl}`;
                     return (
                       <button
                         key={label}
                         type="button"
                         onClick={() => goWizardStep(idx)}
                         aria-current={active ? "step" : undefined}
+                        aria-label={stepAria}
+                        title={stepAria}
                         className={`provin-tab flex min-w-0 flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-center transition max-md:shrink-0 max-md:snap-start max-md:flex-row max-md:gap-1.5 max-md:rounded-full max-md:px-3 max-md:py-2 sm:flex-row sm:justify-start sm:gap-1.5 sm:px-2 sm:py-1.5 ${
                           active
                             ? "border-[var(--color-provin-accent)]/40 bg-[var(--color-provin-accent-soft)]/35"
@@ -7914,7 +7917,6 @@ export function OrderDetailWorkspace({
                       >
                         <span
                           className={`h-2 w-2 shrink-0 rounded-full ring-2 ring-[var(--admin-nav-bg)] ${WIZARD_STEP_DOT[lvl]}`}
-                          title={`Aizpildījums: ${lvl}`}
                           aria-hidden
                         />
                         <span
