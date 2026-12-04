@@ -45,7 +45,7 @@ describe("admin staff audit katalogs", () => {
   it("fiksētais known-debt skaits sakrīt ar katalogu", () => {
     const debt = listCatalogDebtKeys();
     expect(debt.length).toBe(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT);
-    expect(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT).toBe(43);
+    expect(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT).toBe(33);
   });
 
   it("sensitīvi maršruti bez audita ir atzīmēti kā P1 vai P2 parāds", () => {

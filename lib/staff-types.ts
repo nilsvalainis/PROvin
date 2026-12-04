@@ -102,6 +102,9 @@ export type StaffAuditAction =
   | "order_draft_seeded"
   | "notify_portfolio_blob_uploaded"
   | "iriss_listing_mutated"
+  | "iriss_pasutijumi_mutated"
+  | "iriss_pd_created"
+  | "iriss_pd_mutated"
   | "partner_profile_updated"
   | "partner_order_placed"
   | "partner_wallet_bulk_purchase"
@@ -204,6 +207,9 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "order_draft_seeded" ||
     value === "notify_portfolio_blob_uploaded" ||
     value === "iriss_listing_mutated" ||
+    value === "iriss_pasutijumi_mutated" ||
+    value === "iriss_pd_created" ||
+    value === "iriss_pd_mutated" ||
     value === "partner_profile_updated" ||
     value === "partner_order_placed" ||
     value === "partner_wallet_bulk_purchase" ||

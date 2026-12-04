@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-04",
-  "knownDebtCount": 43,
+  "knownDebtCount": 33,
   "entries": {
     "DELETE /api/admin/ad-spend": {
       "sensitive": false,
@@ -858,9 +858,8 @@
     },
     "POST /api/admin/iriss-pasutijumi/:id/dzintarzeme-tame": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-pasutijumi/:id/google-contact": {
       "sensitive": true,
@@ -869,21 +868,18 @@
     },
     "POST /api/admin/iriss-pasutijumi/:id/offer/:id/client-link": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-pasutijumi/:id/offers": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-pasutijumi/:id/read-listing": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-pasutijumi/:id/restore": {
       "sensitive": true,
@@ -892,9 +888,8 @@
     },
     "POST /api/admin/iriss-pasutijumi/apraksti-translate": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-pasutijumi/ecarstrade-links": {
       "sensitive": true,
@@ -903,15 +898,13 @@
     },
     "POST /api/admin/iriss-pasutijumi/google-contacts-backfill": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PUT /api/admin/iriss-pasutijumi/list-order": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "DELETE /api/admin/iriss-pavadzimes/:id": {
       "sensitive": true,
@@ -930,9 +923,8 @@
     },
     "POST /api/admin/iriss-piedavajumi": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "DELETE /api/admin/iriss-piedavajumi/:id": {
       "sensitive": true,
@@ -941,15 +933,13 @@
     },
     "PATCH /api/admin/iriss-piedavajumi/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-piedavajumi/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-scan": {
       "sensitive": false,

@@ -7,6 +7,7 @@ import { orderRoomMatchProps, prepareIrissListingMatchWorkspace } from "@/lib/ir
 import { buildIrissOrderRoomHits } from "@/lib/iriss-order-room";
 import { isAllowedListingSourceUrl } from "@/lib/iriss-listings-platform";
 import { isSafeIrissPasutijumsId, readIrissListingOrderOv, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
+import { recordIrissPasutijumiStaffAudit } from "@/lib/admin-iriss-pasutijumi-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -45,6 +46,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         rec.brandModel ?? "",
       )
     : [];
+
+  if (out.ok) {
+    await recordIrissPasutijumiStaffAudit({
+      req,
+      logTag: "admin/iriss-pasutijumi/read-listing",
+      orderId: id,
+      op: "read_listing",
+      meta: { syncStatus: out.status, newCount: out.newCount ?? 0 },
+      actor: gate.actor,
+    });
+  }
 
   return NextResponse.json({
     ok: out.ok,

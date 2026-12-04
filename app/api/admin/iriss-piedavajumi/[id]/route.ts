@@ -36,6 +36,11 @@ import {
   sanitizeIrissPdPatchForStaff,
 } from "@/lib/iriss-piedavajumi-staff";
 import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
+import {
+  irissPdPatchWarrantsStaffAudit,
+  irissPdPostActionWarrantsStaffAudit,
+  recordIrissPdMutationStaffAudit,
+} from "@/lib/admin-iriss-piedavajumi-staff-audit";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 
 export const runtime = "nodejs";
@@ -87,6 +92,19 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const res = applyIrissPdPatch(rec, patch, { by: viewer.name, at: new Date(nowMs).toISOString(), nowMs });
   if (!res.ok) return fail(409, "rejected", res.error);
   if (res.record !== rec && !(await writeIrissPd(res.record))) return fail(500, "write_failed", "Neizdevās saglabāt.");
+  if (res.record !== rec) {
+    const fields = irissPdPatchWarrantsStaffAudit(patch);
+    if (fields.length > 0) {
+      await recordIrissPdMutationStaffAudit({
+        req,
+        logTag: "admin/iriss-piedavajumi",
+        pdId: id,
+        op: "patch",
+        meta: { fields: fields.join(",") },
+        actor: gate.actor,
+      });
+    }
+  }
   return NextResponse.json({ ok: true, record: irissPdForViewer(res.record, viewer) }, { headers: noStore });
 }
 
@@ -141,6 +159,13 @@ export async function POST(req: Request, { params }: Ctx) {
     if (rec.status !== "approved" || rec.approvedOrderId) return fail(409, "rejected", "Pasūtījums jau ir vai piedāvājums nav apstiprināts.");
     const next = await runIrissPdApprovalEffects(rec, { at, by });
     if (!(await writeIrissPd({ ...next, updatedAt: at }))) return fail(500, "write_failed", "Neizdevās saglabāt.");
+    await recordIrissPdMutationStaffAudit({
+      req,
+      logTag: "admin/iriss-piedavajumi",
+      pdId: id,
+      op: "create-order",
+      actor: gate.actor,
+    });
     return NextResponse.json({ ok: true, record: out(next) }, { headers: noStore });
   }
 
@@ -166,6 +191,14 @@ export async function POST(req: Request, { params }: Ctx) {
     if (imp.stockFacts) applied.content = { ...applied.content, facts: irissPdFactsFromAutoparks(imp.stockFacts, applied.content.facts) };
     const next = appendIrissPdHistory({ ...applied, updatedAt: at }, { at, by, text: imp.historyText });
     if (!(await writeIrissPd(next))) return fail(500, "write_failed", "Neizdevās saglabāt.");
+    await recordIrissPdMutationStaffAudit({
+      req,
+      logTag: "admin/iriss-piedavajumi",
+      pdId: id,
+      op: "import",
+      meta: { kind: body.kind === "autoparks" ? "autoparks" : "link" },
+      actor: gate.actor,
+    });
     return NextResponse.json({ ok: true, record: out(next), note: imp.note }, { headers: noStore });
   }
 
@@ -235,6 +268,13 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!res.ok) return fail(409, "rejected", res.error);
     const next = await runIrissPdCancelEffects(res.record, { at, by, carWasReserved });
     if (!(await writeIrissPd(next))) return fail(500, "write_failed", "Neizdevās saglabāt.");
+    await recordIrissPdMutationStaffAudit({
+      req,
+      logTag: "admin/iriss-piedavajumi",
+      pdId: id,
+      op: "cancel",
+      actor: gate.actor,
+    });
     return NextResponse.json({ ok: true, record: out(next) }, { headers: noStore });
   }
 
@@ -253,6 +293,15 @@ export async function POST(req: Request, { params }: Ctx) {
     await clearIrissPdDecision(id);
   }
   if (!(await writeIrissPd(next))) return fail(500, "write_failed", "Neizdevās saglabāt.");
+  if (irissPdPostActionWarrantsStaffAudit(action)) {
+    await recordIrissPdMutationStaffAudit({
+      req,
+      logTag: "admin/iriss-piedavajumi",
+      pdId: id,
+      op: action,
+      actor: gate.actor,
+    });
+  }
   return NextResponse.json({ ok: true, record: out(next) }, { headers: noStore });
 }
 

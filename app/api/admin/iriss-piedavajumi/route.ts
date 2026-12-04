@@ -12,7 +12,8 @@ import { emptyIrissPdClient, emptyIrissPiedavajums, isSafeIrissPdId, type IrissP
 import { irissPdFromLegacyOffer } from "@/lib/iriss-piedavajumi-from-legacy";
 import { irissPdRowsForViewer, irissPdViewerCanUseStock, irissPdViewerFromActor, type IrissPdViewer } from "@/lib/iriss-piedavajumi-staff";
 import { isSafeIrissPasutijumsId, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
-import { requireIrissSectionApi } from "@/lib/staff-auth";
+import { requireIrissSectionApi, type AdminOrStaffActor } from "@/lib/staff-auth";
+import { recordIrissPdCreatedStaffAudit } from "@/lib/admin-iriss-piedavajumi-staff-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -133,7 +134,7 @@ export async function POST(req: Request) {
     return fail(400, "invalid_json");
   }
   const identity = createIdentity(body, clientFrom(body.client));
-  if (!identity) return createPd(body, viewer);
+  if (!identity) return createPd(body, viewer, { req, actor: gate.actor });
   // Darbiniekam dublikāts tikai paša veidotais (citu PD viņš var tikai skatīt).
   const dupRows = (await listIrissPdRows().catch(() => [])).filter((r) => viewer.kind === "admin" || r.createdById === viewer.id);
   const existing = findRecentDuplicateIrissPd(dupRows, identity, Date.now());
@@ -141,7 +142,7 @@ export async function POST(req: Request) {
   const key = `${viewer.id}|${irissPdCreateIdentityKey(identity)}`;
   const pending = inFlightCreates.get(key);
   if (pending) return (await pending).clone();
-  const run = createPd(body, viewer);
+  const run = createPd(body, viewer, { req, actor: gate.actor });
   inFlightCreates.set(key, run);
   try {
     return (await run).clone();
@@ -150,7 +151,11 @@ export async function POST(req: Request) {
   }
 }
 
-async function createPd(body: Body, viewer: IrissPdViewer): Promise<Response> {
+async function createPd(
+  body: Body,
+  viewer: IrissPdViewer,
+  audit: { req: Request; actor: AdminOrStaffActor },
+): Promise<Response> {
   const at = new Date().toISOString();
   const by = viewer.name;
   const owned = (rec: IrissPiedavajums): IrissPiedavajums => ({ ...rec, createdById: viewer.id, createdByName: viewer.name });
@@ -222,5 +227,12 @@ async function createPd(body: Body, viewer: IrissPdViewer): Promise<Response> {
     hasClient && body.kind !== "rebase" && body.kind !== "request" && body.kind !== "legacy" ? (number) => ({ ...withClient(number), client }) : withClient,
   );
   if (!created.ok) return fail(500, created.error);
+  await recordIrissPdCreatedStaffAudit({
+    req: audit.req,
+    logTag: "admin/iriss-piedavajumi",
+    pdId: created.record.id,
+    kind: typeof body.kind === "string" ? body.kind : "unknown",
+    actor: audit.actor,
+  });
   return NextResponse.json({ ok: true, id: created.record.id, note }, { headers: noStore });
 }
