@@ -1,5 +1,6 @@
 "use client";
 
+import { patchAdminOrdersListSearchParams } from "@/lib/admin-orders-list-url";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -17,14 +18,11 @@ export function AdminOrdersSearchBar() {
   const sort = sp.get("sort") === "oldest" ? "oldest" : "newest";
 
   const push = (next: { q?: string; sort?: string }) => {
-    const p = new URLSearchParams(sp.toString());
-    const nq = next.q ?? q;
-    if (nq.trim()) p.set("q", nq.trim());
-    else p.delete("q");
     const ns = next.sort ?? sort;
-    if (ns === "oldest") p.set("sort", "oldest");
-    else p.delete("sort");
-    p.delete("limit");
+    const p = patchAdminOrdersListSearchParams(sp, {
+      q: next.q ?? q,
+      sort: ns === "oldest" ? "oldest" : "newest",
+    });
     const qs = p.toString();
     startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };
