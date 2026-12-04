@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { withAiUsageOnJsonResponse } from "@/lib/admin-ai-route-response";
+import { logAdminAiRouteError } from "@/lib/admin-ai-route-safe-error";
 import { assertAiAllowedForSession } from "@/lib/admin-ai-demo-guard";
 import { getAnthropicApiKeyFromEnv } from "@/lib/admin-ai";
 import { applyCopilotActions } from "@/lib/admin-copilot-apply";
@@ -452,9 +453,8 @@ export async function POST(req: Request) {
       if (Number.isInteger(citiIdxJson) && citiIdxJson >= 0) citiAvotiSectionIndex = citiIdxJson;
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    console.error(`${LOG_PREFIX} parse_failed`, msg);
-    return NextResponse.json({ error: "payload_too_large", detail: msg }, { status: 413 });
+    logAdminAiRouteError(`${LOG_PREFIX} parse_failed`, e);
+    return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
   }
 
   if (!sessionId) {
@@ -469,7 +469,7 @@ export async function POST(req: Request) {
       const detail = e instanceof Error ? e.message : "unknown";
       console.error(`${LOG_PREFIX} blob_fetch_failed`, detail);
       await deleteSourcePdfBlobs(sessionId, blobRefs.map((r) => r.url));
-      return NextResponse.json({ error: "blob_fetch_failed", detail }, { status: 502 });
+      return NextResponse.json({ error: "blob_fetch_failed" }, { status: 502 });
     }
   }
   // Copilot nekad nestrādā pats: bez operatora ziņas vai pielikuma AI netiek saukts.
@@ -864,15 +864,14 @@ export async function POST(req: Request) {
       ...(smartModelUsed ? { model: smartModelUsed } : {}),
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    console.error(`${LOG_PREFIX} failed`, msg);
+    const msg = logAdminAiRouteError(`${LOG_PREFIX} failed`, e);
     if (msg === "missing_ai_key") {
       return NextResponse.json({ error: "missing_ai_key" }, { status: 503 });
     }
     if (msg === "ai_invalid_json") {
-      return NextResponse.json({ error: "extraction_failed", detail: "AI atgrieza nederīgu JSON" }, { status: 502 });
+      return NextResponse.json({ error: "extraction_failed" }, { status: 502 });
     }
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "generation_failed" }, { status: 502 });
   } finally {
     await deleteSourcePdfBlobs(sessionId, blobRefs.map((r) => r.url));
   }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { getGeminiApiKeyFromEnv } from "@/lib/admin-gemini";
+import { logAdminAiRouteError } from "@/lib/admin-ai-route-safe-error";
 import { translateOfferAprakstiTextLv } from "@/lib/iriss-offer-apraksti-translate";
 
 export const runtime = "nodejs";
@@ -22,6 +23,7 @@ export async function POST(req: Request) {
     const lv = await translateOfferAprakstiTextLv(raw);
     return NextResponse.json({ lv });
   } catch (e) {
-    return NextResponse.json({ error: "translate_failed", detail: e instanceof Error ? e.message : "unknown" }, { status: 502 });
+    logAdminAiRouteError("[iriss/apraksti-translate]", e);
+    return NextResponse.json({ error: "translate_failed" }, { status: 502 });
   }
 }

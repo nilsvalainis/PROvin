@@ -25,6 +25,7 @@ import {
   type CopilotSourceKey,
 } from "@/lib/admin-copilot-types";
 import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { OUTVIN_VEHICLE_INFO_ROWS } from "@/lib/outvin-dealer-types";
 
 export { parseCopilotAiPayload } from "@/lib/admin-copilot-parse";
@@ -143,7 +144,8 @@ Rules:
   6) Prefer filling country on every upsert_incident / upsert_mileage when certainty exists — empty is the exception, not the default.
 - Do NOT write expert commentary into comments fields — only table rows, Servisa vēsture facts, and RAW facts
 - set_service_history / append_raw use the "text" field (date not required for those types)
-- Deduplicate against existing snapshot and across PDFs (same date+amount or date+km → omit duplicate actions; identical service lines → omit)`;
+- Deduplicate against existing snapshot and across PDFs (same date+amount or date+km → omit duplicate actions; identical service lines → omit)
+- ${UNTRUSTED_DATA_RULE}`;
 
 const ACTION_ITEM_SCHEMA: AiJsonSchema = {
   type: JsonType.OBJECT,
@@ -241,7 +243,9 @@ export function buildCopilotContextText(opts: {
   pdfNames: string[];
   photoNames: string[];
 }): string {
-  const summary = buildCopilotBlocksSummary(opts.sourceBlocks);
+  const summary =
+    wrapUntrustedData("current-tables", buildCopilotBlocksSummary(opts.sourceBlocks)) ||
+    '<data source="current-tables">\n(tukšas tabulas)\n</data>';
   const allowedSources = (opts.allowedSources ?? [...COPILOT_SOURCE_KEYS]).filter((v, i, arr) => arr.indexOf(v) === i);
   const historyLines = (opts.history ?? [])
     .slice(-COPILOT_HISTORY_TURNS)
@@ -259,7 +263,7 @@ export function buildCopilotContextText(opts: {
     "=== CURRENT TABLES ===",
     summary,
     auditContext
-      ? `\n=== REST OF THE AUDIT (read-only context: summaries, listing, operator notes) ===\n${auditContext}\nUse this only to understand the case and to resolve countries, dates and duplicates. Never copy expert commentary from here into table rows.`
+      ? `\n=== REST OF THE AUDIT (read-only context: summaries, listing, operator notes) ===\n${wrapUntrustedData("audit-context", auditContext)}\nUse this only to understand the case and to resolve countries, dates and duplicates. Never copy expert commentary from here into table rows.`
       : "",
     `\n=== ENABLED TARGET SOURCES ===\n${allowedSources.join(", ")}`,
     "\nOnly emit actions for the enabled target sources above. If a fact belongs elsewhere, skip it instead of redirecting it into another source. If auto_records is not enabled, do not emit set_service_history.",

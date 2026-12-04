@@ -4,6 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { logAdminAiRouteError } from "@/lib/admin-ai-route-safe-error";
 import {
   analyzeListingPasteForSalesContextWithGroq,
   getGroqApiKeyFromEnv,
@@ -15,11 +16,6 @@ export const preferredRegion = "fra1";
 
 export async function POST(req: Request) {
   try {
-    console.log(
-      "Serveris mēģina lietot atslēgu:",
-      process.env.GROQ_API_KEY ? "Atrasta" : "Nav atrasta",
-    );
-
     const ok = await getAdminSession();
     if (!ok) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -48,13 +44,11 @@ export async function POST(req: Request) {
       const analyzed = await analyzeListingPasteForSalesContextWithGroq(text);
       return NextResponse.json({ text: analyzed });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "unknown";
-      console.error("[ai/analyze] Groq:", msg);
-      return NextResponse.json({ error: "analysis_failed", detail: msg }, { status: 502 });
+      logAdminAiRouteError("[ai/analyze] Groq", e);
+      return NextResponse.json({ error: "analysis_failed" }, { status: 502 });
     }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    console.error("[ai/analyze] route:", e);
-    return NextResponse.json({ error: "analysis_failed", detail: msg }, { status: 502 });
+    logAdminAiRouteError("[ai/analyze] route", e);
+    return NextResponse.json({ error: "analysis_failed" }, { status: 502 });
   }
 }
