@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { b2bDemoErrorResponse, requireB2bDemoActor } from "@/lib/b2b-demo-api";
 import { addB2bDemoTenantEmployee, listB2bDemoTenantUsers } from "@/lib/b2b-demo-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,8 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ user }, { status: 201 });
   } catch (e) {
+    logRouteError("b2b-demo/users", e);
+
     return b2bDemoErrorResponse(e);
   }
 }

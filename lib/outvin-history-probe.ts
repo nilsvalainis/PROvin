@@ -31,6 +31,7 @@ import {
   outvinHistoryTypeLabel,
 } from "@/lib/outvin-official-types";
 import { normalizeVin } from "@/lib/order-field-validation";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   claimOutvinHistoryPurchase,
   claimOutvinVehiclePurchase,
@@ -145,6 +146,8 @@ export async function ensureOutvinVehicleOrderForVin(
     const blocked = !r.ok && (r.status === 402 || r.skipReason === "payment_required");
     return { bundle: nextBundle, vehicleOrder, blocked };
   } catch (err) {
+    logRouteError("outvin-history-probe", err);
+
     await releaseOutvinVehiclePurchase(normalized);
     throw err;
   }
@@ -225,6 +228,8 @@ export async function fetchOutvinOfficialHistoryTypes(
       bundle = applyOutvinPurchaseToBundle(bundle, type, r.body);
       results.push({ type, ok: true, httpStatus: r.status });
     } catch (err) {
+    logRouteError("outvin-history-probe", err);
+
       await releaseOutvinHistoryPurchase(normalized, type);
       throw err;
     }

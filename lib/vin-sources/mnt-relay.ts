@@ -11,6 +11,7 @@ import "server-only";
 
 import { isPlausibleOdometerKm, mileageNotes, parseMntExtract } from "@/lib/vin-sources/estonia-parse";
 import { translateTermLv, translateTextLv } from "@/lib/vin-sources/translate-lv";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   emptyVinSourceResult,
   type VinSourceFetchResult,
@@ -231,6 +232,8 @@ export async function fetchMntRelay(
     console.warn("[mnt.ee relay]", relayReason(res.status, body), body.tried);
     return { kind: "unavailable", reason: relayReason(res.status, body) };
   } catch (e) {
+    logRouteError("vin-sources/mnt-relay", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return {
       kind: "unavailable",

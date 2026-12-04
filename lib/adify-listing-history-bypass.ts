@@ -30,6 +30,7 @@ import {
   mergeCookieHeader,
 } from "@/lib/vin-sources/html-extract";
 import { VIN_HTTP_UA, vinHttpFetch } from "@/lib/vin-sources/http";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const ADIFY_CAPSOLVER_TIMEOUT_MS = 50_000;
 export const ADIFY_FIXIE_FETCH_TIMEOUT_MS = 20_000;
@@ -157,6 +158,8 @@ export async function fetchAdifyHistoryHtmlViaCapsolver(
       proxyUrl: session.proxyUrl,
     });
   } catch (e) {
+    logRouteError("adify-listing-history-bypass", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     return { html: null, error: `${via}: ${msg.slice(0, 160)}` };
   }
@@ -196,6 +199,8 @@ export async function fetchAdifyHistoryHtmlViaCapsolver(
       proxyUrl: next.proxyUrl,
     });
   } catch (e) {
+    logRouteError("adify-listing-history-bypass", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     return { html: null, error: `Adify pēc CapSolver: ${msg.slice(0, 160)}` };
   }

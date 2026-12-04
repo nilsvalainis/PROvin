@@ -3,6 +3,7 @@ import "server-only";
 import type { IrissAuctionLink } from "@/lib/iriss-auction-link";
 import { mapRelayDetailResponse, type IrissRelayAuctionDetail } from "@/lib/iriss-auction-detail";
 import { readIrissRelayConfig, relayPlatformFor } from "@/lib/iriss-listings-relay";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /** j56 B: viena detaļu lapa caur Hetzner releju (tā pati ielogotā sesija, ko lieto IRISS Saraksti). */
 export async function fetchIrissAuctionDetailViaRelay(
@@ -32,6 +33,8 @@ export async function fetchIrissAuctionDetailViaRelay(
     }
     return mapRelayDetailResponse(res.status, body);
   } catch (e) {
+    logRouteError("iriss-auction-detail-relay", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return {
       ok: false,

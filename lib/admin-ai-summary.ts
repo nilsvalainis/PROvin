@@ -29,6 +29,7 @@ import {
   resolveReportClosing,
 } from "@/lib/report-closing-sentence";
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
+import { logRouteError } from "@/lib/api-route-errors";
 
 function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
   // PROVIN kopsavilkumā nav IRISS zīmoga (zīmolu nošķiršana).
@@ -132,6 +133,8 @@ ${reportClosingPromptBlock(closing)}`,
     });
     return throwIfBlankGeneratedComment(finalize(raw));
   } catch (e) {
+    logRouteError("admin-ai-summary", e);
+
     rethrowNormalizedIncompleteComment(e, finalize);
   }
 }

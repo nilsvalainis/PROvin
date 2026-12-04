@@ -38,6 +38,7 @@ import {
   restoreIrissRecord,
 } from "@/lib/iriss-pasutijumi-audit-fields";
 import { irissPasutijumsToListRow } from "@/lib/iriss-pasutijumi-list-row";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   irissWorkspaceRevision,
   IRISS_STALE_REVISION,
@@ -1308,6 +1309,8 @@ export async function writeIrissPasutijums(
     await rememberIrissOrderHistory(existing, out, opts);
     return { ok: true, record: out };
   } catch (e) {
+    logRouteError("iriss-pasutijumi-store", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: msg };
   }
@@ -1410,6 +1413,8 @@ export async function writeIrissListingOrderOv(
     await fs.rename(tmp, fp);
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-pasutijumi-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -1454,6 +1459,8 @@ export async function writeIrissListingMarks(marks: IrissListingMarks): Promise<
     await fs.rename(`${fp}.tmp`, fp);
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-pasutijumi-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -1522,6 +1529,8 @@ export async function writeIrissListOrder(
     await fs.rename(tmp, fp);
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-pasutijumi-store", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: msg };
   }
@@ -1601,6 +1610,8 @@ export async function deleteIrissPasutijums(id: string): Promise<{ ok: true } | 
     if (!w.ok) return { ok: false, error: w.error };
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-pasutijumi-store", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: msg };
   }

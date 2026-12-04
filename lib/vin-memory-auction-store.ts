@@ -15,6 +15,7 @@ import {
 } from "@/lib/vin-memory-auction";
 import { parseLotVinQueue, type LotVinQueue } from "@/lib/vin-memory-lot-vins";
 import { parseVinMemoryTable, VIN_MEMORY_SOURCES, type VinMemoryEntry, type VinMemorySource } from "@/lib/vin-memory";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * VIN atmiņas masveida kursors un arhīva skaitītāji.
@@ -259,7 +260,8 @@ async function deleteRel(rel: string): Promise<boolean> {
     try {
       await fs.unlink(path.join(dir, rel));
       return true;
-    } catch (err) {
+    } catch (err) {      logRouteError("vin-memory-auction-store", err);
+
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return true;
       return false;
     }

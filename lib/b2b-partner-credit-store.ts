@@ -15,6 +15,7 @@ import { normalizeBlobEtag } from "@/lib/blob-etag";
 import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
 import { isNodeNotFoundError, readPrivateBlobText } from "@/lib/blob-read";
 import { parseJsonDocObject } from "@/lib/b2b-json-doc-store";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   compareAndSwap,
   ConditionalWriteConflict,
@@ -77,6 +78,8 @@ async function readFromFilesystem(
     const raw = await fs.readFile(filePath(partnerId), "utf8");
     return { wallet: parseB2bCreditWallet(parseJsonDocObject(raw)), etag: hashBody(raw) };
   } catch (err) {
+    logRouteError("b2b-partner-credit-store", err);
+
     if (isNodeNotFoundError(err)) return null;
     throw err;
   }
@@ -88,6 +91,8 @@ async function writeToFilesystem(partnerId: string, wallet: B2bCreditWallet, eta
   try {
     current = hashBody(await fs.readFile(fp, "utf8"));
   } catch (err) {
+    logRouteError("b2b-partner-credit-store", err);
+
     if (!isNodeNotFoundError(err)) throw err;
     current = null;
   }
@@ -99,6 +104,8 @@ async function writeToFilesystem(partnerId: string, wallet: B2bCreditWallet, eta
   try {
     again = hashBody(await fs.readFile(fp, "utf8"));
   } catch (err) {
+    logRouteError("b2b-partner-credit-store", err);
+
     if (!isNodeNotFoundError(err)) throw err;
     again = null;
   }

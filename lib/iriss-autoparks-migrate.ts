@@ -7,6 +7,7 @@ import { autoparksDropboxFileName, joinDropboxPath } from "@/lib/iriss-autoparks
 import { autoparksDropboxEnabled, makeAutoparksThumbnail, resolveAutoparksCarFolder } from "@/lib/iriss-autoparks-files";
 import { mutateAutoparksState, readAutoparksState } from "@/lib/iriss-autoparks-store";
 import { getLogisticsBinaryFile, putLogisticsBinaryFile } from "@/lib/iriss-logistics-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /** Faili, kas vēl tikai Blob: ir blobPath, nav dropboxId, nav izņemti. */
 export function autoparksBlobOnlyFiles(state: AutoparksState): AutoparksFile[] {
@@ -129,7 +130,8 @@ export async function runAutoparksBlobMigration(opts: { dryRun: boolean; limit?:
         if (item.status === "copied") report.copied += 1;
         else report.reused += 1;
       }
-    } catch (err) {
+    } catch (err) {      logRouteError("iriss-autoparks-migrate", err);
+
       item.status = "error";
       item.error = err instanceof Error ? err.message.slice(0, 200) : "error";
       report.failed += 1;

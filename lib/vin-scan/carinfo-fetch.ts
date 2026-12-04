@@ -13,6 +13,7 @@ import {
   type CarinfoPageResponse,
 } from "@/lib/vin-scan/carinfo-lookup";
 import { scanFetch } from "@/lib/vin-scan/http";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   applyCarinfoSuperSearchHttp,
   applyVinScanRelayIfBlocked,
@@ -38,6 +39,8 @@ export async function fetchCarinfoPage(url: string, trace?: CarinfoFetchTrace): 
     });
     direct = { status: fetched.status, text: fetched.text, cookie: fetched.cookie ?? "" };
   } catch (e) {
+    logRouteError("vin-scan/carinfo-fetch", e);
+
     if (!(e instanceof Error) || e.message !== "timeout") throw e;
     direct = { status: 0, text: "", cookie: "" };
   }

@@ -8,6 +8,7 @@ import {
 import { AI_STREAM_CONTENT_TYPE, type AiStreamEvent } from "@/lib/ai-text-stream";
 import { emitAdminAiUsage, isAiUsageSummary } from "@/lib/ai-usage";
 import { rememberGeneratedAiDraft } from "@/lib/admin-ai-draft-client";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type AdminAiStreamOptions = {
   /** Dzīvais teksts, kamēr modelis raksta — tikai priekšskatījumam. */
@@ -142,7 +143,8 @@ export async function generateAdminAiTextWithNetworkRetry(
   for (let attempt = 0; ; attempt++) {
     try {
       return await generate(url, body, httpFallback, opts);
-    } catch (err) {
+    } catch (err) {      logRouteError("admin-ai-stream-client", err);
+
       if (!isTransientNetworkError(err) || opts?.signal?.aborted || attempt >= maxRetries) throw err;
       const delay = attempt === 0 ? baseDelay : Math.round(baseDelay * 2.7);
       await new Promise((r) => setTimeout(r, delay));

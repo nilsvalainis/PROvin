@@ -18,6 +18,7 @@ import {
   type ListingVinPhotoInput,
 } from "@/lib/iriss-listings-vin-from-photos";
 import { isPlaceholderVin } from "@/lib/order-field-validation";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export { LISTING_VIN_OCR_MAX_PHOTOS };
 
@@ -78,6 +79,8 @@ async function ocrWorker(): Promise<TessWorker> {
   try {
     return await workerPromise;
   } catch (e) {
+    logRouteError("iriss-listings-vin-ocr", e);
+
     workerPromise = null;
     throw e;
   }

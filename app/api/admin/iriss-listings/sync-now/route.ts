@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { formatFetchError } from "@/lib/iriss-listings-fetch-error";
 import { runIrissListingsDailySync } from "@/lib/iriss-listings-sync";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 /** 300 s ir Vercel griesti. 92 avoti ar 4 s virknes pauzi ir 364 s, tāpēc sync lasa paralēli (3) un partijās. */
@@ -32,6 +33,8 @@ export async function POST(req: Request) {
       { status: out.ok ? 200 : 500 },
     );
   } catch (e) {
+    logRouteError("admin/iriss-listings/sync-now", e);
+
     return NextResponse.json(
       { error: "sync_failed", detail: formatFetchError(e, "sync_failed") },
       { status: 500 },

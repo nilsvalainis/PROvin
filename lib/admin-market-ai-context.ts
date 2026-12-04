@@ -20,6 +20,7 @@ import {
 } from "@/lib/outvin-data-bundle";
 import { getAutoRecordsOutvinBundle } from "@/lib/outvin-admin-sync";
 import { outvinBundleToDealerReport } from "@/lib/outvin-purchase-map";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   outvinDealerReportHasContent,
   outvinDealerReportToPlainText,
@@ -145,6 +146,8 @@ export async function buildMarketAnalysisAiContext(opts: {
       );
     }
   } catch (e) {
+    logRouteError("admin-market-ai-context", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     parts.push(`### IRISS salīdzinājumi\nNeizdevās nolasīt agregātu: ${msg}`);
   }

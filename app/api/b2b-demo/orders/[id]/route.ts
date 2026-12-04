@@ -4,6 +4,7 @@ import { isSafeB2bDemoOrderId } from "@/lib/b2b-demo-ids";
 import { b2bDemoOrderInputFromBody } from "@/lib/b2b-demo-orders";
 import { deleteB2bDemoTenantOrder, getB2bDemoTenantOrder, patchB2bDemoTenantOrder } from "@/lib/b2b-demo-store";
 import { canWriteB2bDemoOrders } from "@/lib/b2b-demo-users";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 
@@ -43,6 +44,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
     );
     return NextResponse.json({ order });
   } catch (e) {
+    logRouteError("b2b-demo/orders/[id]", e);
+
     return b2bDemoErrorResponse(e);
   }
 }
@@ -59,6 +62,8 @@ export async function DELETE(_req: Request, ctx: Ctx) {
     await deleteB2bDemoTenantOrder(gate.actor.session.tenantId, id);
     return NextResponse.json({ ok: true });
   } catch (e) {
+    logRouteError("b2b-demo/orders/[id]", e);
+
     return b2bDemoErrorResponse(e);
   }
 }

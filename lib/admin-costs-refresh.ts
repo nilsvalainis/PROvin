@@ -11,6 +11,7 @@ import {
 import { upsertCostLimit, upsertCostSnapshot } from "@/lib/admin-costs-store";
 import type { CostSourceId } from "@/lib/admin-costs";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const COST_SNAPSHOT_CRON_UTC_SCHEDULE = "0 3,4 * * *";
 export const COST_SNAPSHOT_RIGA_HOUR = 6;
@@ -59,7 +60,8 @@ export async function refreshCostSnapshots(month: string): Promise<CostRefreshRe
     try {
       const usd = await fn();
       out.push({ source, ok: true, ...(typeof usd === "number" ? { usd } : {}) });
-    } catch (err) {
+    } catch (err) {      logRouteError("admin-costs-refresh", err);
+
       out.push({ source, ok: false, error: err instanceof Error ? err.message : "fetch_failed" });
     }
   };

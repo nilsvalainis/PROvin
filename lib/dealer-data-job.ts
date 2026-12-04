@@ -79,6 +79,7 @@ import {
   type AutoRecordsOneautoIngest,
 } from "@/lib/oneauto-to-auto-records";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * Dīlera datu A-Z ķēde: pēc apmaksas ielasa OE Service History Europe (€3.00).
@@ -605,7 +606,8 @@ async function runDealerDataJobInner(args: RunArgs): Promise<DealerDataRunResult
           });
         },
       });
-    } catch (e) {
+    } catch (e) {      logRouteError("dealer-data-job", e);
+
       const error = e instanceof Error ? e.message.slice(0, 200) : "network_error";
       if (isOneautoTransientUpstreamFailure({ error })) return saveUpstreamRetry(error);
       await save({

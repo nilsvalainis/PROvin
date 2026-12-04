@@ -3,6 +3,7 @@
  * OpenAPI: https://speckr.com/api/v1/openapi.json
  */
 import "server-only";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const SPECKR_API_BASE = "https://speckr.com/api/v1";
 export const SPECKR_NOT_CONFIGURED = "nav konfigurēts";
@@ -213,6 +214,8 @@ export async function fetchSpeckrVehicleSpecs(
     }
     return parseSpeckrHttpFailure(res.status, json);
   } catch (e) {
+    logRouteError("speckr-api", e);
+
     if (e instanceof Error && (e.name === "TimeoutError" || e.message === "timeout")) {
       return { outcome: "error", summary: "Speckr neatbildēja laikā", lines: [], errorCode: "timeout" };
     }

@@ -4,6 +4,7 @@ import { parseB2bDemoOrderListQuery } from "@/lib/b2b-demo-order-list";
 import { b2bDemoOrderInputFromBody } from "@/lib/b2b-demo-orders";
 import { addB2bDemoTenantOrder, listB2bDemoTenantOrderPage } from "@/lib/b2b-demo-store";
 import { canWriteB2bDemoOrders } from "@/lib/b2b-demo-users";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 
@@ -38,6 +39,8 @@ export async function POST(req: Request) {
     const order = await addB2bDemoTenantOrder(gate.actor.session.tenantId, b2bDemoOrderInputFromBody(body));
     return NextResponse.json({ order }, { status: 201 });
   } catch (e) {
+    logRouteError("b2b-demo/orders", e);
+
     return b2bDemoErrorResponse(e);
   }
 }

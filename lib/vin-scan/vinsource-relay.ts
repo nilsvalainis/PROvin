@@ -9,6 +9,7 @@ import { readIrissRelayConfig } from "@/lib/iriss-listings-relay";
 import { parseBidCarsLotHtml, vinScanParseFromBidCarsLot } from "@/lib/vin-scan/parse-bidcars";
 import { vinScanParseFromCarfax } from "@/lib/vin-scan/parse-carfax-eu";
 import type { VinScanParse } from "@/lib/vin-scan/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type VinSourceRelayId = "bid_cars" | "carfax_eu" | "kfz_at";
 
@@ -119,6 +120,8 @@ export async function fetchVinSourceViaRelay(
       cached: body.cached === true,
     };
   } catch (e) {
+    logRouteError("vin-scan/vinsource-relay", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     if (aborted) return { ok: false, reason: `Relejs neatbildēja ${Math.round(timeoutMs / 1000)} s laikā` };
     return { ok: false, reason: `Releja savienojums neizdevās: ${formatFetchError(e)}` };

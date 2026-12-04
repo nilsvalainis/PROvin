@@ -2,6 +2,7 @@ import "server-only";
 
 import { shiftYearMonth } from "@/lib/admin-riga-calendar";
 import { buildIrissMonthlyReport, type IrissMonthlyReport } from "@/lib/iriss-monthly-report";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   getIrissPasutijumiStorageState,
   listIrissPasutijumi,
@@ -43,6 +44,8 @@ export async function loadIrissMonthlyReport(year: number, month: number): Promi
       loadError: null,
     };
   } catch (e) {
+    logRouteError("iriss-monthly-report-load", e);
+
     return {
       report: buildIrissMonthlyReport([], year, month),
       previous: buildIrissMonthlyReport([], prev.year, prev.month),

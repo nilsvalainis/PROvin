@@ -10,6 +10,7 @@ import { getOrderDraftStorageDir, isOrderDraftStoreEnabled } from "@/lib/admin-o
 import { getIrissPasutijumiStorageDir, getIrissPasutijumiStorageState } from "@/lib/iriss-pasutijumi-store";
 import { getIrissPavadzimesStorageDir, IRISS_PAVADZIMES_BLOB_PREFIX } from "@/lib/iriss-pavadzimes-store";
 import { getIrissScanStorageDir, getIrissScanStorageState, IRISS_SCAN_BLOB_PREFIX } from "@/lib/iriss-scan-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 type BackupSourceReport = {
   source: string;
@@ -167,6 +168,8 @@ export async function runDailyAdminDraftBackup(): Promise<DailyDraftBackupResult
   try {
     await fs.mkdir(backupRoot, { recursive: true });
   } catch (e) {
+    logRouteError("admin-drafts-daily-backup", e);
+
     if (!process.env.VERCEL) throw e;
     fsWritable = false;
     const msg = e instanceof Error ? e.message : String(e);

@@ -5,6 +5,7 @@ import { appendCostEvent as appendCostEventOnce } from "@/lib/admin-costs-store"
 import { isConditionalWriteConflict } from "@/lib/conditional-write";
 import { rigaYearMonthKey } from "@/lib/admin-riga-calendar";
 import type { CostSourceId } from "@/lib/admin-costs";
+import { logRouteError } from "@/lib/api-route-errors";
 
 function envUnitUsd(name: string): number {
   const raw = process.env[name]?.trim() ?? "";
@@ -23,7 +24,8 @@ async function appendCostEvent(input: Parameters<typeof appendCostEventOnce>[0])
   for (let i = 0; ; i++) {
     try {
       return await appendCostEventOnce(input);
-    } catch (err) {
+    } catch (err) {      logRouteError("admin-costs-persist", err);
+
       const delay = APPEND_RETRY_DELAYS_MS[i];
       if (delay == null || !isConditionalWriteConflict(err)) throw err;
       await new Promise((r) => setTimeout(r, delay + Math.floor(Math.random() * 300)));

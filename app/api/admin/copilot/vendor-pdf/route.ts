@@ -14,6 +14,7 @@ import { parseSourcePdfBlobRefs } from "@/lib/admin-source-pdf-blob-constants";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
 import { PDF_MAX_FILE_BYTES } from "@/lib/pdf-api-limits";
 import { parseVendorPdfTarget, runVendorPdfParse } from "@/lib/vendor-pdf-parse-core";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /** Gemini lasījums (līdz 60 s) + Sonnet rezerve, ja `VENDOR_PDF_PRIMARY=gemini`. */
 export const maxDuration = 300;
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
   try {
     form = await req.formData();
   } catch (e) {
+    logRouteError("admin/copilot/vendor-pdf", e);
+
     const detail = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "payload_too_large", detail }, { status: 413 });
   }

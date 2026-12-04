@@ -1,3 +1,4 @@
+import { logRouteError } from "@/lib/api-route-errors";
 /**
  * Servera PDF renderēšanas noturība (Chromium vienā procesā: `@sparticuz/chromium` palaiž ar `--single-process`).
  * Ja lapa avarē vai Chromium nogalina atmiņas trūkums, aizveras viss pārlūks un Playwright met
@@ -44,7 +45,8 @@ export async function runWithFreshBrowserRetry<B extends ClosableBrowser, T>(
     try {
       browser = await opts.launch();
       return await task(browser, attempt);
-    } catch (e) {
+    } catch (e) {      logRouteError("report-pdf-render-retry", e);
+
       const canRetry =
         attempt < maxAttempts &&
         isTransientBrowserClosedError(e) &&

@@ -33,6 +33,7 @@ import { parsePartnerCompanyFromNotes, parsePartnerIdFromNotes } from "@/lib/b2b
 import { isB2bDealerReadyEmailOrder } from "@/lib/dealer-data-client-email";
 import { dealerSendRecipientErrorBody, resolveDealerSendRecipient } from "@/lib/dealer-send-recipient";
 import { trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -172,7 +173,8 @@ export async function POST(req: Request) {
       if (!pdf) {
         try {
           pdf = (await buildAndRecord(sessionId, showPrices, startedAt)).built.pdf;
-        } catch (e) {
+        } catch (e) {          logRouteError("admin/auction-archive-report", e);
+
           const code = pdfErrorCode(e);
           return bad(code, code === "pdf_failed" ? 500 : 409);
         }

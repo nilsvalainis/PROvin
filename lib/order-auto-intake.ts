@@ -38,6 +38,7 @@ import { startTraficomFiLookup } from "@/lib/traficom-fi-auto";
 import { traficomFiAutoSignal } from "@/lib/traficom-fi-auto-logic";
 import type { FinlandLinkRow } from "@/lib/vin-scan/finland-link";
 import { orderVinScanKfzContext } from "@/lib/kfzgutachten/order-kfz-context";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const LOG = "[order-auto-intake]";
 
@@ -188,6 +189,8 @@ export async function runOrderAutoIntake(sessionId: string, input: OrderAutoInta
     await completeStripeEvent(lockKey);
     return result;
   } catch (err) {
+    logRouteError("order-auto-intake", err);
+
     await releaseStripeEvent(lockKey);
     throw err;
   }

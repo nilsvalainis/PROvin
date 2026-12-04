@@ -1,4 +1,5 @@
 import { normalizeBlobEtag } from "@/lib/blob-etag";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export class ConditionalWriteConflict extends Error {
   constructor() {
@@ -41,7 +42,8 @@ export async function compareAndSwap<T, R>(opts: {
     try {
       await opts.write(decision.next, normalizeBlobEtag(snap.etag));
       return decision.result;
-    } catch (err) {
+    } catch (err) {      logRouteError("conditional-write", err);
+
       if (!isConditionalWriteConflict(err)) throw err;
       last = err;
     }

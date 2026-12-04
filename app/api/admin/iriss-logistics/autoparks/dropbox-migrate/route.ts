@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAutoparksBlobMigration } from "@/lib/iriss-autoparks-migrate";
 import { irissLogisticsScopeHeader, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ ok: true, ...report }, { headers: irissLogisticsScopeHeader() });
   } catch (err) {
+    logRouteError("admin/iriss-logistics/autoparks/dropbox-migrate", err);
+
     const msg = err instanceof Error ? err.message.slice(0, 200) : "migration_failed";
     return NextResponse.json({ ok: false, error: msg }, { status: msg === "dropbox_not_configured" ? 503 : 500, headers: irissLogisticsScopeHeader() });
   }

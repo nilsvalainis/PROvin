@@ -20,6 +20,7 @@ import { computeListingVatHealth } from "@/lib/iriss-listings-vat";
 import { resolveListingDetailUrl } from "@/lib/iriss-listings-detail-url";
 import { listingYearDigits } from "@/lib/iriss-listings-list-view";
 import { isIrissListingsAutomaticSlot } from "@/lib/iriss-listings-schedule";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   IRISS_LISTING_PLATFORMS,
   IRISS_LISTING_PRICE_STATES,
@@ -434,6 +435,8 @@ async function isNextReadOrPrefetchRequest(): Promise<boolean> {
     if (h.get("next-router-prefetch") === "1" || h.get("x-middleware-prefetch") === "1") return true;
     return true;
   } catch (e) {
+    logRouteError("iriss-listings-aggregate-store", e);
+
     if (e && typeof e === "object" && "digest" in e && typeof e.digest === "string") throw e;
     return false;
   }
@@ -533,6 +536,8 @@ export async function writeIrissListingMatchState(
     await writeJson(r, MATCH_FILENAME, JSON.stringify(clean, null, 2));
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-listings-aggregate-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -549,6 +554,8 @@ export async function writeIrissListingsDismissed(
     invalidateDismissedCache();
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-listings-aggregate-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -571,6 +578,8 @@ export async function writeIrissListingsRun(view: IrissListingsLatestView): Prom
     await writeJson(r, `${SNAPSHOTS_DIRNAME}/${clean.summary.runId}.json`, JSON.stringify(snapshot));
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-listings-aggregate-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -595,6 +604,8 @@ export async function saveIrissListingsLatestView(view: IrissListingsLatestView)
     invalidateLatestViewCache();
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-listings-aggregate-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -653,6 +664,8 @@ export async function writeIrissListingsRawBundle(bundle: IrissListingsRawBundle
     await writeJson(r, `${RAW_DIRNAME}/${bundle.runId}.json`, JSON.stringify(bundle));
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-listings-aggregate-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }

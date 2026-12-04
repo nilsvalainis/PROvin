@@ -2,6 +2,7 @@ import "server-only";
 
 import { type AdifyListingHistorySnapshot, normalizeAdifyHistoryItems } from "@/lib/adify-listing-history";
 import { loadListingHistoryHtmlViaRelays } from "@/lib/listing-history-relay";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   TIRGUSDATI_UA,
   extractTirgusDatiHistoryFromHtml,
@@ -67,6 +68,8 @@ async function loadTirgusDatiHistoryHtml(
       ? "Tirgus Dati bloķēja pieprasījumu (Cloudflare)"
       : `Tirgus Dati neatbildēja (HTTP ${res.status})`;
   } catch (e) {
+    logRouteError("tirgusdati-listing-history-server", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     message = aborted ? "Tirgus Dati pieprasījums noildza" : "Neizdevās ielādēt Tirgus Dati vēsturi";
   } finally {

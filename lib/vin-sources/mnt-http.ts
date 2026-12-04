@@ -43,6 +43,7 @@ import {
 } from "@/lib/vin-sources/html-extract";
 import { VIN_HTTP_UA, vinHttpFetch, type VinHttpResult } from "@/lib/vin-sources/http";
 import { emptyVinSourceResult, type VinSourceFetchResult } from "@/lib/vin-sources/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const MNT_URL = "https://eteenindus.mnt.ee/public/soidukTaustakontroll.jsf";
 const MNT_SITE_KEY = "6LfM2VUpAAAAAIxz2LW7-pZy2tcQpV1lA-B1kHCa";
@@ -214,6 +215,8 @@ async function solveAndSubmit(input: {
       }),
     });
   } catch (e) {
+    logRouteError("vin-sources/mnt-http", e);
+
     const detail = e instanceof Error ? e.message.slice(0, 180) : "kļūda";
     return { kind: "result", result: fail(vin, `mnt.ee AJAX ielase neizdevās (${detail})`, page.text) };
   }
@@ -246,6 +249,8 @@ export async function fetchMntHttp(vin: string, regMark = ""): Promise<VinSource
     if ("reason" in passed) return fail(vin, passed.reason);
     loaded = passed;
   } catch (e) {
+    logRouteError("vin-sources/mnt-http", e);
+
     const detail = e instanceof Error ? e.message.slice(0, 180) : "kļūda";
     return fail(vin, `mnt.ee HTTP ielase neizdevās (${detail})`);
   }

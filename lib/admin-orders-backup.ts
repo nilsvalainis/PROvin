@@ -12,6 +12,7 @@ import { resolveInvoiceDir } from "@/lib/invoice-storage";
 import { getDemoConsultationRows, getDemoOrderRows } from "@/lib/demo-orders";
 import { isDemoOrdersEnabled } from "@/lib/admin-orders";
 import { getStripe } from "@/lib/stripe";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const STRIPE_PAGE_TIMEOUT_MS = 8_000;
 const STRIPE_MAX_PAGES = 8;
@@ -191,6 +192,8 @@ async function collectPaidStripeSessions(): Promise<{ sessions: unknown[]; error
       if (!startingAfter) break;
     }
   } catch (e) {
+    logRouteError("admin-orders-backup", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     stripeError = stripeError ? `${stripeError}; ${msg}` : msg;
   }

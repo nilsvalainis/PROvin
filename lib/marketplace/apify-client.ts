@@ -7,6 +7,7 @@ import {
 } from "@/lib/marketplace/cost-caps";
 import { actorPayloadContainsOfficeEgress, MOBILE_DE_OFFICE_EGRESS_ERROR } from "@/lib/marketplace/mobile-de-guard";
 import type { MarketplaceLimits } from "@/lib/marketplace/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const MARKETPLACE_APIFY_MOBILEDE_ACTOR_DEFAULT = "blackfalcondata~mobile-de-scraper";
 export const MARKETPLACE_APIFY_AUTOSCOUT24_ACTOR_DEFAULT = "blackfalcondata~autoscout24-scraper";
@@ -275,6 +276,8 @@ export async function defaultMarketplaceApifyRunner(input: {
   try {
     res = await doFetch(runUrl, { method: "POST", headers: authHeaders(input.token), body });
   } catch (e) {
+    logRouteError("marketplace/apify-client", e);
+
     return { ok: false, items: [], chargedUsd: 0, error: e instanceof Error ? e.message : "apify_network" };
   }
   const usdPerResult = marketplaceUsdPerResult(input.usdPerResult, input.usdPerThousand);

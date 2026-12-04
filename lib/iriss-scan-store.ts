@@ -11,6 +11,7 @@ import { parseIrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 import { keepStoredIrissScanCriteria } from "@/lib/iriss-scan-save-safety";
 import { emptyIrissScanRecord, type IrissScanListOrder, type IrissScanListRow, type IrissScanRecord } from "@/lib/iriss-scan-types";
 import { isMarketplaceVehicleCategory } from "@/lib/marketplace/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const DEFAULT_RELATIVE_DIR = ".data/iriss-scan";
 const BLOB_PREFIX = "iriss-scan/";
@@ -442,6 +443,8 @@ export async function writeIrissScan(
       await persistScanRecordIndex(r, out);
       return { ok: true, record: out };
     } catch (e) {
+    logRouteError("iriss-scan-store", e);
+
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
@@ -455,6 +458,8 @@ export async function writeIrissScan(
     await persistScanRecordIndex(r, out);
     return { ok: true, record: out };
   } catch (e) {
+    logRouteError("iriss-scan-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -481,6 +486,8 @@ export async function deleteIrissScan(id: string): Promise<{ ok: true } | { ok: 
     try {
       await del(blobRecordPathname(r.prefix, id), { token: r.token });
     } catch (e) {
+    logRouteError("iriss-scan-store", e);
+
       if (!(e instanceof BlobNotFoundError)) {
         return { ok: false, error: e instanceof Error ? e.message : String(e) };
       }
@@ -496,6 +503,8 @@ export async function deleteIrissScan(id: string): Promise<{ ok: true } | { ok: 
     invalidateScanListCache();
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-scan-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -561,6 +570,8 @@ export async function writeIrissScanListOrder(order: IrissScanListOrder): Promis
       });
       return { ok: true };
     } catch (e) {
+    logRouteError("iriss-scan-store", e);
+
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
@@ -573,6 +584,8 @@ export async function writeIrissScanListOrder(order: IrissScanListOrder): Promis
     await fs.rename(tmp, fp);
     return { ok: true };
   } catch (e) {
+    logRouteError("iriss-scan-store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }

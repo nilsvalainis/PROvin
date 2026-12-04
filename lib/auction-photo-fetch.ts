@@ -7,6 +7,7 @@ import { createHash } from "crypto";
 import { ADMIN_PHOTO_UPLOAD_MAX_SOURCE_BYTES, jpegFromAdminPhotoUpload } from "@/lib/admin-photo-normalize";
 import { isAllowedVinScanAuctionPhotoUrl } from "@/lib/order-vin-scan-photos";
 import { isSafeThecarapiImageUrl } from "@/lib/thecarapi-photo-wait";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const AUCTION_PHOTO_FETCH_TIMEOUT_MS = 25_000;
 export const AUCTION_PHOTO_FETCH_ATTEMPTS = 3;
@@ -87,7 +88,8 @@ async function fetchBytesOnce(
           ...(referer ? { Referer: referer } : {}),
         },
       });
-    } catch (e) {
+    } catch (e) {      logRouteError("auction-photo-fetch", e);
+
       const msg = e instanceof Error ? e.name : "fetch_error";
       return { ok: false, url, reason: msg === "TimeoutError" ? "timeout" : "network" };
     }

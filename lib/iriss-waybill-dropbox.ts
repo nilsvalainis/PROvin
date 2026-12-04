@@ -7,6 +7,7 @@ import { saveWaybillPdfToDropbox, type WaybillDropboxSaveResult } from "@/lib/ir
 import { waybillDropboxFileName, waybillPdfIndexId } from "@/lib/iriss-waybill-pdf";
 import type { WaybillRequest } from "@/lib/iriss-waybill-requests";
 import { readWaybillRequestsDoc, setWaybillRequestDropbox } from "@/lib/iriss-waybill-requests-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /** Cik senas izdotās pavadzīmes cron vēl mēģina ielikt Dropbox. */
 export const WAYBILL_DROPBOX_SWEEP_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -57,6 +58,8 @@ export async function ensureWaybillRequestInDropbox(requestId: string): Promise<
       bytes,
     });
   } catch (err) {
+    logRouteError("iriss-waybill-dropbox", err);
+
     result = { ok: false, error: err instanceof Error ? err.message.slice(0, 160) : "Dropbox kļūda" };
   }
   await setWaybillRequestDropbox(

@@ -46,6 +46,7 @@ import {
   writeThecarapiVinCache,
 } from "@/lib/vin-scan/store";
 import type { VinScanParse } from "@/lib/vin-scan/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export {
   thecarapiAdminEnabled,
@@ -247,6 +248,8 @@ export async function thecarapiGet(
       network: null,
     };
   } catch (e) {
+    logRouteError("vin-scan/thecarapi-api", e);
+
     const name = e instanceof Error ? e.name : "";
     const msg = e instanceof Error ? e.message : "";
     const timeout = name === "TimeoutError" || name === "AbortError" || /timeout|aborted/i.test(msg);

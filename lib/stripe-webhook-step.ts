@@ -1,4 +1,5 @@
 import "server-only";
+import { logRouteError } from "@/lib/api-route-errors";
 
 import {
   completeStripeEvent,
@@ -27,6 +28,8 @@ export async function runStripeFulfillmentStepOnce(
   try {
     await fn();
   } catch (e) {
+    logRouteError("stripe-webhook-step", e);
+
     await releaseStripeEvent(key);
     throw e;
   }

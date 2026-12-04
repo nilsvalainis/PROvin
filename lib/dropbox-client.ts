@@ -1,3 +1,4 @@
+import { logRouteError } from "@/lib/api-route-errors";
 /**
  * Vispārīgs Dropbox API klients (tikai serverī). Tokens no env:
  * DROPBOX_REFRESH_TOKEN + DROPBOX_APP_KEY + DROPBOX_APP_SECRET (ieteicams) vai DROPBOX_ACCESS_TOKEN.
@@ -188,7 +189,8 @@ export function createDropboxClient(opts: { token: { get: () => Promise<string |
     async getMetadata(pathOrId: string): Promise<DropboxEntry | null> {
       try {
         return parseDropboxEntry(await rpc("files/get_metadata", { path: pathOrId }));
-      } catch (err) {
+      } catch (err) {        logRouteError("dropbox-client", err);
+
         if (err instanceof DropboxApiError && err.notFound) return null;
         throw err;
       }
@@ -200,7 +202,8 @@ export function createDropboxClient(opts: { token: { get: () => Promise<string |
         const json = await rpc<{ metadata?: unknown }>("files/create_folder_v2", { path, autorename: false });
         const entry = parseDropboxEntry(json.metadata, "folder");
         if (entry) return entry;
-      } catch (err) {
+      } catch (err) {        logRouteError("dropbox-client", err);
+
         if (!(err instanceof DropboxApiError && err.conflict)) throw err;
       }
       const existing = parseDropboxEntry(await rpc("files/get_metadata", { path }));

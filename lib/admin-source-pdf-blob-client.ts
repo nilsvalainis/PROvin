@@ -1,6 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
+import { logRouteError } from "@/lib/api-route-errors";
 
 import {
   SOURCE_PDF_DIRECT_UPLOAD_MAX_BYTES,
@@ -32,6 +33,8 @@ export async function uploadSourcePdfToBlob(sessionId: string, file: File): Prom
     });
     return { url: result.url, name: file.name || "atskaite.pdf" };
   } catch (e) {
+    logRouteError("admin-source-pdf-blob-client", e);
+
     const message = e instanceof Error ? e.message : String(e);
     throw new SourcePdfBlobUploadError(
       /BLOB_READ_WRITE_TOKEN|blob_disabled/i.test(message)

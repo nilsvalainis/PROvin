@@ -13,6 +13,7 @@ import { parseSourcePdfBlobRefs } from "@/lib/admin-source-pdf-blob-constants";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
 import { saveOrderUploadToDropbox } from "@/lib/order-documents-dropbox";
 import { PDF_MAX_FILE_BYTES } from "@/lib/pdf-api-limits";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,7 +50,8 @@ export async function POST(req: Request) {
       name = fetched.fileName;
       mime = "application/pdf";
       bytes = new Uint8Array(fetched.buffer);
-    } catch (e) {
+    } catch (e) {      logRouteError("admin/order-dropbox-upload", e);
+
       return bad("blob_fetch_failed", 502, e instanceof Error ? e.message.slice(0, 200) : "unknown");
     } finally {
       await deleteSourcePdfBlobs(sessionId, blobRefs.map((r) => r.url));

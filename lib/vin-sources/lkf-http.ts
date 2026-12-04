@@ -21,6 +21,7 @@ import { vinScanSolverBudgetMs } from "@/lib/vin-scan/http";
 import { CAPSOLVER_MIN_TIMEOUT_MS } from "@/lib/vin-scan/source-timeouts";
 import { vinHttpFetch } from "@/lib/vin-sources/http";
 import { emptyVinSourceResult, type VinSourceFetchResult } from "@/lib/vin-sources/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const LKF_URL = "https://lkf.ee/et/kahjukontroll";
 const LKF_AJAX_URL = "https://lkf.ee/et/kahjukontroll?ajax_form=1&_wrapper_format=drupal_ajax";
@@ -49,6 +50,8 @@ export async function fetchLkfHttp(vin: string): Promise<VinSourceFetchResult> {
       headers: { referer: "https://lkf.ee/" },
     });
   } catch (e) {
+    logRouteError("vin-sources/lkf-http", e);
+
     const detail = e instanceof Error ? e.message.slice(0, 180) : "kļūda";
     return fail(vin, `lkf.ee HTTP ielase neizdevās (${detail})`);
   }
@@ -116,6 +119,8 @@ export async function fetchLkfHttp(vin: string): Promise<VinSourceFetchResult> {
       body: body.toString(),
     });
   } catch (e) {
+    logRouteError("vin-sources/lkf-http", e);
+
     const detail = e instanceof Error ? e.message.slice(0, 180) : "kļūda";
     return fail(vin, `lkf.ee AJAX ielase neizdevās (${detail})`, page.text);
   }

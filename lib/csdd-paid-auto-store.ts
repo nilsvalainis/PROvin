@@ -9,6 +9,7 @@ import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
 import { isNodeNotFoundError, readPrivateBlobText } from "@/lib/blob-read";
 import { compareAndSwap, ConditionalWriteConflict } from "@/lib/conditional-write";
 import { csddPaidAutoJobOpen, normalizeCsddPaidAutoJob, type CsddPaidAutoJob } from "@/lib/csdd-paid-auto-logic";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * Automātiskās CSDD maksas izziņas darbi (viens JSON uz pasūtījumu, CAS ar Blob `ifMatch`), mazs indekss ar atvērtajiem
@@ -48,6 +49,8 @@ async function snapshot(key: string): Promise<Snap> {
     const text = await fs.readFile(fp, "utf8");
     return { value: JSON.parse(text) as unknown, etag: hash(text) };
   } catch (err) {
+    logRouteError("csdd-paid-auto-store", err);
+
     if (isNodeNotFoundError(err)) return { value: null, etag: null };
     throw err;
   }
@@ -66,6 +69,8 @@ async function writeConditional(key: string, value: unknown, etag: string | null
   try {
     current = hash(await fs.readFile(fp, "utf8"));
   } catch (err) {
+    logRouteError("csdd-paid-auto-store", err);
+
     if (!isNodeNotFoundError(err)) throw err;
   }
   if (current !== etag) throw new ConditionalWriteConflict();

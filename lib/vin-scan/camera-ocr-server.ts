@@ -6,6 +6,7 @@ import "server-only";
 import { tesseractLocalWorkerOptions } from "@/lib/tesseract-local-lang";
 import { CAMERA_OCR_VARIANT_ORDER, cameraOcrStopAfterPick } from "@/lib/vin-scan/camera-frame";
 import { pickCameraVin, type CameraVinPick } from "@/lib/vin-scan/camera-vin";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const VIN_ALPHABET = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789";
 const OCR_WIDTH = 1600;
@@ -33,6 +34,8 @@ async function cameraWorker(): Promise<TessWorker> {
   try {
     return await workerPromise;
   } catch (e) {
+    logRouteError("vin-scan/camera-ocr-server", e);
+
     workerPromise = null;
     throw e;
   }
@@ -80,6 +83,8 @@ async function ocrVinFromCameraFrameLocked(buf: Buffer, signal?: AbortSignal): P
       const pick = pickCameraVin(texts);
       if (cameraOcrStopAfterPick(Boolean(pick?.vin))) return pick;
     } catch (e) {
+    logRouteError("vin-scan/camera-ocr-server", e);
+
       if (e instanceof Error && e.message === "ocr_timeout") {
         await resetWorker(worker);
         break;

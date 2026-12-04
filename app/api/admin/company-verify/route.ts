@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isCompanyVerifyDecision, type CompanyVerifySubjectKind } from "@/lib/b2b-company-verify";
 import { applyCompanyVerifyDecision, runCompanyVerify } from "@/lib/b2b-company-verify-run";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 function verifyFailed(err: unknown): NextResponse {
+  logRouteError("admin/company-verify", err);
   const detail = err instanceof Error && err.message.trim() ? err.message.trim().slice(0, 180) : "verify_failed";
   return NextResponse.json({ error: "verify_failed", detail }, { status: 500 });
 }
@@ -42,6 +44,7 @@ export async function POST(req: Request) {
     try {
       raw = (await req.json()) as Record<string, unknown>;
     } catch {
+      // Nederīgs JSON - sagaidāma validācija, bez server log.
       return NextResponse.json({ error: "invalid_body" }, { status: 400 });
     }
     const kind = readKind(raw.kind);

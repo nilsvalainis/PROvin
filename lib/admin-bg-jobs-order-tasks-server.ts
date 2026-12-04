@@ -55,6 +55,7 @@ import { applySourceBlockGeneratedComment, isAiSourceCommentBlockKey, sourceBloc
 import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
 import { applyCsddTechDataToBlock, csddVinMatchesOrder } from "@/lib/csdd-tech-data-apply";
 import { runVendorPdfParse } from "@/lib/vendor-pdf-parse-core";
+import { logRouteError } from "@/lib/api-route-errors";
 
 type WriteFail = { ok: false; error: string; attempts: number };
 
@@ -86,6 +87,8 @@ async function fetchJobPdf(sessionId: string, blobUrl: string, fileName: string)
     if (!fetched) throw new BgJobPermanentError("PDF nav atrasts krātuvē - augšupielādē vēlreiz.");
     return { buffer: fetched.buffer, fileName: fetched.fileName };
   } catch (e) {
+    logRouteError("admin-bg-jobs-order-tasks-server", e);
+
     if (e instanceof BgJobPermanentError) throw e;
     const msg = e instanceof Error ? e.message : "";
     if (msg === "blob_fetch_failed" || msg === "blob_path_session_mismatch" || msg === "file_too_large") {
@@ -158,6 +161,8 @@ export const csddPdfParseHandler: BgJobHandler = {
     try {
       parsed = await ingestSourcePdfFile({ target: "csdd", buffer: pdf.buffer, fileName: pdf.fileName });
     } catch (e) {
+    logRouteError("admin-bg-jobs-order-tasks-server", e);
+
       const msg = e instanceof Error ? e.message : "unknown";
       if (msg === "missing_ai_key") throw new BgJobPermanentError("Serverī nav AI atslēgas.");
       if (msg === "pdf_too_large_for_ai") throw new BgJobPermanentError("PDF pārāk liels AI analīzei.");
@@ -358,6 +363,8 @@ export const aiFieldHandler: BgJobHandler = {
       try {
         text = (await generateMileageCommentWithAi(context)).trim();
       } catch (e) {
+    logRouteError("admin-bg-jobs-order-tasks-server", e);
+
         if (e instanceof Error && e.message === "empty_mileage_data") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.mileage);
         throw e;
       }
@@ -370,6 +377,8 @@ export const aiFieldHandler: BgJobHandler = {
       try {
         r = await generateTirgusMarketWithAi(context);
       } catch (e) {
+    logRouteError("admin-bg-jobs-order-tasks-server", e);
+
         if (e instanceof Error && e.message === "empty_order_context") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.tirgus);
         throw e;
       }
@@ -385,6 +394,8 @@ export const aiFieldHandler: BgJobHandler = {
           await generateListingFieldCommentWithAi({ ...context, field: "listingSalesContext", existingDraftPlain: existing || undefined })
         ).trim();
       } catch (e) {
+    logRouteError("admin-bg-jobs-order-tasks-server", e);
+
         if (e instanceof Error && e.message === "missing_listing_paste") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.listing);
         throw e;
       }
@@ -394,6 +405,8 @@ export const aiFieldHandler: BgJobHandler = {
       try {
         text = (await generateSellerAnalysisWithAi({ ...context, extraSellerName: seller || context.extraSellerName || undefined })).trim();
       } catch (e) {
+    logRouteError("admin-bg-jobs-order-tasks-server", e);
+
         if (e instanceof Error && e.message === "missing_seller_input") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.seller);
         throw e;
       }
@@ -435,6 +448,8 @@ export const aiFieldHandler: BgJobHandler = {
           })
         ).trim();
       } catch (e) {
+    logRouteError("admin-bg-jobs-order-tasks-server", e);
+
         if (e instanceof Error && e.message === "empty_source_data") throw new BgJobPermanentError(AI_FIELD_EMPTY_DATA_ERRORS.source);
         throw e;
       }

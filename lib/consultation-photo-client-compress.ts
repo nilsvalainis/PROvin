@@ -1,3 +1,4 @@
+import { logRouteError } from "@/lib/api-route-errors";
 /**
  * Klienta JPEG kompresija pirms augšupielādes.
  * Formātu nosaka pēc baitiem (JPEG ar .png vārdu, HEIC ar .jpg u.c.).
@@ -155,6 +156,8 @@ export async function compressImageFileToJpegForConsultation(file: File): Promis
       lastModified: Date.now(),
     });
   } catch (e) {
+    logRouteError("consultation-photo-client-compress", e);
+
     if (bm) {
       try {
         bm.close();

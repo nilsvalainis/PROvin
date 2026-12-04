@@ -1,5 +1,6 @@
 import { get } from "@vercel/blob";
 import { normalizeBlobEtag } from "@/lib/blob-etag";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * Blob lasīšana neizdevās (tīkls, 5xx, bojāts objekts).
@@ -57,6 +58,8 @@ export async function readPrivateBlobText(opts: {
   try {
     return await readPrivateBlobTextOnce(opts);
   } catch (err) {
+    logRouteError("blob-read", err);
+
     if (!isTransientBlobReadError(err)) throw err;
     await new Promise((r) => setTimeout(r, opts.retryDelayMs ?? 300));
     return readPrivateBlobTextOnce(opts);
@@ -83,6 +86,8 @@ async function readPrivateBlobTextOnce(opts: { pathname: string; token: string }
       useCache: false,
     });
   } catch (err) {
+    logRouteError("blob-read", err);
+
     if (isBlobMissingError(err)) return { state: "missing" };
     throw err instanceof BlobReadFailedError
       ? err

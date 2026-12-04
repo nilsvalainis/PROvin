@@ -8,6 +8,7 @@ import type {
   AutodnaJsonSuccess,
 } from "@/lib/autodna-api";
 import { autodnaGetReport } from "@/lib/autodna-api";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   claimAutodnaReportPurchase,
   completeAutodnaReportPurchase,
@@ -100,6 +101,8 @@ export async function autodnaGetReportIdempotent(
     persistPaidSourceCost({ source: "autodna", units: 1, ref: vin });
     return result;
   } catch (err) {
+    logRouteError("autodna-purchase", err);
+
     await releaseAutodnaReportPurchase(vin);
     throw err;
   }

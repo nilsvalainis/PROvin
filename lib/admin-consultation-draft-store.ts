@@ -19,6 +19,7 @@ import { pruneOrphanConsultationSlotPhotos } from "@/lib/admin-consultation-phot
 import { deepSanitizeDraftStrings, sanitizeDraftTextForStorage } from "@/lib/admin-draft-sanitize";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { mergePdfVisibility } from "@/lib/pdf-visibility";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const DEFAULT_RELATIVE_DIR = ".data/admin-consultation-drafts";
 const DRAFT_REVISIONS_DIRNAME = "_revisions";
@@ -267,6 +268,8 @@ export async function restoreConsultationDraftRevision(
     await writeConsultationDraftRevision(dir, sessionId, nextDoc, "restore");
     return { ok: true, updatedAt };
   } catch (e) {
+    logRouteError("admin-consultation-draft-store", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `write_failed:${msg}` };
   }
@@ -471,6 +474,8 @@ export async function patchConsultationDraft(
 
     return { ok: true, updatedAt };
   } catch (e) {
+    logRouteError("admin-consultation-draft-store", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `write_failed:${msg}` };
   }

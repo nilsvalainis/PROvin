@@ -1,3 +1,4 @@
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   type CompanyVerifyDecision,
   type CompanyVerifySubjectKind,
@@ -106,6 +107,8 @@ export async function requestCompanyVerify(opts: {
   try {
     return await Promise.race([work, timeout]);
   } catch (e) {
+    logRouteError("b2b-company-verify-client", e);
+
     try {
       ctrl.abort();
     } catch {
@@ -135,6 +138,8 @@ export async function runCompanyVerifyPanelAction(opts: {
     }
     opts.onView(result.view);
   } catch (e) {
+    logRouteError("b2b-company-verify-client", e);
+
     opts.setError(opts.unexpectedError(e));
   } finally {
     opts.setBusy(false);

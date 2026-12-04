@@ -6,6 +6,7 @@ import { autoparksV2IegadeView } from "@/lib/iriss-autoparks-v2-iegade";
 import { sniffContentType } from "@/lib/iriss-autoparks-v2-sniff";
 import { readAutoparksV2Car } from "@/lib/iriss-autoparks-v2-store";
 import { setCabinetDocumentDropboxPath, upsertCabinetDocument } from "@/lib/iriss-logistics-cabinet-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,6 +62,8 @@ export async function POST(req: Request, ctx: Ctx) {
       uploadedBy: gate.actorId,
     });
   } catch (e) {
+    logRouteError("admin/iriss-autoparks-v2/iegade/[id]/faili", e);
+
     const msg = e instanceof Error ? e.message : "save_failed";
     return autoparksV2Json({ error: msg }, msg === "order_not_found" ? 404 : 500);
   }

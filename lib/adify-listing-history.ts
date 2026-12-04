@@ -7,6 +7,7 @@
  */
 
 import { looksLikeListingHistoryCloudflareChallenge } from "@/lib/listing-history-cloudflare";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const ADIFY_HISTORY_PAGE_URL = "https://adify.lv/history";
 export const ADIFY_HISTORY_API_BASE = "https://api.adify.lv/api/v1";
@@ -332,6 +333,8 @@ export async function fetchAdifyHistoryPageDirect(listingUrl: string, signal: Ab
     }
     return { kind: "ok", html };
   } catch (e) {
+    logRouteError("adify-listing-history", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return { kind: "error", message: aborted ? "Adify pieprasījums noildza" : "Neizdevās ielādēt Adify vēsturi" };
   }

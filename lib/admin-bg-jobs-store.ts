@@ -10,6 +10,7 @@ import { normalizeBlobEtag } from "@/lib/blob-etag";
 import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
 import { isNodeNotFoundError, readPrivateBlobText } from "@/lib/blob-read";
 import { ConditionalWriteConflict } from "@/lib/conditional-write";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * Admin fona darbu krātuve: viens JSON katram pasūtījumam (privāts Blob ar `ifMatch`, lokāli - fails).
@@ -71,7 +72,8 @@ export const adminBgJobStore: BgJobDocStore = {
     try {
       const text = await fs.readFile(path.join(dir, `${sessionId}.json`), "utf8");
       return { value: JSON.parse(text) as BgJobDoc, etag: hashBody(text) };
-    } catch (err) {
+    } catch (err) {      logRouteError("admin-bg-jobs-store", err);
+
       if (isNodeNotFoundError(err)) return { value: null, etag: null };
       throw err;
     }
@@ -97,7 +99,8 @@ export const adminBgJobStore: BgJobDocStore = {
       let current: string | null = null;
       try {
         current = hashBody(await fs.readFile(fp, "utf8"));
-      } catch (err) {
+      } catch (err) {        logRouteError("admin-bg-jobs-store", err);
+
         if (!isNodeNotFoundError(err)) throw err;
       }
       if (current !== etag) throw new ConditionalWriteConflict();

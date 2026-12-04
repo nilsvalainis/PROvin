@@ -4,6 +4,7 @@ import { isWaybillOnlyActor, requireIrissSectionApi } from "@/lib/staff-auth";
 import { loadIrissPavadzimesActiveCardData } from "@/lib/iriss-pavadzimes-list";
 import { isSafeIrissPavadzimeId } from "@/lib/iriss-pavadzimes-parse";
 import { readIrissPavadzimePdf } from "@/lib/iriss-pavadzimes-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,6 +42,8 @@ export async function GET(_req: Request, ctx: RouteContext) {
       headers: pdfHeaders(pdf.fileName, pdf.bytes),
     });
   } catch (e) {
+    logRouteError("admin/iriss-pavadzimes/[id]/pdf", e);
+
     return NextResponse.json({ error: "pdf_failed" }, { status: 500 });
   }
 }

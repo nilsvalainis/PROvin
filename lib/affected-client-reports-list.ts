@@ -17,6 +17,7 @@ import {
 import { readClientReportPdf } from "@/lib/partner-client-report-storage";
 import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
 import { detectTotalLossFromPdfInput } from "@/lib/total-loss-detect";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   aggregateUnifiedIncidents,
   collectUnifiedIncidentRows,
@@ -149,7 +150,8 @@ export async function listAffectedClientReports(opts?: {
         } else {
           row.notes.push("pdf_not_in_blob_or_disk");
         }
-      } catch (err) {
+      } catch (err) {        logRouteError("affected-client-reports-list", err);
+
         row.notes.push(`pdf_scan_failed:${err instanceof Error ? err.message : String(err)}`);
       }
     }
@@ -171,7 +173,8 @@ export async function listAffectedClientReports(opts?: {
         } else {
           row.notes.push("draft_not_found");
         }
-      } catch (err) {
+      } catch (err) {        logRouteError("affected-client-reports-list", err);
+
         row.notes.push(`draft_scan_failed:${err instanceof Error ? err.message : String(err)}`);
       }
     }

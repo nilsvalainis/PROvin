@@ -47,6 +47,7 @@ import {
   writeMarketplaceUsageMonth,
 } from "@/lib/marketplace/store";
 import { marketplaceListingExpiresAt, marketplaceListingVehicleId } from "@/lib/marketplace/to-listing-vehicle";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   MARKETPLACE_TOO_BROAD_ERROR,
   MARKETPLACE_TTL_DAYS,
@@ -329,7 +330,8 @@ export async function loadMarketplaceForOrder(input: MarketplaceLoadInput): Prom
         else console.warn("[marketplace] mobile.de Akamai pauze līdz", tripped.pausedUntil);
         notes.push(MOBILE_DE_CIRCUIT_OPEN_REASON);
       }
-    } catch (e) {
+    } catch (e) {      logRouteError("marketplace/load", e);
+
       notes.push(`${provider.label}: ${e instanceof Error ? e.message : "kļūda"}`);
     }
   }

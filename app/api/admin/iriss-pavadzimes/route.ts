@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isWaybillOnlyActor, requireIrissSectionApi, waybillOnlyForbidden } from "@/lib/staff-auth";
 import { canSeeWaybillOrders, loadIrissPavadzimesActiveCardData, loadIrissPavadzimesPageData } from "@/lib/iriss-pavadzimes-list";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export async function GET(req: Request) {
     const data = active ? await loadIrissPavadzimesActiveCardData(new Date(), opts) : await loadIrissPavadzimesPageData(new Date(), opts);
     return NextResponse.json(data);
   } catch (e) {
+    logRouteError("admin/iriss-pavadzimes", e);
+
     return NextResponse.json(
       {
         error: "list_failed",

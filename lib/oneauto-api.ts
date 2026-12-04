@@ -25,6 +25,7 @@ import { decodeVinLocal, mergeVinDecodeWithVpic } from "@/lib/vin-scan/vin-decod
 import { parseNhtsaDecode } from "@/lib/vin-scan/parse";
 import { decodeDealerResponseBytes } from "@/lib/dealer-text-repair";
 import { oneautoServiceSchedulePayloadIsEmpty } from "@/lib/oneauto-service-schedule";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const DEFAULT_BASE_URL = "https://api.oneautoapi.com";
 
@@ -214,7 +215,8 @@ export async function fetchOneautoProducts(opts: {
       results[id] = classified;
       if (classified.error === "pending" && fetched.requestId) pendingRequestIds[id] = fetched.requestId;
       if (classified.ok) rawForDisplay[id] = fetched.payload;
-    } catch (e) {
+    } catch (e) {      logRouteError("oneauto-api", e);
+
       logOneautoProduct(opts.vin, id, 0, e instanceof Error ? e.message : "network_error");
       results[id] = {
         ok: false,

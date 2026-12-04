@@ -25,6 +25,7 @@ import { dealerPhotoSrc } from "@/lib/dealer-photos";
 import { dropboxContentHash } from "@/lib/dropbox-content-hash";
 import { DropboxApiError, getDropboxClient, isDropboxEnvConfigured, type DropboxClient } from "@/lib/dropbox-client";
 import { currentOrderDropboxFolderPath, ensureOrderDropboxFolder } from "@/lib/order-dropbox";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   allPhotoIdsSaved,
   collectOrderPhotoDropboxItems,
@@ -81,7 +82,8 @@ async function writeBytes(file: string, body: Buffer | string, contentType: stri
         contentType,
       });
       return;
-    } catch (e) {
+    } catch (e) {      logRouteError("order-photo-dropbox", e);
+
       if (process.env.VERCEL === "1") throw e;
     }
   }

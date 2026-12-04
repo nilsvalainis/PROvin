@@ -48,6 +48,7 @@ import {
   orderDraftWorkspaceToPersistBody,
 } from "@/lib/admin-order-draft-workspace-merge";
 import { detectWorkspaceShrink } from "@/lib/admin-workspace-safety";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   isBlobRevisionId,
   listBlobRevisions,
@@ -92,6 +93,8 @@ function withDraftWriteLock<T>(sessionId: string, fn: () => Promise<T>): Promise
       try {
         return await draftLeaseStorage.run(blankDraftLease(), fn);
       } catch (err) {
+    logRouteError("admin-order-draft-store", err);
+
         last = err;
         if (!isConditionalWriteConflict(err) || attempt === DRAFT_CAS_ATTEMPTS - 1) throw err;
       }
@@ -260,6 +263,8 @@ async function commitOrderDraftDocument(
       if (revision) await writeOrderDraftRevision(dir, sessionId, doc, revision);
       fsOk = true;
     } catch (err) {
+    logRouteError("admin-order-draft-store", err);
+
       if (isConditionalWriteConflict(err) && !blobOk) throw err;
       if (!blobOk) throw err;
       fsOk = false;
@@ -709,6 +714,8 @@ async function restoreOrderDraftRevisionUnlocked(
     console.info("[workspace:revision_restored]", { sessionId, revisionId, workspaceRevision });
     return { ok: true, updatedAt, workspaceRevision };
   } catch (e) {
+    logRouteError("admin-order-draft-store", e);
+
     if (isConditionalWriteConflict(e)) throw e;
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `write_failed:${msg}` };
@@ -1135,6 +1142,8 @@ async function patchOrderDraftUnlocked(
     orderEditsEtag: orderEditsEtag(nextOrderEdits),
   };
   } catch (e) {
+    logRouteError("admin-order-draft-store", e);
+
     if (isConditionalWriteConflict(e)) throw e;
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `patch_failed:${msg}` };
@@ -1190,6 +1199,8 @@ async function upsertOrderDraftInvoiceFieldsUnlocked(
     fsOk = committed.fsOk;
     blobOk = committed.blobOk;
   } catch (e) {
+    logRouteError("admin-order-draft-store", e);
+
     if (isConditionalWriteConflict(e)) throw e;
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `write_failed:${msg}` };
@@ -1263,6 +1274,8 @@ async function upsertOrderDraftAutoIngestUnlocked(
     fsOk = committed.fsOk;
     blobOk = committed.blobOk;
   } catch (e) {
+    logRouteError("admin-order-draft-store", e);
+
     if (isConditionalWriteConflict(e)) throw e;
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `write_failed:${msg}` };
@@ -1311,6 +1324,8 @@ async function upsertOrderDraftVinScanUnlocked(
     fsOk = committed.fsOk;
     blobOk = committed.blobOk;
   } catch (e) {
+    logRouteError("admin-order-draft-store", e);
+
     if (isConditionalWriteConflict(e)) throw e;
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `write_failed:${msg}` };
@@ -1367,6 +1382,8 @@ async function upsertOrderDraftVinPlateResolutionUnlocked(
     fsOk = committed.fsOk;
     blobOk = committed.blobOk;
   } catch (e) {
+    logRouteError("admin-order-draft-store", e);
+
     if (isConditionalWriteConflict(e)) throw e;
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `write_failed:${msg}` };

@@ -28,6 +28,7 @@ import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib
 import { sourceBlockCommentsPlainForAi } from "@/lib/admin-source-comment-blocks";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import type { FlashMaxReviewField } from "@/lib/flash-max-final-review";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /** Saglabātā melnraksta daļa, ko vajag ķēdei (katru soli lasa no jauna - iepriekšējo soļu teksti jau tur). */
 export type FlashMaxDraftSnapshot = {
@@ -161,7 +162,8 @@ export async function runFlashMaxChainStep(sessionId: string, chainId: string, i
       let d: FlashMaxDraftSnapshot;
       try {
         d = await deps.readDraft(sessionId);
-      } catch (e) {
+      } catch (e) {        logRouteError("admin-bg-jobs-flashmax-runner", e);
+
         return record(i, { status: "ok", detail: "neizdevās" }, { status: "error", error: errText(e) });
       }
       const fields: FlashMaxReviewField[] = [];
@@ -179,7 +181,8 @@ export async function runFlashMaxChainStep(sessionId: string, chainId: string, i
     let d: FlashMaxDraftSnapshot;
     try {
       d = await deps.readDraft(sessionId);
-    } catch (e) {
+    } catch (e) {      logRouteError("admin-bg-jobs-flashmax-runner", e);
+
       return record(i, { status: "error", detail: `melnraksts nav nolasāms (${errText(e)})` });
     }
     const run = flashMaxRunJobForStep(step);
@@ -198,7 +201,8 @@ export async function runFlashMaxChainStep(sessionId: string, chainId: string, i
     let created: Awaited<ReturnType<FlashMaxChainDeps["createStepJob"]>>;
     try {
       created = await deps.createStepJob(sessionId, spec.spec);
-    } catch (e) {
+    } catch (e) {      logRouteError("admin-bg-jobs-flashmax-runner", e);
+
       return record(i, { status: "error", detail: errText(e) });
     }
     if (created.kind !== "created") return record(i, { status: "error", detail: "šis lauks jau tiek gatavots citā darbā" });

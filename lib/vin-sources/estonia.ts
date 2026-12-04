@@ -24,6 +24,7 @@ import { fetchLkfHttp } from "@/lib/vin-sources/lkf-http";
 import { fetchMntHttp } from "@/lib/vin-sources/mnt-http";
 import { fetchMntRelay, isMntRelayConfigured } from "@/lib/vin-sources/mnt-relay";
 import { emptyVinSourceResult, type VinSourceFetchResult } from "@/lib/vin-sources/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const MNT_URL = "https://eteenindus.mnt.ee/public/soidukTaustakontroll.jsf";
 const LKF_URL = "https://lkf.ee/et/kahjukontroll";
@@ -77,7 +78,8 @@ async function fetchMntLegacy(vin: string, regMark = ""): Promise<VinSourceFetch
       const http = await fetchMntHttp(vin, regMark);
       if (http.found || !isVinSourcesBrowserAllowed()) return http;
       if (!http.message.startsWith(MNT_CAPTCHA_REJECTED_MESSAGE)) return http;
-    } catch (e) {
+    } catch (e) {      logRouteError("vin-sources/estonia", e);
+
       if (!isVinSourcesBrowserAllowed()) {
         const detail = e instanceof Error ? e.message.slice(0, 180) : "kļūda";
         return emptyVinSourceResult("mnt_ee", vin, `mnt.ee HTTP ielase neizdevās (${detail})`);
@@ -175,7 +177,8 @@ export async function fetchLkf(vin: string, captchaTimeoutMs = 240000): Promise<
       const http = await fetchLkfHttp(vin);
       if (http.found || !isVinSourcesBrowserAllowed()) return http;
       if (!/reCAPTCHA|CapSolver/i.test(http.message)) return http;
-    } catch (e) {
+    } catch (e) {      logRouteError("vin-sources/estonia", e);
+
       if (!isVinSourcesBrowserAllowed()) {
         const detail = e instanceof Error ? e.message.slice(0, 180) : "kļūda";
         return emptyVinSourceResult("lkf_ee", vin, `lkf.ee HTTP ielase neizdevās (${detail})`);

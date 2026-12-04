@@ -16,6 +16,7 @@ import { readSessionUpsellDoc, toOfferSnapshot } from "@/lib/order-upsell-store"
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
 import { getB2bPartnerById } from "@/lib/b2b-partner-store";
 import { oneautoBlockedCountry } from "@/lib/oneauto-region";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   parsePartnerAuditPurposeFromNotes,
   parsePartnerCheckoutLineFromNotes,
@@ -139,6 +140,8 @@ export async function loadAdminOrderDetailPageData(
     try {
       order = await getCheckoutSessionDetail(sid);
     } catch (e) {
+    logRouteError("admin-order-detail-page-load", e);
+
       const msg = e instanceof Error ? e.message : String(e);
       return {
         ok: false,
@@ -258,6 +261,8 @@ export async function loadAdminOrderDetailPageData(
       auditResultColor,
     };
   } catch (e) {
+    logRouteError("admin-order-detail-page-load", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     return {
       ok: false,

@@ -3,6 +3,7 @@
 import { isBgJobActive, type BgJobView } from "@/lib/admin-bg-jobs-core";
 import type { ReportSendContentFields, ReportSendJobInput } from "@/lib/admin-bg-jobs-report-send";
 import { ReportRecipientMismatchError } from "@/lib/report-recipient-guard";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * Admin fona darbi pārlūkā: izveide, statuss, darbības. Šajā pārlūkā sāktos darbus atceras localStorage,
@@ -177,6 +178,8 @@ export async function runBgSendWithConfirms<T>(
     try {
       return await send({ ...over });
     } catch (e) {
+    logRouteError("admin-bg-jobs-client", e);
+
       if (e instanceof ReportRecipientMismatchError && !over.confirmRecipientOverride) {
         if (!confirm(`${e.message}\n\nSaglabātais: ${e.stored || "-"}\nSūtīt uz ${e.requested}?`)) return "stopped";
         over.confirmRecipientOverride = true;
@@ -288,6 +291,8 @@ export async function startSourceIngestJob(
   try {
     return await createSourceIngestJob(args);
   } catch (e) {
+    logRouteError("admin-bg-jobs-client", e);
+
     if (e instanceof BgJobsUnavailableError) return null;
     if (e instanceof BgJobDuplicateError && !args.allowRepeat) {
       const at = e.job.finishedAt

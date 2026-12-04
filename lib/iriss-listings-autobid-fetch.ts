@@ -3,6 +3,7 @@ import "server-only";
 import { autobidPageUrl, parseAutobidSearchPage, type AutobidVehicle } from "@/lib/iriss-listings-autobid";
 import { formatFetchError } from "@/lib/iriss-listings-fetch-error";
 import type { IrissListingSourceStatus } from "@/lib/iriss-listings-types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -63,6 +64,8 @@ async function fetchPageHtml(
     const html = await res.text();
     return { ok: true, statusCode: res.status, html };
   } catch (e) {
+    logRouteError("iriss-listings-autobid-fetch", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return { ok: false, note: aborted ? `Noildze ${Math.round(timeoutMs / 1000)} s` : formatFetchError(e, "fetch_failed") };
   } finally {
