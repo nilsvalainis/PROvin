@@ -7,7 +7,8 @@ import { enqueueDealerDataJob } from "@/lib/dealer-data-job";
 import { trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
 import { notifyAdminTelegram } from "@/lib/notify";
 import { buildUpsellPaidEmail, isOrderUpsellKind, isUpsellSettledByStripeSession } from "@/lib/order-upsell";
-import { readUpsellByToken, settleUpsellOffer } from "@/lib/order-upsell-store";
+import { readUpsellByToken, recordUpsellStripePaymentMismatch, settleUpsellOffer } from "@/lib/order-upsell-store";
+import { buildStripePaymentReview, stripePaymentMismatchLog } from "@/lib/stripe-checkout-payment-match";
 
 /**
  * Stripe piepirkuma sesija papildina esošo pasūtījumu.
@@ -38,6 +39,36 @@ export async function fulfillOrderUpsellPayment(session: Stripe.Checkout.Session
   }
 
   if (!already) {
+    if (found.offer.stripePaymentReview?.stripeSessionId === session.id) {
+      return;
+    }
+    const checked = buildStripePaymentReview({
+      stripeSessionId: session.id,
+      expectedCents: found.offer.chargeCents,
+      amountTotal: session.amount_total,
+      currency: session.currency,
+      nowIso: new Date().toISOString(),
+    });
+    if (!checked.ok && checked.review) {
+      const saved = await recordUpsellStripePaymentMismatch({
+        sessionId: parentSessionId,
+        kind: kindRaw,
+        review: checked.review,
+      });
+      if (!saved.ok) throw new Error(saved.error);
+      console.error(
+        stripePaymentMismatchLog({
+          scope: "order_upsell",
+          parentId: parentSessionId,
+          stripeSessionId: session.id,
+          reason: checked.review.reason,
+          expectedCents: checked.review.expectedCents,
+          actualCents: checked.review.actualCents,
+          currency: checked.review.currency,
+        }),
+      );
+      return;
+    }
     const settled = await settleUpsellOffer({
       sessionId: parentSessionId,
       kind: kindRaw,

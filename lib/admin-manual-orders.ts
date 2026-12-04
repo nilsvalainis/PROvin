@@ -11,6 +11,7 @@ import {
   isManualOrderStripePaid,
   normalizeManualOrderPaymentFields,
   type ManualOrderPaymentFields,
+  type StripePaymentReview,
 } from "@/lib/manual-order-payment";
 
 /**
@@ -262,6 +263,7 @@ export type ManualOrderWritePatch = {
   stripeCheckoutSessionId?: string | null;
   stripeCheckoutUrl?: string | null;
   serviceName?: string | null;
+  stripePaymentReview?: StripePaymentReview | null;
 };
 
 function applyOptionalText(
@@ -307,6 +309,10 @@ export async function updateManualOrder(
   applyOptionalText(next, "stripeCheckoutSessionId", patch.stripeCheckoutSessionId);
   applyOptionalText(next, "stripeCheckoutUrl", patch.stripeCheckoutUrl);
   applyOptionalText(next, "serviceName", patch.serviceName);
+  if (patch.stripePaymentReview !== undefined) {
+    if (patch.stripePaymentReview) next.stripePaymentReview = patch.stripePaymentReview;
+    else delete next.stripePaymentReview;
+  }
 
   const doc: ManualOrdersIndexDoc = {
     version: 1,

@@ -17,7 +17,7 @@ import {
 } from "@/lib/order-upsell";
 
 /** Jāsinhronizē ar `describe("zināmais parāds")` it.todo skaitu (bez produkta lēmuma). */
-export const PROMO_KNOWN_DEBT_COUNT = 4;
+export const PROMO_KNOWN_DEBT_COUNT = 2;
 
 const dealerBase = {
   planId: "dealer",
@@ -180,16 +180,12 @@ describe("checkout test-pricing (mock Stripe): klienta cena netiek ņemta vērā
 
 describe("zināmais parāds (PROMO_KNOWN_DEBT_COUNT)", () => {
   it(`reģistrēti ${PROMO_KNOWN_DEBT_COUNT} atvērti parādi`, () => {
-    expect(PROMO_KNOWN_DEBT_COUNT).toBe(4);
+    expect(PROMO_KNOWN_DEBT_COUNT).toBe(2);
   });
-
-  it.todo("P2: order-upsell webhook salīdzina session.amount_total ar offer.chargeCents pirms settle");
-
-  it.todo("P2: manual-order webhook noraida apmaksu, ja session.amount_total !== sagaidāmā rec.amountTotal");
 
   it.todo("P3: Stripe Promotion Codes - ja pievienos, tikai servera validācija un bez kombinācijas ar kampaņu price_data");
 
-  it.todo("P2: B2B legacy kredītu expiresAt piemērot atlikumā (isLiveB2bCreditLot)");
+  it.todo("lēmums Claude/Nils: B2B legacy kredītu expiresAt (ietekme uz esošajiem partneru atlikumiem, migrācija)");
 });
 
 describe("produkta politika", () => {
