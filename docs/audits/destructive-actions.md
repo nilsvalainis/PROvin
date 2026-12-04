@@ -10,27 +10,29 @@ Katram atklājumam pārbaudīts: (1) UI apstiprinājums, (2) servera tiesības (
 
 ## Kopsavilkums pa smagumiem
 
-| Smagums | Skaits (tipiski trūkumi) | Galvenie piemēri |
+| Smagums | Skaits (atlikuši trūkumi) | Galvenie piemēri |
 |---------|---------------------------|------------------|
-| P1 | 2 | B2B partnera neatgriezeniska dzēšana bez audita; Copilot dzēšana darba laukā bez atsevišķa drošības žurnāla |
-| P2 | 9 | PRO foto dzēšana, manuālie pasūtījumi, dīlera pārbaude, reklāmu izdevumi, daļa loģistikas DELETE |
+| P1 | 0 | Labots: partnera hard delete un Copilot dzēšana iet uz `resource_deleted` |
+| P2 | 2 | Reklāmu izdevumu rinda; kabineta piekļuves noteikums |
 | P3 | 3 | Partnera sesijas logout bez auth; demoinstrumenti |
 
 **Labāk aizsargāti:** IRISS pasūtījumu soft-delete + restore; pavadzīmes dzēšana tikai admin + derīguma pārbaude + `recordAdminChangeHistory`; sludinājumu saraksta notīrīšana ar `NOTĪRĪT`; Copilot `allowDestructive` vārteja; B2B bulk idempotence (`bulkKey`); personāla dzēšana ar `appendAudit`.
+
+**Labojumi (2026-12-04):** `lib/admin-destructive-audit.ts` centrē `appendStaffAudit` ierakstus (B2B partneris, Copilot, PRO foto x8, manuālais pasūtījums, dīlera pārbaude, vin-memory, loģistikas šablons/driver-link/auction-source). Izsoļu avotiem pievienots `logisticsCabinetWriteForbidden`.
 
 ## Tabula (galvenās darbības)
 
 | Darbība | Vieta (fails:rinda) | UI apstiprinājums | Servera aizsardzība | Atsaucamība | Audita žurnāls | Risks |
 |---------|---------------------|-------------------|---------------------|-------------|----------------|-------|
-| Manuālais pasūtījums - dzēst | `app/api/admin/manual-orders/route.ts:196` | `AdminOrdersTable.tsx` ~485 `window.confirm` | `getAdminSession()` (staff 401) | Hard | Nav | P2 |
-| B2B partneris - dzēst (+ maks) | `app/api/admin/partners/[id]/route.ts:70` | `AdminB2bPartnerEditForm.tsx` ~256 confirm | `getAdminSession()` | Hard (partner + `deleteB2bCreditWallet`) | Nav | P1 |
+| Manuālais pasūtījums - dzēst | `app/api/admin/manual-orders/route.ts:196` | `AdminOrdersTable.tsx` ~485 `window.confirm` | `getAdminSession()` (staff 401) | Hard | `resource_deleted` | P3 |
+| B2B partneris - dzēst (+ maks) | `app/api/admin/partners/[id]/route.ts:70` | `AdminB2bPartnerEditForm.tsx` ~256 confirm | `getAdminSession()` | Hard (partner + `deleteB2bCreditWallet`) | `appendStaffAudit` `resource_deleted` (tikai `ptr_` id) | P3 |
 | B2B partneris - atspējot | `app/api/admin/partners/[id]/route.ts:27` PATCH | Admin forma | `getAdminSession()` | Soft (`status: disabled`) | Nav | P3 |
-| Dīlera pārbaude - dzēst | `app/api/admin/dealer-check/route.ts:180` | `AdminDealerCheckPage.tsx` ~432 | `getAdminSession()` | Hard + Blob | Nav route līmenī | P2 |
-| Avota bloka foto - dzēst / visus | `app/api/admin/source-block-photo/route.ts:147` (+ analoga 8 maršruti) | Dažādi admin foto UI ar confirm | `getAdminSession()` + pasūtījuma piederība (source-block) | Hard (Blob/disk) | Nav | P2 |
-| Copilot - tabulas rindu dzēšana | `lib/admin-copilot-apply.ts:1051` | `AdminOrderCopilotPanel.tsx` ~1002 atsevišķa dzēšanas apstiprināšana | `getAdminSession()`; POST auto-skip, PUT ar `allowDestructive` | Hard (workspace dati) | Tikai čata vēsture | P1 |
+| Dīlera pārbaude - dzēst | `app/api/admin/dealer-check/route.ts:180` | `AdminDealerCheckPage.tsx` ~432 | `getAdminSession()` | Hard + Blob | `resource_deleted` | P3 |
+| Avota bloka foto - dzēst / visus | `app/api/admin/source-block-photo/route.ts:147` (+ analoga 8 maršruti) | Dažādi admin foto UI ar confirm | `getAdminSession()` + pasūtījuma piederība (source-block) | Hard (Blob/disk) | `recordProOrderPhotoDeletion` | P3 |
+| Copilot - tabulas rindu dzēšana | `lib/admin-copilot-apply.ts:1051` | `AdminOrderCopilotPanel.tsx` ~1002 atsevišķa dzēšanas apstiprināšana | `getAdminSession()`; POST auto-skip, PUT ar `allowDestructive` | Hard (workspace dati) | `appendStaffAudit` + čats | P3 |
 | Copilot čats - notīrīt | `app/api/admin/copilot/route.ts:266` | Panelī bez īpaša confirm (nav darba datu) | `getAdminSession()` | Hard (tikai čats) | Nav | P3 |
 | Neapmaksāts - paslēpt atgādinājumu | `app/api/admin/unpaid-orders/.../hide/route.ts` POST | Nav izvēlēts | `getAdminSession()` | Soft | Nav | P3 |
-| Vin memory - shard / ledger dzēst | `app/api/admin/vin-memory-archive/route.ts:53` | `AdminAuctionArchiveClient.tsx` confirm | `requireAdminOnlyApi()` | Hard | `console.info` (dažiem ceļiem) | P2 |
+| Vin memory - shard / ledger dzēst | `app/api/admin/vin-memory-archive/route.ts:53` | `AdminAuctionArchiveClient.tsx` confirm | `requireAdminOnlyApi()` | Hard | `resource_deleted` (VIN vai ledger) | P3 |
 | Sludinājumu latest saraksts - notīrīt | `app/api/admin/iriss-listings/reset/route.ts:16` | `IrissSludinajumiListClient.tsx` confirm + `NOTĪRĪT` | `requireAdminOnlyApi()` | Hard (tikai `latest.json` auto saraksts) | `console.info` ~31 | P2 |
 | IRISS pasūtījums - dzēst | `app/api/admin/iriss-pasutijumi/[id]/route.ts:122` | Modālis sarakstā/redaktorā | `requireIrissSectionApi("pasutijumi")` | **Soft** (`deletedAt`) | Status/field history | P3 |
 | IRISS pasūtījums - atjaunot | `app/api/admin/iriss-pasutijumi/[id]/restore/route.ts:7` | Restore UI | `requireIrissSectionApi("pasutijumi")` | Atceļ soft-delete | History | P3 |
@@ -44,9 +46,9 @@ Katram atklājumam pārbaudīts: (1) UI apstiprinājums, (2) servera tiesības (
 | Autoparks auto - dzēst | `app/api/admin/iriss-logistics/autoparks/[id]/route.ts:107` | `AutoparksV2Cabinet.tsx` ~360 `DELETE_CAR_CONFIRM_LV` | Logistics + write gate | Hard (piezīmes/darbi; faili var palikt) | Daļēji event log | P2 |
 | Autoparks fails - dzēst | `app/api/admin/iriss-logistics/autoparks/files/[fileId]/route.ts:79` | UI confirm | Logistics + write gate + `sumFileForbidden` | **Soft** | Autoparks events | P3 |
 | Kabineta dokuments - dzēst | `app/api/admin/iriss-logistics/documents/[id]/route.ts:42` | Kabinets UI | Logistics + access rules | **Soft** | `appendCabinetAudit` delete | P3 |
-| Šofera saites - atsaukt visas | `app/api/admin/iriss-logistics/driver-link/route.ts:27` | `IrissLogistikaCargoPlan.tsx` ~1207 confirm | Logistics + write gate | Hard | Nav | P2 |
-| Maršruta šablons - dzēst | `app/api/admin/iriss-logistics/route-templates/[id]/route.ts:53` | Panel confirm ~1296 | Logistics + write gate | Hard | Nav | P2 |
-| Izsoļu avots - dzēst | `app/api/admin/iriss-logistics/auction-sources/[id]/route.ts:45` | Panel | `requireIrissLogisticsApi()` **bez** write gate | Hard | Nav | P2 |
+| Šofera saites - atsaukt visas | `app/api/admin/iriss-logistics/driver-link/route.ts:27` | `IrissLogistikaCargoPlan.tsx` ~1207 confirm | Logistics + write gate | Hard | `resource_deleted` | P3 |
+| Maršruta šablons - dzēst | `app/api/admin/iriss-logistics/route-templates/[id]/route.ts:53` | Panel confirm ~1296 | Logistics + write gate | Hard | `resource_deleted` | P3 |
+| Izsoļu avots - dzēst | `app/api/admin/iriss-logistics/auction-sources/[id]/route.ts:45` | Panel | `requireIrissLogisticsApi()` + write gate | Hard | `resource_deleted` | P3 |
 | Kabineta piekļuve - dzēst noteikumu | `app/api/admin/iriss-logistics/cabinet-access/route.ts:31` | Admin panel | **`getAdminSession()`** (ne staff loģistika) | Hard rule | `appendCabinetAudit` | P2 |
 | Autoparks v2 iegādes fails | `app/api/admin/iriss-autoparks-v2/iegade/.../faili/[fileId]/route.ts:88` | Modālis ar Dropbox brīdinājumu | `requireAutoparksV2Api("iegade")` | Soft (+ Dropbox) | Cabinet pattern | P3 |
 | Autoparks v2 pamatdati bulk import | `app/api/admin/iriss-autoparks-v2/pamatdati/bulk-import/route.ts:44` | Import UI | `requireAutoparksV2Api("pamatdati")` | Pārraksta līdz 2000 rindām | V2 store history | P2 |
@@ -67,7 +69,7 @@ Katram atklājumam pārbaudīts: (1) UI apstiprinājums, (2) servera tiesības (
 
 `listing-analysis-photo`, `listing-peek-photo`, `cc-vin-photo`, `consultation-slot-photo`, `incident-photo`, `asv-photo`, `auto-records-photo` (katra ~72-151 rinda DELETE).
 
-| | | UI: confirm / delete all | Server: admin session | Hard Blob | Audits: nav | P2 |
+| | | UI: confirm / delete all | Server: admin session | Hard Blob | `recordProOrderPhotoDeletion` | P3 |
 
 ## Masveida darbības (papildu)
 
@@ -91,8 +93,9 @@ Katram atklājumam pārbaudīts: (1) UI apstiprinājums, (2) servera tiesības (
 
 1. Vai B2B masveida pasūtījumam vajag otru apstiprinājuma modāli (tagad tikai kopsavilkums)?
 2. Vai B2B partnera dzēšanai vietā vienmēr piedāvāt tikai `disabled` + datu arhīvu?
-3. Vai Copilot destruktīvajām izmaiņām vajag atsevišķu `recordAdminChangeHistory` / staff audit ierakstu?
 
 ## Saistītie testi
 
-Uzvedības reģistrs: `lib/destructive-actions-audit.test.ts` (`DESTRUCTIVE_KNOWN_DEBT_COUNT`).
+- `lib/destructive-actions-audit.test.ts` (`DESTRUCTIVE_KNOWN_DEBT_COUNT` = 2)
+- `lib/admin-destructive-audit.test.ts`
+- `lib/iriss-logistics-auction-sources-write-gate.test.ts` (403 bez rakstīšanas)

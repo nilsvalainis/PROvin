@@ -24,15 +24,8 @@ vi.mock("server-only", () => ({}));
 
 /** Sinhronizēt ar `DESTRUCTIVE_KNOWN_DEBT_IDS` garumu. */
 export const DESTRUCTIVE_KNOWN_DEBT_IDS = [
-  "pro-order-photo-delete-nav-centralizeta-audita",
-  "manual-order-delete-nav-audita",
-  "b2b-partner-hard-delete-nav-audita",
-  "dealer-check-delete-nav-route-audita",
-  "copilot-destructive-nav-drošibas-audita",
-  "logistics-auction-source-delete-nav-write-gate",
-  "logistics-template-driverlink-delete-nav-audita",
-  "vin-memory-delete-tikai-console",
   "blog-adspend-delete-nav-audita",
+  "logistics-cabinet-access-delete-nav-audita",
 ] as const;
 
 export const DESTRUCTIVE_KNOWN_DEBT_COUNT = DESTRUCTIVE_KNOWN_DEBT_IDS.length;
@@ -43,12 +36,11 @@ for (const debtId of DESTRUCTIVE_KNOWN_DEBT_IDS) {
 
 it.todo("lēmums Claude/Nils: b2b-bulk-viens-apstiprinājums-vs-otrs-modālis");
 it.todo("lēmums Claude/Nils: partner-delete-vs-tikai-disabled-arhivs");
-it.todo("lēmums Claude/Nils: copilot-destructive-admin-change-history");
 
 describe("destructive audit registry", () => {
   it("DESTRUCTIVE_KNOWN_DEBT_COUNT atbilst trūkumu sarakstam", () => {
     expect(DESTRUCTIVE_KNOWN_DEBT_COUNT).toBe(DESTRUCTIVE_KNOWN_DEBT_IDS.length);
-    expect(DESTRUCTIVE_KNOWN_DEBT_COUNT).toBe(9);
+    expect(DESTRUCTIVE_KNOWN_DEBT_COUNT).toBe(2);
   });
 });
 
@@ -238,6 +230,14 @@ describe("IRISS sludinājumu saraksta notīrīšana (API)", () => {
 });
 
 const partnerState = vi.hoisted(() => ({ admin: true, deleted: false }));
+const partnerAuditLog = vi.hoisted(() => [] as unknown[]);
+
+vi.mock("@/lib/admin-destructive-audit", () => ({
+  recordAdminDestructiveDeletion: async (input: unknown) => {
+    partnerAuditLog.push(input);
+  },
+  recordProOrderPhotoDeletion: async () => undefined,
+}));
 
 vi.mock("@/lib/admin-auth", () => ({
   getAdminSession: async () => partnerState.admin,
@@ -263,6 +263,7 @@ describe("B2B partnera DELETE API", () => {
   beforeEach(() => {
     partnerState.admin = true;
     partnerState.deleted = false;
+    partnerAuditLog.length = 0;
   });
 
   it("bez admin sesijas - 401", async () => {
@@ -278,5 +279,9 @@ describe("B2B partnera DELETE API", () => {
     const res = await DELETE(new Request("http://x"), { params: Promise.resolve({ id: PARTNER_ID }) });
     expect(res.status).toBe(200);
     expect(partnerState.deleted).toBe(true);
+    expect(partnerAuditLog).toHaveLength(1);
+    const audit = partnerAuditLog[0] as { kind: string; recordId: string };
+    expect(audit.kind).toBe("b2b-partner");
+    expect(audit.recordId).toBe(PARTNER_ID);
   });
 });

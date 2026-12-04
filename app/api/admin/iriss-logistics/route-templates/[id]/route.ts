@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { irissLogisticsScopeHeader, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 import { isRouteTemplateType } from "@/lib/iriss-logistics-cargo-plan";
 import { deleteRouteTemplate, listRouteTemplates, upsertRouteTemplate } from "@/lib/iriss-logistics-cargo-store";
+import { recordAdminDestructiveDeletion } from "@/lib/admin-destructive-audit";
 import { geocodeLogisticsAddress } from "@/lib/iriss-logistics-geocode-server";
 
 export const runtime = "nodejs";
@@ -58,5 +59,11 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const ok = await deleteRouteTemplate(id);
   if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
+  void recordAdminDestructiveDeletion({
+    actor: gate.actor,
+    kind: "logistics-route-template",
+    recordId: id,
+    deleteMode: "hard",
+  });
   return NextResponse.json({ ok: true }, { headers: irissLogisticsScopeHeader() });
 }

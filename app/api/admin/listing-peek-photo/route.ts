@@ -4,6 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordProOrderPhotoDeletion } from "@/lib/admin-destructive-audit";
 import { jpegFromAdminPhotoUpload } from "@/lib/admin-photo-normalize";
 import { readListingPeekPhotoJpeg } from "@/lib/listing-peek-photo-bytes";
 import {
@@ -92,5 +93,6 @@ export async function DELETE(req: Request) {
   }
   const removed = await removeListingPeekPhoto(id, photoId);
   if (!removed) return NextResponse.json({ error: "missing" }, { status: 404 });
+  void recordProOrderPhotoDeletion({ route: "listing-peek", orderKey: id, deletedCount: 1, photoId });
   return NextResponse.json({ ok: true });
 }

@@ -5,6 +5,7 @@ import { after, NextResponse } from "next/server";
 
 import { stashOrderPhotoOriginal } from "@/lib/order-photo-dropbox";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordProOrderPhotoDeletion } from "@/lib/admin-destructive-audit";
 import {
   ASV_PHOTO_MAX_BYTES,
   collectAsvPhotoIdsFromWorkspace,
@@ -175,11 +176,13 @@ export async function DELETE(req: Request) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectAsvPhotoIdsFromWorkspace(draft?.workspace ?? null)];
       await Promise.all(ids.map((id) => deleteAsvPhoto(sessionId, id)));
+      void recordProOrderPhotoDeletion({ route: "asv", orderKey: sessionId, deletedCount: ids.length });
       return NextResponse.json({ ok: true, deleted: ids.length });
     }
 
     if (photoIds.length > 0) {
       await Promise.all(photoIds.map((id) => deleteAsvPhoto(sessionId, id.trim())));
+      void recordProOrderPhotoDeletion({ route: "asv", orderKey: sessionId, deletedCount: photoIds.length });
       return NextResponse.json({ ok: true, deleted: photoIds.length });
     }
 
@@ -188,6 +191,7 @@ export async function DELETE(req: Request) {
     }
 
     await deleteAsvPhoto(sessionId, photoId);
+    void recordProOrderPhotoDeletion({ route: "asv", orderKey: sessionId, deletedCount: 1, photoId });
     return NextResponse.json({ ok: true, deleted: 1 });
   } catch (e) {
     console.error("[asv-photo] DELETE", e);

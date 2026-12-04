@@ -5,6 +5,7 @@ import { after, NextResponse } from "next/server";
 
 import { stashOrderPhotoOriginal } from "@/lib/order-photo-dropbox";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordProOrderPhotoDeletion } from "@/lib/admin-destructive-audit";
 import {
   CC_VIN_PHOTO_MAX_BYTES,
   collectCcVinPhotoIdsFromWorkspace,
@@ -181,11 +182,13 @@ export async function DELETE(req: Request) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectCcVinPhotoIdsFromWorkspace(draft?.workspace ?? null)];
       await Promise.all(ids.map((id) => deleteCcVinPhoto(sessionId, id)));
+      void recordProOrderPhotoDeletion({ route: "cc-vin", orderKey: sessionId, deletedCount: ids.length });
       return NextResponse.json({ ok: true, deleted: ids.length });
     }
 
     if (photoIds.length > 0) {
       await Promise.all(photoIds.map((id) => deleteCcVinPhoto(sessionId, id.trim())));
+      void recordProOrderPhotoDeletion({ route: "cc-vin", orderKey: sessionId, deletedCount: photoIds.length });
       return NextResponse.json({ ok: true, deleted: photoIds.length });
     }
 
@@ -194,6 +197,7 @@ export async function DELETE(req: Request) {
     }
 
     await deleteCcVinPhoto(sessionId, photoId);
+    void recordProOrderPhotoDeletion({ route: "cc-vin", orderKey: sessionId, deletedCount: 1, photoId });
     return NextResponse.json({ ok: true, deleted: 1 });
   } catch (e) {
     console.error("[cc-vin-photo] DELETE", e);
