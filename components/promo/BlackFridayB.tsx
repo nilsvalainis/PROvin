@@ -14,7 +14,13 @@ import {
 import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
-import { PromoOmnibusLine, PromoPrice, useBlackFridayBrandedPrice } from "@/components/promo/BlackFridayPromo";
+import {
+  PromoOmnibusLine,
+  PromoPrice,
+  useBlackFridayBrandedPrice,
+  useBlackFridayContextNowMs,
+} from "@/components/promo/BlackFridayPromo";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import {
   blackFridayCountdownLine,
   blackFridayCountdownParts,
@@ -44,10 +50,14 @@ const NO_OVERLAY_PREFIXES = ["/partneriem", "/paldies", "/pasutit", "/apmaksa", 
 const POPUP_DELAY_MS = 8000;
 const POPUP_SCROLL_RATIO = 0.4;
 
-function useNowEverySecond(active: boolean): number | null {
-  const [now, setNow] = useState<number | null>(null);
+/** CLS-004: sēkla no konteksta, lai pirmais kadrs nav tukšs. (#1751 skar to pašu failu - tikai sēkla/platuma vieta.) */
+function useNowEverySecond(active: boolean, seedMs: number | null): number | null {
+  const [now, setNow] = useState<number | null>(() => (active && seedMs != null ? seedMs : null));
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      setNow(null);
+      return;
+    }
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
@@ -92,10 +102,13 @@ function Pct({ label, className }: { label: string; className?: string }) {
 function CountdownLine({ promo }: { promo: BlackFridayPlanPrice | null }) {
   const locale = useLocale();
   const c = getBlackFridayCopy(locale);
-  const now = useNowEverySecond(Boolean(promo));
+  const seedMs = useBlackFridayContextNowMs();
+  const now = useNowEverySecond(Boolean(promo), seedMs);
+  const placeholder = `0\u00a0${c.dayShort} 00:00:00`;
+  const line = now == null ? placeholder : blackFridayCountdownLine(now, locale);
   return (
-    <span className={s.cdl} role="timer" aria-label={c.timerAria}>
-      {now == null ? "" : blackFridayCountdownLine(now, locale)}
+    <span className={s.cdl} role="timer" aria-label={c.timerAria} aria-hidden={now == null}>
+      {line}
     </span>
   );
 }
@@ -103,18 +116,17 @@ function CountdownLine({ promo }: { promo: BlackFridayPlanPrice | null }) {
 function CountdownCells({ promo }: { promo: BlackFridayPlanPrice | null }) {
   const locale = useLocale();
   const c = getBlackFridayCopy(locale);
-  const now = useNowEverySecond(Boolean(promo));
-  const parts = now == null ? null : blackFridayCountdownParts(now);
+  const seedMs = useBlackFridayContextNowMs();
+  const now = useNowEverySecond(Boolean(promo), seedMs);
+  const parts = now == null ? (["00", "00", "00", "00"] as const) : blackFridayCountdownParts(now);
   return (
-    <span className={s.cells} role="timer" aria-label={c.timerAria}>
-      {parts
-        ? parts.map((v, i) => (
-            <span key={c.units[i]} className={s.cell}>
-              <b>{v}</b>
-              <i>{c.units[i]}</i>
-            </span>
-          ))
-        : null}
+    <span className={s.cells} role="timer" aria-label={c.timerAria} aria-hidden={now == null}>
+      {parts.map((v, i) => (
+        <span key={c.units[i]} className={s.cell} style={now == null ? { visibility: "hidden" } : undefined}>
+          <b>{v}</b>
+          <i>{c.units[i]}</i>
+        </span>
+      ))}
     </span>
   );
 }
@@ -359,11 +371,10 @@ export function BlackFridayPopupB({ delayMs = POPUP_DELAY_MS }: { delayMs?: numb
       if (e.key === "Escape") close();
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireBodyScrollLock();
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
     };
   }, [open, close]);
 

@@ -528,7 +528,7 @@ export function AdminDealerRefundDialog({
                 />
               </div>
 
-              <div>
+              <div className={channel === "email" ? "min-h-[420px]" : undefined}>
                 {channel === "email" ? (
                   preview ? (
                     <iframe

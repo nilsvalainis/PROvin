@@ -162,7 +162,14 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
           <div className="flex flex-col items-start gap-2 lg:gap-2.5">
             {view.partnerLogoOnDarkUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={view.partnerLogoOnDarkUrl} alt={view.partnerName} className="h-[22px] w-auto lg:h-[30px]" referrerPolicy="no-referrer" />
+              <img
+                src={view.partnerLogoOnDarkUrl}
+                alt={view.partnerName}
+                width={160}
+                height={30}
+                className="h-[22px] w-auto lg:h-[30px]"
+                referrerPolicy="no-referrer"
+              />
             ) : view.partnerName ? (
               <p className="text-[19px] font-bold tracking-tight lg:text-[22px]">{view.partnerName}</p>
             ) : null}

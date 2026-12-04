@@ -1,6 +1,6 @@
 # Izkārtojuma lēcieni (CLS audits)
 
-**Datums:** 2026-12-04. **Solis 1:** tikai audits (bez koda labojumiem, bez izskata maiņas).
+**Datums:** 2026-12-04. **Solis 1:** audits. **Solis 2 (PR #1756):** droši CLS labojumi (bez CLS-003). **Piezīme:** `BlackFridayB.tsx` skar arī #1751 (motion/countdown) - šeit tikai sēkla/placeholder un scroll lock.
 
 **Apjoms:** PROVIN publiskā vietne (`app/[locale]/`), B2B (`/partneriem`, `BusinessPartnerLinkPage`, Azvin demo), admin PRO + IRISS (t.sk. telefons), klienta saites (`/s`, `/p`, `/a`, piedāvājumi). PDF ģenerācijas kods nav mainīts.
 
@@ -19,7 +19,7 @@
 | **droši** | Rezervējot vietu vai SSR placeholder, gala izskats lietotājam, kurš jau redz gala stāvokli, paliek identisks |
 | **lēmums Claude/Nils** | Dizaina vai produkta izvēle; vietas rezervēšana maina tukšo/hidrātācijas kadrumu |
 
-`LAYOUT_SHIFT_KNOWN_DEBT_COUNT`: **12** (CLS-001 .. CLS-012 ar **Status:** Atvērts).
+`LAYOUT_SHIFT_KNOWN_DEBT_COUNT`: **1** (tikai CLS-003 **Status:** Atvērts).
 
 ---
 
@@ -76,8 +76,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/promo/BlackFridayPromo.tsx:95-98`, `app/[locale]/layout.tsx:111-113`, `components/promo/black-friday-b.module.css:149-188` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `components/promo/BlackFridayPromo.tsx`, `app/[locale]/layout.tsx` (`initialNowMs`) |
 | **Lapa** | Publiskā (visas `[locale]` lapas akcijas laikā) |
 | **Scenārijs** | Statiska lapa: servera HTML bez joslas (`useBlackFridayBrandedPrice` -> `nowMs == null`). Pēc hidratācijas parādās `.top` ar `height: 60px` **document flow** (`position: relative`), tātad `Header` un `main` nobīdās uz leju. |
 | **Risks** | Augsts CLS akcijas periodā, īpaši pirmajā apmeklējumā. |
@@ -88,8 +88,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/promo/BlackFridayPromo.tsx:47-50,79-88`, `components/home/v6/HeroOrderCardV6.tsx:100-109,273-317`, `components/services/ServicesCatalog.tsx:61,202` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `app/[locale]/layout.tsx` + `BlackFridayProvider` (`initialNowMs`) |
 | **Lapa** | Sākumlapa hero, `/cenas`, paketes |
 | **Scenārijs** | `PromoPrice` / `PromoOmnibusLine` atgriež parasto cenu vai `null`, kamēr `nowMs` nav; pēc minūtes intervāla parādās pārsvītrojums, jaunā cena, ES Omnibus rinda. |
 | **Risks** | Vidējs CLS hero kartītēs un cenu blokos. |
@@ -112,8 +112,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/promo/BlackFridayB.tsx:92-118,155-156` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `components/promo/BlackFridayB.tsx` (sēkla + placeholder; #1751) |
 | **Lapa** | BF augšējā josla, logs, kapsula |
 | **Scenārijs** | `CountdownLine` / `CountdownCells` renderē `""` vai `null`, kamēr `useNowEverySecond` nav `nowMs`; pēc tam parādās teksts/šūnas. |
 | **Risks** | Neliels horizontāls CLS joslā (cenu bloks var izkūst). |
@@ -124,8 +124,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `app/globals.css:78-88`, admin `app/admin/admin.css` (nav atsevišķa `scrollbar-gutter`) |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `app/globals.css` (`scrollbar-gutter: stable` uz `html`, admin caur `RootHtml`) |
 | **Lapa** | Publiskā (desktop), admin |
 | **Scenārijs** | Kad saturs pārsniedz viewport, parādās vertikālā ritjosla (~15-17px); platums tiek noņemts no satura, viss nobīdās pa kreisi. |
 | **Risks** | Bieži CLS mērījumos; jo īpaši īsās lapās pie dinamiski pieaugoša satura. |
@@ -136,8 +136,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/HeaderClient.tsx:175-183`, `components/promo/BlackFridayB.tsx:363`, `components/home/SampleReportLightbox.tsx:45` u.c. |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `lib/body-scroll-lock.ts`, publiskie modāļi/izvēlne |
 | **Lapa** | Publiskā |
 | **Scenārijs** | Atvērt modāli/izvēlni -> `document.body.style.overflow = "hidden"`; vertikālā ritjosla pazūd -> saturs nobīdās pa labi (ja nav gutter). |
 | **Risks** | Horizontāls lēciens modāļa atvēršanas brīdī. |
@@ -148,8 +148,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/admin/ClientHydrationGate.tsx:10-19`, `components/admin/AdminOrderDetailView.tsx:621-626` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `components/admin/AdminOrderDetailView.tsx` (tieša `formatMoneyEur` / `formatOrderCreated`) |
 | **Lapa** | Admin PRO pasūtījuma detaļa |
 | **Scenārijs** | Pirmais klients redz fallback `-`, pēc mount - formatētu EUR/datumu; kolonnas platums mainās. |
 | **Risks** | Mazs/vidējs CLS blakus laukiem. |
@@ -160,8 +160,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/admin/AdminPersistenceHealthBanner.tsx:52-88`, `components/admin/OrderDetailWorkspace.tsx:7651` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `components/admin/AdminPersistenceHealthBanner.tsx` (`min-h` loading) |
 | **Lapa** | Admin pasūtījuma workspace |
 | **Scenārijs** | `loading` -> `null`; tad, ja Blob check neizdodas, parādās sarkana/amber `role="alert"` rinda **in-flow**. |
 | **Risks** | Saturs zem joslas nobīdās uz leju. |
@@ -172,8 +172,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `app/admin/loading.tsx:9-18`, `app/admin/iriss/loading.tsx` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `app/admin/loading.tsx`, `app/admin/iriss/loading.tsx` (tikai progress josla) |
 | **Lapa** | Admin navigācija (RSC loading) |
 | **Scenārijs** | Generiski 5x `h-16` blokiem; reālā lapa (tabulas, mobile chrome) bieži citā augstumā/struktūrā -> lēciens, kad loading aizvieto saturu. |
 | **Risks** | CLS pie katras lēnās navigācijas (jau dokumentēts `docs/perf-audit.md` kontekstā). |
@@ -184,8 +184,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/admin/IrissListingsLoginPanel.tsx:185-195` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `components/admin/IrissListingsLoginPanel.tsx` (vienots 62vh) |
 | **Lapa** | Admin IRISS sludinājumu attālinātais pārlūks |
 | **Scenārijs** | Gaidīšana `h-[min(36vh,320px)]`; kad `vncReady`, iframe `h-[min(62vh,640px)]`. |
 | **Risks** | Modāļa iekšpusē liels vertikāls lēciens. |
@@ -196,8 +196,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/admin/AdminDealerRefundDialog.tsx:532-544` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `components/admin/AdminDealerRefundDialog.tsx` (`min-h-[420px]`) |
 | **Lapa** | Admin PRO atmaksas dialogs |
 | **Scenārijs** | Poga «Priekšskats» aizvieto ar `iframe h-[420px]`; iepriekšējais bloks ir zemāks. |
 | **Risks** | Dialoga saturs aug, apakšējās pogas var lekt (ja nav atsevišķa scroll). |
@@ -208,8 +208,8 @@
 
 | Lauks | Vērtība |
 | --- | --- |
-| **Status** | Atvērts |
-| **Fails:rinda** | `components/business-link/BusinessPartnerLinkPage.tsx:164-165` |
+| **Status** | Labots (2. solis) |
+| **Fails:rinda** | `components/business-link/BusinessPartnerLinkPage.tsx` (`width`/`height`) |
 | **Lapa** | Business partnera saite (`/b/...`) |
 | **Scenārijs** | `<img ... className="h-[22px] w-auto">` - augstums fiksēts, platums nezināms līdz ielādei; līdzās teksta rinda var mikro-nobīdīties. |
 | **Risks** | Mazs CLS. |
@@ -248,6 +248,5 @@
 
 ## Nākamais solis (ārpus šī PR)
 
-1. Prioritāte: CLS-001, CLS-002, CLS-005/006 (publiskā), tad admin CLS-007..011.
-2. Katram labojumam: Lighthouse CLS vai Speed Insights pēc deploy (publiskā jau ir analytics; admin - sk. `docs/perf-audit.md`).
-3. Saskaņot CLS-003 ar BF/hero produkta komandu pirms kodola izkārtojuma maiņas.
+1. CLS-003: lēmums Claude/Nils (hero BF vs «vienādas rindas»).
+2. Lighthouse CLS / Speed Insights pēc deploy (admin - sk. `docs/perf-audit.md`).

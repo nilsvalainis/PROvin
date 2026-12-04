@@ -16,12 +16,16 @@ import styles from "./black-friday-promo.module.css";
 /**
  * Publiskās vietnes akcijas konteksts. Tikai `app/[locale]/layout.tsx` (nav adminā, nav B2B demo).
  *
- * Lapa ir statiska, tāpēc servera HTML vienmēr ir bez akcijas; pēc ielādes pārlūks pārbauda
- * laiku un ik minūti pārrēķina (akcija pati ieslēdzas un izslēdzas). Cena maksājumā - tikai serverī.
+ * `initialNowMs` no servera (layout) - pirmais HTML sakrīt ar hidratāciju (CLS). Klientā `useEffect`
+ * atjauno laiku un ik minūti pārrēķina (akcija pati ieslēdzas un izslēdzas). Cena maksājumā - tikai serverī.
  */
 type Ctx = { enabled: boolean; nowMs: number | null };
 
 const BlackFridayContext = createContext<Ctx>({ enabled: false, nowMs: null });
+
+export function useBlackFridayContextNowMs(): number | null {
+  return useContext(BlackFridayContext).nowMs;
+}
 
 export function BlackFridayProvider({
   enabled,
@@ -29,7 +33,7 @@ export function BlackFridayProvider({
   children,
 }: {
   enabled: boolean;
-  /** Tikai testiem (servera renderā laiks netiek fiksēts - lapa ir statiska). */
+  /** Layout nodod `Date.now()` serverī; testi var fiksēt laiku. */
   initialNowMs?: number | null;
   children: ReactNode;
 }) {
@@ -87,6 +91,9 @@ export function PromoOmnibusLine({ planId, className }: { planId: string; classN
     </span>
   );
 }
+
+/** BF augšējās joslas min. augstums (`black-friday-b.module.css` `.topIn`). */
+export const BLACK_FRIDAY_TOP_BAR_PX = 60;
 
 /**
  * Vieta akcijas joslai. Gala dizainu ieliek kā `children`; bez tā - vienkārša pagaidu josla.
