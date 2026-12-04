@@ -16,12 +16,34 @@ import {
   publicPageRobots,
 } from "@/lib/seo-public-paths";
 
+function robotsDisallowList(): string[] {
+  const doc = robots();
+  const rules = Array.isArray(doc.rules) ? doc.rules : doc.rules ? [doc.rules] : [];
+  const raw = rules[0]?.disallow ?? [];
+  return (Array.isArray(raw) ? raw : [raw]).filter((entry): entry is string => typeof entry === "string");
+}
+
+const FORBIDDEN_SITEMAP_PATH_MARKERS = [
+  "/admin",
+  "/api/",
+  "/iriss",
+  "/demo",
+  "/b2b-demo",
+  "/partneriem/konts",
+  "/partneriem/parole",
+  "/partneriem/registracija",
+  "/partneriem/apstiprinat",
+  "/pasutit",
+  "/paldies",
+  "/klienta-atskaite",
+  "/izsoles-izvele",
+] as const;
+
 describe("robots.txt", () => {
   it("points at the sitemap and does not block CSS/JS", () => {
     const doc = robots();
     expect(doc.sitemap).toMatch(/\/sitemap\.xml$/);
-    const rules = Array.isArray(doc.rules) ? doc.rules : doc.rules ? [doc.rules] : [];
-    const disallow = rules[0]?.disallow ?? [];
+    const disallow = robotsDisallowList();
     expect(disallow).toEqual(expect.arrayContaining(["/admin", "/p/", "/a/", "/s/"]));
     // Fonti un attēli renderēšanai: Google tos drīkst ielādēt.
     expect(disallow).not.toContain("/_next/static/media/");
@@ -30,6 +52,23 @@ describe("robots.txt", () => {
     expect(disallow).not.toContain("/icon");
     expect(disallow).not.toContain("/_next/");
     expect(disallow).not.toContain("/_next/static/");
+  });
+
+  it("disallows admin and API crawl paths", () => {
+    const disallow = robotsDisallowList();
+    expect(disallow).toContain("/admin");
+    expect(disallow.some((entry) => entry === "/api/admin" || entry === "/api" || entry.startsWith("/api/"))).toBe(
+      true,
+    );
+    expect(disallow).toEqual(
+      expect.arrayContaining([
+        "/partneriem/konts",
+        "/partneriem/parole",
+        "/demo/",
+        "/b2b-demo",
+        "/view/",
+      ]),
+    );
   });
 });
 
@@ -121,6 +160,35 @@ describe("sitemap contains only indexable canonical URLs", () => {
       expect(locs.some((url) => splitSitemapUrl(url).locale === "lv" && splitSitemapUrl(url).path === path)).toBe(
         true,
       );
+    }
+  });
+
+  it("includes every indexable static path for each public locale", async () => {
+    const entries = await sitemap();
+    const locs = entries.map((entry) => entry.url).filter((url): url is string => typeof url === "string");
+    for (const locale of INDEXABLE_PUBLIC_LOCALES) {
+      for (const { path } of INDEXABLE_PUBLIC_PATHS) {
+        if (!isIndexablePublicPage(locale, path)) continue;
+        const found = locs.some(
+          (url) => splitSitemapUrl(url).locale === locale && splitSitemapUrl(url).path === path,
+        );
+        expect(found, `missing sitemap loc ${locale}${path || "/"}`).toBe(true);
+      }
+    }
+  });
+
+  it("never lists admin, API, iriss, demo, partner account or checkout paths", async () => {
+    const entries = await sitemap();
+    const listed = entries.flatMap((entry) =>
+      [entry.url, ...Object.values(entry.alternates?.languages ?? {})].filter(
+        (url): url is string => typeof url === "string" && url.length > 0,
+      ),
+    );
+    for (const url of listed) {
+      const pathname = new URL(url).pathname.toLowerCase();
+      for (const marker of FORBIDDEN_SITEMAP_PATH_MARKERS) {
+        expect(pathname.includes(marker), `${url} must not include ${marker}`).toBe(false);
+      }
     }
   });
 
