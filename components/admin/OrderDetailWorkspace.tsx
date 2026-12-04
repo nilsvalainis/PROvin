@@ -37,7 +37,7 @@ import { flushSync } from "react-dom";
 import { createPortal } from "react-dom";
 import { AdminSavablePortfolioFileRow } from "@/components/admin/AdminSavablePortfolioFileRow";
 import { AdminOrderCountryTimelineStrip } from "@/components/admin/AdminOrderCountryTimelineStrip";
-import { ADMIN_PRO_TONE, adminProBtn } from "@/lib/admin-pro-tones";
+import { adminProBtn } from "@/lib/admin-pro-tones";
 import { AdminAutoIngestChipProvider } from "@/components/admin/AdminSourceBlockHeader";
 import { AdminCsddSourceBlock } from "@/components/admin/AdminCsddSourceBlock";
 import { autoIngestChipsWithCsddCountry, type AutoIngestStatus } from "@/lib/admin-auto-ingest";
@@ -95,15 +95,12 @@ import {
   createDefaultSourceBlocks,
   csddFormToPlainText,
   emptyCitiAvotiSection,
-  emptyVendorAvotuBlock,
-  hydrateWorkspaceFromStorage,
   listingAnalysisToPlainText,
   ltabBlockToPlainText,
   LISTING_HISTORY_SUBSECTION_TITLE,
   mergeSourceBlocksWithDefaults,
   oneautoBlockToPlainText,
   autoRecordsBlockToPlainText,
-  standardBlockToPlainText,
   vendorAvotuBlockToPlainText,
   carfaxBlockToPlainText,
   vinRegistryBlockToPlainText,
@@ -312,7 +309,6 @@ import {
   Flag,
   RotateCcw,
   Send,
-  ShieldAlert,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -427,7 +423,6 @@ import {
   ADMIN_TECHNICAL_RISKS_LABEL,
 } from "@/lib/admin-workspace-field-labels";
 import {
-  orderHasIncidentDataForAi,
   orderHasMileageDataForAi,
   orderHasSourceDataForAi,
 } from "@/lib/admin-ai-data-availability";
@@ -994,7 +989,6 @@ export function OrderDetailWorkspace({
   onMileageCommentChange,
   sourcesComparisonCommentDraft,
   onSourcesComparisonCommentChange,
-  onOrderEditsPatch,
   flushOrderEdits,
   dashboardSlot,
   mobileHeaderExtra,
@@ -4903,9 +4897,6 @@ export function OrderDetailWorkspace({
     void persistPortfolio(portfolio.filter((p) => p.id !== id));
   };
 
-  /** PDF drīkst ģenerēt arī ar tukšiem laukiem — redzamība kontrolēta ar `pdfVisibility`. */
-  const canGeneratePdf = true;
-
   const aiCommentSlot = useCallback(
     (
       key: AiSourceCommentBlockKey,
@@ -5026,14 +5017,6 @@ export function OrderDetailWorkspace({
       return [];
     }
   }, [blocksDisplaySafe, payload.listingUrl]);
-
-  const hasIncidentDataForAi = useMemo(() => {
-    try {
-      return orderHasIncidentDataForAi(blocksDisplaySafe);
-    } catch {
-      return false;
-    }
-  }, [blocksDisplaySafe]);
 
   const hasMileageDataForAi = useMemo(() => {
     try {

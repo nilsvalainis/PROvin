@@ -56,7 +56,6 @@ import {
 import { displayUsdAsEur } from "@/lib/currency-eur-convert";
 import { autoRecordsRowHasData } from "@/lib/auto-records-paste-parse";
 import { ADMIN_SOURCE_DATA_TABLE_CLASS } from "@/lib/admin-source-data-table";
-import { appendAsvPhotoGroups } from "@/lib/joj-asv-merge";
 
 const ARIA = "ASV vēsture";
 
