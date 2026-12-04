@@ -381,7 +381,12 @@ export function buildCsddOverviewPdfHtml(
   flags: CsddPdfBlokiFlags,
   lang: ClientReportLang,
 ): string {
-  const kpis = buildCsddKpis(form, b, lang, flags);
+  // 04.12 (Nils): kartītes galvenā vērtība nelūzt 2 rindās - «Atļauja beigusies 29.08.2026» -> «Atļauja beigusies»
+  // un datums sekundārajā rindā (tāpat kā citām kartītēm).
+  const kpis = buildCsddKpis(form, b, lang, flags).map((k) => {
+    const m = !k.bigHtml.includes("<") && k.bigHtml.length > 18 ? /^(.+?)\s+(\d{2}\.\d{2}\.\d{4})$/.exec(k.bigHtml) : null;
+    return m ? { ...k, bigHtml: m[1]!, sub: [m[2]!, k.sub].filter(Boolean).join(" · ") } : k;
+  });
   const kpiHtml = kpis.length
     ? `<div class="pdf-csddx-kpis pdf-csddx-kpis--${kpis.length}">${kpis
         .map(

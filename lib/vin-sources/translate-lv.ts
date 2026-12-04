@@ -310,7 +310,11 @@ export function capitalizeFactValue(value: string): string {
   let t = capitalizeRegistryEvent(value);
   if (!t) return "";
   t = t.replace(/,\s+(\p{L})/gu, (_m, letter: string) => `, ${letter.toLocaleUpperCase("lv")}`);
-  t = t.replace(/\(\s*(\p{L})/gu, (_m, letter: string) => `(${letter.toLocaleUpperCase("lv")}`);
+  // Iekavas pēc nosaukuma («A/S (Beigusies)») - ar lielo burtu; teikuma vidū pēc mazā burta vārda nē
+  // (04.12: «papildu (dīzeļa) nodoklis», «Alteration ban (oriģināls)»).
+  t = t.replace(/(^|[^\p{Ll}\s]\s*|[^\s]\s*(?=\())\(\s*(\p{L})/gu, (m, pre: string, letter: string) =>
+    /\p{Ll}\s*$/u.test(pre) ? m : `${pre}(${letter.toLocaleUpperCase("lv")}`,
+  );
   t = t.replace(/·\s+(\p{L})/gu, (_m, letter: string) => `· ${letter.toLocaleUpperCase("lv")}`);
   return t;
 }

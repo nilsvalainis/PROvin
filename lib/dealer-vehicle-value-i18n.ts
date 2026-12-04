@@ -150,12 +150,13 @@ const EXACT: { keys: string[]; out: LangMap }[] = [
       "heck",
       "aizmugurējā piedziņa",
       "aizmugurpiedziņa",
+      "aizmugures piedziņa",
       "aizmugurējo riteņu piedziņa",
       "задний привод",
       "hinterradantrieb",
     ],
     out: {
-      lv: "aizmugurpiedziņa",
+      lv: "aizmugures piedziņa",
       en: "rear-wheel drive",
       ru: "задний привод",
       de: "Hinterradantrieb",
@@ -388,7 +389,7 @@ const DRIVE_TOKEN: { re: RegExp; out: LangMap }[] = [
   { re: /\bpermanent (?:all|four)[- ]wheel drive\b/gi, out: { lv: "pastāvīgā pilnpiedziņa", en: "permanent all-wheel drive", ru: "постоянный полный привод", de: "permanenter Allradantrieb" } },
   { re: /\b(?:all|four|4)[- ]wheel drive\b|\bawd\b|\b4wd\b/gi, out: { lv: "pilnpiedziņa", en: "all-wheel drive", ru: "полный привод", de: "Allradantrieb" } },
   { re: /\bfront[- ]wheel drive\b/gi, out: { lv: "priekšpiedziņa", en: "front-wheel drive", ru: "передний привод", de: "Vorderradantrieb" } },
-  { re: /\brear[- ]wheel drive\b/gi, out: { lv: "aizmugurpiedziņa", en: "rear-wheel drive", ru: "задний привод", de: "Hinterradantrieb" } },
+  { re: /\brear[- ]wheel drive\b/gi, out: { lv: "aizmugures piedziņa", en: "rear-wheel drive", ru: "задний привод", de: "Hinterradantrieb" } },
 ];
 const SPEC_TOKEN: Record<SpecGroup, { re: RegExp; out: LangMap }[]> = {
   transmission: [
@@ -401,7 +402,7 @@ const SPEC_TOKEN: Record<SpecGroup, { re: RegExp; out: LangMap }[]> = {
     { re: /\bseven-speed\b/gi, out: { lv: "7 pakāpju", en: "7-speed", ru: "7-ступенчатая", de: "7-Gang" } },
     { re: /\bfor (?:four|all)[- ]wheel drive(?: vehicles?)?\b/gi, out: { lv: "pilnpiedziņas auto", en: "for all-wheel drive", ru: "для полноприводных авто", de: "für Allradantrieb" } },
     { re: /\bfor front[- ]wheel drive(?: vehicles?)?\b/gi, out: { lv: "priekšpiedziņas auto", en: "for front-wheel drive", ru: "для переднеприводных авто", de: "für Frontantrieb" } },
-    { re: /\bfor rear[- ]wheel drive(?: vehicles?)?\b/gi, out: { lv: "aizmugurpiedziņas auto", en: "for rear-wheel drive", ru: "для заднеприводных авто", de: "für Hinterradantrieb" } },
+    { re: /\bfor rear[- ]wheel drive(?: vehicles?)?\b/gi, out: { lv: "aizmugures piedziņas auto", en: "for rear-wheel drive", ru: "для заднеприводных авто", de: "für Hinterradantrieb" } },
     { re: /\bdct\b/gi, out: { lv: "divsajūgu (DCT)", en: "dual-clutch (DCT)", ru: "с двумя сцеплениями (DCT)", de: "Doppelkupplung (DCT)" } },
     { re: /\bt\/m\b/gi, out: { lv: "ātrumkārba", en: "transmission", ru: "коробка передач", de: "Getriebe" } },
     { re: /\b2wd\b/gi, out: { lv: "divu riteņu piedziņa", en: "two-wheel drive", ru: "привод на два колеса", de: "Zweiradantrieb" } },
