@@ -17,7 +17,10 @@ export type AdminSessionPayload = {
   via?: typeof ADMIN_GOOGLE_SESSION_VIA;
   sid?: string;
   sub?: string;
+  /** Env admin parole: sesijas versija (Redis). Google: Blob stāvoklis. */
   ver?: number;
+  /** Env admin parole: konkrēta tokena id anulēšanai. */
+  jti?: string;
   email?: string;
 };
 
@@ -70,10 +73,13 @@ export function isAcceptedAdminSessionPayload(
 export function encodeAdminSessionPayload(
   exp: number,
   google?: Pick<AdminGoogleSessionPayload, "sid" | "sub" | "ver" | "email">,
+  password?: { jti: string; ver: number },
 ): string {
   const body: AdminSessionPayload = google
     ? { typ: ADMIN_SESSION_TOKEN_TYP, exp, via: ADMIN_GOOGLE_SESSION_VIA, ...google }
-    : { typ: ADMIN_SESSION_TOKEN_TYP, exp };
+    : password
+      ? { typ: ADMIN_SESSION_TOKEN_TYP, exp, jti: password.jti, ver: password.ver }
+      : { typ: ADMIN_SESSION_TOKEN_TYP, exp };
   const bytes = new TextEncoder().encode(JSON.stringify(body));
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);

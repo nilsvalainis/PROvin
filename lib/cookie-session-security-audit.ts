@@ -17,18 +17,6 @@ export type CookieSessionSecurityDebt = {
 /** Zināmi parādi, ko šajā auditā vēl nelabo. Jaunu ierakstu skaits jāsakrīt ar `it.todo` šajā failā. */
 export const KNOWN_COOKIE_SESSION_DEBTS: readonly CookieSessionSecurityDebt[] = [
   {
-    id: "env-admin-logout-stateless",
-    priority: "P1",
-    summary:
-      "Env admin (parole) sesija pēc logout joprojām der līdz exp, ja nolaupītā sīkdatne saglabāta - nav servera atsaukšanas.",
-  },
-  {
-    id: "env-admin-session-hijack-window",
-    priority: "P1",
-    summary:
-      "Nolaupīta env admin HMAC sīkdatne der visā `maxAge` logā - nav sesiju saraksta / piespiedu logout_all.",
-  },
-  {
     id: "no-host-secure-prefix",
     priority: "P2",
     summary: "Sesiju sīkfailiem nav `__Host-` / `__Secure-` prefiksa (provin_admin_session u.c.).",
@@ -42,11 +30,6 @@ export const KNOWN_COOKIE_SESSION_DEBTS: readonly CookieSessionSecurityDebt[] = 
     id: "b2b-partner-token-email-pii",
     priority: "P2",
     summary: "B2B partnera sesijas token base64 payload satur e-pastu atklātā tekstā.",
-  },
-  {
-    id: "b2b-partner-logout-stateless",
-    priority: "P2",
-    summary: "B2B partnera `clearB2bPartnerServerSession` tikai dzēš sīkdatni - parakstītais tokens paliek derīgs.",
   },
   {
     id: "client-admin-ws-cookie",

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, readAdminGoogleCookiePayload } from "@/lib/admin-auth";
 import { readAdminGoogleState, revokeAllAdminGoogleSessions } from "@/lib/admin-google-sessions";
+import { bumpEnvAdminSessionVersion } from "@/lib/server-session-revocation";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 
 export const runtime = "nodejs";
@@ -53,5 +54,9 @@ export async function POST(req: Request) {
     ip: getClientIpFromRequest(req),
     userAgent: (req.headers.get("user-agent") ?? "").slice(0, 400),
   });
-  return NextResponse.json({ ok: true, sessionVersion }, { headers: NO_STORE });
+  const envAdminVersion = await bumpEnvAdminSessionVersion();
+  return NextResponse.json(
+    { ok: true, sessionVersion, envAdminVersion },
+    { headers: NO_STORE },
+  );
 }

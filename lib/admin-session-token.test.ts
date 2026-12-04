@@ -1,6 +1,6 @@
 import { createHmac } from "crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { verifyToken } from "@/lib/admin-auth";
+import { verifyTokenStatic } from "@/lib/admin-auth";
 import {
   ADMIN_DEV_FALLBACK_SECRET,
   ADMIN_SESSION_TOKEN_TYP,
@@ -45,8 +45,8 @@ describe("verifyAdminSessionToken", () => {
     ["exp as string", signPayload({ typ: ADMIN_SESSION_TOKEN_TYP, exp: "9999999999999" })],
   ];
 
-  it.each(cases)("matches Node verifyToken: %s", async (_name, token) => {
-    expect(await verifyAdminSessionToken(token)).toBe(verifyToken(token));
+  it.each(cases)("matches Node verifyTokenStatic: %s", async (_name, token) => {
+    expect(await verifyAdminSessionToken(token)).toBe(verifyTokenStatic(token));
   });
 
   it("accepts a fresh token and rejects missing cookie", async () => {
@@ -69,7 +69,7 @@ describe("verifyAdminSessionToken", () => {
   it("rejects legacy exp-only tokens even with a valid HMAC", async () => {
     const token = signPayload({ exp: now + 60_000 });
     expect(await verifyAdminSessionToken(token)).toBe(false);
-    expect(verifyToken(token)).toBe(false);
+    expect(verifyTokenStatic(token)).toBe(false);
   });
 
   it("rejects partner-shaped payload signed with the admin secret", async () => {
@@ -79,7 +79,7 @@ describe("verifyAdminSessionToken", () => {
       exp: now + 60_000,
     });
     expect(await verifyAdminSessionToken(token)).toBe(false);
-    expect(verifyToken(token)).toBe(false);
+    expect(verifyTokenStatic(token)).toBe(false);
   });
 
   it("rejects demo-shaped payload signed with the admin secret", async () => {
@@ -91,13 +91,13 @@ describe("verifyAdminSessionToken", () => {
       exp: now + 60_000,
     });
     expect(await verifyAdminSessionToken(token)).toBe(false);
-    expect(verifyToken(token)).toBe(false);
+    expect(verifyTokenStatic(token)).toBe(false);
   });
 
   it("rejects a foreign typ even with a valid HMAC", async () => {
     const token = signPayload({ typ: "partner", exp: now + 60_000 });
     expect(await verifyAdminSessionToken(token)).toBe(false);
-    expect(verifyToken(token)).toBe(false);
+    expect(verifyTokenStatic(token)).toBe(false);
   });
 
   it("encodeAdminSessionPayload is what verify accepts", async () => {
