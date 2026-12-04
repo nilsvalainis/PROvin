@@ -10,6 +10,7 @@ import {
   getOrderDraftStorageDir,
   isSafeOrderDraftSessionId,
 } from "@/lib/admin-order-draft-store";
+import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
 import {
   isOrderUpsellKind,
   isUpsellToken,
@@ -245,7 +246,7 @@ export async function readUpsellByToken(token: string): Promise<
   if (t.replaced === true) return { state: "replaced" };
   const doc = await readSessionUpsellDoc(parentSessionId);
   const offer = doc?.offers[kindRaw];
-  if (!offer || offer.token !== token) return { state: "replaced" };
+  if (!offer || !timingSafeEqualUtf8(offer.token, token)) return { state: "replaced" };
   return { state: "ok", parentSessionId, offer };
 }
 
@@ -261,7 +262,7 @@ export async function openUpsellOffer(sessionId: string, quote: UpsellQuote, now
   }
   const nowIso = new Date(nowMs).toISOString();
   const reuse = prev && prev.status === "open" && Date.parse(prev.expiresAt) > nowMs ? prev.token : randomBytes(16).toString("hex");
-  const reuseOpen = Boolean(prev && prev.status === "open" && reuse === prev.token);
+  const reuseOpen = Boolean(prev && prev.status === "open" && timingSafeEqualUtf8(reuse, prev.token));
   /** Atvērtu Stripe sesiju drīkst izmantot atkārtoti tikai ar to pašu summu (piem. 80,00 -> 79,99 maiņa 02.12). */
   const reuseStripe = reuseOpen && prev?.chargeCents === quote.chargeCents;
   const offer: StoredUpsellOffer = {
@@ -271,7 +272,7 @@ export async function openUpsellOffer(sessionId: string, quote: UpsellQuote, now
     priorCents: quote.priorCents,
     targetCents: quote.targetCents,
     targetLine: quote.targetLine,
-    createdAt: prev && reuse === prev.token ? prev.createdAt : nowIso,
+    createdAt: prev && timingSafeEqualUtf8(reuse, prev.token) ? prev.createdAt : nowIso,
     expiresAt: new Date(nowMs + UPSELL_LINK_TTL_MS).toISOString(),
     status: "open",
     ...(reuseStripe && prev?.stripeCheckoutSessionId
@@ -279,7 +280,7 @@ export async function openUpsellOffer(sessionId: string, quote: UpsellQuote, now
       : {}),
     ...(reuseStripe && prev?.stripeCheckoutUrl ? { stripeCheckoutUrl: prev.stripeCheckoutUrl } : {}),
   };
-  if (prev && prev.token !== offer.token) {
+  if (prev && !timingSafeEqualUtf8(prev.token, offer.token)) {
     const marked = await writeToken({
       parentSessionId: sessionId,
       kind: quote.kind,

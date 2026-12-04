@@ -41,6 +41,8 @@
  *   POST /ecsdd/paid/report      {plate, since?} -> {status:"found", rawText, plate, paidAt} | pending | needs_login
  */
 import { createServer } from "node:http";
+
+import { bearerTokenMatches } from "../bearer-auth.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -84,12 +86,7 @@ function log(msg) {
 }
 
 function bearerOk(req) {
-  const header = req.headers.authorization ?? "";
-  const given = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (given.length !== TOKEN.length) return false;
-  let diff = 0;
-  for (let i = 0; i < TOKEN.length; i++) diff |= given.charCodeAt(i) ^ TOKEN.charCodeAt(i);
-  return diff === 0;
+  return bearerTokenMatches(req.headers.authorization, TOKEN);
 }
 
 function sendJson(res, status, body) {

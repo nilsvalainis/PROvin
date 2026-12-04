@@ -1,6 +1,8 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "crypto";
+
+import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -210,17 +212,6 @@ export function getDevLoginPrefill(): { username: string; password: string } | n
   return { username: resolveUsername(), password: resolvePassword() };
 }
 
-function safeEqualUtf8(a: string, b: string): boolean {
-  try {
-    const bufA = Buffer.from(a, "utf8");
-    const bufB = Buffer.from(b, "utf8");
-    if (bufA.length !== bufB.length) return false;
-    return timingSafeEqual(bufA, bufB);
-  } catch {
-    return false;
-  }
-}
-
 /** Vēstures lauks „kurš”. Parole netiek atgriezta. */
 export function adminActorLabel(): string {
   const name = resolveUsername().trim();
@@ -231,7 +222,7 @@ export function verifyAdminCredentials(username: string, password: string): bool
   const u = resolveUsername();
   const p = resolvePassword();
   if (!u || !p) return false;
-  return safeEqualUtf8(username, u) && safeEqualUtf8(password, p);
+  return timingSafeEqualUtf8(username, u) && timingSafeEqualUtf8(password, p);
 }
 
 export async function setAdminSessionCookie(): Promise<void> {

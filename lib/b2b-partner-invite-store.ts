@@ -11,6 +11,11 @@ import {
   type B2bPartnerInviteRecord,
 } from "@/lib/b2b-partner-invite";
 import { newB2bInviteToken } from "@/lib/b2b-partner-invite-token";
+import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
+
+function inviteTokenMatches(stored: string, presented: string): boolean {
+  return timingSafeEqualUtf8(stored, presented.trim());
+}
 
 const DOC_KEY = "invites";
 
@@ -103,14 +108,14 @@ export async function createB2bInvite(pricing?: B2bInvitePricing): Promise<B2bPa
 export async function getOpenB2bInvite(token: string): Promise<B2bPartnerInviteRecord | null> {
   if (!isSafeB2bInviteToken(token)) return null;
   const doc = await store.read(DOC_KEY);
-  const row = doc.invites.find((item) => item.token === token.trim()) ?? null;
+  const row = doc.invites.find((item) => inviteTokenMatches(item.token, token)) ?? null;
   if (!row || !isB2bInviteOpen(row)) return null;
   return row;
 }
 
 export async function consumeB2bInvite(token: string, partnerId: string): Promise<boolean> {
   return mutateInvites(async (doc) => {
-    const idx = doc.invites.findIndex((item) => item.token === token.trim());
+    const idx = doc.invites.findIndex((item) => inviteTokenMatches(item.token, token));
     if (idx < 0) return { value: false };
     const prev = doc.invites[idx]!;
     if (!isB2bInviteOpen(prev)) return { value: false };
