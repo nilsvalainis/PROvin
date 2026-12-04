@@ -13,7 +13,8 @@ vi.mock("@/lib/quick-eval-auto", () => ({ runQuickEvalAuto: async () => undefine
 vi.mock("@/lib/admin-push", () => ({ sendAdminPush: async () => undefined }));
 
 import { POST } from "@/app/api/listing-peek/route";
-import { NON_HTTP_SCHEMES } from "@/lib/security-url-test-vectors";
+import { NON_HTTP_SCHEMES, SSRF_LISTING_LIKE_TARGETS } from "@/lib/security-url-test-vectors";
+import { canonicalizeListingUrl } from "@/lib/order-field-validation";
 
 const BASE_BODY = {
   email: "tests@provin.lv",
@@ -44,7 +45,13 @@ describe("POST /api/listing-peek (listingUrl drošība)", () => {
     expect(res.status).toBe(400);
   });
 
-  it.todo(
-    "P2: app/api/listing-peek/route.ts - isPlausibleListingUrl var pieņemt privātus IP; fona automatika varētu fetchot SSRF mērķi",
-  );
+  it("400 invalid_listing: privātie IP un metadata mērķi", async () => {
+    for (const raw of SSRF_LISTING_LIKE_TARGETS) {
+      if (raw.startsWith("file:") || raw.startsWith("gopher:")) continue;
+      const listingUrl = canonicalizeListingUrl(raw);
+      const res = await POST(req({ ...BASE_BODY, listingUrl }));
+      expect(res.status, listingUrl).toBe(400);
+      expect(await res.json()).toMatchObject({ error: "invalid_listing" });
+    }
+  });
 });

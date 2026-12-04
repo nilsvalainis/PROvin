@@ -3,6 +3,8 @@
  * Tikai HTML (JSON-LD, meta, lauki). Nav Apify un nav maksas ielādes.
  */
 
+import { isPublicHttpUrl } from "@/lib/url-safety";
+
 export type LogisticsParsedListing = {
   ok: boolean;
   host: string;
@@ -284,10 +286,22 @@ function splitMakeModel(make: string, modelOrTitle: string): { make: string; mod
   return { make: parts[0] ?? "", model: parts.slice(1).join(" ") };
 }
 
+function isKnownLogisticsListingHost(hostname: string): boolean {
+  const h = hostname.replace(/^www\./i, "").toLowerCase();
+  if (h.includes("mobile.de")) return true;
+  if (h.includes("autoscout24")) return true;
+  if (h.includes("autobid")) return true;
+  if (h.includes("auto1.com") || h.includes("autohero")) return true;
+  if (h.includes("openlane") || h.includes("adesa")) return true;
+  if (h.includes("ecarstrade")) return true;
+  return false;
+}
+
 export function isLogisticsListingUrl(raw: string): boolean {
+  const t = raw.trim();
+  if (!isPublicHttpUrl(t)) return false;
   try {
-    const u = new URL(raw.trim());
-    return u.protocol === "http:" || u.protocol === "https:";
+    return isKnownLogisticsListingHost(new URL(t).hostname);
   } catch {
     return false;
   }

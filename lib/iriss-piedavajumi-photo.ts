@@ -9,8 +9,10 @@ import "server-only";
 import { isIrissOfferPublicImageMime } from "@/lib/iriss-offer-client-link";
 import { readOfferSourcePhoto } from "@/lib/iriss-offer-source";
 import { readIrissOfferAttachmentBytes, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
+import { listingImageHostnameAllowed } from "@/lib/iriss-listing-image";
 import { irissPdAuto1MaxPhotoUrl } from "@/lib/iriss-piedavajumi-import";
 import { parseOfferSourceRef } from "@/lib/iriss-stock-photos";
+import { isBlockedUrlHostname } from "@/lib/url-safety";
 import type { IrissPiedavajums } from "@/lib/iriss-piedavajumi-types";
 
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -20,9 +22,9 @@ export function isFetchableIrissPdPhotoUrl(raw: string): boolean {
     const u = new URL(raw);
     if (u.protocol !== "https:" || u.username || u.password) return false;
     const h = u.hostname.toLowerCase();
-    if (!h.includes(".") || h.endsWith(".local") || h.endsWith(".internal")) return false;
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(h) || h.startsWith("[") || h === "localhost") return false;
-    return true;
+    if (isBlockedUrlHostname(h)) return false;
+    if (listingImageHostnameAllowed(u.toString())) return true;
+    return h === "auto1.eu" || h.endsWith(".auto1.eu");
   } catch {
     return false;
   }

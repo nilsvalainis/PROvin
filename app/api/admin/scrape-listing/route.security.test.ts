@@ -11,7 +11,7 @@ vi.mock("@/lib/listing-scrape-server", () => ({
 }));
 
 import { POST } from "@/app/api/admin/scrape-listing/route";
-import { NON_HTTP_SCHEMES } from "@/lib/security-url-test-vectors";
+import { NON_HTTP_SCHEMES, urlOverMaxLen } from "@/lib/security-url-test-vectors";
 
 function req(body: unknown): Request {
   return new Request("https://www.provin.lv/api/admin/scrape-listing", {
@@ -47,9 +47,12 @@ describe("POST /api/admin/scrape-listing (URL drošība)", () => {
     expect(h.fetched).toBeNull();
   });
 
-  it.todo(
-    "P2: app/api/admin/scrape-listing/route.ts neierobežo URL garumu - ļoti gara isPlausibleListingUrl saite šobrīd nonāk fetchListingAiSnapshot",
-  );
+  it("400 invalid_url: pārāk gara saite", async () => {
+    const res = await POST(req({ url: urlOverMaxLen(2100) }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_url" });
+    expect(h.fetched).toBeNull();
+  });
 
   it("derīga ss.lv saite izsauc snapshot", async () => {
     const url = "https://www.ss.lv/msg/lv/transport/cars/a/b.html";
@@ -57,7 +60,11 @@ describe("POST /api/admin/scrape-listing (URL drošība)", () => {
     expect(h.fetched).toBe(url);
   });
 
-  it.todo(
-    "P1: ar admin sesiju isPlausibleListingUrl var pieņemt http://169.254.169.254/... - route izsauc fetchListingAiSnapshot pirms hostu allowlist",
-  );
+  it("400 invalid_url: metadata IP netiek fetchots", async () => {
+    const url = "http://169.254.169.254/latest/meta-data/inst";
+    const res = await POST(req({ url }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_url" });
+    expect(h.fetched).toBeNull();
+  });
 });
