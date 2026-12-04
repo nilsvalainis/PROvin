@@ -138,3 +138,30 @@ describe("1. lapas kartīte «Pirmā reģistrācija» bez «valsts nav zināma»
     expect(f.filter((x) => x.rule === "unknown-country")).toHaveLength(2);
   });
 });
+
+describe("vecie saglabātie car.info notikumi (angļu frāzes)", () => {
+  it("translateStoredCarinfoEvent: daļēji latviskais vecais formāts tiek iztulkots", async () => {
+    const { translateStoredCarinfoEvent } = await import("@/lib/vin-sources/carinfo-parse");
+    expect(translateStoredCarinfoEvent("Īpašnieka maiņa: To an individual in Netherlands")).toBe("Īpašnieka maiņa (privātpersonai Nīderlandē)");
+    expect(translateStoredCarinfoEvent('Reģistra ieraksts (car.info: "Inspected, in Lithuania, 217,670 km")')).not.toMatch(/Inspected/);
+    expect(translateStoredCarinfoEvent("Īpašnieka maiņa (privātpersonai Nīderlandē)")).toBe("Īpašnieka maiņa (privātpersonai Nīderlandē)");
+  });
+
+  it.each(["lv", "en", "ru", "de"] as const)("%s: PDF bez angļu car.info frāzēm", (lang) => {
+    const b = mergeSourceBlocksWithDefaults({
+      csdd: { vin: "WXX00000000000001", makeModel: "Audi A6", firstRegistration: "2019-01-01" },
+      carinfo: block({ raw: "EN / SE" }),
+    });
+    const payload = {
+      sessionId: "cs_test", vin: "WXX00000000000001", created: Date.UTC(2026, 11, 4), amountTotal: 7999, currency: "eur",
+      paymentStatus: "paid", listingUrl: null, customerEmail: null, customerPhone: null, customerName: null, contactMethod: null,
+      notes: null, csdd: "", csddForm: b.csdd, autoRecordsBlock: b.auto_records, manualVendorBlocks: toPdfManualVendorBlocks(b),
+      citiAvoti: b.citi_avoti, ltab: "", tirgus: "", citi: "", iriss: "", apskatesPlāns: "", tehniskoRiskuAnalize: "", cenasAtbilstiba: "",
+    } as unknown as ClientReportPayload;
+    const html = buildClientReportDocumentHtml({
+      payload, portfolio: [], pdfInsights: [], dateFmt: new Intl.DateTimeFormat("lv-LV"), formatBytes: () => "0 B", lang,
+    });
+    const text = html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "|");
+    expect(text).not.toMatch(/To an individual|Model added|Read more|Show classified/i);
+  });
+});

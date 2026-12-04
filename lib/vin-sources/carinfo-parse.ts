@@ -855,7 +855,9 @@ export function parseCarinfoPastedText(raw: string): CarinfoParsed {
  */
 export function translateStoredCarinfoEvent(event: string): string {
   const t = (event ?? "").trim();
-  if (!t || /[āčēģīķļņšūž]/i.test(t) || !/^[A-Z][a-z]+(?:[ -][A-Za-z]+)*(?:,|$)/.test(t)) return t;
+  if (!t) return t;
+  // 04.12: arī daļēji latvisks vecais formāts («Īpašnieka maiņa: To an individual in Netherlands», «Reģistra ieraksts (car.info: "Inspected, ...")»).
+  if (/[āčēģīķļņšūž]/i.test(t) || !/^[A-Z][a-z]+(?:[ -][A-Za-z]+)*(?:,|$)/.test(t)) return cleanCarinfoEventText(t);
   const [title, ...details] = t.split(/,\s+/);
   return historyEventLv(title ?? "", details);
 }
