@@ -228,6 +228,8 @@ const TERMS: Record<string, Tr> = {
   ),
   "Iespējama īpašnieka maiņa": t("Possible change of owner", "Возможная смена владельца", "Möglicher Halterwechsel"),
   "Reģistra ieraksts": t("Registry record", "Запись в реестре", "Registereintrag"),
+  // 04.12 (Nils, BMW): valsts pāreja no fiksēta ieraksta (ne reģistrācijas) - paraksts pārejas kartītē.
+  "Fiksēts ieraksts": t("Recorded entry", "Зафиксированная запись", "Erfasster Eintrag"),
   "Apdrošināšana sākta": t("Insurance started", "Страховка начата", "Versicherung begonnen"),
   "Apdrošināšana beigusies": t("Insurance ended", "Страховка закончилась", "Versicherung beendet"),
   "Līzings beidzies": t("Leasing ended", "Лизинг закончился", "Leasing beendet"),
