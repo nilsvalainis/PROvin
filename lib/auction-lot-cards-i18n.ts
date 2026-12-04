@@ -378,18 +378,67 @@ export function auctionArchivePdfNote(opts: { showPrices: boolean; marks: boolea
 }
 
 /**
- * Nils 30.11 / 01.12 (ATLIKTIE B11): ja izsoļu arhīvā ir pārdošanas cena / solījums, klienta PDF VIENMĒR šī rindkopa -
- * mūsu aizsardzībai pret nepatiesas informācijas sniegšanu. Bez portāla nosaukuma.
+ * Nils 30.11 / 04.12 (ATLIKTIE B11): ja izsoļu arhīvā ir pārdošanas cena / solījums, klienta PDF un adminā VIENMĒR
+ * šī rindkopa - mūsu aizsardzībai pret nepatiesas informācijas sniegšanu. Portāla nosaukums dinamisks (viens portāls;
+ * vairāki vai ASV izsole - vispārīgi «Izsolē»); bojājumu teikums tikai, ja ir fiksētas bojājumu summas.
  */
-export const AUCTION_PRICE_DISCLAIMER: Record<ClientReportLang, string> = {
-  lv: "Izsolē norādītā pārdošanas summa ir aptuvena, un nav iespējams noteikt, vai tā ir neto vai bruto cena. Tā var būt arī izsoles nosauktā (vēlamā) cena, nevis tā, par kuru auto reāli nopirkts. Fiksētās bojājumu summas var būt saistītas ne tikai ar nelieliem negadījumiem, bet arī ar bojājumu aprēķiniem (defektācija, operatīvā līzinga noslēgums u.c.).",
-  en: "The sale amount shown at the auction is approximate, and it is not possible to determine whether it is a net or gross price. It may also be the price named by the auction (the asking price) rather than the price at which the car was actually bought. Recorded damage amounts may relate not only to minor accidents but also to damage assessments (defect inspection, end of an operating lease, etc.).",
-  ru: "Указанная на аукционе сумма продажи является приблизительной, и невозможно определить, указана ли цена нетто или брутто. Это также может быть цена, названная аукционом (желаемая), а не та, за которую автомобиль был фактически куплен. Зафиксированные суммы повреждений могут быть связаны не только с незначительными происшествиями, но и с расчётами повреждений (дефектовка, окончание оперативного лизинга и т. п.).",
-  de: "Der bei der Auktion angegebene Verkaufsbetrag ist ein Näherungswert; es lässt sich nicht feststellen, ob es sich um einen Netto- oder Bruttopreis handelt. Es kann sich auch um den von der Auktion genannten (gewünschten) Preis handeln und nicht um den Preis, zu dem das Fahrzeug tatsächlich gekauft wurde. Erfasste Schadensbeträge können nicht nur mit kleineren Unfällen zusammenhängen, sondern auch mit Schadensberechnungen (Schadensaufnahme, Ende eines Operating-Leasings u. Ä.).",
+export type AuctionPriceDisclaimerOpts = {
+  /** Izsoļu portāli (var atkārtoties). Nosaukumu lieto tikai tad, ja ir tieši viens nosaukts portāls. */
+  portals?: readonly string[];
+  /** true - arhīvā ir fiksētas bojājumu summas (EUR), pievieno bojājumu teikumu. */
+  damageAmounts?: boolean;
 };
 
-export function auctionPriceDisclaimer(lang: ClientReportLang | undefined): string {
-  return AUCTION_PRICE_DISCLAIMER[lang ?? "lv"] ?? AUCTION_PRICE_DISCLAIMER.lv;
+type DisclaimerParts = {
+  sale: (portal: string | null) => string;
+  bid: string;
+  damage: string;
+};
+
+const DISCLAIMER_PARTS: Record<ClientReportLang, DisclaimerParts> = {
+  lv: {
+    sale: (p) => `${p ?? "Izsolē"} norādītā pārdošanas summa ir aptuvena, un nav iespējams identificēt, vai tā ir neto vai bruto cena.`,
+    bid: "Jāņem vērā, ka tā var būt arī izsoles nosauktā (vēlamā) cena, nevis tā, par kuru auto reāli nopirkts.",
+    damage: "Fiksētās bojājumu summas ir nelielas un var būt saistītas ne tikai ar nelieliem negadījumiem, bet arī ar bojājumu aprēķiniem (defektācija, operatīvais līzings utt.).",
+  },
+  en: {
+    sale: (p) => `The sale amount ${p ? `stated by ${p}` : "stated at the auction"} is approximate, and it is not possible to identify whether it is a net or gross price.`,
+    bid: "Please note that it may also be the price named by the auction (the asking price) rather than the price at which the car was actually bought.",
+    damage: "The recorded damage amounts are small and may relate not only to minor accidents but also to damage assessments (defect inspection, operating lease, etc.).",
+  },
+  ru: {
+    sale: (p) => `Сумма продажи, указанная ${p ? p : "на аукционе"}, является приблизительной, и невозможно определить, указана ли цена нетто или брутто.`,
+    bid: "Следует учитывать, что это также может быть цена, названная аукционом (желаемая), а не та, за которую автомобиль был фактически куплен.",
+    damage: "Зафиксированные суммы повреждений невелики и могут быть связаны не только с незначительными происшествиями, но и с расчётами повреждений (дефектовка, оперативный лизинг и т. п.).",
+  },
+  de: {
+    sale: (p) => `Der ${p ? `von ${p}` : "bei der Auktion"} angegebene Verkaufsbetrag ist ein Näherungswert; es lässt sich nicht feststellen, ob es sich um einen Netto- oder Bruttopreis handelt.`,
+    bid: "Zu beachten ist, dass es sich auch um den von der Auktion genannten (gewünschten) Preis handeln kann und nicht um den Preis, zu dem das Fahrzeug tatsächlich gekauft wurde.",
+    damage: "Die erfassten Schadensbeträge sind gering und können nicht nur mit kleineren Unfällen zusammenhängen, sondern auch mit Schadensberechnungen (Schadensaufnahme, Operating-Leasing usw.).",
+  },
+};
+
+/** Viens nosaukts portāls (ASV izsole un vairāki portāli - bez nosaukuma). */
+export function auctionDisclaimerPortal(portals: readonly string[] | undefined): string | null {
+  const names = new Map<string, string>();
+  for (const raw of portals ?? []) {
+    const t = (raw ?? "").trim();
+    if (!t) continue;
+    if (isUsAuctionClientLabel(t)) return null;
+    names.set(t.toLowerCase(), t);
+  }
+  return names.size === 1 ? [...names.values()][0]! : null;
+}
+
+export function auctionPriceDisclaimer(lang: ClientReportLang | undefined, opts: AuctionPriceDisclaimerOpts = {}): string {
+  const P = DISCLAIMER_PARTS[lang ?? "lv"] ?? DISCLAIMER_PARTS.lv;
+  return [P.sale(auctionDisclaimerPortal(opts.portals)), P.bid, opts.damageAmounts ? P.damage : ""].filter(Boolean).join(" ");
+}
+
+/** Vai bojājumu rindās ir fiksēta EUR summa (remonta / bojājuma vērtība). */
+export function auctionDamagesHaveAmounts(damages: readonly { repair?: string; notes?: string; size?: string }[]): boolean {
+  const AMOUNT = /(?:\d[\d\s.,]*\s*(?:€|eur\b|euro\b))|(?:(?:€|eur)\s*\d)/i;
+  return damages.some((d) => [d.repair, d.notes, d.size].some((x) => AMOUNT.test(x ?? "")));
 }
 
 /** «2 gab.» → «2 pcs» / «2 шт.» / «2 Stk.». */

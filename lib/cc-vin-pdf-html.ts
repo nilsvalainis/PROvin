@@ -7,9 +7,10 @@
  */
 
 import { AUCTION_LOT_CARDS_CSS, auctionArchiveDescriptionItems } from "@/lib/auction-lot-cards-html";
-import { AUCTION_HISTORY_CSS, auctionHistoryHasPrices, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
+import { AUCTION_HISTORY_CSS, auctionDisclaimerOptsForRecords, auctionHistoryHasPrices, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
 import { auctionArchiveVehicleRows } from "@/lib/auction-archive-facts";
 import { auctionPriceDisclaimer, clientAuctionPlatformLabel, translateAuctionKvRows } from "@/lib/auction-lot-cards-i18n";
+import { auctionPlatformName } from "@/lib/auction-archive-offer";
 import type { ThecarapiStoredPhoto } from "@/lib/vin-scan/thecarapi-fields";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
@@ -299,7 +300,9 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
   // B11 (Nils 30.11/01.12): ja redzama izsoles pārdošanas cena / solījums - vienmēr aizsardzības rindkopa (bez portāla nosaukuma).
   const cardRecords = (b.thecarapiRecords ?? []).filter((r) => r.fields.length > 0 || r.photos.length > 0);
   if ((sales.some((r) => r.price.trim()) || (thecarapiHtml && auctionHistoryHasPrices(cardRecords))) && parts.length > 0) {
-    parts.push(`<p class="ah-foot ah-price-note">${escapeHtml(auctionPriceDisclaimer(lang))}</p>`);
+    const dis = auctionDisclaimerOptsForRecords(cardRecords);
+    const portals = [...(dis.portals ?? []), ...sales.map((r) => auctionPlatformName(r.venue, r.venue))];
+    parts.push(`<p class="ah-foot ah-price-note">${escapeHtml(auctionPriceDisclaimer(lang, { ...dis, portals }))}</p>`);
   }
 
 

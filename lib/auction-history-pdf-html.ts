@@ -22,7 +22,7 @@ import {
   secHead,
   type AuctionArchiveDescription,
 } from "@/lib/auction-lot-cards-html";
-import { auctionCardCount, auctionCardText, auctionPriceDisclaimer, clientAuctionPlatformLabel, translateAuctionKvLabel, translateAuctionKvValue } from "@/lib/auction-lot-cards-i18n";
+import { auctionCardCount, auctionCardText, auctionDamagesHaveAmounts, auctionPriceDisclaimer, clientAuctionPlatformLabel, type AuctionPriceDisclaimerOpts, translateAuctionKvLabel, translateAuctionKvValue } from "@/lib/auction-lot-cards-i18n";
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
 import { translateOpenlaneDamageText } from "@/lib/openlane-damage-locations";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -792,6 +792,16 @@ function auctionLotsShowPrices(lots: readonly Pick<Lot, "priceEur" | "facts">[],
   return showPrices && lots.some((l) => l.priceEur != null || l.facts.prices.length > 0);
 }
 
+/** B11: aizsardzības rindkopas dinamiskie lauki (portāls, bojājumu summas) pēc izsoļu ierakstiem. */
+export function auctionDisclaimerOptsForRecords(records: readonly ThecarapiAdminRecord[], showPrices = true): AuctionPriceDisclaimerOpts {
+  const lots = buildLots(records.filter((r) => r.fields.length > 0 || r.photos.length > 0), showPrices);
+  return auctionDisclaimerOptsForLots(lots);
+}
+
+function auctionDisclaimerOptsForLots(lots: readonly Pick<Lot, "platform" | "damages">[]): AuctionPriceDisclaimerOpts {
+  return { portals: lots.map((l) => l.platform), damageAmounts: auctionDamagesHaveAmounts(lots.flatMap((l) => l.damages)) };
+}
+
 /** Vai izsoļu kartītēs būs redzama kāda cena / solījums (aizsardzības rindkopai). */
 export function auctionHistoryHasPrices(records: readonly ThecarapiAdminRecord[], showPrices = true): boolean {
   const list = records.filter((r) => r.fields.length > 0 || r.photos.length > 0);
@@ -824,7 +834,7 @@ function buildAuctionHistoryHtmlInner(input: AuctionHistoryInput, records: Theca
   // B11 (Nils): pie redzamām izsoles cenām / solījumiem - vienmēr aizsardzības rindkopa.
   const priceNote =
     input.priceDisclaimer !== false && auctionLotsShowPrices(lots, showPrices)
-      ? `<p class="ah-foot ah-price-note">${esc(auctionPriceDisclaimer(lang))}</p>`
+      ? `<p class="ah-foot ah-price-note">${esc(auctionPriceDisclaimer(lang, auctionDisclaimerOptsForLots(lots)))}</p>`
       : "";
   return `<div class="ah">${tiles}${cards}${priceNote}${vehicle}${gallery}</div>`;
 }
