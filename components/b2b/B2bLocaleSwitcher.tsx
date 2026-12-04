@@ -60,7 +60,7 @@ export function B2bLocaleSwitcher({ dark, compact }: Props) {
         className={`inline-flex items-center justify-center rounded-md border border-transparent text-[1.65rem] leading-none transition ${
           compact ? "min-h-10 min-w-10" : "min-h-11 min-w-11"
         } ${idle}`}
-        aria-label={tHeader("langGroupAria")}
+        aria-label={`${tHeader(LANG_KEY[current])}, ${tHeader("langGroupAria")}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}

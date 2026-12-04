@@ -19,7 +19,7 @@ export function AdminWorkspaceSwitch() {
       onClick={() => {
         document.cookie = `admin_ws=${target}; Path=/admin; Max-Age=31536000; SameSite=Lax`;
       }}
-      aria-label={`Pārslēgties uz ${iriss ? "PRO" : "IRISS"}`}
+      title={`Pārslēgties uz ${iriss ? "PRO" : "IRISS"}`}
       className="admin-nav-link am-ws-switch shrink-0"
       data-ws={shell.workspace}
     >

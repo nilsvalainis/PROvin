@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { filterNonVisualViolations } from "./axe-non-visual";
 import { collectConsoleIssues } from "./audit-helpers";
 import { auditPageVisit } from "./audit-page";
 import { PUBLIC_AUDIT_PAGES } from "./pages";
@@ -19,6 +20,14 @@ for (const entry of PUBLIC_AUDIT_PAGES) {
     await test.step("bez horizontālās pārpildes", async () => {
       const overflow = result.uiFindings.find((f) => f.kind === "horizontal-overflow");
       expect.soft(overflow ?? null, overflow?.detail).toBeNull();
+    });
+
+    await test.step("axe bez nevizuāliem pārkāpumiem", async () => {
+      const bad = filterNonVisualViolations(result.axe.violations);
+      expect(
+        bad,
+        bad.map((v) => `${v.id} (${v.impact ?? "n/a"}): ${v.nodes} mezgli`).join("; "),
+      ).toHaveLength(0);
     });
   });
 }

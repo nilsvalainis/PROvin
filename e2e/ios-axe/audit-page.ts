@@ -33,6 +33,12 @@ export async function auditPageVisit(options: {
 
   await page.goto(path, { waitUntil: "domcontentloaded", timeout: 90_000 });
   await dismissCookieBannerIfPresent(page);
+  await page
+    .waitForFunction(() => document.title.trim().length > 0, { timeout: 15_000 })
+    .catch(() => undefined);
+  await page
+    .waitForFunction(() => Boolean(document.documentElement.getAttribute("lang")), { timeout: 10_000 })
+    .catch(() => undefined);
   await page.waitForTimeout(600);
 
   const uiFindings: UiFinding[] = [];

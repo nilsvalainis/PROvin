@@ -1012,7 +1012,12 @@ export function AdminOrdersTable({
       {/* QA 03.12: čipi nekad nesaspiežas (bija «Neapmaks», «Sarka»); ja rindā nepietiek vietas, labās vadīklas pāriet nākamajā rindā. */}
       <div className="mt-2 hidden flex-wrap items-center gap-2 md:flex">
         {showUnpaidViewSwitch ? <AdminOrdersViewSwitch /> : null}
-        <div role="tablist" aria-label="Rezultāts" className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          role="tablist"
+          aria-label="Rezultāts"
+          tabIndex={0}
+          className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {(["all", ...AUDIT_RESULT_COLORS, "none"] as const).map((c) => {
             const on = colorFilter === c;
             const label = c === "all" ? "Visi" : c === "none" ? "Bez" : AUDIT_RESULT_COLOR_LABEL_LV[c];
@@ -1146,8 +1151,8 @@ export function AdminOrdersTable({
           return (
             <li
               key={o.id}
-              role={v.isPack ? undefined : "link"}
               tabIndex={v.isPack ? undefined : 0}
+              aria-label={v.isPack ? undefined : `Atvērt pasūtījumu: ${title}`}
               data-amx-tone={tone ?? undefined}
               data-manual-unpaid={manualUnpaid ? "" : undefined}
               data-ctr-todo={ctrTodo ? "" : undefined}

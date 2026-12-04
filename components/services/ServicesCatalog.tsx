@@ -231,7 +231,7 @@ export function ServicesCatalog() {
                             target="_blank"
                             rel={publicAnchorRel(samplePdfHref(s.href), "noopener noreferrer")}
                             className={`svc-pdf p${i}`}
-                            aria-label={`${uiCopy.sampleReportPreviewLabel}: ${s.title} - ${t("enlargeLabel")}`}
+                            aria-label={`${uiCopy.sampleReportPreviewLabel}: ${s.title} - PDF - ${t("enlargeLabel")}`}
                             onClick={(e) => onSampleClick(e, s)}
                           >
                             {img ? (
