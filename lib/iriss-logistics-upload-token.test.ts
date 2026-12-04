@@ -26,6 +26,7 @@ describe("Loģistika upload Bearer token", () => {
 
   it("rejects short or mismatched tokens", () => {
     expect(verifyIrissLogisticsUploadToken("Bearer abc")).toBe(false);
+    expect(verifyIrissLogisticsUploadToken("Bearer logistics-upload-16")).toBe(false);
     process.env[IRISS_LOGISTICS_UPLOAD_TOKEN_ENV] = "logistics-upload-16";
     expect(verifyIrissLogisticsUploadToken("Bearer logistics-upload-16")).toBe(true);
     expect(verifyIrissLogisticsUploadToken("Bearer wrong-token-value1")).toBe(false);

@@ -83,6 +83,15 @@ describe("thanks session cookie token", () => {
     await expect(readThanksSessionIdFromToken(token, { nowMs: 20_000 })).resolves.toBeNull();
   });
 
+  it("ne paraksta bez derīga noslēpuma produkcijā", async () => {
+    vi.stubEnv("THANKS_SESSION_SECRET", "");
+    vi.stubEnv("ADMIN_SECRET", "");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(await signThanksSessionToken("cs_live_order12345")).toBeNull();
+    expect(await readThanksSessionIdFromToken("fake.payload.sig")).toBeNull();
+  });
+
   it("uses ADMIN_SECRET when a dedicated secret is not set", () => {
     expect(resolveThanksSessionSecret({ ADMIN_SECRET: "admin-secret-16ch", NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe(
       "admin-secret-16ch",

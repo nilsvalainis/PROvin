@@ -1,8 +1,7 @@
-import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { resolveAdminSessionSecret } from "@/lib/admin-session-token";
+import { verifyGoogleContactsOauthState } from "@/lib/google-contacts-oauth-state";
 import { exchangeGoogleContactsCode, GOOGLE_CONTACTS_OAUTH_COOKIE } from "@/lib/google-contacts";
 
 export const runtime = "nodejs";
@@ -36,22 +35,6 @@ function htmlPage(title: string, body: string): NextResponse {
   });
 }
 
-function stateMatches(cookieVal: string, queryState: string): boolean {
-  if (!cookieVal || cookieVal !== queryState) return false;
-  const parts = cookieVal.split(".");
-  if (parts.length !== 2) return false;
-  const [nonce, sig] = parts;
-  const secret = resolveAdminSessionSecret() || "dev";
-  const expected = createHmac("sha256", secret).update(nonce).digest("hex");
-  try {
-    const a = Buffer.from(sig, "hex");
-    const b = Buffer.from(expected, "hex");
-    return a.length === b.length && timingSafeEqual(a, b);
-  } catch {
-    return false;
-  }
-}
-
 export async function GET(req: Request) {
   const ok = await getAdminSession();
   if (!ok) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -61,7 +44,7 @@ export async function GET(req: Request) {
   const cookieStore = await cookies();
   const cookieVal = cookieStore.get(GOOGLE_CONTACTS_OAUTH_COOKIE)?.value ?? "";
   cookieStore.delete(GOOGLE_CONTACTS_OAUTH_COOKIE);
-  if (!stateMatches(cookieVal, state)) {
+  if (!verifyGoogleContactsOauthState(cookieVal, state)) {
     return htmlPage("Google kontakti", "<p>Nederīgs OAuth stāvoklis. Sāciet vēlreiz no /api/admin/google-contacts/oauth</p>");
   }
   if (!code) {

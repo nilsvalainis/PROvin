@@ -10,5 +10,7 @@ describe("verifyDropboxWebhookSignature", () => {
     expect(verifyDropboxWebhookSignature(body, sig, secret)).toBe(true);
     expect(verifyDropboxWebhookSignature(body, "deadbeef", secret)).toBe(false);
     expect(verifyDropboxWebhookSignature(body, sig, "other-secret")).toBe(false);
+    expect(verifyDropboxWebhookSignature(body, sig, "")).toBe(false);
+    expect(verifyDropboxWebhookSignature(body, null, secret)).toBe(false);
   });
 });

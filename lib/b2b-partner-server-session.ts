@@ -7,6 +7,7 @@ import { isSafeB2bPartnerId } from "@/lib/b2b-partner-account";
 const COOKIE_NAME = "provin_b2b_partner";
 const TOKEN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const DEV_FALLBACK_SECRET = "provin-local-dev-secret-min-16-chars";
+const MIN_SESSION_SECRET_LEN = 16;
 
 export type B2bPartnerServerSession = {
   partnerId: string;
@@ -34,8 +35,8 @@ export function isB2bPartnerSessionPasswordCurrent(
 
 export function resolveB2bPartnerSessionSecret(env: NodeJS.ProcessEnv = process.env): string {
   const dedicated = env.B2B_PARTNER_SESSION_SECRET?.trim() ?? "";
-  if (dedicated) return dedicated;
-  if (env.NODE_ENV !== "production") return DEV_FALLBACK_SECRET;
+  if (dedicated.length >= MIN_SESSION_SECRET_LEN) return dedicated;
+  if (env.NODE_ENV !== "production" && env.VERCEL_ENV !== "production") return DEV_FALLBACK_SECRET;
   return "";
 }
 
@@ -45,7 +46,7 @@ function resolveSecret(): string {
 
 function signSession(session: B2bPartnerServerSession): string {
   const secret = resolveSecret();
-  if (!secret) throw new Error("B2B partner session secret nav iestatīts");
+  if (!secret || secret.length < MIN_SESSION_SECRET_LEN) throw new Error("B2B partner session secret nav iestatīts");
   const exp = Date.now() + TOKEN_MAX_AGE_MS;
   const payload = Buffer.from(
     JSON.stringify({
@@ -62,7 +63,7 @@ function signSession(session: B2bPartnerServerSession): string {
 
 function readSessionFromToken(token: string): B2bPartnerServerSession | null {
   const secret = resolveSecret();
-  if (!secret) return null;
+  if (!secret || secret.length < MIN_SESSION_SECRET_LEN) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
