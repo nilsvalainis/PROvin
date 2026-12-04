@@ -9,7 +9,6 @@ import {
   CSDD_PAID_LEASE_MS,
   CSDD_PAID_LOGIN_WAIT_MS,
   CSDD_PAID_MAX_ATTEMPTS,
-  CSDD_PAID_POLL_INTERVAL_MS,
   CSDD_PAID_RETRY_MS,
   csddPaidAutoB2bEnabled,
   csddPaidAutoDailyMax,
@@ -25,9 +24,11 @@ import {
   type CsddPaidAutoJob,
 } from "@/lib/csdd-paid-auto-logic";
 import {
+  claimCsddPaidAutoSweepLock,
   csddPaidAutoDailyCount,
   listOpenCsddPaidAutoJobs,
   readCsddPaidAutoJob,
+  releaseCsddPaidAutoSweepLock,
   reserveCsddPaidAutoDailySlot,
   updateCsddPaidAutoJob,
 } from "@/lib/csdd-paid-auto-store";
@@ -325,30 +326,41 @@ export async function runCsddPaidAutoOnce(sessionId: string): Promise<CsddPaidAu
   }
 }
 
+export type CsddPaidAutoSweepResult = {
+  processed: number;
+  open: number;
+  /** Cita cron instance tur globālo nomu. */
+  skipped?: boolean;
+  reason?: string;
+};
+
 /**
- * Cron (ik 5 min dienā): visi atvērtie darbi; kamēr kāds gaida izziņu, aptauja ik 30 s līdz `deadlineMs`.
- * Ja darbu nav, beidz uzreiz (lēti).
+ * Cron (ik 5 min): viena īsa kārta pa atvērtajiem darbiem; aptaujas intervālu nodrošina `decideCsddPaidAutoAction`
+ * (`lastPollAt` + 30 s), nevis gaidīšana šīs funkcijas iekšā. Nākamais tick turpina `sms_sent` aptauju.
  */
 export async function runCsddPaidAutoSweep(
-  deadlineMs: number,
-  opts: { autoEnabled?: boolean } = {},
-): Promise<{ processed: number; open: number }> {
+  opts: { autoEnabled?: boolean; runId?: string; deadlineMs?: number } = {},
+): Promise<CsddPaidAutoSweepResult> {
   const autoEnabled = opts.autoEnabled ?? csddPaidAutoEnabled();
-  const runnable = async () => (await listOpenCsddPaidAutoJobs()).filter((j) => csddPaidAutoJobRunnable(j, autoEnabled));
-  let processed = 0;
-  for (;;) {
-    const jobs = await runnable();
+  const runId = opts.runId ?? randomUUID();
+  const deadlineMs = opts.deadlineMs ?? Date.now() + 240_000;
+
+  if (!(await claimCsddPaidAutoSweepLock(runId))) {
+    return { processed: 0, open: 0, skipped: true, reason: "sweep_busy" };
+  }
+
+  try {
+    const jobs = (await listOpenCsddPaidAutoJobs()).filter((j) => csddPaidAutoJobRunnable(j, autoEnabled));
+    let processed = 0;
     for (const job of jobs) {
-      if (Date.now() > deadlineMs - 60_000) return { processed, open: jobs.length };
+      if (Date.now() > deadlineMs - 5_000) break;
       await runCsddPaidAutoOnce(job.sessionId);
       processed++;
     }
-    const waiting = (await runnable()).filter((j) => j.state === "sms_sent");
-    if (waiting.length === 0) return { processed, open: jobs.length };
-    const nextDue = Math.min(...waiting.map((j) => (Date.parse(j.lastPollAt ?? "") || 0) + CSDD_PAID_POLL_INTERVAL_MS));
-    const sleep = Math.max(1000, nextDue - Date.now());
-    if (Date.now() + sleep > deadlineMs - 60_000) return { processed, open: waiting.length };
-    await new Promise((r) => setTimeout(r, sleep));
+    const open = (await listOpenCsddPaidAutoJobs()).filter((j) => csddPaidAutoJobRunnable(j, autoEnabled)).length;
+    return { processed, open };
+  } finally {
+    await releaseCsddPaidAutoSweepLock(runId);
   }
 }
 
