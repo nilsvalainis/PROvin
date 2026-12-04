@@ -1,3 +1,5 @@
+"use client";
+
 import { IRISS_CAR_SHARE_PUBLIC_BRAND, IRISS_CAR_SHARE_PUBLIC_LEGAL, type IrissCarSharePublicView } from "@/lib/iriss-car-share";
 import { IRISS_PUBLIC_CAR_SOLD_TITLE, IRISS_PUBLIC_DZA_CONTACT_LINES, IRISS_PUBLIC_SOLD_BODY } from "@/lib/iriss-public-availability";
 

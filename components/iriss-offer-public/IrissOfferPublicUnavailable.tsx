@@ -1,3 +1,5 @@
+"use client";
+
 import { IRISS_OFFER_PUBLIC_BRAND, IRISS_OFFER_PUBLIC_LABELS } from "@/lib/iriss-offer-client-link";
 
 export function IrissOfferPublicUnavailable({

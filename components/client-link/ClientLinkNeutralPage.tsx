@@ -1,3 +1,5 @@
+"use client";
+
 import { clientLinkCopy } from "@/lib/client-link-i18n";
 
 /** Nederīga / beigusies saite. Valoda - saites valoda, ja ieraksts zināms; citādi LV. */
