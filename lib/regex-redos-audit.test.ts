@@ -21,11 +21,7 @@ import { pdfTopSvgProblem } from "@/lib/pdf-report-top";
  * Zināmo ReDoS parādu ID (perf > REGEX_PERF_BUDGET_MS vai strukturāls risks bez garuma gala).
  * Jauni ID jāpievieno masīvam un jāatjauno KNOWN_REDOS_DEBT_COUNT, pretējā gadījumā CI krīt.
  */
-export const KNOWN_REDOS_DEBT_IDS = [
-  "lib/csdd-ecsdd-pdf-normalize.ts:69:(\\d+(?:\\.\\d+)+\\.)([123])(?=[X]|\\.[X])",
-  "lib/csdd-ecsdd-pdf-normalize.ts:72:(\\d+(?:\\.\\d+)+\\.)([123])(?=\\d\\.\\s?(?:til",
-  "lib/csdd-paste-parse.ts:701:\\d+(?:\\.\\d+)+\\.[123]\\d\\.\\s?(?:tilts|ass)",
-] as const;
+export const KNOWN_REDOS_DEBT_IDS = [] as const;
 
 export const KNOWN_REDOS_DEBT_COUNT = KNOWN_REDOS_DEBT_IDS.length;
 
@@ -183,11 +179,3 @@ describe("regex ReDoS audits: zināmo trūkumu reģistrs", () => {
     expect(unique.map((d) => d.id).sort()).toEqual([...KNOWN_REDOS_DEBT_IDS].sort());
   });
 });
-
-it.todo(
-  "[P2] lib/csdd-ecsdd-pdf-normalize.ts:69 - ligzdots (\\d+(?:\\.\\d+)+\\.)+ kvantifikators uz gara PDF teksta pārsniedz 200 ms",
-);
-it.todo(
-  "[P2] lib/csdd-ecsdd-pdf-normalize.ts:72 - tāds pats ass/tilts šablons ar global flag - monitorēt ReDoS uz ļoti gariem ielīmējumiem",
-);
-it.todo("[P2] lib/csdd-paste-parse.ts:701 - GLUED_AXLE_DEFECT_IN_DESC_RE > 200 ms uz 50k simbolu ievades");
