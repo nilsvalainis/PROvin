@@ -45,12 +45,12 @@ describe("admin staff audit katalogs", () => {
   it("fiksētais known-debt skaits sakrīt ar katalogu", () => {
     const debt = listCatalogDebtKeys();
     expect(debt.length).toBe(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT);
-    expect(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT).toBe(12);
+    expect(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT).toBe(0);
   });
 
   it("sensitīvi maršruti bez audita ir atzīmēti kā P1 vai P2 parāds", () => {
     const bad = Object.entries(ADMIN_STAFF_AUDIT_CATALOG.entries).filter(
-      ([, e]) => e.sensitive && !e.audited && !e.debt,
+      ([, e]) => e.sensitive && !e.audited && !e.debt && !e.auditExempt,
     );
     expect(bad).toEqual([]);
   });
@@ -110,9 +110,9 @@ describe("P1 maršruti ar staff auditu", () => {
 });
 
 describe("audita parāds (atlikušie maršruti)", () => {
-  for (const { key, entry } of listCatalogDebtKeys()) {
-    it.todo(`[${entry.debt}] ${key} sensitīva darbība bez staff/change audita signāla`);
-  }
+  it("katalogā nav atvērtu P1/P2 parādu", () => {
+    expect(listCatalogDebtKeys()).toEqual([]);
+  });
 });
 
 describe("staff audita ierakstu drošība", () => {

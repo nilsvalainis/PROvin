@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { irissAivarsApiTokenConfigured, verifyIrissAivarsApiToken } from "@/lib/iriss-aivars-api-token";
 import { parseCsddPlatesReport } from "@/lib/iriss-waybill-csdd-plates";
+import { IRISS_RELAY_STAFF_ACTOR, recordIrissRelayStaffAudit } from "@/lib/iriss-relay-staff-audit";
 import { readCsddPlatesDoc, saveCsddPlatesReport } from "@/lib/iriss-waybill-csdd-plates-store";
 
 export const runtime = "nodejs";
@@ -36,5 +37,13 @@ export async function POST(req: Request) {
   const entries = parseCsddPlatesReport(raw);
   if (!entries) return NextResponse.json({ error: "invalid_report" }, { status: 400, ...NO_STORE });
   const doc = await saveCsddPlatesReport(entries);
+  await recordIrissRelayStaffAudit({
+    req,
+    logTag: "iriss/aivars/waybill-plates",
+    actorId: IRISS_RELAY_STAFF_ACTOR.aivars,
+    target: "csdd-plates",
+    op: "plates_report",
+    meta: { plateCount: doc.plates.length },
+  });
   return NextResponse.json({ ok: true, plates: doc.plates.length }, NO_STORE);
 }

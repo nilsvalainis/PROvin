@@ -129,7 +129,10 @@ export type StaffAuditAction =
   | "admin_session_ended"
   | "b2b_demo_session_ended"
   | "b2b_demo_auction_session_saved"
-  | "order_client_marks_mutated";
+  | "order_client_marks_mutated"
+  | "order_workspace_mutated"
+  | "iriss_relay_mutated"
+  | "waybill_event";
 
 export type StaffAuditEntry = {
   id: string;
@@ -246,7 +249,10 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "admin_session_ended" ||
     value === "b2b_demo_session_ended" ||
     value === "b2b_demo_auction_session_saved" ||
-    value === "order_client_marks_mutated"
+    value === "order_client_marks_mutated" ||
+    value === "order_workspace_mutated" ||
+    value === "iriss_relay_mutated" ||
+    value === "waybill_event"
   );
 }
 

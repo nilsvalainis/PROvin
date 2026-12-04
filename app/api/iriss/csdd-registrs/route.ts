@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runAutoparksRegistryPush } from "@/lib/iriss-autoparks-registry-dropbox";
+import { IRISS_RELAY_STAFF_ACTOR, recordIrissRelayStaffAudit } from "@/lib/iriss-relay-staff-audit";
 import { verifyCsddRegistrsToken } from "@/lib/iriss-csdd-registrs-token";
 
 export const runtime = "nodejs";
@@ -25,5 +26,18 @@ export async function POST(req: Request) {
   }
   const out = await runAutoparksRegistryPush(raw);
   if (!out.ok) return NextResponse.json({ ok: false, error: out.error }, { status: out.status });
+  await recordIrissRelayStaffAudit({
+    req,
+    logTag: "iriss/csdd-registrs",
+    actorId: IRISS_RELAY_STAFF_ACTOR.csddRegistrs,
+    target: "autoparks-registry",
+    op: "registry_push",
+    meta: {
+      vehicles: out.vehicles,
+      updated: out.updated,
+      unmatchedCount: out.unmatched.length,
+      archived: out.archived,
+    },
+  });
   return NextResponse.json({ ...out, unmatched: out.unmatched.length });
 }

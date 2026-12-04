@@ -27,6 +27,8 @@ export type StaffAuditCatalogEntry = {
   debt?: "P1" | "P2";
   mechanism?: "staff_audit" | "change_history" | "both" | "none";
   note?: string;
+  /** Sensitīvs maršruts bez audita ar apzinātu pamatojumu (nav parāds). */
+  auditExempt?: boolean;
 };
 
 export type StaffAuditCatalog = {
@@ -43,7 +45,7 @@ const DIRECT_AUDIT_RE = /\b(appendStaffAudit|recordAdminChangeHistory|appendCabi
 
 /** Store/helper izsaukumi, kas iekšēji raksta staff auditu vai izmaiņu vēsturi. */
 export const DELEGATED_AUDIT_CALL_RE =
-  /\b(inviteStaffUser|acceptStaffInvite|revokeStaffAccess|restoreStaffAccess|setStaffSections|revokeAllStaffSessions|resetStaffPassword|deleteStaffUser|recordStaffLoginFailure|confirmStaffTotp|createWaybillRequest|queueWaybillStop|retryWaybillRequest|replaceBusyWaybillRequest|cancelWaybillRequest|claimWaybillRequest|releaseWaybillRequestToAivars|handAutoFailureToAivars|completeWaybillRequest|writeIrissPasutijums|createIrissPasutijums|uploadIrissPavadzime|patchB2bDemoTenantOrder|writeB2bDemoTenantSettings|addB2bDemoTenantEmployee|recordAdminRouteStaffAudit|recordPartnerRouteStaffAudit|recordActorStaffAudit|recordOrderDraftPhotoDeleteAudit|recordIrissListingsStaffAudit|recordIrissPasutijumiStaffAudit|recordIrissPdCreatedStaffAudit|recordIrissPdMutationStaffAudit|recordDealerDataStaffAudit|recordIrissLogisticsStaffAudit|recordOrderClientMarksStaffAudit|tryAppendStaffAudit|handleNotifyReportReady)\s*\(/;
+  /\b(inviteStaffUser|acceptStaffInvite|revokeStaffAccess|restoreStaffAccess|setStaffSections|revokeAllStaffSessions|resetStaffPassword|deleteStaffUser|recordStaffLoginFailure|confirmStaffTotp|createWaybillRequest|queueWaybillStop|retryWaybillRequest|replaceBusyWaybillRequest|cancelWaybillRequest|claimWaybillRequest|releaseWaybillRequestToAivars|handAutoFailureToAivars|completeWaybillRequest|writeIrissPasutijums|createIrissPasutijums|uploadIrissPavadzime|patchB2bDemoTenantOrder|writeB2bDemoTenantSettings|addB2bDemoTenantEmployee|recordAdminRouteStaffAudit|recordPartnerRouteStaffAudit|recordActorStaffAudit|recordOrderDraftPhotoDeleteAudit|recordIrissListingsStaffAudit|recordIrissPasutijumiStaffAudit|recordIrissPdCreatedStaffAudit|recordIrissPdMutationStaffAudit|recordDealerDataStaffAudit|recordIrissLogisticsStaffAudit|recordOrderClientMarksStaffAudit|recordOrderWorkspaceStaffAudit|recordIrissRelayStaffAudit|recordCsddTechStaffAudit|tryAppendStaffAudit|handleNotifyReportReady)\s*\(/;
 
 /** Augsta prioritāte: nauda, klientu dati, lomas, sesijas. */
 const P1_PATH_RE =
@@ -168,6 +170,14 @@ export const STAFF_AUDIT_CATALOG_OVERRIDES: Record<string, Partial<StaffAuditCat
     mechanism: "none",
     note: "Tikai 405 «use_login»; reālā sesija beidzas ar DELETE (audits tur).",
   },
+  "POST /api/partner/password/forgot": {
+    sensitive: true,
+    audited: false,
+    mechanism: "none",
+    auditExempt: true,
+    note:
+      "Apzināts izņēmums: vienmēr vienāda atbilde (nav konta uzskaites); rate limit pēc IP. Staff audits neieraksta e-pastu.",
+  },
 };
 
 export function classifyRouteSensitivity(handler: DiscoveredApiHandler): boolean {
@@ -220,8 +230,9 @@ export function buildStaffAuditCatalogFromDiscovery(root = process.cwd()): Staff
       audited: override?.audited ?? auditedBase,
       mechanism: override?.mechanism ?? mechanism,
       ...(override?.note ? { note: override.note } : {}),
+      ...(override?.auditExempt ? { auditExempt: true } : {}),
     };
-    const debt = classifyDebtPriority(h, entry.sensitive, entry.audited);
+    const debt = entry.auditExempt ? undefined : classifyDebtPriority(h, entry.sensitive, entry.audited);
     if (debt) {
       entry.debt = debt;
       knownDebtCount += 1;

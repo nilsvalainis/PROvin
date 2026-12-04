@@ -3,6 +3,8 @@ import { irissAivarsApiTokenConfigured, verifyIrissAivarsApiToken } from "@/lib/
 import { toAivarsCreateWaybillAction } from "@/lib/iriss-waybill-create";
 import { isWaybillRequestEventKind, isWaybillWorkerStage } from "@/lib/iriss-waybill-requests";
 import { appendWaybillRequestEvent } from "@/lib/iriss-waybill-requests-store";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
+import { IRISS_RELAY_STAFF_ACTOR } from "@/lib/iriss-relay-staff-audit";
 import { ensureWaybillRequestInDropbox } from "@/lib/iriss-waybill-dropbox";
 
 export const runtime = "nodejs";
@@ -58,6 +60,18 @@ export async function POST(req: Request, ctx: Ctx) {
     stage: isWaybillWorkerStage(body.stage) ? body.stage : undefined,
   });
   if (!request) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  await recordActorStaffAudit({
+    req,
+    userId: IRISS_RELAY_STAFF_ACTOR.aivars,
+    logTag: "iriss/aivars/waybill-requests/events",
+    action: "waybill_event",
+    target: id,
+    meta: {
+      kind: body.kind,
+      status: request.status,
+      by: body.by === "auto" ? "auto" : "aivars",
+    },
+  });
   // Izdota (arī Aivara ar roku): PDF -> Dropbox /Pavadzīmes_IRISS; kļūdu cron mēģina vēlreiz.
   if (request.status === "issued" && !request.dropboxPath) after(() => ensureWaybillRequestInDropbox(request.id));
   return NextResponse.json(

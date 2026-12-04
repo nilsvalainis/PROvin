@@ -14,6 +14,7 @@ import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { backfillOrderDocumentsToDropbox } from "@/lib/order-documents-dropbox";
 import { readOrderPhotoDropboxStatus, syncOrderPhotosToDropboxOnce } from "@/lib/order-photo-dropbox";
+import { recordOrderWorkspaceStaffAudit } from "@/lib/admin-order-workspace-staff-audit";
 import { mirrorVendorArchivePhotosToDropbox } from "@/lib/vendor-archive-photos-sync";
 
 export const runtime = "nodejs";
@@ -61,5 +62,18 @@ export async function POST(req: Request) {
   }
 
   const photos = await syncOrderPhotosToDropboxOnce(sessionId, { force: true, deadlineAt: startedAt + 280_000 });
+  await recordOrderWorkspaceStaffAudit({
+    req,
+    logTag: "admin/order-dropbox-sync",
+    sessionId,
+    op: "dropbox_sync",
+    meta: {
+      archivePhotosUploaded: archive,
+      documentsUploaded: documents?.uploaded ?? 0,
+      photosSaved: photos.saved,
+      photosTotal: photos.total,
+      photosUploaded: photos.uploaded,
+    },
+  });
   return NextResponse.json({ ok: true, photos, archivePhotosUploaded: archive, documents });
 }

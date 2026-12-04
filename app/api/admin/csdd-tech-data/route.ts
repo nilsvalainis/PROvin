@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { recordSourceOutcomes } from "@/lib/source-health-store";
 
 import { requireIrissSectionApi } from "@/lib/staff-auth";
+import { recordCsddTechStaffAudit } from "@/lib/admin-csdd-tech-staff-audit";
 import { fetchCsddTechDataCounted } from "@/lib/csdd-tech-data-counted";
 import { isValidVinOrPlate, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 
@@ -35,5 +36,11 @@ export async function POST(req: Request) {
   const snapshot = await fetchCsddTechDataCounted(nr1, "admin");
   const csddOk = snapshot.found || /nav atrast|nav reģistr|not found/i.test(snapshot.message);
   after(() => recordSourceOutcomes([{ id: "csdd", ok: csddOk, msg: snapshot.message }]));
+  await recordCsddTechStaffAudit({
+    req,
+    logTag: "admin/csdd-tech-data",
+    queryId: nr1,
+    meta: { found: snapshot.found, ok: csddOk },
+  });
   return NextResponse.json(snapshot);
 }

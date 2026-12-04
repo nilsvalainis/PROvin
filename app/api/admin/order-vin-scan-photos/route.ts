@@ -22,6 +22,7 @@ import {
   collectVinScanAuctionPhotoGroups,
   vinScanAuctionPhotoGroupTitle,
 } from "@/lib/order-vin-scan-photos";
+import { recordOrderWorkspaceStaffAudit } from "@/lib/admin-order-workspace-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -116,6 +117,18 @@ export async function POST(req: Request) {
       existingCount: existing,
       existingSourceUrls,
       existingContentHashes,
+    });
+    await recordOrderWorkspaceStaffAudit({
+      req,
+      logTag: "admin/order-vin-scan-photos",
+      sessionId,
+      op: "vin_scan_photos_import",
+      meta: {
+        imported: result.imported,
+        skipped: result.skipped,
+        failed: result.failed,
+        groupCount: result.groups.length,
+      },
     });
     return NextResponse.json({
       ok: true,
