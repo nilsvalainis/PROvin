@@ -396,30 +396,6 @@ export const LOG_HYGIENE_KNOWN_DEBT: LogHygieneKnownDebt[] = [
     "note": "Vesels Error/exception objekts servera logā (drošāk: tikai err.message.slice)."
   },
   {
-    "file": "app/api/business-link/checkout/route.ts",
-    "line": 139,
-    "kind": "raw-error-object",
-    "severity": "P2",
-    "snippet": "console.error(\"[business-link/checkout]\", e);",
-    "note": "Kļūdas žurnālā tiek nodots vesels Error; var saturēt klienta datus no ziņojuma/stack."
-  },
-  {
-    "file": "app/api/checkout/upsell/route.ts",
-    "line": 85,
-    "kind": "raw-error-object",
-    "severity": "P1",
-    "snippet": "console.error(\"[checkout/upsell]\", e);",
-    "note": "Kļūdas žurnālā tiek nodots vesels Error; var saturēt klienta datus no ziņojuma/stack."
-  },
-  {
-    "file": "app/api/client-link/checkout/route.ts",
-    "line": 121,
-    "kind": "raw-error-object",
-    "severity": "P2",
-    "snippet": "console.error(\"[client-link/checkout]\", e);",
-    "note": "Kļūdas žurnālā tiek nodots vesels Error; var saturēt klienta datus no ziņojuma/stack."
-  },
-  {
     "file": "app/api/cron/admin-audit-sla-warning/route.ts",
     "line": 36,
     "kind": "raw-error-object",
@@ -610,38 +586,6 @@ export const LOG_HYGIENE_KNOWN_DEBT: LogHygieneKnownDebt[] = [
     "severity": "P2",
     "snippet": "console.error(\"[operator-order] plate→vin / VIN SCAN:\", err);",
     "note": "Vesels Error/exception objekts servera logā (drošāk: tikai err.message.slice)."
-  },
-  {
-    "file": "app/api/partner/archive/route.ts",
-    "line": 18,
-    "kind": "raw-error-object",
-    "severity": "P1",
-    "snippet": "console.error(\"[api/partner/archive]\", e);",
-    "note": "Kļūdas žurnālā tiek nodots vesels Error; var saturēt klienta datus no ziņojuma/stack."
-  },
-  {
-    "file": "app/api/partner/business-poga/route.ts",
-    "line": 16,
-    "kind": "raw-error-object",
-    "severity": "P1",
-    "snippet": "console.error(\"[partner/business-poga]\", e);",
-    "note": "Kļūdas žurnālā tiek nodots vesels Error; var saturēt klienta datus no ziņojuma/stack."
-  },
-  {
-    "file": "app/api/partner/lead/route.ts",
-    "line": 44,
-    "kind": "raw-error-object",
-    "severity": "P1",
-    "snippet": "console.error(\"[partner-lead] store:\", e);",
-    "note": "Kļūdas žurnālā tiek nodots vesels Error; var saturēt klienta datus no ziņojuma/stack."
-  },
-  {
-    "file": "app/api/provin-select-consultation/route.ts",
-    "line": 79,
-    "kind": "raw-error-object",
-    "severity": "P1",
-    "snippet": "console.error(\"[provin-select-consultation]\", e);",
-    "note": "Kļūdas žurnālā tiek nodots vesels Error; var saturēt klienta datus no ziņojuma/stack."
   },
   {
     "file": "app/api/webhooks/stripe/route.ts",

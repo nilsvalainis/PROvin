@@ -8,6 +8,7 @@ import {
   diffViolations,
   extractConsoleCalls,
   scanRepoDirs,
+  scanSourceFile,
   violationKey,
 } from "@/lib/log-hygiene-scan";
 
@@ -42,6 +43,7 @@ describe("log-hygiene: statiskais skenējums app/ un lib/", () => {
 
 describe("log-hygiene: kopīgie maskēšanas helperi", () => {
   it("projektā ir dokumentēti redact/mask helperi un captcha žurnāli tos lieto", () => {
+    expect(LOG_REDACT_HELPERS).toContain("logSafeError");
     expect(LOG_REDACT_HELPERS.length).toBeGreaterThan(5);
     const captcha = fs.readFileSync(path.join(REPO_ROOT, "lib/captcha-solver.ts"), "utf8");
     expect(captcha).toContain("export function redactProxySecrets");
@@ -54,18 +56,27 @@ describe("log-hygiene: kopīgie maskēšanas helperi", () => {
   });
 });
 
-/** Zināmais parāds: produkcijas labojumi atsevišķā PR (šis uzdevums tikai testi + saraksts). */
-describe("log-hygiene: zināmais parāds (it.todo)", () => {
-  const p1 = LOG_HYGIENE_KNOWN_DEBT.filter((d) => d.severity === "P1");
-  for (const d of p1) {
-    it.todo(`${d.severity} ${violationKey(d)} - ${d.note}`);
+/** P1 checkout/partner maršruti: droša kļūdu logošana (logSafeError). */
+describe("log-hygiene: P1 maršruti bez vesela Error", () => {
+  const p1FixedRoutes = [
+    "app/api/checkout/upsell/route.ts",
+    "app/api/partner/archive/route.ts",
+    "app/api/partner/business-poga/route.ts",
+    "app/api/partner/lead/route.ts",
+    "app/api/provin-select-consultation/route.ts",
+  ] as const;
+
+  for (const rel of p1FixedRoutes) {
+    it(`${rel} nelogo raw-error-object`, () => {
+      const source = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+      const raw = scanSourceFile(rel, source).filter((v) => v.kind === "raw-error-object");
+      expect(raw).toEqual([]);
+    });
   }
 
-  it("P1 kopskaits dokumentēts", () => {
-    expect(p1.length).toBeGreaterThan(0);
-    expect(p1.some((d) => d.file.includes("provin-select-consultation"))).toBe(true);
-    expect(p1.some((d) => d.file.includes("partner/lead"))).toBe(true);
-    expect(p1.some((d) => d.file.includes("checkout"))).toBe(true);
+  it("P1 parāds zināmajā sarakstā vairs nav checkout/partner kontakta ceļu", () => {
+    const p1 = LOG_HYGIENE_KNOWN_DEBT.filter((d) => d.severity === "P1");
+    expect(p1.every((d) => !p1FixedRoutes.includes(d.file as (typeof p1FixedRoutes)[number]))).toBe(true);
   });
 });
 

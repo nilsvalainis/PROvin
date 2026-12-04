@@ -42,6 +42,7 @@ export const LOG_REDACT_HELPERS = [
   "vinScanBrowserImportLog",
   "logVinScanBrowserImport",
   "sanitizeLogisticsAuctionSourceUrl",
+  "logSafeError",
 ] as const;
 
 const SKIP_DIR_NAMES = new Set([

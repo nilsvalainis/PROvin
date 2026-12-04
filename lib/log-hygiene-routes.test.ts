@@ -107,7 +107,7 @@ describe("log-hygiene routes: kļūdu žurnāli", () => {
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
-  it("client-link checkout: Stripe kļūdas žurnālā nonāk Error ar testa e-pastu (jāmaskē nākotnē)", async () => {
+  it("client-link checkout: Stripe kļūdas žurnālā neparāda testa e-pastu", async () => {
     const SENSITIVE = "test+checkout@example.com";
     linkState.stripeThrows = () => {
       throw new Error(`Stripe session create failed for ${SENSITIVE}`);
@@ -128,10 +128,10 @@ describe("log-hygiene routes: kļūdu žurnāli", () => {
     );
     expect(res.status).toBe(500);
     expect(errorSpy).toHaveBeenCalled();
-    expect(logOutputContainsSensitiveTestData(errorSpy.mock.calls.flat())).toBe(true);
+    expect(logOutputContainsSensitiveTestData(errorSpy.mock.calls.flat())).toBe(false);
   });
 
-  it("PROVIN Select konsultācija: SMTP kļūdas žurnālā nonāk Error ar testa e-pastu (jāmaskē nākotnē)", async () => {
+  it("PROVIN Select konsultācija: SMTP kļūdas žurnālā neparāda testa e-pastu", async () => {
     const SENSITIVE = "janis@example.lv";
     linkState.smtpThrows = () => {
       throw new Error(`SMTP rejected RCPT TO:<${SENSITIVE}>`);
@@ -151,6 +151,6 @@ describe("log-hygiene routes: kļūdu žurnāli", () => {
     );
     expect(res.status).toBe(500);
     expect(errorSpy).toHaveBeenCalled();
-    expect(logOutputContainsSensitiveTestData(errorSpy.mock.calls.flat())).toBe(true);
+    expect(logOutputContainsSensitiveTestData(errorSpy.mock.calls.flat())).toBe(false);
   });
 });
