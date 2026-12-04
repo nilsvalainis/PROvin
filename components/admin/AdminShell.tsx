@@ -2,7 +2,7 @@
 
 import { AdminOfflineBanner } from "@/components/admin/AdminOfflineBanner";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { AdminGlobalSearch } from "./AdminGlobalSearch";
 import { AdminMobileBackRow } from "@/components/admin/mobile/AdminMobileChrome";
@@ -25,6 +25,7 @@ import {
   proMobileNeedsBack,
 } from "@/lib/admin-mobile-shell";
 import { adminChromeDataset, type AdminWorkspaceId } from "@/lib/admin-chrome-attrs";
+import { syncAdminNavStack } from "@/lib/admin-mobile-back";
 
 export type { AdminShellLayoutValue } from "@/components/admin/AdminShellLayoutContext";
 export { useAdminShellLayout } from "@/components/admin/AdminShellLayoutContext";
@@ -41,6 +42,9 @@ type Props = {
 
 export function AdminShell({ children, notice, workspace = "pro" }: Props) {
   const pathname = usePathname() ?? "";
+  useEffect(() => {
+    syncAdminNavStack(window.sessionStorage, pathname);
+  }, [pathname]);
   const isProWorkspace = workspace === "pro";
   const isDetailScreen = /^\/admin\/(?:iriss\/pasutijumi|orders|konsultacijas|commission-invoice|partneri)\/[^/]+$/.test(pathname);
   const pullToRefresh = adminMobilePullToRefreshEnabled(pathname);

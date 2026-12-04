@@ -17,7 +17,8 @@ import { buildIrissOrderRoomHits } from "@/lib/iriss-order-room";
 import { isEcarstradeNoPriceNoBid } from "@/lib/iriss-listing-order-gate";
 import { irissOfferDeadlinesByOfferId } from "@/lib/iriss-offer-client-link";
 import { readIrissOfferClientLinksForOrder } from "@/lib/iriss-offer-client-link-store";
-import { isIrissPasutijumiStoreEnabled, isSafeIrissPasutijumsId, readIrissListingOrderOv, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
+import { readIrissPasutijumsForPage } from "@/lib/admin-detail-page-reads";
+import { isIrissPasutijumiStoreEnabled, isSafeIrissPasutijumsId, readIrissListingOrderOv } from "@/lib/iriss-pasutijumi-store";
 import { stripIrissOfferImageDataUrls } from "@/lib/iriss-pasutijums-offer-images";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { parseOfferSourceRef } from "@/lib/iriss-stock-photos";
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props) {
   await requireIrissSectionPage("pasutijumi");
   const { id } = await params;
   if (!isSafeIrissPasutijumsId(id)) return { title: adminTitleIriss("Pasūtījums") };
-  const rec = await readIrissPasutijums(id).catch(() => null);
+  const rec = await readIrissPasutijumsForPage(id).catch(() => null);
   if (!rec) return { title: adminTitleIriss("Pasūtījums") };
   return { title: adminIrissOrderDetailTitle(rec.brandModel, id) };
 }
@@ -51,7 +52,7 @@ export default async function IrissPasutijumsDetailPage({
   if (!isSafeIrissPasutijumsId(id)) {
     notFound();
   }
-  const rec = await readIrissPasutijums(id);
+  const rec = await readIrissPasutijumsForPage(id);
   if (!rec) {
     notFound();
   }
