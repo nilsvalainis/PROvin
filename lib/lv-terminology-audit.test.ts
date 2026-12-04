@@ -28,23 +28,13 @@ describe("lv-terminology-audit skeneris", () => {
   });
 });
 
-describe("lv-terminology audit - automātiskais parāds (unicode svītra)", () => {
-  const debt = scanLvTerminologyDebt();
-  for (const f of debt) {
-    it.todo(`[P2] ${f.file}:${f.line} - aizstāt ar īso defisi: ${f.excerpt.slice(0, 80)}`);
-  }
-});
-
 describe("lv-terminology audit - rokas inventārs (2. solis)", () => {
   it.todo("[P1] messages/lv/faq.json - «Dīlera dati» / «oficiālā dīlera servisa dati» salāgot ar kanonu «Oficiālā dīlera dati»");
   it.todo("[P1] messages/lv/partner.json - B2B produkts «DĪLERA DATI» vs klienta atskaite «Oficiālā dīlera dati» (vai saīsinājums atļauts)");
   it.todo("[P1] components/admin/AdminSidebar.tsx:80 - izvēlne «Dīlera dati» vs OFICIĀLĀ DĪLERA DATI PDF");
-  it.todo("[P2] Mēģini vēlreiz (publika messages/lv) vs Mēģināt vēlreiz (admin pogas) - vienota forma");
-  it.todo("[P2] Saglabā… (vienotais elipses simbols) vs Saglabā... (trīs punkti) admin komponentēs");
-  it.todo("[P2] lib/admin-ai.ts / lib/admin-gemini.ts - operatora kļūdu teksti ar em dash ārpus skenera");
-  it.todo("[P2] app/api/admin/copilot/route.ts - em dash kā tukšuma vietturis operatora kopsavilkumā");
+  it.todo("[P2] messages/lv - «Mēģini vēlreiz» publikā (admin/IRISS jau «Mēģināt vēlreiz»)");
   it.todo("[P3] messages/lv/faq.json - tu formā («tavu auto») pret legal/formālāku Jūs/Klients");
-  it.todo("lēmums Claude/Nils - publiskā vietnē tu vai Jūs; admin - tu, B2B partneris - Jūs?");
+  it.todo("lēmums Claude/Nils - publiskie teksti (FAQ, meta, e-pasti); tu/Jūs");
   it.todo("[P3] IRISS moduļi: UI «Pavadzīme/Pavadzīmes»; kods waybill* (nav jāmaina, tikai dokumentācija)");
   it.todo("[P3] IRISS «Autoparks» / «Loģistika» - konsekventi ADMIN_NAV_LABELS; neatvērt angliski");
 });

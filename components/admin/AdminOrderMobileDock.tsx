@@ -299,7 +299,7 @@ export function AdminOrderMobileDock({
       if (d.phase === "running") showLocal({ text: "VIN SCAN: pārbauda bezmaksas avotus…", busy: true });
       else if (d.phase === "done")
         showLocal({ text: `VIN SCAN pabeigts: ${d.found} no ${d.total} avotiem ar informāciju.`, tone: "ok" }, 5000);
-      else showLocal({ text: "VIN SCAN neizdevās. Mēģini vēlreiz.", tone: "error" }, 6000);
+      else showLocal({ text: "VIN SCAN neizdevās. Mēģināt vēlreiz.", tone: "error" }, 6000);
     };
     document.addEventListener(ADMIN_MOBILE_VIN_SCAN_STATE_EVENT, onState);
     return () => document.removeEventListener(ADMIN_MOBILE_VIN_SCAN_STATE_EVENT, onState);

@@ -87,7 +87,7 @@ export function dealerCheckDeliveryErrorLv(code: string): string {
     case "not_confirmed":
       return "Sūtīšana nav apstiprināta.";
     default:
-      return "Neizdevās. Mēģini vēlreiz.";
+      return "Neizdevās. Mēģināt vēlreiz.";
   }
 }
 

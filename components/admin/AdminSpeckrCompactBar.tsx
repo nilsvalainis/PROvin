@@ -23,7 +23,7 @@ function speckrErrorLv(code: string): string {
     case "insufficient_credits":
       return "Nav pietiekami Speckr kredītu.";
     default:
-      return "Speckr neatbildēja. Mēģini vēlreiz.";
+      return "Speckr neatbildēja. Mēģināt vēlreiz.";
   }
 }
 

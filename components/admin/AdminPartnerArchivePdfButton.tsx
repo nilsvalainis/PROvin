@@ -65,7 +65,7 @@ export function AdminPartnerArchivePdfButton({
       }
       setOk("PDF ir partnera arhīvā pie šī pasūtījuma.");
     } catch {
-      setErr("PDF neizdevās augšupielādēt (tīkls vai failu krātuve). Mēģini vēlreiz.");
+      setErr("PDF neizdevās augšupielādēt (tīkls vai failu krātuve). Mēģināt vēlreiz.");
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";

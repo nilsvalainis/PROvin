@@ -29,27 +29,14 @@ Mērķis: inventārs un vārdnīca pirms 2. soļa (tekstu un i18n labojumi). Akt
 
 Skenētājs: `scanLvTerminologyDebt()`; mapas `messages`, `components`, `app`, `lib/messages`, `lib/email`; izslēgts `*pdf*`, `*.test.*`. Komentāru rindas (arī `{/* */}`) nesaskaitās.
 
-`LV_TERMS_KNOWN_DEBT_COUNT = 15` - visas atziņas ir **garā unicode svītra** ārpus komentāriem:
-
-| P | Fails:rinda | Saturs (īsumā) |
-| --- | --- | --- |
-| P2 | `app/api/admin/audit-deadline-complete/route.ts:52` | Kļūda ar em dash |
-| P2 | `app/api/admin/audit-result-color/route.ts:54` | Kļūda ar em dash |
-| P2 | `app/api/admin/copilot/route.ts:192` | Vietturis `—` kopsavilkumā |
-| P2 | `app/api/admin/copilot/route.ts:195` | Vietturis `—` |
-| P2 | `app/api/admin/copilot/route.ts:199` | Vietturis `—` |
-| P2 | `app/api/admin/copilot/route.ts:207` | Vietturis `—` |
-| P2 | `app/api/admin/copilot/route.ts:424` | PDF limits - em dash |
-| P2 | `app/api/admin/copilot/route.ts:570` | Avota aģents - em dash |
-| P2 | `app/api/admin/copilot/route.ts:708` | PDF apstrādāts - em dash |
-| P2 | `app/api/admin/notify-blob-upload/route.ts:45` | BLOB kļūda - em dash |
-| P2 | `app/api/admin/reports/ai-extract/route.ts:181` | Plan B ziņa - em dash |
-| P2 | `app/api/admin/reports/ai-extract/route.ts:185` | PDF lielums - em dash |
-| P2 | `app/api/admin/reports/ai-extract/route.ts:290` | Melnraksts - em dash |
-| P2 | `app/api/listing-peek/route.ts:130` | SMTP brīdinājums - em dash |
-| P2 | `app/dev/pro-order-rail-preview/page.tsx:26` | Dev whatsappPrefill - em dash |
+`LV_TERMS_KNOWN_DEBT_COUNT = 0` (2025-12-04, PR #1715 otra iterācija). Iepriekšējie 15 em/en dash API/admin tekstos aizstāti ar `-`.
 
 Jaunam parādam jāpalielina `LV_TERMS_KNOWN_DEBT_COUNT` un `LV_TERMS_BASELINE_KEYS` apzināti kopā ar labojumu.
+
+### Admin/IRISS pogas (tā pati PR iterācija)
+
+- `lib/admin-ui-copy.ts`: `ADMIN_UI_SAVE_BUSY` (`Saglabā…`), `ADMIN_UI_RETRY` (`Mēģināt vēlreiz`).
+- Izmanto `admin-save-state`, IRISS autosave/iestatījumi/pasūtījums un admin kļūdu teksti (ne publiskā `messages/lv`).
 
 ## Rokas inventārs (galvenie atradumi)
 
@@ -69,11 +56,8 @@ Jaunam parādam jāpalielina `LV_TERMS_KNOWN_DEBT_COUNT` un `LV_TERMS_BASELINE_K
 
 | Fails:rinda | Problēma | Ieteikums |
 | --- | --- | --- |
-| `messages/lv/order.json:49` u.c. | «Mēģini vēlreiz» | Vai visur «Mēģināt vēlreiz», vai publikai atstāt imperatīvu «tu» |
-| `lib/admin-save-state.ts:12` | «Mēģināt vēlreiz» | Saglabāt admin līniju |
-| `components/admin/iriss-piedavajumi/PiedavajumsDetail.tsx:597` | `Saglabā...` | `Saglabā…` |
-| `components/admin/IrissScanEditor.tsx:302` | `Saglabā...` / `Saglabāts` | Vienots `…` |
-| `lib/admin-ai.ts:193` u.c. | em dash operatora kļūdās | Īsā defise `-` (ārpus pašreizējā skenera) |
+| `messages/lv/order.json:49` u.c. | «Mēģini vēlreiz» | Publikai atstāt vai salāgot (lēmums Claude/Nils) |
+| Admin/IRISS | «Mēģināt vēlreiz», `Saglabā…` | **Labots** caur `lib/admin-ui-copy.ts` |
 | `messages/lv/faq.json:20` | «tavu auto», «Katrā» | Salīdzināt ar legal «Klients» |
 
 ### P3 - zems risks / dokumentācija

@@ -50,7 +50,7 @@ function isPdfFile(file: File): boolean {
   return true;
 }
 
-/** Plan B — tikai ja teksta slānis tukšs vai īss (skenēts PDF). */
+/** Plan B - tikai ja teksta slānis tukšs vai īss (skenēts PDF). */
 function needsAiInlinePdf(extracted: Awaited<ReturnType<typeof extractPdfTextDetailed>>): boolean {
   if (extracted.stage === "load_failed") return true;
   if (extracted.textLayerCharCount === 0) return true;
@@ -58,7 +58,7 @@ function needsAiInlinePdf(extracted: Awaited<ReturnType<typeof extractPdfTextDet
   return false;
 }
 
-/** Pagaidām atslēgts — admin sadaļa „Sistēmas anomālijas un AI analīze” tiks pārbūvēta. */
+/** Pagaidām atslēgts - admin sadaļa „Sistēmas anomālijas un AI analīze” tiks pārbūvēta. */
 const AI_EXTRACT_DISABLED = true;
 
 export async function POST(req: Request) {
@@ -178,11 +178,11 @@ export async function POST(req: Request) {
       if (file.size <= PDF_AI_INLINE_MAX_BYTES) {
         pdfAttachments.push({ fileName: file.name, sourceHint, buffer });
         warnings.push(
-          `${file.name}: skenēts PDF — Plan B (AI lasa attēlu, ${extracted.textLayerCharCount} zīmes tekstā).`,
+          `${file.name}: skenēts PDF - Plan B (AI lasa attēlu, ${extracted.textLayerCharCount} zīmes tekstā).`,
         );
       } else {
         warnings.push(
-          `${file.name}: skenēts, bet fails pārāk liels inline AI (~${Math.round(PDF_AI_INLINE_MAX_BYTES / (1024 * 1024))} MB) — tikai īss teksta fragments.`,
+          `${file.name}: skenēts, bet fails pārāk liels inline AI (~${Math.round(PDF_AI_INLINE_MAX_BYTES / (1024 * 1024))} MB) - tikai īss teksta fragments.`,
         );
       }
     }
@@ -287,7 +287,7 @@ export async function POST(req: Request) {
           console.warn("[ai_extract:persist]", { sessionId, error: err });
           warnings.push(
             err === "store_not_durable" ?
-              "Servera melnraksts nav ilgtermiņa — iestati ADMIN_ORDER_DRAFT_BLOB_PREFIX + BLOB_READ_WRITE_TOKEN."
+              "Servera melnraksts nav ilgtermiņa - iestati ADMIN_ORDER_DRAFT_BLOB_PREFIX + BLOB_READ_WRITE_TOKEN."
             : `Servera saglabāšana neizdevās: ${err}`,
           );
         }

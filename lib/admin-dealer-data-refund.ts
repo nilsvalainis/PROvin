@@ -158,11 +158,11 @@ export function dealerStripeRefundErrorLv(code: string | null | undefined, detai
     case "channel_required":
       return "Izvēlies kanālu.";
     case "store_error":
-      return "Neizdevās saglabāt stāvokli - atmaksa netika sākta. Mēģini vēlreiz.";
+      return "Neizdevās saglabāt stāvokli - atmaksa netika sākta. Mēģināt vēlreiz.";
     case "partially_refunded":
       return "Stripe jau ir daļēja atmaksa - ziņa NAV nosūtīta. Pabeidz atmaksu Stripe pārvaldē.";
     case "stripe_check_failed":
-      return "Neizdevās pārbaudīt Stripe atmaksas - atmaksa un ziņa NAV veiktas. Mēģini vēlreiz.";
+      return "Neizdevās pārbaudīt Stripe atmaksas - atmaksa un ziņa NAV veiktas. Mēģināt vēlreiz.";
     case "refund_not_done":
       return "Atmaksa vēl nav veikta - ziņu par atmaksu nesūta.";
     default:

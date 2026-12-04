@@ -426,7 +426,7 @@ export function AdminListingAnalysisPhotos({
         });
         if (!delRes.ok) {
           // K1b: serveris neapstiprināja dzēšanu — stāvokli nemainām, lai bilde nepazūd tikai lokāli.
-          setError("Neizdevās izdzēst fotogrāfiju. Mēģini vēlreiz.");
+          setError("Neizdevās izdzēst fotogrāfiju. Mēģināt vēlreiz.");
           return;
         }
         for (const p of group.photos) {
@@ -484,7 +484,7 @@ export function AdminListingAnalysisPhotos({
       ).filter((f): f is File => f !== null);
 
       if (compressed.length === 0) {
-        setError("Neizdevās apstrādāt attēlus. Mēģini vēlreiz vai eksportē JPG no Foto lietotnes.");
+        setError("Neizdevās apstrādāt attēlus. Mēģināt vēlreiz vai eksportē JPG no Foto lietotnes.");
         return;
       }
 
@@ -586,7 +586,7 @@ export function AdminListingAnalysisPhotos({
       });
       if (!delRes.ok) {
         // K1b: serveris neapstiprināja dzēšanu — stāvokli nemainām, lai bilde nepazūd tikai lokāli.
-        setError("Neizdevās izdzēst fotogrāfiju. Mēģini vēlreiz.");
+        setError("Neizdevās izdzēst fotogrāfiju. Mēģināt vēlreiz.");
         return;
       }
       for (const g of photoGroups) {
@@ -619,7 +619,7 @@ export function AdminListingAnalysisPhotos({
       });
       if (!delRes.ok) {
         // K1b: serveris neapstiprināja dzēšanu — stāvokli nemainām, lai bilde nepazūd tikai lokāli.
-        setError("Neizdevās izdzēst fotogrāfiju. Mēģini vēlreiz.");
+        setError("Neizdevās izdzēst fotogrāfiju. Mēģināt vēlreiz.");
         return;
       }
       const cached = previewUrlsRef.current.get(photoId);

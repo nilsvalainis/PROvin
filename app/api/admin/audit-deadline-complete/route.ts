@@ -49,7 +49,7 @@ export async function POST(req: Request) {
         error: res.error,
         message:
           res.error === "store_not_durable" || res.error === "store_disabled"
-            ? "Neizdevās saglabāt — trūkst BLOB_READ_WRITE_TOKEN / ADMIN_ORDER_DRAFT_BLOB_PREFIX."
+            ? "Neizdevās saglabāt - trūkst BLOB_READ_WRITE_TOKEN / ADMIN_ORDER_DRAFT_BLOB_PREFIX."
             : "Neizdevās saglabāt „Izpildīts”.",
       },
       { status: res.error === "store_disabled" || res.error === "store_not_durable" ? 503 : 500 },

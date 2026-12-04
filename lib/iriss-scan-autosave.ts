@@ -1,9 +1,10 @@
+import { ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
 import { irissScanSaveFailureMessage } from "@/lib/iriss-scan-editor-save";
 
 export const IRISS_SCAN_AUTOSAVE_DEBOUNCE_MS = 900;
 
 export const IRISS_SCAN_AUTOSAVE_SAVED = "Saglabāts";
-export const IRISS_SCAN_AUTOSAVE_SAVING = "Saglabā...";
+export const IRISS_SCAN_AUTOSAVE_SAVING = ADMIN_UI_SAVE_BUSY;
 export const IRISS_SCAN_SAVE_FAILED = "Neizdevās saglabāt";
 export const IRISS_SCAN_SAVE_RETRY = "Mēģināt vēlreiz";
 export const IRISS_SCAN_EMPTY_RECORD = "Nav ko saglabāt. Ieraksti VIN, marku vai saiti.";

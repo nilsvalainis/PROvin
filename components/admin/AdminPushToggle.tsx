@@ -91,7 +91,7 @@ export function AdminPushToggle({ hint }: { hint?: string } = {}) {
       setNote("Nosūtīts pārbaudes paziņojums.");
     } catch {
       setState("off");
-      setNote("Neizdevās ieslēgt. Mēģini vēlreiz.");
+      setNote("Neizdevās ieslēgt. Mēģināt vēlreiz.");
     }
   }
 

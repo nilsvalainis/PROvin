@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 
 /** Pasta saknes terminoloģijas skenēšanai (bez PDF un testu failiem). */
 export const LV_TERM_SCAN_ROOTS = ["messages", "components", "app"] as const;
@@ -165,22 +165,6 @@ export function findingKey(f: LvTermFinding): string {
 }
 
 /** Automātiski konstatētais parāds (garās svītras / aizliegtie termini skenējumā). */
-export const LV_TERMS_KNOWN_DEBT_COUNT = 15;
+export const LV_TERMS_KNOWN_DEBT_COUNT = 0;
 
-export const LV_TERMS_BASELINE_KEYS: readonly string[] = [
-  "unicode_dash:unicode_dash:app/api/admin/audit-deadline-complete/route.ts:52",
-  "unicode_dash:unicode_dash:app/api/admin/audit-result-color/route.ts:54",
-  "unicode_dash:unicode_dash:app/api/admin/copilot/route.ts:192",
-  "unicode_dash:unicode_dash:app/api/admin/copilot/route.ts:195",
-  "unicode_dash:unicode_dash:app/api/admin/copilot/route.ts:199",
-  "unicode_dash:unicode_dash:app/api/admin/copilot/route.ts:207",
-  "unicode_dash:unicode_dash:app/api/admin/copilot/route.ts:424",
-  "unicode_dash:unicode_dash:app/api/admin/copilot/route.ts:570",
-  "unicode_dash:unicode_dash:app/api/admin/copilot/route.ts:708",
-  "unicode_dash:unicode_dash:app/api/admin/notify-blob-upload/route.ts:45",
-  "unicode_dash:unicode_dash:app/api/admin/reports/ai-extract/route.ts:181",
-  "unicode_dash:unicode_dash:app/api/admin/reports/ai-extract/route.ts:185",
-  "unicode_dash:unicode_dash:app/api/admin/reports/ai-extract/route.ts:290",
-  "unicode_dash:unicode_dash:app/api/listing-peek/route.ts:130",
-  "unicode_dash:unicode_dash:app/dev/pro-order-rail-preview/page.tsx:26",
-] as const;
+export const LV_TERMS_BASELINE_KEYS: readonly string[] = [] as const;
