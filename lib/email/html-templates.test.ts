@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   listingPeekCustomerCommentHtml,
+  listingPeekOfferCta,
   partnerPasswordResetEmailHtml,
   partnerVerifyEmailHtml,
   staffInviteEmailHtml,
@@ -12,6 +13,22 @@ import {
 const listingUrl = "https://www.ss.com/msg/lv/transport/cars/bmw/x5/abc.html";
 
 describe("listingPeekCustomerCommentHtml", () => {
+  it("piedāvājuma aicinājums pēc izvēles: AUDITS (noklusējums) / Dīlera dati / bez rindas", () => {
+    const a = listingPeekCustomerCommentHtml({ comment: "Teksts.", auditsUrl: "https://provin.lv/?plan=audits#home-hero" });
+    expect(a).toContain("PROVIN AUDITU");
+    const dealerCta = listingPeekOfferCta("dealer", "https://www.provin.lv")!;
+    expect(dealerCta.url).toBe("https://www.provin.lv/?plan=dealer#home-hero");
+    const d = listingPeekCustomerCommentHtml({ comment: "Teksts.", auditsUrl: dealerCta.url, offer: "dealer" });
+    expect(d).toContain("oficiālā dīlera datiem");
+    expect(d).not.toContain("PROVIN AUDITU");
+    expect(d).toContain("plan=dealer");
+    const n = listingPeekCustomerCommentHtml({ comment: "Teksts.", auditsUrl: "", offer: "none" });
+    expect(n).not.toContain("PROVIN AUDITU");
+    expect(n).not.toContain(">Pasūtīt<");
+    expect(listingPeekOfferCta("none", "https://www.provin.lv")).toBeNull();
+    expect(listingPeekOfferCta("audits", "http://localhost:3000")!.text).toContain("https://provin.lv/?plan=audits");
+  });
+
   it("includes the listing URL as a clickable link above the comment", () => {
     const html = listingPeekCustomerCommentHtml({
       comment: "Sveiki!\nIRISS",

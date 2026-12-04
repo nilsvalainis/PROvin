@@ -339,7 +339,7 @@ export type CanonicalFacts = {
   dataCountriesLv?: string[];
   /**
    * 04.12 (Audi RS6): valstis no reģistrācijas datiem (reģistri, CSDD iepriekšējā valsts, laika joslas valstu ķēde).
-   * `dataCountriesLv` valstis, kuru šeit nav, ir tikai servisa / negadījuma vietas - nav valsts maiņa.
+   * `dataCountriesLv` valstis, kuru šeit nav, ir tikai oficiāli fiksētu ierakstu valstis (auto tur bijis, reģistrācija nav pierādīta).
    */
   registrationCountriesLv?: string[];
   /** j26: reģistru statusi (FIN ierobežojumi, izņemšana no uzskaites u.c.). */
@@ -772,12 +772,14 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   const equipmentFactLines = formatCanonicalEquipmentFactLines(
     collectCanonicalEquipmentFacts(blocks, { vin: input.vin ?? null, commentFields: equipmentCommentFields(input, blocks) }),
   );
+  // 04.12 (Nils, BMW): laika joslas valstu ķēde - reģistrācija vs oficiāli fiksēts ieraksts (auto tur bijis).
+  const lifecycleCountryEntries = lifecycleCountryTimelineEntries(
+    buildVehicleLifecycleEvents(lifecycleInputFromBlocks(blocks, input.listingUrl ?? null)),
+  );
   const registrationCountriesLv = collectDataCountriesLv({
     firstReg,
     countryPeriods,
-    mileageCountries: lifecycleCountryTimelineEntries(
-      buildVehicleLifecycleEvents(lifecycleInputFromBlocks(blocks, input.listingUrl ?? null)),
-    ).map((p) => p.country),
+    mileageCountries: lifecycleCountryEntries.filter((p) => p.evidence === "registration").map((p) => p.country),
     incidentCountries: [],
     csddPreviousCountry: csdd.previousRegistrationCountry ?? "",
   });
@@ -785,7 +787,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     firstReg,
     countryPeriods,
     mileageCountries: mileageRows.filter((r) => !isListingMileageSource(r)).map((r) => r.country ?? ""),
-    incidentCountries: incidents.map((r) => r.country ?? ""),
+    incidentCountries: [...incidents.map((r) => r.country ?? ""), ...lifecycleCountryEntries.map((p) => p.country)],
     csddPreviousCountry: csdd.previousRegistrationCountry ?? "",
     registryRowCountries: REGISTRY_STYLE_BLOCK_KEYS.flatMap((k) => {
       const b = blocks[k];
@@ -1091,12 +1093,15 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
     (facts.dataCountriesLv ?? []).length > 0
       ? `\nValstis, kurās auto fiksēts datos: ${facts.dataCountriesLv!.join(", ")} - citas valstis NENOSAUC (arī ekspluatācijai / klimatam / rūsai)`
       : "";
-  // 04.12: servisa / negadījuma vieta citā valstī nav valsts maiņa - AI to nedrīkst saukt par pārvešanu / ekspluatāciju tur.
+  // 04.12 (Nils, BMW): oficiāli fiksēts ieraksts citā valstī = auto tur bijis (nav pierādīta reģistrācija / īpašnieka maiņa).
+  // Lietuva ir svarīgs signāls (tranzīta valsts) - AI to nedrīkst noklusēt.
   const regCountries = facts.registrationCountriesLv ?? [];
   const placeOnly = (facts.dataCountriesLv ?? []).filter((c) => regCountries.length > 0 && !regCountries.includes(c));
   const countryRoles =
     placeOnly.length > 0
-      ? `\nReģistrācijas valstis: ${regCountries.join(", ")}. Tikai servisa / negadījuma vieta (auto tur NAV reģistrēts, valsts maiņa NAV): ${placeOnly.join(", ")}`
+      ? `\nReģistrācijas valstis: ${regCountries.join(", ")}. Auto tur bijis pēc oficiāli fiksētiem ierakstiem (serviss / negadījums / izsole / rādījums; reģistrācija vai īpašnieka maiņa tur NAV pierādīta): ${placeOnly.join(", ")}${
+          placeOnly.includes("Lietuva") ? ". Lietuva ir svarīgs signāls (tranzīta valsts) - to NENOKLUSĒ" : ""
+        }`
       : "";
   // 04.12 (A8): aprīkojums ārpus budžeta - noslēguma pārbaude to nedrīkst saukt par nepamatotu.
   const equipLines = facts.equipmentFactLines ?? [];

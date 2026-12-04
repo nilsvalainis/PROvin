@@ -1,6 +1,7 @@
 /**
- * 04.12 (Nils, Audi RS6 WUAZZZF21MN901013): valsts maiņa laika joslā tikai no reģistrācijas datiem;
- * car.info modeļa paziņojumi un angļu frāzes - nerāda / latviski.
+ * 04.12 (Nils, Audi RS6 WUAZZZF21MN901013 un BMW WBA5R1C0XLFH42873): valsts klātbūtni rada reģistrācijas dati un
+ * oficiāli fiksēti ieraksti (A → B → A ir īsa uzturēšanās, ne valsts maiņa); car.info modeļa paziņojumi un angļu
+ * frāzes - nerāda / latviski.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -60,8 +61,8 @@ const imports = (input: LifecycleInput) =>
     .filter((e) => e.kind === "import")
     .map((e) => e.title);
 
-describe("valsts maiņa tikai no reģistrācijas datiem", () => {
-  it("SE reģistrs + viens serviss Nīderlandē -> nav valsts maiņas (servisa rinda ar NL karogu paliek)", () => {
+describe("valsts klātbūtne: reģistrācija + oficiāli fiksēti ieraksti (04.12 Nils, BMW)", () => {
+  it("SE reģistrs + viens serviss Nīderlandē -> īsa uzturēšanās SE → NL → SE ar parakstu, bez brīdinājuma", () => {
     const input: LifecycleInput = {
       autoRecordsBlock: dealer([nlService("08.02.2022", "35789")]),
       manualVendorBlocks: [
@@ -71,16 +72,36 @@ describe("valsts maiņa tikai no reģistrācijas datiem", () => {
         ]),
       ],
     };
-    expect(imports(input)).toEqual([]);
+    expect(imports(input)).toEqual(["Zviedrija → Nīderlande", "Nīderlande → Zviedrija"]);
     const events = buildVehicleLifecycleEvents(input);
+    const transitions = events.filter((e) => e.kind === "import");
+    expect(transitions.every((e) => e.countryEvidence === "record" && e.countryStay === true)).toBe(true);
+    expect(events.some((e) => e.kind === "anomaly")).toBe(false);
     const service = events.find((e) => e.kind === "service");
     expect(service?.country).toBe("Nīderlande");
     expect(service?.city).toBe("Veenendaal");
-    // Admin laika josla / valstu posmi - tā pati ķēde: tikai Zviedrija.
-    expect([...new Set(lifecycleCountryTimelineEntries(events).map((p) => p.country))]).toEqual(["Zviedrija"]);
+    // Admin laika josla / valstu posmi - tā pati ķēde; NL ir fiksēts ieraksts, ne reģistrācija.
+    const entries = lifecycleCountryTimelineEntries(events);
+    expect([...new Set(entries.map((p) => p.country))]).toEqual(["Zviedrija", "Nīderlande"]);
+    expect([...new Set(entries.filter((p) => p.evidence === "registration").map((p) => p.country))]).toEqual(["Zviedrija"]);
   });
 
-  it("ilgstoši servisi Nīderlandē starp diviem SE reģistra ierakstiem (bez eksporta) - arī nav maiņas", () => {
+  it("tās pašas dienas SE reģistrs + NL serviss + SE reģistrs -> uzturēšanās, nav «Vienas dienas valsts maiņa»", () => {
+    const events = buildVehicleLifecycleEvents({
+      autoRecordsBlock: dealer([nlService("10.05.2022", "35789")]),
+      manualVendorBlocks: [
+        registry(SOURCE_BLOCK_LABELS.carinfo, "Zviedrija", [
+          { date: "06.10.2020", description: "Pirmā reģistrācija" },
+          { date: "10.05.2022", description: "Tehniskā apskate, izieta" },
+          { date: "11.05.2022", description: "Īpašnieka maiņa" },
+        ]),
+      ],
+    });
+    expect(events.some((e) => e.title === "Vienas dienas valsts maiņa apvienota")).toBe(false);
+    expect(events.filter((e) => e.kind === "import").every((e) => e.countryEvidence === "record")).toBe(true);
+  });
+
+  it("ilgstoši servisi Nīderlandē starp diviem SE reģistra ierakstiem - redzami kā uzturēšanās (turp un atpakaļ)", () => {
     const input: LifecycleInput = {
       autoRecordsBlock: dealer([nlService("08.02.2021", "20000"), nlService("13.02.2022", "40000"), nlService("21.02.2023", "60000")]),
       manualVendorBlocks: [
@@ -90,7 +111,125 @@ describe("valsts maiņa tikai no reģistrācijas datiem", () => {
         ]),
       ],
     };
-    expect(imports(input)).toEqual([]);
+    expect(imports(input)).toEqual(["Zviedrija → Nīderlande", "Nīderlande → Zviedrija"]);
+    expect(buildVehicleLifecycleEvents(input).filter((e) => e.countryStay).length).toBe(2);
+  });
+
+  it("BMW WBA5R1C0XLFH42873: ASV rādījumi, Kanādas / Lietuvas / Vācijas bojājumi, CSDD -> Kanāda → Lietuva → Vācija → Latvija", () => {
+    const csdd = emptyCsddFields();
+    csdd.firstRegistration = "23.08.2024";
+    csdd.previousRegistrationCountry = "ASV";
+    csdd.ownerRegistrationEvents = [{ date: "27.09.2024", label: "Reģistrēts uz jaunu īpašnieku" }];
+    const events = buildVehicleLifecycleEvents({
+      csddForm: csdd,
+      manualVendorBlocks: [
+        {
+          title: SOURCE_BLOCK_LABELS.autodna,
+          mileageRows: [
+            { date: "01.09.2019", odometer: "10", country: "ASV" },
+            { date: "28.05.2020", odometer: "8000", country: "ASV" },
+          ],
+          // AutoDNA zaudējumu tabula: valsts ir «incidentNo» kolonnā (kā prod blokā).
+          incidentRows: [
+            { incidentNo: "Vācija", csngDate: "12.2022", lossAmount: "700 - 800 €" },
+            { incidentNo: "Vācija", csngDate: "11.2022", lossAmount: "27 000 - 28 000 €" },
+            { incidentNo: "Lietuva", csngDate: "11.2020", lossAmount: "21 000 - 22 000 €" },
+            { incidentNo: "Kanāda", csngDate: "06.2020", lossAmount: "34 260 €" },
+          ],
+          comments: "",
+        },
+      ],
+    });
+    const transitions = events.filter((e) => e.kind === "import");
+    expect(transitions.map((e) => e.title)).toEqual(["Kanāda → Lietuva", "Lietuva → Vācija", "Vācija → Latvija"]);
+    // Lietuva un Vācija - fiksēti ieraksti; Latvija - reģistrācija (CSDD).
+    expect(transitions.map((e) => e.countryEvidence ?? "registration")).toEqual(["record", "record", "registration"]);
+    expect(lifecycleCountryTimelineEntries(events).map((p) => p.country)).toContain("Lietuva");
+  });
+
+  it("Lietuva: viena laikposma rinda (AutoDNA) starp Vācijas ierakstiem arī ir redzama kā valsts", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [
+        registry(SOURCE_BLOCK_LABELS.finnik, "Vācija", [
+          { date: "01.03.2018", description: "Tehniskā apskate" },
+          { date: "01.03.2021", description: "Tehniskā apskate" },
+        ]),
+        {
+          title: SOURCE_BLOCK_LABELS.autodna,
+          mileageRows: [],
+          incidentRows: [],
+          comments: "",
+          vehicleHistoryTimeline: [{ date: "05.06.2019", country: "Lietuva", description: "Ieraksts", includeInPdf: true }],
+        } as unknown as ClientManualVendorBlockPdf,
+      ],
+    });
+    expect(events.filter((e) => e.kind === "import").map((e) => e.title)).toEqual(["Vācija → Lietuva", "Lietuva → Vācija"]);
+    expect(lifecycleCountryTimelineEntries(events).some((p) => p.country === "Lietuva")).toBe(true);
+  });
+
+  it("atkārtotas uzturēšanās tajā pašā valstī (katru gadu apskate Lietuvā) - pārejas tikai pirmajai", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [
+        registry(SOURCE_BLOCK_LABELS.finnik, "Vācija", [
+          { date: "01.03.2018", description: "Tehniskā apskate" },
+          { date: "01.03.2019", description: "Tehniskā apskate" },
+          { date: "01.03.2020", description: "Tehniskā apskate" },
+          { date: "01.03.2021", description: "Tehniskā apskate" },
+        ]),
+        {
+          title: SOURCE_BLOCK_LABELS.autodna,
+          mileageRows: [
+            { date: "05.06.2018", odometer: "20000", country: "Lietuva" },
+            { date: "05.06.2019", odometer: "40000", country: "Lietuva" },
+            { date: "05.06.2020", odometer: "60000", country: "Lietuva" },
+          ],
+          incidentRows: [],
+          comments: "",
+        },
+      ],
+    });
+    expect(events.filter((e) => e.kind === "import").map((e) => `${e.date} ${e.title}`)).toEqual([
+      "05.06.2018 Vācija → Lietuva",
+      "01.03.2019 Lietuva → Vācija",
+    ]);
+    // Rindas ar Lietuvas karogu paliek visām trim reizēm.
+    expect(events.filter((e) => e.kind === "odometer" && e.country === "Lietuva").length).toBe(3);
+  });
+
+  it("sludinājuma nepārbaudītā valsts valsti nerada (arī Lietuva)", () => {
+    const events = buildVehicleLifecycleEvents({
+      manualVendorBlocks: [
+        registry(SOURCE_BLOCK_LABELS.finnik, "Vācija", [
+          { date: "01.03.2018", description: "Tehniskā apskate" },
+          { date: "01.03.2021", description: "Tehniskā apskate" },
+        ]),
+        {
+          title: "SS.LV sludinājums",
+          mileageRows: [{ date: "05.06.2019", odometer: "50000", country: "Lietuva" }],
+          incidentRows: [],
+          comments: "",
+        } as unknown as ClientManualVendorBlockPdf,
+      ],
+    });
+    expect(events.some((e) => e.country === "Lietuva" && e.countryUnverified === true)).toBe(true);
+    expect(events.filter((e) => e.kind === "import")).toEqual([]);
+  });
+
+  it("PDF: fiksēta ieraksta pārejai pelēks paraksts «Fiksēts ieraksts», reģistrācijas pārejai nav", () => {
+    const html = buildPdfLifecycleTimelineHtml({
+      autoRecordsBlock: dealer([nlService("08.02.2022", "35789")]),
+      manualVendorBlocks: [
+        registry(SOURCE_BLOCK_LABELS.carinfo, "Zviedrija", [
+          { date: "06.10.2020", description: "Pirmā reģistrācija" },
+          { date: "30.03.2023", description: "Tehniskā apskate, izieta" },
+        ]),
+        registry(SOURCE_BLOCK_LABELS.finnik, "Nīderlande", [{ date: "06.02.2024", description: "Pirmā reģistrācija Nīderlandē" }]),
+      ],
+    } as unknown as ClientReportPayload);
+    expect((html.match(/pdf-life-item--import/g) ?? []).length).toBe(3);
+    expect((html.match(/pdf-life-imp__note/g) ?? []).length).toBe(2);
+    expect(html).toContain(">Fiksēts ieraksts<");
+    expect(translateClientReportLvTerms("Fiksēts ieraksts", "en")).toBe("Recorded entry");
   });
 
   it("reāls imports (NL reģistra pirmā reģistrācija Nīderlandē) -> Zviedrija → Nīderlande", () => {
@@ -104,7 +243,7 @@ describe("valsts maiņa tikai no reģistrācijas datiem", () => {
     expect(imports(input)).toEqual(["Zviedrija → Nīderlande"]);
   });
 
-  it("izņēmums: bez reģistra pretrunas ilgstoši (≥ 6 mēn., vairāki) ieraksti citā valstī ir reāls posms", () => {
+  it("ilgstoši ieraksti citā valstī bez atgriešanās -> pāreja ar fiksēta ieraksta pazīmi", () => {
     const input: LifecycleInput = {
       autoRecordsBlock: dealer([nlService("08.02.2021", "20000"), nlService("13.02.2022", "40000"), nlService("21.02.2023", "60000")]),
       manualVendorBlocks: [
@@ -114,7 +253,7 @@ describe("valsts maiņa tikai no reģistrācijas datiem", () => {
     expect(imports(input)).toEqual(["Zviedrija → Nīderlande"]);
   });
 
-  it("sākuma virkne: viens serviss Polijā pirms pirmā reģistra ieraksta -> «Polija → Vācija», ne «Nav zināma»", () => {
+  it("sākuma valsts: viens rādījums Polijā pirms pirmā reģistra ieraksta -> «Polija → Vācija», ne «Nav zināma»", () => {
     const input: LifecycleInput = {
       manualVendorBlocks: [
         {

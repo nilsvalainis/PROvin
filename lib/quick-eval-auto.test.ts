@@ -82,7 +82,7 @@ import { resolveQuickEvalPlateVin, runQuickEvalAuto } from "@/lib/quick-eval-aut
 import { startEcsddLookup } from "@/lib/ecsdd-auto";
 
 const NOW = Date.parse("2026-11-26T12:00:00Z");
-const deps = { now: () => NOW, sleep: async () => undefined, retryDelaysMs: [0, 8000, 20000] };
+const deps = { now: () => NOW, sleep: async () => undefined, retryDelaysMs: [0, 8000, 20000], problems: vi.fn(async () => null) };
 
 function csddFound(vin = VIN) {
   return { found: true as const, data: { vin, registrationNumber: "AB1234" } } as never;
@@ -105,6 +105,15 @@ describe("ātro vērtējumu automātika", () => {
     const b = await runQuickEvalAuto(PEEK_ID, { deps: { ...deps, fetchCsdd: vi.fn() } });
     expect(b.reason).toBe("already_ran");
     expect(state.seedCalls).toHaveLength(1);
+  });
+
+  it("kopsavilkums: modeļa problēmas ģenerē vienreiz, ja vēl nav", async () => {
+    const problems = vi.fn(async () => null);
+    await runQuickEvalAuto(PEEK_ID, { deps: { ...deps, problems, fetchCsdd: vi.fn() } });
+    expect(problems).toHaveBeenCalledTimes(1);
+    state.doc = { ...(state.doc as object), summary: { problems: { at: "2026-12-04T00:00:00Z", lines: [], missing: [] } } } as never;
+    await runQuickEvalAuto(PEEK_ID, { retry: true, deps: { ...deps, problems, fetchCsdd: vi.fn() } });
+    expect(problems).toHaveBeenCalledTimes(1);
   });
 
   it("«Atkārtot» palaiž vēlreiz (cita slēdzenes atslēga)", async () => {

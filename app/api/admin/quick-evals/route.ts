@@ -15,7 +15,15 @@ import {
   setQuickEvalLtabMark,
 } from "@/lib/quick-eval-service";
 import { runQuickEvalAuto } from "@/lib/quick-eval-auto";
-import { readQuickEval } from "@/lib/quick-eval-store";
+import { readQuickEval, updateQuickEval } from "@/lib/quick-eval-store";
+import { generateQuickEvalClientComment, generateQuickEvalProblems } from "@/lib/quick-eval-summary-server";
+import {
+  QUICK_EVAL_PROBLEM_NODES,
+  parseQuickEvalOffer,
+  parseSignalsState,
+  type QuickEvalProblemLine,
+  type QuickEvalSignal,
+} from "@/lib/quick-eval-summary";
 import { findVinHistory, reuseVehicleData } from "@/lib/vin-history";
 
 export const runtime = "nodejs";
@@ -100,6 +108,44 @@ export async function POST(req: Request) {
     if (!fromId) return NextResponse.json({ error: "missing_from" }, { status: 400 });
     const r = await reuseVehicleData(fromId, { kind: "quick", peekId: peek.id });
     return NextResponse.json(r, { status: r.ok ? 200 : 502 });
+  }
+  // ── Kopsavilkuma logs (04.12) ──
+  if (action === "summary_problems") {
+    // «Ģenerēt vēlreiz» / dzinēja koda ievade: zināšanu bāze + lēts AI trūkstošajam (tikai pēc admina klikšķa).
+    const engineCode = typeof b.engineCode === "string" ? b.engineCode : undefined;
+    const problems = await generateQuickEvalProblems(peek.id, { allowAi: true, ...(engineCode !== undefined ? { engineCode } : {}) });
+    return NextResponse.json({ ok: Boolean(problems), problems }, { status: problems ? 200 : 502 });
+  }
+  if (action === "summary_signals") {
+    const signals = parseSignalsState(b.signals);
+    const doc = await updateQuickEval(peek.id, (d) => ({ ...d, summary: { ...d.summary, signals } }));
+    return NextResponse.json({ ok: Boolean(doc), signals });
+  }
+  if (action === "summary_save") {
+    const offer = b.offer !== undefined ? parseQuickEvalOffer(b.offer) : undefined;
+    const text = typeof b.comment === "string" ? b.comment.slice(0, 6000) : undefined;
+    const doc = await updateQuickEval(peek.id, (d) => ({
+      ...d,
+      summary: {
+        ...d.summary,
+        ...(offer ? { offer } : {}),
+        ...(text !== undefined ? { comment: { text, at: new Date().toISOString(), source: "manual" as const } } : {}),
+      },
+    }));
+    return NextResponse.json({ ok: Boolean(doc) });
+  }
+  if (action === "summary_comment_ai") {
+    const signals: QuickEvalSignal[] = (Array.isArray(b.signals) ? b.signals : []).slice(0, 40).flatMap((x) => {
+      const r = (x ?? {}) as Record<string, unknown>;
+      const title = typeof r.title === "string" ? r.title.slice(0, 160) : "";
+      if (!title) return [];
+      const source = ["mileage", "ltab", "flag", "problems", "manual"].includes(String(r.source)) ? (r.source as QuickEvalSignal["source"]) : "manual";
+      return [{ id: String(r.id ?? "").slice(0, 60), title, text: typeof r.text === "string" ? r.text.slice(0, 600) : "", source, tag: "", checked: r.checked !== false }];
+    });
+    const doc = await readQuickEval(peek.id);
+    const problems: QuickEvalProblemLine[] = (doc?.summary?.problems?.lines ?? []).filter((l) => QUICK_EVAL_PROBLEM_NODES.includes(l.node));
+    const r = await generateQuickEvalClientComment(peek.id, { signals, offer: parseQuickEvalOffer(b.offer), problems });
+    return NextResponse.json({ ok: true, ...r });
   }
   return NextResponse.json({ error: "unknown_action" }, { status: 400 });
 }
