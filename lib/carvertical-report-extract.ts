@@ -10,12 +10,11 @@ import type { LtabIncidentRow } from "@/lib/admin-source-blocks";
 import {
   formatAutoRecordsDateForOutput,
   formatSourceDatePreservingMonth,
-  normalizeAutoRecordsOdometer,
   sortAutoRecordsDescending,
   type AutoRecordsServiceRow,
 } from "@/lib/auto-records-paste-parse";
 import type { CarVerticalTimelineRow } from "@/lib/carvertical-pdf-parse";
-import { parseCarverticalTimelineFromText } from "@/lib/carvertical-pdf-parse";
+import { parseCarverticalOdometerLine, parseCarverticalTimelineFromText } from "@/lib/carvertical-pdf-parse";
 import { matchLeadingCountryNameLv, normalizeCountryNameLv } from "@/lib/country-names-lv";
 import { convertAmountTextToEur, describeEurConversion } from "@/lib/currency-eur-convert";
 import { sanitizeDealerVehicleInfo } from "@/lib/dealer-vehicle-info-en";
@@ -153,13 +152,8 @@ function parseServiceTimelineEntries(
 function parseOdometerRows(lines: string[]): AutoRecordsServiceRow[] {
   const rows: AutoRecordsServiceRow[] = [];
   for (const raw of lines) {
-    const line = raw.trim();
-    const m = line.match(/^(\d{1,2}(?:\.\d{1,2})?\.\d{4})\.\s*([\d][\d\s]*)\s*km(?![a-zāčēģīķļņšūž])/i);
-    if (!m) continue;
-    const parsed = normalizeMonthDate(m[1]!);
-    const odometer = normalizeAutoRecordsOdometer(m[2]!);
-    if (!parsed.date || !odometer) continue;
-    rows.push({ date: parsed.date, odometer, country: "" });
+    const row = parseCarverticalOdometerLine(raw);
+    if (row) rows.push(row);
   }
   return rows;
 }
