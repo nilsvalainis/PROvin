@@ -9,6 +9,7 @@ import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import type { VendorAvotuBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { insertedArchivePhotoCount, vendorReportSummary } from "@/lib/vendor-report-warnings";
 import { autodnaAutoCanApply, autodnaVinPageUrl, isLowCredits } from "@/lib/autodna-auto-logic";
+import { ADMIN_SOURCE_AUTO_POLL_MS } from "@/lib/admin-poll-intervals";
 import {
   isAutodnaAutoActive,
   type AutodnaAutoStatus,
@@ -115,7 +116,9 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
   const stale = active && Date.now() - Date.parse(status?.updatedAt ?? "") > 20 * 60_000;
   useEffect(() => {
     if (!active) return;
-    const t = setInterval(() => void load(), 5000);
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, ADMIN_SOURCE_AUTO_POLL_MS);
     return () => clearInterval(t);
   }, [active, load]);
 

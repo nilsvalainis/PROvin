@@ -68,7 +68,7 @@ function useCheapIrissBadgeCounts(enabled: boolean, refreshKey: number): { iriss
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    void fetch("/api/admin/badges", { credentials: "include", cache: "no-store" })
+    void fetch("/api/admin/badges", { credentials: "include" })
       .then(async (res) => {
         const json = (await res.json().catch(() => null)) as {
           irissMatchCount?: number;

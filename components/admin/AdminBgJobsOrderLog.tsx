@@ -5,8 +5,7 @@ import { BG_JOB_STATUS_LV, isBgJobActive, type BgJobView } from "@/lib/admin-bg-
 import { BG_JOBS_CHANGED_EVENT, fetchOrderBgJobs } from "@/lib/admin-bg-jobs-client";
 import { bgJobLogLines } from "@/lib/admin-bg-jobs-view";
 import { formatRigaDateTime } from "@/lib/order-client-marks";
-
-const POLL_MS = 5_000;
+import { ADMIN_BG_JOBS_POLL_MS } from "@/lib/admin-poll-intervals";
 
 /** Pasūtījuma fona darbu žurnāls (kas, kad, statuss, kļūda). Nav darbu - nekas netiek rādīts. */
 export function AdminBgJobsOrderLog({ sessionId }: { sessionId: string }) {
@@ -30,7 +29,7 @@ export function AdminBgJobsOrderLog({ sessionId }: { sessionId: string }) {
     if (!anyActive) return;
     const t = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
-    }, POLL_MS);
+    }, ADMIN_BG_JOBS_POLL_MS);
     return () => window.clearInterval(t);
   }, [anyActive, refresh]);
 
