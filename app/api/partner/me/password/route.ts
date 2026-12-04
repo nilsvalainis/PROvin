@@ -4,6 +4,7 @@ import { writeB2bPartnerServerSession } from "@/lib/b2b-partner-server-session";
 import { changeB2bPartnerPassword, getB2bPartnerById } from "@/lib/b2b-partner-store";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { recordPartnerRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 
@@ -49,5 +50,13 @@ export async function POST(req: Request) {
       passwordHash: updated.passwordHash,
     });
   }
+  await recordPartnerRouteStaffAudit({
+    req,
+    partnerId: partner.id,
+    logTag: "partner/me/password",
+    action: "partner_password_changed",
+    target: partner.id,
+    meta: {},
+  });
   return NextResponse.json({ ok: true });
 }

@@ -24,6 +24,7 @@ import {
 } from "@/lib/admin-order-draft-store";
 import { INCIDENT_MAX_PHOTOS } from "@/lib/incident-photo-types";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { recordOrderDraftPhotoDeleteAudit } from "@/lib/admin-staff-audit-record";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -175,11 +176,26 @@ export async function DELETE(req: Request) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectIncidentPhotoIdsFromWorkspace(draft?.workspace ?? null)];
       await Promise.all(ids.map((id) => deleteIncidentPhoto(sessionId, id)));
+      await recordOrderDraftPhotoDeleteAudit({
+        req,
+        logTag: "admin/incident-photo",
+        sessionId,
+        kind: "incident",
+        deletedCount: ids.length,
+        deleteAll: true,
+      });
       return NextResponse.json({ ok: true, deleted: ids.length });
     }
 
     if (photoIds.length > 0) {
       await Promise.all(photoIds.map((id) => deleteIncidentPhoto(sessionId, id.trim())));
+      await recordOrderDraftPhotoDeleteAudit({
+        req,
+        logTag: "admin/incident-photo",
+        sessionId,
+        kind: "incident",
+        deletedCount: photoIds.length,
+      });
       return NextResponse.json({ ok: true, deleted: photoIds.length });
     }
 
@@ -188,6 +204,14 @@ export async function DELETE(req: Request) {
     }
 
     await deleteIncidentPhoto(sessionId, photoId);
+    await recordOrderDraftPhotoDeleteAudit({
+      req,
+      logTag: "admin/incident-photo",
+      sessionId,
+      kind: "incident",
+      deletedCount: 1,
+      photoId,
+    });
     return NextResponse.json({ ok: true, deleted: 1 });
   } catch (e) {
     console.error("[incident-photo] DELETE", e);

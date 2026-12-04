@@ -4,6 +4,7 @@ import { isSafeB2bDemoOrderId } from "@/lib/b2b-demo-ids";
 import { b2bDemoOrderInputFromBody } from "@/lib/b2b-demo-orders";
 import { deleteB2bDemoTenantOrder, getB2bDemoTenantOrder, patchB2bDemoTenantOrder } from "@/lib/b2b-demo-store";
 import { canWriteB2bDemoOrders } from "@/lib/b2b-demo-users";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 
@@ -47,7 +48,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
 }
 
-export async function DELETE(_req: Request, ctx: Ctx) {
+export async function DELETE(req: Request, ctx: Ctx) {
   const gate = await requireB2bDemoActor();
   if (!gate.ok) return gate.response;
   if (!canWriteB2bDemoOrders(gate.actor.session.role)) {
@@ -57,6 +58,14 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   if (!isSafeB2bDemoOrderId(id)) return NextResponse.json({ error: "Nederīgs pasūtījums." }, { status: 400 });
   try {
     await deleteB2bDemoTenantOrder(gate.actor.session.tenantId, id);
+    await recordActorStaffAudit({
+      req,
+      userId: gate.actor.user.userId,
+      logTag: "b2b-demo/orders",
+      action: "b2b_demo_order_deleted",
+      target: id,
+      meta: { tenantId: gate.actor.session.tenantId },
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return b2bDemoErrorResponse(e);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { requireIrissLogisticsApi, irissLogisticsScopeHeader } from "@/lib/iriss-logistics-access";
 import {
   listLogisticsAuctionSources,
@@ -42,7 +43,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   return NextResponse.json({ ok: true, source }, { headers: irissLogisticsScopeHeader() });
 }
 
-export async function DELETE(_req: Request, ctx: Ctx) {
+export async function DELETE(req: Request, ctx: Ctx) {
   const gate = await requireIrissLogisticsApi();
   if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
@@ -50,5 +51,13 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   if (!ok) {
     return NextResponse.json({ error: "not_removable" }, { status: 400, headers: irissLogisticsScopeHeader() });
   }
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/iriss-logistics/auction-sources",
+    action: "iriss_logistics_deleted",
+    target: id,
+    meta: { entity: "auction_source" },
+    actor: gate.actor,
+  });
   return NextResponse.json({ ok: true }, { headers: irissLogisticsScopeHeader() });
 }

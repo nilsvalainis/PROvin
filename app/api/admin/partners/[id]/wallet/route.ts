@@ -14,6 +14,7 @@ import {
 } from "@/lib/b2b-wallet";
 import { readB2bWallet, updateB2bWallet } from "@/lib/b2b-wallet-store";
 import { buildB2bWalletView } from "@/lib/b2b-wallet-view";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,6 +67,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const updated = await updateB2bPartner(partner.id, { walletHiddenProducts: hidden });
     if (!updated.ok) return NextResponse.json({ error: updated.error }, { status: 400 });
     const wallet = await readB2bWallet(partner.id);
+    await recordAdminRouteStaffAudit({
+      req,
+      logTag: "admin/partners/wallet",
+      action: "partner_wallet_admin",
+      target: partner.id,
+      meta: { op: "hidden", hidden },
+    });
     return NextResponse.json({
       wallet: buildB2bWalletView(wallet, partner.walletPrices, 200, hidden),
       overrides: partner.walletPrices,
@@ -102,6 +110,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const result = await updateB2bPartner(partner.id, { walletPrices: prices });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
   const wallet = await readB2bWallet(partner.id);
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/partners/wallet",
+    action: "partner_wallet_admin",
+    target: partner.id,
+    meta: { op: raw.reset === true ? "prices_reset" : "prices", productKeys: Object.keys(prices) },
+  });
   return NextResponse.json({
     wallet: buildB2bWalletView(wallet, prices, 200, partner.walletHiddenProducts),
     overrides: prices,
@@ -152,6 +167,18 @@ export async function POST(req: Request, ctx: Ctx) {
     return NextResponse.json({ error: result.reason, message }, { status: 400 });
   }
   const wallet = await readB2bWallet(partner.id);
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/partners/wallet",
+    action: "partner_wallet_admin",
+    target: partner.id,
+    meta: {
+      op: "adjust",
+      amountCents: negative ? -parsed : parsed,
+      adjustKey: key,
+      ...(note.trim() ? { note: note.trim().slice(0, 120) } : {}),
+    },
+  });
   return NextResponse.json({
     wallet: buildB2bWalletView(wallet, partner.walletPrices, 200, partner.walletHiddenProducts),
   });

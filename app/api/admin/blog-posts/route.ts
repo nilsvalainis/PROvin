@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { PUBLIC_LOCALES } from "@/i18n/locales";
 import {
   deleteStoredBlogPost,
@@ -106,5 +107,12 @@ export async function DELETE(request: Request) {
     /* ignore */
   }
   revalidateBlogPaths(slug);
+  await recordAdminRouteStaffAudit({
+    req: request,
+    logTag: "admin/blog-posts",
+    action: "admin_resource_deleted",
+    target: slug,
+    meta: { entity: "blog_post" },
+  });
   return NextResponse.json({ ok: true });
 }

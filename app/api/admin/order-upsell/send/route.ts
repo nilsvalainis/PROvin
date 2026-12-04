@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { maskedRecipientMeta, recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { decideClientLangForOrder } from "@/lib/client-lang-detect";
 import { canNotifyClientOrder } from "@/lib/admin-notify-client-eligibility";
 import { isSafeOrderDraftSessionId, readOrderDraft } from "@/lib/admin-order-draft-store";
@@ -71,5 +72,12 @@ export async function POST(req: Request) {
     lang,
   });
   if (!sent) return NextResponse.json({ error: "email_failed" }, { status: 502 });
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/order-upsell/send",
+    action: "order_upsell_email_sent",
+    target: sessionId,
+    meta: { kind: kindRaw, ...maskedRecipientMeta(to) },
+  });
   return NextResponse.json({ ok: true, to });
 }

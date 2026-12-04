@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { snapshotIrissWaybill } from "@/lib/admin-change-history";
 import { recordAdminChangeHistory } from "@/lib/admin-change-history-store";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { ADMIN_SEARCH_OPERATOR_TENANT } from "@/lib/admin-global-search";
 import { wakeAivars } from "@/lib/iriss-aivars-wake";
 import { computeWaybillLifecycles } from "@/lib/iriss-pavadzimes-lifecycle";
@@ -163,6 +164,13 @@ export async function DELETE(_req: Request, ctx: Ctx) {
       action: "save",
     }).catch((err) => {
       console.error("[iriss-waybill] delete_history_failed", err instanceof Error ? err.message : err);
+    });
+    await recordAdminRouteStaffAudit({
+      req: _req,
+      logTag: "admin/iriss-pavadzimes",
+      action: "iriss_waybill_deleted",
+      target: result.removed.id,
+      actor: gate.actor,
     });
     return NextResponse.json({ ok: true, id: result.removed.id }, NO_STORE);
   } catch (err) {

@@ -10,6 +10,7 @@
 import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
+import { maskedRecipientMeta, recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { isSafeOrderDraftSessionId, readOrderDraft } from "@/lib/admin-order-draft-store";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { canNotifyClientOrder } from "@/lib/admin-notify-client-eligibility";
@@ -142,5 +143,15 @@ export async function POST(req: Request) {
     sessionId,
     dealerSendRecordFromInput(o, "email", new Date().toISOString(), "no_data"),
   );
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/dealer-data/notify-email",
+    action: "dealer_client_email_sent",
+    target: sessionId,
+    meta: {
+      ...(situation ? { situation } : {}),
+      ...maskedRecipientMeta(to),
+    },
+  });
   return NextResponse.json({ ok: true, emailSent: true, to, ...(marks ? { marks } : {}) });
 }

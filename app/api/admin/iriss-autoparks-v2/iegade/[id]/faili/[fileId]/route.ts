@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { autoparksV2Json, requireAutoparksV2Api } from "@/lib/iriss-autoparks-v2-access";
 import { autoparksV2IegadeView, readAutoparksV2IegadeFile } from "@/lib/iriss-autoparks-v2-iegade";
 import { deleteIegadeDocumentFromStock, iegadeDocDropboxFileName, renameIegadeDocumentInStock } from "@/lib/iriss-autoparks-v2-iegade-dropbox";
@@ -94,5 +95,13 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   if (!doc) return autoparksV2Json({ error: "not_found" }, 404);
   const deleted = await softDeleteCabinetDocument(doc.id, gate.actorId);
   if (deleted?.dropboxPath) await deleteIegadeDocumentFromStock(deleted.dropboxPath);
+  await recordAdminRouteStaffAudit({
+    req: _req,
+    logTag: "admin/iriss-autoparks-v2/iegade/faili",
+    action: "iriss_logistics_deleted",
+    target: doc.id,
+    meta: { entity: "iegade_document", carId: id },
+    actor: gate.actor,
+  });
   return autoparksV2Json({ ok: true, iegade: await autoparksV2IegadeView(id, gate.perms) });
 }

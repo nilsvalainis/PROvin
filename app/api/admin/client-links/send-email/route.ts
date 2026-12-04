@@ -5,6 +5,7 @@ import { buildClientLinkEmailCopy, clientLinkAbsoluteUrl, isSafeClientLinkToken,
 import { readClientLinkByHash } from "@/lib/client-link-store";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 import { getPublicSiteOrigin } from "@/lib/site-url";
+import { recordAdminRouteStaffAudit, maskedRecipientMeta } from "@/lib/admin-staff-audit-record";
 import { isSmtpConfigured, trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
 
 export const runtime = "nodejs";
@@ -53,5 +54,12 @@ export async function POST(req: Request) {
   if (!sent) {
     return NextResponse.json({ error: "send_failed" }, { status: 502 });
   }
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/client-links/send-email",
+    action: "client_link_email",
+    target: id,
+    meta: { ...maskedRecipientMeta(to), lang },
+  });
   return NextResponse.json({ ok: true });
 }

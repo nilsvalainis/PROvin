@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { autoparksDownloadName, isAutoparksFileKind, isAutoparksStage, type AutoparksFile } from "@/lib/iriss-autoparks";
 import { autoparksActor, autoparksFileHiddenForActor, autoparksHidesSumFiles } from "@/lib/iriss-autoparks-access";
 import { autoparksTemporaryLink, readAutoparksThumbnail } from "@/lib/iriss-autoparks-files";
@@ -76,7 +77,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   return NextResponse.json({ ok: true, file }, { headers: irissLogisticsScopeHeader() });
 }
 
-export async function DELETE(_req: Request, ctx: Ctx) {
+export async function DELETE(req: Request, ctx: Ctx) {
   const gate = await requireIrissLogisticsApi();
   if (!gate.ok) return gate.response;
   const denied = logisticsCabinetWriteForbidden(gate.actor);
@@ -86,5 +87,13 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   if (forbidden) return forbidden;
   const file = await softDeleteAutoparksFile(fileId, autoparksActor(gate.actor));
   if (!file) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/iriss-logistics/autoparks/files",
+    action: "iriss_logistics_deleted",
+    target: fileId,
+    meta: { entity: "autoparks_file" },
+    actor: gate.actor,
+  });
   return NextResponse.json({ ok: true, file }, { headers: irissLogisticsScopeHeader() });
 }

@@ -75,7 +75,34 @@ export type StaffAuditAction =
   | "point_viewed"
   | "point_edited"
   | "print"
-  | "route_export";
+  | "route_export"
+  | "dealer_refund"
+  | "client_link_email"
+  | "report_ready_sent"
+  | "unpaid_reminder_sent"
+  | "partner_wallet_admin"
+  | "partner_wallet_purchase"
+  | "partner_password_changed"
+  | "iriss_order_deleted"
+  | "iriss_offer_deleted"
+  | "iriss_scan_deleted"
+  | "iriss_waybill_deleted"
+  | "iriss_logistics_deleted"
+  | "order_draft_photo_deleted"
+  | "listing_peek_photo_deleted"
+  | "manual_order_deleted"
+  | "manual_order_checkout_created"
+  | "partner_account_deleted"
+  | "unpaid_order_hidden"
+  | "dealer_client_email_sent"
+  | "order_upsell_email_sent"
+  | "iriss_order_restored"
+  | "partner_login_success"
+  | "partner_email_change_requested"
+  | "partner_session_ended"
+  | "b2b_demo_tenant_deleted"
+  | "b2b_demo_order_deleted"
+  | "admin_resource_deleted";
 
 export type StaffAuditEntry = {
   id: string;
@@ -138,7 +165,34 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "point_viewed" ||
     value === "point_edited" ||
     value === "print" ||
-    value === "route_export"
+    value === "route_export" ||
+    value === "dealer_refund" ||
+    value === "client_link_email" ||
+    value === "report_ready_sent" ||
+    value === "unpaid_reminder_sent" ||
+    value === "partner_wallet_admin" ||
+    value === "partner_wallet_purchase" ||
+    value === "partner_password_changed" ||
+    value === "iriss_order_deleted" ||
+    value === "iriss_offer_deleted" ||
+    value === "iriss_scan_deleted" ||
+    value === "iriss_waybill_deleted" ||
+    value === "iriss_logistics_deleted" ||
+    value === "order_draft_photo_deleted" ||
+    value === "listing_peek_photo_deleted" ||
+    value === "manual_order_deleted" ||
+    value === "manual_order_checkout_created" ||
+    value === "partner_account_deleted" ||
+    value === "unpaid_order_hidden" ||
+    value === "dealer_client_email_sent" ||
+    value === "order_upsell_email_sent" ||
+    value === "iriss_order_restored" ||
+    value === "partner_login_success" ||
+    value === "partner_email_change_requested" ||
+    value === "partner_session_ended" ||
+    value === "b2b_demo_tenant_deleted" ||
+    value === "b2b_demo_order_deleted" ||
+    value === "admin_resource_deleted"
   );
 }
 

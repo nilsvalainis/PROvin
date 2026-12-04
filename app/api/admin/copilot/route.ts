@@ -270,6 +270,14 @@ export async function DELETE(req: Request) {
   const sessionId = new URL(req.url).searchParams.get("sessionId")?.trim() ?? "";
   if (!sessionId) return NextResponse.json({ error: "missing_session" }, { status: 400 });
   const cleared = await clearCopilotChat(sessionId);
+  const { recordAdminRouteStaffAudit } = await import("@/lib/admin-staff-audit-record");
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/copilot",
+    action: "admin_resource_deleted",
+    target: sessionId,
+    meta: { entity: "copilot_chat", cleared },
+  });
   return NextResponse.json({ ok: true, cleared });
 }
 

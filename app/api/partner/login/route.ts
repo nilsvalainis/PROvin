@@ -5,6 +5,7 @@ import { authenticateB2bPartner } from "@/lib/b2b-partner-store";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { gatePartnerLoginTurnstile } from "@/lib/turnstile";
+import { recordPartnerRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 
@@ -63,5 +64,12 @@ export async function POST(req: Request) {
   }
 
   await writeB2bPartnerServerSession({ partnerId: result.partner.id, email: result.partner.email, passwordHash: result.partner.passwordHash });
+  await recordPartnerRouteStaffAudit({
+    req,
+    partnerId: result.partner.id,
+    logTag: "partner/login",
+    action: "partner_login_success",
+    target: result.partner.id,
+  });
   return NextResponse.json({ ok: true, partner: toPublicPartner(result.partner) });
 }
