@@ -4,6 +4,7 @@
  */
 import { NextResponse, after } from "next/server";
 import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
+import { logSafeError, sanitizeForLog } from "@/lib/log-redact";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
   createManualOrder,
@@ -87,8 +88,8 @@ export async function POST(req: Request) {
       dropboxFolderAfter(orderId, vin);
       after(() =>
         runOrderFreeVinScan(orderId, { vin, listingUrl: null }).then(
-          (r) => console.info("[manual-orders] free VIN SCAN", { orderId, ...r }),
-          (err) => console.error("[manual-orders] free VIN SCAN:", err),
+          (r) => console.info("[manual-orders] free VIN SCAN", sanitizeForLog({ orderId, ...r })),
+          (err) => console.error("[manual-orders] free VIN SCAN:", logSafeError(err)),
         ),
       );
       return NextResponse.json({ ok: true, orderId, record: { id: orderId } });
@@ -127,8 +128,8 @@ export async function POST(req: Request) {
       dropboxFolderAfter(created.orderId, input.vin);
       after(() =>
         runOrderFreeVinScan(created.orderId, { vin: input.vin, listingUrl: null }).then(
-          (r) => console.info("[manual-orders] free VIN SCAN", { orderId: created.orderId, ...r }),
-          (err) => console.error("[manual-orders] free VIN SCAN:", err),
+          (r) => console.info("[manual-orders] free VIN SCAN", sanitizeForLog({ orderId: created.orderId, ...r })),
+          (err) => console.error("[manual-orders] free VIN SCAN:", logSafeError(err)),
         ),
       );
       return NextResponse.json({ ok: true, orderId: created.orderId, record: { id: created.orderId } });

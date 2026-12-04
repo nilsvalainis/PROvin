@@ -21,6 +21,7 @@
  */
 
 import { createServer } from "node:http";
+import { maskNr1ForLog, redactLogText } from "../relay/lib/log-redact.mjs";
 
 const PORT = Number(process.env.CSDD_RELAY_PORT ?? 8787);
 const HOST = process.env.CSDD_RELAY_HOST ?? "127.0.0.1";
@@ -99,7 +100,7 @@ const server = createServer(async (req, res) => {
 
   const hit = cache.get(nr1);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
-    console.log(`[csdd-relay] ${nr1} no keša`);
+    console.log(`[csdd-relay] ${maskNr1ForLog(nr1)} no keša`);
     return send(res, hit.status, hit.body, hit.contentType);
   }
 
@@ -108,11 +109,11 @@ const server = createServer(async (req, res) => {
   try {
     const out = await fetchFromCsdd(nr1);
     if (out.status === 200) cache.set(nr1, { ...out, at: Date.now() });
-    console.log(`[csdd-relay] ${nr1} HTTP ${out.status} ${out.body.length} B`);
+    console.log(`[csdd-relay] ${maskNr1ForLog(nr1)} HTTP ${out.status} ${out.body.length} B`);
     return send(res, out.status, out.body, out.contentType);
   } catch (e) {
     const reason = e instanceof Error ? e.message : String(e);
-    console.error(`[csdd-relay] ${nr1} kļūda: ${reason}`);
+    console.error(`[csdd-relay] ${maskNr1ForLog(nr1)} kļūda: ${redactLogText(reason).slice(0, 200)}`);
     return send(res, 502, "CSDD nav sasniedzams");
   }
 });

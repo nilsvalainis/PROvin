@@ -25,6 +25,7 @@ import { decodeVinLocal, mergeVinDecodeWithVpic } from "@/lib/vin-scan/vin-decod
 import { parseNhtsaDecode } from "@/lib/vin-scan/parse";
 import { decodeDealerResponseBytes } from "@/lib/dealer-text-repair";
 import { oneautoServiceSchedulePayloadIsEmpty } from "@/lib/oneauto-service-schedule";
+import { maskVinForLog } from "@/lib/log-redact";
 
 const DEFAULT_BASE_URL = "https://api.oneautoapi.com";
 
@@ -43,7 +44,7 @@ export function getOneautoApiConfig(): OneautoApiConfig | null {
 }
 
 function logOneautoProduct(vin: string, product: string, status: number, payload: unknown): void {
-  console.info("[oneauto]", vin, product, status, oneautoResponseLogSummary(payload));
+  console.info("[oneauto]", maskVinForLog(vin), product, status, oneautoResponseLogSummary(payload));
 }
 
 async function fetchVinDecoderFallbackRows(vin: string) {

@@ -17,6 +17,7 @@ import { isVinScanSourceId } from "@/lib/vin-scan/catalog";
 import { runVinScan } from "@/lib/vin-scan/run";
 import { vinScanSourceHealthOutcomes } from "@/lib/vin-scan/source-health-outcomes";
 import { recordSourceOutcomes } from "@/lib/source-health-store";
+import { logSafeError, redactLogText } from "@/lib/log-redact";
 import { emptyVinScanPlates, type VinScanPlates } from "@/lib/vin-scan/plates";
 import { nlKentekenFromSourceBlocks } from "@/lib/vin-scan/nl-plate-extract";
 import { writeVinScanSnapshot } from "@/lib/vin-scan/store";
@@ -81,7 +82,7 @@ async function persistOrderVinScan(sessionId: string, next: OrderVinScanRecord):
     if (!saved.ok) console.error("[order-vin-scan] persist failed", sessionId, saved.error);
     return record;
   } catch (err) {
-    console.error("[order-vin-scan] persist failed", sessionId, err);
+    console.error("[order-vin-scan] persist failed", sessionId, logSafeError(err));
     return next;
   }
 }
@@ -100,7 +101,11 @@ async function refreshOrderRegistryBlock(
     const result = captured ?? (await fetchVinSource(sourceId, vin, "", { noCache: true }));
     return await applyVinSourceRescanToOrderDraft(sessionId, sourceId, result);
   } catch (err) {
-    console.error("[order-vin-scan] block refresh", sessionId, err instanceof Error ? err.message : err);
+    console.error(
+      "[order-vin-scan] block refresh",
+      sessionId,
+      redactLogText(err instanceof Error ? err.message : String(err)).slice(0, 200),
+    );
     return {
       sourceId,
       at: new Date().toISOString(),
@@ -229,7 +234,7 @@ async function runOrderFreeVinScanOnce(
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "scan_failed";
-    console.error("[order-vin-scan] run failed", sessionId, msg);
+    console.error("[order-vin-scan] run failed", sessionId, redactLogText(msg).slice(0, 300));
     const keep = prev?.vin === vin && prev.indicators.length > 0 ? prev.indicators : [];
     await persistOrderVinScan(sessionId, {
       at: new Date().toISOString(),

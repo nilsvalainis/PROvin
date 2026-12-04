@@ -12,6 +12,7 @@ import { enqueueCsddPaidAutoForOrder } from "@/lib/csdd-paid-auto";
 import { enqueueDealerDataJob, runDealerDataJob } from "@/lib/dealer-data-job";
 import { ensureOrderDropboxFolderSafe } from "@/lib/order-dropbox";
 import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
+import { logSafeError, sanitizeForLog } from "@/lib/log-redact";
 
 export type PartnerPlaceContact = {
   id: string;
@@ -85,17 +86,20 @@ async function runPaidOrderBackgroundSources(args: PartnerVinOrderFollowup): Pro
       runOrderFreeVinScan(args.orderId, { vin: args.vin, listingUrl: args.listingUrl || null }),
     ]);
     if (seedRes.status === "fulfilled") {
-      console.info("[partner/orders] paid order auto sources", { orderId: args.orderId, ...seedRes.value });
+      console.info(
+        "[partner/orders] paid order auto sources",
+        sanitizeForLog({ orderId: args.orderId, ...seedRes.value }),
+      );
     } else {
-      console.error("[partner/orders] auto sources:", seedRes.reason);
+      console.error("[partner/orders] auto sources:", logSafeError(seedRes.reason));
     }
     if (scanRes.status === "fulfilled") {
-      console.info("[partner/orders] free VIN SCAN", { orderId: args.orderId, ...scanRes.value });
+      console.info("[partner/orders] free VIN SCAN", sanitizeForLog({ orderId: args.orderId, ...scanRes.value }));
     } else {
-      console.error("[partner/orders] free VIN SCAN:", scanRes.reason);
+      console.error("[partner/orders] free VIN SCAN:", logSafeError(scanRes.reason));
     }
   } catch (err) {
-    console.error("[partner/orders] auto sources:", err);
+    console.error("[partner/orders] auto sources:", logSafeError(err));
   }
 }
 

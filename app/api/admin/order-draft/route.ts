@@ -14,6 +14,7 @@ import { isPlaceholderVin, isValidVin, normalizeVin } from "@/lib/order-field-va
 import { parseOrderVinScanRecord, shouldStartOrderVinScanOnDraftPatch } from "@/lib/order-vin-scan";
 import { orderVinScanRunningIsStuck } from "@/lib/order-vin-scan-run-decision";
 import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
+import { logSafeError, sanitizeForLog } from "@/lib/log-redact";
 import type { OrderDraftOrderEdits, OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
 import { mergePdfVisibility } from "@/lib/pdf-visibility";
 import { mergeProvinBannerPdfInclude, mergeProvinManualBanners } from "@/lib/provin-alert-banners";
@@ -338,8 +339,8 @@ export async function PATCH(req: Request) {
         null;
       after(() =>
         runOrderFreeVinScan(sessionId, { vin: incomingVin, listingUrl }).then(
-          (r) => console.info("[order-draft] free VIN SCAN", { sessionId, ...r }),
-          (err) => console.error("[order-draft] free VIN SCAN:", err),
+          (r) => console.info("[order-draft] free VIN SCAN", sanitizeForLog({ sessionId, ...r })),
+          (err) => console.error("[order-draft] free VIN SCAN:", logSafeError(err)),
         ),
       );
     }

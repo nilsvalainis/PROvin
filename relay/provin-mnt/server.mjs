@@ -9,6 +9,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { chromium as pwChromium } from "playwright";
 import { resolveMileage } from "./mileage.mjs";
+import { formatLogLine, redactLogText } from "../lib/log-redact.mjs";
 
 const env = process.env;
 const PORT = Number(env.MNT_PORT || 8788);
@@ -40,7 +41,7 @@ if (!TOKEN || TOKEN.length < 32) { console.error("MNT_RELAY_TOKEN missing/short"
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 fs.mkdirSync(PROFILE_DIR, { recursive: true });
 
-const log = (...a) => console.log(new Date().toISOString(), ...a);
+const log = (...a) => console.log(new Date().toISOString(), formatLogLine(a));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = (a, b) => a + Math.random() * (b - a);
 

@@ -10,6 +10,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { createListingPeek, isListingPeekRateLimitExempt } from "@/lib/listing-peek-store";
 import { getAdminSession } from "@/lib/admin-auth";
 import { runQuickEvalAuto } from "@/lib/quick-eval-auto";
+import { logSafeError, sanitizeForLog } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 /**
@@ -102,9 +103,9 @@ export async function POST(req: Request) {
   after(async () => {
     try {
       const r = await runQuickEvalAuto(peekId);
-      console.info("[listing-peek] auto", { peekId, ...r });
+      console.info("[listing-peek] auto", sanitizeForLog({ peekId, ...r }));
     } catch (err) {
-      console.error("[listing-peek] auto failed:", err);
+      console.error("[listing-peek] auto failed:", logSafeError(err));
     }
   });
 
@@ -123,7 +124,7 @@ export async function POST(req: Request) {
         id: created.entry.id,
       });
     } catch (e) {
-      console.error("[listing-peek] notify email failed:", e);
+      console.error("[listing-peek] notify email failed:", logSafeError(e));
     }
   } else {
     console.warn(

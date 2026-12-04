@@ -11,6 +11,7 @@ import { applyBrowserArchiveHtml } from "@/lib/order-vin-scan-browser-html";
 import { trackVinScanBrowserImport } from "@/lib/vin-scan/monitor-store";
 import { upsertOrderDraftVinScan } from "@/lib/admin-order-draft-store";
 import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
+import { logSafeError, sanitizeForLog } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -136,8 +137,8 @@ export async function POST(req: Request) {
         // 03.12: viena avota «Pārskenēt» - bez releja keša un ar pasūtījuma bloka atjaunošanu.
         ...(sourceId ? { sourceIds: [sourceId], sourceRescan: true } : {}),
       }).then(
-        (r) => console.info("[order-vin-scan] retry", { sessionId, sourceId: sourceId || "all", ...r }),
-        (err) => console.error("[order-vin-scan] retry:", err),
+        (r) => console.info("[order-vin-scan] retry", sanitizeForLog({ sessionId, sourceId: sourceId || "all", ...r })),
+        (err) => console.error("[order-vin-scan] retry:", logSafeError(err)),
       ),
     );
 
@@ -149,7 +150,7 @@ export async function POST(req: Request) {
         : { at: new Date().toISOString(), vin, status: "running", indicators: [] },
     });
   } catch (e) {
-    console.error("[order-vin-scan] POST", e);
+    console.error("[order-vin-scan] POST", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }

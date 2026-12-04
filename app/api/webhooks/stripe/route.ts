@@ -26,6 +26,7 @@ import { getCheckoutLineFromSession, getOrderFieldsFromSession } from "@/lib/str
 import { upsertPaidCheckoutSessionFromStripe } from "@/lib/admin-orders";
 import { invalidateUnpaidCheckoutListCache } from "@/lib/admin-unpaid-orders";
 import { getStripe } from "@/lib/stripe";
+import { logSafeError, maskVinForLog, sanitizeForLog } from "@/lib/log-redact";
 import { seedPaidOrderAutoSources } from "@/lib/admin-paid-order-source-seed";
 import {
   canDispatchOrderAutoIntake,
@@ -120,7 +121,7 @@ async function fulfillPaidCheckoutSession(
     try {
       await upsertPaidCheckoutSessionFromStripe(session);
     } catch (err) {
-      console.warn("[stripe webhook] paid index upsert failed:", err);
+      console.warn("[stripe webhook] paid index upsert failed:", logSafeError(err));
     }
 
     const clientLinkHash = clientLinkHashFromStripeMetadata(session.metadata);
@@ -128,7 +129,7 @@ async function fulfillPaidCheckoutSession(
       try {
         await consumeClientLinkByHash(clientLinkHash, session.id);
       } catch (err) {
-        console.warn("[stripe webhook] client link consume failed:", err);
+        console.warn("[stripe webhook] client link consume failed:", logSafeError(err));
       }
     }
 
@@ -140,7 +141,7 @@ async function fulfillPaidCheckoutSession(
           console.error("[stripe webhook] business link VIN mismatch", { sessionId: session.id });
         }
       } catch (err) {
-        console.warn("[stripe webhook] business link consume failed:", err);
+        console.warn("[stripe webhook] business link consume failed:", logSafeError(err));
       }
     }
 
@@ -173,13 +174,13 @@ async function fulfillPaidCheckoutSession(
       try {
         await notifyAdminTelegram(payload);
       } catch (e) {
-        console.error("Telegram notify:", e);
+        console.error("Telegram notify:", logSafeError(e));
       }
       try {
         await notifyAdminEmail(payload);
         console.info("[stripe webhook] admin order notification sent", { sessionId: session.id });
       } catch (e) {
-        console.error("Email notify:", e);
+        console.error("Email notify:", logSafeError(e));
       }
       await sendAdminPush(adminPushNewOrderMessage(payload));
     });
@@ -188,7 +189,7 @@ async function fulfillPaidCheckoutSession(
     try {
       persistedInvoice = await persistPaidOrderInvoice(session.id);
     } catch (err) {
-      console.error("invoice persist:", err);
+      console.error("invoice persist:", logSafeError(err));
       throw err;
     }
 
@@ -259,7 +260,7 @@ async function fulfillPaidCheckoutSession(
               console.info("[stripe webhook] payment confirmation email sent", { sessionId: session.id });
             }
           } catch (e) {
-            console.error("[stripe webhook] Customer payment confirmation email failed:", e);
+            console.error("[stripe webhook] Customer payment confirmation email failed:", logSafeError(e));
             throw e;
           }
         } else {
@@ -339,7 +340,7 @@ async function startPaidOrderDownstream(
           qty,
         });
       } catch (err) {
-        console.error("[stripe webhook] b2b pack credits:", err);
+        console.error("[stripe webhook] b2b pack credits:", logSafeError(err));
       }
     });
   }
@@ -358,16 +359,16 @@ async function startPaidOrderDownstream(
   ) {
     const vin = order.vin;
     const queued = await enqueueDealerDataJob({ sessionId: session.id, vin }).catch((err) => {
-      console.error("[stripe webhook] dealer data enqueue:", err);
+      console.error("[stripe webhook] dealer data enqueue:", logSafeError(err));
       return false;
     });
     if (queued) {
       after(async () => {
         try {
           const r = await runDealerDataJob({ sessionId: session.id, vin, trigger: "webhook" });
-          console.info("[stripe webhook] dealer data job", { sessionId: session.id, ...r });
+          console.info("[stripe webhook] dealer data job", sanitizeForLog({ sessionId: session.id, ...r }));
         } catch (err) {
-          console.error("[stripe webhook] dealer data job:", err);
+          console.error("[stripe webhook] dealer data job:", logSafeError(err));
         }
       });
     }
@@ -396,7 +397,7 @@ async function startPaidOrderDownstream(
 
   if (checkoutLine === "provin_select") {
     void ensureConsultationDraftSeed(session.id).catch((err) => {
-      console.error("[stripe webhook] consultation draft seed:", err);
+      console.error("[stripe webhook] consultation draft seed:", logSafeError(err));
     });
   } else {
     // `after`, nevis `void`: ielase (relejs, CapSolver, mnt.ee) var ilgt pēc atbildes Stripe.
@@ -410,7 +411,7 @@ async function startPaidOrderDownstream(
         customerName: order.customerName,
         notes: order.notes,
       }).catch((err) => {
-        console.error("[stripe webhook] order draft seed:", err);
+        console.error("[stripe webhook] order draft seed:", logSafeError(err));
       });
 
       // Dropbox mape (ieraksts) gatava, pirms sākas avoti, kas saglabā PDF (LTAB, CSDD, dīlera dati).
@@ -447,7 +448,7 @@ async function startPaidOrderDownstream(
           });
         } catch (err) {
           plateFailReason = "csdd_unreachable";
-          console.error("[stripe webhook] plate→vin:", err);
+          console.error("[stripe webhook] plate→vin:", logSafeError(err));
         }
       }
 
@@ -464,7 +465,10 @@ async function startPaidOrderDownstream(
               vin: effectiveVin,
               cronAfterMs: 0,
             });
-            console.info("[stripe webhook] dealer data job queued (plate)", { sessionId: session.id, queuedPlate });
+            console.info(
+              "[stripe webhook] dealer data job queued (plate)",
+              sanitizeForLog({ sessionId: session.id, queuedPlate }),
+            );
           } else {
             await markDealerDataNoVin({
               sessionId: session.id,
@@ -474,7 +478,7 @@ async function startPaidOrderDownstream(
             console.warn("[stripe webhook] dealer data: no VIN", { sessionId: session.id });
           }
         } catch (err) {
-          console.error("[stripe webhook] dealer data (plate):", err);
+          console.error("[stripe webhook] dealer data (plate):", logSafeError(err));
         }
       })();
 
@@ -484,9 +488,9 @@ async function startPaidOrderDownstream(
           vin: effectiveVin || order.vin,
           email,
         });
-        if (qe) console.info("[stripe webhook] quick eval auto import", { sessionId: session.id, ...qe });
+        if (qe) console.info("[stripe webhook] quick eval auto import", sanitizeForLog({ sessionId: session.id, ...qe }));
       } catch (err) {
-        console.error("[stripe webhook] quick eval auto import:", err);
+        console.error("[stripe webhook] quick eval auto import:", logSafeError(err));
       }
       const vinForAuto = effectiveVin && isValidVin(effectiveVin) ? effectiveVin : order.vin;
       // 25.11: VIN SCAN iet PĒC CSDD sēklas (ne paralēli), lai saņem LV numurzīmi un 1. reģ. datumu.
@@ -498,7 +502,7 @@ async function startPaidOrderDownstream(
       ]);
       if (seedRes.status === "fulfilled") {
         const r = seedRes.value;
-        console.info("[stripe webhook] paid order auto sources", { sessionId: session.id, ...r });
+        console.info("[stripe webhook] paid order auto sources", sanitizeForLog({ sessionId: session.id, ...r }));
         if (r.mnt_ee === "no_solver" || r.lkf_ee === "no_solver") {
           console.warn("[stripe webhook] Estonia registry seed skipped: nav CAPSOLVER_API_KEY");
         }
@@ -519,7 +523,7 @@ async function startPaidOrderDownstream(
         });
         if (paidJob) console.info("[stripe webhook] csdd paid auto queued", { sessionId: session.id, state: paidJob.state });
       } catch (err) {
-        console.error("[stripe webhook] csdd paid auto:", err);
+        console.error("[stripe webhook] csdd paid auto:", logSafeError(err));
       }
       // 25.11: VIN SCAN (ar numurzīmi un 1. reģ. datumu) + bezmaksas imports blokos (izsoles, TheCarApi, foto,
       // CSDD, sludinājums) + viena push ziņa ar AutoDNA / CARFAX priekšskatījumu. Ja šajā 300 s budžetā vairs
@@ -539,9 +543,9 @@ async function startPaidOrderDownstream(
             trigger: "webhook",
             deadlineAt: fulfillStartedAt + ORDER_AUTO_INTAKE_FUNCTION_BUDGET_MS - ORDER_AUTO_INTAKE_SAFETY_MS,
           });
-          console.info("[stripe webhook] auto intake", { sessionId: session.id, ...r });
+          console.info("[stripe webhook] auto intake", sanitizeForLog({ sessionId: session.id, ...r }));
         } catch (err) {
-          console.error("[stripe webhook] auto intake:", err);
+          console.error("[stripe webhook] auto intake:", logSafeError(err));
         }
       }
     });
@@ -572,7 +576,7 @@ function orderLogSummary(p: {
 }): Record<string, unknown> {
   return {
     sessionId: p.sessionId ?? null,
-    vin: p.vin ?? null,
+    vin: p.vin ? maskVinForLog(p.vin) : null,
     amountTotal: p.amountTotal ?? null,
     currency: p.currency ?? null,
   };
@@ -604,7 +608,7 @@ async function handleChargeAdjustmentEvent(stripe: Stripe, event: Stripe.Event):
     push: (msg) => sendAdminPush(msg),
     now: () => new Date(),
   });
-  console.info("[stripe webhook] charge adjustment", { type: event.type, eventId: event.id, ...r });
+  console.info("[stripe webhook] charge adjustment", sanitizeForLog({ type: event.type, eventId: event.id, ...r }));
 }
 
 export async function GET() {
@@ -652,7 +656,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ received: true, duplicate: true });
       }
     } catch (e) {
-      console.error("[stripe webhook] dedupe begin failed:", e);
+      console.error("[stripe webhook] dedupe begin failed:", logSafeError(e));
       return NextResponse.json({ error: "dedupe_unavailable" }, { status: 500 });
     }
 
@@ -662,7 +666,7 @@ export async function POST(req: Request) {
       if (state === "done") await completeStripeEvent(event.id);
     } catch (e) {
       await releaseStripeEvent(event.id);
-      console.error(`[stripe webhook] ${event.type}:`, e);
+      console.error(`[stripe webhook] ${event.type}:`, logSafeError(e));
       return NextResponse.json({ error: "Apstrādes kļūda" }, { status: 500 });
     }
   }
@@ -673,7 +677,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ received: true, duplicate: true });
       }
     } catch (e) {
-      console.error("[stripe webhook] dedupe begin failed:", e);
+      console.error("[stripe webhook] dedupe begin failed:", logSafeError(e));
       return NextResponse.json({ error: "dedupe_unavailable" }, { status: 500 });
     }
     try {
@@ -681,7 +685,7 @@ export async function POST(req: Request) {
       await completeStripeEvent(event.id);
     } catch (e) {
       await releaseStripeEvent(event.id);
-      console.error(`[stripe webhook] ${event.type}:`, e);
+      console.error(`[stripe webhook] ${event.type}:`, logSafeError(e));
       return NextResponse.json({ error: "Apstrādes kļūda" }, { status: 500 });
     }
   }

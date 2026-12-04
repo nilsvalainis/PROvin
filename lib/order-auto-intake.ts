@@ -6,6 +6,7 @@ import "server-only";
  * `/api/cron/order-auto-intake` ar savu 300 s budžetu. Nekādu pirkumu.
  */
 import { sendAdminPush } from "@/lib/admin-push";
+import { sanitizeForLog } from "@/lib/log-redact";
 import { collectCcVinPhotoIdsFromWorkspace } from "@/lib/admin-cc-vin-photo-store";
 import {
   isSafeOrderDraftSessionId,
@@ -207,7 +208,7 @@ async function runOrderAutoIntakeLocked(
     plates: scanInput.plates,
     firstRegDate: scanInput.firstRegDate,
   });
-  console.info(LOG, "vin scan", { sessionId: sessionId.slice(-8), trigger: input.trigger, ...scan });
+  console.info(LOG, "vin scan", sanitizeForLog({ sessionId: sessionId.slice(-8), trigger: input.trigger, ...scan }));
 
   const record = parseOrderVinScanRecord((await readOrderDraft(sessionId).catch(() => null))?.vinScan);
   const indicators = record?.vin === vin ? record.indicators : [];
