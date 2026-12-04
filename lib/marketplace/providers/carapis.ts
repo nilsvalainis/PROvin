@@ -1,3 +1,4 @@
+import "server-only";
 import { marketplaceUseFixtures } from "@/lib/marketplace/apify-client";
 import { marketplaceLoadsEnabled, providerEstimate } from "@/lib/marketplace/cost-caps";
 import type {

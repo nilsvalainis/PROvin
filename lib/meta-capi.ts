@@ -3,6 +3,7 @@
  * Graph API v21+ POST /{pixel_id}/events. Missing env = no-op.
  */
 
+import "server-only";
 import { createHash } from "node:crypto";
 import { ATTR_COOKIE_NAME, CONSENT_COOKIE_NAME, isConsentCookieGranted } from "@/lib/cookie-consent";
 import {

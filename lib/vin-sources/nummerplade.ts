@@ -4,6 +4,7 @@
  * Gratis Cache: grunddata + tehnika + OCTA — ne synsrapport/km/īpašnieku skaitu.
  * https://www.nummerplade.net/api
  */
+import "server-only";
 import { formatRegistryDateLv } from "@/lib/vin-registry-client-text";
 import { asArray, asRecord, DK_COUNTRY_LV, isoDay, num, pickNum, pickStr } from "@/lib/vin-sources/dk-json";
 import {
