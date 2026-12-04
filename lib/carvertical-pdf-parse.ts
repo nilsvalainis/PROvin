@@ -19,6 +19,7 @@ import {
 } from "@/lib/country-names-lv";
 import { iso3ToIso2 } from "@/lib/iso3166-alpha3";
 import { clipVendorDamageField } from "@/lib/damage-zones";
+import { milesToKmRounded } from "@/lib/miles-to-km";
 import { reattachLatvianPdfDiacritics } from "@/lib/pdf-text-normalize";
 import { sanitizePdfTextForParsing } from "@/lib/pdf-text-sanitize-for-parse";
 
@@ -233,24 +234,68 @@ function rowKey(date: string, odometer: string): string {
 
 const CV_ODOMETER_HEADER_RE = /^\s*Odometra\s+r[aā]d[īi]jumu\s+ieraksti\s*$/i;
 
+const CV_ODOMETER_UNIT_RE = /^([\d\s\u00a0,.]+)\s*(km|mi|miles|jūdž(?:es)?)\b/i;
+
+function odometerDigitsToKm(digits: string, unit: string): string {
+  const km = normalizeAutoRecordsOdometer(digits);
+  if (!km) return "";
+  const n = Number.parseInt(km, 10);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  if (/^(mi|miles|jūdž)/i.test(unit)) return String(milesToKmRounded(n));
+  return km;
+}
+
+/** Teksts pēc datuma: opcija valsts, tad km vai jūdzes. */
+function parseCarverticalOdometerTail(tail: string): { country: string; odometer: string } | null {
+  let rest = tail.replace(/^[---]\s*/, "").trim();
+  if (!rest) return null;
+
+  let country = "";
+  const countryHit = matchLeadingCountryNameLv(rest);
+  if (countryHit) {
+    country = countryHit.country;
+    rest = countryHit.rest.trim();
+  }
+
+  const unitM = rest.match(CV_ODOMETER_UNIT_RE);
+  if (!unitM) return null;
+  const odometer = odometerDigitsToKm(unitM[1] ?? "", unitM[2] ?? "km");
+  if (!odometer) return null;
+  return { country, odometer };
+}
+
+function rowFromCarverticalOdometerParts(
+  dateToken: string,
+  tail: string,
+): AutoRecordsServiceRow | null {
+  const date = normalizeCarVerticalDateToken(dateToken);
+  const parsed = parseCarverticalOdometerTail(tail);
+  if (!date || !parsed) return null;
+  return {
+    date,
+    odometer: parsed.odometer,
+    country: sanitizeMileageCountryField(parsed.country),
+  };
+}
+
 /** Viena rinda: MM.YYYY. … km vai DD.MM.YYYY. … km (CarVertical iekopēts žurnāls). */
 export function parseCarverticalOdometerLine(line: string): AutoRecordsServiceRow | null {
   const s = line.replace(/\u00a0/g, " ").trim().replace(/[;\s]+$/g, "");
   if (!s || CV_ODOMETER_HEADER_RE.test(s)) return null;
 
-  const ddmmyyyy = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\.?\s*[---]?\s*([\d\s]+)\s*km\b/i);
+  const ddmmyyyy = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\.?\s*(.*)$/i);
   if (ddmmyyyy) {
-    const token = `${ddmmyyyy[1]}.${ddmmyyyy[2]}.${ddmmyyyy[3]}`;
-    const date = normalizeCarVerticalDateToken(token);
-    const km = normalizeAutoRecordsOdometer(ddmmyyyy[4] ?? "");
-    if (date && km) return { date, odometer: km, country: "" };
+    const row = rowFromCarverticalOdometerParts(
+      `${ddmmyyyy[1]}.${ddmmyyyy[2]}.${ddmmyyyy[3]}`,
+      ddmmyyyy[4] ?? "",
+    );
+    if (row) return row;
   }
 
-  const mmyyyy = s.match(/^(\d{1,2})\.(\d{4})\.?\s*[---]?\s*([\d\s]+)\s*km\b/i);
+  const mmyyyy = s.match(/^(\d{1,2})\.(\d{4})\.?\s*(.*)$/i);
   if (mmyyyy) {
-    const date = normalizeCarVerticalDateToken(`${mmyyyy[1]}.${mmyyyy[2]}`);
-    const km = normalizeAutoRecordsOdometer(mmyyyy[3] ?? "");
-    if (date && km) return { date, odometer: km, country: "" };
+    const row = rowFromCarverticalOdometerParts(`${mmyyyy[1]}.${mmyyyy[2]}`, mmyyyy[3] ?? "");
+    if (row) return row;
   }
 
   return null;
@@ -275,6 +320,7 @@ function pushOdometerRow(
   seen: Set<string>,
   dateRaw: string,
   kmRaw: string,
+  countryRaw = "",
 ): void {
   const date = normalizeCarVerticalDateToken(dateRaw);
   const km = normalizeAutoRecordsOdometer(kmRaw);
@@ -282,7 +328,21 @@ function pushOdometerRow(
   const key = rowKey(date, km);
   if (seen.has(key)) return;
   seen.add(key);
-  out.push({ date, odometer: km, country: "" });
+  out.push({ date, odometer: km, country: sanitizeMileageCountryField(countryRaw) });
+}
+
+function pushOdometerRowFromTail(
+  out: AutoRecordsServiceRow[],
+  seen: Set<string>,
+  dateRaw: string,
+  tail: string,
+): void {
+  const row = rowFromCarverticalOdometerParts(dateRaw, tail);
+  if (!row) return;
+  const key = rowKey(row.date, row.odometer);
+  if (seen.has(key)) return;
+  seen.add(key);
+  out.push(row);
 }
 
 /** Odometra ieraksti no normalizēta vai fragmentēta teksta. */
@@ -314,6 +374,16 @@ export function parseCarverticalOdometerFromText(text: string): AutoRecordsServi
   const mmYyyyRe = /(\d{1,2}\.\d{4})\.?\s*[---]?\s*([\d\s\u00a0]+)\s*km\b/gi;
   while ((m = mmYyyyRe.exec(section)) !== null) {
     pushOdometerRow(out, seen, m[1] ?? "", m[2] ?? "");
+  }
+
+  const dateOptionalCountryRe =
+    /(\d{1,2}(?:\.\d{1,2})?\.\d{4})\.?\s+(?:([^\d\n]{2,64}?)\s+)?([\d\s\u00a0,.]+)\s*(km|mi|miles|jūdž(?:es)?)\b/giu;
+  while ((m = dateOptionalCountryRe.exec(section)) !== null) {
+    const middle = (m[2] ?? "").trim();
+    const tail = middle
+      ? `${middle} ${m[3] ?? ""} ${m[4] ?? "km"}`
+      : `${m[3] ?? ""} ${m[4] ?? "km"}`;
+    pushOdometerRowFromTail(out, seen, m[1] ?? "", tail);
   }
 
   return sortAutoRecordsDescending(out);
