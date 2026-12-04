@@ -8,7 +8,10 @@ import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
 import { coalesceOrderWorkspacePersistBody, type OrderWorkspacePersistBody } from "@/lib/admin-order-workspace-persist";
 import { deepSanitizeDraftStrings } from "@/lib/admin-draft-sanitize";
 import { parseLogisticsCarUpsertInput } from "@/lib/iriss-logistics-car-upsert";
+import { parseLogisticsOrderPatchBody } from "@/lib/iriss-logistics-order-patch";
+import { parseLogisticsPointUpsertInput } from "@/lib/iriss-logistics-point-upsert";
 import { stripForbiddenLogisticsFields } from "@/lib/staff-data-filter";
+import { ENV_ADMIN_USER_ID } from "@/lib/staff-roles";
 
 const FAKE_VIN = "ZZ999ZZZZZZ999999";
 const TENANT = "tnt_massaudit1";
@@ -30,10 +33,6 @@ function pollutionPayload(): Record<string, unknown> {
 
 function assertPrototypeClean() {
   expect(Object.prototype).not.toHaveProperty("polluted");
-}
-
-for (const debt of MASS_ASSIGNMENT_KNOWN_DEBTS) {
-  it.todo(`[${debt.priority}] ${debt.id}: ${debt.method} ${debt.route} - ${debt.risk}`);
 }
 
 describe("mass assignment reģistrs", () => {
@@ -78,6 +77,32 @@ describe("prototype pollution - lib merge/sanitize", () => {
 });
 
 describe("privilege lauki netiek uzņemti parseros", () => {
+  it("parseLogisticsOrderPatchBody ignorē priceEur un privilege laukus", () => {
+    const { patch } = parseLogisticsOrderPatchBody({
+      pickupDate: "2026-12-01",
+      priceEur: 99999,
+      role: "admin",
+      walletBalance: 1,
+      updatedBy: "evaazija",
+    });
+    expect(patch).toMatchObject({ pickupDate: "2026-12-01" });
+    expect(patch).not.toHaveProperty("priceEur");
+    expect(patch).not.toHaveProperty("role");
+    expect(patch).not.toHaveProperty("updatedBy");
+  });
+
+  it("parseLogisticsPointUpsertInput nesatur updatedBy / id", () => {
+    const { patch } = parseLogisticsPointUpsertInput({
+      name: "ZZ",
+      updatedBy: "evaazija",
+      id: "pt-evil",
+      role: "admin",
+    });
+    expect(patch).not.toHaveProperty("updatedBy");
+    expect(patch).not.toHaveProperty("id");
+    expect(patch).not.toHaveProperty("role");
+  });
+
   it("parseLogisticsCarUpsertInput patch nesatur walletBalance / role", () => {
     const parsed = parseLogisticsCarUpsertInput({
       vin: FAKE_VIN,
@@ -168,7 +193,7 @@ describe("partner/me PATCH - mass assignment aizsardzība", () => {
   });
 });
 
-describe("iriss-scan PATCH - laika zīmogu parāds (esošā uzvedība)", () => {
+describe("iriss-scan PATCH - laika zīmogi no servera", () => {
   const irissScanHoisted = vi.hoisted(() => ({
     written: null as { createdAt?: string } | null,
   }));
@@ -185,7 +210,7 @@ describe("iriss-scan PATCH - laika zīmogu parāds (esošā uzvedība)", () => {
     isSafeIrissScanId: () => true,
   }));
 
-  it("pieņem klienta createdAt (zināma problēma - skat. reģistru)", async () => {
+  it("ignorē klienta createdAt (store iestata no existing / now)", async () => {
     const { PATCH } = await import("@/app/api/admin/iriss-scan/[id]/route");
     const id = "00000000-0000-4000-8000-000000000001";
     const req = new Request(`http://x/api/admin/iriss-scan/${id}`, {
@@ -200,18 +225,19 @@ describe("iriss-scan PATCH - laika zīmogu parāds (esošā uzvedība)", () => {
     });
     const res = await PATCH(req, { params: Promise.resolve({ id }) });
     expect(res.status).toBe(200);
-    expect(irissScanHoisted.written?.createdAt).toBe("1970-01-01T00:00:00.000Z");
+    expect(irissScanHoisted.written?.createdAt).not.toBe("1970-01-01T00:00:00.000Z");
     assertPrototypeClean();
   });
 });
 
-describe("admin/iriss-logistics/points POST - body spread (esošā uzvedība)", () => {
+describe("admin/iriss-logistics/points POST - whitelist parseris", () => {
   const logisticsPointsHoisted = vi.hoisted(() => ({
     patch: null as Record<string, unknown> | null,
   }));
 
   vi.mock("@/lib/iriss-logistics-access", () => ({
-    requireIrissLogisticsApi: async () => ({ ok: true, actor: { kind: "admin" } }),
+    requireIrissLogisticsApi: async () => ({ ok: true, actor: { kind: "admin", name: "Nils" } }),
+    logisticsCabinetActorId: () => ENV_ADMIN_USER_ID,
     irissLogisticsScopeHeader: () => ({}),
   }));
   vi.mock("@/lib/iriss-logistics-store", () => ({
@@ -230,7 +256,7 @@ describe("admin/iriss-logistics/points POST - body spread (esošā uzvedība)", 
     },
   }));
 
-  it("izkliedē updatedBy no body (zināma problēma)", async () => {
+  it("updatedBy nosaka serveris, ne body", async () => {
     const { POST } = await import("@/app/api/admin/iriss-logistics/points/route");
     const req = new Request("http://x/api/admin/iriss-logistics/points", {
       method: "POST",
@@ -244,7 +270,9 @@ describe("admin/iriss-logistics/points POST - body spread (esošā uzvedība)", 
     });
     const res = await POST(req);
     expect(res.status).toBe(200);
-    expect(logisticsPointsHoisted.patch?.updatedBy).toBe("evaazija");
+    expect(logisticsPointsHoisted.patch?.updatedBy).toBe(ENV_ADMIN_USER_ID);
+    expect(logisticsPointsHoisted.patch).not.toHaveProperty("walletBalance");
+    expect(logisticsPointsHoisted.patch).not.toHaveProperty("role");
     assertPrototypeClean();
   });
 });
