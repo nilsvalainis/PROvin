@@ -49,6 +49,13 @@ import {
   parseRecipientBlocklist,
   REPORT_RECIPIENT_BLOCKLIST_ENV,
 } from "@/lib/report-recipient-guard";
+import { reportSendAttachmentNames, reportSendContentKey } from "@/lib/admin-bg-jobs-report-send";
+import {
+  notifyReportReadyAttachmentFingerprint,
+  notifyReportReadySendFingerprint,
+  releaseNotifyReportReadySend,
+  tryBeginNotifyReportReadySend,
+} from "@/lib/notify-report-ready-send-idempotency";
 
 /** Stripe metadata var būt tukšs; VIN bieži ir tikai admina melnrakstā (`orderEdits.vin`). */
 function resolveVinForNotify(sessionVin: string | null | undefined, draftVin: string | undefined): string {
@@ -210,6 +217,8 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   let saveDropbox = true;
   /** Admins apzināti apstiprina adresi, kas atšķiras no pasūtījumā saglabātās. */
   let confirmRecipientOverride = false;
+  /** Apzināta atkārtota sūtīšana (UI nemaina - tikai API parametrs). */
+  let forceResend = false;
   /** Dīlera «Sūtīt klientam» logs: admina rediģēts temats + teksts (PDF tas pats servera ceļš). */
   let customMail: { subject: string; text: string } | null = null;
   /** Dīlera «Sūtīt klientam»: ierakstīt klienta saziņas žurnālā pēc veiksmīgas sūtīšanas. */
@@ -224,6 +233,8 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       bodyCustomerEmail = String(multipartForm.get("customerEmail") ?? "").trim();
       reportLang = parseReportLang(multipartForm.get("lang"));
       confirmRecipientOverride = String(multipartForm.get("confirmRecipientOverride") ?? "").trim() === "true";
+      forceResend =
+        String(multipartForm.get("force") ?? multipartForm.get("forceResend") ?? "").trim() === "true";
     } else {
       let body: unknown;
       try {
@@ -243,6 +254,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       markComplete = b.markComplete === true;
       saveDropbox = b.saveDropbox !== false;
       confirmRecipientOverride = b.confirmRecipientOverride === true;
+      forceResend = b.force === true || b.forceResend === true;
       const cs = typeof b.customSubject === "string" ? b.customSubject.trim().slice(0, 180) : "";
       const ct = typeof b.customText === "string" ? b.customText.trim().slice(0, 12_000) : "";
       if (cs && ct) customMail = { subject: cs, text: ct };
@@ -452,6 +464,43 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   const emailContextWithContract =
     order.withdrawalWaiverAck === true && !mailB2b ? { ...(emailContext ?? {}), contractNote: true } : emailContext;
 
+  const notifyContentKey = reportSendContentKey({
+    customerEmail: bodyCustomerEmail || to,
+    customSubject: customMail?.subject,
+    customText: customMail?.text,
+    lang: reportLang,
+    dealerSend: dealerSendInput,
+    auditSend: auditSendInput,
+    attachmentNames: jsonBlobAttachments
+      ? reportSendAttachmentNames({ blobAttachments: jsonBlobAttachments })
+      : manualAttachments.map((a) => a.filename),
+  });
+  const expectedReportVersion = serverPdf ? previousSends.length + 1 : 1;
+  const notifySendFingerprint = notifyReportReadySendFingerprint({
+    sessionId,
+    to,
+    expectedVersion: expectedReportVersion,
+    serverPdfPathname,
+    contentKey: notifyContentKey,
+    attachmentFingerprint: notifyReportReadyAttachmentFingerprint(manualAttachments),
+  });
+  let notifySendClaimKey: string | null = null;
+  if (!forceResend) {
+    const begin = await tryBeginNotifyReportReadySend(sessionId, notifySendFingerprint, to);
+    if (begin.status === "already_sent") {
+      if (blobUrlsForCleanup.length > 0 && blobRw) {
+        void deleteNotifyBlobUrls(blobUrlsForCleanup, blobRw);
+      }
+      return NextResponse.json({
+        ok: true,
+        alreadySent: true,
+        sentTo: begin.claim.to,
+        sentAt: begin.claim.sentAt,
+      });
+    }
+    notifySendClaimKey = notifySendFingerprint;
+  }
+
   try {
     await sendReportReadyEmail({
       to,
@@ -484,6 +533,9 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       console.error("[api/admin/notify-report-ready] client report archive persist:", persistErr);
     }
   } catch (e) {
+    if (notifySendClaimKey) {
+      await releaseNotifyReportReadySend(sessionId, notifySendClaimKey).catch(() => undefined);
+    }
     const message = e instanceof Error ? e.message : "Nezināma kļūda";
     console.error("[api/admin/notify-report-ready]", e);
     return NextResponse.json({ error: "send_failed", message }, { status: 500 });

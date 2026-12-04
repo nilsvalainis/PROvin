@@ -26,6 +26,10 @@ import {
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
 import { getCheckoutIntakeCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
+import {
+  parseCheckoutClientNonce,
+  stripeLegacyAuditCheckoutIdempotencyKey,
+} from "@/lib/stripe-checkout-idempotency";
 
 export const runtime = "nodejs";
 
@@ -60,6 +64,8 @@ type CheckoutBody = {
   companyName?: unknown;
   companyReg?: unknown;
   companyAddress?: unknown;
+  /** Opcionāls: forma var sūtīt unikālu id dubultklikšķa tvērumam (UI nav obligāts). */
+  checkoutAttemptId?: unknown;
 };
 
 export async function POST(req: Request) {
@@ -150,7 +156,8 @@ export async function POST(req: Request) {
     };
   };
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await stripe.checkout.sessions.create(
+    {
     mode: "payment",
     customer_email: email,
     line_items: [
@@ -193,7 +200,19 @@ export async function POST(req: Request) {
       },
     ),
     locale: stripeCheckoutLocale(locale),
-  });
+  },
+    {
+      idempotencyKey: stripeLegacyAuditCheckoutIdempotencyKey({
+        vin,
+        email,
+        phone,
+        amountCents: AUDIT_UNIT_AMOUNT_CENTS,
+        listingUrl,
+        clientNonce: parseCheckoutClientNonce(raw.checkoutAttemptId),
+        nowMs: Date.now(),
+      }),
+    },
+  );
 
   if (!session.url) {
     return NextResponse.json({ error: copy.errors.sessionFailed }, { status: 500 });
