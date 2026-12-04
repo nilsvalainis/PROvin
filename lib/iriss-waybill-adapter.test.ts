@@ -19,8 +19,43 @@ import {
 } from "@/scripts/iriss-ttr/waybill-scripts-core.mjs";
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const adapterMod: any = require("../scripts/iriss-ttr/waybill-adapter.cjs");
+
+type WaybillAdapterPage = object;
+
+type WaybillAdapterHandle = {
+  open: (page: WaybillAdapterPage, input: unknown, helpers: unknown) => Promise<void>;
+  findActiveWaybill: (page: WaybillAdapterPage, input: unknown, helpers: unknown) => Promise<unknown>;
+  openFromTradeAct: (page: WaybillAdapterPage, input: unknown, helpers: unknown) => Promise<boolean>;
+  openNewWaybill: (page: WaybillAdapterPage, input: unknown, helpers: unknown) => Promise<void>;
+  fillForm: (page: WaybillAdapterPage, values: unknown, helpers: unknown) => Promise<void>;
+  readForm: (page: WaybillAdapterPage, helpers: unknown) => Promise<Record<string, string>>;
+  formMode: (page: WaybillAdapterPage, helpers: unknown) => Promise<string>;
+  clickSave: (page: WaybillAdapterPage, helpers: unknown) => Promise<void>;
+  readWaybillNo: (page: WaybillAdapterPage, helpers: unknown) => Promise<string>;
+  verifySavedWaybill: (page: WaybillAdapterPage, input: unknown, helpers: unknown) => Promise<unknown>;
+  readActiveWaybills: (page: WaybillAdapterPage, query: unknown, helpers: unknown) => Promise<unknown>;
+  annulWaybill: (page: WaybillAdapterPage, query: unknown, helpers: unknown) => Promise<unknown>;
+  stopWaybill: (page: WaybillAdapterPage, query: unknown, helpers: unknown) => Promise<unknown>;
+  downloadPdf: (page: WaybillAdapterPage, name: string, helpers: unknown) => Promise<string>;
+};
+
+type WaybillAdapterModule = {
+  createAdapter: (makeOps: () => unknown, opts: { env: Record<string, string> }) => WaybillAdapterHandle;
+  exAllowed: (key: string) => boolean;
+  ALLOWED_EX: Iterable<string>;
+  readCredentialFile: (path: string) => { user: string; pass: string } | null;
+  resolveMakeIn: (
+    makes: { value: string; text: string }[],
+    brandModel: string,
+  ) => { make?: { value: string }; model?: string };
+  resolveModelIn: (
+    models: { value: string; text: string }[],
+    modelHint: string,
+    makeLabel: string,
+  ) => { value: string };
+};
+
+const adapterMod = require("../scripts/iriss-ttr/waybill-adapter.cjs") as WaybillAdapterModule;
 
 type Opt = { value: string; text: string };
 type Phase = "login" | "fill" | "save" | "pdf" | "annul";
@@ -354,9 +389,15 @@ function setup(fake: ReturnType<typeof fakeCsdd>, env: Record<string, string> = 
 
 const input = (job: typeof iriss) => parseJobInput(JSON.stringify(scriptInput(job)));
 const ledger = () => createLedger(path.join(dir, "state"));
+type RefillDriver = ReturnType<typeof setup>;
+type RefillArgs = {
+  input: ReturnType<typeof input>;
+  ledger: ReturnType<typeof ledger>;
+  driver: RefillDriver;
+};
+
 /** Kā runCli: kļūda no draivera -> {ok:false, error}. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const refill = (args: any) =>
+const refill = (args: RefillArgs) =>
   runRefill(args).catch((e: Error) => ({ ok: false as const, error: e.message, fields: undefined }));
 const onlyAllowedEx = (calls: string[]) => calls.every((c) => adapterMod.exAllowed(c));
 
