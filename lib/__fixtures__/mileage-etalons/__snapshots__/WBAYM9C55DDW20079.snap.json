@@ -8,10 +8,9 @@
   "ss.lv": 1
  },
  "rindasSavaktas": 86,
- "rindasTabula": 59,
+ "rindasTabula": 58,
  "tabula": [
-  "01.09.2012 | 5 | ASV | CarVertical | mēnesis, secināta valsts",
-  "10.09.2012 | 5 | ASV | OFICIĀLĀ DĪLERA DATI",
+  "10.09.2012 | 5 | ASV | CarVertical + OFICIĀLĀ DĪLERA DATI",
   "01.05.2013 | 131 | ASV | CarVertical | mēnesis",
   "23.05.2013 | 7735 | ASV | OFICIĀLĀ DĪLERA DATI",
   "26.06.2013 | 11458 | ASV | OFICIĀLĀ DĪLERA DATI + CarVertical",

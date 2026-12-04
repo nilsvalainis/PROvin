@@ -815,8 +815,14 @@ export function pdfTopSvgAspect(uri: string): number {
   return vb && Number(vb[1]) > 0 && Number(vb[2]) > 0 ? Number(vb[1]) / Number(vb[2]) : 1;
 }
 
-function cardsHtml(cards: PdfTopCard[], lang: Lang): string {
-  if (cards.length === 0) return "";
+function cardsHtml(rawCards: PdfTopCard[], lang: Lang): string {
+  if (rawCards.length === 0) return "";
+  // 04.12 (Nils): «Atļauja beigusies 18.01.2026» - garā vērtība samazināja fontu VISĀM kartītēm (kopīgs izmērs).
+  // Datums vērtības beigās pāriet uz pelēko rindu, vērtība paliek īsa.
+  const cards = rawCards.map((c) => {
+    const m = c.value && c.value.length > 18 ? /^(.+?)\s+(\d{2}\.\d{2}\.\d{4})$/.exec(c.value) : null;
+    return m ? { ...c, value: m[1]!, note: [m[2]!, c.note].filter(Boolean).join(" · ") } : c;
+  });
   const { cols, cells } = pdfSymmetricGridPlacement(cards.length);
   const cardW = (CONTENT_W - CARD_GAP * (cols - 1)) / cols;
   const inner = cardW - CARD_PAD_X * 2 - 2;

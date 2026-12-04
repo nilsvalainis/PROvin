@@ -49,6 +49,7 @@ import {
   normalizeCountryNameLv,
 } from "@/lib/country-names-lv";
 import { eventLocationCity } from "@/lib/event-location-city";
+import { formatDealerServicePlace } from "@/lib/pdf-dealer-service-visits";
 import { dealerVisitTimelineTitle } from "@/lib/dealer-visit-kind";
 import { capitalizeRegistryEvent, translateTextLv } from "@/lib/vin-sources/translate-lv";
 import {
@@ -206,6 +207,7 @@ export function lifecyclePublicCaption(raw: string): string {
   const t = raw
     .replace(OPAQUE_DEALER_CODE_RE, " ")
     .replace(/\s{2,}/g, " ")
+    .replace(/\s+,/g, ",")
     .replace(/^[\s,;:.\---]+|[\s,;:.\---]+$/g, "")
     .trim();
   return t;
@@ -837,6 +839,8 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
   for (const w of (dealer.serviceWorks ?? []).filter(autoRecordsServiceWorkRowIsPrintable)) {
     const loc = lifecyclePublicCaption(w.location);
     const locIsCountry = lifecycleLocationIsCountryName(loc);
+    // 04.12: «Bosch Car Service, …, Viborg, Denmark» - valsts beigās atdalīta un latviski (kā dīlera sadaļā).
+    const split = locIsCountry ? null : formatDealerServicePlace(loc, "lv");
     out.push(
       makeEvent({
         kind: "service",
@@ -844,8 +848,8 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
         // Tas pats veids kā dīlera sadaļā (`classifyDealerVisitKinds`) - viena vizīte, viens nosaukums.
         title: dealerVisitTimelineTitle(w.works),
         // Darbu saraksts paliek dīlera sadaļā; kopsavilkumā - tikai vieta (ne valsts dublikāts).
-        detail: locIsCountry ? "" : loc,
-        country: locIsCountry ? loc : "",
+        detail: locIsCountry ? "" : split?.country ? split.place : loc,
+        country: locIsCountry ? loc : (split?.country ?? ""),
         location: w.location,
         odometer: w.odometer,
         // Tas pats avota nosaukums kā nobraukuma rindām → PDF „Dīlera dati” (ne pelēkais „Citi avoti”).

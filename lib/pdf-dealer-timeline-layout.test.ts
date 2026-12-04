@@ -42,7 +42,7 @@ describe("dealer PDF timeline mileage layout", () => {
   it("print CSS right-aligns km+tag chips on one 22px row", () => {
     const css = getClientReportPrintCss();
     const visit = cssRulesFor(css, ".pdf-svc-visit").find((r) => r.includes("grid-template-columns")) ?? "";
-    const date = cssRulesFor(css, ".pdf-svc-date").find((r) => r.includes("padding:9px 0")) ?? "";
+    const date = cssRulesFor(css, ".pdf-svc-date").find((r) => r.includes("padding:calc(var(--pdf-gap-row) + 9px) 0 0")) ?? "";
     const top = cssRulesFor(css, ".pdf-svc-box-top")[0] ?? "";
     const chips = cssRulesFor(css, ".pdf-svc-chips")[0] ?? "";
     const km = cssRulesFor(css, ".pdf-svc-km").find((r) => r.includes("background:#F1F5F9")) ?? "";
@@ -51,7 +51,8 @@ describe("dealer PDF timeline mileage layout", () => {
     expect(visit).toMatch(/grid-template-columns:\s*78px 18px minmax\(0,1fr\)/);
     expect(date).not.toMatch(/display:\s*block/);
     expect(date).toMatch(/text-align:\s*right/);
-    expect(top).toMatch(/align-items:\s*center/);
+    // 04.12: darbi un čipi vienā līnijā - augšējā mala līdzināta (darbu teksts var būt vairākās rindās).
+    expect(top).toMatch(/align-items:\s*flex-start/);
     expect(chips).toMatch(/margin-left:\s*auto/);
     expect(chips).toMatch(/align-items:\s*center/);
     expect(chips).toMatch(/height:\s*22px/);

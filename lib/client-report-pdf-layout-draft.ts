@@ -76,7 +76,7 @@ export function pdfLayoutDraftExtraCss(): string {
       }
       .pdf-v1-doc-sub{
         margin:4px 0 0;font-size:11px;font-weight:650;letter-spacing:0.12em;
-        text-transform:uppercase;color:${PDF_BRAND_BLUE_HEX};line-height:1.3;
+        text-transform:uppercase;color:#0f172a;line-height:1.3;
       }
       .pdf-v1-hero--business .pdf-v1-meta{margin:8px 0 0}
       .pdf-v1-meta{margin:6px 0 0;font-size:0.576rem;color:#6e6e73;line-height:1.4}
@@ -138,7 +138,7 @@ export function pdfLayoutDraftExtraCss(): string {
       .pdf-provin-wordmark-pro{color:#000}
       .pdf-provin-wordmark-vin{color:${PDF_BRAND_BLUE_HEX}}
       .pdf-v1-kv a{color:${PDF_BRAND_BLUE_HEX};word-break:break-all}
-      .pdf-v1-listing-link{color:${PDF_BRAND_BLUE_HEX};word-break:break-all;text-decoration:underline}
+      .pdf-v1-listing-link{color:#0f172a;word-break:break-all;text-decoration:underline}
       .pdf-v1-kv .pdf-vin{font-family:Inter,sans-serif!important;font-variant-numeric:normal!important;}
       .pdf-about-grid{display:block}
       .pdf-about-group{min-width:0}

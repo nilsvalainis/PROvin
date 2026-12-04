@@ -287,11 +287,12 @@ const W = {
   },
   roadTaxRate: { lv: "Gada likme {eur}", en: "Annual rate {eur}", ru: "Годовая ставка {eur}", de: "Jahressatz {eur}" },
   poa: { lv: "Pilnvara", en: "Power of attorney", ru: "Доверенность", de: "Vollmacht" },
+  // 04.12 (Nils): kartītes vērtība vienā rindā - etiķete jau ir «Pilnvara», mērķis piezīmē zemāk.
   poaValue: {
-    lv: "Izsniegta pilnvara atsavināt",
-    en: "Power of attorney to dispose issued",
-    ru: "Выдана доверенность на отчуждение",
-    de: "Veräußerungsvollmacht erteilt",
+    lv: "Izsniegta",
+    en: "Issued",
+    ru: "Выдана",
+    de: "Erteilt",
   },
   poaNote: {
     lv: "Atsavināt TL citai personai, {d}",
