@@ -4,6 +4,7 @@
  * Saņēmējs: `MORNING_SUMMARY_TO` (bez noklusējuma adreses).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { isAdminPushConfigured, sendAdminPush } from "@/lib/admin-push";
 import { adminPushMorningMessage } from "@/lib/admin-push-shared";
@@ -41,7 +42,7 @@ export async function GET(req: Request) {
       const { summary } = loaded;
       pushed = (await sendAdminPush(adminPushMorningMessage(summary.counts))).sent;
     } catch (err) {
-      console.error("[cron/morning-summary] push failed", err);
+      console.error("[cron/morning-summary] push failed", logSafeError(err));
     }
   }
 
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
       newPeeksLast24h: summary.counts.newPeeksLast24h,
     });
   } catch (err) {
-    console.error("[cron/morning-summary] failed", err);
+    console.error("[cron/morning-summary] failed", logSafeError(err));
     return NextResponse.json({ error: "send_failed" }, { status: 500 });
   }
 }

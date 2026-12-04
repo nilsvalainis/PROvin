@@ -3,6 +3,7 @@
  * Auth: `Authorization: Bearer CRON_SECRET` (Vercel Cron). Ārkārtas apturēšana: `REVIEW_ASK_AUTO_DISABLED=1`.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { cronSecretGate } from "@/lib/cron-bearer";
 import { runReviewAskCron } from "@/lib/review-ask-cron";
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
     const result = await runReviewAskCron();
     return NextResponse.json(result, { status: result.ok ? 200 : 502 });
   } catch (e) {
-    console.error("[cron/review-ask] failed", e);
+    console.error("[cron/review-ask] failed", logSafeError(e));
     return NextResponse.json({ error: "review_ask_failed" }, { status: 500 });
   }
 }

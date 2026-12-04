@@ -7,6 +7,7 @@
  * Env: `ADMIN_DEALER_DATA_CRON_SECRET`.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { runDealerDataJob } from "@/lib/dealer-data-job";
 import { sendDealerDataAlertIfNeeded } from "@/lib/dealer-data-alert";
@@ -124,7 +125,7 @@ export async function GET(req: Request) {
         .map((job) => ({ sessionId: job.sessionId, error: job.error ?? "" })),
     });
   } catch (e) {
-    console.error("[cron/dealer-data-sweep] failed", e);
+    console.error("[cron/dealer-data-sweep] failed", logSafeError(e));
     return NextResponse.json(
       { error: "sweep_failed", detail: e instanceof Error ? e.message : String(e) },
       { status: 500 },

@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { buildCustomerHistory, emptyCustomerHistory, type CustomerHistory } from "@/lib/admin-customer-history";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
@@ -16,17 +17,17 @@ export async function loadCustomerHistoryForOrder(input: {
 
   const [peeks, paid] = await Promise.all([
     listListingPeeks(500).catch((err) => {
-      console.warn("[customer-history] listing peeks failed", err);
+      console.warn("[customer-history] listing peeks failed", logSafeError(err));
       return [];
     }),
     listPaidCheckoutSessions().catch((err) => {
-      console.warn("[customer-history] paid sessions failed", err);
+      console.warn("[customer-history] paid sessions failed", logSafeError(err));
       return [];
     }),
   ]);
 
   const drafts = await readOrderDraftSummaries(paid.map((r) => r.id)).catch((err) => {
-    console.warn("[customer-history] draft summaries failed", err);
+    console.warn("[customer-history] draft summaries failed", logSafeError(err));
     return new Map();
   });
 

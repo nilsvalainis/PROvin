@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import {
   attachManualOrderCheckoutFields,
@@ -94,7 +95,7 @@ export async function ensureManualOrderStripePaymentUrl(args: {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes("STRIPE_SECRET_KEY")) return { ok: false, error: "stripe_config" };
-    console.error("[manual-order-pay] stripe checkout", e);
+    console.error("[manual-order-pay] stripe checkout", logSafeError(e));
     return { ok: false, error: "stripe_session_failed" };
   }
 }

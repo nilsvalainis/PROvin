@@ -3,6 +3,7 @@
  * Auth: `Authorization: Bearer` = `CRON_SECRET` vai `ADMIN_DRAFT_BACKUP_CRON_SECRET`.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { runBusinessPogaDigest } from "@/lib/business-poga-digest-run";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runBusinessPogaDigest());
   } catch (e) {
-    console.error("[cron/business-poga-digest] failed", e);
+    console.error("[cron/business-poga-digest] failed", logSafeError(e));
     return NextResponse.json({ error: "digest_failed" }, { status: 500 });
   }
 }

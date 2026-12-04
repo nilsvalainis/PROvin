@@ -3,6 +3,7 @@
  * Viegls pollingam AdminWorkspaceSwitcher badge.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { getListingPeekQueueSnapshot } from "@/lib/listing-peek-store";
@@ -19,7 +20,7 @@ export async function GET() {
     const { openCount } = await getListingPeekQueueSnapshot();
     return NextResponse.json({ ok: true, openCount });
   } catch (e) {
-    console.error("[admin/listing-peeks/open-count]", e);
+    console.error("[admin/listing-peeks/open-count]", logSafeError(e));
     return NextResponse.json({ error: "load_failed" }, { status: 500 });
   }
 }

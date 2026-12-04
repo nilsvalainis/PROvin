@@ -3,6 +3,7 @@
  * Kļūda nekad neaptur galveno darbību (pasūtījumu, e-pastu).
  */
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { listAdminPushSubscriptions, removeAdminPushSubscriptions } from "@/lib/admin-push-store";
 import { safeAdminPushUrl, type AdminPushMessage } from "@/lib/admin-push-shared";
@@ -50,7 +51,7 @@ export async function sendAdminPush(msg: AdminPushMessage, onlyUserKey?: string)
     await removeAdminPushSubscriptions(gone).catch(() => undefined);
     return { sent, removed: gone.length };
   } catch (e) {
-    console.error("[admin-push] send failed", e);
+    console.error("[admin-push] send failed", logSafeError(e));
     return { sent: 0, removed: 0 };
   }
 }

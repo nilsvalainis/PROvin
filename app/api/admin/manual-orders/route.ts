@@ -81,7 +81,7 @@ export async function POST(req: Request) {
       if (checkId) {
         const creator = await currentDealerCheckCreatorId();
         await convertDealerCheckToOrder(checkId, orderId, creator).catch((err) => {
-          console.error("[atra-parbaude] dealer convert", err);
+          console.error("[atra-parbaude] dealer convert", logSafeError(err));
         });
       }
       const vin = parsed.input.vinScan.vin;
@@ -110,7 +110,7 @@ export async function POST(req: Request) {
       if (parsed.input.checkId) {
         const creator = await currentDealerCheckCreatorId();
         await convertDealerCheckToOrder(parsed.input.checkId, created.orderId, creator).catch((err) => {
-          console.error("[dealer-check] convert", err);
+          console.error("[dealer-check] convert", logSafeError(err));
         });
       }
       dropboxFolderAfter(created.orderId, parsed.input.vin, "dealer");
@@ -140,7 +140,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true, record: res.record });
   } catch (e) {
-    console.error("[manual-orders] POST", e);
+    console.error("[manual-orders] POST", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }
@@ -188,7 +188,7 @@ export async function PATCH(req: Request) {
     }
     return NextResponse.json({ ok: true, record: res.record });
   } catch (e) {
-    console.error("[manual-orders] PATCH", e);
+    console.error("[manual-orders] PATCH", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }
@@ -211,7 +211,7 @@ export async function DELETE(req: Request) {
     }
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("[manual-orders] DELETE", e);
+    console.error("[manual-orders] DELETE", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runMarketplaceAutoLoadNow } from "@/lib/marketplace/auto-load";
 import { primeListingSearchCostsFromStore } from "@/lib/iriss-listings-search-costs-store";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
     const out = await runMarketplaceAutoLoadNow();
     return NextResponse.json(out);
   } catch (e) {
-    console.error("[cron/iriss-marketplace-auto] failed", e);
+    console.error("[cron/iriss-marketplace-auto] failed", logSafeError(e));
     return NextResponse.json(
       { ok: false, error: "auto_load_failed", detail: e instanceof Error ? e.message : "error" },
       { status: 500 },

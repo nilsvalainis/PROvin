@@ -3,6 +3,7 @@
  * Auth: `Authorization: Bearer CRON_SECRET` (Vercel Cron).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { runUnpaidOrdersAdminReminder } from "@/lib/admin-unpaid-remind-cron";
 import { cronSecretGate } from "@/lib/cron-bearer";
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
     const result = await runUnpaidOrdersAdminReminder();
     return NextResponse.json(result, { status: result.ok ? 200 : 502 });
   } catch (e) {
-    console.error("[cron/unpaid-orders-remind] failed", e);
+    console.error("[cron/unpaid-orders-remind] failed", logSafeError(e));
     return NextResponse.json({ error: "unpaid_remind_failed" }, { status: 500 });
   }
 }

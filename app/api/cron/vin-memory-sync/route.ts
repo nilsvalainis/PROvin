@@ -5,6 +5,7 @@
  * Env: `CRON_SECRET` (Vercel Cron sūta `Authorization: Bearer …`).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 import { runVinMemorySync } from "@/lib/vin-memory-sync";
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
     const r = await runVinMemorySync();
     return NextResponse.json(r);
   } catch (err) {
-    console.error("[cron vin-memory-sync]", err);
+    console.error("[cron vin-memory-sync]", logSafeError(err));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

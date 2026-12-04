@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { listPaidCheckoutSessions } from "@/lib/admin-orders";
 import { readOrderDraft, upsertOrderDraftInvoiceFields } from "@/lib/admin-order-draft-store";
@@ -15,7 +16,7 @@ export async function repairPaidOrderInvoiceNumbers(): Promise<Record<string, nu
   try {
     orders = await listPaidCheckoutSessions();
   } catch (e) {
-    console.error("[invoice-sequence-repair] listPaidCheckoutSessions failed", e);
+    console.error("[invoice-sequence-repair] listPaidCheckoutSessions failed", logSafeError(e));
     return {};
   }
 

@@ -11,6 +11,7 @@ import {
   settleUpsellOffer,
   toOfferSnapshot,
 } from "@/lib/order-upsell-store";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
   if (!cleared.ok) return NextResponse.json({ error: cleared.error }, { status: 503 });
   if (kindRaw === "mini_to_dealer" && order.vin) {
     await enqueueDealerDataJob({ sessionId, vin: order.vin }).catch((err) => {
-      console.error("[order-upsell] dealer enqueue failed", err);
+      console.error("[order-upsell] dealer enqueue failed", logSafeError(err));
     });
   }
   return NextResponse.json({ ok: true });

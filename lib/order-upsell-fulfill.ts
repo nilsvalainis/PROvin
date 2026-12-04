@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import type Stripe from "stripe";
 import { setAuditDeadlineComplete } from "@/lib/admin-audit-complete-store";
@@ -58,7 +59,7 @@ export async function fulfillOrderUpsellPayment(session: Stripe.Checkout.Session
     try {
       await trySendDealerDataOperatorEmail({ to: email, subject: paidCopy.subject, text: paidCopy.text });
     } catch (err) {
-      console.error("[order-upsell] paid email failed", err);
+      console.error("[order-upsell] paid email failed", logSafeError(err));
     }
   }
 
@@ -77,7 +78,7 @@ export async function fulfillOrderUpsellPayment(session: Stripe.Checkout.Session
       currency: "EUR",
     });
   } catch (err) {
-    console.error("[order-upsell] telegram failed", err);
+    console.error("[order-upsell] telegram failed", logSafeError(err));
   }
 
   // Atkārtojumā pēc daļējas kļūmes piedāvājums jau ir "paid" ar šo sesiju - dīlera dati vēl jāieliek rindā.
@@ -85,7 +86,7 @@ export async function fulfillOrderUpsellPayment(session: Stripe.Checkout.Session
     try {
       await enqueueDealerDataJob({ sessionId: parentSessionId, vin });
     } catch (err) {
-      console.error("[order-upsell] dealer enqueue failed", err);
+      console.error("[order-upsell] dealer enqueue failed", logSafeError(err));
     }
   }
 }

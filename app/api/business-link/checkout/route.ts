@@ -23,6 +23,7 @@ import { getPublicSiteOrigin } from "@/lib/site-url";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { checkoutIpCountryMetadata } from "@/lib/client-lang-detect";
 import { getStripe } from "@/lib/stripe";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -136,7 +137,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ url: session.url, ...checkoutMetaClientFields(eventId, value) });
   } catch (e) {
-    console.error("[business-link/checkout]", e);
+    console.error("[business-link/checkout]", logSafeError(e));
     return NextResponse.json({ error: "session_failed" }, { status: 500 });
   }
 }

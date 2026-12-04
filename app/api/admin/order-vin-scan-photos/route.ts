@@ -22,6 +22,7 @@ import {
   collectVinScanAuctionPhotoGroups,
   vinScanAuctionPhotoGroupTitle,
 } from "@/lib/order-vin-scan-photos";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -123,7 +124,7 @@ export async function POST(req: Request) {
       title: result.groups[0]?.title || vinScanAuctionPhotoGroupTitle(scan?.indicators ?? []),
     });
   } catch (e) {
-    console.error("[order-vin-scan-photos] POST", e);
+    console.error("[order-vin-scan-photos] POST", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }

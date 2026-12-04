@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import archiver from "archiver";
 import { PassThrough } from "node:stream";
@@ -54,7 +55,7 @@ async function gatherBackupParts(opts?: { includeListPdf?: boolean }): Promise<G
       const ordered = orderIrissRecordsForListPdf([...records.values()], listOrder);
       listPdf = await buildIrissPasutijumiListPdfBytes(ordered);
     } catch (e) {
-      console.error("[admin iriss export] list pdf", e);
+      console.error("[admin iriss export] list pdf", logSafeError(e));
       listPdf = null;
     }
   }

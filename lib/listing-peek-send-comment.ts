@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { isSmtpConfigured, sendListingPeekCustomerCommentEmail } from "@/lib/email/send-transactional";
 import { readListingPeekPhotoJpeg } from "@/lib/listing-peek-photo-bytes";
@@ -41,7 +42,7 @@ export async function sendListingPeekCustomerComment(input: {
     await markListingPeekCommentSent(parsed.id, parsed.comment);
     return { ok: true };
   } catch (e) {
-    console.error("[listing-peek] send comment failed:", e);
+    console.error("[listing-peek] send comment failed:", logSafeError(e));
     return { ok: false, reason: "error" };
   }
 }

@@ -25,7 +25,7 @@ import { decodeVinLocal, mergeVinDecodeWithVpic } from "@/lib/vin-scan/vin-decod
 import { parseNhtsaDecode } from "@/lib/vin-scan/parse";
 import { decodeDealerResponseBytes } from "@/lib/dealer-text-repair";
 import { oneautoServiceSchedulePayloadIsEmpty } from "@/lib/oneauto-service-schedule";
-import { maskVinForLog } from "@/lib/log-redact";
+import { logSafeError, maskVinForLog } from "@/lib/log-redact";
 
 const DEFAULT_BASE_URL = "https://api.oneautoapi.com";
 
@@ -246,7 +246,7 @@ export async function fetchOneautoProducts(opts: {
     try {
       await opts.onResults(results);
     } catch (err) {
-      console.error("[oneauto] onResults failed", err);
+      console.error("[oneauto] onResults failed", logSafeError(err));
     }
   }
   await persistOneautoChargedCosts(opts.vin, opts.products, results);
@@ -297,7 +297,7 @@ async function persistOneautoChargedCosts(
       });
     }
   } catch (err) {
-    console.error("[oneauto] cost persist failed", err);
+    console.error("[oneauto] cost persist failed", logSafeError(err));
   }
 }
 

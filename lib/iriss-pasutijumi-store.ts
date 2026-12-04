@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { del, get, list, put } from "@vercel/blob";
 import fs from "fs/promises";
@@ -884,7 +885,7 @@ async function putOfferBytes(
     await fs.writeFile(abs, bytes);
     return { path: pathname };
   } catch (e) {
-    console.error("[iriss offer image] byte write failed", e);
+    console.error("[iriss offer image] byte write failed", logSafeError(e));
     return null;
   }
 }
@@ -1086,7 +1087,7 @@ async function hydrateOneOfferImage(
     const buf = await fs.readFile(fp);
     return { ...att, dataUrl: await bytesToDataUrl(buf, att.mimeType) };
   } catch (e) {
-    console.error("[iriss offer image] hydrate failed, keep blobPath", e);
+    console.error("[iriss offer image] hydrate failed, keep blobPath", logSafeError(e));
     return att;
   }
 }

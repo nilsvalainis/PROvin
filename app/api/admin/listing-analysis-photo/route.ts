@@ -2,6 +2,7 @@
  * Sludinājuma analīzes fotogrāfijas (JPEG — Blob + lokālais disks).
  */
 import { after, NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { stashOrderPhotoOriginal } from "@/lib/order-photo-dropbox";
 import { getAdminSession } from "@/lib/admin-auth";
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
       },
     });
   } catch (e) {
-    console.error("[listing-analysis-photo] GET", e);
+    console.error("[listing-analysis-photo] GET", logSafeError(e));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
@@ -191,7 +192,7 @@ export async function DELETE(req: Request) {
     await deleteListingAnalysisPhoto(sessionId, photoId);
     return NextResponse.json({ ok: true, deleted: 1 });
   } catch (e) {
-    console.error("[listing-analysis-photo] DELETE", e);
+    console.error("[listing-analysis-photo] DELETE", logSafeError(e));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

@@ -119,7 +119,7 @@ async function runPartnerBusinessCsddFollowup(args: PartnerVinOrderFollowup): Pr
     });
     if (job) console.info("[partner/orders] csdd paid auto", { orderId: args.orderId, state: job.state });
   } catch (err) {
-    console.error("[partner/orders] csdd paid auto:", err);
+    console.error("[partner/orders] csdd paid auto:", logSafeError(err));
   }
 }
 
@@ -135,7 +135,7 @@ export async function runPartnerCreditVinOrderFollowup(args: PartnerVinOrderFoll
       ...(args.dealerOnlyRaw ? { skipTranslate: true } : {}),
     });
   } catch (err) {
-    console.error(args.dealerOnlyRaw ? "[partner/orders] dealer raw job:" : "[partner/orders] dealer data job:", err);
+    console.error(args.dealerOnlyRaw ? "[partner/orders] dealer raw job:" : "[partner/orders] dealer data job:", logSafeError(err));
   }
 }
 

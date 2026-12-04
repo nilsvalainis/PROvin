@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import {
   auditDeadlineUnix,
@@ -105,7 +106,7 @@ export async function runAdminAuditSlaWarnings(nowMs = Date.now()): Promise<Audi
       }
       sent++;
     } catch (e) {
-      console.error("[audit-sla-warning] notify failed", row.id, e);
+      console.error("[audit-sla-warning] notify failed", row.id, logSafeError(e));
       errors++;
     }
   }

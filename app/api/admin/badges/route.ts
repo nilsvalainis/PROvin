@@ -2,6 +2,7 @@
  * Sānjoslas žetoni vienā pieprasījumā (agrāk 3 atsevišķi pollingi + 3 maršruti).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { loadAdminBadgeCounts } from "@/lib/admin-badge-counts";
@@ -20,7 +21,7 @@ export async function GET() {
       { headers: { "Cache-Control": "private, max-age=30" } },
     );
   } catch (e) {
-    console.error("[admin/badges]", e);
+    console.error("[admin/badges]", logSafeError(e));
     return NextResponse.json({ error: "load_failed" }, { status: 500 });
   }
 }

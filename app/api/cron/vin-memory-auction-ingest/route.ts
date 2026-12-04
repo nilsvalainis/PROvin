@@ -10,6 +10,7 @@
  * un `VIN_MEMORY_AUCTION_OPENLANE_PAGES` (1-5, noklusējums 2).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 import { runVinMemoryAuctionIngest } from "@/lib/vin-memory-auction-ingest";
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
     const r = await runVinMemoryAuctionIngest();
     return NextResponse.json(r);
   } catch (err) {
-    console.error("[cron vin-memory-auction-ingest]", err);
+    console.error("[cron vin-memory-auction-ingest]", logSafeError(err));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

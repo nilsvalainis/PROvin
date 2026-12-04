@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runDailyAdminDraftBackup } from "@/lib/admin-drafts-daily-backup";
 import { cronSecretGate } from "@/lib/cron-bearer";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
     const status = result.ok ? 200 : 500;
     return NextResponse.json(result, { status });
   } catch (e) {
-    console.error("[cron/admin-drafts-daily-backup] failed", e);
+    console.error("[cron/admin-drafts-daily-backup] failed", logSafeError(e));
     const msg = e instanceof Error ? e.message : String(e);
     return NextResponse.json({ error: "backup_failed", detail: msg }, { status: 500 });
   }

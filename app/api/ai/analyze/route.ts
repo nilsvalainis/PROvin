@@ -8,6 +8,7 @@ import {
   analyzeListingPasteForSalesContextWithGroq,
   getGroqApiKeyFromEnv,
 } from "@/lib/admin-ai-polish-lv";
+import { logSafeError } from "@/lib/log-redact";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
-    console.error("[ai/analyze] route:", e);
+    console.error("[ai/analyze] route:", logSafeError(e));
     return NextResponse.json({ error: "analysis_failed", detail: msg }, { status: 502 });
   }
 }

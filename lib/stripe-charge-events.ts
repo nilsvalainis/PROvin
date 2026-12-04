@@ -15,6 +15,7 @@ import {
   stripeDisputeOutcome,
   type StripePaymentAdjustment,
 } from "@/lib/stripe-payment-adjustments";
+import { logSafeError } from "@/lib/log-redact";
 
 export const STRIPE_CHARGE_REFUND_EVENT = "charge.refunded";
 
@@ -207,7 +208,7 @@ export async function handleStripeChargeEvent(
       );
       pushed = true;
     } catch (err) {
-      console.error("[stripe webhook] dispute push failed:", err);
+      console.error("[stripe webhook] dispute push failed:", logSafeError(err));
     }
   }
   return { handled: true, sessionId: session.id, changed: r.changed, walletCorrectedCents, pushed };

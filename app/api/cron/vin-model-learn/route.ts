@@ -5,6 +5,7 @@
  * Env: `CRON_SECRET` (Vercel Cron sūta `Authorization: Bearer …`).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 import { runVinModelLearn } from "@/lib/vin-model-learn-store";
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runVinModelLearn());
   } catch (err) {
-    console.error("[cron vin-model-learn]", err);
+    console.error("[cron vin-model-learn]", logSafeError(err));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

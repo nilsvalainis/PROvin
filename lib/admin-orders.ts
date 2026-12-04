@@ -2,6 +2,7 @@ import "server-only";
 import { hasWithdrawalWaiverAck } from "@/lib/email/client-email-contact";
 import { checkoutSessionSiteLang } from "@/lib/checkout-session-site-lang";
 import { clientLangSignalsFromSession, type ClientLangStoredSignals } from "@/lib/client-lang-detect";
+import { logSafeError } from "@/lib/log-redact";
 
 import type Stripe from "stripe";
 import { getCompanyLegal } from "@/lib/company";
@@ -129,7 +130,7 @@ async function withPaymentAdjustments<T extends AdminOrderRow>(rows: T[]): Promi
   try {
     doc = await readStripePaymentAdjustments();
   } catch (err) {
-    console.warn("[admin-orders] payment adjustments read failed", err);
+    console.warn("[admin-orders] payment adjustments read failed", logSafeError(err));
     return rows;
   }
   if (Object.keys(doc.bySession).length === 0) return rows;
@@ -273,7 +274,7 @@ async function resolvePaidCheckoutSessions(): Promise<AdminOrderRow[]> {
         const { after } = await import("next/server");
         after(() => {
           void refreshStripePaidIndexFromStripe().catch((err) => {
-            console.warn("[admin-orders] background stripe index refresh failed", err);
+            console.warn("[admin-orders] background stripe index refresh failed", logSafeError(err));
           });
         });
       } catch {

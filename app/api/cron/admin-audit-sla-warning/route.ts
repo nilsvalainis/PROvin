@@ -7,6 +7,7 @@
  * Nav jaunu ārējo API atslēgu. Ja Blob/FS nav rakstāms, nesūta (lai nespaidītu).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { runAdminAuditSlaWarnings } from "@/lib/admin-audit-sla-warning-run";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
     const result = await runAdminAuditSlaWarnings();
     return NextResponse.json(result);
   } catch (e) {
-    console.error("[cron/admin-audit-sla-warning] failed", e);
+    console.error("[cron/admin-audit-sla-warning] failed", logSafeError(e));
     const msg = e instanceof Error ? e.message : String(e);
     return NextResponse.json({ error: "sla_warning_failed", detail: msg }, { status: 500 });
   }

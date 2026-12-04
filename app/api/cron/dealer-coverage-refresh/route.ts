@@ -6,6 +6,7 @@
  * Env: `CRON_SECRET` (Vercel Cron sūta `Authorization: Bearer …`).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 import { runDealerCoverageRefresh } from "@/lib/dealer-coverage-kb-store";
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runDealerCoverageRefresh());
   } catch (err) {
-    console.error("[cron dealer-coverage-refresh]", err);
+    console.error("[cron dealer-coverage-refresh]", logSafeError(err));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

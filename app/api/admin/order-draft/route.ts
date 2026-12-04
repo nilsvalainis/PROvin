@@ -87,7 +87,7 @@ export async function GET(req: Request) {
     const revisions = await listOrderDraftRevisions(sessionId, limit);
     return NextResponse.json({ ok: true, revisions });
   } catch (e) {
-    console.error("[order-draft] GET", e);
+    console.error("[order-draft] GET", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }
@@ -144,7 +144,7 @@ export async function POST(req: Request) {
       workspaceRevision: result.workspaceRevision,
     });
   } catch (e) {
-    console.error("[order-draft] POST", e);
+    console.error("[order-draft] POST", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }
@@ -362,7 +362,7 @@ export async function PATCH(req: Request) {
       ...("orderEdits" in patch && result.orderEdits ? { orderEdits: result.orderEdits, orderEditsEtag: result.orderEditsEtag } : {}),
     });
   } catch (e) {
-    console.error("[order-draft] PATCH", e);
+    console.error("[order-draft] PATCH", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }

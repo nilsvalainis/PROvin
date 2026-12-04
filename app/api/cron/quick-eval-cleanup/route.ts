@@ -5,6 +5,7 @@
  * Env: `CRON_SECRET` (Vercel Cron sūta `Authorization: Bearer …`).
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { cleanupExpiredQuickEvals } from "@/lib/quick-eval-service";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
     const r = await cleanupExpiredQuickEvals();
     return NextResponse.json({ ok: true, ...r });
   } catch (err) {
-    console.error("[cron quick-eval-cleanup]", err);
+    console.error("[cron quick-eval-cleanup]", logSafeError(err));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

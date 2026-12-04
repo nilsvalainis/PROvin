@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { buildPkdCommissionInvoicePdfBytes, type PkdCommissionInvoiceInput } from "@/lib/pkd-commission-invoice-pdf";
+import { logSafeError } from "@/lib/log-redact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
   try {
     bytes = await buildPkdCommissionInvoicePdfBytes(input);
   } catch (e) {
-    console.error("[api/admin/pkd-commission-invoice/pdf]", e);
+    console.error("[api/admin/pkd-commission-invoice/pdf]", logSafeError(e));
     return NextResponse.json({ error: "pdf_generation_failed" }, { status: 500 });
   }
 

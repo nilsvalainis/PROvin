@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { loadAdminGlobalSearch } from "@/lib/admin-global-search-load";
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
     const groups = await loadAdminGlobalSearch(q);
     return NextResponse.json({ groups }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
-    console.error("[admin/search]", e);
+    console.error("[admin/search]", logSafeError(e));
     return NextResponse.json({ error: "load_failed" }, { status: 500 });
   }
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { listPaidCheckoutSessions } from "@/lib/admin-orders";
@@ -14,12 +15,12 @@ export async function loadListingPeekConversionStats(): Promise<ListingPeekConve
     const [peeks, paid] = await Promise.all([
       listListingPeeks(500),
       listPaidCheckoutSessions().catch((err) => {
-        console.warn("[listing-peek-conversion] paid sessions failed", err);
+        console.warn("[listing-peek-conversion] paid sessions failed", logSafeError(err));
         return [];
       }),
     ]);
     const drafts = await readOrderDraftSummaries(paid.map((r) => r.id)).catch((err) => {
-      console.warn("[listing-peek-conversion] draft summaries failed", err);
+      console.warn("[listing-peek-conversion] draft summaries failed", logSafeError(err));
       return new Map();
     });
     return buildListingPeekConversionStats(
@@ -39,7 +40,7 @@ export async function loadListingPeekConversionStats(): Promise<ListingPeekConve
       { skipPeek: (p) => isListingPeekRateLimitExempt(p.email, p.phone) },
     );
   } catch (err) {
-    console.warn("[listing-peek-conversion] load failed", err);
+    console.warn("[listing-peek-conversion] load failed", logSafeError(err));
     return emptyListingPeekConversionStats();
   }
 }

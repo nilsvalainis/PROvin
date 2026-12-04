@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { NextResponse } from "next/server";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
@@ -269,7 +270,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   } catch (e) {
     const mapped = mapParseError(e);
     if (mapped) return mapped;
-    console.error("[api/admin/notify-report-ready] parse phase1", e);
+    console.error("[api/admin/notify-report-ready] parse phase1", logSafeError(e));
     return NextResponse.json({ error: "invalid_body", message: "Neizdevās apstrādāt pieprasījumu." }, { status: 400 });
   }
 
@@ -333,7 +334,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   } catch (e) {
     const mapped = mapParseError(e);
     if (mapped) return mapped;
-    console.error("[api/admin/notify-report-ready] parse phase2", e);
+    console.error("[api/admin/notify-report-ready] parse phase2", logSafeError(e));
     return NextResponse.json({ error: "invalid_body", message: "Neizdevās apstrādāt pielikumus." }, { status: 400 });
   }
 
@@ -485,7 +486,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : "Nezināma kļūda";
-    console.error("[api/admin/notify-report-ready]", e);
+    console.error("[api/admin/notify-report-ready]", logSafeError(e));
     return NextResponse.json({ error: "send_failed", message }, { status: 500 });
   }
 
@@ -541,7 +542,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       );
       serverSend.version = rec.version;
     } catch (e) {
-      console.error("[api/admin/notify-report-ready] send log", e);
+      console.error("[api/admin/notify-report-ready] send log", logSafeError(e));
     }
     await del(serverPdfPathname).catch(() => undefined);
     if (markComplete) {

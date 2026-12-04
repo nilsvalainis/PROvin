@@ -4,6 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import {
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
     return NextResponse.json(jsonResponse);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    console.error("[api/admin/copilot/pdf-blob-upload]", e);
+    console.error("[api/admin/copilot/pdf-blob-upload]", logSafeError(e));
     return NextResponse.json({ error: "handle_upload_failed", message }, { status: 400 });
   }
 }

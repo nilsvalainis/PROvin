@@ -6,6 +6,7 @@ import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { deleteNotifyBlobUrls, fetchNotifyBlobAttachmentsForEmail } from "@/lib/email/notify-blob-attachments-fetch";
 import { isNotifyBlobHostname, notifyPortfolioPathPrefix } from "@/lib/admin-notify-blob-constants";
 import { PARTNER_ARCHIVE_PDF_MAX_BYTES, partnerArchiveTooLargeMessage } from "@/lib/partner-archive-pdf-upload";
+import { logSafeError } from "@/lib/log-redact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -76,7 +77,7 @@ async function persist(sessionId: string, name: string, bytes: Buffer): Promise<
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : "Nezināma kļūda";
-    console.error("[api/admin/partner-client-report]", e);
+    console.error("[api/admin/partner-client-report]", logSafeError(e));
     return NextResponse.json({ error: "persist_failed", message }, { status: 500 });
   }
   return NextResponse.json({ ok: true, filename: name });

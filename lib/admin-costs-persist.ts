@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import type { AiUsageRecord } from "@/lib/ai-usage";
 import { appendCostEvent as appendCostEventOnce } from "@/lib/admin-costs-store";
@@ -55,13 +56,13 @@ export function persistAiCostRecords(records: readonly AiUsageRecord[], nowMs = 
       }),
     ),
   ).catch((err) => {
-    console.error("[admin-costs] ai persist failed", err);
+    console.error("[admin-costs] ai persist failed", logSafeError(err));
   });
 }
 
 export function persistPaidSourceCost(opts: Parameters<typeof persistPaidSourceCostAsync>[0]): void {
   void persistPaidSourceCostAsync(opts).catch((err) => {
-    console.error("[admin-costs] persist failed", opts.source, err);
+    console.error("[admin-costs] persist failed", opts.source, logSafeError(err));
   });
 }
 

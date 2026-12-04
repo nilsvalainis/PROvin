@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { applySsLvAdifyAutofill, shouldAutofillSsLvListing } from "@/lib/admin-ss-lv-adify-autofill";
 import {
@@ -61,7 +62,7 @@ async function settle<T>(label: string, job: Promise<T>): Promise<T | null> {
   try {
     return await job;
   } catch (err) {
-    console.error(`[free-source-seed] ${label}:`, err);
+    console.error(`[free-source-seed] ${label}:`, logSafeError(err));
     return null;
   }
 }

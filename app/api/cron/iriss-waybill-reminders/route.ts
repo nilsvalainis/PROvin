@@ -4,6 +4,7 @@
  * Auth: `Authorization: Bearer CRON_SECRET`.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { cronSecretGate } from "@/lib/cron-bearer";
 import { runWaybillReminders } from "@/lib/iriss-waybill-reminders";
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
     });
     return NextResponse.json({ ...reminders, dropbox });
   } catch (e) {
-    console.error("[cron/iriss-waybill-reminders] failed", e);
+    console.error("[cron/iriss-waybill-reminders] failed", logSafeError(e));
     return NextResponse.json({ error: "waybill_reminders_failed" }, { status: 500 });
   }
 }

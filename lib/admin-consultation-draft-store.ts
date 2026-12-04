@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import fs from "fs/promises";
 import os from "os";
@@ -342,7 +343,7 @@ export async function ensureConsultationDraftSeed(sessionId: string): Promise<vo
     await fs.rename(tmp, fp);
     await writeConsultationDraftRevision(dir, sessionId, doc, "seed");
   } catch (e) {
-    console.error("[consultation-draft] ensureConsultationDraftSeed", sessionId, e);
+    console.error("[consultation-draft] ensureConsultationDraftSeed", sessionId, logSafeError(e));
   }
 }
 
