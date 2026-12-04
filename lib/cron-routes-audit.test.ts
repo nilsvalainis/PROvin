@@ -1,6 +1,6 @@
 /**
  * Cron / plānoto maršrutu inventarizācija: vercel.json, auth līgums, grafiki, maxDuration.
- * Trūkumus labo tikai caur it.todo (P1/P2), ne produkcijas kodu šajā PR.
+ * Atlikušie P1/P2 trūkumi dokumentēti ar it.todo (vercel.json / auth līguma novirzes netiek labotas šeit).
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -195,8 +195,12 @@ describe("maxDuration", () => {
   it.todo(
     "P2: vairāki 60 s cron maršruti bez vercel.json functions (review-ask, auction-archive-remind, …) - pārbaudīt Vercel faktisko timeout",
   );
-  it.todo("P2: app/api/cron/iriss-marketplace-ttl nav export const maxDuration (vercel.json functions: 60)");
-  it.todo("P2: app/api/cron/iriss-autoparks-registrs nav export const maxDuration (vercel.json functions: 60)");
+  it("iriss-marketplace-ttl un iriss-autoparks-registrs maxDuration sakrīt ar vercel.json (60 s)", () => {
+    for (const slug of ["iriss-marketplace-ttl", "iriss-autoparks-registrs"] as const) {
+      expect(parseRouteMaxDuration(slug), slug).toBe(60);
+      expect(vercelFunctionMaxDuration(slug, vercel), slug).toBe(60);
+    }
+  });
 });
 
 describe("auth līguma piezīmes (koda lasījums)", () => {
@@ -206,7 +210,11 @@ describe("auth līguma piezīmes (koda lasījums)", () => {
   it.todo(
     "P2: iriss-marketplace-ttl bez konfigurēta CRON_SECRET atgriež 403 forbidden, ne 503 missing_cron_secret",
   );
-  it.todo(
-    "P2: iriss-marketplace-auto / iriss-listings-daily-sync Bearer salīdzina ar ===, ne timingSafeEqual (cron-bearer)",
-  );
+  it("iriss-marketplace-auto un iriss-listings-daily-sync lieto bearerMatchesAnySecret", () => {
+    for (const slug of ["iriss-marketplace-auto", "iriss-listings-daily-sync"] as const) {
+      const src = readRouteSource(slug);
+      expect(src, slug).toContain("bearerMatchesAnySecret");
+      expect(src, slug).not.toMatch(/auth === `Bearer \$\{s\}`/);
+    }
+  });
 });
