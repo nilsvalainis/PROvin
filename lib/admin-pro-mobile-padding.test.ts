@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 const page = (name: string) =>
   readFileSync(new URL(`../app/admin/(dashboard)/${name}/page.tsx`, import.meta.url), "utf8");
 
+const dashboardOrdersSection = readFileSync(
+  new URL("../components/admin/AdminDashboardOrdersSection.tsx", import.meta.url),
+  "utf8",
+);
+
 describe("PRO admin telefonā nepieskaras ekrāna malai", () => {
   it.each(["statistika", "partneri", "blogs", "agregatu-zinasanas", "commission-invoice", "b2b-demo"])(
     "%s saknei ir max-md:px-4",
@@ -17,7 +22,7 @@ describe("PRO admin telefonā nepieskaras ekrāna malai", () => {
     // Telefonā konsultāciju galvene paslēpta (virsraksts ir saraksta mobilajā galvenē), tāpēc atkāpe nav vajadzīga.
     expect(page("konsultacijas")).toContain('<div className="max-md:hidden">');
     expect(page("konsultacijas")).toMatch(/border-dashed max-md:mx-4/);
-    // Telefonā eksports ir galvenes izvēlnē "Darbības"; lapas apakšā tikai datorā.
-    expect(page("dashboard")).toMatch(/border-slate-100\/80 pt-4 max-md:hidden/);
+    // Telefonā eksports ir galvenes izvēlnē "Darbības"; tabulas apakšā tikai datorā (lazy čankā).
+    expect(dashboardOrdersSection).toMatch(/border-slate-100\/80 pt-4 max-md:hidden/);
   });
 });
