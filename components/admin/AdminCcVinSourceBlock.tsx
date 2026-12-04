@@ -1250,7 +1250,7 @@ export function AdminCcVinSourceBlock({
           {editable ? (
             <button
               type="button"
-              className={addBtn}
+              className={addBtnTop}
               onClick={() => setRows("services", [...serviceRows, emptyCcVinServiceRow()])}
             >
               + Rinda
@@ -1300,7 +1300,7 @@ export function AdminCcVinSourceBlock({
           {editable ? (
             <button
               type="button"
-              className={addBtn}
+              className={addBtnTop}
               onClick={() => setRows("specs", [...specRows, emptyCcVinSpecRow()])}
             >
               + Rinda
