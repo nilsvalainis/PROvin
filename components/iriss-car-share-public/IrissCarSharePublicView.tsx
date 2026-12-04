@@ -47,7 +47,7 @@ export function IrissCarSharePublicView({ token, view }: { token: string; view: 
       <h1 className="mt-4 text-[28px] font-semibold tracking-tight">{view.title}</h1>
       {meta ? <p className="mt-1 text-[15px] text-[#6e6e73]">{meta}</p> : null}
       {view.hasPhoto ? (
-        <img className="mt-5 h-48 w-full rounded-[22px] object-cover" src={`/a/${encodeURIComponent(token)}/foto`} alt="" />
+        <img className="mt-5 h-48 w-full rounded-[22px] object-cover" src={`/a/${encodeURIComponent(token)}/foto`} alt={view.title} />
       ) : (
         <div className="mt-5 h-48 rounded-[22px] bg-[#d9dbe0]" />
       )}

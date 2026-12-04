@@ -123,13 +123,13 @@ function SetIcon({ size, className }: { size: number; className?: string }): Rea
 export function MenuIcon({ name, className, size = 40 }: { name: string; className?: string; size?: number }): ReactElement {
   // Īstā Google Maps ikona (2020), nevis pašzīmēta adata (Nils 27.10).
   if (name === "pin") {
-    return <img src="/admin/menu/google-maps.svg" alt="" className={className} width={size} height={size} draggable={false} />;
+    return <img src="/admin/menu/google-maps.svg" alt="" className={className} width={size} height={size} draggable={false} aria-hidden />;
   }
   if (name === "csdd") {
-    return <img src="/admin/menu/csdd.png" alt="" className={className} width={size} height={size} draggable={false} />;
+    return <img src="/admin/menu/csdd.png" alt="" className={className} width={size} height={size} draggable={false} aria-hidden />;
   }
   if (name === "dz") {
-    return <img src="/admin/menu/dz-trim.png" alt="" className={className} width={size} height={size} draggable={false} />;
+    return <img src="/admin/menu/dz-trim.png" alt="" className={className} width={size} height={size} draggable={false} aria-hidden />;
   }
   if (name === "scan" || name === "vin") return <VinScan size={size} className={className} />;
   if (name === "ord") return <OrdIcon size={size} className={className} />;

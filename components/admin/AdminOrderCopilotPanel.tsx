@@ -959,6 +959,7 @@ export function AdminOrderCopilotPanel({
               className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs text-amber-800 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-amber-950/40"
               onClick={undo}
               title="Atsaukt pēdējo aizpildījumu"
+              aria-label="Atsaukt pēdējo aizpildījumu"
             >
               <Undo2 className="h-3.5 w-3.5" aria-hidden />
             </button>

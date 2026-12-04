@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { getHomeV6HeroCopy } from "@/lib/home-hero-v6-copy";
 import { GOOGLE_REVIEWS, getGoogleReviewsProfileUrl } from "@/lib/google-reviews-data";
@@ -19,6 +19,7 @@ function initials(name: string): string {
 function ReviewCard({ author, text, readAll }: { author: string; text: string; readAll: string }) {
   const [open, setOpen] = useState(false);
   const [long, setLong] = useState(false);
+  const textId = useId();
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -29,11 +30,17 @@ function ReviewCard({ author, text, readAll }: { author: string; text: string; r
       <i className={styles.stars} aria-label="5/5">
         ★★★★★
       </i>
-      <p ref={ref} className={`${styles.reviewText}${open ? ` ${styles.reviewOpen}` : ""}`}>
+      <p id={textId} ref={ref} className={`${styles.reviewText}${open ? ` ${styles.reviewOpen}` : ""}`}>
         „{text}”
       </p>
       {long && !open ? (
-        <button type="button" className={styles.reviewMore} onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className={styles.reviewMore}
+          aria-expanded={open}
+          aria-controls={textId}
+          onClick={() => setOpen(true)}
+        >
           {readAll}
         </button>
       ) : null}

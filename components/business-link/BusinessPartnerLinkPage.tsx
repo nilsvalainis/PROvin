@@ -183,7 +183,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={view.car.imageUrl}
-                alt=""
+                alt={view.car.title || "Pārbaudāmais auto"}
                 className="h-20 w-full rounded-[10px] border border-white/10 object-cover lg:h-[134px] lg:rounded-[14px]"
                 referrerPolicy="no-referrer"
               />

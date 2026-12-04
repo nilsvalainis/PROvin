@@ -2,6 +2,7 @@
  * Klienta atskaites lapa (variants A - e-pastu stilā: gaiša kartīte, PROVIN zils).
  * Tīra prezentācija (SSR), bez klienta personas datiem.
  */
+import { DocumentHtmlLang } from "@/components/DocumentHtmlLang";
 import {
   CLIENT_REPORT_LINK_COPY,
   CLIENT_REPORT_PRODUCT_LABEL,
@@ -11,14 +12,17 @@ import type { AppLocale } from "@/i18n/locales";
 
 const BLUE = "#0061D2";
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ lang, children }: { lang: AppLocale; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col px-4 py-6 sm:py-12">
+    <>
+      <DocumentHtmlLang lang={lang} />
+      <main lang={lang} className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col px-4 py-6 sm:py-12">
       <div className="mb-4 px-1 text-[15px] font-bold tracking-[0.16em] text-[#0066ff]">PROVIN</div>
       <div className="rounded-[18px] border border-[#e4e7eb] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-7">
         {children}
       </div>
     </main>
+    </>
   );
 }
 
@@ -44,7 +48,7 @@ function Contacts({ locale }: { locale: AppLocale }) {
 export function ClientReportLinkInvalidView({ locale = "lv" }: { locale?: AppLocale }) {
   const t = CLIENT_REPORT_LINK_COPY[locale];
   return (
-    <Shell>
+    <Shell lang={locale}>
       <h1 className="text-[22px] font-bold leading-7 tracking-[-0.3px] text-[#16181d]">{t.invalidTitle}</h1>
       <p className="mt-2 text-[15px] leading-6 text-[#646b76]">{t.invalidBody}</p>
       <Contacts locale={locale} />
@@ -56,7 +60,7 @@ export function ClientReportLinkPageView({ view }: { view: ClientReportLinkView 
   const t = CLIENT_REPORT_LINK_COPY[view.locale];
   const meta = [view.vin ? `VIN ${view.vin}` : "", view.date].filter(Boolean);
   return (
-    <Shell>
+    <Shell lang={view.locale}>
       <section
         data-report-status
         className="rounded-[14px] border border-[#dbe6fb] bg-[#eef4ff] px-4 py-4"
