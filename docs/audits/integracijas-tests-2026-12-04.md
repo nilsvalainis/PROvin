@@ -17,7 +17,7 @@ Tikai lokāla pārbaude. Nekas nav sapludināts `main`, nav deploy, atvērto PR 
 | Teksta konflikts (merge abort) | **23** |
 | Jau uz `main` | **#1760** |
 | `tsc` visās grupās | **zaļš** |
-| Pilns `vitest` | G1-G2 zaļš; **no G3 sarkans** |
+| Pilns `vitest` | G1-G2 zaļš; **no G3 sarkans** (pirmais mērījums). Atkārtots bisects: zaļš līdz **#1764**, sarkans no **#1767** (sadaļa G3 bisect) |
 | Vitest laiki kopā (7 pilnas pārbaudes) | **~49 min** |
 
 ### Grupu pārbaudes
@@ -199,5 +199,56 @@ Pilns konfliktu saraksts: 23 PR (sk. tabulu).
 - PR ķermeni un GitHub `merge-tree` (to jau sedz #1768).
 - `next build` (tikai `tsc` + vitest).
 - Vercel preview (`feat/*` zari parasti nebūvē).
+
+---
+
+## G3 bisect
+
+Atkārtots mērījums **2026-12-04** pēc pirmās atskaites. Bāze vairs nav `ba197de0de2a`: `origin/main` ir `2aa17b9b9` (jau ietver **#1760** un **#1775**). PR zari nav mainīti. Lokāli no `origin/main` secīgi `git merge --no-ff`; konflikts = `git merge --abort`. Bisect commiti nav pushoti. Vitest: Node 24.11.1, `NODE_OPTIONS='--max-old-space-size=8192'`, `--maxWorkers=2`. Nav maksas, AI, CSDD, Dropbox vai Stripe izsaukumu.
+
+Šajā tipu stāvoklī **#1754 vairs neienāk** (iepriekš tabulā bija OK). Konflikts ar jau sapludināto **#1734** (`09ba2a3c7`, MOB-003) failā `app/admin/admin-mobile.css`. Pārējie OK/KONFLIKTS rezultāti sakrīt ar tabulu augstāk. Iekļauti **42** PR, konflikts **24** (iepriekš 43 un 23).
+
+### Pilnais vitest
+
+| Punkts | Kas iekšā | Rezultāts |
+|---|---|---|
+| G2 beigas (`3454d208a`, pēc #1726) | G2 bez konfliktiem | **zaļš**, 453 s, 1612 faili, 23022 testi |
+| Pēc #1764 (`f49db2a58`) | G3-G6 veiksmīgie + #1764, bez #1767 | **zaļš**, 525 s, 1638 faili, 23151 testi |
+| Pēc #1770 (`01c10e520`) | iepriekšējais + #1767 + #1768 + #1770 | **sarkans**, 493 s, 1 kritiens, 1641 faili zaļi, 23200 testi zaļi |
+
+Vienīgais kritiens visā kokā: `lib/debt-register.test.ts` - `DEBT_REGISTER_TOTAL` ir **0**, sakritušo `KNOWN_DEBT` summa ir **296** (`expected 296 to be 0`). Ne template-parity, ne `ui-copy`, ne motion/print/contrast, ne timeout. Iepriekšējais «no G3 sarkans» uz šiem tipiem **neatkārtojas**, jo #1754 paliek ārpusē.
+
+### 1. #1767 + #1701 (pirmais sarkanais solis secībā)
+
+- **Minimālais komplekts:** **#1767** + **#1701**. #1767 viens uz `origin/main` ir zaļš. #1767 + #1718 joprojām zaļš. #1767 + #1701 krīt: `expected 6 to be 0` (`HARDCODE_KNOWN_DEBT_COUNT`).
+- **Secībā:** tests vēl neeksistē pie #1764 (pilns vitest zaļš). Pirmais merge, kas padara vitest sarkanu, ir **#1767** (`e9d90eef4`), jau ar summu 296, jo iepriekšējie auditi (G2-G6 un #1764) jau ir kokā.
+- **Klase:** novecojis `KNOWN_DEBT` skaitītājs. Nav produkta bugs. `DEBT_REGISTER_TOTAL = 0` ir pareizi tikai tukšam `main`. Mērķis 313 paliek `it.todo` (DR-TARGET) un šo kritienu neizraisa.
+- **Pieci faili nav šajā 296** (tests tos liek `it.todo`, nevis sarkanā): client-storage 11 pret 12, promo 2 pret 3, notify 3 pret 4, server-actions 1 pret 2, user-input 15 pret 20.
+- **Labojums PR #1767** (zaru neaiztiku): `lib/debt-register.test.ts` nelikt cieto `expect(sum).toBe(0)`. Atstāt per-faila pārbaudi un DR-TARGET kā `it.todo`. Ja konstanti tomēr grib turēt, pārrēķināt to **pēc** auditu merge (šai daļējai partijai 296, nevis 313) un merge **#1767 pēdējo**.
+
+### 2. #1734 + #1754 (sarkans tikai ja CSS konfliktu atrisina ar roku)
+
+Secības abortā šis **nav** vitest kritiens, jo #1754 neienāk. #1754 viens uz `origin/main` ir zaļš (dead-css tests iziet).
+
+Pāris reproducējas tā: `main` + #1734, tad #1754. Vienīgais teksta konflikts ir `app/admin/admin-mobile.css`. Atrisinot to **uz jebkuru pusi** (patura #1734 CSS vai ņem #1754 dzēšanu), `lib/dead-css-audit.test.ts` krīt uz marķieri `am-topbar-sticky`. Palikušais trāpījums ir `docs/audits/mobile-layout.md` (MOB-003 apraksta klasi). CSS fails testā netiek skenēts. #1756 šim kritienam nav vajadzīgs.
+
+- **Klase:** semantisks konflikts **#1734 + #1754**. Kopā sapludināt nepietiek: CSS konflikta atrisināšana uz jebkuru pusi joprojām atstāj vitest sarkanu, kamēr marķieris ir sarakstā. #1754 jārebāzē uz #1734 un jāizņem marķieris.
+- **Cēlonis:** #1754 (12:56 UTC) izmet klasi kā mirušu CSS. #1734 MOB-003 (14:21 UTC) klasi **patur** bez `position: sticky` (stuck fons, ne lipīga galvene) un to nosauc audita dokumentā.
+- **Labojums PR #1754** (zaru neaiztiku): izmest `am-topbar-sticky` no `REMOVED_CSS_MARKERS`. Rebāzēt uz koka ar #1734 un CSS konfliktā paturēt #1734 bloku (bez `position: sticky`). Nemainīt #1734, lai dzēstu dokumentā minēto klases vārdu.
+
+### Ieteiktā merge secība, kas patur vitest zaļu
+
+Nekas no šī saraksta nav sapludināts `main`. Konflikta PR paliek ārpusē, kamēr nav rebāzēti.
+
+1. `origin/main` (`2aa17b9b9`, #1760 un #1775 jau iekšā). #1720 neienāk (`docs/komandu-zinojumi.md`).
+2. G2 veiksmīgie tajā pašā kārtībā kā tabula (bez 10 konfliktiem). Pilns vitest pēc tiem ir zaļš.
+3. G3: **#1746, #1751, #1762**. Izlaist **#1756** (konflikts `loading.tsx`) un **#1754**, kamēr #1754 nav salabots kā 2. punktā.
+4. G4: **#1765, #1723**. Izlaist **#1733**.
+5. G5: **#1714, #1735, #1736, #1766**. Izlaist konfliktus, ieskaitot **#1761**.
+6. G6: **#1700**.
+7. G7 pirms parāda reģistra: **#1764, #1768, #1770**. Izlaist **#1763** un **#1769**. #1768 ir tikai merge kartes md. #1770 kods pilnajā kokā nepievieno otru kritienu.
+8. **#1767 pēdējais**, un tikai pēc skaitītāja labojuma šajā PR. Bez labojuma jebkurš merge pēc #1701 padara vitest sarkanu.
+
+Šī secība (1-7, bez nesalabotā #1767 un bez #1754) ir tas, ko pilnais vitest līdz #1764 un vienīgais kritiens pēc #1767 apstiprina kā zaļu.
 
 Ziņai: Andris
