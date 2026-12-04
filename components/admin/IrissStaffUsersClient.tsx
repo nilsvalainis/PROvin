@@ -77,6 +77,21 @@ const AUDIT_LABEL: Record<StaffAuditEntry["action"], string> = {
   iriss_scan_deleted: "dzēsa Radāra auto",
   iriss_waybill_deleted: "dzēsa pavadzīmi sarakstā",
   iriss_logistics_deleted: "dzēsa Loģistikas ierakstu",
+  order_draft_photo_deleted: "dzēsa pasūtījuma foto",
+  listing_peek_photo_deleted: "dzēsa sludinājuma foto",
+  manual_order_deleted: "dzēsa manuālo pasūtījumu",
+  manual_order_checkout_created: "izveidoja manuālā pasūtījuma apmaksas saiti",
+  partner_account_deleted: "dzēsa B2B partnera kontu",
+  unpaid_order_hidden: "paslēpa neapmaksāto pasūtījumu",
+  dealer_client_email_sent: "nosūtīja dīlera klienta e-pastu",
+  order_upsell_email_sent: "nosūtīja papildpiedāvājuma e-pastu",
+  iriss_order_restored: "atjaunoja IRISS pasūtījumu",
+  partner_login_success: "partneris pieteicās",
+  partner_email_change_requested: "partneris pieprasīja e-pasta maiņu",
+  partner_session_ended: "partneris izgāja no sesijas",
+  b2b_demo_tenant_deleted: "dzēsa B2B demo tenant",
+  b2b_demo_order_deleted: "dzēsa B2B demo pasūtījumu",
+  admin_resource_deleted: "dzēsa admin resursu",
 };
 
 function initials(name: string): string {

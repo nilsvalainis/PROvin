@@ -4,6 +4,7 @@ import { requestB2bPartnerEmailChange } from "@/lib/b2b-partner-store";
 import { dispatchPartnerVerifyEmail } from "@/lib/b2b-partner-verify-mail";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { recordPartnerRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 
@@ -48,6 +49,14 @@ export async function POST(req: Request) {
     token: result.token,
     locale,
     purpose: "email_change",
+  });
+
+  await recordPartnerRouteStaffAudit({
+    req,
+    partnerId: partner.id,
+    logTag: "partner/me/email",
+    action: "partner_email_change_requested",
+    target: partner.id,
   });
 
   return NextResponse.json({ ok: true, partner: result.partner });

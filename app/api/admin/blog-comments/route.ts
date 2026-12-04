@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { deleteBlogComment, listAdminBlogComments } from "@/lib/blog/comment-store";
 import { getStoredBlogPost, normalizeBlogSlug } from "@/lib/blog/post-store";
 
@@ -31,5 +32,12 @@ export async function DELETE(request: Request) {
 
   const ok = await deleteBlogComment(slug, id);
   if (!ok) return NextResponse.json({ error: "Komentārs nav atrasts." }, { status: 404 });
+  await recordAdminRouteStaffAudit({
+    req: request,
+    logTag: "admin/blog-comments",
+    action: "admin_resource_deleted",
+    target: id,
+    meta: { entity: "blog_comment", slug },
+  });
   return NextResponse.json({ ok: true });
 }

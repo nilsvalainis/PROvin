@@ -27,6 +27,7 @@ import {
   sourceBlockPhotoMaxForKey,
 } from "@/lib/source-block-photo-types";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { recordOrderDraftPhotoDeleteAudit } from "@/lib/admin-staff-audit-record";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -179,11 +180,26 @@ export async function DELETE(req: Request) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectSourceBlockPhotoIdsFromWorkspace(draft?.workspace ?? null)];
       await Promise.all(ids.map((id) => deleteSourceBlockPhoto(sessionId, id)));
+      await recordOrderDraftPhotoDeleteAudit({
+        req,
+        logTag: "admin/source-block-photo",
+        sessionId,
+        kind: "source_block",
+        deletedCount: ids.length,
+        deleteAll: true,
+      });
       return NextResponse.json({ ok: true, deleted: ids.length });
     }
 
     if (photoIds.length > 0) {
       await Promise.all(photoIds.map((id) => deleteSourceBlockPhoto(sessionId, id.trim())));
+      await recordOrderDraftPhotoDeleteAudit({
+        req,
+        logTag: "admin/source-block-photo",
+        sessionId,
+        kind: "source_block",
+        deletedCount: photoIds.length,
+      });
       return NextResponse.json({ ok: true, deleted: photoIds.length });
     }
 
@@ -192,6 +208,14 @@ export async function DELETE(req: Request) {
     }
 
     await deleteSourceBlockPhoto(sessionId, photoId);
+    await recordOrderDraftPhotoDeleteAudit({
+      req,
+      logTag: "admin/source-block-photo",
+      sessionId,
+      kind: "source_block",
+      deletedCount: 1,
+      photoId,
+    });
     return NextResponse.json({ ok: true, deleted: 1 });
   } catch (e) {
     console.error("[source-block-photo] DELETE", e);

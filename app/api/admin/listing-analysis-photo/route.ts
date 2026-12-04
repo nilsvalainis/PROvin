@@ -24,6 +24,7 @@ import {
 } from "@/lib/admin-order-draft-store";
 import { LISTING_ANALYSIS_MAX_PHOTOS } from "@/lib/listing-analysis-photo-types";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { recordOrderDraftPhotoDeleteAudit } from "@/lib/admin-staff-audit-record";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -176,11 +177,26 @@ export async function DELETE(req: Request) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectListingAnalysisPhotoIdsFromWorkspace(draft?.workspace ?? null)];
       await Promise.all(ids.map((id) => deleteListingAnalysisPhoto(sessionId, id)));
+      await recordOrderDraftPhotoDeleteAudit({
+        req,
+        logTag: "admin/listing-analysis-photo",
+        sessionId,
+        kind: "listing_analysis",
+        deletedCount: ids.length,
+        deleteAll: true,
+      });
       return NextResponse.json({ ok: true, deleted: ids.length });
     }
 
     if (photoIds.length > 0) {
       await Promise.all(photoIds.map((id) => deleteListingAnalysisPhoto(sessionId, id.trim())));
+      await recordOrderDraftPhotoDeleteAudit({
+        req,
+        logTag: "admin/listing-analysis-photo",
+        sessionId,
+        kind: "listing_analysis",
+        deletedCount: photoIds.length,
+      });
       return NextResponse.json({ ok: true, deleted: photoIds.length });
     }
 
@@ -189,6 +205,14 @@ export async function DELETE(req: Request) {
     }
 
     await deleteListingAnalysisPhoto(sessionId, photoId);
+    await recordOrderDraftPhotoDeleteAudit({
+      req,
+      logTag: "admin/listing-analysis-photo",
+      sessionId,
+      kind: "listing_analysis",
+      deletedCount: 1,
+      photoId,
+    });
     return NextResponse.json({ ok: true, deleted: 1 });
   } catch (e) {
     console.error("[listing-analysis-photo] DELETE", e);

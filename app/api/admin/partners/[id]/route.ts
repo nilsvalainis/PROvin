@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import {
   isSafeB2bPartnerId,
   parseB2bPartnerPrices,
@@ -67,7 +68,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   return NextResponse.json({ partner: result.partner });
 }
 
-export async function DELETE(_req: Request, ctx: Ctx) {
+export async function DELETE(req: Request, ctx: Ctx) {
   const ok = await getAdminSession();
   if (!ok) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
@@ -75,5 +76,11 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   const result = await deleteB2bPartner(id);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 404 });
   await deleteB2bCreditWallet(id);
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/partners",
+    action: "partner_account_deleted",
+    target: id,
+  });
   return NextResponse.json({ ok: true });
 }

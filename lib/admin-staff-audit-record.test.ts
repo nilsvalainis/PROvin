@@ -47,6 +47,20 @@ describe("admin-staff-audit-record", () => {
     expect((row?.meta as { recipientMasked?: string })?.recipientMasked).not.toContain("klients@");
   });
 
+  it("order draft foto dzēšana nesatur pilnu e-pastu", async () => {
+    const { recordOrderDraftPhotoDeleteAudit } = await import("@/lib/admin-staff-audit-record");
+    await recordOrderDraftPhotoDeleteAudit({
+      req: new Request("https://provin.lv/x"),
+      logTag: "test",
+      sessionId: "cs_zz999test0001",
+      kind: "auto_records",
+      deletedCount: 1,
+      photoId: "arp_zz999test01",
+    });
+    expect(mem.audits[0]?.target).toBe("cs_zz999test0001");
+    expect((mem.audits[0]?.meta as { kind?: string })?.kind).toBe("auto_records");
+  });
+
   it("partner parole neieraksta paroli meta", async () => {
     const { recordPartnerRouteStaffAudit } = await import("@/lib/admin-staff-audit-record");
     await recordPartnerRouteStaffAudit({

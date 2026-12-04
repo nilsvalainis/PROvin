@@ -27,6 +27,7 @@ import {
 } from "@/lib/admin-order-draft-store";
 import { CC_VIN_MAX_PHOTOS } from "@/lib/cc-vin-photo-types";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { recordOrderDraftPhotoDeleteAudit } from "@/lib/admin-staff-audit-record";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -181,11 +182,26 @@ export async function DELETE(req: Request) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectCcVinPhotoIdsFromWorkspace(draft?.workspace ?? null)];
       await Promise.all(ids.map((id) => deleteCcVinPhoto(sessionId, id)));
+      await recordOrderDraftPhotoDeleteAudit({
+        req,
+        logTag: "admin/cc-vin-photo",
+        sessionId,
+        kind: "cc_vin",
+        deletedCount: ids.length,
+        deleteAll: true,
+      });
       return NextResponse.json({ ok: true, deleted: ids.length });
     }
 
     if (photoIds.length > 0) {
       await Promise.all(photoIds.map((id) => deleteCcVinPhoto(sessionId, id.trim())));
+      await recordOrderDraftPhotoDeleteAudit({
+        req,
+        logTag: "admin/cc-vin-photo",
+        sessionId,
+        kind: "cc_vin",
+        deletedCount: photoIds.length,
+      });
       return NextResponse.json({ ok: true, deleted: photoIds.length });
     }
 
@@ -194,6 +210,14 @@ export async function DELETE(req: Request) {
     }
 
     await deleteCcVinPhoto(sessionId, photoId);
+    await recordOrderDraftPhotoDeleteAudit({
+      req,
+      logTag: "admin/cc-vin-photo",
+      sessionId,
+      kind: "cc_vin",
+      deletedCount: 1,
+      photoId,
+    });
     return NextResponse.json({ ok: true, deleted: 1 });
   } catch (e) {
     console.error("[cc-vin-photo] DELETE", e);

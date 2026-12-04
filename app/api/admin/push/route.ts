@@ -56,5 +56,14 @@ export async function DELETE(req: Request) {
   const body = (await req.json().catch(() => null)) as { endpoint?: unknown } | null;
   const endpoint = typeof body?.endpoint === "string" ? body.endpoint : "";
   if (endpoint) await removeAdminPushSubscriptions([endpoint], adminPushUserKey(actor)).catch(() => undefined);
+  const { recordAdminRouteStaffAudit } = await import("@/lib/admin-staff-audit-record");
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/push",
+    action: "admin_resource_deleted",
+    target: adminPushUserKey(actor),
+    meta: { entity: "push_subscription" },
+    actor,
+  });
   return NextResponse.json({ ok: true });
 }

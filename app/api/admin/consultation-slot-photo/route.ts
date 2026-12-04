@@ -3,6 +3,7 @@
  */
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordOrderDraftPhotoDeleteAudit } from "@/lib/admin-staff-audit-record";
 import {
   getConsultationDraftStorageDir,
   isSafeConsultationDraftSessionId,
@@ -153,6 +154,14 @@ export async function DELETE(req: Request) {
     if (!dir) return NextResponse.json({ error: "store_disabled" }, { status: 503 });
 
     await deleteConsultationSlotPhoto(dir, sessionId, photoId);
+    await recordOrderDraftPhotoDeleteAudit({
+      req,
+      logTag: "admin/consultation-slot-photo",
+      sessionId,
+      kind: "consultation_slot",
+      deletedCount: 1,
+      photoId,
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("[consultation-slot-photo] DELETE", e);

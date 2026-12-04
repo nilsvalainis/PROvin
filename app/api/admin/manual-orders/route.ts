@@ -5,6 +5,7 @@
 import { NextResponse, after } from "next/server";
 import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import {
   createManualOrder,
   deleteManualOrder,
@@ -208,6 +209,12 @@ export async function DELETE(req: Request) {
     if (!res.ok) {
       return NextResponse.json({ error: res.error }, { status: storeErrorStatus(res.error) });
     }
+    await recordAdminRouteStaffAudit({
+      req,
+      logTag: "admin/manual-orders",
+      action: "manual_order_deleted",
+      target: id,
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("[manual-orders] DELETE", e);

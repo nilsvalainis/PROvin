@@ -3,6 +3,7 @@ import { requireB2bDemoPlatformAdmin } from "@/lib/b2b-demo-admin-gate";
 import { b2bDemoErrorResponse } from "@/lib/b2b-demo-api";
 import { isSafeB2bDemoTenantId } from "@/lib/b2b-demo-ids";
 import { deleteB2bDemoTenant } from "@/lib/b2b-demo-store";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +21,12 @@ export async function DELETE(req: Request, ctx: Ctx) {
 
   try {
     const result = await deleteB2bDemoTenant(tenantId);
+    await recordAdminRouteStaffAudit({
+      req,
+      logTag: "admin/b2b-demo/tenants",
+      action: "b2b_demo_tenant_deleted",
+      target: tenantId,
+    });
     return NextResponse.json(result);
   } catch (e) {
     const message = e instanceof Error ? e.message : "";

@@ -4,6 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { extractCsddMakeModelFromWorkspace } from "@/lib/admin-csdd-make-model";
 import {
   getManualOrder,
@@ -121,6 +122,13 @@ export async function POST(req: Request) {
     url: pay.url,
     customerName: ctx.customerName,
     vin: ctx.vin || ctx.order?.vin,
+  });
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/manual-orders/checkout",
+    action: "manual_order_checkout_created",
+    target: sessionId,
+    meta: { amountCents: parsed.amountCents, stripeSessionId: pay.stripeSessionId },
   });
   return NextResponse.json({
     url: pay.url,

@@ -4,6 +4,7 @@
  */
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { jpegFromAdminPhotoUpload } from "@/lib/admin-photo-normalize";
 import { readListingPeekPhotoJpeg } from "@/lib/listing-peek-photo-bytes";
 import {
@@ -92,5 +93,12 @@ export async function DELETE(req: Request) {
   }
   const removed = await removeListingPeekPhoto(id, photoId);
   if (!removed) return NextResponse.json({ error: "missing" }, { status: 404 });
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/listing-peek-photo",
+    action: "listing_peek_photo_deleted",
+    target: id,
+    meta: { photoId },
+  });
   return NextResponse.json({ ok: true });
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-04",
-  "knownDebtCount": 95,
+  "knownDebtCount": 76,
   "entries": {
     "DELETE /api/admin/ad-spend": {
       "sensitive": false,
@@ -201,9 +201,8 @@
     },
     "DELETE /api/admin/b2b-demo/tenants/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/b2b-demo/tenants/:id/owners": {
       "sensitive": false,
@@ -217,15 +216,13 @@
     },
     "DELETE /api/admin/blog-comments": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "DELETE /api/admin/blog-posts": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/blog-posts": {
       "sensitive": false,
@@ -336,9 +333,8 @@
     },
     "DELETE /api/admin/copilot": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/copilot": {
       "sensitive": false,
@@ -373,9 +369,8 @@
     },
     "DELETE /api/admin/dealer-check": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/dealer-check": {
       "sensitive": false,
@@ -406,9 +401,8 @@
     },
     "POST /api/admin/dealer-data/notify-email": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/dealer-data/refund": {
       "sensitive": true,
@@ -908,9 +902,8 @@
     },
     "POST /api/admin/iriss-pasutijumi/:id/restore": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-pasutijumi/apraksti-translate": {
       "sensitive": true,
@@ -1082,9 +1075,8 @@
     },
     "DELETE /api/admin/listing-peek-photo": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/listing-peek-photo": {
       "sensitive": false,
@@ -1114,9 +1106,8 @@
     },
     "DELETE /api/admin/manual-orders": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/manual-orders": {
       "sensitive": false,
@@ -1130,9 +1121,8 @@
     },
     "POST /api/admin/manual-orders/checkout": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/manual-orders/send": {
       "sensitive": true,
@@ -1195,16 +1185,16 @@
       "debt": "P1"
     },
     "POST /api/admin/order-draft/client-event": {
-      "sensitive": true,
+      "sensitive": false,
       "audited": false,
       "mechanism": "none",
-      "debt": "P1"
+      "note": "Tikai drošības signālu žurnāls (sid, iemesls, skaitļi), bez satura."
     },
     "POST /api/admin/order-draft/presence": {
-      "sensitive": true,
+      "sensitive": false,
       "audited": false,
       "mechanism": "none",
-      "debt": "P1"
+      "note": "Tikai klātbūtnes heartbeat bez pasūtījuma satura."
     },
     "POST /api/admin/order-draft/seed-from-stripe": {
       "sensitive": true,
@@ -1244,9 +1234,8 @@
     },
     "POST /api/admin/order-upsell/send": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/order-vin-scan": {
       "sensitive": true,
@@ -1292,9 +1281,8 @@
     },
     "DELETE /api/admin/partners/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/partners/:id": {
       "sensitive": false,
@@ -1344,9 +1332,8 @@
     },
     "DELETE /api/admin/push": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/push": {
       "sensitive": false,
@@ -1466,9 +1453,8 @@
     },
     "POST /api/admin/unpaid-orders/:id/hide": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/unpaid-orders/:id/remind": {
       "sensitive": true,
@@ -1653,9 +1639,8 @@
     },
     "POST /api/partner/login": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/partner/me": {
       "sensitive": true,
@@ -1665,9 +1650,8 @@
     },
     "POST /api/partner/me/email": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/partner/me/password": {
       "sensitive": true,
@@ -1712,9 +1696,8 @@
     },
     "DELETE /api/partner/session": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/partner/session": {
       "sensitive": true,

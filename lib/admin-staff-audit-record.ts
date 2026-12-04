@@ -65,9 +65,27 @@ export async function recordPartnerRouteStaffAudit(input: {
   meta?: Record<string, unknown>;
   logTag: string;
 }): Promise<void> {
+  await recordActorStaffAudit({
+    req: input.req,
+    userId: input.partnerId,
+    action: input.action,
+    target: input.target,
+    meta: input.meta,
+    logTag: input.logTag,
+  });
+}
+
+export async function recordActorStaffAudit(input: {
+  req: Request;
+  userId: string;
+  action: StaffAuditAction;
+  target: string;
+  meta?: Record<string, unknown>;
+  logTag: string;
+}): Promise<void> {
   await tryAppendStaffAudit(
     {
-      userId: input.partnerId,
+      userId: input.userId,
       action: input.action,
       target: input.target,
       meta: input.meta ?? {},
@@ -76,4 +94,25 @@ export async function recordPartnerRouteStaffAudit(input: {
     },
     input.logTag,
   );
+}
+
+export async function recordOrderDraftPhotoDeleteAudit(input: {
+  req: Request;
+  logTag: string;
+  sessionId: string;
+  kind: string;
+  deletedCount: number;
+  deleteAll?: boolean;
+  photoId?: string;
+}): Promise<void> {
+  const meta: Record<string, unknown> = { kind: input.kind, deletedCount: input.deletedCount };
+  if (input.deleteAll) meta.deleteAll = true;
+  else if (input.photoId) meta.photoId = input.photoId;
+  await recordAdminRouteStaffAudit({
+    req: input.req,
+    logTag: input.logTag,
+    action: "order_draft_photo_deleted",
+    target: input.sessionId,
+    meta,
+  });
 }

@@ -138,6 +138,18 @@ export const STAFF_AUDIT_CATALOG_OVERRIDES: Record<string, Partial<StaffAuditCat
     mechanism: "none",
     note: "appendCabinetAudit kabineta žurnālā (actorId, carId, documentId).",
   },
+  "POST /api/admin/order-draft/presence": {
+    sensitive: false,
+    audited: false,
+    mechanism: "none",
+    note: "Tikai klātbūtnes heartbeat bez pasūtījuma satura.",
+  },
+  "POST /api/admin/order-draft/client-event": {
+    sensitive: false,
+    audited: false,
+    mechanism: "none",
+    note: "Tikai drošības signālu žurnāls (sid, iemesls, skaitļi), bez satura.",
+  },
 };
 
 export function classifyRouteSensitivity(handler: DiscoveredApiHandler): boolean {

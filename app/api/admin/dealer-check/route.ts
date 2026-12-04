@@ -197,6 +197,14 @@ export async function DELETE(req: Request) {
   if (!owned) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const deleted = await deleteDealerCheck(id);
   if (!deleted) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const { recordAdminRouteStaffAudit } = await import("@/lib/admin-staff-audit-record");
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/dealer-check",
+    action: "admin_resource_deleted",
+    target: id,
+    meta: { entity: "dealer_check" },
+  });
   const ledger = await ledgerPayload();
   return NextResponse.json({ ok: true, deleted: true, ...ledger });
 }
