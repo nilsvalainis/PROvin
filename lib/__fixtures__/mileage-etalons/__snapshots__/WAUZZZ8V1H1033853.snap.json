@@ -9,14 +9,11 @@
   "ss.lv": 1
  },
  "rindasSavaktas": 68,
- "rindasTabula": 32,
+ "rindasTabula": 29,
  "tabula": [
-  "01.12.2016 | 14 | Nīderlande | AutoDNA",
-  "01.12.2016 | 14 | Nīderlande | CarVertical | mēnesis",
-  "02.12.2016 | 14 | Nīderlande | OFICIĀLĀ DĪLERA DATI",
+  "02.12.2016 | 14 | Nīderlande | AutoDNA + CarVertical + OFICIĀLĀ DĪLERA DATI",
   "05.12.2016 | 10 | Nīderlande | CSDD",
-  "18.01.2017 | 11 | Nīderlande | CSDD",
-  "18.01.2017 | 11 | Nīderlande | AutoDNA",
+  "18.01.2017 | 11 | Nīderlande | CSDD + AutoDNA",
   "17.03.2017 | 9166 | Nīderlande | CSDD + AutoDNA",
   "06.04.2017 | 10659 | Nīderlande | AutoDNA",
   "10.10.2017 | 28770 | Nīderlande | CSDD + AutoDNA",

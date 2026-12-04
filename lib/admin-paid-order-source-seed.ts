@@ -13,6 +13,7 @@ import {
   persistBodyToOrderDraftWorkspace,
 } from "@/lib/admin-order-draft-workspace-merge";
 import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults, type CsddFormFields } from "@/lib/admin-source-blocks";
+import { dispatchListingHistoryRetry, LISTING_PART_PENDING } from "@/lib/order-listing-history-retry";
 import { startEcsddLookup } from "@/lib/ecsdd-auto";
 import { startLtabLookup } from "@/lib/ltab-auto";
 
@@ -77,9 +78,12 @@ export async function seedPaidOrderAutoSources(
   const prev = await readOrderDraft(sessionId);
   const baseline = prev?.workspace ?? emptyWorkspaceBody();
   const seeded = await computeFreeSourceSeed(mergeSourceBlocksWithDefaults(baseline.sourceBlocks), opts);
-  const parts: PaidOrderAutoSeedParts = seeded.parts;
+  const parts: PaidOrderAutoSeedParts = { ...seeded.parts };
   const blocks = seeded.blocks;
   const listingFilled = seeded.listingFilled;
+  // Vēsture nav ielasījusies (serveris bloķēts): nodod fona atkārtojumam (2x), adminā statuss «gaida».
+  const retryHistory = seeded.listingHistoryMissing && listingUrl ? await dispatchListingHistoryRetry(sessionId, listingUrl) : false;
+  if (retryHistory) parts.listing = LISTING_PART_PENDING;
   const ingest = { at: new Date().toISOString(), parts };
   if (!seeded.changed) {
     await upsertOrderDraftAutoIngest(sessionId, ingest).catch(() => null);

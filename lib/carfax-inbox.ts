@@ -10,12 +10,14 @@ import { getOrderDraftBlobConfig, patchOrderDraft, readOrderDraft } from "@/lib/
 import {
   createDefaultSourceBlocks,
   mergeSourceBlocksWithDefaults,
+  type AutoRecordsBlockState,
   type CarfaxBlockState,
   type CsddFormFields,
 } from "@/lib/admin-source-blocks";
 import {
   CARFAX_INBOX_MAX_BYTES,
   CARFAX_INBOX_ORDER_WINDOW_MS,
+  carfaxFileNameIsUs,
   carfaxVinFromFileName,
   isPdfBytes,
   matchCarfaxPdfOrder,
@@ -25,8 +27,14 @@ import {
   type CarfaxUnmatchedPdf,
 } from "@/lib/carfax-inbox-logic";
 import { saveCarfaxOriginalPdf } from "@/lib/carfax-pdf-store";
-import { applyCarfaxReportObject } from "@/lib/carfax-report";
+import { applyCarfaxReportObject, carfaxReportHasContent } from "@/lib/carfax-report";
 import { looksLikeCarfaxReport, parseCarfaxReportText, type CarfaxReport } from "@/lib/carfax-report-parse";
+import {
+  looksLikeCarfaxUsReport,
+  mergeCarfaxUsServiceWorks,
+  parseCarfaxUsReportText,
+  type CarfaxUsRecord,
+} from "@/lib/carfax-us-report-parse";
 import { readVendorAutoRaw, writeVendorAutoRaw } from "@/lib/carvertical-auto-store";
 import { extractBearerToken } from "@/lib/iriss-aivars-api-token";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
@@ -175,7 +183,8 @@ async function orderCandidates(vin: string, nowMs: number): Promise<CarfaxOrderC
   );
 }
 
-type ParsedPdf = { report: CarfaxReport; text: string };
+/** `usRecords` - tikai CARFAX ASV (pilni ieraksti dīlera servisa vēsturei). */
+type ParsedPdf = { report: CarfaxReport; text: string; usRecords?: CarfaxUsRecord[] };
 
 async function parsePdf(bytes: Uint8Array, fileName: string): Promise<ParsedPdf | { error: string }> {
   if (!isPdfBytes(bytes)) return { error: "not_pdf" };
@@ -187,10 +196,20 @@ async function parsePdf(bytes: Uint8Array, fileName: string): Promise<ParsedPdf 
     console.error(`${LOG} parse failed`, e instanceof Error ? e.message.slice(0, 120) : "unknown");
     return { error: "unreadable" };
   }
-  if (!looksLikeCarfaxReport(text)) return { error: "not_carfax_text" };
-  const report = parseCarfaxReportText(text);
-  if (!report) return { error: "not_carfax_text" };
-  return { report, text };
+  // CARFAX Europe; ja nav saturs - CARFAX ASV («CARFAX US - <VIN>.pdf», tā pati vēstule kā EU PDF).
+  const eu = looksLikeCarfaxReport(text) ? parseCarfaxReportText(text) : null;
+  if (eu && carfaxReportHasContent(eu) && !carfaxFileNameIsUs(fileName)) return { report: eu, text };
+  if (looksLikeCarfaxUsReport(text)) {
+    const us = parseCarfaxUsReportText(text);
+    if (us && carfaxReportHasContent(us.report)) return { report: us.report, text, usRecords: us.records };
+  }
+  if (eu && carfaxReportHasContent(eu)) return { report: eu, text };
+  return { error: "not_carfax_text" };
+}
+
+/** Bloka vieta: CARFAX Europe - `report`, CARFAX ASV - `usReport`. */
+function carfaxSlot(report: CarfaxReport): "report" | "usReport" {
+  return report.market === "us" ? "usReport" : "report";
 }
 
 /** Pilns PDF -> pasūtījums pēc VIN (vai nepiesaistīto saraksts). Idempotents pēc md5. */
@@ -248,7 +267,7 @@ export async function ingestCarfaxInboxPdf(args: {
     return { status: "unmatched", vin };
   }
 
-  const applied = await applyCarfaxPdfToOrderDraft(match.orderId, { bytes, md5, report: parsed.report });
+  const applied = await applyCarfaxPdfToOrderDraft(match.orderId, { bytes, md5, report: parsed.report, usRecords: parsed.usRecords });
   if (!applied.ok) return { status: "error", error: applied.error };
   await writeSeen(md5, { orderId: match.orderId });
   if (seen?.unmatched) await removeUnmatched(md5);
@@ -274,7 +293,15 @@ export function carfaxBlockWithPdf(
   pdf: NonNullable<CarfaxReport["pdf"]>,
 ): CarfaxBlockState {
   const { block } = applyCarfaxReportObject(prev, report);
-  return { ...block, report: { ...block.report!, pdf } };
+  const slot = carfaxSlot(report);
+  return { ...block, [slot]: { ...block[slot]!, pdf } };
+}
+
+/** CARFAX ASV servisa ieraksti -> dīlera dati (kā manuālajā augšupielādē); null - nekas jauns. */
+function autoRecordsWithCarfaxUs(prev: AutoRecordsBlockState, usRecords: CarfaxUsRecord[] | undefined): AutoRecordsBlockState | null {
+  if (!usRecords?.length) return null;
+  const merged = mergeCarfaxUsServiceWorks(prev.serviceWorks ?? [], usRecords);
+  return merged.added > 0 ? { ...prev, serviceWorks: merged.rows } : null;
 }
 
 /**
@@ -283,17 +310,19 @@ export function carfaxBlockWithPdf(
  */
 export async function applyCarfaxPdfToOrderDraft(
   sessionId: string,
-  args: { bytes: Uint8Array; md5: string; report: CarfaxReport },
+  args: { bytes: Uint8Array; md5: string; report: CarfaxReport; usRecords?: CarfaxUsRecord[] },
 ): Promise<{ ok: true; duplicate: boolean } | { ok: false; error: string }> {
+  const slot = carfaxSlot(args.report);
   const first = await readOrderDraft(sessionId).catch(() => null);
   const firstBlocks = mergeSourceBlocksWithDefaults(first?.workspace?.sourceBlocks ?? {});
-  if (firstBlocks.carfax.report?.pdf?.md5 === args.md5) return { ok: true, duplicate: true };
+  if (firstBlocks.carfax[slot]?.pdf?.md5 === args.md5) return { ok: true, duplicate: true };
 
   const saved = await saveCarfaxOriginalPdf({
     sessionId,
     bytes: args.bytes,
     vin: args.report.vin,
     csdd: firstBlocks.csdd as CsddFormFields,
+    market: slot === "usReport" ? "us" : "eu",
   });
   const pdf = {
     ...(saved.meta ?? { name: `CARFAX - ${normalizeVin(args.report.vin)}.pdf`, size: args.bytes.byteLength, savedAt: new Date().toISOString() }),
@@ -305,11 +334,12 @@ export async function applyCarfaxPdfToOrderDraft(
     const draft = attempt === 0 ? first : await readOrderDraft(sessionId).catch(() => null);
     const baseline = draft?.workspace ?? emptyWorkspace();
     const blocks = mergeSourceBlocksWithDefaults(baseline.sourceBlocks);
-    if (blocks.carfax.report?.pdf?.md5 === args.md5) return { ok: true, duplicate: true };
+    if (blocks.carfax[slot]?.pdf?.md5 === args.md5) return { ok: true, duplicate: true };
     const carfax = carfaxBlockWithPdf(blocks.carfax, args.report, pdf);
+    const autoRecords = autoRecordsWithCarfaxUs(blocks.auto_records, args.usRecords);
     const res = await patchOrderDraft(
       sessionId,
-      { workspace: { ...baseline, sourceBlocks: { ...blocks, carfax } } },
+      { workspace: { ...baseline, sourceBlocks: { ...blocks, carfax, ...(autoRecords ? { auto_records: autoRecords } : {}) } } },
       draft?.workspaceRevision ? { expectedWorkspaceRevision: draft.workspaceRevision } : {},
     );
     if (res.ok) return { ok: true, duplicate: false };
@@ -330,7 +360,12 @@ export async function attachUnmatchedCarfaxPdf(args: {
   md5: string;
   prevBlock: CarfaxBlockState;
   csdd: CsddFormFields;
-}): Promise<{ ok: true; block: CarfaxBlockState; summary: string } | { ok: false; error: string }> {
+  /** Dīlera dati - CARFAX ASV servisa ierakstiem. */
+  prevAutoRecords?: AutoRecordsBlockState;
+}): Promise<
+  | { ok: true; block: CarfaxBlockState; autoRecords: AutoRecordsBlockState | null; summary: string }
+  | { ok: false; error: string }
+> {
   const { sessionId, md5 } = args;
   const entry = (await listCarfaxUnmatched()).find((x) => x.md5 === md5);
   if (!entry) return { ok: false, error: "not_found" };
@@ -338,8 +373,15 @@ export async function attachUnmatchedCarfaxPdf(args: {
   if (!bytes || md5Hex(bytes) !== md5) return { ok: false, error: "pdf_missing" };
   const parsed = await parsePdf(bytes, entry.fileName);
   if ("error" in parsed) return { ok: false, error: parsed.error };
-  if (args.prevBlock.report?.pdf?.md5 === md5) return { ok: false, error: "duplicate" };
-  const saved = await saveCarfaxOriginalPdf({ sessionId, bytes, vin: parsed.report.vin || entry.vin, csdd: args.csdd });
+  const slot = carfaxSlot(parsed.report);
+  if (args.prevBlock[slot]?.pdf?.md5 === md5) return { ok: false, error: "duplicate" };
+  const saved = await saveCarfaxOriginalPdf({
+    sessionId,
+    bytes,
+    vin: parsed.report.vin || entry.vin,
+    csdd: args.csdd,
+    market: slot === "usReport" ? "us" : "eu",
+  });
   const pdf = {
     ...(saved.meta ?? { name: entry.fileName, size: bytes.byteLength, savedAt: new Date().toISOString() }),
     md5,
@@ -347,9 +389,10 @@ export async function attachUnmatchedCarfaxPdf(args: {
   };
   const { summary } = applyCarfaxReportObject(args.prevBlock, parsed.report);
   const block = carfaxBlockWithPdf(args.prevBlock, parsed.report, pdf);
+  const autoRecords = args.prevAutoRecords ? autoRecordsWithCarfaxUs(args.prevAutoRecords, parsed.usRecords) : null;
   await writeSeen(md5, { orderId: sessionId });
   await removeUnmatched(md5);
-  return { ok: true, block, summary };
+  return { ok: true, block, autoRecords, summary };
 }
 
 /** Servera melnraksta CARFAX PDF meta (admin bloks redz, ka PDF ienācis no pasta). */

@@ -78,6 +78,13 @@ describe("eļļa un periodi (negated_fact)", () => {
   it("«pēc 2019. gada nav» - patiess, ja visas maiņas pirms 2019", () => {
     expect(ids("Pēc 2019. gada dzinēja eļļas maiņas nav fiksētas.")).not.toContain("negated_fact");
   });
+  it("28.11: periods pēc pēdējās maiņas («no šī ieraksta … pagājuši 53 mēneši bez fiksētas eļļas maiņas») nav kļūda", () => {
+    expect(
+      ids(
+        "No šī ieraksta līdz pēdējam dīlera ierakstam 14.12.2022 (135 310 km) dīlera reģistrā pagājuši 53 mēneši bez fiksētas eļļas maiņas, un tas pārsniedz ražotāja 24 mēnešu laika limitu.",
+      ),
+    ).not.toContain("negated_fact");
+  });
   it("vispārīgs «dzinēja eļļas maiņu nav» joprojām ir kļūda", () => {
     expect(ids("Dzinēja eļļas maiņas nav fiksētas.")).toContain("negated_fact");
   });

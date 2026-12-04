@@ -20,6 +20,8 @@ import {
   type CsddBloki,
   type CsddMeasurements,
   type CsddTaAnalysis,
+  type CsddWarning,
+  annualTaxRateEur,
 } from "@/lib/csdd-bloki";
 import type { PdfSummaryTile } from "@/lib/pdf-report-summary";
 import type { CsddPdfBlokiFlags } from "@/lib/pdf-visibility";
@@ -128,19 +130,20 @@ export function buildCsddTaAnalysisPdfHtml(ta: CsddTaAnalysis, infoDate: string,
         const cells = ta.years
           .map((y) => {
             const v = r.byYear[y];
-            return v ? `<td class="pdf-csddx-c"><span class="pdf-csddx-chip pdf-csddx-r${v}">${v}</span></td>` : `<td class="pdf-csddx-c"><span class="pdf-csddx-nodot">·</span></td>`;
+            // 03.12: gadu joslas (bez krāsainiem cipariem) - pelēks 1, maigs dzintars 2, tumšāks dzintars 3.
+            return `<td class="pdf-csddx-c"><span class="pdf-csddx-bar pdf-csddx-b${v ?? 0}" title="${v ?? ""}"></span></td>`;
           })
           .join("");
         const codes = csddTaCodesLabel(r.codes, lang);
         const latest = r.latestText
           ? `<tr class="pdf-csddx-q"><td colspan="${cols}"><span class="pdf-csddx-qd">${esc(csddBlokiT("taLatest", lang, { d: r.latestDate }))}</span> «${esc(r.latestText)}»</td></tr>`
           : "";
-        return `<tr class="pdf-csddx-row"><td class="pdf-csddx-nd"><span class="pdf-csddx-nn">${esc(csddDefectNodeLabel(r.key, lang))}</span>${codes ? `<span class="pdf-csddx-code">${esc(codes)}</span>` : ""}</td>${cells}<td class="pdf-csddx-cnt">${r.yearCount} <span>${esc(csddBlokiT("taYearsOf", lang, { m: ta.years.length }))}</span></td></tr>${latest}`;
+        return `<tr class="pdf-csddx-row"><td class="pdf-csddx-nd"><span class="pdf-csddx-nn">${esc(csddDefectNodeLabel(r.key, lang))}</span>${codes ? `<span class="pdf-csddx-code">${esc(codes)}</span>` : ""}</td>${cells}<td class="pdf-csddx-cnt"><span class="pdf-csddx-pill${r.yearCount >= 3 && Object.values(r.byYear).some((v) => (v ?? 0) >= 2) ? " pdf-csddx-pill--amb" : ""}">${r.yearCount} <span>${esc(csddBlokiT("taYearsOf", lang, { m: ta.years.length }))}</span></span></td></tr>${latest}`;
       })
       .join("");
     const legend = `<p class="pdf-csddx-legend"><span class="pdf-csddx-lh">${esc(csddBlokiT("legendTitle", lang))}</span>${([1, 2, 3] as const)
-      .map((v) => `<span><span class="pdf-csddx-chip pdf-csddx-r${v}">${v}</span> ${esc(csddBlokiT(`legend${v}`, lang))}</span>`)
-      .join("")}<span><span class="pdf-csddx-nodot">·</span> ${esc(csddBlokiT("legend0", lang))}</span></p>`;
+      .map((v) => `<span><span class="pdf-csddx-bar pdf-csddx-bar--lg pdf-csddx-b${v}"></span> ${v} - ${esc(csddBlokiT(`legend${v}`, lang))}</span>`)
+      .join("")}<span><span class="pdf-csddx-bar pdf-csddx-bar--lg pdf-csddx-b0"></span> ${esc(csddBlokiT("legend0", lang))}</span></p>`;
     table = `<table class="pdf-csddx-m"><thead><tr><th class="pdf-csddx-nh">${esc(csddBlokiT("taDefectCol", lang))}</th>${th}<th class="pdf-csddx-cnth">${esc(csddBlokiT("taYearsCol", lang))}</th></tr></thead><tbody>${body}</tbody></table>${legend}`;
   }
   const notes = ta.notes.length
@@ -151,8 +154,258 @@ export function buildCsddTaAnalysisPdfHtml(ta: CsddTaAnalysis, infoDate: string,
   return `<div class="pdf-csdd-ta-section pdf-csddx" data-csdd-bloks="ta">${head(csddBlokiT("taTitle", lang), src)}<ul class="pdf-csddx-grid pdf-csddx-grid--4">${stats}</ul>${fact}${table}${notes}</div>`;
 }
 
+/* -------------------------------------------------------------------------- */
+/* 03.12 (Nils, variants A): 4 galvenās kartītes + signālu joslas              */
+/* -------------------------------------------------------------------------- */
+
+type SignalTone = "alert" | "warn" | "neutral" | "ok";
+type SignalIcon = "alert" | "doc" | "shield" | "coin" | "check" | "gauge" | "wrench" | "tag";
+
+const SIGNAL_ICON: Record<SignalIcon, string> = {
+  alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4.5"/><path d="M12 17.5v.01"/>',
+  doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/>',
+  shield: '<path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  coin: '<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-.9-1.4-1.3-2.5-1.3-1.5 0-2.5.8-2.5 1.9 0 2.6 5 1.4 5 4 0 1.1-1 1.9-2.5 1.9-1.1 0-2-.4-2.6-1.3M12 6.5v1.7M12 15.8v1.7"/>',
+  check: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
+  gauge: '<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l-3-5"/><path d="M8 20h8"/>',
+  wrench: '<path d="M14.5 4.5a4 4 0 0 0-5 5L4 15l3 3 5.5-5.5a4 4 0 0 0 5-5L15 10l-2-1-1-2z"/>',
+  tag: '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+};
+
+function signalIconSvg(i: SignalIcon): string {
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIGNAL_ICON[i]}</svg>`;
+}
+
+export type CsddSignalRow = { tone: SignalTone; icon: SignalIcon; title: string; note: string; tag: string };
+
+function warningIcon(w: CsddWarning): SignalIcon {
+  switch (w.id) {
+    case "restrictions":
+    case "csng":
+      return "alert";
+    case "octa":
+      return "shield";
+    case "roadTax":
+      return "coin";
+    case "taRating3":
+      return "wrench";
+    case "tradeRegister":
+      return "tag";
+    default:
+      return "doc";
+  }
+}
+
+function dmy(raw: string): string {
+  const t = (raw ?? "").trim();
+  const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : t;
+}
+
+function dateSortKey(raw: string): string {
+  const t = dmy(raw);
+  const m = t.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  return m ? `${m[3]}${m[2]}${m[1]}` : "";
+}
+
+function kmText(n: number, _lang: ClientReportLang): string {
+  return `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")} km`;
+}
+
+type MileagePoint = { date: string; km: number; key: string };
+
+function csddMileagePoints(form: CsddFormFields): MileagePoint[] {
+  return (form.mileageHistory ?? [])
+    .map((r) => ({ date: dmy(r.date), km: Number.parseInt(String(r.odometer ?? "").replace(/\D/g, ""), 10), key: dateSortKey(r.date) }))
+    .filter((r) => r.key && Number.isFinite(r.km) && r.km > 0)
+    .sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/** Pirmais CSDD rādījuma kritums (vēlāks rādījums mazāks par agrāko maksimumu, > 500 km). */
+export function csddOdometerDrop(form: CsddFormFields): { from: MileagePoint; to: MileagePoint } | null {
+  const pts = csddMileagePoints(form);
+  let max: MileagePoint | null = null;
+  for (const p of pts) {
+    if (max && p.km < max.km - 500) return { from: max, to: p };
+    if (!max || p.km > max.km) max = p;
+  }
+  return null;
+}
+
+/** Signālu joslas: brīdinājumi (ja ieslēgti), nobraukuma kritums, aizliegumi / CSNg. */
+export function buildCsddSignalRows(
+  form: CsddFormFields,
+  b: CsddBloki | null,
+  flags: CsddPdfBlokiFlags,
+  lang: ClientReportLang,
+): CsddSignalRow[] {
+  const rows: CsddSignalRow[] = [];
+  const drop = flags.csddPdfWarnings || flags.csddPdfRestrictions ? csddOdometerDrop(form) : null;
+  if (drop) {
+    rows.push({
+      tone: "alert",
+      icon: "gauge",
+      title: csddBlokiT("odoDrop", lang),
+      note: csddBlokiT("odoDropNote", lang, {
+        a: `${drop.from.date}: ${kmText(drop.from.km, lang)}`,
+        b: `${drop.to.date}: ${kmText(drop.to.km, lang)}`,
+      }),
+      tag: csddBlokiT("odometer", lang),
+    });
+  }
+  if (!b) return rows;
+  if (flags.csddPdfWarnings) {
+    for (const w of b.warnings) {
+      // Reģistrācija, OCTA, nodoklis - jau kartītēs (bez dublēšanas, 03.12).
+      if (w.id === "registration" || w.id === "octa" || w.id === "roadTax" || w.id === "restrictions" || w.id === "csng") continue;
+      rows.push({ tone: w.tone, icon: warningIcon(w), title: w.value, note: w.note, tag: w.label });
+    }
+  }
+  // Aizliegumi / CSNg - kartītē (03.12, bez dublēšanas).
+  const order: SignalTone[] = ["alert", "warn", "neutral", "ok"];
+  return order.flatMap((t) => rows.filter((r) => r.tone === t));
+}
+
+function signalRowsHtml(rows: readonly CsddSignalRow[], lang: ClientReportLang): string {
+  if (rows.length === 0) return "";
+  return `<div class="pdf-csddx-sec" data-csdd-bloks="signals"><p class="pdf-csddx-lab">${esc(csddBlokiT("signalsTitle", lang))}</p><div class="pdf-csddx-sig">${rows
+    .map(
+      (r) =>
+        `<div class="pdf-csddx-sr pdf-csddx-sr--${r.tone}"><span class="pdf-csddx-sico">${signalIconSvg(r.icon)}</span><span class="pdf-csddx-st"><b>${esc(r.title)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ""}</span><span class="pdf-csddx-sv">${esc(r.tag)}</span></div>`,
+    )
+    .join("")}</div></div>`;
+}
+
+export type Kpi = { tone: "" | "neu" | "amb" | "alert"; label: string; bigHtml: string; sub: string };
+
+/**
+ * 03.12 (Nils: «dublēt neko nevajag»): kartītes - reģistrācija, OCTA, nodoklis, aizliegumi/CSNg. Šie fakti CSDD
+ * sadaļā vairs neatkārtojas ne brīdinājumu joslās, ne tehnisko datu tabulā (sk. csddKpiShownFieldKeys). Īpašnieki,
+ * nobraukums un apskates datumi jau ir savos blokos - kartītēs tos neatkārto.
+ */
+export function buildCsddKpis(
+  form: CsddFormFields,
+  b: CsddBloki | null,
+  lang: ClientReportLang,
+  flags: Pick<CsddPdfBlokiFlags, "csddPdfRestrictions"> = { csddPdfRestrictions: false },
+): Kpi[] {
+  const out: Kpi[] = [];
+  const status = (form.registrationStatus ?? "").trim();
+  const regWarn = b?.warnings.find((w) => w.id === "registration");
+  if (status || regWarn) {
+    const removed = Boolean(regWarn) || /noņemts|izslēgts|deregist|abgemeld/i.test(status);
+    out.push({
+      tone: removed ? "neu" : "",
+      label: csddBlokiT("kpiRegistration", lang),
+      bigHtml: esc(regWarn?.value || (removed ? csddBlokiT("kpiRemoved", lang) : csddBlokiT("kpiRegistered", lang))),
+      sub: [regWarn?.note ?? "", b?.infoDate ? csddSourceRef(b.infoDate) : ""].filter(Boolean).join(" · "),
+    });
+  }
+  const octa = b?.signals.octa;
+  const octaWarn = b?.warnings.find((w) => w.id === "octa");
+  const octaUntil = (octa?.validUntil || dmy(form.insuranceValidUntil) || "").trim();
+  if (octa && octa.state !== "unknown") {
+    const expired = octa.state === "policy" && octa.daysLeft != null && octa.daysLeft < 0;
+    out.push({
+      tone: octa.state === "none" || expired ? "neu" : octaWarn ? "amb" : "",
+      label: csddBlokiT("kpiOcta", lang),
+      bigHtml: esc(
+        octa.state === "none" ? csddBlokiT("kpiOctaNone", lang) : expired ? csddBlokiT("kpiOctaExpired", lang) : csddBlokiT("kpiOctaValid", lang),
+      ),
+      sub:
+        octa.state === "none"
+          ? ""
+          : [octaUntil ? csddBlokiT(expired ? "kpiEnded" : "kpiUntil", lang, { d: octaUntil }) : "", octaWarn && !expired ? octaWarn.value : ""]
+              .filter(Boolean)
+              .join(" · "),
+    });
+  }
+  const tax = b?.signals.roadTax;
+  if (tax && tax.state !== "unknown") {
+    const rate = annualTaxRateEur(form.rawUnprocessedData ?? "", lang);
+    const y = b!.infoDate.slice(6);
+    out.push({
+      tone: tax.state === "unpaid" ? "neu" : "",
+      label: csddBlokiT("kpiTax", lang),
+      bigHtml: esc(tax.state === "unpaid" ? csddBlokiT("kpiTaxUnpaid", lang) : csddBlokiT("kpiTaxPaid", lang)),
+      sub: [y ? csddBlokiT("kpiTaxYear", lang, { y }) : "", rate ? csddBlokiT("roadTaxRateShort", lang, { eur: rate }) : ""].filter(Boolean).join(" · "),
+    });
+  }
+  if (b && flags.csddPdfRestrictions) {
+    const r = b.restrictions;
+    const present = r.rows.filter((x) => x.state === "present");
+    const notChecked = r.rows.filter((x) => x.state === "not_checked");
+    out.push(
+      present.length
+        ? {
+            tone: "alert",
+            label: csddBlokiT("restrictionsTitle", lang),
+            bigHtml: esc(present.some((x) => x.key === "restrictions") ? csddBlokiT("kpiRestrictionsYes", lang) : csddBlokiT("kpiCsngYes", lang)),
+            // Visas trīs rindas (arī «Nav» / «nav pārbaudīts») - nekas no agrākās tabulas nepazūd.
+            sub: r.rows
+              .map((x) =>
+                x.state === "present"
+                  ? `${csddBlokiT(x.key, lang)}: ${x.text}`
+                  : `${csddBlokiT(x.key, lang)}: ${csddBlokiT(x.state === "none" ? "none" : "notChecked", lang).toLowerCase()}`,
+              )
+              .join(" · "),
+          }
+        : r.allMissing
+          ? { tone: "neu", label: csddBlokiT("restrictionsTitle", lang), bigHtml: esc(csddBlokiT("notChecked", lang)), sub: csddBlokiT("sectionMissing", lang) }
+          : {
+              tone: "",
+              label: csddBlokiT("restrictionsTitle", lang),
+              bigHtml: esc(csddBlokiT("none", lang)),
+              sub: notChecked.length
+                ? `${csddBlokiT("notChecked", lang)}: ${notChecked.map((x) => csddBlokiT(x.key, lang)).join(", ")}`
+                : csddBlokiT("restrictionsNoneNote", lang),
+            },
+    );
+  }
+  return out;
+}
+
+/** Lauki, ko rāda kartītes - tehnisko datu tabulā tos neatkārto (tikai, ja attiecīgā kartīte ir). */
+export function csddKpiShownFieldKeys(kpis: readonly Kpi[], lang: ClientReportLang): Set<keyof CsddFormFields> {
+  const labels = new Set(kpis.map((k) => k.label));
+  const out = new Set<keyof CsddFormFields>();
+  if (labels.has(csddBlokiT("kpiRegistration", lang))) out.add("registrationStatus");
+  if (labels.has(csddBlokiT("kpiOcta", lang))) out.add("insuranceValidUntil");
+  if (labels.has(csddBlokiT("kpiTax", lang))) out.add("roadTaxEur");
+  return out;
+}
+
+export function buildCsddOverviewPdfHtml(
+  form: CsddFormFields,
+  b: CsddBloki | null,
+  flags: CsddPdfBlokiFlags,
+  lang: ClientReportLang,
+): string {
+  // 04.12 (Nils): kartītes galvenā vērtība nelūzt 2 rindās - «Atļauja beigusies 29.08.2026» -> «Atļauja beigusies»
+  // un datums sekundārajā rindā (tāpat kā citām kartītēm).
+  const kpis = buildCsddKpis(form, b, lang, flags).map((k) => {
+    const m = !k.bigHtml.includes("<") && k.bigHtml.length > 18 ? /^(.+?)\s+(\d{2}\.\d{2}\.\d{4})$/.exec(k.bigHtml) : null;
+    return m ? { ...k, bigHtml: m[1]!, sub: [m[2]!, k.sub].filter(Boolean).join(" · ") } : k;
+  });
+  const kpiHtml = kpis.length
+    ? `<div class="pdf-csddx-kpis pdf-csddx-kpis--${kpis.length}">${kpis
+        .map(
+          (k) =>
+            `<div class="pdf-csddx-kpi${k.tone ? ` pdf-csddx-kpi--${k.tone}` : ""}"><span class="pdf-csddx-lab">${esc(k.label)}</span><span class="pdf-csddx-kpi-big${k.bigHtml.length > 16 && !k.bigHtml.includes("<") ? " pdf-csddx-kpi-big--long" : ""}">${k.bigHtml}</span>${k.sub ? `<span class="pdf-csddx-kpi-sub">${esc(k.sub)}</span>` : ""}</div>`,
+        )
+        .join("")}</div>`
+    : "";
+  const sig = signalRowsHtml(buildCsddSignalRows(form, b, flags, lang), lang);
+  if (!kpiHtml && !sig) return "";
+  return `<div class="pdf-csddx-overview" data-csdd-overview="">${kpiHtml}${sig}</div>`;
+}
+
 export type CsddBlokiPdfParts = {
-  /** Pēc CSDD tehnisko datu tabulas: aizliegumi + mērījumi. */
+  /** 03.12: sadaļas sākums - 4 kartītes + ierobežojumu / brīdinājumu joslas. */
+  overview: string;
+  /** Lauki, kas jau ir sākuma kartītēs - tehnisko datu tabulā neatkārto. */
+  kpiFieldKeys: ReadonlySet<keyof CsddFormFields>;
+  /** Pēc CSDD tehnisko datu tabulas: mērījumi. */
   afterTable: string;
   /** Pirms iepriekšējās apskates / TA vēstures: TA defektu analīze. */
   beforeInspections: string;
@@ -164,16 +417,13 @@ export function buildCsddBlokiPdfParts(
   lang: ClientReportLang,
   nowMs: number = Date.now(),
 ): CsddBlokiPdfParts {
-  const none = { afterTable: "", beforeInspections: "" };
-  if (!flags.csddPdfRestrictions && !flags.csddPdfMeasurements && !flags.csddPdfTaAnalysis) return none;
+  if (!csdd) return { overview: "", kpiFieldKeys: new Set(), afterTable: "", beforeInspections: "" };
   const b = buildCsddBloki(csdd, lang, nowMs);
-  if (!b) return none;
   return {
-    afterTable: [
-      flags.csddPdfRestrictions ? buildCsddRestrictionsPdfHtml(b, lang) : "",
-      flags.csddPdfMeasurements ? buildCsddMeasurementsPdfHtml(b.measurements, b.infoDate, lang) : "",
-    ].join(""),
-    beforeInspections: flags.csddPdfTaAnalysis ? buildCsddTaAnalysisPdfHtml(b.ta, b.infoDate, lang) : "",
+    overview: buildCsddOverviewPdfHtml(csdd, b, flags, lang),
+    kpiFieldKeys: csddKpiShownFieldKeys(buildCsddKpis(csdd, b, lang, flags), lang),
+    afterTable: b && flags.csddPdfMeasurements ? buildCsddMeasurementsPdfHtml(b.measurements, b.infoDate, lang) : "",
+    beforeInspections: b && flags.csddPdfTaAnalysis ? buildCsddTaAnalysisPdfHtml(b.ta, b.infoDate, lang) : "",
   };
 }
 
@@ -185,8 +435,8 @@ export const CSDD_BLOKI_PDF_CSS = `
 .pdf-csddx-k{color:#64748b;width:46%;}
 .pdf-csddx-v{font-weight:600;color:#0f172a;}
 .pdf-csddx-muted{color:#94a3b8;font-weight:500;}
-.pdf-csddx-bad{color:#B91C1C;font-weight:700;}
-.pdf-csddx-warn{color:#B45309;font-weight:700;}
+.pdf-csddx-bad{color:#0f172a;font-weight:700;}
+.pdf-csddx-warn{color:#0f172a;font-weight:700;background:#FFF7EA;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .pdf-csddx-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;}
 .pdf-csddx-grid--4{grid-template-columns:repeat(4,minmax(0,1fr));}
 .pdf-csddx-grid li{border:1px solid #E9EDF3;border-radius:8px;padding:6px 9px;min-width:0;break-inside:avoid;}
@@ -213,9 +463,52 @@ export const CSDD_BLOKI_PDF_CSS = `
 .pdf-csddx-qd{color:#86868b;font-weight:600;}
 .pdf-csddx-chip{display:inline-flex;align-items:center;justify-content:center;width:26px;height:20px;border-radius:6px;font-size:11px;font-weight:700;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;}
-.pdf-csddx-r1{background:#F5FBF7;color:#16a34a;}
-.pdf-csddx-r2{background:#FFFBEB;color:#d97706;}
-.pdf-csddx-r3{background:#FEF2F2;color:#dc2626;}
+.pdf-csddx-r1{background:#F1F5F9;color:#0f172a;}
+.pdf-csddx-r2{background:#FFF7EA;color:#0f172a;}
+.pdf-csddx-r3{background:#F6E2BC;color:#0f172a;}
+.pdf-csddx-bar{display:block;height:9px;border-radius:3px;background:#F1F5F9;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-csddx-bar--lg{display:inline-block;width:18px;height:9px;vertical-align:middle;}
+.pdf-csddx-b1{background:#CBD5E1;}
+.pdf-csddx-b2{background:#F6E2BC;}
+.pdf-csddx-b3{background:#E5B867;}
+.pdf-csddx-pill{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;color:#0f172a;
+  background:#F1F5F9;border:1px solid #E2E8F0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-csddx-pill--amb{background:#FFF7EA;border-color:#F0DEBE;}
+.pdf-csddx-cnt .pdf-csddx-pill span{font-weight:500;color:#64748b;font-size:9px;}
+/* 03.12 (variants A): kartītes + signālu joslas. Bez kreisās malas joslām, ikonas bez rāmja, teksts melns/pelēks. */
+.pdf-csddx-overview{margin:0 0 14px;break-inside:avoid;page-break-inside:avoid;}
+.pdf-csddx-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.pdf-csddx-kpis--3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.pdf-csddx-kpis--2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.pdf-csddx-kpis--1{grid-template-columns:minmax(0,1fr);}
+.pdf-csddx-kpi{border:1px solid #E9EDF3;border-radius:8px;padding:10px 11px;display:grid;gap:3px;align-content:start;min-width:0;
+  background:linear-gradient(180deg,#F8FAFC 0%,#fff 55%);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-csddx-kpi--neu{background:linear-gradient(180deg,#EEF2F7 0%,#fff 55%);border-color:#E2E8F0;}
+.pdf-csddx-kpi--alert{background:linear-gradient(180deg,#FCEBEA 0%,#fff 55%);border-color:#E9B9B4;}
+.pdf-csddx-kpi--amb{background:linear-gradient(180deg,#FFF7EA 0%,#fff 55%);border-color:#F0DEBE;}
+.pdf-csddx-lab{display:block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;margin:0;}
+.pdf-csddx-kpi-big{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.2;color:#0f172a;font-variant-numeric:tabular-nums;}
+.pdf-csddx-kpi-big--long{font-size:13px;}
+.pdf-csddx-kpi-unit{font-size:11px;font-weight:600;color:#64748B;}
+.pdf-csddx-kpi-sub{font-size:9px;color:#64748B;line-height:1.35;}
+.pdf-csddx-sec{margin-top:14px;}
+.pdf-csddx-sec>.pdf-csddx-lab{margin-bottom:7px;}
+.pdf-csddx-sig{display:grid;gap:5px;}
+.pdf-csddx-sr{--sb:#F8FAFC;--se:#E9EDF3;--si:#2E9D5A;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;
+  border:1px solid var(--se);border-radius:8px;padding:7px 12px;background:linear-gradient(90deg,var(--sb) 0%,#fff 85%);break-inside:avoid;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pdf-csddx-sr--alert{--sb:#FCEBEA;--se:#E9B9B4;--si:#B42318;}
+.pdf-csddx-sr--warn{--sb:#FFF7EA;--se:#F0DEBE;--si:#A16207;}
+.pdf-csddx-sr--neutral{--sb:#F1F5F9;--se:#E2E8F0;--si:#64748B;}
+.pdf-csddx-sico{display:grid;place-items:center;color:var(--si);}
+.pdf-csddx-sico svg{width:20px;height:20px;}
+.pdf-csddx-st b{display:block;font-size:11px;font-weight:700;color:#0f172a;line-height:1.3;}
+.pdf-csddx-st small{display:block;font-size:9px;color:#64748B;font-weight:400;line-height:1.35;}
+.pdf-csddx-sv{font-size:10px;font-weight:600;color:#0f172a;text-align:right;}
+.pdf-csdd-kv3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:18px;margin:0 0 6px;}
+.pdf-csdd-kv3>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #F1F5F9;font-size:9.5px;line-height:1.35;break-inside:avoid;min-width:0;}
+.pdf-csdd-kv3 .k{color:#64748B;min-width:0;}
+.pdf-csdd-kv3 .v{font-weight:600;color:#0f172a;text-align:right;flex-shrink:0;max-width:64%;overflow-wrap:break-word;}
 .pdf-csddx-legend{display:flex;flex-wrap:wrap;gap:4px 11px;margin:8px 0 0;font-size:9.5px;color:#64748b;align-items:center;}
 .pdf-csddx-legend > span{display:inline-flex;align-items:center;gap:5px;}
 .pdf-csddx-legend .pdf-csddx-chip{width:20px;height:16px;font-size:10px;border-radius:5px;}

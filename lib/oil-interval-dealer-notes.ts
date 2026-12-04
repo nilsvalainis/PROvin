@@ -60,7 +60,34 @@ export type OilExceededInterval = {
    * starp maiņām. Skaitļi deterministiskajam pārsnieguma teikumam (Nils 27.11).
    */
   afterLastChange?: OilAfterLastChangeSpan;
+  /**
+   * 01.12 (A1): pēc pēdējā dīlera ieraksta līdz šodienai ierakstu nav ilgāk par ražotāja intervālu (mēneši).
+   * Tad piebilde par iespējamām apkopēm ārpus oficiālā servisa (`fromDate` = pēdējā ieraksta datums).
+   */
+  noRecordsSince?: boolean;
 };
+
+/** 01.12 (A1): garš periods bez dīlera ierakstiem līdz šodienai - apkopes var būt ārpus oficiālā servisa. */
+export function oilNoRecordsSinceNote(lang: OilNoteLang, lastDate: string): string {
+  const d = formatNoteDate(lastDate);
+  switch (lang) {
+    case "en":
+      return `There are no records in the official dealer system after the last dealer record (${d}) - services and oil changes during this time may have been done at an independent workshop that does not enter data into the dealer system.`;
+    case "ru":
+      return `После последней записи дилера (${d}) в официальной дилерской системе записей нет - обслуживание и замены масла за это время могли выполняться в независимом сервисе, который не вносит данные в дилерскую систему.`;
+    case "de":
+      return `Nach dem letzten Händlereintrag (${d}) gibt es im offiziellen Händlersystem keine Einträge - Wartungen und Ölwechsel in dieser Zeit können in einer freien Werkstatt erfolgt sein, die keine Daten in das Händlersystem einträgt.`;
+    default:
+      return `Pēc pēdējā dīlera ieraksta (${d}) oficiālajā dīlera sistēmā ierakstu nav - apkopes un eļļas maiņas šajā laikā var būt veiktas neatkarīgā servisā, kas datus dīlera sistēmā neievada.`;
+  }
+}
+
+const NO_RECORDS_SINCE_SENTENCE_RE =
+  /(?:Pēc\s+pēdējā\s+dīlera\s+ieraksta|There\s+are\s+no\s+records\s+in\s+the\s+official\s+dealer\s+system|После\s+последней\s+записи\s+дилера|Nach\s+dem\s+letzten\s+Händlereintrag)\s*\(/giu;
+
+export function oilNoRecordsSinceNotePresent(text: string): boolean {
+  return new RegExp(NO_RECORDS_SINCE_SENTENCE_RE.source, "iu").test(plainForCheck(text));
+}
 
 export type OilAfterLastChangeSpan = {
   fromKm: number | null;
@@ -461,6 +488,7 @@ export function stripInsertedOilNotes(text: string): string {
   cut(new RegExp(POSSIBLE_PRESENT_RE.source, "iu"), true);
   cut(NOT_SKIPPED_SENTENCE_START_RE, false);
   cut(new RegExp(AFTER_LAST_CHANGE_SENTENCE_RE.source, "giu"), false);
+  cut(new RegExp(NO_RECORDS_SINCE_SENTENCE_RE.source, "giu"), false);
   return out
     .replace(/[ \t]{2,}/g, " ")
     .replace(/(?:&nbsp;|[ \t])+(<br\s*\/?>)/gi, "$1")
@@ -556,7 +584,11 @@ export function ensureOilIntervalNotes(
     if (s) sentences.push(s);
   }
 
-  if (!oilNotSkippedNotePresent(src)) sentences.push(OIL_NOT_SKIPPED_NOTE[lang]);
+  const sinceLast = intervals.find((iv) => iv.noRecordsSince && iv.fromDate);
+  const exceeded = intervals.filter((iv) => !iv.noRecordsSince);
+  // „Tas nenozīmē…” attiecas uz pārsniegumu - bez pārsnieguma (tikai garš periods bez ierakstiem) to neliek.
+  if (exceeded.length > 0 && !oilNotSkippedNotePresent(src)) sentences.push(OIL_NOT_SKIPPED_NOTE[lang]);
+  if (sinceLast && !oilNoRecordsSinceNotePresent(src)) sentences.push(oilNoRecordsSinceNote(lang, sinceLast.fromDate));
   const withGeneric = intervals.filter((iv) => iv.genericDates.length > 0);
   if (withGeneric.length > 0 && !oilGenericRecordsNotePresent(src)) {
     const dates = [...new Set(withGeneric.flatMap((iv) => iv.genericDates))];

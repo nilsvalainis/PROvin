@@ -80,3 +80,19 @@ describe("LTAB PDF -> pasūtījuma Dropbox mape", () => {
     expect(provOrderFolderName({ vin: "WAUZZZ4M4MD007799", make: "", model: "", year: "", plate: "" })).toBe("Audi WAUZZZ4M4MD007799");
   });
 });
+
+describe("LTAB - viens VIN = viena mape (Nils 02.12)", () => {
+  it("mape jau ir BUSINESS/ - LTAB iet tur, saknē jaunu neveido", async () => {
+    const db = fakeDropbox(["/_PROv/BUSINESS", `/_PROv/BUSINESS/BMW 640I_AB1234_${VIN}_2026-12-01_BUSINESS`, "/_PROv/Ford Ranger"]);
+    const saved = await saveLtabPdfToOrderFolder(db.client, car, pdf, NO_ENV);
+    expect(saved.folderCreated).toBe(false);
+    expect(saved.path).toBe(`/_PROv/BUSINESS/BMW 640I_AB1234_${VIN}_2026-12-01_BUSINESS/LTAB - AB1234.pdf`);
+  });
+
+  it("atrod mapi ar salipušu «VIN» priedēkli", async () => {
+    const db = fakeDropbox([`/_PROv/BMW 640I VIN${VIN}`]);
+    const saved = await saveLtabPdfToOrderFolder(db.client, car, pdf, NO_ENV);
+    expect(saved.folderCreated).toBe(false);
+    expect(saved.path).toBe(`/_PROv/BMW 640I VIN${VIN}/LTAB - AB1234.pdf`);
+  });
+});

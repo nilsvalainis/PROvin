@@ -139,7 +139,7 @@ describe("detectTotalLossFromPdfInput", () => {
 
 describe("c8_total_loss_comment (comment-only mention warning)", () => {
   const tileWithoutLoss = [
-    { id: "incidents" as const, label: "Negadījumi un bojājumi", value: "Nav ierakstu", note: "", tone: "ok" as const },
+    { id: "incidents" as const, label: "Bojājumu vēsture", value: "Nav ierakstu", note: "", tone: "ok" as const },
   ];
 
   it("warns with field name and quote when only a comment mentions a write-off", () => {

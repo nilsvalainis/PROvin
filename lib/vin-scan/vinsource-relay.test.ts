@@ -3,7 +3,13 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { fetchVinSourceViaRelay, vinScanParseFromVinSource } from "@/lib/vin-scan/vinsource-relay";
+import {
+  CARFAX_RELAY_TIMEOUT_MS,
+  VINSOURCE_RELAY_TIMEOUT_MS,
+  fetchVinSourceViaRelay,
+  vinScanParseFromVinSource,
+  vinSourceRelayTimeoutMs,
+} from "@/lib/vin-scan/vinsource-relay";
 
 const ENV = {
   IRISS_LISTINGS_RELAY_URL: "https://csdd-relay.provin.lv/listings",
@@ -83,5 +89,41 @@ describe("releja /vinsource klients", () => {
       fetchImpl: fetchImpl({ ok: true, kind: "queued", note: "kfzgutachten.at: rindā 1. - nolasīs ap 21:02" }),
     });
     expect(queued).toEqual({ ok: false, kind: "queued", reason: "kfzgutachten.at: rindā 1. - nolasīs ap 21:02" });
+  });
+
+  it("03.12: «Pārskenēt» (noCache) sūta nocache:true; parastā skenēšana - nē", async () => {
+    const bodies: unknown[] = [];
+    const fetchImpl = async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ ok: true, kind: "none" }), { status: 200 });
+    };
+    await fetchVinSourceViaRelay("carfax_eu", VIN, { env: ENV, fetchImpl, noCache: true });
+    await fetchVinSourceViaRelay("carfax_eu", VIN, { env: ENV, fetchImpl });
+    await fetchVinSourceViaRelay("kfz_at", VIN, { env: ENV, fetchImpl, date: "20.08.2004", noCache: true });
+    expect(bodies).toEqual([
+      { source: "carfax_eu", vin: VIN, nocache: true },
+      { source: "carfax_eu", vin: VIN },
+      { source: "kfz_at", vin: VIN, date: "20.08.2004", nocache: true },
+    ]);
+  });
+});
+
+describe("A6 04.12: CARFAX.eu releja termiņš (Chrome + captcha risinātājs)", () => {
+  it("CARFAX.eu gaida ilgāk nekā bid.cars; releja žurnālā 65-127 s atbildes ietilpst termiņā", () => {
+    expect(vinSourceRelayTimeoutMs("carfax_eu")).toBe(CARFAX_RELAY_TIMEOUT_MS);
+    expect(vinSourceRelayTimeoutMs("bid_cars")).toBe(VINSOURCE_RELAY_TIMEOUT_MS);
+    expect(CARFAX_RELAY_TIMEOUT_MS).toBeGreaterThan(127_230 + 10_000);
+  });
+
+  it("gaida lēnu releja atbildi, nevis pārtrauc pēc 47 s", async () => {
+    const seen: { aborted: boolean | null } = { aborted: null };
+    const fetchImpl = async (_url: string, init?: RequestInit) => {
+      await new Promise((r) => setTimeout(r, 30));
+      seen.aborted = init?.signal?.aborted ?? null;
+      return new Response(JSON.stringify({ ok: true, kind: "none", json: null, cached: false }), { status: 200 });
+    };
+    const got = await fetchVinSourceViaRelay("carfax_eu", VIN, { env: ENV, fetchImpl });
+    expect(got.ok).toBe(true);
+    expect(seen.aborted).toBe(false);
   });
 });

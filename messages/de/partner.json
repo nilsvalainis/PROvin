@@ -251,7 +251,7 @@
     "packPaidOk": "Paket bezahlt. Die Credits stehen auf Ihrem Konto bereit.",
     "checkoutConsent": "Ich bestätige, dass ich die <terms>Nutzungsbedingungen</terms> und die <privacy>Datenschutzerklärung</privacy> zur Kenntnis genommen habe, stimme der sofortigen Ausführung der digitalen Leistung zu und nehme zur Kenntnis, dass ich mein Widerrufsrecht verliere, sobald mit der Ausführung begonnen wurde.",
     "checkoutConsentAria": "Bestätigung: Nutzungsbedingungen, Datenschutz, sofortiger Leistungsbeginn, Verlust des Widerrufsrechts",
-    "withdrawalRequired": "Bitte setzen Sie das Häkchen bei den Bedingungen, um zur Zahlung fortzufahren.",
+    "withdrawalRequired": "Bitte bestätigen Sie die Bedingungen, um zur Zahlung fortzufahren.",
     "heroSourcesNote": "*Sofern Daten für das konkrete Fahrzeug verfügbar sind.",
     "quoteDivider": "Noch kein Partner?",
     "quoteCta": "Preisangebot anfordern",
@@ -379,7 +379,7 @@
         "unit": "pro Bericht",
         "items": [
           "Historie aus mehreren Quellen: carVertical, autoDNA, Register des Herkunftslandes",
-          "Prüfung auf Widersprüche beim Kilometerstand und Unfallhistorie",
+          "Prüfung auf Widersprüche beim Kilometerstand und Schadenshistorie",
           "Analyse des Inserats und der technischen Risiken des konkreten Modells",
           "Bericht auf Lettisch, Englisch, Deutsch oder Russisch"
         ]

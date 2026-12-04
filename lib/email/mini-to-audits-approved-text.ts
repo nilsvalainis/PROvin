@@ -18,7 +18,7 @@ Tikai PROVIN AUDITS ietver:
 ✓ carVertical, AutoDNA un izcelsmes valsts reģistru datus
 ✓ Oficiālā dīlera datus un izsoļu arhīvus
 
-Tieši PROVIN AUDITS parāda negadījumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.
+Tieši PROVIN AUDITS parāda bojājumu vēsturi, nobraukumu ārvalstīs un oficiālā dīlera datus. Ievestam auto tie ir svarīgākie dati.
 
 Iesakām PROVIN AUDITU. Starpību ({starpiba} €) varat apmaksāt šeit:
 {maksajuma_saite}

@@ -46,6 +46,9 @@ body:has(.admin-ios-theme) {
   --admin-ios-border-strong: #d1d5db;
   --admin-ios-danger: #ff3b30;
   --admin-ios-success: #34c759;
+  --admin-ios-danger-soft: rgb(255 59 48 / 0.12);
+  --admin-ios-warn-soft: rgb(245 158 11 / 0.16);
+  --admin-ios-success-soft: rgb(52 199 89 / 0.1);
   --admin-ios-blue: #007aff;
   --admin-ios-gray: #8e8e93;
 
@@ -69,11 +72,16 @@ body:has(.admin-ios-theme) {
 }
 
 /*
+ * --admin-ios-force-ink: nav definēts = #000 (gaišais, dators). PRO telefonā tumšajā to uzliek
+ * mobile/dark-contrast.css (gaišs), citādi teksts bija melns uz tumša (03.12).
+ */
+
+/*
  * Melnais teksts tikai PRO. IRISS lieto 00-tema tokenus; šie #000 noteikumi
  * pārspēja chip/CTA `text-[var(--chip-active-fg)]` un tumšā režīma --ink.
  */
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) a:not(.iriss-listing-platform-chip):not(.admin-nav-link):not(.iriss-waybill-chip) {
-  color: #000000;
+  color: var(--admin-ios-force-ink, #000000);
 }
 
 /*
@@ -83,14 +91,14 @@ body:has(.admin-ios-theme) {
  * Viss :where() iekšā - specifiskums nemainās.
  */
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) :is(p, span, h1, h2, h3, h4, h5, h6, label, small, li, dt, dd):not(:where(.am-badge, .am-icon, .am-chip-count, [class*="text-white"], :is(a, button, [role="button"])[class*="text-white"] *)) {
-  color: #000000;
+  color: var(--admin-ios-force-ink, #000000);
 }
 
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-slate-"],
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-zinc-"],
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-neutral-"],
 .admin-ios-theme:not(:has(.admin-m[data-section="iriss"])) [class*="text-gray-"] {
-  color: #000000 !important;
+  color: var(--admin-ios-force-ink, #000000) !important;
 }
 
 /*
@@ -208,19 +216,43 @@ body:has(.admin-ios-theme) {
 
 .admin-ios-theme .bg-red-700,
 .admin-ios-theme .bg-red-600,
-.admin-ios-theme .bg-red-500,
-.admin-ios-theme .text-red-700,
-.admin-ios-theme .text-red-600 {
+.admin-ios-theme .bg-red-500 {
   background-color: var(--admin-ios-danger) !important;
   color: #fff !important;
 }
 
 .admin-ios-theme .bg-emerald-500,
-.admin-ios-theme .bg-green-600,
-.admin-ios-theme .text-emerald-700,
-.admin-ios-theme .text-green-700 {
+.admin-ios-theme .bg-green-600 {
   background-color: var(--admin-ios-success) !important;
   color: #fff !important;
+}
+
+/*
+ * Vienots statusa stils (Nils 03.12): ne krāsainu burtu, ne spilgtu pilnu šūnu.
+ * Statusa teksta klases = neitrāls teksts uz maiga fona (sarkans / dzintars / ļoti maigs zaļš).
+ * Jaunā kodā lieto `components/admin/AdminStatus.tsx` (punkts + maigs fons).
+ */
+.admin-ios-theme .text-red-700,
+.admin-ios-theme .text-red-600,
+.admin-ios-theme .text-rose-700,
+.admin-ios-theme .text-rose-600 {
+  background-color: var(--admin-ios-danger-soft) !important;
+  color: var(--color-apple-text) !important;
+  border-radius: 4px;
+}
+
+.admin-ios-theme .text-amber-700,
+.admin-ios-theme .text-amber-800 {
+  background-color: var(--admin-ios-warn-soft) !important;
+  color: var(--color-apple-text) !important;
+  border-radius: 4px;
+}
+
+.admin-ios-theme .text-emerald-700,
+.admin-ios-theme .text-green-700 {
+  background-color: var(--admin-ios-success-soft) !important;
+  color: var(--color-apple-text) !important;
+  border-radius: 4px;
 }
 
 /* Remove remaining orange accents inside admin scope. */

@@ -96,6 +96,9 @@ export async function POST(req: Request) {
     );
   }
 
+  // 02.12 Nils: «Dati gatavi» drīkst sūtīt arī bez dīlera ierakstiem (pēc sarunas ar klientu sūta citu, individuāli
+  // piemeklētu informāciju). Brīdinājums ir adminā, sūtīšanu nebloķē.
+
   const draftVin = draft?.orderEdits?.vin?.trim() ?? "";
   const vinRaw = (order.vin ?? "").trim() || draftVin;
   const vin = vinRaw && isValidVin(vinRaw) ? normalizeVin(vinRaw) : "";
@@ -131,6 +134,8 @@ export async function POST(req: Request) {
       vin: vin || null,
       facts: extras?.facts ?? [],
       offerExpiresAt: extras?.offerExpiresAt ?? null,
+      // Līguma rinda kājenē (Nils 02.12) - tikai checkout ar `withdrawal_waiver_ack`.
+      ...(order.withdrawalWaiverAck === true && !b2bClient ? { contractNote: true } : {}),
     },
   });
   if (!emailSent) {

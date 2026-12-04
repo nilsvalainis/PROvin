@@ -30,7 +30,7 @@ function loadCounts(): Promise<DealerCoverageCounts | null> {
   return promise;
 }
 
-function useDealerCoverageCounts(): DealerCoverageCounts | null {
+export function useDealerCoverageCounts(): DealerCoverageCounts | null {
   const [counts, setCounts] = useState<DealerCoverageCounts | null>(null);
   useEffect(() => {
     let alive = true;

@@ -2,6 +2,8 @@
 
 export function asvFetchErrorLv(code: string): string {
   switch (code) {
+    case "oneauto_region_blocked":
+      return "OneAuto nav pieejams (RU/BY).";
     case "insufficient_balance":
       return "Nepietiekams OneAutoAPI konta atlikums.";
     case "invalid_vin":

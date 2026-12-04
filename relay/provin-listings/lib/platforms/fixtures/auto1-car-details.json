@@ -1,0 +1,284 @@
+{
+ "bodies": [
+  {
+   "meta": {
+    "details": {
+     "stockNumber": "XX12345",
+     "manufacturer": "BMW",
+     "modelDescription": "5er 540i",
+     "otherNotes": {
+      "original": null,
+      "translated": null
+     }
+    },
+    "highlights": [
+     {
+      "partName": "damage-engine-aggregate-engine",
+      "descriptionKey": "global.damages.damage-all-highlight",
+      "photos": [
+       {
+        "absoluteUrl": "https://img-pa.auto1.com/img00/aa/00aa00aa00aa00aa00aa00aa00aa00aa/pa/XX12345_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.jpg"
+       }
+      ]
+     }
+    ],
+    "equipmentGroups": [
+     {
+      "group": "global.equipment_groups.Towbar",
+      "items": [
+       {
+        "descriptionOriginal": "Anhängerkupplung",
+        "descriptionTranslated": "Trailer hitch"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.Heated seats",
+      "items": [
+       {
+        "descriptionOriginal": "Sitzheizung vorn",
+        "descriptionTranslated": "Seat heating front"
+       },
+       {
+        "descriptionOriginal": "Sitzheizung hinten",
+        "descriptionTranslated": "Seat heating rear"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.ABS",
+      "items": [
+       {
+        "descriptionOriginal": "ABS",
+        "descriptionTranslated": "Anti-lock Braking System (ABS)"
+       }
+      ]
+     }
+    ],
+    "datEquipmentGroups": [
+     {
+      "group": "global.equipment_groups.G0",
+      "items": [
+       {
+        "descriptionOriginal": "Fahrassistenz-System: Auffahrwarnsystem",
+        "descriptionTranslated": "Driver Assistance System: Front collision warning"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G1",
+      "items": [
+       {
+        "descriptionOriginal": "Spurwechsel-Warnsystem",
+        "descriptionTranslated": "Driving assistance system: lane departure warning system"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G2",
+      "items": [
+       {
+        "descriptionOriginal": "Aufmerksamkeitsassistent",
+        "descriptionTranslated": "Driver Assistance System: Attention Assistant"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G3",
+      "items": [
+       {
+        "descriptionOriginal": "Fahrassistent",
+        "descriptionTranslated": "Driving Assistance System: Driving Assistant"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G4",
+      "items": [
+       {
+        "descriptionOriginal": "Leuchtweitenregulierung automatisch",
+        "descriptionTranslated": "Automatic headlight range control"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G5",
+      "items": [
+       {
+        "descriptionOriginal": "Volllederausstattung",
+        "descriptionTranslated": "Interior equipment: Full leather"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G6",
+      "items": [
+       {
+        "descriptionOriginal": "Ambientes Licht",
+        "descriptionTranslated": "Ambient lighting"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G7",
+      "items": [
+       {
+        "descriptionOriginal": "Sport-Automatikgetriebe (8-Gang)",
+        "descriptionTranslated": "Sport Automatic transmission - (8-speed)"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G8",
+      "items": [
+       {
+        "descriptionOriginal": "Sicherheitssystem Active Protection",
+        "descriptionTranslated": "Security system Active Protection"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G9",
+      "items": [
+       {
+        "descriptionOriginal": "3. Bremsleuchte LED",
+        "descriptionTranslated": "3rd brake light LED"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G10",
+      "items": [
+       {
+        "descriptionOriginal": "Head-Up-Display",
+        "descriptionTranslated": "Head-up display"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G11",
+      "items": [
+       {
+        "descriptionOriginal": "Lenkradheizung",
+        "descriptionTranslated": "Heated steering wheel"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G12",
+      "items": [
+       {
+        "descriptionOriginal": "Sitzbelüftung vorn",
+        "descriptionTranslated": "Ventilated front seats"
+       }
+      ]
+     },
+     {
+      "group": "global.equipment_groups.G13",
+      "items": [
+       {
+        "descriptionOriginal": "Komfortzugang",
+        "descriptionTranslated": null
+       }
+      ]
+     }
+    ],
+    "service": {
+     "serviceImages": [
+      {
+       "absoluteUrl": "https://img-pa.auto1.com/img00/aa/00aa00aa00aa00aa00aa00aa00aa00aa/pa/XX12345_ffffffffffffffffffffffffffffffff.jpg",
+       "area": "documents"
+      }
+     ]
+    },
+    "damages": [
+     {
+      "subSectionValue": "damage-body-right",
+      "parts": [
+       {
+        "partKey": "global.damages.rear-right-rim",
+        "descriptionKey": "global.damages.scratch",
+        "photos": []
+       }
+      ]
+     }
+    ]
+   },
+   "vehicle": {
+    "images": [
+     {
+      "absoluteUrl": "https://img-pa.auto1.com/img00/aa/00aa00aa00aa00aa00aa00aa00aa00aa/pa/XX12345_11111111111111111111111111111111.jpg",
+      "area": "front-left"
+     },
+     {
+      "absoluteUrl": "https://img-pa.auto1.com/img00/aa/00aa00aa00aa00aa00aa00aa00aa00aa/pa/XX12345_22222222222222222222222222222222.jpg",
+      "area": "left"
+     },
+     {
+      "absoluteUrl": "https://img-pa.auto1.com/img00/aa/00aa00aa00aa00aa00aa00aa00aa00aa/pa/XX12345_33333333333333333333333333333333.jpg",
+      "area": "rear"
+     },
+     {
+      "absoluteUrl": "https://img-pa.auto1.com/img00/aa/00aa00aa00aa00aa00aa00aa00aa00aa/pa/XX12345_44444444444444444444444444444444.jpg",
+      "area": "documents"
+     }
+    ],
+    "damagesV3": [
+     {
+      "area": "global.damages-v3.area.right",
+      "subAreas": [
+       {
+        "subArea": "x",
+        "subAreaImages": [
+         {
+          "fullUrl": "https://img-pa.auto1.com/img00/aa/00aa00aa00aa00aa00aa00aa00aa00aa/pa/XX12345_dddddddddddddddddddddddddddddddd.jpg"
+         },
+         {
+          "fullUrl": "https://img-pa.auto1.com/img00/aa/00aa00aa00aa00aa00aa00aa00aa00aa/pa/XX12345_11111111111111111111111111111111.jpg"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "damageImages": []
+   }
+  },
+  {
+   "referenceStockNumber": "XX12345",
+   "cars": [
+    {
+     "stockNumber": "YY99999",
+     "images": [
+      {
+       "absoluteUrl": "https://img-pa.auto1.com/img11/bb/x/pa/YY99999_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg"
+      },
+      {
+       "absoluteUrl": "https://img-pa.auto1.com/img11/bb/x/pa/YY99999_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "meta": {
+    "details": {
+     "stockNumber": "ZZ00001"
+    },
+    "datEquipmentGroups": [
+     {
+      "group": "g",
+      "items": [
+       {
+        "descriptionTranslated": "Other car item"
+       }
+      ]
+     }
+    ]
+   },
+   "vehicle": {
+    "images": []
+   }
+  }
+ ]
+}

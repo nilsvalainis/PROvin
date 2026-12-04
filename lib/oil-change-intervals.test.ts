@@ -299,7 +299,15 @@ describe("buildOilChangeIntervalPdfHtml", () => {
     expect(html).toContain("pdf-oil-int__kpis");
     expect(html).toContain("pdf-oil-int__cov");
     expect(html).toContain("pdf-oil-int__caution");
-    expect(html).toContain("Svarīgi par apkopes datiem");
+    expect(html).toContain("Par apkopes datiem");
+    expect(html).toContain("pdf-oil-int__caution-icon");
+    // PDF atskaitē piezīmi liek zem dīlera komentāriem - tabulas HTML bez tās.
+    const noNote = buildOilChangeIntervalPdfHtml(
+      buildOilChangeIntervalSeries([row("03.04.2016", "31400", "Eļļas maiņa"), row("12.03.2018", "61200", "Eļļas maiņa")]),
+      { omitCaution: true },
+    );
+    expect(noNote).toContain("pdf-oil-int__table");
+    expect(noNote).not.toContain("pdf-oil-int__caution");
     expect(html).toContain("autorizētie dīleri un lieli servisu tīkli");
     expect(html).toContain("Neatkarīgie servisi šos datus nesūta");
     expect(html).toContain("nepierāda, ka apkope nav veikta");

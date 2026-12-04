@@ -26,6 +26,13 @@ import {
 } from "@/lib/oneauto-catalog";
 
 describe("OneAuto katalogs", () => {
+  it("produktu paskaidrojumi adminā ir latviski (QA 03.12)", () => {
+    for (const p of ONEAUTO_PRODUCTS) {
+      expect(p.hint).not.toMatch(/\b(Engine|Trim|Colou?rs?|Factory|Options|Codes|Dealer|Service|Records)\b/);
+    }
+    expect(ONEAUTO_PRODUCTS.find((p) => p.id === "oe_service_history")?.hint).toBe("Dīlera servisa ieraksti");
+  });
+
   it("summē atzīmēto produktu cenas", () => {
     expect(oneautoProductsCostCents(["oe_build_sheet", "oe_service_history"])).toBe(495);
     expect(formatOneautoCostEur(495)).toBe("€4.95");
@@ -38,7 +45,7 @@ describe("OneAuto katalogs", () => {
 
   it("atlasa tikai zināmos produktu id", () => {
     expect(parseOneautoProductIds(["vin_decoder", "nope", "vin_decoder"])).toEqual(["vin_decoder"]);
-    expect(parseOneautoProductIds(["oe_service_schedule", "oe_service_history"])).toEqual([
+    expect(parseOneautoProductIds(["oe_unknown_product", "oe_service_history"])).toEqual([
       "oe_service_history",
     ]);
     expect(ONEAUTO_DEFAULT_PRODUCT_IDS).toEqual(["oe_service_history"]);
@@ -185,11 +192,11 @@ describe("OneAuto katalogs", () => {
     expect(oneautoPayloadPrimaryMessage(payload)).toMatch(/no data available/i);
     expect(oneautoResultTone({ ok: false, error: "no_data", payload })).toBe("problem");
     expect(oneautoProductStatusLabel({ ok: false, error: "no_data", payload })).toBe(
-      "nav datu (nav iekasēts)",
+      "nav datu · bez maksas",
     );
     expect(
       oneautoProductStatusLabel({ ok: false, error: "no_data", payload, fallback: "vin_scan" }),
-    ).toBe("nav datu (nav iekasēts) · fallback: lokālais VIN dekodējums");
+    ).toBe("nav datu · bez maksas · fallback: lokālais VIN dekodējums");
   });
 
   it("no_data un kļūdas produktus neiekasē un neslēpj sarkanajā kopsavilkumā", () => {

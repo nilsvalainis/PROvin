@@ -99,16 +99,16 @@ export function proTodayRows(input: ProTodayInput): ProTodayRow[] {
   if (proHome) {
     // Tas pats, ko rāda saraksts ar `?termins=nokavets` (MINI, auditi un dīleri).
     const overdue = proHome.orders.overdue + proHome.dealers.overdue;
-    const oldest = [proHome.orders.oldestOverdueFromUnix, proHome.dealers.oldestOverdueFromUnix].filter(
-      (v): v is number => typeof v === "number" && Number.isFinite(v),
-    );
-    // Kavējums skaitās no termiņa beigām (48 h pēc sākuma).
-    const oldestFrom = oldest.length > 0 ? Math.min(...oldest) : null;
+    // Kavējums skaitās no termiņa beigām (audits 48 h, dīleris 24 h pēc sākuma).
+    const oldestEnds = [proHome.orders, proHome.dealers]
+      .filter((t) => typeof t.oldestOverdueFromUnix === "number" && Number.isFinite(t.oldestOverdueFromUnix))
+      .map((t) => (t.oldestOverdueFromUnix as number) * 1000 + (t.windowMs ?? 48 * 3_600_000));
+    const oldestEnd = oldestEnds.length > 0 ? Math.min(...oldestEnds) : null;
     rows.push({
       id: "overdue",
       count: overdue,
       title: "Auditi kavē",
-      sub: overdue > 0 && oldestFrom != null ? `vecākais ${formatProTodayAge(nowMs - (oldestFrom * 1000 + 48 * 3_600_000))}` : "termiņi kārtībā",
+      sub: overdue > 0 && oldestEnd != null ? `vecākais ${formatProTodayAge(nowMs - oldestEnd)}` : "termiņi kārtībā",
       href: `/admin/dashboard?${ADMIN_ORDERS_DEADLINE_PARAM}=nokavets`,
       alert: overdue > 0,
     });

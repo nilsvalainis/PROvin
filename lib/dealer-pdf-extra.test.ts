@@ -97,7 +97,7 @@ describe("dīlera PDF EXTRA", () => {
   it("bez izvēles - nekādas EXTRA sadaļas (kā līdz šim)", () => {
     const html = docOf(payload());
     expect(html).not.toContain("pdf-dealer-extra");
-    expect(html).not.toContain("EXTRA · Papildu dati");
+    expect(html).not.toContain("Citi avoti");
     expect(html).not.toContain("NOBRAUKUMA VĒSTURE");
     expect(html).not.toContain("MNT.EE");
     expect(html).toContain("OFICIĀLĀ DĪLERA DATI");
@@ -106,14 +106,14 @@ describe("dīlera PDF EXTRA", () => {
   it("ieslēdz tikai izvēlētās sadaļas", () => {
     const html = docOf(payload({ dealerExtra: ["mnt_ee"] }));
     const extra = extraPart(html);
-    expect(extra).toContain("EXTRA · Papildu dati");
+    expect(extra).toContain("Citi avoti");
     expect(extra).toContain("Igaunijas reģistrs");
     expect(extra).toContain("statuss");
     // Neizvēlētie: nav CSDD kartītes, LTAB, kopējo tabulu
     expect(extra).not.toContain("LTAB teksts");
     expect(extra).not.toContain('class="pdf-csdd');
     expect(extra).not.toContain("NOBRAUKUMA VĒSTURE");
-    expect(extra).not.toContain("NEGADĪJUMU VĒSTURE");
+    expect(extra).not.toContain("BOJĀJUMU VĒSTURE");
     // Kājene paliek dīlera
     expect(html).not.toContain("PROVIN_BUSINESS");
   });
@@ -126,10 +126,10 @@ describe("dīlera PDF EXTRA", () => {
     expect(extra).not.toContain("pdf-sec-brand-mark");
   });
 
-  it("maksas avoti nekad - arī kopējās tabulās", () => {
+  it("neizvēlēti maksas avoti un komentāri nenonāk PDF - arī kopējās tabulās", () => {
     const html = docOf(
       payload({
-        dealerExtra: ["unifiedMileage", "unifiedIncidents", "csdd", "ltab", "mnt_ee", "autodna", "carvertical", "carfax"] as never,
+        dealerExtra: ["unifiedMileage", "unifiedIncidents", "csdd", "ltab", "mnt_ee"],
       }),
     );
     const extra = extraPart(html);
@@ -143,6 +143,23 @@ describe("dīlera PDF EXTRA", () => {
     expect(html).not.toContain("98 000");
     expect(html).not.toContain("Admin negadījumu komentārs");
     expect(html).not.toContain("Admin nobraukuma komentārs");
+  });
+
+  it("izvēlēts maksas avots parādās (Nils 29.11) - ar vispārīgu virsrakstu", () => {
+    const html = docOf(payload({ dealerExtra: ["autodna"] }));
+    const extra = extraPart(html);
+    expect(extra).toContain("Eiropas vēstures datubāze");
+    expect(extra).toContain("AutoDNA statuss");
+    const heads = extra.match(/<h2 class="pdf-sec pdf-sec--nobar">[^<]*<\/h2>/g) ?? [];
+    for (const h of heads) expect(h).not.toMatch(/AutoDNA/i);
+    // Neizvēlētais maksas avots - nav
+    expect(html).not.toContain("CarVertical statuss");
+  });
+
+  it("izvēlēts maksas avots nonāk arī kopējā nobraukuma tabulā", () => {
+    const extra = extraPart(docOf(payload({ dealerExtra: ["unifiedMileage", "carvertical"] })));
+    expect(extra).toMatch(/98[\s\u00a0 ]?000/);
+    expect(extra).not.toMatch(/99[\s\u00a0 ]?000/);
   });
 
   it("kopējā nobraukuma tabula ņem tikai izvēlētos avotus + dīleri", () => {
@@ -159,28 +176,107 @@ describe("dīlera PDF EXTRA", () => {
     expect(html).toContain("Estonian registry");
   });
 
-  it("pieejamība: tikai sadaļas ar datiem, bez maksas avotiem", () => {
+  it("pieejamība: tikai aizpildītās sadaļas, arī maksas avoti un komentāri", () => {
     const av = dealerExtraAvailability(payload());
     const keys = av.map((a) => a.key);
     expect(keys).toContain("csdd");
     expect(keys).toContain("ltab");
     expect(keys).toContain("mnt_ee");
     expect(keys).toContain("unifiedMileage");
+    expect(keys).toContain("autodna");
+    expect(keys).toContain("carvertical");
+    expect(keys).toContain("mileageComment");
+    expect(keys).toContain("incidentsSummary");
     expect(keys).not.toContain("cc_vin");
     expect(keys).not.toContain("tjekbil");
-    expect(keys as string[]).not.toContain("autodna");
-    expect(keys as string[]).not.toContain("carvertical");
+    expect(keys).not.toContain("carfax");
+    // Tukši eksperta teksti / sludinājums / foto - nav sarakstā
+    expect(keys).not.toContain("irissSummary");
+    expect(keys).not.toContain("irissInspection");
+    expect(keys).not.toContain("irissTechnicalRisks");
+    expect(keys).not.toContain("sludinajums");
+    expect(keys).not.toContain("incidentPhotos");
     expect(av.find((a) => a.key === "mnt_ee")?.count).toBe(1);
   });
 
+  it("pieejamība: aizpildītie eksperta teksti un grupas (Avoti / Ieteikumi un analīze / Tabulas)", () => {
+    const av = dealerExtraAvailability(
+      payload({ iriss: "<p>Kopsavilkuma teksts</p>", apskatesPlāns: "<p>Pārbaudīt piekari</p>", tehniskoRiskuAnalize: " " }),
+    );
+    const keys = av.map((a) => a.key);
+    expect(keys).toContain("irissSummary");
+    expect(keys).toContain("irissInspection");
+    expect(keys).not.toContain("irissTechnicalRisks");
+    const groups = av.map((a) => a.group);
+    expect(av.find((a) => a.key === "irissSummary")?.group).toBe("analysis");
+    expect(av.find((a) => a.key === "unifiedMileage")?.group).toBe("tables");
+    expect(av.find((a) => a.key === "autodna")?.group).toBe("sources");
+    // Izvēlnes secība: Avoti -> Ieteikumi un analīze -> Tabulas
+    expect(groups.lastIndexOf("sources")).toBeLessThan(groups.indexOf("analysis"));
+    expect(groups.lastIndexOf("analysis")).toBeLessThan(groups.indexOf("tables"));
+  });
+
   it("normalize - tikai zināmās atslēgas", () => {
-    expect(normalizeDealerExtra(["autodna", "csdd", "csdd", "x", "unifiedMileage"])).toEqual(["unifiedMileage", "csdd"]);
+    expect(normalizeDealerExtra(["autodna", "csdd", "csdd", "x", "unifiedMileage"])).toEqual([
+      "unifiedMileage",
+      "csdd",
+      "autodna",
+    ]);
     const v = dealerExtraCombinedVisibility(DEALER_ONLY_PDF_VISIBILITY, ["csdd"]);
     expect(v.autodna).toBe(false);
     expect(v.carvertical).toBe(false);
     expect(v.carfax).toBe(false);
     expect(v.csdd).toBe(true);
     expect(v.auto_records).toBe(true);
+  });
+
+  it("izvēlēts eksperta teksts parādās dīlera PDF; neizvēlēts - nav", () => {
+    const p = payload({
+      iriss: "<p>Kopsavilkuma teksts XQ1</p>",
+      apskatesPlāns: "<p>Pārbaudīt piekari XQ2</p>",
+      tehniskoRiskuAnalize: "<p>Ķēdes risks XQ3</p>",
+    });
+    expect(docOf(p)).not.toMatch(/XQ1|XQ2|XQ3/);
+    const html = docOf({ ...p, dealerExtra: ["irissSummary"] });
+    const extra = extraPart(html);
+    expect(extra).toContain("XQ1");
+    expect(extra).toContain("Kopsavilkums");
+    expect(html).not.toContain("XQ2");
+    expect(html).not.toContain("XQ3");
+  });
+
+  it("«Ieteikumi klātienes apskatei» - skaidra izvēle pārāka par dīlera noklusējumu (28.11)", () => {
+    const p = payload({ apskatesPlāns: "<p>Pārbaudīt piekari XQ2</p>" });
+    expect(docOf(p)).not.toContain("XQ2");
+    const extra = extraPart(docOf({ ...p, dealerExtra: ["irissInspection", "irissTechnicalRisks"] }));
+    expect(extra).toContain("XQ2");
+    expect(extra).toContain("Ieteikumi klātienes apskatei");
+  });
+
+  it("eksperta teksta virsraksts EN", () => {
+    const html = docOf(payload({ iriss: "<p>Summary XQ1</p>", dealerExtra: ["irissSummary"] }), "en");
+    expect(extraPart(html)).toContain("Summary XQ1");
+    expect(extraPart(html)).toContain(">Summary<");
+  });
+
+  it("sludinājuma analīze - tikai ja izvēlēta, bez portāla logo virsrakstā", () => {
+    const la = { ...createDefaultSourceBlocks().listing_analysis, sellerPortrait: "Pārdevējs XQ7" };
+    const p = payload({ listingAnalysis: la, listingUrl: "https://www.ss.lv/msg/x.html" });
+    expect(docOf(p)).not.toContain("XQ7");
+    expect(dealerExtraAvailability(p).map((a) => a.key)).toContain("sludinajums");
+    const extra = extraPart(docOf({ ...p, dealerExtra: ["sludinajums"] }));
+    expect(extra).toContain("XQ7");
+    expect(extra).toContain("Sludinājuma analīze");
+    expect(extra).not.toContain("pdf-sec-brand-mark");
+  });
+
+  it("tabulu komentāri tikai, ja izvēlēti", () => {
+    const base = extraPart(docOf(payload({ dealerExtra: ["unifiedMileage", "unifiedIncidents"] })));
+    expect(base).not.toContain("Admin nobraukuma komentārs");
+    expect(base).not.toContain("Admin negadījumu komentārs");
+    const withC = extraPart(docOf(payload({ dealerExtra: ["mileageComment", "incidentsSummary"] })));
+    expect(withC).toContain("Admin nobraukuma komentārs");
+    expect(withC).toContain("Admin negadījumu komentārs");
   });
 
   it("genericizeSectionHead aizstāj logo un nosaukumu", () => {
@@ -204,14 +300,14 @@ describe("priekšskats", () => {
     const all = buildReportPreviewDocumentHtml(p, "all");
     expect(body(all)).not.toContain("pdf-preview-empty");
     expect(all).toContain("NOBRAUKUMA VĒSTURE");
-    expect(all).toContain("NEGADĪJUMU VĒSTURE");
+    expect(all).toContain("BOJĀJUMU VĒSTURE");
     expect(all).toContain("WBAJL71000BX48215");
     const mileage = buildReportPreviewDocumentHtml(p, "mileage");
     // CSDD, dīleris un visi avoti vienā tabulā.
     for (const km of ["143", "47", "99", "98", "120"]) expect(body(mileage)).toMatch(new RegExp(`${km}[\\s\u00a0 ]?\\d{3}`));
-    expect(mileage).not.toContain("NEGADĪJUMU VĒSTURE");
+    expect(mileage).not.toContain("BOJĀJUMU VĒSTURE");
     const inc = buildReportPreviewDocumentHtml(p, "incidents");
-    expect(inc).toContain("NEGADĪJUMU VĒSTURE");
+    expect(inc).toContain("BOJĀJUMU VĒSTURE");
     expect(inc).not.toContain("NOBRAUKUMA VĒSTURE");
     expect(body(inc)).toContain("02.08.2023");
   });

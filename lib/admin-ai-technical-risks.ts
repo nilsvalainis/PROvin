@@ -61,6 +61,7 @@ import {
   type CanonicalGearbox,
 } from "@/lib/gearbox-kind-guard";
 import { stripRepairSpeculation } from "@/lib/ai-expert-field-guards";
+import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { formatApplicableUnitFactsForPrompt, parseVehicleYear } from "@/lib/unit-facts/check";
 import { buildCanonicalFactsSheet } from "@/lib/canonical-facts-sheet";
 import {
@@ -186,7 +187,7 @@ async function generateV1(input: AiOrderContextInput): Promise<TechnicalRiskAnal
       stream: input.stream,
     });
     const gearbox = resolveCanonicalGearbox({ sourceBlocks: blocks, vin: input.vin, contextText: orderContext });
-    return applyTechRiskFinalGuards({ text: finalizeText(raw) }, gearbox, orderContext);
+    return applyTechRiskFinalGuards({ text: finalizeText(raw) }, gearbox, orderContext, dealerServiceRecordsMissing(blocks));
   } catch (e) {
     rethrowNormalizedIncompleteComment(e, (t) =>
       stripUnauthorizedEuroAmounts(
@@ -382,7 +383,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
               facts: dealerFacts,
             }),
           ]),
-        }, gearbox, orderContext);
+        }, gearbox, orderContext, dealerServiceRecordsMissing(blocks));
       }
     }
     return applyTechRiskFinalGuards({
@@ -396,7 +397,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
           facts: dealerFacts,
         }),
       ]),
-    }, gearbox, orderContext);
+    }, gearbox, orderContext, dealerServiceRecordsMissing(blocks));
   } catch (e) {
     rethrowNormalizedIncompleteComment(e, (t) =>
       stripUnauthorizedEuroAmounts(
@@ -414,8 +415,11 @@ function applyTechRiskFinalGuards(
   result: TechnicalRiskAnalysisResult,
   gearbox: CanonicalGearbox,
   sourceText: string,
+  /** 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā. */
+  dealerDataMissing = false,
 ): TechnicalRiskAnalysisResult {
-  const cleaned = stripGearboxContradictions(stripRepairSpeculation(result.text, { sourceText }), gearbox);
+  let cleaned = stripGearboxContradictions(stripRepairSpeculation(result.text, { sourceText }), gearbox);
+  if (dealerDataMissing) cleaned = stripDealerDataMentions(cleaned);
   if (cleaned === result.text || !cleaned.trim()) return result;
   return { ...result, text: cleaned };
 }

@@ -6,7 +6,9 @@
  *    (bezmaksas pieejamības pārbaude, nekas netiek pirkts).
  *  - kfzgutachten.at: sākumlapas forma (VIN + 1. reģ. datums -> «Suchen») -> `POST /Home/Search` JSON
  *    (bezmaksas saraksts; atzinumus NEKAD nepērk - «Bestellen» neklikšķina).
- * Captcha/Turnstile/reCAPTCHA te neklikšķina, nerisina un neapiet: ja lapa atsaka, atgriež `blocked`/`captcha`.
+ * Captcha/Turnstile/reCAPTCHA te neklikšķina. Maksas risinātājs (2Captcha, `captcha-solver.mjs`) tiek saukts
+ * tikai, ja `opts.captcha` ir padots un avota karogs ieslēgts (CARFAX_CAPTCHA_SOLVER / BIDCARS_CAPTCHA_SOLVER),
+ * ar dienas limitu; citādi atgriež `blocked`/`captcha` kā līdz šim.
  */
 import {
   bidCarsSearchApiUrl,
@@ -19,6 +21,7 @@ import {
   readKfzSearch,
   VINSOURCE_TIMEOUT_MS,
 } from "./vinsource-logic.mjs";
+import { carfaxRecordCheckWithSolver, installTurnstileHook, solveCloudflareChallengeInPage } from "./captcha-solver.mjs";
 
 const CHALLENGE_TITLE_RE = /just a moment|attention required|security verification/i;
 
@@ -50,10 +53,26 @@ async function waitPastChallenge(page, deadline, capMs) {
   return !CHALLENGE_TITLE_RE.test(title);
 }
 
-async function readBidCars(page, vin, deadline) {
+/**
+ * Gaida izaicinājumu; ja nenokrīt un risinātājs atļauts - viens 2Captcha Turnstile risinājums un vēlreiz gaida.
+ * @returns {Promise<{passed: boolean, note?: string}>}
+ */
+async function passChallenge(page, url, deadline, capMs, captcha, source) {
+  if (await waitPastChallenge(page, deadline, capMs)) return { passed: true };
+  if (!captcha) return { passed: false };
+  const solveFn = captcha.solveChallenge ?? solveCloudflareChallengeInPage;
+  const solved = await solveFn(page, { source, url, cfg: captcha.cfg, budget: captcha.budget });
+  if (!solved.ok) return { passed: false, note: solved.note };
+  if (await waitPastChallenge(page, deadline, 15_000)) return { passed: true, note: solved.note };
+  return { passed: false, note: "pēc Turnstile risinājuma izaicinājums palika" };
+}
+
+async function readBidCars(page, vin, deadline, captcha) {
+  if (captcha) await installTurnstileHook(page);
   await goto(page, "https://bid.cars/en/", deadline);
-  if (!(await waitPastChallenge(page, deadline, 12_000))) {
-    return { kind: "blocked", note: "bid.cars: Cloudflare izaicinājums nenokrita" };
+  const home = await passChallenge(page, "https://bid.cars/en/", deadline, 12_000, captcha, "bid_cars");
+  if (!home.passed) {
+    return { kind: "blocked", note: `bid.cars: Cloudflare izaicinājums nenokrita${home.note ? ` (${home.note})` : ""}` };
   }
   const api = await page
     .evaluate(
@@ -81,8 +100,9 @@ async function readBidCars(page, vin, deadline) {
   if (search.kind === "none") return { kind: "none", search: { results: 0 } };
   if (search.kind !== "lot") return { kind: "error", note: search.note };
   const resp = await goto(page, search.lotUrl, deadline);
-  if (!(await waitPastChallenge(page, deadline, 8_000))) {
-    return { kind: "blocked", note: "bid.cars lota lapa: Cloudflare izaicinājums nenokrita" };
+  const lot = await passChallenge(page, search.lotUrl, deadline, 8_000, captcha, "bid_cars");
+  if (!lot.passed) {
+    return { kind: "blocked", note: `bid.cars lota lapa: Cloudflare izaicinājums nenokrita${lot.note ? ` (${lot.note})` : ""}` };
   }
   await page.waitForSelector(".sales-history-table, #secondary-info", { timeout: stepTimeout(deadline, 8_000) }).catch(() => undefined);
   const html = await page.content().catch(() => "");
@@ -124,17 +144,40 @@ async function submitCarfaxOnce(page, vin, deadline, { dwellMs }) {
  * CARFAX.eu bezmaksas pieejamības pārbaude, viens mēģinājums. Captcha netiek risināta, klikšķināta vai apieta.
  * Pēc 403 INVALID_CAPTCHA uzreiz NEatkārto (tas tikai pazemina vērtējumu) - atdzišanu vada server.mjs.
  */
-async function readCarfax(page, vin, deadline) {
+async function readCarfax(page, vin, deadline, captcha) {
   const got = await submitCarfaxOnce(page, vin, deadline, { dwellMs: 4_000 });
   if (got.blocked) return { kind: "blocked", note: "CARFAX.eu: Cloudflare izaicinājums nenokrita" };
   if (got.noInput) return { kind: "error", note: "CARFAX.eu: VIN lauks nav atrasts" };
   if (got.timeout) return { kind: "error", note: "CARFAX.eu: pārbaudes atbilde nepienāca laikā" };
   const read = readCarfaxRecordCheck(got.status, got.text);
   if (read.kind === "error") {
-    if (isCarfaxCaptchaReject(got.status, got.text)) return { ...read, note: "CARFAX.eu: reCAPTCHA noraidīja (403)", captcha: true };
+    if (isCarfaxCaptchaReject(got.status, got.text)) {
+      // Bezmaksas Chrome mēģinājums neizdevās - viens maksas risinājums (ja karogs + limits atļauj).
+      if (captcha) {
+        const solved = await readCarfaxWithSolver(vin, captcha);
+        if (solved) return solved;
+      }
+      return { ...read, note: "CARFAX.eu: reCAPTCHA noraidīja (403)", captcha: true };
+    }
     return read;
   }
   return { kind: read.kind, json: read.json };
+}
+
+/**
+ * CARFAX.eu tikai ar risinātāju (bez Chrome): reCAPTCHA v2 Enterprise žetons `record-check` pieprasījumā.
+ * Atgriež rezultātu vai null, ja risinātājs izslēgts / limits / neizdevās.
+ */
+export async function readCarfaxWithSolver(vin, captcha) {
+  const check = captcha.carfaxCheck ?? carfaxRecordCheckWithSolver;
+  const got = await check(vin, { cfg: captcha.cfg, budget: captcha.budget });
+  if (!got || got.skipped) return null;
+  const read = readCarfaxRecordCheck(got.status, got.text);
+  if (read.kind === "error") {
+    if (isCarfaxCaptchaReject(got.status, got.text)) return { ...read, note: "CARFAX.eu: reCAPTCHA noraidīja arī risinātāja žetonu (403)", captcha: true };
+    return read;
+  }
+  return { kind: read.kind, json: read.json, solver: true };
 }
 
 /**
@@ -186,8 +229,8 @@ async function readKfz(page, vin, date, deadline) {
  */
 export async function readVinSource(page, source, vin, opts = {}) {
   const deadline = Date.now() + (opts.timeoutMs ?? VINSOURCE_TIMEOUT_MS);
-  if (source === "bid_cars") return readBidCars(page, vin, deadline);
-  if (source === "carfax_eu") return readCarfax(page, vin, deadline);
+  if (source === "bid_cars") return readBidCars(page, vin, deadline, opts.captcha);
+  if (source === "carfax_eu") return readCarfax(page, vin, deadline, opts.captcha);
   if (source === "kfz_at") return readKfz(page, vin, String(opts.date ?? ""), deadline);
   return { kind: "error", note: "nezināms avots" };
 }

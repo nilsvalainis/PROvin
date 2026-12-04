@@ -17,7 +17,7 @@ import {
 const VIN = "WBA5R1C0XLFH42873";
 
 test("validVinSourceRequest: tikai zināmi avoti un 17 zīmju VIN", () => {
-  assert.deepEqual(validVinSourceRequest({ source: "bid_cars", vin: " wba5r1c0xlfh42873 " }), { ok: true, source: "bid_cars", vin: VIN });
+  assert.deepEqual(validVinSourceRequest({ source: "bid_cars", vin: " wba5r1c0xlfh42873 " }), { ok: true, source: "bid_cars", vin: VIN, noCache: false });
   assert.equal(validVinSourceRequest({ source: "plc_auction", vin: VIN }).ok, false);
   assert.equal(validVinSourceRequest({ source: "carfax_eu", vin: "WBA5R1C0XLFH4287" }).ok, false);
   assert.equal(validVinSourceRequest({ source: "carfax_eu", vin: "WBA5R1C0XLFH4287O" }).ok, false);
@@ -83,6 +83,17 @@ test("createVinSourceCache: 24 h tikai found/none, vecākie izkrīt", () => {
   assert.equal(cache.get("b"), null);
 });
 
+test("vinsource nocache: «Pārskenēt» izmet keša atbildi, lai avotu lasa no jauna", () => {
+  assert.equal(validVinSourceRequest({ source: "carfax_eu", vin: VIN, nocache: true }).noCache, true);
+  assert.equal(validVinSourceRequest({ source: "carfax_eu", vin: VIN, nocache: "1" }).noCache, false);
+  assert.equal(validVinSourceRequest({ source: "kfz_at", vin: KVIN, date: "20.08.2004", nocache: true }).noCache, true);
+  const cache = createVinSourceCache({ now: () => 0, ttlMs: 1000 });
+  cache.set("k", { kind: "found", html: "<p>vecs" });
+  assert.equal(cache.get("k").cached, true);
+  cache.delete("k");
+  assert.equal(cache.get("k"), null);
+});
+
 test("createCarfaxCooldown: pauze pēc captcha, dubultojas, veiksme atiestata", () => {
   let t = 1_000_000;
   const cd = createCarfaxCooldown({ baseMs: 1_000, maxMs: 3_000, now: () => t });
@@ -128,6 +139,7 @@ test("kfz_at pieprasījums: vajag precīzu datumu; atslēgā VIN + datums", () =
     source: "kfz_at",
     vin: KVIN,
     date: "20.08.2004",
+    noCache: false,
   });
   assert.equal(validVinSourceRequest({ source: "kfz_at", vin: KVIN }).ok, false);
   assert.equal(validVinSourceRequest({ source: "kfz_at", vin: KVIN, date: "08.2004" }).ok, false);

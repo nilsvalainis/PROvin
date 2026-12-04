@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { runOrderTaskJob } from "@/lib/admin-bg-jobs-client";
+import { JOJ_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
 import { normalizeVin } from "@/lib/order-field-validation";
 import { emptyAsvJojIngest, type AsvBlockState, type AsvJojIngest, type AsvJojLotDomain } from "@/lib/asv-report";
 import {
-  appendAsvPhotoGroups,
+  asvBlockAfterJojIngest,
   formatJojAsvCostUsd,
   formatJojFetchedAtRiga,
   jojCacheHitLabel,
   jojCacheNoneConfirmMessage,
 } from "@/lib/joj-asv-merge";
-import { syncAsvPhotoGroupsAndFlat } from "@/lib/asv-photo-types";
 
 const inp =
   "min-w-0 w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-[var(--color-apple-text)] placeholder:text-slate-400 focus:border-[var(--color-provin-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/25";
@@ -106,25 +107,42 @@ export function AdminJojIngestBar({
     },
     prev: AsvBlockState,
   ) => {
-    if (!body.block) return;
-    const photoGroups = appendAsvPhotoGroups(prev.photoGroups, body.storedPhotoGroups);
-    const synced = syncAsvPhotoGroupsAndFlat(
-      photoGroups.length > 0 ? photoGroups : body.block.photoGroups,
-    );
-    const nextIngest = { ...(body.jojIngest ?? body.block.jojIngest ?? emptyAsvJojIngest()) };
-    if (body.failedPhotoGroups?.length) nextIngest.failedPhotoGroups = body.failedPhotoGroups;
-    else delete nextIngest.failedPhotoGroups;
-    if (!nextIngest.lot && prev.jojIngest?.lot) {
-      nextIngest.lot = prev.jojIngest.lot;
-      nextIngest.lotDomain = prev.jojIngest.lotDomain;
+    const next = asvBlockAfterJojIngest(prev, body);
+    if (next) onChange(next);
+  };
+
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  /**
+   * 02.12 (Nils): ielāde fonā serverī - drīkst pārslēgt lapu, serveris pats ieraksta ASV blokā.
+   * `true` - apstrādāts (arī kļūda); `false` - fona darbi nav pieejami, jāiet vecais ceļš.
+   */
+  const runInBackground = async (input: Record<string, unknown>): Promise<boolean> => {
+    if (!sessionId) return false;
+    const bg = await runOrderTaskJob({ type: JOJ_JOB_TYPE, sessionId, input }, { isAlive: () => alive.current });
+    if (bg === "unavailable") return false;
+    if (!alive.current) return true;
+    const job = bg.job;
+    if (bg.existing || !job) {
+      setError(null);
+      return true;
     }
-    onChange({
-      ...body.block,
-      photoGroups: synced.photoGroups,
-      photos: synced.photos,
-      comments: prev.comments,
-      jojIngest: nextIngest,
-    });
+    if (job.status !== "done") {
+      setError(job.uncertain ? "Nav zināms, vai JoJ ielāde notika - pārbaudi datus pirms jaunas ielādes." : job.error || jojFetchErrorLv("upstream_error"));
+      return true;
+    }
+    const code = typeof job.result?.errorCode === "string" ? job.result.errorCode : "";
+    const summary = typeof job.result?.summary === "string" ? job.result.summary : "";
+    if (code === "missing_joj_credentials") setError(jojFetchErrorLv(code));
+    else if (code) setError(summary || jojFetchErrorLv(code));
+    else if (typeof job.result?.draftError === "string") setError(String(job.result.detail ?? jojFetchErrorLv("upstream_error")));
+    return true;
   };
 
   const retryFailedPhotos = async () => {
@@ -132,6 +150,17 @@ export function AdminJojIngestBar({
     setBusy(true);
     setError(null);
     try {
+      if (
+        await runInBackground({
+          vin: effectiveVin,
+          listingUrl,
+          knownLot: knownLot ?? undefined,
+          skipCache: false,
+          retryPhotoGroups: ingest?.failedPhotoGroups ?? [],
+        })
+      ) {
+        return;
+      }
       const res = await fetch("/api/admin/sources/joj", {
         method: "POST",
         credentials: "include",
@@ -181,6 +210,16 @@ export function AdminJojIngestBar({
     setBusy(true);
     setError(null);
     try {
+      if (
+        await runInBackground({
+          vin: effectiveVin,
+          listingUrl,
+          knownLot: knownLot ?? undefined,
+          skipCache: cacheHoldsNone || (cachedForVin && ingest?.status === "found"),
+        })
+      ) {
+        return;
+      }
       const res = await fetch("/api/admin/sources/joj", {
         method: "POST",
         credentials: "include",

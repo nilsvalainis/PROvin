@@ -26,18 +26,24 @@ describe("admin system prompt sizes", () => {
  * 24.11.2026 (2): lauku aģenta prompti +~265 zīmes (~65 tokeni) - „Pārdevēja apgalvojumi sludinājumā” salīdzināšana ar datiem.
  * 25.11.2026: lauku aģenta prompti +~330-430 zīmes (~85-110 tokeni) - BANNED VOCABULARY «pirkt / nepirkt», «iesakām iegādāties»,
  *   «slēdziens / verdikts» (Nils: PROVIN dod ieteikumus, lēmumu pieņem klients).
+ * 01.12.2026: visi prompti +~100-280 zīmes (~25-70 tokeni) - ziemas sāls valstis tikai no brīfa rindas, neliels kritums
+ *   starp dažādu valstu reģistriem = «iespējama korekcija vai datu neatbilstība; jāpārbauda».
+ * 02.12.2026: visi prompti +390 zīmes (~95 tokeni) - AI_DEALER_DATA_ABSENT_RULES (Nils: ja dīlera datu nav,
+ *   dīlera datus nepiemini; «pieejamajos dīlera ierakstos nav redzams», ne «nav veikts»).
+ * 04.12.2026: visi prompti +~90-290 zīmes (~25-70 tokeni) - eļļas faktu lapa ir vienīgā patiesība; ražotāja plānotā
+ *   apkope («Mazā apkope», «Apkope A/B») ir eļļas maiņa; faktu pārbaude - tvērums un aprēķini.
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 32_400,
-  source_dealer: 38_500,
-  technical_risks_v1: 90_350,
-  inspection: 82_740,
-  summary: 81_910,
-  mileage: 81_920,
-  incidents: 83_510,
-  price: 29_450,
-  seller: 78_340,
-  oil_intervals: 35_600,
+  source_csdd: 33_130,
+  source_dealer: 39_190,
+  technical_risks_v1: 91_460,
+  inspection: 83_920,
+  summary: 83_080,
+  mileage: 83_690, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 84_780,
+  price: 30_260,
+  seller: 79_450,
+  oil_intervals: 36_740,
 };
 
 describe("admin system prompt size ceilings", () => {

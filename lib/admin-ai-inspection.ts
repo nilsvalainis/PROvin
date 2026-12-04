@@ -20,7 +20,9 @@ import {
 } from "@/lib/source-summary-comment-format";
 import { applyPaintGaugeStaticBlock } from "@/lib/paint-gauge-static-block";
 import { AI_ROUTE_BUDGET_MS, createAiRequestBudget } from "@/lib/ai-request-budget";
+import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { applyExpertFieldGuards, type ExpertFieldGuardOptions } from "@/lib/ai-expert-field-guards";
+import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
 
 /**
@@ -52,7 +54,11 @@ export async function generateInspectionRecommendationsWithAi(
   });
   const gearbox = resolveCanonicalGearbox({ sourceBlocks: input.sourceBlocks, vin: input.vin, contextText: context });
   const gearboxBlock = gearboxPromptBlock(gearbox);
-  const guards: ExpertFieldGuardOptions = { gearbox, sourceText: context };
+  const guards: ExpertFieldGuardOptions = {
+    gearbox,
+    sourceText: context,
+    dealerDataMissing: dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks)),
+  };
   const finalize = (t: string) => finalizeInspectionComment(t, guards);
 
   const userPrompt = appendAiOperatorNotesSection(

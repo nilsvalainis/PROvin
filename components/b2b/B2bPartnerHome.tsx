@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import { dealerUnavailableClientText } from "@/lib/dealer-data-availability";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import { Link, useRouter } from "@/i18n/navigation";
 import { B2bPartnerBuyReports } from "@/components/b2b/B2bPartnerBuyReports";
@@ -253,6 +254,7 @@ export function B2bPartnerHome({
       });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
+        make?: string;
         ok?: boolean;
         duplicate?: boolean;
         orderedAt?: string;
@@ -262,6 +264,10 @@ export function B2bPartnerHome({
       };
       if (res.status === 401) {
         router.replace("/partneriem");
+        return;
+      }
+      if (data.error === "dealer_unavailable_make") {
+        setVinError(dealerUnavailableClientText(data.make || "Volvo", locale));
         return;
       }
       if (res.status === 403 || data.error === "dealer_disabled") {

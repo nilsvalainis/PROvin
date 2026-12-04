@@ -20,7 +20,7 @@ export default async function AdminMorningSummaryPage() {
           Rīta kopsavilkums
         </h1>
         <p className="mt-1.5 text-[13px] text-[var(--color-provin-muted)]" data-amx-hint>
-          48 h audita SLA un neatbildētie ātrie vērtējumi.
+          Audita SLA 48 h, dīlera datu 24 h, un neatbildētie ātrie vērtējumi.
         </p>
       </AdminDashboardHeaderWithMenu>
       <div className="mt-5 max-md:px-4">

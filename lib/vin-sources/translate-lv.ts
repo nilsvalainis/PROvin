@@ -243,6 +243,18 @@ const ET_TERMS: Record<string, string> = {
   "eestis registreerimine": "reģistrācija Igaunijā",
   registreerimistunnistus: "reģistrācijas apliecība",
   "esmane registreerimine": "pirmā reģistrācija",
+  // 03.12 (Lexus JTHADAAD905005103): mnt.ee notikumu un lauku teksti klienta PDF
+  "tellitud numbrimärk väljastatud": "pasūtītā numurzīme izsniegta",
+  "numbrimärk väljastatud": "numurzīme izsniegta",
+  "registreerimiseelne nõuete kontroll": "pirmsreģistrācijas prasību pārbaude",
+  "registreerimistasu": "reģistrācijas nodeva",
+  "tasutakse registreerimisel/järgmisel omanikuvahetusel": "tiks samaksāta reģistrējot / nākamās īpašnieka maiņas brīdī",
+  "tasutakse registreerimisel": "tiks samaksāta reģistrējot",
+  "järgmisel omanikuvahetusel": "nākamās īpašnieka maiņas brīdī",
+  "kiiruse piirang": "ātruma ierobežojums",
+  korraline: "periodiskā",
+  eestis: "Igaunijā",
+  numbrimärk: "numurzīme",
   // statusi
   "kehtiv": "spēkā esošs",
   "registrist kustutatud": "izslēgts no reģistra",
@@ -298,7 +310,11 @@ export function capitalizeFactValue(value: string): string {
   let t = capitalizeRegistryEvent(value);
   if (!t) return "";
   t = t.replace(/,\s+(\p{L})/gu, (_m, letter: string) => `, ${letter.toLocaleUpperCase("lv")}`);
-  t = t.replace(/\(\s*(\p{L})/gu, (_m, letter: string) => `(${letter.toLocaleUpperCase("lv")}`);
+  // Iekavas pēc nosaukuma («A/S (Beigusies)») - ar lielo burtu; teikuma vidū pēc mazā burta vārda nē
+  // (04.12: «papildu (dīzeļa) nodoklis», «Alteration ban (oriģināls)»).
+  t = t.replace(/(^|[^\p{Ll}\s]\s*|[^\s]\s*(?=\())\(\s*(\p{L})/gu, (m, pre: string, letter: string) =>
+    /\p{Ll}\s*$/u.test(pre) ? m : `${pre}(${letter.toLocaleUpperCase("lv")}`,
+  );
   t = t.replace(/·\s+(\p{L})/gu, (_m, letter: string) => `· ${letter.toLocaleUpperCase("lv")}`);
   return t;
 }

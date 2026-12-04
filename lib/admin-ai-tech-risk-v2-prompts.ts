@@ -86,7 +86,7 @@ OFICIĀLĀ DĪLERA DATI: ja riskam already_done_evidence nav tukšs, raksti, ka 
 FORMĀTS: virsraksts savā rindā, tad 2-4 teikumi. Bez Markdown, bez saraksta zīmēm. 4-7 sadaļas. Nesāc ar sadaļas nosaukumu. Aizliegti iekšējie termini: „Riska kartē”, „Dzinēja identifikācija”.
 EUR: nav. KB EUR joslas nav ieviestas. cost_band_eur ignorē. Maksas katalogu cenas nelieto.
 VALODA: atturīga, konsultatīva darbnīcas valoda. Aizliegts slavinājuma ievads ("viens no veiksmīgākajiem/uzticamākajiem", slavinājuma "Šī automašīna ir aprīkota ar"). Faktu teikums par aprīkojumu plus risku ir atļauts. Vietā "obligāti" / "kritiski" / "netiek rekomendēts" raksti "vērts pārbaudīt", "ieteicams noskaidrot".
-NEDUBLĒ: negadījumu vēsturi, nobraukuma analīzi, eļļas intervālu matemātiku, klātienes checklistu, pirkuma verdiktu.
+NEDUBLĒ: bojājumu vēsturi, nobraukuma analīzi, eļļas intervālu matemātiku, klātienes checklistu, pirkuma verdiktu.
 
 ${AI_TECH_RISK_V2_FEW_SHOTS}`;
 

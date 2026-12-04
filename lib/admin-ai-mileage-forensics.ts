@@ -298,6 +298,11 @@ export type OdometerRollbackBound = {
   fromCountry?: string;
   toCountry?: string;
   kind?: OdometerDropKind;
+  /**
+   * 01.12 (Nils, #20): neliels kritums starp DAŽĀDU valstu reģistriem (piem. 4 135 km Zviedrija -> Latvija) -
+   * „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”, nevis „norāda uz manipulāciju”.
+   */
+  crossCountryCautious?: boolean;
   /** Tikai `suspectedEntryError`: kurš rādījums ir ārpus secības. */
   suspect?: { date: string; km: number; source: string };
 };

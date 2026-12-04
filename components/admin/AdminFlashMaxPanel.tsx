@@ -42,13 +42,16 @@ export type FlashMaxDraft = {
   setSelection: Dispatch<SetStateAction<FlashMaxSelection>>;
   notes: string;
   setNotes: Dispatch<SetStateAction<string>>;
+  /** B2B (partnera) pasūtījums: noklusējumā bez klienta analīzes sadaļām (`FLASH_MAX_B2B_UNCHECKED_IDS`). */
+  b2b?: boolean;
 };
 
 /** Izvēles stāvoklis glabājas pie pogas, lai starp atvēršanām nepazūd (kā līdz šim datorā). */
-export function useFlashMaxDraft(): FlashMaxDraft {
-  const [selection, setSelection] = useState<FlashMaxSelection>(defaultFlashMaxSelection);
+export function useFlashMaxDraft(opts?: { b2b?: boolean }): FlashMaxDraft {
+  const b2b = opts?.b2b === true;
+  const [selection, setSelection] = useState<FlashMaxSelection>(() => defaultFlashMaxSelection({ b2b }));
   const [notes, setNotes] = useState("");
-  return { selection, setSelection, notes, setNotes };
+  return { selection, setSelection, notes, setNotes, b2b };
 }
 
 type Size = "compact" | "touch";
@@ -231,7 +234,7 @@ export function AdminFlashMaxPanel({
           izķeksētas.
         </p>
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" className={chip} disabled={busy} onClick={() => preset(defaultFlashMaxSelection())}>
+          <button type="button" className={chip} disabled={busy} onClick={() => preset(defaultFlashMaxSelection({ b2b: draft.b2b }))}>
             Noklusējumi
           </button>
           <button type="button" className={chip} disabled={busy} onClick={() => preset(emptyFlashMaxSelection())}>

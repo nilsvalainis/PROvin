@@ -24,7 +24,11 @@ type ReviewAskView = {
 };
 
 const btn =
-  "min-h-7 rounded-md border border-slate-300 bg-white px-2 text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-7 rounded-md border border-slate-300 bg-white px-2 text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 max-md:px-3 max-md:text-[14px]";
+
+/** 03.12: telefonā izvēles rūtiņas visa rinda ≥44 px pieskārienam (agrāk 13×13 px rūtiņa). */
+const checkLabel = "inline-flex items-center gap-1.5 max-md:min-h-11 max-md:gap-2 max-md:pr-1 max-md:text-[14px]";
+const checkBox = "max-md:h-5 max-md:w-5";
 
 /**
  * Pasūtījumā: «Atsauksme: lūgta 29.11» / «plānota 27.11» / «nav lūgta (indikators nav zaļš)»,
@@ -34,10 +38,13 @@ export function AdminReviewAskPanel({
   sessionId,
   vin,
   phone,
+  className = "mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-apple-text)]",
 }: {
   sessionId: string;
   vin?: string | null;
   phone?: string | null;
+  /** 02.12: datorā panelis ir pasūtījuma galvenes rindā (bez savas atstarpes). */
+  className?: string;
 }) {
   const [marks, setMarks] = useState<OrderClientMarks | null>(null);
   const [ask, setAsk] = useState<ReviewAskView | null>(null);
@@ -116,12 +123,13 @@ export function AdminReviewAskPanel({
   };
 
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-apple-text)]">
+    <div className={className}>
       <span className="font-medium">{status}</span>
       {!asked ? (
-        <label className="inline-flex items-center gap-1.5">
+        <label className={checkLabel}>
           <input
             type="checkbox"
+            className={checkBox}
             disabled={busy}
             checked={optOut}
             onChange={(e) => void post({ action: "review_opt_out", sessionId, optOut: e.target.checked })}
@@ -140,9 +148,10 @@ export function AdminReviewAskPanel({
         </button>
       ) : null}
       {onlyGreen != null ? (
-        <label className="inline-flex items-center gap-1.5 text-[var(--color-provin-muted)]">
+        <label className={`${checkLabel} text-[var(--color-provin-muted)]`}>
           <input
             type="checkbox"
+            className={checkBox}
             disabled={busy}
             checked={onlyGreen}
             onChange={(e) => void post({ action: "review_settings", onlyGreen: e.target.checked })}

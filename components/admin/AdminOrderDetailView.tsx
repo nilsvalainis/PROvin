@@ -37,23 +37,29 @@ import { formatOrderTimestampSec } from "@/lib/format-order-datetime";
 import { SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS } from "@/lib/admin-source-blocks";
 import type { OrderDraftState } from "@/lib/admin-order-draft-types";
 import { stripHeardAboutFromClientNotes } from "@/lib/stripe-session";
-import { externalPlainTextToRichSeed } from "@/lib/admin-rich-comment-html";
 import type { CustomerHistory } from "@/lib/admin-customer-history";
-import {
-  orderEditsNeedServerPatch,
-  orderEditsPersistKey,
-  pickOrderEditsForHydration,
-  serializeOrderEditsForLocalStorage,
-} from "@/lib/admin-order-edits-persist";
+import { pickOrderEditsForHydration, serializeOrderEditsForLocalStorage } from "@/lib/admin-order-edits-persist";
+import { diffOrderEditsForPatch, rebaseLocalOrderEdits, type OrderEditsTextField } from "@/lib/admin-order-edits-merge";
+import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
+import { ORDER_DRAFT_SERVER_UPDATED_EVENT, type OrderDraftServerUpdatedDetail } from "@/lib/admin-bg-jobs-client";
 import { AdminAuditResultColorControl } from "@/components/admin/AdminAuditResultColorControl";
 import { AdminOrderNoteChip, useAdminOrderNote } from "@/components/admin/AdminOrderNote";
 import { AdminReviewAskPanel } from "@/components/admin/AdminReviewAskPanel";
+import { useAdminMobileViewport } from "@/components/admin/useAdminMobileViewport";
+import { AdminCheckThisRegTaskCard } from "@/components/admin/AdminCheckThisRegTask";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
 import { AdminAuditSlaOrderBanner } from "@/components/admin/AdminAuditSlaWarningBanner";
+import { orderPreparationWindowMs } from "@/lib/admin-audit-deadline";
 import { AdminOrderVinPlateResolutionBanner } from "@/components/admin/AdminOrderVinPlateResolutionBanner";
 import { orderVinPlateResolutionIsFailed } from "@/lib/order-vin-plate-resolution";
 import { AD_CHANNEL_LABELS_LV, isAdChannel } from "@/lib/ad-attribution";
+import {
+  adminNotesEditorValue,
+  adminNotesFromEditor,
+  adminPaymentStatusLv,
+  splitOrderNotesForAdmin,
+} from "@/lib/admin-order-meta-view";
 
 export function AdminOrderAttributionLines({
   attribution,
@@ -127,6 +133,8 @@ export type AdminOrderDetailClientModel = {
   partnerId?: string | null;
   partnerCompanyName?: string | null;
   partnerAuditPurpose?: "client" | "internal" | null;
+  /** OneAuto licences 9. p.: RU/BY klients - OneAuto netiek izsaukts. */
+  oneautoRegionBlocked?: "RU" | "BY" | null;
   /** Stripe `metadata.checkout_line` — MINI vs AUDITS PDF nosaukumam. */
   checkoutLine?: string | null;
   /** Stripe `session.locale` - vietnes valoda pasūtot (klienta PDF / e-pastu noklusētā valoda). */
@@ -182,6 +190,20 @@ function orderEditsFromServerDraft(serverOrderDraft: Pick<OrderDraftState, "orde
   };
 }
 
+/** Lapas pārvaldītie `orderEdits` lauki (pārējos - valoda, piezīme - saglabā atsevišķi). */
+const VIEW_ORDER_EDITS_FIELDS: readonly OrderEditsTextField[] = [
+  "vin",
+  "listingUrl",
+  "customerName",
+  "customerEmail",
+  "customerPhone",
+  "contactMethod",
+  "notes",
+  "internalComment",
+  "mileageComment",
+  "sourcesComparisonComment",
+];
+
 function storageKeyOrderEdits(sessionId: string) {
   return `provin-admin-order-edits-v1-${sessionId}`;
 }
@@ -222,8 +244,11 @@ export function AdminOrderDetailView({
   const skipOrderEditsAutosaveFlash = useRef(true);
   const editsRef = useRef(edits);
   editsRef.current = edits;
-  /** Pēdējais servera orderEdits stāvoklis (atslēga) - nemainītu nesūta. */
-  const lastServerEditsKeyRef = useRef<string | null>(null);
+  /**
+   * Pēdējais zināmais servera `orderEdits` stāvoklis. 02.12: serverim sūta TIKAI laukus, kas atšķiras no tā
+   * (+ bāzi), lai fona AI darba ierakstītais lauks (nobraukuma komentārs u.c.) netiktu pārrakstīts ar veco vērtību.
+   */
+  const lastServerEditsRef = useRef<OrderDraftOrderEdits>({});
   const [pdfVisibility, setPdfVisibility] = useState<PdfVisibilitySettings>(() =>
     defaultPdfVisibilityForOrder({
       checkoutLine: order.checkoutLine,
@@ -252,8 +277,8 @@ export function AdminOrderDetailView({
       /* ignore */
     }
     const picked = pickOrderEditsForHydration(serverOrderDraft, localRaw);
-    // Servera stāvoklis: ja lokālais = serveris, atverot neko nesūta; ja lokāli ir jaunāks - sūta.
-    lastServerEditsKeyRef.current = orderEditsPersistKey(serverOrderDraft?.orderEdits);
+    // Servera stāvoklis: ja lokālais = serveris, atverot neko nesūta; ja lokāli ir jaunāks - sūta (tikai mainītos laukus).
+    lastServerEditsRef.current = { ...(serverOrderDraft?.orderEdits ?? {}) };
     setEdits({
       ...(typeof picked.vin === "string" ? { vin: picked.vin } : {}),
       ...(typeof picked.listingUrl === "string" ? { listingUrl: picked.listingUrl } : {}),
@@ -269,7 +294,7 @@ export function AdminOrderDetailView({
         : {}),
     });
     try {
-      localStorage.setItem(key, serializeOrderEditsForLocalStorage(picked));
+      localStorage.setItem(key, serializeOrderEditsForLocalStorage(picked, lastServerEditsRef.current));
     } catch {
       /* quota */
     }
@@ -292,34 +317,87 @@ export function AdminOrderDetailView({
     }
   }, []);
 
+  /**
+   * 02.12: sūta tikai mainītos laukus + bāzi (serveris apvieno pa laukiem). Atbildē - apvienotie servera lauki:
+   * lauki, ko šī lapa nav mainījusi (piem. fona AI darbs ierakstīja), tiek pieņemti.
+   */
+  const sendOrderEditsPatch = useCallback(
+    async (opts: { keepalive?: boolean } = {}): Promise<boolean> => {
+      if (!orderDraftPersistenceEnabled) return true;
+      const prevServer = lastServerEditsRef.current;
+      const sent = editsRef.current;
+      const diff = diffOrderEditsForPatch(sent, prevServer);
+      if (!diff.changed) return true;
+      try {
+        const res = await fetch("/api/admin/order-draft", {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          keepalive: opts.keepalive ?? true,
+          body: JSON.stringify({ sessionId: order.id, orderEdits: diff.patch, orderEditsBase: diff.base }),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json().catch(() => ({}))) as { orderEdits?: OrderDraftOrderEdits };
+        const server = data.orderEdits && typeof data.orderEdits === "object" ? data.orderEdits : null;
+        // Nosūtītās vērtības = zināmais servera stāvoklis (serveris tās var nedaudz attīrīt - nesūtām atkārtoti).
+        lastServerEditsRef.current = { ...prevServer, ...(server ?? {}), ...diff.patch };
+        if (server) {
+          const others = VIEW_ORDER_EDITS_FIELDS.filter((f) => !(f in diff.patch));
+          const { adopted } = rebaseLocalOrderEdits(editsRef.current, prevServer, server, others);
+          if (adopted.length > 0) {
+            setEdits((cur) => rebaseLocalOrderEdits(cur, prevServer, server, adopted).next);
+          }
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [order.id, orderDraftPersistenceEnabled],
+  );
+
+  /** Fona AI darbam: pirms sākuma saglabā `orderEdits` (serveris lauka maiņu pārbauda pret saglabāto). */
+  const flushOrderEditsNow = useCallback(() => sendOrderEditsPatch({ keepalive: false }), [sendOrderEditsPatch]);
+
+  /** 02.12: fona darbs ierakstīja melnrakstā - ielādē servera `orderEdits` un pieņem laukus, ko lapa nav mainījusi. */
+  useEffect(() => {
+    if (!orderDraftPersistenceEnabled) return;
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<OrderDraftServerUpdatedDetail>).detail;
+      if (detail?.sessionId !== order.id) return;
+      void (async () => {
+        try {
+          const res = await fetch(`/api/admin/order-draft?sessionId=${encodeURIComponent(order.id)}&workspace=1`, {
+            credentials: "include",
+            cache: "no-store",
+          });
+          if (!res.ok) return;
+          const data = (await res.json().catch(() => ({}))) as { orderEdits?: OrderDraftOrderEdits };
+          if (!data.orderEdits || typeof data.orderEdits !== "object") return;
+          const server = data.orderEdits;
+          const prevServer = lastServerEditsRef.current;
+          lastServerEditsRef.current = { ...server };
+          const { adopted } = rebaseLocalOrderEdits(editsRef.current, prevServer, server, VIEW_ORDER_EDITS_FIELDS);
+          if (adopted.length > 0) setEdits((cur) => rebaseLocalOrderEdits(cur, prevServer, server, adopted).next);
+        } catch {
+          /* nākamais notikums / saglabāšana */
+        }
+      })();
+    };
+    window.addEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(ORDER_DRAFT_SERVER_UPDATED_EVENT, onUpdated);
+  }, [order.id, orderDraftPersistenceEnabled]);
+
   useEffect(() => {
     if (!hydrated) return;
     const t = window.setTimeout(() => {
       void (async () => {
         try {
-          localStorage.setItem(storageKeyOrderEdits(order.id), serializeOrderEditsForLocalStorage(edits));
+          localStorage.setItem(storageKeyOrderEdits(order.id), serializeOrderEditsForLocalStorage(edits, lastServerEditsRef.current));
         } catch {
           /* quota */
         }
-        let srvOk = !orderDraftPersistenceEnabled;
-        if (orderDraftPersistenceEnabled && !orderEditsNeedServerPatch(edits, lastServerEditsKeyRef.current)) {
-          srvOk = true;
-        } else if (orderDraftPersistenceEnabled) {
-          try {
-            const sentKey = orderEditsPersistKey(edits);
-            const res = await fetch("/api/admin/order-draft", {
-              method: "PATCH",
-              credentials: "include",
-              headers: { "Content-Type": "application/json" },
-              keepalive: true,
-              body: JSON.stringify({ sessionId: order.id, orderEdits: edits }),
-            });
-            srvOk = res.ok;
-            if (res.ok) lastServerEditsKeyRef.current = sentKey;
-          } catch {
-            srvOk = false;
-          }
-        }
+        const srvOk = await sendOrderEditsPatch();
         if (skipOrderEditsAutosaveFlash.current) {
           skipOrderEditsAutosaveFlash.current = false;
         } else {
@@ -333,14 +411,14 @@ export function AdminOrderDetailView({
       try {
         localStorage.setItem(
           storageKeyOrderEdits(order.id),
-          serializeOrderEditsForLocalStorage(editsRef.current),
+          serializeOrderEditsForLocalStorage(editsRef.current, lastServerEditsRef.current),
         );
       } catch {
         /* quota */
       }
       // Servera flush aizejot - atsevišķā efektā zemāk (tikai, ja ir nenosūtītas izmaiņas), ne pie katras izmaiņas.
     };
-  }, [edits, hydrated, order.id, orderDraftPersistenceEnabled]);
+  }, [edits, hydrated, order.id, sendOrderEditsPatch]);
 
   useEffect(() => {
     if (!orderEditsAutosaveFlash) return;
@@ -356,7 +434,7 @@ export function AdminOrderDetailView({
     try {
       localStorage.setItem(
         storageKeyOrderEdits(order.id),
-        serializeOrderEditsForLocalStorage(editsRef.current),
+        serializeOrderEditsForLocalStorage(editsRef.current, lastServerEditsRef.current),
       );
     } catch {
       /* quota */
@@ -379,22 +457,15 @@ export function AdminOrderDetailView({
       try {
         localStorage.setItem(
           storageKeyOrderEdits(order.id),
-          serializeOrderEditsForLocalStorage(editsRef.current),
+          serializeOrderEditsForLocalStorage(editsRef.current, lastServerEditsRef.current),
         );
       } catch {
         /* quota */
       }
-      if (orderDraftPersistenceEnabled && orderEditsNeedServerPatch(editsRef.current, lastServerEditsKeyRef.current)) {
-        void fetch("/api/admin/order-draft", {
-          method: "PATCH",
-          credentials: "include",
-          keepalive: true,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId: order.id, orderEdits: editsRef.current }),
-        });
-      }
+      // Tikai mainītie lauki + bāze (02.12) - fona darba ierakstītie lauki netiek pārrakstīti.
+      void sendOrderEditsPatch({ keepalive: true });
     };
-  }, [order.id, orderDraftPersistenceEnabled]);
+  }, [order.id, sendOrderEditsPatch]);
 
   const formatOrderCreated = (createdSec: number): string => formatOrderTimestampSec(createdSec);
 
@@ -437,6 +508,9 @@ export function AdminOrderDetailView({
     notes: mergedNotes,
   });
   const partnerPaidLabel = b2bPaidServiceLabelLv({ notes: mergedNotes, checkoutLine: order.checkoutLine });
+  /** 02.12 (6): komentāra laukā tikai klienta teksts; servera atzīmes - «Tehniskie dati» pie maksājuma. */
+  const notesView = splitOrderNotesForAdmin(mergedNotes);
+  const notesHaveTechnical = notesView.technical.length > 0;
   const partnerReportLangLabel = b2bChosenReportLangLabel(mergedNotes);
 
   const orderFieldResetKey = `${order.id}-${hydrated ? 1 : 0}`;
@@ -445,10 +519,7 @@ export function AdminOrderDetailView({
   const metaAccordionShellClass =
     "rounded-xl border-0 bg-transparent shadow-[0_2px_22px_rgba(15,23,42,0.055)]";
   const sectionTitle = `font-medium uppercase tracking-wide text-[var(--color-provin-muted)] ${SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS}`;
-  const metaLabel = "text-[9px] font-medium text-[var(--color-provin-muted)]";
   const metaValue = "text-[11px] text-[var(--color-apple-text)]";
-  /** Šaurā kolonnā — vertikāls saraksts (kopīgs ar xl 3-kolonnu režģi). */
-  const metaStack = "mt-1 flex flex-col gap-1 text-[11px]";
 
   const dashboardSlot = (
     <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4">
@@ -491,8 +562,8 @@ export function AdminOrderDetailView({
               <div className="mt-0">
                 <AdminSavableTextField
                   id="edit-notes"
-                  value={edits.notes !== undefined ? mergedNotes : externalPlainTextToRichSeed(mergedNotes)}
-                  onChange={(v) => persistEdits({ notes: v })}
+                  value={adminNotesEditorValue(mergedNotes, edits.notes !== undefined)}
+                  onChange={(v) => persistEdits({ notes: adminNotesFromEditor(mergedNotes, v) })}
                   placeholder="Klienta ziņojums…"
                   multiline
                   multilineRich
@@ -541,53 +612,57 @@ export function AdminOrderDetailView({
               }
             >
               <div className="space-y-1 px-2 pb-2">
-                <dl className={metaStack}>
-                  <div className="min-w-0">
-                    <dt className={metaLabel}>Summa</dt>
-                    <dd className={`${metaValue} font-medium tabular-nums`}>
-                      {isPartnerVin ? (
-                        PARTNER_VIN_AMOUNT_LABEL_LV
-                      ) : (
-                        <ClientHydrationGate>
-                          {() => formatMoneyEur(order.amountTotal, order.currency)}
-                        </ClientHydrationGate>
-                      )}
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className={metaLabel}>Laiks</dt>
-                    <dd className={metaValue}>
-                      <ClientHydrationGate>{() => formatOrderCreated(order.created)}</ClientHydrationGate>
-                    </dd>
-                  </div>
-                  <div className="min-w-0">
-                    <dt className={metaLabel}>Statuss</dt>
-                    <dd className={metaValue}>
-                      {isPartnerVin ? PARTNER_VIN_AMOUNT_LABEL_LV : order.paymentStatus}
-                      {order.paymentAdjustmentLabel ? (
-                        <span className="ml-1.5 font-semibold text-[#c62828]">{order.paymentAdjustmentLabel}</span>
-                      ) : null}
-                    </dd>
-                  </div>
-                  {order.paymentStatus === "paid" && order.amountTotal != null && !isPartnerVin ? (
-                    <div className="min-w-0">
-                      <dt className={metaLabel}>Rēķins</dt>
-                      <dd className={metaValue}>
-                        <a
-                          href={`/api/admin/invoice/${encodeURIComponent(order.id)}/pdf`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="admin-nav-link font-medium text-[var(--color-apple-text)] underline decoration-[#d1d1d6] underline-offset-2"
-                        >
-                          Atvērt PDF ↗
-                        </a>
-                        {order.invoiceNeedsCreditNote ? (
-                          <span className="ml-1.5 text-[12px] text-[#c62828]">Vajag kredītrēķinu</span>
-                        ) : null}
-                      </dd>
-                    </div>
+                {/* 02.12 (5): summa · laiks · statuss · rēķins vienā rindā, statuss latviski. */}
+                <p className={`${metaValue} flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5`} data-admin-payment-row>
+                  <span className="font-medium tabular-nums">
+                    {isPartnerVin ? (
+                      PARTNER_VIN_AMOUNT_LABEL_LV
+                    ) : (
+                      <ClientHydrationGate>{() => formatMoneyEur(order.amountTotal, order.currency)}</ClientHydrationGate>
+                    )}
+                  </span>
+                  <span className="text-[var(--color-provin-muted)]" aria-hidden>·</span>
+                  <span className="tabular-nums">
+                    <ClientHydrationGate>{() => formatOrderCreated(order.created)}</ClientHydrationGate>
+                  </span>
+                  {isPartnerVin ? null : (
+                    <>
+                      <span className="text-[var(--color-provin-muted)]" aria-hidden>·</span>
+                      <span>{adminPaymentStatusLv(order.paymentStatus)}</span>
+                    </>
+                  )}
+                  {order.paymentAdjustmentLabel ? (
+                    <span className="font-semibold text-[#c62828]">{order.paymentAdjustmentLabel}</span>
                   ) : null}
-                </dl>
+                  {order.paymentStatus === "paid" && order.amountTotal != null && !isPartnerVin ? (
+                    <>
+                      <span className="text-[var(--color-provin-muted)]" aria-hidden>·</span>
+                      <a
+                        href={`/api/admin/invoice/${encodeURIComponent(order.id)}/pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="admin-nav-link font-medium text-[var(--color-apple-text)] underline decoration-[#d1d1d6] underline-offset-2"
+                      >
+                        Rēķins PDF ↗
+                      </a>
+                      {order.invoiceNeedsCreditNote ? (
+                        <span className="text-[12px] text-[#c62828]">Vajag kredītrēķinu</span>
+                      ) : null}
+                    </>
+                  ) : null}
+                </p>
+                {notesHaveTechnical ? (
+                  <details className="text-[11px] text-[var(--color-provin-muted)]" data-admin-order-technical>
+                    <summary className="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">
+                      Tehniskie dati ›
+                    </summary>
+                    <ul className="mt-1 space-y-0.5 break-all font-mono text-[10.5px] text-[var(--color-apple-text)]">
+                      {notesView.technical.map((t, i) => (
+                        <li key={`${i}-${t}`}>{t}</li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
               </div>
             </AdminCollapsibleShell>
           </section>
@@ -615,8 +690,6 @@ export function AdminOrderDetailView({
               <div className="space-y-1">
                 <AdminCustomerCard
                   history={customerHistory}
-                  partnerCompanyName={order.partnerCompanyName}
-                  partnerAuditPurpose={order.partnerAuditPurpose}
                   name={mergedCustomerName}
                   email={mergedCustomerEmail}
                   phone={mergedCustomerPhone}
@@ -757,38 +830,90 @@ export function AdminOrderDetailView({
     </div>
   );
 
+  const isMobileViewport = useAdminMobileViewport();
+  /** 03.12: atsauksmes rinda - datorā OrderDetailWorkspace joslas 3. rinda, telefonā lapas beigās. */
+  const reviewPanel =
+    !isPartnerVin && !order.isDemo ? (
+      <AdminReviewAskPanel
+        sessionId={order.id}
+        vin={order.vin}
+        phone={mergedCustomerPhone}
+        className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-[var(--color-apple-text)] max-md:mb-2"
+      />
+    ) : null;
+
   return (
     <div
-      className={`admin-order-page provin-pro min-h-screen bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 ${adminDark ? "dark" : ""}`}
+      className={`admin-order-page provin-pro min-h-screen bg-[var(--color-canvas)] text-[var(--color-apple-text)] transition-[background-color,color] duration-200 lg:pr-[3.75rem] ${adminDark ? "dark" : ""}`}
     >
       <AdminVinHandoffBinder vin={mergedVin} />
-      <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5 max-md:flex max-md:flex-col">
-      {/* Telefonā atpakaļ ir mobilajā galvenē ("‹"), tāpēc šī rinda tikai datorā. */}
-      <div className="mb-2 flex flex-wrap items-center gap-2 max-md:hidden">
+      <div className="mx-auto w-full max-w-[min(76.8rem,calc(100vw-1.25rem))] px-3 pt-0 sm:px-5 max-md:flex max-md:flex-col max-md:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
+      {/* 03.12 (Nila makets A «trīs rindas»): datorā 1. rinda - Atpakaļ, Pasūtījums, Rezultāts, Piezīme, cena, 24 h josla pa labi;
+          2. rinda (rīkjosla + Rādīt kartītes/laukus) un 3. rinda (Atsauksme) ir OrderDetailWorkspace joslā.
+          Telefonā atpakaļ ir mobilajā galvenē ("‹"), virsraksts - pasūtījuma galvenē, tāpēc šī rinda tikai datorā. */}
+      <div
+        className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 max-md:hidden"
+        data-order-topbar
+      >
         <AdminCollapsedMenuButton />
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Link
-            href="/admin/dashboard"
-            className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-provin-accent)] shadow-sm transition hover:border-[var(--color-provin-accent)]/30 hover:bg-[var(--color-provin-accent-soft)]/50"
-          >
-            <span aria-hidden>←</span> Atpakaļ
-          </Link>
+        <Link
+          href="/admin/dashboard"
+          className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-provin-accent)] shadow-sm transition hover:border-[var(--color-provin-accent)]/30 hover:bg-[var(--color-provin-accent-soft)]/50"
+        >
+          <span aria-hidden>←</span> Atpakaļ
+        </Link>
+        <h1 className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold tracking-tight text-[var(--color-apple-text)]">
+          <span>Pasūtījums</span>
+          <AdminAuditResultColorControl sessionId={order.id} initialColor={auditResultColor} />
+          <AdminOrderNoteChip note={adminNote} onChange={setAdminNote} status={adminNoteStatus} />
+        </h1>
+        <p
+          className="inline-flex items-center gap-1.5 border-l border-[var(--admin-border-subtle)] pl-2.5 text-[11px] font-semibold text-[var(--color-provin-muted)]"
+          title="Pasūtītais produkts"
+          data-order-product
+        >
+          <span className="uppercase tracking-wide text-[var(--color-apple-text)]">
+            {partnerPaidLabel ??
+              paidProductLabel({
+                checkoutLine: order.checkoutLine,
+                amountTotalCents: order.amountTotal,
+              })}
+          </span>
+          {partnerReportLangLabel ? (
+            <span className="inline-flex items-center rounded-[5px] border border-[#e5e5ea] px-1.5 py-px text-[11px] font-medium normal-case tracking-normal text-[#8e8e93]">
+              {partnerReportLangLabel}
+            </span>
+          ) : null}
+          {isPartnerVin ? (
+            <span className="text-[13px] font-bold text-violet-900">{PARTNER_VIN_AMOUNT_LABEL_LV}</span>
+          ) : order.amountTotal != null && order.amountTotal > 0 ? (
+            <span className="text-[13px] font-bold tabular-nums text-[var(--color-apple-text)]">
+              {formatMoneyEur(order.amountTotal, order.currency)}
+            </span>
+          ) : null}
+        </p>
+        <div className="ml-auto min-w-0">
+          <AdminAuditSlaOrderBanner
+            variant="pill"
+            createdUnixSec={order.created}
+            windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
+            inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
+          />
         </div>
       </div>
 
       {order.partnerCompanyName?.trim() || order.partnerId ? (
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-violet-200/90 bg-violet-50 px-3 py-2.5 text-sm text-violet-950 shadow-sm ring-1 ring-violet-100/80">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-800">Partneris</p>
-            <p className="mt-0.5 text-[1.05rem] font-semibold leading-snug tracking-tight text-violet-950">
-              {order.partnerCompanyName?.trim() || "B2B partneris"}
-            </p>
+        <div
+          className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border border-violet-200/90 bg-violet-50 px-3 py-1.5 text-sm text-violet-950 ring-1 ring-violet-100/80"
+          data-admin-partner-bar
+        >
+          <p className="min-w-0 text-[13px] leading-snug">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-800">Partneris</span>
+            <span className="ml-2 font-semibold text-violet-950">{order.partnerCompanyName?.trim() || "B2B partneris"}</span>
             {partnerAuditPurposeLabelLv(order.partnerAuditPurpose) ? (
-              <p className="mt-1 text-[12px] font-medium text-violet-900">
-                Mērķis: {partnerAuditPurposeLabelLv(order.partnerAuditPurpose)}
-              </p>
+              <span className="ml-2 font-medium text-violet-900">· {partnerAuditPurposeLabelLv(order.partnerAuditPurpose)}</span>
             ) : null}
-          </div>
+          </p>
           <AdminPartnerArchivePdfButton sessionId={order.id} />
         </div>
       ) : null}
@@ -813,40 +938,14 @@ export function AdminOrderDetailView({
         </div>
       ) : null}
 
-      {/* Telefonā šī rinda ir pasūtījuma galvenē (mobileHeaderExtra) - makets 06.11. */}
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[var(--admin-border-subtle)] pb-2 max-md:hidden">
-        <h1 className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold tracking-tight text-[var(--color-apple-text)]">
-          {/* Telefonā virsraksts ir mobilajā galvenē; šeit paliek rezultāta krāsa un produkts. */}
-          <span className="max-md:sr-only">Pasūtījums</span>
-          <AdminAuditResultColorControl sessionId={order.id} initialColor={auditResultColor} />
-          <AdminOrderNoteChip note={adminNote} onChange={setAdminNote} status={adminNoteStatus} />
-        </h1>
-        <p className="text-[11px] font-semibold text-[var(--color-provin-muted)]" title="Pasūtītais produkts">
-          <span className="uppercase tracking-wide text-[var(--color-apple-text)]">
-            {partnerPaidLabel ??
-              paidProductLabel({
-                checkoutLine: order.checkoutLine,
-                amountTotalCents: order.amountTotal,
-              })}
-          </span>
-          {partnerReportLangLabel ? (
-            <span className="ml-1.5 inline-flex items-center rounded-[5px] border border-[#e5e5ea] px-1.5 py-px text-[11px] font-medium normal-case tracking-normal text-[#8e8e93]">
-              {partnerReportLangLabel}
-            </span>
-          ) : null}
-          {isPartnerVin ? (
-            <span className="ml-1.5 font-bold text-violet-900">{PARTNER_VIN_AMOUNT_LABEL_LV}</span>
-          ) : order.amountTotal != null && order.amountTotal > 0 ? (
-            <span className="ml-1.5 tabular-nums font-bold text-[var(--color-apple-text)]">
-              {formatMoneyEur(order.amountTotal, order.currency)}
-            </span>
-          ) : null}
-        </p>
-      </header>
-
-      {!isPartnerVin && !order.isDemo ? (
-        <AdminReviewAskPanel sessionId={order.id} vin={order.vin} phone={mergedCustomerPhone} />
+      {/* Telefonā šeit paliek tikai atsauksmes rinda - tā iet lapas beigās, nevis virs pasūtījuma galvenes ar «‹»
+          (QA 03.12). Datorā tā ir joslā zem rīkjoslas (reviewRow). */}
+      {reviewPanel && isMobileViewport ? (
+        <header className="mb-0 mt-2 max-md:order-last">{reviewPanel}</header>
       ) : null}
+
+      {/* CheckThisReg uzdevums (28.11 makets C): sistēma pati izlemj, kad rādīt. */}
+      {!order.isDemo ? <AdminCheckThisRegTaskCard sessionId={order.id} vin={mergedVin} /> : null}
 
       {order.isManual && !isPartnerVin ? (
         <div className="max-md:order-last max-md:mt-2">
@@ -861,10 +960,13 @@ export function AdminOrderDetailView({
         <AdminOrderUpsellPanel sessionId={order.id} placement="mini" />
       ) : null}
 
-      <AdminAuditSlaOrderBanner
-        createdUnixSec={order.created}
-        inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
-      />
+      <div className="md:hidden">
+        <AdminAuditSlaOrderBanner
+          createdUnixSec={order.created}
+          windowMs={orderPreparationWindowMs({ checkoutLine: order.checkoutLine, amountTotalCents: order.amountTotal })}
+          inactiveLabel={order.fullyReversed ? order.paymentAdjustmentLabel || "Atmaksāts" : undefined}
+        />
+      </div>
       <div id={`admin-order-alerts-slot-${order.id}`} className="min-w-0" />
 
       <OrderDetailWorkspace
@@ -878,6 +980,7 @@ export function AdminOrderDetailView({
           setEdits((prev) => ({ ...prev, sourcesComparisonComment: v }))
         }
         onOrderEditsPatch={(patch) => setEdits((prev) => ({ ...prev, ...patch }))}
+        flushOrderEdits={flushOrderEditsNow}
         dashboardSlot={dashboardSlot}
         mobileHeaderExtra={
           <>
@@ -905,6 +1008,7 @@ export function AdminOrderDetailView({
         pdfVisibility={pdfVisibility}
         onPdfVisibilityChange={patchPdfVisibility}
         alertsPortalDomId={`admin-order-alerts-slot-${order.id}`}
+        reviewRow={isMobileViewport ? undefined : reviewPanel}
         payload={{
           sessionId: order.id,
           isDemo: Boolean(order.isDemo),
@@ -922,6 +1026,7 @@ export function AdminOrderDetailView({
           licensePlate: serverOrderDraft?.orderEdits?.licensePlate ?? null,
           partnerCompanyName: order.partnerCompanyName?.trim() || null,
           partnerId: order.partnerId?.trim() || null,
+          oneautoRegionBlocked: order.oneautoRegionBlocked ?? null,
           listingUrl: mergedListing.trim() || null,
           customerEmail: mergedCustomerEmail.trim() || null,
           customerPhone: mergedCustomerPhone.trim() || null,

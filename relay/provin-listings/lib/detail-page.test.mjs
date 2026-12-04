@@ -319,3 +319,51 @@ test("mergeDetailExtracts: bojājumu sadaļa -> pilnākā tabula pirmā; īsta <
   assert.deepEqual(m2.tables, [real]);
   assert.equal("damageRaw" in m2, false);
 });
+
+test("mergeDetailExtracts: izvērstais saraksts (97) aizstāj neizvērsto (10), arī ja sākums vienāds (Nils 02.12)", () => {
+  const heading = "CAR DATA ACCORDING TO IDENTIFICATION NUMBER (VIN)";
+  const all = Array.from({ length: 97 }, (_, i) => `Driver Assistance System: pozīcija numur ${i + 1} ar garāku aprakstu`);
+  const m = mergeDetailExtracts([
+    { title: "BMW", fields: [], tables: [], lists: [{ heading, items: all.slice(0, 10) }], photos: [], text: "" },
+    { title: "", fields: [], tables: [], lists: [{ heading, items: all }], photos: [], text: "" },
+  ]);
+  assert.equal(m.lists.length, 1);
+  assert.equal(m.lists[0].items.length, 97);
+});
+
+test("mergeDetailExtracts: izvērstā tabula ar to pašu sākumu aizstāj īso", () => {
+  const head = ["Area", "Damage", "Severity", "Description", "Quantity", "Parts affected"];
+  const rows = Array.from({ length: 12 }, (_, i) => ["Exterior", "Scratch", "Length: ≥25mm & <50mm", "Deep scratch with a long description", String(i + 1), `Part ${i}`]);
+  const m = mergeDetailExtracts([
+    { title: "", fields: [], tables: [[head, ...rows.slice(0, 3)]], lists: [], photos: [], text: "" },
+    { title: "", fields: [], tables: [[head, ...rows]], lists: [], photos: [], text: "" },
+  ]);
+  assert.equal(m.tables.length, 1);
+  assert.equal(m.tables[0].length, 13);
+});
+
+test("mergeDetailExtracts: Auto1 «Panel» apakštabula neaizēno pilno DAMAGE SUMMARY", () => {
+  const panel = [["Panel", "Damage", "Severity", "Description", "Quantity", ""], ["Hood", "Stone chip", "Width: ≤3mm", "No paint damage", "16-20", "0"]];
+  const m = mergeDetailExtracts([{ title: "", fields: [], tables: [panel], lists: [], damageRaw: [DAMAGE_GRID], photos: [], text: "" }]);
+  assert.deepEqual(m.tables[0][0], DAMAGE_TABLE_HEAD);
+  assert.deepEqual(m.tables[1], panel);
+});
+
+test("filterDetailPhotos: Auto1 sr-x2-/max- izmēri viens, citu auto un analītikas bildes ārā", () => {
+  const base = "https://img-pa.auto1.com/img91/41/91418a0b902c4d66102400320f8fc19b/pa/";
+  const h = "48b518fed21f59b9e21eafa621e0a1ef";
+  const out = filterDetailPhotos(
+    "auto1",
+    [
+      `${base}SJ05832_${h}.jpg`,
+      `${base}sr-x2-SJ05832_${h}.jpg`,
+      `${base}max-SJ05832_${h}.jpg`,
+      `${base}sr-x2-GT82129_1d978bbb776986f7b4ea25af1e03d9cf.jpg`,
+      "https://bat.bing.com/action/0?ti=1&p=https%3A%2F%2Fwww.auto1.com%2Fen%2Fapp%2Fmerchant%2Fcar%2FSJ05832",
+      "https://img-pa.auto1.com/video/f4/overview_engine_video.mp4",
+      `${base}sr-x2-SJ05832_40d1ab281e9114be49719057202a798a.jpg`,
+    ],
+    "SJ05832",
+  );
+  assert.deepEqual(out, [`${base}SJ05832_${h}.jpg`, `${base}sr-x2-SJ05832_40d1ab281e9114be49719057202a798a.jpg`]);
+});

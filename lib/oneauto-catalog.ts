@@ -11,6 +11,7 @@ export const ONEAUTO_PRODUCT_IDS = [
   "oe_vin_lookup",
   "oe_build_sheet",
   "oe_service_history",
+  "oe_service_schedule",
 ] as const;
 
 export type OneautoProductId = (typeof ONEAUTO_PRODUCT_IDS)[number];
@@ -40,14 +41,14 @@ export const ONEAUTO_PRODUCTS: readonly OneautoProduct[] = [
   {
     id: "oe_vin_lookup",
     label: "OE VIN Lookup (Europe)",
-    hint: "OEM Engine, Trim, Colour",
+    hint: "Motors, komplektācija, krāsa",
     priceCents: 36,
     path: "/ezyvin/vinlookup/",
   },
   {
     id: "oe_build_sheet",
     label: "OE Build Sheet (Europe)",
-    hint: "Factory Options, PR Codes, Colors",
+    hint: "Rūpnīcas aprīkojums, PR kodi, krāsas",
     priceCents: 195,
     // v2 ir asinhronā (202 → poll). Bez /v2 OneAuto atbild ar „API is not available”, pat ja slēdzis ON.
     path: "/oneauto/oebuildsheeteuropefromvin/v2",
@@ -55,9 +56,17 @@ export const ONEAUTO_PRODUCTS: readonly OneautoProduct[] = [
   {
     id: "oe_service_history",
     label: "OE Service History (Europe)",
-    hint: "Dealer Service Records",
+    hint: "Dīlera servisa ieraksti",
     priceCents: 300,
     path: "/ezyvin/servicehistory/",
+  },
+  {
+    // Nils 02.12.2026: 2,10 € «Per Result» (maksā tikai par rezultātu). Tikai ar admina izvēli.
+    id: "oe_service_schedule",
+    label: "OE Service Schedule (Europe)",
+    hint: "Ražotāja apkopju grafiks",
+    priceCents: 210,
+    path: "/oneauto/oeserviceschedulefromvin/v2",
   },
 ] as const;
 
@@ -107,13 +116,16 @@ export function oneautoChargedCostCents(
 ): number {
   const charged = ids.filter((id) => {
     const r = results[id];
+    // OneAuto iekasē tikai «200 OK» (docs.oneautoapi.com «Utilisations»): 204/206 nav maksas, arī vecos ierakstos.
+    if (r?.httpStatus != null && r.httpStatus !== 200) return false;
     return r != null && oneautoResultTone(r) === "ok";
   });
   return oneautoProductsCostCents(charged);
 }
 
 export function oneautoResultIsNoData(result: OneautoResultLike): boolean {
-  return result.error === "no_data" || oneautoPayloadIsNoData(result.payload, result.error ?? "");
+  // 204 No Content (arī veci ieraksti ar ok:true) - nav datu, nav maksas.
+  return result.error === "no_data" || result.httpStatus === 204 || oneautoPayloadIsNoData(result.payload, result.error ?? "");
 }
 
 export function oneautoResultIsUnavailable(result: OneautoResultLike): boolean {
@@ -135,13 +147,16 @@ export function oneautoResultTone(result: OneautoResultLike): OneautoResultTone 
   return "problem";
 }
 
+/** 03.12: OEM atbildēja «nav datu» (no_data, 204, 206) - nav kļūda, nav maksas. UI rāda neitrāli. */
+export function oneautoResultIsEmptyNoCharge(result: OneautoResultLike): boolean {
+  if (oneautoResultIsPending(result)) return false;
+  return result.error === "http_206" || result.httpStatus === 206 || oneautoResultIsNoData(result);
+}
+
 export function oneautoProductStatusLabel(result: OneautoResultLike): string {
   if (oneautoResultIsPending(result)) return "gaida OEM";
-  if (result.error === "http_206" || result.httpStatus === 206) return "HTTP 206 (nav iekasēts)";
-  if (oneautoResultIsNoData(result)) {
-    return result.fallback
-      ? "nav datu (nav iekasēts) · fallback: lokālais VIN dekodējums"
-      : "nav datu (nav iekasēts)";
+  if (oneautoResultIsEmptyNoCharge(result)) {
+    return result.fallback ? "nav datu · bez maksas · fallback: lokālais VIN dekodējums" : "nav datu · bez maksas";
   }
   if (oneautoResultIsUnavailable(result)) return "API nav pieejams";
   if (result.error === "service_not_enabled") return "Your Plan: slēdzis OFF (nav iekasēts)";
@@ -157,6 +172,48 @@ export function oneautoSelectedHaveProblem(
     const r = results[id];
     return r != null && oneautoResultTone(r) === "problem";
   });
+}
+
+/** Tikai īstas kļūdas (ne «nav datu» / 204 / 206) - sarkanajam brīdinājumam. */
+export function oneautoSelectedHaveError(
+  selected: readonly OneautoProductId[],
+  results: Partial<Record<OneautoProductId, OneautoResultLike>>,
+): boolean {
+  return selected.some((id) => {
+    const r = results[id];
+    return r != null && oneautoResultTone(r) === "problem" && !oneautoResultIsEmptyNoCharge(r);
+  });
+}
+
+/**
+ * 03.12: paziņojumam - kuri produkti deva datus un kuri ne.
+ * «Ir dati: VIN Decoder, OE Build Sheet (Europe). Nav datu (bez maksas): OE VIN Lookup (Europe).»
+ */
+export function oneautoIngestProductsSummary(
+  selected: readonly OneautoProductId[],
+  results: Partial<Record<OneautoProductId, OneautoResultLike>>,
+): { withData: number; total: number; text: string } {
+  const label = (id: OneautoProductId) => ONEAUTO_PRODUCTS.find((p) => p.id === id)?.label ?? id;
+  const ok: string[] = [];
+  const empty: string[] = [];
+  const pending: string[] = [];
+  const failed: string[] = [];
+  for (const id of selected) {
+    const r = results[id];
+    if (!r) continue;
+    const tone = oneautoResultTone(r);
+    if (tone === "ok") ok.push(label(id));
+    else if (tone === "pending") pending.push(label(id));
+    else if (oneautoResultIsEmptyNoCharge(r)) empty.push(label(id));
+    else failed.push(label(id));
+  }
+  const parts = [
+    ok.length ? `Ir dati: ${ok.join(", ")}.` : "",
+    empty.length ? `Nav datu (bez maksas): ${empty.join(", ")}.` : "",
+    pending.length ? `Vēl apstrādā: ${pending.join(", ")}.` : "",
+    failed.length ? `Kļūda: ${failed.join(", ")}.` : "",
+  ].filter(Boolean);
+  return { withData: ok.length, total: ok.length + empty.length + pending.length + failed.length, text: parts.join(" ") };
 }
 
 /** Veiksmīgi ielādētie produkti, kam vēl nav pagājušas 24h (mīkstais cooldown). */
@@ -244,7 +301,8 @@ export function normalizeOneautoServiceEvent(ev: OneautoServiceEvent): OneautoSe
 }
 
 /** Aprīkojuma rindas paliek kompaktas; servisa vēsture drīkst būt gara (eļļas tabula). */
-export const ONEAUTO_EQUIPMENT_MAX = 80;
+/** 03.12 (Lexus NX, 148 opcijas): visa rūpnīcas komplektācija, ne tikai pirmās 80. */
+export const ONEAUTO_EQUIPMENT_MAX = 250;
 export const ONEAUTO_POWERTRAIN_MAX = 40;
 export const ONEAUTO_SERVICE_TIMELINE_MAX = 300;
 
@@ -654,6 +712,33 @@ function withoutDecoderBuildDates(node: unknown, depth = 0): unknown {
   return out;
 }
 
+const EQUIPMENT_ITEM_KEYS = ["factory_code", "factory_desc", "pr_code"] as const;
+
+function isEquipmentList(v: unknown): boolean {
+  return (
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.some((x) => {
+      const o = asRecord(x);
+      return Boolean(o && EQUIPMENT_ITEM_KEYS.some((k) => o[k] != null));
+    })
+  );
+}
+
+/** Build sheet bez opciju sarakstiem (tie ir `walkEquipment` komplektācijā). */
+function withoutEquipmentLists(node: unknown, depth = 0): unknown {
+  if (depth > 6 || node == null) return node;
+  if (Array.isArray(node)) return node.map((x) => withoutEquipmentLists(x, depth + 1));
+  const o = asRecord(node);
+  if (!o) return node;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (isEquipmentList(v)) continue;
+    out[k] = withoutEquipmentLists(v, depth + 1);
+  }
+  return out;
+}
+
 export function buildOneautoDisplay(results: Partial<Record<OneautoProductId, unknown>>): OneautoDisplaySections {
   const equipment: OneautoKvRow[] = [];
   const serviceTimeline: OneautoServiceEvent[] = [];
@@ -675,7 +760,9 @@ export function buildOneautoDisplay(results: Partial<Record<OneautoProductId, un
   walkPowertrain(build, powertrain, ptSeen);
   flattenScalars(oeLookup, powertrain, ptSeen);
   flattenScalars(decoder, powertrain, ptSeen);
-  flattenScalars(build, powertrain, ptSeen);
+  // 03.12: opciju saraksts jau ir komplektācijā - citādi «factory code/desc» rindas aizpilda tehniskos datus
+  // (40 rindu griesti) un nonāk AI kontekstā kā «OEM (OneAuto)» atlikums.
+  flattenScalars(withoutEquipmentLists(build), powertrain, ptSeen);
   walkService(history, serviceTimeline);
 
   return normalizeOneautoDisplay({

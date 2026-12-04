@@ -105,6 +105,25 @@ const DIESEL_FUEL_RE = /diesel|d[iī]zel|дизел/i;
 /** BMW modeļu apzīmējumi ar «d»: 330d, 330 d, 530d, xDrive30d, sDrive18d, X5 3.0sd, 35d. */
 const BMW_DIESEL_MODEL_RE = /(?:^|[^\p{L}\p{N}])(?:\d{3}\s?d|[xs]Drive\s?\d{2}d|\d\.\d\s?s?d|\d{2}d)(?:[^\p{L}\p{N}]|$)/iu;
 
+/**
+ * Toyota / Lexus (04.12, Nils A): ražotāja noklusējums 15 000 km / 12 mēn. Admina iestatījums, eļļas lauka teksts
+ * un OneAuto grafiks ir pārāki (tas ir tikai pēdējais noklusējums). Hibrīdi tiek ar eļļu; tīrs elektroauto - nē.
+ */
+export const TOYOTA_LEXUS_OIL_INTERVAL: OemOilInterval = { km: 15_000, kmMin: null, months: 12 };
+const TOYOTA_WMI_RE = /^(?:JT[2-9A-Z]|JTH|JTJ|SB1|VNK|NMT|MR0|MR1|MHF|4T1|4T3|4T4|5TD|5TF|5TB|2T1|2T2|2T3|3TM|3TY|58A)/i;
+const TOYOTA_MAKE_RE = /(?:^|[^\p{L}])(?:Toyota|Lexus)(?:[^\p{L}]|$)/iu;
+const BEV_MODEL_RE = /(?:^|[^\p{L}\p{N}])(?:bZ\s?4X|bZ3|UX\s?300e|RZ\s?450e)(?:[^\p{L}\p{N}]|$)/iu;
+
+function toyotaLexusDefault(vin: string, descs: readonly string[], fuels: readonly string[]): OemOilInterval | null {
+  const v = vin.trim().toUpperCase();
+  const toyota = TOYOTA_WMI_RE.test(v) || descs.some((d) => TOYOTA_MAKE_RE.test(d));
+  if (!toyota) return null;
+  if (descs.some((d) => BEV_MODEL_RE.test(d))) return null;
+  const pureElectric =
+    fuels.some((f) => /electric|elektr/i.test(f)) && !fuels.some((f) => /hybrid|hibr|petrol|benz|gasoline|diesel|d[iī]zel|бензин|дизел/i.test(f));
+  return pureElectric ? null : { ...TOYOTA_LEXUS_OIL_INTERVAL };
+}
+
 export type OemVehicleHints = {
   vin?: string | null;
   /** Marka / modelis / apraksts (jebkurš teksts, kur var būt «BMW», «330d»). */
@@ -142,7 +161,7 @@ export function defaultOemOilIntervalForVehicle(h: OemVehicleHints): OemOilInter
   const codes = (h.engineCodes ?? []).map((c) => (c ?? "").trim()).filter(Boolean);
   const fuels = (h.fuel ?? []).map((f) => (f ?? "").trim()).filter(Boolean);
   const bmw = BMW_WMI_RE.test((h.vin ?? "").trim()) || descs.some((d) => BMW_MAKE_RE.test(d));
-  if (!bmw) return vagLongLifeDefault(h.vin ?? "", descs, fuels);
+  if (!bmw) return vagLongLifeDefault(h.vin ?? "", descs, fuels) ?? toyotaLexusDefault(h.vin ?? "", descs, fuels);
   // Ja kāds avots saka benzīns / elektro - noklusējuma nav (pretrunu neatrisinām ar minējumu).
   if (fuels.some((f) => /petrol|benz|gasoline|electric|elektr|hybrid|hibr/i.test(f))) return null;
   const diesel =

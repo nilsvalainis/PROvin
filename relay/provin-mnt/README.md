@@ -18,6 +18,7 @@ Vercel env: `MNT_RELAY_URL` (`https://csdd-relay.provin.lv/mnt/lookup`), `MNT_RE
 | --- | --- |
 | `server.mjs` | HTTP serviss: `GET /mnt/health` (bez auth), `GET\|POST /mnt/lookup?vin=...[&regMark=...]` (Bearer `MNT_RELAY_TOKEN`). Rinda, kešs 24 h, viens kopīgs pārlūks |
 | `detail-extract.js` | Skripts, ko `server.mjs` ielādē lapā detaļu skata nolasīšanai |
+| `mileage.mjs` | Nobraukums tikai no Läbisõit grafika/tabulas (nekad OCTA u.c.), >2 000 000 km ignorē. Testi: `npm run check` |
 | `split-proxy.mjs` | Fixie split-proxy (mnt.ee + reCAPTCHA caur augšējo proxy, pārējais tieši). **Apturēts un atslēgts kopš 18.11.2026** |
 | `systemd/*.service` | Unit paraugi (tieši tādi, kā serverī 20.11.2026) |
 | `provin-mnt.env.example`, `provin-mnt-split.env.example` | Env mainīgo nosaukumi bez vērtībām |
@@ -43,7 +44,7 @@ cp /etc/systemd/system/provin-mnt.service /root/provin-mnt.service-backup-$TS
 cd /root/provin-galvenais/PROvin && git fetch -q origin
 rm -rf /tmp/provin-mnt-src && mkdir -p /tmp/provin-mnt-src
 git archive origin/main relay/provin-mnt | tar -C /tmp/provin-mnt-src -xf - --strip-components=2
-cp /tmp/provin-mnt-src/{server.mjs,split-proxy.mjs,detail-extract.js,package.json,package-lock.json} /opt/provin-mnt/
+cp /tmp/provin-mnt-src/{server.mjs,mileage.mjs,split-proxy.mjs,detail-extract.js,package.json,package-lock.json} /opt/provin-mnt/
 # faili paliek root:root (serviss tos tikai lasa)
 # tikai, ja mainījies package.json / package-lock.json:
 #   cd /opt/provin-mnt && sudo -u provinmnt npm ci --omit=dev
