@@ -4,7 +4,7 @@
  */
 
 import { ADMIN_GOOGLE_STATE_BLOB_PATH, emptyAdminGoogleState, parseAdminGoogleState, type AdminGoogleState } from "@/lib/admin-google-session-live";
-import { readPrivateBlobText } from "@/lib/blob-read";
+import { readPrivateBlobTextEdge } from "@/lib/blob-read-edge";
 
 export async function loadAdminGoogleStateForGate(
   env: NodeJS.ProcessEnv = process.env,
@@ -12,7 +12,7 @@ export async function loadAdminGoogleStateForGate(
   const token = env.BLOB_READ_WRITE_TOKEN?.trim() ?? "";
   if (!token) return null;
   try {
-    const snap = await readPrivateBlobText({ pathname: ADMIN_GOOGLE_STATE_BLOB_PATH, token });
+    const snap = await readPrivateBlobTextEdge({ pathname: ADMIN_GOOGLE_STATE_BLOB_PATH, token });
     if (snap.state === "missing") return emptyAdminGoogleState();
     return parseAdminGoogleState(JSON.parse(snap.text) as unknown);
   } catch {
