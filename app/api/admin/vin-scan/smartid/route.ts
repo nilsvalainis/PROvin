@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getAdminSession } from "@/lib/admin-auth";
+import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { fetchCsddTechDataCounted } from "@/lib/csdd-tech-data-counted";
 import { fetchEcsddRelaySession, readEcsddRelayConfig, startEcsddLookup } from "@/lib/ecsdd-auto";
@@ -64,7 +64,8 @@ async function view(vin: string) {
  * GET ?vin= - tikai nolasa.
  */
 export async function GET(req: Request) {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const gate = await requireIrissSectionApi("vin");
+  if (!gate.ok) return gate.response;
   const sp = new URL(req.url).searchParams;
   const q = parseVinPlate(sp.get("vin"), sp.get("plate"));
   if (!q) return NextResponse.json({ error: "invalid_vin" }, { status: 400 });
@@ -77,7 +78,8 @@ export async function GET(req: Request) {
  * Svaigu rezultātu (12 h) atkārtoti neprasa, ja nav `force`.
  */
 export async function POST(req: Request) {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const gate = await requireIrissSectionApi("vin");
+  if (!gate.ok) return gate.response;
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;
