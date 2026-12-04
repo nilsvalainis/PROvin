@@ -8,10 +8,7 @@ import {
   EMAIL_HEADER_INJECTION_SAMPLES,
   EMAIL_SEND_SITES,
 } from "@/lib/security-audit/email-send-inventory";
-import {
-  mailFieldContainsCrlf,
-  smtpOptionsShowHeaderInjection,
-} from "@/lib/security-audit/mail-header-safety";
+import { smtpOptionsShowHeaderInjection } from "@/lib/security-audit/mail-header-safety";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 const sent: Record<string, unknown>[] = [];
 
