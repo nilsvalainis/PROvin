@@ -83,13 +83,19 @@ import {
 import {
   formatLtabCentsAsEur,
   formatLtabCertificateAmountEur,
-  formatLtabClaimWhen,
-  LTAB_CERTIFICATE_FOOTER_DEFAULT,
-  LTAB_CERTIFICATE_TITLE,
+  formatLtabInsuredDuration,
+  LTAB_PDF_NO_CLAIMS_LV,
+  LTAB_PDF_ROLE_GUILTY_LV,
+  LTAB_PDF_ROLE_NOTE_GUILTY_LV,
+  LTAB_PDF_ROLE_NOTE_VICTIM_LV,
+  LTAB_PDF_ROLE_VICTIM_LV,
+  LTAB_PDF_SOURCE_NOTE_LV,
+  LTAB_PDF_WRITE_OFF_LV,
+  ltabCertificateInsuredPeriod,
+  ltabClaimRole,
   ltabCertificateClaimHasData,
   ltabCertificateHasContent,
   ltabCertificateIsNoClaims,
-  LTAB_NO_CLAIMS_STATUS_LV,
   sumLtabCertificateAmountCents,
 } from "@/lib/ltab-report-extract";
 import {
@@ -2918,60 +2924,67 @@ function buildCarfaxAvotuSubsection(
 }
 
 function buildLtabCertificateHtml(cert: NonNullable<ClientManualLtabBlockPdf["certificate"]>): string {
-  const title = cert.issuedAt.trim()
-    ? `${LTAB_CERTIFICATE_TITLE} uz ${cert.issuedAt.trim()}`
-    : LTAB_CERTIFICATE_TITLE;
-  const facts: string[] = [];
-  // Bez negadījumiem: skaidrs, neitrāls (grafīts) statuss - ne sarkans, ne tukšs.
-  if (ltabCertificateIsNoClaims(cert)) {
-    facts.push(`<p class="pdf-ltab-izzi-status">${escapeHtml(LTAB_NO_CLAIMS_STATUS_LV)}</p>`);
-  }
-  if (cert.vehicleLine.trim()) {
-    facts.push(`<p class="pdf-ltab-izzi-line">${escapeHtml(cert.vehicleLine.trim())}</p>`);
-  }
-  if (cert.accidentCount.trim()) {
-    facts.push(
-      `<p class="pdf-ltab-izzi-line">Negadījumu skaits: <strong>${escapeHtml(cert.accidentCount.trim())}</strong></p>`,
-    );
-  }
-  if (cert.insuredFrom.trim() || cert.insuredTo.trim() || cert.insuredDays.trim()) {
-    const days = cert.insuredDays.trim()
-      ? ` apdrošināts ${escapeHtml(cert.insuredDays.trim())} dienas.`
-      : ".";
-    facts.push(
-      `<p class="pdf-ltab-izzi-line">Laikā no ${escapeHtml(cert.insuredFrom.trim() || "-")} līdz ${escapeHtml(cert.insuredTo.trim() || "-")}${days}</p>`,
-    );
-  }
+  // Makets 04.12 (variants A): meta rinda, kartītes, tabula, lomu piezīme, avota kājene.
   const claims = (cert.claims ?? []).filter(ltabCertificateClaimHasData);
+  const issuedDate = cert.issuedAt.trim().split(/\s+/)[0] ?? "";
+  const meta = issuedDate ? `<p class="pdf-ltab-meta">${escapeHtml(`LTAB izziņa uz ${issuedDate}`)}</p>` : "";
+
+  const cards: string[] = [];
+  const card = (k: string, v: string, sub = "") =>
+    `<div class="pdf-ltab-stat"><div class="pdf-ltab-stat__k">${escapeHtml(k)}</div><div class="pdf-ltab-stat__v">${escapeHtml(v)}</div>${
+      sub ? `<div class="pdf-ltab-stat__s">${escapeHtml(sub)}</div>` : ""
+    }</div>`;
+  // Izziņas „Negadījumu skaits” ir LTAB oficiālais skaits - tas paliek arī tad, ja kādai rindai nav summas.
+  const declaredCount = Number.parseInt(cert.accidentCount.trim(), 10);
+  const accidentCount = Number.isFinite(declaredCount) && declaredCount > 0 ? declaredCount : claims.length;
+  const noClaims = claims.length === 0 && ltabCertificateIsNoClaims(cert);
+  if (accidentCount > 0) {
+    cards.push(card("Negadījumi", String(accidentCount)));
+    const totalCents = sumLtabCertificateAmountCents(claims);
+    if (totalCents > 0) cards.push(card("Zaudējumu summa", formatLtabCentsAsEur(totalCents)));
+  }
+  const period = ltabCertificateInsuredPeriod(cert);
+  if (period) cards.push(card("Apdrošināts", formatLtabInsuredDuration(period), `Kopš ${period.since}`));
+  const stats = cards.length
+    ? `<div class="pdf-ltab-stats pdf-ltab-stats--${Math.min(cards.length, 3)}">${cards.join("")}</div>`
+    : "";
+  const status = noClaims ? `<p class="pdf-ltab-izzi-status">${escapeHtml(LTAB_PDF_NO_CLAIMS_LV)}</p>` : "";
+
   let table = "";
+  let notes = "";
+  let writeOff = "";
   if (claims.length > 0) {
+    const roles = new Set<string>();
     const body = claims
       .map((row) => {
-        const when = formatLtabClaimWhen(row) || "-";
+        const role = ltabClaimRole(row.status);
+        roles.add(role);
         const amt = formatLtabCertificateAmountEur(row.amount) || row.amount.trim() || "-";
-        return `<tr>
-        <td class="pdf-listing-price">${escapeHtml(amt)}</td>
-        <td>${escapeHtml(row.status.trim() || "-")}</td>
-        <td>${escapeHtml(when)}</td>
-      </tr>`;
+        const label =
+          role === "victim"
+            ? LTAB_PDF_ROLE_VICTIM_LV
+            : role === "guilty"
+              ? LTAB_PDF_ROLE_GUILTY_LV
+              : row.status.trim() || "-";
+        const chip = `<span class="pdf-ltab-chip${role === "guilty" ? " pdf-ltab-chip--dark" : ""}">${escapeHtml(label)}</span>`;
+        return `<tr><td>${escapeHtml(row.date.trim() || "-")}</td><td>${chip}</td><td class="pdf-ltab-tbl__amt">${escapeHtml(amt)}</td></tr>`;
       })
       .join("");
-    const totalCents = sumLtabCertificateAmountCents(claims);
-    const totalLabel = totalCents > 0 ? formatLtabCentsAsEur(totalCents) : "-";
-    // Izziņas „Negadījumu skaits” ir LTAB oficiālais skaits - tas paliek arī tad, ja kādai rindai nav summas.
-    const declaredCount = Number.parseInt(cert.accidentCount.trim(), 10);
-    const countLabel = Number.isFinite(declaredCount) && declaredCount > 0 ? declaredCount : claims.length;
-    table = `<div class="pdf-listing-price-history pdf-ltab-loss-history">
-    <p class="pdf-subhead pdf-subhead--boxed">Zaudējumu dati</p>
-    <table class="pdf-listing-price-history-table" role="table">${body}</table>
-    <div class="pdf-listing-price-history-foot">
-      <span>Kopā: <strong class="pdf-stat-tone--alert">${escapeHtml(totalLabel)}</strong></span>
-      <span>Negadījumi: <strong class="pdf-stat-tone--alert">${countLabel}</strong></span>
-    </div>
-  </div>`;
+    table = `<table class="pdf-ltab-tbl" role="table"><tr><th>Datums</th><th>Loma</th><th class="pdf-ltab-tbl__r">Summa</th></tr>${body}</table>`;
+    const noteRows: string[] = [];
+    if (roles.has("victim")) {
+      noteRows.push(`<div><b>${LTAB_PDF_ROLE_VICTIM_LV}</b> - <span>${escapeHtml(LTAB_PDF_ROLE_NOTE_VICTIM_LV)}</span></div>`);
+    }
+    if (roles.has("guilty")) {
+      noteRows.push(`<div><b>${LTAB_PDF_ROLE_GUILTY_LV}</b> - <span>${escapeHtml(LTAB_PDF_ROLE_NOTE_GUILTY_LV)}</span></div>`);
+    }
+    if (noteRows.length) notes = `<div class="pdf-ltab-remarks">${noteRows.join("")}</div>`;
+    // „Norakstāms” rādām tikai kā reālu faktu (statuss rindā), nevis kā standarta tabulas galviņas frāzi.
+    if (roles.has("writeOff")) writeOff = `<p class="pdf-ltab-izzi-line">${escapeHtml(LTAB_PDF_WRITE_OFF_LV)}</p>`;
   }
-  const footer = `<p class="pdf-ltab-izzi-footer">${escapeHtml(cert.footerNote.trim() || LTAB_CERTIFICATE_FOOTER_DEFAULT)}</p>`;
-  return `<div class="pdf-ltab-izzi"><p class="pdf-subhead pdf-subhead--flush">${escapeHtml(title)}</p>${facts.join("")}${table}${footer}</div>`;
+  // «Avots:» tulko statiskā vārdnīca atsevišķi; pārējā frāze - lv-terms (citādi jaukts mezgls tiek atcelts).
+  const footer = `<p class="pdf-ltab-izzi-footer"><span>Avots:</span> ${escapeHtml(LTAB_PDF_SOURCE_NOTE_LV.replace(/^Avots:\s*/, ""))}</p>`;
+  return `<div class="pdf-ltab-cert">${meta}${status}${stats}${table}${notes}${writeOff}${footer}</div>`;
 }
 
 function buildLtabAvotuSubsection(
@@ -3694,10 +3707,31 @@ ${clientReportPageChromeCss(running)}
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-ltab-izzi .pdf-ltab-loss-history{margin:12px 0 0;}
+      .pdf-ltab-cert{margin:0;}
+      .pdf-ltab-meta{margin:0 0 12px;font-size:var(--pdf-fs-table);color:#64748b;font-weight:500;}
+      .pdf-ltab-stats{display:grid;gap:8px;margin:0 0 12px;}
+      .pdf-ltab-stats--1{grid-template-columns:1fr;}
+      .pdf-ltab-stats--2{grid-template-columns:repeat(2,1fr);}
+      .pdf-ltab-stats--3{grid-template-columns:repeat(3,1fr);}
+      .pdf-ltab-stat{background:#F7F9FC;border-radius:var(--pdf-radius-inner);padding:12px;}
+      .pdf-ltab-stat__k{font-size:var(--pdf-fs-label);font-weight:600;color:#86868b;letter-spacing:0.07em;text-transform:uppercase;line-height:1.3;}
+      .pdf-ltab-stat__v{margin-top:4px;font-size:16px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--pdf-ink);}
+      .pdf-ltab-stat__s{margin-top:4px;font-size:var(--pdf-fs-table);font-weight:500;line-height:1.35;color:#64748b;}
+      .pdf-ltab-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--pdf-fs-table);border:1px solid var(--pdf-line);border-radius:var(--pdf-radius-inner);overflow:hidden;}
+      .pdf-ltab-tbl th{padding:8px 12px;text-align:left;font-size:var(--pdf-fs-label);font-weight:600;color:#86868b;letter-spacing:0.07em;text-transform:uppercase;background:#F7F9FC;border-bottom:1px solid var(--pdf-line-soft);}
+      .pdf-ltab-tbl td{padding:8px 12px;border-bottom:1px solid var(--pdf-line-soft);font-variant-numeric:tabular-nums;font-weight:500;}
+      .pdf-ltab-tbl tr:last-child td{border-bottom:0;}
+      .pdf-ltab-tbl .pdf-ltab-tbl__r,.pdf-ltab-tbl td.pdf-ltab-tbl__amt{text-align:right;}
+      .pdf-ltab-tbl td.pdf-ltab-tbl__amt{font-weight:700;}
+      .pdf-ltab-chip{display:inline-block;padding:2px 9px;border-radius:999px;background:#F1F5F9;color:#475569;font-size:var(--pdf-fs-label);font-weight:600;line-height:1.4;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-ltab-chip--dark{background:#334155;color:#fff;}
+      .pdf-ltab-remarks{margin:12px 0 0;padding:8px 12px;background:#F7F9FC;border-radius:var(--pdf-radius-inner);font-size:var(--pdf-fs-table);color:#475569;line-height:1.5;}
+      .pdf-ltab-remarks div+div{margin-top:4px;}
+      .pdf-ltab-remarks b{color:var(--pdf-ink);font-weight:600;}
       .pdf-ltab-izzi-line{margin:0 0 4px;font-size:var(--pdf-fs-base);line-height:1.5;color:#0f172a;}
       .pdf-ltab-izzi-status{margin:0 0 8px;font-size:var(--pdf-fs-base);line-height:1.45;font-weight:600;color:#334155;}
       .pdf-ltab-izzi--muted .pdf-ltab-izzi-status{margin:0;font-weight:500;color:#64748b;}
-      .pdf-ltab-izzi-footer{margin:10px 0 0;font-size:9px;line-height:1.4;color:#94a3b8;}
+      .pdf-ltab-izzi-footer{margin:12px 0 0;font-size:9px;line-height:1.4;color:#94a3b8;}
       ${AUTODNA_PREVIOUS_SEARCHES_PDF_CSS}
       /* Viens apakšvirsrakstu stils visās sadaļās (CSDD, dīleris, LTAB, sludinājums, foto). */
       .pdf-subhead{
