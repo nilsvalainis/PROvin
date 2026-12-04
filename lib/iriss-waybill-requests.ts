@@ -1,3 +1,5 @@
+import { waybillPlateKey, waybillPlatesEqual } from "@/lib/iriss-waybill-plates";
+
 export const WAYBILL_REQUEST_STATUSES = ["queued", "in_progress", "issued", "error", "cancelled"] as const;
 export type WaybillRequestStatus = (typeof WAYBILL_REQUEST_STATUSES)[number];
 
@@ -518,11 +520,11 @@ export function pendingWaybillRequestForPlate<T extends Pick<WaybillRequest, "st
   plate: string,
   nowMs = Date.now(),
 ): T | null {
-  const want = plate.trim().toUpperCase().replace(/[\s-]/g, "");
+  const want = waybillPlateKey(plate);
   if (!want) return null;
   for (const r of requests) {
     if (r.status !== "queued" && r.status !== "in_progress") continue;
-    if (r.vehicle.plate.trim().toUpperCase().replace(/[\s-]/g, "") !== want) continue;
+    if (waybillPlateKey(r.vehicle.plate) !== want) continue;
     if (isStaleWaybillRequest(r, nowMs) || waybillPendingExpired(r, nowMs)) continue;
     return r;
   }
@@ -546,7 +548,7 @@ export function isStaleWaybillRequest(
 
 export type WaybillWrittenOffRequest = Pick<WaybillRequest, "id" | "status" | "vehicle" | "createdAt" | "updatedAt" | "validUntil">;
 
-const samePlate = (a: string, b: string) => a.trim().toUpperCase().replace(/[\s-]/g, "") === b.trim().toUpperCase().replace(/[\s-]/g, "");
+const samePlate = waybillPlatesEqual;
 
 /**
  * Kad izdotā pavadzīme kļuva nederīga ("Izrakstīta"): derīguma beigas vai brīdis, kad tam pašam numuram izdota

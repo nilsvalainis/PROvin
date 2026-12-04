@@ -1,6 +1,17 @@
 # Identifikatoru normalizācija un dublikāti (PROVIN / IRISS)
 
-**1. solis (2026-12-04):** tikai audits, dokumentācija un testi. Produkta koda izmaiņas šajā PR nav.
+**1. solis (2026-12-04):** audits, dokumentācija un testi.
+
+**2. solis (2026-12-04):** P1/P2 labojumi šajā pašā PR (`IDENT_NORM_KNOWN_DEBT_COUNT = 0`):
+
+| Atrasts | Labojums |
+| --- | --- |
+| P1-1 listing peek VIN | `normalizeVin` `parseEntry` / `createListingPeek` |
+| P1-2 dealer-check `byVin` | `lib/dealer-check-vin-index.ts` — kanoniska atslēga + lookup ar mantoto formu |
+| P2-1 e-pasta atslēgas | `customerEmailKey` / `customer_email_key` checkout, operator order, client-link, paid index |
+| P2-2 Stripe metadata VIN | `stripeMetadataVin` / `getOrderFieldsFromSession`, fulfillment, webhook valodai, refund |
+| P2-3 dealer-check plate | `normalizePlateNumber` saglabāšanā |
+| P2-4 IRISS waybill plate | `waybillPlateKey` / `waybillPlatesEqual` |
 
 ## Mērķis
 

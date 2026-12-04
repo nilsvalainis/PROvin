@@ -66,6 +66,15 @@ export function compactDealerPlate(raw: string): string {
   return raw.trim().toUpperCase().replace(/[\s-]/g, "");
 }
 
+/** Salīdzināšanai / pending collision: vienota atslēga (tirdzniecības un LV formāti). */
+export function waybillPlateKey(raw: string): string {
+  return compactDealerPlate(raw);
+}
+
+export function waybillPlatesEqual(a: string, b: string): boolean {
+  return waybillPlateKey(a) === waybillPlateKey(b);
+}
+
 export function displayDealerPlate(raw: string): IrissDealerPlate | "" {
   const compact = compactDealerPlate(raw);
   if (!compact) return "";

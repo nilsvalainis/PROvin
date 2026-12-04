@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { isAppLocale, type AppLocale } from "@/i18n/locales";
 import { neutralizeReservedOrderNoteMarkers } from "@/lib/b2b-partner-orders";
+import { stripeMetadataVin } from "@/lib/stripe-metadata-vin";
 
 export type CheckoutLineKind =
   | "audit"
@@ -210,8 +211,10 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
   const joined = uniqueComments.length ? neutralizeReservedOrderNoteMarkers(uniqueComments.join("\n\n")) : null;
   const notes = stripHeardAboutFromClientNotes(joined);
 
+  const rawVin = meta("vin") ?? getCustomFieldValue(session, "vin");
+
   return {
-    vin: meta("vin") ?? getCustomFieldValue(session, "vin"),
+    vin: stripeMetadataVin(rawVin),
     listingUrl: meta("listing_url") ?? getCustomFieldValue(session, "listing_url"),
     contactMethod: meta("contact_method") ?? getCustomFieldValue(session, "contact_method"),
     customerName: meta("customer_name") ?? session.customer_details?.name?.trim() ?? null,

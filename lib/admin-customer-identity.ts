@@ -17,6 +17,12 @@ export function normalizeCustomerEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** Saglabāšanai: `display` oriģinālajā reģistrā, `key` salīdzināšanai un indeksiem. */
+export function splitCustomerEmailForStorage(raw: string): { display: string; key: string } {
+  const display = raw.trim();
+  return { display, key: normalizeCustomerEmail(display) };
+}
+
 /** Salīdzināšanai: tikai cipari, pēdējie 8 (+371 / atstarpes nesvarīgas). */
 export function normalizeCustomerPhoneKey(phone: string): string {
   const digits = phone.replace(/\D/g, "");

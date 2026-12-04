@@ -8,7 +8,7 @@ import {
   normalizeCustomerEmail as normalizePeekEmail,
   normalizeCustomerPhoneKey as normalizePeekPhoneKey,
 } from "@/lib/admin-customer-identity";
-import { canonicalizeListingUrl } from "@/lib/order-field-validation";
+import { canonicalizeListingUrl, normalizeVin } from "@/lib/order-field-validation";
 import {
   deleteListingPeekPhotoJpeg,
   writeListingPeekPhotoJpeg,
@@ -98,7 +98,8 @@ function parseEntry(raw: unknown): ListingPeekEntry | null {
   const email = typeof o.email === "string" ? normalizePeekEmail(o.email) : "";
   const phone = typeof o.phone === "string" ? o.phone.trim() : "";
   const listingUrl = typeof o.listingUrl === "string" ? canonicalizeListingUrl(o.listingUrl) : "";
-  const vin = typeof o.vin === "string" && o.vin.trim() ? o.vin.trim().toUpperCase() : undefined;
+  const vinNorm = typeof o.vin === "string" && o.vin.trim() ? normalizeVin(o.vin) : "";
+  const vin = vinNorm || undefined;
   const heardAbout =
     typeof o.heardAbout === "string" && o.heardAbout.trim() ? o.heardAbout.trim() : undefined;
   const createdAt =
@@ -326,7 +327,7 @@ export async function createListingPeek(input: {
     email,
     phone,
     listingUrl,
-    vin: input.vin.trim().toUpperCase(),
+    vin: normalizeVin(input.vin),
     heardAbout: input.heardAbout.trim(),
     createdAt: new Date(now).toISOString(),
     status: "new",

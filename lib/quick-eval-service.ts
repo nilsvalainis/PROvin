@@ -2,6 +2,7 @@ import "server-only";
 
 import { copyQuickEvalCheckcarPhotosToOrder } from "@/lib/checkcar-import-server";
 import { computeFreeSourceSeed } from "@/lib/admin-free-source-seed";
+import { normalizeCustomerEmail } from "@/lib/admin-customer-identity";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { quickEvalVinScanInput } from "@/lib/quick-eval-vin-scan";
 import { recordSourceOutcomes } from "@/lib/source-health-store";
@@ -277,7 +278,8 @@ export async function autoImportQuickEvalForPaidOrder(
 ): Promise<{ peekId: string; result: QuickEvalExportResult } | null> {
   const orderVehicle = vehicleKeys(order.vin);
   if (!order.email || orderVehicle.size === 0) return null;
-  const peeks = (await listListingPeeks(500)).filter((p) => p.email === order.email!.trim().toLowerCase());
+  const orderEmailKey = normalizeCustomerEmail(order.email!);
+  const peeks = (await listListingPeeks(500)).filter((p) => p.email === orderEmailKey);
   const candidates: QuickEvalMatchPeek[] = [];
   for (const p of peeks) {
     const doc = await readQuickEval(p.id);

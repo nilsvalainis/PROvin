@@ -34,7 +34,7 @@ import {
   type WaybillRequestStatus,
   type WaybillRequestsDoc,
 } from "@/lib/iriss-waybill-requests";
-import { displayDealerPlate } from "@/lib/iriss-waybill-plates";
+import { displayDealerPlate, waybillPlateKey } from "@/lib/iriss-waybill-plates";
 import { saveCsddPlatesReport } from "@/lib/iriss-waybill-csdd-plates-store";
 import {
   isWaybillCsddNo,
@@ -208,11 +208,11 @@ export function findWaybillByClientRequestId(
   plate: string,
   nowMs = Date.now(),
 ): WaybillRequest | null {
-  const want = plate.trim().toUpperCase().replace(/[\s-]/g, "");
+  const want = waybillPlateKey(plate);
   return (
     requests.find((r) => {
       if (r.clientRequestId !== clientRequestId || r.createdBy !== createdBy) return false;
-      if (r.vehicle.plate.trim().toUpperCase().replace(/[\s-]/g, "") !== want) return false;
+      if (waybillPlateKey(r.vehicle.plate) !== want) return false;
       const t = Date.parse(r.createdAt);
       return Number.isFinite(t) && nowMs - t <= 24 * 60 * 60 * 1000;
     }) ?? null

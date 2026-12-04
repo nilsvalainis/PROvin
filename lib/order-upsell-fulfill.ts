@@ -8,6 +8,7 @@ import { trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
 import { notifyAdminTelegram } from "@/lib/notify";
 import { buildUpsellPaidEmail, isOrderUpsellKind, isUpsellSettledByStripeSession } from "@/lib/order-upsell";
 import { readUpsellByToken, settleUpsellOffer } from "@/lib/order-upsell-store";
+import { stripeMetadataVin } from "@/lib/stripe-metadata-vin";
 
 /**
  * Stripe piepirkuma sesija papildina esošo pasūtījumu.
@@ -50,7 +51,7 @@ export async function fulfillOrderUpsellPayment(session: Stripe.Checkout.Session
   const cleared = await setAuditDeadlineComplete(parentSessionId, false);
   if (!cleared.ok) throw new Error(cleared.error);
 
-  const vin = session.metadata?.vin?.trim() || null;
+  const vin = stripeMetadataVin(session.metadata?.vin) ?? null;
   const email = session.customer_details?.email ?? session.customer_email ?? null;
   const paidCopy = buildUpsellPaidEmail({ vin, chargeCents: found.offer.chargeCents });
 
