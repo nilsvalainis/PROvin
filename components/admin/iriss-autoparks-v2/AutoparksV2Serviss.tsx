@@ -245,7 +245,9 @@ export function AutoparksV2Serviss({ carId }: CabinetPaneProps) {
             e.preventDefault();
             const v = manualAmount.trim();
             if (!v) return;
-            void patch({ addInvoice: { amountEur: v } }).then((ok) => {
+            const amount = parseEurInput(v);
+            if (amount == null) return;
+            void patch({ addInvoice: { amountEur: String(amount) } }).then((ok) => {
               if (ok) {
                 setManual(false);
                 setManualAmount("");

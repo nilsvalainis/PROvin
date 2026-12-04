@@ -9,6 +9,7 @@ import {
   type ClientLinkPublicView,
 } from "@/lib/client-link";
 import { clientLinkCopy, clientLinkLegalHrefs } from "@/lib/client-link-i18n";
+import { localizedEmailInputProps } from "@/lib/email-input-validity";
 import {
   getVinOrPlateErrorKind,
   isValidVin,
@@ -31,6 +32,7 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
   const [error, setError] = useState<string | null>(null);
 
   const c = clientLinkCopy(view.lang);
+  const emailNative = localizedEmailInputProps(view.lang, c.errors.email);
   const fieldError: Record<string, string> = c.errors;
   const legal = clientLinkLegalHrefs(view.lang);
   const until = formatClientLinkExpiryLong(view.expiresAt);
@@ -113,9 +115,12 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
               type="email"
               autoComplete="email"
               inputMode="email"
+              lang={emailNative.lang}
               placeholder={c.emailPlaceholder}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onInvalid={emailNative.onInvalid}
+              onInput={emailNative.onInput}
             />
           </label>
         ) : null}
@@ -126,6 +131,7 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
               className={`${inputClass} uppercase`}
               type="text"
               autoComplete="off"
+              autoCapitalize="characters"
               spellCheck={false}
               placeholder="WBA..."
               value={vin}

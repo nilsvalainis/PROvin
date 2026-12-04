@@ -66,7 +66,15 @@ export function PdImportPanel({ id, onDone }: { id: string; onDone: (rec: IrissP
         <div className="pd-fld">
           <label htmlFor="pd-imp-url">Izsoles saite{hint ? ` · ${IRISS_PD_SOURCE_LV[hint]}` : ""}</label>
           <div style={{ display: "flex", gap: 6 }}>
-            <input id="pd-imp-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." inputMode="url" />
+            <input
+              id="pd-imp-url"
+              type="url"
+              autoComplete="off"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://..."
+              inputMode="url"
+            />
             <button type="button" className="pd-btn p" disabled={busy || !url.trim()} onClick={() => void run({ kind: "link", url })}>
               Ielasīt
             </button>

@@ -346,6 +346,8 @@ export function OrderForm({
                   name="vin"
                   type="text"
                   required
+                  autoComplete="off"
+                  autoCapitalize="characters"
                   spellCheck={false}
                   value={vin}
                   className={heroStep1InputClass}
@@ -395,7 +397,10 @@ export function OrderForm({
                 name="vin"
                 type="text"
                 required
+                autoComplete="off"
+                autoCapitalize="characters"
                 spellCheck={false}
+                aria-label={step === 1 ? t("vinLabel") : undefined}
                 value={vin}
                 className={step === 1 ? firstStepVinInputClassDefault : secondStepVinInputClassDefault}
                 placeholder={step === 1 ? t("vinPlaceholderStep1") : t("vinPlaceholder")}
@@ -430,6 +435,8 @@ export function OrderForm({
                   id="order-url"
                   name="listingUrl"
                   type="url"
+                  inputMode="url"
+                  autoComplete="url"
                   value={listingUrl}
                   className={hero ? heroStep1InputClass : "w-full"}
                   placeholder={step === 1 ? t("listingPlaceholderStep1") : t("urlPlaceholder")}
@@ -470,6 +477,9 @@ export function OrderForm({
                 id="order-url"
                 name="listingUrl"
                 type="url"
+                inputMode="url"
+                autoComplete="url"
+                aria-label={step === 1 ? t("listingLabel") : undefined}
                 value={listingUrl}
                 className={step === 1 ? firstStepListingInputClassDefault : inputBase}
                 placeholder={step === 1 ? t("listingPlaceholderStep1") : t("urlPlaceholder")}
@@ -594,6 +604,8 @@ export function OrderForm({
                         type="tel"
                         required
                         autoComplete="tel"
+                        inputMode="tel"
+                        enterKeyHint="done"
                         value={phone}
                         onChange={(e) => {
                           setPhone(e.target.value);
@@ -626,6 +638,8 @@ export function OrderForm({
                       type="tel"
                       required
                       autoComplete="tel"
+                      inputMode="tel"
+                      enterKeyHint="done"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       className={inputBase}

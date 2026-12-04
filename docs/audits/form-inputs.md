@@ -1,7 +1,26 @@
 # Formu lauku ievades audits (FIN)
 
 **1. solis** - tikai dokumentācija un parādu tests; produkta UI/kods nemainīts.  
+**2. solis (2026-12-04)** - drošie HTML atribūti un `parseEurInput` / `sanitizeVinInput` bez izskata, `type=number` pārejām (izņemot sludinājumu izmaksas: `text` + tā pati klase), datetime un maxLength.  
 **Datums:** 2026-12-04. **Apjoms:** PROVIN checkout un publiskās formas, B2B partneru zona, admin PRO, IRISS piedāvājumi, Autoparks v2, Serviss, pavadzīmju pieprasījums.
+
+### 2. solis kopsavilkums
+
+| ID | Statuss |
+| --- | --- |
+| FIN-001 .. FIN-008 | Salabots (atribūti) |
+| FIN-009 | Atlicis (lēmums Nils) |
+| FIN-010 .. FIN-016 | Salabots |
+| FIN-017 | Atlicis (lēmums Claude/Nils, TZ) |
+| FIN-018 | Atlicis (kopīgs helper) |
+| FIN-019, FIN-026 | Atsauce |
+| FIN-020, FIN-023 .. FIN-025, FIN-027 .. FIN-029 | Salabots |
+| FIN-021, FIN-022 | Atlicis (maxLength / iOS date, Nils) |
+| FIN-028 | Atlicis (pattern noteikums) |
+| FIN-030 | Atlicis (lēmums Nils) |
+| FIN-031, FIN-032 | Atlicis (number→text / refactor) |
+
+`FORM_INPUTS_KNOWN_DEBT_COUNT` = **9** (`lib/form-inputs-audit.test.ts`).
 
 ## Kā lasīt ierakstus
 
@@ -326,4 +345,4 @@ ID diapazons: **FIN-001** līdz **FIN-032** (parādi); atsevišķi **FIN-019** u
 
 **Nav šajā auditā:** PDF formu lauki, Stripe iframe lauki, ārējo widget ievades (pēc prasības).
 
-**Testa saite:** `lib/form-inputs-audit.test.ts` - `FORM_INPUTS_KNOWN_DEBT_COUNT` = 30 (`it.todo` FIN-001..FIN-018, FIN-020..FIN-032; bez FIN-019 un FIN-026).
+**Testa saite:** `lib/form-inputs-audit.test.ts` - reāli testi par `parseListingCostEuroInput` un VIN sanitize; `it.todo` tikai atlikušajiem 9 FIN.

@@ -203,6 +203,7 @@ export function CheckoutFields({
         aria-invalid={errors.vin ? true : undefined}
         aria-describedby={errors.vin ? vinErrId : undefined}
         autoComplete="off"
+        autoCapitalize="characters"
         spellCheck={false}
         inputMode="text"
       />

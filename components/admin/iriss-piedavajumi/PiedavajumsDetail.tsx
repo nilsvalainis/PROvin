@@ -28,6 +28,7 @@ import { PdClientMessages } from "@/components/admin/iriss-piedavajumi/PdClientM
 import { PdEquipmentSummaryEditor } from "@/components/admin/iriss-piedavajumi/PdEquipmentSummaryEditor";
 import type { IrissPdEquipmentSummary } from "@/lib/iriss-pd-equipment-summary";
 import { irissPdOpenQuestionCount } from "@/lib/iriss-piedavajumi-messages";
+import { sanitizeVinInput } from "@/lib/order-field-validation";
 import {
   buildIrissPdClientMessage,
   canRebaseIrissPd,
@@ -765,8 +766,21 @@ export function PiedavajumsDetail({
                   value={irissPdEditorValue(k, d.vehicle[k])}
                   placeholder={ph}
                   inputMode={k === "mileageKm" || k === "year" ? "numeric" : undefined}
+                  autoComplete={k === "vin" ? "off" : undefined}
+                  autoCapitalize={k === "vin" ? "characters" : undefined}
+                  spellCheck={k === "vin" ? false : undefined}
                   disabled={!editable}
-                  onChange={(e) => setV(k, k === "vin" ? e.target.value.toUpperCase() : irissPdEditorInput(k, e.target.value))}
+                  onChange={(e) =>
+                    setV(k, k === "vin" ? sanitizeVinInput(e.target.value) : irissPdEditorInput(k, e.target.value))
+                  }
+                  onPaste={
+                    k === "vin"
+                      ? (e) => {
+                          e.preventDefault();
+                          setV("vin", sanitizeVinInput(e.clipboardData.getData("text")));
+                        }
+                      : undefined
+                  }
                 />
               </div>
             ))}
