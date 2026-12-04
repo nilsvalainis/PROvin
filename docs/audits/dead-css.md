@@ -1,6 +1,6 @@
 # Nelietots un dublēts CSS (PROVIN / IRISS / B2B)
 
-Datums: 2026-12-04. **Solis 1:** audits + `it.todo`. **Solis 2 (2026-12-04):** izdzēsti tikai statusa „droši” atradumi, kurus apstiprināja `rg` (skat. zemāk). Izskats nav mērķēti mainīts.
+Datums: 2026-12-04. **Solis 1:** audits + `it.todo`. **Solis 2 (2026-12-04):** izdzēsti tikai statusa „droši” atradumi, kurus apstiprināja `rg` (skat. zemāk). **Solis 3 (2026-12-04):** atlikušie „droši” punkti pēc atkārtota `rg` (daļēji CSS-010, CSS-025, CSS-029). Izskats nav mērķēti mainīts.
 
 ### Solis 2 - izpildīts
 
@@ -12,6 +12,28 @@ Datums: 2026-12-04. **Solis 1:** audits + `it.todo`. **Solis 2 (2026-12-04):** i
 | CSS-027 | Noņemts tp5 `dealerInline*` / `dealerUnified*` bloks |
 | CSS-031 | Noņemts hero-v6 `.incLink` / `.guaranteeNote` |
 | CSS-038 | Noņemts ar CSS-004 (`rotateSlow`) |
+
+### Solis 3 - izpildīts
+
+| ID | Darbība |
+| --- | --- |
+| CSS-009 | Noņemts `.order-form-hero-field*` no `globals.css` (`order-form-hero-field-error` paliek TSX) |
+| CSS-010 | Noņemti modifikatori `--fab|--stack|--fit|--viewport-pin|--header-compact`; `--wide` paliek (`OrderForm`) |
+| CSS-011 | Noņemts `.about-provin-body*` / `.about-provin-accent*`; punchline/signature/axis-line paliek |
+| CSS-013 | Noņemts `.lab-chrome-cta` |
+| CSS-021 | Noņemts `.admin-mobile-nav-title` |
+| CSS-025 | Noņemts `.pageRoot` / `.pageCanvasTail`; `.homePageCanvas` paliek |
+| CSS-026 | Noņemts `.inactiveGroup` un light-theme atliekas |
+| CSS-028 | Noņemts `.dealerBrandGrid` / `Check` / `Wrap` / `ExtraNote` |
+| CSS-029 | Noņemts neizmantotais tab/breakdown UI; `catalogPopularBadge*`, `mobileNewBadge` paliek |
+| CSS-030 | Noņemts `.cancelNoteDesktop`, `.bodySection`, `.compactSection` |
+
+### Solis 3 - apzināti atlikts (nav dzēsts)
+
+| ID | Iemesls |
+| --- | --- |
+| CSS-016, CSS-018 | `@theme` tokeni (Tailwind v4; nav mainīts) |
+| CSS-039 | `@keyframes provin-google-reviews-scroll` saistīts ar CSS-015 (lēmums) |
 
 ### Solis 2 - apzināti atstāts
 
@@ -46,8 +68,8 @@ Legenda statusam:
 | Automātiski aizdomīgas globālās klases `globals.css` (bez `.tsx` atsauces) | 37 |
 | Automātiski aizdomīgas moduļu klases (tp5 izlase) | 40+ |
 | Reģistrēti audita punkti CSS-001..CSS-042 | 42 |
-| Atlikušie `it.todo` (`DEAD_CSS_KNOWN_DEBT_COUNT`) | 30 |
-| Solis 2 noņemtas CSS rindiņas (apt.) | ~450 |
+| Atlikušie `it.todo` (`DEAD_CSS_KNOWN_DEBT_COUNT`) | 20 |
+| Solis 2 + 3 noņemtas CSS rindiņas (apt.) | ~790 |
 | `!important` `app/globals.css` | 32 |
 | `!important` `app/admin/iriss/iriss-admin.css` | 231 |
 
@@ -123,15 +145,15 @@ Legenda statusam:
 - **Pierādījums:** `rg 'order-form-hero-field' --glob '*.{tsx,ts}'` - 0.
 - **Risks:** zems.
 - **Ieteikums:** dzēst; hero forma lieto tp5/v6 moduļus.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3)
 
 ### CSS-010
 
 - **Vieta:** `app/globals.css:539-605` `.provin-home-pill-cta--fab|--stack|--fit|--viewport-pin|--header-compact`
-- **Pierādījums:** `rg 'provin-home-pill-cta' --glob '*.{tsx,ts}'` - 0 (aktīvā `provin-home-pill-cta` bāze var būt atsevišķi - pārbaudīt pirms fab variantiem).
+- **Pierādījums:** `rg 'provin-home-pill-cta--(fab|stack|fit|viewport-pin|header-compact)'` - 0; `--wide` lietots `OrderForm.tsx`.
 - **Risks:** zems fab variantiem.
 - **Ieteikums:** dzēst neizmantotos modifikatorus.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3, daļēji: `--wide` paliek)
 
 ### CSS-011
 
@@ -139,7 +161,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'about-provin-body|about-provin-accent' --glob '*.{tsx,ts}'` - 0; `IrissSection` lieto `about-provin-section`, `lib/home-layout.ts` lieto `about-provin-punchline*`.
 - **Risks:** zems.
 - **Ieteikums:** dzēst neatbilstošos selektorus.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3)
 
 ### CSS-012
 
@@ -155,7 +177,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'lab-chrome-cta' --glob '*.{tsx,ts}'` - 0.
 - **Risks:** zems (dev/demo).
 - **Ieteikums:** dzēst.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3)
 
 ### CSS-014
 
@@ -179,7 +201,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'apple-subtle|apple-fill|canvas-warm|provin-accent-muted|provin-surface-2|provin-ink|provin-green' --glob '*.{tsx,ts,css}'` - tikai definīcijas / admin pārraksti, nav `text-apple-subtle` utt.
 - **Risks:** zems; tokeni neizmantoti Tailwind utilītās.
 - **Ieteikums:** noņemt no `@theme` vai dokumentēt kā rezervi.
-- **Statuss:** droši
+- **Statuss:** ~~droši~~ **atlikts** (solis 3: `@theme` / Tailwind)
 
 ### CSS-017
 
@@ -195,7 +217,7 @@ Legenda statusam:
 - **Pierādījums:** nav patērētāju (sk. CSS-016); nosaukums maldinošs.
 - **Risks:** zems dokumentācijas līmenī.
 - **Ieteikums:** dzēst aliasus kopā ar CSS-016.
-- **Statuss:** droši
+- **Statuss:** ~~droši~~ **atlikts** (solis 3: kopā ar CSS-016)
 
 ### CSS-019
 
@@ -219,7 +241,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'admin-mobile-nav-title' .` - tikai šī rinda.
 - **Risks:** zems.
 - **Ieteikums:** dzēst selektoru.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3)
 
 ### CSS-022
 
@@ -248,10 +270,10 @@ Legenda statusam:
 ### CSS-025
 
 - **Vieta:** `components/test-pricing-5/test-pricing-5.module.css:11-40` `.pageRoot`, `.pageCanvasTail`
-- **Pierādījums:** `rg 'pageRoot|pageCanvasTail' --glob '*.{tsx,ts}'` - 0.
+- **Pierādījums:** `rg 'pageRoot|pageCanvasTail'` - 0; `homePageCanvas` aktīvi lietots.
 - **Risks:** zems; layout tagad ārā no moduļa.
 - **Ieteikums:** dzēst.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3, daļēji: `homePageCanvas` paliek)
 
 ### CSS-026
 
@@ -259,7 +281,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'inactiveGroup' --glob '*.{tsx,ts}'` - 0.
 - **Risks:** zems.
 - **Ieteikums:** dzēst kopā ar saistītajiem bērniem.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3)
 
 ### CSS-027
 
@@ -275,15 +297,15 @@ Legenda statusam:
 - **Pierādījums:** `rg 'dealerBrandGrid|dealerBrandCheck|dealerBrandWrap' --glob '*.tsx'` - 0.
 - **Risks:** zems.
 - **Ieteikums:** dzēst.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3)
 
 ### CSS-029
 
 - **Vieta:** `components/test-pricing-5/test-pricing-5.module.css:159-315` `.featureBreakdownCard`, `.tierTabPill`, `.tierNewBadge`, `.catalogNewBadgeHeader`, `.tabStatusBadge`
-- **Pierādījums:** `rg 'featureBreakdownCard|tierTabPill|tierNewBadge' --glob '*.tsx'` - 0.
+- **Pierādījums:** `rg 'featureBreakdownCard|tierTabPill|tierNewBadge|tabStatusBadge'` - 0; `catalogPopularBadge*`, `mobileNewBadge` lietoti tp5/B2B.
 - **Risks:** zems; vecais tab UI.
 - **Ieteikums:** dzēst.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3, daļēji: popular/mobile badge paliek)
 
 ### CSS-030
 
@@ -291,7 +313,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'cancelNoteDesktop|bodySection|compactSection' --glob '*.tsx'` - 0.
 - **Risks:** zems.
 - **Ieteikums:** dzēst.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 3)
 
 ### CSS-031
 
@@ -363,7 +385,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'provin-google-reviews-scroll' --glob '*.{tsx,css}'` - tikai `globals.css`.
 - **Risks:** zems.
 - **Ieteikums:** dzēst ar CSS-015.
-- **Statuss:** droši
+- **Statuss:** ~~droši~~ **atlikts** (solis 3: kopā ar CSS-015 lēmumu)
 
 ### CSS-040
 

@@ -8,7 +8,6 @@
  * Tāpēc rampa ir iepriekš sacepta PNG ar Floyd-Steinberg (scripts/generate-home-canvas.mjs).
  * Toņi paliek tie paši; mainās tikai tas, ka robeža starp līmeņiem vairs nav taisna.
  */
-.pageRoot,
 .homePageCanvas {
   position: relative;
   isolation: isolate;
@@ -31,15 +30,9 @@
 
 /* Telefons / planšete: ~2× tumšāks master canvas (mazāk augšējā “izgaismojuma”). */
 @media (max-width: 1023px) {
-  .pageRoot,
   .homePageCanvas {
     background-image: url("/textures/home-canvas-mobile.png");
   }
-}
-
-.pageCanvasTail {
-  position: relative;
-  background: transparent;
 }
 
 /* Hero čaula — bez lokāla fona; izmanto lapas master canvas. */
@@ -156,11 +149,6 @@
   touch-action: pan-y;
 }
 
-.featureBreakdownCard {
-  composes: spatialCard;
-  padding: 1.25rem;
-}
-
 .cardHeader {
   position: relative;
   z-index: 30;
@@ -219,10 +207,6 @@
   border-bottom-color: #60a5fa;
 }
 
-.tierTabPill {
-  display: none;
-}
-
 .tierTabLabel {
   position: relative;
   z-index: 1;
@@ -261,8 +245,6 @@
 }
 
 /* Shared status eyebrow — identical for „Populārākā izvēle” and „Jaunums”. */
-.tabStatusBadge,
-.tierNewBadge,
 .catalogPopularBadge,
 .mobileNewBadge {
   position: absolute;
@@ -291,8 +273,7 @@
   transform: none;
 }
 
-.catalogPopularBadgeHeader,
-.catalogNewBadgeHeader {
+.catalogPopularBadgeHeader {
   position: static;
   display: block;
   margin: 0 0 0.4rem;
@@ -309,17 +290,6 @@
   line-height: 1.2;
   color: rgb(96 165 250 / 0.98);
   white-space: nowrap;
-}
-
-/* Legacy class kept for call sites; layout no longer depends on it. */
-.tierTabBtnWithBadge {
-  flex-direction: row;
-  gap: 0;
-}
-
-.tierTabBtnWithBadge .tierTabLabel {
-  min-height: 2.35rem;
-  height: 100%;
 }
 
 .tierMeta {
@@ -376,25 +346,6 @@
   backdrop-filter: none;
   transition: border-color 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: visible;
-}
-
-.inactiveGroup {
-  padding: 0.45rem 0.65rem 0.5rem;
-  border-radius: 14px;
-  cursor: pointer;
-}
-
-.inactiveGroup .featureLabelMuted {
-  color: rgb(210 214 222 / 0.42);
-}
-
-.inactiveGroup:hover .featureLabelMuted {
-  color: rgb(210 214 222 / 0.55);
-}
-
-.inactiveGroup:focus-visible {
-  outline: 2px solid rgb(37 99 235 / 0.55);
-  outline-offset: 2px;
 }
 
 .featureList {
@@ -868,16 +819,6 @@
   color: rgb(37 99 235 / 0.9);
 }
 
-.dealerBrandGrid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 0.45rem;
-  row-gap: 0.1rem;
-}
-
 .dealerBrandItem {
   display: block;
   margin: 0;
@@ -1050,31 +991,6 @@
 
 .dealerB2bBrandChipsFill {
   min-height: 100%;
-}
-
-.dealerBrandCheck {
-  color: #2563eb;
-  font-weight: 700;
-  font-size: 0.72rem;
-  line-height: 1;
-  text-align: center;
-}
-
-.dealerExtraNote {
-  margin: 0.4rem 0 0;
-  font-size: 0.62rem;
-  line-height: 1.35;
-  font-weight: 450;
-  color: rgb(210 214 222 / 0.62);
-  white-space: pre-line;
-}
-
-.dealerBrandWrap {
-  margin: 0;
-  font-size: 0.68rem;
-  line-height: 1.35;
-  font-weight: 500;
-  color: rgb(245 248 252 / 0.88);
 }
 
 .featureFootnote {
@@ -1570,21 +1486,6 @@
   color: rgb(210 214 222 / 0.72);
 }
 
-.cancelNoteDesktop {
-  grid-column: 1 / -1;
-}
-
-.bodySection {
-  position: relative;
-  z-index: 1;
-  background: transparent;
-}
-
-.compactSection {
-  padding-top: 1.5rem;
-  padding-bottom: 1.5rem;
-}
-
 @media (min-width: 1024px) {
   .heroInnerMobile {
     display: none !important;
@@ -1733,10 +1634,6 @@
     padding: clamp(0.85rem, 2.8vw, 1.25rem);
   }
 
-  .featureBreakdownCard {
-    padding: clamp(1.25rem, 3vw, 1.75rem);
-  }
-
   .tierSwitcher {
     gap: 0;
     margin: 0 0 0.75rem;
@@ -1774,8 +1671,7 @@
     overflow: visible;
   }
 
-  .liquidAccent,
-  .inactiveGroup {
+  .liquidAccent {
     padding: 0.55rem 0.75rem 0.65rem;
     border-radius: 16px;
   }
@@ -1828,28 +1724,17 @@
   }
 }
 
-@media (min-width: 640px) {
-  .compactSection {
-    padding-top: 2rem;
-    padding-bottom: 2rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .liquidCtaShimmer {
     animation: none;
   }
 
-  .liquidAccent,
-  .tierTabPill {
+  .liquidAccent {
     transition: none;
   }
 }
 
-html[data-site-theme="light"] .pageRoot,
-html[data-site-theme="light"] .homePageCanvas,
-html[data-site-theme="light"] .bodySection,
-html[data-site-theme="light"] .pageCanvasTail {
+html[data-site-theme="light"] .homePageCanvas {
   color: #1d1d1f;
   background: #f3f4f6;
 }
@@ -2012,12 +1897,9 @@ html[data-site-theme="light"] .dealerRefundPopup::after {
   background: rgb(248 250 252 / 0.98);
 }
 
-html[data-site-theme="light"] .tabStatusBadge,
-html[data-site-theme="light"] .tierNewBadge,
 html[data-site-theme="light"] .mobileNewBadge,
 html[data-site-theme="light"] .catalogPopularBadge,
-html[data-site-theme="light"] .catalogPopularBadgeHeader,
-html[data-site-theme="light"] .catalogNewBadgeHeader {
+html[data-site-theme="light"] .catalogPopularBadgeHeader {
   color: rgb(37 99 235 / 0.92);
   background: transparent;
   border: 0;
@@ -2131,14 +2013,6 @@ html[data-site-theme="light"] .dealerBrandItem {
   color: #3a3a3c;
 }
 
-html[data-site-theme="light"] .dealerExtraNote {
-  color: #6e6e73;
-}
-
-html[data-site-theme="light"] .dealerBrandWrap {
-  color: #3a3a3c;
-}
-
 html[data-site-theme="light"] .featureMarkMuted,
 html[data-site-theme="light"] .featureLabelActive {
   color: #1d1d1f;
@@ -2164,10 +2038,6 @@ html[data-site-theme="light"] .featureLabelSoft {
 
 html[data-site-theme="light"] .featureLabelMuted {
   color: #6e6e73;
-}
-
-html[data-site-theme="light"] .inactiveGroup .featureLabelMuted {
-  color: rgb(110 110 115 / 0.55);
 }
 
 html[data-site-theme="light"] .featureMarkCross {

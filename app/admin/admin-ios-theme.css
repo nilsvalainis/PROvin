@@ -195,12 +195,6 @@ body:has(.admin-ios-theme) {
     font-weight: 700;
   }
 
-  .admin-ios-theme header h1.admin-mobile-nav-title {
-    font-size: 17px !important;
-    font-weight: 600 !important;
-    letter-spacing: -0.02em;
-    line-height: 1.2 !important;
-  }
 }
 
 .admin-ios-theme .rounded-2xl,
