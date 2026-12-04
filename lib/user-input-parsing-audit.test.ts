@@ -3,11 +3,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-  parseDotOrIsoDateToMs,
-  cleanDateStr,
-  rigaCalendarDayToMs,
-} from "@/lib/clean-date-str";
+import { parseDotOrIsoDateToMs, cleanDateStr } from "@/lib/clean-date-str";
 import { parseDateLoose } from "@/lib/quick-eval-cards";
 import { parseAmountBounds } from "@/lib/currency-eur-convert";
 import { inspectIrissPhone, normalizePhoneForLv } from "@/lib/iriss-phone-normalize";
@@ -68,8 +64,8 @@ describe("esošie palīgi (aktīvi)", () => {
 
   it("parseDotOrIsoDateToMs: 00. diena, Rīga, nederīgs kalendārs", () => {
     expect(cleanDateStr("00.08.2021")).toBe("01.08.2021");
-    expect(parseMileageDateForSort("07.2026")).toBe(rigaCalendarDayToMs(2026, 7, 1));
-    expect(parseDotOrIsoDateToMs("15.06.2024")).toBe(rigaCalendarDayToMs(2024, 6, 15));
+    expect(parseMileageDateForSort("07.2026")).toBe(Date.UTC(2026, 6, 1));
+    expect(parseDotOrIsoDateToMs("15.06.2024")).toBe(Date.UTC(2024, 5, 15));
     expect(parseDotOrIsoDateToMs("31.02.2024")).toBe(0);
     expect(parseDateLoose("31.02.2024")).toBeNull();
     expect(parseDateLoose("29.02.2023")).toBeNull();

@@ -18,7 +18,7 @@ import {
 } from "@/lib/admin-source-blocks";
 import { resolveDealerAutoRecords } from "@/lib/oneauto-to-auto-records";
 import { dealerApiCountryForRow, dealerApiServiceEvents } from "@/lib/dealer-api-service-priority";
-import { parseDotOrIsoDateToMs, rigaCalendarDayToMs } from "@/lib/clean-date-str";
+import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import {
   autoRecordsRowHasData,
   formatAutoRecordsDateForOutput,
@@ -106,7 +106,7 @@ export function parseMileageDateForSort(raw: string): number {
     const m = Number(monthYear[1]);
     const y = Number(monthYear[2]);
     if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
-      const ms = rigaCalendarDayToMs(y, m, 1);
+      const ms = parseDotOrIsoDateToMs(`01.${String(m).padStart(2, "0")}.${y}`);
       return ms > 0 ? ms : Number.NEGATIVE_INFINITY;
     }
   }
@@ -115,7 +115,7 @@ export function parseMileageDateForSort(raw: string): number {
     const y = Number(isoMonth[1]);
     const m = Number(isoMonth[2]);
     if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
-      const ms = rigaCalendarDayToMs(y, m, 1);
+      const ms = parseDotOrIsoDateToMs(`${y}-${String(m).padStart(2, "0")}`);
       return ms > 0 ? ms : Number.NEGATIVE_INFINITY;
     }
   }

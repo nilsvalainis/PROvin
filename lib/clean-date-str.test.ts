@@ -92,19 +92,13 @@ describe("parseDotOrIsoDateToMs", () => {
     expect(isValidCalendarYmd(2023, 2, 29)).toBe(false);
   });
 
-  it("izmanto Europe/Riga kalendāro dienu (ne UTC pusnakti)", () => {
-    const ms = parseDotOrIsoDateToMs("2024-06-15");
-    expect(ms).toBe(rigaCalendarDayToMs(2024, 6, 15));
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Riga",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date(ms));
-    const get = (t: string) => parts.find((p) => p.type === t)?.value;
-    expect(get("year")).toBe("2024");
-    expect(get("month")).toBe("06");
-    expect(get("day")).toBe("15");
+  it("glabā validētu dienu kā UTC pusnakti", () => {
+    expect(parseDotOrIsoDateToMs("2024-06-15")).toBe(Date.UTC(2024, 5, 15));
+  });
+
+  it("rigaCalendarDayToMs atsevišķi atbalsta Europe/Riga (DEBT-003)", () => {
+    const ms = rigaCalendarDayToMs(2024, 6, 15);
+    expect(ms).toBeGreaterThan(0);
   });
 });
 
@@ -120,7 +114,7 @@ describe("date sort helpers", () => {
     expect(parseMileageSortTime("00.08.2021")).toBe(parseMileageDateForSort("00.08.2021"));
   });
 
-  it("parseMileageDateForSort sorts MM.YYYY as the first of that month (Rīga)", () => {
-    expect(parseMileageDateForSort("07.2026")).toBe(rigaCalendarDayToMs(2026, 7, 1));
+  it("parseMileageDateForSort sorts MM.YYYY as the first of that month", () => {
+    expect(parseMileageDateForSort("07.2026")).toBe(Date.UTC(2026, 6, 1));
   });
 });

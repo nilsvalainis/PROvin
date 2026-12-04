@@ -50,9 +50,9 @@
 | DEBT-009 | `app/api/admin/izmaksas` → `parseEurInput` |
 | DEBT-010 | Logistika km → `parseOdometerKm` |
 | DEBT-020 | VIN/numurzīme: zero-width + NBSP (`USER_INPUT_INVISIBLE_SEP_RE`) |
-| K3 (daļēji) | Datumi bez laika: `rigaCalendarDayToMs` (Europe/Riga dienas sākums) |
+| K2 | Nederīgs kalendārs noraidīts; `parseDotOrIsoDateToMs` validē pirms UTC pusnakts (bez rollover) |
 
-**Datumi:** vairs nav `Date.parse` fallback nezināmiem formātiem ISO/LV skaitļos.
+**Datumi:** vairs nav `Date.parse` fallback. `rigaCalendarDayToMs` jauniem `type="date"` laukiem (DEBT-003).
 
 **Tālrunis:** checkout un IRISS loģika **nav apvienota**; pievienota tikai formatējuma/atstarpju tīrīšana.
 

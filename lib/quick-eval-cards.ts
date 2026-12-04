@@ -52,14 +52,8 @@ export function parseDateLoose(raw: string): number | null {
 export function formatDateLv(raw: string): string {
   const ms = parseDateLoose(raw);
   if (ms == null) return raw;
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Riga",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).formatToParts(new Date(ms));
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("day")}.${get("month")}.${get("year")}`;
+  const d = new Date(ms);
+  return `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
 }
 
 /** Termiņa krāsa: beidzies → sarkans, < 30 dienām → dzeltens, citādi zaļš. */
