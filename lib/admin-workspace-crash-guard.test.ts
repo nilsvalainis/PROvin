@@ -10,7 +10,6 @@ import {
   computeProvinInfoBannersFromWorkspace,
 } from "@/lib/provin-alert-banners";
 import {
-  createDefaultSourceBlocks,
   listingAnalysisToPlainText,
   mergeSourceBlocksWithDefaults,
   vendorAvotuBlockToPlainText,

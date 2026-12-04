@@ -5,7 +5,6 @@ import {
   LISTING_PEEK_TOPICS,
   assembleListingPeekCustomerComment,
   insertListingPeekLetterSentence,
-  stripListingPeekCommentLeadingGreeting,
   joinListingPeekSentences,
   listingPeekPhraseById,
   listingPeekPhraseByTone,

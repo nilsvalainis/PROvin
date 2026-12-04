@@ -190,8 +190,9 @@ export function adminB2bInvitePriceError(validation: Extract<B2bInvitePricingVal
 /** Cenas ņem tikai no ielūguma. Publiskā reģistrācijas ķermenī tās ignorējam. */
 export function partnerPricingFromInvite(
   invite: Pick<B2bPartnerInviteRecord, "walletPrices" | "prices">,
-  _registerBody?: Record<string, unknown>,
+  registerBody?: Record<string, unknown>,
 ): B2bInvitePricing {
+  void registerBody;
   return {
     walletPrices: parseB2bWalletPrices(invite.walletPrices),
     prices: parseB2bPartnerPrices(invite.prices),

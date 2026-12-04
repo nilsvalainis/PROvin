@@ -104,12 +104,6 @@ function formatQualifiedLossAmount(word: LossAmountQualifierWord, lo: number, hi
   return `${word} ${formatEurGrouped(lo)} - ${formatEurGrouped(hi)} €`;
 }
 
-function parseLossEurWholeAmount(raw: string): number | null {
-  const bounds = parseLossAmountEurBounds(raw);
-  if (!bounds) return null;
-  return bounds.hi;
-}
-
 /** Salīdzināšanai starp avotiem — diapazonam vidējais. */
 export function parseLossAmountEurComparable(raw: string): number | null {
   const bounds = parseLossAmountEurBounds(raw);

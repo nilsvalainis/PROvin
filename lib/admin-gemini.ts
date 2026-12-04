@@ -3,7 +3,6 @@ import "server-only";
 import { GoogleGenerativeAI, type Schema } from "@google/generative-ai";
 import {
   GEMINI_MODEL_FLASH,
-  GEMINI_MODEL_LEGACY_FLASH,
   GEMINI_MODEL_PRO,
   geminiErrorMessage,
   geminiFailoverModels,

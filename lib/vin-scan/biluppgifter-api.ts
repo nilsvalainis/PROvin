@@ -22,7 +22,8 @@ export type BiluppgifterApiResult = {
 };
 
 /** Nav implementēts. Atgriež null, lai zonde ietu uz publisko lapu / saitēm. */
-export async function fetchBiluppgifterApi(_vin: string): Promise<BiluppgifterApiResult | null> {
+export async function fetchBiluppgifterApi(vin: string): Promise<BiluppgifterApiResult | null> {
+  void vin;
   if (!biluppgifterApiConfigured()) return null;
   return null;
 }

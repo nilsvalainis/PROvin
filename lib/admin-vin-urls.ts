@@ -134,9 +134,11 @@ export function vinAutofillServiceHomeUrl(key: VinAutofillServiceKey): string {
  * VIN + automātiskais klikšķis pērk atskaiti. Pirkums paliek admin pogā.
  */
 export function companionSourceOpensForBlock(
-  _blockKey: "autodna" | "carvertical" | "auto_records" | "carinfo",
-  _rawVin: string,
+  blockKey: "autodna" | "carvertical" | "auto_records" | "carinfo",
+  rawVin: string,
 ): SourceBlockExternalOpen[] {
+  void blockKey;
+  void rawVin;
   return [];
 }
 

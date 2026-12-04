@@ -5,10 +5,19 @@ vi.mock("server-only", () => ({}));
 const order = vi.fn();
 vi.mock("@/lib/admin-orders", () => ({ getCheckoutSessionDetail: (id: string) => order(id) }));
 vi.mock("@/lib/admin-order-draft-store", () => ({ readOrderDraft: async () => null }));
-const push = vi.fn(async (_m: unknown) => ({ sent: 1, removed: 0 }));
+const push = vi.fn(async (m: unknown) => {
+  void m;
+  return { sent: 1, removed: 0 };
+});
 vi.mock("@/lib/admin-push", () => ({ sendAdminPush: (m: unknown) => push(m) }));
-const mail = vi.fn(async (_o: unknown) => true);
-const clientMail = vi.fn(async (_o: unknown) => true);
+const mail = vi.fn(async (o: unknown) => {
+  void o;
+  return true;
+});
+const clientMail = vi.fn(async (o: unknown) => {
+  void o;
+  return true;
+});
 vi.mock("@/lib/email/send-transactional", () => ({
   trySendDealerDataOperatorEmail: (o: unknown) => mail(o),
   trySendAuctionArchiveClientEmail: (o: unknown) => clientMail(o),

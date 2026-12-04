@@ -1,4 +1,4 @@
-import type { LogisticsAuction, LogisticsOrder, LogisticsPoint } from "@/lib/iriss-logistics-types";
+import type { LogisticsAuction, LogisticsOrder } from "@/lib/iriss-logistics-types";
 
 const MAKE_SHORT: Record<string, string> = {
   volkswagen: "VW",

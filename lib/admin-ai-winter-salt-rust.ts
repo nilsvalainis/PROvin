@@ -361,14 +361,6 @@ function evidencedWinterSaltCountries(input: {
   return out;
 }
 
-function inWinterSaltRegion(
-  csdd: CsddFormFields,
-  sourceBlocks: WorkspaceSourceBlocks | null | undefined,
-  hay: string,
-): boolean {
-  return evidencedWinterSaltCountries({ csdd, sourceBlocks, hay }).length > 0;
-}
-
 export function analyzeWinterSaltRust(input: {
   csdd?: CsddFormFields | null;
   sourceBlocks?: WorkspaceSourceBlocks | null;

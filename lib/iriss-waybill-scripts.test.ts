@@ -330,7 +330,7 @@ describe("stop.js (aizstāšana 20.11): «Pārtraukt» vecajai, nekad «Anulēt�
     return { write: (c: string) => ((s += c), true), text: () => s };
   };
   const stopInput = (no = "P02812") => ({ ...newWaybillInput(), replaceWaybillNo: no });
-  const stopDriver = (stopWaybill = vi.fn(async (_q: unknown) => ({ ok: true, statusBefore: "Derīgs", statusAfter: "Pārtraukts" }))) => ({
+  const stopDriver = (stopWaybill = vi.fn(async () => ({ ok: true, statusBefore: "Derīgs", statusAfter: "Pārtraukts" }))) => ({
     ...mockDriver(),
     stopWaybill,
     annulWaybill: vi.fn(async () => {
@@ -356,7 +356,7 @@ describe("stop.js (aizstāšana 20.11): «Pārtraukt» vecajai, nekad «Anulēt�
     expect(driver.stopWaybill).toHaveBeenCalledTimes(1);
 
     const hung = stopDriver(
-      vi.fn(async (_q: unknown): Promise<{ ok: boolean; statusBefore: string; statusAfter: string }> => {
+      vi.fn(async (): Promise<{ ok: boolean; statusBefore: string; statusAfter: string }> => {
         throw new Error("timeout pēc klikšķa");
       }),
     );

@@ -111,7 +111,11 @@ describe("Sūtīšanas logs -> atmaksas maršruts", () => {
   });
 
   it("submit: alreadyRefunded no servera atbildes", async () => {
-    const fetchImpl = vi.fn(async (_u: string, _i: RequestInit) => ({ ok: true, status: 200, json: async () => ({ ok: true, emailSent: true, alreadyRefunded: "stripe", job: null }) }));
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      void url;
+      void init;
+      return { ok: true, status: 200, json: async () => ({ ok: true, emailSent: true, alreadyRefunded: "stripe", job: null }) };
+    });
     const r = await submitDealerStripeRefund({ sessionId: "cs_x", channel: "email", subject: "S", text: "T", lang: "lv", customerEmail: "k@x.lv", sendIfAlreadyRefunded: true }, fetchImpl);
     expect(r).toMatchObject({ ok: true, alreadyRefunded: "stripe" });
     expect(fetchImpl.mock.calls[0]![0]).toBe("/api/admin/dealer-data/refund");

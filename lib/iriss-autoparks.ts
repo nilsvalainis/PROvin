@@ -446,7 +446,8 @@ export function autoparksArchiveOnStatusChange<C extends Pick<AutoparksCar, "sta
   if (next === prev.status) return null;
   if (next === "sold" && !prev.archivedAt) return { car: { ...prev, archivedAt: now, archiveReason: "sold" }, text: AUTOPARKS_ARCHIVE_SOLD_TEXT };
   if (prev.status === "sold" && prev.archivedAt) {
-    const { archiveReason: _drop, ...rest } = prev;
+    const rest = { ...prev };
+    delete rest.archiveReason;
     return { car: { ...(rest as C), archivedAt: "" }, text: AUTOPARKS_ARCHIVE_RESTORED_TEXT };
   }
   return null;

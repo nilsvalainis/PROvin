@@ -40,7 +40,17 @@ afterEach(async () => {
 
 function withoutStatus(raw: string) {
   const s = JSON.parse(raw) as { cars: Array<Record<string, unknown>>; events: unknown[] };
-  return { ...s, events: [], cars: s.cars.map(({ status: _s, statusChangedAt: _a, updatedAt: _u, ...rest }) => rest) };
+  return {
+    ...s,
+    events: [],
+    cars: s.cars.map((car) => {
+      const rest = { ...car };
+      delete rest.status;
+      delete rest.statusChangedAt;
+      delete rest.updatedAt;
+      return rest;
+    }),
+  };
 }
 
 describe("autoparks-v2.json krātuve", () => {

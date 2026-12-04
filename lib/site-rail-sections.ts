@@ -37,7 +37,8 @@ function railIndex(labelKey: SiteRailLabelKey, sections: readonly SiteRailSectio
 /**
  * Mobilā / sliežu izvēlne: `href` bez `/lv` — `next-intl` `Link` pats prefiksē (`applyPathnamePrefix`).
  */
-export function buildSiteRailSections(_normalizedPath: string): readonly SiteRailSection[] {
+export function buildSiteRailSections(normalizedPath: string): readonly SiteRailSection[] {
+  void normalizedPath;
   /* Secība: Sākums → Pakalpojumi → Par PROVIN → Blogs → BUJ → Konsultācija (ja publiska) → B2B. */
   const out: SiteRailSection[] = [
     { href: "/", labelKey: "sakums" },
