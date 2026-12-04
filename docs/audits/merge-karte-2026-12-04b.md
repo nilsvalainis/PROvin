@@ -119,7 +119,7 @@ GitHub Actions darbs `test`: soļi `Vitest` → `Typecheck` (`tsc`) → `Build` 
 |---:|---|---|---|---|
 | #1759 | Vitest | `AdminVinScanV4.test.tsx`: pēc ERR-026 produkts rāda `VIN_SCAN_LOADING` (`nolasīšana…`), tests vēl gaidīja `lasa…` | Tests pārslēgts uz `VIN_SCAN_LOADING` (uzvedība, ne UI atgriešana) | `3cb6d211b` |
 | #1761 | Vitest | `lib/iriss-listing-drawer-panel.test.ts`: avota teksta aserts `z-[60]`, bet `IrissListDrawer` / saraksts lieto `Z_INDEX_TW.drawer` | Tests pārbauda `Z_INDEX_TW` tokenus un skaitlisko skalu | `ec8f57726` |
-| #1700 | Vitest | `notify-report-ready-audit-send` / `server-pdf` (6/6): trūkst draft blob un cron dedupe mocku | `admin-order-draft-store` (ar `importOriginal` + `readOrderDraft`), `cron-notify-dedupe-store` in-memory; Google review dedupe atiestatījums | `3d09f060a` |
+| #1700 | Vitest | notify testi: trūkst draft blob / cron dedupe mocku (`audit-send`, `server-pdf`, vēl `dealer-extra`) | `importOriginal` + `readOrderDraft`; `cron-notify-dedupe-store` in-memory | `3d09f060a`, `e1027db69` |
 | #1726 | Vitest | `remaining-emails-i18n.test.ts` (12/73): cietā `provin.lv/...?plan=audits` | Aserti caur `publicAuditsPlanCtaUrl(lang)` (Vitest vidē localhost bāze) | `d379bf458` |
 | #1743 | Vitest (+ tsc) | CSDD/AI testi: `31 dienas` / `731 dienas` vs `formatLvDayCount` singulara forma (31/731 diena); `plural-forms-audit.test.ts` kļūdains `Partner` casts | Sagaidītās virknes atjauninātas atbilstoši apzinātajam PR daudzskaitlim; noņemts nepareizais casts | `740cb4d8e` |
 
@@ -127,7 +127,13 @@ GitHub Actions darbs `test`: soļi `Vitest` → `Typecheck` (`tsc`) → `Build` 
 
 ### CI statuss pēc push (2026-12-04)
 
-Visiem augstāk minētajiem PR pēc labojumu push ir palaists jauns `test` workflow; secinājumu pārbaudīt GitHub Actions (ģenerācijā bija `IN_PROGRESS`).
+| PR | `test` (GitHub) |
+|---:|---|
+| #1759 | **SUCCESS** |
+| #1761 | **SUCCESS** |
+| #1700 | gaida pēc `e1027db69` (`dealer-extra` mock) |
+| #1726 | gaida pēc `d379bf458` |
+| #1743 | gaida pēc `740cb4d8e` |
 
 ### Citi atgādinājumi
 
