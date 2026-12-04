@@ -4,12 +4,11 @@ Datums: 2026-12-04 (atjaunināts tajā pašā PR). Apjoms: `app/api/**`, `lib/re
 
 ## Kopsavilkums
 
-| Prioritāte | Atvērtais parāds | Jau ieviests šajā PR |
+| Prioritāte | Atvērtais parāds | Ieviests šajā PR |
 | --- | ---: | --- |
-| P1 | 1 (globālais 50 MB) | Webhook raw 1 MB, publisko JSON `readJsonBodyLimited`, bulk-check tokeni |
-| P2 | 4 | Relay CSP, partner bulk `BULK_VIN_MAX`, lapošana |
+| P1 | 1 (globālais 50 MB) | Visi citi audita maršruti ar `readJsonBodyLimited` / `readRawBodyLimited` |
 
-Zināmais parāds: **`REQUEST_LIMITS_KNOWN_DEBT_COUNT = 5`** (`lib/request-limits-known-debt.ts`).
+Zināmais parāds: **`REQUEST_LIMITS_KNOWN_DEBT_COUNT = 1`** (`lib/request-limits-known-debt.ts`).
 
 ## Kopīgais helpers
 
@@ -25,6 +24,10 @@ Zināmais parāds: **`REQUEST_LIMITS_KNOWN_DEBT_COUNT = 5`** (`lib/request-limit
 | `REQUEST_BODY_LIMIT_PARTNER_BULK_CHECK_JSON_BYTES` | 512 KiB | Partner bulk-check JSON |
 | `BULK_CHECK_MAX_PASTE_TOKENS` | 500 | Tokeni pēc sadalīšanas |
 | `BULK_CHECK_MAX_TEXT_CHARS` | 200 000 | `text` lauks JSON/multipart |
+| `REQUEST_BODY_LIMIT_AI_ANALYZE_JSON_BYTES` | 128 KiB | Admin sludinājuma analīze (Groq 48k) |
+| `REQUEST_BODY_LIMIT_ADMIN_ORDER_DRAFT_PATCH_BYTES` | 10 MB | Pasūtījuma workspace PATCH |
+| `REQUEST_BODY_LIMIT_ADMIN_MANUAL_ORDER_JSON_BYTES` | 1 MB | Manuālie pasūtījumi |
+| `REQUEST_BODY_LIMIT_CTR_INGEST_JSON_BYTES` | 5 MB | Viena CTR PDF base64 daļa |
 
 Pārsniegums: **`413`** ar `{"error":"payload_too_large"}` (vienīgais jaunais atbildes variants salīdzinot ar agrāko auditēšanu).
 
@@ -48,7 +51,10 @@ Pārsniegums: **`413`** ar `{"error":"payload_too_large"}` (vienīgais jaunais a
 | `POST /api/provin-select-consultation` | `readJsonBodyLimited` | 64 KiB | `clip()` | - |
 | `POST /api/partner/orders/bulk-check` | JSON / multipart | 512 KiB JSON; 500 tokeni; text 200k | XLSX ≤ 1 MB | - |
 | `POST /api/operator-order` | `req.json()` | - | Atslēga + rate | P2 |
-| `POST /api/ai/analyze` | `req.json()` | - | Admin; Groq slice 48k | P2 |
+| `POST /api/ai/analyze` | `readJsonBodyLimited` | 128 KiB | Groq slice 48k | - |
+| `PATCH /api/admin/order-draft` | `readJsonBodyLimited` | 10 MB | Admin sesija | - |
+| `POST /api/admin/manual-orders` | `readRawBodyLimited` | 1 MB | Tukšs body atļauts | - |
+| `POST /api/ctr/ingest` | `readJsonBodyLimited` | 5 MB | Bearer token | - |
 
 ## Webhooki
 
@@ -61,10 +67,6 @@ Pārsniegums: **`413`** ar `{"error":"payload_too_large"}` (vienīgais jaunais a
 ## Atvērtais parāds (it.todo)
 
 1. **P1** globālais 50 MB (augšupielādes tabula augšā).
-2. **P2** `POST /api/ai/analyze` - bez `readJsonBodyLimited`.
-3. **P2** `PATCH /api/admin/order-draft`.
-4. **P2** `POST /api/admin/manual-orders` - `req.text()`.
-5. **P2** `POST /api/ctr/ingest`.
 
 ## Testi
 
@@ -72,8 +74,9 @@ Pārsniegums: **`413`** ar `{"error":"payload_too_large"}` (vienīgais jaunais a
 | --- | --- |
 | `lib/read-request-body-limited.test.ts` | Helper bytes / JSON |
 | `lib/webhook-body-limit.test.ts` | Stripe mock `constructEvent`, Dropbox HMAC |
+| `lib/request-limits-admin-json.test.ts` | ai/analyze, order-draft PATCH, manual-orders, ctr/ingest 413 |
 | `lib/request-limits-audit.test.ts` | Reģistrs, checkout 413, bulk-check tokens, u.c. |
 
-Pirms merge: `NODE_OPTIONS='--max-old-space-size=8192' npx tsc --noEmit`, `eslint` uz mainītajiem failiem, `npx vitest run lib/read-request-body-limited.test.ts lib/webhook-body-limit.test.ts lib/request-limits-audit.test.ts`.
+Pirms merge: `NODE_OPTIONS='--max-old-space-size=8192' npx tsc --noEmit`, `eslint` uz mainītajiem failiem, `npx vitest run lib/read-request-body-limited.test.ts lib/webhook-body-limit.test.ts lib/request-limits-admin-json.test.ts lib/request-limits-audit.test.ts`.
 
 Ziņai: Andris.

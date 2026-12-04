@@ -34,6 +34,11 @@ import {
   parseDealerMajorWorkOverrides,
 } from "@/lib/dealer-major-works-override-persist";
 import { dealerSignalsSnapshotField, parseDealerSignals } from "@/lib/dealer-signals-persist";
+import {
+  payloadTooLargeResponse,
+  readJsonBodyLimited,
+  REQUEST_BODY_LIMIT_ADMIN_ORDER_DRAFT_PATCH_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const maxDuration = 300;
 export const runtime = "nodejs";
@@ -213,18 +218,16 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
+    const parsed = await readJsonBodyLimited(req, REQUEST_BODY_LIMIT_ADMIN_ORDER_DRAFT_PATCH_BYTES);
+    if (!parsed.ok) {
+      if (parsed.reason === "too_large") return payloadTooLargeResponse();
       return NextResponse.json({ error: "invalid_json" }, { status: 400 });
     }
-
-    if (!body || typeof body !== "object") {
+    if (!parsed.value || typeof parsed.value !== "object") {
       return NextResponse.json({ error: "invalid_body" }, { status: 400 });
     }
 
-    const b = body as Record<string, unknown>;
+    const b = parsed.value as Record<string, unknown>;
     const sessionId = typeof b.sessionId === "string" ? b.sessionId.trim() : "";
     if (!sessionId) {
       return NextResponse.json({ error: "missing_sessionId" }, { status: 400 });

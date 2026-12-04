@@ -27,6 +27,11 @@ import {
 import { patchOrderDraft } from "@/lib/admin-order-draft-store";
 import { ensureOrderDropboxFolderSafe } from "@/lib/order-dropbox";
 import type { OrderDropboxCategory } from "@/lib/order-dropbox-folder";
+import {
+  payloadTooLargeResponse,
+  readRawBodyLimited,
+  REQUEST_BODY_LIMIT_ADMIN_MANUAL_ORDER_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 /**
  * Dropbox pasūtījuma mape uzreiz pēc izveides (dīlera datiem - pie pirmā faila, Nils 27.11); kļūda pasūtījumu neaptur. Virsmape pēc produkta: dīlera pārbaude ->
@@ -51,11 +56,14 @@ export async function POST(req: Request) {
     if (!ok) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
-    const rawText = await req.text();
+    const rawBody = await readRawBodyLimited(req, REQUEST_BODY_LIMIT_ADMIN_MANUAL_ORDER_JSON_BYTES);
+    if (!rawBody.ok) {
+      return payloadTooLargeResponse();
+    }
     let body: unknown = null;
-    if (rawText.trim()) {
+    if (rawBody.text.trim()) {
       try {
-        body = JSON.parse(rawText) as unknown;
+        body = JSON.parse(rawBody.text) as unknown;
       } catch {
         return NextResponse.json({ error: "invalid_json" }, { status: 400 });
       }

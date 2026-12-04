@@ -216,29 +216,6 @@ describe("request limits: aizsargāti maršruti (uzvedība)", () => {
     expect(body.truncated).toBe(true);
   });
 
-  it("ai/analyze: maršruts nodod pilnu tekstu analīzes funkcijai (apgriešana tikai Groq slānī)", async () => {
-    vi.resetModules();
-    let seenLen = -1;
-    vi.doMock("@/lib/admin-auth", () => ({ getAdminSession: async () => true }));
-    vi.doMock("@/lib/admin-ai-polish-lv", () => ({
-      getGroqApiKeyFromEnv: () => "sk-test",
-      analyzeListingPasteForSalesContextWithGroq: async (raw: string) => {
-        seenLen = raw.length;
-        return "ok";
-      },
-    }));
-    const { POST } = await import("@/app/api/ai/analyze/route");
-    const res = await POST(
-      new Request("http://localhost/api/ai/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: "a".repeat(120_000) }),
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect(seenLen).toBe(120_000);
-  });
-
   it("dziļi ligzdots JSON checkoutā atgriež 4xx, nevis apstrādes kļūdu bez Stripe", async () => {
     vi.resetModules();
     vi.doMock("@/lib/rate-limit", () => ({
@@ -276,8 +253,4 @@ describe("request limits: aizsargāti maršruti (uzvedība)", () => {
 
 describe("request limits: zināmais parāds (it.todo)", () => {
   it.todo("P1: global-body-50mb - next.config.ts (middlewareClientMaxBodySize, serverActions.bodySizeLimit)");
-  it.todo("P2: ai-analyze-json-body - POST /api/ai/analyze");
-  it.todo("P2: admin-order-draft-patch - PATCH /api/admin/order-draft");
-  it.todo("P2: admin-manual-orders-text - POST /api/admin/manual-orders");
-  it.todo("P2: ctr-ingest-json - POST /api/ctr/ingest");
 });

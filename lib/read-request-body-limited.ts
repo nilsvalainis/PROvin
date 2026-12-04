@@ -26,6 +26,24 @@ export const BULK_CHECK_MAX_PASTE_TOKENS = 500;
 /** Maks. `text` lauka garums bulk-check (JSON un multipart). */
 export const BULK_CHECK_MAX_TEXT_CHARS = 200_000;
 
+/** Admin `POST /api/ai/analyze` ({ text }) - Groq sagriež pie 48k; 128 KiB rezerve JSON ietilpībai. */
+export const REQUEST_BODY_LIMIT_AI_ANALYZE_JSON_BYTES = 131_072;
+
+/**
+ * Admin `PATCH /api/admin/order-draft` (workspace / orderEdits).
+ * Zem globālā 50 MB; tipisks workspace ar avotu tekstu.
+ */
+export const REQUEST_BODY_LIMIT_ADMIN_ORDER_DRAFT_PATCH_BYTES = 10_485_760;
+
+/** Admin `POST /api/admin/manual-orders` (produktu specifiski JSON). */
+export const REQUEST_BODY_LIMIT_ADMIN_MANUAL_ORDER_JSON_BYTES = 1_048_576;
+
+/**
+ * `POST /api/ctr/ingest` viena PDF daļa (base64).
+ * Sakrīt ar `CTR_INGEST_CHUNK_MAX_BYTES` (~2,5 MB) + base64 un metadati.
+ */
+export const REQUEST_BODY_LIMIT_CTR_INGEST_JSON_BYTES = 5_242_880;
+
 export type ReadBodyFailReason = "too_large" | "invalid_json";
 
 export type ReadJsonBodyResult =
