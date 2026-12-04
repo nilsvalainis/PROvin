@@ -7,6 +7,7 @@
  * - bez JS. Teksts vienmēr escapots šeit vai izsaucējā.
  */
 import type { ClientReportLang } from "@/lib/client-report-i18n";
+import { isValidHttpUrl } from "@/lib/order-field-validation";
 import {
   CLIENT_EMAIL_CONTACT_EMAIL,
   CLIENT_EMAIL_CONTACT_PHONE_DISPLAY,
@@ -132,13 +133,34 @@ export function emailSmall(innerHtml: string, extraStyle = ""): string {
   return `<p class="c-mut" style="margin:0;font-family:${F};font-size:13px;line-height:20px;color:${C.mut};${extraStyle}">${innerHtml}</p>`;
 }
 
-export function emailLink(href: string, label: string, extraStyle = ""): string {
-  return `<a href="${escHtml(href)}" target="_blank" class="c-lnk" style="color:${C.blue};text-decoration:none;font-weight:600;${extraStyle}">${label}</a>`;
+/** Tikai http(s) saites; `mailto:` atļauts pogām. */
+export function emailHrefForButton(href: string): string | null {
+  const t = href.trim();
+  if (!t) return null;
+  const proto = t.toLowerCase();
+  if (proto.startsWith("javascript:") || proto.startsWith("data:")) return null;
+  if (isValidHttpUrl(t)) return t;
+  if (/^mailto:/i.test(t)) return t;
+  return null;
 }
 
-/** Bulletproof poga. `label` - jau escapots HTML. */
+export function emailHrefForLink(href: string): string | null {
+  const t = href.trim();
+  return isValidHttpUrl(t) ? t : null;
+}
+
+export function emailLink(href: string, label: string, extraStyle = ""): string {
+  const labelHtml = escHtml(label);
+  const safeHref = emailHrefForLink(href);
+  if (!safeHref) return labelHtml;
+  return `<a href="${escHtml(safeHref)}" target="_blank" class="c-lnk" style="color:${C.blue};text-decoration:none;font-weight:600;${extraStyle}">${labelHtml}</a>`;
+}
+
+/** Bulletproof poga. `labelHtml` - jau escapots HTML. */
 export function emailButton(href: string, labelHtml: string, kind: "primary" | "ghost" = "primary"): string {
-  const h = escHtml(href);
+  const safeHref = emailHrefForButton(href);
+  if (!safeHref) return "";
+  const h = escHtml(safeHref);
   if (kind === "ghost") {
     return `<table ${TABLE} class="m-full"><tr><td align="center" class="c-gh" style="border:1px solid ${C.ghostLine};border-radius:999px;"><a href="${h}" target="_blank" class="c-ght m-btn" style="display:inline-block;padding:13px 26px;font-family:${F};font-size:15px;font-weight:600;line-height:20px;color:${C.ink};text-decoration:none;border-radius:999px;">${labelHtml}</a></td></tr></table>`;
   }

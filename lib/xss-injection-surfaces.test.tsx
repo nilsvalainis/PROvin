@@ -1,7 +1,4 @@
-/**
- * XSS / HTML injekcijas regresijas testi lietotāja un operatora tekstu izvadēm.
- * Produkcijas kodu nemaina; konstatēti trūkumi - it.todo ar P1/P2.
- */
+/** XSS / HTML injekcijas regresijas testi lietotāja un operatora tekstu izvadēm. */
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -119,20 +116,21 @@ describe("sludinājuma bojājumu izceļš (highlightListingDamage)", () => {
 });
 
 describe("e-pasta izkārtojums (email-layout)", () => {
-  it.todo(
-    "P1 lib/email/email-layout.ts emailLink: label html netiek escapots - var injectēt <img onerror=…>",
-  );
-
-  it("emailLink: javascript href un neescapots label (reģresijas enkurs)", () => {
-    const html = emailLink(JS_HREF, IMG_BREAKOUT);
-    expect(html).toContain(`href="${JS_HREF}"`);
-    expect(html).toMatch(/<img[^>]*\bonerror\s*=/i);
+  it("emailLink escapē label un atļauj tikai http(s) href", () => {
+    const injected = emailLink(JS_HREF, IMG_BREAKOUT);
+    expectNoExecutableMarkup(injected);
+    expect(injected).not.toMatch(/href\s*=/i);
+    expect(injected).toContain("&quot;&gt;&lt;img src=x onerror=alert(1)&gt;");
+    const ok = emailLink(HTTPS_OK, "PROVIN");
+    expect(ok).toContain(`href="${HTTPS_OK}"`);
+    expect(ok).toContain(">PROVIN</a>");
   });
 
-  it("emailButton escapē labelHtml bet nevalidē URL protokolu", () => {
-    const html = emailButton(JS_HREF, "&lt;script&gt;alert(1)&lt;/script&gt;");
-    expect(html).toContain(`href="${JS_HREF}"`);
-    expectNoExecutableMarkup(html);
+  it("emailButton escapē labelHtml un noraida javascript href", () => {
+    expect(emailButton(JS_HREF, "&lt;script&gt;alert(1)&lt;/script&gt;")).toBe("");
+    const ok = emailButton(HTTPS_OK, "Lejupielādēt");
+    expect(ok).toContain(`href="${HTTPS_OK}"`);
+    expectNoExecutableMarkup(ok);
   });
 });
 
@@ -167,9 +165,15 @@ describe("html-templates: lietotāja / operatora lauki", () => {
     expect(html).not.toMatch(/javascript:/i);
   });
 
-  it.todo(
-    "P2 lib/email/html-templates.ts listingPeekCustomerCommentHtml: auditsUrl / CTA href nav ierobežots ar isValidHttpUrl - javascript: var nonākt pogā",
-  );
+  it("listingPeekCustomerCommentHtml noraida javascript auditsUrl CTA", () => {
+    const html = listingPeekCustomerCommentHtml({
+      comment: "ok",
+      auditsUrl: JS_HREF,
+      listingUrl: null,
+    });
+    expectNoUnsafeHrefProtocols(html);
+    expect(html).not.toMatch(/>\s*Pasūtīt\s*</);
+  });
 
   it("adminNewOrderHtml / adminNewPartnerHtml / adminAuditSlaWarningHtml escapē rindas", () => {
     const line = { label: `E-pasts ${SCRIPT}`, value: IMG_BREAKOUT };
@@ -215,22 +219,25 @@ describe("html-templates: lietotāja / operatora lauki", () => {
     expectNoExecutableMarkup(html);
   });
 
-  it.todo(
-    "P2 lib/email/html-templates.ts paymentConfirmationHtml: invoiceUrl tiek liktas emailButton bez isValidHttpUrl - javascript: var nonākt CTA href",
-  );
-
-  it("partnerVerifyEmailHtml / partnerPasswordResetEmailHtml izmanto verifyUrl bez http validācijas", () => {
-    const verify = partnerVerifyEmailHtml({ verifyUrl: JS_HREF, locale: "lv" });
-    const reset = partnerPasswordResetEmailHtml({ resetUrl: JS_HREF, locale: "lv" });
-    expectNoExecutableMarkup(verify);
-    expectNoExecutableMarkup(reset);
-    expect(verify).toContain(`href="${JS_HREF}"`);
-    expect(reset).toContain(`href="${JS_HREF}"`);
+  it("paymentConfirmationHtml noraida javascript invoiceUrl CTA", () => {
+    const html = paymentConfirmationHtml({
+      invoiceUrl: JS_HREF,
+      amountLine: "39,99 €",
+      vin: FAKE_VIN,
+    });
+    expectNoUnsafeHrefProtocols(html);
+    expect(html).not.toMatch(/href\s*=\s*["']javascript:/i);
+    expect(html).not.toContain("Lejupielādēt rēķinu");
   });
 
-  it.todo(
-    "P2 lib/email/html-templates.ts partnerVerifyEmailHtml / partnerPasswordResetEmailHtml: ctaHref bez isValidHttpUrl",
-  );
+  it("partnerVerifyEmailHtml / partnerPasswordResetEmailHtml noraida javascript CTA", () => {
+    const verify = partnerVerifyEmailHtml({ verifyUrl: JS_HREF, locale: "lv" });
+    const reset = partnerPasswordResetEmailHtml({ resetUrl: JS_HREF, locale: "lv" });
+    expectNoUnsafeHrefProtocols(verify);
+    expectNoUnsafeHrefProtocols(reset);
+    expect(verify).not.toMatch(/href\s*=\s*["']javascript:/i);
+    expect(reset).not.toMatch(/href\s*=\s*["']javascript:/i);
+  });
 
   it("dealerDataOperatorMessageEmailHtml escapē tekstu; javascript intent rinda neveido pogu", () => {
     const html = dealerDataOperatorMessageEmailHtml({
@@ -380,24 +387,3 @@ function maliciousComment(): string {
 function maliciousFallback(): string {
   return maliciousComment();
 }
-
-/** Dokumentēti atklātie trūkumi (it.todo augšā) - šeit fiksējam pašreizējo uzvedību pārbaudei. */
-describe("zināmie href protokolu trūkumi (regresijas enkurs)", () => {
-  it("paymentConfirmationHtml ar javascript invoiceUrl - saglabājas href (jālabo atsevišķi)", () => {
-    const html = paymentConfirmationHtml({
-      invoiceUrl: JS_HREF,
-      amountLine: "39,99 €",
-      vin: FAKE_VIN,
-    });
-    expect(html).toMatch(/href="javascript:alert\(1\)"/);
-  });
-
-  it("listingPeek ar javascript auditsUrl - saglabājas href (jālabo atsevišķi)", () => {
-    const html = listingPeekCustomerCommentHtml({
-      comment: "ok",
-      auditsUrl: JS_HREF,
-      listingUrl: null,
-    });
-    expect(html).toMatch(/href="javascript:alert\(1\)"/);
-  });
-});

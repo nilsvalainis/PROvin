@@ -355,13 +355,16 @@ ${photoCids
   .join("")}`
       : "";
 
-  const auditsHref = esc(opts.auditsUrl);
-  const cta = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 10px;">
+  const auditsSafe = isValidHttpUrl(opts.auditsUrl.trim()) ? opts.auditsUrl.trim() : "";
+  const auditsHref = auditsSafe ? esc(auditsSafe) : "";
+  const cta = auditsSafe
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 10px;">
 <tr><td align="left" bgcolor="${BRAND}" style="border-radius:9999px;background-color:${BRAND};">
 <a href="${auditsHref}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:700;line-height:1.25;color:#ffffff !important;text-decoration:none;border-radius:9999px;">Pasūtīt</a>
 </td></tr>
 </table>
-<p style="margin:0 0 18px;font-size:12px;line-height:1.45;color:${MUTED};">Ja poga neatveras: <a href="${auditsHref}" style="color:${BRAND};text-decoration:underline;">${auditsHref}</a></p>`;
+<p style="margin:0 0 18px;font-size:12px;line-height:1.45;color:${MUTED};">Ja poga neatveras: <a href="${auditsHref}" style="color:${BRAND};text-decoration:underline;">${auditsHref}</a></p>`
+    : "";
 
   const inner = `
 <p style="margin:0 0 8px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${MUTED};font-weight:600;">PROVIN.LV · Bezmaksas komentārs</p>
@@ -468,7 +471,7 @@ function clientSignOffHtml(b2bClient?: boolean, lang: ClientReportLang = "lv"): 
 /** Google atsauksmes bloks: teksts + 5 zvaigznes + saite (tikai, ja operators to ieslēdza). */
 function googleReviewBlockHtml(introText: string, href: string = GOOGLE_REVIEW_URL): string {
   return `${emailSmall(esc(introText), "margin:0 0 8px;")}${emailReviewStars(href)}${emailSmall(
-    emailLink(href, esc(href), "font-weight:400;font-size:12px;word-break:break-all;"),
+    emailLink(href, href, "font-weight:400;font-size:12px;word-break:break-all;"),
     "margin:6px 0 0;font-size:12px;",
   )}`;
 }
