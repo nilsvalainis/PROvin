@@ -135,6 +135,11 @@ Accident history
     expect(parsed!.mileage.map((r) => `${r.date} ${r.odometer}`)).toEqual(
       expect.arrayContaining(["08.11.2023 85420", "12.03.2022 41200"]),
     );
+    const withPlainKm = `${SAMPLE}
+
+Inspection history
+2.3.2024 123456 km Odometer reading`;
+    expect(parseTraficomReport(withPlainKm)?.mileage.some((r) => r.odometer === "123456")).toBe(true);
     expect(parsed!.mileage.every((r) => r.country === "Somija")).toBe(true);
     expect(parsed!.incidents.some((r) => r.date === "04.06.2022" && /Sadursme/i.test(r.note))).toBe(true);
   });
