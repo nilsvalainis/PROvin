@@ -6,6 +6,7 @@ import {
   AdminProvinTiptapEditor,
   type AdminProvinTiptapEditorHandle,
 } from "@/components/admin/AdminProvinTiptapEditor";
+import { adminMessageTemplatesApiError } from "@/lib/admin-message-templates-error";
 import { adminTiptapPlainPreview } from "@/lib/admin-tiptap/storage-format";
 import { renderTemplateString, renderTemplateSubject } from "@/lib/messages/render-template";
 import {
@@ -164,7 +165,7 @@ export function AdminMessageTemplatesPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(Array.isArray(data.details) ? data.details.join(" ") : data.error ?? "Kļūda");
+        setErr(adminMessageTemplatesApiError("save"));
         return;
       }
       setStatus("Saglabāts");
@@ -203,7 +204,7 @@ export function AdminMessageTemplatesPage() {
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(Array.isArray(data.details) ? data.details.join(" ") : data.error ?? "Atjaunošana neizdevās");
+        setErr(adminMessageTemplatesApiError("restore"));
         return;
       }
       setStatus("Versija atjaunota");
@@ -231,7 +232,7 @@ export function AdminMessageTemplatesPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(data.error ?? "Tests neizdevās");
+        setErr(adminMessageTemplatesApiError("test"));
         return;
       }
       setStatus(`Tests nosūtīts uz ${data.to ?? "admin e-pastu"}`);

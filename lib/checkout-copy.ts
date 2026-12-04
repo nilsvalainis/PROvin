@@ -22,6 +22,8 @@ export type OrderCopy = {
     badRequest: string;
     sessionFailed: string;
     rateLimited: string;
+    productNotAvailable: string;
+    invalidProduct: string;
   };
 };
 

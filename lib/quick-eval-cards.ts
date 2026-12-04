@@ -100,13 +100,13 @@ function partMessage(part: string | undefined): string | null {
     case "no_vin":
       return "Nav VIN (vajag VIN vai numurzīmi).";
     case "no_solver":
-      return "Nav captcha risinātāja atslēgas.";
+      return "Automātiskā ielāde šobrīd nav pieejama.";
     case "skip":
       return "Nav ierakstu.";
     case "error":
       return "Neizdevās ielasīt.";
     default:
-      return part.length > 80 ? `${part.slice(0, 80)}…` : part;
+      return "Neizdevās ielasīt.";
   }
 }
 

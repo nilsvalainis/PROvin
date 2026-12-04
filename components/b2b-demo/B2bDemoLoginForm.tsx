@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
+import { b2bDemoAuthErrorMessage } from "@/lib/admin-login-error";
 
 type Props = {
   allowBootstrap: boolean;
@@ -36,7 +37,7 @@ export function B2bDemoLoginForm({ allowBootstrap, devPrefill = null }: Props) {
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Neizdevās pieteikties.");
+        setError(b2bDemoAuthErrorMessage(data.error, "Neizdevās pieteikties."));
         return;
       }
       window.location.href = `${B2B_DEMO_APP_PREFIX}/pasutijumi`;

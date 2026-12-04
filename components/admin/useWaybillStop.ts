@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { WaybillStopTarget } from "@/lib/iriss-waybill-stop";
+import { waybillStopErrorMessage } from "@/lib/admin-waybill-stop-error";
 
 export function useWaybillStop(onDone?: () => void) {
   const [target, setTarget] = useState<WaybillStopTarget | null>(null);
@@ -31,7 +32,7 @@ export function useWaybillStop(onDone?: () => void) {
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; alreadyQueued?: boolean } | null;
       if (!res.ok || !json?.ok) {
-        setError(typeof json?.error === "string" ? json.error : "Neizdevās pārtraukt.");
+        setError(waybillStopErrorMessage(json?.error));
         return;
       }
       setTarget(null);

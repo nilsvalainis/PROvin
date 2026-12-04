@@ -20,6 +20,7 @@ import {
   type IrissSection,
 } from "@/lib/staff-roles";
 import type { EnvAdminPublic, StaffAuditEntry, StaffStatus, StaffUserPublic } from "@/lib/staff-types";
+import { staffBulkActionErrorMessage, staffInviteErrorMessage } from "@/lib/admin-staff-error";
 
 /** Autoparka apakštiesības: ar atkāpi zem virsraksta "Autoparks" (virsraksts pirms pirmās). */
 function sectionRowLabel(id: IrissSection, label: string): string {
@@ -183,7 +184,7 @@ export function IrissStaffUsersClient() {
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Neizdevās uzaicināt.");
+        setError(staffInviteErrorMessage(data.error));
         return;
       }
       setModal(false);
@@ -221,7 +222,7 @@ export function IrissStaffUsersClient() {
         emailed?: boolean;
       };
       if (!res.ok) {
-        setError(data.error ?? "Neizdevās izpildīt darbību.");
+        setError(staffBulkActionErrorMessage(data.error));
         return;
       }
       if (action === "totp_start" && data.secret) {

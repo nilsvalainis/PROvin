@@ -14,6 +14,7 @@ import {
   toggleDealerRefundSignalsInText,
   type DealerRefundChannel,
 } from "@/lib/admin-dealer-data-refund";
+import { dealerRefundNotifyAfterRefundError } from "@/lib/admin-dealer-refund-notify";
 import { submitDealerStripeRefund } from "@/lib/admin-dealer-refund-submit";
 import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-i18n";
 import type { DealerDataJob } from "@/lib/dealer-data-job-types";
@@ -268,7 +269,7 @@ export function AdminDealerRefundDialog({
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; message?: string; to?: string; marks?: OrderClientMarks };
       if (!res.ok || !body.ok) {
-        setErr(body.message || `E-pastu nosūtīt neizdevās (${body.error ?? res.status}). Nauda jau atgriezta.`);
+        setErr(dealerRefundNotifyAfterRefundError(body.message));
         return;
       }
       done(null, body.marks ?? null, `E-pasts nosūtīts uz ${body.to ?? email}.`);

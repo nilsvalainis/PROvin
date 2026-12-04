@@ -8,6 +8,7 @@ import type { BusinessLinkCar } from "@/lib/business-link";
 import { LegalReveal } from "@/components/LegalReveal";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
 import { isValidVin } from "@/lib/order-field-validation";
+import { CHECKOUT_CLIENT_FAULT_LV } from "@/lib/checkout-client-errors";
 
 /** Apstiprinātais dizains: docs/makets-business-poga/GALA-lapa.md (V4). */
 
@@ -36,9 +37,9 @@ const FIELD_ERROR: Record<string, string> = {
   vin_locked: "Šī saite ir paredzēta tikai norādītajam auto.",
   rate_limited: "Pārāk daudz pieprasījumu. Uzgaidiet īsu brīdi un mēģiniet vēlreiz.",
   not_found: "Saite vairs nav derīga. Atveriet auto sludinājumu un spiediet PROVIN pogu vēlreiz.",
-  stripe_config: "Apmaksa šobrīd nav pieejama. Mēģiniet vēlāk.",
-  session_failed: "Neizdevās sagatavot apmaksu. Mēģiniet vēlreiz.",
-  network: "Tīkla kļūda. Mēģiniet vēlreiz.",
+  stripe_config: CHECKOUT_CLIENT_FAULT_LV.stripe_config,
+  session_failed: CHECKOUT_CLIENT_FAULT_LV.session_failed,
+  network: CHECKOUT_CLIENT_FAULT_LV.network,
 };
 
 function Wordmark({ className = "" }: { className?: string }) {

@@ -6,6 +6,7 @@ import { syncAutoRecordsWithOutvinBundle } from "@/lib/outvin-admin-sync";
 import type { AutoRecordsBlockState } from "@/lib/admin-source-blocks";
 import { normalizeVin, isOutvinApiVin } from "@/lib/order-field-validation";
 import { AdminOutvinStructuredSections } from "@/components/admin/AdminOutvinStructuredSections";
+import { outvinPurchaseFeedbackMessage } from "@/lib/admin-outvin-purchase-error";
 
 type Props = {
   block: AutoRecordsBlockState;
@@ -273,7 +274,7 @@ export function AdminOutvinDataSourcesCard({
 
 function mapApiError(data: { error?: string; detail?: string }): string {
   const detail = typeof data.detail === "string" ? data.detail.trim() : "";
-  if (data.error === "missing_outvin_credentials") return "Nav OUTVIN_EMAIL / OUTVIN_PASSWORD";
+  if (data.error === "missing_outvin_credentials") return "Outvin konts nav konfigurēts";
   if (data.error === "outvin_unauthorized") return "Outvin: nederīgs konts";
   if (data.error === "invalid_vin") return "Nederīgs VIN";
   if (data.error === "no_types_selected") return "Atlasiet vismaz vienu avotu";
@@ -285,20 +286,7 @@ function formatPurchaseFeedback(data: {
   paymentRequired?: boolean;
   results?: Array<{ type: number; ok: boolean; error?: string; httpStatus?: number }>;
 }): string | null {
-  if (typeof data.purchaseMessage === "string" && data.purchaseMessage.trim()) {
-    return data.purchaseMessage.trim();
-  }
-  const failed = (data.results ?? []).filter((r) => !r.ok);
-  if (failed.length === 0) return null;
-  if (data.paymentRequired && failed.some((r) => r.httpStatus === 402)) {
-    return "Outvin: kontā beidzās kredīti (HTTP 402). Daļa datu var būt jau saglabāta.";
-  }
-  return `Kļūda iegādē: ${failed
-    .map((r) => {
-      const status = r.httpStatus != null ? ` HTTP ${r.httpStatus}` : "";
-      return `Type ${r.type} - ${r.error ?? "nezināms"}${status}`;
-    })
-    .join("; ")}`;
+  return outvinPurchaseFeedbackMessage(data);
 }
 
 function formatPurchaseError(data: {

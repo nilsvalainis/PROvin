@@ -30,6 +30,11 @@ import {
 } from "@/lib/test-pricing-5-inline-checkout";
 import { parseOptionalCheckoutEmail, stripeCheckoutEmailFields } from "@/lib/test-pricing-checkout-email";
 import { routing } from "@/i18n/routing";
+import {
+  checkoutLocaleFromReferer,
+  getCheckoutApiErrors,
+  resolveCheckoutLocale,
+} from "@/lib/checkout-api-errors";
 import { applyBlackFridayToCheckout, blackFridayEnabledFromEnv } from "@/lib/promo/black-friday-checkout";
 import { dealerDataUnavailableForVin, dealerUnavailableClientText } from "@/lib/dealer-data-availability";
 import {
@@ -50,10 +55,12 @@ function resolveStripePriceId(envKey: string): string | null {
 
 export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
+  const refererLocale = checkoutLocaleFromReferer(req);
   const checkoutRl = checkRateLimit(`checkout-test-pricing:${ip}`, CHECKOUT_MAX_PER_WINDOW, CHECKOUT_WINDOW_MS);
   if (!checkoutRl.ok) {
+    const earlyCopy = await getCheckoutApiErrors(refererLocale);
     return NextResponse.json(
-      { error: "Pārāk daudz pieprasījumu. Uzgaidi un mēģini vēlreiz." },
+      { error: earlyCopy.rateLimited },
       { status: 429, headers: { "Retry-After": String(checkoutRl.retryAfterSec) } },
     );
   }
@@ -62,7 +69,8 @@ export async function POST(req: Request) {
   try {
     stripe = getStripe();
   } catch {
-    return NextResponse.json({ error: "Maksājumu sistēma nav konfigurēta." }, { status: 500 });
+    const earlyCopy = await getCheckoutApiErrors(refererLocale);
+    return NextResponse.json({ error: earlyCopy.paymentUnavailable }, { status: 500 });
   }
 
   let raw: {
@@ -81,13 +89,12 @@ export async function POST(req: Request) {
   try {
     raw = (await req.json()) as typeof raw;
   } catch {
-    return NextResponse.json({ error: "Nederīgs pieprasījums." }, { status: 400 });
+    const badCopy = await getCheckoutApiErrors(refererLocale);
+    return NextResponse.json({ error: badCopy.badRequest }, { status: 400 });
   }
 
-  const localeRaw = typeof raw.locale === "string" ? raw.locale : routing.defaultLocale;
-  const locale = routing.locales.includes(localeRaw as (typeof routing.locales)[number])
-    ? localeRaw
-    : routing.defaultLocale;
+  const locale = resolveCheckoutLocale(raw.locale);
+  const apiErrors = await getCheckoutApiErrors(locale);
 
   /** Tikai publiskie plāni, zināma avota lapa un piekrišana (VIN pārbaude zemāk vienmēr). */
   const guard = guardTestPricingCheckout(raw);
@@ -97,13 +104,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: TEST_PRICING_STEP2_MESSAGES[loc].consent }, { status: 400 });
     }
     if (guard.reason === "plan_not_public") {
-      return NextResponse.json({ error: "Šis produkts pagaidām nav pieejams." }, { status: 404 });
+      return NextResponse.json({ error: apiErrors.productNotAvailable }, { status: 404 });
     }
-    return NextResponse.json({ error: "Nederīgs pieprasījums." }, { status: 400 });
+    return NextResponse.json({ error: apiErrors.badRequest }, { status: 400 });
   }
   const plan = getTestPricingPlan(guard.planId);
   if (!plan) {
-    return NextResponse.json({ error: "Nederīgs produkts." }, { status: 400 });
+    return NextResponse.json({ error: apiErrors.invalidProduct }, { status: 400 });
   }
   const sourcePage = guard.sourcePage;
   const listingUrl = typeof raw.listingUrl === "string" ? raw.listingUrl.trim().slice(0, 500) : "";
@@ -249,7 +256,7 @@ export async function POST(req: Request) {
   });
 
   if (!session.url) {
-    return NextResponse.json({ error: "Neizdevās izveidot maksājuma sesiju." }, { status: 500 });
+    return NextResponse.json({ error: apiErrors.sessionFailed }, { status: 500 });
   }
 
   const eventId = createMetaEventId();

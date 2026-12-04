@@ -13,6 +13,7 @@ import {
   sanitizeVinInput,
 } from "@/lib/order-field-validation";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
+import { CHECKOUT_CLIENT_FAULT_LV } from "@/lib/checkout-client-errors";
 
 const inputClass =
   "mt-1.5 min-h-12 w-full rounded-xl border border-[#e5e5ea] bg-[#f5f5f7] px-4 text-[16px] text-[#1d1d1f] outline-none placeholder:text-[#aeaeb2] focus:border-[#1d1d1f] focus:bg-white";
@@ -30,9 +31,9 @@ const fieldError: Record<string, string> = {
   consent: "Lai turpinātu uz apmaksu, atzīmējiet apstiprinājumu (noteikumi, privātuma politika, pilnvarojums un atteikuma tiesības).",
   rate_limited: "Pārāk daudz pieprasījumu. Uzgaidiet īsu brīdi un mēģiniet vēlreiz.",
   not_found: "Saite nav derīga.",
-  stripe_config: "Apmaksa šobrīd nav pieejama. Mēģiniet vēlāk.",
-  session_failed: "Neizdevās sagatavot apmaksu. Mēģiniet vēlreiz.",
-  network: "Tīkla kļūda. Mēģiniet vēlreiz.",
+  stripe_config: CHECKOUT_CLIENT_FAULT_LV.stripe_config,
+  session_failed: CHECKOUT_CLIENT_FAULT_LV.session_failed,
+  network: CHECKOUT_CLIENT_FAULT_LV.network,
 };
 
 export function BusinessLinkForm({ token, view }: { token: string; view: BusinessLinkPublicView }) {
