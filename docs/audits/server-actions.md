@@ -1,6 +1,6 @@
 # Server Actions un Server Components drošības audits
 
-Datums: 2026-12-04. Apjoms: PROVIN/IRISS monorepo (`main` pirms audita). Produkta kods šajā solī netika mainīts.
+Datums: 2026-12-04 (atjaunināts tajā pašā PR). Apjoms: PROVIN/IRISS monorepo. 1. solis: audits + testi; 2. solis: SA-01 un `safeBack`/id validācija kodā.
 
 Metode: statiska meklēšana pēc `"use server"`, lasīšana katram eksportam, salīdzinājums ar `/api/admin/*` CSRF/sesijas paraugiem (`lib/admin-api-gate.ts`), Server Component props ceļš uz `"use client"` komponentēm, `import "server-only"` robežas.
 
@@ -8,7 +8,8 @@ Metode: statiska meklēšana pēc `"use server"`, lasīšana katram eksportam, s
 
 | Fails | Eksportētās darbības | Palīgfunkcijas failā |
 | --- | --- | --- |
-| `app/admin/(dashboard)/atras-vertesanas/actions.ts` | `setQuickEvalStatus`, `saveQuickEvalContact` | `safeBack` (neeksportēta, nav izsaucama kā darbība) |
+| `app/admin/(dashboard)/atras-vertesanas/actions.ts` | `setQuickEvalStatus`, `saveQuickEvalContact` | `requireAdminSessionOrRedirect` (neeksportēta) |
+| `lib/admin-server-action-gate.ts` | (nav Server Action) | `safeAdminRelativeBack`, `adminLoginRedirectTarget`, `isSafeAdminRelativePath` |
 
 Repozitorijā ir **viens** fails ar `"use server"`. Citas mutācijas iet caur `app/api/**` Route Handlers vai klienta `fetch`.
 
@@ -16,16 +17,16 @@ Repozitorijā ir **viens** fails ar `"use server"`. Citas mutācijas iet caur `a
 
 | ID | Smagums | Vieta | Apraksts | Ieteikums |
 | --- | --- | --- | --- | --- |
-| SA-01 | P2 | `actions.ts` 17, 28 | Be sesijas `getAdminSession()` kļūst `false`, darbība beidzas ar tukšu `return` (nav `unauthorized`, nav `redirect` uz login). Mutācija nenotiek, bet atbilde nav skaidri «noraidīta». | Produkcijā: `redirect("/admin/login")` vai `throw new Error` ar Next `unauthorized()` (kad atbalstīts), lai būtu skaidrs denied un vienāds ar API 401 semantiku. |
-| SA-02 | P2 | `next.config.ts` 107-109 | `experimental.serverActions` satur tikai `bodySizeLimit`; nav `allowedOrigins`. Vairāki hosti (`provin.lv`, `www`, demo) paļaujas uz Next.js noklusējuma Origin pārbaudi. | Pierakstīt eksplicītu `allowedOrigins` pēc Nila saraksta; pārbaudīt preview/Vercel aliasus. |
+| SA-01 | ~~P2~~ **Atrisināts** | `actions.ts`, `lib/admin-server-action-gate.ts` | Be sesijas: `redirect(adminLoginRedirectTarget(...))` uz `/admin/login?next=...`, kā `requireAdminPage`. Mutācija nenotiek. | Uzturēt šo paraugu jaunām darbībām. |
+| SA-02 | P2 (lēmums) | `next.config.ts` 107-109 | `experimental.serverActions` satur tikai `bodySizeLimit`; nav `allowedOrigins`. Paļaujamies uz Next.js **same-origin** noklusējumu Server Action POST. | `it.todo` «lēmums Claude/Nils» eksplicītam `allowedOrigins` sarakstam; `next.config` šajā PR nemainīts. |
 | SA-03 | P3 | `actions.ts` 16-24 | Tikai bināra admin sesija; nav staff lomu šķiedras (atšķirībā no `decideAdminPageAccess` lapām). Šodien atbilst admin-only funkcijai. | Ja staff kadreiz iegūs šīs darbības, pievienot to pašu lomu vārtu, ko API. |
 | SA-04 | P3 | `actions.ts` 18-21 | ID pēc `FormData` bez tenant; jebkurš ar derīgu admin sesiju var mainīt jebkuru peek `id` (paredzēts admin konsolē, nav B2B izolācijas). | Atstāt; opcijā audit log ar actor. |
-| SA-05 | P3 | `actions.ts` 11-14, 32 | `safeBack` ierobežo `redirect` uz ceļiem, kas sākas ar `/admin/atras-vertesanas` - open redirect aizsargāts. | Saglabāt šo paraugu jaunām darbībām. |
+| SA-05 | ~~P3~~ **Pastiprināts** | `lib/admin-server-action-gate.ts` | `safeAdminRelativeBack`: tikai relatīvi `/admin...` ceļi; bloķē `//`, `\\`, `..`, shēmas. Peek `id` validācija: `isSafeListingPeekId` (UUID). | Testi: `lib/admin-server-action-gate.test.ts`, `lib/server-actions-security-audit.test.ts`. |
 | SA-06 | P3 | `actions.ts` 21-22, 35-37 | `revalidatePath` / `redirect` izpildās tikai pēc veiksmīgas sesijas pārbaudes (izņemot invalid input redirect ar sesiju). | OK. |
 
 ### SA-01 / SA-02 detaļa
 
-`setQuickEvalStatus` un `saveQuickEvalContact` abas sākas ar `if (!(await getAdminSession())) return;`. Tas **neļauj** neautentificētai sesijai izsaukt `updateListingPeekStatus` / `updateListingPeekContact` vai `revalidatePath` (sk. `lib/server-actions-security-audit.test.ts`).
+`setQuickEvalStatus` un `saveQuickEvalContact` sākumā izsauc `requireAdminSessionOrRedirect`, kas bez sesijas `redirect` uz login ar drošu `next` parametru. Tas **neļauj** neautentificētai sesijai izsaukt store mutācijas vai `revalidatePath` (sk. `lib/server-actions-security-audit.test.ts`).
 
 Salīdzinājums: `middleware.ts` + `decideAdminApiGate` liek POST uz `/api/admin/*` noraidīt bez sesijas un pārbauda `Origin` riskainām metodēm (`lib/admin-api-gate.test.ts`). Server Actions **neiet** caur šo middleware ceļu; aizsardzība ir funkcijas iekšējā `getAdminSession()` + Next.js Server Action CSRF (Origin / SameSite).
 
@@ -58,7 +59,7 @@ Nav konstatēts `components/**/*.tsx` ar `"use client"`, kas tieši importē zin
 | Mehānisms | Kur | Piezīme |
 | --- | --- | --- |
 | Admin API POST CSRF | `middleware.ts`, `decideAdminApiGate`, `decidePartnerApiCsrf` | Origin / forwarded host salīdzinājums ar publisko site origin |
-| Server Actions | Next.js iebūvētā POST forma | Nav atsevišķa PROVIN wrappera; `allowedOrigins` nav konfigurēts (SA-02) |
+| Server Actions | Next.js iebūvētā POST forma | Same-origin noklusējums; eksplicīts `allowedOrigins` atlikts uz lēmumu (SA-02) |
 | Admin sīkdatne | `httpOnly`, `sameSite: "lax"` | `lib/admin-auth.ts` |
 
 ## 6. Testi un parāds
@@ -67,11 +68,11 @@ Failā `lib/server-actions-security-audit.test.ts`:
 
 - Reāli izsauc `setQuickEvalStatus` / `saveQuickEvalContact` ar mock sesiju un bez tās.
 - Inventāra asserts: viens `"use server"` fails, zināmas darbības.
-- `it.todo` katram P1/P2 defektam; konstante `SERVER_ACTIONS_KNOWN_DEBT_COUNT` jāsaskan ar `it.todo` skaitu (P1+P2).
+- `it.todo` atlikušajiem P1/P2 / lēmumiem; konstante `SERVER_ACTIONS_KNOWN_DEBT_COUNT` jāsaskan ar **P1/P2** `it.todo` skaitu.
 
-Pašreizējā parāda skaits: **2** (SA-01, SA-02). P1: **0**.
+Pašreizējā parāda skaits: **1** (tikai SA-02 `allowedOrigins` lēmums). P1: **0**. SA-01 **izlabots** šajā PR.
 
 ## 7. Nākamie soļi (ārpus šī PR)
 
-- Produkta kods: SA-01, SA-02 labojumi atsevišķā PR pēc Nila/Claude lēmuma.
-- Ja pievienos jaunas Server Actions, obligāta: sesija + loma, ievades validācija, IDOR pārbaude, `safeBack` ekvivalents, reģistrācija šajā dokumentā.
+- SA-02: pēc Claude/Nils lēmuma pievienot `allowedOrigins`, ja vajag vairākus hostus.
+- Ja pievienos jaunas Server Actions, obligāta: `requireAdminSessionOrRedirect` vai ekvivalents, loma, ievades validācija, IDOR pārbaude, `safeAdminRelativeBack`, reģistrācija šajā dokumentā.
