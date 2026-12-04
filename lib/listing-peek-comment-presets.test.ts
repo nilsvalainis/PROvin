@@ -260,9 +260,24 @@ describe("LISTING_PEEK_TOPICS", () => {
     expect(listingPeekPhraseById("recommendation-neiesakam")).toContain("būtiskus riskus");
   });
 
+  it("04.12 (Nils A): «Nav CSDD» bez CSDD ar EUCARIS iekavās, «Būtiski riski» bez verdikta; vecās vēstules atpazīst", () => {
+    const ncsdd = listingPeekPhraseById("odometer-ncsdd");
+    expect(ncsdd).not.toContain("CSDD");
+    expect(ncsdd).toContain("Latvijas reģistrā");
+    expect(ncsdd).toContain("Eiropas kopējā reģistru sistēmā (EUCARIS)");
+    const nei = listingPeekPhraseById("recommendation-neiesakam");
+    expect(nei).not.toMatch(/turpināt meklēšanu/);
+    expect(nei).toContain("padziļinātā pārbaudē");
+    const oldLetter =
+      "Latvijā šim auto vēl nav veikta agregātu numuru salīdzināšana, tāpēc CSDD sistēmā pagaidām nav redzami nobraukuma rādījumi no ārvalstu tehniskajām apskatēm (tie glabājas Eiropas EUCARIS datubāzē). Tie parādīsies pēc numuru salīdzināšanas, un citos avotos tie nav pieejami. Ja pārdevējs nav gatavs numurus salīdzināt pirms auto iegādes, pārbaude starptautiskajos reģistros var būt vienīgais veids, kā pārliecināties par nobraukuma patiesumu. Pamatojoties uz šobrīd pieejamo informāciju, šajā piedāvājumā redzam būtiskus riskus. Ieteicams turpināt meklēšanu un apsvērt citus, drošākus piedāvājumus.";
+    const parsed = parseListingPeekCustomerComment(oldLetter);
+    expect(parsed.lines.odometer).toContain("EUCARIS datubāzē");
+    expect(parsed.lines.recommendation).toContain("turpināt meklēšanu");
+  });
+
   it("uses the approved Latvian preset texts", () => {
     expect(listingPeekPhraseById("odometer-ncsdd")).toBe(
-      "Latvijā šim auto vēl nav veikta agregātu numuru salīdzināšana, tāpēc CSDD sistēmā pagaidām nav redzami nobraukuma rādījumi no ārvalstu tehniskajām apskatēm (tie glabājas Eiropas EUCARIS datubāzē). Tie parādīsies pēc numuru salīdzināšanas, un citos avotos tie nav pieejami. Ja pārdevējs nav gatavs numurus salīdzināt pirms auto iegādes, pārbaude starptautiskajos reģistros var būt vienīgais veids, kā pārliecināties par nobraukuma patiesumu.",
+      "Latvijā šim auto vēl nav veikta agregātu numuru salīdzināšana, tāpēc Latvijas reģistrā pagaidām nav redzami nobraukuma rādījumi no ārvalstu tehniskajām apskatēm - tie glabājas Eiropas kopējā reģistru sistēmā (EUCARIS). Tie parādīsies pēc numuru salīdzināšanas, un citos avotos tie nav pieejami. Ja pārdevējs nav gatavs numurus salīdzināt pirms auto iegādes, pārbaude starptautiskajos reģistros var būt vienīgais veids, kā pārliecināties par nobraukuma patiesumu.",
     );
     expect(listingPeekPhraseById("odometer-kritisks")).toBe(
       "Pieejamie dati liecina par iespējamām nobraukuma pretrunām auto vēsturē, taču droši to var apstiprināt tikai ar padziļinātu pārbaudi.",

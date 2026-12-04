@@ -16,6 +16,7 @@ export type ListingPeekSendCommentResult =
 export async function sendListingPeekCustomerComment(input: {
   id: string;
   comment: string;
+  offer?: unknown;
 }): Promise<ListingPeekSendCommentResult> {
   const parsed = parseListingPeekSendCommentInput(input);
   if (!parsed.ok) return parsed;
@@ -37,6 +38,7 @@ export async function sendListingPeekCustomerComment(input: {
       comment: parsed.comment,
       listingUrl: entry.listingUrl,
       photos,
+      ...(parsed.offer ? { offer: parsed.offer } : {}),
     });
     await markListingPeekCommentSent(parsed.id, parsed.comment);
     return { ok: true };

@@ -374,7 +374,7 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: peekId, comment }),
+        body: JSON.stringify({ id: peekId, comment, offer }),
       });
       if (!res.ok) {
         setMsg("E-pastu neizdevās nosūtīt. Mēģini vēlreiz.");
@@ -600,7 +600,7 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
           <div className="rounded-[14px] bg-[#e6e8ee] p-3" data-testid="qe-preview">
             <p className="mb-2 px-1 text-[12px] font-semibold text-[var(--color-provin-muted)]">E-pasts klientam · PROVIN · Īss komentārs par sludinājumu</p>
             <div className="whitespace-pre-wrap break-words rounded-[10px] bg-white p-3 [overflow-wrap:anywhere] text-[13px] leading-relaxed text-[var(--color-apple-text)]">
-              {["Sveiki!", "", ...(props.listingUrl ? [props.listingUrl, ""] : []), stripListingPeekCommentLeadingGreeting(text), "", "Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU.", "", "PROVIN.LV"].join("\n")}
+              {["Sveiki!", "", ...(props.listingUrl ? [props.listingUrl, ""] : []), stripListingPeekCommentLeadingGreeting(text), "", ...(offer === "audits" ? ["Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU.", ""] : offer === "dealer" ? ["Servisa un apkopju vēsturi pārbaudiet ar oficiālā dīlera datiem.", ""] : []), "PROVIN.LV"].join("\n")}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {preview === "send" ? (
