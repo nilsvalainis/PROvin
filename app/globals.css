@@ -3311,6 +3311,15 @@ body.provin-menu-open .cookie-consent-panel {
     --provin-hdr-h: 84px;
   }
 }
+/* Publiskie enkuri: ritināšanas atstatums no fiksētās galvenes / mobilās apakšējās joslas (ne mainīt izkārtojumu). */
+.provin-hash-scroll-margin {
+  scroll-margin-top: calc(var(--provin-hdr-h) + env(safe-area-inset-top, 0px) + 8px);
+}
+@media (max-width: 760px) {
+  .provin-hash-scroll-margin {
+    scroll-margin-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+}
 .provin-hdr {
   padding-top: env(safe-area-inset-top, 0px);
   background: transparent;

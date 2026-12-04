@@ -1,6 +1,6 @@
 # Ritināšanas pozīcija un navigācijas atgriešanās
 
-**Datums:** 2026-12-04. **Solis 1:** audits (tikai dokumentācija un `it.todo`; koda labojumi nākamajos soļos). **Nav merge/deploy** šajā uzdevumā.
+**Datums:** 2026-12-04. **Solis 1:** audits. **Solis 2 (PR #1765):** PRO un IRISS pasūtījumu sarakstu scroll atjaunošana (`lib/list-scroll-restore.ts`, `sessionStorage`); publiskie enkuri `.provin-hash-scroll-margin`. **Nav merge/deploy** šajā uzdevumā.
 
 **Apjoms:** PRO admin (`/admin/dashboard`, pasūtījumu detaļas), IRISS admin (pasūtījumi, Autoparks, sludinājumi, pavadzīmes, izsoļu arhīvs, loģistika), B2B (`/partneriem`, `b2b-demo`), publiskā vietne (`app/[locale]/`). Desktop un mobilais (t.sk. iOS Safari dokumenta ritinājums).
 
@@ -13,7 +13,7 @@
 - **Publiskā overflow lock / scrollbar platums (CLS):** `lib/body-scroll-lock.ts` atvērtā PR [#1756](https://github.com/nilsvalainis/PROvin/pull/1756) - cits mehānisms nekā admin; šeit tikai atsauce, ja modāļa aizvēršanā parādās pozīcijas/CLS mijiedarbība.
 - **Mobilais admin ritinājums:** `app/admin/admin-ios-theme.css`, `lib/admin-mobile-shell.test.ts` - telefonā ritina **dokuments**, ne `#admin-main-scroll`.
 
-`SCROLL_POSITION_KNOWN_DEBT_COUNT`: **15** (tikai rindas ar statusu **lēmums Claude/Nils**).
+`SCROLL_POSITION_KNOWN_DEBT_COUNT`: **12** (tikai rindas ar statusu **lēmums Claude/Nils**).
 
 ---
 
@@ -48,6 +48,8 @@
 | SCR-OK-10 | `app/admin/iriss/pasutijumi/[id]/page.tsx:52` | IRISS istaba ieeja | `?room=search` iestata sākotnējo cilni (tikai ieeja, sk. SCR-004). | droši |
 | SCR-OK-11 | `components/admin/AdminDealerSendDialog.tsx:277` u.c. | PRO modāļi | Saturs atveras ar `scrollTop = 0` logā (apzināti). | droši |
 | SCR-OK-12 | `components/admin/IrissPasutijumiListClient.tsx:424-426` | IRISS pasūtījumi | Filtra/meklēšanas maiņa reset `listLimit` (apzināti uz augšu). | droši |
+| SCR-OK-13 | `lib/list-scroll-restore.ts`; `hooks/useAdminListScrollRestore.ts` | PRO + IRISS pasūtījumu saraksti | Pirms detaļas saglabā `scrollY` / `#admin-main-scroll` / `listLimit`; atjauno tikai `back_forward`. Jauna ienākšana - augšā. URL filtri nemainīti (#1733). | droši |
+| SCR-OK-14 | `app/globals.css` `.provin-hash-scroll-margin`; `Footer.tsx` u.c. | Publiskā hash | `scroll-margin-top` no `--provin-hdr-h`; mobilajā arī apakšējā josla. | droši |
 
 ---
 
@@ -59,9 +61,9 @@
 | --- | --- |
 | **Fails:rinda** | `docs/audits/url-state.md` URL-005; `components/admin/AdminOrdersTable.tsx` |
 | **Ekrāns** | PRO pasūtījumi -> detaļa -> Atpakaļ |
-| **Problēma** | URL audits jau fiksē: nav saraksta ritināšanas atjaunošanas. #1733 2. solis plāno `sessionStorage` (nav šī PR darbs). |
-| **Risks** | Dubults darbs, ja labot bez saskaņošanas ar URL auditu. |
-| **Statuss** | lēmums Claude/Nils (vienots ar URL-005) |
+| **Problēma** | URL audits (#1733) vēl sedz filtru query / `?rez=` u.c. Scroll pozīcija (2. solis #1765) ir atsevišķs `sessionStorage` helpers, ne URL filtru loģika. |
+| **Risks** | Dubults darbs tikai, ja #1733 maina to pašu kešu atslēgu - izmantot atsevišķu prefiksu `provin-list-scroll:v1:`. |
+| **Statuss** | droši (scroll); URL-005 joprojām #1733 |
 
 ### SCR-REF-02 · URL-016 / URL-017 (#1733)
 
@@ -91,8 +93,8 @@ Tabula: **Statuss** `droši` = apzināts vai drošs labojuma kandidāts bez prod
 
 | ID | Fails:rinda | Ekrāns | Problēma | Risks | Statuss |
 | --- | --- | --- | --- | --- | --- |
-| SCR-001 | `AdminOrdersTable.tsx` ~852-858, 1169 | PRO pasūtījumi (desktop + mobilais) | Atgriežoties no `/admin/orders/[id]` saraksts balstās uz pārlūka/BF kešu; nav `sessionStorage`/`scrollRestoration` helper. Krāsa/ielase vēl `useState` uz `main` (sk. #1733 `?rez=`). | Operators zaudē vietu garā sarakstā; iOS Safari BF nav garantēts. | lēmums Claude/Nils |
-| SCR-002 | `IrissPasutijumiListClient.tsx` 222, 424-435 | IRISS pasūtījumi | `listLimit` infinite scroll tikai React state. Jauna montāža (Atpakaļ caur App Router) atgriež 24 rindas un `scrollY` 0. | Pēc detaļas jāritina no jauna; īpaši iOS. | lēmums Claude/Nils |
+| SCR-001 | `AdminOrdersTable.tsx`; `useAdminListScrollRestore` | PRO pasūtījumi (desktop + mobilais) | **Labots 2. solī:** `sessionStorage` pēc route atslēgas; Atpakaļ atjauno `scrollY`. Krāsa/ielase URL joprojām #1733. | - | droši |
+| SCR-002 | `IrissPasutijumiListClient.tsx`; `list-scroll-restore` | IRISS pasūtījumi | **Labots 2. solī:** Atpakaļ atjauno `scrollY` un `listLimit`. Meklēšana URL nav (SCR-003). | - | droši |
 | SCR-003 | `IrissPasutijumiListClient.tsx` 197 | IRISS pasūtījumi | Meklēšanas `searchQuery` nav URL ne `sessionStorage`. | Atpakaļ no kartītes meklēšana pazūd. | lēmums Claude/Nils |
 | SCR-004 | `IrissOrderRoom.tsx` 1018; `pasutijumi/[id]/page.tsx` 52 | IRISS pasūtījuma istaba | Cilne `useState`; URL tikai `?room=search` sākumā. Pāreja Meklētājs -> Pārskats -> Atpakaļ uz sarakstu neatjauno iekšējo scroll. | Zaudēts konteksts un scroll istabā. | lēmums Claude/Nils |
 | SCR-005 | `AutoparksV2List.tsx` 65-72, 262 | IRISS Autoparks | `owner`, `status`, `query`, `sort`, `inTradeOnly` tikai state. Link uz kabinetu, Atpakaļ - filtri un scroll nav. | Garš saraksts jāatrod no jauna. | lēmums Claude/Nils |
@@ -104,7 +106,7 @@ Tabula: **Statuss** `droši` = apzināts vai drošs labojuma kandidāts bez prod
 | SCR-011 | `B2bPartnerArchive.tsx` 123-149 | B2B partnera arhīvs | Meklēšanas lauki `useState` (`PartnerArchiveSearch`). | Garā tabula - scroll un filtri pazūd pēc navigācijas. | lēmums Claude/Nils |
 | SCR-012 | `AdminAuctionArchiveClient.tsx` 53-72; `AdminAuctionArchiveView.tsx` 209 | Izsoļu arhīvs (admin) | Viena garā lapa; VIN no maršruta, bet nav pozīcijas atjaunošanas pēc iekšējās darbības. | Garš ritinājums uz «Izsoļu meklēšana» pazūd pēc `load()` / POST soļa. | lēmums Claude/Nils |
 | SCR-013 | Next.js App Router (vispārīgi); `LenisProvider.tsx` 37-49 | Publiskā vietne | Jaunam maršrutam noklusējums - augšā; Lenis desktop var atšķirties no BF restore. | Lietotājs sagaida saglabātu pozīciju starp līdzīgām lapām. | lēmums Claude/Nils |
-| SCR-014 | `app/globals.css` ~102-106; `Footer.tsx` 67; `WhatsAppFab` fixed | Publiskā hash / enkuri | Dažām sadaļām `scroll-mt-14`/`16`; peldošās joslas (WhatsApp, cookie) nav vienots offset ar visiem ID. | Enkura mērķis var būt daļēji aizsegts (īpaši mobilais). | lēmums Claude/Nils |
+| SCR-014 | `app/globals.css` `.provin-hash-scroll-margin`; `Footer.tsx` u.c. | Publiskā hash / enkuri | **Labots 2. solī:** `scroll-margin-top` no `--provin-hdr-h`; mobilajā `scroll-margin-bottom` pret apakšējo joslu. | - | droši |
 | SCR-015 | `IrissLogistikaClient.tsx` 183-201; URL audits URL-017 | IRISS loģistika | `car`/`view` query daļēji; skata scroll un kabineta overlay (`scroll-mt-3`) bez atjaunošanas. | Karte + saraksts - Atpakaļ no kabineta. | lēmums Claude/Nils |
 
 ---
@@ -119,7 +121,7 @@ Tabula: **Statuss** `droši` = apzināts vai drošs labojuma kandidāts bez prod
 
 ## Nākamie soļi (ne šis PR)
 
-1. Saskaņot ar [#1733](https://github.com/nilsvalainis/PROvin/pull/1733) par PRO `sessionStorage` + URL filtriem pirms atsevišķa scroll helper.
-2. Izstrādāt kopīgu `lib/` helper (piem. maršruta atslēga + `scrollY` + porcijas limits) ar testiem uzvedībai, ne avota tekstam.
+1. [#1733](https://github.com/nilsvalainis/PROvin/pull/1733): URL filtri PRO / loģistika (ne sajaukt ar `provin-list-scroll:v1:`).
+2. SCR-003..013, SCR-015 un atlikušie `it.todo` (B2B, Autoparks, sludinājumi u.c. - sk. tabulu).
 3. iOS Safari manuāls checklist: pasūtījumi, sludinājumi drawer, Autoparks, pavadzīmes, B2B arhīvs, publiskā `/#biezi-jautajumi`.
 4. Pēc [#1756](https://github.com/nilsvalainis/PROvin/pull/1756) sapludināt publisko `body-scroll-lock` ar scroll atjaunošanas prasībām (ja vajag).
