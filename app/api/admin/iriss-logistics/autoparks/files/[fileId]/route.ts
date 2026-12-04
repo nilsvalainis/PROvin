@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { autoparksDownloadName, isAutoparksFileKind, isAutoparksStage, type AutoparksFile } from "@/lib/iriss-autoparks";
 import { autoparksActor, autoparksFileHiddenForActor, autoparksHidesSumFiles } from "@/lib/iriss-autoparks-access";
 import { autoparksTemporaryLink, readAutoparksThumbnail } from "@/lib/iriss-autoparks-files";
@@ -47,7 +48,7 @@ export async function GET(req: Request, ctx: Ctx) {
     headers: {
       ...irissLogisticsScopeHeader(),
       "Content-Type": found.contentType || "application/octet-stream",
-      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "Content-Disposition": contentDispositionHeader(name, download ? "attachment" : "inline", "dokuments.pdf"),
       "Cache-Control": "private, no-store",
     },
   });

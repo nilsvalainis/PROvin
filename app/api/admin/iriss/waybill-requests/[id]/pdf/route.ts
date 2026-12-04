@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { readWaybillRequestPdfBytes } from "@/lib/iriss-waybill-dropbox";
 import { waybillDropboxFileName, waybillPdfAllowed } from "@/lib/iriss-waybill-pdf";
@@ -12,12 +13,6 @@ export const maxDuration = 60;
 type Ctx = { params: Promise<{ id: string }> };
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
-
-/** HTTP galvenei drošs ASCII vārds + RFC 5987 UTF-8 vārds. */
-function contentDisposition(fileName: string, inline: boolean): string {
-  const ascii = fileName.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_") || "pavadzime.pdf";
-  return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
-}
 
 /**
  * "Saglabāt PDF": izdotās pavadzīmes PDF. Sadaļa Pavadzīmes obligāta (deny-by-default);
@@ -55,7 +50,7 @@ export async function GET(req: Request, ctx: Ctx) {
         ...NO_STORE,
         "Content-Type": "application/pdf",
         "Content-Length": String(bytes.byteLength),
-        "Content-Disposition": contentDisposition(fileName, inline),
+        "Content-Disposition": contentDispositionHeader(fileName, inline ? "inline" : "attachment", "pavadzime.pdf"),
         "X-Content-Type-Options": "nosniff",
       },
     });

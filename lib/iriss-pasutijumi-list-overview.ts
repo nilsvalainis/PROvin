@@ -3,6 +3,7 @@
  * Kopīgs ZIP/JSON eksportam un saraksta PDF (bez piedāvājumu attēliem).
  */
 
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { formatYmdLv } from "@/lib/date-ymd-lv";
 import { isIrissRecordDeleted } from "@/lib/iriss-pasutijumi-audit-fields";
 import {
@@ -57,14 +58,7 @@ export function irissPasutijumsPdfFilename(record: IrissPasutijumsRecord): strin
 
 export function irissPasutijumsPdfContentDisposition(record: IrissPasutijumsRecord, inline: boolean): string {
   const name = irissPasutijumsPdfFilename(record);
-  const type = inline ? "inline" : "attachment";
-  const ascii = name
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\x20-\x7E]/g, "_")
-    .replace(/["\\]/g, "_");
-  const encoded = encodeURIComponent(name);
-  return `${type}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+  return contentDispositionHeader(name, inline ? "inline" : "attachment", "pasutijums.pdf");
 }
 
 /** Saraksta PDF: Aktīvs, Meklē, Piedāvāts, Rezervēts. Bez miskastes, izpildītajiem un neaktīvajiem. */

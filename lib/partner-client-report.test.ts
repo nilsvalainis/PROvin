@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { emailsMatchForPartnerArchive, pickClientReportPdfAttachment } from "@/lib/partner-client-report";
+import {
+  emailsMatchForPartnerArchive,
+  partnerB2bReportDownloadFilename,
+  pickClientReportPdfAttachment,
+} from "@/lib/partner-client-report";
 
 describe("pickClientReportPdfAttachment", () => {
   it("prefers the PROVIN report over other PDFs", () => {
@@ -23,6 +27,14 @@ describe("pickClientReportPdfAttachment", () => {
     expect(
       pickClientReportPdfAttachment([{ filename: "foto.jpg", contentType: "image/jpeg" }]),
     ).toBeNull();
+  });
+});
+
+describe("partnerB2bReportDownloadFilename", () => {
+  it("fallback ar VIN, ja nav saglabāta atskaite", () => {
+    expect(partnerB2bReportDownloadFilename({ vin: "WVWZZZ1JZXW000001" })).toBe(
+      "PROVIN_BUSINESS_WVWZZZ1JZXW000001.pdf",
+    );
   });
 });
 

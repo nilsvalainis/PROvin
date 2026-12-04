@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { readAutodnaAutoStatus, readAutodnaPdf } from "@/lib/autodna-auto-store";
 import { getDropboxClient } from "@/lib/dropbox-client";
@@ -32,11 +33,11 @@ export async function GET(req: Request) {
     }
   }
   if (!bytes) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const name = status.pdf.name.replace(/[^\w .-]+/g, "_");
+  const name = status.pdf.name.trim() || "autodna.pdf";
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `inline; filename="${name}"`,
+      "content-disposition": contentDispositionHeader(name, "inline", "autodna.pdf"),
       "cache-control": "private, no-store",
     },
   });

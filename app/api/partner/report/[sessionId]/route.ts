@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { partnerOwnsArchiveItem } from "@/lib/b2b-partner-archive-rows";
+import { contentDispositionHeader } from "@/lib/content-disposition";
+import { partnerB2bReportDownloadFilename } from "@/lib/partner-client-report";
 import { readClientReportPdf } from "@/lib/partner-client-report-storage";
 import { resolveActiveB2bPartner } from "@/lib/b2b-partner-auth";
 
@@ -51,15 +53,17 @@ export async function GET(_req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "report_not_ready" }, { status: 404 });
   }
 
-  const rawName = draft.clientReportFilename?.trim() || "PROVIN_atskaite.pdf";
-  const safeName = rawName.replace(/[^\w.-]+/g, "_") || "PROVIN_atskaite.pdf";
+  const filename = partnerB2bReportDownloadFilename({
+    clientReportFilename: draft.clientReportFilename,
+    vin: order.vin ?? draft.orderEdits?.vin,
+  });
   return new NextResponse(Buffer.from(bytes), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
       "Content-Length": String(bytes.byteLength),
       "Cache-Control": "private, no-store",
-      "Content-Disposition": `inline; filename="${safeName}"`,
+      "Content-Disposition": contentDispositionHeader(filename, "inline", "PROVIN_atskaite.pdf"),
     },
   });
 }

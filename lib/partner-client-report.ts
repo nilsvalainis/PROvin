@@ -1,4 +1,15 @@
-import { isProvinReportPdfFilename } from "@/lib/audit-report-pdf-filename";
+import { buildProvinBusinessPdfFilename, isProvinReportPdfFilename } from "@/lib/audit-report-pdf-filename";
+import { safeClientReportPdfFilename } from "@/lib/client-report-link";
+/** B2B partnera atskaites lejupielādes nosaukums (Content-Disposition). */
+export function partnerB2bReportDownloadFilename(args: {
+  clientReportFilename?: string | null;
+  vin?: string | null;
+}): string {
+  const named = args.clientReportFilename?.trim();
+  if (named) return safeClientReportPdfFilename(named);
+  return safeClientReportPdfFilename(buildProvinBusinessPdfFilename(args.vin));
+}
+
 export type PartnerReportAttachmentPick = {
   filename: string;
   contentType: string;

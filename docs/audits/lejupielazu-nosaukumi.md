@@ -4,6 +4,8 @@ Datums: 2026-12-04. Apjoms: PROVIN un IRISS HTTP lejupielādes, e-pasta pielikum
 
 Apzināti **neatkārtoti** citi auditi: CSV/injekcija (`csvinj`), ceļu traversācija ZIP (`pathtrav`), augšupielādes nosaukumi (`upload`), kešēšanas galvenes (`cachehdr`).
 
+**2. solis (2026-12-04):** labots **DLN-005, DLN-006, DLN-009, DLN-011** ar `contentDispositionHeader`, `partnerB2bReportDownloadFilename`, `safeReportPdfFilename`. Atlikušais parāds: **DLN-001…004, 007, 008, 010** (`DOWNLOAD_FILENAME_KNOWN_DEBT_COUNT = 7`).
+
 ---
 
 ## DLN-001
@@ -62,7 +64,7 @@ Apzināti **neatkārtoti** citi auditi: CSV/injekcija (`csvinj`), ceļu travers�
 | **Problēma** | `content-disposition: inline; filename="${name}"` kur `name` no Dropbox/virsraksta ar `replace(/[^\w .-]+/g, "_")` (vai līdzīgi). **Nav** `filename*=UTF-8''`; diakritika kļūst par `_`, atstarpes paliek nosaukumā. |
 | **Ietekme** | Outlook/Safari bieži nogriež vai saglabā ar nepareizu nosaukumu; latviešu virsraksts nav atjaunots RFC 5987 veidā. |
 | **Ieteikums** | Lietot `contentDispositionHeader()` vai līdzvērtīgu: ASCII `filename=` + RFC 5987 `filename*`. |
-| **Risinājums** | **drošs** (helper jau eksistē `lib/content-disposition.ts`) |
+| **Risinājums** | **labots 2. solis** – avota PDF un loģistikas skapītis lieto `contentDispositionHeader()` |
 
 ---
 
@@ -74,7 +76,7 @@ Apzināti **neatkārtoti** citi auditi: CSV/injekcija (`csvinj`), ceļu travers�
 | **Problēma** | Trīs atšķirīgas `Content-Disposition` implementācijas (lokāla `contentDisposition`, `irissPasutijumsPdfContentDisposition`, `contentDispositionHeader`, atsevišķi loģistikas route ar `filename="${name}"` bez ASCII normalizācijas pirms cite). |
 | **Ietekme** | Neprognozējama ASCII/`filename*` uzvedība; grūti uzturēt vienādus noteikumus. |
 | **Ieteikums** | Viena eksporta funkcija `lib/content-disposition.ts`; route tikai nodod pilno nosaukumu. |
-| **Risinājums** | **drošs** |
+| **Risinājums** | **labots 2. solis** – viens `contentDispositionHeader()` (arī waybill, IRISS print, generated-document, autoparks, autoparks-v2) |
 
 ---
 
@@ -110,7 +112,7 @@ Apzināti **neatkārtoti** citi auditi: CSV/injekcija (`csvinj`), ceļu travers�
 | **Problēma** | Ja nav `clientReportFilename`, fallback `PROVIN_atskaite.pdf` bez VIN. |
 | **Ietekme** | B2B partneris ar vairākiem failiem var sajaukt lejupielādes (zīmols «PROVIN» ir pareizi B2B, bet trūkst atšķirības). |
 | **Ieteikums** | Fallback `PROVIN_BUSINESS_<VIN>.pdf` no pasūtījuma VIN. |
-| **Risinājums** | **drošs** |
+| **Risinājums** | **labots 2. solis** – `partnerB2bReportDownloadFilename()` + `buildProvinBusinessPdfFilename(vin)` |
 
 ---
 
@@ -134,7 +136,7 @@ Apzināti **neatkārtoti** citi auditi: CSV/injekcija (`csvinj`), ceļu travers�
 | **Problēma** | `filename` = Blob ceļa mape bez laika prefiksa (`replace(/^\d+-/, "")`), bet forma nav garantēta `buildReportPdfFilename`; var būt pagaidu izmēģinājumu nosaukumi. |
 | **Ietekme** | Neatbilstoši vai dubulti nosaukumi admin lejupielādēs. |
 | **Ieteikums** | GET pielietot `safeReportPdfFilename` pirms galvenes. |
-| **Risinājums** | **drošs** |
+| **Risinājums** | **labots 2. solis** – GET `safeReportPdfFilename` + `contentDispositionHeader` |
 
 ---
 
@@ -171,6 +173,6 @@ Apzināti **neatkārtoti** citi auditi: CSV/injekcija (`csvinj`), ceļu travers�
 
 ---
 
-## Nākamais solis (2. fāze)
+## Nākamais solis (3. fāze)
 
-Implementēt tikai **drošos** DLN un saskaņot ar Nila lēmumu jaunos nosaukumu šablonus pirms DLN-001..004, 007, 008, 010. Pēc izmaiņām: atjaunināt `DOWNLOAD_FILENAME_KNOWN_DEBT_COUNT` un noņemt atbilstošos `it.todo`.
+Saskaņot ar Nila/Claude lēmumu jaunos nosaukumu šablonus un implementēt **DLN-001…004, 007, 008, 010**. Pēc izmaiņām: atjaunināt `DOWNLOAD_FILENAME_KNOWN_DEBT_COUNT` un noņemt atbilstošos `it.todo`.
