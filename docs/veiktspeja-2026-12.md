@@ -106,13 +106,33 @@ Balstīts uz #1552 zaru (`cursor/perf-2-81d7`); apvienot pēc #1548 un #1552. Sm
 4. **`IrissLogistikaMap`** - `dynamic` iekš `IrissLogistikaClient` (tikai ielādes veids).
 5. **`IrissAdminLazyLoading`** - kopīgs skeleton lazy čaulām.
 
+### PR virs #1557 (PRO admin maršruti, balstīts uz `cursor/perf-3-a680`)
+
+Apvienošanas secība: **#1548 → #1552 → #1557 → šis PR**. Smagais JS (`ProMobileMenuHome`, ātrie vērtējuma detaļas) ielādējas ar `next/dynamic` (`ssr: false`) un esošo skeletonu (`IrissAdminLazyLoading` / `AdminOrderDetailLoading`); uzvedība pēc ielādes nemainās. Publiskais `/[locale]` hero netika aiztikts.
+
+| Maršruts | Pirms (#1557 bāze) | Pēc | Piezīme |
+|----------|-------------------:|----:|---------|
+| `/lv` (sākums) | 270 kB | 270 kB | Hero bez izmaiņām |
+| `/admin/pro` | **412 kB** | **107 kB** | `ProMobileMenuHomePageClient` |
+| `/admin/atras-vertesanas/[id]` | **488 kB** | **107 kB** | `AdminQuickEvalDetailPageClient` + servera dati lapā |
+| `/admin/dashboard` | 125 kB | 125 kB | Jau no iepriekšējiem PR |
+| `/admin/iriss/*` | ≤ 172 kB | ≤ 172 kB | Jau #1553 |
+| Pārējie `/admin/*` (ne IRISS) | ≤ 162 kB | ≤ 162 kB | Zem 200 kB sliekšņa |
+| Kopīgais shared chunk | 105 kB | 105 kB | |
+
+## Kas izlabots (PRO admin, virs #1557)
+
+1. **`ProMobileMenuHomePageClient`** - PRO mobilā sākuma izvēlne lazy.
+2. **`AdminQuickEvalDetailPageClient`** / **`AdminQuickEvalDetailView`** - ātrie vērtējuma detaļas: serveris sagatavo datus, UI atsevišķā čunkā.
+
 ## Ieteikumi, kas prasa dizaina / produkta lēmumu (nav veikti)
 
 | Temats | Kāpēc | Risks / lēmums |
 |--------|--------|----------------|
 | Lenis visā publiskajā layout | ~tūkstošiem baitu + scroll uzvedība | Vai atslēgt telefonā vai aizstāt ar native scroll |
 | Sākumlapas hero sadalīšana | 268 kB joprojām augsts | Vai atlikt `EuropeDotMap` / motion zem fold ar skeleton |
-| Atlikušie admin >250 kB | piem. `/admin/pro`, `/admin/atras-vertesanas/[id]` | Atsevišķi lazy vai servera sadalīšana |
+| Token / demo maršruti >250 kB | piem. `/b/[token]`, `/b2b-demo/*`, `/dev/admin-mobile-shell/*` | Atsevišķi lazy, nav PRO `/admin` |
+| Publiskā sākumlapa | `/[locale]` ~270 kB | Hero sadalīšana - produkta lēmums |
 | `next/image` auditējums | Daži `<img>` ārpus logo | Katrs gadījums atsevišķi |
 
 ## Kā atkārtot mērījumu
