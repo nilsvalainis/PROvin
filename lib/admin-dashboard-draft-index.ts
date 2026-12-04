@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import fs from "fs/promises";
 import path from "node:path";
 import { get, put } from "@vercel/blob";
@@ -336,11 +337,14 @@ async function readDashboardDraftIndexDocCached(): Promise<DashboardDraftIndexDo
   return indexReadInflight;
 }
 
+/** Viena RSC pieprasījuma ietvaros — ne starp HTTP pieprasījumiem. */
+const readDashboardDraftIndexDocForRequest = cache(readDashboardDraftIndexDocCached);
+
 /** Visi dashboard indekss ieraksti (pasūtījuma id = Stripe/session id). */
 export async function listAllDashboardDraftIndexEntries(): Promise<
   Array<{ sessionId: string } & DashboardDraftIndexEntry>
 > {
-  const doc = await readDashboardDraftIndexDocCached();
+  const doc = await readDashboardDraftIndexDocForRequest();
   return Object.entries(doc.entries).map(([sessionId, entry]) => ({ sessionId, ...entry }));
 }
 
@@ -348,7 +352,7 @@ export async function listAllDashboardDraftIndexEntries(): Promise<
 export async function readDashboardDraftSummaries(
   sessionIds: string[],
 ): Promise<Map<string, DashboardDraftIndexEntry>> {
-  const doc = await readDashboardDraftIndexDocCached();
+  const doc = await readDashboardDraftIndexDocForRequest();
   const out = new Map<string, DashboardDraftIndexEntry>();
   const needsBackfill: string[] = [];
 

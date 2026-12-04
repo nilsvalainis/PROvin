@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import fs from "fs/promises";
 import path from "path";
 import { get, put } from "@vercel/blob";
@@ -238,6 +239,9 @@ async function readDocCached(): Promise<ListingPeekDoc> {
   return readInflight;
 }
 
+/** Viena RSC pieprasījuma ietvaros — ne starp HTTP pieprasījumiem. */
+const readListingPeekDocForRequest = cache(readDocCached);
+
 async function writeDoc(doc: ListingPeekDoc): Promise<void> {
   readCache = null;
   const token = blobToken();
@@ -340,7 +344,7 @@ export async function createListingPeek(input: {
 }
 
 export async function listListingPeeks(limit = 100): Promise<ListingPeekEntry[]> {
-  const doc = await readDocCached();
+  const doc = await readListingPeekDocForRequest();
   return doc.entries
     .slice()
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -350,7 +354,7 @@ export async function listListingPeeks(limit = 100): Promise<ListingPeekEntry[]>
 /** Snapshot for public homepage pause UI (and API). */
 /** Admin žetoni / saraksts — kopīgs kešs (~3 s), lai polling un lapas ielāde nedublētu Blob GET. */
 export async function readListingPeekDocForAdminRead(): Promise<ListingPeekDoc> {
-  return readDocCached();
+  return readListingPeekDocForRequest();
 }
 
 export async function getListingPeekQueueSnapshot(): Promise<{
@@ -358,7 +362,7 @@ export async function getListingPeekQueueSnapshot(): Promise<{
   limit: number;
   paused: boolean;
 }> {
-  const doc = await readDocCached();
+  const doc = await readListingPeekDocForRequest();
   const openCount = countOpenListingPeeks(doc.entries);
   const limit = getListingPeekQueueLimit();
   return {
@@ -376,7 +380,7 @@ export async function isListingPeekPublicQueuePaused(): Promise<boolean> {
 export async function getListingPeekById(id: string): Promise<ListingPeekEntry | null> {
   const trimmed = id.trim();
   if (!trimmed) return null;
-  const doc = await readDocCached();
+  const doc = await readListingPeekDocForRequest();
   return doc.entries.find((e) => e.id === trimmed) ?? null;
 }
 
