@@ -9,6 +9,7 @@ import { CLIENT_REPORT_LINK_COPY, resolveClientReportLinkLocale } from "@/lib/cl
 import { loadClientReportLinkView } from "@/lib/client-report-link-page";
 import { findUsableClientReportLink } from "@/lib/client-report-link-store";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { formatPublicTokenLogValue } from "@/lib/mask-public-token";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -42,7 +43,7 @@ export default async function ClientReportLinkPage({ params }: Props) {
     return <ClientReportLinkPageView view={view} />;
   } catch (e) {
     // Bez tokena un bez sessionId žurnālā.
-    console.error("[klienta-atskaite] page", e instanceof Error ? e.message.slice(0, 160) : "error");
+    console.error("[klienta-atskaite] page", formatPublicTokenLogValue(e).slice(0, 160));
     return <ClientReportLinkInvalidView locale={locale} />;
   }
 }

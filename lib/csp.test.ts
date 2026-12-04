@@ -61,4 +61,17 @@ describe("CSP policies", () => {
     });
     expect(summarizeCspReport(null)).toBeNull();
   });
+
+  it("relatīvs blocked-uri ar publisko tokenu tiek maskēts žurnālam", () => {
+    const secret = "abcdefghijklmnopqrstuvwxyz012345";
+    const summary = summarizeCspReport({
+      "csp-report": {
+        "violated-directive": "script-src",
+        "blocked-uri": `/s/${secret}`,
+        "document-uri": "https://www.provin.lv/lv",
+      },
+    });
+    expect(summary?.blockedUri).not.toContain(secret);
+    expect(summary?.blockedUri).toContain("...");
+  });
 });

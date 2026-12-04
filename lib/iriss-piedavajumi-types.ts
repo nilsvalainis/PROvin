@@ -260,7 +260,7 @@ export type IrissPiedavajums = {
   /** Nils 20.11: «Automašīnas komplektācijas kopsavilkums (pēc VIN)» (AI, admins var labot). */
   equipmentSummaryLv: IrissPdEquipmentSummary | null;
   /* ---- Saite, lēmums, saistītie ieraksti ---- */
-  /** Publiskās saites tokens (privātajā krātuvē; saitē - tikai tas). */
+  /** Publiskās saites tokens (privātajā krātuvē; saitē - tikai tas). TODO: lēmums: migrācija uz hash-only. */
   linkToken: string;
   decidedAt: string;
   /** Pasūtījums, kas izveidots/rezervēts pēc apstiprinājuma. */

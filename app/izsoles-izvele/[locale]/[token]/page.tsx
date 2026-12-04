@@ -13,6 +13,7 @@ import {
 } from "@/lib/auction-archive-offer";
 import { findAuctionArchiveOfferByToken } from "@/lib/auction-archive-offer-store";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { formatPublicTokenLogValue } from "@/lib/mask-public-token";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -59,7 +60,7 @@ export default async function AuctionArchiveChoicePage({ params, searchParams }:
     });
     return <AuctionArchiveChoicePageView view={view} />;
   } catch (e) {
-    console.error("[izsoles-izvele] page", e instanceof Error ? e.message.slice(0, 160) : "error");
+    console.error("[izsoles-izvele] page", formatPublicTokenLogValue(e).slice(0, 160));
     return <AuctionArchiveInvalidView locale={locale} />;
   }
 }

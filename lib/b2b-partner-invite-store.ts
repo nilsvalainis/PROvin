@@ -14,6 +14,7 @@ import { newB2bInviteToken } from "@/lib/b2b-partner-invite-token";
 
 const DOC_KEY = "invites";
 
+/** TODO: lēmums: migrācija uz hash-only (invite token dokumentā); formātu nemainīt bez plāna. */
 export type B2bInviteDoc = {
   version: 1;
   updatedAt: string;

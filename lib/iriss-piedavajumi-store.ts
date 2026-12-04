@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * j70: Piedāvājumu krātuve. Tā pati IRISS JSON krātuve kā pasūtījumiem (Vercel Blob vai lokāla mape):
- *   piedavajumi/<id>.json        pilns ieraksts
+ *   piedavajumi/<id>.json        pilns ieraksts (linkToken plaintext; TODO: lēmums: migrācija uz hash-only)
  *   piedavajumi/_index.json      saraksta rindas (bez N lasījumiem)
  *   piedavajumi/tokens/<hash>.json   publiskās saites hash -> id
  *   piedavajumi/decisions/<id>.json  klienta lēmums (pirmais uzvar visās instancēs)
