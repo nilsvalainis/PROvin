@@ -81,6 +81,7 @@ export function messageHtmlFromTemplate(
     return listingPeekCustomerCommentHtml({
       comment: vars.komentars ?? plainText,
       auditsUrl: vars.audits_cta_saite ?? "",
+      offer: htmlContext?.offer === "dealer" ? "dealer" : htmlContext?.offer === "none" ? "none" : "audits",
       listingUrl: vars.sludinajuma_saite ?? null,
       photoCids: (htmlContext?.photoCids as string[] | undefined) ?? [],
     });

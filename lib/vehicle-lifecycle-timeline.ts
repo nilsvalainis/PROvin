@@ -72,6 +72,7 @@ import {
 import { resolveListingCountry } from "@/lib/listing-odometer";
 import { isVendorTimelineListingRecord } from "@/lib/vendor-timeline-listing";
 import { stripRegistryPersonNames } from "@/lib/vin-registry-client-text";
+import { carinfoEventIsModelNotice, splitCarinfoWrappedEvent } from "@/lib/vin-sources/carinfo-event-text";
 import {
   isOwnerChangeDescription,
   OWNER_LIST_ENTRY_RE,
@@ -126,8 +127,6 @@ export type LifecycleEvent = {
   cityCountryIso?: string;
   /** Tikai `import`: iepriekšējā valsts (mērķa valsts paliek `country`). */
   fromCountry?: string;
-  /** Tikai `import`: iepriekšējā valsts nav pierādīta («Nav zināma → Austrija», 26.11). */
-  fromCountryUnknown?: boolean;
   odometer: string;
   sources: string[];
   tone: LifecycleEventTone;
@@ -156,6 +155,18 @@ export type LifecycleEvent = {
    * Nav auto pirmā reģistrācija; kļūst par to tikai, ja agrākas reģistrācijas nav (`resolveFirstRegistration`).
    */
   nationalRegistration?: boolean;
+  /**
+   * 04.12: notikums nosaka auto valsts ķēdi (tā pati ķēde, kas rada pārejas kartītes). Admin laika josla un
+   * valstu posmi lieto TIKAI šos punktus - servisa vieta bez reģistra to nesaņem.
+   */
+  countryChain?: boolean;
+  /**
+   * Tikai `import`: 04.12 (Nils) pāreju pierāda fiksēts ieraksts (serviss, negadījums, izsole, rādījums), ne
+   * reģistrācija - PDF kartītē paraksts «Fiksēts ieraksts»; nav īpašnieka / reģistrācijas maiņa.
+   */
+  countryEvidence?: "record";
+  /** Tikai `import`: īsa uzturēšanās A → B → A (B tikai fiksēti ieraksti) - nav «Vienas dienas valsts maiņa». */
+  countryStay?: boolean;
 };
 
 /** Valsts no sludinājuma vai laikposma tabulas - rāda, bet nešķērso robežu pret stipro ķēdi. */
@@ -187,10 +198,6 @@ export function vendorTimelineIsInformational(sourceTitle: string): boolean {
   return !REGISTRY_STYLE_BLOCK_KEYS.some((k) => SOURCE_BLOCK_LABELS[k] === sourceTitle);
 }
 
-/** «Nav zināma → Austrija»: no-valsts puse pārejā, kad agrākā valsts nav pierādīta. */
-export const LIFECYCLE_UNKNOWN_COUNTRY_LV = "Nav zināma";
-/** Agrākie ieraksti bez valsts vismaz tik ilgi pirms pirmā valsts ieraksta - tad rāda «Nav zināma → <valsts>». */
-const UNKNOWN_COUNTRY_TRANSITION_MIN_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** Mēnešu skaits starp notikumiem, no kura robs kļūst par patstāvīgu ierakstu. */
 const GAP_MONTHS_THRESHOLD = 24;
@@ -557,6 +564,9 @@ function vendorTimelineTitleAndDetail(
     return { title: "Sludinājums", detail: raw };
   }
   if (!raw) return { title: vendorKindShortTitle(kind), detail: "" };
+  // 04.12: «Reģistra ieraksts (car.info: "…")» - virsraksts īss, oriģināls zem tā (avots jau ir punktā / leģendā).
+  const carinfoWrapped = splitCarinfoWrappedEvent(raw);
+  if (carinfoWrapped) return { title: carinfoWrapped.title, detail: "", ...(carinfoWrapped.body ? { body: carinfoWrapped.body } : {}) };
   if (raw.length <= VENDOR_SHORT_TITLE_MAX) return { title: raw, detail: "" };
   const headed = raw.match(/^(.{2,32}?)\s*[:.\-]\s+(.+)$/);
   if (headed) return { title: headed[1]!.trim(), detail: "", body: headed[2]!.trim() };
@@ -564,6 +574,11 @@ function vendorTimelineTitleAndDetail(
 }
 
 const LIFECYCLE_EXPORT_EVENT_RE = /eksport|\bexport/i;
+/**
+ * 04.12 (Audi RS6 SE→NL): noņemšana no uzskaites / satiksmes ir izbraukšana vai pauze, ne rezidences pierādījums -
+ * tās pašas dienas «noņemts no uzskaites Zviedrijā» pēc «īpašnieks Nīderlandē» radīja viltus SE → NL → SE.
+ */
+const LIFECYCLE_DEREGISTRATION_EVENT_RE = /noņem\p{L}*\s+no\s+(?:uzskaites|satiksmes)|\bderegist|avregistr|avställ/iu;
 
 /** Stipra rezidence: atpazīstama valsts, ne sludinājums un ne laikposma tabula. */
 /**
@@ -580,6 +595,7 @@ export function lifecycleEventProvidesCountryResidence(e: LifecycleEvent): boole
   // j26: eksports / izņemšana no uzskaites eksportam ir izbraukšana, ne rezidence (citādi
   // tās pašas dienas jaunās valsts reģistrācija rada viltus lēcienus FI -> SE -> FI).
   if (LIFECYCLE_EXPORT_EVENT_RE.test(`${e.title} ${e.detail} ${e.body ?? ""}`)) return false;
+  if (LIFECYCLE_DEREGISTRATION_EVENT_RE.test(`${e.title} ${e.detail} ${e.body ?? ""}`)) return false;
   return lifecycleEventKnownCountryIso(e) != null;
 }
 
@@ -874,6 +890,9 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
       const description = informational ? translated : stripRegistryPersonNames(translated);
       // Īpašnieku maiņas veido `collectForeignOwnerChangeEvents` (Latvija tikai CSDD, dedup starp avotiem).
       if (isOwnerChangeDescription(description)) continue;
+      // 04.12 (Audi RS6): car.info «Model added to EU:s risk database» ir paziņojums par modeli, ne notikums ar auto -
+      // laika joslā nav (Safety Gate atsaukumi ir savā blokā) un nerada valsts maiņu.
+      if (carinfoEventIsModelNotice(description)) continue;
       const kind = informational
         ? classifyInformationalVendorTimelineKind(description)
         : classifyVendorTimelineKind(description);
@@ -1733,6 +1752,46 @@ function monthsBetween(a: number, b: number): number {
   return Math.round((b - a) / (1000 * 60 * 60 * 24 * 30.44));
 }
 
+/**
+ * 04.12 (Nils, BMW WBA5R1C0XLFH42873): valsts klātbūtni rada reģistrācijas dati UN oficiāli fiksēti ieraksti ar
+ * konkrētu valsti un datumu (apskate, negadījums no reģistra / apdrošinātāja / AutoDNA / CarVertical, dīlera serviss,
+ * izsole, odometra ieraksts). «Tas, ka nav bijis reģistrēts, nenozīmē, ka auto tur nav bijis.»
+ * Nerada: sludinājums ar nepārbaudītu valsti, car.info modeļa paziņojums, ražotāja valsts (sk. `lifecycleEventCountryChainIso`).
+ * Šādu ierakstu pāreja PDF kartītē saņem parakstu «Fiksēts ieraksts» (nav reģistrācija / īpašnieka maiņa).
+ */
+const LOCATION_ONLY_KINDS: ReadonlySet<LifecycleEventKind> = new Set(["service", "incident", "sale", "listed"]);
+const REGISTRY_SOURCE_RE = /^CSDD$|REĢISTR|MNT\.EE|TRAFICOM/i;
+
+/** Rinda nāk no valsts reģistra (CSDD, car.info, Finnik, Traficom, DMR, MNT). */
+function lifecycleEventFromRegistrySource(e: Pick<LifecycleEvent, "sources">): boolean {
+  return e.sources.some((s) => REGISTRY_SOURCE_RE.test(s.trim()));
+}
+
+/** Notikuma valsts ir fiksēta ieraksta vieta (serviss, negadījums, izsole, rādījums), ne reģistrācija. */
+export function lifecycleEventIsLocationOnly(e: Pick<LifecycleEvent, "kind" | "sources">): boolean {
+  if (LOCATION_ONLY_KINDS.has(e.kind)) return true;
+  return e.kind === "odometer" && !lifecycleEventFromRegistrySource(e);
+}
+
+/** Pāreja «A → B» radusies no fiksēta ieraksta (ne reģistrācijas) - kartītē paraksts «Fiksēts ieraksts». */
+export const LIFECYCLE_RECORD_TRANSITION_NOTE_LV = "Fiksēts ieraksts";
+
+function lifecycleEventIsDeparture(e: LifecycleEvent): boolean {
+  const t = `${e.title} ${e.detail} ${e.body ?? ""}`;
+  return LIFECYCLE_EXPORT_EVENT_RE.test(t) || LIFECYCLE_DEREGISTRATION_EVENT_RE.test(t);
+}
+
+/**
+ * 04.12 (Nils): Lietuva ir svarīgs signāls (tranzīta valsts) - jebkurš ieraksts ar Lietuvu (arī viens, arī
+ * AutoDNA / CarVertical laikposma rinda) ir redzams kā valsts. Izņēmums tikai sludinājuma nepārbaudītā valsts
+ * un ražotāja valsts.
+ */
+function lifecycleEventIsLithuaniaEvidence(e: LifecycleEvent): boolean {
+  if (e.countryUnverified === true) return false;
+  if (lifecycleEventIsProduction(e) || lifecycleEventIsDeparture(e)) return false;
+  return lifecycleEventKnownCountryIso(e) === "LT";
+}
+
 /** Loģikas slānis: valsts maiņa → imports; ilgs klusums → robs. */
 function addDerivedEvents(
   sorted: LifecycleEvent[],
@@ -1743,11 +1802,14 @@ function addDerivedEvents(
   let prevIso = "";
   let prevResidence: LifecycleEvent | null = null;
   let seededCsddPrevious = false;
+  // Pēdējā pāreja un tās izcelsme - īsai «uzturēšanās» noteikšanai (A → B fiksēts ieraksts → A).
+  let lastTransition: LifecycleEvent | null = null;
+  let lastTransitionFromIso = "";
+  let segmentHasRegistration = false;
+  const stayPairs: [LifecycleEvent, LifecycleEvent][] = [];
   const previousCountryNorm =
     normalizeCountryNameLv(previousRegistrationCountry) || previousRegistrationCountry.trim();
   const previousIso = countryLabelToIso2(previousCountryNorm);
-  // Agrākais ieraksts (piem. pirmā reģistrācija bez valsts) - lai pirmajai pierādītajai ārvalstij rādītu «Nav zināma → X».
-  const earliestT = sorted.find((x) => x.time > 0 && x.kind !== "gap")?.time ?? 0;
   for (const [i, e] of sorted.entries()) {
     const prev = i > 0 ? sorted[i - 1]! : null;
     if (prev && prev.time > 0 && e.time > 0) {
@@ -1768,12 +1830,18 @@ function addDerivedEvents(
         });
       }
     }
-    const nextIso = lifecycleEventCountryChainIso(e, prevIso);
+    const lithuania = lifecycleEventIsLithuaniaEvidence(e);
+    const nextIso = lifecycleEventCountryChainIso(e, prevIso) ?? (lithuania ? "LT" : null);
     if (nextIso) {
-      const hard = lifecycleEventProvidesCountryResidence(e);
+      const hard = lifecycleEventProvidesCountryResidence(e) || lithuania;
+      // Fiksēts ieraksts (serviss, negadījums, izsole, rādījums vai laikposma rinda), ne reģistrācija.
+      const record = lifecycleEventIsLocationOnly(e) || lifecycleCountryIsSoft(e);
       let fromCountry = prevCountry;
       let fromIso = prevIso;
-      if (!fromIso && !seededCsddPrevious && previousIso && csddFirstRegistrationInLatvia(e)) {
+      // 04.12: CSDD «iepriekšējās reģistrācijas valsts» ir reģistra pierādījums - sēklo arī pirmo CSDD Latvijas
+      // ierakstu (īpašnieka maiņa, apskate), ja pirmās reģistrācijas kartītei valsts nav zināma.
+      const csddLv = csddFirstRegistrationInLatvia(e) || (e.sources.includes("CSDD") && nextIso === "LV");
+      if (!fromIso && !seededCsddPrevious && previousIso && previousIso !== "LV" && csddLv) {
         fromCountry = previousCountryNorm;
         fromIso = previousIso;
         seededCsddPrevious = true;
@@ -1783,7 +1851,7 @@ function addDerivedEvents(
         const toLabel = normalizeCountryNameLv(e.country) || e.country;
         const caSide = fromIso === "CA" ? prevResidence : nextIso === "CA" ? e : null;
         if (!isDisputedUsCanadaCountryPair(fromIso, nextIso, caSide)) {
-          out.push({
+          const transition: LifecycleEvent = {
             kind: "import",
             date: e.date,
             time: e.time > 0 ? e.time - 1 : 0,
@@ -1795,42 +1863,55 @@ function addDerivedEvents(
             odometer: "",
             sources: [...e.sources],
             tone: "warn",
-          });
+            ...(record ? { countryEvidence: "record" as const } : {}),
+          };
+          // 04.12 (Nils): A → B (tikai fiksēts ieraksts) → A ir īsa uzturēšanās - abas pārejas paliek redzamas,
+          // bet tā nav reģistrācijas / īpašnieka maiņa un nav «Vienas dienas valsts maiņa».
+          if (
+            lastTransition?.countryEvidence === "record" &&
+            lastTransition.countryStay !== true &&
+            !segmentHasRegistration &&
+            lastTransitionFromIso === nextIso
+          ) {
+            lastTransition.countryStay = true;
+            transition.countryStay = true;
+            transition.countryEvidence = "record";
+            stayPairs.push([lastTransition, transition]);
+          }
+          out.push(transition);
+          lastTransition = transition;
+          lastTransitionFromIso = fromIso;
+          segmentHasRegistration = !record;
+        }
+      } else if (!record && nextIso === prevIso) {
+        // Reģistrs apstiprina valsti, kurā auto ienāca pēc fiksēta ieraksta - tā ir reāla pārvietošanās,
+        // paraksts «Fiksēts ieraksts» vairs nav vajadzīgs.
+        segmentHasRegistration = true;
+        if (lastTransition && !lastTransition.countryStay && countryLabelToIso2(lastTransition.country) === nextIso) {
+          delete lastTransition.countryEvidence;
         }
       }
-      // 26.11: pirmais pierādītais ārvalsts ieraksts pēc ilga laika bez valsts - «Nav zināma → <valsts>».
-      // Maiņu nekad nezīmē NO nepierādītas valsts uz citu; tikai atzīmē, no kura brīža valsts pierādāma.
-      if (
-        hard &&
-        !fromIso &&
-        nextIso !== "LV" &&
-        earliestT > 0 &&
-        e.time > 0 &&
-        e.time - earliestT >= UNKNOWN_COUNTRY_TRANSITION_MIN_MS
-      ) {
-        const toLabel = normalizeCountryNameLv(e.country) || e.country;
-        out.push({
-          kind: "import",
-          date: e.date,
-          time: e.time - 1,
-          year: e.year,
-          title: `${LIFECYCLE_UNKNOWN_COUNTRY_LV} → ${toLabel}`,
-          detail: `${LIFECYCLE_UNKNOWN_COUNTRY_LV} → ${toLabel}`,
-          country: toLabel,
-          fromCountry: LIFECYCLE_UNKNOWN_COUNTRY_LV,
-          fromCountryUnknown: true,
-          odometer: "",
-          sources: [...e.sources],
-          tone: "info",
-        });
-      }
+      // 04.12 (Nils, PDF audits): «Nav zināma → <valsts>» klientam nerāda nekad - bez pierādītas sākuma valsts
+      // pārejas nav, ir tikai galamērķa valsts posms.
       prevCountry = normalizeCountryNameLv(e.country) || e.country;
       prevIso = nextIso;
       prevResidence = e;
+      e.countryChain = true;
     }
     out.push(e);
   }
-  return out;
+  // Atkārtotas uzturēšanās tajā pašā valstī (piem. sezonas apskates kaimiņvalstī katru gadu) - pārejas kartītes
+  // tikai pirmajai; pārējo ierakstu rindās valsts (karogs) paliek redzama.
+  const seenStay = new Set<string>();
+  const dropStay = new Set<LifecycleEvent>();
+  for (const [there, back] of stayPairs) {
+    const key = `${countryLabelToIso2(there.fromCountry ?? "")}>${countryLabelToIso2(there.country)}`;
+    if (seenStay.has(key)) {
+      dropStay.add(there);
+      dropStay.add(back);
+    } else seenStay.add(key);
+  }
+  return dropStay.size > 0 ? out.filter((e) => !dropStay.has(e)) : out;
 }
 
 /**
@@ -1840,6 +1921,8 @@ function collapseSameDayCountryTransitions(events: LifecycleEvent[]): LifecycleE
   const importsByDay = new Map<string, LifecycleEvent[]>();
   for (const e of events) {
     if (e.kind !== "import") continue;
+    // 04.12 (Nils): fiksēta ieraksta pāreja (īsa uzturēšanās) paliek redzama - netiek apvienota brīdinājumā.
+    if (e.countryEvidence === "record") continue;
     const key = eventDayKey(e);
     if (!key) continue;
     importsByDay.set(key, [...(importsByDay.get(key) ?? []), e]);
@@ -2018,4 +2101,25 @@ export function lifecycleDatedCountryRecords(
     for (const r of s.serviceHistory ?? []) pushRow(r.date, r.country, label);
   });
   return out.sort((a, b) => a.t - b.t);
+}
+
+/**
+ * 04.12: auto valstu posmu punkti (datums + valsts) no tās pašas ķēdes kā PDF pārejas kartītes.
+ * Viens kopīgs noteikums PDF laika joslai, admin laika joslai un valstu posmiem: valsti nosaka reģistrācijas dati
+ * un oficiāli fiksēti ieraksti ar valsti (`evidence: "record"` - auto tur bijis, reģistrācija nav pierādīta).
+ */
+export function lifecycleCountryTimelineEntries(
+  events: readonly LifecycleEvent[],
+): { date: string; country: string; evidence: "registration" | "record" }[] {
+  const out: { date: string; country: string; evidence: "registration" | "record" }[] = [];
+  for (const e of events) {
+    if (e.time <= 0) continue;
+    if (e.kind !== "import" && e.countryChain !== true) continue;
+    const country = normalizeCountryNameLv(e.country) || e.country.trim();
+    if (!countryLabelToIso2(country)) continue;
+    const record =
+      e.kind === "import" ? e.countryEvidence === "record" : lifecycleEventIsLocationOnly(e) || lifecycleCountryIsSoft(e);
+    out.push({ date: displayDate("", e.time), country, evidence: record ? "record" : "registration" });
+  }
+  return out;
 }

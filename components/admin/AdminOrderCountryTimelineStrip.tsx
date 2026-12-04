@@ -10,7 +10,9 @@ import {
   countryTimelineSegmentWeights,
 } from "@/lib/admin-pro-overview-bars";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
-import { collectWorkspaceCityEvidence, collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timeline";
+import { collectWorkspaceCityEvidence } from "@/lib/workspace-country-timeline";
+import { buildVehicleLifecycleEvents, lifecycleCountryTimelineEntries } from "@/lib/vehicle-lifecycle-timeline";
+import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
 import { AdminClipboardButton } from "@/components/admin/AdminClipboardButton";
 import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 
@@ -51,10 +53,17 @@ export function AdminOrderCountryTimelineStrip({
     () =>
       // 03.12 (variants A): zem gadiem - pilsētas no notikumu vietām (līdz 2, pārējās «+N»).
       attachCitiesToCountrySegments(
-        buildCountryTimelineSegments(buildCountryTimeline(collectWorkspaceCountryTimeline(sourceBlocks))),
+        // 04.12: valstu posmi no tās pašas ķēdes kā PDF «Vēstures kopsavilkums» - serviss citā valstī posmu nerada.
+        buildCountryTimelineSegments(
+          buildCountryTimeline(
+            lifecycleCountryTimelineEntries(
+              buildVehicleLifecycleEvents(lifecycleInputFromWorkspaceBlocks(sourceBlocks, listingHref ?? null)),
+            ),
+          ),
+        ),
         collectWorkspaceCityEvidence(sourceBlocks),
       ),
-    [sourceBlocks],
+    [sourceBlocks, listingHref],
   );
   const weights = useMemo(() => countryTimelineSegmentWeights(segments), [segments]);
   const showIds = vin !== undefined;

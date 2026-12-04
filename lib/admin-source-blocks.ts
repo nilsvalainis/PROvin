@@ -2,6 +2,7 @@
  * Strukturēti avotu bloki admin portfelī → sintēze uz PDF / km / VIN heuristiku.
  */
 
+import { cleanCarinfoEventText } from "@/lib/vin-sources/carinfo-event-text";
 import { normalizeEquipmentHighlightMap } from "@/lib/pdf-equipment-groups";
 import { reconcileRegistryBlockCountries, registryBlockDisplayView } from "@/lib/registry-country-reconcile";
 import { carinfoBlockMarketCountry, carinfoDisplayTitleForMarket } from "@/lib/vin-sources/carinfo-market";
@@ -2365,7 +2366,8 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
             vehicleHistoryTimeline: timeline.map((r) => ({
               date: r.date,
               country: r.country,
-              description: stripRegistryPersonNames(r.event),
+              // 04.12: car.info angļu frāzes / «Read more» latviski pirms personu vārdu filtra.
+              description: stripRegistryPersonNames(cleanCarinfoEventText(r.event)),
               ...(wsStr(r.odometer).trim() ? { odometer: r.odometer } : {}),
               includeInPdf: true,
             })),
