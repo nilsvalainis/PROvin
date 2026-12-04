@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { AdminBlogPostEditor } from "@/components/admin/AdminBlogPostEditor";
+import { AdminBlogPostPageClient } from "@/components/admin/AdminBlogPostPageClient";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { listAdminBlogComments } from "@/lib/blog/comment-store";
 import { getStoredBlogPost, normalizeBlogSlug } from "@/lib/blog/post-store";
@@ -36,7 +36,7 @@ export default async function AdminBlogPostPage({ params }: Props) {
       </AdminDashboardHeaderWithMenu>
 
       <div className="mt-6">
-        <AdminBlogPostEditor initialPost={post} initialComments={comments} />
+        <AdminBlogPostPageClient initialPost={post} initialComments={comments} />
       </div>
     </div>
   );

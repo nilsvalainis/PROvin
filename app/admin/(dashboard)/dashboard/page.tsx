@@ -11,14 +11,12 @@ import { listListingPeeks } from "@/lib/listing-peek-store";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { getOrderFlags } from "@/lib/admin-orders-flags";
 import { upsellListOverlay } from "@/lib/order-upsell";
-import { AdminBusinessLinkButton } from "@/components/admin/AdminBusinessLinkButton";
-import { AdminClientLinkButton } from "@/components/admin/AdminClientLinkButton";
-import { AdminCreateManualOrderButton } from "@/components/admin/AdminCreateManualOrderButton";
-import { AdminOrdersExportButton } from "@/components/admin/AdminOrdersExportButton";
-import { AdminOrdersTable } from "@/components/admin/AdminOrdersTable";
+import {
+  AdminDashboardOrdersEmptyToolbarClient,
+  AdminDashboardOrdersSectionClient,
+} from "@/components/admin/AdminDashboardOrdersSectionClient";
 import { AdminOrdersListFlash } from "@/components/admin/AdminOrdersListFlash";
 import { AdminUnpaidOrdersPanel } from "@/components/admin/AdminUnpaidOrdersPanel";
-import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
 import { listUnpaidAdminOrders, stripeCheckoutSessionDashboardUrl } from "@/lib/admin-unpaid-orders";
 import { isMobileUserAgent, parseAdminOrdersQuery, queryAdminOrderRows } from "@/lib/admin-orders-page-query";
 import { headers } from "next/headers";
@@ -26,9 +24,7 @@ import { loadAdminOrderIngests } from "@/lib/admin-orders-ingest-load";
 import { isDealerDataAutoFetchOrder } from "@/lib/dealer-data-job-types";
 import { AUCTION_ARCHIVE_STATUS_LV, AUCTION_ARCHIVE_STATUS_TONE, type AuctionArchiveStatus } from "@/lib/auction-archive-offer";
 import { readAuctionArchiveOffer } from "@/lib/auction-archive-offer-store";
-import { AdminOrdersSearchBar } from "@/components/admin/AdminOrdersSearchBar";
 import { reviewQueueCandidateRows } from "@/lib/review-queue";
-import Link from "next/link";
 import { getB2bPartnerByEmail, getB2bPartnerById } from "@/lib/b2b-partner-store";
 import {
   isB2bPackAdminOrder,
@@ -236,7 +232,7 @@ export default async function AdminOrdersPage({
     ),
   );
   const archCount = (st: AuctionArchiveStatus) => [...archiveStatus.values()].filter((v) => v === st).length;
-  const archChips = (
+  const archChipDefs = (
     [
       ["pending", "Gaida klienta izvēli"],
       ["chose_archive", "Jāsūta arhīvs"],
@@ -245,42 +241,25 @@ export default async function AdminOrdersPage({
     ] as const
   )
     .filter(([st]) => archCount(st) > 0 || archFilter === st)
-    .map(([st, label]) => (
-      <Link
-        key={st}
-        href={archFilter === st ? "/admin/dashboard" : `/admin/dashboard?arh=${st}`}
-        aria-pressed={archFilter === st}
-        className={`admin-nav-link inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[12px] transition ${
-          archFilter === st ? "bg-[#1d1d1f] font-semibold text-white" : st === "chose_refund" ? "bg-[#fdecec] text-[#c62828]" : "bg-[#e9e9ee] text-[#3a3a3c]"
-        }`}
-      >
-        {label} · {archCount(st)}
-      </Link>
-    ));
+    .map(([st, label]) => ({
+      st,
+      label,
+      count: archCount(st),
+      active: archFilter === st,
+    }));
   const demoPrefOn = isDemoOrdersEnabled();
   const onlyDemoShown = orders.length > 0 && orders.every((o) => o.isDemo);
   const hasStripeIssue = Boolean(stripeError);
 
-  /** V1 rīkjosla: summas filtra slēdzis (aizstāj agrāko paziņojumu) + kompakts „＋ Jauns”. */
-  const amountChip =
-    hiddenByAmount > 0 || showAll ? (
-      <Link
-        href={showAll ? "/admin/dashboard" : "/admin/dashboard?show_all=1"}
-        title={
-          showAll
-            ? `Rāda visus apmaksātos pasūtījumus (${allOrders.length}). Klikšķis: tikai virs 10 €.`
-            : `Rāda tikai pasūtījumus virs 10 € (${orders.length} no ${allOrders.length}). Slēpti: ${hiddenByAmount}. Klikšķis: rādīt visus.`
+  const amountChipProps =
+    hiddenByAmount > 0 || showAll
+      ? {
+          showAll,
+          ordersCount: orders.length,
+          allCount: allOrders.length,
+          hiddenByAmount,
         }
-        aria-pressed={!showAll}
-        className={`admin-nav-link inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[12px] transition ${
-          showAll ? "bg-[#e9e9ee] text-[#8e8e93]" : "bg-[#e9e9ee] font-semibold text-[#3a3a3c]"
-        }`}
-      >
-        &gt;10 €
-        <span className="hidden sm:inline">· {showAll ? `visi ${allOrders.length}` : `${orders.length}/${allOrders.length}`}</span>
-        {showAll ? null : <span aria-hidden>✓</span>}
-      </Link>
-    ) : null;
+      : null;
   const paged = queryAdminOrderRows(tableOrders, ordersQuery);
   // «Gaida atsauksmes lūgumu»: no visiem pasūtījumiem, ne tikai redzamās lapas (Nils 02.12).
   const reviewQueueOrders = reviewQueueCandidateRows(tableOrders, Date.now(), (o) =>
@@ -294,15 +273,6 @@ export default async function AdminOrdersPage({
     p.set("limit", String(ordersQuery.limit + ordersQuery.pageSize));
     return `/admin/dashboard?${p.toString()}`;
   })();
-  /** 03.12: rīkjosla 2 rindās - 1. filtri + plaša meklēšana, 2. skaitītāji (kreisi) un darbības (labi). */
-  const toolbarInfo = (
-    <>
-      {amountChip}
-      {archChips}
-    </>
-  );
-  const toolbarActionsEnd = <AdminCreateManualOrderButton compact />;
-
   return (
     <div className="w-full max-w-none">
       <AdminOrdersListFlash />
@@ -351,57 +321,24 @@ export default async function AdminOrdersPage({
       ) : null}
 
       {orders.length > 0 ? (
-        <>
-          <AdminOrdersTable
-            orders={paged.rows}
-            reviewQueueOrders={reviewQueueOrders}
-            showUnpaidViewSwitch
-            doneOrder={ordersQuery.sort === "oldest" ? "asc" : "desc"}
-            toolbarSearch={<AdminOrdersSearchBar />}
-            toolbarInfo={toolbarInfo}
-            toolbarActions={
-              <>
-                <AdminClientLinkButton />
-                <AdminBusinessLinkButton />
-                {toolbarActionsEnd}
-              </>
-            }
-          />
-          {ordersQuery.q && paged.matched === 0 ? (
-            <p className="mt-6 text-center text-sm text-[#86868b]">Nekas netika atrasts pēc „{ordersQuery.q}”.</p>
-          ) : null}
-          <div className="mt-6 flex flex-col items-center gap-2 pb-[var(--admin-tabbar-h,5.5rem)] md:pb-0">
-            <p className="text-xs text-[#86868b]">
-              Aktīvie: {paged.activeCount} · izpildītie: {paged.doneShown} no {paged.doneTotal}
-            </p>
-            {paged.doneShown < paged.doneTotal ? (
-              <Link
-                href={moreHref}
-                scroll={false}
-                prefetch={false}
-                className="rounded-lg border border-[#d2d2d7] bg-white px-4 py-2 text-sm font-medium text-[#1d1d1f] hover:bg-[#f5f5f7]"
-              >
-                Ielādēt vēl {Math.min(ordersQuery.pageSize, paged.doneTotal - paged.doneShown)}
-              </Link>
-            ) : null}
-          </div>
-        </>
+        <AdminDashboardOrdersSectionClient
+          orders={paged.rows}
+          reviewQueueOrders={reviewQueueOrders}
+          showUnpaidViewSwitch
+          doneOrder={ordersQuery.sort === "oldest" ? "asc" : "desc"}
+          moreHref={moreHref}
+          matchQuery={ordersQuery.q}
+          activeCount={paged.activeCount}
+          doneShown={paged.doneShown}
+          doneTotal={paged.doneTotal}
+          matched={paged.matched}
+          loadMoreCount={Math.min(ordersQuery.pageSize, paged.doneTotal - paged.doneShown)}
+          archChips={archChipDefs}
+          amountChip={amountChipProps}
+        />
       ) : (
-        <div className="mt-4 flex items-center justify-between gap-1.5">
-          <AdminOrdersViewSwitch />
-          <div className="flex items-center gap-1.5">
-            <AdminClientLinkButton />
-            <AdminBusinessLinkButton />
-            {toolbarInfo}
-            {toolbarActionsEnd}
-          </div>
-        </div>
+        <AdminDashboardOrdersEmptyToolbarClient archChips={archChipDefs} amountChip={amountChipProps} />
       )}
-
-      {/* Telefonā eksports ir galvenes izvēlnē "Darbības". */}
-      <div className="mt-8 flex flex-wrap items-start justify-end gap-3 border-t border-slate-100/80 pt-4 max-md:hidden">
-        <AdminOrdersExportButton />
-      </div>
     </div>
   );
 }
