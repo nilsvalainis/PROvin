@@ -12,10 +12,17 @@ import {
   FLASHMAX_CHAIN_JOB_TYPE,
   flashMaxProgress,
   initialFlashMaxProgress,
+  isFlashMaxChainWaiting,
   parseFlashMaxChainInput,
   resumeFlashMaxChain,
+  shouldContinueFlashMaxChain,
 } from "@/lib/admin-bg-jobs-flashmax";
-import { runFlashMaxChainStep, type FlashMaxChainDeps, type FlashMaxDraftSnapshot } from "@/lib/admin-bg-jobs-flashmax-runner";
+import {
+  FLASHMAX_NEW_AI_STEP_CUTOFF_MS,
+  runFlashMaxChain,
+  type FlashMaxChainDeps,
+  type FlashMaxDraftSnapshot,
+} from "@/lib/admin-bg-jobs-flashmax-runner";
 import { AI_FIELD_EMPTY_DATA_ERRORS, type AiFieldJobInput } from "@/lib/admin-bg-jobs-order-tasks";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 
@@ -70,14 +77,16 @@ async function setup(stepIds = ["incidents", "summary", "csdd", "inspection"]) {
   const aiCalls: AiFieldJobInput[] = [];
   /** Soļa AI rezultāts pēc lauka (noklusējums - veiksmīgi ierakstīts). */
   const aiResult = new Map<string, { error?: string; result?: Record<string, unknown> }>();
-  const dispatched: number[] = [];
+  /** Virtuālais pulkstenis: katrs AI solis «ilgst» `stepMs`. */
+  const clock = { now: 1_800_000_000_000, stepMs: 20_000 };
   const deps: FlashMaxChainDeps = {
     store,
-    now: () => Date.now(),
+    now: () => clock.now,
+    invocationStartMs: clock.now,
     readDraft: async () => draft,
     createStepJob: (sessionId, spec) =>
       createBgJobInStore(store, sessionId, {
-        id: `jstep${String(aiCalls.length + dispatched.length).padStart(6, "0")}${Math.random().toString(36).slice(2, 6)}`,
+        id: `jstep${String(aiCalls.length).padStart(6, "0")}${Math.random().toString(36).slice(2, 6)}`,
         type: "ai_field",
         label: spec.label,
         input: spec.input as unknown as Record<string, unknown>,
@@ -91,6 +100,7 @@ async function setup(stepIds = ["incidents", "summary", "csdd", "inspection"]) {
       const doc = await readBgJobDoc(store, sessionId);
       const input = doc.jobs.find((j) => j.id === jobId)!.input as unknown as AiFieldJobInput;
       aiCalls.push(input);
+      clock.now += clock.stepMs;
       const r = aiResult.get(input.field) ?? { result: { title: "ok", errorCode: null, draftUpdated: true } };
       const iso = new Date().toISOString();
       return updateBgJob(store, sessionId, jobId, (j) =>
@@ -100,64 +110,105 @@ async function setup(stepIds = ["incidents", "summary", "csdd", "inspection"]) {
       );
     }),
     runReview: vi.fn(async (_sid: string, fields: { id: string; label: string }[]) => ({ status: "done" as const, findings: [], fieldLabels: Object.fromEntries(fields.map((f) => [f.id, f.label])) })),
-    dispatchNext: vi.fn(async (_sid: string, _id: string, index: number) => {
-      dispatched.push(index);
-      return true;
-    }),
   };
   const chainJob = async (): Promise<BgJob> => (await readBgJobDoc(store, SID)).jobs.find((j) => j.id === CHAIN)!;
-  return { store, deps, aiCalls, aiResult, dispatched, chainJob };
+  /** Jauns izsaukums (svaigs pieprasījums) - laika budžets no jauna. */
+  const fresh = (): FlashMaxChainDeps => ({ ...deps, invocationStartMs: clock.now });
+  return { store, deps, aiCalls, aiResult, clock, chainJob, fresh };
 }
 
-describe("FlashMax ķēdes izpildītājs", () => {
-  it("katrs AI solis savā izsaukumā (savs 300 s logs): pēc soļa serveris pats sāk nākamo jaunā pieprasījumā", async () => {
-    const t = await setup();
-    await runFlashMaxChainStep(SID, CHAIN, 0, t.deps);
-    // Viens AI solis vienā izsaukumā, nākamais - caur `dispatchNext`.
-    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents"]);
-    expect(t.dispatched).toEqual([1]);
-    expect(t.aiCalls[0]).toMatchObject({ operatorNotes: "īsāk", commentBreadth: "wide", modelTier: "gemini-flash", vin: "WBA5R1C0XLFH42873" });
+const TWELVE = ["mileage", "incidents", "csdd", "autodna", "carvertical", "seller", "photo", "listing_sales", "technical_risks", "inspection", "summary", "sources_comparison"];
 
-    await runFlashMaxChainStep(SID, CHAIN, 1, t.deps);
-    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary"]);
+describe("FlashMax ķēdes izpildītājs", () => {
+  it("visi soļi vienā izsaukumā pēc kārtas (bez HTTP pašizsaukumiem), izlaižamie bez AI", async () => {
+    const t = await setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await runFlashMaxChain(SID, CHAIN, 0, t.deps);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+    // CSDD bez datiem - izlaists bez AI.
+    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary", "inspection"]);
+    expect(t.aiCalls[0]).toMatchObject({ operatorNotes: "īsāk", commentBreadth: "wide", modelTier: "gemini-flash", vin: "WBA5R1C0XLFH42873" });
     // Admina teksts iet kā esošais (AI to apvieno, serveris ieraksta tikai, ja lauks nav mainīts).
     expect(t.aiCalls[1]!.existingDraftPlain).toBe("Admina kopsavilkums");
-    expect(t.dispatched).toEqual([1, 2]);
-
-    // CSDD bez datiem - izlaists bez AI, tajā pašā izsaukumā uzreiz apskates solis.
-    await runFlashMaxChainStep(SID, CHAIN, 2, t.deps);
-    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary", "inspection"]);
-    expect(t.dispatched).toEqual([1, 2, 4]);
-
-    await runFlashMaxChainStep(SID, CHAIN, 4, t.deps);
     expect(t.deps.runReview).toHaveBeenCalledTimes(1);
     const done = await t.chainJob();
     expect(done.status).toBe("done");
     expect(flashMaxProgress(done)!.steps.map((s) => s.status)).toEqual(["ok", "ok", "skipped", "ok", "ok"]);
-    expect(t.dispatched).toEqual([1, 2, 4]);
+  });
+
+  it("12 soļu ķēde pabeidzas bez HTTP: laika budžets -> pauze, turpinājums svaigā izsaukumā, pabeigtie neatkārtojas", async () => {
+    const t = await setup(TWELVE);
+    t.clock.stepMs = 40_000;
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    let runs = 0;
+    for (let guard = 0; guard < 20; guard++) {
+      const j = await t.chainJob();
+      if (j.status !== "running" && j.status !== "queued") break;
+      expect(shouldContinueFlashMaxChain(j, t.clock.now)).toBe(true);
+      runs += 1;
+      await runFlashMaxChain(SID, CHAIN, flashMaxProgress(j)!.current, t.fresh());
+      const after = await t.chainJob();
+      if (after.status === "running") {
+        // Pauze: ķēde gaida (nav kļūda, nav «pārtrūka»), pašreizējais solis vēl nav sākts.
+        expect(isFlashMaxChainWaiting(after)).toBe(true);
+        expect(flashMaxProgress(after)!.waitingAt).toBeTruthy();
+      }
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+    const done = await t.chainJob();
+    expect(done.status).toBe("done");
+    expect(runs).toBeGreaterThan(1);
+    // Katrs lauks ģenerēts tieši vienreiz (TWELVE bez CSDD/AutoDNA/u.c. izlaistajiem).
+    const fields = t.aiCalls.map((c) => `${c.field}:${c.blockKey ?? ""}`);
+    expect(new Set(fields).size).toBe(fields.length);
+    expect(flashMaxProgress(done)!.steps.every((s) => s.status === "ok" || s.status === "skipped")).toBe(true);
+    expect(flashMaxProgress(done)!.waitingAt).toBeUndefined();
+  });
+
+  it("laika budžets: pēc robežas jaunu AI soli nesāk; pirmo izsaukumā sāk vienmēr", async () => {
+    const t = await setup(["incidents", "summary", "inspection"]);
+    t.clock.stepMs = FLASHMAX_NEW_AI_STEP_CUTOFF_MS + 1_000;
+    await runFlashMaxChain(SID, CHAIN, 0, t.deps);
+    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents"]);
+    const paused = await t.chainJob();
+    expect(paused.status).toBe("running");
+    expect(flashMaxProgress(paused)!.current).toBe(1);
+    expect(flashMaxProgress(paused)!.steps[1]!.status).toBe("pending");
+    // Svaigs izsaukums (aptauja) sāk tieši no 1. soļa.
+    await runFlashMaxChain(SID, CHAIN, 1, t.fresh());
+    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary"]);
+  });
+
+  it("paralēli turpinājumi (divas aptaujas) - soli sāk tikai viens (nav dubulta AI)", async () => {
+    const t = await setup(["incidents", "summary"]);
+    await Promise.all([runFlashMaxChain(SID, CHAIN, 0, t.fresh()), runFlashMaxChain(SID, CHAIN, 0, t.fresh())]);
+    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary"]);
+    expect((await t.chainJob()).status).toBe("done");
   });
 
   it("atkārtots izsaukums tam pašam solim neko nedara (nav dubulta AI)", async () => {
     const t = await setup();
-    await runFlashMaxChainStep(SID, CHAIN, 0, t.deps);
-    await runFlashMaxChainStep(SID, CHAIN, 0, t.deps);
-    await runFlashMaxChainStep(SID, CHAIN, 3, t.deps);
-    expect(t.aiCalls).toHaveLength(1);
+    await runFlashMaxChain(SID, CHAIN, 0, t.deps);
+    const n = t.aiCalls.length;
+    await runFlashMaxChain(SID, CHAIN, 0, t.fresh());
+    await runFlashMaxChain(SID, CHAIN, 3, t.fresh());
+    expect(t.aiCalls).toHaveLength(n);
   });
 
   it("kļūda solī: ķēde apstājas, nākamais netiek sākts, atkārtošanas nav; «Turpināt» sāk no šī soļa", async () => {
     const t = await setup();
     t.aiResult.set("summary", { error: "Gemini: 503" });
-    await runFlashMaxChainStep(SID, CHAIN, 0, t.deps);
-    await runFlashMaxChainStep(SID, CHAIN, 1, t.deps);
+    await runFlashMaxChain(SID, CHAIN, 0, t.deps);
     const stopped = await t.chainJob();
     expect(stopped.status).toBe("error");
     expect(stopped.error).toBe("FlashMax: apstājās pie «summary» - Gemini: 503");
-    expect(t.dispatched).toEqual([1]);
     expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary"]);
+    expect(shouldContinueFlashMaxChain(stopped, t.clock.now + 3_600_000)).toBe(false);
 
     // Bez apstiprinājuma (resume) nekas nenotiek.
-    await runFlashMaxChainStep(SID, CHAIN, 1, t.deps);
+    await runFlashMaxChain(SID, CHAIN, 1, t.fresh());
     expect(t.aiCalls).toHaveLength(2);
 
     t.aiResult.delete("summary");
@@ -165,30 +216,21 @@ describe("FlashMax ķēdes izpildītājs", () => {
       const r = resumeFlashMaxChain(j, new Date().toISOString());
       return r.ok ? r.job : null;
     });
-    await runFlashMaxChainStep(SID, CHAIN, 1, t.deps);
-    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary", "summary"]);
+    await runFlashMaxChain(SID, CHAIN, 1, t.fresh());
+    // Pabeigtais «incidents» netiek ģenerēts vēlreiz.
+    expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary", "summary", "inspection"]);
     const resumed = await t.chainJob();
-    expect(resumed.status).toBe("running");
-    expect(flashMaxProgress(resumed)!.steps.slice(0, 2).map((s) => s.status)).toEqual(["ok", "ok"]);
+    expect(resumed.status).toBe("done");
+    expect(flashMaxProgress(resumed)!.steps.map((s) => s.status)).toEqual(["ok", "ok", "skipped", "ok", "ok"]);
   });
 
   it("nav datu (AI) -> solis izlaists, ķēde turpinās", async () => {
     const t = await setup(["incidents", "summary"]);
     t.aiResult.set("incidents", { error: AI_FIELD_EMPTY_DATA_ERRORS.source });
-    await runFlashMaxChainStep(SID, CHAIN, 0, t.deps);
-    expect((await t.chainJob()).status).toBe("running");
-    expect(t.dispatched).toEqual([1]);
-  });
-
-  it("nevarēja sākt nākamo soli -> ķēde apstājas pie tā (to var turpināt)", async () => {
-    const t = await setup(["incidents", "summary"]);
-    t.deps.dispatchNext = async () => false;
-    await runFlashMaxChainStep(SID, CHAIN, 0, t.deps);
+    await runFlashMaxChain(SID, CHAIN, 0, t.deps);
     const j = await t.chainJob();
-    expect(j.status).toBe("error");
-    expect(j.error).toBe("FlashMax: apstājās pie «summary» - nevarēja sākt soli");
-    const r = resumeFlashMaxChain(j, new Date().toISOString());
-    expect(r.ok && flashMaxProgress(r.job)!.current).toBe(1);
+    expect(j.status).toBe("done");
+    expect(flashMaxProgress(j)!.steps.map((s) => s.status)).toEqual(["skipped", "ok", "ok"]);
   });
 
   it("atcelta ķēde: pašreizējais solis pabeidzas, nākamais netiek sākts", async () => {
@@ -198,9 +240,10 @@ describe("FlashMax ķēdes izpildītājs", () => {
       const iso = new Date().toISOString();
       return updateBgJob(t.store, sessionId, jobId, (j) => ({ ...j, status: "done", result: { errorCode: null, draftUpdated: true }, finishedAt: iso }));
     };
-    await runFlashMaxChainStep(SID, CHAIN, 0, t.deps);
-    expect(t.dispatched).toEqual([]);
-    expect((await t.chainJob()).status).toBe("cancelled");
+    await runFlashMaxChain(SID, CHAIN, 0, t.deps);
+    const j = await t.chainJob();
+    expect(j.status).toBe("cancelled");
+    expect(flashMaxProgress(j)!.steps[1]!.status).toBe("pending");
   });
 
   it("lauks jau tiek ģenerēts citā darbā (poga) -> ķēde apstājas, neko nedublē", async () => {
@@ -216,7 +259,7 @@ describe("FlashMax ķēdes izpildītājs", () => {
       nowMs: Date.now(),
       scope: "incidents",
     });
-    await runFlashMaxChainStep(SID, CHAIN, 0, t.deps);
+    await runFlashMaxChain(SID, CHAIN, 0, t.deps);
     expect(t.aiCalls).toHaveLength(0);
     expect((await t.chainJob()).error).toContain("jau tiek gatavots");
   });

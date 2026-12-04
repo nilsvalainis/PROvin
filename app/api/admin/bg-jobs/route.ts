@@ -32,9 +32,11 @@ import {
   initialFlashMaxProgress,
   isFlashMaxChainJob,
   parseFlashMaxChainInput,
+  isFlashMaxChainWaiting,
   resumeFlashMaxChain,
+  shouldContinueFlashMaxChain,
 } from "@/lib/admin-bg-jobs-flashmax";
-import { runAdminFlashMaxChainStep, type FlashMaxForward } from "@/lib/admin-bg-jobs-flashmax-server";
+import { runAdminFlashMaxChain } from "@/lib/admin-bg-jobs-flashmax-server";
 import { BG_JOB_MAX_ATTEMPTS, bgJobHandler, reconcileStaleAdminBgJobs, runAdminBgJob } from "@/lib/admin-bg-jobs-server";
 import { adminBgJobStore, isAdminBgJobsEnabled } from "@/lib/admin-bg-jobs-store";
 import { isSafeAdminOrderId } from "@/lib/admin-source-pdf-blob-constants";
@@ -49,7 +51,7 @@ export const maxDuration = 300;
  * Admin fona darbi (Nils 02.12): admins var aizvērt pasūtījumu, darbs turpinās serverī.
  * GET  ?sessionId=…            - pasūtījuma žurnāls
  * GET  ?refs=sid~id,sid~id     - konkrēti darbi (paziņojums stūrī)
- * POST { op: "preflight" | "create" | "cancel" | "retry" | "dismiss" | "flashmax_step", … }
+ * POST { op: "preflight" | "create" | "cancel" | "retry" | "dismiss", … }
  */
 
 const MAX_REFS = 20;
@@ -62,17 +64,32 @@ function str(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
-/** FlashMax nākamais solis - tā paša admina sesija (sīkdatne tikai atmiņā), tā pati izcelsme. */
-function flashMaxForward(request: Request): FlashMaxForward {
-  return { origin: new URL(request.url).origin, cookie: request.headers.get("cookie") ?? "" };
+/**
+ * FlashMax ķēdi izpilda šī pieprasījuma `after()` (soļi cilpā, bez HTTP pašizsaukumiem - 04.12 Vercel 508).
+ * `startMs` - pieprasījuma sākums (no tā skaitās `maxDuration`).
+ */
+function runFlashMaxChainAfter(sessionId: string, chainId: string, index: number, startMs: number, reason: string): void {
+  console.info("[flashmax-chain] start", { sessionId, chainId, index, reason });
+  after(() =>
+    runAdminFlashMaxChain(sessionId, chainId, index, startMs).catch((e) =>
+      console.error("[flashmax-chain] run failed", { sessionId, chainId, index, reason, error: e instanceof Error ? e.message : String(e) }),
+    ),
+  );
 }
 
-function runFlashMaxStepAfter(request: Request, sessionId: string, chainId: string, index: number): void {
-  const fwd = flashMaxForward(request);
-  after(() => runAdminFlashMaxChainStep(sessionId, chainId, index, fwd).catch((e) => console.error("[flashmax-chain] step", e)));
+/**
+ * Admina aptauja / pasūtījuma atvēršana: ķēde, kas gaida turpinājumu (laika budžets beidzās / izpildītājs nesākās),
+ * turpinās šī svaigā pieprasījuma `after()`. Dubults turpinājums ir drošs (soli sāk tikai viens).
+ */
+function continueWaitingFlashMaxChains(jobs: BgJob[], startMs: number): void {
+  for (const j of jobs) {
+    if (!isFlashMaxChainJob(j) || !shouldContinueFlashMaxChain(j, startMs)) continue;
+    runFlashMaxChainAfter(j.sessionId, j.id, flashMaxProgress(j)?.current ?? 0, startMs, "continue");
+  }
 }
 
 export async function GET(request: Request) {
+  const startMs = Date.now();
   if (!(await getAdminSession())) return json({ error: "unauthorized" }, 401);
   if (!isAdminBgJobsEnabled()) return json({ error: "bg_jobs_disabled" }, 503);
   const u = new URL(request.url);
@@ -81,6 +98,7 @@ export async function GET(request: Request) {
     if (!isSafeAdminOrderId(sessionId)) return json({ error: "invalid_session_id" }, 400);
     const doc = await readBgJobDoc(adminBgJobStore, sessionId);
     const jobs = await reconcileStaleAdminBgJobs(doc.jobs);
+    continueWaitingFlashMaxChains(jobs, startMs);
     return json({ ok: true, jobs: jobs.map(bgJobView).reverse() });
   }
   const refs = str(u.searchParams.get("refs"))
@@ -100,10 +118,12 @@ export async function GET(request: Request) {
       for (const id of ids) if (!found.some((j) => j.id === id)) missing.push(`${sid}~${id}`);
     }),
   );
+  continueWaitingFlashMaxChains(out, startMs);
   return json({ ok: true, jobs: out.map(bgJobView), missing });
 }
 
 export async function POST(request: Request) {
+  const startMs = Date.now();
   if (!(await getAdminSession())) return json({ error: "unauthorized" }, 401);
   if (!isAdminBgJobsEnabled()) return json({ error: "bg_jobs_disabled" }, 503);
   const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -111,8 +131,6 @@ export async function POST(request: Request) {
   const op = str(b.op);
   const sessionId = str(b.sessionId);
   if (!isSafeAdminOrderId(sessionId)) return json({ error: "invalid_session_id" }, 400);
-
-  if (op === "flashmax_step") return flashMaxStep(request, sessionId, b);
 
   if (op === "cancel" || op === "retry" || op === "dismiss") {
     const id = str(b.id);
@@ -132,7 +150,7 @@ export async function POST(request: Request) {
     });
     if (!next) return json({ error: refusal === "uncertain_needs_confirm" ? refusal : "action_refused", message: refusal || "Darbs nav atrasts." }, 409);
     if (op === "retry" && isFlashMaxChainJob(next)) {
-      runFlashMaxStepAfter(request, sessionId, id, flashMaxProgress(next)?.current ?? 0);
+      runFlashMaxChainAfter(sessionId, id, flashMaxProgress(next)?.current ?? 0, startMs, "resume");
       return json({ ok: true, job: bgJobView(next) });
     }
     if (op === "retry") after(() => runAdminBgJob(sessionId, id).catch((e) => console.error("[admin-bg-jobs] retry", e)));
@@ -148,7 +166,7 @@ export async function POST(request: Request) {
   const allowRepeat = b.allowRepeat === true;
   if (isSourceIngestJobType(type)) return createSourceIngestJob(type, sessionId, b, allowRepeat);
   if (isOrderTaskJobType(type)) return createOrderTaskJob(type, sessionId, b);
-  if (type === FLASHMAX_CHAIN_JOB_TYPE) return createFlashMaxChainJob(request, sessionId, b);
+  if (type === FLASHMAX_CHAIN_JOB_TYPE) return createFlashMaxChainJob(sessionId, b, startMs);
   if (type !== REPORT_SEND_JOB_TYPE) return json({ error: "unknown_type" }, 400);
 
   if (op === "preflight") {
@@ -244,13 +262,19 @@ async function createOrderTaskJob(type: OrderTaskJobType, sessionId: string, b: 
 }
 
 /**
- * FlashMax fonā (soļu ķēde): viens aktīvs katram pasūtījumam (otrs klikšķis rāda esošo). Pirmais solis sākas uzreiz;
- * katrs nākamais - jaunā pieprasījumā (`flashmax_step`), ko sāk serveris pats pēc iepriekšējā soļa.
+ * FlashMax fonā (soļu ķēde): viens aktīvs katram pasūtījumam (otrs klikšķis rāda esošo). Soļi sākas uzreiz šī
+ * pieprasījuma `after()` un iet pēc kārtas; ja laiks beidzas - turpina nākamais admina pieprasījums (aptauja).
  */
-async function createFlashMaxChainJob(request: Request, sessionId: string, b: Record<string, unknown>) {
+async function createFlashMaxChainJob(sessionId: string, b: Record<string, unknown>, startMs: number) {
   if (str(b.op) !== "create") return json({ error: "unknown_op" }, 400);
   const parsed = parseFlashMaxChainInput(b.input);
   if (!parsed.ok) return json({ error: parsed.error }, 400);
+  // Gaidoša ķēde (arī vecāka par 330 s - tā nav pārtraukta) paliek vienīgā: turpina to, nevis sāk otru.
+  const waiting = (await readBgJobDoc(adminBgJobStore, sessionId)).jobs.find((j) => isFlashMaxChainJob(j) && isFlashMaxChainWaiting(j));
+  if (waiting) {
+    runFlashMaxChainAfter(sessionId, waiting.id, flashMaxProgress(waiting)?.current ?? 0, startMs, "create_existing");
+    return json({ ok: true, existing: true, job: bgJobView(waiting) });
+  }
   const nowMs = Date.now();
   const r = await createBgJobInStore(adminBgJobStore, sessionId, {
     id: newBgJobId(nowMs),
@@ -269,20 +293,6 @@ async function createFlashMaxChainJob(request: Request, sessionId: string, b: Re
     j.status === "queued" && !j.result ? { ...j, result: initialFlashMaxProgress(parsed.input) as unknown as Record<string, unknown> } : null,
   );
   if (!job) return json({ error: "create_failed" }, 500);
-  runFlashMaxStepAfter(request, sessionId, job.id, 0);
+  runFlashMaxChainAfter(sessionId, job.id, 0, startMs, "create");
   return json({ ok: true, job: bgJobView(job) });
-}
-
-/** Servera iekšējais: sāk ķēdes soli `index` (tikai, ja ķēde to gaida). Atbild uzreiz, solis - `after()`. */
-async function flashMaxStep(request: Request, sessionId: string, b: Record<string, unknown>) {
-  const id = str(b.id);
-  const index = typeof b.index === "number" && Number.isInteger(b.index) && b.index >= 0 ? b.index : -1;
-  if (!isSafeBgJobId(id) || index < 0) return json({ error: "invalid_step" }, 400);
-  const doc = await readBgJobDoc(adminBgJobStore, sessionId);
-  const job = doc.jobs.find((j) => j.id === id);
-  const p = job && isFlashMaxChainJob(job) ? flashMaxProgress(job) : null;
-  if (!job || !p) return json({ error: "not_found" }, 404);
-  if ((job.status !== "running" && job.status !== "queued") || p.current !== index) return json({ error: "not_waiting" }, 409);
-  runFlashMaxStepAfter(request, sessionId, id, index);
-  return json({ ok: true });
 }
