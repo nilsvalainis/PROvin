@@ -98,6 +98,8 @@ export type AiOrderContextInput = {
   sourcesComparisonComment?: string;
   /** Dīlera datu komentāri: bez CSDD reģistra signāliem (sk. `canonical-facts-sheet`). */
   omitCsddRegistrySignals?: boolean;
+  /** 04.12: eļļas komentāra ģenerēšana - vecais eļļas teksts kontekstā nav (sk. `canonical-facts-sheet`). */
+  omitOilFieldComment?: boolean;
   operatorNotes?: string;
   existingDraftPlain?: string;
   /** Pro (noklusējums) vai Flash — admin ✨ pogas izvēle. */

@@ -2,6 +2,7 @@
  * PRO ADMIN sadaļa «Dīlera datu pārbaude»: tīra loģika bez I/O.
  * Iekšēja OneAuto ielāde bez klienta pasūtījuma. Speckr nav.
  */
+import { translateVehicleSpecValue } from "@/lib/dealer-vehicle-value-i18n";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { isValidPlateNumber, isValidVin, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 import {
@@ -538,11 +539,11 @@ export function buildDealerCheckLvHtml(record: DealerCheckRecord): string {
   const kv = [
     ["Marka", v.make],
     ["Modelis", v.model],
-    ["Virsbūve", v.body],
+    ["Virsbūve", translateVehicleSpecValue("body", v.body, "lv")],
     ["Dzinējs", v.engine],
     ["Pirmā reģ.", v.firstReg],
-    ["Krāsa", v.color],
-    ["Pārnesumkārba", v.gearbox],
+    ["Krāsa", translateVehicleSpecValue("color", v.color, "lv")],
+    ["Pārnesumkārba", translateVehicleSpecValue("transmission", v.gearbox, "lv")],
     ["Ražotājs", v.manufacturer],
     ["VIN", v.vin],
   ]

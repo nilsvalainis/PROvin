@@ -7,7 +7,7 @@
  * (saites, bilžu tehniskie lauki, iekšējie id/laiki, valūtu kursi, tukšas vērtības).
  * Ārējā pakalpojuma nosaukums modelī neparādās.
  */
-import { translateFuelValue } from "@/lib/dealer-vehicle-value-i18n";
+import { translateFuelValue, translateVehicleSpecValue, type VehicleSpecKind } from "@/lib/dealer-vehicle-value-i18n";
 import { parseAuto1TestDrive, type Auto1TestDrive } from "@/lib/auto1-test-drive";
 import { isThecarapiVideoUrl } from "@/lib/vin-scan/thecarapi-fields";
 import {
@@ -493,6 +493,8 @@ type Ctx = {
   detail: Record<string, unknown> | null;
   /** Openlane: bojājuma vieta ir numurs (`DamageLocation`, `areaName`, bilžu `locationId`) - `openlane-damage-locations`. */
   openlane: boolean;
+  /** Klienta PDF: tehnisko datu vērtības latviski; admins (`original: true`) redz avota tekstu. */
+  translateSpecs: boolean;
 };
 
 function mark(ctx: Ctx, prefix: string, status: ThecarapiPdfLeafStatus = "section"): void {
@@ -1280,15 +1282,32 @@ function meaningRows(ctx: Ctx, meanings: readonly Meaning[], fmt: (m: Meaning, l
   return out;
 }
 
-function basicFormat(m: Meaning, leaf: Leaf): string {
+/** Pamatdatu etiķete -> tehnisko datu veids, ko tulko `translateVehicleSpecValue` (03.12, «Tulkot visu klientam»). */
+const BASIC_SPEC_KIND: Record<string, VehicleSpecKind> = {
+  Virsbūve: "body",
+  Ātrumkārba: "transmission",
+  Krāsa: "color",
+  Piedziņa: "drive",
+  "Piedziņas sistēma": "drive",
+};
+
+function basicFormat(m: Meaning, leaf: Leaf, translate = true): string {
   const name = meaningName(leaf.segs);
   if (m.kind === "day" && typeof leaf.value === "string") return thecarapiPdfDate(leaf.value, false);
   if (m.kind === "country" && typeof leaf.value === "string") return countryName(leaf.value);
   if (m.kind === "plain") return Array.isArray(leaf.value) ? leaf.value.join(", ") : String(leaf.value ?? "").trim();
-  if (m.label === "Degviela") {
+  if (translate && m.label === "Degviela") {
     const rawFuel = Array.isArray(leaf.value) ? leaf.value.join("/") : String(leaf.value ?? "").trim();
     const f = translateFuelValue(rawFuel, "lv");
     if (f) return f.charAt(0).toLocaleUpperCase("lv") + f.slice(1);
+  }
+  const specKind = BASIC_SPEC_KIND[m.label];
+  if (translate && specKind) {
+    const text = formatValue(name, leaf.value);
+    return text
+      .split(", ")
+      .map((part) => translateVehicleSpecValue(specKind, part, "lv"))
+      .join(", ");
   }
   return formatValue(name, leaf.value);
 }
@@ -1310,7 +1329,7 @@ function extractBasics(ctx: Ctx, title: string): ThecarapiPdfKv[] {
     if (carName.toLowerCase().includes(v.toLowerCase())) ctx.status.set(leaf.path, "section");
   }
   if (carName) out.push({ label: "Marka, modelis", value: carName });
-  out.push(...meaningRows(ctx, BASIC_MEANINGS.slice(0, 7), basicFormat));
+  out.push(...meaningRows(ctx, BASIC_MEANINGS.slice(0, 7), (m, l) => basicFormat(m, l, ctx.translateSpecs)));
   // Dzinējs: tilpums + jauda vienā rindā; CO2 atsevišķi.
   const ccm = leavesNamed(ctx, ["ccm", "engineSize", "displacement", "cubicCapacity", "engine_size"]);
   const kw = leavesNamed(ctx, ["kw", "powerKw", "power_kw"]);
@@ -1333,7 +1352,7 @@ function extractBasics(ctx: Ctx, title: string): ThecarapiPdfKv[] {
   const co2Values = [...new Set(co2.map((l) => toNumber(l.value)).filter((n): n is number => n != null))];
   if (co2Values.length) out.push({ label: "CO₂", value: co2Values.map((n) => `${n} g/km`).join(" / ") });
   for (const leaf of co2) if (toNumber(leaf.value) != null) ctx.status.set(leaf.path, "section");
-  out.push(...meaningRows(ctx, BASIC_MEANINGS.slice(7), basicFormat));
+  out.push(...meaningRows(ctx, BASIC_MEANINGS.slice(7), (m, l) => basicFormat(m, l, ctx.translateSpecs)));
   return out;
 }
 
@@ -1581,7 +1600,7 @@ function extractVideos(ctx: Ctx, root: unknown): string[] {
   return out.slice(0, 10);
 }
 
-export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiPdfModel {
+export function buildThecarapiPdfModel(record: ThecarapiAdminRecord, opts?: { original?: boolean }): ThecarapiPdfModel {
   const root = thecarapiPdfSourceObject(record);
   const leaves: Leaf[] = [];
   flatten(root, [], leaves, 0);
@@ -1592,6 +1611,7 @@ export function buildThecarapiPdfModel(record: ThecarapiAdminRecord): ThecarapiP
     currency: typeof root.currency === "string" ? root.currency : "EUR",
     history: asRecord(record.rawHistory),
     detail: asRecord(record.rawDetail),
+    translateSpecs: !opts?.original,
     openlane: [record.site, record.venue, root.site_name, root.site, root.platform].some((v) => typeof v === "string" && /openlane/i.test(v)),
   };
   for (const leaf of leaves) if (isExcludedLeaf(leaf)) ctx.status.set(leaf.path, "excluded");
