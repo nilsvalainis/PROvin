@@ -1,0 +1,65 @@
+/**
+ * Admin API: bez sesijas jāatgriež 401 (vai 403), pirms smagas loģikas.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const auth = vi.hoisted(() => ({ hasSession: false }));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/admin-auth", () => ({
+  getAdminSession: vi.fn(async () => (auth.hasSession ? { email: "admin@test.local" } : null)),
+  getAdminOrStaffActor: vi.fn(async () => (auth.hasSession ? { kind: "admin" as const } : null)),
+}));
+
+vi.mock("@/lib/admin-manual-orders", () => ({
+  createManualOrder: vi.fn(),
+  deleteManualOrder: vi.fn(),
+  updateManualOrder: vi.fn(),
+}));
+vi.mock("@/lib/admin-bg-jobs-store", () => ({ isAdminBgJobsEnabled: () => false, adminBgJobStore: {} }));
+vi.mock("@/lib/admin-bg-jobs-server", () => ({
+  runAdminBgJob: vi.fn(),
+  reconcileStaleAdminBgJobs: vi.fn(),
+  bgJobHandler: vi.fn(),
+  BG_JOB_MAX_ATTEMPTS: 3,
+}));
+vi.mock("@/lib/admin-ai-polish-lv", () => ({
+  getGroqApiKeyFromEnv: () => "test-key",
+  analyzeListingPasteForSalesContextWithGroq: vi.fn(),
+}));
+
+describe("admin API bez sesijas", () => {
+  beforeEach(() => {
+    auth.hasSession = false;
+  });
+
+  it("POST /api/admin/manual-orders - 401", async () => {
+    const { POST } = await import("@/app/api/admin/manual-orders/route");
+    const res = await POST(
+      new Request("http://localhost/api/admin/manual-orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "create", vin: "WBAFF41030L065449" }),
+      }),
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it("GET /api/admin/bg-jobs - 401", async () => {
+    const { GET } = await import("@/app/api/admin/bg-jobs/route");
+    const res = await GET(new Request("http://localhost/api/admin/bg-jobs"));
+    expect(res.status).toBe(401);
+  });
+
+  it("POST /api/ai/analyze - 401", async () => {
+    const { POST } = await import("@/app/api/ai/analyze/route");
+    const res = await POST(
+      new Request("http://localhost/api/ai/analyze", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: "sludinājuma teksts" }),
+      }),
+    );
+    expect(res.status).toBe(401);
+  });
+});
