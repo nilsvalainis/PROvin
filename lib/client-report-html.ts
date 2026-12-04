@@ -1198,7 +1198,8 @@ function buildPdfTopHtml(args: {
     odometer,
     age: first ? pdfTopAgeLabel(first.ms, args.now.getTime(), lang) : "",
     // 26.11 (Nils): valsts tikai, ja to tieši nosaka avots; CSDD iepriekšējā valsts nav pirmās reģistrācijas valsts.
-    firstReg: first ? { date: first.date, sub: first.country || pdfTopText("firstRegCountryUnknown", lang) } : null,
+    // 04.12 (PDF audits): nezināmu valsti klientam nerāda - kartītē tikai datums.
+    firstReg: first ? { date: first.date, sub: first.country } : null,
     cards: [...cards, ...extra],
     sources: pdfTopSources(p, vis, lang).map((s) => ({
       ...s,
