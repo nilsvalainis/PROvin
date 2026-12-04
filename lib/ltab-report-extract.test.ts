@@ -155,17 +155,20 @@ Izziņa ir sagatavota automātiski no OCTA informācijas sistēmas.`;
       dateFmt: new Intl.DateTimeFormat("lv-LV"),
       formatBytes: () => "0 B",
     });
-    expect(html).toContain("pdf-ltab-izzi");
-    expect(html).toContain("pdf-ltab-loss-history");
-    expect(html).toContain("pdf-listing-price-history-foot");
-    expect(html).toContain("AUDI A6 AVANT");
+    expect(html).toContain("pdf-ltab-cert");
+    expect(html).toContain("pdf-ltab-tbl");
+    expect(html).toContain("LTAB izziņa uz 13.08.2026");
+    expect(html).not.toContain("13.08.2026 20:06");
     expect(html).toContain("Cietušais");
     expect(html).toContain("2 778,22 €");
-    expect(html).toContain("16.06.2021 07:40");
-    expect(html).toContain("Kopā:");
+    expect(html).toContain("16.06.2021");
+    expect(html).not.toContain("16.06.2021 07:40");
     expect(html).toContain("4 377,22 €");
-    expect(html).toContain("Negadījumi:");
-    expect(html).toContain("OCTA informācijas sistēmas");
+    expect(html).toContain("Zaudējumu summa");
+    expect(html).not.toContain("pdf-ltab-loss-history\"");
+    expect(html).not.toContain("Laikā no 31.07.2019");
+    expect(html).not.toContain("Transportlīdzeklis cietis vai norakstāms");
+    expect(html).toContain("OCTA informācijas sistēma");
   });
 });
 
