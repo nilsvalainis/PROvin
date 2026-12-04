@@ -9,7 +9,7 @@ import {
 } from "@/lib/listing-peek-conversion";
 import { isListingPeekRateLimitExempt, listListingPeeks } from "@/lib/listing-peek-store";
 import { isOrderVinIndexReadEnabled } from "@/lib/order-vin-index-flag";
-import { readOrderVinIndex } from "@/lib/order-vin-index-store";
+import { readPaidContactForOrder } from "@/lib/order-vin-index-store";
 
 export async function loadListingPeekConversionStats(): Promise<ListingPeekConversionStats> {
   try {
@@ -20,13 +20,20 @@ export async function loadListingPeekConversionStats(): Promise<ListingPeekConve
         return [];
       }),
     ]);
-    let indexDoc: Awaited<ReturnType<typeof readOrderVinIndex>> | null = null;
-    if (isOrderVinIndexReadEnabled()) {
-      const doc = await readOrderVinIndex().catch(() => null);
-      if (doc && Object.keys(doc.paidContact).length > 0) indexDoc = doc;
-    }
-    const paidIdsNeedingDraft = indexDoc
-      ? paid.filter((r) => !indexDoc.paidContact[r.id]).map((r) => r.id)
+    const indexedContacts = isOrderVinIndexReadEnabled()
+      ? new Map(
+          (
+            await Promise.all(
+              paid.map(async (r) => {
+                const c = await readPaidContactForOrder(r.id).catch(() => null);
+                return c ? ([r.id, c] as const) : null;
+              }),
+            )
+          ).filter((x): x is [string, NonNullable<Awaited<ReturnType<typeof readPaidContactForOrder>>>] => x != null),
+        )
+      : null;
+    const paidIdsNeedingDraft = indexedContacts
+      ? paid.filter((r) => !indexedContacts.has(r.id)).map((r) => r.id)
       : paid.map((r) => r.id);
     const drafts =
       paidIdsNeedingDraft.length > 0
@@ -39,7 +46,7 @@ export async function loadListingPeekConversionStats(): Promise<ListingPeekConve
       peeks,
       paid.map((row) => {
         const draft = drafts.get(row.id);
-        const indexed = indexDoc?.paidContact[row.id];
+        const indexed = indexedContacts?.get(row.id);
         return {
           id: row.id,
           created: row.created,

@@ -4,18 +4,23 @@ import type { AdminOrderRow } from "@/lib/admin-orders";
 import type { ManualOrderRecord } from "@/lib/admin-manual-orders";
 import type { DashboardDraftIndexEntry } from "@/lib/admin-dashboard-draft-index";
 import type { ListingPeekEntry } from "@/lib/listing-peek-store";
+import { normalizeVin } from "@/lib/order-field-validation";
 import {
-  removeOrderFromVinIndex,
-  removePeekFromVinIndex,
-  upsertManualPartnerVinIndex,
-  upsertPeekVinIndex,
-  upsertStripeOrderVinIndex,
   vehicleKeysForVinFields,
   type VinIndexManualPartnerRef,
   type VinIndexPaidContact,
   type VinIndexStripeOrderRef,
 } from "@/lib/order-vin-index-core";
-import { readOrderVinIndex, writeOrderVinIndex } from "@/lib/order-vin-index-store";
+import {
+  clearOrderVinShardEntry,
+  createOrderVinIndexStoreIo,
+  persistOrderVinShardEntry,
+  persistPeekVinShardEntry,
+  readOrderPlacementIo,
+  readVehicleShardIo,
+  writePaidContactForOrder,
+} from "@/lib/order-vin-index-store";
+import { vehicleKeys } from "@/lib/quick-eval-match";
 
 function paidContactFromSources(
   stripeEmail: string | null | undefined,
@@ -28,12 +33,24 @@ function paidContactFromSources(
   };
 }
 
+async function findStripeRefForOrder(orderId: string): Promise<VinIndexStripeOrderRef | null> {
+  const io = createOrderVinIndexStoreIo();
+  if (!io) return null;
+  const placement = await readOrderPlacementIo(io, orderId);
+  if (!placement?.vehicleKeys.length) return null;
+  for (const vk of placement.vehicleKeys) {
+    const shard = await readVehicleShardIo(io, vk);
+    const hit = shard.orders.find((r) => r.orderId === orderId && r.source === "stripe");
+    if (hit && hit.source === "stripe") return hit;
+  }
+  return null;
+}
+
 export async function syncVinIndexStripePaidRow(
   row: AdminOrderRow,
   draft?: Pick<DashboardDraftIndexEntry, "customerEmail" | "customerPhone" | "vin"> | null,
 ): Promise<void> {
   if (row.fulfillment === "order_upsell") return;
-  const doc = await readOrderVinIndex();
   const contact = paidContactFromSources(row.customerEmail, draft ?? null);
   const ref: VinIndexStripeOrderRef = {
     orderId: row.id,
@@ -46,12 +63,16 @@ export async function syncVinIndexStripePaidRow(
   };
   const keys = vehicleKeysForVinFields(row.vin, contact.draftVin);
   if (keys.length === 0) {
-    const next = removeOrderFromVinIndex(doc, row.id);
-    next.paidContact = { ...next.paidContact, [row.id]: contact };
-    await writeOrderVinIndex(next);
+    await clearOrderVinShardEntry(row.id, undefined, { keepPaidContact: true });
+    await writePaidContactForOrder(row.id, contact);
     return;
   }
-  await writeOrderVinIndex(upsertStripeOrderVinIndex(doc, ref, contact, keys));
+  await persistOrderVinShardEntry({
+    orderId: row.id,
+    ref,
+    vehicleKeys: keys,
+    contact,
+  });
 }
 
 export async function syncVinIndexDashboardEntry(
@@ -66,37 +87,32 @@ export async function syncVinIndexDashboardEntry(
     );
     return;
   }
-  const doc = await readOrderVinIndex();
-  const prev = doc.paidContact[sessionId];
   const contact: VinIndexPaidContact = {
-    customerEmail: entry.customerEmail?.trim() || prev?.customerEmail || null,
-    customerPhone: entry.customerPhone?.trim() || prev?.customerPhone || null,
-    draftVin: entry.vin?.trim() || prev?.draftVin || null,
+    customerEmail: entry.customerEmail?.trim() || null,
+    customerPhone: entry.customerPhone?.trim() || null,
+    draftVin: entry.vin?.trim() || null,
   };
-  const existingRef = Object.values(doc.byVehicleKey)
-    .flat()
-    .find((r) => r.orderId === sessionId && r.source === "stripe") as VinIndexStripeOrderRef | undefined;
+  const existingRef = await findStripeRefForOrder(sessionId);
   if (!existingRef) {
-    await writeOrderVinIndex({
-      ...doc,
-      paidContact: { ...doc.paidContact, [sessionId]: contact },
-      updatedAt: new Date().toISOString(),
-    });
+    await writePaidContactForOrder(sessionId, contact);
     return;
   }
   const keys = vehicleKeysForVinFields(existingRef.stripeVin, contact.draftVin);
-  await writeOrderVinIndex(upsertStripeOrderVinIndex(doc, existingRef, contact, keys));
+  await persistOrderVinShardEntry({
+    orderId: sessionId,
+    ref: existingRef,
+    vehicleKeys: keys,
+    contact,
+  });
 }
 
 export async function syncVinIndexManualOrder(
   rec: ManualOrderRecord,
   draft: Pick<DashboardDraftIndexEntry, "vin" | "notes" | "clientReportReadyAt"> | null,
 ): Promise<void> {
-  const doc = await readOrderVinIndex();
   const draftVin = draft?.vin?.trim() || null;
-  const vinKey = draftVin ? draftVin : "";
-  if (!vinKey) {
-    await writeOrderVinIndex(removeOrderFromVinIndex(doc, rec.id));
+  if (!draftVin) {
+    await clearOrderVinShardEntry(rec.id);
     return;
   }
   const ref: VinIndexManualPartnerRef = {
@@ -109,22 +125,25 @@ export async function syncVinIndexManualOrder(
     reportReady: Boolean(draft?.clientReportReadyAt?.trim()),
   };
   const keys = vehicleKeysForVinFields(null, draftVin);
-  await writeOrderVinIndex(upsertManualPartnerVinIndex(doc, ref, keys));
+  const vinKey = normalizeVin(draftVin);
+  const allKeys = vinKey && !keys.includes(vinKey) ? [...keys, vinKey] : keys;
+  await persistOrderVinShardEntry({
+    orderId: rec.id,
+    ref,
+    manualRef: ref,
+    vehicleKeys: allKeys,
+  });
 }
 
 export async function removeVinIndexOrder(orderId: string): Promise<void> {
-  const doc = await readOrderVinIndex();
-  await writeOrderVinIndex(removeOrderFromVinIndex(doc, orderId));
+  await clearOrderVinShardEntry(orderId);
 }
 
 export async function syncVinIndexListingPeek(peek: ListingPeekEntry): Promise<void> {
-  const doc = await readOrderVinIndex();
-  const cleared = removePeekFromVinIndex(doc, peek.id);
-  if (!peek.vin?.trim()) {
-    await writeOrderVinIndex(cleared);
-    return;
-  }
-  await writeOrderVinIndex(
-    upsertPeekVinIndex(cleared, { peekId: peek.id, createdAt: peek.createdAt }, peek.vin),
-  );
+  const keys = peek.vin?.trim() ? [...vehicleKeys(peek.vin)] : [];
+  await persistPeekVinShardEntry({
+    peekId: peek.id,
+    ref: keys.length ? { peekId: peek.id, createdAt: peek.createdAt } : null,
+    vehicleKeys: keys,
+  });
 }

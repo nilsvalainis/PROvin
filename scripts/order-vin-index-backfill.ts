@@ -16,6 +16,7 @@ import {
   type OrderVinIndexDoc,
   type VinIndexManualPartnerRef,
 } from "@/lib/order-vin-index-core";
+import { ORDER_VIN_INDEX_SUBDIR } from "@/lib/order-vin-index-shard-core";
 import { writeOrderVinIndex } from "@/lib/order-vin-index-store";
 
 const WRITE = process.argv.includes("--write");
@@ -96,7 +97,7 @@ async function main() {
   console.log(JSON.stringify(stats, null, 2));
   if (WRITE) {
     await writeOrderVinIndex(doc);
-    console.log("Saglabāts order-vin-index.json");
+    console.log(`Saglabātas šķembas mapē ${ORDER_VIN_INDEX_SUBDIR}/ (vehicle, paid-contact, placement)`);
   }
 }
 
