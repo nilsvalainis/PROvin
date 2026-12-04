@@ -38,9 +38,12 @@ import {
   carfaxPdfFactTexts,
   carfaxReportHasContent,
   carfaxReportToPlainText,
+  carfaxReportToVendorRows,
   normalizeCarfaxReport,
   type CarfaxReport,
 } from "@/lib/carfax-report";
+import { repairCarfaxReport } from "@/lib/carfax-report-parse";
+import { translateStoredTraficomText } from "@/lib/traficom-report-parse";
 import { normalizeCarfaxPurchaseRequest, type CarfaxPurchaseRequest } from "@/lib/carfax-inbox-logic";
 import { parseSpeckrOrderSnapshotRaw } from "@/lib/speckr-order";
 import {
@@ -2134,8 +2137,36 @@ export function carfaxBlockToPlainText(b: CarfaxBlockState | null | undefined): 
 }
 
 /** CARFAX ieraksts kopējām tabulām (nobraukums, negadījumi, laikjosla) - avots «CARFAX», bez AutoDNA / CarVertical apstrādes. */
-function toPdfCarfaxSourceEntry(b: CarfaxBlockState): ClientManualVendorBlockPdf | null {
-  if (!carfaxBlockHasContent(b)) return null;
+/**
+ * 04.12 (Nils): saglabātais CARFAX bloks klienta izvadei - pārtulkoti notikumi / pārbaudes / tehniskie dati, apvienotas
+ * salauztās rindas, pareiza īpašnieku numerācija (sk. `repairCarfaxReport`). Saglabātās rindas ar neskartu tekstu
+ * (operatora labojumi) paliek; vecās CARFAX atvasinātās rindas tiek nomainītas ar jaunajām. Admin skatā dati nemainās.
+ */
+export function carfaxBlockForClient(b: CarfaxBlockState): CarfaxBlockState {
+  const rawReport = b.report && carfaxReportHasContent(b.report) ? b.report : null;
+  const rawUs = b.usReport && carfaxReportHasContent(b.usReport) ? b.usReport : null;
+  if (!rawReport && !rawUs) return b;
+  const report = rawReport ? repairCarfaxReport(rawReport) : b.report;
+  const usReport = rawUs ? repairCarfaxReport(rawUs) : b.usReport;
+  const keyOf = (r: CarVerticalTimelineRow) => `${r.date.trim()}|${r.description.trim().toLowerCase()}`;
+  const stored = b.vehicleHistoryTimeline ?? [];
+  const stale = new Set<string>();
+  const fresh: CarVerticalTimelineRow[] = [];
+  for (const [raw, rep] of [[rawReport, report], [rawUs, usReport]] as const) {
+    if (!raw || !rep) continue;
+    for (const r of carfaxReportToVendorRows(raw).vehicleHistoryTimeline) stale.add(keyOf(r));
+    fresh.push(...carfaxReportToVendorRows(rep).vehicleHistoryTimeline);
+  }
+  const storedByKey = new Map(stored.map((r) => [keyOf(r), r]));
+  const kept = stored.filter((r) => !stale.has(keyOf(r)));
+  const keptKeys = new Set(kept.map(keyOf));
+  const rebuilt = fresh.filter((r) => !keptKeys.has(keyOf(r))).map((r) => storedByKey.get(keyOf(r)) ?? r);
+  return { ...b, report, usReport, vehicleHistoryTimeline: [...kept, ...rebuilt] };
+}
+
+function toPdfCarfaxSourceEntry(bRaw: CarfaxBlockState): ClientManualVendorBlockPdf | null {
+  if (!carfaxBlockHasContent(bRaw)) return null;
+  const b = carfaxBlockForClient(bRaw);
   const timelineAll = (b.vehicleHistoryTimeline ?? []).filter(carVerticalTimelineRowHasData);
   const timeline = timelineAll.filter(carVerticalTimelineRowInPdf);
   const listingCountryHints = listingCountryHintsFromTimeline(timelineAll);
@@ -2173,8 +2204,9 @@ export type ClientCarfaxBlockPdf = {
   photoGroups?: SourceBlockPhotoGroup[];
 };
 
-export function toPdfCarfaxBlock(b: CarfaxBlockState | null | undefined): ClientCarfaxBlockPdf | null {
-  if (!b || !carfaxBlockHasContent(b)) return null;
+export function toPdfCarfaxBlock(bRaw: CarfaxBlockState | null | undefined): ClientCarfaxBlockPdf | null {
+  if (!bRaw || !carfaxBlockHasContent(bRaw)) return null;
+  const b = carfaxBlockForClient(bRaw);
   const report =
     b.report && carfaxReportHasContent(b.report)
       ? b.report
@@ -2335,8 +2367,8 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
     // Personu vārdi (Traficom „Pirmais īpašnieks: …”, car.info „īpašnieka maiņa: …”) PDF nenonāk.
     const ownersSummary = sanitizeVinRegistryClientText(stripRegistryPersonNames(b.ownersSummary ?? ""));
     const liens = moveLienIncidentsToStatusRecords(b.incidents ?? [], b.statusRecords ?? "", b.rawUnprocessedData ?? "");
-    const statusRecords = sanitizeVinRegistryClientText(stripRegistryPersonNames(liens.statusRecords));
-    const autoNotes = sanitizeVinRegistryClientText(stripRegistryPersonNames(b.autoNotes ?? ""));
+    const statusRecords = sanitizeVinRegistryClientText(stripRegistryPersonNames(translateStoredTraficomText(liens.statusRecords)));
+    const autoNotes = sanitizeVinRegistryClientText(stripRegistryPersonNames(translateStoredTraficomText(b.autoNotes ?? "")));
     // 26.11 (Mercedes SE→DK→LV): citas valsts rindas, ko jau rāda tās valsts reģistrs, un DK līzinga/OCTA troksnis.
     const moved = moveFailedInspectionIncidentsToTimeline(liens.incidents, b.timeline ?? []);
     const view = registryBlockDisplayView(blocks, k, { ...b, timeline: moved.timeline, statusRecords });

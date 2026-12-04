@@ -26,7 +26,10 @@ export type PdfLintRule =
   | "left-bar"
   | "duplicate"
   | "card-value-long"
-  | "unknown-country";
+  | "unknown-country"
+  | "source-leak"
+  | "english-text"
+  | "nodata-chip";
 
 export type PdfLintFinding = { rule: PdfLintRule; text: string; where: string };
 
@@ -42,6 +45,9 @@ export const PDF_LINT_RULES: PdfLintRule[] = [
   "duplicate",
   "card-value-long",
   "unknown-country",
+  "source-leak",
+  "english-text",
+  "nodata-chip",
 ];
 
 /**
@@ -250,6 +256,28 @@ const PLACEHOLDER_INNER =
 /** Atdalītājs bloka sākumā / beigās vai divi pēc kārtas (tukša vērtība starp tiem). */
 const SEPARATOR_EDGE = /^[·|/,;]|[·|/,;]$|·\s*·/;
 
+
+/**
+ * 04.12 (Nils): starpnieku / datu agregatoru vietņu nosaukumi un saites klienta PDF nekad netiek atklāti -
+ * tikai vispārīgs datu tips («Zviedrijas reģistrs», «Izsoļu arhīvs»). Atļauti: autoDNA, carVertical, CARFAX,
+ * CSDD, LTAB, oficiālā dīlera dati un valsts iestādes (Traficom, RDW, Regitra, Car-Pass). Kartējums - `client-source-names.ts`.
+ */
+export const CLIENT_INTERMEDIARY_SOURCE_RE =
+  /car\.info|carinfo|biluppgifter|nummerplade|tjekbil|finnik|auchistory|bid\.cars|stat\.vin|statvin|autoistorija|checkcar|kfzgutachten|\bmnt\.ee|\blkf\.ee|eteenindus|vinaudit|carvx|poctac|autobid\.de\/|thecarapi|oneautoapi|outvin|\bcarstat\b|joj\.|speckr|vincheck|sovereignlookup/i;
+
+/** «Nav datu» klienta PDF nedrīkst būt ar fona čipu (Nils 04.12). */
+const NODATA_TEXT = /^(?:nav datu|no data|нет данных|keine daten)$/i;
+const CHIP_CLASS = /(?:^|[-_\s])(?:chip|pill|badge|tag)(?:$|[-_\s])/i;
+
+/** Angļu valodas vārdi, kuriem LV atskaitē nav vietas (izņemot aprīkojumu un oriģinālu iekavās). */
+const EN_STRONG_WORDS =
+  /(?<![\p{L}\p{N}-])(vehicle|registered|imported|exported|de-?registered|de-?registration|sale|used|repaired|owner|mileage|judgement|judgment|inspected|reported|insured|leasing|manufactured|purchase|emissions|pressure|adjusted|incorrectly|commercially|personal|abroad|structural|damage|reading|cannot|sufficient|information|available|reliable|reason|exported|passed|failed|beam|value|correct|first|time|traffic|private|company|individual|advertisement|assumed|change|ownership|ended|started|renewed|issued|title)(?![\p{L}\p{N}-])/iu;
+const EN_STOPWORDS = /(?<![\p{L}\p{N}-])(the|of|and|with|for|not|was|has|been|from|this|that|there|are|is)(?![\p{L}\p{N}-])/iu;
+
+function stripOriginalSegments(t: string): string {
+  return t.replace(/\([^)]*\)/g, " ").replace(/["“”«»][^"“”«»]*["“”«»]/g, " ");
+}
+
 function isChartRoot(e: El): boolean {
   return e.tag === "svg" && /chart|spark|graph|grafik|mileage-svg|pdf-mh-svg|pdf-ml-/i.test(cls(e) + " " + (e.attrs["data-pdf-chart"] ?? ""));
 }
@@ -301,6 +329,40 @@ export function lintClientReportPdfHtml(html: string, lang: "lv" | "en" | "ru" |
 
     // Nezināma valsts klientam nav pieļaujama (kartītē, laika joslā, īpašnieku blokā).
     if (own && UNKNOWN_COUNTRY_TEXT.test(own) && !inEquipmentOrOriginal(e)) push("unknown-country", own, e);
+
+
+    // Starpnieku avotu nosaukumi un saites klientam (Nils 04.12).
+    if (!hasAncestor(e, (a) => a.tag === "svg")) {
+      const attrText = [e.attrs.href, e.attrs.src, e.attrs["aria-label"], e.attrs.title, e.attrs.alt]
+        .filter((x): x is string => typeof x === "string" && !/^data:/.test(x))
+        .join(" ");
+      const leak = (own && CLIENT_INTERMEDIARY_SOURCE_RE.exec(own)) || CLIENT_INTERMEDIARY_SOURCE_RE.exec(attrText);
+      if (leak) push("source-leak", leak[0] + ": " + (own || attrText), e);
+    }
+
+    // «Nav datu» ar fona čipu.
+    if (own && NODATA_TEXT.test(own) && CHIP_CLASS.test(cls(e))) {
+      push("nodata-chip", own, e);
+    }
+
+    // Angļu teksts LV atskaitē (laika joslas, tabulu šūnas, kartītes).
+    if (
+      lang === "lv" &&
+      own &&
+      !inEquipmentOrOriginal(e) &&
+      !hasAncestor(e, (a) => a.tag === "a" || a.tag === "svg" || /(?:^|\s)(?:pdf-svc-place|pdf-life-card__sub|pdf-top6__model|pdf-dealer-cover__model|pdf-svc-works)(?:\s|$)/.test(cls(a)))
+    ) {
+      const t = stripOriginalSegments(own);
+      // Marku / modeļu / uzņēmumu nosaukumi lielajiem burtiem («LAND ROVER DEALER») nav tulkojami.
+      if (/\p{L}{3}/u.test(t) && t.length <= 400 && t !== t.toLocaleUpperCase("lv")) {
+        const strong = EN_STRONG_WORDS.exec(t);
+        const stops = (t.match(new RegExp(EN_STOPWORDS.source, "giu")) ?? []).length;
+        // Viens EN vārds īsā virsrakstā vai vairāki vārdi / stopvārdi garākā tekstā.
+        const words = t.split(/\s+/).filter(Boolean).length;
+        if (strong && !LV_DIACRITIC.test(t) && (words <= 6 || stops >= 1)) push("english-text", own, e);
+        else if (stops >= 2 && !LV_DIACRITIC.test(t)) push("english-text", own, e);
+      }
+    }
 
     // Garās defises / mīnusa zīme jebkurā redzamajā tekstā (arī svg).
     if (own && /[‒–—―−]/.test(own)) push("long-dash", own, e);
@@ -518,6 +580,9 @@ export function lintClientReportPdfCss(css: string): PdfLintFinding[] {
     const body = m[2];
     // Ikonas (svg currentColor), logo «VIN», punkti / joslas (fons, nevis burti) netiek skaitīti.
     if (/(^|,|\s)(svg|path|circle|rect|line|polyline)\b|logo|wordmark|__vin|brand-vin|(?:^|[\s,>+~])a(?=[\s:.,\[#>]|$)|::?(?:marker)|\.pdf-src-dot|fill|ico|__ic\b|-ic\b/i.test(sel)) continue;
+    if (/nodata|ah-gray/.test(sel) && /(?:^|;)\s*background(?:-color)?\s*:\s*(?!none|transparent|inherit)[^;]+/i.test(body) && !/(?:^|[\s,])\.pdf-svc-(?:km|empty)--nodata/.test(sel)) {
+      out.push({ rule: "nodata-chip", text: `${sel} { background }`, where: "css" });
+    }
     for (const d of body.split(";")) {
       const [p, ...rest] = d.split(":");
       const prop = (p ?? "").trim().toLowerCase();

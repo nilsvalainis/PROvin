@@ -11,7 +11,7 @@ import type { VinSourceIncidentRow, VinSourceMileageRow } from "@/lib/vin-source
 import { formatRegistryDateLv } from "@/lib/vin-registry-client-text";
 import { inferCarinfoMarketCountry } from "@/lib/vin-sources/carinfo-market";
 import { assignCarinfoRowCountries } from "@/lib/vin-sources/carinfo-row-country";
-import { cleanCarinfoEventText } from "@/lib/vin-sources/carinfo-event-text";
+import { cleanCarinfoEventText, formatCarinfoNumbers } from "@/lib/vin-sources/carinfo-event-text";
 
 const COUNTRY_BY_CODE: Record<string, string> = {
   se: "Zviedrija",
@@ -499,7 +499,7 @@ function historyEventLv(title: string, details: string[]): string {
     : rest.some((d) => /^failed$/i.test(d))
       ? "neizieta"
       : "";
-  const price = rest.find((d) => /\d\s*(?:EUR|SEK|DKK|NOK)\b/i.test(d)) ?? "";
+  const price = formatCarinfoNumbers(rest.find((d) => /\d\s*(?:EUR|SEK|DKK|NOK)\b/i.test(d)) ?? "");
   const join = (head: string, bits: string[]) => [head, ...bits.filter(Boolean)].join(", ");
   const company = historyCompany(rest);
   const withCompany = (head: string) => (company ? `${head}: ${company}` : head);
@@ -549,7 +549,7 @@ function historyEventLv(title: string, details: string[]): string {
   if (/^deregistered$/i.test(t)) return "Noņemts no uzskaites";
   if (/stolen/i.test(t)) return "Atzīmēts kā zagts";
   const original = [t, ...rest.filter((d) => !/^show classified$/i.test(d)).slice(0, 2)].join(", ");
-  return /[A-Za-z]{3,}/.test(t) ? `Reģistra ieraksts (car.info: "${original}")` : original;
+  return /[A-Za-z]{3,}/.test(t) ? `Reģistra ieraksts (car.info: "${original}")` : formatCarinfoNumbers(original);
 }
 
 /**
@@ -859,5 +859,5 @@ export function translateStoredCarinfoEvent(event: string): string {
   // 04.12: arī daļēji latvisks vecais formāts («Īpašnieka maiņa: To an individual in Netherlands», «Reģistra ieraksts (car.info: "Inspected, ...")»).
   if (/[āčēģīķļņšūž]/i.test(t) || !/^[A-Z][a-z]+(?:[ -][A-Za-z]+)*(?:,|$)/.test(t)) return cleanCarinfoEventText(t);
   const [title, ...details] = t.split(/,\s+/);
-  return historyEventLv(title ?? "", details);
+  return cleanCarinfoEventText(historyEventLv(title ?? "", details));
 }

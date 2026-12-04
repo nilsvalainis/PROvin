@@ -11,6 +11,16 @@
  */
 
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import {
+  CARFAX_QUICK_TITLES_LV,
+  carfaxCountryLv,
+  carfaxImportLv,
+  carfaxQuickTextLv,
+  carfaxTechValueLv,
+  carfaxUnknownEventLv,
+  splitMergedQuickText,
+  translateCarfaxExtraEvent,
+} from "@/lib/carfax-client-text";
 import { normalizeLossAmountEurDisplay } from "@/lib/loss-amount-format";
 
 export type CarfaxCheckStatus = "ok" | "attention" | "unavailable";
@@ -255,10 +265,7 @@ function splitHistoryDateLine(line: string): { date: string; rest: string } | nu
 }
 
 function country(raw: string): string {
-  const t = raw.replace(/[.,;]+$/, "").trim();
-  if (!t) return "";
-  if (/^EU country$/i.test(t)) return "";
-  return normalizeCountryNameLv(t) || t;
+  return carfaxCountryLv(raw);
 }
 
 /* ------------------------------------------------------------------ */
@@ -392,6 +399,11 @@ const QUICK_CHECK_TITLES: Record<string, string> = {
   Export: "Eksports",
 };
 
+/** Virsrakstu vārdnīca; ielasīta slinki (cikliska importa dēļ ar carfax-client-text). */
+function quickTitles(): Record<string, string> {
+  return { ...QUICK_CHECK_TITLES, ...CARFAX_QUICK_TITLES_LV };
+}
+
 const STATUS_TEXT_LV: Array<[RegExp, string, CarfaxCheckStatus]> = [
   [/logical progression/i, "Odometra rādījumi pieaug loģiski", "ok"],
   [/no indications of odometer manipulation/i, "Nav odometra manipulāciju pazīmju", "ok"],
@@ -413,9 +425,11 @@ const STATUS_TEXT_LV: Array<[RegExp, string, CarfaxCheckStatus]> = [
 ];
 
 function statusFromText(text: string): { lv: string; status: CarfaxCheckStatus } {
+  const q = carfaxQuickTextLv(text);
+  if (!q.lv.startsWith("Ziņojums (")) return q;
   for (const [re, lv, status] of STATUS_TEXT_LV) if (re.test(text)) return { lv, status };
-  if (/^(Not |No )/i.test(text)) return { lv: text, status: "ok" };
-  return { lv: text, status: "attention" };
+  if (/^(Not |No )/i.test(text)) return { lv: q.lv, status: "ok" };
+  return q;
 }
 
 /** Zonas - tie paši kanoniskie nosaukumi kā AutoDNA / CarVertical (`lib/damage-zones.ts`), lai siluets sakrīt. */
@@ -505,7 +519,7 @@ function parseHeader(lines: string[], report: CarfaxReport): void {
     }
     const lv = VEHICLE_LABELS.find(([r]) => r.test(h.label))?.[1] ?? h.label;
     if (report.vehicle.some((v) => v.label === lv)) continue;
-    report.vehicle.push({ label: lv, value: valueLv(value) });
+    report.vehicle.push({ label: lv, value: carfaxTechValueLv(lv, valueLv(value)) });
   }
   if (endIdx >= 0) {
     const created = lines[endIdx]!.match(/Report created on:\s*(\S+)\s+at\s+(\d{1,2}:\d{2})/i);
@@ -515,20 +529,22 @@ function parseHeader(lines: string[], report: CarfaxReport): void {
 
 function parseQuickCheck(lines: string[], report: CarfaxReport): void {
   const body = section(lines, /^Quick check$/i, [/^Legend$/i, /^Damage overview$/i]);
-  const known = new Set(Object.keys(QUICK_CHECK_TITLES).map((k) => k.toLowerCase()));
+  const known = new Set(Object.keys(quickTitles()).map((k) => k.toLowerCase()));
   let cur: { title: string; text: string[] } | null = null;
   const flush = () => {
     if (!cur) return;
     const text = cur.text.join(" ").replace(/\s+/g, " ").trim();
     if (text) {
-      const st = statusFromText(text);
-      report.quickChecks.push({
-        title: cur.title,
-        titleLv: QUICK_CHECK_TITLES[cur.title] ?? cur.title,
-        status: st.status,
-        text,
-        textLv: st.lv,
-      });
+      for (const part of splitMergedQuickText(cur.title, text)) {
+        const st = statusFromText(part.text);
+        report.quickChecks.push({
+          title: part.title,
+          titleLv: quickTitles()[part.title] ?? part.title,
+          status: st.status,
+          text: part.text,
+          textLv: st.lv,
+        });
+      }
     }
     cur = null;
   };
@@ -540,7 +556,7 @@ function parseQuickCheck(lines: string[], report: CarfaxReport): void {
         (cur === null || /[.)]$/.test(cur.text.join(" ")) || cur.text.length > 0));
     if (isTitle && (cur === null || cur.text.length > 0)) {
       flush();
-      const canonical = Object.keys(QUICK_CHECK_TITLES).find((k) => k.toLowerCase() === line.toLowerCase()) ?? line;
+      const canonical = Object.keys(quickTitles()).find((k) => k.toLowerCase() === line.toLowerCase()) ?? line;
       cur = { title: canonical, text: [] };
       continue;
     }
@@ -737,6 +753,10 @@ function parseOwners(lines: string[], report: CarfaxReport): void {
     if (ot) cur.ownerType = ownerTypeLv(ot[1]!);
   }
   if (cur) report.owners.push(cur);
+  // CARFAX numurē īpašniekus pa valstīm («Owner 1 in Sweden», «Owner 1 in the Netherlands») - klientam kopēja numerācija 1., 2., 3.
+  report.owners.forEach((o, i) => {
+    o.index = i + 1;
+  });
 }
 
 function lengthOfUseLv(raw: string): string {
@@ -765,7 +785,7 @@ function parseTechnical(lines: string[], report: CarfaxReport): void {
     if (!value || TECH_LABELS[value] || TECH_GROUP_HEADINGS.test(value)) continue;
     i++;
     if (report.technical.some((t) => t.label === lv)) continue;
-    report.technical.push({ label: lv, value: valueLv(value) });
+    report.technical.push({ label: lv, value: carfaxTechValueLv(lv, valueLv(value)) });
   }
 }
 
@@ -865,7 +885,7 @@ const EVENT_RULES: EventRule[] = [
   {
     re: /^Imported from (.+?) to (.+)$/i,
     kind: "import",
-    lv: (m) => `Importēts no ${country(m[1]!) || m[1]} uz ${country(m[2]!) || m[2]}`,
+    lv: (m) => carfaxImportLv(m[1]!, m[2]!),
     country: (m) => m[2] ?? "",
   },
   { re: /^Exported(?: to (.+))?$/i, kind: "other", lv: (m) => (m[1] ? `Eksportēts uz ${country(m[1])}` : "Eksportēts"), country: (m) => m[1] ?? "" },
@@ -901,6 +921,23 @@ function parseMileageToken(rest: string): { km: string; miles?: string; rest: st
   return null;
 }
 
+/**
+ * PDF rindu lauzums vidū teikuma («Imported from Sweden to the» + «Netherlands») - turpinājums pievienojas iepriekšējai rindai.
+ * Iepriekšējā rinda beidzas ar prievārdu / artikulu, vai nākamā ir tikai valsts nosaukums pēc «to the».
+ */
+export function joinWrappedHistoryLines(lines: string[]): string[] {
+  const out: string[] = [];
+  for (const line of lines) {
+    const prev = out[out.length - 1];
+    if (prev && /\b(?:to|from|in|the|of|and|for|with|at|by)$/i.test(prev) && !parseHistoryDetail(line)) {
+      out[out.length - 1] = `${prev} ${line}`;
+      continue;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
 function parseHistory(lines: string[], report: CarfaxReport): void {
   const body = section(lines, /^History information$/i, [/^For this Vehicle History Report/i, /^CARFAX Glossary$/i]);
   type Group = { date: string; km: string; miles?: string; lines: string[] };
@@ -934,7 +971,7 @@ function parseHistory(lines: string[], report: CarfaxReport): void {
 
   for (const g of groups) {
     const events: CarfaxHistoryEvent[] = [];
-    for (const line of g.lines) {
+    for (const line of joinWrappedHistoryLines(g.lines)) {
       const detail = parseHistoryDetail(line);
       if (detail) {
         const last = events[events.length - 1];
@@ -954,9 +991,14 @@ function parseHistory(lines: string[], report: CarfaxReport): void {
         });
         continue;
       }
-      // Nezināms notikums - saglabā oriģinālu, lai nekas nepazūd.
+      const extra = translateCarfaxExtraEvent(line);
+      if (extra) {
+        events.push({ date: g.date, odometerKm: "", event: line, eventLv: extra.lv, country: extra.country, details: [], kind: extra.kind });
+        continue;
+      }
+      // Nezināms notikums - latvisks apraksts + oriģināls iekavās (nekad tīrs angļu teksts), lai nekas nepazūd.
       if (/^[A-Z]/.test(line) && line.length <= 120 && !/\.$/.test(line)) {
-        events.push({ date: g.date, odometerKm: "", event: line, eventLv: line, country: "", details: [], kind: "other" });
+        events.push({ date: g.date, odometerKm: "", event: line, eventLv: carfaxUnknownEventLv(line), country: "", details: [], kind: "other" });
       }
     }
     if (events.length === 0 && (g.km || g.miles)) {
@@ -1015,4 +1057,78 @@ export function carfaxReportCounts(r: CarfaxReport): {
     technical: r.technical.length,
     equipment: r.equipment.length,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Saglabāto ierakstu sakārtošana renderēšanas laikā                    */
+/* ------------------------------------------------------------------ */
+
+/** Vienas CARFAX vēstures rindas (angliski) tulkojums; null, ja nezināma. */
+export function translateCarfaxHistoryLine(line: string): { eventLv: string; kind: CarfaxEventKind; country: string } | null {
+  const rule = EVENT_RULES.map((r) => ({ r, m: line.match(r.re) })).find((x) => x.m);
+  if (rule && rule.m) {
+    return { eventLv: rule.r.lv(rule.m), kind: rule.r.kind, country: country(rule.r.country?.(rule.m) ?? "") };
+  }
+  const extra = translateCarfaxExtraEvent(line);
+  return extra ? { eventLv: extra.lv, kind: extra.kind as CarfaxEventKind, country: extra.country } : null;
+}
+
+const WRAP_END = /\b(?:to|from|in|the|of|and|for|with|at|by)$/i;
+
+/**
+ * Sakārto jau saglabātu CARFAX atskaiti klienta izvadei (idempotents): sadalītus teikumus apvieno,
+ * notikumus / ātrās pārbaudes / tehniskos datus pārtulko no oriģināla (`event`, `text`), īpašniekus numurē 1., 2., 3.
+ * Oriģinālie lauki (`event`, `text`) netiek mainīti.
+ */
+export function repairCarfaxReport(report: CarfaxReport): CarfaxReport {
+  const merged: CarfaxHistoryEvent[] = [];
+  for (const e of report.history) {
+    const prev = merged[merged.length - 1];
+    if (
+      prev &&
+      prev.date === e.date &&
+      WRAP_END.test(prev.event) &&
+      e.details.length === 0 &&
+      !e.odometerKm &&
+      (e.kind === "other" || e.kind === "owner") &&
+      !/^(?:New owner|Registered|Inspected|Vehicle|Used|First|De-?regist)/i.test(e.event)
+    ) {
+      merged[merged.length - 1] = { ...prev, event: `${prev.event} ${e.event}`.replace(/\s+/g, " ").trim() };
+      continue;
+    }
+    merged.push(e);
+  }
+  const dayCountry = new Map<string, string>();
+  const history = merged.map((e) => {
+    const hit = e.event ? translateCarfaxHistoryLine(e.event) : null;
+    let eventLv = e.eventLv;
+    const lvLooksTranslated = /[āčēģīķļņšūž]/i.test(e.eventLv) && e.eventLv !== e.event && !/^Cits notikums/.test(e.eventLv);
+    if (hit && e.kind !== "owner" && (e.kind === "import" || !lvLooksTranslated)) eventLv = hit.eventLv;
+    else if (!hit && e.kind === "other" && /[A-Za-z]{4}/.test(e.event) && !/[āčēģīķļņšūž]/i.test(e.eventLv)) eventLv = carfaxUnknownEventLv(e.event);
+    const next: CarfaxHistoryEvent = {
+      ...e,
+      kind: hit && (e.kind === "other" || e.kind === "import") ? hit.kind : e.kind,
+      eventLv,
+      country: hit?.country || carfaxCountryLv(e.country),
+    };
+    if (next.country && !dayCountry.has(next.date)) dayCountry.set(next.date, next.country);
+    return next;
+  });
+  for (const e of history) if (!e.country && dayCountry.has(e.date)) e.country = dayCountry.get(e.date)!;
+
+  const quickChecks: CarfaxQuickCheck[] = [];
+  for (const q of report.quickChecks) {
+    if (!q.text) {
+      quickChecks.push(q);
+      continue;
+    }
+    for (const part of splitMergedQuickText(q.title, q.text)) {
+      const st = statusFromText(part.text);
+      quickChecks.push({ ...q, title: part.title, titleLv: quickTitles()[part.title] ?? part.title, text: part.text, textLv: st.lv, status: st.status });
+    }
+  }
+
+  const owners = report.owners.map((o, i) => ({ ...o, index: i + 1, country: carfaxCountryLv(o.country) || o.country }));
+  const tech = (rows: CarfaxLabeledValue[]) => rows.map((r) => ({ label: r.label, value: carfaxTechValueLv(r.label, r.value) }));
+  return { ...report, history, quickChecks, owners, technical: tech(report.technical), vehicle: tech(report.vehicle) };
 }

@@ -65,6 +65,8 @@ import {
 } from "@/lib/admin-source-blocks";
 import { autoRecordsRowHasData, formatAutoRecordsDateForOutput, sortAutoRecordsDescending } from "@/lib/auto-records-paste-parse";
 import { carfaxPdfFactTexts } from "@/lib/carfax-report";
+import { carfaxTechValueIsEmpty } from "@/lib/carfax-client-text";
+import { clientSourceName, sweepClientSourceNames } from "@/lib/client-source-names";
 import {
   buildPdfReportSummaryTiles,
   buildPdfSummaryBannerTiles,
@@ -1098,13 +1100,14 @@ function pdfTopSources(p: ClientReportPayload, vis: PdfVisibilitySettings, lang:
     }
     if (s.label === ASV_PDF_SOURCE_LABEL) return { name: "ASV", category: "catHistory", count: s.count };
     if (s.label === L.ltab) return { name: "LTAB", category: "catInsurance", count: s.count };
-    if (s.label === L.mnt_ee) return { name: "MNT.EE", category: "catRegistry", count: s.count };
-    if (s.label === L.lkf_ee) return { name: "LKF.EE", category: "catInsurance", count: s.count };
+    if (s.label === L.mnt_ee) return { name: clientSourceName("mnt_ee", lang), category: "catRegistry", count: s.count };
+    if (s.label === L.lkf_ee) return { name: clientSourceName("lkf_ee", lang), category: "catInsurance", count: s.count };
     // Valsts reģistru avoti: kategorija = esošais nosaukums (valsts), lai tā nepazūd.
-    if (s.label === L.carinfo) return { name: "car.info", category: s.label, count: s.count };
+    // 04.12 (Nils): starpnieka vietnes nosaukums klientam nav - kartītē valsts reģistrs (bloka nosaukums, tirgus valsts).
+    if (s.label === L.carinfo) return { name: s.label, category: "catRegistry", count: s.count };
     if (s.label === L.traficom_fi) return { name: "Traficom", category: s.label, count: s.count };
     if (s.label === L.tjekbil) return { name: s.label, category: "catRegistry", count: s.count };
-    if (s.label === KFZ_AT_SECTION_LABEL) return { name: "kfzgutachten.at", category: "catRegistry", count: s.count };
+    if (s.label === KFZ_AT_SECTION_LABEL) return { name: clientSourceName("kfz_at", lang), category: "catRegistry", count: s.count };
     return { name: s.label, category: "catOther", count: s.count };
   });
 }
@@ -2903,7 +2906,7 @@ function buildCarfaxAvotuSubsection(
   if (report) {
     const seen = new Set<string>();
     const techRows = [...report.vehicle, ...report.technical]
-      .filter((t) => t.label.trim() && t.value.trim() && !isPdfEmptyPlaceholder(t.value))
+      .filter((t) => t.label.trim() && t.value.trim() && !isPdfEmptyPlaceholder(t.value) && !carfaxTechValueIsEmpty(t.value))
       .filter((t) => (seen.has(t.label) ? false : (seen.add(t.label), true)))
       .map((t) => ({ k: t.label, v: t.value }));
     const tech = buildPdfFactCardHtml(techRows, "Tehniskie dati");
@@ -3573,8 +3576,7 @@ ${clientReportPageChromeCss(running)}
         background:#2E9D5A;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
       .pdf-life-ta--warn::before{background:#D9902A;}
       /* 03.12 (Nils, lēmums A): datu trūkums bez riska - neitrāli pelēks; sarkans tikai nobraukuma kritumam. */
-      .pdf-svc-summary__cell--nodata b{background:#EEF0F3;border-radius:4px;padding:0 5px;
-        -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      /* 04.12 (Nils): trūkstoša vērtība kā parasta vērtība, bez fona čipa. */
       .pdf-svc-km--nodata,.pdf-svc-empty--nodata{background:#FCEBEA;border-radius:4px;padding:0 5px;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;}
       .pdf-life-meta{
@@ -5609,7 +5611,7 @@ ${CLIENT_REPORT_A4_VIEWPORT_META}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <title>${escapeHtml(docTitle)}</title><style>${runningCss}${CLIENT_REPORT_SCREEN_A4_CSS}${PDF_TOP6_CSS}${izvilkums ? PDF_IZVILKUMS_CSS : ""}${inkCss}</style></head><body class="provin-report-doc">${chrome.join("\n")}${izvilkums ? buildIzvilkumsWatermarkHtml(lang) : ""}${lines.join("\n")}${reportFontGuardScript()}</body></html>`;
-  const translated = applyClientReportSweepTranslations(applyCarinfoMarketTitle(html, p), lang);
+  const translated = applyClientReportSweepTranslations(sweepClientSourceNames(applyCarinfoMarketTitle(html, p), lang), lang);
   return b2bInternational ? applyB2bInternationalReportChrome(translated) : translated;
 }
 

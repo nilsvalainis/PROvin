@@ -102,7 +102,7 @@ describe("parseCarfaxReportText - Zviedrija", () => {
       expect.arrayContaining([
         { label: "Krāsa", value: "melna" },
         { label: "Virsbūve", value: "universālis" },
-        { label: "Kopējā jauda", value: "140 kW / 190 hp" },
+        { label: "Kopējā jauda", value: "140 kW / 190 ZS" },
         { label: "Ātrumkārba", value: "automātiskā" },
       ]),
     );
@@ -129,7 +129,7 @@ describe("parseCarfaxReportText - Zviedrija", () => {
       expect.arrayContaining([
         { label: "Degviela", value: "dīzelis" },
         { label: "Pašmasa", value: "1 995 kg" },
-        { label: "Degvielas patēriņš (jauktais cikls)", value: "5,1 l/100km" },
+        { label: "Degvielas patēriņš (jauktais cikls)", value: "5,1 l/100 km" },
         { label: "EK kategorija", value: "M1" },
       ]),
     );
@@ -205,7 +205,7 @@ describe("parseCarfaxReportText - ASV / imports", () => {
     const kinds = r.history.map((e) => e.kind);
     expect(kinds).toEqual(["odometer", "odometer", "damage", "insurance_claim", "salvage", "odometer", "import"]);
     const imp = r.history.at(-1)!;
-    expect(imp).toMatchObject({ date: "06.2022", country: "Igaunija", eventLv: "Importēts no ASV uz Igaunija" });
+    expect(imp).toMatchObject({ date: "06.2022", country: "Igaunija", eventLv: "Importēts no ASV uz Igauniju" });
     expect(r.damages[0]).toMatchObject({ date: "02.05.2022", country: "ASV", cause: "sadursme" });
   });
 });
