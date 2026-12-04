@@ -154,7 +154,7 @@ const DAMAGE_TYPE_RE =
 /** Strukturēta ieraksta (negadījums / izsoles nosaukums) pilns bojājuma nosaukums. */
 const STRUCTURED_DAMAGE_RE = /(?<![\p{L}\p{N}])(?:fire|burn|burned|burnt|flood|flooded|ugunsgrēks|applūdis|plūdi)(?![\p{L}\p{N}])/iu;
 const COMMERCIAL_RE =
-  /taksometr|(?<![\p{L}\p{N}])(?:taxi|taksi)(?![\p{L}\p{N}])|nomas auto|(?<![\p{L}\p{N}])rental(?![\p{L}\p{N}])|policijas\s+(?:auto|transport)|police\s+(?:car|vehicle|fleet)/i;
+  /taksometr|(?<![\p{L}\p{N}])(?:taxi|taksi)(?![\p{L}\p{N}])|nomas auto|(?<![\p{L}\p{N}])rental(?![\p{L}\p{N}])|policijas\s+(?:auto|transport)|police\s+(?:car|vehicle|fleet)/iu;
 /** Noliegums tūlīt pēc atslēgvārda («Total loss: nē»). */
 const NEGATED_AFTER_RE = /^[^.!?\n;]{0,25}?:\s*(?:no|nē|nav|none|nein|0|-|false)(?![\p{L}\p{N}])/iu;
 
