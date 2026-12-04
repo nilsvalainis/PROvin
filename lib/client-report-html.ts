@@ -2178,13 +2178,26 @@ function buildCsddAvotuSubsection(
 function buildTirgusPriceHistoryTableHtml(f: TirgusFormFields): string {
   // 04.12: tā pati rinda (cena, nobraukums, datums) divreiz netiek rādīta.
   const seenRows = new Set<string>();
-  const rows = (f.priceHistory ?? []).filter((r) => {
+  const dedupRows = (f.priceHistory ?? []).filter((r) => {
     const key = `${r.price}|${r.mileage}|${r.date}`;
     if (seenRows.has(key)) return false;
     seenRows.add(key);
     return true;
   });
-  if (!tirgusPriceHistoryHasRows(rows)) return "";
+  if (!tirgusPriceHistoryHasRows(dedupRows)) return "";
+  // 04.12: secība pēc datuma (jaunākais augšā); bez datuma - sākotnējā relatīvā secība (stabila kārtošana).
+  const dateMs = (d: string): number | null => {
+    const t = d.trim();
+    const m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/) ?? null;
+    if (m) return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return iso ? Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : null;
+  };
+  const indexed = dedupRows.map((r, i) => ({ r, i, t: dateMs(r.date) }));
+  const allDated = indexed.every((x) => x.t != null);
+  const rows = allDated
+    ? indexed.sort((a, b) => b.t! - a.t! || a.i - b.i).map((x) => x.r)
+    : dedupRows;
   const priceChange = rows[0]!.price - rows[rows.length - 1]!.price;
   const days = parseListedForSaleDays(f.listedForSale);
   // 04.12 (Nils, variants C): visas rindas paliek; rinda, kur cena nemainās pret hronoloģiski

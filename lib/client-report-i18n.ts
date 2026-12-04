@@ -195,7 +195,6 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   // Tirgus lauki
   "Auto pārdošanā (dienas):": { en: "Days on sale:", ru: "Дней в продаже:" },
   "Izveidots:": { en: "Listed on:", ru: "Опубликовано:" },
-  Izveidots: { en: "Listed on", ru: "Опубликовано" },
   "Cenas izmaiņas (eiro):": { en: "Price changes (EUR):", ru: "Изменения цены (EUR):" },
   "Odometrs, km:": { en: "Odometer reading, km:", ru: "Пробег, км:" },
 
@@ -716,7 +715,6 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
     "Späterer CSDD-Eintrag registriert - Prüfergebnis in der Quelle nicht angegeben.",
   "Auto pārdošanā (dienas):": "Inseriert (Tage):",
   "Izveidots:": "Erstellt:",
-  Izveidots: "Erstellt am",
   "Cenas izmaiņas (eiro):": "Preisänderungen (EUR):",
   "Odometrs, km:": "Kilometerstand, km:",
   "Drukāt / PDF": "Drucken / PDF",
@@ -1097,6 +1095,12 @@ export function translateClientReportNone(lang: ClientReportLang): string {
  * praktiski neaizskar dinamisko (AI ģenerēto) tekstu, kas šajā brīdī jau ir
  * iztulkots atsevišķi.
  */
+const LISTING_CREATED_META: Partial<Record<ClientReportLang, string>> = {
+  en: "Listed on",
+  ru: "Опубликовано",
+  de: "Erstellt am",
+};
+
 export function applyClientReportStaticTranslations(html: string, lang: ClientReportLang): string {
   if (lang === "lv") return html;
   let out = html.replace(/<html lang="lv"/, `<html lang="${lang}"`);
@@ -1105,6 +1109,9 @@ export function applyClientReportStaticTranslations(html: string, lang: ClientRe
     if (!translated || translated === lv) continue;
     out = out.replace(staticKeyPattern(lv), translated);
   }
+  // Sludinājuma vēstures virsraksta «Izveidots dd.mm.gggg» - šaura aizstāšana (bez globālas atslēgas).
+  const created = LISTING_CREATED_META[lang];
+  if (created) out = out.replace(/(<span class="pdf-lh-meta">)Izveidots /g, `$1${created} `);
   const more = translateClientReportLifeMore(lang);
   if (more !== "Vēl") {
     out = out.replace(/(<button\b[^>]*\bdata-life-more\b[^>]*>)Vēl(<\/button>)/g, `$1${more}$2`);

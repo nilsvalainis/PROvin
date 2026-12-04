@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyTirgusFields } from "@/lib/admin-source-blocks";
 import { buildClientReportDocumentHtml, type ClientReportPayload } from "@/lib/client-report-html";
+import { applyClientReportStaticTranslations } from "@/lib/client-report-i18n";
 import { lintClientReportPdfHtml } from "@/lib/client-report-pdf-lint";
 
 function minimalPayloadForTests(overrides: Partial<ClientReportPayload> = {}): ClientReportPayload {
@@ -126,6 +127,23 @@ describe("Sludinājuma vēsture - variants C", () => {
       const h = render(ROWS, lang);
       const bad = lintClientReportPdfHtml(h, lang).filter((f) => /lh-|Izveidots|Cenas izmaiņ/.test(f.text + f.where));
       expect(bad).toEqual([]);
+    }
+  });
+
+  it("is order-independent: reversed and shuffled input give the identical card", () => {
+    const cardOf = (h: string) => h.match(/<table class="pdf-listing-price-history-table pdf-lh-table"[\s\S]*?<\/table>/)?.[0] ?? "";
+    const base = cardOf(render(ROWS));
+    expect(base).not.toBe("");
+    expect(cardOf(render([...ROWS].reverse()))).toBe(base);
+    const shuffled = [ROWS[2]!, ROWS[4]!, ROWS[0]!, ROWS[3]!, ROWS[1]!];
+    expect(cardOf(render(shuffled))).toBe(base);
+    const iso = ROWS.map((r) => ({ ...r, date: r.date.split(".").reverse().join("-") })).reverse();
+    expect(cardOf(render(iso)).replace(/\d{4}-\d{2}-\d{2}/g, "")).toContain("pdf-lh-chip");
+  });
+
+  it("does not translate other 'Izveidots' texts globally", () => {
+    for (const lang of ["en", "ru", "de"] as const) {
+      expect(applyClientReportStaticTranslations("<p>Izveidots pasūtījums</p>", lang)).toBe("<p>Izveidots pasūtījums</p>");
     }
   });
 });
