@@ -13,13 +13,21 @@ import {
   prepareWhatsAppTextForUrl,
   WHATSAPP_WA_ME_TRUNCATION_SUFFIX,
 } from "@/lib/whatsapp-wa-me-url";
+import {
+  whatsappPrefillForOrder,
+  whatsappPrefillReportReady,
+} from "@/lib/admin-whatsapp-messages";
+import {
+  buildIrissOfferClientLinkMessage,
+  IRISS_OFFER_PUBLIC_BRAND,
+} from "@/lib/iriss-offer-client-link";
 
 /** Atlikušie atradumi bez implementācijas (it.todo). */
-export const WHATSAPP_TEMPLATES_KNOWN_DEBT_COUNT = 11;
+export const WHATSAPP_TEMPLATES_KNOWN_DEBT_COUNT = 9;
 
 describe("whatsapp templates audit debt (docs/audits/whatsapp-templates.md)", () => {
   it("known debt count matches documented open findings", () => {
-    expect(WHATSAPP_TEMPLATES_KNOWN_DEBT_COUNT).toBe(11);
+    expect(WHATSAPP_TEMPLATES_KNOWN_DEBT_COUNT).toBe(9);
   });
 
   it("WA-001: kanoniskais buildWaMeUrl un dealerSendWhatsappUrl", () => {
@@ -82,11 +90,34 @@ describe("whatsapp templates audit debt (docs/audits/whatsapp-templates.md)", ()
 
   it.todo("WA-010: WhatsAppFab prefill");
 
-  it.todo("WA-011: PROVIN vs IRISS brendings uzraudzība");
+  it("WA-011: PROVIN WA un IRISS piedāvājums nejauc zīmolus", () => {
+    const provin = whatsappPrefillReportReady({ kind: "audits", vin: "WAUZZZF44LA062962" });
+    expect(provin).toContain("PROVIN AUDITS");
+    expect(provin).not.toContain("Dzintarzeme");
+    expect(provin).not.toContain("IRISS");
+
+    const irissMsg = buildIrissOfferClientLinkMessage({
+      url: "https://www.provin.lv/a/exampletoken________",
+      vehicle: "Volvo XC90",
+    });
+    expect(IRISS_OFFER_PUBLIC_BRAND).toBe("Dzintarzeme Auto");
+    expect(irissMsg.text).toContain("Dzintarzeme Auto");
+    expect(irissMsg.text).not.toMatch(/\bPROVIN\b/);
+  });
 
   it.todo("WA-014: summas formāts šablonos");
 
-  it.todo("WA-015: Unicode garās svītras");
+  it("WA-015: kanoniskajos WA prefiliem nav Unicode garo svītru", () => {
+    const samples = [
+      whatsappPrefillForOrder({ checkoutLine: "dealer", vin: "WAUZZZF44LA062962" }),
+      whatsappPrefillForOrder({ checkoutLine: "audits", vin: "WAUZZZF44LA062962" }),
+      buildIrissOfferClientLinkMessage({ url: "https://www.provin.lv/a/t", vehicle: "BMW 320" }).text,
+    ];
+    for (const t of samples) {
+      expect(t).not.toMatch(/—/);
+      expect(t).not.toMatch(/–/);
+    }
+  });
 
   it.todo("WA-016: operatora brīvais whatsappText");
 
