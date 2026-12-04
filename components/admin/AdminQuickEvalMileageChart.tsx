@@ -10,12 +10,12 @@ import {
 /**
  * Nobraukuma grafiks ātrā vērtējuma kopsavilkumā: visi rādījumi (marķiera forma = avota tips),
  * valstu periodi gaiši pelēkā fonā ar robežām un kodu, kritums sarkanā joslā ar žetonu,
- * LTAB negadījumi kā sarkani rombi uz laika ass. Sarkans tikai fons / zīme, ne teksts.
+ * LTAB negadījumi kā plāna sarkana līnija ar žetonu «LTAB». Sarkans tikai fons / zīme, ne teksts.
  */
 
 const W = 600;
 const H = 200;
-const PAD = { l: 48, r: 12, t: 22, b: 28 };
+const PAD = { l: 48, r: 12, t: 30, b: 28 };
 const INK = "#1d1d1f";
 const MUTED = "#6e6e73";
 const LINE = "#e5e5ea";
@@ -158,13 +158,17 @@ export function AdminQuickEvalMileageChart({
         </g>
       ))}
       {ltabDated.map((e, i) => {
+        // LTAB (Nils 04.12, variants B): plāna sarkana vertikāla līnija ar mazu žetonu «LTAB» augšā.
         const cx = x(e.t);
-        const cy = H - PAD.b;
+        const top = PAD.t - 2;
         return (
           <g key={`l${i}`} data-testid="ltab-marker">
             <title>{`LTAB ${e.date} · ${e.label}`}</title>
-            <line x1={cx} x2={cx} y1={PAD.t} y2={cy} stroke={RED} strokeWidth={1} strokeDasharray="3 3" />
-            <rect x={cx - 5} y={cy - 5} width={10} height={10} fill={RED} transform={`rotate(45 ${cx} ${cy})`} />
+            <line x1={cx} x2={cx} y1={top + 12} y2={H - PAD.b} stroke={RED} strokeWidth={1} />
+            <rect x={cx - 17} y={top} width={34} height={14} rx={7} fill={RED} />
+            <text x={cx} y={top + 10.5} textAnchor="middle" fontSize={10} fontWeight={600} fill="#fff">
+              LTAB
+            </text>
           </g>
         );
       })}

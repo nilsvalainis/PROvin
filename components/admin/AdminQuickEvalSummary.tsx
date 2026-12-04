@@ -10,12 +10,12 @@ import {
   quickEvalChartRange,
 } from "@/components/admin/AdminQuickEvalMileageChart";
 import { LISTING_PEEK_COMMENT_MIN_LEN } from "@/lib/listing-peek-send-comment-input";
-import { AdminListingPeekTopicChips } from "@/components/admin/AdminListingPeekTopicChips";
-import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
-import { LISTING_PEEK_TOPIC_LUCIDE } from "@/lib/admin-lucide-registry";
 import {
   LISTING_PEEK_TOPICS,
   insertListingPeekLetterSentence,
+  listingPeekSelectedPhraseIds,
+  type ListingPeekTone,
+  type ListingPeekTopicId,
   removeListingPeekSentence,
   stripListingPeekCommentLeadingGreeting,
 } from "@/lib/listing-peek-comment-presets";
@@ -300,7 +300,7 @@ function LtabCard({ ltab }: { ltab: QuickEvalLtabView }) {
         <ul className="flex flex-col gap-1">
           {ltab.events.map((e, i) => (
             <li key={`${e.date}-${i}`} className="flex items-center gap-3 rounded-[8px] bg-[#fde4e1] px-2.5 py-1.5 text-[13px] text-[var(--color-apple-text)]">
-              <span className="h-2.5 w-2.5 shrink-0 rotate-45 rounded-[1px] bg-[#d92d20]" aria-hidden />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#d92d20]" aria-hidden />
               <b className="font-semibold tabular-nums">{e.date}</b>
               <span>{e.label}</span>
             </li>
@@ -350,7 +350,10 @@ function MileageCard({
           ))}
           {ltab.events.some((e) => e.t != null) ? (
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2.5 w-2.5 rotate-45 rounded-[1px] bg-[#d92d20]" aria-hidden />
+              <svg viewBox="0 0 22 14" className="h-3.5 w-[22px]" aria-hidden>
+                <line x1="11" x2="11" y1="5" y2="14" stroke="#d92d20" strokeWidth="1" />
+                <rect x="3" y="0" width="16" height="6" rx="3" fill="#d92d20" />
+              </svg>
               LTAB
             </span>
           ) : null}
@@ -468,8 +471,8 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
   return (
     <section aria-label="Kopsavilkums" className="mt-4 flex flex-col gap-2.5 lg:gap-3" data-testid="qe-summary">
       <IdentBand ident={props.ident} />
-      {/* 04.12 (Nils: bez tukšumiem): divas kolonnas - kreisā problēmas + LTAB + signāli + šabloni, labā grafiks + komentārs
-          + piedāvājums + pogas. Ja kreisā garāka, atlikušo vietu aizņem komentāra teksta lauks (ne tukša kartīte). */}
+      {/* 04.12 (Nils: bez tukšumiem): divas kolonnas - kreisā problēmas + LTAB + signāli + piedāvājums, labā grafiks + komentārs
+          (šablonu cilnes + teksts) + pogas. Ja kreisā garāka, atlikušo vietu aizņem komentāra teksta lauks (ne tukša kartīte). */}
       <div className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-[1fr_1.2fr] lg:gap-3">
       <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-3" data-testid="qe-left">
         {/* Telefonā viena kolonna maketa secībā (order), datorā divas kolonnas. */}
@@ -581,32 +584,25 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
         )}
       </div>
 
-        {/* Esošās sagataves ar to pašu izskatu kā «Vēstule pa tēmām»: viena kartīte, tēma vienā rindā, klikšķis pievieno / noņem komentārā. */}
-        <div className={`${card} max-lg:order-6`} data-testid="qe-templates">
-          <h3 className="mb-1 text-[15px] font-semibold text-[var(--color-apple-text)]">Šabloni</h3>
-          <div className="flex flex-col">
-            {LISTING_PEEK_TOPICS.map((topic) => {
-              const Icon = LISTING_PEEK_TOPIC_LUCIDE[topic.id];
-              return (
-                <div key={topic.id} className="flex items-start gap-2 border-b border-[#f0f0f3] py-1.5 last:border-0">
-                  <span className="flex w-[118px] shrink-0 items-center gap-1.5 pt-0.5" title={topic.title}>
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50" aria-hidden>
-                      <AdminProvinLucide icon={Icon} size={13} />
-                    </span>
-                    <span className="truncate text-[12px] font-semibold text-[var(--color-apple-text)]">{topic.title}</span>
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <AdminListingPeekTopicChips
-                      topicId={topic.id}
-                      fieldText={text}
-                      onToggle={(phrase) =>
-                        setText((prev) => (prev.includes(phrase) ? removeListingPeekSentence(prev, phrase) : insertListingPeekLetterSentence(prev, phrase)))
-                      }
-                    />
-                  </div>
-                </div>
-              );
-            })}
+
+        <div className={`${card} max-lg:order-7`} data-testid="qe-offer">
+          <h3 className="mb-2 text-[15px] font-semibold text-[var(--color-apple-text)]">Piedāvājums</h3>
+          <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Piedāvājums">
+            {props.offers.map((o) => (
+              <label
+                key={o.id}
+                className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[10px] border-2 px-3 py-1.5 ${
+                  offer === o.id ? "border-[#2563eb] bg-white" : "border-transparent bg-[#f5f5f7]"
+                }`}
+              >
+                <input type="radio" name={`qe-offer-${peekId}`} checked={offer === o.id} onChange={() => chooseOffer(o.id)} className="h-5 w-5 shrink-0 accent-[#2563eb]" />
+                <span className="flex flex-1 flex-col">
+                  <b className="text-[14px] font-semibold text-[var(--color-apple-text)]">{o.title}</b>
+                  <em className="text-[12px] not-italic text-[var(--color-provin-muted)]">{o.sub}</em>
+                </span>
+                <span className="text-[14px] font-semibold tabular-nums text-[var(--color-apple-text)]">{o.price}</span>
+              </label>
+            ))}
           </div>
         </div>
 
@@ -620,6 +616,9 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
             <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Komentārs klientam</h3>
             <span className={chip}>{sourceLabel}</span>
           </div>
+          <TemplateTabs text={text} onToggle={(phrase) =>
+            setText((prev) => (prev.includes(phrase) ? removeListingPeekSentence(prev, phrase) : insertListingPeekLetterSentence(prev, phrase)))
+          } />
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -648,27 +647,6 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
                 {aiBusy ? "Ģenerē…" : source === "ai" ? "Ģenerēt vēlreiz" : "Ģenerēt ar AI"}
               </button>
             </div>
-          </div>
-        </div>
-
-        <div className={`${card} max-lg:order-7`} data-testid="qe-offer">
-          <h3 className="mb-2 text-[15px] font-semibold text-[var(--color-apple-text)]">Piedāvājums</h3>
-          <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Piedāvājums">
-            {props.offers.map((o) => (
-              <label
-                key={o.id}
-                className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[10px] border-2 px-3 py-1.5 ${
-                  offer === o.id ? "border-[#2563eb] bg-white" : "border-transparent bg-[#f5f5f7]"
-                }`}
-              >
-                <input type="radio" name={`qe-offer-${peekId}`} checked={offer === o.id} onChange={() => chooseOffer(o.id)} className="h-5 w-5 shrink-0 accent-[#2563eb]" />
-                <span className="flex flex-1 flex-col">
-                  <b className="text-[14px] font-semibold text-[var(--color-apple-text)]">{o.title}</b>
-                  <em className="text-[12px] not-italic text-[var(--color-provin-muted)]">{o.sub}</em>
-                </span>
-                <span className="text-[14px] font-semibold tabular-nums text-[var(--color-apple-text)]">{o.price}</span>
-              </label>
-            ))}
           </div>
         </div>
 
@@ -747,6 +725,71 @@ function SignalEditor({
             Dzēst
           </button>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ── Šabloni: cilnes pa tēmām + čipi (Nila 1. koncepts, čipu stils A) ──────────────
+
+const TONE_DOT: Record<ListingPeekTone, string> = {
+  positive: "#3aa57a",
+  caution: "#d4a23a",
+  concern: "#d9772b",
+  critical: "#dc2626",
+  info: "#9ca3af",
+};
+
+function TemplateTabs({ text, onToggle }: { text: string; onToggle: (phrase: string) => void }) {
+  const [active, setActive] = useState<ListingPeekTopicId>(LISTING_PEEK_TOPICS[0]!.id);
+  const topic = LISTING_PEEK_TOPICS.find((t) => t.id === active) ?? LISTING_PEEK_TOPICS[0]!;
+  const selected = new Set(listingPeekSelectedPhraseIds(topic.id, text));
+  return (
+    <div className="mb-2" data-testid="qe-templates">
+      <div className="-mx-1 mb-2 flex gap-0.5 overflow-x-auto border-b border-[#e5e5ea] px-1 [scrollbar-width:none]" role="tablist" aria-label="Šabloni">
+        {LISTING_PEEK_TOPICS.map((t) => {
+          const n = listingPeekSelectedPhraseIds(t.id, text).length;
+          const on = t.id === topic.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setActive(t.id)}
+              className={`-mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3.5 text-[13px] text-[var(--color-apple-text)] lg:h-8 lg:px-3 lg:text-[12px] ${
+                on ? "border-[#111827] font-semibold" : "border-transparent font-medium"
+              }`}
+            >
+              {t.title}
+              {n ? (
+                <i className={`ml-1.5 inline-block h-4 min-w-4 rounded-full px-1 text-center text-[10px] font-semibold not-italic leading-4 ${on ? "bg-[#111827] text-white" : "bg-[#f0f0f3] text-[var(--color-apple-text)]"}`}>
+                  {n}
+                </i>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-x-2 gap-y-2.5 lg:gap-1.5" role="tabpanel">
+        {topic.phrases.map((p) => {
+          const on = selected.has(p.id);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              data-on={on}
+              title={p.text}
+              onClick={() => onToggle(p.text)}
+              className={`relative inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium after:absolute after:-inset-y-1.5 after:-inset-x-0.5 after:content-[''] lg:h-7 lg:px-3 lg:text-[12px] lg:after:hidden ${
+                on ? "border-[#111827] bg-[#111827] text-white" : "border-[#d1d5db] bg-white text-[var(--color-apple-text)] hover:bg-[#f5f5f7]"
+              }`}
+            >
+              <span className="mr-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: TONE_DOT[p.tone] }} aria-hidden />
+              {p.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
