@@ -18,9 +18,9 @@ describe("plural-forms audit (2. solis - drošie labojumi)", () => {
   });
 
   it("messages/lv/partner.json ICU plural bulkOrderCta, packQtyN, bulkCreditsLine", () => {
-    const p = partnerLv.Partner as Record<string, string>;
+    const p = partnerLv.Partner;
     expect(p.bulkOrderCta).toContain("plural");
-    expect(partnerLv.Partner.packQtyN).toContain("plural");
+    expect(p.packQtyN).toContain("plural");
     expect(p.bulkCreditsLine).toContain("plural");
     expect(p.bulkWalletOrderCta).toContain("plural");
   });
