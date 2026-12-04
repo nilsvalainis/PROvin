@@ -1,0 +1,642 @@
+/**
+ * Ātro vērtējumu kopsavilkuma logs (Nils 04.12, makets variants A).
+ * Tīra loģika (bez tīkla, testējama): modeļa galvenās problēmas no zināšanu bāzes, nobraukuma punkti grafikam
+ * ar krituma atzīmēm, LTAB notikumi, signāli e-pastam (automātiskie + manuālie) un klienta komentāra aizsargi.
+ *
+ * Klienta komentāra princips (Nils): signāli un vispārējs komentārs, neko tieši nepasakot - bez km, datumiem,
+ * summām, avotu nosaukumiem, bez «pirkt / nepirkt» verdikta un bez vārda «eksperts»; mudina pasūtīt AUDITU
+ * vai dīlera datus.
+ */
+import {
+  LISTING_PEEK_COMMENT_CLOSER,
+  LISTING_PEEK_TOPICS,
+  joinListingPeekSentences,
+  listingPeekPhraseById,
+} from "@/lib/listing-peek-comment-presets";
+import { QUICK_EVAL_SOURCE_NAME_RE, type QuickEvalRedFlag } from "@/lib/quick-eval-auto-core";
+
+// ── Konstantes ─────────────────────────────────────────────────────────
+
+/** Nobraukuma kritums (km), no kura grafikā rāda sarkanu joslu un signālu. Viegli maināms. */
+export const QUICK_EVAL_MILEAGE_DROP_KM = 10_000;
+
+/** Cik rindu rāda «Modeļa galvenās problēmas» (3-6, katra viena īsa rinda). */
+export const QUICK_EVAL_PROBLEMS_MAX = 6;
+export const QUICK_EVAL_PROBLEMS_MIN = 3;
+/** Vienas problēmu rindas maksimālais garums (īsi un kodolīgi). */
+export const QUICK_EVAL_PROBLEM_TEXT_MAX = 150;
+
+// ── Modeļa galvenās problēmas ─────────────────────────────────────────
+
+export const QUICK_EVAL_PROBLEM_NODES = ["engine", "gearbox", "electronics", "suspension", "body", "other"] as const;
+export type QuickEvalProblemNode = (typeof QUICK_EVAL_PROBLEM_NODES)[number];
+
+export const QUICK_EVAL_PROBLEM_NODE_LABEL: Record<QuickEvalProblemNode, string> = {
+  engine: "Dzinējs",
+  gearbox: "Kārba",
+  electronics: "Elektronika",
+  suspension: "Piekare",
+  body: "Virsbūve",
+  other: "Cits",
+};
+
+export type QuickEvalProblemSource = "kb" | "ai";
+
+export type QuickEvalProblemLine = { node: QuickEvalProblemNode; text: string; source: QuickEvalProblemSource };
+
+export type QuickEvalMissingField = "engine_code" | "model";
+
+export const QUICK_EVAL_MISSING_LABEL: Record<QuickEvalMissingField, string> = {
+  engine_code: "dzinēja kods",
+  model: "marka un modelis",
+};
+
+export type QuickEvalProblemsState = {
+  at: string;
+  lines: QuickEvalProblemLine[];
+  missing: QuickEvalMissingField[];
+  /** Kods, ar kuru ģenerēts (manuāls / no avotiem). */
+  engineCode?: string;
+  /** AI minējums, ja koda nav - rāda kā «iespējams», nekad kā faktu. */
+  engineCodeGuess?: string;
+  /** «Audi A4 2013 · dīzelis · 130 kW» - ar ko ģenerēts. */
+  vehicleLabel?: string;
+  error?: string;
+};
+
+const NODE_RULES: Array<{ node: QuickEvalProblemNode; re: RegExp }> = [
+  { node: "gearbox", re: /kārb|dsg|s-?tronic|mehatron|sajūg|transmis|pārnesum|tiptronic|steptronic|variator|cvt|reduktor|kardān|pusas|divmas/i },
+  { node: "engine", re: /dzinēj|motor|ķēd|siksn|turb|inžektor|iesmidz|sprausl|eļļ|egr|dpf|fap|adblue|galvas|virzuļ|klaņ|kloķ|cilindr|dzesē|termostat|ūdens sūkn|starpdzes|degviel|aizdedz|blīv/i },
+  { node: "electronics", re: /elektr|ecu|sensor|devēj|vadu|multimed|bloks|modul|akumul|ģenerator|starter|stāvbremz|lukturi|kontaktligzd/i },
+  { node: "suspension", re: /piekar|svirs|amortiz|bukse|stūr|bremz|gultņ|atsper|pneimo|stabilizator|rumb/i },
+  { node: "body", re: /rūs|korozij|virsbūv|durv|jumt|arkas|slieks|lūk|ūdens noplūd|salon/i },
+];
+
+/** Zināšanu apgalvojums -> mezgls pēc atslēgvārdiem (pirmais trāpījums secībā kārba, dzinējs, …). */
+export function classifyProblemNode(text: string): QuickEvalProblemNode {
+  for (const r of NODE_RULES) if (r.re.test(text)) return r.node;
+  return "other";
+}
+
+const EUR_RE = /\d[\d\s.,]*\s*(?:€|eur\b|eiro)/gi;
+
+/** Viena īsa rinda: bez EUR summām, avota piezīmēm, markdown; pirmais teikums, max garums. */
+export function shortenProblemText(raw: string, max = QUICK_EVAL_PROBLEM_TEXT_MAX): string {
+  let t = String(raw ?? "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/\((?:avots|source)[^)]*\)/gi, "")
+    .replace(/^[A-Z0-9|]{2,20}:\s*/, "")
+    .replace(EUR_RE, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const first = /^(.+?[.!?])(\s|$)/.exec(t)?.[1];
+  if (first && first.length >= 20) t = first;
+  if (t.length > max) {
+    const cut = t.slice(0, max - 1);
+    t = `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 20)).replace(/[,;:\s]+$/, "")}…`;
+  }
+  if (t && !/[.!?…]$/.test(t)) t += ".";
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+export type QuickEvalKnowledgeClaim = { aggregate: string; claim: string; seenCount?: number };
+
+/** Zināšanu bāzes apgalvojumi -> problēmu rindas (max 2 katram mezglam, kopā līdz 6). */
+export function problemsFromKnowledge(claims: readonly QuickEvalKnowledgeClaim[]): QuickEvalProblemLine[] {
+  const sorted = [...claims].sort((a, b) => (b.seenCount ?? 0) - (a.seenCount ?? 0));
+  const out: QuickEvalProblemLine[] = [];
+  const perNode = new Map<QuickEvalProblemNode, number>();
+  const seen = new Set<string>();
+  for (const c of sorted) {
+    const text = shortenProblemText(c.claim);
+    if (text.length < 12) continue;
+    const key = text.toLowerCase().slice(0, 60);
+    if (seen.has(key)) continue;
+    const node = classifyProblemNode(c.claim);
+    if ((perNode.get(node) ?? 0) >= 2) continue;
+    seen.add(key);
+    perNode.set(node, (perNode.get(node) ?? 0) + 1);
+    out.push({ node, text, source: "kb" });
+    if (out.length >= QUICK_EVAL_PROBLEMS_MAX) break;
+  }
+  return sortProblemLines(out);
+}
+
+export function sortProblemLines(lines: readonly QuickEvalProblemLine[]): QuickEvalProblemLine[] {
+  const rank = (n: QuickEvalProblemNode) => QUICK_EVAL_PROBLEM_NODES.indexOf(n);
+  return [...lines].sort((a, b) => rank(a.node) - rank(b.node));
+}
+
+/** Vai vajag AI papildinājumu: par maz rindu vai nav dzinēja / kārbas. */
+export function problemsNeedAi(lines: readonly QuickEvalProblemLine[]): boolean {
+  if (lines.length < QUICK_EVAL_PROBLEMS_MIN) return true;
+  const nodes = new Set(lines.map((l) => l.node));
+  return !nodes.has("engine") || !nodes.has("gearbox");
+}
+
+/** Zināšanu bāzes rindas uzvar; AI aizpilda tikai mezglus, kuru vēl nav (un kopā līdz 6). */
+export function mergeProblemLines(kb: readonly QuickEvalProblemLine[], ai: readonly QuickEvalProblemLine[]): QuickEvalProblemLine[] {
+  const out = [...kb];
+  const have = new Set(kb.map((l) => l.node));
+  for (const l of ai) {
+    if (out.length >= QUICK_EVAL_PROBLEMS_MAX) break;
+    if (have.has(l.node) && l.node !== "other") continue;
+    if (out.some((o) => o.text.toLowerCase() === l.text.toLowerCase())) continue;
+    out.push(l);
+    have.add(l.node);
+  }
+  return sortProblemLines(out);
+}
+
+function coerceJson(raw: unknown): Record<string, unknown> | null {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
+  if (typeof raw !== "string") return null;
+  const t = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+  for (const cand of [t, /\{[\s\S]*\}/.exec(t)?.[0] ?? ""]) {
+    if (!cand) continue;
+    try {
+      const p: unknown = JSON.parse(cand);
+      if (p && typeof p === "object" && !Array.isArray(p)) return p as Record<string, unknown>;
+    } catch {
+      /* nākamais */
+    }
+  }
+  return null;
+}
+
+const ENGINE_CODE_RE = /^[A-Z0-9]{2,4}[A-Z0-9 .-]{0,8}$/;
+
+export function normalizeEngineCode(raw: unknown): string {
+  const t = String(raw ?? "").trim().toUpperCase().replace(/\s+/g, " ").slice(0, 14);
+  return ENGINE_CODE_RE.test(t) && /[A-Z]/.test(t) ? t : "";
+}
+
+/** AI JSON {lines:[{node,text}], engineCodeGuess} -> tīras rindas (bez EUR, bez avotu nosaukumiem). */
+export function parseProblemsAiPayload(raw: unknown): { lines: QuickEvalProblemLine[]; engineCodeGuess: string } | null {
+  const o = coerceJson(raw);
+  if (!o) return null;
+  const arr = Array.isArray(o.lines) ? o.lines : Array.isArray(o.problems) ? o.problems : null;
+  if (!arr) return null;
+  const lines: QuickEvalProblemLine[] = [];
+  for (const it of arr) {
+    if (!it || typeof it !== "object") continue;
+    const r = it as Record<string, unknown>;
+    const text = shortenProblemText(String(r.text ?? ""));
+    if (text.length < 12 || QUICK_EVAL_SOURCE_NAME_RE.test(text)) continue;
+    const nodeRaw = String(r.node ?? "").trim().toLowerCase();
+    const node = (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(nodeRaw) ? (nodeRaw as QuickEvalProblemNode) : classifyProblemNode(text);
+    lines.push({ node, text, source: "ai" });
+  }
+  return { lines: sortProblemLines(lines).slice(0, QUICK_EVAL_PROBLEMS_MAX), engineCodeGuess: normalizeEngineCode(o.engineCodeGuess) };
+}
+
+const ENGINE_CODE_IN_TEXT_RE = /(?:dzinēja kods|motora kods|engine code|motorkode|motorcode|motorkod)\s*[:\-]?\s*([A-Z0-9]{3,8})\b/i;
+
+/** Dzinēja kods no avotu tekstiem (VIN SCAN rindas, CSDD raw), ja kāds to satur. */
+export function engineCodeFromTexts(texts: readonly (string | null | undefined)[]): string {
+  for (const t of texts) {
+    const m = ENGINE_CODE_IN_TEXT_RE.exec(String(t ?? ""));
+    const code = normalizeEngineCode(m?.[1]);
+    if (code) return code;
+  }
+  return "";
+}
+
+export function problemsMissing(input: { engineCode: string; makeModel: string }): QuickEvalMissingField[] {
+  const out: QuickEvalMissingField[] = [];
+  if (!input.makeModel.trim()) out.push("model");
+  if (!input.engineCode.trim()) out.push("engine_code");
+  return out;
+}
+
+export function parseProblemsState(raw: unknown): QuickEvalProblemsState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.at !== "string") return null;
+  const lines = Array.isArray(o.lines)
+    ? o.lines
+        .map((l) => l as Record<string, unknown>)
+        .filter((l) => (QUICK_EVAL_PROBLEM_NODES as readonly string[]).includes(String(l?.node)) && typeof l?.text === "string" && l.text.trim())
+        .map((l) => ({
+          node: l.node as QuickEvalProblemNode,
+          text: String(l.text).slice(0, 300),
+          source: (l.source === "ai" ? "ai" : "kb") as QuickEvalProblemSource,
+        }))
+    : [];
+  const missing = Array.isArray(o.missing)
+    ? o.missing.filter((m): m is QuickEvalMissingField => m === "engine_code" || m === "model")
+    : [];
+  const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
+  return {
+    at: o.at,
+    lines,
+    missing,
+    ...(str(o.engineCode, 14) ? { engineCode: str(o.engineCode, 14) } : {}),
+    ...(str(o.engineCodeGuess, 14) ? { engineCodeGuess: str(o.engineCodeGuess, 14) } : {}),
+    ...(str(o.vehicleLabel, 120) ? { vehicleLabel: str(o.vehicleLabel, 120) } : {}),
+    ...(str(o.error, 200) ? { error: str(o.error, 200) } : {}),
+  };
+}
+
+// ── Nobraukuma grafiks ─────────────────────────────────────────────────
+
+export type QuickEvalMileageKind = "inspection" | "service" | "auction" | "listing" | "other";
+
+export const QUICK_EVAL_MILEAGE_KIND_LABEL: Record<QuickEvalMileageKind, string> = {
+  inspection: "Apskate",
+  service: "Serviss",
+  auction: "Izsole / ārzemēs",
+  listing: "Sludinājums",
+  other: "Cits",
+};
+
+export type QuickEvalMileagePoint = {
+  /** ms no epohas (mēneša / dienas precizitāte). */
+  t: number;
+  km: number;
+  kind: QuickEvalMileageKind;
+  /** Avota nosaukums (tikai adminam). */
+  source: string;
+  /** Datums kā avotā (rādīšanai). */
+  date: string;
+};
+
+export type QuickEvalMileageDrop = { from: QuickEvalMileagePoint; to: QuickEvalMileagePoint; km: number };
+
+export type QuickEvalMileageReading = { date: string; odometer: string; source: string };
+
+/** «2021-10-05», «05.10.2021», «2021.10.05», «10/2021», «10.2021», «2021» -> ms (UTC). */
+export function parseLooseDateMs(raw: string): number | null {
+  const t = String(raw ?? "").trim();
+  if (!t) return null;
+  let m = /^(\d{4})[-./](\d{1,2})(?:[-./](\d{1,2}))?/.exec(t);
+  if (m) return utc(+m[1]!, +m[2]!, m[3] ? +m[3] : 1);
+  m = /^(\d{1,2})[-./](\d{1,2})[-./](\d{4})/.exec(t);
+  if (m) return utc(+m[3]!, +m[2]!, +m[1]!);
+  m = /^(\d{1,2})[./](\d{4})$/.exec(t);
+  if (m) return utc(+m[2]!, +m[1]!, 1);
+  m = /^(\d{4})$/.exec(t);
+  if (m) return utc(+m[1]!, 7, 1);
+  return null;
+}
+
+function utc(y: number, mo: number, d: number): number | null {
+  if (y < 1950 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return Date.UTC(y, mo - 1, d);
+}
+
+export function parseOdometerKm(raw: string): number | null {
+  const t = String(raw ?? "");
+  if (/mi(les)?\b|jūdz/i.test(t)) return null;
+  const n = Number.parseInt(t.replace(/[^\d]/g, ""), 10);
+  return Number.isFinite(n) && n > 0 && n < 2_000_000 ? n : null;
+}
+
+export function mileageKindFromSource(source: string): QuickEvalMileageKind {
+  const s = source.toLowerCase();
+  if (/sludin|listing|ss\.lv|ss\.com|tirgus|adify|mobile\.de/.test(s)) return "listing";
+  if (/izsol|auction|copart|iaai|bid|openlane|autobid|auto1|bca|thecarapi|checkcar|ārzem/.test(s)) return "auction";
+  if (/servis|service|dīler|dealer|apkop|garant|oneauto|speckr/.test(s)) return "service";
+  if (/apskat|inspect|csdd|mnt|tjekbil|car\.info|carinfo|rdw|vegvesen|mot|tüv|tuv|§57|kfz|reģistr|registr/.test(s)) return "inspection";
+  return "other";
+}
+
+/** Visi rādījumi -> punkti (dublikāti pēc datuma + km apvienoti), hronoloģiski. */
+export function buildQuickEvalMileagePoints(readings: readonly QuickEvalMileageReading[]): QuickEvalMileagePoint[] {
+  const out: QuickEvalMileagePoint[] = [];
+  const seen = new Set<string>();
+  for (const r of readings) {
+    const t = parseLooseDateMs(r.date);
+    const km = parseOdometerKm(r.odometer);
+    if (t == null || km == null) continue;
+    const key = `${new Date(t).toISOString().slice(0, 10)}|${km}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ t, km, kind: mileageKindFromSource(r.source), source: r.source.trim() || "Avots", date: r.date.trim() });
+  }
+  return out.sort((a, b) => a.t - b.t || a.km - b.km);
+}
+
+/**
+ * Kritumi: vēlāks rādījums ir par ≥ `threshold` km mazāks nekā lielākais iepriekšējais.
+ * Pēc krituma skaitīšana sākas no jauna (viens kritums katrai epizodei).
+ */
+export function detectMileageDrops(points: readonly QuickEvalMileagePoint[], threshold = QUICK_EVAL_MILEAGE_DROP_KM): QuickEvalMileageDrop[] {
+  const out: QuickEvalMileageDrop[] = [];
+  let max: QuickEvalMileagePoint | null = null;
+  for (const p of points) {
+    if (max && max.km - p.km >= threshold && p.t > max.t) {
+      out.push({ from: max, to: p, km: max.km - p.km });
+      // Pēc krituma jauna «sērija»: tālākie augošie rādījumi nav jauni kritumi.
+      max = p;
+      continue;
+    }
+    if (!max || p.km > max.km) max = p;
+  }
+  return out;
+}
+
+// ── LTAB ──────────────────────────────────────────────────────────────
+
+export type QuickEvalLtabEvent = { t: number | null; date: string; label: string };
+
+export type QuickEvalLtabView = {
+  /** true = ir negadījumi, false = nav, null = nav pārbaudīts. */
+  claims: boolean | null;
+  events: QuickEvalLtabEvent[];
+};
+
+export function buildQuickEvalLtabView(input: {
+  mark: "clean" | "claims" | null | undefined;
+  rows?: readonly { csngDate?: string; incidentNo?: string }[];
+  certificateClaims?: readonly { date?: string; status?: string }[];
+}): QuickEvalLtabView {
+  const events: QuickEvalLtabEvent[] = [];
+  const seen = new Set<string>();
+  const push = (date: string, label: string) => {
+    const d = date.trim();
+    if (!d || seen.has(d)) return;
+    seen.add(d);
+    events.push({ t: parseLooseDateMs(d), date: d, label: label.trim() || "Negadījums" });
+  };
+  for (const c of input.certificateClaims ?? []) push(String(c.date ?? ""), String(c.status ?? ""));
+  for (const r of input.rows ?? []) push(String(r.csngDate ?? ""), "Negadījums");
+  events.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+  const claims = events.length > 0 ? true : input.mark === "claims" ? true : input.mark === "clean" ? false : null;
+  return { claims, events };
+}
+
+// ── Signāli e-pastam ──────────────────────────────────────────────────
+
+export type QuickEvalSignalSource = "mileage" | "ltab" | "flag" | "problems" | "manual";
+
+export type QuickEvalSignal = {
+  id: string;
+  title: string;
+  /** Iekšējs paskaidrojums (adminam; klientam nekad tieši). */
+  text: string;
+  source: QuickEvalSignalSource;
+  /** Avota birka adminam (piem. «LTAB», «Nobraukums»). */
+  tag: string;
+  checked: boolean;
+  /** Labots ar roku. */
+  edited?: boolean;
+};
+
+export type QuickEvalManualSignal = { id: string; title: string; text: string; checked: boolean };
+
+export type QuickEvalSignalsState = {
+  manual: QuickEvalManualSignal[];
+  /** Automātisko signālu labojumi pēc id. */
+  overrides: Record<string, { checked?: boolean; title?: string; text?: string }>;
+};
+
+export function emptySignalsState(): QuickEvalSignalsState {
+  return { manual: [], overrides: {} };
+}
+
+function hashId(s: string): string {
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+const MONTH = (t: number) => new Date(t).toISOString().slice(0, 7);
+
+function kmLv(n: number): string {
+  return `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
+}
+
+/** Automātiskie signāli no datiem (nobraukuma kritums, LTAB, sarkanie karogi, modeļa problēmas). */
+export function buildAutoSignals(input: {
+  drops: readonly QuickEvalMileageDrop[];
+  ltab: QuickEvalLtabView;
+  flags: readonly QuickEvalRedFlag[];
+  problems: readonly QuickEvalProblemLine[];
+}): Omit<QuickEvalSignal, "checked">[] {
+  const out: Omit<QuickEvalSignal, "checked">[] = [];
+  if (input.drops.length) {
+    const d = input.drops[0]!;
+    out.push({
+      id: "mileage_drop",
+      title: input.drops.length > 1 ? `Nobraukuma ieraksti nesakrīt (${input.drops.length} kritumi)` : "Nobraukuma ieraksti nesakrīt",
+      text: `Kritums ${MONTH(d.from.t)} -> ${MONTH(d.to.t)}: ${kmLv(d.from.km)} -> ${kmLv(d.to.km)}`,
+      source: "mileage",
+      tag: "Nobraukums",
+    });
+  }
+  if (input.ltab.claims === true) {
+    const n = input.ltab.events.length;
+    out.push({
+      id: "ltab_claims",
+      title: n > 1 ? `Apdrošināšanas vēsturē ${n} negadījumi` : "Apdrošināšanas vēsturē reģistrēts negadījums",
+      text: input.ltab.events.map((e) => e.date).join(", ") || "LTAB atzīme: ir zaudējumi",
+      source: "ltab",
+      tag: "LTAB",
+    });
+  }
+  for (const f of input.flags) {
+    if (f.severity === "info" && !/valst/i.test(f.text)) continue;
+    // Nobraukuma pretrunas jau ir «mileage_drop» signālā.
+    if (input.drops.length && /nobraukum|odometr/i.test(f.text)) continue;
+    out.push({ id: `flag_${hashId(f.text)}`, title: f.text.slice(0, 140), text: f.text, source: "flag", tag: f.severity === "red" ? "Sarkans" : f.severity === "yellow" ? "Dzeltens" : "Info" });
+  }
+  const main = input.problems.filter((p) => p.node === "engine" || p.node === "gearbox");
+  if (main.length) {
+    const nodes = [...new Set(main.map((p) => (p.node === "engine" ? "dzinēja" : "kārbas")))].join(" un ");
+    out.push({ id: "model_problems", title: `Modelim zināmas ${nodes} problēmas`, text: main.map((p) => p.text).join(" "), source: "problems", tag: "Zināšanas" });
+  }
+  return out;
+}
+
+/** Automātiskie + labojumi + manuālie -> viens saraksts. Info karogi pēc noklusējuma neatzīmēti. */
+export function mergeSignals(auto: readonly Omit<QuickEvalSignal, "checked">[], state: QuickEvalSignalsState | null | undefined): QuickEvalSignal[] {
+  const st = state ?? emptySignalsState();
+  const out: QuickEvalSignal[] = auto.map((a) => {
+    const o = st.overrides[a.id];
+    const defChecked = a.tag !== "Info";
+    return {
+      ...a,
+      ...(o?.title?.trim() ? { title: o.title.trim() } : {}),
+      ...(o?.text?.trim() ? { text: o.text.trim() } : {}),
+      checked: typeof o?.checked === "boolean" ? o.checked : defChecked,
+      ...(o?.title?.trim() || o?.text?.trim() ? { edited: true } : {}),
+    };
+  });
+  for (const m of st.manual) {
+    out.push({ id: m.id, title: m.title, text: m.text, source: "manual", tag: "Ar roku", checked: m.checked });
+  }
+  return out;
+}
+
+export function newManualSignalId(nowMs: number, salt = Math.random()): string {
+  return `man_${nowMs.toString(36)}_${Math.floor(salt * 1e6).toString(36)}`;
+}
+
+export function parseSignalsState(raw: unknown): QuickEvalSignalsState {
+  const st = emptySignalsState();
+  if (!raw || typeof raw !== "object") return st;
+  const o = raw as Record<string, unknown>;
+  if (Array.isArray(o.manual)) {
+    for (const m of o.manual.slice(0, 30)) {
+      const r = m as Record<string, unknown>;
+      const id = typeof r?.id === "string" && /^man_[a-z0-9_]{1,40}$/.test(r.id) ? r.id : "";
+      const title = typeof r?.title === "string" ? r.title.trim().slice(0, 160) : "";
+      if (!id || !title) continue;
+      st.manual.push({ id, title, text: typeof r.text === "string" ? r.text.trim().slice(0, 600) : "", checked: r.checked !== false });
+    }
+  }
+  if (o.overrides && typeof o.overrides === "object") {
+    for (const [id, v] of Object.entries(o.overrides as Record<string, unknown>).slice(0, 60)) {
+      if (!/^[a-z0-9_]{1,60}$/.test(id) || !v || typeof v !== "object") continue;
+      const r = v as Record<string, unknown>;
+      st.overrides[id] = {
+        ...(typeof r.checked === "boolean" ? { checked: r.checked } : {}),
+        ...(typeof r.title === "string" && r.title.trim() ? { title: r.title.trim().slice(0, 160) } : {}),
+        ...(typeof r.text === "string" && r.text.trim() ? { text: r.text.trim().slice(0, 600) } : {}),
+      };
+    }
+  }
+  return st;
+}
+
+// ── Piedāvājums ───────────────────────────────────────────────────────
+
+export type QuickEvalOffer = "audits" | "dealer" | "none";
+
+export function parseQuickEvalOffer(raw: unknown): QuickEvalOffer {
+  return raw === "dealer" || raw === "none" ? raw : "audits";
+}
+
+/** Piedāvājuma teikums komentāra beigās - tie paši esošie šabloni (AUDITS noslēgums / Dīlera dati). */
+export function quickEvalOfferSentence(offer: QuickEvalOffer): string {
+  if (offer === "audits") return LISTING_PEEK_COMMENT_CLOSER;
+  if (offer === "dealer") return listingPeekPhraseById("recommendation-dilera-dati");
+  return "";
+}
+
+/** Noņem citu piedāvājumu teikumus un pieliek izvēlēto (atsevišķā rindkopā). */
+export function applyQuickEvalOffer(text: string, offer: QuickEvalOffer): string {
+  let t = text.replace(/\r/g, "");
+  for (const o of ["audits", "dealer"] as const) {
+    const s = quickEvalOfferSentence(o);
+    if (s && t.includes(s)) t = t.replace(s, "");
+  }
+  t = t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ").trim();
+  const add = quickEvalOfferSentence(offer);
+  return add ? (t ? `${t}\n\n${add}` : add) : t;
+}
+
+// ── Klienta komentāra aizsargi ────────────────────────────────────────
+
+export type QuickEvalCommentIssueKind = "km" | "date" | "amount" | "source" | "verdict" | "forbidden_word";
+
+export const QUICK_EVAL_COMMENT_ISSUE_LABEL: Record<QuickEvalCommentIssueKind, string> = {
+  km: "konkrēts nobraukums",
+  date: "datums vai gads",
+  amount: "summa",
+  source: "avota nosaukums",
+  verdict: "pirkt / nepirkt verdikts",
+  forbidden_word: "aizliegts vārds",
+};
+
+const ISSUE_RES: Array<{ kind: QuickEvalCommentIssueKind; re: RegExp }> = [
+  { kind: "km", re: /\d[\d\s.,]*\s*(?:km|tūkst|tkm|kilometr)/i },
+  { kind: "date", re: /\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\b\d{4}[-./]\d{1,2}\b|\b(?:19[5-9]\d|20[0-4]\d)\b/ },
+  { kind: "amount", re: /\d[\d\s.,]*\s*(?:€|eur\b|eiro)|€\s*\d/i },
+  { kind: "source", re: new RegExp(`${QUICK_EVAL_SOURCE_NAME_RE.source}|eucaris|ss\\.lv|ss\\.com|adify|mobile\\.de|openlane|autobid|auto1`, "i") },
+  { kind: "verdict", re: /nepērc|nepirk|neiesak|nav vērts pirkt|droši (?:pirkt|pērc)|pērciet|iesakām (?:to )?(?:ne)?pirkt|nevajag pirkt|labāk nepirkt/i },
+  { kind: "forbidden_word", re: /ekspert|čom/i },
+];
+
+/** Nila apstiprinātās sagataves (esošie šabloni) - aizsargs tās nevērtē, tikai pārējo tekstu. */
+const APPROVED_PHRASES: readonly string[] = [
+  LISTING_PEEK_COMMENT_CLOSER,
+  ...LISTING_PEEK_TOPICS.flatMap((t) => t.phrases.map((p) => p.text)),
+].sort((a, b) => b.length - a.length);
+
+function withoutApprovedPhrases(text: string): string {
+  let t = text;
+  for (const p of APPROVED_PHRASES) if (p && t.includes(p)) t = t.split(p).join(" ");
+  return t;
+}
+
+/** Kas klienta komentārā pārkāpj principu (rāda adminam; nosūtīšanu bloķē). Esošās sagataves netiek vērtētas. */
+export function quickEvalCommentIssues(text: string): QuickEvalCommentIssueKind[] {
+  const rest = withoutApprovedPhrases(text);
+  const out: QuickEvalCommentIssueKind[] = [];
+  for (const r of ISSUE_RES) if (r.re.test(rest)) out.push(r.kind);
+  return out;
+}
+
+function splitSentences(text: string): string[] {
+  return text.replace(/\r/g, "").split(/(?<=[.!?…])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * AI izejas filtrs: izmet teikumus ar km / datumiem / summām / avotiem / verdiktu / aizliegtiem vārdiem.
+ * Piedāvājuma teikumi (esošie šabloni) paliek neskarti.
+ */
+export function sanitizeQuickEvalClientComment(text: string): string {
+  const keep = new Set([quickEvalOfferSentence("audits"), quickEvalOfferSentence("dealer")].filter(Boolean));
+  // AI drīkst lietot sagataves vārds vārdā: tās paliek, vērtē tikai AI pašas teikumus.
+  const paragraphs = text.replace(/\r/g, "").replace(/\*\*|__|`/g, "").split(/\n{2,}/);
+  const out: string[] = [];
+  for (const p of paragraphs) {
+    const trimmed = p.trim();
+    if (!trimmed) continue;
+    if (keep.has(trimmed)) {
+      out.push(trimmed);
+      continue;
+    }
+    const sentences = splitSentences(trimmed).filter((s) => quickEvalCommentIssues(s).length === 0 || APPROVED_PHRASES.some((p) => p.includes(s)));
+    if (sentences.length) out.push(sentences.join(" "));
+  }
+  return out.join("\n\n").trim();
+}
+
+// ── Melnraksts no signāliem (bez AI, esošie šabloni) ───────────────────
+
+/** Signāli -> esošo šablonu frāzes (netieši, bez detaļām) + piedāvājuma teikums. */
+export function draftCommentFromSignals(signals: readonly QuickEvalSignal[], offer: QuickEvalOffer): string {
+  const on = signals.filter((s) => s.checked);
+  const phraseIds: string[] = [];
+  const hay = (s: QuickEvalSignal) => `${s.title} ${s.text}`;
+  if (on.some((s) => s.source === "mileage" || /nobraukum|odometr/i.test(hay(s)))) phraseIds.push("odometer-kritisks");
+  if (on.some((s) => s.source === "ltab" || /negadījum|bojāj|zaudējum/i.test(hay(s)))) phraseIds.push("incidents-pazimes");
+  if (on.some((s) => s.source === "problems" || /kārb|dzinēj|motor/i.test(hay(s)))) phraseIds.push("technical-nianses");
+  if (!phraseIds.length) phraseIds.push("incidents-japeta", "technical-merens");
+  let body = "";
+  for (const id of phraseIds) body = joinListingPeekSentences(body, listingPeekPhraseById(id));
+  return applyQuickEvalOffer(body, offer);
+}
+
+// ── Viss kopsavilkuma stāvoklis dokumentā ─────────────────────────────
+
+export type QuickEvalSummaryState = {
+  problems?: QuickEvalProblemsState;
+  /** Admina ievadīts dzinēja kods (uzvar avotus). */
+  engineCodeManual?: string;
+  signals?: QuickEvalSignalsState;
+  comment?: { text: string; at: string; source: "ai" | "template" | "manual" };
+  offer?: QuickEvalOffer;
+};
+
+export function parseQuickEvalSummaryState(raw: unknown): QuickEvalSummaryState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const problems = parseProblemsState(o.problems);
+  const engineCodeManual = normalizeEngineCode(o.engineCodeManual);
+  const c = o.comment as Record<string, unknown> | undefined;
+  const comment =
+    c && typeof c.text === "string" && typeof c.at === "string"
+      ? { text: c.text.slice(0, 6000), at: c.at, source: (c.source === "ai" || c.source === "template" ? c.source : "manual") as "ai" | "template" | "manual" }
+      : null;
+  return {
+    ...(problems ? { problems } : {}),
+    ...(engineCodeManual ? { engineCodeManual } : {}),
+    ...(o.signals ? { signals: parseSignalsState(o.signals) } : {}),
+    ...(comment ? { comment } : {}),
+    ...(o.offer ? { offer: parseQuickEvalOffer(o.offer) } : {}),
+  };
+}

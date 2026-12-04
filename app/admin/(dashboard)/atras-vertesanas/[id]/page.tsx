@@ -37,6 +37,21 @@ import { heardAboutDisplayLabel } from "@/lib/stripe-session";
 import { findVinHistory } from "@/lib/vin-history";
 import { saveQuickEvalContact, setQuickEvalStatus } from "../actions";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { AdminQuickEvalSummary, type QuickEvalOfferOption } from "@/components/admin/AdminQuickEvalSummary";
+import { readLtabAutoStatus } from "@/lib/ltab-auto-store";
+import { quickEvalRelayRef } from "@/lib/quick-eval-auto-core";
+import { AUDIT_PRICE_CENTS, DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
+import {
+  buildAutoSignals,
+  buildQuickEvalLtabView,
+  buildQuickEvalMileagePoints,
+  detectMileageDrops,
+  draftCommentFromSignals,
+  emptySignalsState,
+  mergeSignals,
+  type QuickEvalMileageReading,
+} from "@/lib/quick-eval-summary";
+import { quickEvalVehicleFacts } from "@/lib/quick-eval-summary-server";
 
 export const dynamic = "force-dynamic";
 
@@ -147,6 +162,44 @@ export default async function QuickEvalDetailPage({
   });
   const title = csddTitle || v4View.title || "Auto";
   const year = csddYear || v4View.year;
+
+  // ── Kopsavilkuma logs (04.12, variants A): problēmas, LTAB, nobraukuma grafiks, signāli, komentārs. ──
+  const readings: QuickEvalMileageReading[] = [
+    ...(blocks?.csdd.mileageHistory ?? []).map((m) => ({ date: m.date, odometer: m.odometer, source: "CSDD apskate" })),
+    ...v4View.rows
+      .filter((r) => r.status === "found")
+      .flatMap((r) => (r.mileage ?? []).map((m) => ({ date: m.date, odometer: m.odometer, source: `${r.id} ${m.source ?? ""} ${r.label}`.trim() }))),
+  ];
+  const mileagePoints = buildQuickEvalMileagePoints(readings);
+  const mileageDrops = detectMileageDrops(mileagePoints);
+  const ltabAuto = await readLtabAutoStatus(quickEvalRelayRef(peek.id)).catch(() => null);
+  const ltabView = buildQuickEvalLtabView({
+    mark: doc?.ltab?.mark ?? (ltabAuto?.state === "claims" ? "claims" : ltabAuto?.state === "no_claims" ? "clean" : null),
+    rows: blocks?.ltab.rows ?? [],
+    certificateClaims: ltabAuto?.certificate?.claims ?? blocks?.ltab.certificate?.claims ?? [],
+  });
+  const summary = doc?.summary;
+  const vehicleFacts = doc ? quickEvalVehicleFacts(doc, listingUrl) : null;
+  const autoSignals = buildAutoSignals({
+    drops: mileageDrops,
+    ltab: ltabView,
+    flags: autoStatus?.flags ?? [],
+    problems: summary?.problems?.lines ?? [],
+  });
+  const signalsState = summary?.signals ?? emptySignalsState();
+  const offer = summary?.offer ?? "audits";
+  const sentNewer =
+    peek.status === "completed" && peek.comment && (!summary?.comment || Date.parse(summary.comment.at) < Date.parse(peek.commentSentAt ?? ""));
+  const summaryComment = sentNewer
+    ? { text: peek.comment!, at: peek.commentSentAt ?? null, source: "sent" as const }
+    : summary?.comment
+      ? { text: summary.comment.text, at: summary.comment.at, source: summary.comment.source }
+      : { text: draftCommentFromSignals(mergeSignals(autoSignals, signalsState), offer), at: null, source: "template" as const };
+  const offers: QuickEvalOfferOption[] = [
+    { id: "audits", title: "AUDITS", sub: "Pilna vēstures atskaite", price: formatEurFromCents(AUDIT_PRICE_CENTS) },
+    { id: "dealer", title: "Dīlera dati", sub: "Servisa un garantijas ieraksti", price: formatEurFromCents(DEALER_CATALOG_CENTS) },
+    { id: "none", title: "Bez piedāvājuma", sub: "Tikai komentārs", price: "-" },
+  ];
 
   const queue = all.filter((e) => e.status === "new" || e.status === "in_progress" || e.id === peek!.id);
   const idx = queue.findIndex((e) => e.id === peek!.id);
@@ -266,6 +319,24 @@ export default async function QuickEvalDetailPage({
         </details>
       </section>
 
+      <AdminQuickEvalSummary
+        peekId={peek.id}
+        smtpOk={smtpOk}
+        listingUrl={listingUrl}
+        sentAt={peek.commentSentAt ?? null}
+        engineCode={vehicleFacts?.engineCode ?? ""}
+        engineCodeSource={vehicleFacts?.engineCodeSource ?? ""}
+        problems={summary?.problems ?? null}
+        points={mileagePoints}
+        drops={mileageDrops}
+        ltab={ltabView}
+        autoSignals={autoSignals}
+        signalsState={signalsState}
+        comment={summaryComment}
+        offer={offer}
+        offers={offers}
+      />
+
       <AdminQuickEvalAutoPanel peekId={peek.id} view={autoView} status={autoStatus} productLabels={autoProducts} />
 
       <Suspense fallback={null}>
@@ -307,13 +378,13 @@ export default async function QuickEvalDetailPage({
       )}
       {doc ? <AdminQuickEvalCheckcarSection peekId={peek.id} block={doc.sourceBlocks.cc_vin} /> : null}
 
-    <section className="mt-4 rounded-2xl bg-white px-4 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
-      <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--color-apple-text)]">
-        {isDone ? "Vēstule klientam · nosūtīta" : "Vēstule klientam"}
+    <details id="qe-vestule" className="mt-4 rounded-2xl bg-white px-4 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
+      <summary className="mb-2 cursor-pointer select-none text-[12px] font-semibold text-[#3a3a3c]">
+        {isDone ? "Vēstule pa tēmām · nosūtīta" : "Vēstule pa tēmām"}
         {peek.commentSentAt ? (
-          <span className="ml-2 font-normal normal-case tracking-normal text-[var(--color-provin-muted)]">{fmtLv(peek.commentSentAt)}</span>
+          <span className="ml-2 font-normal text-[var(--color-provin-muted)]">{fmtLv(peek.commentSentAt)}</span>
         ) : null}
-      </h3>
+      </summary>
       <AdminListingPeekCommentComposer
         fieldId={`peek-${peek.id}`}
         peekId={peek.id}
@@ -329,7 +400,7 @@ export default async function QuickEvalDetailPage({
             }
           : {})}
       />
-    </section>
+    </details>
     <details id="qe-foto" className="group mt-3 rounded-2xl bg-white px-4 py-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)]">
       <summary className="cursor-pointer select-none text-[12px] font-semibold text-[#3a3a3c]">Foto ({(peek.photos ?? []).length})</summary>
       <div className="mt-2">

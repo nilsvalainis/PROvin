@@ -56,6 +56,9 @@ const LISTING_PEEK_PHRASE_TEXT_ALIASES: Record<string, readonly string[]> = {
   "seller-jautajumi": [
     "Uzmanību pievērš arī pārdevēja darbības stils, kas rada papildu jautājumus.",
   ],
+  "recommendation-audits": [
+    "Pilnīgai pārbaudei ieteicams PROVIN AUDITS - CarVertical, AutoDNA, izcelsmes valsts reģistri un oficiālo dīleru un izsoļu portālu arhīvs.",
+  ],
 };
 
 function listingPeekPhraseMatchTexts(phraseId: string, currentText: string): readonly string[] {
@@ -318,7 +321,8 @@ export const LISTING_PEEK_TOPICS: readonly ListingPeekTopic[] = [
         id: "recommendation-audits",
         tone: "caution",
         label: "AUDITS",
-        text: "Pilnīgai pārbaudei ieteicams PROVIN AUDITS - CarVertical, AutoDNA, izcelsmes valsts reģistri un oficiālo dīleru un izsoļu portālu arhīvs.",
+        // 04.12: bez avotu nosaukumiem (26.11 likums) - tikai datu tipi.
+        text: "Pilnīgai pārbaudei ieteicams PROVIN AUDITS - starptautiskās vēstures datubāzes, izcelsmes valsts reģistri, oficiālo dīleru dati un izsoļu portālu arhīvs.",
       },
       {
         id: "recommendation-dilera-dati",
