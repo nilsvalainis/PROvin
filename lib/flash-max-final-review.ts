@@ -9,6 +9,7 @@
  */
 
 import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data";
+import { stripNegatedCountryMentions } from "@/lib/admin-ai-winter-salt-rust";
 import { findPurchaseVerdictHits, textHasPurchaseVerdict } from "@/lib/provin-banned-vocabulary";
 
 /** Viens izsaukums: atbildes griesti (ieskaitot domāšanu). Opus 5.5: 20 $ / 1M izejas tokenu. */
@@ -104,13 +105,17 @@ FIND (only real problems, most important first):
 6. "valoda" - only clear Latvian grammar errors or wrong terms that change meaning. Do not report style preferences.
 
 RULES:
-- NEVER introduce facts that are not in the CANONICAL FACTS, the SOURCE DATA or the fields themselves: no new country, date, km, number, owner, event or equipment item in "replace". If unsure, do not report.
+- NEVER introduce facts that are not in the CANONICAL FACTS or the SOURCE DATA: no new country, date, km, number, owner, event or equipment item in "replace". Text written by other agents (other fields, OTHER FILLED FIELDS) is NOT a source for a fix. If unsure, do not report.
+- COUNTRIES (04.12): a country may appear in "replace" only when the CANONICAL FACTS or the SOURCE DATA record the car there (registration, registry rows, mileage / inspection rows, owners). A mention with a negation («nav reģistrā», «datu nav», «not found») is NOT such a record. When your "reason" says a country / period / event is not in the data, "replace" must drop it (or say neutrally that the data does not show it) - never repeat it in brackets or in a list.
 - A claim is NOT "nepamatots" when it is supported anywhere in the SOURCE DATA (any source: listing text and its equipment list, dealer / factory equipment codes, ONEAUTO, CarVertical, AutoDNA, CARFAX, registries, CSDD). Search the SOURCE DATA before reporting an equipment item, a country, a place (city, inspection station, workshop, address), a date or an event as unsupported.
 - Never write that a source does NOT state something (e.g. "AutoDNA datos vieta nav norādīta") unless that source's block in SOURCE DATA is complete and really lacks it; a block ending with "…" is shortened - then do not report the claim at all.
 - Recommendations are not factual claims: sentences that say what to check, ask for or verify in person or in a service (e.g. check the warranty documents, ask for the inspection history, test that the sunroof works), and conditional / hypothetical sentences ("Ja …", "ja tiek …", "gadījumā, ja …", "if …") must NOT be reported as "nepamatots" or "fakts".
 - Sentences that report what the seller / listing says (garantija, tehniskā apskate, servisa grāmatiņa, aprīkojums) are attributed claims - fine when the listing text says so; never rewrite them into a statement about the car's real history.
 - A missing fact is not a contradiction: when a country, period or event is simply not in the data, the fix is to remove or soften that fragment, never to assert the opposite (e.g. do not write "auto Latvijā nav reģistrēts" unless the data says so).
 - Do not report calculated values (distance driven in a period, difference between two readings, years between two dates) as wrong just because they are not a recorded reading.
+- DERIVED NUMBERS (04.12): a number that can be computed from the facts (difference between two odometer readings, interval between two oil changes in km or months, months since a date, averages) IS supported - recompute it yourself before reporting; report only when your own calculation gives a different result.
+- SCOPE (04.12): judge every claim in its context. A sentence about ONE specific record or period («07.08.2019 … remonta ieraksts bez norādes par eļļas maiņu», «periodā pēc …») is not a claim about all records - it contradicts the facts only if that same record / period is listed otherwise. Never match on keywords alone.
+- OIL FACTS: the block „Dzinēja eļļas maiņas no koda” in CANONICAL FACTS is the same list the PDF oil table and the oil comment author use (count, rows, intervals, manufacturer interval and its source). Rows marked «pēc ražotāja apkopes programmas» (e.g. Toyota/Lexus «Mazā apkope») ARE engine oil changes; a text saying such oil changes are not recorded / not itemised is a "fakts" error. The manufacturer interval stated there is supported.
 - "OTHER FILLED FIELDS" are texts written earlier by agents - they are NOT facts; use them only to find contradictions between fields.
 - Every fix is a concrete replacement for ONE field: "find" must be an EXACT, character-for-character substring of that field's text (one sentence or a short phrase, unique in that field). Use "find": "" only for kind "risks" when the text should be appended at the end of the field.
 - "replace" is the corrected Latvian text that replaces "find" (a full sentence when "find" is a sentence). Keep the field's tone; calm, professional, no alarmism.
@@ -182,20 +187,28 @@ export function isAdviceSentence(text: string): boolean {
 
 /**
  * 01.12 (A11): labojums nedrīkst ienest jaunus faktus - valsti vai skaitli, kura nav ne fragmentā, ne
- * avotu datos / faktu lapā, ne laukos. Ja `evidenceText` nav dots, pārbauda tikai pret laukiem.
+ * avotu datos / faktu lapā. 04.12 (A11): faktu labojumiem (`strict`) valsts der TIKAI no faktu lapas / avotu
+ * datiem - ne no paša fragmenta un ne no citu aģentu laukiem («Latvijā vai Somijā … nav fiksēta» -> «(Latvija,
+ * Somija)»). Valsts pieminējums ar noliegumu («Somijas reģistrā datu nav») nav pierādījums. Citu lauku teksti
+ * (`fieldsText`) der tikai ne-faktu labojumiem (valoda, atkārtojums, verdikts).
  */
 export function findingIntroducesNewFacts(
   finding: Pick<FlashMaxReviewFinding, "find" | "replace">,
   evidenceText: string,
+  opts: { strict?: boolean; fieldsText?: string } = {},
 ): boolean {
-  const known = `${finding.find}\n${evidenceText}`;
-  const knownCountries = countryStemsIn(known);
+  const evidence = stripNegatedCountryMentions(evidenceText);
+  const loose = opts.strict ? "" : `${finding.find}\n${opts.fieldsText ?? ""}`;
+  const knownCountries = countryStemsIn(`${loose}\n${evidence}`);
   for (const stem of countryStemsIn(finding.replace)) {
     if (!knownCountries.has(stem)) return true;
   }
-  const knownNums = new Set(reviewNumberTokens(known));
+  const knownNums = new Set(reviewNumberTokens(`${finding.find}\n${evidenceText}\n${opts.strict ? "" : (opts.fieldsText ?? "")}`));
   return reviewNumberTokens(finding.replace).some((t) => !knownNums.has(t));
 }
+
+/** Faktu labojumi - tiem jaunu faktu aizsardzība ir stingra (tikai faktu lapa + avotu dati). «pretruna» drīkst ņemt vērtību no otra lauka. */
+const STRICT_FACT_KINDS = new Set<FlashMaxReviewKind>(["nepamatots", "fakts", "risks"]);
 
 /** Izvelk pirmo JSON objektu no modeļa atbildes (arī ja tas ietīts ```json blokā). */
 function extractJsonObject(raw: string): unknown {
@@ -220,7 +233,8 @@ export function parseFlashMaxReviewResponse(
   opts: { evidenceText?: string } = {},
 ): FlashMaxReviewFinding[] {
   // Jaunu faktu aizsardzība tikai, ja izsaucējs dod avotu tekstu (noslēguma pārbaude); bez tā - kā līdz šim.
-  const evidenceText = opts.evidenceText != null ? [opts.evidenceText, ...fields.map((f) => f.text)].join("\n") : null;
+  const evidenceText = opts.evidenceText ?? null;
+  const fieldsText = fields.map((f) => f.text).join("\n");
   const parsed = extractJsonObject(raw);
   const list = parsed && typeof parsed === "object" ? (parsed as { findings?: unknown }).findings : undefined;
   if (!Array.isArray(list)) throw new Error("final_review_invalid_json");
@@ -249,7 +263,13 @@ export function parseFlashMaxReviewResponse(
     // 01.12 (A11): ieteikumi / „Ja …” teikumi nav nepamatoti fakti; labojums neievieš jaunas valstis / skaitļus.
     if ((kind === "nepamatots" || kind === "fakts") && find && isConditionalSentence(find)) continue;
     if (kind === "nepamatots" && find && isAdviceSentence(find)) continue;
-    if (evidenceText != null && replace && findingIntroducesNewFacts({ find, replace }, evidenceText)) continue;
+    if (
+      evidenceText != null &&
+      replace &&
+      findingIntroducesNewFacts({ find, replace }, evidenceText, { strict: STRICT_FACT_KINDS.has(kind), fieldsText })
+    ) {
+      continue;
+    }
     out.push({ id: `${field.id}#${out.length}`, fieldId: field.id, kind, reason, find, replace });
   }
   return out;

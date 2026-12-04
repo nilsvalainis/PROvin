@@ -163,8 +163,35 @@ export function hasIncidentSignal(blocks: WorkspaceSourceBlocks, input: Pick<Dea
   if ([...(blocks.cc_vin.damages ?? []), ...(blocks.asv.damages ?? [])].some((d) => damageRowCounts(d as Row))) return true;
   const parsed = scanParsed(input);
   if ((parsed?.damages ?? []).some((d) => damageRowCounts(d as Row))) return true;
-  return scanIndicators(input).some((i) => i.status === "found" && (i.incidents ?? []).some((x) => scanIncidentCounts(x)));
+  // 04.12 (A7): izsoļu arhīva / ASV atskaites sarkanie karogi («Negadījumi: 2 problēmas», «Fiksētie bojājumi: 1»)
+  // arī tad, ja rindas nav izvilktas, un apdrošinātāju / norakstīšanas ieraksti ar datumu.
+  if (alertCheckLabels(blocks).some((l) => INCIDENT_CHECK_LABEL_RE.test(l))) return true;
+  if ((blocks.cc_vin.insurance ?? []).some((r) => filled((r as Row).date) && (filled((r as Row).label) || filled((r as Row).detail)))) {
+    return true;
+  }
+  if (scanIndicators(input).some((i) => i.status === "found" && (i.incidents ?? []).some((x) => scanIncidentCounts(x)))) return true;
+  // 04.12 (A7): lkf.ee (Igaunijas OCTA) VIN SCAN atradums, ja bloks vēl nav ielasīts («Atrasti 2 OCTA atlīdzības gadījumi»).
+  return scanIndicators(input).some((i) => i.status === "found" && i.id === "lkf_ee" && countIn(str(i.summary), /(\d+)\s*OCTA/i) > 0);
 }
+
+/** cc_vin / ASV pārbaužu rindas ar «alert» (izsoļu arhīva / ASV atskaites kopsavilkuma sarkanie karogi). */
+function alertCheckLabels(blocks: WorkspaceSourceBlocks): string[] {
+  const rows = [...((blocks.cc_vin.checks ?? []) as Row[]), ...(((blocks.asv as unknown as { checks?: Row[] }).checks ?? []) as Row[])];
+  return rows
+    .filter((c) => str(c.severity) === "alert" && filled(c.label) && !STATUS_NEGATION_ONLY_RE.test(str(c.status)))
+    .map((c) => `${str(c.label)} ${str(c.status)}`.trim());
+}
+
+const INCIDENT_CHECK_LABEL_RE = /negadīj|bojājum|accident|damage|unfall|schaden/i;
+
+/** Pārbaudes etiķete -> īpašā statusa veids (04.12, A7). */
+const STATUS_CHECK_LABELS: readonly [DealerSignalStatusVariant, RegExp][] = [
+  ["theft", /zādzīb|zagt|stolen|theft/i],
+  ["flood", /plūd|flood|water/i],
+  ["total_loss", /norakstīt|salvage|total loss|bojāej|write[- ]?off|junk/i],
+  ["lien", /ķīl|arest|lien|encumbr/i],
+  ["commercial", /taks|taxi|nom[aā]|rental|komerc/i],
+];
 
 /** VIN SCAN negadījuma rinda (piem. e.csdd CSNg): faktisks apraksts, ne «Nav» / «nav ierakstu». */
 function scanIncidentCounts(x: { date?: string; summary?: string } | null | undefined): boolean {
@@ -412,8 +439,35 @@ export function detectSpecialStatusVariant(
     if (i.flags?.lien === true) found.push("lien");
   }
   found.push(...vendorReportStatusVariants(blocks));
+  // 04.12 (A7): izsoļu arhīva / ASV atskaites sarkanie karogi («Norakstīto auto izsoles», «Ķīlas, aresta … ieraksti»).
+  for (const label of alertCheckLabels(blocks)) {
+    const hit = STATUS_CHECK_LABELS.find(([, re]) => re.test(label));
+    if (hit) found.push(hit[0]);
+  }
+  found.push(...registryStatusVariants(blocks));
   return mostSevere(found);
 }
+
+/**
+ * Ārvalstu reģistru statusa rindas (04.12, A7): līzings (DK «Līzings: periodi», car.info «Īpašais statuss: Līzings»),
+ * komerciāla izmantošana (taksometrs / noma), izņemšana no reģistra bojājumu dēļ (Traficom «Deregistrated due to a damage»).
+ */
+function registryStatusVariants(blocks: WorkspaceSourceBlocks): DealerSignalStatusVariant[] {
+  const out: DealerSignalStatusVariant[] = [];
+  for (const k of REGISTRY_STATUS_KEYS) {
+    const b = blocks[k] as unknown as { statusRecords?: string; autoNotes?: string } | undefined;
+    for (const line of [str(b?.statusRecords), str(b?.autoNotes)].join("\n").split("\n")) {
+      const t = line.trim();
+      if (!t || STATUS_NEGATION_ONLY_RE.test(t)) continue;
+      if (/^(?:līzings|leasing)\s*:\s*\S|^īpašais statuss\s*:\s*līzing/i.test(t)) out.push("leasing");
+      else if (/^(?:izmantošanas veids|use|usage)\s*:.*(?:taks|taxi|nom[aā]|rental|udlejning|hyr)/i.test(t)) out.push("commercial");
+      else if (/due to (?:a )?damage|bojājumu dēļ/i.test(t) && /deregist|decommission|noņemts|izņemts|norakstīt/i.test(t)) out.push("other");
+    }
+  }
+  return out;
+}
+
+const REGISTRY_STATUS_KEYS = ["tjekbil", "carinfo", "mnt_ee", "finnik", "traficom_fi"] as const;
 
 /** Vai ir īpašs statuss (jebkura veida). */
 export function hasSpecialStatusSignal(
@@ -423,12 +477,28 @@ export function hasSpecialStatusSignal(
   return detectSpecialStatusVariant(blocks, input) != null;
 }
 
-/** Citas valsts reģistrs: kādā ārvalstu reģistrā ir nobraukuma vai hronoloģijas ieraksts. */
-export function hasForeignRegistrySignal(blocks: WorkspaceSourceBlocks): boolean {
-  return FOREIGN_REGISTRY_KEYS.some((k) => {
+/** Ārvalstu reģistru VIN SCAN avoti (04.12, A7): atradums ar datētu rādījumu / apskati = reģistra fakts. */
+const FOREIGN_REGISTRY_SCAN_IDS = new Set<string>([
+  "tjekbil", "esyn", "carpass", "mnt_ee", "nummerplade", "carinfo", "rdw", "vegvesen", "biluppgifter",
+  "regitra", "traficom", "cz_rsv", "dvsa_mot", "kfz_at", "autoistorija_lt",
+]);
+
+/**
+ * Citas valsts reģistrs: kādā ārvalstu reģistrā ir nobraukuma vai hronoloģijas ieraksts. 04.12 (A7): arī VIN SCAN
+ * ārvalstu reģistra atradums ar datētu rādījumu / apskati, ja bloks vēl nav ielasīts.
+ */
+export function hasForeignRegistrySignal(blocks: WorkspaceSourceBlocks, input: Pick<DealerSignalsDetectInput, "vinScan"> = {}): boolean {
+  const inBlocks = FOREIGN_REGISTRY_KEYS.some((k) => {
     const b = blocks[k];
     return (b.mileage ?? []).some(registryRowHasFact) || (b.timeline ?? []).some(registryRowHasFact);
   });
+  if (inBlocks) return true;
+  return scanIndicators(input).some(
+    (i) =>
+      i.status === "found" &&
+      FOREIGN_REGISTRY_SCAN_IDS.has(i.id) &&
+      ((i.mileage ?? []).some((r) => filled(r?.date) && filled(r?.odometer)) || (i.inspections ?? []).some((r) => filled(r?.date))),
+  );
 }
 
 /* ---------- Maksas atskaišu bezmaksas priekšskatījumi (Nils 27.11) ---------- */
@@ -483,6 +553,9 @@ export function archivePhotoCount(input: Pick<DealerSignalsDetectInput, "vinScan
 export function hasExtraHistorySignal(input: Pick<DealerSignalsDetectInput, "vinScan" | "autodnaPrecheck">): boolean {
   if ((autodnaSectionCount(autodnaPreview(input), AUTODNA_KEY_SECTIONS[0]) ?? 0) > 0) return true;
   if ((input.autodnaPrecheck?.history ?? 0) > 0) return true;
+  // 04.12 (A7): Dānijas servisa vēsture (DSB) - «N servisa ieraksti … Pilns pārskats ir maksas».
+  const dsb = scanRow(input, "dsb");
+  if (dsb?.status === "found" && countIn(str(dsb.summary), /(\d+)\s*servisa ierakst/i) > 0) return true;
   const cf = scanRow(input, "carfax_eu");
   if (cf?.status !== "found") return false;
   const detail = str(cf.detail);
@@ -511,7 +584,7 @@ export function detectDealerSignalsFull(input: DealerSignalsDetectInput): Dealer
     us_history: () => hasUsHistorySignal(blocks, input),
     auction_photos: () => hasAuctionPhotoSignal(blocks, input),
     archive_photos: () => hasArchivePhotoSignal(input),
-    foreign_registry: () => hasForeignRegistrySignal(blocks),
+    foreign_registry: () => hasForeignRegistrySignal(blocks, input),
     extra_history: () => hasExtraHistorySignal(input),
   };
   const found = DEALER_SIGNAL_KINDS.filter((k) => {

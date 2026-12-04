@@ -67,8 +67,8 @@ describe("translateDealerVehicleValue", () => {
   });
 
   it("kārbai nekad neatgriež pustulkojumu („Continuously Variable ātrumkārba”)", () => {
-    expect(translateDealerVehicleValue("transmission", "Sequential Transmission", "lv")).toBe("Sequential Transmission");
-    expect(translateDealerVehicleValue("transmission", "8-speed Steptronic", "lv")).toBe("8-speed Steptronic");
+    expect(translateDealerVehicleValue("transmission", "Rocket Transmission", "lv")).toBe("Rocket Transmission");
+    expect(translateDealerVehicleValue("transmission", "8-speed Steptronic", "lv")).toBe("8 pakāpju Steptronic");
     expect(translateDealerVehicleValue("transmission", "automatic transmission", "lv")).toBe("automātiskā ātrumkārba");
   });
 });

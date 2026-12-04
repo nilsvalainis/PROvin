@@ -14,6 +14,7 @@ import {
   dealerInfoOnlyKind,
   isUnspecifiedServiceWorks,
   serviceTermNote,
+  serviceTermNoteSegments,
 } from "@/lib/service-term-meanings";
 
 /** Viltoti VIN (publisks repo). */
@@ -364,5 +365,54 @@ describe("5. Mainīgs apkopes intervāls: laika pārsniegumu neiekrāso (Nils 03
   it("VW bez «flexible» ieraksta - fiksēts", () => {
     const b = withOem(blockOf(VIN_VW, "VW Passat", "Diesel", ROWS));
     expect(oilIntervalIsFlexibleForBlock(b)).toBe(false);
+  });
+});
+
+describe("Skaidrojums saliktā rindā (koordinators 03.12)", () => {
+  it("Lexus: «Mazā apkope, … (HHC) pārbaude» - piebilde tieši aiz termina, pārējais teksts nemainīgs", () => {
+    const html = buildDealerServiceVisitsHtml(
+      [
+        {
+          date: "30.10.2026",
+          odometer: "64153",
+          location: "Lexus",
+          works: "Mazā apkope, palīgsistēmas braukšanas uzsākšanai kalnā (HHC) pārbaude",
+        },
+      ],
+      { lang: "lv", termMake: "toyota" },
+    );
+    expect(html).toContain(
+      'Mazā apkope<span class="pdf-svc-work-note"> - kārtējā apkope: motoreļļa un filtrs, pārbaudes</span>, palīgsistēmas braukšanas uzsākšanai kalnā (HHC) pārbaude',
+    );
+  });
+
+  it("visi vārdnīcas termini saliktā rindā: komats, semikols, « / »", () => {
+    expect(serviceTermNoteSegments("Service A; AdBlue refilled", "en")).toEqual([
+      { text: "Service A", sep: "; ", note: "routine service: engine oil and filter, inspections" },
+      { text: "AdBlue refilled", sep: "", note: null },
+    ]);
+    const vw = serviceTermNoteSegments("Inspection with oil change, Dust and pollen filter", "lv");
+    expect(vw[0]!.note).toBe("apkope ar motoreļļas un filtra maiņu");
+    expect(vw[1]!.note).toBeNull();
+    const b = serviceTermNoteSegments("Apkope / B apkope", "lv");
+    expect(b.map((s) => s.text + s.sep).join("")).toBe("Apkope / B apkope");
+    expect(b[1]!.note).toMatch(/^paplašinātā apkope/);
+    // Volvo biļetena daļa saliktā (remonta) rindā - bez «nav apkope».
+    expect(serviceTermNoteSegments("TJ: nav, QB R29904.", "lv", { make: "volvo" }).every((x) => x.note == null)).toBe(true);
+    // Komats iekavās netiek dalīts.
+    const m = serviceTermNoteSegments("Mikrofiltrs (apsvērt papildu darbus, ja nepieciešams)", "lv");
+    expect(m).toEqual([{ text: "Mikrofiltrs (apsvērt papildu darbus, ja nepieciešams)", sep: "", note: "salona filtra maiņa" }]);
+    // Nezināms - bez piebildes, teksts nemainīgs.
+    const u = serviceTermNoteSegments("Bremžu kluči, Riepu maiņa", "lv");
+    expect(u.every((s) => s.note == null)).toBe(true);
+    expect(u.map((s) => s.text + s.sep).join("")).toBe("Bremžu kluči, Riepu maiņa");
+  });
+
+  it("viena piebilde vizītē tikai vienreiz", () => {
+    const html = buildDealerServiceVisitsHtml(
+      [{ date: "10.01.2022", odometer: "30000", location: "MB", works: "Apkope A.\nService A, Brake fluid replaced" }],
+      { lang: "lv" },
+    );
+    expect(html.match(/kārtējā apkope: motoreļļa un filtrs/g)?.length).toBe(1);
   });
 });

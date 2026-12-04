@@ -65,7 +65,7 @@ describe("dīlera aprīkojums (03.12, variants A)", () => {
     const html = buildGroupedEquipmentPdfHtml(BMW.map(([code, description]) => ({ code, description })), { makeModel: "BMW 530D" });
     expect(html).toContain('data-eq-layout="grouped"');
     expect(html).toContain("Svarīgākais aprīkojums");
-    expect(html).toContain("Drošība un asistenti");
+    expect(html).toContain("Drošība un palīgsistēmas");
     expect(html).toContain('<span class="pdf-eqx-code">S337A</span>');
     expect(html).toContain("Citi kodi");
     // 03.12: galvenē tikai reālais aprīkojums (bez 2 tehniskajiem kodiem).

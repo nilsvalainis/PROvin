@@ -217,6 +217,7 @@ import {
   translateClientReportPayloadForPrint,
 } from "@/lib/client-report-translate-client";
 import type { ClientReportTranslationCache } from "@/lib/client-report-translate-client";
+import { applyPdfTextNormalization } from "@/lib/client-report-pdf-lint";
 import { PdfFieldTogglesProvider } from "@/components/admin/AdminPdfFieldToggle";
 import { applyPdfFieldToggles, migratePdfRowTogglesOnEdit, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { filterPdfRows, setPdfFieldToggle, setPdfFieldValue } from "@/lib/pdf-field-toggles";
@@ -1005,6 +1006,7 @@ export function OrderDetailWorkspace({
   pdfVisibility,
   onPdfVisibilityChange,
   alertsPortalDomId,
+  reviewRow,
 }: {
   payload: OrderWorkspacePayload;
   adminDark: boolean;
@@ -1033,6 +1035,8 @@ export function OrderDetailWorkspace({
   onPdfVisibilityChange: (patch: Partial<PdfVisibilitySettings>) => void;
   /** Brīdinājumu bloks virs „Maksājums” (vecākā kolonnā). */
   alertsPortalDomId?: string;
+  /** 03.12 (makets A): datorā joslas 3. rinda zem rīkjoslas (Atsauksme, Nelūgt, WhatsApp lūgums, Visiem). */
+  reviewRow?: ReactNode;
 }) {
   const fileInputId = useId();
   const [ws, setWs] = useState<WorkspacePersist>(EMPTY_WORKSPACE);
@@ -5782,6 +5786,8 @@ export function OrderDetailWorkspace({
           `Daļa atskaites palika latviski (${e instanceof Error ? e.message : "kļūda"}).`,
         );
       }
+      // 04.12: AI atlieku tulkojums var atdot etiķeti ar mazo burtu / garo defisi - tā pati tīrīšana kā LV.
+      translatedHtml = applyPdfTextNormalization(translatedHtml);
     }
 
     // Viena funkcija visiem PDF nosaukumiem (Nils 25.11): valoda + «Izvilkums» + druka.
@@ -7865,7 +7871,20 @@ export function OrderDetailWorkspace({
           <span className="max-xl:hidden">
             <AdminAiSessionCostBar />
           </span>
+          {/* 03.12 (makets A): «Rādīt kartītes» + «Rādīt laukus» rīkjoslas rindas labajā galā (portāls no brīdinājumu sadaļas). */}
+          {alertsPortalDomId ? (
+            <span
+              id={`${alertsPortalDomId}-tools`}
+              className="inline-flex items-center gap-2 empty:hidden max-md:hidden md:ml-auto"
+              data-order-tools-slot
+            />
+          ) : null}
           </div>
+          {reviewRow ? (
+            <div className="min-w-0 max-md:hidden md:order-1 md:basis-full" data-order-review-row>
+              {reviewRow}
+            </div>
+          ) : null}
           {/* Telefonā abas rindas saplūst vienā velkamā sliedē: `contents` izņem rindu
               iepakojumu, tāpēc soļi paliek pareizā secībā un desktop režģis nemainās. */}
           {/* 27.11 (Nils): soļu pārslēdzējam garantēts platums - ja rindā nepietiek vietas, tas pāriet

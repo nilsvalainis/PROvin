@@ -588,7 +588,8 @@ describe("CSDD sadaļas sākums (03.12, variants A, bez dublēšanas)", () => {
       expect(parts.overview).toContain(t);
     }
     // Joslās tikai tas, kā kartītēs nav (pilnvara).
-    expect(parts.overview).toContain("Izsniegta pilnvara atsavināt");
+    expect(parts.overview).toContain(">Izsniegta<");
+    expect(parts.overview).toContain("Atsavināt TL citai personai");
     expect(parts.overview).not.toContain("Nav spēkā esošas OCTA");
     expect(parts.overview).not.toContain("Par 2026 nav samaksāts");
     expect([...parts.kpiFieldKeys].sort()).toEqual(["insuranceValidUntil", "registrationStatus", "roadTaxEur"]);

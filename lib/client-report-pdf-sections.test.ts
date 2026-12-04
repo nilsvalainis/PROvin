@@ -1276,6 +1276,7 @@ describe("Vēstures kopsavilkums", () => {
           {
             title: SOURCE_BLOCK_LABELS.autodna,
             mileageRows: [
+              { date: "01.01.2019", odometer: "80000", country: "Zviedrija" },
               { date: "01.01.2020", odometer: "100000", country: "Zviedrija" },
               { date: "01.06.2021", odometer: "120000", country: "Latvija" },
             ],

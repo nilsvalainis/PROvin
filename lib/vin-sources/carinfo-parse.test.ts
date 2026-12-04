@@ -170,7 +170,8 @@ Information from Trafikstyrelsen (Danish Transport Authority)
       {
         date: "2020-03-03",
         odometer: "216950",
-        country: "Dānija",
+        // 04.12: sludinājums pēc eksporta (06.2019) - valsts netiek piešķirta automātiski.
+        country: "",
         event: "Privāts sludinājums, 6,490 EUR / 216,950 km, noņemts 14.01.2025",
       },
       { date: "2019-06-06", odometer: "", country: "Dānija", event: "Eksportēts" },

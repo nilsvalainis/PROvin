@@ -30,7 +30,7 @@ describe("VAG LongLife OEM noklusējums", () => {
 describe("VW dīlera saīsinājumi «MANU» / «UNIVERS»", () => {
   it("tulkoti visās valodās", async () => {
     const { translateDealerVehicleValue } = await import("@/lib/dealer-vehicle-value-i18n");
-    expect(translateDealerVehicleValue("transmission", "MANU", "lv")).toBe("mehāniskā");
+    expect(translateDealerVehicleValue("transmission", "MANU", "lv")).toBe("manuālā");
     expect(translateDealerVehicleValue("body", "UNIVERS", "lv")).toBe("universālis");
     expect(translateDealerVehicleValue("vehicleType", "UNIVERS", "de")).toBe("Kombi");
     expect(translateDealerVehicleValue("transmission", "MANU", "en")).toBe("manual");

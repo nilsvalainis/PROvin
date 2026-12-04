@@ -215,7 +215,7 @@ function RecordBlock({
   open: boolean;
   onPhoto: (record: number, index: number) => void;
 }) {
-  const model = useMemo(() => buildThecarapiPdfModel(record), [record]);
+  const model = useMemo(() => buildThecarapiPdfModel(record, { original: true }), [record]);
   const technical = useMemo(() => {
     const excluded = new Set(model.coverage.filter((c) => c.status === "excluded").map((c) => c.path));
     return thecarapiLeafValues(record).filter((leaf) => excluded.has(leaf.path));

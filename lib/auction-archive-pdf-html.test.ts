@@ -492,3 +492,19 @@ describe("izsoļu arhīva PDF avota vērtības EN/RU/DE (Nils 26.11)", () => {
     expect(calls).toBe(3);
   });
 });
+
+describe("izsoļu arhīva PDF cenu aizsardzības rindkopa (B11, Nils 04.12)", () => {
+  const mk = (records: ThecarapiAdminRecord[], showPrices: boolean, lang: "lv" | "en" = "lv") => {
+    const s = { ...summary, auctions: summary.auctions.filter((a) => records.some((r) => `${r.site}:${r.id}` === a.key)) };
+    return buildAuctionArchivePdfHtml({ summary: s, records, photos: [], dataUrls: new Map(), generatedAt: new Date("2026-11-23T08:20:00Z"), showPrices, lang });
+  };
+  it("viens portāls - nosaukts; vairāki - vispārīgi; bez cenām - nav; bojājumu teikuma nav bez summām", () => {
+    const one = mk([bca], true);
+    expect(one).toContain("BCA norādītā pārdošanas summa ir aptuvena");
+    expect(one).toContain("neto vai bruto");
+    expect(one).not.toContain("Fiksētās bojājumu summas");
+    expect(mk([bca], true, "en")).toContain("The sale amount stated by BCA is approximate");
+    expect(mk([bca, openlane], true)).toContain("Izsolē norādītā pārdošanas summa ir aptuvena");
+    expect(mk([bca], false)).not.toContain("pārdošanas summa ir aptuvena");
+  });
+});

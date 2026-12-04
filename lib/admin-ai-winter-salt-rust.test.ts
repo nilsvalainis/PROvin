@@ -62,7 +62,10 @@ describe("analyzeWinterSaltRust", () => {
     const csdd = emptyCsddFields();
     csdd.makeModel = "AUDI Q7";
     csdd.comments = "Auto 10 gadus Latvijā, SUV.";
-    const c = analyzeWinterSaltRust({ csdd, nowMs: NOW });
+    // 04.12 (A11): CSDD komentārs ir AI / aģenta teksts - valstīm un gadiem neskaitās; sludinājuma teksts - jā.
+    expect(analyzeWinterSaltRust({ csdd, nowMs: NOW }).yearsInRegion).toBeNull();
+    const sourceBlocks = mergeSourceBlocksWithDefaults({ listing_analysis: { listingPasteRaw: "Auto 10 gadus Latvijā, SUV." } } as unknown);
+    const c = analyzeWinterSaltRust({ csdd, sourceBlocks, nowMs: NOW });
     expect(c.required).toBe(true);
     expect(c.yearsInRegion).toBe(10);
   });

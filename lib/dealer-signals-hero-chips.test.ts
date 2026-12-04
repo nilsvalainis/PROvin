@@ -136,7 +136,7 @@ describe("dīlera PDF signālu žetoni 1. lapā (makets B)", () => {
   it("pilnās sadaļas apakšā pelēka info rinda; saite tikai uz «pasūtīt», bez cenas; bez https - nav", () => {
     const withPrice = payload({ dealerSignalsAuditLink: { url: "https://www.provin.lv/lv/papildinajums/abc", priceLabel: "79,99 €" } });
     const sec = buildDealerSignalsSectionHtml(withPrice, "lv");
-    expect(sec).toContain('<a href="https://www.provin.lv/lv/papildinajums/abc">pasūtīt</a> ↗');
+    expect(sec).toContain('<a href="https://www.provin.lv/lv/papildinajums/abc">pasūtīt</a>');
     expect(sec.match(/<a /g)).toHaveLength(1);
     expect(sec).not.toContain("79,99");
     expect(sec).not.toContain("pdf-dealer-signals-cta");

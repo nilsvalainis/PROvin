@@ -118,6 +118,7 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   "NĪDERLANDES REĢISTRI": { en: "DUTCH REGISTERS", ru: "РЕЕСТРЫ НИДЕРЛАНДОВ" },
   "ZVIEDRIJAS REĢISTRI": { en: "SWEDISH REGISTERS", ru: "РЕЕСТРЫ ШВЕЦИИ" },
   "Igaunijas reģistrs": { en: "Estonian vehicle register", ru: "Реестр транспортных средств Эстонии" },
+  "Dati nav pieejami": { en: "No data available", ru: "Данные недоступны" },
   "Igaunijas OCTA": { en: "Estonian MTPL insurance", ru: "ОСАГО Эстонии" },
   "CITI AVOTI": { en: "OTHER SOURCES", ru: "ДРУГИЕ ИСТОЧНИКИ" },
   "Servisa vēsture": { en: "Service history", ru: "Сервисная история" },
@@ -662,6 +663,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "NĪDERLANDES REĢISTRI": "NIEDERLÄNDISCHE REGISTER",
   "ZVIEDRIJAS REĢISTRI": "SCHWEDISCHE REGISTER",
   "Igaunijas reģistrs": "Estnisches Register",
+  "Dati nav pieejami": "Keine Daten verfügbar",
   "Igaunijas OCTA": "Estnische OCTA",
   "CITI AVOTI": "WEITERE QUELLEN",
   "Servisa vēsture": "Servicehistorie",
@@ -1093,6 +1095,12 @@ export function translateClientReportNone(lang: ClientReportLang): string {
  * praktiski neaizskar dinamisko (AI ģenerēto) tekstu, kas šajā brīdī jau ir
  * iztulkots atsevišķi.
  */
+const LISTING_CREATED_META: Partial<Record<ClientReportLang, string>> = {
+  en: "Listed on",
+  ru: "Опубликовано",
+  de: "Erstellt am",
+};
+
 export function applyClientReportStaticTranslations(html: string, lang: ClientReportLang): string {
   if (lang === "lv") return html;
   let out = html.replace(/<html lang="lv"/, `<html lang="${lang}"`);
@@ -1101,6 +1109,9 @@ export function applyClientReportStaticTranslations(html: string, lang: ClientRe
     if (!translated || translated === lv) continue;
     out = out.replace(staticKeyPattern(lv), translated);
   }
+  // Sludinājuma vēstures virsraksta «Izveidots dd.mm.gggg» - šaura aizstāšana (bez globālas atslēgas).
+  const created = LISTING_CREATED_META[lang];
+  if (created) out = out.replace(/(<span class="pdf-lh-meta">)Izveidots /g, `$1${created} `);
   const more = translateClientReportLifeMore(lang);
   if (more !== "Vēl") {
     out = out.replace(/(<button\b[^>]*\bdata-life-more\b[^>]*>)Vēl(<\/button>)/g, `$1${more}$2`);
@@ -1130,10 +1141,10 @@ const OWNER_MILEAGE_TEXT: Record<OwnerMileageTextKey, Record<ClientReportLang, s
   title: { lv: "Īpašnieki un nobraukums", en: "Owners and mileage", ru: "Владельцы и пробег", de: "Halter und Laufleistung" },
   abroad: { lv: "Ārvalstīs", en: "Abroad", ru: "За рубежом", de: "Im Ausland" },
   abroadUnknown: {
-    lv: "Iepriekš - valsts nav zināma",
-    en: "Earlier - country unknown",
-    ru: "Ранее - страна неизвестна",
-    de: "Zuvor - Land unbekannt",
+    lv: "Iepriekš ārvalstīs",
+    en: "Earlier abroad",
+    ru: "Ранее за рубежом",
+    de: "Zuvor im Ausland",
   },
   provenFrom: { lv: "pierādāms no", en: "proven from", ru: "подтверждено с", de: "belegt ab" },
   latvia: { lv: "Latvijā", en: "In Latvia", ru: "В Латвии", de: "In Lettland" },

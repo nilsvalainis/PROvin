@@ -377,6 +377,41 @@ describe("production corpus regressions (anonymized)", () => {
     }
   });
 
+  it("04.12 A2: Auto-Zentrum Mini (Witten, 55 439 km) apkopes vizīte - šķidrumi / ķīmija nav virsbūve / stikls", () => {
+    const visit = [
+      "CASTROL LongLife 04 vieglas gaitas eļļa 5W-30 + DPF (FT999990005)",
+      "Eļļas filtra komplekts (11422247392)",
+      "Salona filtrs ar aktīvo ogli (64110008138)",
+      "Bremžu šķidrums DOT4, zemas viskozitātes (83130143437)",
+      "Bremžu kluči bez azbesta (34116761252)",
+      "Bremžu disks",
+      "Dezinfekcijas līdzeklis",
+      "Vējstikla mazgāšanas antifrīzs (83199407898)",
+      "Vējstikla mazgāšanas koncentrāts (83120404886)",
+      "Pretkorozijas aizsarglīdzeklis (FT999930080)",
+      "Remonta komplekts",
+    ].join("\n");
+    expect(dealerMajorAssembliesInWork(visit)).not.toContain("body_glass");
+    expect(hasAnyMajorAssemblyRepair(visit)).toBe(false);
+  });
+
+  it("04.12 A2: DE / EN šķidrumu rindas (Scheibenwaschmittel, Frostschutz, washer fluid, AdBlue) nav virsbūve / stikls", () => {
+    for (const works of [
+      "Scheibenwaschmittel",
+      "Frostschutz",
+      "Scheibenfrostschutz Konzentrat",
+      "Frostschutzmittel Konzentrat",
+      "Windscreen washer fluid",
+      "Windshield washer additive",
+      "Washer fluid concentrate",
+      "Wischwasser",
+      "Glasreiniger",
+      "AdBlue",
+    ]) {
+      expect(dealerMajorAssembliesInWork(works)).not.toContain("body_glass");
+    }
+  });
+
   it("01.12 A2: īsta stikla nomaiņa / krāsošana paliek virsbūve / stikls arī blakus šķidrumiem", () => {
     for (const works of [
       "Windschutzscheibe erneuert (51317345678)",

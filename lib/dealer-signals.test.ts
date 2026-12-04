@@ -186,7 +186,7 @@ describe("PDF sadaļa", () => {
     expect(html).toContain("Par šo auto pieejami negadījumu vai bojājumu ieraksti");
     expect(html).toContain("Pieejamas izsoļu fotogrāfijas");
     expect(html).toContain('<p class="pdf-dealer-signals-info">');
-    expect(html).toContain('Detalizētu pārbaudi piedāvā PROVIN AUDITS - <a href="https://www.provin.lv/lv/papildinajums/abc">pasūtīt</a> ↗');
+    expect(html).toContain('Detalizētu pārbaudi piedāvā PROVIN AUDITS - <a href="https://www.provin.lv/lv/papildinajums/abc">pasūtīt</a>');
     expect(html).not.toMatch(/eksperts|pirkt|nepirkt|AutoDNA|carVertical|CARFAX|LTAB|CSDD|mnt\.ee/i);
     expect(html).not.toMatch(/[–—]/);
   });

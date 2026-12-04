@@ -298,6 +298,29 @@ export function resolveOilIntervalOem(block: AutoRecordsBlockState): OemOilInter
   return parseOemOilIntervalFromText(oemFallbackText(block)) ?? defaultOemOilIntervalForBlock(block);
 }
 
+/** Kur ņemts ražotāja intervāls, ko lieto PDF eļļas tabula (04.12: tas pats autoram un faktu pārbaudei). */
+export type OilOemSource = "admin" | "oil_field_text" | "code_default";
+
+export const OIL_OEM_SOURCE_LABEL_LV: Record<OilOemSource, string> = {
+  admin: "admina iestatīts eļļas tabulā",
+  oil_field_text: "eļļas komentāra pirmā rinda (iepriekš uzrakstītais teksts; PDF krāsas rēķina pēc tās)",
+  code_default: "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG LongLife, Toyota/Lexus 15 000 km / 12 mēn.)",
+};
+
+/** Tā pati secība kā `resolveOilIntervalOem` + avots. */
+export function resolveOilIntervalOemWithSource(
+  block: AutoRecordsBlockState,
+): { oem: OemOilInterval; source: OilOemSource } | null {
+  const chart = block.oilIntervalChart;
+  if (chart?.oemKm != null) {
+    return { oem: { km: chart.oemKm, kmMin: null, months: chart.oemMonths }, source: "admin" };
+  }
+  const fromText = parseOemOilIntervalFromText(oemFallbackText(block));
+  if (fromText) return { oem: fromText, source: "oil_field_text" };
+  const def = defaultOemOilIntervalForBlock(block);
+  return def ? { oem: def, source: "code_default" } : null;
+}
+
 export function withOilIntervalHighlight(
   series: OilChangeIntervalSeries,
   highlightOverOem: boolean,
