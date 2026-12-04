@@ -42,7 +42,7 @@
     "operatorSubmitButton": "Bestellung anlegen",
     "operatorSubmitLoading": "Bestellung wird angelegt…",
     "errors": {
-      "withdrawalRequired": "Bitte setzen Sie das Häkchen bei der Bestätigung (Bedingungen, Datenschutzerklärung, Bevollmächtigung und Widerrufsrecht), um zur Zahlung fortzufahren.",
+      "withdrawalRequired": "Bitte bestätigen Sie die Erklärung (Bedingungen, Datenschutzerklärung, Bevollmächtigung und Widerrufsrecht), um zur Zahlung fortzufahren.",
       "checkoutFailed": "Die Zahlung konnte nicht vorbereitet werden.",
       "operatorFailed": "Die Bestellung konnte nicht angelegt werden.",
       "noUrl": "Keine Zahlungs-URL erhalten.",

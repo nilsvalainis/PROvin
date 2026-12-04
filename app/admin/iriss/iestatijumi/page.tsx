@@ -1,3 +1,4 @@
+import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import Link from "next/link";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { IrissGoogleContactsBackfillButton } from "@/components/admin/IrissGoogleContactsBackfillButton";
@@ -27,16 +28,15 @@ export default async function IrissSettingsPage() {
         <h1 className="text-[1.35rem] font-semibold leading-tight tracking-tight text-[var(--ink)] sm:text-[1.5rem]">
           Iestatījumi
         </h1>
-        <p className="mt-1.5 text-[13px] text-[var(--ink2)]">
-          IRISS administrēšanas likmes. Dzintarzeme Auto paliek zīmols.
-        </p>
       </AdminDashboardHeaderWithMenu>
 
       <section className="mt-5 max-w-xl rounded-[22px] bg-[var(--s1)] p-4 shadow-[var(--sh)] sm:p-5">
-        <h2 className="text-[15px] font-semibold text-[var(--ink)]">Lietotāji un pieeja</h2>
-        <p className="mt-1 text-[13px] leading-snug text-[var(--ink2)]">
-          Nils uzaicina, piešķir un atsauc IRISS lomas. Katra pieteikšanās un pieeja paliek žurnālā.
-        </p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[15px] font-semibold text-[var(--ink)]">Lietotāji un pieeja</h2>
+          <AdminInfoTip label="Par lietotājiem">
+            Nils uzaicina, piešķir un atsauc IRISS lomas. Katra pieteikšanās un pieeja paliek žurnālā.
+          </AdminInfoTip>
+        </div>
         <Link
           href="/admin/iriss/iestatijumi/lietotaji"
           className="mt-3 inline-flex rounded-full bg-[var(--chip-active-bg)] px-4 py-2 text-[13px] font-medium text-[var(--chip-active-fg)]"
@@ -53,10 +53,10 @@ export default async function IrissSettingsPage() {
         </p>
         <div className="flex items-center justify-between gap-3 rounded-[22px] bg-[var(--s1)] px-4 py-3 shadow-[var(--sh)]">
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-medium text-[var(--ink)]">info@provin.lv</p>
-            <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink2)]">
-              Piesaista IRISS pasūtījumu klientus. Esošos kontaktus nepārraksta.
-            </p>
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="truncate text-[15px] font-medium text-[var(--ink)]">info@provin.lv</p>
+              <AdminInfoTip label="Par Google Contacts">Piesaista IRISS pasūtījumu klientus. Esošos kontaktus nepārraksta.</AdminInfoTip>
+            </div>
           </div>
           <IrissGoogleContactsBackfillButton settingsRow />
         </div>

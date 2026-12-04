@@ -1,7 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { adminUiOpenKey, readAdminUiOpen, writeAdminUiOpen } from "@/lib/admin-ui-open-memory";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  adminUiOpenKey,
+  readAdminUiOpen,
+  readAdminUiText,
+  writeAdminUiOpen,
+  writeAdminUiText,
+} from "@/lib/admin-ui-open-memory";
 import { ChevronDown, ChevronUp, ScanLine } from "lucide-react";
 
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
@@ -30,6 +36,7 @@ import {
   buildOrderVinScanSummary,
   orderVinScanCollapsedDots,
   formatOrderVinScanClock,
+  isOrderVinScanBlockRefreshId,
   parseOrderVinScanRecord,
   sameOrderVinScanRecord,
   type OrderVinScanRecord,
@@ -87,6 +94,8 @@ export function AdminOrderVinScanCard({
   onImportCsdd,
   onImportListing,
   kfz,
+  activeSourceKey,
+  onRecordChange,
 }: {
   sessionId: string;
   vin: string;
@@ -97,15 +106,34 @@ export function AdminOrderVinScanCard({
   onImportListing: (record: OrderVinScanRecord) => void;
   /** Austrija §57a: datums no pasūtījuma blokiem, CSDD iepriekšējā valsts, Tampermonkey tilts. */
   kfz?: VinScanV4KfzContext;
+  /**
+   * Aktīvā avota cilne / sadaļa (Nils 29.11): izvērstais saraksts pieder tai cilnei, kurā to atvēra -
+   * pārslēdzoties uz citu avotu, josla ir sakļauta. Bez vērtības - kā līdz šim.
+   */
+  activeSourceKey?: string;
+  /**
+   * Kartītes jaunākais ieraksts (Nils 01.12, A5): pārlūka importi (AutoDNA / CARFAX priekšskati u.c.) un fona
+   * skenēšana nonāk tikai kartītē - vecākam tie vajadzīgi «Signāliem» bez lapas pārlādes.
+   */
+  onRecordChange?: (record: OrderVinScanRecord | null) => void;
 }) {
   const [record, setRecord] = useState<OrderVinScanRecord | null>(initial);
+  const onRecordChangeRef = useRef(onRecordChange);
+  onRecordChangeRef.current = onRecordChange;
+  useEffect(() => {
+    onRecordChangeRef.current?.(record);
+  }, [record]);
   const [showFields, setShowFieldsState] = useState(
     () => readAdminUiOpen(adminUiOpenKey(sessionId, "vin-scan-fields")) ?? true,
   );
   const [busy, setBusy] = useState(false);
-  const [listExpanded, setListExpandedState] = useState(
-    () => readAdminUiOpen(adminUiOpenKey(sessionId, "vin-scan-list")) ?? false,
-  );
+  const activeKey = activeSourceKey ?? null;
+  const [listOpen, setListOpen] = useState<{ open: boolean; at: string | null }>(() => ({
+    open: readAdminUiOpen(adminUiOpenKey(sessionId, "vin-scan-list")) ?? false,
+    at: readAdminUiText(adminUiOpenKey(sessionId, "vin-scan-list-at")) ?? null,
+  }));
+  // Izvērsts tikai tajā avotā, kurā atvērts; citā cilnē uzreiz sakļauts (bez mirgošanas).
+  const listExpanded = listOpen.open && (activeKey === null || listOpen.at === activeKey);
   // 24.11: stāvoklis paliek pēc FLASH MAX / vedņa soļa maiņas (komponente uzstādīta no jauna).
   const setShowFields = useCallback(
     (next: boolean) => {
@@ -115,15 +143,18 @@ export function AdminOrderVinScanCard({
     [sessionId],
   );
   const setListExpanded = useCallback(
-    (next: boolean | ((prev: boolean) => boolean)) => {
-      setListExpandedState((prev) => {
-        const v = typeof next === "function" ? next(prev) : next;
-        writeAdminUiOpen(adminUiOpenKey(sessionId, "vin-scan-list"), v);
-        return v;
-      });
+    (next: boolean) => {
+      writeAdminUiOpen(adminUiOpenKey(sessionId, "vin-scan-list"), next);
+      writeAdminUiText(adminUiOpenKey(sessionId, "vin-scan-list-at"), next ? activeKey : null);
+      setListOpen({ open: next, at: next ? activeKey : null });
     },
-    [sessionId],
+    [sessionId, activeKey],
   );
+  // Avota maiņa: aizveram arī atmiņā, lai, atgriežoties iepriekšējā cilnē, saraksts neatveras no jauna.
+  useEffect(() => {
+    if (activeKey === null || !listOpen.open || listOpen.at === activeKey) return;
+    setListExpanded(false);
+  }, [activeKey, listOpen.open, listOpen.at, setListExpanded]);
   /**
    * Pārlūka importa piezīmes pa avotiem. Agrāk viens globāls paziņojums virs saraksta tika notīrīts katrā
    * userscript ciklā un atkal parādīts («Lapa vēl nav gatava…»), tāpēc saraksts lēkāja (tas pats, kas #1152).
@@ -503,16 +534,42 @@ export function AdminOrderVinScanCard({
                   }}
                   rowAction={(r) => {
                     const row = summary?.rows.find((x) => x.id === r.id) ?? summary?.noneRows.find((x) => x.id === r.id);
-                    if (!row || row.action === "open" || row.action === "retry") return null;
-                    return (
+                    const main =
+                      !row || row.action === "open" || row.action === "retry" ? null : (
+                        <button
+                          type="button"
+                          className={row.action === "import_auction" ? VIN_SCAN_V4_BTN_DARK : VIN_SCAN_V4_BTN}
+                          disabled={busy}
+                          onClick={() => runAction(row)}
+                        >
+                          {actionLabel(row.action)}
+                        </button>
+                      );
+                    // 03.12: reģistra avots (mnt.ee u.c.) - «Pārskenēt» lasa no jauna un atjauno arī pasūtījuma bloku.
+                    const rescan = isOrderVinScanBlockRefreshId(r.id) ? (
                       <button
                         type="button"
-                        className={row.action === "import_auction" ? VIN_SCAN_V4_BTN_DARK : VIN_SCAN_V4_BTN}
-                        disabled={busy}
-                        onClick={() => runAction(row)}
+                        className={VIN_SCAN_V4_BTN}
+                        disabled={busy || record.status === "running"}
+                        title="Nolasa avotu no jauna (bez keša) un atjauno pasūtījuma bloku. Manuāli labotie lauki paliek."
+                        onClick={() => void startScan(r.id)}
                       >
-                        {actionLabel(row.action)}
+                        Pārskenēt
                       </button>
+                    ) : null;
+                    const refresh =
+                      record.blockRefresh?.sourceId === r.id && record.status !== "running" ? (
+                        <span className="text-[11.5px] text-[#6e6e73]" data-v4-block-refresh={r.id}>
+                          {record.blockRefresh.note}
+                        </span>
+                      ) : null;
+                    if (!main && !rescan && !refresh) return null;
+                    return (
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        {main}
+                        {rescan}
+                        {refresh}
+                      </span>
                     );
                   }}
                 />

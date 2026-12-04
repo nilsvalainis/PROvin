@@ -13,44 +13,45 @@ import {
   forecastDealerCoverage,
   parseDealerCoverageAggregate,
   dealerForecastInputFromBlocks,
+  dealerOverallForecast,
   type DealerForecast,
 } from "@/lib/dealer-coverage-forecast";
 
 const NOW = new Date("2026-11-27T12:00:00Z");
 const row = (fc: DealerForecast, s: string) => fc.rows.find((r) => r.source === s)!;
 
-describe("dīlera datu pārklājuma prognoze - statiskā bāze (izpēte 27.11)", () => {
+describe("dīlera datu pārklājuma prognoze - statiskā bāze (izpēte 02.12)", () => {
   it("p₀ = avota kopējais trāpījums", () => {
-    expect(dealerForecastPrior("oneauto")).toBeCloseTo(0.657, 3);
-    expect(dealerForecastPrior("checkthisreg")).toBeCloseTo(0.729, 3);
-    expect(dealerForecastPrior("autorecords")).toBeCloseTo(0.783, 3);
+    expect(dealerForecastPrior("oneauto")).toBeCloseTo(210 / 351, 3);
+    expect(dealerForecastPrior("checkthisreg")).toBeCloseTo(44 / 66, 3);
+    expect(dealerForecastPrior("autorecords")).toBeCloseTo(47 / 58, 3);
   });
 
   it("markas p sakrīt ar CSV (BMW, Audi, Mercedes, Volvo)", () => {
     const bmw = forecast("BMW");
-    expect(row(bmw, "oneauto")).toMatchObject({ level: "augsta", hits: 66, n: 68, scope: "make" });
-    expect(row(bmw, "oneauto").p).toBeCloseTo(0.953, 3);
-    expect(row(bmw, "checkthisreg").p).toBeCloseTo(0.955, 3);
-    expect(row(bmw, "autorecords").p).toBeCloseTo(0.969, 3);
-    expect(row(forecast("Audi"), "oneauto").p).toBeCloseTo(0.406, 3);
+    expect(row(bmw, "oneauto")).toMatchObject({ level: "augsta", hits: 106, n: 109, scope: "make" });
+    expect(row(bmw, "oneauto").p).toBeCloseTo(0.959, 3);
+    expect(row(bmw, "checkthisreg").p).toBeCloseTo(0.944, 3);
+    expect(row(bmw, "autorecords").p).toBeCloseTo(0.973, 3);
+    expect(row(forecast("Audi"), "oneauto").p).toBeCloseTo(0.438, 3);
     expect(row(forecast("Audi"), "oneauto").level).toBe("zema");
-    // 0.746 - zem 75% sliekšņa
+    // 0.721 - zem 75% sliekšņa
     expect(row(forecast("Mercedes-Benz"), "oneauto").level).toBe("vidēja");
-    expect(row(forecast("Volvo"), "autorecords").p).toBeCloseTo(0.844, 3);
+    expect(row(forecast("Volvo"), "autorecords").p).toBeCloseTo(0.931, 3);
   });
 
   it("marka + gadu grupa: p₀ = markas p (CSV vērtības)", () => {
-    expect(row(forecast("BMW", 2010), "oneauto").p).toBeCloseTo(0.993, 3);
+    expect(row(forecast("BMW", 2010), "oneauto").p).toBeCloseTo(0.981, 3);
     expect(row(forecast("BMW", 2010), "oneauto").scope).toBe("year");
-    expect(row(forecast("Audi", 2011), "oneauto").p).toBeCloseTo(0.101, 3);
-    expect(row(forecast("Volkswagen", 2018), "oneauto").p).toBeCloseTo(0.802, 3);
-    expect(row(forecast("Volvo", 2021), "oneauto").p).toBeCloseTo(0.133, 3);
+    expect(row(forecast("Audi", 2011), "oneauto").p).toBeCloseTo(0.080, 3);
+    expect(row(forecast("Volkswagen", 2018), "oneauto").p).toBeCloseTo(0.809, 3);
+    expect(row(forecast("Volvo", 2021), "oneauto").p).toBeCloseTo(0.044, 3);
   });
 
   it("gadu grupā <2 novērojumi - ņem markas līmeni", () => {
-    // BMW ≤2012 CheckThisReg: 1/1 -> markas 20/20
-    const r = row(forecast("BMW", 2010), "checkthisreg");
-    expect(r).toMatchObject({ scope: "make", hits: 20, n: 20, level: "augsta" });
+    // BMW 2020+ auto-records: nav gadu grupas -> markas 24/24
+    const r = row(forecast("BMW", 2021), "autorecords");
+    expect(r).toMatchObject({ scope: "make", hits: 24, n: 24, level: "augsta" });
   });
 
   it("<2 novērojumi markai - «nav zināms»; nezināma marka - p₀", () => {
@@ -71,15 +72,17 @@ describe("dīlera datu pārklājuma prognoze - statiskā bāze (izpēte 27.11)",
 describe("ieteicamā secība (.md tabula)", () => {
   it("BMW, Mercedes, Audi, VW, Skoda, Opel, Renault - OneAuto pirmais, 2. pēc tabulas", () => {
     expect(forecast("BMW", 2015).order[0]).toBe("oneauto");
-    expect(forecast("Mercedes-Benz", 2010).order.slice(0, 2)).toEqual(["oneauto", "autorecords"]);
+    // ≤2012: CheckThisReg 1/2, auto-records 0/2 (izpēte 02.12)
+    expect(forecast("Mercedes-Benz", 2010).order.slice(0, 2)).toEqual(["oneauto", "checkthisreg"]);
     expect(forecast("Audi", 2011).order.slice(0, 2)).toEqual(["oneauto", "checkthisreg"]);
     expect(forecast("Audi", 2015).order.slice(0, 2)).toEqual(["oneauto", "checkthisreg"]);
     expect(forecast("Audi", 2018).order.slice(0, 2)).toEqual(["oneauto", "checkthisreg"]);
     expect(forecast("Volkswagen", 2010).order[0]).toBe("oneauto");
-    expect(forecast("Volkswagen", 2021).order.slice(0, 2)).toEqual(["oneauto", "checkthisreg"]);
+    expect(forecast("Volkswagen", 2021).order.slice(0, 2)).toEqual(["oneauto", "autorecords"]);
     expect(forecast("Skoda", 2021).order.slice(0, 2)).toEqual(["oneauto", "checkthisreg"]);
     expect(forecast("Opel", 2018).order.slice(0, 2)).toEqual(["oneauto", "autorecords"]);
-    expect(forecast("Renault").order.slice(0, 2)).toEqual(["oneauto", "checkthisreg"]);
+    // Renault: OneAuto 3/8 (zema), CheckThisReg 3/3 (augsta) -> CheckThisReg pirmais
+    expect(forecast("Renault").order.slice(0, 2)).toEqual(["checkthisreg", "oneauto"]);
   });
 
   it("Volvo - auto-records pirmais, tad OneAuto (visi gadi)", () => {
@@ -91,7 +94,7 @@ describe("ieteicamā secība (.md tabula)", () => {
   it("rindas ieteicamajā secībā; nākamais pēc OneAuto «datu nav»", () => {
     const fc = forecast("Mercedes-Benz", 2010);
     expect(fc.rows.map((r) => r.source)).toEqual(fc.order);
-    expect(dealerForecastNextAfterOneautoNoData(fc)).toBe("autorecords");
+    expect(dealerForecastNextAfterOneautoNoData(fc)).toBe("checkthisreg");
     expect(dealerForecastNextAfterOneautoNoData(forecast("Volvo"))).toBe("autorecords");
   });
 });
@@ -176,7 +179,7 @@ describe("dinamiskais agregāts (Blob)", () => {
       hasData: false,
     });
     expect(Object.keys(next.counts)).toEqual(["?|all|checkthisreg"]);
-    expect(dealerForecastPrior("checkthisreg", next.counts)).toBeCloseTo(43 / 60, 4);
+    expect(dealerForecastPrior("checkthisreg", next.counts)).toBeCloseTo(44 / 67, 4);
   });
 
   it("forecast apvieno statisko bāzi ar agregātu", () => {
@@ -186,12 +189,12 @@ describe("dinamiskais agregāts (Blob)", () => {
     } as const;
     const base = forecast("Volvo", 2022);
     const merged = forecast("Volvo", 2022, counts);
-    expect(row(merged, "oneauto").n).toBe(26);
+    expect(row(merged, "oneauto").n).toBe(28);
     expect(row(merged, "oneauto").p).toBeGreaterThan(row(base, "oneauto").p);
     // Marka bez statiskiem datiem kļūst zināma no agregāta
-    const citroen = forecast("Citroen", null, { [dealerCoverageKey("Citroen", "all", "oneauto")]: [3, 3] });
-    expect(citroen.statsMake).toBe("Citroen");
-    expect(row(citroen, "oneauto").level).toBe("augsta");
+    const fiat = forecast("Fiat", null, { [dealerCoverageKey("Fiat", "all", "oneauto")]: [3, 3] });
+    expect(fiat.statsMake).toBe("Fiat");
+    expect(row(fiat, "oneauto").level).toBe("augsta");
   });
 
   it("parse noraida bojātus ierakstus un VIN-līdzīgas atslēgas", () => {
@@ -201,5 +204,25 @@ describe("dinamiskais agregāts (Blob)", () => {
     });
     expect(agg.counts).toEqual({ "BMW|all|oneauto": [2, 3] });
     expect(agg.seen).toEqual(["0123456789abcdef"]);
+  });
+});
+
+describe("kopējā prognoze (jebkurš avots, izpēte 02.12)", () => {
+  it("gadu grupa, ja zināma; citādi marka; MINI -> BMW", () => {
+    expect(dealerOverallForecast("Audi", 2015)).toMatchObject({ level: "zema", scope: "year", n: 29 });
+    expect(dealerOverallForecast("Audi", 2018)).toMatchObject({ level: "augsta", scope: "year" });
+    expect(dealerOverallForecast("Volkswagen", 2011)?.level).toBe("zema");
+    expect(dealerOverallForecast("Audi", null)).toMatchObject({ level: "vidēja", scope: "make" });
+    // Skoda ≤2012: 1 VIN («nav zināms») -> markas līmenis
+    expect(dealerOverallForecast("Skoda", 2010)).toMatchObject({ level: "vidēja", scope: "make" });
+    expect(dealerOverallForecast("MINI", 2016)?.level).toBe("augsta");
+    expect(dealerOverallForecast("Lada", 2016)).toBeNull();
+    expect(dealerOverallForecast(null, 2016)).toBeNull();
+  });
+
+  it("Volvo WMI (YV1/YV2/YV3/YV4/LVY/LYV/7JR)", () => {
+    for (const w of ["YV1", "YV2", "YV3", "YV4", "LVY", "LYV", "7JR"]) {
+      expect(forecastDealerCoverage({ vin: `${w}ZZZ00000000000` }).make).toBe("Volvo");
+    }
   });
 });

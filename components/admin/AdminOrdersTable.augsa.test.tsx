@@ -43,7 +43,7 @@ describe("Pasūtījumu saraksta augša (Nils 25.11)", () => {
       />,
     );
     expect(html).not.toContain("48 h SLA");
-    expect(html).toContain("Termiņš (48 h)");
+    expect(html).toContain("Termiņš (48 / 24 h)");
     expect(read("components/admin/AdminOrdersTable.tsx")).not.toMatch(/AdminAuditSlaListBanner/);
   });
 
@@ -67,10 +67,54 @@ describe("Pasūtījumu saraksta augša (Nils 25.11)", () => {
       expect(btn).toMatch(/text-white/);
     }
     const css = read("app/admin/admin-ios-theme.css");
-    const blackSpanRule = css.match(/[^{}]*:is\(p, span[^{]*\{\s*color: #000000;/)?.[0] ?? "";
+    const blackSpanRule = css.match(/[^{}]*:is\(p, span[^{]*\{\s*color: var\(--admin-ios-force-ink, #000000\);/)?.[0] ?? "";
     expect(blackSpanRule).toContain('[class*="text-white"]');
     expect(blackSpanRule).toContain(':is(a, button, [role="button"])[class*="text-white"] *');
     // izņēmums :where() iekšā - specifiskums nemainās
     expect(blackSpanRule).toMatch(/:not\(:where\([^)]*text-white/);
+  });
+
+  it("03.12 rīkjosla: 1. rinda filtri + plaša meklēšana, 2. rinda skaitītāji (kreisi) un darbības (labi)", () => {
+    const html = renderHtml(
+      <AdminOrdersTable
+        orders={[row({})]}
+        showUnpaidViewSwitch
+        toolbarSearch={<span data-t="search">Meklēt</span>}
+        toolbarInfo={<span data-t="info">Čips</span>}
+        toolbarActions={<span data-t="actions">Darbības</span>}
+      />,
+    );
+    const filters = html.indexOf('data-orders-toolbar-row="filters"');
+    const actions = html.indexOf('data-orders-toolbar-row="actions"');
+    expect(filters).toBeGreaterThan(-1);
+    expect(actions).toBeGreaterThan(filters);
+    // meklēšana pirmajā rindā (pēc filtriem), čips un darbības otrajā
+    expect(html.indexOf('data-t="search"')).toBeGreaterThan(html.indexOf("Rezultāts"));
+    expect(html.indexOf('data-t="search"')).toBeLessThan(actions);
+    expect(html.indexOf('data-t="info"')).toBeGreaterThan(actions);
+    expect(html.indexOf('data-t="actions"')).toBeGreaterThan(html.indexOf('data-t="info"'));
+    // visas esošās filtru vadīklas paliek
+    for (const t of ["Visi", "Zaļš", "Oranžs", "Sarkans", "Bez"]) expect(html).toContain(t);
+    expect(html).toContain("Neapmaksāti");
+  });
+
+  it("03.12 rīkjosla: konsultāciju saraksts bez 2. rindas, vecais toolbarEnd joprojām strādā", () => {
+    const html = renderHtml(<AdminOrdersTable orders={[row({})]} consultationList toolbarEnd={<span data-t="end">X</span>} />);
+    expect(html).not.toContain('data-orders-toolbar-row="actions"');
+    expect(html).toContain('data-t="end"');
+  });
+
+  it("03.12 rīkjoslas pogas datorā 32 px (h-8), ne 28 px", () => {
+    const html = renderHtml(
+      <div>
+        <AdminClientLinkButton />
+        <AdminBusinessLinkButton />
+        <AdminCreateManualOrderButton compact />
+      </div>,
+    );
+    expect(html.match(/inline-flex h-8 items-center/g)?.length).toBe(3);
+    const search = read("components/admin/AdminOrdersSearchBar.tsx");
+    expect(search).toContain("md:h-8");
+    expect(search).toContain("flex-1");
   });
 });

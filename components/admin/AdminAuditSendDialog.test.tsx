@@ -18,6 +18,7 @@ function dialog(b2b: boolean, over: Partial<Parameters<typeof AdminAuditSendDial
       car="Audi A6 Avant 3.0 TDI"
       basicsLine={`${VIN} · Audi A6 Avant · AB-1234`}
       b2b={b2b}
+      defaultKind="audits"
       recipientRole={b2b ? "partner" : "client"}
       customerEmail={b2b ? "info@auto-partneris.lv" : "anna.k@gmail.com"}
       customerPhoneDigits="37126123456"
@@ -53,6 +54,7 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
     expect(t).toContain("Pēc nosūtīšanas atzīmēt «Izpildīts»");
     expect(t).toContain("Servisa vēsture.pdf");
     expect(t).not.toContain("B2B");
+    expect(t).not.toContain("Atskaites veids");
     const html = renderHtml(dialog(false));
     expect(html).toContain('value="PROVIN.LV · AUDITS atskaite gatava · WAUZZZ4G7FN012345"');
     expect(html).toMatch(/<textarea[^>]*id="audit-send-msg"[^>]*>[^<]*Labdien!/);
@@ -103,6 +105,57 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
   });
 });
 
+describe("«Lūgt Google atsauksmi» (Nils 28.11 - kā vecajā formā)", () => {
+  it("B2C: ķeksis ieslēgts pēc noklusējuma; B2B: izslēgts un neaktīvs", () => {
+    const b2c = renderHtml(dialog(false));
+    expect(renderText(dialog(false))).toContain("Lūgt Google atsauksmi");
+    expect(b2c).toMatch(/<label data-audit-send-review=""[^>]*><input type="checkbox"[^>]*checked=""/);
+    const b2b = renderHtml(dialog(true));
+    expect(renderText(dialog(true))).toContain("Lūgt Google atsauksmi");
+    const row = /<label data-audit-send-review=""[^>]*>(<input[^>]*>)/.exec(b2b)?.[1] ?? "";
+    expect(row).toContain('disabled=""');
+    expect(row).not.toContain('checked=""');
+  });
+
+  it("vērtība iet uz serveri: e-pastā `auditSend.review`, WhatsApp - `audit_send` ar `review`", () => {
+    const d = src("components/admin/AdminAuditSendDialog.tsx");
+    expect(d).toContain("auditSend: { situation, b2b, consult: !b2b && consult, review: !b2b && reviewAsk, kind }");
+    expect(d).toContain("recordWhatsapp({ situation, lang, b2b, review: !b2b && reviewAsk, kind, pdf: p.filename })");
+    const ws = src("components/admin/OrderDetailWorkspace.tsx");
+    expect(ws).toMatch(/action: "audit_send",[^\n]*review, kind, pdf \}/);
+    const marks = src("app/api/admin/order-client-marks/route.ts");
+    expect(marks).toContain("enqueueReviewAskAfterReport");
+    expect(marks).toContain("withReviewOptOut(next, true, nowIso)");
+  });
+});
+
+describe("B2B · diskrēts: kāds PDF tiek sūtīts (Nils 30.11)", () => {
+  const kindRow = (html: string) => html.slice(html.indexOf("data-audit-send-kind"), html.indexOf('aria-label="Situācija"'));
+  it("lauks «Atskaites veids» ar visiem PDF veidiem; pēc noklusējuma PROVIN Business", () => {
+    const t = renderText(dialog(true));
+    expect(t).toMatch(/Atskaites veids\s+PROVIN Business\s+PROVIN AUDITS\s+Dīlera dati\s+ASV vēsture/);
+    const row = kindRow(renderHtml(dialog(true)));
+    expect(row).toMatch(/aria-selected="true"[^>]*>PROVIN Business</);
+    expect(row.match(/aria-selected="true"/g)?.length).toBe(1);
+  });
+  it("arī ja pasūtījums ir AUDITS - B2B sāk ar Business; PDF kartītē redzams veids un valoda", () => {
+    const t = renderText(dialog(true, { defaultKind: "audits", lockedLang: null, initialLang: "lv" }));
+    expect(t).toContain("PROVIN Business · LV · PDF top serverī");
+  });
+  it("B2C: lauka nav, PDF kartītē veids nav rakstīts (kā līdz šim)", () => {
+    const html = renderHtml(dialog(false));
+    expect(html).not.toContain("data-audit-send-kind");
+    expect(renderText(dialog(false))).toContain("LV · PDF top serverī");
+    expect(renderText(dialog(false))).not.toContain("PROVIN Business");
+  });
+  it("pasūtījumā: izvēlētais veids nonāk PDF ģenerēšanā (prepareSendReportPdf), ne fiksētais pasūtījuma veids", () => {
+    const w = src("components/admin/OrderDetailWorkspace.tsx");
+    const fn = w.slice(w.indexOf("<AdminAuditSendDialog"), w.indexOf("whatsappPingHref={sendReportWhatsappHref}"));
+    expect(fn).toContain("prepare={(kind, lang) => prepareSendReportPdf(kind, lang)}");
+    expect(fn).toContain("defaultKind={sendReportDefaultKind}");
+  });
+});
+
 describe("pieslēgšana pasūtījumā", () => {
   const w = src("components/admin/OrderDetailWorkspace.tsx");
   it("«Sūtīt atskaiti» (dators), telefona «Sūtīt» un «Vairāk» atver jauno formu AUDITS/BUSINESS pasūtījumiem", () => {
@@ -121,7 +174,7 @@ describe("pieslēgšana pasūtījumā", () => {
     const fn = w.slice(w.indexOf("<AdminAuditSendDialog"), w.indexOf("whatsappPingHref={sendReportWhatsappHref}"));
     expect(fn).toContain("customSubject: input.subject");
     expect(fn).toContain("auditSend: input.auditSend");
-    expect(fn).toContain("onDone={() => void returnToOrdersAfterAuditSend()}");
+    expect(fn).toContain("onDone={(info) => void returnToOrdersAfterAuditSend(info)}");
     const back = w.slice(w.indexOf("const returnToOrdersAfterAuditSend"), w.indexOf("const dealerSendBridge"));
     expect(back.indexOf("flushWorkspaceServerPatch")).toBeLessThan(back.indexOf("router.push(ADMIN_ORDERS_LIST_HREF)"));
   });

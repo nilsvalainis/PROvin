@@ -19,6 +19,7 @@ import { ADMIN_B2B_BTN, AdminB2bActionLabel } from "@/components/admin/AdminB2bA
 import { AdminPdfLangSplitButton, type PdfLockLang } from "@/components/admin/AdminPdfLangSplitButton";
 import { AdminDealerSendDialog, type DealerSendBridge } from "@/components/admin/AdminDealerSendDialog";
 import { AdminDealerRefundDialog } from "@/components/admin/AdminDealerRefundDialog";
+import { dealerRefundSignalsSentNote } from "@/lib/admin-dealer-data-refund";
 import { AdminAuctionArchivePanel } from "@/components/admin/AdminAuctionArchive";
 import { AdminDealerShadowGateRow } from "@/components/admin/AdminDealerShadowGate";
 import { AdminDealerReviewCard, useDealerReviewScore } from "@/components/admin/AdminDealerReviewCard";
@@ -28,6 +29,10 @@ import { checkThisRegHighlighted, checkThisRegMakeFromBlocks } from "@/lib/check
 import { AdminDealerExtLinks } from "@/components/admin/AdminDealerExtLinks";
 import { AdminCheckThisRegChip } from "@/components/admin/AdminCheckThisRegChip";
 import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
+import { AdminDealerCoverageKbRow } from "@/components/admin/AdminDealerCoverageKbRow";
+import { dealerForecastInputFromBlocks } from "@/lib/dealer-coverage-forecast";
+import { AdminDealerRiskNotice, useDealerSendRisk } from "@/components/admin/AdminDealerRiskNotice";
+import { dealerSendDefaultWithRisk } from "@/lib/dealer-data-risk";
 
 /**
  * Automātiskās dīlera datu ielases statuss pēc apmaksas + klienta saziņa.
@@ -148,11 +153,20 @@ export function AdminDealerDataJobStrip({
     [autoRecords],
   );
   const review = useDealerReviewScore({ sessionId, job, autoRecords, vin, extraTexts: reviewTexts });
+  // Nils 02.12: jauns iegādāts Latvijā / maz ierakstu -> brīdinājums un noklusējums «Datu nav (atmaksa)».
+  const { risk, coverage } = useDealerSendRisk({
+    blocks: getSourceBlocks ? getSourceBlocks() : null,
+    autoRecords,
+    vin: vin || orderVin,
+  });
+  const sendDefault = dealerSendDefaultWithRisk(defaultSituation, risk);
 
   if (!loaded) return null;
 
   // CheckThisReg + auto-records.com (27.11): pogas jebkuram auto; marku saraksts tikai izcelšanai.
   const ctrMake = checkThisRegMakeFromBlocks(getSourceBlocks ? getSourceBlocks() : null, vin || orderVin);
+  const kbBlocks = getSourceBlocks ? getSourceBlocks() : null;
+  const kbInput = kbBlocks ? dealerForecastInputFromBlocks(kbBlocks, vin || orderVin) : null;
 
   return (
     <section className="mb-2 rounded-lg border border-slate-200/90 bg-white px-2 py-2">
@@ -198,7 +212,7 @@ export function AdminDealerDataJobStrip({
           type="button"
           className="min-h-9 w-full rounded-md border border-transparent bg-[#1d1d1f] px-4 text-[12.5px] font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           disabled={busy !== null}
-          onClick={() => setDialog(defaultSituation)}
+          onClick={() => setDialog(sendDefault)}
         >
           Sūtīt klientam
         </button>
@@ -275,11 +289,19 @@ export function AdminDealerDataJobStrip({
         ) : null}
       </div>
 
+      <AdminDealerRiskNotice className="mt-1.5" risk={risk} coverage={coverage} />
+
       <AdminDealerForecastRow
         className="mt-1.5"
         blocks={getSourceBlocks ? getSourceBlocks() : null}
         vin={vin || orderVin}
         oneautoNoData={job?.status === "no_data"}
+      />
+      <AdminDealerCoverageKbRow
+        className="mt-1"
+        vin={vin || orderVin}
+        make={kbInput?.makeTexts?.[0] ?? null}
+        year={kbInput?.year ?? null}
       />
 
       <p className="mt-1.5 text-[10.5px] text-[var(--color-provin-muted)] [overflow-wrap:anywhere]">
@@ -297,11 +319,16 @@ export function AdminDealerDataJobStrip({
         vin={vin}
         b2b={b2bClient}
         customerEmail={(customerEmail ?? "").trim()}
-        defaultSituation={dialog ?? defaultSituation}
+        defaultSituation={dialog ?? sendDefault}
         refundCents={refundCentsOf(job)}
         pdfLang={resolvedInitialLang}
         bridge={dealerSend}
         review={review}
+        signalsAlreadySentNote={dealerRefundSignalsSentNote(job?.refund)}
+        refundedAt={job?.refund?.at ?? null}
+        onRefunded={onStripeRefunded}
+        risk={risk}
+        coverage={coverage}
         onSent={(next, msg) => {
           if (next) setMarks(next);
           setNotice(msg);
@@ -327,6 +354,8 @@ export function AdminDealerDataJobStrip({
         vin={vin}
         customerEmail={(customerEmail ?? "").trim()}
         customerPhoneDigits={dealerSend?.customerPhoneDigits ?? null}
+        dealerSignals={dealerSend?.dealerSignals ?? null}
+        newInLatvia={risk.newInLatvia}
         onRefunded={onStripeRefunded}
       />
 

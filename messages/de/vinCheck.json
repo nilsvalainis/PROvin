@@ -100,7 +100,7 @@
     "listingPlaceholder": "Link zum Inserat (ss.lv, mobile.de, ...)",
     "listingSubmit": "Senden",
     "listingInvalid": "Bitte fügen Sie den vollständigen Link zum Inserat ein, z. B. https://www.mobile.de/...",
-    "lockedItems": "Kilometerstand-Historie|Unfälle und Schäden|Auktionsfotos|Servicehistorie beim Händler|Versicherungsdaten",
+    "lockedItems": "Kilometerstand-Historie|Schadenshistorie|Auktionsfotos|Servicehistorie beim Händler|Versicherungsdaten",
     "vinSourceLine": "Quellen: VIN-Struktur (ISO 3779), Modellcodes der Hersteller. Die Angaben dienen nur zur Information.",
     "newCheck": "Anderes Auto",
     "lockedOverlayBody": "Diese Daten schalten wir im PROVIN-Audit frei - in 24-72 Std., inklusive Beratung.",

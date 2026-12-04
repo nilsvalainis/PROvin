@@ -7,6 +7,7 @@ import {
   type DealerSendSituation,
 } from "@/lib/dealer-send-message";
 import { GOOGLE_REVIEW_URL } from "@/lib/messages/shared-blocks";
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 
 const VIN = "WBAUY11040F054037";
 const offer = { url: "https://www.provin.lv/lv/papildinajums/abc", priorCents: 2499, chargeCents: 7500, targetCents: 9999 };
@@ -65,7 +66,9 @@ describe("dealer send texts", () => {
         "",
         `Jūsu pasūtītie oficiālā dīlera dati auto VIN ${VIN} ir gatavi - PDF pielikumā.`,
         "",
-        "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+        DEALER_DATA_SOURCE_NOTE.lv,
+        "",
+        "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
         "",
         "Ar cieņu,",
         "PROVIN.LV",
@@ -88,7 +91,7 @@ describe("dealer send texts", () => {
   it("B2C no data: card refund with bank timing", () => {
     const m = buildDealerSendMessage({ channel: "email", situation: "no_data", b2b: false, vin: VIN, refundCents: 2499 });
     expect(m.subject).toBe(`PROVIN · Dīlera dati nav pieejami, nauda atgriezta · ${VIN}`);
-    expect(m.text).toContain("Atmaksājām 24,99 € pilnā apmērā uz karti");
+    expect(m.text).toContain("Maksājums (24,99 €) ir atmaksāts pilnā apmērā uz karti");
     expect(m.text).toContain("1-7 dienu laikā");
     expect(m.text).toContain("Pasūtīt: https://www.provin.lv/lv?plan=audits");
   });
@@ -123,5 +126,42 @@ describe("dealer send WhatsApp link", () => {
   it("opens the client chat with the text", () => {
     expect(dealerSendWhatsappUrl("+371 29 000 000", "Labdien!")).toBe("https://wa.me/37129000000?text=Labdien!");
     expect(dealerSendWhatsappUrl(null, "a b")).toBe("https://wa.me/?text=a%20b");
+  });
+});
+
+describe("dealer ready e-mail with few records (Nils 02.12, «A»)", () => {
+  const few = "Ierakstu ir maz - tas parasti nozīmē, ka auto pēc kāda laika apkopts neatkarīgā servisā, kas šajā datubāzē ierakstus neveic. Tas nenozīmē, ka apkopes nav veiktas.";
+
+  it("1-3 records: one calm sentence right after the data source note, no link in it", () => {
+    for (const recordsCount of [1, 3]) {
+      const m = buildDealerSendMessage({ channel: "email", situation: "ready", b2b: false, vin: "WAUZZZ8V2EA000000", recordsCount });
+      const paras = m.text.split("\n\n");
+      const at = paras.indexOf(few);
+      expect(at, String(recordsCount)).toBeGreaterThan(0);
+      expect(paras[at - 1]).toContain("ražotāja starptautiskās dīleru servisa datubāzes");
+      expect(m.text.split(few)).toHaveLength(2);
+    }
+  });
+
+  it("4+ records, unknown count, WhatsApp or no data: no sentence", () => {
+    const cases = [
+      { channel: "email" as const, situation: "ready" as const, recordsCount: 4 },
+      { channel: "email" as const, situation: "ready" as const, recordsCount: null },
+      { channel: "whatsapp" as const, situation: "ready" as const, recordsCount: 2 },
+      { channel: "email" as const, situation: "no_data" as const, recordsCount: 2 },
+    ];
+    for (const c of cases) {
+      expect(buildDealerSendMessage({ ...c, b2b: false }).text, JSON.stringify(c)).not.toContain("Ierakstu ir maz");
+    }
+  });
+
+  it("client language: EN / RU / DE sentence", () => {
+    expect(buildDealerSendMessage({ channel: "email", situation: "ready", b2b: false, recordsCount: 2, lang: "en" }).text).toContain(
+      "There are only a few records",
+    );
+    expect(buildDealerSendMessage({ channel: "email", situation: "ready", b2b: false, recordsCount: 2, lang: "ru" }).text).toContain("Записей мало");
+    expect(buildDealerSendMessage({ channel: "email", situation: "ready", b2b: false, recordsCount: 2, lang: "de" }).text).toContain(
+      "Es gibt nur wenige Einträge",
+    );
   });
 });

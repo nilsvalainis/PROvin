@@ -5,7 +5,13 @@
 import type { DealerSendChannel, DealerSendSituation } from "@/lib/dealer-send-message";
 import { DEALER_SEND_CHANNEL_LV } from "@/lib/dealer-send-message";
 import type { DealerSentFile } from "@/lib/dealer-send-extra-files";
-import { isAuditSendSituation, type AuditSendSituation } from "@/lib/audits-send-message";
+import {
+  AUDIT_SEND_PDF_KIND_LV,
+  isAuditSendPdfKind,
+  isAuditSendSituation,
+  type AuditSendPdfKind,
+  type AuditSendSituation,
+} from "@/lib/audits-send-message";
 import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-i18n";
 
 function parseSentFiles(raw: unknown): DealerSentFile[] {
@@ -40,6 +46,10 @@ export type AuditSendRecord = {
   lang: ClientReportLang;
   /** Konsultācijas bloks e-pastā (tikai B2C). */
   consult: boolean;
+  /** Sūtītā PDF veids (B2B diskrētajā režīmā izvēlas formā; veciem ierakstiem nav). */
+  kind?: AuditSendPdfKind;
+  /** Sūtītā PDF faila nosaukums. */
+  pdf?: string;
   /** Servera atskaites versija (e-pastam). */
   version?: number;
   /** Pielikumi blakus PDF (portfelis + pievienotie faili). */
@@ -53,7 +63,53 @@ export type OrderClientMarks = {
   reviewRequestChannel?: DealerSendChannel;
   /** Adminā «Nelūgt» / «Atcelt»: automātiski vairs nesūta. */
   reviewOptOutAt?: string;
+  /** Atkārtots atsauksmes lūgums (admina poga «Lūgt vēlreiz», Nils 02.12). */
+  reviewRepeatAt?: string;
+  reviewRepeatChannel?: DealerSendChannel;
+  /** Klienta reakcija (admina atzīme): sūdzējās - nekad nelūdz atsauksmi. */
+  clientComplaintAt?: string;
+  /** Klients atbildēja pozitīvi (pateicās) - lielāka atsauksmes iespēja. */
+  clientPositiveAt?: string;
+  /** Google atsauksme jau saņemta - vairs nelūdz. */
+  reviewReceivedAt?: string;
 };
+
+export const CLIENT_REACTIONS = ["complaint", "positive", "review_received"] as const;
+export type ClientReaction = (typeof CLIENT_REACTIONS)[number];
+
+export function isClientReaction(v: unknown): v is ClientReaction {
+  return typeof v === "string" && (CLIENT_REACTIONS as readonly string[]).includes(v);
+}
+
+const REACTION_FIELD: Record<ClientReaction, "clientComplaintAt" | "clientPositiveAt" | "reviewReceivedAt"> = {
+  complaint: "clientComplaintAt",
+  positive: "clientPositiveAt",
+  review_received: "reviewReceivedAt",
+};
+
+/** Atzīmē vai noņem klienta reakciju. Sūdzība noņem «pozitīvi» (un otrādi). */
+export function withClientReaction(
+  marks: OrderClientMarks,
+  reaction: ClientReaction,
+  on: boolean,
+  atIso: string,
+): OrderClientMarks {
+  const field = REACTION_FIELD[reaction];
+  const next: OrderClientMarks = { ...marks };
+  if (on) {
+    if (!next[field]) next[field] = atIso;
+    if (reaction === "complaint") delete next.clientPositiveAt;
+    if (reaction === "positive") delete next.clientComplaintAt;
+  } else {
+    delete next[field];
+  }
+  return next;
+}
+
+/** Atkārtots lūgums (pirmais lūgums paliek `reviewRequestedAt`). */
+export function withReviewRepeat(marks: OrderClientMarks, channel: DealerSendChannel, atIso: string): OrderClientMarks {
+  return { ...marks, reviewRepeatAt: atIso, reviewRepeatChannel: channel };
+}
 
 export const DEALER_SEND_LOG_MAX = 20;
 
@@ -100,6 +156,12 @@ export function parseOrderClientMarks(raw: unknown): OrderClientMarks {
   if (typeof r.reviewRequestedAt === "string" && r.reviewRequestedAt) out.reviewRequestedAt = r.reviewRequestedAt;
   if (isDealerSendChannel(r.reviewRequestChannel)) out.reviewRequestChannel = r.reviewRequestChannel;
   if (typeof r.reviewOptOutAt === "string" && r.reviewOptOutAt) out.reviewOptOutAt = r.reviewOptOutAt;
+  if (typeof r.reviewRepeatAt === "string" && r.reviewRepeatAt) out.reviewRepeatAt = r.reviewRepeatAt;
+  if (isDealerSendChannel(r.reviewRepeatChannel)) out.reviewRepeatChannel = r.reviewRepeatChannel;
+  for (const k of ["clientComplaintAt", "clientPositiveAt", "reviewReceivedAt"] as const) {
+    const v = r[k];
+    if (typeof v === "string" && v && Number.isFinite(Date.parse(v))) out[k] = v;
+  }
   return out;
 }
 
@@ -125,6 +187,8 @@ function auditSendRecordFromRaw(x: Record<string, unknown>): AuditSendRecord | n
     b2b: x.b2b === true,
     lang,
     consult: x.consult === true && x.b2b !== true,
+    ...(isAuditSendPdfKind(x.kind) ? { kind: x.kind } : {}),
+    ...(typeof x.pdf === "string" && x.pdf.trim() ? { pdf: x.pdf.trim().slice(0, 150) } : {}),
     ...(version ? { version } : {}),
     ...(files.length > 0 ? { files } : {}),
   };
@@ -132,8 +196,17 @@ function auditSendRecordFromRaw(x: Record<string, unknown>): AuditSendRecord | n
 
 /** Servera maršrutiem: AUDITS sūtījuma ieraksts no pieprasījuma laukiem (`auditSend`). */
 export function auditSendRecordFromInput(
-  raw: { situation?: unknown; b2b?: unknown; consult?: unknown },
-  ctx: { channel: DealerSendChannel; atIso: string; lang: ClientReportLang; b2b: boolean; version?: number; files?: DealerSentFile[] },
+  raw: { situation?: unknown; b2b?: unknown; consult?: unknown; kind?: unknown },
+  ctx: {
+    channel: DealerSendChannel;
+    atIso: string;
+    lang: ClientReportLang;
+    b2b: boolean;
+    version?: number;
+    files?: DealerSentFile[];
+    /** Sūtītā PDF faila nosaukums (serveris zina no servera PDF ceļa). */
+    pdf?: string;
+  },
 ): AuditSendRecord {
   return (
     auditSendRecordFromRaw({
@@ -143,6 +216,8 @@ export function auditSendRecordFromInput(
       b2b: ctx.b2b,
       lang: ctx.lang,
       consult: raw.consult === true,
+      kind: raw.kind,
+      ...(ctx.pdf ? { pdf: ctx.pdf } : {}),
       ...(ctx.version ? { version: ctx.version } : {}),
       ...(ctx.files ? { files: ctx.files } : {}),
     }) ?? { at: ctx.atIso, channel: ctx.channel, situation: "ready", b2b: ctx.b2b, lang: ctx.lang, consult: false }
@@ -158,12 +233,13 @@ export function lastAuditSend(marks: OrderClientMarks | null | undefined): Audit
   return list.length > 0 ? list[list.length - 1]! : null;
 }
 
-/** «Nosūtīts: 27.11.2026 14:32 (Labota versija, e-pasts, B2B)» vai «Nav nosūtīts». */
+/** «Nosūtīts: 27.11.2026 14:32 (Labota versija, e-pasts, PROVIN Business, LV, B2B)» vai «Nav nosūtīts». */
 export function auditSendStatusLine(rec: AuditSendRecord | null): string {
   if (!rec) return "Nav nosūtīts";
   const extra = [
     rec.situation === "fixed" ? "Labota versija" : "Gatava",
     DEALER_SEND_CHANNEL_LV[rec.channel].toLowerCase(),
+    rec.kind ? AUDIT_SEND_PDF_KIND_LV[rec.kind] : "",
     rec.lang.toUpperCase(),
     rec.b2b ? "B2B" : "",
     rec.version ? `versija ${rec.version}` : "",

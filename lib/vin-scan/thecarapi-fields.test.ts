@@ -132,7 +132,6 @@ describe("TheCarApi lauki", () => {
       "https://img-pa.auto1.com/img/cid-damage.jpg",
       "https://img-pa.auto1.com/img/cid-service.jpg",
       "https://img-pa.auto1.com/img/cid-doc.jpg",
-      "https://img-pa.auto1.com/img/cid-video.mp4",
       "https://img-pa.auto1.com/img/thumb.jpg",
       "https://img-pa.auto1.com/img/vault-main.jpg",
       "https://img-pa.auto1.com/img/zone-1.jpg",
@@ -140,6 +139,8 @@ describe("TheCarApi lauki", () => {
       expect(row?.photoUrls).toContain(url);
     }
     expect(row?.photoUrls.some((url) => url.includes("/auction-photo/"))).toBe(false);
+    // Video nav bilde (02.12): citādi «Nav saglabātas: 1 bildes» un +1 bilde piedāvājumā.
+    expect(row?.photoUrls).not.toContain("https://img-pa.auto1.com/img/cid-video.mp4");
     const raw = JSON.stringify(row?.raw);
     expect(raw).toContain("car_identification");
     expect(raw).toContain("ImageUrls");

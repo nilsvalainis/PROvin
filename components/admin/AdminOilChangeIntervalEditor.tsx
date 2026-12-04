@@ -16,6 +16,11 @@ import {
 } from "@/lib/oil-change-interval-chart";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import {
+  formatOneautoScheduleOilNorm,
+  oneautoScheduleOilNorm,
+  oneautoServiceScheduleFromResults,
+} from "@/lib/oneauto-service-schedule";
+import {
   AdminSourceCommentField,
   type AdminAiSourceCommentSlot,
 } from "@/components/admin/AdminSourceCommentField";
@@ -104,6 +109,14 @@ export function AdminOilChangeIntervalEditor({
   };
 
   const chart = ensureChart(value);
+  // OneAuto apkopju grafika eļļas norma - tikai ieteikums; Nila iestatījumu nemaina bez «Izmantot».
+  const scheduleOilNorm = oneautoScheduleOilNorm(
+    oneautoServiceScheduleFromResults(value.oneautoIngest?.results),
+  );
+  const scheduleNormApplied =
+    scheduleOilNorm != null &&
+    chart.oemKm === scheduleOilNorm.km &&
+    (scheduleOilNorm.months == null || chart.oemMonths === scheduleOilNorm.months);
   const oemKmStr = formatKmInput(chart.oemKm);
   const oemMonthsStr = chart.oemMonths != null ? String(chart.oemMonths) : "";
 
@@ -122,7 +135,7 @@ export function AdminOilChangeIntervalEditor({
         ) : null}
       </div>
 
-      <div className="grid min-w-0 gap-2 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-2 lg:grid-cols-2">
         <div className="min-w-0 space-y-2">
           <div>
             <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -164,6 +177,28 @@ export function AdminOilChangeIntervalEditor({
                 />
               </label>
             </div>
+            {scheduleOilNorm ? (
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-slate-600">
+                <span>Ražotāja norma (OneAuto): {formatOneautoScheduleOilNorm(scheduleOilNorm)}</span>
+                {!scheduleNormApplied ? (
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() =>
+                      onChange(
+                        patchChart(value, {
+                          oemKm: scheduleOilNorm.km,
+                          oemMonths: scheduleOilNorm.months ?? chart.oemMonths,
+                        }),
+                      )
+                    }
+                    className="rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-[var(--color-apple-text)] disabled:opacity-50"
+                  >
+                    Izmantot
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <div>
@@ -217,7 +252,11 @@ export function AdminOilChangeIntervalEditor({
                             onChange={(e) => setRow(i, { odometer: e.target.value })}
                           />
                         </td>
-                        <td className="px-1.5 py-1 align-top text-[10px] text-slate-600 whitespace-nowrap">
+                        <td
+                          className={`px-1.5 py-1 align-top text-[10px] whitespace-nowrap ${
+                            pt?.kind === "observed" && pt.tone === "stretch" ? "font-bold text-slate-900" : "text-slate-600"
+                          }`}
+                        >
                           {intervalLabel}
                           {pt?.kind === "gap" ? (
                             <span className="mt-0.5 block text-[8px] font-semibold uppercase text-slate-400">
@@ -225,7 +264,14 @@ export function AdminOilChangeIntervalEditor({
                             </span>
                           ) : null}
                         </td>
-                        <td className="px-1.5 py-1 align-top text-[10px] text-slate-600 whitespace-nowrap">
+                        <td
+                          className={`px-1.5 py-1 align-top text-[10px] whitespace-nowrap ${
+                            pt?.kind === "observed" && pt.periodTone === "stretch"
+                              ? "font-bold text-slate-900"
+                              : "text-slate-600"
+                          }`}
+                          data-over-oem={pt?.kind === "observed" && pt.periodTone === "stretch" ? "1" : undefined}
+                        >
                           {periodLabel}
                         </td>
                         <td className="px-0.5 py-0.5 align-top">
@@ -286,6 +332,26 @@ export function AdminOilChangeIntervalEditor({
             Krāsot intervālus virs OEM (sarkans)
           </label>
 
+          <div className="min-w-0">
+            <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-slate-500">
+              PDF priekšskatījums
+            </p>
+            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 p-2">
+              {previewHtml ? (
+                <div
+                  className="admin-oil-preview min-w-0"
+                  dangerouslySetInnerHTML={{ __html: previewHtml }}
+                />
+              ) : (
+                <p className="text-[10px] text-slate-500">
+                  Pievieno eļļas maiņu rindas vai aizpildi servisa tabulu, lai redzētu grafiku.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="min-w-0">
           <AdminSourceCommentField
             label="Papildu komentārs PDF"
             value={value.oilChangeIntervalNotes ?? ""}
@@ -297,24 +363,6 @@ export function AdminOilChangeIntervalEditor({
             readonlyClassName="min-h-[36px] rounded-lg border border-slate-200/90 bg-white px-2 py-1.5 text-[11px] text-[var(--color-provin-muted)]"
             aria-label={`${dealerAria} - papildu komentārs eļļas intervāliem`}
           />
-        </div>
-
-        <div className="min-w-0">
-          <p className="mb-1 text-[9px] font-semibold uppercase tracking-wide text-slate-500">
-            PDF priekšskatījums
-          </p>
-          <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 p-2">
-            {previewHtml ? (
-              <div
-                className="admin-oil-preview min-w-0"
-                dangerouslySetInnerHTML={{ __html: previewHtml }}
-              />
-            ) : (
-              <p className="text-[10px] text-slate-500">
-                Pievieno eļļas maiņu rindas vai aizpildi servisa tabulu, lai redzētu grafiku.
-              </p>
-            )}
-          </div>
         </div>
       </div>
     </div>

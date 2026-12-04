@@ -21,7 +21,9 @@ import { emptyOutvinDataBundle, type OutvinDataBundle } from "@/lib/outvin-data-
 import {
   ONEAUTO_DEFAULT_PRODUCT_IDS,
   ONEAUTO_PRODUCT_IDS,
+  ONEAUTO_PRODUCTS,
   buildOneautoDisplay,
+  formatOneautoCostEur,
   filledOneautoKvRows,
   filledOneautoServiceEvents,
   oneautoDisplayHasRows,
@@ -66,7 +68,24 @@ export type AutoRecordsOneautoIngest = {
   generatedAgainst?: { engineCode: string; fuelKind: string };
   /** j26: tas pats katram laukam atsevišķi (tehniskie riski, kopsavilkums, dīlera komentārs). */
   generatedAgainstByField?: Record<string, { engineCode: string; fuelKind: string }>;
+  /**
+   * 03.12 (Nila lēmums B): transporta lauku vērtības, ko pēdējoreiz ierakstīja OneAuto. Nākamā ielāde lauku
+   * drīkst atjaunot tikai, ja tajā joprojām ir šī vērtība (admina/citu avotu vērtības paliek).
+   */
+  vehicleFingerprint?: Partial<Record<keyof OutvinVehicleInfo, string>>;
+  /** 03.12: VIN Decoder modelis nesakrīt ar reģistru - neitrāla atzīme adminā (modelis no Decoder nav aizpildīts). */
+  decoderModelConflict?: string;
 };
+
+function parseVehicleFingerprint(raw: unknown): Partial<Record<keyof OutvinVehicleInfo, string>> | null {
+  if (!raw || typeof raw !== "object") return null;
+  const out: Partial<Record<keyof OutvinVehicleInfo, string>> = {};
+  for (const { key } of OUTVIN_VEHICLE_INFO_ROWS) {
+    const v = (raw as Record<string, unknown>)[key];
+    if (typeof v === "string" && v.trim()) out[key] = v.trim().slice(0, 500);
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
 
 function parseGeneratedAgainstRaw(raw: unknown): { engineCode: string; fuelKind: string } | null {
   if (!raw || typeof raw !== "object") return null;
@@ -101,6 +120,22 @@ export function emptyOneautoIngest(): AutoRecordsOneautoIngest {
   };
 }
 
+/**
+ * 03.12: līdz šim 204 No Content (ok:true) tika skaitīts maksā (piem. Lexus «€7.23» = 5,13 € + 2,10 € grafiks).
+ * OneAuto iekasē tikai 200 OK - no saglabātās summas atskaita šos produktus (arī veciem ierakstiem).
+ */
+export function oneautoLastCostWithout204(lastCostEur: string, results: Record<string, { ok?: boolean; httpStatus?: number } | undefined>): string {
+  const m = lastCostEur.trim().match(/^€?\s*(\d+(?:[.,]\d{1,2})?)\s*€?$/);
+  if (!m) return lastCostEur;
+  let over = 0;
+  for (const [id, r] of Object.entries(results)) {
+    if (r?.ok === true && r.httpStatus === 204) over += ONEAUTO_PRODUCTS.find((p) => p.id === id)?.priceCents ?? 0;
+  }
+  if (over === 0) return lastCostEur;
+  const cents = Math.round(Number(m[1].replace(",", ".")) * 100);
+  return formatOneautoCostEur(Math.max(0, cents - over));
+}
+
 export function parseOneautoIngestRaw(raw: unknown): AutoRecordsOneautoIngest {
   const d = emptyOneautoIngest();
   if (!raw || typeof raw !== "object") return d;
@@ -114,8 +149,17 @@ export function parseOneautoIngestRaw(raw: unknown): AutoRecordsOneautoIngest {
     lastFetchedVin: typeof o.lastFetchedVin === "string" ? o.lastFetchedVin.slice(0, 24) : "",
     fetchedAt: typeof o.fetchedAt === "string" ? o.fetchedAt.slice(0, 40) : "",
     selectedProducts: selected.length > 0 ? selected : d.selectedProducts,
-    lastCostEur: typeof o.lastCostEur === "string" ? o.lastCostEur.slice(0, 20) : "",
-    results: parseResultMap(o.results),
+    ...(() => {
+      const parsed = parseResultMap(o.results);
+      const cost = typeof o.lastCostEur === "string" ? o.lastCostEur.slice(0, 20) : "";
+      const lastCostEur = oneautoLastCostWithout204(cost, parsed);
+      // Vecais 204 ar ok:true -> «nav datu» (vienreiz: nākamā nolasīšana summu vairs neatskaita).
+      const results = { ...parsed };
+      for (const [id, r] of Object.entries(results) as [OneautoProductId, (typeof results)[OneautoProductId]][]) {
+        if (r?.ok === true && r.httpStatus === 204) results[id] = { ...r, ok: false, error: "no_data" };
+      }
+      return { lastCostEur, results };
+    })(),
     serviceTimelineOriginal: filledOneautoServiceEvents(originalDisplay.serviceTimeline),
     ...(o.generatedAgainst && typeof o.generatedAgainst === "object"
       ? {
@@ -135,6 +179,13 @@ export function parseOneautoIngestRaw(raw: unknown): AutoRecordsOneautoIngest {
       const byField = parseGeneratedAgainstByField(o.generatedAgainstByField);
       return byField ? { generatedAgainstByField: byField } : {};
     })(),
+    ...(() => {
+      const fp = parseVehicleFingerprint(o.vehicleFingerprint);
+      return fp ? { vehicleFingerprint: fp } : {};
+    })(),
+    ...(typeof o.decoderModelConflict === "string" && o.decoderModelConflict.trim()
+      ? { decoderModelConflict: o.decoderModelConflict.trim().slice(0, 400) }
+      : {}),
   };
 }
 
@@ -246,6 +297,17 @@ export function mergeOneautoIngest(
     ...(incoming.generatedAgainstByField || prev.generatedAgainstByField
       ? { generatedAgainstByField: { ...prev.generatedAgainstByField, ...incoming.generatedAgainstByField } }
       : {}),
+    ...(incoming.vehicleFingerprint || prev.vehicleFingerprint
+      ? { vehicleFingerprint: incoming.vehicleFingerprint ?? prev.vehicleFingerprint }
+      : {}),
+    // Atzīme atbilst pēdējai ielādei (bez tās - nav konflikta).
+    ...("decoderModelConflict" in incoming
+      ? incoming.decoderModelConflict
+        ? { decoderModelConflict: incoming.decoderModelConflict }
+        : {}
+      : prev.decoderModelConflict
+        ? { decoderModelConflict: prev.decoderModelConflict }
+        : {}),
   };
 }
 
@@ -271,7 +333,11 @@ const LABEL_TO_FIELD: { re: RegExp; key: keyof OutvinVehicleInfo }[] = [
   { re: /^(colou?r|paint|kr[aā]sa)/i, key: "color" },
   { re: /^(upholstery\s*code|interior\s*code|interjera\s*kods)$/i, key: "interiorCode" },
   { re: /^(upholstery|interior|interjers)/i, key: "interior" },
-  { re: /^(manufactured(\s*year)?|production|ra[zž]o[sš]anas|build\s*date)$/i, key: "productionDate" },
+  // 03.12 (Lexus NX): build sheet `manufactured_date` -> «manufactured date».
+  {
+    re: /^(manufactured(\s*(year|date))?|production(\s*date)?|ra[zž]o[sš]anas(\s*datums)?|build\s*date|date\s*of\s*manufacture)$/i,
+    key: "productionDate",
+  },
   { re: /^(first\s*reg|pirm[aā]\s*re[gģ])/i, key: "firstRegistration" },
   { re: /^(warranty)/i, key: "warrantyStartDate" },
   { re: /^(country|valsts|region)/i, key: "countryRegion" },
@@ -281,6 +347,12 @@ const POWER_BHP_RE = /^(power\s*(bhp|hp|ps)|bhp|hp|ps|zs)$/i;
 const MODEL_YEAR_RE = /^(oem\s*)?model\s*year$/i;
 const MANUFACTURER_RE = /^(manufacturer|make|marka)(\s*desc)?$/i;
 const COLOR_CODE_IN_VALUE_RE = /^(.*?)\s*\(([0-9A-Za-z][0-9A-Za-z /-]{0,20})\)\s*$/;
+
+/** «2024-08-22» / «2024-08-22T00:00:00Z» -> «22.08.2024» (kā citi datumi adminā). Citus formātus neaiztiek. */
+function isoDateToLv(raw: string): string {
+  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : raw.trim();
+}
 
 function normalizeLabel(label: string): string {
   return label.replace(/^oem[_\s-]+/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
@@ -334,6 +406,8 @@ export function oneautoPowertrainToVehicleInfo(rows: readonly OneautoKvRow[]): {
     const current = (vehicleInfo[hit.key] ?? "").trim();
     if (!current) vehicleInfo[hit.key] = value.slice(0, 500);
   }
+
+  if (vehicleInfo.productionDate) vehicleInfo.productionDate = isoDateToLv(vehicleInfo.productionDate);
 
   if (vehicleInfo.color) {
     const split = splitColourAndCode(vehicleInfo.color);
@@ -444,11 +518,35 @@ function fillEmptyNote(current: string, incoming: string): string {
   return incoming.trim().slice(0, 12000);
 }
 
+const OEM_LEFTOVERS_SECTION_RE = /OEM \(OneAuto\)\n[^\n]+(?:\n[^\n]+)*/;
+
 function appendOemLeftovers(current: string, leftovers: OneautoKvRow[]): string {
-  if (leftovers.length === 0) return current;
+  if (leftovers.length === 0) {
+    // Jaunā ielādē atlikuma nav - vecā OneAuto sadaļa (piem. opciju rindas) vairs nav patiesa.
+    if (!OEM_LEFTOVERS_SECTION_RE.test(current)) return current;
+    return current.replace(OEM_LEFTOVERS_SECTION_RE, "").replace(/\n{3,}/g, "\n\n").trim();
+  }
   const body = leftovers.map((r) => `${r.label}: ${r.value}`).join("\n");
+  const section = `OEM (OneAuto)\n${body}`;
+  // 03.12: atkārtota ielāde aizstāj iepriekšējo OneAuto sadaļu (piem. ar opciju rindām), nevis pieliek vēl vienu.
+  if (OEM_LEFTOVERS_SECTION_RE.test(current)) return current.replace(OEM_LEFTOVERS_SECTION_RE, () => section).slice(0, 12000);
   if (current.includes(body)) return current;
-  return [current.trim(), `OEM (OneAuto)\n${body}`].filter(Boolean).join("\n\n").slice(0, 12000);
+  return [current.trim(), section].filter(Boolean).join("\n\n").slice(0, 12000);
+}
+
+const equipLineKey = (l: OutvinEquipmentLine) => `${l.code.trim()}|${l.description.trim()}`.toLowerCase();
+
+/** Esošās rindas (admina rindas, izcelšana pēc koda+apraksta) paliek kā ir; jaunās OneAuto rindas pieliek beigās. */
+function appendMissingEquipment(existing: OutvinEquipmentLine[], incoming: OutvinEquipmentLine[]): OutvinEquipmentLine[] {
+  const seen = new Set(existing.map(equipLineKey));
+  const added: OutvinEquipmentLine[] = [];
+  for (const line of incoming) {
+    const k = equipLineKey(line);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    added.push(line);
+  }
+  return added.length > 0 ? [...existing, ...added] : existing;
 }
 
 export type AutoRecordsOneautoTarget = {
@@ -475,22 +573,55 @@ export function applyOneautoToAutoRecords<T extends AutoRecordsOneautoTarget>(
       aiContextRaw?: string;
     };
     vehicleOverride?: boolean;
+    /**
+     * 03.12 (Nila lēmums B) - svaiga ielāde un «Aizpildīt no ielādētā»: aizpilda tikai tukšos transporta laukus;
+     * lauku, kurā joprojām ir iepriekšējā OneAuto vērtība (`oneautoIngest.vehicleFingerprint`), drīkst atjaunot.
+     * Komplektāciju papildina - esošās rindas (arī admina) paliek.
+     */
+    fillEmptyOnly?: boolean;
+    /** 03.12: lauki, ko šoreiz neaizpilda (piem. VIN Decoder modelis pret reģistru). */
+    skipVehicleKeys?: readonly (keyof OutvinVehicleInfo)[];
   },
 ): T {
-  const override = input.vehicleOverride === true;
+  const fillEmptyOnly = input.fillEmptyOnly === true;
+  const override = input.vehicleOverride === true && !fillEmptyOnly;
+  const prevFp = current.oneautoIngest?.vehicleFingerprint ?? {};
+  const nextFp: Partial<Record<keyof OutvinVehicleInfo, string>> = {};
+  /** Lauks ir brīvs OneAuto vērtībai: tukšs vai tajā joprojām iepriekšējā OneAuto vērtība. */
+  const oneautoMayWrite = (key: keyof OutvinVehicleInfo, cur: string): boolean => {
+    const c = cur.trim();
+    return !c || (prevFp[key] != null && prevFp[key] === c);
+  };
   const report = current.outvinReport ?? emptyOutvinDealerReport();
   const mapped = oneautoPowertrainToVehicleInfo(input.display.powertrain);
   const mappedInfo = sanitizeDealerVehicleInfo(mapped.vehicleInfo);
+  for (const k of input.skipVehicleKeys ?? []) delete mappedInfo[k];
   const vehicleInfo: OutvinVehicleInfo = { ...emptyOutvinVehicleInfo(), ...report.vehicleInfo };
   for (const { key } of OUTVIN_VEHICLE_INFO_ROWS) {
     const incoming = (mappedInfo[key] ?? "").trim();
     if (!incoming) continue;
+    if (fillEmptyOnly) {
+      if (oneautoMayWrite(key, vehicleInfo[key])) {
+        vehicleInfo[key] = incoming.slice(0, 500);
+        nextFp[key] = vehicleInfo[key];
+      } else if (prevFp[key] != null && vehicleInfo[key].trim() === incoming.slice(0, 500)) {
+        nextFp[key] = prevFp[key];
+      }
+      continue;
+    }
     vehicleInfo[key] = mergeVehicleField(vehicleInfo[key], incoming, override);
+  }
+  // Iepriekšējās OneAuto vērtības laukos, kurus šī ielāde nedeva, paliek atzīmētas (vēlāk drīkst atjaunot).
+  if (fillEmptyOnly) {
+    for (const [k, v] of Object.entries(prevFp) as [keyof OutvinVehicleInfo, string][]) {
+      if (nextFp[k] == null && vehicleInfo[k].trim() === v) nextFp[k] = v;
+    }
   }
   if (!vehicleInfo.vinCode.trim() && input.ingest.lastFetchedVin.trim()) {
     vehicleInfo.vinCode = input.ingest.lastFetchedVin.trim().slice(0, 24);
   }
 
+  const reportEquip = report.equipment.filter(outvinEquipmentLineHasData);
   const incomingEquip = oneautoDisplayToEquipment(input.display);
   const apiMapped =
     OUTVIN_VEHICLE_INFO_ROWS.some(({ key }) => (mappedInfo[key] ?? "").trim()) || incomingEquip.length > 0;
@@ -498,13 +629,28 @@ export function applyOneautoToAutoRecords<T extends AutoRecordsOneautoTarget>(
   const nextOutvin = apiBase
     ? {
         ...apiBase,
-        vehicleInfo: overlayNonemptyVehicleInfo(apiBase.vehicleInfo, mappedInfo),
-        ...(incomingEquip.length > 0 ? { equipment: incomingEquip } : {}),
+        vehicleInfo: fillEmptyOnly
+          ? overlayNonemptyVehicleInfo(
+              apiBase.vehicleInfo,
+              Object.fromEntries(
+                OUTVIN_VEHICLE_INFO_ROWS.filter(({ key }) => oneautoMayWrite(key, apiBase.vehicleInfo?.[key] ?? "")).map(
+                  ({ key }) => [key, mappedInfo[key] ?? ""],
+                ),
+              ) as Partial<OutvinVehicleInfo>,
+            )
+          : overlayNonemptyVehicleInfo(apiBase.vehicleInfo, mappedInfo),
+        ...(incomingEquip.length > 0
+          ? {
+              equipment: fillEmptyOnly
+                ? appendMissingEquipment((apiBase.equipment ?? []).filter(outvinEquipmentLineHasData), incomingEquip)
+                : incomingEquip,
+            }
+          : {}),
       }
     : undefined;
 
   const equipment =
-    incomingEquip.length > 0 ? incomingEquip : report.equipment.filter(outvinEquipmentLineHasData);
+    incomingEquip.length === 0 ? reportEquip : fillEmptyOnly ? appendMissingEquipment(reportEquip, incomingEquip) : incomingEquip;
 
   let serviceWorks = dropFutureDatedRows(current.serviceWorks ?? []);
   for (const row of dropFutureDatedRows(oneautoDisplayToServiceWorks(input.display))) {
@@ -550,6 +696,7 @@ export function applyOneautoToAutoRecords<T extends AutoRecordsOneautoTarget>(
     ),
     oneautoIngest: mergeOneautoIngest(current.oneautoIngest, {
       ...input.ingest,
+      ...(fillEmptyOnly ? { vehicleFingerprint: nextFp } : {}),
       serviceTimelineOriginal,
     }),
   };
@@ -611,4 +758,40 @@ export function resolveDealerAutoRecords<T extends AutoRecordsOneautoTarget>(
 export function oneautoIngestHasMeta(ingest: AutoRecordsOneautoIngest | null | undefined): boolean {
   if (!ingest) return false;
   return Boolean(ingest.lastFetchedVin.trim() || ingest.fetchedAt.trim() || Object.keys(ingest.results).length > 0);
+}
+
+/**
+ * Klienta PDF ar dīlera sadaļu, bet izslēgtu «OneAuto PDF» slēdzi (02.12 kļūda: slēdzis tika ignorēts, jo
+ * OneAuto dati ielādes brīdī tiek ieplūdināti dīlera blokā). Izņem rindas, kas nāk no OneAuto servisa laika
+ * līnijas (datums + odometrs), OneAuto komplektāciju un OneAuto ielādes metadatus. Transportlīdzekļa dati paliek
+ * (tie ir arī no citiem dīlera avotiem, un tos atsevišķi izslēdz lauku ķekši).
+ */
+export function stripOneautoFromAutoRecords<T extends AutoRecordsOneautoTarget>(ar: T): T {
+  const ingest = ar.oneautoIngest;
+  if (!ingest) return ar;
+  const payloads: Partial<Record<OneautoProductId, unknown>> = {};
+  for (const id of ONEAUTO_PRODUCT_IDS) {
+    const payload = ingest.results?.[id]?.payload;
+    if (payload != null) payloads[id] = payload;
+  }
+  const display = buildOneautoDisplay(payloads);
+  const fromApi = oneautoDisplayToServiceWorks(display);
+  const fromOriginal = oneautoDisplayToServiceWorks({ ...display, serviceTimeline: ingest.serviceTimelineOriginal ?? [] });
+  const workKey = (r: { date: string; odometer: string }) =>
+    `${formatAutoRecordsDateForOutput(r.date) || r.date.trim()}|${normalizeAutoRecordsOdometer(r.odometer)}`;
+  const oneautoKeys = new Set([...fromApi, ...fromOriginal].map(workKey));
+  const equipKey = (l: OutvinEquipmentLine) => `${l.code.trim()}|${l.description.trim()}`.toLowerCase();
+  const oneautoEquip = new Set(oneautoDisplayToEquipment(display).map(equipKey));
+  const dropEquip = (lines: OutvinEquipmentLine[] | undefined) =>
+    lines && oneautoEquip.size > 0 ? lines.filter((l) => !oneautoEquip.has(equipKey(l))) : lines;
+  const next: T = {
+    ...ar,
+    serviceWorks: oneautoKeys.size > 0 ? (ar.serviceWorks ?? []).filter((r) => !oneautoKeys.has(workKey(r))) : ar.serviceWorks,
+    serviceHistory:
+      oneautoKeys.size > 0 ? (ar.serviceHistory ?? []).filter((r) => !oneautoKeys.has(workKey(r))) : ar.serviceHistory,
+    ...(ar.outvinReport ? { outvinReport: { ...ar.outvinReport, equipment: dropEquip(ar.outvinReport.equipment) ?? [] } } : {}),
+    ...(ar.outvin ? { outvin: { ...ar.outvin, equipment: dropEquip(ar.outvin.equipment) ?? [] } } : {}),
+  };
+  delete next.oneautoIngest;
+  return next;
 }

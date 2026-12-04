@@ -119,7 +119,6 @@ export function AdminMobileTopBar({
               >
                 {title}
               </h1>
-              {hasBack ? null : <AdminWorkspaceSwitch />}
             </div>
             {subtitle ? (
               <p
@@ -134,9 +133,10 @@ export function AdminMobileTopBar({
           {trailing ? <div className="flex shrink-0 items-center gap-1.5">{trailing}</div> : null}
         </div>
         {headerExtra ? <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">{headerExtra}</div> : null}
-        {/* QA 29.10: iekšējās lapās pārslēgs otrajā rindā - virsraksts vairs netiek saīsināts līdz «Pa...». */}
-        {hasBack && !hideWorkspaceSwitch ? (
-          <div className="mt-1.5 flex">
+        {/* QA 29.10: iekšējās lapās pārslēgs otrajā rindā - virsraksts vairs netiek saīsināts līdz «Pa...».
+            03.12: arī PRO sākumlapās (Pasūtījumi + 3 pogas nogrieza virsrakstu līdz «Pas…») - vienmēr zem virsraksta. */}
+        {!hideWorkspaceSwitch ? (
+          <div className="mt-1.5 flex" data-amx-ws-row>
             <AdminWorkspaceSwitch />
           </div>
         ) : null}
@@ -273,15 +273,23 @@ export function AdminMobileSegments({
   items,
   value,
   onChange,
+  size = "md",
 }: {
-  items: { id: string; label: string }[];
+  items: { id: string; label: string; count?: number }[];
   value: string;
   onChange: (id: string) => void;
+  /** «lg» (03.12): katrs segments ≥44 px augsts un 13 px teksts - īkšķim (PRO filtri). */
+  size?: "md" | "lg";
 }) {
+  const lg = size === "lg";
   const i = Math.max(0, items.findIndex((it) => it.id === value));
   const n = Math.max(1, items.length);
   return (
-    <div className="relative flex h-11 overflow-hidden rounded-full bg-[var(--am-fill)] p-0.5" role="tablist">
+    <div
+      className={`relative flex overflow-hidden rounded-full bg-[var(--am-fill)] p-0.5 ${lg ? "h-[50px]" : "h-11"}`}
+      role="tablist"
+      data-amx-seg-size={lg ? "lg" : undefined}
+    >
       <span
         aria-hidden
         className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-full bg-[var(--am-s1)] shadow-sm"
@@ -300,9 +308,19 @@ export function AdminMobileSegments({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(it.id)}
-            className={`relative z-[1] h-full min-w-0 flex-1 truncate px-0.5 text-[11px] font-semibold ${on ? "text-[var(--am-ink)]" : "text-[var(--am-ink2)]"}`}
+            className={`relative z-[1] h-full min-w-0 flex-1 truncate px-0.5 font-semibold ${lg ? "text-[13px]" : "text-[11px]"} ${on ? "text-[var(--am-ink)]" : "text-[var(--am-ink2)]"}`}
           >
-            {it.label}
+            {lg && it.count != null ? (
+              <span className="flex flex-col items-center leading-[1.1] [&_span]:![color:inherit] ![color:inherit]">
+                <span className="max-w-full truncate">{it.label}</span>
+                <span className="text-[11px] font-medium tabular-nums opacity-70">{it.count}</span>
+              </span>
+            ) : (
+              <>
+                {it.label}
+                {it.count != null ? ` ${it.count}` : null}
+              </>
+            )}
           </button>
         );
       })}

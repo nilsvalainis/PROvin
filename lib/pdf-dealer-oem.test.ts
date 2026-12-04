@@ -504,3 +504,33 @@ describe("OEM dealer PDF", () => {
     expect(html).not.toContain("Automātiskā");
   });
 });
+
+describe("OEM dealer PDF: transporta informācija bez PDF ķekšiem (03.12)", () => {
+  function block() {
+    const b = emptyAutoRecordsBlock();
+    b.outvinReport = {
+      vehicleInfo: { ...emptyOutvinVehicleInfo(), model: "LEXUS 350H", color: "Sonic Titanium", fuel: "PETROL/ELECTRIC" },
+      accidentCheck: "",
+      stolenCheck: "",
+      equipment: [],
+    };
+    return b;
+  }
+
+  it("aizpildīti lauki drukājas, tukši nē", () => {
+    const html = buildOemDealerDocumentHtml({ vin: "JTHADAAD905005103", autoRecords: block() });
+    expect(html).toContain("Sonic Titanium");
+    expect(html).toContain("PETROL/ELECTRIC");
+    expect(html).not.toContain("Engine number");
+    expect(html).not.toContain("Warranty start date");
+  });
+
+  it("agrāk saglabāts izslēgts slēdzis neslēpj aizpildītu lauku", () => {
+    const html = buildOemDealerDocumentHtml({
+      vin: "JTHADAAD905005103",
+      autoRecords: block(),
+      pdfFields: { "auto_records:vi.color": false },
+    });
+    expect(html).toContain("Sonic Titanium");
+  });
+});

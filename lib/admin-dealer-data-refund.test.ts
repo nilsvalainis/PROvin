@@ -219,13 +219,18 @@ describe("dealer refund operator copy", () => {
     expect(route).not.toContain("trySendDealerDataRefundEmail");
     expect(route).toContain("parseDealerStripeRefundMessage");
     expect(route).toContain("humanSent: true");
-    // Kārtība: slēdzene -> Stripe -> e-pasts.
+    // Kārtība: slēdzene -> Stripe -> e-pasts. E-pasts tikai `deliver` iekšā (Nils 29.11: kopīgs
+    // sūtīšanas un atmaksas logam), un jaunai atmaksai `deliver` izsauc tikai pēc Stripe.
     const lockAt = route.indexOf("claimDealerRefundLock(sessionId");
     const stripeAt = route.indexOf("stripe.refunds.create(");
+    const deliverDef = route.indexOf("const deliver = async");
     const mailAt = route.indexOf("trySendDealerDataOperatorEmail({");
+    const deliverAfterRefund = route.indexOf("return deliver(record, { statePersisted: persisted });");
     expect(lockAt).toBeGreaterThan(0);
     expect(stripeAt).toBeGreaterThan(lockAt);
-    expect(mailAt).toBeGreaterThan(stripeAt);
+    expect(mailAt).toBeGreaterThan(deliverDef);
+    expect(route.indexOf("trySendDealerDataOperatorEmail({", mailAt + 1)).toBe(-1);
+    expect(deliverAfterRefund).toBeGreaterThan(stripeAt);
 
     const workspace = readFileSync(
       join(process.cwd(), "components/admin/OrderDetailWorkspace.tsx"),

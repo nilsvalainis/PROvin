@@ -34,7 +34,7 @@ import { AdminCsddInspectionHistoryTable } from "@/components/admin/AdminCsddIns
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { buildCsddRegistrySignalFactLines, parseCsddRegistrySignals } from "@/lib/csdd-registry-signals";
 import { formatTadatiPanels } from "@/relay/provin-ecsdd/lib/ecsdd-page.mjs";
-import { buildCsddBlokiPdfParts, buildCsddWarningSummaryTiles } from "@/lib/csdd-bloki-pdf-html";
+import { buildCsddBlokiPdfParts, buildCsddSignalRows, buildCsddWarningSummaryTiles, csddOdometerDrop } from "@/lib/csdd-bloki-pdf-html";
 import { applyCsddPasteToForm, parseCsddPaste } from "@/lib/csdd-paste-parse";
 import { buildClientReportDocumentHtml, type ClientReportPayload } from "@/lib/client-report-html";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -55,14 +55,14 @@ const ML = form(ECSDD_NEW_FORMAT_DEREGISTERED);
 const TOYOTA = form(ECSDD_OLD_FORMAT_MEASUREMENTS);
 
 describe("e.csdd bloki - parsēšana", () => {
-  it("jaunais formāts: brīdinājumi sarkani pirmie, pilnvara dzeltena, avota datums", () => {
+  it("jaunais formāts: statusi neitrāli (03.12 - sarkans tikai nopietniem), avota datums", () => {
     const b = buildCsddBloki(ML, "lv", NOW)!;
     expect(b.infoDate).toBe("19.11.2026");
     expect(b.warnings.map((w) => [w.id, w.tone])).toEqual([
-      ["registration", "alert"],
-      ["octa", "alert"],
-      ["roadTax", "alert"],
-      ["powerOfAttorney", "warn"],
+      ["registration", "neutral"],
+      ["octa", "neutral"],
+      ["roadTax", "neutral"],
+      ["powerOfAttorney", "neutral"],
     ]);
     const reg = b.warnings[0]!;
     expect(reg.value).toBe("Noņemts no uzskaites");
@@ -312,7 +312,7 @@ describe("e.csdd bloki - klienta PDF", () => {
     const html = doc(
       payload(ML, { csddPdfWarnings: true, csddPdfRestrictions: true, csddPdfMeasurements: true, csddPdfTaAnalysis: true }),
     );
-    // 1. lapas augšdaļā: e.csdd brīdinājumi pirmie aiz 5 galvenajām kartītēm, risks sarkanā tekstā.
+    // 1. lapas augšdaļā: e.csdd brīdinājumi aiz 5 galvenajām kartītēm; statusi (uzskaite, OCTA, nodoklis) - neitrāli (03.12).
     const grid = html.slice(html.indexOf('class="pdf-top6__grid"'));
     const cards = grid.split('class="pdf-top6-card ').slice(1);
     expect(cards.slice(0, 5).map((c) => c.slice(0, c.indexOf('"')))).toEqual([
@@ -323,8 +323,12 @@ describe("e.csdd bloki - klienta PDF", () => {
       "pdf-top6-card--service",
     ]);
     expect(cards[5]).toContain("Reģistrācija");
-    expect(html).toContain("pdf-top6-card__v s-alert");
-    expect(html).toContain('data-csdd-bloks="restrictions"');
+    const regCard = cards[5]!.slice(0, cards[5]!.indexOf("</div>"));
+    expect(regCard).not.toContain("s-alert");
+    // 03.12 (variants A): 4 kartītes + signālu joslas CSDD sadaļas sākumā.
+    expect(html).toContain("data-csdd-overview");
+    expect(html).toContain('data-csdd-bloks="signals"');
+    expect(html).toContain("Aizliegumi un būtiski bojājumi (CSNg)");
     // Jaunajā formātā mērījumu (izņemot dūmainību, kas jau tabulā) nav - bloks neparādās.
     expect(html).not.toContain('data-csdd-bloks="measurements"');
     expect(html).toContain('data-csdd-bloks="ta"');
@@ -348,10 +352,12 @@ describe("e.csdd bloki - klienta PDF", () => {
     expect(html.indexOf('data-csdd-bloks="ta"')).toBeLessThan(html.indexOf("Tehnisko apskašu vēsture"));
   });
 
-  it("tikai brīdinājumi - CSDD sadaļā jaunu bloku nav", () => {
+  it("tikai brīdinājumi - CSDD sadaļā brīdinājumu joslas, bez aizliegumu / TA blokiem", () => {
     const html = doc(payload(ML, { csddPdfWarnings: true }));
     expect(html).toContain("Nav spēkā esošas OCTA");
-    expect(html).not.toContain("data-csdd-bloks=");
+    expect(html).toContain('data-csdd-bloks="signals"');
+    expect(html).not.toContain("Aizliegumi un būtiski bojājumi (CSNg)");
+    expect(html).not.toContain('data-csdd-bloks="ta"');
   });
 
   it("vecais formāts: mērījumu bloks ar bremzēm", () => {
@@ -382,7 +388,7 @@ describe("e.csdd bloki - tukša sadaļa neņem nākamās sadaļas tekstu (Toyota
     expect(b.warnings).toEqual([
       {
         id: "registration",
-        tone: "alert",
+        tone: "neutral",
         label: "Reģistrācija",
         value: "Atļauja beigusies 11.11.2026",
         note: "Noņemts no uzskaites, atļauts piedalīties ceļu satiksmē līdz 11.11.2026",
@@ -569,5 +575,47 @@ describe("e.csdd: tukšas vērtības, piezīmes un TA hronoloģija (maksas izzi�
     expect(csdd.indexOf("03.06.2026")).toBeLessThan(csdd.indexOf("27.05.2025"));
     expect(csdd.split("27.05.2025 · pamatpārbaude").length - 1).toBe(1);
     expect(csdd.split("03.06.2026 · 171 579 km").length - 1).toBe(1);
+  });
+});
+
+describe("CSDD sadaļas sākums (03.12, variants A, bez dublēšanas)", () => {
+  const ALL = { csddPdfWarnings: true, csddPdfRestrictions: true, csddPdfMeasurements: true, csddPdfTaAnalysis: true };
+
+  it("4 kartītes: reģistrācija, OCTA, nodoklis, aizliegumi; tie paši fakti joslās un tabulā neatkārtojas", () => {
+    const parts = buildCsddBlokiPdfParts(ML, ALL, "lv", NOW);
+    expect(parts.overview).toContain("pdf-csddx-kpis--4");
+    for (const t of ["Noņemts no uzskaites", "Nav spēkā", "Nav samaksāts", "gada likme 213,00 €", "Aizliegumi un būtiski bojājumi (CSNg)"]) {
+      expect(parts.overview).toContain(t);
+    }
+    // Joslās tikai tas, kā kartītēs nav (pilnvara).
+    expect(parts.overview).toContain(">Izsniegta<");
+    expect(parts.overview).toContain("Atsavināt TL citai personai");
+    expect(parts.overview).not.toContain("Nav spēkā esošas OCTA");
+    expect(parts.overview).not.toContain("Par 2026 nav samaksāts");
+    expect([...parts.kpiFieldKeys].sort()).toEqual(["insuranceValidUntil", "registrationStatus", "roadTaxEur"]);
+    const html = doc(payload(ML, ALL));
+    const zone = html.slice(html.indexOf(`pdf-src-zone--csdd" role`));
+    expect(zone.split("Noņemts no uzskaites").length - 1).toBe(1);
+    expect(zone).not.toContain("OCTA polise derīga līdz");
+    // Nekas nepazūd: apskates dati, TA vēsture, īpašnieku bloks paliek.
+    expect(zone).toContain("Iepriekšējās apskates dati");
+    expect(zone).toContain("Tehnisko apskašu vēsture");
+  });
+
+  it("aktīvs aizliegums - sarkana kartīte ar visām 3 rindām; nobraukuma kritums - sarkana josla", () => {
+    const raw = ML.rawUnprocessedData.replace("Aizliegumi\nNav", "Aizliegumi\nAktīvs reģistrācijas darbību aizliegums");
+    const f = form(raw);
+    f.mileageHistory = [
+      { date: "08.04.2021", odometer: "286400", country: "LV" },
+      { date: "12.04.2023", odometer: "201900", country: "LV" },
+    ];
+    expect(csddOdometerDrop(f)).toMatchObject({ from: { km: 286400 }, to: { km: 201900 } });
+    const o = buildCsddBlokiPdfParts(f, ALL, "lv", NOW).overview;
+    expect(o).toContain("pdf-csddx-kpi--alert");
+    expect(o).toContain("Ir aizliegumi");
+    expect(o).toContain("Policijas atzīmes (CSNg): nav");
+    const rows = buildCsddSignalRows(f, buildCsddBloki(f, "lv", NOW), ALL, "lv");
+    expect(rows[0]).toMatchObject({ tone: "alert", title: "Nobraukums samazinājies" });
+    expect(rows.map((r) => r.title)).not.toContain("Ir aizliegumi");
   });
 });

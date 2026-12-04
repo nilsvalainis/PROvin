@@ -46,7 +46,10 @@ export function auditSendLangOptions(b2b: boolean): ClientReportLang[] {
   return b2b ? [...CLIENT_REPORT_LANGS] : ["lv", "en", "ru"];
 }
 
-/** Sākuma valoda: partnera fiksētā (ja nav atbloķēta) -> pasūtījuma klienta valoda -> LV, ja nav atļauta. */
+/**
+ * Sākuma valoda: partnera fiksētā (ja nav atbloķēta) -> B2B diskrēts: LV (Nils 30.11) ->
+ * pasūtījuma klienta valoda -> LV, ja nav atļauta.
+ */
 export function auditSendInitialLang(args: {
   b2b: boolean;
   orderLang: ClientReportLang;
@@ -54,7 +57,32 @@ export function auditSendInitialLang(args: {
 }): ClientReportLang {
   const opts = auditSendLangOptions(args.b2b);
   if (args.lockedLang && opts.includes(args.lockedLang)) return args.lockedLang;
+  if (args.b2b) return "lv";
   return opts.includes(args.orderLang) ? args.orderLang : "lv";
+}
+
+/** Sūtāmā PDF veids (tie paši, ko prot «Vecā forma»: `SendReportKind`). */
+export type AuditSendPdfKind = "audits" | "business" | "dealer" | "asv";
+
+export const AUDIT_SEND_PDF_KINDS: readonly AuditSendPdfKind[] = ["business", "audits", "dealer", "asv"];
+
+export const AUDIT_SEND_PDF_KIND_LV: Record<AuditSendPdfKind, string> = {
+  audits: "PROVIN AUDITS",
+  business: "PROVIN Business",
+  dealer: "Dīlera dati",
+  asv: "ASV vēsture",
+};
+
+export function isAuditSendPdfKind(v: unknown): v is AuditSendPdfKind {
+  return v === "audits" || v === "business" || v === "dealer" || v === "asv";
+}
+
+/**
+ * Sākuma PDF veids: B2B diskrēts - PROVIN Business (Nils 30.11, partneriem pēc noklusējuma);
+ * citiem - pasūtījuma veids (AUDITS vai BUSINESS), kā līdz šim.
+ */
+export function auditSendInitialPdfKind(args: { b2b: boolean; orderKind: AuditSendPdfKind }): AuditSendPdfKind {
+  return args.b2b ? "business" : args.orderKind;
 }
 
 export function auditSendTemplateId(channel: AuditSendChannel, situation: AuditSendSituation, b2b: boolean): string {
@@ -134,4 +162,24 @@ export function auditSendBlockedReason(args: {
 /** Pārbaudes punkts «Jaunākais fails» jāatzīmē no jauna, ja PDF mainās (valoda, situācija, «Atjaunot»). */
 export function auditSendChecksAfterPdfChange(checks: AuditSendChecks): AuditSendChecks {
   return [false, checks[1], checks[2], checks[3]];
+}
+
+/**
+ * Google atsauksmes lūgums AUDITS formā (Nils 28.11 - kā vecajā formā): atsevišķs e-pasts nākamajā darba dienā
+ * (`lib/review-ask.ts`), atskaites e-pastā lūguma nav (26.11). B2C - ieslēgts pēc noklusējuma (vecā forma to
+ * rindoja vienmēr); B2B diskrētais režīms - nekad (vecā forma B2B nerindoja).
+ */
+export function auditSendReviewDefault(b2b: boolean): boolean {
+  return !b2b;
+}
+
+export type AuditSendReviewDecision = "enqueue" | "opt_out" | "skip";
+
+/**
+ * Serverim: `enqueue` - rindā (kā līdz šim); `opt_out` - admins noņēma ķeksi (atzīme «Nelūgt», arī jau rindotais
+ * netiks sūtīts); `skip` - B2B. Vecie pieprasījumi bez lauka `review` -> kā vecajā formā (`enqueue`).
+ */
+export function auditSendReviewDecision(input: { review?: unknown; b2b: boolean }): AuditSendReviewDecision {
+  if (input.b2b) return "skip";
+  return input.review === false ? "opt_out" : "enqueue";
 }

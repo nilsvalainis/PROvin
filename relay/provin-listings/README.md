@@ -207,6 +207,21 @@ curl -s -m 60 -H "Authorization: Bearer $T" -H "content-type: application/json" 
 
 Sagaidāms: `kind:found`, 6 rindas (2015-2020, W 44154Z / W 81763N); mērījums 26.11 lokālā kopijā: 2 no 2 cauri, ~9 s.
 
+## Maksas captcha risinātājs (2Captcha, 03.12)
+
+Nila norāde 03.12: CARFAX.eu, Adify un bid.cars bloķē serveri - lietojam esošo apmaksāto 2Captcha
+(`lib/captcha-solver.mjs`). Visi karogi noklusējumā OFF; vispirms vienmēr bezmaksas Chrome mēģinājums.
+
+| Avots | Aizsardzība | Risinājums | ~$/reize | Karogs |
+|---|---|---|---|---|
+| CARFAX.eu | reCAPTCHA Enterprise v3 (+ v2 Enterprise rezerve lapā) | v2 Enterprise žetons `record-check?g-recaptcha-token=` (HTTP, bez Chrome) | 0,003 | `CARFAX_CAPTCHA_SOLVER=1` |
+| bid.cars | Cloudflare managed challenge | Turnstile (challenge lapa) -> lapas callback -> `cf_clearance` | 0,0015 | `BIDCARS_CAPTCHA_SOLVER=1` |
+| Adify | Cloudflare managed challenge | tas pats `/listings/page` (Vercel `ADIFY_CHROME_RELAY=1`) | 0,0015 | `ADIFY_CAPTCHA_SOLVER=1` |
+
+Limiti: `<AVOTS>_CAPTCHA_DAILY_MAX` (20), kopā `CAPTCHA_DAILY_USD_CAP` (1 $). Skaitītājs (Rīgas diena)
+`/var/lib/provin-listings/captcha-budget.json`, `/health` -> `captcha`, žurnālā `captcha <avots> ok 0.0028 $ | šodien 1/20, kopā ...`.
+Atslēga `TWOCAPTCHA_API_KEY` (tā pati kā `/etc/provin-mnt.env`), nekad nedrukāt.
+
 ## Servera env (`/etc/provin-listings.env`)
 
 Skat. `provin-listings.env.example`. Obligāti: `LISTINGS_RELAY_TOKEN`. Auto-login: `OPENLANE_USER`, `OPENLANE_PASS`,

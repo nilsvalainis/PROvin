@@ -174,6 +174,8 @@ describe("AutoDNA deterministiskā ekstrakcija", () => {
         country: "Čehija",
         description: "Pārdošanai piedāvātas automašīnas (29 380 EUR)",
         odometer: "159383",
+        // 03.12: pārējie notikuma lauki (AI kontekstam).
+        details: "Virsbūves krāsa Melns",
       },
     ]);
     expect(extract.vehicleHistoryTimeline.some((r) => /zaud[ēe]jumu/i.test(r.description))).toBe(false);
@@ -216,6 +218,8 @@ describe("AutoDNA apkopes → Servisa vēsture", () => {
         country: "Latvija",
         description: "Veikta tehniskā apskate: Izgāja",
         odometer: "91038",
+        // 03.12: apskates vieta no «Atrašanās vieta …» (FLASH MAX to neredzēja).
+        location: "Rīga",
       },
     ]);
   });

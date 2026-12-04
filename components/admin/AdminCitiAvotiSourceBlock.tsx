@@ -9,6 +9,8 @@ import {
   citiAvotiSectionLabel,
   emptyCitiAvotiBlock,
   emptyCitiAvotiSection,
+  freezeCitiSectionPdfIds,
+  newCitiSectionPdfId,
   SOURCE_BLOCK_LABELS,
   type CitiAvotiBlockState,
   type CitiAvotiSectionState,
@@ -21,6 +23,8 @@ import {
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle } from "@/components/admin/AdminPdfFieldToggle";
+import { citiSectionPdfBlock } from "@/lib/pdf-field-toggles-apply";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import {
   looksLikeMileageHistoryOdometerPaste,
@@ -110,13 +114,14 @@ export function AdminCitiAvotiSourceBlock({
 
   const addSection = () => {
     keysRef.current = [...keysRef.current, newKey()];
-    setSections([...sections, emptyCitiAvotiSection()]);
+    setSections([...sections, { ...emptyCitiAvotiSection(), pdfId: newCitiSectionPdfId() }]);
   };
 
   const removeSection = (index: number) => {
     if (sections.length <= 1) return;
     keysRef.current = keysRef.current.filter((_, i) => i !== index);
-    setSections(sections.filter((_, i) => i !== index));
+    // PDF ķekši piesaistīti sadaļas id - pirms dzēšanas iesaldē numurus, lai nākamās sadaļas nenobīdās.
+    setSections(freezeCitiSectionPdfIds(sections).filter((_, i) => i !== index));
   };
 
   const applyCitiAvotiRawPaste = (index: number, raw: string) => {
@@ -178,6 +183,7 @@ export function AdminCitiAvotiSourceBlock({
                     <span className="text-[11px] font-bold uppercase tracking-wide text-slate-800">
                       {heading}
                     </span>
+                    <AdminPdfFieldToggle k={`${citiSectionPdfBlock(section, index)}:section`} label={`${heading} - visa sadaļa`} />
                     {!readOnly && !disabled ? (
                       <input
                         type="text"

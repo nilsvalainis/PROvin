@@ -23,6 +23,9 @@ export const COPILOT_SOURCE_KEYS = [
 
 export type CopilotSourceKey = (typeof COPILOT_SOURCE_KEYS)[number];
 
+/** Copilot noklusējuma mērķa avoti (Nils 28.11): tikai dīlera dati. */
+export const COPILOT_DEFAULT_SOURCES: readonly CopilotSourceKey[] = ["auto_records"];
+
 export const VIN_REGISTRY_COPILOT_SOURCES = [
   "tjekbil",
   "finnik",
@@ -75,11 +78,19 @@ export type CopilotVehicleHistoryTimelineAction = {
   note?: string;
 };
 
+/** Darbības izcelsme (tikai servera pusē, AI to nedod). */
+export type CopilotRowOrigin = "vendor" | "dealer";
+
 /** Oficiālā dīlera „Servisa vēsture” — faktu rindas (datums + km + darbi). */
 export type CopilotServiceHistoryAction = {
   type: "set_service_history";
   source: "auto_records";
   text: string;
+  /**
+   * Kas rindu ieteica: `vendor` = AutoDNA / CarVertical / Carfax atskaite, `dealer` = oficiālā dīlera izdruka.
+   * Ja pasūtījumā ir dīlera API (OneAuto / CheckThisReg), `vendor` servisa rindas netiek ierakstītas (Nils 03.12).
+   */
+  origin?: CopilotRowOrigin;
   confidence: CopilotConfidence;
   note?: string;
 };
@@ -93,6 +104,11 @@ export type CopilotServiceWorkAction = {
   /** Servisa punkts („Niederlassung Bonn BMW AG, Bonn”) — atsevišķa kolonna. */
   location: string;
   works: string;
+  /**
+   * Kas rindu ieteica: `vendor` = AutoDNA / CarVertical / Carfax atskaite, `dealer` = oficiālā dīlera izdruka.
+   * Ja pasūtījumā ir dīlera API (OneAuto / CheckThisReg), `vendor` servisa rindas netiek ierakstītas (Nils 03.12).
+   */
+  origin?: CopilotRowOrigin;
   confidence: CopilotConfidence;
   note?: string;
 };
@@ -114,6 +130,11 @@ export type CopilotDealerVehicleInfoAction = {
    * arī jau aizpildītās vērtības (piem. no AutoDNA vai CarVertical).
    */
   override?: boolean;
+  /**
+   * Kas rindu ieteica: `vendor` = AutoDNA / CarVertical / Carfax atskaite, `dealer` = oficiālā dīlera izdruka.
+   * Ja pasūtījumā ir dīlera API (OneAuto / CheckThisReg), `vendor` servisa rindas netiek ierakstītas (Nils 03.12).
+   */
+  origin?: CopilotRowOrigin;
   confidence: CopilotConfidence;
   note?: string;
 };
@@ -169,7 +190,7 @@ export function isCopilotClearableField(v: string): v is CopilotClearableField {
   return (COPILOT_CLEARABLE_FIELDS as readonly string[]).includes(v);
 }
 
-/** NEGADĪJUMU VĒSTURE — rindas dzēšana. Bez `lossAmount` dzēš visas rindas ar šo datumu. */
+/** BOJĀJUMU VĒSTURE — rindas dzēšana. Bez `lossAmount` dzēš visas rindas ar šo datumu. */
 export type CopilotDeleteIncidentAction = {
   type: "delete_incident";
   source: CopilotSourceKey;
@@ -283,7 +304,7 @@ export const COPILOT_AUDIT_FIELD_LABELS: Record<CopilotAuditFieldKey, string> = 
   apskatesPlāns: "2. Ieteikumi klātienes apskatei",
   tehniskoRiskuAnalize: "1. Tehniskie riski",
   cenasAtbilstiba: "Cenas atbilstība",
-  internalComment: "Negadījumu kopsavilkums",
+  internalComment: "Bojājumu kopsavilkums",
   mileageComment: "Nobraukuma komentārs",
   sourcesComparisonComment: "Avotu salīdzinājums",
 };

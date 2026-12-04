@@ -20,19 +20,23 @@ import { normalizeVin } from "@/lib/order-field-validation";
 const SUBDIR = "carfax";
 const LOG = "[carfax-pdf]";
 
-export function carfaxPdfBlobPath(sessionId: string): string {
-  return `${SUBDIR}/${sessionId}.pdf`;
+/** „us” - CARFAX ASV PDF (carfax.com); glabājas blakus EU PDF, to nepārrakstot. */
+export type CarfaxPdfMarket = "eu" | "us";
+
+export function carfaxPdfBlobPath(sessionId: string, market: CarfaxPdfMarket = "eu"): string {
+  return market === "us" ? `${SUBDIR}/${sessionId}-us.pdf` : `${SUBDIR}/${sessionId}.pdf`;
 }
 
-/** Faila nosaukums Dropbox mapē: `CARFAX - <VIN>.pdf` (bez klienta datiem). */
-export function carfaxPdfFileName(vin: string): string {
+/** Faila nosaukums Dropbox mapē: `CARFAX - <VIN>.pdf` / `CARFAX USA - <VIN>.pdf` (bez klienta datiem). */
+export function carfaxPdfFileName(vin: string, market: CarfaxPdfMarket = "eu"): string {
   const v = normalizeVin(vin);
-  return v ? `CARFAX - ${v}.pdf` : "CARFAX.pdf";
+  const base = market === "us" ? "CARFAX USA" : "CARFAX";
+  return v ? `${base} - ${v}.pdf` : `${base}.pdf`;
 }
 
-export async function readCarfaxPdf(sessionId: string): Promise<Uint8Array | null> {
+export async function readCarfaxPdf(sessionId: string, market: CarfaxPdfMarket = "eu"): Promise<Uint8Array | null> {
   if (!isSafeOrderDraftSessionId(sessionId)) return null;
-  return readVendorAutoRaw(carfaxPdfBlobPath(sessionId));
+  return readVendorAutoRaw(carfaxPdfBlobPath(sessionId, market));
 }
 
 export async function saveCarfaxOriginalPdf(args: {
@@ -41,12 +45,14 @@ export async function saveCarfaxOriginalPdf(args: {
   vin: string;
   csdd: CsddFormFields;
   now?: Date;
+  market?: CarfaxPdfMarket;
 }): Promise<{ meta: CarfaxPdfFileMeta | null; notes: string[] }> {
   const { sessionId, bytes } = args;
   const notes: string[] = [];
   if (!isSafeOrderDraftSessionId(sessionId)) return { meta: null, notes: ["Nederīgs pasūtījuma ID - PDF nav saglabāts"] };
-  const name = carfaxPdfFileName(args.vin);
-  const blob = await writeVendorAutoRaw(carfaxPdfBlobPath(sessionId), bytes, "application/pdf").catch(() => ({ ok: false as const }));
+  const market = args.market ?? "eu";
+  const name = carfaxPdfFileName(args.vin, market);
+  const blob = await writeVendorAutoRaw(carfaxPdfBlobPath(sessionId, market), bytes, "application/pdf").catch(() => ({ ok: false as const }));
   if (!blob.ok) notes.push("PDF nav saglabāts krātuvē");
 
   let dropboxPath: string | undefined;
@@ -71,7 +77,7 @@ export async function saveCarfaxOriginalPdf(args: {
       name,
       size: bytes.byteLength,
       savedAt: (args.now ?? new Date()).toISOString(),
-      ...(blob.ok ? { blobPath: carfaxPdfBlobPath(sessionId) } : {}),
+      ...(blob.ok ? { blobPath: carfaxPdfBlobPath(sessionId, market) } : {}),
       ...(dropboxPath ? { dropboxPath } : {}),
     },
     notes,

@@ -6,7 +6,11 @@
  * ar HTTP 403, pirms izaicinājuma HTML ir DOM. Agrāk pirmā tukšā 403 aina izskatījās
  * "tīra", pārlūks aizvērās ~3 s un cf_clearance netika saglabāts. Te gaidām, kamēr
  * izaicinājums nokrīt, atkārtoti lietojam sīkdatnes un ejam ar page.goto, nevis ar fetch.
+ *
+ * `opts.captcha` (tikai Adify, ADIFY_CAPTCHA_SOLVER=1): ja izaicinājums pats nenokrīt, viens
+ * maksas 2Captcha Turnstile risinājums (`captcha-solver.mjs`) ar dienas limitu.
  */
+import { installTurnstileHook, solveCloudflareChallengeInPage } from "./captcha-solver.mjs";
 
 export const VINSCAN_PAGE_HOSTS = [
   "stat.vin",
@@ -196,7 +200,7 @@ function originOf(url) {
 /**
  * @returns {Promise<{done: boolean, status: number, html: string, finalUrl: string}>}
  */
-async function settle(page, url, context, navStatus, net, now, end, sleep) {
+async function settle(page, url, context, navStatus, net, now, end, sleep, solver) {
   let status = navStatus;
   let body = net;
   let lastHtml = body;
@@ -229,6 +233,14 @@ async function settle(page, url, context, navStatus, net, now, end, sleep) {
       if (nextBody) body = nextBody;
       continue;
     }
+    if (solver && !solver.tried && kind === "challenge" && polls >= 6) {
+      // Izaicinājums ~4 s nenokrita pats - viens maksas risinājums (ja karogs + limits atļauj).
+      solver.tried = true;
+      const solveFn = solver.captcha.solveChallenge ?? solveCloudflareChallengeInPage;
+      const got = await solveFn(page, { source: solver.source, url, cfg: solver.captcha.cfg, budget: solver.captcha.budget });
+      solver.note = got.note;
+      if (got.ok) continue;
+    }
     if (polls % 4 === 0) await nudge(page);
     const left = end - now();
     if (left <= 0) break;
@@ -245,6 +257,8 @@ export async function fetchVinScanPageHtml(page, url, opts = {}) {
   const deadline = now() + timeoutMs;
   const context = opts.context ?? (typeof page.context === "function" ? page.context() : null);
   let last = { status: 403, html: "", finalUrl: url };
+  const solver = opts.captcha ? { captcha: opts.captcha, source: opts.captchaSource || "adify", tried: false, note: "" } : null;
+  if (solver) await installTurnstileHook(page);
 
   for (let attempt = 1; attempt <= ATTEMPTS && now() < deadline; attempt += 1) {
     if (attempt === 2) {
@@ -252,7 +266,7 @@ export async function fetchVinScanPageHtml(page, url, opts = {}) {
       if (origin && origin !== url) {
         await navigate(page, origin, Math.min(12_000, Math.max(3_000, deadline - now())));
         const warmEnd = Math.min(deadline, now() + 6_000);
-        const warmed = await settle(page, origin, context, 0, "", now, warmEnd, sleep);
+        const warmed = await settle(page, origin, context, 0, "", now, warmEnd, sleep, solver);
         if (warmed.done && looksLikeVehicle(warmed.html) && warmed.finalUrl === url) return clip(warmed);
       }
     }
@@ -261,17 +275,18 @@ export async function fetchVinScanPageHtml(page, url, opts = {}) {
     const net = await readNet(resp);
     const attemptMs = attempt === 1 ? 24_000 : 14_000;
     const end = Math.min(deadline, now() + attemptMs);
-    const settled = await settle(page, url, context, navStatus, net, now, end, sleep);
+    const settled = await settle(page, url, context, navStatus, net, now, end, sleep, solver);
     last = settled;
-    if (settled.done || settled.blocked) return clip(settled);
+    if (settled.done || settled.blocked) return clip(settled, solver);
   }
-  return clip(last);
+  return clip(last, solver);
 }
 
-function clip(row) {
+function clip(row, solver) {
   return {
     status: row.status || 403,
     finalUrl: row.finalUrl || "",
     html: String(row.html ?? "").slice(0, HTML_LIMIT),
+    ...(solver?.tried ? { captcha: solver.note || "mēģināts" } : {}),
   };
 }

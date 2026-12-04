@@ -214,7 +214,9 @@ describe("aprēķina noteikumi", () => {
     expect(r.owners[0]!.drop?.fromKm).toBe(150000);
     expect(r.owners[1]!.km).toBe(20000);
     const html = buildOwnerMileageBlockHtml(r);
-    expect(html).toContain('<span class="pdf-own-na">-</span>');
+    // 04.12: periods bez nobraukuma - rinda «Nobraukums» netiek rādīta (nevis «-»).
+    expect(html).not.toContain('pdf-own-na');
+    expect(html.match(/class="pdf-own-kv"/g)?.length ?? 0).toBe((html.match(/class="pdf-own-col/g)?.length ?? 0) - 1);
     expect(html.slice(0, html.indexOf("pdf-own-foot"))).not.toMatch(/samazin|nav datu|odometr/i);
     const facts = formatOwnerMileageFactLines(r).join("\n");
     expect(facts).toContain("Odometrs samazinājās 1. īpašnieka periodā: 01.01.2017 150 000 km → 01.01.2018 120 000 km (par 30 000 km)");

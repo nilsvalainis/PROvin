@@ -51,8 +51,15 @@ vi.mock("@/lib/csdd-pdf-ingest", () => ({
   }),
 }));
 
-import { enqueueCsddPaidAutoForOrder, recheckCsddPaidAuto, runCsddPaidAutoOnce } from "@/lib/csdd-paid-auto";
-import { readCsddPaidAutoJob, updateCsddPaidAutoJob } from "@/lib/csdd-paid-auto-store";
+import {
+  closeCsddPaidManualWatchJob,
+  enqueueCsddPaidAutoForOrder,
+  recheckCsddPaidAuto,
+  runCsddPaidAutoOnce,
+  runCsddPaidAutoSweep,
+  watchCsddPaidReportManual,
+} from "@/lib/csdd-paid-auto";
+import { listOpenCsddPaidAutoJobs, readCsddPaidAutoJob, updateCsddPaidAutoJob } from "@/lib/csdd-paid-auto-store";
 
 const ID = "cs_test_auto1";
 const DAY = "2026-11-23T10:00:00+02:00";
@@ -297,5 +304,72 @@ describe("B2B (PROVIN Business)", () => {
     expect(await enqueueCsddPaidAutoForOrder(P, partner)).toBeNull();
     expect(await readCsddPaidAutoJob(P)).toBeNull();
     expect(await enqueueCsddPaidAutoForOrder(ID, audit)).toMatchObject({ state: "queued", product: "audit" });
+  });
+});
+
+describe("pogas SMS: servera gaidīšana (Nils 02.12 - «reizēm nenostrādāja», ja lapa aizvērta)", () => {
+  it("automātika izslēgta: serveris SMS nesūta, pirmās 10 min gaida lapu, tad atrod un ielasa izziņu", async () => {
+    delete process.env.CSDD_PAID_AUTO_ENABLED;
+    const w = await watchCsddPaidReportManual(ID, "ro8544");
+    expect(w).toMatchObject({ state: "sms_sent", manual: true, plate: "RO8544" });
+    expect((await listOpenCsddPaidAutoJobs()).map((j) => j.sessionId)).toContain(ID);
+    // Lapa vēl aptauja pati - serveris negaida.
+    await runCsddPaidAutoOnce(ID);
+    expect(h.report).not.toHaveBeenCalled();
+    advance(10 * 60_000 + 1000);
+    h.report.mockResolvedValueOnce({ status: "found", rawText: "Reģistrācijas dati ...", fields: {}, emailSent: true });
+    await runCsddPaidAutoSweep(Date.now() + 120_000, { autoEnabled: false });
+    const done = await readCsddPaidAutoJob(ID);
+    expect(done).toMatchObject({ state: "found", manual: true });
+    expect(done?.appliedAt).toBeTruthy();
+    expect(h.patches).toHaveLength(1);
+    expect(h.smsLink).not.toHaveBeenCalled();
+    expect(h.email).not.toHaveBeenCalled();
+    // Izziņa ne vecāka par pogas pieprasījumu (-2 min).
+    const since = Date.parse(h.report.mock.calls[0]![1] as string);
+    expect(since).toBe(Date.parse(w!.smsSentAt!) - 2 * 60_000);
+  });
+
+  it("izslēgta automātika: automātiskie darbi cron netiek aiztikti", async () => {
+    await enqueueCsddPaidAutoForOrder(ID, audit);
+    delete process.env.CSDD_PAID_AUTO_ENABLED;
+    await runCsddPaidAutoSweep(Date.now() + 120_000, { autoEnabled: false });
+    expect((await readCsddPaidAutoJob(ID))?.state).toBe("queued");
+    expect(h.smsLink).not.toHaveBeenCalled();
+  });
+
+  it("lapa atrada pati -> gaidīšana aizvērta, serveris vairs neaptaujā", async () => {
+    await watchCsddPaidReportManual(ID, "RO8544");
+    const c = await closeCsddPaidManualWatchJob(ID);
+    expect(c).toMatchObject({ state: "found" });
+    expect(c?.appliedAt).toBeTruthy();
+    advance(11 * 60_000);
+    await runCsddPaidAutoOnce(ID);
+    expect(h.report).not.toHaveBeenCalled();
+    expect((await listOpenCsddPaidAutoJobs()).map((j) => j.sessionId)).not.toContain(ID);
+  });
+
+  it("rindā esošs automātiskais darbs pēc pogas SMS vairs nekad nesūta otru SMS", async () => {
+    await enqueueCsddPaidAutoForOrder(ID, audit);
+    await watchCsddPaidReportManual(ID, "RO8544");
+    for (let i = 0; i < 25; i++) {
+      advance(31_000);
+      await runCsddPaidAutoOnce(ID);
+    }
+    expect(h.smsLink).not.toHaveBeenCalled();
+    expect(h.email).not.toHaveBeenCalled();
+  });
+
+  it("neievietota atrasta izziņa netiek pārrakstīta ar jaunu gaidīšanu", async () => {
+    await updateCsddPaidAutoJob(ID, () => ({
+      sessionId: ID,
+      plate: "RO8544",
+      state: "found",
+      rawText: "izziņa",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }));
+    const w = await watchCsddPaidReportManual(ID, "RO8544");
+    expect(w).toMatchObject({ state: "found", rawText: "izziņa" });
   });
 });

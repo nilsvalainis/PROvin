@@ -21,6 +21,14 @@ import {
 } from "@/lib/source-summary-comment-format";
 import { applyExpertFieldGuards, type ExpertFieldGuardOptions } from "@/lib/ai-expert-field-guards";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
+import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
+import {
+  applyReportClosingSentence,
+  reportClosingPromptBlock,
+  reportClosingSignalsFromFacts,
+  resolveReportClosing,
+} from "@/lib/report-closing-sentence";
+import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 
 function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
   // PROVIN kopsavilkumā nav IRISS zīmoga (zīmolu nošķiršana).
@@ -72,8 +80,11 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
   const guards: ExpertFieldGuardOptions = {
     gearbox,
     sourceText: [orderContext, techText, inspectionText].filter(Boolean).join("\n"),
+    dealerDataMissing: dealerServiceRecordsMissing(blocks),
   };
-  const finalize = (t: string) => finalizeSummaryComment(t, guards);
+  // 01.12 (Nils A): noslēguma teikums pēc deterministiskiem faktiem - tikai konstatētais, bez verdikta.
+  const closing = resolveReportClosing(reportClosingSignalsFromFacts(buildCanonicalFacts(input)));
+  const finalize = (t: string) => applyReportClosingSentence(finalizeSummaryComment(t, guards), closing.sentence);
 
   const userPrompt = appendAiOperatorNotesSection(
     `Pasūtījuma ID: ${input.sessionId}
@@ -95,7 +106,9 @@ OBLIGĀTI:
 - Īpašnieku skaitu ņem no sadaļas „Īpašnieku skaits (reconcilēts)” - neskaiti AutoDNA+CarVertical+reģistrus kopā.
 - Neraksti nekādu zīmolu zīmogu / parakstu beigās (nekad „Inspected by IRISS”).
 - WRAP_FILM: tikai ja ŠĪ pasūtījuma datos jau ir fiksēta aplīmēšana. Šī rinda NAV fakts. Ja datos nav - par plēvi NERAKSTI.
-- Eļļas maiņas intervālu tabulu / matemātiku NEATKĀRTO - tas ir laukā „Eļļas maiņas intervāli”.`,
+- Eļļas maiņas intervālu tabulu / matemātiku NEATKĀRTO - tas ir laukā „Eļļas maiņas intervāli”.
+
+${reportClosingPromptBlock(closing)}`,
     {
       operatorNotes: input.operatorNotes,
       existingDraftPlain:

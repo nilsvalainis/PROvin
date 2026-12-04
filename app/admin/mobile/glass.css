@@ -130,6 +130,10 @@
   .amx-btn--danger {
     color: var(--amx-red) !important;
   }
+  /* 03.12: iOS tēmas «span melns» kārtula pārkrāsoja zilās pogas tekstu melnu (zils uz zila) un atmaksas sarkano. */
+  .amx-btn > span {
+    color: inherit !important;
+  }
   .amx-btn svg {
     width: 20px;
     height: 20px;
@@ -138,7 +142,8 @@
 
   .amx-grid2 {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* minmax(0, …): garš pogas teksts vairs neizspiež režģi ārpus kartīšu malas (03.12). */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -239,8 +244,9 @@
   .amx-tx--mut {
     color: var(--amx-mut);
   }
+  /* Datu trūkums sarkanā (admin likums); !important - iOS tēmas p/span kārtula to pārkrāsoja melnu. */
   .amx-tx--red {
-    color: var(--amx-red);
+    color: var(--amx-red) !important;
   }
 
   /* Saraksta rinda (stikla sarakstā rindas atdala mats). */
@@ -254,6 +260,14 @@
   }
   .amx-row:first-child {
     border-top: none;
+  }
+  /* «Signāli» ar signāliem PDF - sarkans fons, balts teksts (kā datora pogā, Nils 29.11). */
+  .amx-row--signals-on {
+    background: #dc2626;
+    color: #fff;
+  }
+  .amx-row--signals-on > span:not([data-dealer-signals-count]) {
+    color: #fff !important;
   }
 
   /* Servisa ieraksta rinda: datums · darbi · km. */

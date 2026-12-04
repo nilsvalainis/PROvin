@@ -25,6 +25,8 @@ export type ScanHttpResult = {
   ua?: string;
   proxyUrl?: string;
   finalUrl?: string;
+  /** `redirect: "manual"`: 3xx atbildes mērķis. */
+  location?: string;
   /** CapSolver neapgāja Cloudflare; zonde drīkst to pateikt, nevis parsēt challenge HTML. */
   challengeReason?: string;
   /** Lapā ir reCAPTCHA/Turnstile, kas netika atrisināta (nav pieprasīts vai neizdevās). */
@@ -116,6 +118,7 @@ export async function scanFetch(
     cookie?: string;
     timeoutMs?: number;
     proxyUrl?: string;
+    redirect?: "follow" | "manual";
   } = {},
 ): Promise<ScanHttpResult> {
   const res = await vinHttpFetch(url, {
@@ -128,6 +131,7 @@ export async function scanFetch(
     cookie: init.cookie,
     timeoutMs: init.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     proxyUrl: init.proxyUrl,
+    redirect: init.redirect,
   });
   const ua = init.headers?.["user-agent"] || VIN_HTTP_UA;
   return {
@@ -137,6 +141,7 @@ export async function scanFetch(
     ua,
     proxyUrl: init.proxyUrl,
     finalUrl: res.finalUrl,
+    ...(res.location ? { location: res.location } : {}),
   };
 }
 

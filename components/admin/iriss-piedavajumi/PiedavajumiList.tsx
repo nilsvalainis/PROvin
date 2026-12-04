@@ -20,12 +20,14 @@ import {
   IRISS_PD_STATUS_FILTER_LV,
   IRISS_PD_STATUSES,
   irissPdNumberLabel,
+  irissPdSourceChipLabel,
   type IrissPdListRow,
   type IrissPdSource,
   type IrissPdStatus,
 } from "@/lib/iriss-piedavajumi-types";
 import { formatOfferValidUntilLv } from "@/lib/iriss-offer-valid-until";
 import { irissPdCreatorInitials, irissPdRowsInScope, type IrissPdListScope } from "@/lib/iriss-piedavajumi-staff";
+import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 
 /** P4: kas skatās sarakstu (darbiniekam «Mani» / «Visi», «Veidoja» kolonna, citu PD tikai «Atvērt»). */
 export type PdListViewer = { kind: "admin" | "staff"; id: string };
@@ -44,8 +46,9 @@ function Thumb({ row }: { row: IrissPdListRow }) {
 function Source({ row }: { row: IrissPdListRow }) {
   return (
     <span>
-      <span className="pd-src">{IRISS_PD_SOURCE_LV[row.source]}</span>
-      {row.hasAuto1 ? <span className="pd-ok-hint">✓ Auto1 dati ielasīti</span> : null}
+      <span className={`pd-src${row.hasAuto1 ? " pd-src-ok" : ""}`} title={row.hasAuto1 ? "Auto1 dati ielasīti" : undefined}>
+        {irissPdSourceChipLabel(row.source, row.hasAuto1)}
+      </span>
     </span>
   );
 }
@@ -197,7 +200,12 @@ export function PiedavajumiList({
       <div className="pd-top">
         <div>
           <h1>Piedāvājumi</h1>
-          <div className="pd-sub">{irissPdCountLabel(scoped.length)}</div>
+          <div className="pd-sub">
+            {irissPdCountLabel(scoped.length)}{" "}
+            <AdminInfoTip label="Par piedāvājumiem">
+              Apstiprināts piedāvājums paliek šeit un automātiski izveido Pasūtījumu ar statusu «Rezervēts».
+            </AdminInfoTip>
+          </div>
         </div>
         <Link className="pd-btn p pd-new-top" href="/admin/iriss/piedavajumi/jauns">
           + Jauns piedāvājums
@@ -304,11 +312,11 @@ export function PiedavajumiList({
                   <Link href={`/admin/iriss/piedavajumi/${row.id}`} className="pd-el" title={row.title}>
                     <b style={{ fontWeight: 500 }}>{row.title || irissPdNumberLabel(row.number)}</b>
                   </Link>
-                  <span className="pd-mono pd-el">{row.vin || "-"}</span>
-                  <span className="pd-el">{row.clientName || "-"}</span>
+                  <span className="pd-mono pd-el">{row.vin}</span>
+                  <span className="pd-el">{row.clientName}</span>
                   {staff ? scope === "all" ? <Creator row={row} viewerId={viewer.id} /> : <span /> : <Source row={row} />}
-                  <b>{formatIrissPdPrice(row.price) || "-"}</b>
-                  <span>{row.validUntil ? formatOfferValidUntilLv(row.validUntil) : "-"}</span>
+                  <b>{formatIrissPdPrice(row.price)}</b>
+                  <span>{row.validUntil ? formatOfferValidUntilLv(row.validUntil) : ""}</span>
                   <span className="pd-chips">
                     <PdStatusChip status={status} />
                     <PdQuestionTag count={row.openQuestions} />
@@ -343,7 +351,9 @@ export function PiedavajumiList({
                       <PdQuestionTag count={row.openQuestions} />
                     <PdCarConflictTag on={row.carConflict} />
                     </span>
-                    {staff ? (scope === "all" ? <Creator row={row} viewerId={viewer.id} /> : null) : <span className="pd-src">{IRISS_PD_SOURCE_LV[row.source]}</span>}
+                    {staff ? (scope === "all" ? <Creator row={row} viewerId={viewer.id} /> : null) : (
+                      <span className={`pd-src${row.hasAuto1 ? " pd-src-ok" : ""}`}>{irissPdSourceChipLabel(row.source, row.hasAuto1)}</span>
+                    )}
                   </div>
                   <Link className="row" href={`/admin/iriss/piedavajumi/${row.id}`}>
                     <Thumb row={row} />
@@ -352,10 +362,12 @@ export function PiedavajumiList({
                         <b className="pd-el">{row.title || irissPdNumberLabel(row.number)}</b>
                         <b style={{ whiteSpace: "nowrap" }}>{formatIrissPdPrice(row.price)}</b>
                       </span>
-                      <span className="pd-mono pd-el" style={{ display: "block" }}>{row.vin || "-"}</span>
-                      <span className="pd-mu pd-el" style={{ display: "block" }}>
-                        {row.clientName || "-"} · līdz {row.validUntil ? formatOfferValidUntilLv(row.validUntil) : "-"}
-                      </span>
+                      {row.vin ? <span className="pd-mono pd-el" style={{ display: "block" }}>{row.vin}</span> : null}
+                      {row.clientName || row.validUntil ? (
+                        <span className="pd-mu pd-el" style={{ display: "block" }}>
+                          {[row.clientName, row.validUntil ? `līdz ${formatOfferValidUntilLv(row.validUntil)}` : ""].filter(Boolean).join(" · ")}
+                        </span>
+                      ) : null}
                     </span>
                   </Link>
                   {status !== "declined" ? (
@@ -379,7 +391,6 @@ export function PiedavajumiList({
           </div>
         </>
       )}
-      <p className="pd-foot">Apstiprināts piedāvājums paliek šeit un automātiski izveido Pasūtījumu ar statusu «Rezervēts».</p>
       <Link className="pd-fab" href="/admin/iriss/piedavajumi/jauns" aria-label="Jauns piedāvājums">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />

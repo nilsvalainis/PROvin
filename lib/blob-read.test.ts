@@ -33,10 +33,11 @@ describe("blob read error classification", () => {
     expect(isBlobMissingError(etag)).toBe(false);
   });
 
-  it("5xx / tīkls ir pārejoši, etag/4xx nav", () => {
+  it("5xx / tīkls / 200 bez ETag ir pārejoši, 4xx/JSON nav", () => {
     expect(isTransientBlobReadError(new BlobReadFailedError("Vercel Blob: Failed to fetch blob: 500 Internal Server Error"))).toBe(true);
     expect(isTransientBlobReadError(new BlobReadFailedError("blob_get_status_503"))).toBe(true);
-    expect(isTransientBlobReadError(new BlobReadFailedError("blob_get_missing_etag"))).toBe(false);
+    expect(isTransientBlobReadError(new BlobReadFailedError("blob_get_missing_etag"))).toBe(true);
+    expect(isTransientBlobReadError(new BlobReadFailedError("json_parse_failed"))).toBe(false);
     expect(isTransientBlobReadError(new BlobReadFailedError("blob_get_status_403"))).toBe(false);
     expect(isTransientBlobReadError(new Error("cits"))).toBe(false);
   });
@@ -67,6 +68,22 @@ describe("readPrivateBlobText: pārejoša Blob 500 (pending_http_500, 19.11)", (
     });
     const err = await readPrivateBlobText({ pathname: "x.json", token: "t", retryDelayMs: 0 }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(BlobReadFailedError);
+    expect(getMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("200 bez ETag (02.12): vienreiz atkārto un atgriež dokumentu", async () => {
+    getMock.mockResolvedValueOnce({ statusCode: 200, stream: new Response('{"a":1}').body, blob: {} });
+    getMock.mockResolvedValueOnce(okRes('{"a":2}'));
+    const snap = await readPrivateBlobText({ pathname: "x.json", token: "t", retryDelayMs: 0 });
+    expect(snap).toMatchObject({ state: "ok", text: '{"a":2}', etag: expect.any(String) });
+    expect(getMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("200 bez ETag divreiz pēc kārtas tiek mests (nekad dokuments bez etag)", async () => {
+    getMock.mockImplementation(async () => ({ statusCode: 200, stream: new Response("{}").body, blob: {} }));
+    const err = await readPrivateBlobText({ pathname: "x.json", token: "t", retryDelayMs: 0 }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(BlobReadFailedError);
+    expect((err as Error).message).toBe("blob_get_missing_etag");
     expect(getMock).toHaveBeenCalledTimes(2);
   });
 

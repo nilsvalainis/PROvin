@@ -15,6 +15,7 @@ import { upsellListOverlay } from "@/lib/order-upsell";
 import { readSessionUpsellDoc, toOfferSnapshot } from "@/lib/order-upsell-store";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
 import { getB2bPartnerById } from "@/lib/b2b-partner-store";
+import { oneautoBlockedCountry } from "@/lib/oneauto-region";
 import {
   parsePartnerAuditPurposeFromNotes,
   parsePartnerCheckoutLineFromNotes,
@@ -177,16 +178,22 @@ export async function loadAdminOrderDetailPageData(
     const draftEdits = serverOrderDraft?.orderEdits ?? {};
     const mergedNotes = draftEdits.notes || order.notes || "";
     const partnerId = order.partnerId || parsePartnerIdFromNotes(mergedNotes);
-    let partnerCompanyName =
-      parsePartnerCompanyFromNotes(mergedNotes) || order.companyName?.trim() || null;
-    if (partnerId && !partnerCompanyName) {
-      try {
-        const partner = await getB2bPartnerById(partnerId);
-        partnerCompanyName = partner?.companyName.trim() || null;
-      } catch {
-        partnerCompanyName = null;
-      }
-    }
+    const partnerRecord = partnerId ? await getB2bPartnerById(partnerId).catch(() => null) : null;
+    const partnerCompanyName =
+      parsePartnerCompanyFromNotes(mergedNotes) ||
+      order.companyName?.trim() ||
+      partnerRecord?.companyName.trim() ||
+      null;
+    // OneAuto licences 9. p.: RU/BY klientam OneAuto josla rāda «nav pieejams» (serveris arī bloķē).
+    const oneautoRegionBlocked = oneautoBlockedCountry({
+      billingCountry: order.billingCountry ?? null,
+      companyAddress: order.companyAddress ?? null,
+      companyReg: order.companyReg ?? null,
+      phones: [draftEdits.customerPhone, order.phone, order.customerDetailsPhone],
+      partnerCompanyAddress: partnerRecord?.companyAddress ?? null,
+      partnerCompanyReg: partnerRecord?.companyReg ?? null,
+      partnerPhone: partnerRecord?.phone ?? null,
+    });
     const partnerLine = parsePartnerCheckoutLineFromNotes(mergedNotes);
     const partnerAuditPurpose =
       parsePartnerAuditPurposeFromNotes(mergedNotes) ||
@@ -210,6 +217,7 @@ export async function loadAdminOrderDetailPageData(
       ...(partnerId ? { partnerId } : {}),
       ...(partnerCompanyName ? { partnerCompanyName } : {}),
       ...(partnerAuditPurpose ? { partnerAuditPurpose } : {}),
+      ...(oneautoRegionBlocked ? { oneautoRegionBlocked } : {}),
     });
 
     let customerHistory = emptyCustomerHistory();

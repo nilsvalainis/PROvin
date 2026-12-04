@@ -17,7 +17,7 @@ import { scanFetch } from "@/lib/vin-scan/http";
 import { nhtsaComplaintsApiUrl, parseNhtsaComplaints } from "@/lib/vin-scan/nhtsa-complaints";
 import { parseVpicMakeModelYear } from "@/lib/vin-scan/parse-extra";
 import { buildVinScanIndicator, type VinScanContext, type VinScanIndicator, type VinScanParse, type VinScanVehicle } from "@/lib/vin-scan/types";
-import { decodeVinLocal, isUsWmiVin } from "@/lib/vin-scan/vin-decode";
+import { decodeVinLocal, isUsWmiVin, vinCodedModelYear } from "@/lib/vin-scan/vin-decode";
 
 function done(id: VinScanSourceId, ctx: VinScanContext, parsed: VinScanParse): VinScanIndicator {
   return buildVinScanIndicator(id, ctx.vin, parsed, ctx.plates);
@@ -98,8 +98,10 @@ export async function nhtsaComplaintsVehicleFor(
   const hinted = await hintedVehicle(ctx);
   const make = hinted?.make || local.make || "";
   const model = hinted?.model || "";
-  const year = hinted?.year || local.year || "";
-  return make && model && year ? { vehicle: { make, model, year }, usMarket: false } : null;
+  // CSDD u.c. reģistri dod izlaiduma gadu (2014), NHTSA vaicā pēc modeļa gada - ja VIN to dod (JF2...F... = 2015), ņem to.
+  const vinYear = vinCodedModelYear(ctx.vin, { registryYear: hinted?.year });
+  const year = vinYear || hinted?.year || local.year || "";
+  return make && model && year ? { vehicle: { make, model, year }, usMarket: Boolean(vinYear) } : null;
 }
 
 export async function probeNhtsaComplaints(ctx: VinScanContext): Promise<VinScanIndicator> {

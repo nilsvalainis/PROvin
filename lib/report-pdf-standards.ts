@@ -37,7 +37,7 @@ export const CLIENT_REPORT_PDF_SECTIONS = {
   summary: "IV. Apvienotais datu kopsavilkums",
   historyCompare: "Īss kopskats importētajiem PDF",
   odometer: "4.1. Odometra rādījumu līkne un laika līnija",
-  insurance: "4.2. Apvienotā negadījumu vēsture",
+  insurance: "4.2. Apvienotā bojājumu vēsture",
   discrepancies: "Pretrunas un papildu riski",
   risk: "Ātrā risku pārbaude",
   listing: "V. Tirgus dati un sludinājums",

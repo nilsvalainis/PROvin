@@ -11,7 +11,7 @@ import {
   formatSourceDatePreservingMonth,
   isMonthPrecisionDate,
 } from "@/lib/auto-records-paste-parse";
-import { CC_VIN_PDF_SOURCE_LABEL, ccVinAmountToEurDisplay, type CcVinBlockState } from "@/lib/cc-vin-report";
+import { CC_VIN_PDF_SOURCE_LABEL, ccVinAmountToEurDisplay, ccVinDamageInIncidentTable, type CcVinBlockState } from "@/lib/cc-vin-report";
 import { ASV_PDF_SOURCE_LABEL, asvAmountToEurDisplay, type AsvBlockState } from "@/lib/asv-report";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 import {
@@ -132,6 +132,8 @@ export function collectUnifiedIncidentRows(args: {
   // Starptautiskā vēsture: tikai bojājumi ar summu — pārējie paliek savā sadaļā, lai tabulā nerastos rindas bez vērtības.
   if (!args.options?.omitCcVin) {
     for (const d of args.ccVinBlock?.damages ?? []) {
+      // Remonta tāmes summa klienta tabulā nenonāk (Nils 02.12) - ieraksts paliek izsoļu arhīva sadaļā bez summas.
+      if (!ccVinDamageInIncidentTable(d)) continue;
       push(
         {
           csngDate: d.date,

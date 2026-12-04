@@ -33,6 +33,10 @@ export async function runFlashMaxFinalReview(
     extraFactsText?: string;
     /** Papildu pārbaudes likumi sistēmas promptā (piem. dīlera lauku atkārtojumu izmešana). */
     extraSystemRules?: string;
+    /** 01.12 (A8/A11): visi ielasītie avoti bez AI komentāriem (sludinājums, aprīkojums, CSDD u.c.). */
+    sourceEvidence?: string;
+    /** 01.12: jau aizpildītie citu lauku komentāri (nav fakti - tikai pretrunām). */
+    otherComments?: string;
   },
   generate: typeof aiGenerateText = aiGenerateText,
 ): Promise<FlashMaxFinalReviewResult> {
@@ -45,12 +49,16 @@ export async function runFlashMaxFinalReview(
       systemInstruction: input.extraSystemRules?.trim()
         ? `${FLASH_MAX_FINAL_REVIEW_SYSTEM}\n\n${input.extraSystemRules.trim()}`
         : FLASH_MAX_FINAL_REVIEW_SYSTEM,
-      userPrompt: buildFlashMaxReviewUserPrompt(input.fields, factsSheet),
+      userPrompt: buildFlashMaxReviewUserPrompt(input.fields, factsSheet, {
+        sourceEvidence: input.sourceEvidence,
+        otherComments: input.otherComments,
+      }),
       maxTokens: FLASH_MAX_REVIEW_MAX_TOKENS,
       budget: input.budget,
       skipLatvianPolish: true,
     });
-    return { ok: true, findings: parseFlashMaxReviewResponse(raw, input.fields) };
+    const evidenceText = [factsSheet, input.sourceEvidence ?? ""].join("\n");
+    return { ok: true, findings: parseFlashMaxReviewResponse(raw, input.fields, { evidenceText }) };
   } catch (e) {
     const message = aiErrorMessage(e).slice(0, 240);
     console.warn(`${LOG_PREFIX} failed`, { promptVersion: PROVIN_AI_PROMPT_VERSION, message });

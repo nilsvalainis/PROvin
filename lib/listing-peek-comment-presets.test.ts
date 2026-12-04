@@ -69,7 +69,7 @@ describe("assembleListingPeekCustomerComment", () => {
     expect(comment).not.toMatch(/\n(?!\n)/);
     expect(comment).not.toContain("1. ");
     expect(comment).toContain("Sākotnējie dati norāda uz augstu odometra rādījumu ticamību");
-    expect(comment).toContain(". Automašīnas negadījumu vēsturi nepieciešams padziļināti pārbaudīt");
+    expect(comment).toContain(". Automašīnas bojājumu vēsturi nepieciešams padziļināti pārbaudīt");
     expect(comment).toContain(". Šim modeļim ir zināmas nianses");
     expect(comment).toContain(". Pārdevējam ir salīdzinoši laba reputācija");
     expect(comment).toContain(". Virspusēji izvērtējot sludinājuma fotogrāfijas, būtiski vizuālie defekti netika novēroti.");
@@ -289,7 +289,7 @@ describe("LISTING_PEEK_TOPICS", () => {
       "Latvijā fiksētie nobraukuma rādījumi ir secīgi un loģiski, taču auto uz Latviju ievests jau ar ievērojamu nobraukumu, un tā pirmo dzīves posmu ārvalstīs mūsu sākotnējā pārbaude neaptver. Odometra atbilstību šobrīd nav iespējams pilnvērtīgi apstiprināt, tāpēc pilnīgai pārliecībai nobraukuma hronoloģija jāsalīdzina ar starptautiskajiem un dīleru reģistriem.",
     );
     expect(listingPeekPhraseById("incidents-nav-redzams")).toBe(
-      "Sākotnēji bojājumu pazīmes negadījumu vēsturē nav redzamas.",
+      "Sākotnēji bojājumu vēsturē ieraksti nav redzami.",
     );
     expect(listingPeekPhraseById("incidents-pazimes")).toBe(
       "Pieejamā informācija liecina par iespējamu dalību negadījumā, tāpēc būtiski noskaidrot fiksēto bojājumu raksturu un aprēķināto zaudējumu apmēru. Jāņem vērā arī, ka par auto laiku ārvalstīs negadījumu datus atklāj tikai padziļināta pārbaude.",

@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "status": 200,
+    "source": "opendata.rdw.nl",
+    "note": "Reālās m9d7-ebf2 atbildes lauki; numurs un vērtības izdomātas."
+  },
+  "body": [
+    {
+      "kenteken": "GX441K",
+      "voertuigsoort": "Personenauto",
+      "merk": "VOLKSWAGEN",
+      "handelsbenaming": "ID.3 PRO 150 KW",
+      "vervaldatum_apk": "20261223",
+      "eerste_kleur": "GRIJS",
+      "datum_eerste_toelating": "20201204",
+      "datum_eerste_tenaamstelling_in_nederland": "20210115",
+      "wacht_op_keuren": "Geen verstrekking in Open Data",
+      "catalogusprijs": "43675",
+      "wam_verzekerd": "Nee",
+      "export_indicator": "Ja",
+      "openstaande_terugroepactie_indicator": "Ja",
+      "taxi_indicator": "Ja",
+      "jaar_laatste_registratie_tellerstand": "2026",
+      "tellerstandoordeel": "Logisch",
+      "code_toelichting_tellerstandoordeel": "00",
+      "tenaamstellen_mogelijk": "Nee",
+      "vervaldatum_apk_dt": "2026-12-23T00:00:00.000",
+      "datum_eerste_toelating_dt": "2020-12-04T00:00:00.000",
+      "datum_eerste_tenaamstelling_in_nederland_dt": "2021-01-15T00:00:00.000"
+    }
+  ]
+}

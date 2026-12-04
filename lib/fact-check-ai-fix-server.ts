@@ -27,15 +27,18 @@ export async function runFactCheckAiFix(
 ): Promise<FactCheckAiFixResult> {
   if (!input.field.text.trim() || input.flags.length === 0) return { ok: true, findings: [] };
   try {
+    const factsSheet = buildCanonicalFactsSheet(input.facts);
     const raw = await generate({
       model: CLAUDE_MODEL_SONNET,
       systemInstruction: FACT_CHECK_AI_FIX_SYSTEM,
-      userPrompt: buildFactCheckAiFixUserPrompt(input.field, input.flags, buildCanonicalFactsSheet(input.facts)),
+      userPrompt: buildFactCheckAiFixUserPrompt(input.field, input.flags, factsSheet),
       maxTokens: FACT_CHECK_AI_FIX_MAX_TOKENS,
       budget: input.budget,
       skipLatvianPolish: true,
     });
-    return { ok: true, findings: parseFactCheckAiFixResponse(raw, input.field) };
+    // Pareizās vērtības nāk arī no deterministiskās pārbaudes ziņām (piem. ielādētais dzinēja kods).
+    const evidence = [factsSheet, ...input.flags.map((f) => `${f.message}`)].join("\n");
+    return { ok: true, findings: parseFactCheckAiFixResponse(raw, input.field, evidence) };
   } catch (e) {
     const message = aiErrorMessage(e).slice(0, 240);
     console.warn("[fact-check-ai-fix] failed", { message });

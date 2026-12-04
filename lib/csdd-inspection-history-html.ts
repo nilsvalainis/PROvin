@@ -8,7 +8,10 @@ import {
 } from "@/lib/csdd-registry-signals";
 import {
   CSDD_DEFECTS_NOT_LISTED_TEXT,
+  CSDD_FOLLOW_UP_PASSED_TEXT,
+  CSDD_LATER_RECORD_TEXT,
   CSDD_NO_DEFECTS_TEXT,
+  csddFollowUpPrevCaption,
   csddInspectionDefectsMissing,
   formatParticleNumber,
   groupTechnicalInspectionsByYear,
@@ -16,6 +19,7 @@ import {
   sortCsddInspectionRows,
   previousInspectionBlockToRow,
   resolveInspectionEmissions,
+  type CsddInspectionDisplay,
   type CsddPreviousInspectionBlock,
   type CsddTechnicalInspectionRow,
 } from "@/lib/csdd-extended-parse";
@@ -50,12 +54,21 @@ function buildDefectTableHtml(defects: CsddInspectionDefectRow[], historic: bool
   const tableClass = historic
     ? "mirror-table mirror-table--csdd-defect-historic mirror-table--csdd-defect-2col"
     : "mirror-table mirror-table--csdd-defect-current mirror-table--csdd-defect-2col";
+  // 04.12: CSDD vienu un to pašu trūkumu dažādiem mezgliem uzskaita ar vienādu tekstu - tabulā viena rinda ar «(2×)».
+  const grouped: { d: CsddInspectionDefectRow; text: string; n: number }[] = [];
+  for (const d of defects) {
+    const text = normalizeCsddDefectText(d.description);
+    const hit = grouped.find((g) => g.d.rating === d.rating && g.text === text);
+    if (hit) hit.n += 1;
+    else grouped.push({ d, text, n: 1 });
+  }
   const defectBody =
     defects.length > 0
-      ? defects
-          .map((d) => {
+      ? grouped
+          .map(({ d, text, n }) => {
             const rc = defectRatingClass(d.rating);
-            return `<tr><td class="pdf-csdd-defect-rating tabular ${rc}">${escapeHtml(d.rating)}</td><td class="pdf-csdd-defect-desc">${normalizeCsddDefectText(d.description).split("\n").map(escapeHtml).join("<br />")}</td></tr>`;
+            const times = n > 1 ? ` (${n}×)` : "";
+            return `<tr><td class="pdf-csdd-defect-rating tabular ${rc}">${escapeHtml(d.rating)}</td><td class="pdf-csdd-defect-desc">${text.split("\n").map(escapeHtml).join("<br />")}${times}</td></tr>`;
           })
           .join("\n")
       : // Vērtējums 1/2/3 bez saraksta avotā - nevis «nav trūkumu» (tā būtu pretruna).
@@ -165,21 +178,46 @@ export function buildTechnicalInspectionHistoryTableHtml(
   return `<div class="pdf-csdd-ta-table-wrap">${yearBlocks}</div>`;
 }
 
-/** „Iepriekšējās apskates dati” — viena TA ar defektu tabulu. */
+/** Statuss ar fonu un punktu (bez krāsaina teksta - Nila likums). */
+function followUpPassedBadgeHtml(): string {
+  return `<p class="pdf-csdd-ta-followup-status" style="margin:0 0 3px;"><span style="display:inline-block;padding:1px 6px;border-radius:3px;background:#ecfdf5;color:#1d1d1f;font-size:var(--pdf-fs-table);font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact;"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#059669;margin-right:4px;vertical-align:middle;" aria-hidden="true"></span>${escapeHtml(CSDD_FOLLOW_UP_PASSED_TEXT)}</span></p>`;
+}
+
+/**
+ * „Iepriekšējās apskates dati” — viena TA ar defektu tabulu. Ja pēc tās (vērtējums 2/3) ir atkārtotā pārbaude -
+ * tā augšā (datums, km, rezultāts, faktiskais nākamās apskates termiņš), bloks zem tās ar parakstu;
+ * bloka mēneša termiņu labošanai vairs nerāda.
+ */
 export function buildPreviousInspectionBlockHtml(
   block: CsddPreviousInspectionBlock,
   inspectionDate: string,
   warnings?: CsddInspectionWarningRow[],
+  display?: Pick<CsddInspectionDisplay, "followUp" | "laterRecord" | "hidePrevNextDate">,
 ): string {
   const warningsHtml = buildSectionPreambleWarnings(warnings);
   const hasBlock = previousInspectionBlockHasData(block);
   if (!hasBlock && !warningsHtml) return "";
   const dateDisplay = block.inspectionDateText.trim() || inspectionDate;
-  const inner = hasBlock
-    ? buildInspectionInnerHtml(previousInspectionBlockToRow(block, dateDisplay), false, {
-        odometer: block.odometer,
-        nextInspectionDateText: block.nextInspectionDateText,
-      })
+  const followUp = hasBlock ? (display?.followUp ?? null) : null;
+  const laterRecord = hasBlock ? (display?.laterRecord ?? null) : null;
+  const followHtml = followUp
+    ? `<div class="pdf-csdd-ta-followup">${followUp.passed ? followUpPassedBadgeHtml() : ""}${buildInspectionInnerHtml(
+        followUp.row,
+        false,
+        { odometer: followUp.odometer, nextInspectionDateText: followUp.nextInspectionDateText },
+      )}</div>`
     : "";
-  return buildYearFramedBlock(inspectionYearFromDate(dateDisplay), inner, warningsHtml);
+  const captionHtml = followUp
+    ? `<p class="pdf-csdd-ta-prev-caption" style="margin:4px 0 3px;font-size:var(--pdf-fs-table);color:#475569;">${escapeHtml(csddFollowUpPrevCaption(followUp))}</p>`
+    : "";
+  const laterHtml = laterRecord
+    ? `<p class="pdf-csdd-ta-later-record" style="margin:4px 0 0;font-size:var(--pdf-fs-table);color:#475569;"><span style="color:#1d1d1f;">${escapeHtml(`${laterRecord.date} · ${formatInspectionOdometer(laterRecord.odometer)} km`)}</span> ${escapeHtml(CSDD_LATER_RECORD_TEXT)}</p>`
+    : "";
+  const inner = hasBlock
+    ? `${followHtml}${captionHtml}${buildInspectionInnerHtml(previousInspectionBlockToRow(block, dateDisplay), Boolean(followUp), {
+        odometer: block.odometer,
+        nextInspectionDateText: display?.hidePrevNextDate ? "" : block.nextInspectionDateText,
+      })}${laterHtml}`
+    : "";
+  return buildYearFramedBlock(inspectionYearFromDate(followUp?.row.date ?? dateDisplay), inner, warningsHtml);
 }

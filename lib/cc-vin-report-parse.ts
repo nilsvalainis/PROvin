@@ -14,6 +14,8 @@ import type {
   CcVinDamageRow,
   CcVinRecordRow,
   CcVinSaleRow,
+  CcVinServiceRow,
+  CcVinSpecRow,
   CcVinTitleRow,
 } from "@/lib/cc-vin-report";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
@@ -32,6 +34,10 @@ export type CcVinParsedReport = {
   brands: CcVinRecordRow[];
   titles: CcVinTitleRow[];
   sales: CcVinSaleRow[];
+  /** Servisa ieraksti (CheckCar lapa / dati). PDF parseris tos nelasa. */
+  services?: CcVinServiceRow[];
+  /** «Citi dati»: tehniskā specifikācija u.c. */
+  specs?: CcVinSpecRow[];
   notes: string[];
 };
 
@@ -573,12 +579,25 @@ function parseAccidentRecords(lines: string[], out: CcVinParsedReport): void {
         region = countryFromCcVinLabel(countryLine[1]!);
         continue;
       }
+      // 01.12: lapā «Country» un «LV» ir atsevišķās rindās.
+      if (!region && /^country\s*:?$/i.test(line)) {
+        const next = (lines[j + 1] ?? "").trim();
+        if (/^[A-Za-z][A-Za-z .-]{1,40}$/.test(next)) region = countryFromCcVinLabel(next);
+        continue;
+      }
 
       const cost = line.match(
         /total\s+repair(?:\s*\([^)]*\))?\s*cost\s*:?\s*([\d.,\s]+)\s*(USD|EUR|GBP)/i,
       );
       if (cost) {
         amount = moneyDisplay(`${cost[1]!.trim()} ${cost[2]!.toUpperCase()}`, out.notes);
+        continue;
+      }
+      // 01.12: lapā summa nāk nākamajā rindā («Total Repair (estimate) cost» / «5,068 EUR»).
+      if (!amount && /^total\s+repair(?:\s*\([^)]*\))?\s*cost\s*:?$/i.test(line)) {
+        const next = (lines[j + 1] ?? "").trim();
+        const nextCost = next.match(/^([\d.,\s]+)\s*(USD|EUR|GBP)$/i);
+        if (nextCost) amount = moneyDisplay(`${nextCost[1]!.trim()} ${nextCost[2]!.toUpperCase()}`, out.notes);
       }
     }
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Script from "next/script";
 import { RootHtml } from "@/components/RootHtml";
+import { AdminBgJobsBanner } from "@/components/admin/AdminBgJobsBanner";
 import { PROVIN_USERSCRIPT_GUARD_SNIPPET } from "@/lib/provin-userscript-presence";
 import "./admin-ios-theme.css";
 import "./admin-motion.css";
@@ -21,6 +22,7 @@ import "./iriss-tokens.css";
 import "./mobile/pages-glass-2.css";
 import "./admin-costs-theme.css";
 import "./mobile/pages-glass.css";
+import "./mobile/dark-contrast.css";
 
 export const metadata: Metadata = {
   title: "Administrēšana | PROVIN",
@@ -58,6 +60,7 @@ export default function AdminRootLayout({ children }: { children: ReactNode }) {
       />
       <div className="admin-ios-theme min-h-dvh bg-[var(--admin-ios-bg)]">
         {children}
+        <AdminBgJobsBanner />
       </div>
     </RootHtml>
   );

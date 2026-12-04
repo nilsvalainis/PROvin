@@ -25,6 +25,7 @@ import {
   sourcePdfChecklistHasAny,
   SOURCE_BLOCK_LABELS,
 } from "@/lib/admin-source-blocks";
+import { AdminAutoGrowField, longValueSpanClass } from "@/components/admin/AdminAutoGrowField";
 import { AdminSourcePdfChecklist } from "@/components/admin/AdminSourcePdfChecklist";
 import {
   AdminCsddInspectionHistoryTable,
@@ -67,6 +68,8 @@ import {
 } from "@/lib/csdd-ui-flags";
 import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
+import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_GROUPS, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { AdminAiPolishTextareaShell } from "@/components/admin/AdminAiPolishTextareaShell";
 import {
@@ -145,19 +148,14 @@ function CsddApiFieldMeta({
   if (!apiVal) return null;
   const locked = csddFieldIsApiLocked(value, fieldKey);
   const conflict = value.conflicts?.[fieldKey];
+  // 03.12 (audits nr. 2): «CSDD API» zīme ir lauka etiķetes rindā (CsddApiBadge) - zem lauka tikai konflikts / atbloķēts stāvoklis.
+  if (locked && !conflict) return null;
   const current = String(value[fieldKey] ?? "").trim();
   const btn =
     "rounded border border-slate-300 bg-white px-1.5 py-0 text-[9px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
   return (
     <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-[9px]">
-      {locked ? (
-        <span
-          className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1 py-0 font-medium text-emerald-800 ring-1 ring-emerald-200"
-          title="Vērtība no CSDD reģistra (API). RAW un PDF to nepārraksta."
-        >
-          <Lock className="h-2.5 w-2.5" aria-hidden /> CSDD API
-        </span>
-      ) : (
+      {locked ? null : (
         <span
           className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1 py-0 font-medium text-slate-600 ring-1 ring-slate-200"
           title={`CSDD API vērtība: ${apiVal}`}
@@ -198,6 +196,20 @@ function CsddApiFieldMeta({
         </button>
       ) : null}
     </div>
+  );
+}
+
+/** «CSDD API» zīme lauka etiķetes rindā (neitrāls teksts, statuss ar fonu). */
+function CsddApiBadge({ value, fieldKey, inField = false }: { value: CsddFormFields; fieldKey: keyof CsddFormFields; inField?: boolean }) {
+  if (!value.registry || !csddFieldIsApiLocked(value, fieldKey)) return null;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-50 px-1 py-0 text-[9px] font-medium text-slate-700 ring-1 ring-emerald-200${inField ? " pointer-events-none absolute right-1.5 top-1.5" : ""}`}
+      title="Vērtība no CSDD reģistra (API). RAW un PDF to nepārraksta."
+      data-csdd-api-badge={fieldKey}
+    >
+      <Lock className="h-2.5 w-2.5" aria-hidden /> API
+    </span>
   );
 }
 
@@ -308,9 +320,11 @@ export function AdminCsddSourceBlock({
     value.prevInspectionBlock,
     value.technicalInspectionHistory,
     value.prevInspectionDate,
+    { mileageHistory: value.mileageHistory, nextInspectionDateIso: value.nextInspectionDate },
   );
   const taRows = taDisplay.historyRows;
   const hasPrevInspection = taDisplay.showPrevBlock;
+  const rowPdfOn = usePdfRowOnFn();
   const mileageRows =
     value.mileageHistory.length > 0 ? value.mileageHistory : [emptyCsddMileageRow()];
 
@@ -363,6 +377,7 @@ export function AdminCsddSourceBlock({
       <div className={trafficFillLevel ? "space-y-2 p-2" : "space-y-2 p-2"}>
       {!readOnly ? (
         <AdminCsddTechFetchButton
+          sessionId={sessionId}
           value={value}
           orderVin={orderVin}
           disabled={disabled}
@@ -390,6 +405,7 @@ export function AdminCsddSourceBlock({
       ) : null}
       {!readOnly ? (
         <AdminCsddPdfUpload
+          sessionId={sessionId}
           disabled={disabled}
           readOnly={readOnly}
           onImported={({ rawUnprocessedData, fields }) => {
@@ -463,7 +479,9 @@ export function AdminCsddSourceBlock({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {/* 03.12 (audits nr. 2, A): tehniskie dati 4 kolonnās (šaurā blokā - 2); «CSDD API» zīme etiķetes rindā. */}
+      <div className="@container">
+      <div className="grid grid-cols-2 gap-2 @xl:grid-cols-4">
         {CSDD_FORM_STRUCTURED_FIELDS.map(({ key, label }) => {
           const strVal = typeof value[key] === "string" ? (value[key] as string) : String(value[key] ?? "");
           const vignette = assessLvVignette({
@@ -513,7 +531,7 @@ export function AdminCsddSourceBlock({
           const isOwnerCountField = key === "ownerCountLatvia";
 
           return (
-            <div key={key} className={`min-w-0${isOwnerCountField ? " sm:col-span-2" : ""}`}>
+            <div key={key} className={`min-w-0 ${isOwnerCountField ? "col-span-full" : longValueSpanClass(strVal, 4)}`}>
               {isFlagField && showFlag ? (
                 <div
                   className="flex min-w-0 items-center gap-2"
@@ -526,8 +544,13 @@ export function AdminCsddSourceBlock({
                     className={`min-w-0 flex-1 ${csddAlertFrameClass(flag === "red" ? "red" : "yellow")}`}
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="shrink-0 text-[10px] font-normal text-[var(--color-provin-muted)]">{label}</span>
-                      <div className="min-w-0 flex-1">
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-normal text-[var(--color-provin-muted)]">
+                        {label}
+                        <AdminPdfFieldToggle k={`csdd:${key}`} label={label} />
+                        <CsddApiBadge value={value} fieldKey={key} />
+                      </span>
+                      {/* Min. platums: šaurā kolonnā datums pārnesas jaunā rindā, nevis saspiežas līdz «0:» (03.12 QA). */}
+                      <div className="min-w-[8.5rem] flex-1">
                         {readOnly ? (
                           <div className="min-h-[20px] whitespace-pre-wrap text-[11px] text-[var(--color-apple-text)]">
                             {strVal.trim() ? strVal : <span className="text-slate-400">-</span>}
@@ -542,12 +565,11 @@ export function AdminCsddSourceBlock({
                             aria-label={label}
                           />
                         ) : (
-                          <input
-                            type="text"
+                          <AdminAutoGrowField
                             className={inpAlertInner}
                             value={strVal}
                             disabled={disabled}
-                            onChange={(e) => setField(key, e.target.value)}
+                            onChange={(v) => setField(key, v)}
                             aria-label={label}
                           />
                         )}
@@ -557,7 +579,16 @@ export function AdminCsddSourceBlock({
                 </div>
               ) : (
                 <>
-                  <label className="mb-0.5 block text-[10px] font-medium text-[var(--color-provin-muted)]">{label}</label>
+                  <div className="mb-0.5 flex items-center gap-1">
+                    <label className="block text-[10px] font-medium text-[var(--color-provin-muted)]">{label}</label>
+                    <AdminPdfFieldToggle k={`csdd:${key}`} label={label} />
+                    {isOwnerCountField ? (
+                      <span className="ml-2 inline-flex items-center gap-1 text-[10px] text-[var(--color-provin-muted)]">
+                        Īpašnieki un nobraukums
+                        <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.csddOwners} label="Īpašnieki un nobraukums" />
+                      </span>
+                    ) : null}
+                  </div>
                   {readOnly ? (
                     <>
                       <div className="min-h-[28px] whitespace-pre-wrap rounded-md border border-slate-200/90 bg-white px-2 py-1 text-[11px] text-[var(--color-provin-muted)]">
@@ -572,23 +603,28 @@ export function AdminCsddSourceBlock({
                   ) : null}
                     </>
                   ) : dateKeys.has(key) && !isNonDateOctaValue(key, strVal) ? (
-                    <input
-                      type="date"
-                      className={inp}
-                      value={strVal}
-                      disabled={disabled}
-                      onChange={(e) => setField(key, e.target.value)}
-                      aria-label={label}
-                    />
+                    <div className="relative">
+                      <input
+                        type="date"
+                        className={`${inp}${csddFieldIsApiLocked(value, key) ? " pr-10" : ""}`}
+                        value={strVal}
+                        disabled={disabled}
+                        onChange={(e) => setField(key, e.target.value)}
+                        aria-label={label}
+                      />
+                      <CsddApiBadge value={value} fieldKey={key} inField />
+                    </div>
                   ) : (
-                    <input
-                      type="text"
-                      className={inp}
-                      value={strVal}
-                      disabled={disabled}
-                      onChange={(e) => setField(key, e.target.value)}
-                      aria-label={label}
-                    />
+                    <div className="relative">
+                      <AdminAutoGrowField
+                        className={`${inp}${csddFieldIsApiLocked(value, key) ? " pr-10" : ""}`}
+                        value={strVal}
+                        disabled={disabled}
+                        onChange={(v) => setField(key, v)}
+                        aria-label={label}
+                      />
+                      <CsddApiBadge value={value} fieldKey={key} inField />
+                    </div>
                   )}
                   {isOwnerCountField && ownerMileageHtml ? (
                     <div
@@ -609,6 +645,7 @@ export function AdminCsddSourceBlock({
             </div>
           );
         })}
+      </div>
       </div>
 
       <div className="mt-3 border-t border-slate-200/80 pt-2">
@@ -638,11 +675,15 @@ export function AdminCsddSourceBlock({
                   Valsts
                 </th>
                 {!readOnly ? <th className={`w-9 ${mileCell}`} aria-hidden /> : null}
+                <th className={`w-8 ${mileCell}`}>PDF</th>
               </tr>
             </thead>
             <tbody>
               {mileageRows.map((row, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-b-0">
+                <tr
+                  key={i}
+                  className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.csddMileage, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
+                >
                   <td className={`${mileCell} align-top`}>
                     {readOnly ? (
                       <span
@@ -729,6 +770,9 @@ export function AdminCsddSourceBlock({
                       />
                     </td>
                   ) : null}
+                  <td className={`${mileCell} align-middle`}>
+                    <AdminPdfFieldToggle rowPrefix={PDF_FIELD_ROWS.csddMileage} row={row} label={`Nobraukuma rinda ${i + 1}`} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -756,11 +800,13 @@ export function AdminCsddSourceBlock({
         <p className="mb-1.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
           <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
           {CSDD_PREVIOUS_INSPECTION_TITLE}
+          <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.csddPrevInspection} label={CSDD_PREVIOUS_INSPECTION_TITLE} />
         </p>
         {hasPrevInspection ? (
           <AdminCsddPreviousInspectionBlock
             block={value.prevInspectionBlock}
             prevInspectionDateIso={value.prevInspectionDate}
+            display={taDisplay}
           />
         ) : !readOnly && !disabled ? null : (
           <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-2 py-2 text-[10px] text-slate-400">
@@ -774,6 +820,7 @@ export function AdminCsddSourceBlock({
         <p className="mb-1.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-slate-500">
           <AdminProvinLucide icon={SUBHEADING_LUCIDE.mileage} />
           {CSDD_TECHNICAL_INSPECTION_HISTORY_TITLE}
+          <AdminPdfFieldToggle k={PDF_FIELD_GROUPS.csddTaHistory} label={CSDD_TECHNICAL_INSPECTION_HISTORY_TITLE} />
         </p>
         {taRows.length > 0 ? (
           <AdminCsddInspectionHistoryTable rows={taRows} />
@@ -838,6 +885,7 @@ export function AdminCsddSourceBlock({
           disabled={disabled}
           compact
           ai={aiComment}
+          pdfKey="csdd:comments"
           aria-label={`CSDD - ${LISTING_ANALYSIS_COMMENT_LABEL}`}
         />
         <AdminAiContextRawField
