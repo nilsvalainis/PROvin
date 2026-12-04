@@ -19,6 +19,7 @@ import {
 } from "@/lib/order-field-validation";
 import { isAllowedVinScanAuctionPhotoUrl } from "@/lib/order-vin-scan-photos";
 import { isSafeThecarapiImageUrl } from "@/lib/thecarapi-photo-wait";
+import { fetchListingHtmlViaJina } from "@/lib/listing-scrape";
 
 vi.mock("server-only", () => ({}));
 
@@ -155,7 +156,10 @@ function fileUsesServerFetchOrGoto(src: string): boolean {
 function surfaceUsesNetwork(surfaceFile: string, src: string): boolean {
   if (surfaceFile.includes("report-pdf-server")) return true;
   if (surfaceFile === "lib/listing-history-relay.ts") {
-    return /fetchImpl|FetchLike|fetchViaChromeRelay/.test(src);
+    return /fetchImpl|FetchLike|fetchViaChromeRelay|fetchJinaProxyResponse/.test(src);
+  }
+  if (/fetchPublicHttpManualRedirects|fetchJinaReaderResponse|fetchJinaProxyResponse/.test(src)) {
+    return true;
   }
   return fileUsesServerFetchOrGoto(src);
 }
@@ -168,7 +172,7 @@ function scanServerFetchFiles(): string[] {
 }
 
 /** Fiksēts skaits no 2026-12-04 audita; jauns servera fetch fails liek atjaunināt sarakstu apzināti. */
-const SSRF_FETCH_FILE_SNAPSHOT_COUNT = 95;
+const SSRF_FETCH_FILE_SNAPSHOT_COUNT = 93;
 
 describe("SSRF audits - known debt reģistrs", () => {
   it("saraksta garums sakrīt ar SSRF_KNOWN_DEBT_COUNT", () => {
@@ -368,5 +372,18 @@ describe("SSRF audits - uzvedība ar mock fetch (bez tīkla)", () => {
     }
     const canonical = canonicalizeListingUrl("https://www.ss.com/msg/lv/a/b.html");
     expect(canonical).toMatch(/^https:\/\//);
+  });
+
+  it("fetchListingHtmlViaJina: metadata un proxy smuggling netiek fetchoti", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    for (const url of [
+      "http://169.254.169.254/latest/meta-data/",
+      "https://r.jina.ai/https://www.ss.com/a",
+      "https://www.ss.com/a\\evil",
+    ]) {
+      await expect(fetchListingHtmlViaJina(url)).resolves.toBeNull();
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

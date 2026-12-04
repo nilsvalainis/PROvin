@@ -71,3 +71,155 @@ export function isPublicHttpUrl(raw: string, options?: PublicHttpUrlOptions): bo
 }
 
 export const MAX_SCRAPE_LISTING_URL_LEN = 2048;
+
+export const JINA_READER_ORIGIN = "https://r.jina.ai";
+
+const HTTP_REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+export type SafeHttpUrlOptions = PublicHttpUrlOptions & {
+  allowHost?: (hostname: string) => boolean;
+};
+
+/** CR/LF vai backslash (URL parser var tos norīt bez pamanīšanas). */
+export function hasUnsafeUrlCharacters(raw: string): boolean {
+  return /[\r\n\\]/.test(raw);
+}
+
+/** Derīgs publisks http(s) URL kanoniskā formā vai `null`. */
+export function canonicalizeSafeHttpUrl(raw: string, options?: SafeHttpUrlOptions): string | null {
+  if (hasUnsafeUrlCharacters(raw)) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (!isPublicHttpUrl(trimmed, options)) return null;
+  let u: URL;
+  try {
+    u = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase();
+  if (host === "r.jina.ai") return null;
+  if (options?.allowHost && !options.allowHost(u.hostname)) return null;
+  return u.toString();
+}
+
+export function isJinaReaderProxyUrl(raw: string): boolean {
+  try {
+    return new URL(raw).origin === JINA_READER_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Jina Reader: fiksēts `r.jina.ai`, mērķis ceļā pēc `/` (ne URL autoritāte).
+ */
+export function buildJinaReaderRequestUrl(rawTarget: string, options?: SafeHttpUrlOptions): string | null {
+  const canonical = canonicalizeSafeHttpUrl(rawTarget, options);
+  if (!canonical) return null;
+  const relay = new URL(`${JINA_READER_ORIGIN}/${canonical}`);
+  if (relay.origin !== JINA_READER_ORIGIN) return null;
+  return relay.toString();
+}
+
+export type HttpFetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export type JinaReaderFetchInit = {
+  signal?: AbortSignal;
+  headers?: Record<string, string>;
+  maxRedirects?: number;
+  fetchImpl?: HttpFetchLike;
+};
+
+/** GET uz jau uzbūvētu `r.jina.ai/...` pieprasījumu; pāradresācijas paliek pie tā paša hosta. */
+export async function fetchJinaProxyResponse(
+  relayUrl: string,
+  options: JinaReaderFetchInit = {},
+): Promise<Response | null> {
+  if (!isJinaReaderProxyUrl(relayUrl)) return null;
+  const fetchImpl: HttpFetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
+  const maxRedirects = options.maxRedirects ?? 3;
+  let current = relayUrl;
+  for (let hop = 0; ; hop += 1) {
+    let res: Response;
+    try {
+      res = await fetchImpl(current, {
+        method: "GET",
+        redirect: "manual",
+        signal: options.signal,
+        headers: options.headers,
+        cache: "no-store",
+      });
+    } catch {
+      return null;
+    }
+    if (!HTTP_REDIRECT_STATUSES.has(res.status)) return res;
+    void res.body?.cancel().catch(() => undefined);
+    if (hop >= maxRedirects) return null;
+    const location = res.headers.get("location")?.trim();
+    if (!location) return null;
+    let next: URL;
+    try {
+      next = new URL(location, current);
+    } catch {
+      return null;
+    }
+    if (next.origin !== JINA_READER_ORIGIN) return null;
+    current = next.toString();
+  }
+}
+
+/** GET caur Jina; mērķa URL validācija un fiksēts proxy ceļš. */
+export async function fetchJinaReaderResponse(
+  rawTarget: string,
+  options: SafeHttpUrlOptions & JinaReaderFetchInit,
+): Promise<Response | null> {
+  const start = buildJinaReaderRequestUrl(rawTarget, options);
+  if (!start) return null;
+  return fetchJinaProxyResponse(start, options);
+}
+
+export type ManualRedirectFetchInit = {
+  signal?: AbortSignal;
+  headers?: Record<string, string>;
+  maxRedirects?: number;
+  fetchImpl?: HttpFetchLike;
+  cache?: RequestCache;
+};
+
+/** `redirect: manual` ar publiska hosta pārbaudi pēc katras pāradresācijas. */
+export async function fetchPublicHttpManualRedirects(
+  rawUrl: string,
+  options: SafeHttpUrlOptions & ManualRedirectFetchInit,
+): Promise<Response | null> {
+  const maxRedirects = options.maxRedirects ?? 3;
+  let current = canonicalizeSafeHttpUrl(rawUrl, options);
+  if (!current) return null;
+  const fetchImpl: HttpFetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
+  for (let hop = 0; ; hop += 1) {
+    current = canonicalizeSafeHttpUrl(current, options);
+    if (!current) return null;
+    let res: Response;
+    try {
+      res = await fetchImpl(current, {
+        method: "GET",
+        redirect: "manual",
+        signal: options.signal,
+        headers: options.headers,
+        cache: options.cache ?? "no-store",
+      });
+    } catch {
+      return null;
+    }
+    if (!HTTP_REDIRECT_STATUSES.has(res.status)) return res;
+    void res.body?.cancel().catch(() => undefined);
+    if (hop >= maxRedirects) return null;
+    const location = res.headers.get("location")?.trim();
+    if (!location) return null;
+    try {
+      current = new URL(location, current).toString();
+    } catch {
+      return null;
+    }
+  }
+}

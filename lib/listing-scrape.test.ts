@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  fetchListingHtmlViaJina,
   formatListingSnapshotForPasteField,
   htmlToTextKeepLines,
   isAllowedListingScrapeHost,
@@ -11,6 +12,7 @@ import {
   sameListingUrl,
   unwrapListingHistoryLink,
 } from "@/lib/listing-scrape";
+import { JINA_READER_ORIGIN } from "@/lib/url-safety";
 
 function ssLvListingHtml(opts: { kmLabel: string; kmValue: string; posted: string }): string {
   return `<html><head><title>Audi Q7 - Sludinājumi</title></head><body>
@@ -192,5 +194,39 @@ describe("palīgfunkcijas", () => {
     for (const host of ["127.0.0.1", "169.254.169.254", "10.0.0.1", "[::1]", "app.internal", "box.local"]) {
       expect(isAllowedListingScrapeHost(host), host).toBe(false);
     }
+  });
+});
+
+describe("fetchListingHtmlViaJina", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("nesauc fetch metadata vai neatļautam hostam", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    for (const url of [
+      "http://169.254.169.254/latest/meta-data/",
+      "http://127.0.0.1/x",
+      "https://suchen.mobile.de/fahrzeuge/details.html?id=1",
+    ]) {
+      await expect(fetchListingHtmlViaJina(url)).resolves.toBeNull();
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("izmanto tikai r.jina.ai proxy ceļu likumīgam ss.com URL", async () => {
+    const listing = "https://www.ss.com/msg/lv/transport/a/b.html";
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => "<html>ZZ999-9</html>",
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const html = await fetchListingHtmlViaJina(listing);
+    expect(html).toContain("ZZ999-9");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`${JINA_READER_ORIGIN}/${listing}`);
+    expect(String(fetchMock.mock.calls[0]?.[1]?.redirect)).toBe("manual");
   });
 });

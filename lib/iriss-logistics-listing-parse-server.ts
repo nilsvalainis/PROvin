@@ -1,6 +1,7 @@
 import "server-only";
 
 import { fetchListingHtmlViaJina } from "@/lib/listing-scrape";
+import { fetchPublicHttpManualRedirects } from "@/lib/url-safety";
 import {
   isLogisticsListingUrl,
   parseLogisticsListingHtml,
@@ -29,8 +30,7 @@ async function fetchDirect(url: string): Promise<string | null> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 12_000);
   try {
-    const res = await fetch(url, {
-      redirect: "follow",
+    const res = await fetchPublicHttpManualRedirects(url, {
       signal: ctrl.signal,
       headers: {
         "User-Agent":
@@ -40,7 +40,7 @@ async function fetchDirect(url: string): Promise<string | null> {
       },
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (!res?.ok) return null;
     const html = await res.text();
     if (html.length > 2_500_000) return null;
     if (/just a moment|cf-browser-verification|attention required/i.test(html)) return null;

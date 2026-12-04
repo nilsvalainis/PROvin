@@ -12,6 +12,12 @@
 
 import { looksLikeListingHistoryCloudflareChallenge } from "@/lib/listing-history-cloudflare";
 import { fetchVinScanPageViaRelay } from "@/lib/vin-scan/listings-page-relay";
+import {
+  buildJinaReaderRequestUrl,
+  canonicalizeSafeHttpUrl,
+  fetchJinaProxyResponse,
+  isJinaReaderProxyUrl,
+} from "@/lib/url-safety";
 
 /** Jina Reader: bez atslēgas ~20 pieprasījumi minūtē no viena IP. */
 const JINA_RELAY_TEMPLATE = "https://r.jina.ai/{url}";
@@ -74,6 +80,10 @@ export function listingHistoryRelayTemplates(
 /** `{url}` = neapstrādāta adrese, `{encoded}` = encodeURIComponent; bez vietturiem pielipina beigās. */
 export function buildListingHistoryRelayUrl(template: string, targetUrl: string): string {
   const target = targetUrl.trim();
+  if (isJinaRelay(template)) {
+    const built = buildJinaReaderRequestUrl(target, { httpsOnly: true });
+    if (built) return built;
+  }
   if (template.includes("{encoded}")) {
     return template.split("{encoded}").join(encodeURIComponent(target));
   }
@@ -130,13 +140,22 @@ async function relayAttempt(
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(relayUrl, {
-      method: "GET",
-      headers,
-      signal: ctrl.signal,
-      redirect: "follow",
-      cache: "no-store",
-    });
+    const res = isJinaReaderProxyUrl(relayUrl)
+      ? await fetchJinaProxyResponse(relayUrl, {
+          signal: ctrl.signal,
+          headers,
+          fetchImpl,
+        })
+      : await fetchImpl(relayUrl, {
+          method: "GET",
+          headers,
+          signal: ctrl.signal,
+          redirect: "follow",
+          cache: "no-store",
+        });
+    if (!res) {
+      return { html: null, retry: false, cloudflare: false, error: "Neatļauta releja saite" };
+    }
     if (!res.ok) {
       console.warn("[listing-history relay] HTTP", res.status, relayUrl);
       return {
@@ -213,6 +232,9 @@ export async function loadListingHistoryHtmlViaRelays(
   targetUrl: string,
   opts: ListingHistoryRelayOpts = {},
 ): Promise<ListingHistoryRelayFetch> {
+  if (!canonicalizeSafeHttpUrl(targetUrl.trim(), { httpsOnly: true })) {
+    return { html: null, error: "Neatļauta saite" };
+  }
   const env = opts.env ?? process.env;
   const timeoutMs = opts.timeoutMs ?? LISTING_HISTORY_RELAY_TIMEOUT_MS;
   const retryDelayMs = opts.retryDelayMs ?? 1_500;
