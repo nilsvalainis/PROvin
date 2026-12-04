@@ -27,7 +27,7 @@ import {
   isDealerSignalStandardTitle,
   isDealerSignalTextAllowed,
   patchDealerSignalItem,
-  regenerateDealerSignals,
+  regenerateDealerSignalsFromData,
   dealerSignalTone,
   removeDealerSignal,
   setDealerSignalTone,
@@ -346,7 +346,8 @@ export function DealerSignalsEditor({
 }: {
   state: DealerSignalsState;
   onChange: (next: DealerSignalsState) => void;
-  onRegenerate: () => void;
+  /** Atgriež īsu paziņojumu (Nils 04.12, A5) - redaktors to parāda zem pogas. */
+  onRegenerate: () => string | void;
   size?: "desktop" | "touch";
   /** Klienta (PDF) valoda - priekšskats un tulkojums šajā valodā. */
   previewLang?: ClientReportLang;
@@ -355,6 +356,7 @@ export function DealerSignalsEditor({
   const touch = size === "touch";
   const on = state.enabled === true;
   const [addOpen, setAddOpen] = useState(false);
+  const [regenNotice, setRegenNotice] = useState<string | null>(null);
   const rows = dealerSignalsPdfRows({ ...state, enabled: true }, previewLang);
   const pdfKeys = new Set(rows.map((r) => r.key));
   // Nils 02.12: pievienotais signāls jāredz uzreiz - rinda ritinās redzeslokā, brīvajam fokuss nosaukumā.
@@ -502,7 +504,12 @@ export function DealerSignalsEditor({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={btn} data-dealer-signals-regenerate onClick={onRegenerate}>
+        <button
+          type="button"
+          className={btn}
+          data-dealer-signals-regenerate
+          onClick={() => setRegenNotice(onRegenerate() || "Pārģenerēts no datiem")}
+        >
           Pārģenerēt no datiem
         </button>
         <button
@@ -516,6 +523,15 @@ export function DealerSignalsEditor({
           + Pievienot signālu
         </button>
       </div>
+      {regenNotice ? (
+        <p
+          role="status"
+          data-dealer-signals-regenerate-notice
+          className={`${touch ? "text-[14px]" : "text-[11px]"} font-medium text-[var(--color-apple-text)]`}
+        >
+          {regenNotice}
+        </p>
+      ) : null}
       {addOpen ? (
         <DealerSignalsAddMenu
           state={state}
@@ -658,7 +674,11 @@ export function AdminDealerSignalsMenu({
             previewLang={previewLang}
             translate={translate}
             onChange={onChange}
-            onRegenerate={() => onChange(regenerateDealerSignals(view, detectRef.current(), { keepEdits: false }))}
+            onRegenerate={() => {
+              const r = regenerateDealerSignalsFromData(view, detectRef.current());
+              onChange(r.state);
+              return r.notice;
+            }}
           />
           <div className="mt-2 flex justify-end border-t border-[var(--admin-border-subtle)] px-3 pt-2">
             <button

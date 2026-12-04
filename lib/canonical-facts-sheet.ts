@@ -21,6 +21,11 @@ import {
 } from "@/lib/registry-country-periods";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
 import { buildEngineOilFactsLines, OIL_FACTS_SHEET_TITLE } from "@/lib/engine-oil-prompt-list";
+import {
+  collectCanonicalEquipmentFacts,
+  EQUIPMENT_FACTS_SHEET_TITLE,
+  formatCanonicalEquipmentFactLines,
+} from "@/lib/canonical-equipment-facts";
 import { collectEngineOilChangeRows, formatOilStepRangeShortLv } from "@/lib/oil-change-intervals";
 import { computeReportIncidentCount, collectDamageEvidence, type DamageEvidence } from "@/lib/damage-evidence";
 import { detectTotalLossFromPdfInput } from "@/lib/total-loss-detect";
@@ -323,6 +328,13 @@ export type CanonicalFacts = {
    * maiņas, intervāli km/mēn., ražotāja intervāls ar avotu, pārsniegumi. Tukša - BEV vai nav dīlera datu.
    */
   oilFactsLines?: string[];
+  /** 04.12 (A8): aprīkojums no visiem avotiem (dīleris bez «Without», sludinājums, CarVertical, izsoles, komentāri). */
+  equipmentFactLines?: string[];
+  /**
+   * 04.12 (A11): valstis, kurās auto FIKSĒTS datos (pirmā / vēlākās reģistrācijas, reģistru posmi, nobraukuma un
+   * negadījumu rindas, CSDD iepriekšējā valsts). Citas valstis AI nedrīkst nosaukt.
+   */
+  dataCountriesLv?: string[];
   /** j26: reģistru statusi (FIN ierobežojumi, izņemšana no uzskaites u.c.). */
   registryStatusLines: string[];
   /** 24.11: bloks «Īpašnieki un nobraukums» - periodi un fakti, ko blokā neraksta (samazinājums, trūkstoši rādījumi u.c.). */
@@ -575,6 +587,57 @@ function confirmedDropsOf(rollbacks: Array<{ fromKm: number; toKm: number; cross
   return rollbacks.filter((b) => !b.crossCountryCautious).map((b) => ({ fromKm: b.fromKm, toKm: b.toKm }));
 }
 
+/**
+ * Aizpildītie komentāru lauki aprīkojuma faktiem (A8): avotu bloku komentāri un sludinājuma analīze ar lauka
+ * nosaukumu. «1. Tehnisko risku analīze» / «2. Ieteikumi klātienes apskatei» / kopsavilkums NAV šeit - tos
+ * noslēguma pārbaude pārbauda, tie paši sevi nedrīkst «pamatot».
+ */
+function equipmentCommentFields(_input: CanonicalFactsInput, blocks: WorkspaceSourceBlocks): { label: string; text: string }[] {
+  const raw: Array<[string, string | undefined]> = [
+    ["Sludinājuma konteksts", blocks.listing_analysis.listingSalesContext],
+    ["Fotogrāfiju analīze", blocks.listing_analysis.photoAnalysis],
+    ["Pārdevēja portrets", blocks.listing_analysis.sellerPortrait],
+    ["CSDD komentārs", blocks.csdd.comments],
+    ["Dīlera dati - komentārs", blocks.auto_records.comments],
+    ["CarVertical komentārs", blocks.carvertical.comments],
+    ["AutoDNA komentārs", blocks.autodna.comments],
+  ];
+  return raw.flatMap(([label, html]) => {
+    const text = plainField(html);
+    return text ? [{ label, text }] : [];
+  });
+}
+
+/** Valstis no strukturētiem datiem (ne no tekstiem / AI komentāriem). Latviski, bez dublikātiem. */
+function collectDataCountriesLv(input: {
+  firstReg: CanonicalFirstReg;
+  countryPeriods: readonly RegistryCountryPeriod[];
+  mileageCountries: readonly string[];
+  incidentCountries: readonly string[];
+  csddPreviousCountry: string;
+  /** Ārvalstu reģistru rindas ar datumu (piem. MNT «Registreerimiseelne nõuete kontroll»). */
+  registryRowCountries?: readonly string[];
+}): string[] {
+  const out: string[] = [];
+  const add = (raw: string | undefined) => {
+    const t = (raw ?? "").trim();
+    if (!t) return;
+    const iso = countryLabelToIso2(t);
+    // Tikai atpazīstamas valstis (ne «Eiropa» / ES, ne avota nosaukums, ne tukšs «-»).
+    if (!iso || iso === "EU") return;
+    const lv = countryLv(t);
+    if (lv && !out.some((x) => countryLabelToIso2(x) === iso)) out.push(lv);
+  };
+  add(input.firstReg.countryLv || input.firstReg.countryRaw);
+  for (const r of input.firstReg.national ?? []) add(r.country);
+  for (const p of input.countryPeriods) add(p.country);
+  for (const c of input.mileageCountries) add(c);
+  for (const c of input.incidentCountries) add(c);
+  add(input.csddPreviousCountry);
+  for (const c of input.registryRowCountries ?? []) add(c);
+  return out;
+}
+
 export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
   const csdd = blocks.csdd;
@@ -709,6 +772,23 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     haystack,
   );
 
+  const equipmentFactLines = formatCanonicalEquipmentFactLines(
+    collectCanonicalEquipmentFacts(blocks, { vin: input.vin ?? null, commentFields: equipmentCommentFields(input, blocks) }),
+  );
+  const dataCountriesLv = collectDataCountriesLv({
+    firstReg,
+    countryPeriods,
+    mileageCountries: mileageRows.filter((r) => !isListingMileageSource(r)).map((r) => r.country ?? ""),
+    incidentCountries: incidents.map((r) => r.country ?? ""),
+    csddPreviousCountry: csdd.previousRegistrationCountry ?? "",
+    registryRowCountries: REGISTRY_STYLE_BLOCK_KEYS.flatMap((k) => {
+      const b = blocks[k];
+      return [...(b.mileage ?? []), ...(b.timeline ?? [])]
+        .filter((r) => (r.date ?? "").trim())
+        .map((r) => r.country ?? "");
+    }),
+  });
+
   const facts: CanonicalFacts = {
     vin: input.vin?.trim() ?? "",
     makeModel: csdd.makeModel.trim(),
@@ -754,6 +834,8 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     dealerRowsLv,
     dealerComponentCounts,
     oilFactsLines: bevVehicle ? [] : (buildEngineOilFactsLines(blocks) ?? []),
+    equipmentFactLines,
+    dataCountriesLv,
     registryStatusLines,
     csddSignalLines: input.omitCsddRegistrySignals ? [] : buildCsddRegistrySignalFactLines(csdd),
     ownerMileageLines: buildOwnerMileageFactLinesFromRows(csdd, mileageRows, lifecycleInputFromBlocks(blocks, input.listingUrl ?? null)),
@@ -997,7 +1079,15 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
   // 04.12: eļļas faktu lapa ārpus budžeta - autors un faktu pārbaude redz tos pašus skaitļus kā PDF tabula.
   const oilLines = facts.dealerRowsLv.trim() ? (facts.oilFactsLines ?? []) : [];
   const oilFacts = oilLines.length > 0 ? `\n${[OIL_FACTS_SHEET_TITLE, ...oilLines].join("\n")}` : "";
-  const closed = `${clipSheet(body)}${csddSignals}${sellerClaims}${oilFacts}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
+  // 04.12 (A11): valstis ārpus budžeta (īsa rinda) - nedrīkst izspiest citus faktus.
+  const countries =
+    (facts.dataCountriesLv ?? []).length > 0
+      ? `\nValstis, kurās auto fiksēts datos: ${facts.dataCountriesLv!.join(", ")} - citas valstis NENOSAUC (arī ekspluatācijai / klimatam / rūsai)`
+      : "";
+  // 04.12 (A8): aprīkojums ārpus budžeta - noslēguma pārbaude to nedrīkst saukt par nepamatotu.
+  const equipLines = facts.equipmentFactLines ?? [];
+  const equipment = equipLines.length > 0 ? `\n${[EQUIPMENT_FACTS_SHEET_TITLE, ...equipLines].join("\n")}` : "";
+  const closed = `${clipSheet(body)}${countries}${csddSignals}${sellerClaims}${oilFacts}${equipment}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
   return closed;
 }
 
