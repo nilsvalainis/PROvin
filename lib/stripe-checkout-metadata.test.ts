@@ -126,7 +126,7 @@ describe("stripe checkout / webhook call sites", () => {
   it("sends Meta Purchase only after the session dedupe claim", () => {
     const webhook = src("app/api/webhooks/stripe/route.ts");
     const claim = webhook.indexOf("tryBeginStripeEvent(fulfillDedupeKey");
-    const meta = webhook.indexOf("void notifyMetaPurchaseFromStripeSession(session)");
+    const meta = webhook.indexOf("await notifyMetaPurchaseFromStripeSession(session)");
     expect(claim).toBeGreaterThan(-1);
     expect(meta).toBeGreaterThan(claim);
     expect(webhook).toContain("stripeShouldSendMetaPurchase");

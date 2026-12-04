@@ -1,7 +1,7 @@
 /**
  * Admin Order Copilot — chat + optional PDF → structured table actions.
  */
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { withAiUsageOnJsonResponse } from "@/lib/admin-ai-route-response";
@@ -829,22 +829,26 @@ export async function POST(req: Request) {
     ]
       .filter(Boolean)
       .join(" + ");
-    void appendCopilotChatMessages(
-      sessionId,
-      [
-        { role: "user", content: message || `(${attachmentLabel || "pielikums"})` },
-        {
-          role: "assistant",
-          // Darbību kopsavilkums vēsturē - lai «atcel to, ko tikko ieliki» zina, ko tieši.
-          content: appendCopilotActionsToContent(replyText, {
-            applied: shouldPatch ? [...vendorAgentApplied, ...autoResult.applied] : [],
-            proposed: previewConfirm,
-          }),
-        },
-      ],
-      allowedSources,
-    ).catch((chatErr) => {
-      console.warn(`${LOG_PREFIX} chat_persist_failed`, chatErr instanceof Error ? chatErr.message : "unknown");
+    after(async () => {
+      try {
+        await appendCopilotChatMessages(
+          sessionId,
+          [
+            { role: "user", content: message || `(${attachmentLabel || "pielikums"})` },
+            {
+              role: "assistant",
+              // Darbību kopsavilkums vēsturē - lai «atcel to, ko tikko ieliki» zina, ko tieši.
+              content: appendCopilotActionsToContent(replyText, {
+                applied: shouldPatch ? [...vendorAgentApplied, ...autoResult.applied] : [],
+                proposed: previewConfirm,
+              }),
+            },
+          ],
+          allowedSources,
+        );
+      } catch (chatErr) {
+        console.warn(`${LOG_PREFIX} chat_persist_failed`, chatErr instanceof Error ? chatErr.message : "unknown");
+      }
     });
 
     return NextResponse.json({
@@ -954,16 +958,20 @@ export async function PUT(req: Request) {
       Number.isInteger(citiIdxPut) && citiIdxPut >= 0 ? citiIdxPut : undefined,
   });
   if (result.applied.length > 0) {
-    void appendCopilotChatMessages(sessionId, [
-      {
-        role: "assistant",
-        content: appendCopilotActionsToContent(
-          `Apstiprināts: ${result.applied.map(describeAction).join("; ")}`,
-          { applied: result.applied },
-        ),
-      },
-    ]).catch((chatErr) => {
-      console.warn(`${LOG_PREFIX} chat_persist_failed`, chatErr instanceof Error ? chatErr.message : "unknown");
+    after(async () => {
+      try {
+        await appendCopilotChatMessages(sessionId, [
+          {
+            role: "assistant",
+            content: appendCopilotActionsToContent(
+              `Apstiprināts: ${result.applied.map(describeAction).join("; ")}`,
+              { applied: result.applied },
+            ),
+          },
+        ]);
+      } catch (chatErr) {
+        console.warn(`${LOG_PREFIX} chat_persist_failed`, chatErr instanceof Error ? chatErr.message : "unknown");
+      }
     });
   }
   const notice = buildSourceDisabledNotice(

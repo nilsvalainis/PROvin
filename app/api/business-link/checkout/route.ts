@@ -23,6 +23,7 @@ import { getPublicSiteOrigin } from "@/lib/site-url";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { checkoutIpCountryMetadata } from "@/lib/client-lang-detect";
 import { getStripe } from "@/lib/stripe";
+import { runInServerlessAfter } from "@/lib/serverless-run-after";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -127,13 +128,17 @@ export async function POST(req: Request) {
     }
     const eventId = createMetaEventId();
     const value = resolveInitiateCheckoutValueEur(session.amount_total, BUSINESS_LINK_AMOUNT_CENTS);
-    void notifyMetaInitiateCheckout({
-      req,
-      eventId,
-      value,
-      email: validated.resolved.email,
-      phone: validated.resolved.phone,
-    });
+    runInServerlessAfter(
+      () =>
+        notifyMetaInitiateCheckout({
+          req,
+          eventId,
+          value,
+          email: validated.resolved.email,
+          phone: validated.resolved.phone,
+        }),
+      "[business-link/checkout] meta initiate failed",
+    );
     return NextResponse.json({ url: session.url, ...checkoutMetaClientFields(eventId, value) });
   } catch (e) {
     console.error("[business-link/checkout]", e);

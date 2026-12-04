@@ -1,8 +1,18 @@
 # Serverless „pazaudēta darba” audits (PROVIN / Vercel)
 
-Datums: 2026-12-04. Mērķis: identificēt darbu, kas pēc HTTP atbildes nosūtīšanas var tikt pārtraukts, daļēji rakstīšanu bez atomitātes un trūkstošu process līmeņa aizsardzību. **Šajā solī kods nav labots** - tikai reģistrs, dokumentācija un statiskie testi.
+Datums: 2026-12-04 (atjaunināts pēc P1 labojumiem PR #1691). Mērķis: identificēt un samazināt darbu, kas pēc HTTP atbildes var tikt pārtraukts.
 
-Kanons skaitlim: `lib/lost-work-known-debt.ts` (`LOST_WORK_KNOWN_DEBT_COUNT`).
+Kanons skaitlim: `lib/lost-work-known-debt.ts` (`LOST_WORK_KNOWN_DEBT_COUNT` = 4 pēc labojumiem).
+
+## Labots (PR #1691, otrais solis)
+
+- Stripe webhook: Meta Purchase un consultation seed -> `after()` ar try/catch.
+- Paid index upsert: `upsertPaidCheckoutSessionFromStripeWithRetry` (1× retry, 250 ms); fulfillment turpinās (atvērts jautājums - `it.todo` testos).
+- Copilot sarunas persist -> `after()`.
+- `ensurePaidIndexHasSession` -> `runInServerlessAfter`.
+- ecsdd pdf-inbox push -> `after()` + await.
+- Checkout InitiateCheckout (5 maršruti) -> `runInServerlessAfter`.
+- Dīlera send-pdf Dropbox -> `after()` ar catch; VIN scan monitor -> `runInServerlessAfter`.
 
 ## 1. Floating promises (route handleri un server kods)
 

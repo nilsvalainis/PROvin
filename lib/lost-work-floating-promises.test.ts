@@ -92,11 +92,9 @@ describe("lost-work floating promises (statiska heuristika route failos)", () =>
     expect(violations).toEqual([]);
   });
 
-  it("ecsdd pdf-inbox: sendAdminPush bez await ir zināms P1 parāds", () => {
-    const src = readRepoFile("app/api/ecsdd/pdf-inbox/route.ts");
-    const debt = LOST_WORK_KNOWN_DEBT.find((d) => d.id === "ecsdd-pdf-inbox-push-floating");
-    expect(debt?.priority).toBe("P1");
-    expect(src).toMatch(/sendAdminPush\(\{/);
-    expect(src).not.toMatch(/await\s+sendAdminPush/);
+  it("ecsdd pdf-inbox: sendAdminPush ar await after() blokā", () => {
+    const inbox = readRepoFile("app/api/ecsdd/pdf-inbox/route.ts");
+    expect(inbox).toContain("await sendAdminPush");
+    expect(inbox).toContain("after(async () =>");
   });
 });
