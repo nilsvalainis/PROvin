@@ -1,6 +1,6 @@
 # WhatsApp un īsziņu šablonu audits (1. solis)
 
-Datums: 2026-12-04. Produkta koda izmaiņas šajā solī **nav** veiktas; šis dokuments fiksē atradumus nākamajam labojumu vilnim.
+Datums: 2026-12-04. **2. solis (2026-12-04):** kanons `lib/whatsapp-wa-me-url.ts` (`buildWaMeUrl`, `sanitizeWhatsAppOutText`, garuma aizsargs). Salabots: WA-001, WA-002, WA-003, WA-008, WA-012, WA-013. Atvērti parādi: **11** (sk. `WHATSAPP_TEMPLATES_KNOWN_DEBT_COUNT`). Nav mainīts ziņu saturs (WA-004, WA-007 u.c. tonalitātes lēmumi).
 
 ## Apjoms
 
@@ -32,6 +32,7 @@ Datums: 2026-12-04. Produkta koda izmaiņas šajā solī **nav** veiktas; šis d
 - **Piemērs:** viens un tas pats klienta numurs `29 100 200` un teksts `Sveiki, Anna!` var dot `wa.me/37129100200` (PROVIN) un `wa.me/29100200` (IRISS car-share, ja numurs saglabāts bez valsts koda).
 - **Risks:** dažāda tālruņa un URL loģika; grūti garantēt vienādu uzvedību visās admin pogās.
 - **Ieteikums:** viens kanons `buildWaMeUrl(phoneRaw, text)` ar `normalizeWhatsAppPhoneDigits` un `encodeURIComponent`; pārējie importē.
+- **2. solis:** ✅ `lib/whatsapp-wa-me-url.ts`; migrēti `dealer-send-message`, `client-link`, IRISS builderi, `admin-whatsapp-phone`, `OrderDetailWorkspace`, `IrissPasutijumsEditor`.
 
 ### WA-002 · Klienta apmaksas saite: ārzemju numurs kļūdaini saņem prefiksu `371`
 
@@ -39,6 +40,7 @@ Datums: 2026-12-04. Produkta koda izmaiņas šajā solī **nav** veiktas; šis d
 - **Piemērs:** tālrunis `+370 612 34567` -> `buildClientLinkWhatsAppUrl` -> `https://wa.me/37137061234567?text=...` (nederīgs numurs).
 - **Risks:** B2B / ārzemju klientam WhatsApp atver nepareizu kontaktu vai kļūdu.
 - **Ieteikums:** lietot `normalizeWhatsAppPhoneDigits`; ja `null`, tikai `wa.me/?text=`.
+- **2. solis:** ✅ caur `buildWaMeUrl`.
 
 ### WA-003 · IRISS `wa.me` bez LV prefiksa normalizācijas
 
@@ -46,6 +48,7 @@ Datums: 2026-12-04. Produkta koda izmaiņas šajā solī **nav** veiktas; šis d
 - **Piemērs:** klienta tālrunis saglabāts kā `29100200` -> `https://wa.me/29100200?text=...` (bez `371`).
 - **Risks:** WhatsApp neatver pareizo latviešu numuru; operators domā, ka poga ir salūzusi.
 - **Ieteikums:** visur `normalizeWhatsAppPhoneDigits` (kā `irissPhoneWhatsAppDigits` pasūtījumu sarakstā).
+- **2. solis:** ✅ `iriss-car-share`, `iriss-offer-client-link`, `iriss-piedavajumi` (`irissPdClientWhatsAppPhone` / `Href`).
 
 ### WA-004 · Pasūtījuma «ping» pēc e-pasta sūtīšanas: atsevišķs, hardkodēts WhatsApp teksts
 
@@ -85,6 +88,7 @@ Datums: 2026-12-04. Produkta koda izmaiņas šajā solī **nav** veiktas; šis d
 - **Risks:** daži mobilie pārlūki / WhatsApp saīsina vai apgriež `?text=`; operators redz nepilnu ziņu.
 - **Ieteikums:** īsāks WA variants (kā jau atsevišķi PDF nosūtīšanai); garo bloku atstāt e-pastam; mērīt encoded garumu testā.
 - **Lēmums Claude/Nils:** cik daudz upsell teksta drīkst iet WA, ne tikai e-pastā.
+- **2. solis:** ✅ `prepareWhatsAppTextForUrl` saīsina ar `(Teksts saīsināts.)` pirms `encodeURIComponent` (teksta saturs nemainīts, kamēr zem griesta).
 
 ### WA-009 · Statiska `wa.me` tālrunis publiskā HTML maketā
 
@@ -115,6 +119,7 @@ Datums: 2026-12-04. Produkta koda izmaiņas šajā solī **nav** veiktas; šis d
 - **Piemērs:** teksts `Rūsa & korozija?\nVIN: ZZ999ZZ999ZZZZZZZ\n😊` -> `wa.me/...?text=R%C5%ABsa%20%26%20...` (pareizi ar `encodeURIComponent`).
 - **Risks:** zems, ja visi ceļi izmanto to pašu helperi; `URLSearchParams` arī kodē atbilstoši.
 - **Ieteikums:** regression tests helperī ar LV, `&`, `#`, `%`, jaunām rindām un emoji.
+- **2. solis:** ✅ `lib/whatsapp-wa-me-url.test.ts` un audita tests WA-012.
 
 ### WA-013 · Neaizpildīti šablona vietturi pēc renderēšanas
 
@@ -122,6 +127,7 @@ Datums: 2026-12-04. Produkta koda izmaiņas šajā solī **nav** veiktas; šis d
 - **Piemērs:** ja `url` tukšs, teksts var saturēt `{saite}`; ja admin Blob atstāj `{{summa}}`, klients redz neaizvietotu mainīgo.
 - **Risks:** uzticības zudums; reti, bet iespējams pie kļūdaina PD nosūtīšanas soļa.
 - **Ieteikums:** pēc render validēt ar regex `\{\{?[a-z_]+\}?\}?` un bloķēt atvēršanu; PD builder fallback uz tukšu saiti neļaut sūtīt.
+- **2. solis:** ✅ `sanitizeWhatsAppOutText` URL sagatavošanā (neatkarīgi no teksta redaktora).
 
 ### WA-014 · Summu formāts un valūta klienta tekstos
 
@@ -159,9 +165,8 @@ Datums: 2026-12-04. Produkta koda izmaiņas šajā solī **nav** veiktas; šis d
 - Upsell un manuālās apmaksas API atdod jau normalizētu `phone` (`order-upsell`, `manual-orders/checkout`).
 - WhatsApp pogas pēc noklusējuma **neko automātiski nesūta** - tikai atver melnrakstu (sk. `PiedavajumsDetail.tsx` komentārus).
 
-## Nākamie soļi (2. solis, īsi)
+## Nākamie soļi (3. solis, īsi)
 
-1. Vienots `buildWaMeUrl` + migrācija no WA-001 saraksta.
-2. Labot WA-002 un WA-003 ar kopīgu normalizētāju.
-3. Testi no `lib/whatsapp-templates-audit.test.ts` (šobrīd `it.todo`) padarīt zaļus.
-4. Operatora UX: listing peek WA ar komentāru (WA-007).
+1. WA-004 un WA-007 pēc Claude/Nils lēmuma (teksts / UX).
+2. WA-005, WA-006, WA-009, WA-010 pēc prioritātes.
+3. Atlikušos `it.todo` no `lib/whatsapp-templates-audit.test.ts` (11 parādi).

@@ -9,6 +9,7 @@ import { GOOGLE_REVIEW_URL } from "@/lib/messages/shared-blocks";
 import { reportReadyVinVar } from "@/lib/messages/template-vars";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import { formatEurFromCents } from "@/lib/order-upsell";
+import { buildWaMeUrl } from "@/lib/whatsapp-wa-me-url";
 import { withDealerSignalsEmailLine, withDealerSignalsMessageBlock } from "@/lib/dealer-signals";
 import { dealerFewRecordsLineNeeded, withDealerFewRecordsEmailLine } from "@/lib/dealer-data-source-note";
 
@@ -132,9 +133,7 @@ export function buildDealerSendMessage(input: DealerSendMessageInput): { subject
   return subject ? { subject, text } : { text };
 }
 
-/** wa.me saite ar tekstu (tālrunis tikai cipari). Bez tālruņa - izvēle WhatsApp pusē. */
+/** wa.me saite ar tekstu. Bez tālruņa - izvēle WhatsApp pusē. */
 export function dealerSendWhatsappUrl(phoneDigits: string | null | undefined, text: string): string {
-  const digits = (phoneDigits ?? "").replace(/\D/g, "");
-  const q = `text=${encodeURIComponent(text)}`;
-  return digits ? `https://wa.me/${digits}?${q}` : `https://wa.me/?${q}`;
+  return buildWaMeUrl(phoneDigits, text);
 }

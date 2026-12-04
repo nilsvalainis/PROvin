@@ -21,6 +21,7 @@ import { IrissOfferClientPicker, type IrissOfferClientChoice } from "@/component
 import { IrissOfferSourceSheet } from "@/components/admin/IrissOfferSourceSheet";
 import { irissPdNewHref } from "@/lib/iriss-pd-entry";
 import { irissHitAuctionUrl } from "@/lib/iriss-order-search-view";
+import { buildWaMeUrl } from "@/lib/whatsapp-wa-me-url";
 import { IrissOrderRoom, IrissOrderStepCards } from "@/components/admin/IrissOrderRoom";
 import { IRISS_ORDER_STEPS } from "@/lib/iriss-order-steps";
 import { IrissUnsavedChangesGuard } from "@/components/admin/IrissUnsavedChangesGuard";
@@ -1626,10 +1627,9 @@ export function IrissPasutijumsEditor({
     (text: string) => {
       if (!normalizedPhone) return;
       if (phoneInspect.appliedLvPrefix && normalizedPhone !== rec.phone.trim()) patch("phone", normalizedPhone);
-      const digits = normalizedPhone.replace(/[^\d]/g, "");
-      if (!digits) return;
+      if (!normalizedPhone) return;
       const body = text.trim();
-      const url = body ? `https://wa.me/${digits}?text=${encodeURIComponent(body)}` : `https://wa.me/${digits}`;
+      const url = buildWaMeUrl(normalizedPhone, body || null);
       window.open(url, "_blank", "noopener,noreferrer");
     },
     [normalizedPhone, patch, phoneInspect.appliedLvPrefix, rec.phone],
@@ -1880,8 +1880,6 @@ export function IrissPasutijumsEditor({
   const openOfferShareWhatsApp = useCallback(async () => {
     if (!normalizedPhone) return;
     if (phoneInspect.appliedLvPrefix && normalizedPhone !== rec.phone.trim()) patch("phone", normalizedPhone);
-    const digits = normalizedPhone.replace(/[^\d]/g, "");
-    if (!digits) return;
     setOfferWhatsappBusy(true);
     const offerOut = await persistOffer("whatsapp");
     if (!offerOut) {
@@ -1916,7 +1914,7 @@ export function IrissPasutijumsEditor({
 
       // Neizmantojam `navigator.share({ files })` - iOS atver visu sistēmas „Share” paneli, ne tikai WhatsApp.
       // `wa.me` ar `text=` atver WhatsApp ar sarunu pasūtījuma tālruņa numuram; PDF jāpievieno manuāli pēc lejupielādes.
-      const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(shareText)}`;
+      const waUrl = buildWaMeUrl(normalizedPhone, shareText);
       window.location.assign(waUrl);
     } catch (e) {
       const message = e instanceof Error ? e.message.slice(0, 180) : "PDF ar attēliem neizdevās.";
