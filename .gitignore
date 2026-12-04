@@ -58,3 +58,8 @@ next-env.d.ts
 
 # Playwright MCP ekrānuzņēmumi un žurnāli (Tailwind tos citādi skenē un dev serveris pārlādējas bez gala)
 .playwright-mcp/
+e2e/ios-axe/.artifacts/
+e2e/ios-axe/.artifacts/admin-storage.json
+e2e/ios-axe/test-results/
+e2e/ios-axe/playwright-report/
+test-results/
