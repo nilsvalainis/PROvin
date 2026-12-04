@@ -62,7 +62,20 @@ export type AutodnaApiErrorCode =
   | "autodna_bad_request"
   | "autodna_upstream_error"
   | "autodna_invalid_response"
-  | "autodna_in_progress";
+  | "autodna_in_progress"
+  | "timeout";
+
+const AUTODNA_MULTIPART_FETCH_TIMEOUT_MS = 60_000;
+
+function isFetchAbortError(e: unknown): boolean {
+  return e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError");
+}
+
+function autodnaMultipartFetchSignal(caller?: AbortSignal | null, timeoutMs = AUTODNA_MULTIPART_FETCH_TIMEOUT_MS): AbortSignal {
+  const timeout = AbortSignal.timeout(timeoutMs);
+  if (!caller) return timeout;
+  return AbortSignal.any([caller, timeout]);
+}
 
 function autodnaNotConfiguredFailure(): AutodnaApiFailure {
   return {
@@ -249,18 +262,33 @@ async function autodnaMultipartPost(
   endpoint: AutodnaApiEndpoint,
   form: FormData,
   config: AutodnaConfig,
+  opts?: { signal?: AbortSignal; timeoutMs?: number },
 ): Promise<AutodnaJsonSuccess | AutodnaBinarySuccess | AutodnaApiFailure> {
   const url = autodnaEndpointUrl(config, endpoint);
 
-  const res = await fetch(
-    url,
-    withAutodnaFixieProxy({
-      method: "POST",
-      headers: buildAutodnaRequestHeaders(config),
-      body: form,
-      cache: "no-store",
-    }),
-  );
+  let res: Response;
+  try {
+    res = await fetch(
+      url,
+      withAutodnaFixieProxy({
+        method: "POST",
+        headers: buildAutodnaRequestHeaders(config),
+        body: form,
+        cache: "no-store",
+        signal: autodnaMultipartFetchSignal(opts?.signal, opts?.timeoutMs),
+      }),
+    );
+  } catch (e) {
+    if (isFetchAbortError(e)) {
+      return {
+        ok: false,
+        status: 0,
+        code: "timeout",
+        message: "autoDNA pieprasījums noildza.",
+      };
+    }
+    throw e;
+  }
 
   const contentType = res.headers.get("content-type") ?? "application/octet-stream";
   const buffer = Buffer.from(await res.arrayBuffer());
@@ -312,30 +340,33 @@ async function autodnaMultipartPost(
 export async function autodnaGetReport(
   params: AutodnaGetReportParams,
   config?: AutodnaConfig,
+  fetchOpts?: { signal?: AbortSignal; timeoutMs?: number },
 ): Promise<AutodnaJsonSuccess | AutodnaBinarySuccess | AutodnaApiFailure> {
   const cfg = resolveAutodnaConfig(config);
   if (!cfg) return autodnaNotConfiguredFailure();
-  return autodnaMultipartPost("getReport", buildGetReportFormData(params), cfg);
+  return autodnaMultipartPost("getReport", buildGetReportFormData(params), cfg, fetchOpts);
 }
 
 /** POST /api/orderStatus — pārbauda, vai atskaite ir gatava. */
 export async function autodnaOrderStatus(
   params: AutodnaOrderStatusParams,
   config?: AutodnaConfig,
+  fetchOpts?: { signal?: AbortSignal; timeoutMs?: number },
 ): Promise<AutodnaJsonSuccess | AutodnaBinarySuccess | AutodnaApiFailure> {
   const cfg = resolveAutodnaConfig(config);
   if (!cfg) return autodnaNotConfiguredFailure();
-  return autodnaMultipartPost("orderStatus", buildOrderStatusFormData(params), cfg);
+  return autodnaMultipartPost("orderStatus", buildOrderStatusFormData(params), cfg, fetchOpts);
 }
 
 /** POST /api/download — lejupielādē failu pēc orderId + fileCode. */
 export async function autodnaDownload(
   params: AutodnaDownloadParams,
   config?: AutodnaConfig,
+  fetchOpts?: { signal?: AbortSignal; timeoutMs?: number },
 ): Promise<AutodnaJsonSuccess | AutodnaBinarySuccess | AutodnaApiFailure> {
   const cfg = resolveAutodnaConfig(config);
   if (!cfg) return autodnaNotConfiguredFailure();
-  return autodnaMultipartPost("download", buildDownloadFormData(params), cfg);
+  return autodnaMultipartPost("download", buildDownloadFormData(params), cfg, fetchOpts);
 }
 
 /** Mapē autoDNA kļūdu uz HTTP statusu admin API route. */

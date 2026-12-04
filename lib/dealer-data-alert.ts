@@ -24,17 +24,24 @@ function escapeHtml(s: string): string {
 }
 
 /** Admina Telegram brīdinājums (ja TELEGRAM_* iestatīts). Bez klienta personas datiem. */
+const ADMIN_TELEGRAM_FETCH_TIMEOUT_MS = 10_000;
+
 export async function sendAdminTelegramAlert(title: string, body: string, adminUrl: string): Promise<void> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chatId) return;
   const text = [`⚠️ <b>${escapeHtml(title)}</b>`, "", escapeHtml(body), escapeHtml(adminUrl)].join("\n");
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
-  });
-  if (!res.ok) throw new Error(`telegram ${res.status}`);
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(ADMIN_TELEGRAM_FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) console.error("[dealer-data-alert] telegram http", res.status);
+  } catch (err) {
+    console.error("[dealer-data-alert] telegram failed", err instanceof Error ? err.message : err);
+  }
 }
 
 /** Nosūta paziņojumu, ja darba stāvoklis to prasa un tas vēl nav sūtīts. Atgriež atslēgu vai null. */

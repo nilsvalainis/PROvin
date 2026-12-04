@@ -31,6 +31,7 @@ async function telegram(n: B2bCreditOrderNotice, origin: string): Promise<void> 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`telegram ${res.status}`);
 }
