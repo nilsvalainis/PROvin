@@ -6400,7 +6400,7 @@ export function OrderDetailWorkspace({
             multiple
             className="sr-only"
             onChange={(e) => {
-              /** Kopija masīvā pirms `value` notīrīšanas — citādi to pašu failu nevar izvēlēties atkārtoti. */
+              /** Kopija masīvā pirms `value` notīrīšanas - citādi to pašu failu nevar izvēlēties atkārtoti. */
               const picked = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (picked.length > 0) void onPickFiles(picked);
