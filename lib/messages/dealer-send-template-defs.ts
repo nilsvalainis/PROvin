@@ -123,7 +123,7 @@ export const DEALER_SEND_TEMPLATE_DEFS: MessageTemplateDef[] = [
     channel: "email",
     group: GROUP,
     title: "E-pasts: datu nav (atmaksa)",
-    subject: "PROVIN · Dīlera dati nav pieejami, nauda atgriezta{{#vin}} · {{vin}}{{/vin}}",
+    subject: "PROVIN · Oficiālā dīlera dati nav pieejami, nauda atgriezta{{#vin}} · {{vin}}{{/vin}}",
     body: [
       "Labdien!",
       "",
