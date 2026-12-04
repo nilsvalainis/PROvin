@@ -18,12 +18,13 @@ import { LISTING_ANALYSIS_SUBSECTIONS, mergeSourceBlocksWithDefaults } from "@/l
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { finalizeProvinExpertAiComment } from "@/lib/source-summary-comment-format";
 
-export const AI_LISTING_COMMENT_FIELDS = ["photoAnalysis", "listingSalesContext"] as const;
-export type AiListingCommentField = (typeof AI_LISTING_COMMENT_FIELDS)[number];
+import type { AiListingCommentField } from "@/lib/admin-ai-listing-field-types";
 
-export function isAiListingCommentField(v: string): v is AiListingCommentField {
-  return (AI_LISTING_COMMENT_FIELDS as readonly string[]).includes(v);
-}
+export {
+  AI_LISTING_COMMENT_FIELDS,
+  isAiListingCommentField,
+  type AiListingCommentField,
+} from "@/lib/admin-ai-listing-field-types";
 
 export async function generateListingFieldCommentWithAi(
   input: AiOrderContextInput & { field: AiListingCommentField },

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AdminVinHistoryList } from "@/components/admin/AdminVinHistoryList";
-import type { VinHistoryEntry } from "@/lib/vin-history";
+import type { VinHistoryEntry } from "@/lib/vin-history-types";
 
 /**
  * Pasūtījumā: ja šis VIN jau pārbaudīts (cits klients vai agrāks darbs), parāda kad / kam / ko,

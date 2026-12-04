@@ -35,7 +35,13 @@ export type AuditReport = {
 };
 
 /** Zināmā tehniskā parāda vienību skaits (sinhronizēt ar docs/audits/circular-imports.md). */
-export const CIRCULAR_IMPORTS_KNOWN_DEBT_COUNT = 55;
+export const CIRCULAR_IMPORTS_KNOWN_DEBT_COUNT = 37;
+
+/** Regresijas griesti (2. solis): jauni server-only / secret env tieši no use client. */
+export const CIRCULAR_IMPORTS_MAX_SERVER_IN_CLIENT = 0;
+
+/** Atlikušo importu ciklu SCC skaits (lielie kopumi skat. docs plānu). */
+export const CIRCULAR_IMPORTS_MAX_CYCLE_FINDINGS = 6;
 
 function posixRel(abs: string): string {
   return path.relative(REPO_ROOT, abs).split(path.sep).join("/");

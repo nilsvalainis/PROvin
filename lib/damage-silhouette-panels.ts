@@ -1,4 +1,4 @@
-import type { DamageZoneId } from "@/lib/damage-zones";
+import type { DamageZoneId } from "@/lib/damage-zone-id";
 import { DAMAGE_VAN_TOP_DATA_URI } from "@/lib/van-top-svg";
 
 /** Paneļi, ko var iekrāsot atsevišķi — tikai ja avots nosauc detaļu. */

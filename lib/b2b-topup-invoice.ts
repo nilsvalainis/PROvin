@@ -8,7 +8,7 @@ import { B2B_CLIENT_BRAND } from "@/lib/b2b-pdf-brand";
 import { getCompanyLegal } from "@/lib/company";
 import { invoiceBuyerLines, normalizeInvoiceBuyer } from "@/lib/invoice-buyer";
 import { formatMoneyEur } from "@/lib/format-money";
-import type { InvoiceOrderPayload } from "@/lib/generate-invoice-html";
+import type { InvoiceOrderPayload } from "@/lib/invoice-order-payload";
 
 /** E-pasta From vārds paliek atsevišķi; rēķina PDF zīmols. */
 export const B2B_TOPUP_INVOICE_PDF_BRAND = B2B_CLIENT_BRAND;

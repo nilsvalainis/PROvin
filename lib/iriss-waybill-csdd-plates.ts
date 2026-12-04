@@ -6,28 +6,20 @@
  */
 
 import type { IrissPavadzimeListRow } from "@/lib/iriss-pavadzimes-types";
-import { compactDealerPlate, displayDealerPlate, IRISS_DEALER_PLATES, type IrissDealerPlate, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
+import {
+  IRISS_DEALER_PLATES,
+  compactDealerPlate,
+  displayDealerPlate,
+  type IrissDealerPlate,
+} from "@/lib/iriss-waybill-dealer-plates";
+import {
+  type CsddActiveWaybill,
+  type CsddPlateEntry,
+  type CsddPlatesDoc,
+} from "@/lib/iriss-waybill-csdd-plates-doc";
+import type { WaybillPlateState } from "@/lib/iriss-waybill-plates";
 
-export type CsddActiveWaybill = {
-  waybillNo: string;
-  validUntil: string;
-  brandModel: string;
-};
-
-export type CsddPlateEntry = {
-  plate: IrissDealerPlate;
-  /** Nolasījums izdevās (ja nē - active tukšs un tiek ņemts iepriekšējais). */
-  ok: boolean;
-  checkedAt: string;
-  active: CsddActiveWaybill[];
-  error: string;
-};
-
-export type CsddPlatesDoc = {
-  version: 1;
-  updatedAt: string;
-  plates: CsddPlateEntry[];
-};
+export type { CsddActiveWaybill, CsddPlateEntry, CsddPlatesDoc } from "@/lib/iriss-waybill-csdd-plates-doc";
 
 /** Momentuzņēmums ir "svaigs" (UI var rakstīt "pārbaudīts CSDD"). Vecāks joprojām skaitās aizņemts līdz validUntil. */
 export const CSDD_PLATES_FRESH_MS = 15 * 60 * 1000;

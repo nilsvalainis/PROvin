@@ -38,6 +38,7 @@ import {
   rankExportCandidates,
   vehicleKeys,
   type ExportCandidate,
+  type QuickEvalCandidateView,
   type QuickEvalMatchOrder,
   type QuickEvalMatchPeek,
 } from "@/lib/quick-eval-match";
@@ -292,7 +293,7 @@ export async function autoImportQuickEvalForPaidOrder(
   return { peekId: hit.id, result };
 }
 
-export type QuickEvalCandidateView = ExportCandidate & { email: string | null; vin: string | null; name: string | null };
+export type { QuickEvalCandidateView } from "@/lib/quick-eval-match";
 
 export async function listQuickEvalExportCandidates(peekId: string): Promise<QuickEvalCandidateView[]> {
   const peek = await getListingPeekById(peekId);

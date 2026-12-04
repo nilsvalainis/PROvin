@@ -1,6 +1,6 @@
 /** IRISS Autoparks: mūsu auto pēc atvešanas. Pozīcija = auto istaba ar posmiem, failiem, piezīmēm un tāmi. */
 
-import { normalizeAutoparksRegistry, type AutoparksRegistry } from "@/lib/iriss-autoparks-registry";
+import { normalizeAutoparksRegistry, type AutoparksRegistry } from "@/lib/iriss-autoparks-registry-schema";
 
 /**
  * Nils 27.10: viens auto ceļš - Ceļā -> Noliktavā -> Servisā -> Pārdošanā -> Rezervēts -> Pārdots.

@@ -14,12 +14,13 @@
  */
 
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+import {
+  CLIENT_REPORT_LANGS,
+  type ClientReportLang,
+  type ClientReportTargetLang,
+} from "@/lib/client-report-lang";
 
-export type ClientReportLang = "lv" | "en" | "ru" | "de";
-
-export const CLIENT_REPORT_LANGS: ClientReportLang[] = ["lv", "en", "ru", "de"];
-
-export type ClientReportTargetLang = Exclude<ClientReportLang, "lv">;
+export { CLIENT_REPORT_LANGS, type ClientReportLang, type ClientReportTargetLang };
 
 type StaticTranslationEntry = { en: string; ru: string };
 

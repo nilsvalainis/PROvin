@@ -44,19 +44,8 @@ export type PersistWorkspaceStateOptions = {
 /** Redzama kļūda adminā, kad servera saglabāšana neizdodas. */
 export const WORKSPACE_SAVE_FAILED_LABEL = "Nav saglabāts!";
 
-export type PersistWorkspaceStateResult =
-  | {
-      ok: true;
-      workspaceSavedAt: string;
-      generation: number;
-      durable: boolean;
-      storageBackend: string;
-      workspaceRevision: number;
-      workspaceChecksum: string;
-      writeLatencyMs?: number;
-      verifyLatencyMs?: number;
-    }
-  | { ok: false; error: string; generation: number; currentRevision?: number };
+export type { PersistWorkspaceStateResult } from "@/lib/admin-workspace-persist-result";
+import type { PersistWorkspaceStateResult } from "@/lib/admin-workspace-persist-result";
 
 let globalSaveGeneration = 0;
 
