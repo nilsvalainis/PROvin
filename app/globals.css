@@ -65,14 +65,14 @@ html[data-site-theme="light"] {
   --site-html-bg: #f4f4f5;
   --site-body-bg: #f4f4f5;
   --site-body-gradient: none;
-  --site-body-fg: #1d1d1f;
+  --site-body-fg: var(--color-provin-ink);
 }
 
 html[data-site-theme="light"],
 html[data-site-theme="light"] body {
   background-color: #f4f4f5;
   background-image: none;
-  color: #1d1d1f;
+  color: var(--color-provin-ink);
 }
 
 html {
@@ -963,7 +963,7 @@ html[data-site-theme="light"] .order-form-hero-field textarea:-webkit-autofill:f
 }
 
 .home-footer-link:hover {
-  color: #0066ff;
+  color: var(--color-provin-accent);
 }
 
 /**
@@ -980,7 +980,7 @@ html[data-site-theme="light"] .provin-wordmark-pro {
 
 /** „PROVIN” vārda VIN daļa — zīmola zilā (#0066ff). Oranžais tikai „PROVIN SELECT” ar `.provin-wordmark-logo-vin--select`. */
 .provin-wordmark-logo-vin {
-  color: #0066ff;
+  color: var(--color-provin-accent);
 }
 
 /** Tikai produkta nosaukumam „PROVIN SELECT” — VIN oranžā kā PROVIN SELECT sadaļas akcents. */
@@ -3357,10 +3357,10 @@ body.provin-menu-open .cookie-consent-panel {
 }
 .provin-hdr-logo b {
   font-weight: 800;
-  color: #0066ff;
+  color: var(--color-provin-accent);
 }
 .provin-hdr--light .provin-hdr-logo {
-  color: #1d1d1f;
+  color: var(--color-provin-ink);
 }
 .provin-hdr-nav {
   display: none;

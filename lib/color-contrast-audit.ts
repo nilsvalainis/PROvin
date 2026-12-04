@@ -452,9 +452,9 @@ const RAW_FINDINGS: RawFinding[] = [
     background: "@theme",
     role: "token-dup",
     problem:
-      "Hardcoded #0066FF globals.css (piem. gradienti), kamēr @theme definē --color-provin-accent (5+ trāpījumi skenējumā).",
-    recommendation: "Aizstāt ar var(--color-provin-accent) vai @theme aliasu.",
-    status: "lēmums Claude/Nils",
+      "2. solis: publiskās vietas un IRISS #8e8e93 → tokeni; admin #0066ff atstāts (#007aff). Atlikušie #0066ff gradientos/globals — turpmākais solis.",
+    recommendation: "Pārējie #0066ff tikai ja konteksts publisks; admin — nē.",
+    status: "droši",
   },
 ];
 

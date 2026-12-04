@@ -9,7 +9,7 @@ export function IrissOfferProvinBusinessTile({ vin }: { vin: string }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={tileClass}>
       <b className="block text-[10px] font-medium leading-tight text-[#52525b]">
-        PRO<span className="text-[#0066ff]">VIN</span>
+        PRO<span className="text-provin-accent">VIN</span>
         {" BUSINESS"}
       </b>
       <span className="mt-1 block text-[13px] font-semibold leading-snug text-[#111827]">Pārbaudīt vēsturi →</span>

@@ -1,6 +1,6 @@
-# Krāsu kontrasta un tokenu audits (1. solis)
+# Krāsu kontrasta un tokenu audits (1.-2. solis)
 
-Datums: 2026-12-04. Apgabals: PROVIN publiskā daļa, PRO admin (iesk. telefona stikls), IRISS admin, B2B zilā tēma (`app/globals.css` `.b2b-*`). PDF, izskats un tokenu vērtības **nav mainītas** šajā solī.
+Datums: 2026-12-04. Apgabals: PROVIN publiskā daļa, PRO admin (iesk. telefona stikls), IRISS admin, B2B zilā tēma (`app/globals.css` `.b2b-*`). **1. solis:** audits. **2. solis:** droša tokenizācija (bez vizuālas izmaiņas); PDF nemainīts.
 
 ## Metode
 
@@ -9,7 +9,8 @@ Datums: 2026-12-04. Apgabals: PROVIN publiskā daļa, PRO admin (iesk. telefona 
 - Stikls / alpha: RGBA kompozīcija uz tokena bāzes krāsas (bez `backdrop-filter` blur, konservatīvs minimums).
 - Skenēšana: izlases CSS faili, hardcoded `#hex` pret kanoniskajiem tokeniem (`scanHardcodedHexDuplicates`).
 - Palaišana: `node scripts/color-contrast-audit.mjs` vai `npm test -- lib/color-contrast-audit.test.ts`.
-- Parāda reģistrs testos: `COLOR_CONTRAST_KNOWN_DEBT_COUNT` (= **13**), katram CON ierakstam `it.todo` failā `lib/color-contrast-audit.test.ts`.
+- Parāda reģistrs testos: `COLOR_CONTRAST_KNOWN_DEBT_COUNT` (= **12** pēc 2. soļa), katram CON ierakstam `it.todo` failā `lib/color-contrast-audit.test.ts`.
+- 2. solis: `lib/color-contrast-tokenize.ts` + `lib/color-contrast-tokenize.test.ts` (identiskas renderētās vērtības, regresija OK pāriem).
 
 ## Statusi
 
@@ -46,7 +47,7 @@ Datums: 2026-12-04. Apgabals: PROVIN publiskā daļa, PRO admin (iesk. telefona 
 | CON-022 | b2b | app/globals.css:2885 | #d4d4d8 | #121418 | 12,5:1 OK | text | `.b2b-lead` | Regression | droši |
 | CON-023 | b2b | app/globals.css:2925 | #5c9dff | #121418 | 6,78:1 OK | focus | B2B pogas focus gredzens | Regression | droši |
 | CON-024 | publiska | app/globals.css:10 | #3d7fd0 | #fafbfc | 3,94:1 zem | text | `--color-provin-accent-muted` gaišā virsmā | Tumšāks links/muted | lēmums Claude/Nils |
-| CON-025 | publiska | app/globals.css:966 | #0066ff | @theme | tokens | token-dup | Hardcoded #0066FF dublē `@theme` | `var(--color-provin-accent)` | lēmums Claude/Nils |
+| CON-025 | publiska | app/globals.css:966 | #0066ff | @theme | tokens | token-dup | 2. solis: publiskās vietas → tokeni; admin #0066ff atstāts | Atlikušie gradienti vēlāk | **droši** |
 | CON-026 | publiska | components/home/v6/hero-v6.module.css:113 | #a1a1aa | @theme | tokens | token-dup | #a1a1aa dublē sekundāro pelēko (~23 rindas) | Centralizēt tokenā | lēmums Claude/Nils |
 
 ## Hardcoded hex dublē tokenus (izlase)
@@ -66,6 +67,19 @@ Skenējumā **34** rindas izlases failos (pilns saraksts: `runColorContrastAudit
 - **IRISS statusi**: `.iriss-pill` un `.amx-st` - nozīme nav tikai krāsā (punkts + teksts); saglabāt.
 - **Jau zināms PRO tumšais režīms**: `app/admin/mobile/dark-contrast.css` (ģenerēts) - šajā solī netika mainīts.
 
+## 2. solis: tokenizācija (2026-12-04)
+
+Reģistrs: `TOKEN_REPLACEMENTS_STEP2` (`lib/color-contrast-tokenize.ts`). Noteikums: **tikai identiska hex** tajā pašā tēmā.
+
+| Tokens | Faili (izlase) |
+| --- | --- |
+| `var(--color-provin-accent)` | `app/globals.css` (footer, wordmark, hdr), `azvin.module.css`, publiskie TSX |
+| `var(--color-provin-ink)` | `app/globals.css` light theme, `piedavajumi.css` `--ink` |
+| `var(--iriss-ink-3)` | `piedavajumi.css`, `autoparks-v2.css` |
+| `text-provin-accent` / `BRAND_ACCENT_HEX` | ClientReport, AuctionArchive, IrissOffer tile, OrderForm ring, IrissStaggerShell |
+
+**Apzināti neaizstāts** (`TOKENIZE_SKIPPED_STEP2`): `#a1a1aa` (≠ `--color-provin-muted`), admin `#0066ff` (≠ ios `#007aff`), admin `#86868b` / `#1d1d1f` kontekstos.
+
 ## Nākamais solis (ārpus šī PR)
 
-Implementācijas PR: tikai pēc statusa «lēmums» apstiprināšanas; katram CON atzīmēt `it.todo` kā `it` ar konkrētu assertion.
+Krāsu labojumi: tikai pēc statusa «lēmums» apstiprināšanas; katram CON atzīmēt `it.todo` kā `it` ar assertion.

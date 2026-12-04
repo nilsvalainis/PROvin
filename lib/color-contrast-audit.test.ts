@@ -13,7 +13,8 @@ describe("color-contrast-audit", () => {
   it("satur konstanti un saskaņotu parādu skaitu", () => {
     const { debtCount } = runColorContrastAudit();
     expect(COLOR_CONTRAST_KNOWN_DEBT_COUNT).toBe(debtCount);
-    expect(COLOR_CONTRAST_FINDINGS.length).toBeGreaterThanOrEqual(20);
+    expect(COLOR_CONTRAST_FINDINGS.length).toBe(26);
+    expect(COLOR_CONTRAST_KNOWN_DEBT_COUNT).toBe(12);
   });
 
   it("aprēķina zināmo zīmola akcenta parādu uz tumša", () => {
