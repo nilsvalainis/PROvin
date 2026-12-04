@@ -224,4 +224,30 @@ describe("middleware admin gate", () => {
     const res = await middleware(req("https://www.provin.lv/lv"));
     expect(res.headers.get("location") ?? "").not.toContain("/admin/login");
   });
+
+  it("rejects mutating /api/partner/* from a foreign Origin", async () => {
+    const res = await middleware(
+      reqInit("https://www.provin.lv/api/partner/orders", {
+        method: "POST",
+        origin: "https://evil.example",
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden origin" });
+  });
+
+  it("allows mutating /api/partner/* with same-origin Sec-Fetch-Site", async () => {
+    const res = await middleware(
+      reqInit("https://www.provin.lv/api/partner/login", {
+        method: "POST",
+        extra: { "sec-fetch-site": "same-origin" },
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it("allows GET /api/partner/* without Origin", async () => {
+    const res = await middleware(req("https://www.provin.lv/api/partner/me"));
+    expect(res.status).toBe(200);
+  });
 });
