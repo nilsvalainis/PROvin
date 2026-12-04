@@ -56,6 +56,15 @@ const LISTING_PEEK_PHRASE_TEXT_ALIASES: Record<string, readonly string[]> = {
   "seller-jautajumi": [
     "Uzmanību pievērš arī pārdevēja darbības stils, kas rada papildu jautājumus.",
   ],
+  "odometer-ncsdd": [
+    "Latvijā šim auto vēl nav veikta agregātu numuru salīdzināšana, tāpēc CSDD sistēmā pagaidām nav redzami nobraukuma rādījumi no ārvalstu tehniskajām apskatēm (tie glabājas Eiropas EUCARIS datubāzē). Tie parādīsies pēc numuru salīdzināšanas, un citos avotos tie nav pieejami. Ja pārdevējs nav gatavs numurus salīdzināt pirms auto iegādes, pārbaude starptautiskajos reģistros var būt vienīgais veids, kā pārliecināties par nobraukuma patiesumu.",
+  ],
+  "recommendation-neiesakam": [
+    "Pamatojoties uz šobrīd pieejamo informāciju, šajā piedāvājumā redzam būtiskus riskus. Ieteicams turpināt meklēšanu un apsvērt citus, drošākus piedāvājumus.",
+  ],
+  "recommendation-audits": [
+    "Pilnīgai pārbaudei ieteicams PROVIN AUDITS - CarVertical, AutoDNA, izcelsmes valsts reģistri un oficiālo dīleru un izsoļu portālu arhīvs.",
+  ],
 };
 
 function listingPeekPhraseMatchTexts(phraseId: string, currentText: string): readonly string[] {
@@ -120,7 +129,8 @@ export const LISTING_PEEK_TOPICS: readonly ListingPeekTopic[] = [
         id: "odometer-ncsdd",
         tone: "caution",
         label: "Nav CSDD",
-        text: "Latvijā šim auto vēl nav veikta agregātu numuru salīdzināšana, tāpēc CSDD sistēmā pagaidām nav redzami nobraukuma rādījumi no ārvalstu tehniskajām apskatēm (tie glabājas Eiropas EUCARIS datubāzē). Tie parādīsies pēc numuru salīdzināšanas, un citos avotos tie nav pieejami. Ja pārdevējs nav gatavs numurus salīdzināt pirms auto iegādes, pārbaude starptautiskajos reģistros var būt vienīgais veids, kā pārliecināties par nobraukuma patiesumu.",
+        // 04.12 (Nils A): bez «CSDD», EUCARIS iekavās precizē avotu.
+        text: "Latvijā šim auto vēl nav veikta agregātu numuru salīdzināšana, tāpēc Latvijas reģistrā pagaidām nav redzami nobraukuma rādījumi no ārvalstu tehniskajām apskatēm - tie glabājas Eiropas kopējā reģistru sistēmā (EUCARIS). Tie parādīsies pēc numuru salīdzināšanas, un citos avotos tie nav pieejami. Ja pārdevējs nav gatavs numurus salīdzināt pirms auto iegādes, pārbaude starptautiskajos reģistros var būt vienīgais veids, kā pārliecināties par nobraukuma patiesumu.",
       },
       {
         id: "odometer-kritisks",
@@ -318,7 +328,8 @@ export const LISTING_PEEK_TOPICS: readonly ListingPeekTopic[] = [
         id: "recommendation-audits",
         tone: "caution",
         label: "AUDITS",
-        text: "Pilnīgai pārbaudei ieteicams PROVIN AUDITS - CarVertical, AutoDNA, izcelsmes valsts reģistri un oficiālo dīleru un izsoļu portālu arhīvs.",
+        // 04.12: bez avotu nosaukumiem (26.11 likums) - tikai datu tipi.
+        text: "Pilnīgai pārbaudei ieteicams PROVIN AUDITS - starptautiskās vēstures datubāzes, izcelsmes valsts reģistri, oficiālo dīleru dati un izsoļu portālu arhīvs.",
       },
       {
         id: "recommendation-dilera-dati",
@@ -330,8 +341,8 @@ export const LISTING_PEEK_TOPICS: readonly ListingPeekTopic[] = [
         id: "recommendation-neiesakam",
         tone: "concern",
         label: "Būtiski riski",
-        // 25.11: PROVIN dod ieteikumus, lēmumu pieņem klients - bez «neiesakām iegādāties» verdikta.
-        text: "Pamatojoties uz šobrīd pieejamo informāciju, šajā piedāvājumā redzam būtiskus riskus. Ieteicams turpināt meklēšanu un apsvērt citus, drošākus piedāvājumus.",
+        // 25.11 / 04.12 (Nils A): ieteikumi, ne verdikts - bez «turpināt meklēšanu».
+        text: "Pamatojoties uz šobrīd pieejamo informāciju, šajā piedāvājumā redzam būtiskus riskus, kurus pirms lēmuma ieteicams noskaidrot padziļinātā pārbaudē.",
       },
       {
         id: "recommendation-neiesakam-ar-turpinajumu",

@@ -7,6 +7,7 @@ import { isSafeListingPeekId } from "@/lib/listing-peek-photos";
 import type { FreeSourceSeedParts } from "@/lib/admin-free-source-seed";
 import { mergeSourceBlocksWithDefaults, type SourceBlockKey, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { parseQuickEvalAutoStatus, type QuickEvalAutoStatus } from "@/lib/quick-eval-auto-core";
+import { parseQuickEvalSummaryState, type QuickEvalSummaryState } from "@/lib/quick-eval-summary";
 
 /**
  * Ātrā vērtējuma darba zona: tie paši avotu bloki kā pasūtījumam, bet atsevišķā failā katram
@@ -55,6 +56,8 @@ export type QuickEvalDoc = {
   ltab?: { at: string; mark: QuickEvalLtabMark };
   /** Automātika pēc pieteikuma (`lib/quick-eval-auto.ts`): statuss, sarkanie karogi, ieteikumi, melnraksts. */
   auto?: QuickEvalAutoStatus;
+  /** Kopsavilkuma logs (04.12): modeļa problēmas, signāli, komentāra melnraksts, piedāvājums. */
+  summary?: QuickEvalSummaryState;
   createdAt: string;
   updatedAt: string;
 };
@@ -102,6 +105,7 @@ export function parseQuickEvalDoc(raw: string, peekId: string): QuickEvalDoc | n
       ...(o.ccVin && typeof o.ccVin === "object" ? { ccVin: o.ccVin } : {}),
       ...(o.ltab && (o.ltab.mark === "clean" || o.ltab.mark === "claims") ? { ltab: o.ltab } : {}),
       ...(parseQuickEvalAutoStatus(o.auto) ? { auto: parseQuickEvalAutoStatus(o.auto)! } : {}),
+      ...(parseQuickEvalSummaryState(o.summary) ? { summary: parseQuickEvalSummaryState(o.summary)! } : {}),
       createdAt: typeof o.createdAt === "string" ? o.createdAt : base.createdAt,
       updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : base.updatedAt,
     };

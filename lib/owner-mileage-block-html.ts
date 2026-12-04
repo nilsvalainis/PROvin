@@ -119,7 +119,7 @@ export function buildOwnerMileageBlockHtml(r: OwnerMileageResult | null, opts: O
   if (!r) return "";
   const lang = opts.lang ?? "lv";
   const items: { p: OwnerMileagePeriod; label: string; flag: string; color: string; ab: boolean }[] = [];
-  // 26.11 (Nils): valsts tikai pierādītajam posmam; agrākais laiks - «Iepriekš - valsts nav zināma».
+  // 26.11 (Nils): valsts tikai pierādītajam posmam; agrākais laiks - «Iepriekš ārvalstīs» (04.12: bez «valsts nav zināma»).
   const abroadCols = r.abroadSegments?.length ? r.abroadSegments : r.abroad ? [r.abroad] : [];
   for (const seg of abroadCols) items.push({ p: seg, ...ownerMileageAbroadLabel(seg, lang), color: ABROAD_BAR, ab: true });
   r.owners.forEach((o, i) =>

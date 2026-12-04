@@ -14,7 +14,7 @@
  * - Ārvalstu periods: no pirmās reģistrācijas (vai izlaiduma gada) līdz ievešanai Latvijā.
  *   26.11 (Nils, BMW X5): CSDD «Iepriekšējā reģistrācijas valsts» ir tikai pēdējā valsts pirms Latvijas.
  *   Valsti periodam piešķir tikai no agrākā datētā ieraksta ar šo valsti («Austrija (pierādāms no 2015)»);
- *   laiks pirms tam - «Iepriekš - valsts nav zināma». Bez neviena datēta ieraksta valsti nerāda.
+ *   laiks pirms tam - «Iepriekš ārvalstīs». Bez neviena datēta ieraksta valsti nerāda.
  *
  * Paskaidrojumi (samazinājums, trūkstoši rādījumi, īsi periodi) blokā netiek rakstīti -
  * tie iet AI faktu lapā (`formatOwnerMileageFactLines`).
@@ -110,7 +110,7 @@ export type OwnerMileageResult = {
   abroad: OwnerMileagePeriod | null;
   /**
    * Ārvalstu kolonnas: viens posms (valsts pierādāma visam periodam vai nav zināma) vai divi -
-   * «Iepriekš - valsts nav zināma» + «<valsts> (pierādāms no GGGG)».
+   * «Iepriekš ārvalstīs» + «<valsts> (pierādāms no GGGG)».
    */
   abroadSegments: OwnerMileagePeriod[];
   /** CSDD iepriekšējā valsts (pēdējā pirms Latvijas), LV nosaukums vai tukšs. */

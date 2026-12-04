@@ -220,6 +220,20 @@ const TERMS: Record<string, Tr> = {
   Eksportēts: t("Exported", "Экспортирован", "Exportiert"),
   Norakstīts: t("Scrapped", "Списан", "Verschrottet"),
   Līzings: t("Leasing", "Лизинг", "Leasing"),
+  // 04.12 (Audi RS6): car.info reģistra notikumi latviski - EN/RU/DE PDF.
+  "Modelis iekļauts ES bīstamo produktu datubāzē": t(
+    "Model added to the EU dangerous products database",
+    "Модель внесена в базу данных опасных продуктов ЕС",
+    "Modell in die EU-Datenbank für gefährliche Produkte aufgenommen",
+  ),
+  "Iespējama īpašnieka maiņa": t("Possible change of owner", "Возможная смена владельца", "Möglicher Halterwechsel"),
+  "Reģistra ieraksts": t("Registry record", "Запись в реестре", "Registereintrag"),
+  // 04.12 (Nils, BMW): valsts pāreja no fiksēta ieraksta (ne reģistrācijas) - paraksts pārejas kartītē.
+  "Fiksēts ieraksts": t("Recorded entry", "Зафиксированная запись", "Erfasster Eintrag"),
+  "Apdrošināšana sākta": t("Insurance started", "Страховка начата", "Versicherung begonnen"),
+  "Apdrošināšana beigusies": t("Insurance ended", "Страховка закончилась", "Versicherung beendet"),
+  "Līzings beidzies": t("Leasing ended", "Лизинг закончился", "Leasing beendet"),
+  "Noņemts no satiksmes": t("Taken off the road", "Снят с эксплуатации", "Außer Betrieb gesetzt"),
   "Nobraukuma pārbaude": t("Mileage check", "Проверка пробега", "Laufleistungsprüfung"),
   "Īpašnieku skaits": t("Number of owners", "Число владельцев", "Halteranzahl"),
   "Mazāk par mēnesi": t("Less than a month", "Меньше месяца", "Weniger als ein Monat"),
@@ -341,6 +355,33 @@ const TERMS: Record<string, Tr> = {
     "Die Bescheinigung wurde automatisch aus dem Kfz-Haftpflicht-Informationssystem erstellt.",
   ),
   "Zaudējumu dati": t("Loss data", "Данные об убытках", "Schadensdaten"),
+  "Negadījumi nav reģistrēti": t("No incidents registered", "ДТП не зарегистрированы", "Keine Unfälle registriert"),
+  Negadījumi: t("Incidents", "ДТП", "Unfälle"),
+  "Zaudējumu summa": t("Loss amount", "Сумма убытков", "Schadenssumme"),
+  Loma: t("Role", "Роль", "Rolle"),
+  Cietušais: t("Injured party", "Потерпевший", "Geschädigter"),
+  Vainīgais: t("At fault", "Виновник", "Verursacher"),
+  Norakstāms: t("Write-off", "Подлежит списанию", "Totalschaden"),
+  "šī auto vadītājs nebija vainīgs.": t(
+    "the driver of this car was not at fault.",
+    "водитель этого авто не был виновен.",
+    "der Fahrer dieses Fahrzeugs war nicht schuld.",
+  ),
+  "vainīgs bija šī auto vadītājs; šī auto bojājumu apjoms nav zināms.": t(
+    "the driver of this car was at fault; the extent of damage to this car is not known.",
+    "виновен был водитель этого авто; объём повреждений этого авто неизвестен.",
+    "der Fahrer dieses Fahrzeugs war schuld; der Schadensumfang an diesem Fahrzeug ist nicht bekannt.",
+  ),
+  "Vienā no gadījumiem transportlīdzeklis atzīts par norakstāmu.": t(
+    "In one of the cases the vehicle was declared a write-off.",
+    "В одном из случаев транспортное средство признано подлежащим списанию.",
+    "In einem der Fälle wurde das Fahrzeug als Totalschaden eingestuft.",
+  ),
+  "LTAB, OCTA informācijas sistēma. Izziņa sagatavota automātiski.": t(
+    "LTAB, MTPL information system. The certificate was generated automatically.",
+    "LTAB, информационная система ОСАГО. Справка сформирована автоматически.",
+    "LTAB, Kfz-Haftpflicht-Informationssystem. Die Bescheinigung wurde automatisch erstellt.",
+  ),
 
   // kfzgutachten.at §57a rezultāts
   "atbilst, bez trūkumiem": t("passed, no defects", "соответствует, без недостатков", "entspricht, mängelfrei"),
@@ -395,11 +436,11 @@ const RULES: Rule[] = [
     to: (m, l) => (l === "en" ? `${m[1]} ${m[1] === "1" ? "day" : "days"}` : l === "de" ? `${m[1]} ${m[1] === "1" ? "Tag" : "Tage"}` : `${m[1]} дн.`),
   },
   {
-    re: /^(\d+) (?:mēn\.?|mēneši|mēnesis|mēnešu)$/,
+    re: /^(\d+) (?:mēn\.?|mēneši|mēnesis|mēnešu|mo\.|мес\.|Mon\.)$/,
     to: (m, l) => (l === "en" ? `${m[1]} mo.` : l === "de" ? `${m[1]} Mon.` : `${m[1]} мес.`),
   },
   {
-    re: /^(\d+) g\.(?: (\d+) mēn\.?)?$/,
+    re: /^(\d+) g\.(?: (\d+) (?:mēn\.?|mo\.|мес\.|Mon\.))?$/,
     to: (m, l) => {
       const y = l === "en" ? `${m[1]} ${m[1] === "1" ? "yr" : "yrs"}` : l === "de" ? `${m[1]} J.` : `${m[1]} г.`;
       if (!m[2]) return y;
@@ -445,6 +486,15 @@ const RULES: Rule[] = [
   {
     re: /^Transportlīdzekļa zaudējumu dati uz (.+)$/,
     to: (m, l) => (l === "en" ? `Vehicle loss data as of ${m[1]}` : l === "de" ? `Schadensdaten des Fahrzeugs zum ${m[1]}` : `Данные об убытках ТС на ${m[1]}`),
+  },
+  {
+    re: /^LTAB izziņa uz (.+)$/,
+    to: (m, l) => (l === "en" ? `LTAB certificate as of ${m[1]}` : l === "de" ? `LTAB-Bescheinigung vom ${m[1]}` : `Справка LTAB на ${m[1]}`),
+  },
+  {
+    // LTAB «Apdrošināts» kartīte: ilgums dienās («12 d.»), ja periods īsāks par mēnesi.
+    re: /^(\d+) d\.$/,
+    to: (m, l) => `${m[1]} ${l === "en" ? "d" : l === "de" ? "T." : "дн."}`,
   },
   {
     re: /^Laikā no (\S+) līdz (\S+) apdrošināts (\d+) dienas\.$/,

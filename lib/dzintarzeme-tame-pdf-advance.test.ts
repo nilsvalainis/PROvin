@@ -37,15 +37,15 @@ describe("dzintarzeme tame PDF advance", () => {
     const bytes = await generateDzintarzemeTamePdfBytes(input, undefined, {
       advancePaidEur: 200,
       docNo: "P-8BCA",
-      clientName: "Juris Pakalns",
-      phone: "29796840",
+      clientName: "Testa Klients",
+      phone: "20000101",
       year: "2019",
       mileageKm: "142000",
     });
     const text = await extractPdfText(Buffer.from(bytes));
     expect(text).toContain("Izmaksu tāme");
-    expect(text).toContain("Juris Pakalns");
-    expect(text).toContain("+371 29 796 840");
+    expect(text).toContain("Testa Klients");
+    expect(text).toContain("+371 20 000 101");
     expect(text).toContain("142 000 km");
     expect(text).toContain("Kopā bez PVN");
     expect(text).toContain("10 000,00 €");

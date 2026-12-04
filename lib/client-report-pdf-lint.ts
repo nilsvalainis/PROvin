@@ -25,7 +25,8 @@ export type PdfLintRule =
   | "colored-text"
   | "left-bar"
   | "duplicate"
-  | "card-value-long";
+  | "card-value-long"
+  | "unknown-country";
 
 export type PdfLintFinding = { rule: PdfLintRule; text: string; where: string };
 
@@ -40,6 +41,7 @@ export const PDF_LINT_RULES: PdfLintRule[] = [
   "left-bar",
   "duplicate",
   "card-value-long",
+  "unknown-country",
 ];
 
 /**
@@ -49,6 +51,13 @@ export const PDF_LINT_RULES: PdfLintRule[] = [
  */
 const CARD_VALUE_CLASS = /(?:^|\s)(pdf-top6-card__v|pdf-mh-kpi__v|pdf-csddx-kpi-big|pdf-top6__pv|pdf-own-big|ah-tile__v)(?:\s|$)/;
 const CARD_VALUE_MAX = 20;
+
+/**
+ * 04.12 (PDF audits): «Nezināmā» valsts klientam nav pieļaujama - nav valsts, nav teksta (tikai datums / bez kolonnas).
+ * LV «valsts nav zināma» / «nezināma valsts», EN «country unknown», RU «страна неизвестна», DE «Land unbekannt».
+ */
+const UNKNOWN_COUNTRY_TEXT =
+  /(?:valsts\s+nav\s+zināma|nezināma\s+valsts|(?:unknown|undisclosed)\s+country|country\s+(?:is\s+)?unknown|страна\s+(?:не)?известна|страна\s+неизвестна|неизвестная\s+страна|land\s+unbekannt|unbekanntes\s+land)/iu;
 
 type Node = El | Txt;
 type Txt = { t: "text"; v: string; parent: El; pos: number; raw: string };
@@ -289,6 +298,9 @@ export function lintClientReportPdfHtml(html: string, lang: "lv" | "en" | "ru" |
     if (SKIP_CONTENT.has(e.tag)) return;
     if (hasAncestor(e, (a) => a.attrs["data-pdf-lint"] === "off")) return;
     const own = norm(e.kids.filter((k): k is Txt => k.t === "text").map((k) => k.v).join(" "));
+
+    // Nezināma valsts klientam nav pieļaujama (kartītē, laika joslā, īpašnieku blokā).
+    if (own && UNKNOWN_COUNTRY_TEXT.test(own) && !inEquipmentOrOriginal(e)) push("unknown-country", own, e);
 
     // Garās defises / mīnusa zīme jebkurā redzamajā tekstā (arī svg).
     if (own && /[‒–—―−]/.test(own)) push("long-dash", own, e);

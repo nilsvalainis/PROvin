@@ -147,7 +147,7 @@ export function formatIrissExpiredOfferLabel(validUntil: string | null | undefin
 export function formatIrissListPhoneText(phone: string | null | undefined): string {
   const t = (phone ?? "").trim();
   if (!t || t === "-" || t === "\u2014" || t === "\u2013") return "";
-  // Nils 28.10 (makets): Latvijas numuri vienotā formā "+371 29 796 840"; citi - kā ievadīti.
+  // Nils 28.10 (makets): Latvijas numuri vienotā formā "+371 20 000 101"; citi - kā ievadīti.
   const digits = t.replace(/[\s()-]/g, "");
   const m = digits.match(/^(?:\+?371|00371)?([26]\d{7})$/);
   if (m) {
