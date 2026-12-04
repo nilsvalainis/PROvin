@@ -36,7 +36,7 @@ import type { CountryTimelineEntry } from "@/lib/vehicle-country-timeline";
 import { isVendorServiceCategoryLine } from "@/lib/vendor-service-history";
 import {
   isDealerInfoOnlyWorks,
-  serviceTermNote,
+  serviceTermNoteSegments,
   withoutDealerInfoOnlyRows,
   type ServiceTermMake,
 } from "@/lib/service-term-meanings";
@@ -106,10 +106,26 @@ function workLines(raw: string, hideKeyReadLines: boolean): string[] {
     .filter((line) => line && !PLACEHOLDER_WORKS_RE.test(line) && !isVendorServiceCategoryLine(line));
 }
 
-/** Pelēka piebilde pie skopa termina (servisa terminu vārdnīca 03.12), piem. «Apkope A - kārtējā apkope: …». */
-function workTermNoteHtml(line: string, lang: ClientReportLang, make: ServiceTermMake | null, bev = false): string {
-  const note = serviceTermNote(line, lang, { make, bev });
-  return note ? `<span class="pdf-svc-work-note"> - ${escapeHtml(note)}</span>` : "";
+/**
+ * Darba rindas HTML ar skaidrojumu tieši aiz termina - arī saliktā rindā («Mazā apkope, … pārbaude»).
+ * Viena un tā pati piebilde vizītē - tikai vienreiz (`seen`).
+ */
+function workLineWithTermNotesHtml(
+  line: string,
+  lang: ClientReportLang,
+  make: ServiceTermMake | null,
+  seen: Set<string>,
+  bev = false,
+): string {
+  return serviceTermNoteSegments(line, lang, { make, bev })
+    .map((seg) => {
+      let note = seg.note;
+      if (note && seen.has(note)) note = null;
+      if (note) seen.add(note);
+      const noteHtml = note ? `<span class="pdf-svc-work-note"> - ${escapeHtml(note)}</span>` : "";
+      return `${escapeHtml(seg.text)}${noteHtml}${escapeHtml(seg.sep)}`;
+    })
+    .join("");
 }
 
 function visitWorksHtml(
@@ -127,13 +143,7 @@ function visitWorksHtml(
   }
   const seen = new Set<string>();
   return `<ul class="pdf-svc-works">${lines
-    .map((line) => {
-      let note = workTermNoteHtml(line, lang, make, bev);
-      // Viena un tā pati piebilde vizītē - tikai vienreiz.
-      if (note && seen.has(note)) note = "";
-      if (note) seen.add(note);
-      return `<li class="pdf-svc-work">${escapeHtml(line)}${note}</li>`;
-    })
+    .map((line) => `<li class="pdf-svc-work">${workLineWithTermNotesHtml(line, lang, make, seen, bev)}</li>`)
     .join("")}</ul>`;
 }
 
