@@ -311,7 +311,7 @@ describe("parseLkfExtract", () => {
       pairs: [],
     });
     expect(hit.found).toBe(true);
-    expect(hit.incidents[0]).toMatchObject({ date: "2022-03-15", amount: "1200.00 €", country: "Igaunija" });
+    expect(hit.incidents[0]).toMatchObject({ date: "2022-03-15", amount: "1 200,00 €", country: "Igaunija" });
   });
 
   it("Drupal AJAX rezultāta HTML bez tabulas - nav reģistrā", () => {
