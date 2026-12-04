@@ -75,7 +75,14 @@ export type StaffAuditAction =
   | "point_viewed"
   | "point_edited"
   | "print"
-  | "route_export";
+  | "route_export"
+  | "dealer_refund"
+  | "client_link_email"
+  | "report_ready_sent"
+  | "unpaid_reminder_sent"
+  | "partner_wallet_admin"
+  | "partner_wallet_purchase"
+  | "partner_password_changed";
 
 export type StaffAuditEntry = {
   id: string;
@@ -138,7 +145,14 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "point_viewed" ||
     value === "point_edited" ||
     value === "print" ||
-    value === "route_export"
+    value === "route_export" ||
+    value === "dealer_refund" ||
+    value === "client_link_email" ||
+    value === "report_ready_sent" ||
+    value === "unpaid_reminder_sent" ||
+    value === "partner_wallet_admin" ||
+    value === "partner_wallet_purchase" ||
+    value === "partner_password_changed"
   );
 }
 

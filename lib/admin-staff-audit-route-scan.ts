@@ -43,7 +43,7 @@ const DIRECT_AUDIT_RE = /\b(appendStaffAudit|recordAdminChangeHistory)\s*\(/;
 
 /** Store/helper izsaukumi, kas iekšēji raksta staff auditu vai izmaiņu vēsturi. */
 export const DELEGATED_AUDIT_CALL_RE =
-  /\b(inviteStaffUser|acceptStaffInvite|revokeStaffAccess|restoreStaffAccess|setStaffSections|revokeAllStaffSessions|resetStaffPassword|deleteStaffUser|recordStaffLoginFailure|confirmStaffTotp|createWaybillRequest|queueWaybillStop|retryWaybillRequest|replaceBusyWaybillRequest|cancelWaybillRequest|claimWaybillRequest|releaseWaybillRequestToAivars|handAutoFailureToAivars|completeWaybillRequest|writeIrissPasutijums|createIrissPasutijums|deleteIrissPasutijums|restoreIrissPasutijums|uploadIrissPavadzime|patchB2bDemoTenantOrder|writeB2bDemoTenantSettings|addB2bDemoTenantEmployee)\s*\(/;
+  /\b(inviteStaffUser|acceptStaffInvite|revokeStaffAccess|restoreStaffAccess|setStaffSections|revokeAllStaffSessions|resetStaffPassword|deleteStaffUser|recordStaffLoginFailure|confirmStaffTotp|createWaybillRequest|queueWaybillStop|retryWaybillRequest|replaceBusyWaybillRequest|cancelWaybillRequest|claimWaybillRequest|releaseWaybillRequestToAivars|handAutoFailureToAivars|completeWaybillRequest|writeIrissPasutijums|createIrissPasutijums|deleteIrissPasutijums|restoreIrissPasutijums|uploadIrissPavadzime|patchB2bDemoTenantOrder|writeB2bDemoTenantSettings|addB2bDemoTenantEmployee|recordAdminRouteStaffAudit|recordPartnerRouteStaffAudit|tryAppendStaffAudit|handleNotifyReportReady)\s*\(/;
 
 /** Augsta prioritāte: nauda, klientu dati, lomas, sesijas. */
 const P1_PATH_RE =
@@ -125,7 +125,19 @@ export function routeLooksNonSensitive(route: string): boolean {
   return NON_SENSITIVE_PREFIXES.some((p) => route.startsWith(p));
 }
 
+/** Maršruti ar manuālu kataloga anotāciju (ģenerators pārraksta tikai norādītos laukus). */
+export const STAFF_AUDIT_CATALOG_OVERRIDES: Record<string, Partial<StaffAuditCatalogEntry>> = {
+  "POST /api/admin/dealer-data/refund/preview": {
+    sensitive: false,
+    audited: false,
+    mechanism: "none",
+    note: "Tikai HTML priekšskats; dati un nauda nemainās.",
+  },
+};
+
 export function classifyRouteSensitivity(handler: DiscoveredApiHandler): boolean {
+  const key = handlerCatalogKey(handler.method, handler.route);
+  if (STAFF_AUDIT_CATALOG_OVERRIDES[key]?.sensitive === false) return false;
   if (routeLooksNonSensitive(handler.route)) return false;
   if (handler.method === "DELETE") return true;
   if (SENSITIVE_PATH_RE.test(handler.route)) return true;
@@ -160,17 +172,22 @@ export function buildStaffAuditCatalogFromDiscovery(root = process.cwd()): Staff
   for (const h of handlers) {
     const key = handlerCatalogKey(h.method, h.route);
     const signalAudited = detectHandlerAuditSignals(h.handlerBody);
-    const sensitive = classifyRouteSensitivity(h);
-    const audited = signalAudited;
-    const debt = classifyDebtPriority(h, sensitive, audited);
-    if (debt) knownDebtCount += 1;
-    const mechanism = audited ? inferAuditMechanism(h.handlerBody) : "none";
-    entries[key] = {
-      sensitive,
-      audited,
-      ...(debt ? { debt } : {}),
-      mechanism,
+    const sensitiveBase = classifyRouteSensitivity(h);
+    const auditedBase = signalAudited;
+    const mechanism = auditedBase ? inferAuditMechanism(h.handlerBody) : "none";
+    const override = STAFF_AUDIT_CATALOG_OVERRIDES[key];
+    const entry: StaffAuditCatalogEntry = {
+      sensitive: override?.sensitive ?? sensitiveBase,
+      audited: override?.audited ?? auditedBase,
+      mechanism: override?.mechanism ?? mechanism,
+      ...(override?.note ? { note: override.note } : {}),
     };
+    const debt = classifyDebtPriority(h, entry.sensitive, entry.audited);
+    if (debt) {
+      entry.debt = debt;
+      knownDebtCount += 1;
+    }
+    entries[key] = entry;
   }
   return {
     version: 1,

@@ -65,6 +65,13 @@ const AUDIT_LABEL: Record<StaffAuditEntry["action"], string> = {
   point_edited: "laboja punktu",
   print: "drukāja karti",
   route_export: "sastādīja maršrutu",
+  dealer_refund: "veica dīlera atmaksu",
+  client_link_email: "nosūtīja klienta saites e-pastu",
+  report_ready_sent: "nosūtīja gatavo atskaiti",
+  unpaid_reminder_sent: "nosūtīja neapmaksāta pasūtījuma atgādinājumu",
+  partner_wallet_admin: "laboja partnera maku (admins)",
+  partner_wallet_purchase: "partneris iegādājās no maka",
+  partner_password_changed: "partneris mainīja paroli",
 };
 
 function initials(name: string): string {

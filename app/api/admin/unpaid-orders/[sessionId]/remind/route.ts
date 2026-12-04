@@ -18,6 +18,7 @@ import { hashClientLinkToken, newClientLinkToken } from "@/lib/client-link-crypt
 import { getCachedMessageTemplatesDoc, warmMessageTemplatesCache } from "@/lib/messages/message-runtime";
 import { isSmtpConfigured, trySendUnpaidOrderReminderEmail } from "@/lib/email/send-transactional";
 import { getPublicSiteOrigin } from "@/lib/site-url";
+import { recordAdminRouteStaffAudit, maskedRecipientMeta } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -126,6 +127,18 @@ export async function POST(req: Request, ctx: Ctx) {
     expiresAt: new Date(now.getTime() + UNPAID_REMINDER_LINK_TTL_MS).toISOString(),
     hidden: false,
     ...(lang !== "lv" ? { lang } : {}),
+  });
+
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/unpaid-orders/remind",
+    action: "unpaid_reminder_sent",
+    target: row.sessionId,
+    meta: {
+      ...maskedRecipientMeta(row.email),
+      ...(row.vin ? { vin: row.vin } : {}),
+      ...(row.amountTotal != null ? { amountCents: row.amountTotal } : {}),
+    },
   });
 
   return NextResponse.json({ ok: true, paymentUrl, remindedAt: now.toISOString() });

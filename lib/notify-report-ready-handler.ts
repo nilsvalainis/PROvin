@@ -49,6 +49,7 @@ import {
   parseRecipientBlocklist,
   REPORT_RECIPIENT_BLOCKLIST_ENV,
 } from "@/lib/report-recipient-guard";
+import { maskedRecipientMeta, recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 /** Stripe metadata var būt tukšs; VIN bieži ir tikai admina melnrakstā (`orderEdits.vin`). */
 function resolveVinForNotify(sessionVin: string | null | undefined, draftVin: string | undefined): string {
@@ -629,6 +630,20 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
         }),
       )
     : null;
+
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/notify-report-ready",
+    action: "report_ready_sent",
+    target: sessionId,
+    meta: {
+      ...maskedRecipientMeta(to),
+      reportLang,
+      sentToSource,
+      ...(notifyVin ? { vin: notifyVin } : {}),
+      ...(recipient.recipientOverride ? { recipientOverride: true } : {}),
+    },
+  });
 
   return NextResponse.json({
     ok: true,

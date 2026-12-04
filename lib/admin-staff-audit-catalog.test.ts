@@ -45,7 +45,7 @@ describe("admin staff audit katalogs", () => {
   it("fiksētais known-debt skaits sakrīt ar katalogu", () => {
     const debt = listCatalogDebtKeys();
     expect(debt.length).toBe(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT);
-    expect(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT).toBe(114);
+    expect(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT).toBe(105);
   });
 
   it("sensitīvi maršruti bez audita ir atzīmēti kā P1 vai P2 parāds", () => {
@@ -76,7 +76,38 @@ describe("admin staff audit katalogs", () => {
   });
 });
 
-describe("audita parāds (nav labojumu šajā PR)", () => {
+const P1_AUDITED_ROUTE_KEYS = [
+  "POST /api/admin/client-links/send-email",
+  "POST /api/admin/dealer-data/refund",
+  "POST /api/admin/notify-report-ready",
+  "POST /api/admin/unpaid-orders/:id/remind",
+  "PATCH /api/admin/partners/:id/wallet",
+  "POST /api/admin/partners/:id/wallet",
+  "POST /api/partner/me/password",
+  "POST /api/partner/wallet/purchase",
+] as const;
+
+describe("P1 maršruti ar staff auditu", () => {
+  const handlers = discoverMutatingApiHandlers(ROOT);
+  const byKey = new Map(handlers.map((h) => [handlerCatalogKey(h.method, h.route), h]));
+
+  it.each(P1_AUDITED_ROUTE_KEYS)("%s ir katalogā kā audited ar signālu", (key) => {
+    const entry = ADMIN_STAFF_AUDIT_CATALOG.entries[key];
+    expect(entry?.sensitive).toBe(true);
+    expect(entry?.audited).toBe(true);
+    expect(entry?.debt).toBeUndefined();
+    const h = byKey.get(key);
+    expect(h && detectHandlerAuditSignals(h.handlerBody)).toBe(true);
+  });
+
+  it("refund preview nav sensitīvs (tikai renderē HTML)", () => {
+    const entry = ADMIN_STAFF_AUDIT_CATALOG.entries["POST /api/admin/dealer-data/refund/preview"];
+    expect(entry?.sensitive).toBe(false);
+    expect(entry?.note).toMatch(/priekšskats/i);
+  });
+});
+
+describe("audita parāds (atlikušie maršruti)", () => {
   for (const { key, entry } of listCatalogDebtKeys()) {
     it.todo(`[${entry.debt}] ${key} sensitīva darbība bez staff/change audita signāla`);
   }

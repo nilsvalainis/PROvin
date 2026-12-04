@@ -51,6 +51,7 @@ import { clientLangSignalsFromSession, decideClientLangForOrder } from "@/lib/cl
 import { getStripe } from "@/lib/stripe";
 import { readStripeExistingRefund } from "@/lib/stripe-existing-refund";
 import { getCheckoutLineFromSession } from "@/lib/stripe-session";
+import { maskedRecipientMeta, recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -195,9 +196,22 @@ export async function POST(req: Request) {
       if (!walletRefund.refunded && !refreshed?.refund) {
         return NextResponse.json({ error: walletRefund.reason, job }, { status: 409 });
       }
+      const walletRecord = refreshed?.refund ?? null;
+      await recordAdminRouteStaffAudit({
+        req,
+        logTag: "admin/dealer-data/refund",
+        action: "dealer_refund",
+        target: sessionId,
+        meta: {
+          kind: "wallet",
+          amountCents: walletRecord?.amountCents ?? 0,
+          emailSent,
+          statePersisted: Boolean(walletRecord),
+        },
+      });
       return NextResponse.json({
         ok: true,
-        refund: refreshed?.refund ?? null,
+        refund: walletRecord,
         kind: "wallet",
         statePersisted: Boolean(refreshed?.refund),
         emailSent,
@@ -239,6 +253,18 @@ export async function POST(req: Request) {
       ...(job?.finishedAt ? { finishedAt: job.finishedAt } : {}),
       serviceEventCount: job?.serviceEventCount ?? 0,
       refund: record,
+    });
+    await recordAdminRouteStaffAudit({
+      req,
+      logTag: "admin/dealer-data/refund",
+      action: "dealer_refund",
+      target: sessionId,
+      meta: {
+        kind: "credit",
+        amountCents: record.amountCents,
+        statePersisted: persisted,
+        ...(partnerId ? { partnerId } : {}),
+      },
     });
     return NextResponse.json({
       ok: true,
@@ -346,6 +372,22 @@ export async function POST(req: Request) {
             dealerSendRecordFromInput({ situation: cancelled ? "cancelled" : "no_data" }, message.channel, now, "no_data"),
           )
         : null;
+    await recordAdminRouteStaffAudit({
+      req,
+      logTag: "admin/dealer-data/refund",
+      action: "dealer_refund",
+      target: sessionId,
+      meta: {
+        kind: record.kind,
+        amountCents: record.amountCents,
+        channel: message.channel,
+        statePersisted: extra.statePersisted,
+        emailSent,
+        ...(extra.alreadyRefunded ? { alreadyRefunded: extra.alreadyRefunded } : {}),
+        ...(message.channel === "email" && to ? maskedRecipientMeta(to) : {}),
+        ...(cancelled ? { cancelled: true } : {}),
+      },
+    });
     return NextResponse.json({
       ok: true,
       refund: record,
