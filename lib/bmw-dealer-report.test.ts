@@ -11,7 +11,7 @@ const BMW_TEXT = `BMW E61
 MODEL SERIES
 E61
 VIN
-WBAPX51050CU09550
+WBAPX51060CU90025
 VEHICLE TYPE
 PX61
 TRANSMISSION
@@ -174,7 +174,7 @@ describe("BMW dealer PDF", () => {
     expect(vi).toMatchObject({
       model: "BMW E61",
       modelSeries: "E61",
-      vinCode: "WBAPX51050CU09550",
+      vinCode: "WBAPX51060CU90025",
       vehicleType: "PX61",
       transmission: "AUT",
       steeringSide: "LL",
@@ -278,7 +278,7 @@ describe("BMW dealer PDF", () => {
 
   it("summarises only facts into the service history comment", () => {
     const notes = extractDealerReport(BMW_TEXT).serviceHistoryNotes;
-    expect(notes).toContain("VIN WBAPX51050CU09550");
+    expect(notes).toContain("VIN WBAPX51060CU90025");
     expect(notes).toContain("pirmā reģistrācija 29.07.2008");
     expect(notes).toContain("Bremžu šķidrums - 10.08.2026");
   });
@@ -426,7 +426,7 @@ No repair history found.
     const { sourceBlocks } = applyCopilotActions(blocks, actions, { onlyAuto: false });
     const report = sourceBlocks.auto_records.outvinReport!;
 
-    expect(report.vehicleInfo.vinCode).toBe("WBAPX51050CU09550");
+    expect(report.vehicleInfo.vinCode).toBe("WBAPX51060CU90025");
     expect(report.vehicleInfo.color).toBe("black-sapphire metallic");
     expect(report.equipment.length).toBe(3);
 

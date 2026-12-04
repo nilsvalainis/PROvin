@@ -34,7 +34,7 @@ describe("klienta valoda - Latvijas signāli", () => {
   it("viens vidējs signāls nepietiek (paliek EN)", () => {
     expect(decideOrderClientLang({ locale: "en", signals: { ipCountry: "LV" } }).lang).toBe("en");
     expect(decideOrderClientLang({ locale: "en", signals: { phones: ["+371 29 123 456"] } }).lang).toBe("en");
-    expect(decideOrderClientLang({ locale: "en", signals: { emails: ["janis@inbox.lv"] } }).lang).toBe("en");
+    expect(decideOrderClientLang({ locale: "en", signals: { emails: ["janis@inbox.example.lv"] } }).lang).toBe("en");
   });
 
   it("vidējs + vājš (vārds ar garumzīmēm) nepietiek; divi vidēji - LV", () => {
@@ -42,7 +42,7 @@ describe("klienta valoda - Latvijas signāli", () => {
       decideOrderClientLang({ locale: "en", signals: { phones: ["+37129123456"], customerName: "Jānis Bērziņš" } }).lang,
     ).toBe("en");
     expect(
-      decideOrderClientLang({ locale: "en", signals: { phones: ["0037129123456"], emails: ["a@inbox.lv"] } }).lang,
+      decideOrderClientLang({ locale: "en", signals: { phones: ["0037129123456"], emails: ["a@inbox.example.lv"] } }).lang,
     ).toBe("lv");
   });
 
@@ -60,7 +60,7 @@ describe("klienta valoda - Latvijas signāli", () => {
     expect(
       decideOrderClientLang({
         locale: "de",
-        signals: { billingCountry: "DE", ipCountry: "DE", phones: ["+49 151 1234567"], emails: ["max@web.de"] },
+        signals: { billingCountry: "DE", ipCountry: "DE", phones: ["+49 151 1234567"], emails: ["max@web.example.de"] },
       }).lang,
     ).toBe("de");
   });
@@ -89,7 +89,7 @@ describe("klienta valoda - Latvijas signāli", () => {
       {
         locale: "en",
         vin: "WBA5R1C0XLFH42873",
-        customerEmail: "janis@inbox.lv",
+        customerEmail: "janis@inbox.example.lv",
         phone: "+371 29 000 000",
         customerName: "Jānis",
         clientLangSignals: null,
@@ -122,7 +122,7 @@ describe("klienta valoda - Latvijas signāli", () => {
 
   it("e-pasts: tikai .lv domēns", () => {
     expect(latvianClientReasons({ emails: ["x@lv.example.com"] })).toEqual([]);
-    expect(latvianClientReasons({ emails: ["x@gmail.com", "y@tet.lv"] })).toEqual(["email"]);
+    expect(latvianClientReasons({ emails: ["x@example.com", "y@tet.example.lv"] })).toEqual(["email"]);
   });
 });
 

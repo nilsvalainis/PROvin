@@ -39,7 +39,7 @@ export const CSDD_AI_RESPONSE_SCHEMA: AiJsonSchema = {
         markaModelis: { type: JsonType.STRING, description: "Marka un modelis, piem. MERCEDES BENZ E220" },
         registracijasNumurs: {
           type: JsonType.STRING,
-          description: "Tikai numura zīme, piem. KG982 — bez vārdiem Statuss, Reģistrācijas",
+          description: "Tikai numura zīme, piem. ZZ988 — bez vārdiem Statuss, Reģistrācijas",
         },
         pirmasRegistracija: {
           type: JsonType.STRING,
@@ -168,7 +168,7 @@ export const CSDD_AI_STRUCTURED_SYSTEM = `You extract CSDD Latvia vehicle regist
 The attached PDF is the ONLY authoritative source. Read ALL pages including multi-page "Tehnisko apskašu vēsture".
 
 CRITICAL RULES:
-- registracijasNumurs: ONLY the license plate (e.g. KG982). Never append "Statuss", "Reģistrācijas", or other labels.
+- registracijasNumurs: ONLY the license plate (e.g. ZZ988). Never append "Statuss", "Reģistrācijas", or other labels.
 - nobraukumaVesture: EVERY row from "Nobraukuma vēsture" — format often "274516 - 16.12.2025" (km then date).
 - ieprieksejasApskatesDati: section "Iepriekšējās apskates dati" OR current TA from "Pēdējā tehniskā apskate" + defect table under "Detalizētais vērtējums".
 - tehniskoApskasuVesture: EVERY historical block starting with "Apskates datums" in "Tehnisko apskašu vēsture" (often pages 3–6). One JSON object per inspection date.
@@ -237,7 +237,7 @@ function asInt(v: unknown): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-/** Izņem tikai LV numura zīmi — novērš "KG982Statuss". */
+/** Izņem tikai LV numura zīmi — novērš "ZZ988Statuss". */
 export function sanitizeCsddRegistrationNumber(raw: string): string {
   const compact = raw.replace(/\s+/g, "").replace(/[^A-Za-zĀāČčĒēĢģĪīĶķĻļŅņŠšŪūŽž0-9-]/g, "");
   const plate = compact.match(

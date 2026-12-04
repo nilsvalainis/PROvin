@@ -17,7 +17,7 @@ const VIN = "WBA8A71070K896936";
 function sampleCsdd(): CsddTechData {
   return {
     ...emptyCsddTechData(),
-    registrationNumber: "LR4521",
+    registrationNumber: "ZZ9979",
     vin: VIN,
     make: "BMW",
     model: "320d",
@@ -60,7 +60,7 @@ function record(patch: Partial<DealerCheckRecord> = {}): DealerCheckRecord {
   return {
     id: "dc-test-record-1",
     vin: VIN,
-    plate: "LR-4521",
+    plate: "ZZ-9979",
     template: "dzintarzeme",
     selectedProducts: ["vin_decoder", "oe_service_history"],
     results: {
@@ -104,22 +104,22 @@ describe("dīlera pārbaude → manuālā pasūtījuma lauki", () => {
   it("poga ieslēdzas tikai ar derīgu VIN un ielādētiem CSDD vai dīlera datiem", () => {
     expect(dealerCheckManualOrderCanCreate({ vin: "", plate: "", csdd: null, record: null })).toBe(false);
     expect(dealerCheckManualOrderCanCreate({ vin: VIN, plate: "", csdd: null, record: null })).toBe(false);
-    expect(dealerCheckManualOrderCanCreate({ vin: "", plate: "LR-4521", csdd: null, record: null })).toBe(false);
+    expect(dealerCheckManualOrderCanCreate({ vin: "", plate: "ZZ-9979", csdd: null, record: null })).toBe(false);
     expect(
-      dealerCheckManualOrderCanCreate({ vin: "NAV-VIN", plate: "LR-4521", csdd: sampleCsdd(), record: null }),
+      dealerCheckManualOrderCanCreate({ vin: "NAV-VIN", plate: "ZZ-9979", csdd: sampleCsdd(), record: null }),
     ).toBe(false);
     expect(
-      dealerCheckManualOrderCanCreate({ vin: VIN, plate: "LR-4521", csdd: sampleCsdd(), record: null }),
+      dealerCheckManualOrderCanCreate({ vin: VIN, plate: "ZZ-9979", csdd: sampleCsdd(), record: null }),
     ).toBe(true);
     expect(
-      dealerCheckManualOrderCanCreate({ vin: VIN, plate: "LR-4521", csdd: null, record: record() }),
+      dealerCheckManualOrderCanCreate({ vin: VIN, plate: "ZZ-9979", csdd: null, record: record() }),
     ).toBe(true);
   });
 
   it("CSDD priekšskatījums aizpilda VIN, numurzīmi un reģistra laukus, bez klienta un Speckr", () => {
     const body = buildDealerCheckManualOrderBody({
       vin: VIN,
-      plate: "LR-4521",
+      plate: "ZZ-9979",
       csdd: sampleCsdd(),
       record: null,
     });
@@ -129,7 +129,7 @@ describe("dīlera pārbaude → manuālā pasūtījuma lauki", () => {
     if (!parsed.ok) return;
     const seed = buildDealerCheckManualOrderSeed(parsed.input);
     expect(seed.orderEdits.vin).toBe(VIN);
-    expect(seed.orderEdits.licensePlate).toBe("LR4521");
+    expect(seed.orderEdits.licensePlate).toBe("ZZ9979");
     expect(seed.orderEdits.customerEmail).toBeUndefined();
     expect(seed.orderEdits.customerPhone).toBeUndefined();
     expect(seed.orderEdits.customerName).toBeUndefined();
@@ -141,7 +141,7 @@ describe("dīlera pārbaude → manuālā pasūtījuma lauki", () => {
     expect(csdd.makeModel).toBe("BMW 320d");
     expect(csdd.vin).toBe(VIN);
     expect(csdd.modelYear).toBe("2016");
-    expect(csdd.registrationNumber).toBe("LR4521");
+    expect(csdd.registrationNumber).toBe("ZZ9979");
     expect(csdd.enginePowerKw).toBe("140");
     expect(csdd.engineDisplacementCm3).toBe("1995");
     expect(csdd.fuelType).toBe("Dīzeļdegviela");
@@ -162,7 +162,7 @@ describe("dīlera pārbaude → manuālā pasūtījuma lauki", () => {
     const parsed = parseDealerCheckManualOrderBody(
       buildDealerCheckManualOrderBody({
         vin: VIN,
-        plate: "lr-4521",
+        plate: "zz-9979",
         csdd: sampleCsdd(),
         record: loaded,
         comments: { serviceHistory: "Labots komentārs.", oilIntervals: "Eļļa 2024." },

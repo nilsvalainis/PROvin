@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDefaultSourceBlocks, type CsddFormFields, type CsddRegistrySnapshot } from "@/lib/admin-source-blocks";
 import { isValidLtabPlate, resolveLtabQueryTarget } from "@/lib/ltab-query-target";
 
-const VIN = "WBALW3C59CC891863";
+const VIN = "WBALW3C54CC890023";
 
 function csdd(patch: Partial<CsddFormFields> = {}): CsddFormFields {
   return { ...createDefaultSourceBlocks().csdd, ...patch };
@@ -55,13 +55,13 @@ describe("LTAB vaicājums: tikai LV numurzīme pēc CSDD", () => {
   });
 
   it("without the API needs both a pasted plate and status Uzskaitē/Reģistrēts", () => {
-    expect(resolveLtabQueryTarget(csdd({ registrationNumber: "KG982", registrationStatus: "Uzskaitē" }), VIN)).toEqual({
+    expect(resolveLtabQueryTarget(csdd({ registrationNumber: "ZZ988", registrationStatus: "Uzskaitē" }), VIN)).toEqual({
       kind: "plate",
-      plate: "KG982",
+      plate: "ZZ988",
       source: "csdd_form",
     });
-    expect(resolveLtabQueryTarget(csdd({ registrationNumber: "KG982", registrationStatus: "" }), VIN)).toEqual({ kind: "skip", reason: "no_csdd_data" });
-    expect(resolveLtabQueryTarget(csdd({ registrationNumber: "KG982", registrationStatus: "Kaut kas cits" }), VIN)).toEqual({ kind: "skip", reason: "not_registered_lv" });
+    expect(resolveLtabQueryTarget(csdd({ registrationNumber: "ZZ988", registrationStatus: "" }), VIN)).toEqual({ kind: "skip", reason: "no_csdd_data" });
+    expect(resolveLtabQueryTarget(csdd({ registrationNumber: "ZZ988", registrationStatus: "Kaut kas cits" }), VIN)).toEqual({ kind: "skip", reason: "not_registered_lv" });
     expect(resolveLtabQueryTarget(csdd({ registrationNumber: "DE-XY 123", registrationStatus: "Uzskaitē" }), VIN).kind).toBe("skip");
   });
 

@@ -25,8 +25,8 @@ describe("customer identity keys", () => {
   });
 
   it("uses last 8 phone digits so +371 matches local", () => {
-    expect(normalizeCustomerPhoneKey("+371 26 123 193")).toBe("26123193");
-    expect(normalizeCustomerPhoneKey("26123193")).toBe("26123193");
+    expect(normalizeCustomerPhoneKey("+371 20 000 001")).toBe("20000001");
+    expect(normalizeCustomerPhoneKey("20000001")).toBe("20000001");
   });
 
   it("does not treat empty or short phones as a match", () => {
@@ -39,26 +39,26 @@ describe("customer identity keys", () => {
   it("matches on email or phone and reports both when available", () => {
     expect(
       customerContactsMatch(
-        { emails: ["a@provin.lv"], phones: ["+37126123193"] },
-        { emails: ["A@provin.lv"], phones: ["26123193"] },
+        { emails: ["a@provin.lv"], phones: ["+37120000001"] },
+        { emails: ["A@provin.lv"], phones: ["20000001"] },
       ),
     ).toBe("email_and_phone");
     expect(
       customerContactsMatch(
         { emails: ["a@provin.lv"], phones: [] },
-        { emails: ["a@provin.lv"], phones: ["26123193"] },
+        { emails: ["a@provin.lv"], phones: ["20000001"] },
       ),
     ).toBe("email");
     expect(
       customerContactsMatch(
-        { emails: ["other@provin.lv"], phones: ["26123193"] },
-        { emails: ["a@provin.lv"], phones: ["+371 26 123 193"] },
+        { emails: ["other@provin.lv"], phones: ["20000001"] },
+        { emails: ["a@provin.lv"], phones: ["+371 20 000 001"] },
       ),
     ).toBe("phone");
   });
 
   it("collects unique valid emails", () => {
-    expect(collectCustomerEmails(["A@x.lv", "a@x.lv", "not-an-email", null])).toEqual(["a@x.lv"]);
+    expect(collectCustomerEmails(["A@x.example.lv", "a@x.example.lv", "not-an-email", null])).toEqual(["a@x.example.lv"]);
   });
 });
 
@@ -130,13 +130,13 @@ describe("buildCustomerHistory", () => {
     const history = buildCustomerHistory({
       currentSessionId: "cs_audit",
       currentEmails: ["klients@provin.lv"],
-      currentPhones: ["26123193"],
+      currentPhones: ["20000001"],
       currentAmountTotal: 9999,
       peeks: [
         {
           id: "peek-1",
           email: "klients@provin.lv",
-          phone: "+37126123193",
+          phone: "+37120000001",
           listingUrl: "https://ss.com/auto/1",
           createdAt: "2026-08-10T10:00:00.000Z",
           status: "completed",
@@ -166,12 +166,12 @@ describe("buildCustomerHistory", () => {
   it("matches a peek by phone when Stripe email differs", () => {
     const history = buildCustomerHistory({
       currentSessionId: "cs_audit",
-      currentEmails: ["stripe@pay.lv"],
+      currentEmails: ["stripe@pay.example.lv"],
       currentPhones: ["+371 29 111 222"],
       peeks: [
         {
           id: "peek-phone",
-          email: "forma@inbox.lv",
+          email: "forma@inbox.example.lv",
           phone: "29111222",
           listingUrl: "https://ss.com/x",
           createdAt: "2026-08-01T08:00:00.000Z",

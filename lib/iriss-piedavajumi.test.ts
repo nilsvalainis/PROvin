@@ -364,12 +364,12 @@ describe("Piedāvājumi: palīgfunkcijas", () => {
 
   it("klientu izvēle no IRISS pasūtījumiem (dzēstie nav, jaunākie pirmie)", () => {
     const opts = irissPdClientOptions([
-      { id: ORDER, clientFirstName: "Jānis", clientLastName: "Ozols", phone: "+371 2000", email: "j@x.lv", brandModel: "VW", updatedAt: "2026-10-01" },
+      { id: ORDER, clientFirstName: "Jānis", clientLastName: "Ozols", phone: "+371 2000", email: "j@x.example.lv", brandModel: "VW", updatedAt: "2026-10-01" },
       { id: ID, clientFirstName: "Dzēsts", clientLastName: "", phone: "", brandModel: "", updatedAt: "2026-10-05", deletedAt: "2026-10-06" },
       { id: ID2, clientFirstName: "Anna", clientLastName: "", phone: "", brandModel: "BMW", updatedAt: "2026-10-03" },
     ]);
     expect(opts.map((o) => o.name)).toEqual(["Anna", "Jānis Ozols"]);
-    expect(opts[1]).toMatchObject({ orderId: ORDER, phone: "+371 2000", email: "j@x.lv" });
+    expect(opts[1]).toMatchObject({ orderId: ORDER, phone: "+371 2000", email: "j@x.example.lv" });
   });
 
   it("normalizē nederīgu JSON droši (svešas foto shēmas, statuss)", () => {

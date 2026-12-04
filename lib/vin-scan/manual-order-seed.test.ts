@@ -18,7 +18,7 @@ const VIN = "TMBJH9NP9N7043581";
 
 const SAMPLE_XML = `<?xml version="1.0"?>
 <TL_DATI>
-  <RN>NG8493</RN>
+  <RN>ZZ9975</RN>
   <VIN>TMBJH9NP9N7043581</VIN>
   <MARKA>SKODA</MARKA>
   <MODELIS>SUPERB</MODELIS>
@@ -57,7 +57,7 @@ describe("vin scan manual order seed", () => {
     expect(csdd).not.toBeNull();
     const seed = buildVinScanManualOrderSeed({
       vin: VIN.toLowerCase(),
-      plate: "ng8493",
+      plate: "zz9975",
       plateStatus: "TA līdz 2024-08-22",
       csdd,
       vehicle: { make: "SKODA", model: "SUPERB", year: "2012" },
@@ -89,12 +89,12 @@ describe("vin scan manual order seed", () => {
     expect(seed.orderEdits.internalComment).toBeUndefined();
     expect(JSON.stringify(seed.orderEdits)).not.toContain("VIN SCAN manuālais pasūtījums");
     expect(JSON.stringify(seed.orderEdits)).not.toContain("tjekbil");
-    expect(seed.orderEdits.licensePlate).toBe("NG8493");
+    expect(seed.orderEdits.licensePlate).toBe("ZZ9975");
     expect(seed.orderEdits.mileageComment).toContain("385 537 km");
 
     const block = seed.workspace.sourceBlocks as { csdd: { vin: string; makeModel: string; registrationNumber: string; modelYear: string } };
     expect(block.csdd.vin).toBe(VIN);
-    expect(block.csdd.registrationNumber).toBe("NG8493");
+    expect(block.csdd.registrationNumber).toBe("ZZ9975");
     expect(block.csdd.makeModel.toUpperCase()).toContain("SKODA");
     expect(block.csdd.modelYear).toBe("2012");
   });
@@ -125,11 +125,11 @@ describe("vin scan manual order seed", () => {
     expect(parseVinScanManualOrderInput({ vin: "ABC" })).toBeNull();
     const input = parseVinScanManualOrderInput({
       vin: VIN,
-      plate: "NG8493",
+      plate: "ZZ9975",
       csdd: parseCsddTechDataFromUnknown(csdd),
     });
     expect(input?.vin).toBe(VIN);
-    expect(input?.plate).toBe("NG8493");
+    expect(input?.plate).toBe("ZZ9975");
     expect(input?.csdd?.make).toBe("SKODA");
   });
 

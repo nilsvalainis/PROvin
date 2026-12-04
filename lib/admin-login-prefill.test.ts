@@ -8,7 +8,7 @@ describe("resolveLoginEmailPrefill", () => {
 
   it("ignores missing, non-string and implausible values", () => {
     expect(resolveLoginEmailPrefill(undefined)).toBeNull();
-    expect(resolveLoginEmailPrefill(["a@b.lv"])).toBeNull();
+    expect(resolveLoginEmailPrefill(["a@b.example.lv"])).toBeNull();
     expect(resolveLoginEmailPrefill("admin")).toBeNull();
     expect(resolveLoginEmailPrefill("a@b")).toBeNull();
     expect(resolveLoginEmailPrefill(`${"a".repeat(250)}@example.lv`)).toBeNull();

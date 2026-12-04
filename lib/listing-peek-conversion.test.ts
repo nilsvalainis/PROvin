@@ -95,10 +95,10 @@ describe("buildListingPeekConversionStats", () => {
     const stats = buildListingPeekConversionStats(
       [
         peek({ id: "keep" }),
-        peek({ id: "skip", email: "nils.valainis@gmail.com" }),
+        peek({ id: "skip", email: "operators@example.com" }),
       ],
       [paid({ isDemo: true }), paid({ id: "cs_live" })],
-      { skipPeek: (p) => p.email === "nils.valainis@gmail.com" },
+      { skipPeek: (p) => p.email === "operators@example.com" },
     );
     expect(stats.skippedPeeks).toBe(1);
     expect(stats.peekCount).toBe(1);

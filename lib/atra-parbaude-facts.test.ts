@@ -51,7 +51,7 @@ function bmw(): AtraFactsInput {
   } as unknown as DealerCheckRecord;
   return {
     vin: VIN,
-    plate: "OP4475",
+    plate: "ZZ9950",
     title: "BMW 530",
     year: "2006",
     rows,

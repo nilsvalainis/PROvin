@@ -38,10 +38,10 @@ describe("b2b demo seed", () => {
     const seed = readB2bDemoSeedCredentials({
       NODE_ENV: "production",
       VERCEL_ENV: "production",
-      B2B_DEMO_SEED_EMAIL: "Nils@Salon.lv",
+      B2B_DEMO_SEED_EMAIL: "Nils@Salon.example.lv",
       B2B_DEMO_SEED_PASSWORD: "long-pass-9",
       B2B_DEMO_SEED_COMPANY: "SIA Tests",
     });
-    expect(seed).toEqual({ email: "nils@salon.lv", password: "long-pass-9", companyName: "SIA Tests" });
+    expect(seed).toEqual({ email: "nils@salon.example.lv", password: "long-pass-9", companyName: "SIA Tests" });
   });
 });

@@ -9,9 +9,9 @@ import {
 } from "@/lib/admin-copilot-csdd";
 import { previousInspectionBlockHasData } from "@/lib/csdd-extended-parse";
 
-/** Fragments from CSDD e.csdd PDF (HB5743-style layout). */
-const HB5743_CSDD_RAW = `Reģistrācijas dati
-Reģistrācijas numurs HB5743
+/** Fragments from CSDD e.csdd PDF (ZZ9984-style layout). */
+const ZZ9984_CSDD_RAW = `Reģistrācijas dati
+Reģistrācijas numurs ZZ9984
 Statuss Uzskaitē
 Marka Modelis HONDA CR-V
 Pilna masa (kg) 1930
@@ -42,7 +42,7 @@ Informācija sagatavota elektroniski 05.08.2026 12:45:56.
 Powered by TCPDF (www.tcpdf.org)`;
 
 /** e.csdd.lv TCPDF, kur īpašnieki un valsts nav klasiskajā „N īpašnieki” / „Iepriekšējās” rindā. */
-const NE6693_CSDD_RAW = `Reģistrācijas numursNE6693
+const ZZ9976_CSDD_RAW = `Reģistrācijas numursZZ9976
 StatussUzskaitē
 Marka ModelisVOLKSWAGEN GOLF
 VINWVWZZZ1KZAW123456
@@ -75,14 +75,14 @@ Informācija sagatavota elektroniski 02.11.2026 14:40:00.`;
 
 describe("admin-copilot-csdd", () => {
   it("detects CSDD e.csdd PDF text", () => {
-    expect(isLikelyCsddPdfText(HB5743_CSDD_RAW)).toBe(true);
+    expect(isLikelyCsddPdfText(ZZ9984_CSDD_RAW)).toBe(true);
     expect(isLikelyCsddPdfText("AutoDNA report only")).toBe(false);
   });
 
-  it("mergeCsddFieldsFillEmpty fills empty CSDD from HB5743-style parse", () => {
-    const { fields } = buildCsddFieldsFromPdfSources({ textHint: HB5743_CSDD_RAW, aiRaw: "" });
-    const merged = mergeCsddFieldsFillEmpty(emptyCsddFields(), fields, HB5743_CSDD_RAW);
-    expect(merged.registrationNumber).toBe("HB5743");
+  it("mergeCsddFieldsFillEmpty fills empty CSDD from ZZ9984-style parse", () => {
+    const { fields } = buildCsddFieldsFromPdfSources({ textHint: ZZ9984_CSDD_RAW, aiRaw: "" });
+    const merged = mergeCsddFieldsFillEmpty(emptyCsddFields(), fields, ZZ9984_CSDD_RAW);
+    expect(merged.registrationNumber).toBe("ZZ9984");
     expect(merged.makeModel).toContain("HONDA");
     expect(merged.previousRegistrationCountry).toMatch(/FRANCIJA/i);
     expect(merged.mileageHistory.some((r) => r.odometer.includes("133249"))).toBe(true);
@@ -91,12 +91,12 @@ describe("admin-copilot-csdd", () => {
     expect(merged.rawUnprocessedData).toContain("Tehnisko apskašu vēsture");
   });
 
-  it("NE6693 TCPDF aizpilda īpašniekus, valsti, apskati, TA un nobraukumu tukšajos laukos", () => {
+  it("ZZ9976 TCPDF aizpilda īpašniekus, valsti, apskati, TA un nobraukumu tukšajos laukos", () => {
     const { fields, rawUnprocessedData } = buildCsddFieldsFromPdfSources({
-      textHint: NE6693_CSDD_RAW,
+      textHint: ZZ9976_CSDD_RAW,
       aiRaw: "",
     });
-    const applied = applyCsddPdfToEmptyFields(emptyCsddFields(), fields, rawUnprocessedData, "NE6693.pdf");
+    const applied = applyCsddPdfToEmptyFields(emptyCsddFields(), fields, rawUnprocessedData, "ZZ9976.pdf");
     expect(applied.block.ownerCountLatvia).toBe("2");
     expect(applied.block.previousRegistrationCountry).toMatch(/LIETUVA/i);
     expect(applied.block.ownerRegistrationEvents.length).toBeGreaterThanOrEqual(2);
@@ -136,7 +136,7 @@ Tehnisko apskašu vēsture
 Apskates datums 02.09.2025
 Informācija sagatavota elektroniski 02.11.2026 14:40:00.`;
     const { fields, rawUnprocessedData } = buildCsddFieldsFromPdfSources({ textHint: raw, aiRaw: "" });
-    const applied = applyCsddPdfToEmptyFields(emptyCsddFields(), fields, rawUnprocessedData, "NE6693.pdf");
+    const applied = applyCsddPdfToEmptyFields(emptyCsddFields(), fields, rawUnprocessedData, "ZZ9976.pdf");
     expect(applied.block.ownerCountLatvia).toBe("");
     expect(applied.missingCritical).toContain("īpašnieku skaits");
     expect(applied.note).not.toMatch(/aizpildīti tukšie lauki/);
@@ -146,15 +146,15 @@ Informācija sagatavota elektroniski 02.11.2026 14:40:00.`;
 
   it("nesaka aizpildīti, ja neviens tukšs lauks nemainījās", () => {
     const { fields, rawUnprocessedData } = buildCsddFieldsFromPdfSources({
-      textHint: NE6693_CSDD_RAW,
+      textHint: ZZ9976_CSDD_RAW,
       aiRaw: "",
     });
-    const first = applyCsddPdfToEmptyFields(emptyCsddFields(), fields, rawUnprocessedData, "NE6693.pdf");
-    const again = applyCsddPdfToEmptyFields(first.block, fields, rawUnprocessedData, "NE6693.pdf");
+    const first = applyCsddPdfToEmptyFields(emptyCsddFields(), fields, rawUnprocessedData, "ZZ9976.pdf");
+    const again = applyCsddPdfToEmptyFields(first.block, fields, rawUnprocessedData, "ZZ9976.pdf");
     expect(again.writtenLabels.filter((label) => label !== "neapstrādātais teksts")).toEqual([]);
     expect(again.note).not.toMatch(/aizpildīti tukšie lauki/);
     expect(again.block.ownerCountLatvia).toBe("2");
-    expect(again.block.registrationNumber === "NE6693" || again.block.makeModel.length > 0).toBe(true);
+    expect(again.block.registrationNumber === "ZZ9976" || again.block.makeModel.length > 0).toBe(true);
   });
 
   it("preview bez CSDD ielāpa neatgriež AI izmaiņas", () => {
@@ -171,10 +171,10 @@ Informācija sagatavota elektroniski 02.11.2026 14:40:00.`;
   });
 
   it("does not overwrite existing CSDD scalar fields", () => {
-    const { fields } = buildCsddFieldsFromPdfSources({ textHint: HB5743_CSDD_RAW, aiRaw: "" });
-    const existing = { ...emptyCsddFields(), registrationNumber: "KG982", comments: "Eksperta piezīme" };
-    const merged = mergeCsddFieldsFillEmpty(existing, fields, HB5743_CSDD_RAW);
-    expect(merged.registrationNumber).toBe("KG982");
+    const { fields } = buildCsddFieldsFromPdfSources({ textHint: ZZ9984_CSDD_RAW, aiRaw: "" });
+    const existing = { ...emptyCsddFields(), registrationNumber: "ZZ988", comments: "Eksperta piezīme" };
+    const merged = mergeCsddFieldsFillEmpty(existing, fields, ZZ9984_CSDD_RAW);
+    expect(merged.registrationNumber).toBe("ZZ988");
     expect(merged.comments).toBe("Eksperta piezīme");
     expect(merged.makeModel).toContain("HONDA");
   });

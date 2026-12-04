@@ -1,5 +1,5 @@
 /**
- * BMW 650i WBAYM9C55DDW20079 - Copart USA / Luiziāna.
+ * BMW 650i WBAYM9C51DDW90033 - Copart USA / Luiziāna.
  * CarVertical kļūdaini raksta „Kanāda”. PDF ģenerācijas regresija, ne dizains.
  */
 import { describe, expect, it } from "vitest";
@@ -19,7 +19,7 @@ import {
 import { buildVehicleLifecycleEvents } from "@/lib/vehicle-lifecycle-timeline";
 import { synthesizeOwnerCountsFromPdfInput } from "@/lib/owner-count-synthesis";
 
-const VIN = "WBAYM9C55DDW20079";
+const VIN = "WBAYM9C51DDW90033";
 
 function bmw650iShape() {
   const csdd = emptyCsddFields();
@@ -95,7 +95,7 @@ function bmw650iShape() {
   };
 }
 
-describe("BMW 650i WBAYM9C55DDW20079 PDF audit regression", () => {
+describe("BMW 650i WBAYM9C51DDW90033 PDF audit regression", () => {
   it("maps Copart Louisiana to US and does not show an EU flag", () => {
     expect(countryLabelToIso2("Baton Rouge, LA")).toBe("US");
     expect(normalizeCountryNameLv("Luiziāna (LA)")).toBe("ASV");

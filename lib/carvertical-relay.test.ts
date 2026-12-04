@@ -71,7 +71,7 @@ describe("CarVertical relejs: lapu atpazīšana", () => {
   it("atskaišu saraksts: tikai id, VIN, statuss, datumi; beigusies netiek ņemta", () => {
     const list = parseReportsList({
       results: [
-        { id: "a1", vin: VIN, reportStatus: 30, createdAt: "2026-10-01T10:00:00Z", expiresAt: "2026-12-31", createdByUsername: "x@y.lv" },
+        { id: "a1", vin: VIN, reportStatus: 30, createdAt: "2026-10-01T10:00:00Z", expiresAt: "2026-12-31", createdByUsername: "x@y.example.lv" },
         { id: "a2", vin: VIN, reportStatus: 30, createdAt: "2026-11-01T10:00:00Z", expiresAt: "2026-12-31" },
         { id: "old", vin: VIN2, reportStatus: 30, createdAt: "2025-01-01", expiresAt: "2025-06-01" },
         { id: "bad", vin: "123" },

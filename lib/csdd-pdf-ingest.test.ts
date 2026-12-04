@@ -75,7 +75,7 @@ describe("csdd-pdf-ingest", () => {
     };
     const local = {
       ...emptyCsddFields(),
-      registrationNumber: "NE6693",
+      registrationNumber: "ZZ9976",
       mileageHistory: [{ date: "02.09.2025", odometer: "148100", country: "Latvija" }],
       prevInspectionBlock: { ...emptyPrev, odometer: "148220" },
     };
@@ -83,7 +83,7 @@ describe("csdd-pdf-ingest", () => {
     expect(merged.ownerCountLatvia).toBe("2");
     expect(merged.previousRegistrationCountry).toBe("LIETUVA");
     expect(merged.fuelType).toMatch(/Dīze/);
-    expect(merged.registrationNumber).toBe("NE6693");
+    expect(merged.registrationNumber).toBe("ZZ9976");
     expect(merged.mileageHistory[0]?.odometer).toBe("148100");
     expect(merged.ownerRegistrationEvents).toHaveLength(1);
     expect(merged.technicalInspectionHistory[0]?.defects).toHaveLength(1);
@@ -91,11 +91,11 @@ describe("csdd-pdf-ingest", () => {
   });
 
   it("asks for AI when the text layer kept the plate but missed owners promised by the PDF", () => {
-    const local = { ...emptyCsddFields(), registrationNumber: "NE6693" };
+    const local = { ...emptyCsddFields(), registrationNumber: "ZZ9976" };
     const raw = `${SAMPLE_RAW}\nĪpašnieku skaits Latvijā 2\nIepriekšējā reģistrācijas valsts LIETUVA`;
     expect(csddTextLayerNeedsAiFallback(local, raw)).toBe(true);
     const filled = { ...local, ownerCountLatvia: "2", previousRegistrationCountry: "LIETUVA" };
-    expect(csddTextLayerNeedsAiFallback(filled, "Reģistrācijas numurs NE6693")).toBe(false);
+    expect(csddTextLayerNeedsAiFallback(filled, "Reģistrācijas numurs ZZ9976")).toBe(false);
   });
 
   it("buildCsddPdfParseResultFromTextLayer matches paste-quality parse", () => {

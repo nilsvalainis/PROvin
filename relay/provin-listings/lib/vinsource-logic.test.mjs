@@ -63,7 +63,7 @@ test("readCarfaxRecordCheck: 200 ar recordCheck = found, 422/404 = none, citādi
 
 test("carfaxRecordCheckMatches: tikai šī VIN record-check", () => {
   assert.equal(carfaxRecordCheckMatches(`https://web-backend.carfax.eu/api/v1/record-check/${VIN}?variant=VARIANT_1&recaptchaToken=x`, VIN), true);
-  assert.equal(carfaxRecordCheckMatches("https://web-backend.carfax.eu/api/v1/record-check/TMBJH9NP9H7561596", VIN), false);
+  assert.equal(carfaxRecordCheckMatches("https://web-backend.carfax.eu/api/v1/record-check/TMBJH9NP4H7590004", VIN), false);
   assert.equal(carfaxRecordCheckMatches(`https://evil.example/api/v1/record-check/${VIN}`, VIN), false);
 });
 

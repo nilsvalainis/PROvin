@@ -15,7 +15,7 @@ describe("servera PDF ceļi", () => {
   });
 
   it("faila nosaukums vienmēr drošs un ar .pdf", () => {
-    expect(safeReportPdfFilename("PROVIN_AUDITS_WBA3K31080F656545.pdf")).toBe("PROVIN_AUDITS_WBA3K31080F656545.pdf");
+    expect(safeReportPdfFilename("PROVIN_AUDITS_WBA3K31020F690013.pdf")).toBe("PROVIN_AUDITS_WBA3K31020F690013.pdf");
     expect(safeReportPdfFilename('a b"/<x>.html')).toBe("a_b_x_.pdf");
     expect(safeReportPdfFilename("")).toBe("PROVIN_atskaite.pdf");
   });

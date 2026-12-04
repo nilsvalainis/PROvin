@@ -1,7 +1,7 @@
 /**
  * NL numura (kenteken) atrašana citu avotu tekstā, lai RDW atvērtos datus varētu nolasīt bez
  * operatora ievades. Tikai stingri konteksti (kenteken, Finnik «Numurs:», NL numura zīme blakus
- * vārdam Nīderlande/Netherlands), jo LV numuri (piem. OR8671) pēc formas sakrīt ar NL sidecode 1.
+ * vārdam Nīderlande/Netherlands), jo LV numuri (piem. ZZ9948) pēc formas sakrīt ar NL sidecode 1.
  * Pēc RDW nolasīšanas marku vēl salīdzina ar VIN marku (sk. `parseRdwOpenData`).
  */
 

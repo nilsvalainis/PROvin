@@ -29,7 +29,7 @@ describe("pickClientReportPdfAttachment", () => {
 describe("emailsMatchForPartnerArchive", () => {
   it("matches emails case-insensitively", () => {
     expect(emailsMatchForPartnerArchive("Demo@PROvin.lv", "demo@provin.lv")).toBe(true);
-    expect(emailsMatchForPartnerArchive("a@b.lv", "c@d.lv")).toBe(false);
-    expect(emailsMatchForPartnerArchive("", "a@b.lv")).toBe(false);
+    expect(emailsMatchForPartnerArchive("a@b.example.lv", "c@d.example.lv")).toBe(false);
+    expect(emailsMatchForPartnerArchive("", "a@b.example.lv")).toBe(false);
   });
 });

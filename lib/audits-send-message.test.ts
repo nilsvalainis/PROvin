@@ -142,7 +142,7 @@ describe("B2B noteikšana un valoda", () => {
 });
 
 describe("kontrolsaraksts (13.11 LAW) bloķē sūtīšanu", () => {
-  const base = { busy: false, channel: "email" as const, email: "a@b.lv", subject: "S", text: "T" };
+  const base = { busy: false, channel: "email" as const, email: "a@b.example.lv", subject: "S", text: "T" };
   it("līdz visi 4 punkti atzīmēti - «Sūtīt» neaktīva", () => {
     expect(auditSendBlockedReason({ ...base, checks: AUDIT_SEND_CHECKS_EMPTY })).toBe("Pārbaude 0 / 4");
     expect(auditSendBlockedReason({ ...base, checks: [true, true, true, false] })).toBe("Pārbaude 3 / 4");

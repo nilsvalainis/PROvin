@@ -67,11 +67,11 @@ describe("fona darbu stāvokļi", () => {
         commits++;
         expect(job.input.pdf).toBe("x.pdf");
         expect(job.status).toBe("committing");
-        return { sentTo: "a@b.lv" };
+        return { sentTo: "a@b.example.lv" };
       },
     }));
     expect(done?.status).toBe("done");
-    expect(done?.result).toEqual({ sentTo: "a@b.lv" });
+    expect(done?.result).toEqual({ sentTo: "a@b.example.lv" });
     expect(done?.log.map((l) => l.status)).toEqual(["queued", "running", "committing", "done"]);
     expect(commits).toBe(1);
   });

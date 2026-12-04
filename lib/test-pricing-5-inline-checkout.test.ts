@@ -25,7 +25,7 @@ describe("test-pricing-5 inline checkout", () => {
     ).toBe(true);
     /** Bez sludinājuma saites — derīgs VIN vai numurzīme pietiek. */
     expect(validateTp5InlineFields("", "1HGCM82633A004352").ok).toBe(true);
-    expect(validateTp5InlineFields("", "KG982").ok).toBe(true);
+    expect(validateTp5InlineFields("", "ZZ988").ok).toBe(true);
     expect(validateTp5InlineFields("", "AB-1234").ok).toBe(true);
     const truncated = validateTp5InlineFields("", "W0VZCYHZXN684325");
     expect(truncated.ok).toBe(false);
@@ -36,7 +36,7 @@ describe("test-pricing-5 inline checkout", () => {
     expect(validateTp5InlineFields("", "AB").ok).toBe(false);
     expect(validateTp5InlineFields("", "ABCD123").ok).toBe(false);
     /** Ja saite ievadīta — tai jābūt pilnai (ne tikai sakne). */
-    expect(validateTp5InlineFields("https://www.ss.lv", "KG982").ok).toBe(false);
+    expect(validateTp5InlineFields("https://www.ss.lv", "ZZ988").ok).toBe(false);
   });
 
   it("localizes validation messages (lv default, en on request)", () => {

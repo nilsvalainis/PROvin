@@ -38,7 +38,7 @@ describe("provin-aggregate-case-rules", () => {
         emissionStandard: "Euro 4",
       },
     });
-    const fp = extractVehicleReportFingerprint(blocks, { vin: "WBAPX51050CU09550" });
+    const fp = extractVehicleReportFingerprint(blocks, { vin: "WBAPX51060CU90025" });
     fp.engineCode = "M57/T2";
     fp.typeCode = "PX61";
     const packs = selectAggregateCasePacks(fp);

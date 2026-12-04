@@ -60,7 +60,7 @@ export const FIXTURE_GOOD_INPUT: CompanyVerifyInput = {
   companyAddress: "Brivibas iela 1, Riga",
   vatNumber: "LV40103123456",
   contactName: "Jānis Bērziņš",
-  email: "janis@demo-auto.lv",
+  email: "janis@demo-auto.example.lv",
 };
 
 export const FIXTURE_FREE_MAIL_INPUT: CompanyVerifyInput = {

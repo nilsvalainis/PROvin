@@ -116,7 +116,7 @@ describe("carfax-inbox-logic", () => {
 
   it("priekšskatījuma URL ar VIN; nederīgs VIN -> null", () => {
     expect(carfaxPreviewUrl(` ${VIN.toLowerCase()} `)).toBe(`https://www.carfax.eu/preview-page?vin=${VIN}`);
-    expect(carfaxPreviewUrl("RO8544")).toBeNull();
+    expect(carfaxPreviewUrl("ZZ9947")).toBeNull();
   });
 
   it("purchase normalizācija un «Gaida PDF» stāvoklis", () => {

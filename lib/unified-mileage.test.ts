@@ -235,7 +235,7 @@ describe("analyzeUnifiedMileageAnomalies", () => {
   });
 
   it("treats a stale dealer-order odometer as „dokumenta datums ≠ nolasījuma datums”, not a contradiction", () => {
-    // BMW WBA3D91080J411190: 02.10.2014 atslēgas nolasījums 41874, pasūtījumi 28.10.2014 / 09.01.2015 ar 33472.
+    // BMW WBA3D91050J490012: 02.10.2014 atslēgas nolasījums 41874, pasūtījumi 28.10.2014 / 09.01.2015 ar 33472.
     const rows = [
       row({ date: "03.05.2014", odometer: "33472", sourceLabel: "DEALER", sourceOrder: 0, sortableTime: Date.UTC(2014, 4, 3) }),
       row({ date: "02.10.2014", odometer: "41874", sourceLabel: "DEALER", sourceOrder: 1, sortableTime: Date.UTC(2014, 9, 2) }),

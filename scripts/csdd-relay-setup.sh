@@ -123,7 +123,7 @@ echo "== Pārbaude"
 curl -fsS http://127.0.0.1:8787/health && echo
 curl -s -o /tmp/csdd-test.xml -w 'CSDD paraugs: HTTP %{http_code}\n' \
   -H "Authorization: Bearer $CSDD_RELAY_TOKEN" \
-  'http://127.0.0.1:8787/zvt/plsql/epak.tl_tehn_dati?nr1=NG8493'
+  'http://127.0.0.1:8787/zvt/plsql/epak.tl_tehn_dati?nr1=ZZ9975'
 head -c 300 /tmp/csdd-test.xml; echo
 
 cat <<'EOF'

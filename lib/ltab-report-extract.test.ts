@@ -17,7 +17,7 @@ import { normalizePdfExtractedText } from "@/lib/pdf-text-normalize";
 const LTAB_TEXT = `
 Transportlīdzekļa zaudējumu dati uz 13.08.2026 20:06:02
 
-Transportlīdzeklis AUDI A6 AVANT, izlaiduma gads 2016. Valsts numura zīme OB5401.
+Transportlīdzeklis AUDI A6 AVANT, izlaiduma gads 2016. Valsts numura zīme ZZ9968.
 
 Negadījumu skaits: 2
 
@@ -64,7 +64,7 @@ describe("LTAB izziņas parseris", () => {
     expect(cert!.issuedAt).toBe("13.08.2026 20:06:02");
     expect(cert!.makeModel).toBe("AUDI A6 AVANT");
     expect(cert!.year).toBe("2016");
-    expect(cert!.plate).toBe("OB5401");
+    expect(cert!.plate).toBe("ZZ9968");
     expect(cert!.accidentCount).toBe("2");
     expect(cert!.insuredFrom).toBe("31.07.2019");
     expect(cert!.insuredTo).toBe("31.01.2027");
@@ -82,17 +82,17 @@ describe("LTAB izziņas parseris", () => {
 
   it("nolasa izziņu bez negadījumiem (0 CSNg rindas)", () => {
     const clean = `Transportlīdzekļa zaudējumu dati uz 14.08.2026 11:22:45
-Transportlīdzeklis FORD GALAXY, izlaiduma gads 2013. Valsts numura zīme OP4122.
+Transportlīdzeklis FORD GALAXY, izlaiduma gads 2013. Valsts numura zīme ZZ9953.
 Negadījumu skaits: 0
 Laikā no 15.07.2026 līdz 14.08.2026 apdrošināts 31 dienas.
 Zaudējumu dati:
-Uz 14.08.2026 11:22:45 automašīnai ar valsts numura zīmi OP4122 nav reģistrēts neviens negadījums
+Uz 14.08.2026 11:22:45 automašīnai ar valsts numura zīmi ZZ9953 nav reģistrēts neviens negadījums
 Izziņa ir sagatavota automātiski no OCTA informācijas sistēmas.`;
     for (const text of [clean, normalizePdfExtractedText(clean)]) {
       const cert = extractLtabCertificate(text);
       expect(cert).not.toBeNull();
       expect(cert!.issuedAt).toBe("14.08.2026 11:22:45");
-      expect(cert!.plate).toBe("OP4122");
+      expect(cert!.plate).toBe("ZZ9953");
       expect(cert!.accidentCount).toBe("0");
       expect(cert!.insuredDays).toBe("31");
       expect(cert!.claims).toHaveLength(0);
@@ -116,7 +116,7 @@ Izziņa ir sagatavota automātiski no OCTA informācijas sistēmas.`;
     ]);
     expect(result.changedKeys).toEqual(["ltab"]);
     const ltab = result.sourceBlocks.ltab;
-    expect(ltab.certificate?.plate).toBe("OB5401");
+    expect(ltab.certificate?.plate).toBe("ZZ9968");
     expect(ltab.rows.filter((r) => r.csngDate.trim())).toHaveLength(2);
     expect(ltab.rows[0]?.incidentNo).toBe("Latvija");
     expect(ltab.rows[0]?.lossAmount).toContain("778,22");
@@ -174,7 +174,7 @@ Izziņa ir sagatavota automātiski no OCTA informācijas sistēmas.`;
 
 const AUDI_A6_PDF_RAW = `
 Transportlīdzekļa zaudējumu dati uz 13.08.2026 20:06:02
-Transportlīdzeklis AUDI A6 AVANT, izlaiduma gads 2016. Valsts numura zīme OB5401.
+Transportlīdzeklis AUDI A6 AVANT, izlaiduma gads 2016. Valsts numura zīme ZZ9968.
 Negadījumu skaits: 2
 Laikā no 31.07.2019 līdz 31.01.2027 apdrošināts 2216 dienas.
 Zaudējumu dati:
@@ -190,10 +190,10 @@ Cietušais1599.00
 Izziņa ir sagatavota automātiski no OCTA informācijas sistēmas.
 `.trim();
 
-/** VOLVO XC90 MA1459 — reāls pdf-parse izvads: pirmajai rindai nav summas. */
+/** VOLVO XC90 ZZ9978 — reāls pdf-parse izvads: pirmajai rindai nav summas. */
 const VOLVO_XC90_RAW = `
 Transportlīdzekļa zaudējumu dati uz 04.09.2026 21:21:51
-Transportlīdzeklis VOLVO XC90, izlaiduma gads 2019. Valsts numura zīme MA1459.
+Transportlīdzeklis VOLVO XC90, izlaiduma gads 2019. Valsts numura zīme ZZ9978.
 Negadījumu skaits: 3
 Laikā no 26.03.2019 līdz 25.01.2027 apdrošināts 2863 dienas.
 Zaudējumu dati:

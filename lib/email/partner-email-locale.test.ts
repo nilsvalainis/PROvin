@@ -12,9 +12,9 @@ describe("partneru e-pasti citās valodās nav LV hibrīdi", () => {
     process.env.SMTP_PASS = "y";
     const m = await import("@/lib/email/send-transactional");
     sent.length = 0;
-    await m.sendPartnerVerifyEmail({ to: "a@b.lv", verifyUrl: "https://www.provin.lv/x", locale });
-    await m.sendPartnerVerifyEmail({ to: "a@b.lv", verifyUrl: "https://www.provin.lv/x", locale, purpose: "email_change" });
-    await m.sendPartnerPasswordResetEmail({ to: "a@b.lv", resetUrl: "https://www.provin.lv/x", locale });
+    await m.sendPartnerVerifyEmail({ to: "a@b.example.lv", verifyUrl: "https://www.provin.lv/x", locale });
+    await m.sendPartnerVerifyEmail({ to: "a@b.example.lv", verifyUrl: "https://www.provin.lv/x", locale, purpose: "email_change" });
+    await m.sendPartnerPasswordResetEmail({ to: "a@b.example.lv", resetUrl: "https://www.provin.lv/x", locale });
     expect(sent).toHaveLength(3);
     for (const mail of sent) {
       expect(`${mail.subject}\n${mail.text}\n${mail.html}`).not.toMatch(/Apstiprin|ignorējiet|Iestatīt|derīga/);
@@ -24,7 +24,7 @@ describe("partneru e-pasti citās valodās nav LV hibrīdi", () => {
   it("lv paliek latviski", async () => {
     const m = await import("@/lib/email/send-transactional");
     sent.length = 0;
-    await m.sendPartnerVerifyEmail({ to: "a@b.lv", verifyUrl: "https://www.provin.lv/x", locale: "lv" });
+    await m.sendPartnerVerifyEmail({ to: "a@b.example.lv", verifyUrl: "https://www.provin.lv/x", locale: "lv" });
     expect(sent[0]!.html).toContain("Apstipriniet e-pastu");
   });
 });

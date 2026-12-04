@@ -50,7 +50,7 @@ import { POST as adminPOST } from "@/app/api/admin/business-links/route";
 import { POST as checkoutPOST } from "@/app/api/business-link/checkout/route";
 import { consumeBusinessLinkByHash, readBusinessLinkByToken } from "@/lib/business-link-store";
 
-const VIN = "WBAFF41030L065449";
+const VIN = "WBAFF41000L090020";
 
 function json(url: string, body: unknown): Request {
   return new Request(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

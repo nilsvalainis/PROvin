@@ -12,16 +12,16 @@ const facts = (name: string) => {
 
 describe("17.11 klase C: AI faktu lapa sakrīt ar nobraukuma tabulu", () => {
   it("BMW 650i: ievades kļūdas, novecojis dokuments un sludinājums nav kritumi (agrāk 5, 'lielākais kritums 54 722 km')", () => {
-    const f = facts("WBAYM9C55DDW20079");
+    const f = facts("WBAYM9C51DDW90033");
     expect(f.rollbacks).toEqual([]);
     expect(f.maxRollbackDropKm).toBe(0);
   });
 
   it("īstās korekcijas paliek faktu lapā kā kritumi", () => {
     for (const [name, from, to] of [
-      ["WF0K-maskets-VmX9EF", 529000, 195623],
-      ["TMBJH9NP9H7561596", 253760, 181345],
-      ["1FTEX15NXSKB79831", 339738, 72348],
+      ["WF0K-maskets-anon01", 529000, 195623],
+      ["TMBJH9NP4H7590004", 253760, 181345],
+      ["1FTEX15N2SKB90001", 339738, 72348],
     ] as const) {
       const f = facts(name);
       expect(f.odometerAnomaly).toBe(true);

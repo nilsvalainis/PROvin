@@ -61,7 +61,7 @@ function expectCleanClientText(text: string) {
 
 describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () => {
   it("Škoda Superb (SE 253 760 -> LV 181 345): pierādāmā + aprēķinātā + aplēstais", () => {
-    const { rows, facts } = load("TMBJH9NP9H7561596");
+    const { rows, facts } = load("TMBJH9NP4H7590004");
     const c = computeOdometerCorrection(rows);
     expect(c).not.toBeNull();
     expect(c!.high).toMatchObject({ date: "11.05.2020", km: 253760 });
@@ -90,7 +90,7 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
   });
 
   it("Ford F-150 (EE 340 543 -> LV 72 348): augstākais nav krituma 'no' punkts; aprēķinātā daļa ~1 000 km", () => {
-    const { rows, facts } = load("1FTEX15NXSKB79831");
+    const { rows, facts } = load("1FTEX15N2SKB90001");
     // Tabulas kritums sākas no CarVertical 12.2025 339 738, bet augstākais rādījums pirms krituma ir 10.07.2025 340 543.
     expect(classifyOdometerAnomalies(prepareUnifiedMileageDisplayRows(rows)).find((a) => a.class === "rollback")?.fromKm).toBe(339738);
     const c = computeOdometerCorrection(rows);
@@ -107,7 +107,7 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
   });
 
   it("Ford Galaxy (DK 529 000 -> LV 195 623)", () => {
-    const { rows } = load("WF0K-maskets-VmX9EF");
+    const { rows } = load("WF0K-maskets-anon01");
     const c = computeOdometerCorrection(rows);
     expect(c!.provableKm).toBe(333377);
     // ~69 000 km gadā x 2,37 g. bez rādījumiem (20.04.2022 -> 01.09.2024); Nils 03.12: ņem tikai 24 mēn. (2 g.).
@@ -122,7 +122,7 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
   });
 
   it("PDF krituma bloks ar faktu lapas apstiprinātajiem kritumiem = komentāra korekcija (Galaxy, F-150)", () => {
-    for (const vin of ["WF0K-maskets-VmX9EF", "1FTEX15NXSKB79831"]) {
+    for (const vin of ["WF0K-maskets-anon01", "1FTEX15N2SKB90001"]) {
       const { fx, rows, facts } = load(vin);
       const confirmed = odometerCorrectionConfirmedDropsFromBlocks(fx.sourceBlocks);
       expect(confirmed.length, vin).toBeGreaterThan(0);
@@ -139,13 +139,13 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
   });
 
   it("operators kritumu atcēlis - korekcijas nav", () => {
-    const { rows } = load("TMBJH9NP9H7561596");
+    const { rows } = load("TMBJH9NP4H7590004");
     const a = classifyOdometerAnomalies(prepareUnifiedMileageDisplayRows(rows)).find((x) => x.class === "rollback")!;
     expect(computeOdometerCorrection(rows, { overrides: [{ key: a.key, action: "dismiss" }] })).toBeNull();
   });
 
   it("validators neatzīmē aplēsto faktisko nobraukumu kā neatbilstošu rādījumu", () => {
-    const { facts } = load("TMBJH9NP9H7561596");
+    const { facts } = load("TMBJH9NP4H7590004");
     const text = formatOdometerCorrectionClientTextLv(facts.odometerCorrection!);
     const flags = checkCommentContradictions({ text, field: "mileage", facts });
     expect(flags.filter((f) => f.id === "km_mismatch" || f.id === "computed_km_exceeds_total")).toEqual([]);
@@ -154,27 +154,27 @@ describe("odometra korekcija: īstas manipulācijas > 20 000 km (etaloni)", () =
 
 describe("odometra korekcija: kur tā NEDRĪKST parādīties (etaloni)", () => {
   it("BMW 650i: dīlera 18.03.2016 105 643 ir ievades kļūda (kritums 18 397) - nav korekcijas", () => {
-    const { rows, facts } = load("WBAYM9C55DDW20079");
+    const { rows, facts } = load("WBAYM9C51DDW90033");
     expect(computeOdometerCorrection(rows)).toBeNull();
     expect(facts.odometerCorrection ?? null).toBeNull();
     expect(facts.sheet).not.toContain(ODOMETER_CORRECTION_FACTS_HEADER);
   });
 
   it("BMW 640i: ievades kļūda + kritums 13 358 km (< 20 000) - nav korekcijas", () => {
-    const { rows, facts } = load("WBALW3C59CC891863");
+    const { rows, facts } = load("WBALW3C54CC890023");
     expect(facts.rollbacks.length).toBeGreaterThan(0);
     expect(computeOdometerCorrection(rows)).toBeNull();
     expect(facts.sheet).not.toContain(ODOMETER_CORRECTION_FACTS_HEADER);
   });
 
   it("BMW 330i: kritums 17 338 km (< 20 000) - nav korekcijas", () => {
-    const { rows, facts } = load("WBA5R1C0XLFH42873");
+    const { rows, facts } = load("WBA5R1C06LFH90015");
     expect(facts.rollbacks.length).toBeGreaterThan(0);
     expect(computeOdometerCorrection(rows)).toBeNull();
   });
 
   it("tīra lieta (BMW M340i) - nav korekcijas", () => {
-    const { rows } = load("WBA6N11090FM46528");
+    const { rows } = load("WBA6N11040FM90016");
     expect(computeOdometerCorrection(rows)).toBeNull();
   });
 });

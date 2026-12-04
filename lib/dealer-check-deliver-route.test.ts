@@ -67,7 +67,7 @@ beforeEach(() => {
 describe("dīlera datu piegādes API", () => {
   it("bez admina - 401", async () => {
     state.admin = false;
-    expect((await post({ id: ID, action: "email", to: "a@b.lv", subject: "a", text: "b", confirmed: true })).status).toBe(401);
+    expect((await post({ id: ID, action: "email", to: "a@b.example.lv", subject: "a", text: "b", confirmed: true })).status).toBe(401);
     expect(state.sent).toHaveLength(0);
   });
 
@@ -79,16 +79,16 @@ describe("dīlera datu piegādes API", () => {
   });
 
   it("e-pasts bez apstiprinājuma netiek sūtīts", async () => {
-    const res = await post({ id: ID, action: "email", to: "a@b.lv", subject: "a", text: "b" });
+    const res = await post({ id: ID, action: "email", to: "a@b.example.lv", subject: "a", text: "b" });
     expect(res.status).toBe(400);
     expect(state.sent).toHaveLength(0);
   });
 
   it("e-pasts ar apstiprinājumu - sūta un ieraksta žurnālā", async () => {
-    const res = await post({ id: ID, action: "email", to: "a@b.lv", subject: "a", text: "b", confirmed: true });
+    const res = await post({ id: ID, action: "email", to: "a@b.example.lv", subject: "a", text: "b", confirmed: true });
     expect(res.status).toBe(200);
     expect(state.sent).toHaveLength(1);
-    expect(state.deliveries).toMatchObject([{ kind: "email", target: "a@b.lv" }]);
+    expect(state.deliveries).toMatchObject([{ kind: "email", target: "a@b.example.lv" }]);
   });
 
   it("Autoparks: auto nav parkā - 409, žurnālā nekas", async () => {
@@ -125,7 +125,7 @@ describe("piegādes UI teksti", () => {
   it("žurnāla rinda un PDF saite", () => {
     const d: DealerCheckDelivery = { kind: "autoparks", at: "2026-11-19T10:00:00.000Z", target: "BMW 320d", path: "/STOCK/x.pdf" };
     expect(dealerCheckDeliveryLine(d)).toContain("Autoparks + STOCK · BMW 320d");
-    expect(dealerCheckDeliveryLine({ kind: "email", at: "2026-11-19T10:00:00.000Z", target: "a@b.lv" })).toContain("e-pasts · a@b.lv");
+    expect(dealerCheckDeliveryLine({ kind: "email", at: "2026-11-19T10:00:00.000Z", target: "a@b.example.lv" })).toContain("e-pasts · a@b.example.lv");
     expect(dealerCheckServerPdfHref("dc-1")).toBe("/api/admin/dealer-check/server-pdf?id=dc-1");
   });
 });

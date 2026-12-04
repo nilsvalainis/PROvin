@@ -13,7 +13,7 @@ const VIN = "WVWZZZ1KZAW000001";
 function peek(over: Partial<QuickEvalMatchPeek> = {}): QuickEvalMatchPeek {
   return {
     id: "p1",
-    email: "a@b.lv",
+    email: "a@b.example.lv",
     phone: "+371 26 000 000",
     createdAt: "2026-10-01T10:00:00.000Z",
     vehicle: vehicleKeys(VIN, "AB-1234"),
@@ -26,7 +26,7 @@ function order(over: Partial<QuickEvalMatchOrder> = {}): QuickEvalMatchOrder {
   return {
     id: "cs_1",
     createdMs: Date.parse("2026-10-03T10:00:00.000Z"),
-    emails: ["A@B.lv"],
+    emails: ["A@B.example.lv"],
     phones: [],
     vehicle: vehicleKeys(VIN.toLowerCase()),
     ...over,
@@ -36,7 +36,7 @@ function order(over: Partial<QuickEvalMatchOrder> = {}): QuickEvalMatchOrder {
 describe("pickAutoImportPeek", () => {
   it("needs both VIN and e-mail", () => {
     expect(pickAutoImportPeek(order(), [peek()])?.id).toBe("p1");
-    expect(pickAutoImportPeek(order({ emails: ["c@d.lv"] }), [peek()])).toBeNull();
+    expect(pickAutoImportPeek(order({ emails: ["c@d.example.lv"] }), [peek()])).toBeNull();
     expect(pickAutoImportPeek(order({ vehicle: vehicleKeys("TMBZZZ1Z0A0000001") }), [peek()])).toBeNull();
   });
 

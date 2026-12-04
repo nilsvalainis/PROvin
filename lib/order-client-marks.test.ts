@@ -85,7 +85,7 @@ describe("server-side dealer send record", () => {
       review: true,
     });
     expect(dealerSendRecordFromInput({ situation: "ready", review: true }, "email", at, "no_data").review).toBe(true);
-    const rec = dealerSendRecordFromInput({ situation: "ready", to: "a@b.lv" } as never, "email", at, "ready");
+    const rec = dealerSendRecordFromInput({ situation: "ready", to: "a@b.example.lv" } as never, "email", at, "ready");
     expect(JSON.stringify(rec)).not.toContain("@");
   });
 });

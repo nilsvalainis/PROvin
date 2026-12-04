@@ -42,9 +42,9 @@ describe("stripeCheckoutEmailFields", () => {
   });
 
   it("sets Checkout customer_email and metadata together", () => {
-    expect(stripeCheckoutEmailFields("a@b.lv")).toEqual({
-      customer_email: "a@b.lv",
-      metadata: { [CHECKOUT_EMAIL_METADATA_KEY]: "a@b.lv" },
+    expect(stripeCheckoutEmailFields("a@b.example.lv")).toEqual({
+      customer_email: "a@b.example.lv",
+      metadata: { [CHECKOUT_EMAIL_METADATA_KEY]: "a@b.example.lv" },
     });
   });
 });

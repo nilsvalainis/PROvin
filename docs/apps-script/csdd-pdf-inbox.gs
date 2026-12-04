@@ -36,7 +36,7 @@ var LABEL_CHECK = "PROVIN-pārbaudīt";
 var QUERY = "has:attachment filename:pdf newer_than:7d -from:carfax.eu";
 var MAX_THREADS = 30;
 var MAX_PDF_BYTES = 8 * 1024 * 1024;
-/** LV numurzīme: 2-3 burti + 1-4 cipari (piem. RO8544, ABC123). */
+/** LV numurzīme: 2-3 burti + 1-4 cipari (piem. ZZ9947, ABC123). */
 var PLATE_RE = /(^|[^A-Z0-9])[A-Z]{2,3}[ -]?\d{1,4}([^A-Z0-9]|$)/i;
 var SCAN_BYTES = 4096;
 

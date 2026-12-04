@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { readVinSource } from "./vinsource-page.mjs";
 
-const VIN = "TMBJH9NP9H7561596";
+const VIN = "TMBJH9NP4H7590004";
 const REJECT = { status: 403, text: '{"error":"INVALID_CAPTCHA"}' };
 const FOUND = { status: 200, text: JSON.stringify({ recordCheck: { displayRecords: 10 } }) };
 

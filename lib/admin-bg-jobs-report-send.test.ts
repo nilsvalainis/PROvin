@@ -68,7 +68,7 @@ describe("paziņojuma teksts", () => {
   it("statusi latviski", () => {
     expect(bgJobBannerLine({ ...j, status: "running" }).title).toBe("Gatavo PDF fonā");
     expect(bgJobBannerLine({ ...j, status: "running", attempts: 1 }).detail).toBe("2. mēģinājums no 3");
-    expect(bgJobBannerLine({ ...j, status: "done", result: { sentTo: "a@b.lv" } })).toEqual({ title: "PDF nosūtīts", detail: "Uz a@b.lv" });
+    expect(bgJobBannerLine({ ...j, status: "done", result: { sentTo: "a@b.example.lv" } })).toEqual({ title: "PDF nosūtīts", detail: "Uz a@b.example.lv" });
     expect(bgJobBannerLine({ ...j, status: "error", error: "SMTP" })).toEqual({ title: "PDF nav nosūtīts - kļūda", detail: "SMTP" });
     expect(bgJobBannerLine({ ...j, status: "error", uncertain: true }).title).toBe("Nav zināms, vai aizgāja");
   });

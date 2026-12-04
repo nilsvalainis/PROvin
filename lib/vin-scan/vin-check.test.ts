@@ -17,7 +17,7 @@ describe("VIN kontrolcipars", () => {
 
 describe("VIN SCAN numuri", () => {
   it("pieņem LV 6 zīmes un UK 7 zīmes", () => {
-    expect(isValidScanPlate("lv", "NG8493")).toBe(true);
+    expect(isValidScanPlate("lv", "ZZ9975")).toBe(true);
     expect(isValidScanPlate("uk", "AB12CDE")).toBe(true);
     expect(isValidScanPlate("nl", "G-123-BB")).toBe(true);
     expect(isValidScanPlate("lt", "ABC123")).toBe(true);
@@ -25,8 +25,8 @@ describe("VIN SCAN numuri", () => {
     expect(isValidScanPlate("se", "BMX837")).toBe(true);
     expect(isValidScanPlate("se", "ABC12A")).toBe(true);
     expect(isValidScanPlate("se", "AB12")).toBe(false);
-    expect(parseVinScanPlates({ lv: "ng-8493", uk: "ab12 cde", se: "bmx 837" })).toMatchObject({
-      lv: "NG8493",
+    expect(parseVinScanPlates({ lv: "zz-9975", uk: "ab12 cde", se: "bmx 837" })).toMatchObject({
+      lv: "ZZ9975",
       uk: "AB12CDE",
       se: "BMX837",
     });

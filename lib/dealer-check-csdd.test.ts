@@ -21,7 +21,7 @@ const VIN = "WBA8A71070K896936";
 function sampleCsdd(patch: Partial<CsddTechData> = {}): CsddTechData {
   return {
     ...emptyCsddTechData(),
-    registrationNumber: "LR4521",
+    registrationNumber: "ZZ9979",
     vin: VIN,
     make: "BMW",
     model: "320d",
@@ -53,8 +53,8 @@ describe("Dīlera pārbaude: CSDD plate→VIN", () => {
   });
 
   it("derīga numurzīme kļūst par CSDD vaicājumu; nepilna numurzīme negaida VIN", () => {
-    expect(dealerCheckCsddLookupQuery("LR-4521", "")).toBe("LR4521");
-    expect(dealerCheckCsddLookupQuery("lr 4521", VIN)).toBe("LR4521");
+    expect(dealerCheckCsddLookupQuery("ZZ-9979", "")).toBe("ZZ9979");
+    expect(dealerCheckCsddLookupQuery("zz 9979", VIN)).toBe("ZZ9979");
     expect(dealerCheckCsddLookupQuery("LR", VIN)).toBe("");
     expect(dealerCheckCsddLookupQuery("", VIN)).toBe(VIN);
     expect(dealerCheckCsddLookupQuery("", "ABC")).toBe("");
@@ -62,12 +62,12 @@ describe("Dīlera pārbaude: CSDD plate→VIN", () => {
 
   it("CSDD rezultāts no v/n aizpilda VIN un formatē numuru", () => {
     const applied = applyDealerCheckCsddResult(
-      { vin: "", plate: "lr 4521" },
+      { vin: "", plate: "zz 9979" },
       { found: true, data: sampleCsdd(), message: "BMW 320d" },
     );
     expect(applied.found).toBe(true);
     expect(applied.vin).toBe(VIN);
-    expect(applied.plate).toBe("LR-4521");
+    expect(applied.plate).toBe("ZZ-9979");
     expect(dealerCheckVinFromCsdd({ found: true, data: sampleCsdd(), message: "" })).toBe(VIN);
   });
 
@@ -107,7 +107,7 @@ describe("Dīlera pārbaude: CSDD snapshot pirms OneAuto", () => {
     const emptyRecord: DealerCheckRecord | null = null;
     expect(dealerCheckHasCsddPreview(data)).toBe(true);
     expect(dealerCheckHasResult(emptyRecord)).toBe(false);
-    expect(dealerCheckCsddPreviewMatchesQuery(data, "LR-4521")).toBe(true);
+    expect(dealerCheckCsddPreviewMatchesQuery(data, "ZZ-9979")).toBe(true);
     expect(dealerCheckCsddPreviewMatchesQuery(data, VIN)).toBe(true);
     expect(dealerCheckCsddPreviewMatchesQuery(data, "AB-1234")).toBe(false);
   });

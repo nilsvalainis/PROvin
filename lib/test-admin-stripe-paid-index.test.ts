@@ -46,7 +46,7 @@ describe("admin-stripe-paid-index refresh policy", () => {
         amountTotal: 9999,
         currency: "EUR",
         paymentStatus: "paid" as const,
-        customerEmail: "a@b.lv",
+        customerEmail: "a@b.example.lv",
         vin: "W1K1186121N098109",
       },
     ];

@@ -450,7 +450,7 @@ describe("sludinājuma vēstures kartīte", () => {
     const html = buildClientReportDocumentHtml({
       payload: {
         sessionId: "cs_test",
-        vin: "WAUZZZ8V1H1033853",
+        vin: "WAUZZZ8V5H1090010",
         created: Date.now(),
         amountTotal: 7999,
         currency: "eur",
@@ -498,7 +498,7 @@ describe("tirgus „Cenas izmaiņas (eiro)” rinda PDF", () => {
     return buildClientReportDocumentHtml({
       payload: {
         sessionId: "cs_test",
-        vin: "WAUZZZ8V1H1033853",
+        vin: "WAUZZZ8V5H1090010",
         created: Date.now(),
         amountTotal: 7999,
         currency: "eur",

@@ -149,9 +149,9 @@ describe("zaļais indikators", () => {
 
 describe("idempotence", () => {
   it("rindā ieliek tikai vienreiz (labota atskaite datumu nemaina)", () => {
-    const d1 = enqueueReviewAsk(emptyReviewAskDoc(), { sessionId: "cs_1", reportSentAt: sentWed, email: "a@b.lv", lang: "lv" });
+    const d1 = enqueueReviewAsk(emptyReviewAskDoc(), { sessionId: "cs_1", reportSentAt: sentWed, email: "a@b.example.lv", lang: "lv" });
     expect(d1).not.toBeNull();
-    expect(enqueueReviewAsk(d1!, { sessionId: "cs_1", reportSentAt: "2026-11-27T10:00:00Z", email: "a@b.lv", lang: "lv" })).toBeNull();
+    expect(enqueueReviewAsk(d1!, { sessionId: "cs_1", reportSentAt: "2026-11-27T10:00:00Z", email: "a@b.example.lv", lang: "lv" })).toBeNull();
   });
 
   it("nosūtīts - vairs nesūta", () => {
@@ -174,11 +174,11 @@ describe("idempotence", () => {
     const doc = {
       ...emptyReviewAskDoc(),
       entries: { a: entry({ sessionId: "a", doneAt: "2026-10-01T10:00:00Z" }), b: entry({ sessionId: "b" }) },
-      lastAskByEmail: { "x@y.lv": { at: "2026-08-01T10:00:00Z", sessionId: "a" }, "z@y.lv": { at: "2026-11-20T10:00:00Z", sessionId: "b" } },
+      lastAskByEmail: { "x@y.example.lv": { at: "2026-08-01T10:00:00Z", sessionId: "a" }, "z@y.example.lv": { at: "2026-11-20T10:00:00Z", sessionId: "b" } },
     };
     const p = pruneReviewAskDoc(doc, THU_0900_UTC);
     expect(Object.keys(p.entries)).toEqual(["b"]);
-    expect(Object.keys(p.lastAskByEmail)).toEqual(["z@y.lv"]);
+    expect(Object.keys(p.lastAskByEmail)).toEqual(["z@y.example.lv"]);
   });
 });
 

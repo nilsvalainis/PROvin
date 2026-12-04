@@ -61,10 +61,10 @@ describe("order field validation: VIN vai numurzīme", () => {
   });
 
   it("accepts a Latvian license plate (with spaces or hyphen)", () => {
-    expect(isValidPlateNumber("KG982")).toBe(true);
-    expect(isValidPlateNumber("kg 982")).toBe(true);
+    expect(isValidPlateNumber("ZZ988")).toBe(true);
+    expect(isValidPlateNumber("zz 988")).toBe(true);
     expect(isValidPlateNumber("AB-1234")).toBe(true);
-    expect(isValidVinOrPlate("KG982")).toBe(true);
+    expect(isValidVinOrPlate("ZZ988")).toBe(true);
   });
 
   it("rejects non-LV plate patterns", () => {
@@ -102,7 +102,7 @@ describe("order field validation: VIN vai numurzīme", () => {
   it("validateOrderFields: plate ok, listing url optional, 16-char VIN rejected", () => {
     expect(
       validateOrderFields({
-        vin: "KG982",
+        vin: "ZZ988",
         listingUrl: "",
         email: "test@example.com",
         phone: "+371 21234567",
@@ -134,7 +134,7 @@ describe("order field validation: VIN vai numurzīme", () => {
     ).toBe("vin");
     expect(
       validateOrderFields({
-        vin: "KG982",
+        vin: "ZZ988",
         listingUrl: "https://www.ss.lv",
         email: "test@example.com",
         phone: "+371 21234567",
@@ -144,7 +144,7 @@ describe("order field validation: VIN vai numurzīme", () => {
 
   it("flags stored order VIN that is not 17 chars", () => {
     expect(orderVinIsNotSeventeen(VIN16)).toBe(true);
-    expect(orderVinIsNotSeventeen("KG982")).toBe(true);
+    expect(orderVinIsNotSeventeen("ZZ988")).toBe(true);
     expect(orderVinIsNotSeventeen(VIN17)).toBe(false);
     expect(orderVinIsNotSeventeen("")).toBe(false);
   });

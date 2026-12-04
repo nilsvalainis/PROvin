@@ -84,7 +84,7 @@ describe("admin-morning-summary-email", () => {
           id: "peek-new",
           createdAt: new Date(NOW - 3 * 3600_000).toISOString(),
           status: "new",
-          email: "peek@ok.lv",
+          email: "peek@ok.example.lv",
           listingUrl: "https://ss.com/msg/1",
         },
       ],

@@ -87,7 +87,7 @@ describe("LTAB relejs: lapu atpazīšana", () => {
 
   it("validates plates and personal-code format", () => {
     expect(isValidPlate("AB-1234")).toBe(true);
-    expect(isValidPlate("WBALW3C59CC891863")).toBe(false);
+    expect(isValidPlate("WBALW3C54CC890023")).toBe(false);
     expect(isValidPersonalCode(FAKE_CODE)).toBe(true);
     expect(isValidPersonalCode("01010112345")).toBe(true);
     expect(isValidPersonalCode("40003000000")).toBe(true);

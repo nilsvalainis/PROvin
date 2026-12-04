@@ -20,7 +20,7 @@ function entry(patch: Partial<DealerCheckHistoryEntry> = {}): DealerCheckHistory
   return {
     id: "dc-history-open-1",
     vin: VIN,
-    plate: "LR-4521",
+    plate: "ZZ-9979",
     template: "dzintarzeme",
     createdAt: "2026-11-02T10:00:00.000Z",
     fetchedAt: "2026-11-02T10:00:00.000Z",
@@ -38,7 +38,7 @@ function record(patch: Partial<DealerCheckRecord> = {}): DealerCheckRecord {
   return {
     id: "dc-history-open-1",
     vin: VIN,
-    plate: "LR-4521",
+    plate: "ZZ-9979",
     template: "dzintarzeme",
     selectedProducts: ["vin_decoder"],
     results: { vin_decoder: { ok: true, payload: { success: true, make: "VW" }, httpStatus: 200 } },
@@ -150,7 +150,7 @@ describe("dīlera pārbaužu saraksta filtrs", () => {
     expect(filterDealerCheckList(all, { ...DEALER_CHECK_LIST_DEFAULT_FILTER, vin: "wba8" }).map((r) => r.id)).toEqual([
       "dc-history-old-02",
     ]);
-    expect(filterDealerCheckList(all, { ...DEALER_CHECK_LIST_DEFAULT_FILTER, plate: "4521" }).map((r) => r.id)).toEqual([
+    expect(filterDealerCheckList(all, { ...DEALER_CHECK_LIST_DEFAULT_FILTER, plate: "9979" }).map((r) => r.id)).toEqual([
       "dc-history-open-1",
     ]);
     expect(filterDealerCheckList(all, { ...DEALER_CHECK_LIST_DEFAULT_FILTER, template: "cits" }).map((r) => r.id)).toEqual([

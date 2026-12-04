@@ -575,7 +575,7 @@ export function AdminVinScanV4({
   /** Pogas virs rezultātiem (Kopēt, JSON, Skenēt no jauna u.c.). */
   toolbar?: ReactNode;
   extraFlags?: readonly VinScanV4Flag[];
-  /** «VIN atrasts CSDD pēc NK-7310». */
+  /** «VIN atrasts CSDD pēc ZZ-9974». */
   progressLead?: ReactNode;
   hasListing?: boolean;
   /** Austrija §57a (kfzgutachten.at): pasūtījuma dati datumam un Tampermonkey tiltam. */

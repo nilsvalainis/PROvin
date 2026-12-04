@@ -24,7 +24,7 @@ describe("checkout API VIN rejection", () => {
       vinLength: copy.validation.vinLength,
     };
     expect(vinOrPlateErrorMessage("W0VZCYHZXN6843259", messages)).toBeNull();
-    expect(vinOrPlateErrorMessage("KG982", messages)).toBeNull();
+    expect(vinOrPlateErrorMessage("ZZ988", messages)).toBeNull();
     expect(vinOrPlateErrorMessage("VIN: W0VZCYHZXN6843259", messages)).toBeNull();
   });
 });

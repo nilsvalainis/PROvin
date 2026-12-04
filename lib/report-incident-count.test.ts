@@ -73,7 +73,7 @@ describe("CSDD un dīlera skaits vienāds avotu sarakstā un sadaļā", () => {
     const doc = buildClientReportDocumentHtml({
       payload: {
         sessionId: "cs_test",
-        vin: "WDC1671191A002835",
+        vin: "WDC1671191A090035",
         created: Date.now(),
         amountTotal: 9999,
         currency: "eur",

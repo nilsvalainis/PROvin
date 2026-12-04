@@ -251,7 +251,7 @@ describe("etaloni (21.11)", () => {
   }
 
   it("BMW 330e (finnik): 6 maiņas ar numuriem, 07.07.2026 vairs nepazūd", () => {
-    expect(owners(lifecycleOf("WBA8E11090K416588")).map((s) => s.split(" | ").slice(0, 3).join(" | "))).toEqual([
+    expect(owners(lifecycleOf("WBA8E11080K490018")).map((s) => s.split(" | ").slice(0, 3).join(" | "))).toEqual([
       "07.12.2020 | Īpašnieka maiņa | 2. un 3. īpašnieks Nīderlandē",
       "03.02.2021 | Īpašnieka maiņa | 4. īpašnieks Nīderlandē",
       "16.01.2026 | Īpašnieka maiņa | 5. īpašnieks Nīderlandē",
@@ -262,7 +262,7 @@ describe("etaloni (21.11)", () => {
   });
 
   it("GLE (mnt.ee): viena maiņa Igaunijā; carVertical Latvijā nekad", () => {
-    const ev = lifecycleOf("WDC1671191A002835", true);
+    const ev = lifecycleOf("WDC1671191A090035", true);
     expect(owners(ev).map((s) => s.split(" | ").slice(0, 4).join(" | "))).toEqual([
       "11.01.2023 | Īpašnieka maiņa |  | Igaunija",
     ]);
@@ -270,8 +270,8 @@ describe("etaloni (21.11)", () => {
   });
 
   it("E350e: bez ķekša nekā; ar ķeksi NL 2 kartītes + Somijas kopkartīte", () => {
-    expect(owners(lifecycleOf("WDD2130501A166423"))).toEqual([]);
-    expect(owners(lifecycleOf("WDD2130501A166423", true)).map((s) => s.split(" | ").slice(0, 4).join(" | "))).toEqual([
+    expect(owners(lifecycleOf("WDD2130501A190037"))).toEqual([]);
+    expect(owners(lifecycleOf("WDD2130501A190037", true)).map((s) => s.split(" | ").slice(0, 4).join(" | "))).toEqual([
       "29.12.2021 | Īpašnieka maiņa |  | Nīderlande",
       "06.01.2022 | Īpašnieka maiņa |  | Nīderlande",
       "08.2022 | 6 īpašnieku maiņas Somijā | 08.2022-04.2023 (carVertical) | Somija",
@@ -282,7 +282,7 @@ describe("etaloni (21.11)", () => {
 describe("PDF un i18n", () => {
   it("klienta PDF: tāda pati kartīte kā CSDD (bez maketa atzīmēm)", () => {
     const payload = {
-      vin: "WBA8E11090K416588",
+      vin: "WBA8E11080K490018",
       csddForm: csdd({}),
       manualVendorBlocks: [
         vendorBlock(L.finnik, [

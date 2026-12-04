@@ -19,7 +19,7 @@ import {
 import { emptyCsddFields } from "@/lib/admin-source-blocks";
 
 /**
- * Reālas CSDD servisa atbildes, nolasītas caur VPN 2026-10-06 (CSDD pašu paraugs NG8493).
+ * Reālas CSDD servisa atbildes, nolasītas caur VPN 2026-10-06 (CSDD pašu paraugs ZZ9975).
  * Baiti glabāti kā base64, jo serviss atdod windows-1257, nevis UTF-8.
  */
 const REAL_RESPONSE_B64 =
@@ -35,7 +35,7 @@ function bytesFromBase64(b64: string): ArrayBuffer {
 
 /** CSDD palīdzības dienesta dotais paraugs (līguma 1. pielikums). */
 const SAMPLE_XML = `<TL_DATI>
-<RN>NG8493</RN>
+<RN>ZZ9975</RN>
 <VIN>TMBJH9NP9N7043581</VIN>
 <MARKA>ŠKODA</MARKA>
 <MODELIS>SUPERB</MODELIS>
@@ -90,7 +90,7 @@ describe("parseCsddTechDataXml", () => {
     expect(res.found).toBe(true);
     if (!res.found) return;
     expect(res.data).toEqual({
-      registrationNumber: "NG8493",
+      registrationNumber: "ZZ9975",
       vin: "TMBJH9NP9N7043581",
       make: "ŠKODA",
       model: "SUPERB",
@@ -182,23 +182,23 @@ describe("decodeCsddXmlBody", () => {
 
 describe("csddTechDataLookupPath / buildCsddRelayUrl", () => {
   it("builds the register path for a plate and a VIN", () => {
-    expect(csddTechDataLookupPath("ng8493")).toBe("/zvt/plsql/epak.tl_tehn_dati?nr1=NG8493");
+    expect(csddTechDataLookupPath("zz9975")).toBe("/zvt/plsql/epak.tl_tehn_dati?nr1=ZZ9975");
     expect(csddTechDataLookupPath("TMBJH9NP9N7043581")).toContain("nr1=TMBJH9NP9N7043581");
   });
 
   it("appends the path to a relay base and honours {nr1}", () => {
-    expect(buildCsddRelayUrl("https://relay.provin.lv/", "NG8493")).toBe(
-      "https://relay.provin.lv/zvt/plsql/epak.tl_tehn_dati?nr1=NG8493",
+    expect(buildCsddRelayUrl("https://relay.provin.lv/", "ZZ9975")).toBe(
+      "https://relay.provin.lv/zvt/plsql/epak.tl_tehn_dati?nr1=ZZ9975",
     );
-    expect(buildCsddRelayUrl("https://relay.provin.lv/csdd?nr={nr1}", "ng8493")).toBe(
-      "https://relay.provin.lv/csdd?nr=NG8493",
+    expect(buildCsddRelayUrl("https://relay.provin.lv/csdd?nr={nr1}", "zz9975")).toBe(
+      "https://relay.provin.lv/csdd?nr=ZZ9975",
     );
   });
 });
 
 describe("fetchCsddTechData", () => {
   it("says so when the relay is not configured", async () => {
-    const res = await fetchCsddTechData("NG8493", { env: {} });
+    const res = await fetchCsddTechData("ZZ9975", { env: {} });
     expect(res).toEqual({ found: false, message: "CSDD relejs nav konfigurēts" });
   });
 });
@@ -215,7 +215,7 @@ describe("applyCsddTechDataToBlock", () => {
     expect(next).not.toBeNull();
     expect(next).toMatchObject({
       makeModel: "ŠKODA SUPERB",
-      registrationNumber: "NG8493",
+      registrationNumber: "ZZ9975",
       firstRegistration: "2022-08-22",
       nextInspectionDate: "2024-08-22",
       engineDisplacementCm3: "1968",
@@ -305,13 +305,13 @@ describe("csddTechSeedNeeded", () => {
 
 describe("csddTechLookupNr1", () => {
   it("prefers the plate already in the CSDD block", () => {
-    expect(csddTechLookupNr1("NG8493", "TMBJH9NP9N7043581")).toBe("NG8493");
-    expect(csddTechLookupNr1("ng-8493", "")).toBe("NG8493");
+    expect(csddTechLookupNr1("ZZ9975", "TMBJH9NP9N7043581")).toBe("ZZ9975");
+    expect(csddTechLookupNr1("zz-9975", "")).toBe("ZZ9975");
   });
 
   it("falls back to the order VIN or plate", () => {
     expect(csddTechLookupNr1("", "TMBJH9NP9N7043581")).toBe("TMBJH9NP9N7043581");
-    expect(csddTechLookupNr1("  ", "ng8493")).toBe("NG8493");
+    expect(csddTechLookupNr1("  ", "zz9975")).toBe("ZZ9975");
   });
 
   it("returns empty when neither is a VIN or plate", () => {
@@ -324,7 +324,7 @@ describe("csddVinMatchesOrder", () => {
   it("compares VIN codes and ignores plates", () => {
     expect(csddVinMatchesOrder("TMBJH9NP9N7043581", "tmbjh9np9n7043581")).toBe(true);
     expect(csddVinMatchesOrder("TMBJH9NP9N7043581", "WAUZZZ4L98D010101")).toBe(false);
-    expect(csddVinMatchesOrder("TMBJH9NP9N7043581", "NG8493")).toBeNull();
+    expect(csddVinMatchesOrder("TMBJH9NP9N7043581", "ZZ9975")).toBeNull();
     expect(csddVinMatchesOrder("", "TMBJH9NP9N7043581")).toBeNull();
   });
 });

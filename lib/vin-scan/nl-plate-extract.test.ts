@@ -39,11 +39,11 @@ describe("NL numurs no teksta", () => {
   });
 
   it("neņem CSDD «Valsts numura zīme» (LV), arī ja minēta Nīderlande", () => {
-    expect(extractNlKentekenFromText("Imports no Nīderlandes, Valsts numura zīme OR8671.")).toEqual([]);
+    expect(extractNlKentekenFromText("Imports no Nīderlandes, Valsts numura zīme ZZ9948.")).toEqual([]);
   });
 
   it("neņem numuru bez NL konteksta un nenorij nākamo vārdu", () => {
-    expect(extractNlKentekenFromText("Valsts numura zīme OR8671.")).toEqual([]);
+    expect(extractNlKentekenFromText("Valsts numura zīme ZZ9948.")).toEqual([]);
     expect(extractNlKentekenFromText("Nīderlande\nZagto automašīnu datubāze - Interpols\nIeraksti netika atrasti")).toEqual([]);
     expect(extractNlKentekenFromText("kenteken GX441Kabc")).toEqual([]);
   });
@@ -62,7 +62,7 @@ describe("NL numurs no pasūtījuma blokiem un VIN SCAN rindām", () => {
   it("Finnik bloks ir pirmais, tad pārējie bloki", () => {
     expect(
       nlKentekenFromSourceBlocks({
-        csdd: { rawUnprocessedData: "Valsts numura zīme OR8671." },
+        csdd: { rawUnprocessedData: "Valsts numura zīme ZZ9948." },
         finnik: { statusRecords: "Numurs: XX-123-X", aiContextRaw: "Numurs: gx441k\nTAXI: Jā" },
       }),
     ).toBe("GX441K");
@@ -71,7 +71,7 @@ describe("NL numurs no pasūtījuma blokiem un VIN SCAN rindām", () => {
         auto_records: { rawUnprocessedData: "Izsole (Nīderlande): reģistrācijas valsts Nīderlande, numura zīme P793TZ" },
       }),
     ).toBe("P793TZ");
-    expect(nlKentekenFromSourceBlocks({ csdd: { rawUnprocessedData: "Valsts numura zīme OR8671." } })).toBe("");
+    expect(nlKentekenFromSourceBlocks({ csdd: { rawUnprocessedData: "Valsts numura zīme ZZ9948." } })).toBe("");
     expect(nlKentekenFromSourceBlocks(null)).toBe("");
   });
 
@@ -83,6 +83,6 @@ describe("NL numurs no pasūtījuma blokiem un VIN SCAN rindām", () => {
         { id: "thecarapi_eu", status: "found", detail: "Openlane NL: kenteken TD-87-8B" },
       ]),
     ).toBe("TD878B");
-    expect(nlKentekenFromIndicators([{ id: "csdd", status: "found", summary: "Valsts numura zīme OR8671" }])).toBe("");
+    expect(nlKentekenFromIndicators([{ id: "csdd", status: "found", summary: "Valsts numura zīme ZZ9948" }])).toBe("");
   });
 });

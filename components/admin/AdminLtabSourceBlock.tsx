@@ -365,7 +365,7 @@ export function AdminLtabSourceBlock({
                         </span>
                         <input
                           className={inp}
-                          placeholder="AUDI A6 AVANT, izlaiduma gads 2016. Valsts numura zīme OB5401."
+                          placeholder="AUDI A6 AVANT, izlaiduma gads 2016. Valsts numura zīme ZZ9968."
                           value={cert.vehicleLine}
                           disabled={disabled}
                           onChange={(e) => patchCert({ vehicleLine: e.target.value })}

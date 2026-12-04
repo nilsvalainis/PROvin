@@ -69,7 +69,7 @@ vi.mock("@/lib/copilot-vendor-pdf-agent", () => ({
 vi.mock("@/lib/dropbox-client", () => ({
   getDropboxClient: () => ({
     async listAll() {
-      return { entries: [{ tag: "folder", id: "id:f", name: "BMW 640i 2012 WBALW3C59CC891863", pathLower: "", pathDisplay: "/_PROv/BMW 640i 2012 WBALW3C59CC891863", rev: "", size: 0, contentHash: "", serverModified: "" }], cursor: "" };
+      return { entries: [{ tag: "folder", id: "id:f", name: "BMW 640i 2012 WBALW3C54CC890023", pathLower: "", pathDisplay: "/_PROv/BMW 640i 2012 WBALW3C54CC890023", rev: "", size: 0, contentHash: "", serverModified: "" }], cursor: "" };
     },
     async ensureFolder(p: string) {
       return { tag: "folder", id: "id:new", name: p, pathLower: "", pathDisplay: p, rev: "", size: 0, contentHash: "", serverModified: "" };
@@ -94,7 +94,7 @@ beforeEach(() => {
   store.clear();
   pushes.length = 0;
   uploads.length = 0;
-  draftCsdd = { vin: "WBALW3C59CC891863", makeModel: "BMW 640I", modelYear: "2012", registrationNumber: "AB1234" };
+  draftCsdd = { vin: "WBALW3C54CC890023", makeModel: "BMW 640I", modelYear: "2012", registrationNumber: "AB1234" };
   store.set(SID, { state: "queued", jobId: "job-1", plate: "AB1234", updatedAt: "2026-10-23T09:00:00.000Z" });
 });
 
@@ -110,7 +110,7 @@ describe("LTAB atzvans no releja", () => {
     expect(out.ok).toBe(true);
     const s = store.get(SID)!;
     expect(s.state).toBe("claims");
-    expect(s.pdf?.dropboxPath).toBe("/_PROv/BMW 640i 2012 WBALW3C59CC891863/LTAB - AB1234.pdf");
+    expect(s.pdf?.dropboxPath).toBe("/_PROv/BMW 640i 2012 WBALW3C54CC890023/LTAB - AB1234.pdf");
     expect(s.certificate?.claims).toHaveLength(1);
     expect(s.mismatch).toBeUndefined();
     expect(uploads).toHaveLength(1);
@@ -133,7 +133,7 @@ describe("LTAB atzvans no releja", () => {
     const s = store.get(SID)!;
     expect(s.state).toBe("no_claims");
     expect(s.certificate).toMatchObject({ plate: "AB1234", accidentCount: "0", makeModel: "BMW 640I" });
-    expect(s.pdf?.dropboxPath).toBe("/_PROv/BMW 640i 2012 WBALW3C59CC891863/LTAB - AB1234.pdf");
+    expect(s.pdf?.dropboxPath).toBe("/_PROv/BMW 640i 2012 WBALW3C54CC890023/LTAB - AB1234.pdf");
     expect(uploads).toHaveLength(1);
     expect(s.mismatch).toBeUndefined();
     expect(pushes).toHaveLength(0);

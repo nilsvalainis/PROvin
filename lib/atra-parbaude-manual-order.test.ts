@@ -14,7 +14,7 @@ import type { OneautoDisplaySections } from "@/lib/oneauto-catalog";
 const VIN = "WBA8A71070K896936";
 
 function csdd(): CsddTechData {
-  return { ...emptyCsddTechData(), registrationNumber: "LR4521", vin: VIN, make: "BMW", model: "320d", year: "2016", inspectionValidUntilIso: "2027-05-14" };
+  return { ...emptyCsddTechData(), registrationNumber: "ZZ9979", vin: VIN, make: "BMW", model: "320d", year: "2016", inspectionValidUntilIso: "2027-05-14" };
 }
 
 function display(): OneautoDisplaySections {
@@ -29,7 +29,7 @@ function record(): DealerCheckRecord {
   return {
     id: "dc-test-record-1",
     vin: VIN,
-    plate: "LR-4521",
+    plate: "ZZ-9979",
     template: "dzintarzeme",
     selectedProducts: ["oe_service_history"],
     results: { oe_service_history: { ok: true, payload: { events: [] }, httpStatus: 200 } },
@@ -53,7 +53,7 @@ function record(): DealerCheckRecord {
 
 const vinScan = {
   vin: VIN,
-  plate: "LR4521",
+  plate: "ZZ9979",
   csdd: csdd(),
   sources: [{ id: "csdd", label: "CSDD", country: "LV", status: "found", summary: "BMW 320d", openUrl: "", mileage: [] }],
 };
@@ -62,7 +62,7 @@ describe("Ātrā pārbaude → viens manuālais pasūtījums", () => {
   it("VIN SCAN + dīlera dati + Speckr vienā sēklā", () => {
     const body = buildAtraManualOrderBody({
       vinScan,
-      dealer: buildDealerCheckManualOrderBody({ vin: VIN, plate: "LR4521", csdd: csdd(), record: record() }),
+      dealer: buildDealerCheckManualOrderBody({ vin: VIN, plate: "ZZ9979", csdd: csdd(), record: record() }),
       speckr: { vin: VIN, fetchedAt: "2026-11-23T08:15:00.000Z", result: { outcome: "ok", summary: "Spec", lines: [{ label: "Dzinējs", value: "B47" }] } },
     });
     expect(body.origin).toBe(ATRA_MANUAL_ORDER_ORIGIN);

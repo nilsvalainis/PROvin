@@ -91,7 +91,7 @@ describe("mnt.ee partial response", () => {
 <partial-response id="j_id1"><changes><update id="soidukOtsingForm"><![CDATA[<form id="soidukOtsingForm"><div id="soidukOtsingForm:messages">reCAPTCHA valideerimise viga</div></form>]]></update><update id="j_id1:javax.faces.ViewState:0"><![CDATA[-6414174971008989319:2754969209214899528]]></update></changes></partial-response>`;
     expect(extractPartialViewState(xml)).toBe("-6414174971008989319:2754969209214899528");
     expect(extractPartialViewState("<partial-response/>")).toBe("");
-    expect(parseMntExtract("1FTEX15NXSKB79831", extractPageFromHtml(extractPartialUpdateHtml(xml))).message).toBe(
+    expect(parseMntExtract("1FTEX15N2SKB90001", extractPageFromHtml(extractPartialUpdateHtml(xml))).message).toBe(
       MNT_CAPTCHA_REJECTED_MESSAGE,
     );
   });
@@ -220,7 +220,7 @@ describe("parseMntExtract", () => {
   };
 
   it("tikai meklēšanas formu neuzskata par atradumu (nav 'Atrasts' / 'Izslēgts no reģistra')", () => {
-    const res = parseMntExtract("WVGZZZE2ZNP009103", MNT_FORM_ONLY_PAGE);
+    const res = parseMntExtract("WVGZZZE2ZNP090038", MNT_FORM_ONLY_PAGE);
     expect(res.found).toBe(false);
     expect(res.message).toBe(MNT_FORM_ONLY_MESSAGE);
     expect(res.notes).toEqual([]);
@@ -229,7 +229,7 @@ describe("parseMntExtract", () => {
 
   it("releja apstiprinātu rezultātu bez VIN tekstā neatmet", () => {
     const res = parseMntExtract(
-      "WVGZZZE2ZNP009103",
+      "WVGZZZE2ZNP090038",
       { text: "", tables: [], pairs: [{ label: "Kasutusotstarve", value: "Takso" }] },
       { resultConfirmed: true },
     );
@@ -285,7 +285,7 @@ describe("parseMntExtract nobraukums tikai no Läbisõit", () => {
 
 describe("parseLkfExtract", () => {
   it("klasificē VIN, kas nav OCTA reģistrā", () => {
-    const miss = parseLkfExtract("1FTEX15NXSKB79831", {
+    const miss = parseLkfExtract("1FTEX15N2SKB90001", {
       text: "Andmeid ei ole liikluskindlustuse registris.",
       tables: [],
       pairs: [],
@@ -325,13 +325,13 @@ describe("parseLkfExtract", () => {
         },
       ]),
     );
-    const parsed = parseLkfExtract("1FTEX15NXSKB79831", extractPageFromHtml(html));
+    const parsed = parseLkfExtract("1FTEX15N2SKB90001", extractPageFromHtml(html));
     expect(parsed.found).toBe(false);
     expect(parsed.message).toMatch(/nav Igaunijas OCTA/i);
   });
 
   it("meklēšanas forma bez rezultāta nav 'nav reģistrā'", () => {
-    const form = parseLkfExtract("1FTEX15NXSKB79831", {
+    const form = parseLkfExtract("1FTEX15N2SKB90001", {
       text: "Sõiduki registrimärk või VIN-kood Otsi Kontrolli, kas sõiduk on osalenud liikluskindlustuse juhtumis.",
       tables: [],
       pairs: [],
@@ -341,7 +341,7 @@ describe("parseLkfExtract", () => {
   });
 
   it("CAPTCHA kļūdu neatdod kā neklasificētu", () => {
-    const fail = parseLkfExtract("1FTEX15NXSKB79831", {
+    const fail = parseLkfExtract("1FTEX15N2SKB90001", {
       text: "The answer you entered for the CAPTCHA was not correct.",
       tables: [],
       pairs: [],

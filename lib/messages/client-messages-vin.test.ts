@@ -13,7 +13,7 @@ import { buildClientLinkEmailCopy, buildClientLinkWhatsAppText } from "@/lib/cli
 import { buildMiniToAuditsRecommendationDraft } from "@/lib/email/mini-to-audits-recommendation";
 import { unpaidReminderFallbackCopy } from "@/lib/admin-unpaid-reminder-copy";
 
-const VIN = "WDC1671191A002835";
+const VIN = "WDC1671191A090035";
 
 /** Nils 06.11: katrā klientam sūtītā produkta / atskaites ziņā jābūt VIN. */
 describe("klienta ziņās ir VIN", () => {

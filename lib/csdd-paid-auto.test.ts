@@ -46,7 +46,7 @@ vi.mock("@/lib/email/send-transactional", () => ({ sendCsddSmsTriggerEmail: h.em
 vi.mock("@/lib/order-dropbox", () => ({ ensureOrderDropboxFolder: h.ensure }));
 vi.mock("@/lib/csdd-pdf-ingest", () => ({
   buildCsddLocalParseFromText: (text: string) => ({
-    fields: { ...mergeSourceBlocksWithDefaults({}).csdd, makeModel: "LAND ROVER DISCOVERY", registrationNumber: "RO8544" },
+    fields: { ...mergeSourceBlocksWithDefaults({}).csdd, makeModel: "LAND ROVER DISCOVERY", registrationNumber: "ZZ9947" },
     rawUnprocessedData: text,
   }),
 }));
@@ -63,7 +63,7 @@ import { listOpenCsddPaidAutoJobs, readCsddPaidAutoJob, updateCsddPaidAutoJob } 
 
 const ID = "cs_test_auto1";
 const DAY = "2026-11-23T10:00:00+02:00";
-const audit = { checkoutLine: "audit", orderVinOrPlate: "RO8544" };
+const audit = { checkoutLine: "audit", orderVinOrPlate: "ZZ9947" };
 
 function setNow(riga: string) {
   vi.setSystemTime(new Date(Date.parse(riga.includes("+") ? riga : `${riga}+02:00`)));
@@ -81,7 +81,7 @@ beforeEach(async () => {
   h.session = "active";
   h.autoSms = null;
   for (const f of [h.smsLink, h.report, h.email, h.push, h.ensure]) f.mockReset();
-  h.smsLink.mockResolvedValue({ status: "ok", number: "1800", body: "CSDD 123456 RO8544", plate: "RO8544" });
+  h.smsLink.mockResolvedValue({ status: "ok", number: "1800", body: "CSDD 123456 ZZ9947", plate: "ZZ9947" });
   h.report.mockResolvedValue({ status: "pending" });
   h.email.mockResolvedValue(undefined);
   h.ensure.mockResolvedValue(null);
@@ -114,9 +114,9 @@ describe("rinda", () => {
   });
 
   it("numurs no CSDD API (VIN pasūtījums)", async () => {
-    h.drafts.set(ID, { workspace: { sourceBlocks: { csdd: { registrationNumber: "", registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "RO8544" } } } } } });
+    h.drafts.set(ID, { workspace: { sourceBlocks: { csdd: { registrationNumber: "", registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "ZZ9947" } } } } } });
     const job = await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "SALLAAAM6FA743824" });
-    expect(job?.plate).toBe("RO8544");
+    expect(job?.plate).toBe("ZZ9947");
   });
 
   it("idempotence: atkārtots webhook neveido otru darbu un nesūta otru SMS", async () => {
@@ -130,7 +130,7 @@ describe("rinda", () => {
     await runCsddPaidAutoOnce(ID);
     expect(h.smsLink).toHaveBeenCalledTimes(1);
     expect(h.email).toHaveBeenCalledTimes(1);
-    expect(h.smsLink).toHaveBeenCalledWith("RO8544", { login: false });
+    expect(h.smsLink).toHaveBeenCalledWith("ZZ9947", { login: false });
   });
 });
 
@@ -139,12 +139,12 @@ describe("SMS un izziņa", () => {
     await enqueueCsddPaidAutoForOrder(ID, audit);
     const s = await runCsddPaidAutoOnce(ID);
     expect(s?.state).toBe("sms_sent");
-    expect(h.email).toHaveBeenCalledWith(expect.objectContaining({ number: "1800", body: "CSDD 123456 RO8544" }));
+    expect(h.email).toHaveBeenCalledWith(expect.objectContaining({ number: "1800", body: "CSDD 123456 ZZ9947" }));
     advance(31_000);
     h.report.mockResolvedValueOnce({ status: "found", rawText: "Reģistrācijas dati ...", fields: {}, paidAt: "2026-11-23T08:02:00Z", emailSent: true });
     const f = await runCsddPaidAutoOnce(ID);
     expect(f?.state).toBe("found");
-    expect(h.report).toHaveBeenLastCalledWith("RO8544", expect.any(String), { sendEmail: true });
+    expect(h.report).toHaveBeenLastCalledWith("ZZ9947", expect.any(String), { sendEmail: true });
     expect(f?.pdfEmailAt).toBeTruthy();
     expect(f?.appliedAt).toBeTruthy();
     expect(h.patches).toHaveLength(1);
@@ -238,7 +238,7 @@ describe("B2B (PROVIN Business)", () => {
   const P = "manual_order_20261124_b2b1";
   const partner = { checkoutLine: "business", channel: "b2b_partner" as const, orderVinOrPlate: "SALLAAAM6FA743824" };
   const withRegistryPlate = (id: string) =>
-    h.drafts.set(id, { workspace: { sourceBlocks: { csdd: { registrationNumber: "", registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "RO8544" } } } } } });
+    h.drafts.set(id, { workspace: { sourceBlocks: { csdd: { registrationNumber: "", registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "ZZ9947" } } } } } });
   afterEach(() => {
     delete process.env.CSDD_PAID_AUTO_B2B_ENABLED;
   });
@@ -246,13 +246,13 @@ describe("B2B (PROVIN Business)", () => {
   it("partnera Business ar LV numuru (CSDD API) -> ieplānots, tāpat kā AUDITS", async () => {
     withRegistryPlate(P);
     const j = await enqueueCsddPaidAutoForOrder(P, partner);
-    expect(j).toMatchObject({ state: "queued", plate: "RO8544", product: "b2b" });
+    expect(j).toMatchObject({ state: "queued", plate: "ZZ9947", product: "b2b" });
     expect((await runCsddPaidAutoOnce(P))?.state).toBe("sms_sent");
-    expect(h.smsLink).toHaveBeenCalledWith("RO8544", { login: false });
+    expect(h.smsLink).toHaveBeenCalledWith("ZZ9947", { login: false });
   });
 
   it("Business privātā saite (Stripe business_link) ar LV numuru -> ieplānots", async () => {
-    const j = await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "business", fulfillment: "business_link", orderVinOrPlate: "RO8544", livemode: true });
+    const j = await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "business", fulfillment: "business_link", orderVinOrPlate: "ZZ9947", livemode: true });
     expect(j).toMatchObject({ state: "queued", product: "b2b" });
   });
 
@@ -261,7 +261,7 @@ describe("B2B (PROVIN Business)", () => {
     await runCsddPaidAutoOnce(P);
     expect(h.smsLink).not.toHaveBeenCalled();
     withRegistryPlate(P);
-    expect(await enqueueCsddPaidAutoForOrder(P, partner)).toMatchObject({ state: "queued", plate: "RO8544" });
+    expect(await enqueueCsddPaidAutoForOrder(P, partner)).toMatchObject({ state: "queued", plate: "ZZ9947" });
   });
 
   it("partnera dīlera dati -> nē", async () => {
@@ -276,7 +276,7 @@ describe("B2B (PROVIN Business)", () => {
       expect(await enqueueCsddPaidAutoForOrder(id, partner)).toBeNull();
       expect(await readCsddPaidAutoJob(id)).toBeNull();
     }
-    expect(await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "business", fulfillment: "business_link", orderVinOrPlate: "RO8544", livemode: false })).toBeNull();
+    expect(await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "business", fulfillment: "business_link", orderVinOrPlate: "ZZ9947", livemode: false })).toBeNull();
     withRegistryPlate(P);
     expect(await enqueueCsddPaidAutoForOrder(P, { ...partner, isDemo: true })).toBeNull();
     expect(h.smsLink).not.toHaveBeenCalled();
@@ -310,8 +310,8 @@ describe("B2B (PROVIN Business)", () => {
 describe("pogas SMS: servera gaidīšana (Nils 02.12 - «reizēm nenostrādāja», ja lapa aizvērta)", () => {
   it("automātika izslēgta: serveris SMS nesūta, pirmās 10 min gaida lapu, tad atrod un ielasa izziņu", async () => {
     delete process.env.CSDD_PAID_AUTO_ENABLED;
-    const w = await watchCsddPaidReportManual(ID, "ro8544");
-    expect(w).toMatchObject({ state: "sms_sent", manual: true, plate: "RO8544" });
+    const w = await watchCsddPaidReportManual(ID, "zz9947");
+    expect(w).toMatchObject({ state: "sms_sent", manual: true, plate: "ZZ9947" });
     expect((await listOpenCsddPaidAutoJobs()).map((j) => j.sessionId)).toContain(ID);
     // Lapa vēl aptauja pati - serveris negaida.
     await runCsddPaidAutoOnce(ID);
@@ -339,7 +339,7 @@ describe("pogas SMS: servera gaidīšana (Nils 02.12 - «reizēm nenostrādāja�
   });
 
   it("lapa atrada pati -> gaidīšana aizvērta, serveris vairs neaptaujā", async () => {
-    await watchCsddPaidReportManual(ID, "RO8544");
+    await watchCsddPaidReportManual(ID, "ZZ9947");
     const c = await closeCsddPaidManualWatchJob(ID);
     expect(c).toMatchObject({ state: "found" });
     expect(c?.appliedAt).toBeTruthy();
@@ -351,7 +351,7 @@ describe("pogas SMS: servera gaidīšana (Nils 02.12 - «reizēm nenostrādāja�
 
   it("rindā esošs automātiskais darbs pēc pogas SMS vairs nekad nesūta otru SMS", async () => {
     await enqueueCsddPaidAutoForOrder(ID, audit);
-    await watchCsddPaidReportManual(ID, "RO8544");
+    await watchCsddPaidReportManual(ID, "ZZ9947");
     for (let i = 0; i < 25; i++) {
       advance(31_000);
       await runCsddPaidAutoOnce(ID);
@@ -363,13 +363,13 @@ describe("pogas SMS: servera gaidīšana (Nils 02.12 - «reizēm nenostrādāja�
   it("neievietota atrasta izziņa netiek pārrakstīta ar jaunu gaidīšanu", async () => {
     await updateCsddPaidAutoJob(ID, () => ({
       sessionId: ID,
-      plate: "RO8544",
+      plate: "ZZ9947",
       state: "found",
       rawText: "izziņa",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }));
-    const w = await watchCsddPaidReportManual(ID, "RO8544");
+    const w = await watchCsddPaidReportManual(ID, "ZZ9947");
     expect(w).toMatchObject({ state: "found", rawText: "izziņa" });
   });
 });

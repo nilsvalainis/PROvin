@@ -7,7 +7,7 @@ import type { LifecycleInput } from "@/lib/vehicle-lifecycle-timeline";
 export { BMW_640I_VIN, PANAMERA_VIN };
 
 /**
- * BMW 640i WBALW3C59CC891863: ASV periods ar atšķirīgiem valsts vārdiem,
+ * BMW 640i WBALW3C54CC890023: ASV periods ar atšķirīgiem valsts vārdiem,
  * tad COPART rinda bez atpazīstamas valsts, tad Lietuva, tad Latvija.
  */
 export function bmw640iAsvBlock(): AsvBlockState {

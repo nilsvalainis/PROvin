@@ -19,7 +19,7 @@ describe("classifyOrderVinOrPlateInput", () => {
   });
 
   it("LV numurzīme (2 burti + cipari vai 3 burti + cipari) ir plate", () => {
-    expect(classifyOrderVinOrPlateInput("KG982")).toEqual({ kind: "plate", plate: "KG982" });
+    expect(classifyOrderVinOrPlateInput("ZZ988")).toEqual({ kind: "plate", plate: "ZZ988" });
     expect(classifyOrderVinOrPlateInput("ab-1234")).toEqual({ kind: "plate", plate: "AB1234" });
     expect(classifyOrderVinOrPlateInput("ABC 12")).toEqual({ kind: "plate", plate: "ABC12" });
   });
@@ -36,12 +36,12 @@ describe("parseOrderVinPlateResolution", () => {
   it("pieņem pending / resolved / failed ar normalizētu numuru", () => {
     expect(
       parseOrderVinPlateResolution({
-        plate: "kg-982",
+        plate: "zz-988",
         status: "resolved",
         updatedAt: "2026-10-29T10:00:00.000Z",
       }),
     ).toEqual({
-      plate: "KG982",
+      plate: "ZZ988",
       status: "resolved",
       updatedAt: "2026-10-29T10:00:00.000Z",
     });
@@ -57,7 +57,7 @@ describe("parseOrderVinPlateResolution", () => {
 
   it("noraida bez numura, bez laika vai ar svešu statusu", () => {
     expect(parseOrderVinPlateResolution(null)).toBeNull();
-    expect(parseOrderVinPlateResolution({ plate: "KG982", status: "resolved" })).toBeNull();
+    expect(parseOrderVinPlateResolution({ plate: "ZZ988", status: "resolved" })).toBeNull();
     expect(
       parseOrderVinPlateResolution({
         plate: "",
@@ -67,7 +67,7 @@ describe("parseOrderVinPlateResolution", () => {
     ).toBeNull();
     expect(
       parseOrderVinPlateResolution({
-        plate: "KG982",
+        plate: "ZZ988",
         status: "done",
         updatedAt: "2026-10-29T10:00:00.000Z",
       }),
@@ -80,14 +80,14 @@ describe("orderVinPlateResolutionIsFailed", () => {
     expect(orderVinPlateResolutionIsFailed(undefined)).toBe(false);
     expect(
       orderVinPlateResolutionIsFailed({
-        plate: "KG982",
+        plate: "ZZ988",
         status: "pending",
         updatedAt: "2026-10-29T10:00:00.000Z",
       }),
     ).toBe(false);
     expect(
       orderVinPlateResolutionIsFailed({
-        plate: "KG982",
+        plate: "ZZ988",
         status: "failed",
         updatedAt: "2026-10-29T10:00:00.000Z",
       }),

@@ -34,7 +34,7 @@ function sample(id = "dc-store-test-01", patch: Partial<DealerCheckRecord> = {})
   return {
     id,
     vin: VIN,
-    plate: "LR-4521",
+    plate: "ZZ-9979",
     template: "dzintarzeme",
     selectedProducts: ["vin_decoder"],
     results: { vin_decoder: { ok: true, payload: { success: true } } },
@@ -94,10 +94,10 @@ describe("dealer-check-store", () => {
       dealerMajorWorkOverrides: [{ key: "custom:1", action: "set", assemblyId: "turbo", km: "150000" }],
     });
     expect(patched?.saved).toBe(true);
-    await addDealerCheckDelivery(rec.id, { kind: "email", at: "2026-11-19T10:00:00.000Z", target: "a@b.lv" });
+    await addDealerCheckDelivery(rec.id, { kind: "email", at: "2026-11-19T10:00:00.000Z", target: "a@b.example.lv" });
     const back = await readDealerCheck(rec.id);
     expect(back?.dealerMajorWorkOverrides).toEqual([{ key: "custom:1", action: "set", assemblyId: "turbo", km: "150000" }]);
-    expect(back?.deliveries).toEqual([{ kind: "email", at: "2026-11-19T10:00:00.000Z", target: "a@b.lv" }]);
+    expect(back?.deliveries).toEqual([{ kind: "email", at: "2026-11-19T10:00:00.000Z", target: "a@b.example.lv" }]);
     expect(normalizeDealerCheckRecord({ ...sample(), deliveries: [{ kind: "x", at: "y" }] })?.deliveries).toBeUndefined();
   });
 

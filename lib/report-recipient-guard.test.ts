@@ -22,7 +22,7 @@ const base = {
 describe("adresāta aizsardzība", () => {
   it("maskē e-pastu, domēns paliek redzams", () => {
     expect(maskEmail("klients@example.com")).toBe("kl***@example.com");
-    expect(maskEmail("a@b.lv")).toBe("a***@b.lv");
+    expect(maskEmail("a@b.example.lv")).toBe("a***@b.example.lv");
     expect(maskEmail("")).toBe("");
   });
 
