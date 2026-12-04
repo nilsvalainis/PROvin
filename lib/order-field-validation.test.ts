@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   VIN_INCOMPLETE_LENGTH_ERROR_LV,
   canonicalizeListingUrl,
+  clipOrderEmail,
+  clipOrderListingUrl,
+  clipOrderPhone,
+  ORDER_EMAIL_MAX_LEN,
   isIncompleteVinLength,
   isPlaceholderVin,
   isValidPlateNumber,
@@ -16,6 +20,15 @@ import {
 
 const VIN17 = "W0VZCYHZXN6843259";
 const VIN16 = "W0VZCYHZXN684325";
+
+describe("clipOrder contact fields", () => {
+  it("griež garumus pirms validācijas", () => {
+    const email = "a@" + "b".repeat(ORDER_EMAIL_MAX_LEN) + ".lv";
+    expect(clipOrderEmail(email).length).toBe(ORDER_EMAIL_MAX_LEN);
+    expect(clipOrderPhone("+" + "1".repeat(80)).length).toBe(64);
+    expect(clipOrderListingUrl("https://x." + "y".repeat(3000) + ".lv/a").length).toBe(2000);
+  });
+});
 
 describe("normalizeVin / sanitizeVinInput", () => {
   it("strips spaces, NBSP, newlines and tabs after uppercase", () => {

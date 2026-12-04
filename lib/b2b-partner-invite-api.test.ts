@@ -14,7 +14,10 @@ vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => state.admin })
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: async () => ({ ok: true }) }));
 vi.mock("@/lib/client-ip", () => ({ getClientIpFromRequest: () => "127.0.0.1" }));
 vi.mock("@/lib/b2b-partner-notify-mail", () => ({ dispatchAdminNewPartnerEmail: async () => undefined }));
-vi.mock("@/lib/b2b-partner-verify-mail", () => ({ dispatchPartnerVerifyEmail: async () => undefined }));
+const verifyMail = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/b2b-partner-verify-mail", () => ({
+  dispatchPartnerVerifyEmail: verifyMail,
+}));
 vi.mock("@/lib/b2b-partner-invite-store", () => ({
   listOpenB2bInvites: async () => state.created.filter((row) => !row.usedAt),
   createB2bInvite: async (pricing?: B2bInvitePricing) => {
@@ -193,5 +196,19 @@ describe("public B2B invite redeem API", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "invalid_invite" });
     expect(state.createPartner).not.toHaveBeenCalled();
+  });
+
+  it("nederīga locale vērtība reģistrācijā kļūst par lv", async () => {
+    verifyMail.mockClear();
+    const { POST } = await import("@/app/api/partner/register/route");
+    const res = await POST(
+      new Request("http://localhost/api/partner/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...REGISTER_BODY, locale: "not-a-locale" }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(verifyMail).toHaveBeenCalledWith(expect.objectContaining({ locale: "lv" }));
   });
 });

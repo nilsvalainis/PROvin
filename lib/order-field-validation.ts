@@ -200,6 +200,23 @@ export function orderContactFieldsValid(email: string, phone: string): boolean {
   return !e.email && !e.phone;
 }
 
+/** Publisko API / checkout ievades griesti (pirms validācijas, derīgais saturs nemainās). */
+export const ORDER_EMAIL_MAX_LEN = 320;
+export const ORDER_PHONE_MAX_LEN = 64;
+export const ORDER_LISTING_URL_MAX_LEN = 2000;
+
+export function clipOrderEmail(raw: string): string {
+  return raw.trim().slice(0, ORDER_EMAIL_MAX_LEN);
+}
+
+export function clipOrderPhone(raw: string): string {
+  return raw.trim().slice(0, ORDER_PHONE_MAX_LEN);
+}
+
+export function clipOrderListingUrl(raw: string): string {
+  return raw.trim().slice(0, ORDER_LISTING_URL_MAX_LEN);
+}
+
 export function validateOrderFields(input: {
   vin: string;
   listingUrl: string;
