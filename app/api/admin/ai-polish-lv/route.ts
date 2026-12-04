@@ -6,6 +6,7 @@ import { nextJsonWithAiUsage } from "@/lib/admin-ai-route-response";
 import { getAdminSession } from "@/lib/admin-auth";
 import { polishLatvianTextWithAi } from "@/lib/admin-ai-polish";
 import { getAnthropicApiKeyFromEnv } from "@/lib/admin-ai";
+import { logSafeError } from "@/lib/log-redact";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
-    console.error("[ai-polish-lv] route:", e);
+    console.error("[ai-polish-lv] route:", logSafeError(e));
     return NextResponse.json({ error: "polish_failed", detail: msg }, { status: 502 });
   }
 }

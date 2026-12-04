@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { listPendingUnpaidOrdersPayload, listUnpaidAdminOrders, stripeCheckoutSessionDashboardUrl } from "@/lib/admin-unpaid-orders";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
       })),
     });
   } catch (e) {
-    console.error("[admin/unpaid-orders]", e);
+    console.error("[admin/unpaid-orders]", logSafeError(e));
     return NextResponse.json({ error: "load_failed" }, { status: 500 });
   }
 }

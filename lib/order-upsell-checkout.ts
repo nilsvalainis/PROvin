@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import {
   buildOrderUpsellCheckoutSessionParams,
@@ -91,7 +92,7 @@ export async function ensureOrderUpsellStripePaymentUrl(args: {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes("STRIPE_SECRET_KEY")) return { ok: false, error: "stripe_config" };
-    console.error("[order-upsell] stripe checkout", e);
+    console.error("[order-upsell] stripe checkout", logSafeError(e));
     return { ok: false, error: "stripe_session_failed" };
   }
 }

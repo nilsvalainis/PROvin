@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { requireAdminOnlyApi } from "@/lib/staff-auth";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
@@ -72,7 +73,7 @@ export async function POST() {
     const tick = await runVinMemoryAuctionIngest();
     return NextResponse.json(tick, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
-    console.error("[admin vin-memory-archive]", err);
+    console.error("[admin vin-memory-archive]", logSafeError(err));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

@@ -13,6 +13,7 @@ import {
 } from "@/lib/order-field-validation";
 import { operatorOrderConfigured, verifyOperatorOrderKey } from "@/lib/operator-order-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logSafeError, sanitizeForLog } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 
@@ -122,7 +123,7 @@ export async function POST(req: Request) {
       });
       const effectiveVin = resolved.effectiveVin ?? vin;
       if (!resolved.effectiveVin) {
-        console.info("[operator-order] plate→vin", { orderId: created.orderId, ...resolved });
+        console.info("[operator-order] plate→vin", sanitizeForLog({ orderId: created.orderId, ...resolved }));
         return;
       }
       // Numurzīmei bezmaksas avotus un VIN SCAN jau palaida runDownstream; VIN ievadei - šeit.
@@ -130,7 +131,7 @@ export async function POST(req: Request) {
         await runOrderFreeVinScan(created.orderId, { vin: effectiveVin, listingUrl: listingUrl || null });
       }
     } catch (err) {
-      console.error("[operator-order] plate→vin / VIN SCAN:", err);
+      console.error("[operator-order] plate→vin / VIN SCAN:", logSafeError(err));
     }
   });
 

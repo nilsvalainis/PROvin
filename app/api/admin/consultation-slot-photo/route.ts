@@ -20,6 +20,7 @@ import {
   deleteConsultationSlotPhoto,
 } from "@/lib/admin-consultation-photo-fs";
 import { getConsultationSessionDetail } from "@/lib/admin-orders";
+import { logSafeError } from "@/lib/log-redact";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -65,7 +66,7 @@ export async function GET(req: Request) {
       },
     });
   } catch (e) {
-    console.error("[consultation-slot-photo] GET", e);
+    console.error("[consultation-slot-photo] GET", logSafeError(e));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
@@ -117,7 +118,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, id: photoId });
   } catch (e) {
-    console.error("[consultation-slot-photo] POST", e);
+    console.error("[consultation-slot-photo] POST", logSafeError(e));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
@@ -155,7 +156,7 @@ export async function DELETE(req: Request) {
     await deleteConsultationSlotPhoto(dir, sessionId, photoId);
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("[consultation-slot-photo] DELETE", e);
+    console.error("[consultation-slot-photo] DELETE", logSafeError(e));
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

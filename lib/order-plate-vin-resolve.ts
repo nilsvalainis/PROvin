@@ -26,6 +26,7 @@ import {
 } from "@/lib/order-vin-plate-resolution";
 import { startOrderAutoIntake } from "@/lib/order-auto-intake";
 import { seedPaidOrderAutoSources } from "@/lib/admin-paid-order-source-seed";
+import { logSafeError, redactLogText } from "@/lib/log-redact";
 
 export type ResolveOrderVinFromPlateResult = {
   ok: boolean;
@@ -174,7 +175,11 @@ export async function resolveOrderVinFromPlate(
     }
     attempts += 1;
     if (csdd.found || !isCsddTransientFailure(csdd)) break;
-    console.warn("[plate→vin] CSDD pārejoša kļūda", { sessionId, attempt: i + 1, message: csdd.message });
+    console.warn("[plate→vin] CSDD pārejoša kļūda", {
+      sessionId,
+      attempt: i + 1,
+      message: redactLogText(csdd.message ?? "").slice(0, 200),
+    });
   }
   const at = new Date(now()).toISOString();
 
@@ -210,7 +215,9 @@ export async function resolveOrderVinFromPlate(
     { orderEdits: { ...orderEditsSeed, licensePlate: plate, vin: "" } },
     { force: true },
   );
-  await syncDealerNoVinJob(sessionId, failed).catch((err) => console.error("[plate→vin] dealer job sync:", err));
+  await syncDealerNoVinJob(sessionId, failed).catch((err) =>
+    console.error("[plate→vin] dealer job sync:", logSafeError(err)),
+  );
 
   return { ok: true, effectiveVin: null, resolution: failed };
 }
@@ -255,7 +262,7 @@ export async function runOrderDownstreamAfterPlateVin(
   const dealerQueue =
     dealerJob && (dealerJob.status === "no_vin" || !dealerJob.vin.trim())
       ? enqueueDealerDataJob({ sessionId, vin, cronAfterMs: 0 }).catch((err) => {
-          console.error("[plate→vin] dealer enqueue:", err);
+          console.error("[plate→vin] dealer enqueue:", logSafeError(err));
           return false;
         })
       : Promise.resolve(false);
@@ -263,10 +270,10 @@ export async function runOrderDownstreamAfterPlateVin(
   // (VIN SCAN ar LV numurzīmi + imports blokos + push). Automātika ir idempotenta (viena reize pasūtījumam + VIN).
   const intakeRun = (async () => {
     await seedPaidOrderAutoSources(sessionId, { vin, listingUrl }).catch((err) =>
-      console.error("[plate→vin] seed:", err),
+      console.error("[plate→vin] seed:", logSafeError(err)),
     );
     await startOrderAutoIntake(sessionId, { vin, listingUrl, skipPush: Boolean(dealerJob) }).catch((err) =>
-      console.error("[plate→vin] auto intake:", err),
+      console.error("[plate→vin] auto intake:", logSafeError(err)),
     );
   })();
   const [dealerQueued] = await Promise.all([dealerQueue, intakeRun]);

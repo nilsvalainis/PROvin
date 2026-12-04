@@ -4,6 +4,7 @@
  * Auth: `Authorization: Bearer CRON_SECRET`.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { cronSecretGate } from "@/lib/cron-bearer";
 import { sendAdminPush, isAdminPushConfigured } from "@/lib/admin-push";
@@ -31,7 +32,7 @@ export async function GET(req: Request) {
     });
     return NextResponse.json({ ok: true, ...res });
   } catch (e) {
-    console.error("[cron/contradiction-feedback-weekly] failed", e);
+    console.error("[cron/contradiction-feedback-weekly] failed", logSafeError(e));
     return NextResponse.json({ error: "weekly_failed" }, { status: 500 });
   }
 }

@@ -5,6 +5,7 @@
  * Auth: `Authorization: Bearer CRON_SECRET`.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { authorizeMorningSummaryCron } from "@/lib/admin-morning-summary-email";
 import { runVinScanCanaryWithAlert } from "@/lib/vin-scan/canary-run";
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runVinScanCanaryWithAlert());
   } catch (e) {
-    console.error("[cron/vin-scan-canary] failed", e);
+    console.error("[cron/vin-scan-canary] failed", logSafeError(e));
     return NextResponse.json({ error: "canary_failed" }, { status: 500 });
   }
 }

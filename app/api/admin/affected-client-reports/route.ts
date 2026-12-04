@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { listAffectedClientReports } from "@/lib/affected-client-reports-list";
+import { logSafeError } from "@/lib/log-redact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    console.error("[admin affected-client-reports]", e);
+    console.error("[admin affected-client-reports]", logSafeError(e));
     return NextResponse.json({ error: "list_failed", message }, { status: 500 });
   }
 }

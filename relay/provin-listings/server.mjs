@@ -60,6 +60,7 @@ import { openlane } from "./lib/platforms/openlane.mjs";
 import { sanitizeAutobidRelayRaw } from "./lib/sanitize-autobid.mjs";
 import { PLATFORMS, RelayState } from "./lib/state.mjs";
 import { listingsFetchKey, listingsUrlLog } from "./lib/urls.mjs";
+import { formatLogLine, redactLogText } from "../lib/log-redact.mjs";
 import { fetchAuctionDetail, validDetailUrl } from "./lib/detail-page.mjs";
 import { LOT_VIN_MAX_URLS, LOT_VIN_PLATFORMS, lotVinResult, validLotUrl } from "./lib/lot-vin-logic.mjs";
 import { fetchLotVins } from "./lib/lot-vin-page.mjs";
@@ -117,7 +118,8 @@ await state.load();
 const manual = { platform: "", startedAt: "", vncToken: "", vncReady: false, close: null, finished: null };
 
 function log(msg) {
-  console.log(`[listings-relay] ${new Date().toISOString()} ${msg}`);
+  const safe = typeof msg === "string" ? redactLogText(msg) : formatLogLine([msg]);
+  console.log(`[listings-relay] ${new Date().toISOString()} ${safe}`);
 }
 
 /** Maksas captcha (2Captcha): karogi noklusējumā OFF, dienas limiti, skaitītājs failā (sk. lib/captcha-solver.mjs). */

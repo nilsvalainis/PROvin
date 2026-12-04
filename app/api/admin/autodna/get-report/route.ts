@@ -13,6 +13,7 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { AUTODNA_PRECHECK_BLOCK_LV } from "@/lib/autodna-purchase-guard";
 import { resolveAutodnaPurchaseGuard } from "@/lib/autodna-purchase-precheck";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import { sanitizeForLog } from "@/lib/log-redact";
 
 export const maxDuration = 90;
 export const runtime = "nodejs";
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     return autodnaResultToNextResponse(result, "admin/autodna/get-report", { vin });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
-    console.error("[admin/autodna/get-report] unhandled exception", { vin, message: msg, error: e });
+    console.error("[admin/autodna/get-report] unhandled exception", sanitizeForLog({ vin, message: msg, error: e }));
     return NextResponse.json({ error: "autodna_request_failed", detail: msg }, { status: 502 });
   }
 }

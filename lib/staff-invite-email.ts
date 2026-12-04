@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { isSmtpConfigured, sendStaffInviteEmail } from "@/lib/email/send-transactional";
 
@@ -16,7 +17,7 @@ export async function trySendStaffInviteEmail(opts: {
     await sendStaffInviteEmail(opts);
     return true;
   } catch (err) {
-    console.error("[iriss-staff] uzaicinājuma e-pasts neizdevās", err);
+    console.error("[iriss-staff] uzaicinājuma e-pasts neizdevās", logSafeError(err));
     return false;
   }
 }

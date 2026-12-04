@@ -22,9 +22,14 @@ export function listingsFetchKey(platform, sourceUrl) {
   return `${platform}|${listingsFetchUrl(sourceUrl)}`;
 }
 
-/** Pilns URL + īsais hash (ne nogriezts līdz 100). */
+/** Hosts + ceļš + hash (bez pilna query ar tokeniem). */
 export function listingsUrlLog(raw) {
   const url = String(raw ?? "");
   const hash = createHash("sha1").update(url).digest("hex").slice(0, 10);
-  return `${url} #${hash}`;
+  try {
+    const u = new URL(url);
+    return `${u.origin}${u.pathname} #${hash}`;
+  } catch {
+    return `#${hash}`;
+  }
 }

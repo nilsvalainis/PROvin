@@ -3,6 +3,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeStripeCheckoutSessionId, notifyPortfolioPathPrefix } from "@/lib/admin-notify-blob-constants";
 import { NOTIFY_REPORT_MAX_ATTACHMENTS_BYTES } from "@/lib/notify-report-email-limits";
+import { logSafeError } from "@/lib/log-redact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
     return NextResponse.json(jsonResponse);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.error("[api/admin/notify-blob-upload]", e);
+    console.error("[api/admin/notify-blob-upload]", logSafeError(e));
     return NextResponse.json({ error: "handle_upload_failed", message: msg }, { status: 400 });
   }
 }

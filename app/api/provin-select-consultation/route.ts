@@ -5,6 +5,7 @@ import { isValidOrderEmail, isValidOrderPhone } from "@/lib/order-field-validati
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
 import { isProvinSelectPublic } from "@/lib/provin-select-flags";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "send_failed";
-    console.error("[provin-select-consultation]", e);
+    console.error("[provin-select-consultation]", logSafeError(e));
     return NextResponse.json({ error: "send_failed", detail: msg }, { status: 500 });
   }
 

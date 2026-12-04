@@ -12,6 +12,7 @@ import { executeOutvinB2bPurchase } from "@/lib/outvin-history-probe";
 import { parseOutvinDataBundleRaw } from "@/lib/outvin-data-bundle";
 import { isOutvinOfficialHistoryType } from "@/lib/outvin-official-types";
 import { isOutvinApiVin, normalizeVin } from "@/lib/order-field-validation";
+import { sanitizeForLog } from "@/lib/log-redact";
 
 export const maxDuration = 90;
 export const runtime = "nodejs";
@@ -69,16 +70,19 @@ export async function POST(req: Request) {
 
     const failed = result.results.filter((r) => !r.ok);
     if (!result.vehicleOrderOk || failed.length > 0) {
-      console.error("[admin/outvin/purchase] B2B flow finished with issues", {
-        vin,
-        typesRequested: types,
-        vehicleOrderOk: result.vehicleOrderOk,
-        vehicleOrderStatus: result.vehicleOrderStatus,
-        vehicleUuid: result.bundle.vehicleOrder?.uuid,
-        paymentRequired: result.paymentRequired,
-        results: result.results,
-        purchasesSaved: result.bundle.purchases.map((p) => p.historyType),
-      });
+      console.error(
+        "[admin/outvin/purchase] B2B flow finished with issues",
+        sanitizeForLog({
+          vin,
+          typesRequested: types,
+          vehicleOrderOk: result.vehicleOrderOk,
+          vehicleOrderStatus: result.vehicleOrderStatus,
+          vehicleUuid: result.bundle.vehicleOrder?.uuid,
+          paymentRequired: result.paymentRequired,
+          results: result.results,
+          purchasesSaved: result.bundle.purchases.map((p) => p.historyType),
+        }),
+      );
     }
 
     const anyHistoryOk = result.results.some((r) => r.ok);
@@ -124,7 +128,10 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
     after(() => recordSourceOutcomes([{ id: "outvin", ok: false, msg }]));
-    console.error("[admin/outvin/purchase] unhandled exception", { vin, types, message: msg, error: e });
+    console.error(
+      "[admin/outvin/purchase] unhandled exception",
+      sanitizeForLog({ vin, types, message: msg, error: e }),
+    );
     if (msg === "missing_outvin_credentials") {
       return NextResponse.json({ error: "missing_outvin_credentials" }, { status: 503 });
     }

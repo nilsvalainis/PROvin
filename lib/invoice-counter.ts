@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import fs from "fs/promises";
 import path from "path";
@@ -170,7 +171,7 @@ async function ensureInvoiceSequenceRepairedOnce(): Promise<CounterData> {
 /** Admin / webhook fons — nebloķē klienta rēķina lejupielādi. */
 export function triggerInvoiceSequenceRepairInBackground(): void {
   void ensureInvoiceSequenceRepairedOnce().catch((e) => {
-    console.error("[invoice-counter] background repair failed", e);
+    console.error("[invoice-counter] background repair failed", logSafeError(e));
   });
 }
 

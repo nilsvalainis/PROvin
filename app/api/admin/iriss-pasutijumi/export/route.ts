@@ -6,6 +6,7 @@ import {
   buildIrissPasutijumiListPdfBuffer,
   irissOrdersBackupFilename,
 } from "@/lib/admin-iriss-pasutijumi-backup";
+import { logSafeError } from "@/lib/log-redact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    console.error("[admin iriss export]", e);
+    console.error("[admin iriss export]", logSafeError(e));
     return NextResponse.json({ error: "export_failed", message }, { status: 500 });
   }
 }

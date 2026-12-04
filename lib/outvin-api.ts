@@ -14,6 +14,7 @@ import type { OutvinDataBundle } from "@/lib/outvin-data-bundle";
 import { getOutvinHistoryTypesToProbe } from "@/lib/outvin-official-types";
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import { isOutvinApiVin, normalizeVin } from "@/lib/order-field-validation";
+import { maskVinForLog, redactLogText } from "@/lib/log-redact";
 
 export type OutvinConfig = {
   baseUrl: string;
@@ -213,13 +214,14 @@ export function logOutvinApiFailure(
   skipReason: string | undefined,
   rawBody: string | undefined,
 ): void {
+  const bodyPreview = rawBody ? redactLogText(rawBody).slice(0, 160) : "(empty)";
   console.error(`[${context}] Outvin API failed`, {
-    vin,
+    vin: maskVinForLog(vin),
     method,
     path,
     httpStatus,
     skipReason: skipReason ?? "(none)",
-    rawBody: rawBody ?? "(empty)",
+    rawBody: rawBody ? `[redacted:${rawBody.length}] ${bodyPreview}` : "(empty)",
   });
 }
 

@@ -10,6 +10,7 @@ import {
 } from "@/lib/admin-consultation-draft-store";
 import type { ConsultationDraftOrderEdits, ConsultationDraftWorkspaceBody } from "@/lib/admin-consultation-draft-types";
 import { mergePdfVisibility } from "@/lib/pdf-visibility";
+import { logSafeError } from "@/lib/log-redact";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
     const revisions = await listConsultationDraftRevisions(sessionId, limit);
     return NextResponse.json({ ok: true, revisions });
   } catch (e) {
-    console.error("[consultation-draft] GET", e);
+    console.error("[consultation-draft] GET", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }
@@ -83,7 +84,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true, updatedAt: result.updatedAt });
   } catch (e) {
-    console.error("[consultation-draft] POST", e);
+    console.error("[consultation-draft] POST", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }
@@ -200,7 +201,7 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({ ok: true, updatedAt: result.updatedAt });
   } catch (e) {
-    console.error("[consultation-draft] PATCH", e);
+    console.error("[consultation-draft] PATCH", logSafeError(e));
     const msg = e instanceof Error ? e.message : "unknown";
     return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
   }

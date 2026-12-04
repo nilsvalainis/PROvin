@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import type Stripe from "stripe";
 import { invalidateStripeSessionCache } from "@/lib/admin-stripe-cache";
@@ -66,7 +67,7 @@ export async function fulfillManualOrderPayment(session: Stripe.Checkout.Session
     try {
       await trySendDealerDataOperatorEmail({ to: email, subject: paidCopy.subject, text: paidCopy.text });
     } catch (err) {
-      console.error("[manual-order-pay] paid email failed", err);
+      console.error("[manual-order-pay] paid email failed", logSafeError(err));
     }
   }
 
@@ -86,7 +87,7 @@ export async function fulfillManualOrderPayment(session: Stripe.Checkout.Session
         currency: "EUR",
       });
     } catch (err) {
-      console.error("[manual-order-pay] telegram failed", err);
+      console.error("[manual-order-pay] telegram failed", logSafeError(err));
     }
   }
 }

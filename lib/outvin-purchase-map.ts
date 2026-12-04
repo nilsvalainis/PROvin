@@ -20,6 +20,7 @@ import {
   type OutvinUsCarfaxData,
 } from "@/lib/outvin-data-bundle";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { maskVinForLog, redactLogText } from "@/lib/log-redact";
 
 function strVal(v: unknown): string {
   if (typeof v === "string") return v.trim();
@@ -338,12 +339,13 @@ export function logOutvinPurchaseHistoryFailure(
   skipReason: string | undefined,
   rawBody: string | undefined,
 ): void {
+  const bodyPreview = rawBody ? redactLogText(rawBody).slice(0, 160) : "(empty)";
   console.error(`[${context}] Outvin history request failed`, {
-    vin,
+    vin: maskVinForLog(vin),
     historyType,
     httpStatus,
     skipReason: skipReason ?? "(none)",
-    rawBody: rawBody ?? "(empty)",
+    rawBody: rawBody ? `[redacted:${rawBody.length}] ${bodyPreview}` : "(empty)",
   });
 }
 

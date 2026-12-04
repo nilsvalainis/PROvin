@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveActiveB2bPartner } from "@/lib/b2b-partner-auth";
 import { listPartnerFulfilledPogaOrders } from "@/lib/business-poga-partner-orders";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export async function GET() {
   try {
     return NextResponse.json({ enabled: true, rows: await listPartnerFulfilledPogaOrders(partner.id) });
   } catch (e) {
-    console.error("[partner/business-poga]", e);
+    console.error("[partner/business-poga]", logSafeError(e));
     return NextResponse.json({ enabled: true, rows: [], error: "load_failed" });
   }
 }

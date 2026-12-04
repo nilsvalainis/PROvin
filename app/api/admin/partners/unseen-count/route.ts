@@ -3,6 +3,7 @@
  * Viegls pollingam AdminSidebarNav badge.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { countUnseenB2bPartners } from "@/lib/b2b-partner-account";
@@ -20,7 +21,7 @@ export async function GET() {
     const unseenCount = countUnseenB2bPartners(partners);
     return NextResponse.json({ ok: true, unseenCount });
   } catch (e) {
-    console.error("[admin/partners/unseen-count]", e);
+    console.error("[admin/partners/unseen-count]", logSafeError(e));
     return NextResponse.json({ error: "load_failed" }, { status: 500 });
   }
 }

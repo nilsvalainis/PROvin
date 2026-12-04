@@ -4,6 +4,7 @@
  * Ķermenis: tas pats `ClientReportPayload`, ko pasūtījuma lapa padod PDF ģeneratoram (bez foto). Tikai lasa.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import {
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
     for (const t of tabs) html[t] = buildReportPreviewDocumentHtml(payload, t);
     return NextResponse.json({ html });
   } catch (e) {
-    console.error("[report-preview]", e);
+    console.error("[report-preview]", logSafeError(e));
     return NextResponse.json({ error: "render_failed" }, { status: 500 });
   }
 }

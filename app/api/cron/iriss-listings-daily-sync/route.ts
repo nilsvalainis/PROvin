@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { formatFetchError } from "@/lib/iriss-listings-fetch-error";
 import { irissListingsAutomaticSlot, irissListingsClockInContinuationWindow } from "@/lib/iriss-listings-schedule";
 import { runIrissListingsDailySync } from "@/lib/iriss-listings-sync";
+import { logSafeError } from "@/lib/log-redact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
       { status: out.ok ? 200 : 500 },
     );
   } catch (e) {
-    console.error("[cron/iriss-listings-daily-sync] failed", e);
+    console.error("[cron/iriss-listings-daily-sync] failed", logSafeError(e));
     return NextResponse.json(
       { error: "sync_failed", detail: formatFetchError(e, "sync_failed") },
       { status: 500 },

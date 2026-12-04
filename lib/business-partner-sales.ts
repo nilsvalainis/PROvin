@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getStripe } from "@/lib/stripe";
 
@@ -26,7 +27,7 @@ export async function listPartnerBusinessSales(partnerId: string): Promise<Partn
       vin: (pi.metadata?.vin ?? "").trim(),
     }));
   } catch (e) {
-    console.error("[business-partner-sales]", e);
+    console.error("[business-partner-sales]", logSafeError(e));
     return null;
   }
 }

@@ -9,6 +9,7 @@
  */
 import { NextResponse, after } from "next/server";
 
+import { logSafeError } from "@/lib/log-redact";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { reparseDealerDataFromRaw, runDealerDataJob } from "@/lib/dealer-data-job";
@@ -104,7 +105,7 @@ export async function POST(req: Request) {
     vin = resolved.effectiveVin;
     // Bezmaksas avoti + VIN SCAN paralēli dīlera ielasei (abi iekļaujas funkcijas 300 s).
     const downstream = runOrderDownstreamAfterPlateVin(sessionId, { vin }).catch((err) =>
-      console.error("[admin dealer-data] plate→vin downstream:", err),
+      console.error("[admin dealer-data] plate→vin downstream:", logSafeError(err)),
     );
     after(() => downstream);
   }

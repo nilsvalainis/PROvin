@@ -1,5 +1,6 @@
 import "server-only";
 import { correctedSubject } from "@/lib/client-report-sends-core";
+import { logSafeError } from "@/lib/log-redact";
 
 import nodemailer from "nodemailer";
 import type { SendMailOptions, Transporter } from "nodemailer";
@@ -174,7 +175,7 @@ export async function sendAdminNewOrderNotificationEmail(payload: OrderEmailPayl
   try {
     await sendSmtpMail({ to: adminTo, subject, text, html });
   } catch (e) {
-    console.error("[email] sendAdminNewOrderNotificationEmail SMTP:", e);
+    console.error("[email] sendAdminNewOrderNotificationEmail SMTP:", logSafeError(e));
     throw e instanceof Error ? e : new Error(String(e));
   }
 }
@@ -261,7 +262,7 @@ export async function sendAdminAuditSlaWarningEmail(
   try {
     await sendSmtpMail({ to: adminTo, subject, text, html });
   } catch (e) {
-    console.error("[email] sendAdminAuditSlaWarningEmail SMTP:", e);
+    console.error("[email] sendAdminAuditSlaWarningEmail SMTP:", logSafeError(e));
     throw e instanceof Error ? e : new Error(String(e));
   }
 }
@@ -361,7 +362,7 @@ export async function sendAdminNewPartnerNotificationEmail(payload: AdminNewPart
   try {
     await sendSmtpMail({ to, subject, text, html, replyTo: payload.email });
   } catch (e) {
-    console.error("[email] sendAdminNewPartnerNotificationEmail SMTP:", e);
+    console.error("[email] sendAdminNewPartnerNotificationEmail SMTP:", logSafeError(e));
   }
 }
 
@@ -371,7 +372,7 @@ export async function trySendAdminNewPartnerNotificationEmail(
   try {
     await sendAdminNewPartnerNotificationEmail(payload);
   } catch (e) {
-    console.error("[email] jauna partnera paziņojums neizdevās", e);
+    console.error("[email] jauna partnera paziņojums neizdevās", logSafeError(e));
   }
 }
 
@@ -422,7 +423,7 @@ export async function trySendAdminPartnerLeadEmail(payload: AdminPartnerLeadEmai
     await sendSmtpMail({ to, subject, text, html, replyTo: payload.email });
     return true;
   } catch (e) {
-    console.error("[email] trySendAdminPartnerLeadEmail SMTP:", e);
+    console.error("[email] trySendAdminPartnerLeadEmail SMTP:", logSafeError(e));
     return false;
   }
 }
@@ -521,7 +522,7 @@ export async function sendPaymentConfirmationEmail(opts: {
         : {}),
     });
   } catch (e) {
-    console.error("[email] sendPaymentConfirmationEmail SMTP:", e);
+    console.error("[email] sendPaymentConfirmationEmail SMTP:", logSafeError(e));
     throw e instanceof Error ? e : new Error(String(e));
   }
 }
@@ -724,7 +725,7 @@ export async function sendReportReadyEmail(opts: {
       })),
     });
   } catch (e) {
-    console.error("[email] sendReportReadyEmail SMTP:", e);
+    console.error("[email] sendReportReadyEmail SMTP:", logSafeError(e));
     throw e instanceof Error ? e : new Error(String(e));
   }
 }
@@ -961,7 +962,7 @@ export async function trySendPartnerVerifyEmail(opts: {
     await sendPartnerVerifyEmail(opts);
     return true;
   } catch (err) {
-    console.error("[b2b] verify e-pasts neizdevās", err);
+    console.error("[b2b] verify e-pasts neizdevās", logSafeError(err));
     return false;
   }
 }
@@ -1024,7 +1025,7 @@ export async function trySendPartnerPasswordResetEmail(opts: {
     await sendPartnerPasswordResetEmail(opts);
     return true;
   } catch (err) {
-    console.error("[b2b] paroles atjaunošanas e-pasts neizdevās", err);
+    console.error("[b2b] paroles atjaunošanas e-pasts neizdevās", logSafeError(err));
     return false;
   }
 }
@@ -1097,7 +1098,7 @@ export async function trySendDealerDataRefundEmail(opts: {
     await sendDealerDataRefundEmail(opts);
     return true;
   } catch (err) {
-    console.error("[dealer-data] atmaksas e-pasts neizdevās", err);
+    console.error("[dealer-data] atmaksas e-pasts neizdevās", logSafeError(err));
     return false;
   }
 }
@@ -1134,7 +1135,7 @@ export async function trySendB2bWalletRefundEmail(opts: {
     await sendB2bWalletRefundEmail(opts);
     return true;
   } catch (err) {
-    console.error("[b2b] maka atmaksas e-pasts neizdevās", err);
+    console.error("[b2b] maka atmaksas e-pasts neizdevās", logSafeError(err));
     return false;
   }
 }
@@ -1212,7 +1213,7 @@ export async function trySendDealerDataOperatorEmail(opts: {
     await sendDealerDataOperatorEmail(opts);
     return true;
   } catch (err) {
-    console.error("[dealer-data] operatora e-pasts neizdevās", err);
+    console.error("[dealer-data] operatora e-pasts neizdevās", logSafeError(err));
     return false;
   }
 }
@@ -1246,7 +1247,7 @@ export async function trySendReviewAskEmail(opts: {
     });
     return true;
   } catch (err) {
-    console.error("[review-ask] e-pasts neizdevās", err);
+    console.error("[review-ask] e-pasts neizdevās", logSafeError(err));
     return false;
   }
 }
@@ -1353,7 +1354,7 @@ export async function trySendB2bWalletTopupInvoiceEmail(opts: {
     await sendB2bWalletTopupInvoiceEmail(opts);
     return true;
   } catch (err) {
-    console.error("[email] B2B rēķina e-pasts neizdevās", err);
+    console.error("[email] B2B rēķina e-pasts neizdevās", logSafeError(err));
     return false;
   }
 }
@@ -1422,7 +1423,7 @@ export async function trySendUnpaidOrderReminderEmail(opts: {
     await sendUnpaidOrderReminderEmail(opts);
     return true;
   } catch (err) {
-    console.error("[email] neapmaksātā atgādinājums neizdevās", err);
+    console.error("[email] neapmaksātā atgādinājums neizdevās", logSafeError(err));
     return false;
   }
 }

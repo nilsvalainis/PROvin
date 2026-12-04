@@ -3,6 +3,7 @@ import { del, get, put } from "@vercel/blob";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isReportPdfPathname, reportPdfPathPrefix, safeReportPdfFilename } from "@/lib/report-pdf-constants";
 import { renderReportHtmlToPdf } from "@/lib/report-pdf-server";
+import { logSafeError } from "@/lib/log-redact";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ ok: true, pdfPathname, filename, bytes: r.pdf.byteLength, ms: r.ms, fontsReady: r.fontsReady });
   } catch (e) {
-    console.error("[api/admin/report-pdf]", e);
+    console.error("[api/admin/report-pdf]", logSafeError(e));
     return NextResponse.json({ error: "render_failed", message: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
 }

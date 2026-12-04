@@ -1,4 +1,5 @@
 import "server-only";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { aiAllowsOrder } from "@/lib/admin-ai-access";
@@ -229,7 +230,7 @@ export async function loadAdminOrderDetailPageData(
         amountTotal: clientOrder.amountTotal,
       });
     } catch (e) {
-      console.warn("[admin-order-detail] customer history failed", e);
+      console.warn("[admin-order-detail] customer history failed", logSafeError(e));
     }
 
     let auditResultColor: AuditResultColor | null = null;

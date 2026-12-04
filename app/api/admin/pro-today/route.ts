@@ -4,6 +4,7 @@
  * Atsevišķi no `/api/admin/badges` (to sānjosla prasa ik minūti) - šo ielādē tikai telefona sākums.
  */
 import { NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 
 import { getAdminSession } from "@/lib/admin-auth";
 import { filterAdminOrdersForDashboard } from "@/lib/admin-order-amount-filter";
@@ -46,7 +47,7 @@ export async function GET() {
     );
     return NextResponse.json({ ok: true, ...counts }, { headers: { "Cache-Control": "private, max-age=30" } });
   } catch (e) {
-    console.error("[admin/pro-today]", e);
+    console.error("[admin/pro-today]", logSafeError(e));
     return NextResponse.json({ error: "load_failed" }, { status: 500 });
   }
 }
