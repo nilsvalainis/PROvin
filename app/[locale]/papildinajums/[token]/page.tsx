@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { OrderUpsellPayButton } from "@/components/OrderUpsellPayButton";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { getClientIpFromHeaders } from "@/lib/client-ip";
 import { formatEurFromCents, isOfferExpired, isUpsellToken } from "@/lib/order-upsell";
 import { readUpsellByToken } from "@/lib/order-upsell-store";
 import { normalizeUpsellLang, upsellPageCopy } from "@/lib/order-upsell-i18n";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +33,11 @@ export default async function OrderUpsellPage({
   const lang = normalizeUpsellLang(locale);
   const c = upsellPageCopy(lang);
   const sp = await searchParams;
+
+  const ip = getClientIpFromHeaders(await headers());
+  const rl = await checkRateLimit(`order-upsell-get:${ip}`, 30, 10 * 60 * 1000);
+  if (!rl.ok) notFound();
+
   if (!isUpsellToken(token)) notFound();
 
   const found = await readUpsellByToken(token);

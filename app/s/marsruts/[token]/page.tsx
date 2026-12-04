@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { BigVin } from "@/components/admin/iriss-logistika/BigVin";
+import { getClientIpFromHeaders } from "@/lib/client-ip";
 import { isLogisticsOrderActive } from "@/lib/iriss-logistics-archive";
 import { formatCargoDuration, formatCargoKm } from "@/lib/iriss-logistics-cargo-plan";
 import { loadCargoPlanForActiveOrders } from "@/lib/iriss-logistics-cargo-store";
@@ -7,6 +9,7 @@ import { buildDriverRouteView } from "@/lib/iriss-logistics-driver-link";
 import { findDriverLink } from "@/lib/iriss-logistics-driver-link-store";
 import { listLogisticsOrders } from "@/lib/iriss-logistics-store";
 import { overlayOrdersReadOnly } from "@/lib/iriss-logistics-viens-avots-server";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -19,18 +22,25 @@ const card = "rounded-[18px] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)]";
 const navBtn =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-[#1a73e8] px-4 text-[15px] font-semibold text-white";
 
+function DriverRouteInvalid() {
+  return (
+    <main className="mx-auto max-w-[560px] px-4 py-16 text-center">
+      <h1 className="text-[22px] font-semibold">Saite nav derīga</h1>
+      <p className="mt-2 text-[15px] text-[#6e6e73]">Tā ir beigusies vai atsaukta. Palūdz jaunu saiti.</p>
+    </main>
+  );
+}
+
 /** Šoferim: tikai lasāms kravas maršruts. Dati ir dzīvi, tāpēc secības maiņa redzama uzreiz. */
 export default async function DriverRoutePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+
+  const ip = getClientIpFromHeaders(await headers());
+  const rl = await checkRateLimit(`iriss-driver-route-get:${ip}`, 40, 10 * 60 * 1000);
+  if (!rl.ok) return <DriverRouteInvalid />;
+
   const link = await findDriverLink(token).catch(() => null);
-  if (!link) {
-    return (
-      <main className="mx-auto max-w-[560px] px-4 py-16 text-center">
-        <h1 className="text-[22px] font-semibold">Saite nav derīga</h1>
-        <p className="mt-2 text-[15px] text-[#6e6e73]">Tā ir beigusies vai atsaukta. Palūdz jaunu saiti.</p>
-      </main>
-    );
-  }
+  if (!link) return <DriverRouteInvalid />;
   const [plan, orders] = await Promise.all([loadCargoPlanForActiveOrders(), listLogisticsOrders()]);
   // P3 (viens avots): auto nosaukums un VIN no saistītā Autoparka auto.
   const view = buildDriverRouteView(plan, await overlayOrdersReadOnly(orders.filter(isLogisticsOrderActive)), link.bucket);
