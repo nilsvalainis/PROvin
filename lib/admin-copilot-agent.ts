@@ -11,6 +11,7 @@
  */
 import "server-only";
 
+import { logSafeError } from "@/lib/log-redact";
 import Anthropic from "@anthropic-ai/sdk";
 
 import { getAnthropicApiKeyFromEnv } from "@/lib/admin-ai";
@@ -173,7 +174,7 @@ async function defaultRunVinScan(opts: { sessionId: string; vin: string; listing
   ]);
   after(() =>
     runOrderFreeVinScan(opts.sessionId, { vin: opts.vin, listingUrl: opts.listingUrl, force: true }).catch((err) =>
-      console.error("[copilot-agent] vin_scan", err),
+      console.error("[copilot-agent] vin_scan", logSafeError(err)),
     ),
   );
   return "Bezmaksas VIN SCAN palaists fonā. Rezultāti VIN SCAN blokā pēc ~1 min (šī ziņa tos neredzēs).";

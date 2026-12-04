@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { logSafeError } from "@/lib/log-redact";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
   applyBgJobAction,
@@ -69,7 +70,7 @@ function flashMaxForward(request: Request): FlashMaxForward {
 
 function runFlashMaxStepAfter(request: Request, sessionId: string, chainId: string, index: number): void {
   const fwd = flashMaxForward(request);
-  after(() => runAdminFlashMaxChainStep(sessionId, chainId, index, fwd).catch((e) => console.error("[flashmax-chain] step", e)));
+  after(() => runAdminFlashMaxChainStep(sessionId, chainId, index, fwd).catch((e) => console.error("[flashmax-chain] step", logSafeError(e))));
 }
 
 export async function GET(request: Request) {
@@ -135,7 +136,7 @@ export async function POST(request: Request) {
       runFlashMaxStepAfter(request, sessionId, id, flashMaxProgress(next)?.current ?? 0);
       return json({ ok: true, job: bgJobView(next) });
     }
-    if (op === "retry") after(() => runAdminBgJob(sessionId, id).catch((e) => console.error("[admin-bg-jobs] retry", e)));
+    if (op === "retry") after(() => runAdminBgJob(sessionId, id).catch((e) => console.error("[admin-bg-jobs] retry", logSafeError(e))));
     if (op === "cancel") {
       const handler = bgJobHandler(next.type);
       // Atcelts pirms sūtīšanas: pagaidu faili (HTML/PDF/pielikumi) vairs nav vajadzīgi.
@@ -184,7 +185,7 @@ export async function POST(request: Request) {
   if (r.kind === "duplicate") return json({ error: "duplicate", job: bgJobView(r.job) }, 409);
   if (r.kind === "existing") return json({ ok: true, existing: true, job: bgJobView(r.job) });
   const jobId = r.job.id;
-  after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", e)));
+  after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", logSafeError(e))));
   return json({ ok: true, job: bgJobView(r.job) });
 }
 
@@ -211,7 +212,7 @@ async function createSourceIngestJob(type: SourceIngestJobType, sessionId: strin
   if (r.kind === "duplicate") return json({ error: "duplicate", job: bgJobView(r.job) }, 409);
   if (r.kind === "existing") return json({ ok: true, existing: true, job: bgJobView(r.job) });
   const jobId = r.job.id;
-  after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", e)));
+  after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", logSafeError(e))));
   return json({ ok: true, job: bgJobView(r.job) });
 }
 
@@ -239,7 +240,7 @@ async function createOrderTaskJob(type: OrderTaskJobType, sessionId: string, b: 
   if (r.kind === "existing") return json({ ok: true, existing: true, job: bgJobView(r.job) });
   if (r.kind === "duplicate") return json({ error: "duplicate", job: bgJobView(r.job) }, 409);
   const jobId = r.job.id;
-  after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", e)));
+  after(() => runAdminBgJob(sessionId, jobId).catch((e) => console.error("[admin-bg-jobs] run", logSafeError(e))));
   return json({ ok: true, job: bgJobView(r.job) });
 }
 

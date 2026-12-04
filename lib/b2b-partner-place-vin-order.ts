@@ -150,7 +150,7 @@ export function schedulePartnerCreditVinOrderFollowups(
   if (jobs.length === 0) return;
   after(async () => {
     await notifyAdminB2bCreditOrders({ ...notice, orders: jobs.map((j) => ({ orderId: j.orderId, vin: j.vin })) }).catch((err) =>
-      console.error("[partner/orders] notify:", err),
+      console.error("[partner/orders] notify:", logSafeError(err)),
     );
     for (const job of jobs) {
       await runPartnerCreditVinOrderFollowup(job);
