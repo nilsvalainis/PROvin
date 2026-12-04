@@ -1,5 +1,6 @@
 /** Apify klients. Bez APIFY_TOKEN tīkla izsaukuma nav. MARKETPLACE_LOADS_ENABLED=false izslēdz. Tukšs slēdzis ir ieslēgts. */
 
+import "server-only";
 import {
   MARKETPLACE_APIFY_START_USD,
   marketplaceLoadsEnabled,

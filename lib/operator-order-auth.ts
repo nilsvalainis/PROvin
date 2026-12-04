@@ -1,3 +1,4 @@
+import "server-only";
 import { timingSafeEqual } from "crypto";
 
 const MIN_SECRET_LEN = 16;

@@ -1,3 +1,4 @@
+import "server-only";
 import { formatLvCalendarDay, rigaClockHour } from "@/lib/admin-riga-calendar";
 import type { MorningQueueItem, MorningSummary } from "@/lib/admin-morning-summary";
 import { formatAdminCostPercent, formatAdminCostUsd, shortCostLabel, type CostAlert } from "@/lib/admin-costs";

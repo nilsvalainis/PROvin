@@ -67,6 +67,24 @@ describe("servera noslēpumu noplūdes skeneris (PROVIN)", () => {
   });
 });
 
-for (const debt of KNOWN_SECRET_LEAK_DEBT) {
-  it.todo(`[${debt.priority}] ${debt.file}: ${debt.detail}`);
-}
+const SERVER_ONLY_DEBT_FILES = [
+  "lib/admin-morning-summary-email.ts",
+  "lib/cron-bearer.ts",
+  "lib/marketplace/apify-client.ts",
+  "lib/marketplace/providers/carapis.ts",
+  "lib/meta-capi.ts",
+  "lib/operator-order-auth.ts",
+  "lib/pavadzimes-sync-secret.ts",
+  "lib/stripe.ts",
+  "lib/vin-sources/nummerplade.ts",
+] as const;
+
+describe("missing-server-only parāda (izlabots)", () => {
+  const missingServerOnly = collectSecretLeakFindings(REPO_ROOT).filter((f) => f.rule === "missing-server-only");
+
+  for (const file of SERVER_ONLY_DEBT_FILES) {
+    it(`${file} nav skenera missing-server-only sarakstā`, () => {
+      expect(missingServerOnly.filter((f) => f.file === file)).toEqual([]);
+    });
+  }
+});

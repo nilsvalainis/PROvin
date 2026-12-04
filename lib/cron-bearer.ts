@@ -1,3 +1,4 @@
+import "server-only";
 import { timingSafeEqual } from "node:crypto";
 
 /** `Authorization: Bearer <secret>` pret vienu vai vairākiem noslēpumiem, konstantā laikā. */
