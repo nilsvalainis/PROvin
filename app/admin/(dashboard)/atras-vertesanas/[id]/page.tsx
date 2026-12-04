@@ -37,6 +37,27 @@ import { heardAboutDisplayLabel } from "@/lib/stripe-session";
 import { findVinHistory } from "@/lib/vin-history";
 import { saveQuickEvalContact, setQuickEvalStatus } from "../actions";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { AdminQuickEvalSummary, type QuickEvalOfferOption } from "@/components/admin/AdminQuickEvalSummary";
+import { readLtabAutoStatus } from "@/lib/ltab-auto-store";
+import { quickEvalRelayRef } from "@/lib/quick-eval-auto-core";
+import { AUDIT_PRICE_CENTS, DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
+import {
+  buildAutoSignals,
+  buildQuickEvalLtabView,
+  buildQuickEvalMileagePoints,
+  detectMileageDrops,
+  draftCommentFromSignals,
+  emptySignalsState,
+  mergeSignals,
+  type QuickEvalMileageReading,
+} from "@/lib/quick-eval-summary";
+import { quickEvalVehicleFacts } from "@/lib/quick-eval-summary-server";
+import { toDdMmYyyy, type QuickEvalCountrySegment } from "@/lib/quick-eval-summary";
+import type { QuickEvalSpecTile } from "@/components/admin/AdminQuickEvalSummary";
+import { buildCountryTimelineSegments } from "@/lib/admin-pro-overview-bars";
+import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
+import { collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timeline";
+import { countryLabelToIso2 } from "@/lib/country-names-lv";
 
 export const dynamic = "force-dynamic";
 
@@ -47,11 +68,14 @@ async function ExportSection({
   exports,
   dropUp = false,
   rail = false,
+  convert = false,
 }: {
   peekId: string;
   exports: Array<{ sessionId: string; at: string; mode: string }>;
   dropUp?: boolean;
   rail?: boolean;
+  /** Kopsavilkuma logā: tā pati eksporta izvēlne kā «Pārvērst par pasūtījumu» (makets A). */
+  convert?: boolean;
 }) {
   const candidates = await candidatesFor(peekId);
   return (
@@ -61,6 +85,14 @@ async function ExportSection({
       exports={exports}
       dropUp={dropUp}
       {...(rail ? { triggerClassName: ADMIN_RAIL_BTN, triggerLabel: "Eksportēt" } : {})}
+      {...(convert
+        ? {
+            className: "block w-full",
+            triggerClassName:
+              "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#f0f0f3] px-4 text-[14px] font-semibold text-[var(--color-apple-text)] hover:bg-[#e5e5ea]",
+            triggerLabel: "+ Pārvērst par pasūtījumu",
+          }
+        : {})}
     />
   );
 }
@@ -147,6 +179,85 @@ export default async function QuickEvalDetailPage({
   });
   const title = csddTitle || v4View.title || "Auto";
   const year = csddYear || v4View.year;
+
+  // ── Kopsavilkuma logs (04.12, variants A): problēmas, LTAB, nobraukuma grafiks, signāli, komentārs. ──
+  const readings: QuickEvalMileageReading[] = [
+    ...(blocks?.csdd.mileageHistory ?? []).map((m) => ({ date: m.date, odometer: m.odometer, source: "CSDD apskate" })),
+    ...v4View.rows
+      .filter((r) => r.status === "found")
+      .flatMap((r) => (r.mileage ?? []).map((m) => ({ date: m.date, odometer: m.odometer, source: `${r.id} ${m.source ?? ""} ${r.label}`.trim() }))),
+  ];
+  const mileagePoints = buildQuickEvalMileagePoints(readings);
+  const mileageDrops = detectMileageDrops(mileagePoints);
+  const ltabAuto = await readLtabAutoStatus(quickEvalRelayRef(peek.id)).catch(() => null);
+  const ltabView = buildQuickEvalLtabView({
+    mark: doc?.ltab?.mark ?? (ltabAuto?.state === "claims" ? "claims" : ltabAuto?.state === "no_claims" ? "clean" : null),
+    rows: blocks?.ltab.rows ?? [],
+    certificateClaims: ltabAuto?.certificate?.claims ?? blocks?.ltab.certificate?.claims ?? [],
+  });
+  const summary = doc?.summary;
+  const vehicleFacts = doc ? quickEvalVehicleFacts(doc, listingUrl) : null;
+  const autoSignals = buildAutoSignals({
+    drops: mileageDrops,
+    ltab: ltabView,
+    flags: autoStatus?.flags ?? [],
+    problems: summary?.problems?.lines ?? [],
+  });
+  const signalsState = summary?.signals ?? emptySignalsState();
+  const offer = summary?.offer ?? "audits";
+  const sentNewer =
+    peek.status === "completed" && peek.comment && (!summary?.comment || Date.parse(summary.comment.at) < Date.parse(peek.commentSentAt ?? ""));
+  const summaryComment = sentNewer
+    ? { text: peek.comment!, at: peek.commentSentAt ?? null, source: "sent" as const }
+    : summary?.comment
+      ? { text: summary.comment.text, at: summary.comment.at, source: summary.comment.source }
+      : { text: draftCommentFromSignals(mergeSignals(autoSignals, signalsState), offer), at: null, source: "template" as const };
+  // Valstu periodi: avotu bloki (kā pasūtījuma laika joslā) + VIN SCAN rindu nobraukums ar valsti.
+  const countryEntries = [
+    ...(blocks ? collectWorkspaceCountryTimeline(blocks) : []),
+    ...v4View.rows
+      .filter((r) => r.status === "found")
+      .flatMap((r) => (r.mileage ?? []).map((m) => ({ date: toDdMmYyyy(m.date), country: (m.country || r.country || "").trim() })))
+      .filter((e) => e.date && e.country),
+  ];
+  const countrySegments: QuickEvalCountrySegment[] = buildCountryTimelineSegments(buildCountryTimeline(countryEntries)).map((sg) => ({
+    country: sg.country,
+    code: countryLabelToIso2(sg.country) ?? sg.country.slice(0, 3).toUpperCase(),
+    startMs: sg.startMs,
+    endMs: sg.endMs,
+    yearLabel: sg.yearLabel,
+  }));
+  // Identitātes josla (makets A): Dzinējs, Dzinēja kods, Kārba, Piedziņa, Gads + avota žetons.
+  const fpv = vehicleFacts?.fp;
+  const apiSrc = vehicleFacts?.fromCsddApi ? "CSDD API" : "CSDD";
+  const cm3 = Number.parseInt(fpv?.engineDisplacementCm3 ?? "", 10);
+  const engineValue = [
+    [Number.isFinite(cm3) && cm3 > 0 ? (cm3 / 1000).toFixed(1) : "", (fpv?.fuelType ?? "").toLowerCase()].filter(Boolean).join(" "),
+    fpv?.enginePowerKw ? `${fpv.enginePowerKw} kW` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const listingSpecs = summary?.problems?.listingSpecs;
+  const guess = summary?.problems?.engineCodeGuess;
+  const identSpecs: QuickEvalSpecTile[] = [
+    engineValue
+      ? { label: "Dzinējs", value: engineValue, source: apiSrc }
+      : { label: "Dzinējs", value: listingSpecs?.engine ?? "", ...(listingSpecs?.engine ? { source: "ss.lv" } : {}) },
+    vehicleFacts?.engineCode
+      ? { label: "Dzinēja kods", value: vehicleFacts.engineCode, source: vehicleFacts.engineCodeSource === "manual" ? "ar roku" : "avoti" }
+      : guess
+        ? { label: "Dzinēja kods", value: `${guess}?`, source: "AI minējums" }
+        : { label: "Dzinēja kods", value: "" },
+    { label: "Kārba", value: listingSpecs?.gearbox ?? "", ...(listingSpecs?.gearbox ? { source: "ss.lv" } : {}) },
+    { label: "Piedziņa", value: listingSpecs?.drive ?? "", ...(listingSpecs?.drive ? { source: "ss.lv" } : {}) },
+    { label: "Gads", value: year ?? "", ...(year ? { source: csddYear ? apiSrc : "avoti" } : {}) },
+  ];
+
+  const offers: QuickEvalOfferOption[] = [
+    { id: "audits", title: "AUDITS", sub: "Pilna vēstures atskaite", price: formatEurFromCents(AUDIT_PRICE_CENTS) },
+    { id: "dealer", title: "Dīlera dati", sub: "Servisa un garantijas ieraksti", price: formatEurFromCents(DEALER_CATALOG_CENTS) },
+    { id: "none", title: "Bez piedāvājuma", sub: "Tikai komentārs", price: "-" },
+  ];
 
   const queue = all.filter((e) => e.status === "new" || e.status === "in_progress" || e.id === peek!.id);
   const idx = queue.findIndex((e) => e.id === peek!.id);
@@ -265,6 +376,31 @@ export default async function QuickEvalDetailPage({
           </form>
         </details>
       </section>
+
+      <AdminQuickEvalSummary
+        peekId={peek.id}
+        smtpOk={smtpOk}
+        listingUrl={listingUrl}
+        sentAt={peek.commentSentAt ?? null}
+        engineCode={vehicleFacts?.engineCode ?? ""}
+        engineCodeSource={vehicleFacts?.engineCodeSource ?? ""}
+        problems={summary?.problems ?? null}
+        points={mileagePoints}
+        drops={mileageDrops}
+        ltab={ltabView}
+        autoSignals={autoSignals}
+        signalsState={signalsState}
+        comment={summaryComment}
+        offer={offer}
+        offers={offers}
+        ident={{ title, vin, specs: identSpecs }}
+        countries={countrySegments}
+        convertSlot={
+          <Suspense fallback={null}>
+            <ExportSection peekId={peek.id} exports={doc?.exports ?? []} convert />
+          </Suspense>
+        }
+      />
 
       <AdminQuickEvalAutoPanel peekId={peek.id} view={autoView} status={autoStatus} productLabels={autoProducts} />
 

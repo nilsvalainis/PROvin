@@ -311,9 +311,35 @@ ${ctaButton(opts.adminUrl, opts.ctaLabel || "Atvērt pasūtījumu")}
 }
 
 /** Bezmaksas īss sludinājuma komentārs + CTA uz PROVIN AUDITS (e-pasta klientiem drošs HTML). */
+export type ListingPeekOffer = "audits" | "dealer" | "none";
+
+/** Ātrā vērtējuma e-pasta beigu aicinājums pēc izvēlētā piedāvājuma (04.12, Nils A); «none» = nav rindas. */
+export function listingPeekOfferCta(offer: ListingPeekOffer, origin: string): { url: string; text: string; title: string; sub: string } | null {
+  if (offer === "none") return null;
+  const base = !origin || origin.includes("localhost") || origin.includes("127.0.0.1") ? "https://provin.lv" : origin.replace(/\/$/, "");
+  if (offer === "dealer") {
+    const url = `${base}/?plan=dealer#home-hero`;
+    return {
+      url,
+      text: `Servisa un apkopju vēsturi pārbaudiet ar oficiālā dīlera datiem: ${url}`,
+      title: "Servisa un apkopju vēsturi pārbaudiet ar oficiālā dīlera datiem.",
+      sub: "Dīlera dati: oficiālo servisu apkopes, remonti un odometra rādījumi.",
+    };
+  }
+  const url = `${base}/?plan=audits#home-hero`;
+  return {
+    url,
+    text: `Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU: ${url}`,
+    title: "Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU.",
+    sub: "PROVIN AUDITS: visaptveroša auto vēstures un risku izpēte.",
+  };
+}
+
 export function listingPeekCustomerCommentHtml(opts: {
   comment: string;
   auditsUrl: string;
+  /** Piedāvājums e-pasta beigās (noklusējums AUDITS kā līdz šim). */
+  offer?: ListingPeekOffer;
   listingUrl?: string | null;
   /** CID vērtības (`peek-photo-…@provin.lv`) inline attēliem. */
   photoCids?: string[];
@@ -355,13 +381,20 @@ ${photoCids
   .join("")}`
       : "";
 
-  const auditsHref = esc(opts.auditsUrl);
+  const offer = opts.offer ?? "audits";
+  const offerCta = listingPeekOfferCta(offer, "");
+  const auditsHref = esc(offer === "audits" ? opts.auditsUrl : opts.auditsUrl || offerCta?.url || "");
   const cta = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 10px;">
 <tr><td align="left" bgcolor="${BRAND}" style="border-radius:9999px;background-color:${BRAND};">
 <a href="${auditsHref}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:700;line-height:1.25;color:#ffffff !important;text-decoration:none;border-radius:9999px;">Pasūtīt</a>
 </td></tr>
 </table>
 <p style="margin:0 0 18px;font-size:12px;line-height:1.45;color:${MUTED};">Ja poga neatveras: <a href="${auditsHref}" style="color:${BRAND};text-decoration:underline;">${auditsHref}</a></p>`;
+  const ctaBlock = offerCta
+    ? `<p style="margin:20px 0 6px;font-size:16px;font-weight:600;color:${INK};">${esc(offerCta.title)}</p>
+<p style="margin:0 0 4px;font-size:14px;line-height:1.55;color:${MUTED};">${esc(offerCta.sub)}</p>
+${cta}`
+    : "";
 
   const inner = `
 <p style="margin:0 0 8px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${MUTED};font-weight:600;">PROVIN.LV · Bezmaksas komentārs</p>
@@ -369,9 +402,7 @@ ${photoCids
 ${listingBlock}
 ${bodyHtml}
 ${photoBlock}
-<p style="margin:20px 0 6px;font-size:16px;font-weight:600;color:${INK};">Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU.</p>
-<p style="margin:0 0 4px;font-size:14px;line-height:1.55;color:${MUTED};">PROVIN AUDITS: visaptveroša auto vēstures un risku izpēte.</p>
-${cta}
+${ctaBlock}
 <p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:${INK};">Ar cieņu,<br/><span style="color:${MUTED};font-weight:600;">PROVIN.LV</span></p>
 `;
   return shell(inner, { client: true });
