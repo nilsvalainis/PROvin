@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import { B2bTurnstile, partnerLoginNeedsTurnstile } from "@/components/b2b/B2bTurnstile";
 import { useRouter } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
+import { resolvePartnerPostLoginPath } from "@/lib/session-expiry-client";
 import { localizedEmailInputProps } from "@/lib/email-input-validity";
 
 function isLoginEmail(value: string): boolean {
@@ -16,6 +18,8 @@ export function B2bPartnerLogin() {
   const locale = useLocale();
   const emailNative = localizedEmailInputProps(locale, t("quoteErrEmail"));
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const postLoginPath = resolvePartnerPostLoginPath(searchParams.get("next"));
   const [loginEmail, setLoginEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -70,7 +74,7 @@ export function B2bPartnerLogin() {
         setError(res.status === 400 ? t("loginCaptchaError") : t("loginError"));
         return;
       }
-      router.push("/partneriem/konts");
+      router.push(postLoginPath);
     } catch {
       setError(t("loginError"));
     } finally {

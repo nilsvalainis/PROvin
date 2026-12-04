@@ -11,6 +11,8 @@ import { renderB2bProvinBusinessName } from "@/components/b2b/b2b-provin-busines
 import { B2bPartnerHome } from "@/components/b2b/B2bPartnerHome";
 import { B2bPartnerTopupDialog } from "@/components/b2b/B2bPartnerTopupDialog";
 import { Link, useRouter } from "@/i18n/navigation";
+import { redirectPartnerSessionExpired, usePartnerReturnPath } from "@/lib/b2b-partner-session-client";
+import { isUnauthorizedHttpStatus } from "@/lib/session-expiry-client";
 import type { B2bPartnerPriceOverrides } from "@/lib/b2b-partner-account";
 import { rememberPendingPartnerArchiveRow } from "@/lib/b2b-partner-archive-rows";
 import type { B2bCreditRemaining } from "@/lib/b2b-partner-credits";
@@ -296,6 +298,7 @@ function PurchaseDialog({
 }) {
   const t = useTranslations("Partner");
   const router = useRouter();
+  const returnPath = usePartnerReturnPath();
   const [vin, setVin] = useState("");
   const [listingUrl, setListingUrl] = useState("");
   const [auditPurpose, setAuditPurpose] = useState<B2bPartnerAuditPurpose | null>(null);
@@ -373,8 +376,8 @@ function PurchaseDialog({
         orderId?: string;
         balanceCents?: number;
       };
-      if (res.status === 401) {
-        router.replace("/partneriem");
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
         return;
       }
       if (res.status === 402 || data.error === "insufficient") {
@@ -603,6 +606,7 @@ export function B2bPartnerWalletHome({
 }) {
   const t = useTranslations("Partner");
   const router = useRouter();
+  const returnPath = usePartnerReturnPath();
   const [view, setView] = useState<B2bWalletView>(initialWallet);
   const [topupOpen, setTopupOpen] = useState(false);
   const [buying, setBuying] = useState<B2bWalletProductId | null>(null);
@@ -617,14 +621,14 @@ export function B2bPartnerWalletHome({
 
   const reload = useCallback(async (): Promise<B2bWalletView | null> => {
     const res = await fetch("/api/partner/wallet", { credentials: "include", cache: "no-store" });
-    if (res.status === 401) {
-      router.replace("/partneriem");
+    if (isUnauthorizedHttpStatus(res.status)) {
+      redirectPartnerSessionExpired(router, returnPath);
       return null;
     }
     const data = (await res.json().catch(() => ({}))) as { wallet?: B2bWalletView };
     if (data.wallet) setView(data.wallet);
     return data.wallet ?? null;
-  }, [router]);
+  }, [router, returnPath]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

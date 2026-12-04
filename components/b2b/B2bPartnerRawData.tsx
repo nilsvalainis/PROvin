@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
+import { redirectPartnerSessionExpired, usePartnerReturnPath } from "@/lib/b2b-partner-session-client";
+import { isUnauthorizedHttpStatus } from "@/lib/session-expiry-client";
 import { formatB2bWalletEuro } from "@/lib/b2b-wallet";
 import type { OneautoKvRow, OneautoServiceEvent } from "@/lib/oneauto-catalog";
 
@@ -24,6 +26,7 @@ const TH = "pb-2 pr-4 text-left text-[0.52rem] font-semibold uppercase tracking-
 export function B2bPartnerRawData({ orderId }: { orderId: string }) {
   const t = useTranslations("Partner");
   const router = useRouter();
+  const returnPath = usePartnerReturnPath();
   const [data, setData] = useState<RawResponse | null>(null);
   const [notFound, setNotFound] = useState(false);
 
@@ -38,8 +41,8 @@ export function B2bPartnerRawData({ orderId }: { orderId: string }) {
           cache: "no-store",
         });
         if (cancelled) return;
-        if (res.status === 401) {
-          router.replace("/partneriem");
+        if (isUnauthorizedHttpStatus(res.status)) {
+          redirectPartnerSessionExpired(router, returnPath);
           return;
         }
         if (res.status === 404) {
@@ -61,7 +64,7 @@ export function B2bPartnerRawData({ orderId }: { orderId: string }) {
       cancelled = true;
       if (timer) window.clearTimeout(timer);
     };
-  }, [orderId, router]);
+  }, [orderId, router, returnPath]);
 
   const back = (
     <Link

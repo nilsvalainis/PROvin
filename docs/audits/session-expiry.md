@@ -1,6 +1,17 @@
-# Sesijas beigas un tīkla pārtraukums (1. solis - audits)
+# Sesijas beigas un tīkla pārtraukums
 
-Datums: 2026-12-04. Produkta koda loģika (sesijas ilgums, auth) **nav mainīta** - tikai izpēte un parāds.
+Datums: 2026-12-04. **1. solis:** audits un parāds. **2. solis (PR #1732):** drošie UX labojumi bez sesiju ilgumu, auth loģikas un izskata maiņas.
+
+## 2. solis - izlabots
+
+- `lib/safe-internal-return-path.ts` - drošs `?next=` (noraida `//`, `https://`, u.c.).
+- `lib/session-expiry-client.ts` - `SESSION_EXPIRED_MESSAGE_LV`, workspace/Iriss/demo/partner palīgfunkcijas.
+- PRO workspace / IRISS: 401 nerāda «Saglabāts»; sesijas teksts; autosave **neatkārto** 401/403.
+- B2B partneris: 401 → `router.replace` uz `/partneriem?next=…`; login lasa `next`; tīkla un 401 atšķirtība `catch`.
+- B2B demo: SSR `requireB2bDemoPageActor(ceļš)` ar `next`; klienta fetch rāda LV kļūdu (t.sk. sesija); login pēc `next`.
+- **Nav darīts (lēmums Claude/Nils):** SE-002 globāla admin pāradresācija, SE-010, SE-021; SE-007 logout bez `next` atstāts apzināti.
+
+Atlikušais parāds: `SESSION_EXPIRY_KNOWN_DEBT_COUNT` (13 `it.todo`) failā `lib/session-expiry-audit.test.ts`.
 
 ## Mērķis
 
@@ -218,11 +229,11 @@ Pilns saraksts nav iekļauts (simtiem izsaukumu); 2. solī prioritāte - kopīgs
 
 ---
 
-## 2. solis (ārpus šī PR)
+## Nākamie soļi (pēc 2. solī)
 
-1. Kopīgs klienta API slānis: `admin`, `partner`, `b2b-demo` (401 → login + `next`, tīkls → retry/offline).
-2. Vitest uzvedības testi (nevis `toContain` avota tekstā) katram wrapperim.
-3. Papildu manuāla pārbaude: divas cilnes, staff idle 2 h, partner 401 bulk plūsma.
+1. Admin kopīgs 401/redirect slānis (SE-002, SE-010).
+2. Staff TOTP novecojuma teksts (SE-021).
+3. Papildu manuāla pārbaude: divas cilnes, staff idle 2 h.
 
 ## Atsauce testiem
 

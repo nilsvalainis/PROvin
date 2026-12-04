@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { B2bDemoAuctionPlatform, B2bDemoAuctionSessionStatus } from "@/lib/b2b-demo-types";
+import { b2bDemoFetchErrorMessage } from "@/lib/session-expiry-client";
 
 export function B2bDemoAuctionStub({ items }: { items: B2bDemoAuctionSessionStatus[] }) {
   const [rows, setRows] = useState(items);
@@ -11,9 +12,18 @@ export function B2bDemoAuctionStub({ items }: { items: B2bDemoAuctionSessionStat
   const [note, setNote] = useState<string | null>(null);
 
   async function refresh() {
-    const res = await fetch("/api/b2b-demo/auction-sessions", { credentials: "include", cache: "no-store" });
-    const data = (await res.json()) as { items?: B2bDemoAuctionSessionStatus[]; error?: string };
-    if (data.items) setRows(data.items);
+    setError(null);
+    try {
+      const res = await fetch("/api/b2b-demo/auction-sessions", { credentials: "include", cache: "no-store" });
+      const data = (await res.json()) as { items?: B2bDemoAuctionSessionStatus[]; error?: string };
+      if (!res.ok) {
+        setError(b2bDemoFetchErrorMessage(res.status, data.error));
+        return;
+      }
+      if (data.items) setRows(data.items);
+    } catch {
+      setError("Tīkla kļūda.");
+    }
   }
 
   async function save() {
@@ -27,7 +37,7 @@ export function B2bDemoAuctionStub({ items }: { items: B2bDemoAuctionSessionStat
     });
     const data = (await res.json()) as { error?: string };
     if (!res.ok) {
-      setError(data.error ?? "Neizdevās saglabāt sesiju.");
+      setError(b2bDemoFetchErrorMessage(res.status, data.error));
       return;
     }
     setSessionBlob("");
@@ -37,8 +47,20 @@ export function B2bDemoAuctionStub({ items }: { items: B2bDemoAuctionSessionStat
 
   async function clear(p: B2bDemoAuctionPlatform) {
     setError(null);
-    await fetch(`/api/b2b-demo/auction-sessions?platform=${p}`, { method: "DELETE", credentials: "include" });
-    await refresh();
+    try {
+      const res = await fetch(`/api/b2b-demo/auction-sessions?platform=${p}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(b2bDemoFetchErrorMessage(res.status, data.error));
+        return;
+      }
+      await refresh();
+    } catch {
+      setError("Tīkla kļūda.");
+    }
   }
 
   return (

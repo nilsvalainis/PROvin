@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { redirectPartnerSessionExpired, usePartnerReturnPath } from "@/lib/b2b-partner-session-client";
+import { isUnauthorizedHttpStatus } from "@/lib/session-expiry-client";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import {
   b2bPackDiscountPct,
@@ -37,6 +39,8 @@ export function B2bPartnerPackPicker({
 }) {
   const t = useTranslations("Partner");
   const locale = useLocale();
+  const router = useRouter();
+  const returnPath = usePartnerReturnPath();
   const [plan, setPlan] = useState<B2bPartnerPlanId>("business");
   const [selected, setSelected] = useState(0);
   const [paying, setPaying] = useState(false);
@@ -86,8 +90,8 @@ export function B2bPartnerPackPicker({
         value?: number;
         error?: string;
       };
-      if (res.status === 401) {
-        setPayError(t("payError"));
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
         return;
       }
       if (!res.ok || !followStripeCheckoutUrl(data)) {

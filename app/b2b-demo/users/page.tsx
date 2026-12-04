@@ -8,7 +8,7 @@ import { listB2bDemoTenantUsers } from "@/lib/b2b-demo-store";
 export const dynamic = "force-dynamic";
 
 export default async function B2bDemoUsersPage() {
-  const actor = await requireB2bDemoPageActor();
+  const actor = await requireB2bDemoPageActor(`${B2B_DEMO_APP_PREFIX}/users`);
   if (actor.session.role !== "owner") redirect(`${B2B_DEMO_APP_PREFIX}/pasutijumi`);
   const users = await listB2bDemoTenantUsers(actor.session.tenantId);
   return (

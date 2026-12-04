@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
-import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
 import { resolveB2bDemoActor, type B2bDemoActor } from "@/lib/b2b-demo-auth";
 import { ensureB2bDemoSeed } from "@/lib/b2b-demo-seed";
+import { buildB2bDemoLoginRedirect } from "@/lib/session-expiry-client";
 
-export async function requireB2bDemoPageActor(): Promise<B2bDemoActor> {
+export async function requireB2bDemoPageActor(intendedPath?: string): Promise<B2bDemoActor> {
   await ensureB2bDemoSeed();
   const actor = await resolveB2bDemoActor();
-  if (!actor) redirect(`${B2B_DEMO_APP_PREFIX}/login`);
+  if (!actor) redirect(buildB2bDemoLoginRedirect(intendedPath));
   return actor;
 }

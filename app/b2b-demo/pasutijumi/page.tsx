@@ -9,7 +9,7 @@ import { listB2bDemoTenantOrderPage } from "@/lib/b2b-demo-store";
 export const dynamic = "force-dynamic";
 
 export default async function B2bDemoOrdersPage() {
-  const actor = await requireB2bDemoPageActor();
+  const actor = await requireB2bDemoPageActor(`${B2B_DEMO_APP_PREFIX}/pasutijumi`);
   const page = await listB2bDemoTenantOrderPage(actor.session.tenantId, {
     page: 1,
     limit: B2B_DEMO_ORDER_PAGE_DEFAULT,
