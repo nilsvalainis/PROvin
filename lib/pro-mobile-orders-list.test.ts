@@ -39,7 +39,8 @@ describe("PRO order list chrome on phones", () => {
 
   it("has one chip row with Neapmaksāti instead of a second switch row", () => {
     expect(table).toContain('...(showUnpaidViewSwitch ? [{ id: "unpaid", label: "Neapmaksāti" }] : [])');
-    expect(table).toContain("router.push(`${pathname}?view=unpaid`)");
+    expect(table).toContain('const p = new URLSearchParams(sp.toString())');
+    expect(table).toContain('p.set("view", "unpaid")');
   });
 
   it("names the header menu Darbības (not a second Vairāk) and makes + the primary button", () => {
