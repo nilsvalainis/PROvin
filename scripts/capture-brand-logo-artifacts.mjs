@@ -27,7 +27,6 @@ async function main() {
     oneauto: emptyOneautoBlock(),
   });
 
-  const subaruWide = PDF_DEALER_LOGO_DATA_URI.subaru;
   const oemSubaruHtml = buildOemDealerDocumentHtml({
     vin: "JF2SKAJC8KH123456",
     makeModel: "Subaru Forester",

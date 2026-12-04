@@ -3,8 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   job: null as Record<string, unknown> | null,
-  upsert: vi.fn(async (_sid: string, _patch: unknown) => null),
-  sendMail: vi.fn(async (_o: unknown) => true),
+  upsert: vi.fn(async (sid: string, patch: unknown) => {
+    void sid;
+    void patch;
+    return null;
+  }),
+  sendMail: vi.fn(async (o: unknown) => {
+    void o;
+    return true;
+  }),
 }));
 
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => ({ user: "admin" }) }));
