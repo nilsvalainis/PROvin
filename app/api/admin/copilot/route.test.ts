@@ -8,6 +8,15 @@ const runOrderCopilotAi = vi.fn();
 const runCopilotSmartAgent = vi.fn();
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", async (orig) => {
+  const actual = await orig<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: (fn: () => unknown) => {
+      void fn();
+    },
+  };
+});
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: vi.fn(async () => true) }));
 vi.mock("@/lib/admin-ai", () => ({ getAnthropicApiKeyFromEnv: () => "test-key" }));
 vi.mock("@/lib/admin-ai-demo-guard", () => ({ assertAiAllowedForSession: vi.fn(async () => ({ ok: true })) }));
