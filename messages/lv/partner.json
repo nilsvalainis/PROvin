@@ -115,6 +115,8 @@
     "commentLabel": "Komentārs",
     "commentAria": "Komentārs pasūtījumam",
     "commentPlaceholder": "Papildu norādes (nav obligāti)",
+    "tp5GateCta": "Pasūtīt",
+    "tp5PayCta": "Maksāt - {price}",
     "payCta": "PASŪTĪT ATSKAITES {price}",
     "payCtaPack": "PASŪTĪT ATSKAITES {price}",
     "packQty1": "1 atskaite",

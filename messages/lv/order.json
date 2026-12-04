@@ -1,6 +1,7 @@
 {
   "Order": {
     "metaTitle": "Pasūtīt analīzi",
+    "metaDescription": "Pasūtījuma forma: VIN, sludinājuma saite, saziņas dati. Droša apmaksa ar Stripe.",
     "scrollToFormAria": "Pasūtīt auditu",
     "cancelled": "Apmaksa tika atcelta. Vari aizpildīt formu vēlreiz.",
     "footnote": "",

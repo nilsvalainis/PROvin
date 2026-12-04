@@ -115,6 +115,8 @@
     "commentLabel": "Kommentar",
     "commentAria": "Kommentar zur Bestellung",
     "commentPlaceholder": "Zusätzliche Hinweise (optional)",
+    "tp5GateCta": "Bestellen",
+    "tp5PayCta": "Bezahlen - {price}",
     "payCta": "BERICHTE BESTELLEN {price}",
     "payCtaPack": "BERICHTE BESTELLEN {price}",
     "packQty1": "1 Bericht",

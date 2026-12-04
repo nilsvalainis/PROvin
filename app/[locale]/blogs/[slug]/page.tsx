@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BlogPageShell } from "@/components/blog/BlogPageShell";
 import { BlogPostView } from "@/components/blog/BlogPostView";
 import { Footer } from "@/components/Footer";
+import { getTranslations } from "next-intl/server";
 import { getAllBlogSlugs, getBlogPost, isBlogLocaleIndexable, resolveBlogLocale } from "@/lib/blog/posts";
 import { PUBLIC_LOCALES } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
@@ -26,7 +27,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getBlogPost(slug);
   if (!post) return {};
   const { content } = resolveBlogLocale(post, locale);
+  const tMeta = await getTranslations({ locale, namespace: "Meta" });
   const description = content.socialExcerpt ?? content.excerpt;
+  const blogExtras = tMeta.raw("blogPostKeywords") as string[];
   const indexable = isBlogLocaleIndexable(post, locale);
   const canonicalLocale = indexable ? locale : routing.defaultLocale;
   const url = publicPageUrl(canonicalLocale, `/blogs/${post.slug}`);
@@ -49,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: `${content.title} | PROVIN` },
     description,
-    keywords: [...post.tags, "auto vēstures pārbaude", "VIN koda pārbaude", "PROVIN"],
+    keywords: [...post.tags, ...blogExtras],
     alternates: { canonical: url, languages },
     robots: { index: indexable, follow: true },
     openGraph: {
