@@ -6,7 +6,13 @@ import type { SendMailOptions, Transporter } from "nodemailer";
 
 type Attachment = NonNullable<SendMailOptions["attachments"]>[number];
 import type { ClientReportLang } from "@/lib/client-report-i18n";
-import { getB2bMailFromAddress, getMailFromAddress, getMailReplyTo, getSiteOrigin } from "@/lib/email/mail-config";
+import {
+  getB2bMailFromAddress,
+  getMailFromAddress,
+  getMailReplyTo,
+  getPublicSiteOriginForEmail,
+  getSiteOrigin,
+} from "@/lib/email/mail-config";
 import {
   adminAuditSlaWarningHtml,
   adminNewOrderHtml,
@@ -446,7 +452,7 @@ export async function sendPaymentConfirmationEmail(opts: {
     return;
   }
 
-  const origin = getSiteOrigin();
+  const origin = getPublicSiteOriginForEmail();
   const invoiceUrl = await buildInvoiceDownloadUrl(origin, opts.sessionId);
   const currency = (opts.currency ?? "EUR").toUpperCase();
   const amountLine =
@@ -828,11 +834,7 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
   listingUrl?: string | null;
   photos?: { id: string; jpeg: Buffer }[];
 }): Promise<void> {
-  const origin = getSiteOrigin().replace(/\/$/, "");
-  const auditsUrl =
-    !origin || origin.includes("localhost") || origin.includes("127.0.0.1")
-      ? "https://provin.lv/?plan=audits#home-hero"
-      : `${origin}/?plan=audits#home-hero`;
+  const auditsUrl = `${getPublicSiteOriginForEmail()}/?plan=audits#home-hero`;
   const comment = stripListingPeekCommentLeadingGreeting(opts.comment);
   const listingUrl = (opts.listingUrl ?? "").trim();
   const photos = (opts.photos ?? []).filter((p) => p.id.trim() && p.jpeg.length > 0);
@@ -1431,11 +1433,12 @@ export async function trySendUnpaidOrderReminderEmail(opts: {
 export const CSDD_SMS_TRIGGER_SUBJECT = "PROVIN CSDD SMS";
 
 export async function sendCsddSmsTriggerEmail(opts: { to: string; number: string; body: string }): Promise<void> {
+  const text = `${opts.number}\n${opts.body}\n`;
   await sendSmtpMail({
     to: opts.to,
     subject: CSDD_SMS_TRIGGER_SUBJECT,
-    text: `${opts.number}\n${opts.body}\n`,
-    html: "",
+    text,
+    html: `<pre style="font-family:monospace;font-size:14px;white-space:pre-wrap;margin:0;">${escHtmlMail(text)}</pre>`,
     from: mailFromWithName("PROVIN.LV"),
   });
 }

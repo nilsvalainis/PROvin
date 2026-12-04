@@ -1,11 +1,22 @@
 import "server-only";
 
+const PROVIN_PUBLIC_ORIGIN = "https://www.provin.lv";
+
 /** Publiskā bāzes URL (saites e-pastos, bez slīpsvītras). */
 export function getSiteOrigin(): string {
   const u = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
   if (u) return u;
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`;
   return "http://localhost:3000";
+}
+
+/** Klientu e-pastu absolūtās saites: ne localhost, ja nav iestatīts NEXT_PUBLIC_SITE_URL. */
+export function getPublicSiteOriginForEmail(): string {
+  const o = getSiteOrigin().replace(/\/$/, "");
+  if (!o || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(o)) {
+    return PROVIN_PUBLIC_ORIGIN;
+  }
+  return o;
 }
 
 /** From — Google SMTP parasti prasa sakrist ar autentificēto SMTP_USER (vai Workspace alias). */
