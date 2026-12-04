@@ -4,6 +4,8 @@
  * (1 s, 3 s, 8 s). Kamēr kāda saglabāšana notiek, pārlūks brīdina, aizverot lapu.
  */
 
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
+
 export const AP2_RETRY_DELAYS_MS = [1_000, 3_000, 8_000] as const;
 
 let pending = 0;
@@ -45,11 +47,13 @@ export async function ap2PatchJson<T>(
   track(1);
   try {
     for (let attempt = 0; ; attempt++) {
-      const res = await doFetch(url, {
+      const fetched = await clientFetchWithTimeout(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-      }).catch(() => null);
+        fetchImpl: doFetch,
+      });
+      const res = fetched.ok ? fetched.response : null;
       const status = res ? res.status : null;
       const data = res ? ((await res.json().catch(() => null)) as T | null) : null;
       if (res?.ok) return { ok: true, status, data };

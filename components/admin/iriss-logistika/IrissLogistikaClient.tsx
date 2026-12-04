@@ -13,6 +13,7 @@ import { IrissLogistikaCabinet } from "@/components/admin/iriss-logistika/IrissL
 import { IrissLogistikaCarPopup } from "@/components/admin/iriss-logistika/IrissLogistikaCarPopup";
 import { CabinetPhoneMapAndCard } from "@/components/admin/iriss-logistika/IrissLogistikaCarsTable";
 import { cargoExitNotice, type CargoExitKind } from "@/lib/iriss-logistics-cargo-exit";
+import { irissLongClientFetch } from "@/lib/iriss-long-client-fetch";
 import { autoparksSaitesHref } from "@/lib/iriss-car-share";
 import { IrissLogistikaCargoPlan, type ManualCarInput } from "@/components/admin/iriss-logistika/IrissLogistikaCargoPlan";
 import { CargoPlanBoundary } from "@/components/admin/iriss-logistika/CargoPlanBoundary";
@@ -258,12 +259,12 @@ export function IrissLogistikaClient({
   }, []);
 
   async function patchOrder(id: string, action: "wake" | "picked_up" | "delivered") {
-    const res = await fetch(`/api/admin/iriss-logistics/orders/${encodeURIComponent(id)}`, {
+    const res = await irissLongClientFetch(`/api/admin/iriss-logistics/orders/${encodeURIComponent(id)}`, {
       method: "PATCH",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
-    });
+    }).catch(() => null);
+    if (!res) return;
     const body = (await res.json()) as { order?: LogisticsOrder };
     if (!body.order) return;
     setOrders((prev) => prev.map((o) => (o.id === id ? body.order! : o)));
@@ -302,9 +303,8 @@ export function IrissLogistikaClient({
     setCargoPlan(next);
     const run = async () => {
       if (seq !== saveSeq.current) return;
-      const res = await fetch("/api/admin/iriss-logistics/cargo-plan", {
+      const res = await irissLongClientFetch("/api/admin/iriss-logistics/cargo-plan", {
         method: "PUT",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan: next }),
       }).catch(() => null);
@@ -358,7 +358,7 @@ export function IrissLogistikaClient({
     routeInflight.current[bucket] = key;
     setRouteUi((prev) => ({ ...prev, [bucket]: { busy: true, notice: "" } }));
     if (!opts.auto) chooseMapFocus(bucket);
-    const res = await fetch("/api/admin/iriss-logistics/directions", {
+    const res = await irissLongClientFetch("/api/admin/iriss-logistics/directions", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -483,7 +483,7 @@ export function IrissLogistikaClient({
   }
 
   async function moveOneToAutopark(orderId: string): Promise<boolean> {
-    const res = await fetch("/api/admin/iriss-logistics/autoparks", {
+    const res = await irissLongClientFetch("/api/admin/iriss-logistics/autoparks", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -497,7 +497,7 @@ export function IrissLogistikaClient({
   }
 
   async function archiveOneAsOtherCompany(orderId: string): Promise<boolean> {
-    const res = await fetch(`/api/admin/iriss-logistics/orders/${encodeURIComponent(orderId)}`, {
+    const res = await irissLongClientFetch(`/api/admin/iriss-logistics/orders/${encodeURIComponent(orderId)}`, {
       method: "PATCH",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -523,7 +523,7 @@ export function IrissLogistikaClient({
   }
 
   async function reloadTemplates() {
-    const res = await fetch("/api/admin/iriss-logistics/route-templates", { credentials: "include", cache: "no-store" }).catch(() => null);
+    const res = await irissLongClientFetch("/api/admin/iriss-logistics/route-templates", { credentials: "include", cache: "no-store" }).catch(() => null);
     if (!res?.ok) return;
     const body = (await res.json()) as { templates?: CargoRouteTemplate[] };
     if (body.templates) setCargoTemplates(body.templates);
@@ -531,7 +531,7 @@ export function IrissLogistikaClient({
 
   /** Citu klientu auto ar roku: uzreiz kartē un izvēlētajā kravā. */
   async function addManualCar(bucket: CargoBucket, input: ManualCarInput): Promise<boolean> {
-    const res = await fetch("/api/admin/iriss-logistics/orders", {
+    const res = await irissLongClientFetch("/api/admin/iriss-logistics/orders", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -559,7 +559,7 @@ export function IrissLogistikaClient({
   }
 
   async function assignPoint(orderId: string, pickupPointId: string) {
-    const res = await fetch(`/api/admin/iriss-logistics/orders/${encodeURIComponent(orderId)}`, {
+    const res = await irissLongClientFetch(`/api/admin/iriss-logistics/orders/${encodeURIComponent(orderId)}`, {
       method: "PATCH",
       credentials: "include",
       headers: { "Content-Type": "application/json" },

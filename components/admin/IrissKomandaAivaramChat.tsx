@@ -22,6 +22,7 @@ import {
   WAYBILL_VALID_MAX_HOURS,
   waybillHoursBetween,
 } from "@/lib/iriss-waybill-create";
+import { irissLongClientFetch } from "@/lib/iriss-long-client-fetch";
 import {
   IRISS_DEALER_PLATES,
   displayDealerPlate,
@@ -251,7 +252,7 @@ export function IrissKomandaAivaramChat({
   const load = async (withCars = false) => {
     try {
       const url = withCars ? "/api/admin/iriss/waybill-requests?cars=1" : "/api/admin/iriss/waybill-requests";
-      const res = await fetch(url, { credentials: "include", cache: "no-store" });
+      const res = await irissLongClientFetch(url, { credentials: "include", cache: "no-store" });
       const raw = res.clone();
       const data = await readChatResponse(res);
       const rawJson = (await raw.json().catch(() => null)) as unknown;
@@ -352,7 +353,7 @@ export function IrissKomandaAivaramChat({
       return false;
     }
     try {
-      const res = await fetch("/api/admin/iriss/waybill-requests", {
+      const res = await irissLongClientFetch("/api/admin/iriss/waybill-requests", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -426,7 +427,7 @@ export function IrissKomandaAivaramChat({
 
   async function cancel(id: string) {
     try {
-      const res = await fetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
+      const res = await irissLongClientFetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -451,7 +452,7 @@ export function IrissKomandaAivaramChat({
   /** "Dzēst" (pēc "Jā"): serveris tikai paslēpj vecu ierakstu šim lietotājam; pavadzīmi neaiztiek. */
   async function dismiss(id: string) {
     try {
-      const res = await fetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
+      const res = await irissLongClientFetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -470,7 +471,7 @@ export function IrissKomandaAivaramChat({
 
   async function retry(id: string) {
     try {
-      const res = await fetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
+      const res = await irissLongClientFetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -494,7 +495,7 @@ export function IrissKomandaAivaramChat({
   /** «Pārrakstīt» (pēc «Jā» logā): tas pats pieprasījums vēlreiz ar replaceWaybillNo = aktīvā pavadzīme. */
   async function replace(id: string, waybillNo: string) {
     try {
-      const res = await fetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
+      const res = await irissLongClientFetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -519,7 +520,7 @@ export function IrissKomandaAivaramChat({
   /** Admins: "Saglabāt Dropbox vēlreiz" pēc kļūdas (serveris kolēģim to aizliedz). */
   async function retryDropbox(id: string) {
     try {
-      const res = await fetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
+      const res = await irissLongClientFetch(`/api/admin/iriss/waybill-requests/${encodeURIComponent(id)}`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

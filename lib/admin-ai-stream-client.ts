@@ -8,6 +8,7 @@ import {
 import { AI_STREAM_CONTENT_TYPE, type AiStreamEvent } from "@/lib/ai-text-stream";
 import { emitAdminAiUsage, isAiUsageSummary } from "@/lib/ai-usage";
 import { rememberGeneratedAiDraft } from "@/lib/admin-ai-draft-client";
+import { CLIENT_FETCH_LONG_TIMEOUT_MS, clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 
 export type AdminAiStreamOptions = {
   /** Dzīvais teksts, kamēr modelis raksta — tikai priekšskatījumam. */
@@ -41,13 +42,18 @@ export async function generateAdminAiText(
   httpFallback: string,
   opts?: Partial<AdminAiStreamOptions>,
 ): Promise<GeneratedAdminAiText> {
-  const res = await fetch(url, {
+  const fetched = await clientFetchWithTimeout(url, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(body),
-    signal: opts?.signal,
+    linkSignal: opts?.signal,
+    timeoutMs: CLIENT_FETCH_LONG_TIMEOUT_MS,
   });
+  if (!fetched.ok) {
+    return { ok: false, error: httpFallback };
+  }
+  const res = fetched.response;
 
   const isStream = (res.headers.get("content-type") ?? "").includes(AI_STREAM_CONTENT_TYPE);
   if (!isStream || !res.body) {

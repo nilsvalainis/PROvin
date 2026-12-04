@@ -9,6 +9,7 @@ import { heroPrefillHref, type HeroPrefillPlan } from "@/lib/hero-prefill";
 import { decodeVin, type VinDecodeResult, type VinRegion } from "@/lib/vin-decode";
 import type { PublicPlateView } from "@/lib/vin-dekoders-plate";
 import { decodeVinModel, type VinModelInfo } from "@/lib/vin-model-codes";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 
 export type VinDecoderLabels = {
   inputLabel: string;
@@ -215,7 +216,15 @@ export function VinDecoderTool({ locale, labels, home, onAudit, onListing, autoF
       }
       setRemote({ state: "loading", kind: isPlate ? "plate" : "vin" });
       try {
-        const res = await fetch(`/api/vin-dekoders?q=${encodeURIComponent(isPlate ? plate : local!.ok ? local!.vin : raw)}&src=${from}`);
+        const remoteResult = await clientFetchWithTimeout(
+          `/api/vin-dekoders?q=${encodeURIComponent(isPlate ? plate : local!.ok ? local!.vin : raw)}&src=${from}`,
+        );
+        if (!remoteResult.ok) {
+          if (id !== reqId.current) return;
+          setRemote(isPlate ? { state: "error", message: labels.plateError } : { state: "vin", memory: 0, model: null });
+          return;
+        }
+        const res = remoteResult.response;
         const body = (await res.json().catch(() => ({}))) as { error?: string; found?: boolean; csdd?: PublicPlateView; memoryRecords?: number; model?: VinModelInfo | null };
         if (id !== reqId.current) return;
         if (!res.ok) {

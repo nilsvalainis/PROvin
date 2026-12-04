@@ -1,6 +1,15 @@
-# Klienta tīkla noturība (AUDITS, 1. solis)
+# Klienta tīkla noturība (AUDITS)
 
-Datums: 2026-12-04. Produkta kods **nav mainīts** - tikai inventārs, ieteikumi un reģresa testi (`lib/client-network-resilience-audit.test.ts`).
+Datums: 2026-12-04. **1. solis:** inventārs. **2. solis (PR #1711):** `lib/client-fetch-timeout.ts` (20 s noklusējums, `timeout` / `network` / `abort`), integrācija P1/P2 plūsmās.
+
+| Implementēts | Detalizēti |
+|--------------|------------|
+| Kopīgais palīgs | `clientFetchWithTimeout`, `CLIENT_FETCH_LONG_TIMEOUT_MS` (60 s), `adminOrderAutomationFetch`, `irissLongClientFetch` |
+| P1 checkout | `OrderForm`, `ProvinSelectSection`, B2B pack/topup, business/client-link, `OrderUpsellPayButton` (`finally`) |
+| P1 admin workspace | `fetchCanonicalWorkspace` un PATCH `admin-workspace-persist-client.ts` |
+| P1 admin automātika | `OrderDetailWorkspace` admin API, `generateAdminAiText` |
+| P2 | VIN dekoders, Autoparks `ap2-save` / Serviss / Iegade, IRISS loģistika + Aivars chat |
+| Atlikušais parāds | `CLIENT_NET_KNOWN_DEBT_COUNT = 4` (`lib/client-network-resilience-audit.test.ts` it.todo) |
 
 Konteksts: lēns vai īslaicīgi pazudušs mobilais internets publiskajā lapā, pasūtījuma plūsmā, PRO admin un IRISS.
 
@@ -31,6 +40,7 @@ Smagums: **P1** (nauda / datu zudums / bezgalīgs busy), **P2** (slikta pieredze
 
 | Palīgs | Vieta | Kas jau ir |
 |--------|-------|------------|
+| `clientFetchWithTimeout` | `lib/client-fetch-timeout.ts` | Kopīgs termiņš, `ClientFetchResult` |
 | `requestCompanyVerify` | `lib/b2b-company-verify-client.ts` | Timeout, abort, LV kļūdas, `runCompanyVerifyPanelAction` vienmēr noņem busy |
 | `enqueueWorkspacePersist` | `lib/admin-workspace-persist-queue.ts` | Rindas serializācija pa `sessionId` |
 | `persistWorkspaceState` | `lib/admin-workspace-persist-client.ts` | `keepalive` navigācijai, `WORKSPACE_SAVE_FAILED_LABEL` |
@@ -116,7 +126,8 @@ Smagums: **P1** (nauda / datu zudums / bezgalīgs busy), **P2** (slikta pieredze
 
 ## Tests un parāds
 
-- `CLIENT_NET_KNOWN_DEBT_COUNT = 10` (`lib/client-network-resilience-audit.test.ts`).
+- `CLIENT_NET_KNOWN_DEBT_COUNT = 4` (`lib/client-network-resilience-audit.test.ts`).
+- `lib/client-fetch-timeout.test.ts` - vienības testi palīgam.
 - Detalizēti B2B company verify testi jau `lib/b2b-company-verify-client.test.ts`; workspace persist `lib/admin-workspace-persist-reliability.test.ts`.
 
 ## Nav šī audita tvērumā

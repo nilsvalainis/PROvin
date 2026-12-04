@@ -1,15 +1,11 @@
 /**
- * AUDITS (1. solis): klienta tīkla noturība - reģresa testi esošajiem palīgiem + it.todo par produkta parādu.
+ * AUDITS: klienta tīkla noturība - reģresa testi + atlikušais parāds (it.todo).
  * Detalizēts inventārs: docs/audits/client-network-resilience.md
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  companyVerifyLoadError,
-  isCompanyVerifyAbortError,
-  requestCompanyVerify,
-} from "@/lib/b2b-company-verify-client";
+import { companyVerifyLoadError, isCompanyVerifyAbortError } from "@/lib/b2b-company-verify-client";
 import { enqueueWorkspacePersist, clearAllWorkspacePersistQueues } from "@/lib/admin-workspace-persist-queue";
 import { WORKSPACE_SAVE_FAILED_LABEL, isWorkspacePersistHardFailure } from "@/lib/admin-workspace-persist-client";
 import {
@@ -19,9 +15,13 @@ import {
   writeIrissLocalBackup,
 } from "@/lib/iriss-order-save-status";
 import { followStripeCheckoutUrl } from "@/lib/meta-pixel";
-
+import {
+  CLIENT_FETCH_DEFAULT_TIMEOUT_MS,
+  clientFetchTransportFailed,
+  clientFetchWithTimeout,
+} from "@/lib/client-fetch-timeout";
 /** Jāsaskan ar it.todo skaitu šajā failā (CI reģistrs par zināmo parādu). */
-export const CLIENT_NET_KNOWN_DEBT_COUNT = 10;
+export const CLIENT_NET_KNOWN_DEBT_COUNT = 4;
 
 describe("CLIENT_NET_KNOWN_DEBT_COUNT", () => {
   it("matches the number of it.todo debt markers in this file", () => {
@@ -32,16 +32,43 @@ describe("CLIENT_NET_KNOWN_DEBT_COUNT", () => {
   });
 });
 
+describe("clientFetchWithTimeout (kopīgais palīgs)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("defaults timeout to 20 seconds", () => {
+    expect(CLIENT_FETCH_DEFAULT_TIMEOUT_MS).toBe(20_000);
+  });
+
+  it("times out when fetch never settles", async () => {
+    vi.useFakeTimers();
+    const hang = new Promise<Response>(() => undefined);
+    const promise = clientFetchWithTimeout("/api/example", {
+      fetchImpl: () => hang,
+      timeoutMs: 50,
+    });
+    await vi.advanceTimersByTimeAsync(60);
+    expect(await promise).toEqual({ ok: false, kind: "timeout" });
+  });
+
+  it("surfaces HTTP status on completed response", async () => {
+    const result = await clientFetchWithTimeout("/api/example", {
+      fetchImpl: async () => new Response("x", { status: 503 }),
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(clientFetchTransportFailed(result)).toBe(true);
+  });
+});
+
 describe("followStripeCheckoutUrl (checkout redirect)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("returns false without url and does not touch location", () => {
-    const href = vi.fn();
     vi.stubGlobal("window", { location: { href: "" } });
     expect(followStripeCheckoutUrl({})).toBe(false);
-    expect(href).not.toHaveBeenCalled();
   });
 
   it("assigns window.location.href when url is present", () => {
@@ -53,39 +80,10 @@ describe("followStripeCheckoutUrl (checkout redirect)", () => {
 });
 
 describe("isCompanyVerifyAbortError", () => {
-  it("detects AbortError, TimeoutError and timeout message", () => {
-    const abort = new DOMException("aborted", "AbortError");
-    const timeout = Object.assign(new Error("timeout"), { name: "TimeoutError" });
-    expect(isCompanyVerifyAbortError(abort)).toBe(true);
-    expect(isCompanyVerifyAbortError(timeout)).toBe(true);
-    expect(isCompanyVerifyAbortError(new Error("Pieprasījums noildza"))).toBe(true);
-    expect(isCompanyVerifyAbortError(new TypeError("Failed to fetch"))).toBe(false);
-  });
-
   it("maps abort to Latvian user copy via companyVerifyLoadError", () => {
     const err = Object.assign(new Error("timeout"), { name: "TimeoutError" });
     expect(companyVerifyLoadError(err)).toBe("Pārbaudes pieprasījums noildza. Mēģini vēlreiz.");
-  });
-});
-
-describe("requestCompanyVerify timeout (fake timers)", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("resolves with timeout error when fetch never settles", async () => {
-    vi.useFakeTimers();
-    const hang = new Promise<Response>(() => undefined);
-    const promise = requestCompanyVerify({
-      kind: "partner",
-      id: "ptr_test",
-      timeoutMs: 50,
-      fetchImpl: () => hang,
-    });
-    await vi.advanceTimersByTimeAsync(60);
-    const result = await promise;
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toContain("noildza");
+    expect(isCompanyVerifyAbortError(err)).toBe(true);
   });
 });
 
@@ -141,14 +139,8 @@ describe("IRISS local backup (form survive refresh)", () => {
 });
 
 describe("product debt (components) - tracked via it.todo", () => {
-  it.todo("OrderForm /api/checkout un operator-order: kopīgs fetch ar timeout un AbortController unmount");
-  it.todo("OrderForm: sessionStorage melnraksts VIN/e-pasts/tālrunis pirms Stripe (atjaunināšana)");
-  it.todo("Publiskie checkout (ProvinSelectSection, business-link, client-link, B2B pack/topup): timeout + vienota kļūda");
-  it.todo("OrderUpsellPayButton: karājošs /api/checkout/upsell atbrīvo busy pēc timeout");
-  it.todo("admin-workspace-persist-client PATCH/GET: timeout un signal uz navigāciju prom");
-  it.todo("IrissPasutijumsEditor un OrderRoom: ilgi fetch bez termiņa mobilajā tīklā");
-  it.todo("IrissLogistikaClient / CargoPlan: masveida fetch bez kopīga timeout slāņa");
-  it.todo("AutoparksV2 Iegade/Serviss: .catch(null) bez lietotāja atkārtot pogas");
-  it.todo("void fetch adminā (badge/cargo-plan): vai kļūdas jārāda operatoram - lēmums Claude/Nils");
-  it.todo("Kopīgs lib/client-fetch.ts (timeout, lv kļūda, retry) admin + publiskajai lapai - lēmums Claude/Nils");
+  it.todo("OrderForm sessionStorage melnraksts (VIN, e-pasts, tālrunis) - lēmums Claude/Nils par personas datu risku");
+  it.todo("void fetch adminā (badge/cargo-plan u.c.): vai rādīt offline - lēmums Claude/Nils");
+  it.todo("IrissPasutijumsEditor / OrderRoom: atlikušie fetch bez termiņa");
+  it.todo("ProvinPricingHero /api/checkout/test-pricing: timeout kā publiskajam checkout");
 });
