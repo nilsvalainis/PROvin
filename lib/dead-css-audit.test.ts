@@ -33,7 +33,6 @@ const REMOVED_CSS_MARKERS = [
   "dealerBrandsUnderSubtitle",
   "styles.incLink",
   "styles.guaranteeNote",
-  "am-topbar-sticky",
   "provin-home-pill-cta--fab",
   "provin-home-pill-cta--stack",
   "provin-home-pill-cta--fit",

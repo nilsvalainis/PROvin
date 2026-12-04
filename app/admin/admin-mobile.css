@@ -363,6 +363,19 @@
     box-shadow: none;
   }
 
+  /* Galvene nekad nav sticky (CLAUDE.md) - tikai stuck fona stils bez position:sticky. */
+  .am-topbar-sticky {
+    z-index: var(--am-z-top);
+    background: transparent;
+  }
+
+  .am-topbar-sticky[data-stuck="true"] {
+    background: var(--glass);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 0.5px 0 var(--separator);
+  }
+
   .am-topbar-expand {
     transform: translateY(0);
     opacity: 1;
