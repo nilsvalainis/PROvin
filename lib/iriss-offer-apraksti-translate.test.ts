@@ -2,10 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const adminGenerateTextWithVocabulary = vi.fn(async () => "Tulkots.");
+const { adminGenerateTextWithVocabulary } = vi.hoisted(() => ({
+  adminGenerateTextWithVocabulary: vi.fn(async (_opts: unknown) => "Tulkots."),
+}));
 
 vi.mock("@/lib/admin-ai-dispatch", () => ({
-  adminGenerateTextWithVocabulary: (opts: unknown) => adminGenerateTextWithVocabulary(opts),
+  adminGenerateTextWithVocabulary,
 }));
 
 import {
