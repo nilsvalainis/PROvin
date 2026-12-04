@@ -12,6 +12,47 @@ import {
 } from "@/lib/listing-scrape";
 import { isMobileDeAkamaiHost, MOBILE_DE_DIRECT_FETCH_NOTE } from "@/lib/marketplace/mobile-de-guard";
 
+const LISTING_FETCH_REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const LISTING_FETCH_MAX_REDIRECTS = 3;
+
+const LISTING_FETCH_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (compatible; PROVIN.lv/1.0; +https://provin.lv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "Accept-Language": "lv,en;q=0.9",
+  Accept: "text/html,application/xhtml+xml",
+} as const;
+
+async function fetchListingHtmlWithSafeRedirects(url: string, signal: AbortSignal): Promise<Response | null> {
+  let current = url;
+  for (let hop = 0; ; hop += 1) {
+    let res: Response;
+    try {
+      res = await fetch(current, {
+        redirect: "manual",
+        signal,
+        headers: LISTING_FETCH_HEADERS,
+        cache: "no-store",
+      });
+    } catch {
+      return null;
+    }
+    if (!LISTING_FETCH_REDIRECT_STATUSES.has(res.status)) return res;
+    void res.body?.cancel().catch(() => undefined);
+    if (hop >= LISTING_FETCH_MAX_REDIRECTS) return null;
+    const location = res.headers.get("location")?.trim();
+    if (!location) return null;
+    let next: URL;
+    try {
+      next = new URL(location, current);
+    } catch {
+      return null;
+    }
+    if (next.protocol !== "http:" && next.protocol !== "https:") return null;
+    if (!isAllowedListingScrapeHost(next.hostname)) return null;
+    current = next.toString();
+  }
+}
+
 async function fetchListingPageHtml(listingUrl: string): Promise<
   | { ok: true; html: string; url: string; host: string }
   | { ok: false; snapshot: ListingAiSnapshot }
@@ -57,18 +98,8 @@ async function fetchListingPageHtml(listingUrl: string): Promise<
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 14_000);
   try {
-    const res = await fetch(url, {
-      redirect: "follow",
-      signal: ctrl.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (compatible; PROVIN.lv/1.0; +https://provin.lv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Accept-Language": "lv,en;q=0.9",
-        Accept: "text/html,application/xhtml+xml",
-      },
-      cache: "no-store",
-    });
-    if (res.ok) {
+    const res = await fetchListingHtmlWithSafeRedirects(url, ctrl.signal);
+    if (res?.ok) {
       const html = await res.text();
       if (html.length > 2_500_000) {
         return {

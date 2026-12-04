@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { isAllowedListingScrapeHost } from "@/lib/listing-scrape";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
 import { isPlausibleListingUrl } from "@/lib/order-field-validation";
+import { MAX_SCRAPE_LISTING_URL_LEN } from "@/lib/url-safety";
 
 export async function POST(req: Request) {
   const ok = await getAdminSession();
@@ -17,7 +19,16 @@ export async function POST(req: Request) {
   }
 
   const url = typeof body === "object" && body && "url" in body ? String((body as { url: unknown }).url).trim() : "";
-  if (!url || !isPlausibleListingUrl(url)) {
+  if (!url || url.length > MAX_SCRAPE_LISTING_URL_LEN || !isPlausibleListingUrl(url)) {
+    return NextResponse.json({ error: "invalid_url" }, { status: 400 });
+  }
+  let scrapeHost = "";
+  try {
+    scrapeHost = new URL(url).hostname;
+  } catch {
+    return NextResponse.json({ error: "invalid_url" }, { status: 400 });
+  }
+  if (!isAllowedListingScrapeHost(scrapeHost)) {
     return NextResponse.json({ error: "invalid_url" }, { status: 400 });
   }
 
