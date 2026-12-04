@@ -16,7 +16,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string; 
   const notFound = () => new NextResponse(null, { status: 404, headers: AUCTION_ARCHIVE_HEADERS });
   const ip = getClientIpFromHeaders(req.headers);
   const rl = await checkRateLimit(`auction-archive-preview:${ip}`, 120, 10 * 60 * 1000);
-  if (!rl.ok) return new NextResponse(null, { status: 429, headers: AUCTION_ARCHIVE_HEADERS });
+  if (!rl.ok) {
+    return new NextResponse(null, {
+      status: 429,
+      headers: { ...AUCTION_ARCHIVE_HEADERS, "Retry-After": String(rl.retryAfterSec) },
+    });
+  }
   const { token, n: rawN } = await ctx.params;
   const n = Number(rawN);
   if (!Number.isInteger(n) || n < 0 || n > 1) return notFound();

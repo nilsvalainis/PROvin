@@ -27,8 +27,12 @@ function hidden() {
   return NextResponse.json({ ok: false }, { status: 404, headers: headersNoStore });
 }
 
-function json(body: Record<string, unknown>, status = 200) {
-  return NextResponse.json(body, { status, headers: headersNoStore });
+function json(body: Record<string, unknown>, status = 200, retryAfterSec?: number) {
+  const headers =
+    retryAfterSec != null
+      ? { ...headersNoStore, "Retry-After": String(retryAfterSec) }
+      : headersNoStore;
+  return NextResponse.json(body, { status, headers });
 }
 
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -48,7 +52,7 @@ type Action = "approve" | "decline" | "question";
 export async function POST(req: Request) {
   if (!irissOfferLinkRequestIsSameOrigin(req)) return hidden();
   const ipRl = await checkRateLimit(`iriss-pd-respond:${getClientIpFromRequest(req)}`, 20, 10 * 60 * 1000);
-  if (!ipRl.ok) return json({ ok: false, error: "rate" }, 429);
+  if (!ipRl.ok) return json({ ok: false, error: "rate" }, 429, ipRl.retryAfterSec);
   let body: { token?: unknown; action?: unknown; name?: unknown; phone?: unknown; text?: unknown };
   try {
     const raw = await req.text();
@@ -65,7 +69,7 @@ export async function POST(req: Request) {
   if (!action) return hidden();
   const tokKey = hashIrissPdToken(token).slice(0, 16);
   const tokRl = await checkRateLimit(`iriss-pd-respond-t:${tokKey}`, 12, 10 * 60 * 1000);
-  if (!tokRl.ok) return json({ ok: false, error: "rate" }, 429);
+  if (!tokRl.ok) return json({ ok: false, error: "rate" }, 429, tokRl.retryAfterSec);
   const found = await readIrissPdByToken(token);
   if (!found) return hidden();
   const nowMs = Date.now();
@@ -80,7 +84,7 @@ export async function POST(req: Request) {
   if (action === "question") {
     // Jautājumi: atsevišķs, stingrāks limits (mēstules / netīša atkārtošana).
     const qRl = await checkRateLimit(`iriss-pd-question-t:${tokKey}`, 5, 60 * 60 * 1000);
-    if (!qRl.ok) return json({ ok: false, error: "rate" }, 429);
+    if (!qRl.ok) return json({ ok: false, error: "rate" }, 429, qRl.retryAfterSec);
     const res = applyIrissPdClientQuestion(rec, body.text, { at, by: IRISS_PD_CLIENT_ACTOR, id: crypto.randomUUID(), nowMs });
     if (!res.ok) return json({ ok: false, error: res.error }, res.error === "duplicate" ? 409 : 400);
     if (!(await writeIrissPd(res.record))) return json({ ok: false, error: "retry" }, 503);

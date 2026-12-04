@@ -16,7 +16,11 @@
     "notFoundHeading": "Diese Seite wurde nicht gefunden.",
     "notFoundLinkHome": "Startseite",
     "notFoundLinkServices": "Leistungen",
-    "notFoundLinkFreeCheck": "Kostenloser VIN-Check"
+    "notFoundLinkFreeCheck": "Kostenloser VIN-Check",
+    "errorHeading": "Etwas ist schiefgelaufen.",
+    "errorLead": "Versuchen Sie es erneut. Wenn das Problem bleibt, öffnen Sie die Seite von der Startseite oder kontaktieren Sie uns.",
+    "errorTryAgain": "Erneut versuchen",
+    "errorDigestLabel": "Fehlercode"
   },
   "Blogs": {
     "comingSoon": "DEMNÄCHST",

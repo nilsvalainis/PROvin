@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireIrissLogisticsApi, irissLogisticsScopeHeader } from "@/lib/iriss-logistics-access";
 import { consumeLogisticsMapsQuota, googleMapsBrowserKey } from "@/lib/iriss-logistics-store";
-import { logisticsMapsUsageSummary } from "@/lib/iriss-logistics-maps-quota";
+import {
+  decideLogisticsMapsQuota,
+  logisticsMapsQuotaRetryAfterSec,
+  logisticsMapsUsageSummary,
+} from "@/lib/iriss-logistics-maps-quota";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,9 +27,14 @@ export async function POST() {
   }
   const quota = await consumeLogisticsMapsQuota("maps_js");
   if (!quota.ok) {
+    const decision = decideLogisticsMapsQuota({ usage: quota.usage, api: "maps_js" });
+    const retryAfterSec = logisticsMapsQuotaRetryAfterSec(decision.reason);
     return NextResponse.json(
       { ok: false, configured: true, limited: true, notice: quota.notice, usage: logisticsMapsUsageSummary(quota.usage) },
-      { status: 429, headers: irissLogisticsScopeHeader() },
+      {
+        status: 429,
+        headers: { ...irissLogisticsScopeHeader(), "Retry-After": String(retryAfterSec) },
+      },
     );
   }
   return NextResponse.json(

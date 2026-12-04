@@ -162,7 +162,10 @@ export async function POST(req: Request) {
     userAgent,
   });
   if (staffAuth.error === "locked") {
-    return NextResponse.json({ error: "Pārāk daudz mēģinājumu. Uzgaidi un mēģini vēlreiz." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Pārāk daudz mēģinājumu. Uzgaidi un mēģini vēlreiz." },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(STAFF_LOGIN_WINDOW_MS / 1000)) } },
+    );
   }
   return NextResponse.json({ error: "Nepareizs lietotājvārds vai parole" }, { status: 401 });
 }

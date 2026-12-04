@@ -101,6 +101,7 @@ describe("API kļūdu atbildes (mock)", () => {
       }),
     );
     expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("21");
     const body = (await res.json()) as { error?: string };
     expect(typeof body.error).toBe("string");
     expect(body.error!.length).toBeGreaterThan(3);

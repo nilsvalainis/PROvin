@@ -47,7 +47,10 @@ export async function POST(req: Request) {
   }
   const tokenRl = await checkRateLimit(`client-link-lookup:${hashClientLinkToken(token).slice(0, 16)}`, 30, WINDOW_MS);
   if (!tokenRl.ok) {
-    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(tokenRl.retryAfterSec) } },
+    );
   }
 
   const record = await readClientLinkByToken(token);

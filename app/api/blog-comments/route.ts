@@ -9,8 +9,8 @@ export const runtime = "nodejs";
 const MAX_PER_WINDOW = 8;
 const WINDOW_MS = 15 * 60 * 1000;
 
-function badRequest(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status });
+function badRequest(message: string, status = 400, extraHeaders?: HeadersInit) {
+  return NextResponse.json({ error: message }, { status, headers: extraHeaders });
 }
 
 export async function GET(request: Request) {
@@ -27,7 +27,9 @@ export async function POST(request: Request) {
   const ip = getClientIpFromRequest(request) ?? "unknown";
   const limited = await checkRateLimit(`blog-comment:${ip}`, MAX_PER_WINDOW, WINDOW_MS);
   if (!limited.ok) {
-    return badRequest("Too many comments. Try again later.", 429);
+    return badRequest("Too many comments. Try again later.", 429, {
+      "Retry-After": String(limited.retryAfterSec),
+    });
   }
 
   let body: unknown;

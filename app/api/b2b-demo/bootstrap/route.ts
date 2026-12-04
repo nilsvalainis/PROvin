@@ -12,7 +12,10 @@ export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
   const limited = await checkRateLimit(`b2b-demo-bootstrap:${ip}`, 5, 15 * 60 * 1000);
   if (!limited.ok) {
-    return NextResponse.json({ error: "Pārāk daudz mēģinājumu." }, { status: 429 });
+    return NextResponse.json(
+      { error: "Pārāk daudz mēģinājumu." },
+      { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
+    );
   }
 
   let body: { email?: string; password?: string; companyName?: string; ownerName?: string };

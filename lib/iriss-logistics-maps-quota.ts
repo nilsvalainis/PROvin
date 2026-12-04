@@ -80,6 +80,17 @@ export type LogisticsMapsQuotaDecision = {
   remainingDaily: number;
 };
 
+/** Sekundes līdz dienas vai mēneša kvotas atjaunošanai (Retry-After HTTP galvenei). */
+export function logisticsMapsQuotaRetryAfterSec(reason: string, at = new Date()): number {
+  const now = at.getTime();
+  if (reason === "daily_cap") {
+    const nextUtcDay = Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate() + 1);
+    return Math.max(1, Math.ceil((nextUtcDay - now) / 1000));
+  }
+  const nextMonth = Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1);
+  return Math.max(1, Math.ceil((nextMonth - now) / 1000));
+}
+
 export function decideLogisticsMapsQuota(input: {
   usage: LogisticsMapsUsageMonth;
   api: LogisticsMapsApi;

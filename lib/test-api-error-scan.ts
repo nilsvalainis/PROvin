@@ -65,7 +65,7 @@ export function scanAllApiRouteErrorDebts(): ApiErrorDebtId[] {
 }
 
 /** Saskaņots ar `scanApiRouteErrorDebts` 2026-12-04; skaits nedrīkst pieaugt bez apzināta atjauninājuma. */
-export const KNOWN_API_ERROR_JSON_DEBT_COUNT = 28;
+export const KNOWN_API_ERROR_JSON_DEBT_COUNT = 17;
 
 export const KNOWN_API_ERROR_JSON_DEBT: readonly ApiErrorDebtId[] = [
   "app/api/ad-visit/route.ts:L17:no-error-field",
@@ -73,29 +73,18 @@ export const KNOWN_API_ERROR_JSON_DEBT: readonly ApiErrorDebtId[] = [
   "app/api/ad-visit/route.ts:L26:no-error-field",
   "app/api/ad-visit/route.ts:L31:no-error-field",
   "app/api/admin/report-pdf/upload/route.ts:L47:html-or-text-error",
-  "app/api/admin/iriss-logistics/maps-config/route.ts:L28:429-no-retry-after",
-  "app/api/admin/iriss-logistics/maps-config/route.ts:L28:no-error-field",
+  "app/api/admin/iriss-logistics/maps-config/route.ts:L35:no-error-field",
   "app/api/admin/iriss-piedavajumi/cars/route.ts:L16:no-error-field",
   "app/api/admin/iriss-piedavajumi/cars/route.ts:L23:no-error-field",
   "app/api/admin/login/google/callback/route.ts:L42:html-or-text-error",
   "app/api/admin/login/google/callback/route.ts:L58:html-or-text-error",
   "app/api/admin/login/google/route.ts:L21:html-or-text-error",
   "app/api/admin/login/google/route.ts:L27:html-or-text-error",
-  "app/api/admin/login/route.ts:L165:429-no-retry-after",
-  "app/api/b2b-demo/bootstrap/route.ts:L15:429-no-retry-after",
-  "app/api/blog-comments/route.ts:L30:429-no-retry-after",
-  "app/api/business-link/checkout/route.ts:L57:429-no-retry-after",
-  "app/api/checkout/upsell/route.ts:L94:429-no-retry-after",
-  "app/api/client-link/checkout/route.ts:L50:429-no-retry-after",
   "app/api/invoice/download/route.ts:L54:html-or-text-error",
   "app/api/iriss-offer-link/respond/route.ts:L26:no-error-field",
   "app/api/iriss-piedavajums/respond/route.ts:L27:no-error-field",
-  "app/api/iriss-piedavajums/respond/route.ts:L51:429-no-retry-after",
-  "app/api/iriss-piedavajums/respond/route.ts:L68:429-no-retry-after",
-  "app/api/iriss-piedavajums/respond/route.ts:L83:429-no-retry-after",
   "app/api/izvele/[token]/foto/[n]/route.ts:L16:no-error-field",
-  "app/api/izvele/[token]/foto/[n]/route.ts:L19:429-no-retry-after",
-  "app/api/izvele/[token]/foto/[n]/route.ts:L19:no-error-field",
+  "app/api/izvele/[token]/foto/[n]/route.ts:L21:no-error-field",
 ].sort() as ApiErrorDebtId[];
 
 export function unknownApiErrorDebts(found: readonly ApiErrorDebtId[]): ApiErrorDebtId[] {
