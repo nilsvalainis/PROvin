@@ -1,3 +1,5 @@
+import { maskPublicTokenUrl } from "@/lib/mask-public-token";
+
 /**
  * CSP šabloni. Enforcing tikai admin HTML dokumentiem (rēķins / IRISS drukas skati).
  * Visai vietnei - Report-Only, lai nesalauztu Stripe, GA, Meta pixel, TikTok un Vercel.
@@ -140,9 +142,10 @@ export function summarizeCspReport(body: unknown): CspReportSummary | null {
     (typeof report.documentURL === "string" && report.documentURL) ||
     "";
   if (!violated && !blockedRaw) return null;
+  const blockedForLog = hostOf(blockedRaw) || maskPublicTokenUrl(blockedRaw);
   return {
     violatedDirective: violated.slice(0, 120),
-    blockedUri: (hostOf(blockedRaw) || blockedRaw.slice(0, 80)).slice(0, 80),
+    blockedUri: blockedForLog.slice(0, 80),
     documentHost: hostOf(documentRaw).slice(0, 80),
   };
 }

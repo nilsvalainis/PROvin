@@ -32,6 +32,7 @@ import {
   irissOfferLinkTokensEqual,
   newIrissOfferLinkToken,
 } from "@/lib/iriss-offer-client-link-token";
+import { formatPublicTokenLogValue } from "@/lib/mask-public-token";
 
 const writeLocks = new Map<string, Promise<unknown>>();
 
@@ -331,7 +332,7 @@ async function updateIrissOfferLinkSummary(orderId: string, entry: IrissOfferLin
       await writeJson(SUMMARY_REL, { orders: { ...all, [orderId]: entry } });
     });
   } catch (e) {
-    console.error("[iriss-offer-link] summary", e instanceof Error ? e.message : e);
+    console.error("[iriss-offer-link] summary", formatPublicTokenLogValue(e));
   }
 }
 
@@ -400,6 +401,7 @@ export async function createIrissOfferClientLink(input: {
     }
     const record: IrissOfferClientLinkRecord = {
       tokenHash,
+      // TODO: lēmums: migrācija uz hash-only krātuvē; šobrīd nepieciešams admin atjaunošanai.
       token,
       orderId: input.orderId,
       offerId: input.offerId,

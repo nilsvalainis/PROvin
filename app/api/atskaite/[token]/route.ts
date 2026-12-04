@@ -7,6 +7,7 @@ import {
   readLatestClientReportPdf,
 } from "@/lib/client-report-link-store";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { formatPublicTokenLogValue } from "@/lib/mask-public-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
       },
     });
   } catch (e) {
-    console.error("[api/atskaite] pdf", e instanceof Error ? e.message.slice(0, 160) : "error");
+    console.error("[api/atskaite] pdf", formatPublicTokenLogValue(e).slice(0, 160));
     return invalid(404);
   }
 }

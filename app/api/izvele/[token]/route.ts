@@ -10,6 +10,7 @@ import {
 import { findAuctionArchiveOfferByToken } from "@/lib/auction-archive-offer-store";
 import { recordAuctionArchiveChoice } from "@/lib/auction-archive-offer-service";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { formatPublicTokenLogValue } from "@/lib/mask-public-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
     const r = await recordAuctionArchiveChoice({ sessionId: found.sessionId, choice, via: "link" });
     return back(req, locale, token, r.ok ? "ok" : "");
   } catch (e) {
-    console.error("[api/izvele] choice", e instanceof Error ? e.message.slice(0, 160) : "error");
+    console.error("[api/izvele] choice", formatPublicTokenLogValue(e).slice(0, 160));
     return back(req, locale, token, "err");
   }
 }

@@ -1,11 +1,11 @@
 /**
  * Publisko tokenu saišu drošība (bez pieteikšanās): entropija, derīgums, vienreizējie tokeni,
- * salīdzināšana, neitrālas kļūdas un žurnāls. Produkcijas kodu nemaina; trūkumus dokumentē ar it.todo.
+ * salīdzināšana, neitrālas kļūdas un žurnāls.
  */
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -24,6 +24,7 @@ import {
 import { newB2bInviteToken } from "@/lib/b2b-partner-invite-token";
 import { newIrissOfferLinkToken, hashIrissOfferLinkToken, irissOfferLinkHashesEqual, irissOfferLinkTokensEqual } from "@/lib/iriss-offer-client-link-token";
 import { newIrissPdToken } from "@/lib/iriss-piedavajumi-store";
+import { isSafeIrissCarShareToken } from "@/lib/iriss-car-share";
 import { newIrissCarShareToken } from "@/lib/iriss-car-share-store";
 import { newAuctionArchiveToken } from "@/lib/auction-archive-offer-store";
 
@@ -69,7 +70,7 @@ function entropyBytesHex(token: string): number {
 }
 
 describe("publisko tokenu reģistrs: entropija un avots", () => {
-  it.each(PUBLIC_TOKEN_GENERATORS.filter((g) => g.id !== "iriss-car-share"))(
+  it.each(PUBLIC_TOKEN_GENERATORS)(
     "$id: >= $minEntropyBytes baiti, unikāls, bez Math.random avotā",
     (spec) => {
       const src = readSource(spec.source);
@@ -88,9 +89,9 @@ describe("publisko tokenu reģistrs: entropija un avots", () => {
     },
   );
 
-  it.todo(
-    "P2 lib/iriss-car-share-store.ts: newIrissCarShareToken lieto randomBytes(8) - 64 bit entropija, zem 128 bit mērķa",
-  );
+  it("iriss-car-share: vecās īsās saites (8 zīmes) joprojām der", () => {
+    expect(isSafeIrissCarShareToken("k7Q2xAb1")).toBe(true);
+  });
 });
 
 describe("salīdzināšana ar timingSafeEqual (hash / tokens)", () => {
@@ -123,6 +124,10 @@ describe("salīdzināšana ar timingSafeEqual (hash / tokens)", () => {
 });
 
 describe("B2B partnera vienreizējie tokeni (krātuve, mock bez Blob)", () => {
+  beforeEach(() => {
+    rmSync(path.join(os.tmpdir(), "provin-b2b-partners"), { recursive: true, force: true });
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
@@ -212,18 +217,15 @@ describe("krātuve: hash-only vs plaintext (atrest)", () => {
   });
 
   it.todo(
-    "P2 lib/iriss-offer-client-link-store.ts: token JSON ierakstā glabā arī plaintext token lauku (ne tikai tokenHash)",
+    "P2 lib/iriss-offer-client-link-store.ts: token JSON ierakstā glabā arī plaintext token lauku (lēmums: migrācija uz hash)",
   );
   it.todo(
-    "P2 lib/iriss-piedavajumi-store.ts: pilnajā piedavajumi/<id>.json ierakstā glabā linkToken plaintext",
+    "P2 lib/iriss-piedavajumi-store.ts: pilnajā piedavajumi/<id>.json ierakstā glabā linkToken plaintext (lēmums: migrācija uz hash)",
   );
   it.todo(
-    "P2 lib/iriss-car-share-store.ts: car-share-links.json glabā gan token, gan tokenHash",
+    "P2 lib/iriss-car-share-store.ts: car-share-links.json glabā gan token, gan tokenHash (lēmums: migrācija uz hash)",
   );
   it.todo(
-    "P2 lib/b2b-partner-invite-store.ts: uzaicinājumu dokumentā glabā pilnu invite tokenu (vajadzīgs admin, bet atrest risks)",
-  );
-  it.todo(
-    "P2 vispārīgs: nav vienotas utilītas publisko tokenu ceļu maskēšanai piekļuves žurnālos (ja tiek ieslēgts)",
+    "P2 lib/b2b-partner-invite-store.ts: uzaicinājumu dokumentā glabā pilnu invite tokenu (lēmums: migrācija uz hash)",
   );
 });

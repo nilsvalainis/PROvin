@@ -8,6 +8,7 @@ export const IRISS_CAR_SHARE_FILE = "car-share-links.json";
 
 export type IrissCarShareRecord = {
   tokenHash: string;
+  /** TODO: lēmums: migrācija uz hash-only (admin atjaunošanai); formātu nemainīt bez plāna. */
   token: string;
   autoparksCarId: string;
   logisticsOrderId: string;
@@ -31,8 +32,9 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token.trim(), "utf8").digest("hex");
 }
 
+/** Jauniem saitēm: vismaz 128 bit entropija. `isSafeIrissCarShareToken` pieņem arī īsākus (vecās saites). */
 export function newIrissCarShareToken(): string {
-  return randomBytes(8).toString("base64url");
+  return randomBytes(16).toString("base64url");
 }
 
 function isIso(value: string): boolean {
