@@ -1,15 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { adminLogoutClient } from "@/lib/admin-logout-client";
 
 export function IrissLogisticsAppShell({ name, children }: { name: string; children: ReactNode }) {
-  const router = useRouter();
-
   async function logout() {
-    await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
-    router.replace("/admin/login");
-    router.refresh();
+    await adminLogoutClient();
   }
 
   return (

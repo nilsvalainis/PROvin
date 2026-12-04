@@ -1,9 +1,24 @@
 # Pārlūka krātuves audits (PROVIN / IRISS)
 
-**Datums:** 2025-12-04  
-**Apjoms:** `components/`, `app/`, `lib/` (bez produkta koda izmaiņām šajā solī)  
-**Metode:** statiska koda pārbaude (`rg`); 90 faili, 248 rindas ar `localStorage` / `sessionStorage` / `indexedDB` / `document.cookie`  
-**Pilns rindu saraksts:** [client-storage-inventory.tsv](./client-storage-inventory.tsv) (kolonnas: fails, rinda, API, atslēgas izteiksme, koda fragments)
+**Datums:** 2025-12-04 (atjaunināts: 2. solis drošības palīgi)  
+**Apjoms:** `components/`, `app/`, `lib/` (PDF kods nav mainīts)  
+**Metode:** statiska koda pārbaude + `lib/safe-browser-storage.ts`, `lib/client-storage-registry.ts`  
+**Pilns rindu saraksts:** [client-storage-inventory.tsv](./client-storage-inventory.tsv)
+
+## 2. solis (šis PR): kas implementēts
+
+| Modulis | Mērķis |
+|---------|--------|
+| `lib/safe-browser-storage.ts` | `get/set/remove` ar try/catch, `parseStorageJson`, izmēra limits |
+| `lib/client-storage-registry.ts` | Atslēgu klase: `cache` / `draft` / `preference` |
+| `lib/admin-logout-client.ts` | Iziet: notīra **tikai kešu**, tad `POST /api/admin/logout` |
+| `lib/client-storage-purge.ts` | Melnraksti vecāki par **30 d** (ja ir `savedAt`) |
+| `lib/vin-scan/local-snapshot-cache.ts` | VIN SCAN kešs: max **48** atslēgas, **30 d** TTL |
+| `lib/admin-copilot-local-storage.ts` | Copilot pozīcija/čats (serveris kanons; lokāli = kešs) |
+| `lib/consultation-workspace-backup.ts` | Validēts backup masīvs |
+| `AdminClientStorageMaintenance` | Admin layout: purge + LIST migrācija |
+
+**Atlikušais parāds:** `CLIENT_STORAGE_KNOWN_DEBT_COUNT = 11` (`lib/client-storage-audit.test.ts`). Melnrakstu pilna tīrīšana pie logout un P1 PII politika - **lēmums Claude/Nils**.
 
 ## Kopsavilkums
 
@@ -113,7 +128,18 @@ Dinamiskās atslēgas bez šablona dokumentācijas: skatīt TSV.
 | CS-017 | P3 | Prefixu sajaukums | Vienots nosaukumu reģistrs `lib/client-storage-keys.ts` (nākamais solis) |
 | CS-018 | P3 | `AdminOrdersTable` mass read | Kešot parse rezultātu vai lasīt tikai redzamajām rindām |
 
-**Reģistrs testos:** `lib/client-storage-audit.test.ts` (`CLIENT_STORAGE_KNOWN_DEBT_COUNT = 18`).
+**Reģistrs testos:** `lib/client-storage-audit.test.ts` (`CLIENT_STORAGE_KNOWN_DEBT_COUNT = 11`).
+
+## Atradumu statuss pēc 2. soļa
+
+| ID | Statuss |
+|----|---------|
+| CS-005 Copilot čats | Atrisināts keša ziņā: serveris (`admin-copilot-chat-store`); logout dzēš lokālo kešu |
+| CS-006 VIN SCAN kešs | Limits + TTL `local-snapshot-cache.ts` |
+| CS-008, CS-009 | Validēts parse caur palīgiem |
+| CS-012 Badge kešs | `admin-badge:` ar shēmas versiju sidebar |
+| CS-004 | Daļēji: kešs tīrās; melnraksti - `it.todo` |
+| CS-001-003, CS-007, CS-010, CS-011, CS-013-015, CS-018 | Joprojām `it.todo` |
 
 ## Nākamie soļi (ārpus šī PR)
 

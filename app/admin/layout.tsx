@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Script from "next/script";
 import { RootHtml } from "@/components/RootHtml";
 import { AdminBgJobsBanner } from "@/components/admin/AdminBgJobsBanner";
+import { AdminClientStorageMaintenance } from "@/components/admin/AdminClientStorageMaintenance";
 import { PROVIN_USERSCRIPT_GUARD_SNIPPET } from "@/lib/provin-userscript-presence";
 import "./admin-ios-theme.css";
 import "./admin-motion.css";
@@ -61,6 +62,7 @@ export default function AdminRootLayout({ children }: { children: ReactNode }) {
       <div className="admin-ios-theme min-h-dvh bg-[var(--admin-ios-bg)]">
         {children}
         <AdminBgJobsBanner />
+        <AdminClientStorageMaintenance />
       </div>
     </RootHtml>
   );

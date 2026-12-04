@@ -53,6 +53,8 @@ import { AdminMobileCountBadge, AdminMobileSheet } from "@/components/admin/mobi
 import type { AdminMobileIconName } from "@/lib/admin-mobile-ds";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { useAdminMobileColorScheme } from "@/components/admin/useAdminMobileViewport";
+import { adminLogoutClient } from "@/lib/admin-logout-client";
+import { parseStorageJson, safeGetItem, safeSetItem, stringifyStorageJson } from "@/lib/safe-browser-storage";
 
 /** Variants A: grupēta kreisā sānjosla visiem admin paneļiem (PRO + IRISS). Mobilajā — apakšējā cilņu josla + „Vairāk”. */
 
@@ -253,17 +255,24 @@ const IRISS_SIDEBAR_WAYBILL_LIMIT = 2;
 type CountData = Record<string, number>;
 const countStore = new Map<string, { data: CountData | null; inflight: Promise<void> | null; subs: Set<() => void> }>();
 const SS_PREFIX = "admin-badge:";
+const ADMIN_BADGE_CACHE_SCHEMA_VERSION = 1;
+
+function parseAdminBadgeCountCache(raw: string | null): CountData | null {
+  return parseStorageJson(raw, (v) => {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const out: CountData = {};
+    for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+      if (typeof val === "number" && Number.isFinite(val)) out[k] = Math.max(0, Math.floor(val));
+    }
+    return Object.keys(out).length ? out : null;
+  });
+}
 
 function countEntry(url: string) {
   let e = countStore.get(url);
   if (!e) {
     e = { data: null, inflight: null, subs: new Set() };
-    try {
-      const raw = window.sessionStorage.getItem(SS_PREFIX + url);
-      if (raw) e.data = JSON.parse(raw) as CountData;
-    } catch {
-      /* nav kritiski */
-    }
+    e.data = parseAdminBadgeCountCache(safeGetItem(window.sessionStorage, SS_PREFIX + url));
     countStore.set(url, e);
   }
   return e;
@@ -284,11 +293,8 @@ function refreshCount(url: string): Promise<void> {
       }
       // Trūkstošs lauks (apakšvaicājums neizdevās) paliek ar iepriekšējo vērtību — nelec uz 0.
       e.data = { ...(e.data ?? {}), ...next };
-      try {
-        window.sessionStorage.setItem(SS_PREFIX + url, JSON.stringify(next));
-      } catch {
-        /* nav kritiski */
-      }
+      const body = stringifyStorageJson(e.data, { schemaVersion: ADMIN_BADGE_CACHE_SCHEMA_VERSION });
+      if (body) safeSetItem(window.sessionStorage, SS_PREFIX + url, body);
       e.subs.forEach((f) => f());
     } catch {
       /* žetons nav kritisks — paturam iepriekšējo vērtību */
@@ -419,11 +425,6 @@ function Badge({
       {n > 99 ? "99+" : n}
     </span>
   );
-}
-
-async function logout() {
-  await fetch("/api/admin/logout", { method: "POST" });
-  window.location.href = "/admin/login";
 }
 
 function useNewIrissOffer() {
@@ -561,7 +562,7 @@ export function AdminSidebar({
       <div className={`shrink-0 border-t border-[#e5e5ea] p-2.5 ${collapsed ? "flex justify-center" : ""}`}>
         <button
           type="button"
-          onClick={() => void logout()}
+          onClick={() => void adminLogoutClient()}
           title={L.logout}
           className={`flex h-9 items-center gap-2.5 rounded-lg text-[13px] text-[#8e8e93] transition hover:bg-black/[0.04] hover:text-[var(--color-apple-text)] ${collapsed ? "w-9 justify-center" : "w-full px-2.5"}`}
         >
@@ -788,7 +789,7 @@ export function AdminMobileTabBar({ workspace: workspaceProp }: { workspace?: Ad
                 ) : null}
                 <button
                   type="button"
-                  onClick={() => void logout()}
+                  onClick={() => void adminLogoutClient()}
                   className="mt-4 flex h-[50px] w-full items-center gap-3 rounded-[22px] bg-[var(--am-s1)] px-4 text-[16px] text-[var(--am-ink)] shadow-[var(--am-card-shadow)]"
                 >
                   <AdminMobileIcon name="iziet" className="h-5 w-5 text-[var(--am-ink2)]" />
