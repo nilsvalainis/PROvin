@@ -220,6 +220,18 @@ const TERMS: Record<string, Tr> = {
   Eksportēts: t("Exported", "Экспортирован", "Exportiert"),
   Norakstīts: t("Scrapped", "Списан", "Verschrottet"),
   Līzings: t("Leasing", "Лизинг", "Leasing"),
+  // 04.12 (Audi RS6): car.info reģistra notikumi latviski - EN/RU/DE PDF.
+  "Modelis iekļauts ES bīstamo produktu datubāzē": t(
+    "Model added to the EU dangerous products database",
+    "Модель внесена в базу данных опасных продуктов ЕС",
+    "Modell in die EU-Datenbank für gefährliche Produkte aufgenommen",
+  ),
+  "Iespējama īpašnieka maiņa": t("Possible change of owner", "Возможная смена владельца", "Möglicher Halterwechsel"),
+  "Reģistra ieraksts": t("Registry record", "Запись в реестре", "Registereintrag"),
+  "Apdrošināšana sākta": t("Insurance started", "Страховка начата", "Versicherung begonnen"),
+  "Apdrošināšana beigusies": t("Insurance ended", "Страховка закончилась", "Versicherung beendet"),
+  "Līzings beidzies": t("Leasing ended", "Лизинг закончился", "Leasing beendet"),
+  "Noņemts no satiksmes": t("Taken off the road", "Снят с эксплуатации", "Außer Betrieb gesetzt"),
   "Nobraukuma pārbaude": t("Mileage check", "Проверка пробега", "Laufleistungsprüfung"),
   "Īpašnieku skaits": t("Number of owners", "Число владельцев", "Halteranzahl"),
   "Mazāk par mēnesi": t("Less than a month", "Меньше месяца", "Weniger als ein Monat"),

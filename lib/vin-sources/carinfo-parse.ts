@@ -10,6 +10,7 @@ import { detectSpecialUseLabels } from "@/lib/vin-sources/translate-lv";
 import type { VinSourceIncidentRow, VinSourceMileageRow } from "@/lib/vin-sources/types";
 import { formatRegistryDateLv } from "@/lib/vin-registry-client-text";
 import { inferCarinfoMarketCountry } from "@/lib/vin-sources/carinfo-market";
+import { cleanCarinfoEventText } from "@/lib/vin-sources/carinfo-event-text";
 
 const COUNTRY_BY_CODE: Record<string, string> = {
   se: "Zviedrija",
@@ -572,7 +573,7 @@ export function parseCarinfoHistoryEvents(text: string, country: string): Carinf
   const flush = () => {
     if (date && block.length > 0) {
       const details = block.slice(1, 6);
-      const event = historyEventLv(block[0]!, details);
+      const event = cleanCarinfoEventText(historyEventLv(block[0]!, details));
       const odometer = details.map((d) => (/\bkm\b|\bmil\b/i.test(d) ? parseKm(d) : "")).find(Boolean) ?? "";
       if (event && !out.some((row) => row.date === date && row.event === event)) {
         out.push({ date, odometer, country, event });

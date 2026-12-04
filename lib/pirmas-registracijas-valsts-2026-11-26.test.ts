@@ -130,16 +130,13 @@ describe("pirmās reģistrācijas valsts (BMW X5, CSDD iepriekšējā - Austrija
     expect(events.some((e) => e.kind === "import" && e.title === "Austrija → Latvija")).toBe(true);
   });
 
-  it("Austrijas reģistra laikposma rindas ir stipras (nav pelēkas); «Nav zināma → Austrija» 13.11.2015", () => {
+  it("Austrijas reģistra laikposma rindas ir stipras (nav pelēkas); bez sākuma valsts «Nav zināma →» nerāda (04.12)", () => {
     const events = buildVehicleLifecycleEvents(lifecycleInput(x5Blocks()));
     const at = events.filter((e) => e.kind === "inspection" && e.country === "Austrija");
     expect(at.map((e) => e.date)).toEqual(["13.11.2015", "04.08.2016", "05.10.2017", "30.10.2018", "29.10.2019", "23.11.2020"]);
     expect(at.every((e) => !e.timelineInformational && !e.countryUnverified)).toBe(true);
     const imports = events.filter((e) => e.kind === "import");
-    expect(imports.map((e) => [e.date, e.title, e.fromCountryUnknown === true])).toEqual([
-      ["13.11.2015", "Nav zināma → Austrija", true],
-      ["26.11.2021", "Austrija → Latvija", false],
-    ]);
+    expect(imports.map((e) => [e.date, e.title])).toEqual([["26.11.2021", "Austrija → Latvija"]]);
   });
 
   it("valsts ieraksts gada laikā pēc 1. reģistrācijas - «Nav zināma →» nerāda", () => {
@@ -279,8 +276,8 @@ describe("pirmās reģistrācijas valsts (BMW X5, CSDD iepriekšējā - Austrija
     expect(card).toContain("20.08.2004");
     expect(card).toContain("Valsts nav zināma");
     expect(card).not.toContain("Austrija");
-    // Laikjoslā pāreja «Nav zināma → Austrija» ar karogu tikai pierādītajai pusei.
-    expect(html).toContain('aria-label="Nav zināma → Austrija"');
+    // 04.12: «Nav zināma → Austrija» klientam nerāda; Austrijas posms sākas bez pārejas kartītes.
+    expect(html).not.toContain("Nav zināma →");
     expect(html).toContain('aria-label="Austrija → Latvija"');
   });
 });
