@@ -7,6 +7,7 @@
  * - bez JS. Teksts vienmēr escapots šeit vai izsaucējā.
  */
 import type { ClientReportLang } from "@/lib/client-report-i18n";
+import { isValidHttpUrl } from "@/lib/order-field-validation";
 import {
   CLIENT_EMAIL_CONTACT_EMAIL,
   CLIENT_EMAIL_CONTACT_PHONE_DISPLAY,
@@ -87,6 +88,14 @@ export function escHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** `href` e-pastā: tikai http(s), mailto, tel; citādi `#`. */
+export function emailSafeHref(href: string): string {
+  const t = href.trim();
+  if (/^mailto:/i.test(t) || /^tel:/i.test(t)) return escHtml(t);
+  if (isValidHttpUrl(t)) return escHtml(t);
+  return "#";
+}
+
 /** Escapots teksts ar rindu pārtraukumiem (operatora teksts). */
 export function escMultiline(s: string): string {
   return escHtml(s.replace(/\r\n/g, "\n")).replace(/\n/g, "<br/>");
@@ -133,12 +142,12 @@ export function emailSmall(innerHtml: string, extraStyle = ""): string {
 }
 
 export function emailLink(href: string, label: string, extraStyle = ""): string {
-  return `<a href="${escHtml(href)}" target="_blank" class="c-lnk" style="color:${C.blue};text-decoration:none;font-weight:600;${extraStyle}">${label}</a>`;
+  return `<a href="${emailSafeHref(href)}" target="_blank" class="c-lnk" style="color:${C.blue};text-decoration:none;font-weight:600;${extraStyle}">${label}</a>`;
 }
 
 /** Bulletproof poga. `label` - jau escapots HTML. */
 export function emailButton(href: string, labelHtml: string, kind: "primary" | "ghost" = "primary"): string {
-  const h = escHtml(href);
+  const h = emailSafeHref(href);
   if (kind === "ghost") {
     return `<table ${TABLE} class="m-full"><tr><td align="center" class="c-gh" style="border:1px solid ${C.ghostLine};border-radius:999px;"><a href="${h}" target="_blank" class="c-ght m-btn" style="display:inline-block;padding:13px 26px;font-family:${F};font-size:15px;font-weight:600;line-height:20px;color:${C.ink};text-decoration:none;border-radius:999px;">${labelHtml}</a></td></tr></table>`;
   }
@@ -290,7 +299,7 @@ ${benefits}${emailSpacer(6)}${priceTable}${emailButton(o.ctaHref, escHtml(o.ctaL
 
 /** 5 zvaigznes - katra ved uz Google atsauksmi. */
 export function emailReviewStars(href: string, size = 22): string {
-  const h = escHtml(href);
+  const h = emailSafeHref(href);
   let out = "";
   for (let i = 0; i < 5; i++) {
     out += `<td style="padding:0 4px 0 0;"><a href="${h}" target="_blank" style="text-decoration:none;">${emailIconImg("star", size, "★")}</a></td>`;
@@ -307,7 +316,7 @@ const FOOTER_AUTO: Record<ClientReportLang, string> = {
 
 /** Kontaktu saite kājenē - pelēka, bez zilā akcenta (Nils 26.11: kājene neuzkrītoša). */
 function footerLink(href: string, label: string): string {
-  return `<a href="${escHtml(href)}" target="_blank" class="c-mut" style="color:${C.mut};text-decoration:none;">${label}</a>`;
+  return `<a href="${emailSafeHref(href)}" target="_blank" class="c-mut" style="color:${C.mut};text-decoration:none;">${label}</a>`;
 }
 
 /**
