@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import "@/components/iriss-piedavajumi/piedavajumi.css";
-import { IrissPasutijumsEditor } from "@/components/admin/IrissPasutijumsEditor";
+import { IrissPasutijumsEditorPageClient } from "@/components/admin/IrissPasutijumsEditorPageClient";
 import { PdOrderStrip } from "@/components/admin/iriss-piedavajumi/PdOrderStrip";
 import { listIrissPdRowsForOrder, readIrissPd, readIrissPdFirstView } from "@/lib/iriss-piedavajumi-store";
 import { irissPdCommunicationEvents, type IrissCommunicationEvent } from "@/lib/iriss-communication-timeline";
@@ -87,7 +87,7 @@ export default async function IrissPasutijumsDetailPage({
   return (
     <>
       {pdRows.length ? <PdOrderStrip rows={pdRows} nowMs={Date.now()} /> : null}
-      <IrissPasutijumsEditor
+      <IrissPasutijumsEditorPageClient
         initialRecord={stripIrissOfferImageDataUrls(rec)}
         autoOpenNewOffer={autoOpenNewOffer}
         autoOpenOfferId={autoOpenOfferId}

@@ -2,7 +2,7 @@ import { listAdminConsultations } from "@/lib/admin-orders";
 import { serializeAdminOrderTableRows } from "@/lib/serialize-admin-order-table";
 import { readConsultationDraftSummaries } from "@/lib/admin-consultation-draft-summaries";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
-import { AdminOrdersTable } from "@/components/admin/AdminOrdersTable";
+import { AdminOrdersTablePageClient } from "@/components/admin/AdminOrdersTablePageClient";
 import { renderProvinText } from "@/lib/provin-wordmark";
 import { requireAdminPage } from "@/lib/admin-auth";
 
@@ -72,7 +72,7 @@ export default async function AdminConsultationsPage() {
       ) : null}
 
       {consultations.length > 0 ? (
-        <AdminOrdersTable
+        <AdminOrdersTablePageClient
           orders={tableRows}
           orderDetailHrefBase="/admin/konsultacijas"
           orderEditsLocalStorageKeyPrefix="provin-admin-consultation-edits-v1-"

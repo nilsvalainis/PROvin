@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminVinHandoffBinder } from "@/components/admin/AdminVinHandoffBinder";
@@ -11,7 +12,12 @@ import { VinScanV4CsddSms, VinScanV4PaidServices } from "@/components/admin/vin-
 import { vinScanV4PaidServices } from "@/lib/vin-scan/v4-paid-services";
 import { VinScanLiveCountsContext } from "@/components/admin/AdminSourceHealthStrip";
 import { AdminMobileVinCameraSheet } from "@/components/admin/mobile/AdminMobileVinCameraSheet";
-import { AdminDealerCheckPage, type DealerCheckEmbedState } from "@/components/admin/AdminDealerCheckPage";
+import type { DealerCheckEmbedState } from "@/components/admin/AdminDealerCheckPage";
+
+const AdminDealerCheckPage = dynamic(
+  () => import("@/components/admin/AdminDealerCheckPage").then((m) => m.AdminDealerCheckPage),
+  { ssr: false },
+);
 import { AdminAtraFreeSources, AdminAtraPaidSources, RunButton } from "@/components/admin/AdminAtraParbaudeSources";
 import { AdminAtraParbaudeHistory } from "@/components/admin/AdminAtraParbaudeHistory";
 import { AdminAtraCopyButton, AdminAtraPotential } from "@/components/admin/AdminAtraParbaudeFacts";
