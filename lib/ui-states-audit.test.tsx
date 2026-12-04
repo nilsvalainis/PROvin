@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import { StaffListPlaceholder } from "@/components/admin/IrissStaffUsersClient";
 import { IrissLogistikaPrintList } from "@/components/admin/iriss-logistika/IrissLogistikaPrintList";
-import { UiAsyncRetryAlert } from "@/components/UiAsyncRetryAlert";
 import { adminSaveLabel } from "@/lib/admin-save-state";
 import { dealerCheckEmptyStateText } from "@/lib/dealer-check";
 import { UI_ASYNC_RETRY_LABEL } from "@/lib/ui-async-retry";
