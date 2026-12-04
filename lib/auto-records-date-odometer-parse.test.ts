@@ -18,7 +18,9 @@ describe("parseFlexibleDateToken", () => {
     expect(parseFlexibleDateToken("")).toBe("");
   });
 
-  it.todo("parseFlexibleDateToken: brīvs teksts «nav datuma» nedrīkst iziet kā datums");
+  it("brīvs teksts «nav datuma» nedrīkst iziet kā datums", () => {
+    expect(parseFlexibleDateToken("nav datuma")).toBe("");
+  });
 });
 
 describe("extractOdometerFromFragment", () => {
@@ -27,12 +29,23 @@ describe("extractOdometerFromFragment", () => {
     expect(extractOdometerFromFragment("12.500 km")).toBe("12500");
   });
 
-  it.todo("extractOdometerFromFragment: pēc ISO datuma noņemšanas jāatpazīst 145000 km, nevis 1145000");
+  it("pēc ISO datuma noņemšanas atpazīst 145000 km, nevis 1145000", () => {
+    expect(extractOdometerFromFragment("2023-05-01 145000 km")).toBe("145000");
+  });
 
-  it.todo("extractOdometerFromFragment: vienīgais «2023» nedrīkst atgriezt «202» kā km");
+  it("vienīgais «2023» nedrīkst atgriezt «202» kā km", () => {
+    expect(extractOdometerFromFragment("2023")).toBe("");
+  });
 
   it("ignorē fragmentu bez km", () => {
     expect(extractOdometerFromFragment("tikai teksts")).toBe("");
+  });
+
+  it("robežgadījumi: atstarpes, punkti, komati un tukša virkne", () => {
+    expect(extractOdometerFromFragment("145 000 km")).toBe("145000");
+    expect(extractOdometerFromFragment("145.000 km")).toBe("145000");
+    expect(extractOdometerFromFragment("145,000 km")).toBe("145000");
+    expect(extractOdometerFromFragment("")).toBe("");
   });
 });
 

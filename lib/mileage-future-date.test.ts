@@ -8,7 +8,12 @@ describe("isFutureLvDate", () => {
     expect(isFutureLvDate("20.06.2026", NOW)).toBe(true);
   });
 
-  it.todo("MM.YYYY formāts nav atbalstīts (tikai DD.MM.YYYY vai .MM.YYYY)");
+  it("atbalsta MM.YYYY (mēneša precizitāte, diena = 1)", () => {
+    expect(isFutureLvDate("05.2027", NOW)).toBe(true);
+    expect(isFutureLvDate("07.2026", NOW)).toBe(true);
+    expect(isFutureLvDate("06.2026", NOW)).toBe(false);
+    expect(isFutureLvDate("01.2020", NOW)).toBe(false);
+  });
 
   it("pagātne un šodiena nav nākotne", () => {
     expect(isFutureLvDate("01.01.2020", NOW)).toBe(false);

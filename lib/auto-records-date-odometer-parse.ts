@@ -1,7 +1,7 @@
 /**
  * AUTO RECORDS — elastīgi datuma / odometra tokeni no netīra PDF teksta.
  */
-import { cleanDateInput } from "@/lib/clean-date-str";
+import { cleanDateInput, parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import {
   extractCountryFromLocation,
   formatAutoRecordsDateForOutput,
@@ -14,7 +14,19 @@ const DATE_TOKEN =
   /(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}-\d{1,2}-\d{4})/;
 
 const ODOMETER_TOKEN =
-  /(\d{1,3}(?:[,.]\d{3})*|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/i;
+  /(\d{1,3}(?:[,.]\d{3})+|\d{1,3}(?: \d{3})+|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/i;
+
+const KM_IN_FRAGMENT =
+  /(\d{1,3}(?:[,.]\d{3})+|\d{1,3}(?: \d{3})+|\d{4,7})\s*km\b/i;
+
+/** No fragmenta izņem datuma tokenus, lai to cipari nepieliptu pie nobraukuma. */
+function stripEmbeddedDateTokens(fragment: string): string {
+  return fragment
+    .replace(/\d{4}-\d{2}-\d{2}/g, " ")
+    .replace(/\d{1,2}[./]\d{1,2}[./]\d{4}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 export function parseFlexibleDateToken(raw: string): string {
   const t = cleanDateInput(raw);
@@ -29,17 +41,19 @@ export function parseFlexibleDateToken(raw: string): string {
   if (dash) {
     return formatAutoRecordsDateForOutput(`${dash[1]}.${dash[2]}.${dash[3]}`);
   }
-  return formatAutoRecordsDateForOutput(t);
+  const out = formatAutoRecordsDateForOutput(t);
+  return parseDotOrIsoDateToMs(out) > 0 ? out : "";
 }
 
 export function extractOdometerFromFragment(fragment: string): string {
-  const kmMatch = fragment.match(/([\d]{1,3}(?:[,.]\d{3})*|\d[\d\s]{0,7})\s*km\b/i);
+  const withoutDates = stripEmbeddedDateTokens(fragment);
+  const kmMatch = withoutDates.match(KM_IN_FRAGMENT);
   if (kmMatch?.[1]) {
     const km = normalizeAutoRecordsOdometer(kmMatch[1]);
     if (km) return km;
   }
 
-  const withoutIsoDate = fragment.replace(/^\d{4}-\d{2}-\d{2}\s*[-–—]?\s*/, "");
+  const withoutIsoDate = withoutDates.replace(/^\d{4}-\d{2}-\d{2}\s*[-–—]?\s*/, "");
   const m = withoutIsoDate.match(ODOMETER_TOKEN);
   if (!m?.[1]) return "";
   const km = normalizeAutoRecordsOdometer(m[1]);
