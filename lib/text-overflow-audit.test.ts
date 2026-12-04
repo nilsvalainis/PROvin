@@ -1,8 +1,17 @@
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
+import {
+  IrissOfferPublicFooter,
+  IrissOfferPublicKvRow,
+} from "@/components/iriss-offer-public/IrissOfferPublicChrome";
+import { emailFactsRow, emailStatusCardRow } from "@/lib/email/email-layout";
+import { renderHtml } from "@/lib/test-render";
 
-/** Jāsakrīt ar TXO tabulas rindu skaitu docs/audits/text-overflow.md (bez TXO-OK). */
-export const TEXT_OVERFLOW_KNOWN_DEBT_COUNT = 28;
+/** Atlikušie TXO (tikai «lēmums Claude/Nils») - sk. docs/audits/text-overflow.md */
+export const TEXT_OVERFLOW_KNOWN_DEBT_COUNT = 7;
+
+const LONG_VIN = "WVWZZZ1KZBW000000";
 
 const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 
@@ -11,25 +20,12 @@ const sources = {
   mobileChrome: "components/admin/mobile/AdminMobileChrome.tsx",
   orderRoom: "components/admin/IrissOrderRoom.tsx",
   vinScanTable: "components/admin/AdminVinScanSourceTable.tsx",
-  sourceHeader: "components/admin/AdminSourceBlockHeader.tsx",
   attachmentRow: "components/admin/AdminSavableAttachmentRow.tsx",
-  breadcrumbs: "components/seo/PageBreadcrumbs.tsx",
-  offerChrome: "components/iriss-offer-public/IrissOfferPublicChrome.tsx",
   offerForm: "components/admin/IrissOfferForm.tsx",
   staffShell: "components/admin/IrissStaffAppShell.tsx",
   staffUsers: "components/admin/IrissStaffUsersClient.tsx",
   pavadzimes: "components/admin/IrissPavadzimesListClient.tsx",
-  ordersTable: "components/admin/AdminOrdersTable.tsx",
-  unpaid: "components/admin/AdminUnpaidOrdersPanel.tsx",
-  b2bRaw: "components/b2b/B2bPartnerRawData.tsx",
   emailLayout: "lib/email/email-layout.ts",
-  logCabinet: "components/admin/iriss-logistika/IrissLogistikaCabinet.tsx",
-  sludList: "components/admin/IrissSludinajumiListClient.tsx",
-  sludPills: "components/admin/iriss-sludinajumi/IrissSludinajumiActivePills.tsx",
-  sampleLightbox: "components/home/SampleReportLightbox.tsx",
-  dealerMobile: "components/admin/mobile/MobileDealerOrderPanel.tsx",
-  b2bCatalog: "components/b2b/B2bPartnerCatalog.tsx",
-  vinScanPaid: "components/admin/vin-scan-v4/VinScanV4Paid.tsx",
   orderSourcesGlass: "components/admin/mobile/order-sources-glass.css",
   pasutijumiRow: "components/admin/IrissPasutijumiListRow.tsx",
   logistikaClient: "components/admin/iriss-logistika/IrissLogistikaClient.tsx",
@@ -41,39 +37,109 @@ const src = Object.fromEntries(
   Object.entries(sources).map(([k, f]) => [k, read(f)]),
 ) as Record<keyof typeof sources, string>;
 
-describe("TXO known debt (audits/text-overflow.md)", () => {
-  it(`reģistrē ${TEXT_OVERFLOW_KNOWN_DEBT_COUNT} parādus kā TODO`, () => {
-    expect(TEXT_OVERFLOW_KNOWN_DEBT_COUNT).toBe(28);
+describe("TXO atlikušais parāds (lēmums Claude/Nils)", () => {
+  it(`reģistrē ${TEXT_OVERFLOW_KNOWN_DEBT_COUNT} nenovērstus parādus`, () => {
+    expect(TEXT_OVERFLOW_KNOWN_DEBT_COUNT).toBe(7);
   });
 
-  it.todo("TXO-001: AdminGlobalSearch truncate bez title");
-  it.todo("TXO-002: AdminMobileChrome virsraksts/apakšvirsraksts truncate bez title");
-  it.todo("TXO-003: IrissOrderRoom klienta e-pasts truncate bez min-w-0");
-  it.todo("TXO-004: IrissOrderRoom klienta vārds / faila nosaukums truncate bez title");
-  it.todo("TXO-005: AdminVinScanSourceTable avota label truncate bez title");
   it.todo("TXO-006: AdminSourceBlockHeader desktop garš label bez wrap");
   it.todo("TXO-007: AdminSourceBlockHeader phone label truncate + nowrap");
-  it.todo("TXO-008: AdminSavableAttachmentRow fileName bez break-all skatā");
   it.todo("TXO-009: PageBreadcrumbs segments truncate bez title");
-  it.todo("TXO-010: IrissOfferPublicKvRow vērtība bez min-w-0/laušanas");
-  it.todo("TXO-011: IrissOfferPublicFooter pathHint truncate bez title");
-  it.todo("TXO-012: IrissOfferForm sludinājuma URL truncate brīdinājumā");
   it.todo("TXO-013: IrissOfferForm piedāvājuma virsraksts truncate");
-  it.todo("TXO-014: IrissStaffAppShell truncate bez title");
-  it.todo("TXO-015: IrissStaffUsersClient desktop truncate vārdam/e-pastam");
-  it.todo("TXO-016: IrissPavadzimesListClient desktop tabula + truncate");
   it.todo("TXO-017: AdminOrdersTable desktop whitespace-nowrap tabula");
   it.todo("TXO-018: AdminUnpaidOrdersPanel nowrap tabula");
   it.todo("TXO-019: B2bPartnerRawData servisa tabula min-w 36rem");
-  it.todo("TXO-020: emailFactsRow vērtība bez word-break");
-  it.todo("TXO-021: emailStatusCardRow auto rinda bez laušanas");
-  it.todo("TXO-022: IrissLogistikaCabinet doc title truncate bez title");
-  it.todo("TXO-023: IrissSludinajumiListClient paziņojums truncate");
-  it.todo("TXO-024: IrissSludinajumiActivePills pill truncate");
-  it.todo("TXO-025: SampleReportLightbox virsraksts truncate");
-  it.todo("TXO-026: MobileDealerOrderPanel darbi truncate");
-  it.todo("TXO-027: B2bPartnerCatalog virsraksts truncate");
-  it.todo("TXO-028: VinScanV4Paid label truncate bez title");
+});
+
+describe("TXO labojumi (2. solis, drošie)", () => {
+  it("TXO-001: globālā meklēšana - truncate ar title", () => {
+    expect(src.globalSearch).toMatch(/title=\{hit\.title\}/);
+    expect(src.globalSearch).toMatch(/title=\{hit\.subtitle\}/);
+  });
+
+  it("TXO-002: AdminMobileChrome virsraksts un apakšvirsraksts ar title", () => {
+    expect(src.mobileChrome).toMatch(/title=\{title\}/);
+    expect(src.mobileChrome).toMatch(/title=\{subtitle\}/);
+  });
+
+  it("TXO-003: IrissOrderRoom klienta e-pasts min-w-0 un overflow-wrap", () => {
+    expect(src.orderRoom).toMatch(/title=\{rec\.email\}/);
+    expect(src.orderRoom).toMatch(/\[overflow-wrap:anywhere\]/);
+    expect(src.orderRoom).toMatch(/max-w-\[65%\]/);
+  });
+
+  it("TXO-004: IrissOrderRoom vārds un dokuments ar title", () => {
+    expect(src.orderRoom).toMatch(/title=\{clientName \|\| refLabel/);
+    expect(src.orderRoom).toMatch(/title=\{doc\.name\}/);
+  });
+
+  it("TXO-005: VinScan avota tabula label ar title", () => {
+    expect(src.vinScanTable).toMatch(/title=\{item\.label\}/);
+  });
+
+  it("TXO-008: pielikuma rinda skatā lauž garu faila nosaukumu", () => {
+    expect(src.attachmentRow).toMatch(/break-all font-mono text-xs/);
+  });
+
+  it("TXO-010: publiskais KV lauž garu VIN", () => {
+    const html = renderHtml(createElement(IrissOfferPublicKvRow, { label: "VIN", value: LONG_VIN }));
+    expect(html).toContain("[overflow-wrap:anywhere]");
+    expect(html).toContain(LONG_VIN);
+  });
+
+  it("TXO-011: publiskā piedāvājuma kājene pathHint ar title", () => {
+    const hint = "/piedavajums/token-abcdefghijklmnopqrstuvwxyz";
+    const html = renderHtml(createElement(IrissOfferPublicFooter, { pathHint: hint }));
+    expect(html).toContain(`title="${hint}"`);
+  });
+
+  it("TXO-012: IrissOfferForm URL brīdinājumā ar title", () => {
+    expect(src.offerForm).toMatch(/title=\{linkNotice\.url\}/);
+  });
+
+  it("TXO-014: IrissStaffAppShell truncate ar title", () => {
+    expect(src.staffShell).toMatch(/title=\{name\}/);
+    expect(src.staffShell).toMatch(/title=\{item\.label\}/);
+  });
+
+  it("TXO-015: IrissStaffUsersClient vārds un e-pasts ar title", () => {
+    expect(src.staffUsers).toMatch(/title=\{user\.name\}/);
+    expect(src.staffUsers).toMatch(/title=\{user\.email/);
+  });
+
+  it("TXO-016: Pavadzīmes mobilā karte un pasūtījuma saite ar title", () => {
+    expect(src.pavadzimes).toMatch(/title=\{row\.brandModel\.trim\(\)/);
+    expect(src.pavadzimes).toMatch(/title=\{row\.order\?\.label/);
+  });
+
+  it("TXO-020: e-pasta faktu flīzes vērtība ar word-break", () => {
+    const html = emailFactsRow([{ value: LONG_VIN, label: "VIN" }]);
+    expect(html).toMatch(/word-break:break-word/);
+    expect(html).toContain(LONG_VIN);
+  });
+
+  it("TXO-021: e-pasta statusa karte auto rinda ar word-break", () => {
+    const car = "Mercedes-Benz CLA 200 d 4MATIC Shooting Brake";
+    const html = emailStatusCardRow({
+      icon: "check",
+      eyebrow: "Gatavs",
+      title: "Atskaite",
+      car,
+      vin: LONG_VIN,
+    });
+    expect(html).toMatch(/word-break:break-word/);
+    expect(html).toContain(car);
+  });
+
+  it("TXO-022..028: citi drošie title labojumi avotā", () => {
+    expect(read("components/admin/iriss-logistika/IrissLogistikaCabinet.tsx")).toMatch(/title=\{doc\.title\}/);
+    expect(read("components/admin/IrissSludinajumiListClient.tsx")).toMatch(/title=\{\`\$\{notice\.clientName\}/);
+    expect(read("components/admin/iriss-sludinajumi/IrissSludinajumiActivePills.tsx")).toMatch(/title=\{pill\.label\}/);
+    expect(read("components/home/SampleReportLightbox.tsx")).toMatch(/title=\{title\}/);
+    expect(read("components/admin/mobile/MobileDealerOrderPanel.tsx")).toMatch(/title=\{r\.works/);
+    expect(read("components/b2b/B2bPartnerCatalog.tsx")).toMatch(/title=\{title\}/);
+    expect(read("components/admin/vin-scan-v4/VinScanV4Paid.tsx")).toMatch(/title=\{label\}/);
+  });
 });
 
 describe("TXO-OK guards (regresa slānis)", () => {

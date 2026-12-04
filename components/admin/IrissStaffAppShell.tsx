@@ -113,7 +113,9 @@ export function IrissStaffAppShell({
             {initials(name)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-medium">{name}</p>
+            <p className="truncate text-[13px] font-medium" title={name}>
+              {name}
+            </p>
             <p className="text-[11px] text-[var(--iriss-ink-3)]">
               {navSections.length} {navSections.length === 1 ? "sadaļa" : "sadaļas"}
             </p>
@@ -187,7 +189,9 @@ export function IrissStaffAppShell({
                       active ? "bg-[#ececf3] text-[var(--iriss-ink)]" : "text-[var(--iriss-ink-2)]"
                     }`}
                   >
-                    <span className="truncate whitespace-nowrap">{item.label}</span>
+                    <span className="truncate whitespace-nowrap" title={item.label}>
+                      {item.label}
+                    </span>
                   </Link>
                 );
               }
@@ -233,7 +237,9 @@ export function IrissStaffAppShell({
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
-                  <span className="max-w-full truncate whitespace-nowrap">{item.label}</span>
+                  <span className="max-w-full truncate whitespace-nowrap" title={item.label}>
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}

@@ -42,8 +42,14 @@ function HitButton({
         active ? "bg-[#e8efff]" : "hover:bg-[#f5f5f7]"
       }`}
     >
-      <span className="w-full truncate text-[14px] font-medium text-[#1d1d1f]">{hit.title}</span>
-      {hit.subtitle ? <span className="w-full truncate text-[12px] text-[#8e8e93]">{hit.subtitle}</span> : null}
+      <span className="w-full truncate text-[14px] font-medium text-[#1d1d1f]" title={hit.title}>
+        {hit.title}
+      </span>
+      {hit.subtitle ? (
+        <span className="w-full truncate text-[12px] text-[#8e8e93]" title={hit.subtitle}>
+          {hit.subtitle}
+        </span>
+      ) : null}
     </button>
   );
 }

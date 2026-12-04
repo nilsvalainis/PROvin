@@ -457,7 +457,10 @@ export function IrissPavadzimesListClient({
                 <li key={waybillRowKey(row)} data-pavadzime={waybillRowKey(row)} className="rounded-xl border border-[var(--iriss-line)] bg-white p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className={`truncate text-[14px] font-semibold ${row.brandModel.trim() || row.number.trim() ? "text-[var(--color-apple-text)]" : "text-[var(--iriss-ink-3)]"}`}>
+                      <p
+                        className={`truncate text-[14px] font-semibold ${row.brandModel.trim() || row.number.trim() ? "text-[var(--color-apple-text)]" : "text-[var(--iriss-ink-3)]"}`}
+                        title={row.brandModel.trim() || row.number.trim() || undefined}
+                      >
                         {formatIrissWaybillChip({
                           code: row.number,
                           makeModel: row.brandModel,
@@ -606,7 +609,11 @@ export function IrissPavadzimesListClient({
                         </td>
                         <td className={`${hug} py-1 pr-4`}>
                           {orderHref ? (
-                            <Link href={orderHref} className="admin-nav-link truncate text-[13.5px] text-[var(--iriss-ink)] hover:underline">
+                            <Link
+                              href={orderHref}
+                              className="admin-nav-link truncate text-[13.5px] text-[var(--iriss-ink)] hover:underline"
+                              title={row.order?.label || "Pasūtījums"}
+                            >
                               {row.order?.label || "Pasūtījums"}
                             </Link>
                           ) : (
