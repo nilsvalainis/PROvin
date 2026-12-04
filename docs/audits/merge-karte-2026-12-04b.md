@@ -13,7 +13,7 @@ Tikai lasīšanas atskaite. Nekas nav sapludināts, nav deploy, nav rebase uz at
 | Jau **MERGED** diapazonā | **4** (#1703, #1722, #1724, #1745) |
 | Nepastāv | **#1767-#1770** |
 | `git merge-tree` (main + PR galvas) | Visiem 63 atvērtajiem: **CLEAN** pret šo `main` |
-| CI `test` **FAILURE** | **5** (#1700, #1726, #1743, #1759, #1761) |
+| CI `test` **FAILURE** (sākotnēji) | **5** (#1700, #1726, #1743, #1759, #1761); pēc labojumiem zaļi: **#1726, #1743, #1759, #1761**; **#1700** gaida pēc `00ecae6c9` |
 | CI `test` **nav / skrien** | #1720 (nav `test` check), #1763, #1765, #1766 (`IN_PROGRESS` mērījuma brīdī) |
 | **Releja deploy** (`relay/`, `scripts/*-server.mjs`) | **Nav** nevienā atvērtajā PR |
 | GitHub **CONFLICTING** | Tikai **#1720** (konflikts `docs/komandu-zinojumi.md` ar aktuālo `main`) |
@@ -119,7 +119,7 @@ GitHub Actions darbs `test`: soļi `Vitest` → `Typecheck` (`tsc`) → `Build` 
 |---:|---|---|---|---|
 | #1759 | Vitest | `AdminVinScanV4.test.tsx`: pēc ERR-026 produkts rāda `VIN_SCAN_LOADING` (`nolasīšana…`), tests vēl gaidīja `lasa…` | Tests pārslēgts uz `VIN_SCAN_LOADING` (uzvedība, ne UI atgriešana) | `3cb6d211b` |
 | #1761 | Vitest | `lib/iriss-listing-drawer-panel.test.ts`: avota teksta aserts `z-[60]`, bet `IrissListDrawer` / saraksts lieto `Z_INDEX_TW.drawer` | Tests pārbauda `Z_INDEX_TW` tokenus un skaitlisko skalu | `ec8f57726` |
-| #1700 | Vitest | notify testi: trūkst draft blob / cron dedupe mocku (`audit-send`, `server-pdf`, vēl `dealer-extra`) | `importOriginal` + `readOrderDraft`; `cron-notify-dedupe-store` in-memory | `3d09f060a`, `e1027db69` |
+| #1700 | Vitest + Build | notify mocki (`audit-send`, `server-pdf`, `dealer-extra`); Build eslint `prefer-const` idempotency testā | `importOriginal`, cron in-memory; `const entries` | `3d09f060a`, `e1027db69`, `00ecae6c9` |
 | #1726 | Vitest | `remaining-emails-i18n.test.ts` (12/73): cietā `provin.lv/...?plan=audits` | Aserti caur `publicAuditsPlanCtaUrl(lang)` (Vitest vidē localhost bāze) | `d379bf458` |
 | #1743 | Vitest (+ tsc) | CSDD/AI testi: `31 dienas` / `731 dienas` vs `formatLvDayCount` singulara forma (31/731 diena); `plural-forms-audit.test.ts` kļūdains `Partner` casts | Sagaidītās virknes atjauninātas atbilstoši apzinātajam PR daudzskaitlim; noņemts nepareizais casts | `740cb4d8e` |
 
@@ -131,9 +131,9 @@ GitHub Actions darbs `test`: soļi `Vitest` → `Typecheck` (`tsc`) → `Build` 
 |---:|---|
 | #1759 | **SUCCESS** |
 | #1761 | **SUCCESS** |
-| #1700 | gaida pēc `e1027db69` (`dealer-extra` mock) |
-| #1726 | gaida pēc `d379bf458` |
-| #1743 | gaida pēc `740cb4d8e` |
+| #1726 | **SUCCESS** |
+| #1743 | **SUCCESS** |
+| #1700 | gaida pēc `00ecae6c9` (iepriekš Vitest zaļš, Build krita uz eslint) |
 
 ### Citi atgādinājumi
 
