@@ -7,7 +7,7 @@ describe("API route coverage minimums", () => {
     const s = summarizeApiRouteCoverage();
     // Bāzlīne pirms šī PR (2026-12): 432 kopā, 65 ar testiem, 367 bez.
     expect(s.total).toBe(432);
-    expect(s.withTests).toBe(75);
+    expect(s.withTests).toBe(100);
     expect(s.withoutTests).toBe(s.total - s.withTests);
     expect(s.byCategory.checkout.withTests).toBeGreaterThanOrEqual(2);
     expect(s.byCategory.webhook.withTests).toBeGreaterThanOrEqual(1);

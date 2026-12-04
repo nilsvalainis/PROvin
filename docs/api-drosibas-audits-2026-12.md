@@ -4,19 +4,19 @@
 
 ## Kopsavilkums: maršruti ar / bez testiem
 
-| Metrika | Pirms (bāzlīne) | Pēc šī PR |
-| --- | ---: | ---: |
-| Kopā `route.ts` | 432 | 432 |
-| Ar Vitest (kolokēts `route.test.ts` vai imports `*.test.ts`) | 65 | 75 |
-| Bez atsevišķa testa | 367 | 357 |
+| Metrika | Pirms (bāzlīne) | Pēc PR #1535 | Pēc šī PR |
+| --- | ---: | ---: | ---: |
+| Kopā `route.ts` | 432 | 432 | 432 |
+| Ar Vitest (kolokēts `route.test.ts` vai imports `*.test.ts`) | 65 | 75 | 100 |
+| Bez atsevišķa testa | 367 | 357 | 332 |
 
 Pilns saraksts ar atzīmi **jā/nē**: [`docs/api-routes-inventory-2026-12.md`](./api-routes-inventory-2026-12.md).
 
 Kategorijas (pēc):
 
-| Kategorija | Kopā | Ar testiem |
+| Kategorija | Kopā | Ar testiem (pēc šī PR) |
 | --- | ---: | ---: |
-| admin | 319 | 51 |
+| admin | 319 | 76 |
 | cron | 28 | 3 |
 | checkout | 6 | 3 |
 | webhook | 2 | 1 |
@@ -24,20 +24,27 @@ Kategorijas (pēc):
 | public | 29 | 13 |
 | other (iriss, b2b-demo u.c.) | 25 | 1 |
 
-Skaitļus uztur `lib/api-route-coverage.ts` un `lib/api-route-coverage.snapshot.test.ts`.
+Skaitļus uztur `lib/api-route-coverage.ts`, `lib/api-route-coverage.snapshot.test.ts` un `scripts/generate-api-routes-inventory.mjs`.
 
 ## Jaunie / paplašinātie testi
 
 | Fails | Kas pārbaudīts |
 | --- | --- |
 | `lib/api-route-inventory.test.ts` | Maršrutu skaits, kategorijas, minimums |
-| `lib/api-route-coverage.snapshot.test.ts` | Aptveres reģistrs (75 ar testiem) |
+| `lib/api-route-coverage.snapshot.test.ts` | Aptveres reģistrs (100 ar testiem) |
 | `lib/api-security-admin-unauthorized.test.ts` | Admin + `/api/ai/analyze`: bez sesijas 401 |
 | `lib/api-security-checkout-route.test.ts` | `/api/checkout`: JSON, VIN, piekrišana, Stripe mock |
 | `lib/api-security-stripe-webhook.test.ts` | Stripe paraksts, `constructEvent` mock, bez tīkla |
 | `lib/api-security-cron-routes.test.ts` | Visi cron: statisks gate + handler 401 piemēri |
 | `lib/api-security-public-forms.test.ts` | Blog komentāri, sample klikšķis, listing-peek, operator-order |
 | `app/api/admin/dealer-data/refund/route.unauthorized.test.ts` | Refund bez sesijas 401 |
+| `lib/api-security-admin-dealer-data-write.test.ts` | Dīlera dati, refund preview, shadow, forecast, send-pdf |
+| `lib/api-security-admin-b2b-write.test.ts` | B2B maks (top-up), partner PATCH, demo tenanti |
+| `lib/api-security-admin-dealer-check-write.test.ts` | Dīlera pārbaude CRUD auth un validācija |
+| `lib/api-security-admin-iriss-pavadzimes-write.test.ts` | Pavadzīmju augšupielāde un dzēšana |
+| `lib/api-security-admin-iriss-autoparks-v2-write-more.test.ts` | Autoparks v2 statuss, jauns auto, iegāde/izdevumi |
+| `lib/api-security-admin-iriss-logistics-write.test.ts` | Kabinets, pickup, dokumenti, šofera saites, geocode |
+| `lib/api-security-admin-iriss-listings-write.test.ts` | Sludinājumu dismiss PATCH |
 
 Esošie statiskie admin guardi paliek spēkā: `lib/admin-api-auth-guard.test.ts` (321 admin maršruti).
 
