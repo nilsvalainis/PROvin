@@ -9,7 +9,7 @@ import {
   b2bCreditOrderPushMessage,
   type B2bCreditOrderNotice,
 } from "@/lib/b2b-order-notify-shared";
-import { getSiteOrigin } from "@/lib/email/mail-config";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendAdminB2bCreditOrdersEmail } from "@/lib/email/send-transactional";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
 
@@ -37,7 +37,7 @@ async function telegram(n: B2bCreditOrderNotice, origin: string): Promise<void> 
 
 export async function notifyAdminB2bCreditOrders(n: B2bCreditOrderNotice): Promise<void> {
   if (n.orders.length === 0) return;
-  const origin = getSiteOrigin();
+  const origin = getEmailLinkOrigin();
   const results = await Promise.allSettled([
     sendAdminPush(b2bCreditOrderPushMessage(n)),
     telegram(n, origin),

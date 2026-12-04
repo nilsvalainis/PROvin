@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getSiteOrigin } from "@/lib/email/mail-config";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { trySendPartnerVerifyEmail } from "@/lib/email/send-transactional";
 import {
   b2bPartnerLocale,
@@ -15,7 +15,7 @@ export async function dispatchPartnerVerifyEmail(args: {
   purpose: B2bEmailVerifyPurpose;
 }): Promise<void> {
   const locale = b2bPartnerLocale(args.locale);
-  const verifyUrl = b2bPartnerVerifyAbsoluteUrl(getSiteOrigin(), locale, args.token);
+  const verifyUrl = b2bPartnerVerifyAbsoluteUrl(getEmailLinkOrigin(), locale, args.token);
   await trySendPartnerVerifyEmail({
     to: args.to,
     verifyUrl,

@@ -4,7 +4,7 @@ import { BUSINESS_POGA_DIGEST_TO, buildBusinessPogaDigest } from "@/lib/business
 import { parseBusinessPogaPeriod } from "@/lib/business-poga-period";
 import { loadBusinessPogaStats } from "@/lib/business-poga-stats-load";
 import { businessPogaDigestHtml } from "@/lib/email/html-templates";
-import { getSiteOrigin } from "@/lib/email/mail-config";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { sendAdminBusinessPogaDigestEmail } from "@/lib/email/send-transactional";
 import { rigaDate } from "@/lib/vin-check-stats";
 
@@ -15,7 +15,7 @@ export async function runBusinessPogaDigest(now: Date = new Date()): Promise<{ d
   const view = await loadBusinessPogaStats(period);
   const digest = buildBusinessPogaDigest(date, view.summary, view.partnerNames);
   if (!digest.hasActivity) return { date, sent: false, reason: "no_activity" };
-  const origin = getSiteOrigin().replace(/\/$/, "");
+  const origin = getEmailLinkOrigin().replace(/\/$/, "");
   const html = businessPogaDigestHtml({
     title: digest.subject,
     alerts: digest.alerts,

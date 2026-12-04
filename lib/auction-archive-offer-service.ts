@@ -52,8 +52,7 @@ import { isPartnerHighlightAdminOrder } from "@/lib/b2b-partner-orders";
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
-import { getSiteOrigin } from "@/lib/email/mail-config";
-import { getPublicSiteOrigin } from "@/lib/site-url";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { countryName } from "@/lib/thecarapi-i18n-lv";
 import { resolveVehicleDisplayName } from "@/lib/vehicle-display-name";
 import type { AppLocale } from "@/i18n/locales";
@@ -188,7 +187,7 @@ export async function prepareAuctionArchiveOffer(args: {
     showPrices: args.showPrices === true,
   });
   if (!created.ok) return { ok: false, error: created.error };
-  const origin = (args.origin || getPublicSiteOrigin()).replace(/\/+$/, "");
+  const origin = (args.origin || getEmailLinkOrigin()).replace(/\/+$/, "");
   return {
     ok: true,
     token: created.token,
@@ -236,7 +235,7 @@ export async function notifyAdminAuctionArchive(args: {
     email = await trySendDealerDataOperatorEmail({
       to,
       subject: `PROVIN: ${notice.title}`,
-      text: `${notice.title}\n\n${notice.body}\n\nPasūtījums: ${getSiteOrigin().replace(/\/+$/, "")}${url}${
+      text: `${notice.title}\n\n${notice.body}\n\nPasūtījums: ${getEmailLinkOrigin().replace(/\/+$/, "")}${url}${
         args.whatsappText ? `\n\nWhatsApp teksts kopēšanai:\n\n${args.whatsappText}` : ""
       }`,
     }).catch(() => false);
@@ -317,7 +316,7 @@ type ReminderDeps = {
  */
 export async function runAuctionArchiveReminders(nowMs = Date.now(), deps: ReminderDeps = {}): Promise<AuctionArchiveReminderResult> {
   const sendClientEmail = deps.sendClientEmail ?? trySendAuctionArchiveClientEmail;
-  const origin = (deps.origin || getPublicSiteOrigin()).replace(/\/+$/, "");
+  const origin = (deps.origin || getEmailLinkOrigin()).replace(/\/+$/, "");
   const ids = await listAuctionArchiveOfferSessionIds();
   let reminded = 0;
   let pushSent = 0;

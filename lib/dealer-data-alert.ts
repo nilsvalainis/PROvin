@@ -14,7 +14,7 @@ import {
   decideDealerDataAlert,
   type DealerDataJob,
 } from "@/lib/dealer-data-job-types";
-import { getSiteOrigin } from "@/lib/email/mail-config";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendAdminDealerDataAlertEmail } from "@/lib/email/send-transactional";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
 import { readStripePaymentAdjustments } from "@/lib/stripe-payment-adjustments-store";
@@ -61,7 +61,7 @@ export async function sendDealerDataAlertIfNeeded(
     }
     const { title, body } = dealerDataAlertText(key, job, textOpts);
     const adminPath = `/admin/orders/${encodeURIComponent(sessionId)}`;
-    const adminUrl = `${getSiteOrigin()}${adminPath}`;
+    const adminUrl = `${getEmailLinkOrigin()}${adminPath}`;
     const results = await Promise.allSettled([
       sendAdminPush({ title, body, url: adminPath, tag: `dealer-${key}-${sessionId}`, audience: "pro" }),
       (async () => {

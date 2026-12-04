@@ -4,6 +4,7 @@ import {
   shouldUseRichEmailHtml,
   wrapAdminRichEmailDocument,
 } from "@/lib/admin-tiptap/email-rich-html";
+import { sanitizeAdminRichHtml } from "@/lib/admin-rich-html-sanitize";
 import {
   auditCompletedEmailHtml,
   dealerDataOperatorMessageEmailHtml,
@@ -96,7 +97,8 @@ export function messageHtmlFromTemplate(
     return dealerDataOperatorMessageEmailHtml({ title: title || null, text: plainText, context });
   }
   if (shouldUseRichEmailHtml(plainText)) {
-    const inner = adminRichHtmlToEmailBodyInner(plainText);
+    const safe = sanitizeAdminRichHtml(plainText);
+    const inner = adminRichHtmlToEmailBodyInner(safe);
     return wrapAdminRichEmailDocument(inner);
   }
   const inner = plainTextToEmailHtmlParagraphs(plainText);

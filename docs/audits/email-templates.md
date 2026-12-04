@@ -1,6 +1,6 @@
 # E-pasta veidņu audits (transakciju e-pasti)
 
-Datums: 2025-12-04. Solis 1: inventārs un atradumi. **Kods šajā solī netika labots.**
+Datums: 2025-12-04. Solis 1: inventārs un atradumi. **Solis 2 (PR #1758):** EML-001, 002, 003, 004, 006, 010, 011 laboti kodā; atvērti paliek EML-005, 007, 008, 009, 012 (`it.todo`).
 
 ## Apjoms
 
@@ -48,20 +48,20 @@ Papildu **teksta** ģenerētāji bez tieša SMTP (nonāk operatora dialogā vai 
 
 | ID | Fails / mezgls | Problēma | Risks | Statuss |
 |----|----------------|----------|-------|---------|
-| EML-001 | `lib/email/mail-config.ts` (`getSiteOrigin`) | Ja nav `NEXT_PUBLIC_SITE_URL`, admin saites e-pastos var būt `https://<vercel-preview>.vercel.app` vai `http://localhost:3000`. | Klientam/adminam nepareiza saite uz adminu vai lapu. | lēmums Nils |
-| EML-002 | `send-transactional.ts` (`sendReportReadyEmail` ar `custom`) | Operatora temats tikai `trim()`, bez `slice(0, 180)` un bez `\r`/`\n` noņemšanas (atšķirībā no `sendDealerDataOperatorEmail`). | Garš temats vai header injekcija caur adminu. | lēmums Claude |
-| EML-003 | `dealer-check-platform.ts`, `admin-dealer-refund-submit.ts`, `audits-send-message.ts` u.c. | Daļa ceļu griež tematu pie 180; daļa nē. Nav vienotas `sanitizeEmailSubject()`. | Neprognozējams temats SMTP/RFC pusē. | lēmums Claude |
-| EML-004 | `lib/messages/email-html-from-template.ts` | Ja Blob šablons satur TipTap rich HTML (`shouldUseRichEmailHtml`), tas nonāk e-pastā ar stiliem, **bez** pilnas HTML sanitizācijas (nav `esc` satura tagiem). | Teorētisks XSS/HTML injekcija, ja adminā nonāk ļaunprātīgs markup. | lēmums Claude |
+| EML-001 | `lib/email/mail-config.ts` (`getEmailLinkOrigin`) | E-pasta saites neizmanto preview/localhost; fallback `https://provin.lv`. `getSiteOrigin` paliek iekšējiem izsaukumiem. | Klientam/adminam nepareiza saite. | droši (solis 2) |
+| EML-002 | `send-transactional.ts` + `sanitizeEmailSubject` | Visi ceļi caur `sendSmtpMail` un kopīgu sanitizāciju. | Garš temats vai header injekcija. | droši (solis 2) |
+| EML-003 | `lib/email/email-subject.ts` | Vienota `sanitizeEmailSubject()` visos sūtīšanas ceļos. | Neprognozējams temats SMTP/RFC pusē. | droši (solis 2) |
+| EML-004 | `lib/messages/email-html-from-template.ts` | TipTap rich HTML pirms e-pasta: `sanitizeAdminRichHtml`. | Teorētisks XSS/HTML injekcija. | droši (solis 2) |
 | EML-005 | `registry-data.ts` | Paralēli ID: `email.dealer.*` un `email.dealer_send.*`; atmaksa arī `buildDealerNoDataEmailDraft` / `buildDealerCancelledEmailDraft`. | Dubulta uzturēšana, admin labo vienu, automātika lieto otru. | lēmums Claude |
-| EML-006 | `send-transactional.ts` (`sendPartnerVerifyEmail`, `sendPartnerPasswordResetEmail`) | Tematos un `lead` tekstos hardkodēts **PROVIN.LV**; reģistrā ir atsevišķi šabloni, bet fallback dublē kodu. | B2B noteikums «tikai PROVIN bez .LV» tiek pārkāpts partnera e-pastos. | lēmums Nils |
+| EML-006 | `send-transactional.ts`, reģistrs | B2B verify/reset tematos un tekstos zīmols **PROVIN** (bez `.LV`). | B2B zīmola noteikums. | droši (solis 2) |
 | EML-007 | `shared-blocks.ts` / `applyB2bSignature` | Audita kritērijs «Nils / Nils / IRISS» klientiem; kods 25.11+ likumā **bez vārda**, paraksts `Ar cieņu,\nPROVIN.LV` (B2C) vai `PROVIN` (B2B). | Neatbilstības starp audit spec un produkta lēmumu. | lēmums Nils |
 | EML-008 | `dealer-check-report.ts` (`DEALER_CHECK_DZA_FROM_NAME`) | Dzintarzeme šablons parakstā «Nils Valainis», ne PROVIN un ne vienots «Nils» formāts. | Pareiza zīmolu atdalīšana, bet nav vienota paraksta politika starp kanāliem. | lēmums Nils |
 | EML-009 | `send-transactional.ts` (`sendCsddSmsTriggerEmail`) | `html: ""` (tikai plain text). | Daži klienti rāda tukšu HTML daļu; Īsceļiem var būt apzināti. | lēmums Nils |
-| EML-010 | `auction-archive-offer-service.ts` | Preview attēlu URL `${origin}${path}` - tas pats `getSiteOrigin` risks kā EML-001. | Saites e-pastā uz preview hostu. | lēmums Nils |
-| EML-011 | `render-template.ts` | Mainīgie `{{x}}` aizvieto bez HTML escape (pareizi plain text; HTML ģenerē atsevišķi). | Ja kāds šablonu liktu HTML ceļā bez `esc`, var būt injekcija. | lēmums Claude |
+| EML-010 | `auction-archive-offer-service.ts` u.c. | Klienta e-pasta saites lieto `getEmailLinkOrigin` (kā EML-001). | Saites e-pastā uz preview hostu. | droši (solis 2) |
+| EML-011 | `resolve-message.ts` / `render-template.ts` | HTML ceļā mainīgie caur `escapeTemplateVarsForEmailHtml`; plain text bez escape. | Ja šablonu liktu HTML bez escape. | droši (solis 2) |
 | EML-012 | `dealer-check-report.ts` | `dealerCheckMentionsProvin()` aizsargā DZA tekstu, bet nav automātiskas pārbaudes pirms sūtīšanas API slānī. | Cilvēka kļūda var ielikt PROVIN DZA vēstulē. | lēmums Claude |
 | EML-013 | `send-transactional.ts` (admin lead e-pasti) | Formas lauki `name`, `message`, `listingUrl` HTML daļā caur `escHtmlMail`; plain text bez escape (ok). | Droši HTML; plain tekstā joprojām jāuzrauga header lauki. | droši |
-| EML-014 | `listingPeekCustomerCommentEmail` | Ja `getSiteOrigin` ir localhost, CTA aizvieto ar `https://provin.lv/?plan=audits#home-hero`. | Absolūta publiska saite klientam. | droši |
+| EML-014 | `listingPeekCustomerCommentEmail` | CTA bāze `getEmailLinkOrigin()` + `/?plan=audits#home-hero`. | Absolūta publiska saite klientam. | droši |
 | EML-015 | `email-layout.ts` | E-pasta ikonas tikai `https://www.provin.lv/email/*.png`. | Nav relatīvu asset ceļu. | droši |
 | EML-016 | `send-transactional.ts` (vairums funkciju) | Katram klienta/admin e-pastam ir gan `text`, gan `html` (izņ. EML-009). | Plain-text alternatīva pastāv. | droši |
 | EML-017 | `applyB2bSignature` + B2B `from` | B2B klientu ceļos paraksts un sūtītājs bez `.LV` / bez IRISS. | Zīmolu nodalīšana B2C vs B2B. | droši |
@@ -75,4 +75,4 @@ Papildu **teksta** ģenerētāji bez tieša SMTP (nonāk operatora dialogā vai 
 
 - Klientu paraksts produkcijā: **PROVIN.LV** (B2C) / **PROVIN** (B2B), bez personas vārda (apzināts produkta lēmums; sk. EML-007).
 - Garās domuzīmes klientu tekstos: esoši testi meklē `—` un `–`; jaunajos šablonos turpināt tikai ASCII `-`.
-- Solis 2 (vēlāk): implementēt `it.todo` punktus `lib/email-templates-audit.test.ts`, labojumi atsevišķos PR.
+- Atvērto parādu skaits testā: `EMAIL_TEMPLATES_KNOWN_DEBT_COUNT` = 5 (EML-005, 007, 008, 009, 012).

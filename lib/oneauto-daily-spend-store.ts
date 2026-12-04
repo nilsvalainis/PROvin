@@ -7,7 +7,7 @@ import "server-only";
 import { sendAdminPush } from "@/lib/admin-push";
 import { createJsonDocStore } from "@/lib/b2b-json-doc-store";
 import { sendAdminTelegramAlert } from "@/lib/dealer-data-alert";
-import { getSiteOrigin } from "@/lib/email/mail-config";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendAdminDealerDataAlertEmail } from "@/lib/email/send-transactional";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
 import {
@@ -46,7 +46,7 @@ export async function recordOneautoDailySpend(opts: { costCents: number; manual?
     if (!alert) return;
     const { title, body } = oneautoDailySpendAlertText(doc, thresholdEur);
     const adminPath = "/admin/izmaksas";
-    const adminUrl = `${getSiteOrigin()}${adminPath}`;
+    const adminUrl = `${getEmailLinkOrigin()}${adminPath}`;
     const results = await Promise.allSettled([
       sendAdminPush({ title, body, url: adminPath, tag: `oneauto-spend-${day}`, audience: "pro" }),
       (async () => {

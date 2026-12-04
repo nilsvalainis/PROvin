@@ -18,6 +18,7 @@ describe("partneru e-pasti citās valodās nav LV hibrīdi", () => {
     expect(sent).toHaveLength(3);
     for (const mail of sent) {
       expect(`${mail.subject}\n${mail.text}\n${mail.html}`).not.toMatch(/Apstiprin|ignorējiet|Iestatīt|derīga/);
+      expect(`${mail.subject}\n${mail.text}\n${mail.html}`).not.toMatch(/PROVIN\.LV/);
     }
   });
 

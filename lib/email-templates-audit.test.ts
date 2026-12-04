@@ -10,7 +10,7 @@ import { applyB2bSignature } from "@/lib/messages/localized-templates";
  * Solis 1: inventāra parādi un `it.todo` nākamajam solim.
  * `EMAIL_TEMPLATES_KNOWN_DEBT_COUNT` = atvērto parādu (`it.todo`) skaits.
  */
-export const EMAIL_TEMPLATES_KNOWN_DEBT_COUNT = 12;
+export const EMAIL_TEMPLATES_KNOWN_DEBT_COUNT = 5;
 
 const sendTransactionalSrc = readFileSync("lib/email/send-transactional.ts", "utf8");
 
@@ -21,9 +21,9 @@ describe("e-pasta veidņu audits EML (regresija / parāds)", () => {
     expect(sendTransactionalSrc).toMatch(/escHtmlMail\(opts\.message\)/);
   });
 
-  it("EML-014: listing peek localhost fallback uz provin.lv", () => {
-    expect(sendTransactionalSrc).toMatch(/origin\.includes\("localhost"\)/);
-    expect(sendTransactionalSrc).toMatch(/https:\/\/provin\.lv\/\?plan=audits#home-hero/);
+  it("EML-014: listing peek CTA izmanto getEmailLinkOrigin", () => {
+    expect(sendTransactionalSrc).toMatch(/getEmailLinkOrigin\(\)/);
+    expect(sendTransactionalSrc).toMatch(/\$\{origin\}\/\?plan=audits#home-hero/);
   });
 
   it("EML-015: e-pasta ikonu bāze ir absolūta provin.lv", async () => {
@@ -56,17 +56,37 @@ describe("e-pasta veidņu audits EML (regresija / parāds)", () => {
     expect(dealerCheckMentionsProvin("Dzintarzeme Auto")).toBe(false);
   });
 
-  it.todo("EML-001: getSiteOrigin nedrīkst admin e-pastos lietot preview/localhost production vidē");
-  it.todo("EML-002: sendReportReadyEmail custom subject - garums un \\n sanitizācija");
-  it.todo("EML-003: vienots sanitizeEmailSubject visiem operatora tematiem");
-  it.todo("EML-004: TipTap rich HTML e-pastā - sanitizācija vai aizliegums");
+  it("EML-001/010: getEmailLinkOrigin fallback un nav preview hosta", async () => {
+    const { getEmailLinkOrigin, EMAIL_LINK_FALLBACK_ORIGIN } = await import("@/lib/email/mail-config");
+    const prev = process.env.NEXT_PUBLIC_SITE_URL;
+    process.env.NEXT_PUBLIC_SITE_URL = "https://branch.vercel.app";
+    expect(getEmailLinkOrigin()).toBe(EMAIL_LINK_FALLBACK_ORIGIN);
+    process.env.NEXT_PUBLIC_SITE_URL = prev;
+  });
+
+  it("EML-002/003: sendSmtpMail lieto sanitizeEmailSubject", () => {
+    expect(sendTransactionalSrc).toMatch(/sanitizeEmailSubject\(opts\.subject\)/);
+  });
+
+  it("EML-004: rich HTML ceļā ir sanitizeAdminRichHtml", async () => {
+    const src = await import("node:fs").then((fs) => fs.readFileSync("lib/messages/email-html-from-template.ts", "utf8"));
+    expect(src).toMatch(/sanitizeAdminRichHtml/);
+  });
+
+  it("EML-006: partner fallback tematos nav PROVIN.LV", () => {
+    expect(sendTransactionalSrc).not.toMatch(/PROVIN\.LV: apstipriniet/);
+    expect(sendTransactionalSrc).toContain("PROVIN · Apstipriniet e-pastu");
+  });
+
+  it("EML-011: resolve-message escapo mainīgos HTML ceļam", async () => {
+    const src = await import("node:fs").then((fs) => fs.readFileSync("lib/messages/resolve-message.ts", "utf8"));
+    expect(src).toMatch(/escapeTemplateVarsForEmailHtml/);
+  });
+
   it.todo("EML-005: apvienot email.dealer.* un email.dealer_send.* šablonus");
-  it.todo("EML-006: B2B partner verify/reset - PROVIN bez .LV tematos un fallback copy");
   it.todo("EML-007: saskaņot paraksta politiku (PROVIN.LV vs Nils) ar audit spec");
   it.todo("EML-008: DZA paraksts Nils Valainis vs vienots formāts");
   it.todo("EML-009: CSDD SMS triggers - tukšs html vai tikai text daļa");
-  it.todo("EML-010: izsoles arhīva preview URL - absolūtas production saites");
-  it.todo("EML-011: dokumentēt/HTML ceļš šablona mainīgajiem ar HTML saturam");
   it.todo("EML-012: servera pārbaude dealerCheckMentionsProvin pirms DZA sūtīšanas");
 
   it("EML-020: Auto-Submitted header transakciju pastā", () => {

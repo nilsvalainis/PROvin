@@ -19,7 +19,7 @@ import { isB2bPackAdminOrder } from "@/lib/b2b-partner-orders";
 import { notifyAdminAuditSlaWarning } from "@/lib/notify";
 import { upsellListOverlay } from "@/lib/order-upsell";
 import { readUpsellDisplayOffers } from "@/lib/order-upsell-store";
-import { getPublicSiteOrigin } from "@/lib/site-url";
+import { getEmailLinkOrigin } from "@/lib/email/mail-config";
 
 /**
  * Cron: 3 h pirms sagatavošanas termiņa (audits 48 h, dīlera dati 24 h).
@@ -70,7 +70,7 @@ export async function runAdminAuditSlaWarnings(nowMs = Date.now()): Promise<Audi
   let skippedStore = 0;
   let errors = 0;
 
-  const origin = getPublicSiteOrigin();
+  const origin = getEmailLinkOrigin();
 
   for (const row of candidates) {
     const startUnix = row.deadlineFromUnix ?? row.created;
