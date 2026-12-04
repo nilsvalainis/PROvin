@@ -262,15 +262,15 @@ Tikai lasīšanas atskaite. Apstrādāti **275** atvērtie PR repozitorijā `nil
 
 ## 2. Pretrunas ar repo noteikumiem (drīzāk labot, nevis lemt)
 
-| ID | PR | Problēma | Ko darīt |
-|---|---:|---|---|
-| EML-007 | #1758 | E-pasta audits min «PROVIN.LV vs Nils» parakstu | Jau definēts: B2B tikai «PROVIN» (`business-legal-lv`, `email-i18n-audit`) - implementēt, ne debatēt |
-| EML-008 | #1758 | DZA paraksts ar personas vārdu | Noņemt no B2B šabloniem; juridiskais sniedzējs kājenē atsevišķi |
-| WA-011 | #1727 | PROVIN vs IRISS brendings | Sekot kanāla noteikumiem; WhatsApp teksti bez jaukšanas |
-| LNK-014 | #1726 | `provin.lv` vs `www.provin.lv` | Vienots kanoniskais URL visur |
-| (galvene) | - | Sticky header dažos audit ieteikumos | `CLAUDE.md`: galvene **nekad** nav sticky - noraidīt bez lēmuma |
-| (defise) | - | Garā domuzīme UI tekstos | `no-em-dash.mdc`: tikai īsā `-` - labojums, ne lēmums |
-| (km) | #1710 | Miles / imperiālās vienības | PROVIN klienta teksts: **tikai km** - ja atrodams, labot kodu |
+| ID | PR | Problēma | Ko darīt | Statuss |
+|---|---:|---|---|---|
+| EML-007 | #1758 | E-pasta audits min «PROVIN.LV vs Nils» parakstu | B2C `PROVIN.LV`, B2B tikai `PROVIN` (`business-legal-lv`) | labots `bc1803985` |
+| EML-008 | #1758 | DZA paraksts ar personas vārdu | B2B bez personas vārda; DZA atsevišķs kanāls | labots `bc1803985` (DZA `DEALER_CHECK_DZA_FROM_NAME` paliek produkta lēmums) |
+| WA-011 | #1727 | PROVIN vs IRISS brendings | Kanāla noteikumi; bez jaukšanas | labots `a2dbeb50d` |
+| LNK-014 | #1726 | `provin.lv` vs `www.provin.lv` | Kanoniskais URL (`publicAuditsPlanCtaUrl`) | labots `89bff9c53` |
+| (galvene) | #1734 | Sticky header admin mobilajā | `CLAUDE.md`: galvene nav sticky | labots `09ba2a3c7` (MOB-003) |
+| (defise) | #1727, #1650 | Garā domuzīme UI tekstos | `no-em-dash.mdc`: tikai `-` | labots `a2dbeb50d` (WA-015); globāli PR #1650 jau 0 parāds |
+| (km) | #1710 | Miles / imperiālās vienības | Klienta teksts tikai km | labots `951892b5e` (BidCars `parse-bidcars`) |
 
 ---
 
