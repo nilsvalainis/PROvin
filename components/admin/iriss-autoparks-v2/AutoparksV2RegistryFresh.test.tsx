@@ -12,7 +12,7 @@ const warn = registryFreshness({ registryDate: "2026-11-14", importedAt: "2026-1
 const stale = registryFreshness({ registryDate: "2026-10-28", importedAt: "2026-10-28T09:14:00Z" }, NOW);
 
 const basics: AutoparksV2Basics = {
-  id: "ap-1", title: "Audi A4", make: "Audi", model: "A4", year: "2018", color: "", vin: "WAUZZZ8K0FA036715", plate: "",
+  id: "ap-1", title: "Audi A4", make: "Audi", model: "A4", year: "2018", color: "", vin: "WAUZZZ000FA000003", plate: "",
   status: "for_sale", statusLabel: "Pārdošanā", owner: "IRISS", ownerLabel: "SIA ĪRISS", clientOrder: false, location: "",
   arrivedAt: "", archived: false, mileageKm: { value: null, csdd: false }, firstRegDate: { value: "", csdd: false },
   displacementCm3: { value: null, csdd: false }, powerKw: { value: null, csdd: false }, tyreSize: { value: "", csdd: false },

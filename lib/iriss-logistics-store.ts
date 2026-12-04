@@ -68,20 +68,30 @@ const PICKUP_DATE_FIX_META_FILE = "pickup-date-fix-v1.json";
  * Katrs ieraksts pārbaudīts pret "termins" tekstu - datumam nav nekādas saistības ar reālu/apstiprinātu
  * savākšanu. Vienreizējs, VIN+vērtību-precīzi norobežots labojums - nekas cits netiek skarts.
  */
-const KNOWN_BAD_PICKUP_DATES: ReadonlyArray<{ vin: string; wrongDate: string }> = [
-  // "Nopirkts 17.10.2026, 5 990 € apmaksāts 19.10; savākšanas datumu var izvēlēties, kad auto atvests uz punktu"
-  { vin: "YV1DZ8256D2439274", wrongDate: "2026-10-17" },
-  // "Nopirkts 17.10.2026, 11 970,81 €; ...; saņemšanas apliecība būs pēc apmaksas"
-  { vin: "WDB9061331N534460", wrongDate: "2026-10-17" },
-  // "Nopirkts 14.10.2026, 10 449,23 €; apmaksāts, saņemšanas dokuments Autobid pastkastē kopš 16.10"
-  { vin: "WAUZZZ8K0FA036715", wrongDate: "2026-10-14" },
-  // "Nopirkts 12.10.2026, rēķins P.RE.2483632; savākšanas diena vēl nav saskaņota"
-  { vin: "HEBEUEHNE20261001", wrongDate: "2026-10-12" },
-  // "PuA izsūtīts 08.10.2026; pēc 14 dienām (no 22.10) papildu maksa" - PuA = pilnvara, nav pickup datums
-  { vin: "WBY11CF060CM04850", wrongDate: "2026-10-08" },
-  // "PuA izsūtīts 01.10.2026; 14 dienas beidzās 15.10, papildu maksa jau var rēķināties"
-  { vin: "YV1RS694062550360", wrongDate: "2026-10-01" },
+const KNOWN_BAD_PICKUP_DATES: ReadonlyArray<{ vinSha256: string; wrongDate: string }> = [
+  // VIN glabāts tikai kā sha256 prefikss (16 hex) - publiskajā repo nedrīkst būt pirkumu VIN.
+  // Pirkuma datums "Nopirkts ..." vai dokumenta izsūtīšanas datums, nevis pickup datums.
+  { vinSha256: "dbcc7eba4ae64b56", wrongDate: "2026-10-17" },
+  { vinSha256: "796d34c8dd415544", wrongDate: "2026-10-17" },
+  { vinSha256: "f21050d477fddf99", wrongDate: "2026-10-14" },
+  { vinSha256: "e0426c5f8f1d29b8", wrongDate: "2026-10-12" },
+  // "PuA izsūtīts ..." - PuA = pilnvara, nav pickup datums
+  { vinSha256: "f63c6f2b64ec4cb6", wrongDate: "2026-10-08" },
+  { vinSha256: "e7e5f28cf14f7ea8", wrongDate: "2026-10-01" },
 ];
+
+export function vinSha256Prefix(vin: string): string {
+  return createHash("sha256").update(vin).digest("hex").slice(0, 16);
+}
+
+let knownBadPickupDates: ReadonlyArray<{ vinSha256: string; wrongDate: string }> = KNOWN_BAD_PICKUP_DATES;
+
+/** Tikai testiem: aizstāj sarakstu ar izdomātiem VIN (reālie VIN repo nav). */
+export function setKnownBadPickupDatesForTests(
+  list: ReadonlyArray<{ vinSha256: string; wrongDate: string }> | null,
+): void {
+  knownBadPickupDates = list ?? KNOWN_BAD_PICKUP_DATES;
+}
 
 type ResolvedStorage =
   | { kind: "disabled"; reason: "explicit_off" | "vercel_without_blob_token" }
@@ -351,9 +361,19 @@ async function withQuotaLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-function loadPunktiJson(): LogisticsPunktiJson {
-  const fp = path.join(process.cwd(), "data/iriss-logistics-punkti.json");
-  return JSON.parse(readFileSync(fp, "utf8")) as LogisticsPunktiJson;
+/**
+ * Vienreizējā sākuma ielāde (20.10). Reālais fails ar pirkumu VIN un kontaktiem izņemts no publiskā repo
+ * (04.12) - glabājas tikai privāti serverī. Ja faila nav (prod jau seedēts), atgriež tukšu struktūru.
+ * Ceļu var norādīt ar IRISS_LOGISTICS_SEED_FILE (piem. lokālai izstrādei).
+ */
+export function loadPunktiJson(fp = process.env.IRISS_LOGISTICS_SEED_FILE?.trim() || ""): LogisticsPunktiJson {
+  const file = fp || path.join(process.cwd(), "data/iriss-logistics-punkti.json");
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    return isObj(parsed) ? (parsed as LogisticsPunktiJson) : {};
+  } catch {
+    return {};
+  }
 }
 
 async function ensureSeeded(r: Exclude<ResolvedStorage, { kind: "disabled" }>): Promise<void> {
@@ -367,6 +387,11 @@ async function ensureSeeded(r: Exclude<ResolvedStorage, { kind: "disabled" }>): 
     return;
   }
   const seeded = seedLogisticsFromPunkti(loadPunktiJson());
+  if (seeded.points.length === 0) {
+    // Nav seed faila - neko nepārrakstām (esošie pasūtījumi paliek), tikai atzīmējam, ka seed izlaists.
+    await writeJson(r, SEED_META_FILE, { seeded: true, at: new Date().toISOString(), skipped: true, reason: "no_seed_file" });
+    return;
+  }
   await writeJson(r, POINTS_FILE, { version: 1, items: seeded.points });
   await writeJson(r, ORDERS_FILE, {
     version: 1,
@@ -391,7 +416,8 @@ async function ensurePickupDateFix(r: Exclude<ResolvedStorage, { kind: "disabled
   const next = items.map((item) => {
     if (!isObj(item)) return item;
     const vin = typeof item.vin === "string" ? item.vin.toUpperCase() : "";
-    const bad = KNOWN_BAD_PICKUP_DATES.find((b) => b.vin === vin && item.pickupDate === b.wrongDate);
+    const vinHash = vin ? vinSha256Prefix(vin) : "";
+    const bad = knownBadPickupDates.find((b) => b.vinSha256 === vinHash && item.pickupDate === b.wrongDate);
     if (!bad) return item;
     changed += 1;
     return { ...item, pickupDate: "" };

@@ -35,8 +35,8 @@ describe("Pasūtījuma aizpildījums (Nils 28.10)", () => {
   });
 
   it("tālrunis atver WhatsApp lietotni", () => {
-    expect(irissWhatsAppAppHref("29122566")).toBe("whatsapp://send?phone=37129122566");
-    expect(irissWhatsAppAppHref("+371 29 122 566")).toBe("whatsapp://send?phone=37129122566");
+    expect(irissWhatsAppAppHref("20000102")).toBe("whatsapp://send?phone=37120000102");
+    expect(irissWhatsAppAppHref("+371 20 000 102")).toBe("whatsapp://send?phone=37120000102");
     expect(irissWhatsAppAppHref("")).toBe("");
   });
 });

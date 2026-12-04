@@ -89,7 +89,7 @@ describe("staffInviteEmailHtml", () => {
 
   it("uses reset copy when kind is reset", () => {
     const html = staffInviteEmailHtml({
-      name: "Toms Gudovskis",
+      name: "Tests Gatavotājs",
       inviteUrl: "https://www.provin.lv/admin/uzaicinajums/rst",
       kind: "reset",
     });

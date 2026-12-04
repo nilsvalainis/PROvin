@@ -9,23 +9,23 @@ import {
 
 const SEP = " – ";
 const stock = [
-  `Volvo XC60 2013 sudrabs${SEP}439274${SEP}A1`,
+  `Volvo XC60 2013 sudrabs${SEP}000008${SEP}A1`,
   `VW T-Roc 2017 zils${SEP}005716${SEP}AB`,
-  "Mercedes Sprinter 316 CDI 2012 sarkans - WDB9061331N534460 - Autobid 84073",
+  "Mercedes Sprinter 316 CDI 2012 sarkans - WDBZZZ0001N000002 - Autobid 84073",
   "_ Arhīvs",
   "BMW IX40",
 ];
 
 describe("autoparks /STOCK mapes", () => {
   it("jaunas mapes nosaukums pēc esošā parauga", () => {
-    const name = autoparksStockFolderName({ make: "Volvo", model: "XC60", year: "2013", color: "Sudrabs", vin: "YV1DZ8256D2439274" }, "Auto1");
-    expect(name).toBe(`Volvo XC60 2013 sudrabs${SEP}439274${SEP}A1`);
+    const name = autoparksStockFolderName({ make: "Volvo", model: "XC60", year: "2013", color: "Sudrabs", vin: "YV1ZZZ000D2000008" }, "Auto1");
+    expect(name).toBe(`Volvo XC60 2013 sudrabs${SEP}000008${SEP}A1`);
     expect(autoparksStockFolderName({ make: "Audi", model: "A4", year: "", color: "", vin: "" }, "cits")).toBe(`Audi A4${SEP}bez VIN`);
   });
 
   it("atrod esošu mapi pēc VIN pēdējiem 6 vai pilnā VIN", () => {
-    expect(matchStockFolderByVin(stock, "YV1DZ8256D2439274")).toMatchObject({ kind: "found", index: 0 });
-    expect(matchStockFolderByVin(stock, "WDB9061331N534460")).toMatchObject({ kind: "found", index: 2 });
+    expect(matchStockFolderByVin(stock, "YV1ZZZ000D2000008")).toMatchObject({ kind: "found", index: 0 });
+    expect(matchStockFolderByVin(stock, "WDBZZZ0001N000002")).toMatchObject({ kind: "found", index: 2 });
     expect(matchStockFolderByVin(stock, "WVWZZZ1JZ3W111111")).toEqual({ kind: "none" });
     expect(matchStockFolderByVin(stock, "")).toEqual({ kind: "none" });
   });
@@ -41,8 +41,8 @@ describe("autoparks /STOCK mapes", () => {
   });
 
   it("vairāki trāpījumi = neskaidrs, arhīva mapes ignorē", () => {
-    const dup = [...stock, `Volvo XC60 balts${SEP}439274${SEP}A1`, `_ Arhīvs vecais${SEP}005716`];
-    expect(matchStockFolderByVin(dup, "YV1DZ8256D2439274").kind).toBe("ambiguous");
+    const dup = [...stock, `Volvo XC60 balts${SEP}000008${SEP}A1`, `_ Arhīvs vecais${SEP}005716`];
+    expect(matchStockFolderByVin(dup, "YV1ZZZ000D2000008").kind).toBe("ambiguous");
     expect(matchStockFolderByVin(dup, "WVGZZZA1ZHV005716")).toMatchObject({ kind: "found", index: 1 });
   });
 
@@ -71,7 +71,7 @@ describe("DE iepirkumi: car-data.json VIN", () => {
     const { stockFolderNameHasVinToken } = await import("@/lib/iriss-autoparks-dropbox-path");
     expect(stockFolderNameHasVinToken("Volvo XC60 DE Iepirkums")).toBe(false);
     expect(stockFolderNameHasVinToken("Audi Q5 sline de Iepirkums")).toBe(false);
-    expect(stockFolderNameHasVinToken(`Volvo XC60 2013 sudrabs${SEP}439274${SEP}A1`)).toBe(true);
-    expect(stockFolderNameHasVinToken("Mercedes Sprinter - WDB9061331N534460 - Autobid 84073")).toBe(true);
+    expect(stockFolderNameHasVinToken(`Volvo XC60 2013 sudrabs${SEP}000008${SEP}A1`)).toBe(true);
+    expect(stockFolderNameHasVinToken("Mercedes Sprinter - WDBZZZ0001N000002 - Autobid 84073")).toBe(true);
   });
 });
