@@ -26,63 +26,14 @@ import { sanitizeAttachmentFilename } from "@/lib/email/notify-attachments-parse
 /** Fiksēts reģistrs (it.todo); ja atklāj jaunu trūkumu, pievieno šeit un palielini KNOWN_DEBT_COUNT. */
 const FILE_PATH_SECURITY_KNOWN_DEBT = [
   {
-    priority: "P1",
-    id: "dropbox-is-inside-dotdot",
-    summary:
-      "isInsideDropboxFolder uztic prefix salīdzinājumam bez .. normalizācijas - /STOCK/../cits/ fails šķiet «iekš STOCK»",
-  },
-  {
-    priority: "P1",
-    id: "source-pdf-blob-url-substring",
-    summary:
-      "isAllowedSourcePdfBlobUrl: pathname.includes(needle) bez ceļa saknes - /cits/admin-source-pdf/{sessionId}/file.pdf apiet domāto mapu",
-  },
-  {
-    priority: "P1",
-    id: "notify-portfolio-blob-url-substring",
-    summary:
-      "fetchNotifyBlobAttachmentsForEmail: path.includes(session needle) bez segmentu normalizācijas (līdzīgi avotu PDF)",
-  },
-  {
-    priority: "P2",
-    id: "join-dropbox-path-slash",
-    summary: "joinDropboxPath neaizsargā pret / un .. mapes nosaukuma daļā, ja izsaucējs nesanitizē",
-  },
-  {
-    priority: "P2",
-    id: "content-disposition-lv-routes",
-    summary:
-      "Daži admin PDF API (piem. carvertical/pdf) Content-Disposition bez filename*=UTF-8 latviešu nosaukumiem",
-  },
-  {
     priority: "P2",
     id: "blob-pathname-predictable-session",
     summary: "clientReportPdfBlobPath(provin/, cs_*) ir determinēts pēc sessionId - noguļamība, ja ID noplūst",
   },
-  {
-    priority: "P2",
-    id: "sanitize-attachment-windows-reserved",
-    summary: "sanitizeAttachmentFilename neatpazīst Windows rezervētos nosaukumus (CON, PRN, AUX, NUL, COM1, LPT1)",
-  },
-  {
-    priority: "P2",
-    id: "admin-iriss-logistics-doc-disposition",
-    summary: "iriss-logistics/documents GET: tikai vāja title sanitizācija, nav RFC 5987 filename*",
-  },
-  {
-    priority: "P2",
-    id: "sanitize-dropbox-name-dotdot",
-    summary: "sanitizeDropboxName aizstāj / ar atstarpi, bet atstāj blakus .. tekstā (ne normalizē ceļu)",
-  },
-  {
-    priority: "P2",
-    id: "safe-client-report-filename-dotdot",
-    summary: "safeClientReportPdfFilename: .. paliek kā _.._ ceļā noņemtajā fragmentā",
-  },
 ] as const;
 
 /** Jāatbilst FILE_PATH_SECURITY_KNOWN_DEBT garumam - jauns it.todo bez šī skaita lauž CI. */
-const KNOWN_DEBT_COUNT = 10;
+const KNOWN_DEBT_COUNT = 1;
 
 for (const debt of FILE_PATH_SECURITY_KNOWN_DEBT) {
   it.todo(`[${debt.priority}] ${debt.id}: ${debt.summary}`);
@@ -196,20 +147,24 @@ describe("tīrās funkcijas: path traversal un Dropbox", () => {
     expect(out.length).toBeLessThanOrEqual(120);
   });
 
-  it("sanitizeDropboxName: .. fragmenti paliek (known debt sanitize-dropbox-name-dotdot)", () => {
-    expect(sanitizeDropboxName("../secret")).toBe(".. secret");
-    expect(sanitizeDropboxName("foo/../../../bar")).toBe("foo .. .. .. bar");
+  it("sanitizeDropboxName: noņem .. un slīpsvītras, saglabā latviešu burtus", () => {
+    expect(sanitizeDropboxName("../secret")).toBe("secret");
+    expect(sanitizeDropboxName("foo/../../../bar")).toBe("foo bar");
+    expect(sanitizeDropboxName("Šķērsiela – Pārdaugava.pdf")).toBe("Šķērsiela – Pārdaugava.pdf");
   });
 
-  it("joinDropboxPath šobrīd salīdzina.. (known debt join-dropbox-path-slash)", () => {
+  it("joinDropboxPath: sanitizē bērna segmentu, regresija /STOCK/", () => {
     const joined = joinDropboxPath("/STOCK/Auto", "../../Cits/ZZ999-9.pdf");
-    expect(joined).toBe("/STOCK/Auto/../../Cits/ZZ999-9.pdf");
+    expect(joined).toBe("/STOCK/Auto/Cits ZZ999-9.pdf");
+    expect(joinDropboxPath("/_PROv/RO8544_AUDITS", "Pavadzīme Čēsis.pdf")).toBe("/_PROv/RO8544_AUDITS/Pavadzīme Čēsis.pdf");
   });
 
-  it("isInsideDropboxFolder: .. segments (known debt dropbox-is-inside-dotdot)", () => {
-    expect(isInsideDropboxFolder("/STOCK/../Other/secret.pdf", "/STOCK")).toBe(true);
+  it("isInsideDropboxFolder: normalizē .. un URL, reģistrjutīgi", () => {
+    expect(isInsideDropboxFolder("/STOCK/../Other/secret.pdf", "/STOCK")).toBe(false);
     expect(isInsideDropboxFolder("/STOCK/Auto/ok.pdf", "/STOCK")).toBe(true);
+    expect(isInsideDropboxFolder("/stock/auto/ļaube.pdf", "/STOCK")).toBe(true);
     expect(isInsideDropboxFolder("/Other/secret.pdf", "/STOCK")).toBe(false);
+    expect(isInsideDropboxFolder("%2f%2e%2e%2fOther/x.pdf", "/STOCK")).toBe(false);
   });
 
   it("pavadzīmju mape: tikai tiešie bērni, ne ../", () => {
@@ -219,9 +174,9 @@ describe("tīrās funkcijas: path traversal un Dropbox", () => {
     expect(normalizeDropboxPath("/Pavadzīmes_IRISS/")).toBe("/Pavadzīmes_IRISS");
   });
 
-  it("pasūtījuma Dropbox mapes nosaukums: sanitize noņem slīpsvītras, .. paliek tekstā", () => {
+  it("pasūtījuma Dropbox mapes nosaukums: sanitize noņem slīpsvītras un ..", () => {
     const evil = `RO8544_${"../AUDITS"}`;
-    expect(sanitizeDropboxName(evil)).toBe("RO8544_.. AUDITS");
+    expect(sanitizeDropboxName(evil)).toBe("RO8544_ AUDITS");
   });
 });
 
@@ -240,9 +195,15 @@ describe("Vercel Blob pathname un URL", () => {
     expect(isAllowedSourcePdfBlobUrl(SID, url)).toBe(true);
   });
 
-  it("source PDF Blob URL: needle kā apakšvirkne (known debt source-pdf-blob-url-substring)", () => {
+  it("source PDF Blob URL: noraida prefiksu kā apakšvirkni, ne ceļa sakni", () => {
     const url = `https://abc.public.blob.vercel-storage.com/extra/admin-source-pdf/${SID}/x.pdf`;
-    expect(isAllowedSourcePdfBlobUrl(SID, url)).toBe(true);
+    expect(isAllowedSourcePdfBlobUrl(SID, url)).toBe(false);
+    expect(
+      isAllowedSourcePdfBlobUrl(
+        SID,
+        `https://abc.public.blob.vercel-storage.com/admin-source-pdf/${SID}/%2e%2e/%2f/etc`,
+      ),
+    ).toBe(false);
   });
 
   it("isSafeAdminOrderId / notify portfolio: noraida ../", () => {
@@ -279,7 +240,7 @@ describe("Content-Disposition un e-pasta pielikumu nosaukumi", () => {
   });
 
   it("safeClientReportPdfFilename un safeReportPdfFilename: pēdiņas un slīpsvītras", () => {
-    expect(safeClientReportPdfFilename('..\\..\\x.pdf')).toBe(".._.._x.pdf");
+    expect(safeClientReportPdfFilename('..\\..\\x.pdf')).toBe("x.pdf");
     expect(safeClientReportPdfFilename('a"\r\nb.pdf')).not.toMatch(/["\r\n]/);
     expect(safeReportPdfFilename('%.%2e/%2f')).not.toMatch(/[/\\]/);
   });
@@ -293,9 +254,10 @@ describe("Content-Disposition un e-pasta pielikumu nosaukumi", () => {
     expect(sanitizeAttachmentFilename(`C:\\Users\\x\\${LATVIAN_SAMPLE}`, "x.pdf")).not.toMatch(/[/\\]/);
   });
 
-  it("sanitizeAttachmentFilename: Windows rezervētie (known debt)", () => {
-    expect(sanitizeAttachmentFilename("CON.pdf", "x.pdf")).toBe("CON.pdf");
-    expect(sanitizeAttachmentFilename("LPT1.pdf", "x.pdf")).toBe("LPT1.pdf");
+  it("sanitizeAttachmentFilename: Windows rezervētie nosaukumi", () => {
+    expect(sanitizeAttachmentFilename("CON.pdf", "x.pdf")).toBe("_CON.pdf");
+    expect(sanitizeAttachmentFilename("LPT1.pdf", "x.pdf")).toBe("_LPT1.pdf");
+    expect(sanitizeAttachmentFilename(LATVIAN_SAMPLE, "x.pdf")).toMatch(/\.pdf$/i);
   });
 });
 
@@ -360,18 +322,36 @@ describe("fetchNotifyBlobAttachmentsForEmail (mock)", () => {
     expect(out[0]!.filename).toMatch(/\.pdf$/i);
   });
 
-  it("portfolio path ar prefiksu mapē (known debt notify-portfolio-blob-url-substring)", async () => {
+  it("portfolio Blob URL: noraida session prefiksu kā apakšvirkni ceļā", async () => {
     const sid = "cs_good_12345678";
-    const needle = `/${notifyPortfolioPathPrefix(sid)}/`;
     const poisoned = `/zz/${notifyPortfolioPathPrefix(sid)}/ok.pdf`;
-    expect(poisoned.includes(needle)).toBe(true);
     blobFetchState.pathname = poisoned.replace(/^\//, "");
     const { fetchNotifyBlobAttachmentsForEmail } = await import("@/lib/email/notify-blob-attachments-fetch");
-    const out = await fetchNotifyBlobAttachmentsForEmail(
-      sid,
-      [{ url: `https://x.public.blob.vercel-storage.com${poisoned}` }],
-      "tok",
+    await expect(
+      fetchNotifyBlobAttachmentsForEmail(
+        sid,
+        [{ url: `https://x.public.blob.vercel-storage.com${poisoned}` }],
+        "tok",
+      ),
+    ).rejects.toThrow(/blob_path_session_mismatch/);
+  });
+});
+
+describe("Content-Disposition admin PDF (regresija)", () => {
+  it("carvertical/pdf un autodna/fona/pdf lieto contentDispositionHeader", () => {
+    const hits = ["app/api/admin/carvertical/pdf/route.ts", "app/api/admin/autodna/fona/pdf/route.ts"].map((rel) =>
+      fs.readFileSync(path.join(process.cwd(), rel), "utf8"),
     );
-    expect(out).toHaveLength(1);
+    for (const src of hits) {
+      expect(src).toContain("contentDispositionHeader");
+    }
+  });
+
+  it("iriss-logistics/documents GET lieto contentDispositionHeader", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "app/api/admin/iriss-logistics/documents/[id]/route.ts"),
+      "utf8",
+    );
+    expect(src).toContain("contentDispositionHeader");
   });
 });

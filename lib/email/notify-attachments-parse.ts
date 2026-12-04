@@ -24,14 +24,21 @@ function extMime(pathLower: string): string {
   return "application/octet-stream";
 }
 
+const WINDOWS_RESERVED_BASENAME =
+  /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
 /** Drošs pielikuma nosaukums (bez ceļiem). */
 export function sanitizeAttachmentFilename(raw: string, fallback: string): string {
   const base = raw.replace(/\\/g, "/").split("/").pop()?.trim() || fallback;
-  const cleaned = base
+  let cleaned = base
+    .replace(/\.\./g, "")
     .replace(/[^a-zA-Z0-9._\-\s]+/g, "_")
     .replace(/\s+/g, "_")
     .replace(/_+/g, "_")
     .slice(0, 120);
+  if (WINDOWS_RESERVED_BASENAME.test(cleaned)) {
+    cleaned = `_${cleaned}`;
+  }
   return cleaned || fallback;
 }
 

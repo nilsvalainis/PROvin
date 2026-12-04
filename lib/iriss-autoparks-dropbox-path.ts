@@ -5,6 +5,7 @@
  */
 
 import { AUTOPARKS_STAGE_LV, type AutoparksCar, type AutoparksOwner, type AutoparksStage } from "@/lib/iriss-autoparks";
+import { normalizeDropboxPath } from "@/lib/iriss-pavadzimes-dropbox-path";
 
 export const STOCK_SEPARATOR = " – ";
 
@@ -39,6 +40,7 @@ export function sanitizeDropboxName(name: string, max = 120): string {
   const cleaned = name
     .normalize("NFC")
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
+    .replace(/\.{2,}/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max)
@@ -97,14 +99,17 @@ export function autoparksDropboxFileName(stage: AutoparksStage, title: string, f
 }
 
 export function joinDropboxPath(folder: string, name: string): string {
-  return `${folder.replace(/\/+$/, "")}/${name}`;
+  const base = folder.replace(/\/+$/, "");
+  const leaf = sanitizeDropboxName(name.replace(/[/\\]+/g, " "));
+  return `${base}/${leaf}`;
 }
 
 /** Vai `path` ir `folder` iekšienē (reģistrnejutīgi, kā Dropbox path_lower). */
 export function isInsideDropboxFolder(path: string, folder: string): boolean {
-  const p = path.toLowerCase();
-  const f = folder.toLowerCase().replace(/\/+$/, "");
-  return p.startsWith(`${f}/`);
+  const p = normalizeDropboxPath(path).toLowerCase();
+  const f = normalizeDropboxPath(folder).toLowerCase().replace(/\/+$/, "");
+  if (!f || !p) return false;
+  return p === f || p.startsWith(`${f}/`);
 }
 
 /** IRISS aģenta `car-data.json` (DE iepirkumu mapēs) - fails, no kura nolasa VIN, ja mapes nosaukumā tā nav. */

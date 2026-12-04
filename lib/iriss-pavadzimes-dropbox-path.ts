@@ -1,9 +1,25 @@
-/** Normalizē Dropbox ceļu salīdzināšanai (reģistrjutīgs pret path_lower). */
+/** Normalizē Dropbox ceļu: slīpsvītras, segmenti, `..`, URL kodējums (salīdzināšanai kā path_lower). */
 export function normalizeDropboxPath(p: string): string {
   let s = p.trim().replace(/\\/g, "/");
+  try {
+    s = decodeURIComponent(s);
+  } catch {
+    /* saglabā ievadi */
+  }
   if (!s) return "";
-  if (!s.startsWith("/")) s = `/${s}`;
-  return s.replace(/\/+$/, "") || "/";
+  const parts = s.split("/");
+  const segs: string[] = [];
+  for (const part of parts) {
+    if (!part || part === ".") continue;
+    if (part === "..") {
+      if (segs.length === 0) return "";
+      segs.pop();
+      continue;
+    }
+    segs.push(part);
+  }
+  if (segs.length === 0) return "/";
+  return `/${segs.join("/")}`;
 }
 
 /**

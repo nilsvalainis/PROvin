@@ -59,6 +59,12 @@ describe("avotu PDF Blob pārsūtīšana", () => {
     expect(isAllowedSourcePdfBlobUrl(sid, "https://evil.example/admin-source-pdf/cs_test_a1b2c3d4e5/x.pdf")).toBe(
       false,
     );
+    expect(
+      isAllowedSourcePdfBlobUrl(
+        sid,
+        `https://abc.public.blob.vercel-storage.com/extra/admin-source-pdf/${sid}/file.pdf`,
+      ),
+    ).toBe(false);
     expect(isAllowedSourcePdfBlobUrl(sid, ok.replace("https://", "http://"))).toBe(false);
     expect(
       isAllowedSourcePdfBlobUrl(

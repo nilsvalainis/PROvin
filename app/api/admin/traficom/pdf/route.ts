@@ -6,6 +6,7 @@ import { getDropboxClient } from "@/lib/dropbox-client";
 import { downloadOrderDropboxFile } from "@/lib/order-dropbox";
 import { provOrdersDropboxRoot } from "@/lib/ltab-dropbox";
 import { isInsideDropboxFolder } from "@/lib/iriss-autoparks-dropbox-path";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { readTraficomFiAutoStatus } from "@/lib/traficom-fi-auto-store";
 
 export const runtime = "nodejs";
@@ -28,11 +29,11 @@ export async function GET(req: Request) {
     const got = await downloadOrderDropboxFile(client, sessionId, path);
     if (!got) return NextResponse.json({ error: "not_found" }, { status: 404 });
     const bytes = got.bytes;
-    const name = (status?.pdf?.name || "Traficom FI.pdf").replace(/[^\w .-]+/g, "_");
+    const name = status?.pdf?.name || "Traficom FI.pdf";
     return new NextResponse(new Uint8Array(bytes), {
       headers: {
         "content-type": "application/pdf",
-        "content-disposition": `inline; filename="${name}"`,
+        "content-disposition": contentDispositionHeader(name, "inline", "Traficom_FI.pdf"),
         "cache-control": "private, no-store",
       },
     });
