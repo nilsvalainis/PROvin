@@ -112,12 +112,22 @@ describe("GET /api/admin/orders/export", () => {
     expect(res.status).toBe(401);
   });
 
-  it("ar admin - attachment JSON", async () => {
+  it("ar admin - attachment JSON ar filename*", async () => {
     const { GET } = await import("@/app/api/admin/orders/export/route");
     const res = await GET(new Request("https://www.provin.lv/api/admin/orders/export?format=json"));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("application/json");
-    expect(res.headers.get("Content-Disposition")).toMatch(/^attachment;/);
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    expect(cd).toMatch(/^attachment;/);
+    expect(cd).toContain("filename*=");
+  });
+
+  it("ar admin - zip ar filename*", async () => {
+    const { GET } = await import("@/app/api/admin/orders/export/route");
+    const res = await GET(new Request("https://www.provin.lv/api/admin/orders/export?format=zip"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("application/zip");
+    expect(res.headers.get("Content-Disposition")).toContain("filename*=");
   });
 });
 
@@ -135,6 +145,7 @@ describe("GET /api/admin/dealer-check?format=csv", () => {
     const res = await GET(new Request("https://www.provin.lv/api/admin/dealer-check?format=csv"));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/csv");
+    expect(res.headers.get("content-disposition")).toContain("filename*=");
     expect(await res.text()).toContain("'=EVIL");
   });
 });
@@ -152,6 +163,7 @@ describe("GET /api/admin/ad-attribution/export", () => {
     const res = await GET(new Request("https://www.provin.lv/api/admin/ad-attribution/export?product=provin&period=30"));
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("text/csv");
+    expect(res.headers.get("Content-Disposition")).toContain("filename*=");
     expect((await res.text()).startsWith("section,")).toBe(true);
   });
 });

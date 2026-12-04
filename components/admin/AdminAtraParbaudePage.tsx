@@ -37,6 +37,7 @@ import {
   type AtraHistoryMeta,
   type AtraPaidId,
 } from "@/lib/atra-parbaude";
+import { withCsvUtf8Bom } from "@/lib/csv-safe-cell";
 import { ATRA_MANUAL_ORDER_LABEL, buildAtraManualOrderBody } from "@/lib/atra-parbaude-manual-order";
 import {
   DEALER_CHECK_DEFAULT_TEMPLATE,
@@ -471,7 +472,7 @@ export function AdminAtraParbaudePage({
   }
 
   function exportCsv() {
-    const blob = new Blob([atraHistoryToCsv(historyRows)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([withCsvUtf8Bom(atraHistoryToCsv(historyRows))], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

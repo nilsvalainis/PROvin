@@ -7,6 +7,7 @@ import { IrissOverflowItem, IrissOverflowMenu } from "@/components/admin/IrissOv
 import { AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { formatYearMonthKey, shiftYearMonth } from "@/lib/admin-riga-calendar";
+import { withCsvUtf8Bom } from "@/lib/csv-safe-cell";
 import { formatIrissMonthlyReportCsv, type IrissMonthlyReport } from "@/lib/iriss-monthly-report";
 import {
   formatIrissMonthlyDelta,
@@ -71,7 +72,7 @@ export function IrissMonthlyReportView({
   }, [aboutOpen]);
 
   function downloadCsv() {
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([withCsvUtf8Bom(csv)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
