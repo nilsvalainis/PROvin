@@ -26,7 +26,10 @@ import {
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
 import { getCheckoutIntakeCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
-import { stripeLegacyAuditCheckoutIdempotencyKey } from "@/lib/stripe-checkout-idempotency";
+import {
+  parseCheckoutClientNonce,
+  stripeLegacyAuditCheckoutIdempotencyKey,
+} from "@/lib/stripe-checkout-idempotency";
 
 export const runtime = "nodejs";
 
@@ -61,6 +64,8 @@ type CheckoutBody = {
   companyName?: unknown;
   companyReg?: unknown;
   companyAddress?: unknown;
+  /** Opcionāls: forma var sūtīt unikālu id dubultklikšķa tvērumam (UI nav obligāts). */
+  checkoutAttemptId?: unknown;
 };
 
 export async function POST(req: Request) {
@@ -203,7 +208,8 @@ export async function POST(req: Request) {
         phone,
         amountCents: AUDIT_UNIT_AMOUNT_CENTS,
         listingUrl,
-        notes,
+        clientNonce: parseCheckoutClientNonce(raw.checkoutAttemptId),
+        nowMs: Date.now(),
       }),
     },
   );

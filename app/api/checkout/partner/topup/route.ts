@@ -13,7 +13,10 @@ import { getPublicSiteOrigin } from "@/lib/site-url";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { getStripe } from "@/lib/stripe";
 import { stripeCheckoutLocale } from "@/lib/stripe-session";
-import { stripePartnerTopupCheckoutIdempotencyKey } from "@/lib/stripe-checkout-idempotency";
+import {
+  parseCheckoutClientNonce,
+  stripePartnerTopupCheckoutIdempotencyKey,
+} from "@/lib/stripe-checkout-idempotency";
 
 export const runtime = "nodejs";
 
@@ -35,7 +38,7 @@ export async function POST(req: Request) {
   const partner = await resolveActiveB2bPartner();
   if (!partner) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
-  let raw: { amountCents?: unknown; locale?: unknown };
+  let raw: { amountCents?: unknown; locale?: unknown; checkoutAttemptId?: unknown };
   try {
     raw = (await req.json()) as typeof raw;
   } catch {
@@ -97,6 +100,8 @@ export async function POST(req: Request) {
       idempotencyKey: stripePartnerTopupCheckoutIdempotencyKey({
         partnerId: partner.id,
         amountCents,
+        clientNonce: parseCheckoutClientNonce(raw.checkoutAttemptId),
+        nowMs: Date.now(),
       }),
     },
   );

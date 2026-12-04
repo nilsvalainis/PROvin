@@ -409,13 +409,14 @@ describe("P1 labojumi (notify un Stripe checkout)", () => {
   });
 
   it("checkout.sessions.create: idempotencyKey visos četros moduļos un stabils vienam mēģinājumam", () => {
+    const nowMs = 1_700_000_000_000;
     const a = stripeLegacyAuditCheckoutIdempotencyKey({
       vin: "ZZ9999",
       email: "a@example.com",
       phone: "20000001",
       amountCents: 9999,
       listingUrl: "",
-      notes: "",
+      nowMs,
     });
     const b = stripeLegacyAuditCheckoutIdempotencyKey({
       vin: "ZZ9999",
@@ -423,7 +424,7 @@ describe("P1 labojumi (notify un Stripe checkout)", () => {
       phone: "20000001",
       amountCents: 9999,
       listingUrl: "",
-      notes: "",
+      nowMs: nowMs + 30_000,
     });
     expect(a).toBe(b);
     expect(a).toMatch(/^provin-co-audit-/);

@@ -37,7 +37,10 @@ import {
   dealerConsentStripeMetadata,
   isDealerConsentGiven,
 } from "@/lib/dealer-data-consent";
-import { stripeTestPricingCheckoutIdempotencyKey } from "@/lib/stripe-checkout-idempotency";
+import {
+  parseCheckoutClientNonce,
+  stripeTestPricingCheckoutIdempotencyKey,
+} from "@/lib/stripe-checkout-idempotency";
 
 export const runtime = "nodejs";
 
@@ -78,6 +81,7 @@ export async function POST(req: Request) {
     companyName?: unknown;
     companyReg?: unknown;
     companyAddress?: unknown;
+    checkoutAttemptId?: unknown;
   };
   try {
     raw = (await req.json()) as typeof raw;
@@ -257,6 +261,8 @@ export async function POST(req: Request) {
         amountCents: bf.amountCents,
         listingUrl,
         sourcePage,
+        clientNonce: parseCheckoutClientNonce(raw.checkoutAttemptId),
+        nowMs: Date.now(),
       }),
     },
   );
