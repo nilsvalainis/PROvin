@@ -8,7 +8,7 @@ import {
   CLIENT_LINK_DEFAULT_AMOUNT_CENTS,
   CLIENT_LINK_DEFAULT_VALIDITY_HOURS,
 } from "@/lib/client-link";
-import { DEALER_DATA_MAX_AMOUNT_CENTS } from "@/lib/dealer-data-job-types";
+import { DEALER_DATA_MAX_AMOUNT_CENTS } from "@/lib/dealer-amount-limits";
 import { formatEurFromCents } from "@/lib/money-eur";
 import { UPSELL_LINK_TTL_MS } from "@/lib/order-upsell";
 import { LV_VAT_RATE } from "@/lib/iriss-listings-cost";

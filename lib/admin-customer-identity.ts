@@ -1,5 +1,5 @@
 /** Klienta sakritība adminā — tas pats e-pasta/tālruņa atslēgu modelis kā ātrajiem vērtējumiem. */
-import { DEALER_DATA_MAX_AMOUNT_CENTS } from "@/lib/dealer-data-job-types";
+import { DEALER_DATA_MAX_AMOUNT_CENTS } from "@/lib/dealer-amount-limits";
 import {
   BF_DEALER_TO_AUDIT_CHARGE_CENTS,
   BUSINESS_CATALOG_CENTS,

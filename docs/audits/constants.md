@@ -103,7 +103,7 @@ Kanons nākamajam refaktoram (mērķis, ne šīs PR darbs): `lib/constants/` vai
 | Vietas | `lib/dealer-data-job-types.ts:169-170`; `lib/admin-customer-identity.ts:83-93`; `lib/dealer-product-scope.ts` (importē MIN/MAX) |
 | Risks | Trīs moduļi - gandrīz saskaņoti, bet `DEALER_ORDER_AMOUNT_MAX_CENTS` nav importēts no `DEALER_DATA_MAX_AMOUNT_CENTS`. |
 | Ieteikums | `DEALER_ORDER_AMOUNT_MAX_CENTS = DEALER_DATA_MAX_AMOUNT_CENTS`. |
-| **Droši** | **2. solis: labots** (`DEALER_ORDER_AMOUNT_MAX_CENTS` importē `DEALER_DATA_MAX_AMOUNT_CENTS`) |
+| **Droši** | **2. solis: labots** (`lib/dealer-amount-limits.ts`; admin importē bez `dealer-data-job-types` — VIN kameras grafam) |
 
 ## CONST-010 Telegram grupa 9,99 € (999 ±900-1000)
 
