@@ -7,6 +7,7 @@ import { parseAdminOrderAttribution } from "@/lib/ad-attribution";
 import type { AdminOrderRow } from "@/lib/admin-orders";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import { invalidateStripePaidListCache } from "@/lib/admin-stripe-cache";
+import { syncVinIndexStripePaidRow } from "@/lib/order-vin-index-sync";
 
 const INDEX_FILENAME = "admin-stripe-paid-index.json";
 
@@ -157,6 +158,7 @@ export async function upsertStripePaidIndexRow(row: AdminOrderRow): Promise<void
   const next = existing.filter((r) => r.id !== row.id);
   next.push(row);
   await writeStripePaidIndex(next);
+  void syncVinIndexStripePaidRow(row).catch(() => null);
 }
 
 /** Pēc CSDD VIN atrisināšanas no numurzīmes — admin saraksta VIN kolonna. */
@@ -171,6 +173,7 @@ export async function patchStripePaidIndexVin(sessionId: string, vin: string): P
   const next = [...existing];
   next[idx] = { ...row, vin: trimmed };
   await writeStripePaidIndex(next);
+  void syncVinIndexStripePaidRow(next[idx]!).catch(() => null);
 }
 
 /** Jauns webhook upsert, kas ienāca Stripe skenēšanas laikā, paliek indeksā. */

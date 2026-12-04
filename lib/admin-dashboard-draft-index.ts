@@ -12,6 +12,8 @@ import {
   type OrderVinScanDashboardHint,
 } from "@/lib/order-vin-scan";
 import { parseOrderAdminNote, type OrderAdminNote } from "@/lib/order-admin-note";
+import { getManualOrder, isManualOrderId } from "@/lib/admin-manual-orders";
+import { syncVinIndexDashboardEntry, syncVinIndexManualOrder } from "@/lib/order-vin-index-sync";
 
 const INDEX_FILENAME = "admin-dashboard-draft-index.json";
 
@@ -202,6 +204,13 @@ export async function upsertDashboardDraftIndexEntry(
   };
   doc.updatedAt = new Date().toISOString();
   await writeDashboardDraftIndexDoc(doc);
+  const entry = doc.entries[id]!;
+  void syncVinIndexDashboardEntry(id, entry).catch(() => null);
+  if (isManualOrderId(id)) {
+    void getManualOrder(id)
+      .then((rec) => (rec ? syncVinIndexManualOrder(rec, entry) : null))
+      .catch(() => null);
+  }
 }
 
 function summaryFieldsFromDraftRaw(raw: {

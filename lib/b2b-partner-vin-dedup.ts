@@ -4,6 +4,9 @@ import { listManualOrders } from "@/lib/admin-manual-orders";
 import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { isPartnerVinOrderMatch, pickLatestPartnerVinHit } from "@/lib/b2b-partner-archive-rows";
 import { normalizeVin } from "@/lib/order-field-validation";
+import { isOrderVinIndexReadEnabled } from "@/lib/order-vin-index-flag";
+import { partnerVinHitsFromManualRefs } from "@/lib/order-vin-index-core";
+import { readOrderVinIndex } from "@/lib/order-vin-index-store";
 
 export type PartnerVinOrderHit = { id: string; created: number; reportReady: boolean };
 
@@ -15,6 +18,17 @@ export async function findPartnerVinOrdersMap(args: {
   const wanted = new Set(args.vins.map((vin) => normalizeVin(vin)).filter(Boolean));
   const map = new Map<string, PartnerVinOrderHit>();
   if (!partnerId || wanted.size === 0) return map;
+
+  if (isOrderVinIndexReadEnabled()) {
+    const indexDoc = await readOrderVinIndex().catch(() => null);
+    if (indexDoc && [...wanted].every((v) => Object.prototype.hasOwnProperty.call(indexDoc.manualByVinKey, v))) {
+      return partnerVinHitsFromManualRefs({
+        partnerId,
+        vins: args.vins,
+        refsByVinKey: indexDoc.manualByVinKey,
+      });
+    }
+  }
 
   const manuals = await listManualOrders();
   const drafts = await readOrderDraftSummaries(manuals.map((rec) => rec.id));

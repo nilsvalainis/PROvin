@@ -23,6 +23,7 @@ import {
   getListingPeekQueueLimit,
   isListingPeekQueuePaused,
 } from "@/lib/listing-peek-queue";
+import { syncVinIndexListingPeek } from "@/lib/order-vin-index-sync";
 
 export { normalizePeekEmail, normalizePeekPhoneKey };
 
@@ -336,6 +337,7 @@ export async function createListingPeek(input: {
   doc.entries = [entry, ...doc.entries].slice(0, MAX_ENTRIES);
   doc.updatedAt = entry.createdAt;
   await writeDoc(doc);
+  void syncVinIndexListingPeek(entry).catch(() => null);
   return { ok: true, entry };
 }
 
