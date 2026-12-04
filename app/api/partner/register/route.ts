@@ -7,6 +7,7 @@ import { B2B_PARTNER_TERMS_VERSION, isB2bPartnerTermsAccepted } from "@/lib/b2b-
 import { dispatchAdminNewPartnerEmail } from "@/lib/b2b-partner-notify-mail";
 import { dispatchPartnerVerifyEmail } from "@/lib/b2b-partner-verify-mail";
 import { getClientIpFromRequest } from "@/lib/client-ip";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -87,6 +88,15 @@ export async function POST(req: Request) {
   }
 
   await dispatchAdminNewPartnerEmail(result.partner);
+
+  await recordActorStaffAudit({
+    req,
+    userId: result.partner.id,
+    logTag: "partner/register",
+    action: "partner_registered",
+    target: result.partner.id,
+    meta: { pendingVerification: Boolean(result.verifyToken) },
+  });
 
   return NextResponse.json({
     ok: true,

@@ -9,6 +9,7 @@ import {
 } from "@/lib/admin-costs";
 import { loadCostDashboard } from "@/lib/admin-costs-load";
 import { upsertCostLimit, upsertCostSnapshot } from "@/lib/admin-costs-store";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,6 +81,18 @@ export async function PATCH(req: Request) {
       readAt: new Date().toISOString(),
     });
   }
+
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/izmaksas",
+    action: "admin_cost_updated",
+    target: month,
+    meta: {
+      source,
+      limitUpdated: limitUsd !== undefined || limitUnits !== undefined,
+      hard,
+    },
+  });
 
   const { dashboard, alerts } = await loadCostDashboard(month);
   return NextResponse.json({ ok: true, dashboard, alerts });

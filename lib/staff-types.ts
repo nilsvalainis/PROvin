@@ -117,7 +117,19 @@ export type StaffAuditAction =
   | "partner_session_ended"
   | "b2b_demo_tenant_deleted"
   | "b2b_demo_order_deleted"
-  | "admin_resource_deleted";
+  | "admin_resource_deleted"
+  | "dealer_data_mutated"
+  | "manual_order_email_sent"
+  | "partner_registered"
+  | "partner_email_verified"
+  | "partner_verify_resent"
+  | "admin_cost_updated"
+  | "iriss_logistics_mutated"
+  | "partner_invite_created"
+  | "admin_session_ended"
+  | "b2b_demo_session_ended"
+  | "b2b_demo_auction_session_saved"
+  | "order_client_marks_mutated";
 
 export type StaffAuditEntry = {
   id: string;
@@ -222,7 +234,19 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "partner_session_ended" ||
     value === "b2b_demo_tenant_deleted" ||
     value === "b2b_demo_order_deleted" ||
-    value === "admin_resource_deleted"
+    value === "admin_resource_deleted" ||
+    value === "dealer_data_mutated" ||
+    value === "manual_order_email_sent" ||
+    value === "partner_registered" ||
+    value === "partner_email_verified" ||
+    value === "partner_verify_resent" ||
+    value === "admin_cost_updated" ||
+    value === "iriss_logistics_mutated" ||
+    value === "partner_invite_created" ||
+    value === "admin_session_ended" ||
+    value === "b2b_demo_session_ended" ||
+    value === "b2b_demo_auction_session_saved" ||
+    value === "order_client_marks_mutated"
   );
 }
 

@@ -53,6 +53,14 @@ export async function POST(req: Request) {
       masterSecret: wrap,
     });
     await upsertB2bDemoAuctionSession(gate.actor.session.tenantId, row);
+    await recordActorStaffAudit({
+      req,
+      userId: gate.actor.user.userId,
+      logTag: "b2b-demo/auction-sessions",
+      action: "b2b_demo_auction_session_saved",
+      target: gate.actor.session.tenantId,
+      meta: { platform: parsed.platform },
+    });
     return NextResponse.json({
       status: auctionSessionStatus(row, gate.actor.session.tenantId, parsed.platform),
     });

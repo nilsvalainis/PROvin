@@ -43,7 +43,7 @@ const DIRECT_AUDIT_RE = /\b(appendStaffAudit|recordAdminChangeHistory|appendCabi
 
 /** Store/helper izsaukumi, kas iekšēji raksta staff auditu vai izmaiņu vēsturi. */
 export const DELEGATED_AUDIT_CALL_RE =
-  /\b(inviteStaffUser|acceptStaffInvite|revokeStaffAccess|restoreStaffAccess|setStaffSections|revokeAllStaffSessions|resetStaffPassword|deleteStaffUser|recordStaffLoginFailure|confirmStaffTotp|createWaybillRequest|queueWaybillStop|retryWaybillRequest|replaceBusyWaybillRequest|cancelWaybillRequest|claimWaybillRequest|releaseWaybillRequestToAivars|handAutoFailureToAivars|completeWaybillRequest|writeIrissPasutijums|createIrissPasutijums|uploadIrissPavadzime|patchB2bDemoTenantOrder|writeB2bDemoTenantSettings|addB2bDemoTenantEmployee|recordAdminRouteStaffAudit|recordPartnerRouteStaffAudit|recordActorStaffAudit|recordOrderDraftPhotoDeleteAudit|recordIrissListingsStaffAudit|recordIrissPasutijumiStaffAudit|recordIrissPdCreatedStaffAudit|recordIrissPdMutationStaffAudit|tryAppendStaffAudit|handleNotifyReportReady)\s*\(/;
+  /\b(inviteStaffUser|acceptStaffInvite|revokeStaffAccess|restoreStaffAccess|setStaffSections|revokeAllStaffSessions|resetStaffPassword|deleteStaffUser|recordStaffLoginFailure|confirmStaffTotp|createWaybillRequest|queueWaybillStop|retryWaybillRequest|replaceBusyWaybillRequest|cancelWaybillRequest|claimWaybillRequest|releaseWaybillRequestToAivars|handAutoFailureToAivars|completeWaybillRequest|writeIrissPasutijums|createIrissPasutijums|uploadIrissPavadzime|patchB2bDemoTenantOrder|writeB2bDemoTenantSettings|addB2bDemoTenantEmployee|recordAdminRouteStaffAudit|recordPartnerRouteStaffAudit|recordActorStaffAudit|recordOrderDraftPhotoDeleteAudit|recordIrissListingsStaffAudit|recordIrissPasutijumiStaffAudit|recordIrissPdCreatedStaffAudit|recordIrissPdMutationStaffAudit|recordDealerDataStaffAudit|recordIrissLogisticsStaffAudit|recordOrderClientMarksStaffAudit|tryAppendStaffAudit|handleNotifyReportReady)\s*\(/;
 
 /** Augsta prioritāte: nauda, klientu dati, lomas, sesijas. */
 const P1_PATH_RE =
@@ -161,6 +161,12 @@ export const STAFF_AUDIT_CATALOG_OVERRIDES: Record<string, Partial<StaffAuditCat
     audited: false,
     mechanism: "none",
     note: "Tikai VIN/tokenu klasifikācija un dublikātu pārbaude; pasūtījumi netiek izveidoti.",
+  },
+  "POST /api/partner/session": {
+    sensitive: false,
+    audited: false,
+    mechanism: "none",
+    note: "Tikai 405 «use_login»; reālā sesija beidzas ar DELETE (audits tur).",
   },
 };
 

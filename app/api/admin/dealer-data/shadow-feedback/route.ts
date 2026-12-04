@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { readDealerDataJob, writeDealerShadowFeedback } from "@/lib/dealer-data-job-store";
+import { recordDealerDataStaffAudit } from "@/lib/admin-dealer-data-staff-audit";
 import { DEALER_SHADOW_NOTE_MAX } from "@/lib/dealer-shadow-types";
 
 export const runtime = "nodejs";
@@ -29,5 +30,12 @@ export async function POST(req: Request) {
     gateAt: job.shadowGate.at,
   });
   if (!next) return NextResponse.json({ error: "write_failed" }, { status: 409 });
+  await recordDealerDataStaffAudit({
+    req,
+    logTag: "admin/dealer-data/shadow-feedback",
+    sessionId,
+    op: "shadow_feedback",
+    meta: { correct: o.correct },
+  });
   return NextResponse.json({ ok: true, job: next });
 }

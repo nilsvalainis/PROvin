@@ -46,6 +46,7 @@ import { readOrderClientMarks, updateOrderClientMarks } from "@/lib/order-client
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 import { reviewQueueProduct, reviewQueueState } from "@/lib/review-queue";
 import { computeReviewQueueScore } from "@/lib/review-queue-server";
+import { recordOrderClientMarksStaffAudit } from "@/lib/admin-order-client-marks-staff-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -183,6 +184,13 @@ export async function POST(req: Request) {
     } catch {
       return NextResponse.json({ error: "store_failed" }, { status: 503 });
     }
+    await recordOrderClientMarksStaffAudit({
+      req,
+      logTag: "admin/order-client-marks",
+      sessionId: "review_settings",
+      op: "review_settings",
+      meta: { onlyGreen },
+    });
     return NextResponse.json({ ok: true, reviewSettings: { onlyGreen } });
   }
 
@@ -197,6 +205,13 @@ export async function POST(req: Request) {
     const on = body.on !== false;
     const marks = await updateOrderClientMarks(sessionId, (cur) => withClientReaction(cur, reaction, on, new Date().toISOString()));
     if (!marks) return NextResponse.json({ error: "store_failed" }, { status: 503 });
+    await recordOrderClientMarksStaffAudit({
+      req,
+      logTag: "admin/order-client-marks",
+      sessionId,
+      op: "client_reaction",
+      meta: { reaction, on: body.on !== false },
+    });
     return NextResponse.json({ ok: true, marks });
   }
 
@@ -204,6 +219,13 @@ export async function POST(req: Request) {
     const optOut = body.optOut === true;
     const marks = await updateOrderClientMarks(sessionId, (cur) => withReviewOptOut(cur, optOut, new Date().toISOString()));
     if (!marks) return NextResponse.json({ error: "store_failed" }, { status: 503 });
+    await recordOrderClientMarksStaffAudit({
+      req,
+      logTag: "admin/order-client-marks",
+      sessionId,
+      op: "review_opt_out",
+      meta: { optOut: body.optOut === true },
+    });
     return NextResponse.json({ ok: true, marks });
   }
 
@@ -224,6 +246,13 @@ export async function POST(req: Request) {
       withDealerSend(cur, { at: nowIso, channel, situation, offer, review }),
     );
     if (!marks) return NextResponse.json({ error: "store_failed" }, { status: 503 });
+    await recordOrderClientMarksStaffAudit({
+      req,
+      logTag: "admin/order-client-marks",
+      sessionId,
+      op: "dealer_send",
+      meta: { channel, situation },
+    });
     return NextResponse.json({ ok: true, marks });
   }
 
@@ -256,6 +285,13 @@ export async function POST(req: Request) {
         await enqueueReviewAskAfterReport({ sessionId, reportSentAt: nowIso, email: who.to, lang, car: who.car, vin: who.vin || null });
       }
     }
+    await recordOrderClientMarksStaffAudit({
+      req,
+      logTag: "admin/order-client-marks",
+      sessionId,
+      op: "audit_send",
+      meta: { channel, reviewDecision: decision },
+    });
     return NextResponse.json({ ok: true, marks });
   }
 
@@ -288,6 +324,13 @@ export async function POST(req: Request) {
     }
     const marks = await updateOrderClientMarks(sessionId, (cur) => withReviewRequested(cur, channel, nowIso));
     if (!marks) return NextResponse.json({ error: "store_failed" }, { status: 503 });
+    await recordOrderClientMarksStaffAudit({
+      req,
+      logTag: "admin/order-client-marks",
+      sessionId,
+      op: "review_request",
+      meta: { channel, emailSent: channel === "email" },
+    });
     return NextResponse.json({ ok: true, marks });
   }
 
@@ -318,6 +361,13 @@ export async function POST(req: Request) {
     }
     const marks = await updateOrderClientMarks(sessionId, (cur) => withReviewRepeat(cur, channel, nowIso));
     if (!marks) return NextResponse.json({ error: "store_failed" }, { status: 503 });
+    await recordOrderClientMarksStaffAudit({
+      req,
+      logTag: "admin/order-client-marks",
+      sessionId,
+      op: "review_repeat",
+      meta: { channel, emailSent: channel === "email" },
+    });
     return NextResponse.json({ ok: true, marks });
   }
 

@@ -7,6 +7,7 @@ import { ctrChipLabel } from "@/lib/checkthisreg-ingest-logic";
 import { readCtrOrderRecord } from "@/lib/checkthisreg-ingest";
 import { ctrTaskMarkFromAction } from "@/lib/checkthisreg-task";
 import { loadCtrTaskView, readCtrTaskMark, writeCtrTaskMark } from "@/lib/checkthisreg-task-store";
+import { recordDealerDataStaffAudit } from "@/lib/admin-dealer-data-staff-audit";
 import { readDealerDataJob } from "@/lib/dealer-data-job-store";
 
 export const runtime = "nodejs";
@@ -51,6 +52,13 @@ export async function POST(req: Request) {
   const mark = ctrTaskMarkFromAction(body?.action);
   if (mark === "invalid") return NextResponse.json({ error: "invalid_action" }, { status: 400 });
   if (!(await writeCtrTaskMark(sessionId, mark))) return NextResponse.json({ error: "write_failed" }, { status: 500 });
+  await recordDealerDataStaffAudit({
+    req,
+    logTag: "admin/dealer-data/checkthisreg",
+    sessionId,
+    op: "ctr_mark",
+    meta: { mark },
+  });
   const task = await taskPayload(sessionId);
   return NextResponse.json({ ok: true, task: task.view, mark: task.mark });
 }

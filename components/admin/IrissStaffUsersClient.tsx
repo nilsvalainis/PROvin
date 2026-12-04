@@ -107,6 +107,18 @@ const AUDIT_LABEL: Record<StaffAuditEntry["action"], string> = {
   b2b_demo_tenant_deleted: "dzēsa B2B demo tenant",
   b2b_demo_order_deleted: "dzēsa B2B demo pasūtījumu",
   admin_resource_deleted: "dzēsa admin resursu",
+  dealer_data_mutated: "laboja dīlera datus",
+  manual_order_email_sent: "nosūtīja manuālā pasūtījuma e-pastu",
+  partner_registered: "reģistrēja B2B partneri",
+  partner_email_verified: "partneris apstiprināja e-pastu",
+  partner_verify_resent: "atkārtoti nosūtīja partnera verifikāciju",
+  admin_cost_updated: "atjaunināja izmaksu ierakstu",
+  iriss_logistics_mutated: "laboja loģistikas pasūtījumu",
+  partner_invite_created: "izveidoja partnera ielūgumu",
+  admin_session_ended: "beidza admin sesiju",
+  b2b_demo_session_ended: "beidza B2B demo sesiju",
+  b2b_demo_auction_session_saved: "saglabāja B2B demo izsoles sesiju",
+  order_client_marks_mutated: "laboja klienta saziņas atzīmes",
 };
 
 function initials(name: string): string {

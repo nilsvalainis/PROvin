@@ -4,6 +4,7 @@ import { logisticsCabinetAccessQuery, logisticsCabinetWriteForbidden, requireIri
 import { autoparksActor } from "@/lib/iriss-autoparks-access";
 import { getLogisticsOrder, upsertLogisticsOrder } from "@/lib/iriss-logistics-store";
 import { normalizeLogisticsVin, type LogisticsOrder } from "@/lib/iriss-logistics-types";
+import { recordIrissLogisticsStaffAudit } from "@/lib/admin-iriss-logistics-staff-audit";
 import { overlayOrderForActor, routeSharedCarFields, sharedCarRouteErrorBody } from "@/lib/iriss-logistics-viens-avots-server";
 
 export const runtime = "nodejs";
@@ -59,6 +60,14 @@ export async function POST(req: Request) {
       console.error("[iriss-logistics/orders] autoparks", e instanceof Error ? e.message : e);
     }
   }
+  await recordIrissLogisticsStaffAudit({
+    req,
+    logTag: "admin/iriss-logistics/orders",
+    orderId: order.id,
+    op: existing ? "upsert" : "create",
+    meta: { toAutoparks: toAutoparks === true && !raw.id, autoparksLinked: Boolean(autoparksCarId) },
+    actor: gate.actor,
+  });
   return NextResponse.json(
     { ok: true, order: maskOrderSums(await overlayOrderForActor(order, gate.actor), hideSums, hideTransport), autoparksCarId },
     { headers: irissLogisticsScopeHeader() },

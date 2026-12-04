@@ -6,6 +6,7 @@ import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { trySendDealerDataOperatorEmail } from "@/lib/email/send-transactional";
 import { ensureManualOrderPayUrlInText, isManualOrderStripePaid } from "@/lib/manual-order-payment";
+import { maskedRecipientMeta, recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 
 export const runtime = "nodejs";
@@ -56,5 +57,12 @@ export async function POST(req: Request) {
     text: ensureManualOrderPayUrlInText(text, payUrl),
   });
   if (!sent) return NextResponse.json({ error: "email_failed" }, { status: 502 });
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/manual-orders/send",
+    action: "manual_order_email_sent",
+    target: sessionId,
+    meta: maskedRecipientMeta(to),
+  });
   return NextResponse.json({ ok: true, to });
 }

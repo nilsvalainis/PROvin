@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-04",
-  "knownDebtCount": 33,
+  "knownDebtCount": 12,
   "entries": {
     "DELETE /api/admin/ad-spend": {
       "sensitive": false,
@@ -386,15 +386,13 @@
     },
     "POST /api/admin/dealer-data": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/dealer-data/checkthisreg": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/dealer-data/notify-email": {
       "sensitive": true,
@@ -414,21 +412,18 @@
     },
     "POST /api/admin/dealer-data/send-pdf": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/dealer-data/shadow-feedback": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/dealer-data/shadow-gate": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/dealer-forecast": {
       "sensitive": false,
@@ -769,9 +764,8 @@
     },
     "POST /api/admin/iriss-logistics/orders": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "DELETE /api/admin/iriss-logistics/orders/:id": {
       "sensitive": true,
@@ -780,9 +774,8 @@
     },
     "PATCH /api/admin/iriss-logistics/orders/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-logistics/orders/:id/documents": {
       "sensitive": true,
@@ -791,15 +784,13 @@
     },
     "PATCH /api/admin/iriss-logistics/orders/:id/pickup": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-logistics/orders/:id/saite": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-logistics/parse-listing": {
       "sensitive": false,
@@ -1008,9 +999,8 @@
     },
     "PATCH /api/admin/izmaksas": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/kfzgutachten/list": {
       "sensitive": false,
@@ -1064,9 +1054,8 @@
     },
     "POST /api/admin/logout": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/ltab": {
       "sensitive": false,
@@ -1100,9 +1089,8 @@
     },
     "POST /api/admin/manual-orders/send": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PUT /api/admin/menu-layout": {
       "sensitive": false,
@@ -1141,9 +1129,8 @@
     },
     "POST /api/admin/order-client-marks": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/order-draft": {
       "sensitive": false,
@@ -1275,9 +1262,8 @@
     },
     "POST /api/admin/partners/invites": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PUT /api/admin/pkd-commission-invoice/:id": {
       "sensitive": false,
@@ -1491,9 +1477,8 @@
     },
     "POST /api/b2b-demo/auction-sessions": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/b2b-demo/bootstrap": {
       "sensitive": true,
@@ -1507,9 +1492,8 @@
     },
     "POST /api/b2b-demo/logout": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/b2b-demo/orders": {
       "sensitive": true,
@@ -1644,15 +1628,13 @@
     },
     "POST /api/partner/password/reset": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/partner/register": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "DELETE /api/partner/session": {
       "sensitive": true,
@@ -1660,22 +1642,20 @@
       "mechanism": "staff_audit"
     },
     "POST /api/partner/session": {
-      "sensitive": true,
+      "sensitive": false,
       "audited": false,
       "mechanism": "none",
-      "debt": "P2"
+      "note": "Tikai 405 «use_login»; reālā sesija beidzas ar DELETE (audits tur)."
     },
     "POST /api/partner/verify": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/partner/verify/resend": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/partner/wallet/bulk": {
       "sensitive": true,
