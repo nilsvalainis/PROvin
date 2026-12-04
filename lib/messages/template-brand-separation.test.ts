@@ -65,70 +65,6 @@ export const DOCUMENTED_BRAND_VIOLATIONS: {
     what: "IRISS pasūtījumu istabas koplietošanas tekstā paraksts PROVIN.LV",
     ref: "iriss:order_room_hit_share:body",
   },
-  {
-    priority: "P1",
-    file: "lib/messages/registry-data.ts",
-    line: 38,
-    kind: "b2b_provin_lv",
-    what: "B2B partnera e-pasta apstiprināšanas šablona LV parauga ierakstā PROVIN.LV (B2B tikai PROVIN)",
-    ref: "email.partner_verify.signup:var:lead",
-  },
-  {
-    priority: "P1",
-    file: "lib/messages/registry-data.ts",
-    line: 39,
-    kind: "b2b_provin_lv",
-    what: "B2B partnera e-pasta maiņas šablona LV parauga ierakstā PROVIN.LV",
-    ref: "email.partner_verify.change:var:lead",
-  },
-  {
-    priority: "P1",
-    file: "lib/messages/registry-data.ts",
-    line: 70,
-    kind: "b2b_provin_lv",
-    what: "B2B paroles atjaunošanas LV parauga ierakstā PROVIN.LV",
-    ref: "email.partner_password_reset:var:lead",
-  },
-  {
-    priority: "P2",
-    file: "lib/messages/registry-data.ts",
-    line: 334,
-    kind: "dealer_product_label",
-    what: "Virsraksts «Dīlera dati nav» (produkta nosaukums: oficiālā dīlera dati)",
-    ref: "email.dealer.no_data:title",
-  },
-  {
-    priority: "P2",
-    file: "lib/messages/registry-data.ts",
-    line: 355,
-    kind: "dealer_product_label",
-    what: "Temata paraugs «Dīlera dati nav pieejami» (kanons: oficiālā dīlera dati)",
-    ref: "email.dealer.no_data:var:temats",
-  },
-  {
-    priority: "P2",
-    file: "lib/messages/dealer-send-template-defs.ts",
-    line: 126,
-    kind: "dealer_product_label",
-    what: "Temats «Dīlera dati nav pieejami» (jābūt oficiālā dīlera dati)",
-    ref: "email.dealer_send.no_data:subject",
-  },
-  {
-    priority: "P2",
-    file: "lib/messages/registry-data.ts",
-    line: 572,
-    kind: "dealer_product_label",
-    what: "WA virsraksts «Dīlera dati nav, atmaksa»",
-    ref: "wa.dealer.no_data_refunded:title",
-  },
-  {
-    priority: "P2",
-    file: "lib/messages/registry-data.ts",
-    line: 394,
-    kind: "dealer_product_label",
-    what: "Temats «oficiālie dīlera dati» (kanons: oficiālā dīlera dati)",
-    ref: "email.upsell.mini_to_dealer:subject",
-  },
 ];
 
 for (const debt of DOCUMENTED_BRAND_VIOLATIONS) {
@@ -420,5 +356,29 @@ describe("e-pastu un ziņu veidņu zīmolu atdalīšana", () => {
     const foundKeys = [...new Set(found.map(violationKey))].sort();
     const expected = [...new Set(documentedKeys())].sort();
     expect(foundKeys).toEqual(expected);
+  });
+
+  it("B2B partnera veidņu paraugos un definīcijās nav PROVIN.LV", () => {
+    const b2b = collectTemplateSlices().filter((s) => s.realm === "prov_in_b2b");
+    expect(b2b.length).toBeGreaterThan(0);
+    for (const slice of b2b) {
+      expect(slice.text, slice.ref).not.toMatch(/\bPROVIN\.LV\b/);
+    }
+  });
+
+  it("dīlera «nav datu» virsraksti un temati lieto oficiālā dīlera dati", () => {
+    const noData = MESSAGE_TEMPLATE_DEFS.find((d) => d.id === "email.dealer.no_data");
+    expect(noData?.title).toMatch(/oficiālā dīlera dati/i);
+    expect(noData?.vars?.find((v) => v.key === "temats")?.sample).toMatch(/oficiālā dīlera dati/i);
+
+    const sendNoData = MESSAGE_TEMPLATE_DEFS.find((d) => d.id === "email.dealer_send.no_data");
+    expect(sendNoData?.subject).toMatch(/oficiālā dīlera dati/i);
+
+    const waRefund = MESSAGE_TEMPLATE_DEFS.find((d) => d.id === "wa.dealer.no_data_refunded");
+    expect(waRefund?.title).toMatch(/oficiālā dīlera dati/i);
+
+    const upsell = MESSAGE_TEMPLATE_DEFS.find((d) => d.id === "email.upsell.mini_to_dealer");
+    expect(upsell?.subject).toMatch(/oficiālā dīlera dati/i);
+    expect(upsell?.subject).not.toMatch(/oficiālie dīlera dati/i);
   });
 });
