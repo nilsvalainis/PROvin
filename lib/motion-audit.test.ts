@@ -2,41 +2,70 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
- * Zināmo kustību parādu skaits (saskaņā ar docs/audits/motion.md).
- * Palielini tikai kopā ar jaunu MOT-xxx ierakstu auditā.
+ * Atvērti MOT parādi (tikai statuss «Atvērts» docs/audits/motion.md).
  */
-export const MOTION_KNOWN_DEBT_COUNT = 20;
+export const MOTION_KNOWN_DEBT_COUNT = 3;
 
 const motionAuditMd = readFileSync(new URL("../docs/audits/motion.md", import.meta.url), "utf8");
 
+function readRepo(rel: string) {
+  return readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
+}
+
 describe("motion audit dokumentācija", () => {
-  it("eksistē motion.md ar MOT-xxx ierakstiem", () => {
-    expect(motionAuditMd).toMatch(/^# /m);
-    const ids = [...motionAuditMd.matchAll(/^### (MOT-\d{3})/gm)].map((m) => m[1]);
-    expect(ids.length).toBe(MOTION_KNOWN_DEBT_COUNT);
-    expect(new Set(ids).size).toBe(MOTION_KNOWN_DEBT_COUNT);
+  it("saskaita tikai atvērtos MOT (Status solis 2: Atvērts)", () => {
+    const open = [...motionAuditMd.matchAll(/\*\*Status \(solis 2\):\*\* Atvērts/g)];
+    expect(open.length).toBe(MOTION_KNOWN_DEBT_COUNT);
   });
 });
 
-describe("motion audit zināmais parāds (it.todo)", () => {
-  it.todo("MOT-001: AzvinHero framer-motion bez useReducedMotion (B2B/publiskā demo hero).");
-  it.todo("MOT-002: Tp5DesktopFeatureIconRow framer-motion bez useReducedMotion (mājas/pricing hero).");
-  it.todo("MOT-003: tp5 brand idle ring/logo animācijas bez @media prefers-reduced-motion.");
-  it.todo("MOT-004: IrissPasutijumiListRow framer swipe (telefons) bez PRM atslēgšanas.");
-  it.todo("MOT-005: IrissPasutijumiListClient framer-motion Reorder (desktop drag).");
-  it.todo("MOT-006: hero-v6 urgentPanel grid-template-rows/opacity nav PRM blokā.");
-  it.todo("MOT-007: hero-v6 mobile sheet grid-template-rows (layout, ne transform).");
-  it.todo("MOT-008: Admin/loading un skeleton animate-pulse bez motion-reduce:.");
-  it.todo("MOT-009: iriss-logistika.css bounce/spin bez lokāla PRM (tikai globālais admin blanket).");
-  it.todo("MOT-010: piedavajumi.css slēdža transition:left bez PRM.");
-  it.todo("MOT-011: IrissWaybillMobileForm progress josla animē width (IRISS telefons).");
-  it.todo("MOT-012: globals.css mobilā izvēlne animē top/width ikonām.");
-  it.todo("MOT-013: admin-pro-order-theme progress width transition.");
-  it.todo("MOT-014: pastāvīgs will-change uz hero ikonu rindām (Tp5/Azvin/social).");
-  it.todo("MOT-015: Lenis anchors:true ar ieslēgtu enkuru ritināšanu pie PRM joslas.");
-  it.todo("MOT-016: Publiskā @view-transition { navigation: auto } (lapu pārejas).");
-  it.todo("MOT-017: BlackFridayB setInterval 1s countdown (digit churn, nav PRM CSS).");
-  it.todo("MOT-018: AdminCollapsibleShell grid-template-rows + 260ms izkļaušana (layout).");
-  it.todo("MOT-019: home-case-timeline progress josla width transition (aktīvs arī manuālā režīmā).");
-  it.todo("MOT-020: piedavajumi.css otrais slēdzis (pde-sw) ar transition:left bez PRM.");
+describe("motion audit solis 2 labojumi", () => {
+  it("AzvinHero un Tp5DesktopFeatureIconRow lieto useReducedMotion", () => {
+    const azvin = readRepo("components/demo/azvin/AzvinHero.tsx");
+    const tp5 = readRepo("components/test-pricing-5/Tp5DesktopFeatureIconRow.tsx");
+    expect(azvin).toMatch(/useReducedMotion/);
+    expect(tp5).toMatch(/useReducedMotion/);
+  });
+
+  it("IRISS pasūtījumu saraksts respektē PRM framer slāni", () => {
+    const client = readRepo("components/admin/IrissPasutijumiListClient.tsx");
+    const row = readRepo("components/admin/IrissPasutijumiListRow.tsx");
+    expect(client).toMatch(/MotionConfig[\s\S]*reducedMotion="user"/);
+    expect(row).toMatch(/useReducedMotion/);
+  });
+
+  it("hero-v6 urgent panel un expand ir PRM blokā", () => {
+    const css = readRepo("components/home/v6/hero-v6.module.css");
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*\.urgentPanel/);
+    expect(css).toMatch(/\.expand[\s\S]*transition: none/);
+  });
+
+  it("admin skeleton pulse izmanto motion-reduce:animate-none", () => {
+    expect(readRepo("app/admin/loading.tsx")).toMatch(/motion-reduce:animate-none/);
+    expect(readRepo("app/admin/iriss/loading.tsx")).toMatch(/motion-reduce:animate-none/);
+  });
+
+  it("piedavajumi slēdži un waybill progress ir PRM CSS", () => {
+    const pied = readRepo("components/iriss-piedavajumi/piedavajumi.css");
+    expect(pied).toMatch(/\.pde-sw::after[\s\S]*transition: none/);
+    const wb = readRepo("components/admin/IrissWaybillMobileForm.module.css");
+    expect(wb).toMatch(/\.mf \.prog span[\s\S]*transition: none/);
+  });
+
+  it("Lenis izslēdz anchor smooth ritināšanu pie PRM", () => {
+    const lenis = readRepo("components/providers/LenisProvider.tsx");
+    expect(lenis).toMatch(/anchors: !reducedMotion/);
+  });
+
+  it("loģistikas CSS ir lokāls PRM bloks", () => {
+    const css = readRepo("app/admin/iriss/logistika/iriss-logistika.css");
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
+    expect(css).toMatch(/iriss-log-spin[\s\S]*animation: none/);
+  });
+});
+
+describe("motion audit atvērts parāds (it.todo)", () => {
+  it.todo("MOT-003: tp5 brand idle pulse - «lēmums Claude/Nils» vai PRM CSS.");
+  it.todo("MOT-016: Publiskā @view-transition { navigation: auto } - «lēmums Claude/Nils».");
+  it.todo("MOT-018: AdminCollapsibleShell grid-template-rows - «lēmums Claude/Nils».");
 });

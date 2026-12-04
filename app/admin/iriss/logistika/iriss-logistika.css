@@ -2040,3 +2040,13 @@ html.iriss-log-printing .iriss-log-pin-tip {
   border-radius: 10px;
   padding: 10px 12px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .iriss-log-pin-bounce,
+  .iriss-log-dot-bounce,
+  .iriss-log-spin,
+  [class*="iriss-log"][class*="bounce"],
+  .iriss-log-tear.active .iriss-log-tear-svg {
+    animation: none !important;
+  }
+}

@@ -23,9 +23,9 @@ export function IrissPavadzimesPlateStrip({
     return (
       <div className="mb-0 max-w-full md:hidden" aria-hidden>
         <div className={rowClass}>
-          <span className="h-11 w-28 shrink-0 animate-pulse rounded-[10px] bg-[var(--fill-secondary)]" />
-          <span className="h-11 w-24 shrink-0 animate-pulse rounded-[10px] bg-[var(--fill-secondary)]" />
-          <span className="h-11 w-24 shrink-0 animate-pulse rounded-[10px] bg-[var(--fill-secondary)]" />
+          <span className="h-11 w-28 shrink-0 animate-pulse motion-reduce:animate-none rounded-[10px] bg-[var(--fill-secondary)]" />
+          <span className="h-11 w-24 shrink-0 animate-pulse motion-reduce:animate-none rounded-[10px] bg-[var(--fill-secondary)]" />
+          <span className="h-11 w-24 shrink-0 animate-pulse motion-reduce:animate-none rounded-[10px] bg-[var(--fill-secondary)]" />
         </div>
       </div>
     );

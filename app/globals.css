@@ -1971,6 +1971,17 @@ html[data-site-theme="light"] .provin-google-reviews-cta:hover {
 .provin-menu-nav a:hover {
   color: #fff;
 }
+@media (prefers-reduced-motion: reduce) {
+  .provin-menu-btn i,
+  .provin-menu-panel,
+  .provin-menu-nav a {
+    transition: none;
+  }
+  .provin-menu-nav a {
+    transform: none;
+    opacity: 1;
+  }
+}
 .provin-menu-langs {
   display: flex;
   gap: 4px;

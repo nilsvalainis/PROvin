@@ -736,10 +736,10 @@ export function StaffListPlaceholder({
       <ul aria-busy="true" aria-label="Ielādē personas" data-testid="staff-list-loading">
         {[0, 1, 2, 3].map((i) => (
           <li key={i} className="flex items-center gap-3 px-4 py-3">
-            <span className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-[#EEF2FF]" />
+            <span className="h-9 w-9 shrink-0 animate-pulse motion-reduce:animate-none rounded-full bg-[#EEF2FF]" />
             <span className="min-w-0 flex-1 space-y-1.5">
-              <span className="block h-3.5 w-2/5 animate-pulse rounded bg-[#F3F4F6]" />
-              <span className="block h-3 w-3/5 animate-pulse rounded bg-[#F3F4F6]" />
+              <span className="block h-3.5 w-2/5 animate-pulse motion-reduce:animate-none rounded bg-[#F3F4F6]" />
+              <span className="block h-3 w-3/5 animate-pulse motion-reduce:animate-none rounded bg-[#F3F4F6]" />
             </span>
           </li>
         ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import {
   ClipboardCheck,
@@ -35,7 +35,7 @@ import { sanitizeVinInput, vinOrPlateErrorMessage } from "@/lib/order-field-vali
 import { useTierSwipe } from "@/lib/use-test-pricing-tier-swipe";
 
 const ICON_BTN_BASE =
-  "relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-zinc-300 opacity-75 shadow-[0_0_12px_rgba(37,99,235,0.08)] transition-all duration-300 will-change-[transform,box-shadow,border-color,color] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]";
+  "relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-zinc-300 opacity-75 shadow-[0_0_12px_rgba(37,99,235,0.08)] transition-all duration-300 will-change-[transform,box-shadow,border-color,color] motion-reduce:will-change-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]";
 
 const ICON_BTN_HOVER =
   "hover:scale-105 hover:border-[#2563EB] hover:text-[#2563EB] hover:opacity-100 hover:shadow-[0_0_20px_rgba(37,99,235,0.25)]";
@@ -106,6 +106,7 @@ function AzvinDesktopFeatureIcons({
   const uiCopy = getAzvinUiCopy(locale);
   const features = getAzvinDesktopHeroFeatures(locale, activeServiceId);
   const showDealerBrands = activeServiceId === "dealer";
+  const reduceMotion = useReducedMotion();
 
   return (
     <div className={styles.tp5DesktopFeatureRow}>
@@ -116,10 +117,10 @@ function AzvinDesktopFeatureIcons({
             <motion.div
               key="dealer-brands"
               className={styles.dealerHeroBrandChipsMotion}
-              initial={{ opacity: 0, y: 8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={SWAP_TRANSITION}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+              transition={reduceMotion ? { duration: 0 } : SWAP_TRANSITION}
             >
               <DealerHeroBrandChips ariaLabel={uiCopy.dealerBrandsAria} />
             </motion.div>
@@ -128,10 +129,10 @@ function AzvinDesktopFeatureIcons({
               key={`features-${activeServiceId}`}
               className="absolute inset-x-0 top-0 flex w-full list-none items-center justify-between gap-1"
               aria-label={uiCopy.featureIconRowAria}
-              initial={{ opacity: 0, y: 8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={SWAP_TRANSITION}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+              transition={reduceMotion ? { duration: 0 } : SWAP_TRANSITION}
             >
               {features.map((feature) => {
                 const idlePulse = brandIdleClass(feature.icon);

@@ -688,6 +688,15 @@
   .sheetBackdrop {
     animation: none;
   }
+  .urgentPanel,
+  .urgentPanel > div,
+  .expand {
+    transition: none;
+  }
+  .urgentPanelOpen > div {
+    opacity: 1;
+    transform: none;
+  }
 }
 @media (max-width: 900px) {
   .card {

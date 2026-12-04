@@ -49,7 +49,9 @@ function useNowEverySecond(active: boolean): number | null {
   useEffect(() => {
     if (!active) return;
     setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tickMs = reduce ? 60_000 : 1000;
+    const id = window.setInterval(() => setNow(Date.now()), tickMs);
     return () => window.clearInterval(id);
   }, [active]);
   return now;
