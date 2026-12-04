@@ -17,7 +17,16 @@ import { autoparksSaitesHref } from "@/lib/iriss-car-share";
 import { IrissLogistikaCargoPlan, type ManualCarInput } from "@/components/admin/iriss-logistika/IrissLogistikaCargoPlan";
 import { CargoPlanBoundary } from "@/components/admin/iriss-logistika/CargoPlanBoundary";
 import { logisticsUrlCarStep } from "@/lib/iriss-logistics-cabinet-load";
-import { IrissLogistikaMap, type IrissLogistikaMapHandle } from "@/components/admin/iriss-logistika/IrissLogistikaMap";
+import dynamic from "next/dynamic";
+import type { IrissLogistikaMapHandle } from "@/components/admin/iriss-logistika/IrissLogistikaMap";
+
+const IrissLogistikaMap = dynamic(
+  () => import("@/components/admin/iriss-logistika/IrissLogistikaMap").then((m) => m.IrissLogistikaMap),
+  {
+    ssr: false,
+    loading: () => <div className="min-h-[180px] w-full animate-pulse rounded-lg bg-black/[0.05]" aria-hidden />,
+  },
+);
 import { IrissLogistikaNewPurchase } from "@/components/admin/iriss-logistika/IrissLogistikaNewPurchase";
 import { irissCreateOfferHref } from "@/components/admin/IrissCreateOfferButton";
 import { IrissLogistikaPrintList } from "@/components/admin/iriss-logistika/IrissLogistikaPrintList";

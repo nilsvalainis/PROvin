@@ -1,6 +1,6 @@
 import "@/components/iriss-piedavajumi/piedavajumi.css";
 import { notFound } from "next/navigation";
-import { PiedavajumsDetail } from "@/components/admin/iriss-piedavajumi/PiedavajumsDetail";
+import { IrissPiedavajumsDetailPageClient } from "@/components/admin/IrissPiedavajumsDetailPageClient";
 import { readAutoparksState } from "@/lib/iriss-autoparks-store";
 import { irissPdClientOptions } from "@/lib/iriss-piedavajumi";
 import { irissPdAutoparksCarId } from "@/lib/iriss-piedavajumi-approve";
@@ -36,7 +36,7 @@ export default async function IrissPiedavajumsPage({ params, searchParams }: Pro
         .catch(() => "")
     : "";
   return (
-    <PiedavajumsDetail
+    <IrissPiedavajumsDetailPageClient
       initial={irissPdForViewer(rec, viewer)}
       clientOptions={irissPdClientOptions(orders)}
       note={typeof sp.note === "string" ? sp.note.slice(0, 300) : ""}

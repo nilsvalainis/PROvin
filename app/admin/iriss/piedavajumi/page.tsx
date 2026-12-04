@@ -1,5 +1,5 @@
 import "@/components/iriss-piedavajumi/piedavajumi.css";
-import { PiedavajumiList } from "@/components/admin/iriss-piedavajumi/PiedavajumiList";
+import { IrissPiedavajumiListPageClient } from "@/components/admin/IrissPiedavajumiListPageClient";
 import { irissPdRowsForDisplay } from "@/lib/iriss-piedavajumi-list-rows";
 import { irissPdRowsForViewer, irissPdViewerFromActor } from "@/lib/iriss-piedavajumi-staff";
 import { isIrissPdStoreEnabled, listIrissPdRows, readIrissPd, refreshIrissPdExpiries } from "@/lib/iriss-piedavajumi-store";
@@ -23,7 +23,7 @@ export default async function IrissPiedavajumiPage() {
     }
   }
   return (
-    <PiedavajumiList
+    <IrissPiedavajumiListPageClient
       rows={rows}
       nowMs={Date.now()}
       storeEnabled={enabled}

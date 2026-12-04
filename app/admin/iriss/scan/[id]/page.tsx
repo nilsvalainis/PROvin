@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { IrissScanListClient } from "@/components/admin/IrissScanListClient";
+import { IrissScanListPageClient } from "@/components/admin/IrissScanListPageClient";
 import { loadIrissScanPageData } from "@/lib/iriss-scan-page-data";
 import { isIrissScanStoreEnabled, isSafeIrissScanId, readIrissScanWithRetry } from "@/lib/iriss-scan-store";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
@@ -20,7 +20,7 @@ export default async function IrissScanDetailPage({ params }: Props) {
   const data = await loadIrissScanPageData();
   return (
     <div className="relative min-h-full w-full max-w-none pb-24 sm:pb-8">
-      <IrissScanListClient
+      <IrissScanListPageClient
         rows={data.rows}
         initialListOrder={data.initialListOrder}
         newHitsByScan={data.newHitsByScan}

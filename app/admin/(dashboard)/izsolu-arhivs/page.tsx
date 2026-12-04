@@ -1,4 +1,4 @@
-import { AdminAuctionArchiveClient } from "@/components/admin/AdminAuctionArchiveClient";
+import { AdminAuctionArchivePageClient } from "@/components/admin/AdminAuctionArchivePageClient";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { normalizeVin } from "@/lib/order-field-validation";
 import { thecarapiAdminStatus } from "@/lib/thecarapi-cc-vin";
@@ -20,7 +20,7 @@ export default async function AdminAuctionArchivePage({
   const thecarapi = initialVin ? await thecarapiAdminStatus(initialVin).catch(() => null) : null;
   return (
     <>
-      <AdminAuctionArchiveClient
+      <AdminAuctionArchivePageClient
         initialVin={initialVin}
         thecarapi={
           thecarapi

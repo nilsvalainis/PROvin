@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { IrissScanListClient } from "@/components/admin/IrissScanListClient";
+import { IrissScanListPageClient } from "@/components/admin/IrissScanListPageClient";
 import { loadIrissScanPageData } from "@/lib/iriss-scan-page-data";
 import { getIrissScanStorageState } from "@/lib/iriss-scan-store";
 import { irissScanVinFromQuery } from "@/lib/iriss-scan-vin";
@@ -28,7 +28,7 @@ export default async function IrissScanListPage({
   return (
     <div className="relative min-h-full w-full max-w-none pb-24 sm:pb-8">
       {storeEnabled ? (
-        <IrissScanListClient
+        <IrissScanListPageClient
           rows={data.rows}
           initialListOrder={data.initialListOrder}
           newHitsByScan={data.newHitsByScan}

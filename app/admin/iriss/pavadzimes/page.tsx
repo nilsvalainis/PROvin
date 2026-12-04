@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { IrissPavadzimesListClient } from "@/components/admin/IrissPavadzimesListClient";
+import { IrissPavadzimesListPageClient } from "@/components/admin/IrissPavadzimesListPageClient";
 import { IrissVpnControl } from "@/components/admin/IrissVpnControl";
 import { canSeeWaybillOrders, loadIrissPavadzimesPageData } from "@/lib/iriss-pavadzimes-list";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
@@ -29,7 +29,7 @@ export default async function IrissPavadzimesPage() {
           <IrissVpnControl />
         </div>
       ) : null}
-      <IrissPavadzimesListClient initial={data} isAdmin={isAdmin} />
+      <IrissPavadzimesListPageClient initial={data} isAdmin={isAdmin} />
     </div>
   );
 }

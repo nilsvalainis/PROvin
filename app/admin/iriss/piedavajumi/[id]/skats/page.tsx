@@ -1,7 +1,7 @@
 import "@/components/iriss-piedavajumi/piedavajumi.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PdClientView } from "@/components/iriss-piedavajumi/PdClientView";
+import { IrissPdClientViewPageClient } from "@/components/admin/IrissPdClientViewPageClient";
 import { buildIrissPdPublicView } from "@/lib/iriss-piedavajumi";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { readIrissPd } from "@/lib/iriss-piedavajumi-store";
@@ -34,7 +34,7 @@ export default async function IrissPiedavajumsPreviewPage({ params }: { params: 
         </Link>
       </div>
       <div style={{ maxWidth: 760, margin: "0 auto" }}>
-        <PdClientView
+        <IrissPdClientViewPageClient
           view={{ ...view, state: "open" }}
           mode="link"
           embedded

@@ -54,7 +54,7 @@ Smagais JS (tabula, VIN workspace, bloga redaktors, atsauksmju rinda) ielādēja
 - **`@tiptap/*`** tekstu šablonos un bloga redaktorā (lazy).
 - **`pdfjs-dist`** (dinamisks dažās IRISS autoparka / pavadzīmju vietās).
 - **`framer-motion`** IRISS pasūtījumu saraksta drag-reorder.
-- IRISS lielās lapas (`sludinajumi`, `pasutijumi`, autoparks) joprojām 400-640 kB First Load.
+- IRISS lielās lapas pēc #1553 (skat. tabulu zemāk) vairs nav 400-640 kB First Load maršrutā.
 
 ## Kas izlabots (#1548)
 
@@ -72,20 +72,54 @@ Smagais JS (tabula, VIN workspace, bloga redaktors, atsauksmju rinda) ielādēja
 
 PDF ģenerēšanas kods nav mainīts. Jaunas npm atkarības nav. `package-lock.json` nav mainīts.
 
+### PR #1553 (IRISS admin lazy, balstīts uz #1552)
+
+Balstīts uz #1552 zaru (`cursor/perf-2-81d7`); apvienot pēc #1548 un #1552. Smagais JS (saraksti, pasūtījuma istaba, piedāvājumi, radars, loģistika, autoparka kabinets, dīlera dati u.c.) ielādējas ar `next/dynamic` (`ssr: false`) un IRISS skeletu; uzvedība pēc ielādes nemainās. Loģistikā `IrissLogistikaMap` ir atsevišķā čunkā (Google Maps kvota/izsaukumu loģika tā pati).
+
+| Maršruts | Pirms (#1552 bāze) | Pēc | Piezīme |
+|----------|-------------------:|----:|---------|
+| `/lv` (sākums) | 268 kB | 270 kB | Hero netika aiztikts |
+| `/admin/dashboard` | 125 kB | 125 kB | Jau no iepriekšējiem PR |
+| `/admin/iriss/pasutijumi` | 557 kB | **110 kB** | `IrissPasutijumiListPageClient` |
+| `/admin/iriss/pasutijumi/[id]` | 642 kB | **110 kB** | `IrissPasutijumsEditorPageClient` |
+| `/admin/iriss/pasutijumi/new` | 642 kB | **107 kB** | Tas pats redaktors |
+| `/admin/iriss/sludinajumi` | 532 kB | **107 kB** | `IrissSludinajumiListPageClient` |
+| `/admin/iriss/scan` | 529 kB | **110 kB** | `IrissScanListPageClient` |
+| `/admin/iriss/piedavajumi` | 404 kB | **107 kB** | `IrissPiedavajumiListPageClient` |
+| `/admin/iriss/piedavajumi/[id]` | 438 kB | **107 kB** | `IrissPiedavajumsDetailPageClient` |
+| `/admin/iriss/piedavajumi/jauns` | 404 kB | **107 kB** | `IrissPiedavajumsNewPageClient` |
+| `/admin/iriss/piedavajumi/[id]/skats` | 408 kB | **110 kB** | `IrissPdClientViewPageClient` |
+| `/admin/iriss/logistika` | 191 kB | **107 kB** | `IrissLogistikaPageClient` + lazy karte |
+| `/admin/iriss/pavadzimes` | 177 kB | **108 kB** | `IrissPavadzimesListPageClient` |
+| `/admin/iriss/autoparks-v2/[id]` | 522 kB | **107 kB** | `AutoparksV2CabinetPageClient` (serviss/grāmatvedība cilnēs) |
+| `/admin/iriss/dilera-dati` | 548 kB | **146 kB** | `AdminDealerCheckPageClient` (kopīgs ar `/admin/dilera-dati`) |
+| `/admin/iriss/atskaite` | 445 kB | **107 kB** | `IrissMonthlyReportPageClient` |
+| `/admin/izsolu-arhivs` | 483 kB | **106 kB** | `AdminAuctionArchivePageClient` |
+| `/admin/dilera-dati` | (kā IRISS) | **106 kB** | Tas pats lazy dīlera UI |
+| Kopīgais shared chunk | 104 kB | 105 kB | |
+
+## Kas izlabots (#1553)
+
+1. **`Iriss*PageClient` / `AutoparksV2CabinetPageClient`** - IRISS saraksti, pasūtījumu istaba, piedāvājumi, radars, loģistika, pavadzīmes, autoparka kabinets, atskaite.
+2. **`AdminDealerCheckPageClient`** - dīlera dati PRO un IRISS izvēlnei.
+3. **`AdminAuctionArchivePageClient`** - izsoļu arhīvs (admin >250 kB).
+4. **`IrissLogistikaMap`** - `dynamic` iekš `IrissLogistikaClient` (tikai ielādes veids).
+5. **`IrissAdminLazyLoading`** - kopīgs skeleton lazy čaulām.
+
 ## Ieteikumi, kas prasa dizaina / produkta lēmumu (nav veikti)
 
 | Temats | Kāpēc | Risks / lēmums |
 |--------|--------|----------------|
 | Lenis visā publiskajā layout | ~tūkstošiem baitu + scroll uzvedība | Vai atslēgt telefonā vai aizstāt ar native scroll |
 | Sākumlapas hero sadalīšana | 268 kB joprojām augsts | Vai atlikt `EuropeDotMap` / motion zem fold ar skeleton |
-| IRISS admin moduļi | 500-640 kB First Load | Lazy tabs, sarakstu sašķelšana |
+| Atlikušie admin >250 kB | piem. `/admin/pro`, `/admin/atras-vertesanas/[id]` | Atsevišķi lazy vai servera sadalīšana |
 | `next/image` auditējums | Daži `<img>` ārpus logo | Katrs gadījums atsevišķi |
 
 ## Kā atkārtot mērījumu
 
 ```bash
 NODE_OPTIONS='--max-old-space-size=8192' npx next build 2>&1 | tee build.log
-grep -E '/lv|pasutit|admin/(dashboard|konsultacijas|vin-scan|blogs|teksti)' build.log
+grep -E '/lv|pasutit|admin/(dashboard|konsultacijas|vin-scan|blogs|teksti|iriss)' build.log
 ```
 
 Bundle analyzer (nav repo): pagaidu `ANALYZE=true` ar `@next/bundle-analyzer` prasa atsevišķu PR un dependency politikas saskaņošanu.
