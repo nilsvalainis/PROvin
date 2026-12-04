@@ -1,5 +1,6 @@
 import "../autoparks-v2.css";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { AutoparksV2Cabinet } from "@/components/admin/iriss-autoparks-v2/AutoparksV2Cabinet";
 import { autoparksV2Basics } from "@/lib/iriss-autoparks-v2";
 import { getAutoparksV2PageActor } from "@/lib/iriss-autoparks-v2-access";
@@ -41,14 +42,16 @@ export default async function AutoparksV2CarPage({ params }: Props) {
     }
   }
   return (
-    <AutoparksV2Cabinet
-      transit={transit}
-      transitCanWrite={logisticsCabinetWriteForbidden(access.actor) === null}
-      initialBasics={autoparksV2Basics(found.car, found.v2)}
-      perms={access.perms}
-      canCreateOffer={canCreateOffer}
-      canWaybill={canWaybill}
-      registryFresh={registryFreshness(registryStamp)}
-    />
+    <Suspense fallback={null}>
+      <AutoparksV2Cabinet
+        transit={transit}
+        transitCanWrite={logisticsCabinetWriteForbidden(access.actor) === null}
+        initialBasics={autoparksV2Basics(found.car, found.v2)}
+        perms={access.perms}
+        canCreateOffer={canCreateOffer}
+        canWaybill={canWaybill}
+        registryFresh={registryFreshness(registryStamp)}
+      />
+    </Suspense>
   );
 }

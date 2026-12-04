@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/LoginForm";
+import { LoginEmailQueryCleanup } from "@/components/admin/LoginEmailQueryCleanup";
 import { resolveLoginEmailPrefill } from "@/lib/admin-login-prefill";
 import {
   adminAuthConfigured,
@@ -147,6 +148,7 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
                 </p>
               </div>
             ) : null}
+            <LoginEmailQueryCleanup active={!devPrefill && Boolean(resolveLoginEmailPrefill(sp.email))} />
             <LoginForm
               devPrefill={devPrefill}
               postLoginPath={postLoginPath}

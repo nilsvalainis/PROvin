@@ -126,7 +126,7 @@ describe("pēc «Sūtīt klientam» - atpakaļ uz sarakstu", () => {
     const ws = read("components/admin/OrderDetailWorkspace.tsx");
     const fn = ws.slice(ws.indexOf("const returnToOrdersAfterDealerSend"), ws.indexOf("const dealerSendBridge"));
     expect(fn.indexOf("flushWorkspaceServerPatch")).toBeGreaterThan(-1);
-    expect(fn.indexOf("flushWorkspaceServerPatch")).toBeLessThan(fn.indexOf("router.push(ADMIN_ORDERS_LIST_HREF)"));
+    expect(fn.indexOf("flushWorkspaceServerPatch")).toBeLessThan(fn.indexOf("router.push(resolveAdminOrdersListReturnHref()"));
     expect(fn).toMatch(/if \(!saved\) \{\s*return /);
     expect(ws).toContain("onDealerDataSent: (info) => returnToOrdersAfterDealerSend(");
     expect(ADMIN_ORDERS_LIST_HREF).toBe("/admin/dashboard");

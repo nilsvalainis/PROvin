@@ -13,6 +13,7 @@ import { vehicleKey } from "@/lib/quick-eval-match";
 import { readQuickEval, type QuickEvalDoc } from "@/lib/quick-eval-store";
 import { setQuickEvalStatus } from "./actions";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { parseListingPeekSearchQuery, parseListingPeekTab } from "@/lib/listing-peek-page-query";
 
 export const dynamic = "force-dynamic";
 
@@ -71,8 +72,8 @@ export default async function AdminListingPeeksPage({
 }) {
   await requireAdminPage();
   const sp = searchParams ? await searchParams : undefined;
-  const tab: TabId = (TABS.find((t) => t.id === sp?.tab)?.id ?? "pending") as TabId;
-  const q = (sp?.q ?? "").trim();
+  const tab: TabId = parseListingPeekTab(sp?.tab) as TabId;
+  const q = parseListingPeekSearchQuery(sp?.q);
   const entries = await listListingPeeks(200);
   const counts = Object.fromEntries(TABS.map((t) => [t.id, entries.filter((e) => inTab(e, t.id)).length])) as Record<TabId, number>;
   const rows = entries.filter((e) => inTab(e, tab) && matchesQuery(e, q));

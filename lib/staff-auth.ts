@@ -3,6 +3,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { sanitizeAdminIntendedPath } from "@/lib/admin-orders-list-url";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { resolveAdminSessionSecret } from "@/lib/admin-session-token";
@@ -108,7 +109,7 @@ export async function requireIrissSectionPage(section: IrissSection): Promise<Ad
     redirect(staffHomePath(actor.user.sections));
   }
   const intended = (await headers()).get("x-admin-intended-path")?.trim() || staffHomePath([section]);
-  const safe = intended.startsWith("/admin") && !intended.startsWith("/admin/login") ? intended : staffHomePath([section]);
+  const safe = sanitizeAdminIntendedPath(intended, staffHomePath([section]));
   redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
 }
 
@@ -124,7 +125,7 @@ export async function requireLogisticsPage(): Promise<AdminOrStaffActor> {
     redirect(staffHomePath(actor.user.sections));
   }
   const intended = (await headers()).get("x-admin-intended-path")?.trim() || staffHomePath(["logistika"]);
-  const safe = intended.startsWith("/admin") && !intended.startsWith("/admin/login") ? intended : staffHomePath(["logistika"]);
+  const safe = sanitizeAdminIntendedPath(intended, staffHomePath(["logistika"]));
   redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
 }
 

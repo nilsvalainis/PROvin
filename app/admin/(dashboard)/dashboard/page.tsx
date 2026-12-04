@@ -29,6 +29,7 @@ import { readAuctionArchiveOffer } from "@/lib/auction-archive-offer-store";
 import { AdminOrdersSearchBar } from "@/components/admin/AdminOrdersSearchBar";
 import { reviewQueueCandidateRows } from "@/lib/review-queue";
 import Link from "next/link";
+import { Suspense } from "react";
 import { getB2bPartnerByEmail, getB2bPartnerById } from "@/lib/b2b-partner-store";
 import {
   isB2bPackAdminOrder,
@@ -39,6 +40,7 @@ import {
   parsePartnerIdFromNotes,
 } from "@/lib/b2b-partner-orders";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { parseAuctionArchiveListFilter } from "@/lib/admin-orders-list-url";
 
 export const dynamic = "force-dynamic";
 
@@ -227,7 +229,8 @@ export default async function AdminOrdersPage({
       })),
   );
   // Filtrs ?arh=pending|chose_archive|chose_refund|archive_sent (makets 5. solis).
-  const archFilter = typeof sp.arh === "string" && archiveStatus.size > 0 ? sp.arh : "";
+  const archParsed = typeof sp.arh === "string" ? parseAuctionArchiveListFilter(sp.arh) : null;
+  const archFilter = archParsed && archiveStatus.size > 0 ? archParsed : "";
   const tableOrders = sortAdminOrdersIncompleteFirst(
     serializeAdminOrderTableRows(
       ordersWithUpsell
@@ -352,21 +355,23 @@ export default async function AdminOrdersPage({
 
       {orders.length > 0 ? (
         <>
-          <AdminOrdersTable
-            orders={paged.rows}
-            reviewQueueOrders={reviewQueueOrders}
-            showUnpaidViewSwitch
-            doneOrder={ordersQuery.sort === "oldest" ? "asc" : "desc"}
-            toolbarSearch={<AdminOrdersSearchBar />}
-            toolbarInfo={toolbarInfo}
-            toolbarActions={
-              <>
-                <AdminClientLinkButton />
-                <AdminBusinessLinkButton />
-                {toolbarActionsEnd}
-              </>
-            }
-          />
+          <Suspense fallback={null}>
+            <AdminOrdersTable
+              orders={paged.rows}
+              reviewQueueOrders={reviewQueueOrders}
+              showUnpaidViewSwitch
+              doneOrder={ordersQuery.sort === "oldest" ? "asc" : "desc"}
+              toolbarSearch={<AdminOrdersSearchBar />}
+              toolbarInfo={toolbarInfo}
+              toolbarActions={
+                <>
+                  <AdminClientLinkButton />
+                  <AdminBusinessLinkButton />
+                  {toolbarActionsEnd}
+                </>
+              }
+            />
+          </Suspense>
           {ordersQuery.q && paged.matched === 0 ? (
             <p className="mt-6 text-center text-sm text-[#86868b]">Nekas netika atrasts pēc „{ordersQuery.q}”.</p>
           ) : null}

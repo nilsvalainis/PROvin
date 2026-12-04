@@ -367,7 +367,8 @@ import { loadDealerPhotoDataUrls } from "@/lib/dealer-photos-client";
 import { detectDealerSignalsFull, type DealerSignalsDetection } from "@/lib/dealer-signals-detect";
 import { isWithinBlackFridayWindow } from "@/lib/promo/black-friday";
 import { BF_DEALER_TO_AUDIT_CHARGE_CENTS } from "@/lib/order-upsell";
-import { ADMIN_ORDERS_LIST_HREF, dealerSentFlashText, writeOrdersListFlash } from "@/lib/admin-orders-list-flash";
+import { dealerSentFlashText, writeOrdersListFlash } from "@/lib/admin-orders-list-flash";
+import { resolveAdminOrdersListReturnHref } from "@/lib/admin-orders-list-url";
 import { AdminReportPreviewDialog, type ReportPreviewHtml } from "@/components/admin/AdminReportPreviewDialog";
 import {
   DEALER_EXTRA_VENDOR_KEYS,
@@ -1072,6 +1073,8 @@ export function OrderDetailWorkspace({
   const workspaceRevisionConflictRef = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
+  const [ordersListBackHref, setOrdersListBackHref] = useState("/admin/dashboard");
+  useEffect(() => setOrdersListBackHref(resolveAdminOrdersListReturnHref()), []);
   const pathnameRef = useRef(pathname);
   const [portfolio, setPortfolio] = useState<PortfolioEntry[]>([]);
   const portfolioRef = useRef<PortfolioEntry[]>([]);
@@ -7030,7 +7033,7 @@ export function OrderDetailWorkspace({
       }
     }
     writeOrdersListFlash(dealerSentFlashText(payload.vin, opts));
-    router.push(ADMIN_ORDERS_LIST_HREF);
+    router.push(resolveAdminOrdersListReturnHref());
     return null;
   };
 
@@ -7048,7 +7051,7 @@ export function OrderDetailWorkspace({
       }
     }
     writeOrdersListFlash(dealerSentFlashText(payload.vin, opts));
-    router.push(ADMIN_ORDERS_LIST_HREF);
+    router.push(resolveAdminOrdersListReturnHref());
   };
 
   /** Dīlera bloks «Sūtīt klientam»: tas pats servera PDF un sūtīšanas ceļš kā «Sūtīt atskaiti». */
@@ -7692,7 +7695,7 @@ export function OrderDetailWorkspace({
         <AdminMobileTopBar
           title={mobileOrderTitle}
           subtitle={vinBar || undefined}
-          backHref="/admin/dashboard"
+          backHref={ordersListBackHref}
           wrapTitle
           monoSubtitle
           hideWorkspaceSwitch

@@ -40,7 +40,15 @@ import {
   type AdminIngestFilter,
   type AdminOrderIngest,
 } from "@/lib/admin-mobile-ingest";
-import { ADMIN_ORDERS_INGEST_PARAM, parseAdminOrdersIngestParam } from "@/lib/admin-pro-today";
+import {
+  ADMIN_ORDERS_INGEST_PARAM,
+  ADMIN_ORDERS_RESULT_PARAM,
+  applyAdminOrdersListUrlPatch,
+  captureAdminOrdersListReturnFromPathname,
+  parseAdminOrdersIngestParam,
+  parseAdminOrdersResultFilter,
+  type AdminOrdersListUrlPatch,
+} from "@/lib/admin-orders-list-url";
 import {
   AdminMobileChips,
   AdminMobileRoundBtn,
@@ -628,7 +636,9 @@ function AdminOrdersMobileChrome({
           value={ingestFilter !== "all" ? `ing:${ingestFilter}` : colorFilter}
           onChange={(id) => {
             if (id === "unpaid") {
-              router.push(`${pathname}?view=unpaid`);
+              const p = new URLSearchParams(sp.toString());
+              p.set("view", "unpaid");
+              router.push(`${pathname}?${p.toString()}`);
               return;
             }
             if (id.startsWith("ing:")) {
@@ -849,17 +859,31 @@ export function AdminOrdersTable({
   const router = useRouter();
   const [completeOverride, setCompleteOverride] = useState<Record<string, boolean>>({});
   const [colorOverride, setColorOverride] = useState<Record<string, AuditResultColor | null>>({});
-  const [colorFilter, setColorFilter] = useState<AuditResultColor | "all" | "none">("all");
-  /** Telefons: ielases filtri «Nav nosūtīti / Kļūdas / Ielasa» (22.11 makets v3). */
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  // «Šodien» sākums atver sarakstu ar `?ielase=nav-nosutiti|kludas|ielasa`.
-  const [ingestFilter, setIngestFilter] = useState<AdminIngestFilter>(() =>
-    parseAdminOrdersIngestParam(searchParams?.get(ADMIN_ORDERS_INGEST_PARAM)),
+  const listPath = pathname || "/admin/dashboard";
+  /** URL avots: `?rez=` un `?ielase=` (Atpakaļ un pārlāde saglabā filtru). */
+  const colorFilter = parseAdminOrdersResultFilter(searchParams?.get(ADMIN_ORDERS_RESULT_PARAM));
+  const ingestFilter = parseAdminOrdersIngestParam(searchParams?.get(ADMIN_ORDERS_INGEST_PARAM));
+  const [, startListUrl] = useTransition();
+  const patchListUrl = useCallback(
+    (patch: AdminOrdersListUrlPatch) => {
+      const p = applyAdminOrdersListUrlPatch(searchParams?.toString() ?? "", patch);
+      const qs = p.toString();
+      startListUrl(() => router.replace(qs ? `${listPath}?${qs}` : listPath, { scroll: false }));
+    },
+    [listPath, router, searchParams],
+  );
+  const navigateToOrder = useCallback(
+    (href: string) => {
+      captureAdminOrdersListReturnFromPathname(listPath, searchParams?.toString() ? `?${searchParams}` : "");
+      router.push(href);
+    },
+    [listPath, router, searchParams],
   );
   const [cardMenuId, setCardMenuId] = useState<string | null>(null);
   const swipeRef = useRef<{ id: string; x: number; dx: number } | null>(null);
   const lastSwipeDx = useRef(0);
-  const pathname = usePathname();
   const deadlineFilter = parseAdminOrdersDeadlineFilter(searchParams?.get(ADMIN_ORDERS_DEADLINE_PARAM));
   // Laiks tikai pēc ielādes, lai serveris un pārlūks renderē vienu un to pašu.
   const [deadlineNow, setDeadlineNow] = useState<number | null>(null);
@@ -1035,7 +1059,7 @@ export function AdminOrdersTable({
                   aria-selected={on}
                   aria-label={c === "none" ? "Bez krāsas" : label}
                   title={c === "none" ? "Bez krāsas" : label}
-                  onClick={() => setColorFilter(c)}
+                  onClick={() => patchListUrl({ rez: c, ingest: "all" })}
                   className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] transition sm:h-7 sm:px-3 sm:text-[12.5px] ${on ? "bg-white font-semibold text-[var(--color-apple-text)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "font-medium text-[#3a3a3c]"}`}
                 >
                   {c === "all" ? null : c === "none" ? (
@@ -1074,15 +1098,9 @@ export function AdminOrdersTable({
       <div className="amx amx-orders md:hidden">
         <AdminOrdersMobileChrome
           colorFilter={colorFilter}
-          onColorFilter={(c) => {
-            setIngestFilter("all");
-            setColorFilter(c);
-          }}
+          onColorFilter={(c) => patchListUrl({ rez: c, ingest: "all" })}
           ingestFilter={ingestFilter}
-          onIngestFilter={(f) => {
-            setColorFilter("all");
-            setIngestFilter(f);
-          }}
+          onIngestFilter={(f) => patchListUrl({ ingest: f, rez: "all" })}
           ingestCounts={ingestCounts}
           filterCounts={filterCounts}
           belowTitle={belowTopBar}
@@ -1166,7 +1184,7 @@ export function AdminOrdersTable({
               window.open(v.orderHref, "_blank", "noopener,noreferrer");
               return;
             }
-            router.push(v.orderHref);
+            navigateToOrder(v.orderHref);
           };
           return (
             <li
@@ -1238,7 +1256,7 @@ export function AdminOrdersTable({
                   : (e) => {
                       if (e.key !== "Enter" && e.key !== " ") return;
                       e.preventDefault();
-                      router.push(v.orderHref);
+                      navigateToOrder(v.orderHref);
                     }
               }
             >
@@ -1487,7 +1505,7 @@ export function AdminOrdersTable({
                   window.open(orderHref, "_blank", "noopener,noreferrer");
                   return;
                 }
-                router.push(orderHref);
+                navigateToOrder(orderHref);
               };
               const mm = isPack ? packLabel : o.makeModel?.trim() || "";
               const manualUnpaid = isManualUnpaidAdminOrder(o);
@@ -1635,7 +1653,17 @@ export function AdminOrdersTable({
                       {isPack ? (
                         <span className="truncate text-[13.5px] text-[#1d1d1f]">{primaryClient}</span>
                       ) : (
-                        <Link href={orderHref} className="admin-nav-link truncate text-[13.5px] text-[#1d1d1f] hover:underline" aria-label={`Atvērt pasūtījumu: ${primaryClient}`}>
+                        <Link
+                          href={orderHref}
+                          onClick={() =>
+                            captureAdminOrdersListReturnFromPathname(
+                              listPath,
+                              searchParams?.toString() ? `?${searchParams}` : "",
+                            )
+                          }
+                          className="admin-nav-link truncate text-[13.5px] text-[#1d1d1f] hover:underline"
+                          aria-label={`Atvērt pasūtījumu: ${primaryClient}`}
+                        >
                           {primaryClient}
                         </Link>
                       )}

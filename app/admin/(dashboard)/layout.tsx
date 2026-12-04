@@ -9,6 +9,7 @@ import { needsUrgentCompanyLegalOnAdmin } from "@/lib/admin-orders";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { getAdminOrStaffActor, staffActorHomePath } from "@/lib/staff-auth";
 import { staffHasSection } from "@/lib/staff-roles";
+import { sanitizeAdminIntendedPath } from "@/lib/admin-orders-list-url";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +18,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   if (!actor) {
     const h = await headers();
     const intended = h.get("x-admin-intended-path")?.trim() || "/admin/dashboard";
-    const safe =
-      intended.startsWith("/admin") && !intended.startsWith("/admin/login")
-        ? intended
-        : "/admin";
+    const safe = sanitizeAdminIntendedPath(intended, "/admin/dashboard");
     redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
   }
 

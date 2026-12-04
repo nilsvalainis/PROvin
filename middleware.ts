@@ -260,7 +260,8 @@ export default async function middleware(request: NextRequest) {
     if (access === "login") return adminLoginRedirect(request);
     if (access === "forbidden") return adminForbiddenRedirect(request, actor);
     if (!isAdminLoginPath(pathname)) {
-      requestHeaders.set("x-admin-intended-path", pathname);
+      const intended = `${pathname}${request.nextUrl.search}`;
+      requestHeaders.set("x-admin-intended-path", intended);
     }
     return NextResponse.next({ request: { headers: requestHeaders } });
   }

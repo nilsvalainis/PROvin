@@ -38,6 +38,11 @@ describe("admin orders page query", () => {
     const r = queryAdminOrderRows(rows, parseAdminOrdersQuery({ sort: "oldest" }));
     expect(r.rows[2]!.id).toBe("cs_0");
   });
+
+  it("nederīgs sort un negatīvs limit -> noklusējums", () => {
+    expect(parseAdminOrdersQuery({ sort: "<script>", limit: "-1" }).sort).toBe("newest");
+    expect(parseAdminOrdersQuery({ limit: "-1" }).limit).toBeGreaterThan(0);
+  });
 });
 
 describe("telefons: neizpildītie + pa 5 (Nils 06.11)", () => {

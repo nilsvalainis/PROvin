@@ -848,11 +848,19 @@ export function IrissSludinajumiListClient({
   }, []);
 
   useEffect(() => {
-    const id = searchParams.get("listing");
+    const id = searchParams.get("listing")?.trim() ?? "";
     if (!id) return;
     setDrawerId(id);
     void markListingViewed(id);
-    // Atvērums no saites. markListingViewed ir stabils pēc slēguma.
+    if (drawerPushed.current) return;
+    const url = new URL(window.location.href);
+    const without = new URL(url);
+    without.searchParams.delete("listing");
+    window.history.replaceState(window.history.state, "", without);
+    url.searchParams.set("listing", id);
+    window.history.pushState(window.history.state, "", url);
+    drawerPushed.current = true;
+    // Deep link: pirmā Atpakaļ noņem paneli, nevis iziet no lapas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 

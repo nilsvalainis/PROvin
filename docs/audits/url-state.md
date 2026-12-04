@@ -220,12 +220,36 @@ Metode: statiska koda pārbaude (`useSearchParams`, `router.push` / `router.repl
 
 ---
 
+## 2. solis (PR #1733) - izlabojumi
+
+| ID | Statuss | Kods / testi |
+|----|---------|--------------|
+| URL-001 | Izlabots | `?rez=` + `lib/admin-orders-list-url.ts`, `AdminOrdersTable.tsx` |
+| URL-002 | Izlabots | `?ielase=` raksta ar `router.replace` |
+| URL-003 | Izlabots | `AdminOrdersViewSwitch`, mobile čips saglabā `q`/`sort` |
+| URL-004 | Izlabots | `sessionStorage` + `resolveAdminOrdersListReturnHref`, `OrderDetailWorkspace.tsx` |
+| URL-005 | Atlikts | Ritināšana - **lēmums Claude/Nils** (`it.todo`) |
+| URL-006 | Izlabots | `middleware.ts` `x-admin-intended-path` ar query, `sanitizeAdminIntendedPath` |
+| URL-010 | Izlabots | `parseAuctionArchiveListFilter` dashboard SSR |
+| URL-011 | Izlabots | `LoginEmailQueryCleanup` noņem `?email=` |
+| URL-013 | Daļēji | `Suspense` ap `AdminOrdersTable`, `AutoparksV2Cabinet` |
+| URL-015 | Izlabots | Deep link `?listing=` ievieš `replaceState` + `pushState` |
+| URL-016 | Atlikts | Cilnes / meklētājs - **lēmums Claude/Nils** |
+| URL-017 | Atlikts | Loģistikas skats - **lēmums Claude/Nils** |
+| URL-020 | Izlabots | `parseListingPeekSearchQuery` (200 zīmes), `parseListingPeekTab` |
+
+`URL_STATE_KNOWN_DEBT_COUNT = 3` (tikai URL-005, URL-016, URL-017).
+
+Testi: `lib/admin-orders-list-url.test.ts`, `lib/listing-peek-page-query.test.ts`, `lib/admin-orders-page-query.test.ts`, `lib/middleware-admin-gate.test.ts`.
+
+---
+
 ## Nākamie soļi (ārpus šī PR)
 
-1. Prioritāte PRO: URL-001, URL-002, URL-003, URL-004, URL-005.
-2. Infrastruktūra: URL-006, URL-013.
-3. IRISS: URL-016, URL-017, pēc URL-014 parauga.
-4. Katram labojumam - uzvedības tests (`lib/`), ne `toContain` avota tekstā.
+1. URL-005: scroll atjaunošanas paraugs PRO sarakstam (pēc Nila lēmuma).
+2. URL-016 / URL-017: IRISS prefs pārcelšana URL (pēc Nila lēmuma).
+3. URL-019: pavadzīmju modāļi URL (zemāka prioritāte).
+4. Katram jaunam labojumam - uzvedības tests (`lib/`), ne `toContain` avota tekstā.
 
 ## Nav apgūts šajā auditā
 
