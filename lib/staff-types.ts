@@ -75,7 +75,8 @@ export type StaffAuditAction =
   | "point_viewed"
   | "point_edited"
   | "print"
-  | "route_export";
+  | "route_export"
+  | "admin_attempt";
 
 export type StaffAuditEntry = {
   id: string;
@@ -138,7 +139,8 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "point_viewed" ||
     value === "point_edited" ||
     value === "print" ||
-    value === "route_export"
+    value === "route_export" ||
+    value === "admin_attempt"
   );
 }
 

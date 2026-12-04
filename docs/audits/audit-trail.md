@@ -1,7 +1,20 @@
 # Admin darbību žurnāla audits (PROVIN + IRISS)
 
 **Datums:** 2025-12-04  
-**Apjoms:** 1. solis - inventarizācija un riski. Bez produkta koda izmaiņām, bez DB migrācijām.
+**Apjoms:** 1. solis - inventarizācija; **2. solis** - droši labojumi (bez shēmas migrācijām, esošie ieraksti netiek pārrakstīti).
+
+### 2. solis - izdarīts (2025-12-04)
+
+| ID | Statuss | Izmaiņa |
+|----|---------|---------|
+| AT-005 | Daļēji labots | Jaunos `admin-change-history` ierakstos opcionāls `actorId` (`env-admin` / staff `usr_*`); `lib/admin-change-actor.ts` |
+| AT-008 | Daļēji labots | Jaunos **diff** maskē `lib/audit-trail-sanitize.ts`; `snapshot` pilns PII atjaunošanai (AT-008b atvērts) |
+| AT-009 | Daļēji labots | Jaunos staff audit `meta.email` maskēts; IP/kopdokuments (AT-009b atvērts) |
+| AT-011 | Labots | `auditTime` / dienu grupas `Europe/Riga` caur `formatAdminChangeWhen` |
+| AT-017 | Daļēji labots | `waybill_result` `meta.executor` + `requestedBy` |
+| AT-021 | Daļēji labots | `admin_attempt` staff žurnālam; Stripe atmaksas kļūda + login `meta.ok: false` |
+
+**Atvērtie parādi:** `AUDIT_TRAIL_KNOWN_DEBT_COUNT = 16` (`lib/audit-trail-audit.test.ts`).
 
 ## Kopsavilkums
 
@@ -20,7 +33,7 @@ PROVIN un IRISS šobrīd izmanto **vairākus paralelus** reģistrēšanas mehān
 
 **Nav:** vienotas PROVIN admin darbību vēstures (workspace, avotu ielāde, partnera cenas, atmaksa, slēdži).
 
-Laiki: `admin-change-history` UI formatē ar `Europe/Riga` (`formatAdminChangeWhen`); glabāšana - ISO UTC. Staff žurnāla UI (`auditTime`) **neizmanto** `Europe/Riga`.
+Laiki: glabāšana - ISO UTC. Attēlošana - `Europe/Riga` (`formatAdminChangeWhen`, staff `auditTime` un dienu grupas).
 
 ---
 
@@ -64,9 +77,11 @@ Laiki: `admin-change-history` UI formatē ar `Europe/Riga` (`formatAdminChangeWh
 
 ### AT-005 - PROVIN env adminaktors bez stabila id
 
+**Statuss (2. solis):** daļēji labots - jaunos ierakstos `actorId`; `by` joprojām displeja vārds.
+
 | | |
 |---|---|
-| **Vieta** | `lib/admin-auth.ts:225-228`, `lib/iriss-pasutijumi-store.ts:1336` |
+| **Vieta** | `lib/admin-change-actor.ts`, `lib/iriss-pasutijumi-store.ts`, `lib/admin-change-history.ts` |
 | **Scenārijs** | IRISS saglabāšana ar `adminActorLabel()` = `ADMIN_USERNAME`, ne `ENV_ADMIN_USER_ID`. |
 | **Risks** | Pārdēvēts lietotājvārds = „cits” operators vēsturē; nav mapējams uz staff/extra kontiem. |
 | **Ieteikums** | Vēsturē glabāt `actorId` + opciju `displayName`; env admin - `env-admin` konstante. |
@@ -91,18 +106,22 @@ Laiki: `admin-change-history` UI formatē ar `Europe/Riga` (`formatAdminChangeWh
 
 ### AT-008 - Sensitīvie klienta dati change-history difos un snapshot
 
+**Statuss (2. solis):** AT-008a labots (jauni **diff** maskēti); AT-008b atvērts (`snapshot` pilns PII atjaunošanai).
+
 | | |
 |---|---|
-| **Vieta** | `lib/admin-change-history.ts:75-85`, `166-169`, `342-352`, `459-489` |
+| **Vieta** | `lib/audit-trail-sanitize.ts`, `lib/admin-change-history.ts` (`appendAdminChangeHistory`) |
 | **Scenārijs** | Saglabā IRISS pasūtījumu ar `phone`, `email`, `vin` (līdz `ADMIN_CHANGE_VALUE_MAX` 8000). |
 | **Risks** | Pilns tālrunis/e-pasts Blob privātajā žurnālā; piekļuve admin = visa vēsture. |
 | **Ieteikums** | Maskēt `phone`/`email` diffos; VIN tikai pēdējās zīmes žurnālam (kā relejos). **lēmums Claude/Nils:** maskēšanas līmenis. |
 
 ### AT-009 - Staff audit: PII un mutējams kopdokuments
 
+**Statuss (2. solis):** AT-009a labots (jaunu ierakstu `meta.email`); AT-009b atvērts (IP, atsevišķs žurnāls).
+
 | | |
 |---|---|
-| **Vieta** | `lib/staff-store.ts:119-131`, `236-245`, `164-182` |
+| **Vieta** | `lib/staff-store.ts` (`sanitizeStaffAuditMeta`) |
 | **Scenārijs** | Uzaicinājums, login, lomu maiņa - žurnāls masīvā `audit` blakus lietotājiem/parolēm (hash). |
 | **Risks** | `meta.email`, `ip`, `userAgent`; dokuments pārrakstāms; nav atsevišķa nemaināma žurnāla. |
 | **Ieteikums** | Atsevišķs audit JSONL; meta bez pilna e-pasta (tikai `userId`). **lēmums Claude/Nils:** IP glabāšana. |
@@ -118,9 +137,11 @@ Laiki: `admin-change-history` UI formatē ar `Europe/Riga` (`formatAdminChangeWh
 
 ### AT-011 - Staff žurnāla laiks UI bez Europe/Riga
 
+**Statuss (2. solis):** labots.
+
 | | |
 |---|---|
-| **Vieta** | `lib/iriss-staff-audit-days.ts:5-7`, `33-37`; `components/admin/IrissStaffUsersClient.tsx:7` |
+| **Vieta** | `lib/iriss-staff-audit-days.ts` |
 | **Scenārijs** | Darbinieku žurnāls adminā - grupēšana un `HH:MM` pēc servera/Vercel TZ. |
 | **Risks** | Atšķirība no Rīgas laika (sezonas, DST); „vakardienas 21:45” problēma tik daļēji risināta. |
 | **Ieteikums** | Tāpat kā `formatAdminChangeWhen` - `Intl` ar `Europe/Riga` attēlošanai. |
@@ -172,9 +193,11 @@ Laiki: `admin-change-history` UI formatē ar `Europe/Riga` (`formatAdminChangeWh
 
 ### AT-017 - Pavadzīmes rezultāts auditā - pieprasītājs, ne izpildītājs
 
+**Statuss (2. solis):** daļēji labots - `meta.executor`, `meta.requestedBy`; `userId` vēl pieprasītājs.
+
 | | |
 |---|---|
-| **Vieta** | `lib/iriss-waybill-requests-store.ts:901-910` |
+| **Vieta** | `lib/iriss-waybill-requests-store.ts` (`waybill_result`) |
 | **Scenārijs** | Aivars/cron izdod vai kļūdina pavadzīmi; `waybill_result` `userId: result.createdBy`. |
 | **Risks** | Cron/aģents izskatās kā klients/darbinieks, kas iesniedza pieprasījumu. |
 | **Ieteikums** | `meta.executor` (`aivars`, `relay`, `system`) un atsevišķs `requestedBy`. |
@@ -208,9 +231,11 @@ Laiki: `admin-change-history` UI formatē ar `Europe/Riga` (`formatAdminChangeWh
 
 ### AT-021 - Neveiksmīgas darbības netiek reģistrētas kā veiksmīgas (pozitīvs), bet trūkst failure audit
 
+**Statuss (2. solis):** daļēji labots - `admin_attempt` + dīlera atmaksas Stripe kļūda; nav pilna centrālā failure žurnāla.
+
 | | |
 |---|---|
-| **Vieta** | `app/api/admin/dealer-data/refund/route.ts:457-459`; `notify-report-ready-handler.ts:486-489` |
+| **Vieta** | `lib/admin-audit-attempt.ts`, `app/api/admin/dealer-data/refund/route.ts`, `app/api/admin/login/route.ts` |
 | **Scenārijs** | Atmaksa vai e-pasts neizdodas - API 5xx, žurnālā nav „success”. |
 | **Risks** | Nav centrālā „mēģinājumu” žurnāla (tikai servera `console`); grūti auditēt atkārtotus mēģinājumus. |
 | **Ieteikums** | Opcionāls `admin_action_attempt` ar `ok: false` (bez sensitīviem datiem). **lēmums Claude/Nils.** |

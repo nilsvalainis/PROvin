@@ -20,6 +20,7 @@ import {
   resolveDealerRefundClientEmail,
   type DealerRefundPrep,
 } from "@/lib/admin-dealer-data-refund";
+import { recordAdminStaffAttempt } from "@/lib/admin-audit-attempt";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId, readOrderDraft } from "@/lib/admin-order-draft-store";
 import { isManualOrderId } from "@/lib/admin-manual-orders";
@@ -455,6 +456,12 @@ export async function POST(req: Request) {
     await releaseDealerRefundLock(sessionId);
     const detail = e instanceof Error ? e.message.slice(0, 300) : "unknown";
     console.error("[admin/dealer-data/refund] stripe refund failed", { sessionId, detail });
+    await recordAdminStaffAttempt({
+      feature: "dealer_refund",
+      ok: false,
+      target: sessionId,
+      detail,
+    });
     // Atmaksa neizdevās - e-pastu NESŪTA.
     return NextResponse.json({ error: "refund_failed", detail, emailSent: false }, { status: 502 });
   }

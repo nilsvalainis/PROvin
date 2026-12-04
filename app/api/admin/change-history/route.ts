@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminActorLabel } from "@/lib/admin-auth";
+import { adminChangeActorFromEnv, adminChangeActorFromStaff } from "@/lib/admin-change-actor";
 import { getAdminOrStaffActor, isWaybillOnlyActor } from "@/lib/staff-auth";
 import { staffHasSection, type IrissSection } from "@/lib/staff-roles";
 import {
@@ -47,8 +47,8 @@ async function requireHistoryAccess(kind: AdminChangeHistoryKind | null) {
   return { ok: false as const, response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) };
 }
 
-function historyActorLabel(actor: { kind: "admin"; name: string } | { kind: "staff"; user: { name: string } }): string {
-  return actor.kind === "admin" ? adminActorLabel() : actor.user.name.slice(0, 80);
+function historyActor(actor: { kind: "admin"; name: string } | { kind: "staff"; user: { id: string; name: string } }) {
+  return actor.kind === "admin" ? adminChangeActorFromEnv() : adminChangeActorFromStaff(actor.user);
 }
 
 export async function GET(req: Request) {
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
   }
   const snapshot = await loadAdminChangeSnapshot(kind, recordId, entryId, SCOPE);
   if (!snapshot) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const by = historyActorLabel(gate.actor);
+  const actor = historyActor(gate.actor);
 
   if (kind === "iriss-order") {
     const current = await readIrissPasutijums(recordId);
@@ -89,7 +89,8 @@ export async function POST(req: Request) {
     const next = applyIrissOrderSnapshot(current, snapshot);
     const saved = await writeIrissPasutijums(next, {
       expectedWorkspaceRevision: current.workspaceRevision,
-      historyBy: by,
+      historyBy: actor.by,
+      historyActorId: actor.actorId,
       historyAction: "restore",
     });
     if (!saved.ok) {
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
   }
 
   if (kind === "iriss-waybill") {
-    const record = await restoreIrissPavadzimeSnapshot(recordId, snapshot, by);
+    const record = await restoreIrissPavadzimeSnapshot(recordId, snapshot, actor.by);
     if (!record) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json({ ok: true, record });
   }
@@ -113,7 +114,7 @@ export async function POST(req: Request) {
   const next = await patchIrissListingMatchStatus(
     [{ orderId: parsed.orderId, listingId: parsed.listingId, status }],
     new Date().toISOString(),
-    { by, action: "restore" },
+    { by: actor.by, action: "restore" },
   );
   if (!next) return NextResponse.json({ error: "store_disabled" }, { status: 503 });
   return NextResponse.json({

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { maskEmail } from "@/lib/report-recipient-guard";
 import {
   acceptStaffInvite,
   authenticateStaffPassword,
@@ -261,6 +262,6 @@ describe("staff store access lifecycle", () => {
     expect(second.user.id).not.toBe(first.user.id);
     expect(second.user.email).toBe(email);
     const audit = await listStaffAudit(40);
-    expect(audit.some((row) => row.action === "user_deleted" && row.meta.email === email)).toBe(true);
+    expect(audit.some((row) => row.action === "user_deleted" && row.meta.email === maskEmail(email))).toBe(true);
   });
 });

@@ -75,7 +75,11 @@ function parseLog(raw: string, kind: AdminChangeHistoryKind, recordId: string, t
       if (!isSafeAdminChangeEntryId(item.id) || item.kind !== kind || item.recordId !== recordId || item.tenantId !== tenantId) continue;
       if (item.action !== "save" && item.action !== "restore") continue;
       if (!item.snapshot || typeof item.snapshot !== "object" || !Array.isArray(item.fields)) continue;
-      entries.push(item);
+      const actorId =
+        typeof (item as { actorId?: unknown }).actorId === "string"
+          ? (item as { actorId: string }).actorId.trim().slice(0, 80)
+          : "";
+      entries.push(actorId ? { ...item, actorId } : item);
     }
     return { version: 1, kind, recordId, tenantId, entries };
   } catch {
@@ -142,6 +146,7 @@ export async function recordAdminChangeHistory(input: {
   before: Record<string, string>;
   after: Record<string, string>;
   by?: string;
+  actorId?: string;
   action?: AdminChangeHistoryAction;
   at?: string;
 }): Promise<void> {
@@ -161,6 +166,7 @@ export async function recordAdminChangeHistory(input: {
     tenantId: input.tenantId,
     at: input.at ?? new Date().toISOString(),
     by: input.by,
+    actorId: input.actorId,
     action: input.action ?? "save",
     before: input.before,
     after: input.after,
