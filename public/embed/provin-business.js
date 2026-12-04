@@ -13,6 +13,9 @@
  */
 (function () {
   "use strict";
+  var g = typeof globalThis !== "undefined" ? globalThis : window;
+  if (g.__PROVIN_BUSINESS_BOOTED) return;
+  g.__PROVIN_BUSINESS_BOOTED = true;
   var script = document.currentScript;
   var ORIGIN = "https://www.provin.lv";
   /** Testiem lokāli; partnera kopija vienmēr ved uz provin.lv. */
