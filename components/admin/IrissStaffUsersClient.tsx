@@ -119,6 +119,9 @@ const AUDIT_LABEL: Record<StaffAuditEntry["action"], string> = {
   b2b_demo_session_ended: "beidza B2B demo sesiju",
   b2b_demo_auction_session_saved: "saglabāja B2B demo izsoles sesiju",
   order_client_marks_mutated: "laboja klienta saziņas atzīmes",
+  order_workspace_mutated: "laboja pasūtījuma workspace",
+  iriss_relay_mutated: "IRISS releja darbība",
+  waybill_event: "pavadzīmes pieprasījuma notikums",
 };
 
 function initials(name: string): string {

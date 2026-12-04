@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-04",
-  "knownDebtCount": 12,
+  "knownDebtCount": 0,
   "entries": {
     "DELETE /api/admin/ad-spend": {
       "sensitive": false,
@@ -360,9 +360,8 @@
     },
     "POST /api/admin/csdd-tech-data": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "DELETE /api/admin/dealer-check": {
       "sensitive": true,
@@ -467,9 +466,8 @@
     },
     "POST /api/admin/ecsdd/session": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/google-sessions": {
       "sensitive": false,
@@ -1162,21 +1160,18 @@
     },
     "POST /api/admin/order-dropbox-sync": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/order-dropbox-upload": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/order-plate-vin-resolve": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/order-upsell": {
       "sensitive": true,
@@ -1195,15 +1190,13 @@
     },
     "POST /api/admin/order-vin-scan": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/order-vin-scan-photos": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/outvin/capabilities": {
       "sensitive": false,
@@ -1532,9 +1525,8 @@
     },
     "POST /api/iriss/aivars/waybill-plates": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/iriss/aivars/waybill-requests/:id/claim": {
       "sensitive": true,
@@ -1543,9 +1535,8 @@
     },
     "POST /api/iriss/aivars/waybill-requests/:id/events": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/iriss/aivars/waybill-requests/:id/release": {
       "sensitive": true,
@@ -1559,9 +1550,8 @@
     },
     "POST /api/iriss/csdd-registrs": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/iriss/logistics/cars": {
       "sensitive": false,
@@ -1575,9 +1565,8 @@
     },
     "POST /api/iriss/pavadzimes/sync": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/partner/lead": {
       "sensitive": false,
@@ -1624,7 +1613,8 @@
       "sensitive": true,
       "audited": false,
       "mechanism": "none",
-      "debt": "P2"
+      "note": "Apzināts izņēmums: vienmēr vienāda atbilde (nav konta uzskaites); rate limit pēc IP. Staff audits neieraksta e-pastu.",
+      "auditExempt": true
     },
     "POST /api/partner/password/reset": {
       "sensitive": true,

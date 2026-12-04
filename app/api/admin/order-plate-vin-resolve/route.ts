@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { recordOrderWorkspaceStaffAudit } from "@/lib/admin-order-workspace-staff-audit";
 import { resolveOrderVinFromPlate } from "@/lib/order-plate-vin-resolve";
 
 export const runtime = "nodejs";
@@ -41,6 +42,18 @@ export async function POST(req: Request) {
     listingUrl: order.listingUrl,
     force: true,
     runDownstream: true,
+  });
+
+  await recordOrderWorkspaceStaffAudit({
+    req,
+    logTag: "admin/order-plate-vin-resolve",
+    sessionId,
+    op: "plate_vin_resolve",
+    meta: {
+      ok: Boolean(result.effectiveVin),
+      reason: result.reason ?? "",
+      inProgress: result.reason === "in_progress",
+    },
   });
 
   return NextResponse.json(result);

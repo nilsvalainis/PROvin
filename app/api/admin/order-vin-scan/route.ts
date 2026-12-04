@@ -10,6 +10,7 @@ import { ORDER_VIN_SCAN_BROWSER_IMPORT_IDS, parseOrderVinScanRecord } from "@/li
 import { applyBrowserArchiveHtml } from "@/lib/order-vin-scan-browser-html";
 import { trackVinScanBrowserImport } from "@/lib/vin-scan/monitor-store";
 import { upsertOrderDraftVinScan } from "@/lib/admin-order-draft-store";
+import { recordOrderWorkspaceStaffAudit } from "@/lib/admin-order-workspace-staff-audit";
 import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
 
 export const runtime = "nodejs";
@@ -83,6 +84,13 @@ export async function POST(req: Request) {
             pageUrl,
             html,
           });
+          await recordOrderWorkspaceStaffAudit({
+            req,
+            logTag: "admin/order-vin-scan",
+            sessionId,
+            op: "vin_scan_browser_import",
+            meta: { sourceId: id, ok: true },
+          });
           return NextResponse.json({ ok: true, vinScan: applied.record });
         }
         const clientStatus = br.status === "found" || br.status === "none" ? br.status : "";
@@ -123,6 +131,13 @@ export async function POST(req: Request) {
       const saved = await upsertOrderDraftVinScan(sessionId, next);
       if (!saved.ok) return NextResponse.json({ error: saved.error }, { status: 500 });
       trackVinScanBrowserImport({ route: "order-vin-scan", event: "import_saved", id, httpStatus, pageUrl, html });
+      await recordOrderWorkspaceStaffAudit({
+        req,
+        logTag: "admin/order-vin-scan",
+        sessionId,
+        op: "vin_scan_browser_status",
+        meta: { sourceId: id, status },
+      });
       return NextResponse.json({ ok: true, vinScan: next });
     }
 
@@ -140,6 +155,14 @@ export async function POST(req: Request) {
         (err) => console.error("[order-vin-scan] retry:", err),
       ),
     );
+
+    await recordOrderWorkspaceStaffAudit({
+      req,
+      logTag: "admin/order-vin-scan",
+      sessionId,
+      op: "vin_scan_start",
+      meta: { force, singleSource: Boolean(sourceId) },
+    });
 
     return NextResponse.json({
       ok: true,
