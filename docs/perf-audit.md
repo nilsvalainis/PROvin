@@ -45,7 +45,7 @@ Admin **pages** are `force-dynamic` (`ƒ`). Route-table First Load JS from the s
 | `/admin/iriss/sludinajumi` | 1190-line list client | large |
 | `/admin/iriss/pasutijumi/[id]` | `IrissPasutijumsEditor` 2667 lines, static import | largest IRISS |
 | `/admin/orders/[sessionId]` | `AdminOrderDetailPageClient` already `next/dynamic` + `ssr: false` | TipTap / workspace deferred |
-| `/b2b-demo/pasutijumi*` | 197-201 B page + **167 kB** first load | demo, not admin |
+| `/b2b-demo/pasutijumi*` | lazy `B2bDemoOrderForm` + atsevišķs saraksts | sk. PR veiktspejas tabulu |
 | `/dev/pro-order-rail-preview` | 3.09 kB | 306 kB |
 | `/s/[token]` | 4.75 kB | 291 kB |
 
