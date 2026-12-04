@@ -191,13 +191,7 @@ export function AdminCollapsibleShell({
         data-admin-block={blockId}
         className={`provin-card overflow-hidden rounded-xl border-0 bg-transparent shadow-[0_2px_22px_rgba(15,23,42,0.055)] ${strip} ${fullscreenShellClass} ${className}`}
       >
-        <div
-          className={`provin-card-head flex min-w-0 flex-wrap items-start justify-between gap-2 px-2 py-2 ${
-            fullscreen
-              ? "max-md:sticky max-md:top-0 max-md:z-10 max-md:border-b max-md:border-[var(--admin-border-subtle)] max-md:bg-[var(--admin-surface-elevated)]"
-              : ""
-          }`}
-        >
+        <div className="provin-card-head flex min-w-0 flex-wrap items-start justify-between gap-2 px-2 py-2">
           <div className="min-w-0 flex-1">{header}</div>
           <div
             data-accordion-no-toggle
@@ -217,13 +211,7 @@ export function AdminCollapsibleShell({
       data-admin-block={blockId}
       className={`provin-card overflow-hidden rounded-xl border-0 bg-transparent shadow-[0_2px_22px_rgba(15,23,42,0.055)] ${strip} ${fullscreenShellClass} ${className}`}
     >
-      <div
-        className={`provin-card-head flex min-w-0 items-stretch gap-0 ${
-          fullscreen
-            ? "max-md:sticky max-md:top-0 max-md:z-10 max-md:border-b max-md:border-[var(--admin-border-subtle)] max-md:bg-[var(--admin-surface-elevated)]"
-            : ""
-        }`}
-      >
+      <div className="provin-card-head flex min-w-0 items-stretch gap-0">
         <div
           className="min-w-0 flex-1 cursor-pointer select-none"
           onClick={onHeaderClick}

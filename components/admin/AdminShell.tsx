@@ -76,7 +76,7 @@ export function AdminShell({ children, notice, workspace = "pro" }: Props) {
           ? "0px"
           : workspace === "iriss"
             ? IRISS_MOBILE_TABBAR_H_CSS
-            : ADMIN_MOBILE_TABBAR_H_CSS,
+            : "var(--admin-dock-room, " + ADMIN_MOBILE_TABBAR_H_CSS + ")",
       }}
     >
       {mobile ? null : <AdminSidebar collapsed={collapsed} onToggle={toggle} workspace={workspace} />}

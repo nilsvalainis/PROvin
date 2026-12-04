@@ -16,10 +16,10 @@
     line-height: 1;
   }
 
-  /* Statistika: skaitļi vienā rindā (4), bez pelēkām kastītēm. */
+  /* Statistika: 2x2 režģis, etiķetes var iezīt divās rindās. */
   .amx-pg--statistika [data-amx-kpis] {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 0 !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 2px !important;
     overflow: hidden;
     border-radius: var(--amx-r);
     border: 1px solid var(--amx-edge);
@@ -28,14 +28,15 @@
   .amx-pg--statistika [data-amx-kpis] > div {
     border-radius: 0 !important;
     background: transparent !important;
-    padding: 10px 6px !important;
+    padding: 10px 8px !important;
     text-align: center;
   }
   .amx-pg--statistika [data-amx-kpis] > div p:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 10.5px !important;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 11px !important;
     letter-spacing: 0 !important;
     text-transform: none !important;
   }
@@ -79,15 +80,16 @@
     line-height: 18px;
     text-align: center;
   }
-  /* Cenas: nosaukums + lauks vienā rindā. */
+  /* Cenas: nosaukums virs lauka, lai vietturis neapgriežas. */
   .amx-pg--partneri [data-amx-price-row] {
     display: flex !important;
-    align-items: center;
-    gap: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
   }
   .amx-pg--partneri [data-amx-price-row] > span:first-child {
     min-width: 0;
-    flex: 1;
+    flex: none;
     margin: 0 !important;
     color: var(--amx-tx) !important;
     font-size: 14px !important;
@@ -96,10 +98,16 @@
     text-transform: none !important;
   }
   .amx-pg--partneri [data-amx-price-row] > input {
-    width: 132px !important;
+    width: 100% !important;
     flex: none;
     margin-top: 0 !important;
-    text-align: right;
+    text-align: left;
+  }
+  .amx-pg--partneri [data-amx-price-min] {
+    display: block !important;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--amx-mut);
   }
 
   /* Tekstu šabloni: cilnes vienā rindā (ritināmas); «mainīts» - pelēks teksts. */
