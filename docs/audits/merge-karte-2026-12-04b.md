@@ -109,17 +109,31 @@ Tikai lasīšanas atskaite. Nekas nav sapludināts, nav deploy, nav rebase uz at
 
 ---
 
-## CI bloķētāji (pirms merge)
+## CI kļūdas
 
-| PR | Pēcējā kļūda (īsumā) |
-|---|---|
-| #1700 | `lib/notify-report-ready-server-pdf.test.ts` / `cron-notify-dedupe-store` |
-| #1726 | `lib/email/remaining-emails-i18n.test.ts` (DE veidņu teksts) |
-| #1743 | `lib/csdd-parsera-kludas-2026-11-23.test.ts` (iespējams konkurence ar citu `main` izmaiņu, pārbaudīt pēc rebase) |
-| #1759 | `AdminVinScanV4.test.tsx` (gaida `lasa…`, saņem pilnu statusa rindu) |
-| #1761 | Vitest kļūda ar admin/Iriss komponentes importiem (skat. CI žurnālu) |
+GitHub Actions darbs `test`: soļi `Vitest` → `Typecheck` (`tsc`) → `Build` (`next build`). Tālāk minētie PR krita **Vitest** posmā (vai gaida atkārtotu CI pēc labojuma).
 
-**#1720:** nav GitHub Actions `test` check ieraksta (tikai Vercel). Papildus **CONFLICTING** un jārebāzē pēc `main` / `#1760` attiecībā uz `docs/komandu-zinojumi.md`.
+### Salabots (2026-12-04, push uz PR zariem)
+
+| PR | Solis | Cēlonis | Labojums | Commit |
+|---:|---|---|---|---|
+| #1759 | Vitest | `AdminVinScanV4.test.tsx`: pēc ERR-026 produkts rāda `VIN_SCAN_LOADING` (`nolasīšana…`), tests vēl gaidīja `lasa…` | Tests pārslēgts uz `VIN_SCAN_LOADING` (uzvedība, ne UI atgriešana) | `3cb6d211b` |
+| #1761 | Vitest | `lib/iriss-listing-drawer-panel.test.ts`: avota teksta aserts `z-[60]`, bet `IrissListDrawer` / saraksts lieto `Z_INDEX_TW.drawer` | Tests pārbauda `Z_INDEX_TW` tokenus un skaitlisko skalu | `ec8f57726` |
+
+`tsc` un eslint uz mainītajiem testiem pirms push: zaļi.
+
+### Diagnoze tikai (bez push)
+
+| PR | Solis | Kas krīt | Kāpēc | Aptuvenais labojums |
+|---:|---|---|---|---|
+| #1700 | Vitest | `lib/notify-report-ready-audit-send.test.ts` (6/6) | Pēc paziņojumu/`notify-report-ready-handler` izmaiņām izsauc `getOrderDraftBlobConfig`, bet `vi.mock("@/lib/admin-order-draft-store")` eksportu nesniedz | Paplašināt mock ar `importOriginal` vai pievienot `getOrderDraftBlobConfig` atgriešanu | **Mazs** (1 tests fails, 1 mock bloks) |
+| #1726 | Vitest | `lib/email/remaining-emails-i18n.test.ts` (12/73, bloks «izsoļu arhīvs «Sūtīt klientam»») | PR ievies `publicAuditsPlanCtaUrl()` e-pastos (`lib/email/html-templates.ts`); tests joprojām gaida `provin.lv/${lang}?plan=audits`, bet Vitest vidē CTA ir `http://localhost:3000/...?plan=audits` | Testos salāgot ar `publicAuditsPlanCtaUrl(lang)` vai `getPublicSiteOrigin()` | **Mazs** (viena asertu rinda × 12 varianti) |
+| #1743 | Vitest | `lib/csdd-parsera-kludas-2026-11-23.test.ts`, `lib/csdd-bloki.test.ts`, `lib/admin-ai-mileage-forensics.test.ts` (pa 1+ testam) | 2. solis: daudzskaitļa / formulējumu izmaiņas `lib/csdd-bloki.ts`, `lib/admin-ai-mileage-forensics.ts` u.c.; fiksētie e.csdd tekstu paraugi vairs nesakrīt | Atjaunināt sagaidītos virknes snapshot/testos (ne produkta atgriešana) | **Vidējs** (3 faili, vairāki aserti par OCTA/AI faktiem) |
+
+### Citi atgādinājumi
+
+- **#1720:** bieži nav GitHub `test` check (tikai Vercel). **CONFLICTING** ar `main` (`docs/komandu-zinojumi.md`).
+- Pēc #1759 / #1761 push: gaidāms jauns CI runs; pārbaudīt, ka `Vitest` ir zaļš.
 
 ---
 
