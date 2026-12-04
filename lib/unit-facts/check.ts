@@ -110,6 +110,18 @@ function normalizedNumbers(text: string): Set<number> {
   return set;
 }
 
+/** Rādījumu starpības (|a - b|), lai aprēķinātu intervālu neuzskata par «bez avota». Griesti - lieli konteksti. */
+const DERIVABLE_KM_MAX_VALUES = 400;
+export function derivableKmDifferences(nums: ReadonlySet<number>): Set<number> {
+  const vals = [...nums].filter((n) => n >= 100 && n <= 2_000_000).sort((a, b) => a - b);
+  const out = new Set<number>();
+  if (vals.length > DERIVABLE_KM_MAX_VALUES) return out;
+  for (let i = 0; i < vals.length; i += 1) {
+    for (let j = i + 1; j < vals.length; j += 1) out.add(vals[j]! - vals[i]!);
+  }
+  return out;
+}
+
 function flagKey(f: FactCheckFlag): string {
   return `${f.id}|${f.factId ?? ""}|${f.sentence}`;
 }
@@ -202,7 +214,7 @@ export function checkAiCommentFacts(
       id: "unsourced_campaign_code",
       level: "W",
       kind: "unsourced",
-      message: `Kampaņas/atsaukuma kods ${code} nav atrasts pasūtījuma datos vai faktu bāzē — pārbaudi avotu.`,
+      message: `Kampaņas/atsaukuma kods ${code} nav atrasts pasūtījuma datos vai faktu bāzē - pārbaudi avotu.`,
       sentence: s,
     });
   }
@@ -229,16 +241,18 @@ export function checkAiCommentFacts(
   // 6) Konkrēti apkopes intervāli bez avota (nav datos un nav faktu bāzē).
   const ctxNums = normalizedNumbers(contextText);
   const factNums = new Set<number>(applied.flatMap((f) => kmNumbers(f.statementLv)));
+  // 04.12 (Nils): no faktiem aprēķināts skaitlis (starpība starp diviem rādījumiem, intervāls) ir pamatots.
+  const derived = derivableKmDifferences(ctxNums);
   for (const s of sentences) {
     if (!INTERVAL_CTX_RE.test(s) || INTERVAL_DATA_RE.test(s)) continue;
     const nums = kmNumbers(s);
-    const unknown = nums.filter((n) => !ctxNums.has(n) && !factNums.has(n));
+    const unknown = nums.filter((n) => !ctxNums.has(n) && !factNums.has(n) && !derived.has(n));
     if (unknown.length === 0) continue;
     push({
       id: "unsourced_interval",
       level: "W",
       kind: "unsourced",
-      message: `Intervāls ${unknown.map((n) => n.toLocaleString("lv-LV")).join(", ")} km nav ne pasūtījuma datos, ne faktu bāzē — vajag avotu.`,
+      message: `Intervāls ${unknown.map((n) => n.toLocaleString("lv-LV")).join(", ")} km nav ne pasūtījuma datos, ne faktu bāzē - vajag avotu.`,
       sentence: s,
     });
   }
