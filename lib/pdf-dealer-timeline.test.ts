@@ -1,3 +1,4 @@
+import { getClientReportPrintCss } from "@/lib/client-report-html";
 import { describe, expect, it } from "vitest";
 import { extractDealerFactsFromServiceWorks } from "@/lib/admin-ai-dealer-facts";
 import { KEY_READ_HISTORY_LABEL } from "@/lib/vendor-service-history";
@@ -241,11 +242,14 @@ describe("BMW D17 Hood is not an engine swap in Lielie darbi", () => {
     expect(summaryHidden).not.toContain("Virsbūve / stikls");
   });
 
-  it("Kampaņas veiktas: bez kampaņas ierakstiem „Nav datu” (sarkanā), nevis „Nē”", () => {
+  it("Kampaņas veiktas: bez kampaņas ierakstiem „Nav datu” (neitrāli pelēkā, nevis sarkanā), nevis „Nē”", () => {
     const rows = [{ date: "07.07.2010", odometer: "20809", location: "", works: "Apkope A, dzinēja eļļas maiņa" }];
     const html = buildDealerVisitSummaryHtml(rows, extractDealerFactsFromServiceWorks(rows));
     expect(html).toContain("Kampaņas veiktas");
     expect(html).toMatch(/pdf-svc-summary__cell--nodata"><span>Kampaņas veiktas<\/span><b>Nav datu<\/b>/);
+    const css = getClientReportPrintCss();
+    expect(css).toMatch(/\.pdf-svc-summary__cell--nodata b\{background:#EEF0F3/);
+    expect(css).not.toMatch(/pdf-svc-summary__cell--nodata b[^{]*\{background:#FCEBEA/);
     expect(html).not.toMatch(/<b>Nē<\/b>/);
   });
 });

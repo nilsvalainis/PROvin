@@ -3494,7 +3494,10 @@ ${clientReportPageChromeCss(running)}
       .pdf-life-ta--ok::before,.pdf-life-ta--warn::before{content:"";display:inline-block;width:6px;height:6px;border-radius:999px;margin-right:6px;vertical-align:1px;
         background:#2E9D5A;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
       .pdf-life-ta--warn::before{background:#D9902A;}
-      .pdf-svc-summary__cell--nodata b,.pdf-svc-km--nodata,.pdf-svc-empty--nodata{background:#FCEBEA;border-radius:4px;padding:0 5px;
+      /* 03.12 (Nils, lēmums A): datu trūkums bez riska - neitrāli pelēks; sarkans tikai nobraukuma kritumam. */
+      .pdf-svc-summary__cell--nodata b{background:#EEF0F3;border-radius:4px;padding:0 5px;
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .pdf-svc-km--nodata,.pdf-svc-empty--nodata{background:#FCEBEA;border-radius:4px;padding:0 5px;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;}
       .pdf-life-meta{
         margin:3px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;
