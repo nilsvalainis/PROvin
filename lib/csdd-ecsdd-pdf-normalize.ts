@@ -4,6 +4,8 @@
  * lasāmu atstarpi - gan PDF importam, gan raw ielīmei.
  */
 
+import { CSDD_DOTTED_CODE_PREFIX_SRC } from "@/lib/csdd-defect-code-regex";
+
 const GLUED_LABELS = [
   "Iepriekšējās reģistrācijas valsts",
   "Iepriekšējā reģistrācijas valsts",
@@ -66,10 +68,16 @@ function joinSuperscriptUnits(text: string): string {
 }
 
 function unstickDefectCodes(text: string): string {
-  const dotted = new RegExp(`(\\d+(?:\\.\\d+)+\\.)([123])(?=[${LV_LETTER}]|\\.[${LV_LETTER}])`, "g");
+  const dotted = new RegExp(
+    `(${CSDD_DOTTED_CODE_PREFIX_SRC})([123])(?=[${LV_LETTER}]|\\.[${LV_LETTER}])`,
+    "g",
+  );
   const oldCode = new RegExp(`(^|\\n)(\\d{3})([123])(?=[${LV_LETTER}])`, "g");
   /** „5.3.3.12. tilts.” = kods 5.3.3., novērtējums 1, apraksts „2. tilts. …” (ass numurs salipis ar novērtējumu). */
-  const dottedAxle = /(\d+(?:\.\d+)+\.)([123])(?=\d\.\s?(?:tilts|ass)(?![A-Za-zĀ-ž]))/g;
+  const dottedAxle = new RegExp(
+    `(${CSDD_DOTTED_CODE_PREFIX_SRC})([123])(?=\\d\\.\\s?(?:tilts|ass)(?![A-Za-zĀ-ž]))`,
+    "g",
+  );
   return text.replace(dotted, "$1 $2 ").replace(dottedAxle, "$1 $2 ").replace(oldCode, "$1$2 $3 ");
 }
 
