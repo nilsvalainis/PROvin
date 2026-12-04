@@ -20,6 +20,10 @@ vi.mock("@/lib/email/send-transactional", () => ({
 vi.mock("@/lib/cron-notify-dedupe-store", () => ({
   isCronNotifyStoreDurable: () => durable,
   readCronNotifyEntries: async () => ({ ...stored }),
+  updateCronNotifyEntries: async (_s: string, mutate: (e: Record<string, string>) => Record<string, string>) => {
+    stored = { ...mutate({ ...stored }) };
+    return true;
+  },
   writeCronNotifyEntries: async (_s: string, e: Record<string, string>) => {
     stored = { ...e };
     return true;

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { sendAdminPush } from "@/lib/admin-push";
-import { isCronNotifyStoreDurable, readCronNotifyEntries, writeCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
+import { isCronNotifyStoreDurable, readCronNotifyEntries, updateCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
 import { pruneCronNotifyEntries } from "@/lib/cron-notify-entries";
 import { wakeAivars } from "@/lib/iriss-aivars-wake";
 import { dueWaybillReminders, dueWaybillStuckHandoffs } from "@/lib/iriss-waybill-push";
@@ -20,7 +20,8 @@ export async function runWaybillReminders(nowMs = Date.now()) {
     readCronNotifyEntries(HANDOFF_SCOPE),
   ]);
   const due = dueWaybillReminders(doc.requests, sentMap, nowMs);
-  const next = pruneCronNotifyEntries(sentMap, nowMs, KEEP_MS);
+  const prunedSent = pruneCronNotifyEntries(sentMap, nowMs, KEEP_MS);
+  const addedSent: Record<string, string> = {};
   let sent = 0;
   for (const r of due) {
     try {
@@ -31,29 +32,38 @@ export async function runWaybillReminders(nowMs = Date.now()) {
       continue;
     }
     // Atzīmē arī, ja ierīču nav: vēlāk pieslēgts telefons nesaņem vecu atgādinājumu.
-    next[r.key] = new Date(nowMs).toISOString();
+    addedSent[r.key] = new Date(nowMs).toISOString();
   }
-  if (due.length || Object.keys(next).length !== Object.keys(sentMap).length) await writeCronNotifyEntries(SCOPE, next);
+  if (Object.keys(addedSent).length > 0 || Object.keys(prunedSent).length !== Object.keys(sentMap).length) {
+    await updateCronNotifyEntries(SCOPE, (cur) => ({
+      ...pruneCronNotifyEntries(cur, nowMs, KEEP_MS),
+      ...addedSent,
+    }));
+  }
 
   // j31: "iestrēga gaidīšanā" droša rezerve - automātika standarta darbu nepaņēma (vai darbs nokrita darba vidū);
   // pamodina Aivaru ar roku, lai pavadzīme nepaliek neizrakstīta. wakeAivars nekad nemet kļūdu.
   const handoffs = dueWaybillStuckHandoffs(doc.requests, handoffSentMap, nowMs);
-  const nextHandoff = pruneCronNotifyEntries(handoffSentMap, nowMs, KEEP_MS);
+  const prunedHandoff = pruneCronNotifyEntries(handoffSentMap, nowMs, KEEP_MS);
+  const addedHandoff: Record<string, string> = {};
   let woken = 0;
   let wakeFailed = 0;
   for (const h of handoffs) {
     const res = await wakeAivars(h.requestId);
     // j47: neizdevusies pamodināšana (HTTP/tīkls) netiek atzīmēta kā nosūtīta - nākamais cron mēģina vēlreiz.
     // Nekonfigurēts / nederīgs URL ir pastāvīgs - atzīmē (citādi katru reizi tas pats), bet skaļi žurnālā.
-    if (res.ok || !wakeRetryable(res.reason)) nextHandoff[h.key] = new Date(nowMs).toISOString();
+    if (res.ok || !wakeRetryable(res.reason)) addedHandoff[h.key] = new Date(nowMs).toISOString();
     if (res.ok) woken += 1;
     else {
       wakeFailed += 1;
       console.error("[iriss-waybill-reminders] aivars_wake_failed", h.requestId, res.reason, res.status ?? "");
     }
   }
-  if (handoffs.length || Object.keys(nextHandoff).length !== Object.keys(handoffSentMap).length) {
-    await writeCronNotifyEntries(HANDOFF_SCOPE, nextHandoff);
+  if (Object.keys(addedHandoff).length > 0 || Object.keys(prunedHandoff).length !== Object.keys(handoffSentMap).length) {
+    await updateCronNotifyEntries(HANDOFF_SCOPE, (cur) => ({
+      ...pruneCronNotifyEntries(cur, nowMs, KEEP_MS),
+      ...addedHandoff,
+    }));
   }
 
   return {

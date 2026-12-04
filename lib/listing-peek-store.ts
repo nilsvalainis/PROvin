@@ -441,26 +441,46 @@ export async function addListingPeekPhoto(
 ): Promise<AddListingPeekPhotoResult> {
   const trimmed = id.trim();
   if (!trimmed || jpeg.length === 0) return { ok: false, reason: "missing" };
+
+  // Pirms JPEG augšupielādes ātri pārbaudām, vai ieraksts eksistē un nav sasniegts foto limits.
+  const preDoc = await readDoc();
+  const preEntry = preDoc.entries.find((e) => e.id === trimmed);
+  if (!preEntry) return { ok: false, reason: "missing" };
+  if (parseListingPeekPhotos(preEntry.photos).length >= LISTING_PEEK_MAX_PHOTOS) {
+    return { ok: false, reason: "limit" };
+  }
+
   const photoId = randomUUID();
-  const added = await mutateListingPeekDoc<AddListingPeekPhotoResult>((doc) => {
-    const idx = doc.entries.findIndex((e) => e.id === trimmed);
-    if (idx < 0) return { result: { ok: false, reason: "missing" } };
-    const current = parseListingPeekPhotos(doc.entries[idx].photos);
-    if (current.length >= LISTING_PEEK_MAX_PHOTOS) return { result: { ok: false, reason: "limit" } };
-    const photo: ListingPeekPhotoRef = { id: photoId };
-    const next: ListingPeekEntry = {
-      ...doc.entries[idx],
-      photos: [...current, photo],
-    };
-    const entries = [...doc.entries];
-    entries[idx] = next;
-    return {
-      next: { ...doc, entries, updatedAt: new Date().toISOString() },
-      result: { ok: true, photo },
-    };
-  });
-  if (!added.ok) return added;
+  // Vispirms saglabājam JPEG, tad atjauninām indeksu - ja JPEG rakstīšana neizdodas, indekss paliek tīrs.
   await writeListingPeekPhotoJpeg(trimmed, photoId, jpeg);
+
+  let added: AddListingPeekPhotoResult;
+  try {
+    added = await mutateListingPeekDoc<AddListingPeekPhotoResult>((doc) => {
+      const idx = doc.entries.findIndex((e) => e.id === trimmed);
+      if (idx < 0) return { result: { ok: false, reason: "missing" } };
+      const current = parseListingPeekPhotos(doc.entries[idx].photos);
+      if (current.length >= LISTING_PEEK_MAX_PHOTOS) return { result: { ok: false, reason: "limit" } };
+      const photo: ListingPeekPhotoRef = { id: photoId };
+      const next: ListingPeekEntry = {
+        ...doc.entries[idx],
+        photos: [...current, photo],
+      };
+      const entries = [...doc.entries];
+      entries[idx] = next;
+      return {
+        next: { ...doc, entries, updatedAt: new Date().toISOString() },
+        result: { ok: true, photo },
+      };
+    });
+  } catch (err) {
+    await deleteListingPeekPhotoJpeg(trimmed, photoId).catch(() => undefined);
+    throw err;
+  }
+  if (!added.ok) {
+    await deleteListingPeekPhotoJpeg(trimmed, photoId).catch(() => undefined);
+    return added;
+  }
   return added;
 }
 

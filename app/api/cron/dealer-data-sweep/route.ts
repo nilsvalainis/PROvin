@@ -57,6 +57,9 @@ export async function GET(req: Request) {
   if (!lock.acquired && lock.reason === "overlap") {
     return NextResponse.json({ ok: true, skipped: true, reason: "overlap" });
   }
+  if (!lock.acquired && lock.reason === "lock_error") {
+    return NextResponse.json({ ok: false, error: "lock_unavailable" }, { status: 503 });
+  }
 
   try {
     // Ātrie vērtējumi: gaidošie e.csdd / LTAB, tiklīdz Smart-ID sesija aktīva (citādi viens releja vaicājums).
