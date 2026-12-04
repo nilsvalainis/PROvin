@@ -844,7 +844,7 @@ export const AUCTION_HISTORY_CSS = `
 .ah{margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
 .ah p{margin:0}
 .ah-red{color:#0f172a!important;background:#FCEBEA;border-radius:4px;padding:0 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ah-gray{color:#0f172a!important;background:#EEF0F3;border-radius:4px;padding:0 5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ah-gray{color:#0f172a!important}
 .ah-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;break-inside:avoid;page-break-inside:avoid}
 .ah-tiles--3{grid-template-columns:repeat(3,minmax(0,1fr))}.ah-tiles--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ah-tile{padding:12px 14px;border:1px solid var(--pdf-line);border-radius:10px;background:#fff;min-width:0;display:flex;flex-direction:column;gap:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}

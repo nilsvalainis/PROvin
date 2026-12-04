@@ -9,6 +9,7 @@
  * Darbojas gan jaunajam parserim (`carinfo-parse`), gan jau saglabātajām rindām (PDF / laika josla).
  */
 import { countryLabelToIso2, countryNameLvLocative, iso2ToLvDisplayName } from "@/lib/country-names-lv";
+import { translateCarfaxExtraEvent } from "@/lib/carfax-client-text";
 
 /** Latviskais teksts modeļa paziņojumam (avota tabulā; EN/RU/DE - `client-report-lv-terms-i18n`). */
 export const CARINFO_MODEL_RISK_NOTICE_LV = "Modelis iekļauts ES bīstamo produktu datubāzē";
@@ -44,6 +45,20 @@ function placeLv(raw: string): string {
   return place;
 }
 
+/**
+ * 04.12 (Nils): angļu skaitļu formāts klientam nav - «76,750 EUR / 181,820 km» -> «76 750 € / 181 820 km»,
+ * «99,000 SEK / 300,000 - 349,990 km» -> «99 000 SEK / 300 000 - 349 990 km». Tikai ar naudas / km kontekstu.
+ */
+export function formatCarinfoNumbers(text: string): string {
+  if (!/(?:EUR|SEK|DKK|NOK|€|\bkm\b)/i.test(text)) return text;
+  return text
+    .replace(/\b(\d{1,3}(?:,\d{3})+)(?![\d,])/g, (_, n: string) => n.replace(/,/g, " "))
+    .replace(/(\d) EUR\b/g, "$1 €");
+}
+
+/** Īsa oriģināla piezīme iekavās (≤ 60 zīmes); garāku nerāda. */
+const ORIGINAL_NOTE_MAX = 60;
+
 /** Zināmās car.info angļu frāzes (bez ietinuma) → latviski; "" = nav zināma. */
 function knownPhraseLv(raw: string): string {
   const t = raw.trim();
@@ -58,6 +73,11 @@ function knownPhraseLv(raw: string): string {
   }
   const ins = /^(insured|insurance ended)\s*,\s*(.+)$/i.exec(t);
   if (ins) return `${/ended/i.test(ins[1]!) ? "Apdrošināšana beigusies" : "Apdrošināšana sākta"}: ${ins[2]!.trim()}`;
+  // Lietošanas veids, remonts, apskates defekti, importa / noņemšanas notikumi (tā pati vārdnīca kā CARFAX).
+  const extra = translateCarfaxExtraEvent(t);
+  if (extra) return extra.lv;
+  const ad = /^(private|dealer|company|reseller)\s+(?:advertisement|ad|listing)$/i.exec(t);
+  if (ad) return /^private/i.test(ad[1]!) ? "Privāts sludinājums" : "Tirgotāja sludinājums";
   return "";
 }
 
@@ -81,15 +101,16 @@ export function cleanCarinfoEventText(text: string): string {
   const owner = /^Īpašnieka maiņa:\s*(.+)$/i.exec(raw);
   if (owner) {
     const target = ownerTargetLv(owner[1]!);
-    return target ? `Īpašnieka maiņa (${target})` : raw;
+    return target ? `Īpašnieka maiņa (${target})` : formatCarinfoNumbers(raw);
   }
   const wrapped = WRAPPED_RE.exec(raw);
   const inner = stripArtifacts(wrapped ? wrapped[1]! : raw);
   const known = knownPhraseLv(inner);
-  if (known) return known;
-  if (!wrapped) return raw;
+  if (known) return formatCarinfoNumbers(known);
+  if (!wrapped) return formatCarinfoNumbers(raw);
+  // 04.12: nezināma frāze - vispārīgs virsraksts, oriģināls iekavās tikai ja īss; avota nosaukuma klientam nav.
   if (!inner) return "Reģistra ieraksts";
-  return `Reģistra ieraksts (car.info: "${inner}")`;
+  return inner.length <= ORIGINAL_NOTE_MAX ? `Reģistra ieraksts (${formatCarinfoNumbers(inner)})` : "Reģistra ieraksts";
 }
 
 /** Vai teksts ir neatpazīts car.info ietinums - laika joslā virsraksts «Reģistra ieraksts», oriģināls zem tā. */
@@ -97,5 +118,5 @@ export function splitCarinfoWrappedEvent(text: string): { title: string; body: s
   const m = WRAPPED_RE.exec((text ?? "").trim());
   if (!m) return null;
   const body = stripArtifacts(m[1]!);
-  return { title: "Reģistra ieraksts", body };
+  return { title: "Reģistra ieraksts", body: body.length <= ORIGINAL_NOTE_MAX ? `(${formatCarinfoNumbers(body)})` : "" };
 }

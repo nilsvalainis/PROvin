@@ -248,7 +248,7 @@ describe("BMW D17 Hood is not an engine swap in Lielie darbi", () => {
     expect(html).toContain("Kampaņas veiktas");
     expect(html).toMatch(/pdf-svc-summary__cell--nodata"><span>Kampaņas veiktas<\/span><b>Nav datu<\/b>/);
     const css = getClientReportPrintCss();
-    expect(css).toMatch(/\.pdf-svc-summary__cell--nodata b\{background:#EEF0F3/);
+    expect(css).not.toMatch(/\.pdf-svc-summary__cell--nodata b\{[^}]*background/);
     expect(css).not.toMatch(/pdf-svc-summary__cell--nodata b[^{]*\{background:#FCEBEA/);
     expect(html).not.toMatch(/<b>Nē<\/b>/);
   });

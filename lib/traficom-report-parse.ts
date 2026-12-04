@@ -373,6 +373,7 @@ const RESTRICTION_LV: Array<{ re: RegExp; lv: string; redFlag: boolean }> = [
   { re: /vehicle decommissioning\s*\(\s*reregistration abroad\s*\)/i, lv: "Auto noņemts no reģistra (reģistrēts ārzemēs).", redFlag: true },
   { re: /vehicle decommissioning/i, lv: "Auto noņemts no reģistra.", redFlag: true },
   { re: /prohibition of driving or use/i, lv: "Transportlīdzeklim noteikts braukšanas / lietošanas aizliegums.", redFlag: true },
+  { re: /notification of transfer entry/i, lv: "Reģistrā ir paziņojums par īpašuma maiņu.", redFlag: false },
   { re: /^export\b/i, lv: "Eksports.", redFlag: false },
 ];
 
@@ -380,8 +381,8 @@ const RESTRICTION_LV: Array<{ re: RegExp; lv: string; redFlag: boolean }> = [
 const TAX_STATUS_LV: Array<{ re: RegExp; lv: string }> = [
   { re: /^no unpaid vehicle tax$/i, lv: "nav nesamaksāta transportlīdzekļa nodokļa" },
   { re: /^no unpaid additional tax$/i, lv: "nav nesamaksāta papildu (dīzeļa) nodokļa" },
-  { re: /^unpaid vehicle tax/i, lv: "ir nesamaksāts transportlīdzekļa nodoklis" },
-  { re: /^unpaid additional tax/i, lv: "ir nesamaksāts papildu (dīzeļa) nodoklis" },
+  { re: /^(?:there is )?unpaid vehicle tax/i, lv: "ir nesamaksāts transportlīdzekļa nodoklis" },
+  { re: /^(?:there is )?unpaid additional tax/i, lv: "ir nesamaksāts papildu (dīzeļa) nodoklis" },
 ];
 
 export const TRAFICOM_UNTRANSLATED_SUFFIX = "(oriģināls)";
@@ -666,4 +667,38 @@ export function applyTraficomReportToBlock(
     ...((base.aiContextRaw ?? "").trim() ? {} : { aiContextRaw: parsed.aiContextRaw }),
   };
   return { block, summary: traficomParseSummary(parsed) };
+}
+
+/**
+ * Saglabāts (vecs / ar roku ielikts) Traficom statusa teksts angliski -> latviski renderēšanas laikā (04.12: klienta PDF
+ * nerāda angļu «Vehicle status: Decommissioned.»). Latviskas rindas netiek aiztiktas.
+ */
+export function translateStoredTraficomText(text: string): string {
+  if (!/[A-Za-z]{4}/.test(text) || !/vehicle (?:status|decommissioning)|periodic inspection|pending data|notification of transfer|unpaid (?:additional|vehicle)|prohibition of driving/i.test(text)) return text;
+  // Vecais parsētājs sadalīja «(Deregistrated due to a / damage)» divās rindās.
+  const joined = text.replace(/(Deregistrated due to a)\s*\n(?:[^:\n]+:\s*)?(damage\))/gi, "$1 $2");
+  return joined
+    .split("\n")
+    .map((line) => {
+      const l = line.trim();
+      let m = /^Vehicle status:\s*(.+?)\.?$/i.exec(l);
+      if (m) return /decommission/i.test(m[1]!) ? "Statuss: noņemts no reģistra." : /^in traffic$/i.test(m[1]!.trim()) ? "Statuss: reģistrēts, satiksmē." : line;
+      m = /^(?:Restrictions?:|(Nodokļu statuss|Ierobežojumi|Neapstiprināti dati):)?\s*(.+?)\.?$/i.exec(l);
+      const prefix = m?.[1] ?? "";
+      const body = (m?.[2] ?? l).replace(/\s*\(oriģināls\)$/i, "").replace(/^Restrictions?\s*/i, "").trim();
+      if (!/^[A-Za-z]/.test(body) || /[āčēģīķļņšūž]/i.test(body)) return line;
+      if (/^Periodic inspection not performed/i.test(body)) {
+        const transfer = /notification of transfer entry/i.test(body) ? " Neapstiprināti dati: reģistrā ir paziņojums par īpašuma maiņu." : "";
+        return `Tehniskā apskate nav nokārtota / apstiprināta.${transfer}`;
+      }
+      const tax = TAX_STATUS_LV.find((t) => t.re.test(body));
+      if (tax) return `Nodokļu statuss: ${tax.lv}.`;
+      if (/notification of transfer entry/i.test(body)) {
+        return prefix === "Neapstiprināti dati" ? "Neapstiprināti dati: reģistrā ir paziņojums par īpašuma maiņu." : prefix === "Ierobežojumi" || /^Restrictions?:/i.test(l) ? "Ierobežojumi: Reģistrā ir paziņojums par īpašuma maiņu." : "Reģistrā ir paziņojums par īpašuma maiņu.";
+      }
+      const known = RESTRICTION_LV.find((r) => r.re.test(body));
+      if (known) return `${prefix || "Ierobežojumi"}: ${known.lv}`;
+      return line;
+    })
+    .join("\n");
 }

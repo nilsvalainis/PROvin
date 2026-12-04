@@ -333,7 +333,7 @@ describe("car.info reģistra ieraksti klientam", () => {
     });
     const e = events.find((x) => x.date === "01.04.2023")!;
     expect(e.title).toBe("Reģistra ieraksts");
-    expect(e.body).toBe("Something new happened");
+    expect(e.body).toBe("(Something new happened)");
   });
 
   it("tīrītājs: modelis, apskate citā valstī, pieņemta īpašnieka maiņa, apdrošināšana, artefakti", () => {

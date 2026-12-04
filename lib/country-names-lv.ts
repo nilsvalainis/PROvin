@@ -696,3 +696,31 @@ export function countryIsoFromLvLocative(word: string): string | null {
   if (base === w) return null;
   return countryLabelToIso2(base);
 }
+
+/** Valsts nosaukums ģenitīvā («no Zviedrijas», «Nīderlandes»): Zviedrija → Zviedrijas, Nīderlande → Nīderlandes, ASV → ASV. */
+export function countryNameLvGenitive(raw: string): string {
+  const iso = countryLabelToIso2(raw.replace(/^the\s+/i, ""));
+  if (!iso) return "";
+  const name = iso2ToLvDisplayName(iso);
+  if (iso === "GB") return "Apvienotās Karalistes";
+  if (/[ae]$/.test(name) && !/\s/.test(name)) return `${name}s`;
+  if (/^[\p{L}-]+ [\p{L}]+[ae]$/u.test(name)) {
+    const [first, last] = name.split(" ") as [string, string];
+    return `${first.replace(/ā$/, "ās")} ${last}s`;
+  }
+  return name;
+}
+
+/** Valsts nosaukums akuzatīvā («uz Zviedriju», «uz Nīderlandi»): Zviedrija → Zviedriju, Nīderlande → Nīderlandi, ASV → ASV. */
+export function countryNameLvAccusative(raw: string): string {
+  const iso = countryLabelToIso2(raw.replace(/^the\s+/i, ""));
+  if (!iso) return "";
+  const name = iso2ToLvDisplayName(iso);
+  if (iso === "GB") return "Apvienoto Karalisti";
+  if (!/\s/.test(name)) {
+    if (/a$/.test(name)) return `${name.slice(0, -1)}u`;
+    if (/e$/.test(name)) return `${name.slice(0, -1)}i`;
+    return name;
+  }
+  return name;
+}

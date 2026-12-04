@@ -12,6 +12,7 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { ISO2_TO_LV_NAME } from "@/lib/country-names-lv";
 import { translateCsddTaDefectText } from "@/lib/csdd-ta-defects-i18n";
+import { CARFAX_CLIENT_RULES, CARFAX_CLIENT_TERMS } from "@/lib/carfax-client-text";
 
 type Target = Exclude<ClientReportLang, "lv">;
 type Tr = Record<Target, string>;
@@ -390,6 +391,19 @@ const TERMS: Record<string, Tr> = {
   "neatbilst - bīstami trūkumi": t("failed - dangerous defects", "не соответствует - опасные недостатки", "entspricht nicht - Gefahr im Verzug"),
 };
 
+/** 04.12: CARFAX notikumi / pārbaudes / defekti un avotu vispārīgie nosaukumi (sk. carfax-client-text, client-source-names). */
+Object.assign(TERMS, CARFAX_CLIENT_TERMS, {
+  "Valsts reģistri": t("National registers", "Государственные реестры", "Nationale Register"),
+  "Austrijas apskašu dati": t("Austrian inspection data", "Данные техосмотров Австрии", "Österreichische Prüfdaten"),
+  "Specializētie dati": t("Specialist data", "Специализированные данные", "Spezialdaten"),
+  "Vēstures datubāze": t("History database", "База данных истории", "Historiendatenbank"),
+  "Izsoļu arhīvs": t("Auction archive", "Архив аукционов", "Auktionsarchiv"),
+  "Zviedrijas reģistrs": t("Swedish register", "Реестр Швеции", "Schwedisches Register"),
+  "Dānijas reģistrs": t("Danish register", "Реестр Дании", "Dänisches Register"),
+  "Nīderlandes reģistrs": t("Dutch register", "Реестр Нидерландов", "Niederländisches Register"),
+  "Norvēģijas reģistri": t("Norwegian registers", "Реестры Норвегии", "Norwegische Register"),
+});
+
 type Rule = { re: RegExp; to: (m: RegExpMatchArray, lang: Target) => string };
 
 function records(n: string, lang: Target): string {
@@ -506,6 +520,7 @@ const RULES: Rule[] = [
           : `Застраховано с ${m[1]} по ${m[2]}: ${m[3]} дн.`,
   },
 ];
+RULES.push(...CARFAX_CLIENT_RULES);
 
 const DELIMS = [" · ", "; ", ", ", ": "] as const;
 

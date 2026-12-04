@@ -115,6 +115,6 @@ describe("sadaļas HTML", () => {
     for (const c of cells) {
       if (/Nav /i.test(c)) expect(c).toContain("ah-gray");
     }
-    expect(AUCTION_HISTORY_CSS).toMatch(/\.ah-gray\{[^}]*#EEF0F3/);
+    expect(AUCTION_HISTORY_CSS).not.toMatch(/\.ah-gray\{[^}]*background/);
   });
 });

@@ -92,6 +92,36 @@ describe("lints atrod katru kļūdu tipu", () => {
     expect(rules(doc(`<div class="pdf-svc-summary__cell"><span>Garākais pārtraukums</span><b class="pdf-svc-summary__v--compact">12 g. 11 mēn. · 240 865 km</b></div>`))).not.toContain("card-value-long");
   });
 
+  it("starpnieku avotu nosaukumi un saites klientam (Nils 04.12)", () => {
+    expect(rules(doc(`<div class="pdf-top6-src"><b>car.info</b><i>ZVIEDRIJAS REĢISTRI</i></div>`))).toContain("source-leak");
+    expect(rules(doc(`<p>Avots: DĀNIJAS REĢISTRI (car.info)</p>`))).toContain("source-leak");
+    expect(rules(doc(`<h2>MNT.EE - Igaunijas reģistrs</h2>`))).toContain("source-leak");
+    expect(rules(doc(`<p>Dati: <a href="https://www.finnik.nl/kenteken/x">atvērt</a></p>`))).toContain("source-leak");
+    expect(rules(doc(`<p>nummerplade.net rādījums</p>`))).toContain("source-leak");
+    // Atļautie: vispārīgs datu tips, autoDNA / CARFAX / CSDD / oficiālie reģistri.
+    const ok = doc(`<div><b>ZVIEDRIJAS REĢISTRI</b><i>Valsts reģistrs</i><b>CARFAX</b><b>Traficom</b><b>autoDNA</b></div>`);
+    expect(rules(ok)).not.toContain("source-leak");
+  });
+
+  it("angļu teksts LV atskaites laika joslā (CARFAX / car.info)", () => {
+    for (const t of ["Vehicle for sale", "Used as a personal vehicle", "Vehicle repaired", "Low beam incorrectly adjusted", "Mileage judgement", "Importēts no Zviedrija uz the"]) {
+      const r = rules(doc(`<table><tbody><tr><td>06.02.2021</td><td>${t}</td></tr></tbody></table>`));
+      if (t.startsWith("Importēts")) continue;
+      expect(r, t).toContain("english-text");
+    }
+    const good = doc(`<table><tbody><tr><td>Veikts remonts</td></tr><tr><td>Cits notikums (Something odd happened)</td></tr><tr><td>Aprīkojums</td></tr></tbody></table>`);
+    expect(rules(good)).not.toContain("english-text");
+    // EN atskaitē tas nav kļūda.
+    expect(rules(doc(`<p>Vehicle for sale</p>`), "en")).not.toContain("english-text");
+  });
+
+  it("«Nav datu» ar fona čipu", () => {
+    expect(rules(doc(`<div class="pdf-pill">Nav datu</div>`))).toContain("nodata-chip");
+    expect(rules(doc(`<div class="pdf-svc-summary__cell"><span>Kampaņas veiktas</span><b>Nav datu</b></div>`))).not.toContain("nodata-chip");
+    expect(lintClientReportPdfCss(`.pdf-svc-summary__cell--nodata b{background:#EEF0F3;padding:0 5px}`).map((f) => f.rule)).toContain("nodata-chip");
+    expect(lintClientReportPdfCss(`.pdf-svc-summary__cell--nodata b{color:#0f172a}`).map((f) => f.rule)).not.toContain("nodata-chip");
+  });
+
   it("neiztulkotas etiķetes", () => {
     expect(rules(doc(`<table><thead><tr><th>Stāvoklis</th></tr></thead></table>`), "en")).toContain("untranslated");
     expect(rules(doc(`<table><thead><tr><th>Mileage date</th></tr></thead></table>`), "lv")).toContain("untranslated");
