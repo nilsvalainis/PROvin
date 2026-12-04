@@ -283,7 +283,7 @@ function ProblemsCard({
 function LtabCard({ ltab }: { ltab: QuickEvalLtabView }) {
   const n = ltab.events.length;
   return (
-    <div className={`${card} lg:flex-1`} data-testid="qe-ltab">
+    <div className={card} data-testid="qe-ltab">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">LTAB</h3>
         {ltab.claims === true ? (
@@ -468,14 +468,18 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
   return (
     <section aria-label="Kopsavilkums" className="mt-4 flex flex-col gap-2.5 lg:gap-3" data-testid="qe-summary">
       <IdentBand ident={props.ident} />
-      <div className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-3">
-      <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3">
-        <ProblemsCard peekId={peekId} problems={props.problems} engineCode={props.engineCode} engineCodeSource={props.engineCodeSource} />
-        <LtabCard ltab={props.ltab} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3">
-        <MileageCard points={props.points} drops={props.drops} ltab={props.ltab} countries={props.countries} />
-      <div className={`${card} flex-1`} data-testid="qe-signals">
+      {/* 04.12 (Nils: bez tukšumiem): divas kolonnas - kreisā problēmas + LTAB + signāli + šabloni, labā grafiks + komentārs
+          + piedāvājums + pogas. Ja kreisā garāka, atlikušo vietu aizņem komentāra teksta lauks (ne tukša kartīte). */}
+      <div className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-[1fr_1.2fr] lg:gap-3">
+      <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-3" data-testid="qe-left">
+        {/* Telefonā viena kolonna maketa secībā (order), datorā divas kolonnas. */}
+        <div className="max-lg:order-1">
+          <ProblemsCard peekId={peekId} problems={props.problems} engineCode={props.engineCode} engineCodeSource={props.engineCodeSource} />
+        </div>
+        <div className="max-lg:order-2">
+          <LtabCard ltab={props.ltab} />
+        </div>
+      <div className={`${card} max-lg:order-4`} data-testid="qe-signals">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Signāli e-pastam</h3>
           <span className={chip}>
@@ -577,9 +581,41 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
         )}
       </div>
 
+        {/* Esošās sagataves ar to pašu izskatu kā «Vēstule pa tēmām»: viena kartīte, tēma vienā rindā, klikšķis pievieno / noņem komentārā. */}
+        <div className={`${card} max-lg:order-6`} data-testid="qe-templates">
+          <h3 className="mb-1 text-[15px] font-semibold text-[var(--color-apple-text)]">Šabloni</h3>
+          <div className="flex flex-col">
+            {LISTING_PEEK_TOPICS.map((topic) => {
+              const Icon = LISTING_PEEK_TOPIC_LUCIDE[topic.id];
+              return (
+                <div key={topic.id} className="flex items-start gap-2 border-b border-[#f0f0f3] py-1.5 last:border-0">
+                  <span className="flex w-[118px] shrink-0 items-center gap-1.5 pt-0.5" title={topic.title}>
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50" aria-hidden>
+                      <AdminProvinLucide icon={Icon} size={13} />
+                    </span>
+                    <span className="truncate text-[12px] font-semibold text-[var(--color-apple-text)]">{topic.title}</span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <AdminListingPeekTopicChips
+                      topicId={topic.id}
+                      fieldText={text}
+                      onToggle={(phrase) =>
+                        setText((prev) => (prev.includes(phrase) ? removeListingPeekSentence(prev, phrase) : insertListingPeekLetterSentence(prev, phrase)))
+                      }
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
       </div>
-      <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3" data-testid="qe-right">
-        <div className={`${card} flex flex-1 flex-col`} data-testid="qe-comment">
+      <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-3" data-testid="qe-right">
+        <div className="max-lg:order-3">
+          <MileageCard points={props.points} drops={props.drops} ltab={props.ltab} countries={props.countries} />
+        </div>
+        <div className={`${card} flex flex-1 flex-col max-lg:order-5`} data-testid="qe-comment">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Komentārs klientam</h3>
             <span className={chip}>{sourceLabel}</span>
@@ -588,9 +624,9 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onBlur={() => void saveComment(text)}
-            rows={9}
+            rows={7}
             aria-label="Komentārs klientam"
-            className="min-h-[180px] w-full flex-1 resize-y rounded-[10px] border border-[#e5e5ea] bg-[#f5f5f7] p-3 text-[13px] leading-relaxed text-[var(--color-apple-text)] outline-none focus:border-[#2563eb] focus:bg-white"
+            className="min-h-[160px] w-full flex-1 resize-y rounded-[10px] border border-[#e5e5ea] bg-[#f5f5f7] p-3 text-[13px] leading-relaxed text-[var(--color-apple-text)] outline-none focus:border-[#2563eb] focus:bg-white"
           />
           {issues.length ? (
             <div className="mt-2 flex flex-wrap gap-1.5" data-testid="comment-issues">
@@ -615,7 +651,7 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
           </div>
         </div>
 
-        <div className={card} data-testid="qe-offer">
+        <div className={`${card} max-lg:order-7`} data-testid="qe-offer">
           <h3 className="mb-2 text-[15px] font-semibold text-[var(--color-apple-text)]">Piedāvājums</h3>
           <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Piedāvājums">
             {props.offers.map((o) => (
@@ -636,10 +672,10 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
           </div>
         </div>
 
-        {msg ? <p className="rounded-[10px] bg-[#fde4e1] px-3 py-2 text-[13px] text-[var(--color-apple-text)]">{msg}</p> : null}
-        {!props.smtpOk ? <p className="rounded-[10px] bg-[#f0f0f3] px-3 py-2 text-[13px]">SMTP nav konfigurēts.</p> : null}
+        {msg ? <p className="max-lg:order-8 rounded-[10px] bg-[#fde4e1] px-3 py-2 text-[13px] text-[var(--color-apple-text)]">{msg}</p> : null}
+        {!props.smtpOk ? <p className="max-lg:order-8 rounded-[10px] bg-[#f0f0f3] px-3 py-2 text-[13px]">SMTP nav konfigurēts.</p> : null}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-lg:order-8">
           <button type="button" onClick={() => setPreview("send")} disabled={!canSend} className={`${btnPri} min-w-[150px] flex-1 gap-2`}>
             <Mail size={16} strokeWidth={2.2} aria-hidden />
             {props.sentAt ? "Nosūtīt vēlreiz" : "Nosūtīt klientam"}
@@ -649,37 +685,8 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
             Priekšskatīt
           </button>
         </div>
-        {props.convertSlot ? <div className="qe-convert" data-testid="qe-convert">{props.convertSlot}</div> : null}
+        {props.convertSlot ? <div className="qe-convert max-lg:order-9" data-testid="qe-convert">{props.convertSlot}</div> : null}
       </div>
-      </div>
-
-      {/* Esošās sagataves ar to pašu izskatu kā «Vēstule pa tēmām»: viena kartīte, tēma vienā rindā, klikšķis pievieno / noņem komentārā. */}
-      <div className={card} data-testid="qe-templates">
-        <h3 className="mb-1 text-[15px] font-semibold text-[var(--color-apple-text)]">Šabloni</h3>
-        <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-6">
-          {LISTING_PEEK_TOPICS.map((topic) => {
-            const Icon = LISTING_PEEK_TOPIC_LUCIDE[topic.id];
-            return (
-              <div key={topic.id} className="flex items-start gap-2 border-b border-[#f0f0f3] py-1.5 last:border-0 lg:[&:nth-last-child(2)]:border-0">
-                <span className="flex w-[118px] shrink-0 items-center gap-1.5 pt-0.5" title={topic.title}>
-                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50" aria-hidden>
-                    <AdminProvinLucide icon={Icon} size={13} />
-                  </span>
-                  <span className="truncate text-[12px] font-semibold text-[var(--color-apple-text)]">{topic.title}</span>
-                </span>
-                <div className="min-w-0 flex-1">
-                  <AdminListingPeekTopicChips
-                    topicId={topic.id}
-                    fieldText={text}
-                    onToggle={(phrase) =>
-                      setText((prev) => (prev.includes(phrase) ? removeListingPeekSentence(prev, phrase) : insertListingPeekLetterSentence(prev, phrase)))
-                    }
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </div>
 
         {preview !== "off" ? (
