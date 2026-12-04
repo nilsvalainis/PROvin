@@ -21,7 +21,7 @@ export function renderTemplateById(
   const override = localized ?? templateOverrideBody(id, doc);
   const body = override?.body ?? def.body;
   const subjectTpl = override?.subject ?? def.subject;
-  const merged = enrichVarsWithSharedBlocks(vars, doc);
+  const merged = enrichVarsWithSharedBlocks(vars, doc, { lang: opts?.lang });
   return {
     subject: subjectTpl ? renderTemplateSubject(subjectTpl, merged) : undefined,
     text: renderTemplateString(body, merged),

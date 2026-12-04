@@ -8,6 +8,8 @@ import {
 } from "@/lib/email/report-ready-copy";
 import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+import { LISTING_PEEK_EMAIL_COPY } from "@/lib/email/listing-peek-email-i18n";
+import { operatorOfferEmailCopy } from "@/lib/email/operator-offer-email-i18n";
 import {
   emailAttachmentsRow,
   emailBorderedBox,
@@ -111,6 +113,74 @@ const STATUS_CANCELLED: Record<ClientReportLang, string> = {
   en: "Order cancelled",
   ru: "Заказ отменён",
   de: "Bestellung storniert",
+};
+
+const DEALER_REFUND_HTML: Record<
+  ClientReportLang,
+  {
+    factRefunded: string;
+    factBankDays: string;
+    noDataIntro: string;
+    noDataLead: string;
+    cancelledLead: (amountEsc: string) => string;
+    bankNote: string;
+    ctaHeading: string;
+    ctaBody: string;
+    ctaButton: string;
+  }
+> = {
+  lv: {
+    factRefunded: "atmaksāts uz karti",
+    factBankDays: "dienas bankā",
+    noDataIntro: "Labdien!",
+    noDataLead:
+      "Pārbaudījām Jūsu auto. Diemžēl oficiālā dīlera dati par to nav pieejami, tāpēc maksājumu atgriezām pilnā apmērā.",
+    cancelledLead: (a) =>
+      `Jūsu oficiālā dīlera datu pasūtījums ir atcelts, un maksājums (${a}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.`,
+    bankNote: "Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.",
+    ctaHeading: "Auto vēl tikai plānojat pirkt?",
+    ctaBody: "Iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.",
+    ctaButton: "Pasūtīt PROVIN AUDITU",
+  },
+  en: {
+    factRefunded: "refunded to card",
+    factBankDays: "days at bank",
+    noDataIntro: "Hello!",
+    noDataLead:
+      "We checked your vehicle. Unfortunately, official dealer data is not available for it, so we have refunded your payment in full.",
+    cancelledLead: (a) =>
+      `We have cancelled your official dealer data order, and the payment (${a}) has been refunded in full to the card you paid with.`,
+    bankNote: "Depending on your bank, the money usually appears in your account within 1-7 days, often on the same day.",
+    ctaHeading: "Still planning to buy the car?",
+    ctaBody: "We recommend PROVIN AUDIT: an in-depth history check with mileage, damage and risk analysis.",
+    ctaButton: "Order PROVIN AUDIT",
+  },
+  ru: {
+    factRefunded: "возврат на карту",
+    factBankDays: "дней у банка",
+    noDataIntro: "Здравствуйте!",
+    noDataLead:
+      "Мы проверили Ваш автомобиль. К сожалению, официальные данные дилера по нему недоступны, поэтому мы вернули оплату в полном объёме.",
+    cancelledLead: (a) =>
+      `Мы отменили Ваш заказ официальных данных дилера, и платёж (${a}) возвращён в полном объёме на карту, которой Вы оплатили.`,
+    bankNote: "В зависимости от банка деньги обычно поступают на счёт в течение 1-7 дней, часто в тот же день.",
+    ctaHeading: "Ещё только планируете покупку?",
+    ctaBody: "Рекомендуем PROVIN AUDIT: углублённую проверку истории с анализом пробега, повреждений и рисков.",
+    ctaButton: "Заказать PROVIN AUDIT",
+  },
+  de: {
+    factRefunded: "auf Karte erstattet",
+    factBankDays: "Tage bei der Bank",
+    noDataIntro: "Guten Tag!",
+    noDataLead:
+      "Wir haben Ihr Fahrzeug geprüft. Leider sind keine offiziellen Händlerdaten verfügbar, daher haben wir Ihre Zahlung vollständig erstattet.",
+    cancelledLead: (a) =>
+      `Wir haben Ihre Bestellung der offiziellen Händlerdaten storniert, und die Zahlung (${a}) wurde vollständig auf die Karte erstattet, mit der Sie bezahlt haben.`,
+    bankNote: "Je nach Bank erscheint das Geld in der Regel innerhalb von 1-7 Tagen auf Ihrem Konto, oft noch am selben Tag.",
+    ctaHeading: "Planen Sie den Kauf noch?",
+    ctaBody: "Wir empfehlen das PROVIN AUDIT: eine vertiefte Historienprüfung mit Kilometerstand-, Schadens- und Risikoanalyse.",
+    ctaButton: "PROVIN AUDIT bestellen",
+  },
 };
 
 const STATUS_PAYMENT_EYEBROW: Record<ClientReportLang, string> = {
@@ -317,7 +387,10 @@ export function listingPeekCustomerCommentHtml(opts: {
   listingUrl?: string | null;
   /** CID vērtības (`peek-photo-…@provin.lv`) inline attēliem. */
   photoCids?: string[];
+  lang?: ClientReportLang;
 }): string {
+  const lang = opts.lang ?? "lv";
+  const copy = LISTING_PEEK_EMAIL_COPY[lang];
   const paragraphs = opts.comment
     .trim()
     .split(/\n{2,}/)
@@ -339,14 +412,14 @@ export function listingPeekCustomerCommentHtml(opts: {
   const listingRaw = (opts.listingUrl ?? "").trim();
   const listingHref = isValidHttpUrl(listingRaw) ? listingRaw : "";
   const listingBlock = listingHref
-    ? `<p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:${MUTED};">Sludinājums<br/>
+    ? `<p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:${MUTED};">${esc(copy.listingLabel)}<br/>
 <a href="${esc(listingHref)}" target="_blank" style="color:${BRAND};text-decoration:underline;word-break:break-all;">${esc(listingHref)}</a></p>`
     : "";
 
   const photoCids = (opts.photoCids ?? []).map((cid) => cid.trim()).filter(Boolean);
   const photoBlock =
     photoCids.length > 0
-      ? `<p style="margin:4px 0 10px;font-size:13px;line-height:1.45;color:${MUTED};">Fotogrāfijas</p>
+      ? `<p style="margin:4px 0 10px;font-size:13px;line-height:1.45;color:${MUTED};">${esc(copy.photosLabel)}</p>
 ${photoCids
   .map(
     (cid) =>
@@ -358,23 +431,23 @@ ${photoCids
   const auditsHref = esc(opts.auditsUrl);
   const cta = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 10px;">
 <tr><td align="left" bgcolor="${BRAND}" style="border-radius:9999px;background-color:${BRAND};">
-<a href="${auditsHref}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:700;line-height:1.25;color:#ffffff !important;text-decoration:none;border-radius:9999px;">Pasūtīt</a>
+<a href="${auditsHref}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:700;line-height:1.25;color:#ffffff !important;text-decoration:none;border-radius:9999px;">${esc(copy.ctaButton)}</a>
 </td></tr>
 </table>
-<p style="margin:0 0 18px;font-size:12px;line-height:1.45;color:${MUTED};">Ja poga neatveras: <a href="${auditsHref}" style="color:${BRAND};text-decoration:underline;">${auditsHref}</a></p>`;
+<p style="margin:0 0 18px;font-size:12px;line-height:1.45;color:${MUTED};">${esc(copy.ctaFallback)} <a href="${auditsHref}" style="color:${BRAND};text-decoration:underline;">${auditsHref}</a></p>`;
 
   const inner = `
-<p style="margin:0 0 8px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${MUTED};font-weight:600;">PROVIN.LV · Bezmaksas komentārs</p>
-<p style="margin:0 0 12px;font-size:22px;font-weight:600;letter-spacing:-0.02em;color:${INK};">Īss komentārs par sludinājumu</p>
+<p style="margin:0 0 8px;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${MUTED};font-weight:600;">${esc(copy.eyebrow)}</p>
+<p style="margin:0 0 12px;font-size:22px;font-weight:600;letter-spacing:-0.02em;color:${INK};">${esc(copy.title)}</p>
 ${listingBlock}
 ${bodyHtml}
 ${photoBlock}
-<p style="margin:20px 0 6px;font-size:16px;font-weight:600;color:${INK};">Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU.</p>
-<p style="margin:0 0 4px;font-size:14px;line-height:1.55;color:${MUTED};">PROVIN AUDITS: visaptveroša auto vēstures un risku izpēte.</p>
+<p style="margin:20px 0 6px;font-size:16px;font-weight:600;color:${INK};">${esc(copy.ctaHeading)}</p>
+<p style="margin:0 0 4px;font-size:14px;line-height:1.55;color:${MUTED};">${esc(copy.ctaSub)}</p>
 ${cta}
-<p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:${INK};">Ar cieņu,<br/><span style="color:${MUTED};font-weight:600;">PROVIN.LV</span></p>
+<p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:${INK};">${esc(copy.signOff)}<br/><span style="color:${MUTED};font-weight:600;">PROVIN.LV</span></p>
 `;
-  return shell(inner, { client: true });
+  return shell(inner, { client: true, lang });
 }
 
 /* ---------- «Atskaite gatava» (dīleris / MINI / AUDITS) ---------- */
@@ -791,17 +864,7 @@ export type OperatorEmailContext = {
   contractNote?: boolean;
 };
 
-const OFFER_PAY_LINE_RE = /^(apmaksāt|pasūtīt)\s*:\s*(https?:\/\/\S*\/papildinajums\/[^\s)]+)\s*(.*)$/i;
-const OFFER_PRICE_LINE_RE = /^(jau samaksāts|piemaksa|kopā)\s*:\s*(.+)$/i;
 const GOOGLE_REVIEW_LINE_RE = /^(.*?)\s*:?\s*(https:\/\/(?:g\.page|www\.google\.[a-z.]+|search\.google\.com)\/\S+)\s*$/i;
-
-const OFFER_DEFAULT_LEAD = "Dīlera dati parāda tikai oficiālajos servisos reģistrēto. Tajā pašā pasūtījumā pievienosim:";
-
-const OFFER_BENEFITS = [
-  { icon: "shield", title: "Negadījumi un nobraukums", sub: "No vairākām Eiropas datubāzēm" },
-  { icon: "gavel", title: "Izsoļu arhīvi", sub: "Bildes, bojājumi, cenas" },
-  { icon: "search", title: "Sludinājuma un risku analīze", sub: "Fakti un ieteikumi klātienes apskatei" },
-] as const;
 
 type ParsedOffer = {
   url: string;
@@ -816,13 +879,16 @@ type ParsedOffer = {
 };
 
 /** Atrod AUDITS piemaksas piedāvājumu operatora tekstā (saite /papildinajums/ + cenu rindas). */
-function parseOfferFromParagraphs(paragraphs: string[]): ParsedOffer | null {
-  const payIdx = paragraphs.findIndex((p) => p.split("\n").some((l) => OFFER_PAY_LINE_RE.test(l.trim())));
+function parseOfferFromParagraphs(paragraphs: string[], lang: ClientReportLang = "lv"): ParsedOffer | null {
+  const offerCopy = operatorOfferEmailCopy(lang);
+  const payLineRe = offerCopy.payLineRe;
+  const priceLineRe = offerCopy.priceLineRe;
+  const payIdx = paragraphs.findIndex((p) => p.split("\n").some((l) => payLineRe.test(l.trim())));
   if (payIdx < 0) return null;
   const consumed = new Set<number>([payIdx]);
   const payLines = paragraphs[payIdx]!.split("\n");
-  const payLine = payLines.find((l) => OFFER_PAY_LINE_RE.test(l.trim()))!.trim();
-  const m = OFFER_PAY_LINE_RE.exec(payLine)!;
+  const payLine = payLines.find((l) => payLineRe.test(l.trim()))!.trim();
+  const m = payLineRe.exec(payLine)!;
   const url = m[2]!;
   const ttlText = (m[3] ?? "").replace(/^\(|\)$/g, "").trim();
   if (!isValidHttpUrl(url)) return null;
@@ -834,7 +900,7 @@ function parseOfferFromParagraphs(paragraphs: string[]): ParsedOffer | null {
   let priceIdx = -1;
   for (let i = payIdx; i >= Math.max(0, payIdx - 2); i--) {
     const lines = paragraphs[i]!.split("\n").map((l) => l.trim());
-    const hits = lines.filter((l) => OFFER_PRICE_LINE_RE.test(l));
+    const hits = lines.filter((l) => priceLineRe.test(l));
     if (hits.length >= 2) {
       priceIdx = i;
       break;
@@ -842,16 +908,16 @@ function parseOfferFromParagraphs(paragraphs: string[]): ParsedOffer | null {
   }
   if (priceIdx >= 0) {
     const lines = paragraphs[priceIdx]!.split("\n").map((l) => l.trim()).filter(Boolean);
-    if (lines.every((l) => OFFER_PRICE_LINE_RE.test(l) || OFFER_PAY_LINE_RE.test(l))) {
+    if (lines.every((l) => priceLineRe.test(l) || payLineRe.test(l))) {
       for (const l of lines) {
-        const pm = OFFER_PRICE_LINE_RE.exec(l);
+        const pm = priceLineRe.exec(l);
         if (pm) prices.push({ label: pm[1]!, value: pm[2]!.trim() });
       }
       consumed.add(priceIdx);
       at = priceIdx;
     }
   }
-  let lead = OFFER_DEFAULT_LEAD;
+  let lead = offerCopy.defaultLead;
   const introIdx = at - 1;
   if (introIdx >= 0 && consumed.has(at) && at !== payIdx) {
     const intro = paragraphs[introIdx]!;
@@ -873,31 +939,38 @@ function parseOfferFromParagraphs(paragraphs: string[]): ParsedOffer | null {
   return { url, lead, prices, charge, ttlText, consumed, at };
 }
 
-/** Izsoļu arhīva klientam: arhīvs jau ir - piedāvājumā dīlera servisa vēsture izsoļu vietā. */
-const OFFER_BENEFITS_AUCTION_ARCHIVE = [
-  OFFER_BENEFITS[0],
-  { icon: "doc", title: "Dīlera servisa vēsture", sub: "Oficiālie servisi, ja pieejama" },
-  OFFER_BENEFITS[2],
-] as const;
-
-function offerBlockFromParsed(o: ParsedOffer, expiresAt?: string | null, kind: OperatorEmailProductKind = "dealer"): string {
+function offerBlockFromParsed(
+  o: ParsedOffer,
+  expiresAt?: string | null,
+  kind: OperatorEmailProductKind = "dealer",
+  lang: ClientReportLang = "lv",
+): string {
+  const offerCopy = operatorOfferEmailCopy(lang);
   const archive = kind === "auction_archive";
   const until = formatEmailDateIso(expiresAt);
-  const ttl = until ? `Saite derīga līdz ${until}` : o.ttlText ? o.ttlText.charAt(0).toUpperCase() + o.ttlText.slice(1) : "";
+  const ttl = until
+    ? `${offerCopy.ttlPrefix} ${until}`
+    : o.ttlText
+      ? o.ttlText.charAt(0).toUpperCase() + o.ttlText.slice(1)
+      : "";
   const labelMap = (label: string): string => {
-    if (/^jau samaksāts$/i.test(label)) return archive ? "Jau samaksāts (izsoļu arhīvs)" : "Jau samaksāts (dīlera dati)";
-    if (/^kopā$/i.test(label)) return "Kopā PROVIN AUDITS";
+    const l = label.trim().toLowerCase();
+    if (/^(jau samaksāts|already paid|bereits bezahlt|уже оплачено)$/.test(l)) {
+      return archive ? offerCopy.paidArchiveLabel : offerCopy.paidDealerLabel;
+    }
+    if (/^(kopā|total|gesamt|итого)$/.test(l)) return offerCopy.totalLabel;
     return label.charAt(0).toUpperCase() + label.slice(1);
   };
+  const defaultLead = offerCopy.defaultLead;
   return emailOfferRow({
-    eyebrow: "Piedāvājums šim auto",
-    title: "Papildiniet līdz pilnam PROVIN AUDITAM",
-    lead: archive && o.lead === OFFER_DEFAULT_LEAD ? "Izsoļu arhīvs rāda auto stāvokli izsoles dienā. Tajā pašā pasūtījumā pievienosim:" : o.lead,
-    benefits: archive ? OFFER_BENEFITS_AUCTION_ARCHIVE : OFFER_BENEFITS,
+    eyebrow: offerCopy.eyebrow,
+    title: offerCopy.title,
+    lead: archive && o.lead === defaultLead ? offerCopy.archiveDefaultLead : o.lead,
+    benefits: archive ? offerCopy.benefitsAuctionArchive : offerCopy.benefits,
     prices: o.prices.map((p) => ({ label: labelMap(p.label), value: p.value })),
     ctaHref: o.url,
-    ctaLabel: o.charge ? `Pasūtīt pilno auditu par ${o.charge}` : "Pasūtīt pilno auditu",
-    note: [ttl, "dati paliek tajā pašā pasūtījumā"].filter(Boolean).join(" · "),
+    ctaLabel: o.charge ? offerCopy.ctaWithCharge(o.charge) : offerCopy.ctaDefault,
+    note: [ttl, offerCopy.noteSuffix].filter(Boolean).join(" · "),
   });
 }
 
@@ -960,8 +1033,8 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
   // Strukturētais AUDITS piedāvājums - tikai dīlera «Dati gatavi» e-pastā (LV teksti).
   const offerKind = ctx?.productKind ?? "dealer";
   const offer =
-    !ctx?.discreet && lang === "lv" && ctx?.situation === "ready" && (offerKind === "dealer" || offerKind === "auction_archive")
-      ? parseOfferFromParagraphs(paragraphs)
+    !ctx?.discreet && ctx?.situation === "ready" && (offerKind === "dealer" || offerKind === "auction_archive")
+      ? parseOfferFromParagraphs(paragraphs, lang)
       : null;
   // B2C konsultācijas bloks: pirms paraksta; jautājumu rinda ir blokā, tāpēc atsevišķi to neatkārto.
   const consult = ctx?.consult === true && !b2bClient && !ctx.discreet;
@@ -1051,7 +1124,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
       first = false;
     }
     if (offer && i === offer.at) {
-      rows.push(offerBlockFromParsed(offer, ctx?.offerExpiresAt, offerKind));
+      rows.push(offerBlockFromParsed(offer, ctx?.offerExpiresAt, offerKind, lang));
       first = false;
     }
     if (!offer?.consumed.has(i) && !boxedWithPrev.has(i) && !consultSkip.has(i)) {
@@ -1090,73 +1163,65 @@ export function dealerDataNoDataRefundEmailHtml(opts: {
   /** Atcelts pēc klienta lūguma, nevis datu trūkuma dēļ. */
   cancelled?: boolean;
   date?: string | null;
+  lang?: ClientReportLang;
 }): string {
+  const lang = opts.lang ?? "lv";
+  const copy = DEALER_REFUND_HTML[lang];
   const vinRaw = (opts.vin ?? "").trim();
   const vin = vinForCard(vinRaw);
   const amount = (opts.amountEur ?? "").trim() || "24,99 €";
   const status = emailStatusCardRow({
     icon: "refund",
     tone: "neutral",
-    eyebrow: STATUS_PRODUCT_EYEBROW.dealer.lv,
-    title: opts.cancelled ? STATUS_CANCELLED.lv : STATUS_NO_DATA.lv,
+    eyebrow: STATUS_PRODUCT_EYEBROW.dealer[lang],
+    title: opts.cancelled ? STATUS_CANCELLED[lang] : STATUS_NO_DATA[lang],
     vin: vin || null,
     date: opts.date ?? formatEmailDate(),
   });
   const facts = emailFactsRow([
-    { value: amount, label: "atmaksāts uz karti" },
-    { value: "1-7", label: "dienas bankā" },
+    { value: amount, label: copy.factRefunded },
+    { value: "1-7", label: copy.factBankDays },
   ]);
-  const question = emailSmall(esc(CLIENT_EMAIL_QUESTION_LINE.lv));
+  const question = emailSmall(esc(CLIENT_EMAIL_QUESTION_LINE[lang]));
 
   if (opts.cancelled) {
     const rows = [
       status,
       facts,
       emailRow(
-        emailParagraph(
-          `Jūsu oficiālā dīlera datu pasūtījums ir atcelts, un maksājums (${esc(amount)}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.`,
-          "margin:0 0 10px;",
-        ) +
-          emailParagraph("Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.", "margin:0;") +
-          emailSmall(esc(DEALER_DATA_SOURCE_NOTE.lv), "margin:10px 0 0;"),
+        emailParagraph(copy.cancelledLead(esc(amount)), "margin:0 0 10px;") +
+          emailParagraph(copy.bankNote, "margin:0;") +
+          emailSmall(esc(DEALER_DATA_SOURCE_NOTE[lang]), "margin:10px 0 0;"),
         "20px 36px 0",
       ),
       emailRow(question, "18px 36px 0"),
-      emailRow(clientSignOffHtml(), "22px 36px 0"),
+      emailRow(clientSignOffHtml(false, lang), "22px 36px 0"),
     ].join("\n");
-    return emailDocument({ rows, preheader: `${STATUS_CANCELLED.lv} - ${amount}` });
+    return emailDocument({ rows, lang, preheader: `${STATUS_CANCELLED[lang]} - ${amount}` });
   }
 
   const rows = [
     status,
     emailRow(
-      emailParagraph("Labdien!", "margin:0 0 6px;") +
-        emailParagraph(
-          "Pārbaudījām Jūsu auto. Diemžēl oficiālā dīlera dati par to nav pieejami, tāpēc maksājumu atgriezām pilnā apmērā.",
-          "margin:0;",
-        ) + emailSmall(esc(DEALER_DATA_SOURCE_NOTE.lv), "margin:10px 0 0;"),
+      emailParagraph(copy.noDataIntro, "margin:0 0 6px;") +
+        emailParagraph(copy.noDataLead, "margin:0;") +
+        emailSmall(esc(DEALER_DATA_SOURCE_NOTE[lang]), "margin:10px 0 0;"),
       "20px 36px 0",
     ),
     facts,
-    emailRow(
-      emailSmall("Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā."),
-      "14px 36px 0",
-    ),
+    emailRow(emailSmall(copy.bankNote), "14px 36px 0"),
     emailRow(
       emailBorderedBox(
-        emailParagraph("Auto vēl tikai plānojat pirkt?", "margin:0 0 4px;font-weight:600;") +
-          emailSmall(
-            "Iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.",
-            "margin:0 0 16px;",
-          ) +
-          emailButton("https://provin.lv", "Pasūtīt PROVIN AUDITU"),
+        emailParagraph(copy.ctaHeading, "margin:0 0 4px;font-weight:600;") +
+          emailSmall(copy.ctaBody, "margin:0 0 16px;") +
+          emailButton("https://provin.lv", copy.ctaButton),
       ),
       "22px 36px 0",
     ),
     emailRow(question, "18px 36px 0"),
-    emailRow(clientSignOffHtml(), "22px 36px 0"),
+    emailRow(clientSignOffHtml(false, lang), "22px 36px 0"),
   ].join("\n");
-  return emailDocument({ rows, preheader: `${STATUS_NO_DATA.lv} - ${amount}` });
+  return emailDocument({ rows, lang, preheader: `${STATUS_NO_DATA[lang]} - ${amount}` });
 }
 
 export type MorningSummaryEmailLine = {

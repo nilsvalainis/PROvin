@@ -8,8 +8,10 @@ import {
   MINI_TO_AUDITS_NAME_PLACEHOLDER,
   MINI_TO_AUDITS_PAYMENT_LINK_PLACEHOLDER,
   MINI_TO_AUDITS_SIGN_OFF_PLACEHOLDER,
+  miniToAuditsApprovedText,
 } from "@/lib/email/mini-to-audits-approved-text";
-import { defaultSignOffBlock } from "@/lib/messages/shared-blocks";
+import type { ClientReportLang } from "@/lib/client-report-i18n";
+import { clientMessageSignOff } from "@/lib/email/report-ready-copy";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { MINI_TO_AUDITS_MESSAGE_TEMPLATE_ID } from "@/lib/messages/template-aliases";
 import { miniToAuditsSubject, miniToAuditsVarsFromDraftInput, reportReadyVinVar } from "@/lib/messages/template-vars";
@@ -25,6 +27,7 @@ export {
 };
 
 export type MiniToAuditsRecommendationInput = {
+  lang?: ClientReportLang;
   customerName?: string | null;
   vin?: string | null;
   /** Marka/modelis, ja zināms (piem. no CSDD). */
@@ -71,6 +74,7 @@ export function buildMiniToAuditsRecommendationDraft(
   opts: MiniToAuditsRecommendationInput,
   templatesDoc?: MessageTemplatesDoc | null,
 ): MiniToAuditsRecommendationDraft {
+  const lang = opts.lang ?? "lv";
   const vars = miniToAuditsVarsFromDraftInput({
     customerName: opts.customerName,
     vin: opts.vin,
@@ -78,8 +82,8 @@ export function buildMiniToAuditsRecommendationDraft(
     paymentUrl: opts.paymentUrl,
     differencePrice: opts.differencePrice,
   });
-  const emailRendered = renderTemplateById(MINI_TO_AUDITS_MESSAGE_TEMPLATE_ID, vars, templatesDoc);
-  const waRendered = renderTemplateById(MINI_TO_AUDITS_MESSAGE_TEMPLATE_ID, vars, templatesDoc);
+  const emailRendered = renderTemplateById(MINI_TO_AUDITS_MESSAGE_TEMPLATE_ID, vars, templatesDoc, { lang });
+  const waRendered = renderTemplateById(MINI_TO_AUDITS_MESSAGE_TEMPLATE_ID, vars, templatesDoc, { lang });
   if (emailRendered?.subject && emailRendered.text && waRendered?.text) {
     return { subject: emailRendered.subject, emailText: emailRendered.text, whatsappText: waRendered.text };
   }
@@ -89,12 +93,14 @@ export function buildMiniToAuditsRecommendationDraft(
   const pay = (opts.paymentUrl ?? "").trim() || MINI_TO_AUDITS_PAYMENT_LINK_PLACEHOLDER;
   const starpiba = amountWithoutEuro(opts.differencePrice);
   const vin = reportReadyVinVar(opts.vin);
-  const text = MINI_TO_AUDITS_APPROVED_TEXT.replaceAll("({auto})", `({auto}${vin ? `, VIN ${vin}` : ""})`)
+  const signOff = lang === "lv" ? clientMessageSignOff("lv") : clientMessageSignOff(lang);
+  const text = miniToAuditsApprovedText(lang)
+    .replaceAll("({auto})", `({auto}${vin ? `, VIN ${vin}` : ""})`)
     .replaceAll("{vards}", vards)
     .replaceAll("{auto}", auto)
     .replaceAll("{starpiba}", starpiba)
     .replaceAll("{maksajuma_saite}", pay)
-    .replaceAll(MINI_TO_AUDITS_SIGN_OFF_PLACEHOLDER, defaultSignOffBlock());
+    .replaceAll(MINI_TO_AUDITS_SIGN_OFF_PLACEHOLDER, signOff);
   const carForSubject = (opts.car ?? "").trim().replace(/\s+/g, " ");
   const subject = miniToAuditsSubject(carForSubject, opts.vin);
 

@@ -12,7 +12,7 @@ import {
   CLIENT_EMAIL_CONTACT_PHONE_DISPLAY,
   CLIENT_EMAIL_CONTACT_PHONE_TEL,
   CLIENT_EMAIL_CONTACT_SITE_LABEL,
-  CLIENT_EMAIL_CONTACT_SITE_URL,
+  clientEmailSiteUrl,
   CLIENT_EMAIL_CONTACT_VARIANT,
   CLIENT_EMAIL_CONTRACT_LINK_LABELS,
   CLIENT_EMAIL_CONTRACT_NOTE,
@@ -315,14 +315,18 @@ function footerLink(href: string, label: string): string {
  * A - līnija + viena maza pelēka rinda «provin.lv · +371 29 502 039» (B2B - tikai tālrunis, bez «.LV»);
  * B - bez līnijas, rinda «info@provin.lv · +371 29 502 039» uzreiz zem paraksta.
  */
-export function emailFooterRows(b2b: boolean, variant: ClientEmailContactVariant = CLIENT_EMAIL_CONTACT_VARIANT): string {
+export function emailFooterRows(
+  b2b: boolean,
+  variant: ClientEmailContactVariant = CLIENT_EMAIL_CONTACT_VARIANT,
+  lang: ClientReportLang = "lv",
+): string {
   const phone = footerLink(`tel:${CLIENT_EMAIL_CONTACT_PHONE_TEL}`, CLIENT_EMAIL_CONTACT_PHONE_DISPLAY.replace(/ /g, "&nbsp;"));
   const lineStyle = `margin:0;font-family:${F};font-size:12px;line-height:18px;color:${C.mut};`;
   if (variant === "B") {
     const mail = footerLink(`mailto:${CLIENT_EMAIL_CONTACT_EMAIL}`, CLIENT_EMAIL_CONTACT_EMAIL);
     return `<tr><td class="m-pad" style="padding:6px 36px 28px;"><p class="c-mut" style="${lineStyle}">${mail} · ${phone}</p></td></tr>`;
   }
-  const items = b2b ? [phone] : [footerLink(CLIENT_EMAIL_CONTACT_SITE_URL, CLIENT_EMAIL_CONTACT_SITE_LABEL), phone];
+  const items = b2b ? [phone] : [footerLink(clientEmailSiteUrl(lang), CLIENT_EMAIL_CONTACT_SITE_LABEL), phone];
   return `<tr><td class="m-pad" style="padding:26px 36px 0;">${emailHr()}</td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 26px;"><p class="c-mut" style="${lineStyle}">${items.join(" · ")}</p></td></tr>`;
 }
@@ -385,7 +389,7 @@ ${preheader}<table ${TABLE} width="100%" class="c-bg" bgcolor="${C.bg}" style="b
 <table ${TABLE} width="100%" class="c-card" bgcolor="${C.card}" style="max-width:600px;background-color:${C.card};border-radius:14px;">
 ${emailHeaderRow(b2b)}
 ${opts.rows}
-${opts.omitContacts ? `<tr><td style="padding:0 0 28px;"></td></tr>` : emailFooterRows(b2b)}
+${opts.omitContacts ? `<tr><td style="padding:0 0 28px;"></td></tr>` : emailFooterRows(b2b, CLIENT_EMAIL_CONTACT_VARIANT, lang)}
 </table>${opts.contractNote ? emailContractNoteHtml(lang) : ""}
 ${
     opts.humanSent

@@ -9,12 +9,15 @@ import {
 import { renderTemplateString, renderTemplateSubject, validateTemplateDraft } from "@/lib/messages/render-template";
 import { messageHtmlFromTemplate } from "@/lib/messages/email-html-from-template";
 import { canonicalTemplateId, templateOverrideBody } from "@/lib/messages/template-aliases";
+import { localizedTemplate } from "@/lib/messages/localized-templates";
+import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { adminTiptapPlainPreview, isAdminTiptapRichStorage } from "@/lib/admin-tiptap/storage-format";
 
 export type ResolveMessageOptions = {
   doc?: MessageTemplatesDoc | null;
   /** Structured HTML parametri (pielikumi, foto u.c.). */
   htmlContext?: Record<string, unknown>;
+  lang?: ClientReportLang | null;
 };
 
 export { enrichVarsWithSharedBlocks } from "@/lib/messages/shared-block-vars";
@@ -37,9 +40,11 @@ export function resolveMessageSync(
 ): RenderedMessage | null {
   const canonical = canonicalTemplateId(id);
   const def = getMessageTemplateDef(canonical);
-  const tpl = effectiveTemplate(id, opts?.doc);
-  if (!def || !tpl) return null;
-  const merged = enrichVarsWithSharedBlocks(vars, opts?.doc);
+  const localized = localizedTemplate(canonical, opts?.lang);
+  const legacy = effectiveTemplate(id, opts?.doc);
+  if (!def || !legacy) return null;
+  const tpl = localized ? { subject: localized.subject ?? legacy.subject, body: localized.body } : legacy;
+  const merged = enrichVarsWithSharedBlocks(vars, opts?.doc, { lang: opts?.lang });
   const renderedBody = renderTemplateString(tpl.body, merged);
   const text = isAdminTiptapRichStorage(renderedBody)
     ? adminTiptapPlainPreview(renderedBody)

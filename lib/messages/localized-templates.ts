@@ -7,6 +7,9 @@ import {
   DEALER_NEW_IN_LATVIA_NOTE,
   DEALER_NEW_IN_LATVIA_NOTE_SHORT,
 } from "@/lib/dealer-data-source-note";
+import { PRO_CLIENT_LOCALIZED, localizedSharedBlockBody } from "@/lib/messages/localized-pro-client-templates";
+
+export { localizedSharedBlockBody };
 
 /**
  * Klientu e-pastu / WhatsApp šablonu tulkojumi EN / RU / DE (Nils 25.11: «nav tulkojumi, pārbaudi visas valodas»).
@@ -917,6 +920,7 @@ export const LOCALIZED_TEMPLATES: Record<string, Record<ForeignLang, LocalizedTe
   "email.auction_archive_send.cancelled": perLang((l) => archiveCancelled(l, "email")),
   "wa.auction_archive_send.cancelled": perLang((l) => archiveCancelled(l, "whatsapp")),
   ...AUDITS_SEND_LOCALIZED,
+  ...PRO_CLIENT_LOCALIZED,
 };
 
 export function localizedTemplate(id: string, lang: ClientReportLang | null | undefined): LocalizedTemplate | null {
