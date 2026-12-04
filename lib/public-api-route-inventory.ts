@@ -91,16 +91,6 @@ export const PUBLIC_API_KNOWN_GAPS: readonly PublicApiKnownGap[] = [
       "Publiski var izsaukt CSDD (`fetchCsddTechDataCounted`) tikai ar IP rate limit; nav dekodera dienas/mēneša kvotas (`decoderCsddBlocked`).",
   },
   {
-    route: "POST /api/csp-report",
-    priority: "P2",
-    issue: "Nav IP rate limit (tikai 16 KiB ķermenis); iespējams reportu špams.",
-  },
-  {
-    route: "POST /api/provin-select-consultation",
-    priority: "P2",
-    issue: "500 atbilde var atgriezt `detail` no kļūdas ziņas (iespējama iekšēja informācija).",
-  },
-  {
     route: "POST /api/listing-peek",
     priority: "P2",
     issue:
