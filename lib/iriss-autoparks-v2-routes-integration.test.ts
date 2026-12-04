@@ -271,12 +271,19 @@ describe("Pārdots / īpašuma apliecība / arhīvs", () => {
     expect(v2RegistryStatus({ registry: reg })).toBe("removed");
   });
 
-  it.todo(
-    "P1: CSDD statuss «Īpašuma apliecība izsniegta» jāuzskata par pārdotu (nav tirdzniecībā); šodien registryStatusInTrade atgriež true",
-  );
+  it("CSDD statuss «Īpašuma apliecība izsniegta» - nav tirdzniecībā", () => {
+    expect(registryStatusInTrade("Īpašuma apliecība izsniegta")).toBe(false);
+    const reg = { ...emptyAutoparksRegistry(), tradeActNo: "TA-9", status: "Īpašuma apliecība izsniegta" };
+    expect(v2RegistryStatus({ registry: reg })).toBe("removed");
+  });
 
-  it("pagaidām «Īpašuma apliecība izsniegta» vēl skaitās tirdzniecībā (konstatēts, labojums it.todo)", () => {
-    expect(registryStatusInTrade("Īpašuma apliecība izsniegta")).toBe(true);
+  it("registryStatusInTrade: tirdzniecībā, tukšs statuss un normalizācija", () => {
+    expect(registryStatusInTrade("Tirdzniecībā")).toBe(true);
+    expect(registryStatusInTrade("")).toBe(true);
+    expect(registryStatusInTrade(null)).toBe(true);
+    expect(registryStatusInTrade("ĪPAŠUMA  apliecība   izsniegta")).toBe(false);
+    expect(registryStatusInTrade("Ipasuma aplieciba izsniegta (2026-04-01)")).toBe(false);
+    expect(registryStatusInTrade("Gaida īpašuma apliecību")).toBe(true);
   });
 });
 
