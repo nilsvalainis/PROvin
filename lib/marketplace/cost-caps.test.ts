@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { IntegrationEnv } from "@/lib/integration-env-gates";
 import {
   decideMarketplaceBudget,
   emptyMarketplaceUsageMonth,
@@ -8,6 +9,7 @@ import {
   marketplaceAutoIntervalDays,
   marketplaceAutoMaxItemsPerProvider,
   marketplaceAutoMonthlyUsdCap,
+  marketplaceLoadsDisabledReason,
   marketplaceLoadsEnabled,
   marketplaceMonthlyUsdCap,
   marketplacePerRunUsdCap,
@@ -77,10 +79,12 @@ describe("marketplace cost caps", () => {
   it("manual and auto loads are on unless explicitly switched off (Nils 30.10)", () => {
     const prevLoads = process.env.MARKETPLACE_LOADS_ENABLED;
     const prevAuto = process.env.MARKETPLACE_AUTO_ENABLED;
+    const prevVercel = process.env.VERCEL_ENV;
     try {
       delete process.env.MARKETPLACE_LOADS_ENABLED;
       delete process.env.MARKETPLACE_AUTO_ENABLED;
-      // Nils 30.10: manuālā ielāde pēc noklusējuma ieslēgta (poga + apstiprinājums, griesti paliek).
+      process.env.VERCEL_ENV = "production";
+      // Nils 30.10: manuālā ielāde production pēc noklusējuma ieslēgta (poga + apstiprinājums, griesti paliek).
       expect(marketplaceLoadsEnabled()).toBe(true);
       expect(marketplaceAutoEnabled()).toBe(true);
       for (const off of ["false", "0", "off", "NO", " False "]) {
@@ -98,6 +102,15 @@ describe("marketplace cost caps", () => {
       else process.env.MARKETPLACE_LOADS_ENABLED = prevLoads;
       if (prevAuto == null) delete process.env.MARKETPLACE_AUTO_ENABLED;
       else process.env.MARKETPLACE_AUTO_ENABLED = prevAuto;
+      if (prevVercel == null) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = prevVercel;
     }
+  });
+
+  it("preview bez MARKETPLACE_LOADS_ENABLED: ielāde izslēgta (AUDITS P1)", () => {
+    const env: IntegrationEnv = { VERCEL_ENV: "preview" };
+    expect(marketplaceLoadsEnabled(env)).toBe(false);
+    expect(marketplaceLoadsDisabledReason(env)).toMatch(/šajā vidē/);
+    expect(marketplaceLoadsEnabled({ ...env, MARKETPLACE_LOADS_ENABLED: "true" })).toBe(true);
   });
 });

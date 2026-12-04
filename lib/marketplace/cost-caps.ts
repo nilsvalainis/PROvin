@@ -1,3 +1,9 @@
+import {
+  envSwitchIsExplicitOff,
+  envSwitchIsExplicitOn,
+  isVercelProductionDeploy,
+  type IntegrationEnv,
+} from "@/lib/integration-env-gates";
 import type {
   MarketplaceCostEstimate,
   MarketplaceLoadTrigger,
@@ -34,17 +40,31 @@ function envNumber(name: string, fallback: number, min: number, max: number): nu
 }
 
 export const MARKETPLACE_LOADS_DISABLED_REASON = "Ielāde izslēgta (izmaksu kontrole)";
+export const MARKETPLACE_LOADS_ENV_DISABLED_REASON = "Ielāde atslēgta šajā vidē";
 export const MARKETPLACE_AUTO_DISABLED_REASON = "Automātiskā ielāde izslēgta (izmaksu kontrole)";
 
-const LOADS_OFF_VALUES = new Set(["false", "0", "off", "no"]);
-
 /**
- * Nils 30.10: «man ir nepieciešama manuāla ielādes opcija pēc kritērijiem» - manuālā ielāde (poga «Ielādēt» +
- * apstiprinājums ar cenu) strādā pēc noklusējuma; griesti paliek (vienai ielādei un mēnesim).
- * MARKETPLACE_LOADS_ENABLED=false (vai 0 / off / no) - avārijas izslēgšana. Automātiskā ielāde - vienmēr izslēgta kodā.
+ * Nils 30.10: manuālā ielāde production pēc noklusējuma ieslēgta (griesti paliek).
+ * MARKETPLACE_LOADS_ENABLED=false - avārijas izslēgšana visur.
+ * AUDITS: ja MARKETPLACE_LOADS_ENABLED nav iestatīts un VERCEL_ENV nav production - ielāde izslēgta.
  */
-export function marketplaceLoadsEnabled(): boolean {
-  return !LOADS_OFF_VALUES.has((process.env.MARKETPLACE_LOADS_ENABLED ?? "").trim().toLowerCase());
+export function marketplaceLoadsEnabled(env: IntegrationEnv = process.env): boolean {
+  const raw = env.MARKETPLACE_LOADS_ENABLED;
+  if (envSwitchIsExplicitOff(raw)) return false;
+  if (envSwitchIsExplicitOn(raw)) return true;
+  const unset = !(raw ?? "").trim();
+  if (unset && !isVercelProductionDeploy(env)) return false;
+  return true;
+}
+
+/** UI/API teksts, kad ielāde bloķēta. */
+export function marketplaceLoadsDisabledReason(env: IntegrationEnv = process.env): string {
+  if (marketplaceLoadsEnabled(env)) return "";
+  const raw = env.MARKETPLACE_LOADS_ENABLED;
+  if (envSwitchIsExplicitOff(raw)) return MARKETPLACE_LOADS_DISABLED_REASON;
+  const unset = !(raw ?? "").trim();
+  if (unset && !isVercelProductionDeploy(env)) return MARKETPLACE_LOADS_ENV_DISABLED_REASON;
+  return MARKETPLACE_LOADS_DISABLED_REASON;
 }
 
 /** Tikai precīza vērtība `true`. Noklusējums izslēgts. */

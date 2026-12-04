@@ -4,6 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { IntegrationEnv } from "@/lib/integration-env-gates";
 import { aiAllowsOrder } from "@/lib/admin-ai-access";
 import { isTechRiskV2Enabled } from "@/lib/admin-ai-tech-pipeline-config";
 import { isDemoOrdersEnabled } from "@/lib/admin-orders";
@@ -20,9 +21,13 @@ import { isSmtpConfigured } from "@/lib/email/send-transactional";
 import { autoparksDropboxEnabled } from "@/lib/iriss-autoparks-files";
 import { readLtabRelayConfig } from "@/lib/ltab-auto";
 import { MARKETPLACE_RADAR_LOADS_ENABLED } from "@/lib/marketplace/radar-pause";
-import { marketplaceLoadsEnabled } from "@/lib/marketplace/cost-caps";
+import {
+  marketplaceLoadsDisabledReason,
+  marketplaceLoadsEnabled,
+} from "@/lib/marketplace/cost-caps";
 import { runMarketplaceApifyActor } from "@/lib/marketplace/apify-client";
 import { getOneautoApiConfig } from "@/lib/oneauto-api";
+import { getOutvinConfig } from "@/lib/outvin-api";
 import { blackFridayEnabledFromEnv } from "@/lib/promo/black-friday-checkout";
 import { speckrApiConfigured } from "@/lib/speckr-api";
 import { isMntRelayConfigured } from "@/lib/vin-sources/mnt-relay";
@@ -35,7 +40,7 @@ import {
 } from "@/lib/vin-scan/thecarapi-flags";
 
 /** Jāatbilst `it.todo` skaitam zemāk (zināmais parāds, nav fix šajā PR). */
-export const KILL_SWITCH_KNOWN_DEBT_COUNT = 6;
+export const KILL_SWITCH_KNOWN_DEBT_COUNT = 3;
 
 const ENV_KEYS = [
   "AUTODNA_API_URL",
@@ -43,6 +48,7 @@ const ENV_KEYS = [
   "AUTODNA_API_KEY",
   "APIFY_TOKEN",
   "MARKETPLACE_LOADS_ENABLED",
+  "VERCEL_ENV",
   "THECARAPI_API_KEY",
   "THECARAPI_ADMIN_ENABLED",
   "THECARAPI_VIN_SCAN_ENABLED",
@@ -63,7 +69,12 @@ const ENV_KEYS = [
   "DROPBOX_ACCESS_TOKEN",
   "AUTOPARKS_DROPBOX",
   "ONEAUTO_API_KEY",
+  "ONEAUTO_ENABLED",
+  "OUTVIN_EMAIL",
+  "OUTVIN_PASSWORD",
+  "OUTVIN_ENABLED",
   "SPECKR_API_KEY",
+  "SPECKR_ENABLED",
   "JOJ_API_KEY",
   "CAPSOLVER_API_KEY",
   "MNT_RELAY_URL",
@@ -103,11 +114,14 @@ describe("kill switches audit", () => {
     expect(csddPaidAutoIsDemo("cs_live_abc", { livemode: true })).toBe(false);
   });
 
-  it("MARKETPLACE_LOADS_ENABLED: tukšs env = ielāde ieslēgta (dokumentēts P1 risks)", () => {
-    delete process.env.MARKETPLACE_LOADS_ENABLED;
-    expect(marketplaceLoadsEnabled()).toBe(true);
-    process.env.MARKETPLACE_LOADS_ENABLED = "false";
-    expect(marketplaceLoadsEnabled()).toBe(false);
+  it("Marketplace: production tukšs slēdzis = ieslēgts; preview = izslēgts", () => {
+    const prod: IntegrationEnv = { VERCEL_ENV: "production" };
+    const preview: IntegrationEnv = { VERCEL_ENV: "preview" };
+    expect(marketplaceLoadsEnabled(prod)).toBe(true);
+    expect(marketplaceLoadsEnabled(preview)).toBe(false);
+    expect(marketplaceLoadsDisabledReason(preview)).toMatch(/šajā vidē/);
+    expect(marketplaceLoadsEnabled({ ...preview, MARKETPLACE_LOADS_ENABLED: "true" })).toBe(true);
+    expect(marketplaceLoadsEnabled({ ...prod, MARKETPLACE_LOADS_ENABLED: "false" })).toBe(false);
   });
 
   it("Apify: bez token un ar izslēgtu ielādi nav actor izsaukuma", async () => {
@@ -121,7 +135,18 @@ describe("kill switches audit", () => {
     });
     expect(off).toMatchObject({ ok: false, error: "loads_disabled", chargedUsd: 0 });
 
+    delete process.env.MARKETPLACE_LOADS_ENABLED;
+    process.env.VERCEL_ENV = "preview";
+    const previewOff = await runMarketplaceApifyActor({
+      actorId: "test~actor",
+      payload: {},
+      maxItems: 1,
+      maxUsd: 0.5,
+    });
+    expect(previewOff).toMatchObject({ ok: false, error: "loads_env_disabled", chargedUsd: 0 });
+
     process.env.MARKETPLACE_LOADS_ENABLED = "true";
+    process.env.VERCEL_ENV = "production";
     const noToken = await runMarketplaceApifyActor({
       actorId: "test~actor",
       payload: {},
@@ -174,18 +199,37 @@ describe("kill switches audit", () => {
     expect(readEcsddRelayConfig({ ECSDD_RELAY_URL: "http://insecure", ECSDD_RELAY_TOKEN: "x".repeat(32) })).toBeNull();
   });
 
-  it("JoJ un Speckr: bez atslēgas nav konfigurēts", () => {
+  it("JoJ: bez atslēgas nav konfigurēts", () => {
     expect(jojApiConfigured({})).toBe(false);
     expect(jojApiConfigured({ JOJ_API_KEY: "jk_test" })).toBe(true);
-    expect(speckrApiConfigured({})).toBe(false);
-    expect(speckrApiConfigured({ SPECKR_API_KEY: "spk_live_x" })).toBe(true);
   });
 
-  it("OneAuto: bez ONEAUTO_API_KEY nav konfigurēts", () => {
-    vi.stubEnv("ONEAUTO_API_KEY", "");
-    expect(getOneautoApiConfig()).toBeNull();
+  it("Speckr un OneAuto: preview prasa *_ENABLED=1; production ar atslēgu = ieslēgts", () => {
+    const previewKey: IntegrationEnv = { SPECKR_API_KEY: "spk_live_x", VERCEL_ENV: "preview" };
+    expect(speckrApiConfigured(previewKey)).toBe(false);
+    expect(speckrApiConfigured({ ...previewKey, SPECKR_ENABLED: "1" })).toBe(true);
+    expect(speckrApiConfigured({ ...previewKey, VERCEL_ENV: "production" })).toBe(true);
+
+    vi.stubEnv("VERCEL_ENV", "preview");
     vi.stubEnv("ONEAUTO_API_KEY", "oa_test");
+    vi.stubEnv("ONEAUTO_ENABLED", "");
+    expect(getOneautoApiConfig()).toBeNull();
+    vi.stubEnv("ONEAUTO_ENABLED", "1");
     expect(getOneautoApiConfig()?.apiKey).toBe("oa_test");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("ONEAUTO_ENABLED", "");
+    expect(getOneautoApiConfig()?.apiKey).toBe("oa_test");
+  });
+
+  it("Outvin: preview bez OUTVIN_ENABLED nav konfigurēts", () => {
+    const creds: IntegrationEnv = {
+      OUTVIN_EMAIL: "ops@example.com",
+      OUTVIN_PASSWORD: "secret",
+      VERCEL_ENV: "preview",
+    };
+    expect(getOutvinConfig(creds)).toBeNull();
+    expect(getOutvinConfig({ ...creds, OUTVIN_ENABLED: "true" })?.email).toBe("ops@example.com");
+    expect(getOutvinConfig({ ...creds, VERCEL_ENV: "production" })?.email).toBe("ops@example.com");
   });
 
   it("AI_DEMO_ONLY ierobežo tikai DEMO pasūtījumus", () => {
@@ -236,23 +280,14 @@ describe("kill switches audit", () => {
   });
 
   it("KILL_SWITCH_KNOWN_DEBT_COUNT atbilst it.todo skaitam", () => {
-    expect(KILL_SWITCH_KNOWN_DEBT_COUNT).toBe(6);
+    expect(KILL_SWITCH_KNOWN_DEBT_COUNT).toBe(3);
   });
 });
 
 describe("kill switches known debt (lēmums Claude/Nils)", () => {
-  it.todo(
-    "MARKETPLACE_LOADS_ENABLED: vai Preview videi noklusējums jābūt off (šobrīd tukšs env = on)",
-  );
   it.todo("Vai vajag vienotu AI_ENABLED master slēdzi (šobrīd tikai AI_DEMO_ONLY=1 ierobežo DEMO)");
-  it.todo(
-    "OUTVIN_BASE_URL: noklusējums produkcijas API, ja credentials ir - vai Preview jāforce sandbox",
-  );
   it.todo("Stripe: vai vajag STRIPE_DISABLED=1 bez atslēgas dzēšanas (šobrīd tikai trūkstošs STRIPE_SECRET_KEY)");
   it.todo(
-    "OneAuto / Speckr: vai vajag eksplicītus *_ENABLED=false (šobrīd tikai atslēgas trūkums)",
-  );
-  it.todo(
-    "Vercel Preview env: operacionāla politika - atdalīt maksas atslēgas no Production (nav koda reģistra)",
+    "Vercel Preview env: operacionāla politika - atdalīt maksas atslēgas no Production (papildus koda slēdžiem)",
   );
 });

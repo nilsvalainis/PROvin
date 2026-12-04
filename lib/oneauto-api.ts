@@ -24,6 +24,7 @@ import {
 import { decodeVinLocal, mergeVinDecodeWithVpic } from "@/lib/vin-scan/vin-decode";
 import { parseNhtsaDecode } from "@/lib/vin-scan/parse";
 import { decodeDealerResponseBytes } from "@/lib/dealer-text-repair";
+import { integrationEnabledForDeploy, type IntegrationEnv } from "@/lib/integration-env-gates";
 import { oneautoServiceSchedulePayloadIsEmpty } from "@/lib/oneauto-service-schedule";
 
 const DEFAULT_BASE_URL = "https://api.oneautoapi.com";
@@ -35,10 +36,10 @@ export type OneautoApiConfig = {
   baseUrl: string;
 };
 
-export function getOneautoApiConfig(): OneautoApiConfig | null {
-  const apiKey = process.env.ONEAUTO_API_KEY?.trim() ?? "";
-  if (!apiKey) return null;
-  const baseUrl = (process.env.ONEAUTO_API_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/$/, "");
+export function getOneautoApiConfig(env: IntegrationEnv = process.env): OneautoApiConfig | null {
+  const apiKey = env.ONEAUTO_API_KEY?.trim() ?? "";
+  if (!integrationEnabledForDeploy(env, "ONEAUTO_ENABLED", Boolean(apiKey))) return null;
+  const baseUrl = (env.ONEAUTO_API_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/$/, "");
   return { apiKey, baseUrl };
 }
 

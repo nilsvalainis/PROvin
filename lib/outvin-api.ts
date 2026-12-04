@@ -13,6 +13,7 @@ import { buildOutvinCapabilitySlots } from "@/lib/outvin-precheck";
 import type { OutvinDataBundle } from "@/lib/outvin-data-bundle";
 import { getOutvinHistoryTypesToProbe } from "@/lib/outvin-official-types";
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
+import { integrationEnabledForDeploy, type IntegrationEnv } from "@/lib/integration-env-gates";
 import { isOutvinApiVin, normalizeVin } from "@/lib/order-field-validation";
 
 export type OutvinConfig = {
@@ -21,13 +22,14 @@ export type OutvinConfig = {
   password: string;
 };
 
-export function getOutvinConfig(): OutvinConfig | null {
-  const email = process.env.OUTVIN_EMAIL?.trim();
-  const password = process.env.OUTVIN_PASSWORD?.trim();
-  const baseRaw = process.env.OUTVIN_BASE_URL?.trim() || "https://www.outvin.com/api/v1/";
-  if (!email || !password) return null;
+export function getOutvinConfig(env: IntegrationEnv = process.env): OutvinConfig | null {
+  const email = env.OUTVIN_EMAIL?.trim();
+  const password = env.OUTVIN_PASSWORD?.trim();
+  const hasCredentials = Boolean(email && password);
+  if (!integrationEnabledForDeploy(env, "OUTVIN_ENABLED", hasCredentials)) return null;
+  const baseRaw = env.OUTVIN_BASE_URL?.trim() || "https://www.outvin.com/api/v1/";
   const baseUrl = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
-  return { baseUrl, email, password };
+  return { baseUrl, email: email!, password: password! };
 }
 
 function basicAuthHeader(email: string, password: string): string {

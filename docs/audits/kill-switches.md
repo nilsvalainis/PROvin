@@ -1,6 +1,6 @@
 # Ārējo integrāciju avārijas slēdži (AUDITS 1. solis)
 
-Inventarizācija bez produkta koda izmaiņām. Mērķis: katram maksas vai tīkla avotam zināms env slēdzis, drošs noklusējums bez atslēgas un uzvedība izslēgtā stāvoklī.
+Inventarizācija un P1/P2 slēdžu labojumi (Marketplace, OneAuto, Speckr, Outvin). Kopīgā loģika: `lib/integration-env-gates.ts`.
 
 ## Kur skatīties visus slēdžus
 
@@ -10,7 +10,7 @@ Inventarizācija bez produkta koda izmaiņām. Mērķis: katram maksas vai tīkl
 | Šis fails | Audita tabula: integrācija, slēdzis, noklusējums, risks, koda enkurs |
 | `lib/kill-switches-audit.test.ts` | Automatizētas pārbaudes (mock env) un `it.todo` par zināmo parādu |
 
-Preview/demo piezīme: daudzi slēdži ir **tikai** atslēgu/trūkuma pārbaude; ja Vercel Preview vidē ir tās pašas Production atslēgas, maksas izsaukums ir iespējams caur admin/manuālām pogām. Tas nav koda bug, bet **env politikas** jautājums (skat. parādu sadaļu testā).
+`VERCEL_ENV=production` vs preview/development/test: Marketplace un vairākas maksas API izmanto **vides noklusējumu** (skat. tabulu). Joprojām atdalīt Preview atslēgas operacionāli (parāds: `it.todo` testā).
 
 ---
 
@@ -24,9 +24,9 @@ Preview/demo piezīme: daudzi slēdži ir **tikai** atslēgu/trūkuma pārbaude;
 | Groq (sludinājuma konteksts) | `GROQ_API_KEY` | Nav izsaukuma | Route atgriež kļūdu bez atslēgas | Ar atslēgu iespējams | P2 | `lib/admin-ai-polish-lv.ts:67-68` |
 | AI feature flagi | `TECH_RISK_V2=1`, `LENGTH_RULES_V2`, `TRAINING_V2`, `ALLOW_COST_BANDS` | Izslēgti | Vecais ceļš / bez EUR joslām | Zems (tikai ja atslēgas + ieslēgts) | P3 | `lib/admin-ai-tech-pipeline-config.ts:68-76` |
 | autoDNA WebAPI | `AUTODNA_API_URL` + `AUTODNA_EMAIL` + `AUTODNA_API_KEY` | Nav konfigurēts | `autodna_not_configured` (503), nav HTTP | Sandbox URL `.env.example` ieteikumā; produkcijas URL ar atslēgu Preview = maksas | P2 | `lib/autodna-config.ts:10-20` |
-| OneAuto API | `ONEAUTO_API_KEY` | `null` | Admin ingest kļūda `missing ONEAUTO_API_KEY` | Ar Production atslēgu maksas | P2 | `lib/oneauto-api.ts:38-42` |
-| Outvin API | `OUTVIN_EMAIL` + `OUTVIN_PASSWORD`; `OUTVIN_BASE_URL` | `null`; bāze **produkcijas** URL, ja nav override | Nav HTTP | Credentials + noklusējuma prod URL = risks Preview | P2 | `lib/outvin-api.ts:24-30` |
-| Speckr | `SPECKR_API_KEY` | Izslēgts | 503 `missing_speckr_credentials` | Ar atslēgu maksas | P2 | `lib/speckr-api.ts:29-30` |
+| OneAuto API | `ONEAUTO_API_KEY`; `ONEAUTO_ENABLED=1` (preview) | Production: ieslēgts ar atslēgu; preview: izslēgts | `getOneautoApiConfig` null | Preview ar `ONEAUTO_ENABLED=1` | P3 | `lib/oneauto-api.ts:38-43` |
+| Outvin API | `OUTVIN_EMAIL`+`PASSWORD`; `OUTVIN_ENABLED=1` (preview) | Production: ieslēgts ar credentials; preview: izslēgts | `getOutvinConfig` null | Preview ar `OUTVIN_ENABLED=true` | P3 | `lib/outvin-api.ts:24-32` |
+| Speckr | `SPECKR_API_KEY`; `SPECKR_ENABLED=1` (preview) | Kā OneAuto | 503 `missing_speckr_credentials` | Preview ar `SPECKR_ENABLED=1` | P3 | `lib/speckr-api.ts:29-32` |
 | TheCarApi (maksas) | `THECARAPI_API_KEY` + `THECARAPI_ADMIN_ENABLED=true` / `THECARAPI_VIN_SCAN_ENABLED=true` | Pilnībā izslēgts (pat ar atslēgu) | UI `TheCarApi izslēgts`; nav tīkla | Drošs noklusējums, ja flagi nav `true` | P3 | `lib/vin-scan/thecarapi-flags.ts:26-46` |
 | JoJ Copart/IAAI | `JOJ_API_KEY` | `jojApiConfigured` false | VIN SCAN: nav konfigurēts, nav kļūdas dramatikas | Ar atslēgu $0.50/lookup | P2 | `lib/vin-scan/joj-api.ts` (skat. testus) |
 | CarVertical relejs | `CARVERTICAL_RELAY_URL` + `CARVERTICAL_RELAY_TOKEN` (≥16) | Relejs `null` | Status `not_configured`; **tikai** operators ar apstiprinājumu | Nav auto pirkuma; relejs + poga | P2 | `lib/carvertical-auto.ts:51-111` |
@@ -36,7 +36,7 @@ Preview/demo piezīme: daudzi slēdži ir **tikai** atslēgu/trūkuma pārbaude;
 | LTAB OCTA | `LTAB_RELAY_*`; auto: `LTAB_AUTO_ENABLED=1` | Auto izslēgts | Kā e.csdd | Kā e.csdd | P3 | `lib/ltab-auto.ts:43-47` |
 | mnt.ee (IG) relejs | `MNT_RELAY_URL` + `MNT_RELAY_TOKEN` | CapSolver/HTTP ceļš vai `config_missing` | Bez releja vecāks, dārgāks ceļš | Relejs = īsts mnt | P2 | `lib/vin-sources/mnt-relay.ts:52-54` |
 | CapSolver / captcha | `CAPSOLVER_API_KEY` (un alternatīvas) | `hasCaptchaSolverKey` false | VIN avoti: `config_missing`, nav klusa maksājuma | Katrs CAPTCHA maksas | P2 | `lib/captcha-solver.ts:127-132` |
-| Apify (mobile.de / AS24) | `MARKETPLACE_LOADS_ENABLED=false`; `APIFY_TOKEN`; `MARKETPLACE_USE_FIXTURES=1` | **Ielāde ieslēgta**, ja env tukšs | `loads_disabled` / `token_missing` | Preview ar token = Apify maksas | **P1** | `lib/marketplace/cost-caps.ts:46-47`, `lib/marketplace/apify-client.ts:339-343` |
+| Apify (mobile.de / AS24) | `MARKETPLACE_LOADS_ENABLED`; `APIFY_TOKEN`; `VERCEL_ENV` | Production tukšs slēdzis = ieslēgts; preview tukšs = **izslēgts** | `Ielāde atslēgta šajā vidē` / `loads_disabled` / `token_missing` | Preview ar `MARKETPLACE_LOADS_ENABLED=true` | P3 | `lib/marketplace/cost-caps.ts`, `lib/integration-env-gates.ts` |
 | Marketplace auto cron | `MARKETPLACE_AUTO_ENABLED=false`; radars: kods `MARKETPLACE_RADAR_LOADS_ENABLED=false` | Auto atkarīgs no env; radars **hardcoded off** | 409 / skip iemesls tekstā | Auto cron ar token | P2 | `lib/marketplace/radar-pause.ts:2-3` |
 | Vercel Blob | `BLOB_READ_WRITE_TOKEN` + prefiksi (`ADMIN_ORDER_DRAFT_BLOB_PREFIX`, u.c.) | FS / tmp / store disabled | Persistence brīdinājumi; nav crash | Rakstīšana Preview Blob, ja token kopīgs | P3 | `lib/admin-order-draft-store.ts` (skat. `isOrderDraftStoreEnabled`) |
 | Dropbox (pasūtījumi, pavadzīmes) | `DROPBOX_*`; autoparks: `AUTOPARKS_DROPBOX=off` | Nav klienta | `isDropboxEnvConfigured` false; operācijas skip | Ar token = īsts Dropbox | P2 | `lib/dropbox-client.ts:78-80`, `lib/iriss-autoparks-files.ts:18-22` |
@@ -54,16 +54,18 @@ Preview/demo piezīme: daudzi slēdži ir **tikai** atslēgu/trūkuma pārbaude;
 
 ## Kopsavilkums pa smagumiem
 
-### P1 (prioritāte salabot / politika)
+### P1 (atrisināts šajā PR vai jau bija droši)
 
-1. **Apify / MARKETPLACE_LOADS_ENABLED** - tukšs env = ielāde **ieslēgta**. Preview ar `APIFY_TOKEN` var nejauši palaist actoru. Avārijas slēdzis: `MARKETPLACE_LOADS_ENABLED=false` vai noņemt token no Preview.
+1. **Apify / Marketplace** - preview bez `MARKETPLACE_LOADS_ENABLED` vairs nepiespiež Apify; UI/API: `Ielāde atslēgta šajā vidē`. Production uzvedība nemainīta.
 
-2. **CSDD maksas auto** - drošs noklusējums (`CSDD_PAID_AUTO_ENABLED` off) un demo filtrs ir kodā; risks tikai ja env ieslēdz un nav demo.
+2. **CSDD maksas auto** - `CSDD_PAID_AUTO_ENABLED` off + demo filtrs.
 
-### P2 (uzraudzība / env politika)
+### P2 (uzraudzība / atvērti lēmumi)
 
-- AI (`AI_DEMO_ONLY` nav noklusējums), Outvin produkcijas URL, OneAuto/Speckr bez atsevišķa `*_ENABLED`, kopīgas Preview atslēgas.
-- CSDD/e.csdd/LTAB/CarVertical releji - nav “izslēgts”, ja URL+token ir.
+- **AI** - nav `AI_ENABLED` master slēdža (`AI_DEMO_ONLY` tikai DEMO).
+- **Stripe** - nav `STRIPE_DISABLED`, tikai atslēgas trūkums.
+- **Preview env politika** - atdalīt Production atslēgas Vercel Dashboard (operacionāli).
+- CSDD/e.csdd/LTAB/CarVertical releji - ja URL+token ir, tunelis darbojas.
 
 ### P3 (pietiekami slēdži / degradācija)
 
@@ -73,8 +75,8 @@ Preview/demo piezīme: daudzi slēdži ir **tikai** atslēgu/trūkuma pārbaude;
 
 ## Zināmais parāds (skat. `KILL_SWITCH_KNOWN_DEBT_COUNT` testā)
 
-Produkta/infrastruktūras lēmumi dokumentēti kā `it.todo` failā `lib/kill-switches-audit.test.ts` (nav implementācijas šajā PR).
+`KILL_SWITCH_KNOWN_DEBT_COUNT = 3` - atlikušie `it.todo` (AI_ENABLED, Stripe disable, Preview atslēgu politika).
 
 ---
 
-Atjaunots: AUDITS 1. solis (kill switches inventarizācija).
+Atjaunots: AUDITS 1. solis + P1/P2 slēdži (PR #1705).
