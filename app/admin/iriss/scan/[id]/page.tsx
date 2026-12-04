@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props) {
+  await requireIrissSectionPage("radars");
   const { id } = await params;
   if (!isSafeIrissScanId(id)) return { title: adminTitleIriss("Radars") };
   const rec = await readIrissScanWithRetry(id).catch(() => null);

@@ -21,6 +21,8 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props) {
+  const access = await getAutoparksV2PageActor();
+  if (!access) return { title: adminTitleIriss("Auto kabinets") };
   const { id } = await params;
   const found = await readAutoparksV2Car(id).catch(() => null);
   if (!found) return { title: adminTitleIriss("Auto kabinets") };

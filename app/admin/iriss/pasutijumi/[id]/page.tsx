@@ -31,6 +31,7 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props) {
+  await requireIrissSectionPage("pasutijumi");
   const { id } = await params;
   if (!isSafeIrissPasutijumsId(id)) return { title: adminTitleIriss("Pasūtījums") };
   const rec = await readIrissPasutijums(id).catch(() => null);

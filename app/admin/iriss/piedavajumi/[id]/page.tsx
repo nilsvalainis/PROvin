@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ note?: string }> };
 
 export async function generateMetadata({ params }: Props) {
+  await requireIrissSectionPage("pasutijumi");
   const { id } = await params;
   if (!isSafeIrissPdId(id)) return { title: adminTitleIriss("Piedāvājums") };
   const rec = await readIrissPdFresh(id, Date.now()).catch(() => null);
