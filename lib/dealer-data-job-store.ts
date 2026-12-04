@@ -251,14 +251,17 @@ export async function writeDealerDataJob(job: DealerDataJob): Promise<boolean> {
 export async function upsertDealerDataJob(
   sessionId: string,
   patch: DealerDataJobPatch,
-  opts: { expectRunId?: string } = {},
+  opts: { expectRunId?: string; force?: boolean } = {},
 ): Promise<DealerDataJob | null> {
   if (!isSafeDealerJobSessionId(sessionId)) return null;
   let next: DealerDataJob | null = null;
   try {
     next = await casJob(sessionId, (current) => {
       if (opts.expectRunId && current?.runId !== opts.expectRunId) return { value: null };
-      const merged = normalizeDealerDataJob(mergeDealerDataJobPatch(sessionId, current, patch), sessionId);
+      const merged = normalizeDealerDataJob(
+        mergeDealerDataJobPatch(sessionId, current, patch, undefined, { force: opts.force }),
+        sessionId,
+      );
       return merged ? { value: merged, next: merged } : { value: null };
     });
   } catch (err) {
@@ -362,17 +365,24 @@ export async function claimDealerDataJobRun(args: {
       ) {
         return { value: { ok: false, reason: "not_due", job: current } };
       }
-      const base = mergeDealerDataJobPatch(args.sessionId, current, { vin: args.vin });
+      const mergeOpts = { force: args.force };
+      const base = mergeDealerDataJobPatch(args.sessionId, current, { vin: args.vin }, undefined, mergeOpts);
       const merged = normalizeDealerDataJob(
-        mergeDealerDataJobPatch(args.sessionId, base, {
-          ...(args.patch ?? {}),
-          vin: args.vin,
-          status: "running",
-          attempts: base.attempts + 1,
-          startedAt: new Date(nowMs).toISOString(),
-          trigger: args.trigger,
-          runId: args.runId,
-        }),
+        mergeDealerDataJobPatch(
+          args.sessionId,
+          base,
+          {
+            ...(args.patch ?? {}),
+            vin: args.vin,
+            status: "running",
+            attempts: base.attempts + 1,
+            startedAt: new Date(nowMs).toISOString(),
+            trigger: args.trigger,
+            runId: args.runId,
+          },
+          undefined,
+          mergeOpts,
+        ),
         args.sessionId,
       );
       if (!merged) return { value: { ok: false, reason: "invalid_job", job: current } };

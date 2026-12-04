@@ -16,6 +16,26 @@ import { mergeOneautoProductResults } from "@/lib/oneauto-to-auto-records";
 
 export type DealerDataJobPatch = Partial<Omit<DealerDataJob, "sessionId">> & { vin: string };
 
+const TERMINAL_DEALER_JOB_STATUSES = new Set<DealerDataJobStatus>(["done", "no_data"]);
+const REOPEN_DEALER_JOB_STATUSES = new Set<DealerDataJobStatus>(["running", "pending"]);
+
+function resolveDealerDataJobStatus(
+  current: DealerDataJob | null,
+  patchStatus: DealerDataJobStatus | undefined,
+  force?: boolean,
+): DealerDataJobStatus {
+  const next = patchStatus ?? current?.status ?? "pending";
+  if (
+    !force &&
+    current &&
+    TERMINAL_DEALER_JOB_STATUSES.has(current.status) &&
+    REOPEN_DEALER_JOB_STATUSES.has(next)
+  ) {
+    return current.status;
+  }
+  return next;
+}
+
 function resultsRecord(map: ReturnType<typeof parseResultMap>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [id, row] of Object.entries(map)) if (row != null) out[id] = row;
@@ -27,6 +47,7 @@ export function mergeDealerDataJobPatch(
   currentIn: DealerDataJob | null,
   patch: DealerDataJobPatch,
   now: string = new Date().toISOString(),
+  opts?: { force?: boolean },
 ): DealerDataJob {
   const vin = patch.vin.trim().toUpperCase();
   const vinChanged = Boolean(currentIn && currentIn.vin.trim() && vin && currentIn.vin.trim().toUpperCase() !== vin);
@@ -65,8 +86,8 @@ export function mergeDealerDataJobPatch(
           mergeOneautoProductResults(parseResultMap(current?.oneautoResults), parseResultMap(patch.oneautoResults)),
         )
       : undefined;
-  const status: DealerDataJobStatus = patch.status ?? current?.status ?? "pending";
-  const terminalOrRunning = patch.status === "done" || patch.status === "no_data" || patch.status === "running";
+  const status = resolveDealerDataJobStatus(current, patch.status, opts?.force);
+  const terminalOrRunning = status === "done" || status === "no_data" || status === "running";
 
   return {
     sessionId,
@@ -113,13 +134,13 @@ export function mergeDealerDataJobPatch(
       ? { pendingRetries: patch.pendingRetries ?? current?.pendingRetries }
       : {}),
     // OneAuto servera kļūmju cikls: pabeigtam darbam (done / no_data) vairs nav aktuāls; 0 notīra.
-    ...(patch.status === "done" || patch.status === "no_data"
+    ...(status === "done" || status === "no_data"
       ? {}
       : patch.upstreamRetries ?? current?.upstreamRetries
         ? { upstreamRetries: patch.upstreamRetries ?? current?.upstreamRetries }
         : {}),
     // runId: patch ar "" atbrīvo nomu; pabeigts darbs nomu neglabā.
-    ...(patch.status === "done" || patch.status === "no_data" || patch.runId === ""
+    ...(status === "done" || status === "no_data" || patch.runId === ""
       ? {}
       : patch.runId ?? current?.runId
         ? { runId: patch.runId ?? current?.runId }

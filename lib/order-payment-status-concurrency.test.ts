@@ -9,7 +9,6 @@ import path from "path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StripeDedupeRecord } from "@/lib/stripe-webhook-dedupe";
-import { mergeDealerDataJobPatch } from "@/lib/dealer-data-job-merge";
 import type { DealerDataJob } from "@/lib/dealer-data-job-types";
 import {
   decideDealerDataRun,
@@ -147,6 +146,7 @@ function notifyRequest() {
 
 // --- dīlera darbu veikals (fails) ---
 const dealerDir = path.join(os.tmpdir(), `provin-dealer-race-${process.pid}`);
+const notifyLockDir = path.join(process.cwd(), ".data", "notify-report-send-lock");
 process.env.DEALER_DATA_JOB_DIR = dealerDir;
 delete process.env.BLOB_READ_WRITE_TOKEN;
 
@@ -180,6 +180,7 @@ describe("PROVIN: sacensība un dubultdarbs", () => {
     stripeBlob.clear();
     stripeStoreChain = Promise.resolve();
     await fs.rm(dealerDir, { recursive: true, force: true });
+    await fs.rm(notifyLockDir, { recursive: true, force: true });
     delete process.env.BLOB_READ_WRITE_TOKEN;
     notifyMocks.send.mockClear();
     notifyMocks.get.mockImplementation(async () => ({
@@ -315,11 +316,16 @@ describe("PROVIN: sacensība un dubultdarbs", () => {
       expect(existing[0]?.job.id).toBe(created[0]?.job.id);
     });
 
-    it("notify-report-ready: divi POST - abiem 200 un pašreiz divi e-pasti (nav slēdzenes)", async () => {
+    it("notify-report-ready: divi POST - abiem 200, viens e-pasts (CAS slēdzene)", async () => {
       const [resA, resB] = await Promise.all([notifyReportReadyPost(notifyRequest()), notifyReportReadyPost(notifyRequest())]);
       expect(resA.status).toBe(200);
       expect(resB.status).toBe(200);
-      expect(notifyMocks.send.mock.calls.length).toBe(2);
+      expect(notifyMocks.send.mock.calls.length).toBe(1);
+      const bodyA = (await resA.json()) as { ok?: boolean; sentTo?: string };
+      const bodyB = (await resB.json()) as { ok?: boolean; sentTo?: string };
+      expect(bodyA.ok).toBe(true);
+      expect(bodyB.ok).toBe(true);
+      expect(bodyB.sentTo).toBe(bodyA.sentTo);
     });
   });
 
@@ -352,14 +358,20 @@ describe("PROVIN: sacensība un dubultdarbs", () => {
       expect(applyBgJobAction(doneJob, "cancel", NOW.toISOString()).ok).toBe(false);
     });
 
-    it("mergeDealerDataJobPatch tehniski ļauj statusa atgriešanu (lēmums augstākā līmenī)", () => {
-      const done = { ...dealerJobBase(), status: "done" as const };
-      expect(mergeDealerDataJobPatch("s1", done, { vin: DEALER_VIN, status: "running" }).status).toBe("running");
+    it("dīlera darbs: upsert no done uz running bez force paliek done", async () => {
+      const sid = "cs_test_dealer_status_guard";
+      await upsertDealerDataJob(sid, { vin: DEALER_VIN, status: "done", attempts: 2 });
+      const blocked = await upsertDealerDataJob(sid, { vin: DEALER_VIN, status: "running", runId: "run_retry" });
+      expect(blocked?.status).toBe("done");
+      expect(blocked?.runId).toBeUndefined();
+      const forced = await upsertDealerDataJob(
+        sid,
+        { vin: DEALER_VIN, status: "running", runId: "run_force" },
+        { force: true },
+      );
+      expect(forced?.status).toBe("running");
+      expect(forced?.runId).toBe("run_force");
     });
-
-    it.todo(
-      "P1: lib/dealer-data-job-merge.ts + upsertDealerDataJob - atgriešanās no done|no_data uz running|pending bez operatora force jānoraida (šobrīd merge to atļauj)",
-    );
   });
 
   describe("3) kļūda pusceļā", () => {
@@ -416,10 +428,6 @@ describe("PROVIN: sacensība un dubultdarbs", () => {
 });
 
 describe("zināmi trūkumi (tikai dokumentācija testos)", () => {
-  it.todo(
-    "P1: lib/notify-report-ready-handler.ts - pie Promise.all diviem POST nav CAS/slēdzenes; sendReportReadyEmail tiek izsaukts divreiz (tests apstiprina 2 izsaukumus)",
-  );
-
   it.todo(
     "P2: pārklājums ar esošiem testiem - IRISS pavadzīmes: lib/iriss-waybill-pending-same-plate.test.ts, lib/iriss-waybill-requests-store.test.ts; Stripe webhook soļi: lib/stripe-webhook-step.test.ts; order intake: lib/order-auto-intake.test.ts",
   );

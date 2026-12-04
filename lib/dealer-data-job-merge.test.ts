@@ -49,6 +49,14 @@ describe("mergeDealerDataJobPatch", () => {
     const refunded = { ...base, refund: { at: "x", amountCents: 2499, stripeRefundId: "re_1", by: "a", reason: "r" } };
     expect(mergeDealerDataJobPatch("s1", refunded, { vin: VIN, status: "done" }).refund?.stripeRefundId).toBe("re_1");
   });
+
+  it("no done uz running bez force netiek atvērts", () => {
+    const done = { ...base, status: "done" as const };
+    expect(mergeDealerDataJobPatch("s1", done, { vin: VIN, status: "running" }).status).toBe("done");
+    expect(mergeDealerDataJobPatch("s1", done, { vin: VIN, status: "running" }, undefined, { force: true }).status).toBe(
+      "running",
+    );
+  });
 });
 
 describe("slaucīšanas indekss", () => {
