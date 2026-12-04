@@ -1,6 +1,6 @@
 # SEO metadatu audits (publiskā vietne)
 
-**Datums:** 2025-12-04  
+**Datums:** 2026-12-04  
 **Apjoms:** `app/` publiskās lapas, 4 valodas (`lv`, `en`, `de`, `ru`), `sitemap.ts`, `robots.ts`, JSON-LD  
 **Metode:** koda pārbaude (bez vizuālas/GUI pārbaudes, bez prod izsaukumiem). Metadatu garumi aprēķināti no `messages/**` un `generateMetadata` avotiem.
 
