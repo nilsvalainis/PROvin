@@ -14,6 +14,8 @@ export default function robots(): MetadataRoute.Robots {
           "/test-pricing",
           "/test-checkout",
           "/demo/",
+          "/*/dev/",
+          "/dev/",
           "/b2b-demo",
           "/b2b-demo/",
           "/view/",
