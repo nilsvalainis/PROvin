@@ -364,8 +364,8 @@
   }
 
   .am-topbar-sticky {
-    position: sticky;
-    top: 0;
+    position: relative;
+    top: auto;
     z-index: var(--am-z-top);
     background: transparent;
   }

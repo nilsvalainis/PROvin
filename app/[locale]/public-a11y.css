@@ -50,3 +50,85 @@ html[data-site-theme="dark"] .home-footer-link:hover {
 html[data-site-theme="dark"] .provin-select-section :where(.text-provin-accent, [class*="text-provin-accent"]) {
   color: var(--color-provin-accent, #f59e0b);
 }
+
+/* Kontrasts: pelēks pamatteksts uz tumša (sīkdatnes, kājene). */
+html[data-site-theme="dark"] .cookie-consent-panel__body,
+html[data-site-theme="dark"] .cookie-consent-panel .text-zinc-400 {
+  color: #a8adb8;
+}
+
+html[data-site-theme="dark"] .cookie-consent-panel__link,
+html[data-site-theme="dark"] .home-footer-ink,
+html[data-site-theme="dark"] .home-footer-link {
+  color: #d1d5db;
+}
+
+/**
+ * iOS 44px tap mērķi (tikai hit zona: paplašināts padding, vizuāli kompensēts ar margin).
+ * Attiecas uz /lv mobilajām publiskajām lapām (kopīgs header/kājene/sīkdatnes).
+ */
+@media (max-width: 1023px) {
+  .provin-hdr-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 6px;
+    margin: -8px -6px;
+  }
+
+  .provin-hdr-partner {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 14px;
+  }
+
+  .provin-menu-nav a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .provin-menu-langs a,
+  .provin-menu-langs button {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+  }
+
+  .cookie-consent-panel__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 4px;
+    margin: -8px -4px;
+  }
+
+  .cookie-consent-panel__btn-secondary,
+  .cookie-consent-panel__actions > button {
+    min-height: 44px;
+  }
+
+  .home-footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 4px;
+    margin: -10px -4px;
+  }
+
+  .provin-admin-login-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 8px;
+    margin: -10px -8px;
+  }
+
+}

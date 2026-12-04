@@ -120,7 +120,7 @@ export function ServicesCatalog() {
         </h2>
 
         {/* Dators: cenu josla */}
-        <div className="svc-strip" role="tablist" aria-label={uiCopy.catalogNavAria} style={{ gridTemplateColumns: `repeat(${packages.length}, minmax(0, 1fr))` }}>
+        <div className="svc-strip" role="group" aria-label={uiCopy.catalogNavAria} style={{ gridTemplateColumns: `repeat(${packages.length}, minmax(0, 1fr))` }}>
           {packages.map((pkg) => {
             const active = pkg.id === activeId;
             const price = packagePriceLabel(pkg.buttonText);
@@ -128,10 +128,8 @@ export function ServicesCatalog() {
               <div key={pkg.id} className={`svc-cell${active ? " is-on" : ""}`}>
                 <button
                   type="button"
-                  role="tab"
                   id={tabId(pkg.id, "d")}
-                  aria-selected={active}
-                  aria-controls={catalogPackageAnchorId(pkg.id)}
+                  aria-pressed={active}
                   className="svc-cell-btn"
                   onClick={() => setActiveId(pkg.id)}
                 >
@@ -139,8 +137,9 @@ export function ServicesCatalog() {
                   {price ? <em>{priceNode(pkg, price)}</em> : <span className="svc-cell-gap" aria-hidden />}
                 </button>
                 {pkg.ctaHref ? (
-                  <Link href={pkg.ctaHref} className="svc-login" aria-label={pkg.buttonText} title={pkg.buttonText}>
+                  <Link href={pkg.ctaHref} className="svc-login" title={pkg.buttonText}>
                     <LoginIcon />
+                    <span className="sr-only">{pkg.buttonText}</span>
                   </Link>
                 ) : null}
               </div>
@@ -194,8 +193,9 @@ export function ServicesCatalog() {
                 <p className="svc-price">
                   {price ? priceNode(pkg, price) : (
                     pkg.ctaHref ? (
-                      <Link href={pkg.ctaHref} className="svc-login is-big" aria-label={pkg.buttonText}>
+                      <Link href={pkg.ctaHref} className="svc-login is-big">
                         <LoginIcon />
+                        <span className="sr-only">{pkg.buttonText}</span>
                       </Link>
                     ) : null
                   )}

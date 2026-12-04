@@ -404,6 +404,8 @@ export function HeroOrderCardV6({
         </div>
       </div>
 
+      <div className={`${styles.expand} ${styles.expandCta}`} inert={fieldsHidden || undefined}>
+        <div className={styles.expandInner}>
           <div className={styles.turn}>
             <span>
               ⏱ {copy.turnaround} <b>{fast ? copy.turnaroundFast : "24-72 h"}</b>
@@ -443,9 +445,6 @@ export function HeroOrderCardV6({
               </div>
             </div>
           </div>
-
-      <div className={`${styles.expand} ${styles.expandCta}`} inert={fieldsHidden || undefined}>
-        <div className={styles.expandInner}>
           {globalError ? (
             <p className={tp5Styles.checkoutError} role="alert">
               {globalError}
