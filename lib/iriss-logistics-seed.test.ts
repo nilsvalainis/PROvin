@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   mapSeedStatus,
@@ -9,9 +9,26 @@ import {
 import { countLogisticsActiveOrders, filterLogisticsOrdersByView } from "@/lib/iriss-logistics-archive";
 import { LOGISTICS_DEFAULT_LIST_VIEW } from "@/lib/iriss-logistics-types";
 
-const json = JSON.parse(readFileSync("data/iriss-logistics-punkti.json", "utf8")) as LogisticsPunktiJson;
+// Izdomāti testa dati - reālais seed fails (pirkumu VIN, kontakti) publiskajā repo nav (04.12).
+const FIXTURE = "lib/__fixtures__/iriss-logistics/punkti-izdomati.json";
+const json = JSON.parse(readFileSync(FIXTURE, "utf8")) as LogisticsPunktiJson;
 
 describe("logistics seed from punkti.json", () => {
+  it("real seed file is not in the repo; fixture holds only fake contacts and VINs", () => {
+    expect(existsSync("data/iriss-logistics-punkti.json")).toBe(false);
+    const raw = readFileSync(FIXTURE, "utf8");
+    for (const email of raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) ?? []) {
+      expect(email.endsWith("@example.com")).toBe(true);
+    }
+    for (const vin of raw.match(/"vin": "([^"]+)"/g) ?? []) {
+      expect(vin).toMatch(/WVWZZZ0ZZ0000\d{4}/);
+    }
+  });
+
+  it("seeds nothing (no crash) for an empty / missing seed file", () => {
+    expect(seedLogisticsFromPunkti({})).toEqual({ points: [], orders: [] });
+  });
+
   it("groups points by auction and keeps address / hours / codes", () => {
     const { points, orders } = seedLogisticsFromPunkti(json);
     expect(points.length).toBeGreaterThanOrEqual(8);
@@ -42,7 +59,7 @@ describe("logistics seed from punkti.json", () => {
             punkts: "HUB Bilzen",
             adrese: "Kruisbosstraat 3, 3740 Bilzen, BE",
             auto: [
-              { marka: "BMW", modelis: "iX", vin: "WBY11CF060CM04850", statuss: "gatavs izsniegšanai" },
+              { marka: "BMW", modelis: "iX", vin: "WVWZZZ0ZZ00000021", statuss: "gatavs izsniegšanai" },
               { marka: "VW", modelis: "Passat", vin: "WVWZZZ3CZWE000001", statuss: "izņemts" },
               { marka: "Audi", modelis: "A4", vin: "WAUZZZ8K0FA000002", statuss: "piegādāts" },
             ],
@@ -51,7 +68,7 @@ describe("logistics seed from punkti.json", () => {
       },
     });
     expect(filterLogisticsOrdersByView(orders, LOGISTICS_DEFAULT_LIST_VIEW).map((o) => o.vin)).toEqual([
-      "WBY11CF060CM04850",
+      "WVWZZZ0ZZ00000021",
     ]);
     expect(filterLogisticsOrdersByView(orders, "archive").map((o) => o.status)).toEqual(["picked_up", "delivered"]);
   });

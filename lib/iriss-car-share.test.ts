@@ -118,12 +118,12 @@ describe("Loģistika -> Autoparka auto (kravu plāna saite Kartīte)", () => {
   it("sasaista pēc orderId, citādi pēc VIN; bez sasaistes saites nav", () => {
     const orders = [
       { id: "lo-1", vin: "" },
-      { id: "lo-2", vin: "wauzzz8k0fa036715" },
-      { id: "lo-3", vin: "YV1DZ8256D2439274" },
+      { id: "lo-2", vin: "wauzzz000fa000003" },
+      { id: "lo-3", vin: "YV1ZZZ000D2000008" },
     ];
     const cars = [
       { id: "ap-1", orderId: "lo-1", vin: "" },
-      { id: "ap-2", orderId: "", vin: "WAUZZZ8K0FA036715" },
+      { id: "ap-2", orderId: "", vin: "WAUZZZ000FA000003" },
     ];
     expect(autoparksCarIdsByLogisticsOrder(orders, cars)).toEqual({ "lo-1": "ap-1", "lo-2": "ap-2" });
   });

@@ -32,7 +32,7 @@ describe("iriss pasūtījumu saraksta pārskats", () => {
       rec("x", "2026-04-22T00:00:00.000Z", {
         clientFirstName: "Edgars",
         clientLastName: "Kalniņš",
-        phone: "27222272",
+        phone: "20000105",
         email: "edgars@example.com",
         orderDate: "2026-04-22",
         brandModel: "BMW iX40",
@@ -57,7 +57,7 @@ describe("iriss pasūtījumu saraksta pārskats", () => {
     expect(o.clientLines).toEqual([
       "Vārds: Edgars",
       "Uzvārds: Kalniņš",
-      "Tālrunis: 27222272",
+      "Tālrunis: 20000105",
       "E-pasts: edgars@example.com",
       "Pasūtījuma datums: 22.04.2026",
     ]);

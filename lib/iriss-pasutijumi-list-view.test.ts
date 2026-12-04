@@ -144,9 +144,9 @@ describe("IRISS 01 list chrome", () => {
 
 describe("Tālrunis sarakstā (Nils 28.10)", () => {
   it("Latvijas numuri vienotā formā, ārzemju - kā ievadīti", () => {
-    expect(formatIrissListPhoneText("29796840")).toBe("+371 29 796 840");
-    expect(formatIrissListPhoneText("+37129172540")).toBe("+371 29 172 540");
-    expect(formatIrissListPhoneText("+371 26 357 321")).toBe("+371 26 357 321");
+    expect(formatIrissListPhoneText("20000101")).toBe("+371 20 000 101");
+    expect(formatIrissListPhoneText("+37120000103")).toBe("+371 20 000 103");
+    expect(formatIrissListPhoneText("+371 20 000 104")).toBe("+371 20 000 104");
     expect(formatIrissListPhoneText("+49 151 1234567")).toBe("+49 151 1234567");
     expect(formatIrissListPhoneText("")).toBe("");
   });

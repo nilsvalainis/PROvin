@@ -6,7 +6,7 @@ import type { DropboxEntry } from "@/lib/dropbox-client";
 import { dropboxContentHash } from "@/lib/dropbox-content-hash";
 
 const SEP = " – ";
-const FOLDER = `/STOCK/Volvo XC60 2013 sudrabs${SEP}439274${SEP}A1`;
+const FOLDER = `/STOCK/Volvo XC60 2013 sudrabs${SEP}000008${SEP}A1`;
 
 function memoryDropbox() {
   const items = new Map<string, DropboxEntry & { bytes?: Buffer }>();
@@ -47,8 +47,8 @@ async function seed() {
   const state = {
     version: 1,
     cars: [
-      { id: "ap-1", make: "Volvo", model: "XC60", year: "2013", vin: "YV1DZ8256D2439274" },
-      { id: "ap-2", make: "Audi", model: "A4", year: "2014", color: "pelēks", vin: "WAUZZZ8K0EA036715" },
+      { id: "ap-1", make: "Volvo", model: "XC60", year: "2013", vin: "YV1ZZZ000D2000008" },
+      { id: "ap-2", make: "Audi", model: "A4", year: "2014", color: "pelēks", vin: "WAUZZZ000EA000003" },
     ],
     files: [
       { id: "af-1", carId: "ap-1", stage: "purchase", kind: "invoice", title: "Rēķins", fileName: "r.pdf", contentType: "application/pdf", blobPath: "autoparks/ap-1/a.pdf", sha256: "a" },

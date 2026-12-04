@@ -18,6 +18,8 @@ import {
   b2bProvinEmailHtml,
   dealerDataOperatorMessageEmailHtml,
   listingPeekCustomerCommentHtml,
+  listingPeekOfferCta,
+  type ListingPeekOffer,
   partnerPasswordResetEmailHtml,
   partnerVerifyEmailHtml,
   reviewAskEmailHtml,
@@ -827,12 +829,13 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
   comment: string;
   listingUrl?: string | null;
   photos?: { id: string; jpeg: Buffer }[];
+  /** Kopsavilkuma logā izvēlētais piedāvājums; noklusējums AUDITS (kā līdz šim). */
+  offer?: ListingPeekOffer;
 }): Promise<void> {
   const origin = getSiteOrigin().replace(/\/$/, "");
-  const auditsUrl =
-    !origin || origin.includes("localhost") || origin.includes("127.0.0.1")
-      ? "https://provin.lv/?plan=audits#home-hero"
-      : `${origin}/?plan=audits#home-hero`;
+  const offer = opts.offer ?? "audits";
+  const offerCta = listingPeekOfferCta(offer, origin);
+  const auditsUrl = offerCta?.url ?? "";
   const comment = stripListingPeekCommentLeadingGreeting(opts.comment);
   const listingUrl = (opts.listingUrl ?? "").trim();
   const photos = (opts.photos ?? []).filter((p) => p.id.trim() && p.jpeg.length > 0);
@@ -844,10 +847,11 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
     sludinajuma_saite: listingUrl,
     foto_piezime: fotoPiezime,
     audits_cta_saite: auditsUrl,
+    piedavajums_cta: offerCta?.text ?? "",
   };
   const rendered = resolveMessageSync("email.listing_peek", vars, {
     doc,
-    htmlContext: { photoCids: photos.map((p) => listingPeekPhotoCid(p.id)) },
+    htmlContext: { photoCids: photos.map((p) => listingPeekPhotoCid(p.id)), offer },
   });
   const subject = rendered?.subject ?? provinEmailSubject("Īss komentārs par sludinājumu");
   const text =
@@ -858,15 +862,14 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
       ...(listingUrl ? [`${listingUrl}`, ""] : []),
       comment,
       ...(photos.length > 0 ? ["", fotoPiezime] : []),
-      "",
-      `Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU: ${auditsUrl}`,
+      ...(offerCta ? ["", offerCta.text] : []),
       "",
       "Ar cieņu,",
       "PROVIN.LV",
     ].join("\n");
   const photoCids = photos.map((p) => listingPeekPhotoCid(p.id));
   const html =
-    rendered?.html ?? listingPeekCustomerCommentHtml({ comment, auditsUrl, listingUrl, photoCids });
+    rendered?.html ?? listingPeekCustomerCommentHtml({ comment, auditsUrl, listingUrl, photoCids, offer });
 
   await sendSmtpMail({
     to: opts.to,

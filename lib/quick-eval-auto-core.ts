@@ -208,6 +208,24 @@ function pushUnique(out: QuickEvalRedFlag[], flag: QuickEvalRedFlag) {
   if (!out.some((f) => f.text === flag.text)) out.push(flag);
 }
 
+/** ES Safety Gate rinda bez modeļa sakritības (tikai markas līmeņa brīdinājumi). Saskaņots ar lib/atra-parbaude-facts.ts. */
+export function isBrandLevelSafetyGateRow(row: { id?: string; summary?: string }): boolean {
+  return row.id === "eu_safety_gate" && /markas līmeņa/i.test(row.summary ?? "");
+}
+
+/**
+ * Jau saglabātie karogi (pirms labojuma): noņem «ES Safety Gate: atsaukumi N», ja Safety Gate rinda ir markas līmeņa.
+ * Nesaskan ar etiķeti - izmanto rindas `label`.
+ */
+export function dropBrandLevelSafetyGateFlags<F extends { text: string }>(
+  flags: readonly F[],
+  rows: readonly { id?: string; label?: string; summary?: string }[],
+): F[] {
+  const labels = rows.filter(isBrandLevelSafetyGateRow).map((r) => (r.label ?? "").trim()).filter(Boolean);
+  if (!labels.length) return [...flags];
+  return flags.filter((f) => !labels.some((l) => f.text === `${l}: atsaukumi` || f.text.startsWith(`${l}: atsaukumi `)));
+}
+
 export function buildQuickEvalRedFlags(args: {
   issues: readonly SourceIssue[];
   banners: readonly ProvinAlertBanner[];
@@ -231,6 +249,8 @@ export function buildQuickEvalRedFlags(args: {
   }
   for (const row of args.indicators) {
     if (row.status !== "found") continue;
+    // ES Safety Gate markas līmenī («modelis nav zināms») nav šī auto atsaukums - karogu neveido.
+    if (isBrandLevelSafetyGateRow(row)) continue;
     const recalls = row.flags?.recallCount ?? row.recalls?.length ?? 0;
     if (recalls > 0) pushUnique(out, { severity: "yellow", text: `${row.label}: atsaukumi ${recalls}` });
   }

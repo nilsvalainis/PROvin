@@ -93,7 +93,7 @@ describe("CSDD reģistra tabula -> PROVIN JSON", () => {
   const table = {
     headers: ["Nr.", "VIN", "Marka, modelis", "Reģ. nr.", "Akta nr.", "Akta datums", "Odometrs, km", "Statuss", "Tirgotājs", "Īpašnieka vārds"],
     rows: [
-      ["1", "WAUZZZ8K0FA036715", "AUDI A4 AVANT", "AB1234", "TA-2026-0042", "01.10.2026", "123 456", "Tirdzniecībā", "SIA ĪRISS", "Jānis Bērziņš"],
+      ["1", "WAUZZZ000FA000003", "AUDI A4 AVANT", "AB1234", "TA-2026-0042", "01.10.2026", "123 456", "Tirdzniecībā", "SIA ĪRISS", "Jānis Bērziņš"],
       ["2", "WBA00000000000002", "BMW 330", "", "TA-2026-0043", "02.10.2026", "", "Pārdots", "SIA DZINTARZEME AUTO", "Anna"],
       ["3", "", "bez VIN", "", "", "", "", "", "", ""],
     ],
@@ -110,7 +110,7 @@ describe("CSDD reģistra tabula -> PROVIN JSON", () => {
     expect(JSON.stringify(file)).not.toMatch(/Jānis|Bērziņš|Anna|AB1234/);
     expect(file.vehicles).toHaveLength(2);
     expect(file.vehicles[0]).toEqual({
-      vin: "WAUZZZ8K0FA036715",
+      vin: "WAUZZZ000FA000003",
       owner: "IRISS",
       makeModel: "AUDI A4 AVANT",
       odometerKm: 123456,
@@ -217,7 +217,7 @@ describe("CSDD reģistrs: meklēšanas POST whitelist (rep_lapt_tl)", () => {
 /** CSDD TTR imitācija reģistram: sesija, firmas izvēle, atskaites forma, lapas. Skaita ex() un klikšķus. */
 function fakeRegistry(opts: { kiestChoice?: boolean; pages?: string[][][]; loginOk?: boolean } = {}) {
   const s = { view: "login", user: "", kiest: "", choosing: false, ex: [] as string[], clicks: [] as string[], page: 1, checked: false, iskaits: "" };
-  const pages = opts.pages || [[["WAUZZZ8K0FA036715", "AUDI A4"]], [["WBA00000000000002", "BMW 330"]]];
+  const pages = opts.pages || [[["WAUZZZ000FA000003", "AUDI A4"]], [["WBA00000000000002", "BMW 330"]]];
   const ops = {
     goto: async () => {
       s.view = s.user ? "main" : "login";
@@ -291,7 +291,7 @@ describe("CSDD reģistrs: divas pieslēgšanās un saraksts (mock)", () => {
   });
 
   it("saraksts: rep_lapt_tl, #lapt_veids, meklēšana, lapošana līdz pēdējai lapai; tikai atļautās darbības", async () => {
-    const f = fakeRegistry({ pages: [[["WAUZZZ8K0FA036715", "AUDI A4"]], [["WBA00000000000002", "BMW 330"]], [["WBA00000000000002", "BMW 330"]]] });
+    const f = fakeRegistry({ pages: [[["WAUZZZ000FA000003", "AUDI A4"]], [["WBA00000000000002", "BMW 330"]], [["WBA00000000000002", "BMW 330"]]] });
     const pages = await readTradeReport(f.ops, { owner: "DZA" });
     expect(f.s.checked).toBe(true);
     expect(f.s.iskaits).toBe("1000");
@@ -299,7 +299,7 @@ describe("CSDD reģistrs: divas pieslēgšanās un saraksts (mock)", () => {
     expect(f.s.ex).toEqual(["rep_lapt_tl", "rep_lapt_tl|1|porcijas_numurs=2", "rep_lapt_tl|1|porcijas_numurs=3"]);
     const file = buildRegistryFile(pages, { owners: ["DZA"], generatedAt: "2026-10-23" });
     expect(file.vehicles.map((v) => [v.vin, v.owner])).toEqual([
-      ["WAUZZZ8K0FA036715", "DZA"],
+      ["WAUZZZ000FA000003", "DZA"],
       ["WBA00000000000002", "DZA"],
     ]);
   });

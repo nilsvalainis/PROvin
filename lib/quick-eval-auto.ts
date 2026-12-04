@@ -59,6 +59,8 @@ export type QuickEvalAutoDeps = {
   sleep: (ms: number) => Promise<void>;
   now: () => number;
   retryDelaysMs: readonly number[];
+  /** Kopsavilkuma «Modeļa galvenās problēmas» (zināšanu bāze + lēts AI trūkstošajam) - vienreiz jaunam vērtējumam. */
+  problems: (peekId: string) => Promise<unknown>;
 };
 
 const defaultDeps: QuickEvalAutoDeps = {
@@ -66,6 +68,10 @@ const defaultDeps: QuickEvalAutoDeps = {
   sleep: (ms) => new Promise<void>((r) => setTimeout(r, ms)),
   now: Date.now,
   retryDelaysMs: PLATE_VIN_RETRY_DELAYS_MS,
+  problems: async (peekId) => {
+    const { generateQuickEvalProblems } = await import("@/lib/quick-eval-summary-server");
+    return generateQuickEvalProblems(peekId, { allowAi: true });
+  },
 };
 
 export type QuickEvalAutoRunResult = {
@@ -373,6 +379,11 @@ async function runLocked(
     ...(cacheHit && snapshot ? { vinScan: { at: snapshot.scannedAt, indicators: snapshot.indicators } } : {}),
     auto: finished,
   }));
+  // 8) Kopsavilkuma logs: modeļa problēmas tikai pirmajā reizē («Ģenerēt vēlreiz» - admins).
+  const after = await readQuickEval(peek.id).catch(() => null);
+  if (!after?.summary?.problems && deadlineAt - deps.now() > 30_000) {
+    await deps.problems(peek.id).catch((err) => console.warn(LOG, "problems failed", err instanceof Error ? err.message : "unknown"));
+  }
   return { ok: !fatal, ...(fatal ? { reason: "csdd_unreachable" } : {}), vin, cacheHit, flags: flags.length, recommendations: recommendations.length };
 }
 
