@@ -1,7 +1,8 @@
 import { sendAdminPush } from "@/lib/admin-push";
 import { adminPushQuickEvalMessage } from "@/lib/admin-push-shared";
-import { NextResponse, after } from "next/server";
+import { after } from "next/server";
 import { getClientIpFromRequest } from "@/lib/client-ip";
+import { noStoreJson } from "@/lib/http-private-cache";
 import { isSmtpConfigured, sendListingPeekLeadEmail } from "@/lib/email/send-transactional";
 import { canonicalizeListingUrl, getVinOrPlateErrorKind, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone, normalizeVin } from "@/lib/order-field-validation";
 import { heardAboutDisplayLabel, isHeardAboutValue } from "@/lib/stripe-session";
@@ -28,7 +29,7 @@ function clip(s: string, max: number): string {
 }
 
 function rateLimitedJson(retryAfterSec: number, error: string) {
-  return NextResponse.json(
+  return noStoreJson(
     { error, retryAfterSec },
     { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
   );
@@ -41,11 +42,11 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+    return noStoreJson({ error: "invalid_json" }, { status: 400 });
   }
 
   if (!body || typeof body !== "object") {
-    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+    return noStoreJson({ error: "invalid_body" }, { status: 400 });
   }
 
   const o = body as Record<string, unknown>;
@@ -57,20 +58,20 @@ export async function POST(req: Request) {
   const heardAbout = typeof o.heardAbout === "string" ? clip(o.heardAbout, 40) : "";
 
   if (!email || !isValidOrderEmail(email)) {
-    return NextResponse.json({ error: "invalid_email" }, { status: 400 });
+    return noStoreJson({ error: "invalid_email" }, { status: 400 });
   }
   if (!phone || !isValidOrderPhone(phone)) {
-    return NextResponse.json({ error: "invalid_phone" }, { status: 400 });
+    return noStoreJson({ error: "invalid_phone" }, { status: 400 });
   }
   if (!listingUrl || !isPlausibleListingUrl(listingUrl)) {
-    return NextResponse.json({ error: "invalid_listing" }, { status: 400 });
+    return noStoreJson({ error: "invalid_listing" }, { status: 400 });
   }
   const vinKind = getVinOrPlateErrorKind(vin);
   if (vinKind) {
-    return NextResponse.json({ error: vinKind === "vinLength" ? "vin_length" : "invalid_vin" }, { status: 400 });
+    return noStoreJson({ error: vinKind === "vinLength" ? "vin_length" : "invalid_vin" }, { status: 400 });
   }
   if (!isHeardAboutValue(heardAbout)) {
-    return NextResponse.json({ error: "invalid_heard" }, { status: 400 });
+    return noStoreJson({ error: "invalid_heard" }, { status: 400 });
   }
 
   // Izņēmuma kontakti ir publiskā repo: bez admin sesijas tie limitu neapiet.
@@ -90,7 +91,7 @@ export async function POST(req: Request) {
   const created = await createListingPeek({ email, phone, listingUrl, vin, heardAbout });
   if (!created.ok) {
     if (created.reason === "queue_paused") {
-      return NextResponse.json(
+      return noStoreJson(
         { error: "queue_paused", retryAfterSec: created.retryAfterSec },
         { status: 503, headers: { "Retry-After": String(created.retryAfterSec) } },
       );
@@ -131,5 +132,5 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true, id: created.entry.id });
+  return noStoreJson({ ok: true, id: created.entry.id });
 }

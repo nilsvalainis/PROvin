@@ -13,6 +13,7 @@ vi.mock("@/lib/client-report-link-store", () => ({
 }));
 
 import { GET } from "@/app/api/atskaite/[token]/route";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 
 const TOKEN = "p".repeat(43);
 const call = (q = "", token = TOKEN) =>
@@ -50,7 +51,9 @@ describe("klienta atskaites PDF maršruts", () => {
     const res = await call("?path=../../cs_other.pdf&sessionId=cs_other");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
-    expect(res.headers.get("content-disposition")).toBe('inline; filename="PROVIN_AUDITS_WBA.pdf"');
+    const disposition = res.headers.get("content-disposition");
+    expect(disposition).toBe(contentDispositionHeader("PROVIN_AUDITS_WBA.pdf", "inline", "provin-atskaite.pdf"));
+    expect(() => new Headers({ "Content-Disposition": disposition! })).not.toThrow();
     expect(res.headers.get("cache-control")).toContain("private");
     expect(res.headers.get("x-robots-tag")).toContain("noindex");
     expect(readPdf).toHaveBeenCalledWith("cs_owner");
@@ -61,7 +64,9 @@ describe("klienta atskaites PDF maršruts", () => {
     find.mockResolvedValue({ sessionId: "cs_owner", record: {} });
     readPdf.mockResolvedValue(new TextEncoder().encode("%PDF-1.4"));
     const res = await call("?dl=1");
-    expect(res.headers.get("content-disposition")).toMatch(/^attachment;/);
+    expect(res.headers.get("content-disposition")).toBe(
+      contentDispositionHeader("PROVIN_AUDITS_WBA.pdf", "attachment", "provin-atskaite.pdf"),
+    );
   });
 
   it("PDF nav atrasts → 404", async () => {

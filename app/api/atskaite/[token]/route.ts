@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getClientIpFromHeaders } from "@/lib/client-ip";
 import { CLIENT_REPORT_LINK_HEADERS } from "@/lib/client-report-link";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import {
   findUsableClientReportLink,
   readClientReportPdfInfo,
@@ -45,7 +46,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string }
         ...CLIENT_REPORT_LINK_HEADERS,
         "Content-Type": "application/pdf",
         "Content-Length": String(bytes.byteLength),
-        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
+        "Content-Disposition": contentDispositionHeader(
+          filename,
+          download ? "attachment" : "inline",
+          "provin-atskaite.pdf",
+        ),
         "X-Content-Type-Options": "nosniff",
       },
     });

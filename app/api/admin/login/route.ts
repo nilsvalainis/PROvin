@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { noStoreJson } from "@/lib/http-private-cache";
 import {
   adminAuthConfigured,
   setAdminSessionCookie,
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       ip,
       userAgent,
     });
-    return NextResponse.json(
+    return noStoreJson(
       { error: "Pārāk daudz mēģinājumu. Uzgaidi un mēģini vēlreiz." },
       { status: 429, headers: { "Retry-After": String(limitedIp.retryAfterSec) } },
     );
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   try {
     body = (await req.json()) as { username?: string; password?: string; totp?: string; challenge?: string };
   } catch {
-    return NextResponse.json({ error: "Nederīgs pieprasījums" }, { status: 400 });
+    return noStoreJson({ error: "Nederīgs pieprasījums" }, { status: 400 });
   }
 
   const username = typeof body.username === "string" ? body.username : "";
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
       ip,
       userAgent,
     });
-    return NextResponse.json(
+    return noStoreJson(
       { error: "Pārāk daudz mēģinājumu. Uzgaidi un mēģini vēlreiz." },
       { status: 429, headers: { "Retry-After": String(limitedAccount.retryAfterSec) } },
     );
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
       ip,
       userAgent,
     });
-    return NextResponse.json(
+    return noStoreJson(
       { error: "Pārāk daudz mēģinājumu. Uzgaidi un mēģini vēlreiz." },
       { status: 429, headers: { "Retry-After": String(guard.retryAfterSec) } },
     );
@@ -107,14 +107,14 @@ export async function POST(req: Request) {
       ip,
       userAgent,
     });
-    return NextResponse.json({ ok: true });
+    return noStoreJson({ ok: true });
   }
 
   const staffAuth = await authenticateStaffPassword(username, password);
   if (staffAuth.ok) {
     if (staffAuth.user.totpEnabled) {
       if (!challenge) {
-        return NextResponse.json({
+        return noStoreJson({
           ok: true,
           totpRequired: true,
           challenge: signTotpChallenge(staffAuth.user.id),
@@ -123,7 +123,7 @@ export async function POST(req: Request) {
       const pending = verifyTotpChallenge(challenge);
       if (!pending || pending.uid !== staffAuth.user.id || !verifyTotpCode(staffAuth.user.totpSecret ?? "", totp)) {
         await noteAdminLoginFailure(username);
-        return NextResponse.json({ error: "Nepareizs 2FA kods" }, { status: 401 });
+        return noStoreJson({ error: "Nepareizs 2FA kods" }, { status: 401 });
       }
     }
 
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
       sections: staffAuth.user.sections,
       expiresAtMs: Date.parse(session.expiresAt),
     });
-    return NextResponse.json({
+    return noStoreJson({
       ok: true,
       role: staffAuth.user.role,
       sections: staffAuth.user.sections,
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
   }
 
   if (!adminAuthConfigured()) {
-    return NextResponse.json(
+    return noStoreJson(
       {
         error: "Administratora vide nav konfigurēta (ADMIN_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD).",
       },
@@ -162,7 +162,7 @@ export async function POST(req: Request) {
     userAgent,
   });
   if (staffAuth.error === "locked") {
-    return NextResponse.json({ error: "Pārāk daudz mēģinājumu. Uzgaidi un mēģini vēlreiz." }, { status: 429 });
+    return noStoreJson({ error: "Pārāk daudz mēģinājumu. Uzgaidi un mēģini vēlreiz." }, { status: 429 });
   }
-  return NextResponse.json({ error: "Nepareizs lietotājvārds vai parole" }, { status: 401 });
+  return noStoreJson({ error: "Nepareizs lietotājvārds vai parole" }, { status: 401 });
 }
