@@ -18,7 +18,7 @@
     "companyRegNo": "Registernummer",
     "companyLegalAddress": "Eingetragene Anschrift",
     "companyIncompleteDev": "Für Entwickler: NEXT_PUBLIC_COMPANY_LEGAL_NAME, NEXT_PUBLIC_COMPANY_REG_NO und NEXT_PUBLIC_COMPANY_LEGAL_ADDRESS setzen (.env oder Hosting).",
-    "disclaimer": "PROVIN.LV erbringt eine Beratungsleistung: eine Bewertung der verfügbaren Informationen zum Fahrzeug sowie Empfehlungen. Es handelt sich um eine digitale Datenzusammenstellung, nicht um eine technische Diagnose des Fahrzeugs, und sie kann eine vollständige Untersuchung und Besichtigung des Fahrzeugs vor Ort in keiner Weise ersetzen. Der Bericht ist kein behördlicher Auszug, kein unabhängiges technisches Gutachten und keine rechtliche Beurteilung. Die endgültige Entscheidung über den Kauf des Fahrzeugs trifft der Kunde.",
+    "disclaimer": "PROVIN.LV erbringt eine Beratungsleistung: eine Bewertung der verfügbaren Informationen zum Fahrzeug sowie Empfehlungen. Es handelt sich um eine digitale Datenzusammenstellung, nicht um eine technische Diagnose des Fahrzeugs, und sie kann eine vollständige Untersuchung und Besichtigung des Fahrzeugs vor Ort in keiner Weise ersetzen. Der Bericht ist kein behördlicher Auszug, keine unabhängige technische Bewertung und keine rechtliche Beurteilung. Die endgültige Entscheidung über den Kauf des Fahrzeugs trifft der Kunde.",
     "navAria": "Bereiche der Website",
     "navHome": "Start",
     "navServices": "Leistungen",
