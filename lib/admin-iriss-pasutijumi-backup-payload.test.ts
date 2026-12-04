@@ -12,6 +12,8 @@ describe("irissOrdersBackupFilename", () => {
     expect(irissOrdersBackupFilename("json", now)).toBe("provin-iriss-pasutijumi-backup-2026-10-14.json");
     expect(irissOrdersBackupFilename("zip", now)).toBe("provin-iriss-pasutijumi-backup-2026-10-14.zip");
     expect(irissOrdersBackupFilename("pdf", now)).toBe("provin-pasutijumu-saraksts-2026-10-14.pdf");
+    const edge = new Date("2026-10-13T21:30:00.000Z");
+    expect(irissOrdersBackupFilename("json", edge)).toBe("provin-iriss-pasutijumi-backup-2026-10-14.json");
   });
 });
 

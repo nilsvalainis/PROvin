@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Download, FileText, Loader2 } from "lucide-react";
+import { rigaYmd } from "@/lib/riga-datetime";
 
 function parseFilenameFromDisposition(cd: string | null): string | null {
   if (!cd) return null;
@@ -12,7 +13,7 @@ function parseFilenameFromDisposition(cd: string | null): string | null {
 type ExportFormat = "zip" | "json" | "pdf";
 
 function fallbackName(format: ExportFormat): string {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = rigaYmd();
   if (format === "pdf") return `provin-pasutijumu-saraksts-${day}.pdf`;
   if (format === "json") return `provin-iriss-pasutijumi-backup-${day}.json`;
   return `provin-iriss-pasutijumi-backup-${day}.zip`;

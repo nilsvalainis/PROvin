@@ -40,7 +40,7 @@ describe("recordCspReport", () => {
 
   it("lauks neļauj atdalītāju vērtībā", () => {
     expect(cspReportField({ ...summary, blockedUri: "a|b" })).toBe("script-src-elem|a/b|www.provin.lv");
-    expect(cspReportDayKey(new Date("2026-01-02T23:00:00Z"))).toBe("provin:csp:2026-01-02");
+    expect(cspReportDayKey(new Date("2026-01-02T23:00:00Z"))).toBe("provin:csp:2026-01-03");
   });
 });
 

@@ -9,6 +9,7 @@ import { getCompanyLegal } from "@/lib/company";
 import { invoiceBuyerLines, normalizeInvoiceBuyer } from "@/lib/invoice-buyer";
 import { formatMoneyEur } from "@/lib/format-money";
 import type { InvoiceOrderPayload } from "@/lib/generate-invoice-html";
+import { rigaYearFromUnixSec } from "@/lib/riga-datetime";
 
 /** E-pasta From vārds paliek atsevišķi; rēķina PDF zīmols. */
 export const B2B_TOPUP_INVOICE_PDF_BRAND = B2B_CLIENT_BRAND;
@@ -26,7 +27,7 @@ export function parseIrsInvoiceSequence(invoiceNumber: string, year: number): nu
 }
 
 export function fallbackB2bTopupInvoiceNumber(sessionId: string, created: number): string {
-  const year = new Date(created * 1000).getFullYear();
+  const year = rigaYearFromUnixSec(created);
   let h = 2166136261;
   for (let i = 0; i < sessionId.length; i++) {
     h ^= sessionId.charCodeAt(i);

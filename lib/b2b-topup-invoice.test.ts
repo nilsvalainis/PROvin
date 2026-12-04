@@ -112,6 +112,8 @@ describe("B2B top-up invoice", () => {
     expect(formatIrsInvoiceNumber(2026, 3)).toBe("IRS-2026-0003");
     expect(parseIrsInvoiceSequence("IRS-2026-0003", 2026)).toBe(3);
     expect(fallbackB2bTopupInvoiceNumber("cs_abc", 1_700_000_000)).toMatch(/^IRS-\d{4}-\d{4}$/);
+    const nyRiga = Math.floor(new Date("2025-12-31T22:30:00.000Z").getTime() / 1000);
+    expect(fallbackB2bTopupInvoiceNumber("cs_demo", nyRiga)).toMatch(/^IRS-2026-/);
     const prevUser = process.env.SMTP_USER;
     const prevFrom = process.env.SMTP_FROM;
     const prevB2b = process.env.SMTP_FROM_B2B;

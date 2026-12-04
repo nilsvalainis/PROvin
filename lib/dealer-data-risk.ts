@@ -12,6 +12,7 @@
  *
  * Tīrs modulis (bez server-only) - lieto admin UI un testi. Admins noklusējumu var mainīt.
  */
+import { rigaYmd } from "@/lib/riga-datetime";
 import { withoutDealerInfoOnlyRows } from "@/lib/service-term-meanings";
 import {
   dealerServiceWorksFromSources,
@@ -93,7 +94,8 @@ export function dealerRiskCarAgeMonths(csdd: DealerRiskCsddLike, now = new Date(
     (modelYear != null ? modelYear * 12 : null) ??
     dealerRiskMonthIndex(csdd.firstRegistrationLatvia);
   if (start == null) return null;
-  const nowIdx = now.getFullYear() * 12 + now.getMonth();
+  const rigaNow = rigaYmd(now);
+  const nowIdx = Number(rigaNow.slice(0, 4)) * 12 + (Number(rigaNow.slice(5, 7)) - 1);
   const age = nowIdx - start;
   return age >= 0 ? age : null;
 }

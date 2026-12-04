@@ -88,6 +88,9 @@ describe("iriss pasūtījumu saraksta pārskats", () => {
     expect(irissPasutijumiListPdfFilename(new Date("2026-08-17T12:00:00.000Z"))).toBe(
       "provin-pasutijumu-saraksts-2026-08-17.pdf",
     );
+    expect(irissPasutijumiListPdfFilename(new Date("2026-08-16T21:30:00.000Z"))).toBe(
+      "provin-pasutijumu-saraksts-2026-08-17.pdf",
+    );
   });
 
   it("names a single-order PDF with brand, first name and date", () => {

@@ -12,6 +12,7 @@ import { resolveInvoiceDir } from "@/lib/invoice-storage";
 import { getDemoConsultationRows, getDemoOrderRows } from "@/lib/demo-orders";
 import { isDemoOrdersEnabled } from "@/lib/admin-orders";
 import { getStripe } from "@/lib/stripe";
+import { rigaYmd } from "@/lib/riga-datetime";
 
 const STRIPE_PAGE_TIMEOUT_MS = 8_000;
 const STRIPE_MAX_PAGES = 8;
@@ -28,12 +29,12 @@ export type OrdersBackupMeta = {
   draftSources: ("filesystem" | "vercel_blob")[];
 };
 
-function backupDateSlug(): string {
-  return new Date().toISOString().slice(0, 10);
+function backupDateSlug(now = new Date()): string {
+  return rigaYmd(now);
 }
 
-export function ordersBackupFilename(ext: "zip" | "json"): string {
-  return `provin-orders-backup-${backupDateSlug()}.${ext}`;
+export function ordersBackupFilename(ext: "zip" | "json", now = new Date()): string {
+  return `provin-orders-backup-${backupDateSlug(now)}.${ext}`;
 }
 
 /** Saknes JSON (sesijas + indeksi). Nav ceļa traversija, atļauj defisi indeksu failos. */

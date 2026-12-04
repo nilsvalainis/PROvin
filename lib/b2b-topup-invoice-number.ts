@@ -7,6 +7,7 @@ import {
 } from "@/lib/admin-order-draft-store";
 import { fallbackB2bTopupInvoiceNumber, formatIrsInvoiceNumber } from "@/lib/b2b-topup-invoice";
 import { nextInvoiceSequenceForYear } from "@/lib/invoice-counter";
+import { rigaYearFromUnixSec } from "@/lib/riga-datetime";
 
 export const B2B_TOPUP_INVOICE_COUNTER_FILENAME = "b2b-topup-invoice-year-sequence.json";
 
@@ -21,7 +22,7 @@ export async function getOrCreateB2bTopupInvoiceNumber(sessionId: string, create
     return fallbackB2bTopupInvoiceNumber(sessionId, created);
   }
 
-  const year = new Date(created * 1000).getFullYear();
+  const year = rigaYearFromUnixSec(created);
   let seq: number;
   try {
     seq = await nextInvoiceSequenceForYear(year, B2B_TOPUP_INVOICE_COUNTER_FILENAME);

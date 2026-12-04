@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { get, list, put } from "@vercel/blob";
 import type { PkdCommissionInvoiceInput } from "@/lib/pkd-commission-invoice-pdf";
+import { formatRigaInvoiceDateDot } from "@/lib/riga-datetime";
 
 const STORE_RELATIVE_DIR = ".data/admin-pkd-commission-invoices";
 const STORE_TMP_DIR = path.join(os.tmpdir(), "provin-admin-pkd-commission-invoices");
@@ -59,10 +60,7 @@ function isPkdInvoiceNumber(value: string): boolean {
 }
 
 function formatInvoiceDate(date: Date): string {
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-  return `${day}.${month}.${year}.`;
+  return formatRigaInvoiceDateDot(date);
 }
 
 function parseInvoiceNumberMeta(invoiceNumber: string): { year: number; seq: number } | null {
