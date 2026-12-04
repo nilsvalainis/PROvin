@@ -86,7 +86,7 @@ export const adminBgJobStore: BgJobDocStore = {
         body,
         token: blob.token,
         etag: normalizeBlobEtag(etag),
-        seen: etag != null,
+        seen: true,
       });
       return;
     }

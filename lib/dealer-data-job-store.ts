@@ -117,7 +117,7 @@ async function writeConditional(key: string, value: unknown, etag: string | null
       body,
       token: blob.token,
       etag: normalizeBlobEtag(etag),
-      seen: etag != null,
+      seen: true,
     });
     return;
   }

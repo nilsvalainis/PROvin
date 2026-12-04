@@ -146,7 +146,7 @@ export function createJsonDocStore<T>(opts: {
         body: JSON.stringify(value),
         token,
         etag: normalizeBlobEtag(etag),
-        seen: etag != null,
+        seen: true,
       });
       return;
     }

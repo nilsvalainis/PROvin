@@ -57,7 +57,7 @@ async function writeConditional(key: string, value: unknown, etag: string | null
   const body = JSON.stringify(value);
   const b = blobPath(key);
   if (b) {
-    await putBlobBodyIfMatch({ ...b, body, etag, seen: etag != null });
+    await putBlobBodyIfMatch({ ...b, body, etag, seen: true });
     return;
   }
   const fp = filePath(key);
