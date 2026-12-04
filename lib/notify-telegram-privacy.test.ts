@@ -4,7 +4,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/admin-push", () => ({ sendAdminPush: vi.fn() }));
 vi.mock("@/lib/email/send-transactional", () => ({}));
 
-import { formatAdminTelegramOrderMessage, telegramNameInitial } from "@/lib/notify";
+import {
+  formatAdminTelegramOrderMessage,
+  postTelegramBotMessage,
+  TELEGRAM_FETCH_TIMEOUT_MS,
+  telegramNameInitial,
+} from "@/lib/notify";
 
 describe("Telegram paziņojums bez klienta kontaktiem", () => {
   it("tikai iniciālis, VIN, summa un saite", () => {
@@ -28,5 +33,19 @@ describe("Telegram paziņojums bez klienta kontaktiem", () => {
     expect(text).not.toContain("piezvanīt");
     expect(text).toContain("https://www.provin.lv/admin/orders/cs_test_1");
     expect(telegramNameInitial("")).toBe("-");
+  });
+
+  it("Telegram HTTP izmanto AbortSignal.timeout", async () => {
+    const prev = process.env.TELEGRAM_BOT_TOKEN;
+    process.env.TELEGRAM_BOT_TOKEN = "test-token";
+    const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.signal).toBeDefined();
+      expect((init?.signal as AbortSignal).constructor.name).toBe("AbortSignal");
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    await postTelegramBotMessage({ chat_id: "1", text: "x" }, fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(TELEGRAM_FETCH_TIMEOUT_MS).toBeGreaterThan(0);
+    process.env.TELEGRAM_BOT_TOKEN = prev;
   });
 });

@@ -28,6 +28,10 @@ vi.mock("@/lib/iriss-logistics-store", () => ({
   countActiveLogisticsOrders: vi.fn(async () => 0),
 }));
 
+vi.mock("@/lib/iriss-listing-match-store", () => ({
+  loadIrissListingMatchState: vi.fn(async () => ({ unseenCount: 2 })),
+}));
+
 describe("loadAdminBadgeCounts", () => {
   it("returns all badge fields", async () => {
     const { loadAdminBadgeCounts } = await import("@/lib/admin-badge-counts");
@@ -38,7 +42,7 @@ describe("loadAdminBadgeCounts", () => {
       activeCount: 0,
       overdueCount: 0,
       urgentCount: 0,
-      irissMatchCount: 0,
+      irissMatchCount: 2,
       irissLogisticsCount: expect.any(Number),
     });
   });

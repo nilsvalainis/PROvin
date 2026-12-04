@@ -11,7 +11,7 @@ import {
 } from "@/lib/b2b-order-notify-shared";
 import { getSiteOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendAdminB2bCreditOrdersEmail } from "@/lib/email/send-transactional";
-import { getAdminOrderNotifyEmail } from "@/lib/notify";
+import { getAdminOrderNotifyEmail, postTelegramBotMessage } from "@/lib/notify";
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -27,10 +27,11 @@ async function telegram(n: B2bCreditOrderNotice, origin: string): Promise<void> 
     "",
     ...n.orders.map((o) => `<code>${escapeHtml(o.vin)}</code> ${escapeHtml(`${origin}/admin/orders/${encodeURIComponent(o.orderId)}`)}`),
   ].join("\n");
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+  const res = await postTelegramBotMessage({
+    chat_id: chatId,
+    text,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
   });
   if (!res.ok) throw new Error(`telegram ${res.status}`);
 }

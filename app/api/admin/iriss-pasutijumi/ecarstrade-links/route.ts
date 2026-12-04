@@ -78,11 +78,8 @@ export async function GET(req: Request) {
   }
 
   const rows = await listIrissPasutijumi();
-  const previews = [];
-  for (const row of rows) {
-    const rec = await readIrissPasutijums(row.id);
-    if (rec) previews.push(previewEcarstradeLinksForPasutijums(rec));
-  }
+  const recs = await Promise.all(rows.map((row) => readIrissPasutijums(row.id)));
+  const previews = recs.filter((rec): rec is NonNullable<typeof rec> => Boolean(rec)).map(previewEcarstradeLinksForPasutijums);
   return NextResponse.json({ applied: false, ...summarize(previews) });
 }
 
@@ -129,8 +126,8 @@ export async function POST(req: Request) {
     rows.push(rec);
   } else {
     const listed = await listIrissPasutijumi();
-    for (const row of listed) {
-      const rec = await readIrissPasutijums(row.id);
+    const loaded = await Promise.all(listed.map((row) => readIrissPasutijums(row.id)));
+    for (const rec of loaded) {
       if (rec) rows.push(rec);
     }
   }

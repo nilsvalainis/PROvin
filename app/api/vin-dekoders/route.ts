@@ -38,14 +38,13 @@ function sourceOf(raw: string | null): VinCheckSource {
 
 async function limited(ip: string, kind: "vin" | "plate"): Promise<number | null> {
   const l = LIMITS[kind];
-  for (const [key, max, win] of [
+  const keys = [
     [`vin-dekoders-${kind}-burst:${ip}`, l.burst, BURST_WINDOW_MS],
     [`vin-dekoders-${kind}-day:${ip}`, l.day, DAY_WINDOW_MS],
-  ] as const) {
-    const rl = await checkRateLimit(key, max, win);
-    if (!rl.ok) return rl.retryAfterSec;
-  }
-  return null;
+  ] as const;
+  const results = await Promise.all(keys.map(([key, max, win]) => checkRateLimit(key, max, win)));
+  const blocked = results.find((rl) => !rl.ok);
+  return blocked ? blocked.retryAfterSec : null;
 }
 
 /** Cik ierakstu mūsu VIN atmiņā (tikai skaitlis, bez datiem un avotiem). */
