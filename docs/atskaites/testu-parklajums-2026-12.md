@@ -47,12 +47,6 @@ Leģenda: **tests pievienots** = jauns `*.test.ts` šajā darbā; **jau bija** =
 | `lib/carfax-report-parse.ts` | Carfax parse | **nav** |
 | `lib/bmw-dealer-report-parse.ts` | BMW dīlera parse | **nav** |
 
-## Zināmas atklātās problēmas (tests, kods nemainīts)
-
-| Vieta | Tests | Piezīme |
-|-------|-------|---------|
-| `extractOdometerFromFragment` | `auto-records-date-odometer-parse.test.ts` → `it.todo` | Virkne `"2023 something"` atgriež `"202"` kā km, nevis tukšu (gada false positive). |
-
 ## Ieteicamie nākamie soļi
 
 1. `lib/auto-records-paste-parse.ts` un `lib/auto-records-pdf-parse.ts` - kolokēti parse testi ar izdomātiem fragmentiem.
