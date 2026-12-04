@@ -109,6 +109,7 @@ const nextConfig: NextConfig = {
     },
     /** Multipart uz App Router API (ai-extract, parse-pdf, notify-report-ready). */
     middlewareClientMaxBodySize: "50mb",
+    optimizePackageImports: ["lucide-react"],
   },
   async redirects() {
     return [
