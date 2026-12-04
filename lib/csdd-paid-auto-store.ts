@@ -18,7 +18,24 @@ import { csddPaidAutoJobOpen, normalizeCsddPaidAutoJob, type CsddPaidAutoJob } f
 const SUB = "csdd_paid_auto";
 const INDEX_KEY = "_open-index";
 const DAILY_KEY = "_daily";
+/** Globāla cron slaucītāja noma (Vercel overlap). */
+const SWEEP_LOCK_KEY = "_sweep-lock";
 const INDEX_MAX = 100;
+
+/** Cik ilgi notur globālo nomu (garāk par `maxDuration`, lai expire aizsargātu pēc avārijas). */
+export const CSDD_PAID_SWEEP_LOCK_MS = 6 * 60_000;
+
+export type CsddPaidAutoSweepLock = {
+  runId: string;
+  leasedUntil: string;
+};
+
+function parseSweepLock(raw: unknown): CsddPaidAutoSweepLock | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.runId !== "string" || !o.runId || typeof o.leasedUntil !== "string") return null;
+  return { runId: o.runId.slice(0, 80), leasedUntil: o.leasedUntil };
+}
 
 type Snap = { value: unknown | null; etag: string | null };
 
@@ -162,6 +179,48 @@ export async function csddPaidAutoDailyCount(day: string): Promise<number> {
 }
 
 /** Rezervē vietu dienas griestos (idempotenti pēc pasūtījuma). false - griesti sasniegti vai krātuves kļūda. */
+/** CAS globālā cron nomā: false, ja cita instance vēl tur aktīvu nomu. */
+export async function claimCsddPaidAutoSweepLock(
+  runId: string,
+  leaseMs: number = CSDD_PAID_SWEEP_LOCK_MS,
+  nowMs: number = Date.now(),
+): Promise<boolean> {
+  try {
+    return await compareAndSwap<unknown, boolean>({
+      read: () => snapshot(SWEEP_LOCK_KEY),
+      write: (next, etag) => writeConditional(SWEEP_LOCK_KEY, next, etag),
+      update: (raw) => {
+        const cur = parseSweepLock(raw);
+        if (cur && Date.parse(cur.leasedUntil) > nowMs && cur.runId !== runId) return { result: false };
+        const leasedUntil = new Date(nowMs + leaseMs).toISOString();
+        return { next: { runId, leasedUntil } satisfies CsddPaidAutoSweepLock, result: true };
+      },
+      maxAttempts: 8,
+    });
+  } catch (err) {
+    console.error("[csdd-paid-auto-store] sweep lock claim failed", err instanceof Error ? err.message : "unknown");
+    return false;
+  }
+}
+
+/** Atbrīvo nomu tikai šai palaišanai. */
+export async function releaseCsddPaidAutoSweepLock(runId: string): Promise<void> {
+  try {
+    await compareAndSwap<unknown, void>({
+      read: () => snapshot(SWEEP_LOCK_KEY),
+      write: (next, etag) => writeConditional(SWEEP_LOCK_KEY, next, etag),
+      update: (raw) => {
+        const cur = parseSweepLock(raw);
+        if (!cur || cur.runId !== runId) return { result: undefined };
+        return { next: { runId: "", leasedUntil: new Date(0).toISOString() }, result: undefined };
+      },
+      maxAttempts: 8,
+    });
+  } catch (err) {
+    console.error("[csdd-paid-auto-store] sweep lock release failed", err instanceof Error ? err.message : "unknown");
+  }
+}
+
 export async function reserveCsddPaidAutoDailySlot(day: string, sessionId: string, max: number): Promise<boolean> {
   try {
     return await compareAndSwap<unknown, boolean>({

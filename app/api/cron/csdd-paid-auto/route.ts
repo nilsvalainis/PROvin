@@ -14,7 +14,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function GET(req: Request) {
-  const started = Date.now();
   const secret = process.env.CRON_SECRET?.trim() ?? "";
   if (!secret) return NextResponse.json({ error: "missing_cron_secret" }, { status: 503 });
   if (!bearerMatchesAnySecret(req.headers.get("authorization"), [secret])) {
@@ -23,7 +22,7 @@ export async function GET(req: Request) {
   // Izslēgts slēdzis aptur automātiskos darbus (jauna SMS netiek sūtīta); pogas SMS gaidīšana (bez SMS) turpinās.
   const autoEnabled = csddPaidAutoEnabled();
   try {
-    const out = await runCsddPaidAutoSweep(started + 280_000, { autoEnabled });
+    const out = await runCsddPaidAutoSweep({ autoEnabled });
     return NextResponse.json({ ok: true, ...(autoEnabled ? {} : { disabled: true }), ...out });
   } catch (e) {
     console.error("[cron/csdd-paid-auto] failed", e instanceof Error ? e.message : "unknown");

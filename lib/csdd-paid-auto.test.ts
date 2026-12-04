@@ -59,7 +59,13 @@ import {
   runCsddPaidAutoSweep,
   watchCsddPaidReportManual,
 } from "@/lib/csdd-paid-auto";
-import { listOpenCsddPaidAutoJobs, readCsddPaidAutoJob, updateCsddPaidAutoJob } from "@/lib/csdd-paid-auto-store";
+import {
+  claimCsddPaidAutoSweepLock,
+  listOpenCsddPaidAutoJobs,
+  readCsddPaidAutoJob,
+  releaseCsddPaidAutoSweepLock,
+  updateCsddPaidAutoJob,
+} from "@/lib/csdd-paid-auto-store";
 
 const ID = "cs_test_auto1";
 const DAY = "2026-11-23T10:00:00+02:00";
@@ -318,7 +324,7 @@ describe("pogas SMS: servera gaidīšana (Nils 02.12 - «reizēm nenostrādāja�
     expect(h.report).not.toHaveBeenCalled();
     advance(10 * 60_000 + 1000);
     h.report.mockResolvedValueOnce({ status: "found", rawText: "Reģistrācijas dati ...", fields: {}, emailSent: true });
-    await runCsddPaidAutoSweep(Date.now() + 120_000, { autoEnabled: false });
+    await runCsddPaidAutoSweep({ autoEnabled: false });
     const done = await readCsddPaidAutoJob(ID);
     expect(done).toMatchObject({ state: "found", manual: true });
     expect(done?.appliedAt).toBeTruthy();
@@ -333,7 +339,7 @@ describe("pogas SMS: servera gaidīšana (Nils 02.12 - «reizēm nenostrādāja�
   it("izslēgta automātika: automātiskie darbi cron netiek aiztikti", async () => {
     await enqueueCsddPaidAutoForOrder(ID, audit);
     delete process.env.CSDD_PAID_AUTO_ENABLED;
-    await runCsddPaidAutoSweep(Date.now() + 120_000, { autoEnabled: false });
+    await runCsddPaidAutoSweep({ autoEnabled: false });
     expect((await readCsddPaidAutoJob(ID))?.state).toBe("queued");
     expect(h.smsLink).not.toHaveBeenCalled();
   });
@@ -371,5 +377,46 @@ describe("pogas SMS: servera gaidīšana (Nils 02.12 - «reizēm nenostrādāja�
     }));
     const w = await watchCsddPaidReportManual(ID, "RO8544");
     expect(w).toMatchObject({ state: "found", rawText: "izziņa" });
+  });
+});
+
+describe("cron overlap: globālā noma un īss sweep", () => {
+  it("aktīvā noma -> sweep skipped", async () => {
+    const a = "run_a_" + "x".repeat(8);
+    expect(await claimCsddPaidAutoSweepLock(a)).toBe(true);
+    const out = await runCsddPaidAutoSweep({ autoEnabled: true, runId: "run_b_" + "y".repeat(8) });
+    expect(out).toMatchObject({ skipped: true, reason: "sweep_busy", processed: 0 });
+    await releaseCsddPaidAutoSweepLock(a);
+  });
+
+  it("sms_sent sweep vienā tick -> otra SMS nemaksā", async () => {
+    await enqueueCsddPaidAutoForOrder(ID, audit);
+    await runCsddPaidAutoOnce(ID);
+    expect((await readCsddPaidAutoJob(ID))?.state).toBe("sms_sent");
+    await runCsddPaidAutoSweep({ autoEnabled: true });
+    expect(h.smsLink).toHaveBeenCalledTimes(1);
+    advance(31_000);
+    await runCsddPaidAutoSweep({ autoEnabled: true });
+    expect(h.smsLink).toHaveBeenCalledTimes(1);
+  });
+
+  it("sweep negulē: viena izsaukuma laikā nav ilgas gaidīšanas", async () => {
+    await enqueueCsddPaidAutoForOrder(ID, audit);
+    await runCsddPaidAutoOnce(ID);
+    const before = vi.getMockedSystemTime()?.getTime() ?? Date.now();
+    const out = await runCsddPaidAutoSweep({ autoEnabled: true });
+    const after = vi.getMockedSystemTime()?.getTime() ?? Date.now();
+    expect(after - before).toBeLessThan(100);
+    expect(out.skipped).toBeFalsy();
+    expect(out.open).toBeGreaterThan(0);
+  });
+
+  it("dienas griesti sweep laikā", async () => {
+    process.env.CSDD_PAID_AUTO_DAILY_MAX = "1";
+    await enqueueCsddPaidAutoForOrder(ID, audit);
+    await enqueueCsddPaidAutoForOrder("cs_test_auto2", audit);
+    await runCsddPaidAutoSweep({ autoEnabled: true });
+    expect(h.smsLink).toHaveBeenCalledTimes(1);
+    expect((await readCsddPaidAutoJob("cs_test_auto2"))?.deferReason).toBe("daily_cap");
   });
 });
