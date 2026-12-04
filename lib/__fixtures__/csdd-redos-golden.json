@@ -19,5 +19,13 @@
     "1": false,
     "2": false,
     "3": false
+  },
+  "gluedAxleDefectRaw": {
+    "parsera-glued-ta": true,
+    "on8848-tcpdf": false,
+    "kg982-tcpdf": false,
+    "ecsdd-long-history": true,
+    "normalized-line-glued-axle": true,
+    "normalized-line-standard-axle": false
   }
 }

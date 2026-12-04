@@ -132,6 +132,24 @@ Novērtējums2 - Ar mēneša laikā labojamiem defektiem
 Informācija sagatavota elektroniski 31.05.2026 11:56:58.
 `;
 
+/**
+ * RAW ievades `GLUED_AXLE_DEFECT_RE` ceļam (kā backfill: normalizeCsddRawText, tad test).
+ */
+export const GLUED_AXLE_DEFECT_RAW_INPUTS: { id: string; raw: string }[] = [
+  { id: "parsera-glued-ta", raw: PARSERA_GLUED_DEFECT_TA },
+  { id: "on8848-tcpdf", raw: ON8848_TCPDF },
+  { id: "kg982-tcpdf", raw: KG982_TCPDF },
+  { id: "ecsdd-long-history", raw: ECSDD_RAW_LONG_HISTORY },
+  {
+    id: "normalized-line-glued-axle",
+    raw: "Kods Novērtējums Trūkumi\n5.3.3. 1 2. tilts. Funkcionalitāti.",
+  },
+  {
+    id: "normalized-line-standard-axle",
+    raw: "Kods Novērtējums Trūkumi\n5.3.4. 2 Priekšējais tilts. Palielināta brīvkustība.",
+  },
+];
+
 export const CSDD_NORMALIZE_GOLDEN_INPUTS: { id: string; raw: string }[] = [
   { id: "on8848-tcpdf", raw: ON8848_TCPDF },
   { id: "kg982-tcpdf", raw: KG982_TCPDF },

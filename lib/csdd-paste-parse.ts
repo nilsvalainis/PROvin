@@ -2,7 +2,10 @@
  * CSDD „Smart Paste” — tehniskie pamatdati + apskates datumi (augša) + apvienota nobraukuma tabula.
  */
 
-import { buildCsddGluedAxleDefectInDescRe } from "@/lib/csdd-defect-code-regex";
+import {
+  buildCsddGluedAxleDefectInDescRe,
+  buildCsddGluedAxleDefectRawRe,
+} from "@/lib/csdd-defect-code-regex";
 import { protectCsddApiFields } from "@/lib/csdd-field-lock";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 import {
@@ -697,13 +700,19 @@ export function applyCsddPasteToForm(
 }
 
 /** Salipis defekta kods ar ass numuru: normalizētā tekstā „5.3.3. 1 2. tilts.”. */
-const GLUED_AXLE_DEFECT_RE = /(?:^|\n)\d+(?:\.\d+)+\.\s[123]\s\d\.\s?(?:tilts|ass)/;
+const GLUED_AXLE_DEFECT_RE = buildCsddGluedAxleDefectRawRe();
 /** Tas pats kods, kas vecajā parsēšanā palicis iepriekšējā defekta aprakstā. */
 const GLUED_AXLE_DEFECT_IN_DESC_RE = buildCsddGluedAxleDefectInDescRe();
 
 /** Backfill / zelta testiem: vai aprakstā ir salipis ass numurs ar kodu. */
 export function hasGluedAxleDefectInDescription(description: string): boolean {
   return GLUED_AXLE_DEFECT_IN_DESC_RE.test(description);
+}
+
+/** Backfill / zelta testiem: vai normalizētajā RAW ir salipis ass numurs (kā `GLUED_AXLE_DEFECT_RE`). */
+export function hasGluedAxleDefectInNormalizedRaw(rawUnprocessed: string): boolean {
+  const raw = normalizeCsddRawText(rawUnprocessed);
+  return GLUED_AXLE_DEFECT_RE.test(raw);
 }
 
 function countDefects(rows: readonly { defects?: unknown[] }[]): number {

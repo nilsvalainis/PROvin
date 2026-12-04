@@ -2,14 +2,19 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeEcsddPdfText } from "@/lib/csdd-ecsdd-pdf-normalize";
-import { hasGluedAxleDefectInDescription } from "@/lib/csdd-paste-parse";
+import {
+  hasGluedAxleDefectInDescription,
+  hasGluedAxleDefectInNormalizedRaw,
+} from "@/lib/csdd-paste-parse";
 import {
   CSDD_DOTTED_CODE_PREFIX_SRC,
   CSDD_GLUED_AXLE_DEFECT_IN_DESC_SRC,
+  CSDD_GLUED_AXLE_DEFECT_RAW_SRC,
 } from "@/lib/csdd-defect-code-regex";
 import {
   CSDD_NORMALIZE_GOLDEN_INPUTS,
   GLUED_AXLE_DEFECT_IN_DESC_SAMPLES,
+  GLUED_AXLE_DEFECT_RAW_INPUTS,
 } from "@/lib/csdd-redos-golden-inputs";
 import {
   evilInputForPattern,
@@ -21,6 +26,7 @@ import {
 type GoldenFile = {
   normalizeEcsddPdfText: Record<string, string>;
   gluedAxleDefectInDesc: Record<string, boolean>;
+  gluedAxleDefectRaw: Record<string, boolean>;
 };
 
 const goldens = JSON.parse(
@@ -39,6 +45,13 @@ describe("CSDD ReDoS labojums: zelta salīdzināšana", () => {
     "hasGluedAxleDefectInDescription(%s)",
     (idx, sample) => {
       expect(hasGluedAxleDefectInDescription(sample)).toBe(goldens.gluedAxleDefectInDesc[idx]);
+    },
+  );
+
+  it.each(GLUED_AXLE_DEFECT_RAW_INPUTS.map((e) => [e.id, e.raw] as const))(
+    "hasGluedAxleDefectInNormalizedRaw(%s)",
+    (id, raw) => {
+      expect(hasGluedAxleDefectInNormalizedRaw(raw)).toBe(goldens.gluedAxleDefectRaw[id]);
     },
   );
 });
@@ -63,6 +76,11 @@ describe("CSDD ReDoS labojums: veiktspēja", () => {
 
   it("GLUED_AXLE_DEFECT_IN_DESC regex < 200 ms", () => {
     const ms = measureRegexSync(CSDD_GLUED_AXLE_DEFECT_IN_DESC_SRC, "", evil);
+    expect(ms).toBeLessThan(REGEX_PERF_BUDGET_MS);
+  });
+
+  it("GLUED_AXLE_DEFECT_RAW regex < 200 ms", () => {
+    const ms = measureRegexSync(CSDD_GLUED_AXLE_DEFECT_RAW_SRC, "", evil);
     expect(ms).toBeLessThan(REGEX_PERF_BUDGET_MS);
   });
 
