@@ -1,5 +1,5 @@
 import { AdminPushToggle } from "@/components/admin/AdminPushToggle";
-import { IrissPasutijumiListClient } from "@/components/admin/IrissPasutijumiListClient";
+import { IrissPasutijumiListPageClient } from "@/components/admin/IrissPasutijumiListPageClient";
 import { AdminIrissOrdersExportButton } from "@/components/admin/AdminIrissOrdersExportButton";
 import { loadIrissListingMatchState } from "@/lib/iriss-listing-match-store";
 import { readIrissOfferLinkSummary } from "@/lib/iriss-offer-client-link-store";
@@ -79,7 +79,7 @@ export default async function IrissPasutijumiListPage() {
       ) : null}
 
       {storeEnabled && !loadError ? (
-        <IrissPasutijumiListClient rows={rows} initialListOrder={initialListOrder} newHitsByOrder={newHitsByOrder} offerSummary={offerSummary} />
+        <IrissPasutijumiListPageClient rows={rows} initialListOrder={initialListOrder} newHitsByOrder={newHitsByOrder} offerSummary={offerSummary} />
       ) : null}
 
       {isAdmin ? (

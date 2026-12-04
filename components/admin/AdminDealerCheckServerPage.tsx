@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
-import { AdminDealerCheckPage } from "@/components/admin/AdminDealerCheckPage";
+import { AdminDealerCheckPageClient } from "@/components/admin/AdminDealerCheckPageClient";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { currentDealerCheckCreatorId } from "@/lib/dealer-check-actor";
 import {
@@ -56,7 +56,7 @@ export async function AdminDealerCheckServerPage({
         {null}
       </AdminDashboardHeaderWithMenu>
       <Suspense fallback={<p className="text-[12px] text-[#86868b]">Ielādē…</p>}>
-        <AdminDealerCheckPage
+        <AdminDealerCheckPageClient
           initialVin={prefetched.vin || searchVin}
           initialPlate={prefetched.plate || searchPlate}
           initialCsdd={prefetched.csdd}

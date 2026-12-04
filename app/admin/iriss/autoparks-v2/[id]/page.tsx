@@ -1,6 +1,6 @@
 import "../autoparks-v2.css";
 import { notFound, redirect } from "next/navigation";
-import { AutoparksV2Cabinet } from "@/components/admin/iriss-autoparks-v2/AutoparksV2Cabinet";
+import { AutoparksV2CabinetPageClient } from "@/components/admin/AutoparksV2CabinetPageClient";
 import { autoparksV2Basics } from "@/lib/iriss-autoparks-v2";
 import { getAutoparksV2PageActor } from "@/lib/iriss-autoparks-v2-access";
 import { readAutoparksV2Car } from "@/lib/iriss-autoparks-v2-store";
@@ -41,7 +41,7 @@ export default async function AutoparksV2CarPage({ params }: Props) {
     }
   }
   return (
-    <AutoparksV2Cabinet
+    <AutoparksV2CabinetPageClient
       transit={transit}
       transitCanWrite={logisticsCabinetWriteForbidden(access.actor) === null}
       initialBasics={autoparksV2Basics(found.car, found.v2)}

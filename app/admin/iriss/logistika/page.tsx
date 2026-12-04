@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import "./iriss-logistika.css";
-import { IrissLogistikaClient } from "@/components/admin/iriss-logistika/IrissLogistikaClient";
+import { IrissLogistikaPageClient } from "@/components/admin/IrissLogistikaPageClient";
 import {
   getIrissLogisticsStorageState,
   listLogisticsAuctionSources,
@@ -61,7 +61,7 @@ export default async function IrissLogistikaPage() {
 
   return (
     <Suspense>
-    <IrissLogistikaClient
+    <IrissLogistikaPageClient
       initialOrders={orders}
       initialPoints={points}
       initialPrevious={previous}

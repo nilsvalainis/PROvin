@@ -1,4 +1,4 @@
-import { IrissMonthlyReportView } from "@/components/admin/IrissMonthlyReportView";
+import { IrissMonthlyReportPageClient } from "@/components/admin/IrissMonthlyReportPageClient";
 import { resolveIrissReportMonth } from "@/lib/iriss-monthly-report";
 import { loadIrissMonthlyReport } from "@/lib/iriss-monthly-report-load";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
@@ -39,7 +39,7 @@ export default async function IrissMonthlyReportPage({
         </div>
       ) : null}
 
-      {storeEnabled && !loadError ? <IrissMonthlyReportView report={report} previous={previous} /> : null}
+      {storeEnabled && !loadError ? <IrissMonthlyReportPageClient report={report} previous={previous} /> : null}
     </div>
   );
 }

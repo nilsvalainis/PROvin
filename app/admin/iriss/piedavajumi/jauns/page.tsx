@@ -1,5 +1,5 @@
 import "@/components/iriss-piedavajumi/piedavajumi.css";
-import { PiedavajumsNew } from "@/components/admin/iriss-piedavajumi/PiedavajumsNew";
+import { IrissPiedavajumsNewPageClient } from "@/components/admin/IrissPiedavajumsNewPageClient";
 import { isIrissPasutijumiStoreEnabled, listIrissPasutijumi } from "@/lib/iriss-pasutijumi-store";
 import { irissPdClientOptions } from "@/lib/iriss-piedavajumi";
 import { readAutoparksEffectiveCars } from "@/lib/iriss-autoparks-v2-store";
@@ -45,7 +45,7 @@ export default async function IrissPiedavajumsNewPage({ searchParams }: { search
     isIrissPasutijumiStoreEnabled() ? listIrissPasutijumi().catch(() => []) : Promise.resolve([]),
   ]);
   return (
-    <PiedavajumsNew
+    <IrissPiedavajumsNewPageClient
       cars={cars ? irissPdCarPicks(cars, rows) : []}
       carsError={cars || !canAutoparks ? "" : "Autoparku neizdevās ielādēt."}
       logistics={orders ? irissPdLogisticsPicks(orders, rows) : []}

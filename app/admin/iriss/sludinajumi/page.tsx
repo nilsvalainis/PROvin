@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { IrissSludinajumiListClient } from "@/components/admin/IrissSludinajumiListClient";
+import { IrissSludinajumiListPageClient } from "@/components/admin/IrissSludinajumiListPageClient";
 import { irissListingMatchKey } from "@/lib/iriss-listing-match";
 import { loadIrissSludinajumiPageData, splitGoneListingVehicles } from "@/lib/iriss-sludinajumi-page-data";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
@@ -36,7 +36,7 @@ export default async function IrissSludinajumiPage() {
 
       {storage.enabled ? (
         <Suspense fallback={null}>
-          <IrissSludinajumiListClient
+          <IrissSludinajumiListPageClient
             latest={view}
             goneCounts={split.goneCounts}
             orders={orders}

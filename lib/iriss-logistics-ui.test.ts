@@ -18,7 +18,7 @@ describe("IRISS Loģistika UI contracts", () => {
     expect(client).toContain('className="iriss-log-no-print hidden md:static md:block iriss-log-head"');
     expect(client).not.toMatch(/sticky top-/);
     expect(page).toContain("await requireLogisticsPage();");
-    expect(page).toContain("IrissLogistikaClient");
+    expect(page).toContain("IrissLogistikaPageClient");
     expect(page).toContain("canEnableTotp");
     expect(page).not.toContain("IrissLogisticsHomeClient");
   });

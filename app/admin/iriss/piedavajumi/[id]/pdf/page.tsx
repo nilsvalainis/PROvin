@@ -1,7 +1,7 @@
 import "@/components/iriss-piedavajumi/piedavajumi.css";
 import { notFound } from "next/navigation";
 import { PdPrintTrigger } from "@/components/admin/iriss-piedavajumi/PdPrintTrigger";
-import { PdClientView } from "@/components/iriss-piedavajumi/PdClientView";
+import { IrissPdClientViewPageClient } from "@/components/admin/IrissPdClientViewPageClient";
 import { buildIrissPdPublicView } from "@/lib/iriss-piedavajumi";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { readIrissPd } from "@/lib/iriss-piedavajumi-store";
@@ -27,7 +27,7 @@ export default async function IrissPiedavajumsPdfPage({ params }: { params: Prom
     <div className="pdv">
       <PdPrintTrigger backHref={`/admin/iriss/piedavajumi/${id}`} />
       <div className="pdc-print" style={{ maxWidth: 760 }}>
-        <PdClientView
+        <IrissPdClientViewPageClient
           view={{ ...view, state: "open" }}
           mode="pdf"
           embedded

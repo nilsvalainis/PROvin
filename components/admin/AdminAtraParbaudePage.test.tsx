@@ -5,6 +5,20 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined, refresh: () => undefined, prefetch: () => undefined }),
 }));
 
+vi.mock("next/dynamic", async () => {
+  const dealerMod = await import("@/components/admin/AdminDealerCheckPage");
+  const vinCardsMod = await import("@/components/admin/AdminVinScanResultCards");
+  return {
+    default: (loader: () => Promise<unknown>, opts?: { ssr?: boolean }) => {
+      if (opts?.ssr !== false) return () => null;
+      const src = loader.toString();
+      if (src.includes("AdminDealerCheckPage")) return dealerMod.AdminDealerCheckPage;
+      if (src.includes("AdminVinScanResultCards")) return vinCardsMod.AdminVinScanResultCards;
+      return () => null;
+    },
+  };
+});
+
 import { AdminAtraParbaudePage } from "@/components/admin/AdminAtraParbaudePage";
 import { AdminDealerCheckPage } from "@/components/admin/AdminDealerCheckPage";
 import { renderHtml } from "@/lib/test-render";
