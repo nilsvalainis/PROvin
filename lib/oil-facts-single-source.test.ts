@@ -93,11 +93,12 @@ describe("eļļas faktu lapa - viens avots autoram un faktu pārbaudei", { timeo
     expect((author.match(/^E\d+:/gm) ?? []).length).toBe(4);
   });
 
-  it("autors neredz savu veco kļūdaino eļļas tekstu; ražotāja intervāls nav zināms -> tā arī saka lapa", async () => {
+  it("autors neredz savu veco kļūdaino eļļas tekstu; Toyota ražotāja intervāls - koda noklusējums 15 000 km / 12 mēn.", async () => {
     const sb = toyotaBlocks(OLD_WRONG_OIL_TEXT);
     const user = await authorPrompt(sb, false);
     expect(user).not.toContain("nav fiksēta neviena konkrēta dzinēja eļļas maiņa");
-    expect(oilBlock(user)).toContain("Ražotāja intervāls kodā nav zināms");
+    expect(oilBlock(user)).not.toContain("Ražotāja intervāls kodā nav zināms");
+    expect(oilBlock(user)).toMatch(/15\s?000 km/);
     expect(oilBlock(user)).toBe(oilBlock(buildCanonicalFacts({ sourceBlocks: sb }).sheet));
   });
 

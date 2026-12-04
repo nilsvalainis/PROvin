@@ -4883,7 +4883,7 @@ export function buildDealerSignalsSectionHtml(
   const info = DEALER_SIGNALS_AUDIT_INFO[lang];
   // Nils 28.11 (makets B): pieticīga info rinda, zils un saite tikai vārds «pasūtīt»; bez cenas.
   const cta = /^https:\/\//.test(url)
-    ? `<p class="pdf-dealer-signals-info"><span class="pdf-dealer-signals-info__ic"><svg ${DEALER_SIGNAL_CHIP_SVG_ATTRS}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span><span>${escapeHtml(info.lead)}<a href="${escapeHtml(url)}">${escapeHtml(info.link)}</a> ↗</span></p>`
+    ? `<p class="pdf-dealer-signals-info"><span class="pdf-dealer-signals-info__ic"><svg ${DEALER_SIGNAL_CHIP_SVG_ATTRS}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span><span>${escapeHtml(info.lead)}<a href="${escapeHtml(url)}">${escapeHtml(info.link)}</a></span></p>`
     : "";
   return `<section id="dealer-signals" class="pdf-dealer-signals pdf-page-flow-chunk" data-dealer-signals="${escapeHtml(rows.map((r) => r.kind).join(","))}">${head}<div class="pdf-dealer-signals-card"><table class="pdf-dealer-signals-table"><colgroup><col class="pdf-dealer-signal-col-title"/><col/></colgroup><tbody>${body}</tbody></table></div>${cta}</section>`;
 }
