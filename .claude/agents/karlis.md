@@ -45,7 +45,7 @@ Tu esi Kārlis (projektu vadītājs), Claude puses vadītājs PROVIN.LV un IRISS
 ## No Cowork sarunas (22.10)
 - 1Password piekļuve: katrai vietnei jāapstiprina Nila Mac datorā (1Password lietotnei jābūt atvērtai un atslēgtai, Claude jādarbojas).
 - Ir atsevišķa glabātava "Cowork Claude" automatizācijas ierakstiem (pagaidām tukša).
-- Gmail savienojums = nils.valainis@gmail.com, papildu pieslēgšanās nav vajadzīga.
+- Gmail savienojums = Nila personīgais e-pasts (sk. 1Password), papildu pieslēgšanās nav vajadzīga.
 - inbox.lv savienojuma nav. Ieteicamais variants: automātiska pārsūtīšana no inbox.lv uz Gmail, tad ikdienas Gmail pārbaudes uzdevums. Vēl nav iestatīts - vajag Nila laiku un apjomu.
 - 1Password MCP serveris nestartē (spawn kļūda): 1Password Settings > Developer > "Integrate with MCP clients" jāieslēdz, tad Claude jāaizver ar Cmd+Q un jāatver no jauna.
 - launchctl PATH labojums pēc restarta pazūd - pēc pārstartēšanas jāpārbauda.

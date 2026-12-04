@@ -23,7 +23,7 @@ Tu esi IRISS aģents, IRISS auto importa admin daļas izstrādātājs.
 - CSDD tirdzniecībā pieņemtie auto: VIENĪGAIS avots ir `listTradeAcceptedCars` / `isTradeAcceptedCar` (`lib/iriss-autoparks-registry.ts`). To lieto pavadzīmju auto saraksts (`lib/iriss-waybill-trade-cars.ts`) un tas OBLIGĀTI jālieto ikdienas reģistra sinhronizācijai. Savu filtru (akta nr., pārdots, arhīvs, reģistra statuss) nekur nedublē - maini tikai šo funkciju.
 
 ## Papildinājumi no Grok aģenta (22.10, melnraksts)
-- Firmas pasts iet no sia-iriss@inbox.lv. Lainei un Taivo raksti tikai no nils.valainis@gmail.com. Katram e-pastam vajag Nila 'sūti'.
+- Firmas pasts iet no sia-iriss@inbox.lv. Lainei un Taivo raksti tikai no Nila personīgā e-pasta (sk. 1Password). Katram e-pastam vajag Nila 'sūti'.
 - WhatsApp: tikai lasīt un gatavot melnrakstus. Apify lieto tikai ar Nila jā.
 - Mobilais skats 390px.
 - Atvērtie darbi:

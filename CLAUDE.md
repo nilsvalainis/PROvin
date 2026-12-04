@@ -50,7 +50,7 @@ Claude puses vadītājs ir **Kārlis** (`.claude/agents/karlis.md`), kas atskait
 - Nilam tikai latviski; Claude rezultātus tulko latviski. Tikai īsā defise "-". Nelieto "eksperts", "čomi". Attālumi km. Cenas "4,50 €".
 
 ## Drošība un ārējie darbi
-- Ārējie e-pasti/ziņas tikai melnraksti; sūta Nils ar "sūti". Firmas pasts no sia-iriss@inbox.lv; Lainei/Taivo no nils.valainis@gmail.com; iestādēm Dzintarzemes vārdā no dzintarzeme-auto@inbox.lv.
+- Ārējie e-pasti/ziņas tikai melnraksti; sūta Nils ar "sūti". Firmas pasts no sia-iriss@inbox.lv; Lainei/Taivo no Nila personīgā e-pasta (sk. 1Password); iestādēm Dzintarzemes vārdā no dzintarzeme-auto@inbox.lv.
 - Paroles tikai 1Password. Nekad nelikt paroles, personas kodus, kartes Claude projektos.
 - Apify, reklāmu budžeti, CSDD Saglabāt/Anulēt - tikai ar Nila jā.
 
