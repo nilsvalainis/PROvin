@@ -170,6 +170,19 @@ export function IrissScanEditor({
     }
   }, [onRecordChange, router]);
 
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  const flushPendingScanAutosave = useCallback(() => {
+    if (autosaveTimer.current != null) {
+      window.clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = null;
+    }
+    if (JSON.stringify(recRef.current) === lastSavedSnapshot.current) return;
+    if (!persistedIdRef.current && !irissScanHasOperatorContent(recRef.current)) return;
+    void saveRef.current({ silent: true });
+  }, []);
+
   useEffect(() => {
     const snap = JSON.stringify(rec);
     setDirty(snap !== lastSavedSnapshot.current);
@@ -183,6 +196,20 @@ export function IrissScanEditor({
       if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
     };
   }, [rec, save]);
+
+  useEffect(() => {
+    const onHide = () => flushPendingScanAutosave();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") onHide();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
+      flushPendingScanAutosave();
+    };
+  }, [flushPendingScanAutosave]);
 
   const reloadConflict = useCallback(() => {
     if (!conflict) return;

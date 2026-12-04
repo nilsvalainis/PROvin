@@ -56,6 +56,7 @@ import { isIrissRecordDeleted, setIrissSearchOn } from "@/lib/iriss-pasutijumi-a
 import { AdminMobileSheet } from "@/components/admin/AdminMobileSheet";
 import { AdminMobileRoundBtn, AdminMobileSearchField, AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
 import { IrissLimitsMobileDot, IrissLimitsSidebarCard, useIrissLimits } from "@/components/admin/IrissLimitsSidebarCard";
+import { flushPendingIrissListOrderPersist } from "@/lib/iriss-list-order-persist-flush";
 
 type SortMode = IrissOrderSortMode;
 
@@ -279,13 +280,25 @@ export function IrissPasutijumiListClient({
     );
   }, [rows]);
 
-  useEffect(() => {
-    return () => {
-      if (persistTimerRef.current !== null) {
-        clearTimeout(persistTimerRef.current);
-      }
-    };
+  const flushListOrderPersist = useCallback(() => {
+    flushPendingIrissListOrderPersist(persistTimerRef, latestOrderRef.current, (order) => {
+      void persistListOrder(order);
+    });
   }, []);
+
+  useEffect(() => {
+    const onHide = () => flushListOrderPersist();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") onHide();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
+      flushListOrderPersist();
+    };
+  }, [flushListOrderPersist]);
 
   useEffect(() => {
     try {

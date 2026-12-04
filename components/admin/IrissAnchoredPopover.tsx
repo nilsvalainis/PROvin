@@ -87,11 +87,12 @@ export function IrissAnchoredPopover({
     }
     place();
     const onWin = () => place();
-    window.addEventListener("resize", onWin);
-    window.addEventListener("scroll", onWin, true);
+    const scrollOpts: AddEventListenerOptions = { capture: true, passive: true };
+    window.addEventListener("resize", onWin, { passive: true });
+    window.addEventListener("scroll", onWin, scrollOpts);
     return () => {
       window.removeEventListener("resize", onWin);
-      window.removeEventListener("scroll", onWin, true);
+      window.removeEventListener("scroll", onWin, scrollOpts);
     };
   }, [open, align, minWidth, estimatedHeight]);
 

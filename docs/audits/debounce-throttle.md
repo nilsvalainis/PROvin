@@ -1,6 +1,8 @@
 # Debounce / throttle audits (PROVIN / IRISS admin)
 
-Datums: 2026-12-04. Apjoms: admin meklēšana, URL filtri, VIN / numurzīmes lauki, autosave, `resize` / `scroll` klausītāji, Loģistika / karte, VIN SCAN. Koda labojumi šajā solī nav; tikai inventārs un turpmāko PR saraksts.
+Datums: 2026-12-04. Apjoms: admin meklēšana, URL filtri, VIN / numurzīmes lauki, autosave, `resize` / `scroll` klausītāji, Loģistika / karte, VIN SCAN.
+
+**PR #1752 solis 2 (2026-12-04):** drošie „labot” atradumi izlaboti (flush, seq, passive, kopīgais `?q=` hooks). **Atlikušais parāds** (`DEBOUNCE_THROTTLE_KNOWN_DEBT_COUNT = 4`): DEB-010, DEB-020, DEB-031, DEB-032. DEB-011/012: atsevišķi taimeri (600/400 ms nemainīti), pievienots `pagehide`/unmount flush. Nav mainīti debounce intervāli, API, PDF, izskats.
 
 Leģenda **lēmums**:
 
@@ -41,6 +43,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Trīskāršots vienāds URL `?q=` debounce (400+ rindiņas kopā); izmaiņa vienā vietā viegli aizmirst pārējās.
 - **Ieteikums** Kopīgs hooks, piem. `useDebouncedUrlQueryParam` (`lib/` vai `hooks/`), ar `first` ref un `router.replace`.
 - **Lēmums** **labot** (refaktors, bez UX maiņas).
+- **Statuss solis 2** izlabots (`hooks/useAdminDashboardOrderSearchQuery`, `lib/admin-dashboard-order-search-url.ts`).
 
 ## DEB-003
 
@@ -90,6 +93,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Saraksta kārtojuma PUT var nepaspēt līdz 380 ms pēc pēdējās vilkšanas; unmount tikai `clearTimeout`, bez `flush`.
 - **Ieteikums** `pagehide` / unmount: uzreiz `persistListOrder(latestOrderRef)` vai `sendBeacon` / sinhrons PUT.
 - **Lēmums** **labot**.
+- **Statuss solis 2** izlabots (`lib/iriss-list-order-persist-flush.ts`, `IrissPasutijumiListClient` pagehide/unmount).
 
 ## DEB-010
 
@@ -104,6 +108,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Divi `useEffect` ar kopīgu `saveTimer` - viens 600 ms (`ws`), otrs 400 ms (`pdfVisibilityProp`); var pārtraukt viens otram saglabāšanu.
 - **Ieteikums** Apvienot vienā debounce ar vienu intervālu un vienā `flush`.
 - **Lēmums** **labot**.
+- **Statuss solis 2** daļēji: atsevišķi `ws`/`pdf` taimeri (intervāli nemainīti), servera flush `pagehide`/unmount (`ConsultationDetailWorkspace`).
 
 ## DEB-012
 
@@ -111,6 +116,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Nav `pagehide` / SPA navigācijas servera flush; tikai `beforeunload` -> localStorage.
 - **Ieteikums** No PRO workspace parauga: `pagehide` + `keepalive` PATCH vai unmount flush.
 - **Lēmums** **labot**.
+- **Statuss solis 2** izlabots (`pagehide`, `visibilitychange`, `keepalive` persist).
 
 ## DEB-013
 
@@ -118,6 +124,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Paralēli `sendOrderEditsPatch` bez `seq` (ātrs lauku maiņu bursts); vecāka atbilde var atjaunināt `lastServerEditsRef` nepareizā secībā. Unmount `keepalive` un localStorage cleanup ir.
 - **Ieteikums** Skaitītājs kā `AdminOrderNote` (`seqRef`) vai serializēt PATCH rindu.
 - **Lēmums** **labot** (reti, bet dokumentēts FABLE konteksts `lib/admin-order-edits-persist.ts:90-94`).
+- **Statuss solis 2** izlabots (`orderEditsPatchSeqRef`).
 
 ## DEB-014
 
@@ -132,6 +139,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Unmount cleanup atceļ pending autosave bez flush; nav `pagehide`. Tikai `IrissUnsavedChangesGuard` nepārklāj SCAN lapu pilnībā.
 - **Ieteikums** `beforeunload` / `pagehide` silent save; navigācijā - tas pats kā pasūtījumam.
 - **Lēmums** **labot**.
+- **Statuss solis 2** izlabots (`IrissScanEditor` flush hooks).
 
 ## DEB-016
 
@@ -139,6 +147,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Debounce cleanup atceļ PATCH; iekšējā navigācija aizsargāta ar dialogu + `saveCurrentPage`. Ārējā cilnes aizvēršana - browser `beforeunload` tikai caur guard.
 - **Ieteikums** Papildus `pagehide` flush (kā PRO piezīmei), ja operators aizver cilni <900 ms pēc izmaiņas.
 - **Lēmums** **labot** (mazs logs, bet reāls).
+- **Statuss solis 2** izlabots (`IrissPasutijumsEditor` pagehide/unmount).
 
 ## DEB-017
 
@@ -146,6 +155,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** 1200 ms autosave, nav `pagehide` / navigācijas flush; tikai offline `online` retry.
 - **Ieteikums** `pagehide` silent save; saskaņot ar IRISS pasūtījuma paraugu.
 - **Lēmums** **labot**.
+- **Statuss solis 2** izlabots (`PiedavajumsDetail`).
 
 ## DEB-018
 
@@ -153,6 +163,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Tikai localStorage; unmount cleanup atceļ saglabāšanu bez pēdējā snapshot.
 - **Ieteikums** `pagehide` / unmount: uzreiz `saveFormDraft`; vai sync flush ref.
 - **Lēmums** **labot**.
+- **Statuss solis 2** izlabots (`useFormDraftAutosave` unmount/pagehide flush).
 
 ## DEB-019
 
@@ -181,6 +192,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Ģeokods 600 ms debounce bez `seq`; ātra adreses maiņa var pārrakstīt ar vecāku koordinātu.
 - **Ieteikums** `seq` kā `IrissAddressAutocomplete`; vai atcelt iepriekšējo fetch.
 - **Lēmums** **labot**.
+- **Statuss solis 2** izlabots (`geoSeq`, `lib/async-request-generation.ts`).
 
 ## DEB-023
 
@@ -188,6 +200,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** `scroll` (capture) un `resize` bez `{ passive: true }` - mazs INP risks, kamēr popover vaļā.
 - **Ieteikums** `passive: true` uz `resize`; scroll capture atstāt, ja `place()` nebloķē.
 - **Lēmums** **labot** (zema prioritāte).
+- **Statuss solis 2** izlabots (`passive: true` uz resize/scroll).
 
 ## DEB-024
 
@@ -195,6 +208,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** `resize` bez passive / throttle; reti un viegls handler.
 - **Ieteikums** `passive: true` vai `requestAnimationFrame` throttle.
 - **Lēmums** **labot** (zema prioritāte).
+- **Statuss solis 2** izlabots.
 
 ## DEB-025
 
@@ -202,6 +216,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** `visualViewport` `resize`/`scroll` bez passive; izmanto modāļiem ar tastatūru.
 - **Ieteikums** Passive, ja specifikācija atļauj; handler jau viegls.
 - **Lēmums** **labot** (zema prioritāte).
+- **Statuss solis 2** izlabots.
 
 ## DEB-026
 
@@ -230,6 +245,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Aptauja ar `setTimeout` bez abort; VIN maiņa / atspējošana var uz īsu brīdi parādīt iepriekšējā VIN stāvokli.
 - **Ieteikums** `alive` / abort pie `vin` dependency; vai ignorēt atbildi pēc `enabled` izslēgšanas.
 - **Lēmums** **labot**.
+- **Statuss solis 2** izlabots (`vinGen`, `isStaleAsyncGeneration`).
 
 ## DEB-030
 
@@ -237,6 +253,7 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 - **Risks** Mobilā meklēšana šajā komponentē nerenderējas (`null`); loģika dublēta `AdminOrdersTable` (DEB-002).
 - **Ieteikums** Apvienot ar DEB-002 vai noņemt mirušo zaru.
 - **Lēmums** **labot** (koda hygiene).
+- **Statuss solis 2** izlabots (kopīgais hook; mirušais mobilais zars noņemts no `AdminOrdersSearchBar`).
 
 ## DEB-031
 
@@ -256,8 +273,8 @@ Nav kopīga `lib/` helpera; vairums - `useEffect` + `setTimeout` + `useRef`.
 
 ## Kopsavilkums
 
-- **Labot (prioritāte)**: DEB-009, DEB-010, DEB-011, DEB-012, DEB-013, DEB-015, DEB-016, DEB-017, DEB-018, DEB-022, DEB-029, DEB-002, DEB-030.
+- **Solis 2 izlabots**: DEB-002, 009, 011 (daļēji, bez intervālu maiņas), 012, 013, 015-018, 022, 023-025, 029, 030.
+- **Atlikušs parāds (4)**: DEB-010 (dubults servera debounce), DEB-020 (lēmums), DEB-031, DEB-032 (lēmums / arhitektūra).
 - **Paraugi (neātri mainīt)**: DEB-001, DEB-008, DEB-014, DEB-021, DEB-026, DEB-027, DEB-028.
-- **Zema prioritāte / UX nemanāmi**: DEB-023, DEB-024, DEB-025.
 
-Nākamais solis (ārpus šī PR): kopīgs debounce helperis, tad pa vienam DEB ar uzvedības testiem (`lib/` vai `renderHtml`), ne ar `toContain` avota tekstā.
+Nākamais solis: DEB-010 pēc skaidra lēmuma; harmonizācija ar `admin-workspace-persist-queue` (DEB-032), ja Nils apstiprina.

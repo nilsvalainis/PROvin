@@ -15,8 +15,8 @@ export function useVisualViewportHeight(active = true): number | null {
     if (!vv) return;
     const update = () => setH(Math.round(vv.height));
     update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
+    vv.addEventListener("resize", update, { passive: true });
+    vv.addEventListener("scroll", update, { passive: true });
     return () => {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);

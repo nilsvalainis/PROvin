@@ -392,13 +392,43 @@ export function PiedavajumsDetail({
   }
   const saveRef = useRef(save);
   saveRef.current = save;
+  const autosaveTimerRef = useRef<number | null>(null);
+
+  const flushPendingPdAutosave = useCallback(() => {
+    if (autosaveTimerRef.current != null) {
+      window.clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+    if (!dirty || busy !== "") return;
+    void saveRef.current({ silent: true });
+  }, [busy, dirty]);
 
   // Automātiski 1,2 s pēc pēdējās izmaiņas (ne darbības laikā - tā pati saglabā pirms sevis).
   useEffect(() => {
     if (!dirty || busy !== "") return;
-    const t = window.setTimeout(() => void saveRef.current({ silent: true }), 1200);
-    return () => window.clearTimeout(t);
+    if (autosaveTimerRef.current != null) window.clearTimeout(autosaveTimerRef.current);
+    autosaveTimerRef.current = window.setTimeout(() => {
+      autosaveTimerRef.current = null;
+      void saveRef.current({ silent: true });
+    }, 1200);
+    return () => {
+      if (autosaveTimerRef.current != null) window.clearTimeout(autosaveTimerRef.current);
+    };
   }, [d, dirty, busy]);
+
+  useEffect(() => {
+    const onHide = () => flushPendingPdAutosave();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") onHide();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
+      flushPendingPdAutosave();
+    };
+  }, [flushPendingPdAutosave]);
 
   useEffect(() => {
     setOffline(navigator.onLine === false);

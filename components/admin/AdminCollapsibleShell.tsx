@@ -83,7 +83,7 @@ export function AdminCollapsibleShell({
       if (window.innerWidth >= 768) setFullscreen(false);
     };
     window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);

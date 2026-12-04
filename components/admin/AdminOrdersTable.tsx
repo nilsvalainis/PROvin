@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useAdminDashboardOrderSearchQuery } from "@/hooks/useAdminDashboardOrderSearchQuery";
 import { AdminClientOrdersChip } from "@/components/admin/AdminClientOrdersChip";
 import { AdminOrderNoteDot } from "@/components/admin/AdminOrderNote";
 import { AdminBusinessLinkButton } from "@/components/admin/AdminBusinessLinkButton";
 import { AdminClientLinkButton } from "@/components/admin/AdminClientLinkButton";
 import { AdminCreateManualOrderButton } from "@/components/admin/AdminCreateManualOrderButton";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
-import { Check, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Check, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { formatMoneyEur } from "@/lib/format-money";
 import type { SerializedAdminOrderTableRow } from "@/lib/serialize-admin-order-table";
 import { isDealerHighlightAdminOrder, isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-customer-identity";
@@ -568,35 +569,8 @@ function AdminOrdersMobileChrome({
 }) {
   const router = useRouter();
   const pathname = usePathname() || "/admin/dashboard";
-  const sp = useSearchParams();
-  const [q, setQ] = useState(sp.get("q") ?? "");
-  const [pending, startTransition] = useTransition();
   const [moreOpen, setMoreOpen] = useState(false);
-  const sort = sp.get("sort") === "oldest" ? "oldest" : "newest";
-  const first = useRef(true);
-
-  const push = (next: { q?: string; sort?: string }) => {
-    const p = new URLSearchParams(sp.toString());
-    const nq = next.q ?? q;
-    if (nq.trim()) p.set("q", nq.trim());
-    else p.delete("q");
-    const ns = next.sort ?? sort;
-    if (ns === "oldest") p.set("sort", "oldest");
-    else p.delete("sort");
-    p.delete("limit");
-    const qs = p.toString();
-    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
-  };
-
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const t = window.setTimeout(() => push({ q }), 300);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  const { q, setQ, sort, pending, replaceHref } = useAdminDashboardOrderSearchQuery();
 
   return (
     <>
@@ -607,7 +581,7 @@ function AdminOrdersMobileChrome({
           <AdminMobileRoundBtn
             name="kartot"
             label={sort === "oldest" ? "Vecākie" : "Jaunākie"}
-            onClick={() => push({ sort: sort === "oldest" ? "newest" : "oldest" })}
+            onClick={() => replaceHref({ sort: sort === "oldest" ? "newest" : "oldest" })}
           />
           <AdminMobileRoundBtn name="vairak" label="Darbības" onClick={() => setMoreOpen(true)} />
           {/* Primārā darbība (poga D): tumša, balta ikona. */}
@@ -671,7 +645,7 @@ function AdminOrdersMobileChrome({
         <button
           type="button"
           onClick={() => {
-            push({ sort: sort === "oldest" ? "newest" : "oldest" });
+            replaceHref({ sort: sort === "oldest" ? "newest" : "oldest" });
             setMoreOpen(false);
           }}
           className="am-press flex h-[50px] w-full items-center gap-3 rounded-[18px] bg-[var(--fill-secondary)] px-4 text-[16px] text-[var(--label)]"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isStaleAsyncGeneration } from "@/lib/async-request-generation";
 
 import { isTraficomFiAutoActive, type TraficomFiAutoStatus } from "@/lib/traficom-fi-auto-types";
 
@@ -27,20 +28,25 @@ export function useVinScanTraficom({
   const [tick, setTick] = useState(0);
   const autoTried = useRef("");
   const pollFrom = useRef(0);
+  const vinGen = useRef(0);
 
-  const load = useCallback(async () => {
-    if (!enabled || !vin) return;
-    try {
-      const res = await fetch(`/api/admin/vin-scan/traficom?vin=${encodeURIComponent(vin)}`, { credentials: "include", cache: "no-store" });
-      if (!res.ok) return;
-      const json = (await res.json()) as { status: TraficomFiAutoStatus | null; configured: boolean };
-      setStatus(json.status);
-      setConfigured(json.configured);
-      if (isTraficomFiAutoActive(json.status) && !pollFrom.current) pollFrom.current = Date.now();
-    } catch {
-      /* nākamā aptauja */
-    }
-  }, [enabled, vin]);
+  const load = useCallback(
+    async (requestGen = vinGen.current) => {
+      if (!enabled || !vin) return;
+      try {
+        const res = await fetch(`/api/admin/vin-scan/traficom?vin=${encodeURIComponent(vin)}`, { credentials: "include", cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as { status: TraficomFiAutoStatus | null; configured: boolean };
+        if (isStaleAsyncGeneration(requestGen, vinGen.current)) return;
+        setStatus(json.status);
+        setConfigured(json.configured);
+        if (isTraficomFiAutoActive(json.status) && !pollFrom.current) pollFrom.current = Date.now();
+      } catch {
+        /* nākamā aptauja */
+      }
+    },
+    [enabled, vin],
+  );
 
   const post = useCallback(
     async (trigger: "auto" | "manual", force: boolean, reason: string) => {
@@ -68,8 +74,10 @@ export function useVinScanTraficom({
   );
 
   useEffect(() => {
+    vinGen.current += 1;
+    pollFrom.current = 0;
     setStatus(null);
-    void load();
+    void load(vinGen.current);
   }, [load]);
 
   useEffect(() => {
@@ -81,7 +89,14 @@ export function useVinScanTraficom({
 
   useEffect(() => {
     if (!isTraficomFiAutoActive(status) || !pollFrom.current || Date.now() - pollFrom.current > POLL_MAX_MS) return;
-    const t = window.setTimeout(() => void load().finally(() => setTick((n) => n + 1)), POLL_MS);
+    const pollGen = vinGen.current;
+    const t = window.setTimeout(
+      () =>
+        void load(pollGen).finally(() => {
+          if (!isStaleAsyncGeneration(pollGen, vinGen.current)) setTick((n) => n + 1);
+        }),
+      POLL_MS,
+    );
     return () => window.clearTimeout(t);
   }, [status, tick, load]);
 

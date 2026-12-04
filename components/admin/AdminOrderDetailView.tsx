@@ -321,6 +321,7 @@ export function AdminOrderDetailView({
    * 02.12: sūta tikai mainītos laukus + bāzi (serveris apvieno pa laukiem). Atbildē - apvienotie servera lauki:
    * lauki, ko šī lapa nav mainījusi (piem. fona AI darbs ierakstīja), tiek pieņemti.
    */
+  const orderEditsPatchSeqRef = useRef(0);
   const sendOrderEditsPatch = useCallback(
     async (opts: { keepalive?: boolean } = {}): Promise<boolean> => {
       if (!orderDraftPersistenceEnabled) return true;
@@ -328,6 +329,7 @@ export function AdminOrderDetailView({
       const sent = editsRef.current;
       const diff = diffOrderEditsForPatch(sent, prevServer);
       if (!diff.changed) return true;
+      const seq = ++orderEditsPatchSeqRef.current;
       try {
         const res = await fetch("/api/admin/order-draft", {
           method: "PATCH",
@@ -336,6 +338,7 @@ export function AdminOrderDetailView({
           keepalive: opts.keepalive ?? true,
           body: JSON.stringify({ sessionId: order.id, orderEdits: diff.patch, orderEditsBase: diff.base }),
         });
+        if (seq !== orderEditsPatchSeqRef.current) return true;
         if (!res.ok) return false;
         const data = (await res.json().catch(() => ({}))) as { orderEdits?: OrderDraftOrderEdits };
         const server = data.orderEdits && typeof data.orderEdits === "object" ? data.orderEdits : null;
@@ -350,6 +353,7 @@ export function AdminOrderDetailView({
         }
         return true;
       } catch {
+        if (seq !== orderEditsPatchSeqRef.current) return true;
         return false;
       }
     },
