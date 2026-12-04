@@ -72,7 +72,6 @@
         const d = new Date(typeof pt[0] === "number" ? pt[0] : Date.parse(pt[0]));
         mileage.push({ date: isNaN(d) ? String(pt[0]) : d.toISOString().slice(0, 10), odometerKm: Number(pt[1]), extra: pt.slice(2) });
       }
-      const ticks = w.cfg.series || null;
       if (mileage.length) break;
     }
   } catch {}
