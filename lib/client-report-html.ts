@@ -25,6 +25,7 @@ import {
   clientReportDateLocale,
   type ClientReportLang,
 } from "@/lib/client-report-i18n";
+import { reportInterWebFontHeadFragment } from "@/lib/web-inter-fonts";
 export type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
   autoRecordsBlockHasContent,
@@ -5317,7 +5318,7 @@ export function buildReportPreviewDocumentHtml(
   const { mileageHtml, incidentsHtml } = buildReportHistoryTablesHtml(payload);
   const body = (tab === "mileage" ? mileageHtml : incidentsHtml) || '<p class="pdf-preview-empty">Nav datu</p>';
   return `<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="color-scheme" content="light"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+${reportInterWebFontHeadFragment()}
 <style>${clientReportPrintCss()}
 ${CLIENT_REPORT_SCREEN_A4_CSS}
 .pdf-preview-empty{font:500 13px Inter,system-ui,sans-serif;color:#b42318;padding:24px 4px;}
@@ -5597,9 +5598,7 @@ function buildClientReportDocumentHtmlInner(args: ClientReportDocumentArgs): str
   const html = `<!DOCTYPE html><html lang="lv"${htmlClass}><head><meta charset="utf-8"/>
 ${CLIENT_REPORT_A4_VIEWPORT_META}
 <meta name="color-scheme" content="light"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+${reportInterWebFontHeadFragment()}
 <title>${escapeHtml(docTitle)}</title><style>${runningCss}${CLIENT_REPORT_SCREEN_A4_CSS}${PDF_TOP6_CSS}${izvilkums ? PDF_IZVILKUMS_CSS : ""}${inkCss}</style></head><body class="provin-report-doc">${chrome.join("\n")}${izvilkums ? buildIzvilkumsWatermarkHtml(lang) : ""}${lines.join("\n")}${reportFontGuardScript()}</body></html>`;
   const translated = applyClientReportSweepTranslations(applyCarinfoMarketTitle(html, p), lang);
   return b2bInternational ? applyB2bInternationalReportChrome(translated) : translated;
