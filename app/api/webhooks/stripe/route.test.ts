@@ -34,6 +34,10 @@ vi.mock("next/server", async (importOriginal) => {
   return { ...actual, after: (fn: () => unknown) => void fn() };
 });
 
+const adjustmentState = vi.hoisted(() => ({
+  updates: 0,
+}));
+
 const stripeApi = vi.hoisted(() => ({
   constructEvent: vi.fn(),
   retrieve: vi.fn(async (id: string) => {
@@ -42,7 +46,17 @@ const stripeApi = vi.hoisted(() => ({
     if (!s) throw new Error("session_not_found");
     return s;
   }),
-  list: vi.fn(async () => ({ data: [] })),
+  list: vi.fn(async ({ payment_intent }: { payment_intent?: string } = {}) => {
+    if (!payment_intent) return { data: [] };
+    const match = [...state.sessions.values()].find(
+      (s) => (s as { payment_intent?: string }).payment_intent === payment_intent,
+    );
+    return { data: match ? [match] : [] };
+  }),
+  retrieveCharge: vi.fn(async () => ({
+    payment_intent: "pi_test_charge",
+    amount: 9999,
+  })),
 }));
 
 vi.mock("@/lib/stripe", () => ({
@@ -51,7 +65,15 @@ vi.mock("@/lib/stripe", () => ({
     checkout: {
       sessions: { retrieve: stripeApi.retrieve, list: stripeApi.list },
     },
-    charges: { retrieve: vi.fn() },
+    charges: { retrieve: stripeApi.retrieveCharge },
+  }),
+}));
+
+vi.mock("@/lib/stripe-payment-adjustments-store", () => ({
+  updateStripePaymentAdjustment: vi.fn(async (_sessionId: string, mutate: (c: undefined) => { value: boolean; next?: { sessionId: string } }) => {
+    adjustmentState.updates += 1;
+    const r = mutate(undefined);
+    return r.value ?? true;
   }),
 }));
 
@@ -142,6 +164,8 @@ vi.mock("@/lib/admin-consultation-draft-store", () => ({ ensureConsultationDraft
 
 import { fulfillManualOrderPayment } from "@/lib/manual-order-fulfill";
 import { fulfillOrderUpsellPayment } from "@/lib/order-upsell-fulfill";
+import { upsertPaidCheckoutSessionFromStripe } from "@/lib/admin-orders";
+import { updateStripePaymentAdjustment } from "@/lib/stripe-payment-adjustments-store";
 import { GET, POST } from "@/app/api/webhooks/stripe/route";
 
 function baseSession(
@@ -198,6 +222,7 @@ beforeEach(() => {
   state.dedupe.clear();
   state.sessions.clear();
   state.lastRetrieveId = "";
+  adjustmentState.updates = 0;
   sigState.sigHeader = "sig_ok";
   vi.clearAllMocks();
   stripeApi.retrieve.mockImplementation(async (id: string) => {
@@ -403,7 +428,7 @@ describe("POST /api/webhooks/stripe e-pasts", () => {
   });
 
   it.todo(
-    "klienta apstiprinājuma e-pasta kļūda šobrīd atgriež 500 (route.ts ~261-266): ja vēlaties vienmēr 200, vajag produkcijas izmaiņu",
+    "BUG dokumentēts: route.ts:261-266 `throw e` pēc klienta e-pasta kļūmes → POST handler releaseStripeEvent(event.id) un 500. Sekas: Stripe atkārto webhook; `upsertPaidCheckoutSessionFromStripe` var izpildīties vēlreiz (idempotents upsert, bet lieks darbs); admin/ielases soļi ar `runStripeFulfillmentStepOnce` netiek atkārtoti. Ieteicamais labojums: klienta e-pastu tāpat kā admin Telegram/e-pastu (`notify` solī) noķert bez `throw`, vai atbildēt 200 pēc tam, kad `fulfill:${sessionId}` pabeigts un tikai e-pasta solis atbrīvots atkārtojumam.",
   );
 
   it("klienta apstiprinājuma e-pasta kļūda šobrīd atgriež 500", async () => {
@@ -419,5 +444,139 @@ describe("POST /api/webhooks/stripe e-pasts", () => {
 
     const res = await postWebhook("{}");
     expect(res.status).toBe(500);
+  });
+
+  it("Stripe atkārtojums pēc klienta e-pasta kļūmes: e-pasts tiek mēģināts vēlreiz, pasūtījuma indekss upsert vēlreiz", async () => {
+    const sessionId = "cs_test_client_mail_retry";
+    const eventId = `evt_test_${sessionId}`;
+    const session = baseSession(sessionId, {
+      amountCents: getTestPricingPlan("premium")!.amountCents,
+      metadata: stripeCheckoutProductMetadata("premium"),
+    });
+    state.sessions.set(sessionId, session);
+    const event = checkoutCompletedEvent(sessionId, { id: sessionId });
+    event.id = eventId;
+    wireEvent(event);
+
+    emailMocks.sendPaymentConfirmationEmail.mockRejectedValueOnce(new Error("smtp_down"));
+
+    expect((await postWebhook("{}")).status).toBe(500);
+    expect(vi.mocked(upsertPaidCheckoutSessionFromStripe)).toHaveBeenCalledTimes(1);
+    expect(emailMocks.sendPaymentConfirmationEmail).toHaveBeenCalledTimes(1);
+
+    const retry = await postWebhook("{}");
+    expect(retry.status).toBe(200);
+    expect(vi.mocked(upsertPaidCheckoutSessionFromStripe)).toHaveBeenCalledTimes(2);
+    expect(emailMocks.sendPaymentConfirmationEmail).toHaveBeenCalledTimes(2);
+    expect(emailMocks.notifyAdminEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("POST /api/webhooks/stripe charge adjustment", () => {
+  it("charge.refunded apstrādā sesiju un atgriež 200", async () => {
+    const sessionId = "cs_test_refund_route";
+    const session = {
+      ...baseSession(sessionId, {
+        amountCents: 7999,
+        metadata: stripeCheckoutProductMetadata("premium"),
+      }),
+      payment_intent: "pi_test_refund",
+    };
+    state.sessions.set(sessionId, session);
+
+    const event = {
+      id: "evt_refund_1",
+      object: "event",
+      type: "charge.refunded",
+      created: 1_800_000_000,
+      data: {
+        object: {
+          id: "ch_ref",
+          amount: 7999,
+          amount_refunded: 7999,
+          payment_intent: "pi_test_refund",
+        },
+      },
+    } as Stripe.Event;
+    wireEvent(event);
+
+    const res = await postWebhook("{}");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ received: true });
+    expect(stripeApi.list).toHaveBeenCalled();
+    expect(updateStripePaymentAdjustment).toHaveBeenCalled();
+  });
+
+  it("charge.dispute.created atgriež 200", async () => {
+    const sessionId = "cs_test_dispute_route";
+    const session = {
+      ...baseSession(sessionId, {
+        amountCents: 7999,
+        metadata: stripeCheckoutProductMetadata("premium"),
+      }),
+      payment_intent: "pi_test_dispute",
+    };
+    state.sessions.set(sessionId, session);
+    stripeApi.retrieveCharge.mockResolvedValueOnce({ payment_intent: "pi_test_dispute", amount: 7999 });
+
+    const event = {
+      id: "evt_dispute_1",
+      object: "event",
+      type: "charge.dispute.created",
+      created: 1_800_000_100,
+      data: {
+        object: {
+          id: "dp_1",
+          amount: 7999,
+          charge: "ch_disp",
+          payment_intent: "pi_test_dispute",
+          status: "needs_response",
+        },
+      },
+    } as Stripe.Event;
+    wireEvent(event);
+
+    const res = await postWebhook("{}");
+    expect(res.status).toBe(200);
+    expect(updateStripePaymentAdjustment).toHaveBeenCalled();
+  });
+
+  it("atkārtots charge notikums ar to pašu event.id - duplicate: true", async () => {
+    const sessionId = "cs_test_refund_dup";
+    state.sessions.set(sessionId, {
+      ...baseSession(sessionId, { amountCents: 5000, metadata: stripeCheckoutProductMetadata("mini") }),
+      payment_intent: "pi_dup_ref",
+    });
+    const event = {
+      id: "evt_refund_dup",
+      object: "event",
+      type: "charge.refunded",
+      created: 1_800_000_000,
+      data: {
+        object: { id: "ch_d", amount: 5000, amount_refunded: 5000, payment_intent: "pi_dup_ref" },
+      },
+    } as Stripe.Event;
+    wireEvent(event);
+    expect((await postWebhook("{}")).status).toBe(200);
+    const second = await postWebhook("{}");
+    expect(second.status).toBe(200);
+    expect(await second.json()).toMatchObject({ received: true, duplicate: true });
+  });
+});
+
+describe("POST /api/webhooks/stripe neapstrādātie maksājumu notikumi", () => {
+  it("payment_intent.payment_failed netiek apstrādāts un atgriež 200", async () => {
+    const event = {
+      id: "evt_pi_failed",
+      object: "event",
+      type: "payment_intent.payment_failed",
+      data: { object: { id: "pi_fail" } },
+    } as Stripe.Event;
+    wireEvent(event);
+    const res = await postWebhook("{}");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ received: true });
+    expect(updateStripePaymentAdjustment).not.toHaveBeenCalled();
+    expect(emailMocks.sendPaymentConfirmationEmail).not.toHaveBeenCalled();
   });
 });
