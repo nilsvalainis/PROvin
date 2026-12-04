@@ -177,7 +177,9 @@ export function AdminQuickEvalMileageChart({
         const label = `-${kmLv(d.km)}`;
         const w = label.length * 6.6 + 14;
         const cx = Math.min(plotR - w / 2, Math.max(plotL + w / 2, (x(d.from.t) + x(d.to.t)) / 2));
-        const top = Math.max(PAD.t + 2, y(d.from.km) - 26);
+        // Ja augšā tuvumā ir LTAB žetons - krituma žetonu liek zem krituma punkta (nepārklājas).
+        const nearLtab = ltabDated.some((e) => Math.abs(x(e.t) - cx) < w / 2 + 20);
+        const top = nearLtab ? Math.min(H - PAD.b - 22, y(d.to.km) + 10) : Math.max(PAD.t + 16, y(d.from.km) - 26);
         return (
           <g key={`db${i}`} data-testid="mileage-drop-badge">
             <rect x={cx - w / 2} y={top} width={w} height={18} rx={9} fill={RED} />
