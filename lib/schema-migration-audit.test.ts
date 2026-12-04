@@ -15,7 +15,7 @@ import { normalizeAutoparksV2State } from "@/lib/iriss-autoparks-v2";
 import { parseB2bInviteDoc } from "@/lib/b2b-partner-invite-store";
 
 /** Skaitāms `it.todo` ar P1/P2 šajā failā (atjaunināt, ja pievieno/noņem todo). */
-export const SCHEMA_MIGRATION_KNOWN_DEBT_COUNT = 9;
+export const SCHEMA_MIGRATION_KNOWN_DEBT_COUNT = 7;
 
 const blobs = new Map<string, string>();
 
@@ -86,9 +86,12 @@ describe("JSON shēmu migrācijas audits", () => {
       expect(out.advance?.amount).toBe("500");
     });
 
-    it("karodziņu indekss noraida v:2 (nevis migrē)", () => {
+    it("karodziņu indekss: nezināma v rinda ar brīdinājumu, pārbūvei null", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       expect(parseOrderFlagsIndex({ v: 2, builtAt: "2026-01-01T00:00:00Z", entries: {} })).toBeNull();
-      expect(parseOrderFlagsIndex({ v: 1, builtAt: "2026-01-01T00:00:00Z", entries: {} })?.v).toBe(1);
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
+      expect(parseOrderFlagsIndex({ v: 1, builtAt: "2026-01-01T00:00:00Z", entries: {} }, { logWarnings: false })?.v).toBe(1);
     });
 
     it("B2B invite: vecs rindas bez cenu objektiem iegūst null defaults", () => {
@@ -124,9 +127,9 @@ describe("JSON shēmu migrācijas audits", () => {
       expect(state.cars["../bad"]).toBeUndefined();
     });
 
-    it("nezināms IRISS listStatus šobrīd kļūst par active (fiksēts, lai maina redzama)", () => {
+    it("parseIrissPasutijumsListStatus: tukšam joprojām active", () => {
       expect(parseIrissPasutijumsListStatus("reserved")).toBe("reserved");
-      expect(parseIrissPasutijumsListStatus("VECS_STATUSS_XYZ")).toBe("active");
+      expect(parseIrissPasutijumsListStatus("")).toBe("active");
     });
   });
 
@@ -143,7 +146,7 @@ describe("JSON shēmu migrācijas audits", () => {
       vi.unstubAllEnvs();
     });
 
-    it("augšējā līmeņa lauks, ko kods nepazīst, pazūd pēc patchOrderDraft", async () => {
+    it("augšējā līmeņa lauks, ko kods nepazīst, paliek pēc patchOrderDraft", async () => {
       const { patchOrderDraft, readOrderDraftUncached } = await import("@/lib/admin-order-draft-store");
       const { invalidateOrderDraftCache } = await import("@/lib/admin-order-draft-cache");
       invalidateOrderDraftCache(PRO_SID);
@@ -162,7 +165,7 @@ describe("JSON shēmu migrācijas audits", () => {
       expect(loaded?.orderEdits.notes).toBe("pēc PATCH");
 
       const raw = JSON.parse(blobs.get(`admin-order-drafts/${PRO_SID}.json`)!) as Record<string, unknown>;
-      expect(raw.forwardCompatMarker).toBeUndefined();
+      expect(raw.forwardCompatMarker).toBe("keep-me-until-policy");
     });
   });
 
@@ -186,7 +189,7 @@ describe("JSON shēmu migrācijas audits", () => {
       return import("@/lib/iriss-pasutijumi-store");
     }
 
-    it("nezināms augšējā līmeņa lauks pazūd pēc writeIrissPasutijums", async () => {
+    it("nezināms augšējā līmeņa lauks paliek pēc writeIrissPasutijums", async () => {
       const dir = mkdtempSync(path.join(os.tmpdir(), "schema-iriss-"));
       dirs.push(dir);
       const legacy = {
@@ -211,27 +214,71 @@ describe("JSON shēmu migrācijas audits", () => {
 
       const raw = JSON.parse(readFileSync(path.join(dir, `${IRISS_ORDER_ID}.json`), "utf8")) as Record<string, unknown>;
       expect(raw.notes).toBe("saglabāts");
-      expect(raw.legacyMarker).toBeUndefined();
+      expect(raw.legacyMarker).toBe("audit-unknown-field");
+    });
+
+    it("nezināms listStatus failā tiek saglabāts (ar brīdinājumu)", async () => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "schema-iriss-status-"));
+      dirs.push(dir);
+      const legacy = {
+        id: IRISS_ORDER_ID,
+        createdAt: "2024-03-01T10:00:00.000Z",
+        updatedAt: "2024-11-02T15:30:00.000Z",
+        workspaceRevision: 0,
+        brandModel: "VW Golf",
+        listStatus: "legacy_custom_status",
+      };
+      writeFileSync(path.join(dir, `${IRISS_ORDER_ID}.json`), JSON.stringify(legacy), "utf8");
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const store = await loadStore(dir);
+      const loaded = await store.readIrissPasutijums(IRISS_ORDER_ID);
+      expect(loaded?.listStatus).toBe("legacy_custom_status");
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
     });
   });
 
-  describe("zināma parāda (nav labots 1. solī)", () => {
+  describe("pavadzīmju indekss (FS)", () => {
+    const dirs: string[] = [];
+
+    afterEach(() => {
+      for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+      dirs.length = 0;
+      vi.resetModules();
+      vi.unstubAllEnvs();
+    });
+
+    it("bojāts index.json atgriež indexReadError, nevis klusu tukšu sarakstu kā derīgu", async () => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "schema-pav-"));
+      dirs.push(dir);
+      const dataDir = path.join(dir, ".data", "iriss-pavadzimes");
+      const { mkdirSync } = await import("node:fs");
+      mkdirSync(dataDir, { recursive: true });
+      writeFileSync(path.join(dataDir, "index.json"), "{ broken", "utf8");
+      const prevCwd = process.cwd();
+      process.chdir(dir);
+      vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+      vi.resetModules();
+      try {
+        const store = await import("@/lib/iriss-pavadzimes-store");
+        const listed = await store.listIrissPavadzimesCached();
+        expect(listed.indexReadError).toBe("json_syntax");
+        expect(listed.rows).toHaveLength(0);
+      } finally {
+        process.chdir(prevCwd);
+      }
+    });
+  });
+
+  describe("zināma parāda", () => {
     it.todo(
-      "P1: Forward-compat politika PRO draft top-level laukiem (vai `_extra`, vai obligāts schemaVersion) - lēmums Claude/Nils",
+      "P1: Vercel rollback stratēģija (read-only rollback vai obligāts schemaVersion) papildus forward-compat - lēmums Claude/Nils",
     );
-    it.todo(
-      "P1: Vercel rollback uz vecāku deploy - vecāks PATCH nedrīkst dzēst jaunākus laukus (stratēģija, ne tikai tests) - lēmums Claude/Nils",
-    );
-    it.todo("P1: invoice-counter Blob rakstīšana bez ifMatch CAS - dublikāti / zaudēti inkrementi (lib/invoice-counter.ts)");
-    it.todo(
-      "P1: iriss-pavadzimes-store parseIndex - JSON sintakses kļūda → tukšs indekss; mutācija var pārrakstīt visu",
-    );
-    it.todo(
-      "P2: IRISS pasūtījums - nezināmi lauki ārpus IRISS_RETAIN_WHEN_OMITTED pazūd pie write (normalizeRecord whitelist)",
-    );
-    it.todo("P2: admin-orders-flags-index - nākotnes v:2 bez migrateV1ToV2 pilnībā atslēdz kešu");
-    it.todo("P2: parseIrissPasutijumsListStatus - nezināma vērtība klusīgi kļūst par active (datu kropļojums)");
-    it.todo("P2: googleContactStatus ārpus IRISS_GOOGLE_CONTACT_STATUSES tiek nomests parse laikā");
+    it.todo("P1: invoice-counter Blob bez ifMatch CAS - labots atsevišķā PR #1692, šeit tikai uzraudzība");
+    it.todo("P2: admin-orders-flags-index v:2 migrācija (tagad warn + null, vajag migrateV1ToV2)");
+    it.todo("P2: nezināms listStatus: meklēšanas/UI uzvedība ar saglabātu raw - lēmums Claude/Nils");
+    it.todo("P2: vienota schemaVersion konvencija visiem JSON dokumentiem - docs/it.todo");
+    it.todo("P2: googleContactStatus ārpus enum tiek nomests parse laikā");
     it.todo(
       "P2: admin-menu-layout-store - nav faila schemaVersion; top-level atslēgas daļēji neaizsargātas - lēmums Claude/Nils",
     );

@@ -1,7 +1,7 @@
 # Audits: JSON datu shēmu versijas, atpakaļsaderība un migrācijas
 
-**Datums:** 2025-12-04  
-**Apjoms:** 1. solis - tikai testi un dokumentācija (bez produkta koda izmaiņām).  
+**Datums:** 2025-12-04 (atjaunināts: 2. solis - forward-compat labojumi PR #1694)  
+**Apjoms:** 1. solis audits + 2. solis labojumi (PRO/IRISS/pavadzīmes/karodziņi). Invoice-counter atsevišķā PR #1692.  
 **Repozitorijs:** PROVIN / IRISS (viens Next.js monorepo, Vercel Blob + lokālais FS `.data/`).
 
 ## Kopsavilkums
@@ -43,12 +43,11 @@ Testu kopa šim auditam: `lib/schema-migration-audit.test.ts` (uzvedība + `SCHE
 
 ### P1 - augsta ietekme / datu zuduma risks
 
-#### P1-1. PRO pasūtījuma JSON: nezināmi augšējā līmeņa lauki pazūd pie jebkura PATCH
+#### P1-1. PRO pasūtījuma JSON: nezināmi augšējā līmeņa lauki (LABOTS 2. solī)
 
-- **Kur:** `lib/admin-order-draft-store.ts` - `normalizeLoadedDraft` (apm. 301-419), `extraDraftPersistFields` (421-432), `patchOrderDraftUnlocked` dokuments (1001-1010).
-- **Kas notiek:** Lasīšana uzbūvē tikai whitelist. Rakstīšana veido jaunu objektu bez laukiem, kas nav kodā. Ja jaunāks deploy ierakstījis eksperimentālu lauku un nāk PATCH (arī no vecāka preview/rollback), lauks **pazūd no Blob**.
-- **Tests:** `lib/schema-migration-audit.test.ts` fiksē pašreizējo uzvedību (lauks pazūd).
-- **Ieteikums:** Produkta lēmums: vai saglabāt `unknownFields` blobā, vai obligāta `schemaVersion` + migrācijas; līdz tam jaunus top-level laukus pievienot tikai ar `extraDraftPersistFields` + `normalizeLoadedDraft` pārī.
+- **Kur:** `lib/admin-order-draft-forward-compat.ts`, `persistOrderDraftDocument` in `lib/admin-order-draft-store.ts`.
+- **Uzvedība:** Pie saglabāšanas tiek pārnesti nezināmi top-level lauki no esošā JSON (forward-compat). Lasīšana joprojām normalizē tikai zināmos laukus atmiņā.
+- **Tests:** `lib/admin-order-draft-forward-compat.test.ts`, `lib/schema-migration-audit.test.ts`.
 
 #### P1-2. Vercel rollback uz vecāku deploy: vecāks kods var pārrakstīt jaunākus laukus
 
@@ -64,16 +63,20 @@ Testu kopa šim auditam: `lib/schema-migration-audit.test.ts` (uzvedība + `SCHE
 - **Tests:** `it.todo` (izmēģinājuma tests ar mock Blob).
 - **Ieteikums:** CAS (`ifMatch`) vai atsevišķs atomārs skaitītāja serviss; FS ceļš arī nav drošs zem concurrency.
 
-#### P1-4. Pavadzīmju indekss: JSON sintakses kļūda lasīšanā → tukšs indekss atmiņā
+#### P1-4. Pavadzīmju indekss: JSON sintakses kļūda (LABOTS 2. solī)
 
-- **Kur:** `lib/iriss-pavadzimes-store.ts` - `parseIndex` (74-90), `readIndex` (111-128).
-- **Kas notiek:** `JSON.parse` catch → `emptyIndex()`. Mutācija, kas balstās uz šo lasījumu un raksta atpakaļ, var **pārrakstīt pilnu indeksu** ar tukšu sarakstu.
-- **Tests:** `it.todo`.
-- **Ieteikums:** Sintakses kļūdā mest kļūdu (kā `b2b-json-doc-store`), nerakstīt, kamēr nav veiksmīgas lasīšanas.
+- **Kur:** `lib/iriss-pavadzimes-index-parse.ts`, `readIndex` / `listIrissPavadzimesCached` in `lib/iriss-pavadzimes-store.ts`.
+- **Uzvedība:** Bojāts esošs fails met `IrissPavadzimesIndexParseError`; saraksta API atgriež `indexReadError`, mutācija nesākas. Trūkstošs fails joprojām ir tukšs indekss.
+- **Tests:** `lib/iriss-pavadzimes-index-parse.test.ts`, `lib/schema-migration-audit.test.ts`.
 
 ### P2 - vidēja ietekme / kropļojums vai slēpts parāds
 
-#### P2-1. IRISS pasūtījums: nezināmi augšējā līmeņa lauki pazūd pie saglabāšanas
+#### P2-1. IRISS pasūtījums: nezināmi lauki (LABOTS 2. solī)
+
+- **Kur:** `lib/iriss-pasutijumi-forward-compat.ts`, `normalizeRecord` beigas.
+- **Tests:** `lib/iriss-pasutijumi-forward-compat.test.ts`, `lib/schema-migration-audit.test.ts`.
+
+#### P2-1b. IRISS pasūtījums (vēsturiski): nezināmi augšējā līmeņa lauki pazuda pie saglabāšanas
 
 - **Kur:** `lib/iriss-pasutijumi-store.ts` - `normalizeRecord` (519-611), `writeIrissPasutijums` (1185+).
 - **Kas notiek:** Tikai `IRISS_RETAIN_WHEN_OMITTED` (advance, communicationEvents, foto) tiek saglabāti, ja PATCH tos neietver. Citi nezināmi lauki (piem. `legacyMarker` testos) **pazūd** pēc write.

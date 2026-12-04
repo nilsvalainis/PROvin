@@ -27,6 +27,7 @@ import type {
   OrderDraftState,
   OrderDraftWorkspaceBody,
 } from "@/lib/admin-order-draft-types";
+import { mergeForwardCompatOrderDraftDocument } from "@/lib/admin-order-draft-forward-compat";
 import { mergePdfVisibility } from "@/lib/pdf-visibility";
 import { mergeProvinBannerPdfInclude, mergeProvinManualBanners } from "@/lib/provin-alert-banners";
 import { hydrateWorkspaceFromStorage } from "@/lib/admin-source-blocks";
@@ -224,6 +225,46 @@ async function writeOrderDraftFileConditional(fp: string, body: string): Promise
     }
   }
   await fs.rename(tmp, fp);
+}
+
+function draftJsonUpdatedAtMs(raw: unknown): number {
+  if (!raw || typeof raw !== "object") return 0;
+  const u = (raw as { updatedAt?: unknown }).updatedAt;
+  const t = typeof u === "string" ? Date.parse(u) : NaN;
+  return Number.isFinite(t) ? t : 0;
+}
+
+async function readOrderDraftJsonFromFilesystem(sessionId: string, dir: string): Promise<unknown | null> {
+  try {
+    const text = await fs.readFile(draftFilePath(dir, sessionId), "utf8");
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/** Nesaskaņots JSON (pirms normalize) forward-compat extra laukiem. */
+async function readOrderDraftJsonObjectUncached(sessionId: string): Promise<unknown | null> {
+  if (!isSafeOrderDraftSessionId(sessionId)) return null;
+  const dir = resolveDraftDir();
+  const blob = resolveOrderDraftBlob();
+  if (!dir && !blob) return null;
+  const fromBlob = blob ? await readOrderDraftJsonFromBlob(sessionId, blob) : null;
+  const fromFs = dir ? await readOrderDraftJsonFromFilesystem(sessionId, dir) : null;
+  if (blob && dir && isEphemeralDraftDir(dir)) return fromBlob ?? fromFs;
+  if (!fromBlob) return fromFs;
+  if (!fromFs) return fromBlob;
+  return draftJsonUpdatedAtMs(fromFs) >= draftJsonUpdatedAtMs(fromBlob) ? fromFs : fromBlob;
+}
+
+async function persistOrderDraftDocument(
+  sessionId: string,
+  doc: Record<string, unknown>,
+  revision?: "patch" | "invoice",
+): Promise<{ fsOk: boolean; blobOk: boolean; dir: string | null }> {
+  const raw = await readOrderDraftJsonObjectUncached(sessionId);
+  const merged = mergeForwardCompatOrderDraftDocument(doc, raw);
+  return commitOrderDraftDocument(sessionId, merged, revision);
 }
 
 async function commitOrderDraftDocument(
@@ -703,7 +744,7 @@ async function restoreOrderDraftRevisionUnlocked(
         reason: "restore",
       });
     }
-    const committed = await commitOrderDraftDocument(sessionId, nextDoc, "patch");
+    const committed = await persistOrderDraftDocument(sessionId, nextDoc, "patch");
     if (!committed.fsOk && !committed.blobOk) return { ok: false, error: "write_failed:fs_and_blob" };
     invalidateOrderDraftCache(sessionId);
     console.info("[workspace:revision_restored]", { sessionId, revisionId, workspaceRevision });
@@ -1009,7 +1050,7 @@ async function patchOrderDraftUnlocked(
     ...extraDraftPersistFields(prev),
   };
 
-  const committed = await commitOrderDraftDocument(sessionId, doc, "patch");
+  const committed = await persistOrderDraftDocument(sessionId, doc as Record<string, unknown>, "patch");
   const fsOk = committed.fsOk;
   const blobOk = committed.blobOk;
   const writeMeta = describeOrderDraftWriteResult(fsOk, blobOk, committed.dir);
@@ -1186,7 +1227,7 @@ async function upsertOrderDraftInvoiceFieldsUnlocked(
   let fsOk = false;
   let blobOk = false;
   try {
-    const committed = await commitOrderDraftDocument(sessionId, doc, "invoice");
+    const committed = await persistOrderDraftDocument(sessionId, doc as Record<string, unknown>, "invoice");
     fsOk = committed.fsOk;
     blobOk = committed.blobOk;
   } catch (e) {
@@ -1259,7 +1300,7 @@ async function upsertOrderDraftAutoIngestUnlocked(
   let fsOk = false;
   let blobOk = false;
   try {
-    const committed = await commitOrderDraftDocument(sessionId, doc);
+    const committed = await persistOrderDraftDocument(sessionId, doc as Record<string, unknown>);
     fsOk = committed.fsOk;
     blobOk = committed.blobOk;
   } catch (e) {
@@ -1307,7 +1348,7 @@ async function upsertOrderDraftVinScanUnlocked(
   let fsOk = false;
   let blobOk = false;
   try {
-    const committed = await commitOrderDraftDocument(sessionId, doc);
+    const committed = await persistOrderDraftDocument(sessionId, doc as Record<string, unknown>);
     fsOk = committed.fsOk;
     blobOk = committed.blobOk;
   } catch (e) {
@@ -1363,7 +1404,7 @@ async function upsertOrderDraftVinPlateResolutionUnlocked(
   let fsOk = false;
   let blobOk = false;
   try {
-    const committed = await commitOrderDraftDocument(sessionId, doc);
+    const committed = await persistOrderDraftDocument(sessionId, doc as Record<string, unknown>);
     fsOk = committed.fsOk;
     blobOk = committed.blobOk;
   } catch (e) {
