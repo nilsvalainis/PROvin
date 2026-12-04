@@ -6,6 +6,7 @@ import "server-only";
  * Ārējās bildes: tikai https, bez IP/lokāliem hostiem, tikai attēli līdz 15 MB.
  */
 
+import { isAllowedImageProxyFetchUrl } from "@/lib/image-proxy-fetch-hosts";
 import { isIrissOfferPublicImageMime } from "@/lib/iriss-offer-client-link";
 import { readOfferSourcePhoto } from "@/lib/iriss-offer-source";
 import { readIrissOfferAttachmentBytes, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
@@ -16,16 +17,7 @@ import type { IrissPiedavajums } from "@/lib/iriss-piedavajumi-types";
 const MAX_BYTES = 15 * 1024 * 1024;
 
 export function isFetchableIrissPdPhotoUrl(raw: string): boolean {
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "https:" || u.username || u.password) return false;
-    const h = u.hostname.toLowerCase();
-    if (!h.includes(".") || h.endsWith(".local") || h.endsWith(".internal")) return false;
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(h) || h.startsWith("[") || h === "localhost") return false;
-    return true;
-  } catch {
-    return false;
-  }
+  return isAllowedImageProxyFetchUrl(raw);
 }
 
 async function fetchPhoto(url: string): Promise<{ bytes: Buffer; type: string } | null> {

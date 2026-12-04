@@ -19,6 +19,7 @@ import {
   normalizeGeneratedDocuments,
 } from "@/lib/iriss-generated-documents";
 import { retainGoogleContactFields } from "@/lib/iriss-server-owned-fields";
+import { fetchRemoteOfferImage } from "@/lib/image-proxy-remote-offer-image";
 import { attachmentAfterBlobPut, parseDataUrlPayload } from "@/lib/iriss-offer-attachment-blob";
 import { irissOfferThumbBlobPath, renderIrissOfferThumbJpeg } from "@/lib/iriss-offer-image-thumb";
 import { normalizeIrissAdvanceDraft } from "@/lib/iriss-advance";
@@ -897,28 +898,6 @@ function fullOfferImagePath(
 ): string {
   if (r.kind === "blob") return `${r.prefix}offers/${orderId}/${offerId}/${attachmentId}`;
   return `offers/${orderId}/${offerId}/${attachmentId}`;
-}
-
-async function fetchRemoteOfferImage(url: string): Promise<{ bytes: Buffer; mimeType: string } | null> {
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 20_000);
-  try {
-    const res = await fetch(url, {
-      signal: ac.signal,
-      redirect: "follow",
-      headers: { Accept: "image/*,*/*;q=0.8" },
-    });
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < 24 || buf.length > 10_000_000) return null;
-    const ct = (res.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
-    const mimeType = ct.startsWith("image/") ? ct : "image/jpeg";
-    return { bytes: buf, mimeType };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 async function persistOneOfferImage(
