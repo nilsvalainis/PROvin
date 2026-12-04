@@ -7,6 +7,8 @@ import {
   detectMileageDrops,
   listingSlugMakeModel,
   listingYearFromUrl,
+  listingSpecsNeedRefresh,
+  parseQuickEvalSummaryState,
   listingSpecsFromOptions,
 } from "@/lib/quick-eval-summary";
 import { buildQuickEvalRedFlags, dropBrandLevelSafetyGateFlags, isBrandLevelSafetyGateRow } from "@/lib/quick-eval-auto-core";
@@ -100,5 +102,18 @@ describe("Ātrie vērtējumi: identitāte, nobraukums, Safety Gate (04.12)", () 
     const model = ind({ id: "eu_safety_gate", label: "ES Safety Gate", summary: "3 modeļa līmeņa atsaukumi", flags: { recallCount: 3 } });
     expect(buildQuickEvalRedFlags({ issues: [], banners: [], indicators: [model] }).some((f) => /atsaukumi 3/.test(f.text))).toBe(true);
     expect(dropBrandLevelSafetyGateFlags(stored, [model])).toHaveLength(2);
+  });
+
+  it("sludinājuma parametru kešs: saglabājas, ne biežāk kā reizi 24 h (arī pēc neveiksmes)", () => {
+    const now = Date.parse("2026-12-05T10:00:00Z");
+    const st = parseQuickEvalSummaryState({ listingSpecs: { specs: { gearbox: "Automāts", krasa: "x" }, triedAt: "2026-12-05T08:00:00Z" } });
+    expect(st?.listingSpecs?.specs).toEqual({ gearbox: "Automāts" });
+    expect(listingSpecsNeedRefresh(st?.listingSpecs, now)).toBe(false);
+    // neizdevies mēģinājums (tukši parametri) tāpat neatkārtojas 24 h
+    const failed = parseQuickEvalSummaryState({ listingSpecs: { specs: {}, triedAt: "2026-12-05T09:00:00Z" } });
+    expect(failed?.listingSpecs).toEqual({ specs: {}, triedAt: "2026-12-05T09:00:00Z" });
+    expect(listingSpecsNeedRefresh(failed?.listingSpecs, now)).toBe(false);
+    expect(listingSpecsNeedRefresh(failed?.listingSpecs, now + 25 * 3600_000)).toBe(true);
+    expect(listingSpecsNeedRefresh(undefined, now)).toBe(true);
   });
 });

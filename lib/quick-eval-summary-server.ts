@@ -32,6 +32,7 @@ import {
   draftCommentFromSignals,
   engineCodeFromTexts,
   listingSlugMakeModel,
+  listingSpecsNeedRefresh,
   listingSpecsFromOptions,
   listingYearFromUrl,
   mergeProblemLines,
@@ -119,14 +120,29 @@ export function quickEvalVehicleFacts(doc: QuickEvalDoc, listingUrl: string): Qu
   return { fp: fpFull, fromCsddApi: Boolean(reg && (s(reg.make) || s(reg.powerKw))), makeModel, engineCode, engineCodeSource: manual ? "manual" : fromSources ? "sources" : "", label };
 }
 
-/** Sludinājuma parametri (kārba, piedziņa, motors, gads) uz vietas, bezmaksas lasīšana ar īsu taimautu; kļūdas gadījumā tukšs. */
-export async function readListingSpecsLive(listingUrl: string, timeoutMs = 5_000): Promise<QuickEvalListingSpecs> {
+/** Sludinājuma parametri (kārba, piedziņa, motors, gads): bezmaksas lasīšana ar taimautu; kļūdas gadījumā tukšs. */
+export async function readListingSpecsLive(listingUrl: string, timeoutMs = 8_000): Promise<QuickEvalListingSpecs> {
   if (!listingUrl) return {};
   const snap = await Promise.race([
     fetchListingAiSnapshot(listingUrl).catch(() => null),
     new Promise<null>((r) => setTimeout(() => r(null), timeoutMs)),
   ]);
   return snap ? listingSpecsFromOptions(snap.options ?? []) : {};
+}
+
+/**
+ * Ielasa sludinājuma parametrus un saglabā pie ātrā vērtējuma (kopā ar «mēģināts» laiku, arī ja neizdodas).
+ * Ne biežāk kā reizi 24 h, ja nav `force`. Izsauc pēc lapas renderēšanas (nākamā atvēršana lieto saglabāto).
+ */
+export async function refreshQuickEvalListingSpecs(peekId: string, listingUrl: string, opts: { force?: boolean } = {}): Promise<void> {
+  const doc = await readQuickEval(peekId);
+  if (!doc || !listingUrl) return;
+  if (!opts.force && !listingSpecsNeedRefresh(doc.summary?.listingSpecs, Date.now())) return;
+  const specs = await readListingSpecsLive(listingUrl);
+  await updateQuickEval(peekId, (d) => ({
+    ...d,
+    summary: { ...d.summary, listingSpecs: { specs: { ...(d.summary?.listingSpecs?.specs ?? {}), ...specs }, triedAt: new Date().toISOString() } },
+  }));
 }
 
 function knowledgeAggregates(fp: VehicleReportFingerprint): string[] {
@@ -231,7 +247,14 @@ export async function generateQuickEvalProblems(
     ...(Object.keys(listingSpecs).length ? { listingSpecs } : {}),
     ...(error && !lines.length ? { error } : {}),
   };
-  await updateQuickEval(peek.id, (d) => ({ ...d, summary: { ...d.summary, problems: state } }));
+  await updateQuickEval(peek.id, (d) => ({
+    ...d,
+    summary: {
+      ...d.summary,
+      problems: state,
+      ...(peek.listingUrl ? { listingSpecs: { specs: { ...(d.summary?.listingSpecs?.specs ?? {}), ...listingSpecs }, triedAt: new Date().toISOString() } } : {}),
+    },
+  }));
   return state;
 }
 

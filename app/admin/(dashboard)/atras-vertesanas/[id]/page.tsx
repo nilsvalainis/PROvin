@@ -1,6 +1,7 @@
 import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { AdminListingPeekCommentComposer } from "@/components/admin/AdminListingPeekCommentComposer";
 import { AdminListingPeekPhoneField } from "@/components/admin/AdminListingPeekPhoneField";
@@ -51,8 +52,8 @@ import {
   mergeSignals,
   type QuickEvalMileageReading,
 } from "@/lib/quick-eval-summary";
-import { quickEvalVehicleFacts, readListingSpecsLive } from "@/lib/quick-eval-summary-server";
-import { buildQuickEvalIdentTiles, toDdMmYyyy, type QuickEvalCountrySegment } from "@/lib/quick-eval-summary";
+import { quickEvalVehicleFacts, refreshQuickEvalListingSpecs } from "@/lib/quick-eval-summary-server";
+import { buildQuickEvalIdentTiles, listingSpecsNeedRefresh, toDdMmYyyy, type QuickEvalCountrySegment } from "@/lib/quick-eval-summary";
 import type { QuickEvalSpecTile } from "@/components/admin/AdminQuickEvalSummary";
 import { buildCountryTimelineSegments } from "@/lib/admin-pro-overview-bars";
 import { buildCountryTimeline } from "@/lib/vehicle-country-timeline";
@@ -236,8 +237,12 @@ export default async function QuickEvalDetailPage({
     .filter(Boolean)
     .join(", ");
   // Sludinājuma parametri: saglabātie (no ģenerēšanas) vai uz vietas nolasīti (bezmaksas, īss taimauts).
-  const storedSpecs = summary?.problems?.listingSpecs;
-  const listingSpecs = storedSpecs && Object.keys(storedSpecs).length >= 2 ? storedSpecs : { ...(await readListingSpecsLive(listingUrl)), ...(storedSpecs ?? {}) };
+  // Lapa negaida ielasi: saglabātie parametri uzreiz, trūkstošos ielasa pēc atbildes (after) un saglabā nākamajai atvēršanai.
+  const listingSpecs = { ...(summary?.problems?.listingSpecs ?? {}), ...(summary?.listingSpecs?.specs ?? {}) };
+  if (listingUrl && peek.status !== "completed" && listingSpecsNeedRefresh(summary?.listingSpecs, Date.now())) {
+    const peekIdForSpecs = peek.id;
+    after(() => refreshQuickEvalListingSpecs(peekIdForSpecs, listingUrl).catch(() => undefined));
+  }
   const identSpecs: QuickEvalSpecTile[] = buildQuickEvalIdentTiles({
     csddSource: apiSrc,
     engineValue,

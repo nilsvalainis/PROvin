@@ -751,7 +751,34 @@ export type QuickEvalSummaryState = {
   signals?: QuickEvalSignalsState;
   comment?: { text: string; at: string; source: "ai" | "template" | "manual" };
   offer?: QuickEvalOffer;
+  /** Sludinājuma parametri (kešs identitātes joslai) + pēdējā mēģinājuma laiks (ne biežāk kā reizi 24 h). */
+  listingSpecs?: { specs: QuickEvalListingSpecs; triedAt: string };
 };
+
+/** Sludinājuma parametru ielasi atkārto ne biežāk kā reizi 24 h (vai ar «Ģenerēt vēlreiz»). */
+export const QUICK_EVAL_LISTING_SPECS_RETRY_MS = 24 * 60 * 60 * 1000;
+
+export function listingSpecsNeedRefresh(
+  cached: { triedAt: string } | undefined,
+  nowMs: number,
+): boolean {
+  if (!cached) return true;
+  const t = Date.parse(cached.triedAt);
+  return !Number.isFinite(t) || nowMs - t >= QUICK_EVAL_LISTING_SPECS_RETRY_MS;
+}
+
+function parseListingSpecsCache(raw: unknown): { specs: QuickEvalListingSpecs; triedAt: string } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.triedAt !== "string" || !Number.isFinite(Date.parse(o.triedAt))) return null;
+  const sp = (o.specs && typeof o.specs === "object" ? o.specs : {}) as Record<string, unknown>;
+  const specs = Object.fromEntries(
+    (["gearbox", "drive", "engine", "year"] as const)
+      .map((k) => [k, typeof sp[k] === "string" && sp[k].trim() ? (sp[k] as string).trim().slice(0, 60) : undefined])
+      .filter(([, v]) => v),
+  ) as QuickEvalListingSpecs;
+  return { specs, triedAt: o.triedAt };
+}
 
 export function parseQuickEvalSummaryState(raw: unknown): QuickEvalSummaryState | null {
   if (!raw || typeof raw !== "object") return null;
@@ -769,5 +796,6 @@ export function parseQuickEvalSummaryState(raw: unknown): QuickEvalSummaryState 
     ...(o.signals ? { signals: parseSignalsState(o.signals) } : {}),
     ...(comment ? { comment } : {}),
     ...(o.offer ? { offer: parseQuickEvalOffer(o.offer) } : {}),
+    ...(parseListingSpecsCache(o.listingSpecs) ? { listingSpecs: parseListingSpecsCache(o.listingSpecs)! } : {}),
   };
 }
