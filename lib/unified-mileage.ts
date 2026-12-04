@@ -184,7 +184,7 @@ export function formatMileageRowDateLabel(r: Pick<UnifiedMileageRow, "date" | "d
   const d = r.date.trim();
   if (r.datePrecision !== "month") return d;
   const m = /^0?1\.(\d{1,2})\.(\d{4})$/.exec(d);
-  if (m) return `${m[1]!.padStart(2, "0")}.${m[2]}`;
+  if (m?.[1] != null && m[2] != null) return `${m[1].padStart(2, "0")}.${m[2]}`;
   const iso = /^(\d{4})-(\d{2})(?:-01)?$/.exec(d);
   return iso ? `${iso[2]}.${iso[1]}` : d;
 }
@@ -275,7 +275,8 @@ export function selectNewestVerifiedMileageRow<T extends UnifiedMileageRow>(rows
   const pool = nonListing.length > 0 ? nonListing : rows;
   if (pool.length === 0) return null;
   const ranked = rankMileageRowsNewestFirst(pool);
-  const newest = ranked[0]!;
+  const newest = ranked[0];
+  if (!newest) return null;
   const verifiedClose = ranked.filter(
     (r) => isVerifiedMileageSource(r) && mileageReadingsCloseForVerifiedPriority(r, newest),
   );
@@ -338,8 +339,14 @@ export function sortMileageChronological(rows: UnifiedMileageRow[]): UnifiedMile
   const out: UnifiedMileageRow[] = [];
   let i = 0;
   while (i < sorted.length) {
+    const rowI = sorted[i];
+    if (!rowI) break;
     let j = i + 1;
-    while (j < sorted.length && sameCalendarMonth(sorted[i]!.sortableTime, sorted[j]!.sortableTime)) j += 1;
+    while (j < sorted.length) {
+      const rowJ = sorted[j];
+      if (!rowJ || !sameCalendarMonth(rowI.sortableTime, rowJ.sortableTime)) break;
+      j += 1;
+    }
     const run = sorted.slice(i, j);
     if (run.length > 1 && run.some((r) => r.datePrecision === "month")) {
       run.sort((a, b) => {
@@ -446,7 +453,18 @@ function mergeMileageCluster(cluster: UnifiedMileageRow[]): UnifiedMileageDispla
   const chrono = sortMileageChronological(cluster);
   const dayPrecise = chrono.filter((r) => r.datePrecision !== "month");
   const pickFrom = dayPrecise.length > 0 ? dayPrecise : chrono;
-  const primary = pickFrom[pickFrom.length - 1] ?? cluster[0]!;
+  const primary = pickFrom.at(-1) ?? cluster[0];
+  if (!primary) {
+    return {
+      date: "",
+      odometer: "",
+      country: "",
+      sortableTime: Number.NEGATIVE_INFINITY,
+      sourceOrder: 0,
+      sourceLabel: "Nezināms avots",
+      sourceLabels: ["Nezināms avots"],
+    };
+  }
   const labels = uniqueSourceLabelsOrdered(cluster);
   // Business audits 23.11 (A7): sludinājuma etiķete nedrīkst būt galvenā, ja to pašu km apstiprina izsole u.c.
   if (labels.length > 1 && hasNonListingLabel(labels)) {
@@ -467,7 +485,7 @@ function mergeMileageCluster(cluster: UnifiedMileageRow[]): UnifiedMileageDispla
     ...primary,
     country:
       knownCountries.length === 1
-        ? knownCountries[0]!
+        ? (knownCountries[0] ?? primary.country)
         : knownCountries.length > 1
           ? knownCountries.join(" / ")
           : (countries[0] ?? primary.country),
@@ -505,7 +523,8 @@ export function mergeUnifiedMileageRowsByOdometer(
 
   const byKm = new Map<number, UnifiedMileageRow[]>();
   for (const row of mergeable) {
-    const km = parseOdometerKm(row.odometer)!;
+    const km = parseOdometerKm(row.odometer);
+    if (km === null) continue;
     const bucket = byKm.get(km) ?? [];
     bucket.push(row);
     byKm.set(km, bucket);
@@ -904,8 +923,13 @@ function findStaleDocumentSourceOrders(
     // atkārto agrāku līmeni (Škoda TMBJH9NP9H7561596: SE 253 760 -> LV CSDD 181 345 ~ SE 2019 181 850).
     // Ievades kļūdas skaidrojums nedrīkst noslēpt importa attīšanu.
     const atCountryChange = isMileageCountryChange(trustedMaxRow, pt.row);
-    if (belowTrusted && !atCountryChange && (repeatsPeakChainKm || mirrorsStaleValue)) {
-      candidates.push({ sourceOrder: pt.sourceOrder, levelKm: trustedMaxKm! });
+    if (
+      belowTrusted &&
+      trustedMaxKm !== null &&
+      !atCountryChange &&
+      (repeatsPeakChainKm || mirrorsStaleValue)
+    ) {
+      candidates.push({ sourceOrder: pt.sourceOrder, levelKm: trustedMaxKm });
       candidateOrders.add(pt.sourceOrder);
       staleValues.push(pt.km);
       continue;
@@ -995,33 +1019,40 @@ export function findSameDaySourceEntryErrors(
   const tol = UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM;
   for (const idxs of groups.values()) {
     if (idxs.length !== 2) continue;
-    const [a, b] = idxs.map((i) => pts[i]!);
-    if (Math.abs(a!.km - b!.km) <= SAME_DAY_SOURCE_PAIR_MIN_DIFF_KM) continue;
-    const time = a!.time;
+    const idxA = idxs[0];
+    const idxB = idxs[1];
+    if (idxA === undefined || idxB === undefined) continue;
+    const a = pts[idxA];
+    const b = pts[idxB];
+    if (!a || !b) continue;
+    if (Math.abs(a.km - b.km) <= SAME_DAY_SOURCE_PAIR_MIN_DIFF_KM) continue;
+    const time = a.time;
     let prevKm: number | null = null;
-    for (let i = idxs[0]! - 1; i >= 0; i--) {
-      const p = pts[i]!;
+    for (let i = idxA - 1; i >= 0; i--) {
+      const p = pts[i];
+      if (!p) continue;
       if (p.time < time && !out.has(p.sourceOrder) && !isListingMileageSource(p.row)) {
         prevKm = p.km;
         break;
       }
     }
     let nextKm: number | null = null;
-    for (let i = idxs[1]! + 1; i < pts.length; i++) {
-      const p = pts[i]!;
+    for (let i = idxB + 1; i < pts.length; i++) {
+      const p = pts[i];
+      if (!p) continue;
       if (p.time > time && !isListingMileageSource(p.row)) {
         nextKm = p.km;
         break;
       }
     }
     if (prevKm == null && nextKm == null) continue;
-    if ((prevKm == null || nextKm == null) && !differsBySingleDigit(a!.km, b!.km)) continue;
+    if ((prevKm == null || nextKm == null) && !differsBySingleDigit(a.km, b.km)) continue;
     const fits = (km: number) =>
       (prevKm == null || km >= prevKm - tol) && (nextKm == null || km <= nextKm + tol);
-    const fa = fits(a!.km);
-    const fb = fits(b!.km);
+    const fa = fits(a.km);
+    const fb = fits(b.km);
     if (fa === fb) continue;
-    out.add(fa ? b!.sourceOrder : a!.sourceOrder);
+    out.add(fa ? b.sourceOrder : a.sourceOrder);
   }
   return out;
 }
@@ -1070,13 +1101,16 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
   const pts = allPts.filter((p) => !sameDayErrors.has(p.sourceOrder));
 
   for (let i = 0; i < pts.length; i++) {
-    const prev = i > 0 ? pts[i - 1]!.km : null;
-    const next = i < pts.length - 1 ? pts[i + 1]!.km : null;
-    const curr = pts[i]!;
+    const curr = pts[i];
+    if (!curr) continue;
+    const prevPt = i > 0 ? pts[i - 1] : undefined;
+    const nextPt = i < pts.length - 1 ? pts[i + 1] : undefined;
+    const prev = prevPt?.km ?? null;
+    const next = nextPt?.km ?? null;
     const spikeTimes = {
-      prev: i > 0 ? pts[i - 1]!.time : undefined,
+      prev: prevPt?.time,
       curr: curr.time,
-      next: i < pts.length - 1 ? pts[i + 1]!.time : undefined,
+      next: nextPt?.time,
       recoveredWithinYear: pts
         .slice(i + 2)
         .some((p) => p.km >= curr.km && Number.isFinite(p.time) && p.time - curr.time <= SPIKE_RECOVERY_MAX_MS),
@@ -1087,12 +1121,14 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
       continue;
     }
     const src = rowByOrder.get(curr.sourceOrder);
-    const nextTime = i < pts.length - 1 ? pts[i + 1]!.time : undefined;
-    const prevRowForCountry = i > 0 ? rowByOrder.get(pts[i - 1]!.sourceOrder) : undefined;
+    const nextTime = nextPt?.time;
+    const prevRowForCountry =
+      prevPt != null ? rowByOrder.get(prevPt.sourceOrder) : undefined;
+    const nextRowForPair = nextPt != null ? rowByOrder.get(nextPt.sourceOrder) : undefined;
     const trailingPair =
       src != null &&
-      i + 1 < pts.length &&
-      isTrailingSameDaySourcePair(src, rowByOrder.get(pts[i + 1]!.sourceOrder), i + 2 >= pts.length);
+      nextPt != null &&
+      isTrailingSameDaySourcePair(src, nextRowForPair, i + 2 >= pts.length);
     if (
       !trailingPair &&
       isIsolatedMileageDrop(curr.km, prev, next, curr.time, nextTime) &&
@@ -1109,8 +1145,9 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
     }
     // 17.11 (etalons, klase B): kļūdains PIRMAIS rādījums. Agrāk vainots nākamais (pareizais) punkts.
     if (prev == null && i + 2 < pts.length && src && !isListingMileageSource(src)) {
-      const n1 = pts[i + 1]!;
-      const n2 = pts[i + 2]!;
+      const n1 = pts[i + 1];
+      const n2 = pts[i + 2];
+      if (!n1 || !n2) continue;
       // 19.11: mēneša precizitātes rādījums (CarVertical 11.2012) var būt no mēneša beigām - 31 dienas logu skaita
       // no mēneša pēdējās dienas, citādi 01.11 -> 04.12 izskatās pēc 33 dienām un pareizais dīleris saņem sarkano joslu.
       const firstTime = src.datePrecision === "month" ? endOfUtcMonth(curr.time) : curr.time;
@@ -1483,8 +1520,10 @@ export function collectUnifiedMileageRows(
     // dīlera piedāvājums, izsole), nav oficiāls fiksējums - apzīmē kā sludinājumu (nav kritumu bāze, nav kritums).
     const listingKeys = new Set(
       (b.listingCountryHints ?? [])
-        .filter((h) => h.odometer?.trim())
-        .map((h) => vendorListingKey(h.date, h.odometer!)),
+        .flatMap((h) => {
+          const odo = h.odometer?.trim();
+          return odo ? [vendorListingKey(h.date, odo)] : [];
+        }),
     );
     for (const r of (b.mileageRows ?? []).filter(autoRecordsRowHasData)) {
       const odoOut = normalizeAutoRecordsOdometer(r.odometer) || r.odometer.replace(/\D/g, "");
@@ -1643,15 +1682,18 @@ function parseCitiAvotiMileageFromComments(raw: string): { date: string; odomete
 
     const cols = line.split(/\s*\|\s*|\t+/).map((x) => x.trim());
     if (cols.length >= 3 && isLikelyDate(cols[0] ?? "") && /\d/.test(cols[1] ?? "")) {
-      out.push({ date: cols[0]!, odometer: cols[1]!, country: cols[2]! });
+      const date = cols[0];
+      const odometer = cols[1];
+      const country = cols[2];
+      if (date && odometer && country) out.push({ date, odometer, country });
       continue;
     }
 
     const kv = line.match(
       /datums\s*[:\-]\s*([^,;|]+)\s*[,;|]\s*odometrs\s*[:\-]\s*([^,;|]+)\s*[,;|]\s*valsts\s*[:\-]\s*(.+)$/i,
     );
-    if (kv) {
-      out.push({ date: kv[1]!.trim(), odometer: kv[2]!.trim(), country: kv[3]!.trim() });
+    if (kv?.[1] && kv[2] && kv[3]) {
+      out.push({ date: kv[1].trim(), odometer: kv[2].trim(), country: kv[3].trim() });
     }
   }
 

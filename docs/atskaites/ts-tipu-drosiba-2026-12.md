@@ -57,10 +57,36 @@ Nav mainīta: PDF ģenerēšana/parse biznesa loģika, `app/api/webhooks/stripe`
 - **PDF apakšsistēma**: atsevišķs audits ar skaidru «pdf» failu sarakstu; šeit neaizskarts.
 - **`@ts-ignore`**: nav atrasts - turpināt aizliegumu jaunam kodam.
 
+## Nobraukums (unified-mileage + km daļa comment-contradiction)
+
+Fokuss: `lib/unified-mileage.ts`, `lib/comment-contradiction-check.ts` (tikai km atpazīšana, rollback, CSDD ārvalstu km, kanonisko faktu rādījumu parse). PDF līkne (`unified-mileage-chart.ts`) netika mainīta.
+
+| Fails:rinda (pirms) | Risks | Rīcība |
+|---------------------|-------|--------|
+| `unified-mileage.ts:187` | Regex capture grupa teoretiski tukša | `m?.[1]` / `m[2]` pārbaude pirms `padStart` |
+| `unified-mileage.ts:278` | `ranked[0]!` pēc tukša masīva | `if (!newest) return null` |
+| `unified-mileage.ts:342` | `sorted[i]!` / `sorted[j]!` | `rowI` / `rowJ` ar `break` |
+| `unified-mileage.ts:449` | `cluster[0]!` tukšam klasterim | `at(-1)` + agrīna tukša `display` atgriešana |
+| `unified-mileage.ts:470` | `knownCountries[0]!` | `knownCountries[0] ?? primary.country` |
+| `unified-mileage.ts:508` | `parseOdometerKm!` (jau filtrēts) | `if (km === null) continue` |
+| `unified-mileage.ts:908` | `trustedMaxKm!` ārpus TS sašaurināšanas | Eksplicīts `trustedMaxKm !== null` ifā |
+| `unified-mileage.ts:998-1024` | Masīva indeksi / `pts[i]!` | Guard pēc `idxA`/`idxB` un `pts[i]` |
+| `unified-mileage.ts:1073-1113` | Analīzes cilpa `pts[i±1]!` | `prevPt` / `nextPt` / `continue` ja trūkst |
+| `unified-mileage.ts:1487` | `h.odometer!` pēc filter | `flatMap` ar `odo?.trim()` |
+| `unified-mileage.ts:1646-1654` | Tabulas / kv parse capture | Kolonnu trim pēc `if (date && …)` |
+| `comment-contradiction-check.ts:59` | `m[1]!` regex | `if (!cap) continue` |
+| `comment-contradiction-check.ts:529,580,646` | `sentences[0]!` rollback / km | `sentences[0] ?? text` |
+| `comment-contradiction-check.ts:1130-1203` | Kanoniskās lapas km rindu parse | `?? ""` capture grupām |
+
+Reāla loģikas kļūda netika konstatēta: labojumi ir aizsardzība pret `undefined` (TypeError), ne uzvedības maiņa parastos datos.
+
+Jauni testi: `lib/unified-mileage-nonnull-safety.test.ts`, `lib/comment-contradiction-km-nonnull.test.ts`.
+
 ## Pārbaude pirms PR
 
 - `NODE_OPTIONS='--max-old-space-size=8192' npx tsc --noEmit`
 - `npx eslint` uz mainītajiem failiem
 - Vitest uz skartajām modulēm (dīlera merge, waybill testi, valstu kodi, quick-eval, API route testi ja ir)
+- Papildus: `npx vitest run lib/unified-mileage lib/comment-contradiction`
 
 Ziņai: Andris.

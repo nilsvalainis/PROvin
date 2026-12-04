@@ -56,7 +56,9 @@ const ROLLBACK_CONTEXT_RE = /kritum|korekcij|samazin|atgriez|atpakaļgait|rollba
 export function extractKmLikeNumbers(text: string): number[] {
   const out: number[] = [];
   for (const m of (text ?? "").matchAll(/(?<![\d.,])(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d{4,7})(?![\d,]|\.\d)/g)) {
-    const n = Number(m[1]!.replace(/[^\d]/g, ""));
+    const cap = m[1];
+    if (!cap) continue;
+    const n = Number(cap.replace(/[^\d]/g, ""));
     if (n >= 1_000) out.push(n);
   }
   return out;
@@ -526,7 +528,7 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
         kind: "rollback_omitted",
         level: "E",
         message: `Nobraukuma datos ir odometra kritums${drop ? ` (${formatForensicsInt(drop)} km)` : ""}${facts.carverticalMileageWarning ? " un/vai CarVertical brīdinājums" : ""}, bet šis komentārs to nepiemin.`,
-        sentence: firstMatchingSentence(sentences, /nobrauk|odometr|km/i) || sentences[0]!,
+        sentence: firstMatchingSentence(sentences, /nobrauk|odometr|km/i) || (sentences[0] ?? text),
       });
     }
   }
@@ -577,7 +579,7 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
         message: asRollback
           ? `${formatForensicsInt(e.km)} km (${e.date}, ${e.source}) ir izolēta ievades kļūda, ne odometra kritums vai korekcija.`
           : `${formatForensicsInt(e.km)} km (${e.date}) ir izolēta ievades kļūda: drīkst vienu neitrālu teikumu tikai nobraukuma laukā.`,
-        sentence: asRollback ?? kmSentences[0]!,
+        sentence: asRollback ?? (kmSentences[0] ?? text),
       });
     }
   }
@@ -643,7 +645,7 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
         kind: "csdd_foreign_mileage",
         level: "W",
         message: `${formatForensicsInt(km)} km nav CSDD datos - CSDD komentārā tikai CSDD rādījumi.`,
-        sentence: sentences.find((s) => mentionsKm(s, km)) ?? sentences[0]!,
+        sentence: sentences.find((s) => mentionsKm(s, km)) ?? (sentences[0] ?? text),
       });
     }
   }
@@ -1125,9 +1127,9 @@ export function extractCanonicalFactsFromPrompt(prompt: string): CanonicalFacts 
   const suspectedEntryErrors = [...sheet.matchAll(
     new RegExp(`- ${suspectedPrefix}:\\s*([^,\\n]+),\\s*([\\d\\s]+?)\\s*km,\\s*([^\\n]+)`, "g"),
   )].map((row) => ({
-    date: row[1]!.trim(),
+    date: (row[1] ?? "").trim(),
     km: parseSpacedInt(row[2] ?? "0"),
-    source: row[3]!.trim(),
+    source: (row[3] ?? "").trim(),
   }));
   const incidentCount = Number(sheet.match(/Negadījumi \/ zaudējumi(?: pa avotiem)?:\s*(\d+)/)?.[1] ?? 0);
   const damageTotal = Number(
@@ -1165,7 +1167,8 @@ export function extractCanonicalFactsFromPrompt(prompt: string): CanonicalFacts 
       if (!m) return null;
       const km = parseSpacedInt(m[1] ?? "0");
       const latest = latestKmRaw ? parseSpacedInt(latestKmRaw) : null;
-      return { date: (m[2] ?? "").split(",")[0]!.trim(), km, source: "", diffFromConfirmedKm: latest != null ? km - latest : null };
+      const listingDatePart = (m[2] ?? "").split(",")[0]?.trim() ?? "";
+      return { date: listingDatePart, km, source: "", diffFromConfirmedKm: latest != null ? km - latest : null };
     })(),
     // Promptā ir visi avotu dati - visi km lieluma skaitļi ir „avota rādījumi”.
     mileageKms: extractKmLikeNumbers(t).filter((n) => n >= 1000 && n < 2_000_000),
@@ -1195,10 +1198,10 @@ export function extractCanonicalFactsFromPrompt(prompt: string): CanonicalFacts 
     dealerComponentCounts: parseDealerComponentCountsFromSheet(sheet),
     implausibleReadings: [...sheet.matchAll(/- Izlaists neticams rādījums[^:\n]*:\s*([^,\n]+),\s*(\d+)\s*km,\s*([^\n]+)/g)].map(
       (m, i) => ({
-        date: m[1]!.trim(),
-        odometer: m[2]!,
+        date: (m[1] ?? "").trim(),
+        odometer: m[2] ?? "",
         country: "",
-        sourceLabel: m[3]!.trim(),
+        sourceLabel: (m[3] ?? "").trim(),
         sourceOrder: i,
         sortableTime: 0,
       }),
