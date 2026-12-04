@@ -11,6 +11,9 @@ import {
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+/** Viens pilns skens uz failu (CI bez 5s timeout). */
+const FULL_REPO_FINDINGS = collectSecretLeakFindings(REPO_ROOT);
+
 describe("isSecretEnvName", () => {
   it("atzīst servera noslēpumu nosaukumus, bet ne NEXT_PUBLIC_", () => {
     expect(isSecretEnvName("STRIPE_SECRET_KEY")).toBe(true);
@@ -38,8 +41,7 @@ describe("NEXT_PUBLIC allowlist", () => {
   it("pieļauj apzināti publiskās atslēgas ar KEY sufiksu", () => {
     expect(NEXT_PUBLIC_NAME_ALLOWLIST.NEXT_PUBLIC_TURNSTILE_SITE_KEY).toBeTruthy();
     expect(NEXT_PUBLIC_NAME_ALLOWLIST.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY).toBeTruthy();
-    const findings = collectSecretLeakFindings(REPO_ROOT);
-    const bannedPublic = findings.filter((f) => f.rule === "next-public-name");
+    const bannedPublic = FULL_REPO_FINDINGS.filter((f) => f.rule === "next-public-name");
     for (const name of Object.keys(NEXT_PUBLIC_NAME_ALLOWLIST)) {
       expect(bannedPublic.some((f) => f.detail.startsWith(name))).toBe(false);
     }
@@ -47,7 +49,7 @@ describe("NEXT_PUBLIC allowlist", () => {
 });
 
 describe("servera noslēpumu noplūdes skeneris (PROVIN)", () => {
-  const findings = collectSecretLeakFindings(REPO_ROOT);
+  const findings = FULL_REPO_FINDINGS;
   const { novel, stale } = partitionFindings(findings, KNOWN_SECRET_LEAK_DEBT);
 
   it("known-debt skaitlis atbilst sarakstam", () => {
