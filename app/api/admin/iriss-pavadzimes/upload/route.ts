@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { isWaybillOnlyActor, requireIrissSectionApi, waybillOnlyForbidden } from "@/lib/staff-auth";
 import { canSeeWaybillOrders, loadIrissPavadzimesPageData } from "@/lib/iriss-pavadzimes-list";
 import { uploadIrissPavadzime } from "@/lib/iriss-pavadzimes-store";
+import { isPdfMagicBytes } from "@/lib/api-json-base64-upload";
 import { PDF_MAX_FILE_BYTES } from "@/lib/pdf-api-limits";
 import { saveWaybillBytesToDropbox } from "@/lib/iriss-waybill-dropbox";
 
@@ -33,6 +34,9 @@ export async function POST(req: Request) {
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());
+  if (!isPdfMagicBytes(bytes)) {
+    return NextResponse.json({ error: "not_pdf" }, { status: 400 });
+  }
   const vin = typeof form.get("vin") === "string" ? String(form.get("vin")) : "";
   const brandModel = typeof form.get("brandModel") === "string" ? String(form.get("brandModel")) : "";
   const plate = typeof form.get("plate") === "string" ? String(form.get("plate")) : "";

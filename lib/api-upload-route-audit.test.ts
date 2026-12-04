@@ -29,7 +29,7 @@ describe("api upload route audit (statika)", () => {
   });
 
   it("zināmo trūkumu skaits", () => {
-    expect(KNOWN_UPLOAD_SECURITY_DEBT_COUNT).toBe(27);
+    expect(KNOWN_UPLOAD_SECURITY_DEBT_COUNT).toBe(20);
     expect(KNOWN_UPLOAD_SECURITY_DEBT.length).toBe(KNOWN_UPLOAD_SECURITY_DEBT_COUNT);
   });
 

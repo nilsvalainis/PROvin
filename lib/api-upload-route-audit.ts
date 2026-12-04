@@ -149,6 +149,7 @@ function runChecks(code: string, signals: UploadRouteSignals): UploadRouteChecks
 
   const sizeBeforeRead =
     /content-length[\s\S]{0,500}(formData|arrayBuffer)/i.test(code) ||
+    /contentLengthExceeds/i.test(code) ||
     (/MAX_BODY|text\.length\s*>/i.test(code) && signals.readsText) ||
     (/file\.size|blob\.size/i.test(code) && signals.readsArrayBuffer && signals.readsMultipart);
 
@@ -158,7 +159,7 @@ function runChecks(code: string, signals: UploadRouteSignals): UploadRouteChecks
     );
 
   const magicBytes =
-    /jpegFromAdminPhotoUpload|sniffImageKind|isHeicMagic|%PDF-|looksLike|parseCarfaxInboxChunk|parseCtrDocumentChunk|csddPdfIdentity|extractPdfTextDetailed|isLikelyCsddPdfText|detectVendorFromReport|ingestSourcePdfFile/i.test(
+    /jpegFromAdminPhotoUpload|sniffImageKind|isHeicMagic|isPdfMagicBytes|decodeBase64PdfField|%PDF-|looksLike|parseCarfaxInboxChunk|parseCtrDocumentChunk|csddPdfIdentity|extractPdfTextDetailed|isLikelyCsddPdfText|detectVendorFromReport|ingestSourcePdfFile/i.test(
       code,
     );
 
@@ -252,7 +253,7 @@ function buildGaps(
   }
 
   if (signals.kinds.includes("jsonBase64") && !checks.magicBytes) {
-    const libValidates = /parseCtrDocumentChunk|parseCarfaxInboxChunk|CSDD_PDF_INBOX_MAX|bytes\.byteLength/i.test(code);
+    const libValidates = /parseCtrDocumentChunk|parseCarfaxInboxChunk|CSDD_PDF_INBOX_MAX|bytes\.byteLength|decodeBase64PdfField/i.test(code);
     if (!libValidates) {
       push(sensitive ? "P1" : "P2", "json-base64-weak", "Base64 JSON bez satura validācijas maršrutā");
     }
@@ -313,7 +314,6 @@ export const KNOWN_UPLOAD_SECURITY_DEBT: readonly string[] = [
   "admin/iriss-logistics/autoparks/[id]/files::no-multi-file-limit",
   "admin/iriss-logistics/orders/[id]/documents::no-filename-sanitize",
   "admin/iriss-logistics/orders/[id]/documents::weak-mime-guard",
-  "admin/iriss-pavadzimes/upload::mime-without-magic",
   "admin/iriss-pavadzimes/upload::no-filename-sanitize",
   "admin/kfzgutachten/parse::mime-without-magic",
   "admin/kfzgutachten/parse::no-filename-sanitize",
@@ -324,14 +324,8 @@ export const KNOWN_UPLOAD_SECURITY_DEBT: readonly string[] = [
   "admin/reports/ai-extract::no-filename-sanitize",
   "admin/reports/parse-pdf::no-filename-sanitize",
   "admin/vin-scan/camera-ocr::no-size-before-read",
-  "ecsdd/pdf-inbox::no-size-before-read",
-  "iriss/aivars/waybill-requests/[id]/result::json-base64-weak",
-  "iriss/aivars/waybill-requests/[id]/result::no-size-before-read",
-  "iriss/aivars/waybill-requests/[id]/result::no-size-limit",
   "iriss/logistics/cars::no-filename-sanitize",
-  "iriss/logistics/cars::weak-mime-guard",
   "iriss/logistics/documents::no-filename-sanitize",
-  "iriss/logistics/documents::weak-mime-guard",
 ];
 
 export const KNOWN_UPLOAD_SECURITY_DEBT_COUNT = KNOWN_UPLOAD_SECURITY_DEBT.length;
