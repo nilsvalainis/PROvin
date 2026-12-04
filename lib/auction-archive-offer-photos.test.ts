@@ -44,7 +44,7 @@ describe("BCA bildes (ImageUrls)", () => {
       rawImages: null,
       photos: [],
     };
-    const sources = collectAuctionArchivePhotoSources({ vin: "WAUZZZF43PA018831", sessionId: "cs_test_1", block: { thecarapiRecords: [record], photoGroups: [] } });
+    const sources = collectAuctionArchivePhotoSources({ vin: "WAUZZZF43PAZ00078", sessionId: "cs_test_1", block: { thecarapiRecords: [record], photoGroups: [] } });
     expect(sources.map((s) => s.url)).toEqual([bcaUrl(1), bcaUrl(2)]);
     expect(sources.every((s) => s.auctionKey === "bca:8001")).toBe(true);
   });

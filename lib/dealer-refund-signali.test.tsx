@@ -34,7 +34,7 @@ function signals(): DealerSignalsState {
 }
 
 const msg = (block: string | null) =>
-  buildDealerSendMessage({ channel: "email", situation: "no_data", b2b: false, vin: "WBA5R1C0XLFH42873", refundCents: 1749, lang: "lv", signalsBlock: block });
+  buildDealerSendMessage({ channel: "email", situation: "no_data", b2b: false, vin: "WBA5R1C09LFZ00102", refundCents: 1749, lang: "lv", signalsBlock: block });
 
 describe("Atmaksas e-pasts ar signāliem", () => {
   it("ieslēgts: teksts satur signālu bloku un PROVIN AUDITA saiti; paraksts PROVIN.LV", () => {
@@ -103,7 +103,7 @@ describe("Atmaksas e-pasts ar signāliem", () => {
 describe("Atzīme atmaksas ierakstā un sūtīšanas loga dublikāta novēršana", () => {
   const base = {
     sessionId: "cs_test_sig",
-    vin: "WBA5R1C0XLFH42873",
+    vin: "WBA5R1C09LFZ00102",
     status: "no_data",
     attempts: 1,
     createdAt: "2026-11-29T10:00:00.000Z",
@@ -144,7 +144,7 @@ describe("Atzīme atmaksas ierakstā un sūtīšanas loga dublikāta novēršana
         open
         onClose={() => undefined}
         sessionId="cs_test_sig"
-        vin="WBA5R1C0XLFH42873"
+        vin="WBA5R1C09LFZ00102"
         b2b={false}
         customerEmail="klients@example.com"
         defaultSituation="no_data"

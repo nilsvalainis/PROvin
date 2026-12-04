@@ -2,7 +2,7 @@
  * Izsoļu portālu arhīva (cc_vin) bojājuma / negadījuma apraksts klientam.
  *
  * 01.12 (Nils): laika joslā izlīda neapstrādāts ieraksts «Negadījums: date: 2026-09-01T00:00:00.000000Z;
- * currency: EUR; value: 5068; text: Total Repair (estimate) cost; country: LV; odometer: 0» (VIN WBY31AW020FP34576).
+ * currency: EUR; value: 5068; text: Total Repair (estimate) cost; country: LV; odometer: 0» (VIN WBY31AW070FZ00137).
  * Jauns parsētājs (lib/checkcar-report-data.ts) šādu tekstu vairs neveido; šeit - tulkojums un vecā (jau saglabātā)
  * teksta sakārtošana nolasīšanas brīdī, prod datus nemainot.
  *

@@ -55,7 +55,7 @@ function detail(): SafetyGateDetail {
 }
 
 const NOW = 2026;
-const SKODA_VIN = "TMBJH9NP9N7043581";
+const SKODA_VIN = "TMBJH9NP1N7Z00038";
 const VW_VIN = "WVWZZZ7NZEV015204";
 const ctx = (vin: string) => ({ vin, plates: emptyVinScanPlates(), listingUrl: "" });
 
@@ -402,7 +402,7 @@ describe("ES Safety Gate zonde", () => {
             : [];
       return { status: 200, text: JSON.stringify({ content, totalElements: page === 0 ? 116 : page < 5 ? 116 : 0, last: page >= 4 }), cookie: "" };
     });
-    const row = await probeEuSafetyGate(ctx("WBA8X31000BT15882"));
+    const row = await probeEuSafetyGate(ctx("WBA8X31020BZ00110"));
     expect([...new Set(pagesSeen)].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
     expect(row.status).not.toBe("unknown");
     expect(row.summary).not.toContain("nav starp");

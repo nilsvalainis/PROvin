@@ -160,9 +160,9 @@ describe("CSDD sinhronizācija: saraksti + secīgi numuri (arī ar roku izrakst�
 
   it("pēc Saglabāt: atrod jauno pēc VIN un derīguma; 'nav izveidota' tikai, ja šim numuram jaunas nav vispār", async () => {
     const saved: Record<string, string> = {
-      P02813: "Pavadzīmes numurs: P02813\nStatuss: Derīgs\nB193-7 BMW 216D\nVIN: WBA2E31000P791726\nDerīga līdz: 23.10.2026 17:30",
+      P02813: "Pavadzīmes numurs: P02813\nStatuss: Derīgs\nB193-7 BMW 216D\nVIN: WBA2E31040PZ00091\nDerīga līdz: 23.10.2026 17:30",
     };
-    const input = { plate: "B193-7", vin: "WBA2E31000P791726", validHours: 1 };
+    const input = { plate: "B193-7", vin: "WBA2E31040PZ00091", validHours: 1 };
     const found = await findNewWaybillAfterSave({ input, beforeMax: "P02812", lookup: async (no: string) => parseWaybillDetail(saved[no] ?? "", no), nowMs: NOW });
     expect(found).toEqual({ found: true, waybillNo: "P02813" });
     const none = await findNewWaybillAfterSave({ input, beforeMax: "P02812", lookup: async () => null, nowMs: NOW });

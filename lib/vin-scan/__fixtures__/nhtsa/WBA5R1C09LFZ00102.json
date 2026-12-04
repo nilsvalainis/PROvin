@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "url": "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/WBA5R1C0XLFH42873?format=json",
+    "url": "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/WBA5R1C09LFZ00102?format=json",
     "status": 200,
     "fetchedAt": "2026-11-17",
     "note": "Reāla atbilde; personas dati izņemti ar scripts/vin-scan-refresh-fixtures.mjs"
@@ -8,7 +8,7 @@
   "body": {
     "Count": 1,
     "Message": "Results returned successfully. NOTE: Any missing decoded values should be interpreted as NHTSA does not have data on the specific variable. Missing value should NOT be interpreted as an indication that a feature or technology is unavailable for a vehicle.",
-    "SearchCriteria": "VIN(s): WBA5R1C0XLFH42873",
+    "SearchCriteria": "VIN(s): WBA5R1C09LFZ00102",
     "Results": [
       {
         "ABS": "Standard",
@@ -153,7 +153,7 @@
         "Trim": "",
         "Trim2": "",
         "Turbo": "",
-        "VIN": "WBA5R1C0XLFH42873",
+        "VIN": "WBA5R1C09LFZ00102",
         "ValveTrainDesign": "",
         "VehicleDescriptor": "WBA5R1C0*LF",
         "VehicleType": "PASSENGER CAR",

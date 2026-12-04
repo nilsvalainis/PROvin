@@ -62,7 +62,7 @@ export type DealerOdometerDrop<T extends OdoRow = OdoRow> = {
  * Vairums šādu nesakritību ir ievades kļūdas, tāpēc trauksmi neceļ: „significant” tikai tad, ja kritums
  * ir būtisks UN ne šis, ne iepriekšējais rādījums nav viens izlecējs (nākamais ieraksts neatgriežas
  * iepriekšējā līmenī un ieraksts pirms iepriekšējā neapstiprina zemāko līmeni).
- * Piem. SJNFFAJ11U2507806: 52 235 -> 51 000 km (sīka nobīde); WBA5K11000D942446: 96 533 -> 90 205 km
+ * Piem. SJNFFAJ11U2507806: 52 235 -> 51 000 km (sīka nobīde); WBA5K11090DZ00096: 96 533 -> 90 205 km
  * (96 533 ir viens izlecējs, secība turpinās no 8x xxx km).
  */
 export function findDealerOdometerDrops<T extends OdoRow>(rows: readonly T[]): DealerOdometerDrop<T>[] {
@@ -99,7 +99,7 @@ export function findDealerOdometerDrops<T extends OdoRow>(rows: readonly T[]): D
 /**
  * Rādījumi, kas izkrīt no monotonas (nedilstošas) secības - visticamāk pārrakstīšanās.
  * Paliek garākā nedilstošā km secība; pārējie ir izlecēji.
- * Piem. WBAMW91010DV11581: 179 979 km starp ~318 000 km ierakstiem.
+ * Piem. WBAMW91040DZ00120: 179 979 km starp ~318 000 km ierakstiem.
  */
 export function findDealerOdometerOutliers<T extends OdoRow>(rows: readonly T[]): Set<T> {
   const withKm = chronoDealerRows(rows)

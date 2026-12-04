@@ -15,7 +15,7 @@ const URL = "https://www.carfax.eu/";
 
 describe("CARFAX.eu record-check (releja Chrome)", () => {
   it("ASV auto Vācijā: 8 ieraksti, EU 1 + US 7, 4 nobraukuma rādījumi", () => {
-    const { body } = fixture("WBA5R1C0XLFH42873");
+    const { body } = fixture("WBA5R1C09LFZ00102");
     const d = parseCarfaxRecordCheck(body)!;
     expect(d).toMatchObject({ displayRecords: 8, odometerReadingsCount: 4, usRecords: 7, make: "BMW", presentCountry: "DE" });
     expect(d.recordsPerCountry).toEqual({ eu: 1, us: 7 });
@@ -51,7 +51,7 @@ describe("CARFAX.eu record-check (releja Chrome)", () => {
   });
 
   it("Tampermonkey: tukšā priekšskatījuma «We found 0 records» nav rezultāts", () => {
-    expect(classifyBrowserProbe("carfax_eu", "Success! We found 0 records for this car.\nVIN:", "WBA5R1C0XLFH42873")).toBeNull();
-    expect(classifyBrowserProbe("carfax_eu", "Success! We found 8 records for this car.", "WBA5R1C0XLFH42873")?.status).toBe("found");
+    expect(classifyBrowserProbe("carfax_eu", "Success! We found 0 records for this car.\nVIN:", "WBA5R1C09LFZ00102")).toBeNull();
+    expect(classifyBrowserProbe("carfax_eu", "Success! We found 8 records for this car.", "WBA5R1C09LFZ00102")?.status).toBe("found");
   });
 });

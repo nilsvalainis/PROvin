@@ -89,7 +89,7 @@ describe("Black Friday dīlera dati -> AUDITS piemaksa 79,99 €", () => {
     const q = quoteOrderUpsell("dealer_to_audit", BF_ORDER)!;
     const d = buildUpsellDraft({
       kind: "dealer_to_audit",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       url: "https://www.provin.lv/lv/papildinajums/x",
       priorCents: q.priorCents,
       chargeCents: q.chargeCents,

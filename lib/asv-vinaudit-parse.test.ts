@@ -201,7 +201,7 @@ describe("normalizeAsvBlock", () => {
   it("saglabā JoJ keša un lota laukus", () => {
     const b = normalizeAsvBlock({
       jojIngest: {
-        lastFetchedVin: "WBSAE0C06PCL70372",
+        lastFetchedVin: "WBSAE0C05PCZ00136",
         fetchedAt: "2026-03-25T12:00:00.000Z",
         lastCostUsd: "$0.00",
         status: "none",

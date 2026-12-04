@@ -47,7 +47,7 @@ describe("userscript admin tilts tikai PROVIN hostos", () => {
   function clickPurchaseAnchor(isTrusted: boolean) {
     const run = runAt("https://www.provin.lv/admin/orders/x");
     const anchor = new FakeElement("a", { attrs: { href: "https://www.carvertical.com/lv/precheck" } });
-    anchor.dataset = { provinCarverticalPurchase: "1", provinHandoffVin: "WBA5R1C0XLFH42873" };
+    anchor.dataset = { provinCarverticalPurchase: "1", provinHandoffVin: "WBA5R1C09LFZ00102" };
     const target = { closest: (sel: string) => (sel.startsWith("a") ? anchor : null) };
     const clicks = run.listeners.get("click") ?? [];
     expect(clicks.length).toBeGreaterThan(0);
@@ -60,13 +60,13 @@ describe("userscript admin tilts tikai PROVIN hostos", () => {
     expect(gm.set.get("provin_cv_purchase")).toBeUndefined();
     expect(gm.set.get("provin_cv_purchase_vin")).toBeUndefined();
     /* VIN hand-off (bezmaksas auto-fill) drīkst notikt arī bez pirkuma karoga. */
-    expect(gm.set.get("provin_pending_vin")).toBe("WBA5R1C0XLFH42873");
+    expect(gm.set.get("provin_pending_vin")).toBe("WBA5R1C09LFZ00102");
   });
 
   it("īsts operatora klikšķis uz pirkuma saites ieslēdz karogu ar VIN", () => {
     const { gm } = clickPurchaseAnchor(true);
     expect(gm.set.get("provin_cv_purchase")).toBe("1");
-    expect(gm.set.get("provin_cv_purchase_vin")).toBe("WBA5R1C0XLFH42873");
+    expect(gm.set.get("provin_cv_purchase_vin")).toBe("WBA5R1C09LFZ00102");
   });
 
   it("klikšķis uz parastas CarVertical saites (bez pirkuma atzīmes) iepriekšējo karogu nodzēš", () => {

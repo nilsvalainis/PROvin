@@ -116,7 +116,7 @@ function fakeKfzPage(response) {
   };
 }
 
-const KFZ_VIN = "WBAFB71080LV66575";
+const KFZ_VIN = "WBAFB71090LZ00113";
 
 test("kfzgutachten.at: tīra sākumlapa (bez ?vin=), VIN + datums, viens «Suchen», saraksts", async () => {
   const page = fakeKfzPage({

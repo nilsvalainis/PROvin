@@ -61,8 +61,8 @@ describe("autoparks /STOCK mapes", () => {
 describe("DE iepirkumi: car-data.json VIN", () => {
   it("stockCarDataVin nolasa fields.VIN.value un noraida nederīgu", async () => {
     const { stockCarDataVin } = await import("@/lib/iriss-autoparks-dropbox-path");
-    expect(stockCarDataVin({ fields: { VIN: { value: "yv1dz3150f2674045", source: "Rechnung" } } })).toBe("YV1DZ3150F2674045");
-    expect(stockCarDataVin({ vin: "WAUZZZ8R0CA081727" })).toBe("WAUZZZ8R0CA081727");
+    expect(stockCarDataVin({ fields: { VIN: { value: "yv1dz3150f2z00147", source: "Rechnung" } } })).toBe("YV1DZ3150F2Z00147");
+    expect(stockCarDataVin({ vin: "WAUZZZ8R7CAZ00071" })).toBe("WAUZZZ8R7CAZ00071");
     expect(stockCarDataVin({ fields: { VIN: { value: "123" } } })).toBe("");
     expect(stockCarDataVin(null)).toBe("");
   });

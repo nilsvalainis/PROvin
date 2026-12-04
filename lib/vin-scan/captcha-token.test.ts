@@ -25,7 +25,7 @@ import { emptyVinScanPlates } from "@/lib/vin-scan/plates";
 import { probeCarpass, probeNummerplade } from "@/lib/vin-scan/probes";
 import { fetchLkfHttp } from "@/lib/vin-sources/lkf-http";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const SITE_KEY = "6LcTestSiteKey000000000000000000000000";
 const RECAPTCHA_HTML = `<html><head><title>nummerplade.net</title>
 <script src="https://www.google.com/recaptcha/api.js"></script></head><body>

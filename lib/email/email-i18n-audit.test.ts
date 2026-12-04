@@ -16,7 +16,7 @@ import { templateSampleVars, getMessageTemplateDef } from "@/lib/messages/regist
  */
 const LV_MARKERS = /[āēīūčšžģķļņĀĒĪŪČŠŽĢĶĻŅ]|\b(Labdien|Jūsu|Ar cieņu|Sveiki|Paldies|Pielikumā|Pasūtīt|Apmaksāt)\b/u;
 const FOREIGN: ClientReportLang[] = ["en", "ru", "de"];
-const VIN = "WAUZZZ4M4MD007799";
+const VIN = "WAUZZZ4M2MDZ00067";
 const SITUATIONS: DealerSendSituation[] = ["ready", "no_data", "cancelled"];
 const OFFER = { url: "https://www.provin.lv/de/papildinajums/x", priorCents: 2499, chargeCents: 7500, targetCents: 9999 };
 

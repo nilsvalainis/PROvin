@@ -8,7 +8,7 @@ import {
   isBrowserChallenge,
 } from "@/lib/vin-scan/browser-classify";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 describe("pārlūka katalogs", () => {
   it("id ir servera kataloga apakškopa un URL satur VIN", () => {

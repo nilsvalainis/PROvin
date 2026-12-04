@@ -8,8 +8,8 @@ import {
   safeBrowserImportOpenUrl,
 } from "@/lib/order-vin-scan-browser-html";
 
-const VIN = "WBA5R1C0XLFH42873";
-const OTHER = "WAUZZZF50NA041246";
+const VIN = "WBA5R1C09LFZ00102";
+const OTHER = "WAUZZZF5XNAZ00083";
 
 function record(indicators: OrderVinScanRecord["indicators"] = []): OrderVinScanRecord {
   return {

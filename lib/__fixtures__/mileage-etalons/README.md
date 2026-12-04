@@ -79,8 +79,8 @@ labo komentārā). Neloģiski rādījumi ap valsts maiņu jāvērtē īpaši uzm
 ## Kontroles lietas (jāpaliek bez brīdinājuma)
 
 Bez brīdinājuma (33 lietas, 20.11), piemēram: BMW M340i `WBA6N11040FM90016`, Audi Q5 `WAUZZZ8R0DA090008`, Audi A5
-`WAUZZZ8T08A090009`, Mercedes GLE `WDC1671191A090035`, Toyota Land Cruiser `JTEBZ29J600190002`, Renault Espace
-`VF1JK1HC647090005` (52 rindas), BMW 525 `WBAFW31070C990021` (95 rindas), Volvo V90 `YV1PZ68TCK1090040`.
+`WAUZZZ8T08A090009`, Mercedes GLE `WDC1671141A090035`, Toyota Land Cruiser `JTEBZ29J600190002`, Renault Espace
+`VF1JK1HC947090005` (52 rindas), BMW 525 `WBAFW31070C990021` (95 rindas), Volvo V90 `YV1PZ68T2K1090040`.
 
 ## Lēmumi B6-B8 (PROVIN ADMINS, 20.11.2026, Nila uzdevumā)
 

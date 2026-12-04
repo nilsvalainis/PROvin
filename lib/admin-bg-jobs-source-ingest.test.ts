@@ -23,7 +23,7 @@ import { bgJobBannerLine, bgJobConfirmTexts, bgSourceJobErrorText } from "@/lib/
 import { createMemoryConditionalStore } from "@/lib/conditional-write";
 
 const SID = "cs_test_ingest";
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 function memStore(): BgJobDocStore {
   const raw = createMemoryConditionalStore<BgJobDoc>();

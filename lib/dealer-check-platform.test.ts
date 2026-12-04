@@ -77,7 +77,7 @@ import {
 } from "@/lib/dealer-check-platform";
 import { dealerCheckEmailDefaults } from "@/lib/dealer-check-report";
 
-const VIN = "WBA8A71070K896936";
+const VIN = "WBA8A71030KZ00108";
 const PDF_LEN = new TextEncoder().encode("%PDF-1.4 mock").length;
 
 function record(patch: Partial<DealerCheckRecord> = {}): DealerCheckRecord {

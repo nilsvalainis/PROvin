@@ -39,7 +39,7 @@ describe("PDF «Pasūtījuma dati»", () => {
     paymentStatus: "paid",
     amountTotal: null,
     currency: null,
-    vin: "SALRA2BK6KA083972",
+    vin: "SALRA2BK6KAZ00034",
     listingUrl: null,
     customerName: "Kaspars",
     customerEmail: "klients@example.com",

@@ -14,7 +14,7 @@ Kāpēc: #965 (dienas limits nekad nav NaN, gala URL pārbaude pēc novirzes) un
    - `curl -s https://csdd-relay.provin.lv/listings/health` atbild tikai `{"ok":true}`;
    - ar Bearer tokenu atbild pilnas detaļas;
    - admin -> IRISS sludinājumi: releja statuss redzams kā līdz šim.
-3. Admin -> VIN SCAN ar `WBA5R1C0XLFH42873`: car.info rinda strādā kā līdz šim.
+3. Admin -> VIN SCAN ar `WBA5R1C09LFZ00102`: car.info rinda strādā kā līdz šim.
 
 ## 2. Šodien: userscript 1.26.0 visiem operatoriem
 

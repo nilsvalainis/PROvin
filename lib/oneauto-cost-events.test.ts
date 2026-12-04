@@ -4,7 +4,7 @@ import { oneautoChargedCostEventDrafts } from "@/lib/oneauto-cost-events";
 describe("oneauto charged cost events", () => {
   it("ieraksta OE vēsturi 3.00 EUR un VIN Lookup 0.36 EUR, ne Decoder", () => {
     const rows = oneautoChargedCostEventDrafts({
-      vin: "WAUZZZF59KA075097",
+      vin: "WAUZZZF57KAZ00084",
       products: ["oe_service_history", "oe_vin_lookup", "vin_decoder"],
       results: {
         oe_service_history: { ok: true },
@@ -19,14 +19,14 @@ describe("oneauto charged cost events", () => {
         units: 1,
         eur: 3,
         usd: 3,
-        ref: "WAUZZZF59KA075097:oe_service_history",
+        ref: "WAUZZZF57KAZ00084:oe_service_history",
       },
       {
         sku: "oe_vin_lookup",
         units: 1,
         eur: 0.36,
         usd: 0.36,
-        ref: "WAUZZZF59KA075097:oe_vin_lookup",
+        ref: "WAUZZZF57KAZ00084:oe_vin_lookup",
       },
     ]);
   });

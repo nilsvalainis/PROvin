@@ -472,8 +472,8 @@ export const AUTOPARKS_V2_KNOWN_RELINKS: ReadonlyArray<{ vin: string; newFolderP
   { vin: "WDF63981313881744", newFolderPath: "/STOCK/Mercedes Viano melns 2014 8 seats" },
   { vin: "W1V44781313698400", newFolderPath: "/STOCK/Mercedes V-Class V300d Kapteinis" },
   // J39: BMW 220d (ap-4c72861d-c27b-437a-ae9d-44c98fbc4b16) nebija saistīts vispār; mērķa mape jau
-  // satur bildes+dokumentus (VIN apstiprināts no doc/OFICIALA_DILERA_DATI_WBA6X310305V99966.pdf).
-  { vin: "WBA6X310305V99966", newFolderPath: "/STOCK/BMW 220d Gran Tourer 2022 balts – V99966 – A1" },
+  // satur bildes+dokumentus (VIN apstiprināts no doc/OFICIALA_DILERA_DATI_WBA6X310305Z00106.pdf).
+  { vin: "WBA6X310305Z00106", newFolderPath: "/STOCK/BMW 220d Gran Tourer 2022 balts – V99966 – A1" },
 ];
 
 export type AutoparksV2RelinkResult = { vin: string; carId: string; from: string; to: string; applied: boolean; reason?: string };

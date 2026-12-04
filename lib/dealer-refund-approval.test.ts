@@ -48,7 +48,7 @@ describe("nav automātiskas atmaksas", () => {
   });
 
   it("datu nav + nav atmaksāts -> «Gaida atmaksas apstiprinājumu» (sarkans sarakstā) un paziņojums Nilam", () => {
-    const job = { status: "no_data" as const, attempts: 1, vin: "WAUZZZ4F87N058349" };
+    const job = { status: "no_data" as const, attempts: 1, vin: "WAUZZZ4F37NZ00059" };
     expect(dealerDataListAlertLabel(job)).toBe(DEALER_REFUND_AWAITING_LABEL);
     expect(DEALER_REFUND_AWAITING_LABEL).toBe("Gaida atmaksas apstiprinājumu");
     expect(decideDealerDataAlert({ job, trigger: "webhook" })).toBe("no_data");

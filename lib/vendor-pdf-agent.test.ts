@@ -67,9 +67,9 @@ Odometra rādījums
 Regulārā apkope
 Salona gaisa filtra maiņa
 Dzinēja gaisa filtra maiņa
-Auto Vēstures Atskaite autoDNA TMBJJ7NX9NY019543
+Auto Vēstures Atskaite autoDNA TMBJJ7NXXNYZ00042
 Pārbaudiet ziņojuma oriģinalitāti - noskenējiet galvenē redzamo QR kodu.
-TMBJJ7NX9NY019543
+TMBJJ7NXXNYZ00042
 Eļļas maiņa
 Valsts Latvija
 10.01.2026
@@ -109,7 +109,7 @@ Laikposms
 LY8X/Havana Black Metallic/Havana Black Metallic
 N5DValcona leather
 G1G8-speed automatic transmission for four-wheel drive
-WAUZZZ4GXGN052397
+WAUZZZ4G8GNZ00065
 `;
 
 describe("currency → EUR", () => {
@@ -369,7 +369,7 @@ describe("CarVertical deterministiskā ekstrakcija", () => {
     expect(extract.vehicleInfo.color).toBe("Havana Black Metallic (LY8X)");
     expect(extract.vehicleInfo.interior).toBe("Valcona leather (N5D)");
     expect(extract.vehicleInfo.engineCode).toBe("CVUA");
-    expect(extract.vehicleInfo.vinCode).toBe("WAUZZZ4GXGN052397");
+    expect(extract.vehicleInfo.vinCode).toBe("WAUZZZ4G8GNZ00065");
     expect(extract.vehicleInfo.transmission).toContain("G1G");
   });
 
@@ -817,7 +817,7 @@ describe("dīlera lauku piemērošana", () => {
   it("AutoDNA nepārraksta API lauku un latviešu vērtību liek angliski", () => {
     const blocks = createDefaultSourceBlocks();
     blocks.auto_records.outvin = {
-      ...emptyOutvinDataBundle("WAUZZZ4GXGN052397"),
+      ...emptyOutvinDataBundle("WAUZZZ4G8GNZ00065"),
       vehicleInfo: {
         ...emptyOutvinVehicleInfo(),
         color: "Havana Black Metallic (LY8X)",

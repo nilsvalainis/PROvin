@@ -123,7 +123,7 @@ describe("statusa veids no VIN SCAN karogiem", () => {
 
   it("NICB bojāeja ne-ASV VIN -> nekas; ASV VIN -> totālā bojāeja", () => {
     const nicb = scan({ id: "nicb", summary: "NICB: total loss ieraksts" });
-    expect(detectSpecialStatusVariant(blocks({}), { vinScan: { indicators: [nicb] }, vin: "WBA5R1C0XLFH42873" })).toBeNull();
+    expect(detectSpecialStatusVariant(blocks({}), { vinScan: { indicators: [nicb] }, vin: "WBA5R1C09LFZ00102" })).toBeNull();
     expect(detectSpecialStatusVariant(blocks({}), { vinScan: { indicators: [nicb] }, vin: "1G1ZD5ST0LF000000" })).toBe("total_loss");
   });
 

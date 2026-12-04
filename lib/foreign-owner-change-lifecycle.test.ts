@@ -262,7 +262,7 @@ describe("etaloni (21.11)", () => {
   });
 
   it("GLE (mnt.ee): viena maiņa Igaunijā; carVertical Latvijā nekad", () => {
-    const ev = lifecycleOf("WDC1671191A090035", true);
+    const ev = lifecycleOf("WDC1671141A090035", true);
     expect(owners(ev).map((s) => s.split(" | ").slice(0, 4).join(" | "))).toEqual([
       "11.01.2023 | Īpašnieka maiņa |  | Igaunija",
     ]);
@@ -270,8 +270,8 @@ describe("etaloni (21.11)", () => {
   });
 
   it("E350e: bez ķekša nekā; ar ķeksi NL 2 kartītes + Somijas kopkartīte", () => {
-    expect(owners(lifecycleOf("WDD2130501A190037"))).toEqual([]);
-    expect(owners(lifecycleOf("WDD2130501A190037", true)).map((s) => s.split(" | ").slice(0, 4).join(" | "))).toEqual([
+    expect(owners(lifecycleOf("WDD21305X1A190037"))).toEqual([]);
+    expect(owners(lifecycleOf("WDD21305X1A190037", true)).map((s) => s.split(" | ").slice(0, 4).join(" | "))).toEqual([
       "29.12.2021 | Īpašnieka maiņa |  | Nīderlande",
       "06.01.2022 | Īpašnieka maiņa |  | Nīderlande",
       "08.2022 | 6 īpašnieku maiņas Somijā | 08.2022-04.2023 (carVertical) | Somija",

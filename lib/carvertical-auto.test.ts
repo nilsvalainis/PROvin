@@ -13,7 +13,7 @@ import {
 import { CARVERTICAL_AUTOMATIC_FLOW_SOURCE_FILES, authorizeCarVerticalBackgroundPurchase } from "@/lib/carvertical-purchase";
 import { importChain, importedBindings, reachableProjectFiles } from "@/lib/vin-scan/test-helpers/import-graph";
 
-const VIN = "TMBLD9NS7J8038392";
+const VIN = "TMBLD9NS4J8Z00046";
 const SID = "cs_test_order_1";
 const PDF = new Uint8Array(Buffer.from("%PDF-1.7\nanonimizēts\n"));
 /** Anonimizēta CarVertical PDF teksta slāņa fiksācija (struktūra kā īstā atskaitē, VIN izdomāts). */

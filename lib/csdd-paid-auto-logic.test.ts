@@ -76,7 +76,7 @@ describe("numurzīme", () => {
     expect(csddPaidAutoPlate({ enteredPlates: ["zz-9947"] })).toBe("ZZ9947");
   });
   it("VIN vai ārzemju numurs neder", () => {
-    expect(csddPaidAutoPlate({ enteredPlates: ["WBA5R1C0XLFH42873"] })).toBeNull();
+    expect(csddPaidAutoPlate({ enteredPlates: ["WBA5R1C09LFZ00102"] })).toBeNull();
     expect(csddPaidAutoPlate({ enteredPlates: ["B123XYZ", "", null] })).toBeNull();
     expect(csddPaidAutoPlate({})).toBeNull();
   });

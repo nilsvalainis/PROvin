@@ -24,7 +24,7 @@ import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 const f = (key: string, value: string) => ({ key, label: key, value });
 const base = { photoUrls: [], raw: null, rawHistory: null, rawDetail: null, rawImages: null, photos: [] };
 
-/** Saīsināts WAUZZZF43PA018831 (Nila 23.11 fails): BCA + Openlane vienā dienā, atslēgas 2 vs 1. */
+/** Saīsināts WAUZZZF43PAZ00078 (Nila 23.11 fails): BCA + Openlane vienā dienā, atslēgas 2 vs 1. */
 const bca: ThecarapiAdminRecord = {
   ...base,
   site: "bca",
@@ -114,7 +114,7 @@ const openlane: ThecarapiAdminRecord = {
 };
 
 const summary = {
-  vin: "WAUZZZF43PA018831",
+  vin: "WAUZZZF43PAZ00078",
   title: "Audi 2.0 40 TDI BUSIN ADVAN. S TRONIC",
   auctions: [
     { key: "bca:8001732514", date: "2026-10-21", platform: "BCA", country: "Itālija", km: 193320, priceEur: 12409, photos: 0 },
@@ -270,7 +270,7 @@ describe("izsoļu arhīva PDF HTML (katalogs, PROVIN PDF valoda)", () => {
       expect(html).toContain(`<p class="pdf-subhead">${t}</p>`);
     }
     expect(html).toMatch(/13\s070\s€/);
-    expect(html).toContain("PROVIN.LV · IZSOĻU ARHĪVS · Audi A4 Avant 40 TDI · VIN WAUZZZF43PA018831");
+    expect(html).toContain("PROVIN.LV · IZSOĻU ARHĪVS · Audi A4 Avant 40 TDI · VIN WAUZZZF43PAZ00078");
     expect(html).toContain('class="pdf-doc-footer"');
     expect(html).toContain('data-provin-fonts","ready"');
     expect(html).not.toMatch(/aa-theme|aa-tl\b/);
@@ -344,7 +344,7 @@ describe("izsoļu arhīva PDF HTML (katalogs, PROVIN PDF valoda)", () => {
     expect(auctionArchiveDescriptions(bca)).toEqual([]);
     expect(auctionArchiveDescriptions(openlane)).toEqual(["Kratzer an der Stoßstange hinten, Service neu"]);
     expect(auctionArchiveTextsToTranslate([bca, openlane])).toEqual(["Kratzer an der Stoßstange hinten, Service neu", "Comfort - Massagesitze vorne"]);
-    expect(auctionArchivePdfFilename("wauzzzf43pa018831")).toBe("IZSOLU_ARHIVS_WAUZZZF43PA018831.pdf");
+    expect(auctionArchivePdfFilename("wauzzzf43paz00078")).toBe("IZSOLU_ARHIVS_WAUZZZF43PAZ00078.pdf");
   });
 });
 
@@ -394,7 +394,7 @@ describe("izsoļu arhīva PDF klienta valodā (EN/RU/DE)", () => {
     expect(html).toContain("(original)</span> Kratzer");
     expect(html).toContain("Data from the European auction portal archive");
     expect(html).toContain("PROVIN.LV · AUCTION ARCHIVE");
-    expect(html).toContain("<title>AUCTION_ARCHIVE_WAUZZZF43PA018831_EN.pdf</title>");
+    expect(html).toContain("<title>AUCTION_ARCHIVE_WAUZZZF43PAZ00078_EN.pdf</title>");
     for (const lv of ["IZSOĻU ARHĪVS", "Eiropas izsoļu arhīvs", "Pēdējā izsole", "Ģenerēts", "Izsoļu hronoloģija", "(oriģināls)", "Dati no Eiropas"]) {
       expect(html).not.toContain(lv);
     }
@@ -411,14 +411,14 @@ describe("izsoļu arhīva PDF klienta valodā (EN/RU/DE)", () => {
     const html = build();
     expect(html).toBe(build("lv"));
     expect(html).toContain('<html lang="lv">');
-    expect(html).toContain("<title>IZSOLU_ARHIVS_WAUZZZF43PA018831.pdf</title>");
+    expect(html).toContain("<title>IZSOLU_ARHIVS_WAUZZZF43PAZ00078.pdf</title>");
     expect(html).toContain("2 izsoles");
   });
 
   it("faila nosaukums klienta valodā (buildReportPdfFilename)", () => {
-    expect(auctionArchivePdfFilename("WAUZZZF43PA018831", "en")).toBe("AUCTION_ARCHIVE_WAUZZZF43PA018831_EN.pdf");
-    expect(auctionArchivePdfFilename("WAUZZZF43PA018831", "de")).toBe("AUKTIONSARCHIV_WAUZZZF43PA018831_DE.pdf");
-    expect(auctionArchivePdfFilename("WAUZZZF43PA018831")).toBe("IZSOLU_ARHIVS_WAUZZZF43PA018831.pdf");
+    expect(auctionArchivePdfFilename("WAUZZZF43PAZ00078", "en")).toBe("AUCTION_ARCHIVE_WAUZZZF43PAZ00078_EN.pdf");
+    expect(auctionArchivePdfFilename("WAUZZZF43PAZ00078", "de")).toBe("AUKTIONSARCHIV_WAUZZZF43PAZ00078_DE.pdf");
+    expect(auctionArchivePdfFilename("WAUZZZF43PAZ00078")).toBe("IZSOLU_ARHIVS_WAUZZZF43PAZ00078.pdf");
   });
 
   it("avota teksti tulkoti klienta valodā (nevis LV)", async () => {

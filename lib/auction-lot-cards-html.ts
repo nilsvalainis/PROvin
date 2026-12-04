@@ -197,7 +197,7 @@ function gridHtml(title: string, grid: ThecarapiPdfGrid | null): string {
   return `<div class="aa-block">${subhead(title)}<table class="aa-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
-/** AUTO1 testa brauciena anketa: veikts / kur, «Bez piezīmēm: ...», problēmas sarkanā (02.12, WBAUY11090A908811). */
+/** AUTO1 testa brauciena anketa: veikts / kur, «Bez piezīmēm: ...», problēmas sarkanā (02.12, WBAUY11000AZ00130). */
 export function auctionLotTestDriveBlockHtml(model: Pick<ThecarapiPdfModel, "testDrive">, lang: ClientReportLang = "lv"): string {
   if (!model.testDrive) return "";
   const rows = auto1TestDriveRows(model.testDrive, lang);

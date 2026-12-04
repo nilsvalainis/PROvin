@@ -4,7 +4,7 @@ import { oneautoIngestOutcome, oneautoIngestValueForProducts } from "@/lib/oneau
 import { emptyOneautoIngest, mergeOneautoProductResults } from "@/lib/oneauto-to-auto-records";
 import { asvBlockAfterIngest, asvIngestOutcome, speckrIngestOutcome } from "@/lib/source-ingest-outcomes";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const NOW = "2026-12-02T20:00:00.000Z";
 
 describe("oneautoIngestOutcome (tā pati loģika pārlūkā un serverī)", () => {

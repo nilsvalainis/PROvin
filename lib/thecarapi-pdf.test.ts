@@ -32,7 +32,7 @@ function photo(n: number, extra: Partial<ThecarapiStoredPhoto> = {}): ThecarapiS
   };
 }
 
-describe("TheCarApi PDF bloks WBA6X310305V99966", () => {
+describe("TheCarApi PDF bloks WBA6X310305Z00106", () => {
   const records = buildThecarapiAdminRecords({
     historyJson: {
       auctions: [
@@ -141,7 +141,7 @@ describe("TheCarApi PDF bloks WBA6X310305V99966", () => {
     const html = buildClientReportDocumentHtml({
       payload: {
         sessionId: "manual_order_test",
-        vin: "WBA6X310305V99966",
+        vin: "WBA6X310305Z00106",
         created: Date.now(),
         amountTotal: 7999,
         currency: "eur",

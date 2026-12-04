@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const VIN = "WBSAE0C06PCL70372";
+const VIN = "WBSAE0C05PCZ00136";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -104,7 +104,7 @@ describe("JoJ API VIN SCAN", () => {
     expect(second.parse.auctions?.[0]?.venue).toBe("Copart");
     expect(fetchImpl).toHaveBeenCalledTimes(1);
 
-    const noneVin = "WBA5R1C0XLFH42873";
+    const noneVin = "WBA5R1C09LFZ00102";
     const noneFetch = vi.fn(async () => new Response("{}", { status: 404 }));
     const none1 = await fetchJojSearchVin(noneVin, {
       env: { JOJ_API_KEY: "jk_test" },
@@ -208,7 +208,7 @@ describe("JoJ API VIN SCAN", () => {
     expect(out429.parse.summary).toMatch(/limits/);
     expect(out429.httpStatus).toBe(429);
     expect(out429.fromCache).toBe(false);
-    const none = await fetchJojSearchVin("WBA5R1C0XLFH42873", {
+    const none = await fetchJojSearchVin("WBA5R1C09LFZ00102", {
       env: { JOJ_API_KEY: "jk_test" },
       fetchImpl: vi.fn(async () => new Response("{}", { status: 404 })),
       skipCache: true,

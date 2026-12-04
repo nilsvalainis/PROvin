@@ -35,7 +35,7 @@ const base: DealerReviewScoreInput = {
 
 const ms = (d: string) => Date.parse(`${d}T12:00:00Z`);
 
-// A - WBA5K11000D942446, BMW 530d Touring, 31 ieraksts.
+// A - WBA5K11090DZ00096, BMW 530d Touring, 31 ieraksts.
 const A: DealerReviewScoreInput = {
   ...base,
   recordCount: 31,
@@ -64,7 +64,7 @@ const B: DealerReviewScoreInput = {
   shadowVerdict: "would_send",
 };
 
-// C - WBAWY51000L877520, BMW X3 xDrive30d, 12 ieraksti līdz 2018.
+// C - WBAWY51040LZ00135, BMW X3 xDrive30d, 12 ieraksti līdz 2018.
 const C: DealerReviewScoreInput = {
   ...base,
   recordCount: 12,
@@ -76,7 +76,7 @@ const C: DealerReviewScoreInput = {
   shadowVerdict: "would_send",
 };
 
-// D - WAUZZZF47HA003895, Audi A4 Allroad, 1 ieraksts pie 252 933 km.
+// D - WAUZZZF41HAZ00081, Audi A4 Allroad, 1 ieraksts pie 252 933 km.
 const D: DealerReviewScoreInput = {
   ...base,
   recordCount: 1,
@@ -235,7 +235,7 @@ describe("detectDealerTaxiSignals", () => {
   });
 
   it("937 cita markā bez taxi teksta nav taxi; ar «TAXI/RENTAL» ir", () => {
-    expect(detectDealerTaxiSignals({ vin: "WBA5K11000D942446", equipment: [{ code: "937", description: "Comfort seats" }] })).toEqual([]);
+    expect(detectDealerTaxiSignals({ vin: "WBA5K11090DZ00096", equipment: [{ code: "937", description: "Comfort seats" }] })).toEqual([]);
     expect(
       detectDealerTaxiSignals({
         vin: "WDD2122231A338701",
@@ -247,7 +247,7 @@ describe("detectDealerTaxiSignals", () => {
   it("izņēmumi: Without taxi alarm, 9A0, Parts excluded for TAXI, TAXI Adm variant", () => {
     expect(
       detectDealerTaxiSignals({
-        vin: "WAUZZZF47HA003895",
+        vin: "WAUZZZF41HAZ00081",
         equipment: [
           { code: "9A0", description: "Without taxi alarm system" },
           { code: "4901", description: "Parts excluded for TAXI" },
@@ -337,7 +337,7 @@ describe("buildDealerReviewScoreInput", () => {
     ];
     const input = buildDealerReviewScoreInput({
       autoRecords: blockWith(rows),
-      job: { status: "done", vin: "WBA5K11000D942446", createdAt: "2026-11-11T10:00:00Z" },
+      job: { status: "done", vin: "WBA5K11090DZ00096", createdAt: "2026-11-11T10:00:00Z" },
     });
     expect(input.recordCount).toBe(9);
     expect(input.majorWorks.map((m) => m.label)).toEqual(["EGR dzesētājs / vārsts"]);
@@ -357,7 +357,7 @@ describe("buildDealerReviewScoreInput", () => {
     ];
     const input = buildDealerReviewScoreInput({
       autoRecords: blockWith(rows),
-      job: { status: "done", vin: "WBAWY51000L877520", createdAt: "2026-11-18T10:00:00Z" },
+      job: { status: "done", vin: "WBAWY51040LZ00135", createdAt: "2026-11-18T10:00:00Z" },
     });
     expect(input.paintSigns.map((p) => p.date)).toEqual(["12.08.2016"]);
   });
@@ -367,7 +367,7 @@ describe("buildDealerReviewScoreInput", () => {
       autoRecords: blockWith([]),
       job: {
         status: "no_data",
-        vin: "YV1XZEFV1P2071043",
+        vin: "YV1XZEFV7P2Z00150",
         createdAt: "2026-11-14T10:00:00Z",
         refund: { at: "2026-11-15T10:00:00Z", amountCents: 2499, stripeRefundId: "re_x", by: "admin", reason: "no_data" },
       },
@@ -381,7 +381,7 @@ describe("buildDealerReviewScoreInput", () => {
       autoRecords: blockWith([row("08.01.2025", 252_933, "DPF")]),
       job: {
         status: "done",
-        vin: "WAUZZZF47HA003895",
+        vin: "WAUZZZF41HAZ00081",
         createdAt: "2026-11-17T10:00:00Z",
         shadowGate: {
           verdict: "would_hold",

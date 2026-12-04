@@ -202,7 +202,7 @@ describe("PDF sadaļa", () => {
   });
 
   it("BF cena saitē: tikai BF laikā un BF piemaksai; citādi bez cenas", () => {
-    const base = { vin: "WBA5R1C0XLFH42873", lang: "lv" as ClientReportLang, nowMs: NOW, bfChargeCents: 7999 };
+    const base = { vin: "WBA5R1C09LFZ00102", lang: "lv" as ClientReportLang, nowMs: NOW, bfChargeCents: 7999 };
     const bf = dealerSignalsAuditLinkFromOffer({ url: "https://x.lv/a", chargeCents: 7999 }, { ...base, bfWindow: () => true });
     expect(bf).toEqual({ url: "https://x.lv/a", priceLabel: "79,99 €", offer: true });
     // Makets B (28.11): PDF info rindā cenu neliek.
@@ -214,7 +214,7 @@ describe("PDF sadaļa", () => {
       dealerSignalsAuditLinkFromOffer({ url: "https://x.lv/a", chargeCents: 7500 }, { ...base, bfWindow: () => true }),
     ).toEqual({ url: "https://x.lv/a", offer: true });
     expect(dealerSignalsAuditLinkFromOffer(null, { ...base, bfWindow: () => true })).toEqual({
-      url: "https://www.provin.lv/lv?plan=audits&vin=WBA5R1C0XLFH42873",
+      url: "https://www.provin.lv/lv?plan=audits&vin=WBA5R1C09LFZ00102",
     });
     expect(dealerSignalsFallbackAuditUrl("", "en")).toBe("https://www.provin.lv/en?plan=audits");
   });
@@ -245,7 +245,7 @@ describe("PDF sadaļa", () => {
 
 describe("e-pasta rinda", () => {
   const msg = (signalsLine: boolean, lang: ClientReportLang = "lv", situation: "ready" | "no_data" = "ready") =>
-    buildDealerSendMessage({ channel: "email", situation, b2b: false, vin: "WBA5R1C0XLFH42873", lang, signalsLine }).text;
+    buildDealerSendMessage({ channel: "email", situation, b2b: false, vin: "WBA5R1C09LFZ00102", lang, signalsLine }).text;
 
   it("tikai, ja sadaļa ieslēgta un «Dati gatavi»", () => {
     expect(msg(false)).not.toContain(DEALER_SIGNALS_EMAIL_LINE.lv);

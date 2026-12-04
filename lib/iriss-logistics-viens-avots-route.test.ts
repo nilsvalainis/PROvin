@@ -7,7 +7,7 @@ import { emptyCarV2, type AutoparksCarV2 } from "@/lib/iriss-autoparks-v2";
 import type { IrissSection } from "@/lib/staff-roles";
 import type { AdminOrStaffActor } from "@/lib/staff-auth";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 const state = vi.hoisted(() => ({
   actor: null as unknown as AdminOrStaffActor,

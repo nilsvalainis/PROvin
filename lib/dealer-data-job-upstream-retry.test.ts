@@ -22,8 +22,8 @@ import {
   type DealerDataJob,
 } from "@/lib/dealer-data-job-types";
 
-/** Nils 27.11: WBAMX31060C796522 - OneAuto oe_service_history 502, adminā «Kļūda: upstream_error». */
-const VIN = "WBAMX31060C796522";
+/** Nils 27.11: WBAMX31080CZ00122 - OneAuto oe_service_history 502, adminā «Kļūda: upstream_error». */
+const VIN = "WBAMX31080CZ00122";
 const T0 = Date.parse("2026-11-27T18:10:00.000Z");
 
 function job(patch: Partial<DealerDataJob> = {}): DealerDataJob {

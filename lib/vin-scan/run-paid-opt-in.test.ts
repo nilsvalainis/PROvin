@@ -24,7 +24,7 @@ vi.mock("@/lib/vin-scan/probes", async () => {
 
 import { runVinScan, sanitizeVinScanPaidSourceIds, sanitizeVinScanSourceIds } from "@/lib/vin-scan/run";
 
-const VIN = "WBANP71040CY09201";
+const VIN = "WBANP71070CZ00124";
 
 beforeEach(() => {
   probeCalls.length = 0;

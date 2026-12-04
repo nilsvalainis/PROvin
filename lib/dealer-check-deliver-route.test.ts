@@ -55,7 +55,7 @@ beforeEach(() => {
   state.admin = true;
   state.record = {
     id: ID,
-    vin: "WBA8A71070K896936",
+    vin: "WBA8A71030KZ00108",
     template: "cits",
     vehicle: { make: "BMW", model: "320d" },
   };
@@ -75,7 +75,7 @@ describe("dīlera datu piegādes API", () => {
     const res = await GET(new Request(`http://x/api/admin/dealer-check/deliver?id=${ID}`));
     const body = (await res.json()) as { autoparks: unknown; email: { subject: string } };
     expect(body.autoparks).toBeNull();
-    expect(body.email.subject).toContain("WBA8A71070K896936");
+    expect(body.email.subject).toContain("WBA8A71030KZ00108");
   });
 
   it("e-pasts bez apstiprinājuma netiek sūtīts", async () => {

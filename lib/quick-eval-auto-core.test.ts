@@ -19,7 +19,7 @@ import {
 import type { SourceIssue } from "@/lib/source-consistency";
 import { buildVinScanIndicator } from "@/lib/vin-scan/types";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const NOW = Date.parse("2026-11-26T12:00:00Z");
 const AT = "2026-11-26T11:00:00.000Z";
 

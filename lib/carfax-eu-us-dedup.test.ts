@@ -7,7 +7,7 @@ import { CARFAX_US_SUBARU_TEXT } from "@/lib/carfax-us-report-parse.fixtures";
 
 const NOW = new Date("2026-12-02T12:00:00Z");
 
-/** Subaru Forester (JF2SJGDC4FH416227 sausā ielase 02.12): EU 12 nobraukumi / 18 notikumi, ASV 13 / 21. */
+/** Subaru Forester (JF2SJGDC8FHZ00028 sausā ielase 02.12): EU 12 nobraukumi / 18 notikumi, ASV 13 / 21. */
 describe("CARFAX EU + ASV: tas pats nobraukuma rādījums - viena rinda", () => {
   it("tolerance: tas pats datums, ±1 % vai ±200 km", () => {
     expect(carfaxSameOdometerReading("27.01.2020", "83423", "27.01.2020", "83424")).toBe(true);

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { emptyCcVinBlock } from "@/lib/cc-vin-report";
 import { runThecarapiIngest, THECARAPI_TIMEOUT_ERROR_LV } from "@/lib/thecarapi-ingest-client";
 
-const VIN = "WAUZZZF43PA018831";
+const VIN = "WAUZZZF43PAZ00078";
 
 type Call = { url: string; method: string; body: Record<string, unknown> | null };
 

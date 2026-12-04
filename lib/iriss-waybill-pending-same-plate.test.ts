@@ -25,7 +25,7 @@ const { createWaybillRequest, readWaybillRequestsDoc, cancelWaybillRequest } = a
 
 const future = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 const payload = (over: Partial<CreateWaybillInput> = {}): CreateWaybillInput => ({
-  vin: "WVGZZZE2ZNP090038",
+  vin: "WVGZZZE23NP090038",
   plate: "B193-7",
   brandModel: "VW TIGUAN",
   orderId: "",

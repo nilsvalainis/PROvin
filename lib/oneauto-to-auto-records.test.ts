@@ -97,7 +97,7 @@ describe("OneAuto → OFICIĀLĀ DĪLERA DATI", () => {
     const display = buildOneautoDisplay({
       oe_vin_lookup: {
         result: {
-          vehicle_identification_number: "WBAVL12090VX12345",
+          vehicle_identification_number: "WBAVL120X0VZ00131",
           oem_vehicle_desc: "BMW X1 (E84) xDrive 20 d",
           manufacturer_desc: "BMW",
           oem_model_range_desc: "X1 (E84)",
@@ -119,11 +119,11 @@ describe("OneAuto → OFICIĀLĀ DĪLERA DATI", () => {
     });
     const next = applyOneautoToAutoRecords(emptyAutoRecordsBlock(), {
       display,
-      ingest: { ...emptyOneautoIngest(), lastFetchedVin: "WBAVL12090VX12345" },
+      ingest: { ...emptyOneautoIngest(), lastFetchedVin: "WBAVL120X0VZ00131" },
       vehicleOverride: true,
     });
     const info = next.outvinReport?.vehicleInfo;
-    expect(info?.vinCode).toBe("WBAVL12090VX12345");
+    expect(info?.vinCode).toBe("WBAVL120X0VZ00131");
     expect(info?.model).toBe("BMW X1 (E84) xDrive 20 d");
     expect(info?.modelSeries).toBe("X1 (E84)");
     expect(info?.productionDate).toBe("2012");

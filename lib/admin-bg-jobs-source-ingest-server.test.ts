@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BgJob } from "@/lib/admin-bg-jobs-core";
 import { createDefaultSourceBlocks, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const SID = "cs_test_ingest_srv";
 
 const m = vi.hoisted(() => ({

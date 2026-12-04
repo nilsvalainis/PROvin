@@ -7,8 +7,8 @@ import { buildManualOrderPaidEmail } from "@/lib/manual-order-payment";
 /** E-pastu sakārtošana 06.11 (Nils "jā"): A tēmas, B summas/teksti. */
 describe("e-pastu tēmas un summas", () => {
   it("viens tēmas formāts PROVIN · notikums · produkts · VIN", () => {
-    expect(provinEmailSubject("Atskaite gatava", { product: "PROVIN AUDITS", vin: "wdc1671191a090035" })).toBe(
-      "PROVIN · Atskaite gatava · PROVIN AUDITS · WDC1671191A090035",
+    expect(provinEmailSubject("Atskaite gatava", { product: "PROVIN AUDITS", vin: "wdc1671141a090035" })).toBe(
+      "PROVIN · Atskaite gatava · PROVIN AUDITS · WDC1671141A090035",
     );
     expect(provinEmailSubject("Maksājums saņemts", { vin: "ABC" })).toBe("PROVIN · Maksājums saņemts");
     expect(provinEmailSubject("Apmaksa saņemta", { product: "  " })).toBe("PROVIN · Apmaksa saņemta");
@@ -22,8 +22,8 @@ describe("e-pastu tēmas un summas", () => {
   });
 
   it("atgādinājums bez tālruņa un IRISS, ar PROVIN tēmu", () => {
-    const c = unpaidReminderFallbackCopy({ vin: "WDC1671191A090035", paymentUrl: "https://www.provin.lv/apmaksa/x" });
-    expect(c.subject).toBe("PROVIN · Pasūtījums gaida apmaksu · WDC1671191A090035");
+    const c = unpaidReminderFallbackCopy({ vin: "WDC1671141A090035", paymentUrl: "https://www.provin.lv/apmaksa/x" });
+    expect(c.subject).toBe("PROVIN · Pasūtījums gaida apmaksu · WDC1671141A090035");
     expect(c.text).not.toMatch(/\+371|29\s?502|IRISS|zvaniet/);
     expect(c.text).toContain("https://www.provin.lv/apmaksa/x");
   });
@@ -31,10 +31,10 @@ describe("e-pastu tēmas un summas", () => {
   it("AUDITS „atskaite gatava” rāda reālos pielikumus", () => {
     const v = buildReportReadyEmailVars({
       kind: "audits",
-      vin: "WDC1671191A090035",
-      attachmentLines: ["PROVIN_AUDITS_WDC1671191A090035.pdf", "Rekins_PRV-1042.pdf"],
+      vin: "WDC1671141A090035",
+      attachmentLines: ["PROVIN_AUDITS_WDC1671141A090035.pdf", "Rekins_PRV-1042.pdf"],
     });
-    expect(v.pielikumi).toContain("- PROVIN_AUDITS_WDC1671191A090035.pdf");
+    expect(v.pielikumi).toContain("- PROVIN_AUDITS_WDC1671141A090035.pdf");
     expect(v.pielikumi).toContain("- Rekins_PRV-1042.pdf");
     expect(v.pielikumi).not.toContain("Papildu materiālus");
   });

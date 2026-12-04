@@ -19,7 +19,7 @@ const gate = (verdict: "would_send" | "would_hold", at = "2026-11-22T10:00:00.00
 
 const job = (id: string, over: Partial<DealerDataJob>): DealerDataJob => ({
   sessionId: id,
-  vin: "WBAMZ71040DM71041",
+  vin: "WBAMZ71050DZ00123",
   status: "done",
   attempts: 1,
   createdAt: "2026-11-22T09:00:00.000Z",

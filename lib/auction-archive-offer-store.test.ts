@@ -31,7 +31,7 @@ async function jpeg(color: string): Promise<Buffer> {
   return sharp({ create: { width: 64, height: 48, channels: 3, background: color } }).jpeg().toBuffer();
 }
 
-const summary = { vin: "WAUZZZF43PA018831", title: "Audi A4", auctions: [], photoCount: 2, manualSources: [] };
+const summary = { vin: "WAUZZZF43PAZ00078", title: "Audi A4", auctions: [], photoCount: 2, manualSources: [] };
 
 describe("izsoļu arhīva krātuve", () => {
   let dir = "";
@@ -121,12 +121,12 @@ describe("izsoļu arhīva krātuve", () => {
     const s = await load();
     const photos = await import("@/lib/auction-archive-offer-photos");
     const red = await jpeg("#c00000");
-    const stored = new Map([["tcWAUZZZF43PA018831/" + ph(1), red]]);
+    const stored = new Map([["tcWAUZZZF43PAZ00078/" + ph(1), red]]);
     const fetched: string[] = [];
     const res = await photos.persistAuctionArchivePhotos({
       sessionId: SID,
       sources: [
-        { id: ph(1), auctionKey: "openlane:1", date: "2026-10-21", caption: "a", stored: { sessionId: "tcWAUZZZF43PA018831", photoId: ph(1) } },
+        { id: ph(1), auctionKey: "openlane:1", date: "2026-10-21", caption: "a", stored: { sessionId: "tcWAUZZZF43PAZ00078", photoId: ph(1) } },
         { id: ph(2), auctionKey: "openlane:1", date: "2026-10-21", caption: "b", url: "https://cdn.example/b.jpg" },
         { id: ph(3), auctionKey: "openlane:1", date: "2026-10-21", caption: "c", url: "https://cdn.example/gone.jpg" },
       ],
@@ -192,7 +192,7 @@ describe("izsoļu arhīva krātuve", () => {
     const photos = await import("@/lib/auction-archive-offer-photos");
     const base = { venue: "Openlane", fields: [], raw: null, rawHistory: null, rawDetail: null, rawImages: null };
     const out = photos.collectAuctionArchivePhotoSources({
-      vin: "WAUZZZF43PA018831",
+      vin: "WAUZZZF43PAZ00078",
       sessionId: SID,
       block: {
         thecarapiRecords: [
@@ -214,7 +214,7 @@ describe("izsoļu arhīva krātuve", () => {
       },
     });
     expect(out.map((s) => s.auctionKey)).toEqual(["openlane:1", "openlane:1", "bca:2", "manual"]);
-    expect(out[0]).toMatchObject({ id: ph(1), stored: { sessionId: "tcWAUZZZF43PA018831", photoId: ph(1) }, caption: "Openlane · 21.10.2026" });
+    expect(out[0]).toMatchObject({ id: ph(1), stored: { sessionId: "tcWAUZZZF43PAZ00078", photoId: ph(1) }, caption: "Openlane · 21.10.2026" });
     expect(out[1]!.url).toBe("https://c/1b.jpg");
     expect(out[3]).toMatchObject({ id: ph(8), date: "2024-05-12", stored: { sessionId: SID, photoId: ph(8) } });
   });

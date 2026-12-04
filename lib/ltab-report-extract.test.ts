@@ -128,7 +128,7 @@ Izziņa ir sagatavota automātiski no OCTA informācijas sistēmas.`;
     const html = buildClientReportDocumentHtml({
       payload: {
         sessionId: "cs_test",
-        vin: "WAUZZZ4G5GN185536",
+        vin: "WAUZZZ4G4GNZ00063",
         created: Date.now(),
         amountTotal: 7999,
         currency: "eur",

@@ -14,12 +14,12 @@ import {
   parseVinScanManualOrderInput,
 } from "@/lib/vin-scan/manual-order-seed";
 
-const VIN = "TMBJH9NP9N7043581";
+const VIN = "TMBJH9NP1N7Z00038";
 
 const SAMPLE_XML = `<?xml version="1.0"?>
 <TL_DATI>
   <RN>ZZ9975</RN>
-  <VIN>TMBJH9NP9N7043581</VIN>
+  <VIN>TMBJH9NP1N7Z00038</VIN>
   <MARKA>SKODA</MARKA>
   <MODELIS>SUPERB</MODELIS>
   <GADS>2012</GADS>

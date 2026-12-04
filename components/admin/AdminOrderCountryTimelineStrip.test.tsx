@@ -16,7 +16,7 @@ describe("laika josla - galvene ar VIN, Reģ. nr. un progresu", () => {
     const html = renderHtml(
       <AdminOrderCountryTimelineStrip
         sourceBlocks={blocks}
-        vin="WAUZZZ8R3GA138556"
+        vin="WAUZZZ8R3GAZ00073"
         plate="AB1234"
         listingHref="https://www.ss.lv/msg/lv/transport/cars/x.html"
         progressPct={21}
@@ -24,7 +24,7 @@ describe("laika josla - galvene ar VIN, Reģ. nr. un progresu", () => {
     );
     const head = html.slice(html.indexOf('class="provin-timeline-head"'), html.indexOf("provin-timeline-empty"));
     expect(head).toContain("Laika josla · visi avoti");
-    expect(head).toContain("WAUZZZ8R3GA138556");
+    expect(head).toContain("WAUZZZ8R3GAZ00073");
     expect(head).toContain('aria-label="Kopēt VIN starpliktuvē"');
     expect(head).toContain('href="https://www.ss.lv/msg/lv/transport/cars/x.html"');
     expect(head).toContain('target="_blank"');
@@ -80,10 +80,10 @@ describe("laika josla - galvene ar VIN, Reģ. nr. un progresu", () => {
 describe("03.12: kompakta galvene citās cilnēs (audita 1. punkts A)", () => {
   it("compact režīmā nav valstu joslas, VIN SCAN kartīte iekšā tajā pašā kartītē", () => {
     const html = renderHtml(
-      <AdminOrderCountryTimelineStrip sourceBlocks={createDefaultSourceBlocks()} vin="WBA5R1C0XLFH42873" compact footer={<b>VINSCAN</b>} />,
+      <AdminOrderCountryTimelineStrip sourceBlocks={createDefaultSourceBlocks()} vin="WBA5R1C09LFZ00102" compact footer={<b>VINSCAN</b>} />,
     );
     expect(html).toContain("provin-timeline-strip--compact");
-    expect(html).toContain("WBA5R1C0XLFH42873");
+    expect(html).toContain("WBA5R1C09LFZ00102");
     expect(html).toContain("VINSCAN");
     expect(html).not.toContain("provin-timeline-track");
     expect(html).not.toContain("Avotos vēl nav datumu");

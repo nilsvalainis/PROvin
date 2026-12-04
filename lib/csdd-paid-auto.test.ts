@@ -106,7 +106,7 @@ describe("rinda", () => {
   });
 
   it("bez LV numura -> 'nav LV numura', SMS nekad", async () => {
-    const j = await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "WBA5R1C0XLFH42873" });
+    const j = await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "WBA5R1C09LFZ00102" });
     expect(j).toMatchObject({ state: "no_plate", plate: "" });
     expect((await runCsddPaidAutoOnce(ID))?.state).toBe("no_plate");
     expect(h.smsLink).not.toHaveBeenCalled();

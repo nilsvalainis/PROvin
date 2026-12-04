@@ -15,7 +15,7 @@ import {
 } from "@/lib/atra-parbaude";
 import type { DealerCheckHistoryEntry } from "@/lib/dealer-check-history";
 
-const VIN = "WBANP71040CY09201";
+const VIN = "WBANP71070CZ00124";
 
 function dealerEntry(over: Partial<DealerCheckHistoryEntry> = {}): DealerCheckHistoryEntry {
   return {

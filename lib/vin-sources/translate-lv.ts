@@ -243,7 +243,7 @@ const ET_TERMS: Record<string, string> = {
   "eestis registreerimine": "reģistrācija Igaunijā",
   registreerimistunnistus: "reģistrācijas apliecība",
   "esmane registreerimine": "pirmā reģistrācija",
-  // 03.12 (Lexus JTHADAAD905005103): mnt.ee notikumu un lauku teksti klienta PDF
+  // 03.12 (Lexus JTHADAAD205Z00030): mnt.ee notikumu un lauku teksti klienta PDF
   "tellitud numbrimärk väljastatud": "pasūtītā numurzīme izsniegta",
   "numbrimärk väljastatud": "numurzīme izsniegta",
   "registreerimiseelne nõuete kontroll": "pirmsreģistrācijas prasību pārbaude",

@@ -9,7 +9,7 @@ import {
 import { GOOGLE_REVIEW_URL } from "@/lib/messages/shared-blocks";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 
-const VIN = "WBAUY11040F054037";
+const VIN = "WBAUY11000FZ00129";
 const offer = { url: "https://www.provin.lv/lv/papildinajums/abc", priorCents: 2499, chargeCents: 7500, targetCents: 9999 };
 const CHANNELS: DealerSendChannel[] = ["email", "whatsapp"];
 const SITUATIONS: DealerSendSituation[] = ["ready", "no_data", "cancelled"];

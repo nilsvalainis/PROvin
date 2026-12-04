@@ -1,5 +1,5 @@
 /**
- * 04.12.2026 (WUAZZZF21MN901013, Audi RS 6, SE -> NL 2021): car.info rindām valsti nedrīkst piešķirt automātiski.
+ * 04.12.2026 (WUAZZZF27MNZ00142, Audi RS 6, SE -> NL 2021): car.info rindām valsti nedrīkst piešķirt automātiski.
  *
  * Parseris visām lapas rindām liek lapas tirgus valsti («Zviedrija»), arī pēc eksporta / noņemšanas no
  * uzskaites un sludinājumiem, kas nav Zviedrijā. PDF laika joslā tas deva Zviedrijas karogu 2026. gada

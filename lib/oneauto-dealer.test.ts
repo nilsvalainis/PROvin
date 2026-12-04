@@ -35,7 +35,7 @@ describe("OneAuto → oficiālā dīlera forma", () => {
 
   it("plain text aģentiem ir OFICIĀLĀ DĪLERA DATI ar eļļas un servisa laukiem", () => {
     const parsed = parseOneautoBlockRaw({
-      lastFetchedVin: "YV1DZ31A1F2705364",
+      lastFetchedVin: "YV1DZ31A6F2Z00148",
       display: {
         powertrain: [{ label: "Engine", value: "D4204T14" }],
         equipment: [{ label: "Panoramic roof", value: "Yes" }],

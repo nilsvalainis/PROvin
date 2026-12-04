@@ -14,12 +14,12 @@ describe("report-ready product emails", () => {
   });
 
   it("builds dealer subject without a consumer discount", () => {
-    expect(buildReportReadySubject("dealer", "WAUZZZF44LA062962")).toBe(
-      "PROVIN · Atskaite gatava · Oficiālā dīlera dati · WAUZZZF44LA062962",
+    expect(buildReportReadySubject("dealer", "WAUZZZF49LAZ00080")).toBe(
+      "PROVIN · Atskaite gatava · Oficiālā dīlera dati · WAUZZZF49LAZ00080",
     );
     const text = buildReportReadyPlainText({
       kind: "dealer",
-      vin: "WAUZZZF44LA062962",
+      vin: "WAUZZZF49LAZ00080",
       attachmentLines: ["OFICIALA_DILERA_DATI.pdf"],
     });
     expect(text).toContain("oficiālā dīlera dati");
@@ -46,7 +46,7 @@ describe("report-ready product emails", () => {
 
   it("dealer HTML does not offer a consumer discount", () => {
     const html = auditCompletedEmailHtml({
-      carVin: "WAUZZZF44LA062962",
+      carVin: "WAUZZZF49LAZ00080",
       attachmentLines: ["dileris.pdf"],
       productKind: "dealer",
     });
@@ -142,19 +142,19 @@ describe("report-ready product emails", () => {
   });
 
   it("sends the dealer ready subject and body in the client's chosen language", () => {
-    expect(buildReportReadySubject("dealer", "WAUZZZF44LA062962", "en")).toBe(
-      "PROVIN · Report ready · Official dealer data · WAUZZZF44LA062962",
+    expect(buildReportReadySubject("dealer", "WAUZZZF49LAZ00080", "en")).toBe(
+      "PROVIN · Report ready · Official dealer data · WAUZZZF49LAZ00080",
     );
-    expect(buildReportReadySubject("dealer", "WAUZZZF44LA062962", "ru")).toBe(
-      "PROVIN · Отчёт готов · Официальные данные дилера · WAUZZZF44LA062962",
+    expect(buildReportReadySubject("dealer", "WAUZZZF49LAZ00080", "ru")).toBe(
+      "PROVIN · Отчёт готов · Официальные данные дилера · WAUZZZF49LAZ00080",
     );
-    expect(buildReportReadySubject("dealer", "WAUZZZF44LA062962", "de")).toBe(
-      "PROVIN · Bericht fertig · Offizielle Händlerdaten · WAUZZZF44LA062962",
+    expect(buildReportReadySubject("dealer", "WAUZZZF49LAZ00080", "de")).toBe(
+      "PROVIN · Bericht fertig · Offizielle Händlerdaten · WAUZZZF49LAZ00080",
     );
 
     const textEn = buildReportReadyPlainText({
       kind: "dealer",
-      vin: "WAUZZZF44LA062962",
+      vin: "WAUZZZF49LAZ00080",
       attachmentLines: ["OFICIALA_DILERA_DATI_EN.pdf"],
       lang: "en",
     });
@@ -168,7 +168,7 @@ describe("report-ready product emails", () => {
     expect(textEn).not.toMatch(/[–—]/);
 
     const htmlDe = auditCompletedEmailHtml({
-      carVin: "WAUZZZF44LA062962",
+      carVin: "WAUZZZF49LAZ00080",
       attachmentLines: ["OFICIALA_DILERA_DATI_DE.pdf"],
       productKind: "dealer",
       lang: "de",

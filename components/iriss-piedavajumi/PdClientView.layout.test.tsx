@@ -50,7 +50,7 @@ function rec(): IrissPiedavajums {
     number: 301,
     status: "sent",
     validUntil: "2026-11-30",
-    vehicle: { ...r.vehicle, title: "BMW 320d Touring", vin: "WBA8E1105GK000001" },
+    vehicle: { ...r.vehicle, title: "BMW 320d Touring", vin: "WBA8E1100GKZ00109" },
     price: "18900",
     source: "auto1",
     auto1: AUTO1,

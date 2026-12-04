@@ -122,7 +122,7 @@ describe("dīlera pārbaužu saraksta filtrs", () => {
   const open = entry();
   const older = entry({
     id: "dc-history-old-02",
-    vin: "WBA8A71070K896936",
+    vin: "WBA8A71030KZ00108",
     plate: "AB-1000",
     template: "cits",
     createdAt: "2026-10-15T10:00:00.000Z",

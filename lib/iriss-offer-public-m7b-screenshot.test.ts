@@ -57,7 +57,7 @@ describe("IRISS offer M7b screenshots", () => {
     withPhotos.firstRegistration = "2012-06-13";
     withPhotos.odometerReading = "300 271 km";
     withPhotos.transmission = "Automātiskā";
-    withPhotos.vin = "F18B2CD103D3420F3";
+    withPhotos.vin = "F18B2CD123DZ00026";
     withPhotos.carPrice = "8499";
     withPhotos.attachments = [
       { id: PHOTO_A, name: "a.png", mimeType: "image/png", size: 80, dataUrl: PNG },
@@ -69,7 +69,7 @@ describe("IRISS offer M7b screenshots", () => {
     noPhotos.firstRegistration = "2012-06-13";
     noPhotos.odometerReading = "300 271 km";
     noPhotos.transmission = "Automātiskā";
-    noPhotos.vin = "F18B2CD103D3420F3";
+    noPhotos.vin = "F18B2CD123DZ00026";
     noPhotos.carPrice = "8499";
 
     order.offers = [withPhotos, noPhotos];

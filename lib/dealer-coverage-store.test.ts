@@ -14,7 +14,7 @@ vi.mock("@/lib/admin-order-draft-store", () => ({
 
 import { readDealerCoverageAggregate, recordDealerCoverageForSession } from "@/lib/dealer-coverage-store";
 
-const VIN = "WAUZZZ4G0EN000001";
+const VIN = "WAUZZZ4G2ENZ00060";
 
 describe("dealer-coverage-store (lokāli)", () => {
   beforeEach(async () => {

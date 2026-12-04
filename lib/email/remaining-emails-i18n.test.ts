@@ -18,7 +18,7 @@ import { messageTemplatesDocFromOverrides } from "@/lib/messages/shared-block-va
  */
 const LV_MARKERS = /[āēīūčšžģķļņĀĒĪŪČŠŽĢĶĻŅ]|\b(Labdien|Jūsu|Ar cieņu|Sveiki|Paldies|Pielikumā|Pasūtīt|Apmaksāt|Summa|Saite)\b/u;
 const FOREIGN = ["en", "ru", "de"] as const;
-const VIN = "WAUZZZF43PA018831";
+const VIN = "WAUZZZF43PAZ00078";
 const URL = "https://www.provin.lv/apmaksa/abc";
 
 function lvLeak(text: string): string | null {

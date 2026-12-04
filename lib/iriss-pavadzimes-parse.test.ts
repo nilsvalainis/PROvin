@@ -49,7 +49,7 @@ Pavadzīmes derīguma termiņš: 14.06.2026. plkst. 12:24
 const WITH_VIN = `
 Pavadzīme Nr. P00999
 tirdzniecības numura zīmes
-B100-7
+ZZ100-7
 Marka, modelis BMW 320D
 VIN: WBA8E31000A123456
 2026. gada 01. marts, plkst. 08:00

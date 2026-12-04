@@ -47,7 +47,7 @@ export const VIN_SCAN_CANARY_BATCHES: readonly VinScanCanaryBatch[] = [
     ],
   },
   {
-    vin: "WBA7J21040G829261",
+    vin: "WBA7J210X0GZ00107",
     note: "BMW 740Le (Car-Pass un CZ RSV: pietiek ar atbildi)",
     checks: [
       { id: "carpass", expect: "any" },
@@ -55,7 +55,7 @@ export const VIN_SCAN_CANARY_BATCHES: readonly VinScanCanaryBatch[] = [
     ],
   },
   {
-    vin: "WAUZZZF43PA018831",
+    vin: "WAUZZZF43PAZ00078",
     note: "Audi A4, BCA/Openlane 2026-10 (TheCarApi 2 ieraksti)",
     checks: [{ id: "thecarapi_eu", expect: "found" }],
   },

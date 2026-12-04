@@ -55,12 +55,12 @@ describe("Autobid saite -> PD", () => {
     const imp = irissPdAutobidImport(link, listing(), {
       status: "ok",
       note: "",
-      results: [{ url: URL_AB, status: "ok", vin: "WAUZZZFY0K2012345", mileageKm: 121000, firstRegistration: "03/2019", title: "x | Autobid.de" }],
+      results: [{ url: URL_AB, status: "ok", vin: "WAUZZZFY3K2Z00085", mileageKm: 121000, firstRegistration: "03/2019", title: "x | Autobid.de" }],
     });
     expect(imp.source).toBe("autobid");
     expect(imp.sourceUrl).toBe(URL_AB);
     expect(imp.vehicle.title).toBe("Audi Q5 2.0 TDI quattro S tronic");
-    expect(imp.vehicle.vin).toBe("WAUZZZFY0K2012345");
+    expect(imp.vehicle.vin).toBe("WAUZZZFY3K2Z00085");
     expect(imp.vehicle.mileageKm).toBe("120000");
     expect(imp.vehicle.firstRegistration).toBe("03/2019");
     expect(imp.photos).toHaveLength(1);
@@ -73,7 +73,7 @@ describe("Autobid saite -> PD", () => {
     const imp = irissPdAutobidImport(link, null, {
       status: "ok",
       note: "",
-      results: [{ url: URL_AB, status: "ok", vin: "WAUZZZFY0K2012345", mileageKm: 98000, firstRegistration: "2018-05", title: "Audi Q5 Sportback | Autobid.de" }],
+      results: [{ url: URL_AB, status: "ok", vin: "WAUZZZFY3K2Z00085", mileageKm: 98000, firstRegistration: "2018-05", title: "Audi Q5 Sportback | Autobid.de" }],
     });
     expect(imp.vehicle.title).toBe("Audi Q5 Sportback");
     expect(imp.vehicle.mileageKm).toBe("98000");

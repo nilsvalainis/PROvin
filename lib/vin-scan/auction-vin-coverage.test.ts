@@ -21,7 +21,7 @@ import { lotOpenUrl, parseJojSearchVin, venueFromDomain } from "@/lib/vin-scan/p
 import { emptyVinScanPlates } from "@/lib/vin-scan/plates";
 import { vinScanProbeFor } from "@/lib/vin-scan/probes";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 afterEach(() => {
   vi.unstubAllEnvs();

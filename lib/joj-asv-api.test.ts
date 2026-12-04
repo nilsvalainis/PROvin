@@ -9,7 +9,7 @@ vi.mock("@/lib/vin-scan/joj-api", () => ({
   JOJ_API_SOURCE_ID: "joj_copart_iaai",
 }));
 
-const VIN = "WBSAE0C06PCL70372";
+const VIN = "WBSAE0C05PCZ00136";
 
 describe("fetchJojAsvMerge", () => {
   beforeEach(async () => {

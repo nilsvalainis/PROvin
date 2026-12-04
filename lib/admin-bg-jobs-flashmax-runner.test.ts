@@ -52,7 +52,7 @@ async function setup(stepIds = ["incidents", "summary", "csdd", "inspection"]) {
   const parsed = parseFlashMaxChainInput({
     steps: [...stepIds.map((id) => ({ runId: id, jobId: id, label: id, modelTier: "gemini-flash", commentBreadth: "wide" })), { runId: "review", jobId: "review" }],
     operatorNotes: "īsāk",
-    ctx: { vin: "WBA5R1C0XLFH42873" },
+    ctx: { vin: "WBA5R1C09LFZ00102" },
   });
   if (!parsed.ok) throw new Error(parsed.error);
   const job = buildBgJob({
@@ -116,7 +116,7 @@ describe("FlashMax ķēdes izpildītājs", () => {
     // Viens AI solis vienā izsaukumā, nākamais - caur `dispatchNext`.
     expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents"]);
     expect(t.dispatched).toEqual([1]);
-    expect(t.aiCalls[0]).toMatchObject({ operatorNotes: "īsāk", commentBreadth: "wide", modelTier: "gemini-flash", vin: "WBA5R1C0XLFH42873" });
+    expect(t.aiCalls[0]).toMatchObject({ operatorNotes: "īsāk", commentBreadth: "wide", modelTier: "gemini-flash", vin: "WBA5R1C09LFZ00102" });
 
     await runFlashMaxChainStep(SID, CHAIN, 1, t.deps);
     expect(t.aiCalls.map((c) => c.field)).toEqual(["incidents", "summary"]);

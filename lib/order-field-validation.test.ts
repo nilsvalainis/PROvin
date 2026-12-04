@@ -14,7 +14,7 @@ import {
   vinOrPlateErrorMessage,
 } from "@/lib/order-field-validation";
 
-const VIN17 = "W0VZCYHZXN6843259";
+const VIN17 = "W0VZCYHZ8N6Z00056";
 const VIN16 = "W0VZCYHZXN684325";
 
 describe("normalizeVin / sanitizeVinInput", () => {
@@ -28,7 +28,7 @@ describe("normalizeVin / sanitizeVinInput", () => {
     expect(normalizeVin(`VIN: ${VIN17}`)).toBe(VIN17);
     expect(normalizeVin(`vin ${VIN17}`)).toBe(VIN17);
     expect(normalizeVin(`Vin:\n${VIN17}`)).toBe(VIN17);
-    expect(normalizeVin("VIN:W0VZCYHZXN6843259")).toBe(VIN17);
+    expect(normalizeVin("VIN:W0VZCYHZ8N6Z00056")).toBe(VIN17);
     expect(isValidPlateNumber("VIN12")).toBe(true);
     expect(normalizeVin("VIN12")).toBe("VIN12");
   });

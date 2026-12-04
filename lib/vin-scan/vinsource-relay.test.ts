@@ -15,7 +15,7 @@ const ENV = {
   IRISS_LISTINGS_RELAY_URL: "https://csdd-relay.provin.lv/listings",
   IRISS_LISTINGS_RELAY_TOKEN: "t0ken-t0ken-t0ken-t0ken",
 };
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 function reply(status: number, body: unknown) {
   return async (url: string, init?: RequestInit) => {
@@ -28,7 +28,7 @@ function reply(status: number, body: unknown) {
 describe("releja /vinsource klients", () => {
   it("bid.cars found: lota HTML -> VIN SCAN rinda ar izsoli un bildēm", async () => {
     const html = readFileSync(path.join(__dirname, "__fixtures__", "bidcars", `lot-${VIN}.html`), "utf8");
-    const lotUrl = "https://bid.cars/en/lot/0-27382814/2020-BMW-3-Series-WBA5R1C0XLFH42873";
+    const lotUrl = "https://bid.cars/en/lot/0-27382814/2020-BMW-3-Series-WBA5R1C09LFZ00102";
     const got = await fetchVinSourceViaRelay("bid_cars", VIN, {
       env: ENV,
       fetchImpl: reply(200, { ok: true, kind: "found", html, finalUrl: lotUrl, search: { results: 1, lotUrl } }),
@@ -66,7 +66,7 @@ describe("releja /vinsource klients", () => {
   });
 
   it("kfz_at: sūta VIN + datumu, saņem saraksta rindas; rinda (queued) -> ok:false ar iemeslu", async () => {
-    const KVIN = "WBAFB71080LV66575";
+    const KVIN = "WBAFB71090LZ00113";
     const calls: unknown[] = [];
     const fetchImpl = (body: unknown) => async (_url: string, init?: RequestInit) => {
       calls.push(JSON.parse(String(init?.body)));

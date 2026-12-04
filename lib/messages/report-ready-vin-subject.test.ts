@@ -69,7 +69,7 @@ describe("report-ready VIN subject", () => {
   });
 
   it("keeps default dealer / mini / audits subjects aligned with the fallback builder", () => {
-    const vin = "WAUZZZF44LA062962";
+    const vin = "WAUZZZF49LAZ00080";
     for (const kind of ["dealer", "mini", "audits"] as const) {
       const vars = buildReportReadyEmailVars({ kind, vin, attachmentLines: [] });
       expect(resolveMessageSync(`email.report_ready.${kind}`, vars)?.subject).toBe(

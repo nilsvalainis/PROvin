@@ -321,7 +321,7 @@ export function thecarapiJsonHasDetail(raw: unknown, depth = 0): boolean {
 
 /**
  * Video saite (AUTO1 `VideoUrls`: `.../video/<id>/overview_engine_video.mp4`) - nav bilde. Bilžu sarakstā tā
- * radīja «Nav saglabātas: 1 bildes» un +1 bildi piedāvājumā (02.12, WBAUY11090A908811).
+ * radīja «Nav saglabātas: 1 bildes» un +1 bildi piedāvājumā (02.12, WBAUY11000AZ00130).
  */
 export function isThecarapiVideoUrl(raw: string): boolean {
   const url = raw.trim().toLowerCase().split(/[?#]/)[0] ?? "";

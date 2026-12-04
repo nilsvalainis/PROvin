@@ -21,7 +21,7 @@ async function main() {
   await mkdir(TMP, { recursive: true });
 
   const oemHtml = buildOemDealerDocumentHtml({
-    vin: "WBA5K51060D083631",
+    vin: "WBA5K51010DZ00097",
     makeModel: "BMW 535d",
     autoRecords: emptyAutoRecordsBlock(),
     oneauto: emptyOneautoBlock(),
@@ -38,7 +38,7 @@ async function main() {
   const clientHtml = buildClientReportDocumentHtml({
     payload: {
       sessionId: "logo_qa",
-      vin: "WBA5K51060D083631",
+      vin: "WBA5K51010DZ00097",
       created: Date.now(),
       amountTotal: 7999,
       currency: "eur",

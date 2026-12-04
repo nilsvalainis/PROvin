@@ -14,10 +14,10 @@ import {
   vinSourceLaneKey,
 } from "./vinsource-logic.mjs";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 test("validVinSourceRequest: tikai zināmi avoti un 17 zīmju VIN", () => {
-  assert.deepEqual(validVinSourceRequest({ source: "bid_cars", vin: " wba5r1c0xlfh42873 " }), { ok: true, source: "bid_cars", vin: VIN, noCache: false });
+  assert.deepEqual(validVinSourceRequest({ source: "bid_cars", vin: " wba5r1c09lfz00102 " }), { ok: true, source: "bid_cars", vin: VIN, noCache: false });
   assert.equal(validVinSourceRequest({ source: "plc_auction", vin: VIN }).ok, false);
   assert.equal(validVinSourceRequest({ source: "carfax_eu", vin: "WBA5R1C0XLFH4287" }).ok, false);
   assert.equal(validVinSourceRequest({ source: "carfax_eu", vin: "WBA5R1C0XLFH4287O" }).ok, false);
@@ -32,11 +32,11 @@ test("vinSourceLaneKey: visi avoti vienā hostā (viena Chrome josla)", () => {
 
 test("readBidCarsSearch: lots, nav, kļūda", () => {
   const lot = readBidCarsSearch(
-    '{"results":1,"url":"https:\\/\\/bid.cars\\/en\\/lot\\/0-27382814\\/2020-BMW-3-Series-WBA5R1C0XLFH42873"}',
+    '{"results":1,"url":"https:\\/\\/bid.cars\\/en\\/lot\\/0-27382814\\/2020-BMW-3-Series-WBA5R1C09LFZ00102"}',
     VIN,
   );
   assert.equal(lot.kind, "lot");
-  assert.equal(lot.lotUrl, "https://bid.cars/en/lot/0-27382814/2020-BMW-3-Series-WBA5R1C0XLFH42873");
+  assert.equal(lot.lotUrl, "https://bid.cars/en/lot/0-27382814/2020-BMW-3-Series-WBA5R1C09LFZ00102");
   assert.equal(
     readBidCarsSearch('{"results":0,"url":"https:\\/\\/bid.cars\\/en\\/search\\/archived\\/results?search-type=typing&query=X"}', VIN).kind,
     "none",
@@ -44,7 +44,7 @@ test("readBidCarsSearch: lots, nav, kļūda", () => {
   assert.equal(readBidCarsSearch('{"results":0}', VIN).kind, "none");
   assert.equal(readBidCarsSearch("<html>Just a moment</html>", VIN).kind, "error");
   // Cita VIN lots nav šī auto lapa.
-  assert.equal(readBidCarsSearch('{"results":1,"url":"https://bid.cars/en/lot/1-1234567/2019-Jeep-1C4PJMDB9JD528953"}', VIN).kind, "error");
+  assert.equal(readBidCarsSearch('{"results":1,"url":"https://bid.cars/en/lot/1-1234567/2019-Jeep-1C4PJMDB1JDZ00009"}', VIN).kind, "error");
 });
 
 test("validBidCarsLotUrl: tikai bid.cars https lota ceļš", () => {
@@ -131,7 +131,7 @@ test("createVinSourceCache: avotam savs derīgums (carfax_eu 7 d)", () => {
 
 import { createKfzScheduler, KFZ_MIN_INTERVAL_MS, kfzExactDate, kfzSearchResponseMatches, readKfzSearch } from "./vinsource-logic.mjs";
 
-const KVIN = "WBAFB71080LV66575";
+const KVIN = "WBAFB71090LZ00113";
 
 test("kfz_at pieprasījums: vajag precīzu datumu; atslēgā VIN + datums", () => {
   assert.deepEqual(validVinSourceRequest({ source: "kfz_at", vin: KVIN, date: "2004-08-20" }), {

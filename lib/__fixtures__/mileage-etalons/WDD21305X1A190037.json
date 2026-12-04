@@ -1,5 +1,5 @@
 {
- "vin": "WDD2130501A190037",
+ "vin": "WDD21305X1A190037",
  "label": "MERCEDES BENZ E350 E: CSDD 1, AutoDNA 13, carVertical 14, dīleris 10, citi 3; negadījumi 0",
  "source": "prod pasūtījuma melnraksts (manual), revīzija 90, saglabāts 2026-11-06; nolasīts 17.11.2026 no admin eksporta, bez komentāriem, foto un neapstrādātiem tekstiem",
  "listingUrl": null,
@@ -26,7 +26,7 @@
    "particulateMatter": "",
    "previousRegistrationCountry": "SOMIJA",
    "ownerCountLatvia": "1",
-   "vin": "WDD2130501A190037",
+   "vin": "WDD21305X1A190037",
    "modelYear": "2016",
    "color": "Zaļa",
    "electricPowerKw": "65",
@@ -76,11 +76,11 @@
     }
    ],
    "registry": {
-    "nr1": "WDD2130501A190037",
+    "nr1": "WDD21305X1A190037",
     "fetchedAt": "2026-11-06T08:33:57.837Z",
     "data": {
      "registrationNumber": "ZZ9959",
-     "vin": "WDD2130501A190037",
+     "vin": "WDD21305X1A190037",
      "make": "MERCEDES BENZ",
      "model": "E350 E",
      "year": "2016",
@@ -397,7 +397,7 @@
     {
      "date": "01.03.2022",
      "country": "Somija",
-     "description": "Apdrošināts Šajā valstī (vaištatā) ir fiksēts apdrošināšanas ieraksts. Tas var attiekties uz OCTA, Kasko vai kāda cita veida apdrošināšanu. No:03.03.2022līdz:04.12.2022 VIN numurs:WDD2130501A190037Ģenerēšanas datums:06.11.2026Derīguma termiņšbeidzas06.12.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un detalizētāko informāciju, ieskaties digitāla",
+     "description": "Apdrošināts Šajā valstī (vaištatā) ir fiksēts apdrošināšanas ieraksts. Tas var attiekties uz OCTA, Kasko vai kāda cita veida apdrošināšanu. No:03.03.2022līdz:04.12.2022 VIN numurs:WDD21305X1A190037Ģenerēšanas datums:06.11.2026Derīguma termiņšbeidzas06.12.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un detalizētāko informāciju, ieskaties digitāla",
      "includeInPdf": false
     },
     {
@@ -451,7 +451,7 @@
     {
      "date": "01.10.2022",
      "country": "Somija",
-     "description": "Apdrošināts Šajā valstī (vaištatā) ir fiksēts apdrošināšanas ieraksts. Tas var attiekties uz OCTA, Kasko vai kāda cita veida apdrošināšanu. No:26.10.2022līdz:12.11.2022 VIN numurs:WDD2130501A190037Ģenerēšanas datums:06.11.2026Derīguma termiņšbeidzas06.12.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un detalizētāko informāciju, ieskaties digitāla",
+     "description": "Apdrošināts Šajā valstī (vaištatā) ir fiksēts apdrošināšanas ieraksts. Tas var attiekties uz OCTA, Kasko vai kāda cita veida apdrošināšanu. No:26.10.2022līdz:12.11.2022 VIN numurs:WDD21305X1A190037Ģenerēšanas datums:06.11.2026Derīguma termiņšbeidzas06.12.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un detalizētāko informāciju, ieskaties digitāla",
      "includeInPdf": false
     },
     {
@@ -887,13 +887,13 @@
    },
    "outvin": {
     "precheckAt": null,
-    "vin": "WDD2130501A190037",
+    "vin": "WDD21305X1A190037",
     "capabilitySlots": [],
     "purchases": [],
     "vehicleInfo": {
      "model": "MERCEDES-BENZ E-CLASS (W213) E 350 e (213.050)",
      "modelSeries": "E-CLASS (W213)",
-     "vinCode": "WDD2130501A190037",
+     "vinCode": "WDD21305X1A190037",
      "vehicleType": "",
      "transmission": "automatic (9-speed automatic transmission)",
      "steeringSide": "",
@@ -953,7 +953,7 @@
     "vehicleInfo": {
      "model": "MERCEDES-BENZ E-CLASS (W213) E 350 e (213.050)",
      "modelSeries": "E-CLASS (W213)",
-     "vinCode": "WDD2130501A190037",
+     "vinCode": "WDD21305X1A190037",
      "vehicleType": "Sedan, M1 category",
      "transmission": "automatic (9-speed automatic transmission)",
      "steeringSide": "LHD (left-hand drive)",

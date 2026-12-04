@@ -11,7 +11,7 @@ import { browserFetchLane } from "@/lib/vin-scan/browser-fetch";
 import { vinScanCatalogItem } from "@/lib/vin-scan/catalog";
 import { FakeElement, runUserscriptAt } from "@/lib/vin-scan/test-helpers/userscript-vm";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 function row(id: string, status: string, summary: string) {
   return { id, label: id, country: "US", status, summary, detail: "", openUrl: `https://example.test/${id}` };

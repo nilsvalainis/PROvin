@@ -1,7 +1,7 @@
 /**
  * Valstu reģistru (DK / SE / FI / NL / EE) tehniskās apskates trūkumu teksti oriģinālvalodā -> klienta valodā.
  *
- * 03.12 (Nils, Saab 9-3 YS3FD5AD8B1313185): PDF laika joslā palika dāņu teksts
+ * 03.12 (Nils, Saab 9-3 YS3FD5AD6B1Z00145): PDF laika joslā palika dāņu teksts
  * `Šasija vai rāmis (da: "Bagbro, tæret …")`. Vārdnīca (`vin-sources/translate-lv.ts`) nepārklāj visu, tāpēc
  * neatpazītos tekstus tulko saglabātā AI tulkošana (`auction-text-translate`, kešs pasūtījumam) -
  * klientam: tulkojums + «(oriģināls: …)» iekavās. Tīras funkcijas, klienta drošas.
@@ -35,7 +35,7 @@ export function registryOriginalLabel(lang: ClientReportLang): string {
   return lang === "en" ? "original" : lang === "ru" ? "оригинал" : lang === "de" ? "Original" : "oriģināls";
 }
 
-/* ---------- Igauņu (mnt.ee / lkf.ee) teksti - 03.12 (Lexus JTHADAAD905005103) ---------- */
+/* ---------- Igauņu (mnt.ee / lkf.ee) teksti - 03.12 (Lexus JTHADAAD205Z00030) ---------- */
 
 /** Igauņu valodas pazīmes: burts õ (tikai igauņu valodā) vai tipiski reģistra vārdi. */
 const ET_HINT_RE =

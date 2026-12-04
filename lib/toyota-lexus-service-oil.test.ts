@@ -56,14 +56,14 @@ describe("Toyota/Lexus Mazā/Lielā apkope = eļļas maiņa", () => {
   it("BEV Lexus UX 300e: nav", () => {
     const b = blockOf("JTHFZ1D20N5000001", "Lexus UX 300e", "Electric", TWO);
     expect(buildOilIntervalSeriesForBlock(b, { nowMs: NOW }).changeCount).toBe(0);
-    const b2 = blockOf("JTNBA3JE10A000001", "Toyota bZ4X", "", TWO);
+    const b2 = blockOf("JTNBA3JE90AZ00032", "Toyota bZ4X", "", TWO);
     expect(buildOilIntervalSeriesForBlock(b2, { nowMs: NOW }).changeCount).toBe(0);
     const b3 = blockOf("JTHAA1D20P5000001", "Lexus RZ 450e", "", TWO);
     expect(buildOilIntervalSeriesForBlock(b3, { nowMs: NOW }).changeCount).toBe(0);
   });
 
   it("BMW ar «Mazā apkope» nemainās", () => {
-    const b = blockOf("WBA5R1C0XLFH42873", "BMW 320d", "Diesel", TWO);
+    const b = blockOf("WBA5R1C09LFZ00102", "BMW 320d", "Diesel", TWO);
     expect(buildOilIntervalSeriesForBlock(b, { nowMs: NOW }).changeCount).toBe(0);
   });
 

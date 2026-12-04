@@ -7,7 +7,7 @@ import {
 } from "@/lib/vin-scan/browser-import-overlay";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const SNAP_AT = "2026-11-10T10:00:00.000Z";
 const NOW = Date.parse("2026-11-10T10:05:00.000Z");
 

@@ -15,7 +15,7 @@ vi.mock("@vercel/blob", () => blob);
 import { emptyVinScanPlates } from "@/lib/vin-scan/plates";
 import { readVinScanSnapshot, writeVinScanSnapshot } from "@/lib/vin-scan/store";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const snapshot = {
   vin: VIN,
   plates: emptyVinScanPlates(),

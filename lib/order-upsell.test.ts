@@ -95,7 +95,7 @@ describe("order upsell quotes", () => {
     expect(quotes.map((q) => q.chargeCents)).toEqual([7499]);
     const draft = buildUpsellDraft({
       kind: "dealer_to_audit",
-      vin: "WAUZZZF44LA062962",
+      vin: "WAUZZZF49LAZ00080",
       url: "https://provin.lv/lv/papildinajums/abc",
       priorCents: 2499,
       chargeCents: 7500,

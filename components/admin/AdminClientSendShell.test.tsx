@@ -9,7 +9,7 @@ function shell(kind: "dealer" | "audit", wide = false) {
       titleId="t"
       title="Sūtīt atskaiti"
       titleExtra={kind === "audit" ? <span>PROVIN AUDITS</span> : undefined}
-      subtitle={<p>WBA5R1C0XLFH42873</p>}
+      subtitle={<p>WBA5R1C09LFZ00102</p>}
       onClose={() => undefined}
       footer={<button type="button">Sūtīt</button>}
       wide={wide}

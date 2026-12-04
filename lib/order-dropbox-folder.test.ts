@@ -44,8 +44,8 @@ describe("nosaukums: marka modelis vispirms", () => {
     );
   });
   it("dīlera dati citā virsmapē un ar citu produktu nosaukumā", () => {
-    const p = orderDropboxFolderPath({ ...base, category: "dealer", make: "BMW", model: "530d", vin: "WBA5R1C0XLFH42873" }, {});
-    expect(p).toBe("/_PROv/DILERA DATI/BMW 530D_WBA5R1C0XLFH42873_2026-11-23_DILERA DATI");
+    const p = orderDropboxFolderPath({ ...base, category: "dealer", make: "BMW", model: "530d", vin: "WBA5R1C09LFZ00102" }, {});
+    expect(p).toBe("/_PROv/DILERA DATI/BMW 530D_WBA5R1C09LFZ00102_2026-11-23_DILERA DATI");
   });
   it("marka vēl nav zināma -> numurs/VIN; ja nav nekā - īss id", () => {
     expect(orderDropboxFolderName({ ...base, category: "audits", plate: "ZZ9947" })).toBe("ZZ9947_2026-11-23_AUDITS");

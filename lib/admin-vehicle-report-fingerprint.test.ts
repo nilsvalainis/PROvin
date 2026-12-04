@@ -33,7 +33,7 @@ describe("extractVehicleReportFingerprint", () => {
       auto_records: {
         outvinReport: {
           vehicleInfo: {
-            vinCode: "WAUZZZF59KA075097",
+            vinCode: "WAUZZZF57KAZ00084",
             series: "",
             typeCode: "",
             steeringSide: "",

@@ -1,7 +1,7 @@
 /**
  * Izsoļu aprakstu (AUTO1 / Openlane / … pārdevēja teksti) tulkojums klienta atskaites valodā pirms PDF būves.
  *
- * 01.12 (Nils, WBAUY11090A908811): AUDITS PDF izsoļu kartītēs vācu apraksts «Wenn man um Kurven fährt…» palika
+ * 01.12 (Nils, WBAUY11000AZ00130): AUDITS PDF izsoļu kartītēs vācu apraksts «Wenn man um Kurven fährt…» palika
  * netulkots. 02.12 (Nils, A): tulkojums tiek SAGLABĀTS (`auction_text_translations/<sessionId>.json`) - AI tulko
  * tikai jaunos tekstus, nākamais PDF lieto saglabāto; adminā redzams oriģināls + tulkojums (GET), labojams (PATCH).
  */

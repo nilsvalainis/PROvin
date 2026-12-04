@@ -252,7 +252,7 @@ describe("Lielie darbi labels in every PDF language", () => {
         expect(majorHtml).not.toContain(lv);
       }
     }
-    const doc = render("WBA6X310305V99966", "BMW 2er", bmwAtfRows, lang);
+    const doc = render("WBA6X310305Z00106", "BMW 2er", bmwAtfRows, lang);
     expect(section(doc, "pdf-svc-major")).toContain(GEARBOX_OIL[lang]);
     expect(doc).toContain(ASSEMBLIES[lang]);
     expect(doc).not.toMatch(/Ātrumkārba D6|Коробка передач D6|Transmission D6|Getriebe D6/);
@@ -307,7 +307,7 @@ describe("Lielie darbi labels in every PDF language", () => {
       expect(majorHtml).not.toContain("Ātrumkārba");
       expect(majorHtml).not.toContain("Sadales ķēde");
     }
-    const doc = render("WBA6X310305V99966", "BMW 2er", bmwReplacementRows, lang);
+    const doc = render("WBA6X310305Z00106", "BMW 2er", bmwReplacementRows, lang);
     const aside = section(doc, "pdf-svc-major");
     expect(aside).toContain(MAJOR_HEAD[lang]);
     expect(aside).toContain(GEARBOX[lang]);

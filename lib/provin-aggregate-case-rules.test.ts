@@ -375,7 +375,7 @@ describe("provin-aggregate-case-rules", () => {
         emissionStandard: "Euro 6",
       },
     });
-    const fp = extractVehicleReportFingerprint(blocks, { vin: "VF1RJB00167547695" });
+    const fp = extractVehicleReportFingerprint(blocks, { vin: "VF1RJB00567Z00052" });
     fp.engineCode = "H5H";
     const packs = selectAggregateCasePacks(fp);
     expect(packs.some((p) => p.id === "renault_h5h_tce")).toBe(true);

@@ -5,7 +5,7 @@
  *   <div data-provin-business data-partner="ptr_..." data-vin="WAUZZZ..."></div>
  *   <script async src="https://www.provin.lv/embed/provin-business.js"></script>
  *
- * Ja data-vin nav, VIN meklē publiski redzamajā: sludinājuma adresē (piem. /audi-q5-...-wauzzzfy7h2024825-.../)
+ * Ja data-vin nav, VIN meklē publiski redzamajā: sludinājuma adresē (piem. /audi-q5-...-wauzzzfy6h2z00087-.../)
  * un lapas tekstā aiz vārda «VIN». Ja VIN neatrod, poga netiek rādīta.
  * Neobligāti: data-plate (ja VIN nav), data-title, data-img, data-year, data-km, data-fuel, data-gear,
  * data-tone="light|dark", data-height (px), data-height-mobile (px, ekrānam < 576 px), data-radius (px).

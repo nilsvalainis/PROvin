@@ -4,7 +4,7 @@
  * (`personasDatuHash`, 16 hex, no trim+lowercase vērtības), fails (precīzs ceļš vai mape ar «/»)
  * un/vai tips.
  */
-export type PersonasDatuTips = "e-pasts" | "tālrunis" | "IBAN" | "personas kods" | "numurzīme";
+export type PersonasDatuTips = "e-pasts" | "tālrunis" | "IBAN" | "personas kods" | "numurzīme" | "VIN";
 
 export type AtlautsIeraksts = {
   /** Precīzs faila ceļš vai mapes prefikss ar «/» beigās. Nav - jebkurš fails. */
@@ -68,4 +68,25 @@ export const ATLAUTS: AtlautsIeraksts[] = [
   // Testu veidnes
   { fails: "lib/order-dropbox.test.ts", tips: "numurzīme", hash: "2d09454dacfdda8f", kapec: "izdomāta numurzīme testā" },
   { fails: "lib/kfzgutachten/", tips: "numurzīme", hash: "75e43aae56d870d8", kapec: "DE parauga numurs (nav LV)" },
+  // ISO 3779 kontrolcipara paraugi (testi pārbauda konkrētu 9. zīmi). Nav klientu auto.
+  { tips: "VIN", hash: "88db30cb59bed154", kapec: "ISO 3779 kontrolcipara paraugs testos (Honda)" },
+  { tips: "VIN", hash: "787b3b3497de995e", kapec: "ISO 3779 kontrolcipara paraugs testos (derīgs kontrolcipars)" },
+  { tips: "VIN", hash: "22743363dbb7f716", kapec: "ISO 3779 kontrolcipara paraugs testos (ZZZ veidne)" },
+  // Tirdzniecības numuri paliek produkcijas kodā. Iznešana uz servera env ir atsevišķs lēmums.
+  { tips: "numurzīme", hash: "df5aa6219c3fad39", kapec: "IRISS tirdzniecības numurs produkcijas loģikā (lib/iriss-waybill-plates.ts). Uz servera env ir atsevišķs lēmums, šajā darbā kods netiek mainīts" },
+  { tips: "numurzīme", hash: "aa6988df7de8a630", kapec: "IRISS tirdzniecības numurs produkcijas loģikā (lib/iriss-waybill-plates.ts). Uz servera env ir atsevišķs lēmums, šajā darbā kods netiek mainīts" },
+  { tips: "numurzīme", hash: "dc1e1d6324d40cf7", kapec: "IRISS tirdzniecības numurs produkcijas loģikā (lib/iriss-waybill-plates.ts). Uz servera env ir atsevišķs lēmums, šajā darbā kods netiek mainīts" },
+  { tips: "numurzīme", hash: "36ffa8ab49bd45b9", kapec: "IRISS sinhronizācijas bloķētais tirdzniecības numurs (produkcijas konstante)" },
+  { fails: "docs/iriss-menu-mobilais/", tips: "numurzīme", hash: "4895b4b09581fdbf", kapec: "IRISS izvēlnes makets. Izskata faili šajā darbā netiek mainīti" },
+  { fails: "lib/__fixtures__/grandland-W0VZCYHZXN6843259/autodna.txt", tips: "VIN", hash: "40cc2ac89da59067", kapec: "Grandland etalons. Šajā darbā tas netiek pārdēvēts" },
+  { fails: "lib/__fixtures__/grandland-W0VZCYHZXN6843259/carvertical.txt", tips: "VIN", hash: "40cc2ac89da59067", kapec: "Grandland etalons. Šajā darbā tas netiek pārdēvēts" },
+  { fails: "lib/grandland-W0VZCYHZXN6843259.regression.test.ts", tips: "VIN", hash: "40cc2ac89da59067", kapec: "Grandland etalons. Šajā darbā tas netiek pārdēvēts" },
+  { fails: "lib/autodna-damage-page-break.test.ts", tips: "VIN", hash: "40cc2ac89da59067", kapec: "Ceļš uz Grandland etalona mapi. Mape šajā darbā netiek pārdēvēta" },
+  { fails: "lib/vendor-report-warnings.test.ts", tips: "VIN", hash: "40cc2ac89da59067", kapec: "Ceļš uz Grandland etalona mapi. Mape šajā darbā netiek pārdēvēta" },
+  { fails: "public/pdf-dealer-mileage-blend-5.html", tips: "VIN", hash: "310e5ba73a51ebe9", kapec: "PDF izskata makets. Šajā darbā netiek mainīts" },
+  { fails: "public/pdf-dealer-section-10-concepts.html", tips: "VIN", hash: "310e5ba73a51ebe9", kapec: "PDF izskata makets. Šajā darbā netiek mainīts" },
+  { fails: "public/pdf-source-tint-concepts.html", tips: "VIN", hash: "310e5ba73a51ebe9", kapec: "PDF izskata makets. Šajā darbā netiek mainīts" },
+  { fails: "scripts/pdf-dealer-mileage-blend-5.html", tips: "VIN", hash: "310e5ba73a51ebe9", kapec: "PDF izskata makets. Šajā darbā netiek mainīts" },
+  { fails: "scripts/pdf-dealer-section-10-concepts.html", tips: "VIN", hash: "310e5ba73a51ebe9", kapec: "PDF izskata makets. Šajā darbā netiek mainīts" },
+  { fails: "scripts/pdf-source-tint-concepts.html", tips: "VIN", hash: "310e5ba73a51ebe9", kapec: "PDF izskata makets. Šajā darbā netiek mainīts" },
 ];

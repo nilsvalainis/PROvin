@@ -20,7 +20,7 @@ import {
 import { createRelayCore } from "@/relay/provin-carvertical/lib/relay-core.mjs";
 
 const VIN = "WVWZZZ1JZXW000001";
-const VIN2 = "WBA5R1C0XLFH42873";
+const VIN2 = "WBA5R1C09LFZ00102";
 const PDF_B64 = Buffer.from("%PDF-1.7\n% anonimizēts\n").toString("base64");
 
 describe("CarVertical relejs: lapu atpazīšana", () => {

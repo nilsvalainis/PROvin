@@ -1,5 +1,5 @@
 /**
- * 03.12 (Lexus JTHADAAD905005103): OneAuto VIN Decoder (Cartell) deva «NX 350H», bet auto ir LEXUS LM 350h
+ * 03.12 (Lexus JTHADAAD205Z00030): OneAuto VIN Decoder (Cartell) deva «NX 350H», bet auto ir LEXUS LM 350h
  * (mnt.ee). VIN Decoder modelis nāk no VIN šablona, ne no konkrētā auto - tas nedrīkst pārrakstīt ticamākus
  * avotus. Prioritāte: OE (VIN Lookup / Build Sheet) un reģistri (CSDD, mnt.ee u.c.) > VIN Decoder.
  * Konfliktā modeli no Decoder neaizpilda un adminā rāda neitrālu atzīmi «avoti nesakrīt».

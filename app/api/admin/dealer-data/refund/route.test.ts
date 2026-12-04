@@ -21,7 +21,7 @@ const h = vi.hoisted(() => ({
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => ({ user: "admin" }) }));
 vi.mock("@/lib/admin-order-draft-store", () => ({
   isSafeOrderDraftSessionId: (s: string) => /^[A-Za-z0-9_-]{4,200}$/.test(s),
-  readOrderDraft: async () => ({ orderEdits: { customerEmail: "klients@example.com", vin: "WAUZZZ4F87N058349" } }),
+  readOrderDraft: async () => ({ orderEdits: { customerEmail: "klients@example.com", vin: "WAUZZZ4F37NZ00059" } }),
 }));
 vi.mock("@/lib/dealer-data-job-store", async () => {
   const t = await import("@/lib/dealer-data-job-types");
@@ -111,7 +111,7 @@ beforeEach(() => {
   h.jobs.clear();
   h.jobs.set(SID, {
     sessionId: SID,
-    vin: "WAUZZZ4F87N058349",
+    vin: "WAUZZZ4F37NZ00059",
     status: "no_data",
     attempts: 1,
     createdAt: "2026-11-26T18:00:00.000Z",

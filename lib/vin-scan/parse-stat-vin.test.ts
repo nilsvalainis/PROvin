@@ -18,7 +18,7 @@ const CAR_NOT_FOUND_HTML = `<!doctype html><html><body>
   <p>We couldn't find a vehicle with this VIN. Redirected to /car-not-found.</p>
 </body></html>`;
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 const FOUND_HTML = `<!doctype html><html><body>
   <h1>RAM 2500 2026 VIN: ${VIN}</h1>

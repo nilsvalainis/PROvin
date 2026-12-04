@@ -72,7 +72,7 @@ function input(over: Partial<CopilotSmartAgentInput> = {}): CopilotSmartAgentInp
     allowedSources: [...COPILOT_SOURCE_KEYS],
     auditInput: {
       sessionId: "cs_test_1",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       listingUrl: null,
       customerName: null,
       notes: null,
@@ -222,7 +222,7 @@ describe("Copilot gudrais režīms - tipiskās Nila komandas", () => {
     const out = await runCopilotSmartAgent(
       input({ message: "pārģenerē kopsavilkumu", deps: { ...d, createMessage: s.createMessage } }),
     );
-    expect(d.generateComment).toHaveBeenCalledWith("summary", expect.objectContaining({ vin: "WBA5R1C0XLFH42873" }));
+    expect(d.generateComment).toHaveBeenCalledWith("summary", expect.objectContaining({ vin: "WBA5R1C09LFZ00102" }));
     expect(out.fieldProposals).toEqual([
       expect.objectContaining({ kind: "audit_field", field: "iriss", value: "PULĒTS:Ģenerēts kopsavilkums." }),
     ]);
@@ -334,7 +334,7 @@ describe("Copilot gudrais režīms - tipiskās Nila komandas", () => {
     const d = deps();
     const s = scripted([msg([toolUse("run_vin_scan")], "tool_use"), msg([text("Palaists.")])]);
     await runCopilotSmartAgent(input({ message: "palaid VIN SCAN", deps: { ...d, createMessage: s.createMessage } }));
-    expect(d.runVinScan).toHaveBeenCalledWith({ sessionId: "cs_test_1", vin: "WBA5R1C0XLFH42873", listingUrl: null });
+    expect(d.runVinScan).toHaveBeenCalledWith({ sessionId: "cs_test_1", vin: "WBA5R1C09LFZ00102", listingUrl: null });
   });
 
   it("VIN SCAN bez VIN - kļūda rīkam, nevis palaišana", async () => {

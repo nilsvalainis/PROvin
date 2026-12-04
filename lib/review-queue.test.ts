@@ -142,7 +142,7 @@ describe("saraksts", () => {
 
 describe("atkārtotā lūguma teksts", () => {
   it("LV e-pasts: īss, bez spiediena, paraksts PROVIN.LV", () => {
-    const e = buildReviewRepeatEmail({ lang: "lv", car: "BMW X3", vin: "WBAPE11070WJ77711" });
+    const e = buildReviewRepeatEmail({ lang: "lv", car: "BMW X3", vin: "WBAPE11080WZ00126" });
     expect(e.subject).toBe("Vai atskaite par BMW X3 noderēja?");
     expect(e.body).toContain("Ja vērtējumu jau esat atstājuši");
     expect(e.text.trim().endsWith("PROVIN.LV")).toBe(true);
@@ -154,8 +154,8 @@ describe("atkārtotā lūguma teksts", () => {
     expect(buildReviewRepeatEmail({ lang: "en", car: "BMW X3" }).subject).toBe("Did the report on the BMW X3 help?");
     expect(buildReviewRepeatEmail({ lang: "ru", car: "BMW X3" }).body).toContain("отчёт PROVIN по BMW X3");
     expect(buildReviewRepeatEmail({ lang: "de", car: "BMW X3" }).body).toContain("PROVIN-Bericht zum BMW X3");
-    const wa = buildReviewRepeatWhatsappText({ lang: "lv", car: null, vin: "TMBJR9NE2K0142727" });
-    expect(wa).toContain("Jūsu auto (VIN …2727)");
+    const wa = buildReviewRepeatWhatsappText({ lang: "lv", car: null, vin: "TMBJR9NE5K0Z00043" });
+    expect(wa).toContain("Jūsu auto (VIN …0043)");
     expect(wa.trim().endsWith("PROVIN.LV")).toBe(true);
   });
 });

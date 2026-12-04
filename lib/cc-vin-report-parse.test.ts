@@ -16,11 +16,11 @@ beforeEach(() => {
  * kolonnu pārklāšanos starp lapām un statusu straumi pirms atzīmju nosaukumiem.
  */
 const US_REPORT = [
-  "Main/VIN Decoder And Lookup Database Used Car/BMW/3-Series/WBA5R1C0XLFH42873",
+  "Main/VIN Decoder And Lookup Database Used Car/BMW/3-Series/WBA5R1C09LFZ00102",
   "Vehicle history report",
   "BMW 3-Series, 2020",
   "VIN:",
-  "WBA5R1C0XLFH42873",
+  "WBA5R1C09LFZ00102",
   "Report Date:",
   "13/07/2026",
   "General Information",
@@ -159,13 +159,13 @@ const EU_REPORT = [
 
 describe("cc-vin (starptautiskā vēsture) PDF parseris", () => {
   it("atpazīst atskaiti pēc galvenes", () => {
-    expect(looksLikeCcVinReport(US_REPORT, "WBA5R1C0XLFH42873_BMW_3-SERIES_2020_EN.pdf")).toBe(true);
+    expect(looksLikeCcVinReport(US_REPORT, "WBA5R1C09LFZ00102_BMW_3-SERIES_2020_EN.pdf")).toBe(true);
     expect(looksLikeCcVinReport("Servisa izdruka BMW", "bmw.pdf")).toBe(false);
   });
 
   it("nolasa galveni, atzīmju skaitu un īpašnieku skaitu", () => {
     const p = parseCcVinReportText(US_REPORT);
-    expect(p.vin).toBe("WBA5R1C0XLFH42873");
+    expect(p.vin).toBe("WBA5R1C09LFZ00102");
     expect(p.vehicleLine).toBe("BMW 3-Series, 2020");
     expect(p.reportDate).toBe("13.07.2026");
     expect(p.attentionMarks).toBe("8/12");
@@ -300,7 +300,7 @@ describe("cc-vin (starptautiskā vēsture) PDF parseris", () => {
       "Vehicle history report",
       "BMW 535, 2015",
       "VIN:",
-      "WBA5K71050G295219",
+      "WBA5K71020GZ00099",
       "Report ID:",
       "dd7bb9b04cf7c69986ecf08414bef70c",
       "Source: Checkcar.vin",
@@ -317,7 +317,7 @@ describe("cc-vin (starptautiskā vēsture) PDF parseris", () => {
       "01/06/2016",
       "29000 km",
     ].join("\n");
-    expect(looksLikeCcVinReport(text, "WBA5K71050G295219_BMW_535_2015_EN.pdf")).toBe(true);
+    expect(looksLikeCcVinReport(text, "WBA5K71020GZ00099_BMW_535_2015_EN.pdf")).toBe(true);
     const p = parseCcVinReportText(text);
     expect(p.damages).toEqual([
       {

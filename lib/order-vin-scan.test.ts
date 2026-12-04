@@ -42,14 +42,14 @@ const STAT: VinScanIndicator = indicator({
 describe("pasūtījuma VIN SCAN ieraksts", () => {
   it("parse atmet miskasti un saglabā indikatorus", () => {
     expect(parseOrderVinScanRecord(null)).toBeNull();
-    expect(parseOrderVinScanRecord({ at: "2026-10-14T00:00:00.000Z", vin: "WBA5R1C0XLFH42873" })).toBeNull();
+    expect(parseOrderVinScanRecord({ at: "2026-10-14T00:00:00.000Z", vin: "WBA5R1C09LFZ00102" })).toBeNull();
     const rec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "wba5r1c0xlfh42873",
+      vin: "wba5r1c09lfz00102",
       status: "done",
       indicators: [STAT, { id: "nope" }],
     });
-    expect(rec?.vin).toBe("WBA5R1C0XLFH42873");
+    expect(rec?.vin).toBe("WBA5R1C09LFZ00102");
     expect(rec?.indicators).toHaveLength(1);
     expect(rec?.indicators[0]?.auctions?.[0]?.venue).toBe("Copart");
   });
@@ -57,7 +57,7 @@ describe("pasūtījuma VIN SCAN ieraksts", () => {
   it("kopsavilkums: found / none / kļūda, tukšie sakļauti, stat.vin importējams", () => {
     const rec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "done",
       indicators: [
         STAT,
@@ -87,7 +87,7 @@ describe("pasūtījuma VIN SCAN ieraksts", () => {
     expect(stat?.photoUrls).toContain("https://cs.copart.com/a.jpg");
     const jojRec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "done",
       indicators: [
         indicator({
@@ -104,7 +104,7 @@ describe("pasūtījuma VIN SCAN ieraksts", () => {
     expect(jojSum?.rows[0]).toMatchObject({ id: "joj_copart_iaai", action: "import_auction", canImportAuction: true });
     const euRec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "done",
       indicators: [
         indicator({
@@ -129,7 +129,7 @@ describe("pasūtījuma VIN SCAN ieraksts", () => {
   it("CSDD un sludinājuma rindām ir Ielikt darbība", () => {
     const rec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "done",
       indicators: [
         STAT,
@@ -161,7 +161,7 @@ describe("pasūtījuma VIN SCAN ieraksts", () => {
   it("kļūdas statusā rāda ieraksta ziņu, ne kļūdu skaitu", () => {
     const rec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "error",
       error: "scan_failed",
       indicators: [],
@@ -232,7 +232,7 @@ describe("VIN SCAN izsoles → AUCTION (cc_vin)", () => {
   it("VIN SCAN persistē JoJ faktus (Ielikt AUCTION pēc pārlādes)", () => {
     const rec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "done",
       indicators: [
         {
@@ -301,9 +301,9 @@ describe("VIN SCAN ielikšana CSDD / sludinājumā", () => {
 
 describe("VIN SCAN palaišana no draft PATCH", () => {
   it("nesāk skenēšanu, ja VIN nav mainījies (lapas atvēršana)", () => {
-    expect(shouldStartOrderVinScanOnDraftPatch("WBA5R1C0XLFH42873", "WBA5R1C0XLFH42873")).toBe(false);
-    expect(shouldStartOrderVinScanOnDraftPatch("", "WBA5R1C0XLFH42873")).toBe(true);
-    expect(shouldStartOrderVinScanOnDraftPatch("AAA", "WBA5R1C0XLFH42873")).toBe(true);
+    expect(shouldStartOrderVinScanOnDraftPatch("WBA5R1C09LFZ00102", "WBA5R1C09LFZ00102")).toBe(false);
+    expect(shouldStartOrderVinScanOnDraftPatch("", "WBA5R1C09LFZ00102")).toBe(true);
+    expect(shouldStartOrderVinScanOnDraftPatch("AAA", "WBA5R1C09LFZ00102")).toBe(true);
   });
 
   it("apvieno atkārtota avota rindu ar esošajām", () => {
@@ -320,7 +320,7 @@ describe("VIN SCAN dashboard kartītes", () => {
   it("rāda jaunu PRO ar atrastiem avotiem un slēpj izpildīto / konsultāciju", () => {
     const rec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "done",
       indicators: [STAT, indicator({ id: "csdd", label: "CSDD", status: "found", summary: "1. reģ." })],
     });
@@ -332,7 +332,7 @@ describe("VIN SCAN dashboard kartītes", () => {
     expect(shouldShowVinScanDashboardCard({ hint, checkoutLine: "provin_select" })).toBe(false);
     const cards = pickOrderVinScanDashboardCards([
       { sessionId: "cs_old", title: "Vecs", hint, auditComplete: true },
-      { sessionId: "cs_new", title: "CLA 180", vin: "WBA5R1C0XLFH42873", hint },
+      { sessionId: "cs_new", title: "CLA 180", vin: "WBA5R1C09LFZ00102", hint },
     ]);
     expect(cards).toHaveLength(1);
     expect(cards[0]?.href).toBe("/admin/orders/cs_new");
@@ -342,7 +342,7 @@ describe("VIN SCAN dashboard kartītes", () => {
   it("kļūdu, bloķējuma un noildzes gadījumā nesaka Nav datu", () => {
     const rec = parseOrderVinScanRecord({
       at: "2026-10-14T09:00:00.000Z",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "done",
       indicators: [
         indicator({ id: "tjekbil", label: "tjekbil.dk", status: "unknown", summary: "Avotu neizdevās nolasīt" }),

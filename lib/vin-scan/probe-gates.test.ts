@@ -19,7 +19,7 @@ import {
 } from "@/lib/vin-scan/probes-extra";
 
 const ctx = {
-  vin: "WBA5R1C0XLFH42873",
+  vin: "WBA5R1C09LFZ00102",
   plates: emptyVinScanPlates(),
   listingUrl: "",
 };

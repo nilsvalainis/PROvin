@@ -42,7 +42,7 @@ describe("parseCarinfoSuperSearch", () => {
     expect(
       parseCarinfoSuperSearch(
         { hits: { idents: [], cars: [] }, hits_html: "\n    " },
-        "WBA5R1C0XLFH42873",
+        "WBA5R1C09LFZ00102",
       ),
     ).toBeNull();
   });

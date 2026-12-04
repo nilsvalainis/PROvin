@@ -1,7 +1,7 @@
 /**
  * AUTO1 testa brauciena anketa (`car_identification.TestDrive`): koks ar `id` / `parentId` / `translationKey`
  * (`STD.engine.ok` -> `STD.engine.ok.yes`). Agrāk adminā «Citi dati» rādīja tikai atslēgas un id skaitļus,
- * klienta PDF to neredzēja nemaz (02.12, WBAUY11090A908811). Šeit - lasāmas rindas 4 valodās.
+ * klienta PDF to neredzēja nemaz (02.12, WBAUY11000AZ00130). Šeit - lasāmas rindas 4 valodās.
  */
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 

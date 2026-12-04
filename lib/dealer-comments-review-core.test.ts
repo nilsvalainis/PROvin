@@ -88,7 +88,7 @@ describe("dropDealerCommentsDuplicatingOil (Nils 22.11: komentāri dubulto apkop
     expect(out).toContain("Nomainīts kreisais lukturis.");
   });
 
-  it("nenogriež teikuma sākumu pirms datuma (26.11 TMBJW7NX0MY127517)", () => {
+  it("nenogriež teikuma sākumu pirms datuma (26.11 TMBJW7NX3MYZ00044)", () => {
     const comments = [
       "Lielie mezgli un remonti",
       "Ātrumkārbas eļļa dīlera datos mainīta 3 reizes, pēdējo reizi 03.12.2025 ar nobraukumu 187 902 km. Pēdējā servisa (03.12.2025, 187 902 km) ierakstā ir arī pozīcija: datu kopnes vadības bloks (darbība nav norādīta).",

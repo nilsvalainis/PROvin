@@ -1,5 +1,5 @@
 {
- "vin": "WVGZZZE2ZNP090038",
+ "vin": "WVGZZZE23NP090038",
  "label": "VW ID.4 GTX 220 KW: CSDD 1, AutoDNA 2, carVertical 2, dīleris 2, reģistri 3, citi 1; negadījumi 1",
  "source": "prod pasūtījuma melnraksts (stripe), revīzija 627, saglabāts 2026-10-14; nolasīts 17.11.2026 no admin eksporta, bez komentāriem, foto un neapstrādātiem tekstiem",
  "listingUrl": null,
@@ -228,7 +228,7 @@
     {
      "date": "01.11.2024",
      "country": "",
-     "description": "Somija Mainītas īpašumtiesībasŠim transportlīdzeklim ir fiksēta īpašumtiesību maiņa vai tehniskās apliecības datu izmaiņas. Dažas izmaiņas var būt formālas, piemēram, īpašnieka maiņa pēc līzinga izmaksāšanas. VIN numurs:WVGZZZE2ZNP090038Ģenerēšanas datums:26.09.2026Derīguma termiņšbeidzas26.10.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un deta",
+     "description": "Somija Mainītas īpašumtiesībasŠim transportlīdzeklim ir fiksēta īpašumtiesību maiņa vai tehniskās apliecības datu izmaiņas. Dažas izmaiņas var būt formālas, piemēram, īpašnieka maiņa pēc līzinga izmaksāšanas. VIN numurs:WVGZZZE23NP090038Ģenerēšanas datums:26.09.2026Derīguma termiņšbeidzas26.10.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un deta",
      "includeInPdf": false
     },
     {
@@ -358,7 +358,7 @@
     "vehicleInfo": {
      "model": "VW ID.4 GTX 220 KW",
      "modelSeries": "1.Generation",
-     "vinCode": "WVGZZZE2ZNP090038",
+     "vinCode": "WVGZZZE23NP090038",
      "vehicleType": "KROSOVERIS",
      "transmission": "AUTOMĀTS",
      "steeringSide": "LHD (automašīna ar stūri kreisajā pusē)",

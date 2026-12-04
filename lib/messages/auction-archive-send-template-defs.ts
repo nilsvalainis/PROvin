@@ -8,7 +8,7 @@ import type { MessageTemplateDef, MessageTemplateVar } from "@/lib/messages/type
 
 const GROUP = "Izsoļu arhīvs - Sūtīt klientam";
 
-const VIN: MessageTemplateVar = { key: "vin", label: "VIN", sample: "WAUZZZF43PA018831" };
+const VIN: MessageTemplateVar = { key: "vin", label: "VIN", sample: "WAUZZZF43PAZ00078" };
 const ZIMOLS: MessageTemplateVar = { key: "zimols", label: "Zīmols (PROVIN.LV / B2B: PROVIN)", sample: "PROVIN.LV", required: true };
 const APRAKSTS: MessageTemplateVar = {
   key: "apraksts",

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
-vi.mock("@/components/admin/AdminVinHandoffContext", () => ({ useAdminVinHandoff: () => ({ vin: "WBA5R1C0XLFH42873" }) }));
+vi.mock("@/components/admin/AdminVinHandoffContext", () => ({ useAdminVinHandoff: () => ({ vin: "WBA5R1C09LFZ00102" }) }));
 
 import { AdminSourceBlockHeader, sourceBlockPhoneStatus } from "@/components/admin/AdminSourceBlockHeader";
 import { AdminAiGenerateWithPrefill } from "@/components/admin/AdminAiGenerateWithPrefill";

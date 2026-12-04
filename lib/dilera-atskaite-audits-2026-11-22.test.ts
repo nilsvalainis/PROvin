@@ -45,7 +45,7 @@ const r = (date: string, odometer: string, works: string, location = ""): AutoRe
 const NOW = Date.UTC(2026, 10, 22);
 
 describe("1. vizīšu sapludināšana pēc km tikai, ja datumi tuvu", () => {
-  it("WBAUY11040F054037: 8 514 km 23.05.2013 (spogulis) un 01.10.2015 (apkope) ir divas vizītes", () => {
+  it("WBAUY11000FZ00129: 8 514 km 23.05.2013 (spogulis) un 01.10.2015 (apkope) ir divas vizītes", () => {
     const rows = mergeAutoRecordsServiceWorksByOdometer([
       r("01.10.2015", "8514", "Apkope", "MINI AUTOMAG Trudering"),
       r("23.05.2013", "8514", "Kreisais apsildāmais platleņķa spoguļa stikls (51167252893)", "BMW Automag GmbH"),
@@ -55,7 +55,7 @@ describe("1. vizīšu sapludināšana pēc km tikai, ja datumi tuvu", () => {
     expect(rows[0]!.works).not.toMatch(/spoguļa/);
   });
 
-  it("WBAMZ71040DM71041: 140 740 km 09.11.2022 un 11.11.2025 - 4 vizītes, darbi pie saviem datumiem (ingest ceļš)", () => {
+  it("WBAMZ71050DZ00123: 140 740 km 09.11.2022 un 11.11.2025 - 4 vizītes, darbi pie saviem datumiem (ingest ceļš)", () => {
     let rows: AutoRecordsServiceWorkRow[] = [];
     for (const row of [
       r("11.11.2025", "140740", "Apsildes elements (11617550466)", "Autohaus Hoyer GmbH"),
@@ -91,7 +91,7 @@ describe("1. vizīšu sapludināšana pēc km tikai, ja datumi tuvu", () => {
 });
 
 describe("2. garākais robs un «Kopš pēdējā ieraksta»", () => {
-  it("WBAMW91010DV11581: 179 979 km starp ~318 000 km ierakstiem nav robs 138 221 km", () => {
+  it("WBAMW91040DZ00120: 179 979 km starp ~318 000 km ierakstiem nav robs 138 221 km", () => {
     const rows = [
       r("16.05.2025", "318023", "Vējstiklu mazgāšanas šķidrums"),
       r("20.05.2025", "179979", "Pusass putekļusarga remkomplekts"),
@@ -124,7 +124,7 @@ describe("3. eļļas intervāli: pielaide un segums līdz šodienai", () => {
     expect(series.points[1]!.tone).toBe("ok");
   });
 
-  it("WBAWY51000L877520: veci ieraksti - nav «100 %», posms pēc pēdējās maiņas ir «nav dīlera datu» (pēc laika)", () => {
+  it("WBAWY51040LZ00135: veci ieraksti - nav «100 %», posms pēc pēdējās maiņas ir «nav dīlera datu» (pēc laika)", () => {
     const series = buildOilChangeIntervalSeries(
       [r("29.08.2013", "26052", "Eļļas filtra komplekts"), r("14.08.2012", "9534", "Motoreļļa")],
       { km: 30_000, kmMin: null, months: 24 },
@@ -151,7 +151,7 @@ describe("3. eļļas intervāli: pielaide un segums līdz šodienai", () => {
 });
 
 describe("4. vizītes veids - noklusējums NAV remonts", () => {
-  it("SJNFFAJ11U2507806 / WBA5K11000D942446 / WBAWY51000L877520", () => {
+  it("SJNFFAJ11U2507806 / WBA5K11090DZ00096 / WBAWY51040LZ00135", () => {
     expect(classifyDealerVisitKind("Nissan Customer Maintenance Plan.")).toBe("maintenance");
     expect(classifyDealerVisitKind("Plānotā apkope (ražotāja apkopes plāns)")).toBe("maintenance");
     expect(classifyDealerVisitKind("Apkope")).toBe("record");
@@ -179,7 +179,7 @@ describe("5. eļļas maiņu skaitīšana - nesašaurināt, izslēgt tikai nepār
     expect(isEngineOilChangeWork("Motoröl und Ölfilter wechseln.")).toBe(true);
     expect(isEngineOilChangeWork("Ölwechsel, Ölstand geprüft")).toBe(true);
   });
-  it("vienāds km divos datumos ir viena eļļas maiņa (WBAUY11040F054037 18.11. un 27.11.2015, 36 707 km)", () => {
+  it("vienāds km divos datumos ir viena eļļas maiņa (WBAUY11000FZ00129 18.11. un 27.11.2015, 36 707 km)", () => {
     const series = buildOilChangeIntervalSeries([
       r("18.11.2015", "36707", "BMW Engine Oil LL04 5W30"),
       r("27.11.2015", "36707", "BMW motoreļļa LL04 5W30"),
@@ -247,7 +247,7 @@ describe("6. lielie mezgli", () => {
 });
 
 describe("7. odometra nesakritības - neitrāli, sarkans tikai būtiskam kritumam", () => {
-  it("SJNFFAJ11U2507806 52 235 -> 51 000 km un WBA5K11000D942446 96 533 -> 90 205 km = iespējama ievades kļūda", () => {
+  it("SJNFFAJ11U2507806 52 235 -> 51 000 km un WBA5K11090DZ00096 96 533 -> 90 205 km = iespējama ievades kļūda", () => {
     const nissan = findDealerOdometerDrops([
       r("08.11.2023", "52235", "Palīdzība uz ceļa (evakuācija)"),
       r("24.11.2023", "51100", "Palīdzība uz ceļa (evakuācija)"),
@@ -296,13 +296,13 @@ describe("8. tulkojumi un rindu dalīšana", () => {
     expect(serviceWorkTermLv("Roadside Recovery.")).toBe("Palīdzība uz ceļa (evakuācija)");
   });
 
-  it("W0VZCYHZ9KS019224: Präventivmaßnahme skaitās kampaņa", () => {
+  it("W0VZCYHZ2KSZ00055: Präventivmaßnahme skaitās kampaņa", () => {
     expect(isDealerCampaignText("EINGRIFF VORSORGEMASSNAHME MIT FERNLADEN.")).toBe(true);
     expect(isDealerCampaignText("Pārbaudīti un veikti transportlīdzekļa profilaktiskie pasākumi")).toBe(true);
     expect(classifyDealerVisitKind("Profilaktisks pasākums (ražotāja kampaņa)")).toBe("campaign");
   });
 
-  it("rindu nedala pie komata iekavās un pie precizējuma (WBAWY51000L877520, W0LJ7BJBSBV658020)", () => {
+  it("rindu nedala pie komata iekavās un pie precizējuma (WBAWY51040LZ00135, W0LJ7BJBSBV658020)", () => {
     expect(formatServiceWorksLines("Bremžu šķidrums DOT4, zemas viskozitātes (83130143435)").split("\n")).toHaveLength(1);
     expect(
       formatServiceWorksLines("Riepu montāža ar riteņu maiņu un balansēšanu (4 gab., no 18 collām / komerctransportam).").split("\n"),
@@ -417,7 +417,7 @@ describe("6b. kārbas eļļas maiņa = Lielie darbi (Nila lēmums 22.11.2026), b
     }
   });
 
-  it("WBAMW91010DV11581 23.04.2018 «Hypoid axle oil G2» (LV «transmisijas eļļa») nav ātrumkārbas eļļa", () => {
+  it("WBAMW91040DZ00120 23.04.2018 «Hypoid axle oil G2» (LV «transmisijas eļļa») nav ātrumkārbas eļļa", () => {
     const works =
       "Hypoid axle oil G2 (83222413511).\nHipoīdais transmisijas eļļa G2 (83222413511)\nRepair kit bellows, exterior (31607606091).";
     expect(isGearboxOilChangeWork(works)).toBe(false);

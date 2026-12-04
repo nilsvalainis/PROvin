@@ -107,25 +107,25 @@ describe("ensureOrderDropboxFolder", () => {
 
   it("dīlera dati - atsevišķa virsmape (izveido tikai pie pirmā faila)", async () => {
     const dbx = fakeDropbox();
-    const r = await ensureOrderDropboxFolder("cs_test_dealer", { category: "dealer", createdMs: created, vin: "WBA5R1C0XLFH42873", client: dbx.client, materialize: true });
-    expect(r?.path).toBe("/_PROv/DILERA DATI/BMW_WBA5R1C0XLFH42873_2026-11-23_DILERA DATI");
+    const r = await ensureOrderDropboxFolder("cs_test_dealer", { category: "dealer", createdMs: created, vin: "WBA5R1C09LFZ00102", client: dbx.client, materialize: true });
+    expect(r?.path).toBe("/_PROv/DILERA DATI/BMW_WBA5R1C09LFZ00102_2026-11-23_DILERA DATI");
   });
 
   it("dīlera dati (Nils 27.11): pie pasūtījuma mapi neveido - ieraksts pending; pirmais fails izveido mapi", async () => {
     const dbx = fakeDropbox();
     h.client = dbx.client;
-    const r = await ensureOrderDropboxFolder("cs_test_dlazy", { category: "dealer", createdMs: created, vin: "WBA5R1C0XLFH42873", client: dbx.client });
+    const r = await ensureOrderDropboxFolder("cs_test_dlazy", { category: "dealer", createdMs: created, vin: "WBA5R1C09LFZ00102", client: dbx.client });
     expect(r?.state).toBe("pending");
     expect(r?.path).toBeUndefined();
     expect(dbx.calls.create).toBe(0);
     // Pārdēvēšanas izsaukumi (pēc CSDD sēklas, numurs -> VIN) mapi arī neveido.
-    expect((await ensureOrderDropboxFolder("cs_test_dlazy", { vin: "WBA5R1C0XLFH42873", client: dbx.client }))?.state).toBe("pending");
+    expect((await ensureOrderDropboxFolder("cs_test_dlazy", { vin: "WBA5R1C09LFZ00102", client: dbx.client }))?.state).toBe("pending");
     expect(dbx.calls.create).toBe(0);
     expect((await readOrderDropboxRecord("cs_test_dlazy"))?.state).toBe("pending");
 
     const saved = await saveFileToOrderFolderOrLegacy("cs_test_dlazy", "Dilera dati.pdf", new Uint8Array([1]), async () => ({ path: "/legacy" }));
     expect(saved.legacy).toBe(false);
-    expect(saved.path).toBe("/_PROv/DILERA DATI/BMW_WBA5R1C0XLFH42873_2026-11-23_DILERA DATI/Dilera dati.pdf");
+    expect(saved.path).toBe("/_PROv/DILERA DATI/BMW_WBA5R1C09LFZ00102_2026-11-23_DILERA DATI/Dilera dati.pdf");
     expect(dbx.calls.create).toBe(1);
     const rec = await readOrderDropboxRecord("cs_test_dlazy");
     expect(rec?.state).toBe("ok");
@@ -196,10 +196,10 @@ describe("viena mape uz pasūtījumu (Nils 25.11: divas mapes)", () => {
   });
 
   it("vecs pasūtījums bez mapes ieraksta - kā līdz šim mape pēc VIN /_PROv saknē", async () => {
-    const legacy = vi.fn(async () => ({ path: "/_PROv/BMW 530 2012 WBAMW91010DV00001/AutoDNA.pdf" }));
+    const legacy = vi.fn(async () => ({ path: "/_PROv/BMW 530 2012 WBAMW91080DZ00119/AutoDNA.pdf" }));
     const saved = await saveFileToOrderFolderOrLegacy("cs_test_old", "AutoDNA.pdf", new Uint8Array([1]), legacy);
     expect(legacy).toHaveBeenCalledOnce();
-    expect(saved).toEqual({ path: "/_PROv/BMW 530 2012 WBAMW91010DV00001/AutoDNA.pdf", duplicate: false, legacy: true });
+    expect(saved).toEqual({ path: "/_PROv/BMW 530 2012 WBAMW91080DZ00119/AutoDNA.pdf", duplicate: false, legacy: true });
   });
 });
 

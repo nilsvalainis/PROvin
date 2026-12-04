@@ -29,7 +29,7 @@ describe("Toyota / Lexus eļļas ražotāja noklusējums 15 000 km / 12 mēn.", 
   it("elektroauto - nekā; citas markas nemainās", () => {
     expect(defaultOemOilIntervalForVehicle({ vin: "JTMABAAA000000001", descriptions: ["Toyota bZ4X"], fuel: ["electric"] })).toBeNull();
     expect(defaultOemOilIntervalForVehicle({ vin: "JTDKB20U093000001", fuel: ["electric"] })).toBeNull();
-    expect(defaultOemOilIntervalForVehicle({ vin: "WBA5R1C0XLFH42873", fuel: ["diesel"] })?.km).toBe(30_000);
+    expect(defaultOemOilIntervalForVehicle({ vin: "WBA5R1C09LFZ00102", fuel: ["diesel"] })?.km).toBe(30_000);
     expect(defaultOemOilIntervalForVehicle({ vin: "VF1RFB00X56789012", fuel: ["diesel"] })).toBeNull();
   });
 });

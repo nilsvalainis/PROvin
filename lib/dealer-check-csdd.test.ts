@@ -16,7 +16,7 @@ import {
 } from "@/lib/dealer-check-csdd";
 import { dealerCheckHasResult, type DealerCheckRecord } from "@/lib/dealer-check";
 
-const VIN = "WBA8A71070K896936";
+const VIN = "WBA8A71030KZ00108";
 
 function sampleCsdd(patch: Partial<CsddTechData> = {}): CsddTechData {
   return {

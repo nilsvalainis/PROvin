@@ -9,10 +9,10 @@ describe("whatsapp report-ready prefills", () => {
   it("builds dealer text without a consumer discount", () => {
     const t = whatsappPrefillForOrder({
       checkoutLine: "dealer",
-      vin: "WAUZZZF44LA062962",
+      vin: "WAUZZZF49LAZ00080",
     });
     expect(t).toContain("oficiālā dīlera dati");
-    expect(t).toContain("(VIN WAUZZZF44LA062962)");
+    expect(t).toContain("(VIN WAUZZZF49LAZ00080)");
     expect(t).not.toContain("20%");
     expect(t).not.toContain("79,99");
     expect(t).not.toContain("atsauksmi"); // 26.11: atsevišķa WhatsApp ziņa

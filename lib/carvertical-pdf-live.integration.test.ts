@@ -6,13 +6,13 @@ import { normalizePdfExtractedText } from "@/lib/pdf-text-normalize";
 import { parseVendorPdfLocal } from "@/lib/vendor-pdf-local-parse";
 
 const BMW_PDF =
-  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/BMW X3 B47 (Oskars Skudrulis)/carVertical - WBAHT710105G31814.pdf";
+  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/BMW X3 B47 (Oskars Skudrulis)/carVertical - WBAHT710105Z00116.pdf";
 const SKODA_PDF =
-  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/Škoda Kodiaq 4x4 benzīns (Ronalds Striguns)/carVertical - TMBLD9NS7J8038392.pdf";
+  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/Škoda Kodiaq 4x4 benzīns (Ronalds Striguns)/carVertical - TMBLD9NS4J8Z00046.pdf";
 const BMW_E91_CV_PDF =
-  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/BMW e91 325i/carVertical - WBAVT11010KW00321.pdf";
+  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/BMW e91 325i/carVertical - WBAVT11080KZ00132.pdf";
 const BMW_E91_AUTODNA_PDF =
-  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/BMW e91 325i/Atskaite_autoDNA_WBAVT11010KW00321.pdf";
+  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/BMW e91 325i/Atskaite_autoDNA_WBAVT11080KZ00132.pdf";
 
 async function extractPdfText(buffer: Buffer): Promise<string> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");

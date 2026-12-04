@@ -2,24 +2,30 @@
  * Personas datu sargs publiskajam repo (04.12.2026, Nila uzdevums).
  *
  * Skenē visus git izsekotos teksta failus uz: reāliem e-pastiem, LV tālruņiem, LV IBAN,
- * personas koda formātu un LV numurzīmēm. Atrastās vērtības NEKAD netiek drukātas -
+ * personas koda formātu, LV numurzīmēm (arī tranzīta B123-4) un VIN ar derīgu ISO 3779
+ * kontrolciparu. Izdomātas sērijas (Z00001, 900xx), ZZ numuri un tīri heksa
+ * izsoļu jaucējkodi (ne Ziemeļamerikas VIN) nav atradums.
+ * Atrastās vērtības NEKAD netiek drukātas -
  * tikai fails:rinda un tips. Izņēmumi ar paskaidrojumu: lib/repo-personas-datu-atlauts.ts.
  *
  * Ko darīt, ja tests krīt: aizstāj vērtību ar izdomātu (e-pasts @example.com / @example.lv,
- * numurzīme ZZ9999, tālrunis 2000xxxx), vai, ja tā ir uzņēmuma publiska vērtība, pievieno
- * atļauto sarakstā sha256 prefiksu (sk. `personasDatuHash`) ar komentāru «kāpēc atļauts».
+ * numurzīme ZZ9999 vai ZZ999-9, VIN ar sēriju Z##### un derīgu kontrolciparu, tālrunis 2000xxxx),
+ * vai, ja tā ir uzņēmuma publiska vērtība, pievieno atļauto sarakstā sha256 prefiksu
+ * (sk. `personasDatuHash`) ar komentāru «kāpēc atļauts».
  */
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { hasIso3779CheckDigit, iso3779CheckDigit } from "@/lib/vin-iso3779";
 import { ATLAUTS, type PersonasDatuTips } from "@/lib/repo-personas-datu-atlauts";
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_BYTES = 1_500_000;
 
 const SKIP_PREFIX = ["node_modules/", ".next/", "public/vendor/", "public/brand-logos/"];
+const SKIP_EXACT = new Set(["package-lock.json"]);
 const SKIP_FILES = new Set(["lib/repo-personas-datu-sargs.test.ts", "lib/repo-personas-datu-atlauts.ts"]);
 const BINARY_EXT = /\.(pdf|png|jpe?g|gif|webp|avif|heic|ico|svg|woff2?|ttf|otf|zip|gz|mp4|mov|xlsx|docx|pptx)$/i;
 
@@ -73,6 +79,45 @@ function isPlaceholderPhone(digits: string): boolean {
   return false;
 }
 
+const VIN_RE = /(?<![A-Za-z0-9])[A-HJ-NPR-Za-hj-npr-z0-9]{17}(?![A-Za-z0-9])/g;
+const TRANSIT_RE = /(?<![A-Za-z0-9])[A-Z]\d{3}-\d(?![A-Za-z0-9])/g;
+
+/** Izdomāts VIN: etalonu 900xx / 0900xx vai šī darba sērija Z#####. Nav klientu auto. */
+export function isSyntheticVin(vin: string): boolean {
+  const v = vin.toUpperCase();
+  if (/900\d{2}$/.test(v) || /0900\d{2}$/.test(v) || /Z\d{5}$/.test(v)) return true;
+  if (/0{8,}/.test(v) || /^(.)\1+$/.test(v)) return true;
+  return false;
+}
+
+export function isSampleTransitPlate(plate: string): boolean {
+  const p = plate.toUpperCase();
+  return p.startsWith("ZZ") || p.startsWith("XX") || /^X(?:999|123|000)-\d$/.test(p);
+}
+
+/**
+ * Auto1 un citu izsoļu 17 zīmju heksa identifikatori mēdz sakrist ar ISO kontrolciparu,
+ * bet nav transportlīdzekļa VIN. Tas pats filtrs, ko lieto `isPlausibleListingVin`:
+ * tīrs hekss ir atradums tikai tad, ja tas ir Ziemeļamerikas VIN (1-5) ar 4 cipariem beigās.
+ */
+export function isAuctionHexId(vin: string): boolean {
+  const v = vin.toUpperCase();
+  if (!/^[0-9A-F]{17}$/.test(v)) return false;
+  return !(/^[1-5]/.test(v) && /\d{4}$/.test(v));
+}
+
+export function isReportableVin(vin: string): boolean {
+  const v = vin.toUpperCase();
+  return hasIso3779CheckDigit(v) && !isSyntheticVin(v) && !isAuctionHexId(v);
+}
+
+/** 17 zīmju melnraksts ar 0 kontrolcipara vietā -> VIN ar derīgu 9. zīmi. */
+export function vinWithCheckDigit(draft: string): string {
+  const digit = iso3779CheckDigit(draft);
+  if (!digit || draft.length !== 17) return draft;
+  return draft.slice(0, 8) + digit + draft.slice(9);
+}
+
 function isPlaceholderPersonasKods(v: string): boolean {
   const [a, b] = v.split("-");
   return /^(0{6}|010101|111111|123456|010190)$/.test(a ?? "") && /^(0{5}|1{5}|12345|\d{3}45)$/.test(b ?? "");
@@ -106,7 +151,7 @@ function gitFiles(): string[] | null {
 export function skenetRepo(files: string[]): Atradums[] {
   const out: Atradums[] = [];
   for (const fails of files) {
-    if (SKIP_FILES.has(fails) || BINARY_EXT.test(fails) || SKIP_PREFIX.some((p) => fails.startsWith(p))) continue;
+    if (SKIP_FILES.has(fails) || SKIP_EXACT.has(fails) || BINARY_EXT.test(fails) || SKIP_PREFIX.some((p) => fails.startsWith(p))) continue;
     const abs = path.join(ROOT, fails);
     let text: string;
     try {
@@ -164,6 +209,18 @@ export function skenetRepo(files: string[]): Atradums[] {
           add(rinda, "numurzīme", m[0].replace(/[- ]/g, "").toUpperCase());
         }
       }
+      if (/\d-\d/.test(line)) {
+        for (const m of line.matchAll(TRANSIT_RE)) {
+          if (isSampleTransitPlate(m[0])) continue;
+          add(rinda, "numurzīme", m[0].toUpperCase());
+        }
+      }
+      if (/[A-HJ-NPR-Za-hj-npr-z0-9]{17}/.test(line)) {
+        for (const m of line.matchAll(VIN_RE)) {
+          if (!isReportableVin(m[0])) continue;
+          add(rinda, "VIN", m[0].toUpperCase());
+        }
+      }
     });
   }
   return out;
@@ -179,24 +236,40 @@ describe("personas datu sargs (publisks repo)", () => {
   });
 
   it("detektors atrod sintētiskus paraugus un nedrukā vērtības", () => {
+    const realish = vinWithCheckDigit("WBA3K3100L0A00001");
+    const synthetic = vinWithCheckDigit("WBA3K3100L0Z00001");
     const sample = [
       "e-pasts: janis.berzins@inbox.lv",
       "tālrunis +371 29 876 543",
       "konts LV12HABA0551234567890",
       "personas kods 230574-10234",
       "registrationNumber: \"KQ5521\"",
-      "ok: x@example.com, ZZ9999, +371 20000001, B193-7",
+      "ok: x@example.com, ZZ9999, +371 20000001, ZZ999-9",
+      "tranzīts B100-7",
+      `vin ${realish}`,
+      `vin ${synthetic}`,
     ];
     const tips = sample.flatMap((line, i) => {
       const r: string[] = [];
       for (const m of line.matchAll(EMAIL_RE)) if (!isAllowedEmailDomain(m[0].split("@")[1] ?? "")) r.push(`${i}:e-pasts`);
       for (const m of line.matchAll(PHONE_INTL_RE)) if (!isPlaceholderPhone(m[0].replace(/\D/g, ""))) r.push(`${i}:tālrunis`);
-      for (const _ of line.matchAll(IBAN_RE)) r.push(`${i}:IBAN`);
+      if (line.match(IBAN_RE)) r.push(`${i}:IBAN`);
       for (const m of line.matchAll(PERSONAS_KODS_RE)) if (!isPlaceholderPersonasKods(m[0])) r.push(`${i}:personas kods`);
       if (PLATE_KEYWORD_RE.test(line)) for (const m of line.matchAll(PLATE_RE)) if (!isPlateLikeAllowed(m[0])) r.push(`${i}:numurzīme`);
+      for (const m of line.matchAll(TRANSIT_RE)) if (!isSampleTransitPlate(m[0])) r.push(`${i}:numurzīme`);
+      for (const m of line.matchAll(VIN_RE)) {
+        if (isReportableVin(m[0])) r.push(`${i}:VIN`);
+      }
       return r;
     });
-    expect(tips).toEqual(["0:e-pasts", "1:tālrunis", "2:IBAN", "3:personas kods", "4:numurzīme"]);
+    expect(tips).toEqual(["0:e-pasts", "1:tālrunis", "2:IBAN", "3:personas kods", "4:numurzīme", "6:numurzīme", "7:VIN"]);
+    expect(hasIso3779CheckDigit(synthetic)).toBe(true);
+    expect(isSyntheticVin(synthetic)).toBe(true);
+    expect(isReportableVin(realish)).toBe(true);
+    expect(isAuctionHexId("7B7A4C2C89AE96965")).toBe(true);
+    expect(isReportableVin("7B7A4C2C89AE96965")).toBe(false);
+    expect(isAuctionHexId("23631FD56A3D73DC7")).toBe(true);
     expect(personasDatuHash("X")).toMatch(/^[0-9a-f]{16}$/);
+    expect(JSON.stringify(tips)).not.toContain(realish);
   });
 });

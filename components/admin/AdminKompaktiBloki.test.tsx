@@ -33,7 +33,7 @@ describe("kompakti avotu bloku elementi", () => {
     const html = renderHtml(
       <AdminOneautoIngestBar
         ingest={emptyOneautoIngest()}
-        orderVin="JTHADAAD905005103"
+        orderVin="JTHADAAD205Z00030"
         sessionId="s1"
         editable
         hasMappedData={false}

@@ -18,7 +18,7 @@ const block = (): CcVinBlockState => ({
   ],
 });
 
-describe("remonta tāmes summa klienta bojājumu tabulā (WBY31AW020FP34576)", () => {
+describe("remonta tāmes summa klienta bojājumu tabulā (WBY31AW070FZ00137)", () => {
   it("atpazīst remonta tāmi LV / EN / DE", () => {
     expect(isCcVinRepairEstimateText("Negadījums · Remonta tāme")).toBe(true);
     expect(isCcVinRepairEstimateText("Remonta izmaksas")).toBe(true);

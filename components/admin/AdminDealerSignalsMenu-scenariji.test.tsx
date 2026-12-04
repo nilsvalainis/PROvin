@@ -260,7 +260,7 @@ describe("redaktora izskats (Nils 02.12)", () => {
 
 /* ---------------- Bilžu skaits automātiskajos signālos (Nils 02.12) ---------------- */
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 function blocks(patch: Record<string, unknown>) {
   return mergeSourceBlocksWithDefaults(patch as unknown);

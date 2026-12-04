@@ -11,7 +11,7 @@ import {
 } from "@/lib/joj-asv-merge";
 import type { VinScanParse } from "@/lib/vin-scan/types";
 
-const VIN = "WBSAE0C06PCL70372";
+const VIN = "WBSAE0C05PCZ00136";
 
 describe("joj-asv-merge", () => {
   it("formatē JoJ cenu $0.50", () => {

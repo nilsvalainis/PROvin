@@ -31,8 +31,8 @@ describe("VIN SCAN palaišanas lēmumi", () => {
 
   it("viena sesija un VIN 60 s dala to pašu solījumu, force sāk jaunu", async () => {
     resetOrderVinScanSlots();
-    const key = orderVinScanDedupeKey(" cs_1 ", "wba5r1c0xlfh42873");
-    expect(key).toBe("cs_1:WBA5R1C0XLFH42873");
+    const key = orderVinScanDedupeKey(" cs_1 ", "wba5r1c09lfz00102");
+    expect(key).toBe("cs_1:WBA5R1C09LFZ00102");
     let calls = 0;
     const now = 1_000_000;
     const first = takeOrderVinScanSlot(key, false, async () => {

@@ -171,7 +171,7 @@ describe("buildOilChangeIntervalSeries", () => {
     expect(series.gapStepCount).toBe(0);
   });
 
-  it("WAUZZZF47MA055473: 34k km steps over 30 000/24 OEM are virs intervāla, not datu iztrūkums", () => {
+  it("WAUZZZF40MAZ00082: 34k km steps over 30 000/24 OEM are virs intervāla, not datu iztrūkums", () => {
     const audiOem = { km: 30_000, kmMin: null, months: 24 };
     const series = buildOilChangeIntervalSeries(
       [

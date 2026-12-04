@@ -74,7 +74,7 @@ describe("CheckThisReg markas noteikšana", () => {
       expect(checkThisRegMake({ vin: `${w}RFB00X56123456`, now: NOW })).toBe("Renault");
     }
     expect(checkThisRegMake({ vin: "UU1HSDADG12345678", now: NOW })).toBe("Dacia");
-    expect(checkThisRegMake({ vin: "WBA5R1C0XLFH42873", now: NOW })).toBe("BMW");
+    expect(checkThisRegMake({ vin: "WBA5R1C09LFZ00102", now: NOW })).toBe("BMW");
     expect(checkThisRegMake({ vin: "WMWXXXXXXXX000001", now: NOW })).toBe("MINI");
   });
 

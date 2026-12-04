@@ -79,7 +79,7 @@ function record(patch: Partial<DealerCheckRecord> = {}): DealerCheckRecord {
       color: "Mineral Grau",
       gearbox: "Automātiskā",
       manufacturer: "BMW AG",
-      vin: "WBA8A71070K896936",
+      vin: "WBA8A71030KZ00108",
     },
     mileageRows: [],
     serviceRows: [],
@@ -210,10 +210,10 @@ describe("Dīlera datu pārbaude: deep-link un šablons", () => {
 
 describe("Dīlera datu pārbaude: rezultāta lauki", () => {
   it("transporta info un CSDD salīdzinājums", () => {
-    const vehicle = dealerCheckVehicleFromDisplay(displayWithService(), "WBA8A71070K896936");
+    const vehicle = dealerCheckVehicleFromDisplay(displayWithService(), "WBA8A71030KZ00108");
     expect(vehicle.make).toBe("BMW");
     expect(vehicle.body).toBe("Sedans");
-    expect(vehicle.vin).toBe("WBA8A71070K896936");
+    expect(vehicle.vin).toBe("WBA8A71030KZ00108");
     expect(lastDealerCheckOdometerKm([{ date: "18.10.2024", odometer: "203 900 km", source: "Dīlera serviss" }])).toBe(
       203900,
     );

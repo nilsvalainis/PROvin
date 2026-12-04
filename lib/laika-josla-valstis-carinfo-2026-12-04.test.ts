@@ -1,5 +1,5 @@
 /**
- * 04.12 (Nils, Audi RS6 WUAZZZF21MN901013 un BMW WBA5R1C0XLFH42873): valsts klātbūtni rada reģistrācijas dati un
+ * 04.12 (Nils, Audi RS6 WUAZZZF27MNZ00142 un BMW WBA5R1C09LFZ00102): valsts klātbūtni rada reģistrācijas dati un
  * oficiāli fiksēti ieraksti (A → B → A ir īsa uzturēšanās, ne valsts maiņa); car.info modeļa paziņojumi un angļu
  * frāzes - nerāda / latviski.
  */
@@ -115,7 +115,7 @@ describe("valsts klātbūtne: reģistrācija + oficiāli fiksēti ieraksti (04.1
     expect(buildVehicleLifecycleEvents(input).filter((e) => e.countryStay).length).toBe(2);
   });
 
-  it("BMW WBA5R1C0XLFH42873: ASV rādījumi, Kanādas / Lietuvas / Vācijas bojājumi, CSDD -> Kanāda → Lietuva → Vācija → Latvija", () => {
+  it("BMW WBA5R1C09LFZ00102: ASV rādījumi, Kanādas / Lietuvas / Vācijas bojājumi, CSDD -> Kanāda → Lietuva → Vācija → Latvija", () => {
     const csdd = emptyCsddFields();
     csdd.firstRegistration = "23.08.2024";
     csdd.previousRegistrationCountry = "ASV";

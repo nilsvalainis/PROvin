@@ -23,7 +23,7 @@ const rows = autoparksV2ListRows(cars, emptyAutoparksV2State());
 describe("Tirdzniecībā pieņemtie (Nils 27.10)", () => {
   it("filtrs rāda tikai auto ar CSDD tirdzniecības aktu, kas nav noņemti", () => {
     const withReg = [
-      { id: "t1", make: "Audi", model: "SQ5", vin: "WAUZZZ8R7EA126875", status: "for_sale", registry: { tradeActNo: "GDZ00218" } },
+      { id: "t1", make: "Audi", model: "SQ5", vin: "WAUZZZ8R9EAZ00074", status: "for_sale", registry: { tradeActNo: "GDZ00218" } },
       { id: "t2", make: "BMW", model: "X5", vin: "WBA00000000000001", status: "for_sale", registry: { tradeActNo: "GDZ00219", removedAt: "2026-10-20" } },
       { id: "t3", make: "Opel", model: "Astra", vin: "W0L00000000000002", status: "for_sale" },
     ].map((c) => normalizeAutoparksCar(c)!);
@@ -130,7 +130,7 @@ describe("Cenu lapas stāvokļa čips (Nils 20.11)", () => {
   it("Drīzumā - nav akta; Rezervēts - statuss; pārdots un arhīvs bez čipa; manuālā izvēle uzvar", () => {
     const list = [
       { id: "s1", make: "Opel", model: "Astra", vin: "W0L00000000000002", status: "prep_waiting" },
-      { id: "s2", make: "Audi", model: "SQ5", vin: "WAUZZZ8R7EA126875", status: "for_sale", registry: { tradeActNo: "GDZ00218" } },
+      { id: "s2", make: "Audi", model: "SQ5", vin: "WAUZZZ8R9EAZ00074", status: "for_sale", registry: { tradeActNo: "GDZ00218" } },
       { id: "s3", make: "BMW", model: "X5", vin: "WBA00000000000001", status: "reserved" },
       { id: "s4", make: "Audi", model: "A6", vin: "WAUZZZ4G6JN445566", status: "sold" },
     ].map((c) => normalizeAutoparksCar(c)!);

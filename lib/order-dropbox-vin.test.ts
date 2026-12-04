@@ -28,9 +28,9 @@ describe("folderNameHasVin", () => {
     expect(folderNameHasVin("VW TOUAREG 2022 WVGZZZCRZND003586", VIN)).toBe(true);
     expect(folderNameHasVin("VW TOUAREG_ZZ9963_WVGZZZCRZND003586_2026-12-01_BUSINESS", VIN)).toBe(true);
     expect(folderNameHasVin("wvgzzzcrznd003586_2026-12-01_DILERA DATI", VIN)).toBe(true);
-    // Dropbox ir «BMW 540I XDRIVE VINWBAJB5101HWA75406» - salipis priedēklis «VIN»
-    expect(folderNameHasVin("BMW 540I XDRIVE VINWBAJB5101HWA75406", "WBAJB5101HWA75406")).toBe(true);
-    expect(folderNameHasVin("ŠKODA_TMBLN7NS7R8006152_2026-12-01_DILERA DATI", "TMBLN7NS7R8006152")).toBe(true);
+    // Dropbox ir «BMW 540I XDRIVE VINWBAJB5105HWZ00117» - salipis priedēklis «VIN»
+    expect(folderNameHasVin("BMW 540I XDRIVE VINWBAJB5105HWZ00117", "WBAJB5105HWZ00117")).toBe(true);
+    expect(folderNameHasVin("ŠKODA_TMBLN7NS1R8Z00048_2026-12-01_DILERA DATI", "TMBLN7NS1R8Z00048")).toBe(true);
   });
 
   it("nesajauc ar citu VIN, asti vai numuru", () => {

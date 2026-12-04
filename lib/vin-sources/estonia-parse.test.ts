@@ -178,8 +178,8 @@ describe("html extract", () => {
 
 describe("parseMntExtract", () => {
   it("palīdzības frāzi pirms rezultāta neuzskata par tukšu reģistru", () => {
-    const hit = parseMntExtract("WBA5R1C0XLFH42873", {
-      text: "Sisestatud andmetega sõidukit registris ei ole! VIN-kood WBA5R1C0XLFH42873 Mark: BMW",
+    const hit = parseMntExtract("WBA5R1C09LFZ00102", {
+      text: "Sisestatud andmetega sõidukit registris ei ole! VIN-kood WBA5R1C09LFZ00102 Mark: BMW",
       tables: [{ headers: ["Kuupäev", "Läbisõit"], rows: [["22.08.2025", "120000 km"]] }],
       pairs: [{ label: "Mark", value: "BMW" }],
     });
@@ -187,7 +187,7 @@ describe("parseMntExtract", () => {
   });
 
   it("captcha kļūdu neatdod kā tukšu reģistru", () => {
-    const fail = parseMntExtract("WBA5R1C0XLFH42873", {
+    const fail = parseMntExtract("WBA5R1C09LFZ00102", {
       text: "reCAPTCHA valideerimise viga",
       tables: [],
       pairs: [],
@@ -220,7 +220,7 @@ describe("parseMntExtract", () => {
   };
 
   it("tikai meklēšanas formu neuzskata par atradumu (nav 'Atrasts' / 'Izslēgts no reģistra')", () => {
-    const res = parseMntExtract("WVGZZZE2ZNP090038", MNT_FORM_ONLY_PAGE);
+    const res = parseMntExtract("WVGZZZE23NP090038", MNT_FORM_ONLY_PAGE);
     expect(res.found).toBe(false);
     expect(res.message).toBe(MNT_FORM_ONLY_MESSAGE);
     expect(res.notes).toEqual([]);
@@ -229,7 +229,7 @@ describe("parseMntExtract", () => {
 
   it("releja apstiprinātu rezultātu bez VIN tekstā neatmet", () => {
     const res = parseMntExtract(
-      "WVGZZZE2ZNP090038",
+      "WVGZZZE23NP090038",
       { text: "", tables: [], pairs: [{ label: "Kasutusotstarve", value: "Takso" }] },
       { resultConfirmed: true },
     );
@@ -238,8 +238,8 @@ describe("parseMntExtract", () => {
   });
 
   it("nobraukuma tabulu uzskata par atrastu", () => {
-    const hit = parseMntExtract("WBA5R1C0XLFH42873", {
-      text: "VIN-kood WBA5R1C0XLFH42873 Mark: BMW",
+    const hit = parseMntExtract("WBA5R1C09LFZ00102", {
+      text: "VIN-kood WBA5R1C09LFZ00102 Mark: BMW",
       tables: [{ headers: ["Kuupäev", "Läbisõit"], rows: [["22.08.2025", "120000 km"]] }],
       pairs: [{ label: "Mark", value: "BMW" }],
     });
@@ -295,7 +295,7 @@ describe("parseLkfExtract", () => {
   });
 
   it("klasificē, ka atlīdzības gadījumu nav", () => {
-    const none = parseLkfExtract("WBA5R1C0XLFH42873", {
+    const none = parseLkfExtract("WBA5R1C09LFZ00102", {
       text: "Sõiduk ei ole osalenud liikluskindlustuse juhtumis.",
       tables: [],
       pairs: [],
@@ -305,7 +305,7 @@ describe("parseLkfExtract", () => {
   });
 
   it("nolasa atlīdzības tabulu ar datumu un summu", () => {
-    const hit = parseLkfExtract("WBA5R1C0XLFH42873", {
+    const hit = parseLkfExtract("WBA5R1C09LFZ00102", {
       text: "Kahjujuhtumid",
       tables: [{ headers: ["Kuupäev", "Summa"], rows: [["15.03.2022", "1 200 €"]] }],
       pairs: [],

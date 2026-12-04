@@ -12,7 +12,7 @@ import {
 } from "@/lib/dealer-check-manual-order";
 import type { OneautoDisplaySections } from "@/lib/oneauto-catalog";
 
-const VIN = "WBA8A71070K896936";
+const VIN = "WBA8A71030KZ00108";
 
 function sampleCsdd(): CsddTechData {
   return {

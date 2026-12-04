@@ -8,7 +8,7 @@ describe("Sūtīt atskaiti: versijas", () => {
   });
 
   it("arhīvā katra versija atsevišķi, nekas netiek pārrakstīts", () => {
-    expect(versionedReportFilename(1, "PROVIN_AUDITS_WDC1671191A090035.pdf")).toBe("v1-PROVIN_AUDITS_WDC1671191A090035.pdf");
+    expect(versionedReportFilename(1, "PROVIN_AUDITS_WDC1671141A090035.pdf")).toBe("v1-PROVIN_AUDITS_WDC1671141A090035.pdf");
     expect(versionedReportFilename(2, "a b/c")).toBe("v2-a_b_c.pdf");
   });
 
@@ -18,7 +18,7 @@ describe("Sūtīt atskaiti: versijas", () => {
   });
 
   it("labotai atskaitei tēmā atzīme klienta valodā", () => {
-    expect(correctedSubject("PROVIN · Atskaite gatava · WDC1671191A090035", "lv")).toBe("PROVIN · Atskaite gatava · WDC1671191A090035 · labota");
+    expect(correctedSubject("PROVIN · Atskaite gatava · WDC1671141A090035", "lv")).toBe("PROVIN · Atskaite gatava · WDC1671141A090035 · labota");
     expect(correctedSubject("PROVIN · Report ready · X", "en")).toBe("PROVIN · Report ready · X · corrected");
   });
 });

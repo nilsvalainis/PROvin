@@ -14,7 +14,7 @@ import {
   pickVinScanVehicle,
 } from "@/lib/vin-scan/summary";
 
-const VIN = "TMBJH9NP9N7043581";
+const VIN = "TMBJH9NP1N7Z00038";
 
 function row(
   id: Parameters<typeof buildVinScanIndicator>[0],

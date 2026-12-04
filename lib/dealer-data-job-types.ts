@@ -614,7 +614,7 @@ export function dealerDataJobRetryDue(
 }
 
 /**
- * OneAuto 5xx / taimauts / tīkla kļūme (Nils 27.11, WBAMX31060C796522: «Kļūda: upstream_error»).
+ * OneAuto 5xx / taimauts / tīkla kļūme (Nils 27.11, WBAMX31080CZ00122: «Kļūda: upstream_error»).
  * Tā ir OneAuto servera problēma, nevis «datu nav»: darbs gaida un atkārtojas pats.
  */
 export const DEALER_UPSTREAM_RETRY_DELAYS_MS = [10 * 60 * 1000, 30 * 60 * 1000, 2 * 60 * 60 * 1000] as const;

@@ -5,7 +5,7 @@ import { applyBrowserArchiveHtml, preferBrowserArchiveImport } from "@/lib/order
 import { parseSwedishVehiclePage, swedishSourceFromUrl } from "@/lib/vin-scan/parse-sweden";
 import type { VinScanSourceId } from "@/lib/vin-scan/catalog";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const OTHER = "YV1SW61R241234567";
 
 function record(): OrderVinScanRecord {

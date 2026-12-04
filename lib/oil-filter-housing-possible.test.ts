@@ -25,7 +25,7 @@ const r = (date: string, odometer: string, works: string): AutoRecordsServiceWor
   works,
 });
 
-/** BMW X3 G01 WBATR51040LF73027 (BF 27.11): dīlera rindas 2024-2025 kā melnrakstā. */
+/** BMW X3 G01 WBATR51050LZ00127 (BF 27.11): dīlera rindas 2024-2025 kā melnrakstā. */
 const X3_ROWS: AutoRecordsServiceWorkRow[] = [
   r("31.07.2025", "141511", "Bremžu šķidruma maiņa\nStandarta apjoms"),
   r("24.07.2025", "140919", "Bremžu šķidrums DOT4 LV, zemas viskozitātes (83132184843)\nAntifrīzs 1L (ANTI)"),
@@ -70,7 +70,7 @@ describe("Eļļas filtra korpuss = iespējama, nepierādīta eļļas maiņa (Nil
     expect(isPossibleOilChangeWork("Salona filtra korpusa tīrīšana")).toBe(false);
   });
 
-  it("X3 WBATR51040LF73027: pēdējā pierādītā maiņa 12.03.2025, 04.04.2025 korpuss - tikai «iespējama»", () => {
+  it("X3 WBATR51050LZ00127: pēdējā pierādītā maiņa 12.03.2025, 04.04.2025 korpuss - tikai «iespējama»", () => {
     const series = buildOilIntervalSeriesForBlock(x3Block(), { nowMs: Date.UTC(2025, 7, 1) });
     expect(series.points.map((p) => p.date)).toEqual(["06.03.2024", "12.03.2025"]);
     expect(series.changeCount).toBe(2);

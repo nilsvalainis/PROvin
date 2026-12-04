@@ -9,7 +9,7 @@ import {
 } from "@/lib/dealer-data-job-types";
 import { countDealerRowsInAutoRecords, dealerJobPatchForDraftData } from "@/lib/dealer-manual-data";
 
-const VIN = "VF1RCB00270004859";
+const VIN = "VF1RCB00870Z00051";
 
 function ar(extra: Record<string, unknown> = {}) {
   return { ...createDefaultSourceBlocks().auto_records, ...extra };

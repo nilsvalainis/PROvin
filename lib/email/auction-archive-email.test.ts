@@ -14,7 +14,7 @@ import {
 import type { AuctionArchiveSummary } from "@/lib/auction-archive-offer";
 
 const S: AuctionArchiveSummary = {
-  vin: "WAUZZZF43PA018831",
+  vin: "WAUZZZF43PAZ00078",
   title: "Audi A4 Avant 40 TDI",
   auctions: [
     { key: "openlane:1", date: "2026-10-21", platform: "Openlane", country: "Itālija", km: 193320, priceEur: 13070, photos: 84 },
@@ -28,7 +28,7 @@ const URL_ = "https://www.provin.lv/lv/izvele/" + "k".repeat(43);
 describe("izsoļu arhīva ziņas", () => {
   it("teksts kā maketā: divas opcijas, nekas nav sūtīts bez izvēles, īsā defise", () => {
     const t = auctionArchiveOfferText(S, 2499);
-    expect(t).toContain("Pārbaudījām auto VIN WAUZZZF43PA018831");
+    expect(t).toContain("Pārbaudījām auto VIN WAUZZZF43PAZ00078");
     expect(t).toContain("2 izsoles (21.10.2026, Itālija) ar 84 oriģinālajām izsoles bildēm");
     expect(t).toContain("1 - nomainīt dīlera datus uz izsoļu arhīvu (bez piemaksas)");
     expect(t).toContain("2 - atgriezt 24,99 € uz karti");
@@ -60,11 +60,11 @@ describe("izsoļu arhīva ziņas", () => {
 
   it("atgādinājums klientam: tās pašas 2 pogas, vērtības teikums, bez cenām; WhatsApp teksts Nilam ar saiti", () => {
     const t = auctionArchiveReminderText(S, 2499);
-    expect(t).toContain("Atgādinām par auto VIN WAUZZZF43PA018831");
+    expect(t).toContain("Atgādinām par auto VIN WAUZZZF43PAZ00078");
     expect(t).toContain("Bildēs redzams auto stāvoklis pirms tā ievešanas Latvijā");
     expect(t).toContain("2 - atgriezt 24,99 € uz karti");
     expect(t).not.toMatch(/cen[āa]/i);
-    expect(auctionArchiveReminderSubject(S)).toBe("Atgādinājums: izsoļu arhīvs vai atmaksa (Audi A4 Avant 40 TDI · WAUZZZF43PA018831)");
+    expect(auctionArchiveReminderSubject(S)).toBe("Atgādinājums: izsoļu arhīvs vai atmaksa (Audi A4 Avant 40 TDI · WAUZZZF43PAZ00078)");
     const html = auctionArchiveOfferEmailHtml({ summary: S, paidCents: 2499, text: t, choiceUrl: URL_, previews: [], reminder: true });
     expect(html).toContain("Gaidām Jūsu izvēli - izsoļu arhīvs vai atmaksa");
     expect(html).toContain(`href="${auctionArchiveChoiceHref(URL_, "archive")}"`);

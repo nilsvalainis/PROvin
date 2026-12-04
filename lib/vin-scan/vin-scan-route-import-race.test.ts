@@ -29,7 +29,7 @@ import { applyVinScanBrowserResultToSnapshot } from "@/lib/vin-scan/apply-browse
 import { emptyVinScanPlates } from "@/lib/vin-scan/plates";
 import { readVinScanSnapshot, writeVinScanBrowserImport, writeVinScanSnapshot } from "@/lib/vin-scan/store";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const SOURCES: VinScanIndicator["id"][] = ["vin_decode", "csdd", "stat_vin", "bid_cars"];
 const dir = mkdtempSync(path.join(os.tmpdir(), "vin-scan-race-"));
 

@@ -30,7 +30,7 @@ function fixture(name: string): { status: number; text: string } {
   return { status: raw._meta.status, text: JSON.stringify(raw.body) };
 }
 
-const ctx = (uk = "") => ({ vin: "TMBJH9NP9N7043581", plates: { ...emptyVinScanPlates(), uk }, listingUrl: "" });
+const ctx = (uk = "") => ({ vin: "TMBJH9NP1N7Z00038", plates: { ...emptyVinScanPlates(), uk }, listingUrl: "" });
 
 const DVSA_ENV = {
   DVSA_MOT_CLIENT_ID: "test-client",
@@ -179,7 +179,7 @@ describe("CZ RSV zonde", () => {
     expect(row.status).toBe("found");
     expect(row.label).toBe("Datová kostka RSV");
     const [url, init] = scanFetch.mock.calls[0] as [string, { headers: Record<string, string> }];
-    expect(url).toBe("https://api.dataovozidlech.cz/api/vehicletechnicaldata/v2?vin=TMBJH9NP9N7043581");
+    expect(url).toBe("https://api.dataovozidlech.cz/api/vehicletechnicaldata/v2?vin=TMBJH9NP1N7Z00038");
     expect(init.headers.API_KEY).toBe("cz-test-key");
   });
 });

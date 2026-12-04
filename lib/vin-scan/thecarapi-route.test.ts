@@ -6,7 +6,7 @@ vi.mock("@/lib/admin-auth", () => ({
 
 import { POST } from "@/app/api/admin/sources/thecarapi/route";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 afterEach(() => {
   vi.unstubAllEnvs();

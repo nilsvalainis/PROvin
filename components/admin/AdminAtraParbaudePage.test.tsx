@@ -11,7 +11,7 @@ import { renderHtml } from "@/lib/test-render";
 import { AdminAtraFactCards, AdminAtraPotential } from "@/components/admin/AdminAtraParbaudeFacts";
 import { atraStoryScore, buildAtraFacts } from "@/lib/atra-parbaude-facts";
 
-const VIN = "WBANP71040CY09201";
+const VIN = "WBANP71070CZ00124";
 
 describe("Ātrā pārbaude (dators)", () => {
   it("admins: viens lauks, bezmaksas ieslēgti, maksas izslēgti, summa 0,00 €, dīlera daļa iegulta", () => {

@@ -97,7 +97,7 @@ describe("B192-7 (Dzintarzeme Auto) auto izvēle: tikai šīs firmas tirdzniecī
 describe("waybill trade cars before the first CSDD registry read", () => {
   // Prod 22.10: reģistrs vēl nav nolasīts, nevienam auto nav akta nr. - izvēlne bija tukša.
   const cars = [
-    car({ id: "kodiaq", make: "Škoda", model: "Kodiaq", vin: "TMBJJ7NS1L8012345", status: "prep_waiting" }),
+    car({ id: "kodiaq", make: "Škoda", model: "Kodiaq", vin: "TMBJJ7NS6L8Z00041", status: "prep_waiting" }),
     car({ id: "golf", make: "VW", model: "Golf", status: "for_sale", registry: registry("") }),
     car({ id: "sold", make: "BMW", model: "320d", status: "sold" }),
     car({ id: "arch", make: "BMW", model: "520d", archivedAt: "2026-10-01" }),

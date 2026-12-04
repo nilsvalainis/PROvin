@@ -11,7 +11,7 @@ import type { DealerCheckRecord } from "@/lib/dealer-check";
 import { buildDealerCheckManualOrderBody } from "@/lib/dealer-check-manual-order";
 import type { OneautoDisplaySections } from "@/lib/oneauto-catalog";
 
-const VIN = "WBA8A71070K896936";
+const VIN = "WBA8A71030KZ00108";
 
 function csdd(): CsddTechData {
   return { ...emptyCsddTechData(), registrationNumber: "ZZ9979", vin: VIN, make: "BMW", model: "320d", year: "2016", inspectionValidUntilIso: "2027-05-14" };

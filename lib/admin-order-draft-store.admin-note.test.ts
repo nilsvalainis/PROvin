@@ -75,16 +75,16 @@ async function read() {
 
 describe("orderEdits.adminNote", () => {
   it("saglabā, sapludina ar citiem laukiem, atrisina un dzēš", async () => {
-    expect((await patchOrderDraft(SID, { orderEdits: { vin: "WBA5R1C0XLFH42873", notes: "klienta" } })).ok).toBe(true);
+    expect((await patchOrderDraft(SID, { orderEdits: { vin: "WBA5R1C09LFZ00102", notes: "klienta" } })).ok).toBe(true);
     expect((await patchOrderDraft(SID, { orderEdits: { adminNote: NOTE } })).ok).toBe(true);
     let d = await read();
-    expect(d!.orderEdits.vin).toBe("WBA5R1C0XLFH42873");
+    expect(d!.orderEdits.vin).toBe("WBA5R1C09LFZ00102");
     expect(d!.orderEdits.notes).toBe("klienta");
     expect(d!.orderEdits.adminNote).toEqual(NOTE);
     expect(indexUpserts.at(-1)).toEqual({ adminNote: NOTE });
 
     // Parastā autosaglabāšana (bez adminNote) piezīmi neaiztiek.
-    expect((await patchOrderDraft(SID, { orderEdits: { vin: "WBA5R1C0XLFH42873", customerName: "Jānis" } })).ok).toBe(true);
+    expect((await patchOrderDraft(SID, { orderEdits: { vin: "WBA5R1C09LFZ00102", customerName: "Jānis" } })).ok).toBe(true);
     d = await read();
     expect(d!.orderEdits.adminNote).toEqual(NOTE);
 

@@ -10,7 +10,7 @@ const read = (name: string) => readFileSync(path.join(FIX, name), "utf8");
 
 describe("bid.cars lota lapa (releja Chrome HTML)", () => {
   it("arhīva lots: IAAI 2020, bojājums, nobraukums, 10 bildes tikai no šī VIN", () => {
-    const vin = "WBA5R1C0XLFH42873";
+    const vin = "WBA5R1C09LFZ00102";
     const lot = parseBidCarsLotHtml(read(`lot-${vin}.html`), vin)!;
     expect(lot).not.toBeNull();
     expect(lot.title).toBe("2020 BMW 3 Series, 330I");
@@ -34,7 +34,7 @@ describe("bid.cars lota lapa (releja Chrome HTML)", () => {
         seller: "State Farm Group Insurance",
       },
     ]);
-    const p = vinScanParseFromBidCarsLot(lot, "https://bid.cars/en/lot/0-27382814/2020-BMW-3-Series-WBA5R1C0XLFH42873");
+    const p = vinScanParseFromBidCarsLot(lot, "https://bid.cars/en/lot/0-27382814/2020-BMW-3-Series-WBA5R1C09LFZ00102");
     expect(p.status).toBe("found");
     expect(p.summary).toBe("1 izsole · 2020-08-11 · IAAI · 49 890 km · priekšpuse · 10 foto");
     expect(p.vehicle).toEqual({ make: "BMW", model: "3 Series", year: "2020" });
@@ -47,7 +47,7 @@ describe("bid.cars lota lapa (releja Chrome HTML)", () => {
   });
 
   it("aktīvs lots ar 2 neveiksmīgām izsolēm: vēsture ar cenām, bildes tikai vienreiz", () => {
-    const vin = "1C4PJMDB9JD528953";
+    const vin = "1C4PJMDB1JDZ00009";
     const lot = parseBidCarsLotHtml(read(`lot-${vin}.html`), vin)!;
     expect(lot.venue).toBe("Copart");
     expect(lot.primaryDamage).toBe("Front end");
@@ -65,8 +65,8 @@ describe("bid.cars lota lapa (releja Chrome HTML)", () => {
   });
 
   it("cita VIN lapa netiek pieņemta", () => {
-    expect(parseBidCarsLotHtml(read("lot-WBA5R1C0XLFH42873.html"), "1C4PJMDB9JD528953")).toBeNull();
-    expect(parseBidCarsLotHtml("<html><title>Just a moment...</title></html>", "WBA5R1C0XLFH42873")).toBeNull();
+    expect(parseBidCarsLotHtml(read("lot-WBA5R1C09LFZ00102.html"), "1C4PJMDB1JDZ00009")).toBeNull();
+    expect(parseBidCarsLotHtml("<html><title>Just a moment...</title></html>", "WBA5R1C09LFZ00102")).toBeNull();
   });
 
   it("nobraukums km no mi", () => {

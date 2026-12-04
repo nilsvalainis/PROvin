@@ -260,7 +260,7 @@ describe("J52: izvēles logs trūkstošas/salauztas dropboxFolderId gadījumā (
   it("dropboxFolderId norāda uz nolaistu/neesošu mapi: arī tad pārsasaista pēc VIN", async () => {
     subfolders[`${RELINK_PATH}/bildes-izsole`] = [{ tag: "file", id: "id:r2", name: "1.jpg" }];
     const { v1, photo } = await loadWithLinkMock(async () => ({ linked: true, path: RELINK_PATH }));
-    const car = await v1.createAutoparksCar({ make: "Audi", model: "A6", vin: "WAUZZZ4G5EN098765" }, actor);
+    const car = await v1.createAutoparksCar({ make: "Audi", model: "A6", vin: "WAUZZZ4G6ENZ00062" }, actor);
     await v1.mutateAutoparksState((state) => {
       const idx = state.cars.findIndex((c) => c.id === car.id);
       state.cars[idx] = { ...state.cars[idx]!, dropboxFolderId: "id:nav-mape" };

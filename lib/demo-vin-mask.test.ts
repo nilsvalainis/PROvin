@@ -4,8 +4,8 @@ import { formatDealerCoverVin } from "@/lib/pdf-dealer-section-cover";
 
 describe("maskVinForDemo", () => {
   it("masks the last 6 characters of a 17-char VIN", () => {
-    expect(maskVinForDemo("WDD2130041A179362")).toBe("WDD2130041AXXXXXX");
-    expect(maskVinForDemo("wba vl12090vx12345")).toBe("WBAVL12090VXXXXXX");
+    expect(maskVinForDemo("WDD2130011AZ00141")).toBe("WDD2130011AXXXXXX");
+    expect(maskVinForDemo("wba vl12080vz00001")).toBe("WBAVL12080VXXXXXX");
   });
 
   it("leaves incomplete VIN unchanged", () => {
@@ -16,7 +16,7 @@ describe("maskVinForDemo", () => {
 
 describe("formatDealerCoverVin demo mask", () => {
   it("masks only when asked", () => {
-    expect(formatDealerCoverVin("WBAVL12090VX12345")).toBe("WBAVL12090VX12345");
-    expect(formatDealerCoverVin("WBAVL12090VX12345", { maskDemo: true })).toBe("WBAVL12090VXXXXXX");
+    expect(formatDealerCoverVin("WBAVL120X0VZ00131")).toBe("WBAVL120X0VZ00131");
+    expect(formatDealerCoverVin("WBAVL120X0VZ00131", { maskDemo: true })).toBe("WBAVL120X0VXXXXXX");
   });
 });

@@ -34,7 +34,7 @@ function doc(over: Partial<AuctionArchiveOfferDoc> = {}): AuctionArchiveOfferDoc
     channel: "email",
     paidCents: 2499,
     summary: {
-      vin: "WAUZZZF43PA018831",
+      vin: "WAUZZZF43PAZ00078",
       title: "Audi A4 Avant 40 TDI",
       auctions: [
         { key: "openlane:1", date: "2026-10-21", platform: "Openlane", country: "Itālija", km: 193320, priceEur: 13070, photos: 84 },

@@ -11,7 +11,7 @@ vi.mock("@/lib/csdd-tech-data-counted", () => ({
 
 import { prefetchDealerCheckCsdd } from "@/lib/dealer-check-csdd-prefetch";
 
-const VIN = "WBA8A71070K896936";
+const VIN = "WBA8A71030KZ00108";
 
 describe("prefetchDealerCheckCsdd", () => {
   it("no v/n aizpilda VIN un atgriež pilnu CSDD snapshot", async () => {

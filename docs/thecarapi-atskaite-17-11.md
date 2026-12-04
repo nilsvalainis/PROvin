@@ -9,7 +9,7 @@ Ziņai: Andris
 1. **Kas izlabots šodien:**
    - **#969** - ietītā detaļa `{auction:{...}}`.
    - **#978** - `auction_id` atnāk kā skaitlis, tāpēc ID bija tukšs, un bez tā nebija ne detaļu, ne bilžu, ne ieraksta VIN atmiņā.
-   - Pārbaude prod ar `WBA6X310305V99966`: ID `1326383403`, 30 bilžu saites, 27 saglabātas bildes, ieraksts VIN atmiņā ar īsto modeli.
+   - Pārbaude prod ar `WBA6X310305Z00106`: ID `1326383403`, 30 bilžu saites, 27 saglabātas bildes, ieraksts VIN atmiņā ar īsto modeli.
 2. **Atrasta jauna kļūda - arhivētās lotes.**
    - TheCarApi vecākām lotēm detaļu dod citā ceļā: `/api/archive/auction/{site}/{id}`.
    - Mūsu kods tās detaļu neizlasa, tāpēc šādām lotēm ir tikai 1 bilde un nav detaļu lauku.
@@ -50,10 +50,10 @@ Ziņai: Andris
 
 | Pasūtījums | VIN | Platforma | Datums | Nobraukums | Cena | Bildes (API / saglabātas) |
 |---|---|---|---|---|---|---|
-| manual …6_ikot7u | WBA6X310305V99966 | AUTO1 | 2026-10-09 | 226 760 km | 11 379 € | 30 / 27 |
+| manual …6_ikot7u | WBA6X310305Z00106 | AUTO1 | 2026-10-09 | 226 760 km | 11 379 € | 30 / 27 |
 | manual …9_m5rbu2 | YV1UZARV1L1576665 | Openlane | 2026-09-17 | 255 649 km | 12 608 € | 1 / 1 * |
 | manual …9_xk7jet | KNACC81CGM5458422 | Openlane | 2026-07-27 | 186 113 km | 14 456 € | 1 / 1 * |
-| manual …6_mejq15 | TMBLK7NS5J8075631 | AUTO1 | 2026-09-18 | 218 863 km | 15 877 € | 1 / 1 * |
+| manual …6_mejq15 | TMBLK7NS3J8Z00047 | AUTO1 | 2026-09-18 | 218 863 km | 15 877 € | 1 / 1 * |
 
 \* Arhivēta lote. Pēc arhīva labojuma bilžu, visticamāk, būs vairāk; tas nav pārbaudīts.
 
@@ -63,7 +63,7 @@ Pārējie 76 VIN: TheCarApi atbilde ir 200 ar «nav ierakstu». Pilns saraksts a
 
 1. Vispirms jāsapludina arhīva labojums un šie 4 jāskenē vēlreiz.
 2. Tad kampaņa ir vērta tiem, kam ir vismaz ~10 bildes.
-3. `WBA6X310305V99966` jau tagad ir labs piemērs: AUTO1 pārdošana 09.10.2026, 226 760 km, 11 379 €, 27 bildes.
+3. `WBA6X310305Z00106` jau tagad ir labs piemērs: AUTO1 pārdošana 09.10.2026, 226 760 km, 11 379 €, 27 bildes.
 
 ### Kampaņas melnraksts (NESŪTĪT)
 
@@ -161,7 +161,7 @@ No 266 melnrakstiem, kuros šis bloks vispār eksistē, aizpildīti ir 30. Vien�
 | Nobraukuma rindas | 13 | 2 |
 
 **Ko CheckCar dod, bet TheCarApi nedod:**
-- **Autobid pārdošanas 2026. gadā** 6 auto: 01.05, 08.2026, 09.02, 21.05, 10.06. TheCarApi par šiem VIN dod 0, lai gan Autobid kā avotu nosauc. Tas apstiprina SPEC paraugu `WAUZZZF44LA062962` (arī šajā kopā, arī 0).
+- **Autobid pārdošanas 2026. gadā** 6 auto: 01.05, 08.2026, 09.02, 21.05, 10.06. TheCarApi par šiem VIN dod 0, lai gan Autobid kā avotu nosauc. Tas apstiprina SPEC paraugu `WAUZZZF49LAZ00080` (arī šajā kopā, arī 0).
 - **ASV / Copart** (Baton Rouge, St George Auto Sales) un **Copart Somija** (Espoo, Turku).
 - **Autorola**, A1 (2025).
 
@@ -242,7 +242,7 @@ Pēc šodienas datiem TheCarApi atrod datus ≈5 % mūsu klientu VIN. Tātad lie
 VIN **ir** redzams ielogotās lotes lapās. Sarakstos un meklēšanā VIN nav. Mans pirmais secinājums («VIN nerāda») bija nepareizs: Openlane lote, ko pārbaudīju, jau bija beigusies, un relejs atvēra vispārīgu lapu.
 
 - **Openlane:** lotes lapa (`car/info?auctionId=...`) caur ielogoto releju dod lauku «VIN» un JSON `ChassisNumber`. Pārbaudīts ar lotes `11862697` lapu: W1N2477121J329770. Meklēšanā `ChassisNumber` ir null, tāpēc gājiens tos skaita kā `skippedNoVin`.
-- **Autobid:** ielogotā lotes lapā ir «Vehicle Identification No.» (Nila ekrāns: WAUZZZ8R3DA016565). Bez login tur ir «-». Masveida gājiens iet bez login pa publisko sarakstu, tāpēc VIN nekad nedabū. Relejs Autobid lotes lapas šobrīd nelasa.
+- **Autobid:** ielogotā lotes lapā ir «Vehicle Identification No.» (Nila ekrāns: WAUZZZ8R7DAZ00072). Bez login tur ir «-». Masveida gājiens iet bez login pa publisko sarakstu, tāpēc VIN nekad nedabū. Relejs Autobid lotes lapas šobrīd nelasa.
 - **eCarsTrade:** sarakstā VIN nav; lotes lapa nav pārbaudīta.
 - **Auto1:** VIN līdz pirkumam ir jaucējkods.
 
@@ -257,10 +257,10 @@ VIN **ir** redzams ielogotās lotes lapās. Sarakstos un meklēšanā VIN nav. M
 
 Neatrasts nozīmē, ka TheCarApi atbilde ir 200 ar «nav ierakstu».
 
-- **Parastie:** WVGZZZ1TZ8W039275, WVGZZZ7LZ8D076617, WAUZZZ8K1BA009291, KNACC81GFL5044285, WAUZZZF44KA004428, WBA3K31020F690013, WVWZZZ1KZ8W534530, WDC1671191A090035, JTDKAABB70A017673, WV2ZZZ7HZBH067154, YV1CZ694681459156, YV1PZ68TCK1090040, YV1BW7051A1190039, 7A81G1E0794001421, WBA51AJ080CF92074, WP0ZZZ97ZLL145664, WBALW3C54CC890023, W0VZCYHZXN6843259, WBAYM9C51DDW90033, VF1RJB00167547695 - visi «nē».
-- **Auditi:** WAUZZZ8V5H1090010, WVWZZZ3CZJE130012, YV1PWA87DK1103883, WAUZZZFZ2NP037036, VF1MA000565163526, WAUZZZFY7H2016143, WDB2112081B212464, WDD2210801A318496, TMBLD9NS7J8038392, WAUZZZ8K89A109639, XP7YGCEJ4PB219264, WV2ZZZ7HZDH085872, W1K2060421R005197, WBAHT710105G31814, WVWZZZCD6PW521523, LRWYGCEK0PC702206, WDF44781313638338, WAUZZZ8R7EA126875, YV1PZA8BCJ1029676, VSSZZZKM1PR098039 - visi «nē».
-- **Dīlera dati:** WAUZZZF47HA003895, W0VBE8EC8K8074109, YV1XZEFV1P2071043, WBA5K11000D942446, W0VZCYHZ9KS019224, YV1UZA8UCJ1098424, WBAMZ71040DM71041, W0LJ7BJBSBV658020, WDD2042031G061877, WDC1660571A448921, WAUZZZ8U9HR048058, WBA8A71070K896936, 5YJXCCE20HF054848, WVWZZZ7NZCV011692, WV1ZZZ2KZBX234427, WDC2049841F820739, TMBJW7NX5MY076757, YV1ZWK9VDM2444936, WVWZZZ3CZJE130012, U5YZU81VDBL020229 - visi «nē».
-- **Manuālie:** 4 «jā» (tabula 1. nodaļā), pārējie 16 «nē»: WBAFW31070C990021, MPATFS87JJT006216, WDD2052361F618582, WBA21AX000FL84003, WAUZZZ8T08A090009, WVGZZZ5NZKM104199, WBA31EU0909S32820, WDC1671191A090035, WBA7J21010G890017, WDD2130501A190037, YV1CZ694681459156, WDD2122931A631181, WDF44781313300556, WAUZZZ8V5H1090010, WBAJW81000BK93822, WDD2050371F404639.
+- **Parastie:** WVGZZZ1TZ8W039275, WVGZZZ7LZ8D076617, WAUZZZ8K5BAZ00068, KNACC81GFL5044285, WAUZZZF44KAZ00079, WBA3K31020F690013, WVWZZZ1KZ8W534530, WDC1671141A090035, JTDKAABB20AZ00029, WV2ZZZ7HZBH067154, YV1CZ694781Z00146, YV1PZ68T2K1090040, YV1BW7057A1190039, 7A81G1E0794001421, WBA51AJ060CZ00095, WP0ZZZ97ZLL145664, WBALW3C54CC890023, W0VZCYHZ8N6Z00056, WBAYM9C51DDW90033, VF1RJB00567Z00052 - visi «nē».
+- **Auditi:** WAUZZZ8V5H1090010, WVWZZZ3CZJE130012, YV1PWA87DK1103883, WAUZZZFZ9NPZ00088, VF1MA000965Z00050, WAUZZZFY4H2Z00086, WDB2112081BZ00139, WDD2210801A318496, TMBLD9NS4J8Z00046, WAUZZZ8K09AZ00070, XP7YGCEJ3PBZ00144, WV2ZZZ7HZDH085872, W1K2060421R005197, WBAHT710105Z00116, WVWZZZCD7PWZ00143, LRWYGCEKXPCZ00033, WDF44781313638338, WAUZZZ8R9EAZ00074, YV1PZA8BCJ1029676, VSSZZZKM8PRZ00053 - visi «nē».
+- **Dīlera dati:** WAUZZZF41HAZ00081, W0VBE8ECXK8Z00054, YV1XZEFV7P2Z00150, WBA5K11090DZ00096, W0VZCYHZ2KSZ00055, YV1UZA8UCJ1098424, WBAMZ71050DZ00123, W0LJ7BJBSBV658020, WDD2042031G061877, WDC1660571A448921, WAUZZZ8U8HRZ00075, WBA8A71030KZ00108, 5YJXCCE29HFZ00023, WVWZZZ7NZCV011692, WV1ZZZ2KZBX234427, WDC2049841F820739, TMBJW7NX5MYZ00045, YV1ZWK9VDM2444936, WVWZZZ3CZJE130012, U5YZU81VDBL020229 - visi «nē».
+- **Manuālie:** 4 «jā» (tabula 1. nodaļā), pārējie 16 «nē»: WBAFW31070C990021, MPATFS87JJT006216, WDD2052361F618582, WBA21AX060FZ00090, WAUZZZ8T08A090009, WVGZZZ5NZKM104199, WBA31EU0309Z00093, WDC1671141A090035, WBA7J21010G890017, WDD21305X1A190037, YV1CZ694781Z00146, WDD2122931A631181, WDF44781313300556, WAUZZZ8V5H1090010, WBAJW81050BZ00118, WDD2050371F404639.
 
 ## Kas nav pārbaudīts
 

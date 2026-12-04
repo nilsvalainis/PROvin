@@ -402,7 +402,7 @@ Bojājumu zona
         incidentRows: [{ csngDate: "01.07.2012", lossAmount: "2001 € – 2500 €", incidentNo: "Vācija" }],
         comments: "",
         sourceRaw: `
-VIN numurs: WBAVT11010KW00321 Ģenerēšanas datums: 18.08.2026
+VIN numurs: WBAVT11080KZ00132 Ģenerēšanas datums: 18.08.2026
 07.2012. Vācija
 Novērtējums
 Bojātās detaļas

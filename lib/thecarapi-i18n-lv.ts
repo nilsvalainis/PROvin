@@ -943,7 +943,7 @@ export function countryName(code: string): string {
 
 /**
  * AUTO1 «quick highlight» bojājuma atzīme bez apraksta: `damage-type-quick` / `damage-type-quick-highlight-description`
- * (arī ar `global.damages.` priedēkli) ir AUTO1 netulkotas vietturu atslēgas, ne teksts (01.12, WBAUY11090A908811).
+ * (arī ar `global.damages.` priedēkli) ir AUTO1 netulkotas vietturu atslēgas, ne teksts (01.12, WBAUY11000AZ00130).
  */
 export const AUTO1_QUICK_HIGHLIGHT_PART_LV = "Bojājums atzīmēts bildē";
 

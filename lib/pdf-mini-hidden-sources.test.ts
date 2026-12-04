@@ -12,7 +12,7 @@ function payload(overrides: Partial<ClientReportPayload> = {}): ClientReportPayl
   csdd.registrationStatus = "Reģistrēts";
   return {
     sessionId: "cs_test_mini",
-    vin: "WBA5R1C0XLFH42873",
+    vin: "WBA5R1C09LFZ00102",
     created: Date.now(),
     amountTotal: 3999,
     currency: "eur",

@@ -34,7 +34,7 @@ describe("OEM dealer PDF", () => {
     block.serviceWorks = [
       { date: "12.04.2019", odometer: "48210", location: "Riga", works: "Apkope" },
     ];
-    const bundle = emptyOutvinDataBundle("WAUZZZF22KN121142");
+    const bundle = emptyOutvinDataBundle("WAUZZZF2XKNZ00076");
     bundle.purchases = [
       {
         historyType: 1,
@@ -60,11 +60,11 @@ describe("OEM dealer PDF", () => {
     expect(visits).toHaveLength(1);
     expect(visits[0]?.orderNumber).toBe("WO-88");
     const html = buildOemDealerDocumentHtml({
-      vin: "WAUZZZF22KN121142",
+      vin: "WAUZZZF2XKNZ00076",
       makeModel: "Audi A7",
       autoRecords: { ...createDefaultSourceBlocks().auto_records, ...block },
     });
-    expect(html).toContain("WAUZZZF22KN121142");
+    expect(html).toContain("WAUZZZF2XKNZ00076");
     expect(html).toContain("WO-88");
     expect(html).toContain("Order no.");
     expect(html).toContain("oem-top");
@@ -122,7 +122,7 @@ describe("OEM dealer PDF", () => {
 
   it("does not invent visits when serviceWorks and API payloads are empty", () => {
     const block = emptyAutoRecordsBlock();
-    const bundle = emptyOutvinDataBundle("WAUZZZF22KN121142");
+    const bundle = emptyOutvinDataBundle("WAUZZZF2XKNZ00076");
     block.outvin = bundle;
     const visits = collectOemDealerVisits(
       { ...createDefaultSourceBlocks().auto_records, ...block },
@@ -133,12 +133,12 @@ describe("OEM dealer PDF", () => {
 
   it("does not invent visits when serviceWorks and API payloads are empty", () => {
     const block = emptyAutoRecordsBlock();
-    const bundle = emptyOutvinDataBundle("WAUZZZF22KN121142");
+    const bundle = emptyOutvinDataBundle("WAUZZZF2XKNZ00076");
     block.outvin = bundle;
     const visits = collectOemDealerVisits(block, bundle);
     expect(visits).toHaveLength(0);
     const html = buildOemDealerDocumentHtml({
-      vin: "WAUZZZF22KN121142",
+      vin: "WAUZZZF2XKNZ00076",
       makeModel: "Audi A7",
       autoRecords: block,
     });
@@ -454,7 +454,7 @@ describe("OEM dealer PDF", () => {
     expect(decoded).not.toContain("#E8EEF5");
 
     const html = buildOemDealerDocumentHtml({
-      vin: "WBA5K51060D083631",
+      vin: "WBA5K51010DZ00097",
       makeModel: "BMW 535d",
       autoRecords: emptyAutoRecordsBlock(),
       oneauto: emptyOneautoBlock(),
@@ -518,7 +518,7 @@ describe("OEM dealer PDF: transporta informācija bez PDF ķekšiem (03.12)", ()
   }
 
   it("aizpildīti lauki drukājas, tukši nē", () => {
-    const html = buildOemDealerDocumentHtml({ vin: "JTHADAAD905005103", autoRecords: block() });
+    const html = buildOemDealerDocumentHtml({ vin: "JTHADAAD205Z00030", autoRecords: block() });
     expect(html).toContain("Sonic Titanium");
     expect(html).toContain("PETROL/ELECTRIC");
     expect(html).not.toContain("Engine number");
@@ -527,7 +527,7 @@ describe("OEM dealer PDF: transporta informācija bez PDF ķekšiem (03.12)", ()
 
   it("agrāk saglabāts izslēgts slēdzis neslēpj aizpildītu lauku", () => {
     const html = buildOemDealerDocumentHtml({
-      vin: "JTHADAAD905005103",
+      vin: "JTHADAAD205Z00030",
       autoRecords: block(),
       pdfFields: { "auto_records:vi.color": false },
     });

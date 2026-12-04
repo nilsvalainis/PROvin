@@ -12,7 +12,7 @@ import { dealerDataOperatorMessageEmailHtml } from "@/lib/email/html-templates";
 import { getMessageTemplateDef } from "@/lib/messages/registry";
 
 const S: AuctionArchiveSummary = {
-  vin: "WAUZZZF43PA018831",
+  vin: "WAUZZZF43PAZ00078",
   title: "Audi A4 Avant 40 TDI",
   auctions: [
     { key: "openlane:1", date: "2026-10-21", platform: "Openlane", country: "Itālija", km: 193320, priceEur: 13070, photos: 84 },
@@ -24,7 +24,7 @@ const S: AuctionArchiveSummary = {
 
 describe("izsoļu arhīvs - atsevišķais pakalpojums", () => {
   it("faila nosaukums IZSOLU_ARHIVS_<VIN>.pdf", () => {
-    expect(auctionArchiveReportPdfFilename("wauzzzf43pa018831")).toBe("IZSOLU_ARHIVS_WAUZZZF43PA018831.pdf");
+    expect(auctionArchiveReportPdfFilename("wauzzzf43paz00078")).toBe("IZSOLU_ARHIVS_WAUZZZF43PAZ00078.pdf");
     expect(auctionArchiveReportPdfFilename("")).toBe("IZSOLU_ARHIVS_NAV_VIN.pdf");
   });
 
@@ -53,8 +53,8 @@ describe("izsoļu arhīvs - atsevišķais pakalpojums", () => {
       offer: { url: "https://www.provin.lv/lv/papildinajums/abc", priorCents: 2499, chargeCents: 7500, targetCents: 9999 },
       review: true,
     });
-    expect(m.subject).toBe("PROVIN · Atskaite gatava · Izsoļu arhīvs · WAUZZZF43PA018831");
-    expect(m.text).toContain("Jūsu pasūtītais izsoļu arhīvs auto VIN WAUZZZF43PA018831 ir gatavs - PDF pielikumā.");
+    expect(m.subject).toBe("PROVIN · Atskaite gatava · Izsoļu arhīvs · WAUZZZF43PAZ00078");
+    expect(m.text).toContain("Jūsu pasūtītais izsoļu arhīvs auto VIN WAUZZZF43PAZ00078 ir gatavs - PDF pielikumā.");
     expect(m.text).toContain("Bildēs redzams auto stāvoklis pirms tā ievešanas Latvijā");
     expect(m.text).toContain("Piemaksa: 75,00 €");
     expect(m.text).toContain("Apmaksāt: https://www.provin.lv/lv/papildinajums/abc");
@@ -63,10 +63,10 @@ describe("izsoļu arhīvs - atsevišķais pakalpojums", () => {
     expect(m.text).not.toMatch(/[–—]|ekspert/i);
     const html = dealerDataOperatorMessageEmailHtml({
       text: m.text,
-      context: { situation: "ready", productKind: "auction_archive", vin: S.vin, attachments: [{ filename: "IZSOLU_ARHIVS_WAUZZZF43PA018831.pdf", bytes: 4_000_000 }] },
+      context: { situation: "ready", productKind: "auction_archive", vin: S.vin, attachments: [{ filename: "IZSOLU_ARHIVS_WAUZZZF43PAZ00078.pdf", bytes: 4_000_000 }] },
     });
     expect(html).toContain("Izsoļu arhīvs gatavs");
-    expect(html).toContain("IZSOLU_ARHIVS_WAUZZZF43PA018831.pdf");
+    expect(html).toContain("IZSOLU_ARHIVS_WAUZZZF43PAZ00078.pdf");
     expect(html).toContain("Jau samaksāts (izsoļu arhīvs)");
     expect(html).toContain("Dīlera servisa vēsture");
   });

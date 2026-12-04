@@ -23,9 +23,9 @@ describe("decodeVinModel - VW grupa", () => {
   });
 
   it("Audi A6 C7, VW Sharan II, Škoda Kodiaq, VW Golf VIII", () => {
-    expect(model("WAUZZZ4G0EN168091")).toMatchObject({ make: "Audi", model: "A6 / A7", generation: "C7", modelYear: 2014 });
+    expect(model("WAUZZZ4G4ENZ00061")).toMatchObject({ make: "Audi", model: "A6 / A7", generation: "C7", modelYear: 2014 });
     expect(model("WVWZZZ7NZEV015204")).toMatchObject({ make: "Volkswagen", model: "Sharan", generation: "II", modelYear: 2014 });
-    expect(model("TMBLD9NS7J8038392")).toMatchObject({ make: "Škoda", model: "Kodiaq", modelYear: 2018 });
+    expect(model("TMBLD9NS4J8Z00046")).toMatchObject({ make: "Škoda", model: "Kodiaq", modelYear: 2018 });
     expect(model("WVWZZZCDZMW000123")).toMatchObject({ model: "Golf", generation: "VIII", modelYear: 2021 });
   });
 
@@ -53,7 +53,7 @@ describe("decodeVinModel - VW grupa", () => {
 
 describe("decodeVinModel - Mercedes-Benz", () => {
   it("Baureihe no 4.-6. zīmes, gadu nerāda", () => {
-    expect(model("WDD2130041A179362")).toMatchObject({ model: "E-klase", generation: "W213", modelYear: null, scheme: "mercedes", code: "213" });
+    expect(model("WDD2130011AZ00141")).toMatchObject({ model: "E-klase", generation: "W213", modelYear: null, scheme: "mercedes", code: "213" });
     expect(model("W1K1186121N098109")).toMatchObject({ model: "CLA", generation: "C118" });
     expect(model("WDB9061331N534460")).toMatchObject({ model: "Sprinter", generation: "906" });
   });
@@ -71,12 +71,12 @@ describe("decodeVinModel - Mercedes-Benz", () => {
 
 describe("decodeVinModel - Volvo un BMW", () => {
   it("Volvo: modelis no 4.-5. zīmes ar modeļa gadu", () => {
-    expect(model("YV1BW7051A1190039")).toMatchObject({ make: "Volvo", model: "V70", generation: "III", modelYear: 2010, scheme: "volvo", code: "BW" });
+    expect(model("YV1BW7057A1190039")).toMatchObject({ make: "Volvo", model: "V70", generation: "III", modelYear: 2010, scheme: "volvo", code: "BW" });
     expect(model("YV1DZ875XC2000123")).toMatchObject({ model: "XC60", generation: "I", modelYear: 2012 });
   });
 
   it("BMW: tikai pārbaudītie kodi; bez gada, ja 10. zīme ir 0", () => {
-    expect(model("WBA5R1C0XLFH42873")).toMatchObject({ make: "BMW", model: "3. sērija", generation: "G20 / G21", modelYear: 2020, scheme: "bmw" });
+    expect(model("WBA5R1C09LFZ00102")).toMatchObject({ make: "BMW", model: "3. sērija", generation: "G20 / G21", modelYear: 2020, scheme: "bmw" });
     expect(model("WBA5K11000D083631")).toMatchObject({ model: "5. sērija", generation: "F10 / F11", modelYear: null });
     expect(model("WBAXX11000D083631")).toBeNull();
   });

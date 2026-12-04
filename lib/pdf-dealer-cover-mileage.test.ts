@@ -312,7 +312,7 @@ describe("buildDealerSectionCoverHtml mileage chart", () => {
   it("uses the cover chart instead of a KPI average", () => {
     const vehicle = emptyOutvinVehicleInfo();
     vehicle.model = "BMW X1 (E84) xDrive 20 d";
-    vehicle.vinCode = "WBAVL12090VX12345";
+    vehicle.vinCode = "WBAVL120X0VZ00131";
     const html = buildDealerSectionCoverHtml({
       vehicle,
       serviceWorks: [

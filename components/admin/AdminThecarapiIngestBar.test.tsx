@@ -4,7 +4,7 @@ import { AdminThecarapiIngestBar } from "@/components/admin/AdminThecarapiIngest
 import { emptyCcVinBlock } from "@/lib/cc-vin-report";
 import { renderText } from "@/lib/test-render";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 describe("AdminThecarapiIngestBar", () => {
   it("izslēgtā stāvoklī nerāda ielādes pogu", () => {

@@ -13,7 +13,7 @@ describe("vinSourceResultToBlock", () => {
   it("maps mileage, incidents, owners, taxi status and notes", () => {
     const result: VinSourceFetchResult = {
       source: "tjekbil",
-      vin: "TMBJC9NE4H0048553",
+      vin: "TMBJC9NE3H0Z00035",
       found: true,
       message: "Atrasts Dānijas reģistrā",
       mileage: [{ date: "2024-09-19", odometer: "106869", country: "Dānija", origin: "apskate" }],

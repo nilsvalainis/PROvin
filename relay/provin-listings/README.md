@@ -178,7 +178,7 @@ Smoke pēc deploy (pa vienam, katrs ≤40 s; otrais izsaukums ar to pašu VIN = 
 
 ```bash
 T=$(grep ^LISTINGS_RELAY_TOKEN= /etc/provin-listings.env | cut -d= -f2-)
-for b in '{"source":"bid_cars","vin":"WBA5R1C0XLFH42873"}' '{"source":"bid_cars","vin":"TMBJH9NP9H7561596"}' '{"source":"carfax_eu","vin":"TMBJH9NP9H7561596"}'; do
+for b in '{"source":"bid_cars","vin":"WBA5R1C09LFZ00102"}' '{"source":"bid_cars","vin":"TMBJH9NP4H7Z00037"}' '{"source":"carfax_eu","vin":"TMBJH9NP4H7Z00037"}'; do
   curl -s -m 60 -H "Authorization: Bearer $T" -H "content-type: application/json" -d "$b" http://127.0.0.1:8789/listings/vinsource \
   | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get("source"),d.get("kind"),d.get("note",""),d.get("elapsedMs"),len(d.get("html") or ""),(d.get("json") or {}).get("recordCheck",{}).get("displayRecords"))'
 done
@@ -202,7 +202,7 @@ tā pati atdzišana kā CARFAX (20 min -> dubulto līdz 3 h, `blocked`). found/n
 
 ```bash
 curl -s -m 60 -H "Authorization: Bearer $T" -H "content-type: application/json" \
-  -d '{"source":"kfz_at","vin":"WBAFB71080LV66575","date":"20.08.2004"}' http://127.0.0.1:8789/listings/vinsource
+  -d '{"source":"kfz_at","vin":"WBAFB71090LZ00113","date":"20.08.2004"}' http://127.0.0.1:8789/listings/vinsource
 ```
 
 Sagaidāms: `kind:found`, 6 rindas (2015-2020, W 44154Z / W 81763N); mērījums 26.11 lokālā kopijā: 2 no 2 cauri, ~9 s.

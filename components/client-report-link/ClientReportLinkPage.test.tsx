@@ -18,7 +18,7 @@ const params = (locale = "lv", token = TOKEN) => ({ params: Promise.resolve({ lo
 const VIEW = {
   locale: "lv" as const,
   product: "dealer" as const,
-  vin: "WBA5R1C0XLFH42873",
+  vin: "WBA5R1C09LFZ00102",
   date: "20.11.2026",
   facts: [
     { value: "14", label: "servisa ieraksti" },
@@ -77,7 +77,7 @@ describe("klienta atskaites lapa (SSR)", () => {
     const html = renderToStaticMarkup(await Page(params()));
     expect(html).toContain("Oficiālā dīlera dati");
     expect(html).toContain("Atskaite gatava");
-    expect(html).toContain("WBA5R1C0XLFH42873");
+    expect(html).toContain("WBA5R1C09LFZ00102");
     expect(html).toContain("20.11.2026");
     expect(html).toContain("servisa ieraksti");
     expect(html).toContain(`href="/api/atskaite/${TOKEN}"`);

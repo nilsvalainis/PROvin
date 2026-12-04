@@ -13,7 +13,7 @@ import {
   type AutodnaPrecheckDeps,
 } from "@/lib/vin-scan/autodna-precheck";
 
-const VIN = "WAUZZZ8K4EA139196";
+const VIN = "WAUZZZ8K1EAZ00069";
 const fx = (name: string) => readFileSync(join(__dirname, "__fixtures__", name), "utf8");
 const READY = fx("autodna-precheck-ready.html");
 const PENDING = fx("autodna-precheck-pending.html");
@@ -90,7 +90,7 @@ describe("AutoDNA ielases plūsma", () => {
     expect(calls).toEqual([url]);
     expect(r.status).toBe("found");
     expect(r.summary).toBe("AutoDNA priekšskatījums: 31 ieraksti · vēsture 5 · arhīva foto 0");
-    expect(r.openUrl).toBe("https://www.autodna.lv/vin/WAUZZZ8K4EA139196");
+    expect(r.openUrl).toBe("https://www.autodna.lv/vin/WAUZZZ8K1EAZ00069");
   });
 
   it("gaidīšanas lapa bez Turnstile: neko nemaksā, unknown ar norādi", async () => {

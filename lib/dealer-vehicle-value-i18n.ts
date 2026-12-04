@@ -628,7 +628,7 @@ function translateColorLikeValue(raw: string, lang: ClientReportLang): string {
   ).replace(/\s+\)/g, ")").replace(/\(\s+/g, "(");
 }
 
-/* ---------- Degviela (03.12, Lexus JTHADAAD905005103): «PETROL/ELECTRIC» -> «Benzīns/elektro» ---------- */
+/* ---------- Degviela (03.12, Lexus JTHADAAD205Z00030): «PETROL/ELECTRIC» -> «Benzīns/elektro» ---------- */
 
 const FUEL_PART: Array<{ re: RegExp; out: LangMap }> = [
   { re: /^(?:petrol|gasoline|gas\.?oline|benzin[e]?|benzīns|essence|super|unleaded|бензин)$/i, out: { lv: "benzīns", en: "petrol", ru: "бензин", de: "Benzin" } },

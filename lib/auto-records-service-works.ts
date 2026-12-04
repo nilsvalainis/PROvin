@@ -327,7 +327,7 @@ function serviceLocationsCompatible(a: string, b: string): boolean {
  * Vai divi ieraksti ar vienādu nobraukumu ir viena un tā pati vizīte.
  * Tā pati diena, mēneša precizitātes datums („01.MM.YYYY” pret reālu dienu tajā pašā mēnesī)
  * vai līdz 7 dienām tajā pašā servisā. Citādi tās ir atsevišķas vizītes ar saviem datumiem
- * (piem. WBAUY11040F054037: 23.05.2013 un 01.10.2015 ar 8 514 km).
+ * (piem. WBAUY11000FZ00129: 23.05.2013 un 01.10.2015 ar 8 514 km).
  * Ja kādam ierakstam datuma nav, atšķirt nevar - paliek viena vizīte.
  */
 export function serviceVisitDatesAreClose(

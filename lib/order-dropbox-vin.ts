@@ -30,7 +30,7 @@ function nameTokens(name: string): string[] {
 
 /**
  * Vai mapes nosaukumā ir šis pilnais VIN kā atsevišķs vārds. Pieļauj arī salipušu priedēkli «VINWBA…»
- * (Dropbox ir mape «BMW 540I XDRIVE VINWBAJB5101HWA75406»).
+ * (Dropbox ir mape «BMW 540I XDRIVE VINWBAJB5105HWZ00117»).
  */
 export function folderNameHasVin(name: string, vin: string): boolean {
   const v = normalizeVin(vin);

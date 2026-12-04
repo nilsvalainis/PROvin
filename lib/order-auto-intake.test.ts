@@ -62,7 +62,7 @@ vi.mock("@/lib/order-vin-scan-photo-import", () => ({
 }));
 vi.mock("@/lib/admin-cc-vin-photo-store", () => ({ collectCcVinPhotoIdsFromWorkspace: () => new Set() }));
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 describe("runOrderAutoIntake (fona automātika pēc apmaksas)", () => {
   beforeEach(async () => {

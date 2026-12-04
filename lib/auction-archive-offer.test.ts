@@ -55,7 +55,7 @@ function doc(over: Partial<AuctionArchiveOfferDoc> = {}): AuctionArchiveOfferDoc
     locale: "lv",
     channel: "email",
     paidCents: 2499,
-    summary: { vin: "WAUZZZF43PA018831", title: "Audi A4 Avant 40 TDI", auctions: [], photoCount: 84, manualSources: [] },
+    summary: { vin: "WAUZZZF43PAZ00078", title: "Audi A4 Avant 40 TDI", auctions: [], photoCount: 84, manualSources: [] },
     photos: [{ id: ph(1), auctionKey: "openlane:1", date: "2026-10-21", caption: "Openlane · 2026-10-21" }],
     photosMissing: 0,
     previewIds: [ph(1)],
@@ -87,7 +87,7 @@ describe("izsoļu arhīva ceļi", () => {
 describe("kopsavilkums no bloka", () => {
   it("izsoles hronoloģiski, km/cena/valsts, bildes bez dublikātiem", () => {
     const s = buildAuctionArchiveSummary({
-      vin: "WAUZZZF43PA018831",
+      vin: "WAUZZZF43PAZ00078",
       title: "Audi A4 Avant 40 TDI",
       countryName: (c) => (c === "IT" ? "Itālija (IT)" : c),
       block: {
@@ -207,9 +207,9 @@ describe("dokuments", () => {
   });
 
   it("paziņojumi Nilam", () => {
-    expect(auctionArchiveAdminNotice({ kind: "choice", choice: "archive", title: "Audi A4", vin: "WAUZZZF43PA018831" })).toEqual({
+    expect(auctionArchiveAdminNotice({ kind: "choice", choice: "archive", title: "Audi A4", vin: "WAUZZZF43PAZ00078" })).toEqual({
       title: "Klients izvēlējās izsoļu arhīvu",
-      body: "Audi A4 · WAUZZZF43PA018831 - jāsūta PDF",
+      body: "Audi A4 · WAUZZZF43PAZ00078 - jāsūta PDF",
     });
     expect(auctionArchiveAdminNotice({ kind: "choice", choice: "refund", title: "", vin: "V", refundLabel: "24,99 €" }).body).toBe(
       "V - jāatmaksā 24,99 €",

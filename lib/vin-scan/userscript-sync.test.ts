@@ -35,7 +35,7 @@ import {
   userscriptMatchesUrl,
 } from "@/lib/vin-scan/test-helpers/userscript-vm";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const ADMIN = "https://www.provin.lv/admin/vin-scan";
 const ADMIN_ORDER = "https://www.provin.lv/admin/orders/x";
 const src = readUserscriptSource();
@@ -357,7 +357,7 @@ describe("userscript admin lapā: skenēšanas rinda", () => {
 
   it("rindā saglabā VIN un avotus, lai avota cilne zina, ko pārbaudīt", () => {
     const run = runUserscriptAt(ADMIN);
-    run.fire("provin-vin-scan-browser", { vin: "wba5r1c0-xlfh42873", sources: ["plc_auction", "bidfax"] });
+    run.fire("provin-vin-scan-browser", { vin: "wba5r1c0-9lfz00102", sources: ["plc_auction", "bidfax"] });
     expect(run.gm.set.get("provin_pending_vin")).toBe(VIN);
     expect(JSON.parse(String(run.gm.set.get("provin_scan_job")))).toMatchObject({
       vin: VIN,

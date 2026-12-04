@@ -857,7 +857,7 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
     const mention = dealerCountMentionSource(c.label);
     const bad = sentences.find((s) => {
       if (!negatesDealerComponent(s, mention) || DAMAGE_UNCERTAIN_RE.test(s) || isNegationExempt(s)) return false;
-      // 28.11 (Nils, WBA5K71000D296408): teikums par laika posmu bez maiņas („no šī ieraksta līdz …
+      // 28.11 (Nils, WBA5K71090DZ00098): teikums par laika posmu bez maiņas („no šī ieraksta līdz …
       // pagājuši 53 mēneši bez fiksētas eļļas maiņas”) nenoliedz iepriekšējās maiņas.
       if (DEALER_GAP_SENTENCE_RE.test(s)) return false;
       // 04.12 (Nils): teikums par VIENU konkrētu ierakstu («07.08.2019 … remonta ieraksts bez norādes par eļļas

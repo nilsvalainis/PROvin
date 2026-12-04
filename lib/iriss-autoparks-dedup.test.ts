@@ -17,7 +17,7 @@ vi.mock("@/lib/dropbox-client", async (orig) => ({
 }));
 
 const XC90 = "YV1CZ9156A1234567";
-const XC60 = "YV1DZ8256C2345678";
+const XC60 = "YV1DZ8255C2Z00149";
 const BRENDERUP_FULL = "XUH120001825NB06060X";
 const BRENDERUP_SHORT = "XUH120001825NB060";
 

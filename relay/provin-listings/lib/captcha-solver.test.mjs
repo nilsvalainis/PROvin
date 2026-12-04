@@ -102,7 +102,7 @@ test("CARFAX ar risinātāju: v2 Enterprise žetons -> record-check ar g-recaptc
   const { cfg, budget, logs } = budgetFor(ON);
   const solveCalls = [];
   let fetched = "";
-  const got = await carfaxRecordCheckWithSolver("WBA5R1C0XLFH42873", {
+  const got = await carfaxRecordCheckWithSolver("WBA5R1C09LFZ00102", {
     cfg,
     budget,
     solve: async (task) => {
@@ -116,7 +116,7 @@ test("CARFAX ar risinātāju: v2 Enterprise žetons -> record-check ar g-recaptc
   });
   assert.equal(solveCalls[0].type, "RecaptchaV2EnterpriseTaskProxyless");
   assert.equal(solveCalls[0].websiteKey, "6LftkLwpAAAAAKa110Q0b713J19LK4xOGiKwdf8g");
-  assert.match(fetched, /record-check\/WBA5R1C0XLFH42873\?lang=en&g-recaptcha-token=T0K$/);
+  assert.match(fetched, /record-check\/WBA5R1C09LFZ00102\?lang=en&g-recaptcha-token=T0K$/);
   assert.equal(got.status, 200);
   assert.equal(budget.snapshot().sources.carfax_eu.used, 1);
   assert.match(logs[0], /carfax_eu ok/);

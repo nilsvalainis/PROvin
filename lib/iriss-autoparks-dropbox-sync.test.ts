@@ -323,7 +323,7 @@ describe("J36: Autoparka ierakstu pārpiesaiste zināmajām /STOCK mapēm", () =
 
 describe("J39: BMW 220d (V99966) zināmā piesaiste + dryRun režīms", () => {
   const BMW_FOLDER = "/STOCK/BMW 220d Gran Tourer 2022 balts – V99966 – A1";
-  const BMW_VIN = "WBA6X310305V99966";
+  const BMW_VIN = "WBA6X310305Z00106";
 
   it("auto nebija saistīts vispār -> piesaista bez roku darba", async () => {
     const db = memoryDropbox();
@@ -383,7 +383,7 @@ describe("J39: BMW 220d (V99966) zināmā piesaiste + dryRun režīms", () => {
 
 describe("DE iepirkumi: mape bez VIN nosaukumā, VIN car-data.json (20.11)", () => {
   const DE = "/STOCK/Volvo XC60 DE Iepirkums";
-  const VIN = "YV1DZ3150F2674045";
+  const VIN = "YV1DZ3150F2Z00147";
   const carData = JSON.stringify({ fields: { VIN: { value: VIN } } });
 
   it("jaunam auto atrod DE mapi pēc car-data.json, nevis veido jaunu tukšu", async () => {

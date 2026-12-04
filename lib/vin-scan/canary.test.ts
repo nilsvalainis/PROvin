@@ -25,8 +25,8 @@ describe("VIN SCAN ikdienas uzraudzība: zelta VIN", () => {
     expect(byVin.get("WDD2120251A120979")).toEqual(
       expect.arrayContaining(["tjekbil:found", "esyn:found", "nummerplade:found", "carinfo:found"]),
     );
-    expect(byVin.has("WBA7J21040G829261")).toBe(true);
-    expect(byVin.get("WAUZZZF43PA018831")).toEqual(["thecarapi_eu:found"]);
+    expect(byVin.has("WBA7J210X0GZ00107")).toBe(true);
+    expect(byVin.get("WAUZZZF43PAZ00078")).toEqual(["thecarapi_eu:found"]);
   });
 
   it("nesauc maksas pirkuma avotus (izņemot TheCarApi abonementu) un pārlūka avotus", () => {

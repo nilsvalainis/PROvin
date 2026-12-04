@@ -22,7 +22,7 @@ function row(
   };
 }
 
-/** BMW X5 e70 WBAFF41000L134369 - saīsināta hronoloģija no audita. */
+/** BMW X5 e70 WBAFF41070LZ00114 - saīsināta hronoloģija no audita. */
 function x5Rows(): UnifiedMileageRow[] {
   return [
     row({

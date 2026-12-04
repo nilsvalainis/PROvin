@@ -13,7 +13,7 @@ import {
 import type { DealerCheckRecord } from "@/lib/dealer-check";
 import { emptyCsddTechData } from "@/lib/csdd-tech-data";
 
-const VIN = "WBANP71040CY09201";
+const VIN = "WBANP71070CZ00124";
 
 /** Makets 23.11: BMW 530 xd E61 (IT dīleris → LV CSDD, notīts nobraukums). */
 function bmw(): AtraFactsInput {

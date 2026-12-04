@@ -11,7 +11,7 @@ import {
   powertrainIdentityKey,
 } from "@/lib/comment-powertrain-guard";
 
-const AUDI_VIN = "WAUZZZF59KA075097";
+const AUDI_VIN = "WAUZZZF57KAZ00084";
 
 function audiLookupBlocks() {
   const blocks = mergeSourceBlocksWithDefaults({

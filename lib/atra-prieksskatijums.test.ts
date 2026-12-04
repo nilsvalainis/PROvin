@@ -4,7 +4,7 @@ import { atraStoryScore, atraSummaryText, buildAtraFacts, type AtraFactRow } fro
 import { atraPreviewPhotoSources, buildAtraPreviews } from "@/lib/atra-prieksskatijums";
 import { AUTODNA_PENDING_SUMMARY } from "@/lib/vin-scan/autodna-precheck";
 
-const VIN = "WAUZZZ8K4EA139196";
+const VIN = "WAUZZZ8K1EAZ00069";
 
 const AUTODNA_DETAIL = [
   "Kopā: 31",

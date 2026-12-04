@@ -45,7 +45,7 @@ describe("oil-change-interval-chart", () => {
     expect(oilRowsFromServiceWorks(block).length).toBe(0);
   });
 
-  it("WAUZZZF47MA055473 admin+PDF: over-OEM steps are virs intervāla, not datu iztrūkums", () => {
+  it("WAUZZZF40MAZ00082 admin+PDF: over-OEM steps are virs intervāla, not datu iztrūkums", () => {
     const block = emptyAutoRecordsBlock();
     block.oilIntervalChart = {
       useSavedRows: true,

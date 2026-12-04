@@ -46,14 +46,14 @@ describe("telefons: neizpildītie + pa 5 (Nils 06.11)", () => {
       id: `cs_${i}`,
       created: 1000 + i,
       auditComplete: i >= 3,
-      vin: i === 20 ? "WDC1671191A090035" : null,
+      vin: i === 20 ? "WDC1671141A090035" : null,
     }));
     const first = queryAdminOrderRows(rows as never, parseAdminOrdersQuery({}, { mobile: true }));
     expect(first.activeCount).toBe(3);
     expect(first.doneShown).toBe(0);
     expect(queryAdminOrderRows(rows as never, parseAdminOrdersQuery({ limit: "5" }, { mobile: true })).doneShown).toBe(5);
     expect(parseAdminOrdersQuery({ limit: "7" }, { mobile: true }).limit).toBe(10);
-    const found = queryAdminOrderRows(rows as never, parseAdminOrdersQuery({ q: "WDC1671191A090035" }, { mobile: true }));
+    const found = queryAdminOrderRows(rows as never, parseAdminOrdersQuery({ q: "WDC1671141A090035" }, { mobile: true }));
     expect(found.rows.map((r) => r.id)).toEqual(["cs_20"]);
     expect(parseAdminOrdersQuery({}).limit).toBe(50);
   });

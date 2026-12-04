@@ -21,7 +21,7 @@ describe("textMentionsFinland", () => {
     expect(textMentionsFinland("www.traficom.fi")).toBe(false);
     expect(textMentionsFinland("FIAT Punto")).toBe(false);
     expect(textMentionsFinland("wifi adapter")).toBe(false);
-    expect(textMentionsFinland("WAUZZZ4F79N007217")).toBe(false);
+    expect(textMentionsFinland("WAUZZZ4F89NZ00058")).toBe(false);
   });
 });
 
@@ -45,8 +45,8 @@ describe("detectFinlandLink", () => {
     ).toEqual({ linked: null, source: "" });
   });
 
-  it("WAUZZZ4F79N007217 nav atrasts", () => {
-    const vin = "WAUZZZ4F79N007217";
+  it("WAUZZZ4F89NZ00058 nav atrasts", () => {
+    const vin = "WAUZZZ4F89NZ00058";
     expect(textMentionsFinland(vin)).toBe(false);
     expect(textMentionsFinland(`Traficom: Suomi.fi forma pārlūkā ${vin}`)).toBe(false);
     expect(

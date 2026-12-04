@@ -15,7 +15,7 @@ import {
 import type { DealerGateCheckId, DealerShadowGate } from "@/lib/dealer-shadow-types";
 import type { OneautoServiceEvent } from "@/lib/oneauto-catalog";
 
-const VIN = "WBAMZ71040DM71041";
+const VIN = "WBAMZ71050DZ00123";
 const r = (date: string, odometer: string, works: string, location = ""): AutoRecordsServiceWorkRow => ({
   date,
   odometer,
@@ -91,7 +91,7 @@ describe("evaluateDealerQualityGate", () => {
     expect(check(refunded, "job_status").reason).toMatch(/atgriezts/);
   });
 
-  it("(a) WBAMZ71040DM71041: 09.11.2022 vizīte pielikta 11.11.2025 (vienāds km, 3 gadi) -> aizturētu", () => {
+  it("(a) WBAMZ71050DZ00123: 09.11.2022 vizīte pielikta 11.11.2025 (vienāds km, 3 gadi) -> aizturētu", () => {
     const gate = evaluateDealerQualityGate(
       base({
         serviceWorks: [
@@ -238,7 +238,7 @@ describe("evaluateDealerQualityGate", () => {
     expect(check(gate, "contradictions")).toMatchObject({ state: "fail", severity: "block", place: "comments" });
   });
 
-  it("(e) WAUZZZF47HA003895: RAW tikai «Particulate filter.», AI «pārbaudīts kvēpu filtrs» -> brīdinājums", () => {
+  it("(e) WAUZZZF41HAZ00081: RAW tikai «Particulate filter.», AI «pārbaudīts kvēpu filtrs» -> brīdinājums", () => {
     const raw = [ev("2025-01-08", "252933", "Particulate filter.\nEmergency battery for telematics.")];
     expect(
       findPositionOnlyActionClaims("2025. gada 8. janvārī pārbaudīts kvēpu filtrs (DPF).", raw).map((h) => h.date),

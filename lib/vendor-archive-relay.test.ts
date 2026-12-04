@@ -282,13 +282,13 @@ describe("CarVertical debug fails", () => {
   it("lapas tekstā cipari aizkrāsoti, `extra` statusi redzami; tokens un e-pasts izņemti visur", () => {
     const body = JSON.parse(
       buildDebugBody(
-        { url: "https://www.carvertical.com/lv/user/reports?p=2", labels: ["WAUZZZ4G5JN018732", "x\u0007y"], text: "Audi A6 WAUZZZ4G5JN018732 n@x.example.lv" },
+        { url: "https://www.carvertical.com/lv/user/reports?p=2", labels: ["WAUZZZ4G7JNZ00064", "x\u0007y"], text: "Audi A6 WAUZZZ4G7JNZ00064 n@x.example.lv" },
         { direct: ["GET /reports/{id} -> 404", "GET /reports/{id}/data -> 200 keys: id,vin"], token: "Bearer abcdefghijklmnop", mail: "n@x.example.lv", secret: "SLEPENS-1234" },
         ["SLEPENS-1234"],
       ),
     );
-    expect(body.text).toBe("Audi A# WAUZZZ#G#JN###### ***@***");
-    expect(body.labels[0]).toBe("WAUZZZ#G#JN######");
+    expect(body.text).toBe("Audi A# WAUZZZ#G#JNZ##### ***@***");
+    expect(body.labels[0]).toBe("WAUZZZ#G#JNZ#####");
     expect(body.url).toContain("p=#");
     expect(body.extra.direct).toEqual(["GET /reports/{id} -> 404", "GET /reports/{id}/data -> 200 keys: id,vin"]);
     expect(body.extra.token).toBe("Bearer ***");

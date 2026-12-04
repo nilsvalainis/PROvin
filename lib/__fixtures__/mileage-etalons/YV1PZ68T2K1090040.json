@@ -1,5 +1,5 @@
 {
- "vin": "YV1PZ68TCK1090040",
+ "vin": "YV1PZ68T2K1090040",
  "label": "Volvo V90 CC: 4 valstis, reģistru dati",
  "source": "prod pasūtījuma melnraksts (stripe), revīzija 36, saglabāts 2026-10-31; nolasīts 17.11.2026, bez komentāriem, foto un neapstrādātiem tekstiem",
  "listingUrl": "https://ss.lv/",
@@ -562,7 +562,7 @@
    },
    "outvin": {
     "precheckAt": null,
-    "vin": "YV1PZ68TCK1090040",
+    "vin": "YV1PZ68T2K1090040",
     "capabilitySlots": [],
     "purchases": [],
     "vehicleInfo": {
@@ -628,7 +628,7 @@
     "vehicleInfo": {
      "model": "V90",
      "modelSeries": "V90 Cross Country",
-     "vinCode": "YV1PZ68TCK1090040",
+     "vinCode": "YV1PZ68T2K1090040",
      "vehicleType": "V543 V90CC",
      "transmission": "8-speed automatic, AWD (TG-81SC)",
      "steeringSide": "LHD (left-hand drive)",

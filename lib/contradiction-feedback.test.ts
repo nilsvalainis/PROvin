@@ -18,7 +18,7 @@ import { normalizeOrderWorkspacePersistBody } from "@/lib/admin-order-workspace-
 import type { SourceIssue } from "@/lib/source-consistency";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
 
-const VIN = "WBA51AJ080CF92074";
+const VIN = "WBA51AJ060CZ00095";
 
 const drop: SourceIssue = {
   id: "mileage_drop_AUTODNA_CSDD_01.07.2022_05.03.2023",
@@ -40,7 +40,7 @@ describe("pirkstu nospiedumi", () => {
     );
     expect(a.fp).toBe(b.fp);
     expect(a.pair).toBe("AUTODNA+CSDD");
-    expect(sourceIssueFingerprint(drop, "WAUZZZ8K1BA009291").fp).not.toBe(a.fp);
+    expect(sourceIssueFingerprint(drop, "WAUZZZ8K5BAZ00068").fp).not.toBe(a.fp);
   });
 
   it("teksta brīdinājums: cipari teikumā nemaina fp; noteikums bez skaitļa astes", () => {

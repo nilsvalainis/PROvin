@@ -36,11 +36,11 @@ const CZ_VIN = "TMBJJ7NE9L0123456"; // izdomāts, sakrīt ar sintētisko fiktūr
 const NONE_VIN = "WVWZZZ1KZ6W000001"; // reālā 26.11 testa vaicājuma VIN (nav meklēšanā)
 const US_ACURA = "5J8TB2H53CA000001";
 const EU_KIA = "U5YH6G17GNL050102";
-const EU_SKODA = "TMBJH9NP9N7043581";
+const EU_SKODA = "TMBJH9NP1N7Z00038";
 const EU_PEUGEOT = "VF3MCYHZRKS000001";
 const EU_OPEL = "W0LBD6EA0GC000001";
 const EU_FORD = "WF0AXXWPMAFA00001";
-const EU_BMW = "WBA5R1C0XLFH42873";
+const EU_BMW = "WBA5R1C09LFZ00102";
 
 function ctx(vin: string, hint?: { make: string; model: string; year: string } | null) {
   return {
@@ -187,7 +187,7 @@ describe("ražotāju atsaukumu saites (tā pati sistēma kā #1249)", () => {
   it("WMI -> marka", () => {
     expect(oemRecallLinkBrandForVin(EU_KIA)).toBe("kia");
     expect(oemRecallLinkBrandForVin(EU_SKODA)).toBe("skoda");
-    expect(oemRecallLinkBrandForVin("WAUZZZF43PA018831")).toBe("audi");
+    expect(oemRecallLinkBrandForVin("WAUZZZF43PAZ00078")).toBe("audi");
     expect(oemRecallLinkBrandForVin("VSSZZZKJZLR000001")).toBe("seat");
     expect(oemRecallLinkBrandForVin(EU_PEUGEOT)).toBe("stellantis");
     expect(oemRecallLinkBrandForVin(EU_FORD)).toBe("ford");

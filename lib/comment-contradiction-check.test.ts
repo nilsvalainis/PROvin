@@ -270,7 +270,7 @@ describe("comment contradiction check", () => {
       ...blocks.auto_records,
       outvinReport: {
         vehicleInfo: {
-          vinCode: "WAUZZZF59KA075097",
+          vinCode: "WAUZZZF57KAZ00084",
           model: "A5 35 TFSI",
           modelSeries: "",
           vehicleType: "",
@@ -302,7 +302,7 @@ describe("comment contradiction check", () => {
       },
       oneautoIngest: {
         vinOverride: "",
-        lastFetchedVin: "WAUZZZF59KA075097",
+        lastFetchedVin: "WAUZZZF57KAZ00084",
         fetchedAt: "2026-10-21T00:00:00.000Z",
         selectedProducts: ["oe_vin_lookup"],
         lastCostEur: "0.36",
@@ -315,7 +315,7 @@ describe("comment contradiction check", () => {
       field: "technical_risks",
       facts,
       sourceBlocks: blocks,
-      vin: "WAUZZZF59KA075097",
+      vin: "WAUZZZF57KAZ00084",
     });
     expect(flags.some((f) => f.kind === "powertrain_fuel" && f.level === "E")).toBe(true);
   });

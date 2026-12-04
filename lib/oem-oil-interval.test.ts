@@ -63,7 +63,7 @@ describe("ražotāja / dzinēja saimes noklusējums (BF 27.11, S4)", () => {
   it("BMW dīzelis pēc degvielas, dzinēja koda vai modeļa apzīmējuma -> 30 000 km / 24 mēn.", () => {
     const bmw = { km: 30_000, kmMin: null, months: 24 };
     expect(defaultOemOilIntervalForVehicle({ descriptions: ["BMW", "X5"], fuel: ["DIESEL"] })).toEqual(bmw);
-    expect(defaultOemOilIntervalForVehicle({ vin: "WBAVU910X0KT03947", engineCodes: ["M57 D30 (306D3)"] })).toEqual(bmw);
+    expect(defaultOemOilIntervalForVehicle({ vin: "WBAVU91070KZ00134", engineCodes: ["M57 D30 (306D3)"] })).toEqual(bmw);
     expect(defaultOemOilIntervalForVehicle({ descriptions: ["BMW 3 Touring (E91) 330 d"] })).toEqual(bmw);
     expect(defaultOemOilIntervalForVehicle({ descriptions: ["BMW X5 xDrive30d"] })).toEqual(bmw);
     expect(defaultOemOilIntervalForVehicle({ descriptions: ["BMW X5 3.0sd"] })).toEqual(bmw);

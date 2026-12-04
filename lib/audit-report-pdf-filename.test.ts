@@ -89,7 +89,7 @@ describe("produkts un valoda serverī (audits 20.11)", () => {
 });
 
 describe("viena funkcija PDF nosaukumam visās valodās (Nils 25.11)", () => {
-  const V = "WAUZZZ4M4MD007799";
+  const V = "WAUZZZ4M2MDZ00067";
   it("produkta vārds klienta valodā, RU latīņu burtiem", () => {
     expect(buildReportPdfFilename({ kind: "dealer", vin: V, lang: "lv" })).toBe(`OFICIALA_DILERA_DATI_${V}.pdf`);
     expect(buildReportPdfFilename({ kind: "dealer", vin: V, lang: "en" })).toBe(`OFFICIAL_DEALER_DATA_${V}_EN.pdf`);

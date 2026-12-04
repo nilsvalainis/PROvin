@@ -1,5 +1,5 @@
 /**
- * 04.12 (Nils, Audi RS6 WUAZZZF21MN901013): car.info «Vehicle history» teksti klientam.
+ * 04.12 (Nils, Audi RS6 WUAZZZF27MNZ00142): car.info «Vehicle history» teksti klientam.
  *
  * - «Model added to EU:s risk database, Read more» ir paziņojums par MODELI (ES bīstamo produktu datubāze),
  *   nevis notikums ar konkrēto auto: laika joslā to nerāda (`carinfoEventIsModelNotice`), avota tabulā - latviski.

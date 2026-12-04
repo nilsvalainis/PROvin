@@ -3,7 +3,7 @@ import { BUSINESS_POGA_BLOCKED_ALERT, buildBusinessPogaDigest } from "@/lib/busi
 import { applyBusinessPogaEvent, emptyBusinessPogaDay, summarizeBusinessPoga } from "@/lib/business-poga-stats";
 
 const DZA = "ptr_1d061c48be30f728";
-const VIN = "WAUZZZFY7H2024825";
+const VIN = "WAUZZZFY6H2Z00087";
 const date = "2026-11-05";
 
 describe("Business pogas dienas e-pasts", () => {

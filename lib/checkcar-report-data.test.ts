@@ -29,7 +29,7 @@ describe("fixtures", () => {
   });
 });
 
-describe("parseCheckcarReportData - BMW 530d WBAMW91040DV10103", () => {
+describe("parseCheckcarReportData - BMW 530d WBAMW91060DZ00121", () => {
   const d = parseCheckcarReportData(BMW_DATA)!;
 
   it("visi 29 odometra ieraksti", () => {
@@ -114,18 +114,18 @@ describe("imports pasūtījumā", () => {
   });
 
   it("BMW: teksts + dati nedublē (29 nobraukumi, 1 izsole, 29 servisi); bez datiem - no teksta", () => {
-    const withData = parseCheckcarImport({ vin: "WBAMW91040DV10103", text: BMW_TEXT, data: BMW_DATA });
+    const withData = parseCheckcarImport({ vin: "WBAMW91060DZ00121", text: BMW_TEXT, data: BMW_DATA });
     expect(withData.parsed.mileage).toHaveLength(29);
     expect(withData.parsed.sales).toHaveLength(1);
     expect(withData.parsed.services).toHaveLength(29);
-    const textOnly = parseCheckcarImport({ vin: "WBAMW91040DV10103", text: BMW_TEXT });
+    const textOnly = parseCheckcarImport({ vin: "WBAMW91060DZ00121", text: BMW_TEXT });
     expect(textOnly.parsed.mileage).toHaveLength(29);
     expect(textOnly.parsed.services).toHaveLength(29);
     expect(textOnly.parsed.services![0]!.odometer).toBe("204 000");
   });
 
   it("atkārtots imports nedublē servisus; normalizācija saglabā servisus un «Citi dati»", () => {
-    const imported = parseCheckcarImport({ vin: "WBAMW91040DV10103", text: BMW_TEXT, data: BMW_DATA });
+    const imported = parseCheckcarImport({ vin: "WBAMW91060DZ00121", text: BMW_TEXT, data: BMW_DATA });
     const once = applyCheckcarImportToBlock(emptyCcVinBlock(), imported, "28.11.2026");
     const twice = applyCheckcarImportToBlock(once, imported, "28.11.2026");
     expect(twice.services).toHaveLength(29);
@@ -136,7 +136,7 @@ describe("imports pasūtījumā", () => {
   });
 
   it("klienta PDF: servisi un «Citi dati» nedrukājas (28.11 - dīlera dati caur API), bez avota nosaukuma", () => {
-    const imported = parseCheckcarImport({ vin: "WBAMW91040DV10103", text: BMW_TEXT, data: BMW_DATA });
+    const imported = parseCheckcarImport({ vin: "WBAMW91060DZ00121", text: BMW_TEXT, data: BMW_DATA });
     const block = applyCheckcarImportToBlock(emptyCcVinBlock(), imported, "28.11.2026");
     expect(block.services?.length ?? 0).toBeGreaterThan(0);
     const html = buildCcVinPdfInnerHtml(block);

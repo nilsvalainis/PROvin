@@ -17,7 +17,7 @@ import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
 
 const SID = "cs_test_order_tasks";
 const BLOB = `https://abc.private.blob.vercel-storage.com/admin-source-pdf/${SID}/1733170000000-autodna.pdf`;
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 describe("parseOrderTaskJobInput", () => {
   it("avota PDF: tikai šī pasūtījuma Blob ceļš un zināms bloks; scope = bloks", () => {

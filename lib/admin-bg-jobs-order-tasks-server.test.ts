@@ -7,7 +7,7 @@ import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults, type Workspac
 
 const SID = "cs_test_order_tasks_srv";
 const BLOB = `https://abc.private.blob.vercel-storage.com/admin-source-pdf/${SID}/1-a.pdf`;
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const ph = (n: number) => `ih_ph_${String(n).padStart(24, "0")}`;
 
 const m = vi.hoisted(() => ({
@@ -186,7 +186,7 @@ describe("vendor_pdf_parse", () => {
 describe("csdd_pdf_parse", () => {
   it("PDF lauki -> CSDD bloks (operatora lauki paliek)", async () => {
     m.ingestPdf.mockResolvedValue({
-      result: { rawUnprocessedData: "VIN WBA5R1C0XLFH42873", fields: { ...createDefaultSourceBlocks().csdd, makeModel: "BMW 530E" }, meta: {} },
+      result: { rawUnprocessedData: "VIN WBA5R1C09LFZ00102", fields: { ...createDefaultSourceBlocks().csdd, makeModel: "BMW 530E" }, meta: {} },
       plan: "local_parser",
       extract: {},
     });
@@ -196,7 +196,7 @@ describe("csdd_pdf_parse", () => {
     expect(String(r.detail)).toContain("lokālais parsers");
     const csdd = mergeSourceBlocksWithDefaults(draft.sourceBlocks).csdd;
     expect(csdd.makeModel).toBe("BMW 530E");
-    expect(csdd.rawUnprocessedData).toContain("WBA5R1C0XLFH42873");
+    expect(csdd.rawUnprocessedData).toContain("WBA5R1C09LFZ00102");
   });
 
   it("nav datu -> kļūda, neko neraksta", async () => {

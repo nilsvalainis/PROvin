@@ -91,7 +91,7 @@ describe("AutoDNA relejs: lapu un atbilžu atpazīšana (dzīvi redzētās forma
     expect(analyzePurchasePage({ pending: true, turnstile: true }, VIN).step).toBe("turnstile");
     expect(analyzePurchasePage({ pending: true }, VIN).step).toBe("pending");
     expect(analyzePurchasePage({ creditOption: { present: false }, payButtons: ["Maksāt"] }, VIN).step).toBe("no_credit_option");
-    expect(analyzePurchasePage({ vinOnPage: "WBA5R1C0XLFH42873", creditOption: { present: true } }, VIN).step).toBe("vin_mismatch");
+    expect(analyzePurchasePage({ vinOnPage: "WBA5R1C09LFZ00102", creditOption: { present: true } }, VIN).step).toBe("vin_mismatch");
     expect(analyzePurchasePage({ creditOption: { present: true }, payButtons: ["Maksāt", "Pirkt paku"] }, VIN)).toEqual({ step: "ready", payLabel: "Maksāt" });
     expect(analyzePurchasePage({ creditOption: { present: true }, payButtons: ["Maksāt", "Iegādāties"] }, VIN).step).toBe("pay_button_unclear");
     expect(analyzePurchasePage({ creditOption: { present: true }, payButtons: ["Maksāt ar karti"] }, VIN).step).toBe("pay_button_unclear");
@@ -119,7 +119,7 @@ describe("AutoDNA relejs: lapu un atbilžu atpazīšana (dzīvi redzētās forma
     for (const b of ["Pirkt pakotni", "Iegādāties pakotni 5 atskaites", "Buy package", "Pakotne 3 atskaites"]) {
       expect(analyzePurchasePage({ ...pkg, packageButtons: [b] }, VIN).step).toBe("no_credit_option");
     }
-    expect(analyzePurchasePage({ ...pkg, vinOnPage: "WBA5R1C0XLFH42873" }, VIN).step).toBe("vin_mismatch");
+    expect(analyzePurchasePage({ ...pkg, vinOnPage: "WBA5R1C09LFZ00102" }, VIN).step).toBe("vin_mismatch");
     expect(analyzePurchasePage({ ...pkg, turnstile: true, pending: true }, VIN).step).toBe("turnstile");
   });
 
@@ -144,7 +144,7 @@ describe("AutoDNA relejs: lapu un atbilžu atpazīšana (dzīvi redzētās forma
     expect(analyzePackageConfirmStep({ ...snap, text: text.replace("Kopā:\n0,00 € *", "Kopā:\n€ *") }, VIN).step).toBe("total_not_zero");
     expect(analyzePackageConfirmStep({ ...snap, text: text.replace("Kopā:\n0,00 € *", "") }, VIN).step).toBe("total_not_zero");
     // Pārskatā cits VIN vai VIN nav -> nespiež.
-    expect(analyzePackageConfirmStep({ ...snap, text: text.replace(`VIN: ${VIN}`, "VIN: WBA5R1C0XLFH42873") }, VIN).step).toBe("vin_mismatch");
+    expect(analyzePackageConfirmStep({ ...snap, text: text.replace(`VIN: ${VIN}`, "VIN: WBA5R1C09LFZ00102") }, VIN).step).toBe("vin_mismatch");
     expect(analyzePackageConfirmStep({ ...snap, text: text.replace(`atskaite par VIN: ${VIN}`, "") }, VIN).step).toBe("vin_missing");
     // Pogas: nav, divas, vai blakus jaunas pakas pirkums / maksa ar karti -> nespiež.
     expect(analyzePackageConfirmStep({ ...snap, buttons: buttons.filter((b) => b !== CONFIRM) }, VIN).step).toBe("button_unclear");
@@ -208,7 +208,7 @@ describe("AutoDNA relejs: lapu un atbilžu atpazīšana (dzīvi redzētās forma
   it("konta vēsture un atskaites lapa (dzīvi 24.11): tikai šis VIN, tikai autodna.lv, PDF tikai /rcontent", () => {
     expect(dnaHistoryUrl(VIN)).toBe(`https://www.autodna.lv/profile/history?search=${VIN}&user_search=1`);
     const page = `https://www.autodna.lv/vin/${VIN}/vw-golf-1998/abc123token/autodna_vhr`;
-    expect(pickReportPageHref([{ href: "https://www.autodna.lv/vin/WBA5R1C0XLFH42873/bmw/tok/autodna_vhr" }, { href: page }], VIN)).toBe(page);
+    expect(pickReportPageHref([{ href: "https://www.autodna.lv/vin/WBA5R1C09LFZ00102/bmw/tok/autodna_vhr" }, { href: page }], VIN)).toBe(page);
     expect(pickReportPageHref([{ href: `https://evil.example/vin/${VIN}/x/tok/autodna_vhr` }], VIN)).toBe("");
     expect(pickReportPageHref([{ href: `https://www.autodna.lv/vin/${VIN}` }], VIN)).toBe("");
     expect(isReportPdfUrl("https://www.autodna.lv/rcontent/aa/bb/1.pdf?t=x")).toBe(true);
@@ -402,7 +402,7 @@ describe("AutoDNA relejs: pirkuma rinda", () => {
     const { core, events } = makeCore(b);
     core.enqueue({ ref: "sess_123456", vin: VIN, kind: "purchase" });
     await core.tick();
-    core.enqueue({ ref: "sess_123457", vin: "WBA5R1C0XLFH42873", kind: "purchase" });
+    core.enqueue({ ref: "sess_123457", vin: "WBA5R1C09LFZ00102", kind: "purchase" });
     await core.tick();
     expect(events.filter((e) => e.kind === "session")).toHaveLength(1);
     expect(events.find((e) => e.state === "error")).toMatchObject({ code: "bad_credentials" });

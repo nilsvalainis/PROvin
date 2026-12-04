@@ -66,7 +66,7 @@ describe("buildSourceDisabledNotice", () => {
 
 describe("prioritizeCopilotAuditContext", () => {
   const ctx = [
-    "### Pasūtījums\nVIN: WBA5R1C0XLFH42873",
+    "### Pasūtījums\nVIN: WBA5R1C09LFZ00102",
     `### AutoDNA\n${"a".repeat(3_000)}`,
     `### Vendor raw logs\n${"r".repeat(5_000)}`,
     "### Apvienotais nobraukums (visi avoti)\n12.03.2020 123456 km",

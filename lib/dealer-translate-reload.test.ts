@@ -111,7 +111,7 @@ describe("atkārtota OneAuto ielāde aizstāj vāciskās rindas ar LV", () => {
           { date: "12.05.2025", odometer: "61200", place: "Germany", works: "Riteņu maiņa" },
         ],
       },
-      ingest: { ...emptyOneautoIngest(), lastFetchedVin: "W0VZCYHZXN6843259" },
+      ingest: { ...emptyOneautoIngest(), lastFetchedVin: "W0VZCYHZ8N6Z00056" },
       vehicleOverride: true,
     });
     expect(countUntranslatedDealerWorkRows(next.serviceWorks ?? [])).toBe(0);

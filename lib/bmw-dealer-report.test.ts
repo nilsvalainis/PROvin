@@ -127,7 +127,7 @@ FunktionssicherungFTT21
 /** auto-records.com izdruka: divas komplektācijas kolonnas salīp vienā rindā. */
 const AUTO_RECORDS_TEXT = `VEHICLE INFORMATION
 VIN Code:
-WBABV91050PJ84272
+WBABV91020PZ00111
 Model:
 330CD
 Series:
@@ -351,7 +351,7 @@ Brake FluidFT1
   });
 
   it("neizmet CBS nolasījumu, ja identiski termiņi sakrīt ar vēlāku apkopes vizīti", () => {
-    // BMW i4 WBY31AW04NFN09888: Key Read 01.04.2025 un 10.04.2026 abi rāda 01.06.2026;
+    // BMW i4 WBY31AW0XNFZ00138: Key Read 01.04.2025 un 10.04.2026 abi rāda 01.06.2026;
     // 10.04.2026 ir arī Service History vizīte. Plato „paturēt jaunāko” izmeta abus.
     const text = `BMW i4
 MODEL SERIES

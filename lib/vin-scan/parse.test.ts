@@ -62,19 +62,19 @@ describe("vin scan catalog", () => {
     expect(VIN_SCAN_SOURCE_IDS).toHaveLength(48);
     expect(VIN_SCAN_CATALOG).toHaveLength(48);
     expect(VIN_SCAN_CATALOG.find((s) => s.id === "traficom")?.needs).toEqual(["vin"]);
-    expect(traficomVehicleInfoUrl("WBA5R1C0XLFH42873")).toBe(
+    expect(traficomVehicleInfoUrl("WBA5R1C09LFZ00102")).toBe(
       "https://www.traficom.fi/fi/autoilijat/ajoneuvon-osto-ja-myynti/tarkista-ajoneuvon-tiedot",
     );
-    expect(traficomVehicleInfoUrl("WBA5R1C0XLFH42873", "ABC-123")).not.toContain("plate=");
-    expect(VIN_SCAN_CATALOG.find((s) => s.id === "traficom")?.openUrl("WBA5R1C0XLFH42873")).toBe(
-      traficomVehicleInfoUrl("WBA5R1C0XLFH42873"),
+    expect(traficomVehicleInfoUrl("WBA5R1C09LFZ00102", "ABC-123")).not.toContain("plate=");
+    expect(VIN_SCAN_CATALOG.find((s) => s.id === "traficom")?.openUrl("WBA5R1C09LFZ00102")).toBe(
+      traficomVehicleInfoUrl("WBA5R1C09LFZ00102"),
     );
     expect(regitraVehicleCheckUrl()).toContain("/pasitikrinkite-ar-transporto-priemone-neturi-apribojimu/");
-    expect(poctraSearchUrl("WBA5R1C0XLFH42873")).toBe("https://poctra.com/search?q=WBA5R1C0XLFH42873");
+    expect(poctraSearchUrl("WBA5R1C09LFZ00102")).toBe("https://poctra.com/search?q=WBA5R1C09LFZ00102");
     expect(VIN_SCAN_CATALOG.find((s) => s.id === "rdw")?.needs).toEqual(["nl"]);
-    expect(VIN_SCAN_CATALOG.find((s) => s.id === "rdw")?.openUrl("WBA5R1C0XLFH42873")).toBe("https://ovi.rdw.nl/");
+    expect(VIN_SCAN_CATALOG.find((s) => s.id === "rdw")?.openUrl("WBA5R1C09LFZ00102")).toBe("https://ovi.rdw.nl/");
     expect(
-      VIN_SCAN_CATALOG.find((s) => s.id === "rdw")?.openUrl("WBA5R1C0XLFH42873", {
+      VIN_SCAN_CATALOG.find((s) => s.id === "rdw")?.openUrl("WBA5R1C09LFZ00102", {
         lv: "",
         nl: "AB-12-CD",
         lt: "",
@@ -111,7 +111,7 @@ describe("vin scan catalog", () => {
   });
 
   it("katram servera avotam ir VIN meklēšanas URL", () => {
-    const vin = "WBA5R1C0XLFH42873";
+    const vin = "WBA5R1C09LFZ00102";
     const formOnly = new Set(["traficom", "regitra", "rdw", "dvsa_mot", "eu_safety_gate"]);
     for (const item of VIN_SCAN_CATALOG) {
       const url = item.openUrl(vin);
@@ -186,14 +186,14 @@ describe("digital servicebook", () => {
   const html = `
     <h2 id="header-car-name" style="text-align: center">Bmw 330i</h2>
     <span class="search-result-country__label">Result for <strong>Global.eu (EU)</strong></span>
-    url: '/Search/LoadServices?vin=WBA5R1C0XLFH42873&amp;country=eu',
+    url: '/Search/LoadServices?vin=WBA5R1C09LFZ00102&amp;country=eu',
   `;
 
   it("nolasa auto, valsti un servisa ceļu", () => {
     expect(parseDsbSearchHtml(html)).toEqual({
       vehicle: "Bmw 330i",
       country: "Global.eu (EU)",
-      servicesPath: "/Search/LoadServices?vin=WBA5R1C0XLFH42873&country=eu",
+      servicesPath: "/Search/LoadServices?vin=WBA5R1C09LFZ00102&country=eu",
     });
   });
 
@@ -201,12 +201,12 @@ describe("digital servicebook", () => {
     const nbsp = `
       <h2 id="header-car-name">BMW&#xA0;X5</h2>
       <span>Result for <strong>Global.eu&nbsp;(EU)</strong></span>
-      url: '/Search/LoadServices?vin=WBA5R1C0XLFH42873&amp;country=eu',
+      url: '/Search/LoadServices?vin=WBA5R1C09LFZ00102&amp;country=eu',
     `;
     expect(parseDsbSearchHtml(nbsp)).toEqual({
       vehicle: "BMW X5",
       country: "Global.eu (EU)",
-      servicesPath: "/Search/LoadServices?vin=WBA5R1C0XLFH42873&country=eu",
+      servicesPath: "/Search/LoadServices?vin=WBA5R1C09LFZ00102&country=eu",
     });
     expect(dsbScanFromParts({ vehicle: "BMW X5", country: "Global.eu (EU)" }, 3).summary).toContain("BMW X5");
   });
@@ -221,13 +221,13 @@ describe("digital servicebook", () => {
     const liveShape = `
       <h2 id="header-car-name">Audi A6, A7</h2>
       <span>Result for <strong>Global.eu (EU)</strong></span>
-      url: '/Search/LoadServices?vin=WAUZZZF2XLN035613&country=eu',
+      url: '/Search/LoadServices?vin=WAUZZZF2XLNZ00077&country=eu',
       <span style="font-weight: bold">0</span> entries we found
     `;
     expect(parseDsbSearchHtml(liveShape)).toMatchObject({
       vehicle: "Audi A6, A7",
       country: "Global.eu (EU)",
-      servicesPath: "/Search/LoadServices?vin=WAUZZZF2XLN035613&country=eu",
+      servicesPath: "/Search/LoadServices?vin=WAUZZZF2XLNZ00077&country=eu",
     });
     expect(parseDsbEntryCount(liveShape)).toBe(0);
     expect(dsbScanFromParts(parseDsbSearchHtml(liveShape), parseDsbEntryCount(liveShape)).status).toBe("none");
@@ -312,7 +312,7 @@ describe("nhtsa", () => {
 describe("CSDD un valstu reģistri", () => {
   it("CSDD found / none / skipped", () => {
     const xml = parseCsddTechDataXml(
-      "<TL_DATI><RN>ZZ9975</RN><VIN>TMBJH9NP9N7043581</VIN><MARKA>SKODA</MARKA><MODELIS>SUPERB</MODELIS><GADS>2012</GADS><TA_LIDZ>14092028</TA_LIDZ></TL_DATI>",
+      "<TL_DATI><RN>ZZ9975</RN><VIN>TMBJH9NP1N7Z00038</VIN><MARKA>SKODA</MARKA><MODELIS>SUPERB</MODELIS><GADS>2012</GADS><TA_LIDZ>14092028</TA_LIDZ></TL_DATI>",
     );
     expect(parseCsddTechScan(xml)).toMatchObject({
       status: "found",
@@ -321,7 +321,7 @@ describe("CSDD un valstu reģistri", () => {
     expect(parseCsddTechScan({ found: false, message: "CSDD relejs nav konfigurēts" }).status).toBe("skipped");
     expect(parseCsddTechScan({ found: false, message: "CSDD neatbildēja (HTTP 502)" }).status).toBe("unknown");
     expect(parseCsddTechScan({ found: false, message: "CSDD reģistrā šāds numurs netika atrasts" }).status).toBe("none");
-    expect(formatCsddPlateLookup(xml)).toMatchObject({ ok: true, vin: "TMBJH9NP9N7043581", year: "2012" });
+    expect(formatCsddPlateLookup(xml)).toMatchObject({ ok: true, vin: "TMBJH9NP1N7Z00038", year: "2012" });
   });
 
   it("Igaunijas / Zviedrijas avotus mapē no fetchVinSource rezultāta", () => {

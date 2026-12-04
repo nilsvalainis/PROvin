@@ -12,7 +12,7 @@ import {
   parseJojSearchVinFull,
 } from "@/lib/vin-scan/parse-joj";
 
-const VIN = "WBSAE0C06PCL70372";
+const VIN = "WBSAE0C05PCZ00136";
 
 /** Saīsināts JoJ/Car Stat `/search-vin` piemērs no OpenAPI. */
 const FOUND = {
@@ -78,7 +78,7 @@ const FOUND = {
           big: ["https://cs.copart.com/v1/hrs.jpg"],
           exterior: ["https://cs.copart.com/v1/ext.jpg"],
           interior: ["https://cs.copart.com/v1/int.jpg"],
-          downloaded: ["https://cars2.import-motor.com/copart/bmw/m8/2023/94166665/WBSAE0C06PCL70372-1.webp"],
+          downloaded: ["https://cars2.import-motor.com/copart/bmw/m8/2023/94166665/WBSAE0C05PCZ00136-1.webp"],
           video: "https://cs.copart.com/v1/clip.mp4",
         },
         details: { drivetrain: "AWD" },
@@ -192,7 +192,7 @@ describe("parseJojSearchVin", () => {
   });
 
   it("search-vin URL ar prices_history, search-lot un lots no sludinājuma", () => {
-    expect(jojSearchVinUrl("wbsae0c06pcl70372", "https://carstat-copart-iaai.jojapi.net/")).toBe(
+    expect(jojSearchVinUrl("wbsae0c05pcz00136", "https://carstat-copart-iaai.jojapi.net/")).toBe(
       `https://carstat-copart-iaai.jojapi.net/search-vin/${VIN}?prices_history=1`,
     );
     expect(jojSearchLotUrl("94166665", "copart_com", "https://carstat-copart-iaai.jojapi.net")).toBe(

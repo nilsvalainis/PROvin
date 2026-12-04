@@ -6,7 +6,7 @@ import { normalizePdfExtractedText } from "@/lib/pdf-text-normalize";
 import { KEY_READ_HISTORY_LABEL } from "@/lib/vendor-service-history";
 
 const BMW_I4_PDF =
-  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/BMW i4/BMW - WBY31AW04NFN09888.pdf";
+  "/Users/nv/Library/CloudStorage/Dropbox/_PROv/BMW i4/BMW - WBY31AW0XNFZ00138.pdf";
 
 async function extractPdfText(buffer: Buffer): Promise<string> {
   const core = (await import("pdf-parse/lib/pdf-parse.js")) as {
@@ -18,7 +18,7 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
   return typeof result.text === "string" ? result.text : "";
 }
 
-describe("BMW i4 dīlera PDF (WBY31AW04NFN09888)", () => {
+describe("BMW i4 dīlera PDF (WBY31AW0XNFZ00138)", () => {
   it.skipIf(!existsSync(BMW_I4_PDF))("ielasa visus Key Read, kas nav tas pats apmeklējums", async () => {
     const text = normalizePdfExtractedText(await extractPdfText(readFileSync(BMW_I4_PDF)));
     const extract = extractDealerReport(text);

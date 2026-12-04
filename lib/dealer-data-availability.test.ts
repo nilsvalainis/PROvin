@@ -16,7 +16,7 @@ describe("dīlera datu pieejamība (Nils 02.12)", () => {
   });
 
   it("Volvo VIN (visi WMI) -> nav pieejams; numurzīme / nepilns VIN -> neko nebloķē", () => {
-    for (const vin of ["YV1LCA4BCG1067242", "YV4A22PK3H1000000", "LVYZZZ00000000000", "LYVUZZZZZZZZZZZZZ", "YV2XZZZ0000000000", "7JRZZZ00000000000"]) {
+    for (const vin of ["YV1LCA4BCG1067242", "YV4A22PKXH1Z00151", "LVYZZZ00000000000", "LYVUZZZZZZZZZZZZZ", "YV2XZZZ0000000000", "7JRZZZ00000000000"]) {
       expect(dealerDataUnavailableForVin(vin)?.make).toBe("Volvo");
       expect(dealerCheckoutPrecheck(vin, NOW)?.kind).toBe("unavailable");
     }

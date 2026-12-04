@@ -29,9 +29,9 @@ function rdwFixture(name: string): unknown {
 describe("OEM WMI", () => {
   it("atpazīst marku pēc pirmajām 3 zīmēm", () => {
     expect(oemBrandForVin("WVWZZZ7NZEV015204")).toBe("vw");
-    expect(oemBrandForVin("WBA5R1C0XLFH42873")).toBe("bmw");
-    expect(oemBrandForVin("YV1DZ31A1F2705364")).toBe("volvo");
-    expect(oemBrandForVin("TMBJH9NP9N7043581")).toBe("vw");
+    expect(oemBrandForVin("WBA5R1C09LFZ00102")).toBe("bmw");
+    expect(oemBrandForVin("YV1DZ31A6F2Z00148")).toBe("volvo");
+    expect(oemBrandForVin("TMBJH9NP1N7Z00038")).toBe("vw");
     expect(oemBrandForVin("VF12RFL1H49621453")).toBeNull();
   });
 });
@@ -214,11 +214,11 @@ describe("Traficom", () => {
 
 describe("NICB un vegvesen", () => {
   it("NICB forma / captcha ir atver pārlūkā, ne lapa nav atpazīta", () => {
-    expect(parseNicbHtml("<html>VINCheck Check a VIN g-recaptcha form_build_id</html>", "WBA5R1C0XLFH42873").summary).toMatch(
+    expect(parseNicbHtml("<html>VINCheck Check a VIN g-recaptcha form_build_id</html>", "WBA5R1C09LFZ00102").summary).toMatch(
       /atver pārlūkā/,
     );
-    expect(parseNicbHtml("<html>This VIN is not listed as stolen</html>", "WBA5R1C0XLFH42873").status).toBe("none");
-    expect(parseNicbHtml("<html>random landing</html>", "WBA5R1C0XLFH42873").summary).not.toMatch(/nav atpazīta/);
+    expect(parseNicbHtml("<html>This VIN is not listed as stolen</html>", "WBA5R1C09LFZ00102").status).toBe("none");
+    expect(parseNicbHtml("<html>random landing</html>", "WBA5R1C09LFZ00102").summary).not.toMatch(/nav atpazīta/);
   });
 
   it("vegvesen 401 ir pilnvara, ne kļūdas kods", () => {
@@ -227,22 +227,22 @@ describe("NICB un vegvesen", () => {
   });
 
   it("biluppgifter 403 ir atver pārlūkā", () => {
-    expect(parseBiluppgifter(403, "", "WBA5R1C0XLFH42873").summary).toMatch(/atver pārlūkā/);
+    expect(parseBiluppgifter(403, "", "WBA5R1C09LFZ00102").summary).toMatch(/atver pārlūkā/);
   });
 });
 
 describe("izsoles arhīvs un nobraukuma rollback", () => {
   it("BidFax found ar VIN un lot", () => {
-    expect(parseAuctionArchive(200, `<html>VIN WBA5R1C0XLFH42873 copart lot sold 12 photos</html>`, "WBA5R1C0XLFH42873", "BidFax").status).toBe(
+    expect(parseAuctionArchive(200, `<html>VIN WBA5R1C09LFZ00102 copart lot sold 12 photos</html>`, "WBA5R1C09LFZ00102", "BidFax").status).toBe(
       "found",
     );
-    expect(parseAuctionArchive(404, "", "WBA5R1C0XLFH42873", "Poctra")).toMatchObject({
+    expect(parseAuctionArchive(404, "", "WBA5R1C09LFZ00102", "Poctra")).toMatchObject({
       status: "unknown",
       summary: "Poctra: lapa nav pieejama (HTTP 404)",
     });
-    expect(parseAuctionArchive(404, "", "WBA5R1C0XLFH42873", "BidFax").status).toBe("none");
-    expect(parseAuctionArchive(403, "", "WBA5R1C0XLFH42873", "Poctra").summary).toMatch(/atver pārlūkā/);
-    expect(parseAuctionArchive(403, "", "WBA5R1C0XLFH42873", "BidFax").summary).toMatch(/atver pārlūkā/);
+    expect(parseAuctionArchive(404, "", "WBA5R1C09LFZ00102", "BidFax").status).toBe("none");
+    expect(parseAuctionArchive(403, "", "WBA5R1C09LFZ00102", "Poctra").summary).toMatch(/atver pārlūkā/);
+    expect(parseAuctionArchive(403, "", "WBA5R1C09LFZ00102", "BidFax").summary).toMatch(/atver pārlūkā/);
   });
 
   it("vēlāks datums ar mazāku km ir rollback", () => {

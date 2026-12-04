@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseAuctionArchive } from "@/lib/vin-scan/parse-extra";
 
-const VIN = "WAUZZZF50NA041246";
+const VIN = "WAUZZZF5XNAZ00083";
 
 describe("parseAuctionArchive", () => {
   it("AucHistory sākumlapa: VIN tikai skriptā + featured cars → unknown, ne Nav", () => {

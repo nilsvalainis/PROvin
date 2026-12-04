@@ -36,7 +36,7 @@ function bytesFromBase64(b64: string): ArrayBuffer {
 /** CSDD palīdzības dienesta dotais paraugs (līguma 1. pielikums). */
 const SAMPLE_XML = `<TL_DATI>
 <RN>ZZ9975</RN>
-<VIN>TMBJH9NP9N7043581</VIN>
+<VIN>TMBJH9NP1N7Z00038</VIN>
 <MARKA>ŠKODA</MARKA>
 <MODELIS>SUPERB</MODELIS>
 <GADS>2022</GADS>
@@ -91,7 +91,7 @@ describe("parseCsddTechDataXml", () => {
     if (!res.found) return;
     expect(res.data).toEqual({
       registrationNumber: "ZZ9975",
-      vin: "TMBJH9NP9N7043581",
+      vin: "TMBJH9NP1N7Z00038",
       make: "ŠKODA",
       model: "SUPERB",
       year: "2022",
@@ -183,7 +183,7 @@ describe("decodeCsddXmlBody", () => {
 describe("csddTechDataLookupPath / buildCsddRelayUrl", () => {
   it("builds the register path for a plate and a VIN", () => {
     expect(csddTechDataLookupPath("zz9975")).toBe("/zvt/plsql/epak.tl_tehn_dati?nr1=ZZ9975");
-    expect(csddTechDataLookupPath("TMBJH9NP9N7043581")).toContain("nr1=TMBJH9NP9N7043581");
+    expect(csddTechDataLookupPath("TMBJH9NP1N7Z00038")).toContain("nr1=TMBJH9NP1N7Z00038");
   });
 
   it("appends the path to a relay base and honours {nr1}", () => {
@@ -235,7 +235,7 @@ describe("applyCsddTechDataToBlock", () => {
     expect(next?.fuelType).toBe("Dīzeļdegviela");
     expect(next?.conflicts?.makeModel?.value).toBe("Škoda Superb Combi");
     expect(next?.conflicts?.enginePowerKw?.value).toBe("140");
-    expect(next?.registry?.data.vin).toBe("TMBJH9NP9N7043581");
+    expect(next?.registry?.data.vin).toBe("TMBJH9NP1N7Z00038");
   });
 
   it("keeps a value the operator deliberately unlocked", () => {
@@ -252,7 +252,7 @@ describe("applyCsddTechDataToBlock", () => {
   it("fills the 11 register-only fields into the form", () => {
     const next = applyCsddTechDataToBlock(emptyCsddFields(), data);
     expect(next).toMatchObject({
-      vin: "TMBJH9NP9N7043581",
+      vin: "TMBJH9NP1N7Z00038",
       modelYear: "2022",
       color: "Pelēka",
       electricPowerKw: "",
@@ -305,12 +305,12 @@ describe("csddTechSeedNeeded", () => {
 
 describe("csddTechLookupNr1", () => {
   it("prefers the plate already in the CSDD block", () => {
-    expect(csddTechLookupNr1("ZZ9975", "TMBJH9NP9N7043581")).toBe("ZZ9975");
+    expect(csddTechLookupNr1("ZZ9975", "TMBJH9NP1N7Z00038")).toBe("ZZ9975");
     expect(csddTechLookupNr1("zz-9975", "")).toBe("ZZ9975");
   });
 
   it("falls back to the order VIN or plate", () => {
-    expect(csddTechLookupNr1("", "TMBJH9NP9N7043581")).toBe("TMBJH9NP9N7043581");
+    expect(csddTechLookupNr1("", "TMBJH9NP1N7Z00038")).toBe("TMBJH9NP1N7Z00038");
     expect(csddTechLookupNr1("  ", "zz9975")).toBe("ZZ9975");
   });
 
@@ -322,10 +322,10 @@ describe("csddTechLookupNr1", () => {
 
 describe("csddVinMatchesOrder", () => {
   it("compares VIN codes and ignores plates", () => {
-    expect(csddVinMatchesOrder("TMBJH9NP9N7043581", "tmbjh9np9n7043581")).toBe(true);
-    expect(csddVinMatchesOrder("TMBJH9NP9N7043581", "WAUZZZ4L98D010101")).toBe(false);
-    expect(csddVinMatchesOrder("TMBJH9NP9N7043581", "ZZ9975")).toBeNull();
-    expect(csddVinMatchesOrder("", "TMBJH9NP9N7043581")).toBeNull();
+    expect(csddVinMatchesOrder("TMBJH9NP1N7Z00038", "tmbjh9np1n7z00038")).toBe(true);
+    expect(csddVinMatchesOrder("TMBJH9NP1N7Z00038", "WAUZZZ4L98D010101")).toBe(false);
+    expect(csddVinMatchesOrder("TMBJH9NP1N7Z00038", "ZZ9975")).toBeNull();
+    expect(csddVinMatchesOrder("", "TMBJH9NP1N7Z00038")).toBeNull();
   });
 });
 

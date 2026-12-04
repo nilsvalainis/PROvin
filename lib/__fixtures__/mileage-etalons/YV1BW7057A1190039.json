@@ -1,5 +1,5 @@
 {
- "vin": "YV1BW7051A1190039",
+ "vin": "YV1BW7057A1190039",
  "label": "Volvo V70 2010: 3 valstis, kritumi",
  "source": "prod pasūtījuma melnraksts (stripe), revīzija 95, saglabāts 2026-10-30; nolasīts 17.11.2026, bez komentāriem, foto un neapstrādātiem tekstiem",
  "listingUrl": "https://ss.com/",
@@ -26,7 +26,7 @@
    "particulateMatter": "",
    "previousRegistrationCountry": "Vācija",
    "ownerCountLatvia": "",
-   "vin": "YV1BW7051A1190039",
+   "vin": "YV1BW7057A1190039",
    "modelYear": "2010",
    "color": "Pelēka",
    "electricPowerKw": "",
@@ -91,11 +91,11 @@
     }
    ],
    "registry": {
-    "nr1": "YV1BW7051A1190039",
+    "nr1": "YV1BW7057A1190039",
     "fetchedAt": "2026-10-27T20:07:25.783Z",
     "data": {
      "registrationNumber": "ZZ9964",
-     "vin": "YV1BW7051A1190039",
+     "vin": "YV1BW7057A1190039",
      "make": "VOLVO",
      "model": "V70",
      "year": "2010",
@@ -204,7 +204,7 @@
     {
      "date": "01.10.2026",
      "country": "Latvija",
-     "description": "Apdrošināts Šajā valstī (vaištatā) ir fiksēts apdrošināšanas ieraksts. Tas var attiekties uz OCTA, Kasko vai kāda cita veida apdrošināšanu. No:27.10.2026līdz:26.01.2027 VIN numurs:YV1BW7051A1190039Ģenerēšanas datums:29.10.2026Derīguma termiņšbeidzas28.11.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un detalizētāko informāciju, ieskaties digitāla",
+     "description": "Apdrošināts Šajā valstī (vaištatā) ir fiksēts apdrošināšanas ieraksts. Tas var attiekties uz OCTA, Kasko vai kāda cita veida apdrošināšanu. No:27.10.2026līdz:26.01.2027 VIN numurs:YV1BW7057A1190039Ģenerēšanas datums:29.10.2026Derīguma termiņšbeidzas28.11.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un detalizētāko informāciju, ieskaties digitāla",
      "includeInPdf": false
     }
    ]
@@ -402,7 +402,7 @@
    },
    "outvin": {
     "precheckAt": null,
-    "vin": "YV1BW7051A1190039",
+    "vin": "YV1BW7057A1190039",
     "capabilitySlots": [],
     "purchases": [],
     "vehicleInfo": {
@@ -468,7 +468,7 @@
     "vehicleInfo": {
      "model": "V70",
      "modelSeries": "3.Generation",
-     "vinCode": "YV1BW7051A1190039",
+     "vinCode": "YV1BW7057A1190039",
      "vehicleType": "",
      "transmission": "Manual 6-speed FWD",
      "steeringSide": "LHD (left-hand drive)",

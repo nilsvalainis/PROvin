@@ -83,7 +83,7 @@ describe("parseCarverticalDamagesFromText", () => {
 
   it("parses Bojātās detaļas with MM.YYYY.Country and ignores PDF footer dates", () => {
     const raw = `
-VIN numurs: WBAVT11010KW00321 Ģenerēšanas datums: 18.08.2026 Derīguma termiņš beidzas 17.09.2026
+VIN numurs: WBAVT11080KZ00132 Ģenerēšanas datums: 18.08.2026 Derīguma termiņš beidzas 17.09.2026
 07.2012. Vācija
 Novērtējums
 Šis ieraksts norāda uz to, ka transportlīdzekli pārbaudīja vai apkopa profesionālis.
@@ -202,7 +202,7 @@ Labā priekšējā daļa / Buferis
 Aptuvenā iepriekš gūto bojājumu vērtība
 2001 € - 2500 €
 Bojājumu grupas
-Ārējās virsbūves detaļasVIN numurs: WBAVT11010KW00321 Ģenerēšanas datums: 18.08.2026
+Ārējās virsbūves detaļasVIN numurs: WBAVT11080KZ00132 Ģenerēšanas datums: 18.08.2026
 `;
     const { damageDetails } = parseCarverticalDamagesFromText(raw);
     expect(damageDetails[0]?.damageGroups).toMatch(/Ārējās virsbūves detaļas/i);

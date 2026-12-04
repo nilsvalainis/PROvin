@@ -76,7 +76,7 @@ describe("probeRdw (bez tīkla, RDW fikstūras)", () => {
 
   it("VIN marka nesakrīt ar RDW marku - unknown ar brīdinājumu", async () => {
     routeRdw();
-    const row = await probeRdw(ctx("GX441K", "WBA5R1C0XLFH42873"));
+    const row = await probeRdw(ctx("GX441K", "WBA5R1C09LFZ00102"));
     expect(row.status).toBe("unknown");
     expect(row.summary).toContain("pieder citam auto");
   });

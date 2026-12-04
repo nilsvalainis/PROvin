@@ -167,7 +167,7 @@ describe("kartīte «Serviss» ar markas logo (Nils 25.11, makets A)", () => {
       kindTitle: "Business",
       dateLabel: "25.11.2026",
       makeModel: "BMW 320d",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       specLine: "",
       photo: null,
       odometer: null,

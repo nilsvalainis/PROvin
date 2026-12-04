@@ -70,7 +70,7 @@ describe("VIN vēsture: serveris + pārlūks", () => {
   });
 
   it("vairākums izlabo vienas rakstzīmes OCR kļūdas dažādās vietās", () => {
-    const c = cameraVinConsensus(["WBA3A5C50CF256581", "WBA3A5C80CF256551", "WBA3A5C50CF256551"]);
+    const c = cameraVinConsensus(["WBA3A5C50CF256581", "WBA3A5C00CF256551", "WBA3A5C50CF256551"]);
     expect(c?.vin).toBe("WBA3A5C50CF256551");
     expect(c?.agree).toBeGreaterThanOrEqual(2);
   });

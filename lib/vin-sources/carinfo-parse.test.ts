@@ -74,7 +74,7 @@ Number of owners: 3
   it("reads the current Mileage line from the vehicle-info popup page (no date required)", () => {
     const parsed = parseCarinfoPastedText(`
 Audi A6
-VIN: WAUZZZ4G0EN168091
+VIN: WAUZZZ4G4ENZ00061
 Vehicle info
 ORH035 is a black Audi A6 allroad quattro from 2014 with a 204 hp diesel engine.
 In Traffic: No

@@ -74,7 +74,7 @@ describe("piezīme nekad nenonāk klientam", () => {
     const payload = {
       sessionId: "cs_test_note",
       isDemo: false,
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       created: Date.UTC(2026, 10, 27) / 1000,
       amountTotal: 9999,
       currency: "eur",

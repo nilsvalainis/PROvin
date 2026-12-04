@@ -131,7 +131,7 @@ function overlapRatio(a: Set<string>, b: Set<string>): number {
 
 /**
  * Teikumi bez zaudējumiem: kopīgais LV dalītājs (datumi, decimāļi, kārtas skaitļi nedala).
- * 26.11.2026 (TMBJW7NX0MY127517): agrākais `match(/[^.!?]+…/g)` izlaida visu teikuma sākumu
+ * 26.11.2026 (TMBJW7NX3MYZ00044): agrākais `match(/[^.!?]+…/g)` izlaida visu teikuma sākumu
  * līdz datuma pēdējam punktam - „Ātrumkārbas eļļa … 03.12.2025 …” kļuva par „2025 ar …”.
  */
 function splitSentencesKeep(line: string): string[] {

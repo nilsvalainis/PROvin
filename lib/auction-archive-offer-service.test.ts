@@ -49,7 +49,7 @@ function doc(over: Partial<AuctionArchiveOfferDoc> = {}): AuctionArchiveOfferDoc
     locale: "lv",
     channel: "email",
     paidCents: 2499,
-    summary: { vin: "WAUZZZF43PA018831", title: "Audi A4", auctions: [], photoCount: 1, manualSources: [] },
+    summary: { vin: "WAUZZZF43PAZ00078", title: "Audi A4", auctions: [], photoCount: 1, manualSources: [] },
     photos: [],
     photosMissing: 0,
     previewIds: [],
@@ -63,7 +63,7 @@ describe("izvēles serviss", () => {
   beforeEach(() => {
     stored = doc();
     order.mockReset();
-    order.mockResolvedValue({ amountTotal: 2499, vin: "WAUZZZF43PA018831", paymentAdjustment: null, paymentStatus: "paid", customerEmail: "klients@example.test" });
+    order.mockResolvedValue({ amountTotal: 2499, vin: "WAUZZZF43PAZ00078", paymentAdjustment: null, paymentStatus: "paid", customerEmail: "klients@example.test" });
     push.mockClear();
     mail.mockClear();
     clientMail.mockClear();
@@ -138,7 +138,7 @@ describe("izvēles serviss", () => {
 
   it("cron: atgādinājums klienta valodā (piedāvājuma locale); B2B paraksts tikai «PROVIN»", async () => {
     stored = doc({ locale: "de", sentTo: "kunde@example.test" });
-    order.mockResolvedValue({ amountTotal: 2499, vin: "WAUZZZF43PA018831", paymentAdjustment: null, paymentStatus: "paid", customerEmail: "kunde@example.test", partnerId: "p_1" });
+    order.mockResolvedValue({ amountTotal: 2499, vin: "WAUZZZF43PAZ00078", paymentAdjustment: null, paymentStatus: "paid", customerEmail: "kunde@example.test", partnerId: "p_1" });
     await runAuctionArchiveReminders(NOW + 3 * 864e5 + 1, O);
     const m = clientMail.mock.calls[0]![0] as { subject: string; html: string; text: string };
     expect(m.subject).toMatch(/^Erinnerung: Auktionsarchiv oder Rückerstattung/);
@@ -153,7 +153,7 @@ describe("izvēles serviss", () => {
     stored = doc({ channel: "whatsapp", locale: "en" });
     await runAuctionArchiveReminders(NOW + 3 * 864e5 + 1, O);
     const text = (mail.mock.calls[0]![0] as { text: string }).text;
-    expect(text).toContain("A reminder about the car with VIN WAUZZZF43PA018831");
+    expect(text).toContain("A reminder about the car with VIN WAUZZZF43PAZ00078");
     expect(text).toContain(`https://www.provin.lv/en/izvele/${"T".repeat(43)}`);
   });
 

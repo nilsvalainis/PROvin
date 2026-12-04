@@ -6,8 +6,8 @@ import { emptyOneautoBlock, oneautoBlockToPlainText, parseOneautoBlockRaw } from
 describe("OneAuto avota bloks", () => {
   it("hidratē saglabāto JSON ar source: oneautoapi", () => {
     const parsed = parseOneautoBlockRaw({
-      vinOverride: "WAUZZZGE0KB015525",
-      lastFetchedVin: "WAUZZZGE0KB015525",
+      vinOverride: "WAUZZZGE5KBZ00089",
+      lastFetchedVin: "WAUZZZGE5KBZ00089",
       fetchedAt: "2026-09-05T12:00:00.000Z",
       selectedProducts: ["oe_build_sheet", "oe_service_history"],
       lastCostEur: "€4.95",
@@ -21,7 +21,7 @@ describe("OneAuto avota bloks", () => {
       },
     });
     expect(parsed.source).toBe("oneautoapi");
-    expect(parsed.lastFetchedVin).toBe("WAUZZZGE0KB015525");
+    expect(parsed.lastFetchedVin).toBe("WAUZZZGE5KBZ00089");
     expect(parsed.display.equipment[0]?.value).toBe("PR3L");
     expect(oneautoTrafficLevel(parsed)).toBe("complete");
   });
@@ -38,7 +38,7 @@ describe("OneAuto avota bloks", () => {
   it("merge pārnes oneauto laukus uz auto_records un iztukšo OneAuto bloku", () => {
     const merged = mergeSourceBlocksWithDefaults({
       oneauto: {
-        lastFetchedVin: "WAUZZZGE0KB015525",
+        lastFetchedVin: "WAUZZZGE5KBZ00089",
         fetchedAt: "2026-09-05T12:00:00.000Z",
         source: "oneautoapi",
         display: {
@@ -50,7 +50,7 @@ describe("OneAuto avota bloks", () => {
     });
     expect(merged.oneauto.lastFetchedVin).toBe("");
     expect(oneautoTrafficLevel(merged.oneauto)).toBe("empty");
-    expect(merged.auto_records.oneautoIngest?.lastFetchedVin).toBe("WAUZZZGE0KB015525");
+    expect(merged.auto_records.oneautoIngest?.lastFetchedVin).toBe("WAUZZZGE5KBZ00089");
     expect(merged.auto_records.outvinReport?.vehicleInfo.engineCode).toBe("2.0 TDI");
   });
 });

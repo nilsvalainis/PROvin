@@ -23,7 +23,7 @@ export default function AdminMobileDealerTestPage() {
       <div className="-mx-4 -mt-4 mb-2" data-amx-order-head>
         <AdminMobileTopBar
           title="Testa Klients"
-          subtitle="JTMRCREV60D032760"
+          subtitle="JTMRCREV60DZ00031"
           backHref="/admin/dashboard"
           wrapTitle
           monoSubtitle

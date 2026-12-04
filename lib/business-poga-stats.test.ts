@@ -11,7 +11,7 @@ import {
 
 const DZA = "ptr_1d061c48be30f728";
 const A2K = "ptr_886cad5d589c097c";
-const VIN = "WAUZZZFY7H2024825";
+const VIN = "WAUZZZFY6H2Z00087";
 
 function day(date: string, events: BusinessPogaEvent[]) {
   return events.reduce(applyBusinessPogaEvent, emptyBusinessPogaDay(date));

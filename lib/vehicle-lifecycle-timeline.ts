@@ -1426,7 +1426,7 @@ function absorbInspection(host: LifecycleEvent, e: LifecycleEvent): void {
 
 /**
  * Tehniskās apskates apvieno pa DIENĀM, ne mēnešiem: neizturēta apskate (vērtējums 2) un atkārtotā
- * apskate tajā pašā mēnesī ir divi notikumi (Nils 25.11, WBAFB71080LV66575 - laikjoslā pazuda «2»).
+ * apskate tajā pašā mēnesī ir divi notikumi (Nils 25.11, WBAFB71090LZ00113 - laikjoslā pazuda «2»).
  * Mēneša precizitātes rindas (CarVertical) pievienojas tuvākajai tā paša mēneša dienas apskatei.
  */
 function mergeInspectionEvents(events: LifecycleEvent[]): LifecycleEvent[] {
@@ -1753,7 +1753,7 @@ function monthsBetween(a: number, b: number): number {
 }
 
 /**
- * 04.12 (Nils, BMW WBA5R1C0XLFH42873): valsts klātbūtni rada reģistrācijas dati UN oficiāli fiksēti ieraksti ar
+ * 04.12 (Nils, BMW WBA5R1C09LFZ00102): valsts klātbūtni rada reģistrācijas dati UN oficiāli fiksēti ieraksti ar
  * konkrētu valsti un datumu (apskate, negadījums no reģistra / apdrošinātāja / AutoDNA / CarVertical, dīlera serviss,
  * izsole, odometra ieraksts). «Tas, ka nav bijis reģistrēts, nenozīmē, ka auto tur nav bijis.»
  * Nerada: sludinājums ar nepārbaudītu valsti, car.info modeļa paziņojums, ražotāja valsts (sk. `lifecycleEventCountryChainIso`).

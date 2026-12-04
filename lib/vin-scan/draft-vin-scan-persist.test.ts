@@ -13,7 +13,7 @@ vi.mock("@/lib/admin-orders", () => ({
   getCheckoutSessionDetail: async (id: string) => ({ id, checkoutLine: "provin_audit", vin: "" }),
 }));
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 let SESSION = "cs_test_vinscan_persist";
 let seq = 0;
 

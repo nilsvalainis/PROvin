@@ -10,7 +10,7 @@ export default function ProOrderRailPreviewPage() {
         <div className="h-full w-full bg-[repeating-linear-gradient(0deg,#f8fafc,#f8fafc_14px,#f1f5f9_14px,#f1f5f9_28px)]" />
       </div>
       <AdminOrderStickyActionRail
-        vin="WAUZZZF44LA062962"
+        vin="WAUZZZF49LAZ00080"
         plate="AB-1234"
         listingUrl="https://www.ss.lv/msg/lv/transport/cars/example.html"
         aiAllowed

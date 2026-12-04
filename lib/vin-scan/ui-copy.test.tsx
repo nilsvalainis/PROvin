@@ -14,7 +14,7 @@ import { AdminVinScanResultCards } from "@/components/admin/AdminVinScanResultCa
 import { renderHtml } from "@/lib/test-render";
 
 const ROOT = process.cwd();
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 const UI_FILES = [
   "app/admin/(dashboard)/vin-scan/page.tsx",

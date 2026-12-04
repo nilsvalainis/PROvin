@@ -58,8 +58,8 @@ describe("pdfDealerBrandFileKey", () => {
     expect(decoded).toContain('viewBox="0 0 256 256"');
     // Solid dark plate becomes a black blob if forced through a legacy brightness(0) filter.
     expect(decoded).not.toMatch(/fill="#0b1220"|fill="#0f172a"|fill="#111"/i);
-    expect(pdfDealerBrandFileKeyFromVin("WDC1671191A006856")).toBe("mercedes");
-    expect(pdfDealerLogoIsMonogram(pdfDealerLogoDataUriFromVin("WDC1671191A006856")!)).toBe(false);
+    expect(pdfDealerBrandFileKeyFromVin("WDC16711X1AZ00140")).toBe("mercedes");
+    expect(pdfDealerLogoIsMonogram(pdfDealerLogoDataUriFromVin("WDC16711X1AZ00140")!)).toBe(false);
   });
 
   it("stays browser-safe so the admin client bundle does not pull node:fs", () => {

@@ -144,7 +144,7 @@ describe("buildDamageZoneSilhouetteSvg", () => {
 describe("damageGroupDisplayLabels", () => {
   it("nogriež PDF kājeni no jau saglabātas grupas rindas", () => {
     const labels = damageGroupDisplayLabels(
-      "Ārējās virsbūves detaļasVIN numurs: WBAVT11010KW00321 Ģenerēšanas datums:",
+      "Ārējās virsbūves detaļasVIN numurs: WBAVT11080KZ00132 Ģenerēšanas datums:",
     );
     expect(labels).toEqual(["Ārējās virsbūves detaļas"]);
   });

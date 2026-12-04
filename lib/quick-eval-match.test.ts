@@ -37,7 +37,7 @@ describe("pickAutoImportPeek", () => {
   it("needs both VIN and e-mail", () => {
     expect(pickAutoImportPeek(order(), [peek()])?.id).toBe("p1");
     expect(pickAutoImportPeek(order({ emails: ["c@d.example.lv"] }), [peek()])).toBeNull();
-    expect(pickAutoImportPeek(order({ vehicle: vehicleKeys("TMBZZZ1Z0A0000001") }), [peek()])).toBeNull();
+    expect(pickAutoImportPeek(order({ vehicle: vehicleKeys("TMBZZZ1Z3A0Z00049") }), [peek()])).toBeNull();
   });
 
   it("matches plate entered in the eval", () => {

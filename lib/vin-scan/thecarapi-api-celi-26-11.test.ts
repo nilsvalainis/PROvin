@@ -72,7 +72,7 @@ describe("TheCarApi detaļu ceļš no vēstures ieraksta", () => {
   });
 
   it("vecs kešs bez detailPath: detaļu prasa pa /api/archive/auction/..., nevis /api/auction/...", async () => {
-    const vin = "TMBLK7NS5J8075631";
+    const vin = "TMBLK7NS3J8Z00047";
     const records = buildThecarapiAdminRecords({ historyJson: { auctions: [archivedRow] } });
     await writeThecarapiVinCache(
       vin,

@@ -83,7 +83,7 @@ describe("telefona saraksts: ielases indikācija (variants 3)", () => {
       currency: "eur",
       paymentStatus: "paid",
       customerEmail: null,
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       invoicePdfUrl: null,
     };
     const [a, b] = serializeAdminOrderTableRows([

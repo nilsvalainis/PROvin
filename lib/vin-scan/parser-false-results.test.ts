@@ -30,8 +30,8 @@ describe("NICB: tīra lapa ar VIN nav „zagts”", () => {
   });
 });
 
-describe("NICB: VINCheck formas lapa nav „zagts” (WBAFB71080LV66575, 23.11)", () => {
-  const EU_VIN = "WBAFB71080LV66575";
+describe("NICB: VINCheck formas lapa nav „zagts” (WBAFB71090LZ00113, 23.11)", () => {
+  const EU_VIN = "WBAFB71090LZ00113";
   // Formas lapa pēc Cloudflare: apraksts ar „stolen”, VIN skriptā (drupalSettings) un ievades laukā; rezultāta nav.
   const formPage = `<html><head><script>var drupalSettings={"path":{"currentQuery":{"vin":"${EU_VIN}"}}};</script></head>
 <body><h1>VINCheck®</h1><p>NICB's VINCheck is a free lookup service provided to help determine if a vehicle has been

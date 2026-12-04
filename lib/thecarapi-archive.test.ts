@@ -4,7 +4,7 @@ import { markThecarapiArchived, thecarapiArchiveInputs } from "@/lib/thecarapi-a
 import { mergeObservations } from "@/lib/vin-memory";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 
-const VIN = "WBA2M11090VB64724";
+const VIN = "WBA2M11020VZ00092";
 
 function record(id: string, site = "auto1"): ThecarapiAdminRecord {
   return {
@@ -49,7 +49,7 @@ describe("thecarapiArchiveInputs", () => {
         { key: "date_first_registration", label: "date_first_registration", value: "2022-11-23T01:00:00" },
       ],
     };
-    const [obs] = thecarapiArchiveInputs("WBA6X310305V99966", [real]);
+    const [obs] = thecarapiArchiveInputs("WBA6X310305Z00106", [real]);
     expect(obs).toMatchObject({
       auctionId: "1326383403",
       source: "auto1",

@@ -20,9 +20,9 @@ describe("VIN dekoders - modelis no ražotāja koda", () => {
   });
 
   it("Mercedes: klase pēc valodas, gads nav VIN kodā", () => {
-    expect(text("WDD2130041A179362")).toContain("Mercedes-Benz E-klase");
-    expect(text("WDD2130041A179362")).toContain("Šī ražotāja VIN kodā gada nav");
-    expect(text("WDD2130041A179362", en.VinDecoder as VinDecoderLabels, "en")).toContain("Mercedes-Benz E-Class");
+    expect(text("WDD2130011AZ00141")).toContain("Mercedes-Benz E-klase");
+    expect(text("WDD2130011AZ00141")).toContain("Šī ražotāja VIN kodā gada nav");
+    expect(text("WDD2130011AZ00141", en.VinDecoder as VinDecoderLabels, "en")).toContain("Mercedes-Benz E-Class");
   });
 
   it("nezināms modelis: bez modeļa rindas, gada varianti ar paskaidrojumu", () => {

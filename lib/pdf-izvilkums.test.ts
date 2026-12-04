@@ -16,7 +16,7 @@ import { mergePdfVisibility } from "@/lib/pdf-visibility";
 function payload(vis: Record<string, boolean> = {}, extra: Partial<ClientReportPayload> = {}): ClientReportPayload {
   return {
     sessionId: "cs_test",
-    vin: "WBAVU71070KG92022",
+    vin: "WBAVU710X0KZ00133",
     created: Date.UTC(2026, 10, 25) / 1000,
     amountTotal: 9999,
     currency: "eur",

@@ -14,7 +14,7 @@ Page 1/6
 The vehicle is under a prohibition of driving or use.
 
 Vehicle identification number (VIN)
-WVGZZZE2ZNP090038
+WVGZZZE23NP090038
 
 Vehicle status
 Decommissioned
@@ -176,7 +176,7 @@ Source: Transport Register
 Page 1/6
 XPS-379 Car Volkswagen, VW ID.4 GTX 220 KW
 The vehicle is under a prohibition of driving or use.
-Vehicle identification number (VIN) WVGZZZE2ZNP090038
+Vehicle identification number (VIN) WVGZZZE23NP090038
 Vehicle status Decommissioned
 Next inspection period 8.11.2021–10.11.2025
 Tax status No unpaid vehicle tax
@@ -227,7 +227,7 @@ describe("parseTraficomReport XPS-379 layout", () => {
   it("reads same-line Traficom PDF fields and paid owner history", () => {
     const parsed = parseTraficomReport(XPS_379_LAYOUT);
     expect(parsed).not.toBeNull();
-    expect(parsed!.vin).toBe("WVGZZZE2ZNP090038");
+    expect(parsed!.vin).toBe("WVGZZZE23NP090038");
     expect(parsed!.plate).toBe("XPS-379");
     expect(parsed!.ownersSummary).toContain("Drivalia Lease Finland Oy");
     expect(parsed!.ownersSummary).toContain("Euro Insurances Designated Activity Company");

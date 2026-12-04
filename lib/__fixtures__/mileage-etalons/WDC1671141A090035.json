@@ -1,5 +1,5 @@
 {
- "vin": "WDC1671191A090035",
+ "vin": "WDC1671141A090035",
  "label": "Mercedes GLE 300d: 5 negadījumi, 10 avoti, pilnīgs zaudējums",
  "source": "prod pasūtījuma melnraksts (stripe), revīzija 83, saglabāts 2026-11-05; nolasīts 17.11.2026, bez komentāriem, foto un neapstrādātiem tekstiem",
  "listingUrl": null,
@@ -26,7 +26,7 @@
    "particulateMatter": "500",
    "previousRegistrationCountry": "IGAUNIJA",
    "ownerCountLatvia": "4",
-   "vin": "WDC1671191A090035",
+   "vin": "WDC1671141A090035",
    "modelYear": "2019",
    "color": "Melna",
    "electricPowerKw": "",
@@ -133,11 +133,11 @@
     }
    ],
    "registry": {
-    "nr1": "WDC1671191A090035",
+    "nr1": "WDC1671141A090035",
     "fetchedAt": "2026-11-04T17:33:22.705Z",
     "data": {
      "registrationNumber": "ZZ9970",
-     "vin": "WDC1671191A090035",
+     "vin": "WDC1671141A090035",
      "make": "MERCEDES BENZ",
      "model": "GLE 300 D 4MATIC",
      "year": "2019",
@@ -452,7 +452,7 @@
     {
      "date": "01.11.2024",
      "country": "Latvija",
-     "description": "Fiksēts bojājumsMēs atradām ierakstu, kas liecina, kašis transportlīdzeklis ir bojāts. Ieskaties sadaļā \"Bojājumi\", lai uzzinātu vairāk. VIN numurs:WDC1671191A090035Ģenerēšanas datums:05.11.2026Derīguma termiņšbeidzas05.12.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un detalizētāko informāciju, ieskaties digitālajā “carVertical” atskaitē, kas i",
+     "description": "Fiksēts bojājumsMēs atradām ierakstu, kas liecina, kašis transportlīdzeklis ir bojāts. Ieskaties sadaļā \"Bojājumi\", lai uzzinātu vairāk. VIN numurs:WDC1671141A090035Ģenerēšanas datums:05.11.2026Derīguma termiņšbeidzas05.12.2026 Šajā PDF atskaitē ir iekļauti transportlīdzekļa vēstures svarīgākie dati. Lai iegūtu jaunāko un detalizētāko informāciju, ieskaties digitālajā “carVertical” atskaitē, kas i",
      "includeInPdf": false
     },
     {
@@ -749,13 +749,13 @@
    },
    "outvin": {
     "precheckAt": null,
-    "vin": "WDC1671191A090035",
+    "vin": "WDC1671141A090035",
     "capabilitySlots": [],
     "purchases": [],
     "vehicleInfo": {
      "model": "MERCEDES-BENZ GLE (V167) GLE 300 d 4-matic (167.119)",
      "modelSeries": "GLE (V167)",
-     "vinCode": "WDC1671191A090035",
+     "vinCode": "WDC1671141A090035",
      "vehicleType": "",
      "transmission": "AUTOMATIC (9-speed automatic transmission)",
      "steeringSide": "",
@@ -815,7 +815,7 @@
     "vehicleInfo": {
      "model": "MERCEDES-BENZ GLE (V167) GLE 300 d 4-matic (167.119)",
      "modelSeries": "GLE (V167)",
-     "vinCode": "WDC1671191A090035",
+     "vinCode": "WDC1671141A090035",
      "vehicleType": "",
      "transmission": "AUTOMATIC (9-speed automatic transmission)",
      "steeringSide": "",

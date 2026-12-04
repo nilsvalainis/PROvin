@@ -9,12 +9,12 @@ import {
 
 const NOW = Date.parse("2026-11-28T12:00:00Z");
 const line = (p: Partial<ContradictionFeedbackLogLine>): ContradictionFeedbackLogLine => ({
-  fp: "fact|km_mismatch|WBA5R1C0XLFH42873|abc",
+  fp: "fact|km_mismatch|WBA5R1C09LFZ00102|abc",
   rule: "km_mismatch",
   origin: "fact",
   verdict: "dismiss",
   at: "2026-11-27T10:00:00Z",
-  vin: "WBA5R1C0XLFH42873",
+  vin: "WBA5R1C09LFZ00102",
   sessionId: "cs_test_1",
   ...p,
 });
@@ -22,9 +22,9 @@ const line = (p: Partial<ContradictionFeedbackLogLine>): ContradictionFeedbackLo
 describe("sanitizeFeedbackSample", () => {
   it("izņem personas datus, atstāj skaitļus", () => {
     const s = sanitizeFeedbackSample(
-      "Jānis Bērziņš (janis@example.com, +371 29 502 039, 29502039) pārdod VIN WBA5R1C0XLFH42873, nr. AB-1234, 15.03.2020 pie 120 000 km.",
+      "Jānis Bērziņš (janis@example.com, +371 29 502 039, 29502039) pārdod VIN WBA5R1C09LFZ00102, nr. AB-1234, 15.03.2020 pie 120 000 km.",
     );
-    expect(s).not.toMatch(/Jānis|Bērziņš|example|29502039|WBA5R1C0XLFH42873|AB-1234/);
+    expect(s).not.toMatch(/Jānis|Bērziņš|example|29502039|WBA5R1C09LFZ00102|AB-1234/);
     expect(s).toContain("[vārds]");
     expect(s).toContain("15.03.2020 pie 120 000 km");
   });
@@ -59,7 +59,7 @@ describe("buildDismissedFeedbackDigest", () => {
     ]);
     expect(d.groups[0]!.examples).toEqual(["Nobraukums 98 000 km.", "Odometrs 77 000 km."]);
     const json = JSON.stringify(d);
-    expect(json).not.toContain("WBA5R1C0XLFH42873");
+    expect(json).not.toContain("WBA5R1C09LFZ00102");
     expect(json).not.toContain("cs_test_1");
   });
   it("jaunākais lēmums uz VIN + fp uzvar (pārdomas neskaitās divreiz)", () => {

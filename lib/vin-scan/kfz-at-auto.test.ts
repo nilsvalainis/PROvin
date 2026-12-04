@@ -40,9 +40,9 @@ describe("kfz_at datums no tā paša skenējuma CSDD", () => {
 
 describe("keša un laika robežas", () => {
   it("iepriekšējās rindas saites datums (CSDD rinda no keša datumu nenes)", () => {
-    expect(kfzDateFromRowUrl("https://kfzgutachten.at/?vin=WBAFB71080LV66575&date=20.08.2004")).toBe("20.08.2004");
-    expect(kfzDateFromRowUrl("https://kfzgutachten.at/?vin=WBAFB71080LV66575&date=20.08.2004&provin=cs_live_x")).toBe("20.08.2004");
-    expect(kfzDateFromRowUrl("https://kfzgutachten.at/?vin=WBAFB71080LV66575&date=")).toBe("");
+    expect(kfzDateFromRowUrl("https://kfzgutachten.at/?vin=WBAFB71090LZ00113&date=20.08.2004")).toBe("20.08.2004");
+    expect(kfzDateFromRowUrl("https://kfzgutachten.at/?vin=WBAFB71090LZ00113&date=20.08.2004&provin=cs_live_x")).toBe("20.08.2004");
+    expect(kfzDateFromRowUrl("https://kfzgutachten.at/?vin=WBAFB71090LZ00113&date=")).toBe("");
     expect(kfzDateFromRowUrl(undefined)).toBe("");
   });
 
@@ -57,7 +57,7 @@ describe("keša un laika robežas", () => {
   });
 
   it("pasūtījuma ierakstā apskates patur numurzīmi un modeli (Citi avoti imports)", () => {
-    const row = buildVinScanIndicator("kfz_at", "WBAFB71080LV66575", {
+    const row = buildVinScanIndicator("kfz_at", "WBAFB71090LZ00113", {
       status: "found",
       summary: "kfzgutachten.at: 1 atzinums (13.11.2015)",
       inspections: [{ date: "13.11.2015", plate: "W 44154Z", model: "BMW X5", result: "BMW X5 · W 44154Z" }],

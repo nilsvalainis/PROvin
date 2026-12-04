@@ -20,9 +20,9 @@ import {
   probeOemRecall,
 } from "@/lib/vin-scan/probes-extra";
 
-const EU_BMW = "WBA5R1C0XLFH42873";
+const EU_BMW = "WBA5R1C09LFZ00102";
 const EU_VW = "WVWZZZ7NZEV015204";
-const EU_SKODA = "TMBJH9NP9N7043581";
+const EU_SKODA = "TMBJH9NP1N7Z00038";
 const EU_VOLVO = "YV1DZ5251B2146640";
 const US_HONDA = "1HGCM82633A004352";
 const US_VW = "1VWBH7A32EC527891";
@@ -158,7 +158,7 @@ describe("NHTSA / ASV OEM atsaukumi ne-ASV VIN", () => {
       if (url.includes("recallsByVehicle")) return { status: 200, text: JSON.stringify({ results: [] }) };
       throw new Error(`unexpected fetch ${url}`);
     });
-    for (const vin of ["2T1BURHE0JC123456", "3VWFE21C04M000001"]) {
+    for (const vin of ["2T1BURHE0JC123456", "3VWFE21C54MZ00022"]) {
       scanFetch.mockClear();
       const row = await probeNhtsaRecalls(ctx(vin));
       expect(scanFetch.mock.calls.some((call) => String(call[0]).includes("recallsByVehicle"))).toBe(true);

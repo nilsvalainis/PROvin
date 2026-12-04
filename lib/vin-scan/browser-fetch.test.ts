@@ -43,14 +43,14 @@ describe("VIN SCAN from browser", () => {
     expect(browserFetchAwaiting({ id: "auchistory", status: "browser_only", summary: browserFetchSummary("bid_cars") })).toBe(
       false,
     );
-    expect(browserFetchToken(" wba5r1c0xlfh42873 ", "2026-10-16T10:00:00.000Z")).toBe(
-      "WBA5R1C0XLFH42873:2026-10-16T10:00:00.000Z",
+    expect(browserFetchToken(" wba5r1c09lfz00102 ", "2026-10-16T10:00:00.000Z")).toBe(
+      "WBA5R1C09LFZ00102:2026-10-16T10:00:00.000Z",
     );
   });
 
   it("handoff atribūti Tampermonkey: visi from-browser avoti, found paliek ārā", () => {
     const at = "2026-10-16T10:00:00.000Z";
-    const vin = "WBA5R1C0XLFH42873";
+    const vin = "WBA5R1C09LFZ00102";
     const awaiting = VIN_SCAN_BROWSER_FETCH_IDS.map((id) => ({
       id,
       status: "browser_only" as const,
@@ -76,7 +76,7 @@ describe("VIN SCAN from browser", () => {
   });
 
   it("handoff bez stat.vin neliek stat.vin atribūtu", () => {
-    const handoff = browserFetchHandoff("WBA5R1C0XLFH42873", "2026-10-16T10:00:00.000Z", [
+    const handoff = browserFetchHandoff("WBA5R1C09LFZ00102", "2026-10-16T10:00:00.000Z", [
       { id: "nicb", status: "browser_only", summary: browserFetchSummary("nicb") },
     ]);
     expect(handoff?.ids).toEqual(["nicb"]);
@@ -86,29 +86,29 @@ describe("VIN SCAN from browser", () => {
 
   it("provin-vin-scan-result notikums: HTML vai found/none, ne tukšs unknown", () => {
     expect(parseVinScanBrowserEventDetail(null)).toBeNull();
-    expect(parseVinScanBrowserEventDetail({ id: "stat_vin", vin: "WBA5R1C0XLFH42873", status: "unknown" })).toBeNull();
+    expect(parseVinScanBrowserEventDetail({ id: "stat_vin", vin: "WBA5R1C09LFZ00102", status: "unknown" })).toBeNull();
     expect(
       parseVinScanBrowserEventDetail({
         id: "stat_vin",
-        vin: " wba5r1c0xlfh42873 ",
+        vin: " wba5r1c09lfz00102 ",
         status: "unknown",
         html: "<html>ok</html>",
-        pageUrl: "https://stat.vin/cars/WBA5R1C0XLFH42873",
+        pageUrl: "https://stat.vin/cars/WBA5R1C09LFZ00102",
         httpStatus: 200,
       }),
     ).toEqual({
       id: "stat_vin",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       status: "unknown",
       summary: "",
       html: "<html>ok</html>",
-      pageUrl: "https://stat.vin/cars/WBA5R1C0XLFH42873",
+      pageUrl: "https://stat.vin/cars/WBA5R1C09LFZ00102",
       httpStatus: 200,
     });
     expect(
       parseVinScanBrowserEventDetail({
         id: "nicb",
-        vin: "WBA5R1C0XLFH42873",
+        vin: "WBA5R1C09LFZ00102",
         status: "none",
         summary: "Nav datu (pārlūkā)",
       }),
@@ -116,7 +116,7 @@ describe("VIN SCAN from browser", () => {
     expect(
       parseVinScanBrowserEventDetail({
         id: "stat_vin",
-        vin: "WBA5R1C0XLFH42873",
+        vin: "WBA5R1C09LFZ00102",
         status: "unknown",
         html: "<html>ok</html>",
         finalUrl: "https://stat.vin/car-not-found",

@@ -15,7 +15,7 @@ import {
 } from "@/lib/dealer-check-report";
 import { dealerCheckDealerFacts } from "@/lib/dealer-check-delivery";
 
-const VIN = "WBA8A71070K896936";
+const VIN = "WBA8A71030KZ00108";
 
 function display(): OneautoDisplaySections {
   return {

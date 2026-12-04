@@ -9,7 +9,7 @@ import {
   type LinkedCarFields,
 } from "@/lib/iriss-logistics-viens-avots";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const order = { id: "ord_1", vin: "", make: "BMW", model: "3 sērija", title: "BMW 3 sērija (2019)", mileageKm: 90000, priceEur: 15000 };
 const car: LinkedCarFields = { id: "ap-1", vin: VIN, make: "BMW", model: "320d", year: "2019", color: "Melna", mileageKm: 91500 };
 
@@ -28,7 +28,7 @@ describe("P3 viens avots: sasaiste", () => {
   it("bugfix 20.11: VIN piezīmēs / VIN6; neviennozīmīgs VIN6 nesasaista", () => {
     expect(linkedCarForOrder(cars, { id: "x", vin: "", notes: `VIN: ${VIN}` })?.id).toBe("ap-1");
     expect(linkedCarForOrder(cars, { id: "x", vin: VIN.slice(-6) })?.id).toBe("ap-1");
-    const twins = [...cars, { id: "ap-3", orderId: "", vin: "WBA1A1C0XLFH42873" }];
+    const twins = [...cars, { id: "ap-3", orderId: "", vin: "WBA1A1C0XLFZ00102" }];
     expect(linkedCarForOrder(twins, { id: "x", vin: VIN.slice(-6) })).toBeUndefined();
   });
   it("īss VIN nesasaista", () => {
@@ -67,7 +67,7 @@ describe("P3 viens avots: labošana", () => {
   });
   it("raksta v2 pārrakstus kā Pamatdati", () => {
     const c = emptyCarV2();
-    const out = applySharedCarPatchToV2(c, car, { model: " 330e ", year: "2020", mileageKm: 92000, vin: "wba5r1c0xlfh42873" });
+    const out = applySharedCarPatchToV2(c, car, { model: " 330e ", year: "2020", mileageKm: 92000, vin: "wba5r1c09lfz00102" });
     expect(out.ok).toBe(true);
     expect(c.fields).toMatchObject({ model: "330e", year: "2020", vin: VIN });
     expect(c.tech.mileageKm).toBe(92000);

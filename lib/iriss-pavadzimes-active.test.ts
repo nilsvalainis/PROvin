@@ -36,7 +36,7 @@ describe("selectActiveIrissPavadzimes", () => {
 
   it("atmet sen beigušos numurus, atstāj nesen beigušos", () => {
     const rows = [
-      row({ number: "P00100", plate: "B100-7", validUntil: rigaLocalToUtc(2025, 1, 1, 12, 0)! }),
+      row({ number: "P00100", plate: "ZZ100-7", validUntil: rigaLocalToUtc(2025, 1, 1, 12, 0)! }),
       row({ number: "P02787", plate: "B193-7", validUntil: rigaLocalToUtc(2026, 10, 14, 15, 59)! }),
     ];
     expect(selectActiveIrissPavadzimes(rows, now).map((r) => r.number)).toEqual(["P02787"]);

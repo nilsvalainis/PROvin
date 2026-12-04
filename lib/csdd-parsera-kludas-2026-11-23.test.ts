@@ -23,7 +23,7 @@ import { buildVehicleLifecycleEvents } from "@/lib/vehicle-lifecycle-timeline";
 
 const NOW = Date.UTC(2026, 10, 23);
 
-/** Vecais formāts (tab), nereģistrēts auto - pēc YV1CZ694681459156 parauga. */
+/** Vecais formāts (tab), nereģistrēts auto - pēc YV1CZ694781Z00146 parauga. */
 const OLD_UNREGISTERED = [
   "Tehniskie dati",
   "Reģistrācijas statuss:\tnav reģistrēts",
@@ -45,7 +45,7 @@ const OLD_UNREGISTERED = [
   "15.07.2025\t207819 km\tBEĻĢIJA",
 ].join("\n");
 
-/** Jaunais e.csdd formāts (PDF teksts) - pēc WDC1671191A090035 parauga. */
+/** Jaunais e.csdd formāts (PDF teksts) - pēc WDC1671141A090035 parauga. */
 function newFormat(opts: { octa: string[]; status?: string; tax?: string; bans?: string[]; extra?: string[] }): string {
   return [
     "Aizliegumi",
@@ -162,7 +162,7 @@ describe("3. OCTA no e.csdd teksta", () => {
 });
 
 describe("4. laika josla: divas īpašnieka maiņas vienā mēnesī", () => {
-  it("abas maiņas paliek un numerācija nelec (WBAGE81090DB82240: 09.12.2025 un 16.12.2025)", () => {
+  it("abas maiņas paliek un numerācija nelec (WBAGE81080DZ00115: 09.12.2025 un 16.12.2025)", () => {
     const csdd: CsddFormFields = {
       ...emptyCsddFields(),
       firstRegistration: "2000-01-12",

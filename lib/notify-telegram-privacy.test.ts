@@ -14,7 +14,7 @@ describe("Telegram paziņojums bez klienta kontaktiem", () => {
         customerName: "jānis Bērziņš",
         customerEmail: "janis@example.com",
         customerPhone: "+37120000000",
-        vin: "WBA5R1C0XLFH42873",
+        vin: "WBA5R1C09LFZ00102",
         notes: "Lūdzu piezvanīt",
         amountTotal: "24.99",
         currency: "eur",

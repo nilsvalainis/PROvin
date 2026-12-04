@@ -23,7 +23,7 @@ vi.mock("@/lib/captcha-solver", () => ({
 import { runWithVinScanDeadline, scanChallengeReason, scanFetchSmart } from "@/lib/vin-scan/http";
 import { parseStatVinPage } from "@/lib/vin-scan/parse-stat-vin";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const STAT_VIN_WAF_403 = "Access blocked, contact us at support@stat.vin A";
 const LT_CHALLENGE_HTML = `<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title></head><body>
 <div id="challenge-error-text">Enable JavaScript and cookies to continue</div>

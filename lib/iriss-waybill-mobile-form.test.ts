@@ -154,14 +154,14 @@ describe("phone waybill form", () => {
   });
 
   it("accepted car: only time + komersanta pārstāvis, no route; server keeps route empty", () => {
-    const car = { id: "c9", brandModel: "Škoda Kodiaq", vin: "TMBJJ7NS1L8012345", accepted: true };
+    const car = { id: "c9", brandModel: "Škoda Kodiaq", vin: "TMBJJ7NS6L8Z00041", accepted: true };
     const built = buildWaybillMobilePayload({ ...base, car, from: "other", fromAddress: "Rīga", hoursPreset: 24 });
     expect(built).toEqual({
       ok: true,
       payload: {
         plate: "B192-7",
         brandModel: "Škoda Kodiaq",
-        vin: "TMBJJ7NS1L8012345",
+        vin: "TMBJJ7NS6L8Z00041",
         validHours: 24,
         comment_untrusted: "",
         routeFromAddress: "",
@@ -182,7 +182,7 @@ describe("phone waybill form", () => {
   });
 
   it("j13: noklusējuma pārstāvis pēc auto firmas - ĪRISS: Nils Valainis, Dzintarzeme Auto: Taivo Batins (var mainīt)", () => {
-    const car = { id: "c9", brandModel: "Škoda Kodiaq", vin: "TMBJJ7NS1L8012345", accepted: true };
+    const car = { id: "c9", brandModel: "Škoda Kodiaq", vin: "TMBJJ7NS6L8Z00041", accepted: true };
     const dza = buildWaybillMobilePayload({ ...base, plate: "B193-7", plateTouched: true, car: { ...car, owner: "DZA" } });
     expect(dza.ok && dza.payload.representative).toBe("Taivo Batins");
     const iriss = buildWaybillMobilePayload({ ...base, plate: "B192-7", plateTouched: true, car: { ...car, owner: "IRISS" } });
@@ -196,7 +196,7 @@ describe("phone waybill form", () => {
   });
 
   it("j13: serveris - akta pieprasījums bez pārstāvja saņem numura firmas noklusējumu; nederīgs pārstāvis - kļūda", () => {
-    const body = { plate: "B192-7", brandModel: "Škoda Kodiaq", vin: "TMBJJ7NS1L8012345", validHours: 12, tradeAct: true };
+    const body = { plate: "B192-7", brandModel: "Škoda Kodiaq", vin: "TMBJJ7NS6L8Z00041", validHours: 12, tradeAct: true };
     const dza = parseCreateWaybillInput({ ...body, representative: "" });
     expect(dza.ok && dza.value.representative).toBe("Taivo Batins");
     const iriss = parseCreateWaybillInput({ ...body, plate: "B762-7" });
@@ -469,7 +469,7 @@ describe("live progress", () => {
 });
 
 describe("datora pavadzīmes forma", () => {
-  const accepted = { id: "ap-1", brandModel: "AUDI A6", vin: "WAUZZZ4F4BN073536", accepted: true, owner: "IRISS" as const };
+  const accepted = { id: "ap-1", brandModel: "AUDI A6", vin: "WAUZZZ4F9BNZ00057", accepted: true, owner: "IRISS" as const };
 
   it("tirdzniecībā pieņemts auto no saraksta: akts + pārstāvis, bez maršruta (kā telefonā)", () => {
     const auto = { ...applyWaybillAutoChoice(initialWaybillMobileForm("B193-7"), "list"), car: accepted };
@@ -479,7 +479,7 @@ describe("datora pavadzīmes forma", () => {
     expect(r.payload.tradeAct).toBe(true);
     expect(r.payload.representative).toBe("Nils Valainis");
     expect(r.payload.routeFromAddress).toBe("");
-    expect(r.payload.vin).toBe("WAUZZZ4F4BN073536");
+    expect(r.payload.vin).toBe("WAUZZZ4F9BNZ00057");
     expect(r.payload.validHours).toBe(1);
   });
 

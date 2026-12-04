@@ -383,7 +383,7 @@ ${
   if (isOilInterval) {
     // Nils 26.11.2026: pārsniegts OEM intervāls -> deterministiska piebilde, ne prompta lūgums.
     const lang = input.outputLang && input.outputLang !== "source" ? input.outputLang : null;
-    // 27.11 (BMW WBANX71070CS69827): prompts aizliedz ieteikumus (#1118), bet AI tos joprojām rakstīja
+    // 27.11 (BMW WBANX71090CZ00125): prompts aizliedz ieteikumus (#1118), bet AI tos joprojām rakstīja
     // («Ieteicams pieprasīt pārdevējam apkopju dokumentus…») - ✨ / FLASH MAX / dīlera pārbaude gāja bez filtra.
     return oilIntervalNotesWithRequiredNotes(
       input.sourceBlocks.auto_records,

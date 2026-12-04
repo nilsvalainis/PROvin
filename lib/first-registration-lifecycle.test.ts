@@ -54,7 +54,7 @@ function national(events: LifecycleEvent[]): string[] {
 
 const CASES: { vin: string; label: string; date: string; country: string; national: string[] }[] = [
   {
-    vin: "WDC1671191A090035",
+    vin: "WDC1671141A090035",
     label: "GLE 300d EE → LV",
     date: "26.03.2019",
     country: "Igaunija",
@@ -75,14 +75,14 @@ const CASES: { vin: string; label: string; date: string; country: string; nation
     national: ["29.09.2021 Reģistrācija Somijā", "26.06.2026 Reģistrācija Latvijā"],
   },
   {
-    vin: "WDD2130501A190037",
+    vin: "WDD21305X1A190037",
     label: "E350e NL → FI → LV",
     date: "16.12.2016",
     country: "Nīderlande",
     national: ["03.03.2022 Reģistrācija Somijā", "28.05.2026 Reģistrācija Latvijā"],
   },
   {
-    vin: "WVGZZZE2ZNP090038",
+    vin: "WVGZZZE23NP090038",
     label: "VW ID.4 FI → LV",
     date: "08.11.2021",
     country: "Somija",

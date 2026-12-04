@@ -174,7 +174,7 @@ export function reconcileRegistryBlockCountries(blocks: WorkspaceSourceBlocks): 
     if (!b) continue;
     // 03.12 (Saab YS3, DK→LV): car.info Dānijas tirgus lapas rindas agrāk saglabātas kā «Zviedrija».
     let next = key === "carinfo" ? repairCarinfoBlockCountries(b) : b;
-    // 04.12 (WUAZZZF21MN901013, SE -> NL): car.info rindām valsts pēc ieraksta teksta vai tikai līdz izvešanai.
+    // 04.12 (WUAZZZF27MNZ00142, SE -> NL): car.info rindām valsts pēc ieraksta teksta vai tikai līdz izvešanai.
     if (key === "carinfo") {
       const market = inferCarinfoMarketCountry(next.rawUnprocessedData ?? "") || REGISTRY_HOME_COUNTRY.carinfo;
       next = assignCarinfoRowCountries(next, market);

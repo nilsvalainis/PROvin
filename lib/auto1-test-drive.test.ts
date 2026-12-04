@@ -5,7 +5,7 @@ import { auto1TestDriveRows, findAuto1TestDriveRaw, parseAuto1TestDrive } from "
 import { buildThecarapiPdfModel } from "@/lib/thecarapi-pdf-model";
 import { emptyThecarapiAdminRecord, isThecarapiVideoUrl, normalizeThecarapiAdminRecords } from "@/lib/vin-scan/thecarapi-fields";
 
-/** AUTO1 TestDrive no WBAUY11090A908811 (TheCarApi 01.12.2026). */
+/** AUTO1 TestDrive no WBAUY11000AZ00130 (TheCarApi 01.12.2026). */
 const TEST_DRIVE = [
   { id: 1010, parentId: null, translationKey: "STD.is.td.being.performed.yes" },
   { id: 10, parentId: 1010, translationKey: "STD.where.test.drive.done" },

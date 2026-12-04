@@ -13,7 +13,7 @@ vi.mock("@/lib/admin-order-draft-store", () => ({
   readOrderDraft: async () => null,
 }));
 vi.mock("@/lib/admin-orders", () => ({
-  getCheckoutSessionDetail: async () => ({ customerEmail: "k@example.com", vin: "WBA5R1C0XLFH42873", notes: "" }),
+  getCheckoutSessionDetail: async () => ({ customerEmail: "k@example.com", vin: "WBA5R1C09LFZ00102", notes: "" }),
 }));
 vi.mock("@/lib/admin-notify-client-eligibility", () => ({ canNotifyClientOrder: () => true }));
 vi.mock("@/lib/dealer-data-client-email", () => ({ isB2bDealerReadyEmailOrder: () => false }));
@@ -43,7 +43,7 @@ beforeEach(() => {
   h.upsert.mockClear();
   h.sendMail.mockClear();
   h.sendMail.mockResolvedValue(true);
-  h.job = { sessionId: "cs_x", vin: "WBA5R1C0XLFH42873", refund };
+  h.job = { sessionId: "cs_x", vin: "WBA5R1C09LFZ00102", refund };
 });
 
 describe("notify-email signālu atzīme", () => {

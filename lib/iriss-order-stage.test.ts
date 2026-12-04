@@ -70,7 +70,7 @@ describe("irissOrderStage (lasot, pirmā atbilstošā)", () => {
     const sold = irissOrderStageSignals({ id: "o1" }, rows, [{ id: "c1", vin: "", status: "sold" }], NOW);
     expect(irissOrderStage({ listStatus: "reserved" }, sold)).toBe("sold");
     expect(irissOrderStage({ listStatus: "inactive" }, sold)).toBe("inactive");
-    const byVin = irissOrderStageSignals({ id: "o9", vin: "WBA5R1C0XLFH42873" }, [], [{ id: "c2", vin: "wba5r1c0xlfh42873", status: "in_service" }], NOW);
+    const byVin = irissOrderStageSignals({ id: "o9", vin: "WBA5R1C09LFZ00102" }, [], [{ id: "c2", vin: "wba5r1c09lfz00102", status: "in_service" }], NOW);
     expect(irissOrderStage({ listStatus: "reserved" }, byVin)).toBe("transit");
     expect(byVin.car?.label).toBe("Autoparks: Servisā");
   });

@@ -191,7 +191,7 @@ describe("fetchThecarapiVinHistory", () => {
     const first = scripted([jsonResponse(200, empty)]);
     first.deps.env = paidEnv({ THECARAPI_MONTHLY_CAP: "1" });
     first.deps.now = () => new Date("2099-04-02T00:00:00.000Z");
-    const opened = await fetchThecarapiVinHistory("WBA5R1C00LFH42879", first.deps);
+    const opened = await fetchThecarapiVinHistory("WBA5R1C05LFZ00100", first.deps);
     expect(opened.billable).toBe(true);
     expect(first.calls).toHaveLength(1);
 
@@ -199,7 +199,7 @@ describe("fetchThecarapiVinHistory", () => {
     second.deps.env = paidEnv({ THECARAPI_MONTHLY_CAP: "1" });
     second.deps.now = () => new Date("2099-04-02T00:00:00.000Z");
     second.deps.skipCache = true;
-    const again = await fetchThecarapiVinHistory("WBA5R1C00LFH42879", second.deps);
+    const again = await fetchThecarapiVinHistory("WBA5R1C05LFZ00100", second.deps);
     expect(second.calls).toHaveLength(1);
     expect(again.parse.summary).not.toBe("mēneša limits");
     expect(again.billable).toBe(true);
@@ -285,7 +285,7 @@ describe("fetchThecarapiVinWithDetails", () => {
         },
       ],
     };
-    const vin = "WBA6X310305V99966";
+    const vin = "WBA6X310305Z00106";
     const { deps, calls } = scripted([
       jsonResponse(200, history),
       jsonResponse(200, wrapped),
@@ -401,7 +401,7 @@ describe("fetchThecarapiVinWithDetails", () => {
       },
     };
     const { deps, calls } = scripted([jsonResponse(200, history), jsonResponse(200, archive), jsonResponse(200, { images: [] })]);
-    const vin = "TMBLK7NS5J8075631";
+    const vin = "TMBLK7NS3J8Z00047";
     const result = await fetchThecarapiVinWithDetails(vin, { ...deps, skipCache: true });
     expect(calls.map((call) => call.url)).toEqual([
       `https://api.thecarapi.com/api/vin/${vin}/history`,
@@ -550,7 +550,7 @@ describe("fetchThecarapiVinWithDetails", () => {
       jsonResponse(200, { images: [] }),
       jsonResponse(200, imagesAuto1),
     ]);
-    const vin = "WBA5R1C00LFH42882";
+    const vin = "WBA5R1C07LFZ00101";
     const writes: string[] = [];
     const result = await fetchThecarapiCcVinMerge({
       vin,

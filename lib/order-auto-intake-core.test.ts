@@ -13,7 +13,7 @@ import {
 import { buildVinScanIndicator } from "@/lib/vin-scan/types";
 import { findKfzAtSectionIndex, readKfzAtStore } from "@/lib/kfzgutachten/apply-citi";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const src = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8");
 
 describe("25.11: VIN SCAN pēc CSDD - numurzīme un 1. reģistrācijas datums", () => {
@@ -62,8 +62,8 @@ describe("webhook laika budžets (maxDuration 300 s)", () => {
     expect(plate).toMatch(/startOrderAutoIntake\(/);
     const webhook = src("app/api/webhooks/stripe/route.ts");
     expect(webhook).toMatch(/runDownstream: false/);
-    const key = orderAutoIntakeLockKey("cs_live_a1B2", "wba5r1c0xlfh42873");
-    expect(key).toBe("auto-intake_cs_live_a1B2_WBA5R1C0XLFH42873");
+    const key = orderAutoIntakeLockKey("cs_live_a1B2", "wba5r1c09lfz00102");
+    expect(key).toBe("auto-intake_cs_live_a1B2_WBA5R1C09LFZ00102");
     expect(key).toMatch(/^[a-zA-Z0-9._-]{1,200}$/);
   });
 
@@ -111,7 +111,7 @@ describe("imports blokos (tas pats, ko pogas «Importēt»)", () => {
   });
 
   it("Austrija §57a: atrastais saraksts -> Citi avoti «Austrija · §57a apskates»; atkārtoti nedublē", () => {
-    const KVIN = "WBAFB71080LV66575";
+    const KVIN = "WBAFB71090LZ00113";
     const kfzRow = buildVinScanIndicator("kfz_at", KVIN, {
       status: "found",
       summary: "kfzgutachten.at: 2 atzinumi (13.11.2015, 04.08.2016)",

@@ -17,7 +17,7 @@ import {
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
 
 /** «Izsoļu arhīvs dīlera datu vietā» klienta valodā (Nils 26.11). */
-const VIN = "WAUZZZF43PA018831";
+const VIN = "WAUZZZF43PAZ00078";
 const S: AuctionArchiveSummary = {
   vin: VIN,
   title: "Audi A4 Avant 40 TDI",

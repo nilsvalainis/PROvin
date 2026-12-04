@@ -34,7 +34,7 @@ const FIX = path.join(__dirname, "__fixtures__", "autoistorija");
 const html = (name: string) => readFileSync(path.join(FIX, name), "utf8");
 
 const VOLVO = "YV1BZ8256D1149766";
-const SUBARU = "JF1SJGL85EG000001";
+const SUBARU = "JF1SJGL89EGZ00027";
 const HONDA = "1HGCM82633A004352";
 const ctx = (vin: string) => ({ vin, plates: emptyVinScanPlates(), listingUrl: "" });
 

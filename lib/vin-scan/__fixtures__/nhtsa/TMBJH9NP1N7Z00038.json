@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "url": "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/TMBJH9NP9N7043581?format=json",
+    "url": "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/TMBJH9NP1N7Z00038?format=json",
     "status": 200,
     "fetchedAt": "2026-11-17",
     "note": "Reāla atbilde; personas dati izņemti ar scripts/vin-scan-refresh-fixtures.mjs"
@@ -8,7 +8,7 @@
   "body": {
     "Count": 1,
     "Message": "Results returned successfully. NOTE: Any missing decoded values should be interpreted as NHTSA does not have data on the specific variable. Missing value should NOT be interpreted as an indication that a feature or technology is unavailable for a vehicle.",
-    "SearchCriteria": "VIN(s): TMBJH9NP9N7043581",
+    "SearchCriteria": "VIN(s): TMBJH9NP1N7Z00038",
     "Results": [
       {
         "ABS": "",
@@ -153,7 +153,7 @@
         "Trim": "",
         "Trim2": "",
         "Turbo": "",
-        "VIN": "TMBJH9NP9N7043581",
+        "VIN": "TMBJH9NP1N7Z00038",
         "ValveTrainDesign": "",
         "VehicleDescriptor": "TMBJH9NP*N7",
         "VehicleType": "",

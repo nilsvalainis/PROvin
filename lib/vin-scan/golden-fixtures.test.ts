@@ -34,8 +34,8 @@ function asResponse(f: Fixture): [number, string] {
   return [f._meta.status, typeof f.body === "string" ? f.body : JSON.stringify(f.body)];
 }
 
-const BMW = "WBA5R1C0XLFH42873";
-const SKODA = "TMBJH9NP9N7043581";
+const BMW = "WBA5R1C09LFZ00102";
+const SKODA = "TMBJH9NP1N7Z00038";
 const HONDA = "1HGCM82633A004352";
 const SHARAN = "WVWZZZ7NZEV015204";
 const CAPTUR = "VF12RFL1H49621453";

@@ -6,7 +6,7 @@ import { VIN_SCAN_PAID_SOURCE_IDS } from "@/lib/vin-scan/free-sources";
 import { emptyVinScanPlates } from "@/lib/vin-scan/plates";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 
 function awaiting(id: (typeof VIN_SCAN_BROWSER_FETCH_IDS)[number]): VinScanIndicator {
   return {
@@ -99,8 +99,8 @@ describe("atsevišķā VIN SCAN pārlūka rezultāts", () => {
         scannedAt: "2026-10-17T10:00:00.000Z",
         indicators: [awaiting("stat_vin")],
       },
-      vin: "WAUZZZF50NA041246",
-      browserResult: { id: "stat_vin", status: "found", html: `<p>WAUZZZF50NA041246</p>` },
+      vin: "WAUZZZF5XNAZ00083",
+      browserResult: { id: "stat_vin", status: "found", html: `<p>WAUZZZF5XNAZ00083</p>` },
     });
     expect(mismatch.ok).toBe(false);
     if (mismatch.ok) return;

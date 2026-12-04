@@ -24,7 +24,7 @@ import { parseCsddTechDataXml } from "@/lib/csdd-tech-data";
 
 const SAMPLE_XML = `<TL_DATI>
 <RN>ZZ9975</RN>
-<VIN>TMBJH9NP9N7043581</VIN>
+<VIN>TMBJH9NP1N7Z00038</VIN>
 <MARKA>ŠKODA</MARKA>
 <MODELIS>SUPERB</MODELIS>
 <GADS>2022</GADS>
@@ -55,7 +55,7 @@ Marka Modelis SKODA SUPERB COMBI
 Pilna masa (kg) 2200
 Pašmasa (kg) 1612
 Degviela Dīzeļdegviela
-VIN TMBJH9NP9N7043581
+VIN TMBJH9NP1N7Z00038
 Izlaiduma gads 2022
 Iepriekšējās reģistrācijas valsts VĀCIJA
 Transportlīdzekļa reģistrācija
@@ -100,9 +100,9 @@ describe("CSDD API registry snapshot", () => {
   it("survives saving and loading the workspace", () => {
     const f = { ...withApi(), conflicts: { grossMassKg: { value: "2200", source: "pdf" as const } } };
     const loaded = mergeSourceBlocksWithDefaults(JSON.parse(JSON.stringify({ csdd: f }))).csdd;
-    expect(loaded.registry?.data.vin).toBe("TMBJH9NP9N7043581");
+    expect(loaded.registry?.data.vin).toBe("TMBJH9NP1N7Z00038");
     expect(loaded.conflicts?.grossMassKg).toEqual({ value: "2200", source: "pdf" });
-    expect(loaded.vin).toBe("TMBJH9NP9N7043581");
+    expect(loaded.vin).toBe("TMBJH9NP1N7Z00038");
     expect(loaded.insuranceValidUntil).toBe("2027-08-23");
     expect(loaded.cocApprovalNumber).toBe("e8*2007/46*0317*20");
   });
@@ -219,7 +219,7 @@ describe("protectCsddApiFields", () => {
 describe("VIN / year / colour from RAW and PDF", () => {
   it("parses e-CSDD print lines", () => {
     expect(parseCsddIdentityFromRaw(RAW_CONFLICTING)).toEqual({
-      vin: "TMBJH9NP9N7043581",
+      vin: "TMBJH9NP1N7Z00038",
       modelYear: "2022",
       color: "",
     });
@@ -233,20 +233,20 @@ describe("VIN / year / colour from RAW and PDF", () => {
 
   it("fills VIN and year from a paste without API", () => {
     const next = applyCsddPasteToForm(emptyCsddFields(), RAW_CONFLICTING, parseCsddPaste(RAW_CONFLICTING));
-    expect(next.vin).toBe("TMBJH9NP9N7043581");
+    expect(next.vin).toBe("TMBJH9NP1N7Z00038");
     expect(next.modelYear).toBe("2022");
   });
 
   it("backfill fills VIN from stored RAW", () => {
     const next = backfillCsddExtendedFromRaw({ ...emptyCsddFields(), rawUnprocessedData: RAW_CONFLICTING });
-    expect(next.vin).toBe("TMBJH9NP9N7043581");
+    expect(next.vin).toBe("TMBJH9NP1N7Z00038");
   });
 });
 
 describe("client PDF", () => {
   it("prints the new register fields", () => {
-    const html = buildCsddAvotuZoneHtml(withApi(), "", undefined, { orderVin: "TMBJH9NP9N7043581" });
-    expect(html).toContain("TMBJH9NP9N7043581");
+    const html = buildCsddAvotuZoneHtml(withApi(), "", undefined, { orderVin: "TMBJH9NP1N7Z00038" });
+    expect(html).toContain("TMBJH9NP1N7Z00038");
     expect(html).toContain("Tipa apstiprinājuma numurs");
     expect(html).toContain("ACDTSBX01");
     expect(html).toContain("OCTA polise derīga līdz");

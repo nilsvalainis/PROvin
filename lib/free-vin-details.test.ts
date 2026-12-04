@@ -84,14 +84,14 @@ describe("buildFreeVinSignals", () => {
   });
 
   it("Eiropas VIN: nav brīdinājumu", () => {
-    expect(buildFreeVinSignals({ local: local("TMBJH9NP9N7043581"), vpic: null })).toEqual([]);
+    expect(buildFreeVinSignals({ local: local("TMBJH9NP1N7Z00038"), vpic: null })).toEqual([]);
   });
 });
 
 describe("fetchFreeVinDetails", () => {
   it("Eiropas VIN: NHTSA nevaicā vispār (arī tīrs dekods nav garantija)", async () => {
     const f = fakeFetch({ DecodeVinValues: { status: 200, body: vpicJson({ Make: "BMW", Model: "330i", ModelYear: "2020", PlantCity: "MUNICH", ErrorCode: "0" }) } });
-    const r = await fetchFreeVinDetails(local("WBA5R1C0XLFH42873"), f.impl);
+    const r = await fetchFreeVinDetails(local("WBA5R1C09LFZ00102"), f.impl);
     expect(r.vpic).toBeNull();
     expect(f.calls).toEqual([]);
   });

@@ -88,7 +88,7 @@ describe("klienta valoda - Latvijas signāli", () => {
     const d = decideClientLangForOrder(
       {
         locale: "en",
-        vin: "WBA5R1C0XLFH42873",
+        vin: "WBA5R1C09LFZ00102",
         customerEmail: "janis@inbox.example.lv",
         phone: "+371 29 000 000",
         customerName: "Jānis",
@@ -102,7 +102,7 @@ describe("klienta valoda - Latvijas signāli", () => {
 
   it("melnraksta numurzīme (pasūtīts pēc numura) skaitās", () => {
     const d = decideClientLangForOrder(
-      { locale: "en", vin: "WBA5R1C0XLFH42873", clientLangSignals: { ipCountry: "LV" } },
+      { locale: "en", vin: "WBA5R1C09LFZ00102", clientLangSignals: { ipCountry: "LV" } },
       { orderEdits: { licensePlate: "KX-1234" } },
     );
     expect(d.reasons).toEqual(["ip", "plate"]);
@@ -115,7 +115,7 @@ describe("klienta valoda - Latvijas signāli", () => {
   });
 
   it("numurzīme: VIN nav numurzīme", () => {
-    expect(orderFieldLvPlate("WBA5R1C0XLFH42873")).toBeNull();
+    expect(orderFieldLvPlate("WBA5R1C09LFZ00102")).toBeNull();
     expect(orderFieldLvPlate("ab-1234")).toBe("AB1234");
     expect(orderFieldLvPlate("")).toBeNull();
   });
@@ -141,7 +141,7 @@ describe("Stripe sesijas signāli", () => {
   });
 
   it("parse no JSON: tikai zināmi lauki", () => {
-    expect(parseClientLangStoredSignals({ ipCountry: "LV", ip: "1.2.3.4", orderPlate: "WBA5R1C0XLFH42873" })).toEqual({
+    expect(parseClientLangStoredSignals({ ipCountry: "LV", ip: "1.2.3.4", orderPlate: "WBA5R1C09LFZ00102" })).toEqual({
       ipCountry: "LV",
     });
     expect(parseClientLangStoredSignals(null)).toBeNull();

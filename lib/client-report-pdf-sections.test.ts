@@ -2757,7 +2757,7 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
         ...emptyOutvinDealerReport(),
         vehicleInfo: {
           ...emptyOutvinDealerReport().vehicleInfo,
-          vinCode: "WBY31AW04NFN09888",
+          vinCode: "WBY31AW0XNFZ00138",
           model: "i4",
         },
         accidentCheck: "Nav ierakstu.",
@@ -2801,7 +2801,7 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
         ...emptyOutvinDealerReport(),
         vehicleInfo: {
           ...emptyOutvinDealerReport().vehicleInfo,
-          vinCode: "WBY31AW04NFN09888",
+          vinCode: "WBY31AW0XNFZ00138",
           model: "i4",
         },
         equipment: [{ code: "S403A", description: "Panorāmas stikla jumts" }],

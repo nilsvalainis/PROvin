@@ -11,7 +11,7 @@ describe("Cenu lapa L7 (Nils 27.10)", () => {
     id: "q",
     make: "Audi",
     model: "SQ5",
-    vin: "WAUZZZ8R7EA126875",
+    vin: "WAUZZZ8R9EAZ00074",
     displayName: "AUDI SQ5 EXCLUSIVE",
     equipmentLine: "ACC DISTRONIC / LANE ASSIST · QUATTRO",
     listPriceEur: 17900,
@@ -322,7 +322,7 @@ describe("Cenu lapa - tirdzniecībā pieņemts un «Dati lapai» (Nils 20.11)", 
 });
 
 describe("Cenu lapa - «tehniski atbilst» noklusējums pieņemtam tirdzniecībā (Nils 20.11)", () => {
-  const base = { make: "Skoda", model: "Superb", vin: "TMBJH7NP0J7001122", status: "for_sale", listPriceEur: 14990 } as const;
+  const base = { make: "Skoda", model: "Superb", vin: "TMBJH7NPXJ7Z00036", status: "for_sale", listPriceEur: 14990 } as const;
   const accepted = normalizeAutoparksCar({ ...base, id: "ta", registry: { tradeActNo: "GDZ00301", importedAt: "x" } })!;
   const notAccepted = normalizeAutoparksCar({ ...base, id: "tn" })!;
   const sheet = (car: typeof accepted, v2 = emptyCarV2()) => autoparksV2PriceSheet(car, v2, autoparksV2Basics(car, v2));
@@ -363,7 +363,7 @@ describe("Cenu lapa - obligātie lauki kā vecajā DZA paraugā (Nils 20.11)", (
     id: "a8",
     make: "Audi",
     model: "A8",
-    vin: "WAUZZZ4H5DN012345",
+    vin: "WAUZZZ4H4DNZ00066",
     listPriceEur: 21900,
     registry: {
       makeModel: "AUDI A8",
@@ -412,7 +412,7 @@ describe("Cenu lapa - obligātie lauki kā vecajā DZA paraugā (Nils 20.11)", (
   });
 
   it("ar akta numuru: obligāts tukšs redaktorā «Trūkst» (required, tukša vērtība), A4 lapā rindas nav", () => {
-    const withAct = normalizeAutoparksCar({ id: "b", make: "Audi", model: "A8", vin: "WAUZZZ4H5DN012345", registry: { tradeActNo: "GDZ00287", importedAt: "x" } })!;
+    const withAct = normalizeAutoparksCar({ id: "b", make: "Audi", model: "A8", vin: "WAUZZZ4H4DNZ00066", registry: { tradeActNo: "GDZ00287", importedAt: "x" } })!;
     const s = sheet(withAct);
     const missing = s.allRows.filter((r) => r.required && !r.value).map((r) => r.key);
     expect(missing).toEqual(["firstReg", "mileage", "vehicleType", "fuel", "gearbox", "power", "seats", "grossMass", "co2"]);
@@ -423,20 +423,20 @@ describe("Cenu lapa - obligātie lauki kā vecajā DZA paraugā (Nils 20.11)", (
   });
 
   it("bez akta numura (Drīzumā vai tikai datums): «Trūkst» nerāda, tukšos izlaiž", () => {
-    const dateOnly = normalizeAutoparksCar({ id: "b", make: "Audi", model: "A8", vin: "WAUZZZ4H5DN012345", registry: { tradeActDate: "2026-11-10", importedAt: "x" } })!;
+    const dateOnly = normalizeAutoparksCar({ id: "b", make: "Audi", model: "A8", vin: "WAUZZZ4H4DNZ00066", registry: { tradeActDate: "2026-11-10", importedAt: "x" } })!;
     const s = sheet(dateOnly);
     expect(s.allRows.some((r) => r.required)).toBe(false);
     expect(s.allRows.some((r) => !r.value.trim())).toBe(false);
     // Bez akta numura, bet ar datumu - «Pieņemts tirdzniecībā» ar datumu.
     expect(s.rows).toContainEqual({ label: "Pieņemts tirdzniecībā", value: "10.11.2026" });
-    const notAcc = normalizeAutoparksCar({ id: "c", make: "Audi", model: "A8", vin: "WAUZZZ4H5DN012345" })!;
+    const notAcc = normalizeAutoparksCar({ id: "c", make: "Audi", model: "A8", vin: "WAUZZZ4H4DNZ00066" })!;
     const n = sheet(notAcc);
     expect(n.state).toBe("soon");
     expect(n.allRows.some((r) => r.required || !r.value.trim())).toBe(false);
   });
 
   it("Pamatdatu manuālā vērtība aizpilda trūkstošo; ar roku uzvar reģistru", () => {
-    const bare = normalizeAutoparksCar({ id: "b", make: "Audi", model: "A8", vin: "WAUZZZ4H5DN012345", registry: { tradeActDate: "2026-11-10", seats: 5, importedAt: "x" } })!;
+    const bare = normalizeAutoparksCar({ id: "b", make: "Audi", model: "A8", vin: "WAUZZZ4H4DNZ00066", registry: { tradeActDate: "2026-11-10", seats: 5, importedAt: "x" } })!;
     const v2 = emptyCarV2();
     v2.tech.vehicleType = "Vieglais plašlietojuma";
     v2.tech.grossMassKg = 2530;
@@ -465,7 +465,7 @@ describe("Cenu lapa - obligātie lauki kā vecajā DZA paraugā (Nils 20.11)", (
 });
 
 describe("Cenu lapa - ar roku ievadīts akta numurs = pieņemts tirdzniecībā (Nils 20.11)", () => {
-  const car = normalizeAutoparksCar({ id: "m", make: "Skoda", model: "Superb", vin: "TMBJH7NP0J7001122", status: "for_sale", listPriceEur: 14990 })!;
+  const car = normalizeAutoparksCar({ id: "m", make: "Skoda", model: "Superb", vin: "TMBJH7NPXJ7Z00036", status: "for_sale", listPriceEur: 14990 })!;
   const sheet = (v2 = emptyCarV2()) => autoparksV2PriceSheet(car, v2, autoparksV2Basics(car, v2));
 
   it("bez CSDD akta, bet ar roku akta nr.: parastā lapa, «tehniski atbilst» ieslēgts, obligātie «Trūkst»", () => {

@@ -37,8 +37,8 @@ function nuxt(chassisValue) {
 }
 
 test("Autobid: ielogotam NUXT dod VIN, nobraukumu un pirmo reģistrāciju", () => {
-  const lot = autobidLotFromNuxt(nuxt("WAUZZZ8R3DA016565"));
-  assert.equal(lot.vin, "WAUZZZ8R3DA016565");
+  const lot = autobidLotFromNuxt(nuxt("WAUZZZ8R7DAZ00072"));
+  assert.equal(lot.vin, "WAUZZZ8R7DAZ00072");
   assert.equal(lot.mileageKm, 272200);
   assert.equal(lot.firstRegistration, "10.2012");
 });
@@ -63,12 +63,12 @@ test("Openlane: ChassisNumber null (meklēšanas rinda) nedod VIN", () => {
 test("lapas teksts: pilns VIN pēc etiķetes, īsais VIN netiek ņemts", () => {
   assert.equal(vinFromPageText("Number of seats 5 VIN W1N2477121J329770 VIN (short) 329770 Number of keys 1"), "W1N2477121J329770");
   assert.equal(vinFromPageText("Номер шасси W1N2477121J329770"), "W1N2477121J329770");
-  assert.equal(vinFromPageText("Vehicle Identification No.: WAUZZZ8R3DA016565 Transmission"), "WAUZZZ8R3DA016565");
+  assert.equal(vinFromPageText("Vehicle Identification No.: WAUZZZ8R7DAZ00072 Transmission"), "WAUZZZ8R7DAZ00072");
   assert.equal(vinFromPageText("VIN (short) 329770 Chassis number -"), "");
 });
 
 test("cleanVin: tikai 17 derīgas zīmes, I/O/Q nav atļauti", () => {
-  assert.equal(cleanVin(" wauzzz8r3da016565 "), "WAUZZZ8R3DA016565");
+  assert.equal(cleanVin(" wauzzz8r7daz00072 "), "WAUZZZ8R7DAZ00072");
   assert.equal(cleanVin("WAUZZZ8R3DA01656"), "");
   assert.equal(cleanVin("WAUZZZ8R3DAO16565"), "");
   assert.equal(cleanVin(null), "");
@@ -97,16 +97,16 @@ test("lotLooksGone: pāradresācija prom no lotes vai 404", () => {
 });
 
 test("lotVinResult un vinTail: līguma forma, žurnālā tikai aste", () => {
-  assert.deepEqual(lotVinResult("u", { vin: "WAUZZZ8R3DA016565", mileageKm: 5, firstRegistration: "10.2012", title: "T" }), {
+  assert.deepEqual(lotVinResult("u", { vin: "WAUZZZ8R7DAZ00072", mileageKm: 5, firstRegistration: "10.2012", title: "T" }), {
     url: "u",
     status: "ok",
-    vin: "WAUZZZ8R3DA016565",
+    vin: "WAUZZZ8R7DAZ00072",
     mileageKm: 5,
     firstRegistration: "10.2012",
     title: "T",
   });
   assert.deepEqual(lotVinResult("u", null, { status: "error" }), { url: "u", status: "error", vin: "", mileageKm: null, firstRegistration: "", title: "" });
-  assert.equal(vinTail("WAUZZZ8R3DA016565"), "…016565");
+  assert.equal(vinTail("WAUZZZ8R7DAZ00072"), "…016565");
 });
 
 test("partija: rezultāti ievades secībā ar burtisku url, nederīgie un pēc bloķēšanas ir error", async () => {
@@ -147,7 +147,7 @@ test("partija: dienas limits skaita tikai atvērtās lapas, pārējās ir error"
   const out = await runLotVinBatch("autobid", slots, {
     limitNote: "dienas limits 300 lotu VIN",
     countOpen: () => (left-- > 0 ? false : true),
-    readOne: async (url) => ({ result: lotVinResult(url, { vin: "WAUZZZ8R3DA016565" }) }),
+    readOne: async (url) => ({ result: lotVinResult(url, { vin: "WAUZZZ8R7DAZ00072" }) }),
   });
   assert.equal(out.status, "ok");
   assert.equal(out.note, "dienas limits 300 lotu VIN");

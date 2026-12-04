@@ -11,8 +11,8 @@ describe("VAG LongLife OEM noklusējums", () => {
     });
   });
   it("Audi / Škoda / SEAT benzīns arī; marka no apraksta, ja VIN WMI cits", () => {
-    expect(defaultOemOilIntervalForVehicle({ vin: "WAUZZZF43PA018831", fuel: ["Benzīns"] })?.km).toBe(30_000);
-    expect(defaultOemOilIntervalForVehicle({ vin: "TMBJJ7NE5L0123456", fuel: ["petrol"] })?.km).toBe(30_000);
+    expect(defaultOemOilIntervalForVehicle({ vin: "WAUZZZF43PAZ00078", fuel: ["Benzīns"] })?.km).toBe(30_000);
+    expect(defaultOemOilIntervalForVehicle({ vin: "TMBJJ7NE3L0Z00040", fuel: ["petrol"] })?.km).toBe(30_000);
     expect(defaultOemOilIntervalForVehicle({ vin: "XXXZZZ5FZLW000001", descriptions: ["SEAT Leon"], fuel: ["diesel"] })?.km).toBe(30_000);
   });
   it("nav noklusējuma: elektro / hibrīds, nezināma degviela, pirms 2010, cita marka", () => {
@@ -23,7 +23,7 @@ describe("VAG LongLife OEM noklusējums", () => {
     expect(defaultOemOilIntervalForVehicle({ vin: "VF1RFB00X56789012", fuel: ["diesel"] })).toBeNull();
   });
   it("BMW dīzelis paliek kā bija", () => {
-    expect(defaultOemOilIntervalForVehicle({ vin: "WBA5R1C0XLFH42873", fuel: ["diesel"] })?.months).toBe(24);
+    expect(defaultOemOilIntervalForVehicle({ vin: "WBA5R1C09LFZ00102", fuel: ["diesel"] })?.months).toBe(24);
   });
 });
 

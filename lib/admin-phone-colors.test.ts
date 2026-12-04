@@ -44,7 +44,7 @@ describe("Telefona krāsas - termiņš un nosūtīšana", () => {
 
 describe("Telefona krāsas - auto no VIN", () => {
   it("marka (un modelis, ja zināms) no VIN; nederīgs VIN - null", () => {
-    expect(adminPhoneCarFromVin("WBA5R1C0XLFH42873")).toMatch(/^BMW/);
+    expect(adminPhoneCarFromVin("WBA5R1C09LFZ00102")).toMatch(/^BMW/);
     expect(adminPhoneCarFromVin("WBA123")).toBeNull();
     expect(adminPhoneCarFromVin("")).toBeNull();
   });

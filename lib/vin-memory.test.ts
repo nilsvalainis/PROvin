@@ -87,7 +87,7 @@ describe("serialize / parse", () => {
 
 describe("TheCarApi dedup", () => {
   it("vienāds VIN, platforma un izsoles ID atjauno, cits ID paliek", () => {
-    const vin = "WBA2M11090VB64724";
+    const vin = "WBA2M11020VZ00092";
     const first = mergeObservations({}, [{
       vin,
       date: "2026-10-31",
@@ -148,7 +148,7 @@ describe("Openlane lapas virsraksts nav modelis (03.12)", () => {
     expect(isAuctionPageTitle("BMW 320d Touring")).toBe(false);
   });
   it("nesaglabā to kā modeli", () => {
-    const r = toObs2({ vin: "WBA5R1C0XLFH42873", date: "2026-12-01T10:00:00Z", source: "openline", model: "Online Car Auctions - Buy & Sell Used Cars - OPENLANE" });
+    const r = toObs2({ vin: "WBA5R1C09LFZ00102", date: "2026-12-01T10:00:00Z", source: "openline", model: "Online Car Auctions - Buy & Sell Used Cars - OPENLANE" });
     expect(r?.obs.model).toBeUndefined();
   });
 });

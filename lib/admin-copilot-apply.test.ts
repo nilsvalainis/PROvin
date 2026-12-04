@@ -166,7 +166,7 @@ describe("applyCopilotActions", () => {
       {
         type: "set_service_history",
         source: "auto_records",
-        text: "Oficiālā dīlera dati: BMW i4 · VIN WBY31AW04NFN09888.",
+        text: "Oficiālā dīlera dati: BMW i4 · VIN WBY31AW0XNFZ00138.",
         confidence: "high",
       },
     ];

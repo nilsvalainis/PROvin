@@ -6,7 +6,7 @@ describe("PDF dīlera sadaļas vāks", () => {
   it("rāda modeli, VIN un vizīšu joslu", () => {
     const vehicle = emptyOutvinVehicleInfo();
     vehicle.model = "BMW X1 (E84) xDrive 20 d";
-    vehicle.vinCode = "WBAVL12090VX12345";
+    vehicle.vinCode = "WBAVL120X0VZ00131";
     vehicle.colorCode = "A96";
     vehicle.power = "135 kW (184 hp)";
     const html = buildDealerSectionCoverHtml({
@@ -29,8 +29,8 @@ describe("PDF dīlera sadaļas vāks", () => {
     expect(html).toContain("pdf-dealer-cover");
     expect(html).not.toContain("PROVIN DĪLERIS");
     expect(html).toContain("BMW X1 (E84) xDrive 20 d");
-    expect(html).toContain("WBAVL12090VX12345");
-    expect(html).not.toContain("VIN WBAVL12090VX12345");
+    expect(html).toContain("WBAVL120X0VZ00131");
+    expect(html).not.toContain("VIN WBAVL120X0VZ00131");
     expect(html).not.toContain(">VIN<");
     expect(html).not.toContain("A96");
     expect(html).toContain("135 kW (184 ZS)");
@@ -72,14 +72,14 @@ describe("PDF dīlera sadaļas vāks", () => {
   it("masks demo VIN last 6 characters on the dealer cover", () => {
     const vehicle = emptyOutvinVehicleInfo();
     vehicle.model = "BMW X1";
-    vehicle.vinCode = "WBAVL12090VX12345";
+    vehicle.vinCode = "WBAVL120X0VZ00131";
     const html = buildDealerSectionCoverHtml({
       vehicle,
       serviceWorks: [],
       maskDemoVin: true,
     });
-    expect(html).toContain("WBAVL12090VXXXXXX");
-    expect(html).not.toContain("WBAVL12090VX12345");
+    expect(html).toContain("WBAVL120X0VXXXXXX");
+    expect(html).not.toContain("WBAVL120X0VZ00131");
   });
 
   it("tukšus datus neatgriež", () => {

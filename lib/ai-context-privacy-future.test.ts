@@ -10,7 +10,7 @@ describe("25.11: AI kontekstā nav klienta personas datu", () => {
   it("klienta vārds neiet uz AI, kontakti piezīmēs aizklāti, VIN un km paliek", () => {
     const text = buildAiOrderContextText({
       sessionId: "cs_test_1",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       listingUrl: null,
       customerName: "Jānis Bērziņš",
       notes: "Zvaniet +371 29 502 039 vai 29502039, e-pasts janis@example.lv. Auto 156 042 km.",
@@ -21,14 +21,14 @@ describe("25.11: AI kontekstā nav klienta personas datu", () => {
     expect(text).not.toContain("janis@example.lv");
     expect(text).not.toContain("29 502 039");
     expect(text).not.toContain("29502039");
-    expect(text).toContain("WBA5R1C0XLFH42873");
+    expect(text).toContain("WBA5R1C09LFZ00102");
     expect(text).toContain("156 042 km");
   });
 
   it("02.12: partnera nosaukums piezīmēs nav ekspluatācijas valsts (Itālijas brīfs) AI kontekstā", () => {
     const text = buildAiOrderContextText({
       sessionId: "cs_test_2",
-      vin: "WBA5R1C0XLFH42873",
+      vin: "WBA5R1C09LFZ00102",
       listingUrl: null,
       customerName: null,
       notes: "B2B business · partner_id=ptr_0123456789abcdef · partner_company=Auto Italia · audit_purpose=client · lot=wtx_1 · checkout_line=business · wallet_txn=wtx_1 · wallet_cents=6999 · report_lang=lv",
@@ -68,7 +68,7 @@ describe("25.11: nākotnes datumi AutoDNA / CarVertical / CARFAX rindās AI kont
 
   it("CARFAX vēsture un bojājumi ar datumu nākotnē neiet AI tekstā", () => {
     const r = emptyCarfaxReport();
-    r.vin = "WBA5R1C0XLFH42873";
+    r.vin = "WBA5R1C09LFZ00102";
     r.history = [
       { date: "05.2018", odometerKm: "12000", event: "Registration", eventLv: "Reģistrācija", country: "Vācija", details: [] },
       { date: FUTURE, odometerKm: "99999", event: "Service", eventLv: "Serviss", country: "Vācija", details: [] },

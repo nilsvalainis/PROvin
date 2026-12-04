@@ -60,7 +60,7 @@ import {
 } from "@/lib/vin-scan/free-sources";
 import { runVinScan, sanitizeVinScanSourceIds } from "@/lib/vin-scan/run";
 
-const VIN = "WBA5R1C0XLFH42873";
+const VIN = "WBA5R1C09LFZ00102";
 const PAID = [...VIN_SCAN_PAID_SOURCE_IDS, ...VIN_SCAN_METERED_SOURCE_IDS, "carvertical", "carvertical_preview", "autodna_preview"];
 
 beforeEach(() => {

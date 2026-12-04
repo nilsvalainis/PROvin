@@ -13,7 +13,7 @@ function dealerDialog() {
       open
       onClose={() => undefined}
       sessionId="cs_test_1"
-      vin="WBA5R1C0XLFH42873"
+      vin="WBA5R1C09LFZ00102"
       b2b={false}
       customerEmail="klients@example.com"
       defaultSituation="ready"
@@ -67,7 +67,7 @@ describe("Telefona doks nenosedz logu pogas", () => {
 describe("«Sūtīt klientam» logs datorā (22.11 Nils: tukšs temats, iezīmēts teksts, ritinājums)", () => {
   it("temats un teksts aizpildīti no veidnes jau pirmajā renderēšanā", () => {
     const html = renderHtml(dealerDialog());
-    expect(html).toContain('value="PROVIN · Atskaite gatava · Oficiālā dīlera dati · WBA5R1C0XLFH42873"');
+    expect(html).toContain('value="PROVIN · Atskaite gatava · Oficiālā dīlera dati · WBA5R1C09LFZ00102"');
     expect(html).toMatch(/<textarea[^>]*id="dealer-send-msg"[^>]*>[^<]*Labdien!/);
   });
 

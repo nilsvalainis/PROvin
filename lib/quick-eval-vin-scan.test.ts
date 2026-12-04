@@ -81,7 +81,7 @@ describe("Ātrie vērtējumi = VIN SCAN avotu reģistrs", () => {
     expect(links.map((l) => l.id)).toEqual(["biluppgifter", "carinfo"]);
     expect(links[0]?.href).toContain("biluppgifter.se");
     expect(links[1]?.href).toContain("car.info");
-    expect(quickEvalNordicSearchLinks("WBA5R1C0XLFH42873")).toEqual([]);
+    expect(quickEvalNordicSearchLinks("WBA5R1C09LFZ00102")).toEqual([]);
   });
 
   it("CSDD numurs paliek VIN SCAN plates.lv", () => {

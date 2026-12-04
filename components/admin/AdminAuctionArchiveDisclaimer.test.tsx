@@ -5,7 +5,7 @@ import { renderText } from "@/lib/test-render";
 const state = (auctions: AuctionArchiveState["summary"]["auctions"]): AuctionArchiveState => ({
   offer: null,
   eligible: true,
-  summary: { vin: "WAUZZZF43PA018831", title: "Audi A4", auctions, photoCount: 0, manualSources: [] },
+  summary: { vin: "WAUZZZF43PAZ00078", title: "Audi A4", auctions, photoCount: 0, manualSources: [] },
   paidCents: 1999,
   refunded: false,
   photos: [],

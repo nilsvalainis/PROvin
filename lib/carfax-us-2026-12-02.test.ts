@@ -137,7 +137,7 @@ describe("VIN modeļa gads ASV tirgus VIN ar ne-ASV WMI (2)", () => {
     const bad = vin.slice(0, 8) + (vin[8] === "1" ? "2" : "1") + vin.slice(9);
     expect(vinCodedModelYear(bad)).toBe("");
     // ES WMI - nekad.
-    expect(vinCodedModelYear("WBA5R1C0XLFH42873")).toBe("");
+    expect(vinCodedModelYear("WBA5R1C09LFZ00102")).toBe("");
   });
 
   it("VIN SCAN atšifrējums rāda VIN modeļa gadu, ne reģistra izlaiduma gadu", () => {

@@ -22,7 +22,7 @@ import type { CcVinParsedReport } from "@/lib/cc-vin-report-parse";
 
 const RAW = "Negadījums: date: 2026-09-01T00:00:00.000000Z; currency: EUR; value: 5068; text: Total Repair (estimate) cost; country: LV; odometer: 0";
 
-describe("negadījuma ieraksts (WBY31AW020FP34576)", () => {
+describe("negadījuma ieraksts (WBY31AW070FZ00137)", () => {
   it("lapas dati -> datums, valsts, summa atsevišķi; aprakstā nav atslēgu, EUR un nobraukuma 0", () => {
     const parsed = parseCheckcarReportData({
       general_info: {},

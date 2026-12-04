@@ -485,7 +485,7 @@ describe("«Ielasīts» bez AI komentāriem (BF 27.11, S6)", () => {
   const base = { status: "done" as const, attempts: 1, serviceEventCount: 20, createdAt: "2026-11-27T07:37:33.999Z" };
 
   it("automātikas darbs bez aiGenerated - sarkana atzīme un skaidrs iemesls", () => {
-    const job = normalizeDealerDataJob({ ...base, vin: "WBAVU910X0KT03947", trigger: "webhook" }, "s")!;
+    const job = normalizeDealerDataJob({ ...base, vin: "WBAVU91070KZ00134", trigger: "webhook" }, "s")!;
     expect(dealerDataJobMissingAi(job)).toBe(true);
     expect(describeDealerDataJob(job)).toContain(DEALER_AI_MISSING_LABEL);
     expect(dealerDataListAlertLabel(job)).toBe("AI komentāri nav");
@@ -500,7 +500,7 @@ describe("«Ielasīts» bez AI komentāriem (BF 27.11, S6)", () => {
   });
 
   it("gaida AI pēc manuāla pirkuma - statuss to pasaka", () => {
-    const job = normalizeDealerDataJob({ status: "pending", vin: "WBAVU910X0KT03947", serviceEventCount: 20 }, "s")!;
+    const job = normalizeDealerDataJob({ status: "pending", vin: "WBAVU91070KZ00134", serviceEventCount: 20 }, "s")!;
     expect(describeDealerDataJob(job)).toBe("Ielasīts: 20 servisa ieraksti, AI komentāri tiek ģenerēti");
   });
 });

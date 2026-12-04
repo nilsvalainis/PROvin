@@ -1,5 +1,5 @@
 /**
- * 27.11 (Nils, BMW WBANX71070CS69827): faktu pārbaude nedrīkst izraut noliegumu no konteksta.
+ * 27.11 (Nils, BMW WBANX71090CZ00125): faktu pārbaude nedrīkst izraut noliegumu no konteksta.
  * Obligātā eļļas piebilde «Tas nenozīmē, ka eļļas maiņa nav veikta…» + 8 maiņas -> nav atraduma;
  * īsts noliegums «dīlera datos eļļas maiņa nav fiksēta» -> atradums paliek.
  */

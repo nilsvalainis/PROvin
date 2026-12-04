@@ -31,7 +31,7 @@ describe("Pasūtījumu saraksts telefonā - ielases indikācija (variants 3)", (
   const orders = [
     row({ ingest: { state: "done", label: "Ielasīts · 14", count: 14, source: "dealer", sent: false } }),
     row({ id: "cs_test_b", vin: "WVWZZZ3CZJE000002", makeModel: "VW Passat 2018", ingest: { state: "no_data", label: "Datu nav", source: "dealer", sent: false } }),
-    row({ id: "cs_test_c", vin: "TMBJJ7NE0L0000003", makeModel: "Škoda Octavia 2020", ingest: { state: "running", label: "Ielasa…", source: "dealer" } }),
+    row({ id: "cs_test_c", vin: "TMBJJ7NE7L0Z00039", makeModel: "Škoda Octavia 2020", ingest: { state: "running", label: "Ielasa…", source: "dealer" } }),
     row({ id: "cs_test_d", vin: "WBANJ91020CR00000", makeModel: "BMW 535", checkoutLine: "audit", amountTotal: 9999 }),
   ];
 
@@ -103,7 +103,7 @@ describe("Pasūtījumu saraksts telefonā - stikla saraksts (2. posms)", () => {
 
   it("bez CSDD markas virsrakstā auto no VIN, nevis e-pasts", () => {
     const t = renderText(
-      <AdminOrdersTable orders={[row({ id: "cs_vin", makeModel: null, customerEmail: "klients@example.com", vin: "WBA5R1C0XLFH42873" })]} />,
+      <AdminOrdersTable orders={[row({ id: "cs_vin", makeModel: null, customerEmail: "klients@example.com", vin: "WBA5R1C09LFZ00102" })]} />,
     );
     expect(t).toContain("BMW");
   });
@@ -120,7 +120,7 @@ describe("«Sūtīt klientam» forma telefonā - stikla stils", () => {
       open
       onClose={() => undefined}
       sessionId="cs_test_1"
-      vin="WBA5R1C0XLFH42873"
+      vin="WBA5R1C09LFZ00102"
       b2b={false}
       customerEmail="klients@example.com"
       defaultSituation="ready"
@@ -148,7 +148,7 @@ describe("«Sūtīt klientam» forma telefonā - stikla stils", () => {
         open
         onClose={() => undefined}
         sessionId="cs_test_1"
-        vin="WBA5R1C0XLFH42873"
+        vin="WBA5R1C09LFZ00102"
         b2b={false}
         customerEmail="klients@example.com"
         defaultSituation="ready"
