@@ -119,21 +119,20 @@ GitHub Actions darbs `test`: soļi `Vitest` → `Typecheck` (`tsc`) → `Build` 
 |---:|---|---|---|---|
 | #1759 | Vitest | `AdminVinScanV4.test.tsx`: pēc ERR-026 produkts rāda `VIN_SCAN_LOADING` (`nolasīšana…`), tests vēl gaidīja `lasa…` | Tests pārslēgts uz `VIN_SCAN_LOADING` (uzvedība, ne UI atgriešana) | `3cb6d211b` |
 | #1761 | Vitest | `lib/iriss-listing-drawer-panel.test.ts`: avota teksta aserts `z-[60]`, bet `IrissListDrawer` / saraksts lieto `Z_INDEX_TW.drawer` | Tests pārbauda `Z_INDEX_TW` tokenus un skaitlisko skalu | `ec8f57726` |
+| #1700 | Vitest | `notify-report-ready-audit-send` / `server-pdf` (6/6): trūkst draft blob un cron dedupe mocku | `admin-order-draft-store` (ar `importOriginal` + `readOrderDraft`), `cron-notify-dedupe-store` in-memory; Google review dedupe atiestatījums | `3d09f060a` |
+| #1726 | Vitest | `remaining-emails-i18n.test.ts` (12/73): cietā `provin.lv/...?plan=audits` | Aserti caur `publicAuditsPlanCtaUrl(lang)` (Vitest vidē localhost bāze) | `d379bf458` |
+| #1743 | Vitest (+ tsc) | CSDD/AI testi: `31 dienas` / `731 dienas` vs `formatLvDayCount` singulara forma (31/731 diena); `plural-forms-audit.test.ts` kļūdains `Partner` casts | Sagaidītās virknes atjauninātas atbilstoši apzinātajam PR daudzskaitlim; noņemts nepareizais casts | `740cb4d8e` |
 
-`tsc` un eslint uz mainītajiem testiem pirms push: zaļi.
+`tsc` un eslint uz mainītajiem testiem pirms push: zaļi (katrs PR savā zarā).
 
-### Diagnoze tikai (bez push)
+### CI statuss pēc push (2026-12-04)
 
-| PR | Solis | Kas krīt | Kāpēc | Aptuvenais labojums |
-|---:|---|---|---|---|
-| #1700 | Vitest | `lib/notify-report-ready-audit-send.test.ts` (6/6) | Pēc paziņojumu/`notify-report-ready-handler` izmaiņām izsauc `getOrderDraftBlobConfig`, bet `vi.mock("@/lib/admin-order-draft-store")` eksportu nesniedz | Paplašināt mock ar `importOriginal` vai pievienot `getOrderDraftBlobConfig` atgriešanu | **Mazs** (1 tests fails, 1 mock bloks) |
-| #1726 | Vitest | `lib/email/remaining-emails-i18n.test.ts` (12/73, bloks «izsoļu arhīvs «Sūtīt klientam»») | PR ievies `publicAuditsPlanCtaUrl()` e-pastos (`lib/email/html-templates.ts`); tests joprojām gaida `provin.lv/${lang}?plan=audits`, bet Vitest vidē CTA ir `http://localhost:3000/...?plan=audits` | Testos salāgot ar `publicAuditsPlanCtaUrl(lang)` vai `getPublicSiteOrigin()` | **Mazs** (viena asertu rinda × 12 varianti) |
-| #1743 | Vitest | `lib/csdd-parsera-kludas-2026-11-23.test.ts`, `lib/csdd-bloki.test.ts`, `lib/admin-ai-mileage-forensics.test.ts` (pa 1+ testam) | 2. solis: daudzskaitļa / formulējumu izmaiņas `lib/csdd-bloki.ts`, `lib/admin-ai-mileage-forensics.ts` u.c.; fiksētie e.csdd tekstu paraugi vairs nesakrīt | Atjaunināt sagaidītos virknes snapshot/testos (ne produkta atgriešana) | **Vidējs** (3 faili, vairāki aserti par OCTA/AI faktiem) |
+Visiem augstāk minētajiem PR pēc labojumu push ir palaists jauns `test` workflow; secinājumu pārbaudīt GitHub Actions (ģenerācijā bija `IN_PROGRESS`).
 
 ### Citi atgādinājumi
 
 - **#1720:** bieži nav GitHub `test` check (tikai Vercel). **CONFLICTING** ar `main` (`docs/komandu-zinojumi.md`).
-- Pēc #1759 / #1761 push: gaidāms jauns CI runs; pārbaudīt, ka `Vitest` ir zaļš.
+- Ja kāds no #1700, #1726, #1743, #1759, #1761 joprojām krīt pēc zaļa Vitest lokāli: skatīt `next build` vai jaunus testus, kas nav šīs partijas lokā.
 
 ---
 
@@ -193,7 +192,7 @@ Ieteikums: **`pakete/2026-12-04`** (vai `-b`) ar iekšējiem komplektiem. Katrā
 
 ### 0. Priekšnosacījumi
 
-- Izlabot CI: **#1700, #1726, #1743, #1759, #1761**
+- Pārbaudīt CI pēc testu labojumiem: **#1700, #1726, #1743, #1759, #1761** (labojumi pushoti 2026-12-04)
 - Pagaidīt CI: **#1763, #1765, #1766**
 - **#1720:** rebase uz `main`, atrisināt `docs/komandu-zinojumi.md`, palaist/test CI
 
