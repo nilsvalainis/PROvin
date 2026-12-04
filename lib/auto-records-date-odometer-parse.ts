@@ -13,8 +13,21 @@ import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 const DATE_TOKEN =
   /(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}-\d{1,2}-\d{4})/;
 
-const ODOMETER_TOKEN =
-  /(\d{1,3}(?:[,.]\d{3})*|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/i;
+/** Nobraukuma cipari: neļaut `\d{1,3}` nogriezt garāku skaitli (piem. 202 no 2023). */
+const ODOMETER_NUMBER = /(?:\d{1,3}(?:[,.]\d{3})*|\d{4,7})(?!\d)/;
+
+const ODOMETER_TOKEN = new RegExp(
+  `(${ODOMETER_NUMBER.source})\\s*(?:km)?(?:\\s*ServiceVisit)?`,
+  "i",
+);
+
+/** 19xx/20xx bez km vienības nav nobraukums (tikai km, ne tkm/mi). */
+export function isAutoRecordsYearFalsePositive(km: string, hasExplicitKmUnit: boolean): boolean {
+  if (hasExplicitKmUnit) return false;
+  if (!/^\d{4}$/.test(km)) return false;
+  const year = Number.parseInt(km, 10);
+  return year >= 1980 && year <= 2100;
+}
 
 export function parseFlexibleDateToken(raw: string): string {
   const t = cleanDateInput(raw);
@@ -44,10 +57,7 @@ export function extractOdometerFromFragment(fragment: string): string {
   if (!m?.[1]) return "";
   const km = normalizeAutoRecordsOdometer(m[1]);
   if (!km || km.length < 1) return "";
-  /** Neatpazīt ISO gada prefiksu (2023) kā nobraukumu. */
-  if (/^\d{4}$/.test(km) && Number.parseInt(km, 10) >= 1980 && Number.parseInt(km, 10) <= 2100) {
-    return "";
-  }
+  if (isAutoRecordsYearFalsePositive(km, /\bkm\b/i.test(m[0] ?? ""))) return "";
   return km;
 }
 
@@ -77,13 +87,19 @@ export function rowFromDateKmFragment(
 export function scanAutoRecordsDateOdometerPairs(text: string): AutoRecordsServiceRow[] {
   const out: AutoRecordsServiceRow[] = [];
   const seen = new Set<string>();
-  const re =
-    /(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4})[^\d]{0,160}?(\d{1,3}(?:[,.]\d{3})*|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/gi;
+  const re = new RegExp(
+    `(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[./]\\d{1,2}[./]\\d{4})[^\\d]{0,160}?(${ODOMETER_NUMBER.source})\\s*(?:km)?(?:\\s*ServiceVisit)?`,
+    "gi",
+  );
 
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const dateRaw = m[1] ?? "";
     const kmRaw = m[2] ?? "";
+    const kmNorm = normalizeAutoRecordsOdometer(kmRaw);
+    if (!kmNorm || isAutoRecordsYearFalsePositive(kmNorm, /\bkm\b/i.test(m[0] ?? ""))) {
+      continue;
+    }
     const ctx = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 40);
     const row = rowFromDateKmFragment(dateRaw, `${kmRaw} km ${ctx}`);
     if (!row?.date || !row.odometer) continue;
