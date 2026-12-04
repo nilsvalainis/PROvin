@@ -3,7 +3,7 @@ import "server-only";
 import fs from "fs/promises";
 import path from "path";
 import { get, put } from "@vercel/blob";
-import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
+import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-storage-env";
 import {
   OPERATIONAL_ALERT_MAX,
   type OperationalAlertRecord,
