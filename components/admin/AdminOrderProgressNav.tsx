@@ -57,7 +57,7 @@ export function AdminOrderProgressSidebar({
     if (!hasNav) return null;
     return (
       <nav
-        className="sticky top-3 z-10 hidden max-h-[calc(100dvh-1.5rem)] w-[10.5rem] shrink-0 overflow-y-auto overscroll-contain rounded-xl bg-white/90 py-2 pl-1 pr-1 shadow-[0_2px_22px_rgba(15,23,42,0.055)] ring-1 ring-slate-200/70 xl:block"
+        className="hidden max-h-[calc(100dvh-1.5rem)] w-[10.5rem] shrink-0 overflow-y-auto overscroll-contain rounded-xl bg-white/90 py-2 pl-1 pr-1 shadow-[0_2px_22px_rgba(15,23,42,0.055)] ring-1 ring-slate-200/70 xl:block"
         aria-label="Sadaļu navigācija"
       >
         <p className="mb-1.5 px-1.5 text-[9px] font-bold uppercase tracking-wide text-[var(--color-provin-muted)]">
@@ -75,7 +75,7 @@ export function AdminOrderProgressSidebar({
   }
 
   return (
-    <div className="sticky top-3 z-10 hidden min-h-0 w-[12rem] shrink-0 flex-col xl:flex">
+    <div className="hidden min-h-0 w-[12rem] shrink-0 flex-col xl:flex">
       <div className="flex max-h-[calc(100dvh-1.5rem)] min-h-0 w-full flex-col overflow-hidden rounded-xl bg-white/90 shadow-[0_2px_22px_rgba(15,23,42,0.055)] ring-1 ring-slate-200/70 backdrop-blur-sm">
         {hasNav ? (
           <nav
@@ -106,7 +106,7 @@ export function AdminOrderProgressNavStrip({ items }: { items: AdminProgressNavI
   if (items.length === 0) return null;
   return (
     <nav
-      className="sticky top-0 z-20 -mx-1 mb-2 flex gap-1 overflow-x-auto overscroll-x-contain rounded-xl bg-slate-50/95 px-1 py-1.5 shadow-sm ring-1 ring-slate-200/60 xl:hidden"
+      className="-mx-1 mb-2 flex gap-1 overflow-x-auto overscroll-x-contain rounded-xl bg-slate-50/95 px-1 py-1.5 shadow-sm ring-1 ring-slate-200/60 xl:hidden"
       aria-label="Sadaļu navigācija"
     >
       {items.map((item) => (

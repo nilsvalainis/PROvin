@@ -1,5 +1,7 @@
 /** Fiksētas izvēlnes vieta pret enkuru (viewport), ar apvēršanu, ja apakšā nepietiek vietas. */
 
+import { Z_INDEX } from "@/lib/z-index";
+
 export type AnchoredPopoverAlign = "start" | "end";
 
 export type AnchoredPopoverBox = {
@@ -28,7 +30,8 @@ export type PlacedAnchoredPopover = {
 
 export const IRISS_ANCHORED_POPOVER_GAP = 6;
 export const IRISS_ANCHORED_POPOVER_PADDING = 8;
-export const IRISS_ANCHORED_POPOVER_Z = 200;
+
+export const IRISS_ANCHORED_POPOVER_Z = Z_INDEX.menuPortal;
 
 function clamp(n: number, min: number, max: number): number {
   if (max < min) return min;

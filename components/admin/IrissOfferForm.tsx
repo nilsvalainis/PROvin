@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 /**
  * Piedāvājuma forma (dialogs). Viena forma visām ieejām: Pasūtījumi, Loģistika, Autoparks, klienta kabinets.
  * Stāvokli (melnrakstu, saglabāšanu, PDF) tur izsaucējs; forma tikai rāda un ziņo izmaiņas.
@@ -364,7 +365,7 @@ export function IrissOfferForm({
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-end justify-center overscroll-y-contain bg-black/45 p-0 sm:items-center sm:p-6"
+      className={`fixed inset-0 ${Z_INDEX_TW.modalHigh} flex items-end justify-center overscroll-y-contain bg-black/45 p-0 sm:items-center sm:p-6`}
       {...backdropClose}
       role="presentation"
     >

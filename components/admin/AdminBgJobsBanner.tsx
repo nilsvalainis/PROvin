@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { canCancelBgJob, isBgJobActive, type BgJobView } from "@/lib/admin-bg-jobs-core";
@@ -111,7 +112,7 @@ export function AdminBgJobsBanner() {
   // max-h + ritināšana: līdz 20 darbiem saraksts neaiziet ārpus ekrāna (telefonā, 03.12 QA).
   return (
     <div
-      className="fixed bottom-4 right-4 z-[90] flex max-h-[70dvh] w-[min(360px,calc(100vw-24px))] flex-col gap-2 overflow-y-auto overscroll-contain max-md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] max-md:right-3"
+      className={`fixed bottom-4 right-4 ${Z_INDEX_TW.toast} flex max-h-[70dvh] w-[min(360px,calc(100vw-24px))] flex-col gap-2 overflow-y-auto overscroll-contain max-md:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] max-md:right-3`}
       data-admin-bg-jobs
       aria-live="polite"
     >

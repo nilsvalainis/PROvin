@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { ChevronLeft, Pin, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -602,7 +603,7 @@ export function IrissScanEditor({
       />
 
       {deleteOpen ? (
-        <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/40 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6" {...deleteConfirmBackdropClose} role="presentation">
+        <div className={`fixed inset-0 ${Z_INDEX_TW.modalHigher} flex items-end justify-center bg-black/40 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6`} {...deleteConfirmBackdropClose} role="presentation">
           <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-[var(--s1)] p-5 text-center shadow-[var(--gsh)]" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-[15px] font-semibold text-[var(--ink)]">Dzēst šo radara ierakstu?</h2>
             <p className="mt-1 text-[13px] text-[var(--ink3)]">Darbību nevar atsaukt.</p>

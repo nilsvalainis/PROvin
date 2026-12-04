@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { FileText, MessageSquare, Send, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -145,7 +146,7 @@ export function IrissWaybillSarunaOverlay({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60]" data-saruna-overlay="open">
+    <div className={`fixed inset-0 ${Z_INDEX_TW.drawer}`} data-saruna-overlay="open">
       <button type="button" aria-label="Aizvērt sarunu" className="absolute inset-0 bg-black/20" {...backdropClose} />
       <div
         role="dialog"

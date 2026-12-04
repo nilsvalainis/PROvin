@@ -15,6 +15,7 @@ import {
   placeAnchoredPopover,
   type AnchoredPopoverAlign,
 } from "@/lib/iriss-anchored-popover";
+import { Z_INDEX_TW } from "@/lib/z-index";
 
 function copyThemeVars(from: HTMLElement): CSSProperties {
   const cs = getComputedStyle(from);
@@ -130,7 +131,7 @@ export function IrissAnchoredPopover({
       data-iriss-anchored-popover=""
       className={
         className ??
-        "iriss-ov-menu iriss-ov-menu-portal fixed z-[200] min-w-[8.5rem] overflow-hidden rounded-2xl bg-[var(--s1,#fff)] py-1 text-[var(--ink,#0b0c10)] shadow-[var(--gsh,0_8px_22px_rgba(16,24,40,0.12))]"
+        `iriss-ov-menu iriss-ov-menu-portal fixed ${Z_INDEX_TW.menuPortal} min-w-[8.5rem] overflow-hidden rounded-2xl bg-[var(--s1,#fff)] py-1 text-[var(--ink,#0b0c10)] shadow-[var(--gsh,0_8px_22px_rgba(16,24,40,0.12))]`
       }
       style={{ top: pos.top, left: pos.left, zIndex: IRISS_ANCHORED_POPOVER_Z, ...pos.vars }}
       onPointerDown={(e) => e.stopPropagation()}

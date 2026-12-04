@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useEffect, useId, useRef, useState } from "react";
 import { Loader2, MessageSquarePlus } from "lucide-react";
 
@@ -140,7 +141,7 @@ export function AdminAiGenerateWithPrefill({
       )}
       {open ? (
         <div
-          className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 p-3 sm:items-center"
+          className={`fixed inset-0 ${Z_INDEX_TW.modalHigh} flex items-end justify-center bg-black/40 p-3 sm:items-center`}
           role="presentation"
           {...backdropClose}
         >

@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -93,7 +94,7 @@ export function AdminChangeHistoryButton({ kind, recordId, endpoint, onRestored,
       </button>
       {open && typeof document !== "undefined"
         ? createPortal(
-        <div className="fixed inset-0 z-[120] flex flex-col bg-white md:items-center md:justify-center md:bg-black/30 md:p-6" role="dialog" aria-label="Vēsture">
+        <div className={`fixed inset-0 ${Z_INDEX_TW.modalHigh} flex flex-col bg-white md:items-center md:justify-center md:bg-black/30 md:p-6`} role="dialog" aria-label="Vēsture">
           <div className="flex min-h-0 w-full flex-1 flex-col md:max-h-[min(32rem,80dvh)] md:w-full md:max-w-lg md:flex-none md:overflow-hidden md:rounded-2xl md:border md:border-[#e5e7eb] md:bg-white">
             <div className="flex items-center justify-between gap-2 border-b border-[#e5e7eb] px-3 py-2 pt-[max(8px,env(safe-area-inset-top))]">
               <h2 className="text-[15px] font-semibold text-[#111827]">Vēsture</h2>
