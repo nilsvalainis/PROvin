@@ -1,6 +1,6 @@
 /**
  * Ārējo HTTP/SDK izsaukumu noturība (lib slānis; app/api maršruti izmanto šīs funkcijas).
- * Tīkls un maksas API vienmēr ar mock; reālus trūkumus nelabo - it.todo ar P1/P2.
+ * Tīkls un maksas API vienmēr ar mock.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -169,6 +169,7 @@ describe("Outvin API (lib/outvin-api.ts)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it("429/5xx/šķidra JSON atbilde - strukturēts ok:false, bez throw (izņemot auth)", async () => {
@@ -193,7 +194,20 @@ describe("Outvin API (lib/outvin-api.ts)", () => {
     expect(down.body).toBeNull();
   });
 
-  it.todo("P1: lib/outvin-api.ts fetchOutvinHistoryResult - nav AbortSignal/timeout (lēns Outvin var kavēt maršrutu)");
+  it("lēns Outvin beidzas ar timeout skipReason, bez atkārtota pieprasījuma", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => hangUntilAbort(init));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { fetchOutvinHistoryResult } = await import("@/lib/outvin-api");
+    const p = fetchOutvinHistoryResult(VIN, 1, { timeoutMs: 600 });
+    await vi.advanceTimersByTimeAsync(600);
+    const res = await p;
+
+    expect(res).toMatchObject({ ok: false, skipReason: "timeout", body: null });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].signal).toBeDefined();
+  });
 });
 
 describe("OneAuto API (lib/oneauto-api.ts)", () => {
@@ -244,13 +258,31 @@ describe("OneAuto API (lib/oneauto-api.ts)", () => {
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(41);
   });
 
-  it.todo("P1: lib/oneauto-api.ts fetchOneautoQuery - nav AbortSignal/timeout uz GET pieprasījuma");
+  it("lēns GET beidzas ar timeout kļūdu, bez atkārtota maksas pieprasījuma", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => hangUntilAbort(init));
+    vi.stubGlobal("fetch", fetchMock);
+
+    vi.doMock("@/lib/admin-costs-persist", () => ({ persistPaidSourceCostAsync: vi.fn(async () => undefined) }));
+    vi.doMock("@/lib/admin-costs-live", () => ({ adminCostsEurToUsd: () => 1.08 }));
+    vi.doMock("@/lib/oneauto-daily-spend-store", () => ({ recordOneautoDailySpend: vi.fn(async () => undefined) }));
+
+    const { fetchOneautoProducts } = await import("@/lib/oneauto-api");
+    const p = fetchOneautoProducts({ vin: VIN, products: ["vin_decoder"], timeoutMs: 500 });
+    await vi.advanceTimersByTimeAsync(500);
+    const out = await p;
+
+    expect(out.results.vin_decoder?.error).toBe("timeout");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].signal).toBeDefined();
+  });
 });
 
 describe("autoDNA API (lib/autodna-api.ts)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 
   it("5xx un nederīgs JSON atgriež autodna_upstream_error / invalid_response, ne throw", async () => {
@@ -279,7 +311,28 @@ describe("autoDNA API (lib/autodna-api.ts)", () => {
     expect(badJson.message).not.toMatch(/stack/i);
   });
 
-  it.todo("P1: lib/autodna-api.ts autodnaMultipartPost - nav AbortSignal/timeout");
+  it("lēns multipart POST beidzas ar code timeout, bez atkārtota pieprasījuma", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => hangUntilAbort(init));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { autodnaGetReport } = await import("@/lib/autodna-api");
+    const cfg = {
+      baseUrl: "https://api.autodna.test/api/",
+      email: "dna@example.invalid",
+      apiKey: "fake_autodna_key_12345678",
+    };
+
+    const p = autodnaGetReport({ vin: VIN }, cfg, { timeoutMs: 700 });
+    await vi.advanceTimersByTimeAsync(700);
+    const res = await p;
+
+    expect(res.ok).toBe(false);
+    if (res.ok) throw new Error("expected failure");
+    expect(res.code).toBe("timeout");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].signal).toBeDefined();
+  });
 });
 
 describe("IRISS izsoļu relejs (lib/iriss-listings-relay.ts)", () => {
@@ -390,7 +443,10 @@ describe("admin paziņojumi (lib/dealer-data-alert.ts)", () => {
       isSmtpConfigured: () => false,
       sendAdminDealerDataAlertEmail: vi.fn(),
     }));
-    vi.doMock("@/lib/notify", () => ({ getAdminOrderNotifyEmail: () => "" }));
+    vi.doMock("@/lib/notify", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("@/lib/notify")>();
+      return { ...actual, getAdminOrderNotifyEmail: () => "" };
+    });
     vi.doMock("@/lib/dealer-data-job-store", () => ({
       readDealerDataJob: vi.fn(async () => ({
         sessionId: "cs_test_session",
@@ -408,11 +464,115 @@ describe("admin paziņojumi (lib/dealer-data-alert.ts)", () => {
     expect(key === null || typeof key === "string").toBe(true);
   });
 
-  it.todo("P2: lib/dealer-data-alert.ts sendAdminTelegramAlert - nav fetch timeout");
-  it.todo("P2: lib/notify.ts Telegram/webhook fetch - nav timeout");
+  it("sendAdminTelegramAlert nosūta fetch ar AbortSignal", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123456:FAKE_TELEGRAM_BOT_TOKEN_FOR_TESTS");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "1000001");
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { sendAdminTelegramAlert } = await import("@/lib/dealer-data-alert");
+    await sendAdminTelegramAlert("Testa virsraksts", "Testa teksts", "https://provin.test/admin/orders/cs_test");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const dealerAlertInit = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(dealerAlertInit.signal).toBeDefined();
+  });
 });
 
-describe("zināmi trūkumi citos ārējos klientos (tikai reģistrs)", () => {
-  it.todo("P2: lib/google-contacts.ts - fetch bez timeout");
-  it.todo("P2: lib/b2b-order-notify.ts - fetch bez timeout");
+describe("lib/notify.ts Telegram", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("notifyAdminTelegram fetch ir ar AbortSignal.timeout", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123456:FAKE_TELEGRAM_BOT_TOKEN_FOR_TESTS");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "1000001");
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { notifyAdminTelegram } = await import("@/lib/notify");
+    await notifyAdminTelegram({
+      sessionId: "cs_test_session",
+      customerEmail: null,
+      customerPhone: null,
+      customerName: "Testa",
+      vin: VIN,
+      listingUrl: null,
+      contactMethod: null,
+      notes: null,
+      amountTotal: "39,99",
+      currency: "EUR",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const notifyInit = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(notifyInit.signal).toBeDefined();
+  });
+});
+
+describe("lib/google-contacts.ts", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("token fetch nosūta AbortSignal", async () => {
+    vi.stubEnv("GOOGLE_CONTACTS_CLIENT_ID", "fake-client-id.apps.googleusercontent.com");
+    vi.stubEnv("GOOGLE_CONTACTS_CLIENT_SECRET", "fake_client_secret");
+    vi.stubEnv("GOOGLE_CONTACTS_REFRESH_TOKEN", "fake_refresh_token");
+    vi.resetModules();
+
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ access_token: "fake_access_token" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { getGoogleContactsAccessToken } = await import("@/lib/google-contacts");
+    await getGoogleContactsAccessToken();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const gcontactsInit = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(gcontactsInit.signal).toBeDefined();
+  });
+});
+
+describe("lib/b2b-order-notify.ts", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("Telegram fetch ir ar AbortSignal.timeout", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123456:FAKE_TELEGRAM_BOT_TOKEN_FOR_TESTS");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "1000001");
+
+    vi.doMock("@/lib/admin-push", () => ({ sendAdminPush: vi.fn(async () => undefined) }));
+    vi.doMock("@/lib/email/send-transactional", () => ({ isSmtpConfigured: () => false }));
+
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { notifyAdminB2bCreditOrders } = await import("@/lib/b2b-order-notify");
+    await notifyAdminB2bCreditOrders({
+      partnerId: "partner-test-zz999",
+      companyName: "Testa SIA",
+      contactName: "Testa",
+      serviceLabel: "PROVIN audits",
+      orders: [{ orderId: "ord-zz999", vin: "ZZ999ZZZZZZZZZZZZ9" }],
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const b2bInit = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(b2bInit.signal).toBeDefined();
+  });
 });

@@ -27,6 +27,17 @@ import { decodeDealerResponseBytes } from "@/lib/dealer-text-repair";
 import { oneautoServiceSchedulePayloadIsEmpty } from "@/lib/oneauto-service-schedule";
 
 const DEFAULT_BASE_URL = "https://api.oneautoapi.com";
+const ONEAUTO_QUERY_FETCH_TIMEOUT_MS = 60_000;
+
+function isFetchAbortError(e: unknown): boolean {
+  return e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError");
+}
+
+function oneautoQueryFetchSignal(caller?: AbortSignal | null, timeoutMs = ONEAUTO_QUERY_FETCH_TIMEOUT_MS): AbortSignal {
+  const timeout = AbortSignal.timeout(timeoutMs);
+  if (!caller) return timeout;
+  return AbortSignal.any([caller, timeout]);
+}
 
 const VIN_DECODER_PRODUCT_IDS: readonly OneautoProductId[] = ["vin_decoder", "oe_vin_lookup"];
 
@@ -107,27 +118,37 @@ async function fetchOneautoQuery(
   config: OneautoApiConfig,
   path: string,
   query: Record<string, string>,
+  opts?: { signal?: AbortSignal; timeoutMs?: number },
 ): Promise<{ ok: boolean; status: number; payload: unknown }> {
   const url = new URL(path.startsWith("http") ? path : `${config.baseUrl}${path}`);
   for (const [k, v] of Object.entries(query)) {
     if (v) url.searchParams.set(k, v);
   }
-  const res = await fetch(url.toString(), {
-    method: "GET",
-    headers: {
-      "x-api-key": config.apiKey,
-      Accept: "application/json",
-    },
-    cache: "no-store",
-  });
-  const payload = await readJson(res);
-  return { ok: res.ok, status: res.status, payload };
+  try {
+    const res = await fetch(url.toString(), {
+      method: "GET",
+      headers: {
+        "x-api-key": config.apiKey,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: oneautoQueryFetchSignal(opts?.signal, opts?.timeoutMs),
+    });
+    const payload = await readJson(res);
+    return { ok: res.ok, status: res.status, payload };
+  } catch (e) {
+    if (isFetchAbortError(e)) {
+      return { ok: false, status: 0, payload: "timeout" };
+    }
+    throw e;
+  }
 }
 
 async function fetchOneautoPath(
   config: OneautoApiConfig,
   path: string,
   vin: string,
+  opts?: { signal?: AbortSignal; timeoutMs?: number },
 ): Promise<{ ok: boolean; status: number; payload: unknown }> {
   const basePath = path.split("?")[0] ?? path;
   const query: Record<string, string> = {
@@ -139,7 +160,7 @@ async function fetchOneautoPath(
       if (k !== "vehicle_identification_number") query[k] = v;
     }
   }
-  return fetchOneautoQuery(config, basePath, query);
+  return fetchOneautoQuery(config, basePath, query, opts);
 }
 
 function pollPathFor(path: string, requestId: string): string {
@@ -154,9 +175,15 @@ async function fetchWithPoll(
   path: string,
   vin: string,
   existingRequestId = "",
+  opts?: { signal?: AbortSignal; timeoutMs?: number },
 ): Promise<{ ok: boolean; status: number; payload: unknown; requestId: string }> {
   // 202 atkārtojums: aptaujā jau esošo pieprasījumu, nevis sūta jaunu bāzes pieprasījumu.
-  let last = await fetchOneautoPath(config, existingRequestId ? pollPathFor(path, existingRequestId) : path, vin);
+  let last = await fetchOneautoPath(
+    config,
+    existingRequestId ? pollPathFor(path, existingRequestId) : path,
+    vin,
+    opts,
+  );
   if (!payloadLooksPending(last.status, last.payload)) return { ...last, requestId: existingRequestId };
   const requestId = requestIdFrom(last.payload) || existingRequestId;
   for (let i = 0; i < 40; i++) {
@@ -165,7 +192,7 @@ async function fetchWithPoll(
     const pollPath = requestId
       ? `${clean}?request_id=${encodeURIComponent(requestId)}&report_id=${encodeURIComponent(requestId)}`
       : clean;
-    last = await fetchOneautoPath(config, pollPath, vin);
+    last = await fetchOneautoPath(config, pollPath, vin, opts);
     if (!payloadLooksPending(last.status, last.payload)) return { ...last, requestId };
   }
   return { ...last, requestId };
@@ -183,6 +210,8 @@ export async function fetchOneautoProducts(opts: {
   onResults?: (results: Partial<Record<OneautoProductId, OneautoProductResult>>) => Promise<void>;
   /** Admina manuāls pirkums (dienas brīdinājumam: > 15 manuālu pirkumu dienā). */
   manual?: boolean;
+  signal?: AbortSignal;
+  timeoutMs?: number;
 }): Promise<{
   source: typeof ONEAUTO_SOURCE_TAG;
   vin: string;
@@ -204,7 +233,8 @@ export async function fetchOneautoProducts(opts: {
     const product = ONEAUTO_PRODUCTS.find((p) => p.id === id);
     if (!product) continue;
     try {
-      const fetched = await fetchWithPoll(config, product.path, opts.vin, opts.requestIds?.[id] ?? "");
+      const fetchOpts = { signal: opts.signal, timeoutMs: opts.timeoutMs };
+      const fetched = await fetchWithPoll(config, product.path, opts.vin, opts.requestIds?.[id] ?? "", fetchOpts);
       logOneautoProduct(opts.vin, id, fetched.status, fetched.payload);
       let classified = buildOneautoProductResult(fetched);
       // «Per Result»: grafiks bez neviena servisa nav rezultāts - nav iekasēts, rāda «nav datu».
@@ -303,8 +333,10 @@ async function persistOneautoChargedCosts(
 export async function fetchOneautoVinPath(
   path: string,
   vin: string,
+  opts?: { signal?: AbortSignal; timeoutMs?: number },
 ): Promise<{ ok: boolean; status: number; payload: unknown }> {
   const config = getOneautoApiConfig();
   if (!config) throw new Error("missing_oneauto_credentials");
-  return fetchWithPoll(config, path, vin);
+  const polled = await fetchWithPoll(config, path, vin, "", opts);
+  return { ok: polled.ok, status: polled.status, payload: polled.payload };
 }

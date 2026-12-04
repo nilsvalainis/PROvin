@@ -17,6 +17,13 @@ export const GOOGLE_CONTACTS_OAUTH_COOKIE = "iriss_gcontacts_oauth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const PEOPLE_BASE = "https://people.googleapis.com/v1";
 const CONTACTS_SCOPE = "https://www.googleapis.com/auth/contacts";
+const GOOGLE_CONTACTS_FETCH_TIMEOUT_MS = 10_000;
+
+function googleContactsFetchSignal(caller?: AbortSignal | null): AbortSignal {
+  const timeout = AbortSignal.timeout(GOOGLE_CONTACTS_FETCH_TIMEOUT_MS);
+  if (!caller) return timeout;
+  return AbortSignal.any([caller, timeout]);
+}
 
 export type GoogleContactsConfig = {
   clientId: string;
@@ -81,6 +88,7 @@ async function accessToken(cfg: GoogleContactsConfig): Promise<string> {
       refresh_token: cfg.refreshToken,
       grant_type: "refresh_token",
     }),
+    signal: googleContactsFetchSignal(),
   });
   const data = (await res.json().catch(() => ({}))) as { access_token?: string; error?: string };
   if (!res.ok || !data.access_token) {
@@ -101,6 +109,7 @@ async function peopleJson(
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),
     },
+    signal: googleContactsFetchSignal(init?.signal),
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   return { ok: res.ok, status: res.status, data };
@@ -331,6 +340,7 @@ export async function exchangeGoogleContactsCode(
       grant_type: "authorization_code",
       redirect_uri: redirectUri,
     }),
+    signal: googleContactsFetchSignal(),
   });
   const data = (await res.json().catch(() => ({}))) as {
     refresh_token?: string;

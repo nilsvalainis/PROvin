@@ -9,6 +9,8 @@ import {
 
 export type OrderPayload = OrderEmailPayload;
 
+const ADMIN_NOTIFY_FETCH_TIMEOUT_MS = 10_000;
+
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -51,15 +53,19 @@ export async function notifyAdminTelegram(payload: OrderPayload): Promise<void> 
     disable_web_page_preview: true,
   };
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    const t = await res.text();
-    throw new Error(`Telegram send failed: ${res.status} ${t}`);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(ADMIN_NOTIFY_FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const t = await res.text();
+      console.error("[notify] Telegram send failed", res.status, t.slice(0, 200));
+    }
+  } catch (err) {
+    console.error("[notify] Telegram failed", err instanceof Error ? err.message : err);
   }
 }
 
@@ -111,21 +117,27 @@ export async function notifyAdminAuditSlaWarning(opts: {
       `<b>Atlicis:</b> ${escapeHtml(opts.remainingLabel)}`,
       `<b>Admin:</b> ${escapeHtml(opts.adminUrl)}`,
     ].join("\n");
-    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      }),
-    });
-    if (!res.ok) {
-      const t = await res.text();
-      throw new Error(`Telegram SLA send failed: ${res.status} ${t}`);
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        }),
+        signal: AbortSignal.timeout(ADMIN_NOTIFY_FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        const t = await res.text();
+        console.error("[notify] Telegram SLA send failed", res.status, t.slice(0, 200));
+      } else {
+        telegram = true;
+      }
+    } catch (err) {
+      console.error("[notify] Telegram SLA failed", err instanceof Error ? err.message : err);
     }
-    telegram = true;
   }
 
   return { email, telegram };

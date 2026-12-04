@@ -37,6 +37,12 @@ function basicAuthHeader(email: string, password: string): string {
 /** Outvin history `type` — Swagger 1.0.3: tikai 1 (serviss), 2 (carfax). */
 export type OutvinHistoryType = number;
 
+const OUTVIN_HISTORY_FETCH_TIMEOUT_MS = 60_000;
+
+function isFetchAbortError(e: unknown): boolean {
+  return e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError");
+}
+
 export type OutvinHistoryFetchResult = {
   type: number;
   ok: boolean;
@@ -85,7 +91,7 @@ function parseHistoryResponse(
 export async function fetchOutvinHistoryResult(
   vin: string,
   type: number,
-  options?: { refresh?: boolean },
+  options?: { refresh?: boolean; signal?: AbortSignal; timeoutMs?: number },
 ): Promise<OutvinHistoryFetchResult> {
   const cfg = getOutvinConfig();
   if (!cfg) throw new Error("missing_outvin_credentials");
@@ -96,14 +102,33 @@ export async function fetchOutvinHistoryResult(
   const url = new URL(`history/${encodeURIComponent(normalized)}/${type}`, cfg.baseUrl);
   if (options?.refresh) url.searchParams.set("refresh", "true");
 
-  const res = await fetch(url.toString(), {
-    method: "GET",
-    headers: {
-      Authorization: basicAuthHeader(cfg.email, cfg.password),
-      Accept: "application/json",
-    },
-    cache: "no-store",
-  });
+  const timeoutMs = options?.timeoutMs ?? OUTVIN_HISTORY_FETCH_TIMEOUT_MS;
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options?.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
+
+  let res: Response;
+  try {
+    res = await fetch(url.toString(), {
+      method: "GET",
+      headers: {
+        Authorization: basicAuthHeader(cfg.email, cfg.password),
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal,
+    });
+  } catch (e) {
+    if (isFetchAbortError(e)) {
+      return {
+        type,
+        ok: false,
+        status: 0,
+        body: null,
+        skipReason: "timeout",
+      };
+    }
+    throw e;
+  }
 
   const text = await res.text();
   const parsed = parseHistoryResponse(res, text);
