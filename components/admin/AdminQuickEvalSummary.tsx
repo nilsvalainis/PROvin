@@ -4,7 +4,15 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AdminQuickEvalMileageChart, QuickEvalMileageMarker } from "@/components/admin/AdminQuickEvalMileageChart";
 import { LISTING_PEEK_COMMENT_MIN_LEN } from "@/lib/listing-peek-send-comment-input";
-import { LISTING_PEEK_TOPICS, insertListingPeekLetterSentence, stripListingPeekCommentLeadingGreeting } from "@/lib/listing-peek-comment-presets";
+import { AdminListingPeekTopicChips } from "@/components/admin/AdminListingPeekTopicChips";
+import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
+import { LISTING_PEEK_TOPIC_LUCIDE } from "@/lib/admin-lucide-registry";
+import {
+  LISTING_PEEK_TOPICS,
+  insertListingPeekLetterSentence,
+  removeListingPeekSentence,
+  stripListingPeekCommentLeadingGreeting,
+} from "@/lib/listing-peek-comment-presets";
 import {
   QUICK_EVAL_COMMENT_ISSUE_LABEL,
   QUICK_EVAL_MILEAGE_KIND_LABEL,
@@ -33,7 +41,7 @@ import {
 
 export type QuickEvalOfferOption = { id: QuickEvalOffer; title: string; sub: string; price: string };
 
-const card = "rounded-[14px] border border-[#e5e5ea] bg-white p-4";
+const card = "rounded-[14px] border border-[#e5e5ea] bg-white p-3 lg:p-3.5";
 const chip = "inline-flex h-[22px] items-center whitespace-nowrap rounded-full bg-[#f0f0f3] px-2.5 text-[12px] font-medium text-[var(--color-apple-text)]";
 const redBadge = "inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#d92d20] px-3 text-[12px] font-semibold text-white";
 const btnPri =
@@ -134,13 +142,13 @@ function ProblemsCard({
 
   return (
     <div className={card} data-testid="qe-problems">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Modeļa galvenās problēmas</h3>
         {problems?.lines.length ? (
           <span className={chip}>{problems.lines.some((l) => l.source === "kb") ? "Zināšanu bāze" : "AI"}</span>
         ) : null}
       </div>
-      <p className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--color-provin-muted)]">
+      <p className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--color-provin-muted)]">
         {problems?.vehicleLabel ? <span>{problems.vehicleLabel}</span> : null}
         {codeShown && !editCode ? (
           <button type="button" onClick={() => setEditCode(true)} className={`${chip} max-lg:h-11 max-lg:px-3.5`} title="Labot dzinēja kodu">
@@ -186,9 +194,9 @@ function ProblemsCard({
       ) : null}
 
       {problems?.lines.length ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-1">
           {problems.lines.map((l, i) => (
-            <li key={`${l.node}-${i}`} className="grid grid-cols-1 gap-0.5 rounded-[10px] bg-[#f5f5f7] px-3 py-2.5 sm:grid-cols-[96px_1fr] sm:gap-2.5">
+            <li key={`${l.node}-${i}`} className="grid grid-cols-1 gap-0.5 rounded-[8px] bg-[#f5f5f7] px-2.5 py-1.5 sm:grid-cols-[84px_1fr] sm:gap-2">
               <b className="text-[13px] font-semibold text-[var(--color-apple-text)]">{QUICK_EVAL_PROBLEM_NODE_LABEL[l.node]}</b>
               <span className="text-[13px] leading-snug text-[var(--color-apple-text)]">{l.text}</span>
             </li>
@@ -200,7 +208,7 @@ function ProblemsCard({
         </p>
       )}
       {err ? <p className="mt-2 rounded-[10px] bg-[#fde4e1] px-3 py-2 text-[13px]">{err}</p> : null}
-      <div className="mt-3 flex items-center justify-between gap-2 text-[12px] text-[var(--color-provin-muted)]">
+      <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[var(--color-provin-muted)]">
         <span>{problems?.at ? `Ģenerēts ${fmtAt(problems.at)}` : ""}</span>
         <button type="button" onClick={() => void regen()} disabled={busy} className={btnSm}>
           {busy ? "Ģenerē…" : problems ? "Ģenerēt vēlreiz" : "Ģenerēt"}
@@ -216,7 +224,7 @@ function LtabCard({ ltab }: { ltab: QuickEvalLtabView }) {
   const n = ltab.events.length;
   return (
     <div className={card} data-testid="qe-ltab">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">LTAB</h3>
         {ltab.claims === true ? (
           <span className={redBadge} data-testid="ltab-red-badge">
@@ -229,9 +237,9 @@ function LtabCard({ ltab }: { ltab: QuickEvalLtabView }) {
         )}
       </div>
       {n ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-1">
           {ltab.events.map((e, i) => (
-            <li key={`${e.date}-${i}`} className="flex items-center gap-3 rounded-[10px] bg-[#fde4e1] px-3 py-2.5 text-[13px] text-[var(--color-apple-text)]">
+            <li key={`${e.date}-${i}`} className="flex items-center gap-3 rounded-[8px] bg-[#fde4e1] px-2.5 py-1.5 text-[13px] text-[var(--color-apple-text)]">
               <span className="h-2.5 w-2.5 shrink-0 rotate-45 rounded-[1px] bg-[#d92d20]" aria-hidden />
               <b className="font-semibold tabular-nums">{e.date}</b>
               <span>{e.label}</span>
@@ -253,7 +261,7 @@ function MileageCard({ points, drops, ltab }: { points: QuickEvalMileagePoint[];
   const kinds = new Set(points.map((p) => p.kind));
   return (
     <div className={card} data-testid="qe-mileage">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Nobraukums</h3>
         <span className={chip}>{points.length} rādījumi</span>
       </div>
@@ -277,7 +285,7 @@ function MileageCard({ points, drops, ltab }: { points: QuickEvalMileagePoint[];
         </div>
       ) : null}
       {drops.map((d, i) => (
-        <div key={i} className="mt-2.5 flex flex-wrap items-center gap-2.5 rounded-[10px] bg-[#fde4e1] px-3 py-2 text-[13px] text-[var(--color-apple-text)]" data-testid="mileage-drop-note">
+        <div key={i} className="mt-2 flex flex-wrap items-center gap-2.5 rounded-[8px] bg-[#fde4e1] px-2.5 py-1.5 text-[13px] text-[var(--color-apple-text)]" data-testid="mileage-drop-note">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#d92d20]" aria-hidden />
           <b className="font-semibold">
             Kritums {MONTH(d.from.t)} → {MONTH(d.to.t)}
@@ -386,12 +394,12 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
   const canSend = props.smtpOk && text.trim().length >= LISTING_PEEK_COMMENT_MIN_LEN && issues.length === 0;
 
   return (
-    <section aria-label="Kopsavilkums" className="mt-4 grid grid-cols-1 items-start gap-3 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-4" data-testid="qe-summary">
-      <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
+    <section aria-label="Kopsavilkums" className="mt-4 grid grid-cols-1 items-start gap-2.5 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-3" data-testid="qe-summary">
+      <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3">
         <ProblemsCard peekId={peekId} problems={props.problems} engineCode={props.engineCode} engineCodeSource={props.engineCodeSource} />
         <LtabCard ltab={props.ltab} />
       </div>
-      <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
+      <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3">
         <MileageCard points={props.points} drops={props.drops} ltab={props.ltab} />
       <div className={card} data-testid="qe-signals">
         <div className="mb-2 flex items-center justify-between gap-2">
@@ -403,9 +411,9 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
         <ul className="flex flex-col">
           {signals.map((sig) => (
             <li key={sig.id} className="border-b border-[#f0f0f3] last:border-0">
-              <div className="flex min-h-[44px] items-center gap-3 py-1">
-                <label className="flex min-h-[44px] flex-1 cursor-pointer items-center gap-3">
-                  <input type="checkbox" checked={sig.checked} onChange={() => toggle(sig)} className="h-[22px] w-[22px] shrink-0 accent-[#2563eb]" />
+              <div className="flex min-h-[44px] items-center gap-2.5 lg:min-h-[34px] lg:py-0.5">
+                <label className="flex min-h-[44px] flex-1 cursor-pointer items-center gap-2.5 lg:min-h-[32px]">
+                  <input type="checkbox" checked={sig.checked} onChange={() => toggle(sig)} className="h-5 w-5 shrink-0 accent-[#2563eb]" />
                   <span className="flex-1 text-[13px] leading-snug text-[var(--color-apple-text)]">{sig.title}</span>
                 </label>
                 <span className={`${chip} h-5 bg-[#e8eaf0] text-[11px]`}>{sig.tag}</span>
@@ -496,40 +504,40 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
       </div>
 
       </div>
-      <div className="flex min-w-0 flex-col gap-3 lg:gap-4" data-testid="qe-right">
+      <div className="flex min-w-0 flex-col gap-2.5 lg:gap-3" data-testid="qe-right">
         <div className={card} data-testid="qe-comment">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-[15px] font-semibold text-[var(--color-apple-text)]">Komentārs klientam</h3>
             <span className={chip}>{sourceLabel}</span>
           </div>
-          <select
-            aria-label="Pievienot šablonu"
-            value=""
-            onChange={(e) => {
-              const v = e.target.value;
-              if (!v) return;
-              const phrase = LISTING_PEEK_TOPICS.flatMap((t) => t.phrases).find((p) => p.id === v)?.text ?? "";
-              if (phrase) setText((prev) => insertListingPeekLetterSentence(prev, phrase));
-            }}
-            className={`${input} mb-2 cursor-pointer`}
-          >
-            <option value="">Pievienot šablonu…</option>
-            {LISTING_PEEK_TOPICS.map((t) => (
-              <optgroup key={t.id} label={t.title}>
-                {t.phrases.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}: {p.text.slice(0, 70)}
-                    {p.text.length > 70 ? "…" : ""}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+          {/* Tās pašas sagataves un tas pats izskats kā «Vēstule pa tēmām»: tēmas ar ikonu + toņu čipi; klikšķis pievieno / noņem. */}
+          <div className="mb-2 flex flex-col gap-1" data-testid="qe-templates">
+            {LISTING_PEEK_TOPICS.map((topic) => {
+              const Icon = LISTING_PEEK_TOPIC_LUCIDE[topic.id];
+              return (
+                <div key={topic.id} className="flex items-start gap-2 rounded-[10px] border border-slate-200/90 bg-white px-2 py-1.5">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50" aria-hidden>
+                    <AdminProvinLucide icon={Icon} size={14} />
+                  </span>
+                  <span className="mt-1 w-[5.5rem] shrink-0 text-[12px] font-semibold text-[var(--color-apple-text)]">{topic.title}</span>
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <AdminListingPeekTopicChips
+                      topicId={topic.id}
+                      fieldText={text}
+                      onToggle={(phrase) =>
+                        setText((prev) => (prev.includes(phrase) ? removeListingPeekSentence(prev, phrase) : insertListingPeekLetterSentence(prev, phrase)))
+                      }
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             onBlur={() => void saveComment(text)}
-            rows={9}
+            rows={7}
             aria-label="Komentārs klientam"
             className="w-full resize-y rounded-[10px] border border-[#e5e5ea] bg-[#f5f5f7] p-3 text-[13px] leading-relaxed text-[var(--color-apple-text)] outline-none focus:border-[#2563eb] focus:bg-white"
           />
@@ -542,7 +550,7 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
               ))}
             </div>
           ) : null}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--color-provin-muted)]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--color-provin-muted)]">
             <span>{at ? `${source === "ai" ? "Ģenerēts" : source === "sent" ? "Nosūtīts" : "Saglabāts"} ${fmtAt(at)}` : ""}</span>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setText(draftCommentFromSignals(signals, offer))} className={btnSm} title="Melnraksts no esošajiem šabloniem pēc atzīmētajiem signāliem">
@@ -556,12 +564,12 @@ function SummaryGrid(props: Parameters<typeof AdminQuickEvalSummary>[0]) {
         </div>
 
         <div className={card} data-testid="qe-offer">
-          <h3 className="mb-3 text-[15px] font-semibold text-[var(--color-apple-text)]">Piedāvājums</h3>
-          <div className="flex flex-col gap-2" role="radiogroup" aria-label="Piedāvājums">
+          <h3 className="mb-2 text-[15px] font-semibold text-[var(--color-apple-text)]">Piedāvājums</h3>
+          <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Piedāvājums">
             {props.offers.map((o) => (
               <label
                 key={o.id}
-                className={`flex min-h-[52px] cursor-pointer items-center gap-3 rounded-[10px] border-2 px-3 py-2 ${
+                className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[10px] border-2 px-3 py-1.5 ${
                   offer === o.id ? "border-[#2563eb] bg-white" : "border-transparent bg-[#f5f5f7]"
                 }`}
               >

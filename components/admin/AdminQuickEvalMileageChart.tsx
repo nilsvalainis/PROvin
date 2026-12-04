@@ -12,7 +12,7 @@ import {
  */
 
 const W = 600;
-const H = 220;
+const H = 190;
 const PAD = { l: 48, r: 12, t: 12, b: 28 };
 const INK = "#1d1d1f";
 const MUTED = "#6e6e73";
@@ -48,7 +48,7 @@ export function AdminQuickEvalMileageChart({
   const ltabDated = ltab.filter((e): e is QuickEvalLtabEvent & { t: number } => typeof e.t === "number");
   if (points.length === 0) {
     return (
-      <div className="flex h-[140px] items-center justify-center rounded-[10px] bg-[#f5f5f7] text-[13px] text-[var(--color-provin-muted)]">
+      <div className="flex h-[110px] items-center justify-center rounded-[10px] bg-[#f5f5f7] text-[13px] text-[var(--color-provin-muted)]">
         Nobraukuma rādījumu nav
       </div>
     );
@@ -75,7 +75,7 @@ export function AdminQuickEvalMileageChart({
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.km).toFixed(1)}`).join(" ");
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Nobraukuma grafiks">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto max-h-[180px] w-full" role="img" aria-label="Nobraukuma grafiks">
       {yTicks.map((v) => (
         <g key={`y${v}`}>
           <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke={LINE} strokeWidth={1} />
