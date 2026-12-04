@@ -333,10 +333,9 @@ export function registryFieldSource(reg: AutoparksRegistry | undefined, key: Reg
 /**
  * Reģistra statuss, kas nozīmē, ka auto vairs nav tirdzniecībā (noņemts, izslēgts, pārdots, anulēts).
  * Tukšs statuss (vecs imports) vai "Tirdzniecībā" = pieņemts.
+ * Salīdzinājums ir pa vārdu robežām pēc diakritikas noņemšanas. Atstarpes nelīmē kopā,
+ * lai "kino nemaz" vai "par dotāciju" nekļūtu par noņemšanu.
  */
-const TRADE_REMOVED_STATUS = /no[nņ]em|izsl[eē]g|p[aā]rdot|anul|dz[eē]st|iz[nņ]em|atsauk|sold|removed/i;
-
-/** Pēc diakritikas noņemšanas - salīdzināšanai ar `TRADE_REMOVED_STATUS_NORM` un CSDD izsniegšanas frāzi. */
 function normalizeRegistryTradeStatus(status: string): string {
   return status
     .trim()
@@ -346,16 +345,27 @@ function normalizeRegistryTradeStatus(status: string): string {
     .replace(/\s+/g, " ");
 }
 
-const TRADE_REMOVED_STATUS_NORM = /nonem|izsleg|pardot|anul|dzest|iznem|atsauk|sold|removed/;
+/** Vārda sākums, ne apakšvirkne cita vārda vidū un ne salaidums pāri atstarpei. */
+const TRADE_REMOVED_STATUS_NORM =
+  /\b(?:nonem\w*|izsleg\w*|pardot\w*|anul\w*|dzest\w*|iznem\w*|atsauk\w*|sold\w*|removed\w*)\b/;
 
-/** CSDD: auto nav tirdzniecībā, kad izsniegta īpašuma apliecība (normālizēta frāze). */
-const PROPERTY_CERTIFICATE_ISSUED_NORM = "ipasuma aplieciba izsniegta";
+const PROPERTY_WORD_IPASUM = /\bipasum\w*\b/;
+const PROPERTY_WORD_APLIECIB = /\bapliecib\w*\b/;
+const PROPERTY_WORD_IZSNIEGT = /\bizsniegt\w*\b/;
+
+/**
+ * Īpašuma apliecība ir izsniegta. Vārdu secība, pieturzīmes un reģistra diakritika var atšķirties.
+ * Vajag visus trīs vārdus, katru pie savas robežas.
+ */
+function propertyCertificateIssued(norm: string): boolean {
+  return PROPERTY_WORD_IPASUM.test(norm) && PROPERTY_WORD_APLIECIB.test(norm) && PROPERTY_WORD_IZSNIEGT.test(norm);
+}
 
 function registryStatusRemoved(status: string): boolean {
   const norm = normalizeRegistryTradeStatus(status);
   if (!norm) return false;
-  if (norm.includes(PROPERTY_CERTIFICATE_ISSUED_NORM)) return true;
-  return TRADE_REMOVED_STATUS.test(status) || TRADE_REMOVED_STATUS_NORM.test(norm.replace(/\s/g, ""));
+  if (propertyCertificateIssued(norm)) return true;
+  return TRADE_REMOVED_STATUS_NORM.test(norm);
 }
 
 export type TradeAcceptedCarInput = Pick<AutoparksCar, "status" | "archivedAt" | "registry"> & { archiveReason?: AutoparksCar["archiveReason"] };

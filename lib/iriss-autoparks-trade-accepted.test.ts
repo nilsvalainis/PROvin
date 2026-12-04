@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AutoparksCar } from "@/lib/iriss-autoparks";
-import { emptyAutoparksRegistry, isTradeAcceptedCar, listTradeAcceptedCars } from "@/lib/iriss-autoparks-registry";
+import { emptyAutoparksRegistry, isTradeAcceptedCar, listTradeAcceptedCars, registryStatusInTrade } from "@/lib/iriss-autoparks-registry";
 import { waybillTradeCars } from "@/lib/iriss-waybill-trade-cars";
 
 function car(id: string, over: Partial<AutoparksCar> = {}, reg: { tradeActNo?: string; tradeActDate?: string; status?: string } | null = { tradeActNo: "A-1" }): AutoparksCar {
@@ -62,5 +62,48 @@ describe("listTradeAcceptedCars (vienīgais tirdzniecībā pieņemto auto avots)
   it("pavadzīmju saraksts ir tieši tie paši auto", () => {
     const ids = new Set(listTradeAcceptedCars(cars).map((c) => c.id));
     expect(new Set(waybillTradeCars(cars).map((c) => c.id))).toEqual(ids);
+  });
+});
+
+describe("registryStatusInTrade", () => {
+  const notInTrade = [
+    "Īpašuma apliecība izsniegta",
+    "Izsniegta īpašuma apliecība",
+    "Īpašuma apliecība - izsniegta",
+    "Īpašuma apliecība: izsniegta",
+    "Īpašuma apliecība, izsniegta",
+    "Īpašuma tiesību apliecība izsniegta",
+    "IPASUMA APLIECIBA IZSNIEGTA",
+    "Reģistrs: izsniegta īpašuma apliecība.",
+    "Noņemts no tirdzniecības",
+    "PĀRDOTS",
+    "Izslēgts",
+    "Anulēts",
+    "nav anulēts",
+  ];
+
+  const stillInTrade = [
+    "",
+    "Tirdzniecībā",
+    "Īpašuma apliecība",
+    "Izsniegta reģistrācijas apliecība",
+    "Īpašuma nodoklis",
+    "kino nemaz",
+    "par dotāciju",
+    "so ld dokuments",
+    "granula reģistrā",
+    "kan ul",
+  ];
+
+  it("īpašuma apliecības un noņemšanas statusi nav tirdzniecībā", () => {
+    for (const status of notInTrade) {
+      expect(registryStatusInTrade(status), status).toBe(false);
+    }
+  });
+
+  it("līdzīgas frāzes un vārdu salaidumi paliek tirdzniecībā", () => {
+    for (const status of stillInTrade) {
+      expect(registryStatusInTrade(status), status).toBe(true);
+    }
   });
 });
