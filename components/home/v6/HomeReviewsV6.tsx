@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { getHomeV6HeroCopy } from "@/lib/home-hero-v6-copy";
 import { GOOGLE_REVIEWS, getGoogleReviewsProfileUrl } from "@/lib/google-reviews-data";
 import styles from "./sections-v6.module.css";
@@ -61,7 +61,6 @@ function ReviewCard({
 /** «Ko saka pircēji» - visas 7 atsauksmes slīdnī bloka platumā, bez datumiem. */
 export function HomeReviewsV6() {
   const locale = useLocale();
-  const tReviews = useTranslations("GoogleReviews");
   const c = getHomeV6HeroCopy(locale).reviews;
   const track = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
@@ -106,7 +105,7 @@ export function HomeReviewsV6() {
         </div>
         <div ref={track} className={styles.track} onScroll={update}>
           {GOOGLE_REVIEWS.map((r) => (
-            <ReviewCard key={r.id} author={r.author} text={r.text} readAll={c.readAll} starsAria={tReviews("starsAria")} />
+            <ReviewCard key={r.id} author={r.author} text={r.text} readAll={c.readAll} starsAria={c.starsAria} />
           ))}
         </div>
         <div className={styles.trackNav}>
