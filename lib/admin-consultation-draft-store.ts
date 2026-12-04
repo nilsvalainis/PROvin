@@ -1,8 +1,15 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
+import { getOrderDraftBlobConfig } from "@/lib/admin-order-draft-store";
+import { parseJsonDocObject } from "@/lib/b2b-json-doc-store";
+import { normalizeBlobEtag } from "@/lib/blob-etag";
+import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
+import { isNodeNotFoundError, readPrivateBlobText } from "@/lib/blob-read";
+import { ConditionalWriteConflict } from "@/lib/conditional-write";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import {
   CONSULTATION_MAX_PHOTOS_PER_SLOT,
@@ -21,15 +28,44 @@ import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib
 import { mergePdfVisibility } from "@/lib/pdf-visibility";
 
 const DEFAULT_RELATIVE_DIR = ".data/admin-consultation-drafts";
+const DEFAULT_BLOB_SUBPREFIX = "admin-consultation-drafts/";
 const DRAFT_REVISIONS_DIRNAME = "_revisions";
 const MAX_DRAFT_REVISIONS_PER_SESSION = 40;
+
+type ConsultationBlobConfig = { token: string; prefix: string };
+
+function resolveConsultationBlob(): ConsultationBlobConfig | null {
+  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim() ?? "";
+  if (!token) return null;
+  const explicit = (process.env.ADMIN_CONSULTATION_DRAFT_BLOB_PREFIX ?? "").trim();
+  if (explicit) {
+    return { token, prefix: explicit.endsWith("/") ? explicit : `${explicit}/` };
+  }
+  const orderBlob = getOrderDraftBlobConfig();
+  if (!orderBlob) return null;
+  return { token: orderBlob.token, prefix: `${orderBlob.prefix}${DEFAULT_BLOB_SUBPREFIX}` };
+}
+
+function consultationBlobPathname(prefix: string, sessionId: string): string {
+  return `${prefix}${sessionId}.json`;
+}
+
+function hashConsultationBody(body: string): string {
+  return createHash("sha256").update(body).digest("hex");
+}
+
+function isEphemeralConsultationDir(dir: string): boolean {
+  const normalized = path.resolve(dir);
+  const tmp = path.resolve(os.tmpdir());
+  return normalized === tmp || normalized.startsWith(`${tmp}${path.sep}`);
+}
 
 function resolveDraftDir(): string | null {
   const raw = process.env.ADMIN_CONSULTATION_DRAFT_DIR?.trim() ?? "";
   const off = ["0", "false", "no", "off", "disabled"];
   if (off.includes(raw.toLowerCase())) return null;
   if (raw) return path.resolve(raw);
-  /** Vercel serverless: `cwd` apakšmapes bieži ir tikai lasāmas → PATCH 503. `/tmp` ir rakstāms (dati var pazust aukstā startā). */
+  /** Vercel: JSON uz Blob (ja konfigurēts); `/tmp` paliek foto un revīzijām. */
   if (process.env.VERCEL === "1") {
     return path.join(os.tmpdir(), "provin-admin-consultation-drafts");
   }
@@ -41,7 +77,12 @@ export function getConsultationDraftStorageDir(): string | null {
 }
 
 export function isConsultationDraftStoreEnabled(): boolean {
-  return resolveDraftDir() !== null;
+  return resolveConsultationBlob() !== null || resolveDraftDir() !== null;
+}
+
+/** Testiem un diagnostikai: vai konsultācijas JSON iet uz Blob. */
+export function isConsultationDraftBlobEnabled(): boolean {
+  return resolveConsultationBlob() !== null;
 }
 
 export function isSafeConsultationDraftSessionId(id: string): boolean {
@@ -146,13 +187,84 @@ function normalizeLoadedDraft(raw: unknown, sessionId: string): ConsultationDraf
   return { sessionId, orderEdits, workspace, updatedAt };
 }
 
-export async function readConsultationDraft(sessionId: string): Promise<ConsultationDraftState | null> {
+async function writeConsultationDraftFileConditional(fp: string, body: string, expectedEtag: string | null): Promise<void> {
+  let current: string | null = null;
+  try {
+    current = hashConsultationBody(await fs.readFile(fp, "utf8"));
+  } catch (err) {
+    if (!isNodeNotFoundError(err)) throw err;
+    current = null;
+  }
+  if (current !== expectedEtag) throw new ConditionalWriteConflict();
+  const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
+  await fs.writeFile(tmp, body, "utf8");
+  let again: string | null = null;
+  try {
+    again = hashConsultationBody(await fs.readFile(fp, "utf8"));
+  } catch (err) {
+    if (!isNodeNotFoundError(err)) throw err;
+    again = null;
+  }
+  if (again !== expectedEtag) {
+    await fs.unlink(tmp).catch(() => undefined);
+    throw new ConditionalWriteConflict();
+  }
+  await fs.rename(tmp, fp);
+}
+
+async function commitConsultationDraftDoc(sessionId: string, doc: unknown, reason: string): Promise<void> {
   const dir = resolveDraftDir();
-  if (!dir || !isSafeConsultationDraftSessionId(sessionId)) return null;
+  const blob = resolveConsultationBlob();
+  const body = JSON.stringify(doc);
+
+  if (blob) {
+    const pathname = consultationBlobPathname(blob.prefix, sessionId);
+    const snap = await readPrivateBlobText({ pathname, token: blob.token });
+    await putBlobBodyIfMatch({
+      pathname,
+      body,
+      token: blob.token,
+      etag: snap.state === "missing" ? null : normalizeBlobEtag(snap.etag),
+      seen: snap.state !== "missing",
+      contentType: "application/json",
+    });
+  }
+
+  const skipEphemeralFs = Boolean(process.env.VERCEL === "1" && blob && dir && isEphemeralConsultationDir(dir));
+  if (dir && !skipEphemeralFs) {
+    await fs.mkdir(dir, { recursive: true });
+    const fp = draftFilePath(dir, sessionId);
+    let fsEtag: string | null = null;
+    try {
+      fsEtag = hashConsultationBody(await fs.readFile(fp, "utf8"));
+    } catch (err) {
+      if (!isNodeNotFoundError(err)) throw err;
+    }
+    await writeConsultationDraftFileConditional(fp, body, fsEtag);
+    await writeConsultationDraftRevision(dir, sessionId, doc, reason);
+  } else if (dir) {
+    await writeConsultationDraftRevision(dir, sessionId, doc, reason);
+  }
+}
+
+export async function readConsultationDraft(sessionId: string): Promise<ConsultationDraftState | null> {
+  if (!isSafeConsultationDraftSessionId(sessionId)) return null;
+  const blob = resolveConsultationBlob();
+  if (blob) {
+    const snap = await readPrivateBlobText({
+      pathname: consultationBlobPathname(blob.prefix, sessionId),
+      token: blob.token,
+    });
+    if (snap.state !== "missing") {
+      return normalizeLoadedDraft(parseJsonDocObject(snap.text), sessionId);
+    }
+    if (process.env.VERCEL === "1") return null;
+  }
+  const dir = resolveDraftDir();
+  if (!dir) return null;
   try {
     const raw = await fs.readFile(draftFilePath(dir, sessionId), "utf8");
-    const p = JSON.parse(raw) as unknown;
-    return normalizeLoadedDraft(p, sessionId);
+    return normalizeLoadedDraft(JSON.parse(raw) as unknown, sessionId);
   } catch {
     return null;
   }
@@ -235,11 +347,12 @@ export async function restoreConsultationDraftRevision(
   revisionId: string,
 ): Promise<{ ok: true; updatedAt: string } | { ok: false; error: string }> {
   const dir = resolveDraftDir();
-  if (!dir) return { ok: false, error: "store_disabled" };
+  if (!isConsultationDraftStoreEnabled()) return { ok: false, error: "store_disabled" };
   if (!isSafeConsultationDraftSessionId(sessionId)) return { ok: false, error: "invalid_session" };
   if (!/^[a-zA-Z0-9_.-]+$/.test(revisionId) || revisionId.length > 120) {
     return { ok: false, error: "invalid_revision" };
   }
+  if (!dir) return { ok: false, error: "revision_not_found" };
   const revFp = path.join(revisionSessionDirPath(dir, sessionId), `${revisionId}.json`);
   let parsed: unknown;
   try {
@@ -259,12 +372,7 @@ export async function restoreConsultationDraftRevision(
     workspace: normalized.workspace,
   };
   try {
-    await fs.mkdir(dir, { recursive: true });
-    const fp = draftFilePath(dir, sessionId);
-    const tmp = `${fp}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(nextDoc), "utf8");
-    await fs.rename(tmp, fp);
-    await writeConsultationDraftRevision(dir, sessionId, nextDoc, "restore");
+    await commitConsultationDraftDoc(sessionId, nextDoc, "restore");
     return { ok: true, updatedAt };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -281,8 +389,7 @@ async function assertProvinSelectPaidSession(sessionId: string) {
 }
 
 export async function ensureConsultationDraftSeed(sessionId: string): Promise<void> {
-  const dir = resolveDraftDir();
-  if (!dir || !isSafeConsultationDraftSessionId(sessionId)) return;
+  if (!isConsultationDraftStoreEnabled() || !isSafeConsultationDraftSessionId(sessionId)) return;
   const existing = await readConsultationDraft(sessionId);
   if (existing) return;
   const gate = await assertProvinSelectPaidSession(sessionId);
@@ -335,12 +442,7 @@ export async function ensureConsultationDraftSeed(sessionId: string): Promise<vo
     workspace: null,
   };
   try {
-    await fs.mkdir(dir, { recursive: true });
-    const fp = draftFilePath(dir, sessionId);
-    const tmp = `${fp}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(doc), "utf8");
-    await fs.rename(tmp, fp);
-    await writeConsultationDraftRevision(dir, sessionId, doc, "seed");
+    await commitConsultationDraftDoc(sessionId, doc, "seed");
   } catch (e) {
     console.error("[consultation-draft] ensureConsultationDraftSeed", sessionId, e);
   }
@@ -351,9 +453,9 @@ export async function patchConsultationDraft(
   patch: { orderEdits?: ConsultationDraftOrderEdits; workspace?: ConsultationDraftWorkspaceBody | null },
 ): Promise<{ ok: true; updatedAt: string } | { ok: false; error: string }> {
   try {
-    const dir = resolveDraftDir();
-    if (!dir) return { ok: false, error: "store_disabled" };
+    if (!isConsultationDraftStoreEnabled()) return { ok: false, error: "store_disabled" };
     if (!isSafeConsultationDraftSessionId(sessionId)) return { ok: false, error: "invalid_session" };
+    const dir = resolveDraftDir();
 
     const gate = await assertProvinSelectPaidSession(sessionId);
     if (!gate.ok) return { ok: false, error: "not_found" };
@@ -450,12 +552,7 @@ export async function patchConsultationDraft(
       workspace: nextWorkspace,
     };
 
-    await fs.mkdir(dir, { recursive: true });
-    const fp = draftFilePath(dir, sessionId);
-    const tmp = `${fp}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(doc), "utf8");
-    await fs.rename(tmp, fp);
-    await writeConsultationDraftRevision(dir, sessionId, doc, "patch");
+    await commitConsultationDraftDoc(sessionId, doc, "patch");
 
     const keepIds = new Set<string>();
     if (nextWorkspace) {
@@ -465,9 +562,11 @@ export async function patchConsultationDraft(
         }
       }
     }
-    void pruneOrphanConsultationSlotPhotos(dir, sessionId, keepIds).catch(() => {
-      /* ignore fs cleanup errors */
-    });
+    if (dir) {
+      void pruneOrphanConsultationSlotPhotos(dir, sessionId, keepIds).catch(() => {
+        /* ignore fs cleanup errors */
+      });
+    }
 
     return { ok: true, updatedAt };
   } catch (e) {

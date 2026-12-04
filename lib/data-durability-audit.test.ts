@@ -28,7 +28,11 @@ describe("datu noturības audits: zināmais parāds", () => {
   });
 
   for (const debt of DATA_DURABILITY_KNOWN_DEBT.filter((d) => d.priority === "P1")) {
-    it.todo(`[P1] ${debt.id}: ${debt.title}`);
+    const suffix =
+      debt.id === "p1-backup-colocation" || debt.id === "p1-daily-backup-blob-default-off"
+        ? " - lēmums Claude/Nils"
+        : "";
+    it.todo(`[P1] ${debt.id}: ${debt.title}${suffix}`);
   }
   for (const debt of DATA_DURABILITY_KNOWN_DEBT.filter((d) => d.priority === "P2")) {
     it.todo(`[P2] ${debt.id}: ${debt.title}`);

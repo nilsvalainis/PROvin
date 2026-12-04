@@ -10,7 +10,7 @@ Tikai koda un konfigurācijas pārbaude (2026-12). Produkcijas API netika izsauk
 | Nakts backup | Cron `admin-drafts-daily-backup` → Blob `admin-daily-backups/YYYY-MM-DD.json` (tikai JSON). |
 | Ārpus Blob | `npm run admin:backup-full` (Dropbox, binārie), Stripe Dashboard. |
 | Drošā uzvedība | `createJsonDocStore`, `compareAndSwap`, pasūtījumu melnrakstu `ifMatch`, atjaunošanas skripts bez pārrakstīšanas dzīvajām mapēm. |
-| Zināmais parāds | `DATA_DURABILITY_KNOWN_DEBT_COUNT` = **18** (8× P1, 10× P2) → `lib/data-durability-known-debt.ts`, testi `lib/data-durability-audit.test.ts`. |
+| Zināmais parāds | `DATA_DURABILITY_KNOWN_DEBT_COUNT` = **15** (5× P1, 10× P2) → `lib/data-durability-known-debt.ts`, testi `lib/data-durability-audit.test.ts`. |
 
 ## Krātuves inventarizācija
 
@@ -18,7 +18,7 @@ Tikai koda un konfigurācijas pārbaude (2026-12). Produkcijas API netika izsauk
 | --- | --- | --- | --- | --- | --- | --- |
 | **Vercel Blob** | PRO pasūtījumu melnraksti (`admin-order-drafts/`), manuālie pasūtījumi, rēķini PDF, avotu PDF/foto, upsell, audit karogi, IRISS pasūtījumi/pavadzīmes/SCAN, B2B partneri un kredīti, IRISS staff (`iriss-staff/`), loģistika, waybill pieprasījumi, VIN SCAN kešs, blogi, statistika | Produkcijā **jā** (bez ārpus-Vercel kopijas) | Nakts JSON snapshot; `admin:backup-full`; `admin-orders-backup` eksports; IRISS per-id Blob backupi | Daļai kešu TTL (VIN SCAN u.c.); revīziju apgriešana melnrakstos | Blob konta zudums = gandrīz viss PRO/IRISS | Uzturēt `ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB=1` + regulārs `admin:backup-full` ārpus Vercel |
 | **Lokāli `.data/`** | Dev un dažu skriptu dati: `admin-order-drafts`, `iriss-*`, `b2b-*`, `daily-admin-draft-backups`, eval paraugi | Lokāli **jā**; produkcijā parasti nav autoritatīvs | Dienas mapes `daily-admin-draft-backups/`; `iriss-pasutijumi-backups/` | Atkarīgs no skripta (retention FS backup ~12 mapes) | Tikai dev mašīna | Neskatīties uz `.data` kā uz prod avotu |
-| **Vercel `/tmp`** | Konsultāciju melnraksti, daži `VERCEL=1` FS fallback (kredīti, partneri u.c.) | Uz instanci **jā** | Nav noturīga | Aukstais starts dzēš | Zaudēti konsultāciju melnraksti | Pārcelt konsultācijas uz Blob vai iekļaut snapshot |
+| **Vercel `/tmp`** | Konsultāciju foto/revīzijas (JSON iet uz Blob, ja `BLOB_READ_WRITE_TOKEN`) | Uz instanci foto **jā** | Nav noturīga JSON, ja Blob nav | Aukstais starts dzēš `/tmp` | Zaudēti konsultāciju foto bez Blob | Uzturēt Blob produkcijā |
 | **Upstash / Vercel KV** | Rate limit (`provin:rl:*`); CSP dienas skaitītāji (ja Redis konfigurēts) | **Nē** biznesa datiem | Nav | CSP: `EXPIRE` ~14 d.; rate limit logs | Tukšošana = atjaunoti limiti, ne pasūtījumi | OK kā palīgkrātuve |
 | **Stripe** | Apmaksas Checkout sesijas, klientu e-pasts, VIN metadatos | Maksājumu **patiesība** | Stripe Dashboard eksports | Stripe politika | Nav PRO darba vietas | Salīdzināt atjaunošanu ar Stripe pēc incidenta |
 | **Dropbox** | `admin:backup-full` arhīvi; pasūtījumu mapes (`order_dropbox`); autoparka STOCK `doc/` | **Nē** (opcija) | Manuāls `npm run admin:backup-full` | Nav automātiska | Bez rutīnas dati tikai Blob | Definēt periodisku backup-full |

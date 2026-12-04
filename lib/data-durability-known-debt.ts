@@ -26,42 +26,18 @@ export const DATA_DURABILITY_KNOWN_DEBT: readonly DurabilityDebtItem[] = [
   {
     id: "p1-backup-colocation",
     priority: "P1",
-    title: "Nakts snapshot tajā pašā Blob store",
+    title: "Nakts snapshot tajā pašā Blob store (lēmums Claude/Nils)",
     summary:
-      "admin-daily-backups/ glabājas kopā ar dzīvajiem datiem. Vercel projekta vai Blob store dzēšana satricina arī backup failus.",
+      "admin-daily-backups/ glabājas kopā ar dzīvajiem datiem. Ārpus-Vercel kopija un env ieslēgšana nav mainīta šajā PR - vajag produktu/lēmumu.",
     locations: ["lib/admin-drafts-daily-backup.ts", "docs/backup-restore.md"],
   },
   {
     id: "p1-daily-backup-blob-default-off",
     priority: "P1",
-    title: "Nakts Blob upload pēc noklusējuma izslēgts",
+    title: "Nakts Blob upload pēc noklusējuma izslēgts (lēmums Claude/Nils)",
     summary:
-      "ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB noklusējums ir false; Vercel bez rakstāmas FS var palikt bez noturīga snapshot (persisted: false).",
+      "ADMIN_DRAFT_DAILY_BACKUP_TO_BLOB noklusējums ir false. Cron un env netika mainīts šajā PR.",
     locations: ["lib/admin-drafts-daily-backup.ts", "lib/admin-drafts-daily-backup-restore.test.ts"],
-  },
-  {
-    id: "p1-consultation-ephemeral-vercel",
-    priority: "P1",
-    title: "Konsultāciju melnraksti Vercel /tmp",
-    summary:
-      "admin-consultation-drafts uz serverless bieži ir tikai uz pagaidu diska; aukstais starts dzēš melnrakstus. Nav iekļauts nakts JSON snapshot prioritātē.",
-    locations: ["lib/admin-consultation-draft-store.ts", "docs/backup-restore.md"],
-  },
-  {
-    id: "p1-invoice-counter-rmw",
-    priority: "P1",
-    title: "Rēķinu skaitītājs bez ifMatch",
-    summary:
-      "invoice-year-sequence.json tiek lasīts, inkrementēts un rakstīts ar allowOverwrite bez optimistiskas bloķēšanas. Vienlaicīgi izsniegumi var dublēt numurus.",
-    locations: ["lib/invoice-counter.ts"],
-  },
-  {
-    id: "p1-iriss-pasutijumi-lww",
-    priority: "P1",
-    title: "IRISS pasūtījumu Blob last-write-wins",
-    summary:
-      "iriss-pasutijumi ieraksta JSON ar allowOverwrite bez ifMatch. Divi operatori var pārrakstīt viens otra izmaiņas (ir atsevišķi per-id backupi, bet nav CAS).",
-    locations: ["lib/iriss-pasutijumi-store.ts"],
   },
   {
     id: "p1-nightly-json-only",

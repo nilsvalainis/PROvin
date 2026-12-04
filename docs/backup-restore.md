@@ -14,7 +14,7 @@ Kur dzīvo pasūtījumu dati, kas tiek dublēts, kas tiktu zaudēts un kā atjau
 | Upsell, klientu saites, audit karogi, dealer-data darbi | `admin-order-drafts/{order_upsell,client_links,audit_complete,dealer-data-jobs}/` | Blob |
 | Foto un avotu PDF | `admin-order-drafts/...` (binārie) | Blob |
 | Partneru kredītu atlikumi | `b2b-partner-credits/<partnerId>.json` | Blob |
-| Konsultāciju melnraksti | Vercel: tikai `/tmp` | **Nav noturīgi** - pazūd aukstā startā |
+| Konsultāciju melnraksti | Blob `admin-consultation-drafts/<sessionId>.json` (vai `ADMIN_CONSULTATION_DRAFT_BLOB_PREFIX`); foto `/tmp` | Blob **jā** produkcijā | Iekļaut nakts snapshot, ja konfigurēts | |
 
 ## Nakts backup (`/api/cron/admin-drafts-daily-backup`, 02:00 UTC)
 
