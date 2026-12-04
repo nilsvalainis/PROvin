@@ -93,7 +93,14 @@ export function HomeReviewsV6() {
             </span>
           </a>
         </div>
-        <div ref={track} className={styles.track} onScroll={update}>
+        <div
+          ref={track}
+          className={styles.track}
+          onScroll={update}
+          tabIndex={0}
+          role="region"
+          aria-label={c.trackAria}
+        >
           {GOOGLE_REVIEWS.map((r) => (
             <ReviewCard key={r.id} author={r.author} text={r.text} readAll={c.readAll} />
           ))}

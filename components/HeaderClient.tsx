@@ -88,7 +88,8 @@ function HeaderLangMenu({ locale, pathname, label }: { locale: string; pathname:
   }, [open]);
   return (
     <div ref={ref} className={`provin-hdr-lang${open ? " is-open" : ""}`}>
-      <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}>
+      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="sr-only">{label}: </span>
         {locale.toUpperCase()}
         <i aria-hidden />
       </button>
@@ -201,7 +202,7 @@ export function HeaderClient() {
             <b>VIN</b>
           </Link>
         ) : (
-          <Link href="/" className="provin-hdr-logo" aria-label="PROVIN">
+          <Link href="/" className="provin-hdr-logo">
             <span>PRO</span>
             <b>VIN</b>
           </Link>
@@ -239,7 +240,7 @@ export function HeaderClient() {
           )}
 
           {showHomeNavRail ? (
-            <Link href="/partneriem" prefetch={false} className="provin-hdr-partner provin-press" aria-label={tRail("b2bLoginAria")}>
+            <Link href="/partneriem" prefetch={false} className="provin-hdr-partner provin-press">
               {partnerLabel} <span aria-hidden>→</span>
             </Link>
           ) : null}
@@ -277,7 +278,6 @@ export function HeaderClient() {
                 tabIndex={mobileMenuOpen ? 0 : -1}
                 onClick={() => setMobileMenuOpen(false)}
                 className={normalizeSitePath(s.href) === normalizedPath ? "is-active" : undefined}
-                aria-label={s.labelKey === "b2b" ? tRail("b2bLoginAria") : undefined}
               >
                 {navLabelWithHint(s.labelKey)}
               </Link>

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { filterNonVisualViolations } from "./axe-non-visual";
 import { collectConsoleIssues } from "./audit-helpers";
 import { auditPageVisit } from "./audit-page";
 import { ADMIN_AUDIT_PAGES } from "./pages";
@@ -33,5 +34,13 @@ for (const entry of ADMIN_AUDIT_PAGES) {
         expect.soft(sticky, sticky.map((s) => s.detail).join("; ")).toHaveLength(0);
       });
     }
+
+    await test.step("axe bez nevizuāliem pārkāpumiem", async () => {
+      const bad = filterNonVisualViolations(result.axe.violations);
+      expect(
+        bad,
+        bad.map((v) => `${v.id} (${v.impact ?? "n/a"}): ${v.nodes} mezgli`).join("; "),
+      ).toHaveLength(0);
+    });
   });
 }

@@ -48,6 +48,7 @@ export type HomeV6HeroCopy = {
     readAll: string;
     prev: string;
     next: string;
+    trackAria: string;
   };
 };
 
@@ -119,6 +120,7 @@ const LV: HomeV6HeroCopy = {
     readAll: "Lasīt visu",
     prev: "Iepriekšējā",
     next: "Nākamā",
+    trackAria: "Atsauksmju slīdnis",
   },
 };
 
@@ -190,6 +192,7 @@ const EN: HomeV6HeroCopy = {
     readAll: "Read all",
     prev: "Previous",
     next: "Next",
+    trackAria: "Reviews carousel",
   },
 };
 
@@ -261,6 +264,7 @@ const RU: HomeV6HeroCopy = {
     readAll: "Читать полностью",
     prev: "Предыдущий",
     next: "Следующий",
+    trackAria: "Лента отзывов",
   },
 };
 
@@ -332,6 +336,7 @@ const DE: HomeV6HeroCopy = {
     readAll: "Weiterlesen",
     prev: "Vorherige",
     next: "Nächste",
+    trackAria: "Bewertungs-Slider",
   },
 };
 
