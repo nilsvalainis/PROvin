@@ -94,6 +94,7 @@ import {
 } from "@/lib/ltab-report-extract";
 import {
   formatAdifyDeltaLabel,
+  formatAdifyGroupedNumber,
   formatAdifyMileageLabel,
   formatAdifyPriceLabel,
   formatAdifySignedEur,
@@ -2186,15 +2187,29 @@ function buildTirgusPriceHistoryTableHtml(f: TirgusFormFields): string {
   if (!tirgusPriceHistoryHasRows(rows)) return "";
   const priceChange = rows[0]!.price - rows[rows.length - 1]!.price;
   const days = parseListedForSaleDays(f.listedForSale);
+  // 04.12 (Nils, variants C): visas rindas paliek; rinda, kur cena nemainās pret hronoloģiski
+  // iepriekšējo (masīvā nākamo), ir pelēka un zemāka; cenas maiņai - delta žetons savā kolonnā;
+  // pie km - sīka starpība pret iepriekšējo rindu (tikai ja > 0).
   const body = rows
-    .map((row) => {
-      const delta = formatAdifyDeltaLabel(row.delta);
-      const deltaHtml = delta
-        ? `<span class="pdf-listing-price-delta ${row.delta < 0 ? "pdf-listing-price-delta--down" : "pdf-listing-price-delta--up"}">${escapeHtml(delta)}</span>`
-        : "";
-      return `<tr>
-        <td class="pdf-listing-price">${escapeHtml(formatAdifyPriceLabel(row.price))}${deltaHtml}</td>
-        <td>${escapeHtml(formatAdifyMileageLabel(row.mileage))}</td>
+    .map((row, i) => {
+      const prev = rows[i + 1];
+      const same = prev != null && prev.price === row.price;
+      const diff = prev != null && !same ? row.price - prev.price : 0;
+      const chipLabel = diff !== 0 ? formatAdifyDeltaLabel(diff) : null;
+      const chipHtml = chipLabel ? `<span class="pdf-lh-chip">${escapeHtml(chipLabel)}</span>` : "";
+      const kmDiff =
+        prev != null &&
+        row.mileage != null &&
+        prev.mileage != null &&
+        Number.isFinite(row.mileage) &&
+        Number.isFinite(prev.mileage)
+          ? row.mileage - prev.mileage
+          : 0;
+      const kmDiffHtml = kmDiff > 0 ? ` <span class="pdf-lh-km-gap">+${escapeHtml(formatAdifyGroupedNumber(kmDiff))}</span>` : "";
+      return `<tr${same ? ' class="pdf-lh-same"' : ""}>
+        <td class="pdf-listing-price">${escapeHtml(formatAdifyPriceLabel(row.price))}</td>
+        <td class="pdf-lh-dc">${chipHtml}</td>
+        <td>${escapeHtml(formatAdifyMileageLabel(row.mileage))}${kmDiffHtml}</td>
         <td>${escapeHtml(row.date)}</td>
       </tr>`;
     })
@@ -2202,9 +2217,13 @@ function buildTirgusPriceHistoryTableHtml(f: TirgusFormFields): string {
   const duration = days != null ? formatLvDayCount(days) : "-";
   const priceChangeTone =
     priceChange < 0 ? "pdf-stat-tone--down" : priceChange > 0 ? "pdf-stat-tone--up" : "";
+  const created = f.listingCreated.trim();
+  const createdCountry = f.listingMileageCountry.trim() || (created ? "Latvija" : "");
+  const metaBits = created ? [`Izveidots ${created}`, createdCountry].filter(Boolean).join(" · ") : "";
+  const metaHtml = metaBits ? `<span class="pdf-lh-meta">${escapeHtml(metaBits)}</span>` : "";
   return `<div class="pdf-listing-price-history pdf-listing-price-history--tirgus">
-    <p class="pdf-subhead pdf-subhead--boxed">Cenas izmaiņas šajā sludinājumā</p>
-    <table class="pdf-listing-price-history-table" role="table">${body}</table>
+    <div class="pdf-lh-hd"><p class="pdf-subhead pdf-subhead--boxed">Cenas izmaiņas šajā sludinājumā</p>${metaHtml}</div>
+    <table class="pdf-listing-price-history-table pdf-lh-table" role="table">${body}</table>
     <div class="pdf-listing-price-history-foot">
       <span>Cenas izmaiņa: <strong class="${priceChangeTone}">${escapeHtml(formatAdifySignedEur(priceChange))}</strong></span>
       <span>Ilgums tirgū: <strong>${escapeHtml(duration)}</strong></span>
@@ -2237,12 +2256,13 @@ function buildTirgusListingHistoryBodyHtml(
         `<tr><td>${escapeHtml(TIRGUS_LABEL_LISTED)}</td><td>${formatListedForSaleDaysCellHtml(f.listedForSale)}</td></tr>`,
       );
     }
-    if (f.listingCreated.trim()) {
+    // „Izveidots” un odometrs jau ir vēstures kartītes virsrakstā un tabulā.
+    if (!historyHtml && f.listingCreated.trim()) {
       rows.push(
         `<tr><td>${escapeHtml(TIRGUS_LABEL_CREATED)}</td><td>${escapeHtml(f.listingCreated.trim())}</td></tr>`,
       );
     }
-    if (f.listingMileageOdometer.trim()) {
+    if (!historyHtml && f.listingMileageOdometer.trim()) {
       const odoBits = [f.listingMileageOdometer.trim(), f.listingMileageCountry.trim() || (f.listingCreated.trim() ? "Latvija" : "")]
         .filter(Boolean)
         .join(" · ");
@@ -4440,10 +4460,25 @@ ${sourceDotColorCss()}
       .pdf-listing-price-history,.pdf-ltab-loss-history{margin:0 0 10px;border:1px solid var(--pdf-line);border-radius:var(--pdf-radius-inner);overflow:hidden;background:#fff;}
       /* Sludinājuma cenu vēsture - smalks zaļgans tonis (ss.lv iedvesmots), bez pilna fona akcenta. */
       .pdf-listing-price-history--tirgus{
-        border-color:#DCEFE1;background:#FBFEFC;
+        border-color:var(--pdf-line);background:#fff;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-listing-price-history--tirgus .pdf-subhead--boxed{color:#0f172a;}
+      .pdf-lh-hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}
+      .pdf-listing-price-history .pdf-lh-hd .pdf-subhead.pdf-subhead--boxed{margin:18px 0 8px 12px;}
+      .pdf-lh-meta{margin:18px 12px 8px 0;font-size:var(--pdf-fs-table);color:#64748b;font-weight:500;white-space:nowrap;}
+      .pdf-lh-table td{width:auto;}
+      .pdf-lh-table td:nth-child(2){text-align:left;}
+      .pdf-lh-table td:last-child{text-align:right;color:#64748b;font-weight:500;}
+      .pdf-lh-table td.pdf-lh-dc{width:84px;}
+      .pdf-lh-table tr.pdf-lh-same td{padding-top:5px;padding-bottom:5px;color:#94a3b8;font-weight:500;}
+      .pdf-lh-km-gap{margin-left:4px;font-size:0.62rem;color:#64748b;font-weight:500;}
+      .pdf-lh-table tr.pdf-lh-same .pdf-lh-km-gap{color:#94a3b8;}
+      .pdf-lh-chip{
+        display:inline-block;padding:2px 9px;border-radius:999px;background:#F1F5F9;color:#475569;
+        font-size:var(--pdf-fs-label);font-weight:600;line-height:1.4;white-space:nowrap;
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      }
       /* LTAB zaudējumu tabula - tā pati baltā kartīte; sarkans paliek tikai summām. */
       .pdf-ltab-loss-history{
         border-color:var(--pdf-line);background:#fff;
@@ -4515,9 +4550,6 @@ ${sourceDotColorCss()}
       .pdf-listing-price-history-foot strong.pdf-stat-tone--down{color:#0f172a;}
       .pdf-listing-price-history-foot strong.pdf-stat-tone--up{color:#0f172a;}
       .pdf-listing-price-history-foot strong.pdf-stat-tone--alert{color:#0f172a;}
-      .pdf-listing-price-history--tirgus .pdf-listing-price-history-foot{
-        background:#F2FBF6;border-top-color:#DCEFE1;
-      }
       .pdf-ltab-loss-history .pdf-listing-price-history-foot{
         background:#F7F9FC;border-top-color:var(--pdf-line-soft);
       }

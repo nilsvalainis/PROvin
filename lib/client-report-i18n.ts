@@ -195,6 +195,7 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   // Tirgus lauki
   "Auto pārdošanā (dienas):": { en: "Days on sale:", ru: "Дней в продаже:" },
   "Izveidots:": { en: "Listed on:", ru: "Опубликовано:" },
+  Izveidots: { en: "Listed on", ru: "Опубликовано" },
   "Cenas izmaiņas (eiro):": { en: "Price changes (EUR):", ru: "Изменения цены (EUR):" },
   "Odometrs, km:": { en: "Odometer reading, km:", ru: "Пробег, км:" },
 
@@ -715,6 +716,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
     "Späterer CSDD-Eintrag registriert - Prüfergebnis in der Quelle nicht angegeben.",
   "Auto pārdošanā (dienas):": "Inseriert (Tage):",
   "Izveidots:": "Erstellt:",
+  Izveidots: "Erstellt am",
   "Cenas izmaiņas (eiro):": "Preisänderungen (EUR):",
   "Odometrs, km:": "Kilometerstand, km:",
   "Drukāt / PDF": "Drucken / PDF",
