@@ -27,6 +27,7 @@ import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { splitEquipmentText } from "@/lib/report-language-fixes";
 import { textIndicatesSunroof } from "@/lib/sunroof-equipment";
 import { cleanBuildSheetEquipment } from "@/lib/oem-build-sheet-equipment";
+import { groupOfEquipmentText } from "@/lib/equipment-group-rules";
 
 export type EquipmentGroupId = "safety" | "comfort" | "media" | "drive" | "other";
 
@@ -96,13 +97,18 @@ type Tx = Record<ClientReportLang, string>;
 export const EQUIPMENT_TX = {
   title: { lv: "Aprīkojums", en: "Equipment", ru: "Комплектация", de: "Ausstattung" },
   highlights: { lv: "Svarīgākais aprīkojums", en: "Key equipment", ru: "Главное в комплектации", de: "Wichtigste Ausstattung" },
-  safety: { lv: "Drošība un asistenti", en: "Safety and assistance", ru: "Безопасность и ассистенты", de: "Sicherheit und Assistenz" },
+  safety: {
+    lv: "Drošība un palīgsistēmas",
+    en: "Safety & driver assistance",
+    ru: "Безопасность и системы помощи",
+    de: "Sicherheit & Assistenzsysteme",
+  },
   comfort: { lv: "Komforts un salons", en: "Comfort and interior", ru: "Комфорт и салон", de: "Komfort und Innenraum" },
   media: {
-    lv: "Multimēdijs un savienojamība",
-    en: "Multimedia and connectivity",
-    ru: "Мультимедиа и связь",
-    de: "Multimedia und Konnektivität",
+    lv: "Multivide un navigācija",
+    en: "Multimedia & navigation",
+    ru: "Мультимедиа и навигация",
+    de: "Multimedia & Navigation",
   },
   drive: {
     lv: "Dzinējs, šasija un virsbūve",
@@ -140,8 +146,12 @@ export function equipmentBrandOf(makeModel: string): EquipmentBrand {
   const t = (makeModel ?? "").toUpperCase().replace(/Š/g, "S");
   if (/\b(BMW|MINI)\b/.test(t)) return "bmw";
   if (/MERCEDES|\bBENZ\b|\bMB\b|SMART/.test(t)) return "mercedes";
-  if (/\b(VW|VOLKSWAGEN|AUDI|SKODA|ŠKODA|SEAT|CUPRA|PORSCHE)\b/.test(t)) return "vw";
+  if (/\b(VW|VOLKSWAGEN|AUDI|SKODA|SEAT|CUPRA|PORSCHE)\b/.test(t)) return "vw";
   if (/\b(TOYOTA|LEXUS)\b/.test(t)) return "toyota";
+  // 04.12: modeļa nosaukums bez zīmola («Tiguan», «GLK 220 CDI», «530», «F30») - kodu tabulas tāpat der.
+  if (/\b(PASSAT|TIGUAN|TOUAREG|TOURAN|CADDY|AMAROK|GOLF|POLO|ARTEON|T-?ROC|T-?CROSS|SHARAN|MULTIVAN|TRANSPORTER|CRAFTER|ID\.?[3-9]|OCTAVIA|SUPERB|KODIAQ|KAROQ|KAMIQ|FABIA|SCALA|RAPID|ENYAQ|IBIZA|LEON|ATECA|ARONA|TARRACO|FORMENTOR|CAYENNE|MACAN|PANAMERA|TAYCAN|E-?TRON|Q[2-8]|A[1-8]|S[3-8]|RS ?[3-7])\b/.test(t)) return "vw";
+  if (/\b(GLA|GLB|GLC|GLE|GLK|GLS|CLA|CLS|SLK|SLC|SPRINTER|VITO|VIANO|CITAN|[A-Z]-?(?:KLASSE|CLASS)|[CEGS]\d{3}|AMG|EQ[ABCESV])\b/.test(t)) return "mercedes";
+  if (/\b(?:[1-8]\d{2}[A-Z]{0,2}|[XZ][1-7]|I[3-8]|IX\d?|[EFGUI]\d{2})\b/.test(t) && !/\b(?:HONDA|FORD|VOLVO|OPEL|NISSAN|PEUGEOT|RENAULT|CITROEN|FIAT|MAZDA|KIA|HYUNDAI|SUBARU|SUZUKI|MITSUBISHI|LAND|JAGUAR|ALFA|DACIA|JEEP|TESLA)\b/.test(t)) return "bmw";
   return "other";
 }
 
@@ -149,7 +159,7 @@ export function equipmentBrandOf(makeModel: string): EquipmentBrand {
 export function normalizeEquipmentCode(code: string, brand: EquipmentBrand): string {
   const c = (code ?? "").trim().toUpperCase().replace(/\s+/g, "");
   if (brand === "bmw") {
-    const m = c.match(/^S0?([0-9A-Z]{3})A?$/);
+    const m = c.match(/^S?0([0-9A-Z]{3})A?$/) ?? c.match(/^S([0-9A-Z]{3})A?$/);
     if (m) return m[1]!;
   }
   return c;
@@ -258,7 +268,7 @@ const CODE_TABLE: Record<Exclude<EquipmentBrand, "other">, Record<string, CodeIn
  * Lookahead ar atstarpi - «Navigācija», «Bezvadu uzlāde», «Notebook» nav negatīvi.
  */
 const NEGATIVE_START_RE =
-  /^\s*(?:[A-Z]{2,4}\.\s+)?(?:without|w\/o|no|not|non|deletion(?: of)?|deleted|delete|omission(?: of)?|omitted|del\.|ohne|entfall|entfällt|kein|keine|bez|nav|neietver|без|нет|отсутствует)(?=[\s,:."'«(-]|$)/iu;
+  /^\s*(?:[A-Z]{2,4}\.\s+)?(?:without|w\/o|no|not|non(?!-?smok)|deletion(?: of)?|deleted|delete|omission(?: of)?|omitted|del\.|ohne|entfall|entfällt|kein|keine|bez|nav|neietver|без|нет|отсутствует)(?=[\s,:."'«(-]|$)/iu;
 const NEGATIVE_ANY_RE =
   /\b(?:not (?:included|installed|fitted|available|supplied|provided|possible))\b|(?:^|\s)(?:nav|netiek)\s+(?:iekļaut|uzstādīt|uzklāt|piemērot|konfigurēt|nodrošināt|pieejam|iespējam|paredzēt|papildu)|[,-]\s*(?:deletion|elimination|entfall)\s*$|(?:^|\s)(?:nav|netiek|neietver)(?=\s|$)/iu;
 
@@ -301,7 +311,12 @@ const STRONG_TECH_RE = ub(
 
 /** Tehniskās / administratīvās / ražošanas rindas - vienmēr «Citi kodi» (ja nav atpazīta svarīga opcija). */
 const TECH_RE = ub(
-  /\b(?:oil (?:service|change)|service (?:interval|regime|contract)|longlife|wartungsintervall|co2|emission|homolog|country|länder|version|market|identif|weight range|suspension range|class differentiation|documentation|(?:owner'?s|operating|instruction) manual|manual in|bedienungsanleitung|instruction|information kit|language|sprach|left[- ]hand|right[- ]hand(?! traffic)|lhd|refrigerant|kältemittel|production|selection of cop|eu[- ]specific|coc|type approval|operating permit|options subset|component parts set|customi[sz]ed installation|carrier frequency|interference suppression|battery|batterie|\d+ ?ah\b|alternator|generator|tire mobility|tyre mobility|tire sealant|repair kit|reifenreparatur|(?<!adblue® ?²? )tank(?! with (?:greater|large|increased))|filler neck|fuel (?:system|quality|filling)|initial .*fuel|antifreeze|frostschutz|warning triangle|warndreieck|tool kit|bordwerkzeug|first aid|transport protection|transit|license plate|licence plate|kennzeichen|wheel bolts|radschrauben|pedal cluster|air duct|mass damper|speedometer sensor|reflectors?|horn|wiper (?:arms|blades)|hand ?brake lever|radiator grille|shock absorption|stabili[sz]er|special measures|standard(?! (?:suspension|navigation))|basic(?! (?:anti-?theft|alarm))|serien|series|manufacturer|voltage|warranty|garantie|jack|(?<!pressure )(?<!pressure loss )tires?(?! pressure)|(?<!pressure )tyres?(?! pressure)|reifen(?!druck)|wheelbase|rear axle|front axle|axle weight|engine cover|exhaust (?:pipe|tailpipe)|tailpipe|paint coating|smoker|ashtray|special purpose|self-collection|delivery equipment|hot country|climatic zones|vehicle class|driving on the right|region|category|model year|on-board literature|bordliteratur|steuercode|displacement|car ident|hired cars|taxicab|converter|flange|repositioned|load ?index|change of model year|passenger car design|dealer directory|kilomet\S* speedo|speedometer with kilomet)\b|^\W*(?:europe|denmark|belgium|germany|latvia|limousine|hatchback|wagon(?:\/avant)?|\d doors)\W*$|uzstādīšanas|akumulator|alternator|ģenerator|degviel|uzpildes|antifrīz|tipa apstiprinājum|darbības atļauj|ekspluatācijas atļauj|apakškop|sastāvdaļu komplekt|riep(?!u spiedien)|informācijas komplekt|valodā|brīdinājuma trīsstūr|instrumentu komplekt|aptieciņ|tranzīta|transportēšanas|transporta aizsardz|numura zīm|riteņu skrūv|pedāļu|stabilizator|amortizācij|piedziņas konfigurācij|standarta|pamata|ražošanas|ražotājs|aukstuma aģent|spriegum|garantij|servisa intervāl|apkopes līgum|domkrat|izplūdes caurul|svara diapazon|piekare ar \d+ līmeņu|smēķētāj|dekoratīvās plēves|klimatiskās zonas|karstā klimata|braukšanai pa ceļa|kategorija|nesošā frekvence|vieglo automobiļu dizains|virsmas izskat|markas\/klases|riteņu bāze|ass slodz/iu);
+  /\b(?:oil (?:service|change)|service (?:interval|regime|contract)|longlife|wartungsintervall|co2|emission|homolog|country|länder|version|market|identif|weight range|suspension range|class differentiation|documentation|(?:owner'?s|operating|instruction) manual|manual in|bedienungsanleitung|instruction|information kit|language|sprach|left[- ]hand|right[- ]hand(?! traffic)|lhd|refrigerant|kältemittel|production|selection of cop|eu[- ]specific|coc|type approval|operating permit|options subset|component parts set|customi[sz]ed installation|carrier frequency|interference suppression|battery|batterie|\d+ ?ah\b|alternator|generator|tire mobility|tyre mobility|tire sealant|repair kit|reifenreparatur|(?<!adblue® ?²? )tank(?! with (?:greater|large|increased))|filler neck|fuel (?:system|quality|filling)|initial .*fuel|antifreeze|frostschutz|warning triangle|warndreieck|tool kit|bordwerkzeug|first aid|transport protection|transit|license plate|licence plate|kennzeichen|wheel bolts|radschrauben|pedal cluster|air duct|mass damper|speedometer sensor|reflectors?|horn|wiper (?:arms|blades)|hand ?brake lever|radiator grille|shock absorption|stabili[sz]er|special measures|standard(?! (?:suspension|navigation))|basic(?! (?:anti-?theft|alarm))|serien|series|manufacturer|voltage|warranty|garantie|jack|wheelbase|rear axle|front axle|axle weight|engine cover|exhaust (?:pipe|tailpipe)|tailpipe|paint coating|smoker|ashtray|special purpose|self-collection|delivery equipment|hot country|climatic zones|vehicle class|driving on the right|region|category|model year|on-board literature|bordliteratur|steuercode|displacement|car ident|hired cars|taxicab|converter|flange|repositioned|load ?index|change of model year|passenger car design|dealer directory|kilomet\S* speedo|speedometer with kilomet)\b|^\W*(?:europe|denmark|belgium|germany|latvia|limousine|hatchback|wagon(?:\/avant)?|\d doors)\W*$|uzstādīšanas|akumulator|alternator|ģenerator|degviel|uzpildes|antifrīz|tipa apstiprinājum|darbības atļauj|ekspluatācijas atļauj|apakškop|sastāvdaļu komplekt|informācijas komplekt|valodā|brīdinājuma trīsstūr|instrumentu komplekt|aptieciņ|tranzīta|transportēšanas|transporta aizsardz|numura zīm|riteņu skrūv|pedāļu|stabilizator|amortizācij|piedziņas konfigurācij|standarta|pamata|ražošanas|ražotājs|aukstuma aģent|spriegum|garantij|servisa intervāl|apkopes līgum|domkrat|izplūdes caurul|svara diapazon|piekare ar \d+ līmeņu|smēķētāj|dekoratīvās plēves|klimatiskās zonas|karstā klimata|braukšanai pa ceļa|kategorija|nesošā frekvence|vieglo automobiļu dizains|virsmas izskat|markas\/klases|riteņu bāze|ass slodz/iu);
+
+/** Riepu rindas, kas ir tikai ražošanas dati (piegādātāji, zīmola specifikācija, etiķete, riepu dizains) - nevis aprīkojums. */
+const TYRE_TECH_RE = ub(
+  /(?:tires?|tyres?|riep\S*|reifen)\b[^.]*\b(?:suppliers?|brand|zīmol\S*|specification|specifikācij\S*|label|etiķet\S*|manufacturer|dizains|design \d|load ?index)|(?:suppliers?|label)\b[^.]*\b(?:tires?|tyres?)|(?:tires?|tyres?) inflation pressure label/iu,
+);
 
 /** Reāls aprīkojums, kaut arī apraksts līdzinās tehniskam (riepas / rezerves ritenis / riepu spiediens). */
 const REAL_EQUIPMENT_RE = /spare wheel|folding wheel|rezerves riten|reserverad|notrad|tire pressure|tyre pressure|riepu spiedien|reifendruck|запасн\S* колес/iu;
@@ -320,7 +335,7 @@ const FEATURE_RES: [EquipmentFeatureId, RegExp][] = ([
   ["seatsPremium", /massage|masāž|ventilat\S* seat|seat ventil|sitzbelüft|sēdekļu ventil|active seat|multicontour|komfortsitz|comfort seats/i],
   ["powerDoors", /power sliding door|electric sliding door|elektrisch\S* schiebet[üu]r|elektrisk\S* bīdām\S* durv/i],
   ["navigation", /navigation (system|device)|navi(gation)? professional|navigationssystem|radio[- ]?navigation|\bcomand\b|\bRNS[ -]?\d|discover (pro|media|navigation)|navigācijas sistēm|навигацион/i],
-  ["leather", /(leather|leder|nappa|napa|alcantara|vienna|dakota|merino|ādas|ādu|кож)\S*[^,;]*?(seat|upholster|polster|sitz|sēdek|interior|salon|cover|pārvalk|combination|kombination|сиден)|(seat|upholster|polster|sitz|sēdek|pārvalk|сиден)\S*[^,;]*?(leather|leder|nappa|napa|alcantara|ādas|кож)|^\W*(full |vollleder|leather|leder|ādas salons)/i],
+  ["leather", /(leather|leder|nappa|napa|alcantara|vienna|dakota|merino|ādas|ādu|кож)\S*[^,;]*?(seat|upholster|polster|sitz|sēdek|interior|salon|cover|pārvalk|combination|kombination|сиден)|(seat|upholster|polster|sitz|sēdek|pārvalk|сиден)\S*[^,;]*?(leather|leder|nappa|napa|alcantara|ādas|кож)|^\W*(?:full leather|full leder|vollleder|leather|leder|ādas salons)/i],
   ["climate", /climatronic|thermotronic|automatic (climate|air[- ]?con|a\/?c)|climate control|klimaautomatik|automatische klimatisierung|\b[234][- ]?zone|klimata kontrol|automātisk\S* klimat|климат-контрол/i],
   ["camera", /rear ?view camera|revers\w* camera|rear camera|backup camera|rückfahrkamera|atpakaļskata kamer|atpakaļgaitas kamer|камер\S* задн|park(ing)? camera/i],
   ["parking", /park(ing)? distance control|\bPDC\b|park ?assist|parking (aid|sensor|assistant|pilot|guidance|package)|parkēšanas pakete|parktronic|park ?pilot|einparkhilfe|parkošanās (attāluma|sensor|palīg|kontrol)|парктроник/i],
@@ -355,7 +370,7 @@ const GROUP_POST: [Exclude<EquipmentGroupId, "other">, RegExp][] = ([
 
 /** Opcijas «nepilnīgie» (piederumi) - nav svarīgais aprīkojums, pat ja vārds sakrīt. */
 const FEATURE_EXCLUDE: Partial<Record<EquipmentFeatureId, RegExp>> = {
-  gearbox: /indicator|boot|knob|lever|handle|installation|gearshift|shift paddle|paddl|buttons|valve|converter|oil|fluid|poga|rokturis|kontrollleuchte|schaltknauf/i,
+  gearbox: /indicator|boot|knob|lever|handle|installation|gearshift|shift paddle|paddl|buttons|valve|converter|oil|fluid|poga|rokturis|kontrollleuchte|schaltknauf|steering|stūr|lenkrad/i,
   leather: /steering|stūr|lenkrad|gear ?(shift|knob|lever)|pārnesum|handbrake|knob|poga|key/i,
   alloys: /cover|trim|apdar|kappe/i,
   navigation: /preparation|vorbereitung|sagatavo|map update|sd card|karte/i,
@@ -382,9 +397,10 @@ function groupOfFeature(f: EquipmentFeatureId): Exclude<EquipmentGroupId, "other
   return "drive";
 }
 
-/** Grupa pēc teksta atslēgvārdiem (bez opcijas). */
+/** Grupa pēc teksta: prioritāšu noteikumi (lib/equipment-group-rules.ts), tad vecie atslēgvārdi; citādi «other». */
 function groupOfText(desc: string): EquipmentGroupId {
   return (
+    groupOfEquipmentText(desc)?.group ??
     GROUP_PRE.find(([, re]) => re.test(desc))?.[0] ??
     GROUP_RES.find(([, re]) => re.test(desc))?.[0] ??
     GROUP_POST.find(([, re]) => re.test(desc))?.[0] ??
@@ -420,7 +436,10 @@ export function classifyEquipmentItem(item: EquipmentItem, brand: EquipmentBrand
   }
   if (isNegativeEquipmentText(desc)) return { ...item, group: "other", feature: null, negative: true };
   const known = brand !== "other" && code ? CODE_TABLE[brand][code] : undefined;
-  if (known) {
+  // Kodu tabula der tikai tad, ja apraksts tai neiebilst: Mercedes / BMW kodu nozīme mainās pa sērijām
+  // (04.12: «7-hole light-alloy wheels» ar kodu 642 nonāca «lukturos»). Skaidrs apraksta noteikums uzvar.
+  const byText = known && desc ? groupOfEquipmentText(desc) : null;
+  if (known && !(byText && !byText.weak && known.g !== "other" && byText.group !== known.g)) {
     // Zināmam kodam bez svarīgās opcijas - pārbauda aprakstu (piem. Mercedes 581 «Automatic climate control»).
     const f = known.f ?? (known.g !== "other" && desc && !STRONG_TECH_RE.test(desc) ? featureOf(desc) : null);
     return { ...item, group: known.g, feature: f, tech: known.g === "other" || undefined };
@@ -428,7 +447,7 @@ export function classifyEquipmentItem(item: EquipmentItem, brand: EquipmentBrand
   if (!desc || STRONG_TECH_RE.test(desc)) return { ...item, group: "other", feature: null, tech: true };
   const feature = featureOf(desc);
   if (feature) return { ...item, group: groupOfFeature(feature), feature };
-  if (TECH_RE.test(desc) && !REAL_EQUIPMENT_RE.test(desc)) return { ...item, group: "other", feature: null, tech: true };
+  if ((TECH_RE.test(desc) || TYRE_TECH_RE.test(desc)) && !REAL_EQUIPMENT_RE.test(desc)) return { ...item, group: "other", feature: null, tech: true };
   return { ...item, group: groupOfText(desc), feature: null };
 }
 
@@ -605,6 +624,20 @@ export function dealerEquipmentItemsFromLines(
     for (const d of rest) out.push({ code: "", description: d, line });
   });
   return out;
+}
+
+/**
+ * Adminam «Komplektācija»: rindas veids pēc tās pašas klasifikācijas, ko lieto PDF.
+ * «negative» (Without / Bez / W/o) - nav aprīkojums, nekad nav izceļams; «tech» - tehniska / nevērtīga rinda
+ * (Speedometer. Km/h, Key plate…); «normal» - parasts aprīkojums. Rinda ar vairākām pozīcijām - pēc pirmās.
+ */
+export type DealerEquipmentRowKind = "normal" | "negative" | "tech";
+
+export function dealerEquipmentRowKind(line: { code: string; description: string }, makeModel: string): DealerEquipmentRowKind {
+  const first = dealerEquipmentItemsFromLines([line])[0];
+  if (!first) return "normal";
+  const c = classifyEquipmentItem(first, equipmentBrandOf(makeModel));
+  return c.negative ? "negative" : c.tech ? "tech" : "normal";
 }
 
 /** Adminam: kuras rindas šobrīd ir PDF svarīgākajā aprīkojumā (automātiski vai manuāli). */
