@@ -2,6 +2,7 @@
 
 import { AdminMileageRangeBar } from "@/components/admin/AdminMileageRangeBar";
 import { useState } from "react";
+import { useAdminStableRowKeys } from "@/hooks/useAdminStableRowKeys";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { AdminCountryCombobox } from "@/components/admin/AdminCountryCombobox";
 import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawField";
@@ -190,6 +191,9 @@ export function AdminVinRegistrySourceBlock({
   const mileage = block.mileage.length > 0 ? block.mileage : [emptyMileageRow()];
   const incidents = block.incidents.length > 0 ? block.incidents : [emptyIncidentRow()];
   const timeline = block.timeline.length > 0 ? block.timeline : [emptyVinRegistryTimelineRow()];
+  const mileageKeys = useAdminStableRowKeys(mileage.length);
+  const timelineKeys = useAdminStableRowKeys(timeline.length);
+  const incidentKeys = useAdminStableRowKeys(incidents.length);
   const rowPdfOn = usePdfRowOnFn();
   const label = SOURCE_BLOCK_LABELS[blockKey];
 
@@ -203,10 +207,12 @@ export function AdminVinRegistrySourceBlock({
   };
 
   const removeMileageRow = (index: number) => {
+    mileageKeys.beforeRemove(index);
     onChange({ ...block, mileage: dropOrResetRow(mileage, index, emptyMileageRow) });
   };
 
   const removeIncidentRow = (index: number) => {
+    incidentKeys.beforeRemove(index);
     onChange({ ...block, incidents: dropOrResetRow(incidents, index, emptyIncidentRow) });
   };
 
@@ -216,6 +222,7 @@ export function AdminVinRegistrySourceBlock({
   };
 
   const removeTimelineRow = (index: number) => {
+    timelineKeys.beforeRemove(index);
     onChange({ ...block, timeline: dropOrResetRow(timeline, index, emptyVinRegistryTimelineRow) });
   };
 
@@ -529,7 +536,7 @@ export function AdminVinRegistrySourceBlock({
             </thead>
             <tbody>
               {mileage.map((row, i) => (
-                <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                <tr key={mileageKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                   <td className={`${cell} align-top`}>
                     {readOnly ? (
                       <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>
@@ -645,7 +652,7 @@ export function AdminVinRegistrySourceBlock({
               </thead>
               <tbody>
                 {timeline.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "timeline"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={timelineKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "timeline"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     <td className={`${cell} align-top`}>
                       {readOnly ? (
                         <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>
@@ -752,7 +759,7 @@ export function AdminVinRegistrySourceBlock({
               </thead>
               <tbody>
                 {incidents.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "incidents"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={incidentKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(blockKey, "incidents"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     <td className={`${cell} align-top`}>
                       {readOnly ? (
                         <span className="text-[var(--color-provin-muted)]">{row.date.trim() || "-"}</span>

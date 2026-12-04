@@ -161,7 +161,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
           {/* Telefonā - saraksta rindas: modelis, avots · datums · nobraukums; pieskāriens atver VIN vēsturi. */}
           <ul className="hidden max-md:block" data-amx-recent>
             {recent.map((row) => (
-              <li key={row.vin} className="border-t border-slate-100 first:border-t-0">
+              <li key={`${row.vin}-${row.date}`} className="border-t border-slate-100 first:border-t-0">
                 <a className="flex min-h-[54px] flex-col justify-center px-4 py-2.5" href={`/admin/izsolu-arhivs?vin=${encodeURIComponent(row.vin)}`}>
                   <b className="truncate text-[15px] font-semibold">{modelOf(row.model) || row.vin}</b>
                   <span className="truncate text-[13px] text-[var(--color-provin-muted)] tabular-nums">
@@ -185,7 +185,7 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
               </thead>
               <tbody>
                 {recent.map((row) => (
-                  <tr key={row.vin} className="border-t border-slate-100">
+                  <tr key={`${row.vin}-${row.date}`} className="border-t border-slate-100">
                     <td className="px-4 py-2 font-mono text-[12px]">
                       <a className="underline" href={`/admin/izsolu-arhivs?vin=${encodeURIComponent(row.vin)}`}>
                         {row.vin}

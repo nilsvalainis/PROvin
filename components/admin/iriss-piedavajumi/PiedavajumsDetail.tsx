@@ -599,7 +599,7 @@ export function PiedavajumsDetail({
   const checkList = (key: "included" | "excluded" | "facts", tpl: readonly IrissPdCheckItem[]) =>
     c[key].map((it, i) => (
       <Check
-        key={it.text}
+        key={`${key}-${i}-${it.text}`}
         item={it}
         disabled={!editable}
         removable={!isTemplate(tpl, it.text)}
@@ -945,16 +945,16 @@ export function PiedavajumsDetail({
             {brief.car.length || brief.damage.length ? (
               <div className="pde-2c pde-kvs">
                 <div>
-                  {brief.car.map((r) => (
-                    <div className="pde-kv" key={r.label}>
+                  {brief.car.map((r, i) => (
+                    <div className="pde-kv" key={`car-${i}-${r.label}`}>
                       <span>{r.label}</span>
                       <b>{r.value}</b>
                     </div>
                   ))}
                 </div>
                 <div>
-                  {brief.damage.map((r) => (
-                    <div className="pde-kv" key={r.label}>
+                  {brief.damage.map((r, i) => (
+                    <div className="pde-kv" key={`dmg-${i}-${r.label}`}>
                       <span>{r.label}</span>
                       <b>{r.value}</b>
                     </div>

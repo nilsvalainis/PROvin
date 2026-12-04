@@ -417,7 +417,7 @@ function InvoicePage({
           <span className="v">{fmtDateLv(inv.date)}</span>
         </div>
         {view.canSums ? (
-          <AmountRow inv={inv} onAmount={onAmount} onAccept={onAccept} />
+          <AmountRow key={inv.id} inv={inv} onAmount={onAmount} onAccept={onAccept} />
         ) : null}
       </div>
       <div className="ap2-card">

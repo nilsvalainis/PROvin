@@ -39,7 +39,7 @@ export function AdminVinScanRecent({
       {open ? (
         <ul className="divide-y divide-[#f0f0f2] border-t border-[#f0f0f2]">
           {entries.map((e) => (
-            <li key={e.vin}>
+            <li key={`${e.vin}-${e.at}`}>
               <button
                 type="button"
                 onClick={() => onPick(e.vin)}

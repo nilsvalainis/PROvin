@@ -2,6 +2,14 @@
 
 Datums: 2025-12-04. Mērķis: fiksēt zināmo parādu pirms labojumiem produkta kodā. Nav mainīts vizuālais izskats, PDF ceļš vai runtime uzvedība.
 
+## Statuss (2. solis, 2025-12-04)
+
+| KEY | Statuss | Piezīme |
+| --- | --- | --- |
+| KEY-001..009 | **Labots** | `useAdminStableRowKeys` / `beforeRemove` (tikai UI ref, dati/PDF formāts nemainīts) |
+| KEY-010..020 | **Labots** | `key={id}`, indekss vai `vin+date` kombinācijas |
+| Parāda skaits | **0** | `REACT_KEYS_KNOWN_DEBT_COUNT` |
+
 ## Metodika
 
 Meklēts repozitorijā (`*.tsx`, `*.jsx`):
@@ -242,8 +250,7 @@ Meklēts repozitorijā (`*.tsx`, `*.jsx`):
 
 `IrissLogistikaCargoPlan.tsx:1318` - `defaultValue` šablona adreses labošanā ir pieņemams, jo `TemplateEditor` montējas uz `key={tpl.id}` (`:1424`). Risks zems.
 
-## Nākamais solis (2. fāze, ārpus šī PR)
+## Nākamais solis (3. fāze, vēlāk)
 
-1. Vienots admin rindas tips ar `id: string` visos avota blokos.
-2. Refaktors pa blokiem ar regrēsijas testiem (`renderHtml` + simulate delete).
-3. `REACT_KEYS_KNOWN_DEBT_COUNT` lejup līdz 0.
+1. Opcija: pastāvīgs `id` serializētajos rindas objektos (tikai ja Nils apstiprina shēmas maiņu).
+2. E2E / `renderHtml` dzēšanas scenāriji kritiskākajiem admin blokiem.

@@ -2,6 +2,7 @@
 
 import { AdminMileageRangeBar } from "@/components/admin/AdminMileageRangeBar";
 import { Fragment } from "react";
+import { useAdminStableRowKeys } from "@/hooks/useAdminStableRowKeys";
 import { LossAmountFieldChrome } from "@/components/admin/LossAmountFieldChrome";
 import { CountryFlagWithCode } from "@/components/admin/CountryFlagWithCode";
 import {
@@ -154,6 +155,8 @@ export function AdminVendorAvotuSourceBlock({
     serviceHistory.length > 0
       ? sortAutoRecordsDescending([...serviceHistory])
       : [emptyAutoRecordsServiceRow()];
+  const mileageKeys = useAdminStableRowKeys(displayRows.length);
+  const incidentKeys = useAdminStableRowKeys(incidents.length > 0 ? incidents.length : 1);
 
   const setMileageRow = (index: number, patch: Partial<AutoRecordsServiceRow>) => {
     const rows = serviceHistory.length > 0 ? [...serviceHistory] : [emptyAutoRecordsServiceRow()];
@@ -171,6 +174,7 @@ export function AdminVendorAvotuSourceBlock({
   };
 
   const removeMileageRow = (index: number) => {
+    mileageKeys.beforeRemove(index);
     const next = dropOrResetRow(serviceHistory, index, emptyAutoRecordsServiceRow);
     const data = next.filter(autoRecordsRowHasData);
     onChange({ ...block, serviceHistory: data.length > 0 ? next : [emptyAutoRecordsServiceRow()] });
@@ -186,6 +190,7 @@ export function AdminVendorAvotuSourceBlock({
   };
 
   const removeIncidentRow = (index: number) => {
+    incidentKeys.beforeRemove(index);
     onChange({ ...block, incidents: dropOrResetRow(incidents, index, emptyLtabRow) });
   };
 
@@ -286,7 +291,7 @@ export function AdminVendorAvotuSourceBlock({
             <tbody>
               {displayRows.map((row, i) => (
                 <tr
-                  key={i}
+                  key={mileageKeys.keyAt(i)}
                   className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix(pdfBlock, "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                 >
                   <td className={`${mileCell} align-top`}>
@@ -568,7 +573,7 @@ export function AdminVendorAvotuSourceBlock({
                   const colSpan = readOnly ? 4 : 5;
                   const rowHasData = ltabRowHasData(row);
                   return (
-                    <Fragment key={ri}>
+                    <Fragment key={incidentKeys.keyAt(ri)}>
                       <tr
                         className={
                           (rowHasData

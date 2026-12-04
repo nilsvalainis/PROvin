@@ -47,6 +47,7 @@ import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { emptyLtabBlock, emptyLtabRow, SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import { dropOrResetRow } from "@/lib/admin-drop-or-reset-row";
+import { useAdminStableRowKeys } from "@/hooks/useAdminStableRowKeys";
 import { ADMIN_SOURCE_DATA_TABLE_CLASS, ADMIN_SOURCE_TABLE_WRAP_CLASS } from "@/lib/admin-source-data-table";
 import {
   LTAB_COMMENT_TEMPLATES,
@@ -98,6 +99,8 @@ export function AdminLtabSourceBlock({
   onPhotoGroupsStructuralCommit,
 }: Props) {
   const rowPdfOn = usePdfRowOnFn();
+  const incidentRows = value.rows.length > 0 ? value.rows : [emptyLtabRow()];
+  const incidentKeys = useAdminStableRowKeys(incidentRows.length);
   const setRow = (index: number, patch: Partial<LtabIncidentRow>) => {
     const rows = value.rows.map((r, i) => (i === index ? { ...r, ...patch } : r));
     onChange({ ...value, rows });
@@ -108,6 +111,7 @@ export function AdminLtabSourceBlock({
   };
 
   const removeRow = (index: number) => {
+    incidentKeys.beforeRemove(index);
     const rows = value.rows.length > 0 ? value.rows : [emptyLtabRow()];
     onChange({ ...value, rows: dropOrResetRow(rows, index, emptyLtabRow) });
   };
@@ -140,7 +144,11 @@ export function AdminLtabSourceBlock({
     patchCert({ claims: [...cert.claims, emptyLtabCertificateClaim()] });
   };
 
+  const claimRowsForKeys = cert.claims.length > 0 ? cert.claims.length : 1;
+  const claimKeys = useAdminStableRowKeys(claimRowsForKeys);
+
   const removeClaim = (index: number) => {
+    claimKeys.beforeRemove(index);
     patchCert({ claims: dropOrResetRow(cert.claims, index, emptyLtabCertificateClaim) });
   };
 
@@ -206,8 +214,8 @@ export function AdminLtabSourceBlock({
                     </tr>
                 </thead>
                 <tbody>
-                  {value.rows.map((row, ri) => (
-                    <tr key={ri} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ltabRows, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  {incidentRows.map((row, ri) => (
+                    <tr key={incidentKeys.keyAt(ri)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ltabRows, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                       <td className={`${mileCell} align-top`}>
                         {readOnly ? (
                           <span className="text-[var(--color-provin-muted)]">{row.csngDate.trim() || "-"}</span>
@@ -441,7 +449,7 @@ export function AdminLtabSourceBlock({
                               formatLtabCertificateAmountEur(row.amount) || row.amount.trim() || "";
                             return (
                               <li
-                                key={ri}
+                                key={claimKeys.keyAt(ri)}
                                 className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1fr)_auto] items-start gap-1 px-2 py-1.5"
                               >
                                 <div className="min-w-0">
