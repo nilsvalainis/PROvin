@@ -10,6 +10,7 @@ import { detectSpecialUseLabels } from "@/lib/vin-sources/translate-lv";
 import type { VinSourceIncidentRow, VinSourceMileageRow } from "@/lib/vin-sources/types";
 import { formatRegistryDateLv } from "@/lib/vin-registry-client-text";
 import { inferCarinfoMarketCountry } from "@/lib/vin-sources/carinfo-market";
+import { assignCarinfoRowCountries } from "@/lib/vin-sources/carinfo-row-country";
 import { cleanCarinfoEventText } from "@/lib/vin-sources/carinfo-event-text";
 
 const COUNTRY_BY_CODE: Record<string, string> = {
@@ -689,7 +690,7 @@ export function parseCarinfoExtract(loaded: CarinfoPageExtract): CarinfoParsed {
   mileage.push(...parseMileageHistoryBlocks(historySlice || text, pageCountry));
 
   // Tas pats rādījums nāk gan no tabulas, gan no teksta rindām: paliek viens, ar precīzāko izcelsmi.
-  const uniqueMileage = dedupeMileage(
+  let uniqueMileage = dedupeMileage(
     fillCountry(mileage, pageCountry).sort(
       (a, b) => Number(/^car\.info,/.test(b.origin ?? "")) - Number(/^car\.info,/.test(a.origin ?? "")),
     ),
@@ -726,13 +727,20 @@ export function parseCarinfoExtract(loaded: CarinfoPageExtract): CarinfoParsed {
   const classified = parseClassifiedZeroKm(text);
 
   const foreignPlate = latestForeignPlate(text);
-  const timeline = shiftRowsAfterExport(
+  const shiftedTimeline = shiftRowsAfterExport(
     parseCarinfoHistoryEvents(text, pageCountry),
     uniqueMileage,
     exports,
     foreignPlate ? (PLATE_COUNTRY[foreignPlate.code] ?? "") : "",
     pageCountry,
   );
+  // 04.12: lapas tirgus valsts netiek piešķirta automātiski rindām pēc eksporta / noņemšanas (valsts no ieraksta teksta).
+  const assigned = assignCarinfoRowCountries(
+    { mileage: uniqueMileage, timeline: shiftedTimeline, rawUnprocessedData: text },
+    pageCountry,
+  );
+  uniqueMileage = assigned.mileage;
+  const timeline = assigned.timeline;
   const foreignPlateLine = foreignPlate
     ? `Pēdējais zināmais reģistrācijas numurs: ${foreignPlate.code} ${foreignPlate.plate}${
         PLATE_COUNTRY[foreignPlate.code] ? ` (${PLATE_COUNTRY[foreignPlate.code]})` : ""

@@ -1,7 +1,7 @@
 /**
  * 26.11 (Nils, BMW X5 2004 no Austrijas): CSDD «Iepriekšējā reģistrācijas valsts» ir tikai pēdējā valsts
  * pirms Latvijas. Pirmās reģistrācijas valsti no tās neatvasina; ārvalstu periodu sadala pierādītajā
- * posmā («Austrija (pierādāms no 2015)») un «Iepriekš - valsts nav zināma».
+ * posmā («Austrija (pierādāms no 2015)») un «Iepriekš ārvalstīs».
  * Dati anonimizēti (VIN, numurs izdomāti), datumi un km kā pasūtījumā.
  */
 import { describe, expect, it } from "vitest";
@@ -162,7 +162,7 @@ describe("pirmās reģistrācijas valsts (BMW X5, CSDD iepriekšējā - Austrija
     expect(facts.sheet).not.toMatch(/izcelsmes valsts: Austrija/);
   });
 
-  it("ārvalstu periods sadalīts: «Iepriekš - valsts nav zināma» + «Austrija (pierādāms no 2015)»", () => {
+  it("ārvalstu periods sadalīts: «Iepriekš ārvalstīs» + «Austrija (pierādāms no 2015)»", () => {
     const b = x5Blocks();
     const records = lifecycleDatedCountryRecords(lifecycleInput(b));
     const r = buildOwnerMileagePeriods(ownerMileageInputFromCsdd(b.csdd, ownerRows(b), NOW, records)!)!;
@@ -185,10 +185,10 @@ describe("pirmās reģistrācijas valsts (BMW X5, CSDD iepriekšējā - Austrija
   });
 
   it.each([
-    ["lv", "Iepriekš - valsts nav zināma", "Austrija (pierādāms no 2015)"],
-    ["en", "Earlier - country unknown", "Austria (proven from 2015)"],
-    ["ru", "Ранее - страна неизвестна", "(подтверждено с 2015)"],
-    ["de", "Zuvor - Land unbekannt", "(belegt ab 2015)"],
+    ["lv", "Iepriekš ārvalstīs", "Austrija (pierādāms no 2015)"],
+    ["en", "Earlier abroad", "Austria (proven from 2015)"],
+    ["ru", "Ранее за рубежом", "(подтверждено с 2015)"],
+    ["de", "Zuvor im Ausland", "(belegt ab 2015)"],
   ] as const)("bloks «Īpašnieki un nobraukums» (%s)", (lang, unknownLabel, knownLabel) => {
     const b = x5Blocks();
     const html = buildCsddOwnerMileageBlockHtml(b.csdd, ownerRows(b), {
@@ -235,7 +235,7 @@ describe("pirmās reģistrācijas valsts (BMW X5, CSDD iepriekšējā - Austrija
     expect(first?.values[0]).toEqual({ source: "1. lapa", value: "Nav zināma" });
   });
 
-  it("PDF 1. lapā pirmā reģistrācija 20.08.2004 ar «Valsts nav zināma», ne Austrija", () => {
+  it("PDF 1. lapā pirmā reģistrācija 20.08.2004 bez valsts (nekad «nav zināma»), ne Austrija", () => {
     const b = x5Blocks();
     const payload = {
       sessionId: "cs_test",
@@ -274,7 +274,7 @@ describe("pirmās reģistrācijas valsts (BMW X5, CSDD iepriekšējā - Austrija
     expect(i).toBeGreaterThan(0);
     const card = html.slice(i, i + 300);
     expect(card).toContain("20.08.2004");
-    expect(card).toContain("Valsts nav zināma");
+    expect(card).not.toMatch(/nav zināma|unknown/i);
     expect(card).not.toContain("Austrija");
     // 04.12: «Nav zināma → Austrija» klientam nerāda; Austrijas posms sākas bez pārejas kartītes.
     expect(html).not.toContain("Nav zināma →");
