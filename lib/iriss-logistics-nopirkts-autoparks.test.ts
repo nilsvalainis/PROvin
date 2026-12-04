@@ -52,6 +52,10 @@ vi.mock("@/lib/staff-auth", async (orig) => ({
   ...(await orig<typeof import("@/lib/staff-auth")>()),
   requireLogisticsApi: async () => ({ ok: true, actor: { kind: "admin", name: "Tests" } }),
 }));
+vi.mock("@/lib/iriss-autoparks-auction-fill-server", () => ({
+  ensureAutoparksAuctionFillAfterPurchase: vi.fn(async () => undefined),
+  ensureAutoparksAuctionFillAfterDropboxLink: vi.fn(async () => undefined),
+}));
 
 let dir = "";
 

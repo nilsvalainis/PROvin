@@ -409,6 +409,8 @@ export async function linkAutoparksCarToDropbox(carId: string, opts: { create?: 
     const linkPlan: PlannedCarChange = plan ?? { carId, link: null, fill: {}, addFiles: [], removeDropboxIds: [] };
     linkPlan.link = folder.replaces ? { id: folder.id, path: folder.path, replaces: folder.replaces } : { id: folder.id, path: folder.path };
     await mutateAutoparksState((s) => ({ result: applyPlannedChanges(s, [linkPlan]) }));
+    const { ensureAutoparksAuctionFillAfterDropboxLink } = await import("@/lib/iriss-autoparks-auction-fill-server");
+    await ensureAutoparksAuctionFillAfterDropboxLink(carId, { id: "dropbox", name: SYNC_ACTOR }).catch(() => null);
     return { linked: true, path: folder.path };
   } catch (err) {
     const msg = err instanceof Error ? err.message.slice(0, 200) : "link_failed";
