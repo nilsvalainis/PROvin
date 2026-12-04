@@ -38,19 +38,16 @@ describe("SSRF: isPlausibleListingUrl (checkout / listing-peek ievade)", () => {
     }
   });
 
-  it.todo(
-    "P2: lib/order-field-validation.ts isPlausibleListingUrl nepārbauda privātos IP un metadata (piem. 169.254.169.254) - publiskās formas var pieņemt SSRF mērķi",
-  );
-
-  it("šodien daži privātie IP iziet cauri (dokumentēts)", () => {
+  it("noraida privātos IP un metadata mērķus", () => {
     for (const raw of SSRF_LISTING_LIKE_TARGETS) {
       if (raw.startsWith("file:") || raw.startsWith("gopher:")) continue;
       const canonical = canonicalizeListingUrl(raw);
-      const passes = isPlausibleListingUrl(canonical);
-      if (raw.includes("169.254") || raw.includes("127.0.0.1") || raw.includes("10.0.0.1")) {
-        expect(passes, canonical).toBe(true);
-      }
+      expect(isPlausibleListingUrl(canonical), canonical).toBe(false);
     }
+  });
+
+  it("pieņem ss.lv sludinājumu", () => {
+    expect(isPlausibleListingUrl("https://www.ss.lv/msg/lv/transport/cars/a/b.html")).toBe(true);
   });
 });
 
@@ -69,21 +66,18 @@ describe("SSRF: IRISS izsoļu avota URL", () => {
 });
 
 describe("SSRF: listing scrape hosts", () => {
-  it.todo(
-    "P1: lib/listing-scrape.ts isAllowedListingScrapeHost atļauj jebkuru hostname ar punktu (iesk. 127.0.0.1, 169.254.169.254) - fetchListingAiSnapshot var sasniegt iekšējos servisus",
-  );
-
-  it("šodien IP hosti scrape allowlistā (zināms risks)", () => {
-    expect(isAllowedListingScrapeHost("127.0.0.1")).toBe(true);
-    expect(isAllowedListingScrapeHost("169.254.169.254")).toBe(true);
+  it("noraida IP hostus un mobile.de apakšdomēnus", () => {
+    expect(isAllowedListingScrapeHost("127.0.0.1")).toBe(false);
+    expect(isAllowedListingScrapeHost("169.254.169.254")).toBe(false);
     expect(isAllowedListingScrapeHost("localhost")).toBe(false);
     expect(isAllowedListingScrapeHost("m.mobile.de")).toBe(false);
+    expect(isAllowedListingScrapeHost("www.ss.com")).toBe(true);
   });
 
   describe("fetchListingAiSnapshot ar mock fetch", () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    it("neizsauc fetch uz metadata IP, ja hostu vēlāk aizliedz (tagad var izsaukt)", async () => {
+    it("neizsauc fetch uz metadata IP", async () => {
       const calls: string[] = [];
       vi.stubGlobal(
         "fetch",
@@ -94,13 +88,8 @@ describe("SSRF: listing scrape hosts", () => {
       );
       const target = "http://169.254.169.254/latest/meta-data/";
       const snap = await fetchListingAiSnapshot(target);
-      if (isAllowedListingScrapeHost("169.254.169.254")) {
-        expect(calls.length).toBeGreaterThan(0);
-        expect(calls[0]).toContain("169.254.169.254");
-        expect(snap.ok).toBeDefined();
-      } else {
-        expect(calls).toHaveLength(0);
-      }
+      expect(calls).toHaveLength(0);
+      expect(snap.ok).toBe(false);
     });
   });
 });
@@ -167,15 +156,14 @@ describe("SSRF: partnera sludinājuma fetch", () => {
 describe("SSRF: loģistikas sludinājuma parse", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it.todo(
-    "P1: lib/iriss-logistics-listing-parse.ts isLogisticsListingUrl atļauj jebkuru http(s) URL - fetchAndParseLogisticsListing var fetchot iekšējās adreses",
-  );
-
-  it("šodien isLogisticsListingUrl pieņem metadata URL", () => {
-    expect(isLogisticsListingUrl("http://169.254.169.254/latest/meta-data/")).toBe(true);
+  it("noraida metadata un nezināmus hostus", () => {
+    expect(isLogisticsListingUrl("http://169.254.169.254/latest/meta-data/")).toBe(false);
+    expect(isLogisticsListingUrl("https://www.ss.lv/msg/lv/a/b.html")).toBe(false);
+    expect(isLogisticsListingUrl("https://www.openlane.eu/en/findcar?makes=volvo")).toBe(true);
+    expect(isLogisticsListingUrl("https://www.auto1.com/en/app/merchant/car/ZZ999")).toBe(true);
   });
 
-  it("ar mock fetch tiešais zvans uz IP notiek, ja URL tiek pieņemts", async () => {
+  it("ar mock fetch neizsauc privātu IP", async () => {
     const calls: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -187,9 +175,7 @@ describe("SSRF: loģistikas sludinājuma parse", () => {
     const target = "http://127.0.0.1:3040/admin";
     const parsed = await fetchAndParseLogisticsListing(target);
     expect(parsed.ok).toBe(false);
-    if (isLogisticsListingUrl(target)) {
-      expect(calls.some((c) => c.startsWith(target))).toBe(true);
-    }
+    expect(calls).toHaveLength(0);
   });
 });
 
@@ -199,7 +185,13 @@ describe("SSRF: IRISS piedāvājumu foto URL", () => {
     expect(isFetchableIrissPdPhotoUrl("https://localhost/a.jpg")).toBe(false);
   });
 
-  it.todo(
-    "P2: lib/iriss-piedavajumi-photo.ts isFetchableIrissPdPhotoUrl atļauj jebkuru https hostu ar punktu - fetchPhoto var sasniegt ārēju evil.example",
-  );
+  it("noraida nezināmus https hostus", () => {
+    expect(isFetchableIrissPdPhotoUrl("https://evil.example/x.jpg")).toBe(false);
+  });
+
+  it("atļauj zināmus izsoles CDN", () => {
+    expect(isFetchableIrissPdPhotoUrl("https://cdn.autobid.de/data/cars/x.jpg")).toBe(true);
+    expect(isFetchableIrissPdPhotoUrl("https://img-pa.auto1.com/x.jpg")).toBe(true);
+    expect(isFetchableIrissPdPhotoUrl("https://images.openlane.eu/a.jpg")).toBe(true);
+  });
 });
