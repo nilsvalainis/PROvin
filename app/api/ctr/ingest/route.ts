@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
+import { getClientIpFromRequest } from "@/lib/client-ip";
 import { parseCtrDocumentChunk, parseCtrFinalize, verifyCtrIngestToken } from "@/lib/checkthisreg-ingest-logic";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { finalizeCtrIngest, receiveCtrDocumentChunk, retryCtrPending } from "@/lib/checkthisreg-ingest";
 
 export const runtime = "nodejs";
@@ -17,9 +19,20 @@ export const maxDuration = 300;
  *  - "retry_pending": gaidošie (pasūtījums vēl nebija) - mēģina vēlreiz
  * Maršruts neko nepērk un nesazinās ar CheckThisReg - tikai saņem Nila jau nopirkto.
  */
+const CTR_INGEST_MAX_PER_WINDOW = 300;
+const CTR_INGEST_WINDOW_MS = 10 * 60 * 1000;
+
 export async function POST(req: Request) {
   if (!verifyCtrIngestToken(req.headers.get("authorization"))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const ip = getClientIpFromRequest(req);
+  const rl = await checkRateLimit(`ctr-ingest:${ip}`, CTR_INGEST_MAX_PER_WINDOW, CTR_INGEST_WINDOW_MS);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+    );
   }
   let body: Record<string, unknown> = {};
   try {

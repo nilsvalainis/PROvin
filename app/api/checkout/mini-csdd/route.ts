@@ -46,7 +46,12 @@ function normal(): NextResponse {
 export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
   const rl = await checkRateLimit(`mini-csdd:${ip}`, MAX_PER_WINDOW, WINDOW_MS);
-  if (!rl.ok) return normal();
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "rate_limited", retryAfterSec: rl.retryAfterSec },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec), "Cache-Control": "no-store" } },
+    );
+  }
 
   let raw: { vin?: unknown };
   try {

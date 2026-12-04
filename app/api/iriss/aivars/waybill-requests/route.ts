@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { IRISS_AIVARS_API_TOKEN_ENV, irissAivarsApiTokenConfigured, verifyIrissAivarsApiToken } from "@/lib/iriss-aivars-api-token";
+import { checkIrissAivarsApiRateLimit } from "@/lib/iriss-aivars-api-rate-limit";
 import { AIVARS_ACTION_CREATE_WAYBILL, toAivarsCreateWaybillAction } from "@/lib/iriss-waybill-create";
 import { isWaybillStopRequest, toAivarsStopWaybillAction } from "@/lib/iriss-waybill-stop";
 import {
@@ -39,6 +40,13 @@ function unauthorized() {
   return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
 }
 
+function rateLimited(retryAfterSec: number) {
+  return NextResponse.json(
+    { error: "rate_limited" },
+    { status: 429, headers: { "Retry-After": String(retryAfterSec), "Cache-Control": "private, no-store" } },
+  );
+}
+
 /**
  * Aivars: rindas darbi. Ja ieslēgta automātika (IRISS_WAYBILL_AUTO=1), standarta darbus pirmās 3 min ņem
  * Hetzner worker (`?scope=auto`, tikai standarta + mērķis), pēc tam tie redzami arī Aivaram kā rezerve.
@@ -52,6 +60,8 @@ export async function GET(req: Request) {
     );
   }
   if (!verifyIrissAivarsApiToken(req.headers.get("authorization"))) return unauthorized();
+  const apiRl = await checkIrissAivarsApiRateLimit();
+  if (!apiRl.ok) return rateLimited(apiRl.retryAfterSec);
   const params = new URL(req.url).searchParams;
   const scopeAuto = params.get("scope") === "auto";
   const nowMs = Date.now();

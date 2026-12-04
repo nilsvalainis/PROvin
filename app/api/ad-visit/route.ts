@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getClientIpFromRequest } from "@/lib/client-ip";
-import { checkRateLimit } from "@/lib/rate-limit-memory";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { parseAdVisitIncrement } from "@/lib/admin-ad-visits";
 import { incrementAdVisit } from "@/lib/admin-ad-visit-store";
 
@@ -12,7 +12,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 /** Public, consent-gated from the client. Daily counters only. No PII. */
 export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
-  const rl = checkRateLimit(`ad-visit:${ip}`, MAX_PER_WINDOW, WINDOW_MS);
+  const rl = await checkRateLimit(`ad-visit:${ip}`, MAX_PER_WINDOW, WINDOW_MS);
   if (!rl.ok) {
     return NextResponse.json({ ok: false }, { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } });
   }

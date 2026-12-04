@@ -2,7 +2,9 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
+import { getClientIpFromRequest } from "@/lib/client-ip";
 import { sendAdminPush } from "@/lib/admin-push";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { listAdminOrders } from "@/lib/admin-orders";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
@@ -25,6 +27,9 @@ import { ingestSourcePdfFile } from "@/lib/pdf-source-ingest";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+const CSDD_PDF_INBOX_RL_MAX = 120;
+const CSDD_PDF_INBOX_RL_WINDOW_MS = 10 * 60 * 1000;
 
 /**
  * Ienākošā e.csdd izziņas PDF savākšana (Google Apps Script info@provin.lv kontā, docs/apps-script/csdd-pdf-inbox.md).
@@ -65,6 +70,17 @@ async function candidates(nowMs: number): Promise<CsddPdfOrderCandidate[]> {
 
 export async function POST(req: Request) {
   if (!verifyToken(req.headers.get("authorization"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const rl = await checkRateLimit(
+    `csdd-pdf-inbox:${getClientIpFromRequest(req)}`,
+    CSDD_PDF_INBOX_RL_MAX,
+    CSDD_PDF_INBOX_RL_WINDOW_MS,
+  );
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+    );
+  }
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;

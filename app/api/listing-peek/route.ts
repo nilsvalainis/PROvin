@@ -85,6 +85,14 @@ export async function POST(req: Request) {
     if (!day.ok) {
       return rateLimitedJson(day.retryAfterSec, "ip_rate_limited");
     }
+
+    const emailKey = email.trim().toLowerCase().slice(0, 200);
+    if (emailKey) {
+      const emailDay = await checkRateLimit(`listing-peek-email-day:${emailKey}`, DAY_MAX, DAY_WINDOW_MS);
+      if (!emailDay.ok) {
+        return rateLimitedJson(emailDay.retryAfterSec, "contact_rate_limited");
+      }
+    }
   }
 
   const created = await createListingPeek({ email, phone, listingUrl, vin, heardAbout });
