@@ -75,9 +75,8 @@ export async function POST(req: Request) {
       message,
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "send_failed";
     console.error("[provin-select-consultation]", e);
-    return NextResponse.json({ error: "send_failed", detail: msg }, { status: 500 });
+    return NextResponse.json({ error: "send_failed" }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

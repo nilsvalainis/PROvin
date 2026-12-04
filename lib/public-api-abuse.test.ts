@@ -279,8 +279,33 @@ describe("publiskie skaitītāji un blogi", () => {
 });
 
 describe("POST /api/csp-report", () => {
-  it("nederīgs JSON un pārāk liels ķermenis -> 204, bez stack", async () => {
+  beforeEach(() => {
+    rlState.ok = true;
+    vi.resetModules();
     vi.doMock("@/lib/csp-report-store", () => ({ recordCspReport: async () => undefined }));
+  });
+
+  afterEach(() => {
+    vi.resetModules();
+  });
+
+  it("IP rate limit pārsniegts -> 429 bez iekšējām detaļām", async () => {
+    rlState.ok = false;
+    rlState.retryAfterSec = 120;
+    const { POST } = await import("@/app/api/csp-report/route");
+    const res = await POST(
+      new Request("https://www.provin.lv/api/csp-report", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "10.10.10.10" },
+        body: JSON.stringify({ "csp-report": { "violated-directive": "script-src-elem" } }),
+      }),
+    );
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("120");
+    await assertHttpResponseNoLeak(res);
+  });
+
+  it("nederīgs JSON un pārāk liels ķermenis -> 204, bez stack", async () => {
     const { POST } = await import("@/app/api/csp-report/route");
     const huge = await POST(
       new Request("https://www.provin.lv/api/csp-report", {
@@ -518,6 +543,34 @@ describe("POST /api/provin-select-consultation", () => {
       ),
     );
     expect(res.status).toBe(400);
+    await assertHttpResponseNoLeak(res);
+  });
+
+  it("sūtīšanas kļūda -> 500 tikai ar send_failed, bez detail", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/email/send-transactional", () => ({
+      isSmtpConfigured: () => true,
+      sendProvinSelectConsultationLeadEmail: async () => {
+        throw new Error("SMTP secret internal-path /agent/repos/PROvin/lib/email.ts:99");
+      },
+    }));
+    const { POST } = await import("@/app/api/provin-select-consultation/route");
+    const res = await POST(
+      jsonRequest(
+        "https://www.provin.lv/api/provin-select-consultation",
+        {
+          name: "Ana Bērziņa",
+          email: "ana@piemers.lv",
+          phone: "+37120000001",
+          message: "Vēlos konsultāciju par auto izvēli.".padEnd(30, "."),
+        },
+        { headers: { "x-forwarded-for": "9.9.9.10" } },
+      ),
+    );
+    expect(res.status).toBe(500);
+    const body = await res.json();
+    expect(body).toEqual({ error: "send_failed" });
+    expect(body).not.toHaveProperty("detail");
     await assertHttpResponseNoLeak(res);
   });
 });
