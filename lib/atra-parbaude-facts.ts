@@ -102,6 +102,8 @@ export type AtraFacts = {
   /** Atsaukumi / drošības brīdinājumi ar trāpījumu (ES Safety Gate modeļa līmenī, NHTSA, RDW, tjekbil RAPEX). */
   recalls: { count: number; items: string[]; sources: string[] };
   flags: { totalLoss: boolean; commercial: boolean };
+  /** No kā nāca karogi (konkrēts ieraksts), lai adminā redzams avots. */
+  flagEvidence?: AtraFlagEvidence;
   /** Maksas atskaišu bezmaksas priekšskatījums (AutoDNA, CheckCar.vin, CARFAX.eu). */
   previews: AtraPreview[];
 };
@@ -144,18 +146,64 @@ function monthsBetween(a: string, b: string): number {
 }
 
 const COUNTRY_OK = /^[A-Z]{2}$/;
-const TOTAL_LOSS_RE = /total\s*loss|salvage|totalsk|glābšan|bojā gāj|flood|plūd|fire|deg(?:ts|šana)|burn/i;
-const COMMERCIAL_RE = /taksometr|\btaxi\b|\btaksi\b|nomas auto|\brental\b|policij|\bpolice\b/i;
+/** Total loss: tikai skaidri vēstures formulējumi (bez «fire|burn|flood» jebkur tekstā - atsaukumi tos satur). */
+const TOTAL_LOSS_RE = /total\s*loss|totalschaden|salvage|totalsk|glābšan|bojā gāj/i;
+/** Smags bojājuma tips tikai kā nosaukta bojājuma vērtība (izsoles «Primary damage: Burn», «Damage: Fire»). */
+const DAMAGE_TYPE_RE =
+  /(?:damage|bojājum\p{L}*|loss\s*type|title\s*status)\s*(?:type|tips)?\s*[:=-]\s*(?:\w+[ ,/]+){0,2}?(?:fire|burn(?:ed|t)?|flood(?:ed)?|water|ugunsgrēk\p{L}*|plūd\p{L}*|applūd\p{L}*)(?![\p{L}\p{N}])/iu;
+/** Strukturēta ieraksta (negadījums / izsoles nosaukums) pilns bojājuma nosaukums. */
+const STRUCTURED_DAMAGE_RE = /(?<![\p{L}\p{N}])(?:fire|burn|burned|burnt|flood|flooded|ugunsgrēks|applūdis|plūdi)(?![\p{L}\p{N}])/iu;
+const COMMERCIAL_RE =
+  /taksometr|(?<![\p{L}\p{N}])(?:taxi|taksi)(?![\p{L}\p{N}])|nomas auto|(?<![\p{L}\p{N}])rental(?![\p{L}\p{N}])|policijas\s+(?:auto|transport)|police\s+(?:car|vehicle|fleet)/iu;
+/** Noliegums tūlīt pēc atslēgvārda («Total loss: nē»). */
+const NEGATED_AFTER_RE = /^[^.!?\n;]{0,25}?:\s*(?:no|nē|nav|none|nein|0|-|false)(?![\p{L}\p{N}])/iu;
 
-function rowText(row: AtraFactRow): string {
-  return [
-    row.summary,
-    row.detail,
-    ...(row.incidents ?? []).map((i) => i.summary),
-    ...(row.auctions ?? []).map((a) => a.title ?? ""),
-  ]
-    .filter(Boolean)
-    .join("\n");
+/** Rindas, kas NAV šī auto vēsture (atsaukumi, Safety Gate, WMI, CSDD tehniskie dati) - karogus no tām neņem. */
+const NOT_HISTORY_ROW_RE =
+  /^(?:recall_|nhtsa|atsaukumi|eu_safety_gate|razotajs|vin_decode|csdd|esyn|nav_tads)/;
+/** Rindas ar atsaukumiem kopsavilkumā: ņem tikai strukturētos negadījumus / izsoles. */
+const STRUCTURED_ONLY_ROW_RE = /^(?:rdw|tjekbil|dvsa_mot|listing_history)$/;
+
+export type AtraFlagEvidence = { totalLoss: string[]; commercial: string[] };
+
+function negated(re: RegExp, text: string): boolean {
+  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  let m: RegExpExecArray | null;
+  let any = false;
+  while ((m = g.exec(text))) {
+    any = true;
+    if (!NEGATED_AFTER_RE.test(text.slice(m.index + m[0].length))) return false;
+  }
+  return any;
+}
+
+function hasTotalLoss(text: string, structured: boolean): boolean {
+  if (TOTAL_LOSS_RE.test(text) && !negated(TOTAL_LOSS_RE, text)) return true;
+  if (DAMAGE_TYPE_RE.test(text)) return true;
+  return structured && STRUCTURED_DAMAGE_RE.test(text);
+}
+
+/** Karogi tikai no šī auto vēstures rindām; avots = konkrēts ieraksts (piem. «Copart izsole 12.03.2021»). */
+function historyFlagEvidence(rows: readonly AtraFactRow[]): AtraFlagEvidence {
+  const totalLoss = new Set<string>();
+  const commercial = new Set<string>();
+  const check = (src: string, text: string, structured: boolean) => {
+    if (!text.trim()) return;
+    if (hasTotalLoss(text, structured)) totalLoss.add(src);
+    if (COMMERCIAL_RE.test(text)) commercial.add(src);
+  };
+  for (const r of rows) {
+    if (NOT_HISTORY_ROW_RE.test(r.id) || r.flags?.wanted || r.flags?.stolen) continue;
+    const dated = (d?: string) => [r.label, atraLvDate(atraSortableDate(d))].filter(Boolean).join(" ");
+    for (const i of r.incidents ?? []) check(dated(i.date), i.summary ?? "", true);
+    for (const a of r.auctions ?? []) {
+      const src = [a.venue ? `${a.venue} izsole` : `${r.label} izsole`, atraLvDate(atraSortableDate(a.date))].filter(Boolean).join(" ");
+      check(src, a.title ?? "", true);
+    }
+    if (STRUCTURED_ONLY_ROW_RE.test(r.id)) continue;
+    check(r.label, [r.summary, r.detail].filter(Boolean).join("\n"), false);
+  }
+  return { totalLoss: [...totalLoss], commercial: [...commercial] };
 }
 
 function mileageFact(input: AtraFactsInput): AtraMileageFact {
@@ -290,7 +338,7 @@ export function buildAtraFacts(rawInput: AtraFactsInput): AtraFacts {
   const kmDeviates = listingKm > 0 && knownKm > 0 && listingKm < knownKm * 0.8;
   const prices = listings.map((l) => parseKm(l.price)).filter((n) => n > 0);
   const priceDeviates = prices.length >= 2 && Math.abs(prices[0]! - prices[prices.length - 1]!) / prices[prices.length - 1]! >= 0.2;
-  const text = found.map(rowText).join("\n");
+  const flagEvidence = historyFlagEvidence(found);
   const inspections = found.flatMap((r) => r.inspections ?? []);
   const inspectionSources = [
     ...new Set([...(input.csdd?.inspectionValidUntilIso ? ["CSDD"] : []), ...found.filter((r) => r.inspections?.length).map((r) => r.label)]),
@@ -330,7 +378,8 @@ export function buildAtraFacts(rawInput: AtraFactsInput): AtraFacts {
       sources: inspectionSources,
     },
     recalls: { count: recallItems.length, items: recallItems, sources: [...recallSources] },
-    flags: { totalLoss: TOTAL_LOSS_RE.test(text), commercial: COMMERCIAL_RE.test(text) },
+    flags: { totalLoss: flagEvidence.totalLoss.length > 0, commercial: flagEvidence.commercial.length > 0 },
+    flagEvidence,
     previews: buildAtraPreviews(input.vin, input.rows),
   };
 }

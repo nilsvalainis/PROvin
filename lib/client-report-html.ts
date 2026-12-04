@@ -75,6 +75,7 @@ import {
   buildVehicleLifecycleEvents,
   lifecycleCountryIsSoft,
   lifecycleDatedCountryRecords,
+  LIFECYCLE_RECORD_TRANSITION_NOTE_LV,
   lifecycleDetailDuplicatesCountry,
   lifecycleEventCityForCountry,
   PDF_LIFECYCLE_TITLE,
@@ -920,7 +921,12 @@ function buildPdfLifeImportHtml(e: LifecycleEvent): string {
         <span class="pdf-life-imp__side"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(fromLabel)}</span><span>${escapeHtml(fromLabel)}</span></span>
         <span class="pdf-life-imp__arrow" aria-hidden="true">→</span>
         <span class="pdf-life-imp__side"><span class="pdf-country-flag" aria-hidden="true">${pdfCountryFlagEmoji(toLabel)}</span><span>${escapeHtml(toLabel)}</span></span>
-      </p>
+      </p>${
+        // 04.12 (Nils): pāreja no fiksēta ieraksta (serviss, negadījums, izsole), ne reģistrācijas - mazs pelēks paraksts.
+        e.countryEvidence === "record"
+          ? `<p class="pdf-life-imp__note">${escapeHtml(LIFECYCLE_RECORD_TRANSITION_NOTE_LV)}</p>`
+          : ""
+      }
     </article>
   </li>`;
 }
@@ -3598,7 +3604,8 @@ ${clientReportPageChromeCss(running)}
         display:inline-flex;align-items:center;align-content:center;
         gap:4px;flex-wrap:wrap;line-height:1;
       }
-      .pdf-life-card--import{display:flex;align-items:center;justify-content:center;padding:14px 16px;}
+      .pdf-life-card--import{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:14px 16px;}
+      .pdf-life-imp__note{margin:0;font-size:var(--pdf-fs-table);font-weight:500;color:#64748b;line-height:1.3;}
       .pdf-life-imp{
         margin:0;display:flex;align-items:center;justify-content:center;gap:12px;
         font-size:var(--pdf-fs-base);font-weight:650;color:#0f172a;line-height:1.3;
