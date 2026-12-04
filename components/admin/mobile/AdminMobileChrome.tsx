@@ -664,7 +664,10 @@ export function AdminMobileSearchField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") onSubmit?.();
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onSubmit?.();
+          }
         }}
         placeholder={placeholder}
         className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--am-ink)] outline-none placeholder:text-[var(--am-ink3)]"

@@ -1,6 +1,6 @@
 # Tastatūras īsceļi un globālie `keydown` klausītāji
 
-Datums: 2026-12-04. **1. solis:** tikai audits (bez produkta izmaiņām).
+Datums: 2026-12-04. **1. solis:** audits. **2. solis (2026-12-04):** drošie labojumi - `lib/keyboard-event-guards.ts`, IME/repeat, listener cleanup, bultu `preventDefault`, pavadzīmes komentārs.
 
 Apjoms: PROVIN / IRISS / B2B **admin** un **publiskā** daļa (`components/**`, `lib/admin-save-state.ts`). Statiķi HTML prototipi (`public/*.html`, `scripts/*.html`) nav detalizēti, ja nav prod komponentes.
 
@@ -36,28 +36,28 @@ Modāļu overlay, Esc stack, fokusa slazds un daļa tastatūras konfliktu jau re
 
 ## Atradumi
 
-| ID | Smagums | Fails:rinda (orientieris) |
-|----|---------|---------------------------|
-| KBD-001 | V | vairāki `components/**` |
-| KBD-002 | V | `components/admin/AdminGlobalSearch.tsx:115-128` |
-| KBD-003 | Z | `components/admin/AdminSaveButton.tsx:35-44` |
-| KBD-004 | V | nav `isComposing` / `composition*` projektā |
-| KBD-005 | A | vairāki (sk. MOD-012) |
-| KBD-006 | V | `components/admin/IrissPasutijumiListClient.tsx:375-387` |
-| KBD-007 | V | `components/admin/AdminPhotoLightbox.tsx:83-115` |
-| KBD-008 | V | `components/admin/iriss-piedavajumi/PdPhotoSorter.tsx:236-246` |
-| KBD-009 | V | `components/iriss-offer-public/IrissOfferPublicGallery.tsx:170-179` |
-| KBD-010 | Z | `components/admin/AdminInternalRichCommentEditor.tsx:385-399` |
-| KBD-011 | V | `components/admin/IrissWaybillMobileForm.tsx:640-646` |
-| KBD-012 | Z | `components/HeaderClient.tsx:166-172` |
-| KBD-013 | V | `components/admin/AdminGlobalSearch.tsx:193-213` |
-| KBD-014 | Z | `components/admin/AdminOrderCopilotPanel.tsx:1218-1222` |
-| KBD-015 | V | `components/admin/mobile/AdminMobileChrome.tsx:666-668` |
-| KBD-016 | Z | `lib/admin-save-state.ts:17-18` |
-| KBD-017 | V | `components/admin/AdminDealerExtraMenu.tsx` (sk. MOD-016) |
-| KBD-018 | Z | `components/admin/AdminOtherPdfMenu.tsx:127-165` |
-| KBD-019 | V | `components/admin/OrderDetailWorkspace.tsx:1508-1517` |
-| KBD-020 | Z | nav `docs/**` īsceļu saraksta |
+| ID | Smagums | Statuss 2. solī | Fails:rinda (orientieris) |
+|----|---------|-----------------|---------------------------|
+| KBD-001 | V | atvērts | vairāki `components/**` |
+| KBD-002 | V | atvērts (lēmums) | `components/admin/AdminGlobalSearch.tsx:115-128` |
+| KBD-003 | Z | atvērts (lēmums) | `components/admin/AdminSaveButton.tsx:35-44` |
+| KBD-004 | V | **labots** | `lib/keyboard-event-guards.ts` |
+| KBD-005 | A | atvērts | vairāki (sk. MOD-012) |
+| KBD-006 | V | daļēji | `components/admin/IrissPasutijumiListClient.tsx:375-387` |
+| KBD-007 | V | atvērts | `components/admin/AdminPhotoLightbox.tsx:83-115` |
+| KBD-008 | V | **labots** | `components/admin/iriss-piedavajumi/PdPhotoSorter.tsx` |
+| KBD-009 | V | **labots** | `components/iriss-offer-public/IrissOfferPublicGallery.tsx` |
+| KBD-010 | Z | lēmums | `components/admin/AdminInternalRichCommentEditor.tsx:385-399` |
+| KBD-011 | V | komentārs labots | `components/admin/IrissWaybillMobileForm.tsx:623-646` |
+| KBD-012 | Z | **labots** | `components/HeaderClient.tsx:166-172` |
+| KBD-013 | V | atvērts | `components/admin/AdminGlobalSearch.tsx:193-213` |
+| KBD-014 | Z | apzināti | `components/admin/AdminOrderCopilotPanel.tsx:1218-1222` |
+| KBD-015 | V | **labots** | `components/admin/mobile/AdminMobileChrome.tsx:666-668` |
+| KBD-016 | Z | etalons | `lib/admin-save-state.ts:17-18` |
+| KBD-017 | V | atvērts | `components/admin/AdminDealerExtraMenu.tsx` (sk. MOD-016) |
+| KBD-018 | Z | etalons | `components/admin/AdminOtherPdfMenu.tsx:127-165` |
+| KBD-019 | V | atvērts | `components/admin/OrderDetailWorkspace.tsx:1508-1517` |
+| KBD-020 | Z | lēmums | nav `docs/**` īsceļu saraksta |
 
 ---
 
@@ -80,6 +80,7 @@ Modāļu overlay, Esc stack, fokusa slazds un daļa tastatūras konfliktu jau re
 - **Scenārijs:** Fokuss `textarea` vai `contentEditable`; operators spiež saglabāt.
 - **Risks:** Pārlūka „Save Page” tiek aizstāts ar app saglabāšanu (`preventDefault`) - power lietotājiem labs, mulsinoši, ja lapā vairākas saglabāšanas pogas vai nav `shortcut` pogas.
 - **Ieteikums:** **lēmums Claude/Nils:** atstāt kā ir (MOD-011) vai ignorēt, ja fokuss laukā bez modificētāja. Dokumentēt onboarding.
+- **2. solis:** `isKeyboardShortcutRepeat` - vairs nedublē saglabāšanu, ilgi turēt ⌘S.
 - **Pierādījums:** `AdminSaveButton.tsx:37-40`; `isAdminSaveShortcut` atbalsta `metaKey` un `ctrlKey` (`lib/admin-save-state.ts:17-18`). Lapotēm ar `shortcut={true}`: `OrderDetailWorkspace`, `IrissPasutijumsEditor`, `AdminMessageTemplatesPage`, `AdminBlogPostEditor`, `AdminB2bPartnerEditForm`.
 
 ### KBD-004 - Nav IME (`composition`) aizsardzības globālajiem īsceļiem
@@ -87,7 +88,7 @@ Modāļu overlay, Esc stack, fokusa slazds un daļa tastatūras konfliktu jau re
 - **Scenārijs:** Āzijas tastatūra vai LV dead-key secības; composition laikā tiek nosūtīts `keydown` (piem. `/` vai burti).
 - **Risks:** `/` var nejauši fokusēt IRISS meklēšanu; retāk - citi globālie handleri reaģē uz „nepabeigtu” ievadi.
 - **Ieteikums:** Globālajos handleros pārbaudīt `e.isComposing` vai `compositionstart`/`compositionend` (W3C UI Events).
-- **Pierādījums:** `rg isComposing|compositionstart` projektā - 0 rezultātu TS/TSX.
+- **2. solis:** `lib/keyboard-event-guards.ts` (`isKeyboardEventComposing`); ⌘K, ⌘S, `/` globālajos handleros.
 
 ### KBD-005 - Vairāki aktīvi Esc / bultu listeneri bez stack prioritātes
 
@@ -210,11 +211,12 @@ Modāļu overlay, Esc stack, fokusa slazds un daļa tastatūras konfliktu jau re
 
 ## Kopsavilkums
 
-- **20** KBD ieraksti; parāds reģistrā: `KEYBOARD_SHORTCUTS_KNOWN_DEBT_COUNT` (`lib/keyboard-shortcuts-audit.test.ts`).
-- Stiprākie trūkumi: globālais ⌘K bez fokusa/IME guards (KBD-002, KBD-004), Esc/bultu stack (KBD-005, saistīts ar MOD-012), dokumentācija (KBD-020).
-- Labs paraugs: `/` IRISS sarakstā (KBD-006), PDF izvēlne (KBD-018), `isAdminSaveShortcut` (KBD-016).
-- Nākamais solis (ārpus šī PR): izmantot MOD #1735 infrastruktūru un kopīgu `shouldIgnoreGlobalShortcut`; **nemerge** šī atskaite vien.
+- Kopā **20** KBD ieraksti; pēc 2. solī **14** vēl atvērti (`KEYBOARD_SHORTCUTS_KNOWN_DEBT_COUNT`).
+- 2. solī: `keyboard-event-guards`, IME uz ⌘K/⌘S/`/`, repeat uz saglabāšanu, `HeaderClient` Esc cleanup, bultu `preventDefault` galerijās, mobilās meklēšanas Enter, pavadzīmes komentārs.
+- Bez izmaiņām (lēmums / PR #1735): ⌘K fokusā (KBD-002), ⌘S politika (KBD-003), Esc stack (KBD-005), operatora docs (KBD-020).
+- Nākamais: `shouldIgnoreGlobalShortcut` fokusam, MOD-012 stack, lightbox editable guard (KBD-007).
 
 ## Testu saite
 
-- `lib/keyboard-shortcuts-audit.test.ts` - `it.todo` katram atvērtajam KBD, `isAdminSaveShortcut` uzvedības tests.
+- `lib/keyboard-shortcuts-audit.test.ts` - `it.todo` atvērtajiem KBD, `describe` reģistrācija labotajiem.
+- `lib/keyboard-event-guards.test.ts` - IME un repeat helperi.

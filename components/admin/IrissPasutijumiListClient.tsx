@@ -11,6 +11,7 @@ import { IrissGoogleContactsBackfillButton } from "@/components/admin/IrissGoogl
 import { IrissOverflowItem, IrissOverflowLabel, IrissOverflowMenu } from "@/components/admin/IrissOverflowMenu";
 import { IrissPasutijumiListRow } from "@/components/admin/IrissPasutijumiListRow";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
+import { isKeyboardEventComposing } from "@/lib/keyboard-event-guards";
 import {
   IRISS_ORDER_SORT_EVENT,
   IRISS_ORDER_SORT_KEY,
@@ -374,6 +375,7 @@ export function IrissPasutijumiListClient({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isKeyboardEventComposing(e)) return;
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target;
       if (t instanceof HTMLElement) {
