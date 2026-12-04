@@ -467,6 +467,7 @@ import {
   createReportSendJob,
   ORDER_DRAFT_SERVER_UPDATED_EVENT,
   fetchBgJobs,
+  bgJobAction,
   fetchOrderBgJobs,
   notifyOrderDraftServerUpdated,
   preflightReportSendJob,
@@ -478,7 +479,9 @@ import {
 import { isBgJobActive } from "@/lib/admin-bg-jobs-core";
 import {
   buildFlashMaxChainSteps,
+  findResumableFlashMaxChain,
   FLASHMAX_CHAIN_JOB_TYPE,
+  FLASHMAX_RESUME_ON_START_CONFIRM,
   flashMaxChainPhase,
   flashMaxChainResults,
   flashMaxFinishedSteps,
@@ -3564,11 +3567,34 @@ export function OrderDetailWorkspace({
       if (!orderDraftPersistenceEnabled || !payload.sessionId) return false;
       const steps = buildFlashMaxChainSteps(runs, selection);
       if (steps.length === 0) return false;
+      // 04.12: iepriekšējais FlashMax apstājās -> piedāvā turpināt no turienes (pabeigtos neģenerē vēlreiz).
+      const prevJobs = await fetchOrderBgJobs(payload.sessionId);
+      const resumable = prevJobs ? findResumableFlashMaxChain(prevJobs, Date.now()) : null;
+      const resume = resumable ? window.confirm(FLASHMAX_RESUME_ON_START_CONFIRM(resumable)) : false;
       setFlashMaxPhase("Saglabā pasūtījumu…");
       // Serveris AI kontekstu un esošos tekstus ņem no saglabātā melnraksta.
       const saved = await persistFullWorkspaceRef("flash-max", { showFlash: false });
       if (!saved) return false;
       if (flushOrderEdits) await flushOrderEdits().catch(() => false);
+      if (resume && resumable) {
+        const ref = { sessionId: payload.sessionId, id: resumable.job.id };
+        const r = await bgJobAction(ref, "retry");
+        if (!r.ok) {
+          setFlashMaxBusy(false);
+          setFlashMaxPhase(null);
+          setFlashMaxErr(`FlashMax: neizdevās turpināt - ${r.message}`);
+          return true;
+        }
+        trackBgJob(ref);
+        flashMaxChainSeenRef.current = -1;
+        flashMaxChainLiveRef.current = true;
+        flashMaxChainFinalRef.current = null;
+        setFlashReview({ status: "idle" });
+        setFlashReviewOpen(false);
+        setFlashMaxChainId(r.job.id);
+        applyFlashMaxChainJob(r.job);
+        return true;
+      }
       const p = buildAiOrderPayload();
       let started: Awaited<ReturnType<typeof startOrderTaskJob>>;
       try {

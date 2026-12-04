@@ -1,9 +1,13 @@
 /**
  * FlashMax ķēdes izpildītājs (bez servera atkarībām - tās nāk caur `deps`, testējams).
  *
- * Viens izsaukums = viens AI solis: sāk soli, izveido esošo `ai_field` darbu, izpilda to, ieraksta rezultātu
- * ķēdē un - ja ir nākamais - sāk to JAUNĀ pieprasījumā (`dispatchNext`), lai katram solim ir savs maršruta 300 s
- * logs. Soļi bez datiem tiek izlaisti uzreiz (bez AI). Kļūda -> ķēde apstājas; atkārtošanas nav.
+ * Viens izsaukums izpilda soļus pēc kārtas cilpā (katram solim esošais `ai_field` darbs, `await` tieši - bez HTTP),
+ * kamēr funkcijas laika budžets to atļauj. Jaunu AI soli sāk tikai, ja no izsaukuma sākuma pagājis mazāk par
+ * `FLASHMAX_NEW_AI_STEP_CUTOFF_MS` (tad tam paliek ≥ ~200 s no 300 s); citādi ķēde atzīmē «gaida» un to turpina
+ * nākamais admina pieprasījums (aptauja / pasūtījuma atvēršana) - svaigs pieprasījums, nevis pašizsaukums.
+ *
+ * 04.12: agrāk katrs solis POSTēja nākamo uz to pašu maršrutu -> pēc ~5 soļiem Vercel 508 (INFINITE_LOOP_DETECTED).
+ * Soļi bez datiem tiek izlaisti uzreiz (bez AI). Kļūda -> ķēde apstājas; automātiskas atkārtošanas nav.
  */
 
 import { readBgJobDoc, updateBgJob, type BgJob, type BgJobDocStore } from "@/lib/admin-bg-jobs-core";
@@ -15,7 +19,7 @@ import {
   flashMaxOutcomeFromStepJob,
   flashMaxProgress,
   flashMaxRunJobForStep,
-  flashMaxStoppedText,
+  markFlashMaxChainWaiting,
   recordFlashMaxStep,
   startFlashMaxStep,
   type FlashMaxChainInput,
@@ -48,9 +52,17 @@ export type FlashMaxChainDeps = {
   /** Izpilda soļa darbu līdz galam (šajā pieprasījumā). */
   runStepJob: (sessionId: string, jobId: string) => Promise<BgJob | null>;
   runReview: (sessionId: string, fields: FlashMaxReviewField[], input: FlashMaxChainInput) => Promise<FlashMaxChainReview>;
-  /** Sāk soli `index` jaunā pieprasījumā (savs 300 s logs). `false` - neizdevās. */
-  dispatchNext: (sessionId: string, chainId: string, index: number) => Promise<boolean>;
+  /** Šī funkcijas izsaukuma (pieprasījuma) sākums, ms - no tā skaita `maxDuration` 300 s. */
+  invocationStartMs: number;
+  /** Žurnāls (serverī - console). */
+  log?: (event: string, data: Record<string, unknown>) => void;
 };
+
+/**
+ * Jaunu AI soli (arī noslēguma pārbaudi) sāk tikai, ja no izsaukuma sākuma pagājis mazāk - tad tam paliek
+ * ≥ ~200 s no maršruta 300 s. Pirmo AI soli izsaukumā sāk vienmēr (progress garantēts).
+ */
+export const FLASHMAX_NEW_AI_STEP_CUTOFF_MS = 100_000;
 
 function plain(html: string | undefined | null): string {
   return adminRichHtmlToPlainText(html ?? "").trim();
@@ -115,28 +127,12 @@ function errText(e: unknown): string {
   return (e instanceof Error ? e.message : String(e)).slice(0, 200) || "nezināma kļūda";
 }
 
-/** Nevarēja sākt nākamo soli (pieprasījums neaizgāja): ķēde apstājas PIE nākamā soļa (tas paliek «pending»). */
-export function failFlashMaxDispatch(job: BgJob, nextIndex: number, nowIso: string): BgJob | null {
-  const p = flashMaxProgress(job);
-  if (!p || job.status !== "running" || p.current !== nextIndex || p.steps[nextIndex]?.status !== "pending") return null;
-  const label = p.steps[nextIndex]!.label;
-  const error = flashMaxStoppedText(label, "nevarēja sākt soli");
-  return {
-    ...job,
-    status: "error",
-    updatedAt: nowIso,
-    finishedAt: nowIso,
-    error,
-    log: [...job.log, { at: nowIso, status: "error" as const, note: error }].slice(-30),
-    result: { ...p, stoppedAt: label } as unknown as Record<string, unknown>,
-  };
-}
-
 /**
- * Izpilda soli `index` (un uzreiz izlaižamos aiz tā). Droši izsaukt vairākkārt: soli sāk tikai, ja ķēde to gaida.
+ * Izpilda ķēdi no soļa `index` pēc kārtas, kamēr pietiek laika (sk. `FLASHMAX_NEW_AI_STEP_CUTOFF_MS`).
+ * Droši izsaukt vairākkārt / paralēli: soli sāk tikai, ja ķēde to gaida (CAS) - otrs izsaukums neko nedara.
  * Atgriež ķēdes darbu pēc izsaukuma (`null` - nekas netika darīts).
  */
-export async function runFlashMaxChainStep(sessionId: string, chainId: string, index: number, deps: FlashMaxChainDeps): Promise<BgJob | null> {
+export async function runFlashMaxChain(sessionId: string, chainId: string, index: number, deps: FlashMaxChainDeps): Promise<BgJob | null> {
   const iso = () => new Date(deps.now()).toISOString();
   const doc = await readBgJobDoc(deps.store, sessionId);
   const chain = doc.jobs.find((j) => j.id === chainId);
@@ -147,13 +143,22 @@ export async function runFlashMaxChainStep(sessionId: string, chainId: string, i
 
   let i = index;
   let last: BgJob | null = null;
+  let aiSteps = 0;
   for (;;) {
+    const elapsed = deps.now() - deps.invocationStartMs;
+    if (aiSteps > 0 && elapsed >= FLASHMAX_NEW_AI_STEP_CUTOFF_MS) {
+      // Laika budžets: nākamo soli sāks nākamais admina pieprasījums (nevis pašizsaukums - 508).
+      const waiting = await updateBgJob(deps.store, sessionId, chainId, (j) => markFlashMaxChainWaiting(j, i, iso()));
+      deps.log?.("pause", { sessionId, chainId, index: i, elapsedMs: elapsed, aiSteps, marked: Boolean(waiting) });
+      return waiting ?? last;
+    }
     const started = await updateBgJob(deps.store, sessionId, chainId, (j) => startFlashMaxStep(j, i, iso()));
     if (!started) return last;
     const step = input.steps[i];
     if (!step) return record(i, { status: "error", detail: "nezināms solis" });
 
     if (step.jobId === FLASHMAX_REVIEW_STEP_ID) {
+      aiSteps += 1;
       // Noslēguma pārbaude: šīs ķēdes veiksmīgie lauki (pašreizējais teksts melnrakstā). Kļūda tekstus neaiztiek.
       const p = flashMaxProgress(started);
       const okSteps = (p?.steps ?? []).filter((st) => st.status === "ok" && st.runId !== FLASHMAX_REVIEW_STEP_ID);
@@ -193,6 +198,7 @@ export async function runFlashMaxChainStep(sessionId: string, chainId: string, i
       continue;
     }
 
+    aiSteps += 1;
     const spec = flashMaxStepJobSpec(sessionId, input, i, d);
     if (!spec.ok) return record(i, { status: "error", detail: spec.error });
     let created: Awaited<ReturnType<FlashMaxChainDeps["createStepJob"]>>;
@@ -210,11 +216,9 @@ export async function runFlashMaxChainStep(sessionId: string, chainId: string, i
       finished = null;
     }
     if (!finished) finished = (await readBgJobDoc(deps.store, sessionId)).jobs.find((j) => j.id === created.job.id) ?? null;
-    const rec = await record(i, flashMaxOutcomeFromStepJob(finished));
-    if (!rec || rec.status !== "running") return rec;
-    // Nākamais solis - jaunā pieprasījumā (savs 300 s logs). Neizdodas -> ķēde apstājas, atkārtošanas nav.
-    const ok = await deps.dispatchNext(sessionId, chainId, i + 1).catch(() => false);
-    if (ok) return rec;
-    return (await updateBgJob(deps.store, sessionId, chainId, (j) => failFlashMaxDispatch(j, i + 1, iso()))) ?? rec;
+    last = await record(i, flashMaxOutcomeFromStepJob(finished));
+    if (!last || last.status !== "running") return last;
+    // Nākamais solis - tajā pašā cilpā (bez HTTP); laika budžetu pārbauda cikla sākumā.
+    i += 1;
   }
 }

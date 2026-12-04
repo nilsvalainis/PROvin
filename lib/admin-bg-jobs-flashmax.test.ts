@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildBgJob, BG_JOB_STALE_MS, isBgJobStale, type BgJob } from "@/lib/admin-bg-jobs-core";
 import {
   buildFlashMaxChainSteps,
+  findResumableFlashMaxChain,
+  FLASHMAX_CONTINUE_IDLE_MS,
   flashMaxBannerLine,
   flashMaxChainResults,
   flashMaxOutcomeFromStepJob,
@@ -10,10 +12,13 @@ import {
   FLASHMAX_CHAIN_JOB_TYPE,
   FLASHMAX_REVIEW_STEP_ID,
   initialFlashMaxProgress,
+  isFlashMaxChainWaiting,
+  markFlashMaxChainWaiting,
   parseFlashMaxChainInput,
   reconcileStaleFlashMaxChain,
   recordFlashMaxStep,
   resumeFlashMaxChain,
+  shouldContinueFlashMaxChain,
   startFlashMaxStep,
 } from "@/lib/admin-bg-jobs-flashmax";
 import { AI_FIELD_EMPTY_DATA_ERRORS } from "@/lib/admin-bg-jobs-order-tasks";
@@ -176,5 +181,47 @@ describe("FlashMax ķēdes pāreja", () => {
     expect(done.status).toBe("done");
     expect(flashMaxProgress(done)!.review).toMatchObject({ status: "done", findings: [{ id: "f1" }] });
     expect(flashMaxBannerLine(done).detail).toContain("1 ieteikums");
+  });
+});
+
+describe("FlashMax gaidīšana un turpinājums (04.12 - bez HTTP pašizsaukumiem)", () => {
+  it("laika budžeta pauze: ķēde gaida, aptauja to turpina; sākot soli, atzīme pazūd", () => {
+    const s1 = step({ ...chain(["incidents", "summary"]), status: "running" }, 0, { status: "ok" }, 1);
+    expect(isFlashMaxChainWaiting(s1)).toBe(true);
+    // Uzreiz pēc soļa (izpildītājs vēl strādā) - neviens cits neķeras klāt.
+    expect(shouldContinueFlashMaxChain(s1, Date.parse(at(3)))).toBe(false);
+    expect(shouldContinueFlashMaxChain(s1, Date.parse(at(2)) + FLASHMAX_CONTINUE_IDLE_MS + 1000)).toBe(true);
+    const waiting = markFlashMaxChainWaiting(s1, 1, at(3))!;
+    expect(flashMaxProgress(waiting)!.waitingAt).toBe(at(3));
+    expect(shouldContinueFlashMaxChain(waiting, Date.parse(at(4)))).toBe(true);
+    // Gaidošā ķēde nav «pārtrūkusi», arī ja aptauja nāk pēc > 330 s.
+    expect(isBgJobStale(waiting, Date.parse(at(3)) + BG_JOB_STALE_MS + 1000)).toBe(true);
+    const started = startFlashMaxStep(waiting, 1, at(500))!;
+    expect(flashMaxProgress(started)!.waitingAt).toBeUndefined();
+    expect(isFlashMaxChainWaiting(started)).toBe(false);
+    expect(shouldContinueFlashMaxChain(started, Date.parse(at(900)))).toBe(false);
+    // Atzīmēt var tikai gaidāmo soli.
+    expect(markFlashMaxChainWaiting(started, 1, at(501))).toBeNull();
+  });
+
+  it("apstājusies / gatava / atcelta ķēde netiek turpināta automātiski", () => {
+    const s = startFlashMaxStep(chain(["incidents"]), 0, at(1))!;
+    const err = recordFlashMaxStep(s, 0, { status: "error", detail: "AI" }, at(2))!;
+    expect(shouldContinueFlashMaxChain(err, Date.parse(at(9999)))).toBe(false);
+    expect(shouldContinueFlashMaxChain({ ...s, status: "cancelled" }, Date.parse(at(9999)))).toBe(false);
+  });
+
+  it("jauns palaidiens pēc kļūdas: piedāvā turpināt no apstāšanās vietas", () => {
+    let j = step({ ...chain(["incidents", "summary", "inspection"]), status: "running" }, 0, { status: "ok" }, 1);
+    j = step(j, 1, { status: "ok" }, 3);
+    const s = startFlashMaxStep(j, 2, at(5))!;
+    const err = recordFlashMaxStep(s, 2, { status: "error", detail: "nevarēja sākt soli" }, at(6))!;
+    const r = findResumableFlashMaxChain([err], Date.parse(at(60)));
+    expect(r).toMatchObject({ label: "INSPECTION", finished: 2, total: 4 });
+    expect(findResumableFlashMaxChain([{ ...err, dismissedAt: at(7) }], Date.parse(at(60)))).toBeNull();
+    expect(findResumableFlashMaxChain([err], Date.parse(at(6)) + 25 * 3_600_000)).toBeNull();
+    // Jaunāka gatava ķēde -> nav ko turpināt.
+    const done = { ...err, id: "jchain0002", status: "done" as const, updatedAt: at(100) };
+    expect(findResumableFlashMaxChain([err, done], Date.parse(at(120)))).toBeNull();
   });
 });

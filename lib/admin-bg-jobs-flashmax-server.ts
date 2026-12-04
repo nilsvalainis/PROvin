@@ -2,27 +2,18 @@ import "server-only";
 
 /**
  * FlashMax ķēde serverī: īstās atkarības izpildītājam (`admin-bg-jobs-flashmax-runner`).
- * Nākamo soli sāk ar iekšēju POST uz `/api/admin/bg-jobs` (`op: "flashmax_step"`) ar tā paša admina sesijas
- * sīkdatni, kas sāka ķēdi (tikai atmiņā, nekur netiek saglabāta) - tā katrs solis dabū savu 300 s logu.
+ * Soļi iet pēc kārtas vienā izsaukumā (bez HTTP pašizsaukumiem, bez sīkdatņu pārsūtīšanas); ja beidzas laiks,
+ * ķēdi turpina nākamais admina pieprasījums uz `/api/admin/bg-jobs` (sk. `shouldContinueFlashMaxChain`).
  */
 
 import { createBgJobInStore, newBgJobId } from "@/lib/admin-bg-jobs-core";
-import type { FlashMaxChainReview, FlashMaxChainInput } from "@/lib/admin-bg-jobs-flashmax";
-import { runFlashMaxChainStep, type FlashMaxChainDeps, type FlashMaxDraftSnapshot } from "@/lib/admin-bg-jobs-flashmax-runner";
+import { flashMaxProgress, type FlashMaxChainReview, type FlashMaxChainInput } from "@/lib/admin-bg-jobs-flashmax";
+import { runFlashMaxChain, type FlashMaxChainDeps, type FlashMaxDraftSnapshot } from "@/lib/admin-bg-jobs-flashmax-runner";
 import { AI_FIELD_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
 import { runAdminBgJob } from "@/lib/admin-bg-jobs-server";
 import { adminBgJobStore } from "@/lib/admin-bg-jobs-store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import type { FlashMaxReviewField } from "@/lib/flash-max-final-review";
-
-export type FlashMaxForward = {
-  /** Pieprasījuma izcelsme (piem. https://www.provin.lv). */
-  origin: string;
-  /** Admina sesijas sīkdatne (Cookie galvene) - tikai pārsūtīšanai nākamajam solim. */
-  cookie: string;
-};
-
-const DISPATCH_TIMEOUT_MS = 20_000;
 
 async function readDraft(sessionId: string): Promise<FlashMaxDraftSnapshot> {
   const { readOrderDraftUncached } = await import("@/lib/admin-order-draft-store");
@@ -86,10 +77,11 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   return { status: "done", findings: r.findings, fieldLabels: Object.fromEntries(clipped.map((f) => [f.id, f.label])) };
 }
 
-export function adminFlashMaxChainDeps(fwd: FlashMaxForward): FlashMaxChainDeps {
+export function adminFlashMaxChainDeps(invocationStartMs: number): FlashMaxChainDeps {
   return {
     store: adminBgJobStore,
     now: () => Date.now(),
+    invocationStartMs,
     readDraft,
     createStepJob: (sessionId, spec) =>
       createBgJobInStore(adminBgJobStore, sessionId, {
@@ -105,30 +97,26 @@ export function adminFlashMaxChainDeps(fwd: FlashMaxForward): FlashMaxChainDeps 
       }),
     runStepJob: (sessionId, jobId) => runAdminBgJob(sessionId, jobId),
     runReview,
-    async dispatchNext(sessionId, chainId, index) {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), DISPATCH_TIMEOUT_MS);
-      try {
-        const res = await fetch(`${fwd.origin}/api/admin/bg-jobs`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Cookie: fwd.cookie, Origin: fwd.origin },
-          body: JSON.stringify({ op: "flashmax_step", sessionId, id: chainId, index }),
-          cache: "no-store",
-          signal: ctrl.signal,
-        });
-        if (!res.ok) console.error("[flashmax-chain] dispatch", { sessionId, chainId, index, status: res.status });
-        return res.ok;
-      } catch (e) {
-        console.error("[flashmax-chain] dispatch", { sessionId, chainId, index, error: e instanceof Error ? e.message : String(e) });
-        return false;
-      } finally {
-        clearTimeout(t);
-      }
-    },
+    log: (event, data) => console.info(`[flashmax-chain] ${event}`, data),
   };
 }
 
-export async function runAdminFlashMaxChainStep(sessionId: string, chainId: string, index: number, fwd: FlashMaxForward): Promise<void> {
-  const r = await runFlashMaxChainStep(sessionId, chainId, index, adminFlashMaxChainDeps(fwd));
-  console.info("[flashmax-chain] step", { sessionId, chainId, index, status: r?.status ?? "skipped", error: r?.error?.slice(0, 160) });
+/**
+ * Izpilda ķēdi no soļa `index` šajā izsaukumā (`after()`), kamēr pietiek laika. `invocationStartMs` -
+ * pieprasījuma sākums (maršruta `maxDuration` skaitās no tā).
+ */
+export async function runAdminFlashMaxChain(sessionId: string, chainId: string, index: number, invocationStartMs: number): Promise<void> {
+  const r = await runFlashMaxChain(sessionId, chainId, index, adminFlashMaxChainDeps(invocationStartMs));
+  const p = r ? flashMaxProgress(r) : null;
+  console.info("[flashmax-chain] run", {
+    sessionId,
+    chainId,
+    fromIndex: index,
+    status: r?.status ?? "skipped",
+    current: p?.current,
+    total: p?.total,
+    waiting: Boolean(p?.waitingAt),
+    elapsedMs: Date.now() - invocationStartMs,
+    error: r?.error?.slice(0, 160),
+  });
 }
