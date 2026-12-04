@@ -48,6 +48,11 @@ vi.mock("@/lib/order-dropbox", () => ({
 }));
 vi.mock("@/lib/admin-audit-complete-store", () => ({ setAuditDeadlineComplete: m.complete }));
 vi.mock("@/lib/review-ask-store", () => ({ enqueueReviewAskAfterReport: m.enqueueReview }));
+vi.mock("@/lib/notify-report-send-lock-store", () => ({
+  acquireNotifyReportSendLock: async () => ({ action: "run" as const }),
+  completeNotifyReportSendLock: async () => undefined,
+  releaseNotifyReportSendLock: async () => undefined,
+}));
 
 import { POST } from "@/app/api/admin/notify-report-ready/route";
 

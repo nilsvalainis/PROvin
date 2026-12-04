@@ -72,27 +72,31 @@ export async function recordManualOneautoPurchase(args: {
     const record: Record<string, unknown> = {};
     for (const [id, row] of Object.entries(merged)) if (row) record[id] = row;
     const requeueForAi = historyOk && sameVin && manualPurchaseNeedsDealerAiRun(existing);
-    await upsertDealerDataJob(args.sessionId, {
-      vin,
-      ...(requeueForAi
-        ? {
-            // Bez AI komentāriem «Ielasīts» nav: cron pabeidz no jau nopirktā RAW (bez jauna maksas soļa).
-            status: "pending" as const,
-            serviceEventCount: events,
-            nextRetryAt: new Date().toISOString(),
-            runId: "",
-          }
-        : historyOk && existing?.status !== "running"
-        ? {
-            status: "done" as const,
-            serviceEventCount: events,
-            finishedAt: new Date().toISOString(),
-            ...(existing ? {} : { trigger: "manual" as const }),
-          }
-        : {}),
-      paidOutcomes: outcomes,
-      oneautoResults: record,
-    });
+    await upsertDealerDataJob(
+      args.sessionId,
+      {
+        vin,
+        ...(requeueForAi
+          ? {
+              // Bez AI komentāriem «Ielasīts» nav: cron pabeidz no jau nopirktā RAW (bez jauna maksas soļa).
+              status: "pending" as const,
+              serviceEventCount: events,
+              nextRetryAt: new Date().toISOString(),
+              runId: "",
+            }
+          : historyOk && existing?.status !== "running"
+            ? {
+                status: "done" as const,
+                serviceEventCount: events,
+                finishedAt: new Date().toISOString(),
+                ...(existing ? {} : { trigger: "manual" as const }),
+              }
+            : {}),
+        paidOutcomes: outcomes,
+        oneautoResults: record,
+      },
+      { force: requeueForAi },
+    );
   } catch (err) {
     console.error("[oneauto-manual-purchase] record failed", { sessionId: args.sessionId, err });
   }

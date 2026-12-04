@@ -48,6 +48,11 @@ vi.mock("@/lib/dropbox-client", () => ({ getDropboxClient: () => null }));
 vi.mock("@/lib/admin-audit-complete-store", () => ({ setAuditDeadlineComplete: async () => ({ ok: true, completedAt: null }) }));
 vi.mock("@/lib/review-ask-store", () => ({ enqueueReviewAskAfterReport: async () => true }));
 vi.mock("@/lib/order-client-marks-store", () => ({ recordDealerSendOnServer: m.recordDealer }));
+vi.mock("@/lib/notify-report-send-lock-store", () => ({
+  acquireNotifyReportSendLock: async () => ({ action: "run" as const }),
+  completeNotifyReportSendLock: async () => undefined,
+  releaseNotifyReportSendLock: async () => undefined,
+}));
 
 import { POST } from "@/app/api/admin/notify-report-ready/route";
 

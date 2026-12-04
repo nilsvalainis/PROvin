@@ -54,6 +54,11 @@ vi.mock("@/lib/order-client-marks-store", () => ({
   recordAuditSendOnServer: m.recordAudit,
   updateOrderClientMarks: m.updateMarks,
 }));
+vi.mock("@/lib/notify-report-send-lock-store", () => ({
+  acquireNotifyReportSendLock: async () => ({ action: "run" as const }),
+  completeNotifyReportSendLock: async () => undefined,
+  releaseNotifyReportSendLock: async () => undefined,
+}));
 
 import { POST } from "@/app/api/admin/notify-report-ready/route";
 

@@ -75,6 +75,7 @@ describe("ēnu lauki darba ierakstā", () => {
       "s1",
     )!;
     const same = mergeDealerDataJobPatch("s1", current, { vin: current.vin, status: "running" });
+    expect(same.status).toBe("done");
     expect(same.shadowGate?.verdict).toBe("would_send");
     expect(same.shadowFeedback?.correct).toBe(true);
     const changed = mergeDealerDataJobPatch("s1", current, { vin: "W0LJ7BJBSBV658020" });

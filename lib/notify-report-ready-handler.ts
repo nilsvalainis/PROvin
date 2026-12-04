@@ -42,6 +42,12 @@ import { recordAuditSendOnServer, recordDealerSendOnServer, updateOrderClientMar
 import { dealerExtraFilesError, dealerSentFilesFromAttachments } from "@/lib/dealer-send-extra-files";
 import { reviewCarLabel } from "@/lib/review-ask";
 import { enqueueReviewAskAfterReport } from "@/lib/review-ask-store";
+import { reportSendContentKey } from "@/lib/admin-bg-jobs-report-send";
+import {
+  acquireNotifyReportSendLock,
+  completeNotifyReportSendLock,
+  releaseNotifyReportSendLock,
+} from "@/lib/notify-report-send-lock-store";
 import { getB2bPartnerByEmail } from "@/lib/b2b-partner-store";
 import {
   evaluateReportRecipient,
@@ -452,6 +458,20 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   const emailContextWithContract =
     order.withdrawalWaiverAck === true && !mailB2b ? { ...(emailContext ?? {}), contractNote: true } : emailContext;
 
+  const reportSendKey = reportSendContentKey({
+    customerEmail: to,
+    customSubject: customMail?.subject,
+    customText: customMail?.text,
+    lang: reportLang,
+    dealerSend: dealerSendInput,
+    auditSend: auditSendInput,
+    attachmentNames: manualAttachments.map((a) => a.filename),
+  });
+  const sendLock = await acquireNotifyReportSendLock(sessionId, reportSendKey);
+  if (sendLock.action === "replay") {
+    return NextResponse.json(sendLock.response);
+  }
+
   try {
     await sendReportReadyEmail({
       to,
@@ -484,6 +504,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       console.error("[api/admin/notify-report-ready] client report archive persist:", persistErr);
     }
   } catch (e) {
+    await releaseNotifyReportSendLock(sessionId, reportSendKey);
     const message = e instanceof Error ? e.message : "Nezināma kļūda";
     console.error("[api/admin/notify-report-ready]", e);
     return NextResponse.json({ error: "send_failed", message }, { status: 500 });
@@ -630,12 +651,14 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       )
     : null;
 
-  return NextResponse.json({
+  const responseBody: Record<string, unknown> = {
     ok: true,
     sentTo: to,
     sentToSource,
     ...(serverSend ? { serverSend } : {}),
     ...(dealerMarks ? { dealerMarks } : {}),
     ...(auditMarks ? { auditMarks } : {}),
-  });
+  };
+  await completeNotifyReportSendLock(sessionId, reportSendKey, responseBody);
+  return NextResponse.json(responseBody);
 }
