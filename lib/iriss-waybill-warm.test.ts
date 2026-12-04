@@ -22,9 +22,61 @@ import {
 } from "@/lib/iriss-waybill-worker-poll";
 import { applyWaybillPageSeen, emptyTtrControlDoc, parseTtrControlDoc, waybillPageSeenNeedsWrite } from "@/lib/iriss-ttr-control";
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- Playwright imitācija testos */
+type MockDialogHandler = (dialog: {
+  message: () => string;
+  accept: () => Promise<void>;
+  dismiss: () => Promise<void>;
+}) => void;
 
-type Rec = { calls: string[]; form: Record<string, string> | null; helpers: any; onSave?: () => void; onStop?: () => void; adapters: number };
+type MockRouteHandler = (route: {
+  request: () => { url: () => string; postData: () => string; method: () => string };
+  abort: () => Promise<void>;
+  fallback: () => Promise<void>;
+}) => Promise<void>;
+
+type MockPage = {
+  dialogHandlers: MockDialogHandler[];
+  closed: boolean;
+  evaluate: ReturnType<typeof vi.fn>;
+  on: (ev: string, h: MockDialogHandler) => void;
+  setDefaultTimeout: () => void;
+  isClosed: () => boolean;
+  waitForLoadState: () => Promise<void>;
+  close: () => Promise<void>;
+};
+
+type MockContext = {
+  routes: MockRouteHandler[];
+  initScripts: number;
+  pages: MockPage[];
+  closed: boolean;
+  route: (pattern: string, handler: MockRouteHandler) => Promise<void>;
+  addInitScript: () => Promise<void>;
+  newPage: () => Promise<MockPage>;
+  close: () => Promise<void>;
+};
+
+type MockBrowser = {
+  closed: boolean;
+  newContext: () => Promise<MockContext>;
+  close: () => Promise<void>;
+  isConnected: () => boolean;
+  on: () => void;
+};
+
+type WaybillWarmHelpers = {
+  setPhase: (phase: string) => Promise<void>;
+  safeClick: (button: { click: ReturnType<typeof vi.fn> }, label: string) => Promise<void>;
+};
+
+type Rec = {
+  calls: string[];
+  form: Record<string, string> | null;
+  helpers: WaybillWarmHelpers | null;
+  onSave?: () => void;
+  onStop?: () => void;
+  adapters: number;
+};
 declare global {
   var __wt: Rec;
 }
@@ -61,13 +113,17 @@ module.exports.createAdapter = createAdapter;
 `;
 
 function fakePlaywright() {
-  const rec = { launches: 0, contexts: [] as any[], browserClosed: 0 };
-  const mkPage = () => {
-    const p: any = {
-      dialogHandlers: [] as any[],
+  const rec: { launches: number; contexts: MockContext[]; browserClosed: number } = {
+    launches: 0,
+    contexts: [],
+    browserClosed: 0,
+  };
+  const mkPage = (): MockPage => {
+    const p: MockPage = {
+      dialogHandlers: [],
       closed: false,
       evaluate: vi.fn(async () => ""),
-      on(ev: string, h: any) {
+      on(ev: string, h: MockDialogHandler) {
         if (ev === "dialog") p.dialogHandlers.push(h);
       },
       setDefaultTimeout() {},
@@ -79,13 +135,13 @@ function fakePlaywright() {
     };
     return p;
   };
-  const mkContext = () => {
-    const c: any = {
-      routes: [] as any[],
+  const mkContext = (): MockContext => {
+    const c: MockContext = {
+      routes: [],
       initScripts: 0,
-      pages: [] as any[],
+      pages: [],
       closed: false,
-      route: async (_p: string, h: any) => void c.routes.push(h),
+      route: async (_p: string, h: MockRouteHandler) => void c.routes.push(h),
       addInitScript: async () => void (c.initScripts += 1),
       newPage: async () => {
         const p = mkPage();
@@ -99,7 +155,7 @@ function fakePlaywright() {
     rec.contexts.push(c);
     return c;
   };
-  const browser: any = {
+  const browser: MockBrowser = {
     closed: false,
     newContext: async () => mkContext(),
     close: async () => {
@@ -120,7 +176,7 @@ function fakePlaywright() {
 }
 
 /** Tīkla sargs: "abort" vai "pass". */
-async function probeRoute(ctx: any, url: string, postData = "") {
+async function probeRoute(ctx: MockContext, url: string, postData = "") {
   let r = "";
   await ctx.routes[0]({
     request: () => ({ url: () => url, postData: () => postData, method: () => "POST" }),
@@ -135,7 +191,7 @@ async function probeRoute(ctx: any, url: string, postData = "") {
 }
 
 /** Dialogu sargs: "accept" vai "dismiss". */
-function probeDialog(page: any, message: string) {
+function probeDialog(page: MockPage, message: string) {
   let r = "";
   page.dialogHandlers[0]({
     message: () => message,
@@ -287,19 +343,20 @@ describe("silts pārlūks: drošības sargi paliek tādi paši", () => {
   it("Saglabāt tikai save solim; «Pārtraukt» un anulēšana nav pieejama fill/save/sync", async () => {
     const pool = makePool();
     for (const step of ["fill", "sync"]) {
-      const d: any = await pool.driverFor(1, step);
+      const d = await pool.driverFor(1, step);
       await d.open({ jobId: "j1", ctx: 1 });
       await expect(d.clickSave()).rejects.toThrow(/tikai save/);
       expect(d.stopWaybill).toBeUndefined();
       expect(d.annulWaybill).toBeUndefined();
+      if (!globalThis.__wt.helpers) throw new Error("helpers expected");
       await expect(globalThis.__wt.helpers.setPhase("annul")).rejects.toThrow(/pārtraukšana drīkst tikai/);
       await d.close({ keepPage: true });
     }
-    const save: any = await pool.driverFor(1, "save");
+    const save = await pool.driverFor(1, "save");
     expect(save.stopWaybill).toBeUndefined();
     expect(save.annulWaybill).toBeUndefined();
     await save.close({ keepPage: true });
-    const stop: any = await pool.driverFor(1, "stop");
+    const stop = await pool.driverFor(1, "stop");
     expect(typeof stop.stopWaybill).toBe("function");
     expect(stop.annulWaybill).toBeUndefined();
     await expect(stop.clickSave()).rejects.toThrow(/tikai save/);
@@ -307,14 +364,14 @@ describe("silts pārlūks: drošības sargi paliek tādi paši", () => {
 
   it("tīkla sargs: pārtraukšana/anulēšana bloķēta visos soļos, «Pārtraukt» uz CSDD tikai stop soļa annul fāzē", async () => {
     const pool = makePool();
-    const fill: any = await pool.driverFor(1, "fill");
+    const fill = await pool.driverFor(1, "fill");
     await fill.open({ jobId: "j1", ctx: 1 });
     const ctx = pw.rec.contexts[0];
     expect(await probeRoute(ctx, `${CSDD}/?ex=lapv_par`, "a=partraukt")).toBe("abort");
     expect(await probeRoute(ctx, `${CSDD}/?ex=lapv&a=3`)).toBe("pass");
     await fill.close({ keepPage: true });
 
-    const stop: any = await pool.driverFor(1, "stop");
+    const stop = await pool.driverFor(1, "stop");
     await stop.open({ jobId: "j1", ctx: 1 });
     const seen: string[] = [];
     globalThis.__wt.onStop = () => {
@@ -322,13 +379,14 @@ describe("silts pārlūks: drošības sargi paliek tādi paši", () => {
       void probeRoute(ctx, "https://example.com/?partraukt=1").then((r) => seen.push(`cits:${r}`));
       void probeRoute(ctx, `${CSDD}/?ex=lapv_dzest`, "partraukt dzēst").then((r) => seen.push(`dzest:${r}`));
     };
+    if (!stop.stopWaybill) throw new Error("stop solim jābūt stopWaybill");
     await stop.stopWaybill({ waybillNo: "P01111", plate: "B193-7" });
     await new Promise((r) => setTimeout(r, 0));
     expect(seen.sort()).toEqual(["cits:abort", "csdd:pass", "dzest:abort"]);
     await stop.close({ keepPage: true });
     // Pēc stop soļa tā pati sesija vairs neko nepārtrauc (fāze un adrese atiestatītas).
     expect(await probeRoute(ctx, `${CSDD}/?ex=lapv_par`, "a=partraukt")).toBe("abort");
-    const save: any = await pool.driverFor(1, "save");
+    const save = await pool.driverFor(1, "save");
     await save.open({ jobId: "j1", ctx: 1 });
     expect(await probeRoute(ctx, `${CSDD}/?ex=lapv_par`, "a=partraukt")).toBe("abort");
     expect(await probeRoute(ctx, `${CSDD}/?ex=anul`)).toBe("abort");
@@ -336,12 +394,12 @@ describe("silts pārlūks: drošības sargi paliek tādi paši", () => {
 
   it("dialogu sargs: ārpus save noraida; save fāzē apstiprina, bet pārtraukšanas/anulēšanas/paziņošanas tekstu noraida", async () => {
     const pool = makePool();
-    const fill: any = await pool.driverFor(1, "fill");
+    const fill = await pool.driverFor(1, "fill");
     await fill.open({ jobId: "j1", ctx: 1 });
     const page = pw.rec.contexts[0].pages[0];
     expect(probeDialog(page, "Vai saglabāt?")).toBe("dismiss");
     await fill.close({ keepPage: true });
-    const save: any = await pool.driverFor(1, "save");
+    const save = await pool.driverFor(1, "save");
     await save.open({ jobId: "j1", ctx: 1 });
     const seen: string[] = [];
     globalThis.__wt.onSave = () => {
@@ -359,9 +417,10 @@ describe("silts pārlūks: drošības sargi paliek tādi paši", () => {
 
   it("klikšķu sargs: Anulēt/Pārtraukt/Paziņot nekad ārpus annul; annul fāzē tikai «Pārtraukt!», nekad Anulēt vai Paziņot", async () => {
     const pool = makePool();
-    const fill: any = await pool.driverFor(1, "fill");
+    const fill = await pool.driverFor(1, "fill");
     await fill.open({ jobId: "j1", ctx: 1 });
     const h = globalThis.__wt.helpers;
+    if (!h) throw new Error("helpers expected");
     for (const t of ["Anulēt", "Pārtraukt!", "Paziņot klientam", "Saglabāt"]) {
       const b = fakeButton(t);
       await expect(h.safeClick(b, "t")).rejects.toThrow(/klikšķis aizliegts/);
@@ -369,10 +428,11 @@ describe("silts pārlūks: drošības sargi paliek tādi paši", () => {
     }
     await fill.close({ keepPage: true });
     // Vecā soļa palīgi pēc close vairs nedarbojas (sesija pieder nākamajam solim).
-    const stop: any = await pool.driverFor(1, "stop");
+    const stop = await pool.driverFor(1, "stop");
     await expect(h.safeClick(fakeButton("Jauna pavadzīme"), "t")).rejects.toThrow();
     await stop.open({ jobId: "j1", ctx: 1 });
     const hs = globalThis.__wt.helpers;
+    if (!hs) throw new Error("helpers expected");
     await hs.setPhase("annul");
     const ok = fakeButton("Pārtraukt!");
     await hs.safeClick(ok, "annul");

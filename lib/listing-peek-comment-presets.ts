@@ -557,12 +557,12 @@ export function parseListingPeekAiPayload(raw: unknown): {
   const obj = coerceJsonObject(raw);
   if (!obj) return null;
   const lines = emptyPeekLines();
-  let any = false;
+  let hasPresetField = false;
   for (const id of LISTING_PEEK_TOPIC_IDS) {
     const v = obj[id];
     if (typeof v === "string" && v.trim()) {
       lines[id] = stripListingPeekMarkdown(v.trim()).slice(0, 1200);
-      any = true;
+      hasPresetField = true;
     }
   }
   const letterRaw =
@@ -570,7 +570,7 @@ export function parseListingPeekAiPayload(raw: unknown): {
     (typeof obj.text === "string" && obj.text.trim()) ||
     "";
   const letter = letterRaw ? stripListingPeekMarkdown(letterRaw) : "";
-  if (!any && !letter && !("closer" in obj)) return null;
+  if (!hasPresetField && !letter && !("closer" in obj)) return null;
   return {
     closer: obj.closer === true || obj.closer === "true" || Boolean(listingPeekCloserInText(letter)),
     lines,

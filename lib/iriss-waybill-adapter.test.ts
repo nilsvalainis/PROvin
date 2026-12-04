@@ -19,8 +19,32 @@ import {
 } from "@/scripts/iriss-ttr/waybill-scripts-core.mjs";
 
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const adapterMod: any = require("../scripts/iriss-ttr/waybill-adapter.cjs");
+type WaybillAdapterInstance = {
+  open: (page: unknown, input: unknown, helpers: unknown) => Promise<void>;
+  findActiveWaybill: (page: unknown, input: unknown, helpers: unknown) => Promise<unknown>;
+  openFromTradeAct: (page: unknown, input: unknown, helpers: unknown) => Promise<boolean>;
+  openNewWaybill: (page: unknown, input: unknown, helpers: unknown) => Promise<void>;
+  fillForm: (page: unknown, values: unknown, helpers: unknown) => Promise<void>;
+  readForm: (page: unknown, helpers: unknown) => Promise<unknown>;
+  formMode: (page: unknown, helpers: unknown) => Promise<unknown>;
+  clickSave: (page: unknown, helpers: unknown) => Promise<void>;
+  readWaybillNo: (page: unknown, helpers: unknown) => Promise<unknown>;
+  verifySavedWaybill: (page: unknown, input: unknown, helpers: unknown) => Promise<unknown>;
+  readActiveWaybills: (page: unknown, query: unknown, helpers: unknown) => Promise<unknown>;
+  annulWaybill: (page: unknown, query: unknown, helpers: unknown) => Promise<unknown>;
+  stopWaybill: (page: unknown, query: unknown, helpers: unknown) => Promise<unknown>;
+  downloadPdf: (page: unknown, number: string, helpers: unknown) => Promise<unknown>;
+};
+
+type WaybillAdapterCjs = {
+  exAllowed: (call: string) => boolean;
+  createAdapter: (...args: unknown[]) => WaybillAdapterInstance;
+  resolveMakeIn: (...args: unknown[]) => unknown;
+  resolveModelIn: (...args: unknown[]) => unknown;
+  ALLOWED_EX: Iterable<string>;
+  readCredentialFile: (path: string) => { user: string; pass: string } | null;
+};
+const adapterMod = require("../scripts/iriss-ttr/waybill-adapter.cjs") as WaybillAdapterCjs;
 
 type Opt = { value: string; text: string };
 type Phase = "login" | "fill" | "save" | "pdf" | "annul";
@@ -355,8 +379,7 @@ function setup(fake: ReturnType<typeof fakeCsdd>, env: Record<string, string> = 
 const input = (job: typeof iriss) => parseJobInput(JSON.stringify(scriptInput(job)));
 const ledger = () => createLedger(path.join(dir, "state"));
 /** Kā runCli: kļūda no draivera -> {ok:false, error}. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const refill = (args: any) =>
+const refill = (args: { input: ReturnType<typeof input>; ledger: ReturnType<typeof ledger>; driver: ReturnType<typeof setup> }) =>
   runRefill(args).catch((e: Error) => ({ ok: false as const, error: e.message, fields: undefined }));
 const onlyAllowedEx = (calls: string[]) => calls.every((c) => adapterMod.exAllowed(c));
 

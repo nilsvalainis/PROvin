@@ -60,8 +60,8 @@ export function pickVinScanVehicle(rows: readonly VinScanOverviewRow[]): VinScan
   if (other?.vehicle) return other.vehicle;
   const decoded = rows.find((item) => item.id === "vin_decode" && hasVehicle(item));
   if (decoded?.vehicle) return decoded.vehicle;
-  const any = rows.find((item) => hasVehicle(item));
-  return any?.vehicle ?? null;
+  const fallbackRow = rows.find((item) => hasVehicle(item));
+  return fallbackRow?.vehicle ?? null;
 }
 
 export function collectVinScanMileage(rows: readonly VinScanOverviewRow[]): VinScanMileage[] {

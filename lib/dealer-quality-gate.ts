@@ -282,7 +282,7 @@ export function extractOilChangeCountClaims(text: string): { count: number; sent
 function kmOf(sentence: string, afterIndex: number): number | null {
   const m = sentence.slice(afterIndex).match(KM_IN_TEXT_RE);
   if (!m) return null;
-  const n = Number(m[1]!.replace(/\D/g, ""));
+  const n = Number((m[1] ?? "").replace(/\D/g, ""));
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
@@ -364,7 +364,7 @@ function checkOilFacts(input: DealerQualityGateInput): DealerGateCheck {
       return fail(
         "oil_facts",
         "block",
-        `${wrong.what[0]!.toUpperCase()}${wrong.what.slice(1)} tekstā ${wrong.stated}, kods - ${wrong.code}: «${clip(wrong.sentence)}»`,
+        `${(wrong.what[0] ?? "").toUpperCase()}${wrong.what.slice(1)} tekstā ${wrong.stated}, kods - ${wrong.code}: «${clip(wrong.sentence)}»`,
         f.place,
       );
     }
@@ -491,7 +491,7 @@ function datesInSentence(s: string): string[] {
   const out: string[] = [];
   for (const m of s.matchAll(DOT_DATE_RE)) out.push(`${pad2(Number(m[1]))}.${pad2(Number(m[2]))}.${m[3]}`);
   for (const m of s.matchAll(LV_LONG_DATE_RE)) {
-    const month = LV_MONTHS[m[3]!.toLowerCase()];
+    const month = LV_MONTHS[(m[3] ?? "").toLowerCase()];
     if (month) out.push(`${pad2(Number(m[2]))}.${pad2(month)}.${m[1]}`);
   }
   return out;

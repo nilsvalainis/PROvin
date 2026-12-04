@@ -254,11 +254,15 @@ function pickTitle(csdd: CsddTechData | null, rows: readonly QuickEvalV4Row[], l
   const found = rows.filter((r) => r.status === "found" && (s(r.vehicle?.make) || s(r.vehicle?.model)));
   const ranked = [...found].sort((a, b) => rank(a.id) - rank(b.id));
   const withModel = ranked.find((r) => r.id !== "vin_decode" && s(r.vehicle?.make) && s(r.vehicle?.model));
-  if (withModel) return { title: `${s(withModel.vehicle!.make)} ${s(withModel.vehicle!.model)}`, year };
+  if (withModel?.vehicle) {
+    return { title: `${s(withModel.vehicle.make)} ${s(withModel.vehicle.model)}`, year };
+  }
   const ss = ssListingMakeModel(listingUrl);
   if (ss) return { title: [ss.make, ss.model].filter(Boolean).join(" "), year };
-  const any = ranked.find((r) => s(r.vehicle?.make));
-  if (any) return { title: [s(any.vehicle!.make), s(any.vehicle!.model)].filter(Boolean).join(" "), year };
+  const withMakeOnly = ranked.find((r) => s(r.vehicle?.make));
+  if (withMakeOnly?.vehicle) {
+    return { title: [s(withMakeOnly.vehicle.make), s(withMakeOnly.vehicle.model)].filter(Boolean).join(" "), year };
+  }
   const wmi = rows.find((r) => r.id === "vin_decode" && r.status === "found");
   const wmiMake = s(wmi?.summary.split("·")[0]);
   return { title: wmiMake && !/ražot|nav/i.test(wmiMake) ? wmiMake : "", year };

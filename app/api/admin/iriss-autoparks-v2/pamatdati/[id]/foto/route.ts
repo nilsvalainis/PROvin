@@ -51,5 +51,6 @@ export async function POST(req: Request, ctx: Ctx) {
   const res = await setAutoparksV2MainPhoto(found.car, dropboxId, { id: gate.actorId, name: gate.actorName }, found.v2.fields.vin);
   if (!res.ok) return autoparksV2Json({ error: res.reason }, res.reason === "not_found" ? 404 : 502);
   const after = await readAutoparksV2Car(id);
-  return autoparksV2Json({ ok: true, basics: autoparksV2Basics(after!.car, after!.v2) });
+  if (!after) return autoparksV2Json({ error: "not_found" }, 404);
+  return autoparksV2Json({ ok: true, basics: autoparksV2Basics(after.car, after.v2) });
 }
