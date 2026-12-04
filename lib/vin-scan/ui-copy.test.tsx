@@ -59,6 +59,15 @@ describe("VIN SCAN UI copy", () => {
     expect(html).not.toMatch(/pirkt/i);
   });
 
+  it("ārvalstu numuru lauki pēc noklusējuma paslēpti (atver tikai ar «Sludinājums un ārvalstu numuri»)", () => {
+    const html = renderHtml(<AdminVinScanPageClient initialVin={VIN} />);
+    expect(html).toContain("Sludinājums un ārvalstu numuri");
+    expect(html).toMatch(/aria-expanded="false"/);
+    expect(html).not.toContain("NL numurs");
+    expect(html).not.toContain("LT numurs");
+    expect(html).not.toContain("FI numurs");
+  });
+
   it("rezultātu kartītes ar datiem nerāda palīdzības tekstus", () => {
     const html = renderHtml(
       <AdminVinScanResultCards
