@@ -51,6 +51,18 @@ function asKfzRows(raw: unknown): KfzRelayRow[] {
 /** Relejs pats beidz pēc ~40 s; te rezerve tīklam un rindai. */
 export const VINSOURCE_RELAY_TIMEOUT_MS = 47_000;
 
+/**
+ * CARFAX.eu ar ieslēgtu captcha risinātāju (03.12 #1460): relejs vispirms mēģina Chrome (~10 s, 403),
+ * tad 2Captcha reCAPTCHA v2 Enterprise (60-120 s). Releja žurnāls 03.12-04.12: found 95 s un 65 s,
+ * none 23 / 33 / 121 / 127 s - 4 no 6 pārsniedza 47 s, tāpēc Vercel pārtrauca gaidīšanu («Relejs neatbildēja
+ * 47 s laikā»), kaut relejs rezultātu vēlāk saglabāja kešā. Termiņš = Chrome ≤20 s + risinātājs ≤120 s + rezerve.
+ */
+export const CARFAX_RELAY_TIMEOUT_MS = 150_000;
+
+export function vinSourceRelayTimeoutMs(source: VinSourceRelayId): number {
+  return source === "carfax_eu" ? CARFAX_RELAY_TIMEOUT_MS : VINSOURCE_RELAY_TIMEOUT_MS;
+}
+
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export function vinSourceRelayConfigured(env: Record<string, string | undefined> = process.env): boolean {
@@ -73,7 +85,7 @@ export async function fetchVinSourceViaRelay(
   const cfg = readIrissRelayConfig(deps.env ?? process.env);
   if (!cfg) return { ok: false, reason: "Relejs nav konfigurēts" };
   const fetchImpl = deps.fetchImpl ?? fetch;
-  const timeoutMs = deps.timeoutMs ?? VINSOURCE_RELAY_TIMEOUT_MS;
+  const timeoutMs = deps.timeoutMs ?? vinSourceRelayTimeoutMs(source);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

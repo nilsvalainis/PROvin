@@ -57,6 +57,11 @@ const CAPTCHA_SOURCES = new Set<VinScanSourceId>([
  */
 const VINSOURCE_RELAY_SOURCES = new Set<VinScanSourceId>(["bid_cars", "carfax_eu"]);
 const VINSOURCE_RELAY_TIMEOUT_MS = 50_000;
+/**
+ * CARFAX.eu ar captcha risinātāju: relejs Chrome + 2Captcha aizņem 25-130 s (žurnāls 03.12-04.12),
+ * tāpēc ārējam limitam jābūt virs releja klienta `CARFAX_RELAY_TIMEOUT_MS` (150 s).
+ */
+const CARFAX_EU_TIMEOUT_MS = 155_000;
 /** kfzgutachten.at: var gaidīt CSDD datumu (≤15 s) + releja Chrome (≤47 s). */
 const KFZ_AT_TIMEOUT_MS = 65_000;
 
@@ -67,6 +72,7 @@ export function vinScanSourceTimeoutMs(id: VinScanSourceId): number {
   if (id === "autodna_precheck") return AUTODNA_PRECHECK_TIMEOUT_MS;
   if (id === "kfz_at") return KFZ_AT_TIMEOUT_MS;
   if (THECARAPI_SOURCES.has(id)) return THECARAPI_TIMEOUT_MS;
+  if (id === "carfax_eu") return CARFAX_EU_TIMEOUT_MS;
   if (VINSOURCE_RELAY_SOURCES.has(id)) return VINSOURCE_RELAY_TIMEOUT_MS;
   if (id === "mnt_ee") return MNT_EE_TIMEOUT_MS;
   if (MULTI_STEP_SOURCES.has(id)) return MULTI_STEP_TIMEOUT_MS;
