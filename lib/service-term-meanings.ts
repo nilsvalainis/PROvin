@@ -376,6 +376,61 @@ export function serviceTermNote(
   return null;
 }
 
+export type ServiceTermNoteSegment = {
+  /** Rindas daļa (bez atdalītāja). */
+  text: string;
+  /** Atdalītājs pēc daļas («, », «; », « / ») vai tukšs. */
+  sep: string;
+  note: string | null;
+};
+
+/** Rindu dala augšējā līmenī pa «,» «;» « / » (ne iekavās: «Mikrofiltrs (ja nepieciešams, papildu darbi)»). */
+function splitTopLevelSegments(line: string): { text: string; sep: string }[] {
+  const out: { text: string; sep: string }[] = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (ch === "(" || ch === "[") depth++;
+    else if ((ch === ")" || ch === "]") && depth > 0) depth--;
+    if (depth === 0) {
+      const slash = line.slice(i).match(/^\s+\/\s+/);
+      if (ch === "," || ch === ";" || slash) {
+        const sepMatch = slash ? slash[0] : line.slice(i).match(/^[,;]\s*/)![0];
+        out.push({ text: cur, sep: sepMatch });
+        cur = "";
+        i += sepMatch.length - 1;
+        continue;
+      }
+    }
+    cur += ch;
+  }
+  out.push({ text: cur, sep: "" });
+  return out;
+}
+
+/**
+ * Skaidrojums pie konkrētā termina arī saliktā rindā («Mazā apkope, palīgsistēmas … (HHC) pārbaude»):
+ * vispirms visa rinda; ja tā nav termins - katra «,» / «;» / « / » daļa atsevišķi. Teksts nemainās,
+ * piebilde nāk tieši aiz termina (koordinators 03.12).
+ */
+export function serviceTermNoteSegments(
+  rawLine: string,
+  lang: ServiceTermLang = "lv",
+  ctx: ServiceTermNoteContext = {},
+): ServiceTermNoteSegment[] {
+  const line = rawLine ?? "";
+  const whole = serviceTermNote(line, lang, ctx);
+  if (whole) return [{ text: line, sep: "", note: whole }];
+  const parts = splitTopLevelSegments(line);
+  if (parts.length < 2) return [{ text: line, sep: "", note: null }];
+  // Programmatūras biļetens («QB R29904») daļā nav «nav apkope» - tā rinda parasti ir reāls remonts pēc biļetena.
+  return parts.map((p) => ({
+    ...p,
+    note: p.text.trim() && !SOFTWARE_LINE_RE.test(normalizeInfoLine(p.text)) ? serviceTermNote(p.text, lang, ctx) : null,
+  }));
+}
+
 // ---------------------------------------------------------------------------------------------
 // 4. Neskaidrie ieraksti un AI konteksts
 // ---------------------------------------------------------------------------------------------

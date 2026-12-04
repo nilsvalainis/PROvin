@@ -20,6 +20,7 @@ import {
   type RegistryCountryPeriod,
 } from "@/lib/registry-country-periods";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
+import { buildEngineOilFactsLines, OIL_FACTS_SHEET_TITLE } from "@/lib/engine-oil-prompt-list";
 import { collectEngineOilChangeRows, formatOilStepRangeShortLv } from "@/lib/oil-change-intervals";
 import { computeReportIncidentCount, collectDamageEvidence, type DamageEvidence } from "@/lib/damage-evidence";
 import { detectTotalLossFromPdfInput } from "@/lib/total-loss-detect";
@@ -217,6 +218,11 @@ export type CanonicalFactsInput = {
   sourcesComparisonComment?: string;
   /** Dīlera datu komentāri: CSDD reģistra signālus (liegumi, OCTA, statuss, TA defekti) faktu lapā nedod. */
   omitCsddRegistrySignals?: boolean;
+  /**
+   * 04.12: eļļas komentāru ģenerē no jauna - tā VECO tekstu kontekstā nedod (citādi vecais
+   * «eļļas maiņa nav izdalīta» atkārtojas). Fakti nāk no eļļas faktu lapas.
+   */
+  omitOilFieldComment?: boolean;
 };
 
 export type CanonicalOwnerFacts = {
@@ -312,6 +318,11 @@ export type CanonicalFacts = {
   dealerRowsLv: string;
   /** j26: komponentu skaiti no VISĀM dīlera rindām (kods, ne modelis). */
   dealerComponentCounts: DealerComponentCount[];
+  /**
+   * 04.12: eļļas faktu lapa (`buildEngineOilFactsLines`) - tā pati, ko saņem eļļas komentāra autors:
+   * maiņas, intervāli km/mēn., ražotāja intervāls ar avotu, pārsniegumi. Tukša - BEV vai nav dīlera datu.
+   */
+  oilFactsLines?: string[];
   /** j26: reģistru statusi (FIN ierobežojumi, izņemšana no uzskaites u.c.). */
   registryStatusLines: string[];
   /** 24.11: bloks «Īpašnieki un nobraukums» - periodi un fakti, ko blokā neraksta (samazinājums, trūkstoši rādījumi u.c.). */
@@ -742,6 +753,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     ta,
     dealerRowsLv,
     dealerComponentCounts,
+    oilFactsLines: bevVehicle ? [] : (buildEngineOilFactsLines(blocks) ?? []),
     registryStatusLines,
     csddSignalLines: input.omitCsddRegistrySignals ? [] : buildCsddRegistrySignalFactLines(csdd),
     ownerMileageLines: buildOwnerMileageFactLinesFromRows(csdd, mileageRows, lifecycleInputFromBlocks(blocks, input.listingUrl ?? null)),
@@ -982,7 +994,10 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
   // Pārdevēja apgalvojumi arī ārpus budžeta (īsi): bez tiem AI nevar pamanīt pretrunas ar sludinājumu.
   const claimLines = facts.listingSellerClaimLines ?? [];
   const sellerClaims = claimLines.length > 0 ? `\n${[LISTING_SELLER_CLAIMS_TITLE, ...claimLines].join("\n")}` : "";
-  const closed = `${clipSheet(body)}${csddSignals}${sellerClaims}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
+  // 04.12: eļļas faktu lapa ārpus budžeta - autors un faktu pārbaude redz tos pašus skaitļus kā PDF tabula.
+  const oilLines = facts.dealerRowsLv.trim() ? (facts.oilFactsLines ?? []) : [];
+  const oilFacts = oilLines.length > 0 ? `\n${[OIL_FACTS_SHEET_TITLE, ...oilLines].join("\n")}` : "";
+  const closed = `${clipSheet(body)}${csddSignals}${sellerClaims}${oilFacts}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
   return closed;
 }
 
@@ -1126,7 +1141,14 @@ export function buildOtherFieldVerdicts(
 
 /** Kopsavilkuma laukiem: visi komentāri vienu reizi (bez stila-references dublikāta). */
 export function buildAllCommentsContext(input: CanonicalFactsInput): string {
-  const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
+  const merged = mergeSourceBlocksWithDefaults(input.sourceBlocks);
+  const blocks = input.omitOilFieldComment
+    ? {
+        ...merged,
+        auto_records: { ...merged.auto_records, oilChangeIntervalNotes: "" },
+        oneauto: { ...merged.oneauto, oilChangeIntervalNotes: "" },
+      }
+    : merged;
   const parts: string[] = [];
   const sourceComments = buildPreviouslyGeneratedSourceCommentsContext(null, blocks).trim();
   if (sourceComments) parts.push(sourceComments);

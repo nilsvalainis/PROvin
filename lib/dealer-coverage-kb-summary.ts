@@ -12,6 +12,7 @@ import {
   type DealerCoverageKb,
   type DealerKbCell,
   type DealerKbLevel,
+  type DealerKbMake,
 } from "@/lib/dealer-coverage-kb";
 
 export const DEALER_KB_LEVEL_LV: Record<DealerKbLevel, string> = {
@@ -31,6 +32,9 @@ function topTypes(c: DealerKbCell, min = 0.3): string {
     .map((t) => `${DEALER_KB_TYPE_LABEL_LV[t]} ${Math.round((c.types[t] ?? 0) * 100)}%`)
     .join(", ");
 }
+
+const svcFrom = (s: DealerKbMake) =>
+  s.svcFromYear === undefined ? "-" : s.svcFromYear == null ? "nav" : s.svcAllYears ? `visi gadi (no ${s.svcFromYear})` : `no ${s.svcFromYear}`;
 
 /** Brīdinājumi: marka, kurai pēdējās 90 dienās ≥3 mēģinājumi un trāpījums krities zem pusi no kopējā. */
 export function dealerKbRecentDrops(kb: DealerCoverageKb): string[] {
@@ -58,6 +62,9 @@ export function dealerKbChanges(prev: DealerCoverageKb | null, next: DealerCover
       const f = (x: typeof s) => (x.bestFromYear == null ? "nav" : x.allYears ? `visi gadi (${x.bestFromYear})` : `no ${x.bestFromYear}`);
       out.push(`${m}: labākais pārklājums ${f(p)} -> ${f(s)}.`);
     }
+    if (p.svcFromYear !== s.svcFromYear || p.svcAllYears !== s.svcAllYears) {
+      out.push(`${m}: apkopju ieraksti parasti ${svcFrom(p)} -> ${svcFrom(s)}.`);
+    }
   }
   return out;
 }
@@ -84,25 +91,25 @@ export function dealerKbSummaryMarkdown(kb: DealerCoverageKb, prev: DealerCovera
   L.push(
     "## Pa markām",
     "",
-    "| Marka | VIN | Ar datiem | Tikai garantija/kamp. | Līmenis | Labākais pārklājums | No šī gada | Vecākiem | Vecākais ieraksts | No jauna auto | Ierakstu mediāna | Tipiskie ieraksti | Piegādātāji |",
-    "|---|---:|---:|---:|---|---|---:|---:|---:|---:|---:|---|---|",
+    "| Marka | VIN | Ar datiem | Ar apkopēm | Apkopes parasti no | Tikai garantija/kamp. | Līmenis | Labākais pārklājums | No šī gada | Vecākiem | Vecākais ieraksts | No jauna auto | Ierakstu mediāna | Tipiskie ieraksti | Piegādātāji |",
+    "|---|---:|---:|---:|---|---:|---|---|---:|---:|---:|---:|---:|---|---|",
   );
   for (const [m, s] of Object.entries(kb.makes)) {
     const best = s.bestFromYear == null ? "-" : s.allYears ? `visi gadi (no ${s.bestFromYear})` : `no ${s.bestFromYear}`;
     L.push(
-      `| ${m} | ${s.n} | ${s.data} (${pct(s.data, s.n)}) | ${s.workshop} | ${DEALER_KB_LEVEL_LV[s.level]} | ${best} | ${
+      `| ${m} | ${s.n} | ${s.data} (${pct(s.data, s.n)}) | ${s.svc ?? "-"} (${pct(s.svc ?? 0, s.n)}) | ${svcFrom(s)} | ${s.workshop} | ${DEALER_KB_LEVEL_LV[s.level]} | ${best} | ${
         s.allYears ? "-" : cellTxt(s.fromSet)
       } | ${s.allYears ? "-" : cellTxt(s.olderSet)} | ${s.oldestRecordYear ?? "-"} | ${s.fromNew[1] ? `${s.fromNew[0]}/${s.fromNew[1]}` : "-"} | ${
         s.medRecords ?? "-"
       } | ${topTypes(s) || "-"} | ${DEALER_KB_SUPPLIER[m]?.note ?? "-"} |`,
     );
   }
-  L.push("", "## Marka × gadu grupa (≥3 VIN)", "", "| Marka | Gadi | VIN | Ar datiem | Tikai garantija/kamp. | Mediāna | Tipiskie |", "|---|---|---:|---:|---:|---:|---|");
+  L.push("", "## Marka × gadu grupa (≥3 VIN)", "", "| Marka | Gadi | VIN | Ar datiem | Ar apkopēm | Tikai garantija/kamp. | Mediāna | Tipiskie |", "|---|---|---:|---:|---:|---:|---:|---|");
   for (const [m, s] of Object.entries(kb.makes)) {
     for (const g of DEALER_KB_YEAR_GROUPS) {
       const c = s.years[g];
       if (!c || c.n < 3) continue;
-      L.push(`| ${m} | ${DEALER_KB_YEAR_GROUP_LABEL[g]} | ${c.n} | ${c.data} (${pct(c.data, c.n)}) | ${c.workshop} | ${c.medRecords ?? "-"} | ${topTypes(c) || "-"} |`);
+      L.push(`| ${m} | ${DEALER_KB_YEAR_GROUP_LABEL[g]} | ${c.n} | ${c.data} (${pct(c.data, c.n)}) | ${c.svc ?? "-"} (${pct(c.svc ?? 0, c.n)}) | ${c.workshop} | ${c.medRecords ?? "-"} | ${topTypes(c) || "-"} |`);
     }
   }
   L.push("", "## Klienta teksts (LV) pa markām", "");

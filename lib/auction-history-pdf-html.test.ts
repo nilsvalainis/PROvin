@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  AUCTION_HISTORY_CSS,
   auctionDamagePlace,
   auctionDamagePlaceRows,
   auctionHistoryPhotos,
@@ -106,5 +107,14 @@ describe("sadaļas HTML", () => {
     const en = buildAuctionHistoryHtml({ records, lang: "en" });
     expect(en).toContain("3 auctions · same data");
     expect(en).not.toMatch(/izsole|Datums/);
+  });
+
+  it("datu trūkums («Nav norādīti», trūkstošie lauki) - neitrāli pelēks; sarkans tikai trauksmei (Nils 03.12)", () => {
+    const html = buildAuctionHistoryHtml({ records: [rec("openlane", "11", "2026-09-28")] });
+    const cells = html.match(/<b class="ah-(?:red|gray)">[^<]*<\/b>/g) ?? [];
+    for (const c of cells) {
+      if (/Nav /i.test(c)) expect(c).toContain("ah-gray");
+    }
+    expect(AUCTION_HISTORY_CSS).toMatch(/\.ah-gray\{[^}]*#EEF0F3/);
   });
 });

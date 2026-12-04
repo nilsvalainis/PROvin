@@ -39,21 +39,43 @@ describe("AdminDealerReviewCard (dators)", () => {
     const review = scoreDealerReview(TAXI);
     const html = renderHtml(<AdminDealerReviewCard review={review} orderDate="22.11.2026" />);
     expect(html).toContain('data-dealer-review="high"');
-    const text = renderText(<AdminDealerReviewCard review={review} orderDate="22.11.2026" />);
+    // 03.12 makets A: punktu rindas aiz «Detaļas» (testā atvērtas ar defaultOpen).
+    const text = renderText(<AdminDealerReviewCard review={review} orderDate="22.11.2026" defaultOpen />);
     for (const t of [
       "Atsauksme un AUDITS",
       "pasūtīts 22.11.2026",
       "Augsta",
-      "74/100",
+      "74 /100",
       "Lūgt tagad, kopā ar PDF e-pastu",
       "Maz ticams",
       "Atrunājošs atradums:",
       "Taxi kodi 965 + 937 rūpnīcas komplektācijā",
       "8 ieraksti",
-      "20/25",
+      "20 /25",
+      "Kāpēc",
+      "Detaļas",
     ]) {
       expect(text).toContain(t);
     }
+  });
+
+  it("makets A: sakļauts - divas rindas (Google, Audits) + Kāpēc, bez punktu rindām; Detaļas izvērš", () => {
+    const review = scoreDealerReview(TAXI);
+    const closed = renderText(<AdminDealerReviewCard review={review} orderDate="22.11.2026" />);
+    expect(closed).toContain("Google");
+    expect(closed).toContain("Audits");
+    expect(closed).toContain("Detaļas");
+    expect(closed).not.toContain("8 ieraksti");
+    const html = renderHtml(<AdminDealerReviewCard review={review} />);
+    expect(html).not.toContain("data-dealer-review-details");
+    expect(html).toContain('aria-expanded="false"');
+    expect(renderHtml(<AdminDealerReviewCard review={review} defaultOpen />)).toContain("data-dealer-review-details");
+  });
+
+  it("makets A: bez krāsainiem burtiem un kreisajām joslām (statuss tikai ar punktu, zīmes ar fonu)", () => {
+    const html = renderHtml(<AdminDealerReviewCard review={scoreDealerReview(TAXI)} defaultOpen />);
+    expect(html).not.toMatch(/text-(emerald|rose|red|amber|green)-/);
+    expect(html).not.toMatch(/border-l-/);
   });
 
   it("datu nav: Nelūgt bez punktiem", () => {
@@ -65,13 +87,16 @@ describe("AdminDealerReviewCard (dators)", () => {
 });
 
 describe("AdminDealerReviewGlassCard (telefons)", () => {
-  it("rāda līmeni, AUDITS un 5 iemeslus + «Vēl N iemesli»", () => {
+  it("rāda līmeni, AUDITS, «Kāpēc» un iemeslus aiz «Detaļas»", () => {
     const review = scoreDealerReview(TAXI);
-    const text = renderText(<AdminDealerReviewGlassCard review={review} />);
+    const text = renderText(<AdminDealerReviewGlassCard review={review} defaultOpen />);
     expect(text).toContain("Atsauksme un AUDITS");
-    expect(text).toContain("lūgt tagad · 74");
+    expect(text).toContain("Augsta 74 /100");
+    expect(text).toContain("lūgt tagad");
     expect(text).toContain("TAXI");
-    expect(text).toContain(`Vēl ${review.reasons.length - 5} iemesli`);
+    expect(text).toContain("Kāpēc");
+    expect(text).toContain("8 ieraksti");
+    expect(renderText(<AdminDealerReviewGlassCard review={review} />)).not.toContain("8 ieraksti");
   });
 
   it("B1 skatā kartīte zem darbību režģa, pogas paliek", () => {

@@ -402,7 +402,7 @@ export function buildDealerVisitSummaryHtml(
   const gap = summary.longestGap;
   const gapText = gap ? formatDealerGapValue(gap, lang) : none;
   // Kampaņas: „Jā” tikai, ja dīlera ierakstos ir kampaņa. Ja nav - tas ir datu trūkums, nevis
-  // apliecinājums, ka kampaņu nav bijis (Nils 22.11: nemelot „Nē”), tāpēc „Nav datu” sarkanā.
+  // apliecinājums, ka kampaņu nav bijis (Nils 22.11: nemelot „Nē”), tāpēc „Nav datu” neitrāli pelēkā (Nils 03.12: datu trūkums nav risks).
   const campaigns = summary.campaignsDone
     ? translateClientReportYesNo(true, lang)
     : translateClientReportStatic("Nav datu", lang);
