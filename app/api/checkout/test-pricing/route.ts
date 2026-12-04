@@ -37,6 +37,7 @@ import {
   dealerConsentStripeMetadata,
   isDealerConsentGiven,
 } from "@/lib/dealer-data-consent";
+import { stripeTestPricingCheckoutIdempotencyKey } from "@/lib/stripe-checkout-idempotency";
 
 export const runtime = "nodejs";
 
@@ -206,7 +207,8 @@ export async function POST(req: Request) {
 
   const submitNote = getTp5CheckoutSubmitMessage(plan.id, locale);
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await stripe.checkout.sessions.create(
+    {
     mode: "payment",
     line_items: [lineItem],
     success_url: `${origin}${thanksPath}?session_id={CHECKOUT_SESSION_ID}`,
@@ -246,7 +248,18 @@ export async function POST(req: Request) {
           },
         }
       : {}),
-  });
+  },
+    {
+      idempotencyKey: stripeTestPricingCheckoutIdempotencyKey({
+        planId: plan.id,
+        vin,
+        email: parsedEmail.email ?? "",
+        amountCents: bf.amountCents,
+        listingUrl,
+        sourcePage,
+      }),
+    },
+  );
 
   if (!session.url) {
     return NextResponse.json({ error: "Neizdevās izveidot maksājuma sesiju." }, { status: 500 });

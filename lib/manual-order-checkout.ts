@@ -11,6 +11,7 @@ import { getPublicSiteOrigin } from "@/lib/site-url";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { getStripe } from "@/lib/stripe";
 import { stripeCheckoutLocale } from "@/lib/stripe-session";
+import { stripeManualOrderCheckoutIdempotencyKey } from "@/lib/stripe-checkout-idempotency";
 
 export async function createManualOrderPaymentCheckoutSession(opts: {
   record: ManualOrderRecord;
@@ -31,11 +32,20 @@ export async function createManualOrderPaymentCheckoutSession(opts: {
     phone: opts.phone,
     origin: getPublicSiteOrigin(),
   });
-  const session = await stripe.checkout.sessions.create({
-    ...params,
-    locale: stripeCheckoutLocale("lv"),
-    metadata: mergeStripeCheckoutMetadata(opts.trackingMetadata, params.metadata),
-  });
+  const session = await stripe.checkout.sessions.create(
+    {
+      ...params,
+      locale: stripeCheckoutLocale("lv"),
+      metadata: mergeStripeCheckoutMetadata(opts.trackingMetadata, params.metadata),
+    },
+    {
+      idempotencyKey: stripeManualOrderCheckoutIdempotencyKey({
+        manualOrderId: opts.record.id,
+        amountCents: opts.amountCents,
+        serviceName: opts.serviceName,
+      }),
+    },
+  );
   if (!session.url) {
     throw new Error("session_failed");
   }

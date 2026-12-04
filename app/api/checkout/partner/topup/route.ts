@@ -13,6 +13,7 @@ import { getPublicSiteOrigin } from "@/lib/site-url";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { getStripe } from "@/lib/stripe";
 import { stripeCheckoutLocale } from "@/lib/stripe-session";
+import { stripePartnerTopupCheckoutIdempotencyKey } from "@/lib/stripe-checkout-idempotency";
 
 export const runtime = "nodejs";
 
@@ -59,7 +60,8 @@ export async function POST(req: Request) {
 
   const origin = await checkoutOrigin();
   const prefix = `/${locale}`;
-  const session = await stripe.checkout.sessions.create({
+  const session = await stripe.checkout.sessions.create(
+    {
     mode: "payment",
     customer_email: partner.email,
     line_items: [
@@ -90,7 +92,14 @@ export async function POST(req: Request) {
       }),
     }),
     locale: stripeCheckoutLocale(locale),
-  });
+  },
+    {
+      idempotencyKey: stripePartnerTopupCheckoutIdempotencyKey({
+        partnerId: partner.id,
+        amountCents,
+      }),
+    },
+  );
   if (!session.url) return NextResponse.json({ error: "session_failed" }, { status: 500 });
   return NextResponse.json({ url: session.url });
 }

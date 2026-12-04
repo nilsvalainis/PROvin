@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createDropboxClient } from "@/lib/dropbox-client";
+import { stripeLegacyAuditCheckoutIdempotencyKey } from "@/lib/stripe-checkout-idempotency";
+import { notifyReportReadySendFingerprint } from "@/lib/notify-report-ready-send-idempotency-core";
 import {
   debitB2bCredit,
   emptyB2bCreditWallet,
@@ -140,6 +142,7 @@ const INTEGRATION_SITES = [
     module: "lib/notify-report-ready-handler.ts",
     checks: [
       { label: "SMTP sūtīšana", pattern: /sendReportReadyEmail/ },
+      { label: "sūtīšanas idempotence", pattern: /tryBeginNotifyReportReadySend/ },
     ],
   },
   {
@@ -153,16 +156,6 @@ const INTEGRATION_SITES = [
 
 /** Reģistrētie trūkumi - nelabo šajā PR. Palielinot/samazinot, atjauno KNOWN_DEBT_COUNT. */
 export const INTEGRATION_KNOWN_DEBT = [
-  {
-    id: "notify-report-ready-double-email",
-    priority: "P1" as const,
-    note: "Admina atkārtots POST /api/admin/notify-report-ready nesargāts - klients var saņemt divus vienādus atskaites e-pastus.",
-  },
-  {
-    id: "checkout-stripe-session-no-idempotency-key",
-    priority: "P1" as const,
-    note: "Publiskais checkout.sessions.create bez Stripe Idempotency-Key - dubultklikšķis var atvērt divas maksājuma sesijas.",
-  },
   {
     id: "smtp-send-no-transient-retry",
     priority: "P2" as const,
@@ -200,7 +193,7 @@ export const INTEGRATION_KNOWN_DEBT = [
   },
 ] as const;
 
-const KNOWN_DEBT_COUNT = 9;
+const KNOWN_DEBT_COUNT = 7;
 
 describe("ārējo integrāciju statiskais reģistrs", () => {
   it.each(INTEGRATION_SITES)("$id ($module)", (site) => {
@@ -210,7 +203,7 @@ describe("ārējo integrāciju statiskais reģistrs", () => {
     }
   });
 
-  it("Stripe checkout.sessions.create bez idempotency atslēgas (zināmi moduļi)", () => {
+  it("Stripe checkout.sessions.create ar idempotencyKey (zināmi moduļi)", () => {
     const paths = [
       "app/api/checkout/route.ts",
       "app/api/checkout/test-pricing/route.ts",
@@ -221,7 +214,7 @@ describe("ārējo integrāciju statiskais reģistrs", () => {
       const t = src(p);
       return t.includes("checkout.sessions.create") && !/idempotencyKey|idempotency_key/i.test(t);
     });
-    expect(bare).toEqual(paths);
+    expect(bare).toEqual([]);
   });
 });
 
@@ -398,10 +391,58 @@ describe("uzvedība: Speckr un Aivars worker", () => {
   });
 });
 
+describe("P1 labojumi (notify un Stripe checkout)", () => {
+  it("notify-report-ready: identiskam saturam v1 un v2 atšķiras atslēga (labota atkārtota sūtīšana)", () => {
+    const base = {
+      sessionId: "manual_order_1700000000000_zz",
+      to: "klients@example.com",
+      serverPdfPathname: "admin-report-pdf/x/1.pdf",
+      contentKey: "deadbeef",
+      attachmentFingerprint: "fp",
+    };
+    const first = notifyReportReadySendFingerprint({ ...base, expectedVersion: 1 });
+    const duplicate = notifyReportReadySendFingerprint({ ...base, expectedVersion: 1 });
+    const corrected = notifyReportReadySendFingerprint({ ...base, expectedVersion: 2 });
+    expect(first).toBe(duplicate);
+    expect(corrected).not.toBe(first);
+    expect(src("lib/notify-report-ready-handler.ts")).toMatch(/alreadySent:\s*true/);
+  });
+
+  it("checkout.sessions.create: idempotencyKey visos četros moduļos un stabils vienam mēģinājumam", () => {
+    const a = stripeLegacyAuditCheckoutIdempotencyKey({
+      vin: "ZZ9999",
+      email: "a@example.com",
+      phone: "20000001",
+      amountCents: 9999,
+      listingUrl: "",
+      notes: "",
+    });
+    const b = stripeLegacyAuditCheckoutIdempotencyKey({
+      vin: "ZZ9999",
+      email: "a@example.com",
+      phone: "20000001",
+      amountCents: 9999,
+      listingUrl: "",
+      notes: "",
+    });
+    expect(a).toBe(b);
+    expect(a).toMatch(/^provin-co-audit-/);
+    const routes = [
+      "app/api/checkout/route.ts",
+      "app/api/checkout/test-pricing/route.ts",
+      "app/api/checkout/partner/topup/route.ts",
+      "lib/manual-order-checkout.ts",
+    ];
+    for (const rel of routes) {
+      expect(src(rel), rel).toMatch(/idempotencyKey:/);
+    }
+  });
+});
+
 describe("known debt (nelabo ar šo PR)", () => {
   it(`reģistrēto trūkumu skaits ir ${KNOWN_DEBT_COUNT}`, () => {
     expect(INTEGRATION_KNOWN_DEBT.length).toBe(KNOWN_DEBT_COUNT);
-    expect(INTEGRATION_KNOWN_DEBT.filter((d) => d.priority === "P1").length).toBe(2);
+    expect(INTEGRATION_KNOWN_DEBT.every((d) => d.priority === "P2")).toBe(true);
     expect(INTEGRATION_KNOWN_DEBT.filter((d) => d.priority === "P2").length).toBe(7);
   });
 

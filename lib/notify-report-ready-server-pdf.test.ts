@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const SID = "manual_order_1700000000000_testaa";
 const PDF_PATH = `admin-report-pdf/${SID}/1700000000001-PROVIN_AUDITS_WDC0000000TEST001.pdf`;
 
+const claimState = vi.hoisted(() => ({ map: new Map<string, { sentAt: string; to: string }>() }));
+
 const m = vi.hoisted(() => ({
   send: vi.fn(async (_input: unknown) => undefined),
   get: vi.fn(),
@@ -21,6 +23,24 @@ const m = vi.hoisted(() => ({
 
 const BASE_ORDER = { id: SID, vin: "WDC0000000TEST001", customerEmail: "klients@example.com", paymentStatus: "paid", isManual: true, notes: null as string | null, partnerId: null as string | null };
 const PARTNER_ID = "ptr_0000000000000001";
+
+vi.mock("@/lib/notify-report-ready-send-idempotency", async () => {
+  const core = await import("@/lib/notify-report-ready-send-idempotency-core");
+  return {
+    ...core,
+    tryBeginNotifyReportReadySend: async (sessionId: string, fingerprint: string, to: string) => {
+      const key = `${sessionId}::${fingerprint}`;
+      const hit = claimState.map.get(key);
+      if (hit) return { status: "already_sent" as const, claim: hit };
+      const claim = { sentAt: "2026-12-04T12:00:00.000Z", to };
+      claimState.map.set(key, claim);
+      return { status: "claimed" as const };
+    },
+    releaseNotifyReportReadySend: async (sessionId: string, fingerprint: string) => {
+      claimState.map.delete(`${sessionId}::${fingerprint}`);
+    },
+  };
+});
 
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => true }));
 vi.mock("@/lib/admin-orders", () => ({ getCheckoutSessionDetail: m.order }));
@@ -61,15 +81,37 @@ function req(body: object) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  claimState.map.clear();
   m.readSends.mockResolvedValue([]);
   m.order.mockResolvedValue({ ...BASE_ORDER });
   m.draft.mockResolvedValue(null);
   m.partnerByEmail.mockResolvedValue(null);
   delete process.env.REPORT_RECIPIENT_BLOCKLIST;
-  m.get.mockResolvedValue({ statusCode: 200, stream: new Response(new Uint8Array([37, 80, 68])).body });
+  m.get.mockImplementation(async () => ({
+    statusCode: 200,
+    stream: new Response(new Uint8Array([37, 80, 68])).body,
+  }));
 });
 
 describe("Sūtīt atskaiti ar servera PDF", () => {
+  it("identisks dubults POST atgriež alreadySent un nesūta otro e-pastu", async () => {
+    const first = await POST(req({ serverPdfPathname: PDF_PATH }));
+    expect(first.status).toBe(200);
+    expect(m.send).toHaveBeenCalledTimes(1);
+    const again = await POST(req({ serverPdfPathname: PDF_PATH }));
+    expect(again.status).toBe(200);
+    const body = (await again.json()) as { alreadySent?: boolean; sentTo?: string };
+    expect(body.alreadySent).toBe(true);
+    expect(body.sentTo).toBe("klients@example.com");
+    expect(m.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("force parametrs apiet idempotences aizsargu", async () => {
+    await POST(req({ serverPdfPathname: PDF_PATH }));
+    await POST(req({ serverPdfPathname: PDF_PATH, force: true }));
+    expect(m.send).toHaveBeenCalledTimes(2);
+  });
+
   it("atskaite ir pirmais pielikums, kopija Dropbox, versija, «Izpildīts», pagaidu PDF dzēsts", async () => {
     const res = await POST(req({ serverPdfPathname: PDF_PATH, markComplete: true }));
     const j = (await res.json()) as { ok: boolean; serverSend: { version: number; dropboxPath: string; completedAt: string } };

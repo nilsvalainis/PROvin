@@ -26,6 +26,7 @@ import {
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
 import { getCheckoutIntakeCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
+import { stripeLegacyAuditCheckoutIdempotencyKey } from "@/lib/stripe-checkout-idempotency";
 
 export const runtime = "nodejs";
 
@@ -150,7 +151,8 @@ export async function POST(req: Request) {
     };
   };
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await stripe.checkout.sessions.create(
+    {
     mode: "payment",
     customer_email: email,
     line_items: [
@@ -193,7 +195,18 @@ export async function POST(req: Request) {
       },
     ),
     locale: stripeCheckoutLocale(locale),
-  });
+  },
+    {
+      idempotencyKey: stripeLegacyAuditCheckoutIdempotencyKey({
+        vin,
+        email,
+        phone,
+        amountCents: AUDIT_UNIT_AMOUNT_CENTS,
+        listingUrl,
+        notes,
+      }),
+    },
+  );
 
   if (!session.url) {
     return NextResponse.json({ error: copy.errors.sessionFailed }, { status: 500 });
