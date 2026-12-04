@@ -26,15 +26,27 @@ describe("extractOdometerFromFragment", () => {
     expect(extractOdometerFromFragment("nav km")).toBe("");
   });
 
-  it.todo(
-    "pēc ISO datuma prefiksa jāņem pilns 5-ciparu odometrs (tagad regex atdala tikai pirmos 3 ciparus: 98500 -> 985)",
-    () => {
-      expect(extractOdometerFromFragment("2024-01-15 - 98500")).toBe("98500");
-    },
-  );
+  it("pēc ISO datuma prefiksa ņem pilnu 5-ciparu odometru", () => {
+    expect(extractOdometerFromFragment("2024-01-15 - 98500")).toBe("98500");
+  });
 
-  it.todo("gada skaitlis bez km (2023) nedrīkst dot īsu ciparu fragmentu (tagad 202)", () => {
+  it("gada skaitlis bez km nerada nobraukumu", () => {
     expect(extractOdometerFromFragment("2023")).toBe("");
+  });
+
+  it("atbalsta komatu un punktu tūkstošos ar km", () => {
+    expect(extractOdometerFromFragment("145,200 km")).toBe("145200");
+    expect(extractOdometerFromFragment("145.200 km")).toBe("145200");
+  });
+
+  it("neuzņem jūdzes kā kilometrus", () => {
+    expect(extractOdometerFromFragment("85400 miles")).toBe("");
+    expect(extractOdometerFromFragment("54 200 mi")).toBe("");
+  });
+
+  it("noraida pārlieku lielu nobraukumu", () => {
+    expect(extractOdometerFromFragment("99999999 km")).toBe("");
+    expect(extractOdometerFromFragment("9999999 km")).toBe("9999999");
   });
 });
 
@@ -63,21 +75,26 @@ describe("scanAutoRecordsDateOdometerPairs", () => {
     const rows = scanAutoRecordsDateOdometerPairs("2024-02-01 101500");
     expect(rows).toHaveLength(1);
     expect(rows[0]!.date).toMatch(/01\.02\.2024/);
-    expect(rows[0]!.odometer).toBe("101");
-  });
-
-  it.todo("garu odometru (101500) jāsagrābj pilnā garumā, ne tikai pirmie 3 cipari", () => {
-    const rows = scanAutoRecordsDateOdometerPairs("2024-02-01 101500");
     expect(rows[0]!.odometer).toBe("101500");
   });
 
-  it.todo(
-    "ar atstarpēm tūkstošos (101 500 km) regex sagrābj nepareizu odometer un valsti",
-    () => {
-      const rows = scanAutoRecordsDateOdometerPairs("2024-02-01 apmeklējums 101 500 km");
-      expect(rows[0]!.odometer).toBe("101500");
-    },
-  );
+  it("ar atstarpēm tūkstošos sagrābj pilnu odometru", () => {
+    const rows = scanAutoRecordsDateOdometerPairs("2024-02-01 apmeklējums 101 500 km");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.odometer).toBe("101500");
+    expect(rows[0]!.country).not.toMatch(/500/);
+  });
+
+  it("atbalsta komatu tūkstošos skenējumā", () => {
+    const rows = scanAutoRecordsDateOdometerPairs("01.03.2024 serviss 212,360 km");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.odometer).toBe("212360");
+  });
+
+  it("neuzņem jūdzes skenējumā", () => {
+    const rows = scanAutoRecordsDateOdometerPairs("2024-02-01 54000 miles");
+    expect(rows).toEqual([]);
+  });
 
   it("returns empty array when no pairs", () => {
     expect(scanAutoRecordsDateOdometerPairs("nav datu")).toEqual([]);
