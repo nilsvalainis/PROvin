@@ -56,6 +56,7 @@ import {
   type DealerCheckHistoryEntry,
   type DealerCheckListFilter,
 } from "@/lib/dealer-check-history";
+import { withCsvUtf8Bom } from "@/lib/csv-safe-cell";
 
 const inp =
   "w-full min-w-0 rounded-[10px] border border-[#d1d1d6] bg-white px-3 py-[10px] font-mono text-[14px] text-[#111] placeholder:text-[#8e8e93] focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB]/25";
@@ -488,7 +489,7 @@ export function AdminDealerCheckPage({
 
   function onExport() {
     const csv = dealerCheckListToCsv(filteredEntries);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([withCsvUtf8Bom(csv)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

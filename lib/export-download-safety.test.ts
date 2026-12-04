@@ -10,11 +10,11 @@ import { emptyAdVisitDoc } from "@/lib/admin-ad-visits";
 import { atraHistoryToCsv, type AtraHistoryRow } from "@/lib/atra-parbaude";
 import { contentDispositionHeader } from "@/lib/content-disposition";
 import {
-  csvCell,
   dealerCheckListToCsv,
   DEALER_CHECK_OWNER_ID,
   type DealerCheckHistoryEntry,
 } from "@/lib/dealer-check-history";
+import { CSV_UTF8_BOM, csvCell, withCsvUtf8Bom } from "@/lib/csv-safe-cell";
 import {
   buildIrissMonthlyReport,
   formatIrissMonthlyReportCsv,
@@ -96,6 +96,7 @@ describe("eksportu inventārs (lib + app/api)", () => {
 
   it("zinātie CSV ģeneratori lib/", () => {
     const hits = [
+      { file: "lib/csv-safe-cell.ts", fn: "csvCell" },
       { file: "lib/dealer-check-history.ts", fn: "dealerCheckListToCsv" },
       { file: "lib/atra-parbaude.ts", fn: "atraHistoryToCsv" },
       { file: "lib/iriss-monthly-report.ts", fn: "formatIrissMonthlyReportCsv" },
@@ -215,15 +216,11 @@ describe("formatIrissMonthlyReportCsv", () => {
     expect(csv).toContain("Līga");
   });
 
-  it("šobrīd neitralizē formulas klienta vārda laukā (zināma atšķirība no csvCell)", () => {
+  it("neitralizē formulas klienta vārda laukā", () => {
     const csv = reportWithClient("=CMD");
-    expect(csv).toMatch(/,=CMD,/);
-    expect(csv).not.toContain("'=CMD");
+    expect(csv).toContain("'=CMD");
+    expect(csv).not.toMatch(/,=CMD,/);
   });
-
-  it.todo(
-    "P1: lib/iriss-monthly-report.ts lokālais csvCell neitralizē = + - @ (vajag kopīgu ar lib/dealer-check-history.ts csvCell)",
-  );
 });
 
 describe("adsAttributionExportCsv", () => {
@@ -261,7 +258,7 @@ describe("adsAttributionExportCsv", () => {
     expect(cols).toHaveLength(10);
   });
 
-  it("kampaņas nosaukums ar = netiek neitralizēts (zināms risks)", () => {
+  it("neitralizē formulas campaign un keyword laukos", () => {
     const spendRow = {
       id: "sp_x",
       date: "2026-10-10",
@@ -269,7 +266,7 @@ describe("adsAttributionExportCsv", () => {
       product: "provin" as const,
       channel: "google" as const,
       campaign: "=PAYLOAD",
-      keyword: "",
+      keyword: "+evil",
       spendEur: 1,
       clicks: null,
       impressions: null,
@@ -285,11 +282,9 @@ describe("adsAttributionExportCsv", () => {
       orders: [],
     });
     const csv = adsAttributionExportCsv(stats, [spendRow]);
-    expect(csv).toContain(",=PAYLOAD,");
-    expect(csv).not.toContain("'=PAYLOAD");
+    expect(csv).toContain("'=PAYLOAD");
+    expect(csv).toContain("'+evil");
   });
-
-  it.todo("P1: lib/admin-ad-attribution-stats.ts csvCell neitralizē formulas injekciju (campaign, keyword, label)");
 });
 
 describe("Content-Disposition un filename*", () => {
@@ -300,9 +295,40 @@ describe("Content-Disposition un filename*", () => {
     expect(decodeURIComponent(h.split("UTF-8''")[1]!)).toBe("atskaites_āčē.csv");
   });
 
-  it.todo("P2: app/api/admin/dealer-check/route.ts CSV atbilde bez filename* (nosaukums šobrīd ASCII)");
-  it.todo("P2: app/api/admin/ad-attribution/export/route.ts CSV atbilde bez filename*");
-  it.todo("P2: app/api/admin/orders/export/route.ts zip/json bez contentDispositionHeader (ASCII nosaukumi)");
+  it("eksporta API maršruti lieto contentDispositionHeader", () => {
+    for (const rel of [
+      "app/api/admin/dealer-check/route.ts",
+      "app/api/admin/ad-attribution/export/route.ts",
+      "app/api/admin/orders/export/route.ts",
+    ]) {
+      const src = fs.readFileSync(path.join(REPO, rel), "utf8");
+      expect(src, rel).toContain("contentDispositionHeader");
+    }
+  });
 });
 
-it.todo("P2: klienta pārlūka CSV Blob eksporti (AdminDealerCheckPage, AdminAtraParbaudePage, IrissMonthlyReportView) bez UTF-8 BOM Excel atvēršanai");
+describe("withCsvUtf8Bom (klienta Blob eksports)", () => {
+  it("pievieno BOM tikai vienu reizi", () => {
+    const raw = "id,datums\n";
+    const once = withCsvUtf8Bom(raw);
+    expect(once.charCodeAt(0)).toBe(0xfeff);
+    expect(withCsvUtf8Bom(once)).toBe(once);
+  });
+
+  it("admin Blob eksporti lieto withCsvUtf8Bom", () => {
+    for (const rel of [
+      "components/admin/AdminDealerCheckPage.tsx",
+      "components/admin/AdminAtraParbaudePage.tsx",
+      "components/admin/IrissMonthlyReportView.tsx",
+    ]) {
+      const src = fs.readFileSync(path.join(REPO, rel), "utf8");
+      expect(src, rel).toContain("withCsvUtf8Bom");
+    }
+    expect(CSV_UTF8_BOM).toBe("\uFEFF");
+  });
+
+  it("API CSV atbildes nav ar BOM (tikai pārlūka Blob)", () => {
+    const csv = dealerCheckListToCsv([]);
+    expect(csv.charCodeAt(0)).not.toBe(0xfeff);
+  });
+});

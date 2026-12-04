@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { getAdminSession } from "@/lib/admin-auth";
 import { getOneautoApiConfig } from "@/lib/oneauto-api";
 import { currentDealerCheckCreatorId } from "@/lib/dealer-check-actor";
@@ -68,7 +69,7 @@ export async function GET(req: Request) {
       status: 200,
       headers: {
         "content-type": "text/csv; charset=utf-8",
-        "content-disposition": "attachment; filename=\"dilera-parbaudes.csv\"",
+        "content-disposition": contentDispositionHeader("dilera-parbaudes.csv", "attachment", "dilera-parbaudes.csv"),
       },
     });
   }

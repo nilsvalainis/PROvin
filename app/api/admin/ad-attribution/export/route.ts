@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { getAdminSession } from "@/lib/admin-auth";
 import { adsAttributionExportCsv, computeAdsAttributionStats } from "@/lib/admin-ad-attribution-stats";
 import { filterAdminOrdersForDashboard } from "@/lib/admin-order-amount-filter";
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Disposition": contentDispositionHeader(filename, "attachment", "provin-reklamas.csv"),
       "Cache-Control": "private, no-store",
     },
   });

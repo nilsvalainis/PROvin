@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
   buildOrdersBackupJsonString,
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
         status: 200,
         headers: {
           "Content-Type": "application/json; charset=utf-8",
-          "Content-Disposition": `attachment; filename="${filename}"`,
+          "Content-Disposition": contentDispositionHeader(filename, "attachment", `provin-orders-backup.${format === "json" ? "json" : "zip"}`),
           "Cache-Control": "private, no-store",
         },
       });
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
       status: 200,
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Content-Disposition": contentDispositionHeader(filename, "attachment", "provin-orders-backup.zip"),
         "Cache-Control": "private, no-store",
       },
     });
