@@ -73,6 +73,9 @@ export async function readMessageTemplatesDoc(): Promise<MessageTemplatesDoc> {
 
 export function invalidateMessageTemplatesCache(): void {
   cache = { doc: null, at: 0 };
+  void import("@/lib/messages/message-runtime")
+    .then((m) => m.invalidateMessageTemplatesRuntimeCache())
+    .catch(() => undefined);
 }
 
 export async function writeMessageTemplatesDoc(doc: MessageTemplatesDoc): Promise<void> {

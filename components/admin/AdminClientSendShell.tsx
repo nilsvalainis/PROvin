@@ -2,6 +2,11 @@
 
 import type { HTMLAttributes, ReactNode, RefObject } from "react";
 import { messageTemplatesDocFromOverrides } from "@/lib/messages/shared-block-vars";
+import {
+  clearAdminMessageTemplatesClientCache,
+  getAdminMessageTemplatesClientCache,
+  setAdminMessageTemplatesClientCache,
+} from "@/lib/admin-message-templates-client-cache";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 
 /**
@@ -24,23 +29,25 @@ export const clientSendWaBtnClass =
 export const clientSendLabelClass =
   "amx-mut mb-0.5 block text-[10px] font-medium uppercase tracking-wide text-slate-500 max-md:text-[11.5px]";
 
-let templatesDocCache: MessageTemplatesDoc | null = null;
-
 /** Sinhroni - jau ielādētais šablonu dokuments (pirmajai renderēšanai). */
 export function cachedAdminMessageTemplatesDoc(): MessageTemplatesDoc | null {
-  return templatesDocCache;
+  return getAdminMessageTemplatesClientCache();
 }
 
+export { clearAdminMessageTemplatesClientCache };
+
 export async function loadAdminMessageTemplatesDoc(): Promise<MessageTemplatesDoc | null> {
-  if (templatesDocCache) return templatesDocCache;
+  const hit = getAdminMessageTemplatesClientCache();
+  if (hit) return hit;
   try {
     const res = await fetch("/api/admin/message-templates", { credentials: "include", cache: "no-store" });
     if (!res.ok) return null;
     const data = (await res.json()) as { templates?: { id: string; override?: { subject?: string; body: string } | null }[] };
     const overrides: Record<string, { subject?: string; body: string }> = {};
     for (const t of data.templates ?? []) if (t.override?.body) overrides[t.id] = t.override;
-    templatesDocCache = messageTemplatesDocFromOverrides(overrides);
-    return templatesDocCache;
+    const doc = messageTemplatesDocFromOverrides(overrides);
+    setAdminMessageTemplatesClientCache(doc);
+    return doc;
   } catch {
     return null;
   }
