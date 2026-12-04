@@ -2,17 +2,18 @@
 
 **Datums:** 2025-12-04  
 **Apjoms:** PROVIN + IRISS (`lib/`, atsevišķi `relay/` atzīmes), Next.js uz Vercel Fluid compute (viena instances process apkalpo daudzus pieprasījumus secīgi vai paralēli).  
-**Šis solis:** tikai dokumentācija un testi; produkta koda labojumi nav iekļauti.
+**Šis solis (atjaunināts):** dokumentācija + testi + P1/P2 labojumi (`module-lru-cache`, keši, VinAudit konteksts).
 
 ## Kopsavilkums
 
 | Prioritāte | Skaits | Īsumā |
 |-----------|--------|--------|
-| P1 | 2 | Paralēla pieprasījumu korupcija vai netīra klātbūtne bez Blob |
-| P2 | 7 | Kešu/Map augšana bez LRU, vecs stāvoklis starp pieprasījumiem, lieli buferi |
-| P3 | 2 | Neliels tehniskais parāds, apzināti singletoni |
+| P1 | 0 | Labots: VinAudit `amountCtx`, presence memory retināšana |
+| P2 | 0 | Labots: `lib/module-lru-cache.ts` + integrācija kešos |
+| P3 | 2 | Rate limit fallback, ProxyAgent singletoni |
+| Atvērts | 1 | Redis/KV lēmums (`it.todo`) |
 
-Vitest harness: `lib/global-state-audit.test.ts` (uzvedības testi + `it.todo` zināmajam parādam). Konstante `GLOBAL_STATE_KNOWN_DEBT_COUNT` jāsaskan ar `it.todo` skaitu.
+Vitest: `lib/global-state-audit.test.ts`, `lib/module-lru-cache.test.ts`. `GLOBAL_STATE_KNOWN_DEBT_COUNT = 1`.
 
 ## Metodika
 

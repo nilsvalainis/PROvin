@@ -1,20 +1,16 @@
 import "server-only";
 
 import type { OrderDraftState } from "@/lib/admin-order-draft-types";
-
-type CacheEntry = { at: number; value: OrderDraftState | null };
+import { createModuleLruCache } from "@/lib/module-lru-cache";
 
 const DRAFT_TTL_MS = Math.max(
   5_000,
   Number.parseInt(process.env.ADMIN_ORDER_DRAFT_CACHE_TTL_MS ?? "60000", 10) || 60_000,
 );
 
-const draftCache = new Map<string, CacheEntry>();
+const DRAFT_CACHE_MAX_SESSIONS = 400;
+const draftCache = createModuleLruCache<OrderDraftState | null>(DRAFT_CACHE_MAX_SESSIONS);
 const draftInflight = new Map<string, Promise<OrderDraftState | null>>();
-
-function isFresh(entry: CacheEntry | undefined): entry is CacheEntry {
-  return entry != null && Date.now() - entry.at < DRAFT_TTL_MS;
-}
 
 export function invalidateOrderDraftCache(sessionId: string): void {
   draftCache.delete(sessionId);
@@ -30,14 +26,14 @@ export async function readOrderDraftCached(
   sessionId: string,
   fetcher: () => Promise<OrderDraftState | null>,
 ): Promise<OrderDraftState | null> {
-  const cached = draftCache.get(sessionId);
-  if (isFresh(cached)) return cached.value;
+  const cached = draftCache.getFresh(sessionId);
+  if (cached !== undefined) return cached;
 
   const inflight = draftInflight.get(sessionId);
   if (inflight) return inflight;
 
   const promise = fetcher().then((value) => {
-    draftCache.set(sessionId, { at: Date.now(), value });
+    draftCache.set(sessionId, value, DRAFT_TTL_MS);
     return value;
   }).finally(() => {
     draftInflight.delete(sessionId);

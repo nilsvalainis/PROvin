@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setEcbDailyRatesForTests } from "@/lib/currency-eur-convert";
+import { parseVinauditPayload } from "@/lib/asv-vinaudit-parse";
 import {
   adminUiOpenKey,
   clearAdminUiOpenMemoryForTests,
@@ -11,6 +12,7 @@ import {
   writeAdminUiOpen,
 } from "@/lib/admin-ui-open-memory";
 import {
+  presenceMemorySessionCountForTests,
   recordOrderPresence,
   resetPresenceMemoryForTests,
 } from "@/lib/admin-order-presence-store";
@@ -27,20 +29,61 @@ import {
   invalidateStripeSessionCache,
 } from "@/lib/admin-stripe-cache";
 import type { AdminOrderDetail } from "@/lib/admin-orders";
+import {
+  B2B_PARTNER_DOC_CACHE_SCOPE,
+  getB2bPartnerById,
+  parseB2bPartnerDoc,
+  resetB2bPartnerDocCacheForTests,
+} from "@/lib/b2b-partner-store";
 
 vi.mock("server-only", () => ({}));
 
+const storeRead = vi.hoisted(() => vi.fn<() => Promise<ReturnType<typeof parseB2bPartnerDoc>>>());
+
+vi.mock("@/lib/b2b-json-doc-store", () => ({
+  createJsonDocStore: () => ({
+    read: async () => storeRead(),
+    update: async () => {
+      throw new Error("not_used");
+    },
+  }),
+}));
+
 /** Skaits = `it.todo` bloki apakšā (atjaunināt kopā ar auditu). */
-export const GLOBAL_STATE_KNOWN_DEBT_COUNT = 9;
+export const GLOBAL_STATE_KNOWN_DEBT_COUNT = 1;
+
+function accidentPayload(usdAmount: string) {
+  return {
+    accidents: [{ date: "2015-06-01", state: "TX", estimated_damage: `${usdAmount} USD` }],
+    checks: { salvage: false },
+  };
+}
 
 describe("globalais stāvoklis: pozitīva uzvedība", () => {
   beforeEach(() => {
+    setEcbDailyRatesForTests({ date: "2026-10-15", rates: { USD: 1.09 } });
     resetPresenceMemoryForTests();
     clearAdminUiOpenMemoryForTests();
     resetVinFetchDedupe();
     resetOrderVinScanSlots();
     invalidateStripeSessionCache("cs_mock_a");
     invalidateStripeSessionCache("cs_mock_b");
+    storeRead.mockReset();
+    resetB2bPartnerDocCacheForTests();
+  });
+
+  it("parseVinauditPayload: paralēli parse nesajauc EUR piezīmes", async () => {
+    const [ra, rb] = await Promise.all([
+      Promise.resolve(parseVinauditPayload(accidentPayload("1000"), { vin: "ZZ999911111111111" })),
+      Promise.resolve(parseVinauditPayload(accidentPayload("9000"), { vin: "ZZ999922222222222" })),
+    ]);
+    const noteA = ra.block.damages[0]?.amount ?? "";
+    const noteB = rb.block.damages[0]?.amount ?? "";
+    expect(noteA).toMatch(/€/);
+    expect(noteB).toMatch(/€/);
+    expect(noteA).not.toEqual(noteB);
+    expect(ra.block.aiContextRaw).not.toContain("9000");
+    expect(rb.block.aiContextRaw).not.toContain("1000 USD");
   });
 
   it("rate-limit-memory: atsevišķas atslēgas neietekmē viena otru", () => {
@@ -66,6 +109,14 @@ describe("globalais stāvoklis: pozitīva uzvedība", () => {
     expect(othersOnB).toEqual([]);
     const othersOnA = await recordOrderPresence(null, "cs_tenant_a", "clientcccccccc", "C", 3_000);
     expect(othersOnA.map((o) => o.clientId)).toEqual(["clientaaaaaaaa"]);
+  });
+
+  it("presence atmiņā: retina vecas sesijas pie piekļuves", async () => {
+    const base = 10_000_000;
+    for (let i = 0; i < 520; i++) {
+      await recordOrderPresence(null, `cs_prune_${i}`, "clientaaaaaaaa", "A", base + i);
+    }
+    expect(presenceMemorySessionCountForTests()).toBeLessThanOrEqual(500);
   });
 
   it("admin UI open memory: sessionId izolē atvērto stāvokli", () => {
@@ -174,33 +225,58 @@ describe("globalais stāvoklis: pozitīva uzvedība", () => {
     await getCachedCheckoutSessionDetail("cs_mock_a", fetchA);
     expect(fetchA).toHaveBeenCalledTimes(2);
   });
+
+  it("B2B partneru kešs: getById atgriež tikai pieprasīto partneri no kopīgā indeksa", async () => {
+    expect(B2B_PARTNER_DOC_CACHE_SCOPE).toBe("b2b-partners:index");
+    const doc = parseB2bPartnerDoc({
+      version: 1,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      partners: [
+        {
+          id: "ptr_aabbccddeeff0001",
+          email: "a@example.com",
+          companyName: "Partner A",
+          companyReg: "40000000001",
+          companyAddress: "Riga",
+          contactName: "A Agent",
+          phone: "+37120000001",
+          passwordHash: "scrypt$test",
+          status: "active",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+          emailVerifiedAt: "2026-01-01T00:00:00.000Z",
+          dealerEnabled: false,
+        },
+        {
+          id: "ptr_aabbccddeeff0002",
+          email: "b@example.com",
+          companyName: "Partner B",
+          companyReg: "40000000002",
+          companyAddress: "Riga",
+          contactName: "B Agent",
+          phone: "+37120000002",
+          passwordHash: "scrypt$test",
+          status: "active",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+          emailVerifiedAt: "2026-01-01T00:00:00.000Z",
+          dealerEnabled: false,
+        },
+      ],
+    });
+    storeRead.mockResolvedValue(doc);
+    const a = await getB2bPartnerById("ptr_aabbccddeeff0001");
+    const b = await getB2bPartnerById("ptr_aabbccddeeff0002");
+    expect(a?.email).toBe("a@example.com");
+    expect(b?.email).toBe("b@example.com");
+    expect(storeRead).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("zināmais parāds (docs/audits/globalais-stavoklis.md)", () => {
-  beforeEach(() => {
-    setEcbDailyRatesForTests({ date: "2026-10-15", rates: { USD: 1.09 } });
-  });
-
-  it.todo("P1: parseVinauditPayload paralēli pieprasījumi nedrīkst dalīt pendingEurNotes (lib/asv-vinaudit-parse.ts:84)");
-
-  it.todo("P1: presence memory fallback jāretina pēc sessionId vai jāaizliedz prod (lib/admin-order-presence-store.ts:25)");
-
-  it.todo("P2: admin-stripe detailCache/metaCache vajag LRU vai periodisku prune (lib/admin-stripe-cache.ts:27)");
-
-  it.todo("P2: admin-order-draft-cache draftCache vajag LRU (lib/admin-order-draft-cache.ts:12)");
-
-  it.todo("P2: orderContextCache novecojušās atslēgas jāizmet (lib/admin-ai-order-context.ts:425)");
-
-  it.todo("P2: B2bPartnerDoc readCache konsekvence zem rakstīšanas slodzes (lib/b2b-partner-store.ts:88)");
-
-  it.todo("P2: iriss-offer-source listings Map vajag izmēra griesti (lib/iriss-offer-source.ts:32)");
-
-  it.todo("P2: stripe-webhook-dedupe memory Map jāretina pēc TTL (lib/stripe-webhook-dedupe-store.ts:21)");
-
   it.todo("lēmums Claude/Nils: rate limit primāri Redis/KV, atmiņa tikai lokālam soft-limit");
 
   it("GLOBAL_STATE_KNOWN_DEBT_COUNT atbilst it.todo skaitam", () => {
-    // Vitest neeksportē skaitītāju; šis tests piespiež uzturēt konstanti.
-    expect(GLOBAL_STATE_KNOWN_DEBT_COUNT).toBe(9);
+    expect(GLOBAL_STATE_KNOWN_DEBT_COUNT).toBe(1);
   });
 });
