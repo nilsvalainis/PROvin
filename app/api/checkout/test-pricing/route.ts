@@ -37,6 +37,11 @@ import {
   dealerConsentStripeMetadata,
   isDealerConsentGiven,
 } from "@/lib/dealer-data-consent";
+import {
+  payloadTooLargeResponse,
+  readJsonBodyLimited,
+  REQUEST_BODY_LIMIT_PUBLIC_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const runtime = "nodejs";
 
@@ -65,7 +70,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Maksājumu sistēma nav konfigurēta." }, { status: 500 });
   }
 
-  let raw: {
+  const parsed = await readJsonBodyLimited(req, REQUEST_BODY_LIMIT_PUBLIC_JSON_BYTES);
+  if (!parsed.ok) {
+    if (parsed.reason === "too_large") return payloadTooLargeResponse();
+    return NextResponse.json({ error: "Nederīgs pieprasījums." }, { status: 400 });
+  }
+  const raw = parsed.value as {
     planId?: unknown;
     locale?: unknown;
     listingUrl?: unknown;
@@ -78,11 +88,6 @@ export async function POST(req: Request) {
     companyReg?: unknown;
     companyAddress?: unknown;
   };
-  try {
-    raw = (await req.json()) as typeof raw;
-  } catch {
-    return NextResponse.json({ error: "Nederīgs pieprasījums." }, { status: 400 });
-  }
 
   const localeRaw = typeof raw.locale === "string" ? raw.locale : routing.defaultLocale;
   const locale = routing.locales.includes(localeRaw as (typeof routing.locales)[number])

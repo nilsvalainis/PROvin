@@ -26,6 +26,11 @@ import {
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
 import { getCheckoutIntakeCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
+import {
+  payloadTooLargeResponse,
+  readJsonBodyLimited,
+  REQUEST_BODY_LIMIT_PUBLIC_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const runtime = "nodejs";
 
@@ -81,13 +86,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: copy.errors.stripeConfig }, { status: 500 });
   }
 
-  let raw: CheckoutBody;
-  try {
-    raw = (await req.json()) as CheckoutBody;
-  } catch {
-    const copy = await getOrderCopy(routing.defaultLocale);
-    return NextResponse.json({ error: copy.errors.badRequest }, { status: 400 });
+  const copyDefault = await getOrderCopy(routing.defaultLocale);
+  const parsed = await readJsonBodyLimited(req, REQUEST_BODY_LIMIT_PUBLIC_JSON_BYTES);
+  if (!parsed.ok) {
+    if (parsed.reason === "too_large") return payloadTooLargeResponse();
+    return NextResponse.json({ error: copyDefault.errors.badRequest }, { status: 400 });
   }
+  const raw = parsed.value as CheckoutBody;
 
   const localeRaw = typeof raw.locale === "string" ? raw.locale : routing.defaultLocale;
   const locale = routing.locales.includes(localeRaw as (typeof routing.locales)[number])

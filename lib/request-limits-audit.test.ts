@@ -1,6 +1,5 @@
 /**
  * Pieprasījumu izmēra un resursu patēriņa audits (DoS / Vercel izmaksas).
- * Produkcijas maršrutu loģiku nelabo - tikai uzvedības pārbaude un zināmais parāds.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -11,6 +10,10 @@ import {
 } from "@/lib/request-limits-known-debt";
 import { BULK_VIN_MAX } from "@/lib/b2b-partner-bulk-vin";
 import { parseB2bDemoOrderListQuery } from "@/lib/b2b-demo-order-list";
+import {
+  BULK_CHECK_MAX_PASTE_TOKENS,
+  REQUEST_BODY_LIMIT_PUBLIC_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 const ROOT = process.cwd();
 const AUDIT_TEST = path.join(ROOT, "lib/request-limits-audit.test.ts");
@@ -125,6 +128,25 @@ describe("request limits: aizsargāti maršruti (uzvedība)", () => {
     expect(res.status).toBe(204);
   });
 
+  it("checkout: JSON virs publiskā griesta -> 413", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/rate-limit", () => ({
+      checkRateLimit: async () => ({ ok: true, retryAfterSec: 0 }),
+    }));
+    vi.doMock("@/lib/stripe", () => ({ getStripe: () => ({ checkout: { sessions: { create: async () => ({}) } } }) }));
+    const { POST } = await import("@/app/api/checkout/route");
+    const fat = "x".repeat(REQUEST_BODY_LIMIT_PUBLIC_JSON_BYTES + 10);
+    const res = await POST(
+      new Request("http://localhost/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "10.99.0.3" },
+        body: JSON.stringify({ notes: fat }),
+      }),
+    );
+    expect(res.status).toBe(413);
+    expect((await res.json()) as { error?: string }).toEqual({ error: "payload_too_large" });
+  });
+
   it("checkout apgriež piezīmes pēc parsēšanas (nevis saglabā megabaitus metadatos)", async () => {
     vi.resetModules();
     const state = { created: [] as Record<string, unknown>[] };
@@ -151,7 +173,7 @@ describe("request limits: aizsargāti maršruti (uzvedība)", () => {
     }));
     const { POST } = await import("@/app/api/checkout/route");
     const vin = "WBAFF41030L065449";
-    const notes = "n".repeat(600_000);
+    const notes = "n".repeat(8_000);
     const res = await POST(
       new Request("http://localhost/api/checkout", {
         method: "POST",
@@ -174,7 +196,7 @@ describe("request limits: aizsargāti maršruti (uzvedība)", () => {
     expect((meta.notes ?? "").length).toBeLessThanOrEqual(500);
   });
 
-  it("partner bulk-check: JSON ar milzīgu token masīvu parseOnly atgriež pilnu sarakstu (risinājums - reģistrā)", async () => {
+  it("partner bulk-check: parseOnly apgriež tokenus līdz BULK_CHECK_MAX_PASTE_TOKENS", async () => {
     vi.resetModules();
     vi.doMock("@/lib/b2b-partner-auth", () => ({
       resolveActiveB2bPartner: async () => ({ id: "ptr_0123456789abcdef" }),
@@ -189,8 +211,9 @@ describe("request limits: aizsargāti maršruti (uzvedība)", () => {
       }),
     );
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { tokens?: unknown[] };
-    expect(body.tokens?.length).toBe(5_000);
+    const body = (await res.json()) as { tokens?: unknown[]; truncated?: boolean };
+    expect(body.tokens?.length).toBe(BULK_CHECK_MAX_PASTE_TOKENS);
+    expect(body.truncated).toBe(true);
   });
 
   it("ai/analyze: maršruts nodod pilnu tekstu analīzes funkcijai (apgriešana tikai Groq slānī)", async () => {
@@ -253,10 +276,6 @@ describe("request limits: aizsargāti maršruti (uzvedība)", () => {
 
 describe("request limits: zināmais parāds (it.todo)", () => {
   it.todo("P1: global-body-50mb - next.config.ts (middlewareClientMaxBodySize, serverActions.bodySizeLimit)");
-  it.todo("P1: webhook-stripe-raw - POST /api/webhooks/stripe");
-  it.todo("P1: webhook-dropbox-raw - POST /api/webhooks/dropbox-pavadzimes");
-  it.todo("P2: public-json-preparse - POST /api/checkout, /api/checkout/test-pricing, /api/listing-peek, /api/blog-comments, /api/provin-select-consultation");
-  it.todo("P2: partner-bulk-check-tokens - POST /api/partner/orders/bulk-check");
   it.todo("P2: ai-analyze-json-body - POST /api/ai/analyze");
   it.todo("P2: admin-order-draft-patch - PATCH /api/admin/order-draft");
   it.todo("P2: admin-manual-orders-text - POST /api/admin/manual-orders");

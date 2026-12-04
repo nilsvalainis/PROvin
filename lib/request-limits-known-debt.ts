@@ -17,31 +17,7 @@ export const REQUEST_LIMITS_KNOWN_DEBTS: readonly RequestLimitKnownDebt[] = [
     id: "global-body-50mb",
     routes: "next.config.ts (middlewareClientMaxBodySize, serverActions.bodySizeLimit)",
     priority: "P1",
-    risk: "Līdz ~50 MB JSON/multipart visos App Router API maršrutos pirms lietotnes loģikas: atmiņa un Vercel funkcijas laiks.",
-  },
-  {
-    id: "webhook-stripe-raw",
-    routes: "POST /api/webhooks/stripe",
-    priority: "P1",
-    risk: "`req.text()` bez Content-Length vai nolasījuma griesta pirms `constructEvent` - liels parakstīts ķermenis patērē atmiņu.",
-  },
-  {
-    id: "webhook-dropbox-raw",
-    routes: "POST /api/webhooks/dropbox-pavadzimes",
-    priority: "P1",
-    risk: "`req.text()` bez izmēra pārbaudes pirms paraksta verifikācijas.",
-  },
-  {
-    id: "public-json-preparse",
-    routes: "POST /api/checkout, /api/checkout/test-pricing, /api/listing-peek, /api/blog-comments, /api/provin-select-consultation",
-    priority: "P2",
-    risk: "`req.json()` bez agrīnas Content-Length / ierobežota lasījuma; liels JSON tiek pilnībā parsēts, tikai pēc tam lauku apgriešana.",
-  },
-  {
-    id: "partner-bulk-check-tokens",
-    routes: "POST /api/partner/orders/bulk-check",
-    priority: "P2",
-    risk: "JSON `text` / `tokens` bez augšējā griesta; `parseOnly` atgriež visu masīvu; `findPartnerVinOrdersMap` ar neierobežotu unikālo VIN skaitu.",
+    risk: "Līdz ~50 MB JSON/multipart visos App Router API maršrutos pirms lietotnes loģikas: atmiņa un Vercel funkcijas laiks. Nepārnesēts uz 50mb liek admin PDF/foto augšupielādes (skat. audits.md).",
   },
   {
     id: "ai-analyze-json-body",
