@@ -1787,7 +1787,8 @@ function qualifiedLocationResidenceEvents(sorted: readonly LifecycleEvent[]): Se
   for (const [i, e] of sorted.entries()) {
     if (e.time <= 0) continue;
     if (lifecycleEventIsLocationOnly(e)) {
-      if (lifecycleCountryIsSoft(e) || lifecycleEventIsProduction(e)) continue;
+      // Laikposma (informatīvās) rindas arī ir atrašanās vieta; izlaiž tikai sludinājuma nepārbaudīto valsti.
+      if (e.countryUnverified === true || lifecycleEventIsProduction(e)) continue;
       const iso = lifecycleEventKnownCountryIso(e);
       if (!iso) continue;
       if (cur && cur.iso === iso) {
