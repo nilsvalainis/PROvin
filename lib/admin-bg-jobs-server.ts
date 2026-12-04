@@ -14,7 +14,7 @@ import {
 import { REPORT_SEND_JOB_TYPE, type ReportSendJobInput } from "@/lib/admin-bg-jobs-report-send";
 import { ASV_INGEST_JOB_TYPE, ONEAUTO_INGEST_JOB_TYPE, SPECKR_INGEST_JOB_TYPE } from "@/lib/admin-bg-jobs-source-ingest";
 import { asvIngestHandler, oneautoIngestHandler, speckrIngestHandler } from "@/lib/admin-bg-jobs-source-ingest-server";
-import { isFlashMaxChainJob, reconcileStaleFlashMaxChain } from "@/lib/admin-bg-jobs-flashmax";
+import { isFlashMaxChainJob, isFlashMaxChainWaiting, reconcileStaleFlashMaxChain } from "@/lib/admin-bg-jobs-flashmax";
 import { ORDER_TASK_HANDLERS } from "@/lib/admin-bg-jobs-order-tasks-server";
 import { adminBgJobStore } from "@/lib/admin-bg-jobs-store";
 import { readClientReportSends } from "@/lib/client-report-sends";
@@ -132,9 +132,12 @@ export async function reconcileStaleAdminBgJobs(jobs: BgJob[]): Promise<BgJob[]>
   return Promise.all(
     jobs.map(async (job) => {
       if (!isBgJobStale(job, now)) return job;
+      // FlashMax ķēde gaida turpinājumu (neviens solis netiek izpildīts) - nav pārtraukta; to turpina aptauja.
+      if (isFlashMaxChainJob(job) && isFlashMaxChainWaiting(job)) return job;
       const committed = job.status === "committing" ? ((await bgJobHandler(job.type)?.verifyCommitted?.(job)) ?? null) : null;
       const next = await updateBgJob(adminBgJobStore, job.sessionId, job.id, (j) => {
         if (!isBgJobStale(j, Date.now())) return null;
+        if (isFlashMaxChainJob(j) && isFlashMaxChainWaiting(j)) return null;
         // FlashMax ķēde: apstājas pie pašreizējā soļa («Turpināt no šī soļa» - tikai ar apstiprinājumu).
         if (isFlashMaxChainJob(j)) return reconcileStaleFlashMaxChain(j, new Date().toISOString());
         return reconcileStaleBgJob(j, new Date().toISOString(), committed);

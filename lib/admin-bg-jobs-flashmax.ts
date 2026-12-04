@@ -2,8 +2,9 @@
  * FlashMax fonā (Nils 02.12: «darbība nedrīkst apstāties, ja pārslēdzu lapu») - soļu ķēde.
  *
  * Viens `flashmax_chain` darbs = ķēdes stāvoklis (soļu saraksts, pašreizējais, pabeigti, kļūdas). Katrs solis ir
- * esošais `ai_field` fona darbs (viens lauks - viens darbs). Kad solis beidzas, serveris pats sāk nākamo jaunā
- * pieprasījumā - katram solim savs maršruta 300 s logs. Pēdējais solis - noslēguma pārbaude (ieteikumi; tekstus
+ * esošais `ai_field` fona darbs (viens lauks - viens darbs). Soļus izpilda viens izpildītājs pēc kārtas tajā pašā
+ * funkcijā (bez HTTP pašizsaukumiem - 04.12 Vercel 508 «Loop Detected»), kamēr pietiek laika; tad ķēde gaida un
+ * to turpina nākamais admina pieprasījums (aptauja). Pēdējais solis - noslēguma pārbaude (ieteikumi; tekstus
  * nemaina - pieņem admins kā līdz šim).
  *
  * Automātiskas atkārtošanas NAV (AI tokeni): solis ar kļūdu aptur ķēdi («FlashMax: apstājās pie <solis>»);
@@ -86,6 +87,11 @@ export type FlashMaxChainProgress = {
   review?: FlashMaxChainReview;
   /** Solis, pie kura ķēde apstājās. */
   stoppedAt?: string;
+  /**
+   * Izpildītājam beidzās laika budžets - ķēde gaida turpinājumu (nākamais admina pieprasījums to paņem).
+   * Pašreizējais solis vēl «pending», neviens to nav sācis.
+   */
+  waitingAt?: string;
 };
 
 export type FlashMaxStepOutcome = { status: "ok" | "skipped" | "error"; detail?: string };
@@ -240,6 +246,7 @@ export function flashMaxProgress(job: Pick<BgJob, "result">): FlashMaxChainProgr
     steps: r.steps,
     ...(r.review ? { review: r.review } : {}),
     ...(r.stoppedAt ? { stoppedAt: r.stoppedAt } : {}),
+    ...(typeof r.waitingAt === "string" && r.waitingAt ? { waitingAt: r.waitingAt } : {}),
   };
 }
 
@@ -266,7 +273,38 @@ export function startFlashMaxStep(job: BgJob, index: number, nowIso: string): Bg
   if (p.current !== index || index >= p.total || p.steps[index]?.status !== "pending") return null;
   const steps = p.steps.map((st, i) => (i === index ? { ...st, status: "running" as const, detail: undefined } : st));
   const base = job.status === "queued" ? { ...logged(job, "running", nowIso), startedAt: job.startedAt ?? nowIso } : { ...job, updatedAt: nowIso };
-  return withProgress(base, { ...p, steps });
+  return withProgress(base, { ...p, steps, waitingAt: undefined });
+}
+
+/**
+ * Ķēde gaida, ka kāds sāks pašreizējo soli (aktīva, solis «pending», neviens izpildītājs to nav paņēmis):
+ * pēc laika budžeta pauzes, pēc «Turpināt» vai ja pirmā soļa izpildītājs nesākās.
+ */
+export function isFlashMaxChainWaiting(job: Pick<BgJob, "status" | "result">): boolean {
+  const p = flashMaxProgress(job);
+  if (!p || (job.status !== "queued" && job.status !== "running")) return false;
+  return p.current < p.total && p.steps[p.current]?.status === "pending";
+}
+
+/** Pēc tik ilga klusuma gaidošu ķēdi (bez pauzes atzīmes) drīkst paņemt cits pieprasījums. */
+export const FLASHMAX_CONTINUE_IDLE_MS = 15_000;
+
+/**
+ * Vai admina pieprasījumam (aptauja / pasūtījuma atvēršana) jāturpina ķēde. Dubults turpinājums ir drošs -
+ * soli sāk tikai viens (`startFlashMaxStep` ar CAS), pārējie neko nedara.
+ */
+export function shouldContinueFlashMaxChain(job: Pick<BgJob, "status" | "result" | "updatedAt">, nowMs: number): boolean {
+  if (!isFlashMaxChainWaiting(job)) return false;
+  if (flashMaxProgress(job)?.waitingAt) return true;
+  const t = Date.parse(job.updatedAt);
+  return !Number.isFinite(t) || nowMs - t > FLASHMAX_CONTINUE_IDLE_MS;
+}
+
+/** Izpildītājam beidzās laika budžets pirms soļa `index`: ķēde gaida turpinājumu (bez kļūdas, bez AI). */
+export function markFlashMaxChainWaiting(job: BgJob, index: number, nowIso: string): BgJob | null {
+  const p = flashMaxProgress(job);
+  if (!p || job.status !== "running" || p.current !== index || p.steps[index]?.status !== "pending") return null;
+  return withProgress({ ...job, updatedAt: nowIso }, { ...p, waitingAt: nowIso });
 }
 
 export function attachFlashMaxStepJob(job: BgJob, index: number, stepJobId: string, nowIso: string): BgJob | null {
@@ -449,3 +487,26 @@ export function flashMaxFinishedSteps(p: FlashMaxChainProgress): number {
 
 export const FLASHMAX_RESUME_CONFIRM = (label: string) =>
   `Turpināt FlashMax no «${label}»? Atlikušie soļi atkal tērēs AI tokenus (pabeigtie netiek atkārtoti).`;
+
+/** Apstājusies FlashMax ķēde (≤24 h, nav aizvērta), ko jauns palaidiens var turpināt no apstāšanās vietas. */
+export type FlashMaxResumable<J> = { job: J; label: string; finished: number; total: number };
+
+export function findResumableFlashMaxChain<
+  J extends Pick<BgJob, "id" | "type" | "status" | "result" | "updatedAt"> & { finishedAt?: string; dismissedAt?: string },
+>(jobs: readonly J[], nowMs: number): FlashMaxResumable<J> | null {
+  const chains = jobs
+    .filter((j) => isFlashMaxChainJob(j) && !j.dismissedAt)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const last = chains[0];
+  if (!last || last.status !== "error") return null;
+  const p = flashMaxProgress(last);
+  if (!p || p.current >= p.total) return null;
+  const t = Date.parse(last.finishedAt ?? last.updatedAt);
+  if (!Number.isFinite(t) || nowMs - t > 24 * 3_600_000) return null;
+  return { job: last, label: p.steps[p.current]?.label ?? "", finished: p.current, total: p.total };
+}
+
+export const FLASHMAX_RESUME_ON_START_CONFIRM = (r: { label: string; finished: number; total: number }) =>
+  `Iepriekšējais FlashMax apstājās pie «${r.label}» (pabeigti ${r.finished}/${r.total}).\n\n` +
+  `OK - turpināt no turienes (pabeigtie netiek ģenerēti vēlreiz, iepriekšējā izvēle).\n` +
+  `Atcelt - sākt no jauna ar pašreizējo izvēli.`;
