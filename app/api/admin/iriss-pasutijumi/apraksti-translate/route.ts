@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { getGeminiApiKeyFromEnv } from "@/lib/admin-gemini";
 import { translateOfferAprakstiTextLv } from "@/lib/iriss-offer-apraksti-translate";
+import { recordIrissPasutijumiStaffAudit } from "@/lib/admin-iriss-pasutijumi-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -20,6 +21,14 @@ export async function POST(req: Request) {
   if (!raw.trim()) return NextResponse.json({ error: "empty_text" }, { status: 400 });
   try {
     const lv = await translateOfferAprakstiTextLv(raw);
+    await recordIrissPasutijumiStaffAudit({
+      req,
+      logTag: "admin/iriss-pasutijumi/apraksti-translate",
+      orderId: "iriss_pasutijumi",
+      op: "apraksti_translate",
+      meta: { hasText: true },
+      actor: gate.actor,
+    });
     return NextResponse.json({ lv });
   } catch (e) {
     return NextResponse.json({ error: "translate_failed", detail: e instanceof Error ? e.message : "unknown" }, { status: 502 });

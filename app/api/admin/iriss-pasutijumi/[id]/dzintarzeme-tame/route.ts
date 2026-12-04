@@ -8,6 +8,7 @@ import { irissOrderRoomRef } from "@/lib/iriss-order-room";
 import { readIrissTameCommissionSettings } from "@/lib/iriss-tame-commission-store";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { isSafeIrissPasutijumsId, readIrissPasutijums, storeIrissGeneratedPdf } from "@/lib/iriss-pasutijumi-store";
+import { recordIrissPasutijumiStaffAudit } from "@/lib/admin-iriss-pasutijumi-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -55,6 +56,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   } catch (e) {
     console.error("[iriss tame store]", e instanceof Error ? e.message : e);
   }
+
+  await recordIrissPasutijumiStaffAudit({
+    req,
+    logTag: "admin/iriss-pasutijumi/dzintarzeme-tame",
+    orderId: id,
+    op: "dzintarzeme_tame",
+    actor: gate.actor,
+  });
 
   return new NextResponse(Buffer.from(bytes), {
     status: 200,

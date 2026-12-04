@@ -21,6 +21,7 @@ import {
 } from "@/lib/dealer-data-job-types";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { resolveOrderVinFromPlate, runOrderDownstreamAfterPlateVin } from "@/lib/order-plate-vin-resolve";
+import { recordDealerDataStaffAudit } from "@/lib/admin-dealer-data-staff-audit";
 import { classifyOrderVinOrPlateInput, orderVinPlateFailLabel } from "@/lib/order-vin-plate-resolution";
 
 export const runtime = "nodejs";
@@ -66,6 +67,15 @@ export async function POST(req: Request) {
     const reparsed = await reparseDealerDataFromRaw({ sessionId, resetAiNotes: o.resetAiNotes === true });
     const afterJob = await readDealerDataJob(sessionId);
     const blocked = String(reparsed.reason ?? "").startsWith("reparse_blocked:");
+    if (reparsed.ok) {
+      await recordDealerDataStaffAudit({
+        req,
+        logTag: "admin/dealer-data",
+        sessionId,
+        op: "reparse",
+        meta: { ok: true, resetAiNotes: o.resetAiNotes === true },
+      });
+    }
     return NextResponse.json(
       {
         ...reparsed,
@@ -119,6 +129,16 @@ export async function POST(req: Request) {
     skipAi: o.skipAi === true,
   });
   const job = await readDealerDataJob(sessionId);
+
+  if (result.ok) {
+    await recordDealerDataStaffAudit({
+      req,
+      logTag: "admin/dealer-data",
+      sessionId,
+      op: "rerun",
+      meta: { force: o.force === true, skipAi: o.skipAi === true },
+    });
+  }
 
   return NextResponse.json(
     {

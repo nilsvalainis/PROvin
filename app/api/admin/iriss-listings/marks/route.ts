@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { applyIrissListingMarkPatch, parseIrissListingMarkPatch, type IrissListingMarkPatch } from "@/lib/iriss-listing-marks";
 import { isIrissPasutijumiStoreEnabled, readIrissListingMarks, writeIrissListingMarks } from "@/lib/iriss-pasutijumi-store";
+import { recordIrissListingsStaffAudit } from "@/lib/admin-iriss-listings-staff-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,5 +35,11 @@ export async function PATCH(req: Request) {
   for (const p of patches) marks = applyIrissListingMarkPatch(marks, p);
   const w = await writeIrissListingMarks(marks);
   if (!w.ok) return NextResponse.json({ error: w.error }, { status: 500, headers: noStore });
+  await recordIrissListingsStaffAudit({
+    req,
+    logTag: "admin/iriss-listings/marks",
+    op: "marks",
+    meta: { patchCount: patches.length },
+  });
   return NextResponse.json({ ok: true, marks }, { headers: noStore });
 }

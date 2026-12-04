@@ -19,6 +19,7 @@ import {
   normalizeVin,
 } from "@/lib/order-field-validation";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { recordPartnerRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -121,6 +122,20 @@ export async function POST(req: Request) {
       { status: 402 },
     );
   }
+
+  await recordPartnerRouteStaffAudit({
+    req,
+    partnerId: partner.id,
+    logTag: "partner/wallet/bulk",
+    action: "partner_wallet_bulk_purchase",
+    target: partner.id,
+    meta: {
+      product,
+      acceptedCount: result.accepted.length,
+      skippedCount: result.skipped.length,
+      failedCount: result.failed.length,
+    },
+  });
 
   return NextResponse.json({
     ok: true,

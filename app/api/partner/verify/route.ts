@@ -4,6 +4,7 @@ import { writeB2bPartnerServerSession } from "@/lib/b2b-partner-server-session";
 import { consumeB2bPartnerVerifyToken } from "@/lib/b2b-partner-store";
 import { isSafeB2bVerifyToken } from "@/lib/b2b-partner-verify";
 import { getClientIpFromRequest } from "@/lib/client-ip";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -39,5 +40,13 @@ export async function POST(req: Request) {
   }
 
   await writeB2bPartnerServerSession({ partnerId: result.partner.id, email: result.partner.email, passwordHash: result.partner.passwordHash });
+  await recordActorStaffAudit({
+    req,
+    userId: result.partner.id,
+    logTag: "partner/verify",
+    action: "partner_email_verified",
+    target: result.partner.id,
+    meta: {},
+  });
   return NextResponse.json({ ok: true, partner: toPublicPartner(result.partner) });
 }

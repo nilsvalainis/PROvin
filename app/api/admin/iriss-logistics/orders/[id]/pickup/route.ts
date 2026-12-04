@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { irissLogisticsScopeHeader, logisticsCabinetActorId, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 import { isCabinetPickupStage } from "@/lib/iriss-logistics-cabinet";
 import { upsertCabinetPickup } from "@/lib/iriss-logistics-cabinet-store";
+import { recordIrissLogisticsStaffAudit } from "@/lib/admin-iriss-logistics-staff-audit";
 import { getLogisticsOrder } from "@/lib/iriss-logistics-store";
 
 export const runtime = "nodejs";
@@ -37,6 +38,14 @@ export async function PATCH(req: Request, ctx: Ctx) {
     pickupDate: typeof row.pickupDate === "string" ? row.pickupDate : undefined,
     notes: typeof row.notes === "string" ? row.notes : undefined,
     updatedBy: logisticsCabinetActorId(gate.actor),
+  });
+  await recordIrissLogisticsStaffAudit({
+    req,
+    logTag: "admin/iriss-logistics/orders/pickup",
+    orderId: id,
+    op: "pickup",
+    meta: { hasStage: row.stage !== undefined },
+    actor: gate.actor,
   });
   return NextResponse.json({ ok: true, pickup }, { headers: irissLogisticsScopeHeader() });
 }

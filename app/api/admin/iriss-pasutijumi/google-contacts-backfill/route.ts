@@ -27,6 +27,7 @@ import {
   writeIrissPasutijums,
 } from "@/lib/iriss-pasutijumi-store";
 import type { IrissPasutijumsRecord } from "@/lib/iriss-pasutijumi-types";
+import { recordIrissPasutijumiStaffAudit } from "@/lib/admin-iriss-pasutijumi-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -126,6 +127,23 @@ export async function POST(req: Request) {
     }
     tallyGoogleContactBackfillDecision(counts, kind, false);
     await delay(GOOGLE_CONTACTS_BACKFILL_WRITE_DELAY_MS);
+  }
+
+  const linkedWrites = counts.created + counts.matched;
+  if (!dryRun && (linkedWrites > 0 || page.processed > 0)) {
+    await recordIrissPasutijumiStaffAudit({
+      req,
+      logTag: "admin/iriss-pasutijumi/google-contacts-backfill",
+      orderId: "google_contacts_backfill",
+      op: "google_contacts_backfill",
+      meta: {
+        processed: page.processed,
+        created: counts.created,
+        matched: counts.matched,
+        errorCount: counts.errors.length,
+      },
+      actor: gate.actor,
+    });
   }
 
   return NextResponse.json({

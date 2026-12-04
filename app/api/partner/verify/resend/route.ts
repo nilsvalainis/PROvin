@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { resendB2bPartnerVerifyToken } from "@/lib/b2b-partner-store";
 import { dispatchPartnerVerifyEmail } from "@/lib/b2b-partner-verify-mail";
 import { getClientIpFromRequest } from "@/lib/client-ip";
+import { getB2bPartnerByEmail } from "@/lib/b2b-partner-store";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -37,6 +39,17 @@ export async function POST(req: Request) {
       locale,
       purpose: issued.purpose,
     });
+    const partner = await getB2bPartnerByEmail(issued.to);
+    if (partner) {
+      await recordActorStaffAudit({
+        req,
+        userId: partner.id,
+        logTag: "partner/verify/resend",
+        action: "partner_verify_resent",
+        target: partner.id,
+        meta: { purpose: issued.purpose },
+      });
+    }
   }
 
   return NextResponse.json({ ok: true });

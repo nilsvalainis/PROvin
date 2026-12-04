@@ -34,6 +34,7 @@ import {
   isPlausibleListingUrl,
   normalizeVin,
 } from "@/lib/order-field-validation";
+import { recordPartnerRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -237,6 +238,17 @@ export async function POST(req: Request) {
     contactName: partner.contactName,
     serviceLabel: b2bServiceLabel(planRaw),
   });
+
+  if (accepted.length > 0) {
+    await recordPartnerRouteStaffAudit({
+      req,
+      partnerId: partner.id,
+      logTag: "partner/orders/bulk",
+      action: "partner_order_placed",
+      target: partner.id,
+      meta: { plan: planRaw, bulk: true, acceptedCount: accepted.length, failedCount: failed.length },
+    });
+  }
 
   return NextResponse.json({
     ok: true,

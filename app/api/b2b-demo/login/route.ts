@@ -3,6 +3,7 @@ import { loginB2bDemoUser } from "@/lib/b2b-demo-auth";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { ensureB2bDemoSeed } from "@/lib/b2b-demo-seed";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,14 @@ export async function POST(req: Request) {
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 401 });
   }
+  await recordActorStaffAudit({
+    req,
+    userId: result.session.userId,
+    logTag: "b2b-demo/login",
+    action: "b2b_demo_login_success",
+    target: result.session.tenantId,
+    meta: { role: result.session.role },
+  });
   return NextResponse.json({
     ok: true,
     tenantId: result.session.tenantId,

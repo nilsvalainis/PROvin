@@ -96,13 +96,40 @@ export type StaffAuditAction =
   | "unpaid_order_hidden"
   | "dealer_client_email_sent"
   | "order_upsell_email_sent"
+  | "order_upsell_opened"
+  | "order_upsell_manual_settled"
+  | "order_draft_revision_restored"
+  | "order_draft_seeded"
+  | "notify_portfolio_blob_uploaded"
+  | "iriss_listing_mutated"
+  | "iriss_pasutijumi_mutated"
+  | "iriss_pd_created"
+  | "iriss_pd_mutated"
+  | "partner_profile_updated"
+  | "partner_order_placed"
+  | "partner_wallet_bulk_purchase"
+  | "b2b_demo_login_success"
+  | "b2b_demo_bootstrap"
+  | "b2b_demo_order_created"
   | "iriss_order_restored"
   | "partner_login_success"
   | "partner_email_change_requested"
   | "partner_session_ended"
   | "b2b_demo_tenant_deleted"
   | "b2b_demo_order_deleted"
-  | "admin_resource_deleted";
+  | "admin_resource_deleted"
+  | "dealer_data_mutated"
+  | "manual_order_email_sent"
+  | "partner_registered"
+  | "partner_email_verified"
+  | "partner_verify_resent"
+  | "admin_cost_updated"
+  | "iriss_logistics_mutated"
+  | "partner_invite_created"
+  | "admin_session_ended"
+  | "b2b_demo_session_ended"
+  | "b2b_demo_auction_session_saved"
+  | "order_client_marks_mutated";
 
 export type StaffAuditEntry = {
   id: string;
@@ -186,13 +213,40 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "unpaid_order_hidden" ||
     value === "dealer_client_email_sent" ||
     value === "order_upsell_email_sent" ||
+    value === "order_upsell_opened" ||
+    value === "order_upsell_manual_settled" ||
+    value === "order_draft_revision_restored" ||
+    value === "order_draft_seeded" ||
+    value === "notify_portfolio_blob_uploaded" ||
+    value === "iriss_listing_mutated" ||
+    value === "iriss_pasutijumi_mutated" ||
+    value === "iriss_pd_created" ||
+    value === "iriss_pd_mutated" ||
+    value === "partner_profile_updated" ||
+    value === "partner_order_placed" ||
+    value === "partner_wallet_bulk_purchase" ||
+    value === "b2b_demo_login_success" ||
+    value === "b2b_demo_bootstrap" ||
+    value === "b2b_demo_order_created" ||
     value === "iriss_order_restored" ||
     value === "partner_login_success" ||
     value === "partner_email_change_requested" ||
     value === "partner_session_ended" ||
     value === "b2b_demo_tenant_deleted" ||
     value === "b2b_demo_order_deleted" ||
-    value === "admin_resource_deleted"
+    value === "admin_resource_deleted" ||
+    value === "dealer_data_mutated" ||
+    value === "manual_order_email_sent" ||
+    value === "partner_registered" ||
+    value === "partner_email_verified" ||
+    value === "partner_verify_resent" ||
+    value === "admin_cost_updated" ||
+    value === "iriss_logistics_mutated" ||
+    value === "partner_invite_created" ||
+    value === "admin_session_ended" ||
+    value === "b2b_demo_session_ended" ||
+    value === "b2b_demo_auction_session_saved" ||
+    value === "order_client_marks_mutated"
   );
 }
 

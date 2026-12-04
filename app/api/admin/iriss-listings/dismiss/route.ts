@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { readIrissListingsDismissed, writeIrissListingsDismissed } from "@/lib/iriss-listings-aggregate-store";
 import { applyListingDismissPatches, parseDismissPatches } from "@/lib/iriss-listings-dismiss";
+import { recordIrissListingsStaffAudit } from "@/lib/admin-iriss-listings-staff-audit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -27,5 +28,11 @@ export async function PATCH(req: Request) {
   if (!write.ok) {
     return NextResponse.json({ error: write.error }, { status: write.error === "store_disabled" ? 503 : 500 });
   }
+  await recordIrissListingsStaffAudit({
+    req,
+    logTag: "admin/iriss-listings/dismiss",
+    op: "dismiss",
+    meta: { patchCount: patches.length },
+  });
   return NextResponse.json({ ok: true, dismissed: entries });
 }

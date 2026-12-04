@@ -23,6 +23,7 @@ import {
   toOfferSnapshot,
 } from "@/lib/order-upsell-store";
 import { getPublicSiteOrigin } from "@/lib/site-url";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -144,6 +145,13 @@ export async function POST(req: Request) {
     targetCents: quote.targetCents,
     lang: ctx.lang,
     b2b: ctx.snapshot.b2b,
+  });
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/order-upsell",
+    action: "order_upsell_opened",
+    target: sessionId,
+    meta: { kind: kindRaw },
   });
   return NextResponse.json({
     lang: ctx.lang,

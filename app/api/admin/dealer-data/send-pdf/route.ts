@@ -23,6 +23,7 @@ import { enqueueReviewAskAfterReport } from "@/lib/review-ask-store";
 import { dealerSendRecipientErrorBody, resolveDealerSendRecipient } from "@/lib/dealer-send-recipient";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { saveOrderDocumentToDropboxSafe } from "@/lib/order-documents-dropbox";
+import { maskedRecipientMeta, recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -164,5 +165,12 @@ export async function POST(req: Request) {
       vin,
     });
   }
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/dealer-data/send-pdf",
+    action: "dealer_client_email_sent",
+    target: sessionId,
+    meta: { flow: "send_pdf", ...maskedRecipientMeta(to) },
+  });
   return NextResponse.json({ ok: true, emailSent: true, to, filename, ...(marks ? { marks } : {}) });
 }

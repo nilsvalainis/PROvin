@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getAdminSession } from "@/lib/admin-auth";
+import { getAdminOrStaffActor } from "@/lib/staff-auth";
+import { adminStaffActorUserId, tryAppendStaffAudit } from "@/lib/admin-staff-audit-record";
 import { isSafeStripeCheckoutSessionId, notifyPortfolioPathPrefix } from "@/lib/admin-notify-blob-constants";
 import { NOTIFY_REPORT_MAX_ATTACHMENTS_BYTES } from "@/lib/notify-report-email-limits";
 
@@ -70,6 +72,12 @@ export async function POST(request: Request) {
         if (!pathname.startsWith(needPrefix)) {
           throw new Error("Invalid pathname prefix for notify portfolio upload");
         }
+        const actor = await getAdminOrStaffActor();
+        const operatorUserId = actor ? adminStaffActorUserId(actor) : "";
+        const tokenPayload = JSON.stringify({
+          sessionId,
+          ...(operatorUserId ? { operatorUserId } : {}),
+        });
         return {
           allowedContentTypes: [
             "application/pdf",
@@ -81,8 +89,34 @@ export async function POST(request: Request) {
             "image/heif",
           ],
           maximumSizeInBytes: NOTIFY_REPORT_MAX_ATTACHMENTS_BYTES,
-          tokenPayload: clientPayload,
+          tokenPayload,
         };
+      },
+      onUploadCompleted: async ({ tokenPayload, blob }) => {
+        let sessionId = "";
+        let operatorUserId = "";
+        if (tokenPayload) {
+          try {
+            const o = JSON.parse(tokenPayload) as { sessionId?: unknown; operatorUserId?: unknown };
+            if (typeof o.sessionId === "string") sessionId = o.sessionId.trim();
+            if (typeof o.operatorUserId === "string") operatorUserId = o.operatorUserId.trim();
+          } catch {
+            /* ignore */
+          }
+        }
+        if (!sessionId || !operatorUserId) return;
+        const suffix = blob.pathname.split("/").pop() ?? "file";
+        await tryAppendStaffAudit(
+          {
+            userId: operatorUserId,
+            action: "notify_portfolio_blob_uploaded",
+            target: sessionId,
+            meta: { fileKey: suffix, contentType: blob.contentType ?? "unknown" },
+            ip: "",
+            userAgent: "",
+          },
+          "admin/notify-blob-upload",
+        );
       },
     });
     return NextResponse.json(jsonResponse);

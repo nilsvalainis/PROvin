@@ -8,6 +8,7 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { runDealerShadowGate } from "@/lib/dealer-shadow-gate-run";
 import { readDealerDataJob } from "@/lib/dealer-data-job-store";
+import { recordDealerDataStaffAudit } from "@/lib/admin-dealer-data-staff-audit";
 import { isReportPdfPathname, reportPdfPathPrefix } from "@/lib/report-pdf-constants";
 
 export const runtime = "nodejs";
@@ -35,5 +36,13 @@ export async function POST(req: Request) {
   }
 
   const job = (await runDealerShadowGate(sessionId, { trigger, pdf })) ?? (await readDealerDataJob(sessionId));
-  return NextResponse.json({ ok: Boolean(job?.shadowGate), job });
+  const ok = Boolean(job?.shadowGate);
+  await recordDealerDataStaffAudit({
+    req,
+    logTag: "admin/dealer-data/shadow-gate",
+    sessionId,
+    op: "shadow_gate",
+    meta: { trigger, ok, hasPdf: Boolean(pdf) },
+  });
+  return NextResponse.json({ ok, job });
 }

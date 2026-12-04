@@ -5,6 +5,7 @@ import {
   toAdminB2bInviteJson,
   validateB2bInvitePricingInput,
 } from "@/lib/b2b-partner-invite";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { createB2bInvite, listOpenB2bInvites } from "@/lib/b2b-partner-invite-store";
 
 export const runtime = "nodejs";
@@ -56,5 +57,12 @@ export async function POST(req: Request) {
   }
 
   const invite = await createB2bInvite(validation.pricing);
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/partners/invites",
+    action: "partner_invite_created",
+    target: invite.token,
+    meta: {},
+  });
   return NextResponse.json({ invite: toAdminB2bInviteJson(invite) }, { status: 201 });
 }

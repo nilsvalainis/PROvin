@@ -4,6 +4,7 @@ import { resolveActiveB2bPartner, resolveActiveB2bPartnerProfile } from "@/lib/b
 import { updateB2bPartner } from "@/lib/b2b-partner-store";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { recordPartnerRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,5 +66,12 @@ export async function PATCH(req: Request) {
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
+  await recordPartnerRouteStaffAudit({
+    req,
+    partnerId: sessionPartner.id,
+    logTag: "partner/me",
+    action: "partner_profile_updated",
+    target: sessionPartner.id,
+  });
   return NextResponse.json({ partner: result.partner });
 }

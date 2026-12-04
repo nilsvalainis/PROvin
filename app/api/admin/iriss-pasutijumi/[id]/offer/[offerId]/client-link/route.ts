@@ -9,6 +9,7 @@ import { createIrissOfferClientLink, revokeIrissOfferClientLink } from "@/lib/ir
 import { extendIrissOfferDeadline } from "@/lib/iriss-offer-extend";
 import { isIrissRecordDeleted } from "@/lib/iriss-pasutijumi-audit-fields";
 import { isSafeIrissPasutijumsId, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
+import { recordIrissPasutijumiStaffAudit } from "@/lib/admin-iriss-pasutijumi-staff-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; of
   if (body.action === "revoke") {
     const revoked = await revokeIrissOfferClientLink(id, offerId);
     if (!revoked.ok) return NextResponse.json({ error: revoked.error }, { status: revoked.error === "not_found" ? 404 : 503, headers: noStore });
+    await recordIrissPasutijumiStaffAudit({
+      req,
+      logTag: "admin/iriss-pasutijumi/offer/client-link",
+      orderId: id,
+      op: "client_link_revoke",
+      meta: { offerId },
+      actor: gate.actor,
+    });
     return NextResponse.json({ link: toIrissOfferClientLinkAdminView(revoked.record, linkOpts) }, { headers: noStore });
   }
   if (body.action === "extend") {
@@ -46,6 +55,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; of
       const status = ext.error === "not_found" ? 404 : ext.error === "decided" ? 409 : ext.error === "store_failed" ? 503 : 400;
       return NextResponse.json({ error: ext.error, message: ext.message ?? "" }, { status, headers: noStore });
     }
+    await recordIrissPasutijumiStaffAudit({
+      req,
+      logTag: "admin/iriss-pasutijumi/offer/client-link",
+      orderId: id,
+      op: "client_link_extend",
+      meta: { offerId },
+      actor: gate.actor,
+    });
     return NextResponse.json(
       {
         link: toIrissOfferClientLinkAdminView(ext.record, { deadlineAt: ext.validUntilAt }),
@@ -65,5 +82,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; of
     deadlineAt: offer.validUntilAt ?? "",
   });
   if (!created.ok) return NextResponse.json({ error: created.error }, { status: created.error === "invalid" ? 400 : 503, headers: noStore });
+  await recordIrissPasutijumiStaffAudit({
+    req,
+    logTag: "admin/iriss-pasutijumi/offer/client-link",
+    orderId: id,
+    op: "client_link_create",
+    meta: { offerId, expiresInDays: days },
+    actor: gate.actor,
+  });
   return NextResponse.json({ link: toIrissOfferClientLinkAdminView(created.record, linkOpts) }, { headers: noStore });
 }

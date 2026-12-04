@@ -14,6 +14,7 @@ import {
   upsertB2bDemoAuctionSession,
 } from "@/lib/b2b-demo-store";
 import { B2B_DEMO_AUCTION_PLATFORMS, isB2bDemoAuctionPlatform } from "@/lib/b2b-demo-types";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,14 @@ export async function POST(req: Request) {
       masterSecret: wrap,
     });
     await upsertB2bDemoAuctionSession(gate.actor.session.tenantId, row);
+    await recordActorStaffAudit({
+      req,
+      userId: gate.actor.user.userId,
+      logTag: "b2b-demo/auction-sessions",
+      action: "b2b_demo_auction_session_saved",
+      target: gate.actor.session.tenantId,
+      meta: { platform: parsed.platform },
+    });
     return NextResponse.json({
       status: auctionSessionStatus(row, gate.actor.session.tenantId, parsed.platform),
     });
@@ -73,6 +82,14 @@ export async function DELETE(req: Request) {
   }
   try {
     await clearB2bDemoAuctionSession(gate.actor.session.tenantId, platform);
+    await recordActorStaffAudit({
+      req,
+      userId: gate.actor.user.userId,
+      logTag: "b2b-demo/auction-sessions",
+      action: "admin_resource_deleted",
+      target: gate.actor.session.tenantId,
+      meta: { area: "b2b_demo_auction_session", platform },
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     return b2bDemoErrorResponse(e);

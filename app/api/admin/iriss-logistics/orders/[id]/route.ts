@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
+import { recordIrissLogisticsStaffAudit } from "@/lib/admin-iriss-logistics-staff-audit";
 import { cabinetActorHidesSums, cabinetActorSeesTransportCost, maskOrderSums, sanitizeHiddenSumsPatch, stripAdminOnlyOrderFields } from "@/lib/iriss-logistics-cabinet-access";
 import { logisticsCabinetAccessQuery, logisticsCabinetWriteForbidden, requireIrissLogisticsApi, irissLogisticsScopeHeader } from "@/lib/iriss-logistics-access";
 import { getLogisticsOrder, removeManualLogisticsOrder, setLogisticsOrderArchiveState, upsertLogisticsOrder } from "@/lib/iriss-logistics-store";
@@ -57,6 +58,14 @@ export async function PATCH(req: Request, ctx: Ctx) {
         console.error("[iriss-logistics] autoparks sync", id, e instanceof Error ? e.message : e),
       );
     }
+    await recordIrissLogisticsStaffAudit({
+      req,
+      logTag: "admin/iriss-logistics/orders",
+      orderId: id,
+      op: "action",
+      meta: { action: row.action },
+      actor: gate.actor,
+    });
     return NextResponse.json(
       { ok: true, order: maskOrderSums(await overlayOrderForActor(order, gate.actor), hideSums, hideTransport) },
       { headers: irissLogisticsScopeHeader() },
@@ -80,6 +89,16 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (!routed.ok) return NextResponse.json(sharedCarRouteErrorBody(routed), { status: routed.status, headers: irissLogisticsScopeHeader() });
   patch = routed.rest;
   const order = Object.keys(patch).length > 0 ? await upsertLogisticsOrder({ ...(patch as Partial<LogisticsOrder>), id }) : existing;
+  if (Object.keys(patch).length > 0) {
+    await recordIrissLogisticsStaffAudit({
+      req,
+      logTag: "admin/iriss-logistics/orders",
+      orderId: id,
+      op: "patch",
+      meta: { fieldCount: Object.keys(patch).length },
+      actor: gate.actor,
+    });
+  }
   return NextResponse.json(
     { ok: true, order: maskOrderSums(await overlayOrderForActor(order, gate.actor), hideSums, hideTransport) },
     { headers: irissLogisticsScopeHeader() },

@@ -4,6 +4,7 @@ import { writeB2bPartnerServerSession } from "@/lib/b2b-partner-server-session";
 import { completeB2bPartnerPasswordReset } from "@/lib/b2b-partner-store";
 import { isPartnerEmailVerified, isSafeB2bResetToken } from "@/lib/b2b-partner-verify";
 import { getClientIpFromRequest } from "@/lib/client-ip";
+import { recordActorStaffAudit } from "@/lib/admin-staff-audit-record";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -43,6 +44,15 @@ export async function POST(req: Request) {
   if (isPartnerEmailVerified(result.partner)) {
     await writeB2bPartnerServerSession({ partnerId: result.partner.id, email: result.partner.email, passwordHash: result.partner.passwordHash });
   }
+
+  await recordActorStaffAudit({
+    req,
+    userId: result.partner.id,
+    logTag: "partner/password/reset",
+    action: "partner_password_changed",
+    target: result.partner.id,
+    meta: { via: "reset_token" },
+  });
 
   return NextResponse.json({
     ok: true,
