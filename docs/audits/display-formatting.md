@@ -1,14 +1,22 @@
 # Audits: skaitļu, naudas, attāluma un datumu attēlošana
 
-**Datums:** 2025-12-04  
+**Datums:** 2025-12-04 (atjaunināts pēc PR #1710 labojumiem)  
 **Apjoms:** web (publiskā vietne), admin UI, e-pasta teksti / `lib/email/*`, i18n (`messages/**`). **PDF ģenerators nav labots** - tikai atzīmes zemāk.  
+
+### Izlabots PR #1710 (2. kārta)
+
+- **P1 km:** `lib/carfax-us-report-parse.ts`, `lib/vin-scan/parse-joj.ts` - lietotāja tekstā tikai `km`; `miles` / `mi` struktūrā.
+- **P1 hidrācija:** `formatMoneyCentsDisplay` (`lib/format-money.ts`) - deterministisks centu → `39,99 €` / `4,50 $`; `formatMoneyEur` to izmanto (t.sk. `AdminOrdersTable`).
+- **P2 nauda:** `formatOneautoCostEur`, `AdminHeardAboutCard`, `AdminBusinessPogaCard`, `AdminB2bPartnerEmbed`, `MenuWidgetContent`.
+- **P2 datumi / km:** `Europe/Riga` vairākās admin vietās; `formatKmGrouped` mobilajā dīlera panelī, VIN atmiņā, Igaunijas pretrunu tekstos.
+- **Parāds:** `FORMAT_KNOWN_DEBT_COUNT = 7` (`lib/display-formatting-audit.test.ts`).
 **Kanons (mērķis):** LV nauda `39,99 €` (komats, 2 dec., atstarpe pirms `€`); tikai **km** (jūdzes konvertē); datumi **`DD.MM.GGGG`** ar `Europe/Riga` (laikam `DD.MM.GGGG HH:MM`); tūkstoši ar atstarpi; visur īsā ASCII defise `-`; EN lokālē atbilstošs EN formāts (piem. `€24.99`).
 
 ## Kopīgie formatētāji (esošais centrs)
 
 | Modulis | Funkcijas | Piezīmes |
 | --- | --- | --- |
-| `lib/format-money.ts` | `formatMoneyEur` | `Intl.NumberFormat("lv-LV", { style: "currency" })` - komats, 2 dec.; starp sumu un `€` bieži **nedalāmā atstarpe** (`\u00a0`). Maz lietots ārpus admin pasūtījumiem / rēķiniem. |
+| `lib/format-money.ts` | `formatMoneyCentsDisplay`, `formatMoneyEur` | Deterministisks: `39,99 €`, `4,50 $` (parasta atstarpe); SSR-drošs admin tabulām. |
 | `lib/miles-to-km.ts` | `milesToKmRounded`, `formatKmGrouped`, `milesToKmGrouped` | Tūkstoši ar parastu atstarpi; nav `Intl`. |
 | `lib/riga-datetime.ts` | `formatRigaIsoShort` | `DD.MM.GGGG HH:MM`, `Europe/Riga`, `en-GB` + `formatToParts`. |
 | `lib/format-order-datetime.ts` | `formatOrderTimestampSec` | `Intl` ar `dateStyle: "long"` + `timeStyle: "short"` - **nav** īsā `DD.MM.GGGG`. |
@@ -22,10 +30,10 @@
 
 ## Apiešana (paraugi)
 
-- **Nauda:** `lib/b2b-wallet.ts`, `lib/b2b-partner-copy.ts`, `lib/b2b-partner-orders.ts`, `lib/stripe-charge-events.ts`, `lib/dealer-signals.ts`, `components/admin/AdminHeardAboutCard.tsx` (`fmtEur`), `components/admin/AdminBusinessPogaCard.tsx`, `lib/quick-eval-cards.ts` (`priceFmt`), `lib/oneauto-catalog.ts` (`formatOneautoCostEur`), `lib/admin-ad-attribution-stats.ts`, `lib/iriss-listings-ai-filter.ts` (`EUR` bez simbola).
+- **Nauda (vēl):** `lib/b2b-wallet.ts`, `lib/b2b-partner-copy.ts`, `lib/stripe-charge-events.ts`, `lib/quick-eval-cards.ts` (`priceFmt`), `lib/admin-ad-attribution-stats.ts`, `lib/iriss-listings-ai-filter.ts` (`EUR` bez simbola). *(Oneauto, Business poga, HeardAbout, B2B embed, menu ienākumi - salāgoti.)*
 - **Km:** `formatKmGrouped` - `"use" ` count ~15; `toLocaleString("lv-LV")` + `replace(/,/g," ")` - desmitiem vietu admin / quick-eval / VIN avotos.
 - **Datumi:** `formatRigaIsoShort` - reti; plaši `new Date(...).toLocaleString("lv-LV")` **bez** `timeZone: "Europe/Riga"` (sk. `AdminVinRegistrySourceBlock`, `AdminSavablePortfolioFileRow`, `AdminAuditKnowledgePanel`).
-- **Hidrācija:** `ClientHydrationGate` tikai `AdminOrderDetailView` naudai/datumam; `AdminOrdersTable` un citi rāda `formatMoneyEur` / `toLocaleString` tieši SSR.
+- **Hidrācija:** `formatMoneyEur` tagad deterministisks; `ClientHydrationGate` `AdminOrderDetailView` paliek kā drošības tīkls datumam.
 
 ## PDF (neauditēts labojumam)
 
@@ -40,7 +48,7 @@ Atsevišķi `Intl.DateTimeFormat("lv-LV")`, `toFixed`, km/grafiki: `lib/client-r
 ## Jūdzes / `mi`
 
 - **Konversija:** `lib/miles-to-km.ts`, ingest (`checkthisreg`, `carfax`, `outvin`, u.c.) - pārsvarā kārtībā.
-- **Rādīšana admin:** `lib/carfax-us-report-parse.ts` (rinda ar `mi` + km), `lib/vin-scan/parse-joj.ts` (ASV izsoles - `mi` blakus km), `lib/pdf-report-top.ts` - avota atskaite; PDF daļa tikai piezīme.
+- **Rādīšana admin:** CARFAX ASV + JoJ laboti; `lib/pdf-report-top.ts` - tikai PDF (neapstrādāts).
 - **Lint:** `lib/pre-pdf-ai-lint.ts` brīdina par `mi` ✨ tekstā.
 
 ## Atradumi (tabula)

@@ -21,6 +21,7 @@ import {
   collectBestAuctionPhotoUrls,
 } from "@/lib/vin-scan/auction-photo-urls";
 import type { VinScanAuction, VinScanMileage, VinScanParse, VinScanVehicle } from "@/lib/vin-scan/types";
+import { formatKmGrouped, milesToKmRounded } from "@/lib/miles-to-km";
 
 export const JOJ_NOT_CONFIGURED = "nav konfigurēts";
 export { JOJ_NONE_SUMMARY };
@@ -102,9 +103,9 @@ function moneyWithTs(n: unknown, ts: unknown, currency: "USD" | "EUR"): string {
 
 function kmLv(km: unknown, mi: unknown): string {
   const k = typeof km === "number" ? km : Number(str(km).replace(/[^\d.]/g, ""));
-  if (Number.isFinite(k) && k > 0) return `${Math.round(k).toLocaleString("lv-LV")} km`;
+  if (Number.isFinite(k) && k > 0) return `${formatKmGrouped(Math.round(k))} km`;
   const m = typeof mi === "number" ? mi : Number(str(mi).replace(/[^\d.]/g, ""));
-  if (Number.isFinite(m) && m > 0) return `${Math.round(m * 1.60934).toLocaleString("lv-LV")} km`;
+  if (Number.isFinite(m) && m > 0) return `${formatKmGrouped(milesToKmRounded(m))} km`;
   return "";
 }
 
@@ -119,12 +120,16 @@ function odometerLine(
     const status = jojValueLv(named(odo.status));
     return { km, mi: "", status, line: [km, status].filter(Boolean).join(" · ") };
   }
-  const km = kmLv(odo.km, undefined);
-  const mi =
-    typeof odo.mi === "number" && odo.mi > 0 ? `${Math.round(odo.mi).toLocaleString("lv-LV")} mi` : "";
+  const km = kmLv(odo.km, undefined) || kmLv(undefined, odo.mi);
+  const miRaw =
+    typeof odo.mi === "number" && odo.mi > 0
+      ? String(Math.round(odo.mi))
+      : typeof odo.km !== "number" && odo.mi
+        ? str(odo.mi).replace(/[^\d.]/g, "")
+        : "";
   const status = jojValueLv(named(odo.status));
-  const line = [km, mi, status].filter(Boolean).join(" · ");
-  return { km: km || kmLv(odo.km, odo.mi), mi, status, line };
+  const line = [km, status].filter(Boolean).join(" · ");
+  return { km, mi: miRaw, status, line };
 }
 
 function lookupNamed(v: unknown, dict: Record<string, string>): string {

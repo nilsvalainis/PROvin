@@ -1,6 +1,7 @@
 /**
  * Igaunijas mnt.ee / lkf.ee lapas teksta → VinSourceFetchResult (bez tīkla).
  */
+import { formatKmGrouped } from "@/lib/miles-to-km";
 import { formatRegistryDateLv } from "@/lib/vin-registry-client-text";
 import type { ExtractedPage } from "@/lib/vin-sources/html-extract";
 import { detectSpecialUseLabels, translateTermLv, translateTextLv } from "@/lib/vin-sources/translate-lv";
@@ -54,7 +55,9 @@ function parseAmount(cell: string): string {
   const normalized = m[1]!.replace(/\s/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", ".");
   const value = Number(normalized);
   if (!Number.isFinite(value) || value <= 0) return "";
-  return `${value.toFixed(2)} €`;
+  const whole = Math.floor(value);
+  const frac = String(Math.round((value - whole) * 100)).padStart(2, "0");
+  return `${whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")},${frac} €`;
 }
 
 /** Virs šī km ieraksts nav ticams (piem. OCTA polises nr. «LK292948313»), tiek ignorēts. */
@@ -106,7 +109,7 @@ export function mileageNotes(mileage: VinSourceMileageRow[]): string[] {
     const peakKm = peak ? Number(peak.odometer) : -1;
     if (peak && km < peakKm - 1000) {
       notes.push(
-        `Odometra pretruna: ${peakKm.toLocaleString("lv-LV")} km (${formatRegistryDateLv(peak.date)}), pēc tam ${km.toLocaleString("lv-LV")} km (${formatRegistryDateLv(row.date)}).`,
+        `Odometra pretruna: ${formatKmGrouped(peakKm)} km (${formatRegistryDateLv(peak.date)}), pēc tam ${formatKmGrouped(km)} km (${formatRegistryDateLv(row.date)}).`,
       );
     }
     if (!peak || km > peakKm) peak = row;

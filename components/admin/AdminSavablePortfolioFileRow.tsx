@@ -28,7 +28,7 @@ export function AdminSavablePortfolioFileRow({
   onRemove,
   compact = false,
 }: Props) {
-  const addedLabel = new Date(file.addedAt).toLocaleString("lv-LV");
+  const addedLabel = new Date(file.addedAt).toLocaleString("lv-LV", { timeZone: "Europe/Riga" });
 
   return (
     <li

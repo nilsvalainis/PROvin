@@ -158,6 +158,7 @@ describe("parseJojSearchVin", () => {
     expect(parse.detail).toMatch(/Faktiskā naudas vērtība: 74.?000 USD/);
     expect(parse.detail).toContain("Odometrs:");
     expect(parse.detail).toContain("faktiskais");
+    expect(parse.detail).not.toMatch(/\b\d[\d\s]*\s*mi\b/i);
     expect(parse.detail).toContain("Bojājums (galvenais): Sāns");
     expect(parse.detail).toContain("Bojājums (papildu): priekšpuse");
     expect(parse.detail).toContain("Stāvoklis: brauc");

@@ -10,7 +10,7 @@ describe("OneAuto avota bloks", () => {
       lastFetchedVin: "WAUZZZGE0KB015525",
       fetchedAt: "2026-09-05T12:00:00.000Z",
       selectedProducts: ["oe_build_sheet", "oe_service_history"],
-      lastCostEur: "€4.95",
+      lastCostEur: "4,95 €",
       source: "oneautoapi",
       display: {
         equipment: [{ label: "Panoramic roof", value: "PR3L" }],

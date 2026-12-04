@@ -485,7 +485,8 @@ export function AdminVinRegistrySourceBlock({
             ) : null}
             {block.fetchedAt ? (
               <span className="text-[10px] text-slate-400">
-                Pēdējā ielāde: {new Date(block.fetchedAt).toLocaleString("lv-LV")}
+                Pēdējā ielāde:{" "}
+                {new Date(block.fetchedAt).toLocaleString("lv-LV", { timeZone: "Europe/Riga" })}
                 {!status && block.fetchMessage?.trim() ? ` · ${block.fetchMessage.trim()}` : ""}
               </span>
             ) : null}
