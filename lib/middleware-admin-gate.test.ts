@@ -141,6 +141,13 @@ describe("middleware admin gate", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("atgriež latvisku 404 B2B demo hostā neatļautiem ceļiem", async () => {
+    const res = await middleware(req("https://demo.provin.lv/admin/iriss"));
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe("Lapa nav atrasta");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
   it("leaves unpaid payment short links without a locale prefix", async () => {
     const res = await middleware(req("https://www.provin.lv/apmaksa/abcdefghij0123456789ab"));
     expect(res.status).toBe(200);

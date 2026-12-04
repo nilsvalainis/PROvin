@@ -16,7 +16,11 @@
     "notFoundHeading": "This page was not found.",
     "notFoundLinkHome": "Home",
     "notFoundLinkServices": "Services",
-    "notFoundLinkFreeCheck": "Free VIN check"
+    "notFoundLinkFreeCheck": "Free VIN check",
+    "errorHeading": "Could not load this page",
+    "errorLead": "We could not show the content just now. Try again or return to the home page.",
+    "errorRetry": "Try again",
+    "errorDigestLabel": "Code"
   },
   "Blogs": {
     "comingSoon": "COMING SOON",
