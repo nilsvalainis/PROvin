@@ -135,7 +135,7 @@ export type AdminOrderDetailClientModel = {
   partnerAuditPurpose?: "client" | "internal" | null;
   /** OneAuto licences 9. p.: RU/BY klients - OneAuto netiek izsaukts. */
   oneautoRegionBlocked?: "RU" | "BY" | null;
-  /** Stripe `metadata.checkout_line` — MINI vs AUDITS PDF nosaukumam. */
+  /** Stripe `metadata.checkout_line` - MINI vs AUDITS PDF nosaukumam. */
   checkoutLine?: string | null;
   /** Stripe `session.locale` - vietnes valoda pasūtot (klienta PDF / e-pastu noklusētā valoda). */
   locale?: string | null;
@@ -451,7 +451,7 @@ export function AdminOrderDetailView({
     };
   }, [flushOrderEditsToStorage]);
 
-  /** SPA navigācija — saglabāt orderEdits (kopsavilkuma lauki u.c.) pirms komponenta noņemšanas. */
+  /** SPA navigācija - saglabāt orderEdits (kopsavilkuma lauki u.c.) pirms komponenta noņemšanas. */
   useEffect(() => {
     return () => {
       try {
@@ -515,7 +515,7 @@ export function AdminOrderDetailView({
 
   const orderFieldResetKey = `${order.id}-${hydrated ? 1 : 0}`;
 
-  /** Levitējošs meta bloks — caurspīdīgs, bez rāmja. */
+  /** Levitējošs meta bloks - caurspīdīgs, bez rāmja. */
   const metaAccordionShellClass =
     "rounded-xl border-0 bg-transparent shadow-[0_2px_22px_rgba(15,23,42,0.055)]";
   const sectionTitle = `font-medium uppercase tracking-wide text-[var(--color-provin-muted)] ${SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS}`;

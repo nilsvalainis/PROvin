@@ -43,7 +43,7 @@ type Props = {
   flashMaxB2b?: boolean;
 };
 
-/** Darbvirsmas labā mala (variants 1): ikona + īss uzraksts. Mobilajā — apakšējā josla. */
+/** Darbvirsmas labā mala (variants 1): ikona + īss uzraksts. Mobilajā - apakšējā josla. */
 export function AdminOrderStickyActionRail({
   vin,
   plate,

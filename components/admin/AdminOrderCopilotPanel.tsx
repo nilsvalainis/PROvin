@@ -85,7 +85,7 @@ type Props = {
   getSourceBlocks: () => WorkspaceSourceBlocks;
   applyPatchedBlocks: (patched: Partial<WorkspaceSourceBlocks>, changedKeys: CopilotSourceKey[]) => void;
   restoreBlocksSnapshot: (snapshot: WorkspaceSourceBlocks) => void;
-  /** Pārējais audits (kopsavilkumi, sludinājums, operatora piezīmes) — Copilotam tikai lasīšanai. */
+  /** Pārējais audits (kopsavilkumi, sludinājums, operatora piezīmes) - Copilotam tikai lasīšanai. */
   buildAuditContext?: () => Record<string, unknown>;
   /**
    * Gudrā režīma audita lauku ieraksts (pēc apstiprināšanas). `raw` = vērtības jau ir rich HTML
@@ -156,7 +156,7 @@ function isCopilotAttachment(f: File): boolean {
   return isCopilotPhotoFile(f) || /\.pdf$/i.test(f.name);
 }
 
-/** Dzēšošās darbības nekad neizpildās pašas — operators tās apstiprina atsevišķi. */
+/** Dzēšošās darbības nekad neizpildās pašas - operators tās apstiprina atsevišķi. */
 function isDestructiveUiAction(a: { type?: string }): boolean {
   return (
     a.type === "delete_incident" ||
@@ -290,7 +290,7 @@ export function AdminOrderCopilotTrigger({
   disabled?: boolean;
   busy?: boolean;
   compact?: boolean;
-  /** PRO pasūtījuma labā josla — tikai ikona, bez fona. */
+  /** PRO pasūtījuma labā josla - tikai ikona, bez fona. */
   rail?: boolean;
 }) {
   return (
@@ -398,7 +398,7 @@ export function AdminOrderCopilotPanel({
     let cancelled = false;
     setChatHydrated(false);
     const stored = loadStoredChat(sessionId);
-    // Ieslēgtie avoti palika saglabāti, bet netika atjaunoti — operators tos ķeksēja katru reizi no jauna.
+    // Ieslēgtie avoti palika saglabāti, bet netika atjaunoti - operators tos ķeksēja katru reizi no jauna.
     // 28.11 (Nils): pēc noklusējuma tikai dīlera dati; «Visi» ieslēdz visus. Vecais noklusējums (visi 14)
     // netiek uzskatīts par operatora izvēli.
     const storedSources = stored?.allowedSources ?? [];
@@ -436,7 +436,7 @@ export function AdminOrderCopilotPanel({
           setAllowedSources(data.allowedSources);
         }
       } catch {
-        /* servera atmiņa nav obligāta — čats paliek lokāls */
+        /* servera atmiņa nav obligāta - čats paliek lokāls */
       }
     })();
 
@@ -617,7 +617,7 @@ export function AdminOrderCopilotPanel({
       fd.set("sourceBlocks", JSON.stringify(getSourceBlocks()));
       fd.set("allowedSources", JSON.stringify(allowedSources));
       if (buildAuditContext) fd.set("auditContext", JSON.stringify(buildAuditContext()));
-      // Lielie PDF neiekļaujas Vercel funkcijas ķermenī — tos augšupielādē tieši krātuvē.
+      // Lielie PDF neiekļaujas Vercel funkcijas ķermenī - tos augšupielādē tieši krātuvē.
       const blobRefs: { url: string; name: string }[] = [];
       for (const f of filesToSend) {
         if (!isCopilotPhotoFile(f) && sourcePdfNeedsBlobUpload(f)) {

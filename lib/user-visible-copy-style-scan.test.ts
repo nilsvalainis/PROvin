@@ -19,7 +19,7 @@ export const USER_VISIBLE_COPY_STYLE_ALLOWLIST: CopyStyleAllowlistEntry[] = [];
  * Fiksēts parāda skaits: jaunām garo svītru vietām pārkāpumu skaits nedrīkst pieaugt.
  * Samazini tikai pēc apzināta copy labojuma PR.
  */
-export const KNOWN_UNICODE_DASH_DEBT = 159;
+export const KNOWN_UNICODE_DASH_DEBT = 0;
 
 const unicodeDashHits = scanUserVisibleCopy({
   repoRoot: REPO_ROOT,

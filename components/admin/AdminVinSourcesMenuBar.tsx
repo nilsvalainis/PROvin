@@ -59,7 +59,7 @@ function VinServiceAnchor({
   );
 }
 
-/** Zem VIN ievades lauka — DNA / CV / AR / CTR. */
+/** Zem VIN ievades lauka - DNA / CV / AR / CTR. */
 export function AdminVinServiceLinkRow({ vin }: { vin: string }) {
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -71,7 +71,7 @@ export function AdminVinServiceLinkRow({ vin }: { vin: string }) {
   );
 }
 
-/** Sticky MENU josla admin galvenē — vienmēr pieejama ar VIN auto-aizpildi. */
+/** Sticky MENU josla admin galvenē - vienmēr pieejama ar VIN auto-aizpildi. */
 export function AdminVinSourcesMenuBar({ vin }: { vin: string }) {
   const hasVin = Boolean(normalizeVinForServiceUrls(vin));
   return (

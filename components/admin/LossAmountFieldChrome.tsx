@@ -24,7 +24,7 @@ const numericWarnInner =
   "min-w-0 flex-1 font-semibold border-0 bg-transparent shadow-none ring-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:shadow-none [&_input]:ring-0 [&_input]:focus:ring-0";
 
 /**
- * „Zaudējumu summa” — skaitlis krāsā (sarkans/dzeltens), viena (!) ikona kreisajā pusē; bez rāmja un fona.
+ * „Zaudējumu summa” - skaitlis krāsā (sarkans/dzeltens), viena (!) ikona kreisajā pusē; bez rāmja un fona.
  */
 export function LossAmountFieldChrome({ value, children }: { value: string; children: ReactNode }) {
   const flag = getLossAmountUiFlag(value);

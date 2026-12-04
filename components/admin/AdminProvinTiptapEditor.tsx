@@ -25,7 +25,7 @@ export type AdminProvinTiptapEditorProps = {
   className?: string;
   editorClassName?: string;
   placeholder?: string;
-  /** `templates` — /admin/teksti; `field` — bloga un citi admin lauki. */
+  /** `templates` - /admin/teksti; `field` - bloga un citi admin lauki. */
   variant?: "templates" | "field";
   "aria-label"?: string;
 };

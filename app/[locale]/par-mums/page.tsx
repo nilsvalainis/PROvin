@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** Par PROVIN — hero-stila chrome (header no layout) + kājene. Bez kājenes paliek tikai Blogs. */
+/** Par PROVIN - hero-stila chrome (header no layout) + kājene. Bez kājenes paliek tikai Blogs. */
 export default async function ParMumsPage({ params }: Props) {
   const { locale } = await params;
   const tCrumb = await getTranslations("Breadcrumbs");

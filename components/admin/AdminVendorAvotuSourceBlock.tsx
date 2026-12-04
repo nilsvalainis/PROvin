@@ -106,11 +106,11 @@ type Props = {
   pdfInclude?: boolean;
   onPdfIncludeChange?: (next: boolean) => void;
   aiComment?: AdminAiSourceCommentSlot;
-  /** Iegults citā blokā (piem. Citi avoti papildu sekcija) — bez kolapsa un PDF toggle. */
+  /** Iegults citā blokā (piem. Citi avoti papildu sekcija) - bez kolapsa un PDF toggle. */
   embedded?: boolean;
   /** Unikāli ID iegultām sekcijām. */
   sectionIndex?: number;
-  /** Copilot PDF augšupielādei — visi avotu bloki + patch atpakaļ darbvirsmā. */
+  /** Copilot PDF augšupielādei - visi avotu bloki + patch atpakaļ darbvirsmā. */
   getSourceBlocks?: () => WorkspaceSourceBlocks;
   applyPatchedBlocks?: (
     patched: Partial<WorkspaceSourceBlocks>,

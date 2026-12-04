@@ -22,7 +22,7 @@ function canHoverFinePointer(): boolean {
   return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 }
 
-/** «Steidzami?» + i — visa zona atver tipu; hover tikai peles/trackpad ierīcēs. */
+/** «Steidzami?» + i - visa zona atver tipu; hover tikai peles/trackpad ierīcēs. */
 export function Tp5TurnaroundInfoTip({ copy }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement | null>(null);

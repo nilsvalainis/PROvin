@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { AdminProvinLucide, ADMIN_LUCIDE_SIZE } from "@/components/admin/AdminProvinLucide";
 
-/** Augšējā „SLUDINĀJUMA ANALĪZE” josla — Lucide ikona (bez fona) + virsraksts + luksofors. */
+/** Augšējā „SLUDINĀJUMA ANALĪZE” josla - Lucide ikona (bez fona) + virsraksts + luksofors. */
 export function ListingAnalysisMainBlockTitleRow({
   icon: Icon,
   title,
@@ -27,7 +27,7 @@ export function ListingAnalysisMainBlockTitleRow({
 }
 
 /**
- * Apakšsadaļas — smalka līnija zem virsraksta; ikona brīvi uz fona.
+ * Apakšsadaļas - smalka līnija zem virsraksta; ikona brīvi uz fona.
  */
 export function ListingAnalysisSubsectionHeading({
   icon: Icon,

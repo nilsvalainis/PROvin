@@ -11,7 +11,7 @@ type Props = {
   onFill: () => void;
 };
 
-/** Īsa saite zem negadījumu tabulas lauka — aizpilda ar «Dati nav pieejami». */
+/** Īsa saite zem negadījumu tabulas lauka - aizpilda ar «Dati nav pieejami». */
 export function AdminIncidentFieldFillOption({ value, disabled, onFill }: Props) {
   if (disabled) return null;
   const active = isIncidentDataUnavailableText(value);

@@ -93,7 +93,7 @@ function FeatureTooltip({ label }: { label: string }) {
 }
 
 type Props = {
-  /** Desktop pricing card active tier — dealer swaps the rail to brand text chips. */
+  /** Desktop pricing card active tier - dealer swaps the rail to brand text chips. */
   activeServiceId?: Tp5MobileServiceId;
   /** Optional label/icon set; when omitted, follows the public hero tab. */
   features?: ReturnType<typeof getTp5DesktopHeroFeatures>;

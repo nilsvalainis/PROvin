@@ -38,8 +38,8 @@ function parseBody(raw: unknown): PkdCommissionInvoiceInput | null {
   if (!recipientCompany || !recipientReg || !recipientAddress) return null;
   return {
     invoiceNumber,
-    invoiceDate: invoiceDate || "—",
-    paymentDue: paymentDue || "—",
+    invoiceDate: invoiceDate || "-",
+    paymentDue: paymentDue || "-",
     serviceDescription,
     amountEur,
     supplierName,

@@ -77,7 +77,7 @@ export default async function AdminOrdersPage({
   // Meklējot - viss arhīvs, arī zem 10 €.
   const orders = filterAdminOrdersForDashboard(allOrders, showAll || Boolean(ordersQuery.q));
   const orderIds = orders.map((o) => o.id);
-  // „Izpildīts”, krāsa, upsell — no karodziņu indeksa (1 lasījums), nevis 3×N Blob failu.
+  // „Izpildīts”, krāsa, upsell - no karodziņu indeksa (1 lasījums), nevis 3×N Blob failu.
   const [draftSummaries, { complete: auditCompleteMap, color: auditResultColorMap, upsell: upsellOffers }] = await Promise.all([
     readOrderDraftSummaries(orderIds),
     getOrderFlags(orderIds),
@@ -212,7 +212,7 @@ export default async function AdminOrdersPage({
       ...peeks.map((p) => ({ id: `qe:${p.id}`, vins: [p.vin] })),
     ],
   );
-  // Klienta kartīte: „N×” — iepriekšējie pasūtījumi ar to pašu e-pastu.
+  // Klienta kartīte: „N×” - iepriekšējie pasūtījumi ar to pašu e-pastu.
   const clientOrders = previousOrdersByEmail(
     ordersWithUpsell.filter((o) => !o.isB2bPack),
     allOrders

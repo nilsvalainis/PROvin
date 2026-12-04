@@ -13,7 +13,7 @@ export type AdminProgressNavItem = {
   id: string;
   label: string;
   level: TrafficFillLevel;
-  /** false — PDF izslēgts (blāvs). */
+  /** false - PDF izslēgts (blāvs). */
   pdfIncluded?: boolean;
 };
 
@@ -41,13 +41,13 @@ function NavButton({ item }: { item: AdminProgressNavItem }) {
   );
 }
 
-/** Vertikālā josla ar „luksoforu” un opcionālu kopsavilkuma paneli — tikai ≥1280px. */
+/** Vertikālā josla ar „luksoforu” un opcionālu kopsavilkuma paneli - tikai ≥1280px. */
 export function AdminOrderProgressSidebar({
   items,
   summaryPanel,
 }: {
   items: AdminProgressNavItem[];
-  /** Integrēts zem Progress — viens sticky bloks. */
+  /** Integrēts zem Progress - viens sticky bloks. */
   summaryPanel?: ReactNode;
 }) {
   const hasNav = items.length > 0;

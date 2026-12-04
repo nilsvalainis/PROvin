@@ -111,7 +111,7 @@ function SourceIcon({ source }: { source: string | null | undefined }) {
   );
 }
 
-/** H2: kluss žetons (pelēks rāmis). MINI — vienīgais krāsainais (kluss dzeltenbrūns teksts). */
+/** H2: kluss žetons (pelēks rāmis). MINI - vienīgais krāsainais (kluss dzeltenbrūns teksts). */
 const CALM_TAG = "inline-flex items-center rounded-[5px] border border-[#e5e5ea] px-1.5 py-px text-[11px] font-medium text-[#8e8e93] whitespace-nowrap";
 
 const RIGA_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -123,7 +123,7 @@ const RIGA_DATETIME = new Intl.DateTimeFormat("lv-LV", {
   hour: "2-digit",
   minute: "2-digit",
 });
-/** J3: MINI — dzeltena pill (vienīgā krāsa līdzās termiņa žetoniem). */
+/** J3: MINI - dzeltena pill (vienīgā krāsa līdzās termiņa žetoniem). */
 const MINI_PILL = "inline-flex shrink-0 rounded-full bg-[#ffe58f] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#7a5a00]";
 const LV_MONTHS = ["janvāris", "februāris", "marts", "aprīlis", "maijs", "jūnijs", "jūlijs", "augusts", "septembris", "oktobris", "novembris", "decembris"];
 const LV_MON_SHORT = ["janv.", "febr.", "marts", "apr.", "maijs", "jūn.", "jūl.", "aug.", "sept.", "okt.", "nov.", "dec."];

@@ -16,7 +16,7 @@ type Props = {
   onClick: () => void;
 };
 
-/** Per-modeļa krāsas — operatori atpazīst aģentu pēc pogas. */
+/** Per-modeļa krāsas - operatori atpazīst aģentu pēc pogas. */
 export const ADMIN_AI_TIER_BTN_CLASS: Record<AiAdminModelTier, string> = {
   pro: "border border-violet-700/70 bg-violet-600/95 text-white hover:bg-violet-600 hover:brightness-105 focus-visible:ring-violet-500/35",
   flash: "border border-emerald-700/70 bg-emerald-600/95 text-white hover:bg-emerald-600 hover:brightness-105 focus-visible:ring-emerald-500/35",

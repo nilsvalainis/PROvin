@@ -68,17 +68,17 @@ type Props = {
   readOnly: boolean;
   disabled?: boolean;
   onChange: (next: TirgusFormFields) => void;
-  /** Ievietots „Sludinājuma analīzē” — bez atsevišķas „Tirgus dati” galvenes un ārējā kartītes. */
+  /** Ievietots „Sludinājuma analīzē” - bez atsevišķas „Tirgus dati” galvenes un ārējā kartītes. */
   variant?: "default" | "embedded";
   /** Zemāks augstums (admin kompaktais skats). */
   compact?: boolean;
   aiComment?: AdminAiSourceCommentSlot;
-  /** ss.lv + IRISS EU izsoles + LV tirgus — strukturēta AI analīze. */
+  /** ss.lv + IRISS EU izsoles + LV tirgus - strukturēta AI analīze. */
   marketAiAllowed?: boolean;
   marketAiBusy?: boolean;
   marketAiError?: string | null;
   onMarketAiAnalyze?: (operatorNotes: string, modelTier: AiAdminModelTier) => void;
-  /** Pasūtījuma sludinājuma URL — Adify vēstures ielādei. */
+  /** Pasūtījuma sludinājuma URL - Adify vēstures ielādei. */
   listingUrl?: string | null;
   sessionId?: string;
   photosPersistenceEnabled?: boolean;

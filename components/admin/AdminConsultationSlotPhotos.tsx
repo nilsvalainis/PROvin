@@ -36,9 +36,9 @@ type Props = {
   slotIndex: number;
   photos: ConsultationSlotPhotoMeta[];
   disabled: boolean;
-  /** Komentāru labojumi — vecāks tikai `setWs` (debounced saglabāšana). */
+  /** Komentāru labojumi - vecāks tikai `setWs` (debounced saglabāšana). */
   onPhotosPatch: (next: ConsultationSlotPhotoMeta[]) => void;
-  /** Pēc augšupielādes / dzēšanas / kārtošanas — vecāks flush + tūlītējs PATCH. */
+  /** Pēc augšupielādes / dzēšanas / kārtošanas - vecāks flush + tūlītējs PATCH. */
   onPhotosStructuralCommit: (next: ConsultationSlotPhotoMeta[]) => void;
 };
 
@@ -107,7 +107,7 @@ function SortableSlotPhoto({
             <Maximize2 className="h-3 w-3" aria-hidden />
           </button>
           {!disabled ? (
-            /** Atsevišķs rokturis — citādi vilkšana traucētu komentāra laukam. */
+            /** Atsevišķs rokturis - citādi vilkšana traucētu komentāra laukam. */
             <button
               type="button"
               ref={setActivatorNodeRef}
@@ -241,7 +241,7 @@ export function AdminConsultationSlotPhotos({
 
   const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     /**
-     * `input.files` ir dzīvs saraksts — `value = ""` to iztukšo. Tāpēc vispirms kopija masīvā,
+     * `input.files` ir dzīvs saraksts - `value = ""` to iztukšo. Tāpēc vispirms kopija masīvā,
      * citādi izvēle caur failu pārlūku klusi neizdarīja neko.
      */
     const files = Array.from(e.target.files ?? []);

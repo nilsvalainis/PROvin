@@ -23,7 +23,7 @@ function ListedSaleWarnTriangleIcon() {
 }
 
 /**
- * „Auto pārdošanā (dienas)” — kreisajā pusē sarkans brīdinājuma trīsstūnis; skaitlis melns.
+ * „Auto pārdošanā (dienas)” - kreisajā pusē sarkans brīdinājuma trīsstūnis; skaitlis melns.
  */
 export function ListedForSaleFieldChrome({ value, children }: { value: string; children: ReactNode }) {
   if (!shouldShowListedForSaleCriticalBanner(value)) return <>{children}</>;

@@ -595,7 +595,7 @@ export type OrderWorkspacePayload = {
   currency: string | null;
   paymentStatus: string;
   isManual?: boolean;
-  /** Stripe checkout line — PDF faila nosaukumam (MINI vs AUDITS). */
+  /** Stripe checkout line - PDF faila nosaukumam (MINI vs AUDITS). */
   checkoutLine?: string | null;
   /** Stripe `session.locale` - vietnes valoda pasūtot; klienta PDF / e-pasta noklusētā valoda. */
   locale?: string | null;
@@ -633,7 +633,7 @@ type PortfolioEntry = {
 type WorkspacePersist = {
   sourceBlocks: WorkspaceSourceBlocks;
   iriss: string;
-  /** §7 PDF — personalizēts apskates plāns klātienē. */
+  /** §7 PDF - personalizēts apskates plāns klātienē. */
   apskatesPlāns: string;
   tehniskoRiskuAnalize: string;
   cenasAtbilstiba: string;
@@ -670,7 +670,7 @@ const FLASH_MAX_STATUS_DETAILS_ID = "admin-flash-max-status-details";
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 80 * 1024 * 1024;
 
-/** Pielikumu kolonnā pēc noklusējuma redzams pirmā fails; pārējie — modālā. */
+/** Pielikumu kolonnā pēc noklusējuma redzams pirmā fails; pārējie - modālā. */
 const PORTFOLIO_INLINE_VISIBLE_MAX = 1;
 
 const ADMIN_CONTENT_MAX = "max-w-[min(76.8rem,calc(100vw-1.25rem))]";
@@ -733,7 +733,7 @@ function storageKeyWorkspaceBackup(sessionId: string) {
 
 const LEGACY_WORKSPACE_V2_PREFIX = "provin-admin-workspace-v2-";
 const WORKSPACE_BACKUP_LIMIT = 20;
-/** Blob rezerve — localStorage katru reizi; serveris debounce (nav katras rakstzīmes). */
+/** Blob rezerve - localStorage katru reizi; serveris debounce (nav katras rakstzīmes). */
 const WORKSPACE_SERVER_AUTOSAVE_MS = 3500;
 
 /** Vecais viena lauka komentārs */
@@ -1019,7 +1019,7 @@ export function OrderDetailWorkspace({
   onOrderEditsPatch?: (patch: { vin?: string }) => void;
   /** 02.12: saglabā `orderEdits` tūlīt (pirms fona AI darba, kas raksta negadījumu / nobraukuma / salīdzinājuma lauku). */
   flushOrderEdits?: () => Promise<boolean>;
-  /** 0. solis — maksājums, transports, klients, pielikumi, komentārs (vecāka 2×2 režģis). */
+  /** 0. solis - maksājums, transports, klients, pielikumi, komentārs (vecāka 2×2 režģis). */
   dashboardSlot?: ReactNode;
   /** Telefonā galvenes otrā rinda (rezultāta krāsa, produkts, summa) - makets 06.11. */
   mobileHeaderExtra?: ReactNode;
@@ -1432,7 +1432,7 @@ export function OrderDetailWorkspace({
     });
   }, []);
 
-  /** Sanitizēti bloki — jāaprēķina pirms jebkuras plain-text / VIN / km heuristikas. */
+  /** Sanitizēti bloki - jāaprēķina pirms jebkuras plain-text / VIN / km heuristikas. */
   const blocksDisplaySafe = useMemo(
     () => mergeSourceBlocksWithDefaults(ws.sourceBlocks as unknown),
     [ws.sourceBlocks],
@@ -1587,7 +1587,7 @@ export function OrderDetailWorkspace({
     [payload.sessionId, pushWorkspaceBackup, syncWsPersistRefFromState, workspaceHydrated],
   );
 
-  /** Sinhrons `localStorage` — navigācijas / link klikšķa brīdī (bez gaidīšanas uz React unmount). */
+  /** Sinhrons `localStorage` - navigācijas / link klikšķa brīdī (bez gaidīšanas uz React unmount). */
   const flushWorkspaceLocalStorageSync = useCallback(() => {
     syncWsPersistRefFromState();
     commitWorkspaceLocalNow({ force: true });
@@ -4215,7 +4215,7 @@ export function OrderDetailWorkspace({
           await persistFullWorkspaceRef("ss-lv-adify-autofill", { showFlash: false });
         }
       } catch {
-        /* Adify / scrape var nebūt pieejams — operators joprojām var nospiest „Ielasīt no Adify”. */
+        /* Adify / scrape var nebūt pieejams - operators joprojām var nospiest „Ielasīt no Adify”. */
       }
     })();
   }, [
@@ -4424,7 +4424,7 @@ export function OrderDetailWorkspace({
     };
   }, [forceNavigationFlush]);
 
-  /** Link / pogas — sinhrons flush pirms Next.js SPA navigācijas (negaidīt unmount). */
+  /** Link / pogas - sinhrons flush pirms Next.js SPA navigācijas (negaidīt unmount). */
   useEffect(() => {
     const onPointerDownCapture = (e: PointerEvent) => {
       if (e.button !== 0) return;
@@ -4455,7 +4455,7 @@ export function OrderDetailWorkspace({
     pathnameRef.current = pathname;
   }, [pathname, forceNavigationFlush]);
 
-  /** SPA navigācija — dublējošs drošības tīkls. */
+  /** SPA navigācija - dublējošs drošības tīkls. */
   useEffect(() => {
     return () => {
       if (workspaceServerSaveTimerRef.current) {
@@ -4549,7 +4549,7 @@ export function OrderDetailWorkspace({
 
   const presenceOthers = useOrderPresence(payload.sessionId, orderDraftPersistenceEnabled && workspaceHydrated);
 
-  /** Katra izmaiņa — tūlītējs lokālais saglabājums; serveris — debounce. */
+  /** Katra izmaiņa - tūlītējs lokālais saglabājums; serveris - debounce. */
   useEffect(() => {
     if (!workspaceHydrated) return;
     if (suppressHydrateAutosaveRef.current) {
@@ -4903,7 +4903,7 @@ export function OrderDetailWorkspace({
     void persistPortfolio(portfolio.filter((p) => p.id !== id));
   };
 
-  /** PDF drīkst ģenerēt arī ar tukšiem laukiem — redzamība kontrolēta ar `pdfVisibility`. */
+  /** PDF drīkst ģenerēt arī ar tukšiem laukiem - redzamība kontrolēta ar `pdfVisibility`. */
   const canGeneratePdf = true;
 
   const aiCommentSlot = useCallback(
@@ -5622,7 +5622,7 @@ export function OrderDetailWorkspace({
         }
         manualVendorBlocks = attachPdfTextsToVendorBlocks(manualVendorBlocks, texts);
       } catch {
-        /* PDF teksta slānis nav obligāts — paliek saglabātās damageDetails */
+        /* PDF teksta slānis nav obligāts - paliek saglabātās damageDetails */
       }
     }
 
@@ -6391,7 +6391,7 @@ export function OrderDetailWorkspace({
             multiple
             className="sr-only"
             onChange={(e) => {
-              /** Kopija masīvā pirms `value` notīrīšanas — citādi to pašu failu nevar izvēlēties atkārtoti. */
+              /** Kopija masīvā pirms `value` notīrīšanas - citādi to pašu failu nevar izvēlēties atkārtoti. */
               const picked = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (picked.length > 0) void onPickFiles(picked);

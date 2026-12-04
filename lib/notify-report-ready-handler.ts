@@ -191,9 +191,9 @@ function mapParseError(e: unknown): NextResponse | null {
 
 /**
  * Nosūta klientam „audits gatavs” ar pielikumiem (nodemailer + SMTP).
- * – JSON: { sessionId, customerEmail?, attachmentsBase64?: { filename, data, mimeType? }[] }
- * – multipart/form-data: sessionId, customerEmail?, reportPdf (optional → PROVIN_AUDITS_<VIN>.pdf vai PROVIN_MINI_<VIN>.pdf), attachment (repeat)
- * Rēķins netiek pievienots — klients to jau saņēma apmaksas apstiprinājumā (PDF saite).
+ * - JSON: { sessionId, customerEmail?, attachmentsBase64?: { filename, data, mimeType? }[] }
+ * - multipart/form-data: sessionId, customerEmail?, reportPdf (optional → PROVIN_AUDITS_<VIN>.pdf vai PROVIN_MINI_<VIN>.pdf), attachment (repeat)
+ * Rēķins netiek pievienots - klients to jau saņēma apmaksas apstiprinājumā (PDF saite).
  */
 export async function handleNotifyReportReady(req: Request): Promise<NextResponse> {
 
@@ -314,7 +314,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
           {
             error: "blob_token_missing",
             message:
-              "Portfelis augšupielādēts uz Blob, bet serverī nav BLOB_READ_WRITE_TOKEN — nevar lejupielādēt pielikumus e-pastam.",
+              "Portfelis augšupielādēts uz Blob, bet serverī nav BLOB_READ_WRITE_TOKEN - nevar lejupielādēt pielikumus e-pastam.",
           },
           { status: 503 },
         );
@@ -394,7 +394,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       {
         error: "smtp_not_configured",
         message:
-          "SMTP_USER un SMTP_PASS nav iestatīti servera vidē (Vercel → Environment Variables vai lokālais .env.local). Skatīt .env.example — Google Workspace app password.",
+          "SMTP_USER un SMTP_PASS nav iestatīti servera vidē (Vercel → Environment Variables vai lokālais .env.local). Skatīt .env.example - Google Workspace app password.",
       },
       { status: 503 },
     );
@@ -405,7 +405,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       {
         error: "no_attachments",
         message:
-          "Nav derīgu pielikumu — pievieno audita PDF (tabula: klienta portfelis; vai pasūtījuma forma „Nosūtīt klientam”).",
+          "Nav derīgu pielikumu - pievieno audita PDF (tabula: klienta portfelis; vai pasūtījuma forma „Nosūtīt klientam”).",
       },
       { status: 400 },
     );
@@ -415,7 +415,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
     return NextResponse.json(
       {
         error: "attachments_too_large",
-        message: `Pielikumi pārsniedz ${MAX_NOTIFY_ATTACHMENTS_BYTES / (1024 * 1024)} MB — samaziniet failu apjomu.`,
+        message: `Pielikumi pārsniedz ${MAX_NOTIFY_ATTACHMENTS_BYTES / (1024 * 1024)} MB - samaziniet failu apjomu.`,
       },
       { status: 413 },
     );

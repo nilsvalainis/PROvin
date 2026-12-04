@@ -54,7 +54,7 @@ import type { AdminMobileIconName } from "@/lib/admin-mobile-ds";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { useAdminMobileColorScheme } from "@/components/admin/useAdminMobileViewport";
 
-/** Variants A: grupēta kreisā sānjosla visiem admin paneļiem (PRO + IRISS). Mobilajā — apakšējā cilņu josla + „Vairāk”. */
+/** Variants A: grupēta kreisā sānjosla visiem admin paneļiem (PRO + IRISS). Mobilajā - apakšējā cilņu josla + „Vairāk”. */
 
 type Item = { href: string; label: string; icon: LucideIcon; badge?: "fast" | "partners" | "orders" | "irissMatches" | "irissLogistics"; plus?: boolean; match: (p: string) => boolean };
 type Group = { title: string; items: Item[] };
@@ -62,7 +62,7 @@ type Group = { title: string; items: Item[] };
 const starts = (prefix: string) => (p: string) => p.startsWith(prefix);
 
 /**
- * Centrālā izvēlnes nosaukumu konfigurācija — pārdēvēšanai maini tikai šeit
+ * Centrālā izvēlnes nosaukumu konfigurācija - pārdēvēšanai maini tikai šeit
  * (attiecas uz sānjoslu, mobilo tab joslu un „Vairāk” lapu). Maršruti nemainās.
  * Konsultācijas (/admin/konsultacijas) apzināti paslēptas no izvēlnes; maršruts saglabāts.
  */
@@ -197,7 +197,7 @@ const WS_GROUPS: Record<AdminWorkspace, Group[]> = {
   ],
 };
 export const ADMIN_WS_COOKIE = "admin_ws";
-/** Lapas, kas pieder abām zonām — zonu nosaka pēdējā izvēle. */
+/** Lapas, kas pieder abām zonām - zonu nosaka pēdējā izvēle. */
 const SHARED_PATHS = ["/admin/vin-scan"];
 
 function readWsCookie(): AdminWorkspace | null {
@@ -209,7 +209,7 @@ export function writeWsCookie(ws: AdminWorkspace) {
   document.cookie = `${ADMIN_WS_COOKIE}=${ws}; Path=/admin; Max-Age=31536000; SameSite=Lax`;
 }
 
-/** Zona no URL; kopīgām lapām — pēdējā izmantotā (sīkdatne, lai /admin pēc pieteikšanās atver to pašu). */
+/** Zona no URL; kopīgām lapām - pēdējā izmantotā (sīkdatne, lai /admin pēc pieteikšanās atver to pašu). */
 export function useAdminWorkspace(): AdminWorkspace {
   const pathname = usePathname() || "";
   const shared = SHARED_PATHS.some((p) => pathname.startsWith(p));
@@ -244,7 +244,7 @@ const STORAGE_KEY = "admin-sidebar-collapsed";
 const IRISS_SIDEBAR_WAYBILL_LIMIT = 2;
 
 /**
- * Žetonu skaiti — viens kopīgs avots katram URL (modulī), nevis atsevišķs fetch katram žetonam/komponentam.
+ * Žetonu skaiti - viens kopīgs avots katram URL (modulī), nevis atsevišķs fetch katram žetonam/komponentam.
  * Agrāk: katrs žetons sāka ar 0, „Pasūtījumi” skaits un „kavē” nāca no 2 dažādiem pieprasījumiem
  * (dažādos brīžos → skaitlis/krāsa lēca), un pēc pārlādes žetons pazuda līdz atbildei.
  * Tagad: pēdējā zināmā vērtība no sessionStorage uzreiz pēc montēšanas, viens pieprasījums uz URL,
@@ -282,7 +282,7 @@ function refreshCount(url: string): Promise<void> {
       for (const [k, v] of Object.entries(json)) {
         if (typeof v === "number" && Number.isFinite(v)) next[k] = Math.max(0, Math.floor(v));
       }
-      // Trūkstošs lauks (apakšvaicājums neizdevās) paliek ar iepriekšējo vērtību — nelec uz 0.
+      // Trūkstošs lauks (apakšvaicājums neizdevās) paliek ar iepriekšējo vērtību - nelec uz 0.
       e.data = { ...(e.data ?? {}), ...next };
       try {
         window.sessionStorage.setItem(SS_PREFIX + url, JSON.stringify(next));
@@ -291,7 +291,7 @@ function refreshCount(url: string): Promise<void> {
       }
       e.subs.forEach((f) => f());
     } catch {
-      /* žetons nav kritisks — paturam iepriekšējo vērtību */
+      /* žetons nav kritisks - paturam iepriekšējo vērtību */
     } finally {
       e.inflight = null;
     }
@@ -388,10 +388,10 @@ function useBadges() {
 }
 
 /**
- * Žetons (askētisks): tikai skaitlis bez fona — 12px, tabulārie cipari, labajā malā.
+ * Žetons (askētisks): tikai skaitlis bez fona - 12px, tabulārie cipari, labajā malā.
  * Nesteidzams: pelēks #6B7280; steidzams: sarkans #DC2626 trekns. Krāsa ar inline stilu,
  * jo admin-ios-theme.css piespiež `span { color: #000 }`.
- * „Pasūtījumi” — pelēks, sarkans tikai ja kāds kavē termiņu.
+ * „Pasūtījumi” - pelēks, sarkans tikai ja kāds kavē termiņu.
  */
 function Badge({
   n,

@@ -19,7 +19,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * Touch-first ierīces — dabīgais ritinājums (pull-to-refresh, OS inerciālais scroll).
+ * Touch-first ierīces - dabīgais ritinājums (pull-to-refresh, OS inerciālais scroll).
  * Lenis šeit bieži salauž „velc, lai atsvaidzinātu” un justies „sausāk” nekā sistēmas scroll.
  */
 function useCoarsePointer(): boolean {
