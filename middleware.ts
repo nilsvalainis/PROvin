@@ -138,7 +138,10 @@ export default async function middleware(request: NextRequest) {
     return redirect307(dest);
   }
   if (b2bDemo.action === "not_found") {
-    return new NextResponse("Not Found", { status: 404, headers: { "X-Robots-Tag": "noindex, nofollow" } });
+    return new NextResponse("Lapa nav atrasta", {
+      status: 404,
+      headers: { "X-Robots-Tag": "noindex, nofollow" },
+    });
   }
   if (pathname.startsWith("/api")) {
     if (pathname.startsWith("/api/admin")) {

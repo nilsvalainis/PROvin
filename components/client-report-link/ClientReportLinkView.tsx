@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Klienta atskaites lapa (variants A - e-pastu stilā: gaiša kartīte, PROVIN zils).
  * Tīra prezentācija (SSR), bez klienta personas datiem.
@@ -47,6 +49,52 @@ export function ClientReportLinkInvalidView({ locale = "lv" }: { locale?: AppLoc
     <Shell>
       <h1 className="text-[22px] font-bold leading-7 tracking-[-0.3px] text-[#16181d]">{t.invalidTitle}</h1>
       <p className="mt-2 text-[15px] leading-6 text-[#646b76]">{t.invalidBody}</p>
+      <Contacts locale={locale} />
+    </Shell>
+  );
+}
+
+const REPORT_ERROR_RETRY: Record<AppLocale, string> = {
+  lv: "Mēģināt vēlreiz",
+  en: "Try again",
+  de: "Erneut versuchen",
+  ru: "Попробовать снова",
+};
+
+const REPORT_ERROR_DIGEST: Record<AppLocale, string> = {
+  lv: "Kods",
+  en: "Code",
+  de: "Code",
+  ru: "Код",
+};
+
+/** Kļūdu robeža klienta atskaites saitei: tā pati neitrālā karte + digest un reset. */
+export function ClientReportLinkSegmentError({
+  locale = "lv",
+  error,
+  reset,
+}: {
+  locale?: AppLocale;
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  const t = CLIENT_REPORT_LINK_COPY[locale];
+  return (
+    <Shell>
+      <h1 className="text-[22px] font-bold leading-7 tracking-[-0.3px] text-[#16181d]">{t.invalidTitle}</h1>
+      <p className="mt-2 text-[15px] leading-6 text-[#646b76]">{t.invalidBody}</p>
+      {error.digest ? (
+        <p className="mt-4 font-mono text-[11px] text-[#646b76]">
+          {REPORT_ERROR_DIGEST[locale]}: {error.digest}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => reset()}
+        className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-[12px] border border-[#cfd4db] bg-white px-5 text-[15px] font-semibold text-[#16181d]"
+      >
+        {REPORT_ERROR_RETRY[locale]}
+      </button>
       <Contacts locale={locale} />
     </Shell>
   );

@@ -9,6 +9,7 @@ describe("publisko lapu virsraksti nav LV hibrīdi citās valodās", () => {
   const files = [
     ...globSync("app/[[]locale]/partneriem/**/page.tsx"),
     "app/[locale]/not-found.tsx",
+    "app/[locale]/error.tsx",
   ];
 
   it("partneru un 404 lapās nav cietā LV teksta", () => {
