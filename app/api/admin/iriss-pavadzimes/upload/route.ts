@@ -4,6 +4,7 @@ import { canSeeWaybillOrders, loadIrissPavadzimesPageData } from "@/lib/iriss-pa
 import { uploadIrissPavadzime } from "@/lib/iriss-pavadzimes-store";
 import { PDF_MAX_FILE_BYTES } from "@/lib/pdf-api-limits";
 import { saveWaybillBytesToDropbox } from "@/lib/iriss-waybill-dropbox";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,6 +50,8 @@ export async function POST(req: Request) {
     const data = await loadIrissPavadzimesPageData(new Date(), { withOrders: canSeeWaybillOrders(gate.actor) });
     return NextResponse.json(data);
   } catch (e) {
+    logRouteError("admin/iriss-pavadzimes/upload", e);
+
     return NextResponse.json({ error: "upload_failed" }, { status: 500 });
   }
 }

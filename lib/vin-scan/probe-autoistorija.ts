@@ -5,6 +5,7 @@ import { scanFetch } from "@/lib/vin-scan/http";
 import { autoistorijaPreviewUrl, classifyAutoistorijaResponse } from "@/lib/vin-scan/parse-autoistorija";
 import { buildVinScanIndicator, type VinScanContext, type VinScanIndicator } from "@/lib/vin-scan/types";
 import { isCloudflareChallengeHtml } from "@/lib/vin-sources/html-extract";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const ID = "autoistorija_lt" as const;
 const FETCH_TIMEOUT_MS = 10_000;
@@ -45,6 +46,8 @@ export async function probeAutoistorija(ctx: VinScanContext): Promise<VinScanInd
     });
     return buildVinScanIndicator(ID, ctx.vin, parsed, ctx.plates);
   } catch (e) {
+    logRouteError("vin-scan/probe-autoistorija", e);
+
     const timedOut = e instanceof Error && e.message === "timeout";
     return buildVinScanIndicator(
       ID,

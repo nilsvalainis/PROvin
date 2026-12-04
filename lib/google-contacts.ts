@@ -8,6 +8,7 @@ import {
   type GoogleContactMatchIndex,
 } from "@/lib/google-contact-match";
 import type { IrissGoogleContactStatus, IrissPasutijumsRecord } from "@/lib/iriss-pasutijumi-types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export { orderHasClientContact } from "@/lib/iriss-google-contact-fields";
 export { orderHasMatchableGoogleContact } from "@/lib/google-contact-match";
@@ -268,6 +269,8 @@ export async function linkGoogleContactForOrder(
     }
     return await createLabeledContact(token, rec, cache);
   } catch (e) {
+    logRouteError("google-contacts", e);
+
     return { status: "error", error: e instanceof Error ? e.message.slice(0, 180) : "sync_failed" };
   }
 }
@@ -297,6 +300,8 @@ export async function upsertGoogleContactForOrder(rec: ContactRec): Promise<Goog
     }
     return await linkGoogleContactForOrder(rec, { token, cache });
   } catch (e) {
+    logRouteError("google-contacts", e);
+
     return { status: "error", error: e instanceof Error ? e.message.slice(0, 180) : "sync_failed" };
   }
 }

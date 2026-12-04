@@ -6,6 +6,7 @@ import { scanFetch, vinScanSolverBudgetMs } from "@/lib/vin-scan/http";
 import { CAPSOLVER_MIN_TIMEOUT_MS } from "@/lib/vin-scan/source-timeouts";
 import { buildVinScanIndicator, type VinScanContext, type VinScanIndicator } from "@/lib/vin-scan/types";
 import { isCloudflareChallengeHtml, mergeCookieHeader } from "@/lib/vin-sources/html-extract";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * CapSolver Turnstile (~0,001 $ par VIN) tikai ar skaidru `AUTODNA_PRECHECK_TURNSTILE=1` (Nila «jā»).
@@ -49,6 +50,8 @@ export async function probeAutodnaPrecheck(ctx: VinScanContext): Promise<VinScan
     const parsed = await readAutodnaPrecheck(ctx.vin, defaultDeps());
     return buildVinScanIndicator("autodna_precheck", ctx.vin, parsed, ctx.plates);
   } catch (e) {
+    logRouteError("vin-scan/probe-autodna-precheck", e);
+
     const timedOut = e instanceof Error && e.message === "timeout";
     return buildVinScanIndicator(
       "autodna_precheck",

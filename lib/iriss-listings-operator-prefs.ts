@@ -16,6 +16,7 @@ import {
 } from "@/lib/iriss-listings-list-view";
 import { parseListingOrderFilter, serializeListingOrderFilter } from "@/lib/iriss-listings-orders";
 import type { IrissListingPlatform } from "@/lib/iriss-listings-types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const IRISS_LIST_PREFS_KEY = "provin-iriss-list-v4";
 export const IRISS_LIST_PREFS_MAX_BYTES = 100_000;
@@ -137,6 +138,8 @@ export function safeStorageSet(storage: IrissListStorage, key: string, value: st
     storage.setItem(key, value);
     return true;
   } catch (e) {
+    logRouteError("iriss-listings-operator-prefs", e);
+
     if (!isStorageQuotaError(e)) return false;
     try {
       storage.removeItem(key);

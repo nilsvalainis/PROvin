@@ -3,6 +3,7 @@ import "server-only";
 import { ProxyAgent } from "undici";
 
 import { cookieHeaderFromSetCookieLines, mergeCookieHeader, splitCombinedSetCookieHeader } from "@/lib/vin-sources/html-extract";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -127,6 +128,8 @@ export async function vinHttpFetch(
         res = await fetch(url, proxiedInit);
         if (res.status === 407) proxyFailure = "PROXY_407";
       } catch (e) {
+    logRouteError("vin-sources/http", e);
+
         proxyFailure = ctrl.signal.aborted ? null : vinHttpProxyFailureCode(e);
         if (!proxyFailure) throw e;
       }
@@ -156,6 +159,8 @@ export async function vinHttpFetch(
       ...(location ? { location } : {}),
     };
   } catch (e) {
+    logRouteError("vin-sources/http", e);
+
     if (e instanceof Error && e.name === "AbortError") throw new Error("timeout");
     throw e;
   } finally {

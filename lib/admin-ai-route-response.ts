@@ -3,6 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { isAiIncompleteCommentError } from "@/lib/admin-ai-incomplete";
 import { withAiUsageMeter } from "@/lib/ai-usage-meter";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export async function nextJsonWithAiUsage(fn: () => Promise<string>): Promise<NextResponse> {
   return withAiUsageOnJsonResponse(async () => {
@@ -12,7 +13,8 @@ export async function nextJsonWithAiUsage(fn: () => Promise<string>): Promise<Ne
         return NextResponse.json({ error: "ai_empty_content" }, { status: 502 });
       }
       return NextResponse.json({ text });
-    } catch (e) {
+    } catch (e) {      logRouteError("admin-ai-route-response", e);
+
       if (isAiIncompleteCommentError(e) && e.partialText) {
         return NextResponse.json(
           {
@@ -34,7 +36,8 @@ export async function nextJsonBodyWithAiUsage<T extends object>(
   return withAiUsageOnJsonResponse(async () => {
     try {
       return NextResponse.json(await fn());
-    } catch (e) {
+    } catch (e) {      logRouteError("admin-ai-route-response", e);
+
       if (isAiIncompleteCommentError(e) && e.partialText) {
         return NextResponse.json(
           {

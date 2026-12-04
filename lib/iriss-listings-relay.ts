@@ -19,6 +19,7 @@ import { fillOpenlaneFuelTransmission } from "@/lib/iriss-listings-openlane-spec
 import type { IrissFetchedVehicle } from "@/lib/iriss-listings-reconcile";
 import { irissListingVehicleId } from "@/lib/iriss-listings-sources";
 import type { IrissListingPlatform, IrissListingSourceStatus } from "@/lib/iriss-listings-types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type IrissRelayPlatform = "openlane" | "auto1" | "autobid" | "ecarstrade";
 
@@ -530,6 +531,8 @@ export async function fetchViaIrissRelay(
     }
     return mapRelayFetchResponse(body, src);
   } catch (e) {
+    logRouteError("iriss-listings-relay", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     const note = aborted ? `Relejs neatbildēja ${Math.round(timeoutMs / 1000)} s laikā.` : `Releja savienojums neizdevās: ${formatFetchError(e, "fetch failed")}`;
     return { status: "fetch_failed", note, vehicles: [], rawPages: [], pagesFetched: 0, pageCount: 0, elapsedMs: 0 };
@@ -659,6 +662,8 @@ async function relayJson(
     const rec = isObj(parsed) ? parsed : {};
     return { status: res.status, body: parsed, note: str(rec.error) || str(rec.note) };
   } catch (e) {
+    logRouteError("iriss-listings-relay", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return {
       status: 0,
@@ -723,6 +728,8 @@ export async function fetchIrissRelayHealth(cfg: IrissRelayConfig, opts: { fetch
     if (!res.ok) return { reachable: false, note: `Releja health HTTP ${res.status}.`, checkedAt, platforms: {}, manualLogin: null };
     return mapRelayHealth(await res.json(), checkedAt);
   } catch (e) {
+    logRouteError("iriss-listings-relay", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return { reachable: false, note: aborted ? "Relejs neatbild (health timeout)." : `Relejs nav sasniedzams: ${formatFetchError(e, "fetch failed")}`, checkedAt, platforms: {}, manualLogin: null };
   } finally {

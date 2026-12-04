@@ -31,6 +31,7 @@ import { previousLogisticsPoints } from "@/lib/iriss-logistics-previous-points";
 import { seedLogisticsFromPunkti, type LogisticsPunktiJson } from "@/lib/iriss-logistics-seed";
 import { shouldAutofillTransportCost } from "@/lib/iriss-logistics-transport-invoice-amount";
 import { parseTransportInvoicePdf } from "@/lib/iriss-logistics-transport-invoice-pdf";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   IRISS_LOGISTICS_WORKSPACE,
   isLogisticsAuction,
@@ -862,7 +863,8 @@ export async function mutateLogisticsJsonFile<R>(
   const readFsText = async (): Promise<string | null> => {
     try {
       return await fs.readFile(fp, "utf8");
-    } catch (err) {
+    } catch (err) {      logRouteError("iriss-logistics-store", err);
+
       if (isNodeNotFoundError(err)) return null;
       throw err;
     }

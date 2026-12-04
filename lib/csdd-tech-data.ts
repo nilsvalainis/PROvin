@@ -1,5 +1,6 @@
 import { dedupeAsync, forgetVinFetchDedupe } from "@/lib/vin-fetch-dedupe";
 import { isCsddTransientMessage } from "@/lib/order-vin-plate-resolution";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * CSDD Transportlīdzekļu reģistra web serviss (līgums LĪG-ieņ/375/26, 1. pielikums).
@@ -245,6 +246,8 @@ async function fetchCsddTechDataOnce(
     const body = decodeCsddXmlBody(await res.arrayBuffer(), res.headers.get("content-type"));
     return parseCsddTechDataXml(body);
   } catch (e) {
+    logRouteError("csdd-tech-data", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return { found: false, message: aborted ? "CSDD pieprasījums noildza" : "Neizdevās sasniegt CSDD releju" };
   } finally {

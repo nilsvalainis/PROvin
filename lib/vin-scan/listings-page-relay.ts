@@ -11,6 +11,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { formatFetchError } from "@/lib/iriss-listings-fetch-error";
 import { readIrissRelayConfig } from "@/lib/iriss-listings-relay";
 import { isCloudflareChallengeHtml, looksLikeCloudflareWafBlock } from "@/lib/vin-sources/html-extract";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type VinScanHttpLike = {
   status: number;
@@ -158,6 +159,8 @@ async function fetchVinScanPageViaRelayOnce(
       finalUrl: String(rec.finalUrl ?? url),
     };
   } catch (e) {
+    logRouteError("vin-scan/listings-page-relay", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     if (aborted) return { ok: false, reason: `Relejs neatbildēja ${Math.round(timeoutMs / 1000)} s laikā` };
     return { ok: false, reason: `Releja savienojums neizdevās: ${formatFetchError(e)}` };
@@ -229,6 +232,8 @@ export async function fetchCarinfoSuperSearchViaRelay(
       finalUrl: String(rec.finalUrl ?? target),
     };
   } catch (e) {
+    logRouteError("vin-scan/listings-page-relay", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     if (aborted) return { ok: false, reason: `Relejs neatbildēja ${Math.max(1, Math.round(timeoutMs / 1000))} s laikā` };
     return { ok: false, reason: `Releja savienojums neizdevās: ${formatFetchError(e)}` };
@@ -309,6 +314,8 @@ export async function fetchVinScanAuctionPage(
       // Tiešā atbilde ar īstu saturu paliek kā ir. Ja arī tā ir bloķēta, līdzi iet releja iemesls.
       return relayed.ok ? direct : withRelayFailureReason(direct, relayed.reason);
     } catch (e) {
+    logRouteError("vin-scan/listings-page-relay", e);
+
       const reason = !relayed.ok ? relayed.reason : e instanceof Error ? e.message : "Relejs neatbildēja";
       return { status: 0, text: "", cookie: "", challengeReason: reason };
     }
@@ -317,6 +324,8 @@ export async function fetchVinScanAuctionPage(
     const direct = await directFetch();
     return await applyVinScanRelayIfBlocked(url, direct, deps);
   } catch (e) {
+    logRouteError("vin-scan/listings-page-relay", e);
+
     if (!isVinScanRelayUrl(url)) throw e;
     const relayed = await fetchVinScanPageViaRelay(url, deps);
     if (relayed.ok && relayed.html.trim()) {

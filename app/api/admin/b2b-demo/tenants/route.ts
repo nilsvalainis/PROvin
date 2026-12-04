@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireB2bDemoPlatformAdmin } from "@/lib/b2b-demo-admin-gate";
 import { b2bDemoErrorResponse } from "@/lib/b2b-demo-api";
 import { adminCreateB2bDemoTenant, listB2bDemoAdminTenants } from "@/lib/b2b-demo-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,6 +48,8 @@ export async function POST(req: Request) {
       { status: 201 },
     );
   } catch (e) {
+    logRouteError("admin/b2b-demo/tenants", e);
+
     return b2bDemoErrorResponse(e);
   }
 }

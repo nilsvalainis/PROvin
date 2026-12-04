@@ -5,6 +5,7 @@ import { isUsableB2bDemoPassword } from "@/lib/b2b-demo-users";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
   try {
     body = (await req.json()) as typeof body;
   } catch {
+    // Nederīgs JSON - sagaidāma validācija, bez server log.
     return NextResponse.json({ error: "Nederīgs pieprasījums." }, { status: 400 });
   }
 
@@ -38,6 +40,8 @@ export async function POST(req: Request) {
       ownerName: ownerName || email,
     });
   } catch (e) {
+    logRouteError("b2b-demo/bootstrap", e);
+
     return NextResponse.json({ error: e instanceof Error ? e.message : "Neizdevās izveidot dīleri." }, { status: 400 });
   }
 

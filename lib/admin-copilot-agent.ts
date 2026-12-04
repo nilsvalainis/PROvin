@@ -34,6 +34,7 @@ import {
   type CopilotGenerateSection,
 } from "@/lib/admin-copilot-smart-tools";
 import { COPILOT_GENERATE_SECTIONS } from "@/lib/admin-copilot-smart-tools";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const COPILOT_SMART_MODEL_DEFAULT = "claude-sonnet-5-5";
 export const COPILOT_SMART_FALLBACK_MODEL = "claude-sonnet-5";
@@ -367,7 +368,8 @@ export async function runCopilotSmartAgent(input: CopilotSmartAgentInput): Promi
         default:
           return done(`Nezināms rīks „${block.name}”.`, true);
       }
-    } catch (e) {
+    } catch (e) {      logRouteError("admin-copilot-agent", e);
+
       const msg = e instanceof Error ? e.message : String(e);
       return done(`Rīks neizdevās: ${msg.slice(0, 300)}`, true);
     }
@@ -391,7 +393,8 @@ export async function runCopilotSmartAgent(input: CopilotSmartAgentInput): Promi
     let message: Anthropic.Message;
     try {
       message = await deps.createMessage(params);
-    } catch (e) {
+    } catch (e) {      logRouteError("admin-copilot-agent", e);
+
       if (!usedFallback && model !== COPILOT_SMART_FALLBACK_MODEL && shouldAiModelFailover(e)) {
         model = COPILOT_SMART_FALLBACK_MODEL;
         usedFallback = true;

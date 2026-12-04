@@ -6,6 +6,7 @@ import "server-only";
 
 import { listAdminPushSubscriptions, removeAdminPushSubscriptions } from "@/lib/admin-push-store";
 import { safeAdminPushUrl, type AdminPushMessage } from "@/lib/admin-push-shared";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export function adminPushPublicKey(): string {
   return process.env.VAPID_PUBLIC_KEY?.trim() ?? "";
@@ -41,7 +42,8 @@ export async function sendAdminPush(msg: AdminPushMessage, onlyUserKey?: string)
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { TTL: 6 * 3600, urgency: "high" });
           sent += 1;
-        } catch (e) {
+        } catch (e) {          logRouteError("admin-push", e);
+
           const code = (e as { statusCode?: number }).statusCode;
           if (code === 404 || code === 410) gone.push(s.endpoint);
         }

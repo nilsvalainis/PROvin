@@ -5,6 +5,7 @@ import { logisticsCabinetAccessQuery, requireIrissLogisticsApi, irissLogisticsSc
 import { filterLogisticsOrdersByView, isLogisticsOrderActive } from "@/lib/iriss-logistics-archive";
 import { overlayOrdersForActor } from "@/lib/iriss-logistics-viens-avots-server";
 import { isLogisticsListView, LOGISTICS_DEFAULT_LIST_VIEW } from "@/lib/iriss-logistics-types";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   getIrissLogisticsStorageState,
   listLogisticsOrders,
@@ -60,6 +61,8 @@ export async function GET(req: Request) {
       { headers: irissLogisticsScopeHeader() },
     );
   } catch (e) {
+    logRouteError("admin/iriss-logistics", e);
+
     return NextResponse.json(
       { error: "load_failed" },
       { status: 500, headers: irissLogisticsScopeHeader() },

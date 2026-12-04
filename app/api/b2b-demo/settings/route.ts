@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { b2bDemoErrorResponse, requireB2bDemoActor } from "@/lib/b2b-demo-api";
 import { readB2bDemoTenantSettings, writeB2bDemoTenantSettings } from "@/lib/b2b-demo-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,8 @@ export async function PATCH(req: Request) {
     );
     return NextResponse.json({ settings });
   } catch (e) {
+    logRouteError("b2b-demo/settings", e);
+
     return b2bDemoErrorResponse(e);
   }
 }

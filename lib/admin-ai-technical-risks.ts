@@ -64,6 +64,7 @@ import { stripRepairSpeculation } from "@/lib/ai-expert-field-guards";
 import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { formatApplicableUnitFactsForPrompt, parseVehicleYear } from "@/lib/unit-facts/check";
 import { buildCanonicalFactsSheet } from "@/lib/canonical-facts-sheet";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   commentContradictsPowertrain,
   extractLoadedPowertrainIdentity,
@@ -189,6 +190,8 @@ async function generateV1(input: AiOrderContextInput): Promise<TechnicalRiskAnal
     const gearbox = resolveCanonicalGearbox({ sourceBlocks: blocks, vin: input.vin, contextText: orderContext });
     return applyTechRiskFinalGuards({ text: finalizeText(raw) }, gearbox, orderContext, dealerServiceRecordsMissing(blocks));
   } catch (e) {
+    logRouteError("admin-ai-technical-risks", e);
+
     rethrowNormalizedIncompleteComment(e, (t) =>
       stripUnauthorizedEuroAmounts(
         normalizeProvinExpertAiComment(dropTechnicalRisksSectionTitle(t), TECH_RISK_COMMENT_OPTS),
@@ -399,6 +402,8 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
       ]),
     }, gearbox, orderContext, dealerServiceRecordsMissing(blocks));
   } catch (e) {
+    logRouteError("admin-ai-technical-risks", e);
+
     rethrowNormalizedIncompleteComment(e, (t) =>
       stripUnauthorizedEuroAmounts(
         normalizeProvinExpertAiComment(dropTechnicalRisksSectionTitle(t), TECH_RISK_COMMENT_OPTS),

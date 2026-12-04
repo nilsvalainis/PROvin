@@ -15,6 +15,7 @@ import {
   rethrowNormalizedIncompleteComment,
 } from "@/lib/admin-ai-incomplete";
 import { applyProvinReportCopyVocabulary } from "@/lib/source-summary-comment-format";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export async function generateSellerAnalysisWithAi(input: AiOrderContextInput): Promise<string> {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
@@ -66,6 +67,8 @@ ${taskBlock}`,
     });
     return throwIfBlankGeneratedComment(applyProvinReportCopyVocabulary(raw));
   } catch (e) {
+    logRouteError("admin-ai-seller", e);
+
     rethrowNormalizedIncompleteComment(e, applyProvinReportCopyVocabulary);
   }
 }

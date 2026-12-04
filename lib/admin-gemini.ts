@@ -26,6 +26,7 @@ import {
   type AiRequestBudget,
 } from "@/lib/ai-request-budget";
 import type { AiTextStream } from "@/lib/ai-text-stream";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   geminiGenerationConfigPayload,
   geminiWantsThinking,
@@ -233,6 +234,8 @@ async function geminiGenerateJsonFromPartsOnce(
   try {
     return await run(geminiWantsThinking(opts.model));
   } catch (e) {
+    logRouteError("admin-gemini", e);
+
     if (isAbortError(e)) throw new Error("timeout");
     if (geminiWantsThinking(opts.model) && isGeminiThinkingUnsupported(e)) {
       return await run(false);
@@ -447,6 +450,8 @@ export async function geminiGenerateExpertText(opts: GeminiTextOptions & {
     const raw = await geminiGenerateText(opts);
     return throwIfBlankGeneratedComment(finalizeProvinExpertAiComment(raw));
   } catch (e) {
+    logRouteError("admin-gemini", e);
+
     if (isAiIncompleteCommentError(e)) {
       throw new AiIncompleteCommentError(
         throwIfBlankGeneratedComment(finalizeProvinExpertAiComment(e.partialText)),
@@ -465,6 +470,8 @@ export async function geminiGenerateTextWithVocabulary(
     const raw = await geminiGenerateText(opts);
     return throwIfBlankGeneratedComment(applyProvinReportCopyVocabulary(raw));
   } catch (e) {
+    logRouteError("admin-gemini", e);
+
     if (isAiIncompleteCommentError(e)) {
       throw new AiIncompleteCommentError(
         throwIfBlankGeneratedComment(applyProvinReportCopyVocabulary(e.partialText)),

@@ -6,6 +6,7 @@ import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { deleteNotifyBlobUrls, fetchNotifyBlobAttachmentsForEmail } from "@/lib/email/notify-blob-attachments-fetch";
 import { isNotifyBlobHostname, notifyPortfolioPathPrefix } from "@/lib/admin-notify-blob-constants";
 import { PARTNER_ARCHIVE_PDF_MAX_BYTES, partnerArchiveTooLargeMessage } from "@/lib/partner-archive-pdf-upload";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -111,7 +112,8 @@ async function saveFromBlob(req: Request): Promise<NextResponse> {
     let files;
     try {
       files = await fetchNotifyBlobAttachmentsForEmail(sessionId, [{ url, ...(filename ? { filename } : {}) }], token);
-    } catch (e) {
+    } catch (e) {      logRouteError("admin/partner-client-report", e);
+
       const code = e instanceof Error ? e.message : "blob_fetch_failed";
       if (code === "attachments_too_large") {
         return NextResponse.json(

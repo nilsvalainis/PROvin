@@ -1,4 +1,5 @@
 import { DropboxApiError, type DropboxClient, type DropboxEntry } from "@/lib/dropbox-client";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * Izdotās pavadzīmes PDF -> Dropbox (tā pati mape, ko lieto Aivars). Idempotents:
@@ -67,7 +68,8 @@ export async function saveWaybillPdfToDropbox(
       let uploaded: DropboxEntry | null = null;
       try {
         uploaded = await deps.client.upload(target, input.bytes, "add", { autorename: false });
-      } catch (err) {
+      } catch (err) {        logRouteError("iriss-waybill-dropbox-core", err);
+
         // Paralēli kāds jau saglabāja - nākamajā mēģinājumā izmantos esošo.
         if (err instanceof DropboxApiError && err.conflict) {
           lastError = "Dropbox: fails jau eksistē (konflikts).";
@@ -78,7 +80,8 @@ export async function saveWaybillPdfToDropbox(
       const meta = await deps.client.getMetadata(uploaded.id || uploaded.pathDisplay || target);
       if (verified(meta)) return { ok: true, path: meta.pathDisplay || uploaded.pathDisplay || target, size: meta.size, reused: false };
       lastError = "Dropbox pārbaude neizdevās (get_metadata: fails nav atrasts vai 0 baitu).";
-    } catch (err) {
+    } catch (err) {      logRouteError("iriss-waybill-dropbox-core", err);
+
       lastError = errText(err);
       if (err instanceof DropboxApiError && (err.status === 401 || err.summary === "not_configured")) break;
     }

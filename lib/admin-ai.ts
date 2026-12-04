@@ -20,6 +20,7 @@ import {
   type AiRequestBudget,
 } from "@/lib/ai-request-budget";
 import type { AiTextStream } from "@/lib/ai-text-stream";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   AiIncompleteCommentError,
   isAiIncompleteCommentError,
@@ -581,6 +582,8 @@ export async function aiGenerateExpertText(
     const raw = await aiGenerateText(opts);
     return throwIfBlankGeneratedComment(normalizeProvinExpertAiComment(raw));
   } catch (e) {
+    logRouteError("admin-ai", e);
+
     if (isAiIncompleteCommentError(e)) {
       throw new AiIncompleteCommentError(
         throwIfBlankGeneratedComment(normalizeProvinExpertAiComment(e.partialText)),
@@ -597,6 +600,8 @@ export async function aiGenerateTextWithVocabulary(opts: AiTextOptions): Promise
     const raw = await aiGenerateText(opts);
     return throwIfBlankGeneratedComment(applyProvinReportCopyVocabulary(raw));
   } catch (e) {
+    logRouteError("admin-ai", e);
+
     if (isAiIncompleteCommentError(e)) {
       throw new AiIncompleteCommentError(
         throwIfBlankGeneratedComment(applyProvinReportCopyVocabulary(e.partialText)),

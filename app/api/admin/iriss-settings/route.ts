@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   readIrissTameCommissionSettings,
   writeIrissTameCommissionSettings,
@@ -28,6 +29,8 @@ export async function PUT(req: Request) {
     const settings = await writeIrissTameCommissionSettings(body);
     return NextResponse.json(settings, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
+    logRouteError("admin/iriss-settings", e);
+
     const message = e instanceof Error ? e.message : "Neizdevās saglabāt.";
     return NextResponse.json({ error: message }, { status: 400 });
   }

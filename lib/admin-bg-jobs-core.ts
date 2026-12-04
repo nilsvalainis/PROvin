@@ -12,6 +12,7 @@
  */
 
 import { compareAndSwap, type ConditionalSnapshot } from "@/lib/conditional-write";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const BG_JOB_STATUSES = ["queued", "running", "committing", "done", "error", "cancelled"] as const;
 export type BgJobStatus = (typeof BG_JOB_STATUSES)[number];
@@ -348,6 +349,8 @@ export async function runBgJob(sessionId: string, jobId: string, deps: BgJobRunD
         job = next;
         prepared = true;
       } catch (e) {
+    logRouteError("admin-bg-jobs-core", e);
+
         const permanent = e instanceof BgJobPermanentError;
         const canRetry = !permanent && attemptNo < job.maxAttempts && deps.now() - started < deps.prepareBudgetMs;
         const msg = errText(e);
@@ -378,6 +381,8 @@ export async function runBgJob(sessionId: string, jobId: string, deps: BgJobRunD
       j.runId === runId ? { ...withLog(j, "done", iso()), runId: undefined, finishedAt: iso(), result, error: undefined } : null,
     );
   } catch (e) {
+    logRouteError("admin-bg-jobs-core", e);
+
     const msg = errText(e);
     const uncertain = handler.commitFailureUncertain === true && !(e instanceof BgJobPermanentError);
     return await updateBgJob(store, sessionId, jobId, (j) =>

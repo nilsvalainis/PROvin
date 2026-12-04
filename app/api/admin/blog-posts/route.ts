@@ -11,6 +11,7 @@ import {
 } from "@/lib/blog/post-store";
 import { clearBlogComments } from "@/lib/blog/comment-store";
 import type { BlogPost } from "@/lib/blog/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -83,6 +84,8 @@ export async function PUT(request: Request) {
     revalidateBlogPaths(post.slug);
     return NextResponse.json({ ok: true, post });
   } catch (e) {
+    logRouteError("admin/blog-posts", e);
+
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Neizdevās saglabāt." },
       { status: 400 },

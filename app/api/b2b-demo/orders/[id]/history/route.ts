@@ -4,6 +4,7 @@ import { listAdminChangeHistory, loadAdminChangeSnapshot } from "@/lib/admin-cha
 import { b2bDemoErrorResponse, requireB2bDemoActor } from "@/lib/b2b-demo-api";
 import { isSafeB2bDemoOrderId } from "@/lib/b2b-demo-ids";
 import { getB2bDemoTenantOrder, patchB2bDemoTenantOrder } from "@/lib/b2b-demo-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,6 +48,8 @@ export async function POST(req: Request, ctx: Ctx) {
     });
     return NextResponse.json({ ok: true, record: restored });
   } catch (e) {
+    logRouteError("b2b-demo/orders/[id]/history", e);
+
     return b2bDemoErrorResponse(e);
   }
 }

@@ -7,6 +7,7 @@ import { mergeDanishVinResults } from "@/lib/vin-sources/dk-merge";
 import { fetchNummerplade } from "@/lib/vin-sources/nummerplade";
 import { mapTjekbilPayload, tjekbilKid, tjekbilPlate, type TjekbilDmrResponse, type TjekbilMileageLog } from "@/lib/vin-sources/tjekbil-map";
 import { emptyVinSourceResult, type VinSourceFetchResult } from "@/lib/vin-sources/types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const BASE = "https://www.tjekbil.dk/api/v3";
 
@@ -37,6 +38,8 @@ async function fetchTextWithTimeout(url: string): Promise<{ ok: boolean; status:
     const text = await res.text();
     return { ok: res.ok, status: res.status, text };
   } catch (e) {
+    logRouteError("vin-sources/tjekbil", e);
+
     if (timedOut) throw new Error("timeout");
     throw e;
   } finally {
@@ -49,6 +52,8 @@ async function getJson<T>(url: string): Promise<{ status: number; data: T | null
   try {
     res = await fetchTextWithTimeout(url);
   } catch (e) {
+    logRouteError("vin-sources/tjekbil", e);
+
     // Papildu daļas nav obligātas: noildze = kā trūkstoša daļa.
     if (e instanceof Error && e.message === "timeout") return { status: 0, data: null };
     throw e;

@@ -51,6 +51,7 @@ import { CHECKCAR_REPORT_DATA_MAX } from "@/lib/checkcar-report-data";
 import { loadEcbDailyRates } from "@/lib/currency-eur-convert";
 import { isSafeListingPeekId } from "@/lib/listing-peek-photos";
 import { readQuickEval } from "@/lib/quick-eval-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -166,6 +167,8 @@ async function photo(form: FormData) {
   try {
     await writeCcVinPhotoJpeg(checkcarPhotoSession(target.kind, target.id), photoId, normalized.jpeg);
   } catch (e) {
+    logRouteError("admin/checkcar-import", e);
+
     return bad(`write_failed:${e instanceof Error ? e.message : "unknown"}`, 503);
   }
   return NextResponse.json({ ok: true, id: photoId });

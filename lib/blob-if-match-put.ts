@@ -2,6 +2,7 @@ import { put } from "@vercel/blob";
 import { blobIfMatchPutFields, normalizeBlobEtag } from "@/lib/blob-etag";
 import { readPrivateBlobText } from "@/lib/blob-read";
 import { ConditionalWriteConflict, isConditionalWriteConflict } from "@/lib/conditional-write";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type BlobJsonRead = {
   text: string;
@@ -52,6 +53,8 @@ export async function putBlobBodyIfMatch(opts: {
     });
     return { etag: normalizeBlobEtag(written?.etag) };
   } catch (err) {
+    logRouteError("blob-if-match-put", err);
+
     if (isConditionalWriteConflict(err)) throw new ConditionalWriteConflict();
     throw err;
   }
@@ -82,6 +85,8 @@ export async function writeBlobBodyWithConflictRetry(opts: {
       });
       return;
     } catch (err) {
+    logRouteError("blob-if-match-put", err);
+
       last = err;
       if (!isConditionalWriteConflict(err) || attempt === max - 1) throw err;
     }

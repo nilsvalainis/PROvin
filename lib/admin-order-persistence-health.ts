@@ -11,6 +11,7 @@ import {
 } from "@/lib/admin-order-draft-store";
 import { blobEtagIsWeak } from "@/lib/blob-etag";
 import { putBlobBodyIfMatch, readBlobTextWithEtag } from "@/lib/blob-if-match-put";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const HEALTH_PROBE_ID = "__provin_persistence_health_probe__";
 /** Vercel Blob vājo ETag (`W/"…"`) dod lielākiem objektiem; sīks probe to neredz. */
@@ -159,7 +160,8 @@ export async function runPersistenceHealthCheck(): Promise<PersistenceHealthRepo
       const fp = path.join(dir, `${HEALTH_PROBE_ID}.json`);
       await fs.writeFile(fp, JSON.stringify({ probe: true }), "utf8");
       filesystem.canWrite = true;
-    } catch (e) {
+    } catch (e) {      logRouteError("admin-order-persistence-health", e);
+
       filesystem.error = e instanceof Error ? e.message : String(e);
     }
   }

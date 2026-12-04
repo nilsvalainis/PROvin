@@ -9,6 +9,7 @@ import {
   isSafeOrderDraftSessionId,
 } from "@/lib/admin-order-draft-store";
 import { invalidateOrderFlags } from "@/lib/admin-orders-flags-index-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * „Izpildīts” — viens mazs fails uz pasūtījumu (nav kopīga indeksa → nav race).
@@ -44,7 +45,8 @@ async function readFlagOnce(sessionId: string): Promise<boolean | null> {
         if (raw?.complete === true) return true;
       }
       if (process.env.VERCEL === "1" || !dir) return false;
-    } catch (e) {
+    } catch (e) {      logRouteError("admin-audit-complete-store", e);
+
       const name = (e as { name?: string })?.name ?? "";
       if (!/NotFound/i.test(name)) return null;
       if (process.env.VERCEL === "1" || !dir) return false;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { listingOfferSlug } from "@/lib/iriss-listings-offer";
 import { zipListingPhotoUrls } from "@/lib/iriss-listings-photos-zip";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
       },
     });
   } catch (e) {
+    logRouteError("admin/iriss-listings/photos-zip", e);
+
     const msg = e instanceof Error ? e.message : "zip_failed";
     return NextResponse.json({ error: msg }, { status: 400 });
   }

@@ -24,6 +24,7 @@ import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { applyExpertFieldGuards, type ExpertFieldGuardOptions } from "@/lib/ai-expert-field-guards";
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * 27.11 (S-AI1/S-AI2): pēc AI - EUR, remonta minējumi, bezavota kalibrēšana un kārbai pretrunīgi
@@ -112,6 +113,8 @@ NEATKĀRTO jau uzrakstīto tehnisko risku eseju, avotu komentārus, nobraukuma/n
     });
     return throwIfBlankGeneratedComment(finalize(raw));
   } catch (e) {
+    logRouteError("admin-ai-inspection", e);
+
     rethrowNormalizedIncompleteComment(e, finalize);
   }
 }

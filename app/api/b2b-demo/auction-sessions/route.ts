@@ -14,6 +14,7 @@ import {
   upsertB2bDemoAuctionSession,
 } from "@/lib/b2b-demo-store";
 import { B2B_DEMO_AUCTION_PLATFORMS, isB2bDemoAuctionPlatform } from "@/lib/b2b-demo-types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 
@@ -56,6 +57,8 @@ export async function POST(req: Request) {
       status: auctionSessionStatus(row, gate.actor.session.tenantId, parsed.platform),
     });
   } catch (e) {
+    logRouteError("b2b-demo/auction-sessions", e);
+
     if (e instanceof B2bDemoAuctionSessionError) {
       return NextResponse.json({ error: e.message }, { status: e.code === "password_forbidden" ? 400 : 400 });
     }
@@ -75,6 +78,8 @@ export async function DELETE(req: Request) {
     await clearB2bDemoAuctionSession(gate.actor.session.tenantId, platform);
     return NextResponse.json({ ok: true });
   } catch (e) {
+    logRouteError("b2b-demo/auction-sessions", e);
+
     return b2bDemoErrorResponse(e);
   }
 }

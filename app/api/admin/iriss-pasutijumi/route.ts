@@ -13,6 +13,7 @@ import {
   writeIrissListingOrderOv,
 } from "@/lib/iriss-pasutijumi-store";
 import { emptyIrissPasutijums, parseIrissPasutijumsListStatus } from "@/lib/iriss-pasutijumi-types";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 
@@ -26,6 +27,8 @@ export async function GET() {
     const rows = await listIrissPasutijumi();
     return NextResponse.json({ rows });
   } catch (e) {
+    logRouteError("admin/iriss-pasutijumi", e);
+
     return NextResponse.json(
       { error: "list_failed", rows: [] },
       { status: 500 },

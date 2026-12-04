@@ -69,6 +69,7 @@ import { isIrissPasutijumsSearchOn, isIrissPasutijumsWorkingStatus } from "@/lib
 import { listingMatchesOrderMakeModel } from "@/lib/iriss-listing-order-gate";
 import { irissScanSourceRows, isIrissScanOrderId } from "@/lib/iriss-scan-listings";
 import { listIrissScan } from "@/lib/iriss-scan-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type IrissListingsSyncResult = {
   ok: boolean;
@@ -524,6 +525,8 @@ export async function runIrissListingsDailySync(
         { ...fetchCtx, ...(needPriceIds.length ? { needPriceIds } : {}) },
       );
     } catch (e) {
+    logRouteError("iriss-listings-sync", e);
+
       fetchResult = { status: "fetch_failed", note: formatFetchError(e, "fetch failed"), vehicles: [], rawPages: [], pagesFetched: 0, pageCount: 0 };
     }
     results.set(g.key, { at: new Date().toISOString(), fetch: fetchResult });
@@ -615,6 +618,8 @@ export async function runIrissListingsDailySync(
     try {
       await refreshIrissListingMatches({ vehicles: recVehicles, now: finishedAt });
     } catch (e) {
+    logRouteError("iriss-listings-sync", e);
+
       warnings.push(`Atbilstību salīdzināšana neizdevās: ${e instanceof Error ? e.message.slice(0, 180) : "kļūda"}`);
     }
   }
@@ -686,6 +691,8 @@ export async function runIrissListingsOrderLinkSync(opts: {
   try {
     fetchResult = await fetchSource(src, { deadlineMs });
   } catch (e) {
+    logRouteError("iriss-listings-sync", e);
+
     fetchResult = {
       status: "fetch_failed",
       note: formatFetchError(e, "fetch failed"),
@@ -762,6 +769,8 @@ export async function runIrissListingsOrderLinkSync(opts: {
     try {
       await refreshIrissListingMatches({ vehicles: recVehicles, now: fetchedAt });
     } catch (e) {
+    logRouteError("iriss-listings-sync", e);
+
       warnings.push(`Atbilstību salīdzināšana neizdevās: ${e instanceof Error ? e.message.slice(0, 180) : "kļūda"}`);
     }
   }

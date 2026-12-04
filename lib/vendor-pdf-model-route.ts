@@ -6,6 +6,7 @@
  * Noklusējums `sonnet` - uzvedība nemainīta, kamēr eval nav pierādījis Gemini kvalitāti.
  */
 import type { VendorReportExtract } from "@/lib/vendor-report-extract";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type VendorPdfPrimary = "sonnet" | "gemini";
 
@@ -92,6 +93,8 @@ export async function runVendorPdfExtractWithFallback(opts: {
     partial = gemini;
     reason = shortfall;
   } catch (e) {
+    logRouteError("vendor-pdf-model-route", e);
+
     reason = `gemini_error:${errorMessage(e)}`;
   }
 
@@ -99,6 +102,8 @@ export async function runVendorPdfExtractWithFallback(opts: {
   try {
     return { extract: await opts.runSonnet(), used: "sonnet", fallbackReason: reason };
   } catch (e) {
+    logRouteError("vendor-pdf-model-route", e);
+
     if (partial) return { extract: partial, used: "gemini", fallbackReason: `${reason}; sonnet_error:${errorMessage(e)}` };
     throw e;
   }

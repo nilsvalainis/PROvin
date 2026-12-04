@@ -18,6 +18,7 @@ import {
   type OrderDropboxRecord,
 } from "@/lib/order-dropbox-folder";
 import { findOrderFolderByVin, withVinFolderLock } from "@/lib/order-dropbox-vin";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * PROVIN pasūtījuma Dropbox mape (servera puse): izveide uzreiz pēc pasūtījuma (AUDITS / MINI / BUSINESS; dīlera
@@ -84,6 +85,8 @@ async function writeRecord(rec: OrderDropboxRecord): Promise<void> {
       });
       return;
     } catch (e) {
+    logRouteError("order-dropbox", e);
+
       if (process.env.VERCEL === "1") throw e;
     }
   }
@@ -397,6 +400,8 @@ export async function downloadOrderDropboxFile(
     const { bytes } = await client.download(stored);
     return { bytes: new Uint8Array(bytes), path: stored, fallback: false };
   } catch (e) {
+    logRouteError("order-dropbox", e);
+
     if (!(e instanceof DropboxApiError && e.notFound)) throw e;
   }
   const name = stored.slice(stored.lastIndexOf("/") + 1);
@@ -412,6 +417,8 @@ export async function downloadOrderDropboxFile(
     console.info(`${LOG} file found in order folder`, { sessionId: sessionId.slice(-8) });
     return { bytes: new Uint8Array(bytes), path: candidate, fallback: true };
   } catch (e) {
+    logRouteError("order-dropbox", e);
+
     if (e instanceof DropboxApiError && e.notFound) return null;
     throw e;
   }

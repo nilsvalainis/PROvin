@@ -10,6 +10,7 @@ import { AI_ADMIN_MODEL_TIER_DEFAULT } from "@/lib/ai-admin-model-tier";
 import type { AutoRecordsServiceWorkRow } from "@/lib/auto-records-service-works";
 import { repairDealerImportText } from "@/lib/dealer-text-repair";
 import { DEALER_WORK_LV_STYLE_RULES } from "@/lib/dealer-work-lv-polish";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   countUntranslatedDealerWorkRows,
   dealerWorkRowNeedsLvTranslation,
@@ -76,6 +77,8 @@ async function generateDealerTranslationJson(args: {
     if (args.parse(raw)) return raw;
     primaryError = new Error("ai_invalid_json");
   } catch (e) {
+    logRouteError("admin-ai-oneauto-translate", e);
+
     primaryError = e;
   }
   if (args.modelTier === "flash" || !getAnthropicApiKeyFromEnv()) throw primaryError;

@@ -19,6 +19,7 @@ import { carV2Of, type AutoparksV2State } from "@/lib/iriss-autoparks-v2";
 import { effectiveAutoparksCar } from "@/lib/iriss-autoparks-effective";
 import { readAutoparksV2State } from "@/lib/iriss-autoparks-v2-store";
 import { mutateLogisticsJsonFile, readLogisticsJsonFile } from "@/lib/iriss-logistics-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const SYNC_FILE = "autoparks-dropbox-sync.json";
 const OWNERS: AutoparksOwner[] = ["IRISS", "DZA"];
@@ -308,7 +309,8 @@ async function listChanges(client: DropboxClient, root: string, cursor: string |
         if (!page.hasMore) break;
       }
       return { entries, cursor: c, full: false };
-    } catch (err) {
+    } catch (err) {      logRouteError("iriss-autoparks-dropbox-sync", err);
+
       // Kursors novecojis (reset) -> pilna pārskatīšana.
       if (!(err instanceof DropboxApiError && err.status === 409)) throw err;
     }
@@ -362,7 +364,8 @@ async function syncOnce(opts: { full?: boolean }): Promise<AutoparksDropboxSyncR
       }
       nextCursors[root] = { cursor: changes.cursor, updatedAt: new Date().toISOString() };
       result.roots.push({ root, entries: changes.entries.length, full: changes.full });
-    } catch (err) {
+    } catch (err) {      logRouteError("iriss-autoparks-dropbox-sync", err);
+
       result.ok = false;
       result.error = err instanceof Error ? err.message.slice(0, 200) : "sync_failed";
       result.roots.push({ root, entries: 0, full: false, skipped: "error" });

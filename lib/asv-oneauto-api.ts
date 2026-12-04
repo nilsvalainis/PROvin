@@ -30,6 +30,7 @@ import {
 import { appendAsvPhotoGroups } from "@/lib/joj-asv-merge";
 import { bundleFromAsvDisplay, setAsvOneautoSnapshot } from "@/lib/asv-source-merge";
 import { emptyAsvBlock, normalizeAsvBlock, type AsvBlockState } from "@/lib/asv-report";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type AsvProductResult = {
   ok: boolean;
@@ -119,7 +120,8 @@ async function fetchProductWithFallback(
         continue;
       }
       return { ok: true, path, payload: body };
-    } catch (e) {
+    } catch (e) {      logRouteError("asv-oneauto-api", e);
+
       last = {
         ok: false,
         error: e instanceof Error ? e.message.slice(0, 240) : "network_error",

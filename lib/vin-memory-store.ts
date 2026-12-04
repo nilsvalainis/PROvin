@@ -4,6 +4,7 @@ import fs from "fs/promises";
 import path from "path";
 import { del, get, put } from "@vercel/blob";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   isMemoryVin,
   mergeObservations,
@@ -144,7 +145,8 @@ async function deleteShardFile(wmi: string): Promise<boolean> {
     try {
       await fs.unlink(path.join(dir, rel));
       return true;
-    } catch (err) {
+    } catch (err) {      logRouteError("vin-memory-store", err);
+
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return true;
       return false;
     }

@@ -55,6 +55,7 @@ import { upsertVendorPdfAiContext } from "@/lib/vendor-ai-context-fill";
 import { extractPdfTextDetailed } from "@/lib/pdf-text-extract-server";
 import { ingestSourcePdfFile, type SourcePdfIngestTarget } from "@/lib/pdf-source-ingest";
 import type { PdfIngestEngine } from "@/lib/pdf-ingest-types";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   classifyPdfIngestTargetWithAi,
   type CsddPdfParseResult,
@@ -320,6 +321,8 @@ export async function runPrepareDraftPipeline(input: {
         detail: `${targetLabel} · ${engineLabel}`,
       });
     } catch (e) {
+    logRouteError("admin-prepare-draft", e);
+
       const msg = e instanceof Error ? e.message : String(e);
       steps.push({ id: stepId, label: pdf.fileName, status: "error", detail: msg });
       warnings.push(`${pdf.fileName}: ${msg}`);
@@ -344,6 +347,8 @@ export async function runPrepareDraftPipeline(input: {
       steps.push({ id: "comment:mileage", label: "Nobraukuma komentārs", status: "skipped" });
     }
   } catch (e) {
+    logRouteError("admin-prepare-draft", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     steps.push({ id: "comment:mileage", label: "Nobraukuma komentārs", status: "error", detail: msg });
     warnings.push(`Nobraukuma komentārs: ${msg}`);
@@ -361,6 +366,8 @@ export async function runPrepareDraftPipeline(input: {
       steps.push({ id: "comment:incidents", label: "Bojājumu kopsavilkums", status: "skipped" });
     }
   } catch (e) {
+    logRouteError("admin-prepare-draft", e);
+
     const msg = e instanceof Error ? e.message : String(e);
     steps.push({ id: "comment:incidents", label: "Bojājumu kopsavilkums", status: "error", detail: msg });
     warnings.push(`Bojājumu kopsavilkums: ${msg}`);
@@ -411,6 +418,8 @@ export async function runPrepareDraftPipeline(input: {
         html,
       };
     } catch (e) {
+    logRouteError("admin-prepare-draft", e);
+
       const msg = e instanceof Error ? e.message : String(e);
       return {
         blockKey,
@@ -462,6 +471,8 @@ export async function runPrepareDraftPipeline(input: {
         steps.push({ id: "comment:sources-comparison", label: "Avotu salīdzinājums", status: "skipped" });
       }
     } catch (e) {
+    logRouteError("admin-prepare-draft", e);
+
       const msg = e instanceof Error ? e.message : String(e);
       steps.push({
         id: "comment:sources-comparison",

@@ -6,6 +6,7 @@ import { registryImportStampFromMeta, type RegistryImportStamp } from "@/lib/iri
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { downloadDropboxFile, getDropboxAccessToken } from "@/lib/iriss-pavadzimes-dropbox";
 import { readLogisticsJsonFile, writeLogisticsJsonFile } from "@/lib/iriss-logistics-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const DROPBOX_API = "https://api.dropboxapi.com/2";
 /** Pēdējā importa atzīme (lai to pašu failu neimportē katru dienu no jauna). */
@@ -68,6 +69,8 @@ export async function runAutoparksRegistryImport(opts: { force?: boolean } = {})
   try {
     latest = pickLatestRegistryEntry(await listRegistryFolder(token));
   } catch (e) {
+    logRouteError("iriss-autoparks-registry-dropbox", e);
+
     return { ok: false, error: e instanceof Error ? e.message : "dropbox_list_failed" };
   }
   if (!latest) return { ok: true, skipped: true, reason: "no_file" };

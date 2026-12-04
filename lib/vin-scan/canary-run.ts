@@ -25,6 +25,7 @@ import { readVinScanCanaryDoc, updateVinScanCanaryDoc } from "@/lib/vin-scan/mon
 import { runVinScan } from "@/lib/vin-scan/run";
 import { vinScanSourceTimeoutMs } from "@/lib/vin-scan/source-timeouts";
 import { thecarapiVinScanEnabled } from "@/lib/vin-scan/thecarapi-flags";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /** Rezerve pēc partijas avotu ilgākā limita (relejs, Blob ieraksts). */
 const BATCH_MARGIN_MS = 10_000;
@@ -76,6 +77,8 @@ async function runBatch(
       };
     }
   } catch (err) {
+    logRouteError("vin-scan/canary-run", err);
+
     const reason = err instanceof Error ? err.message.slice(0, 160) : "canary_failed";
     for (const c of checks) out[c.id] = { vin: batch.vin, state: "error", status: "error", summary: reason };
   }

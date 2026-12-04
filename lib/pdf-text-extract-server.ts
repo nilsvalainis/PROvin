@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { normalizePdfExtractedText } from "@/lib/pdf-text-normalize";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export type PdfExtractStage =
   | "text_layer"
@@ -155,6 +156,8 @@ export async function extractPdfTextDetailed(
     const parsed = await extractWithPdfJs(data);
     return buildResult(parsed.text, parsed.pageCount, "pdfjs", fileName);
   } catch (e) {
+    logRouteError("pdf-text-extract-server", e);
+
     const err = e instanceof Error ? e : new Error(String(e));
     return buildResult("", 0, "none", fileName, { message: err.message, name: err.name });
   }

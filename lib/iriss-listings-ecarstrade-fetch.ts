@@ -19,6 +19,7 @@ import {
   type EcarstradeVehicle,
 } from "@/lib/iriss-listings-ecarstrade";
 import type { IrissListingSourceStatus } from "@/lib/iriss-listings-types";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   cookieHeaderFromSetCookieLines,
   isCloudflareChallengeHtml,
@@ -226,6 +227,8 @@ async function loginEcarstrade(
     cookie = mergeJar(bound.cookie, ecarstradeAuthCookieHeader(tokens.accessToken, tokens.refreshToken));
     return { cookie, accessToken: tokens.accessToken, searchHtml: bound.text };
   } catch (e) {
+    logRouteError("iriss-listings-ecarstrade-fetch", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return {
       failed: true,
@@ -264,6 +267,8 @@ async function fetchApiText(
     const text = await res.text();
     return { ok: true, statusCode: res.status, text };
   } catch (e) {
+    logRouteError("iriss-listings-ecarstrade-fetch", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return { ok: false, note: aborted ? `Noildze ${Math.round(timeoutMs / 1000)} s` : formatFetchError(e, "fetch_failed") };
   } finally {

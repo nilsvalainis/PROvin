@@ -15,6 +15,7 @@ import {
   type DealerDataJobPatch,
 } from "@/lib/dealer-data-job-merge";
 import type { DealerShadowFeedback, DealerShadowGate } from "@/lib/dealer-shadow-types";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   dealerDataJobRetryDue,
   decideDealerDataRun,
@@ -94,6 +95,8 @@ async function snapshot(key: string): Promise<Snapshot> {
     const text = await fs.readFile(path.join(dir, `${key}.json`), "utf8");
     return { value: JSON.parse(text) as unknown, etag: hashBody(text) };
   } catch (err) {
+    logRouteError("dealer-data-job-store", err);
+
     if (isNodeNotFoundError(err)) return { value: null, etag: null };
     throw err;
   }
@@ -130,6 +133,8 @@ async function writeConditional(key: string, value: unknown, etag: string | null
     try {
       currentHash = hashBody(await fs.readFile(fp, "utf8"));
     } catch (err) {
+    logRouteError("dealer-data-job-store", err);
+
       if (!isNodeNotFoundError(err)) throw err;
     }
     if (currentHash !== etag) throw new ConditionalWriteConflict();

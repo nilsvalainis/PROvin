@@ -5,6 +5,7 @@ import { readAutoparksFileBytes } from "@/lib/iriss-autoparks-store";
 import { carV2Of } from "@/lib/iriss-autoparks-v2";
 import { INVOICE_AI_MODEL, INVOICE_AI_SCHEMA, INVOICE_AI_SYSTEM, parseInvoiceAiResult } from "@/lib/iriss-autoparks-v2-ai-invoice-parse";
 import { readAutoparksV2State, updateCarV2 } from "@/lib/iriss-autoparks-v2-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * F10: nolasa servisa rēķina kopsummu no PDF ar Claude un saglabā kā IETEIKUMU (`invoice.ai`).
@@ -34,6 +35,8 @@ export async function readServiceInvoiceAmountWithAi(carId: string, invoiceId: s
     });
     ai = parseInvoiceAiResult(raw, INVOICE_AI_MODEL);
   } catch (e) {
+    logRouteError("iriss-autoparks-v2-ai-invoice", e);
+
     ai = parseInvoiceAiResult("", INVOICE_AI_MODEL);
     ai.error = (e instanceof Error ? e.message : "ai_failed").slice(0, 120);
   }

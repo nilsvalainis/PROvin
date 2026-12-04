@@ -17,6 +17,7 @@ import { formatEngineIdentificationForPrompt } from "@/lib/admin-ai-engine-ident
 import { formatMatchingProvinKbForPrompt } from "@/lib/provin-kb";
 import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import type { AiTextStream } from "@/lib/ai-text-stream";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export function mergeIdentificationIntoMap(
   map: TechnicalRiskMap,
@@ -154,6 +155,8 @@ Izeja: tikai JSON.`;
   try {
     raw = await run();
   } catch (e) {
+    logRouteError("admin-ai-technical-risk-map", e);
+
     if (!isAiIncompleteCommentError(e)) throw e;
     raw = await run(TECH_RISK_MAP_COMPACT_RETRY);
   }

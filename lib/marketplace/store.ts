@@ -7,6 +7,7 @@ import path from "node:path";
 import { marketplaceMonthKey, emptyMarketplaceUsageMonth, MARKETPLACE_RUNS_KEEP } from "@/lib/marketplace/cost-caps";
 import { emptyMobileDeCircuit, type MobileDeCircuitFile } from "@/lib/marketplace/mobile-de-guard";
 import { marketplaceListingExpiresAt, marketplaceListingIsExpired, marketplaceListingVehicleId } from "@/lib/marketplace/to-listing-vehicle";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   emptyMarketplaceAutoCronState,
   emptyMarketplaceListingsState,
@@ -277,6 +278,8 @@ export async function writeMarketplaceListingsState(
     await writeJson(r, LISTINGS_FILENAME, JSON.stringify(clean, null, 2));
     return { ok: true };
   } catch (e) {
+    logRouteError("marketplace/store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -302,6 +305,8 @@ export async function writeMarketplaceUsageMonth(
     await writeJson(r, `usage-${usage.month}.json`, JSON.stringify(usage, null, 2));
     return { ok: true };
   } catch (e) {
+    logRouteError("marketplace/store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -354,6 +359,8 @@ export async function writeMarketplaceAutoCronState(
     await writeJson(r, AUTO_CRON_FILENAME, JSON.stringify(normalizeMarketplaceAutoCronState(state), null, 2));
     return { ok: true };
   } catch (e) {
+    logRouteError("marketplace/store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
@@ -384,6 +391,8 @@ export async function writeMobileDeCircuit(
     await writeJson(r, MOBILE_DE_CIRCUIT_FILENAME, JSON.stringify(normalizeMobileDeCircuitFile(state)));
     return { ok: true };
   } catch (e) {
+    logRouteError("marketplace/store", e);
+
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }

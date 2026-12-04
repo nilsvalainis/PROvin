@@ -2,6 +2,7 @@ import "server-only";
 
 import { isAiIncompleteCommentError } from "@/lib/admin-ai-incomplete";
 import { withAiUsageMeter } from "@/lib/ai-usage-meter";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   AI_STREAM_CONTENT_TYPE,
   encodeAiStreamEvent,
@@ -42,7 +43,8 @@ export function aiStreamResponse(
           })).trim();
           if (!text) return { type: "error", error: "ai_empty_content" };
           return { type: "done", text };
-        } catch (e) {
+        } catch (e) {          logRouteError("admin-ai-stream-response", e);
+
           if (isAiIncompleteCommentError(e) && e.partialText) {
             return {
               type: "error",

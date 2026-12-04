@@ -5,6 +5,7 @@ import path from "path";
 import { get, put } from "@vercel/blob";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import { repairPaidOrderInvoiceNumbers } from "@/lib/invoice-sequence-repair";
+import { logRouteError } from "@/lib/api-route-errors";
 
 const COUNTER_FILENAME = "invoice-year-sequence.json";
 const REPAIR_FLAG_FILENAME = "invoice-sequence-repaired-v1.json";
@@ -195,7 +196,8 @@ export async function nextInvoiceSequenceForYear(
       try {
         await writeCounterToBlob(blob.prefix, blob.token, data, filename);
         return next;
-      } catch (e) {
+      } catch (e) {        logRouteError("invoice-counter", e);
+
         if (attempt === 7) throw e;
         await sleep(40 * (attempt + 1));
       }

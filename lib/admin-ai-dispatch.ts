@@ -42,6 +42,7 @@ import type { AiTextStream } from "@/lib/ai-text-stream";
 import { commentLengthLimitsWaived } from "@/lib/ai-comment-length-budget";
 import { parseCommentBreadthFromPrompt } from "@/lib/ai-comment-breadth";
 import { isLengthRulesV2Enabled } from "@/lib/feature-flags-v2";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   appendLengthRulesV2ToSystem,
   LENGTH_RULES_V2_CHEAP_RETRY_CODES,
@@ -202,6 +203,8 @@ async function withSelfCorrection(
   try {
     return finish(await runSelfCorrection(withBudget, generateOnce, lengthV2));
   } catch (e) {
+    logRouteError("admin-ai-dispatch", e);
+
     if (isAiIncompleteCommentError(e) && e.partialText.trim()) {
       throw new AiIncompleteCommentError(await finish(e.partialText), e.reason);
     }

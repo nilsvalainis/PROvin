@@ -14,6 +14,7 @@ import {
   type LotVinRelayResult,
 } from "@/lib/vin-memory-lot-vins";
 import { addVinObservations, isVinMemoryStoreDurable } from "@/lib/vin-memory-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 /**
  * Viens lotu VIN solis: dažas lotes no rindas -> releja `/lot-vins` (ielogots profils) -> VIN atmiņa.
@@ -65,6 +66,8 @@ export async function fetchLotVinsViaRelay(
     }
     return mapLotVinRelayResponse(res.status, body);
   } catch (e) {
+    logRouteError("vin-memory-lot-vins-run", e);
+
     const aborted = e instanceof Error && e.name === "AbortError";
     return { status: "fetch_failed", note: aborted ? "Relejs neatbildēja laikā." : "Relejs nav sasniedzams.", results: [] };
   } finally {

@@ -7,6 +7,7 @@ import path from "node:path";
 import { normalizeBlobEtag } from "@/lib/blob-etag";
 import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
 import { BlobReadFailedError, isNodeNotFoundError, readPrivateBlobText } from "@/lib/blob-read";
+import { logRouteError } from "@/lib/api-route-errors";
 import {
   compareAndSwap,
   ConditionalWriteConflict,
@@ -83,7 +84,8 @@ export function createJsonDocStore<T>(opts: {
       let obj: Record<string, unknown>;
       try {
         obj = parseJsonDocObject(snap.text);
-      } catch (err) {
+      } catch (err) {        logRouteError("b2b-json-doc-store", err);
+
         if (attempt === 0 && isJsonSyntaxReadError(err)) {
           await new Promise((r) => setTimeout(r, JSON_RETRY_DELAY_MS));
           continue;
@@ -98,7 +100,8 @@ export function createJsonDocStore<T>(opts: {
     let raw: string;
     try {
       raw = await fs.readFile(filePath(key), "utf8");
-    } catch (err) {
+    } catch (err) {      logRouteError("b2b-json-doc-store", err);
+
       if (isNodeNotFoundError(err)) return null;
       throw err;
     }
@@ -122,7 +125,8 @@ export function createJsonDocStore<T>(opts: {
     const currentHash = async () => {
       try {
         return hashBody(await fs.readFile(fp, "utf8"));
-      } catch (err) {
+      } catch (err) {        logRouteError("b2b-json-doc-store", err);
+
         if (isNodeNotFoundError(err)) return null;
         throw err;
       }

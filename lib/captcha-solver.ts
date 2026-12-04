@@ -1,3 +1,4 @@
+import { logRouteError } from "@/lib/api-route-errors";
 /**
  * CapSolver (https://docs.capsolver.com) - reCAPTCHA, Turnstile un Cloudflare Challenge.
  * Atslēga: CAPSOLVER_API_KEY.
@@ -705,6 +706,8 @@ async function capsolverPostJson(
     }
     return { json, httpStatus };
   } catch (e) {
+    logRouteError("captcha-solver", e);
+
     if (isAbortLike(e)) return { networkReason: `${endpoint}: tīkla noildze` };
     const msg = e instanceof Error ? redactProxySecrets(e.message).slice(0, 160) : "kļūda";
     return { networkReason: `${endpoint}: tīkls (${msg})` };

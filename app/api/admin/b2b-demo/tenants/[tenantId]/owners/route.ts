@@ -3,6 +3,7 @@ import { requireB2bDemoPlatformAdmin } from "@/lib/b2b-demo-admin-gate";
 import { b2bDemoErrorResponse } from "@/lib/b2b-demo-api";
 import { isSafeB2bDemoTenantId } from "@/lib/b2b-demo-ids";
 import { addB2bDemoTenantOwner } from "@/lib/b2b-demo-store";
+import { logRouteError } from "@/lib/api-route-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +37,8 @@ export async function POST(req: Request, ctx: Ctx) {
       { status: 201 },
     );
   } catch (e) {
+    logRouteError("admin/b2b-demo/tenants/[tenantId]/owners", e);
+
     const message = e instanceof Error ? e.message : "";
     if (message === "Tenants nav atrasts.") {
       return NextResponse.json({ error: message }, { status: 404 });
