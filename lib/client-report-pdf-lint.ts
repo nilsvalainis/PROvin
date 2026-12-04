@@ -382,7 +382,12 @@ export function lintClientReportPdfHtml(html: string, lang: "lv" | "en" | "ru" |
     ) {
       const v = norm(textOf(e));
       // Kompaktā vērtība (mazāks fonts, piem. «12 g. 11 mēn. · 240 865 km») drīkst būt līdz 28 zīmēm.
-      const max = /pdf-svc-summary__v--compact/.test(cls(e)) ? 28 : CARD_VALUE_MAX;
+      // 1. lapas kartītes ir platākas (2 kolonnas no 8) - līdz 22 zīmēm vienā rindā.
+      const max = /pdf-svc-summary__v--compact/.test(cls(e))
+        ? 28
+        : /pdf-top6-card__v|pdf-csddx-kpi-big--long/.test(cls(e))
+          ? 24
+          : CARD_VALUE_MAX;
       if (v.length > max) push("card-value-long", v, e);
     }
 

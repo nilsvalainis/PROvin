@@ -445,7 +445,7 @@ export function buildDealerVisitSummaryHtml(
       v: summary.monthsSinceLast != null ? `${summary.monthsSinceLast} ${t("mēn.")}` : none,
     },
     { k: t("Kampaņas veiktas"), v: campaigns, missing: !summary.campaignsDone },
-    { k: t("Lielie mezgli"), v: major, sub: majorSub },
+    { k: t("Lielie mezgli"), v: major, sub: majorSub, compact: major.length > 18 },
   ];
   return `<div class="pdf-svc-summary" role="region" aria-label="${escapeHtml(t("Dīlera kopsavilkums"))}">
     ${cells

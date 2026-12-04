@@ -42,7 +42,7 @@ const TERMS: Record<string, Tr> = {
   ),
   "LTAB: negadījumi nav reģistrēti": t("LTAB: no incidents registered", "LTAB: ДТП не зарегистрированы", "LTAB: keine Unfälle registriert"),
   "LTAB: OCTA negadījumu nav": t("LTAB: no MTPL claims", "LTAB: страховых случаев ОСАГО нет", "LTAB: keine Haftpflichtschäden"),
-  "Skaits nav fiksēts": t("Count not recorded", "Количество не зафиксировано", "Anzahl nicht erfasst"),
+  "Skaits nav fiksēts": t("Count not recorded", "Нет данных о числе", "Anzahl nicht erfasst"),
   "CSDD ir reģistrācijas ieraksti, bet īpašnieku skaits nav norādīts": t(
     "CSDD has registration records, but the number of owners is not stated",
     "В CSDD есть записи о регистрации, но число владельцев не указано",
@@ -90,7 +90,6 @@ const TERMS: Record<string, Tr> = {
   "Pārdevēja vērtējums": t("Seller's rating", "Оценка продавца", "Verkäuferbewertung"),
   "Pret ražotāja intervālu": t("Against manufacturer interval", "К интервалу производителя", "Im Vergleich zum Herstellerintervall"),
   "Motora pārsegs": t("Bonnet", "Капот", "Motorhaube"),
-  "Jumts": t("Roof", "Крыша", "Dach"),
   "Priekšējais buferis": t("Front bumper", "Передний бампер", "Stoßstange vorne"),
   "Aizmugurējais buferis": t("Rear bumper", "Задний бампер", "Stoßstange hinten"),
   "Bagāžnieka vāks": t("Tailgate", "Крышка багажника", "Heckklappe"),

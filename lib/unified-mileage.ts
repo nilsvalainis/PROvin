@@ -513,8 +513,14 @@ export function mergeUnifiedMileageRowsByOdometer(
   }
 
   const merged: UnifiedMileageDisplayRow[] = [];
-  for (const bucket of byKm.values()) {
+  for (const [km, bucket] of byKm) {
     for (const cluster of clusterRowsByDateWindow(bucket, maxDateSpanMs)) {
+      // Piegādes rādījumi (< 100 km) apvieno tikai starp dažādiem avotiem - viena avota atsevišķas vizītes paliek.
+      const labels = cluster.map((r) => r.sourceLabel.trim().toLowerCase());
+      if (km < 100 && cluster.length > 1 && new Set(labels).size !== labels.length) {
+        for (const r of cluster) merged.push({ ...r, sourceLabels: [r.sourceLabel.trim() || "Nezināms avots"] });
+        continue;
+      }
       merged.push(mergeMileageCluster(cluster));
     }
   }

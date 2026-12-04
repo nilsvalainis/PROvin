@@ -9,10 +9,9 @@
   "CITI AVOTI": 6
  },
  "rindasSavaktas": 42,
- "rindasTabula": 24,
+ "rindasTabula": 23,
  "tabula": [
-  "01.09.2019 | 12 | ASV | CarVertical | mēnesis",
-  "12.09.2019 | 12 | ASV | OFICIĀLĀ DĪLERA DATI",
+  "12.09.2019 | 12 | ASV | CarVertical + OFICIĀLĀ DĪLERA DATI",
   "12.09.2019 | 11 | ASV | OFICIĀLĀ DĪLERA DATI",
   "17.09.2019 | 14 | ASV | OFICIĀLĀ DĪLERA DATI",
   "19.09.2019 | 16 | ASV | CITI AVOTI",
