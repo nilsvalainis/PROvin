@@ -1,3 +1,5 @@
+import { isAllowedImageProxyFetchUrl } from "@/lib/image-proxy-fetch-hosts";
+
 /**
  * TheCarApi bildes, kuras avots vēl gatavo (`auction-images` → `pending` > 0).
  * Oriģinālās izsoles CDN saites (piem. BCA) bieži jau atbild 404, bet TheCarApi
@@ -101,27 +103,18 @@ export function thecarapiPhotoWaitNextAt(waits: readonly (ThecarapiPhotoWait | u
   return Number.isFinite(best) ? new Date(best).toISOString() : null;
 }
 
-const PRIVATE_HOST =
-  /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|::1$|\[::1\])|^(172\.(1[6-9]|2\d|3[01])\.)|\.(local|internal|localhost)$/i;
-
 /**
- * Bilde no TheCarApi `auction-images` atbildes: hostu iepriekš nezinām (avota krātuve),
- * tāpēc uzticamies saitei no atbildes, bet tikai publiskam https vārdam (ne IP, ne iekšējam),
- * bez lietotāja/paroles. Saturam jābūt bildei (pārbauda lejupielāde).
+ * Bilde no TheCarApi `auction-images` atbildes: tikai allowlistētie hosti (izsoles CDN,
+ * Vercel Blob, Dropbox saturs). Saturam jābūt bildei (pārbauda lejupielāde).
  */
 export function isSafeThecarapiImageUrl(raw: string): boolean {
   try {
     const u = new URL(raw.trim());
-    if (u.protocol !== "https:") return false;
-    if (u.username || u.password) return false;
     if (u.port && u.port !== "443") return false;
-    const host = u.hostname.toLowerCase();
-    if (!host || !host.includes(".") || PRIVATE_HOST.test(host)) return false;
-    if (/^[\d.]+$/.test(host) || host.includes(":") || host.startsWith("[")) return false;
-    return true;
   } catch {
     return false;
   }
+  return isAllowedImageProxyFetchUrl(raw);
 }
 
 type WaitRecord = { site: string; id: string; photos?: readonly unknown[] | null; rawImages?: unknown; photoWait?: ThecarapiPhotoWait };

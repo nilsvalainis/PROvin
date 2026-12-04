@@ -67,9 +67,9 @@ function scripted(responses: Response[]): { deps: ThecarapiDeps; urls: string[] 
 const LOT = "778899";
 const BCA_1 = "https://bcamediaprod.blob.core.windows.net/media/778899/1.jpg";
 const BCA_2 = "https://bcamediaprod.blob.core.windows.net/media/778899/2.jpg";
-/** TheCarApi krātuves hosts nav allowlistā - uzticamies, jo saite nāk no `auction-images`. */
-const TC_1 = "https://media.thecarapi-storage.example/bca/778899/1.jpg";
-const TC_2 = "https://media.thecarapi-storage.example/bca/778899/2.jpg";
+/** Autobid ir izsoļu allowlistā, bet nav VIN SCAN pilnajā sarakstā - `auction-images` uzticības ceļš. */
+const TC_1 = "https://cdn.autobid.de/thecarapi-proxy/bca/778899/1.jpg";
+const TC_2 = "https://cdn.autobid.de/thecarapi-proxy/bca/778899/2.jpg";
 
 function historyOf(lot: string) {
   return {
@@ -84,13 +84,13 @@ const detail = detailOf(LOT);
 const pending44 = { count: 0, pending: 44, images: [] };
 const ready = { count: 2, pending: 0, images: [{ url: TC_1 }, { url: TC_2 }] };
 
-/** BCA CDN = 404; TheCarApi krātuve atbild, ja saite ir uzticamo sarakstā. */
+/** BCA CDN = 404; allowlistēta bilde atbild, ja saite ir uzticamo sarakstā. */
 const cdn: ThecarapiGalleryFetch = async (urls, _max, _deadline, trusted) => ({
   ok: urls
-    .filter((url) => url.startsWith("https://media.thecarapi-storage.example/") && trusted?.has(url))
+    .filter((url) => url.startsWith("https://cdn.autobid.de/thecarapi-proxy/") && trusted?.has(url))
     .map((url) => ({ ok: true as const, url, jpeg: Buffer.from(url), contentHash: `h-${url}` })),
   failed: urls
-    .filter((url) => !url.startsWith("https://media.thecarapi-storage.example/"))
+    .filter((url) => !url.startsWith("https://cdn.autobid.de/thecarapi-proxy/"))
     .map((url) => ({ url, reason: "http_404" })),
 });
 
@@ -190,9 +190,10 @@ describe("foto gaidīšanas loģika", () => {
     expect(upsertThecarapiPhotoWaitEntries([], "s2", "WVWZZZAUZKW778899", [undefined], T0)).toBeNull();
   });
 
-  it("uzticamā TheCarApi saite: tikai publisks https", () => {
+  it("uzticamā TheCarApi saite: tikai allowlistēts https", () => {
     expect(isSafeThecarapiImageUrl(TC_1)).toBe(true);
-    expect(isSafeThecarapiImageUrl("http://media.thecarapi-storage.example/a.jpg")).toBe(false);
+    expect(isSafeThecarapiImageUrl("https://media.thecarapi-storage.example/a.jpg")).toBe(false);
+    expect(isSafeThecarapiImageUrl("http://cdn.autobid.de/a.jpg")).toBe(false);
     expect(isSafeThecarapiImageUrl("https://127.0.0.1/a.jpg")).toBe(false);
     expect(isSafeThecarapiImageUrl("https://10.0.0.5/a.jpg")).toBe(false);
     expect(isSafeThecarapiImageUrl("https://localhost/a.jpg")).toBe(false);
@@ -201,7 +202,7 @@ describe("foto gaidīšanas loģika", () => {
   });
 });
 
-describe("lejupielāde no TheCarApi krātuves (hosts ārpus allowlist)", () => {
+describe("lejupielāde ar uzticību (allowlist hosts ārpus VIN SCAN saraksta)", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -216,12 +217,12 @@ describe("lejupielāde no TheCarApi krātuves (hosts ārpus allowlist)", () => {
         return new Response(new Uint8Array(jpeg), { status: 200, headers: { "Content-Type": "image/jpeg" } });
       }),
     );
-    const trusted = new Set([TC_1, "https://media.thecarapi-storage.example/page.html"]);
+    const trusted = new Set([TC_1, "https://cdn.autobid.de/thecarapi-proxy/page.html"]);
     expect((await fetchAuctionPhotoJpeg(TC_1, 320 * 1024, undefined, trusted)).ok).toBe(true);
     expect(await fetchAuctionPhotoJpeg(TC_1, 320 * 1024)).toMatchObject({ ok: false, reason: "host_not_allowed" });
     expect(await fetchAuctionPhotoJpeg(TC_2, 320 * 1024, undefined, trusted)).toMatchObject({ ok: false, reason: "host_not_allowed" });
     expect(
-      await fetchAuctionPhotoJpeg("https://media.thecarapi-storage.example/page.html", 320 * 1024, undefined, trusted),
+      await fetchAuctionPhotoJpeg("https://cdn.autobid.de/thecarapi-proxy/page.html", 320 * 1024, undefined, trusted),
     ).toMatchObject({ ok: false, reason: "not_image" });
   });
 });
