@@ -145,8 +145,7 @@ export function B2bPartnerArchive({
     };
   }, []);
 
-  const all = rows ?? [];
-  const list = useMemo(() => filterPartnerArchiveRows(all, search), [all, search]);
+  const list = useMemo(() => filterPartnerArchiveRows(rows ?? [], search), [rows, search]);
   const loading = rows === null;
   const HeadingTag = embedded ? "h2" : "h1";
   const headingClass = embedded
@@ -162,7 +161,7 @@ export function B2bPartnerArchive({
 
       {loading ? (
         <p className="mt-8 text-[0.8125rem] text-zinc-400 sm:text-[0.875rem]">{t("archiveLoading")}</p>
-      ) : all.length === 0 ? (
+      ) : list.length === 0 && (rows ?? []).length === 0 ? (
         <p className="mt-8 text-[0.8125rem] text-zinc-400 sm:text-[0.875rem]">{t("archiveEmpty")}</p>
       ) : (
         <>

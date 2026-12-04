@@ -59,9 +59,10 @@ export function AdminWhatsAppOpenButton({
   templateParams?: Omit<AdminWhatsappPrefillParams, "templateId">;
 }) {
   const digits = useMemo(() => normalizeWhatsAppPhoneDigits(phone), [phone]);
-  const prefillSource: PrefillSource = prefillMessage
-    ? { prefillMessage }
-    : { templateId, templateParams };
+  const prefillSource: PrefillSource = useMemo(
+    () => (prefillMessage ? { prefillMessage } : { templateId, templateParams }),
+    [prefillMessage, templateId, templateParams],
+  );
 
   const onClick = useCallback(() => {
     if (!digits) return;

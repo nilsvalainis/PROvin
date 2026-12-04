@@ -208,6 +208,7 @@ export function AdminOrderVinScanCard({
       window.clearInterval(timer);
       window.clearTimeout(stopAt);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- polling tikai status/at maiņai; pilns record restartētu intervālu katrā atjauninājumā
   }, [sessionId, record?.status, record?.at, adoptRecord]);
 
   useEffect(() => {
