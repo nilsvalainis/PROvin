@@ -10,6 +10,7 @@ import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { resolveOrderClientLang } from "@/lib/email/client-lang-email-copy";
 import { buildUpsellDraft, type OrderUpsellKind } from "@/lib/order-upsell";
 import { messageTemplatesDocFromOverrides } from "@/lib/messages/shared-block-vars";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 
 /**
  * 25.11 (2. kārta): e-pasti, kuriem līdz šim nebija valodas - neapmaksātā atgādinājums, klienta saite,
@@ -166,7 +167,7 @@ describe("izsoļu arhīvs «Sūtīt klientam»", () => {
               expect(m.text.trim().split("\n").pop()).toBe("PROVIN");
             }
             if (situation !== "ready") expect(m.text).toContain("24,99 €");
-            if (situation === "no_data") expect(m.text).toContain(`provin.lv/${lang}?plan=audits`);
+            if (situation === "no_data") expect(m.text).toContain(publicAuditsPlanCtaUrl(lang));
           });
         }
       }
