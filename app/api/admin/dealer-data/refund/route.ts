@@ -4,6 +4,9 @@
  * B2C Stripe `cs_*` (Nils 26.11): tikai no atmaksas loga - Nils redz un labo klienta tekstu.
  *   Kārtība: teksts + saņēmējs pārbaudīti -> slēdzene (CAS) -> Stripe atmaksa -> TIKAI tad e-pasts
  *   ar Nila apstiprināto tekstu. Ja Stripe neizdodas - e-pastu nesūta. Dubulta atmaksa nav iespējama.
+ *   Nils 29.11: arī sūtīšanas logs «Datu nav (atmaksa)» / «Atcelts» iet caur šo maršrutu - atmaksa
+ *   un ziņa vienā darbībā. Ja atmaksa jau ir (job ieraksts vai Stripe pārvaldē veikta) - otrreiz
+ *   neatmaksā: ārējo atmaksu pieraksta job, un ar `sendIfAlreadyRefunded` sūta tikai ziņu.
  * B2B manuālais VIN (manual_order_*): 1 kredīts atpakaļ partnera kontā.
  * B2B maka pirkums (wallet_txn=): summa atpakaļ partnera atlikumā + IRISS e-pasts.
  */
@@ -11,8 +14,11 @@ import { NextResponse } from "next/server";
 
 import {
   dealerRefundEmailFacts,
+  decideStripeExistingRefund,
+  externalStripeRefundRecord,
   parseDealerStripeRefundMessage,
   resolveDealerRefundClientEmail,
+  type DealerRefundPrep,
 } from "@/lib/admin-dealer-data-refund";
 import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId, readOrderDraft } from "@/lib/admin-order-draft-store";
@@ -43,6 +49,7 @@ import { dealerSendRecipientErrorBody, resolveDealerSendRecipient } from "@/lib/
 import { checkoutSessionSiteLang } from "@/lib/checkout-session-site-lang";
 import { clientLangSignalsFromSession, decideClientLangForOrder } from "@/lib/client-lang-detect";
 import { getStripe } from "@/lib/stripe";
+import { readStripeExistingRefund } from "@/lib/stripe-existing-refund";
 import { getCheckoutLineFromSession } from "@/lib/stripe-session";
 
 export const runtime = "nodejs";
@@ -54,6 +61,10 @@ const REFUND_REASON_MAX = 300;
 function partnerIdFromNotes(notes: string | undefined): string | null {
   const m = (notes ?? "").match(/partner_id=(ptr_[a-f0-9]{16})/);
   return m?.[1] && isSafeB2bPartnerId(m[1]) ? m[1] : null;
+}
+
+function paymentIntentIdOf(session: { payment_intent?: string | { id?: string } | null }): string {
+  return typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? "");
 }
 
 function lotIdFromNotes(notes: string | undefined): string | null {
@@ -96,9 +107,24 @@ export async function GET(req: Request) {
     }),
   });
   const lock = decideDealerRefundLock(job);
+  // Atmaksa jau veikta: job ieraksts vai Stripe pārvaldē (ārpus sistēmas) - logs tad tikai sūta ziņu.
+  let refunded: DealerRefundPrep["refunded"] = job?.refund
+    ? { at: job.refund.at, amountCents: job.refund.amountCents, source: "job" }
+    : null;
+  let partialRefundCents: number | null = null;
+  const piId = paymentIntentIdOf(session);
+  if (!refunded && piId && session.payment_status === "paid") {
+    const existing = await readStripeExistingRefund(stripe, piId).catch(() => null);
+    const ext = decideStripeExistingRefund(existing, session.amount_total ?? 0);
+    if (ext.kind === "full") refunded = { at: existing?.at ?? null, amountCents: ext.amountCents, source: "stripe" };
+    if (ext.kind === "partial") partialRefundCents = ext.amountCents;
+  }
   return NextResponse.json({
     ok: true,
-    allowed: decision.allowed && lock.ok,
+    refunded,
+    ...(partialRefundCents ? { partialRefundCents } : {}),
+    allowed: decision.allowed && lock.ok && partialRefundCents == null && refunded == null,
+    ...(partialRefundCents ? { reason: "partially_refunded" } : {}),
     ...(decision.allowed ? {} : { reason: decision.reason }),
     ...(lock.ok ? {} : { reason: lock.reason }),
     amountCents: decision.allowed ? decision.amountCents : (session.amount_total ?? null),
@@ -245,33 +271,12 @@ export async function POST(req: Request) {
   const session = await stripe.checkout.sessions.retrieve(sessionId).catch(() => null);
   if (!session) return NextResponse.json({ error: "session_not_found" }, { status: 404 });
 
-  const decision = decideDealerRefund({
-    job,
-    amountTotalCents: session.amount_total,
-    paid: session.payment_status === "paid",
-    override: o.override === true,
-    dealerProduct: isDealerDataAutoFetchOrder({
-      checkoutLine: getCheckoutLineFromSession(session),
-      amountTotalCents: session.amount_total,
-    }),
-  });
-  if (!decision.allowed) {
-    return NextResponse.json(
-      { error: decision.reason, maxCents: DEALER_REFUND_MAX_CENTS, job },
-      { status: 409 },
-    );
-  }
-
-  const paymentIntentId =
-    typeof session.payment_intent === "string"
-      ? session.payment_intent
-      : (session.payment_intent?.id ?? "");
-  if (!paymentIntentId) {
-    return NextResponse.json({ error: "payment_intent_missing" }, { status: 409 });
-  }
+  const sendIfAlreadyRefunded = o.sendIfAlreadyRefunded === true;
+  const cancelled = o.cancelled === true;
+  const draft = await readOrderDraft(sessionId);
+  const vin = (job?.vin || draft?.orderEdits?.vin || "").trim() || null;
 
   // E-pasta saņēmējs jāzina PIRMS naudas kustības (citādi nauda atgriezta, bet ziņa nekur neaiziet).
-  const draft = await readOrderDraft(sessionId);
   let to = "";
   if (message.channel === "email") {
     const recipient = await resolveDealerSendRecipient({
@@ -289,10 +294,150 @@ export async function POST(req: Request) {
     to = recipient.to;
   }
 
+  /**
+   * Ziņa klientam pēc (jau) veiktas atmaksas: tieši Nila apstiprinātais teksts. Tikai šeit -
+   * nekad pirms atmaksas.
+   */
+  const deliver = async (record: DealerRefundRecord, extra: { statePersisted: boolean; alreadyRefunded?: "job" | "stripe" }) => {
+    const now = new Date().toISOString();
+    let emailSent = false;
+    let emailError: "send_failed" | undefined;
+    if (message.channel === "email") {
+      // Aiziet tieši Nila apstiprinātais (rediģētais) teksts - bez «nosūtīts automātiski».
+      emailSent = await trySendDealerDataOperatorEmail({
+        to,
+        subject: message.subject,
+        text: message.text,
+        lang: message.lang,
+        humanSent: true,
+        context: {
+          situation: cancelled ? "cancelled" : "no_data",
+          productKind: "dealer",
+          vin,
+          facts: dealerRefundEmailFacts(message.lang, record.amountCents),
+        },
+      });
+      if (emailSent) {
+        const sentAt = new Date().toISOString();
+        await upsertDealerDataJob(sessionId, {
+          vin: vin ?? "",
+          refund: {
+            ...record,
+            emailSentAt: sentAt,
+            // Signāli bija Nila apstiprinātajā tekstā -> sūtīšanas logs tos otrreiz nepiedāvā (Nils 29.11).
+            ...(message.signalsIncluded ? { signalsSentAt: sentAt, signalsChannel: "email" as const } : {}),
+          },
+        });
+      } else {
+        emailError = "send_failed";
+      }
+    } else if (message.signalsIncluded) {
+      // WhatsApp: logs atver wa.me ar to pašu tekstu (ar signāliem).
+      await upsertDealerDataJob(sessionId, {
+        vin: vin ?? "",
+        refund: { ...record, signalsSentAt: new Date().toISOString(), signalsChannel: "whatsapp" },
+      });
+    }
+    // Klienta saziņas žurnāls: e-pasts (ja aizgāja) vai WhatsApp (logs atver wa.me ar to pašu tekstu).
+    const marks =
+      emailSent || message.channel === "whatsapp"
+        ? await recordDealerSendOnServer(
+            sessionId,
+            dealerSendRecordFromInput({ situation: cancelled ? "cancelled" : "no_data" }, message.channel, now, "no_data"),
+          )
+        : null;
+    return NextResponse.json({
+      ok: true,
+      refund: record,
+      kind: "stripe",
+      channel: message.channel,
+      statePersisted: extra.statePersisted,
+      ...(extra.alreadyRefunded ? { alreadyRefunded: extra.alreadyRefunded } : {}),
+      emailSent,
+      ...(to ? { to } : {}),
+      ...(emailError ? { emailError } : {}),
+      ...(marks ? { marks } : {}),
+      job: await readDealerDataJob(sessionId),
+    });
+  };
+
+  // Atmaksa jau ierakstīta: otrreiz neatmaksā. Sūtīšanas logs (apzināti) sūta tikai ziņu.
+  if (job?.refund) {
+    if (!sendIfAlreadyRefunded) {
+      return NextResponse.json({ error: "already_refunded", job }, { status: 409 });
+    }
+    if (job.refundPendingAt) {
+      const lockGate = decideDealerRefundLock({ refundPendingAt: job.refundPendingAt });
+      if (!lockGate.ok) return NextResponse.json({ error: lockGate.reason, job }, { status: 409 });
+    }
+    return deliver(job.refund, { statePersisted: true, alreadyRefunded: "job" });
+  }
+
+  const decision = decideDealerRefund({
+    job,
+    amountTotalCents: session.amount_total,
+    paid: session.payment_status === "paid",
+    override: o.override === true,
+    dealerProduct: isDealerDataAutoFetchOrder({
+      checkoutLine: getCheckoutLineFromSession(session),
+      amountTotalCents: session.amount_total,
+    }),
+  });
+  if (!decision.allowed) {
+    return NextResponse.json(
+      { error: decision.reason, maxCents: DEALER_REFUND_MAX_CENTS, job },
+      { status: 409 },
+    );
+  }
+
+  const paymentIntentId = paymentIntentIdOf(session);
+  if (!paymentIntentId) {
+    return NextResponse.json({ error: "payment_intent_missing" }, { status: 409 });
+  }
+
   // Dubulta atmaksa nav iespējama: CAS slēdzene + Stripe idempotences atslēga.
   const lock = await claimDealerRefundLock(sessionId, { vin: job?.vin ?? draft?.orderEdits?.vin ?? "" });
   if (!lock.ok) {
     return NextResponse.json({ error: lock.reason, job }, { status: lock.reason === "store_error" ? 503 : 409 });
+  }
+
+  // Atmaksa jau veikta Stripe pārvaldē (ārpus sistēmas)? Tad otrreiz neatmaksā - pieraksta job.
+  let existing: Awaited<ReturnType<typeof readStripeExistingRefund>>;
+  try {
+    existing = await readStripeExistingRefund(stripe, paymentIntentId);
+  } catch (e) {
+    await releaseDealerRefundLock(sessionId);
+    const detail = e instanceof Error ? e.message.slice(0, 300) : "unknown";
+    console.error("[admin/dealer-data/refund] stripe refund check failed", { sessionId, detail });
+    return NextResponse.json({ error: "stripe_check_failed", detail, emailSent: false }, { status: 502 });
+  }
+  const ext = decideStripeExistingRefund(existing, decision.amountCents);
+  if (ext.kind === "partial") {
+    // Daļēja atmaksa: ziņa «atmaksājām pilnā apmērā» būtu nepatiesa - neko nesūta, neko neatmaksā.
+    await releaseDealerRefundLock(sessionId);
+    return NextResponse.json(
+      { error: "partially_refunded", refundedCents: ext.amountCents, emailSent: false, job: await readDealerDataJob(sessionId) },
+      { status: 409 },
+    );
+  }
+  if (ext.kind === "full" && existing) {
+    const record = externalStripeRefundRecord(existing, { paymentIntentId, nowIso: new Date().toISOString() });
+    const base = (await readDealerDataJob(sessionId)) ?? lock.job;
+    const { refundPendingAt: _l, ...rest } = base;
+    void _l;
+    const persisted = await writeDealerDataJob({ ...rest, sessionId, updatedAt: new Date().toISOString(), refund: record });
+    console.warn("[admin/dealer-data/refund] external Stripe refund detected, not refunding again", {
+      sessionId,
+      amountRefundedCents: existing.amountRefundedCents,
+    });
+    if (!sendIfAlreadyRefunded) {
+      // Atmaksas logs ar «Atgriezt X €»: nauda jau atgriezta - ziņu sūta tikai pēc apzinātas otrās pogas.
+      return NextResponse.json(
+        { error: "already_refunded_external", refund: record, statePersisted: persisted, emailSent: false, job: await readDealerDataJob(sessionId) },
+        { status: 409 },
+      );
+    }
+    return deliver(record, { statePersisted: persisted, alreadyRefunded: "stripe" });
   }
 
   let refund: Awaited<ReturnType<typeof stripe.refunds.create>>;
@@ -342,53 +487,6 @@ export async function POST(req: Request) {
     });
   }
 
-  const vin = (job?.vin || draft?.orderEdits?.vin || "").trim() || null;
-  let emailSent = false;
-  let emailError: "send_failed" | undefined;
-  if (message.channel === "email") {
-    // Aiziet tieši Nila apstiprinātais (rediģētais) teksts - bez «nosūtīts automātiski».
-    emailSent = await trySendDealerDataOperatorEmail({
-      to,
-      subject: message.subject,
-      text: message.text,
-      lang: message.lang,
-      humanSent: true,
-      context: {
-        situation: o.cancelled === true ? "cancelled" : "no_data",
-        productKind: "dealer",
-        vin,
-        facts: dealerRefundEmailFacts(message.lang, decision.amountCents),
-      },
-    });
-    if (emailSent) {
-      await upsertDealerDataJob(sessionId, {
-        vin: vin ?? "",
-        refund: { ...record, emailSentAt: new Date().toISOString() },
-      });
-    } else {
-      emailError = "send_failed";
-    }
-  }
-  // Klienta saziņas žurnāls: e-pasts (ja aizgāja) vai WhatsApp (logs atver wa.me ar to pašu tekstu).
-  const marks =
-    emailSent || message.channel === "whatsapp"
-      ? await recordDealerSendOnServer(
-          sessionId,
-          dealerSendRecordFromInput({ situation: o.cancelled === true ? "cancelled" : "no_data" }, message.channel, now, "no_data"),
-        )
-      : null;
-
-  return NextResponse.json({
-    ok: true,
-    refund: record,
-    kind: "stripe",
-    channel: message.channel,
-    statePersisted: persisted,
-    emailSent,
-    ...(to ? { to } : {}),
-    ...(emailError ? { emailError } : {}),
-    ...(marks ? { marks } : {}),
-    job: await readDealerDataJob(sessionId),
-  });
+  return deliver(record, { statePersisted: persisted });
 }
 

@@ -238,3 +238,19 @@ describe("17.11: tukšās sadaļas izķeksētas", () => {
     expect(isFlashMaxEmptyDataError("rate_limited")).toBe(false);
   });
 });
+
+describe("FLASH MAX B2B noklusējums (Nils 01.12)", () => {
+  it("B2B: klienta analīzes sadaļas neatķeksētas, pārējās kā parasti", async () => {
+    const { defaultFlashMaxSelection, FLASH_MAX_B2B_UNCHECKED_IDS } = await import("@/lib/admin-flash-max");
+    const b2b = defaultFlashMaxSelection({ b2b: true }).selectedIds;
+    for (const id of ["tirgus", "seller", "photo", "technical_risks", "inspection", "summary", "sources_comparison"]) {
+      expect(FLASH_MAX_B2B_UNCHECKED_IDS).toContain(id);
+      expect(b2b).not.toContain(id);
+    }
+    expect(b2b).toEqual(expect.arrayContaining(["mileage", "incidents", "csdd", "autodna", "dealer_comments", "ltab"]));
+    // Citām atskaitēm noklusējums nemainās.
+    const plain = defaultFlashMaxSelection().selectedIds;
+    expect(plain).toEqual(expect.arrayContaining(["tirgus", "seller", "photo", "technical_risks", "inspection", "summary"]));
+    expect(defaultFlashMaxSelection({ b2b: false }).selectedIds).toEqual(plain);
+  });
+});

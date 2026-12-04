@@ -48,15 +48,6 @@ function normalizeDate(cell: string): string {
   return "";
 }
 
-function parseKm(cell: string): string {
-  if (normalizeDate(cell)) return "";
-  const m = /(\d[\d\s.,]{2,})\s*(?:km|KM)?/.exec(cell.replace(/\u00a0/g, " "));
-  if (!m) return "";
-  const digits = m[1]!.replace(/[^\d]/g, "");
-  if (digits.length < 3) return "";
-  return String(Number(digits));
-}
-
 function parseAmount(cell: string): string {
   const m = /(\d[\d\s.,]*)\s*(?:€|EUR|eur)/.exec(cell.replace(/\u00a0/g, " "));
   if (!m) return "";
@@ -66,15 +57,36 @@ function parseAmount(cell: string): string {
   return `${value.toFixed(2)} €`;
 }
 
+/** Virs šī km ieraksts nav ticams (piem. OCTA polises nr. «LK292948313»), tiek ignorēts. */
+export const MNT_MAX_ODOMETER_KM = 2_000_000;
+
+/** Sanity: tikai 0..2 000 000 km (pirms peak / pretrunu loģikas). */
+export function isPlausibleOdometerKm(km: number): boolean {
+  return Number.isFinite(km) && km >= 0 && km <= MNT_MAX_ODOMETER_KM;
+}
+
+/** Läbisõit tabulas kolonnas (Kuupäev + Läbisõit) vai null - citas tabulas (OCTA, asis, toimingi) nobraukumu nedod. */
+function labisoitColumns(headers: string[]): { date: number; km: number } | null {
+  const h = headers.map((x) => x.replace(/\s+/g, " ").trim().toLowerCase());
+  const km = h.findIndex((x) => /^l(ä|a)bis(õ|o)it/.test(x));
+  const date = h.findIndex((x) => /^kuup(ä|a)ev/.test(x));
+  return km >= 0 && date >= 0 ? { date, km } : null;
+}
+
+/** Nobraukums TIKAI no Läbisõit tabulas; šūnā drīkst būt tikai skaitlis (+ «km»). */
 function mileageRowsFromTables(tables: PageTable[]): VinSourceMileageRow[] {
   const rows: VinSourceMileageRow[] = [];
   for (const table of tables) {
+    const cols = labisoitColumns(table.headers);
+    if (!cols) continue;
     const contextLv = translateTextLv(table.headers.join(" "), "et");
     for (const cells of table.rows) {
-      const date = cells.map(normalizeDate).find(Boolean) ?? "";
-      const km = cells.map(parseKm).find(Boolean) ?? "";
-      if (!date || !km) continue;
-      rows.push({ date, odometer: km, country: COUNTRY_LV, origin: contextLv || "Transpordiamet" });
+      const date = normalizeDate(cells[cols.date] ?? "");
+      const kmCell = (cells[cols.km] ?? "").replace(/\u00a0/g, " ").trim();
+      if (!date || !/^\d[\d .]*\s*(km)?$/i.test(kmCell)) continue;
+      const km = Number(kmCell.replace(/[^\d]/g, ""));
+      if (!isPlausibleOdometerKm(km)) continue;
+      rows.push({ date, odometer: String(km), country: COUNTRY_LV, origin: contextLv || "Transpordiamet" });
     }
   }
   return rows
@@ -82,9 +94,12 @@ function mileageRowsFromTables(tables: PageTable[]): VinSourceMileageRow[] {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-function mileageNotes(mileage: VinSourceMileageRow[]): string[] {
+/** Odometra pretrunas (peak loģika). Rindas virs 2 000 000 km neņem vērā. */
+export function mileageNotes(mileage: VinSourceMileageRow[]): string[] {
   const notes: string[] = [];
-  const asc = [...mileage].sort((a, b) => a.date.localeCompare(b.date));
+  const asc = [...mileage]
+    .filter((m) => isPlausibleOdometerKm(Number(m.odometer)))
+    .sort((a, b) => a.date.localeCompare(b.date));
   let peak: VinSourceMileageRow | null = null;
   for (const row of asc) {
     const km = Number(row.odometer);

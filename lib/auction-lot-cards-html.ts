@@ -6,6 +6,7 @@
  * (`auction-archive-facts.ts`). Pilns lauku saraksts paliek adminā (TheCarApi LAW 17.11).
  * Tīrs modulis (neimportē client-report-html - tas importē šo caur cc-vin-pdf-html).
  */
+import { auctionRecordsLookLikeVan, withVehicleSilhouette } from "@/lib/van-top-svg";
 import {
   formatEurWhole,
   formatIsoDayLv,
@@ -31,7 +32,8 @@ import { buildThecarapiPdfModel, THECARAPI_NUMERIC_ZONE_RE, type ThecarapiPdfDam
 import { thecarapiSalePriceFromFields } from "@/lib/thecarapi-sale-price";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
 import { splitEquipmentText } from "@/lib/report-language-fixes";
-import { isI18nKey, thecarapiFreeText } from "@/lib/thecarapi-i18n-lv";
+import { auto1QuickHighlightKind, isI18nKey, isUntranslatedSlug, thecarapiFreeText } from "@/lib/thecarapi-i18n-lv";
+import { auto1TestDriveRows, auto1TestDriveTitle } from "@/lib/auto1-test-drive";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import {
   auctionCardCount,
@@ -39,6 +41,7 @@ import {
   auctionCardPieces,
   auctionCardPlatformTitle,
   auctionCardText,
+  clientAuctionPlatformLabel,
   translateAuctionFindings,
   translateAuctionKvLabel,
   translateAuctionKvRows,
@@ -194,11 +197,24 @@ function gridHtml(title: string, grid: ThecarapiPdfGrid | null): string {
   return `<div class="aa-block">${subhead(title)}<table class="aa-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
-/** Riepas/diski un bremzes no izsoles pārbaudes (ja avots tās dod). */
-export function auctionLotInspectionBlocksHtml(model: Pick<ThecarapiPdfModel, "wheels" | "brakes">, lang: ClientReportLang = "lv"): string {
+/** AUTO1 testa brauciena anketa: veikts / kur, «Bez piezīmēm: ...», problēmas sarkanā (02.12, WBAUY11090A908811). */
+export function auctionLotTestDriveBlockHtml(model: Pick<ThecarapiPdfModel, "testDrive">, lang: ClientReportLang = "lv"): string {
+  if (!model.testDrive) return "";
+  const rows = auto1TestDriveRows(model.testDrive, lang);
+  if (rows.length === 0) return "";
+  const alert = rows.some((r) => r.alert);
+  return `<div class="aa-block${alert ? " aa-block--alert" : ""}">${subhead(auto1TestDriveTitle(lang))}${kvGrid(rows, 1)}</div>`;
+}
+
+/** Riepas/diski, bremzes un testa brauciens no izsoles pārbaudes (ja avots tos dod). */
+export function auctionLotInspectionBlocksHtml(
+  model: Pick<ThecarapiPdfModel, "wheels" | "brakes"> & Partial<Pick<ThecarapiPdfModel, "testDrive">>,
+  lang: ClientReportLang = "lv",
+): string {
   return [
     ...model.wheels.map((w) => gridHtml(`${auctionCardText("Riepas un diski", lang)} · ${w.title}`, w.grid)),
     gridHtml(auctionCardText("Bremzes", lang), model.brakes),
+    auctionLotTestDriveBlockHtml({ testDrive: model.testDrive ?? null }, lang),
   ].join("");
 }
 
@@ -221,6 +237,8 @@ export function auctionArchiveDescriptionItems(r: ThecarapiAdminRecord): Auction
     // Openlane anketas jautājumi (CountryMessages) - atbildes ir «Stāvoklis un dokumenti» rindās, ne aprakstā.
     if (/CountryMessages\[/i.test(f.key)) continue;
     if (!DESC_KEY.test(f.key)) continue;
+    // AUTO1 «damage-type-quick-highlight-description» u.c. netulkotas atslēgas nav apraksts (01.12).
+    if (auto1QuickHighlightKind(raw) || isUntranslatedSlug(raw)) continue;
     const fromKey = isI18nKey(raw);
     // Nekad nerāda pašu atslēgu (`global.damages-v3.description.depth.deep-to-primer`) - tikai tās tulkojumu.
     const v = fromKey ? thecarapiFreeText(raw) : raw;
@@ -372,7 +390,7 @@ export const AUCTION_LOT_CARDS_CSS = `
 .aa-dmg__list{margin:0;padding:0;list-style:none}
 .aa-dmg__list li{display:grid;gap:1px;padding:5px 0;border-bottom:1px solid var(--pdf-line-soft);font:500 var(--pdf-fs-table)/1.4 Inter,sans-serif}
 .aa-dmg__list b{color:var(--aa-red);font-weight:650}.aa-dmg__list span{color:#334155}
-.aa-dmg__list .aa-dmg--seen b{color:#B45309}
+.aa-dmg__list .aa-dmg--seen b{color:#0f172a}
 .aa-desc{margin:0 0 6px}.aa-desc__lv{margin:0;font:500 var(--pdf-fs-table)/1.5 Inter,sans-serif;color:var(--aa-ink)}
 .aa-desc__orig{margin:3px 0 0;font:400 var(--pdf-fs-fine)/1.45 Inter,sans-serif;color:#94a3b8}.aa-desc__orig span{font-weight:600}
 .aa-gallery .pdf-sec-head--brand{margin:0 0 10px;padding-bottom:8px}
@@ -450,6 +468,11 @@ export type AuctionLotsHtml = {
 
 /** Visas izsoļu kartītes (hronoloģija, galvenie fakti, transportlīdzeklis, katra izsole, galerijas, aprīkojums). */
 export function buildAuctionLotsHtml(input: AuctionLotsHtmlInput): AuctionLotsHtml {
+  // 03.12: furgonam bojājumu shēmā furgona siluets.
+  return withVehicleSilhouette(auctionRecordsLookLikeVan(input.records), () => buildAuctionLotsHtmlInner(input));
+}
+
+function buildAuctionLotsHtmlInner(input: AuctionLotsHtmlInput): AuctionLotsHtml {
   const s = input.summary;
   const showPrices = input.showPrices === true;
   const translations = input.translations ?? new Map<string, string>();
@@ -476,7 +499,7 @@ export function buildAuctionLotsHtml(input: AuctionLotsHtmlInput): AuctionLotsHt
       n: i + 1,
       record: r,
       auction: a,
-      platform: a?.platform || r.venue || r.site || T("Izsole"),
+      platform: clientAuctionPlatformLabel(a?.platform || r.venue || r.site || T("Izsole"), lang),
       date: a?.date || r.date || "",
       km: a?.km ?? null,
       facts: translateLotFacts(auctionArchiveLotFacts(r, { showPrices }), lang, translations),

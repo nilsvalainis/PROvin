@@ -41,12 +41,18 @@ export async function POST(req: Request) {
   if (!isSafeOrderDraftSessionId(sessionId)) return NextResponse.json({ error: "invalid_session" }, { status: 400 });
   if (!/^[a-f0-9]{32}$/.test(md5)) return NextResponse.json({ error: "invalid_md5" }, { status: 400 });
   const blocks = mergeSourceBlocksWithDefaults((body.sourceBlocks ?? {}) as Partial<WorkspaceSourceBlocks>);
-  const res = await attachUnmatchedCarfaxPdf({ sessionId, md5, prevBlock: blocks.carfax, csdd: blocks.csdd });
+  const res = await attachUnmatchedCarfaxPdf({
+    sessionId,
+    md5,
+    prevBlock: blocks.carfax,
+    csdd: blocks.csdd,
+    prevAutoRecords: blocks.auto_records,
+  });
   if (!res.ok) return NextResponse.json({ error: res.error }, { status: res.error === "not_found" ? 404 : 422 });
   return NextResponse.json({
     ok: true,
     summary: res.summary,
-    patchedSourceBlocks: { carfax: res.block },
-    changedKeys: ["carfax"] satisfies CopilotSourceKey[],
+    patchedSourceBlocks: { carfax: res.block, ...(res.autoRecords ? { auto_records: res.autoRecords } : {}) },
+    changedKeys: (res.autoRecords ? ["carfax", "auto_records"] : ["carfax"]) satisfies CopilotSourceKey[],
   });
 }

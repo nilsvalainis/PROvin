@@ -23,6 +23,12 @@ export const BLACK_FRIDAY_PROMO_ID = "bf2026" as const;
 export const BLACK_FRIDAY_START_RIGA = "2026-11-26T00:00:00";
 export const BLACK_FRIDAY_END_RIGA = "2026-12-01T23:59:59";
 
+/** Akcijas izskats: `black-friday` = BF zīmols (josla, kapsula, logs, lente, taimeris); `plain` = tikai cena. */
+export type PromoBrand = "black-friday" | "plain";
+/** Omnibus rindas teksts: `previous` = «Iepriekšējā cena:» (BF), `lowest30d` = «Zemākā cena pēdējās 30 dienās:». */
+/** "hidden" - Omnibus rindu nerāda (Nila lēmums 02.12.2026 decembra akcijai, viņa risks). */
+export type PromoOmnibusKind = "previous" | "lowest30d" | "hidden";
+
 export type BlackFridayPriceConfig = {
   /** Parastā (pārsvītrotā) cena centos. */
   regularCents: number;
@@ -86,17 +92,80 @@ export function isBlackFridayActive(args: { nowMs: number; enabled: boolean }): 
   return args.enabled && isWithinBlackFridayWindow(args.nowMs);
 }
 
-export type BlackFridayPlanPrice = BlackFridayPriceConfig & { promoId: typeof BLACK_FRIDAY_PROMO_ID };
+/* ------------------------------ Visas akcijas (viena vieta) ------------------------------ */
 
-/** Akcijas cena plānam, ja akcija tagad aktīva; citādi `null`. */
+/**
+ * Dīlera datu akcija 19,99 € (Nila rīkojums 02.12.2026 00:45): bez Black Friday zīmola,
+ * tikai pārsvītrots 24,99 € + 19,99 €.
+ *
+ * KĀ MAINĪT: pagarināt - nomaini `DEALER_1999_END_RIGA`; izslēgt uzreiz - beigas uz pagātni
+ * (vai visas akcijas kopā - Vercel `PROMO_BF_ENABLED` izslēgt); cenu - `DEALER_1999_PRICES`.
+ */
+export const DEALER_1999_PROMO_ID = "dealer1999" as const;
+export const DEALER_1999_START_RIGA = "2026-12-02T00:00:00";
+export const DEALER_1999_END_RIGA = "2026-12-31T23:59:59";
+export const DEALER_1999_PRICES: Partial<Record<TestPricingPlanId, BlackFridayPriceConfig>> = {
+  /** ES Omnibus: zemākā cena 30 dienās pirms akcijas = BF 17,49 € (26.11-01.12). */
+  dealer: { regularCents: 2499, promoCents: 1999, lowest30dCents: 1749, discountLabel: "-20 %" },
+};
+
+export type PromoCampaign = {
+  promoId: string;
+  brand: PromoBrand;
+  omnibusKind: PromoOmnibusKind;
+  startMs: number;
+  /** Ekskluzīvas beigas. */
+  endExclusiveMs: number;
+  prices: Partial<Record<TestPricingPlanId, BlackFridayPriceConfig>>;
+};
+
+/** Pirmā aktīvā akcija sarakstā uzvar. Visas ieslēdz tas pats `PROMO_BF_ENABLED`. */
+export const PROMO_CAMPAIGNS: readonly PromoCampaign[] = [
+  {
+    promoId: BLACK_FRIDAY_PROMO_ID,
+    brand: "black-friday",
+    omnibusKind: "previous",
+    startMs: BLACK_FRIDAY_START_MS,
+    endExclusiveMs: BLACK_FRIDAY_END_EXCLUSIVE_MS,
+    prices: BLACK_FRIDAY_PRICES,
+  },
+  {
+    promoId: DEALER_1999_PROMO_ID,
+    brand: "plain",
+    /** Nils 02.12.2026 («B»): rindu «Zemākā cena pēdējās 30 dienās: 17,49 €» nerādīt - informēts par Omnibus risku. */
+    omnibusKind: "hidden",
+    startMs: rigaLocalToUtcMs(DEALER_1999_START_RIGA),
+    endExclusiveMs: rigaLocalToUtcMs(DEALER_1999_END_RIGA) + 1000,
+    prices: DEALER_1999_PRICES,
+  },
+];
+
+export type BlackFridayPlanPrice = BlackFridayPriceConfig & {
+  promoId: string;
+  brand: PromoBrand;
+  omnibusKind: PromoOmnibusKind;
+};
+
+/** Akcijas cena plānam, ja kāda akcija tagad aktīva; citādi `null`. */
 export function getBlackFridayPlanPrice(
   planId: string,
   args: { nowMs: number; enabled: boolean },
+  campaigns: readonly PromoCampaign[] = PROMO_CAMPAIGNS,
 ): BlackFridayPlanPrice | null {
-  if (!isBlackFridayActive(args)) return null;
-  const cfg = BLACK_FRIDAY_PRICES[planId as TestPricingPlanId];
-  if (!cfg || cfg.promoCents <= 0 || cfg.promoCents >= cfg.regularCents) return null;
-  return { ...cfg, promoId: BLACK_FRIDAY_PROMO_ID };
+  if (!args.enabled) return null;
+  for (const c of campaigns) {
+    if (args.nowMs < c.startMs || args.nowMs >= c.endExclusiveMs) continue;
+    const cfg = c.prices[planId as TestPricingPlanId];
+    if (!cfg || cfg.promoCents <= 0 || cfg.promoCents >= cfg.regularCents) continue;
+    return { ...cfg, promoId: c.promoId, brand: c.brand, omnibusKind: c.omnibusKind };
+  }
+  return null;
+}
+
+/** Vai šī summa (centos) ir kādas akcijas dīlera cena (admin produkta atpazīšanai). */
+export function isAnyPromoDealerAmount(cents: number | null | undefined): boolean {
+  if (cents == null) return false;
+  return PROMO_CAMPAIGNS.some((c) => c.prices.dealer?.promoCents === cents);
 }
 
 /* ------------------------------ Teksti / formāts ------------------------------ */
@@ -131,6 +200,13 @@ export function swapPriceInText(text: string, fromCents: number, toCents: number
  * ES Omnibus rinda. Nila teksts (26.11): «Iepriekšējā cena: 24,99 €».
  * Vērtība vienmēr ir zemākā cena pēdējās 30 dienās pirms akcijas (`lowest30dCents`).
  */
+const OMNIBUS_LOWEST30_PREFIX: Record<PromoLocale, string> = {
+  lv: "Zemākā cena pēdējās 30 dienās:",
+  en: "Lowest price in the last 30 days:",
+  de: "Niedrigster Preis der letzten 30 Tage:",
+  ru: "Самая низкая цена за последние 30 дней:",
+};
+
 const OMNIBUS_PREFIX: Record<PromoLocale, string> = {
   lv: "Iepriekšējā cena:",
   en: "Previous price:",
@@ -139,10 +215,15 @@ const OMNIBUS_PREFIX: Record<PromoLocale, string> = {
 };
 
 /** ES Omnibus rinda, piem. «Iepriekšējā cena: 24,99 €». */
-export function omnibusLowestPriceLine(lowest30dCents: number, locale?: string | null): string {
+export function omnibusLowestPriceLine(
+  lowest30dCents: number,
+  locale?: string | null,
+  kind: PromoOmnibusKind = "previous",
+): string {
   const loc = promoLocale(locale);
+  const prefix = kind === "lowest30d" ? OMNIBUS_LOWEST30_PREFIX[loc] : OMNIBUS_PREFIX[loc];
   /** Nedalāmā atstarpe cenā, lai «€» nepārlec jaunā rindā. */
-  return `${OMNIBUS_PREFIX[loc]} ${formatPromoEur(lowest30dCents, loc).replace(" ", "\u00a0")}`;
+  return `${prefix} ${formatPromoEur(lowest30dCents, loc).replace(" ", "\u00a0")}`;
 }
 
 const BANNER_TEXT: Record<PromoLocale, (promo: string, regular: string, off: string) => string> = {

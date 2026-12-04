@@ -15,12 +15,14 @@ import {
   carfaxReportCounts,
   emptyCarfaxReport,
   parseCarfaxReportText,
+  splitCarfaxComponents,
   type CarfaxDamage,
   type CarfaxHistoryEvent,
   type CarfaxReport,
 } from "@/lib/carfax-report-parse";
 import { ADMIN_INCIDENT_DATA_UNAVAILABLE } from "@/lib/admin-incident-field-presets";
 import { mergeAutoRecordsServiceHistory } from "@/lib/auto-records-pdf-parse";
+import { parseCarfaxUsReportText, type CarfaxUsRecord } from "@/lib/carfax-us-report-parse";
 import { dropFutureDatedRows, isImpossibleFutureDate } from "@/lib/future-date-guard";
 
 export type { CarfaxReport } from "@/lib/carfax-report-parse";
@@ -69,6 +71,7 @@ export function normalizeCarfaxReport(raw: unknown): CarfaxReport | null {
   const pdf = o.pdf && typeof o.pdf === "object" ? (o.pdf as Record<string, unknown>) : null;
   const report: CarfaxReport = {
     ...e,
+    ...(o.market === "us" ? { market: "us" as const } : {}),
     origin: o.origin === "auto" ? "auto" : "pdf",
     parsedAt: s(o.parsedAt, 40),
     reportCreatedAt: s(o.reportCreatedAt, 40),
@@ -89,7 +92,7 @@ export function normalizeCarfaxReport(raw: unknown): CarfaxReport | null {
       country: s(x.country, 80),
       cause: s(x.cause, 120),
       areas: strList(x.areas, 20, 60),
-      components: strList(x.components, 30, 80),
+      components: [...new Set(strList(x.components, 30, 80).flatMap(splitCarfaxComponents))],
       repairCost: s(x.repairCost, 60),
       severity: s(x.severity, 60),
     }), 60),
@@ -201,6 +204,9 @@ const COMPONENT_LV: Record<string, string> = {
   "body exterior": "Virsbūves ārējās daļas",
   "exterior body": "Virsbūves ārējās daļas",
   body: "Virsbūves ārējās daļas",
+  "body parts": "Virsbūves daļas",
+  chassis: "Šasija",
+  underbody: "Apakša",
   "body structure": "Virsbūves konstrukcija",
   glass: "Stikli",
   windows: "Stikli",
@@ -307,12 +313,56 @@ function mergeIncidents(
   return out;
 }
 
+/**
+ * Tas pats nobraukuma rādījums no divām CARFAX atskaitēm (Europe + ASV, km pārrēķināti no jūdzēm):
+ * tas pats datums un km starpība ≤ max(200 km, 1 %). Piem. 83 423 km (EU) un 83 424 km (ASV no 51 837 mi).
+ */
+export function carfaxSameOdometerReading(dateA: string, kmA: string, dateB: string, kmB: string): boolean {
+  const da = formatAutoRecordsDateForOutput(dateA ?? "");
+  if (!da || da !== formatAutoRecordsDateForOutput(dateB ?? "")) return false;
+  const a = Number(String(kmA ?? "").replace(/\D/g, ""));
+  const b = Number(String(kmB ?? "").replace(/\D/g, ""));
+  if (!String(kmA ?? "").trim() || !String(kmB ?? "").trim() || !Number.isFinite(a) || !Number.isFinite(b)) return false;
+  return Math.abs(a - b) <= Math.max(200, Math.max(a, b) * 0.01);
+}
+
+/** Valsts, ja tā tukša esošajā rindā (piem. EU rindai bez valsts - «ASV» no ASV atskaites). */
+function withCountry<R extends { country: string }>(row: R, country: string): R {
+  return !row.country.trim() && country.trim() ? { ...row, country: country.trim() } : row;
+}
+
+/**
+ * Nobraukuma rindas: importētā rinda, kuras rādījums jau ir (tas pats datums, km ±1 % / ±200 km), netiek
+ * dublēta - paliek esošā rinda (valsts papildināta, ja tukša). Atšķirīgie rādījumi paliek.
+ */
+function dropSameMileageRows(existing: AutoRecordsServiceRow[], imported: AutoRecordsServiceRow[]) {
+  const kept = [...existing];
+  const fresh: AutoRecordsServiceRow[] = [];
+  for (const r of imported) {
+    const i = kept.findIndex((x) => carfaxSameOdometerReading(x.date, x.odometer, r.date, r.odometer));
+    if (i >= 0) kept[i] = withCountry(kept[i], r.country);
+    else fresh.push(r);
+  }
+  return { existing: kept, imported: fresh };
+}
+
 function mergeTimeline(existing: CarVerticalTimelineRow[], imported: CarVerticalTimelineRow[]): CarVerticalTimelineRow[] {
   const keyOf = (r: CarVerticalTimelineRow) => `${r.date.trim()}|${r.description.trim().toLowerCase()}`;
   const byKey = new Map<string, CarVerticalTimelineRow>();
   // Operatora rindas paliek (arī viņa PDF ķeksis); jaunās pievienojas.
   for (const r of existing.filter(carVerticalTimelineRowHasData)) byKey.set(keyOf(r), r);
-  for (const r of imported) if (!byKey.has(keyOf(r))) byKey.set(keyOf(r), r);
+  for (const r of imported) {
+    if (byKey.has(keyOf(r))) continue;
+    // Tas pats nobraukuma rādījums no otras CARFAX atskaites (EU / ASV) - viena rinda.
+    const same = r.odometer
+      ? [...byKey.entries()].find(([, x]) => x.odometer && carfaxSameOdometerReading(x.date, x.odometer, r.date, r.odometer!))
+      : undefined;
+    if (same) {
+      byKey.set(same[0], withCountry(same[1], r.country));
+      continue;
+    }
+    byKey.set(keyOf(r), r);
+  }
   return [...byKey.values()];
 }
 
@@ -320,30 +370,40 @@ export type CarfaxApplyResult<B extends VendorLike & { report?: CarfaxReport }> 
   block: B;
   report: CarfaxReport;
   summary: string;
+  /** Tikai CARFAX ASV: pilni ieraksti (dīlera servisa vēsturei). */
+  usRecords?: CarfaxUsRecord[];
 };
+
+/** Kur blokā glabā atskaiti: CARFAX Europe - `report`, CARFAX ASV - `usReport` (abas var būt vienlaikus). */
+type CarfaxBlockLike = VendorLike & { report?: CarfaxReport; usReport?: CarfaxReport };
 
 /**
  * PDF teksts → bloks. `null`, ja teksts nav CARFAX atskaite.
  * Rindas pievieno esošajām (dublikātus izlaiž); `report` vienmēr aizstāj ar jaunāko.
  */
-export function applyCarfaxReportToBlock<B extends VendorLike & { report?: CarfaxReport }>(
+export function applyCarfaxReportToBlock<B extends CarfaxBlockLike>(
   prev: B,
   text: string,
   opts?: { now?: Date },
 ): CarfaxApplyResult<B> | null {
   const report = parseCarfaxReportText(text, opts);
-  if (!report || !carfaxReportHasContent(report)) return null;
-  return applyCarfaxReportObject(prev, report);
+  if (report && carfaxReportHasContent(report)) return applyCarfaxReportObject(prev, report);
+  // CARFAX ASV (carfax.com «Get American report») - cits formāts; glabā `usReport`, EU atskaiti neaiztiek.
+  const us = parseCarfaxUsReportText(text, opts);
+  if (!us || !carfaxReportHasContent(us.report)) return null;
+  return { ...applyCarfaxReportObject(prev, us.report), usRecords: us.records };
 }
 
 /** Tas pats bez teksta - automātikai, kas jau dod `CarfaxReport`. */
-export function applyCarfaxReportObject<B extends VendorLike & { report?: CarfaxReport }>(
+export function applyCarfaxReportObject<B extends CarfaxBlockLike>(
   prev: B,
   report: CarfaxReport,
 ): CarfaxApplyResult<B> {
+  const slot = report.market === "us" ? "usReport" : "report";
+  const prevSlot = prev[slot];
   const rows = carfaxReportToVendorRows(report);
-  const existingMileage = (prev.serviceHistory ?? []).filter(autoRecordsRowHasData);
-  const serviceHistory = mergeAutoRecordsServiceHistory(existingMileage, rows.serviceHistory);
+  const mileage = dropSameMileageRows((prev.serviceHistory ?? []).filter(autoRecordsRowHasData), rows.serviceHistory);
+  const serviceHistory = mergeAutoRecordsServiceHistory(mileage.existing, mileage.imported);
   const block = {
     ...prev,
     serviceHistory: serviceHistory.length > 0 ? serviceHistory : prev.serviceHistory,
@@ -355,11 +415,11 @@ export function applyCarfaxReportObject<B extends VendorLike & { report?: Carfax
     ...(rows.damageDetails.length > 0 || (prev.damageDetails ?? []).length > 0
       ? { damageDetails: rows.damageDetails.length > 0 ? rows.damageDetails : prev.damageDetails }
       : {}),
-    report: prev.report?.pdf && !report.pdf ? { ...report, pdf: prev.report.pdf } : report,
+    [slot]: prevSlot?.pdf && !report.pdf ? { ...report, pdf: prevSlot.pdf } : report,
   } as B;
   const c = carfaxReportCounts(report);
   const summary = [
-    `CARFAX${report.vin ? ` ${report.vin}` : ""}${report.reportCreatedAt ? ` (${report.reportCreatedAt})` : ""}:`,
+    `CARFAX${report.market === "us" ? " ASV" : ""}${report.vin ? ` ${report.vin}` : ""}${report.reportCreatedAt ? ` (${report.reportCreatedAt})` : ""}:`,
     `${c.mileage} nobraukuma rādījumi`,
     `${c.damages} bojājumi`,
     `${c.history} vēstures ieraksti`,
@@ -369,7 +429,7 @@ export function applyCarfaxReportObject<B extends VendorLike & { report?: Carfax
     .filter(Boolean)
     .join(", ")
     .replace(":,", ":");
-  return { block, report: block.report!, summary };
+  return { block, report: block[slot]!, summary };
 }
 
 /* ------------------------------------------------------------------ */
@@ -477,7 +537,7 @@ export function carfaxPdfFactTexts(r: CarfaxReport | null | undefined): {
 export function carfaxReportToPlainText(r: CarfaxReport | null | undefined): string {
   if (!r || !carfaxReportHasContent(r)) return "";
   const lines: string[] = [];
-  lines.push(`CARFAX atskaite${r.reportCreatedAt ? ` (izveidota ${r.reportCreatedAt})` : ""}${r.vin ? ` VIN ${r.vin}` : ""}`);
+  lines.push(`CARFAX${r.market === "us" ? " ASV (carfax.com)" : ""} atskaite${r.reportCreatedAt ? ` (izveidota ${r.reportCreatedAt})` : ""}${r.vin ? ` VIN ${r.vin}` : ""}`);
   if (r.vehicleTitle) lines.push(`Auto: ${r.vehicleTitle}`);
   for (const v of r.vehicle) lines.push(`${v.label}: ${v.value}`);
   if (r.quickChecks.length > 0) {

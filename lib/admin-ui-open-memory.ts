@@ -17,6 +17,19 @@ export function writeAdminUiOpen(key: string, value: boolean): void {
   memory.set(key, value);
 }
 
+/** Teksta vērtība tajā pašā atmiņā (piem. kurā avota cilnē VIN SCAN saraksts izvērsts, Nils 29.11). */
+const textMemory = new Map<string, string>();
+
+export function readAdminUiText(key: string): string | undefined {
+  return textMemory.get(key);
+}
+
+export function writeAdminUiText(key: string, value: string | null): void {
+  if (value === null) textMemory.delete(key);
+  else textMemory.set(key, value);
+}
+
 export function clearAdminUiOpenMemoryForTests(): void {
   memory.clear();
+  textMemory.clear();
 }

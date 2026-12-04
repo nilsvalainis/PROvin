@@ -1,4 +1,4 @@
-import { AUDIT_PREPARATION_URGENT_MS, auditDeadlineMs } from "@/lib/admin-audit-deadline";
+import { AUDIT_PREPARATION_DEADLINE_MS, AUDIT_PREPARATION_URGENT_MS, auditDeadlineMs } from "@/lib/admin-audit-deadline";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
 
 /** Telefona koncepta filtru etiķetes (desktop paliek Zaļš / Oranžs / Sarkans). */
@@ -13,8 +13,8 @@ export const ADMIN_MOBILE_AUDIT_FILTER_LABEL: Record<AuditResultColor | "all" | 
 export const ADMIN_MOBILE_ORDER_SECTIONS = [
   { id: "admin-m-sec-kopsavilkums", label: "Kopsavilkums", wizard: 0 },
   { id: "admin-m-sec-avoti", label: "Avoti", wizard: 1 },
-  { id: "admin-m-sec-negadijumi", label: "Negadījumi", wizard: 2 },
-  // CARFAX - patstāvīgs avots ar savu ierakstu (ne «Negadījumi» / AutoDNA / CarVertical daļa).
+  { id: "admin-m-sec-negadijumi", label: "Bojājumi", wizard: 2 },
+  // CARFAX - patstāvīgs avots ar savu ierakstu (ne «Bojājumi» / AutoDNA / CarVertical daļa).
   { id: "admin-order-block-carfax", label: "CARFAX", wizard: 14 },
   { id: "admin-m-sec-nobraukums", label: "Nobraukums", wizard: 1 },
   { id: "admin-m-sec-foto", label: "Foto", wizard: 12 },
@@ -96,14 +96,15 @@ export type AdminMobileDeadlineTag = { label: string; tone: "overdue" | "urgent"
 /**
  * Pasūtījuma kartītes termiņa birka telefonā: "Atlikušas 12 h", "Kavē 5 h", "Kavē 6 d", "Gatavs".
  * Negatīvas stundas ("-3625 h") nav saprotamas, tāpēc kavējumu rāda vārdiski, no 48 h dienās.
+ * `windowMs` - termiņa garums (audits 48 h, dīlera dati 24 h; `orderPreparationWindowMs`).
  */
 export function formatAdminMobileDeadlineTag(
   createdUnixSec: number,
-  opts: { complete?: boolean; nowMs?: number } = {},
+  opts: { complete?: boolean; nowMs?: number; windowMs?: number } = {},
 ): AdminMobileDeadlineTag {
   if (opts.complete) return { label: "Gatavs", tone: "done" };
   const nowMs = opts.nowMs ?? Date.now();
-  const remainingMs = auditDeadlineMs(createdUnixSec) - nowMs;
+  const remainingMs = auditDeadlineMs(createdUnixSec, opts.windowMs ?? AUDIT_PREPARATION_DEADLINE_MS) - nowMs;
   const hourMs = 60 * 60 * 1000;
   if (remainingMs <= 0) {
     const overdueH = Math.max(1, Math.ceil(Math.abs(remainingMs) / hourMs));
@@ -118,8 +119,12 @@ export function formatAdminMobileDeadlineTag(
 }
 
 /** Koncepta stūra birka: „44 h”. */
-export function formatAdminMobileDeadlineHours(createdUnixSec: number, nowMs = Date.now()): string {
-  const remainingMs = auditDeadlineMs(createdUnixSec) - nowMs;
+export function formatAdminMobileDeadlineHours(
+  createdUnixSec: number,
+  nowMs = Date.now(),
+  windowMs: number = AUDIT_PREPARATION_DEADLINE_MS,
+): string {
+  const remainingMs = auditDeadlineMs(createdUnixSec, windowMs) - nowMs;
   if (remainingMs <= 0) {
     const overdueH = Math.max(1, Math.ceil(Math.abs(remainingMs) / (60 * 60 * 1000)));
     return `-${overdueH} h`;

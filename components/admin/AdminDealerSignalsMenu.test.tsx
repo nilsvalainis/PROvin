@@ -12,33 +12,75 @@ import {
 const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), "utf8");
 
 describe("«Signāli» admin bloks", () => {
-  it("poga bez zaļā punkta, kamēr nav ieslēgts", () => {
-    const off = renderToStaticMarkup(
-      <AdminDealerSignalsMenu toneClass="" state={undefined} detect={() => ["incidents"]} onChange={() => {}} />,
+  it("poga (Nils 29.11): ar signāliem PDF - spilgti sarkana ar skaitu, bez signāliem - parastā", () => {
+    // Nav saglabāta stāvokļa, dati atrod 2 signālus -> noklusējumā ieslēgts, sarkana, «2».
+    const auto = renderToStaticMarkup(
+      <AdminDealerSignalsMenu toneClass="neutral-x" state={undefined} detect={() => ["incidents", "us_history"]} onChange={() => {}} />,
     );
-    expect(off).toContain("Signāli");
-    expect(off).not.toContain('aria-label="Ir PDF"');
-    const on = renderToStaticMarkup(
+    expect(auto).toContain("Signāli");
+    expect(auto).toContain('data-dealer-signals-active="true"');
+    expect(auto).toContain("bg-[#DC2626] text-white");
+    expect(auto).not.toContain("neutral-x");
+    expect(auto).toContain('data-dealer-signals-count="2"');
+    expect(auto).toMatch(/rounded-full bg-white[^"]*text-\[#DC2626\]">2</);
+    // Nekas nav atrasts -> parastā poga bez skaita.
+    const none = renderToStaticMarkup(
+      <AdminDealerSignalsMenu toneClass="neutral-x" state={undefined} detect={() => []} onChange={() => {}} />,
+    );
+    expect(none).toContain('data-dealer-signals-active="false"');
+    expect(none).toContain("neutral-x");
+    expect(none).not.toContain("data-dealer-signals-count");
+    expect(none).not.toContain("bg-[#DC2626]");
+    // Admins izslēdzis slēdzi -> parastā (izvēle paliek arī ar datiem).
+    const off = renderToStaticMarkup(
+      <AdminDealerSignalsMenu
+        toneClass="neutral-x"
+        state={{ enabled: false, items: [{ kind: "incidents", checked: true }], known: ["incidents"] }}
+        detect={() => ["incidents"]}
+        onChange={() => {}}
+      />,
+    );
+    expect(off).toContain('data-dealer-signals-active="false"');
+    expect(off).not.toContain("data-dealer-signals-count");
+    // Skaitā tikai ķeksētie.
+    const one = renderToStaticMarkup(
       <AdminDealerSignalsMenu
         toneClass=""
-        state={{ enabled: true, items: [{ kind: "incidents", checked: true }] }}
+        state={{ enabled: true, items: [{ kind: "incidents", checked: true }, { kind: "us_history", checked: false }] }}
         detect={() => []}
         onChange={() => {}}
       />,
     );
-    expect(on).toContain('aria-label="Ir PDF"');
+    expect(one).toContain('data-dealer-signals-count="1"');
   });
 
-  it("vēl nesaglabāts: atrastie signāli ķeksēti, slēdzis «Nav PDF», priekšskatā sadaļas nav", () => {
+  it("vēl nesaglabāts (Nils 29.11): atrastie signāli ķeksēti, slēdzis «Ir PDF», priekšskatā sadaļa", () => {
     const view = dealerSignalsEditorView(undefined, () => ["mileage_mismatch", "auction_photos"]);
-    expect(view.enabled).toBe(false);
+    expect(view.enabled).toBe(true);
+    expect(view.items.every((i) => i.checked)).toBe(true);
     const html = renderToStaticMarkup(<DealerSignalsEditor state={view} onChange={() => {}} onRegenerate={() => {}} />);
-    expect(html).toContain('aria-checked="false"');
-    expect(html).toContain("Nav PDF");
-    expect(html).toContain("Sadaļa nav PDF");
+    expect(html).toContain('aria-checked="true"');
+    expect(html).toContain("Ir PDF");
+    expect(html).not.toContain("Sadaļa nav PDF");
     expect(html).toContain("Iespējama odometra korekcija");
     expect(html).toContain("Pārģenerēt no datiem");
     expect(html.match(/data-dealer-signal-row=/g)).toHaveLength(2);
+  });
+
+  it("admina izslēgtais slēdzis paliek izslēgts", () => {
+    const view = dealerSignalsEditorView({ enabled: false, items: [{ kind: "incidents", checked: true }] }, () => ["incidents"]);
+    expect(view.enabled).toBe(false);
+    const html = renderToStaticMarkup(<DealerSignalsEditor state={view} onChange={() => {}} onRegenerate={() => {}} />);
+    expect(html).toContain("Nav PDF");
+    expect(html).toContain("Sadaļa nav PDF");
+  });
+
+  it("telefonā: «Signāli» rinda sarkana ar skaitu no efektīvā stāvokļa", () => {
+    const src = read("components/admin/AdminOrderMobileDock.tsx");
+    expect(src).toContain("dealerSignalsActiveCount(signalsView)");
+    expect(src).toContain("signalsCount > 0 ? sheetRowSignalsActive : sheetRow");
+    expect(src).toContain("<DealerSignalsCountBadge count={signalsCount} touch />");
+    expect(src).toContain("dealerSignalsEditorView(dealerSignals, detectDealerSignals)");
   });
 
   it("ieslēgts: priekšskatā sarkanā nobraukuma rinda un audita saite", () => {
@@ -56,7 +98,7 @@ describe("«Signāli» admin bloks", () => {
       />,
     );
     expect(html).toContain("Ir PDF");
-    expect(html).toMatch(/class="bg-\[#FFF1F2\] text-\[#B91C1C\]" data-dealer-signal-preview-row="mileage_mismatch"/);
+    expect(html).toMatch(/class="bg-\[#FDECEC\] text-\[#0F172A\]" data-dealer-signal-preview-row="mileage_mismatch"/);
     expect(html).not.toContain('data-dealer-signal-preview-row="incidents"');
     expect(html).toContain("Detalizētu pārbaudi piedāvā PROVIN AUDITS");
     expect(html).not.toContain("Pasūtīt PROVIN AUDITU");
@@ -72,8 +114,14 @@ describe("«Signāli» admin bloks", () => {
   it("pasūtījuma darba zonā: bloks blakus «+ Extra», saglabā workspace laukā, e-pasta karogs", () => {
     const src = read("components/admin/OrderDetailWorkspace.tsx");
     expect(src).toMatch(/<AdminDealerExtraMenu[\s\S]{0,300}<AdminDealerSignalsMenu/);
-    expect(src).toContain("updateWs({ dealerSignals: next })");
-    expect(src).toContain("dealerSignalsOn: dealerSignalsSectionOn(ws.dealerSignals)");
+    expect(src).toContain("updateWs({ dealerSignals: dealerSignalsWithKnown(next, detectDealerSignalKindsRef.current()) })");
+    // Nils 29.11: PDF, sūtīšana un faktu pārbaude lieto efektīvo stāvokli (noklusējums ieslēgts).
+    expect(src).toContain("dealerSignalsOn: dealerSignalsSectionOn(dealerSignalsView)");
+    expect(src).toContain("dealerSignals: dealerSignalsView,");
+    expect(src).toContain("const dealerSignalsForPdf: DealerSignalsState | null = dealerOnly ? dealerSignalsNow() : null;");
+    expect(src).toContain("dealerSignals: opts?.dealerOnly ? dealerSignalsNow() : null,");
+    expect(src).toContain("dealerSignalsSectionOn(dealerSignalsNow())");
+    expect(src).not.toMatch(/wsPersistRef\.current\.dealerSignals \?\? null/);
   });
 
   it("priekšskats klienta valodā: labotā teksta tulkojums (saglabātais), LV lauks paliek rediģējams", () => {
@@ -148,10 +196,51 @@ describe("«+ Pievienot signālu» (Nils 27.11)", () => {
     expect(html).not.toMatch(/disabled="" data-dealer-signals-add-kind="mileage_mismatch"/);
     expect(html).toContain("Nobraukuma nesakritība");
     expect(html).toContain("ASV vēsture");
-    expect(html).toContain("Īpašs statuss");
-    expect(html).toMatch(/data-dealer-signals-add-kind="special_status" class="[^"]*text-\[#b42318\]/);
-    expect(html).toMatch(/data-dealer-signals-add-kind="archive_photos" class="[^"]*text-\[#B45309\]/);
+    expect(html).toContain("Īpaša statusa ieraksts");
+    // Nils 29.11: manuāli pievienots īpašs statuss bez veida - oranžs; negadījumi sarkani; reģistrs zils.
+    expect(html).toMatch(/data-dealer-signals-add-kind="special_status" class="[^"]*text-\[#B45309\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="mileage_mismatch" class="[^"]*text-\[#B42318\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="foreign_registry" class="[^"]*text-\[#0061D2\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="archive_photos" class="[^"]*text-\[#15803D\]/);
+    expect(html).toMatch(/data-dealer-signals-add-kind="auction_photos" class="[^"]*text-\[#15803D\]/);
     expect(html).toContain("Arhīva fotogrāfijas");
     expect(html).toContain("Papildu vēstures ieraksti");
+  });
+});
+
+describe("Brīvs ieraksts un labojams nosaukums (Nils 01.12, B13)", () => {
+  it("izvēlnē «Brīvs ieraksts»; katrai rindai labojams nosaukums; brīvajai - noņemšana", () => {
+    const menu = renderToStaticMarkup(
+      <DealerSignalsAddMenu state={{ enabled: true, items: [] }} onAdd={() => {}} onAddCustom={() => {}} />,
+    );
+    expect(menu).toContain('data-dealer-signals-add-kind="custom"');
+    expect(menu).toContain("Brīvs ieraksts");
+    const html = renderToStaticMarkup(
+      <DealerSignalsEditor
+        state={{
+          enabled: true,
+          items: [
+            { kind: "incidents", checked: true, title: "Bojājumu vēsture" },
+            { kind: "custom", id: "c1", checked: true, manual: true, title: "Servisa atsaukums", text: "Ražotājs izsludinājis atsaukumu" },
+          ],
+        }}
+        onChange={() => {}}
+        onRegenerate={() => {}}
+      />,
+    );
+    expect(html).toContain('data-dealer-signal-title-input="incidents"');
+    expect(html).toContain('value="Bojājumu vēsture"');
+    expect(html).toContain('data-dealer-signal-title-input="custom:c1"');
+    expect(html).toContain('data-dealer-signal-remove="custom:c1"');
+    // Priekšskatā (kā PDF) - labotie nosaukumi.
+    expect(html).toMatch(/data-dealer-signal-preview-row="incidents"[\s\S]*?Bojājumu vēsture/);
+    expect(html).toMatch(/data-dealer-signal-preview-row="custom:c1"[\s\S]*?Servisa atsaukums/);
+  });
+
+  it("darba zona: «Signāli» lieto VIN SCAN kartītes jaunāko ierakstu un AutoDNA priekšpārbaudi (A5)", () => {
+    const src = read("components/admin/OrderDetailWorkspace.tsx");
+    expect(src).toContain("vinScan: vinScanLive ?? payload.vinScan ?? null,");
+    expect(src).toContain("onRecordChange={setVinScanLive}");
+    expect(src).toContain("onAutodnaPrecheck={onAutodnaPrecheck}");
   });
 });

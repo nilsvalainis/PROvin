@@ -53,6 +53,7 @@ import { recordDealerCoverageForSession } from "@/lib/dealer-coverage-store";
 import { dealerJobPatchForDraftData } from "@/lib/dealer-manual-data";
 import { runDealerShadowGate } from "@/lib/dealer-shadow-gate-run";
 import { reviewDealerCommentsWithOpus } from "@/lib/dealer-comments-review";
+import { oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
 import {
   dealerCommentPlainCleanup,
   dropDealerCommentsDuplicatingOil,
@@ -62,6 +63,8 @@ import {
 } from "@/lib/dealer-comments-review-core";
 import { refundB2bWalletOrderIfNoData } from "@/lib/b2b-wallet-refund";
 import { fetchOneautoProducts, getOneautoApiConfig } from "@/lib/oneauto-api";
+import { oneautoBlockedCountryForSession } from "@/lib/oneauto-region-server";
+import { ONEAUTO_REGION_BLOCKED_ERROR } from "@/lib/oneauto-region";
 import {
   buildOneautoDisplay,
   filledOneautoServiceEvents,
@@ -69,8 +72,9 @@ import {
   type OneautoProductId,
 } from "@/lib/oneauto-catalog";
 import { parseResultMap } from "@/lib/oneauto-block";
+import { applyOneautoFetchedToAutoRecords } from "@/lib/oneauto-ingest-apply";
+import { registryModelCandidates } from "@/lib/oneauto-decoder-trust";
 import {
-  applyOneautoToAutoRecords,
   emptyOneautoIngest,
   mergeOneautoProductResults,
   type AutoRecordsOneautoIngest,
@@ -246,6 +250,20 @@ async function generateDealerNotes(
     if (!cur) continue;
     const cleaned = dropDealerRecommendationSentences(cur);
     if (cleaned.trim()) texts = { ...texts, [field]: cleaned };
+  }
+  // Nils 26.11 / 04.12 (A1): piebilde par neatkarīgo servisu ir likums. Opus pārbaude un ieteikumu
+  // filtrs var izmest teikumus pēc ģenerēšanas, tāpēc gala tekstam to pārbauda vēlreiz (idempotenti).
+  if (texts.oilChangeIntervalNotes?.trim()) {
+    const oilLang = commentLang === "source" ? null : commentLang;
+    texts = {
+      ...texts,
+      oilChangeIntervalNotes: oilIntervalNotesWithRequiredNotes(
+        blocks.auto_records,
+        texts.oilChangeIntervalNotes,
+        oilLang,
+        { nowMs: Date.now() },
+      ),
+    };
   }
   const toHtml = (text: string | undefined): string =>
     text?.trim() ? highlightMajorAssembliesInRichHtml(aiExpertSourceCommentToRichHtml(dealerCommentPlainCleanup(text))) : "";
@@ -452,6 +470,18 @@ async function runDealerDataJobInner(args: RunArgs): Promise<DealerDataRunResult
       trigger: args.trigger,
     });
     return { ok: false, status: "failed", reason: "missing_oneauto_credentials" };
+  }
+  // OneAuto licences 9. p.: RU/BY klientiem OneAuto netiek izsaukts (Nils 02.12.2026). Gala stāvoklis -
+  // cron neatkārto (attempts = max), operators redz iemeslu darba ierakstā.
+  if (await oneautoBlockedCountryForSession(sessionId)) {
+    await upsertDealerDataJob(sessionId, {
+      vin,
+      status: "failed",
+      error: ONEAUTO_REGION_BLOCKED_ERROR,
+      attempts: DEALER_DATA_MAX_AUTO_ATTEMPTS,
+      trigger: args.trigger,
+    });
+    return { ok: false, status: "failed", reason: ONEAUTO_REGION_BLOCKED_ERROR };
   }
 
   const draft = await readOrderDraft(sessionId);
@@ -789,14 +819,9 @@ async function runDealerDataJobInner(args: RunArgs): Promise<DealerDataRunResult
       };
       return {
         ...blocks,
-        auto_records: applyOneautoToAutoRecords(blocks.auto_records, {
-          display,
-          ingest,
-          vehicleOverride:
-            firstDraftWrite &&
-            (dealerDecodeResultGaveData(mergedResults.oe_vin_lookup) ||
-              dealerDecodeResultGaveData(mergedResults.vin_decoder)),
-        }),
+        // 03.12 (Nila lēmums B): tā pati aizpilde kā pogai un fona darbam - tikai tukšie lauki (vai iepriekšējā
+        // OneAuto vērtība), komplektāciju papildina, VIN Decoder modelis nepārraksta reģistru.
+        auto_records: applyOneautoFetchedToAutoRecords(blocks.auto_records, ingest, display, registryModelCandidates(blocks)),
       };
     });
   }

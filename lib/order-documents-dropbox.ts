@@ -83,6 +83,51 @@ export async function saveOrderDocumentToDropbox(
   }
 }
 
+/** Rīgas datums «DD.MM.YYYY» (bilžu mapes nosaukumam). */
+export function rigaDateLv(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Riga", day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("day")}.${get("month")}.${get("year")}`;
+}
+
+/** Bilde (pēc paplašinājuma vai MIME) - iet apakšmapē «Foto - <avots> <datums>», nevis saknē. */
+export function isOrderUploadImage(fileName: string, mime = ""): boolean {
+  return /^image\//i.test(mime) || /\.(jpe?g|png|webp|heic|heif|gif|tiff?)$/i.test(fileName.trim());
+}
+
+/** «Foto - <avots> <DD.MM.YYYY>» (memory foto-dropbox, 27.11). */
+export function orderUploadPhotoFolder(source: string, dateLv: string): string {
+  const src = sanitizeDropboxName(source.trim(), 60) || "Augšupielāde";
+  return `Foto - ${src} ${dateLv}`.trim();
+}
+
+/**
+ * Patvaļīgs admina fails pasūtījuma Dropbox mapē (02.12: piem. CARFAX ASV PDF, ko sistēma pati nesaglabā).
+ * Dokuments - saknē; bilde - apakšmapē `Foto - <avots> <datums>`. Dublikātus (tas pats saturs) neliek.
+ */
+export async function saveOrderUploadToDropbox(
+  sessionId: string,
+  file: { name: string; mime?: string; bytes: Uint8Array },
+  opts: { photoSource?: string; now?: Date } = {},
+): Promise<{ path: string; duplicate: boolean; photo: boolean } | null> {
+  const client = getDropboxClient();
+  if (!client || !file.bytes.length) return null;
+  const photo = isOrderUploadImage(file.name, file.mime ?? "");
+  try {
+    const root = await rootFiles(sessionId, client);
+    if (!root) return null;
+    if (!photo) return { ...(await putDocument(client, root, file.name, file.bytes)), photo };
+    const folder = `${root.folder}/${orderUploadPhotoFolder(opts.photoSource ?? "", rigaDateLv(opts.now))}`;
+    const name = sanitizeDropboxName(file.name, 140) || "foto.jpg";
+    // Dropbox `upload` pats izveido trūkstošo apakšmapi; tas pats saturs tajā pašā vietā - Dropbox to neliek otrreiz.
+    const up = await client.upload(`${folder}/${name}`, file.bytes, "add", { autorename: true });
+    return { path: up.pathDisplay || `${folder}/${name}`, duplicate: false, photo };
+  } catch (e) {
+    console.warn(`${LOG} upload failed`, { sessionId: sessionId.slice(-8), error: errCode(e) });
+    return null;
+  }
+}
+
 /** Fona variants maršrutiem: kļūda nekad neaptur atbildi klientam. */
 export function saveOrderDocumentToDropboxSafe(sessionId: string, fileName: string, bytes: Uint8Array): Promise<void> {
   return saveOrderDocumentToDropbox(sessionId, fileName, bytes).then(
@@ -95,7 +140,7 @@ export type OrderDocumentsBackfillResult = { found: number; uploaded: number; du
 
 /**
  * «Saglabāt visu Dropbox»: visi serverī glabātie pasūtījuma dokumenti -> mapes saknē (bez dublikātiem):
- * PROVIN atskaišu versijas (visas valodas), AutoDNA, CarVertical, CARFAX, izsoļu arhīva PDF.
+ * PROVIN atskaišu versijas (visas valodas), AutoDNA, CarVertical, CARFAX (EU + ASV), izsoļu arhīva PDF.
  * LTAB, Traficom, CheckThisReg, e.csdd / CSDD SMS izziņas Dropbox nonāk jau saņemšanas brīdī (krātuvē to kopijas nav).
  */
 export async function backfillOrderDocumentsToDropbox(
@@ -132,6 +177,7 @@ export async function backfillOrderDocumentsToDropbox(
   const cv = await readCarverticalAutoStatus(sessionId).catch(() => null);
   docs.push({ name: carverticalPdfFileName(cv?.vin || vin), load: () => readCarverticalPdf(sessionId) });
   docs.push({ name: carfaxPdfFileName(vin), load: () => readCarfaxPdf(sessionId) });
+  docs.push({ name: carfaxPdfFileName(vin, "us"), load: () => readCarfaxPdf(sessionId, "us") });
   const { auctionArchiveReportPdfFilename } = await import("@/lib/auction-archive-report");
   docs.push({
     name: auctionArchiveReportPdfFilename(vin, "lv"),

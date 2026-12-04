@@ -10,11 +10,11 @@ import { DEALER_ONLY_PDF_VISIBILITY } from "@/lib/pdf-visibility";
 import { emptyOutvinDealerReport } from "@/lib/outvin-dealer-types";
 import { DEALER_SIGNALS_AUDIT_INFO, DEALER_SIGNALS_HERO_MORE, DEALER_SIGNALS_SECTION_TITLE, type DealerSignalsState } from "@/lib/dealer-signals";
 
-/** Kā maketā B: īpašs statuss (sarkans), negadījumi, ASV vēsture, izsoļu foto. */
+/** Kā maketā B: īpašs statuss (totālā bojāeja - sarkans), negadījumi, ASV vēsture, izsoļu foto. */
 const FOUR: DealerSignalsState = {
   enabled: true,
   items: [
-    { kind: "special_status", checked: true },
+    { kind: "special_status", checked: true, variant: "total_loss" },
     { kind: "incidents", checked: true },
     { kind: "us_history", checked: true },
     { kind: "auction_photos", checked: true },
@@ -95,12 +95,13 @@ describe("dīlera PDF signālu žetoni 1. lapā (makets B)", () => {
     expect(html.match(/<tr class="pdf-dealer-signal-row/g)).toHaveLength(4);
   });
 
-  it("sarkanais signāls - sarkanais žetons; pārējie bez krāsas klases", () => {
+  it("sarkanie signāli - sarkanie žetoni (Nils 29.11: arī negadījumi); ASV - oranžs", () => {
     const html = buildDealerSignalsHeroChipsHtml(payload(), "lv");
     expect(html).toMatch(/class="pdf-dealer-chip pdf-dealer-chip--red" data-signal="special_status"/);
-    expect(html).toMatch(/class="pdf-dealer-chip" data-signal="incidents"/);
-    expect(html.match(/pdf-dealer-chip--red/g)).toHaveLength(1);
-    expect(html).toContain("Īpašs statuss");
+    expect(html).toMatch(/class="pdf-dealer-chip pdf-dealer-chip--red" data-signal="incidents"/);
+    expect(html).toMatch(/class="pdf-dealer-chip pdf-dealer-chip--orange" data-signal="us_history"/);
+    expect(html.match(/pdf-dealer-chip--red/g)).toHaveLength(2);
+    expect(html).toContain("Totālās bojāejas ieraksts");
     expect(html).toContain("ASV vēsture");
     expect(html).toContain('href="#dealer-signals"');
     // Makets B (28.11): 1. lapā audita saites nav.
@@ -110,12 +111,18 @@ describe("dīlera PDF signālu žetoni 1. lapā (makets B)", () => {
     expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\d/);
   });
 
-  it("oranžais tonis un ikonas pēc tipa", () => {
+  it("zaļais/oranžais tonis un ikonas pēc tipa", () => {
     const html = buildDealerSignalsHeroChipsHtml(
       payload({ dealerSignals: { enabled: true, items: [{ kind: "archive_photos", checked: true }, { kind: "extra_history", checked: true }] } }),
       "lv",
     );
-    expect(html).toMatch(/pdf-dealer-chip--orange" data-signal="archive_photos"/);
+    expect(html).toMatch(/pdf-dealer-chip--green" data-signal="archive_photos"/);
+    const orange = buildDealerSignalsHeroChipsHtml(
+      payload({ dealerSignals: { enabled: true, items: [{ kind: "incidents", checked: true, tone: "orange" }, { kind: "auction_photos", checked: true }] } }),
+      "lv",
+    );
+    expect(orange).toMatch(/pdf-dealer-chip--orange" data-signal="incidents"/);
+    expect(orange).toMatch(/pdf-dealer-chip--green" data-signal="auction_photos"/);
     expect(html.match(/<svg /g)).toHaveLength(2);
   });
 
@@ -129,7 +136,7 @@ describe("dīlera PDF signālu žetoni 1. lapā (makets B)", () => {
   it("pilnās sadaļas apakšā pelēka info rinda; saite tikai uz «pasūtīt», bez cenas; bez https - nav", () => {
     const withPrice = payload({ dealerSignalsAuditLink: { url: "https://www.provin.lv/lv/papildinajums/abc", priceLabel: "79,99 €" } });
     const sec = buildDealerSignalsSectionHtml(withPrice, "lv");
-    expect(sec).toContain('<a href="https://www.provin.lv/lv/papildinajums/abc">pasūtīt</a> ↗');
+    expect(sec).toContain('<a href="https://www.provin.lv/lv/papildinajums/abc">pasūtīt</a>');
     expect(sec.match(/<a /g)).toHaveLength(1);
     expect(sec).not.toContain("79,99");
     expect(sec).not.toContain("pdf-dealer-signals-cta");
@@ -150,7 +157,7 @@ describe("dīlera PDF signālu žetoni 1. lapā (makets B)", () => {
       expect(html).toContain(DEALER_SIGNALS_HERO_MORE[lang]);
       expect(html).not.toContain(DEALER_SIGNALS_SECTION_TITLE.lv);
     }
-    expect(buildDealerSignalsHeroChipsHtml(payload(), "en")).toContain("Special status");
-    expect(buildDealerSignalsHeroChipsHtml(payload(), "de")).toContain("Sonderstatus");
+    expect(buildDealerSignalsHeroChipsHtml(payload(), "en")).toContain("Total loss record");
+    expect(buildDealerSignalsHeroChipsHtml(payload(), "de")).toContain("Eintrag zu einem Totalschaden");
   });
 });

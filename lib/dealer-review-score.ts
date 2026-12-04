@@ -20,9 +20,14 @@ import {
 } from "@/lib/dealer-major-works";
 import { findDealerOdometerDrops, findDealerOdometerOutliers } from "@/lib/dealer-odometer-checks";
 import type { DealerGateVerdict, DealerShadowGate } from "@/lib/dealer-shadow-types";
-import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
+import { buildOilIntervalSeriesForBlock, oilBlockIsBev } from "@/lib/oil-change-interval-chart";
 import { printableDealerServiceWorks } from "@/lib/pdf-dealer-service-visits";
 import { buildDealerVisitSummary } from "@/lib/pdf-dealer-timeline";
+import {
+  isUnspecifiedServiceWorks,
+  tagServiceScheduleOilRowsForBlock,
+  withoutDealerInfoOnlyRows,
+} from "@/lib/service-term-meanings";
 
 // ---------------------------------------------------------------------------------------------
 // Tipi
@@ -78,6 +83,13 @@ export type DealerReviewScoreInput = {
   campaignsDone: boolean;
   /** Cik % nobraukuma (līdz pēdējam ierakstam) sedz secīgas eļļas maiņas; null - eļļas maiņu nav. */
   oilCoveragePct: number | null;
+  /**
+   * Apkopes ieraksti bez darbu saraksta («Apkope», «Service»): eļļas maiņa tajos nav zināma (03.12) -
+   * tad nesakām «eļļas maiņu nav», bet «nav norādīta».
+   */
+  unspecifiedServiceCount?: number;
+  /** Elektroauto (BEV): eļļas signālus nerāda vispār (Nils 03.12). */
+  bev?: boolean;
   paintSigns: { date: string }[];
   taxiSignals: DealerTaxiSignal[];
   /** Vidējais nobraukums gadā (km); null - nevar izrēķināt. */
@@ -440,10 +452,10 @@ function auditsAdvice(
   if (input.recordCount <= 3) {
     reasons.push(`Tikai ${recordsLabel(input.recordCount)} - vēsturi pārbaudīt citos avotos`);
   }
-  if (input.oilCoveragePct == null || input.oilCoveragePct < DEALER_AUDITS_OIL_WEAK_PCT) {
+  if (!input.bev && (input.oilCoveragePct == null || input.oilCoveragePct < DEALER_AUDITS_OIL_WEAK_PCT)) {
     reasons.push(
       input.oilCoveragePct == null
-        ? "Eļļas maiņu dīlera datos nav"
+        ? noOilText(input)
         : `Eļļas maiņas sedz tikai ${input.oilCoveragePct}% nobraukuma`,
     );
   }
@@ -451,6 +463,13 @@ function auditsAdvice(
   if (input.paintSigns.length > 0) reasons.push("Krāsošanas pazīmes - pārbaudīt negadījumus");
   if (reasons.length > 0) return { advice: "worth", reasons };
   return { advice: "unlikely", reasons: ["Dīlera vēsture pilna un svaiga"] };
+}
+
+/** Eļļas maiņa nav fiksēta: ja ir apkopes bez darbu saraksta - «nav norādīta», nevis «nav» (03.12). */
+export const DEALER_OIL_UNSPECIFIED_TEXT = "Eļļas maiņa dīlera datos nav norādīta (apkopes bez darbu saraksta)";
+
+function noOilText(input: DealerReviewScoreInput): string {
+  return (input.unspecifiedServiceCount ?? 0) > 0 ? DEALER_OIL_UNSPECIFIED_TEXT : "Eļļas maiņu dīlera datos nav";
 }
 
 /** Atsauksmes iespēja un AUDITS piedāvājums (tīra funkcija). */
@@ -517,7 +536,9 @@ export function scoreDealerReview(input: DealerReviewScoreInput): DealerReviewSc
     });
   }
   if (input.campaignsDone) findings.push({ sign: "+", text: "Kampaņa / atsaukums dīlera datos", points: 4 });
-  if (input.oilCoveragePct != null && input.oilCoveragePct >= DEALER_REVIEW_OIL_GOOD_PCT) {
+  if (input.bev) {
+    // Elektroauto: dzinēja eļļas nav - eļļas rindu nerāda vispār.
+  } else if (input.oilCoveragePct != null && input.oilCoveragePct >= DEALER_REVIEW_OIL_GOOD_PCT) {
     findings.push({
       sign: "+",
       text:
@@ -531,7 +552,7 @@ export function scoreDealerReview(input: DealerReviewScoreInput): DealerReviewSc
       sign: "-",
       text:
         input.oilCoveragePct == null
-          ? "Eļļas maiņu dīlera datos nav"
+          ? noOilText(input)
           : `Eļļas maiņas sedz tikai ${input.oilCoveragePct}% nobraukuma`,
       points: 0,
     });
@@ -634,6 +655,8 @@ function oilCoverageOf(block: AutoRecordsBlockState, rows: readonly AutoRecordsS
 }
 
 export type DealerReviewContext = {
+  /** Elektroauto (BEV) pēc visiem avotu blokiem (`sourceBlocksAreBev`); citādi nosaka pēc dīlera bloka. */
+  bev?: boolean;
   /** AUDITS piemaksa (dealer_to_audit / mini_to_audit) samaksāta. */
   auditsPurchased?: boolean;
   complaint?: boolean;
@@ -693,18 +716,23 @@ export function buildDealerReviewScoreInput(args: {
   ]);
 
   const gate = job?.shadowGate ?? null;
+  const bev = ctx.bev ?? (block ? oilBlockIsBev(block) : false);
   return {
     dataState,
     refunded: Boolean(job?.refund),
     complaint: Boolean(ctx.complaint),
-    recordCount: rows.length,
-    firstDate: summary?.firstDate ?? "",
-    lastDate: summary?.lastDate ?? "",
+    // Informatīvie ieraksti (pirmspārdošanas sagatavošana, piezīme, nolasījums) nav vizītes (03.12).
+    recordCount: withoutDealerInfoOnlyRows(rows).length,
+    unspecifiedServiceCount: tagServiceScheduleOilRowsForBlock(rows, block).filter((r) => isUnspecifiedServiceWorks(r.works)).length,
+    // Periods un svaigums - no visiem dīlera ierakstiem (arī informatīvajiem: auto bija pie dīlera; 03.12).
+    firstDate: summary?.firstRecordDate || summary?.firstDate || "",
+    lastDate: summary?.lastRecordDate || summary?.lastDate || "",
     orderDateMs,
     majorWorks,
     odometerDrops,
     campaignsDone: Boolean(summary?.campaignsDone),
-    oilCoveragePct: block && rows.length > 0 ? oilCoverageOf(block, rows, orderDateMs) : null,
+    bev,
+    oilCoveragePct: !bev && block && rows.length > 0 ? oilCoverageOf(block, rows, orderDateMs) : null,
     paintSigns,
     taxiSignals,
     annualKm: annualKmOf(rows, block?.outvinReport?.vehicleInfo?.firstRegistration ?? ""),

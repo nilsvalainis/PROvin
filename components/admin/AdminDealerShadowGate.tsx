@@ -187,7 +187,7 @@ export function AdminDealerShadowFeedback({ gate, feedback, busy = false, onSubm
   const tone = dealerShadowTone(gate);
   const answered = feedback ?? null;
   const pill =
-    "rounded-md border px-2 py-1 text-[11px] font-medium transition disabled:opacity-50 max-md:min-h-9 max-md:text-[13px]";
+    "rounded-md border px-2 py-1 text-[11px] font-medium transition disabled:opacity-50 max-md:min-h-11 max-md:px-3 max-md:text-[13px]";
   return (
     <div
       className="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-[11px] max-md:text-[13px]"

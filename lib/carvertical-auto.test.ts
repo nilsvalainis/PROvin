@@ -97,7 +97,8 @@ beforeEach(() => {
   stubRelayFetch();
 });
 
-describe("CarVertical fona pirkums: aizsardzība", () => {
+// Importu grafa apstaigāšana CI aizņem ~5 s (fona darbi palielina grafu) - noklusētais 5 s limits par īsu.
+describe("CarVertical fona pirkums: aizsardzība", { timeout: 30_000 }, () => {
   it("automātiskās plūsmas nesasniedz fona pirkumu (ne moduli, ne API, ne autorizāciju)", () => {
     const reached = reachableProjectFiles(CARVERTICAL_AUTOMATIC_FLOW_SOURCE_FILES);
     for (const forbidden of [

@@ -58,14 +58,19 @@ export function oilChangeIntervalPdfBlockCss(): string {
       .pdf-oil-int__dim{color:#94a3b8;}
       .pdf-oil-int__start{font-weight:700;color:#0f172a;}
       .pdf-oil-int__over{color:${PDF_OIL_OVER_TEXT_HEX};font-weight:700;}
+      /* Sistēmas piezīme (Nils 01.12): ne kartīte - bez fona un rāmja, tikai plāna augšējā līnija, mazs pelēks teksts. */
       .pdf-oil-int__caution{
-        margin:10px 0 0;padding:10px 12px;border:1px solid var(--pdf-line-soft, #EEF1F4);border-radius:8px;background:#F8FAFC;
-        font-size:10px;line-height:1.45;color:#334155;
+        margin:12px 0 0;padding:7px 0 0;border:0;border-top:1px solid #E2E8F0;border-radius:0;background:none;
+        font-size:9px;line-height:1.45;color:#64748B;break-inside:avoid;page-break-inside:avoid;
       }
-      .pdf-oil-int__caution{border-color:#E2E8F0;background:#F8FAFC;}
-      .pdf-oil-int__caution-title{margin:0 0 8px;font-size:11px;font-weight:750;color:#0f172a;letter-spacing:-0.01em;}
-      .pdf-oil-int__caution p{margin:0 0 7px;}
-      .pdf-oil-int__caution p:last-of-type{margin-bottom:4px;}
+      .pdf-oil-int__caution-title{
+        display:flex;align-items:center;gap:4px;margin:0 0 4px;
+        font-size:9.5px;font-weight:650;color:#64748B;letter-spacing:0;
+      }
+      .pdf-oil-int__caution-icon{flex:none;width:10px;height:10px;color:#94A3B8;}
+      .pdf-oil-int__caution b{font-weight:650;color:#64748B;}
+      .pdf-oil-int__caution p{margin:0 0 3px;}
+      .pdf-oil-int__caution p:last-of-type{margin-bottom:0;}
       .pdf-oil-int__caution ul{margin:0;padding:0 0 0 16px;}
       .pdf-oil-int__caution li{margin:0 0 3px;}
       .pdf-oil-int__caution li:last-child{margin:0;}

@@ -11,7 +11,7 @@ import { AdminListingPeekMobileFilters } from "@/components/admin/AdminListingPe
 import { AdminMorningSummaryView } from "@/components/admin/AdminMorningSummaryView";
 import type { MorningQueueItem, MorningSummary } from "@/lib/admin-morning-summary";
 import { emptyArchiveCounts } from "@/lib/vin-memory-auction";
-import { renderHtml } from "@/lib/test-render";
+import { renderHtml, renderText } from "@/lib/test-render";
 
 /** 3. posms (22.11 makets v2, sadaļa 5): telefonā stikla stils un vienkāršojumi, funkcijas tās pašas. */
 describe("PRO pārējās lapas telefonā - 1. grupa", () => {
@@ -64,7 +64,9 @@ describe("PRO pārējās lapas telefonā - 1. grupa", () => {
     expect(html).toMatch(/data-amx-stats[^>]*>[\s\S]*<b>51<\/b><span>VIN<\/span>[\s\S]*<b>53<\/b><span>Openlane<\/span>/);
     expect(html).toContain("data-amx-recent");
     expect(html).toContain("Audi A6 Avant");
-    expect(html).toMatch(/data-amx-hint[^>]*>\s*Izsoļu portālu arhīvs ir mūsu VIN atmiņa/);
+    // 02.12: ievads vairs nav pastāvīgs teksts - tikai mazajā «i».
+    expect(html).toMatch(/data-admin-info-tip[\s\S]*Izsoļu portālu arhīvs ir mūsu VIN atmiņa/);
+    expect(html).not.toContain("data-amx-hint");
     expect(html).toContain('id="izsolu-meklesana"');
   });
 
@@ -72,7 +74,8 @@ describe("PRO pārējās lapas telefonā - 1. grupa", () => {
     const closed = renderHtml(<AdminListingPeekMobileFilters tab="pending" q="" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />);
     expect(closed).toContain('aria-label="Meklēt"');
     expect(closed).toContain('aria-expanded="false"');
-    expect(closed).toContain("Gaida 2");
+    // 03.12: skaits zem nosaukuma (segments 44 px, «Pabeigti 195» vairs netiek nogriezts).
+    expect(renderText(<AdminListingPeekMobileFilters tab="pending" q="" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />)).toMatch(/Gaida\s*2/);
     const open = renderHtml(<AdminListingPeekMobileFilters tab="pending" q="WAUZZZ" counts={{ pending: 2, completed: 194, rejected: 4, all: 200 }} />);
     expect(open).toContain('aria-expanded="true"');
   });

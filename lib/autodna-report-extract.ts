@@ -196,6 +196,25 @@ function autodnaTimelineDescription(lines: string[], title: string, priceRaw: st
   return desc;
 }
 
+/** Notikuma lauki, kas jau ir citās kolonnās (km, valsts, rezultāts, vieta, summa/cena). */
+const EVENT_COLUMN_RE =
+  /^(Odometra\s+r[āa]d[īi]jums$|Odometra\s+r[āa]d[īi]jums\s*[\d\s]+km$|[\d\s]+km$|Valsts\b|Rezult[āa]ts\b|Atra[šs]an[āa]s\s+vieta\b|Summa\b|Cena\b)/i;
+
+/**
+ * 03.12 (Nils: «no AutoDNA pietiekami labi neizvelkam datus»): pārējās notikuma rindas («Tehniskā apskate derīga
+ * līdz …», «Iepriekšējās reģistrācijas valsts …», «Jauns īpašnieks …», «Autostāvvieta …») - AI kontekstam.
+ */
+function eventDetails(lines: string[], title: string): string {
+  const out: string[] = [];
+  for (const raw of lines) {
+    const line = raw.replace(/\s+/g, " ").trim();
+    if (!line || line === title) continue;
+    if (EVENT_COLUMN_RE.test(line)) continue;
+    if (!out.includes(line)) out.push(line);
+  }
+  return out.join("; ").slice(0, 600);
+}
+
 function dedupeHistoryTimeline(rows: CarVerticalTimelineRow[]): CarVerticalTimelineRow[] {
   const seen = new Set<string>();
   const out: CarVerticalTimelineRow[] = [];
@@ -299,11 +318,15 @@ export function extractAutodnaReport(rawText: string): VendorReportExtract {
 
     // Zaudējumi → negadījumu josla. Apkopes darbi → dīlera tabula. Pārējie virsraksti → laikposms.
     if (title && !lossRaw && !isVendorServiceEventTitle(title)) {
+      const location = eventLocation(event.lines);
+      const details = eventDetails(event.lines, title);
       historyTimeline.push({
         date: event.date,
         country,
         description: autodnaTimelineDescription(event.lines, title, priceRaw),
         ...(odometer ? { odometer } : {}),
+        ...(location ? { location } : {}),
+        ...(details ? { details } : {}),
       });
     }
   }

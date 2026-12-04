@@ -496,6 +496,36 @@ export function parseIeprieksejasApskatesTaRow(raw: string): CsddTechnicalInspec
   return previousInspectionBlockToRow(block, date);
 }
 
+/**
+ * e.csdd «Tehniskie dati» galva virs «Iepriekšējās apskates dati» = JAUNĀKĀ (pašreizējā) apskate, piem.
+ * atkārtotā pārbaude pēc vērtējuma 2. Datums galvā nav - to ņem no nobraukuma vēstures pēc odometra.
+ * Bez datuma vai ja tā nav jaunāka par iepriekšējo - null (neko neizdomājam).
+ */
+export function parseCurrentInspectionAboveIeprieksejas(raw: string): {
+  row: CsddTechnicalInspectionRow;
+  odometer: string;
+  nextInspectionDateText: string;
+} | null {
+  const iep = parseIeprieksejasApskatesSection(raw);
+  if (!previousInspectionBlockHasData(iep)) return null;
+  const head = emptyCsddPreviousInspectionBlock();
+  parseMetadataIntoBlock(extractTehniskieDatiHead(raw), head);
+  if (!head.odometer.trim() || !(head.inspectionType.trim() || head.ratingLabel.trim())) return null;
+  if (head.odometer.trim() === iep.odometer.trim()) return null;
+  const date = findMileageDateForOdometer(raw, head.odometer);
+  if (!date) return null;
+  const iepDate = iep.inspectionDateText.trim();
+  if (iepDate && inspectionSortMs(date) <= inspectionSortMs(iepDate)) return null;
+  const detailed = parseDetailedRatingBlockFromRaw(raw);
+  const defects = normalizeDotDate(detailed.inspectionDateText) === date ? detailed.defects : [];
+  const nextM = head.nextInspectionDateText.match(/\d{2}[./]\d{2}[./]\d{4}/);
+  return {
+    row: previousInspectionBlockToRow({ ...head, defects }, date),
+    odometer: head.odometer.trim(),
+    nextInspectionDateText: nextM ? normalizeDotDate(nextM[0]) : "",
+  };
+}
+
 /** Dokumenta augšdaļa — „Pēdējā tehniskā apskate / TA datums”. */
 export function parseLastTechnicalInspectionHead(raw: string): {
   date: string;
@@ -727,16 +757,118 @@ export function resolveCsddInspectionDisplay(
   block: CsddPreviousInspectionBlock | null | undefined,
   rows: readonly CsddTechnicalInspectionRow[],
   prevInspectionDateIso?: string,
-): { showPrevBlock: boolean; historyRows: CsddTechnicalInspectionRow[] } {
+  opts?: CsddInspectionDisplayOpts,
+): CsddInspectionDisplay {
   const sorted = sortCsddInspectionRows(rows.filter((r) => r.date.trim()));
-  if (!block || !previousInspectionBlockHasData(block)) return { showPrevBlock: false, historyRows: sorted };
+  const base = { followUp: null, laterRecord: null, hidePrevNextDate: false };
+  if (!block || !previousInspectionBlockHasData(block)) return { ...base, showPrevBlock: false, historyRows: sorted };
   const date = prevBlockDate(block, prevInspectionDateIso);
-  if (!date) return { showPrevBlock: true, historyRows: sorted };
+  if (!date) return { ...base, showPrevBlock: true, historyRows: sorted };
   const ms = inspectionSortMs(date);
   const sameDay = (r: CsddTechnicalInspectionRow) => inspectionSortMs(r.date) === ms;
+  const newer = sorted.filter((r) => inspectionSortMs(r.date) > ms);
+  const blockLevel = csddRatingDigit(block.ratingLabel, block.ratingLevel);
+
+  // Pēc vērtējuma 2/3 sekojošā atkārtotā pārbaude: to rāda PIRMO, bloku zem tās (nevis paslēpj bloku).
+  const candidate = newer.length === 1 ? newer[0]! : null;
+  if (candidate && (blockLevel === 2 || blockLevel === 3) && isFollowUpInspection(candidate, ms)) {
+    const followMs = inspectionSortMs(candidate.date);
+    const nextIso = String(opts?.nextInspectionDateIso ?? "").trim();
+    const nextDisplay = nextIso ? isoDateToLvDisplay(nextIso) : "";
+    const level = csddRatingDigit(candidate.ratingLabel, candidate.ratingLevel);
+    return {
+      showPrevBlock: true,
+      historyRows: sorted.filter((r) => r !== candidate && !sameDay(r)),
+      followUp: {
+        row: candidate,
+        odometer: odometerForDate(opts?.mileageHistory, candidate.date),
+        // Faktiskais nākamās apskates termiņš no CSDD (tikai ja tas ir pēc atkārtotās pārbaudes).
+        nextInspectionDateText: nextDisplay && inspectionSortMs(nextDisplay) > followMs ? nextDisplay : "",
+        level,
+        passed: level === 0 || level === 1,
+      },
+      laterRecord: null,
+      hidePrevNextDate: true,
+    };
+  }
+
   const newestMs = sorted.length ? inspectionSortMs(sorted[0]!.date) : Number.NEGATIVE_INFINITY;
-  if (ms < newestMs && sorted.some(sameDay)) return { showPrevBlock: false, historyRows: sorted };
-  return { showPrevBlock: true, historyRows: sorted.filter((r) => !sameDay(r)) };
+  if (ms < newestMs && sorted.some(sameDay)) return { ...base, showPrevBlock: false, historyRows: sorted };
+
+  // Apskates rezultāta nav, bet CSDD nobraukumā ir vēlāks ieraksts drīz pēc vērtējuma 2/3 - tikai piezīme.
+  let laterRecord: CsddInspectionDisplay["laterRecord"] = null;
+  if ((blockLevel === 2 || blockLevel === 3) && newer.length === 0) {
+    const later = (opts?.mileageHistory ?? [])
+      .map((r) => ({ date: normalizeDotDate(r.date), odometer: normalizeOdometerDigits(r.odometer), ms: inspectionSortMs(r.date) }))
+      .filter((r) => r.ms > ms && r.ms - ms <= FOLLOW_UP_MAX_DAYS * DAY_MS && r.odometer)
+      .sort((a, b) => b.ms - a.ms)[0];
+    if (later) laterRecord = { date: later.date, odometer: later.odometer };
+  }
+  return { ...base, laterRecord, showPrevBlock: true, historyRows: sorted.filter((r) => !sameDay(r)) };
+}
+
+export type CsddInspectionDisplayOpts = {
+  /** CSDD nobraukuma vēsture - atkārtotās pārbaudes km pēc datuma. */
+  mileageHistory?: readonly { date: string; odometer: string }[];
+  /** CSDD «Nākamās apskates datums» (ISO) - faktiskais termiņš pēc atkārtotās pārbaudes. */
+  nextInspectionDateIso?: string;
+};
+
+export type CsddInspectionFollowUp = {
+  row: CsddTechnicalInspectionRow;
+  odometer: string;
+  nextInspectionDateText: string;
+  /** Kopējais vērtējums 0-3 (null - nav zināms). */
+  level: 0 | 1 | 2 | 3 | null;
+  /** Vērtējums 0/1 - apskate izieta. */
+  passed: boolean;
+};
+
+export type CsddInspectionDisplay = {
+  showPrevBlock: boolean;
+  historyRows: CsddTechnicalInspectionRow[];
+  /** Atkārtotā pārbaude pēc bloka apskates ar vērtējumu 2/3 - rāda virs bloka. */
+  followUp: CsddInspectionFollowUp | null;
+  /** Vēlāks CSDD nobraukuma ieraksts bez apskates rezultāta (tikai piezīme, rezultātu neizdomā). */
+  laterRecord: { date: string; odometer: string } | null;
+  /** Bloka «Nākamās apskates datums» (mēneša termiņš labošanai) vairs nav aktuāls. */
+  hidePrevNextDate: boolean;
+};
+
+/** Bloka paraksts, ja virs tā ir atkārtotā pārbaude (admin + PDF; EN/RU/DE - client-report-i18n). */
+export const CSDD_FOLLOW_UP_PREV_CAPTION_FIXED = "Iepriekšējā apskate - defekti novērsti atkārtotajā pārbaudē";
+export const CSDD_FOLLOW_UP_PREV_CAPTION_MINOR =
+  "Iepriekšējā apskate - atkārtotā pārbaude izieta ar pieļaujamiem defektiem";
+export const CSDD_FOLLOW_UP_PREV_CAPTION = "Iepriekšējā apskate";
+export const CSDD_FOLLOW_UP_PASSED_TEXT = "Izieta";
+export const CSDD_LATER_RECORD_TEXT = "CSDD reģistrēts vēlāks ieraksts - apskates rezultāts avotā nav norādīts.";
+
+export function csddFollowUpPrevCaption(f: CsddInspectionFollowUp): string {
+  if (f.level === 0) return CSDD_FOLLOW_UP_PREV_CAPTION_FIXED;
+  if (f.level === 1) return CSDD_FOLLOW_UP_PREV_CAPTION_MINOR;
+  return CSDD_FOLLOW_UP_PREV_CAPTION;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Atkārtotā pārbaude parasti mēneša laikā; rezerve kavējumam. */
+const FOLLOW_UP_MAX_DAYS = 62;
+
+function csddRatingDigit(label: string, level: 1 | 2 | 3 | null | undefined): 0 | 1 | 2 | 3 | null {
+  const m = String(label ?? "").trim().match(/^([0-3])(?!\d)/);
+  if (m) return Number(m[1]) as 0 | 1 | 2 | 3;
+  return level ?? null;
+}
+
+function isFollowUpInspection(row: CsddTechnicalInspectionRow, prevMs: number): boolean {
+  if (/atkārtot/i.test(row.inspectionType)) return true;
+  if (row.inspectionType.trim()) return false;
+  return inspectionSortMs(row.date) - prevMs <= FOLLOW_UP_MAX_DAYS * DAY_MS;
+}
+
+function odometerForDate(rows: CsddInspectionDisplayOpts["mileageHistory"], date: string): string {
+  const ms = inspectionSortMs(date);
+  const hit = (rows ?? []).find((r) => inspectionSortMs(r.date) === ms && r.odometer.trim());
+  return hit ? normalizeOdometerDigits(hit.odometer) : "";
 }
 
 /** Vērtējums 1/2/3, bet defektu saraksta avotā nav (nevis «nav trūkumu»). */
@@ -827,6 +959,10 @@ export function parseTechnicalInspectionHistory(raw: string): CsddTechnicalInspe
       rows.unshift(ieprieksejasRow);
     }
   }
+
+  // Vecais formāts: «Tehniskie dati» galva = jaunākā apskate (piem. atkārtotā), «Iepriekšējās apskates dati» = pirms tās.
+  const current = parseCurrentInspectionAboveIeprieksejas(raw);
+  if (current && !rows.some((r) => r.date.trim() === current.row.date)) rows.unshift(current.row);
 
   if (lastHead?.date && !rows.some((r) => r.date.trim() === lastHead.date)) {
     const ratingLevel = lastHead.ratingLabel

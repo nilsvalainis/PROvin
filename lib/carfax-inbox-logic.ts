@@ -59,10 +59,22 @@ export function carfaxPurchasePending(
   return !(Number.isFinite(saved) && saved >= at);
 }
 
-/** VIN no pielikuma nosaukuma «CARFAX - <VIN>.pdf» (arī «CARFAX-<VIN>.pdf»). */
+/**
+ * Pielikuma nosaukums «CARFAX - <VIN>.pdf» (Europe) vai «CARFAX US - <VIN>.pdf» (ASV atskaite - CARFAX to pievieno
+ * tai pašai vēstulei, ja VIN ir ASV vēsture). Arī «CARFAX-<VIN>.pdf», «CARFAX USA - <VIN>.pdf», «(1)».
+ */
+const CARFAX_FILE_NAME_RE = /^CARFAX(\s+USA?)?\s*-\s*([A-HJ-NPR-Z0-9]{17})(?:\s*\(\d+\))?\.pdf$/i;
+
+/** VIN no pielikuma nosaukuma (EU vai ASV). */
 export function carfaxVinFromFileName(name: string): string {
-  const m = String(name ?? "").trim().match(/^CARFAX\s*-\s*([A-HJ-NPR-Z0-9]{17})(?:\s*\(\d+\))?\.pdf$/i);
-  return m ? normalizeVin(m[1]) : "";
+  const m = String(name ?? "").trim().match(CARFAX_FILE_NAME_RE);
+  return m ? normalizeVin(m[2]) : "";
+}
+
+/** «CARFAX US - <VIN>.pdf» -> ASV atskaite. */
+export function carfaxFileNameIsUs(name: string): boolean {
+  const m = String(name ?? "").trim().match(CARFAX_FILE_NAME_RE);
+  return Boolean(m && m[1]);
 }
 
 export type CarfaxOrderCandidate = {

@@ -37,12 +37,14 @@ import { AdminResponsiveModal } from "@/components/admin/AdminResponsiveModal";
 import { DealerExtraList } from "@/components/admin/AdminDealerExtraMenu";
 import type { DealerExtraAvailability, DealerExtraKey } from "@/lib/dealer-pdf-extra";
 import {
+  DEALER_SIGNALS_BUTTON_ACTIVE_CLASS,
+  DealerSignalsCountBadge,
   DealerSignalsEditor,
   dealerSignalsEditorView,
   dealerSignalsReportTranslate,
 } from "@/components/admin/AdminDealerSignalsMenu";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
-import { dealerSignalsSectionOn, regenerateDealerSignals, type DealerSignalKind, type DealerSignalsState } from "@/lib/dealer-signals";
+import { dealerSignalsActiveCount, regenerateDealerSignalsFromData, type DealerSignalsDetected, type DealerSignalsState } from "@/lib/dealer-signals";
 import { isValidHttpUrl } from "@/lib/order-field-validation";
 
 /**
@@ -58,6 +60,8 @@ type Props = {
   onFlashMax: (selection: FlashMaxSelection) => void;
   /** Avotu bloki - lai FLASH MAX logā redzams, kurām sadaļām ir dati. */
   sourceBlocks?: WorkspaceSourceBlocks | null;
+  /** B2B pasūtījums: FLASH MAX klienta analīzes sadaļas pēc noklusējuma neatķeksētas. */
+  flashMaxB2b?: boolean;
   copilotOpen: boolean;
   copilotBusy: boolean;
   onOpenCopilot: () => void;
@@ -85,7 +89,7 @@ type Props = {
   /** «Signāli ārpus dīlera datiem» (saglabāts workspace). */
   dealerSignals?: DealerSignalsState | null;
   onDealerSignalsChange?: (next: DealerSignalsState) => void;
-  detectDealerSignals?: () => DealerSignalKind[];
+  detectDealerSignals?: () => DealerSignalsDetected;
   /** Signālu priekšskats klienta valodā (+ labotā teksta tulkojums). */
   dealerSignalsPreviewLang?: ClientReportLang;
   dealerSignalsSessionId?: string | null;
@@ -130,6 +134,9 @@ type Props = {
 
 const sheetRow =
   "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-medium text-[var(--color-apple-text)] transition hover:bg-black/[0.04] disabled:opacity-40 dark:hover:bg-white/[0.06]";
+
+/** «Signāli» ar signāliem PDF (Nils 29.11): spilgti sarkana rinda, balts teksts. */
+const sheetRowSignalsActive = `flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-semibold transition disabled:opacity-40 ${DEALER_SIGNALS_BUTTON_ACTIVE_CLASS}`;
 
 function PdfLangRow({
   progressKey,
@@ -228,6 +235,7 @@ export function AdminOrderMobileDock({
   onVinCopied,
   onMore,
   sourceBlocks,
+  flashMaxB2b,
   flashRequest = 0,
   pdfRequest = 0,
   onSend,
@@ -246,20 +254,18 @@ export function AdminOrderMobileDock({
     () => (dealerSignalsSessionId ? dealerSignalsReportTranslate(dealerSignalsSessionId) : null),
     [dealerSignalsSessionId],
   );
+  // Nils 29.11: efektīvais stāvoklis (noklusējums ieslēgts + auto ķekši) - arī aizvērtai rindai (sarkana + skaits).
   const signalsView = useMemo(
-    () =>
-      sheet === "pdf" && signalsOpen && detectDealerSignals
-        ? dealerSignalsEditorView(dealerSignals, detectDealerSignals)
-        : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sheet, signalsOpen, dealerSignals],
+    () => (sheet === "pdf" && detectDealerSignals ? dealerSignalsEditorView(dealerSignals, detectDealerSignals) : null),
+    [sheet, dealerSignals, detectDealerSignals],
   );
+  const signalsCount = dealerSignalsActiveCount(signalsView);
   const extraItems = useMemo(
     () => (sheet === "pdf" && extraOpen && getDealerExtraItems ? getDealerExtraItems(dealerExtra) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sheet, extraOpen, dealerExtra],
   );
-  const flashDraft = useFlashMaxDraft();
+  const flashDraft = useFlashMaxDraft({ b2b: flashMaxB2b });
   const [localNotice, setLocalNotice] = useState<AdminMobileDockStatus | null>(null);
   const [flashResultHidden, setFlashResultHidden] = useState(false);
   const noticeTimer = useRef<number | null>(null);
@@ -555,15 +561,17 @@ export function AdminOrderMobileDock({
             <div data-mobile-dealer-signals>
               <button
                 type="button"
-                className={`${sheetRow} pl-10`}
+                className={`${signalsCount > 0 ? sheetRowSignalsActive : sheetRow} pl-10`}
                 aria-expanded={signalsOpen}
+                data-dealer-signals-button
+                data-dealer-signals-active={signalsCount > 0 ? "true" : "false"}
                 onClick={() => setSignalsOpen((v) => !v)}
               >
                 <span className="min-w-0 flex-1">Signāli</span>
-                {dealerSignalsSectionOn(dealerSignals) ? (
-                  <span aria-label="Ir PDF" className="h-2.5 w-2.5 rounded-full bg-[#047857]" />
-                ) : null}
-                <span aria-hidden className="text-[var(--color-provin-muted)]">{signalsOpen ? "▴" : "▾"}</span>
+                {signalsCount > 0 ? <DealerSignalsCountBadge count={signalsCount} touch /> : null}
+                <span aria-hidden className={signalsCount > 0 ? "text-white" : "text-[var(--color-provin-muted)]"}>
+                  {signalsOpen ? "▴" : "▾"}
+                </span>
               </button>
               {signalsOpen && signalsView ? (
                 <div className="pb-2 pl-4">
@@ -573,9 +581,11 @@ export function AdminOrderMobileDock({
                     previewLang={dealerSignalsPreviewLang}
                     translate={signalsTranslate}
                     onChange={onDealerSignalsChange}
-                    onRegenerate={() =>
-                      onDealerSignalsChange(regenerateDealerSignals(signalsView, detectDealerSignals(), { keepEdits: false }))
-                    }
+                    onRegenerate={() => {
+                      const r = regenerateDealerSignalsFromData(signalsView, detectDealerSignals());
+                      onDealerSignalsChange(r.state);
+                      return r.notice;
+                    }}
                   />
                 </div>
               ) : null}

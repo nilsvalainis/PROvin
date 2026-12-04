@@ -90,11 +90,11 @@ export function pdfDocFooterCss(): string {
       .pdf-doc-footer__legal{display:flex;flex-direction:column;gap:11px;padding:13px 0 10px;}
       .pdf-doc-footer__heading{
         margin:0 0 4px;font-size:8px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;
-        color:#0061D2;line-height:1.3;
+        color:#0f172a;line-height:1.3;
       }
       .pdf-doc-footer__text{margin:0;font-size:9px;font-weight:400;line-height:1.5;color:#64748b;}
       .pdf-doc-footer__col--confidential{
-        padding:9px 12px;background:#F7F9FC;border-left:2px solid #0061D2;
+        padding:9px 12px;background:#F7F9FC;border-radius:6px;
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-doc-footer__col--confidential .pdf-doc-footer__text{font-weight:600;color:#475569;}

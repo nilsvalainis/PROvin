@@ -59,7 +59,7 @@ describe("dīlera dati «Sūtīt klientam» - visas valodas", () => {
     const m = buildDealerSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, lang: "de" });
     expect(m.subject).toBe(`PROVIN · Bericht fertig · Offizielle Händlerdaten · ${VIN}`);
     expect(m.text).toContain("die von Ihnen bestellten offiziellen Händlerdaten");
-    expect(m.text).toContain("Bei Fragen antworten Sie einfach auf diese E-Mail");
+    expect(m.text).toContain("antworten Sie einfach auf diese E-Mail");
     expect(m.text.endsWith("Mit freundlichen Grüßen,\nPROVIN.LV")).toBe(true);
   });
 

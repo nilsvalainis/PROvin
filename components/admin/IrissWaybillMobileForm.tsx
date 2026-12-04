@@ -3,6 +3,7 @@
 import { Car, Check, ChevronDown, ChevronRight, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { publishWaybillFormPlate, WAYBILL_SELECT_PLATE_EVENT } from "@/lib/iriss-waybill-live-plates";
+import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import styles from "@/components/admin/IrissWaybillMobileForm.module.css";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { IrissWaybillSavePdfButton } from "@/components/admin/IrissWaybillSavePdfButton";
@@ -442,9 +443,18 @@ export function IrissWaybillMobileForm({
         </div>
 
         <div className={styles.group}>
-          <label className={styles.label} htmlFor="wb-mobile-comment">
-            Komentārs <span className={styles.opt}>(nav obligāts)</span>
-          </label>
+          {/* 02.12 (11): paskaidrojums zem «i», nevis pastāvīgs teksts zem lauka. */}
+          <div className={styles.labelRow}>
+            <label className={styles.label} htmlFor="wb-mobile-comment">
+              Komentārs <span className={styles.opt}>(nav obligāts)</span>
+            </label>
+            <AdminInfoTip label="Par komentāru" align="end">
+              Tikai <b>piezīme Aivaram šai pavadzīmei</b> - viņš to neizpilda kā komandu un citi lietotāji to neredz.
+              {tradeAct
+                ? " Der, lai pateiktu, kur CSDD salīdzina numuru vai kādu auto rādīt, ja marka/modelis sarakstā nav skaidrs."
+                : ""}
+            </AdminInfoTip>
+          </div>
           <input
             id="wb-mobile-comment"
             className={styles.input}
@@ -454,12 +464,6 @@ export function IrissWaybillMobileForm({
             placeholder="193 uz BMW 330"
             autoComplete="off"
           />
-          <p className={styles.help}>
-            Tikai <b>piezīme Aivaram šai pavadzīmei</b> - viņš to neizpilda kā komandu un citi lietotāji to neredz.
-            {tradeAct
-              ? " Der, lai pateiktu, kur CSDD salīdzina numuru vai kādu auto rādīt, ja marka/modelis sarakstā nav skaidrs."
-              : ""}
-          </p>
         </div>
 
         {shownError ? (
@@ -474,10 +478,12 @@ export function IrissWaybillMobileForm({
 
       <div className={styles.live}>
       <div className={styles.secTitle}>
-        <span>{layout === "row" ? "Pie Aivara" : "CSDD pavadzīme"}</span>
+        <span className="inline-flex items-center gap-2">
+          {layout === "row" ? "Pie Aivara" : "CSDD pavadzīme"}
+          <AdminInfoTip label="Par Aivaru">Aivars izveido tikai pavadzīmes</AdminInfoTip>
+        </span>
         <span className={styles.count}>{working} darbā</span>
       </div>
-      <p className={styles.secNote}>Aivars izveido tikai pavadzīmes</p>
       <div className={styles.list} aria-live="polite">
         {rows.length === 0 ? (
           <p className={styles.empty}>Vēl nav pieprasījumu.</p>
@@ -1005,7 +1011,9 @@ export function IrissWaybillAutoEntry({
         </button>
       </div>
       {/* Nils 27.10: pogās viens vārds, skaidrojums vienā rindā zem tām (agrāk divrindu pogas). */}
-      <p className={styles.help}>No saraksta - tirdzniecībā pieņemti auto. Cits - ieraksti marku un modeli.</p>
+      <div className={styles.help}>
+        <AdminInfoTip label="Par auto izvēli">No saraksta - tirdzniecībā pieņemti auto. Cits - ieraksti marku un modeli.</AdminInfoTip>
+      </div>
       {showManual ? (
         <div className={styles.sub}>
           <input
@@ -1062,9 +1070,11 @@ export function IrissWaybillAutoEntry({
         </div>
       ) : null}
       {isB192 && showList && !b192Empty ? (
-        <p className={styles.help}>
-          Rādīti tikai auto, kas <b>pieņemti</b> tirdzniecībā SIA Dzintarzeme Auto vārdā. SIA ĪRISS auto šim numuram netiek rādīti.
-        </p>
+        <div className={styles.help}>
+          <AdminInfoTip label="Par B192 sarakstu">
+            Rādīti tikai auto, kas <b>pieņemti</b> tirdzniecībā SIA Dzintarzeme Auto vārdā. SIA ĪRISS auto šim numuram netiek rādīti.
+          </AdminInfoTip>
+        </div>
       ) : null}
       {(showManual && manualBrandModel.trim()) || (car && !car.accepted) ? (
         <span className={styles.tag}>Nav tirdzniecībā pieņemto auto sarakstā</span>

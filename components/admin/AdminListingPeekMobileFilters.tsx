@@ -49,12 +49,13 @@ export function AdminListingPeekMobileFilters({
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <AdminMobileSegments
+            size="lg"
             value={tab}
             onChange={(id) => push({ tab: id as TabId })}
             items={[
-              { id: "pending", label: `Gaida ${counts.pending}` },
-              { id: "completed", label: `Pabeigti ${counts.completed}` },
-              { id: "rejected", label: `Noraidīti ${counts.rejected}` },
+              { id: "pending", label: "Gaida", count: counts.pending },
+              { id: "completed", label: "Pabeigti", count: counts.completed },
+              { id: "rejected", label: "Noraidīti", count: counts.rejected },
               { id: "all", label: "Visi" },
             ]}
           />
@@ -65,7 +66,7 @@ export function AdminListingPeekMobileFilters({
           aria-expanded={searchOpen}
           data-amx-search-toggle
           onClick={() => setSearchOpen((v) => !v)}
-          className="am-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--am-fill)] text-[var(--am-ink)]"
+          className="am-press grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full bg-[var(--am-fill)] text-[var(--am-ink)]"
         >
           <AdminMobileIcon name="meklet" className="h-[18px] w-[18px]" />
         </button>

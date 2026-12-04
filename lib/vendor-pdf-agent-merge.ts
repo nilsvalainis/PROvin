@@ -175,6 +175,9 @@ export function buildVendorCopilotActions(
     }
   }
 
+  // Dīlera izdruka = dīlera avots; AutoDNA / CarVertical / Carfax = vendors (dīlera API prioritāte, 03.12).
+  const origin = extract.vendor === "dealer" ? "dealer" : "vendor";
+
   for (const entry of sortVendorServiceEntries(extract.serviceHistory)) {
     const works = formatVendorServiceWorksText(entry);
     if (!entry.date.trim() || !works) continue;
@@ -185,6 +188,7 @@ export function buildVendorCopilotActions(
       odometer: entry.odometer,
       location: entry.location,
       works,
+      origin,
       confidence: "high",
       note: `Apkope no ${vendorLabel(extract.vendor)} atskaites`,
     });
@@ -211,6 +215,7 @@ export function buildVendorCopilotActions(
         ...(accidentCheck ? { accidentCheck } : {}),
         ...(stolenCheck ? { stolenCheck } : {}),
         ...(dealerReport ? { override: true } : {}),
+        origin,
         confidence: "high",
         note: `Specifikācija no ${vendorLabel(extract.vendor)} atskaites`,
       });
@@ -227,6 +232,7 @@ export function buildVendorCopilotActions(
       type: "set_service_history",
       source: "auto_records",
       text: serviceFacts,
+      origin,
       confidence: "high",
       note: `Fakti no ${vendorLabel(extract.vendor)} atskaites`,
     });

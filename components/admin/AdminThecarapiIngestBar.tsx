@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { runOrderTaskJob } from "@/lib/admin-bg-jobs-client";
+import { THECARAPI_JOB_TYPE } from "@/lib/admin-bg-jobs-order-tasks";
 
 import { normalizeVin } from "@/lib/order-field-validation";
 import type { CcVinBlockState } from "@/lib/cc-vin-report";
@@ -60,6 +62,13 @@ export function AdminThecarapiIngestBar({
   const [note, setNote] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(preset ?? null);
   const vin = normalizeVin(orderVin);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (preset) {
@@ -105,6 +114,39 @@ export function AdminThecarapiIngestBar({
     setError(null);
     setNote(null);
     try {
+      // 02.12 (Nils): ielāde fonā serverī - drīkst pārslēgt lapu, serveris pats ieraksta pasūtījumā.
+      if (sessionId) {
+        const bg = await runOrderTaskJob({ type: THECARAPI_JOB_TYPE, sessionId, input: { vin, skipCache } }, { isAlive: () => alive.current });
+        if (bg !== "unavailable") {
+          if (!alive.current) return;
+          const job = bg.job;
+          if (bg.existing || !job) {
+            setNote("Ielasa fonā - dati ierakstīsies pasūtījumā.");
+            return;
+          }
+          if (job.status !== "done") {
+            setError(job.error || errorLv("upstream_error"));
+            return;
+          }
+          const r = job.result ?? {};
+          const num = (v: unknown, d: number) => (typeof v === "number" ? v : d);
+          const code = typeof r.errorCode === "string" ? r.errorCode : "";
+          const summary = typeof r.summary === "string" ? r.summary : "";
+          setStatus((prev) => ({
+            enabled: code !== "thecarapi_disabled" && code !== "missing_thecarapi_credentials" && (prev?.enabled ?? true),
+            used: num(r.used, prev?.used ?? used),
+            cap: num(r.cap, prev?.cap ?? cap),
+            cachedSummary: summary || prev?.cachedSummary || "",
+            cachedAt: (typeof r.cachedAt === "string" && r.cachedAt) || prev?.cachedAt || "",
+            cachedStatus: (typeof r.parseStatus === "string" && r.parseStatus) || prev?.cachedStatus || "",
+            cacheHasDetail: r.cacheHasDetail === true,
+          }));
+          if (code) setError(errorLv(code, summary));
+          else if (typeof r.draftError === "string") setError(typeof r.detail === "string" ? r.detail : errorLv("upstream_error"));
+          else if (r.partial === true) setNote("Ielādēts daļēji (laika limits) - nospied vēlreiz, lai papildinātu.");
+          return;
+        }
+      }
       const outcome = await runThecarapiIngest({ vin, sessionId, block: value, skipCache });
       const body = outcome.body;
       const resOk = outcome.status >= 200 && outcome.status < 300;

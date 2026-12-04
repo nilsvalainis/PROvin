@@ -97,9 +97,9 @@ describe("Signāli bez dīlera datiem", () => {
     expect(withDealerSignalsMessageBlock(t, "  ")).toBe(t);
   });
 
-  it("sūtīšanas logs saņem saglabātos signālus un rāda ķeksi «Signāli tekstā» tikai «Datu nav»", () => {
+  it("sūtīšanas logs saņem efektīvos signālus (Nils 29.11: noklusējums ieslēgts) un rāda ķeksi «Signāli tekstā» tikai «Datu nav»", () => {
     const ws = read("components/admin/OrderDetailWorkspace.tsx");
-    expect(ws).toMatch(/dealerSignals: ws\.dealerSignals \?\? null/);
+    expect(ws).toMatch(/dealerSignals: dealerSignalsView,/);
     const dlg = read("components/admin/AdminDealerSendDialog.tsx");
     expect(dlg).toContain("Signāli tekstā");
     expect(dlg).toMatch(/situation === "no_data" && signalsCount > 0/);

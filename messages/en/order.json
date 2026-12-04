@@ -42,7 +42,7 @@
     "operatorSubmitButton": "Create order",
     "operatorSubmitLoading": "Creating order…",
     "errors": {
-      "withdrawalRequired": "To continue to payment, please tick the confirmation (terms, privacy policy, authorisation and right of withdrawal).",
+      "withdrawalRequired": "To continue to payment, please confirm the statement (terms, privacy policy, authorisation and right of withdrawal).",
       "checkoutFailed": "Could not prepare the payment.",
       "operatorFailed": "Could not create the order.",
       "noUrl": "No payment URL received.",

@@ -14,7 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
-import { useBlackFridayPlanPrice } from "@/components/promo/BlackFridayPromo";
+import { PromoOmnibusLine, PromoPrice, useBlackFridayBrandedPrice } from "@/components/promo/BlackFridayPromo";
 import {
   blackFridayCountdownLine,
   blackFridayCountdownParts,
@@ -130,7 +130,7 @@ function SaveCheck() {
 /** 1. Augšējā josla B4. */
 export function BlackFridayTopBarB() {
   const locale = useLocale();
-  const promo = useBlackFridayPlanPrice("dealer");
+  const promo = useBlackFridayBrandedPrice("dealer");
   if (!promo) return null;
   const c = getBlackFridayCopy(locale);
   return (
@@ -185,7 +185,7 @@ function useHeroCardVisible(active: boolean): boolean {
 export function BlackFridayCapsuleB() {
   const locale = useLocale();
   const pathname = usePathname() ?? "/";
-  const promo = useBlackFridayPlanPrice("dealer");
+  const promo = useBlackFridayBrandedPrice("dealer");
   const allowed = Boolean(promo) && overlayAllowed(pathname);
   const heroVisible = useHeroCardVisible(allowed);
   if (!promo || !allowed) return null;
@@ -318,7 +318,7 @@ export function BlackFridayDialogB({
 export function BlackFridayPopupB({ delayMs = POPUP_DELAY_MS }: { delayMs?: number }) {
   const locale = useLocale();
   const pathname = usePathname() ?? "/";
-  const promo = useBlackFridayPlanPrice("dealer");
+  const promo = useBlackFridayBrandedPrice("dealer");
   const allowed = Boolean(promo) && overlayAllowed(pathname);
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -374,8 +374,9 @@ export function BlackFridayPopupB({ delayMs = POPUP_DELAY_MS }: { delayMs?: numb
 /** 4. Hero dīlera rindas cena: «-30 %» čips + pārsvītrotā, lielā jaunā cena, «Ietaupi 7,50 €». */
 export function BlackFridayHeroPriceB({ regularLabel }: { regularLabel: string }) {
   const locale = useLocale();
-  const promo = useBlackFridayPlanPrice("dealer");
-  if (!promo) return <>{regularLabel}</>;
+  const promo = useBlackFridayBrandedPrice("dealer");
+  /** Bez BF zīmola: vienkārša akcijas cena (pārsvītrots + jaunā) vai parastā cena. */
+  if (!promo) return <PromoPrice planId="dealer" regularLabel={regularLabel} />;
   return (
     <span className={`${s.root} ${s.em}`} data-promo={promo.promoId}>
       <span className={s.emRow}>
@@ -391,8 +392,8 @@ export function BlackFridayHeroPriceB({ regularLabel }: { regularLabel: string }
 /** Hero dīlera rindas Omnibus rinda (zem apraksta). */
 export function BlackFridayHeroOmnibusB() {
   const locale = useLocale();
-  const promo = useBlackFridayPlanPrice("dealer");
-  if (!promo) return null;
+  const promo = useBlackFridayBrandedPrice("dealer");
+  if (!promo) return <PromoOmnibusLine planId="dealer" />;
   return (
     <i className={`${s.root} ${s.omniSmall}`} data-omnibus>
       {omnibusLowestPriceLine(promo.lowest30dCents, locale)}
@@ -402,7 +403,7 @@ export function BlackFridayHeroOmnibusB() {
 
 /** Hero dīlera rindas «BLACK FRIDAY» lente (redzama, kad rinda izvēlēta). */
 export function BlackFridayHeroRibbonB() {
-  const promo = useBlackFridayPlanPrice("dealer");
+  const promo = useBlackFridayBrandedPrice("dealer");
   if (!promo) return null;
   return (
     <span className={s.rib} aria-hidden>
@@ -422,11 +423,11 @@ export const bfHeroClasses = {
 /** #dilera-dati virsraksta rinda: «Datu atskaite · ~~24,99 €~~ 17,49 € [-30 %]». */
 export function BlackFridayDealerKickerB({ label, regularLabel }: { label: string; regularLabel: string }) {
   const locale = useLocale();
-  const promo = useBlackFridayPlanPrice("dealer");
+  const promo = useBlackFridayBrandedPrice("dealer");
   if (!promo) {
     return (
       <>
-        {label} · {regularLabel}
+        {label} · <PromoPrice planId="dealer" regularLabel={regularLabel} />
       </>
     );
   }
@@ -444,8 +445,9 @@ export function BlackFridayDealerKickerB({ label, regularLabel }: { label: strin
 /** 4. #dilera-dati cenu bloks B4 (simetrisks: -30% | līnija | cena). */
 export function BlackFridayDealerBoxB() {
   const locale = useLocale();
-  const promo = useBlackFridayPlanPrice("dealer");
-  if (!promo) return null;
+  const promo = useBlackFridayBrandedPrice("dealer");
+  /** Bez BF zīmola: tikai ES Omnibus rinda (ja vienkārša akcija aktīva). */
+  if (!promo) return <PromoOmnibusLine planId="dealer" />;
   const c = getBlackFridayCopy(locale);
   return (
     <div className={`${s.root} ${s.dbox}`} data-promo-box>

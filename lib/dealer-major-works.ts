@@ -212,6 +212,14 @@ const BODY_ELECTRICAL_NOT_PANEL_RE =
 const WASHER_FLUID_RE =
   /scheibenklar|scheibenwasch|washer\s+fluid|windscreen\s+washer|windshield\s+washer|stiklu\s+mazg/u;
 
+/**
+ * 01.12 (A2, Nils): stiklu mazgāšanas / pretaizsalšanas šķidrumi, koncentrāti, tīrīšanas un dezinfekcijas
+ * līdzekļi ir apkopes palīgmateriāli, ne virsbūves / stikla darbs („Scheibenreiniger Konzentrat”,
+ * „Vējstikla mazgāšanas līdzeklis”, „Desinfektionsmittel”).
+ */
+const AUX_CHEMICAL_RE =
+  /scheibenreinig\p{L}*|scheibenfrost\p{L}*|scheibenenteis\p{L}*|\benteiser\p{L}*|frostschutz\p{L}*|reinigungsmittel|glasreinig\p{L}*|screen\s*wash|\bwasher\b|de[\s-]?icer|(?:vej)?stikl\p{L}*\s+(?:mazgasan|tirisan)\p{L}*|(?:mazgasan|tirisan|dezinfekc)\p{L}*\s+(?:skidr|lidzekl|koncentrat|antifriz)\p{L}*|antifriz\p{L}*|koncentrat\p{L}*|konzentrat\p{L}*|concentrate|dezinfekc\p{L}*|desinfekt\p{L}*|disinfect\p{L}*|stikla\s+tiritaj\p{L}*/u;
+
 /** Akmens skaida / čipa pārbaude vai remonts nav stikla nomaiņa. */
 const GLASS_CHIP_CHECK_RE =
   /steinschlag|stone\s+chip|chip\s+(?:repair|check|inspect)|glass\s+chip|stikla\s+(?:skabarg|skaid)|akmens\s+triecien|скол/u;
@@ -391,7 +399,12 @@ function isInteriorTrim(folded: string): boolean {
 
 function isWasherFluid(folded: string): boolean {
   WASHER_FLUID_RE.lastIndex = 0;
-  return WASHER_FLUID_RE.test(folded);
+  if (WASHER_FLUID_RE.test(folded)) return true;
+  if (!AUX_CHEMICAL_RE.test(folded)) return false;
+  // Ja tajā pašā klauzulā ir pati stikla nomaiņa vai krāsošana - tas paliek virsbūves darbs.
+  if (isPaintWork(folded)) return false;
+  GLASS_UNIT_REPLACE_RE.lastIndex = 0;
+  return !GLASS_UNIT_REPLACE_RE.test(folded);
 }
 
 /** Dzinēja dekoratīvais / apakšējais vāks (Motorabdeckung) nav virsbūves panelis. */

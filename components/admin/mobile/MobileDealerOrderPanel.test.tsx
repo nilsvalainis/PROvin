@@ -8,6 +8,7 @@ import {
   type MobileDealerOrderPanelViewProps,
 } from "@/components/admin/mobile/MobileDealerOrderPanel";
 import { AmxStatusIcon } from "@/components/admin/mobile/AdminMobileGlass";
+import { MobileDealerSignalsRowsView } from "@/components/admin/mobile/MobileDealerSignalsRows";
 import { adminIngestFromDealerJob } from "@/lib/admin-mobile-ingest";
 import { renderHtml, renderText } from "@/lib/test-render";
 
@@ -149,5 +150,50 @@ describe("Dīlera pasūtījums telefonā - B1 «Darbību režģis»", () => {
     expect(outside.trim()).toBe("");
     expect(css).toContain("@media (max-width: 767px)");
     expect(src("app/admin/layout.tsx")).toContain('import "./mobile/glass.css";');
+  });
+
+  it("03.12: secība statuss -> dati -> signāli -> pārbaude -> darbības", () => {
+    const html = renderHtml(
+      <MobileDealerOrderPanelView {...props({ signals: <div>SIGNALU-RINDA</div>, checks: <div>RISKS</div> })} />,
+    );
+    const at = (k: string) => html.indexOf(`data-mobile-dealer-step="${k}"`);
+    expect(at("dati")).toBeGreaterThan(html.indexOf("Ielasīts · 14 ieraksti"));
+    expect(at("dati")).toBeLessThan(at("signali"));
+    expect(at("signali")).toBeLessThan(at("parbaude"));
+    expect(at("parbaude")).toBeLessThan(at("sutit"));
+    expect(html.indexOf("SIGNALU-RINDA")).toBeLessThan(html.indexOf("RISKS"));
+    expect(html.indexOf("RISKS")).toBeLessThan(html.indexOf("amx-grid2"));
+    // Bez signālu tilta (piem. vecs izsaukums) sadaļu nerāda.
+    expect(renderHtml(<MobileDealerOrderPanelView {...props()} />)).not.toContain('data-mobile-dealer-step="signali"');
+  });
+
+  it("03.12: «Signāli» rinda telefonā - sarkana ar skaitu, ja signāli PDF; citādi «Nav PDF»; «+ Extra» skaits", () => {
+    const on = renderHtml(<MobileDealerSignalsRowsView signalsCount={3} extraCount={2} onOpenSignals={noop} onOpenExtra={noop} />);
+    expect(on).toContain('data-dealer-signals-active="true"');
+    expect(on).toContain("amx-row--signals-on");
+    expect(on).toContain('data-dealer-signals-count="3"');
+    expect(renderText(<MobileDealerSignalsRowsView signalsCount={3} extraCount={2} onOpenSignals={noop} onOpenExtra={noop} />)).toContain("2 PDF");
+    const off = renderText(<MobileDealerSignalsRowsView signalsCount={0} extraCount={0} onOpenSignals={noop} onOpenExtra={noop} />);
+    expect(off).toContain("Nav PDF");
+    expect(off).toContain("+ Extra");
+  });
+
+  it("03.12: darba vieta padod signālu tiltu; doka «Sūtīt» atver dīlera logu (notikums)", () => {
+    const w = src("components/admin/OrderDetailWorkspace.tsx");
+    const panel = w.slice(w.indexOf("<MobileDealerOrderPanel"), w.indexOf("<AdminOrderCountryTimelineStrip"));
+    expect(panel).toContain("detect: detectDealerSignalKinds");
+    expect(panel).toContain("onChange: setDealerSignals");
+    expect(panel).toContain("getExtraItems: getDealerExtraItems");
+    const send = w.slice(w.indexOf("const mobileSend = () => {"), w.indexOf("const mobileSend = () => {") + 600);
+    expect(send).toContain("new CustomEvent(MOBILE_DEALER_SEND_EVENT)");
+    const p = src("components/admin/mobile/MobileDealerOrderPanel.tsx");
+    expect(p).toContain("window.addEventListener(MOBILE_DEALER_SEND_EVENT, onSend)");
+  });
+
+  it("03.12: zilās/sarkanās pogas teksts nepārkrāsojas melns; režģis neiziet ārpus malas", () => {
+    const css = src("app/admin/mobile/glass.css");
+    expect(css).toMatch(/\.amx-btn > span \{\s*color: inherit !important;/);
+    expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+    expect(src("app/admin/mobile/order-glass.css")).toMatch(/\[data-amx-primary="true"\] span \{\s*color: inherit !important;/);
   });
 });

@@ -359,6 +359,69 @@ describe("production corpus regressions (anonymized)", () => {
     expect(isMajorAssemblyRepairWork(BMW_SCHEIBENKLAR_WASHER, "body_glass")).toBe(false);
     expect(hasAnyMajorAssemblyRepair(BMW_SCHEIBENKLAR_WASHER)).toBe(false);
   });
+
+  it("01.12 A2: stiklu mazgāšanas / pretaizsalšanas šķidrumi, koncentrāti un dezinfekcija nav virsbūve / stikls", () => {
+    for (const works of [
+      "Scheibenreiniger Konzentrat (83192298194)",
+      "SCHEIBENREINIGER-KONZENTRAT 1L (83122298194)",
+      "Scheibenfrostschutz (83192298195)",
+      "Scheibenenteiser (83192298196)",
+      "Vējstikla mazgāšanas antifrīzs/koncentrāts (83192298194)",
+      "Vējstikla mazgāšanas līdzeklis (83192298194)",
+      "Vējstikla tīrīšanas līdzeklis (83192298194)",
+      "Dezinfekcijas līdzeklis (83192298194)",
+      "Inspektion mit Ölservice\nScheibenreiniger Konzentrat (83192298194)\nDesinfektionsmittel (83192298199)",
+    ]) {
+      expect(isMajorAssemblyRepairWork(works, "body_glass")).toBe(false);
+      expect(dealerMajorAssembliesInWork(works)).toEqual([]);
+    }
+  });
+
+  it("04.12 A2: Auto-Zentrum Mini (Witten, 55 439 km) apkopes vizīte - šķidrumi / ķīmija nav virsbūve / stikls", () => {
+    const visit = [
+      "CASTROL LongLife 04 vieglas gaitas eļļa 5W-30 + DPF (FT999990005)",
+      "Eļļas filtra komplekts (11422247392)",
+      "Salona filtrs ar aktīvo ogli (64110008138)",
+      "Bremžu šķidrums DOT4, zemas viskozitātes (83130143437)",
+      "Bremžu kluči bez azbesta (34116761252)",
+      "Bremžu disks",
+      "Dezinfekcijas līdzeklis",
+      "Vējstikla mazgāšanas antifrīzs (83199407898)",
+      "Vējstikla mazgāšanas koncentrāts (83120404886)",
+      "Pretkorozijas aizsarglīdzeklis (FT999930080)",
+      "Remonta komplekts",
+    ].join("\n");
+    expect(dealerMajorAssembliesInWork(visit)).not.toContain("body_glass");
+    expect(hasAnyMajorAssemblyRepair(visit)).toBe(false);
+  });
+
+  it("04.12 A2: DE / EN šķidrumu rindas (Scheibenwaschmittel, Frostschutz, washer fluid, AdBlue) nav virsbūve / stikls", () => {
+    for (const works of [
+      "Scheibenwaschmittel",
+      "Frostschutz",
+      "Scheibenfrostschutz Konzentrat",
+      "Frostschutzmittel Konzentrat",
+      "Windscreen washer fluid",
+      "Windshield washer additive",
+      "Washer fluid concentrate",
+      "Wischwasser",
+      "Glasreiniger",
+      "AdBlue",
+    ]) {
+      expect(dealerMajorAssembliesInWork(works)).not.toContain("body_glass");
+    }
+  });
+
+  it("01.12 A2: īsta stikla nomaiņa / krāsošana paliek virsbūve / stikls arī blakus šķidrumiem", () => {
+    for (const works of [
+      "Windschutzscheibe erneuert (51317345678)",
+      "Vējstikla nomaiņa\nVējstikla mazgāšanas līdzeklis (83192298194)",
+      "Heckscheibe ersetzt, Scheibenreiniger nachgefüllt",
+      "Spārna krāsošana, krāsa un palīglīdzekļi",
+    ]) {
+      expect(dealerMajorAssembliesInWork(works)).toEqual(["body_glass"]);
+    }
+  });
 });
 
 describe("windscreen and window glass replacement stays in Lielie darbi", () => {

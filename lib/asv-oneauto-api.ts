@@ -199,7 +199,7 @@ export async function fetchAsvProducts(opts: {
   if (opts.sessionId && parsed.imageHints.length > 0) {
     const byTitle = new Map<string, string[]>();
     for (const hint of parsed.imageHints.slice(0, ASV_MAX_PHOTOS)) {
-      const title = hint.title.trim() || "Negadījumu / izsoļu foto";
+      const title = hint.title.trim() || "Bojājumu / izsoļu foto";
       const list = byTitle.get(title) ?? [];
       if (list.length >= 12) continue;
       const jpeg = await downloadHintJpeg(hint.url);

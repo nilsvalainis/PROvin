@@ -194,6 +194,78 @@ describe("Traficom relejs: koda gaidīšana plūsmā", () => {
     expect(events.some((e) => e.codeExpired === true)).toBe(true);
   });
 
+  it("01.12 regresija: lapā paliek 00:00 -> viens codeExpired, bez paziņojumu vētras, timeout pēc 3 min (nevis 10)", async () => {
+    const broker = createBrowserCodeBroker();
+    const events: Array<Record<string, unknown>> = [];
+    const start = Date.parse("2026-12-01T14:19:47Z");
+    let t = start;
+    const page = fakePage(() => {
+      const left = Math.max(0, 43 - Math.floor((t - start) / 1000));
+      return EN_TEXT.replace("00:43", `00:${String(left).padStart(2, "0")}`);
+    });
+    const res = await awaitBrowserCode(page, {
+      broker,
+      attempt: 1,
+      rejected: false,
+      // Reālais cikls ~2,5 s (momentuzņēmums + atzvans + pauze).
+      now: () => (t += 2500),
+      pollMs: 0,
+      onProgress: async (_s: string, extra: Record<string, unknown>) => {
+        events.push(extra);
+      },
+    });
+    expect(res).toEqual({ status: "timeout" });
+    expect(events.filter((e) => !e.codeExpired)).toHaveLength(1);
+    expect(events.filter((e) => e.codeExpired)).toHaveLength(1);
+    expect(t - start).toBeLessThan(5 * 60_000);
+  });
+
+  it("nekustīgs taimeris (00:43) -> termiņu skaita releja pulkstenis, viens paziņojums", async () => {
+    const broker = createBrowserCodeBroker();
+    const events: Array<Record<string, unknown>> = [];
+    const start = Date.parse("2026-12-01T14:19:47Z");
+    let t = start;
+    const res = await awaitBrowserCode(fakePage(() => EN_TEXT), {
+      broker,
+      attempt: 1,
+      rejected: false,
+      now: () => (t += 2500),
+      pollMs: 0,
+      onProgress: async (_s: string, extra: Record<string, unknown>) => {
+        events.push(extra);
+      },
+    });
+    expect(res).toEqual({ status: "timeout" });
+    expect(events.filter((e) => !e.codeExpired)).toHaveLength(1);
+    expect(events.filter((e) => e.codeExpired)).toHaveLength(1);
+  });
+
+  it("jauns kods (taimeris 00:00 -> 00:43) -> paziņo vēlreiz ar jaunu termiņu", async () => {
+    const broker = createBrowserCodeBroker();
+    const events: Array<Record<string, unknown>> = [];
+    let t = Date.parse("2026-12-01T14:19:47Z");
+    let text = EN_TEXT;
+    let n = 0;
+    const res = await awaitBrowserCode(fakePage(() => text), {
+      broker,
+      attempt: 1,
+      rejected: false,
+      now: () => t,
+      pollMs: 0,
+      onProgress: async (_s: string, extra: Record<string, unknown>) => {
+        events.push(extra);
+        n++;
+        t += 50_000;
+        if (n === 1) text = EN_TEXT.replace("00:43", "00:00");
+        if (n === 2) text = EN_TEXT;
+        if (n === 3) broker.submit("4821");
+      },
+    });
+    expect(res).toEqual({ status: "code", code: "4821" });
+    expect(events.map((e) => Boolean(e.codeExpired))).toEqual([false, true, false]);
+    expect(events[2].codeExpiresAt).not.toBe(events[0].codeExpiresAt);
+  });
+
   it("lapa pazūd (eParaksts pieņēma) -> left; admins lūdz jaunu -> renew", async () => {
     const broker = createBrowserCodeBroker();
     let host = "eidas.eparaksts.lv";

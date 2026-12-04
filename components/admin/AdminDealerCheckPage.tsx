@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDealerCoverageKbRow } from "@/components/admin/AdminDealerCoverageKbRow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -662,6 +663,12 @@ export function AdminDealerCheckPage({
             {csddError}
           </p>
         ) : null}
+        <AdminDealerCoverageKbRow
+          className="mt-2"
+          vin={vin}
+          make={csddPreview?.make ?? null}
+          year={csddPreview?.year || csddPreview?.firstRegistrationIso || null}
+        />
 
         <h2 className="mb-3 mt-[18px] flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.5px] text-[#3a3a3c]">
           OneAuto avoti

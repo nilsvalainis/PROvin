@@ -24,7 +24,7 @@ function Big({ n, label, tone }: { n: number | null; label: string; tone?: "warn
 
 function deadlineText(tile: ProHomeTile | undefined): string {
   if (!tile || tile.nextDeadlineFromUnix == null) return "";
-  return `tuvākais ${formatAdminMobileDeadlineTag(tile.nextDeadlineFromUnix).label.replace(/^Atlikušas /, "")}`;
+  return `tuvākais ${formatAdminMobileDeadlineTag(tile.nextDeadlineFromUnix, { windowMs: tile.windowMs }).label.replace(/^Atlikušas /, "")}`;
 }
 
 /** Pavadzīmju termiņi: rindu skaits seko izmēram (S 2, M 4, L 6), pārējie kā "+N". */

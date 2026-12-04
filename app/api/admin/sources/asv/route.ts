@@ -4,10 +4,10 @@
  */
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { fetchAsvProducts } from "@/lib/asv-oneauto-api";
 import { parseAsvProductIds } from "@/lib/asv-catalog";
 import { normalizeAsvBlock } from "@/lib/asv-report";
 import { getOneautoApiConfig } from "@/lib/oneauto-api";
+import { runAsvManualIngest } from "@/lib/asv-manual-ingest";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 
@@ -42,43 +42,6 @@ export async function POST(req: Request) {
   const sessionId = sessionRaw && isSafeOrderDraftSessionId(sessionRaw) ? sessionRaw : undefined;
   const reportId = typeof o.reportId === "string" ? o.reportId.trim().slice(0, 80) : "";
   const prev = normalizeAsvBlock(o.block);
-
-  try {
-    const fetched = await fetchAsvProducts({
-      vin,
-      products,
-      sessionId,
-      reportId: reportId || undefined,
-      prev,
-    });
-    const allFailed = products.every(
-      (id) => fetched.results[id]?.ok === false && fetched.results[id]?.error !== "no_data",
-    );
-    const failCodes = products.map((id) => fetched.results[id]?.error ?? "upstream_error");
-    const allPending = failCodes.every((c) => c === "pending");
-    const balanceFail = failCodes.includes("insufficient_balance");
-    if (allFailed && balanceFail) {
-      return NextResponse.json({ error: "insufficient_balance", ...fetched }, { status: 402 });
-    }
-    if (allFailed && allPending) {
-      return NextResponse.json({ error: "pending", ...fetched }, { status: 202 });
-    }
-    if (allFailed && failCodes.every((c) => c === "service_not_enabled")) {
-      return NextResponse.json({ error: "service_not_enabled", ...fetched }, { status: 403 });
-    }
-    if (allFailed && failCodes.every((c) => c === "api_unavailable")) {
-      return NextResponse.json({ error: "api_unavailable", ...fetched }, { status: 502 });
-    }
-    if (allFailed) {
-      return NextResponse.json({ error: "upstream_error", ...fetched }, { status: 502 });
-    }
-    return NextResponse.json({ ok: true, ...fetched });
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    if (msg === "missing_oneauto_credentials") {
-      return NextResponse.json({ error: "missing_oneauto_credentials" }, { status: 503 });
-    }
-    console.error("[admin/sources/asv]", msg);
-    return NextResponse.json({ error: "upstream_error", detail: msg }, { status: 502 });
-  }
+  const out = await runAsvManualIngest({ vin, products, sessionId, reportId, prev });
+  return NextResponse.json(out.body, { status: out.status });
 }

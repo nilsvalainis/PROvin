@@ -23,6 +23,8 @@ type Props = {
   /** PRO pasūtījuma labā josla — zibens ikona, bez fona. */
   rail?: boolean;
   sourceBlocks?: WorkspaceSourceBlocks | null;
+  /** B2B pasūtījums: klienta analīzes sadaļas pēc noklusējuma neatķeksētas. */
+  b2b?: boolean;
 };
 
 function RailFlashLightningIcon({ className }: { className?: string }) {
@@ -50,9 +52,10 @@ export function AdminFlashMaxButton({
   compact,
   rail,
   sourceBlocks,
+  b2b,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const draft = useFlashMaxDraft();
+  const draft = useFlashMaxDraft({ b2b });
   const rootRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   // Datu pārbaude tikai atvērtam logam (poga ir lapā vienmēr; nobraukuma un avotu savākšana nav lēta).

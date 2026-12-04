@@ -1,7 +1,8 @@
 /**
  * Klienta saziņas atzīmes: dīlera datu «Sūtīt klientam» žurnāls un Google atsauksmes lūgums.
  * GET ?sessionId= - atzīmes + automātiskā atsauksmes lūguma stāvoklis.
- * POST action: dealer_send | audit_send | review_request | review_queue | review_opt_out | review_settings.
+ * POST action: dealer_send | audit_send | review_request | review_repeat | review_queue | review_scores |
+ * review_opt_out | review_settings | client_reaction.
  * Atsauksmes e-pastu automātiski sūta cron (`/api/cron/review-ask`) vai admina poga; WhatsApp tikai atzīmē
  * (ziņu atver admins). `review_opt_out` - «Nelūgt» / «Atcelt».
  */
@@ -19,7 +20,11 @@ import { orderCarFromCsdd } from "@/lib/ltab-auto";
 import { CLIENT_REPORT_LANGS, type ClientReportLang } from "@/lib/client-report-i18n";
 import {
   auditSendRecordFromInput,
+  isClientReaction,
   isDealerSendChannel,
+  isOrderCancelledByClientMarks,
+  withClientReaction,
+  withReviewRepeat,
   isDealerSendSituation,
   withAuditSend,
   withDealerSend,
@@ -28,6 +33,7 @@ import {
 } from "@/lib/order-client-marks";
 import {
   buildReviewAskEmail,
+  buildReviewRepeatEmail,
   reviewAskPlannedAt,
   reviewAskPolicyFromDoc,
   reviewCarLabel,
@@ -38,12 +44,30 @@ import { enqueueReviewAskAfterReport, readReviewAskDoc, readReviewAskEntry, upda
 import { auditSendReviewDecision } from "@/lib/audits-send-message";
 import { readOrderClientMarks, updateOrderClientMarks } from "@/lib/order-client-marks-store";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
+import { reviewQueueProduct, reviewQueueState } from "@/lib/review-queue";
+import { computeReviewQueueScore } from "@/lib/review-queue-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const QUEUE_MAX_IDS = 200;
+const QUEUE_MAX_IDS = 300;
+/** Reitingu aprēķins lasa melnrakstu - vienā pieprasījumā ne vairāk. */
+const SCORES_MAX_IDS = 60;
+
+async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (i < items.length) {
+        const k = i++;
+        out[k] = await fn(items[k]!);
+      }
+    }),
+  );
+  return out;
+}
 
 export async function GET(req: Request) {
   if (!(await getAdminSession())) {
@@ -105,14 +129,47 @@ export async function POST(req: Request) {
       .filter((v): v is string => typeof v === "string" && isSafeOrderDraftSessionId(v))
       .slice(0, QUEUE_MAX_IDS);
     const completed = await getAuditCompletedAtMap(ids);
-    const items = await Promise.all(
-      ids.map(async (id) => {
-        const completedAt = completed.get(id) ?? null;
-        const marks = completedAt ? await readOrderClientMarks(id) : {};
-        return { id, completedAt, reviewRequestedAt: marks.reviewRequestedAt ?? null };
-      }),
-    );
+    const nowMs = Date.now();
+    const items = await mapLimit(ids, 12, async (id) => {
+      const completedAt = completed.get(id) ?? null;
+      const marks = completedAt ? await readOrderClientMarks(id) : {};
+      const item = {
+        id,
+        completedAt,
+        reviewRequestedAt: marks.reviewRequestedAt ?? null,
+        reviewRequestChannel: marks.reviewRequestChannel ?? null,
+        reviewRepeatAt: marks.reviewRepeatAt ?? null,
+        reviewOptOutAt: marks.reviewOptOutAt ?? null,
+        clientComplaintAt: marks.clientComplaintAt ?? null,
+        clientPositiveAt: marks.clientPositiveAt ?? null,
+        reviewReceivedAt: marks.reviewReceivedAt ?? null,
+        cancelled: isOrderCancelledByClientMarks(marks),
+      };
+      return { ...item, state: reviewQueueState(item, nowMs) };
+    });
     return NextResponse.json({ items });
+  }
+
+  // Reitings (ieraksti + labas atsauksmes iespējamība) sarakstā redzamajiem pasūtījumiem.
+  if (action === "review_scores") {
+    const raw = Array.isArray(body.orders) ? body.orders : [];
+    const orders = raw
+      .filter((v): v is { id: string; line?: unknown } => Boolean(v) && typeof v === "object" && typeof (v as { id?: unknown }).id === "string")
+      .filter((v) => isSafeOrderDraftSessionId(v.id))
+      .slice(0, SCORES_MAX_IDS);
+    const askDoc = await readReviewAskDoc().catch(() => null);
+    const scores = await mapLimit(orders, 6, async (o) => {
+      const entry = askDoc?.entries[o.id];
+      const lang = entry?.lang ?? "lv";
+      const car = entry?.car ?? null;
+      try {
+        const s = await computeReviewQueueScore(o.id, reviewQueueProduct(typeof o.line === "string" ? o.line : ""));
+        return { id: o.id, ...s, lang, car };
+      } catch {
+        return { id: o.id, score: null, records: null, excluded: false, lang, car };
+      }
+    });
+    return NextResponse.json({ scores });
   }
 
   if (action === "review_settings") {
@@ -132,6 +189,15 @@ export async function POST(req: Request) {
   const sessionId = String(body.sessionId ?? "").trim();
   if (!isSafeOrderDraftSessionId(sessionId)) {
     return NextResponse.json({ error: "invalid_session" }, { status: 400 });
+  }
+
+  if (action === "client_reaction") {
+    if (!isClientReaction(body.reaction)) return NextResponse.json({ error: "invalid_reaction" }, { status: 400 });
+    const reaction = body.reaction;
+    const on = body.on !== false;
+    const marks = await updateOrderClientMarks(sessionId, (cur) => withClientReaction(cur, reaction, on, new Date().toISOString()));
+    if (!marks) return NextResponse.json({ error: "store_failed" }, { status: 503 });
+    return NextResponse.json({ ok: true, marks });
   }
 
   if (action === "review_opt_out") {
@@ -167,8 +233,14 @@ export async function POST(req: Request) {
       ? (body.lang as ClientReportLang)
       : "lv";
     const rec = auditSendRecordFromInput(
-      { situation: body.situation, consult: body.consult },
-      { channel, atIso: nowIso, lang, b2b: body.b2b === true },
+      { situation: body.situation, consult: body.consult, kind: body.kind },
+      {
+        channel,
+        atIso: nowIso,
+        lang,
+        b2b: body.b2b === true,
+        ...(typeof body.pdf === "string" && body.pdf.trim() ? { pdf: body.pdf } : {}),
+      },
     );
     // Google atsauksmes lūgums (Nils 28.11, kā e-pasta ceļā): ķeksis -> rindā (cron vēlreiz pārbauda B2B, demo,
     // atmaksu, «Nelūgt»); noņemts -> «Nelūgt». Vecie pieprasījumi bez `review` - tikai žurnāls (kā līdz šim).
@@ -215,6 +287,36 @@ export async function POST(req: Request) {
       }).catch(() => null);
     }
     const marks = await updateOrderClientMarks(sessionId, (cur) => withReviewRequested(cur, channel, nowIso));
+    if (!marks) return NextResponse.json({ error: "store_failed" }, { status: 503 });
+    return NextResponse.json({ ok: true, marks });
+  }
+
+  // «Lūgt vēlreiz» (Nils 02.12): tikai ar admina pogu; serveris pārbauda tos pašus noteikumus kā saraksts.
+  if (action === "review_repeat") {
+    const current = await readOrderClientMarks(sessionId);
+    const completedAt = (await getAuditCompletedAtMap([sessionId])).get(sessionId) ?? null;
+    const state = reviewQueueState(
+      { ...current, completedAt, cancelled: isOrderCancelledByClientMarks(current) },
+      Date.now(),
+    );
+    if (state.kind !== "repeat") {
+      return NextResponse.json({ error: state.kind === "hidden" ? state.reason : "not_asked_yet", marks: current }, { status: 409 });
+    }
+    if (channel === "email") {
+      const who = await customerEmailFor(sessionId);
+      if (!who) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      if (!who.to) return NextResponse.json({ error: "no_customer_email" }, { status: 400 });
+      const content = buildReviewRepeatEmail({ lang: who.lang, car: who.car, vin: who.vin });
+      const sent = await trySendReviewAskEmail({ to: who.to, ...content, lang: who.lang });
+      if (!sent) return NextResponse.json({ error: "email_failed" }, { status: 502 });
+      await updateReviewAskDoc((doc) => {
+        const key = reviewEmailKey(who.to);
+        return key
+          ? { value: null, next: { ...doc, lastAskByEmail: { ...doc.lastAskByEmail, [key]: { at: nowIso, sessionId } } } }
+          : { value: null };
+      }).catch(() => null);
+    }
+    const marks = await updateOrderClientMarks(sessionId, (cur) => withReviewRepeat(cur, channel, nowIso));
     if (!marks) return NextResponse.json({ error: "store_failed" }, { status: 503 });
     return NextResponse.json({ ok: true, marks });
   }

@@ -7,7 +7,8 @@
  * - teikums ar € / EUR / eiro -> izmet (stripUnauthorizedEuroAmounts);
  * - remonta minējums («iespējams, nomainīts bamperis», «visticamāk pārkrāsots») -> izmet;
  * - «kalibrēšana» bez avota (avotos nav kalibrēšanas / vējstikla maiņas) -> izmet;
- * - teikumi, kas runā pretī ielādētajai kārbai (S-AI1) -> izmet.
+ * - teikumi, kas runā pretī ielādētajai kārbai (S-AI1) -> izmet;
+ * - dīlera ierakstu nav, bet teksts runā par «dīlera datiem» (Nils 02.12) -> izmet (ieteikums paliek).
  */
 import { splitIntoSentences } from "@/lib/lv-sentences";
 import { stripUnauthorizedEuroAmounts } from "@/lib/source-summary-comment-format";
@@ -16,6 +17,7 @@ import {
   stripGearboxContradictions,
   type CanonicalGearbox,
 } from "@/lib/gearbox-kind-guard";
+import { findDealerDataMentions, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 
 const B = String.raw`(?<![\p{L}\p{N}])`;
 const L = String.raw`\p{L}*`;
@@ -37,6 +39,8 @@ export type ExpertFieldGuardOptions = {
   /** Avotu teksts (AI konteksts), pret kuru pārbauda «kalibrēšanu». Bez tā kalibrēšanas teikumus neaiztiek. */
   sourceText?: string | null;
   gearbox?: CanonicalGearbox | null;
+  /** Pasūtījumā nav neviena dīlera servisa ieraksta (`dealerServiceRecordsMissing`): teikumi par dīlera datiem ārā. */
+  dealerDataMissing?: boolean;
 };
 
 function sentenceIsRepairSpeculation(s: string, calibrationAllowed: boolean): boolean {
@@ -50,7 +54,10 @@ function calibrationAllowed(opts: ExpertFieldGuardOptions): boolean {
   return CALIBRATION_SOURCE_RE.test(opts.sourceText);
 }
 
-export type ExpertFieldIssue = { id: "eur" | "repair_guess" | "calibration" | "gearbox"; sentence: string };
+export type ExpertFieldIssue = {
+  id: "eur" | "repair_guess" | "calibration" | "gearbox" | "dealer_data_absent";
+  sentence: string;
+};
 
 /** Lint (bez labošanas): kas šajā tekstā pārkāpj ekspertlauku likumus. */
 export function findExpertFieldIssues(text: string, opts: ExpertFieldGuardOptions = {}): ExpertFieldIssue[] {
@@ -68,6 +75,9 @@ export function findExpertFieldIssues(text: string, opts: ExpertFieldGuardOption
   }
   if (opts.gearbox) {
     for (const hit of findGearboxContradictions(text, opts.gearbox)) out.push({ id: "gearbox", sentence: hit.sentence });
+  }
+  if (opts.dealerDataMissing) {
+    for (const hit of findDealerDataMentions(text)) out.push({ id: "dealer_data_absent", sentence: hit.sentence });
   }
   return out;
 }
@@ -93,11 +103,12 @@ export function stripRepairSpeculation(text: string, opts: ExpertFieldGuardOptio
     .join("\n\n");
 }
 
-/** Visi ekspertlauka pēcfiltri vienā secībā: EUR -> remonta minējumi -> kārba. */
+/** Visi ekspertlauka pēcfiltri vienā secībā: EUR -> remonta minējumi -> kārba -> dīlera datu trūkums. */
 export function applyExpertFieldGuards(text: string, opts: ExpertFieldGuardOptions = {}): string {
   if (!text) return text;
   let out = stripUnauthorizedEuroAmounts(text);
   out = stripRepairSpeculation(out, opts);
   if (opts.gearbox) out = stripGearboxContradictions(out, opts.gearbox);
+  if (opts.dealerDataMissing) out = stripDealerDataMentions(out);
   return out;
 }

@@ -129,7 +129,8 @@ export function AmxButton({ variant = "secondary", icon, small = false, classNam
   return (
     <button type="button" className={cls} data-amx-variant={variant} {...rest}>
       {icon ? <AmxIcon name={icon} /> : null}
-      <span className="min-w-0 truncate">{children}</span>
+      {/* 03.12: garš teksts (piem. «Atgriezt maksājumu» 2×2 režģī) pāriet 2 rindās, nevis nogriežas ar «…». */}
+      <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{children}</span>
     </button>
   );
 }
@@ -150,13 +151,17 @@ export function AdminMobileGlassSaveStatus({
   busy = false,
   failed = false,
   onSave,
+  iconOnlyWhenSaved = false,
 }: {
   saved: boolean;
   busy?: boolean;
   failed?: boolean;
   onSave?: () => void;
+  /** Galvenes labajā stūrī: saglabātā stāvoklī tikai ķeksītis (teksts ekrāna lasītājam), lai nav tukšas rindas. */
+  iconOnlyWhenSaved?: boolean;
 }) {
   const label = busy ? "Saglabā…" : failed ? "Nav saglabāts" : saved ? "Saglabāts" : "Saglabāt";
+  const quiet = iconOnlyWhenSaved && saved && !busy && !failed;
   return (
     <button
       type="button"
@@ -164,10 +169,11 @@ export function AdminMobileGlassSaveStatus({
       onClick={saved || busy ? undefined : onSave}
       disabled={busy || saved}
       data-amx-save={busy ? "busy" : failed ? "error" : saved ? "saved" : "dirty"}
+      title={quiet ? label : undefined}
     >
       {saved && !busy ? <AmxIcon name="ok" className="h-3.5 w-3.5" strokeWidth={2} /> : null}
       {busy ? <AmxIcon name="re" className="h-3.5 w-3.5 animate-spin" strokeWidth={2} /> : null}
-      {label}
+      {quiet ? <span className="sr-only">{label}</span> : label}
     </button>
   );
 }
