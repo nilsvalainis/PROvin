@@ -83,6 +83,8 @@ export type CarfaxEventKind =
   | "odometer"
   | "listing"
   | "import"
+  /** ASV servisa / apkopes ieraksts (CARFAX USA). */
+  | "service"
   | "other";
 
 export type CarfaxLabeledValue = { label: string; value: string };
@@ -108,6 +110,8 @@ export type CarfaxPdfFileMeta = {
 
 export type CarfaxReport = {
   version: 1;
+  /** „us” - CARFAX ASV atskaite (carfax.com); citādi CARFAX Europe. */
+  market?: "us";
   /** Kā dati nonāca: PDF augšupielāde vai (nākotnē) automātika. */
   origin: "pdf" | "auto";
   parsedAt: string;
@@ -559,6 +563,18 @@ function parseRepairCost(raw: string): string {
   return t;
 }
 
+/**
+ * PDF teksta slānī blakus esošās komponentes salīp vienā rindā: „Body partsChassis” → „Body parts”, „Chassis”.
+ * Robeža - mazais burts, uzreiz lielais (CARFAX komponentes sākas ar lielo burtu, iekšā - mazie).
+ */
+export function splitCarfaxComponents(raw: string): string[] {
+  return raw
+    .replace(/([a-z)])([A-Z])/g, "$1\n$2")
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
 function parseDamageOverview(lines: string[], report: CarfaxReport): void {
   const body = section(lines, /^Damage overview$/i, [
     /^Damage Glossary$/i,
@@ -650,7 +666,11 @@ function parseDamageOverview(lines: string[], report: CarfaxReport): void {
       }
       case "components":
         if (/^Estimated repair cost/i.test(line)) cur._mode = "cost";
-        else if (line.length <= 60 && !cur.components.includes(line)) cur.components.push(line);
+        else {
+          for (const c of splitCarfaxComponents(line)) {
+            if (c.length <= 60 && !cur.components.includes(c)) cur.components.push(c);
+          }
+        }
         break;
       case "cost":
         cur.repairCost = parseRepairCost(line);

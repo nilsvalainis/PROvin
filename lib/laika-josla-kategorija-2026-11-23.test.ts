@@ -117,7 +117,8 @@ describe("1-2. vizītes veids pēc darbu vairākuma (čips + galvene)", () => {
   });
 
   it("„Ieraksts bez detaļām” tikai bez darbiem; neatpazīti darbi = „Citi darbi”", () => {
-    expect(classifyDealerVisitKind("Servisa piezīme")).toBe("record");
+    // 03.12: «Servisa piezīme» (Workshop remark) viena pati = informatīvs ieraksts, nav vizīte.
+    expect(classifyDealerVisitKind("Servisa piezīme")).toBe("info");
     expect(classifyDealerVisitKind("Nav norādīts.")).toBe("record");
     expect(classifyDealerVisitKind("Apkope")).toBe("record");
     expect(classifyDealerVisitKind("Roadside Recovery.")).toBe("other");
@@ -287,7 +288,8 @@ describe("„Periods bez ierakstiem” (ne „robs”), pilni vārdi", () => {
       "lv",
     );
     expect(summary).toContain("Garākais pārtraukums");
-    expect(summary).toContain("15 mēneši, 51 933 km");
+    // 04.12 (Nils): kartītē viena īsa rinda (nelūzt).
+    expect(summary).toContain("1 g. 3 mēn. · 51 933 km");
   });
 });
 

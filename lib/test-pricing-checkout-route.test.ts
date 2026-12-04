@@ -87,6 +87,50 @@ describe("test-pricing checkout robežas", () => {
     expect(state.created).toHaveLength(0);
   });
 
+  it("Volvo VIN + dīlera dati -> 409 ar paziņojumu, sesija netiek izveidota (Nils 02.12)", async () => {
+    const res = await post({ ...valid, planId: "dealer", vin: "YV1LCA4BCG1067242" });
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { error: string; code: string };
+    expect(body.code).toBe("dealer_unavailable_make");
+    expect(body.error).toContain("Volvo oficiālā dīlera dati pašlaik nav pieejami");
+    const en = await post({ ...valid, planId: "dealer", vin: "YV1LCA4BCG1067242", locale: "en" });
+    expect(((await en.json()) as { error: string }).error).toContain("currently not available");
+    expect(state.created).toHaveLength(0);
+  });
+
+  it("Volvo VIN + PROVIN audits -> sesija; dīlera dati ar numurzīmi -> netiek bloķēts", async () => {
+    expect((await post({ ...valid, vin: "YV1LCA4BCG1067242" })).status).toBe(200);
+    expect((await post({ ...valid, planId: "dealer", vin: "KR1234", dealerConsent: 1 })).status).toBe(200);
+    expect(state.created).toHaveLength(2);
+  });
+
+  it("dīlera dati bez piekrišanas (ķeksis) -> 400, sesija netiek izveidota (Nils 02.12, «A»)", async () => {
+    for (const dealerConsent of [undefined, 0, "0", false, "jā"]) {
+      const res = await post({ ...valid, planId: "dealer", dealerConsent });
+      expect(res.status, String(dealerConsent)).toBe(400);
+      expect(((await res.json()) as { code: string }).code).toBe("dealer_consent_required");
+    }
+    const en = await post({ ...valid, planId: "dealer", locale: "en" });
+    expect(((await en.json()) as { error: string }).error).toContain("confirm");
+    expect(state.created).toHaveLength(0);
+  });
+
+  it("dīlera dati ar piekrišanu: Stripe metadata dealer_consent=v1 + laiks, atgādinājums maksājuma lapā", async () => {
+    const res = await post({ ...valid, planId: "dealer", dealerConsent: 1 });
+    expect(res.status).toBe(200);
+    const params = state.created[0] as { metadata: Record<string, string>; custom_text?: { submit?: { message?: string } } };
+    expect(params.metadata.dealer_consent).toBe("v1");
+    expect(Number.isNaN(Date.parse(params.metadata.dealer_consent_at ?? ""))).toBe(false);
+    expect(params.custom_text?.submit?.message).toContain("Ja neatradīsim nevienu ierakstu - atgriezīsim naudu");
+  });
+
+  it("citiem produktiem piekrišana nav vajadzīga un metadata to neraksta", async () => {
+    const res = await post(valid);
+    expect(res.status).toBe(200);
+    const params = state.created[0] as { metadata: Record<string, string> };
+    expect(params.metadata.dealer_consent).toBeUndefined();
+  });
+
   it("bez VIN vai ar nederīgu VIN netiek izveidota sesija", async () => {
     expect((await post({ ...valid, vin: "" })).status).toBe(400);
     expect((await post({ ...valid, vin: "ABC" })).status).toBe(400);
@@ -127,7 +171,7 @@ describe("„no X €” teksti = lētākais publiskais produkts", () => {
 });
 
 describe("Black Friday checkout (serveris nosaka cenu)", () => {
-  const dealer = { ...valid, planId: "dealer" };
+  const dealer = { ...valid, planId: "dealer", dealerConsent: 1 };
 
   it("slēdzis ieslēgts un laiks intervālā: dīlera dati 17,49 € ar promo=bf2026", async () => {
     vi.stubEnv("PROMO_BF_ENABLED", "1");
@@ -165,7 +209,7 @@ describe("Black Friday checkout (serveris nosaka cenu)", () => {
   });
 
   it("slēdzis izslēgts vai pēc beigām: dīlera dati 24,99 €, bez promo", async () => {
-    for (const [env, when] of [["", "2026-11-28T10:00:00Z"], ["1", "2026-12-02T10:00:00Z"]] as const) {
+    for (const [env, when] of [["", "2026-11-28T10:00:00Z"], ["1", "2027-01-02T10:00:00Z"]] as const) {
       state.created.length = 0;
       vi.stubEnv("PROMO_BF_ENABLED", env);
       vi.useFakeTimers({ toFake: ["Date"] });

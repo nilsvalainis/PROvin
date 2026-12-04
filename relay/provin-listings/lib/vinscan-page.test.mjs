@@ -159,3 +159,50 @@ test("gala URL pēc novirzes paliek atļautajos hostos", async () => {
   assert.equal(vinScanFinalUrlAllowed("http://stat.vin/cars/x"), false);
   assert.equal(vinScanFinalUrlAllowed("https://stat.vin.evil.com/"), false);
 });
+
+test("Adify: izaicinājums nenokrīt pats -> viens captcha risinājums -> lapa", async () => {
+  let solved = false;
+  let solveCalls = 0;
+  let t = 1_000_000;
+  const page = {
+    goto: async () => ({ status: () => 403 }),
+    content: async () =>
+      solved
+        ? `<html><body>${"Adify vēsture ".repeat(60)}</body></html>`
+        : "<html><title>Mazliet uzgaidiet...</title><script>window._cf_chl_opt={}</script></html>",
+    title: async () => (solved ? "Apskati sludinājuma vēsturi - adify.lv" : "Mazliet uzgaidiet..."),
+    url: () => "https://adify.lv/history?url=x",
+  };
+  const out = await fetchVinScanPageHtml(page, "https://adify.lv/history?url=x", {
+    now: () => t,
+    sleep: async (ms) => {
+      t += ms;
+    },
+    captcha: {
+      cfg: {},
+      budget: {},
+      solveChallenge: async (_p, o) => {
+        solveCalls += 1;
+        assert.equal(o.source, "adify");
+        solved = true;
+        return { tried: true, ok: true, note: "Turnstile atrisināts" };
+      },
+    },
+  });
+  assert.equal(solveCalls, 1);
+  assert.match(out.html, /Adify vēsture/);
+  assert.equal(out.captcha, "Turnstile atrisināts");
+});
+
+test("bez captcha opts izaicinājuma lapā risinātājs netiek saukts", async () => {
+  let t = 1_000_000;
+  const page = {
+    goto: async () => ({ status: () => 403 }),
+    content: async () => "<html><title>Just a moment...</title><script>_cf_chl_opt</script></html>",
+    title: async () => "Just a moment...",
+    url: () => "https://adify.lv/history?url=x",
+  };
+  const out = await fetchVinScanPageHtml(page, "https://adify.lv/history?url=x", { now: () => t, sleep: async (ms) => { t += ms; } });
+  assert.equal(out.captcha, undefined);
+  assert.equal(out.status, 403);
+});

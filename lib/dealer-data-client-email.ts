@@ -18,6 +18,7 @@ import { provinEmailSubject } from "@/lib/email/email-subject";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 
 import { DEALER_NO_DATA_AUDIT_CTA_URL } from "@/lib/messages/shared-blocks";
+import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 
 export { DEALER_NO_DATA_AUDIT_CTA_URL };
 
@@ -37,7 +38,7 @@ export type DealerClientEmailDraft = {
 /** Soft CTA bloks (pirms auto iegādes → PROVIN AUDITS). */
 export function dealerNoDataAuditCtaBlock(): string {
   return [
-    "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, negadījumu un risku analīzi.",
+    "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.",
     "",
     `Pasūtīt: ${DEALER_NO_DATA_AUDIT_CTA_URL}`,
   ].join("\n");
@@ -75,7 +76,9 @@ export function buildDealerNoDataEmailDraft(
     "",
     dealerNoDataAuditCtaBlock(),
     "",
-    "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+    DEALER_DATA_SOURCE_NOTE.lv,
+    "",
+    "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
     "",
     clientMessageSignOff(),
   ].join("\n");
@@ -99,9 +102,11 @@ export function buildDealerCancelledEmailDraft(
     text: [
       "Labdien!",
       "",
-      `Atcēlām Jūsu oficiālā dīlera datu pasūtījumu un atmaksājām ${amount} pilnā apmērā uz karti, ar kuru maksājāt.`,
+      `Jūsu oficiālā dīlera datu pasūtījums ir atcelts, un maksājums (${amount}) ir atmaksāts pilnā apmērā uz karti, ar kuru veicāt apmaksu.`,
       "",
-      "Atkarībā no bankas nauda kontā parasti parādās 1-7 dienu laikā, bieži jau tajā pašā dienā.",
+      "Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.",
+      "",
+      DEALER_DATA_SOURCE_NOTE.lv,
       "",
       "Ja vēlaties pasūtīt atkārtoti, atbildiet uz šo e-pastu.",
       "",
@@ -136,28 +141,36 @@ const B2B_DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     "Nosūtam oficiālā dīlera servisa vēsturi Jūsu pasūtījumam. Dokuments pievienots PDF pielikumā.",
     "",
-    "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+    DEALER_DATA_SOURCE_NOTE.lv,
+    "",
+    "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
   ],
   en: [
     "Hello!",
     "",
     "We are sending the official dealer service history for your order. The document is attached as a PDF.",
     "",
-    "If you have any questions, simply reply to this email.",
+    DEALER_DATA_SOURCE_NOTE.en,
+    "",
+    "If you have questions or notice a mistake, write to us - just reply to this email.",
   ],
   de: [
     "Guten Tag!",
     "",
     "Wir senden Ihnen die offizielle Händlerservicehistorie zu Ihrer Bestellung. Das Dokument ist als PDF angehängt.",
     "",
-    "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+    DEALER_DATA_SOURCE_NOTE.de,
+    "",
+    "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
   ],
   ru: [
     "Здравствуйте!",
     "",
     "Направляем официальную сервисную историю дилера по вашему заказу. Документ приложен в формате PDF.",
     "",
-    "Если у Вас есть вопросы, просто ответьте на это письмо.",
+    DEALER_DATA_SOURCE_NOTE.ru,
+    "",
+    "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
   ],
 };
 
@@ -170,28 +183,36 @@ const DEALER_READY_BODY: Record<B2bWalletReportLang, readonly string[]> = {
     "",
     "Pielikumā nosūtām Jūsu pasūtītos oficiālā dīlera datus (PDF).",
     "",
-    "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+    DEALER_DATA_SOURCE_NOTE.lv,
+    "",
+    "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
   ],
   en: [
     "Hello!",
     "",
     "Please find attached the official dealer data you ordered (PDF).",
     "",
-    "If you have any questions, simply reply to this email.",
+    DEALER_DATA_SOURCE_NOTE.en,
+    "",
+    "If you have questions or notice a mistake, write to us - just reply to this email.",
   ],
   de: [
     "Guten Tag!",
     "",
     "Im Anhang finden Sie die von Ihnen bestellten offiziellen Händlerdaten (PDF).",
     "",
-    "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+    DEALER_DATA_SOURCE_NOTE.de,
+    "",
+    "Bei Fragen oder wenn Ihnen ein Fehler auffällt, schreiben Sie uns - antworten Sie einfach auf diese E-Mail.",
   ],
   ru: [
     "Здравствуйте!",
     "",
     "Во вложении направляем заказанные вами официальные данные дилера (PDF).",
     "",
-    "Если у Вас есть вопросы, просто ответьте на это письмо.",
+    DEALER_DATA_SOURCE_NOTE.ru,
+    "",
+    "Если у Вас есть вопросы или Вы заметили ошибку, напишите нам - ответьте на это письмо.",
   ],
 };
 
@@ -267,7 +288,9 @@ export function buildDealerReadyEmailDraft(
       "",
       "Pielikumā nosūtām Jūsu pasūtītos oficiālā dīlera datus (PDF).",
       "",
-      "Ja ir jautājumi, vienkārši atbildiet uz šo e-pastu.",
+      DEALER_DATA_SOURCE_NOTE.lv,
+      "",
+      "Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.",
       "",
       clientMessageSignOff(),
     ].join("\n"),

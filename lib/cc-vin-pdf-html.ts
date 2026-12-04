@@ -1,15 +1,16 @@
 /**
  * Starptautiskās vēstures sadaļa klienta PDF.
  *
- * Rāda tikai to, kas maina pircēja lēmumu: sarkanos karogus, bojājumus, norakstīšanas un
- * īpašumtiesību ierakstus, pārdošanas vēsturi. Specifikācijas un „nav ierakstu” pārbaudes
- * netiek drukātas - tās jau ir citās sadaļās vai nesniedz informāciju.
+ * Rāda sarkanos karogus, bojājumus, norakstīšanas un īpašumtiesību ierakstus, pārdošanas vēsturi,
+ * servisa ierakstus un (28.11, Nils: «PILNĪGI VISA informācija») «Citi dati» - tehnisko specifikāciju.
+ * „Nav ierakstu” pārbaudes netiek drukātas - tās nesniedz informāciju.
  */
 
-import { AUCTION_LOT_CARDS_CSS } from "@/lib/auction-lot-cards-html";
-import { AUCTION_HISTORY_CSS, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
+import { AUCTION_LOT_CARDS_CSS, auctionArchiveDescriptionItems } from "@/lib/auction-lot-cards-html";
+import { AUCTION_HISTORY_CSS, auctionDisclaimerOptsForRecords, auctionHistoryHasPrices, buildAuctionHistoryHtml } from "@/lib/auction-history-pdf-html";
 import { auctionArchiveVehicleRows } from "@/lib/auction-archive-facts";
-import { translateAuctionKvRows } from "@/lib/auction-lot-cards-i18n";
+import { auctionPriceDisclaimer, clientAuctionPlatformLabel, translateAuctionKvRows } from "@/lib/auction-lot-cards-i18n";
+import { auctionPlatformName } from "@/lib/auction-archive-offer";
 import type { ThecarapiStoredPhoto } from "@/lib/vin-scan/thecarapi-fields";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { translateAuctionTerms } from "@/lib/auction-terms-i18n";
@@ -18,9 +19,12 @@ import {
   CC_VIN_UNIFIED_INCIDENT_CHECK_LABELS,
   ccVinAlertChecks,
   ccVinAmountToEurDisplay,
+  ccVinDamageInIncidentTable,
   ccVinDamageRowHasData,
   ccVinRecordRowHasData,
   ccVinSaleRowHasData,
+  ccVinServiceRowHasData,
+  ccVinSpecRowHasData,
   ccVinTitleRowHasData,
   type CcVinBlockState,
   type CcVinRecordRow,
@@ -55,6 +59,37 @@ function logTable(headings: string[], rows: string[][]): string {
     .map((cells) => `<tr>${cells.filter((_, i) => keep[i]).map(td).join("")}</tr>`)
     .join("");
   return `<table class="pdf-v1-kv pdf-v1-kv--outvin-log"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/**
+ * Servisa ieraksti (28.11): datums, nobraukums, veiktie darbi. Darbu/detaļu nosaukumi paliek avota valodā
+ * ar norādi «(oriģināls)» - kā FIN teksts; katra rinda savā rindiņā.
+ */
+export function servicesTable(b: CcVinBlockState, lang: ClientReportLang): string {
+  const rows = (b.services ?? []).filter(ccVinServiceRowHasData);
+  if (rows.length === 0) return "";
+  const hasKm = rows.some((r) => r.odometer.trim());
+  const head = `<tr><th>Datums</th>${hasKm ? "<th>Odometrs, km</th>" : ""}<th>Veiktie darbi un detaļas (oriģināls)</th></tr>`;
+  const body = rows
+    .map((r) => {
+      const lines = r.description
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l) => escapeHtml(translateAuctionTerms(l, lang)))
+        .join("<br>");
+      return `<tr>${td(r.date)}${hasKm ? td(kmDisplay(r.odometer)) : ""}<td>${lines || "-"}</td></tr>`;
+    })
+    .join("");
+  return `<table class="pdf-v1-kv pdf-v1-kv--outvin-log"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+
+/** «Citi dati»: tehniskā specifikācija (nosaukums + vērtība), divas kolonnas. */
+export function specsTable(b: CcVinBlockState): string {
+  const rows = (b.specs ?? []).filter(ccVinSpecRowHasData);
+  if (rows.length === 0) return "";
+  const body = rows.map((r) => `<tr>${td(r.label)}${td(r.value)}</tr>`).join("");
+  return `<table class="pdf-v1-kv pdf-v1-kv--outvin-log"><tbody>${body}</tbody></table>`;
 }
 
 /** „49890” → „49 890”; teksts, kas nav skaitlis, paliek nemainīts. */
@@ -112,6 +147,10 @@ export type CcVinPdfAuctionOpts = {
   vin?: string;
   /** Atskaites valoda izsoļu kartītēm (26.11: EN/RU/DE PDF palika «Izsoles Nr.», «1. izsole», «ZS»). */
   lang?: ClientReportLang;
+  /** Cenu aizsardzības rindkopa kartīšu blokā (noklusēti - jā; sadaļā to liek vienreiz). */
+  priceDisclaimer?: boolean;
+  /** 03.12: furgons - bojājumu kartē furgona siluets. */
+  isVan?: boolean;
 };
 
 /**
@@ -129,7 +168,28 @@ export function buildCcVinAuctionCardsHtml(b: CcVinBlockState, opts: CcVinPdfAuc
     showPrices: true,
     lang: opts.lang,
     vehicleRows: translateAuctionKvRows(auctionArchiveVehicleRows(records), opts.lang ?? "lv"),
+    // Cenu rindkopu liek buildCcVinPdfInnerHtml vienreiz visai sadaļai (arī pārdošanas tabulai).
+    priceDisclaimer: opts.priceDisclaimer ?? true,
+    translations: new Map(Object.entries(b.auctionTextTranslations ?? {})),
+    isVan: opts.isVan,
   });
+}
+
+/**
+ * Izsoļu kartīšu apraksti, kas jātulko pirms PDF (pārlūks -> /api/admin/auction-text-translate). i18n atslēgu teksti
+ * jau ir LV; LV atskaitei izlaiž tekstus, kas jau ir latviski (garumzīmes).
+ */
+export function ccVinAuctionTextsToTranslate(b: CcVinBlockState | null | undefined, lang: ClientReportLang = "lv"): string[] {
+  const records = (b?.thecarapiRecords ?? []).filter((r) => r.fields.length > 0 || r.photos.length > 0);
+  const out = new Set<string>();
+  for (const r of records) {
+    for (const d of auctionArchiveDescriptionItems(r)) {
+      if (d.fromKey) continue;
+      if (lang === "lv" && /[āčēģīķļņšūž]/i.test(d.text)) continue;
+      out.add(d.text);
+    }
+  }
+  return [...out].slice(0, 40);
 }
 
 /** Pārdošanas rinda, ko jau rāda izsoles kartīte (`status` = «Venue · id» vai tas pats datums + platforma). */
@@ -159,9 +219,10 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
     if (facts) parts.push(facts);
   }
 
-  // Bojājumi ar summu jau parādās vienotajā „NEGADĪJUMU VĒSTURE” tabulā (unified-incidents.ts) -
+  // Bojājumi ar summu jau parādās vienotajā „BOJĀJUMU VĒSTURE” tabulā (unified-incidents.ts) -
   // šeit paliek tikai tie, kam nav summas, lai tas pats ieraksts nedublējas divās PDF vietās.
-  const damages = (b.damages ?? []).filter((r) => ccVinDamageRowHasData(r) && !r.amount.trim());
+  // Remonta tāmes (Nils 02.12) - šeit, bez EUR summas (tabulā summas kolonnas nav).
+  const damages = (b.damages ?? []).filter((r) => ccVinDamageRowHasData(r) && !ccVinDamageInIncidentTable(r));
   if (damages.length > 0) {
     parts.push(subhead(CC_VIN_SUBTITLES.damages));
     parts.push(
@@ -209,14 +270,41 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
         ["Datums", "Vieta", "Odometrs, km", sharedLabel || "Cena", "Statuss"],
         sales.map((r) => {
           const price = ccVinAmountToEurDisplay(r.price) || r.price;
-          return [r.date, r.venue, kmDisplay(r.odometer), price && r.priceLabel && !sharedLabel ? `${price} (${r.priceLabel.toLowerCase()})` : price, tr(r.status)];
+          return [r.date, clientAuctionPlatformLabel(r.venue, lang), kmDisplay(r.odometer), price && r.priceLabel && !sharedLabel ? `${price} (${r.priceLabel.toLowerCase()})` : price, tr(r.status)];
         }),
       ),
     );
   }
 
-  const thecarapiHtml = buildCcVinAuctionCardsHtml(b, auction);
+  // 28.11 (Nils): servisa ierakstus un tehnisko specifikāciju no izsoļu arhīva klienta PDF pēc noklusējuma
+  // nedrukā - dīlera dati jau nāk caur API. 02.12 (Nils): adminā ar slēdzi var ieslēgt (`pdfExtraGroups`,
+  // to uzstāda tikai `applyPdfFieldToggles` klienta PDF būvē).
+  if (b.pdfExtraGroups?.services) {
+    const svc = servicesTable(b, lang);
+    if (svc) {
+      parts.push(subhead(CC_VIN_SUBTITLES.services));
+      parts.push(svc);
+    }
+  }
+  if (b.pdfExtraGroups?.specs) {
+    const spec = specsTable(b);
+    if (spec) {
+      parts.push(subhead(CC_VIN_SUBTITLES.specs));
+      parts.push(spec);
+    }
+  }
+
+  const thecarapiHtml = buildCcVinAuctionCardsHtml(b, { ...auction, priceDisclaimer: false });
   if (thecarapiHtml) parts.push(thecarapiHtml);
+
+  // B11 (Nils 30.11/01.12): ja redzama izsoles pārdošanas cena / solījums - vienmēr aizsardzības rindkopa (bez portāla nosaukuma).
+  const cardRecords = (b.thecarapiRecords ?? []).filter((r) => r.fields.length > 0 || r.photos.length > 0);
+  if ((sales.some((r) => r.price.trim()) || (thecarapiHtml && auctionHistoryHasPrices(cardRecords))) && parts.length > 0) {
+    const dis = auctionDisclaimerOptsForRecords(cardRecords);
+    const portals = [...(dis.portals ?? []), ...sales.map((r) => auctionPlatformName(r.venue, r.venue))];
+    parts.push(`<p class="ah-foot ah-price-note">${escapeHtml(auctionPriceDisclaimer(lang, { ...dis, portals }))}</p>`);
+  }
+
 
   return parts.join("\n");
 }
@@ -237,7 +325,7 @@ export const CC_VIN_PDF_CSS = AUCTION_LOT_CARDS_CSS + AUCTION_HISTORY_CSS + `
         -webkit-print-color-adjust:exact;print-color-adjust:exact;
       }
       .pdf-ccvin-flag-label{flex:1 1 auto;color:#0f172a;font-weight:600}
-      .pdf-ccvin-flag-value{flex:0 0 auto;color:#B91C1C;font-weight:600;text-align:right}
+      .pdf-ccvin-flag-value{flex:0 0 auto;color:#0f172a;font-weight:600;text-align:right}
       .pdf-ccvin-facts{margin:0 0 4px;font-size:var(--pdf-fs-label);color:#86868b;line-height:1.5}
       /* Izsoles bloks: tās pašas klases kā OFICIĀLĀ DĪLERA DATI; šeit tikai izkārtojums un krāsu teksts. */
       .pdf-tc-lot{margin:14px 0 18px}
@@ -254,9 +342,9 @@ export const CC_VIN_PDF_CSS = AUCTION_LOT_CARDS_CSS + AUCTION_HISTORY_CSS + `
       .pdf-tc-paint-map{margin:2px 0 4px;break-inside:avoid;page-break-inside:avoid}
       .pdf-tc-paint-map svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
       .pdf-tc-tone{font-weight:600}
-      .pdf-tc-tone--ok{color:#15803d}
-      .pdf-tc-tone--warn{color:#B45309}
-      .pdf-tc-tone--alert{color:#B91C1C}
+      .pdf-tc-tone--ok{color:#0f172a}
+      .pdf-tc-tone--warn{color:#0f172a}
+      .pdf-tc-tone--alert{color:#0f172a}
       .pdf-tc-lot .pdf-tc-grid{margin:0 0 8px}
       .pdf-tc-lot .pdf-dealer-eq{margin:0 0 8px}
 `;

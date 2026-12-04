@@ -2,7 +2,7 @@
  * j56: detaļu lapu konfigurācija pa platformām (Auto1, Openlane). Autobid nav (nav lauku kartes).
  * Tikai tīra loģika: hosti, auto id no saites, ciļņu nosaukumi, kuri JSON nav auto dati.
  */
-import { auto1ApiTemplate, mapAuto1Car } from "./platforms/auto1.mjs";
+import { auto1ApiTemplate, auto1DetailFromJson, auto1PhotoIdentity, auto1PhotoOtherStock, mapAuto1Car } from "./platforms/auto1.mjs";
 import { openlaneEnglishUrl } from "./platforms/openlane-logic.mjs";
 
 function auto1Key(url) {
@@ -34,13 +34,19 @@ export const DETAIL_PLATFORMS = {
     apiHostRe: /auto1(?:\.com|\.cloud|\.eu|-group\.com)/i,
     apiTemplate: auto1ApiTemplate,
     /** Konta, finanšu un saraksta API: nav šī auto dati. */
-    skipApiRe: /user-token|merchant-viban|merchant-financing|my-orders-view|banner-mgmt|in-page-alerts|currency-rate|voucher|saved-search|car-search\/(?:cars\/(?:search|recommended)|filters|batches)|manifest\.json/i,
+    skipApiRe: /user-token|merchant-viban|merchant-financing|my-orders-view|banner-mgmt|in-page-alerts|currency-rate|voucher|saved-search|car-search\/(?:cars\/(?:search|recommended)|filters|batches)|car-details-view\/[^?#]*\/similar|manifest\.json/i,
     loggedOutUrlRe: /\/merchant\/signin|\/login\b|\/signin\b/i,
     photoHostRe: /auto1\.(?:com|cloud|eu)|img-pa\./i,
     tabTexts: [/^\s*(?:Condition|Damages?)\s*$/i, /^\s*(?:Car )?Equipment\s*$/i, /^\s*Service\s*$/i, /^\s*Documents\s*$/i],
     /** Nils 20.11: «Dati pēc VIN» / aprīkojums izvēršas ar aria-expanded «+» pogām - spiest arī tās (tikai drošās). */
     expandAria: true,
     mapItem: (obj) => (obj && (obj.stockNumber || obj.manufacturerName) ? mapAuto1Car(obj) : null),
+    /** Nils 02.12: pilnie saraksti («Dati pēc VIN» visas pozīcijas) un visas bildes no lapas JSON, ne tikai redzamās. */
+    fromJson: auto1DetailFromJson,
+    /** Tā pati bilde citā izmērā (`sr-x2-`, `max-`) skaitās viena. */
+    photoIdentity: auto1PhotoIdentity,
+    /** «Similar cars» bildes (cits stock numurs) nav šī auto bildes. */
+    photoExclude: auto1PhotoOtherStock,
   },
   openlane: {
     label: "Openlane",

@@ -14,7 +14,7 @@ import {
   normalizeSignedEurText,
   parseAdifyHistoryUrl,
 } from "@/lib/adify-listing-history";
-import { fetchAdifyListingHistory } from "@/lib/adify-listing-history-fetch";
+import { adifyChromeRelayEnabled, fetchAdifyListingHistory } from "@/lib/adify-listing-history-fetch";
 import { createDefaultSourceBlocks, emptyTirgusFields } from "@/lib/admin-source-blocks";
 
 const Q7_URL = "https://www.ss.lv/msg/lv/transport/cars/audi/q7/bcdpnx.html";
@@ -208,6 +208,22 @@ describe("fetchAdifyListingHistory", () => {
     expect(snap.blocked).toBe(true);
     expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith("https://r.jina.ai/"))).toBe(false);
     expect(snap.message).not.toMatch(/Jina/);
+  });
+
+  it("ADIFY_CHROME_RELAY: noklusējumā Chrome relejs netiek prasīts, ar karogu - tiek", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => blocked()));
+    const seen: Array<boolean | undefined> = [];
+    const loadRelays = async (_u: string, o: { chrome?: boolean } = {}) => {
+      seen.push(o.chrome);
+      return { html: null, error: null };
+    };
+    const bypass = async () => ({ html: null, error: null });
+    await fetchAdifyListingHistory(Q7_URL, NOW, { bypass, loadRelays });
+    vi.stubEnv("ADIFY_CHROME_RELAY", "1");
+    await fetchAdifyListingHistory(Q7_URL, NOW, { bypass, loadRelays });
+    expect(seen).toEqual([false, true]);
+    expect(adifyChromeRelayEnabled({})).toBe(false);
+    expect(adifyChromeRelayEnabled({ ADIFY_CHROME_RELAY: "1" })).toBe(true);
   });
 
   it("keeps the HTTP 403 message when the relay is blocked too", async () => {

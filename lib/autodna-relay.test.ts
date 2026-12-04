@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  analyzePackageConfirmStep,
   analyzePurchasePage,
   classifyLoginForm,
   classifyLoginResponse,
@@ -21,7 +22,10 @@ import {
   pickReportPageHref,
   redact,
   totalLooksLikeCredit,
+  packageSummaryTotals,
+  totalIsExplicitZero,
 } from "@/relay/provin-autodna/lib/dna-page.mjs";
+import { isPhotoLikeDomItem, pickArchiveSectionHeadIndex } from "@/relay/provin-autodna/lib/archive-photos.mjs";
 import { createRelayCore } from "@/relay/provin-autodna/lib/relay-core.mjs";
 
 const VIN = "WVWZZZ1JZXW000001";
@@ -92,6 +96,105 @@ describe("AutoDNA relejs: lapu un atbilžu atpazīšana (dzīvi redzētās forma
     expect(analyzePurchasePage({ creditOption: { present: true }, payButtons: ["Maksāt", "Iegādāties"] }, VIN).step).toBe("pay_button_unclear");
     expect(analyzePurchasePage({ creditOption: { present: true }, payButtons: ["Maksāt ar karti"] }, VIN).step).toBe("pay_button_unclear");
     expect(analyzePurchasePage({ creditOption: { present: true, disabled: true }, payButtons: ["Maksāt"] }, VIN).step).toBe("credit_disabled");
+  });
+
+  it("pakotnes režīms (dzīvi 30.11): paslēpts izvēlēts kredītu radio + «Izmantojiet atskaiti no pakotnes» + 0,00 € -> drīkst", () => {
+    const pkg = {
+      vinOnPage: VIN,
+      creditOption: { present: false, checked: true, disabled: false },
+      payButtons: [],
+      totalText: "0,00 € *",
+      packageNote: true,
+      packageTotalText: "0,00 €",
+      packageButtons: ["Izmantojiet atskaiti no pakotnes"],
+    };
+    expect(analyzePurchasePage(pkg, VIN)).toEqual({ step: "ready", payLabel: "Izmantojiet atskaiti no pakotnes", mode: "package" });
+    // Bez paskaidrojuma, ar naudu, bez izvēlēta radio vai ar vairākām pogām - nespiež.
+    expect(analyzePurchasePage({ ...pkg, packageNote: false }, VIN).step).toBe("no_credit_option");
+    expect(analyzePurchasePage({ ...pkg, packageTotalText: "29,99 €" }, VIN).step).toBe("no_credit_option");
+    expect(analyzePurchasePage({ ...pkg, packageTotalText: "" }, VIN).step).toBe("no_credit_option");
+    expect(analyzePurchasePage({ ...pkg, creditOption: { present: false, checked: false } }, VIN).step).toBe("no_credit_option");
+    expect(analyzePurchasePage({ ...pkg, packageButtons: ["Izmantojiet atskaiti no pakotnes", "Pirkt pakotni"] }, VIN).step).toBe("no_credit_option");
+    // Jaunas pakas pirkums nekad nav «pakotnes izmantošana».
+    for (const b of ["Pirkt pakotni", "Iegādāties pakotni 5 atskaites", "Buy package", "Pakotne 3 atskaites"]) {
+      expect(analyzePurchasePage({ ...pkg, packageButtons: [b] }, VIN).step).toBe("no_credit_option");
+    }
+    expect(analyzePurchasePage({ ...pkg, vinOnPage: "WBA5R1C0XLFH42873" }, VIN).step).toBe("vin_mismatch");
+    expect(analyzePurchasePage({ ...pkg, turnstile: true, pending: true }, VIN).step).toBe("turnstile");
+  });
+
+  it("pakotnes 2. solis (dzīvi 02.12): «Pirkumu pārskats» ar Kopā 0,00 € -> tikai «Pērciet un maksājiet kā daļu no paketes»", () => {
+    const text = fs.readFileSync(path.join(process.cwd(), "relay/provin-autodna/test-fixtures/package-confirm-step.txt"), "utf8");
+    const CONFIRM = "Pērciet un maksājiet kā daļu no paketes";
+    const buttons = ["Apskatiet nākamo", "Aplūko atskaites paraugus", "Izmantojiet atskaiti no pakotnes", CONFIRM, "Chat", "1 19,99 €"];
+    const snap = { text, buttons, termsBox: { present: true, checked: true } };
+    expect(packageSummaryTotals(text)).toEqual([
+      { label: "Kopējā cena", amount: "0,00 €" },
+      { label: "Kopā", amount: "0,00 €" },
+    ]);
+    expect(analyzePackageConfirmStep(snap, VIN)).toEqual({ step: "ready", payLabel: CONFIRM });
+    // Ķeksis nav atzīmēts -> vispirms ķeksis, poga vēl ne.
+    expect(analyzePackageConfirmStep({ ...snap, termsBox: { present: true, checked: false } }, VIN).step).toBe("terms_unchecked");
+    // 1. solis vēl (pārskats nav atvērts) -> gaida.
+    const beforeClick = text.slice(0, text.indexOf("Tagad jūs maksājat"));
+    expect(analyzePackageConfirmStep({ ...snap, text: beforeClick }, VIN).step).toBe("not_open");
+    // Jebkura nauda kopsummā -> nespiež.
+    expect(analyzePackageConfirmStep({ ...snap, text: text.replace("Kopā:\n0,00 € *", "Kopā:\n19,99 € *") }, VIN).step).toBe("total_not_zero");
+    expect(analyzePackageConfirmStep({ ...snap, text: text.replace("Kopējā cena:\n\n0,00 €*", "Kopējā cena:\n\n4,99 €*") }, VIN).step).toBe("total_not_zero");
+    expect(analyzePackageConfirmStep({ ...snap, text: text.replace("Kopā:\n0,00 € *", "Kopā:\n€ *") }, VIN).step).toBe("total_not_zero");
+    expect(analyzePackageConfirmStep({ ...snap, text: text.replace("Kopā:\n0,00 € *", "") }, VIN).step).toBe("total_not_zero");
+    // Pārskatā cits VIN vai VIN nav -> nespiež.
+    expect(analyzePackageConfirmStep({ ...snap, text: text.replace(`VIN: ${VIN}`, "VIN: WBA5R1C0XLFH42873") }, VIN).step).toBe("vin_mismatch");
+    expect(analyzePackageConfirmStep({ ...snap, text: text.replace(`atskaite par VIN: ${VIN}`, "") }, VIN).step).toBe("vin_missing");
+    // Pogas: nav, divas, vai blakus jaunas pakas pirkums / maksa ar karti -> nespiež.
+    expect(analyzePackageConfirmStep({ ...snap, buttons: buttons.filter((b) => b !== CONFIRM) }, VIN).step).toBe("button_unclear");
+    for (const extra of ["Pirkt paketi 5 atskaites", "Buy package", "Iegādāties pakotni"]) {
+      expect(analyzePackageConfirmStep({ ...snap, buttons: [...buttons, extra] }, VIN).step).toBe("button_unclear");
+    }
+    for (const label of ["Pērciet un maksājiet", "Pērciet un maksājiet ar karti", "Maksāt 19,99 €"]) {
+      expect(analyzePackageConfirmStep({ ...snap, buttons: [...buttons.filter((b) => b !== CONFIRM), label] }, VIN).step).toBe("button_unclear");
+    }
+  });
+
+  it("pakotnes režīmā 2. poga tiek spiesta tikai pēc analyzePackageConfirmStep «ready»", () => {
+    const flow = fs.readFileSync(path.join(process.cwd(), "relay/provin-autodna/lib/dna-flow.mjs"), "utf8");
+    const step = flow.slice(flow.indexOf("async function confirmPackageStep("), flow.indexOf("async function purchase("));
+    expect(step.indexOf('conf.step === "ready"')).toBeGreaterThan(step.indexOf("analyzePackageConfirmStep("));
+    expect(step).not.toMatch(/\.click\(\{ timeout: 10_000 \}\)/);
+    const body = flow.slice(flow.indexOf("async function purchase("));
+    expect(body.indexOf("confirmPackageStep(p, v, creditsBefore)")).toBeLessThan(body.indexOf("await second.btn.click("));
+    expect(body.indexOf("if (second.result) return second.result;")).toBeLessThan(body.indexOf("await second.btn.click("));
+  });
+
+  it("kopsumma skaidri 0 tikai ar skaitli", () => {
+    expect(totalIsExplicitZero("0,00 €")).toBe(true);
+    expect(totalIsExplicitZero("0 EUR")).toBe(true);
+    expect(totalIsExplicitZero("")).toBe(false);
+    expect(totalIsExplicitZero("1 kredīts")).toBe(false);
+    expect(totalIsExplicitZero("4,99 €")).toBe(false);
+  });
+
+  it("arhīva foto: atskaites v2 - navigācijas kartīte nav sadaļa, ņem «Transportlīdzekļa arhīva fotogrāfijas»", () => {
+    expect(
+      pickArchiveSectionHeadIndex([
+        { text: "Arhīva fotogrāfijas Ierakstu skaits: 12", inNav: true },
+        { text: "Arhīva fotogrāfijas", inNav: true },
+        { text: "Transportlīdzekļa arhīva fotogrāfijas", inNav: false },
+      ]),
+    ).toBe(2);
+    // Bez pilnā virsraksta: pēdējais ne-navigācijas virsraksts.
+    expect(pickArchiveSectionHeadIndex([{ text: "Arhīva fotogrāfijas", inNav: true }, { text: "Arhīva fotogrāfijas", inNav: false }])).toBe(1);
+    // Vecais izkārtojums (viens virsraksts) - kā agrāk.
+    expect(pickArchiveSectionHeadIndex([{ text: "Transportlīdzekļa arhīva fotogrāfijas" }])).toBe(0);
+    expect(pickArchiveSectionHeadIndex([{ text: "Arhīva fotogrāfijas", inNav: true }])).toBe(0);
+    expect(pickArchiveSectionHeadIndex([])).toBe(-1);
+  });
+
+  it("arhīva foto: ikonas un vietturi nebeidz sadaļu", () => {
+    expect(isPhotoLikeDomItem({ type: "img", src: "https://www.autodna.lv/assets/images/report-v2/bulb.svg?c=1" })).toBe(false);
+    expect(isPhotoLikeDomItem({ type: "img", src: "data:image/svg+xml;base64,AAAA" })).toBe(false);
+    expect(isPhotoLikeDomItem({ type: "img", src: "data:image/gif;base64,AAAA", dataSrc: "https://img.autodna.lv/photos/1.jpg" })).toBe(true);
+    expect(isPhotoLikeDomItem({ type: "date", text: "01.02.2024" })).toBe(false);
   });
 
   it("kredītu apmaksā kopsumma ir 0 - redzama nauda aptur pirkumu", () => {

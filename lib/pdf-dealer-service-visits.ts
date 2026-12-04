@@ -34,6 +34,12 @@ import { inferServiceWorkCountries } from "@/lib/service-works-country";
 import { formatServiceWorksLines } from "@/lib/service-works-lines";
 import type { CountryTimelineEntry } from "@/lib/vehicle-country-timeline";
 import { isVendorServiceCategoryLine } from "@/lib/vendor-service-history";
+import {
+  isDealerInfoOnlyWorks,
+  serviceTermNoteSegments,
+  withoutDealerInfoOnlyRows,
+  type ServiceTermMake,
+} from "@/lib/service-term-meanings";
 
 const EMPTY_WORKS_NOTE = "Detalizēts darbu saraksts atskaitē nav pieejams.";
 const PLACEHOLDER_WORKS_RE = /detaliz[ēe]ts\s+darbu\s+saraksts/i;
@@ -64,7 +70,8 @@ export function formatDealerServicePlace(
   location: string,
   lang: ClientReportLang = "lv",
 ): { place: string; country: string } {
-  const raw = location.replace(/\s+/g, " ").trim();
+  // 04.12: «GmbH&Co. KG , Reichenbach» - atstarpe pirms komata ir avota artefakts.
+  const raw = location.replace(/\s+/g, " ").replace(/\s+,/g, ",").replace(/,(?=\S)/g, ", ").trim();
   if (!raw || UNKNOWN_PLACE_RE.test(raw)) return { place: "", country: "" };
   const lastComma = raw.lastIndexOf(",");
   const lastSeg = lastComma >= 0 ? raw.slice(lastComma + 1).trim() : "";
@@ -100,15 +107,44 @@ function workLines(raw: string, hideKeyReadLines: boolean): string[] {
     .filter((line) => line && !PLACEHOLDER_WORKS_RE.test(line) && !isVendorServiceCategoryLine(line));
 }
 
-function visitWorksHtml(raw: string, hideKeyReadLines: boolean, lang: ClientReportLang): string {
+/**
+ * Darba rindas HTML ar skaidrojumu tieši aiz termina - arī saliktā rindā («Mazā apkope, … pārbaude»).
+ * Viena un tā pati piebilde vizītē - tikai vienreiz (`seen`).
+ */
+function workLineWithTermNotesHtml(
+  line: string,
+  lang: ClientReportLang,
+  make: ServiceTermMake | null,
+  seen: Set<string>,
+  bev = false,
+): string {
+  return serviceTermNoteSegments(line, lang, { make, bev })
+    .map((seg) => {
+      let note = seg.note;
+      if (note && seen.has(note)) note = null;
+      if (note) seen.add(note);
+      const noteHtml = note ? `<span class="pdf-svc-work-note"> - ${escapeHtml(note)}</span>` : "";
+      return `${escapeHtml(seg.text)}${noteHtml}${escapeHtml(seg.sep)}`;
+    })
+    .join("");
+}
+
+function visitWorksHtml(
+  raw: string,
+  hideKeyReadLines: boolean,
+  lang: ClientReportLang,
+  make: ServiceTermMake | null = null,
+  bev = false,
+): string {
   const lines = polishDealerWorkLinesLv(workLines(raw, hideKeyReadLines), {
     maintenanceVisit: classifyDealerVisitKind(raw) === "maintenance",
   });
   if (lines.length === 0) {
     return `<p class="pdf-svc-empty">${escapeHtml(translateClientReportStatic(EMPTY_WORKS_NOTE, lang))}</p>`;
   }
+  const seen = new Set<string>();
   return `<ul class="pdf-svc-works">${lines
-    .map((line) => `<li class="pdf-svc-work">${escapeHtml(line)}</li>`)
+    .map((line) => `<li class="pdf-svc-work">${workLineWithTermNotesHtml(line, lang, make, seen, bev)}</li>`)
     .join("")}</ul>`;
 }
 
@@ -179,6 +215,8 @@ function visitHtml(
   inferredCountry = "",
   marks: readonly DealerVisitMajorMark[] = [],
   odometerDrop: DealerOdometerDrop | null = null,
+  make: ServiceTermMake | null = null,
+  bev = false,
 ): string {
   const date = row.date.trim();
   const odo = formatServiceWorkOdometer(row.odometer);
@@ -191,9 +229,11 @@ function visitHtml(
   const place = visitPlaceHtml(row.location, lang, inferredCountry);
   const tag = visitKindTagHtml(row.works, lang);
   const chips = `<div class="pdf-svc-chips">${tag}${km}</div>`;
-  const head = `<div class="pdf-svc-box-top">${place}${chips}</div>`;
+  // 04.12 (Nils, Lexus): darbi uzreiz datuma līnijā, čipi tajā pašā līnijā labajā malā (bez tukšas joslas);
+  // vieta / valsts visām vizītēm vienādi - maza pelēka rinda zem darbiem (nevis trekns virsraksts dažām).
+  const head = `<div class="pdf-svc-box-top"><div class="pdf-svc-main">${visitWorksHtml(row.works, hideKeyReadLines, lang, make, bev)}</div>${chips}</div>`;
   const dropNote = odometerDrop ? odometerDropNoteHtml(odometerDrop, lang) : "";
-  const content = `${head}${visitWorksHtml(row.works, hideKeyReadLines, lang)}${dropNote}`;
+  const content = `${head}${place}${dropNote}`;
   const box =
     marks.length === 0
       ? `<article class="pdf-svc-box">${content}</article>`
@@ -227,9 +267,13 @@ export function buildPdfFirstLastReadingSpanHtml(opts: {
 }
 
 function spanHtml(
-  rows: AutoRecordsServiceWorkRow[],
+  allRows: AutoRecordsServiceWorkRow[],
   opts?: { cover?: boolean; lang?: ClientReportLang },
 ): string {
+  // Pirmais / pēdējais rādījums - no visiem ierakstiem (arī atslēgas nolasīšana ir reāls odometrs);
+  // vizīšu skaitā informatīvie ieraksti neskaitās (03.12).
+  const rows = allRows;
+  const visitTotal = withoutDealerInfoOnlyRows(allRows).length;
   if (rows.length < 2) return "";
   const newest = rows[0]!;
   const oldest = rows[rows.length - 1]!;
@@ -239,7 +283,7 @@ function spanHtml(
   const firstDate = oldest.date.trim();
   const lastDate = newest.date.trim();
   const lang = opts?.lang ?? "lv";
-  const visitCount = `${rows.length} ${translateClientReportStatic("vizītes", lang)}`;
+  const visitCount = `${visitTotal} ${translateClientReportStatic("vizītes", lang)}`;
   const firstMeta = opts?.cover
     ? firstDate
     : [translateClientReportStatic("Pirmais ieraksts", lang), firstDate].filter(Boolean).join(" · ");
@@ -278,6 +322,10 @@ export type DealerServiceVisitsPdfOpts = {
   countryEvidence?: CountryTimelineEntry[];
   /** Lielo darbu atzīmes vizītei (tie paši ieraksti kā kopsavilkumā, ar operatora labojumiem). */
   majorMarksForRow?: (row: AutoRecordsServiceWorkRow) => DealerVisitMajorMark[];
+  /** Auto marka servisa terminu piebildēm (Toyota «Mazā apkope», BMW «Vehicle check» u.c.). */
+  termMake?: ServiceTermMake | null;
+  /** Elektroauto: skaidrojumos nav motoreļļas. */
+  termBev?: boolean;
 };
 
 export function printableDealerServiceWorks(
@@ -333,8 +381,11 @@ export function buildDealerServiceVisitsHtml(
       info?.countryInferred ? info.country : "",
       marks,
       drops.get(row) ?? null,
+      opts?.termMake ?? null,
+      opts?.termBev === true,
     );
-    const older = printable[i + 1];
+    // Periods bez ierakstiem - tikai starp servisa vizītēm (informatīvie ieraksti nav vizītes; 03.12).
+    const older = isDealerInfoOnlyWorks(row.works) ? undefined : printable.slice(i + 1).find((r) => !isDealerInfoOnlyWorks(r.works));
     const gap = older != null ? gapBetween(older, row) : null;
     const gapHtml = isDealerServiceGap(gap) && gap ? buildDealerGapMarkerHtml(gap, lang) : "";
 

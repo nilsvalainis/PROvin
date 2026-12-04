@@ -9,7 +9,10 @@ import {
   ecsddPaidErrorLv,
   isEcsddPlate,
   PAID_POLL_INTERVAL_MS,
-  PAID_POLL_TOTAL_MS,
+    paidAutoCommandStale,
+  paidAutoResendId,
+  paidPendingExpired,
+  paidPendingRemainingMs,
   resolvePaidQuery,
   smsPlatformFromUserAgent,
 } from "@/lib/ecsdd-paid-logic";
@@ -18,7 +21,7 @@ import { encodeQr, qrSvgPath } from "@/lib/qr-code";
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 
-type Pending = { plate: string; since: string; href: string; hrefOther: string; number: string; body: string; price?: string; autoSend?: boolean; autoSent?: boolean };
+type Pending = { plate: string; since: string; href: string; hrefOther: string; number: string; body: string; price?: string; autoSend?: boolean; autoSent?: boolean; autoSentAt?: string; resends?: number };
 
 type Phase =
   | { kind: "idle" }
@@ -31,7 +34,7 @@ type Phase =
 const LOGIN_WAIT_MS = 3 * 60_000;
 
 type AutoInfo = {
-  job: { state: string; label: string; plate: string; appliedAt: string | null; rawText?: string; fields?: CsddFormFields } | null;
+  job: { state: string; label: string; plate: string; appliedAt: string | null; manual?: boolean; rawText?: string; fields?: CsddFormFields } | null;
   dropbox: { state: "ok" | "error" | "pending"; path: string | null; error: string | null } | null;
 };
 const storeKey = (sessionId: string) => `provin:ecsdd-paid:${sessionId}`;
@@ -41,7 +44,7 @@ function readPending(sessionId: string): Pending | null {
     const raw = window.localStorage.getItem(storeKey(sessionId));
     if (!raw) return null;
     const p = JSON.parse(raw) as Pending;
-    if (!p?.plate || !p.since || Date.now() - Date.parse(p.since) > PAID_POLL_TOTAL_MS) return null;
+    if (!p?.plate || !p.since || paidPendingExpired(p, Date.now())) return null;
     return p;
   } catch {
     return null;
@@ -80,6 +83,19 @@ function QrSvg({ text, size }: { text: string; size: number }) {
       <path d={qr.d} fill="#0f172a" />
     </svg>
   );
+}
+
+/** Servera izziņas gaidīšana (pogas SMS). Kļūda nav kritiska - lapa aptauja pati. */
+async function postAutoStatus(body: { sessionId: string; action: "watch" | "watch_done"; plate?: string }): Promise<void> {
+  try {
+    await fetch("/api/admin/ecsdd/paid/auto-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    /* lapa aptauja pati */
+  }
 }
 
 function mmss(ms: number): string {
@@ -145,6 +161,67 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
       body: JSON.stringify({ sessionId, action: "applied" }),
     }).then(() => loadAuto(), () => undefined);
   }, [autoInfo, disabled, sessionId, loadAuto]);
+  const query = resolvePaidQuery(value, orderVin);
+  // Saite jau parādīta (arī pēc lapas pārlādes), bet servera gaidīšanas darba nav (piem. ar roku izveidots pasūtījums) - izveido.
+  const watchEnsured = useRef(false);
+  useEffect(() => {
+    if (!autoInfo || autoInfo.job || watchEnsured.current || disabled) return;
+    const p = phase.kind === "sms" ? phase.pending : null;
+    if (!p) return;
+    watchEnsured.current = true;
+    void postAutoStatus({ sessionId, action: "watch", plate: p.plate }).then(() => loadAuto());
+  }, [autoInfo, phase, disabled, sessionId, loadAuto]);
+  const [fetchState, setFetchState] = useState<"" | "busy" | "none" | "error">("");
+  /** «Ielasīt izziņu»: SMS nosūtīta ar roku - izveido servera gaidīšanu un uzreiz pārbauda (bez e-pasta pogas). */
+  const fetchReport = async () => {
+    const plate = phase.kind === "sms" ? phase.pending.plate : isEcsddPlate(query) ? query : "";
+    if (!plate || polling.current) return;
+    polling.current = true;
+    setFetchState("busy");
+    try {
+      await postAutoStatus({ sessionId, action: "watch", plate });
+      const since = new Date(Date.now() - 30 * 60_000).toISOString();
+      const res = await fetch("/api/admin/ecsdd/paid/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plate, since }),
+      });
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (data.status === "found" && typeof data.rawText === "string" && data.fields) {
+        onChangeRef.current(applyCsddPaidReportToForm(valueRef.current, data.fields as CsddFormFields, data.rawText));
+        writePending(sessionId, null);
+        setPhase({ kind: "done", at: new Date().toISOString() });
+        setFetchState("");
+        void postAutoStatus({ sessionId, action: "watch_done" });
+      } else if (data.status === "needs_login") {
+        setFetchState("error");
+        setPhase({ kind: "error", message: "e.csdd sesija beigusies - spied \"Pieslēgt e.csdd\"" });
+      } else {
+        setFetchState("none");
+      }
+    } catch {
+      setFetchState("error");
+    } finally {
+      polling.current = false;
+      void loadAuto();
+    }
+  };
+  const fetchButton = (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        className={`${btn} max-md:h-11 max-md:justify-center max-md:text-[14px]`}
+        disabled={disabled || fetchState === "busy" || !(phase.kind === "sms" || isEcsddPlate(query))}
+        onClick={() => void fetchReport()}
+        data-testid="csdd-paid-fetch"
+      >
+        {fetchState === "busy" ? "Meklē izziņu…" : "Ielasīt izziņu"}
+      </button>
+      {fetchState === "none" ? <span className="text-slate-600 dark:text-slate-300">Izziņas vēl nav. Serveris gaidīs 30 min un ielasīs pats.</span> : null}
+      {fetchState === "error" ? <span className="text-slate-600 dark:text-slate-300">Neizdevās pārbaudīt. Mēģini vēlreiz.</span> : null}
+    </div>
+  );
+
   const recheckAuto = async () => {
     try {
       await fetch("/api/admin/ecsdd/paid/auto-status", {
@@ -163,7 +240,6 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
     if (p) setPhase({ kind: "sms", pending: p });
   }, [sessionId]);
 
-  const query = resolvePaidQuery(value, orderVin);
 
   const requestLink = useCallback(
     async (login: boolean) => {
@@ -199,6 +275,8 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
           };
           writePending(sessionId, pending);
           setPhase({ kind: "sms", pending });
+          // Serveris gaida izziņu arī tad, ja šī lapa tiek aizvērta (SMS serveris nesūta).
+          void postAutoStatus({ sessionId, action: "watch", plate }).then(() => loadAuto());
           return;
         }
         if (data.status === "needs_login") {
@@ -213,7 +291,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
         linkInFlight.current = false;
       }
     },
-    [query, sessionId],
+    [query, sessionId, loadAuto],
   );
 
   // Smart-ID: gaida, kamēr releja sesija aktīva, tad vēlreiz prasa saiti (bez jauna Smart-ID).
@@ -247,9 +325,10 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
     let stop = false;
     const tick = async () => {
       if (stop || polling.current) return;
-      if (Date.now() - Date.parse(pending.since) > PAID_POLL_TOTAL_MS) {
+      if (paidPendingExpired(pending, Date.now())) {
         writePending(sessionId, null);
-        setPhase({ kind: "error", message: "Apmaksātā izziņa 10 min laikā neparādījās" });
+        setPhase({ kind: "error", message: "Izziņa 30 min laikā neparādījās. Spied CSDD maksas izziņas pogu un sūti ar QR kodu." });
+        void loadAuto();
         return;
       }
       polling.current = true;
@@ -265,6 +344,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
           onChangeRef.current(applyCsddPaidReportToForm(valueRef.current, data.fields as CsddFormFields, data.rawText));
           writePending(sessionId, null);
           setPhase({ kind: "done", at: new Date().toISOString() });
+          void postAutoStatus({ sessionId, action: "watch_done" }).then(() => loadAuto());
         } else if (data.status === "needs_login") {
           writePending(sessionId, null);
           setPhase({ kind: "error", message: "e.csdd sesija beigusies - spied \"Pieslēgt e.csdd\"" });
@@ -284,27 +364,31 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
       clearInterval(t);
       clearInterval(clock);
     };
-  }, [pending, sessionId]);
+  }, [pending, sessionId, loadAuto]);
 
   /** "Sūtīt automātiski": e-pasts Nila iPhone Īsceļam (viens pieprasījums = viena SMS; dubultklikšķis bloķēts). */
   const autoSend = async () => {
-    if (!pending || pending.autoSent || autoInFlight.current) return;
+    if (!pending || (pending.autoSent && !paidAutoCommandStale(pending, Date.now())) || autoInFlight.current) return;
     autoInFlight.current = true;
     setAutoState("busy");
+    const resends = pending.autoSent ? (pending.resends ?? 0) + 1 : 0;
     try {
       const res = await fetch("/api/admin/ecsdd/paid/auto-send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: `${pending.plate}-${pending.since}`, number: pending.number, body: pending.body, plate: pending.plate }),
+        body: JSON.stringify({ id: paidAutoResendId(pending.plate, pending.since, resends), number: pending.number, body: pending.body, plate: pending.plate }),
       });
       if (!res.ok) {
         setAutoState("error");
         return;
       }
-      const next = { ...pending, autoSent: true };
+      const sentAt = new Date().toISOString();
+      const next = { ...pending, autoSent: true, autoSentAt: sentAt, resends };
       writePending(sessionId, next);
       setPhase({ kind: "sms", pending: next });
       setAutoState("sent");
+      // Serveris gaida izziņu no jauna 30 min (komanda aizgāja tikko).
+      void postAutoStatus({ sessionId, action: "watch", plate: pending.plate }).then(() => loadAuto());
     } catch {
       setAutoState("error");
     } finally {
@@ -312,15 +396,32 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
     }
   };
 
+  const stale = pending ? paidAutoCommandStale(pending, now) : false;
   const autoButton = pending?.autoSend ? (
-    <button
-      type="button"
-      className={btn}
-      disabled={disabled || pending.autoSent || autoState === "busy" || !pending.number || !pending.body}
-      onClick={() => void autoSend()}
-    >
-      {pending.autoSent || autoState === "sent" ? "Nosūtīts uz telefonu" : autoState === "busy" ? "Sūta…" : "Sūtīt automātiski"}
-    </button>
+    <div className="flex flex-col gap-1.5">
+      <button
+        type="button"
+        className={`${btn} max-md:h-11 max-md:justify-center max-md:text-[14px]`}
+        disabled={disabled || (pending.autoSent && !stale) || autoState === "busy" || !pending.number || !pending.body}
+        onClick={() => void autoSend()}
+      >
+        {autoState === "busy"
+          ? "Sūta…"
+          : stale
+            ? "Sūtīt vēlreiz"
+            : pending.autoSent || autoState === "sent"
+              ? "Komanda nosūtīta uz telefonu"
+              : "Sūtīt automātiski"}
+      </button>
+      {stale ? (
+        <div
+          className="rounded-md border border-slate-300 bg-slate-100 p-2 text-[12px] text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+          data-testid="csdd-paid-no-report"
+        >
+          Izziņa nav atnākusi - iespējams, SMS netika nosūtīta. Nosūti ar QR kodu.
+        </div>
+      ) : null}
+    </div>
   ) : null;
 
   const cancel = () => {
@@ -337,7 +438,8 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
       <div className="mt-1 flex flex-col gap-0.5" data-testid="csdd-paid-auto-status">
         {autoInfo.job ? (
           <span className={autoInfo.job.state === "error" ? "text-red-700" : "text-slate-600"}>
-            Automātiskā izziņa{autoInfo.job.plate ? ` (${autoInfo.job.plate})` : ""}: {autoInfo.job.label}
+            {autoInfo.job.manual ? "Izziņas gaidīšana" : "Automātiskā izziņa"}
+            {autoInfo.job.plate ? ` (${autoInfo.job.plate})` : ""}: {autoInfo.job.label}
             {autoInfo.job.state === "awaiting_payment" ? (
               <button type="button" className="ml-2 text-slate-500 underline" onClick={() => void recheckAuto()}>
                 Pārbaudīt vēlreiz
@@ -362,6 +464,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
           <button type="button" className={btn} disabled={disabled || busy || !query} onClick={() => void requestLink(true)}>
             {phase.kind === "busy" ? "Gatavo SMS…" : label}
           </button>
+          {phase.kind === "idle" || phase.kind === "error" ? fetchButton : null}
           {phase.kind === "login" ? (
             <span className="font-semibold text-slate-900">{phase.code ? `Smart-ID kods ${phase.code}` : "Apstiprini Smart-ID"}</span>
           ) : null}
@@ -375,10 +478,11 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
             <QrSvg text={phase.pending.href} size={208} />
             <div className="flex min-w-0 flex-col gap-1.5 pt-1">
               <span className="text-[12px] font-semibold text-slate-900">{label}</span>
-              <span>Gaida apmaksu · {mmss(PAID_POLL_TOTAL_MS - (now - Date.parse(phase.pending.since)))}</span>
+              <span>Gaida apmaksu · {mmss(paidPendingRemainingMs(phase.pending, now))}</span>
               <div>{autoButton}</div>
+              {fetchButton}
               {autoState === "error" ? <span className="text-red-700">Neizdevās nosūtīt</span> : null}
-              <a className="text-slate-500 underline" href={platform === "apple" ? phase.pending.href : phase.pending.hrefOther}>
+              <a className="text-slate-500 underline" onClick={() => void postAutoStatus({ sessionId, action: "watch", plate: phase.pending.plate })} href={platform === "apple" ? phase.pending.href : phase.pending.hrefOther}>
                 Atvērt Ziņās
               </a>
               <button type="button" className="self-start text-slate-500 underline" onClick={cancel}>
@@ -389,14 +493,17 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
           {/* Telefons: tikai poga, kas atver Ziņas. */}
           <div className="flex flex-col gap-1.5 md:hidden">
             <a
-              className="inline-flex h-10 items-center justify-center rounded-md bg-emerald-700 px-3 text-[14px] font-semibold text-white"
+              onClick={() => void postAutoStatus({ sessionId, action: "watch", plate: phase.pending.plate })}
+              className="inline-flex h-11 items-center justify-center rounded-md bg-emerald-700 px-3 text-[14px] font-semibold text-white"
               href={platform === "apple" ? phase.pending.href : phase.pending.hrefOther}
             >
               Atvērt Ziņas
             </a>
+            {autoButton}
+            {fetchButton}
             <div className="flex items-center justify-between">
-              <span>Gaida apmaksu · {mmss(PAID_POLL_TOTAL_MS - (now - Date.parse(phase.pending.since)))}</span>
-              <button type="button" className="text-slate-500 underline" onClick={cancel}>
+              <span>Gaida apmaksu · {mmss(paidPendingRemainingMs(phase.pending, now))}</span>
+              <button type="button" className="inline-flex min-h-11 items-center px-2 text-slate-500 underline" onClick={cancel}>
                 Pārtraukt
               </button>
             </div>

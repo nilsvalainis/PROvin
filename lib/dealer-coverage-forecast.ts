@@ -41,44 +41,48 @@ export type DealerCoverageCell = readonly [number, number];
 type SourceCells = Partial<Record<DealerForecastSource, DealerCoverageCell>>;
 type MakeStats = { all: SourceCells; years?: Partial<Record<DealerForecastYearGroup, SourceCells>> };
 
-/** Avota kopējais trāpījums izpētē (visas markas, arī «Cita»): p₀. */
+/** Avota kopējais trāpījums izpētē 02.12 (visas markas, arī «Cita»): p₀. «Ar datiem» - bez «tikai kampaņu» VIN. */
 export const DEALER_FORECAST_STATIC_TOTALS: Record<DealerForecastSource, DealerCoverageCell> = {
-  oneauto: [159, 242],
-  checkthisreg: [43, 59],
-  autorecords: [47, 60],
+  oneauto: [210, 351],
+  checkthisreg: [44, 66],
+  autorecords: [47, 58],
 };
 
-/** Izpēte 27.11.2026 (uzdevumi/dilera-parklajums-prognoze-2026-11-27.csv): [ar_datiem, kopā]. */
+/**
+ * Izpēte 02.12.2026 (uzdevumi/dilera-parklajums-2026-12-02.md, 4.1-4.3): [ar_datiem, kopā] pa avotiem.
+ * Gadu grupas - tikai ar ≥2 VIN avotā. «Tikai kampaņu/garantijas» VIN skaitās kā «nav datu».
+ */
 export const DEALER_FORECAST_STATIC: Readonly<Record<string, MakeStats>> = {
-  "BMW": { all: { oneauto: [66, 68], checkthisreg: [20, 20], autorecords: [24, 24] }, years: { "le2012": { oneauto: [24, 24], checkthisreg: [1, 1], autorecords: [8, 8] }, "2013-2016": { oneauto: [12, 12], checkthisreg: [1, 1], autorecords: [3, 3] }, "2017-2019": { oneauto: [7, 8], checkthisreg: [1, 1], autorecords: [1, 1] }, "2020+": { oneauto: [7, 7], checkthisreg: [1, 1], autorecords: [1, 1] } } },
-  "Audi": { all: { oneauto: [14, 37], checkthisreg: [4, 12], autorecords: [1, 7] }, years: { "le2012": { oneauto: [0, 12], checkthisreg: [0, 1], autorecords: [0, 2] }, "2013-2016": { oneauto: [4, 13], checkthisreg: [1, 8], autorecords: [0, 4] }, "2017-2019": { oneauto: [4, 5], checkthisreg: [1, 1] }, "2020+": { oneauto: [6, 7], checkthisreg: [2, 2], autorecords: [1, 1] } } },
-  "Mercedes-Benz": { all: { oneauto: [22, 29], checkthisreg: [4, 7], autorecords: [9, 13] }, years: { "le2012": { oneauto: [8, 10], autorecords: [0, 1] }, "2013-2016": { oneauto: [3, 3], autorecords: [3, 4] }, "2017-2019": { oneauto: [2, 2] }, "2020+": { oneauto: [1, 1] } } },
-  "Volkswagen": { all: { oneauto: [14, 26], checkthisreg: [5, 6], autorecords: [4, 5] }, years: { "le2012": { oneauto: [1, 7] }, "2013-2016": { oneauto: [2, 8], checkthisreg: [0, 1], autorecords: [0, 1] }, "2017-2019": { oneauto: [5, 5], checkthisreg: [2, 2], autorecords: [1, 1] }, "2020+": { oneauto: [6, 6], checkthisreg: [3, 3], autorecords: [3, 3] } } },
-  "Volvo": { all: { oneauto: [5, 19], autorecords: [7, 8] }, years: { "le2012": { oneauto: [1, 5], autorecords: [2, 2] }, "2013-2016": { oneauto: [4, 6], autorecords: [1, 1] }, "2017-2019": { oneauto: [0, 2], autorecords: [3, 4] }, "2020+": { oneauto: [0, 6], autorecords: [1, 1] } } },
-  "Skoda": { all: { oneauto: [7, 8], checkthisreg: [4, 4] }, years: { "le2012": { oneauto: [0, 1] }, "2013-2016": { oneauto: [1, 1] }, "2017-2019": { oneauto: [1, 1], checkthisreg: [1, 1] }, "2020+": { oneauto: [5, 5], checkthisreg: [3, 3] } } },
-  "Opel": { all: { oneauto: [6, 7], checkthisreg: [0, 1], autorecords: [2, 3] }, years: { "le2012": { oneauto: [3, 3] }, "2017-2019": { oneauto: [1, 2], checkthisreg: [0, 1], autorecords: [1, 2] }, "2020+": { oneauto: [2, 2], autorecords: [1, 1] } } },
-  "Toyota": { all: { oneauto: [5, 7] }, years: { "2013-2016": { oneauto: [2, 2] }, "2020+": { oneauto: [2, 2] } } },
-  "Kia": { all: { oneauto: [5, 6] }, years: { "2017-2019": { oneauto: [1, 1] }, "2020+": { oneauto: [1, 1] } } },
-  "Renault": { all: { oneauto: [3, 5], checkthisreg: [3, 3] }, years: { "le2012": { oneauto: [0, 1], checkthisreg: [1, 1] }, "2020+": { oneauto: [0, 1], checkthisreg: [1, 1] } } },
-  "Tesla": { all: { oneauto: [0, 4] }, years: { "2017-2019": { oneauto: [0, 1] } } },
-  "Porsche": { all: { oneauto: [3, 4] }, years: { "le2012": { oneauto: [1, 1] }, "2013-2016": { oneauto: [0, 1] }, "2020+": { oneauto: [2, 2] } } },
-  "Ford": { all: { oneauto: [0, 3] }, years: { "le2012": { oneauto: [0, 2] }, "2020+": { oneauto: [0, 1] } } },
-  "Peugeot": { all: { oneauto: [3, 3] }, years: { "2017-2019": { oneauto: [1, 1] }, "2020+": { oneauto: [1, 1] } } },
-  "Jeep": { all: { oneauto: [2, 2] }, years: { "le2012": { oneauto: [1, 1] }, "2013-2016": { oneauto: [1, 1] } } },
-  "Mitsubishi": { all: { oneauto: [0, 2] }, years: { "2013-2016": { oneauto: [0, 2] } } },
-  "Hyundai": { all: { oneauto: [0, 2] } },
-  "SEAT": { all: { checkthisreg: [2, 2] }, years: { "2017-2019": { checkthisreg: [1, 1] }, "2020+": { checkthisreg: [1, 1] } } },
-  "Smart": { all: { checkthisreg: [0, 2] } },
-  "Mazda": { all: { oneauto: [1, 1] }, years: { "2013-2016": { oneauto: [1, 1] } } },
-  "Lexus": { all: { oneauto: [0, 1] } },
-  "Isuzu": { all: { oneauto: [0, 1] }, years: { "2017-2019": { oneauto: [0, 1] } } },
-  "Jaguar": { all: { oneauto: [1, 1] }, years: { "2017-2019": { oneauto: [1, 1] } } },
-  "Land Rover": { all: { checkthisreg: [1, 1] }, years: { "2013-2016": { checkthisreg: [1, 1] } } },
-  "Honda": { all: { oneauto: [0, 1], checkthisreg: [0, 1] }, years: { "2013-2016": { oneauto: [0, 1], checkthisreg: [0, 1] } } },
-  "Nissan": { all: { oneauto: [1, 1] } },
+  "BMW": { all: { oneauto: [106, 109], checkthisreg: [20, 20], autorecords: [24, 24] }, years: { "le2012": { oneauto: [57, 58], checkthisreg: [9, 9], autorecords: [10, 10] }, "2013-2016": { oneauto: [20, 20], checkthisreg: [2, 2], autorecords: [5, 5] }, "2017-2019": { oneauto: [16, 17], checkthisreg: [3, 3], autorecords: [4, 4] }, "2020+": { oneauto: [10, 10], checkthisreg: [3, 3] } } },
+  "Audi": { all: { oneauto: [23, 54], checkthisreg: [4, 14], autorecords: [1, 7] }, years: { "le2012": { oneauto: [0, 18], autorecords: [0, 2] }, "2013-2016": { oneauto: [6, 17], checkthisreg: [1, 10], autorecords: [0, 4] }, "2017-2019": { oneauto: [9, 10] }, "2020+": { oneauto: [8, 9], checkthisreg: [2, 2] } } },
+  "Volkswagen": { all: { oneauto: [18, 39], checkthisreg: [6, 8], autorecords: [4, 5] }, years: { "le2012": { oneauto: [1, 12] }, "2013-2016": { oneauto: [3, 11], checkthisreg: [0, 2] }, "2017-2019": { oneauto: [7, 7], checkthisreg: [2, 2] }, "2020+": { oneauto: [7, 9], checkthisreg: [4, 4], autorecords: [3, 3] } } },
+  "Mercedes-Benz": { all: { oneauto: [25, 34], checkthisreg: [4, 9], autorecords: [9, 13] }, years: { "le2012": { oneauto: [12, 15], checkthisreg: [1, 2], autorecords: [0, 2] }, "2013-2016": { oneauto: [4, 4], checkthisreg: [1, 2], autorecords: [4, 5] }, "2017-2019": { oneauto: [3, 3] }, "2020+": { oneauto: [3, 4] } } },
+  "Volvo": { all: { oneauto: [2, 29], autorecords: [7, 7] }, years: { "le2012": { oneauto: [1, 11], autorecords: [2, 2] }, "2013-2016": { oneauto: [1, 7] }, "2017-2019": { oneauto: [0, 3], autorecords: [3, 3] }, "2020+": { oneauto: [0, 8] } } },
+  "Skoda": { all: { oneauto: [12, 14], checkthisreg: [4, 4] }, years: { "2017-2019": { oneauto: [4, 4], checkthisreg: [2, 2] }, "2020+": { oneauto: [7, 8], checkthisreg: [2, 2] } } },
+  "Opel": { all: { oneauto: [5, 9], checkthisreg: [0, 1], autorecords: [2, 2] }, years: { "le2012": { oneauto: [2, 4] }, "2017-2019": { oneauto: [1, 3] }, "2020+": { oneauto: [2, 2] } } },
+  "Toyota": { all: { oneauto: [5, 9] }, years: { "2013-2016": { oneauto: [2, 2] }, "2020+": { oneauto: [2, 3] } } },
+  "Renault": { all: { oneauto: [3, 8], checkthisreg: [3, 3] }, years: { "le2012": { oneauto: [1, 2], checkthisreg: [2, 2] }, "2017-2019": { oneauto: [1, 2] }, "2020+": { oneauto: [1, 3] } } },
+  "Kia": { all: { oneauto: [0, 6] }, years: { "2017-2019": { oneauto: [0, 2] }, "2020+": { oneauto: [0, 2] } } },
+  "Ford": { all: { oneauto: [0, 4] }, years: { "le2012": { oneauto: [0, 3] } } },
+  "Porsche": { all: { oneauto: [3, 4] } },
+  "Tesla": { all: { oneauto: [0, 4] } },
+  "Hyundai": { all: { oneauto: [0, 3] } },
+  "Lexus": { all: { oneauto: [2, 3] } },
+  "Mitsubishi": { all: { oneauto: [0, 3] }, years: { "2013-2016": { oneauto: [0, 2] } } },
+  "Peugeot": { all: { oneauto: [0, 3] } },
+  "Alfa Romeo": { all: { oneauto: [1, 2] }, years: { "2017-2019": { oneauto: [1, 2] } } },
+  "Jaguar": { all: { oneauto: [1, 2], checkthisreg: [0, 1] } },
+  "Jeep": { all: { oneauto: [0, 2] } },
+  "Citroen": { all: { oneauto: [0, 1] } },
+  "Honda": { all: { oneauto: [0, 1], checkthisreg: [0, 1] } },
+  "Isuzu": { all: { oneauto: [0, 1] } },
+  "Iveco": { all: { oneauto: [0, 1] } },
+  "Land Rover": { all: { oneauto: [1, 1], checkthisreg: [1, 1] } },
   "MAN": { all: { oneauto: [0, 1] } },
-  "Alfa Romeo": { all: { oneauto: [1, 1] }, years: { "2017-2019": { oneauto: [1, 1] } } },
-  "Iveco": { all: { oneauto: [0, 1] }, years: { "2020+": { oneauto: [0, 1] } } },
+  "Mazda": { all: { oneauto: [1, 1] } },
+  "Nissan": { all: { oneauto: [1, 1] } },
+  "SEAT": { all: { oneauto: [1, 1], checkthisreg: [2, 2] } },
+  "Smart": { all: { checkthisreg: [0, 2] } },
 };
 
 /* ---------------- Markas normalizācija ---------------- */
@@ -139,7 +143,7 @@ const WMI_MAKE: Readonly<Record<string, string>> = {
   WDD: "Mercedes-Benz", WDB: "Mercedes-Benz", WDC: "Mercedes-Benz", WDF: "Mercedes-Benz",
   W1K: "Mercedes-Benz", W1N: "Mercedes-Benz", W1V: "Mercedes-Benz",
   WVW: "Volkswagen", WV1: "Volkswagen", WV2: "Volkswagen", WVG: "Volkswagen",
-  YV1: "Volvo", YV4: "Volvo", LVY: "Volvo",
+  YV1: "Volvo", YV2: "Volvo", YV3: "Volvo", YV4: "Volvo", LVY: "Volvo", LYV: "Volvo", "7JR": "Volvo",
   TMB: "Skoda", VSS: "SEAT",
   W0L: "Opel", W0V: "Opel",
   VF1: "Renault", VF2: "Renault", VF6: "Renault", VF8: "Renault", UU1: "Dacia", UU3: "Dacia",
@@ -496,4 +500,79 @@ export function dealerForecastInputFromBlocks(blocks: DealerForecastBlocksLike, 
     year,
     vin: vin ?? "",
   };
+}
+
+/* ---------------- Kopējā prognoze (jebkurš avots), izpēte 02.12 ---------------- */
+
+/**
+ * Kopējās prognozes līmenis: «tikai kampaņas» - avots parasti dod tikai garantijas/kampaņu ierakstus,
+ * «nav pieejams» - markas dati pašlaik nav pieejami (lib/dealer-data-availability.ts).
+ */
+export type DealerOverallLevel = DealerForecastLevel | "tikai kampaņas" | "nav pieejams";
+
+/** [VIN, ar datiem, tikai kampaņas/garantija, prognoze] */
+export type DealerOverallCell = readonly [number, number, number, DealerOverallLevel];
+
+/**
+ * Izpēte 02.12.2026 (uzdevumi/dilera-parklajums-prognoze-2026-12-02.csv, ar Dropbox /_PROv auditiem):
+ * jebkurš avots (labākais rezultāts VIN). Volvo šeit «zema» - pašreizējo nepieejamību nosaka
+ * DEALER_DATA_UNAVAILABLE_MAKES, lai to var ieslēgt atpakaļ vienā vietā.
+ */
+export const DEALER_COVERAGE_OVERALL: Readonly<
+  Record<string, { all: DealerOverallCell; years?: Partial<Record<DealerForecastYearGroup, DealerOverallCell>> }>
+> = {
+  "BMW": { all: [157, 149, 0, "augsta"], years: { "le2012": [78, 74, 0, "augsta"], "2013-2016": [28, 27, 0, "augsta"], "2017-2019": [23, 23, 0, "augsta"], "2020+": [16, 15, 0, "augsta"] } },
+  "Audi": { all: [82, 38, 0, "vidēja"], years: { "le2012": [25, 3, 0, "zema"], "2013-2016": [29, 10, 0, "zema"], "2017-2019": [15, 13, 0, "augsta"], "2020+": [13, 12, 0, "augsta"] } },
+  "Mercedes-Benz": { all: [61, 40, 0, "vidēja"], years: { "le2012": [20, 13, 0, "vidēja"], "2013-2016": [11, 9, 0, "augsta"], "2017-2019": [9, 7, 0, "vidēja"], "2020+": [7, 5, 0, "vidēja"] } },
+  "Volkswagen": { all: [59, 33, 0, "vidēja"], years: { "le2012": [15, 1, 0, "zema"], "2013-2016": [14, 4, 0, "zema"], "2017-2019": [13, 12, 0, "augsta"], "2020+": [17, 16, 0, "augsta"] } },
+  "Volvo": { all: [42, 14, 0, "zema"], years: { "le2012": [18, 5, 0, "zema"], "2013-2016": [8, 4, 0, "zema"], "2017-2019": [7, 4, 0, "zema"], "2020+": [9, 1, 0, "zema"] } },
+  "Skoda": { all: [24, 17, 0, "vidēja"], years: { "le2012": [1, 0, 0, "nav zināms"], "2013-2016": [1, 1, 0, "nav zināms"], "2017-2019": [10, 6, 0, "vidēja"], "2020+": [12, 10, 0, "augsta"] } },
+  "Opel": { all: [12, 9, 1, "vidēja"], years: { "le2012": [4, 3, 1, "vidēja"], "2013-2016": [1, 0, 0, "nav zināms"], "2017-2019": [4, 3, 0, "vidēja"], "2020+": [3, 3, 0, "augsta"] } },
+  "Renault": { all: [12, 10, 0, "augsta"], years: { "le2012": [3, 3, 0, "augsta"], "2013-2016": [1, 1, 0, "nav zināms"], "2017-2019": [2, 2, 0, "augsta"], "2020+": [4, 4, 0, "augsta"] } },
+  "Toyota": { all: [11, 6, 0, "vidēja"], years: { "le2012": [2, 0, 0, "zema"], "2013-2016": [3, 2, 0, "vidēja"], "2017-2019": [1, 1, 0, "nav zināms"], "2020+": [3, 3, 0, "augsta"] } },
+  "Ford": { all: [9, 3, 0, "zema"], years: { "le2012": [3, 0, 0, "zema"], "2013-2016": [3, 1, 0, "zema"], "2020+": [3, 2, 0, "vidēja"] } },
+  "Kia": { all: [9, 3, 2, "zema"], years: { "le2012": [1, 0, 0, "nav zināms"], "2017-2019": [3, 2, 0, "vidēja"], "2020+": [2, 1, 1, "vidēja"] } },
+  "Porsche": { all: [5, 3, 0, "vidēja"], years: { "le2012": [2, 1, 0, "vidēja"], "2013-2016": [1, 0, 0, "nav zināms"], "2017-2019": [1, 1, 0, "nav zināms"], "2020+": [1, 1, 0, "nav zināms"] } },
+  "Tesla": { all: [5, 0, 0, "zema"], years: { "2017-2019": [1, 0, 0, "nav zināms"] } },
+  "Lexus": { all: [4, 2, 0, "vidēja"], years: { "le2012": [2, 1, 0, "vidēja"], "2020+": [1, 1, 0, "nav zināms"] } },
+  "Mitsubishi": { all: [4, 0, 0, "zema"], years: { "le2012": [1, 0, 0, "nav zināms"], "2013-2016": [2, 0, 0, "zema"], "2020+": [1, 0, 0, "nav zināms"] } },
+  "Peugeot": { all: [4, 2, 1, "vidēja"], years: { "2013-2016": [1, 0, 0, "nav zināms"], "2017-2019": [1, 1, 0, "nav zināms"], "2020+": [1, 1, 0, "nav zināms"] } },
+  "Hyundai": { all: [3, 0, 0, "zema"] },
+  "Jeep": { all: [3, 3, 0, "augsta"], years: { "le2012": [2, 2, 0, "augsta"], "2013-2016": [1, 1, 0, "nav zināms"] } },
+  "Land Rover": { all: [3, 3, 0, "augsta"], years: { "2013-2016": [2, 2, 0, "augsta"], "2017-2019": [1, 1, 0, "nav zināms"] } },
+  "SEAT": { all: [3, 3, 0, "augsta"], years: { "2017-2019": [1, 1, 0, "nav zināms"], "2020+": [2, 2, 0, "augsta"] } },
+  "Alfa Romeo": { all: [2, 2, 0, "augsta"], years: { "2017-2019": [2, 2, 0, "augsta"] } },
+  "Jaguar": { all: [2, 1, 0, "vidēja"], years: { "le2012": [1, 0, 0, "nav zināms"], "2017-2019": [1, 1, 0, "nav zināms"] } },
+  "Nissan": { all: [2, 1, 0, "vidēja"], years: { "2017-2019": [2, 1, 0, "vidēja"] } },
+  "Smart": { all: [2, 0, 0, "zema"], years: { "le2012": [1, 0, 0, "nav zināms"] } },
+  "Citroen": { all: [1, 1, 0, "nav zināms"] },
+  "Honda": { all: [1, 0, 0, "nav zināms"], years: { "2013-2016": [1, 0, 0, "nav zināms"] } },
+  "Isuzu": { all: [1, 0, 0, "nav zināms"], years: { "2017-2019": [1, 0, 0, "nav zināms"] } },
+  "Iveco": { all: [1, 0, 0, "nav zināms"], years: { "2020+": [1, 0, 0, "nav zināms"] } },
+  "MAN": { all: [1, 0, 0, "nav zināms"] },
+  "Mazda": { all: [1, 1, 0, "nav zināms"], years: { "2013-2016": [1, 1, 0, "nav zināms"] } },
+};
+
+export type DealerOverallForecast = {
+  make: string;
+  level: DealerOverallLevel;
+  /** «year» - marka + gadu grupa; «make» - tikai marka. */
+  scope: "year" | "make";
+  n: number;
+  hits: number;
+  yearGroup: DealerForecastYearGroup | null;
+};
+
+/** Kopējā prognoze markai/gadam (gadu grupa, ja tai ir zināms līmenis; citādi marka). Nav tabulā -> null. */
+export function dealerOverallForecast(make: string | null | undefined, year: number | null | undefined): DealerOverallForecast | null {
+  if (!make) return null;
+  const statsMake = DEALER_COVERAGE_OVERALL[make] ? make : DEALER_FORECAST_MAKE_GROUP[make];
+  const row = statsMake ? DEALER_COVERAGE_OVERALL[statsMake] : undefined;
+  if (!row) return null;
+  const yearGroup = dealerForecastYearGroup(year ?? null);
+  const yc = yearGroup ? row.years?.[yearGroup] : undefined;
+  if (yc && yc[3] !== "nav zināms") {
+    return { make, level: yc[3], scope: "year", n: yc[0], hits: yc[1], yearGroup };
+  }
+  return { make, level: row.all[3], scope: "make", n: row.all[0], hits: row.all[1], yearGroup };
 }

@@ -181,7 +181,7 @@ function collapsedEurWhole(raw: string): number | null {
 }
 
 /**
- * Klientam redzamā PDF „NEGADĪJUMU VĒSTURE” summa: noapaļota uz tuvāko 10 EUR (pēdējais cipars vienmēr „0”).
+ * Klientam redzamā PDF „BOJĀJUMU VĒSTURE” summa: noapaļota uz tuvāko 10 EUR (pēdējais cipars vienmēr „0”).
  * Diapazoniem noapaļo abas robežas; brīvu tekstu (piem. „apstrīdēts”, „nav datu”, sentinel) atstāj nemainītu.
  * Neietekmē admin rediģēšanas laukus — tie turpina rādīt precīzo avota vērtību (normalizeLossAmountEurDisplay).
  */

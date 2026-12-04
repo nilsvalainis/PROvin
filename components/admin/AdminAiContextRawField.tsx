@@ -26,36 +26,50 @@ export function AdminAiContextRawField({
   id,
   ariaLabel,
 }: Props) {
+  // 03.12 (Nils, audita 5. punkts B): virsraksts un lauks vienā rindā (telefonā zem virsraksta).
   return (
-    <div className="mt-3 border-t border-slate-200/80 pt-3">
-      <div className="mb-1 flex items-center gap-1">
-        <p className="min-w-0 flex-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
+    <div className="mt-2 flex min-w-0 flex-col gap-1 border-t border-slate-200/80 pt-2 md:flex-row md:items-start md:gap-3">
+      <div className="flex items-center justify-between gap-2 md:w-[9.5rem] md:shrink-0 md:pt-2">
+        <p className="text-[10px] font-medium uppercase leading-tight tracking-wide text-slate-500">
           {AI_CONTEXT_RAW_FIELD_LABEL}
         </p>
         {!readOnly ? (
           <AdminFieldResetButton
+            className="md:hidden max-md:h-11 max-md:w-11"
             disabled={disabled || !value.trim()}
             title="Nodzēst AI kontekstu"
             onClick={() => onChange("")}
           />
         ) : null}
       </div>
-      {readOnly ? (
-        <div className="whitespace-pre-wrap rounded-md border border-slate-200/90 bg-slate-50/70 px-2 py-1.5 text-[11px] text-[var(--color-apple-text)]">
-          {value.trim() ? value : <span className="text-slate-400">-</span>}
-        </div>
-      ) : (
-        <textarea
-          id={id}
-          className={`${inp} min-h-[72px] resize-y`}
-          value={value}
-          disabled={disabled}
-          maxLength={AI_CONTEXT_RAW_MAX_LEN}
-          placeholder="Papildu piezīmes, fragmenti, avotu atšķirības - tikai AI kontekstam…"
-          onChange={(e) => onChange(e.target.value.slice(0, AI_CONTEXT_RAW_MAX_LEN))}
-          aria-label={ariaLabel ?? AI_CONTEXT_RAW_FIELD_LABEL}
+      <div className="min-w-0 flex-1">
+        {readOnly ? (
+          <div className="whitespace-pre-wrap rounded-md border border-slate-200/90 bg-slate-50/70 px-2 py-1.5 text-[11px] text-[var(--color-apple-text)]">
+            {value.trim() ? value : <span className="text-slate-400">-</span>}
+          </div>
+        ) : (
+          <textarea
+            id={id}
+            rows={2}
+            // Nils 03.12: fiksēts augstums, palielina pats ar stūri (auto-augšana ar garu PDF tekstu neder)
+            className={`${inp} h-[52px] min-h-[44px] resize-y overflow-auto`}
+            value={value}
+            disabled={disabled}
+            maxLength={AI_CONTEXT_RAW_MAX_LEN}
+            placeholder="Papildu piezīmes, fragmenti, avotu atšķirības - tikai AI kontekstam…"
+            onChange={(e) => onChange(e.target.value.slice(0, AI_CONTEXT_RAW_MAX_LEN))}
+            aria-label={ariaLabel ?? AI_CONTEXT_RAW_FIELD_LABEL}
+          />
+        )}
+      </div>
+      {!readOnly ? (
+        <AdminFieldResetButton
+          className="mt-1.5 max-md:hidden"
+          disabled={disabled || !value.trim()}
+          title="Nodzēst AI kontekstu"
+          onClick={() => onChange("")}
         />
-      )}
+      ) : null}
     </div>
   );
 }

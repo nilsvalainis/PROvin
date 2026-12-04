@@ -36,7 +36,15 @@ export type ThecarapiAdminRecord = {
   photos: ThecarapiStoredPhoto[];
   /** Bildes avotā vēl tiek gatavotas (`pending`) vai avots tās nepiegādāja. */
   photoWait?: ThecarapiPhotoWait;
+  /** Tikai klienta PDF brīdī (netiek saglabāts): operatora izslēgtās sadaļas / rindas (`lib/pdf-field-toggles-apply.ts`). */
+  pdfHide?: ThecarapiPdfHide;
 };
+
+/**
+ * `sections` - modeļa sadaļas (`basics`, `prices` ...); `rows` - `<sadaļa>|<etiķete>`;
+ * `values` - admina labotās vērtības `<sadaļa>|<etiķete>` -> teksts (oriģināls paliek `fields`).
+ */
+export type ThecarapiPdfHide = { sections: string[]; rows: string[]; values?: Record<string, string> };
 
 /** Dokumentētie un tipiskie TheCarApi lauki. Nezināma atslēga paliek pati. */
 export const THECARAPI_FIELD_LABELS: Record<string, string> = {
@@ -311,9 +319,18 @@ export function thecarapiJsonHasDetail(raw: unknown, depth = 0): boolean {
   return false;
 }
 
+/**
+ * Video saite (AUTO1 `VideoUrls`: `.../video/<id>/overview_engine_video.mp4`) - nav bilde. Bilžu sarakstā tā
+ * radīja «Nav saglabātas: 1 bildes» un +1 bildi piedāvājumā (02.12, WBAUY11090A908811).
+ */
+export function isThecarapiVideoUrl(raw: string): boolean {
+  const url = raw.trim().toLowerCase().split(/[?#]/)[0] ?? "";
+  return /\.(mp4|m4v|mov|webm|m3u8|avi)$/.test(url) || /\/video\/[^/]+\/[^/]+\.[a-z0-9]+$/.test(url);
+}
+
 function pushHttps(raw: string, out: string[], seen: Set<string>): void {
   const url = raw.trim();
-  if (!/^https?:\/\//i.test(url) || seen.has(url)) return;
+  if (!/^https?:\/\//i.test(url) || seen.has(url) || isThecarapiVideoUrl(url)) return;
   seen.add(url);
   out.push(url);
 }
@@ -478,7 +495,9 @@ export function normalizeThecarapiAdminRecords(raw: unknown): ThecarapiAdminReco
       date: typeof rec.date === "string" ? rec.date.slice(0, 40) : "",
       venue: typeof rec.venue === "string" ? rec.venue.slice(0, 80) : "",
       photoDate: typeof rec.photoDate === "string" ? rec.photoDate.slice(0, 40) : "",
-      photoUrls: Array.isArray(rec.photoUrls) ? rec.photoUrls.filter((url): url is string => typeof url === "string").slice(0, 500) : [],
+      photoUrls: Array.isArray(rec.photoUrls)
+        ? rec.photoUrls.filter((url): url is string => typeof url === "string" && !isThecarapiVideoUrl(url)).slice(0, 500)
+        : [],
       fields,
       raw: rec.raw ?? null,
       rawHistory: rec.rawHistory ?? null,

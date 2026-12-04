@@ -15,6 +15,8 @@ export type VinHttpResult = {
   cookie: string;
   /** Final URL after redirects (`redirect: "follow"`). stat.vin not-found → `/car-not-found`. */
   finalUrl?: string;
+  /** `redirect: "manual"`: 3xx atbildes `Location` (absolūts URL), ja bija. */
+  location?: string;
 };
 
 function cookieFrom(res: Response): string {
@@ -92,6 +94,8 @@ export async function vinHttpFetch(
     cookie?: string;
     timeoutMs?: number;
     proxyUrl?: string;
+    /** "manual": 3xx netiek sekots (piem. robots.txt aizliegta mērķa lapa); `location` rezultātā. */
+    redirect?: "follow" | "manual";
   } = {},
 ): Promise<VinHttpResult> {
   const ctrl = new AbortController();
@@ -108,7 +112,7 @@ export async function vinHttpFetch(
       method: init.method ?? "GET",
       headers,
       body: init.body,
-      redirect: "follow",
+      redirect: init.redirect ?? "follow",
       cache: "no-store",
       signal: ctrl.signal,
     };
@@ -135,11 +139,21 @@ export async function vinHttpFetch(
     }
     if (!res) res = await fetch(url, fetchInit);
     const text = await res.text();
+    const rawLocation = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    let location: string | undefined;
+    if (rawLocation) {
+      try {
+        location = new URL(rawLocation, url).toString();
+      } catch {
+        location = undefined;
+      }
+    }
     return {
       status: res.status,
       text,
       cookie: mergeCookieHeader(init.cookie ?? "", cookieFrom(res)),
       finalUrl: res.url || url,
+      ...(location ? { location } : {}),
     };
   } catch (e) {
     if (e instanceof Error && e.name === "AbortError") throw new Error("timeout");

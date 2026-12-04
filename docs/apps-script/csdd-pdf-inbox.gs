@@ -45,8 +45,8 @@ var CARFAX_QUERY = "from:carfax.eu has:attachment filename:pdf newer_than:3d";
 var LABEL_CARFAX_OK = "PROVIN-carfax-ok";
 var LABEL_CARFAX_CHECK = "PROVIN-carfax-pārbaudīt";
 var LABEL_CARFAX_SKIP = "PROVIN-carfax-nav-atskaite";
-/** Pielikums "CARFAX - <VIN>.pdf" (VIN 17 zīmes). */
-var CARFAX_FILE_RE = /^CARFAX\s*-\s*[A-HJ-NPR-Z0-9]{17}(\s*\(\d+\))?\.pdf$/i;
+/** Pielikums "CARFAX - <VIN>.pdf" vai "CARFAX US - <VIN>.pdf" (ASV atskaite tajā pašā vēstulē; VIN 17 zīmes). */
+var CARFAX_FILE_RE = /^CARFAX(\s+USA?)?\s*-\s*[A-HJ-NPR-Z0-9]{17}(\s*\(\d+\))?\.pdf$/i;
 var CARFAX_CHUNK_BYTES = 2 * 1024 * 1024;
 var CARFAX_MAX_BYTES = 20 * 1024 * 1024;
 

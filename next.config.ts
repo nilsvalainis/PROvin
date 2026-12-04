@@ -36,6 +36,12 @@ if (process.env.NODE_ENV === "production") {
 
 const nextConfig: NextConfig = {
   /**
+   * 03.12: Vercel būve vairākkārt krita ar OOM soli «Linting and checking validity of types».
+   * Tipus un lint pārbauda GitHub CI (tsc --noEmit + next build) pirms katra merge, tāpēc Vercel to neatkārto.
+   */
+  typescript: { ignoreBuildErrors: process.env.VERCEL === "1" },
+  eslint: { ignoreDuringBuilds: process.env.VERCEL === "1" },
+  /**
    * Googlebot u.c. nesaņem straumētus metadatus `<body>`: canonical/title paliek `<head>`.
    * Ja šo lauku uzstāda, tas aizvieto Next noklusējumu, tāpēc saraksts ir pilns.
    */
@@ -69,6 +75,8 @@ const nextConfig: NextConfig = {
     // Izsoļu arhīvs dīlera datu vietā: «Izsoļu arhīvs» PDF (tas pats Chromium renderis).
     "/api/admin/auction-archive-offer": ["./node_modules/@sparticuz/chromium/bin/**", "./public/fonts/report-inter/**"],
     "/api/admin/auction-archive-report": ["./node_modules/@sparticuz/chromium/bin/**", "./public/fonts/report-inter/**"],
+    // Admin fona darbi (PDF + sūtīšana fonā, 02.12): tas pats Chromium renderis.
+    "/api/admin/bg-jobs": ["./node_modules/@sparticuz/chromium/bin/**", "./public/fonts/report-inter/**"],
     "/api/admin/iriss-listings/vin-ocr": [
       "./node_modules/tesseract.js/dist/**",
       "./node_modules/tesseract.js/src/worker-script/**",

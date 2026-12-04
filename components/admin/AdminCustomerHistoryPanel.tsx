@@ -61,6 +61,24 @@ export function AdminCustomerHistoryPanel({
   const data = history;
   const empty = !data || (data.peeks.length === 0 && data.otherPaid.length === 0);
   const sectionTitle = `font-medium uppercase tracking-wide text-[var(--color-provin-muted)] ${SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS}`;
+  const noFlags = !data || (!data.flags.telegramGroup && !data.flags.repeatPaid && !data.flags.hasPeek);
+
+  // 02.12 (5): tukša vēsture - viena rinda, nevis atverama kartīte ar paskaidrojumu.
+  if (empty && noFlags) {
+    return (
+      <section id="admin-order-section-klienta-vesture" className="min-w-0">
+        <div data-admin-block="meta-customer-history" data-empty="" className={`provin-card overflow-hidden ${shellClassName}`}>
+          <div className="provin-card-head flex min-w-0 items-center">
+            <h2 className={`${sectionTitle} flex flex-wrap items-center gap-x-2 gap-y-0 px-2 py-2`}>
+              <AdminProvinLucide icon={META_ORDER_LUCIDE.history} />
+              Klienta vēsture
+              <span className="font-normal normal-case tracking-normal">· nav ierakstu</span>
+            </h2>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="admin-order-section-klienta-vesture" className="min-w-0">

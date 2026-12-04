@@ -407,8 +407,10 @@ describe("PROVIN AI prompt invariants", () => {
 
   it("winter salt rust is mandatory in risks and inspection when the exposure brief says so", () => {
     expect(AI_WINTER_SALT_RUST_RULES).toMatch(/WINTER SALT RUST/);
-    expect(AI_WINTER_SALT_RUST_RULES).toMatch(/Zviedrija|Sweden/);
-    expect(AI_WINTER_SALT_RUST_RULES).toMatch(/Vācijas lejasdaļa|Bavārija/);
+    // 01.12 (A11): valstis tikai no brīfa rindas «Ekspluatācija fiksēta:», bez piemēru saraksta (no tā radās «Somija»).
+    expect(AI_WINTER_SALT_RUST_RULES).toMatch(/Ekspluatācija fiksēta/);
+    expect(AI_WINTER_SALT_RUST_RULES).not.toMatch(/Zviedrija, Somija/);
+    expect(AI_WINTER_SALT_RUST_RULES).toMatch(/Generic „Vācija” alone is NOT this trigger/);
     expect(AI_WINTER_SALT_RUST_RULES).toMatch(/raised-probability|varbūtība/);
     expect(AI_WINTER_SALT_RUST_RULES).toMatch(/riteņu arkas/);
     expect(AI_WINTER_SALT_RUST_RULES).toMatch(/sliekš/);

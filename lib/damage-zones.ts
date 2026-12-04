@@ -2,7 +2,7 @@
  * Bojājumu zonas — ielasīšana pēc avota SADALAS, nevis pēc konkrēta VIN detaļu saraksta.
  * Siluets: kreisā/labā × priekšpuse/aizmugure/jumts. Etiķetes: avota teksts kā ir (buferis, durvis, lukturi…).
  */
-import { damageCarTopDataUri } from "@/lib/damage-car-top-uri";
+import { currentVehicleTopDataUri } from "@/lib/van-top-svg";
 import {
   buildPanelDamageSilhouetteSvg,
   isDamagePanelId,
@@ -59,12 +59,12 @@ const AUTODNA_PAGE_FOOTER_SRC = String.raw`P[āa]rbaudiet\s+zi[ņn]ojuma|QR[\s-]
 
 /** PDF kājene, CarVertical «līdzīgs ieraksts», mūsu kopsavilkuma virsraksts — nav bojājumu grupa. */
 const DAMAGE_META_CUT_RE = new RegExp(
-  String.raw`${AUTODNA_PAGE_FOOTER_SRC}|VIN\s*numurs|Ģenerē[sš]anas\s+datums|Derīguma\s+termiņ|"?Boj[āa]jumu"?\s+sadaļas\s+skaidrojums|carVertical|\d+\s+līdzīg[sz]\s+ierakst|līdzīg[sz]\s+ierakst|NEGADĪJUMU\s+VĒSTUR|Fiks[eē]tie\s+incidenti|datu\s+saskaņotība`,
+  String.raw`${AUTODNA_PAGE_FOOTER_SRC}|VIN\s*numurs|Ģenerē[sš]anas\s+datums|Derīguma\s+termiņ|"?Boj[āa]jumu"?\s+sadaļas\s+skaidrojums|carVertical|\d+\s+līdzīg[sz]\s+ierakst|līdzīg[sz]\s+ierakst|(?:NEGADĪJUMU\s+VĒSTUR|BOJĀJUMU\s+VĒSTURES\s+KOPSAVILKUM)|Fiks[eē]tie\s+incidenti|datu\s+saskaņotība`,
   "i",
 );
 
 const DAMAGE_GROUP_STOP_RE = new RegExp(
-  String.raw`Boj[āa]jumu\s+zona|Boj[āa]t[āa]s\s+deta[ļl]as|Valsts|Summa|Rezult[āa]ts|Aptuven|VIN\s*numurs|Ģenerē[sš]anas|līdzīg[sz]\s+ierakst|NEGADĪJUMU\s+VĒSTUR|Fiks[eē]tie\s+incidenti|${AUTODNA_PAGE_FOOTER_SRC}|\d{1,2}\.\d{4}|$`,
+  String.raw`Boj[āa]jumu\s+zona|Boj[āa]t[āa]s\s+deta[ļl]as|Valsts|Summa|Rezult[āa]ts|Aptuven|VIN\s*numurs|Ģenerē[sš]anas|līdzīg[sz]\s+ierakst|(?:NEGADĪJUMU\s+VĒSTUR|BOJĀJUMU\s+VĒSTURES\s+KOPSAVILKUM)|Fiks[eē]tie\s+incidenti|${AUTODNA_PAGE_FOOTER_SRC}|\d{1,2}\.\d{4}|$`,
   "i",
 );
 
@@ -438,10 +438,12 @@ export function buildDamageZoneSilhouetteSvg(
   uid: string,
   variant: DamageSilhouetteVariant = DAMAGE_SILHOUETTE_VARIANT,
   labels: Iterable<string> = [],
+  /** 03.12: furgonam - furgona siluets (`vehicleTopDataUri(true)`), tas pats rāmis. */
+  carHref?: string,
 ): string {
   if (variant === "panels") {
     const marks = resolveDamageMarks(active, labels);
-    return buildPanelDamageSilhouetteSvg(marks, uid, { carHref: damageCarTopDataUri() });
+    return buildPanelDamageSilhouetteSvg(marks, uid, { carHref: carHref ?? currentVehicleTopDataUri() });
   }
   const on = new Set<DamageZoneId>();
   for (const id of active) {

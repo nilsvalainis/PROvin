@@ -6,6 +6,8 @@ import { AdminAiGenerateWithPrefill } from "@/components/admin/AdminAiGenerateWi
 import { AdminClearSourceBlockButton } from "@/components/admin/AdminClearSourceBlockButton";
 import { AdminCountryCombobox } from "@/components/admin/AdminCountryCombobox";
 import { AdminListingPriceHistoryTable } from "@/components/admin/AdminListingPriceHistoryTable";
+import { AdminPdfFieldToggle } from "@/components/admin/AdminPdfFieldToggle";
+import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminSourceCommentField, type AdminAiSourceCommentSlot } from "@/components/admin/AdminSourceCommentField";
 import { AdminSourceCommentTemplates } from "@/components/admin/AdminSourceCommentTemplates";
 import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawField";
@@ -246,6 +248,7 @@ export function AdminTirgusSourceBlock({
       priceChangeEur={historyPriceChange}
       durationDays={historyDays}
       foundMessage={status}
+      pdfRowPrefix={PDF_FIELD_ROWS.tirgusPrice}
     />
   ) : null;
 
@@ -254,11 +257,15 @@ export function AdminTirgusSourceBlock({
       <table className={`${ADMIN_SOURCE_DATA_TABLE_CLASS} min-w-[280px] ${embDense ? "text-[10px]" : ""}`}>
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50/90 text-left text-[10px] font-medium text-[var(--color-provin-muted)]">
-            <th className={cellPad}>{TIRGUS_LABEL_LISTED}</th>
-            <th className={cellPad} data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.datums}>
-              {TIRGUS_LABEL_CREATED}
+            <th className={cellPad}>
+              {TIRGUS_LABEL_LISTED} <AdminPdfFieldToggle k="tirgus:listedForSale" label={TIRGUS_LABEL_LISTED} className="align-middle" />
             </th>
-            <th className={cellPad}>{TIRGUS_LABEL_PRICE_DROP}</th>
+            <th className={cellPad} data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.datums}>
+              {TIRGUS_LABEL_CREATED} <AdminPdfFieldToggle k="tirgus:listingCreated" label={TIRGUS_LABEL_CREATED} className="align-middle" />
+            </th>
+            <th className={cellPad}>
+              {TIRGUS_LABEL_PRICE_DROP} <AdminPdfFieldToggle k="tirgus:priceDrop" label={TIRGUS_LABEL_PRICE_DROP} className="align-middle" />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -353,7 +360,8 @@ export function AdminTirgusSourceBlock({
               {TIRGUS_LABEL_LISTING_ODOMETER.replace(/:$/, "")}
             </th>
             <th className={cellPad} data-provin-field={PROVIN_MILEAGE_TABLE_FIELD.valsts}>
-              {TIRGUS_LABEL_LISTING_ODO_COUNTRY}
+              {TIRGUS_LABEL_LISTING_ODO_COUNTRY}{" "}
+              <AdminPdfFieldToggle k="tirgus:listingMileage" label="Sludinājuma odometrs" className="align-middle" />
             </th>
           </tr>
         </thead>
@@ -495,6 +503,7 @@ export function AdminTirgusSourceBlock({
           compact={embDense}
           ai={aiComment}
           readonlyClassName={commentsReadonlyClassEmbedded}
+          pdfKey="tirgus:comments"
           aria-label={`${LISTING_HISTORY_SUBSECTION_TITLE} - ${LISTING_ANALYSIS_COMMENT_LABEL}`}
         />
         <AdminAiContextRawField
@@ -521,6 +530,7 @@ export function AdminTirgusSourceBlock({
           disabled={disabled}
           ai={aiComment}
           readonlyClassName={commentsReadonlyClassDefault}
+          pdfKey="tirgus:comments"
           aria-label={`Tirgus - ${LISTING_ANALYSIS_COMMENT_LABEL}`}
         />
         <AdminAiContextRawField

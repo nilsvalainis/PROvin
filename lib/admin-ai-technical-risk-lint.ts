@@ -263,7 +263,7 @@ export function lintTechnicalRiskText(input: TechnicalRiskLintInput): TechnicalR
     issues.push({
       id: "L9",
       level: "W",
-      message: "Sadaļu jaukšana (negadījumu vēsture / nobraukuma analīze / eļļas intervāli).",
+      message: "Sadaļu jaukšana (bojājumu vēsture / nobraukuma analīze / eļļas intervāli).",
     });
   }
 

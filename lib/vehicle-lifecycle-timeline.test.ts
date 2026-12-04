@@ -212,6 +212,8 @@ describe("laikposma ieraksti ir informatīvi, nobraukums/negadījumi paliek stip
         {
           title: SOURCE_BLOCK_LABELS.autodna,
           mileageRows: [
+            // 04.12: valsts posms no rādījumiem tikai ilgstošs (≥ 2 ieraksti, ≥ 6 mēn.) vai pēdējais.
+            { date: "01.01.2019", odometer: "80000", country: "Vācija" },
             { date: "01.01.2020", odometer: "100000", country: "Vācija" },
             { date: "01.06.2021", odometer: "120000", country: "Latvija" },
           ],
@@ -239,7 +241,11 @@ describe("laikposma ieraksti ir informatīvi, nobraukums/negadījumi paliek stip
       manualVendorBlocks: [
         {
           title: SOURCE_BLOCK_LABELS.carvertical,
-          mileageRows: [{ date: "01.01.2020", odometer: "80000", country: "Vācija" }],
+          // 04.12: viens ārvalsts rādījums nav valsts posms - Vācijā ilgstoši (2 rādījumi, 1 gads).
+          mileageRows: [
+            { date: "01.01.2019", odometer: "60000", country: "Vācija" },
+            { date: "01.01.2020", odometer: "80000", country: "Vācija" },
+          ],
           incidentRows: [{ csngDate: "05.06.2021", lossAmount: "1200 €", incidentNo: "Latvija" }],
           comments: "",
           vehicleHistoryTimeline: [

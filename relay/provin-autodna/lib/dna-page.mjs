@@ -156,11 +156,36 @@ export const DNA_NEVER_CLICK_RE =
 export const DNA_PAY_BUTTON_RE = /maks[aā]t|apmaks|pirkt|iegād|izmantot kred[iī]t|lejupiel[aā]d[eē]t atskait|saņemt atskait|pay|buy|use credit/i;
 
 /**
+ * Konts ar iepriekš nopirktu pakotni (dzīvi 25.-30.11): radio «kredīti» ir paslēpts un jau izvēlēts, lapa raksta
+ * «Kopējā cena: 0,00 €* - izmantojot ziņojumu no pieejamās pakotnes» un ir viena poga «Izmantojiet atskaiti no pakotnes».
+ * Tā NAV jaunas pakas pirkšana (to joprojām nekad nespiež) - tikai tieši šī frāze.
+ */
+export const DNA_PACKAGE_USE_BUTTON_RE =
+  /^(?:izmanto(?:jiet|t)?\s+atskaiti\s+no\s+(?:pieejam[aā]s\s+)?pakotnes|use\s+(?:a\s+)?report\s+from\s+(?:the\s+|your\s+)?package)$/i;
+export const DNA_PACKAGE_NOTE_RE =
+  /izmantojot\s+ziņojumu\s+no\s+pieejam[aā]s\s+pakotnes|ziņojumu\s+skaits\s+tiks\s+samazin[aā]ts\s+par\s+vienu|using\s+a\s+report\s+from\s+(?:the|your)\s+(?:available\s+)?package/i;
+
+/** Kopsumma skaidri 0 (nevis tukša / nesalasāma) - pakotnes režīmā tas ir obligāti. */
+export function totalIsExplicitZero(totalText) {
+  const t = String(totalText ?? "").replace(/\s+/g, " ").trim();
+  const m = t.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)/i) ?? t.match(/(?:€|eur)\s*(\d+(?:[.,]\d{1,2})?)/i);
+  return Boolean(m) && Number(m[1].replace(",", ".")) === 0;
+}
+
+/** Pakotnes režīma poga: tieši viena redzama poga ar precīzu frāzi. */
+export function packageUseButton(packageButtons) {
+  const labels = [...new Set((packageButtons ?? []).map((b) => String(b ?? "").replace(/\s+/g, " ").trim()).filter(Boolean))];
+  if (labels.length !== 1 || !DNA_PACKAGE_USE_BUTTON_RE.test(labels[0])) return "";
+  return labels[0];
+}
+
+/**
  * Pirkuma lapas (/vin/<VIN> grozs) lēmums pēc DOM kopsavilkuma - pirms jebkura klikšķa.
  * @param {{
  *   turnstile?: boolean, pending?: boolean, invalidVin?: boolean, vinOnPage?: string,
  *   creditOption?: {present:boolean, checked?:boolean, disabled?:boolean},
- *   termsBoxes?: number, payButtons?: string[], totalText?: string
+ *   termsBoxes?: number, payButtons?: string[], totalText?: string,
+ *   packageNote?: boolean, packageButtons?: string[], packageTotalText?: string
  * }} s
  * @param {string} vin
  */
@@ -170,13 +195,73 @@ export function analyzePurchasePage(s, vin) {
   if (s.turnstile) return { step: "turnstile" };
   if (s.pending) return { step: "pending" };
   if (s.vinOnPage && normalizeVin(s.vinOnPage) !== v) return { step: "vin_mismatch" };
-  if (!s.creditOption?.present) return { step: "no_credit_option" };
+  if (!s.creditOption?.present) {
+    // Pakotnes režīms: paslēpts, bet izvēlēts kredītu radio + paskaidrojums + kopsumma 0 + viena precīza poga.
+    const label = packageUseButton(s.packageButtons);
+    if (s.packageNote && s.creditOption?.checked && label && totalIsExplicitZero(s.packageTotalText)) {
+      return { step: "ready", payLabel: label, mode: "package" };
+    }
+    return { step: "no_credit_option" };
+  }
   if (s.creditOption.disabled) return { step: "credit_disabled" };
   const buttons = (s.payButtons ?? []).map((b) => String(b ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
   const pay = buttons.filter((b) => b.length <= 60 && DNA_PAY_BUTTON_RE.test(b) && !DNA_NEVER_CLICK_RE.test(b));
   const unique = [...new Set(pay)];
   if (unique.length !== 1) return { step: "pay_button_unclear", buttons: unique.slice(0, 6) };
   return { step: "ready", payLabel: unique[0] };
+}
+
+/**
+ * Pakotnes režīma 2. solis (dzīvi 02.12): pēc «Izmantojiet atskaiti no pakotnes» lapa atver «Pirkumu pārskats» -
+ * «Tagad jūs maksājat ar pārskatiem no savas paketes», «Kopā: 0,00 € *», atteikuma tiesību ķeksis #purchase-checkbox
+ * un poga «Pērciet un maksājiet kā daļu no paketes» (button.btn-paynow). Tikai šī frāze.
+ */
+export const DNA_PACKAGE_CONFIRM_BUTTON_RE =
+  /^(?:pērciet\s+un\s+maksājiet\s+kā\s+daļu\s+no\s+(?:savas\s+)?(?:paketes|pakotnes)|buy\s+and\s+pay\s+as\s+(?:a\s+)?part\s+of\s+(?:the\s+|your\s+)?package)$/i;
+export const DNA_PACKAGE_CONFIRM_NOTE_RE =
+  /maksājat\s+ar\s+pārskatiem\s+no\s+savas\s+(?:paketes|pakotnes)|pieejamo\s+pārskatu\s+skaits\s+samazināsies\s+par\s+vienu|paying\s+with\s+reports\s+from\s+your\s+package/i;
+
+/**
+ * Visas «Kopā: X €» / «Kopējā cena: X €» rindas lapas tekstā. Nesalasāma summa -> "" (to analīze uzskata par «nav 0»).
+ * @returns {{label: string, amount: string}[]}
+ */
+export function packageSummaryTotals(text) {
+  const out = [];
+  const re = /(?:^|\n)[ \t]*(Kopā|Kopējā[ \t]+cena|Total(?:[ \t]+price)?)[ \t]*:[ \t]*\n*[ \t]*\n*[ \t]*([^\n]*)/gi;
+  for (const m of String(text ?? "").matchAll(re)) {
+    const amount = /^([0-9][0-9.,]*\s*(?:€|EUR))/i.exec(m[2].trim())?.[1] ?? "";
+    out.push({ label: m[1].replace(/\s+/g, " "), amount: amount.replace(/\s+/g, " ").trim() });
+  }
+  return out;
+}
+
+/**
+ * Pakotnes 2. soļa lēmums pēc lapas teksta un redzamajām pogām - pirms apstiprinājuma klikšķa.
+ * Drīkst spiest tikai, ja: abi pakotnes paskaidrojumi, VISAS kopsummas tieši 0,00 €, pārskatā tieši šis VIN,
+ * tieši viena poga ar precīzo frāzi (cita «paka/pakete» poga -> nespiež) un atteikuma ķeksis atzīmēts.
+ * @param {{ text?: string, buttons?: string[], termsBox?: {present:boolean, checked?:boolean} }} s
+ * @param {string} vin
+ */
+export function analyzePackageConfirmStep(s, vin) {
+  const v = normalizeVin(vin);
+  const text = String(s?.text ?? "");
+  if (!DNA_PACKAGE_CONFIRM_NOTE_RE.test(text) || !DNA_PACKAGE_NOTE_RE.test(text)) return { step: "not_open" };
+  const totals = packageSummaryTotals(text);
+  // Pārskata «Kopā» obligāts; katra kopsumma (arī «Kopējā cena») tieši 0,00 €.
+  if (!totals.some((t) => /^(?:Kopā|Total)$/i.test(t.label)) || !totals.every((t) => totalIsExplicitZero(t.amount))) {
+    return { step: "total_not_zero", totals: totals.map((t) => t.amount || "?") };
+  }
+  const summaryVins = [...text.matchAll(/atskaite\s+par\s+VIN\s*:?\s*([A-HJ-NPR-Z0-9]{17})/gi)].map((m) => normalizeVin(m[1]));
+  if (!summaryVins.length) return { step: "vin_missing" };
+  if (summaryVins.some((x) => x !== v)) return { step: "vin_mismatch" };
+  const labels = [...new Set((s?.buttons ?? []).map((b) => String(b ?? "").replace(/\s+/g, " ").trim()).filter(Boolean))];
+  const confirm = labels.filter((b) => DNA_PACKAGE_CONFIRM_BUTTON_RE.test(b));
+  const other = labels.filter(
+    (b) => /pak(?:otn|et)|package|bundle/i.test(b) && !DNA_PACKAGE_CONFIRM_BUTTON_RE.test(b) && !DNA_PACKAGE_USE_BUTTON_RE.test(b),
+  );
+  if (confirm.length !== 1 || other.length) return { step: "button_unclear", buttons: labels.filter((b) => /pak|package|maks|pay|pirk|buy/i.test(b)).slice(0, 6) };
+  if (s?.termsBox?.present && !s.termsBox.checked) return { step: "terms_unchecked", payLabel: confirm[0] };
+  return { step: "ready", payLabel: confirm[0] };
 }
 
 /** Kredītu apmaksā kopsumma ir 0 (vai lapa raksta "kredīt"). Ja redzama nauda > 0 - nepērk. */

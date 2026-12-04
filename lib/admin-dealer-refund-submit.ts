@@ -16,6 +16,15 @@ export type DealerStripeRefundInput = {
   customerEmail: string;
   override?: boolean;
   confirmRecipientOverride?: boolean;
+  /** «Signāli tekstā» ieslēgts (bloks jau ir `text` - serveris to nemaina, tikai atzīmē). */
+  signalsIncluded?: boolean;
+  /**
+   * Atmaksa jau veikta (job vai Stripe) - serveris otrreiz neatmaksā un sūta tikai ziņu (Nils 29.11).
+   * Bez šī karoga jau atmaksātam pasūtījumam serveris atbild 409.
+   */
+  sendIfAlreadyRefunded?: boolean;
+  /** Sūtīšanas loga situācija «Atcelts» (e-pasta statusa karte un saziņas žurnāls). */
+  cancelled?: boolean;
 };
 
 export type DealerStripeRefundOutcome =
@@ -28,6 +37,8 @@ export type DealerStripeRefundOutcome =
       marks: OrderClientMarks | null;
       /** Atmaksa izdevās, bet e-pasts nē - logs paliek atvērts ar kļūdu. */
       emailError: string | null;
+      /** Nauda bija atgriezta jau agrāk - šoreiz tikai ziņa. */
+      alreadyRefunded: "job" | "stripe" | null;
     }
   | {
       ok: false;
@@ -49,6 +60,9 @@ export function buildDealerStripeRefundBody(input: DealerStripeRefundInput): Rec
     ...(input.channel === "email" ? { customerEmail: input.customerEmail.trim() } : {}),
     ...(input.override ? { override: true } : {}),
     ...(input.confirmRecipientOverride ? { confirmRecipientOverride: true } : {}),
+    ...(input.signalsIncluded ? { signalsIncluded: true } : {}),
+    ...(input.sendIfAlreadyRefunded ? { sendIfAlreadyRefunded: true } : {}),
+    ...(input.cancelled ? { cancelled: true } : {}),
   };
 }
 
@@ -94,5 +108,6 @@ export async function submitDealerStripeRefund(
     job,
     marks: (body.marks as OrderClientMarks | undefined) ?? null,
     emailError: typeof body.emailError === "string" ? body.emailError : null,
+    alreadyRefunded: body.alreadyRefunded === "job" || body.alreadyRefunded === "stripe" ? body.alreadyRefunded : null,
   };
 }

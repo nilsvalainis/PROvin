@@ -407,6 +407,7 @@ export function AdminVinScanPageClient({
       <div className="md:hidden">
         <AdminMobileTopBar title="VIN pārbaude">
           <AdminMobileSegments
+            size="lg"
             value={vinMode}
             onChange={(id) => {
               setVinMode(id as "listing" | "vin");

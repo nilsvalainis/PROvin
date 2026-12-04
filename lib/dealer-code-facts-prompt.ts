@@ -3,13 +3,20 @@
  * Visi skaitļi ir tie paši, ko drukā PDF (kopsavilkums, eļļas tabula, lielie darbi, odometra atzīmes),
  * lai AI tekstam un tabulām nekad nebūtu divu dažādu skaitļu. Tikai fakti, bez secinājumiem.
  */
+import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
+import {
+  dealerInfoKindName,
+  isDealerInfoOnlyWorks,
+  isUnspecifiedServiceWorks,
+  tagServiceScheduleOilRowsForBlock,
+} from "@/lib/service-term-meanings";
 import { extractDealerFactsFromServiceWorks } from "@/lib/admin-ai-dealer-facts";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { formatServiceWorkOdometer, type AutoRecordsServiceWorkRow } from "@/lib/auto-records-service-works";
 import { findDealerOdometerDrops, findDealerOdometerOutliers } from "@/lib/dealer-odometer-checks";
 import { isGearboxOilChangeWork } from "@/lib/dealer-major-works";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
-import { formatOilStepRangeFactLine } from "@/lib/oil-change-intervals";
+import { formatOilStepRangeFactLine, oilFlexibleIntervalPromptLine } from "@/lib/oil-change-intervals";
 import { printableDealerServiceWorks } from "@/lib/pdf-dealer-service-visits";
 import { buildDealerVisitSummary } from "@/lib/pdf-dealer-timeline";
 import { detectDealerTaxiSignals } from "@/lib/dealer-review-score";
@@ -112,34 +119,69 @@ export function buildDealerCodeFactsForPrompt(
   if (drivetrain) lines.push(`- ${formatRegistryDrivetrainFactLine(drivetrain, false)}.`);
   const taxi = dealerTaxiEquipmentFactLine(blocks);
   if (taxi) lines.push(taxi);
+  const infoRows = rows.filter((r) => isDealerInfoOnlyWorks(r.works));
   if (summary) {
+    const infoNote =
+      infoRows.length > 0
+        ? ` + ${infoRows.length} informatīvi ieraksti (pirmspārdošanas sagatavošana / dīlera piezīme / atslēgas nolasījums / programmatūra) - tie NAV servisa vizītes, neskaiti tos vizītēs un «pēdējā apkope»`
+        : "";
     lines.push(
-      `- Dīlera ieraksti: ${rows.length}; pirmais ${summary.firstDate || "datums nav"}, pēdējais ${summary.lastDate || "datums nav"} (${summary.lastKm || "km nav"}).`,
+      `- Dīlera servisa vizītes: ${summary.visitCount}${infoNote}; pirmā ${summary.firstDate || "datums nav"}, pēdējā ${summary.lastDate || "datums nav"} (${summary.lastKm || "km nav"}).`,
     );
+    if (summary.lastRecordInfoKind) {
+      lines.push(
+        `- Pēdējais dīlera ieraksts: ${summary.lastRecordDate} (${summary.lastRecordKm || "km nav"}) - ${dealerInfoKindName(summary.lastRecordInfoKind)}, informatīvs ieraksts: auto bija pie dīlera, bet apkope nav fiksēta. Raksti «pēdējā apkope ${summary.lastDate || "nav zināma"}, pēdējais dīlera ieraksts (${dealerInfoKindName(summary.lastRecordInfoKind)}) ${summary.lastRecordDate}»; nesaki, ka pēc pēdējās apkopes auto pie dīlera nav bijis.`,
+      );
+    }
     if (summary.monthsSinceLast != null) {
       lines.push(`- Kopš pēdējā dīlera ieraksta līdz šodienai: ${summary.monthsSinceLast} mēn. (tas nav apgalvojums, ka apkopes nav veiktas).`);
     }
     const g = summary.longestGap;
     if (g) {
       const parts = [g.months != null ? `${g.months} mēn.` : "", g.km != null ? `${groupDigits(g.km)} km` : ""].filter(Boolean);
-      lines.push(`- Garākais periods bez ierakstiem: ${parts.join(" / ")} (tekstā raksti „periods bez ierakstiem”, nekad „robs”).`);
+      const inside = summary.longestGapInfoRecords;
+      const insideNote =
+        inside.length > 0
+          ? ` Šajā periodā ir informatīvi dīlera ieraksti (nav apkopes): ${inside.map((r) => `${r.date} ${dealerInfoKindName(r.kind)}`).join("; ")} - auto pie dīlera bija, bet apkope nav fiksēta; to piemini.`
+          : "";
+      lines.push(
+        `- Garākais periods bez servisa vizītēm: ${parts.join(" / ")} (tekstā raksti „periods bez ierakstiem”, nekad „robs”).${insideNote}`,
+      );
     }
   }
 
   const oilSeries = buildOilIntervalSeriesForBlock(blocks.auto_records);
   const oil = oilSeries.points.map((p) => ({ date: p.date, odometer: p.odometer }));
-  lines.push(
-    oil.length > 0
-      ? `- Dzinēja eļļas maiņas (tā pati tabula kā PDF): ${oil.length} (${oil.map((p) => `${p.date || "datums nav"} ${kmLabel(p.odometer)}`).join("; ")}).`
-      : "- Dzinēja eļļas maiņas: kods dīlera datos neatrada nevienu. Neizdomā maiņas.",
-  );
-  const oilSteps = formatOilStepRangeFactLine(oilSeries);
-  if (oilSteps) lines.push(`- ${oilSteps}`);
-  const possibleOil = oilSeries.possiblePoints ?? [];
-  if (possibleOil.length > 0) {
+  // Nils 03.12: elektroauto - nekādu eļļas maiņu, intervālu vai «eļļas maiņu nav» faktu.
+  const bev = sourceBlocksAreBev(sourceBlocks);
+  if (bev) {
+    lines.push("- Elektroauto (BEV): dzinēja eļļas nav. Eļļas maiņas, eļļas intervālus un «eļļas maiņu nav» NEmin vispār.");
+  }
+  if (!bev) {
     lines.push(
-      `- Iespējamas eļļas maiņas (eļļas filtra korpuss bez eļļas maiņas, NAV pierādītas, neskaiti maiņās un intervālos): ${possibleOil.map((p) => `${p.date || "datums nav"} ${kmLabel(p.odometer)}`).join("; ")}. Raksti tikai «eļļas filtra korpusa maiņa - iespējams, veikta arī eļļas maiņa, bet tas nav pierādīts».`,
+      oil.length > 0
+        ? `- Dzinēja eļļas maiņas (tā pati tabula kā PDF): ${oil.length} (${oil.map((p) => `${p.date || "datums nav"} ${kmLabel(p.odometer)}`).join("; ")}).`
+        : "- Dzinēja eļļas maiņas: kods dīlera datos neatrada nevienu. Neizdomā maiņas.",
     );
+    // Ražotāja plānotā apkope (Toyota «Mazā apkope», Mercedes A/B) jau ir eļļas maiņa - to nesauc par neskaidru.
+    const unspecified = tagServiceScheduleOilRowsForBlock(rows, blocks.auto_records).filter((r) =>
+      isUnspecifiedServiceWorks(r.works),
+    );
+    if (unspecified.length > 0) {
+      lines.push(
+        `- Apkopes bez darbu saraksta: ${unspecified.length} (${unspecified.slice(0, 12).map((r) => `${r.date || "datums nav"} ${kmLabel(r.odometer)}`).join("; ")}) - apkopes saturs nav norādīts, eļļas maiņa iespējama. NErakstī, ka eļļas maiņa nav veikta.`,
+      );
+    }
+    const flexLine = oilFlexibleIntervalPromptLine(oilSeries);
+    if (flexLine) lines.push(`- ${flexLine}`);
+    const oilSteps = formatOilStepRangeFactLine(oilSeries);
+    if (oilSteps) lines.push(`- ${oilSteps}`);
+    const possibleOil = oilSeries.possiblePoints ?? [];
+    if (possibleOil.length > 0) {
+      lines.push(
+        `- Iespējamas eļļas maiņas (eļļas filtra korpuss bez eļļas maiņas, NAV pierādītas, neskaiti maiņās un intervālos): ${possibleOil.map((p) => `${p.date || "datums nav"} ${kmLabel(p.odometer)}`).join("; ")}. Raksti tikai «eļļas filtra korpusa maiņa - iespējams, veikta arī eļļas maiņa, bet tas nav pierādīts».`,
+      );
+    }
   }
 
   const gearbox = rows.filter((r) => isGearboxOilChangeWork(r.works));

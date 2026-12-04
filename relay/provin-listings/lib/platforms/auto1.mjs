@@ -330,3 +330,109 @@ async function fetchSource(page, sourceUrl, { maxPages, log, state }) {
 function fail(status, note) {
   return { status, note, items: [], raw: null, pagesFetched: 0, pageCount: 0 };
 }
+
+// --- Detaļu lapas JSON (Nils 02.12: «Dati pēc VIN» tikai 10 redzamās pozīcijas) ---
+
+/** Auto1 attēla identitāte: `sr-x2-` / `max-` u.c. izmēra prefiksi pirms `<STOCK>_<hash>` ir tā pati bilde. */
+export function auto1PhotoIdentity(url) {
+  const m = String(url ?? "").match(/\/(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?([A-Z]{1,3}\d{4,}_[0-9a-f]{16,})\.(?:jpe?g|webp|png|avif)(?:[?#]|$)/i);
+  return m ? m[1].toUpperCase() : "";
+}
+
+/** Auto1 bilde pieder citam auto (lapas «Similar cars»), ja nosaukumā cits stock numurs. */
+export function auto1PhotoOtherStock(url, stockNumber) {
+  const id = auto1PhotoIdentity(url);
+  if (!id || !stockNumber) return false;
+  return id.split("_")[0] !== String(stockNumber).toUpperCase();
+}
+
+const A1_HEADING_VIN = "CAR DATA ACCORDING TO IDENTIFICATION NUMBER (VIN)";
+const A1_HEADING_EQUIPMENT = "CAR EQUIPMENT";
+
+function a1GroupName(g) {
+  return str(g).replace(/^global\.equipment_groups\./i, "").trim();
+}
+
+function a1ItemText(it) {
+  if (typeof it === "string") return str(it);
+  if (!it || typeof it !== "object") return "";
+  return str(it.descriptionTranslated) || str(it.descriptionOriginal) || str(it.description) || str(it.name);
+}
+
+/** Car-details-view atbilde (`{meta, vehicle}`), kuras `meta.details.stockNumber` ir šis auto. */
+function a1CarDetailsBodies(jsonBodies, stockNumber) {
+  const want = String(stockNumber ?? "").toUpperCase();
+  return (Array.isArray(jsonBodies) ? jsonBodies : []).filter((j) => {
+    if (!j || typeof j !== "object" || Array.isArray(j)) return false;
+    const meta = j.meta && typeof j.meta === "object" ? j.meta : null;
+    if (!meta) return false;
+    const stock = str(meta.details?.stockNumber ?? j.vehicle?.stockNumber).toUpperCase();
+    return Boolean(want) && stock === want;
+  });
+}
+
+/**
+ * Tīra loģika: Auto1 detaļu lapas SPA JSON (`/v2/car-details-view/<stock>/<uuid>`) -> pilnie saraksti un bildes.
+ * Lapa rāda tikai pirmās 10 «Dati pēc VIN» pozīcijas (pārējās zem «Show more»), bet JSON tās jau satur visas
+ * (`meta.datEquipmentGroups`). Bildes: auto + bojājumu + izceltās + servisa, bez citu auto («Similar») bildēm.
+ * Atgriež { lists: [{heading, items}], photos: [url] }.
+ */
+export function auto1DetailFromJson(jsonBodies, stockNumber) {
+  const bodies = a1CarDetailsBodies(jsonBodies, stockNumber);
+  const pickLongest = (fn) => bodies.map(fn).reduce((a, b) => (b.length > a.length ? b : a), []);
+
+  const vinItems = pickLongest((j) => {
+    const out = [];
+    for (const g of Array.isArray(j.meta.datEquipmentGroups) ? j.meta.datEquipmentGroups : []) {
+      for (const it of Array.isArray(g?.items) ? g.items : []) {
+        const t = a1ItemText(it);
+        if (t && t.length <= 300 && !out.includes(t)) out.push(t);
+      }
+    }
+    return out;
+  });
+  // Lapas formāts: «<grupa> <pozīcija> <pozīcija>» vienā rindā (kā DOM <li>).
+  const equipmentItems = pickLongest((j) => {
+    const out = [];
+    for (const g of Array.isArray(j.meta.equipmentGroups) ? j.meta.equipmentGroups : []) {
+      const items = (Array.isArray(g?.items) ? g.items : []).map(a1ItemText).filter(Boolean);
+      const line = [a1GroupName(g?.group), ...items].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+      if (line && line.length <= 300 && !out.includes(line)) out.push(line);
+    }
+    return out;
+  });
+
+  const photos = pickLongest((j) => {
+    const urls = [];
+    const add = (x) => {
+      const u = typeof x === "string" ? x : x && typeof x === "object" ? str(x.absoluteUrl ?? x.fullUrl ?? x.url) : "";
+      if (/^https:\/\//i.test(u)) urls.push(u);
+    };
+    const v = j.vehicle && typeof j.vehicle === "object" ? j.vehicle : {};
+    const m = j.meta;
+    for (const img of Array.isArray(v.images) ? v.images : []) add(img);
+    for (const h of Array.isArray(m.highlights) ? m.highlights : []) for (const p of Array.isArray(h?.photos) ? h.photos : []) add(p);
+    for (const a of Array.isArray(v.damagesV3) ? v.damagesV3 : []) {
+      for (const s of Array.isArray(a?.subAreas) ? a.subAreas : []) for (const p of Array.isArray(s?.subAreaImages) ? s.subAreaImages : []) add(p);
+    }
+    for (const d of Array.isArray(m.damages) ? m.damages : []) {
+      for (const part of Array.isArray(d?.parts) ? d.parts : []) for (const p of Array.isArray(part?.photos) ? part.photos : []) add(p);
+    }
+    for (const p of Array.isArray(v.damageImages) ? v.damageImages : []) add(p);
+    for (const p of Array.isArray(m.service?.serviceImages) ? m.service.serviceImages : []) add(p);
+    for (const p of Array.isArray(m.carDetailsServiceDetails?.images) ? m.carDetailsServiceDetails.images : []) add(p);
+    const seen = new Set();
+    return urls.filter((u) => {
+      if (auto1PhotoOtherStock(u, stockNumber)) return false;
+      const id = auto1PhotoIdentity(u) || u;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  });
+
+  const lists = [];
+  if (vinItems.length) lists.push({ heading: A1_HEADING_VIN, items: vinItems.slice(0, 300) });
+  if (equipmentItems.length) lists.push({ heading: A1_HEADING_EQUIPMENT, items: equipmentItems.slice(0, 300) });
+  return { lists, photos };
+}

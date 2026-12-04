@@ -151,7 +151,7 @@ describe("dealer photos state", () => {
     });
     expect(g.map((x) => [x.section, x.title, x.ids])).toEqual([
       ["Izsoļu portālu arhīvs", "Openlane · 2026-10-01", [IH]],
-      ["Negadījumi", "Bojājums", [INC]],
+      ["Bojājumi", "Bojājums", [INC]],
       ["CSDD", "", [SBP]],
     ]);
   });

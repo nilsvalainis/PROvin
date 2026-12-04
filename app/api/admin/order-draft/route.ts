@@ -6,6 +6,7 @@
 import { contradictionFeedbackSnapshotField, parseContradictionFeedback } from "@/lib/contradiction-feedback";
 import { NextResponse, after } from "next/server";
 import { parseOrderAdminNote } from "@/lib/order-admin-note";
+import { orderEditsEtag } from "@/lib/admin-order-edits-merge";
 import { getAdminSession } from "@/lib/admin-auth";
 import { syncDealerJobWithDraftData } from "@/lib/dealer-manual-data-sync";
 import { listOrderDraftRevisions, patchOrderDraft, readOrderDraft, restoreOrderDraftRevision, isOrderDraftStorageDurable, upsertOrderDraftVinScan } from "@/lib/admin-order-draft-store";
@@ -70,6 +71,9 @@ export async function GET(req: Request) {
         updatedAt: draft?.updatedAt ?? null,
         workspaceRevision: draft?.workspaceRevision ?? 0,
         workspaceChecksum: draft?.workspaceChecksum ?? null,
+        // 02.12: fona AI darbs var ierakstīt `orderEdits` (nobraukuma komentārs u.c.) - lapa tos apvieno pa laukiem.
+        orderEdits: draft?.orderEdits ?? {},
+        orderEditsEtag: orderEditsEtag(draft?.orderEdits),
         autoIngest: draft?.autoIngest ?? null,
         vinScan,
         durable,
@@ -264,10 +268,15 @@ export async function PATCH(req: Request) {
         Math.floor(b.saveGeneration)
       : undefined;
 
+    // 02.12: `orderEdits` pa laukiem - klients sūta tikai mainītos laukus + to bāzi (sk. admin-order-edits-merge).
+    const orderEditsBase =
+      "orderEdits" in patch && b.orderEditsBase && typeof b.orderEditsBase === "object" ? b.orderEditsBase : undefined;
+
     const prevDraft = await readOrderDraft(sessionId).catch(() => null);
     const result = await patchOrderDraft(sessionId, patch, {
       expectedWorkspaceRevision,
       saveGeneration,
+      ...(orderEditsBase ? { orderEditsBase } : {}),
     });
 
     if (!result.ok) {
@@ -283,6 +292,9 @@ export async function PATCH(req: Request) {
       }
       if (err === "store_not_durable") {
         return NextResponse.json({ error: err, durable: false }, { status: 503 });
+      }
+      if (err === "stale_order_edits") {
+        return NextResponse.json({ error: err }, { status: 409 });
       }
       if (err === "stale_revision" || err === "overwrite_blocked") {
         return NextResponse.json(
@@ -346,6 +358,7 @@ export async function PATCH(req: Request) {
       workspaceChecksum: result.workspaceChecksum,
       writeLatencyMs: result.writeLatencyMs,
       verifyLatencyMs: result.verifyLatencyMs,
+      ...("orderEdits" in patch && result.orderEdits ? { orderEdits: result.orderEdits, orderEditsEtag: result.orderEditsEtag } : {}),
     });
   } catch (e) {
     console.error("[order-draft] PATCH", e);

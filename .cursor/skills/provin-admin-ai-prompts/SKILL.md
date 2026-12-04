@@ -51,7 +51,7 @@ When tone or LV grammar rules change, update provin-field-agent first, then mirr
 | `AI_PRICE_ANALYSIS_SYSTEM` | Cenas vērtējums | `admin-ai-price.ts` |
 | `AI_SUMMARY_ANALYSIS_SYSTEM` | 3. Kopsavilkums | `admin-ai-summary.ts` — discussed facts, then optional workshop-check conclusion; no dual-history opener, no „Sveiki”, no EUR prices, avoid duplicating technical risks |
 | `AI_MILEAGE_COMMENT_SYSTEM` | Nobraukuma vēstures komentārs | `admin-ai-mileage-comment.ts` |
-| `AI_INCIDENTS_SUMMARY_SYSTEM` | Negadījumu vēstures kopsavilkums | `admin-ai-incidents-summary.ts` |
+| `AI_INCIDENTS_SUMMARY_SYSTEM` | Bojājumu vēstures kopsavilkums | `admin-ai-incidents-summary.ts` |
 | `aiSourceCommentSystemPrompt(label)` | Avota „Komentāri” | `admin-ai-source-comment.ts` |
 | `aiAutoRecordsServiceHistorySystemPrompt()` | Oficiālā dīlera „Servisa vēsture” | `admin-ai-source-comment.ts` (`targetField=serviceHistoryNotes`) |
 | `aiAutoRecordsOilIntervalSystemPrompt()` | Oficiālā dīlera „Eļļas maiņas intervāli” | `admin-ai-source-comment.ts` (`targetField=oilChangeIntervalNotes`) — rēķina no visiem avotiem |

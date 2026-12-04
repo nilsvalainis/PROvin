@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { fetchMntRelay, isMntRelayConfigured, mntRelayToResult, type MntRelayResponse } from "@/lib/vin-sources/mnt-relay";
+import { emptyVinSourceResult } from "@/lib/vin-sources/types";
+import { parseVinSourceScan } from "@/lib/vin-scan/parse";
+import { vinScanNeedsBrowser } from "@/lib/vin-scan/types";
 
 /** Īsta releja atbilde 2026-10-07 (U5YH6G17GNL050102, saīsināta). */
 const FOUND: MntRelayResponse = {
@@ -142,9 +145,70 @@ describe("mntRelayToResult", () => {
     expect(r.found).toBe(false);
     expect(r.message).toMatch(/nav Igaunijas/);
   });
+
+  /** Īsta releja atbilde 2026-12 (Lexus LM350h, VIN un polises nr. aizstāti): OCTA tabulas dokumenta nr. nav nobraukums. */
+  it("OCTA polises nr. nav nobraukums; 14 063 km no Läbisõit tabulas, bez pretrunas", () => {
+    const body: MntRelayResponse = {
+      ok: true,
+      vin: "JTHAAAAA000000001",
+      status: "found",
+      cached: true,
+      data: {
+        found: true,
+        header: { regMark: "000AAA", makeModel: "LEXUS LM350H", vin: "JTHAAAAA000000001" },
+        pairs: [{ label: "Esmane registreerimine", value: "16.12.2024" }],
+        inspections: [],
+        operations: [{ date: "16.12.2024", action: "Registreerimine Eestis, Tellitud numbrimärk väljastatud" }],
+        mileage: [],
+        tables: [
+          {
+            headers: ["", "Dokumendi nr", "Kindlustusandja", "Tüüp", "Kehtiv alates", "Kehtiv kuni"],
+            rows: [["OK", "LK123456789", "If P&C Insurance AS", "Leping", "17.12.2025", "Tulevikus"]],
+          },
+          {
+            headers: ["Kuupäev", "Läbisõit", "Toiming", "Sisestaja", "Ülevaatusliik"],
+            rows: [["05.02.2026", "14063", "Parandusmeetme rakendamine", "Toyota Baltic Aktsiaselts", "-"]],
+          },
+          {
+            headers: ["Teljed", "Rehvid", "Lubatud suurim teljekoormus", "Registri teljekoormus", "Juhttelg", "Veotelg"],
+            rows: [["1.telg", "225/55R19 103H", "1440 kg", "1440 kg", "OK", "OK"]],
+          },
+          {
+            headers: ["Kuupäev", "Toiming"],
+            rows: [["16.12.2024", "Registreerimine Eestis, Tellitud numbrimärk väljastatud"]],
+          },
+        ],
+      },
+    };
+    const r = mntRelayToResult("JTHAAAAA000000001", body);
+    expect(r.mileage.map((m) => [m.date, m.odometer])).toEqual([["2026-02-05", "14063"]]);
+    expect(r.notes.join("\n")).not.toMatch(/Odometra pretruna/);
+    expect(r.message).toContain("1 nobraukuma ieraksti");
+  });
+
+  it("releja grafika punkts >2 000 000 km tiek ignorēts pirms pretrunu loģikas", () => {
+    const r = mntRelayToResult("U5YH6G17GNL050102", {
+      ...FOUND,
+      data: { ...FOUND.data!, mileage: [...FOUND.data!.mileage!, { date: "2023-01-01", odometerKm: 123456789 }] },
+    });
+    expect(r.mileage.some((m) => m.odometer === "123456789")).toBe(false);
+    expect(r.notes.join("\n")).not.toMatch(/Odometra pretruna/);
+  });
 });
 
 describe("fetchMntRelay", () => {
+  it("03.12: noCache - relejam sūta nocache:true (24 h keša atbilde netiek atdota)", async () => {
+    const bodies: unknown[] = [];
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify(FOUND), { status: 200 });
+    });
+    await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV, noCache: true });
+    await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV });
+    expect(bodies).toEqual([{ vin: "U5YH6G17GNL050102", nocache: true }, { vin: "U5YH6G17GNL050102" }]);
+    spy.mockRestore();
+  });
+
   it("bez env → unavailable", async () => {
     expect((await fetchMntRelay("U5YH6G17GNL050102", "", { env: {} as NodeJS.ProcessEnv })).kind).toBe("unavailable");
   });
@@ -157,7 +221,35 @@ describe("fetchMntRelay", () => {
     );
     const out = await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV });
     expect(out.kind).toBe("unavailable");
-    if (out.kind === "unavailable") expect(out.reason).toMatch(/captcha_rejected/);
+    if (out.kind === "unavailable") expect(out.reason).toMatch(/reCAPTCHA.*noraidīja.*atver pārlūkā/);
+    spy.mockRestore();
+  });
+
+  it("02.12: releja pārlūka noildze un avārija ir latviski un ved uz pārlūku, nevis angļu kļūda", async () => {
+    for (const [error, re] of [
+      ["no AJAX response from mnt.ee (timeout)", /neatbildēja laikā.*atver pārlūkā/],
+      ["browser has been closed", /avarēja.*atver pārlūkā/],
+    ] as const) {
+      const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ ok: false, vin: "X", status: "error", error, data: null }), { status: 502 }),
+      );
+      const out = await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV });
+      expect(out.kind).toBe("unavailable");
+      if (out.kind === "unavailable") {
+        expect(out.reason).toMatch(re);
+        expect(out.reason).not.toMatch(/AJAX|rejected the/);
+        expect(vinScanNeedsBrowser("unknown", parseVinSourceScan(emptyVinSourceResult("mnt_ee", "X", out.reason)).summary)).toBe(true);
+      }
+      spy.mockRestore();
+    }
+  });
+
+  it("neatpazīta releja kļūda paliek kļūda (nav «atver pārlūkā»)", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ok: false, vin: "X", status: "unknown", error: "unrecognised mnt.ee response", data: null }), { status: 502 }),
+    );
+    const out = await fetchMntRelay("U5YH6G17GNL050102", "", { env: RELAY_ENV });
+    if (out.kind === "unavailable") expect(vinScanNeedsBrowser("unknown", out.reason)).toBe(false);
     spy.mockRestore();
   });
 

@@ -55,11 +55,9 @@ import {
   type UnifiedMileageRow,
 } from "@/lib/unified-mileage";
 import { countryLabelToIso2 } from "@/lib/country-names-lv";
+import { pdfMileageSummaryFacts } from "@/lib/pdf-mileage-history";
 import {
-  activeListingBelowAnomalies,
-  countChartMileageReadings,
   formatListingBelowShortLv,
-  hasActiveRollbackAnomaly,
   resolveLatestConfirmedMileage,
   selectNewestChartMileageRow,
   type OdometerAnomalyOverride,
@@ -136,7 +134,7 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
     if (loss.found) {
       return {
         id: "incidents",
-        label: "Negadījumi un bojājumi",
+        label: "Bojājumu vēsture",
         value: "Pilnīgs zaudējums",
         note: "Avotos fiksēts pilnīgs zaudējums",
         tone: "alert",
@@ -149,7 +147,7 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
     if (damageCount > 0) {
       return {
         id: "incidents",
-        label: "Negadījumi un bojājumi",
+        label: "Bojājumu vēsture",
         value: `Bojājumi: ${damageCount}`,
         note: ltabNoClaims
           ? "Izsoļu / reģistru bojājumi bez summas · LTAB: OCTA negadījumu nav"
@@ -159,7 +157,7 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
     }
     return {
       id: "incidents",
-      label: "Negadījumi un bojājumi",
+      label: "Bojājumu vēsture",
       value: "Nav ierakstu",
       note: ltabNoClaims ? "Avotos nav fiksētu negadījumu · LTAB: negadījumi nav reģistrēti" : "Avotos nav fiksētu negadījumu",
       tone: "ok",
@@ -173,7 +171,7 @@ function buildIncidentsTile(input: PdfSummaryInput): PdfSummaryTile {
   if (withDamage > 0) noteParts.push(`${withDamage} ar bojājumu zonām`);
   return {
     id: "incidents",
-    label: "Negadījumi un bojājumi",
+    label: "Bojājumu vēsture",
     value: formatUnifiedIncidentCountLabel(count, unifiedIncidentCountKind(agg.clusters)),
     note: noteParts.join(" · "),
     tone: loss.found || count > 1 ? "alert" : "warn",
@@ -219,6 +217,41 @@ export function findEarlierHigherMileage(
   return { ...best, newestKm, dropKm: best.km - newestKm };
 }
 
+/** «03.2026» no DD.MM.YYYY / YYYY-MM-DD / MM.YYYY; citādi pilns datums. */
+function monthYearShort(d: string): string {
+  const t = d.trim();
+  let m = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (m) return `${m[2]!.padStart(2, "0")}.${m[3]}`;
+  m = t.match(/(\d{4})-(\d{2})/);
+  if (m) return `${m[2]}.${m[1]}`;
+  m = t.match(/^(\d{1,2})\.(\d{4})$/);
+  if (m) return `${m[1]!.padStart(2, "0")}.${m[2]}`;
+  return t;
+}
+
+/**
+ * 1. lapas kartītes īsā rinda: «-39 509 km · 327 400 km (DK, 03.2026) → 287 891 km (CSDD)».
+ * Skaitļi no `pdfMileageSummaryFacts` kritumiem (tie paši, kas sadaļā); lielākais kritums + skaits pārējiem.
+ */
+export function pdfMileageDropCardLine(
+  rows: UnifiedMileageRow[],
+  drops: { sourceOrder: number; fromKm: number; toKm: number; dropKm: number; fromDate: string; toDate: string }[],
+): { main: string; more: number } | null {
+  if (drops.length === 0) return null;
+  const big = [...drops].sort((a, b) => b.dropKm - a.dropKm)[0]!;
+  const toRow = rows.find((r) => r.sourceOrder === big.sourceOrder);
+  const fromRow = rows.find(
+    (r) => r !== toRow && parseOdometerKm(r.odometer) === big.fromKm && r.sortableTime <= (toRow?.sortableTime ?? Infinity),
+  );
+  const side = (row: UnifiedMileageRow | undefined, km: number, date: string, withDate: boolean) => {
+    const src = row ? mileageRowShortSource(row) : "";
+    const inner = [src, withDate ? monthYearShort(date) : ""].filter(Boolean).join(", ");
+    return `${groupKmLv(km)}${inner ? ` (${inner})` : ""}`;
+  };
+  const main = `-${groupKmLv(big.dropKm)} · ${side(fromRow, big.fromKm, big.fromDate, true)} \u2192 ${side(toRow, big.toKm, big.toDate, false)}`;
+  return { main, more: drops.length - 1 };
+}
+
 function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
   const rows = prepareUnifiedMileageDisplayRows(
     collectUnifiedMileageRows({
@@ -242,19 +275,19 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
       tone: "neutral",
     };
   }
+  // 03.12 (PDF v4): tie paši fakti kā sadaļā «Nobraukuma vēsture» (kritumi, pēdējais rādījums, rādījumu skaits).
+  const facts = pdfMileageSummaryFacts(rows, input.odometerAnomalyOverrides);
   const newest =
-    selectNewestChartMileageRow(rows) ?? [...rows].sort((a, b) => b.sortableTime - a.sortableTime)[0]!;
+    facts.last ?? selectNewestChartMileageRow(rows) ?? [...rows].sort((a, b) => b.sortableTime - a.sortableTime)[0]!;
   const value = newest.odometer.trim()
     ? formatPdfOdometerDisplay(newest.odometer, true)
     : "Nav ierakstu";
-  const chartCount = countChartMileageReadings(rows);
-  const rollback = hasActiveRollbackAnomaly(rows, input.odometerAnomalyOverrides);
+  const chartCount = facts.readingCount;
+  const rollback = facts.dropCount > 0;
   // 24.11 (Nils A): sludinājumā mazāk nekā agrāk fiksēts - nav „bez pretrunām”, bet fakts brīdinājuma tonī.
-  const listingBelow = rollback
-    ? []
-    : activeListingBelowAnomalies(rows, input.odometerAnomalyOverrides).sort((a, b) => b.dropKm - a.dropKm);
+  const listingBelow = rollback ? [] : [...facts.model.activeListingBelow].sort((a, b) => b.dropKm - a.dropKm);
   const note = rollback
-    ? pluralLv(1, "nobraukuma kritums", "nobraukuma kritumi")
+    ? pluralLv(facts.dropCount, "nobraukuma kritums", "nobraukuma kritumi")
     : listingBelow.length > 0
       ? formatListingBelowShortLv(listingBelow[0]!.dropKm, listingBelow[0]!.toDate)
       : `${pluralLv(chartCount, "rādījums", "rādījumi")} bez pretrunām`;
@@ -275,14 +308,11 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
   const noteLead = listingBelow.length > 0 && currentListingLine && !listingIsBelowRow ? currentListingLine : undefined;
   // 26.11: agrāk augstāks rādījums - fakts ar abiem rādījumiem un kritumu (bez verdikta), sarkanā tonī.
   // Ja operators kritumu atzīmējis kā kļūdu (override), rollback nav aktīvs - rindu nerāda.
-  const earlier = rollback ? findEarlierHigherMileage(rows, newest) : null;
-  if (earlier) {
-    const segments = [
-      `Pēdējais rādījums ${groupKmLv(earlier.newestKm)} (${mileageRowShortSource(newest)})`,
-      `iepriekš ${groupKmLv(earlier.km)} (${[mileageRowShortSource(earlier.row), earlier.row.date.trim()].filter(Boolean).join(" ")})`,
-      `kritums ${groupKmLv(earlier.dropKm)}`,
-      ...(currentListingLine ? [currentListingLine] : []),
-    ];
+  // 03.12 (Nils): viena īsa rinda - lielākais kritums (km, no → uz ar avotu un mēnesi) + «un vēl N».
+  // Rādījumu skaits un sludinājums paliek tikai nobraukuma sadaļā.
+  const shortDrop = rollback ? pdfMileageDropCardLine(rows, facts.model.drops) : null;
+  if (shortDrop) {
+    const segments = [shortDrop.main, ...(shortDrop.more > 0 ? [`un vēl ${shortDrop.more}`] : [])];
     return {
       id: "mileage",
       label: "Nobraukums",
