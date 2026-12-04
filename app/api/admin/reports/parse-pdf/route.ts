@@ -101,7 +101,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error: "extraction_failed",
-          detail: "Neizdevās izvilkt datus no PDF — pārbaudi avotu vai mēģini vēlreiz.",
+          detail: "Neizdevās izvilkt datus no PDF - pārbaudi avotu vai mēģini vēlreiz.",
           meta: { engine: plan, planReason, textBackend: extract.backend },
           stage: extract.stage,
         },

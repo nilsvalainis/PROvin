@@ -151,7 +151,7 @@ describe("FLASH MAX jobs", () => {
 
   it("treats empty-source API errors as skippable", () => {
     expect(isFlashMaxEmptyDataError("empty_source_data")).toBe(true);
-    expect(isFlashMaxEmptyDataError("Trūkst avota datu — aizpildi tabulas vai laukus")).toBe(true);
+    expect(isFlashMaxEmptyDataError("Trūkst avota datu - aizpildi tabulas vai laukus")).toBe(true);
     expect(isFlashMaxEmptyDataError("AI: neizdevās savienoties")).toBe(false);
   });
 

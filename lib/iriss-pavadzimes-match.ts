@@ -28,7 +28,7 @@ export function matchIrissPasutijumsByVin(
   const hit = hits[0];
   if (!hit) return null;
   const name = formatIrissClientName(hit);
-  const label = name !== "—" ? name : hit.brandModel.trim() || "Pasūtījums";
+  const label = name !== "\u2014" && name !== "-" ? name : hit.brandModel.trim() || "Pasūtījums";
   return { id: hit.id, label };
 }
 
