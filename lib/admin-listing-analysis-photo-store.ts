@@ -15,9 +15,7 @@ import {
   flattenListingAnalysisPhotoGroups,
   isListingAnalysisPhotoId,
   normalizeListingAnalysisPhotoGroups,
-  normalizeListingAnalysisPhotos,
   parseListingCoverPhoto,
-  type ListingAnalysisPhotoMeta,
 } from "@/lib/listing-analysis-photo-types";
 
 /** JPEG pēc klienta kompresijas. */

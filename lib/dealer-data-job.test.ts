@@ -10,13 +10,20 @@ const readOrderDraft = vi.fn();
 const patchOrderDraft = vi.fn();
 const generateSourceCommentWithAi = vi.fn();
 const translateOneautoWorksOnIngest = vi.fn(async (display: unknown) => display);
-const refundB2bWalletOrderIfNoData = vi.fn(async (_id: string) => ({ refunded: false, reason: "not_wallet" }));
+const refundB2bWalletOrderIfNoData = vi.fn(async (id: string) => {
+  void id;
+  return { refunded: false, reason: "not_wallet" };
+});
 
 vi.mock("@/lib/oneauto-api", () => ({
   fetchOneautoProducts: (opts: unknown) => fetchOneautoProducts(opts),
   getOneautoApiConfig: () => getOneautoApiConfig(),
 }));
-const dealerDataRunLeaseHeld = vi.fn(async (_id: string, _runId: string) => true);
+const dealerDataRunLeaseHeld = vi.fn(async (id: string, runId: string) => {
+  void id;
+  void runId;
+  return true;
+});
 vi.mock("@/lib/dealer-data-job-store", async () => {
   const types = await import("@/lib/dealer-data-job-types");
   const merge = await import("@/lib/dealer-data-job-merge");
@@ -51,7 +58,10 @@ vi.mock("@/lib/dealer-data-job-store", async () => {
     },
   };
 });
-const oneautoBlockedCountryForSession = vi.fn(async (_id: string): Promise<"RU" | "BY" | null> => null);
+const oneautoBlockedCountryForSession = vi.fn(async (id: string): Promise<"RU" | "BY" | null> => {
+  void id;
+  return null;
+});
 vi.mock("@/lib/oneauto-region-server", () => ({
   oneautoBlockedCountryForSession: (id: string) => oneautoBlockedCountryForSession(id),
 }));
@@ -69,7 +79,11 @@ vi.mock("@/lib/admin-ai-oneauto-translate", () => ({
 vi.mock("@/lib/b2b-wallet-refund", () => ({
   refundB2bWalletOrderIfNoData: (id: string) => refundB2bWalletOrderIfNoData(id),
 }));
-const sendDealerDataAlertIfNeeded = vi.fn(async (_id: string, _opts?: unknown) => null);
+const sendDealerDataAlertIfNeeded = vi.fn(async (id: string, opts?: unknown) => {
+  void id;
+  void opts;
+  return null;
+});
 const reviewDealerCommentsWithOpus = vi.fn(async (args: { fields: { id: string; text: string }[] }) => ({
   texts: Object.fromEntries(args.fields.map((f) => [f.id, f.text])),
   applied: 0,
@@ -78,11 +92,18 @@ const reviewDealerCommentsWithOpus = vi.fn(async (args: { fields: { id: string; 
 vi.mock("@/lib/dealer-data-alert", () => ({
   sendDealerDataAlertIfNeeded: (id: string, opts?: unknown) => sendDealerDataAlertIfNeeded(id, opts),
 }));
-const recordDealerCoverageForSession = vi.fn(async (_args: unknown) => true);
+const recordDealerCoverageForSession = vi.fn(async (args: unknown) => {
+  void args;
+  return true;
+});
 vi.mock("@/lib/dealer-coverage-store", () => ({
   recordDealerCoverageForSession: (args: unknown) => recordDealerCoverageForSession(args),
 }));
-const runDealerShadowGate = vi.fn(async (_id: string, _opts?: unknown) => null);
+const runDealerShadowGate = vi.fn(async (id: string, opts?: unknown) => {
+  void id;
+  void opts;
+  return null;
+});
 vi.mock("@/lib/dealer-shadow-gate-run", () => ({
   runDealerShadowGate: (id: string, opts?: unknown) => runDealerShadowGate(id, opts),
 }));

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { listingExtrasI, LV_VAT_RATE } from "@/lib/iriss-listings-cost";
 import { emptyIrissCriteria, emptyIrissCriteriaFilter, irissCriteriaValue } from "@/lib/iriss-criteria-types";
 import {
   MARKETPLACE_EXTRA_RANGE_MESSAGE,
@@ -14,9 +13,6 @@ import {
   marketplaceTooBroadSkipReason,
   marketplaceVehicleMatchesOrder,
 } from "@/lib/marketplace/query-from-order";
-
-/** Noklusējuma izmaksas, Margin formula kā `listingMaxBid` (I × 1,21). */
-const searchBound = (budget: number) => Math.round(budget - listingExtrasI() * (1 + LV_VAT_RATE));
 
 describe("Nils 31.10: mobile.de cenas griesti no budžeta", () => {
   it("budžets mīnus 2 000 €: 5 000 -> 3 000, 15 000 -> 13 000, 20 000 -> 18 000", () => {

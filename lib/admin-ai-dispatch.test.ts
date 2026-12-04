@@ -26,7 +26,10 @@ vi.mock("@/lib/admin-gemini", () => ({
   resolveGeminiAdminModel: vi.fn(() => "gemini-model"),
 }));
 
-const finalizeGeneratedComment = vi.fn(async (text: string, _opts?: unknown) => text);
+const finalizeGeneratedComment = vi.fn(async (text: string, opts?: unknown) => {
+  void opts;
+  return text;
+});
 
 vi.mock("@/lib/admin-ai-polish", () => ({
   finalizeGeneratedComment: (text: string, opts?: unknown) => finalizeGeneratedComment(text, opts),

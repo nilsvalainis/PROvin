@@ -10,12 +10,6 @@ import {
 } from "@/lib/auto-records-paste-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 
-type OutvinLocation = {
-  countryName?: string;
-  countryCode?: string;
-  label?: string;
-};
-
 type OutvinHistoryEvent = {
   date?: string;
   mileage?: { unit?: string; value?: number };

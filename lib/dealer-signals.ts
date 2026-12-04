@@ -524,8 +524,6 @@ export function dealerSignalTitleSlot(key: string): string {
 /** Tulkojumu karte: vieta (`dealerSignalItemKey` vai `.title`) -> teksts. */
 export type DealerSignalTrMap = Partial<Record<string, string>>;
 
-type TrItem = Pick<DealerSignalItem, "kind" | "id" | "text" | "tr" | "title" | "trTitle" | "photos">;
-
 function storedTr(custom: string | null, tr: DealerSignalItem["tr"], lang: ClientReportLang): string | null {
   if (lang === "lv" || !custom) return null;
   const e = tr?.[lang];

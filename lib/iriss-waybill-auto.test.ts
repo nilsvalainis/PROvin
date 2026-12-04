@@ -259,7 +259,7 @@ function deps(over: Record<string, unknown> = {}) {
     runScript?: (step: string, input?: unknown) => Promise<unknown>;
     sync?: (input: unknown) => unknown;
   };
-  const fallback = async (step: string, _input?: unknown) =>
+  const fallback = async (step: string) =>
     step === "fill"
       ? { ok: true, fields: { plate: "B193-7", validHours: 48 } }
       : { ok: true, waybillNo: "TTR123", pdfPath: "out/TTR123.pdf" };
@@ -354,7 +354,7 @@ describe("waybill worker (scripts/iriss-ttr)", () => {
 
   it("trade-act job: reports real stages, passes flow + representative to the scripts and always releases the VPN lease", async () => {
     const d = deps({
-      runScript: vi.fn(async (step: string, _input?: unknown) =>
+      runScript: vi.fn(async (step: string) =>
         step === "fill" ? { ok: true, fields: { plate: "B193-7", validHours: 1 } } : { ok: true, waybillNo: "P02811", pdfPath: "pdf/x.pdf" },
       ),
     });
@@ -446,7 +446,7 @@ describe("j8: laiks 1/12/48/brīvs abām plūsmām, akts bez maršruta, VPN cilv
 
   it("akta darbam skripti nesaņem maršrutu (tikai laiks + pārstāvis), arī ja pieprasījumā tas būtu", async () => {
     const d = deps({
-      runScript: vi.fn(async (step: string, _input?: unknown) =>
+      runScript: vi.fn(async (step: string) =>
         step === "fill" ? { ok: true, fields: { plate: "B193-7", validHours: 1 } } : { ok: true, waybillNo: "P1", pdfPath: "pdf/x.pdf" },
       ),
     });
@@ -472,7 +472,7 @@ describe("j8: laiks 1/12/48/brīvs abām plūsmām, akts bez maršruta, VPN cilv
   it("VPN brīvs: darbs notiek un lease vienmēr tiek atbrīvots; dry-run VPN neaiztiek vispār", async () => {
     const d = deps({
       vpnStatus: vi.fn(async () => ({ vpn: "down", blocked: false })),
-      runScript: vi.fn(async (step: string, _input?: unknown) =>
+      runScript: vi.fn(async (step: string) =>
         step === "fill" ? { ok: true, fields: { plate: "B193-7", validHours: 1 } } : { ok: true, waybillNo: "P1", pdfPath: "pdf/x.pdf" },
       ),
     });

@@ -7,7 +7,6 @@
 import {
   analyzeUnifiedMileageAnomalies,
   sortMileageChronological,
-  parseOdometerKm,
   formatMileageRowDateLabel,
   parseChartOdometerKm,
   type UnifiedMileageDisplayRow,

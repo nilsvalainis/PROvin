@@ -2,9 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const seed = vi.fn(async () => ({ seeded: 1 }));
 const scan = vi.fn(async () => ({ ran: true }));
-const dealerJob = vi.fn(async (_args: Record<string, unknown>) => undefined);
-const csddPaid = vi.fn(async (_id: string, _args: Record<string, unknown>) => null);
-const dropbox = vi.fn(async (_id: string, _opts: Record<string, unknown>) => undefined);
+const dealerJob = vi.fn(async (args: Record<string, unknown>) => {
+  void args;
+  return undefined;
+});
+const csddPaid = vi.fn(async (id: string, args: Record<string, unknown>) => {
+  void id;
+  void args;
+  return null;
+});
+const dropbox = vi.fn(async (id: string, opts: Record<string, unknown>) => {
+  void id;
+  void opts;
+  return undefined;
+});
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));

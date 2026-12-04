@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  B2B_DEALER_READY_SUBJECT,
   dealerReadySubject,
   buildDealerCancelledEmailDraft,
   buildDealerNoDataEmailDraft,

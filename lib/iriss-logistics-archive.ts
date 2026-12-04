@@ -52,7 +52,8 @@ export function wakeLogisticsOrder(order: LogisticsOrder, at = new Date().toISOS
   const candidate = order.previousStatus;
   const nextStatus: LogisticsOrderStatus =
     candidate && !isLogisticsArchivedStatus(candidate) ? candidate : LOGISTICS_WAKE_DEFAULT_STATUS;
-  const { archiveReason: _reason, ...rest } = order;
+  const rest = { ...order };
+  delete rest.archiveReason;
   return {
     ...rest,
     status: nextStatus,

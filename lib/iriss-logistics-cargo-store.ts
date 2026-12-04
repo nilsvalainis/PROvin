@@ -3,7 +3,6 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import {
   DEFAULT_ROUTE_TEMPLATES,
-  emptyCargoPlan,
   ensureCargoCars,
   isRouteTemplateType,
   normalizeCargoPlan,

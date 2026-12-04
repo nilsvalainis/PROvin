@@ -72,7 +72,7 @@ const LIVE_SOURCES: LiveSource[] = [
   },
   {
     id: "rdw",
-    fetch: async (_vin) => {
+    fetch: async () => {
       const res = await httpGet(
         `https://opendata.rdw.nl/resource/m9d7-ebf2.json?kenteken=${encodeURIComponent(RDW_PLATE)}`,
       );
@@ -122,7 +122,7 @@ describe.skipIf(!live)("VIN SCAN live HTTP veselība", () => {
           lines.push(`${src.id}\t${row.vin}\t${cell.cell}\t${cell.reason.replace(/\s+/g, " ").slice(0, 120)}`);
         }
       }
-      // eslint-disable-next-line no-console
+       
       console.log(`\n${lines.join("\n")}\n`);
       expect(lines.length).toBeGreaterThan(10);
     },

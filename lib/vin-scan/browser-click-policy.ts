@@ -18,6 +18,7 @@ export function vinScanBrowserMayAutoClick(id: string): id is VinScanBrowserAuto
   return (VIN_SCAN_BROWSER_AUTO_CLICK_IDS as readonly string[]).includes(id);
 }
 
-export function vinScanBrowserIsPaidPreview(_id: VinScanBrowserId): boolean {
+export function vinScanBrowserIsPaidPreview(id: VinScanBrowserId): boolean {
+  void id;
   return false;
 }

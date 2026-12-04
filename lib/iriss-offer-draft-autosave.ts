@@ -27,7 +27,8 @@ const HAND_TYPED_FIELDS = [
 ] as const satisfies readonly (keyof OfferDraftAutosavePayload)[];
 
 export function offerDraftAutosavePayload(draft: OfferDraft): OfferDraftAutosavePayload {
-  const { attachments: _attachments, ...rest } = draft;
+  const { attachments, ...rest } = draft;
+  void attachments;
   return rest;
 }
 

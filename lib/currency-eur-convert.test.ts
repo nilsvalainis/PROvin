@@ -4,7 +4,6 @@ import {
   convertAmountTextToEur,
   describeEurConversion,
   displayUsdAsEur,
-  ECB_RATE_MISSING_MARKER,
   loadEcbDailyRates,
   parseEcbEurofxXml,
   setEcbDailyRatesForTests,

@@ -25,7 +25,6 @@ import {
   ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
   ADMIN_SUMMARY_SECTION_RISK_HEADING,
   ADMIN_SUMMARY_SECTION_SUMMARY_HEADING,
-  ADMIN_TECHNICAL_RISKS_LABEL,
 } from "@/lib/admin-workspace-field-labels";
 import { AI_ADMIN_FIELD_DEFAULT_TIER } from "@/lib/ai-admin-field-defaults";
 import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
@@ -202,7 +201,8 @@ export const FLASH_MAX_GEMINI_FLASH_SOURCE_IDS = new Set([
 ]);
 
 /** FLASH MAX noklusējums: Smart visiem. PRO tikai ja operators nospiež. */
-export function flashMaxJobModelTier(_job: FlashMaxJob): AiAdminModelTier {
+export function flashMaxJobModelTier(job: FlashMaxJob): AiAdminModelTier {
+  void job;
   return "gemini-flash";
 }
 

@@ -1,4 +1,4 @@
-import { escapeHtmlPlain, injectPlaceholderChipsHtml, stripPlaceholderChipMarkup } from "@/lib/admin-tiptap/placeholders";
+import { injectPlaceholderChipsHtml, stripPlaceholderChipMarkup } from "@/lib/admin-tiptap/placeholders";
 
 const RICH_TAG_RE = /<\/?(p|h[1-6]|ul|ol|li|a|strong|em)(\s|>|\/)/i;
 

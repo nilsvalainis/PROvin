@@ -3,7 +3,6 @@ import { emptyAsvBlock } from "@/lib/asv-report";
 import {
   buildAsvOverlapCompareRows,
   bundleFromAsvDisplay,
-  mergeAsvSourceSnapshots,
   setAsvJojSnapshot,
   setAsvOneautoSnapshot,
 } from "@/lib/asv-source-merge";

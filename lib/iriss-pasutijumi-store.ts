@@ -782,15 +782,6 @@ async function upsertListRowsIndex(
   await writeListRowsIndex(r, next);
 }
 
-async function removeFromListRowsIndex(
-  r: Extract<ResolvedStorage, { kind: "blob" | "fs" }>,
-  id: string,
-): Promise<void> {
-  const existing = (await readListRowsIndex(r)) ?? [];
-  const next = existing.filter((x) => x.id !== id);
-  await writeListRowsIndex(r, next);
-}
-
 export async function listIrissPasutijumi(opts?: { includeDeleted?: boolean }): Promise<IrissPasutijumsListRow[]> {
   const r = resolveStorage();
   if (r.kind === "disabled") return [];

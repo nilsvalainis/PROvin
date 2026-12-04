@@ -237,7 +237,8 @@ export function markIrissRecordDeleted(prev: IrissPasutijumsRecord, at: string):
 }
 
 export function restoreIrissRecord(prev: IrissPasutijumsRecord): IrissPasutijumsRecord {
-  const { deletedAt: _drop, ...rest } = prev;
+  const rest = { ...prev };
+  delete rest.deletedAt;
   return { ...rest, deletedAt: "" };
 }
 

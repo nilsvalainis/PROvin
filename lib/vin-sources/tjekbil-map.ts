@@ -455,7 +455,9 @@ export function tjekbilFaultLv(fault: { title?: unknown; description?: unknown }
  * 26.11: Bilbogen ķīla / parāds arī NAV negadījums - tā ir statusu rindās (`buildTjekbilStatusRecords`).
  * tjekbil.dk negadījumu / zaudējumu datus nepublicē, tāpēc rindu nav.
  */
-export function buildTjekbilIncidents(_dmr: TjekbilDmrResponse, _inspections: TjekbilInspection[]): VinSourceIncidentRow[] {
+export function buildTjekbilIncidents(dmr: TjekbilDmrResponse, inspections: TjekbilInspection[]): VinSourceIncidentRow[] {
+  void dmr;
+  void inspections;
   return [];
 }
 

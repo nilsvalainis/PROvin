@@ -7,7 +7,8 @@ export function readSiteTheme(): SiteThemeMode {
   return "dark";
 }
 
-export function writeSiteTheme(_mode?: SiteThemeMode) {
+export function writeSiteTheme(mode?: SiteThemeMode) {
+  void mode;
   try {
     localStorage.setItem(SITE_THEME_STORAGE_KEY, "dark");
     if (typeof document !== "undefined") {
@@ -18,7 +19,8 @@ export function writeSiteTheme(_mode?: SiteThemeMode) {
   }
 }
 
-export function applySiteThemeToDocument(_mode?: SiteThemeMode) {
+export function applySiteThemeToDocument(mode?: SiteThemeMode) {
+  void mode;
   if (typeof document === "undefined") return;
   document.documentElement.setAttribute("data-site-theme", "dark");
 }

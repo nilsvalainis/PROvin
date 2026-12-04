@@ -230,7 +230,8 @@ function mergeSeedPosts(doc: PostsIndexDoc): { doc: PostsIndexDoc; changed: bool
     let next = current;
 
     if (!seed.coverImage && current.coverImage) {
-      const { coverImage: _removed, ...rest } = next;
+      const rest = { ...next };
+      delete rest.coverImage;
       next = rest;
       changed = true;
     }

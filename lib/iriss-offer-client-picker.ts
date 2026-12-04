@@ -47,7 +47,7 @@ export function irissOfferClientOptions(
     })
     .filter((o) => o.name)
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
-    .map(({ at: _at, ...o }) => o);
+    .map((o) => ({ orderId: o.orderId, name: o.name, sub: o.sub, search: o.search }));
 }
 
 /** Meklēšana pēc vārda, tālruņa vai auto (bez garumzīmēm, visiem vārdiem jāsakrīt). */

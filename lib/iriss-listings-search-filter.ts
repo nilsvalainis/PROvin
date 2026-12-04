@@ -92,12 +92,6 @@ function inRange(value: number | null, from: number | null, to: number | null): 
   return true;
 }
 
-function matchesAny(hay: string, tokens: string[]): boolean {
-  if (tokens.length === 0) return true;
-  if (!hay.trim()) return true;
-  return tokens.some((t) => includesToken(hay, t));
-}
-
 export function makeMatchesHay(hay: string, name: string): boolean {
   if (includesToken(hay, name)) return true;
   const mark = resolveEcarstradeMake(name);

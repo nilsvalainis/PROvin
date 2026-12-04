@@ -9,7 +9,7 @@ describe("admin system prompt sizes", () => {
       expect(row.chars).toBeGreaterThan(1000);
       expect(row.tokens).toBeGreaterThan(300);
     }
-    // eslint-disable-next-line no-console
+     
     console.log(`\nPROMPT SIZES\n${formatPromptSizeTable(rows)}\n`);
   });
 });
