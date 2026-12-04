@@ -25,45 +25,9 @@ vi.mock("server-only", () => ({}));
 const ROOT = path.resolve(__dirname, "..");
 
 /** Ja pievieno jaunu trūkumu, palielini skaitu - CI krīt, ja saraksts un skaitlis nesakrīt. */
-export const SSRF_KNOWN_DEBT_COUNT = 7;
+export const SSRF_KNOWN_DEBT_COUNT = 1;
 
 export const SSRF_KNOWN_DEBTS = [
-  {
-    id: "listing-scrape-metadata-host",
-    priority: "P1" as const,
-    summary:
-      "Publisks listingUrl (piem. POST /api/listing-peek) ar ceļu uz http://169.254.169.254/... iziet isPlausibleListingUrl un isAllowedListingScrapeHost; serveris var fetchot metadata.",
-  },
-  {
-    id: "listing-scrape-ip-literal-host",
-    priority: "P1" as const,
-    summary:
-      "isAllowedListingScrapeHost atļauj 127.0.0.1 un citus IP literāļus (izņemot localhost prefiksu); nav kopīga privātā IP bloķēšana kā izsoļu fotot.",
-  },
-  {
-    id: "listing-url-ip-encoding",
-    priority: "P1" as const,
-    summary:
-      "isPlausibleListingUrl pieņem alternatīvus IP pierakstus (decimāls, hex, octal), kas var apiet vienkāršu hostname filtru pēc DNS.",
-  },
-  {
-    id: "listing-scrape-html-leak",
-    priority: "P1" as const,
-    summary:
-      "Ja fetch izdodas, atbildes HTML nonāk ListingAiSnapshot un tiek atgriezts JSON (admin scrape / automātika), iespējama iekšējas atbildes noplūde.",
-  },
-  {
-    id: "listing-scrape-redirect-follow",
-    priority: "P2" as const,
-    summary:
-      "Tiešais fetch listing-scrape-server izmanto redirect=follow; pēc pāradresācijas uz citu hostu nav atkārtotas pārbaudes.",
-  },
-  {
-    id: "iriss-pd-photo-redirect-follow",
-    priority: "P2" as const,
-    summary:
-      "iriss-piedavajumi-photo lejupielādē ar redirect=follow bez per-hop hostu pārbaudes (admin / token maršruts).",
-  },
   {
     id: "hostname-allowlist-no-resolve",
     priority: "P2" as const,
@@ -331,34 +295,70 @@ describe("SSRF audits - uzvedība ar mock fetch (bez tīkla)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("listing-scrape: metadata URL iziet validāciju un izsauc servera fetch (zināmais P1 risks)", async () => {
+  it("listing-scrape: metadata un IP hosti netiek fetchoti", async () => {
     const metadata = "http://169.254.169.254/latest/meta-data/";
-    expect(isPlausibleListingUrl(metadata)).toBe(true);
-    expect(isAllowedListingScrapeHost(new URL(metadata).hostname)).toBe(true);
+    expect(isPlausibleListingUrl(metadata)).toBe(false);
+    expect(isAllowedListingScrapeHost(new URL(metadata).hostname)).toBe(false);
 
-    const fetchMock = vi.fn(async () =>
-      new Response("<html><head><title>meta</title></head><body>role-secret</body></html>", {
-        status: 200,
-        headers: { "Content-Type": "text/html" },
-      }),
-    );
+    const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
     const snapshot = await fetchListingAiSnapshot(metadata);
-    expect(fetchMock).toHaveBeenCalled();
-    expect(fetchMock).toHaveBeenCalled();
-    const calledUrl = String((fetchMock.mock.calls as unknown[][])[0]![0]);
-    expect(calledUrl).toContain("169.254.169.254");
-    expect(snapshot.ok).toBe(true);
-    expect(snapshot.description ?? snapshot.pageTitle ?? "").toMatch(/role-secret|meta/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(snapshot.ok).toBe(false);
   });
 
-  it("alternatīvie IP pieraksti iziet isPlausibleListingUrl (zināmais P1 risks)", () => {
-    for (const url of ["http://2130706433/x", "http://0x7f000001/x", "http://0177.0.0.1/x"]) {
-      expect(isPlausibleListingUrl(url), url).toBe(true);
-      expect(isAllowedListingScrapeHost(new URL(url).hostname), url).toBe(true);
+  it("alternatīvie IP pieraksti un privātie hosti noraidīti pirms fetch", () => {
+    for (const url of [
+      "http://2130706433/x",
+      "http://0x7f000001/x",
+      "http://0177.0.0.1/x",
+      "http://[::1]/x",
+      "http://127.0.0.1/internal",
+    ]) {
+      expect(isPlausibleListingUrl(url), url).toBe(false);
+      expect(isAllowedListingScrapeHost(new URL(url).hostname), url).toBe(false);
     }
-    expect(isPlausibleListingUrl("http://[::1]/x")).toBe(false);
+  });
+
+  it("listing-scrape: pāradresācija uz neatļautu hostu apstājas pirms otrā fetch", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith("https://www.ss.com/")) {
+        return new Response(null, { status: 302, headers: { Location: "http://169.254.169.254/" } });
+      }
+      if (url.startsWith("https://r.jina.ai/")) {
+        return new Response("", { status: 502 });
+      }
+      return new Response("", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const out = await fetchListingAiSnapshot("https://www.ss.com/msg/lv/transport/a/b.html");
+    const called = (fetchMock.mock.calls as unknown[][]).map((c) => String(c[0]));
+    expect(called.some((u) => u.includes("169.254.169.254"))).toBe(false);
+    expect(out.ok).toBe(false);
+  });
+
+  it("likumīgi portālu URL joprojām iziet validāciju", () => {
+    const ok = [
+      "https://www.ss.lv/msg/lv/transport/cars/a/b.html",
+      "https://suchen.mobile.de/fahrzeuge/details.html?id=1",
+      "https://www.autoscout24.de/auto-inserat/example-123",
+      "https://autobid.de/en/car/1",
+      "https://www.auto1.com/en/app/merchant/car/ZZ999",
+      "https://www.openlane.eu/en/findcar?makes=volvo",
+      "https://www.ecarstrade.com/vehicle/1",
+    ];
+    for (const url of ok) {
+      expect(isPlausibleListingUrl(url), url).toBe(true);
+    }
+    expect(isAllowedListingScrapeHost("www.ss.lv")).toBe(true);
+    expect(isAllowedListingScrapeHost("www.autoscout24.de")).toBe(true);
+    expect(isAllowedListingScrapeHost("autobid.de")).toBe(true);
+    expect(isAllowedListingScrapeHost("www.auto1.com")).toBe(true);
+    expect(isAllowedListingScrapeHost("www.openlane.eu")).toBe(true);
+    expect(isAllowedListingScrapeHost("www.ecarstrade.com")).toBe(true);
+    expect(isAllowedListingScrapeHost("suchen.mobile.de")).toBe(false);
   });
 
   it("file un gopher netiek canonicalizēti par fetchāmu listing URL", () => {

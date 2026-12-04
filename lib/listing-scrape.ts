@@ -1,3 +1,5 @@
+import { isBlockedUrlHostname } from "@/lib/url-safety";
+
 /**
  * Publiska sludinājuma lapa: servera pusē nolasīti kopsavilkuma dati.
  * ss.lv: strukturēta tabula. Citi portāli: virsraksts, apraksts, km/cena/datums no HTML.
@@ -44,9 +46,10 @@ function isMobileDeListingHost(hostname: string): boolean {
 
 export function isAllowedListingScrapeHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
+  if (isBlockedUrlHostname(host)) return false;
   if (isMobileDeListingHost(host)) return false;
   if (SSLV_HOSTS.has(host)) return true;
-  return host.includes(".") && !host.startsWith("localhost");
+  return host.includes(".");
 }
 
 /** ss.lv un ss.com (tas pats portāls; arī m. mobilā versija). */

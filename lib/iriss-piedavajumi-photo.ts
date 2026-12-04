@@ -7,22 +7,26 @@ import "server-only";
  */
 
 import { isIrissOfferPublicImageMime } from "@/lib/iriss-offer-client-link";
+import { listingImageHostnameAllowed } from "@/lib/iriss-listing-image";
 import { readOfferSourcePhoto } from "@/lib/iriss-offer-source";
 import { readIrissOfferAttachmentBytes, readIrissPasutijums } from "@/lib/iriss-pasutijumi-store";
 import { irissPdAuto1MaxPhotoUrl } from "@/lib/iriss-piedavajumi-import";
 import { parseOfferSourceRef } from "@/lib/iriss-stock-photos";
+import { isBlockedUrlHostname } from "@/lib/url-safety";
 import type { IrissPiedavajums } from "@/lib/iriss-piedavajumi-types";
 
 const MAX_BYTES = 15 * 1024 * 1024;
+const PHOTO_FETCH_REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const PHOTO_FETCH_MAX_REDIRECTS = 3;
 
 export function isFetchableIrissPdPhotoUrl(raw: string): boolean {
   try {
     const u = new URL(raw);
     if (u.protocol !== "https:" || u.username || u.password) return false;
     const h = u.hostname.toLowerCase();
-    if (!h.includes(".") || h.endsWith(".local") || h.endsWith(".internal")) return false;
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(h) || h.startsWith("[") || h === "localhost") return false;
-    return true;
+    if (isBlockedUrlHostname(h)) return false;
+    if (listingImageHostnameAllowed(u.toString())) return true;
+    return h === "auto1.eu" || h.endsWith(".auto1.eu");
   } catch {
     return false;
   }
@@ -31,12 +35,29 @@ export function isFetchableIrissPdPhotoUrl(raw: string): boolean {
 async function fetchPhoto(url: string): Promise<{ bytes: Buffer; type: string } | null> {
   if (!isFetchableIrissPdPhotoUrl(url)) return null;
   try {
-    const res = await fetch(url, {
-      cache: "no-store",
-      redirect: "follow",
-      signal: AbortSignal.timeout(15_000),
-      headers: { Accept: "image/jpeg,image/webp,image/png,image/*;q=0.8" },
-    });
+    const signal = AbortSignal.timeout(15_000);
+    const headers = { Accept: "image/jpeg,image/webp,image/png,image/*;q=0.8" };
+    let current = url;
+    let res: Response;
+    for (let hop = 0; ; hop += 1) {
+      res = await fetch(current, {
+        cache: "no-store",
+        redirect: "manual",
+        signal,
+        headers,
+      });
+      if (!PHOTO_FETCH_REDIRECT_STATUSES.has(res.status)) break;
+      void res.body?.cancel().catch(() => undefined);
+      if (hop >= PHOTO_FETCH_MAX_REDIRECTS) return null;
+      const location = res.headers.get("location")?.trim();
+      if (!location) return null;
+      try {
+        current = new URL(location, current).toString();
+      } catch {
+        return null;
+      }
+      if (!isFetchableIrissPdPhotoUrl(current)) return null;
+    }
     const type = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
     if (!res.ok || !/^image\/(jpeg|png|webp|gif|avif)$/.test(type)) return null;
     const len = Number(res.headers.get("content-length") ?? "0");

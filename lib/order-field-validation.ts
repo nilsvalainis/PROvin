@@ -1,3 +1,5 @@
+import { isPublicHttpUrl } from "@/lib/url-safety";
+
 /**
  * Kopīga pasūtījuma lauku validācija — OrderForm (UI) un visi checkout API (serveris).
  * E-pasts un tālrunis obligāti pirms Stripe sesijas (`getOrderContactFieldErrors`).
@@ -135,14 +137,13 @@ export function canonicalizeListingUrl(raw: string): string {
  */
 export function isPlausibleListingUrl(s: string): boolean {
   const canonical = canonicalizeListingUrl(s);
-  if (!isValidHttpUrl(canonical)) return false;
+  if (!isPublicHttpUrl(canonical)) return false;
   let u: URL;
   try {
     u = new URL(canonical);
   } catch {
     return false;
   }
-  if (!u.hostname || !u.hostname.includes(".")) return false;
   const path = u.pathname.replace(/\/+$/, "") || "/";
   if (path !== "/") return true;
   return u.search.length > 1;

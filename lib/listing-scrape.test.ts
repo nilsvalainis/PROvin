@@ -187,4 +187,10 @@ describe("palīgfunkcijas", () => {
     expect(isAllowedListingScrapeHost("m.mobile.de")).toBe(false);
     expect(isAllowedListingScrapeHost("www.ss.com")).toBe(true);
   });
+
+  it("noraida IP literāļus un lokālos hostus", () => {
+    for (const host of ["127.0.0.1", "169.254.169.254", "10.0.0.1", "[::1]", "app.internal", "box.local"]) {
+      expect(isAllowedListingScrapeHost(host), host).toBe(false);
+    }
+  });
 });
