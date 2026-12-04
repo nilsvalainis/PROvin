@@ -152,10 +152,10 @@ describe("resolveDealerRefundClientEmail", () => {
       resolveDealerRefundClientEmail([
         "",
         "nav-epasts",
-        "  siatoplinecars@gmail.com  ",
+        "  klients@example.com  ",
         "other@example.com",
       ]),
-    ).toBe("siatoplinecars@gmail.com");
+    ).toBe("klients@example.com");
   });
 
   it("tukšs, ja nav derīgas adreses", () => {

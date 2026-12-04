@@ -27,10 +27,10 @@ describe("staff admin actions", () => {
   });
 
   it("writes confirm copy with ASCII hyphen only", () => {
-    const reset = staffResetPasswordConfirm("Toms Gudovskis", "tomsgudovskis@gmail.com", "active");
-    const invited = staffResetPasswordConfirm("Toms Gudovskis", "tomsgudovskis@gmail.com", "invited");
-    const del = staffDeleteUserConfirm("Toms Gudovskis", "tomsgudovskis@gmail.com");
-    expect(reset).toContain("tomsgudovskis@gmail.com");
+    const reset = staffResetPasswordConfirm("Tests Gatavotājs", "lietotajs@example.com", "active");
+    const invited = staffResetPasswordConfirm("Tests Gatavotājs", "lietotajs@example.com", "invited");
+    const del = staffDeleteUserConfirm("Tests Gatavotājs", "lietotajs@example.com");
+    expect(reset).toContain("lietotajs@example.com");
     expect(reset).toContain("24 h");
     expect(invited).toContain("Iepriekšējā saite");
     expect(del).toContain("uzaicināt no jauna");

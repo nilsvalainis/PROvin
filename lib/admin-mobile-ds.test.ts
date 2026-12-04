@@ -43,8 +43,8 @@ describe("admin-mobile-ds", () => {
   });
 
   it("formats mobile phone as grouped +371", () => {
-    expect(formatAdminMobilePhone("+3712878268")).toBe("+371 28 782 68");
-    expect(formatAdminMobilePhone("28782668")).toBe("+371 28 782 668");
+    expect(formatAdminMobilePhone("+3712000010")).toBe("+371 20 000 10");
+    expect(formatAdminMobilePhone("20000106")).toBe("+371 20 000 106");
   });
 
   it("formats compact hours", () => {

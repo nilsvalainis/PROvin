@@ -24,7 +24,7 @@ function order(partial: Partial<LogisticsOrder>): LogisticsOrder {
     listingParsed: null,
     make: "BMW",
     model: "iX",
-    vin: "WBY11CF060CM04850",
+    vin: "WBYZZZ0000C000009",
     title: "BMW iX",
     priceEur: null,
     mileageKm: 120000,

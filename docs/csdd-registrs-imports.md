@@ -14,7 +14,7 @@ Imports: cron `/api/cron/iriss-autoparks-registrs` katru dienu 04:40 UTC (07:40 
   "generatedAt": "2026-10-22",
   "vehicles": [
     {
-      "vin": "WAUZZZ8K0FA036715",
+      "vin": "WAUZZZ000FA000003",
       "makeModel": "AUDI A4 AVANT",
       "firstRegistrationDate": "2018-05-14",
       "odometerKm": 123456,
@@ -67,7 +67,7 @@ Tā pati shēma ar diviem neobligātiem laukiem (vecie faili bez tiem strādā k
   "schema": "iriss-csdd-tirdzn-registrs/v1",
   "generatedAt": "2026-10-23",
   "snapshot": { "complete": true, "owners": ["IRISS", "DZA"] },
-  "vehicles": [{ "vin": "WAUZZZ8K0FA036715", "owner": "DZA", "tradeAct": { "number": "TA-2026-0042" }, "status": "Tirdzniecībā" }]
+  "vehicles": [{ "vin": "WAUZZZ000FA000003", "owner": "DZA", "tradeAct": { "number": "TA-2026-0042" }, "status": "Tirdzniecībā" }]
 }
 ```
 

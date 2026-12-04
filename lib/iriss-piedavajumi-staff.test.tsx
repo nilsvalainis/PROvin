@@ -33,7 +33,7 @@ const ID = "11111111-1111-4111-8111-111111111111";
 const AT = "2026-11-20T10:00:00.000Z";
 
 const admin: IrissPdViewer = irissPdViewerFromActor({ kind: "admin", name: "Nils" });
-const toms: IrissPdViewer = irissPdViewerFromActor({ kind: "staff", user: { id: "usr_toms", name: "Toms Gudovskis", sections: ["pasutijumi"] } });
+const toms: IrissPdViewer = irissPdViewerFromActor({ kind: "staff", user: { id: "usr_toms", name: "Tests Gatavotājs", sections: ["pasutijumi"] } });
 const ingus: IrissPdViewer = irissPdViewerFromActor({
   kind: "staff",
   user: { id: "usr_ingus", name: "Ingus", sections: ["pasutijumi", "ap_pamatdati"] },
@@ -60,7 +60,7 @@ function rec(over: Partial<IrissPiedavajums> = {}): IrissPiedavajums {
     ],
     history: [{ at: AT, by: "Sistēma", text: "Izveidots no Sludinājumiem (Auto1, Nr. AB12345) · 11 lauki" }],
     createdById: "usr_toms",
-    createdByName: "Toms Gudovskis",
+    createdByName: "Tests Gatavotājs",
     ...over,
   };
 }
@@ -187,7 +187,7 @@ describe("tiesības", () => {
   it("veidotājs saglabājas krātuvē un sarakstā", () => {
     const n = normalizeIrissPiedavajums(JSON.parse(JSON.stringify(rec())));
     expect(n?.createdById).toBe("usr_toms");
-    expect(irissPdToListRow(n!).createdByName).toBe("Toms Gudovskis");
+    expect(irissPdToListRow(n!).createdByName).toBe("Tests Gatavotājs");
     expect(normalizeIrissPiedavajums({ id: ID })?.createdById).toBe("");
   });
 });
@@ -203,7 +203,7 @@ describe("saraksts «Mani» / «Visi»", () => {
     expect(irissPdRowsInScope(rows, "usr_toms", "all")).toHaveLength(3);
   });
   it("iniciāļi kolonnai «Veidoja»", () => {
-    expect(irissPdCreatorInitials("Toms Gudovskis")).toBe("TG");
+    expect(irissPdCreatorInitials("Tests Gatavotājs")).toBe("TG");
     expect(irissPdCreatorInitials("Ingus")).toBe("I");
     expect(irissPdCreatorInitials("")).toBe("A");
   });
