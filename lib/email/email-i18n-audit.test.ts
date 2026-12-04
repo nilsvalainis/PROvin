@@ -156,8 +156,64 @@ describe("pārējie klientu e-pasti - ne-LV bez latviešu teksta", () => {
       const def = getMessageTemplateDef(id);
       expect(def, id).toBeTruthy();
       // Paraugi «Jāni» (LV vokatīvs) un LV «apraksts» ne-LV klientam reālajā plūsmā aizstāj ar valodas vērtībām.
-      const vars = { ...templateSampleVars(def!), vards: "Anna", apraksts: "In the archive: 1 auction." };
       for (const lang of FOREIGN) {
+        const vars: Record<string, string> = {
+          ...templateSampleVars(def!),
+          vards: "Anna",
+          apraksts: "In the archive: 1 auction.",
+        };
+        if (id.startsWith("email.report_ready.")) {
+          vars.pielikumi =
+            lang === "en"
+              ? "- Summary PDF report\n- Additional materials and attachments"
+              : lang === "ru"
+                ? "- Сводный PDF-отчёт\n- Дополнительные материалы"
+                : "- Zusammenfassender PDF-Bericht\n- Zusätzliche Materialien";
+        }
+        if (id.startsWith("wa.report_ready.")) {
+          vars.jautajumu_rinda =
+            lang === "en"
+              ? "If you have any questions, write here or to info@provin.lv."
+              : lang === "ru"
+                ? "Если есть вопросы, пишите сюда или на info@provin.lv."
+                : "Bei Fragen schreiben Sie hier oder an info@provin.lv.";
+        }
+        if (id === "email.listing_peek" || id === "wa.listing_peek") {
+          vars.komentars = "Short comment on the listing.";
+          vars.foto_piezime = "2 photos attached.";
+          if (id === "wa.listing_peek") {
+            vars.jautajumu_rinda =
+              lang === "en"
+                ? "Questions: write here or to info@provin.lv."
+                : lang === "ru"
+                  ? "Вопросы: пишите сюда или на info@provin.lv."
+                  : "Fragen: schreiben Sie hier oder an info@provin.lv.";
+          }
+        }
+        if (id === "email.dealer.no_data") {
+          vars.temats = "PROVIN · Dealer data not available · WVWZZZ1KZAW000123";
+          vars.atmaksa_rinda = "Amount: 24.99 EUR (refunded to the same card).";
+        }
+        if (id.startsWith("email.partner_verify.") || id === "email.partner_password_reset") {
+          vars.temats =
+            lang === "en"
+              ? "PROVIN · Confirm your email"
+              : lang === "ru"
+                ? "PROVIN · Подтвердите адрес почты"
+                : "PROVIN · E-Mail bestätigen";
+          vars.lead =
+            lang === "en"
+              ? "Confirm this address to finish opening your PROVIN.LV partner account."
+              : lang === "ru"
+                ? "Подтвердите этот адрес, чтобы открыть партнёрский аккаунт PROVIN.LV."
+                : "Bestätigen Sie diese Adresse, um Ihr PROVIN.LV-Partnerkonto einzurichten.";
+          vars.hint =
+            lang === "en"
+              ? "The link is valid for 24 hours and can be used once."
+              : lang === "ru"
+                ? "Ссылка действует 24 часа и срабатывает только один раз."
+                : "Der Link ist 24 Stunden gültig und nur einmal verwendbar.";
+        }
         const r = renderTemplateById(id, vars, null, { lang });
         expect(byLang[lang as "en"], `${id} ${lang}`).toBeTruthy();
         expect(lvLeak(`${r?.subject ?? ""}\n${r?.text ?? ""}`.replace(/Ar cieņu,\nPROVIN\.LV/, "")), `${id} ${lang}`).toBeNull();
