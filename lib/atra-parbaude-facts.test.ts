@@ -158,4 +158,35 @@ describe("Ātrā pārbaude - fakti", () => {
     expect(f.previews.map((p) => p.id)).toEqual(["autodna_precheck", "checkcar_vin", "carfax_eu"]);
     expect(atraVisiblePreviews(f.previews).map((p) => p.id)).toEqual(["carfax_eu"]);
   });
+
+  describe("total loss / commercial karogi", () => {
+    const mk = (rows: AtraFactRow[]) => buildAtraFacts({ ...bmw(), rows });
+    const row = (o: Partial<AtraFactRow> & { id: string }): AtraFactRow => ({ label: o.id, country: "EU", status: "found", summary: "", ...o });
+
+    it("Safety Gate / atsaukumi ar «fire», «burn» nav total loss", () => {
+      const f = mk([
+        row({ id: "eu_safety_gate", label: "ES Safety Gate", summary: "8 markas līmeņa brīdinājumi - risk of fire, burn injuries", detail: "taxi police rental" }),
+        row({ id: "nhtsa_recalls", label: "NHTSA", summary: "Recall: fire risk, burn hazard", recalls: [{ title: "fire risk" }] }),
+        row({ id: "razotajs", label: "WMI", summary: "Mercedes-Benz, Firestone, burnished" }),
+      ]);
+      expect(f.flags.totalLoss).toBe(false);
+      expect(f.flags.commercial).toBe(false);
+    });
+    it("Copart «Primary damage: Burn» ir total loss ar avotu", () => {
+      const f = mk([row({ id: "izsoles", label: "Izsoles", summary: "1", auctions: [{ title: "Primary damage: Burn", date: "2021-03-12", venue: "Copart" }] })]);
+      expect(f.flags.totalLoss).toBe(true);
+      expect(f.flagEvidence?.totalLoss).toEqual(["Copart izsole 12.03.2021"]);
+    });
+    it("CarVertical total loss ir; noliegums nē", () => {
+      expect(mk([row({ id: "carvertical", label: "carVertical", summary: "Total loss ieraksts: 2019" })]).flags.totalLoss).toBe(true);
+      expect(mk([row({ id: "carvertical", label: "carVertical", summary: "Total loss: nē" })]).flags.totalLoss).toBe(false);
+    });
+    it("viltus trāpījumi: Firestone, burnished", () => {
+      const f = mk([row({ id: "izsoles", summary: "Firestone riepas burnished", auctions: [{ title: "Firestone burnished" }] })]);
+      expect(f.flags.totalLoss).toBe(false);
+    });
+    it("taxi izsolē ir commercial", () => {
+      expect(mk([row({ id: "izsoles", auctions: [{ title: "Ex taxi", venue: "Autobid" }] })]).flags.commercial).toBe(true);
+    });
+  });
 });
