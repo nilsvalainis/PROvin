@@ -16,7 +16,7 @@ import { eventLocationCity, eventLocationCityName } from "@/lib/event-location-c
 import { buildOutvinDealerEquipmentPdfHtml } from "@/lib/outvin-dealer-pdf-html";
 import { emptyOutvinDealerReport } from "@/lib/outvin-dealer-types";
 import { equipmentHighlightKey } from "@/lib/pdf-equipment-groups";
-import { renderHtml } from "@/lib/test-render";
+import { renderHtml, renderText } from "@/lib/test-render";
 import { lifecycleEventCityForCountry } from "@/lib/vehicle-lifecycle-timeline";
 import { collectWorkspaceCityEvidence } from "@/lib/workspace-country-timeline";
 
@@ -147,7 +147,7 @@ describe("admin «Laika josla · visi avoti» - pilsētas zem gadiem", () => {
   });
 });
 
-describe("admin «Komplektācija» - zvaigzne «Izcelt» un telefonā sakļauta sadaļa", () => {
+describe("admin «Komplektācija» - zvaigzne «Izcelt» un sakļaujama sadaļa (04.12)", () => {
   const report = {
     ...emptyOutvinDealerReport(),
     equipment: [
@@ -158,9 +158,23 @@ describe("admin «Komplektācija» - zvaigzne «Izcelt» un telefonā sakļauta 
     ],
   };
 
-  it("katrai rindai poga (≥44px telefonā), izceltās atzīmētas; telefonā redzamas tikai izceltās", () => {
+  it("sakļautā galvenē redzams «N pozīcijas · M izceltas» + izceltās; rindu nav", () => {
     const html = renderHtml(
       <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" onEquipmentHighlightsChange={() => {}} />,
+    );
+    const text = renderText(
+      <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" onEquipmentHighlightsChange={() => {}} />,
+    );
+    // 3 aprīkojuma rindas (M Sport, Live Cockpit, sēdekļu apsilde) + 1 tehniskā (eļļas intervāls) apakšblokā.
+    expect(text).toContain("3 pozīcijas · 2 izceltas");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('data-testid="equipment-highlight-list"');
+    expect(html).not.toContain("equipment-highlight-toggle");
+  });
+
+  it("atvērta: katrai rindai poga (≥44px telefonā), izceltās atzīmētas", () => {
+    const html = renderHtml(
+      <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" onEquipmentHighlightsChange={() => {}} initialOpen initialExtraOpen />,
     );
     const buttons = html.match(/data-testid="equipment-highlight-toggle"/g) ?? [];
     expect(buttons.length).toBe(4);
@@ -170,13 +184,8 @@ describe("admin «Komplektācija» - zvaigzne «Izcelt» un telefonā sakļauta 
     expect(html.match(/<td class="px-1\.5 py-0\.5 align-top max-md:hidden">/g)?.length).toBe(4);
     expect(html).toMatch(/aria-pressed="true"[^>]*aria-label="Izcelts automātiski - noņemt izcelšanu: M Sport package"/);
     expect(html).toMatch(/aria-pressed="false"[^>]*aria-label="Izcelt: Oil service interval/);
-    // Telefonā: sakļauts, neizceltās rindas paslēptas, pārslēgs vienā rindā.
-    expect(html).toContain('data-testid="equipment-mobile-toggle"');
-    expect(html).toContain('aria-expanded="false"');
     const rows = html.match(/<tr class="[^"]*"[^>]*>/g)!.filter((r) => r.includes("border-slate-100"));
-    // Izceltas: M Sport (pakete) + sēdekļu apsilde; neizceltās (Live Cockpit, tehniskais kods) telefonā paslēptas.
     expect(rows.filter((r) => r.includes('data-highlighted="1"')).length).toBe(2);
-    expect(rows.filter((r) => r.includes("max-md:hidden")).length).toBe(2);
   });
 
   it("manuālā izvēle pārraksta automātisko arī PDF", () => {
@@ -191,6 +200,8 @@ describe("admin «Komplektācija» - zvaigzne «Izcelt» un telefonā sakļauta 
         makeModel="BMW 530D"
         equipmentHighlights={highlights}
         onEquipmentHighlightsChange={() => {}}
+        initialOpen
+        initialExtraOpen
       />,
     );
     expect(html).toMatch(/aria-pressed="false"[^>]*aria-label="Izcelt \(izcelšana noņemta\): M Sport package"/);
@@ -207,7 +218,7 @@ describe("admin «Komplektācija» - zvaigzne «Izcelt» un telefonā sakļauta 
   });
 
   it("tikai lasāms / bez apstrādātāja - pogas atslēgtas", () => {
-    const html = renderHtml(<AdminOutvinDealerReportFields report={report} onChange={() => {}} readOnly />);
+    const html = renderHtml(<AdminOutvinDealerReportFields report={report} onChange={() => {}} readOnly initialOpen initialExtraOpen />);
     const btns = html.match(/<button[^>]*data-testid="equipment-highlight-toggle"[^>]*>/g) ?? [];
     expect(btns.length).toBe(4);
     expect(btns.every((b) => b.includes('disabled=""'))).toBe(true);
