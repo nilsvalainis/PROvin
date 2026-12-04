@@ -82,7 +82,12 @@ export type StaffAuditAction =
   | "unpaid_reminder_sent"
   | "partner_wallet_admin"
   | "partner_wallet_purchase"
-  | "partner_password_changed";
+  | "partner_password_changed"
+  | "iriss_order_deleted"
+  | "iriss_offer_deleted"
+  | "iriss_scan_deleted"
+  | "iriss_waybill_deleted"
+  | "iriss_logistics_deleted";
 
 export type StaffAuditEntry = {
   id: string;
@@ -152,7 +157,12 @@ export function isStaffAuditAction(value: unknown): value is StaffAuditAction {
     value === "unpaid_reminder_sent" ||
     value === "partner_wallet_admin" ||
     value === "partner_wallet_purchase" ||
-    value === "partner_password_changed"
+    value === "partner_password_changed" ||
+    value === "iriss_order_deleted" ||
+    value === "iriss_offer_deleted" ||
+    value === "iriss_scan_deleted" ||
+    value === "iriss_waybill_deleted" ||
+    value === "iriss_logistics_deleted"
   );
 }
 

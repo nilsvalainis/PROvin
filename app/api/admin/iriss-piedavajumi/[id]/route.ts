@@ -35,6 +35,7 @@ import {
   irissPdViewerFromActor,
   sanitizeIrissPdPatchForStaff,
 } from "@/lib/iriss-piedavajumi-staff";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 
 export const runtime = "nodejs";
@@ -256,7 +257,7 @@ export async function POST(req: Request, { params }: Ctx) {
 }
 
 /** Dzēš piedāvājumu no krātuves. Publiskā saite pēc tam nesatur saturu. */
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, { params }: Ctx) {
   const gate = await requireIrissSectionApi("pasutijumi");
   if (!gate.ok) return gate.response;
   const viewer = irissPdViewerFromActor(gate.actor);
@@ -266,5 +267,12 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   if (!rec) return fail(404, "not_found");
   if (!irissPdViewerCanDelete(rec, viewer)) return fail(403, "forbidden", "Dzēst var tikai savu piedāvājumu, kas nav apstiprināts.");
   if (!(await deleteIrissPd(id))) return fail(500, "write_failed", "Neizdevās dzēst.");
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/iriss-piedavajumi",
+    action: "iriss_offer_deleted",
+    target: id,
+    actor: gate.actor,
+  });
   return NextResponse.json({ ok: true }, { headers: noStore });
 }

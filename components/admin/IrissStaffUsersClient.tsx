@@ -72,6 +72,11 @@ const AUDIT_LABEL: Record<StaffAuditEntry["action"], string> = {
   partner_wallet_admin: "laboja partnera maku (admins)",
   partner_wallet_purchase: "partneris iegādājās no maka",
   partner_password_changed: "partneris mainīja paroli",
+  iriss_order_deleted: "dzēsa IRISS pasūtījumu",
+  iriss_offer_deleted: "dzēsa IRISS piedāvājumu",
+  iriss_scan_deleted: "dzēsa Radāra auto",
+  iriss_waybill_deleted: "dzēsa pavadzīmi sarakstā",
+  iriss_logistics_deleted: "dzēsa Loģistikas ierakstu",
 };
 
 function initials(name: string): string {

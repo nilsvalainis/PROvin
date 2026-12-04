@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { irissLogisticsScopeHeader, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 import { isRouteTemplateType } from "@/lib/iriss-logistics-cargo-plan";
 import { deleteRouteTemplate, listRouteTemplates, upsertRouteTemplate } from "@/lib/iriss-logistics-cargo-store";
@@ -50,7 +51,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   return NextResponse.json({ ok: true, template }, { headers: irissLogisticsScopeHeader() });
 }
 
-export async function DELETE(_req: Request, ctx: Ctx) {
+export async function DELETE(req: Request, ctx: Ctx) {
   const gate = await requireIrissLogisticsApi();
   if (!gate.ok) return gate.response;
   const denied = logisticsCabinetWriteForbidden(gate.actor);
@@ -58,5 +59,13 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const ok = await deleteRouteTemplate(id);
   if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/iriss-logistics/route-templates",
+    action: "iriss_logistics_deleted",
+    target: id,
+    meta: { entity: "route_template" },
+    actor: gate.actor,
+  });
   return NextResponse.json({ ok: true }, { headers: irissLogisticsScopeHeader() });
 }

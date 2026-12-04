@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { isAutoparksStage } from "@/lib/iriss-autoparks";
 import { autoparksActor, autoparksHidesSumFiles, autoparksHidesSums, autoparksRoomForActor } from "@/lib/iriss-autoparks-access";
 import { parseAutoparksCarInput } from "@/lib/iriss-autoparks-input";
@@ -104,7 +105,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
 }
 
 /** Dzēst auto ar visu istabu (piem. demo auto). Tikai ar rakstīšanas tiesībām. */
-export async function DELETE(_req: Request, ctx: Ctx) {
+export async function DELETE(req: Request, ctx: Ctx) {
   const gate = await requireIrissLogisticsApi();
   if (!gate.ok) return gate.response;
   const denied = logisticsCabinetWriteForbidden(gate.actor);
@@ -112,5 +113,13 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const ok = await deleteAutoparksCar(id);
   if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/iriss-logistics/autoparks",
+    action: "iriss_logistics_deleted",
+    target: id,
+    meta: { entity: "autoparks" },
+    actor: gate.actor,
+  });
   return NextResponse.json({ ok: true }, { headers: irissLogisticsScopeHeader() });
 }

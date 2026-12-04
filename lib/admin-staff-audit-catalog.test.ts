@@ -45,7 +45,7 @@ describe("admin staff audit katalogs", () => {
   it("fiksētais known-debt skaits sakrīt ar katalogu", () => {
     const debt = listCatalogDebtKeys();
     expect(debt.length).toBe(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT);
-    expect(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT).toBe(105);
+    expect(ADMIN_STAFF_AUDIT_KNOWN_DEBT_COUNT).toBe(95);
   });
 
   it("sensitīvi maršruti bez audita ir atzīmēti kā P1 vai P2 parāds", () => {
@@ -85,6 +85,8 @@ const P1_AUDITED_ROUTE_KEYS = [
   "POST /api/admin/partners/:id/wallet",
   "POST /api/partner/me/password",
   "POST /api/partner/wallet/purchase",
+  "DELETE /api/admin/iriss-pasutijumi/:id",
+  "DELETE /api/admin/iriss-logistics/orders/:id",
 ] as const;
 
 describe("P1 maršruti ar staff auditu", () => {

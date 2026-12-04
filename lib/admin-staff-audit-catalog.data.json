@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-04",
-  "knownDebtCount": 105,
+  "knownDebtCount": 95,
   "entries": {
     "DELETE /api/admin/ad-spend": {
       "sensitive": false,
@@ -533,9 +533,8 @@
     },
     "DELETE /api/admin/iriss-autoparks-v2/iegade/:id/faili/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/iriss-autoparks-v2/iegade/:id/faili/:id": {
       "sensitive": false,
@@ -685,9 +684,8 @@
     },
     "DELETE /api/admin/iriss-logistics/auction-sources/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/iriss-logistics/auction-sources/:id": {
       "sensitive": false,
@@ -701,9 +699,8 @@
     },
     "DELETE /api/admin/iriss-logistics/autoparks/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/iriss-logistics/autoparks/:id": {
       "sensitive": false,
@@ -727,9 +724,8 @@
     },
     "DELETE /api/admin/iriss-logistics/autoparks/files/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/iriss-logistics/autoparks/files/:id": {
       "sensitive": false,
@@ -743,7 +739,7 @@
     },
     "POST /api/admin/iriss-logistics/cabinet-access": {
       "sensitive": false,
-      "audited": false,
+      "audited": true,
       "mechanism": "none"
     },
     "PATCH /api/admin/iriss-logistics/cabinet-prefs": {
@@ -768,15 +764,14 @@
     },
     "DELETE /api/admin/iriss-logistics/documents/:id": {
       "sensitive": true,
-      "audited": false,
+      "audited": true,
       "mechanism": "none",
-      "debt": "P1"
+      "note": "appendCabinetAudit kabineta žurnālā (actorId, carId, documentId)."
     },
     "DELETE /api/admin/iriss-logistics/driver-link": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "POST /api/admin/iriss-logistics/driver-link": {
       "sensitive": false,
@@ -801,9 +796,8 @@
     },
     "DELETE /api/admin/iriss-logistics/orders/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/iriss-logistics/orders/:id": {
       "sensitive": true,
@@ -813,9 +807,8 @@
     },
     "POST /api/admin/iriss-logistics/orders/:id/documents": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P2"
+      "audited": true,
+      "mechanism": "none"
     },
     "PATCH /api/admin/iriss-logistics/orders/:id/pickup": {
       "sensitive": true,
@@ -846,9 +839,8 @@
     },
     "DELETE /api/admin/iriss-logistics/route-templates/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/iriss-logistics/route-templates/:id": {
       "sensitive": false,
@@ -916,8 +908,9 @@
     },
     "POST /api/admin/iriss-pasutijumi/:id/restore": {
       "sensitive": true,
-      "audited": true,
-      "mechanism": "staff_audit"
+      "audited": false,
+      "mechanism": "none",
+      "debt": "P1"
     },
     "POST /api/admin/iriss-pasutijumi/apraksti-translate": {
       "sensitive": true,
@@ -945,7 +938,7 @@
     "DELETE /api/admin/iriss-pavadzimes/:id": {
       "sensitive": true,
       "audited": true,
-      "mechanism": "change_history"
+      "mechanism": "both"
     },
     "POST /api/admin/iriss-pavadzimes/:id": {
       "sensitive": true,
@@ -965,9 +958,8 @@
     },
     "DELETE /api/admin/iriss-piedavajumi/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/iriss-piedavajumi/:id": {
       "sensitive": true,
@@ -988,9 +980,8 @@
     },
     "DELETE /api/admin/iriss-scan/:id": {
       "sensitive": true,
-      "audited": false,
-      "mechanism": "none",
-      "debt": "P1"
+      "audited": true,
+      "mechanism": "staff_audit"
     },
     "PATCH /api/admin/iriss-scan/:id": {
       "sensitive": false,
@@ -1641,12 +1632,12 @@
     },
     "POST /api/iriss/logistics/cars": {
       "sensitive": false,
-      "audited": false,
+      "audited": true,
       "mechanism": "none"
     },
     "POST /api/iriss/logistics/documents": {
       "sensitive": false,
-      "audited": false,
+      "audited": true,
       "mechanism": "none"
     },
     "POST /api/iriss/pavadzimes/sync": {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAdminRouteStaffAudit } from "@/lib/admin-staff-audit-record";
 import { irissLogisticsScopeHeader, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 import { driverLinkPath, isDriverLinkBucket, type DriverLinkBucket } from "@/lib/iriss-logistics-driver-link";
 import { createDriverLink, revokeDriverLinks } from "@/lib/iriss-logistics-driver-link-store";
@@ -32,5 +33,13 @@ export async function DELETE(req: Request) {
   const bucket = bucketOf(await req.json().catch(() => null));
   if (!bucket) return NextResponse.json({ error: "invalid_bucket" }, { status: 400, headers: irissLogisticsScopeHeader() });
   const removed = await revokeDriverLinks(bucket);
+  await recordAdminRouteStaffAudit({
+    req,
+    logTag: "admin/iriss-logistics/driver-link",
+    action: "iriss_logistics_deleted",
+    target: bucket,
+    meta: { entity: "driver_link", removed },
+    actor: gate.actor,
+  });
   return NextResponse.json({ ok: true, removed }, { headers: irissLogisticsScopeHeader() });
 }

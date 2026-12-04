@@ -39,11 +39,11 @@ export type StaffAuditCatalog = {
 const MUTATING = new Set<string>(["POST", "PUT", "PATCH", "DELETE"]);
 const HANDLER_RE = /export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE)\b/g;
 
-const DIRECT_AUDIT_RE = /\b(appendStaffAudit|recordAdminChangeHistory)\s*\(/;
+const DIRECT_AUDIT_RE = /\b(appendStaffAudit|recordAdminChangeHistory|appendCabinetAudit)\s*\(/;
 
 /** Store/helper izsaukumi, kas iekšēji raksta staff auditu vai izmaiņu vēsturi. */
 export const DELEGATED_AUDIT_CALL_RE =
-  /\b(inviteStaffUser|acceptStaffInvite|revokeStaffAccess|restoreStaffAccess|setStaffSections|revokeAllStaffSessions|resetStaffPassword|deleteStaffUser|recordStaffLoginFailure|confirmStaffTotp|createWaybillRequest|queueWaybillStop|retryWaybillRequest|replaceBusyWaybillRequest|cancelWaybillRequest|claimWaybillRequest|releaseWaybillRequestToAivars|handAutoFailureToAivars|completeWaybillRequest|writeIrissPasutijums|createIrissPasutijums|deleteIrissPasutijums|restoreIrissPasutijums|uploadIrissPavadzime|patchB2bDemoTenantOrder|writeB2bDemoTenantSettings|addB2bDemoTenantEmployee|recordAdminRouteStaffAudit|recordPartnerRouteStaffAudit|tryAppendStaffAudit|handleNotifyReportReady)\s*\(/;
+  /\b(inviteStaffUser|acceptStaffInvite|revokeStaffAccess|restoreStaffAccess|setStaffSections|revokeAllStaffSessions|resetStaffPassword|deleteStaffUser|recordStaffLoginFailure|confirmStaffTotp|createWaybillRequest|queueWaybillStop|retryWaybillRequest|replaceBusyWaybillRequest|cancelWaybillRequest|claimWaybillRequest|releaseWaybillRequestToAivars|handAutoFailureToAivars|completeWaybillRequest|writeIrissPasutijums|createIrissPasutijums|uploadIrissPavadzime|patchB2bDemoTenantOrder|writeB2bDemoTenantSettings|addB2bDemoTenantEmployee|recordAdminRouteStaffAudit|recordPartnerRouteStaffAudit|tryAppendStaffAudit|handleNotifyReportReady)\s*\(/;
 
 /** Augsta prioritāte: nauda, klientu dati, lomas, sesijas. */
 const P1_PATH_RE =
@@ -133,6 +133,11 @@ export const STAFF_AUDIT_CATALOG_OVERRIDES: Record<string, Partial<StaffAuditCat
     mechanism: "none",
     note: "Tikai HTML priekšskats; dati un nauda nemainās.",
   },
+  "DELETE /api/admin/iriss-logistics/documents/:id": {
+    audited: true,
+    mechanism: "none",
+    note: "appendCabinetAudit kabineta žurnālā (actorId, carId, documentId).",
+  },
 };
 
 export function classifyRouteSensitivity(handler: DiscoveredApiHandler): boolean {
@@ -155,11 +160,15 @@ export function detectHandlerAuditSignals(handlerBody: string): boolean {
 }
 
 export function inferAuditMechanism(handlerBody: string): StaffAuditCatalogEntry["mechanism"] {
-  const staff = /\bappendStaffAudit\s*\(/.test(handlerBody) || DELEGATED_AUDIT_CALL_RE.test(handlerBody);
+  const delegatedStaff = DELEGATED_AUDIT_CALL_RE.test(handlerBody);
+  const routeStaff = /\b(appendStaffAudit|recordAdminRouteStaffAudit|tryAppendStaffAudit)\s*\(/.test(handlerBody);
+  const staff = routeStaff || delegatedStaff;
   const change = /\brecordAdminChangeHistory\s*\(/.test(handlerBody);
+  const cabinet = /\bappendCabinetAudit\s*\(/.test(handlerBody);
   if (staff && change) return "both";
   if (change) return "change_history";
   if (staff) return "staff_audit";
+  if (cabinet) return "none";
   if (detectHandlerAuditSignals(handlerBody)) return "staff_audit";
   return "none";
 }
