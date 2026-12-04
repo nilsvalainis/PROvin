@@ -1,4 +1,4 @@
-import { isBlockedUrlHostname } from "@/lib/url-safety";
+import { fetchJinaReaderResponse, hasUnsafeUrlCharacters, isBlockedUrlHostname } from "@/lib/url-safety";
 
 /**
  * Publiska sludinājuma lapa: servera pusē nolasīti kopsavilkuma dati.
@@ -46,6 +46,7 @@ function isMobileDeListingHost(hostname: string): boolean {
 
 export function isAllowedListingScrapeHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
+  if (host === "r.jina.ai") return false;
   if (isBlockedUrlHostname(host)) return false;
   if (isMobileDeListingHost(host)) return false;
   if (SSLV_HOSTS.has(host)) return true;
@@ -767,19 +768,19 @@ export function formatListingSnapshotForPasteField(snapshot: ListingAiSnapshot):
 }
 
 export async function fetchListingHtmlViaJina(targetUrl: string): Promise<string | null> {
+  if (hasUnsafeUrlCharacters(targetUrl)) return null;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 22_000);
   try {
-    const res = await fetch(`https://r.jina.ai/${targetUrl}`, {
-      redirect: "follow",
+    const res = await fetchJinaReaderResponse(listingScrapeFetchUrl(targetUrl), {
+      allowHost: (hostname) => isAllowedListingScrapeHost(hostname),
       signal: ctrl.signal,
       headers: {
         Accept: "text/html,application/xhtml+xml",
         "x-respond-with": "html",
       },
-      cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (!res?.ok) return null;
     const html = await res.text();
     return html.trim() ? html : null;
   } catch {

@@ -30,6 +30,7 @@ import {
 import { appendAsvPhotoGroups } from "@/lib/joj-asv-merge";
 import { bundleFromAsvDisplay, setAsvOneautoSnapshot } from "@/lib/asv-source-merge";
 import { emptyAsvBlock, normalizeAsvBlock, type AsvBlockState } from "@/lib/asv-report";
+import { fetchPublicHttpManualRedirects } from "@/lib/url-safety";
 
 export type AsvProductResult = {
   ok: boolean;
@@ -132,8 +133,8 @@ async function fetchProductWithFallback(
 
 async function downloadHintJpeg(url: string): Promise<Buffer | null> {
   try {
-    const res = await fetch(url, { method: "GET", cache: "no-store", redirect: "follow" });
-    if (!res.ok) return null;
+    const res = await fetchPublicHttpManualRedirects(url, { httpsOnly: true });
+    if (!res?.ok) return null;
     const ab = await res.arrayBuffer();
     const normalized = await jpegFromAdminPhotoUpload(Buffer.from(ab), ASV_PHOTO_MAX_BYTES);
     return normalized.ok ? normalized.jpeg : null;

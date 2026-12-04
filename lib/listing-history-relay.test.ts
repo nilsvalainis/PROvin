@@ -81,6 +81,15 @@ describe("listingHistoryRelayHeaders", () => {
 });
 
 describe("fetchListingHistoryHtmlViaRelay", () => {
+  it("noraida nederīgu mērķa URL pirms fetch", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const out = await loadListingHistoryHtmlViaRelays("http://169.254.169.254/", { env: {} });
+    expect(out.html).toBeNull();
+    expect(out.error).toMatch(/Neatļauta saite/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("returns the first non-empty relay body", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => "<table class=\"history\">" });
     vi.stubGlobal("fetch", fetchMock);

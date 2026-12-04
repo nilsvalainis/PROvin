@@ -3,6 +3,8 @@
  * Tikai HTML (JSON-LD, meta, lauki). Nav Apify un nav maksas ielādes.
  */
 
+import { isPublicHttpUrl } from "@/lib/url-safety";
+
 export type LogisticsParsedListing = {
   ok: boolean;
   host: string;
@@ -285,10 +287,5 @@ function splitMakeModel(make: string, modelOrTitle: string): { make: string; mod
 }
 
 export function isLogisticsListingUrl(raw: string): boolean {
-  try {
-    const u = new URL(raw.trim());
-    return u.protocol === "http:" || u.protocol === "https:";
-  } catch {
-    return false;
-  }
+  return isPublicHttpUrl(raw.trim());
 }
