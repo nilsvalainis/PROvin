@@ -27,6 +27,7 @@ import {
   type CopilotBudgetStatus,
   type CopilotFeedbackRating,
 } from "@/lib/admin-copilot-helpers";
+import { sanitizeOperatorMessage } from "@/lib/operator-action-feedback";
 import { aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
 import {
   COPILOT_DEFAULT_SOURCES,
@@ -645,15 +646,15 @@ export function AdminOrderCopilotPanel({
         const detail = typeof data.detail === "string" ? data.detail : "";
         let reason: string;
         if (data.error === "unauthorized") reason = "Nav admin piekļuves";
-        else if (data.error === "missing_ai_key") reason = "Nav ANTHROPIC_API_KEY";
+        else if (data.error === "missing_ai_key") reason = "Pakalpojums īslaicīgi nav pieejams. Mēģini vēlreiz.";
         else if (data.error === "ai_demo_only") reason = "AI tikai DEMO pasūtījumiem";
         else if (data.error === "file_too_large" || data.error === "too_many_files") {
           reason = detail || "PDF limits pārsniegts";
         } else if (data.error === "blob_fetch_failed") {
-          reason = `Neizdevās nolasīt PDF no krātuves${detail ? ` (${detail})` : ""}`;
+          reason = sanitizeOperatorMessage(detail, "Neizdevās nolasīt PDF. Mēģini vēlreiz.");
         } else if (res.status === 413) {
           reason = "Pieprasījums pārāk liels - pārlādē lapu un pievieno PDF vēlreiz";
-        } else reason = detail || data.error || `Copilot kļūda (HTTP ${res.status})`;
+        } else reason = sanitizeOperatorMessage(detail || data.error, "Neizdevās apstrādāt. Mēģini vēlreiz.");
         setError(reason);
         setMessages((prev) => [
           ...prev,
@@ -691,12 +692,10 @@ export function AdminOrderCopilotPanel({
       ]);
       setUnreadDone(true);
     } catch (e) {
-      const reason =
-        e instanceof SourcePdfBlobUploadError
-          ? e.message
-          : e instanceof Error
-            ? e.message
-            : "network_error";
+      const reason = sanitizeOperatorMessage(
+        e instanceof SourcePdfBlobUploadError || e instanceof Error ? e.message : "",
+        "Neizdevās apstrādāt. Mēģini vēlreiz.",
+      );
       setError(reason);
       setMessages((prev) => [
         ...prev,
@@ -779,7 +778,7 @@ export function AdminOrderCopilotPanel({
         });
         const data = (await res.json().catch(() => ({}))) as CopilotApiOk & { error?: string; detail?: string };
         if (!res.ok) {
-          setError(data.detail || data.error || "Apstiprināšana neizdevās");
+          setError(sanitizeOperatorMessage(data.detail || data.error, "Apstiprināšana neizdevās"));
           setUnreadDone(true);
           return;
         }

@@ -190,6 +190,7 @@ import {
 } from "@/lib/admin-workspace-persist-client";
 import { AdminWorkspaceRevisionConflictBanner } from "@/components/admin/AdminWorkspaceRevisionConflictBanner";
 import { workspaceDebugLog } from "@/lib/admin-workspace-debug-log";
+import { sanitizeOperatorMessage } from "@/lib/operator-action-feedback";
 import { usePathname, useRouter } from "next/navigation";
 import {
   analyzeVinAndKm,
@@ -4723,7 +4724,7 @@ export function OrderDetailWorkspace({
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
       if (!res.ok) {
-        setNotifyExtraPdfSaveMsg(data.message || data.error || "Neizdevās saglabāt PDF.");
+        setNotifyExtraPdfSaveMsg(sanitizeOperatorMessage(data.message || data.error, "Neizdevās saglabāt PDF."));
         return;
       }
       setNotifyExtraPdfSaveOk(true);

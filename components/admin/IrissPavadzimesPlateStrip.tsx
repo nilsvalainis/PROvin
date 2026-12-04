@@ -13,7 +13,7 @@ export function IrissPavadzimesPlateStrip({
   embedded?: boolean;
   label?: boolean;
 }) {
-  const { items, loaded } = useIrissWaybillPlateStrip(enabled);
+  const { items, loaded, loadError } = useIrissWaybillPlateStrip(enabled);
   const rowClass = embedded
     ? "am-chip-fade -mr-4 flex max-w-full items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     : "flex max-w-full items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
@@ -35,6 +35,11 @@ export function IrissPavadzimesPlateStrip({
     <div className="mb-0 max-w-full md:hidden" aria-label="Pavadzīmju derīgums">
       <div className={rowClass}>
         {label ? <span className="shrink-0 text-[12px] font-medium text-[var(--label-secondary)]">Pavadzīmes</span> : null}
+        {loadError ? (
+          <span className="shrink-0 text-[11px] text-[var(--label-secondary)]" role="status">
+            Neizdevās ielādēt
+          </span>
+        ) : null}
         {items.map((item) => (
           <Link
             key={item.plate}

@@ -1,6 +1,6 @@
 # Lietotāja atgriezeniskās saites audits (admin PROVIN / IRISS un klientu plūsmas)
 
-**Datums:** 2025-12-04. **Solītis:** 1. solis - tikai audits un parāda tests; produkta uzvedība nemainīta.
+**Datums:** 2025-12-04. **1. solis:** audits. **2. solis (PR #1730):** droši labojumi esošajos paziņojumu mehānismos.
 
 ## Mērķis
 
@@ -332,8 +332,11 @@ Pārbaudīt, vai pēc darbībām (saglabāt, sūtīt, ģenerēt, augšupielādē
 - **Autoparks statuss sarakstā:** optimistiska UI ar rollback un `role="alert"` (`AutoparksV2List.tsx:82-98,201`).
 - **Klientu checkout:** `ProvinPricingHero`, `ClientLinkForm` - validācija un `globalError` pirms navigācijas.
 
-## Nākamais solis (ārpus šī PR)
+## 2. solis - izpildīts (2025-12-04)
 
-Prioritāte pēc ietekmes: FB-001, FB-004, FB-006, FB-015, FB-010, pēc tam ARIA un tekstu kartējumi.
+- Kopīgs helpers: `lib/operator-action-feedback.ts` (`sanitizeOperatorMessage`, neitrāli LV teksti).
+- **Salabots:** FB-001 … FB-009, FB-011 … FB-021, FB-024, FB-027 … FB-030 (sk. `lib/action-feedback-audit.test.ts`).
+- **Atlikts (lēmums Claude/Nils):** FB-010 (`window.alert` aizstāšana), FB-022 (pretrunu žurnāls), FB-023 (presence), FB-025 (kopēšanas ilgumi), FB-026 (swipe inline).
+- **`ACTION_FEEDBACK_KNOWN_DEBT_COUNT`:** `5` (atlikušie todo).
 
-Testa fails: `lib/action-feedback-audit.test.ts` (`ACTION_FEEDBACK_KNOWN_DEBT_COUNT`).
+Testa fails: `lib/action-feedback-audit.test.ts`, `lib/operator-action-feedback.test.ts`.
