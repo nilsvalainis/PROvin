@@ -34,4 +34,19 @@ describe("shared rate limit", () => {
     for (let i = 0; i < 2; i++) expect((await checkRateLimit(key, 2, 60_000)).ok).toBe(true);
     expect((await checkRateLimit(key, 2, 60_000)).ok).toBe(false);
   });
+
+  it("bez Redis env atļauj pēc lokālā limita (kopīgais skaitītājs izslēgts)", async () => {
+    const key = `no-redis-${Math.random()}`;
+    expect(await checkRateLimit(key, 5, 60_000, { env: {} as NodeJS.ProcessEnv })).toEqual({ ok: true });
+  });
+
+  it("Redis kļūme fail-open: pieprasījums netiek bloķēts", async () => {
+    const failing = vi.fn(async () => new Response("error", { status: 503 }));
+    const r = await checkRateLimit(`fail-open-${Math.random()}`, 1, 60_000, { env, fetchImpl: failing });
+    expect(r).toEqual({ ok: true });
+  });
+
+  it.todo(
+    "P2: admin/partner login fail-open uz Upstash kļūmes - tikai instances atmiņa, ne globāls limits",
+  );
 });
