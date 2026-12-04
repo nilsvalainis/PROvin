@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getClientIpFromRequest } from "@/lib/client-ip";
 import { getOrBuildInvoicePdfForSession } from "@/lib/invoice-storage";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   buildInvoiceUnauthorizedHtml,
   invoiceDownloadWantsHtml,
@@ -18,6 +20,9 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
+const INVOICE_DOWNLOAD_MAX_PER_WINDOW = 30;
+const INVOICE_DOWNLOAD_WINDOW_MS = 10 * 60 * 1000;
+
 function pdfHeaders(invoiceNumber: string, bytes: Uint8Array) {
   const safeName = `invoice-${invoiceNumber.replace(/[^\w.-]+/g, "_")}.pdf`;
   return {
@@ -33,6 +38,19 @@ function pdfHeaders(invoiceNumber: string, bytes: Uint8Array) {
  * vai parakstītā e-pasta saite `?t=`. `?session_id=` viena pati neder.
  */
 export async function GET(req: Request) {
+  const ip = getClientIpFromRequest(req);
+  const rl = await checkRateLimit(
+    `invoice-download:${ip}`,
+    INVOICE_DOWNLOAD_MAX_PER_WINDOW,
+    INVOICE_DOWNLOAD_WINDOW_MS,
+  );
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } },
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const cookieStore = await cookies();
   const cookieSessionId = await readThanksSessionIdFromToken(
