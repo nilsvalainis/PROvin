@@ -2,7 +2,22 @@
 
 Datums: 2026-12-04. Apjoms: admin + publiskā vietne (desktop un mobilais). **Nav** PDF ģenerēšanas/koda, nav e-pasta HTML izkārtojuma pārstrādes šajā solī.
 
-Šis dokuments ir **tikai audits**. Produkta izskats nemainīts.
+Šis dokuments ir **tikai audits**. 2. solī (PR #1769) implementēti **drošie** punkti; publiskā galerija un politikas lēmumi paliek atvērti.
+
+## Statuss pēc 2. solīša (PR #1769)
+
+| ID | Statuss |
+| --- | --- |
+| IMG-001 … IMG-003 | atvērts (vienots publiskais placeholder, Dizaineris) |
+| IMG-004 … IMG-020 | salabots (`onError`, esošs pelēks/tukšums/teksts) |
+| IMG-021 | atvērts (`remotePatterns` / hostu politika) |
+| IMG-022 | atvērts (publiskā `/a/` lapa) |
+| IMG-023 | atvērts (e-pasta URL politika) |
+| IMG-024 | atvērts (kešs + saistība ar IMG-001) |
+| IMG-025 | salabots |
+| IMG-026 | atvērts (rich editor lēmums; skeneris) |
+
+Helperi: `lib/img-on-error-once.ts`, `components/admin/AdminFallbackImg.tsx`.
 
 ## Saistītie auditi (nedublē)
 
@@ -257,8 +272,9 @@ Leģenda **darbībai**:
 
 ## Nākamais solis (ārpus šī PR)
 
-1. Implementēt **drošos** IMG punktus vienā kopīgā helperī (vai mazā PR secībā pa zonām: publiskais piedāvājums, LIST, Autoparks).
-2. Dizaina lēmums par vienotu „nav bildes” placeholder publiskajām lapām (IMG-001, IMG-022).
-3. E-pasta ārējo URL samazināšana (IMG-023).
+1. Dizaina lēmums par vienotu „nav bildes” placeholder publiskajām lapām (IMG-001 … IMG-003, IMG-022).
+2. B2B / partneru ārējo logo hostu politika un `remotePatterns` (IMG-021).
+3. E-pasta ārējo URL samazināšana (IMG-023); kešs + UI (IMG-024).
+4. Rich editor attēlu renderēšana (IMG-026).
 
-Testu reģistrs: `lib/image-fallback-audit.test.ts` (`IMAGE_FALLBACK_KNOWN_DEBT_COUNT`, `it.todo` katram IMG, guard testi IMG-OK).
+Testu reģistrs: `lib/image-fallback-audit.test.ts` (`IMAGE_FALLBACK_KNOWN_DEBT_COUNT` = 26, `IMAGE_FALLBACK_OPEN_TODO_COUNT` = atvērtie `it.todo`, guard testi IMG-OK).

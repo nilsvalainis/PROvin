@@ -6,6 +6,20 @@ import { mobileDeImageDisplayUrl } from "@/lib/marketplace/image-url";
 /** Jāsaskan ar `### IMG-XXX` virsrakstiem `docs/audits/image-fallback.md`. */
 export const IMAGE_FALLBACK_KNOWN_DEBT_COUNT = 26;
 
+/** Atvērtie punkti pēc 2. solīša (turpina `it.todo`). */
+export const IMAGE_FALLBACK_OPEN_TODO_COUNT = 8;
+
+const OPEN_DEBT_IDS = [
+  "IMG-001",
+  "IMG-002",
+  "IMG-003",
+  "IMG-021",
+  "IMG-022",
+  "IMG-023",
+  "IMG-024",
+  "IMG-026",
+] as const;
+
 const DEBT_IDS = [
   "IMG-001",
   "IMG-002",
@@ -46,33 +60,125 @@ describe("image fallback audit debt registry", () => {
     expect(ids).toHaveLength(IMAGE_FALLBACK_KNOWN_DEBT_COUNT);
     expect(ids).toEqual([...DEBT_IDS]);
     expect(doc).toContain("## IMG-OK");
+    expect(doc).toContain("## Statuss pēc 2. solīša");
+    expect(OPEN_DEBT_IDS).toHaveLength(IMAGE_FALLBACK_OPEN_TODO_COUNT);
   });
 
   it.todo("IMG-001: IrissOfferPublicGallery hero full img onError + placeholder");
   it.todo("IMG-002: IrissOfferPublicGallery strip thumbs onError");
   it.todo("IMG-003: IrissOfferPublicGallery lightbox onError");
-  it.todo("IMG-004: IrissListDrawer hero auction CDN onError");
-  it.todo("IMG-005: IrissListDrawer thumb strip onError");
-  it.todo("IMG-006: IrissBrandLogoSlot OEM logo onError to text fallback");
-  it.todo("IMG-007: iriss-logistika IrissAuctionLogo align with admin onError");
-  it.todo("IMG-008: AdminListingAnalysisPhotos grid/lightbox onError");
-  it.todo("IMG-009: AdminListingCoverPhoto preview onError");
-  it.todo("IMG-010: AdminListingPeekPhotos thumbs onError");
-  it.todo("IMG-011: AdminDealerPhotos thumbs onError");
-  it.todo("IMG-012: AdminPhotoLightbox onError");
-  it.todo("IMG-013: AdminAuctionArchive + ArchiveView photos onError");
-  it.todo("IMG-014: IrissOfferImageSorter onError");
-  it.todo("IMG-015: PiedavajumiList pd-thumb onError");
-  it.todo("IMG-016: PdPhotoSorter overlay/lightbox onBroken wiring");
-  it.todo("IMG-017: DocThumb image branch onError like PDF fail path");
-  it.todo("IMG-018: Autoparks v2 ServissPhone/PhotoPicker/TitlePhoto CarImg pattern");
-  it.todo("IMG-019: VIN SCAN cards external photoUrl onError");
-  it.todo("IMG-020: BusinessPartnerLinkPage logo/car/background onError");
+
+  it("IMG-004: IrissListDrawer hero uses onceImgOnError", () => {
+    const src = readRepo("components/admin/IrissListDrawer.tsx");
+    expect(src).toMatch(/function ListDrawerHeroImg/);
+    expect(src).toMatch(/onError=\{onceImgOnError\(setFailed\)\}/);
+  });
+
+  it("IMG-005: IrissListDrawer strip thumb uses onceImgOnError", () => {
+    const src = readRepo("components/admin/IrissListDrawer.tsx");
+    expect(src).toMatch(/function ListDrawerStripThumb/);
+    expect(src).toMatch(/onError=\{onceImgOnError\(setFailed\)\}/);
+  });
+
+  it("IMG-006: IrissBrandLogoSlot broken logo falls back to text", () => {
+    const src = readRepo("components/admin/IrissBrandLogoSlot.tsx");
+    expect(src).toMatch(/onError=\{onceImgOnError\(setBroken\)\}/);
+    expect(src).toMatch(/!src \|\| broken/);
+  });
+
+  it("IMG-007: logistics IrissAuctionLogo matches admin onError", () => {
+    const src = readRepo("components/admin/iriss-logistika/IrissAuctionLogo.tsx");
+    expect(src).toMatch(/onError=\{onceImgOnError\(setBroken\)\}/);
+  });
+
+  it("IMG-008: AdminListingAnalysisPhotos grid and overlay use fallback handlers", () => {
+    const src = readRepo("components/admin/AdminListingAnalysisPhotos.tsx");
+    expect(src).toMatch(/onError=\{onceImgOnError\(setFailed\)\}/);
+    expect(src).toMatch(/AdminFallbackImg/);
+  });
+
+  it("IMG-009: AdminListingCoverPhoto preview hides on error", () => {
+    const src = readRepo("components/admin/AdminListingCoverPhoto.tsx");
+    expect(src).toMatch(/previewFailed/);
+    expect(src).toMatch(/onError=\{onceImgOnError\(setPreviewFailed\)\}/);
+  });
+
+  it("IMG-010: AdminListingPeekPhotos uses AdminFallbackImg", () => {
+    expect(readRepo("components/admin/AdminListingPeekPhotos.tsx")).toMatch(/AdminFallbackImg/);
+  });
+
+  it("IMG-011: AdminDealerPhotos thumbs use AdminFallbackImg", () => {
+    const src = readRepo("components/admin/AdminDealerPhotos.tsx");
+    expect(src.match(/AdminFallbackImg/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("IMG-012: AdminPhotoLightbox marks broken main and strip images", () => {
+    const src = readRepo("components/admin/AdminPhotoLightbox.tsx");
+    expect(src).toMatch(/onError=\{onceImgOnError\(setImgFailed\)\}/);
+    expect(src).toMatch(/Bilde nav ielādējusies/);
+    expect(src).toMatch(/function LightboxStripThumb/);
+  });
+
+  it("IMG-013: AdminAuctionArchive thumbs use AdminFallbackImg", () => {
+    expect(readRepo("components/admin/AdminAuctionArchive.tsx")).toMatch(/AdminFallbackImg/);
+    expect(readRepo("components/admin/AdminAuctionArchiveView.tsx")).toMatch(/AdminAuctionArchivePhotoThumb/);
+  });
+
+  it("IMG-014: IrissOfferImageSorter uses AdminFallbackImg", () => {
+    expect(readRepo("components/admin/IrissOfferImageSorter.tsx")).toMatch(/AdminFallbackImg/);
+  });
+
+  it("IMG-015: PiedavajumiList pd list thumb uses onceImgOnError", () => {
+    const src = readRepo("components/admin/iriss-piedavajumi/PiedavajumiList.tsx");
+    expect(src).toMatch(/function PdListThumb/);
+    expect(src).toMatch(/onError=\{onceImgOnError\(setFailed\)\}/);
+  });
+
+  it("IMG-016: PdPhotoSorter wires onBroken for overlay and lightbox", () => {
+    const src = readRepo("components/admin/iriss-piedavajumi/PdPhotoSorter.tsx");
+    expect(src).toMatch(/onError=\{onBroken\}/);
+    expect(src).toMatch(/pd-ps-broken/);
+  });
+
+  it("IMG-017: DocThumb image branch clears onerror before fail state", () => {
+    const src = readRepo("components/admin/iriss-autoparks-v2/DocThumb.tsx");
+    expect(src).toMatch(/e\.currentTarget\.onerror = null/);
+    expect(src).toMatch(/setState\("fail"\)/);
+  });
+
+  it("IMG-018: Autoparks v2 phone/picker/title/CarImg fallback pattern", () => {
+    expect(readRepo("components/admin/iriss-autoparks-v2/ServissPhone.tsx")).toMatch(/AdminFallbackImg/);
+    expect(readRepo("components/admin/iriss-autoparks-v2/AutoparksV2PhotoPicker.tsx")).toMatch(/AdminFallbackImg/);
+    expect(readRepo("components/admin/iriss-autoparks-v2/AutoparksV2TitlePhoto.tsx")).toMatch(/onceImgOnError/);
+    expect(readRepo("components/admin/iriss-autoparks-v2/ui.tsx")).toMatch(/onceImgOnError/);
+  });
+
+  it("IMG-019: VIN SCAN external photoUrl onError", () => {
+    expect(readRepo("components/admin/AdminVinScanResultCards.tsx")).toMatch(/onceImgOnError/);
+    expect(readRepo("components/admin/IrissScanFinds.tsx")).toMatch(/onceImgOnError\(setImageFailed\)/);
+    expect(readRepo("components/admin/vin-scan-v4/AdminVinScanV4.tsx")).toMatch(/AdminFallbackImg/);
+  });
+
+  it("IMG-020: BusinessPartnerLinkPage logo/car/background guard", () => {
+    const src = readRepo("components/business-link/BusinessPartnerLinkPage.tsx");
+    expect(src).toMatch(/onceImgOnError\(setLogoFailed\)/);
+    expect(src).toMatch(/onceImgOnError\(setCarImageFailed\)/);
+    expect(src).toMatch(/carDecorReady/);
+    expect(src).toMatch(/alt=\{carAlt\}/);
+  });
+
   it.todo("IMG-021: external partner logos vs next/image remotePatterns policy");
   it.todo("IMG-022: IrissCarSharePublicView /a foto onError + placeholder");
   it.todo("IMG-023: auction-archive email external img URLs policy");
   it.todo("IMG-024: offer photo immutable cache vs deleted Blob UI");
-  it.todo("IMG-025: IrissYoutubePreview thumb onError");
+
+  it("IMG-025: IrissYoutubePreview thumb onError leaves play on zinc background", () => {
+    const src = readRepo("components/IrissYoutubePreview.tsx");
+    expect(src).toMatch(/thumbFailed/);
+    expect(src).toMatch(/onError=\{onceImgOnError\(setThumbFailed\)\}/);
+    expect(src).toMatch(/bg-zinc-800/);
+  });
+
   it.todo("IMG-026: rich editor / scanner background-image failure UX");
 });
 
@@ -80,13 +186,13 @@ describe("image fallback guards (existing correct behavior)", () => {
   it("Autoparks CarImg uses CarPlaceholder and onError", () => {
     const ui = readRepo("components/admin/iriss-autoparks-v2/ui.tsx");
     expect(ui).toMatch(/function CarPlaceholder/);
-    expect(ui).toMatch(/onError=\{\(\) => setFailed\(true\)\}/);
+    expect(ui).toMatch(/onError=\{onceImgOnError\(setFailed\)\}/);
     expect(ui).toMatch(/<CarPlaceholder \/>/);
   });
 
   it("admin IrissAuctionLogo falls back on broken mark", () => {
     const src = readRepo("components/admin/IrissAuctionLogo.tsx");
-    expect(src).toMatch(/onError=\{\(\) => setBroken\(true\)\}/);
+    expect(src).toMatch(/onError=\{onceImgOnError\(setBroken\)\}/);
     expect(src).toMatch(/broken\)/);
   });
 

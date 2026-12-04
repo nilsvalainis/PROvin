@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ImgHTMLAttributes } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import { ChevronLeft, ChevronRight, ClipboardList, Download, EyeOff, ExternalLink, FilePlus2, RotateCcw, Star, Warehouse, X } from "lucide-react";
 import Link from "next/link";
 import { useListingVinOcr, type ListingVinOcrPatch } from "@/hooks/useListingVinOcr";
@@ -53,6 +54,55 @@ const field = "h-10 w-full rounded-[12px] bg-[var(--iriss-surface)] px-3 text-[1
 const btn2 = "inline-flex h-10 items-center justify-center gap-1.5 rounded-[12px] bg-[var(--iriss-surface)] px-3.5 text-[13px] font-semibold text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-line-strong)] disabled:opacity-45";
 const btn1 = "inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[var(--iriss-graphite)] px-4 text-[13px] font-semibold text-[var(--iriss-on-graphite)] disabled:opacity-60";
 const iconBtn = "grid h-10 w-10 place-items-center rounded-full bg-[var(--iriss-surface)] text-[var(--iriss-ink)] shadow-[inset_0_0_0_1px_var(--iriss-line-strong)] disabled:opacity-35";
+
+function ListDrawerHeroImg({
+  src,
+  alt,
+  referrerPolicy,
+}: {
+  src: string;
+  alt: string;
+  referrerPolicy?: ImgHTMLAttributes<HTMLImageElement>["referrerPolicy"];
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (failed) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      decoding="async"
+      referrerPolicy={referrerPolicy}
+      className="absolute inset-0 h-full w-full object-contain"
+      onError={onceImgOnError(setFailed)}
+    />
+  );
+}
+
+function ListDrawerStripThumb({
+  src,
+  referrerPolicy,
+}: {
+  src: string;
+  referrerPolicy?: ImgHTMLAttributes<HTMLImageElement>["referrerPolicy"];
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (failed) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      referrerPolicy={referrerPolicy}
+      className="h-full w-full object-cover"
+      onError={onceImgOnError(setFailed)}
+    />
+  );
+}
 
 /**
  * Sludinājuma logs (Nils 29.10 «pop up loga princips nepatīk» - pārbūvēts pēc pārējo sadaļu prakses):
@@ -304,13 +354,10 @@ export function IrissListDrawer({
         {photos.length ? (
           <div className="overflow-hidden rounded-[18px] bg-[var(--iriss-surface)] shadow-[0_0_0_.5px_rgba(0,0,0,.08)]">
             <div className="relative aspect-[4/3] w-full bg-[var(--iriss-surface-2)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <ListDrawerHeroImg
                 src={listingDisplayImageUrl({ url: shown, maxWidth: 1100 })}
                 alt={v.title || "Auto foto"}
-                decoding="async"
                 referrerPolicy={referrerPolicy}
-                className="absolute inset-0 h-full w-full object-contain"
               />
               {photos.length > 1 ? (
                 <>
@@ -346,8 +393,7 @@ export function IrissListDrawer({
                     aria-label={`Bilde ${i + 1}`}
                     className={`relative h-14 w-[74px] shrink-0 overflow-hidden rounded-[10px] bg-[var(--iriss-surface-2)] ${i === photoIdx ? "ring-2 ring-[var(--iriss-graphite)]" : ""}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={listingDisplayImageUrl({ url: u, maxWidth: 200 })} alt="" loading="lazy" decoding="async" referrerPolicy={referrerPolicy} className="h-full w-full object-cover" />
+                    <ListDrawerStripThumb src={listingDisplayImageUrl({ url: u, maxWidth: 200 })} referrerPolicy={referrerPolicy} />
                   </button>
                 ))}
               </div>

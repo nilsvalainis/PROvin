@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import { PdCarConflictTag, PdQuestionTag, PdStatusChip } from "@/components/iriss-piedavajumi/PdStatusChip";
 import { deleteIrissPdRequest, usePdCopyLink, usePdRebase } from "@/components/admin/iriss-piedavajumi/pd-actions";
 import {
@@ -39,8 +40,23 @@ export function irissPdCountLabel(n: number): string {
 
 function Thumb({ row }: { row: IrissPdListRow }) {
   if (!row.cover) return <span className="pd-thumb" aria-hidden="true" />;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className="pd-thumb" src={`/api/admin/iriss-piedavajumi/${row.id}/foto/0?v=${encodeURIComponent(row.updatedAt)}`} alt="" loading="lazy" />;
+  return <PdListThumb row={row} />;
+}
+
+function PdListThumb({ row }: { row: IrissPdListRow }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [row.id, row.updatedAt]);
+  if (failed) return <span className="pd-thumb" aria-hidden="true" />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className="pd-thumb"
+      src={`/api/admin/iriss-piedavajumi/${row.id}/foto/0?v=${encodeURIComponent(row.updatedAt)}`}
+      alt=""
+      loading="lazy"
+      onError={onceImgOnError(setFailed)}
+    />
+  );
 }
 
 function Source({ row }: { row: IrissPdListRow }) {

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import {
   PHOTO_ZOOM_RESET,
   clampPhotoPan,
@@ -40,6 +41,16 @@ type Props = {
 const ctrlBtn =
   "inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-white/15 px-2 text-[13px] font-semibold text-white transition hover:bg-white/25 disabled:opacity-40";
 
+function LightboxStripThumb({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (failed) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" className="h-full w-full object-cover" draggable={false} onError={onceImgOnError(setFailed)} />
+  );
+}
+
 type Pointer = { x: number; y: number };
 
 /** Pilnekrāna priekšskatījums ar tālummaiņu — režģa sīktēli ir par maziem, lai novērtētu bildi. */
@@ -54,11 +65,13 @@ export function AdminPhotoLightbox({ photos, index, onIndexChange, onClose, thum
   const moved = useRef(false);
   const swipeStart = useRef<Pointer | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     setZoom(PHOTO_ZOOM_RESET);
+    setImgFailed(false);
   }, [index]);
 
   const box = useCallback(() => {
@@ -267,18 +280,23 @@ export function AdminPhotoLightbox({ photos, index, onIndexChange, onClose, thum
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={photo.src}
-            alt={photo.caption ?? ""}
-            draggable={false}
-            className="max-h-full max-w-full select-none object-contain"
-            style={{
-              transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`,
-              transition: pointers.current.size ? "none" : "transform 120ms ease-out",
-            }}
-            decoding="async"
-          />
+          {imgFailed ? (
+            <p className="px-4 text-center text-[13px] font-medium text-white/85">Bilde nav ielādējusies</p>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photo.src}
+              alt={photo.caption ?? ""}
+              draggable={false}
+              className="max-h-full max-w-full select-none object-contain"
+              style={{
+                transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`,
+                transition: pointers.current.size ? "none" : "transform 120ms ease-out",
+              }}
+              decoding="async"
+              onError={onceImgOnError(setImgFailed)}
+            />
+          )}
         </div>
         {photos.length > 1 ? (
           <button
@@ -307,8 +325,7 @@ export function AdminPhotoLightbox({ photos, index, onIndexChange, onClose, thum
                 onClick={() => onIndexChange(i)}
                 className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i === index ? "border-white" : "border-transparent opacity-70"}`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.thumbSrc || p.src} alt="" className="h-full w-full object-cover" draggable={false} />
+                <LightboxStripThumb src={p.thumbSrc || p.src} />
               </button>
             ))}
           </div>

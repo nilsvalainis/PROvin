@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { AdminDealerForecastRow } from "@/components/admin/AdminDealerForecastRow";
+import { AdminFallbackImg } from "@/components/admin/AdminFallbackImg";
 import { buildAtraFacts, type AtraFactRow, type AtraFacts } from "@/lib/atra-parbaude-facts";
 import type { CsddTechData } from "@/lib/csdd-tech-data";
 import type { EcsddAutoStatus } from "@/lib/ecsdd-auto-types";
@@ -326,8 +327,7 @@ function AuctionPhotos({ urls, total, date }: { urls: string[]; total: number; d
             rel="noopener noreferrer"
             className={`relative block aspect-[4/3] overflow-hidden bg-[#f5f5f7] ${i >= 3 ? "max-sm:hidden" : ""}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <AdminFallbackImg src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
             {date ? <span className="absolute bottom-0 left-0 bg-white/80 px-1 text-[9.5px] text-[#424245]">{date}</span> : null}
           </a>
         ))}

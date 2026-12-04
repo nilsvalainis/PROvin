@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ImagePlus, Images, Loader2, Trash2, X } from "lucide-react";
 
+import { AdminFallbackImg } from "@/components/admin/AdminFallbackImg";
 import { adminProBtn } from "@/lib/admin-pro-tones";
 import { compressImageFileToJpegForConsultation } from "@/lib/consultation-photo-client-compress";
 import {
@@ -151,8 +152,7 @@ export function AdminDealerPhotos({ sessionId, state, getGalleries, onCommit, up
                 className="flex min-w-0 items-center gap-2 rounded-md border border-[var(--admin-border-subtle)] bg-[var(--admin-field-bg)] p-1.5"
               >
                 <span className="relative h-16 w-20 shrink-0 overflow-hidden rounded bg-black/[0.04]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <AdminFallbackImg
                     src={dealerPhotoThumbUrl(sessionId, it.id)}
                     alt=""
                     loading="lazy"
@@ -304,8 +304,7 @@ export function AdminDealerPhotoPicker({
                           on ? "border-[var(--color-provin-accent)]" : "border-transparent"
                         } ${added ? "opacity-50" : ""}`}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={dealerPhotoThumbUrl(sessionId, id)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                        <AdminFallbackImg src={dealerPhotoThumbUrl(sessionId, id)} alt="" loading="lazy" className="h-full w-full object-cover" />
                         {on ? (
                           <span className="absolute right-0.5 top-0.5 rounded-full bg-[var(--color-provin-accent)] p-0.5 text-white">
                             <Check className="h-3 w-3" aria-hidden />

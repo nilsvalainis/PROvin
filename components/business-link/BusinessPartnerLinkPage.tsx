@@ -2,7 +2,8 @@
 
 import { Info, Lock } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import { formatClientLinkAmount } from "@/lib/client-link";
 import type { BusinessLinkCar } from "@/lib/business-link";
 import { LegalReveal } from "@/components/LegalReveal";
@@ -111,6 +112,16 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
   const amount = formatClientLinkAmount(view.amountCents);
   const meta = carMeta(view.car);
   const hasVin = isValidVin(view.vin);
+  const carAlt = view.car.title || "Pārbaudāmais auto";
+  const [logoFailed, setLogoFailed] = useState(false);
+  const [carImageFailed, setCarImageFailed] = useState(false);
+  const [carDecorReady, setCarDecorReady] = useState(false);
+  useEffect(() => {
+    setLogoFailed(false);
+    setCarImageFailed(false);
+    setCarDecorReady(false);
+  }, [view.partnerLogoOnDarkUrl, view.car.imageUrl]);
+  const showCarThumb = Boolean(view.car.imageUrl && !carImageFailed);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -148,7 +159,7 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
     <div className="min-h-dvh bg-[linear-gradient(180deg,#17181c_0%,#09090b_420px)] font-[family-name:var(--font-inter)] text-[#f4f4f5] antialiased lg:grid lg:grid-cols-2 lg:bg-none">
       {/* Kreisā puse: partneris, produkts, auto (datorā arī pakalpojumi) */}
       <section className="relative overflow-hidden px-4 pt-4 lg:flex lg:items-center lg:justify-end lg:bg-[#09090b] lg:px-14 lg:py-10">
-        {view.car.imageUrl ? (
+        {view.car.imageUrl && carDecorReady && !carImageFailed ? (
           <>
             <div
               aria-hidden
@@ -160,9 +171,15 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
         ) : null}
         <div className="relative w-full lg:max-w-[500px]">
           <div className="flex flex-col items-start gap-2 lg:gap-2.5">
-            {view.partnerLogoOnDarkUrl ? (
+            {view.partnerLogoOnDarkUrl && !logoFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={view.partnerLogoOnDarkUrl} alt={view.partnerName} className="h-[22px] w-auto lg:h-[30px]" referrerPolicy="no-referrer" />
+              <img
+                src={view.partnerLogoOnDarkUrl}
+                alt={view.partnerName}
+                className="h-[22px] w-auto lg:h-[30px]"
+                referrerPolicy="no-referrer"
+                onError={onceImgOnError(setLogoFailed)}
+              />
             ) : view.partnerName ? (
               <p className="text-[19px] font-bold tracking-tight lg:text-[22px]">{view.partnerName}</p>
             ) : null}
@@ -178,14 +195,18 @@ export function BusinessPartnerLinkPage({ token, view }: { token: string; view: 
             Pilna auto vēstures pārbaude dažādos avotos
           </h1>
 
-          <div className={`mt-3.5 grid items-start gap-3 lg:mt-[26px] lg:items-center lg:gap-[18px] ${view.car.imageUrl ? "grid-cols-[112px_1fr] lg:grid-cols-[200px_1fr]" : ""}`}>
-            {view.car.imageUrl ? (
+          <div
+            className={`mt-3.5 grid items-start gap-3 lg:mt-[26px] lg:items-center lg:gap-[18px] ${showCarThumb ? "grid-cols-[112px_1fr] lg:grid-cols-[200px_1fr]" : ""}`}
+          >
+            {view.car.imageUrl && !carImageFailed ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={view.car.imageUrl}
-                alt=""
+                alt={carAlt}
                 className="h-20 w-full rounded-[10px] border border-white/10 object-cover lg:h-[134px] lg:rounded-[14px]"
                 referrerPolicy="no-referrer"
+                onLoad={() => setCarDecorReady(true)}
+                onError={onceImgOnError(setCarImageFailed)}
               />
             ) : null}
             <div className="min-w-0">

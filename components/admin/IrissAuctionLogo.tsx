@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import {
   IRISS_AUCTION_LOGO_LABEL,
   irissAuctionLogoSrc,
@@ -50,7 +51,7 @@ export function IrissAuctionLogo({
       height={16}
       decoding="async"
       className={`iriss-auction-logo ${className ?? fit} w-auto object-contain object-left drop-shadow-[0_0_0.65px_rgba(255,255,255,0.95)]`}
-      onError={() => setBroken(true)}
+      onError={onceImgOnError(setBroken)}
     />
   );
 }
