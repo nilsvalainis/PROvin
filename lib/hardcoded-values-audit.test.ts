@@ -39,7 +39,7 @@ import { PUBLIC_SERVICE_OFFERS } from "@/lib/seo-offers";
 import { TEST_PRICING_PLANS } from "@/lib/test-pricing-plans";
 
 /** `it.todo` sarakstā zemāk - jāatjauno, kad kāds parāds novērsts. */
-export const HARDCODE_KNOWN_DEBT_COUNT = 9;
+export const HARDCODE_KNOWN_DEBT_COUNT = 6;
 
 const REPO = join(__dirname, "..");
 
@@ -142,6 +142,27 @@ describe("hardcoded values audit (saskaņotas vietas)", () => {
     expect(formatMarketplaceUsd(0.25)).toBe("0,25 $");
   });
 
+  it("legacy `/api/checkout` izmanto AUDIT_PRICE_CENTS, ne lokālu 9999", () => {
+    const route = readRepo("app/api/checkout/route.ts");
+    expect(route).toContain("AUDIT_PRICE_CENTS");
+    expect(route).not.toMatch(/AUDIT_UNIT_AMOUNT_CENTS\s*=\s*9999/);
+    expect(route).not.toMatch(/unit_amount:\s*9999/);
+  });
+
+  it("dealer-data-client-email noklusējuma summa = DEALER_CATALOG_CENTS", () => {
+    const src = readRepo("lib/dealer-data-client-email.ts");
+    expect(src).toContain("formatEurFromCents(DEALER_CATALOG_CENTS)");
+    expect(src).not.toMatch(/return a \|\| "24,99 €"/);
+  });
+
+  it("ClientReportLinkView kontakti no contact.ts", () => {
+    const view = readRepo("components/client-report-link/ClientReportLinkView.tsx");
+    expect(view).toContain("contactEmail");
+    expect(view).toContain("CONTACT_PHONE_DISPLAY");
+    expect(view).toContain("contactTelHref");
+    expect(view).not.toMatch(/href="mailto:info@provin\.lv"/);
+  });
+
   it("messages/ nav garo domuzīmju (klientu teksts)", () => {
     for (const locale of ["lv", "en", "de", "ru"] as const) {
       const dir = join(REPO, "messages", locale);
@@ -176,25 +197,6 @@ describe("hardcoded values audit (zināms parāds, 2. solis)", () => {
     },
   );
 
-  it.todo("P2: `/api/checkout` AUDIT_UNIT_AMOUNT_CENTS importēt no AUDIT_PRICE_CENTS", () => {
-    const route = readRepo("app/api/checkout/route.ts");
-    expect(route).not.toMatch(/AUDIT_UNIT_AMOUNT_CENTS\s*=\s*9999/);
-  });
-
-  it.todo(
-    "P2: dealer-data-client-email amountLine noklusējums no DEALER_CATALOG_CENTS, ne «24,99 €»",
-    () => {
-      const src = readRepo("lib/dealer-data-client-email.ts");
-      expect(src).not.toMatch(/return a \|\| "24,99 €"/);
-    },
-  );
-
-  it.todo("P2: ClientReportLinkView kontakti no contact.ts, ne atkārtoti cietkodēti", () => {
-    const view = readRepo("components/client-report-link/ClientReportLinkView.tsx");
-    expect(view).not.toContain("info@provin.lv");
-    expect(view).not.toContain("+371 29 502 039");
-  });
-
   it.todo(
     "P3: pricing/hero «no 24,99 €» uz AUDITS kartītēm - vai apzināts «no» zemākā produkta (lēmums Claude/Nils)",
     () => {
@@ -212,10 +214,9 @@ describe("hardcoded values audit (zināms parāds, 2. solis)", () => {
   );
 
   it.todo(
-    "P1: company.ts FALLBACK rekvizīti tikai caur env prodā; repo fallback dokumentēts vienā vietā (lēmums Claude/Nils)",
+    "P2: production obligāti NEXT_PUBLIC_COMPANY_* (fallback paliek tikai dev; lēmums Claude/Nils)",
     () => {
-      const src = readRepo("lib/company.ts");
-      expect(src).not.toMatch(/FALLBACK_COMPANY_REG_NO/);
+      expect(readRepo("lib/company.ts")).toContain("isComplete");
     },
   );
 

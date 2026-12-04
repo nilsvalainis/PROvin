@@ -19,12 +19,13 @@ import type { MessageTemplatesDoc } from "@/lib/messages/types";
 
 import { DEALER_NO_DATA_AUDIT_CTA_URL } from "@/lib/messages/shared-blocks";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+import { DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
 
 export { DEALER_NO_DATA_AUDIT_CTA_URL };
 
 function amountLine(amountEur?: string | null): string {
   const a = (amountEur ?? "").trim();
-  return a || "24,99 €";
+  return a || formatEurFromCents(DEALER_CATALOG_CENTS);
 }
 
 export type DealerClientEmailKind = "no_data" | "cancelled" | "ready";

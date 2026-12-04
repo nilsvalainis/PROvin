@@ -8,6 +8,7 @@ import {
 } from "@/lib/client-report-link";
 import type { ClientReportLinkView } from "@/lib/client-report-link-page";
 import type { AppLocale } from "@/i18n/locales";
+import { contactEmail, CONTACT_PHONE_DISPLAY, contactTelHref } from "@/lib/contact";
 
 const BLUE = "#0061D2";
 
@@ -28,12 +29,12 @@ function Contacts({ locale }: { locale: AppLocale }) {
     <div className="mt-6 border-t border-[#e4e7eb] pt-4 text-[13px] leading-5 text-[#646b76]">
       <p className="font-semibold text-[#16181d]">{t.contacts}</p>
       <p className="mt-1">
-        <a className="text-[#0061D2] underline" href="mailto:info@provin.lv">
-          info@provin.lv
+        <a className="text-[#0061D2] underline" href={`mailto:${contactEmail()}`}>
+          {contactEmail()}
         </a>{" "}
         ·{" "}
-        <a className="text-[#0061D2] underline" href="tel:+37129502039">
-          +371 29 502 039
+        <a className="text-[#0061D2] underline" href={contactTelHref()}>
+          {CONTACT_PHONE_DISPLAY}
         </a>
       </p>
       <p className="mt-1">provin.lv</p>

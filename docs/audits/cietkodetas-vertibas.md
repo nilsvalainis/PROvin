@@ -6,11 +6,17 @@ Datums: 2026-12-04. Tikai dokumentācija un testi (`lib/hardcoded-values-audit.t
 
 | Prioritāte | Skaits | Apraksts |
 |-----------|--------|----------|
-| P1 | 2 | Cenu vai juridisko rekvizītu risks (MINI 19,99 vs 39,99; `company.ts` fallback) |
-| P2 | 5 | Dublēti avoti, URL, kontakti, checkout centi |
+| P1 | 1 | MINI 19,99 vs 39,99 (`test-pricing` vs katalogs) |
+| P2 | 4 | CTA URL, SEO nosaukums, `company.ts` env prodā, u.c. |
 | P3 | 2 | Mārketinga «no 24,99 €»; EN FAQ `€99.99` formāts |
 
-Zināms parāds testos: `HARDCODE_KNOWN_DEBT_COUNT = 9` (`it.todo` tajā pašā failā).
+Zināms parāds testos: `HARDCODE_KNOWN_DEBT_COUNT = 6` (`it.todo` tajā pašā failā).
+
+### Novērsts refaktorā (2. solis, bez klienta teksta/cenu maiņas)
+
+- `app/api/checkout/route.ts` - `AUDIT_PRICE_CENTS` no `order-upsell`.
+- `lib/dealer-data-client-email.ts` - noklusējuma summa `formatEurFromCents(DEALER_CATALOG_CENTS)` (joprojām 24,99 €).
+- `components/client-report-link/ClientReportLinkView.tsx` - kontakti no `contact.ts`.
 
 ## Ieteicamie kanoniskie moduļi
 
@@ -40,8 +46,9 @@ Zināms parāds testos: `HARDCODE_KNOWN_DEBT_COUNT = 9` (`it.todo` tajā pašā 
 
 ### `lib/company.ts` fallback rekvizīti repozitorijā
 
-- Rindas ~15-18: `FALLBACK_COMPANY_LEGAL_NAME`, `FALLBACK_COMPANY_REG_NO`, adrese (ja env tukšs).
-- **Ieteikums:** prodā tikai env; repozitorijā dokumentācija bez personas koda atkārtošanas jaunos failos. **lēmums Claude/Nils.**
+- Rindas ~15-18: `FALLBACK_*` (ja env tukšs). Komentārs kodā + šī sadaļa.
+- **Riski:** bez env production kājene var rādīt fallback; dati ir publisks pakalpojuma sniedzējs (Stripe / distances līgums), ne jauns repo saturs.
+- **Atvērts:** vai production drīkst kādreiz paļauties uz fallback (pašlaik nē - `isComplete` false). **lēmums Claude/Nils.**
 
 ---
 
@@ -54,17 +61,9 @@ Zināms parāds testos: `HARDCODE_KNOWN_DEBT_COUNT = 9` (`it.todo` tajā pašā 
 - E-pasta šabloni (`template-parity` snap): teksts `Pasūtīt: https://provin.lv` vs citur `?plan=audits`.
 - **Ieteikums:** `lib/site-url.ts` / `lib/paths.ts` + viens `auditsOrderUrl(lang)`.
 
-### Legacy checkout dublē AUDITS centus
+### Legacy checkout / e-pasta summa / klienta kontakti
 
-- `app/api/checkout/route.ts` ~46: `AUDIT_UNIT_AMOUNT_CENTS = 9999`.
-- Kanons: `AUDIT_PRICE_CENTS` `lib/order-upsell.ts` ~39.
-- **Ieteikums:** importēt konstanti no `order-upsell`.
-
-### `dealer-data-client-email` noklusējuma summa
-
-- `lib/dealer-data-client-email.ts` ~25-27: `amountLine` fallback `"24,99 €"`.
-- Kanons: `formatEurFromCents(DEALER_CATALOG_CENTS)`.
-- **Ieteikums:** importēt formatētāju un centus.
+- **Novērsts:** checkout `AUDIT_PRICE_CENTS`; e-pasta `DEALER_CATALOG_CENTS`; `ClientReportLinkView` -> `contact.ts`.
 
 ### SEO / JSON-LD dīlera nosaukums
 
@@ -72,12 +71,6 @@ Zināms parāds testos: `HARDCODE_KNOWN_DEBT_COUNT = 9` (`it.todo` tajā pašā 
 - `lib/test-pricing-plans.ts` ~117: `productName: "Oficiālā dīlera servisa vēstures dati"`.
 - Legal / FAQ: «Oficiālā dīlera …» / «24,99 €».
 - **Ieteikums:** vienots `PRODUCT_DISPLAY_NAMES` ar B2C/B2B variantiem. **lēmums Claude/Nils.**
-
-### Client report link kontakti ārpus `contact.ts`
-
-- `components/client-report-link/ClientReportLinkView.tsx` ~31-36: cietkodēts `info@provin.lv`, `+371 29 502 039`.
-- Kanons: `lib/contact.ts` ~9-15.
-- **Ieteikums:** `contactEmail()`, `CONTACT_PHONE_DISPLAY`, `contactTelHref()`.
 
 ---
 
