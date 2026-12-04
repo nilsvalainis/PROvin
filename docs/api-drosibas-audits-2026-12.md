@@ -4,25 +4,25 @@
 
 ## Kopsavilkums: maršruti ar / bez testiem
 
-| Metrika | Pirms (#1535) | Pēc #1540+#1542 | Pēc šī PR (api-testi-4) |
+| Metrika | Pirms (#1535) | Pēc #1543 (api-testi-4) | Pēc #1545 (api-testi-5) |
 | --- | ---: | ---: | ---: |
 | Kopā `route.ts` | 432 | 432 | 432 |
-| Ar Vitest (kolokēts `route.test.ts` vai imports `*.test.ts`) | 75 | 141 | 195 |
-| Bez atsevišķa testa | 357 | 291 | 237 |
+| Ar Vitest (kolokēts `route.test.ts` vai imports `*.test.ts`) | 75 | 195 | 269 |
+| Bez atsevišķa testa | 357 | 237 | 163 |
 
 Pilns saraksts ar atzīmi **jā/nē**: [`docs/api-routes-inventory-2026-12.md`](./api-routes-inventory-2026-12.md).
 
 Kategorijas (pēc šī PR - precīzos skaitļus dod `summarizeApiRouteCoverage()`):
 
-| Kategorija | Kopā | Ar testiem (mērķis) |
+| Kategorija | Kopā | Ar testiem |
 | --- | ---: | ---: |
-| admin | 319 | 136 |
-| cron | 28 | 3 |
+| admin | 319 | 161 |
+| cron | 28 | 28 |
 | checkout | 6 | 6 |
 | webhook | 2 | 2 |
 | partner | 23 | 23 |
 | public | 29 | 24 |
-| other (iriss, b2b-demo u.c.) | 25 | 1 |
+| other (iriss, b2b-demo u.c.) | 25 | 25 |
 
 Skaitļus uztur `lib/api-route-coverage.ts`, `lib/api-route-coverage.snapshot.test.ts` un `scripts/generate-api-routes-inventory.mjs`.
 
@@ -36,6 +36,10 @@ Skaitļus uztur `lib/api-route-coverage.ts`, `lib/api-route-coverage.snapshot.te
 | `lib/api-security-checkout-route.test.ts` | `/api/checkout`: JSON, VIN, piekrišana, Stripe mock |
 | `lib/api-security-stripe-webhook.test.ts` | Stripe paraksts, `constructEvent` mock, bez tīkla |
 | `lib/api-security-cron-routes.test.ts` | Visi cron: statisks gate + handler 401 piemēri |
+| `lib/api-security-cron-handlers.test.ts` | Visi cron handleri: 401/403, Bearer ar mockiem, tukšs tick |
+| `lib/api-security-other-routes.test.ts` | b2b-demo + iriss: auth, 400, logout/bootstrap |
+| `lib/api-security-admin-ai-write-unauth.test.ts` | Admin AI POST: 401 bez sesijas |
+| `lib/api-security-admin-more-write-unauth.test.ts` | Papildu admin rakstošie GET/POST/DELETE |
 | `lib/api-security-public-forms.test.ts` | Blog komentāri, sample klikšķis, listing-peek, operator-order konfigurācija |
 | `lib/api-security-public-routes-extended.test.ts` | ad-visit, blog-views, csp-report, operator-order, provin-select, vin-dekoders/event, client-link |
 | `lib/api-security-partner-routes.test.ts` | Visi partneru maršruti: 401 bez sesijas, validācija, session DELETE |
@@ -62,7 +66,8 @@ Esošie statiskie admin guardi paliek spēkā: `lib/admin-api-auth-guard.test.ts
 - **Checkout / pasūtījums**: `lib/api-security-checkout-route.test.ts`, `lib/test-pricing-checkout-route.test.ts`, operator-order konfigurācijas pārbaude.
 - **Refund**: `route.unauthorized.test.ts` + esošais `refund/route.test.ts` (biznesa loģika ar mock Stripe).
 - **Webhook**: `lib/api-security-stripe-webhook.test.ts` (paraksts obligāts).
-- **Cron**: `lib/api-security-cron-routes.test.ts`; daļa maršrutu lieto atvasinātus gate (`isAuthorized`, `orderAutoIntakeRouteGate`, `authorizeCostSnapshotCron`) - skatīt zemāk.
+- **Cron**: `lib/api-security-cron-routes.test.ts` + `lib/api-security-cron-handlers.test.ts` (visi 28 maršruti); daļa lieto atvasinātus gate (`isAuthorized`, `orderAutoIntakeRouteGate`, `authorizeCostSnapshotCron`).
+- **Other**: `lib/api-security-other-routes.test.ts` (visi 25 maršruti).
 - **Publiskās formas**: rate limit / 400 / 404 testi bez PII un bez prod API.
 
 ## Konstatētie riski un smagums
@@ -73,6 +78,8 @@ Esošie statiskie admin guardi paliek spēkā: `lib/admin-api-auth-guard.test.ts
 | AUD-2026-12-02 | `POST /api/csp-report` bez Bearer (pēc dizaina, pārlūka CSP) | **Zema** | Apzināts: tikai 204, izmēra limits, bez sensitīviem datiem testos. |
 | AUD-2026-12-03 | Liela daļa admin maršrutu paļaujas uz middleware + handler `getAdminSession` bez atsevišķa handler testa | **Vidēja** (aptveres trūkums) | Nav atrasts maršruts, kas apiet guard (`admin-api-auth-guard` zaļš). Trūkst tikai vitest handler testu. |
 | AUD-2026-12-04 | `POST /api/admin/reports/ai-extract` ar `AI_EXTRACT_DISABLED` atgriež 410 pirms `getAdminSession` | **Zema** (informācija) | Bez sesijas arī 410, nav datu noplūdes. Ieteicams auth pirms feature flag (`it.todo` testā). |
+| AUD-2026-12-05 | `POST /api/b2b-demo/bootstrap` ir publisks (reģistrācija), ne admin - tikai rate limit un validācija | **Zema** (informācija) | Pārbaudīts: tukšs JSON - 400. Nav jāgaida 401. |
+| AUD-2026-12-06 | Daži cron maršruti (`csdd-paid-auto`, `quick-eval-cleanup` u.c.) atgriež 403, ne 401, ja trūkst `Authorization` | **Zema** (informācija) | Pēc dizaina: `bearerMatchesAnySecret` bez atsevišķa tukša header. Gate joprojām bloķē. |
 
 **Nav atklāts** kritiska smaguma cauruma (admin bez auth, cron bez noslēpuma, Stripe webhook bez paraksta), kas prasītu tūlītēju koda labojumu šajā PR.
 
