@@ -74,7 +74,75 @@ const CACHE_PUBLIC_RE =
 const CACHE_SMAXAGE_RE = /(?:Cache-Control|cache-control)\s*[:=]\s*[`'"][^`'"]*s-maxage/i;
 
 const PRIVATE_CACHE_RE =
-  /(?:Cache-Control|cache-control)\s*[:=]\s*[`'"][^`'"]*\b(?:no-store|private)\b|NO_STORE|noStoreJson|http-private-cache|no-store|private,\s*no-store/i;
+  /(?:["']Cache-Control["']\s*:\s*(?:[^,\n;}]*\?\s*)?[`'"][^`'"]*\b(?:no-store|private)\b|\.(?:set|append)\s*\(\s*["']Cache-Control["']\s*,\s*[`'"][^`'"]*\b(?:no-store|private)\b|\b(?:NO_STORE|PRIVATE_NO_STORE_HEADERS|CLIENT_REPORT_LINK_HEADERS)\b|\b(?:noStoreJson|mergePrivateNoStoreHeaders)\s*\()/i;
+
+const CACHE_CONTROL_IDENT_RE = /["']Cache-Control["']\s*:\s*([A-Za-z_$][\w$]*)\b/gi;
+
+function stripJsComments(source: string): string {
+  let out = "";
+  let i = 0;
+  let quote: string | null = null;
+  while (i < source.length) {
+    const ch = source[i]!;
+    const next = source[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && next !== undefined) {
+        out += next;
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      i += 2;
+      while (i < source.length && source[i] !== "\n") i += 1;
+      out += " ";
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i += 1;
+      i += 2;
+      out += " ";
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function stripImportStatements(code: string): string {
+  return code.replace(/^\s*import\b[\s\S]*?(?:from\s+["'][^"']+["']|["'][^"']+["'])\s*;?/gm, "");
+}
+
+function hasIndirectPrivateCacheControl(code: string): boolean {
+  for (const match of code.matchAll(CACHE_CONTROL_IDENT_RE)) {
+    const ident = match[1];
+    if (!ident) continue;
+    const escaped = ident.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const declRe = new RegExp(
+      `\\b(?:const|let|var)\\s+${escaped}\\b[^=]*=\\s*[\`'"][^\`'"]*\\b(?:no-store|private)\\b`,
+      "i",
+    );
+    if (declRe.test(code)) return true;
+  }
+  return false;
+}
+
+function declaresPrivateResponseCache(source: string): boolean {
+  const code = stripImportStatements(stripJsComments(source));
+  return PRIVATE_CACHE_RE.test(code) || hasIndirectPrivateCacheControl(code);
+}
 
 const BUDGET_MS_RE = /(?:const|export const)\s+(\w*(?:BUDGET|TIMEOUT)_MS)\s*=\s*([\d_]+)/g;
 
@@ -136,12 +204,13 @@ export function classifyApiRoute(rel: RepoRelativePath): ApiRouteKind {
 }
 
 export function analyzeRouteCachePolicy(rel: RepoRelativePath, source: string, kind: ApiRouteKind): RouteCacheAnalysis {
+  const code = stripJsComments(source);
   const hasPublicResponseCache =
-    kind === "private" && (CACHE_PUBLIC_RE.test(source) || CACHE_SMAXAGE_RE.test(source));
+    kind === "private" && (CACHE_PUBLIC_RE.test(code) || CACHE_SMAXAGE_RE.test(code));
   return {
     rel,
     kind,
-    declaresPrivateCache: PRIVATE_CACHE_RE.test(source),
+    declaresPrivateCache: declaresPrivateResponseCache(source),
     hasPublicResponseCache,
   };
 }
@@ -218,17 +287,191 @@ export function analyzeDownloadDisposition(rel: RepoRelativePath, source: string
   };
 }
 
-export function extractNextConfigPublicCacheRules(repoRoot: string): PublicPageCacheRule[] {
-  const src = readFileSync(join(repoRoot, "next.config.ts"), "utf8");
+function extractBalancedBlock(src: string, openIdx: number, openChar: "{" | "[", closeChar: "}" | "]"): string | null {
+  if (openIdx < 0 || src[openIdx] !== openChar) return null;
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIdx; i < src.length; i += 1) {
+    const ch = src[i]!;
+    if (quote) {
+      if (ch === "\\" && i + 1 < src.length) {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === openChar) {
+      depth += 1;
+    } else if (ch === closeChar) {
+      depth -= 1;
+      if (depth === 0) return src.slice(openIdx + 1, i);
+    }
+  }
+  return null;
+}
+
+function splitTopLevelObjects(arrInner: string): string[] {
+  const objects: string[] = [];
+  let depth = 0;
+  let objStart = -1;
+  let quote: string | null = null;
+  for (let i = 0; i < arrInner.length; i += 1) {
+    const ch = arrInner[i]!;
+    if (quote) {
+      if (ch === "\\" && i + 1 < arrInner.length) {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{") {
+      if (depth === 0) objStart = i;
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0 && objStart >= 0) {
+        objects.push(arrInner.slice(objStart + 1, i));
+        objStart = -1;
+      }
+    }
+  }
+  return objects;
+}
+
+function extractCacheControlFromHeaderObject(objInner: string): string | null {
+  const keyMatch = objInner.match(/\bkey\s*:\s*(["'])([^"']+)\1/);
+  if (!keyMatch || keyMatch[2]!.toLowerCase() !== "cache-control") return null;
+  const valueMatch = objInner.match(/\bvalue\s*:\s*(["'`])([^"'`]+)\1/);
+  return valueMatch ? valueMatch[2]! : null;
+}
+
+function extractTopLevelSpreads(arrInner: string): string[] {
+  let stripped = "";
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < arrInner.length; i += 1) {
+    const ch = arrInner[i]!;
+    if (quote) {
+      if (ch === "\\" && i + 1 < arrInner.length) {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{" || ch === "[") {
+      depth += 1;
+      continue;
+    }
+    if (ch === "}" || ch === "]") {
+      depth -= 1;
+      continue;
+    }
+    if (depth === 0) stripped += ch;
+  }
+  const spreads: string[] = [];
+  for (const m of stripped.matchAll(/\.\.\.([A-Za-z_$][\w$]*)/g)) {
+    if (m[1]) spreads.push(m[1]);
+  }
+  return spreads;
+}
+
+function collectNamedCacheControlArrays(cleanSrc: string): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  const declRe = /\bconst\s+([A-Za-z_$][\w$]*)(?:\s*:[^=\n]+)?\s*=\s*\[/g;
+  for (const match of cleanSrc.matchAll(declRe)) {
+    const ident = match[1];
+    if (!ident || match.index === undefined) continue;
+    const openIdx = match.index + match[0].length - 1;
+    const arrInner = extractBalancedBlock(cleanSrc, openIdx, "[", "]");
+    if (arrInner == null) continue;
+    const values: string[] = [];
+    for (const obj of splitTopLevelObjects(arrInner)) {
+      const cc = extractCacheControlFromHeaderObject(obj);
+      if (cc) values.push(cc);
+    }
+    if (values.length > 0) map.set(ident, values);
+  }
+  return map;
+}
+
+export function extractNextConfigPublicCacheRulesFromSource(src: string): PublicPageCacheRule[] {
+  const clean = stripJsComments(src);
+  const namedArrays = collectNamedCacheControlArrays(clean);
+
+  const headersFnMatch = clean.match(/\b(?:async\s+)?headers\s*\(\s*\)\s*\{/);
+  let searchScope = clean;
+  if (headersFnMatch && headersFnMatch.index !== undefined) {
+    const openBrace = headersFnMatch.index + headersFnMatch[0].length - 1;
+    const fnBody = extractBalancedBlock(clean, openBrace, "{", "}");
+    if (fnBody != null) searchScope = fnBody;
+  }
+
+  const returnArrMatch = searchScope.match(/\breturn\s*\[/);
+  const openBracket =
+    returnArrMatch && returnArrMatch.index !== undefined
+      ? returnArrMatch.index + returnArrMatch[0].length - 1
+      : searchScope.indexOf("[");
+  const ruleArrayInner = openBracket >= 0 ? extractBalancedBlock(searchScope, openBracket, "[", "]") : null;
+  if (ruleArrayInner == null) return [];
+
   const rules: PublicPageCacheRule[] = [];
-  const blockRe = /source:\s*"([^"]+)"[\s\S]*?key:\s*"Cache-Control"[\s\S]*?value:\s*"([^"]+)"/g;
-  for (const match of src.matchAll(blockRe)) {
-    const value = match[2]!;
-    if (/\bpublic\b/.test(value) || /s-maxage/.test(value)) {
-      rules.push({ source: match[1]!, cacheControl: value });
+  for (const ruleObj of splitTopLevelObjects(ruleArrayInner)) {
+    const sourceMatch = ruleObj.match(/\bsource\s*:\s*(["'])([^"']+)\1/);
+    if (!sourceMatch) continue;
+    const source = sourceMatch[2]!;
+
+    const headersPropMatch = ruleObj.match(/\bheaders\s*:\s*/);
+    if (!headersPropMatch || headersPropMatch.index === undefined) continue;
+    const afterHeadersIdx = headersPropMatch.index + headersPropMatch[0].length;
+    const values: string[] = [];
+
+    if (ruleObj[afterHeadersIdx] === "[") {
+      const headersArrInner = extractBalancedBlock(ruleObj, afterHeadersIdx, "[", "]");
+      if (headersArrInner != null) {
+        for (const hdrObj of splitTopLevelObjects(headersArrInner)) {
+          const cc = extractCacheControlFromHeaderObject(hdrObj);
+          if (cc) values.push(cc);
+        }
+        for (const spreadIdent of extractTopLevelSpreads(headersArrInner)) {
+          const fromSpread = namedArrays.get(spreadIdent);
+          if (fromSpread) values.push(...fromSpread);
+        }
+      }
+    } else {
+      const identMatch = ruleObj.slice(afterHeadersIdx).match(/^([A-Za-z_$][\w$]*)/);
+      if (identMatch?.[1]) {
+        const fromIdent = namedArrays.get(identMatch[1]);
+        if (fromIdent) values.push(...fromIdent);
+      }
+    }
+
+    for (const value of values) {
+      if (/\bpublic\b/i.test(value) || /\bs-maxage\b/i.test(value)) {
+        rules.push({ source, cacheControl: value });
+      }
     }
   }
   return rules;
+}
+
+export function extractNextConfigPublicCacheRules(repoRoot: string): PublicPageCacheRule[] {
+  const src = readFileSync(join(repoRoot, "next.config.ts"), "utf8");
+  return extractNextConfigPublicCacheRulesFromSource(src);
 }
 
 export function findIsrPagesWithPersonalization(repoRoot: string): RepoRelativePath[] {

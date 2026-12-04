@@ -10,6 +10,7 @@ import {
   classifyApiRoute,
   expectedGlobalSecurityHeaderKeys,
   extractNextConfigPublicCacheRules,
+  extractNextConfigPublicCacheRulesFromSource,
   middlewareSetsPrivateCacheForClientPaths,
   parseVercelFunctionMaxDurations,
   readNextConfigSecurityHeaderValues,
@@ -222,5 +223,125 @@ describe("HTTP kešošana un galvenes: P2 maršruti", () => {
   it("zināma parāda: daudzi privāti maršruti vēl bez eksplicīta Cache-Control maršruta kodā", () => {
     expect(audit.criticalMissingCache).toEqual([]);
     expect(audit.missingExplicitPrivateCache.length).toBeGreaterThan(50);
+  });
+});
+
+describe("Audita parsera regresijas (#1642)", () => {
+  it("extractNextConfigPublicCacheRules reālajā next.config.ts atrod tieši publiskos noteikumus bez bloku pārlēkšanas", () => {
+    const rules = extractNextConfigPublicCacheRules(ROOT);
+    expect(rules.map((r) => r.source)).toEqual(["/lv", "/en", "/de", "/ru", "/samples/:path*"]);
+    expect(rules.some((r) => r.source === "/admin/pkd-rekins" || r.source === "/:path*")).toBe(false);
+  });
+
+  it("extractNextConfigPublicCacheRulesFromSource nepārlec bloku robežām un ignorē redirects()", () => {
+    const syntheticConfig = `
+      const nextConfig = {
+        async redirects() {
+          return [{ source: "/admin/secret-redirect", destination: "/lv", permanent: false }];
+        },
+        async headers() {
+          const marketingCache = [
+            { key: "Cache-Control", value: "public, max-age=0, s-maxage=60" },
+          ];
+          return [
+            {
+              source: "/api/admin/:path*",
+              headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+            },
+            {
+              source: "/api/partner/:path*",
+              headers: [{ key: "Cache-Control", value: "private, no-store" }],
+            },
+            {
+              source: "/samples/:path*",
+              headers: [
+                { key: "X-Robots-Tag", value: "noindex, follow" },
+                { key: "Cache-Control", value: "public, max-age=86400" },
+              ],
+            },
+            {
+              source: "/lv",
+              headers: [...marketingCache],
+            },
+            /* { source: "/api/commented", headers: [{ key: "Cache-Control", value: "public, max-age=60" }] } */
+          ];
+        },
+      };
+    `;
+
+    expect(extractNextConfigPublicCacheRulesFromSource(syntheticConfig)).toEqual([
+      { source: "/samples/:path*", cacheControl: "public, max-age=86400" },
+      { source: "/lv", cacheControl: "public, max-age=0, s-maxage=60" },
+    ]);
+  });
+
+  it("extractNextConfigPublicCacheRulesFromSource atklāj publisku spread pat privātā maršrutā", () => {
+    const leakyConfig = `
+      const nextConfig = {
+        async headers() {
+          const marketingCache = [{ key: "Cache-Control", value: "public, s-maxage=60" }];
+          return [
+            { source: "/:locale/atskaite/:path*", headers: [...marketingCache] },
+          ];
+        },
+      };
+    `;
+
+    expect(extractNextConfigPublicCacheRulesFromSource(leakyConfig)).toEqual([
+      { source: "/:locale/atskaite/:path*", cacheControl: "public, s-maxage=60" },
+    ]);
+  });
+
+  it("PRIVATE_CACHE_RE nedod viltus pozitīvu uz fetch({ cache: 'no-store' }), komentāriem vai neizmantotu importu", () => {
+    const fetchNoStore = `
+      export async function GET() {
+        const res = await fetch("https://api.example.com/data", { cache: "no-store" });
+        return NextResponse.json(await res.json());
+      }
+    `;
+    const commentOnly = `
+      // TODO: pievienot "Cache-Control": "private, no-store"
+      /* private, no-store */
+      export async function GET() {
+        return NextResponse.json({ ok: true });
+      }
+    `;
+    const plainString = `
+      export async function GET() {
+        const mode = "no-store";
+        return NextResponse.json({ mode });
+      }
+    `;
+    const unusedImport = `
+      import { noStoreJson } from "@/lib/http-private-cache";
+      export async function GET() {
+        return NextResponse.json({ ok: true });
+      }
+    `;
+
+    expect(analyzeRouteCachePolicy("app/api/admin/fetch-only/route.ts", fetchNoStore, "private").declaresPrivateCache).toBe(false);
+    expect(analyzeRouteCachePolicy("app/api/admin/comment-only/route.ts", commentOnly, "private").declaresPrivateCache).toBe(false);
+    expect(analyzeRouteCachePolicy("app/api/admin/plain-string/route.ts", plainString, "private").declaresPrivateCache).toBe(false);
+    expect(analyzeRouteCachePolicy("app/api/admin/unused-import/route.ts", unusedImport, "private").declaresPrivateCache).toBe(false);
+  });
+
+  it("PRIVATE_CACHE_RE atpazīst reālas atbildes Cache-Control deklarācijas un helperus", () => {
+    const headerProp = `export async function GET() { return NextResponse.json({}, { headers: { "Cache-Control": "private, no-store" } }); }`;
+    const headerSet = `export async function GET() { const r = NextResponse.json({}); r.headers.set("Cache-Control", "no-store"); return r; }`;
+    const indirectConst = `
+      export async function GET() {
+        const pdfCache = "no-store, no-cache, must-revalidate, max-age=0, private";
+        return new Response("ok", { headers: { "Cache-Control": pdfCache } });
+      }
+    `;
+    const helperCall = `
+      import { noStoreJson } from "@/lib/http-private-cache";
+      export async function GET() { return noStoreJson({ ok: true }); }
+    `;
+
+    expect(analyzeRouteCachePolicy("app/api/admin/a/route.ts", headerProp, "private").declaresPrivateCache).toBe(true);
+    expect(analyzeRouteCachePolicy("app/api/admin/b/route.ts", headerSet, "private").declaresPrivateCache).toBe(true);
+    expect(analyzeRouteCachePolicy("app/api/admin/c/route.ts", indirectConst, "private").declaresPrivateCache).toBe(true);
+    expect(analyzeRouteCachePolicy("app/api/admin/d/route.ts", helperCall, "private").declaresPrivateCache).toBe(true);
   });
 });
