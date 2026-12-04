@@ -27,8 +27,6 @@
 }
 
 :root {
-  /* Home: ink ramp 0…1 from scroll (full #050505 ink at 50% silver; HomeScrollSurface drives) */
-  --home-surface-t: 0;
   /* Zilā skrejošā impulsa periods — 2× garāks nekā iepriekš (50 % lēnāks skrējiens) */
   --provin-scan-loop-dur: calc((7s / 3) * 2);
   /*
@@ -134,75 +132,6 @@ html:not([data-site-theme="light"]) main .bg-black {
 
 /* Nevis `* { backface-visibility: hidden }` — tas veido pārāk daudz kompozīcijas slāņu un mobilajā
    rada raustīšanos; antialiased gludinājums paliek `body` zemāk. */
-
-/* Mājas čaula: min-height — 100vh fallback, tad dvh (Safari < 15.4 u.c.) */
-.home-scroll-surface {
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-@media (max-width: 768px) {
-  /* Viens pagarināts hero fons — hero + 4 kartes; nav otra slāņa zem kartēm. */
-  .hero-bg-extended {
-    width: 100%;
-    background: var(--hero-orbit-bg-extended);
-  }
-
-  /* Orbit/band-a fons tikai vecākā; sekcija caurspīdīga, lai nav dubultā gradients. */
-  .hero-bg-extended #home-hero.marketing-hero-orbit-base.marketing-hero-orbit--s12.marketing-hero-section {
-    background: transparent !important;
-    box-shadow: none !important;
-  }
-
-  .hero-bg-extended .home-mobile-hero-cards,
-  .hero-bg-extended .home-mobile-hero-cards-section {
-    background: transparent !important;
-  }
-
-  .hero-bg-extended .home-mobile-hero-cards-section {
-    border-top: 0 !important;
-    box-shadow: none !important;
-  }
-}
-
-/* === HERO SPEEDOMETER (dekoratīvs) === */
-.hero-speedo-bezel,
-.hero-speedo-needle {
-  will-change: transform;
-}
-
-.hero-speedo-bezel {
-  animation: rotateSlow 56s linear infinite;
-}
-
-.hero-speedo-needle {
-  animation: heroSpeedoNeedleSweep 7s ease-in-out infinite alternate;
-}
-
-@keyframes rotateSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes heroSpeedoNeedleSweep {
-  from {
-    transform: rotate(-52deg);
-  }
-  to {
-    transform: rotate(52deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-speedo-bezel,
-  .hero-speedo-needle {
-    animation: none !important;
-  }
-}
 
 /* Hero — diskrēta „skenējoša” līnija (VIN / statusa indikators, ne reklāma) */
 .provin-diagnostic-scan-line {
@@ -609,46 +538,6 @@ html[data-site-theme="light"] .order-form-hero-field textarea:-webkit-autofill:f
   font-size: 8.4px;
 }
 
-/* Hero — „APPROVED BY IRISS” burtu ierašanās (2× lēnāks nekā sākotnējais temps) */
-.hero-approved-reveal {
-  position: relative;
-  display: inline-block;
-}
-
-.hero-approved-char {
-  display: inline-block;
-  opacity: 0;
-  animation: hero-approved-char-in 0.96s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes hero-approved-char-in {
-  0% {
-    opacity: 0;
-    transform: translateX(-0.38em);
-    filter: blur(3px);
-  }
-  60% {
-    filter: blur(0);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-    text-shadow:
-      0 0 14px rgb(188 198 212 / 0.35),
-      0 1px 0 rgb(0 0 0 / 0.55);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-approved-char {
-    animation: none !important;
-    opacity: 1 !important;
-    filter: none !important;
-    transform: none !important;
-    text-shadow: inherit;
-  }
-}
-
 /* Pieskāriena ierīcēs — Apple / Android vadlīnijas (~44px) galvenajām darbībām */
 @media (pointer: coarse) {
   .provin-btn:not(.provin-btn--compact) {
@@ -656,33 +545,7 @@ html[data-site-theme="light"] .order-form-hero-field textarea:-webkit-autofill:f
   }
 }
 
-/* Vienots „pacelšanās” efekts blokiem — tikai peles ierīcēm; mazāk kustības pie reduced-motion */
-.provin-lift {
-  transition:
-    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.28s ease,
-    border-color 0.22s ease,
-    background-color 0.22s ease;
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .provin-lift:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 14px 38px rgba(15, 23, 42, 0.1);
-    border-color: rgba(15, 23, 42, 0.12);
-  }
-
-  .provin-lift-strong:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 22px 52px rgba(15, 23, 42, 0.12);
-    border-color: rgba(15, 23, 42, 0.14);
-  }
-
-  .provin-lift-subtle:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
-  }
-
   .provin-btn:hover {
     background-color: var(--color-provin-accent-hover);
     transform: translateY(-2px);
@@ -703,17 +566,11 @@ html[data-site-theme="light"] .order-form-hero-field textarea:-webkit-autofill:f
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .provin-lift,
-  .provin-lift-strong,
-  .provin-lift-subtle,
   .provin-btn,
   .provin-btn-ghost {
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   }
 
-  .provin-lift:hover,
-  .provin-lift-strong:hover,
-  .provin-lift-subtle:hover,
   .provin-btn:hover,
   .provin-btn-ghost:hover {
     transform: none;
@@ -745,44 +602,6 @@ html[data-site-theme="light"] .order-form-hero-field textarea:-webkit-autofill:f
     background-color 0.2s ease,
     transform 0.22s ease,
     box-shadow 0.22s ease;
-}
-
-/* Agrāk: SVG feTurbulence — noņemts (vizuāli kā defekts). Atstāj tukšu slāni saderībai ar vecām klasēm. */
-.provin-noise,
-.provin-noise-dark {
-  background-image: none;
-}
-
-/** Atpakaļsaderība: vecā klase vairs nav obligāta, bet saglabā tīru #050505, ja kaut kur lietota. */
-.home-below-hero-cloud-layer {
-  background-color: #050505;
-}
-
-/* Wireframe fons — lēna „elpošana” (tikai transform, GPU) */
-@keyframes provin-wireframe-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  25% {
-    transform: translate3d(10px, -10px, 0);
-  }
-  50% {
-    transform: translate3d(-10px, -8px, 0);
-  }
-  75% {
-    transform: translate3d(-8px, 10px, 0);
-  }
-}
-
-.provin-wireframe-float {
-  animation: provin-wireframe-float 10s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .provin-wireframe-float {
-    animation: none;
-  }
 }
 
 /* Kreisā procesa sliede — etiķetes tikai virs sliedes (:hover / :focus-within), plūdeni */
@@ -1312,82 +1131,7 @@ html:not([data-site-theme="light"]) .home-service-comparison-select-col {
   color: var(--color-apple-text);
 }
 
-/* Peldošā WhatsApp — stikla virsma, PROVIN tumšā tēma (gaišā: site-theme-light.css). */
-.provin-whatsapp-fab {
-  position: fixed;
-  z-index: 90;
-  right: max(1.125rem, env(safe-area-inset-right, 0px));
-  bottom: max(1.125rem, env(safe-area-inset-bottom, 0px));
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: 9999px;
-  touch-action: manipulation;
-  text-decoration: none;
-  isolation: isolate;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  background: linear-gradient(155deg, rgb(255 255 255 / 0.11) 0%, rgb(255 255 255 / 0.04) 48%, rgb(0 0 0 / 0.12) 100%);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.28),
-    0 10px 32px rgb(0 0 0 / 0.42),
-    0 0 0 0 rgb(34 197 94 / 0);
-  transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease,
-    box-shadow 0.22s ease;
-}
-
-.provin-whatsapp-fab__ring {
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  border: 1px solid rgb(74 222 128 / 0.22);
-  opacity: 0;
-  transition: opacity 0.22s ease;
-  pointer-events: none;
-}
-
-.provin-whatsapp-fab__icon {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.provin-whatsapp-fab__svg {
-  width: 1.45rem;
-  height: 1.45rem;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
-}
-
-.provin-whatsapp-fab:hover {
-  transform: scale(1.06);
-  border-color: rgb(74 222 128 / 0.38);
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.22),
-    0 14px 36px rgb(0 0 0 / 0.45),
-    0 0 28px rgb(34 197 94 / 0.22);
-}
-
-.provin-whatsapp-fab:hover .provin-whatsapp-fab__ring {
-  opacity: 1;
-}
-
-.provin-whatsapp-fab:active {
-  transform: scale(0.96);
-}
-
-.provin-whatsapp-fab:focus-visible {
-  outline: 2px solid rgb(74 222 128 / 0.85);
-  outline-offset: 3px;
-}
-
-/* Google atsauksmes — stikla kartītes, tumšā tēma. */
+/* Peldošā WhatsApp — `provin-whatsapp-fab2` zemāk. Google atsauksmes — stikla kartītes, tumšā tēma. */
 .provin-google-reviews-rating-badge {
   display: inline-flex;
   align-items: center;

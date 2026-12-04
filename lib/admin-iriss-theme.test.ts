@@ -84,7 +84,6 @@ describe("IRISS 00-tema tokens", () => {
   it("keeps glass blur on bar / tab / sheet, not on ordinary buttons", () => {
     expect(css).toMatch(/button:not\(\.am-glass\)[\s\S]*backdrop-filter:\s*none/);
     expect(css).toMatch(/\.am-glass[\s\S]*backdrop-filter:\s*blur\(26px\)/);
-    expect(css).toMatch(/\.am-topbar-sticky\[data-stuck="true"\]/);
     expect(css).toMatch(/\.admin-sheet-panel\.am-glass/);
     expect(ios).toMatch(/:not\(:has\(\.admin-m\[data-section="iriss"\]\)\)[\s\S]*backdrop-filter:\s*blur\(12px\)/);
   });

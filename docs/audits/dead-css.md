@@ -1,6 +1,23 @@
 # Nelietots un dublēts CSS (PROVIN / IRISS / B2B)
 
-Datums: 2026-12-04. Solis 1: tikai audits un testu reģistrs (`it.todo`). **Kods un izskats nav mainīts.**
+Datums: 2026-12-04. **Solis 1:** audits + `it.todo`. **Solis 2 (2026-12-04):** izdzēsti tikai statusa „droši” atradumi, kurus apstiprināja `rg` (skat. zemāk). Izskats nav mērķēti mainīts.
+
+### Solis 2 - izpildīts
+
+| ID | Darbība |
+| --- | --- |
+| CSS-002..007 | Noņemts legacy bloks `app/globals.css` |
+| CSS-014 | Noņemts `provin-whatsapp-fab` v1 (aktīvs `provin-whatsapp-fab2`) |
+| CSS-019, CSS-020 | Noņemts `.am-topbar-sticky` no admin CSS; screenshots skripts uz `.am-topbar` |
+| CSS-027 | Noņemts tp5 `dealerInline*` / `dealerUnified*` bloks |
+| CSS-031 | Noņemts hero-v6 `.incLink` / `.guaranteeNote` |
+| CSS-038 | Noņemts ar CSS-004 (`rotateSlow`) |
+
+### Solis 2 - apzināti atstāts
+
+| ID | Iemesls |
+| --- | --- |
+| CSS-001 | `demo/page.module.css` ir **kopīgs hero modulis** (20+ `import` uz `/[locale]/page` u.c.), ne mirušs fails |
 
 Apjoms: `app/globals.css`, `app/admin/admin-motion.css`, admin/mobile un IRISS tēmu CSS, `*.module.css`, globālās `.b2b-*`, `components/test-pricing-5` (tp5), `components/home/v6` (hero/sections), Tailwind v4 (`@import "tailwindcss"`, `@theme`).
 
@@ -29,6 +46,8 @@ Legenda statusam:
 | Automātiski aizdomīgas globālās klases `globals.css` (bez `.tsx` atsauces) | 37 |
 | Automātiski aizdomīgas moduļu klases (tp5 izlase) | 40+ |
 | Reģistrēti audita punkti CSS-001..CSS-042 | 42 |
+| Atlikušie `it.todo` (`DEAD_CSS_KNOWN_DEBT_COUNT`) | 30 |
+| Solis 2 noņemtas CSS rindiņas (apt.) | ~450 |
 | `!important` `app/globals.css` | 32 |
 | `!important` `app/admin/iriss/iriss-admin.css` | 231 |
 
@@ -40,7 +59,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'page\\.module'` un `rg 'styles\\.' app/\\[locale\\]/demo` - 0 rezultātu; ir tikai `layout.tsx`, nav `page.tsx`.
 - **Risks:** zems; maršruts bez lapas.
 - **Ieteikums:** dzēst moduli vai piesaistīt eksistējošai demo lapai.
-- **Statuss:** droši
+- **Statuss:** ~~droši~~ **atstāts** (solis 2): fails aktīvi lietots; jāpārdēvē ceļš vēlāk
 
 ### CSS-002
 
@@ -48,7 +67,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'home-scroll-surface|HomeScrollSurface' --glob '*.{tsx,ts}'` - 0; komentārā minēts `HomeScrollSurface`, komponents vairs nav.
 - **Risks:** zems; mājas scroll tint ceļš noņemts.
 - **Ieteikums:** dzēst klasi un saistītos komentārus.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-003
 
@@ -56,7 +75,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'home-surface-t' .` - tikai definīcija `globals.css`.
 - **Risks:** zems; mainīgais netiek atjaunināts no JS.
 - **Ieteikums:** dzēst kopā ar CSS-002 atliekām.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-004
 
@@ -64,7 +83,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'hero-speedo|hero-bg-extended|heroSpeedoNeedleSweep' --glob '*.{tsx,ts,css}'` - tikai `globals.css`.
 - **Risks:** zems; vecais hero speedometer UI.
 - **Ieteikums:** dzēst bloku; hero v6 module sedz vizuāli citādi.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-005
 
@@ -72,7 +91,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'hero-approved' --glob '*.{tsx,ts}'` - 0.
 - **Risks:** zems.
 - **Ieteikums:** dzēst.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-006
 
@@ -80,7 +99,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'provin-lift' --glob '*.{tsx,ts}'` - 0.
 - **Risks:** zems.
 - **Ieteikums:** dzēst vai aizstāt ar Tailwind utilītām ja vajag nākotnē.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-007
 
@@ -88,7 +107,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'provin-noise|home-below-hero|provin-wireframe-float' --glob '*.{tsx,ts}'` - 0.
 - **Risks:** zems.
 - **Ieteikums:** dzēst legacy dekorāciju.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2); `.home-below-hero` (bez `-cloud-layer`) paliek
 
 ### CSS-008
 
@@ -144,7 +163,7 @@ Legenda statusam:
 - **Pierādījums:** `components/WhatsAppFab.tsx` lieto `provin-whatsapp-fab2`; `rg 'provin-whatsapp-fab[^2]' --glob '*.tsx'` - 0.
 - **Risks:** zems; duplicēts ar `.provin-whatsapp-fab2` tajā pašā failā (~1805).
 - **Ieteikums:** dzēst v1 bloku.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-015
 
@@ -184,7 +203,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'am-topbar-sticky' --glob '*.tsx'` - 0; `lib/admin-mobile-audit.test.ts` apzināti assertē, ka komponentēs nav.
 - **Risks:** zems CSS tilpums; tema failos vēl ir spēkā noteikumi (CSS-020).
 - **Ieteikums:** izņemt mirušo sticky bloku un sinhronizēt tēmas.
-- **Statuss:** lēmums
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-020
 
@@ -192,7 +211,7 @@ Legenda statusam:
 - **Pierādījums:** kā CSS-019; komponentēs klase netiek lietota.
 - **Risks:** zems.
 - **Ieteikums:** dzēst kopā ar CSS-019.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-021
 
@@ -248,7 +267,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'dealerInline|dealerUnified|dealerFeatureIcon' --glob '*.tsx'` - 0; aktīvi lietoti `dealerBrandChip`, `dealerBrandsPopup*` (`DealerHeroBrandChips`, `Tp5DealerBrandsTip`).
 - **Risks:** zems; ~400 rindiņas vecais layout.
 - **Ieteikums:** dzēst bloku pēc izmēru pārbaudes.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-028
 
@@ -280,7 +299,7 @@ Legenda statusam:
 - **Pierādījums:** `rg 'incLink|guaranteeNote' components/home/v6 --glob '*.tsx'` - 0.
 - **Risks:** zems.
 - **Ieteikums:** dzēst.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2)
 
 ### CSS-032
 
@@ -336,7 +355,7 @@ Legenda statusam:
 - **Pierādījums:** lietots tikai `.hero-speedo-bezel` (CSS-004).
 - **Risks:** zems.
 - **Ieteikums:** dzēst ar CSS-004.
-- **Statuss:** droši
+- **Statuss:** **izpildīts** (solis 2, kopā ar CSS-004)
 
 ### CSS-039
 
