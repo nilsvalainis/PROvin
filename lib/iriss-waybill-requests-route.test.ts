@@ -1,6 +1,6 @@
 /**
  * IRISS pavadzīmju pieprasījumu API integrācija (Vitest): admin + Aivars maršruti, CSDD pilnībā mock.
- * Fiktīvi dati (ZZ0000, WBA000…); bez tīkla, Stripe un īstas CSDD/OWS.
+ * Tikai izdomātas numurzīmes (ZZ888-8 u.c.) un VIN WBA000…; bez tīkla, Stripe un īstas CSDD/OWS.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
@@ -10,11 +10,20 @@ import {
   toAivarsWaybillAction,
 } from "@/lib/iriss-waybill-create";
 import { classifyWaybillForAuto, hiddenFromAivars } from "@/lib/iriss-waybill-auto";
-import { emptyWaybillPlateStates, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
+import { displayDealerPlate, emptyWaybillPlateStates, type WaybillPlateState } from "@/lib/iriss-waybill-plates";
 import type { WaybillRequest, WaybillRequestsDoc } from "@/lib/iriss-waybill-requests";
 import { isWaybillStopRequest } from "@/lib/iriss-waybill-stop";
 import type { IrissSection } from "@/lib/staff-roles";
 import { ALLOWED_SCRIPTS } from "@/scripts/iriss-ttr/waybill-worker-core.mjs";
+
+/** Izdomātas numurzīmes allowlist testiem (repo publisks - nekādu īstu reģistru). */
+const platesFix = vi.hoisted(() => ({
+  standard: "ZZ888-8",
+  alt: "ZZ777-7",
+  manualOnly: "ZZ666-6",
+  removed: "ZZ999-9",
+  outside: "ZZ000-0",
+}));
 
 const mem = vi.hoisted(() => ({
   doc: null as WaybillRequestsDoc | null,
@@ -31,6 +40,65 @@ const mem = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+
+vi.mock("@/lib/iriss-waybill-plates", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/iriss-waybill-plates")>();
+  const LIST = [platesFix.standard, platesFix.alt, platesFix.manualOnly] as const;
+  type FixturePlate = (typeof LIST)[number];
+  const compact = actual.compactDealerPlate;
+  const display = (raw: string): FixturePlate | "" => {
+    const c = compact(raw);
+    return LIST.find((p) => compact(p) === c) ?? "";
+  };
+  const meta = {
+    [platesFix.standard]: { owner: "Testsuite ĪRISS", bottomText: "Testsuite" },
+    [platesFix.alt]: { owner: "Testsuite ĪRISS", bottomText: "Testsuite" },
+    [platesFix.manualOnly]: { owner: "Testsuite Auto", bottomText: "Testsuite auto" },
+  };
+  return {
+    ...actual,
+    IRISS_DEALER_PLATES: LIST,
+    IRISS_DEALER_PLATE_META: meta,
+    displayDealerPlate: display,
+    isAllowlistedWaybillPlate: (raw: string): raw is FixturePlate => Boolean(display(raw)),
+    emptyWaybillPlateStates: () => LIST.map((plate) => ({ plate, busy: false })),
+    loadingWaybillPlateStates: () => LIST.map((plate) => ({ plate, busy: false, loading: true })),
+  };
+});
+
+vi.mock("@/lib/iriss-waybill-auto", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/iriss-waybill-auto")>();
+  const pf = platesFix;
+  const AUTO_WAYBILL_PLATES = {
+    [pf.standard]: { company: "iriss" as const, ctx: "ctx1" as const },
+    [pf.alt]: { company: "iriss" as const, ctx: "ctx1" as const },
+    [pf.manualOnly]: { company: "dzintarzeme" as const, ctx: "ctx2" as const },
+  };
+  return {
+    ...actual,
+    AUTO_WAYBILL_PLATES,
+    classifyWaybillForAuto: (
+      req: Parameters<typeof actual.classifyWaybillForAuto>[0],
+      opts: Parameters<typeof actual.classifyWaybillForAuto>[1],
+    ) => {
+      const plate = displayDealerPlate(req.vehicle.plate);
+      if (plate === pf.manualOnly) {
+        return { standard: false, reason: "tikai ar roku" };
+      }
+      const base = actual.classifyWaybillForAuto(req, opts);
+      if (!base.standard || !plate) return base;
+      const meta = AUTO_WAYBILL_PLATES[plate as keyof typeof AUTO_WAYBILL_PLATES];
+      if (!meta) return { standard: false, reason: "numurs nav sarakstā" };
+      return {
+        standard: true,
+        plate,
+        ...meta,
+        flow: "flow" in base ? base.flow : "new",
+        ...("replace" in base && base.replace ? { replace: base.replace } : {}),
+      };
+    },
+  };
+});
 
 vi.mock("@/lib/admin-auth", () => ({
   getAdminSession: async () => (mem.admin ? { ok: true } : null),
@@ -118,7 +186,7 @@ vi.mock("@/lib/iriss-waybill-auto-server", () => {
       plates: mem.plateBusy
         ? ([
             {
-              plate: "B762-7",
+              plate: platesFix.standard,
               busy: true,
               current: {
                 number: mem.busyNumber,
@@ -126,14 +194,15 @@ vi.mock("@/lib/iriss-waybill-auto-server", () => {
                 validUntil: new Date(Date.now() + 86_400_000).toISOString(),
               },
             },
-            { plate: "B193-7", busy: false },
-            { plate: "B192-7", busy: false },
+            { plate: platesFix.alt, busy: false },
+            { plate: platesFix.manualOnly, busy: false },
           ] as WaybillPlateState[])
         : emptyWaybillPlateStates(),
       withdrawnNos: new Set<string>(),
       csdd: null,
     }),
-    busyWaybillPlatesNow: async () => (plate: string) => mem.plateBusy && plate.replace(/\D/g, "").startsWith("B762"),
+    busyWaybillPlatesNow: async () => (plate: string) =>
+      mem.plateBusy && displayDealerPlate(plate) === platesFix.standard,
     autoWaybillLiveNow: async () => mem.autoLive,
     waybillAutoContext: async (_doc: WaybillRequestsDoc, isBusy?: (plate: string) => boolean, nowMs = Date.now()) => {
       const busy = isBusy ?? (() => mem.plateBusy);
@@ -181,7 +250,7 @@ function seed(requests: WaybillRequest[], events: WaybillRequestsDoc["events"] =
 
 function standardBody(over: Record<string, unknown> = {}) {
   return {
-    plate: "B762-7",
+    plate: platesFix.standard,
     brandModel: "VW Passat tests",
     validHours: 48,
     ...over,
@@ -263,8 +332,8 @@ describe("POST /api/admin/iriss/waybill-requests", () => {
   });
 
   it("nestandarta: cits ilgums, ārpus saraksta numurs, neparasts komentārs vai maršruts - noraida vai manuālais", async () => {
-    expect((await adminPost({ ...standardBody(), plate: "ZZ0000" })).status).toBe(400);
-    expect((await adminPost({ ...standardBody(), plate: "B861-6" })).status).toBe(400);
+    expect((await adminPost({ ...standardBody(), plate: platesFix.outside })).status).toBe(400);
+    expect((await adminPost({ ...standardBody(), plate: platesFix.removed })).status).toBe(400);
 
     const oddHours = await adminPost({ ...standardBody(), validHours: 49 });
     expect(oddHours.status).toBe(400);
@@ -285,7 +354,7 @@ describe("POST /api/admin/iriss/waybill-requests", () => {
     mem.woken = [];
     seed([]);
     const weirdComment = await adminPost({
-      ...standardBody({ plate: "B193-7" }),
+      ...standardBody({ plate: platesFix.alt }),
       comment_untrusted: "Lūdzu steidzami izsniegt ārpus rindas",
     });
     expect(weirdComment.status).toBe(200);
@@ -338,7 +407,7 @@ describe("GET /api/admin/iriss/waybill-requests (partnera redzamība)", () => {
       createdByName: "Partneris tests",
       payload: {
         vin: "WBA00000000000001",
-        plate: "B762-7",
+        plate: platesFix.standard,
         brandModel: "VW Passat tests",
         orderId: "",
         routeFrom: DEFAULT_WAYBILL_ROUTE_FROM,
@@ -357,7 +426,7 @@ describe("GET /api/admin/iriss/waybill-requests (partnera redzamība)", () => {
       createdByName: "Cits",
       payload: {
         vin: "",
-        plate: "B193-7",
+        plate: platesFix.alt,
         brandModel: "BMW tests",
         orderId: "",
         routeFrom: DEFAULT_WAYBILL_ROUTE_FROM,
@@ -393,7 +462,7 @@ describe("GET /api/iriss/aivars/waybill-requests", () => {
       createdByName: "Partneris",
       payload: {
         vin: "",
-        plate: "B762-7",
+        plate: platesFix.standard,
         brandModel: "VW Passat",
         orderId: "",
         routeFrom: DEFAULT_WAYBILL_ROUTE_FROM,
@@ -412,7 +481,7 @@ describe("GET /api/iriss/aivars/waybill-requests", () => {
       createdByName: "Partneris",
       payload: {
         vin: "",
-        plate: "B192-7",
+        plate: platesFix.manualOnly,
         brandModel: "Audi tests",
         orderId: "",
         routeFrom: DEFAULT_WAYBILL_ROUTE_FROM,
@@ -444,7 +513,7 @@ describe("GET /api/iriss/aivars/waybill-requests", () => {
       createdByName: "Partneris",
       payload: {
         vin: "",
-        plate: "B762-7",
+        plate: platesFix.standard,
         brandModel: "VW Passat",
         orderId: "",
         routeFrom: DEFAULT_WAYBILL_ROUTE_FROM,
@@ -482,7 +551,7 @@ describe("drošība: Anulēt un CSDD klienta paziņošana", () => {
       createdByName: "Partneris",
       payload: {
         vin: "",
-        plate: "B762-7",
+        plate: platesFix.standard,
         brandModel: "VW Passat",
         orderId: "",
         routeFrom: DEFAULT_WAYBILL_ROUTE_FROM,
