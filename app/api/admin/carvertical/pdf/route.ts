@@ -6,6 +6,7 @@ import { readCarverticalAutoStatus, readCarverticalPdf } from "@/lib/carvertical
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { downloadOrderDropboxFile } from "@/lib/order-dropbox";
 import { isInsideDropboxFolder } from "@/lib/iriss-autoparks-dropbox-path";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { provOrdersDropboxRoot } from "@/lib/ltab-dropbox";
 
 export const runtime = "nodejs";
@@ -32,11 +33,11 @@ export async function GET(req: Request) {
     }
   }
   if (!bytes) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const name = status.pdf.name.replace(/[^\w .-]+/g, "_");
+  const name = status.pdf.name || "carvertical.pdf";
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `inline; filename="${name}"`,
+      "content-disposition": contentDispositionHeader(name, "inline", "carvertical.pdf"),
       "cache-control": "private, no-store",
     },
   });

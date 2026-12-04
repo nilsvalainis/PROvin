@@ -8,6 +8,7 @@ import {
 } from "@/lib/admin-notify-blob-constants";
 import { NOTIFY_REPORT_MAX_ATTACHMENTS_BYTES } from "@/lib/notify-report-email-limits";
 import { sanitizeAttachmentFilename } from "@/lib/email/notify-attachments-parse";
+import { vercelBlobPathHasPrefix } from "@/lib/vercel-blob-path";
 import { dealerAttachmentFilename } from "@/lib/dealer-send-extra-files";
 import type { ReportReadyMailAttachment } from "@/lib/email/send-transactional";
 
@@ -55,7 +56,7 @@ export async function fetchNotifyBlobAttachmentsForEmail(
   if (!isSafeStripeCheckoutSessionId(sid)) {
     throw new Error("invalid_session_id");
   }
-  const expectedNeedle = `/${notifyPortfolioPathPrefix(sid)}/`;
+  const expectedPrefix = notifyPortfolioPathPrefix(sid).split("/");
 
   let total = 0;
   const out: ReportReadyMailAttachment[] = [];
@@ -71,8 +72,7 @@ export async function fetchNotifyBlobAttachmentsForEmail(
     }
     if (u.protocol !== "https:") throw new Error("invalid_blob_url");
     if (!isNotifyBlobHostname(u.hostname)) throw new Error("invalid_blob_host");
-    const path = decodeURIComponent(u.pathname);
-    if (!path.includes(expectedNeedle)) throw new Error("blob_path_session_mismatch");
+    if (!vercelBlobPathHasPrefix(u.pathname, expectedPrefix)) throw new Error("blob_path_session_mismatch");
 
     const res = await get(urlStr, { access: "private", token: blobToken, useCache: false });
     if (!res || res.statusCode !== 200 || !res.stream) {

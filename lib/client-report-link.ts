@@ -193,6 +193,8 @@ export function isSafeClientReportArchiveBlobPath(p: string, prefix: string, ses
 /** Lejupielādes nosaukums: tikai drošas zīmes (Content-Disposition). */
 export function safeClientReportPdfFilename(name: string | null | undefined): string {
   const base = String(name ?? "")
+    .replace(/[/\\]+/g, "")
+    .replace(/\.\./g, "")
     .replace(/^v\d+-/i, "")
     .replace(/[^A-Za-z0-9._-]+/g, "_")
     .replace(/_+/g, "_")

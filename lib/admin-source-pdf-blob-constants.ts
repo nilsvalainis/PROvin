@@ -5,6 +5,8 @@
  * JSON, tāpēc lielākus failus klients augšupielādē tieši uz Blob un serveris tos lejupielādē.
  */
 
+import { vercelBlobPathHasPrefix } from "@/lib/vercel-blob-path";
+
 export const SOURCE_PDF_BLOB_PREFIX = "admin-source-pdf";
 
 /** Virs šī izmēra PDF ceļo caur Blob, nevis pieprasījuma ķermenī. */
@@ -37,12 +39,8 @@ export function isAllowedSourcePdfBlobUrl(sessionId: string, urlStr: string): bo
   if (u.protocol !== "https:") return false;
   if (u.username || u.password) return false;
   if (!isVercelBlobHostname(u.hostname)) return false;
-  const expected = `/${sourcePdfBlobPathPrefix(sid)}/`;
-  try {
-    return decodeURIComponent(u.pathname).includes(expected);
-  } catch {
-    return false;
-  }
+  const prefix = sourcePdfBlobPathPrefix(sid).split("/");
+  return vercelBlobPathHasPrefix(u.pathname, prefix);
 }
 
 export type SourcePdfBlobRef = { url: string; name?: string };
