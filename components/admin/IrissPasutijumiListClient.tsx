@@ -24,8 +24,14 @@ import {
   irissListRowPowerKwLabel,
   irissPasutijumsToListRow,
 } from "@/lib/iriss-pasutijumi-list-row";
-import { parseIrissOrderBudget } from "@/lib/iriss-listings-orders";
 import { IRISS_LIST_SORT_LABEL } from "@/lib/iriss-pasutijumi-list-view";
+import {
+  buildDefaultIrissPasutijumiListOrder,
+  orderIrissPasutijumiPinnedByIds,
+  orderIrissPasutijumiUnpinnedByIds,
+  sortIrissPasutijumiListRows,
+  type IrissPasutijumiListSortMode,
+} from "@/lib/iriss-pasutijumi-list-sort";
 import { IRISS_ORDERS_LIST_PAGE, irissNextWindowLimit, irissWindowSlice } from "@/lib/iriss-list-window";
 import {
   IRISS_ORDER_STAGES,
@@ -57,7 +63,7 @@ import { AdminMobileSheet } from "@/components/admin/AdminMobileSheet";
 import { AdminMobileRoundBtn, AdminMobileSearchField, AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
 import { IrissLimitsMobileDot, IrissLimitsSidebarCard, useIrissLimits } from "@/components/admin/IrissLimitsSidebarCard";
 
-type SortMode = IrissOrderSortMode;
+type SortMode = IrissPasutijumiListSortMode;
 
 const SORT_MODES: readonly SortMode[] = [
   "created_desc",
@@ -87,79 +93,10 @@ function useNarrowIrissSwipeViewport(): boolean {
   );
 }
 
-/** Kārtošanai budžeta augšējā robeža (`12000-15000` → 15000). */
-function budgetToNumber(v: string): number {
-  return parseIrissOrderBudget(v) ?? Number.NaN;
-}
-
-function sortCore(rows: IrissPasutijumsListRow[], mode: SortMode): IrissPasutijumsListRow[] {
-  if (mode === "created_desc") return [...rows].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
-  if (mode === "created_asc") return [...rows].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
-  if (mode === "brand_asc")
-    return [...rows].sort((a, b) => a.brandModel.localeCompare(b.brandModel, "lv", { sensitivity: "base" }));
-  if (mode === "brand_desc")
-    return [...rows].sort((a, b) => b.brandModel.localeCompare(a.brandModel, "lv", { sensitivity: "base" }));
-  if (mode === "budget_asc")
-    return [...rows].sort((a, b) => {
-      const na = budgetToNumber(a.totalBudget);
-      const nb = budgetToNumber(b.totalBudget);
-      if (!Number.isFinite(na) && !Number.isFinite(nb)) return 0;
-      if (!Number.isFinite(na)) return 1;
-      if (!Number.isFinite(nb)) return -1;
-      return na - nb;
-    });
-  return [...rows].sort((a, b) => {
-    const na = budgetToNumber(a.totalBudget);
-    const nb = budgetToNumber(b.totalBudget);
-    if (!Number.isFinite(na) && !Number.isFinite(nb)) return 0;
-    if (!Number.isFinite(na)) return 1;
-    if (!Number.isFinite(nb)) return -1;
-    return nb - na;
-  });
-}
-
-function orderPinnedByIds(pinned: IrissPasutijumsListRow[], orderIds: string[]): IrissPasutijumsListRow[] {
-  const map = new Map(pinned.map((r) => [r.id, r]));
-  const ordered: IrissPasutijumsListRow[] = [];
-  const seen = new Set<string>();
-  for (const id of orderIds) {
-    const it = map.get(id);
-    if (it) {
-      ordered.push(it);
-      seen.add(id);
-    }
-  }
-  const missing = pinned.filter((r) => !seen.has(r.id));
-  missing.sort((a, b) => (a.pinnedAt < b.pinnedAt ? 1 : a.pinnedAt > b.pinnedAt ? -1 : 0));
-  return [...ordered, ...missing];
-}
-
-function orderUnpinnedByIds(unpinned: IrissPasutijumsListRow[], orderIds: string[], mode: SortMode): IrissPasutijumsListRow[] {
-  const map = new Map(unpinned.map((r) => [r.id, r]));
-  const ordered: IrissPasutijumsListRow[] = [];
-  const seen = new Set<string>();
-  for (const id of orderIds) {
-    const it = map.get(id);
-    if (it) {
-      ordered.push(it);
-      seen.add(id);
-    }
-  }
-  const missing = unpinned.filter((r) => !seen.has(r.id));
-  ordered.push(...sortCore(missing, mode));
-  return ordered;
-}
-
-function buildDefaultListOrder(rows: IrissPasutijumsListRow[], mode: SortMode): IrissPasutijumiListOrder {
-  const pinned = rows
-    .filter((r) => Boolean(r.pinnedAt))
-    .sort((a, b) => (a.pinnedAt < b.pinnedAt ? 1 : a.pinnedAt > b.pinnedAt ? -1 : 0));
-  const unpinned = sortCore(
-    rows.filter((r) => !r.pinnedAt),
-    mode,
-  );
-  return { pinnedOrder: pinned.map((r) => r.id), unpinnedOrder: unpinned.map((r) => r.id) };
-}
+const sortCore = sortIrissPasutijumiListRows;
+const orderPinnedByIds = orderIrissPasutijumiPinnedByIds;
+const orderUnpinnedByIds = orderIrissPasutijumiUnpinnedByIds;
+const buildDefaultListOrder = buildDefaultIrissPasutijumiListOrder;
 
 async function persistListOrder(order: IrissPasutijumiListOrder): Promise<boolean> {
   try {

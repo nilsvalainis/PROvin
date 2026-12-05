@@ -28,6 +28,7 @@ import {
   partitionAdminOrdersActiveFirst,
   sortAdminOrdersIncompleteFirst,
 } from "@/lib/admin-audit-deadline-complete";
+import { patchAdminOrdersListSearchParams } from "@/lib/admin-orders-list-url";
 import { AdminAuditDeadlineCell } from "@/components/admin/AdminAuditDeadlineCell";
 import { AdminMobileIcon } from "@/components/admin/mobile/AdminMobileIcon";
 import { AmxChip, AmxProductChip, AmxStatusIcon } from "@/components/admin/mobile/AdminMobileGlass";
@@ -576,14 +577,11 @@ function AdminOrdersMobileChrome({
   const first = useRef(true);
 
   const push = (next: { q?: string; sort?: string }) => {
-    const p = new URLSearchParams(sp.toString());
-    const nq = next.q ?? q;
-    if (nq.trim()) p.set("q", nq.trim());
-    else p.delete("q");
     const ns = next.sort ?? sort;
-    if (ns === "oldest") p.set("sort", "oldest");
-    else p.delete("sort");
-    p.delete("limit");
+    const p = patchAdminOrdersListSearchParams(sp, {
+      q: next.q ?? q,
+      sort: ns === "oldest" ? "oldest" : "newest",
+    });
     const qs = p.toString();
     startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };

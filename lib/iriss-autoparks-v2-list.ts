@@ -10,6 +10,7 @@ import { autoparksCarArchived, type AutoparksCar, type AutoparksOwner, type Auto
 import { isTransitWithoutLogistics } from "@/lib/iriss-autoparks-transit";
 import { priceSheetState } from "@/lib/iriss-autoparks-v2-cenu-lapa";
 import { AUTOPARKS_V2_STATUS_ORDER, autoparksV2Title, carV2Of, v2RegistryStatus, type AutoparksV2State, type V2VatMode } from "@/lib/iriss-autoparks-v2";
+import { compareIsoDateTimeWithId, compareLocaleLvWithId, compareYmdDate } from "@/lib/list-sort";
 
 export type AutoparksV2ListRow = {
   id: string;
@@ -60,14 +61,14 @@ export const AUTOPARKS_V2_SORT_LV: Record<AutoparksV2Sort, string> = {
 export function sortAutoparksV2Rows(rows: readonly AutoparksV2ListRow[], sort: AutoparksV2Sort): AutoparksV2ListRow[] {
   if (sort === "process") return [...rows];
   const byMake = (a: AutoparksV2ListRow, b: AutoparksV2ListRow) =>
-    (a.make || a.title).localeCompare(b.make || b.title, "lv", { sensitivity: "base" }) || a.title.localeCompare(b.title, "lv");
+    compareLocaleLvWithId(a.make || a.title, b.make || b.title, a.id, b.id) ||
+    compareLocaleLvWithId(a.title, b.title, a.id, b.id);
   const out = [...rows];
   if (sort === "make") return out.sort(byMake);
   if (sort === "date_desc" || sort === "date_asc") {
-    const dir = sort === "date_desc" ? -1 : 1;
     return out.sort((a, b) => {
       if (!a.purchaseDate !== !b.purchaseDate) return a.purchaseDate ? -1 : 1;
-      return (a.purchaseDate.localeCompare(b.purchaseDate) * dir) || byMake(a, b);
+      return compareYmdDate(a.purchaseDate, b.purchaseDate, sort === "date_desc" ? "desc" : "asc") || byMake(a, b);
     });
   }
   const dir = sort === "sum_desc" ? -1 : 1;
@@ -148,7 +149,9 @@ export type AutoparksV2Section = { status: AutoparksStatus; rows: AutoparksV2Lis
 export function groupAutoparksV2Rows(rows: readonly AutoparksV2ListRow[]): AutoparksV2Section[] {
   return AUTOPARKS_V2_STATUS_ORDER.map((status) => ({
     status,
-    rows: rows.filter((r) => r.status === status).sort((a, b) => b.statusChangedAt.localeCompare(a.statusChangedAt)),
+    rows: rows
+      .filter((r) => r.status === status)
+      .sort((a, b) => compareIsoDateTimeWithId(a.statusChangedAt, b.statusChangedAt, a.id, b.id, "desc")),
   })).filter((s) => s.rows.length > 0);
 }
 

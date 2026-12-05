@@ -9,6 +9,7 @@ import { normalizeIrissListingLinkList } from "@/lib/iriss-listing-link-lists";
 import { IRISS_STALE_REVISION, parseExpectedIrissRevision, prepareIrissScanWrite } from "@/lib/iriss-scan-save-safety";
 import { parseIrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 import { keepStoredIrissScanCriteria } from "@/lib/iriss-scan-save-safety";
+import { compareIrissScanRowsByUpdatedDesc } from "@/lib/iriss-scan-list-order";
 import { emptyIrissScanRecord, type IrissScanListOrder, type IrissScanListRow, type IrissScanRecord } from "@/lib/iriss-scan-types";
 import { isMarketplaceVehicleCategory } from "@/lib/marketplace/types";
 
@@ -137,7 +138,7 @@ function listRowsBlobPathname(prefix: string): string {
 }
 
 function sortRowsByUpdatedDesc(rows: IrissScanListRow[]): IrissScanListRow[] {
-  return [...rows].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+  return [...rows].sort(compareIrissScanRowsByUpdatedDesc);
 }
 
 function invalidateScanListCache(): void {

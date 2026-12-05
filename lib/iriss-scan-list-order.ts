@@ -1,11 +1,15 @@
+import { compareIsoDateTimeWithId } from "@/lib/list-sort";
 import type { IrissScanListOrder, IrissScanListRow } from "@/lib/iriss-scan-types";
+
+export function compareIrissScanRowsByUpdatedDesc(a: IrissScanListRow, b: IrissScanListRow): number {
+  return compareIsoDateTimeWithId(a.updatedAt, b.updatedAt, a.id, b.id, "desc");
+}
 
 export function orderIrissScanListRows(
   rows: readonly IrissScanListRow[],
   order: IrissScanListOrder | null,
 ): IrissScanListRow[] {
-  const byUpdated = (a: IrissScanListRow, b: IrissScanListRow) =>
-    a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0;
+  const byUpdated = compareIrissScanRowsByUpdatedDesc;
   if (!order) return [...rows].sort(byUpdated);
   const map = new Map(rows.map((r) => [r.id, r]));
   const used = new Set<string>();
