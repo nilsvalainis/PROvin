@@ -19,6 +19,7 @@ import {
   isAllowlistedWaybillPlate,
   type IrissDealerPlate,
 } from "@/lib/iriss-waybill-plates";
+import { MS_PER_HOUR } from "@/lib/time-units";
 
 export const AIVARS_ACTION_CREATE_WAYBILL = "create_waybill" as const;
 export { AIVARS_ACTION_STOP_WAYBILL };
@@ -29,6 +30,7 @@ export const WAYBILL_ROUTE_MAX = 80;
 export const WAYBILL_VALID_MAX_DAYS = 90;
 export const WAYBILL_VALID_MAX_HOURS = 48;
 export const DEFAULT_WAYBILL_VALID_HOURS = 48;
+export const WAYBILL_VALID_MAX_MS = WAYBILL_VALID_MAX_HOURS * MS_PER_HOUR;
 export const WAYBILL_PLATE_MAX = 12;
 export const DEFAULT_WAYBILL_ROUTE_FROM = "Tukums, Rīgas iela";
 export const DEFAULT_WAYBILL_ROUTE_TO = "Tukuma CSDD";

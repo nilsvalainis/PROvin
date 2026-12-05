@@ -11,6 +11,7 @@ import {
   buildClientLinkWhatsAppUrl,
   CLIENT_LINK_DEFAULT_AMOUNT_CENTS,
   CLIENT_LINK_DEFAULT_PRODUCT,
+  CLIENT_LINK_DEFAULT_VALIDITY_HOURS,
   CLIENT_LINK_FULFILLMENT,
   CLIENT_LINK_PATH_PREFIX,
   clientLinkAbsoluteUrl,
@@ -79,7 +80,7 @@ describe("amount and expiry", () => {
   it("expires after the chosen hours from createdAt", () => {
     const created = "2026-10-14T10:00:00.000Z";
     const exp = expiresAtFromCreated(created, 48);
-    expect(Date.parse(exp) - Date.parse(created)).toBe(48 * 60 * 60 * 1000);
+    expect(Date.parse(exp) - Date.parse(created)).toBe(CLIENT_LINK_DEFAULT_VALIDITY_HOURS * 60 * 60 * 1000);
     expect(isClientLinkExpired(exp, Date.parse(created) + 47 * 60 * 60 * 1000)).toBe(false);
     expect(isClientLinkExpired(exp, Date.parse(created) + 48 * 60 * 60 * 1000)).toBe(true);
   });

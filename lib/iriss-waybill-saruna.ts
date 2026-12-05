@@ -1,10 +1,12 @@
+import { WAYBILL_VALID_MAX_MS } from "@/lib/iriss-waybill-create";
 import { shouldCloseModalBackdrop } from "@/lib/modal-backdrop-close";
+import { MS_PER_DAY } from "@/lib/time-units";
 import { waybillLifecycleLabel } from "@/lib/iriss-pavadzimes-lifecycle";
 import type { IrissPavadzimeLifecycle } from "@/lib/iriss-pavadzimes-types";
 
-export const SARUNA_UNREAD_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+export const SARUNA_UNREAD_WINDOW_MS = 7 * MS_PER_DAY;
 /** Overlay rāda tikai pēdējās 48h; vecākas ziņas neielādē UI. */
-export const SARUNA_VISIBLE_WINDOW_MS = 48 * 60 * 60 * 1000;
+export const SARUNA_VISIBLE_WINDOW_MS = WAYBILL_VALID_MAX_MS;
 export const SARUNA_SEEN_STORAGE_KEY = "iriss-waybill-saruna-seen";
 
 export type SarunaCloseReason = "escape" | "outside" | "button";

@@ -3,6 +3,7 @@
  * Tīra loģika bez React.
  */
 import type { IrissPavadzimeRecord } from "@/lib/iriss-pavadzimes-types";
+import { WAYBILL_VALID_MAX_MS } from "@/lib/iriss-waybill-create";
 
 export type WaybillCalendarTone = "active" | "soon" | "expired";
 
@@ -197,7 +198,7 @@ export function waybillEndsLabel(untilMs: number, nowMs: number): string {
   return `${u.d}.${u.m}., ${u.hm}`;
 }
 
-const CARD_SCALE_MS = 48 * 3_600_000;
+const CARD_SCALE_MS = WAYBILL_VALID_MAX_MS;
 
 /** Katram tirdzniecības numuram: aktīvā pavadzīme (auto, VIN, beigas, atlikums) vai "brīvs" + pēdējā. */
 export function waybillPlateCards(rows: readonly CardRow[], plates: readonly string[], nowMs: number): WaybillPlateCard[] {

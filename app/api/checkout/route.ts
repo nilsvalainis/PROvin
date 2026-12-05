@@ -26,6 +26,7 @@ import {
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
 import { getCheckoutIntakeCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
+import { AUDIT_PRICE_CENTS } from "@/lib/product-prices";
 
 export const runtime = "nodejs";
 
@@ -43,7 +44,7 @@ const NOTES_MAX = 500;
 const NAME_MAX = 120;
 
 /** Legacy `/api/checkout` — PROVIN AUDITS (99,99 €). MINI/AUDITS homepage checkout: `/api/checkout/test-pricing`. */
-const AUDIT_UNIT_AMOUNT_CENTS = 9999;
+const AUDIT_UNIT_AMOUNT_CENTS = AUDIT_PRICE_CENTS;
 
 type CheckoutBody = {
   vin?: unknown;

@@ -7,6 +7,7 @@ import {
   type B2bWalletProductId,
 } from "@/lib/b2b-wallet";
 import { emptyB2bPartnerEmbed, parseB2bPartnerEmbed, type B2bPartnerEmbedSettings } from "@/lib/b2b-partner-embed";
+import { parseEuroTextToCents } from "@/lib/money-eur";
 
 export type B2bPartnerStatus = "active" | "disabled";
 
@@ -127,12 +128,7 @@ export function parseB2bPartnerPrices(raw: unknown): B2bPartnerPriceOverrides {
 
 /** Euro tekstu (79,99 / 79.99) -> centi; tukšs = null (kataloga noklusējums). */
 export function euroTextToCents(raw: string): number | null | "invalid" {
-  const t = raw.trim().replace(/\s/g, "").replace("€", "").replace(",", ".");
-  if (!t) return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return "invalid";
-  const euros = Number(t);
-  if (!Number.isFinite(euros) || euros <= 0 || euros > 1_000_000) return "invalid";
-  return Math.round(euros * 100);
+  return parseEuroTextToCents(raw, { maxCents: 1_000_000 });
 }
 
 export function centsToEuroInput(cents: number | null): string {

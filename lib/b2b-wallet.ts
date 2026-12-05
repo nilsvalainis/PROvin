@@ -1,4 +1,10 @@
 import type { B2bPartnerPlanId } from "@/lib/b2b-partner-copy";
+import { formatEurFromCents, parseEuroTextToCents } from "@/lib/money-eur";
+import {
+  B2B_DEALER_RAW_DEFAULT_CENTS,
+  BUSINESS_CATALOG_CENTS,
+  DEALER_CATALOG_CENTS,
+} from "@/lib/product-prices";
 
 /**
  * Partnera priekšapmaksas maks EUR (centos).
@@ -25,9 +31,27 @@ export type B2bWalletProductSpec = {
 };
 
 export const B2B_WALLET_PRODUCTS: Record<B2bWalletProductId, B2bWalletProductSpec> = {
-  business: { id: "business", defaultCents: 6999, minCents: 6999, plan: "business", refundOnNoData: false },
-  dealer_raw: { id: "dealer_raw", defaultCents: 1999, minCents: 1199, plan: "dealer", refundOnNoData: true },
-  dealer_pro: { id: "dealer_pro", defaultCents: 2499, minCents: 1499, plan: "dealer", refundOnNoData: true },
+  business: {
+    id: "business",
+    defaultCents: BUSINESS_CATALOG_CENTS,
+    minCents: BUSINESS_CATALOG_CENTS,
+    plan: "business",
+    refundOnNoData: false,
+  },
+  dealer_raw: {
+    id: "dealer_raw",
+    defaultCents: B2B_DEALER_RAW_DEFAULT_CENTS,
+    minCents: 1199,
+    plan: "dealer",
+    refundOnNoData: true,
+  },
+  dealer_pro: {
+    id: "dealer_pro",
+    defaultCents: DEALER_CATALOG_CENTS,
+    minCents: 1499,
+    plan: "dealer",
+    refundOnNoData: true,
+  },
 };
 
 export function isB2bWalletProductId(value: unknown): value is B2bWalletProductId {
@@ -191,18 +215,12 @@ export function canAffordCheapestB2bWalletProduct(
 }
 
 export function formatB2bWalletEuro(cents: number): string {
-  const sign = cents < 0 ? "-" : "";
-  return `${sign}${(Math.abs(cents) / 100).toFixed(2).replace(".", ",")} €`;
+  return formatEurFromCents(cents);
 }
 
 /** „79,99” / „79.99” / „79,99 €” -> centi. Tukšs = null. */
 export function parseB2bEuroInput(raw: string): number | null | "invalid" {
-  const t = raw.trim().replace(/\s/g, "").replace("€", "").replace(",", ".");
-  if (!t) return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return "invalid";
-  const euros = Number(t);
-  if (!Number.isFinite(euros) || euros <= 0 || euros > 1_000_000) return "invalid";
-  return Math.round(euros * 100);
+  return parseEuroTextToCents(raw, { maxCents: 1_000_000 });
 }
 
 export type B2bWalletPriceValidation =

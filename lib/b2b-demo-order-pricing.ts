@@ -1,8 +1,7 @@
 import { parsePriceLike } from "@/lib/iriss-price-format";
 import { assertSameTenant } from "@/lib/b2b-demo-isolation";
 import type { B2bDemoOffer, B2bDemoOrder, B2bDemoSettings, B2bDemoVatMode } from "@/lib/b2b-demo-types";
-
-const LV_VAT_RATE = 0.21;
+import { LV_VAT_RATE } from "@/lib/iriss-listings-cost";
 
 export type B2bDemoPdfPriceLine = {
   label: string;

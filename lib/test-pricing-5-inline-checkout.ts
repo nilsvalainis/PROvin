@@ -7,6 +7,12 @@ import {
 import { HOME_PRICING_CHECKOUT_SOURCE } from "@/lib/home-pricing-checkout";
 import { TP5_CHECKOUT_SOURCE } from "@/lib/test-pricing-5-checkout-routing";
 import type { TestPricingPlanId } from "@/lib/test-pricing-plans";
+import {
+  AUDIT_PRICE_CENTS,
+  DEALER_CATALOG_CENTS,
+  KOREA_USA_CATALOG_CENTS,
+  MINI_CATALOG_CENTS,
+} from "@/lib/product-prices";
 
 export const TP5_INLINE_CHECKOUT_SOURCE = "test-pricing-5" as const;
 
@@ -26,25 +32,25 @@ export const TP5_STRIPE_CHECKOUT_PRODUCT: Record<
     productName: "PROVIN MINI",
     productDesc:
       "Latvijā ekspluatētiem auto. Bez maksas starptautisko datubāžu pārbaudes. Citiem auto izvēlies PROVIN AUDITU.",
-    amountCents: 3999,
+    amountCents: MINI_CATALOG_CENTS,
   },
   premium: {
     productName: "PROVIN AUDITS",
     productDesc:
       "Pilna vēstures pārbaude maksas datubāzēs, sludinājuma un risku analīze.",
-    amountCents: 9999,
+    amountCents: AUDIT_PRICE_CENTS,
   },
   dealer: {
     productName: "Oficiālā dīlera servisa vēstures dati",
     productDesc:
       "Oficiālie dīlera servisa vēstures ieraksti. Ja dati nav pieejami, 100% naudas atmaksa.",
-    amountCents: 2499,
+    amountCents: DEALER_CATALOG_CENTS,
   },
   koreaUsa: {
     productName: "ASV UN KOREJA",
     productDesc:
       "ASV un Korejas reģistru, izsoļu arhīva un bojājumu pārbaude. Ja dati nav pieejami, 100% naudas atmaksa.",
-    amountCents: 1999,
+    amountCents: KOREA_USA_CATALOG_CENTS,
   },
 };
 

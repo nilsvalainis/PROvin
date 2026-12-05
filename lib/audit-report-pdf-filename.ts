@@ -1,4 +1,5 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
+import { MINI_CATALOG_CENTS } from "@/lib/product-prices";
 import type { CheckoutLineKind } from "@/lib/stripe-session";
 
 /**
@@ -122,7 +123,7 @@ export type ProvinAuditPdfProductBrand =
   | "PROVIN_BUSINESS";
 
 /** MINI = 39,99 €; AUDITS = 99,99 € (un vecāki 79,99 € audit pasūtījumi). */
-const MINI_AMOUNT_CENTS = 3999;
+const MINI_AMOUNT_CENTS = MINI_CATALOG_CENTS;
 
 export function resolveProvinAuditPdfProductBrand(args: {
   checkoutLine?: CheckoutLineKind | string | null;

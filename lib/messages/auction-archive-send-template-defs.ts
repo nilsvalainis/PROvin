@@ -1,4 +1,6 @@
+import { formatEurFromCents } from "@/lib/money-eur";
 import type { MessageTemplateDef, MessageTemplateVar } from "@/lib/messages/types";
+import { AUDIT_PRICE_CENTS } from "@/lib/product-prices";
 
 /**
  * «Izsoļu arhīvs» kā atsevišķs pakalpojums - «Sūtīt klientam» logs (Nils 23.11): tie paši 3 gadījumi un
@@ -28,7 +30,7 @@ const AUDITS_SAITE: MessageTemplateVar = {
 const OFFER_VARS: MessageTemplateVar[] = [
   { key: "jau_samaksats", label: "Jau samaksāts", sample: "24,99 €" },
   { key: "piemaksa", label: "Piemaksa", sample: "75,00 €" },
-  { key: "kopa", label: "Kopā", sample: "99,99 €" },
+  { key: "kopa", label: "Kopā", sample: formatEurFromCents(AUDIT_PRICE_CENTS) },
   { key: "maksajuma_saite", label: "Piedāvājuma saite (tukša = bez piedāvājuma)", sample: "https://www.provin.lv/lv/papildinajums/…" },
 ];
 const REVIEW: MessageTemplateVar = {
