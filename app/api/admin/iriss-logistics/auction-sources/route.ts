@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireIrissLogisticsApi, irissLogisticsScopeHeader } from "@/lib/iriss-logistics-access";
+import { irissLogisticsScopeHeader, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 import { createLogisticsAuctionSource, normalizeLogisticsAuctionSource } from "@/lib/iriss-logistics-auction-sources";
 import {
   getIrissLogisticsStorageState,
@@ -29,6 +29,8 @@ export async function GET() {
 export async function PUT(req: Request) {
   const gate = await requireIrissLogisticsApi();
   if (!gate.ok) return gate.response;
+  const denied = logisticsCabinetWriteForbidden(gate.actor);
+  if (denied) return denied;
   let body: unknown = {};
   try {
     body = await req.json();
@@ -52,6 +54,8 @@ export async function PUT(req: Request) {
 export async function POST(req: Request) {
   const gate = await requireIrissLogisticsApi();
   if (!gate.ok) return gate.response;
+  const denied = logisticsCabinetWriteForbidden(gate.actor);
+  if (denied) return denied;
   let body: unknown = {};
   try {
     body = await req.json();

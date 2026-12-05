@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { irissLogisticsScopeHeader, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 import { driverLinkPath, isDriverLinkBucket, type DriverLinkBucket } from "@/lib/iriss-logistics-driver-link";
 import { createDriverLink, revokeDriverLinks } from "@/lib/iriss-logistics-driver-link-store";
+import { recordAdminDestructiveDeletion } from "@/lib/admin-destructive-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,5 +33,12 @@ export async function DELETE(req: Request) {
   const bucket = bucketOf(await req.json().catch(() => null));
   if (!bucket) return NextResponse.json({ error: "invalid_bucket" }, { status: 400, headers: irissLogisticsScopeHeader() });
   const removed = await revokeDriverLinks(bucket);
+  void recordAdminDestructiveDeletion({
+    actor: gate.actor,
+    kind: "logistics-driver-link",
+    recordId: bucket,
+    deleteMode: "hard",
+    meta: { removedCount: removed },
+  });
   return NextResponse.json({ ok: true, removed }, { headers: irissLogisticsScopeHeader() });
 }

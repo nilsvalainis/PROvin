@@ -8,6 +8,7 @@ import {
 } from "@/lib/b2b-partner-account";
 import { deleteB2bPartner, getB2bPartnerById, updateB2bPartner } from "@/lib/b2b-partner-store";
 import { deleteB2bCreditWallet } from "@/lib/b2b-partner-credit-store";
+import { recordAdminDestructiveDeletion } from "@/lib/admin-destructive-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,5 +76,11 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   const result = await deleteB2bPartner(id);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 404 });
   await deleteB2bCreditWallet(id);
+  void recordAdminDestructiveDeletion({
+    kind: "b2b-partner",
+    recordId: id,
+    deleteMode: "hard",
+    meta: { walletRemoved: true },
+  });
   return NextResponse.json({ ok: true });
 }
