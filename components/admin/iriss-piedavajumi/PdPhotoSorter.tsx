@@ -237,9 +237,19 @@ export function PdPhotoSorter<T>({
     if (viewIndex < 0) return;
     const list = idsSig.split("\n");
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setViewId(null);
-      if (e.key === "ArrowRight") setViewId(list[Math.min(list.length - 1, viewIndex + 1)] ?? null);
-      if (e.key === "ArrowLeft") setViewId(list[Math.max(0, viewIndex - 1)] ?? null);
+      if (e.key === "Escape") {
+        setViewId(null);
+        return;
+      }
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setViewId(list[Math.min(list.length - 1, viewIndex + 1)] ?? null);
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setViewId(list[Math.max(0, viewIndex - 1)] ?? null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

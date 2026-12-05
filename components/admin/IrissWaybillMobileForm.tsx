@@ -622,7 +622,7 @@ export function WaybillCancelDialog({
 
 /**
  * «Pārrakstīt» apstiprinājums: «Pārtraukt» darbs TIKAI norādītajai pavadzīmei (nekad «Anulēt»), pēc tam jaunā.
- * Nosūta TIKAI poga «Jā, pārrakstīt»; fons, Escape un «Nē» - nekas nenotiek.
+ * Nosūta TIKAI poga «Jā, pārrakstīt»; Escape, «Nē» un fons izsauc onNo (aizver bez pārrakstīšanas).
  */
 export function WaybillReplaceDialog({
   title,
