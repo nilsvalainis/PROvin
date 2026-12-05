@@ -53,10 +53,13 @@ describe("FLASH MAX jobs", () => {
     expect(FLASH_MAX_JOBS.some((j) => j.id === "finnik" && j.group === "extra")).toBe(true);
     expect(FLASH_MAX_JOBS.some((j) => j.id === "tirgus" && j.group === "daily")).toBe(true);
     // 17.11: noklusējumā atzīmēti visi darbi (arī «Citas sadaļas»), izņemot avotu salīdzinājumu.
+    // 05.12 (Nils): bez oficiālās dīlera servisa vēstures un pārdošanas sludinājuma konteksta.
     expect(defaultFlashMaxSelection().selectedIds).toEqual(
-      FLASH_MAX_JOBS.map((j) => j.id).filter((id) => id !== "sources_comparison"),
+      FLASH_MAX_JOBS.map((j) => j.id).filter((id) => !["sources_comparison", "dealer_service", "listing_sales"].includes(id)),
     );
-    expect(defaultFlashMaxSelection().selectedIds).toEqual(expect.arrayContaining(["ltab", "tjekbil", "asv", "citi_avoti", "listing_sales"]));
+    expect(defaultFlashMaxSelection().selectedIds).toEqual(expect.arrayContaining(["ltab", "tjekbil", "asv", "citi_avoti"]));
+    expect(defaultFlashMaxSelection().selectedIds).not.toContain("dealer_service");
+    expect(defaultFlashMaxSelection().selectedIds).not.toContain("listing_sales");
     expect(defaultFlashMaxSelection().selectedIds).not.toContain("sources_comparison");
     expect(FLASH_MAX_JOBS.some((j) => j.id === "ltab" && j.group === "extra")).toBe(true);
     expect(FLASH_MAX_JOBS.some((j) => j.id === "oneauto")).toBe(false);
