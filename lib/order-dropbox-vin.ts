@@ -13,6 +13,12 @@ import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 /** Produktu virsmapes `/_PROv` iekšā (sk. `order-dropbox-folder` CATEGORY_DIR). Secība = prioritāte, ja trāpījumi vairāki. */
 export const PROV_PRODUCT_DIRS = ["BUSINESS", "AUDITI", "MINI", "DILERA DATI"] as const;
 
+/**
+ * Arhīvs `/_PROv/_Arhīvs/<Marka Modelis VIN>` (05.12, Nils): pabeigtās mapes. Tajā neraksta, bet pēc VIN MEKLĒ -
+ * citādi nākamais pasūtījums ar to pašu VIN izveidotu otru mapi (viens VIN = viena mape). Prioritāte zemākā.
+ */
+export const PROV_ARCHIVE_DIR = "_Arhīvs";
+
 function provRoot(env: Record<string, string | undefined>): string {
   const p = (env.PROV_ORDERS_DROPBOX_ROOT?.trim() || "/_PROv").replace(/\/+$/, "");
   return p.startsWith("/") ? p : `/${p}`;
@@ -53,6 +59,7 @@ export function pickVinFolder(candidates: readonly VinFolderCandidate[], vin: st
   const hits = candidates.filter((c) => !isProvServiceFolderName(c.name) && folderNameHasVin(c.name, vin));
   if (!hits.length) return null;
   const rank = (c: VinFolderCandidate) => {
+    if (c.dir.toLowerCase() === `${rootDir}/${PROV_ARCHIVE_DIR}`.toLowerCase()) return 1000;
     const i = PROV_PRODUCT_DIRS.findIndex((d) => `${rootDir}/${d}`.toLowerCase() === c.dir.toLowerCase());
     return i >= 0 ? i : PROV_PRODUCT_DIRS.length;
   };
@@ -83,7 +90,7 @@ export async function findOrderFolderByVin(
   const v = normalizeVin(vin ?? "");
   if (!isValidVin(v)) return null;
   const root = provRoot(env);
-  const dirs = [...PROV_PRODUCT_DIRS.map((d) => `${root}/${d}`), root];
+  const dirs = [...PROV_PRODUCT_DIRS.map((d) => `${root}/${d}`), root, `${root}/${PROV_ARCHIVE_DIR}`];
   const lists = await Promise.all(dirs.map((d) => listChildFolders(client, d)));
   return pickVinFolder(lists.flat(), v, root);
 }
