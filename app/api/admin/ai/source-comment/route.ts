@@ -2,6 +2,7 @@
  * Admin: AI — avota bloka „Komentāri” ģenerēšana (tikai DEMO pasūtījumi).
  */
 import { NextResponse } from "next/server";
+import { adminAiRouteCatchResult } from "@/lib/admin-ai-route-safe-error";
 import { nextJsonWithAiUsage } from "@/lib/admin-ai-route-response";
 
 import { getAdminSession } from "@/lib/admin-auth";
@@ -136,11 +137,9 @@ export async function POST(req: Request) {
         typeof b.isolateDealerComments === "boolean" ? b.isolateDealerComments : null,
     }));
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    if (msg === "empty_source_data") {
-      return NextResponse.json({ error: "empty_source_data" }, { status: 400 });
-    }
-    console.error("[ai/source-comment]", blockKeyRaw, targetField, msg);
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    const { error, status } = adminAiRouteCatchResult("[ai/source-comment]", e, {
+      empty_source_data: 400,
+    });
+    return NextResponse.json({ error }, { status });
   }
 }

@@ -2,6 +2,7 @@
  * Admin: OneAuto tabulu tulkojums latviešu valodā (Gemini Flash / Gemini).
  */
 import { NextResponse } from "next/server";
+import { adminAiRouteCatchResult } from "@/lib/admin-ai-route-safe-error";
 import { nextJsonBodyWithAiUsage } from "@/lib/admin-ai-route-response";
 
 import { getAdminSession } from "@/lib/admin-auth";
@@ -93,11 +94,9 @@ export async function POST(req: Request) {
       return { display: next };
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    if (msg === "empty_source_data") {
-      return NextResponse.json({ error: "empty_source_data" }, { status: 400 });
-    }
-    console.error("[ai/oneauto-translate]", msg);
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    const { error, status } = adminAiRouteCatchResult("[ai/oneauto-translate]", e, {
+      empty_source_data: 400,
+    });
+    return NextResponse.json({ error }, { status });
   }
 }
