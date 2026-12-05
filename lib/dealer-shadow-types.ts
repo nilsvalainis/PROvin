@@ -1,3 +1,4 @@
+import { formatLvCount } from "@/lib/lv-plural";
 /**
  * Dīlera datu «ēnu režīms» (Nils 22.11.2026): kvalitātes pārbaudes spriedums un admina atsauksme.
  * Glabājas dīlera darba ierakstā (`shadowGate`, `shadowFeedback`). Klientam nekas netiek sūtīts.
@@ -136,5 +137,5 @@ export function dealerShadowGateLabel(gate: DealerShadowGate | null | undefined)
   if (!gate) return "Pārbaude nav palaista";
   if (gate.verdict === "would_send") return "Sistēma sūtītu";
   const n = failedDealerGateChecks(gate).filter((c) => c.severity === "block").length;
-  return `Sistēma aizturētu · ${n} ${n === 1 ? "iemesls" : "iemesli"}`;
+  return `Sistēma aizturētu · ${formatLvCount(n, "iemesls", "iemesli")}`;
 }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AdminSaveButton } from "@/components/admin/AdminSaveButton";
 import { AdminCollapsedMenuButton } from "@/components/admin/AdminCollapsedMenuButton";
+import { formatLvCount } from "@/lib/lv-plural";
 import {
   adminCostsChrome,
   adminCostsHref,
@@ -218,7 +219,7 @@ function GroupCard({
         <span className="admin-costs-ink min-w-0 flex-1 truncate text-[15px] font-semibold">
           {group.label}{" "}
           <span className="admin-costs-muted font-normal">
-            {group.sourceCount} {group.sourceCount === 1 ? "avots" : "avoti"}
+            {formatLvCount(group.sourceCount, "avots", "avoti")}
           </span>
         </span>
         <span className="admin-costs-ink shrink-0 text-[15px] font-semibold tabular-nums">{formatAdminCostUsd(group.usd)}</span>

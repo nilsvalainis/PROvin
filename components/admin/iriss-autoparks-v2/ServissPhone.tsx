@@ -5,6 +5,7 @@ import { AutoparksV2CsddDocBadge } from "@/components/admin/iriss-autoparks-v2/A
 import { fmtDateLv, fmtEur } from "@/lib/iriss-autoparks-v2-format";
 import type { V2Problem } from "@/lib/iriss-autoparks-v2";
 import type { V2ServissFile, V2ServissView } from "@/lib/iriss-autoparks-v2-serviss";
+import { formatLvCount } from "@/lib/lv-plural";
 import {
   invoiceCardMeta,
   nextMissingServissDoc,
@@ -425,7 +426,7 @@ export function ServissInvoiceCard({
               <button key={inv.id} type="button" className="ap2-sv-invline" onClick={() => onOpen(inv.id)}>
                 <span>
                   {fmtDateLv(inv.date)}
-                  {inv.pages > 0 ? ` · ${inv.pages === 1 ? "1 lapa" : `${inv.pages} lapas`}` : " · ievadīts ar roku"}
+                  {inv.pages > 0 ? ` · ${formatLvCount(inv.pages, "lapa", "lapas")}` : " · ievadīts ar roku"}
                 </span>
                 {view.canSums ? (
                   <b>{inv.amountEur != null ? fmtEur(inv.amountEur) : inv.ai?.amountEur != null ? fmtEur(inv.ai.amountEur) : "+ Summa"}</b>

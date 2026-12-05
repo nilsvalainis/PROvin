@@ -181,7 +181,7 @@ describe("odometer rollback bounds brief", () => {
 
     const brief = buildOdometerRollbackBoundsBrief(x5Rows());
     expect(brief).toMatch(/27 004 km/);
-    expect(brief).toMatch(/731 dienas/);
+    expect(brief).toMatch(/731 diena/);
     expect(brief).toMatch(/APRĒĶINA robeža/);
     expect(brief).toMatch(/nevaram/);
   });

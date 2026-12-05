@@ -4,6 +4,7 @@
  * Bez tīkla un bez noslēpumiem: der arī pārlūka komponentam.
  */
 
+import { lvPickNoun } from "@/lib/lv-plural";
 import {
   formatLvMonthTitle,
   formatYearMonthKey,
@@ -463,7 +464,7 @@ function unitsPhrase(def: CostSourceDef, units: number): string {
   if (def.googleQuota) return "";
   if (!Number.isFinite(units) || units <= 0) return "";
   const n = Math.round(units);
-  const word = n === 1 ? def.unitLabelOne : def.unitLabel;
+  const word = lvPickNoun(n, def.unitLabelOne, def.unitLabel);
   if (def.id === "anthropic" || def.id === "gemini") return "";
   return `${formatAdminCostInt(n)} ${word}`;
 }

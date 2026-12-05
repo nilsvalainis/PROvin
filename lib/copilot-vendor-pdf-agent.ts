@@ -8,6 +8,7 @@
 import "server-only";
 
 import { CLAUDE_MODEL_EXTRACT, aiGenerateJsonWithSchema, type AiUserPart } from "@/lib/admin-ai";
+import { lvPickNoun } from "@/lib/lv-plural";
 import {
   GEMINI_MODEL_FLASH,
   GEMINI_MODEL_PRO,
@@ -442,7 +443,7 @@ export async function runLtabPdfAgent(opts: {
         note: `LTAB izziņa (${opts.fileName})`,
       },
     ],
-    summary: `LTAB izziņa „${opts.fileName}”: ${claims} CSNg ${claims === 1 ? "ieraksts" : "ieraksti"}, valsts Latvija.`,
+    summary: `LTAB izziņa „${opts.fileName}”: ${claims} CSNg ${lvPickNoun(claims, "ieraksts", "ieraksti")}, valsts Latvija.`,
     notes,
   };
 }

@@ -16,6 +16,7 @@ import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/compone
 import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
+import { formatLvCount } from "@/lib/lv-plural";
 import {
   dealerEquipmentHighlightedLines,
   dealerEquipmentRowKind,
@@ -309,7 +310,7 @@ export function AdminOutvinDealerReportFields({
           <span className="flex w-full items-center gap-2">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">Komplektācija</span>
             <span className="truncate text-[11px] text-slate-500" data-testid="equipment-summary">
-              · {equipCount} {equipCount === 1 ? "pozīcija" : "pozīcijas"} · {highlightedLines.size} izceltas
+              · {formatLvCount(equipCount, "pozīcija", "pozīcijas")} · {highlightedLines.size} izceltas
             </span>
             <ChevronDown
               className={`ml-auto h-4 w-4 shrink-0 text-slate-500 transition-transform${isOpen ? " rotate-180" : ""}`}

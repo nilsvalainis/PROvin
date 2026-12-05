@@ -3,6 +3,7 @@
  * Temps, avotu neatkarība un odometra krituma robežas tiek rēķinātas kodā,
  * lai modelim nebūtu jādala km ar dienām un jāizvēlas viena versija.
  */
+import { formatLvDayCount } from "@/lib/lv-day-plural";
 import {
   ODOMETER_REPLACEMENT_RE,
   UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM,
@@ -167,7 +168,7 @@ export function buildMileageRateBrief(rows: UnifiedMileageRow[]): string {
   for (const x of notable) {
     const label = x.rateClass === "extreme" ? "EKSTRĒMS" : "KOMERCIĀLS";
     lines.push(
-      `- ${x.fromDate} (${formatForensicsInt(x.fromKm)} km) → ${x.toDate} (${formatForensicsInt(x.toKm)} km): ${x.days} dienas, ${formatForensicsInt(x.deltaKm)} km, ${formatForensicsInt(x.kmPerDay)} km/dienā (~${formatForensicsInt(x.kmPerYear)} km gadā). Statuss: ${label}.`,
+      `- ${x.fromDate} (${formatForensicsInt(x.fromKm)} km) → ${x.toDate} (${formatForensicsInt(x.toKm)} km): ${formatLvDayCount(x.days)}, ${formatForensicsInt(x.deltaKm)} km, ${formatForensicsInt(x.kmPerDay)} km/dienā (~${formatForensicsInt(x.kmPerYear)} km gadā). Statuss: ${label}.`,
     );
   }
   if (notable.some((x) => x.rateClass === "extreme")) {
@@ -516,7 +517,7 @@ export function buildOdometerRollbackBoundsBrief(
   ];
   for (const b of bounds) {
     lines.push(
-      `- ${b.fromDate} (${formatForensicsInt(b.fromKm)} km) → ${b.toDate} (${formatForensicsInt(b.toKm)} km): minimums ${formatForensicsInt(b.minDropKm)} km, tukšums ${b.gapDays} dienas.`,
+      `- ${b.fromDate} (${formatForensicsInt(b.fromKm)} km) → ${b.toDate} (${formatForensicsInt(b.toKm)} km): minimums ${formatForensicsInt(b.minDropKm)} km, tukšums ${formatLvDayCount(b.gapDays)}.`,
     );
     if (b.previousKmPerDay != null && b.ceilingAdditionalKm != null && b.maxDropKm != null) {
       lines.push(

@@ -6,6 +6,7 @@
 import { applyProvinHumanDashes } from "@/lib/source-summary-comment-format";
 import { parsePriceLike } from "@/lib/iriss-price-format";
 import type { IrissOfferRecord } from "@/lib/iriss-pasutijumi-types";
+import { formatLvCount } from "@/lib/lv-plural";
 
 export const IRISS_OFFER_BLOCK_KINDS = [
   "vehicle",
@@ -402,7 +403,7 @@ export function irissOfferBlockPlaceLabel(block: Pick<IrissOfferBlock, "kind">, 
     case "pricing":
       return "Cenas";
     case "photos":
-      return photoCount === 1 ? "1 bilde" : `${photoCount} bildes`;
+      return photoCount === 1 ? "1 bilde" : formatLvCount(photoCount, "bilde", "bildes");
     case "table":
       return "Tabula · papildu";
     case "warranty":

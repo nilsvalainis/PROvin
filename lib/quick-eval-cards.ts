@@ -6,6 +6,7 @@ import { normalizeSignedEurText } from "@/lib/adify-listing-history";
 import type { CsddFormFields, TirgusFormFields, VinRegistryBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { SOURCE_BLOCK_EXTERNAL_URL, SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import type { ListingPeekTopicId } from "@/lib/listing-peek-comment-presets";
+import { formatLvDayCount } from "@/lib/lv-day-plural";
 import { vehicleKey } from "@/lib/quick-eval-match";
 
 export type CardTone = "ok" | "warn" | "bad" | "none" | "pending";
@@ -162,7 +163,7 @@ function priceFmt(n: number): string {
 export function tirgusCardFacts(t: TirgusFormFields): CardFact[] {
   const facts: CardFact[] = [];
   const days = parseInt(s(t.listedForSale).replace(/\D+/g, ""), 10);
-  if (Number.isFinite(days)) facts.push({ label: "Pārdošanā", value: `${days} dienas`, ...(days > 60 ? { tone: "warn" as const } : {}) });
+  if (Number.isFinite(days)) facts.push({ label: "Pārdošanā", value: formatLvDayCount(days), ...(days > 60 ? { tone: "warn" as const } : {}) });
   if (s(t.listingCreated)) facts.push({ label: "Izveidots", value: formatDateLv(s(t.listingCreated)) });
   const rows = (t.priceHistory ?? []).filter((r) => Number.isFinite(r.price) && r.price > 0);
   if (rows.length > 0) {

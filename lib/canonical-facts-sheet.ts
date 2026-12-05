@@ -5,7 +5,7 @@
  */
 import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
 import { sourceBlocksAreBev } from "@/lib/vehicle-bev-blocks";
-import { lvCount } from "@/lib/lv-plural";
+import { formatLvCount } from "@/lib/lv-plural";
 import { ltabNoClaimsConfirmed } from "@/lib/ltab-auto-logic";
 import {
   extractListingSellerClaims,
@@ -905,7 +905,7 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
     );
     if (facts.owners.latviaOwners != null) {
       lines.push(
-        `- Latvijā: ${lvCount(facts.owners.latviaOwners, "īpašnieks", "īpašnieki")}, ${lvCount(facts.owners.latviaChanges ?? ownerChangesFromCount(facts.owners.latviaOwners), "maiņa", "maiņas")}`,
+        `- Latvijā: ${formatLvCount(facts.owners.latviaOwners, "īpašnieks", "īpašnieki")}, ${formatLvCount(facts.owners.latviaChanges ?? ownerChangesFromCount(facts.owners.latviaOwners), "maiņa", "maiņas")}`,
       );
     }
   } else {

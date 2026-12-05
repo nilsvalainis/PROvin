@@ -9,6 +9,7 @@
  */
 
 import { formatAutoRecordsDateForOutput, normalizeAutoRecordsOdometer } from "@/lib/auto-records-paste-parse";
+import { lvPickNoun } from "@/lib/lv-plural";
 import type {
   CcVinCheckRow,
   CcVinDamageRow,
@@ -138,13 +139,12 @@ function translateCheckStatus(raw: string): string {
     const n = Number(counted[1]);
     const kind = counted[2]!.toLowerCase();
     const word =
-      kind === "problem" ? (n === 1 ? "problēma" : "problēmas")
-      : kind === "damage" ? (n === 1 ? "bojājums" : "bojājumi")
-      : kind === "sale" ? (n === 1 ? "pārdošana" : "pārdošanas")
-      : kind === "owner" ? (n === 1 ? "īpašnieks" : "īpašnieki")
-      : kind === "registration" ? (n === 1 ? "reģistrācija" : "reģistrācijas")
-      : n === 1 ? "ieraksts"
-      : "ieraksti";
+      kind === "problem" ? lvPickNoun(n, "problēma", "problēmas")
+      : kind === "damage" ? lvPickNoun(n, "bojājums", "bojājumi")
+      : kind === "sale" ? lvPickNoun(n, "pārdošana", "pārdošanas")
+      : kind === "owner" ? lvPickNoun(n, "īpašnieks", "īpašnieki")
+      : kind === "registration" ? lvPickNoun(n, "reģistrācija", "reģistrācijas")
+      : lvPickNoun(n, "ieraksts", "ieraksti");
     return `${n} ${word}`;
   }
   return t;

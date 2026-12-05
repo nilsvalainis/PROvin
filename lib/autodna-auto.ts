@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 
 import { sendAdminPush } from "@/lib/admin-push";
+import { formatLvCount } from "@/lib/lv-plural";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import {
@@ -253,7 +254,7 @@ async function storeBalance(credits: number, checkedAt?: string): Promise<Autodn
   if (push) {
     await sendAdminPush({
       title: "AutoDNA: maz kredītu",
-      body: `Kontā atlikuši ${credits} ${credits === 1 ? "kredīts" : "kredīti"}. Papildini AutoDNA kontu.`,
+      body: `Kontā atlikuši ${formatLvCount(credits, "kredīts", "kredīti")}. Papildini AutoDNA kontu.`,
       url: "/admin",
       tag: "autodna-credits",
       audience: "pro",

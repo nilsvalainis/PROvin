@@ -7,6 +7,7 @@
  */
 
 import type { CsddFormFields } from "@/lib/admin-source-blocks";
+import { formatLvDayCount } from "@/lib/lv-day-plural";
 import {
   effectiveInspectionSeverity,
   normalizeCsddRawText,
@@ -398,10 +399,10 @@ export function buildCsddRegistrySignalFactLines(csdd: CsddFormFields | null | u
       lines.push(`- OCTA: polise beigusies ${s.octa.validUntil}${asOf}.`);
     } else if (s.octa.termDays != null && s.octa.termDays <= 31) {
       lines.push(
-        `- OCTA: īstermiņa polise ${s.octa.validFrom}-${s.octa.validUntil} (${s.octa.termDays} dienas) - tipiski auto, ko gatavo pārdošanai.`,
+        `- OCTA: īstermiņa polise ${s.octa.validFrom}-${s.octa.validUntil} (${formatLvDayCount(s.octa.termDays)}) - tipiski auto, ko gatavo pārdošanai.`,
       );
     } else if (s.octa.daysLeft < 30) {
-      lines.push(`- OCTA: polise beidzas ${s.octa.validUntil} (atlikušas ${s.octa.daysLeft} dienas).`);
+      lines.push(`- OCTA: polise beidzas ${s.octa.validUntil} (atlikušas ${formatLvDayCount(s.octa.daysLeft)}).`);
     }
   }
 

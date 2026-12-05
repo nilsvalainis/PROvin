@@ -1,3 +1,4 @@
+import { formatLvCount, lvPickNoun } from "@/lib/lv-plural";
 import {
   adminOrderHref,
   customerContactsMatch,
@@ -101,10 +102,11 @@ export function summarizeCustomerKnown(history: CustomerHistory | null): string 
   const sentPeek = history.peeks.filter((p) => Boolean(p.comment)).length;
   const parts: string[] = [];
   if (history.flags.repeatPaid) {
-    parts.push(paid === 1 ? "1 cits pasūtījums" : `${paid} citi pasūtījumi`);
+    parts.push(paid === 1 ? "1 cits pasūtījums" : `${paid} citi ${lvPickNoun(paid, "pasūtījums", "pasūtījumi")}`);
   }
   if (peekCount > 0) {
-    const peekLabel = peekCount === 1 ? "1 ātrais vērtējums" : `${peekCount} ātrie vērtējumi`;
+    const peekLabel =
+      peekCount === 1 ? "1 ātrais vērtējums" : formatLvCount(peekCount, "ātrais vērtējums", "ātri vērtējumi");
     parts.push(sentPeek > 0 ? peekLabel : `${peekLabel}, atbilde nav saglabāta`);
   }
   if (history.flags.telegramGroup) parts.push("Telegram grupa");

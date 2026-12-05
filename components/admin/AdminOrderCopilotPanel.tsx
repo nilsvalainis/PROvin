@@ -39,6 +39,7 @@ import {
 } from "@/lib/admin-copilot-types";
 import { emitAdminAiUsage, isAiUsageSummary } from "@/lib/ai-usage";
 import { SOURCE_BLOCK_LABELS, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
+import { formatLvCount, lvPickNoun } from "@/lib/lv-plural";
 import {
   SourcePdfBlobUploadError,
   sourcePdfNeedsBlobUpload,
@@ -598,7 +599,7 @@ export function AdminOrderCopilotPanel({
     setMinimized(true);
 
     const userLabel =
-      text || (files.length === 1 ? `(${files[0]!.name})` : `(${files.length} pielikumi)`);
+      text || (files.length === 1 ? `(${files[0]!.name})` : `(${formatLvCount(files.length, "pielikums", "pielikumi")})`);
     setMessages((prev) => [...prev, { id: newId(), role: "user", content: userLabel }]);
     setDraft("");
     const filesToSend = files;
@@ -1018,7 +1019,7 @@ export function AdminOrderCopilotPanel({
                           <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900 dark:text-amber-200">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                             Dzēšana: {destructive.length}{" "}
-                            {destructive.length === 1 ? "darbība" : "darbības"}
+                            {lvPickNoun(destructive.length, "darbība", "darbības")}
                           </p>
                           <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-amber-900 dark:text-amber-200">
                             {destructive.map((a, i) => (

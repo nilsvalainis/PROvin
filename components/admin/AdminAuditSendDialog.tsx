@@ -49,6 +49,7 @@ import { formatRigaDateTime } from "@/lib/order-client-marks";
 import { ReportRecipientMismatchError } from "@/lib/report-recipient-guard";
 import { runBgSendWithConfirms } from "@/lib/admin-bg-jobs-client";
 import type { SourceIssue } from "@/lib/source-consistency";
+import { formatLvCount } from "@/lib/lv-plural";
 
 /** Vecā forma pieejama 2 nedēļas (Nils 27.11) - pēc tam saiti «Vecā forma» noņem. */
 export const AUDIT_SEND_OLD_FORM_UNTIL = "2026-12-11";
@@ -724,7 +725,7 @@ export function AdminAuditSendDialog(props: Props) {
         PDF: {sent.pdf} · {AUDIT_SEND_PDF_KIND_LV[kind]} · {lang.toUpperCase()}
       </p>
       <p className="amx-mut break-all text-[12.5px] text-slate-500">
-        {sent.files} {sent.files === 1 ? "fails" : "faili"} · {formatFileSize(sent.bytes)}
+        {formatLvCount(sent.files, "fails", "faili")} · {formatFileSize(sent.bytes)}
       </p>
       <p className="amx-mut break-all text-[12.5px] text-slate-500">Dropbox: {sent.dropbox}</p>
       {sent.completed ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLvCount, lvPickNoun } from "@/lib/lv-plural";
 import { translateRegistryForeignTextsForPdf } from "@/lib/registry-foreign-text-client";
 import {
   applyFeedbackToFactFlags,
@@ -6466,7 +6467,7 @@ export function OrderDetailWorkspace({
               onClick={() => setPortfolioAllFilesModalOpen(true)}
             >
               + vēl {portfolioHiddenCount}{" "}
-              {portfolioHiddenCount === 1 ? "fails" : "faili"}…
+              {lvPickNoun(portfolioHiddenCount, "fails", "faili")}…
             </button>
           ) : null}
         </div>
@@ -7462,7 +7463,7 @@ export function OrderDetailWorkspace({
                     </p>
                     <p className="text-[10px] text-[var(--color-provin-muted)]">
                       {portfolio.length + (notifyExtraPdfMeta ? 1 : 0)}{" "}
-                      {portfolio.length + (notifyExtraPdfMeta ? 1 : 0) === 1 ? "fails" : "faili"}
+                      {lvPickNoun(portfolio.length + (notifyExtraPdfMeta ? 1 : 0), "fails", "faili")}
                       {portfolio.length > 0 || notifyExtraPdfMeta
                         ? ` · ${formatBytes(
                             Math.round(portfolioBytes + (notifyExtraPdfMeta?.size ?? 0)),
@@ -8171,7 +8172,7 @@ export function OrderDetailWorkspace({
             <details className="amx-dealer-pielikumi" data-mobile-dealer-pielikumi>
               <summary>
                 <span className="min-w-0 flex-1">Pielikumi (AUDITS)</span>
-                <span className="amx-dealer-pielikumi-sub">{portfolio.length ? `${portfolio.length} ${portfolio.length === 1 ? "fails" : "faili"}` : "faili, AUDITS sūtīšana"}</span>
+                <span className="amx-dealer-pielikumi-sub">{portfolio.length ? formatLvCount(portfolio.length, "fails", "faili") : "faili, AUDITS sūtīšana"}</span>
               </summary>
               {portfolioSection}
             </details>

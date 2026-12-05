@@ -6,6 +6,7 @@
  */
 
 import type { ClientReportLang } from "@/lib/client-report-i18n";
+import { formatLvCount } from "@/lib/lv-plural";
 import {
   DEALER_SIGNAL_CUSTOM_KIND,
   DEALER_SIGNAL_CUSTOM_MAX,
@@ -788,7 +789,7 @@ export function regenerateDealerSignalsFromData(
   const added = [...after].filter((k) => !before.has(k)).length;
   const removed = [...before].filter((k) => !after.has(k)).length;
   const n = dealerSignalsActiveCount(state);
-  const parts = [n > 0 ? `Pārģenerēts no datiem: ${n} ${n === 1 ? "signāls" : "signāli"} PDF` : "Pārģenerēts: datos signālu nav"];
+  const parts = [n > 0 ? `Pārģenerēts no datiem: ${formatLvCount(n, "signāls", "signāli")} PDF` : "Pārģenerēts: datos signālu nav"];
   if (added > 0) parts.push(`+${added} jauns`);
   if (removed > 0) parts.push(`${removed} vairs nav datos`);
   if (added === 0 && removed === 0 && n > 0) parts.push("teksti atjaunoti");
