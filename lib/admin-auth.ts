@@ -3,6 +3,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { sanitizeAdminIntendedPath } from "@/lib/admin-orders-list-url";
 import {
   ADMIN_GOOGLE_ALLOWED_EMAIL,
   ADMIN_SESSION_COOKIE_NAME,
@@ -157,7 +158,7 @@ export async function getAdminSession(): Promise<boolean> {
 export async function requireAdminPage(): Promise<void> {
   if (await getAdminSession()) return;
   const intended = (await headers()).get("x-admin-intended-path")?.trim() || "/admin";
-  const safe = intended.startsWith("/admin") && !intended.startsWith("/admin/login") ? intended : "/admin";
+  const safe = sanitizeAdminIntendedPath(intended, "/admin");
   redirect(`/admin/login?next=${encodeURIComponent(safe)}`);
 }
 

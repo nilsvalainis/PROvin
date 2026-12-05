@@ -36,7 +36,7 @@ export function AdminOrdersViewSwitch({ pendingCount }: { pendingCount?: number 
     return qs ? `${pathname}?${qs}` : pathname;
   })();
   const unpaidHref = (() => {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams(sp.toString());
     p.set("view", "unpaid");
     return `${pathname}?${p.toString()}`;
   })();

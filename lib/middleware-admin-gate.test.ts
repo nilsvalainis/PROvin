@@ -79,6 +79,14 @@ describe("middleware admin gate", () => {
     expect(res.headers.get("x-middleware-request-x-admin-intended-path")).toBe("/admin/iriss/pasutijumi");
   });
 
+  it("includes search in x-admin-intended-path for authenticated requests", async () => {
+    const res = await middleware(
+      req("https://www.provin.lv/admin/iriss/sludinajumi?listing=demo_01", sessionCookie()),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-request-x-admin-intended-path")).toBe("/admin/iriss/sludinajumi?listing=demo_01");
+  });
+
   it("does not gate the login page", async () => {
     const res = await middleware(req("https://www.provin.lv/admin/login?next=%2Fadmin%2Fdashboard"));
     expect(res.status).toBe(200);

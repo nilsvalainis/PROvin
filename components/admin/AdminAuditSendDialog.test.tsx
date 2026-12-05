@@ -176,6 +176,6 @@ describe("pieslēgšana pasūtījumā", () => {
     expect(fn).toContain("auditSend: input.auditSend");
     expect(fn).toContain("onDone={(info) => void returnToOrdersAfterAuditSend(info)}");
     const back = w.slice(w.indexOf("const returnToOrdersAfterAuditSend"), w.indexOf("const dealerSendBridge"));
-    expect(back.indexOf("flushWorkspaceServerPatch")).toBeLessThan(back.indexOf("router.push(ADMIN_ORDERS_LIST_HREF)"));
+    expect(back.indexOf("flushWorkspaceServerPatch")).toBeLessThan(back.indexOf("router.push(resolveAdminOrdersListReturnHref()"));
   });
 });
