@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getBlogPost, normalizeBlogSlug } from "@/lib/blog/posts";
 import { incrementBlogView } from "@/lib/blog/view-store";
 import { getClientIpFromRequest } from "@/lib/client-ip";
-import { checkRateLimit } from "@/lib/rate-limit-memory";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   }
 
   const ip = getClientIpFromRequest(req);
-  const rl = checkRateLimit(`blog-view:${ip}:${slug}`, MAX_PER_WINDOW, WINDOW_MS);
+  const rl = await checkRateLimit(`blog-view:${ip}:${slug}`, MAX_PER_WINDOW, WINDOW_MS);
   if (!rl.ok) {
     return NextResponse.json(
       { ok: false, error: "rate_limited" },
