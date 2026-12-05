@@ -44,9 +44,14 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
     expect(html).toContain("data-urgent-toggle");
     expect(html).toContain('data-urgent-panel="closed"');
     expect(t).toContain("Izpilde 24-72 h");
-    expect(t).toMatch(/Standarta 24-72 h 0 €/);
-    expect(t).toMatch(/Šodien līdz 24:00 Steidzami \+19,99 €/);
-    expect(t).toContain("Ja nepaspēsim, piemaksu atmaksāsim automātiski.");
+    // Virsraksts = izvēles nosaukums, termiņš zem tā; standartam «Iekļauts»; atmaksas teikums tikai pie «Steidzami».
+    expect(t).toMatch(/Standarta 24-72 h Iekļauts/);
+    expect(t).toMatch(/Steidzami Šodien līdz 24:00 Ja nepaspēsim, piemaksu atmaksāsim automātiski\. \+19,99 €/);
+    expect(t).not.toContain("0 €");
+    expect(t.split("Ja nepaspēsim").length - 1).toBe(1);
+    const std = html.slice(html.indexOf('data-urgent-choice="standard"'), html.indexOf('data-urgent-choice="urgent"'));
+    expect(std).not.toContain("Ja nepaspēsim");
+    expect(html).not.toContain("?");
     expect(t).toContain("99,99 €");
     expect(t).not.toContain("119,98 €");
     expect(html).toMatch(/aria-checked="true"[^>]*data-urgent-choice="standard"/);
@@ -73,8 +78,8 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
       } as never),
     );
     const t = text(html);
-    expect(t).toMatch(/Rīt līdz 12:00 Steidzami \+4,99 €/);
-    expect(t).toMatch(/Standarta līdz 24 h 0 €/);
+    expect(t).toMatch(/Steidzami Rīt līdz 12:00 .* \+4,99 €/);
+    expect(t).toMatch(/Standarta līdz 24 h Iekļauts/);
     expect(t).toContain("Izpilde rīt līdz 12:00");
     const m = /PASŪTĪT DĪLERA DATUS (\d+),(\d{2}) €/.exec(t);
     expect(m).not.toBeNull();
@@ -90,5 +95,14 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
     const html = render({ activeId: "dealer", urgent: { product: "audits", quote: quoteA, selected: true, onSelect: () => undefined } });
     expect(html).not.toContain("data-urgent-toggle");
     expect(text(html)).not.toContain("Steidzami ✓");
+  });
+
+  it("AUDITS no 13.12 pēc robežlaika: «Rīt līdz 12:00» zem «Steidzami», Izpilde «rīt līdz 12:00»", () => {
+    const html = render({
+      urgent: { product: "audits", quote: { phase: "lateNoon", priceCents: 1999 }, selected: true, onSelect: () => undefined },
+    });
+    const t = text(html);
+    expect(t).toMatch(/Steidzami Rīt līdz 12:00 .* \+19,99 €/);
+    expect(t).toContain("Izpilde rīt līdz 12:00");
   });
 });

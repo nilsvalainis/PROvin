@@ -472,9 +472,9 @@
 .uRef {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 10px 6px 4px;
-  font: 500 12.5px/1.35 Inter, system-ui, sans-serif;
+  gap: 5px;
+  margin-top: 4px;
+  font: 500 11.5px/1.3 Inter, system-ui, sans-serif;
   color: #a1a1aa;
 }
 .uRef svg {

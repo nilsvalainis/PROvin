@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  URGENT_AUDIT_LATE_NOON_FROM_ISO,
   URGENT_DEFAULT_SETTINGS,
   compareUrgentFirst,
   decideUrgentRefund,
@@ -49,6 +50,30 @@ describe("termiņi", () => {
   });
   it("AUDITS pēc - «24 h laikā»", () => {
     expect(iso(urgentDeadlineMs("audits", "late", t("2026-12-05T16:30:00Z")))).toBe("2026-12-06T16:30:00.000Z");
+  });
+  it("AUDITS pēc robežlaika: līdz 13.12 00:00 Rīgā «24 h laikā», no tā «Rīt līdz 12:00»", () => {
+    expect(URGENT_AUDIT_LATE_NOON_FROM_ISO).toBe("2026-12-12T22:00:00Z");
+    // 12.12 23:59 Rīgā (21:59Z) - vēl «24 h laikā»
+    const before = t("2026-12-12T21:59:00Z");
+    expect(urgentPhaseAt(before, "18:00", "audits")).toBe("late");
+    expect(iso(urgentDeadlineMs("audits", "late", before))).toBe("2026-12-13T21:59:00.000Z");
+    // 13.12 00:00 Rīgā (22:00Z) ir pirms robežlaika - «early»; 13.12 18:00 Rīgā (16:00Z) - «lateNoon» līdz 14.12 12:00 Rīgā
+    expect(urgentPhaseAt(t("2026-12-12T22:00:00Z"), "18:00", "audits")).toBe("early");
+    const after = t("2026-12-13T16:00:00Z");
+    expect(urgentPhaseAt(after, "18:00", "audits")).toBe("lateNoon");
+    expect(iso(urgentDeadlineMs("audits", "lateNoon", after))).toBe("2026-12-14T10:00:00.000Z");
+    expect(urgentQuote("audits", after, S)).toMatchObject({ phase: "lateNoon", deadlineIso: "2026-12-14T10:00:00.000Z" });
+    // pēdējā 12.12 pēcpusdiena vēl «24 h laikā»
+    expect(urgentQuote("audits", t("2026-12-12T16:00:00Z"), S).phase).toBe("late");
+    // dīleram nemainās
+    expect(urgentPhaseAt(after, "18:00", "dealer")).toBe("late");
+    expect(urgentQuote("dealer", after, S).deadlineIso).toBe("2026-12-14T10:00:00.000Z");
+  });
+  it("lateNoon iet cauri Stripe metadata un atpakaļ", () => {
+    const q = urgentQuote("audits", t("2026-12-13T16:00:00Z"), S);
+    const meta = urgentStripeMetadata(q);
+    expect(meta.urgentPhase).toBe("lateNoon");
+    expect(parseUrgentMetadata(meta)).toMatchObject({ phase: "lateNoon", deadlineIso: "2026-12-14T10:00:00.000Z" });
   });
   it("Dīlera dati pirms - «1-6 h laikā» (līdz 6 h), pēc - «Rīt līdz 12:00»", () => {
     expect(iso(urgentDeadlineMs("dealer", "early", t("2026-12-05T08:00:00Z")))).toBe("2026-12-05T14:00:00.000Z");

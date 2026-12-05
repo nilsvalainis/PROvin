@@ -2,14 +2,29 @@
  * «Steidzami» piepirkums (Nils 05.12, makets 3c): termiņi Rīgas laikā, cenas, iestatījumi, Stripe metadata.
  * Tīra loģika (bez servera atkarībām) - lieto checkout, cron, admin un mājas lapa.
  *
- * - PROVIN audits +19,99 €: līdz robežlaikam «Šodien līdz 24:00», pēc - «24 h laikā» (standarts 24-72 h).
+ * - PROVIN audits +19,99 €: līdz robežlaikam «Šodien līdz 24:00», pēc - «24 h laikā» (no 13.12.2026 «Rīt līdz 12:00»; standarts 24-72 h).
  * - Dīlera dati +4,99 €: līdz robežlaikam «1-6 h laikā», pēc - «Rīt līdz 12:00» (standarts līdz 24 h).
  * Termiņu nosaka serveris pasūtījuma brīdī un saglabā Stripe metadata (`urgentDeadlineIso`).
  */
 
 export type UrgentProduct = "audits" | "dealer";
-/** «early» - pirms robežlaika (noklusējums 18:00 Rīgā), «late» - pēc tā. */
-export type UrgentPhase = "early" | "late";
+/**
+ * «early» - pirms robežlaika (noklusējums 18:00 Rīgā), «late» - pēc tā.
+ * «lateNoon» - tikai AUDITAM pēc robežlaika no URGENT_AUDIT_LATE_NOON_FROM_ISO: termiņš «Rīt līdz 12:00».
+ */
+export type UrgentPhase = "early" | "late" | "lateNoon";
+
+/**
+ * PAGAIDU (Nils komandējumā līdz 13.12.2026): līdz šim brīdim audita steidzamais pēc robežlaika paliek «24 h laikā»;
+ * no 2026-12-13 00:00 Rīgā (= 2026-12-12T22:00:00Z) kļūst «Rīt līdz 12:00» (nākamās dienas 12:00 Rīgā).
+ * Dīlera datiem nemainās. Pēc 13.12 konstanti var atstāt (ir nekaitīga) vai izņemt.
+ */
+export const URGENT_AUDIT_LATE_NOON_FROM_ISO = "2026-12-12T22:00:00Z";
+const URGENT_AUDIT_LATE_NOON_FROM_MS = Date.parse(URGENT_AUDIT_LATE_NOON_FROM_ISO);
+
+export function isUrgentPhase(v: unknown): v is UrgentPhase {
+  return v === "early" || v === "late" || v === "lateNoon";
+}
 
 export const URGENT_PRICE_CENTS: Record<UrgentProduct, number> = {
   audits: 1999,
@@ -126,9 +141,10 @@ function cutoffMinutes(cutoff: string): number {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
-export function urgentPhaseAt(nowMs: number, cutoff: string): UrgentPhase {
+export function urgentPhaseAt(nowMs: number, cutoff: string, product: UrgentProduct = "dealer"): UrgentPhase {
   const p = rigaParts(nowMs);
-  return p.h * 60 + p.mi < cutoffMinutes(cutoff) ? "early" : "late";
+  if (p.h * 60 + p.mi < cutoffMinutes(cutoff)) return "early";
+  return product === "audits" && nowMs >= URGENT_AUDIT_LATE_NOON_FROM_MS ? "lateNoon" : "late";
 }
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -138,7 +154,9 @@ export function urgentDeadlineMs(product: UrgentProduct, phase: UrgentPhase, now
   const p = rigaParts(nowMs);
   if (product === "audits") {
     // «Šodien līdz 24:00» = nākamās Rīgas dienas 00:00.
-    return phase === "early" ? rigaWallTimeToUtcMs(p.y, p.m, p.d + 1, 0, 0) : nowMs + 24 * HOUR_MS;
+    if (phase === "early") return rigaWallTimeToUtcMs(p.y, p.m, p.d + 1, 0, 0);
+    // «lateNoon» (no 13.12): rīt līdz 12:00; pirms tam «24 h laikā».
+    return phase === "lateNoon" ? rigaWallTimeToUtcMs(p.y, p.m, p.d + 1, 12, 0) : nowMs + 24 * HOUR_MS;
   }
   // Dīlera dati: «1-6 h laikā» (līdz 6 h) vai «Rīt līdz 12:00».
   return phase === "early" ? nowMs + 6 * HOUR_MS : rigaWallTimeToUtcMs(p.y, p.m, p.d + 1, 12, 0);
@@ -152,7 +170,7 @@ export type UrgentQuote = {
 };
 
 export function urgentQuote(product: UrgentProduct, nowMs: number, settings: Pick<UrgentSettings, "cutoff">): UrgentQuote {
-  const phase = urgentPhaseAt(nowMs, settings.cutoff);
+  const phase = urgentPhaseAt(nowMs, settings.cutoff, product);
   return {
     product,
     phase,
@@ -210,7 +228,7 @@ export function parseUrgentMetadata(meta: Record<string, string | undefined> | n
   const ms = Date.parse(deadlineIso);
   const cents = Number(meta.urgentPriceCents);
   if (!Number.isFinite(ms) || !Number.isInteger(cents) || cents <= 0 || cents > 10_000) return null;
-  const phase = meta.urgentPhase === "early" || meta.urgentPhase === "late" ? meta.urgentPhase : null;
+  const phase = isUrgentPhase(meta.urgentPhase) ? meta.urgentPhase : null;
   return { deadlineIso: new Date(ms).toISOString(), priceCents: cents, phase };
 }
 

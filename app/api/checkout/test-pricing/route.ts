@@ -38,7 +38,7 @@ import {
   isDealerConsentGiven,
 } from "@/lib/dealer-data-consent";
 import { getUrgentAvailability } from "@/lib/urgent-availability";
-import { urgentProductForPlanId, urgentStripeMetadata, type UrgentQuote } from "@/lib/urgent-order";
+import { isUrgentPhase, urgentProductForPlanId, urgentStripeMetadata, type UrgentQuote } from "@/lib/urgent-order";
 import { getUrgentCopy, urgentStripeLineName } from "@/lib/urgent-order-copy";
 
 export const runtime = "nodejs";
@@ -175,7 +175,7 @@ export async function POST(req: Request) {
     if (!quote) {
       return NextResponse.json({ error: getUrgentCopy(locale).unavailable, code: "urgent_unavailable" }, { status: 409 });
     }
-    if ((raw.urgentPhase === "early" || raw.urgentPhase === "late") && raw.urgentPhase !== quote.phase) {
+    if (isUrgentPhase(raw.urgentPhase) && raw.urgentPhase !== quote.phase) {
       return NextResponse.json({ error: getUrgentCopy(locale).changed, code: "urgent_changed" }, { status: 409 });
     }
     urgent = quote;
