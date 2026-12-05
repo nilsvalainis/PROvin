@@ -7,9 +7,6 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-const ADMIN_ROUTE_RE =
-  /^(?:○|ƒ|λ)\s+\/admin(?:\/dashboard|\/iriss\/pasutijumi|\/iriss\/scan|\/iriss\/sludinajumi)?\s/;
-
 function runBuild() {
   const r = spawnSync("npm", ["run", "build"], {
     cwd: process.cwd(),

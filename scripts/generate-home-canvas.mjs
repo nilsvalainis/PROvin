@@ -5,7 +5,7 @@
  *
  * Tones match `.homePageCanvas` in components/test-pricing-5/test-pricing-5.module.css.
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
