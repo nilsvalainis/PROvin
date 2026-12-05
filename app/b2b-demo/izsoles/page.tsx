@@ -14,7 +14,7 @@ export default async function B2bDemoAuctionsPage() {
     auctionSessionStatus(rows.find((r) => r.platform === platform) ?? null, actor.session.tenantId, platform),
   );
   return (
-    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.session.role}>
+    <B2bDemoShell tenantName={actor.tenant.name} userName={actor.user.name} role={actor.user.role}>
       <h1 className="mb-4 text-xl font-semibold">Izsoļu sesijas</h1>
       <B2bDemoAuctionStub items={items} />
     </B2bDemoShell>

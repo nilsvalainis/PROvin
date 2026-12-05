@@ -36,6 +36,10 @@ describe("staff store access lifecycle", () => {
 
     const accepted = await acceptStaffInvite({ token: invited.token, password: "pietiekami12x" });
     expect(accepted.ok).toBe(true);
+    if (accepted.ok) {
+      const stored = await findStaffUserById(accepted.user.id);
+      expect(stored?.passwordPv).toMatch(/^[0-9a-f]{16}$/);
+    }
 
     const auth = await authenticateStaffPassword(email, "pietiekami12x");
     expect(auth.ok).toBe(true);

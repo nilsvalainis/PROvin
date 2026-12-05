@@ -9,6 +9,6 @@ export async function GET() {
   return NextResponse.json({
     tenant: gate.actor.tenant,
     user: gate.actor.user,
-    role: gate.actor.session.role,
+    role: gate.actor.user.role,
   });
 }

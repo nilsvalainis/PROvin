@@ -22,7 +22,7 @@ export async function GET(_req: Request, ctx: Ctx) {
 export async function PATCH(req: Request, ctx: Ctx) {
   const gate = await requireB2bDemoActor();
   if (!gate.ok) return gate.response;
-  if (!canWriteB2bDemoOrders(gate.actor.session.role)) {
+  if (!canWriteB2bDemoOrders(gate.actor.user.role)) {
     return NextResponse.json({ error: "Nav tiesību labot pasūtījumus." }, { status: 403 });
   }
   const { id } = await ctx.params;
@@ -50,7 +50,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
 export async function DELETE(_req: Request, ctx: Ctx) {
   const gate = await requireB2bDemoActor();
   if (!gate.ok) return gate.response;
-  if (!canWriteB2bDemoOrders(gate.actor.session.role)) {
+  if (!canWriteB2bDemoOrders(gate.actor.user.role)) {
     return NextResponse.json({ error: "Nav tiesību dzēst pasūtījumus." }, { status: 403 });
   }
   const { id } = await ctx.params;
