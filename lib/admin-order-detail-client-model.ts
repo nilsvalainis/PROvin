@@ -1,7 +1,70 @@
-import type { AdminOrderDetailClientModel } from "@/components/admin/AdminOrderDetailView";
 import { parseAdminOrderAttribution } from "@/lib/ad-attribution";
-import { stripHeardAboutFromClientNotes } from "@/lib/stripe-session";
+import type { ClientLangStoredSignals } from "@/lib/client-lang-detect";
 import { parseClientLangStoredSignals } from "@/lib/client-lang-detect";
+import { stripHeardAboutFromClientNotes } from "@/lib/stripe-session";
+
+/** Servera pasūtījums, serializējams uz klientu (bez server-only importiem). */
+export type AdminOrderDetailClientModel = {
+  id: string;
+  created: number;
+  amountTotal: number | null;
+  currency: string | null;
+  paymentStatus: string;
+  customerEmail: string | null;
+  customerDetailsEmail: string | null;
+  phone: string | null;
+  customerDetailsPhone: string | null;
+  customerName: string | null;
+  contactMethod: string | null;
+  vin: string | null;
+  listingUrl: string | null;
+  notes: string | null;
+  /** Iekšēji: kur klients uzzināja par PROVIN. Nav PDF. */
+  heardAbout?: string | null;
+  /** Jauns pasūtījums: first-party avots. Veciem: nav datu. */
+  attribution?: {
+    channel: string | null;
+    campaign: string | null;
+    term: string | null;
+    content: string | null;
+    firstLanding: string | null;
+    lastLanding: string | null;
+    landing: string | null;
+  } | null;
+  internalComment?: string | null;
+  attachments?: { label: string; fileName: string }[];
+  isDemo?: boolean;
+  /** Admin panelī manuāli izveidots pasūtījums (ne no Stripe). */
+  isManual?: boolean;
+  fulfillment?: string | null;
+  partnerId?: string | null;
+  partnerCompanyName?: string | null;
+  partnerAuditPurpose?: "client" | "internal" | null;
+  /** OneAuto licences 9. p.: RU/BY klients - OneAuto netiek izsaukts. */
+  oneautoRegionBlocked?: "RU" | "BY" | null;
+  /** Stripe `metadata.checkout_line` - MINI vs AUDITS PDF nosaukumam. */
+  checkoutLine?: string | null;
+  /** Stripe `session.locale` - vietnes valoda pasūtot (klienta PDF / e-pastu noklusētā valoda). */
+  locale?: string | null;
+  /** Latvijas signāli klienta valodai (valstu kodi, numurzīme). */
+  clientLangSignals?: ClientLangStoredSignals | null;
+  selectBrandModel?: string | null;
+  selectProductionYearsDpf?: string | null;
+  selectPlannedBudget?: string | null;
+  selectEngineType?: string | null;
+  selectTransmission?: string | null;
+  selectMaxMileage?: string | null;
+  selectExteriorColor?: string | null;
+  selectInteriorMaterial?: string | null;
+  selectRequiredEquipment?: string | null;
+  selectDesiredEquipment?: string | null;
+  /** Stripe atmaksa / strīds (piem. „Atmaksāts”, „Strīds”). */
+  paymentAdjustmentLabel?: string | null;
+  /** Rēķins izrakstīts pirms atmaksas/strīda: kredītrēķins vēl jāveido. */
+  invoiceNeedsCreditNote?: boolean;
+  /** Pilnībā atmaksāts vai zaudēts strīds (isAdminOrderInactive) - termiņa vietā statuss. */
+  fullyReversed?: boolean;
+};
 
 function str(v: unknown): string {
   return typeof v === "string" ? v : "";

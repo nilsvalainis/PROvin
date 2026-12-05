@@ -15,10 +15,8 @@ import { formatMoneyEur } from "@/lib/format-money";
 import { SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS } from "@/lib/admin-source-blocks";
 import type { ConsultationDraftState } from "@/lib/admin-consultation-draft-types";
 import { consultationDraftHasOrderEdits } from "@/lib/admin-consultation-draft-types";
-import {
-  AdminOrderAttributionLines,
-  type AdminOrderDetailClientModel,
-} from "@/components/admin/AdminOrderDetailView";
+import { AdminOrderAttributionLines } from "@/components/admin/AdminOrderAttributionLines";
+import type { AdminOrderDetailClientModel } from "@/lib/admin-order-detail-client-model";
 import { stripHeardAboutFromClientNotes } from "@/lib/stripe-session";
 import { externalPlainTextToRichSeed } from "@/lib/admin-rich-comment-html";
 import { renderProvinText } from "@/lib/provin-wordmark";
