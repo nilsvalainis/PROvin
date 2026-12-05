@@ -6,6 +6,7 @@ import { getSiteOrigin } from "@/lib/email/mail-config";
 import { trySendAdminPartnerLeadEmail } from "@/lib/email/send-transactional";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { gatePartnerLoginTurnstile } from "@/lib/turnstile";
+import { logSafeError } from "@/lib/safe-log-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
   try {
     await createB2bPartnerLead(input, locale);
   } catch (e) {
-    console.error("[partner-lead] store:", e);
+    logSafeError("[partner-lead] store:", e);
     return NextResponse.json({ error: "server" }, { status: 500 });
   }
 
