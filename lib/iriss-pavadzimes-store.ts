@@ -18,14 +18,19 @@ import { isIrissPavadzimeSyncBlocked } from "@/lib/iriss-pavadzimes-sync-blockli
 import {
   clearTombstonesForNumber,
   isWaybillTombstoned,
-  parseTombstones,
   removeWaybillFromIndex,
 } from "@/lib/iriss-pavadzimes-delete";
+import {
+  IrissPavadzimesIndexParseError,
+  parseIrissPavadzimesIndexText,
+} from "@/lib/iriss-pavadzimes-index-parse";
 import {
   emptyIrissPavadzimeRecord,
   type IrissPavadzimeRecord,
   type IrissPavadzimesIndex,
 } from "@/lib/iriss-pavadzimes-types";
+
+export { IrissPavadzimesIndexParseError } from "@/lib/iriss-pavadzimes-index-parse";
 
 const BLOB_PREFIX = "iriss-pavadzimes/";
 export const IRISS_PAVADZIMES_BLOB_PREFIX = BLOB_PREFIX;
@@ -71,29 +76,8 @@ function emptyIndex(nowIso = new Date().toISOString()): IrissPavadzimesIndex {
   return { version: 1, updatedAt: nowIso, items: [] };
 }
 
-function parseIndex(raw: string): IrissPavadzimesIndex {
-  try {
-    const o = JSON.parse(raw) as Partial<IrissPavadzimesIndex>;
-    if (!o || typeof o !== "object") return emptyIndex();
-    const deleted = parseTombstones(o.deleted);
-    const items = withoutSyncBlocked(Array.isArray(o.items) ? o.items.filter(isRecord) : []).filter(
-      (rec) => !isWaybillTombstoned(deleted, { id: rec.id }),
-    );
-    return {
-      version: 1,
-      updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : new Date().toISOString(),
-      items,
-      ...(deleted.length ? { deleted } : {}),
-    };
-  } catch {
-    return emptyIndex();
-  }
-}
-
-function isRecord(v: unknown): v is IrissPavadzimeRecord {
-  if (!v || typeof v !== "object") return false;
-  const o = v as Record<string, unknown>;
-  return typeof o.id === "string" && isSafeIrissPavadzimeId(o.id);
+function isNodeNotFound(err: unknown): boolean {
+  return Boolean(err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "ENOENT");
 }
 
 function withoutSyncBlocked(items: IrissPavadzimeRecord[]): IrissPavadzimeRecord[] {
@@ -108,23 +92,21 @@ function withoutSyncBlocked(items: IrissPavadzimeRecord[]): IrissPavadzimeRecord
   );
 }
 
+/** Indekss pastāv, bet JSON bojāts - met kļūdu (mutācija nedrīkst pārrakstīt ar tukšu). */
 async function readIndex(): Promise<IrissPavadzimesIndex> {
   const r = resolveStorage();
   if (r.kind === "blob") {
-    try {
-      const res = await get(indexBlobPath(), { access: "private", token: r.token, useCache: false });
-      if (res && res.statusCode === 200 && res.stream) {
-        return parseIndex(await new Response(res.stream).text());
-      }
-    } catch {
-      /* tukšs */
+    const res = await get(indexBlobPath(), { access: "private", token: r.token, useCache: false });
+    if (!res || res.statusCode !== 200 || !res.stream) {
+      return emptyIndex();
     }
-    return emptyIndex();
+    return parseIrissPavadzimesIndexText(await new Response(res.stream).text());
   }
   try {
-    return parseIndex(await fs.readFile(fsIndexPath(r.dir), "utf8"));
-  } catch {
-    return emptyIndex();
+    return parseIrissPavadzimesIndexText(await fs.readFile(fsIndexPath(r.dir), "utf8"));
+  } catch (err) {
+    if (isNodeNotFound(err)) return emptyIndex();
+    throw err;
   }
 }
 
@@ -200,6 +182,8 @@ export type IrissPavadzimesListResult = {
   pendingParse: number;
   dropboxConfigured: boolean;
   dropboxError: string | null;
+  /** `json_syntax` u.c., ja indekss nav salasāms (ne tukšs saraksts kā „viss kārtībā”). */
+  indexReadError: string | null;
 };
 
 export type IrissPavadzimesSyncResult = IrissPavadzimesListResult & {
@@ -303,16 +287,48 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
   return out;
 }
 
+function sortRowsFromIndex(index: IrissPavadzimesIndex): IrissPavadzimeRecord[] {
+  return sortIrissPavadzimes(
+    index.items.filter(
+      (rec) =>
+        !isIrissPavadzimeSyncBlocked({
+          id: rec.id,
+          number: rec.number,
+          plate: rec.plate,
+          fileName: rec.fileName,
+        }),
+    ),
+  );
+}
+
 /** Tikai Blob/FS indekss. Bez Dropbox saraksta un PDF parsēšanas (sānjoslas karte). */
 export async function readIrissPavadzimesCached(): Promise<IrissPavadzimeRecord[]> {
   const index = await readIndex();
-  return sortIrissPavadzimes(withoutSyncBlocked(index.items));
+  return sortRowsFromIndex(index);
 }
 
 async function syncIrissPavadzimesFromDropboxOnce(): Promise<IrissPavadzimesSyncResult> {
   const dropboxConfigured = isDropboxConfigured();
   let dropboxError: string | null = null;
-  const index = await readIndex();
+  let index: IrissPavadzimesIndex;
+  try {
+    index = await readIndex();
+  } catch (err) {
+    if (err instanceof IrissPavadzimesIndexParseError) {
+      return {
+        ok: false,
+        rows: [],
+        pendingParse: 0,
+        dropboxConfigured,
+        dropboxError: null,
+        indexReadError: err.code,
+        updatedAt: new Date().toISOString(),
+        itemCount: 0,
+        indexChanged: false,
+      };
+    }
+    throw err;
+  }
   const priorItems = index.items;
   const byKey = new Map<string, IrissPavadzimeRecord>();
   const nowIso = new Date().toISOString();
@@ -415,6 +431,7 @@ async function syncIrissPavadzimesFromDropboxOnce(): Promise<IrissPavadzimesSync
         pendingParse,
         dropboxConfigured,
         dropboxError,
+        indexReadError: null,
         updatedAt,
         itemCount: nextItems.length,
         indexChanged,
@@ -429,6 +446,7 @@ async function syncIrissPavadzimesFromDropboxOnce(): Promise<IrissPavadzimesSync
     pendingParse: 0,
     dropboxConfigured,
     dropboxError,
+    indexReadError: null,
     updatedAt: index.updatedAt,
     itemCount: rows.length,
     indexChanged: false,
@@ -446,7 +464,27 @@ export async function runIrissPavadzimesDropboxSync(): Promise<IrissPavadzimesSy
 
 /** Tikai indekss (bez Dropbox sinhronizācijas) - ātrai lapas atvēršanai; sinhronizācija notiek pēc tam fonā. */
 export async function listIrissPavadzimesCached(): Promise<IrissPavadzimesListResult> {
-  return { rows: await readIrissPavadzimesCached(), pendingParse: 0, dropboxConfigured: isDropboxConfigured(), dropboxError: null };
+  try {
+    const index = await readIndex();
+    return {
+      rows: sortRowsFromIndex(index),
+      pendingParse: 0,
+      dropboxConfigured: isDropboxConfigured(),
+      dropboxError: null,
+      indexReadError: null,
+    };
+  } catch (err) {
+    if (err instanceof IrissPavadzimesIndexParseError) {
+      return {
+        rows: [],
+        pendingParse: 0,
+        dropboxConfigured: isDropboxConfigured(),
+        dropboxError: null,
+        indexReadError: err.code,
+      };
+    }
+    throw err;
+  }
 }
 
 export async function listIrissPavadzimes(): Promise<IrissPavadzimesListResult> {
@@ -456,6 +494,7 @@ export async function listIrissPavadzimes(): Promise<IrissPavadzimesListResult> 
     pendingParse: r.pendingParse,
     dropboxConfigured: r.dropboxConfigured,
     dropboxError: r.dropboxError,
+    indexReadError: r.indexReadError ?? null,
   };
 }
 

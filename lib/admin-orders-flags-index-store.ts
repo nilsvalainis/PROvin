@@ -27,11 +27,17 @@ export async function readOrderFlagsIndex(): Promise<OrderFlagsIndexDoc | null> 
   try {
     if (st.blob) {
       const res = await get(`${st.blob.prefix}${REL}`, { access: "private", token: st.blob.token, useCache: false });
-      if (res?.statusCode === 200 && res.stream) return parseOrderFlagsIndex(JSON.parse(await new Response(res.stream).text()));
+      if (res?.statusCode === 200 && res.stream) {
+        return parseOrderFlagsIndex(JSON.parse(await new Response(res.stream).text()));
+      }
       return null;
     }
     return parseOrderFlagsIndex(JSON.parse(await fs.readFile(path.join(st.dir!, REL), "utf8")));
-  } catch {
+  } catch (err) {
+    console.warn(
+      "[orders-flags-index] read failed",
+      err instanceof Error ? err.message : err,
+    );
     return null;
   }
 }

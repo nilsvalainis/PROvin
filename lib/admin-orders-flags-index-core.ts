@@ -28,10 +28,17 @@ export function emptyOrderFlagsIndex(nowIso: string): OrderFlagsIndexDoc {
   return { v: 1, builtAt: nowIso, entries: {} };
 }
 
-export function parseOrderFlagsIndex(raw: unknown): OrderFlagsIndexDoc | null {
-  if (!raw || typeof raw !== "object") return null;
+export function parseOrderFlagsIndex(raw: unknown, opts?: { logWarnings?: boolean }): OrderFlagsIndexDoc | null {
+  const log = opts?.logWarnings !== false;
+  if (!raw || typeof raw !== "object") {
+    if (log) console.warn("[orders-flags-index] invalid index document (not an object)");
+    return null;
+  }
   const r = raw as Partial<OrderFlagsIndexDoc>;
-  if (r.v !== 1 || typeof r.builtAt !== "string" || !r.entries || typeof r.entries !== "object") return null;
+  if (r.v !== 1 || typeof r.builtAt !== "string" || !r.entries || typeof r.entries !== "object") {
+    if (log) console.warn("[orders-flags-index] unsupported or invalid index version", { v: r.v });
+    return null;
+  }
   return r as OrderFlagsIndexDoc;
 }
 
