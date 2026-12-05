@@ -58,6 +58,12 @@ describe("pickVinFolder", () => {
   it("nav trāpījuma - null", () => {
     expect(pickVinFolder([c("/_PROv", "Audi A3 Deivis")], VIN, "/_PROv")).toBeNull();
   });
+  it("pabeigta mape arhīvā (_Arhīvs/<mape>) tiek atrasta, bet aktīvā mape pirms tās", () => {
+    const arch = c("/_PROv/_Arhīvs", `BMW 320D ${VIN}`);
+    expect(pickVinFolder([arch], VIN, "/_PROv")?.path).toBe(`/_PROv/_Arhīvs/BMW 320D ${VIN}`);
+    const active = c("/_PROv/AUDITI", `BMW 320D ${VIN}`);
+    expect(pickVinFolder([arch, active], VIN, "/_PROv")?.path).toBe(`/_PROv/AUDITI/BMW 320D ${VIN}`);
+  });
 });
 
 describe("findOrderFolderByVin", () => {
@@ -65,11 +71,15 @@ describe("findOrderFolderByVin", () => {
     const db = fakeList(["/_PROv/AUDITI", "/_PROv/BUSINESS", "/_PROv/DILERA DATI", `/_PROv/DILERA DATI/VW_${VIN}_2026-11-28_DILERA DATI`, "/_PROv/Audi A3 Deivis"]);
     const hit = await findOrderFolderByVin(db.client, VIN, {});
     expect(hit?.path).toBe(`/_PROv/DILERA DATI/VW_${VIN}_2026-11-28_DILERA DATI`);
-    expect(db.listed.sort()).toEqual(["/_PROv", "/_PROv/AUDITI", "/_PROv/BUSINESS", "/_PROv/DILERA DATI", "/_PROv/MINI"].sort());
+    expect(db.listed.sort()).toEqual(["/_PROv", "/_PROv/AUDITI", "/_PROv/BUSINESS", "/_PROv/DILERA DATI", "/_PROv/MINI", "/_PROv/_Arhīvs"].sort());
   });
   it("vecā Nila mape saknē", async () => {
     const db = fakeList(["/_PROv/AUDITI", `/_PROv/VW TOUAREG 2022 ${VIN}`]);
     expect((await findOrderFolderByVin(db.client, VIN, {}))?.path).toBe(`/_PROv/VW TOUAREG 2022 ${VIN}`);
+  });
+  it("_Arhīvs apakšmape tiek atrasta pēc VIN, ja aktīvas nav", async () => {
+    const db = fakeList([`/_PROv/_Arhīvs/BMW 320D ${VIN}`]);
+    expect((await findOrderFolderByVin(db.client, VIN, {}))?.path).toBe(`/_PROv/_Arhīvs/BMW 320D ${VIN}`);
   });
   it("arhīvā (_dubultmapes-arhivs) neskatās; nederīgs VIN - nemeklē", async () => {
     const db = fakeList([`/_PROv/_dubultmapes-arhivs/Auto ${VIN}`]);
