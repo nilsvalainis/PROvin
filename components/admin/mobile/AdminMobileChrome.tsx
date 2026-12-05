@@ -15,7 +15,7 @@ import type { AdminMobileIconName } from "@/lib/admin-mobile-ds";
 import { formatAdminMobileBadgeCount } from "@/lib/admin-mobile-collapse";
 import { IrissPavadzimesMobileBar } from "@/components/admin/IrissPavadzimesMobileBar";
 import { AdminWorkspaceSwitch } from "@/components/admin/mobile/AdminWorkspaceSwitch";
-import { adminMobileCanUseHistoryBack } from "@/lib/admin-mobile-back";
+import { adminMobileCanUseHistoryBack, consumeAdminBack, readAdminNavStack } from "@/lib/admin-mobile-back";
 
 function isIrissMenuHome(pathname: string): boolean {
   return pathname === "/admin/iriss" || pathname === "/admin/iriss/";
@@ -149,26 +149,24 @@ export function AdminMobileTopBar({
 
 /**
  * Telefonā "‹ Atpakaļ" lapām, kurām nav savas mobilās galvenes (PRO "Vairāk" lapas).
- * Atpakaļ pa vēsturi; ja lapa atvērta tieši (nav vēstures), uz Pasūtījumiem.
+ * Atpakaļ pa iekšējo admin vēsturi; ja tās nav, uz Pasūtījumiem. Login nekad nav mērķis.
  */
 export function AdminMobileBackRow({ fallbackHref = "/admin/dashboard" }: { fallbackHref?: string }) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   return (
     <div className="px-4 pt-[max(10px,env(safe-area-inset-top))] md:hidden">
       <button
         type="button"
         aria-label="Atpakaļ"
         onClick={() => {
-          const canBack =
-            typeof window !== "undefined" &&
-            adminMobileCanUseHistoryBack({
-              historyLength: window.history.length,
-              referrer: document.referrer,
-              origin: window.location.origin,
-              pathname: window.location.pathname,
-            });
-          if (canBack) router.back();
-          else router.push(fallbackHref);
+          const storage = window.sessionStorage;
+          const canBack = adminMobileCanUseHistoryBack({
+            stack: readAdminNavStack(storage),
+            pathname,
+          });
+          const href = canBack ? consumeAdminBack(storage, pathname, fallbackHref) : fallbackHref;
+          router.push(href);
         }}
         className="am-press inline-flex min-h-11 items-center gap-1 rounded-full pr-3 text-[17px] font-medium text-[var(--color-provin-accent,#0066d6)]"
       >

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { AutoparksV2Cabinet } from "@/components/admin/iriss-autoparks-v2/AutoparksV2Cabinet";
 import { autoparksV2Basics } from "@/lib/iriss-autoparks-v2";
 import { getAutoparksV2PageActor } from "@/lib/iriss-autoparks-v2-access";
-import { readAutoparksV2Car } from "@/lib/iriss-autoparks-v2-store";
+import { readAutoparksV2CarForPage } from "@/lib/admin-detail-page-reads";
 import { readAutoparksRegistryImportStamp } from "@/lib/iriss-autoparks-registry-dropbox";
 import { registryFreshness } from "@/lib/iriss-autoparks-registry-freshness";
 import { staffHasSection } from "@/lib/staff-roles";
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props) {
   const access = await getAutoparksV2PageActor();
   if (!access) return { title: adminTitleIriss("Auto kabinets") };
   const { id } = await params;
-  const found = await readAutoparksV2Car(id).catch(() => null);
+  const found = await readAutoparksV2CarForPage(id).catch(() => null);
   if (!found) return { title: adminTitleIriss("Auto kabinets") };
   const basics = autoparksV2Basics(found.car, found.v2);
   return { title: adminAutoparksV2CabinetTitle(basics.plate, basics.vin) };
@@ -35,7 +35,7 @@ export default async function AutoparksV2CarPage({ params }: Props) {
   const access = await getAutoparksV2PageActor();
   if (!access) redirect("/admin/iriss");
   const { id } = await params;
-  const [found, registryStamp] = await Promise.all([readAutoparksV2Car(id), readAutoparksRegistryImportStamp()]);
+  const [found, registryStamp] = await Promise.all([readAutoparksV2CarForPage(id), readAutoparksRegistryImportStamp()]);
   if (!found) notFound();
   // "Izveidot piedāvājumu" tikai ar Pasūtījumu tiesību (j20 Nila atbilde 5).
   const canCreateOffer = access.actor.kind === "admin" || staffHasSection(access.actor.user, "pasutijumi");

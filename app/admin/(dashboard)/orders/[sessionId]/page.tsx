@@ -4,7 +4,7 @@ import { AdminOrderDetailPageClient } from "@/components/admin/AdminOrderDetailP
 import { AdminOrderDetailPageFallback } from "@/components/admin/AdminOrderDetailPageFallback";
 import { loadAdminOrderDetailPageData } from "@/lib/admin-order-detail-page-load";
 import { isB2bPackAdminOrder } from "@/lib/b2b-partner-orders";
-import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { readOrderDetailForPage } from "@/lib/admin-detail-page-reads";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { adminOrderDetailTitle, adminTitlePro } from "@/lib/admin-page-titles";
 
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props) {
   const { sessionId } = await params;
   const id = typeof sessionId === "string" ? sessionId.trim() : "";
   if (!id) return { title: adminTitlePro("Pasūtījums") };
-  const order = await getCheckoutSessionDetail(id).catch(() => null);
+  const order = await readOrderDetailForPage(id).catch(() => null);
   return { title: adminOrderDetailTitle(id, order?.vin) };
 }
 

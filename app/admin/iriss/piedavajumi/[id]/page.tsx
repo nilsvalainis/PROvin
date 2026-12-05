@@ -5,6 +5,7 @@ import { readAutoparksState } from "@/lib/iriss-autoparks-store";
 import { irissPdClientOptions } from "@/lib/iriss-piedavajumi";
 import { irissPdAutoparksCarId } from "@/lib/iriss-piedavajumi-approve";
 import { irissPdForViewer, irissPdViewerCanEdit, irissPdViewerFromActor } from "@/lib/iriss-piedavajumi-staff";
+import { readIrissPdForMetadata } from "@/lib/admin-detail-page-reads";
 import { readIrissPdFresh } from "@/lib/iriss-piedavajumi-store";
 import { isSafeIrissPdId } from "@/lib/iriss-piedavajumi-types";
 import { isIrissPasutijumiStoreEnabled, listIrissPasutijumi } from "@/lib/iriss-pasutijumi-store";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props) {
   await requireIrissSectionPage("pasutijumi");
   const { id } = await params;
   if (!isSafeIrissPdId(id)) return { title: adminTitleIriss("Piedāvājums") };
-  const rec = await readIrissPdFresh(id, Date.now()).catch(() => null);
+  const rec = await readIrissPdForMetadata(id).catch(() => null);
   if (!rec) return { title: adminTitleIriss("Piedāvājums") };
   return { title: adminIrissPdDetailTitle(rec.number) };
 }

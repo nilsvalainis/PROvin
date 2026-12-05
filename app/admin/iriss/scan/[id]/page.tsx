@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { IrissScanListClient } from "@/components/admin/IrissScanListClient";
 import { loadIrissScanPageData } from "@/lib/iriss-scan-page-data";
-import { isIrissScanStoreEnabled, isSafeIrissScanId, readIrissScanWithRetry } from "@/lib/iriss-scan-store";
+import { readIrissScanForPage } from "@/lib/admin-detail-page-reads";
+import { isIrissScanStoreEnabled, isSafeIrissScanId } from "@/lib/iriss-scan-store";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { adminIrissScanDetailTitle, adminTitleIriss } from "@/lib/admin-page-titles";
 
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: Props) {
   await requireIrissSectionPage("radars");
   const { id } = await params;
   if (!isSafeIrissScanId(id)) return { title: adminTitleIriss("Radars") };
-  const rec = await readIrissScanWithRetry(id).catch(() => null);
+  const rec = await readIrissScanForPage(id).catch(() => null);
   if (!rec) return { title: adminTitleIriss("Radars") };
   return { title: adminIrissScanDetailTitle(rec.brandModel, rec.vin) };
 }
@@ -25,7 +26,7 @@ export default async function IrissScanDetailPage({ params }: Props) {
   }
   const { id } = await params;
   if (!isSafeIrissScanId(id)) notFound();
-  const rec = await readIrissScanWithRetry(id);
+  const rec = await readIrissScanForPage(id);
   if (!rec) notFound();
   const data = await loadIrissScanPageData();
   return (

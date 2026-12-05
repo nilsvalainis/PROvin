@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getCheckoutSessionDetail } from "@/lib/admin-orders";
+import { readOrderDetailForPage } from "@/lib/admin-detail-page-reads";
 import { aiAllowsOrder } from "@/lib/admin-ai-access";
 import type { OrderDraftState } from "@/lib/admin-order-draft-types";
 import { isOrderDraftStorageDurable, readOrderDraft } from "@/lib/admin-order-draft-store";
@@ -135,9 +135,9 @@ export async function loadAdminOrderDetailPageData(
       (v) => ({ ok: true as const, v }),
       (e: unknown) => ({ ok: false as const, e }),
     );
-    let order: Awaited<ReturnType<typeof getCheckoutSessionDetail>>;
+    let order: Awaited<ReturnType<typeof readOrderDetailForPage>>;
     try {
-      order = await getCheckoutSessionDetail(sid);
+      order = await readOrderDetailForPage(sid);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       return {
