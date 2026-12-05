@@ -32,7 +32,8 @@ export function sanitizeAttachmentFilename(raw: string, fallback: string): strin
     .replace(/\s+/g, "_")
     .replace(/_+/g, "_")
     .slice(0, 120);
-  return cleaned || fallback;
+  if (!cleaned || !/[a-zA-Z0-9]/.test(cleaned)) return fallback;
+  return cleaned;
 }
 
 export type ParsedMailAttachment = {
