@@ -1002,7 +1002,7 @@
             GM_KFZ_LIST,
             JSON.stringify({ sessionId: order.sessionId, vin: order.vin, text: text, count: mine.length, at: at }),
           );
-        } catch (e) {
+        } catch {
           kfzStatus("PROVIN: neizdevās nosūtīt sarakstu", true);
           return;
         }
@@ -2067,7 +2067,7 @@
     let html = "";
     try {
       html = document.documentElement ? document.documentElement.outerHTML : "";
-    } catch (e) {
+    } catch {
       html = "";
     }
     if (!html || html.length <= ARCHIVE_HTML_MAX) return html;

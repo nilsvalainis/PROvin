@@ -71,7 +71,8 @@ export function inAutoLoginWindow(now, cfg) {
  * Vai automātika (bez Nila pogas) drīkst sākt Smart-ID pieteikšanos. Darba laiks (keep-alive) to neierobežo.
  * Atgriež `null` (drīkst) vai iemeslu: off | night | yield | blocked | busy.
  */
-export function autoLoginBlockReason(s, now, cfg, _isWorkHours) {
+export function autoLoginBlockReason(s, now, cfg, isWorkHours) {
+  void isWorkHours;
   if (!cfg.autoLogin) return "off";
   if (s.state === "logging_in" || s.state === "awaiting_smartid") return "busy";
   if (!inAutoLoginWindow(now, cfg)) return "night";

@@ -281,7 +281,7 @@ export async function carfaxRecordCheckWithSolver(vin, { cfg, budget, solve = tw
     });
     status = res.status;
     text = await res.text();
-  } catch (e) {
+  } catch {
     text = "";
     status = 0;
   }
