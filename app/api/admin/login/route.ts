@@ -158,6 +158,7 @@ export async function POST(req: Request) {
     userId: envAdminId(),
     action: staffAuth.error === "locked" ? "login_lock" : "login_failure",
     target: actorKey(username),
+    meta: { ok: false },
     ip,
     userAgent,
   });

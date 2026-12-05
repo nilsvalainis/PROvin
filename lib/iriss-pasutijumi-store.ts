@@ -1187,6 +1187,7 @@ export async function writeIrissPasutijums(
   opts?: {
     expectedWorkspaceRevision?: number | null;
     historyBy?: string;
+    historyActorId?: string;
     historyAction?: "save" | "restore";
   },
 ): Promise<WriteIrissPasutijumsResult> {
@@ -1316,7 +1317,7 @@ export async function writeIrissPasutijums(
 async function rememberIrissOrderHistory(
   existing: IrissPasutijumsRecord | null,
   next: IrissPasutijumsRecord,
-  opts?: { historyBy?: string; historyAction?: "save" | "restore" },
+  opts?: { historyBy?: string; historyActorId?: string; historyAction?: "save" | "restore" },
 ): Promise<void> {
   if (!existing) return;
   try {
@@ -1326,14 +1327,18 @@ async function rememberIrissOrderHistory(
     const after = snapshotIrissOrder(next);
     if (diffAdminChangeFields(before, after).length === 0) return;
     const { recordAdminChangeHistory } = await import("@/lib/admin-change-history-store");
-    const { adminActorLabel } = await import("@/lib/admin-auth");
+    const { adminChangeActorFromEnv, adminChangeActorFromLabel } = await import("@/lib/admin-change-actor");
+    const actor = opts?.historyBy
+      ? adminChangeActorFromLabel(opts.historyBy, opts.historyActorId)
+      : adminChangeActorFromEnv();
     await recordAdminChangeHistory({
       kind: "iriss-order",
       recordId: next.id,
       tenantId: ADMIN_SEARCH_OPERATOR_TENANT,
       before,
       after,
-      by: opts?.historyBy || adminActorLabel(),
+      by: actor.by,
+      actorId: actor.actorId,
       action: opts?.historyAction ?? "save",
     });
   } catch (e) {

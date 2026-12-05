@@ -11,6 +11,7 @@ import {
   type IrissSection,
   type StaffRole,
 } from "@/lib/staff-roles";
+import { sanitizeStaffAuditMeta } from "@/lib/audit-trail-sanitize";
 import { STAFF_SESSION_IDLE_MS, STAFF_SESSION_MAX_AGE_MS } from "@/lib/staff-session-token";
 import {
   isStaffUserId,
@@ -123,7 +124,7 @@ function appendAudit(doc: StaffAccessDoc, entry: Omit<StaffAuditEntry, "id" | "c
     userId: entry.userId,
     action: entry.action,
     target: entry.target,
-    meta: entry.meta,
+    meta: sanitizeStaffAuditMeta(entry.meta ?? {}),
     ip: entry.ip,
     userAgent: entry.userAgent,
   };
