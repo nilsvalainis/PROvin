@@ -1170,6 +1170,11 @@ button.pd-lv {
   .pdc-noprint {
     display: none !important;
   }
+  .pdv .pd-preview-bar,
+  .pdv .pd-fab,
+  .pdv .pd-bottom {
+    display: none !important;
+  }
 }
 
 .pdv .pd-fab {

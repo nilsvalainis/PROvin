@@ -3530,3 +3530,20 @@ body.provin-menu-open .cookie-consent-panel {
 .provin-hdr-lang-menu button.is-on b {
   color: #5c9dff;
 }
+
+/* 2. solis: tikai drukā - ekrāns nemainās */
+@media print {
+  html,
+  body,
+  #main-content {
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+  }
+
+  .cookie-consent-panel,
+  .provin-order-bar,
+  .provin-whatsapp-fab2 {
+    display: none !important;
+  }
+}
