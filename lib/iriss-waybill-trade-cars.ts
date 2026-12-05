@@ -6,6 +6,7 @@
  * Atdod tikai drošus laukus - bez cenām un failiem.
  */
 
+import { adminListMatchesSearchQuery } from "@/lib/admin-list-search";
 import { AUTOPARKS_STATUS_SHORT_LV, autoparksOwner, type AutoparksCar, type AutoparksOwner } from "@/lib/iriss-autoparks";
 import { listWaybillCandidateCars, type WaybillCarsSource } from "@/lib/iriss-autoparks-registry";
 
@@ -70,10 +71,9 @@ export function dzintarzemeAcceptedCars(cars: ReadonlyArray<WaybillTradeCar>): W
 
 /** Meklēšana izvēles logā: marka, modelis vai VIN (daļa). */
 export function filterWaybillTradeCars(cars: ReadonlyArray<WaybillTradeCar>, query: string): WaybillTradeCar[] {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [...cars];
+  if (!query.trim()) return [...cars];
   return cars.filter((car) => {
-    const hay = `${car.brandModel} ${car.vin} ${car.year}`.toLowerCase();
-    return words.every((w) => hay.includes(w));
+    const hay = `${car.brandModel} ${car.vin} ${car.year}`;
+    return adminListMatchesSearchQuery(hay, query, { vin: car.vin });
   });
 }

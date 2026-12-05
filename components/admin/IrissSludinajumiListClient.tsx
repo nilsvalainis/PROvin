@@ -49,6 +49,7 @@ import {
   vehicleInPriceRange,
   vehicleInSources,
 } from "@/lib/iriss-listings-list-view";
+import { irissListingVehicleMatchesQuery } from "@/lib/iriss-admin-list-search";
 import { listingFmtClock, listingFmtDateTime, LISTING_PLATFORM_LABEL } from "@/lib/iriss-listings-panel";
 import {
   listingBudgetForVehicle,
@@ -714,7 +715,6 @@ export function IrissSludinajumiListClient({
   }, [vehicles, nowMs, goneVehicles, goneCounts, dataset]);
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return vehicles.filter((v) => {
       if (tab === "gone") {
         if (v.change !== "gone") return false;
@@ -749,9 +749,25 @@ export function IrissSludinajumiListClient({
       ) {
         return false;
       }
-      if (!q) return true;
-      const hay = `${v.title} ${v.manufacturer} ${v.year} ${v.location} ${v.vin ?? ""} ${v.stockNumber ?? ""} ${v.orderBrandModels.join(" ")} ${linked.map((o) => `${o.clientName} ${o.brandModel} ${o.preferredColors} ${o.brief}`).join(" ")} ${PLATFORM_LABEL_LONG[v.platform]}`.toLowerCase();
-      return hay.includes(q);
+      if (
+        !irissListingVehicleMatchesQuery(
+          {
+            title: v.title,
+            manufacturer: v.manufacturer,
+            year: v.year,
+            location: v.location,
+            vin: v.vin,
+            stockNumber: v.stockNumber,
+            orderBrandModels: v.orderBrandModels,
+            linkedOrderText: linked.map((o) => `${o.clientName} ${o.brandModel} ${o.preferredColors} ${o.brief}`).join(" "),
+            platformLabel: PLATFORM_LABEL_LONG[v.platform],
+          },
+          query,
+        )
+      ) {
+        return false;
+      }
+      return true;
     });
   }, [vehicles, tab, query, nowMs, sources, priceMin, priceMax, listScope, prefs, hideTech, hideOverBudget, overBudgetThreshold, orderById, orderFilter, matchOrderIds]);
 

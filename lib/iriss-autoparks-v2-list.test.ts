@@ -99,6 +99,7 @@ describe("Autoparks v2 saraksts", () => {
     expect(filterAutoparksV2Rows(rows, { owner: "archive" }).map((r) => r.id)).toEqual(["d"]);
     expect(filterAutoparksV2Rows(rows, { owner: "all", query: "passat ke012" }).map((r) => r.id)).toEqual(["a"]);
     expect(filterAutoparksV2Rows(rows, { owner: "all", query: "škoda" }).map((r) => r.id)).toEqual(["b"]);
+    expect(filterAutoparksV2Rows(rows, { owner: "all", query: "skoda" }).map((r) => r.id)).toEqual(["b"]);
     expect(autoparksV2OwnerCounts(rows)).toEqual({ all: 3, IRISS: 2, DZA: 1 });
   });
 

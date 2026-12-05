@@ -1,3 +1,4 @@
+import { adminListMatchesSearchQuery } from "@/lib/admin-list-search";
 import { formatIrissOrderPowerKwLabel } from "@/lib/engine-power-kw";
 import { parseIrissPasutijumsListingLinks } from "@/lib/iriss-listing-link-lists";
 import { deriveOfferValidUntil, isIrissOfferExpired } from "@/lib/iriss-offer-valid-until";
@@ -134,23 +135,21 @@ export function irissPhoneTelHref(phone: string): string | null {
 }
 
 export function irissListRowMatchesQuery(row: IrissPasutijumsListRow, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
   const name = formatIrissClientName(row);
   const hay = [
     name,
     row.brandModel,
-    row.vin ?? "",
     row.phone,
     row.clientFirstName,
     row.clientLastName,
     formatIrissListSpecSummary(row),
     irissListRowPowerKwLabel(row),
     row.equipmentRequired ?? "",
-  ]
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(q);
+    row.equipmentDesired ?? "",
+    row.email ?? "",
+    row.notes ?? "",
+  ].join(" ");
+  return adminListMatchesSearchQuery(hay, query, { vin: row.vin });
 }
 
 /** P5: skaitītāji pa posmiem (bez Miskastes - tās rindas padod atsevišķi). */
