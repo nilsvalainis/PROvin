@@ -37,9 +37,13 @@ export function AdminOutvinDataSourcesCard({
 }: Props) {
   const vin = normalizeVin(orderVin ?? "");
   const vinReady = isOutvinApiVin(vin);
-  const bundle = block.outvin
-    ? { ...block.outvin, vin: block.outvin.vin?.trim() || vin }
-    : emptyOutvinDataBundle(vin);
+  const bundle = useMemo(
+    () =>
+      block.outvin
+        ? { ...block.outvin, vin: block.outvin.vin?.trim() || vin }
+        : emptyOutvinDataBundle(vin),
+    [block.outvin, vin],
+  );
 
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [precheckBusy, setPrecheckBusy] = useState(false);

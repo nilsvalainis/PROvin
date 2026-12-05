@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { IrissOverflowItem, IrissOverflowMenu } from "@/components/admin/IrissOverflowMenu";
 import {
   MARKETPLACE_APIFY_AUTOSCOUT24_USD_PER_RESULT,
@@ -123,9 +123,10 @@ export function IrissMarketplaceLoadPanel({
     ? `scanId=${encodeURIComponent(scanId)}`
     : `orderId=${encodeURIComponent(orderId ?? "")}`;
   const availablePlatforms = enabledPlatforms?.length ? enabledPlatforms : ALL_PLATFORMS;
+  const availablePlatformsKey = useMemo(() => availablePlatforms.join("|"), [availablePlatforms]);
   const radar = Boolean(scanId);
 
-  async function loadEstimate() {
+  const loadEstimate = useCallback(async () => {
     try {
       const res = await fetch(`/api/admin/iriss-marketplace/estimate?${ownerQuery}`, {
         credentials: "include",
@@ -136,9 +137,9 @@ export function IrissMarketplaceLoadPanel({
     } catch {
       setEstimate({ ok: false, error: "Neizdevās nolasīt cenas aprēķinu." });
     }
-  }
+  }, [ownerQuery]);
 
-  async function loadStatus() {
+  const loadStatus = useCallback(async () => {
     try {
       const res = await fetch(`/api/admin/iriss-marketplace/status?${ownerQuery}`, {
         credentials: "include",
@@ -149,9 +150,9 @@ export function IrissMarketplaceLoadPanel({
     } catch {
       setStatus(null);
     }
-  }
+  }, [ownerQuery]);
 
-  async function loadUsage() {
+  const loadUsage = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/iriss-marketplace/usage", {
         credentials: "include",
@@ -162,7 +163,7 @@ export function IrissMarketplaceLoadPanel({
     } catch {
       setUsage(null);
     }
-  }
+  }, []);
 
   useEffect(() => {
     setPlatforms((prev) => {
@@ -172,7 +173,7 @@ export function IrissMarketplaceLoadPanel({
     void loadEstimate();
     void loadStatus();
     void loadUsage();
-  }, [orderId, scanId, availablePlatforms.join("|")]);
+  }, [availablePlatforms, availablePlatformsKey, loadEstimate, loadStatus, loadUsage]);
 
   function toggle(platform: MarketplacePlatform) {
     setPlatforms((prev) => {

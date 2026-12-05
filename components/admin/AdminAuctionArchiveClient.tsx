@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AdminAuctionArchiveStatsRow, AdminAuctionArchiveView, type AuctionArchiveCounts } from "@/components/admin/AdminAuctionArchiveView";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { AdminMobileIcon } from "@/components/admin/mobile/AdminMobileIcon";
@@ -50,13 +50,13 @@ export function AdminAuctionArchiveClient({
   const [tcStatus, setTcStatus] = useState(thecarapi?.cachedStatus ?? "");
   const [tcCachedAt, setTcCachedAt] = useState(thecarapi?.cachedAt ?? "");
 
-  async function load(vin: string) {
+  const load = useCallback(async (vin: string) => {
     const q = vin ? `?vin=${encodeURIComponent(vin)}` : "";
     const r = await fetch(`/api/admin/vin-memory-archive${q}`, { credentials: "include" });
     const body = (await r.json()) as Payload;
     if (!r.ok) throw new Error(body.error || "Neizdevās nolasīt arhīvu.");
     setData(body);
-  }
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -67,9 +67,7 @@ export function AdminAuctionArchiveClient({
     return () => {
       alive = false;
     };
-    // load ir stabils šajā komponentē; atkarība ir tikai no VIN.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialVin]);
+  }, [initialVin, load]);
 
   async function runStep() {
     setBusy(true);

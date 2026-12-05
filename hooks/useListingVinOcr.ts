@@ -101,5 +101,5 @@ export function useListingVinOcr(
     return () => {
       cancelled = true;
     };
-  }, [enabled, v.documentImageUrls, v.id, v.imageUrl, v.imageUrls, v.platform, v.vin, v.vinOcrStatus, v.vinSource]);
+  }, [enabled, v]);
 }
