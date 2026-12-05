@@ -21,6 +21,13 @@ import {
 import { extractBearerToken } from "@/lib/iriss-aivars-api-token";
 import { saveFileToOrderDropboxFolder } from "@/lib/order-dropbox";
 import { ingestSourcePdfFile } from "@/lib/pdf-source-ingest";
+import {
+  contentLengthExceeds,
+  decodeBase64PdfField,
+  jsonBodyMaxBytesForDecodedPdf,
+} from "@/lib/api-json-base64-upload";
+
+const CSDD_PDF_INBOX_JSON_MAX_BYTES = jsonBodyMaxBytesForDecodedPdf(CSDD_PDF_INBOX_MAX_BYTES);
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,6 +72,9 @@ async function candidates(nowMs: number): Promise<CsddPdfOrderCandidate[]> {
 
 export async function POST(req: Request) {
   if (!verifyToken(req.headers.get("authorization"))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (contentLengthExceeds(req, CSDD_PDF_INBOX_JSON_MAX_BYTES)) {
+    return NextResponse.json({ error: "too_large" }, { status: 413 });
+  }
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -73,10 +83,14 @@ export async function POST(req: Request) {
   }
   const b64 = typeof body.pdfBase64 === "string" ? body.pdfBase64 : "";
   const fileName = typeof body.fileName === "string" ? body.fileName.slice(0, 160) : "izzina.pdf";
-  const bytes = new Uint8Array(Buffer.from(b64, "base64"));
-  if (bytes.byteLength < 100 || bytes.byteLength > CSDD_PDF_INBOX_MAX_BYTES || Buffer.from(bytes.slice(0, 5)).toString("latin1") !== "%PDF-") {
-    return NextResponse.json({ status: "not_csdd", reason: "not_pdf" });
+  const decoded = decodeBase64PdfField(b64, CSDD_PDF_INBOX_MAX_BYTES);
+  if (!decoded.ok) {
+    if (decoded.reason === "too_large") {
+      return NextResponse.json({ error: "too_large" }, { status: 413 });
+    }
+    return NextResponse.json({ status: "not_csdd", reason: "not_pdf" }, { status: 400 });
   }
+  const bytes = new Uint8Array(decoded.bytes);
 
   let parsed: CsddPdfParseResult;
   let text = "";

@@ -8,6 +8,15 @@ import { wakeAivars } from "@/lib/iriss-aivars-wake";
 import { uploadIrissPavadzime } from "@/lib/iriss-pavadzimes-store";
 import { ensureWaybillRequestInDropbox } from "@/lib/iriss-waybill-dropbox";
 import { waybillDropboxFileName } from "@/lib/iriss-waybill-pdf";
+import {
+  contentLengthExceeds,
+  decodeBase64PdfField,
+  jsonBodyMaxBytesForDecodedPdf,
+} from "@/lib/api-json-base64-upload";
+import { PDF_AI_INLINE_MAX_BYTES } from "@/lib/pdf-api-limits";
+
+const WAYBILL_RESULT_PDF_MAX_BYTES = PDF_AI_INLINE_MAX_BYTES;
+const WAYBILL_RESULT_JSON_MAX_BYTES = jsonBodyMaxBytesForDecodedPdf(WAYBILL_RESULT_PDF_MAX_BYTES);
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +32,9 @@ export async function POST(req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const { id } = await ctx.params;
+  if (contentLengthExceeds(req, WAYBILL_RESULT_JSON_MAX_BYTES)) {
+    return NextResponse.json({ error: "too_large" }, { status: 413 });
+  }
   let body: {
     ok?: unknown;
     waybillNo?: unknown;
@@ -49,8 +61,15 @@ export async function POST(req: Request, ctx: Ctx) {
   const alreadyIssued =
     ok && current?.status === "issued" && (!waybillNo || waybillNo.toUpperCase() === current.waybillNo.toUpperCase());
   if (ok && !alreadyIssued && typeof body.pdfBase64 === "string" && body.pdfBase64.trim()) {
+    const decoded = decodeBase64PdfField(body.pdfBase64, WAYBILL_RESULT_PDF_MAX_BYTES);
+    if (!decoded.ok) {
+      if (decoded.reason === "too_large") {
+        return NextResponse.json({ error: "too_large" }, { status: 413 });
+      }
+      return NextResponse.json({ error: "not_pdf" }, { status: 400 });
+    }
     try {
-      const bytes = Buffer.from(body.pdfBase64.trim(), "base64");
+      const bytes = decoded.bytes;
       // Vienāds nosaukums visām (arī tirdzniecības akta) pavadzīmēm: P0xxxx_MARKA_MODELIS_NUMURS.pdf.
       const named = current
         ? waybillDropboxFileName({ waybillNo, brandModel: current.vehicle.brandModel, plate: current.vehicle.plate })

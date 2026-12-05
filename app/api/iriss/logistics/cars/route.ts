@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isPdfMagicBytes } from "@/lib/api-json-base64-upload";
 import { PDF_MAX_FILE_BYTES } from "@/lib/pdf-api-limits";
 import { parseLogisticsCarUpsertInput } from "@/lib/iriss-logistics-car-upsert";
 import { auto1InvoiceNumberFromUrl, isCabinetDocType, isCabinetSectionId } from "@/lib/iriss-logistics-cabinet";
@@ -108,6 +109,9 @@ export async function POST(req: Request) {
     if (bytes) {
       if (!isCabinetSectionId(section) || !isCabinetDocType(type)) {
         return NextResponse.json({ error: "invalid_document" }, { status: 400 });
+      }
+      if (!isPdfMagicBytes(bytes)) {
+        return NextResponse.json({ error: "not_pdf" }, { status: 400 });
       }
       if (!docNumber && sourceUrl) docNumber = auto1InvoiceNumberFromUrl(sourceUrl);
       const result = await upsertCabinetDocument({
