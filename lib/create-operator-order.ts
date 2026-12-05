@@ -3,6 +3,7 @@ import "server-only";
 import { createManualOrder } from "@/lib/admin-manual-orders";
 import { patchOrderDraft } from "@/lib/admin-order-draft-store";
 import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
+import { splitCustomerEmailForStorage } from "@/lib/admin-customer-identity";
 import { classifyOrderVinOrPlateInput } from "@/lib/order-vin-plate-resolution";
 
 export type OperatorOrderFields = {
@@ -33,8 +34,10 @@ export async function createOperatorOrderWithFields(
   });
   if (!created.ok) return created;
 
+  const emailParts = splitCustomerEmailForStorage(fields.email);
   const orderEdits: OrderDraftOrderEdits = {
-    customerEmail: fields.email.trim(),
+    customerEmail: emailParts.display,
+    customerEmailKey: emailParts.key,
     customerPhone: fields.phone.trim(),
   };
   if (intake.kind === "vin") {

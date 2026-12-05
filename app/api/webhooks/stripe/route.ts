@@ -246,7 +246,7 @@ async function fulfillPaidCheckoutSession(
                 lang: decideClientLangForOrder({
                   notes: null,
                   locale: checkoutSessionSiteLang(session),
-                  vin: session.metadata?.vin ?? null,
+                  vin: order.vin ?? null,
                   customerEmail: email,
                   customerDetailsEmail: session.customer_details?.email ?? null,
                   phone: session.metadata?.phone ?? null,

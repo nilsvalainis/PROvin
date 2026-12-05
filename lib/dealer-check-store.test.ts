@@ -186,6 +186,21 @@ describe("dealer-check-store", () => {
     expect(await listDealerCheckEntries(DEALER_CHECK_OWNER_ID)).toEqual([]);
   });
 
+  it("readDealerCheckByVin atrod ierakstu ar mantotu indeksa atslēgu (atstarpes)", async () => {
+    dir = await mkdtemp(path.join(tmpdir(), "dealer-check-"));
+    process.env.DEALER_CHECK_DIR = dir;
+    const rec = sample("dc-legacy-vin-lookup");
+    expect(await writeDealerCheck(rec)).toBe(true);
+    const legacyKey = `WVW ${VIN.slice(3)}`;
+    await writeFile(
+      path.join(dir, "_index.json"),
+      JSON.stringify({ byVin: { [legacyKey]: rec.id }, ids: [rec.id] }),
+      "utf8",
+    );
+    expect(await readDealerCheckByVin(VIN)).toMatchObject({ id: rec.id });
+    expect(await readDealerCheckByVin(legacyKey)).toMatchObject({ id: rec.id });
+  });
+
   it("vecais VIN indekss bez entries joprojām ielādē ierakstu īpašniekam", async () => {
     dir = await mkdtemp(path.join(tmpdir(), "dealer-check-"));
     process.env.DEALER_CHECK_DIR = dir;

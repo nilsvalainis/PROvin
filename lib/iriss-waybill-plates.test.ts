@@ -8,6 +8,7 @@ import {
   formatRigaDateTimeComma,
   isAllowlistedWaybillPlate,
   waybillPlateOccupancy,
+  waybillPlatesEqual,
 } from "@/lib/iriss-waybill-plates";
 
 describe("IRISS dealer plates", () => {
@@ -17,6 +18,8 @@ describe("IRISS dealer plates", () => {
     expect(displayDealerPlate("B 192-7")).toBe("B192-7");
     expect(displayDealerPlate("B861-6")).toBe("");
     expect(compactDealerPlate("B193-7")).toBe("B1937");
+    expect(waybillPlatesEqual("B193-7", "b 1937")).toBe(true);
+    expect(waybillPlatesEqual("B193-7", "B762-7")).toBe(false);
     expect(isAllowlistedWaybillPlate("B861-6")).toBe(false);
     expect(isAllowlistedWaybillPlate("AB-1234")).toBe(false);
     expect(isAllowlistedWaybillPlate("WVWZZZ3CZE1234567")).toBe(false);

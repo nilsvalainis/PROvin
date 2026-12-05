@@ -10,6 +10,7 @@ import {
   manualOrderIdFromStripeMetadata,
 } from "@/lib/manual-order-payment";
 import { notifyAdminTelegram } from "@/lib/notify";
+import { stripeMetadataVin } from "@/lib/stripe-metadata-vin";
 
 /**
  * Stripe apmaksa piesaista esošo `manual_order_*`.
@@ -77,7 +78,7 @@ export async function fulfillManualOrderPayment(session: Stripe.Checkout.Session
         customerEmail: email,
         customerPhone: session.metadata?.phone?.trim() || null,
         customerName: null,
-        vin: session.metadata?.vin?.trim() || null,
+        vin: stripeMetadataVin(session.metadata?.vin),
         listingUrl: null,
         contactMethod: null,
         notes: "Manuālā pasūtījuma apmaksa saņemta. Pasūtījuma id paliek tas pats.",
