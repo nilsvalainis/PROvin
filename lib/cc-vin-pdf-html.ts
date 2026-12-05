@@ -304,8 +304,6 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
     const portals = [...(dis.portals ?? []), ...sales.map((r) => auctionPlatformName(r.venue, r.venue))];
     parts.push(`<p class="ah-foot ah-price-note">${escapeHtml(auctionPriceDisclaimer(lang, { ...dis, portals }))}</p>`);
   }
-
-
   return parts.join("\n");
 }
 
