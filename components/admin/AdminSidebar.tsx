@@ -121,6 +121,12 @@ const AUCTION_ARCHIVE: Item = {
   icon: Archive,
   match: starts("/admin/izsolu-arhivs"),
 };
+const STATS: Item = {
+  href: "/admin/statistika",
+  label: L.stats,
+  icon: BarChart3,
+  match: (p) => p.startsWith("/admin/statistika") || p.startsWith("/admin/pretrunu-statistika"),
+};
 const PARTNERI: Item = { href: "/admin/partneri", label: L.partners, icon: Handshake, badge: "partners", match: starts("/admin/partneri") };
 const DEMO_DILERI: Item = { href: "/admin/b2b-demo", label: L.demoDealers, icon: Building2, match: starts("/admin/b2b-demo") };
 const IZMAKSAS: Item = { href: "/admin/izmaksas", label: L.costs, icon: Wallet, match: starts("/admin/izmaksas") };
@@ -166,7 +172,7 @@ export const ADMIN_NAV_GROUPS: Group[] = [
     items: [
       { href: "/admin/blogs", label: L.blogs, icon: PenLine, match: starts("/admin/blogs") },
       { href: "/admin/agregatu-zinasanas", label: L.aggregates, icon: Cog, match: starts("/admin/agregatu-zinasanas") },
-      { href: "/admin/statistika", label: L.stats, icon: BarChart3, match: starts("/admin/statistika") },
+      STATS,
       {
         href: "/admin/teksti",
         label: L.templates,

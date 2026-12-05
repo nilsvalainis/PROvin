@@ -5,7 +5,9 @@ import { canSeeWaybillOrders, loadIrissPavadzimesPageData } from "@/lib/iriss-pa
 import { requireIrissSectionPage } from "@/lib/staff-auth";
 import { isWaybillOnlyStaff } from "@/lib/staff-roles";
 
-export const metadata = { title: "Pavadzīmes" };
+import { adminTitleIriss } from "@/lib/admin-page-titles";
+
+export const metadata = { title: adminTitleIriss("Pavadzīmes") };
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 

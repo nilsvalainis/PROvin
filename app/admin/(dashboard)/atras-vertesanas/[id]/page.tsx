@@ -30,7 +30,12 @@ import { buildQuickEvalV4View, quickEvalMileageReadings } from "@/lib/quick-eval
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
 import { AdminQuickEvalAutoPanel } from "@/components/admin/AdminQuickEvalAutoPanel";
 import { refreshQuickEvalSmartId } from "@/lib/quick-eval-auto";
-import { dropBrandLevelSafetyGateFlags, quickEvalAutoView, quickEvalProductPriceLabel } from "@/lib/quick-eval-auto-core";
+import {
+  dropBrandLevelSafetyGateFlags,
+  quickEvalAutoView,
+  quickEvalProductPriceLabel,
+  quickEvalRelayRef,
+} from "@/lib/quick-eval-auto-core";
 import { readVinScanSnapshot } from "@/lib/vin-scan/store";
 import { AdminVinMemoryPanel } from "@/components/admin/AdminVinMemoryPanel";
 import { AdminQuickEvalCheckcarSection } from "@/components/admin/AdminQuickEvalCheckcarSection";
@@ -38,9 +43,9 @@ import { heardAboutDisplayLabel } from "@/lib/stripe-session";
 import { findVinHistory } from "@/lib/vin-history";
 import { saveQuickEvalContact, setQuickEvalStatus } from "../actions";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { adminListingPeekDetailTitle, adminTitlePro } from "@/lib/admin-page-titles";
 import { AdminQuickEvalSummary, type QuickEvalOfferOption } from "@/components/admin/AdminQuickEvalSummary";
 import { readLtabAutoStatus } from "@/lib/ltab-auto-store";
-import { quickEvalRelayRef } from "@/lib/quick-eval-auto-core";
 import { AUDIT_PRICE_CENTS, DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
 import {
   buildAutoSignals,
@@ -61,6 +66,17 @@ import { collectWorkspaceCountryTimeline } from "@/lib/workspace-country-timelin
 import { countryLabelToIso2 } from "@/lib/country-names-lv";
 
 export const dynamic = "force-dynamic";
+
+type PageParams = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: PageParams) {
+  await requireAdminPage();
+  const { id } = await params;
+  const peekId = typeof id === "string" ? id.trim() : "";
+  if (!peekId) return { title: adminTitlePro("Ātrā pārbaude") };
+  const peek = await getListingPeekById(peekId).catch(() => null);
+  return { title: adminListingPeekDetailTitle(peek?.vin ?? null, peekId) };
+}
 
 const candidatesFor = cache((peekId: string) => listQuickEvalExportCandidates(peekId).catch(() => []));
 

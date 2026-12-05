@@ -9,11 +9,20 @@ import { readIrissPdFresh } from "@/lib/iriss-piedavajumi-store";
 import { isSafeIrissPdId } from "@/lib/iriss-piedavajumi-types";
 import { isIrissPasutijumiStoreEnabled, listIrissPasutijumi } from "@/lib/iriss-pasutijumi-store";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
+import { adminIrissPdDetailTitle, adminTitleIriss } from "@/lib/admin-page-titles";
 
-export const metadata = { title: "Piedāvājums | IRISS" };
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ note?: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  await requireIrissSectionPage("pasutijumi");
+  const { id } = await params;
+  if (!isSafeIrissPdId(id)) return { title: adminTitleIriss("Piedāvājums") };
+  const rec = await readIrissPdFresh(id, Date.now()).catch(() => null);
+  if (!rec) return { title: adminTitleIriss("Piedāvājums") };
+  return { title: adminIrissPdDetailTitle(rec.number) };
+}
 
 /**
  * P4 (Nils 20.11): viena PD forma visiem. Darbinieks (Pasūtījumi) redz PVN režīmu un «Klientam kopā», bet ne

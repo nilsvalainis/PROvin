@@ -15,6 +15,7 @@ import type { AdminMobileIconName } from "@/lib/admin-mobile-ds";
 import { formatAdminMobileBadgeCount } from "@/lib/admin-mobile-collapse";
 import { IrissPavadzimesMobileBar } from "@/components/admin/IrissPavadzimesMobileBar";
 import { AdminWorkspaceSwitch } from "@/components/admin/mobile/AdminWorkspaceSwitch";
+import { adminMobileCanUseHistoryBack } from "@/lib/admin-mobile-back";
 
 function isIrissMenuHome(pathname: string): boolean {
   return pathname === "/admin/iriss" || pathname === "/admin/iriss/";
@@ -158,7 +159,15 @@ export function AdminMobileBackRow({ fallbackHref = "/admin/dashboard" }: { fall
         type="button"
         aria-label="Atpakaļ"
         onClick={() => {
-          if (window.history.length > 1) router.back();
+          const canBack =
+            typeof window !== "undefined" &&
+            adminMobileCanUseHistoryBack({
+              historyLength: window.history.length,
+              referrer: document.referrer,
+              origin: window.location.origin,
+              pathname: window.location.pathname,
+            });
+          if (canBack) router.back();
           else router.push(fallbackHref);
         }}
         className="am-press inline-flex min-h-11 items-center gap-1 rounded-full pr-3 text-[17px] font-medium text-[var(--color-provin-accent,#0066d6)]"

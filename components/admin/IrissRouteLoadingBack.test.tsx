@@ -10,9 +10,9 @@ import { renderHtml } from "@/lib/test-render";
 const shell = (workspace: "iriss" | "pro") => ({ sidebarCollapsed: false, expandSidebar: () => undefined, workspace, theme: "light" as const });
 
 describe("j23: atpakaļ poga ir jau ielādes skeletā", () => {
-  it("IRISS sadaļās ved uz izvēlni; pašā izvēlnē, PRO un darbiniekiem (bez admin čaulas) nav", () => {
+  it("IRISS sadaļās ved uz vecāku maršrutu; pašā izvēlnē, PRO un darbiniekiem (bez admin čaulas) nav", () => {
     expect(irissLoadingBackHref("/admin/iriss/pavadzimes", "iriss")).toBe("/admin/iriss");
-    expect(irissLoadingBackHref("/admin/iriss/pasutijumi/abc", "iriss")).toBe("/admin/iriss");
+    expect(irissLoadingBackHref("/admin/iriss/pasutijumi/abc", "iriss")).toBe("/admin/iriss/pasutijumi");
     expect(irissLoadingBackHref("/admin/iriss", "iriss")).toBeNull();
     expect(irissLoadingBackHref("/admin/iriss/", "iriss")).toBeNull();
     expect(irissLoadingBackHref("/admin/iriss/pavadzimes", "pro")).toBeNull();
@@ -27,6 +27,13 @@ describe("j23: atpakaļ poga ir jau ielādes skeletā", () => {
       </AdminShellLayoutContext.Provider>,
     );
     expect(html).toContain('href="/admin/iriss"');
+    path.current = "/admin/iriss/pasutijumi/abc";
+    const deep = renderHtml(
+      <AdminShellLayoutContext.Provider value={shell("iriss")}>
+        <IrissRouteLoadingBack />
+      </AdminShellLayoutContext.Provider>,
+    );
+    expect(deep).toContain('href="/admin/iriss/pasutijumi"');
     expect(html).toContain('aria-label="Atpakaļ"');
     expect(html).toContain("h-11 w-11");
     expect(renderHtml(<IrissRouteLoadingBack />)).toBe("");

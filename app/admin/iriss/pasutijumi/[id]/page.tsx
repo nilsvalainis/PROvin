@@ -24,10 +24,20 @@ import { parseOfferSourceRef } from "@/lib/iriss-stock-photos";
 import { readGoogleContactsConfig } from "@/lib/google-contacts";
 import { irissOrderStageSignals } from "@/lib/iriss-order-stage";
 import { readAutoparksState } from "@/lib/iriss-autoparks-store";
+import { adminIrissOrderDetailTitle, adminTitleIriss } from "@/lib/admin-page-titles";
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  await requireIrissSectionPage("pasutijumi");
+  const { id } = await params;
+  if (!isSafeIrissPasutijumsId(id)) return { title: adminTitleIriss("Pasūtījums") };
+  const rec = await readIrissPasutijums(id).catch(() => null);
+  if (!rec) return { title: adminTitleIriss("Pasūtījums") };
+  return { title: adminIrissOrderDetailTitle(rec.brandModel, id) };
+}
 
 export default async function IrissPasutijumsDetailPage({
   params,

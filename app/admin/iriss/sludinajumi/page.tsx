@@ -3,6 +3,9 @@ import { IrissSludinajumiListClient } from "@/components/admin/IrissSludinajumiL
 import { irissListingMatchKey } from "@/lib/iriss-listing-match";
 import { loadIrissSludinajumiPageData, splitGoneListingVehicles } from "@/lib/iriss-sludinajumi-page-data";
 import { requireIrissSectionPage } from "@/lib/staff-auth";
+import { adminTitleIriss } from "@/lib/admin-page-titles";
+
+export const metadata = { title: adminTitleIriss("Sludinājumi") };
 
 export const dynamic = "force-dynamic";
 
