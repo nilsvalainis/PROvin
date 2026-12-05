@@ -34,8 +34,22 @@ export function B2bPartnerWalletLedger() {
     };
   }, []);
 
-  if (!view || view.txns.length === 0) {
-    return view ? (
+  if (!view) {
+    return (
+      <section aria-labelledby="b2b-wallet-ledger-title">
+        <h2 id="b2b-wallet-ledger-title" className="text-[1.05rem] font-semibold tracking-[-0.02em] text-zinc-100">
+          {t("ledgerTitle")}
+        </h2>
+        <div className="mt-2.5 h-px w-full bg-white/10" aria-hidden />
+        <p className="mt-6 text-[0.8125rem] text-zinc-400" role="status">
+          {t("ledgerLoading")}
+        </p>
+      </section>
+    );
+  }
+
+  if (view.txns.length === 0) {
+    return (
       <section aria-labelledby="b2b-wallet-ledger-title">
         <h2 id="b2b-wallet-ledger-title" className="text-[1.05rem] font-semibold tracking-[-0.02em] text-zinc-100">
           {t("ledgerTitle")}
@@ -43,7 +57,7 @@ export function B2bPartnerWalletLedger() {
         <div className="mt-2.5 h-px w-full bg-white/10" aria-hidden />
         <p className="mt-6 text-[0.8125rem] text-zinc-400">{t("ledgerEmpty")}</p>
       </section>
-    ) : null;
+    );
   }
 
   return (

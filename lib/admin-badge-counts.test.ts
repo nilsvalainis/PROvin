@@ -13,7 +13,7 @@ vi.mock("@/lib/b2b-partner-store", () => ({
 }));
 
 vi.mock("@/lib/admin-orders", () => ({
-  listAdminOrders: vi.fn(async () => ({ rows: [], stripeError: null })),
+  listAdminOrders: vi.fn(async () => ({ rows: [], stripeError: null, manualLoadError: null })),
 }));
 
 vi.mock("@/lib/admin-orders-flags", () => ({

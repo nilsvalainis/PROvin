@@ -15,6 +15,7 @@ import {
   type PartnerArchiveSearch,
 } from "@/lib/b2b-partner-archive-search";
 import { formatB2bPartnerOrderDate, type B2bPartnerOrderRow } from "@/lib/b2b-partner-orders";
+import { UiAsyncRetryAlert } from "@/components/UiAsyncRetryAlert";
 
 const TITLE_CLASS = "text-balance text-lg font-bold leading-snug tracking-tight text-zinc-100 sm:text-xl";
 const TITLE_RULE_CLASS = "mt-2.5 h-px w-full bg-white/10";
@@ -121,31 +122,50 @@ export function B2bPartnerArchive({
   const locale = useLocale();
   const [rows, setRows] = useState<B2bPartnerOrderRow[] | null>(null);
   const [search, setSearch] = useState<PartnerArchiveSearch>(emptyPartnerArchiveSearch);
+  const [fetchKey, setFetchKey] = useState(0);
+  const [loadError, setLoadError] = useState(false);
+  const [loadPartial, setLoadPartial] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(false);
+    setLoadPartial(false);
     const pending = readPendingPartnerArchiveRows();
-    if (pending.length > 0) setRows(pending);
+    if (fetchKey === 0 && pending.length > 0) setRows(pending);
+    else if (fetchKey > 0) setRows(null);
     void (async () => {
       try {
         const res = await fetch("/api/partner/archive", { credentials: "include" });
+        const pendingNow = readPendingPartnerArchiveRows();
         if (!res.ok) {
-          if (!cancelled) setRows(readPendingPartnerArchiveRows());
+          if (!cancelled) {
+            const merged = mergePartnerArchiveRows([], pendingNow);
+            setRows(merged);
+            if (merged.length === 0) setLoadError(true);
+            else {
+              setLoadPartial(true);
+            }
+          }
           return;
         }
         const data = (await res.json()) as { orders?: B2bPartnerOrderRow[] };
         const server = Array.isArray(data.orders) ? data.orders : [];
-        if (!cancelled) setRows(mergePartnerArchiveRows(server, readPendingPartnerArchiveRows()));
+        if (!cancelled) setRows(mergePartnerArchiveRows(server, pendingNow));
       } catch {
-        if (!cancelled) setRows(readPendingPartnerArchiveRows());
+        if (!cancelled) {
+          const merged = mergePartnerArchiveRows([], readPendingPartnerArchiveRows());
+          setRows(merged);
+          if (merged.length === 0) setLoadError(true);
+          else setLoadPartial(true);
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fetchKey]);
 
-  const all = rows ?? [];
+  const all = useMemo(() => rows ?? [], [rows]);
   const list = useMemo(() => filterPartnerArchiveRows(all, search), [all, search]);
   const loading = rows === null;
   const HeadingTag = embedded ? "h2" : "h1";
@@ -161,10 +181,26 @@ export function B2bPartnerArchive({
       <div className={TITLE_RULE_CLASS} aria-hidden />
 
       {loading ? (
-        <p className="mt-8 text-[0.8125rem] text-zinc-400 sm:text-[0.875rem]">{t("archiveLoading")}</p>
-      ) : all.length === 0 ? (
-        <p className="mt-8 text-[0.8125rem] text-zinc-400 sm:text-[0.875rem]">{t("archiveEmpty")}</p>
+        <p className="mt-8 text-[0.8125rem] text-zinc-400 sm:text-[0.875rem]" role="status">
+          {t("archiveLoading")}
+        </p>
+      ) : loadError ? (
+        <UiAsyncRetryAlert
+          variant="b2b"
+          className="mt-8"
+          message={t("archiveLoadError")}
+          onRetry={() => setFetchKey((k) => k + 1)}
+        />
       ) : (
+        <>
+          {loadPartial ? (
+            <p className="mt-6 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[0.8125rem] text-amber-100" role="status">
+              {t("archiveLoadPartial")}
+            </p>
+          ) : null}
+          {all.length === 0 ? (
+            <p className="mt-8 text-[0.8125rem] text-zinc-400 sm:text-[0.875rem]">{t("archiveEmpty")}</p>
+          ) : (
         <>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block min-w-0">
@@ -284,6 +320,8 @@ export function B2bPartnerArchive({
           </ul>
         </>
       )}
+        </>
+          )}
         </>
       )}
     </section>

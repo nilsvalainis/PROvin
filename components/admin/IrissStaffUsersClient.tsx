@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminResponsiveModal } from "@/components/admin/AdminResponsiveModal";
+import { UiAsyncRetryAlert } from "@/components/UiAsyncRetryAlert";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { IrissCabinetAccessPanel } from "@/components/admin/IrissCabinetAccessPanel";
 import { IrissDisclosure } from "@/components/admin/iriss-ui/IrissUi";
@@ -747,18 +748,7 @@ export function StaffListPlaceholder({
     );
   }
   if (state === "error") {
-    return (
-      <div className="flex flex-wrap items-center gap-3 px-4 py-4 text-[13px] text-[var(--iriss-ink-2)]" role="alert">
-        <span>Neizdevās ielādēt personu sarakstu.</span>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="min-h-[44px] rounded-full border border-[var(--iriss-line)] px-4 text-[13px] font-medium text-[var(--iriss-ink)]"
-        >
-          Mēģināt vēlreiz
-        </button>
-      </div>
-    );
+    return <UiAsyncRetryAlert variant="iriss" message="Neizdevās ielādēt personu sarakstu." onRetry={onRetry} />;
   }
   if (empty) {
     return (
