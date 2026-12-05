@@ -40,8 +40,8 @@ export function ServisaLapaSheet({ s, pages }: { s: ServisaLapa; pages: number }
         </div>
         {s.tech.length > 0 ? (
           <div className="ap2-svl-grid">
-            {s.tech.map((t) => (
-              <div key={t.label}>
+            {s.tech.map((t, ti) => (
+              <div key={`${t.label}-${ti}`}>
                 <span>{t.label}</span>
                 <b>{t.value}</b>
               </div>

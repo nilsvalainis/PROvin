@@ -44,6 +44,7 @@ export function AutoparksV2Izdevumi({ carId }: CabinetPaneProps) {
         {v.rows.map((r) => (
           <div key={r.id} className="ap2-xrow">
             <input
+              key={`${r.id}-text`}
               data-bare
               className="t"
               defaultValue={r.text}
@@ -59,6 +60,7 @@ export function AutoparksV2Izdevumi({ carId }: CabinetPaneProps) {
             <small>{fmtDateLv(r.date)}</small>
             {v.canSums ? (
               <input
+                key={`${r.id}-amount`}
                 data-bare
                 className="a"
                 inputMode="decimal"

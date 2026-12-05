@@ -3,6 +3,7 @@
 import { AdminAutoGrowTextarea } from "@/components/admin/AdminAutoGrowTextarea";
 import { AdminMileageRangeBar } from "@/components/admin/AdminMileageRangeBar";
 import { useState } from "react";
+import { useAdminStableRowKeys } from "@/hooks/useAdminStableRowKeys";
 import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawField";
 import { AdminAiPolishTextareaShell } from "@/components/admin/AdminAiPolishTextareaShell";
 import { AdminClearOdometerButton } from "@/components/admin/AdminClearOdometerButton";
@@ -133,6 +134,15 @@ export function AdminAsvSourceBlock({
   const saleRows = rowsOf(value.sales, emptyAsvSaleRow);
   const lienRows = rowsOf(value.liens, emptyAsvRecordRow);
   const theftRows = rowsOf(value.thefts, emptyAsvRecordRow);
+  const checkKeys = useAdminStableRowKeys(checkRows.length);
+  const mileageKeys = useAdminStableRowKeys(mileageRows.length);
+  const damageKeys = useAdminStableRowKeys(damageRows.length);
+  const brandKeys = useAdminStableRowKeys(brandRows.length);
+  const lienKeys = useAdminStableRowKeys(lienRows.length);
+  const theftKeys = useAdminStableRowKeys(theftRows.length);
+  const titleKeys = useAdminStableRowKeys(titleRows.length);
+  const saleKeys = useAdminStableRowKeys(saleRows.length);
+  const asvRecordRowKeys = { brands: brandKeys, liens: lienKeys, thefts: theftKeys } as const;
 
   const patchRow = <T,>(rows: T[], index: number, patch: Partial<T>): T[] => {
     const next = [...rows];
@@ -330,7 +340,7 @@ export function AdminAsvSourceBlock({
               </thead>
               <tbody>
                 {checkRows.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "checks"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={checkKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "checks"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "reģistrs", row.label, (next) =>
                       setRows("checks", patchRow<AsvCheckRow>(checkRows, i, { label: next })),
                     )}
@@ -341,7 +351,10 @@ export function AdminAsvSourceBlock({
                       <td className={`${cell} align-top`}>
                         <AdminFieldResetButton
                           onClick={() =>
-                            setRows("checks", dropOrResetRow(checkRows, i, emptyAsvCheckRow))
+                            (() => {
+                              checkKeys.beforeRemove(i);
+                              setRows("checks", dropOrResetRow(checkRows, i, emptyAsvCheckRow));
+                            })()
                           }
                         />
                       </td>
@@ -384,7 +397,7 @@ export function AdminAsvSourceBlock({
               </thead>
               <tbody>
                 {mileageRows.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={mileageKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "mileage"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "odometra datums", row.date, (next) =>
                       setRows("mileage", patchRow(mileageRows, i, { date: next })),
                     )}
@@ -398,7 +411,10 @@ export function AdminAsvSourceBlock({
                       <td className={`${cell} align-top`}>
                         <AdminFieldResetButton
                           onClick={() =>
-                            setRows("mileage", dropOrResetRow(mileageRows, i, emptyAsvMileageRow))
+                            (() => {
+                              mileageKeys.beforeRemove(i);
+                              setRows("mileage", dropOrResetRow(mileageRows, i, emptyAsvMileageRow));
+                            })()
                           }
                         />
                       </td>
@@ -439,7 +455,7 @@ export function AdminAsvSourceBlock({
               </thead>
               <tbody>
                 {damageRows.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "damages"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={damageKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "damages"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "bojājuma datums", row.date, (next) =>
                       setRows("damages", patchRow<AsvDamageRow>(damageRows, i, { date: next })),
                     )}
@@ -461,7 +477,10 @@ export function AdminAsvSourceBlock({
                       <td className={`${cell} align-top`}>
                         <AdminFieldResetButton
                           onClick={() =>
-                            setRows("damages", dropOrResetRow(damageRows, i, emptyAsvDamageRow))
+                            (() => {
+                              damageKeys.beforeRemove(i);
+                              setRows("damages", dropOrResetRow(damageRows, i, emptyAsvDamageRow));
+                            })()
                           }
                         />
                       </td>
@@ -509,7 +528,7 @@ export function AdminAsvSourceBlock({
                   </thead>
                   <tbody>
                     {rows.map((row, i) => (
-                      <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", key), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                      <tr key={asvRecordRowKeys[key].keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", key), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                         {textCell(i, `${key} datums`, row.date, (next) =>
                           setRows(key, patchRow<AsvRecordRow>(rows, i, { date: next })),
                         )}
@@ -523,7 +542,10 @@ export function AdminAsvSourceBlock({
                         {!readOnly && editable ? (
                           <td className={`${cell} align-top`}>
                             <AdminFieldResetButton
-                              onClick={() => setRows(key, dropOrResetRow(rows, i, empty))}
+                              onClick={() => {
+                                asvRecordRowKeys[key].beforeRemove(i);
+                                setRows(key, dropOrResetRow(rows, i, empty));
+                              }}
                             />
                           </td>
                         ) : null}
@@ -561,7 +583,7 @@ export function AdminAsvSourceBlock({
               </thead>
               <tbody>
                 {titleRows.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "titles"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={titleKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "titles"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "title datums", row.date, (next) =>
                       setRows("titles", patchRow<AsvTitleRow>(titleRows, i, { date: next })),
                     )}
@@ -577,7 +599,10 @@ export function AdminAsvSourceBlock({
                     {!readOnly && editable ? (
                       <td className={`${cell} align-top`}>
                         <AdminFieldResetButton
-                          onClick={() => setRows("titles", dropOrResetRow(titleRows, i, emptyAsvTitleRow))}
+                          onClick={() => {
+                            titleKeys.beforeRemove(i);
+                            setRows("titles", dropOrResetRow(titleRows, i, emptyAsvTitleRow));
+                          }}
                         />
                       </td>
                     ) : null}
@@ -614,7 +639,7 @@ export function AdminAsvSourceBlock({
               </thead>
               <tbody>
                 {saleRows.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "sales"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={saleKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(pdfRowsPrefix("asv", "sales"), row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "izsoles datums", row.date, (next) =>
                       setRows("sales", patchRow<AsvSaleRow>(saleRows, i, { date: next })),
                     )}
@@ -637,7 +662,10 @@ export function AdminAsvSourceBlock({
                     {!readOnly && editable ? (
                       <td className={`${cell} align-top`}>
                         <AdminFieldResetButton
-                          onClick={() => setRows("sales", dropOrResetRow(saleRows, i, emptyAsvSaleRow))}
+                          onClick={() => {
+                            saleKeys.beforeRemove(i);
+                            setRows("sales", dropOrResetRow(saleRows, i, emptyAsvSaleRow));
+                          }}
                         />
                       </td>
                     ) : null}

@@ -85,6 +85,7 @@ import {
   countCsddOdometerReadings,
 } from "@/lib/admin-clear-odometer-readings";
 import { dropOrResetRow } from "@/lib/admin-drop-or-reset-row";
+import { useAdminStableRowKeys } from "@/hooks/useAdminStableRowKeys";
 import { ADMIN_SOURCE_DATA_TABLE_CLASS, ADMIN_SOURCE_TABLE_WRAP_CLASS } from "@/lib/admin-source-data-table";
 import { CSDD_COMMENT_TEMPLATES, applyCsddCommentTemplate } from "@/lib/admin-csdd-comment-presets";
 import { AlertTriangle, Lock } from "lucide-react";
@@ -327,6 +328,7 @@ export function AdminCsddSourceBlock({
   const rowPdfOn = usePdfRowOnFn();
   const mileageRows =
     value.mileageHistory.length > 0 ? value.mileageHistory : [emptyCsddMileageRow()];
+  const mileageKeys = useAdminStableRowKeys(mileageRows.length);
 
   const setMileage = (index: number, patch: Partial<CsddMileageRow>) => {
     const base = value.mileageHistory.length > 0 ? [...value.mileageHistory] : [emptyCsddMileageRow()];
@@ -345,6 +347,7 @@ export function AdminCsddSourceBlock({
   };
 
   const removeMileageRow = (index: number) => {
+    mileageKeys.beforeRemove(index);
     const base = value.mileageHistory.length > 0 ? value.mileageHistory : [emptyCsddMileageRow()];
     onChange({
       ...value,
@@ -681,7 +684,7 @@ export function AdminCsddSourceBlock({
             <tbody>
               {mileageRows.map((row, i) => (
                 <tr
-                  key={i}
+                  key={mileageKeys.keyAt(i)}
                   className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.csddMileage, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                 >
                   <td className={`${mileCell} align-top`}>
