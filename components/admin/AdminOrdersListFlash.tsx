@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useEffect, useState } from "react";
 import { takeOrdersListFlash } from "@/lib/admin-orders-list-flash";
 
@@ -18,7 +19,7 @@ export function AdminOrdersListFlash() {
     <div
       role="status"
       data-orders-list-flash
-      className="fixed left-1/2 top-3 z-[90] -translate-x-1/2 rounded-full bg-[#1d1d1f] px-4 py-2 text-[13px] font-semibold text-white shadow-lg"
+      className={`fixed left-1/2 top-3 ${Z_INDEX_TW.toast} -translate-x-1/2 rounded-full bg-[#1d1d1f] px-4 py-2 text-[13px] font-semibold text-white shadow-lg`}
       onClick={() => setText(null)}
     >
       {text}

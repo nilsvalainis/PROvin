@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import type { DealerSignalsAuditLink } from "@/lib/dealer-signals";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -225,7 +226,7 @@ export function AdminSendReportDialog({
 
   const dialog = (
     <div
-      className={`admin-order-page fixed inset-0 z-[95] flex items-center justify-center bg-black/45 p-3 text-[var(--color-apple-text)] ${dark ? "dark" : ""}`}
+      className={`admin-order-page fixed inset-0 ${Z_INDEX_TW.modalMid} flex items-center justify-center bg-black/45 p-3 text-[var(--color-apple-text)] ${dark ? "dark" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="send-report-title"

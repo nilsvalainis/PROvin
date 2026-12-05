@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { irissOfferListBadge, type IrissOfferLinkSummaryEntry } from "@/lib/iriss-offer-deadline-ui";
 import { ChevronDown, Search } from "lucide-react";
 import { Reorder } from "framer-motion";
@@ -866,7 +867,7 @@ export function IrissPasutijumiListClient({
       </div>
 
       {rowError ? (
-        <div role="alert" className="fixed inset-x-3 bottom-24 z-[70] mx-auto flex max-w-lg items-center gap-3 rounded-[14px] bg-[var(--iriss-bad-soft)] px-4 py-3 text-[13px] font-semibold text-[var(--iriss-bad)] shadow-[0_8px_24px_rgba(0,0,0,.12)] md:bottom-6">
+        <div role="alert" className={`fixed inset-x-3 bottom-24 ${Z_INDEX_TW.listToast} mx-auto flex max-w-lg items-center gap-3 rounded-[14px] bg-[var(--iriss-bad-soft)] px-4 py-3 text-[13px] font-semibold text-[var(--iriss-bad)] shadow-[0_8px_24px_rgba(0,0,0,.12)] md:bottom-6`}>
           <span className="min-w-0 flex-1">{rowError}</span>
           <button type="button" className="shrink-0 underline underline-offset-2" onClick={() => setRowError(null)}>
             Aizvērt
@@ -875,7 +876,7 @@ export function IrissPasutijumiListClient({
       ) : null}
       {deleteTargetId ? (
         <div
-          className="fixed inset-0 z-[110] flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
+          className={`fixed inset-0 ${Z_INDEX_TW.modalSheet} flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6`}
           {...deleteConfirmBackdropClose}
           role="presentation"
         >

@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useCallback, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { adminActionPillBase } from "@/components/admin/adminActionPill";
@@ -82,7 +83,7 @@ export function AdminAdifyHistoryButton({ listingUrl }: Props) {
   const dialog =
     open && typeof document !== "undefined" ? (
       <div
-        className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 p-3 sm:items-center"
+        className={`fixed inset-0 ${Z_INDEX_TW.modal} flex items-end justify-center bg-slate-900/40 p-3 sm:items-center`}
         {...backdropClose}
       >
         <div

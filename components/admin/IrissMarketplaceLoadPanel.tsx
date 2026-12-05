@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useEffect, useState } from "react";
 import { IrissOverflowItem, IrissOverflowMenu } from "@/components/admin/IrissOverflowMenu";
 import {
@@ -379,7 +380,7 @@ export function IrissMarketplaceLoadPanel({
       {msg ? <p className="mt-2 text-[12px] text-[var(--ink2)]">{msg}</p> : null}
 
       {confirmOpen ? (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[rgba(20,24,35,0.2)] p-3 md:items-center" role="presentation">
+        <div className={`fixed inset-0 ${Z_INDEX_TW.modal} flex items-end justify-center bg-[rgba(20,24,35,0.2)] p-3 md:items-center`} role="presentation">
           <div
             role="dialog"
             aria-modal="true"

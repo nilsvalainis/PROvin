@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AdminCollapsedMenuButton } from "@/components/admin/AdminCollapsedMenuButton";
@@ -212,7 +213,7 @@ export function IrissMonthlyReportView({
 
       {aboutOpen ? (
         <div
-          className="fixed inset-0 z-[140] flex items-end justify-center bg-black/40 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
+          className={`fixed inset-0 ${Z_INDEX_TW.modalTop} flex items-end justify-center bg-black/40 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6`}
           {...aboutBackdropClose}
           role="presentation"
         >

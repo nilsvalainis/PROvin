@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openWindowSyncThen } from "@/lib/admin-open-window";
 import { useAdminOverlayCover } from "@/lib/admin-overlay-cover";
@@ -416,7 +417,7 @@ export function AdminOrderMobileDock({
         open={sheet === "flash" && !dockCovered}
         title="FLASH MAX"
         onClose={() => setSheet(null)}
-        zClass="z-[70]"
+        zClass={Z_INDEX_TW.listToast}
         footer={
           <>
             <button

@@ -3,6 +3,7 @@
 import { MoreHorizontal } from "lucide-react";
 import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { IrissAnchoredPopover } from "@/components/admin/IrissAnchoredPopover";
+import { Z_INDEX_TW } from "@/lib/z-index";
 
 const MENU_MIN_WIDTH = 248;
 
@@ -62,7 +63,7 @@ export function IrissOverflowMenu({
         minWidth={MENU_MIN_WIDTH}
         estimatedHeight={220}
         id={menuId}
-        className="iriss-ov-menu iriss-ov-menu-portal fixed z-[200] min-w-[15.5rem] overflow-hidden rounded-2xl bg-[var(--s1,#fff)] py-1 text-[var(--ink,#0b0c10)] shadow-[var(--gsh,0_8px_22px_rgba(16,24,40,0.12))]"
+        className={`iriss-ov-menu iriss-ov-menu-portal fixed ${Z_INDEX_TW.menuPortal} min-w-[15.5rem] overflow-hidden rounded-2xl bg-[var(--s1,#fff)] py-1 text-[var(--ink,#0b0c10)] shadow-[var(--gsh,0_8px_22px_rgba(16,24,40,0.12))]`}
       >
         <div
           onClick={(e) => {

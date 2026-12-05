@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LogisticsAuction, LogisticsOrder, LogisticsPoint } from "@/lib/iriss-logistics-types";
 import { LOGISTICS_AUCTIONS } from "@/lib/iriss-logistics-types";
@@ -203,7 +204,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/30 p-0 md:items-center md:p-6" role="dialog" aria-modal="true" aria-label="Nopirkts">
+    <div className={`fixed inset-0 ${Z_INDEX_TW.drawer} flex items-end justify-center bg-black/30 p-0 md:items-center md:p-6`} role="dialog" aria-modal="true" aria-label="Nopirkts">
       <div className="flex max-h-[92dvh] w-full max-w-[720px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:rounded-2xl">
         <div className="flex items-center justify-between border-b border-[#eee] px-4 py-3">
           <div>

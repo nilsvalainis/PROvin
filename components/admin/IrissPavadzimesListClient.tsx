@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -171,7 +172,7 @@ export function WaybillDeleteDialog({
   }, [onNo]);
   const backdropClose = useModalBackdropClose(onNo);
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0f172a66] p-4" {...backdropClose}>
+    <div className={`fixed inset-0 ${Z_INDEX_TW.drawer} flex items-center justify-center bg-[#0f172a66] p-4`} {...backdropClose}>
       <div
         className="w-full max-w-[360px] rounded-2xl border border-[var(--iriss-line)] bg-white p-4"
         role="dialog"

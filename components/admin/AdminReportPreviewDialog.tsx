@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
@@ -66,7 +67,7 @@ export function AdminReportPreviewDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-stretch justify-center bg-[#0f172a66] md:items-center md:p-6"
+      className={`fixed inset-0 ${Z_INDEX_TW.modal} flex items-stretch justify-center bg-[#0f172a66] md:items-center md:p-6`}
       role="presentation"
       onClick={onClose}
       data-report-preview

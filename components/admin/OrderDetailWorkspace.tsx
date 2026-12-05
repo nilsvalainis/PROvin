@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { translateRegistryForeignTextsForPdf } from "@/lib/registry-foreign-text-client";
 import {
   applyFeedbackToFactFlags,
@@ -6063,7 +6064,7 @@ export function OrderDetailWorkspace({
 
   const previewBody = previewOpen ? (
     <div
-      className={`admin-order-page fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 ${adminDark ? "dark" : ""}`}
+      className={`admin-order-page fixed inset-0 ${Z_INDEX_TW.modal} flex items-center justify-center bg-black/40 p-4 ${adminDark ? "dark" : ""}`}
       role="dialog"
       aria-modal="true"
       onClick={() => setPreviewOpen(false)}
@@ -6478,7 +6479,7 @@ export function OrderDetailWorkspace({
   const portfolioAllFilesModal =
     portfolioAllFilesModalOpen && portfolio.length > 0 ? (
       <div
-        className={`admin-order-page fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-3 ${adminDark ? "dark" : ""}`}
+        className={`admin-order-page fixed inset-0 ${Z_INDEX_TW.modalNested} flex items-center justify-center bg-black/45 p-3 ${adminDark ? "dark" : ""}`}
         role="presentation"
         {...portfolioAllFilesModalBackdropClose}
       >
@@ -7418,7 +7419,7 @@ export function OrderDetailWorkspace({
       {notifyDialogOpen && typeof document !== "undefined"
         ? createPortal(
             <div
-              className={`admin-order-page fixed inset-0 z-[95] flex items-center justify-center bg-black/45 p-3 ${adminDark ? "dark" : ""}`}
+              className={`admin-order-page fixed inset-0 ${Z_INDEX_TW.modalMid} flex items-center justify-center bg-black/45 p-3 ${adminDark ? "dark" : ""}`}
               role="dialog"
               aria-modal="true"
               aria-labelledby="workspace-notify-email-title"
@@ -7759,7 +7760,7 @@ export function OrderDetailWorkspace({
         <MobileOrderMoreSheet open={mobileMore} onClose={() => setMobileMore(false)} groups={mobileMoreGroups} />
       </div>
       <nav
-        className="sticky top-0 z-30 -mx-1 border-b border-[var(--admin-border-subtle)] bg-[var(--admin-nav-bg)] px-1 py-1.5 backdrop-blur-sm max-md:hidden"
+        className="-mx-1 border-b border-[var(--admin-border-subtle)] bg-[var(--admin-nav-bg)] px-1 py-1.5 backdrop-blur-sm max-md:hidden"
         aria-label="Soli pa solim"
       >
         {flashMaxStatusOpen && flashMaxStatus ? (
@@ -7966,7 +7967,7 @@ export function OrderDetailWorkspace({
         title="FLASH MAX noslēguma pārbaude"
         onClose={() => setFlashReviewOpen(false)}
         maxWidthClass="sm:max-w-2xl"
-        zClass="z-[75]"
+        zClass={Z_INDEX_TW.dockOverlay}
         footer={
           <button
             type="button"
@@ -9050,7 +9051,7 @@ export function OrderDetailWorkspace({
       {/* Telefonā PDF ir apakšējā doka sheet; fiksētā kājene paliek tikai md+. */}
       <div
         data-order-pdf-bar
-        className={`fixed bottom-0 left-0 right-0 z-40 hidden border-t border-[var(--admin-border-subtle)] bg-[var(--admin-footer-bg)] px-3 py-2.5 shadow-[0_-4px_24px_rgba(15,23,42,0.06)] backdrop-blur-sm dark:shadow-[0_-4px_24px_rgba(0,0,0,0.35)] ${
+        className={`fixed bottom-0 left-0 right-0 ${Z_INDEX_TW.chromeBar} hidden border-t border-[var(--admin-border-subtle)] bg-[var(--admin-footer-bg)] px-3 py-2.5 shadow-[0_-4px_24px_rgba(15,23,42,0.06)] backdrop-blur-sm dark:shadow-[0_-4px_24px_rgba(0,0,0,0.35)] ${
           adminOverlayCovered ? "" : "md:block"
         }`}
       >

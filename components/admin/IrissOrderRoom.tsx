@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { IRISS_PD_NEW_PATH } from "@/lib/iriss-pd-entry";
 import { offerSourceLabel } from "@/lib/iriss-stock-photos";
 import { AdminSaveButton, useSaveMessageState } from "@/components/admin/AdminSaveButton";
@@ -2374,7 +2375,7 @@ export function IrissOrderRoom({
       </AdminMobileSheet>
 
       {criteriaOpen ? (
-        <div className="fixed inset-0 z-[80] flex items-end justify-end bg-[#0f172a66] md:items-stretch" role="presentation" {...criteriaBackdropClose}>
+        <div className={`fixed inset-0 ${Z_INDEX_TW.modal} flex items-end justify-end bg-[#0f172a66] md:items-stretch`} role="presentation" {...criteriaBackdropClose}>
           <div
             role="dialog"
             aria-modal="true"
@@ -2491,7 +2492,7 @@ export function IrissOrderRoom({
         </div>
       ) : null}
       {priceFilterOpen ? (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[rgba(20,24,35,0.2)] p-3 md:items-center" role="presentation">
+        <div className={`fixed inset-0 ${Z_INDEX_TW.modal} flex items-end justify-center bg-[rgba(20,24,35,0.2)] p-3 md:items-center`} role="presentation">
           <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-[22px] bg-[var(--s1)] p-4 shadow-[var(--gsh)]">
             <p className="text-[15px] font-semibold text-[var(--ink)]">Cenas filtrs</p>
             <div className="mt-3 flex flex-col gap-2">

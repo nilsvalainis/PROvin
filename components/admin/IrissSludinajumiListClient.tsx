@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { IrissListDrawer } from "@/components/admin/IrissListDrawer";
@@ -1498,7 +1499,7 @@ export function IrissSludinajumiListClient({
 
       {drawerVehicle ? (
         <>
-          <button type="button" className="fixed inset-0 z-[55] hidden bg-slate-900/30 sm:block" aria-label="Aizvērt atvilktni" onClick={closeDrawer} />
+          <button type="button" className={`fixed inset-0 ${Z_INDEX_TW.drawerBackdrop} hidden bg-slate-900/30 sm:block`} aria-label="Aizvērt atvilktni" onClick={closeDrawer} />
           <IrissListDrawer
             v={drawerVehicle}
             prefs={prefs}

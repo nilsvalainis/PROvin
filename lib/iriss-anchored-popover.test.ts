@@ -53,6 +53,6 @@ describe("placeAnchoredPopover", () => {
 
 describe("IRISS anchored popover chrome", () => {
   it("keeps the list menu above overflow-hidden rows", () => {
-    expect(IRISS_ANCHORED_POPOVER_Z).toBe(200);
+    expect(IRISS_ANCHORED_POPOVER_Z).toBe(70);
   });
 });

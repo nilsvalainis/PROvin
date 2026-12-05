@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { Car, Check, ChevronDown, ChevronRight, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { publishWaybillFormPlate, WAYBILL_SELECT_PLATE_EVENT } from "@/lib/iriss-waybill-live-plates";
@@ -585,7 +586,7 @@ export function WaybillCancelDialog({
   }, [onNo]);
   const backdropClose = useModalBackdropClose(onNo);
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0f172a66] p-4" {...backdropClose}>
+    <div className={`fixed inset-0 ${Z_INDEX_TW.drawer} flex items-center justify-center bg-[#0f172a66] p-4`} {...backdropClose}>
       <div
         className="w-full max-w-[360px] rounded-2xl border border-[var(--iriss-line)] bg-white p-4"
         role="dialog"
@@ -646,7 +647,7 @@ export function WaybillReplaceDialog({
   }, [onNo]);
   const backdropClose = useModalBackdropClose(onNo);
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0f172a66] p-4" {...backdropClose}>
+    <div className={`fixed inset-0 ${Z_INDEX_TW.drawer} flex items-center justify-center bg-[#0f172a66] p-4`} {...backdropClose}>
       <div
         className="w-full max-w-[360px] rounded-2xl border border-[var(--iriss-line)] bg-white p-4"
         role="dialog"
@@ -1154,7 +1155,7 @@ export function IrissWaybillCarPickerDialog({
   return (
     <AdminBodyPortal>
       <div
-        className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0f172a66] p-4"
+        className={`fixed inset-0 ${Z_INDEX_TW.drawer} flex items-center justify-center bg-[#0f172a66] p-4`}
         data-waybill-car-dialog=""
         {...backdropClose}
       >

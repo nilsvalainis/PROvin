@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { X } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import { AdminBodyPortal } from "@/components/admin/AdminBodyPortal";
@@ -40,7 +41,7 @@ export function IrissSludinajumiScrimPanel({
   if (!open) return null;
   return (
     <AdminBodyPortal>
-      <div className="iriss-slud fixed inset-0 z-[60]">
+      <div className={`iriss-slud fixed inset-0 ${Z_INDEX_TW.drawer}`}>
         <button type="button" aria-label="Aizvērt" className="absolute inset-0 bg-black/35" {...backdropClose} />
         <div
           role="dialog"
