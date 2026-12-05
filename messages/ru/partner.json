@@ -353,6 +353,7 @@
     "archiveOpenData": "Открыть данные",
     "ledgerTitle": "История операций",
     "ledgerEmpty": "Операций пока нет.",
+    "ledgerLoadError": "Не удалось загрузить. Попробуйте снова.",
     "ledgerDate": "Дата",
     "ledgerType": "Операция",
     "ledgerAmount": "Сумма",

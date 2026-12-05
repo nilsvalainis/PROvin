@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { fetchAdminWhatsappPrefill } from "@/lib/admin-whatsapp-prefill-client";
 import { normalizeWhatsAppPhoneDigits, openWhatsAppChat } from "@/lib/admin-whatsapp-phone";
 import { ADMIN_WHATSAPP_FILLED_ICON_BTN_CLASS } from "@/lib/admin-whatsapp-ui";
+import { OPERATOR_WHATSAPP_PDF_FAILED_LV } from "@/lib/operator-action-feedback";
 
 function WhatsAppIconGlyph() {
   return (
@@ -73,7 +74,7 @@ export function AdminWhatsAppPdfSendButton({
       );
     } catch (error) {
       chatWindow?.close();
-      alert(error instanceof Error ? error.message.slice(0, 220) : "Neizdevās sagatavot PDF WhatsApp nosūtīšanai.");
+      alert(OPERATOR_WHATSAPP_PDF_FAILED_LV);
     }
   }, [generatePdf, phoneDigits, prefillMessage, templateId]);
 

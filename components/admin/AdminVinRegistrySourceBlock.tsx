@@ -9,6 +9,7 @@ import { AdminSourceBlockHeaderTools } from "@/components/admin/AdminClearSource
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import { AdminPdfFieldToggle, PDF_ROW_OFF_CLASS, usePdfRowOnFn } from "@/components/admin/AdminPdfFieldToggle";
 import { pdfRowsPrefix } from "@/lib/pdf-field-toggles-apply";
+import { sanitizeOperatorMessage } from "@/lib/operator-action-feedback";
 
 import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import {
@@ -141,13 +142,16 @@ export async function requestVinRegistryFetch(
   if (data.error === "browser_required") {
     return {
       ok: false,
-      error: data.detail ?? data.error ?? "Nepieciešams atvērt avotu pārlūkā",
+      error: sanitizeOperatorMessage(data.detail ?? data.error, "Nepieciešams atvērt avotu pārlūkā"),
       browserRequired: true,
       openUrl: data.openUrl,
     };
   }
   if (!res.ok || !data.ok || !data.block) {
-    return { ok: false, error: data.detail ?? data.error ?? `Ielāde neizdevās (HTTP ${res.status})` };
+    return {
+      ok: false,
+      error: sanitizeOperatorMessage(data.detail ?? data.error, "Neizdevās ielādēt. Mēģini vēlreiz."),
+    };
   }
   return {
     ok: true,

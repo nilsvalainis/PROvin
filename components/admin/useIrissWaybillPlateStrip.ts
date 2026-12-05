@@ -14,10 +14,12 @@ import type { WaybillPlateState } from "@/lib/iriss-waybill-plates";
 export function useIrissWaybillPlateStrip(enabled: boolean, refreshKey = 0): {
   items: IrissMobilePlateStripItem[];
   loaded: boolean;
+  loadError: boolean;
   busyCount: number;
 } {
   const [items, setItems] = useState<IrissMobilePlateStripItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -26,6 +28,12 @@ export function useIrissWaybillPlateStrip(enabled: boolean, refreshKey = 0): {
       .then(async (res) => {
         const json = (await res.json().catch(() => null)) as { rows?: IrissPavadzimeListRow[]; plates?: WaybillPlateState[] } | null;
         if (cancelled) return;
+        if (!res.ok) {
+          setLoadError(true);
+          setItems(irissMobilePlateStripItems([]));
+          return;
+        }
+        setLoadError(false);
         if (res.ok && Array.isArray(json?.plates) && json.plates.length) {
           setItems(irissMobilePlateStripItemsFromPlates(json.plates));
           return;
@@ -45,7 +53,10 @@ export function useIrissWaybillPlateStrip(enabled: boolean, refreshKey = 0): {
         );
       })
       .catch(() => {
-        if (!cancelled) setItems(irissMobilePlateStripItems([]));
+        if (!cancelled) {
+          setItems(irissMobilePlateStripItems([]));
+          setLoadError(true);
+        }
       })
       .finally(() => {
         if (!cancelled) setLoaded(true);
@@ -55,5 +66,5 @@ export function useIrissWaybillPlateStrip(enabled: boolean, refreshKey = 0): {
     };
   }, [enabled, refreshKey]);
 
-  return { items, loaded, busyCount: irissMobilePlateBusyCount(items) };
+  return { items, loaded, loadError, busyCount: irissMobilePlateBusyCount(items) };
 }

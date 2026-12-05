@@ -65,6 +65,7 @@ export function MenuGrid({ workspace, catalog, defaultIds, badgeOf, alertOf, hre
   const [editing, setEditing] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [syncHint, setSyncHint] = useState<string | null>(null);
 
   const pressRef = useRef<{ x: number; y: number; timer: number } | null>(null);
   const suppressClickRef = useRef(false);
@@ -113,11 +114,19 @@ export function MenuGrid({ workspace, catalog, defaultIds, badgeOf, alertOf, hre
     void fetch(`/api/admin/menu-layout?ws=${workspace}`, { credentials: "include", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { layout?: unknown } | null) => {
-        if (stop || touchedRef.current || !data || !Array.isArray(data.layout) || data.layout.length === 0) return;
+        if (stop) return;
+        if (!data || !Array.isArray(data.layout) || data.layout.length === 0) {
+          if (!touchedRef.current) setSyncHint("Kopīgotais izkārtojums šobrīd nav pieejams.");
+          return;
+        }
+        if (touchedRef.current) return;
         skipNextSyncRef.current = true;
+        setSyncHint(null);
         setLayout(normalizeMenuLayout(data.layout, catalog, fallback));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!stop && !touchedRef.current) setSyncHint("Kopīgotais izkārtojums šobrīd nav pieejams.");
+      });
     return () => {
       stop = true;
     };
@@ -143,7 +152,12 @@ export function MenuGrid({ workspace, catalog, defaultIds, badgeOf, alertOf, hre
         credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ws: workspace, layout }),
-      }).catch(() => undefined);
+      })
+        .then((r) => {
+          if (!r.ok) setSyncHint("Neizdevās saglabāt izkārtojumu. Mēģini vēlreiz.");
+          else setSyncHint(null);
+        })
+        .catch(() => setSyncHint("Neizdevās saglabāt izkārtojumu. Mēģini vēlreiz."));
     }, 800);
     return () => window.clearTimeout(t);
   }, [layout, ready, storageKey, workspace]);
@@ -336,6 +350,11 @@ export function MenuGrid({ workspace, catalog, defaultIds, badgeOf, alertOf, hre
         })}
       </div>
 
+      {syncHint ? (
+        <p className="menu-hint" role="status">
+          {syncHint}
+        </p>
+      ) : null}
       {!editing ? <p className="menu-hint">Nospied un tur, lai kārtotu vai pievienotu</p> : null}
 
       <AdminMobileSheet open={addOpen} title="Pievienot" subtitle="Izvēlies, ko likt sākumā un kādā izmērā" onClose={() => setAddOpen(false)}>

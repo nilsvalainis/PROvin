@@ -360,7 +360,9 @@ export function AdminDealerDataJobStrip({
       />
 
       {notice ? (
-        <p className="mt-1.5 text-[10px] text-[var(--color-provin-muted)]">{notice}</p>
+        <p className="mt-1.5 text-[10px] text-[var(--color-provin-muted)]" role="status">
+          {notice}
+        </p>
       ) : null}
     </section>
   );

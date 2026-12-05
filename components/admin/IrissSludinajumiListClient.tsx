@@ -494,7 +494,11 @@ export function IrissSludinajumiListClient({
         body: JSON.stringify({ confirm: "NOTĪRĪT" }),
       });
       const data = (await res.json().catch(() => ({}))) as { removed?: number; error?: string };
-      setSyncMsg(res.ok ? `Notīrīti ${data.removed ?? 0} sludinājumi. Jaunie ielasīsies nākamajā nolasīšanā.` : `Notīrīt neizdevās (${data.error ?? res.status}).`);
+      setSyncMsg(
+        res.ok
+          ? `Notīrīti ${data.removed ?? 0} sludinājumi. Jaunie ielasīsies nākamajā nolasīšanā.`
+          : "Notīrīt neizdevās. Mēģini vēlreiz.",
+      );
       if (res.ok) router.refresh();
     } catch {
       setSyncMsg("Notīrīt neizdevās (tīkla kļūda).");

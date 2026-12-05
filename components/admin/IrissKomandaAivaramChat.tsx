@@ -45,6 +45,7 @@ import {
   type WaybillMobileFormState,
   type WaybillMobilePayload,
 } from "@/lib/iriss-waybill-mobile-form";
+import { sanitizeOperatorMessage } from "@/lib/operator-action-feedback";
 import { publishWaybillPlates } from "@/lib/iriss-waybill-live-plates";
 import type { WaybillTradeCar } from "@/lib/iriss-waybill-trade-cars";
 import type { WaybillVehicleChip } from "@/lib/iriss-waybill-vehicles";
@@ -119,7 +120,7 @@ function isChatError(data: ChatResponse): data is ChatErr {
 }
 
 function chatErrorMessage(data: ChatResponse, fallback: string): string {
-  if (isChatError(data) && data.error) return data.error;
+  if (isChatError(data) && data.error) return sanitizeOperatorMessage(data.error, fallback);
   return fallback;
 }
 
@@ -138,7 +139,7 @@ async function readChatResponse(res: Response): Promise<ChatResponse> {
   if (res.status === 409 && data.busy) {
     return { busy: true, plate: data.plate || "", current: data.current, error: data.error };
   }
-  if (!res.ok) return { error: data.error || "Neizdevās nosūtīt." };
+  if (!res.ok) return { error: sanitizeOperatorMessage(data.error, "Neizdevās nosūtīt.") };
   return withReplies(data);
 }
 
@@ -459,7 +460,7 @@ export function IrissKomandaAivaramChat({
       });
       const json = (await res.json().catch(() => null)) as { dismissedIds?: unknown; error?: string } | null;
       if (!res.ok || !Array.isArray(json?.dismissedIds)) {
-        setError(json?.error || "Neizdevās noņemt ierakstu.");
+        setError(sanitizeOperatorMessage(json?.error, "Neizdevās noņemt ierakstu."));
         return;
       }
       setDismissedIds(json.dismissedIds.filter((v): v is string => typeof v === "string"));
@@ -529,7 +530,7 @@ export function IrissKomandaAivaramChat({
       if (json && Array.isArray(json.requests)) {
         setChat((prev) => ({ ...withReplies(json), vehicles: prev.vehicles, plates: prev.plates }));
       }
-      if (!res.ok) setError(json?.error ? `Dropbox: ${json.error}` : "Neizdevās saglabāt Dropbox.");
+      if (!res.ok) setError("Neizdevās saglabāt Dropbox.");
     } catch {
       setError("Neizdevās saglabāt Dropbox.");
     }

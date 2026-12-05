@@ -66,6 +66,7 @@ export function IrissSaitesSection({
   view,
   copied = false,
   busy = false,
+  actionError = "",
   onCopy,
   onWhatsApp,
   onCreate,
@@ -73,6 +74,7 @@ export function IrissSaitesSection({
   view: IrissSaitesView;
   copied?: boolean;
   busy?: boolean;
+  actionError?: string;
   onCopy?: () => void;
   onWhatsApp?: () => void;
   /** Publiskās saites vēl nav - poga to izveido (Nils 27.10: tikai ar pogu). */
@@ -120,6 +122,11 @@ export function IrissSaitesSection({
             </svg>
           </div>
           <p className="iriss-saite-note">{share.note}</p>
+          {actionError ? (
+            <p className="iriss-saite-note" role="alert">
+              {actionError}
+            </p>
+          ) : null}
           <div className="iriss-saite-acts">
             <button type="button" className="iriss-saite-btn" disabled={busy} onClick={onCopy}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -143,6 +150,11 @@ export function IrissSaitesSection({
             <b>Publiskā saite</b>
           </div>
           <p className="iriss-saite-note">Klients redzēs auto, foto un pamatdatus bez cenas. Saite rodas tikai pēc šīs pogas.</p>
+          {actionError ? (
+            <p className="iriss-saite-note" role="alert">
+              {actionError}
+            </p>
+          ) : null}
           <div className="iriss-saite-acts">
             <button type="button" className="iriss-saite-btn" disabled={busy} onClick={onCreate}>
               Izveidot saiti klientam
