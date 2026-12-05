@@ -531,6 +531,7 @@ export function AdminSidebar({
                 <Link
                                     href={it.href}
                   title={collapsed ? it.label : undefined}
+                  aria-label={collapsed ? it.label : undefined}
                   aria-current={on ? "page" : undefined}
                   className={`admin-nav-link relative flex h-9 items-center gap-2.5 rounded-lg text-[13.5px] transition ${collapsed ? "justify-center" : "px-2.5"} ${
                     on ? "bg-[#e8efff] font-semibold text-[var(--color-provin-accent)]" : "text-[var(--color-apple-text)] hover:bg-black/[0.04]"
@@ -563,6 +564,7 @@ export function AdminSidebar({
           type="button"
           onClick={() => void logout()}
           title={L.logout}
+          aria-label={L.logout}
           className={`flex h-9 items-center gap-2.5 rounded-lg text-[13px] text-[#8e8e93] transition hover:bg-black/[0.04] hover:text-[var(--color-apple-text)] ${collapsed ? "w-9 justify-center" : "w-full px-2.5"}`}
         >
           <LogOut className="h-4 w-4 shrink-0" aria-hidden />
