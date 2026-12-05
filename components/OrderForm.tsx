@@ -732,7 +732,7 @@ export function OrderForm({
                       setWithdrawalConsent(e.target.checked);
                       setConsentError(null);
                     }}
-                    className="order-form-hero-checkbox mt-1 h-4 w-4 shrink-0 rounded border-[#c0c0c0] bg-transparent text-provin-accent focus:ring-1 focus:ring-[#0066ff]/40 sm:mt-0.5 sm:h-4 sm:w-4"
+                    className="order-form-hero-checkbox mt-1 h-4 w-4 shrink-0 rounded border-[#c0c0c0] bg-transparent text-provin-accent focus:ring-1 focus:ring-provin-accent/40 sm:mt-0.5 sm:h-4 sm:w-4"
                     aria-invalid={Boolean(consentError)}
                     aria-describedby={consentError ? "order-hero-consent-error" : undefined}
                     aria-label={t("checkoutConsentAria")}

@@ -7,13 +7,14 @@ import {
   sectionScrollProgress,
   type ThreadTick,
 } from "@/lib/iriss-thread";
+import { BRAND_ACCENT_HEX } from "@/lib/contrast-on-black";
 
 const LERP_MAIN = 0.084;
 const LERP_GHOST_A = 0.069;
 const LERP_GHOST_B = 0.054;
 
 const SILVER = "#C0C0C0";
-const GLOW = "#0066ff";
+const GLOW = BRAND_ACCENT_HEX;
 
 type IrissStaggerShellProps = {
   headingClassName: string;

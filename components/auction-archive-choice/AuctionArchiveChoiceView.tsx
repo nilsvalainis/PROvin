@@ -61,7 +61,7 @@ export function auctionArchiveChoiceView(
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col px-4 py-6 sm:py-12">
-      <div className="mb-4 px-1 text-[15px] font-bold tracking-[0.16em] text-[#0066ff]">PROVIN</div>
+      <div className="mb-4 px-1 text-[15px] font-bold tracking-[0.16em] text-provin-accent">PROVIN</div>
       <div className="rounded-[18px] border border-[#e4e7eb] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:p-7">
         {children}
       </div>
