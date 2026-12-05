@@ -231,12 +231,21 @@ export function defaultFlashMaxBreadths(): Record<string, CommentBreadth> {
 }
 
 /**
+ * Nils 05.12: šie darbi pēc noklusējuma NEatzīmēti (reti lietoti; admins var ieķeksēt pats).
+ */
+export const FLASH_MAX_DEFAULT_UNCHECKED_IDS: readonly string[] = [
+  "sources_comparison",
+  "dealer_service",
+  "listing_sales",
+];
+
+/**
  * FLASH MAX noklusējums (17.11 «FLASH MAX pašam jāatpazīst, kuri lauki aizpildīti»): atzīmēti VISI darbi
  * (arī «Citas sadaļas» - LTAB, valstu reģistri, ASV, Citi avoti), bet ģenerē tikai tos, kuriem ir dati
  * (`flashMaxSelectionWithData` / `shouldSkipFlashMaxJob`). Avotu salīdzinājums apzināti nav atzīmēts.
  */
 export const FLASH_MAX_DEFAULT_SELECTED_IDS: readonly string[] = FLASH_MAX_JOBS.map((j) => j.id).filter(
-  (id) => id !== "sources_comparison",
+  (id) => !FLASH_MAX_DEFAULT_UNCHECKED_IDS.includes(id),
 );
 
 /**
