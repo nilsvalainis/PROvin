@@ -11,10 +11,13 @@ import {
   isNegativeEquipmentText,
   buildGroupedEquipmentPdfHtml,
   classifyEquipmentItem,
-  EQUIPMENT_HIGHLIGHTS_MAX,
   equipmentBrandOf,
   normalizeEquipmentCode,
 } from "@/lib/pdf-equipment-groups";
+
+/** Admina manuālā izcelšana («on» zvaigzne) norādītajiem kodiem. */
+const on = <T extends { code: string }>(items: T[], codes: string[]) =>
+  items.map((i) => (codes.includes(i.code) ? { ...i, highlight: "on" as const } : i));
 
 const BMW: [string, string][] = [
   ["S337A", "M Sport package"],
@@ -41,11 +44,15 @@ describe("dīlera aprīkojums (03.12, variants A)", () => {
     expect(equipmentBrandOf("ŠKODA OCTAVIA")).toBe("vw");
   });
 
-  it("svarīgākās opcijas augšā (ne vairāk par 6), tehniskie kodi - «Citi kodi»", () => {
-    const l = buildEquipmentLayout(BMW.map(([code, description]) => ({ code, description })), "BMW 530D");
+  it("svarīgākais aprīkojums - tikai manuāli izceltās (05.12: bez automātiskās); tehniskie kodi - «Citi kodi»", () => {
+    const base = BMW.map(([code, description]) => ({ code, description }));
+    const none = buildEquipmentLayout(base, "BMW 530D");
+    expect(none.highlights).toEqual([]);
+    expect(none.equipmentCount).toBe(11);
+    const l = buildEquipmentLayout(on(base, ["S337A", "S402A", "S552A", "S5DFA", "S610A", "S688A"]), "BMW 530D");
     expect(l.total).toBe(BMW.length);
-    expect(l.highlights.length).toBe(EQUIPMENT_HIGHLIGHTS_MAX);
     expect(l.highlights.map((h) => h.code)).toEqual(["S337A", "S402A", "S552A", "S5DFA", "S610A", "S688A"]);
+    expect(l.equipmentCount).toBe(11);
     expect(l.other.map((o) => o.code)).toEqual(["S8KAA", "S9QXA"]);
     const byGroup = Object.fromEntries(l.groups.map((g) => [g.id, g.items.map((i) => i.code)]));
     expect(byGroup.safety).toContain("S3AGA");
@@ -62,7 +69,14 @@ describe("dīlera aprīkojums (03.12, variants A)", () => {
   });
 
   it("HTML: kods pelēkā tekstā, grupu virsraksti, bez krāsaina koda teksta", () => {
-    const html = buildGroupedEquipmentPdfHtml(BMW.map(([code, description]) => ({ code, description })), { makeModel: "BMW 530D" });
+    const base = BMW.map(([code, description]) => ({ code, description }));
+    // Bez manuālas izcelšanas bloks «Svarīgākais aprīkojums» netiek rādīts vispār (ne tukšs virsraksts).
+    const plain = buildGroupedEquipmentPdfHtml(base, { makeModel: "BMW 530D" });
+    expect(plain).toContain('data-eq-layout="grouped"');
+    expect(plain).not.toContain("Svarīgākais aprīkojums");
+    expect(plain).not.toContain("pdf-eqx-hl");
+    expect(plain).toContain("11 opcijas");
+    const html = buildGroupedEquipmentPdfHtml(on(base, ["S337A"]), { makeModel: "BMW 530D" });
     expect(html).toContain('data-eq-layout="grouped"');
     expect(html).toContain("Svarīgākais aprīkojums");
     expect(html).toContain("Drošība un palīgsistēmas");
@@ -77,7 +91,7 @@ describe("dīlera aprīkojums (03.12, variants A)", () => {
     const flat = buildGroupedEquipmentPdfHtml([{ code: "S403A", description: "Panorāmas stikla jumts" }]);
     expect(flat).toContain('data-eq-layout="flat"');
     expect(flat).not.toContain("Svarīgākais");
-    const en = buildGroupedEquipmentPdfHtml(BMW.map(([code, description]) => ({ code, description })), { makeModel: "BMW", lang: "en" });
+    const en = buildGroupedEquipmentPdfHtml(on(BMW.map(([code, description]) => ({ code, description })), ["S337A"]), { makeModel: "BMW", lang: "en" });
     expect(en).toContain("Key equipment");
     expect(en).toContain("Other codes");
     expect(en).not.toContain("Drošība");
@@ -134,12 +148,12 @@ describe("dīlera aprīkojums - negatīvie un tehniskie kodi (03.12)", () => {
     expect(l.missing).toEqual(["tow", "navigation", "parking"]);
   });
 
-  it("tehniskie kodi tikai «Citi kodi»; svarīgajā tikai pozitīvas vērtīgas opcijas (bez aizpildīšanas)", () => {
+  it("tehniskie kodi tikai «Citi kodi»; svarīgajā nekas netiek aizpildīts automātiski", () => {
     for (const c of ["0ES", "J0N", "8GU", "NY0", "1G8", "2G5", "6R0", "9FB"]) {
       expect(shownCodes).not.toContain(c);
       expect(l.other.find((o) => o.code === c)?.tech).toBe(true);
     }
-    expect(l.highlights.map((h) => h.code)).toEqual(["3TF", "9AK", "4A3", "8T2"]);
+    expect(l.highlights).toEqual([]);
     // Dublikāts PH2 «Air conditioning Climatronic» - vienreiz.
     expect(shownCodes).not.toContain("PH2");
     // Reālais aprīkojums nepazūd.
@@ -164,7 +178,7 @@ describe("dīlera aprīkojums - negatīvie un tehniskie kodi (03.12)", () => {
 
   it("ja opcija ir (navigācija), «Without CD/DVD for navigation» nerada «Nav aprīkots ar: navigācija»", () => {
     const l2 = buildEquipmentLayout(
-      [...items.filter((i) => i.code !== "7Q0"), { code: "7T2", description: "Navigation system RNS 510" }],
+      [...items.filter((i) => i.code !== "7Q0"), { code: "7T2", description: "Navigation system RNS 510", highlight: "on" as const }],
       "VW Touran",
     );
     expect(l2.missing).not.toContain("navigation");
@@ -192,9 +206,12 @@ describe("dīlera aprīkojums - negatīvie un tehniskie kodi (03.12)", () => {
       ["1Q3", "Steering wheel leather"],
     ].map(([code, description]) => ({ code: code!, description: description! }));
     const lv = buildEquipmentLayout(vw, "SKODA SUPERB");
-    expect(lv.highlights.length).toBe(EQUIPMENT_HIGHLIGHTS_MAX);
-    expect(lv.highlights.map((h) => h.feature)).toEqual(["lights", "leather", "climate", "camera", "parking", "gearbox"]);
-    expect(lv.highlights.map((h) => h.code)).not.toContain("1Q3");
+    expect(lv.highlights).toEqual([]);
+    const feats = lv.groups.flatMap((g) => g.items).map((i) => i.feature);
+    expect(feats).toEqual(expect.arrayContaining(["lights", "leather", "climate", "camera", "parking", "gearbox", "alloys", "keyless"]));
+    // Ar manuālu «on» opcija ir augšā.
+    const manual = buildEquipmentLayout(on(vw, ["8IT"]), "SKODA SUPERB");
+    expect(manual.highlights.map((h) => h.feature)).toEqual(["lights"]);
   });
 
   it("BMW / Mercedes: «Deleted, model lettering», «Omission of…», «Ohne…» nav aprīkojums", () => {
@@ -213,7 +230,8 @@ describe("dīlera aprīkojums - negatīvie un tehniskie kodi (03.12)", () => {
       ],
       "MERCEDES-BENZ E 350",
     );
-    expect(mb.highlights.map((h) => h.code)).toEqual(["581", "427", "873"]);
+    expect(mb.highlights).toEqual([]);
+    expect(mb.groups.flatMap((g) => g.items).map((i) => i.code)).toEqual(expect.arrayContaining(["581", "427", "873"]));
     expect(mb.missing).toEqual(["tow"]);
   });
 });
@@ -237,14 +255,13 @@ describe("aprīkojums - variants A un izceltās opcijas (03.12)", () => {
     expect(EQUIPMENT_PDF_CSS).toMatch(/@media screen and \(max-width: 520px\)\{\s*\.pdf-eqx-code\{display:none;\}/);
   });
 
-  it("princips: svari pa kategorijām, unikāli, secība = svars; max 6", () => {
+  it("princips: svari pa kategorijām, unikāli, secība = svars (tikai grupēšanai, ne automātiskai izcelšanai)", () => {
     const ids = EQUIPMENT_FEATURE_PRIORITY.map((p) => p.feature);
     expect(new Set(ids).size).toBe(ids.length);
     const w = EQUIPMENT_FEATURE_PRIORITY.map((p) => p.weight);
     expect([...w].sort((a, b) => b - a)).toEqual(w);
     expect(EQUIPMENT_FEATURE_PRIORITY.find((p) => p.feature === "sport")?.category).toBe("package");
     expect(EQUIPMENT_FEATURE_PRIORITY.find((p) => p.feature === "assist")?.category).toBe("safety");
-    expect(EQUIPMENT_HIGHLIGHTS_MAX).toBe(6);
   });
 
   it("joslu / aklās zonas asistents ir svarīga opcija (drošība), sagatavošana - nē", () => {
@@ -254,14 +271,14 @@ describe("aprīkojums - variants A un izceltās opcijas (03.12)", () => {
     expect(classifyEquipmentItem({ code: "", description: "Preparation for lane assist" }, "other").feature).not.toBe("assist");
   });
 
-  it("manuāli: «on» vienmēr augšā (arī bez opcijas), «off» nekad; automātiskās aizpilda līdz 6", () => {
+  it("manuāli: «on» vienmēr augšā (arī bez opcijas), «off» nekad; automātiski nekas netiek pievienots", () => {
     const items = bmwItems.map((i) =>
       i.code === "S337A" ? { ...i, highlight: "off" as const } : i.code === "S6U3A" ? { ...i, highlight: "on" as const } : i,
     );
     const l = buildEquipmentLayout(items, "BMW 530D");
     expect(l.highlights[0]!.code).toBe("S6U3A");
     expect(l.highlights.map((h) => h.code)).not.toContain("S337A");
-    expect(l.highlights.length).toBe(EQUIPMENT_HIGHLIGHTS_MAX);
+    expect(l.highlights.map((h) => h.code)).toEqual(["S6U3A"]);
     // Neviena reāla opcija nepazūd: «off» rinda paliek savā grupā.
     expect(l.groups.flatMap((g) => g.items).map((i) => i.code)).toContain("S337A");
     expect(l.equipmentCount).toBe(11);
@@ -270,10 +287,10 @@ describe("aprīkojums - variants A un izceltās opcijas (03.12)", () => {
     expect(html).toContain("<b>BMW Live Cockpit Professional</b>");
   });
 
-  it("manuāli izceltas var būt vairāk par 6 (automātiskās tad nepievieno); negatīvie nekad", () => {
+  it("manuāli izceltas var būt vairāk par 6; negatīvie nekad", () => {
     const items = bmwItems.map((i) => ({ ...i, highlight: "on" as const }));
     const l = buildEquipmentLayout([...items, { code: "S1D0A", description: "Without trailer hitch", highlight: "on" }], "BMW 530D");
-    expect(l.highlights.length).toBeGreaterThan(EQUIPMENT_HIGHLIGHTS_MAX);
+    expect(l.highlights.length).toBeGreaterThan(6);
     expect(l.highlights.map((h) => h.code)).not.toContain("S1D0A");
   });
 
@@ -294,7 +311,9 @@ describe("aprīkojums - variants A un izceltās opcijas (03.12)", () => {
     const items = dealerEquipmentItemsFromLines(lines, map);
     expect(items.map((i) => i.line)).toEqual([0, 2, 3]);
     expect(items.find((i) => i.line === 2)?.highlight).toBe("on");
-    expect([...dealerEquipmentHighlightedLines(lines, "BMW", map)].sort()).toEqual([0, 2, 3]);
+    // Admin redz tikai manuāli izceltās (nekādas automātiskās).
+    expect([...dealerEquipmentHighlightedLines(lines, "BMW", map)].sort()).toEqual([2]);
+    expect(dealerEquipmentHighlightedLines(lines, "BMW").size).toBe(0);
     const off = { [equipmentHighlightKey("S0337A", "M Sport package")]: "off" as const };
     expect(dealerEquipmentHighlightedLines(lines, "BMW", off).has(0)).toBe(false);
   });

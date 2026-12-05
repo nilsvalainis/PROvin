@@ -5,7 +5,9 @@ import {
   buildGroupedEquipmentPdfHtml,
   classifyEquipmentItem,
   dealerEquipmentHighlightedLines,
+  dealerEquipmentItemsFromLines,
   equipmentBrandOf,
+  equipmentHighlightKey,
   isNegativeEquipmentText,
 } from "@/lib/pdf-equipment-groups";
 
@@ -73,17 +75,13 @@ describe("OEM build sheet «Kategorija. Vērtība» (Toyota / Lexus, 03.12)", ()
     expect(classifyEquipmentItem({ code: "0743007", description: "Model name mark. With lexus hv (rr:1)" }, "toyota").tech).toBe(true);
   });
 
-  it("Lexus LM: svarīgākais - reāli vērtīgais, HUD nav (jo «Without»)", () => {
+  it("Lexus LM: svarīgākais - tikai manuāli izceltās (05.12), HUD nav (jo «Without»)", () => {
     expect(equipmentBrandOf("LEXUS LM 350H")).toBe("toyota");
-    const L = buildEquipmentLayout(items, "LEXUS LM 350H");
-    expect(L.highlights.map((i) => i.label)).toEqual([
-      "Panoramic glass roof with power shade",
-      "Adaptive cruise control (full speed range)",
-      "Panoramic view monitor (360° camera)",
-      '14" multimedia display with navigation',
-      "Power sliding doors, power tailgate, soft-close doors",
-      "Ventilated seats (front + 2nd row)",
-    ]);
+    // Bez manuālas izcelšanas svarīgākā bloka nav.
+    expect(buildEquipmentLayout(items, "LEXUS LM 350H").highlights).toEqual([]);
+    const map = { [equipmentHighlightKey(items[9]!.code, items[9]!.description)]: "on" as const };
+    const L = buildEquipmentLayout(dealerEquipmentItemsFromLines(items, map), "LEXUS LM 350H");
+    expect(L.highlights.map((i) => i.label)).toEqual(["Panoramic glass roof with power shade"]);
     const shown = [...L.highlights, ...L.groups.flatMap((g) => g.items)];
     expect(shown.some((i) => /head up|without|w\/o/i.test(i.label ?? i.description))).toBe(false);
   });
@@ -96,8 +94,10 @@ describe("OEM build sheet «Kategorija. Vērtība» (Toyota / Lexus, 03.12)", ()
     expect(html).not.toContain("D&amp;p");
     const c = classifyEquipmentItem(items[9]!, "toyota");
     expect(c.description).toBe("Sun roof & moon roof. Fix pano nml e shd");
-    // Admina zvaigznes - pēc oriģinālajām rindām.
-    const lines = dealerEquipmentHighlightedLines(items, "LEXUS LM 350H");
+    // Admina zvaigznes - pēc oriģinālajām rindām; automātiski nekas neizceļas.
+    expect(dealerEquipmentHighlightedLines(items, "LEXUS LM 350H").size).toBe(0);
+    const map = { [equipmentHighlightKey(items[9]!.code, items[9]!.description)]: "on" as const };
+    const lines = dealerEquipmentHighlightedLines(items, "LEXUS LM 350H", map);
     expect(lines.has(9)).toBe(true);
     expect(lines.has(12)).toBe(false);
   });
