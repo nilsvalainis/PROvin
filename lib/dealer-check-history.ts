@@ -111,14 +111,14 @@ export function parseDealerCheckCsddSnapshot(raw: unknown): CsddTechData | null 
   const empty = emptyCsddTechData();
   const o = raw as Record<string, unknown>;
   const data: CsddTechData = { ...empty };
-  let any = false;
+  let hasField = false;
   for (const key of Object.keys(empty) as (keyof CsddTechData)[]) {
     if (typeof o[key] !== "string") continue;
     const value = o[key].trim().slice(0, 200);
     data[key] = value;
-    if (value) any = true;
+    if (value) hasField = true;
   }
-  return any ? data : null;
+  return hasField ? data : null;
 }
 
 export function dealerCheckHistoryEntryFromRecord(record: DealerCheckRecord): DealerCheckHistoryEntry | null {

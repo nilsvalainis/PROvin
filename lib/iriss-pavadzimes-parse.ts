@@ -148,8 +148,8 @@ export function parseWaybillPlateFromText(text: string): string {
   const afterSigns = text.split(/tirdzniecības numura zīmes/i)[1] ?? "";
   const fromSigns = afterSigns.match(DEALER_PLATE_RE)?.[1] ?? "";
   if (fromSigns) return fromSigns.toUpperCase();
-  const any = text.match(DEALER_PLATE_RE)?.[1] ?? "";
-  return any.toUpperCase();
+  const fallbackPlate = text.match(DEALER_PLATE_RE)?.[1] ?? "";
+  return fallbackPlate.toUpperCase();
 }
 
 export function parseCsddWaybillText(text: string): IrissPavadzimeParsedFields {

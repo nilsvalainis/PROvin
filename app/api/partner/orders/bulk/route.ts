@@ -103,10 +103,12 @@ export async function POST(req: Request) {
   if (planRaw === "dealer") {
     const blocked = items.filter((item) => dealerDataUnavailableForVin(item.vin));
     if (blocked.length > 0) {
+      const firstBlocked = blocked[0];
+      const unavailable = firstBlocked ? dealerDataUnavailableForVin(firstBlocked.vin) : null;
       return NextResponse.json(
         {
           error: "dealer_unavailable_make",
-          make: dealerDataUnavailableForVin(blocked[0]!.vin)!.make,
+          make: unavailable?.make,
           vins: blocked.map((item) => item.vin),
         },
         { status: 409 },
