@@ -3,6 +3,8 @@
  * Tajā pašā reizē: izdotās pavadzīmes, kuru PDF vēl nav Dropbox, mēģina saglabāt vēlreiz.
  * Auth: `Authorization: Bearer CRON_SECRET`.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { cronSecretGate } from "@/lib/cron-bearer";
@@ -19,12 +21,12 @@ export async function GET(req: Request) {
   try {
     const reminders = await runWaybillReminders();
     const dropbox = await sweepWaybillRequestsToDropbox().catch((e) => {
-      console.error("[cron/iriss-waybill-reminders] dropbox sweep failed", e instanceof Error ? e.message : e);
+      recordCronRouteFailure("cron/iriss-waybill-reminders", e instanceof Error ? e.message : e);
       return { tried: 0, saved: 0, failed: 0 };
     });
     return NextResponse.json({ ...reminders, dropbox });
   } catch (e) {
-    console.error("[cron/iriss-waybill-reminders] failed", e);
+    recordCronRouteFailure("cron/iriss-waybill-reminders", e);
     return NextResponse.json({ error: "waybill_reminders_failed" }, { status: 500 });
   }
 }

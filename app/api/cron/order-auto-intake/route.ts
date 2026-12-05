@@ -3,6 +3,8 @@
  * Izsauc Stripe webhook, ja pēc CSDD sēklas tā 300 s budžetā vairs nepietiek laika (savs 300 s budžets).
  * Atbild uzreiz; darbs iet `after()`. Vārti: `Authorization: Bearer CRON_SECRET`. Nekādu pirkumu.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse, after } from "next/server";
 
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
       });
       console.info("[cron/order-auto-intake]", { sessionId: sessionId.slice(-8), ...r });
     } catch (err) {
-      console.error("[cron/order-auto-intake] failed", err instanceof Error ? err.message : "unknown");
+      recordCronRouteFailure("cron/order-auto-intake", err instanceof Error ? err.message : "unknown");
     }
   });
   return NextResponse.json({ ok: true, queued: true }, { status: 202 });

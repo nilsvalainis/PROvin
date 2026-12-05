@@ -5,6 +5,8 @@
  *
  * Env: `CRON_SECRET`. Neobligāti `VIN_MEMORY_LOT_VIN_BATCH` (1-12, noklusējums 8).
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -23,7 +25,7 @@ export async function GET(req: Request) {
     const r = await runVinMemoryLotVins();
     return NextResponse.json(r);
   } catch (err) {
-    console.error("[cron vin-memory-lot-vins]", err);
+    recordCronRouteFailure("cron vin-memory-lot-vins", err);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

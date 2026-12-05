@@ -4,6 +4,8 @@
  * (sk. `lib/vin-scan/canary-alert.ts`), rīta kopsavilkumā rinda «VIN SCAN: N/M avoti strādā».
  * Auth: `Authorization: Bearer CRON_SECRET`.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { authorizeMorningSummaryCron } from "@/lib/admin-morning-summary-email";
@@ -19,7 +21,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runVinScanCanaryWithAlert());
   } catch (e) {
-    console.error("[cron/vin-scan-canary] failed", e);
+    recordCronRouteFailure("cron/vin-scan-canary", e);
     return NextResponse.json({ error: "canary_failed" }, { status: 500 });
   }
 }

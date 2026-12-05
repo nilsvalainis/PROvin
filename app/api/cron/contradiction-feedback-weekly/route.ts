@@ -3,6 +3,8 @@
  * Neko necommito (Vercel būves) - push galvenajam/Nilam ar saiti uz «Pretrunu statistika».
  * Auth: `Authorization: Bearer CRON_SECRET`.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { cronSecretGate } from "@/lib/cron-bearer";
@@ -31,7 +33,7 @@ export async function GET(req: Request) {
     });
     return NextResponse.json({ ok: true, ...res });
   } catch (e) {
-    console.error("[cron/contradiction-feedback-weekly] failed", e);
+    recordCronRouteFailure("cron/contradiction-feedback-weekly", e);
     return NextResponse.json({ error: "weekly_failed" }, { status: 500 });
   }
 }

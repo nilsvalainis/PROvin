@@ -9,6 +9,8 @@
  * Env: `CRON_SECRET`. Neobligāti `VIN_MEMORY_AUCTION_AUTOBID_PAGES` (1-8, noklusējums 3)
  * un `VIN_MEMORY_AUCTION_OPENLANE_PAGES` (1-5, noklusējums 2).
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
@@ -27,7 +29,7 @@ export async function GET(req: Request) {
     const r = await runVinMemoryAuctionIngest();
     return NextResponse.json(r);
   } catch (err) {
-    console.error("[cron vin-memory-auction-ingest]", err);
+    recordCronRouteFailure("cron vin-memory-auction-ingest", err);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

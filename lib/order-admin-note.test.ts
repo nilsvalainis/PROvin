@@ -116,6 +116,8 @@ describe("piezīme nekad nenonāk klientam", () => {
       "lib/admin-dashboard-draft-index.ts",
       "lib/admin-order-draft-summaries.ts",
       "lib/serialize-admin-order-table.ts",
+      // 04.12: servera helpers (piem. rēķina persist brīdinājums admin čipam).
+      "lib/order-admin-note-set.ts",
       // 02.12: atsauksmju rinda (tikai admins) - sūdzības pazīme no admina piezīmes.
       "lib/review-queue.ts",
       "lib/review-queue-server.ts",

@@ -6,6 +6,8 @@
  * Paziņojumi: esošais admin e-pasts (ADMIN_NOTIFY_EMAIL / SMTP) un Telegram.
  * Nav jaunu ārējo API atslēgu. Ja Blob/FS nav rakstāms, nesūta (lai nespaidītu).
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { runAdminAuditSlaWarnings } from "@/lib/admin-audit-sla-warning-run";
@@ -33,7 +35,7 @@ export async function GET(req: Request) {
     const result = await runAdminAuditSlaWarnings();
     return NextResponse.json(result);
   } catch (e) {
-    console.error("[cron/admin-audit-sla-warning] failed", e);
+    recordCronRouteFailure("cron/admin-audit-sla-warning", e);
     const msg = e instanceof Error ? e.message : String(e);
     return NextResponse.json({ error: "sla_warning_failed", detail: msg }, { status: 500 });
   }
