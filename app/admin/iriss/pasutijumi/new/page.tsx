@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { IrissPasutijumsEditor } from "@/components/admin/IrissPasutijumsEditor";
+import { IrissPasutijumsEditorLazy } from "@/components/admin/IrissPasutijumsEditorLazy";
 import { isIrissPasutijumiStoreEnabled } from "@/lib/iriss-pasutijumi-store";
 import { appendIrissStatusHistory } from "@/lib/iriss-pasutijumi-audit-fields";
 import { emptyIrissPasutijums } from "@/lib/iriss-pasutijumi-types";
@@ -31,7 +31,7 @@ export default async function IrissPasutijumsNewPage({
         })
       : empty;
   return (
-    <IrissPasutijumsEditor
+    <IrissPasutijumsEditorLazy
       initialRecord={rec}
       unsavedDraft
       autoOpenNewOffer={sp.newOffer === "1"}
