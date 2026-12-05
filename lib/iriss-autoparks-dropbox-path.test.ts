@@ -5,6 +5,7 @@ import {
   autoparksStockFolderName,
   matchStockFolderByVin,
   sanitizeDropboxName,
+  sanitizeUploadFileName,
 } from "@/lib/iriss-autoparks-dropbox-path";
 
 const SEP = " – ";
@@ -55,6 +56,8 @@ describe("autoparks /STOCK mapes", () => {
   it("faila nosaukums bez aizliegtām zīmēm", () => {
     expect(autoparksDropboxFileName("service", 'Rēķins 12/3: "a"', "x.PDF", "application/pdf")).toBe("Serviss - Rēķins 12 3 a.pdf");
     expect(sanitizeDropboxName("  a.. ")).toBe("a");
+    expect(sanitizeUploadFileName("../../sekrets.pdf", 140, "fails.pdf")).toBe("sekrets.pdf");
+    expect(sanitizeUploadFileName("Rēķins par auto.pdf", 140, "fails.pdf")).toBe("Rēķins par auto.pdf");
   });
 });
 

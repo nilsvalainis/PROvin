@@ -129,9 +129,8 @@ export async function POST(req: Request) {
     try {
       await writeCcVinPhotoJpeg(sessionId, photoId, buf);
     } catch (e) {
-      const detail = e instanceof Error ? e.message : String(e);
-      console.error("[cc-vin-photo] POST write", sessionId, detail);
-      return NextResponse.json({ error: "write_failed", detail }, { status: 503 });
+      console.error("[cc-vin-photo] POST write", sessionId, e);
+      return NextResponse.json({ error: "write_failed" }, { status: 503 });
     }
 
     // Oriģināls (pirms saspiešanas) pasūtījuma Dropbox kopijai - fonā, UI negaida (Nils 27.11).
