@@ -11,6 +11,8 @@ import {
   findPowertrainContradictions,
   generatedAgainstIsStale,
   parseGeneratedAgainstPowertrain,
+  salvageCommentAfterPowertrainContradiction,
+  EMPTY_SOURCE_COMMENT_LV,
   toGeneratedAgainst,
   type LoadedPowertrainIdentity,
 } from "@/lib/comment-powertrain-guard";
@@ -134,5 +136,32 @@ describe("powertrain_contradiction (FLASH MAX / ✨ noraidīšana) - Opel Vivaro
         vin: VIN,
       }),
     ).toBe(false);
+  });
+});
+
+describe("05.12: pretrunīgs komentārs neizraisa kļūmi (salvage)", () => {
+  const id = identity(VIVARO_CODE);
+
+  it("izmet tikai pretrunīgo teikumu, pārējie paliek", () => {
+    const out = salvageCommentAfterPowertrainContradiction(
+      "Dīlera ieraksts fiksē apkopi 2022. gadā. Dzinējs DW12RU ar FAP.",
+      id,
+      "Apkope 2022",
+    );
+    expect(out).toContain("Dīlera ieraksts fiksē apkopi 2022. gadā.");
+    expect(out).not.toContain("DW12RU");
+  });
+
+  it("tukšam avotam (dati paši saka «ierakstu nav») - īss neitrāls teksts", () => {
+    const out = salvageCommentAfterPowertrainContradiction(
+      "Dzinējs DW12RU ar FAP.",
+      id,
+      "OEM (OneAuto) date last updated: 2026-04-30 Šajā avotā ierakstu nav.",
+    );
+    expect(out).toBe(EMPTY_SOURCE_COMMENT_LV);
+  });
+
+  it("avotam ar datiem, kur viss ir pretrunā - null (kļūda kā līdz šim)", () => {
+    expect(salvageCommentAfterPowertrainContradiction("Dzinējs DW12RU ar FAP.", id, "Apkope 2022, 154 512 km")).toBeNull();
   });
 });
