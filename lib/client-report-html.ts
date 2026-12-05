@@ -3280,7 +3280,10 @@ function buildApprovedByIrissHtml(p: ClientReportPayload, vis: PdfVisibilitySett
   // (arī statiskais krāsas biezuma bloks) tur nedrukājas.
   // 28.11 (Nils): arī dīlera datu pasūtījumam, kura PDF ģenerēts kā pilnā atskaite - bez ieteikumiem.
   const dataOnly =
-    isBusinessBrandReport(p) || isDealerOnlyReport(p) || isDealerDataOnlyProduct(dealerPdfProductScope(p));
+    isBusinessBrandReport(p) ||
+    isDealerOnlyReport(p) ||
+    p.checkoutLine === "business" ||
+    isDealerDataOnlyProduct(dealerPdfProductScope(p));
   const planHtml =
     vis.irissInspection && !dataOnly ? applyPaintGaugeStaticBlock((p.apskatesPlāns ?? "").trim()) : "";
   return [
