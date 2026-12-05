@@ -4,6 +4,7 @@ import fs from "fs/promises";
 import path from "path";
 import { get, put } from "@vercel/blob";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
+import { mutateJsonDocument } from "@/lib/blob-json-cas";
 import { repairPaidOrderInvoiceNumbers } from "@/lib/invoice-sequence-repair";
 
 const COUNTER_FILENAME = "invoice-year-sequence.json";
@@ -174,58 +175,44 @@ export function triggerInvoiceSequenceRepairInBackground(): void {
   });
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 /**
  * Atomiski palielina gada secības skaitītāju un atgriež nākamo numuru (1…).
  * Produkcijā skaitītājs glabājas Vercel Blob (`_meta/invoice-year-sequence.json`), nevis /tmp.
  */
+function counterStoragePaths(filename: string): {
+  blobPathname: string | null;
+  token: string | null;
+  filesystemPath: string | null;
+} {
+  const blob = getOrderDraftBlobConfig();
+  const base = getOrderDraftStorageDir();
+  return {
+    blobPathname: blob ? counterBlobPathname(blob.prefix, filename) : null,
+    token: blob?.token ?? null,
+    filesystemPath: base ? counterFilesystemPath(base, filename) : null,
+  };
+}
+
 export async function nextInvoiceSequenceForYear(
   year: number,
   filename = COUNTER_FILENAME,
 ): Promise<number> {
-  const blob = getOrderDraftBlobConfig();
-  if (blob) {
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const data = await readCounterFromBlob(blob.prefix, blob.token, filename);
-      const next = (data[String(year)] ?? 0) + 1;
-      data[String(year)] = next;
-      try {
-        await writeCounterToBlob(blob.prefix, blob.token, data, filename);
-        return next;
-      } catch (e) {
-        if (attempt === 7) throw e;
-        await sleep(40 * (attempt + 1));
-      }
-    }
-    throw new Error("invoice_counter_blob_failed");
-  }
-
-  const base = getOrderDraftStorageDir();
-  if (!base) {
+  const paths = counterStoragePaths(filename);
+  if (!paths.token && !paths.filesystemPath) {
     throw new Error("invoice_counter_no_storage");
   }
 
-  const fp = counterFilesystemPath(base, filename);
-  await fs.mkdir(path.dirname(fp), { recursive: true });
-
-  let data: CounterData = {};
-  try {
-    const raw = await fs.readFile(fp, "utf8");
-    data = parseCounterJson(raw);
-  } catch {
-    /* jauna datne */
-  }
-
   const key = String(year);
-  const next = (data[key] ?? 0) + 1;
-  data[key] = next;
-
-  const tmp = `${fp}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(data), "utf8");
-  await fs.rename(tmp, fp);
-
-  return next;
+  return mutateJsonDocument<CounterData, number>({
+    blobPathname: paths.blobPathname,
+    token: paths.token,
+    filesystemPath: paths.filesystemPath,
+    empty: () => ({}),
+    parse: parseCounterJson,
+    serialize: (data) => JSON.stringify(data),
+    mutate: (data) => {
+      const next = (data[key] ?? 0) + 1;
+      return { next: { ...data, [key]: next }, result: next };
+    },
+  });
 }
