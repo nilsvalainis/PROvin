@@ -191,7 +191,7 @@ export function AdminConsultationSlotPhotos({
             jpeg = await compressImageFileToJpegForConsultation(file);
           } catch {
             setError(
-              "Neizdevās apstrādāt attēlu. Mēģini vēlreiz vai eksportē JPG no Foto lietotnes.",
+              "Neizdevās apstrādāt attēlu. Mēģināt vēlreiz vai eksportē JPG no Foto lietotnes.",
             );
             continue;
           }

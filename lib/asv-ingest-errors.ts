@@ -24,11 +24,11 @@ export function asvFetchErrorLv(code: string): string {
       return "Nav ASV datu";
     case "upstream_error":
     case "network_error":
-      return "One Auto API neatbildēja. Mēģini vēlreiz.";
+      return "One Auto API neatbildēja. Mēģināt vēlreiz.";
     default:
       if (/^http_5\d{2}$/.test(code) || code === "timeout") {
-        return "One Auto API neatbildēja. Mēģini vēlreiz.";
+        return "One Auto API neatbildēja. Mēģināt vēlreiz.";
       }
-      return "One Auto API neatbildēja. Mēģini vēlreiz.";
+      return "One Auto API neatbildēja. Mēģināt vēlreiz.";
   }
 }

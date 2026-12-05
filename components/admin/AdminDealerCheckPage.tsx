@@ -107,7 +107,7 @@ function errorLv(code: string): string {
     case "not_found":
       return "Saglabātais pārskats nav atrasts.";
     default:
-      return "Ielāde neizdevās. Mēģini vēlreiz.";
+      return "Ielāde neizdevās. Mēģināt vēlreiz.";
   }
 }
 
@@ -385,7 +385,7 @@ export function AdminDealerCheckPage({
         setNotice("Pārbaude saglabāta sarakstā.");
         rememberUrl(body.record.id);
       } else if (body.durable) {
-        setNotice("Pārbaude nav ierakstīta krātuvē. Mēģini vēlreiz.");
+        setNotice("Pārbaude nav ierakstīta krātuvē. Mēģināt vēlreiz.");
         rememberUrl(null);
       } else {
         setNotice("Ielāde nav saglabāta: OneAuto neatdeva datus (206, tukšs vai kļūda).");

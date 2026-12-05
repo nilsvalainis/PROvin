@@ -45,7 +45,7 @@ function errorLv(code: string, summary?: string): string {
     case "unauthorized":
       return "Admin sesija beigusies. Ielādē lapu no jauna.";
     default:
-      return summary || "TheCarApi neatbildēja. Mēģini vēlreiz.";
+      return summary || "TheCarApi neatbildēja. Mēģināt vēlreiz.";
   }
 }
 

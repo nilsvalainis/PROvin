@@ -35,7 +35,7 @@ describe("iriss settings layout", () => {
     expect(copy).toContain("Nesaglabātas izmaiņas");
     expect(copy).toContain("Atcelt");
     expect(copy).toContain("Saglabāt");
-    expect(copy).toContain("Saglabā...");
+    expect(copy).toContain("IRISS_SETTINGS_SAVE_BUSY = ADMIN_UI_SAVE_BUSY");
     expect(copy).toContain("Saglabāts.");
     expect(copy).toContain("Saglabāšana neizdevās.");
     expect(copy).toContain("formatMarketplaceUsd");

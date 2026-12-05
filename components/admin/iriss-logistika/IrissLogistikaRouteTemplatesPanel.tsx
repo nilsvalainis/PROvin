@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
 import { ROUTE_TEMPLATE_TYPE_LV, ROUTE_TEMPLATE_TYPES, type CargoRouteTemplate, type RouteTemplateType } from "@/lib/iriss-logistics-cargo-plan";
 
 export function IrissLogistikaRouteTemplatesPanel() {
@@ -84,7 +85,7 @@ export function IrissLogistikaRouteTemplatesPanel() {
           ))}
         </select>
         <button type="button" className="iriss-log-btn-dark" disabled={busy} onClick={() => void add()}>
-          {busy ? "Saglabā..." : "Pievienot"}
+          {busy ? ADMIN_UI_SAVE_BUSY : "Pievienot"}
         </button>
       </div>
       {notice ? <p className="mt-2 text-[12px] text-[var(--iriss-log-bad)]">{notice}</p> : null}

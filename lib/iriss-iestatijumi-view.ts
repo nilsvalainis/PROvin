@@ -1,8 +1,9 @@
+import { ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
 import { formatMarketplaceUsd } from "@/lib/marketplace/cost-caps";
 import type { IrissTameCommissionRates } from "@/lib/iriss-tame-commission";
 
 export const IRISS_SETTINGS_LOAD_ERROR = "Neizdevās ielādēt saglabātās likmes. Rāda noklusējumu.";
-export const IRISS_SETTINGS_SAVE_BUSY = "Saglabā...";
+export const IRISS_SETTINGS_SAVE_BUSY = ADMIN_UI_SAVE_BUSY;
 export const IRISS_SETTINGS_SAVE_OK = "Saglabāts.";
 export const IRISS_SETTINGS_SAVE_FAIL = "Saglabāšana neizdevās.";
 export const IRISS_SETTINGS_DIRTY = "Nesaglabātas izmaiņas";

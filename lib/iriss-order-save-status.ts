@@ -5,6 +5,7 @@
  * - nesaglabātās izmaiņas glabājas arī pārlūkā, lai pēc avārijas / aizvērtas cilnes tās var atjaunot.
  */
 
+import { ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
 import type { IrissOfferAttachment, IrissPasutijumsRecord } from "@/lib/iriss-pasutijumi-types";
 
 export type IrissOrderSaveKind = "saved" | "pending" | "saving" | "error" | "offline";
@@ -18,7 +19,7 @@ export function irissOrderSaveStatus(input: {
   offline: boolean;
   savedTime: string;
 }): IrissOrderSaveStatus {
-  if (input.saving) return { kind: "saving", label: "Saglabā..." };
+  if (input.saving) return { kind: "saving", label: ADMIN_UI_SAVE_BUSY };
   if (input.dirty && input.offline) return { kind: "offline", label: "Nav interneta - saglabāsies vēlāk" };
   if (input.dirty && input.error) return { kind: "error", label: "Nav saglabāts - mēģināt vēlreiz" };
   if (input.dirty) return { kind: "pending", label: "Nesaglabātas izmaiņas" };

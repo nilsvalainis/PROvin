@@ -51,7 +51,7 @@ export function AdminListingCoverPhoto({
             ? "Bilde ir par lielu."
             : data.error === "invalid_jpeg"
               ? "Šo failu nevar nolasīt kā fotogrāfiju."
-              : "Augšupielāde neizdevās. Mēģini vēlreiz.",
+              : "Augšupielāde neizdevās. Mēģināt vēlreiz.",
         );
         return;
       }
@@ -66,7 +66,7 @@ export function AdminListingCoverPhoto({
         });
       }
     } catch {
-      setError("Augšupielāde neizdevās. Mēģini vēlreiz.");
+      setError("Augšupielāde neizdevās. Mēģināt vēlreiz.");
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";

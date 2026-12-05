@@ -49,11 +49,11 @@ export function resolveAiAdminModel(tier?: AiAdminModelTier | null): string {
 }
 
 const LOG_PREFIX = "[admin-ai]";
-/** Starp lētāku failover modeli — viena pauze, bez atkārtotas Opus raundas. */
+/** Starp lētāku failover modeli - viena pauze, bez atkārtotas Opus raundas. */
 const FAILOVER_STEP_MS = 800;
 /**
  * Anthropic `max_tokens` ir kopējais limīts: thinking + redzamais teksts, un tas
- * ir tikai griesti — maksā par faktiski ģenerētajiem tokeniem. Šaurs limits
+ * ir tikai griesti - maksā par faktiski ģenerētajiem tokeniem. Šaurs limits
  * nozīmē, ka thinking to apēd un komentārs paliek tukšs, lai gan nauda jau ir
  * noņemta, tāpēc te vajag telpu, nevis ekonomiju.
  */
@@ -61,13 +61,13 @@ const MAX_TOKENS_TEXT = 32_000;
 const MAX_TOKENS_JSON = 32_000;
 /** Viena mēģinājuma griesti; faktisko laiku vēl saīsina pieprasījuma budžets (300s maršruts). */
 const TEXT_REQUEST_TIMEOUT_MS = 280_000;
-/** Web search aģenti — tas pats 300s griests; meklēšana nedrīkst nogriezt tekstu pie 105s. */
+/** Web search aģenti - tas pats 300s griests; meklēšana nedrīkst nogriezt tekstu pie 105s. */
 const WEB_SEARCH_REQUEST_TIMEOUT_MS = 280_000;
 const JSON_REQUEST_TIMEOUT_MS = 150_000;
 /** SDK noklusējums PDF/gariem izsaukumiem. */
 const REQUEST_TIMEOUT_MS = 180_000;
 
-/** Strukturētā PDF/CSDD ielase — Sonnet; failover iet uz Haiku, ne Opus. */
+/** Strukturētā PDF/CSDD ielase - Sonnet; failover iet uz Haiku, ne Opus. */
 export const CLAUDE_MODEL_EXTRACT = CLAUDE_MODEL_SONNET;
 
 function claudeSystemWithCache(text: string): Anthropic.TextBlockParam[] {
@@ -172,31 +172,31 @@ export function formatAiSdkError(e: unknown): string {
       return "Nederīga ANTHROPIC_API_KEY";
     }
     if (status === 403 || /permission_error/i.test(msg)) {
-      return "ANTHROPIC_API_KEY nav tiesību uz šo modeli — pārbaudi Anthropic Console";
+      return "ANTHROPIC_API_KEY nav tiesību uz šo modeli - pārbaudi Anthropic Console";
     }
     if (status === 404 || /model.*not.*found|unknown model/i.test(msg)) {
-      return `Claude modelis nav pieejams (${msg.match(/claude-[\w.-]+/)?.[0] ?? "model"}) — izmanto ${CLAUDE_MODEL_OPUS} / ${CLAUDE_MODEL_SONNET}`;
+      return `Claude modelis nav pieejams (${msg.match(/claude-[\w.-]+/)?.[0] ?? "model"}) - izmanto ${CLAUDE_MODEL_OPUS} / ${CLAUDE_MODEL_SONNET}`;
     }
     if (status === 429 || /rate_limit_error|rate limit/i.test(msg)) {
-      return "Anthropic API limits pārsniegts — uzgaidi vai palielini limitu Anthropic Console";
+      return "Anthropic API limits pārsniegts - uzgaidi vai palielini limitu Anthropic Console";
     }
     if (status === 529 || /overloaded/i.test(msg)) {
-      return "Claude īslaicīgi pārslogots — mēģini vēlreiz pēc brīža";
+      return "Claude īslaicīgi pārslogots - mēģini vēlreiz pēc brīža";
     }
     if (/credit balance is too low|insufficient credits?|purchase credits/i.test(msg)) {
-      return "Anthropic kontā nepietiek kredīta — papildini Anthropic Console → Billing";
+      return "Anthropic kontā nepietiek kredīta - papildini Anthropic Console → Billing";
     }
     if (/spending limit|usage limit|monthly limit/i.test(msg)) {
-      return "Anthropic tēriņu limits sasniegts — palielini Spend limits Anthropic Console → Billing";
+      return "Anthropic tēriņu limits sasniegts - palielini Spend limits Anthropic Console → Billing";
     }
     if (/ai_incomplete_comment/i.test(msg)) {
-      return "Claude komentārs nav pabeigts — tokeni ir apmaksāti. Mēģini vēlreiz, lai pabeigtu.";
+      return "Claude komentārs nav pabeigts - tokeni ir apmaksāti. Mēģini vēlreiz, lai pabeigtu.";
     }
     if (/ai_empty_content_max_tokens/i.test(msg)) {
-      return "Claude iztērēja tokenu limitu thinking posmā un neatgrieza tekstu — mēģini vēlreiz";
+      return "Claude iztērēja tokenu limitu thinking posmā un neatgrieza tekstu - mēģini vēlreiz";
     }
     if (/ai_empty_content/i.test(msg)) {
-      return "Claude atgrieza tukšu atbildi — mēģini vēlreiz";
+      return "Claude atgrieza tukšu atbildi - mēģini vēlreiz";
     }
     if (status === 400 && /schema/i.test(msg)) {
       return `Claude noraidīja JSON shēmu: ${msg}`;
@@ -208,7 +208,7 @@ export function formatAiSdkError(e: unknown): string {
 
 /**
  * Mēģina `run(model)` pa failover ķēdi vienu reizi (Opus → Sonnet → Haiku).
- * Vecais 3 raundu cikls pēc timeout vēlreiz palaida Opus — tas iekasēja naudu
+ * Vecais 3 raundu cikls pēc timeout vēlreiz palaida Opus - tas iekasēja naudu
  * arī tad, kad lietotājs komentāru neredzēja.
  */
 export async function runAiWithModelFailover<T>(opts: {
@@ -302,7 +302,7 @@ function toContentBlocks(parts: AiUserPart[]): Anthropic.ContentBlockParam[] {
       });
       continue;
     }
-    // Pārējais (piem. text/plain) — kā teksta dokuments, lai nezaudē saturu.
+    // Pārējais (piem. text/plain) - kā teksta dokuments, lai nezaudē saturu.
     blocks.push({
       type: "document",
       source: { type: "text", media_type: "text/plain", data },
@@ -343,11 +343,11 @@ const JSON_ONLY_SUFFIX =
 
 /**
  * `toClaudeJsonSchema` padara visus laukus obligātus (Anthropic limits neobligātajiem
- * laukiem), tāpēc modelim jāpasaka, ka tukša vērtība — nevis izdomāta — ir pareizā
+ * laukiem), tāpēc modelim jāpasaka, ka tukša vērtība - nevis izdomāta - ir pareizā
  * atbilde, kad dati avotā nav atrodami.
  */
 const SCHEMA_MISSING_VALUES_SUFFIX =
-  "\n\nSHĒMA: visi shēmas lauki ir obligāti. Ja vērtība dokumentā NAV atrodama, atgriez tukšu virkni (\"\"), tukšu masīvu ([]) vai 0 — NEIZDOMĀ un nepārnes vērtības no citiem laukiem vai gadiem.";
+  "\n\nSHĒMA: visi shēmas lauki ir obligāti. Ja vērtība dokumentā NAV atrodama, atgriez tukšu virkni (\"\"), tukšu masīvu ([]) vai 0 - NEIZDOMĀ un nepārnes vērtības no citiem laukiem vai gadiem.";
 
 async function aiGenerateJsonFromPartsOnce(
   key: string,
@@ -362,7 +362,7 @@ async function aiGenerateJsonFromPartsOnce(
 ): Promise<string> {
   const client = anthropicClient(key);
   const hasSchema = Boolean(opts.responseSchema);
-  /** Opus 5 / Sonnet 5 noraida `temperature` — 400 invalid_request_error. */
+  /** Opus 5 / Sonnet 5 noraida `temperature` - 400 invalid_request_error. */
   const message = await client.messages.create(
     {
       model: opts.model,
@@ -440,7 +440,7 @@ export async function aiGenerateJsonFromParts(opts: {
   }
 }
 
-/** Structured Outputs — obligāts JSON atbilstoši responseSchema. */
+/** Structured Outputs - obligāts JSON atbilstoši responseSchema. */
 export async function aiGenerateJsonWithSchema(opts: {
   model: string;
   systemInstruction: string;
@@ -457,7 +457,7 @@ export async function aiGenerateJsonWithSchema(opts: {
 
 /**
  * Straumē tekstu, nevis gaida vienu atbildi. Ja pieprasījums nogriežas (timeout,
- * savienojums), jau ģenerētais teksts ir apmaksāts — to atgriež, nevis izmet.
+ * savienojums), jau ģenerētais teksts ir apmaksāts - to atgriež, nevis izmet.
  */
 async function claudeStreamText(
   client: Anthropic,
@@ -573,7 +573,7 @@ async function polishHaikuLatvianProse(
   }
 }
 
-/** Eksperta PDF komentāri — pēc ģenerēšanas normalizē vārdu krājumu un rindkopu formātu. */
+/** Eksperta PDF komentāri - pēc ģenerēšanas normalizē vārdu krājumu un rindkopu formātu. */
 export async function aiGenerateExpertText(
   opts: AiTextOptions & { maxLen?: number },
 ): Promise<string> {
@@ -591,7 +591,7 @@ export async function aiGenerateExpertText(
   }
 }
 
-/** Vārdu krājums bez rindkopu pārformatēšanas — e-pasts, checklist u.c. */
+/** Vārdu krājums bez rindkopu pārformatēšanas - e-pasts, checklist u.c. */
 export async function aiGenerateTextWithVocabulary(opts: AiTextOptions): Promise<string> {
   try {
     const raw = await aiGenerateText(opts);
@@ -609,7 +609,7 @@ export async function aiGenerateTextWithVocabulary(opts: AiTextOptions): Promise
 
 /**
  * Cik meklējumu drīkst vienā tirgus/cenas analīzē ($0,01 par meklējumu). Katrs
- * meklējums arī pagarina izsaukumu, tāpēc seši mēdza neiekļauties maršruta laikā —
+ * meklējums arī pagarina izsaukumu, tāpēc seši mēdza neiekļauties maršruta laikā -
  * teksts nepienāca, bet meklējumi un tokeni jau bija apmaksāti.
  */
 const WEB_SEARCH_MAX_USES = 4;
@@ -653,7 +653,7 @@ async function aiGenerateTextWithWebSearchOnce(
   );
 }
 
-/** Web meklēšana (Claude server-side tool) — tirgus un cenu analīzei ar modeļu failover. */
+/** Web meklēšana (Claude server-side tool) - tirgus un cenu analīzei ar modeļu failover. */
 export async function aiGenerateTextWithWebSearch(
   opts: AiTextOptions & { maxSearches?: number },
 ): Promise<string> {

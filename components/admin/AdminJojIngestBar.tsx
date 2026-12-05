@@ -25,7 +25,7 @@ function jojFetchErrorLv(code: string): string {
     case "unauthorized":
       return "Admin sesija beigusies. Ielādē lapu no jauna.";
     default:
-      return "JoJ API neatbildēja. Mēģini vēlreiz.";
+      return "JoJ API neatbildēja. Mēģināt vēlreiz.";
   }
 }
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
 import { LOGISTICS_STEP_LV } from "@/lib/iriss-logistics-steps";
 import { AUTOPARKS_TRANSIT_STEPS, type AutoparksTransit } from "@/lib/iriss-autoparks-transit";
 
@@ -71,7 +72,7 @@ export function AutoparksV2Cela({ transit, canWrite = true }: { transit: Autopar
       <div className="ap2-cela-acts">
         {canWrite ? (
           <button type="button" className="iriss-btn iriss-btn--primary" disabled={busy} onClick={() => void arrived()}>
-            {busy ? "Saglabā..." : "Atvests → Gaida sagatavošanu"}
+            {busy ? ADMIN_UI_SAVE_BUSY : "Atvests → Gaida sagatavošanu"}
           </button>
         ) : null}
         <Link className="iriss-btn iriss-btn--secondary" href={`/admin/iriss/logistika?car=${encodeURIComponent(transit.orderId)}`}>

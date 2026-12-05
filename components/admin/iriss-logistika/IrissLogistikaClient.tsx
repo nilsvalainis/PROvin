@@ -312,7 +312,7 @@ export function IrissLogistikaClient({
       if (!res?.ok) {
         if (latest) {
           setCargoPlan(before);
-          setNotice("Kravu plānu neizdevās saglabāt. Mēģini vēlreiz.");
+          setNotice("Kravu plānu neizdevās saglabāt. Mēģināt vēlreiz.");
         }
         return;
       }

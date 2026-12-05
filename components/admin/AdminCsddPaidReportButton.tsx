@@ -218,7 +218,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
         {fetchState === "busy" ? "Meklē izziņu…" : "Ielasīt izziņu"}
       </button>
       {fetchState === "none" ? <span className="text-slate-600 dark:text-slate-300">Izziņas vēl nav. Serveris gaidīs 30 min un ielasīs pats.</span> : null}
-      {fetchState === "error" ? <span className="text-slate-600 dark:text-slate-300">Neizdevās pārbaudīt. Mēģini vēlreiz.</span> : null}
+      {fetchState === "error" ? <span className="text-slate-600 dark:text-slate-300">Neizdevās pārbaudīt. Mēģināt vēlreiz.</span> : null}
     </div>
   );
 

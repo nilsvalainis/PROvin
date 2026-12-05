@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
+import { ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -594,7 +595,7 @@ export function PiedavajumsDetail({
   const showImport = editable && (rec.status === "requested" || (!rec.vehicle.title && rec.source === "manual"));
   const adapter = rec.source !== "autoparks" && rec.source !== "logistics" && rec.source !== "manual" ? IRISS_PD_ADAPTERS[rec.source] : null;
   const shownPrice = formatIrissPdPrice(d.price);
-  const saveLabel = busy === "save" ? "Saglabā..." : "Saglabāt";
+  const saveLabel = busy === "save" ? ADMIN_UI_SAVE_BUSY : "Saglabāt";
 
   const checkList = (key: "included" | "excluded" | "facts", tpl: readonly IrissPdCheckItem[]) =>
     c[key].map((it, i) => (
