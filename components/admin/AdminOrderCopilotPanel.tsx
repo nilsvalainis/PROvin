@@ -458,7 +458,7 @@ export function AdminOrderCopilotPanel({
   useEffect(() => {
     if (!mounted) return;
     const onResize = () => setPos((p) => clampPos(p, minimized));
-    window.addEventListener("resize", onResize);
+    window.addEventListener("resize", onResize, { passive: true });
     return () => window.removeEventListener("resize", onResize);
   }, [minimized, mounted]);
 

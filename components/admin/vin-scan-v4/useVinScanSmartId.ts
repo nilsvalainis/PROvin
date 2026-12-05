@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isStaleAsyncGeneration } from "@/lib/async-request-generation";
 
 import type { VinScanV4SmartId } from "@/components/admin/vin-scan-v4/AdminVinScanV4";
 import type { EcsddAutoStatus } from "@/lib/ecsdd-auto-types";
@@ -45,9 +46,10 @@ export function useVinScanSmartId({
   const [busyStart, setBusyStart] = useState(false);
   const pollFrom = useRef(0);
   const [tick, setTick] = useState(0);
+  const vinGen = useRef(0);
 
   const load = useCallback(
-    async (method: "GET" | "POST", forceStart = false) => {
+    async (method: "GET" | "POST", forceStart = false, requestGen = vinGen.current) => {
       if (!enabled || !vin) return;
       const qs = `vin=${encodeURIComponent(vin)}${plate ? `&plate=${encodeURIComponent(plate)}` : ""}`;
       try {
@@ -62,7 +64,7 @@ export function useVinScanSmartId({
               });
         if (!res.ok) return;
         const json = (await res.json().catch(() => null)) as SmartIdResponse | null;
-        if (json) setData(json);
+        if (json && !isStaleAsyncGeneration(requestGen, vinGen.current)) setData(json);
       } catch {
         /* tīkla kļūda - nākamā aptauja */
       }
@@ -71,8 +73,9 @@ export function useVinScanSmartId({
   );
 
   useEffect(() => {
+    vinGen.current += 1;
     setData(null);
-    if (enabled && vin) void load("GET");
+    if (enabled && vin) void load("GET", false, vinGen.current);
   }, [enabled, vin, load]);
 
   useEffect(() => {
@@ -89,8 +92,11 @@ export function useVinScanSmartId({
 
   useEffect(() => {
     if (!isActive(data) || !pollFrom.current || Date.now() - pollFrom.current > POLL_MAX_MS) return;
+    const pollGen = vinGen.current;
     const t = window.setTimeout(() => {
-      void load("GET").finally(() => setTick((n) => n + 1));
+      void load("GET", false, pollGen).finally(() => {
+        if (!isStaleAsyncGeneration(pollGen, vinGen.current)) setTick((n) => n + 1);
+      });
     }, POLL_MS);
     return () => window.clearTimeout(t);
   }, [data, tick, load]);

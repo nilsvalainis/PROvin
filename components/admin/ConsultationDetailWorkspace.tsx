@@ -165,7 +165,8 @@ export function ConsultationDetailWorkspace({
   const [ws, setWs] = useState<ConsultationDraftWorkspaceBody>(() => defaultConsultationWorkspace());
   const [workspaceHydrated, setWorkspaceHydrated] = useState(false);
   const [consultationStep, setConsultationStep] = useState(0);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wsSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pdfSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wsPersistRef = useRef(ws);
   const pdfVisibilityRef = useRef(pdfVisibilityProp);
   const hydrationSnapshotRef = useRef("");
@@ -180,12 +181,13 @@ export function ConsultationDetailWorkspace({
   }, [pdfVisibilityProp]);
 
   const persistWorkspace = useCallback(
-    async (body: ConsultationDraftWorkspaceBody, pdfVis: PdfVisibilitySettings) => {
+    async (body: ConsultationDraftWorkspaceBody, pdfVis: PdfVisibilitySettings, opts?: { keepalive?: boolean }) => {
       if (!orderDraftPersistenceEnabled) return false;
       try {
         const res = await fetch("/api/admin/consultation-draft", {
           method: "PATCH",
           credentials: "include",
+          keepalive: opts?.keepalive === true,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             sessionId: payload.sessionId,
@@ -299,11 +301,50 @@ export function ConsultationDetailWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- serverWorkspaceJson atvēršanā; nav pārrakstīt katrā refresh
   }, [payload.sessionId, onPdfVisibilityChange]);
 
+  const flushConsultationSaveNow = useCallback(
+    (opts?: { keepalive?: boolean }) => {
+      if (wsSaveTimer.current) {
+        clearTimeout(wsSaveTimer.current);
+        wsSaveTimer.current = null;
+      }
+      if (pdfSaveTimer.current) {
+        clearTimeout(pdfSaveTimer.current);
+        pdfSaveTimer.current = null;
+      }
+      if (!workspaceHydrated) return;
+      const cur = wsPersistRef.current;
+      const snapshot = serializeConsultationWorkspace(cur, pdfVisibilityRef.current);
+      flushWorkspaceToLocalStorage();
+      if (orderDraftPersistenceEnabled) {
+        void persistWorkspace(cur, pdfVisibilityRef.current, opts).then((ok) => {
+          if (ok) hydrationSnapshotRef.current = snapshot;
+        });
+      } else {
+        hydrationSnapshotRef.current = snapshot;
+      }
+    },
+    [flushWorkspaceToLocalStorage, orderDraftPersistenceEnabled, persistWorkspace, workspaceHydrated],
+  );
+
   useEffect(() => {
-    const onUnload = () => flushWorkspaceToLocalStorage();
-    window.addEventListener("beforeunload", onUnload);
-    return () => window.removeEventListener("beforeunload", onUnload);
-  }, [flushWorkspaceToLocalStorage]);
+    const onStorage = () => flushWorkspaceToLocalStorage();
+    const onLeave = () => flushConsultationSaveNow({ keepalive: true });
+    const onVis = () => {
+      if (document.visibilityState === "hidden") onLeave();
+    };
+    window.addEventListener("beforeunload", onStorage);
+    window.addEventListener("pagehide", onLeave);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("beforeunload", onStorage);
+      window.removeEventListener("pagehide", onLeave);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [flushConsultationSaveNow, flushWorkspaceToLocalStorage]);
+
+  useEffect(() => {
+    return () => flushConsultationSaveNow({ keepalive: true });
+  }, [flushConsultationSaveNow]);
 
   const replaceSlotPhotosStructural = useCallback(
     (slotIndex: number, nextPhotos: ConsultationSlotPhotoMeta[]) => {
@@ -331,8 +372,9 @@ export function ConsultationDetailWorkspace({
 
   useEffect(() => {
     if (!workspaceHydrated) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
+    if (wsSaveTimer.current) clearTimeout(wsSaveTimer.current);
+    wsSaveTimer.current = setTimeout(() => {
+      wsSaveTimer.current = null;
       void (async () => {
         const cur = wsPersistRef.current;
         const snapshot = serializeConsultationWorkspace(cur, pdfVisibilityRef.current);
@@ -348,11 +390,10 @@ export function ConsultationDetailWorkspace({
       })();
     }, 600);
     return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (wsSaveTimer.current) clearTimeout(wsSaveTimer.current);
     };
   }, [
     ws,
-    pdfVisibilityProp,
     persistWorkspace,
     workspaceHydrated,
     flushWorkspaceToLocalStorage,
@@ -366,8 +407,9 @@ export function ConsultationDetailWorkspace({
       skipFirstServerPersist.current = false;
       return;
     }
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
+    if (pdfSaveTimer.current) clearTimeout(pdfSaveTimer.current);
+    pdfSaveTimer.current = setTimeout(() => {
+      pdfSaveTimer.current = null;
       void (async () => {
         const cur = wsPersistRef.current;
         const snapshot = serializeConsultationWorkspace(cur, pdfVisibilityRef.current);
@@ -379,7 +421,7 @@ export function ConsultationDetailWorkspace({
       })();
     }, 400);
     return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (pdfSaveTimer.current) clearTimeout(pdfSaveTimer.current);
     };
   }, [pdfVisibilityProp, persistWorkspace, workspaceHydrated, flushWorkspaceToLocalStorage, orderDraftPersistenceEnabled]);
 
@@ -511,9 +553,13 @@ export function ConsultationDetailWorkspace({
   );
 
   const flushPersist = useCallback(() => {
-    if (saveTimer.current) {
-      clearTimeout(saveTimer.current);
-      saveTimer.current = null;
+    if (wsSaveTimer.current) {
+      clearTimeout(wsSaveTimer.current);
+      wsSaveTimer.current = null;
+    }
+    if (pdfSaveTimer.current) {
+      clearTimeout(pdfSaveTimer.current);
+      pdfSaveTimer.current = null;
     }
     const snapshot = serializeConsultationWorkspace(wsPersistRef.current, pdfVisibilityRef.current);
     flushWorkspaceToLocalStorage();

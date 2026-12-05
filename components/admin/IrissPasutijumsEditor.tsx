@@ -786,6 +786,31 @@ export function IrissPasutijumsEditor({
     };
   }, [rec, save, imagesReady]);
 
+  const flushPendingOrderAutosave = useCallback(() => {
+    if (!imagesReady) return;
+    if (autosaveTimer.current != null) {
+      window.clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = null;
+    }
+    if (JSON.stringify(recRef.current) === lastSavedSnapshot.current) return;
+    if (!persistedIdRef.current && !irissPasutijumsHasOperatorContent(recRef.current)) return;
+    void saveRef.current({ silent: true });
+  }, [imagesReady]);
+
+  useEffect(() => {
+    const onHide = () => flushPendingOrderAutosave();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") onHide();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
+      flushPendingOrderAutosave();
+    };
+  }, [flushPendingOrderAutosave]);
+
   // Bez interneta: rāda stāvokli; kad savienojums atgriežas, saglabā uzreiz.
   useEffect(() => {
     setOffline(typeof navigator !== "undefined" && navigator.onLine === false);
