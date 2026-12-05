@@ -22,12 +22,33 @@ export type PresenceOther = { clientId: string; label: string; secondsAgo: numbe
 
 type PresenceBlobConfig = { token: string; prefix: string };
 
-const memory = new Map<string, PresenceDoc>();
+type PresenceMemoryRow = { doc: PresenceDoc; touchedAt: number };
+
+/** Fallback bez Blob: sesijas atslēga + pēdējā piekļuve (retināšana pie piekļuves). */
+const memory = new Map<string, PresenceMemoryRow>();
+const MEMORY_PRESENCE_MAX_SESSIONS = 500;
+const MEMORY_PRESENCE_SESSION_TTL_MS = PRESENCE_FILE_MAX_AGE_MS;
+
+function prunePresenceMemory(nowMs: number): void {
+  for (const [sessionId, row] of memory) {
+    if (nowMs - row.touchedAt > MEMORY_PRESENCE_SESSION_TTL_MS) memory.delete(sessionId);
+  }
+  while (memory.size > MEMORY_PRESENCE_MAX_SESSIONS) {
+    const oldest = memory.keys().next().value;
+    if (oldest === undefined) break;
+    memory.delete(oldest);
+  }
+}
 
 /** Tikai testiem. */
 export function resetPresenceMemoryForTests(): void {
   memory.clear();
   heartbeatsSincePrune = 0;
+}
+
+/** Tikai testiem: cik sesijas atmiņā (pēc retināšanas). */
+export function presenceMemorySessionCountForTests(): number {
+  return memory.size;
 }
 
 export function isSafePresenceClientId(id: string): boolean {
@@ -107,8 +128,11 @@ export async function recordOrderPresence(
   nowMs = Date.now(),
 ): Promise<PresenceOther[]> {
   if (!cfg) {
-    const r = applyPresenceHeartbeat(memory.get(sessionId) ?? null, clientId, label, nowMs);
-    memory.set(sessionId, r.doc);
+    prunePresenceMemory(nowMs);
+    const prev = memory.get(sessionId)?.doc ?? null;
+    const r = applyPresenceHeartbeat(prev, clientId, label, nowMs);
+    memory.set(sessionId, { doc: r.doc, touchedAt: nowMs });
+    prunePresenceMemory(nowMs);
     return r.others;
   }
   const r = applyPresenceHeartbeat(await readPresenceDoc(cfg, sessionId), clientId, label, nowMs);

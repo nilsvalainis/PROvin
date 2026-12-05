@@ -30,6 +30,7 @@ import {
   type B2bWalletPriceOverrides,
   type B2bWalletProductId,
 } from "@/lib/b2b-wallet";
+import { createModuleLruCache } from "@/lib/module-lru-cache";
 import {
   B2B_EMAIL_VERIFY_TTL_MS,
   B2B_PASSWORD_RESET_TTL_MS,
@@ -45,6 +46,12 @@ import {
 } from "@/lib/b2b-partner-verify";
 
 const DOC_KEY = "index";
+
+/**
+ * B2B partneru keša tvērums: vienmēr pilns `index` dokuments (visi partneri).
+ * Atsevišķa partnera profils netiek kešots bez pilna indeksa atslēgas - nav starp-tenant izolācijas kļūdas.
+ */
+export const B2B_PARTNER_DOC_CACHE_SCOPE = "b2b-partners:index" as const;
 
 export type B2bPartnerDoc = {
   version: 1;
@@ -85,17 +92,28 @@ const store = createJsonDocStore<B2bPartnerDoc>({
 });
 
 const READ_CACHE_TTL_MS = 3000;
-let readCache: { at: number; doc: B2bPartnerDoc } | null = null;
+const partnerDocCache = createModuleLruCache<B2bPartnerDoc>(4);
 let readInflight: Promise<B2bPartnerDoc> | null = null;
+
+function invalidatePartnerDocReadCache(): void {
+  partnerDocCache.delete(B2B_PARTNER_DOC_CACHE_SCOPE);
+}
+
+/** Tikai testiem. */
+export function resetB2bPartnerDocCacheForTests(): void {
+  partnerDocCache.clear();
+  readInflight = null;
+}
 
 /** Lasīšanai (saraksts, žetons, N× getById vienā pieprasījumā): viens Blob GET uz ~3 s. */
 async function readDocCached(): Promise<B2bPartnerDoc> {
-  if (readCache && Date.now() - readCache.at < READ_CACHE_TTL_MS) return readCache.doc;
+  const cached = partnerDocCache.getFresh(B2B_PARTNER_DOC_CACHE_SCOPE);
+  if (cached) return cached;
   if (readInflight) return readInflight;
   readInflight = store
     .read(DOC_KEY)
     .then((doc) => {
-      readCache = { at: Date.now(), doc };
+      partnerDocCache.set(B2B_PARTNER_DOC_CACHE_SCOPE, doc, READ_CACHE_TTL_MS);
       return doc;
     })
     .finally(() => {
@@ -118,7 +136,7 @@ function withLock<T>(fn: () => Promise<T>): Promise<T> {
 function mutatePartners<R>(
   mutate: (doc: B2bPartnerDoc) => { value: R; next?: B2bPartnerDoc } | Promise<{ value: R; next?: B2bPartnerDoc }>,
 ): Promise<R> {
-  readCache = null;
+  invalidatePartnerDocReadCache();
   return withLock(() =>
     store.update<R>(DOC_KEY, async (doc) => {
       const decision = await mutate(doc);

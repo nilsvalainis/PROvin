@@ -81,16 +81,16 @@ function odometerKm(raw: unknown, unitRaw = "", milesDefault = true): string {
   return oneautoOdometerToKm(t, unit || "km");
 }
 
-const pendingEurNotes: string[] = [];
+type AsvParseAmountCtx = { eurNotes: string[] };
 
-function amountEur(raw: unknown): string {
+function amountEur(raw: unknown, ctx: AsvParseAmountCtx): string {
   const t = stringifyVal(raw);
   if (!t) return "";
   const withUsd = /usd|\$/i.test(t) ? t : `${t} USD`;
   const conversion = convertAmountTextToEur(withUsd);
   if (!conversion) return t;
   const note = describeEurConversion(withUsd, conversion);
-  if (note) pendingEurNotes.push(note);
+  if (note) ctx.eurNotes.push(note);
   return conversion.display;
 }
 
@@ -226,7 +226,7 @@ function parseTitles(raw: unknown): { titles: AsvTitleRow[]; mileage: AutoRecord
   return { titles, mileage };
 }
 
-function parseAccidents(raw: unknown): AsvDamageRow[] {
+function parseAccidents(raw: unknown, ctx: AsvParseAmountCtx): AsvDamageRow[] {
   if (!Array.isArray(raw)) return [];
   const out: AsvDamageRow[] = [];
   for (const item of raw.slice(0, 80)) {
@@ -252,6 +252,7 @@ function parseAccidents(raw: unknown): AsvDamageRow[] {
       region: usRegion(o.state ?? o.state_code ?? source?.state_code ?? o.region ?? o.city ?? o.location),
       amount: amountEur(
         o.estimated_damage ?? o.estimated_damage_cost ?? o.estimated_damage_usd ?? o.damage_amount ?? o.amount ?? o.loss,
+        ctx,
       ),
       description,
     });
@@ -261,6 +262,7 @@ function parseAccidents(raw: unknown): AsvDamageRow[] {
 
 function parseSalvage(
   raw: unknown,
+  ctx: AsvParseAmountCtx,
 ): { sales: AsvSaleRow[]; brands: AsvRecordRow[]; mileage: AutoRecordsServiceRow[]; damages: AsvDamageRow[] } {
   if (!Array.isArray(raw)) return { sales: [], brands: [], mileage: [], damages: [] };
   const sales: AsvSaleRow[] = [];
@@ -291,7 +293,7 @@ function parseSalvage(
       date,
       venue,
       odometer,
-      price: amountEur(o.sale_price ?? o.price ?? o.high_bid),
+      price: amountEur(o.sale_price ?? o.price ?? o.high_bid, ctx),
       status: (doc || "izsole").slice(0, 80),
     });
     brands.push({
@@ -304,7 +306,7 @@ function parseSalvage(
       damages.push({
         date,
         region: location.slice(0, 120) || usRegion(o.state),
-        amount: amountEur(o.estimated_damage ?? o.estimated_damage_usd ?? o.sale_price),
+        amount: amountEur(o.estimated_damage ?? o.estimated_damage_usd ?? o.sale_price, ctx),
         description: damagesTxt.slice(0, 400),
       });
     }
@@ -312,7 +314,7 @@ function parseSalvage(
   return { sales, brands, mileage, damages };
 }
 
-function parseSales(raw: unknown): { sales: AsvSaleRow[]; mileage: AutoRecordsServiceRow[] } {
+function parseSales(raw: unknown, ctx: AsvParseAmountCtx): { sales: AsvSaleRow[]; mileage: AutoRecordsServiceRow[] } {
   if (!Array.isArray(raw)) return { sales: [], mileage: [] };
   const sales: AsvSaleRow[] = [];
   const mileage: AutoRecordsServiceRow[] = [];
@@ -333,7 +335,7 @@ function parseSales(raw: unknown): { sales: AsvSaleRow[]; mileage: AutoRecordsSe
       date,
       venue,
       odometer,
-      price: amountEur(o.price ?? o.sale_price ?? o.asking ?? o.advertised_price),
+      price: amountEur(o.price ?? o.sale_price ?? o.asking ?? o.advertised_price, ctx),
       status: stringifyVal(o.status ?? o.type ?? o.record_type ?? o.state ?? seller?.seller_type).slice(0, 80),
     });
     if (date && odometer) {
@@ -454,15 +456,15 @@ function deriveChecks(root: Record<string, unknown>): AsvCheckRow[] {
 }
 
 export function parseVinauditPayload(raw: unknown, meta?: { productUsed?: string; costUsd?: string; vin?: string }): AsvParseResult {
-  pendingEurNotes.length = 0;
+  const amountCtx: AsvParseAmountCtx = { eurNotes: [] };
   const root = unwrapVinaudit(raw);
   const empty = emptyAsvBlock();
   if (!root) return { block: empty, imageHints: [] };
 
   const titlesParsed = parseTitles(root.titles ?? root.title_history ?? root.nmvtis);
-  const accidents = parseAccidents(root.accidents ?? root.accident ?? root.damage_history);
-  const salvage = parseSalvage(root.salvage_data ?? root.salvage ?? root.salvage_records ?? root.auctions);
-  const salesParsed = parseSales(root.sales_data ?? root.sale ?? root.sales ?? root.listings);
+  const accidents = parseAccidents(root.accidents ?? root.accident ?? root.damage_history, amountCtx);
+  const salvage = parseSalvage(root.salvage_data ?? root.salvage ?? root.salvage_records ?? root.auctions, amountCtx);
+  const salesParsed = parseSales(root.sales_data ?? root.sale ?? root.sales ?? root.listings, amountCtx);
   const parsedChecks = parseChecks(root.checks ?? root.brands ?? root.brand_checks);
   const checks = parsedChecks.length > 0 ? parsedChecks : deriveChecks(root);
   const liens = [
@@ -512,7 +514,7 @@ export function parseVinauditPayload(raw: unknown, meta?: { productUsed?: string
     stringifyVal(root.clean) ? `clean: ${stringifyVal(root.clean)}` : "",
     meta?.productUsed ? `Ielādētais produkts: ${meta.productUsed}` : "",
     "Servisa apmeklējumi no ASV title/izsoļu datiem nav pieejami. Tie nav OEM apkopes.",
-    ...[...new Set(pendingEurNotes)],
+    ...[...new Set(amountCtx.eurNotes)],
   ].filter(Boolean);
 
   const imageHints = collectAsvImageHints(root);
