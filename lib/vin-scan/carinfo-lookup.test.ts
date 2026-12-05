@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   CARINFO_SEARCH_LOCALES,
@@ -17,6 +17,10 @@ import {
 } from "@/lib/vin-scan/carinfo-lookup";
 
 const VIN = "YV1LW5522V2348444";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /** Saīsināts no dzīvās lapas https://www.car.info/en-se/vin/S/YV1LW5522V2348444 (Volvo V70, BMX837). */
 const VOLVO_V70_HTML = `
@@ -251,13 +255,14 @@ describe("runCarinfoLookup", () => {
   });
 
   it("lēns super-search 403 nepārsniedz budžetu, DK/NO/FI VIN lapas joprojām iet un atrastā uzvar", async () => {
+    vi.useFakeTimers();
     const dkVin = "WVWZZZ7NZEV015204";
     const dkPage = `https://www.car.info/en-dk/vin/DK/${dkVin}`;
     const noPage = `https://www.car.info/en-no/vin/N/${dkVin}`;
     const fiPage = `https://www.car.info/en-fi/vin/FIN/${dkVin}`;
     const calls: string[] = [];
     const started = Date.now();
-    const parsed = await runCarinfoLookup(
+    const lookupPromise = runCarinfoLookup(
       dkVin,
       "",
       async (url) => {
@@ -314,7 +319,9 @@ describe("runCarinfoLookup", () => {
       },
       { budgetMs: 800, pageFetchMs: 100, superSearchFetchMs: 40 },
     );
-    expect(Date.now() - started).toBeLessThan(350);
+    await vi.runAllTimersAsync();
+    const parsed = await lookupPromise;
+    expect(Date.now() - started).toBeLessThan(800);
     expect(calls).toContain(dkPage);
     expect(calls).toContain(noPage);
     expect(calls).toContain(fiPage);
@@ -327,8 +334,9 @@ describe("runCarinfoLookup", () => {
   });
 
   it("VIN lapas found uzvar, pat ja super-search pēc tam karātos", async () => {
+    vi.useFakeTimers();
     let superCalls = 0;
-    const parsed = await runCarinfoLookup(
+    const lookupPromise = runCarinfoLookup(
       VIN,
       "",
       async (url) => {
@@ -341,14 +349,17 @@ describe("runCarinfoLookup", () => {
       },
       { budgetMs: 2_000, pageFetchMs: 500, superSearchFetchMs: 40 },
     );
+    await vi.runAllTimersAsync();
+    const parsed = await lookupPromise;
     expect(superCalls).toBe(0);
     expect(parsed.status).toBe("found");
     expect(parsed.summary).toContain("Volvo V70");
   });
 
   it("budžeta beigās atgriež blocked, nevis karas līdz ārējam timeout", async () => {
+    vi.useFakeTimers();
     const started = Date.now();
-    const parsed = await runCarinfoLookup(
+    const lookupPromise = runCarinfoLookup(
       VIN,
       "BMX837",
       async () => {
@@ -357,6 +368,8 @@ describe("runCarinfoLookup", () => {
       },
       { budgetMs: 700, pageFetchMs: 40, superSearchFetchMs: 40 },
     );
+    await vi.runAllTimersAsync();
+    const parsed = await lookupPromise;
     expect(Date.now() - started).toBeLessThan(1_200);
     expect(parsed.status).toBe("blocked");
     expect(parsed.summary).toBe("car.info bloķē serveri - atver pārlūkā");

@@ -32,7 +32,7 @@ function idToken(claims: Record<string, unknown>): string {
   return `${h}.${p}.${createSign("RSA-SHA256").update(`${h}.${p}`).sign(privateKey).toString("base64url")}`;
 }
 
-const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+async function googleFetchMock(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const url = String(input);
   if (url === "https://www.googleapis.com/oauth2/v3/certs") {
     return new Response(JSON.stringify({ keys: [jwk] }), { headers: { "cache-control": "max-age=3600" } });
@@ -43,7 +43,9 @@ const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit
     return new Response(JSON.stringify({ id_token: idToken(nextClaims) }));
   }
   return new Response("nope", { status: 404 });
-});
+}
+
+const fetchMock = vi.fn(googleFetchMock);
 
 let ipCounter = 0;
 function freshIp(): string {
@@ -93,7 +95,17 @@ async function loginWith(over: Record<string, unknown> = {}) {
   return callback(ip, flowCookie, state);
 }
 
-describe("admin Google login flow (route handlers + server session check)", () => {
+/** Noraidījumu testi pieņem, ka `SUB` jau ir piesprausts (kā pēc pirmās veiksmīgās pieteikšanās). */
+async function ensurePinnedSubForRejectTests(): Promise<void> {
+  const { readAdminGoogleState } = await import("@/lib/admin-google-sessions");
+  if ((await readAdminGoogleState()).pinnedSub === SUB) return;
+  const res = await loginWith();
+  expect(res.status).toBe(303);
+  jar.delete("provin_admin_session");
+}
+
+/** Kopīgs tmp, in-memory rate limit un Google JWKS kešs: iekšēja secība svarīga arī ar shuffle. */
+describe.sequential("admin Google login flow (route handlers + server session check)", () => {
   beforeAll(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "provin-admin-google-"));
     vi.spyOn(process, "cwd").mockReturnValue(tmp);
@@ -106,6 +118,13 @@ describe("admin Google login flow (route handlers + server session check)", () =
   });
   beforeEach(() => {
     jar.clear();
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(googleFetchMock);
+    vi.spyOn(process, "cwd").mockReturnValue(tmp);
+    vi.stubGlobal("fetch", fetchMock);
+    for (const entry of fs.readdirSync(tmp)) {
+      fs.rmSync(path.join(tmp, entry), { recursive: true, force: true });
+    }
     vi.stubEnv("ADMIN_SECRET", "test-admin-secret-0123456789");
     vi.stubEnv("ADMIN_GOOGLE_LOGIN_ENABLED", "1");
     vi.stubEnv("ADMIN_GOOGLE_CLIENT_ID", CLIENT_ID);
@@ -152,6 +171,7 @@ describe("admin Google login flow (route handlers + server session check)", () =
   ];
 
   it.each(rejected)("rejects %s and issues no session", async (_name, over) => {
+    await ensurePinnedSubForRejectTests();
     const res = await loginWith(over);
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toContain("/admin/login?google_error=1");
@@ -166,7 +186,13 @@ describe("admin Google login flow (route handlers + server session check)", () =
     const h = Buffer.from(JSON.stringify({ alg: "RS256", kid: "k1" })).toString("base64url");
     const p = Buffer.from(JSON.stringify(claims)).toString("base64url");
     const forged = `${h}.${p}.${createSign("RSA-SHA256").update(`${h}.${p}`).sign(other).toString("base64url")}`;
-    fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ id_token: forged })));
+    fetchMock.mockImplementationOnce(async (input, init) => {
+      const url = String(input);
+      if (url === "https://oauth2.googleapis.com/token") {
+        return new Response(JSON.stringify({ id_token: forged }));
+      }
+      return googleFetchMock(input, init);
+    });
     const res = await callback(ip, flowCookie, state);
     expect(res.headers.get("location")).toContain("google_error=1");
     expect(jar.has("provin_admin_session")).toBe(false);

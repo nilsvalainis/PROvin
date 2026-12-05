@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -35,6 +35,16 @@ const imagesAuto1 = JSON.parse(
 
 let dir = "";
 
+/** Vitest setup fetch aizsargs; testi, kas pārraksta globalThis.fetch, atjauno šo baseline. */
+const guardedFetch = globalThis.fetch;
+
+function clearVinScanCacheDir(): void {
+  if (!dir) return;
+  for (const entry of readdirSync(dir)) {
+    rmSync(path.join(dir, entry), { recursive: true, force: true });
+  }
+}
+
 beforeAll(() => {
   dir = mkdtempSync(path.join(os.tmpdir(), "thecarapi-"));
   vi.stubEnv("VIN_SCAN_DIR", dir);
@@ -47,7 +57,8 @@ afterAll(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
+  clearVinScanCacheDir();
+  globalThis.fetch = guardedFetch;
   vi.stubEnv("VIN_SCAN_DIR", dir);
   vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
 });
