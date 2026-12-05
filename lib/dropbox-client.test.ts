@@ -43,6 +43,22 @@ describe("dropbox client", () => {
     return { get: async () => `t${n}`, invalidate: () => void (n += 1) };
   };
 
+  it("atkārto pēc 429 un 503 (līdz 3 mēģinājumiem, Retry-After)", async () => {
+    vi.useFakeTimers();
+    const token = { get: async () => "t0", invalidate: () => undefined };
+    const f = fakeFetch((_u, _i, n) => {
+      if (n === 1) return new Response("rate", { status: 429, headers: { "Retry-After": "1" } });
+      if (n === 2) return new Response("busy", { status: 503 });
+      return json({ ".tag": "file", id: "id:R", name: "r.pdf", path_display: "/STOCK/r.pdf" });
+    });
+    const c = createDropboxClient({ token, fetchImpl: f.impl });
+    const done = c.getMetadata("/STOCK/r.pdf");
+    await vi.runAllTimersAsync();
+    await done;
+    expect(f.calls).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
   it("pēc 401 atjauno tokenu un atkārto", async () => {
     const f = fakeFetch((_u, init, n) => {
       if (n === 1) return new Response("expired", { status: 401 });
