@@ -7,8 +7,16 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronRight, Menu, Plus, X } from "lucide-react";
 import { AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
@@ -119,15 +127,17 @@ function ExtraBlockRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 2 : undefined }}
       className={`border-b border-slate-100 bg-white ${isDragging ? "shadow-lg" : ""}`}
+      aria-roledescription="pārvietojams bloks"
     >
       <div className="flex min-h-[52px] items-center gap-1">
         <button
           type="button"
           ref={setActivatorNodeRef}
           className={`${iconBtn} cursor-grab touch-none text-slate-400 active:cursor-grabbing`}
-          aria-label={`Vilkt: ${block.title}`}
           {...attributes}
           {...listeners}
+          aria-label={`Vilkt: ${block.title}`}
+          aria-roledescription="vilkšanas rokturis"
         >
           <Menu className="h-5 w-5" aria-hidden />
         </button>
@@ -147,7 +157,7 @@ function ExtraBlockRow({
   );
 }
 
-function BlocksList({
+export function IrissOfferBlocksList({
   blocks,
   photoCount,
   setBlocks,
@@ -157,7 +167,10 @@ function BlocksList({
   setBlocks: (next: IrissOfferBlock[]) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const builtIn = blocks.filter((b) => !isIrissOfferExtraBlock(b));
   const extras = blocks.filter((b) => isIrissOfferExtraBlock(b));
   const onDragEnd = (event: DragEndEvent) => {
@@ -233,7 +246,7 @@ export function IrissOfferBlocksSheet({
   const [open, setOpen] = useState(false);
   const mobile = useAdminMobileViewport();
   const extraCount = blocks.filter((b) => isIrissOfferExtraBlock(b)).length;
-  const list = <BlocksList blocks={blocks} photoCount={photoCount} setBlocks={onChange} />;
+  const list = <IrissOfferBlocksList blocks={blocks} photoCount={photoCount} setBlocks={onChange} />;
 
   return (
     <>

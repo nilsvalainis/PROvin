@@ -34,6 +34,7 @@ import { useListingCoverPick } from "@/components/admin/ListingCoverPickContext"
 import { isCurrentListingCover } from "@/lib/listing-cover-photo";
 import { AdminPhotoWatermarkToggle } from "@/components/admin/AdminPhotoWatermarkToggle";
 import { HIDE_PHOTO_WATERMARKS_DEFAULT } from "@/lib/admin-photo-watermark";
+import { PHOTO_GROUPS_ORDER_PERSIST_ERROR } from "@/lib/workspace-structural-photo-persist";
 
 type PhotoGroupLike = {
   id: string;
@@ -45,7 +46,7 @@ type Props = {
   sessionId: string;
   photoGroups: PhotoGroupLike[];
   disabled: boolean;
-  onPhotoGroupsStructuralCommit: (next: PhotoGroupLike[]) => void | Promise<void>;
+  onPhotoGroupsStructuralCommit: (next: PhotoGroupLike[]) => void | Promise<void | boolean>;
   /** Noklusējums: sludinājuma analīzes API. */
   apiBasePath?: string;
   maxPhotos?: number;
@@ -382,10 +383,11 @@ export function AdminListingAnalysisPhotos({
   }, []);
 
   const commitGroups = useCallback(
-    async (next: PhotoGroupLike[], status?: string) => {
+    async (next: PhotoGroupLike[], status?: string): Promise<boolean> => {
       if (status) setStatusLine(status);
       try {
-        await onPhotoGroupsStructuralCommit(next);
+        const result = await onPhotoGroupsStructuralCommit(next);
+        return result !== false;
       } finally {
         if (status) window.setTimeout(() => setStatusLine(null), 1500);
       }
@@ -727,7 +729,9 @@ export function AdminListingAnalysisPhotos({
       if (!target) return;
       const next = movePhoto(base, photoId, target);
       if (samePhotoOrder(next, photoGroups)) return;
-      void commitGroups(next, "Saglabā secību…");
+      void commitGroups(next, "Saglabā secību…").then((ok) => {
+        if (!ok) setError(PHOTO_GROUPS_ORDER_PERSIST_ERROR);
+      });
     },
     [commitGroups, dragDraft, movePhoto, photoGroups, resolveDropTarget],
   );
