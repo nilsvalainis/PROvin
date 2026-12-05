@@ -1,6 +1,8 @@
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 import { getClientReportLegalFooterBlocks } from "@/lib/report-pdf-standards";
 
-export const DEALER_NO_DATA_AUDIT_CTA_URL = "https://provin.lv";
+/** Kanoniskā AUDITS CTA (www + `/{locale}?plan=audits`). */
+export const DEALER_NO_DATA_AUDIT_CTA_URL = publicAuditsPlanCtaUrl();
 
 export const GOOGLE_REVIEW_URL = "https://g.page/r/CamRaT51IPQ_EBM/review";
 export const CLIENT_MESSAGE_SIGN_OFF_LINES = ["Ar cieņu,", "PROVIN.LV"] as const;
@@ -23,7 +25,7 @@ export function defaultAuditsCtaBlock(): string {
   return [
     "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.",
     "",
-    `Pasūtīt: ${DEALER_NO_DATA_AUDIT_CTA_URL}`,
+    `Pasūtīt: ${publicAuditsPlanCtaUrl()}`,
   ].join("\n");
 }
 

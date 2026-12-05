@@ -1,4 +1,4 @@
-import { enrichVarsWithSharedBlocks } from "@/lib/messages/shared-block-vars";
+import { blockBodyText, enrichVarsWithSharedBlocks } from "@/lib/messages/shared-block-vars";
 import type { MessageTemplatesDoc, MessageTemplateOverride, RenderedMessage } from "@/lib/messages/types";
 import {
   getMessageTemplateDef,
@@ -26,7 +26,7 @@ function effectiveTemplate(id: string, doc?: MessageTemplatesDoc | null): { subj
   const o = templateOverrideBody(id, doc);
   return {
     subject: o?.subject ?? def.subject,
-    body: o?.body ?? def.body,
+    body: o?.body ?? (def.channel === "block" ? blockBodyText(canonical, doc) : def.body),
   };
 }
 

@@ -11,6 +11,7 @@ import { resolveMessageSync } from "@/lib/messages/resolve-message";
 import { buildWaReportReadyVars, reportReadyVinVar, waReportReadyTemplateId } from "@/lib/messages/template-vars";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import { DEALER_DATA_SOURCE_NOTE_SHORT } from "@/lib/dealer-data-source-note";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 
 /** „ (VIN WDC…)” vai tukšs, ja VIN nav derīgs. */
 function vinSuffix(vin?: string | null): string {
@@ -110,7 +111,7 @@ Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži 
 
 Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.
 
-Pasūtīt: https://provin.lv
+Pasūtīt: ${publicAuditsPlanCtaUrl()}
 
 Ja rodas jautājumi, rakstiet šeit vai uz info@provin.lv.
 

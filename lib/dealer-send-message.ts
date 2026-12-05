@@ -11,11 +11,12 @@ import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { withDealerSignalsEmailLine, withDealerSignalsMessageBlock } from "@/lib/dealer-signals";
 import { dealerFewRecordsLineNeeded, withDealerFewRecordsEmailLine } from "@/lib/dealer-data-source-note";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 
 export type DealerSendChannel = "email" | "whatsapp";
 export type DealerSendSituation = "ready" | "no_data" | "cancelled";
 
-export const DEALER_SEND_AUDITS_URL = "https://www.provin.lv/lv?plan=audits";
+export const DEALER_SEND_AUDITS_URL = publicAuditsPlanCtaUrl();
 
 export const DEALER_SEND_SITUATION_LV: Record<DealerSendSituation, string> = {
   ready: "Dati gatavi",
@@ -102,7 +103,7 @@ export function buildDealerSendVars(input: DealerSendMessageInput): Record<strin
     summa: refund,
     karte: input.b2b ? "" : "1",
     atlikums: input.b2b ? "1" : "",
-    audits_saite: DEALER_SEND_AUDITS_URL,
+    audits_saite: publicAuditsPlanCtaUrl(),
     jau_samaksats: offer ? formatEurFromCents(offer.priorCents) : "",
     piemaksa: offer ? formatEurFromCents(offer.chargeCents) : "",
     kopa: offer ? formatEurFromCents(offer.targetCents) : "",

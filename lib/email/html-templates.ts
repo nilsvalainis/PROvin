@@ -8,6 +8,7 @@ import {
 } from "@/lib/email/report-ready-copy";
 import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 import {
   emailAttachmentsRow,
   emailBorderedBox,
@@ -1180,7 +1181,7 @@ export function dealerDataNoDataRefundEmailHtml(opts: {
             "Iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.",
             "margin:0 0 16px;",
           ) +
-          emailButton("https://provin.lv", "Pasūtīt PROVIN AUDITU"),
+          emailButton(publicAuditsPlanCtaUrl(), "Pasūtīt PROVIN AUDITU"),
       ),
       "22px 36px 0",
     ),
