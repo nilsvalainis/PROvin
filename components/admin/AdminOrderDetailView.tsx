@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminUrgentBadge } from "@/components/admin/AdminUrgentBadge";
 import { adminPhoneProductLabel } from "@/lib/admin-mobile-ds";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -137,6 +138,10 @@ export type AdminOrderDetailClientModel = {
   oneautoRegionBlocked?: "RU" | "BY" | null;
   /** Stripe `metadata.checkout_line` — MINI vs AUDITS PDF nosaukumam. */
   checkoutLine?: string | null;
+  /** «Steidzami» piepirkums: solītais termiņš (ISO), fiksēts pasūtījuma brīdī. */
+  urgentDeadlineIso?: string;
+  /** Piemaksa atmaksāta automātiski. */
+  urgentRefunded?: boolean;
   /** Stripe `session.locale` - vietnes valoda pasūtot (klienta PDF / e-pastu noklusētā valoda). */
   locale?: string | null;
   /** Latvijas signāli klienta valodai (valstu kodi, numurzīme). */
@@ -633,6 +638,9 @@ export function AdminOrderDetailView({
                   )}
                   {order.paymentAdjustmentLabel ? (
                     <span className="font-semibold text-[#c62828]">{order.paymentAdjustmentLabel}</span>
+                  ) : null}
+                  {order.urgentDeadlineIso ? (
+                    <AdminUrgentBadge deadlineIso={order.urgentDeadlineIso} refunded={order.urgentRefunded} />
                   ) : null}
                   {order.paymentStatus === "paid" && order.amountTotal != null && !isPartnerVin ? (
                     <>

@@ -1,4 +1,5 @@
 import "server-only";
+import { parseUrgentMetadata } from "@/lib/urgent-order";
 import { hasWithdrawalWaiverAck } from "@/lib/email/client-email-contact";
 import { checkoutSessionSiteLang } from "@/lib/checkout-session-site-lang";
 import { clientLangSignalsFromSession, type ClientLangStoredSignals } from "@/lib/client-lang-detect";
@@ -87,6 +88,8 @@ export type AdminOrderRow = {
   auditPurpose?: "client" | "internal";
   /** Stripe atmaksa vai strīds (webhook `charge.refunded` / `charge.dispute.*`). */
   paymentAdjustment?: AdminPaymentAdjustment | null;
+  /** «Steidzami» piepirkums (Stripe metadata): solītais termiņš un piemaksa, fiksēti pasūtījuma brīdī. */
+  urgent?: { deadlineIso: string; priceCents: number } | null;
 };
 
 export type AdminPaymentAdjustment = {
@@ -226,6 +229,10 @@ function sessionToAdminOrderRow(s: Stripe.Checkout.Session): AdminOrderRow | nul
     partnerRef: isSafeB2bPartnerId(s.metadata?.partner_ref?.trim() ?? "") ? s.metadata!.partner_ref!.trim() : null,
     packQty: parseB2bPackQty(s.metadata?.pack_qty),
     companyName: order.companyName,
+    ...(() => {
+      const u = parseUrgentMetadata(s.metadata);
+      return u ? { urgent: { deadlineIso: u.deadlineIso, priceCents: u.priceCents } } : {};
+    })(),
   };
 }
 
@@ -478,6 +485,10 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
     locale: checkoutSessionSiteLang(session),
     promo: session.metadata?.promo?.trim() || null,
     withdrawalWaiverAck: hasWithdrawalWaiverAck(session.metadata),
+    ...(() => {
+      const u = parseUrgentMetadata(session.metadata);
+      return u ? { urgent: { deadlineIso: u.deadlineIso, priceCents: u.priceCents } } : {};
+    })(),
     clientLangSignals: clientLangSignalsFromSession(session),
     ...(select
       ? {

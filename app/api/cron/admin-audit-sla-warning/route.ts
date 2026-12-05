@@ -1,5 +1,6 @@
 /**
  * 3 h pirms sagatavošanas termiņa (audits 48 h, dīlera dati 24 h).
+ * + «Steidzami» piemaksas automātiskā atmaksa (`lib/urgent-refund-run.ts`).
  * Nav IRISS LIST izsoļu atgādinājums (tos Nils noraidīja).
  *
  * Auth: `Authorization: Bearer` = `CRON_SECRET` vai `ADMIN_DRAFT_BACKUP_CRON_SECRET`.
@@ -10,6 +11,7 @@ import { NextResponse } from "next/server";
 
 import { runAdminAuditSlaWarnings } from "@/lib/admin-audit-sla-warning-run";
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
+import { runUrgentRefunds } from "@/lib/urgent-refund-run";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +33,15 @@ export async function GET(req: Request) {
   if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
   try {
     const result = await runAdminAuditSlaWarnings();
-    return NextResponse.json(result);
+    // «Steidzami» (Nils 05.12): piemaksas automātiskā atmaksa pēc nokavēta termiņa (karogs adminā, noklusējums izslēgts).
+    let urgentRefund: Awaited<ReturnType<typeof runUrgentRefunds>> | { error: string };
+    try {
+      urgentRefund = await runUrgentRefunds();
+    } catch (e) {
+      console.error("[cron/admin-audit-sla-warning] urgent refund failed", e);
+      urgentRefund = { error: e instanceof Error ? e.message.slice(0, 200) : "unknown" };
+    }
+    return NextResponse.json({ ...result, urgentRefund });
   } catch (e) {
     console.error("[cron/admin-audit-sla-warning] failed", e);
     const msg = e instanceof Error ? e.message : String(e);

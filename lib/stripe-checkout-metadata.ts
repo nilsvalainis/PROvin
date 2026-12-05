@@ -61,6 +61,11 @@ export const STRIPE_SERVER_METADATA_KEYS = [
   /** Black Friday u.c. akcijas - tikai serveris (`lib/promo/black-friday-checkout.ts`). */
   "promo",
   "promo_regular_cents",
+  /** «Steidzami» piepirkums - tikai serveris (`lib/urgent-order.ts`). */
+  "urgent",
+  "urgentDeadlineIso",
+  "urgentPriceCents",
+  "urgentPhase",
 ] as const;
 
 export type StripeServerMetadataKey = (typeof STRIPE_SERVER_METADATA_KEYS)[number];

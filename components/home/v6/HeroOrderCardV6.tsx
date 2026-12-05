@@ -1,7 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { createPortal } from "react-dom";
+import { useContext, useEffect, useId, useState, type KeyboardEvent } from "react";
 import { useLocale } from "next-intl";
 import tp5Styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import { Tp5VinHighlightContext } from "@/components/test-pricing-5/Tp5MobilePricingCard";
@@ -35,35 +34,20 @@ import {
   TP5_AUDITS_SAMPLE_REPORT_HREF,
   TP5_DEALER_SAMPLE_REPORT_HREF,
   TP5_MINI_SAMPLE_REPORT_HREF,
-  TP5_TURNAROUND_INFO_PHONE_LOCAL,
-  TP5_TURNAROUND_INFO_PHONE_TEL,
   getTp5UiCopy,
 } from "@/lib/test-pricing-5-ui-copy";
-import { whatsappWebUrl } from "@/lib/contact";
+import type { UrgentPhase, UrgentProduct } from "@/lib/urgent-order";
+import { ctaLabelWithUrgent, formatUrgentEur, getUrgentCopy } from "@/lib/urgent-order-copy";
 import styles from "./hero-v6.module.css";
 import consentStyles from "@/components/dealer-consent/dealer-consent.module.css";
 import { DealerConsentField } from "@/components/dealer-consent/DealerConsentField";
 import { dealerConsentErrorText } from "@/lib/dealer-data-consent";
-
-/** „29 502 039” - redzamais formāts (tikai «Steidzami?»). */
-function phoneGroups(local: string): string {
-  return local.replace(/^(\d{2})(\d{3})(\d{3})$/, "$1 $2 $3");
-}
 
 const SAMPLE_BY_ID: Partial<Record<Tp5MobileServiceId, string>> = {
   audits: TP5_AUDITS_SAMPLE_REPORT_HREF,
   mini: TP5_MINI_SAMPLE_REPORT_HREF,
   dealer: TP5_DEALER_SAMPLE_REPORT_HREF,
 };
-
-function WhatsAppIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M4 20l1.3-4A8 8 0 1 1 8 18.8z" />
-      <path d="M9 9.5c.3 2 1.8 3.7 4 4.6l1.2-1.2 1.8.8c-.2 1.2-1.1 1.8-2.2 1.7-3-.4-5.6-3-6-6-.1-1.1.5-2 1.7-2.2l.8 1.8z" />
-    </svg>
-  );
-}
 
 function ShieldIcon() {
   return (
@@ -109,14 +93,6 @@ function DealerRowPrice({ regularLabel }: { regularLabel: string }) {
   );
 }
 
-function PhoneIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
-    </svg>
-  );
-}
-
 type Props = {
   activeId: Tp5MobileServiceId;
   onSelect: (id: Tp5MobileServiceId) => void;
@@ -140,6 +116,16 @@ type Props = {
    * Poga paliek klikšķināma (Nils 03.12); klikšķis bez ķekša -> `errorTick` > 0 (kļūdas stāvoklis).
    */
   dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void; errorTick?: number } | null;
+  /**
+   * «Steidzami» piepirkums (Nils 05.12, makets 3c). `quote` null - opciju nerāda (izslēgts / limits pilns / MINI).
+   * Nekas netiek pievienots bez klienta klikšķa.
+   */
+  urgent?: {
+    product: UrgentProduct;
+    quote: { phase: UrgentPhase; priceCents: number } | null;
+    selected: boolean;
+    onSelect: (selected: boolean) => void;
+  } | null;
 };
 
 export function HeroOrderCardV6({
@@ -156,6 +142,7 @@ export function HeroOrderCardV6({
   onSubmit,
   dealerNotice = null,
   dealerConsent = null,
+  urgent = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
@@ -167,8 +154,6 @@ export function HeroOrderCardV6({
   }, [activeId]);
   const ids = heroV6OptionIds(activeId, keepId);
   const [isMobile, setIsMobile] = useState(false);
-  const urgentBtnRef = useRef<HTMLButtonElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 900px)");
     const apply = () => setIsMobile(mq.matches);
@@ -194,37 +179,31 @@ export function HeroOrderCardV6({
   /** Tikai BF zīmola izcelšanai; cena/Omnibus nāk no BlackFridayHero*B (arī vienkāršai akcijai). */
   const bfDealer = useBlackFridayBrandedPrice("dealer");
   /** Poga (arī telefonā) ar akcijas cenu, ja Black Friday aktīvs. */
-  const ctaLabel = usePromoText(TP5_MOBILE_CHECKOUT_PLAN[activeId], getTp5MobileCtaLabel(service, false));
+  const ctaBaseLabel = usePromoText(TP5_MOBILE_CHECKOUT_PLAN[activeId], getTp5MobileCtaLabel(service, false));
   const fast = activeId === "dealer" || activeId === "mini";
+  const urgentCopy = getUrgentCopy(locale);
+  /** «Steidzami» tikai izvēlētajam produktam un tikai, ja serveris to atļauj. */
+  const urgentQuote = urgent && urgent.product === activeId ? urgent.quote : null;
+  const urgentOn = Boolean(urgentQuote && urgent?.selected);
+  const urgentProduct = urgentQuote ? (activeId as UrgentProduct) : null;
+  const ctaLabel = urgentOn && urgentQuote ? ctaLabelWithUrgent(ctaBaseLabel, urgentQuote.priceCents) : ctaBaseLabel;
+  const turnValue =
+    activeId === "audits" || activeId === "dealer"
+      ? urgentOn && urgentQuote
+        ? urgentCopy.turnaround[activeId][urgentQuote.phase]
+        : urgentCopy.standardTurnaround[activeId]
+      : fast
+        ? copy.turnaroundFast
+        : "24-72 h";
   const dealerBlocked = activeId === "dealer" && dealerNotice?.kind === "blocked";
   /** Ķeksis tikai dīlera datiem (ne bloķētai markai). */
   const consentShown = activeId === "dealer" && !dealerBlocked && dealerConsent != null;
   const [urgentOpen, setUrgentOpen] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const uid = useId();
-  const waHref = `${whatsappWebUrl()}?text=${encodeURIComponent(copy.waText)}`;
-
-  useEffect(() => setMounted(true), []);
-
+  /** Cits produkts / opcija pazudusi - panelis aizveras. */
   useEffect(() => {
-    if (!sheetOpen) return;
-    const btn = urgentBtnRef.current;
-    sheetRef.current?.querySelector<HTMLElement>("a,button")?.focus();
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") setSheetOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      btn?.focus();
-    };
-  }, [sheetOpen]);
-
-  const onUrgentClick = () => {
-    if (window.matchMedia("(min-width: 901px)").matches) setUrgentOpen((v) => !v);
-    else setSheetOpen(true);
-  };
+    if (!urgentQuote) setUrgentOpen(false);
+  }, [urgentQuote]);
 
   return (
     <div
@@ -404,45 +383,76 @@ export function HeroOrderCardV6({
         </div>
       </div>
 
-          <div className={styles.turn}>
-            <span>
-              ⏱ {copy.turnaround} <b>{fast ? copy.turnaroundFast : "24-72 h"}</b>
-            </span>
+      <div className={styles.turn} data-urgent-turn>
+        <span>
+          ⏱ {copy.turnaround} <b>{turnValue}</b>
+        </span>
+        {urgentQuote ? (
+          <>
             <i className={styles.sep} aria-hidden />
             <button
-              ref={urgentBtnRef}
               type="button"
-              className={`${styles.urgentBtn}${urgentOpen ? ` ${styles.urgentOpen}` : ""}`}
-              aria-expanded={isMobile ? sheetOpen : urgentOpen}
-              aria-haspopup={isMobile ? "dialog" : undefined}
-              aria-controls={isMobile ? undefined : `${uid}-urgent`}
-              onClick={onUrgentClick}
+              className={`${styles.urgentBtn}${urgentOpen ? ` ${styles.urgentOpen}` : ""}${urgentOn ? ` ${styles.urgentAdded}` : ""}`}
+              aria-expanded={urgentOpen}
+              aria-controls={`${uid}-urgent`}
+              onClick={() => setUrgentOpen((v) => !v)}
+              data-urgent-toggle
             >
-              {copy.urgent}
+              {urgentOn ? `${urgentCopy.toggle} ✓` : urgentCopy.toggle}
               <i aria-hidden />
             </button>
-          </div>
-          <div
-            id={`${uid}-urgent`}
-            className={`${styles.urgentPanel}${urgentOpen ? ` ${styles.urgentPanelOpen}` : ""}`}
-            inert={!urgentOpen || undefined}
-          >
-            <div>
-              <p>{copy.urgentBody}</p>
-              <div className={styles.urgentBtns}>
-                <span className={styles.phoneText}>
-                  <PhoneIcon />
-                  <span>
-                    +371 <b>{phoneGroups(TP5_TURNAROUND_INFO_PHONE_LOCAL)}</b>
+          </>
+        ) : null}
+      </div>
+      {urgentQuote && urgentProduct ? (
+        <div
+          id={`${uid}-urgent`}
+          className={`${styles.urgentPanel}${urgentOpen ? ` ${styles.urgentPanelOpen}` : ""}`}
+          inert={!urgentOpen || undefined}
+          data-urgent-panel={urgentOpen ? "open" : "closed"}
+        >
+          <div>
+            <div className={styles.uBox}>
+              <div className={styles.uChoices} role="radiogroup" aria-label={urgentCopy.toggle}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!urgentOn}
+                  className={styles.uChoice}
+                  onClick={() => urgent?.onSelect(false)}
+                  data-urgent-choice="standard"
+                >
+                  <span className={styles.uDot} aria-hidden />
+                  <span className={styles.uText}>
+                    <b>{urgentCopy.standard}</b>
+                    <small>{urgentCopy.standardTurnaround[urgentProduct]}</small>
                   </span>
-                </span>
-                <a className={styles.waBtn} href={waHref} target="_blank" rel="noopener noreferrer">
-                  <WhatsAppIcon />
-                  <span>WhatsApp</span>
-                </a>
+                  <span className={styles.uPrice}>{urgentCopy.free}</span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={urgentOn}
+                  className={styles.uChoice}
+                  onClick={() => urgent?.onSelect(true)}
+                  data-urgent-choice="urgent"
+                >
+                  <span className={styles.uDot} aria-hidden />
+                  <span className={styles.uText}>
+                    <b>{urgentCopy.head[urgentProduct][urgentQuote.phase]}</b>
+                    <small>{urgentCopy.urgentSub}</small>
+                  </span>
+                  <span className={styles.uPrice}>+{formatUrgentEur(urgentQuote.priceCents, locale)}</span>
+                </button>
               </div>
+              <p className={styles.uRef}>
+                <ShieldIcon />
+                {urgentCopy.refundNote}
+              </p>
             </div>
           </div>
+        </div>
+      ) : null}
 
       <div className={`${styles.expand} ${styles.expandCta}`} inert={fieldsHidden || undefined}>
         <div className={styles.expandInner}>
@@ -484,32 +494,6 @@ export function HeroOrderCardV6({
         </div>
       </div>
 
-      {mounted && sheetOpen
-        ? createPortal(
-            <>
-              <div className={styles.sheetBackdrop} onClick={() => setSheetOpen(false)} aria-hidden />
-              <div ref={sheetRef} className={styles.sheet} role="dialog" aria-modal="true" aria-label={copy.urgent}>
-                <i className={styles.sheetHandle} aria-hidden />
-                <p className={styles.sheetTitle}>{copy.urgent}</p>
-                <p className={styles.sheetBody}>{copy.urgentBody}</p>
-                <a className={styles.sheetCall} href={`tel:${TP5_TURNAROUND_INFO_PHONE_TEL}`}>
-                  <PhoneIcon />
-                  <span>
-                    {copy.call} <b>{phoneGroups(TP5_TURNAROUND_INFO_PHONE_LOCAL)}</b>
-                  </span>
-                </a>
-                <a className={styles.sheetWa} href={waHref} target="_blank" rel="noopener noreferrer">
-                  <WhatsAppIcon />
-                  <span>WhatsApp</span>
-                </a>
-                <button type="button" className={styles.sheetClose} onClick={() => setSheetOpen(false)}>
-                  {copy.close}
-                </button>
-              </div>
-            </>,
-            document.body,
-          )
-        : null}
     </div>
   );
 }

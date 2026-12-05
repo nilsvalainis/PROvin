@@ -39,6 +39,8 @@ import {
   parsePartnerIdFromNotes,
 } from "@/lib/b2b-partner-orders";
 import { requireAdminPage } from "@/lib/admin-auth";
+import { readUrgentRefundMap } from "@/lib/urgent-order-store";
+import { AdminUrgentSettingsButton } from "@/components/admin/AdminUrgentSettingsButton";
 
 export const dynamic = "force-dynamic";
 
@@ -228,11 +230,20 @@ export default async function AdminOrdersPage({
   );
   // Filtrs ?arh=pending|chose_archive|chose_refund|archive_sent (makets 5. solis).
   const archFilter = typeof sp.arh === "string" && archiveStatus.size > 0 ? sp.arh : "";
+  // «Steidzami» (Nils 05.12): automātiskās piemaksas atmaksas atzīme (tikai steidzamie - maz failu).
+  const urgentRefunds = await readUrgentRefundMap(ordersWithUpsell.filter((o) => o.urgent).map((o) => o.id)).catch(
+    () => new Map<string, { status: string }>(),
+  );
   const tableOrders = sortAdminOrdersIncompleteFirst(
     serializeAdminOrderTableRows(
       ordersWithUpsell
         .filter((o) => !archFilter || archiveStatus.get(o.id) === archFilter)
-        .map((o) => ({ ...o, repeatVin: repeatVin.get(o.id) ?? 0, clientOrders: clientOrders.get(o.id) ?? [] })),
+        .map((o) => ({
+          ...o,
+          repeatVin: repeatVin.get(o.id) ?? 0,
+          clientOrders: clientOrders.get(o.id) ?? [],
+          urgentRefunded: urgentRefunds.get(o.id)?.status === "refunded",
+        })),
     ),
   );
   const archCount = (st: AuctionArchiveStatus) => [...archiveStatus.values()].filter((v) => v === st).length;
@@ -361,6 +372,7 @@ export default async function AdminOrdersPage({
             toolbarInfo={toolbarInfo}
             toolbarActions={
               <>
+                <AdminUrgentSettingsButton />
                 <AdminClientLinkButton />
                 <AdminBusinessLinkButton />
                 {toolbarActionsEnd}

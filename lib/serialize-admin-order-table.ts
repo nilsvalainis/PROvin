@@ -67,6 +67,10 @@ export type SerializedAdminOrderTableRow = {
   adminNote?: OrderAdminNote;
   /** «Jāpasūta CheckThisReg» (28.11 makets C): auto nosaukums ātrajai saitei. */
   ctrTodo?: CtrTodoRow;
+  /** «Steidzami» piepirkums: solītais termiņš (ISO) - žetons «STEIDZAMI» ar atpakaļskaitīšanu, saraksta augšā. */
+  urgentDeadlineIso?: string;
+  /** Piemaksa atmaksāta automātiski (cron). */
+  urgentRefunded?: boolean;
 };
 
 type RowInput = {
@@ -106,6 +110,8 @@ type RowInput = {
   ingest?: unknown;
   adminNote?: unknown;
   ctrTodo?: unknown;
+  urgent?: unknown;
+  urgentRefunded?: unknown;
 };
 
 function paymentAdjustmentFields(
@@ -136,6 +142,13 @@ function optionalCheckoutLine(o: RowInput): CheckoutLineKind | undefined {
     return c;
   }
   return undefined;
+}
+
+function urgentFields(raw: unknown, refunded: unknown): Pick<SerializedAdminOrderTableRow, "urgentDeadlineIso" | "urgentRefunded"> {
+  if (!raw || typeof raw !== "object") return {};
+  const iso = (raw as { deadlineIso?: unknown }).deadlineIso;
+  if (typeof iso !== "string" || !Number.isFinite(Date.parse(iso))) return {};
+  return { urgentDeadlineIso: iso, ...(refunded === true ? { urgentRefunded: true } : {}) };
 }
 
 export function serializeAdminOrderTableRows(rows: RowInput[]): SerializedAdminOrderTableRow[] {
@@ -186,6 +199,7 @@ export function serializeAdminOrderTableRows(rows: RowInput[]): SerializedAdminO
           ? null
           : String(o.heardAbout).trim(),
       ...(Boolean(o.auditComplete) ? { auditComplete: true as const } : {}),
+      ...urgentFields(o.urgent, o.urgentRefunded),
       ...(Array.isArray(o.clientOrders) && o.clientOrders.length > 0
         ? { clientOrders: o.clientOrders as SerializedAdminOrderTableRow["clientOrders"] }
         : {}),

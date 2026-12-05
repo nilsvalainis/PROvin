@@ -50,6 +50,8 @@ import { formatEmailAmountEur, provinEmailSubject } from "@/lib/email/email-subj
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
 import { withContractNotePlain } from "@/lib/email/client-email-contact";
 import { dealerRefundEmailCopy, paymentConfirmationCopy, resolveClientEmailLang } from "@/lib/email/client-lang-email-copy";
+import { insertUrgentTextLines, urgentPaymentEmailLines } from "@/lib/email/urgent-email-lines";
+import type { UrgentPhase, UrgentProduct } from "@/lib/urgent-order";
 import { buildInvoiceDownloadUrl } from "@/lib/thanks-session";
 
 /** true, ja servera vidē ir gan SMTP_USER, gan SMTP_PASS (Workspace / Gmail app password). */
@@ -441,6 +443,8 @@ export async function sendPaymentConfirmationEmail(opts: {
     content: Buffer;
     contentType: string;
   } | null;
+  /** «Steidzami» piepirkums (Stripe metadata): e-pastā rindas «Steidzami · +19,99 €» un «Gatavs: ...». */
+  urgent?: { product: UrgentProduct; phase: UrgentPhase | null; priceCents: number; deadlineIso: string } | null;
 }): Promise<void> {
   const transport = getSmtpTransport();
   if (!transport) {
@@ -468,9 +472,11 @@ export async function sendPaymentConfirmationEmail(opts: {
     rekins_saite: invoiceUrl,
   };
   const paymentRendered = foreign ? null : resolveMessageSync("email.payment_confirmation", paymentVars, { doc });
+  const urgentLines = opts.urgent ? urgentPaymentEmailLines(opts.urgent, emailLang) : [];
   const html =
-    paymentRendered?.html ??
+    (urgentLines.length > 0 ? null : paymentRendered?.html) ??
     paymentConfirmationHtml({
+      ...(urgentLines.length > 0 ? { extraLines: urgentLines } : {}),
       invoiceUrl,
       amountLine,
       vin: opts.vin?.trim() || "-",
@@ -487,7 +493,7 @@ export async function sendPaymentConfirmationEmail(opts: {
           }
         : {}),
     });
-  const text =
+  const baseText =
     foreign?.text ??
     paymentRendered?.text ??
     [
@@ -500,6 +506,7 @@ export async function sendPaymentConfirmationEmail(opts: {
       "",
       `Rēķins PDF formātā ir pievienots šim e-pastam. To var lejupielādēt arī šeit: ${invoiceUrl}`,
     ].join("\n");
+  const text = insertUrgentTextLines(baseText, amountLine, urgentLines);
   const subject = foreign?.subject ?? paymentRendered?.subject ?? provinEmailSubject("Maksājums saņemts", { vin: opts.vin });
 
   try {

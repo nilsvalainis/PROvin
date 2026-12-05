@@ -358,7 +358,9 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 10px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: 999px;
   font: 700 13.5px/1 Inter, system-ui, sans-serif;
   color: #fff;
@@ -401,57 +403,85 @@
   opacity: 1;
   transform: none;
 }
-.urgentPanel p {
-  margin-top: 12px;
-  text-align: center;
-  font: 500 13.5px/1.45 Inter, system-ui, sans-serif;
-  color: #d4d4d8;
+.urgentAdded {
+  background: rgba(255, 255, 255, 0.12);
 }
-.urgentBtns {
+/* «Steidzami» izvēle (makets 3c, 05.12): divas rindas virs pasūtīšanas pogas. */
+.uBox {
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.uChoices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 6px;
 }
-.phoneText,
-.waBtn {
+.uChoice {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font: 700 12.5px/1 Inter, system-ui, sans-serif;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: background 0.2s;
+}
+.uChoice[aria-checked="true"] {
+  background: rgba(255, 255, 255, 0.08);
+}
+.uChoice:focus-visible {
+  outline: 2px solid #5c9dff;
+  outline-offset: 2px;
+}
+.uDot {
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+.uChoice[aria-checked="true"] .uDot {
+  border: 5px solid #2563eb;
+  background: #fff;
+}
+.uText {
+  flex: 1;
+  min-width: 0;
+}
+.uText b {
+  display: block;
+  font: 700 14px/1.2 Inter, system-ui, sans-serif;
+  color: #fff;
+}
+.uText small {
+  display: block;
+  margin-top: 2px;
+  font: 400 12px/1.3 Inter, system-ui, sans-serif;
+  color: #a1a1aa;
+}
+.uPrice {
+  font: 800 14.5px/1 Inter, system-ui, sans-serif;
   color: #fff;
   white-space: nowrap;
 }
-.phoneText {
-  border: 1px dashed rgba(255, 255, 255, 0.25);
-  user-select: all;
-  cursor: text;
-  font-variant-numeric: tabular-nums;
+.uRef {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 6px 4px;
+  font: 500 12.5px/1.35 Inter, system-ui, sans-serif;
+  color: #a1a1aa;
 }
-.phoneText b {
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-.waBtn {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  text-decoration: none;
-  transition: border-color 0.2s, transform 0.2s;
-}
-.waBtn:hover {
-  border-color: #fff;
-  transform: translateY(-1px);
-}
-.phoneText svg,
-.waBtn svg,
-.sheetCall svg,
-.sheetWa svg {
-  width: 16px;
-  height: 16px;
+.uRef svg {
+  width: 13px;
+  height: 13px;
   flex: none;
+  color: #fff;
 }
 .cta {
   margin-top: 12px;
@@ -467,91 +497,6 @@
 }
 .links a:hover {
   color: #fff;
-}
-
-/* Telefona apakšējā lapa (U5) */
-.sheetBackdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  background: rgba(0, 0, 0, 0.55);
-  animation: sheet-fade 0.25s ease;
-}
-.sheet {
-  position: fixed;
-  z-index: 81;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  gap: 10px;
-  padding: 10px max(20px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px))
-    max(20px, env(safe-area-inset-left, 0px));
-  border-radius: 22px 22px 0 0;
-  background: #15171c;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.5);
-  animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.sheetHandle {
-  justify-self: center;
-  width: 40px;
-  height: 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.2);
-}
-.sheetTitle {
-  margin-top: 8px;
-  font: 800 20px/1.2 Inter, system-ui, sans-serif;
-  color: #fff;
-}
-.sheetBody {
-  font: 400 14.5px/1.5 Inter, system-ui, sans-serif;
-  color: #a1a1aa;
-}
-.sheetCall,
-.sheetWa {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 52px;
-  border-radius: 999px;
-  font: 700 15px/1 Inter, system-ui, sans-serif;
-  text-decoration: none;
-}
-.sheetCall {
-  margin-top: 6px;
-  background: #fff;
-  color: #0a0a0a;
-}
-.sheetCall b {
-  font-weight: 800;
-}
-.sheetWa {
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #fff;
-}
-.sheetClose {
-  all: unset;
-  cursor: pointer;
-  justify-self: center;
-  padding: 10px 16px;
-  font: 600 14px/1 Inter, system-ui, sans-serif;
-  color: #71717a;
-}
-@keyframes sheet-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes sheet-fade {
-  from {
-    opacity: 0;
-  }
 }
 
 /* Telefons (makets K1 v6 m1) */
@@ -649,9 +594,6 @@
     height: 48px;
     margin-top: 0;
   }
-  .urgentPanel {
-    display: none;
-  }
   .incLink {
     display: flex;
     flex-direction: column;
@@ -683,10 +625,12 @@
     opacity: 1;
     transform: none;
   }
-  .incLink i,
-  .sheet,
-  .sheetBackdrop {
+  .incLink i {
     animation: none;
+  }
+  .urgentPanel,
+  .urgentPanel > div {
+    transition: none;
   }
 }
 @media (max-width: 900px) {
@@ -700,13 +644,14 @@
   .expand {
     order: 2;
   }
-  .expandCta {
+  /* «Steidzami» (05.12): Izpilde rinda un izvēle virs pasūtīšanas pogas arī telefonā. */
+  .turn {
     order: 3;
   }
-  .turn {
+  .urgentPanel {
     order: 4;
   }
-  .urgentPanel {
+  .expandCta {
     order: 5;
   }
 }
