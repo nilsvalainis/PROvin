@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { hasWithdrawalWaiverAck } from "@/lib/email/client-email-contact";
 import { checkoutSessionSiteLang } from "@/lib/checkout-session-site-lang";
 import { clientLangSignalsFromSession, type ClientLangStoredSignals } from "@/lib/client-lang-detect";
@@ -287,8 +288,15 @@ async function resolvePaidCheckoutSessions(): Promise<AdminOrderRow[]> {
   return refreshStripePaidIndexFromStripe();
 }
 
-export async function listPaidCheckoutSessions(): Promise<AdminOrderRow[]> {
+async function listPaidCheckoutSessionsUncached(): Promise<AdminOrderRow[]> {
   return getCachedPaidCheckoutSessions(resolvePaidCheckoutSessions);
+}
+
+/** Pieprasījuma līmeņa memo (React `cache`) — vienā RSC render, ne starp HTTP pieprasījumiem. */
+const listPaidCheckoutSessionsRequest = cache(listPaidCheckoutSessionsUncached);
+
+export function listPaidCheckoutSessions(): Promise<AdminOrderRow[]> {
+  return listPaidCheckoutSessionsRequest();
 }
 
 /** Webhook — pievieno/atjaunina vienu rindu indeksā bez pilna Stripe skenējuma. */
@@ -337,7 +345,7 @@ export async function needsUrgentCompanyLegalOnAdmin(): Promise<boolean> {
   }
 }
 
-export async function listAdminOrders(): Promise<{
+async function listAdminOrdersUncached(): Promise<{
   rows: AdminOrderRow[];
   stripeError: string | null;
 }> {
@@ -363,6 +371,12 @@ export async function listAdminOrders(): Promise<{
   /** Visi apmaksātie Checkout (`audit`, `consultation`, `provin_select`) — PROVIN SELECT arī `/admin/konsultacijas`, bet šeit kopējā plūsma. Paraugi (isDemo) nav piesprausti augšā — tieši starp pārējiem pēc datuma. B2B paka paliek kā informatīva rinda. */
   const rows = [...demo, ...manual, ...(await withPaymentAdjustments(real))].sort((a, b) => b.created - a.created);
   return { rows, stripeError };
+}
+
+const listAdminOrdersRequest = cache(listAdminOrdersUncached);
+
+export function listAdminOrders(): ReturnType<typeof listAdminOrdersRequest> {
+  return listAdminOrdersRequest();
 }
 
 /** Apmaksātas PROVIN SELECT stratēģiskās konsultācijas (`checkout_line=provin_select`). */
