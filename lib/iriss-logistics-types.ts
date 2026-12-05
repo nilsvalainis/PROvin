@@ -1,3 +1,5 @@
+import { normalizeCalendarDateForDateInput } from "@/lib/date-riga";
+
 /** IRISS Loģistika datu modelis. Loma (`iriss.logistics`) tiek pievienota atsevišķā PR. */
 
 export const IRISS_LOGISTICS_WORKSPACE = "iriss" as const;
@@ -387,8 +389,10 @@ export function formatLogisticsEur(n: number | null | undefined): string {
   return `${n.toFixed(2).replace(".", ",")} €`;
 }
 
-export function formatLogisticsDate(iso: string): string {
-  const m = iso.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+export function formatLogisticsDate(raw: string): string {
+  const iso = normalizeCalendarDateForDateInput(raw);
+  if (!iso) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return "";
   return `${m[3]}.${m[2]}.${m[1]}`;
 }

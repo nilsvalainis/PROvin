@@ -42,6 +42,7 @@ import {
   backfillCsddExtendedFromRaw,
   parseCsddPaste,
 } from "@/lib/csdd-paste-parse";
+import { normalizeCalendarDateForDateInput } from "@/lib/date-riga";
 import {
   acceptCsddConflictValue,
   csddApiValueFor,
@@ -125,6 +126,12 @@ const dateKeys = new Set<keyof CsddFormFields>([
 function isNonDateOctaValue(key: keyof CsddFormFields, value: string): boolean {
   const v = value.trim();
   return key === "insuranceValidUntil" && v !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(v);
+}
+
+/** `type=date` value: ISO vai vecais DD.MM.GGGG → YYYY-MM-DD; glabāto string nemaina. */
+function csddDateInputValue(key: keyof CsddFormFields, strVal: string): string {
+  if (isNonDateOctaValue(key, strVal)) return strVal;
+  return normalizeCalendarDateForDateInput(strVal);
 }
 
 const CONFLICT_SOURCE_LABEL = { pdf: "PDF", raw: "RAW", manual: "Iepriekš laukā" } as const;
@@ -559,7 +566,7 @@ export function AdminCsddSourceBlock({
                           <input
                             type="date"
                             className={inpAlertInner}
-                            value={strVal}
+                            value={csddDateInputValue(key, strVal)}
                             disabled={disabled}
                             onChange={(e) => setField(key, e.target.value)}
                             aria-label={label}
@@ -607,7 +614,7 @@ export function AdminCsddSourceBlock({
                       <input
                         type="date"
                         className={`${inp}${csddFieldIsApiLocked(value, key) ? " pr-10" : ""}`}
-                        value={strVal}
+                        value={csddDateInputValue(key, strVal)}
                         disabled={disabled}
                         onChange={(e) => setField(key, e.target.value)}
                         aria-label={label}

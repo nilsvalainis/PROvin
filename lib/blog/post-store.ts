@@ -6,6 +6,7 @@ import { get, put } from "@vercel/blob";
 import { postLietotaAutoPirksanaBezTabu } from "@/lib/blog/posts/lietota-auto-pirksana-bez-tabu";
 import { postMobileDeScam48000 } from "@/lib/blog/posts/mobile-de-scam-48000";
 import type { BlogBlock, BlogImage, BlogPost, BlogPostLocale } from "@/lib/blog/types";
+import { rigaTodayYmd } from "@/lib/date-riga";
 
 /** Kanona seed ieraksti - jaunu pievieno šeit, lai parādītos arī esošā Blob/FS indeksā. */
 const SEED_POSTS: BlogPost[] = [postLietotaAutoPirksanaBezTabu, postMobileDeScam48000];
@@ -115,7 +116,7 @@ function normalizePost(raw: unknown): BlogPost | null {
   const publishedAt =
     typeof o.publishedAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.publishedAt.trim())
       ? o.publishedAt.trim()
-      : new Date().toISOString().slice(0, 10);
+      : rigaTodayYmd();
   const category = typeof o.category === "string" && o.category.trim() ? o.category.trim() : "Vispārīgi";
   const tags = Array.isArray(o.tags)
     ? o.tags.filter((t): t is string => typeof t === "string" && t.trim().length > 0).map((t) => t.trim())
@@ -327,7 +328,7 @@ export async function deleteStoredBlogPost(slug: string): Promise<boolean> {
 }
 
 export function emptyBlogPostDraft(partial?: Partial<BlogPost>): BlogPost {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = rigaTodayYmd();
   return {
     slug: normalizeBlogSlug(partial?.slug ?? `jauns-ieraksts-${Date.now()}`) || `jauns-ieraksts-${Date.now()}`,
     publishedAt: partial?.publishedAt ?? today,

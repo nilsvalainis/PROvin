@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { rigaYmdFromInstant } from "@/lib/date-riga";
 import { retainStoredIrissCriteria } from "@/lib/iriss-criteria-migrate";
 import { parseIrissCriteriaV1 } from "@/lib/iriss-criteria-types";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
@@ -173,7 +174,7 @@ export function emptyB2bDemoOrder(tenantId: string, orderId: string, now = new D
     clientLastName: "",
     phone: "",
     email: "",
-    orderDate: now.slice(0, 10),
+    orderDate: rigaYmdFromInstant(now) || now.slice(0, 10),
     brandModel: "",
     vin: "",
     productionYears: "",
@@ -229,7 +230,7 @@ export function parseB2bDemoOrder(raw: unknown, tenantId: string): B2bDemoOrder 
     clientLastName: names.clientLastName,
     phone: clip(o.phone, 40),
     email: clip(o.email, 120),
-    orderDate: clip(o.orderDate, 16) || createdAt.slice(0, 10),
+    orderDate: clip(o.orderDate, 16) || rigaYmdFromInstant(createdAt) || createdAt.slice(0, 10),
     brandModel: clip(o.brandModel, 160),
     vin,
     productionYears: clip(o.productionYears, 40),
