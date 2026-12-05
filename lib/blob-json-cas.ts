@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { BLOB_CAS_ATTEMPTS, putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
@@ -13,6 +13,23 @@ export type BlobJsonCasMutate<T, R> =
 
 function hashBody(body: string): string {
   return createHash("sha256").update(body).digest("hex");
+}
+
+function uniqueTmpPath(fp: string): string {
+  return `${fp}.${process.pid}.${Date.now()}.${randomUUID().slice(0, 8)}.tmp`;
+}
+
+const fsWriteLocks = new Map<string, Promise<unknown>>();
+
+async function withFsWriteLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = fsWriteLocks.get(key) ?? Promise.resolve();
+  const run = prev.catch(() => undefined).then(fn);
+  fsWriteLocks.set(key, run);
+  try {
+    return await run;
+  } finally {
+    if (fsWriteLocks.get(key) === run) fsWriteLocks.delete(key);
+  }
 }
 
 async function readFsWithEtag(fp: string): Promise<{ value: string | null; etag: string | null }> {
@@ -29,33 +46,47 @@ function isNodeExistsError(err: unknown): boolean {
   return Boolean(err && typeof err === "object" && "code" in err && (err as { code: string }).code === "EEXIST");
 }
 
-async function writeFsConditional(fp: string, body: string, etag: string | null): Promise<void> {
-  await fs.mkdir(path.dirname(fp), { recursive: true });
-  if (etag === null) {
-    try {
-      await fs.writeFile(fp, body, { flag: "wx" });
-      return;
-    } catch (err) {
-      if (isNodeExistsError(err)) throw new ConditionalWriteConflict();
-      throw err;
-    }
-  }
-  const cur = await readFsWithEtag(fp);
-  if (cur.etag !== etag) throw new ConditionalWriteConflict();
-  const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmp, body, "utf8");
-  const again = await readFsWithEtag(fp);
-  if (again.etag !== etag) {
-    await fs.unlink(tmp).catch(() => undefined);
-    throw new ConditionalWriteConflict();
-  }
+async function writeFsMirrorAtomic(fp: string, body: string): Promise<void> {
+  const tmp = uniqueTmpPath(fp);
   try {
+    await fs.mkdir(path.dirname(fp), { recursive: true });
+    await fs.writeFile(tmp, body, "utf8");
     await fs.rename(tmp, fp);
   } catch (err) {
     await fs.unlink(tmp).catch(() => undefined);
-    if (isNodeNotFoundError(err)) throw new ConditionalWriteConflict();
-    throw err;
+    console.warn("[blob-json-cas] fs mirror write failed", err instanceof Error ? err.message : String(err));
   }
+}
+
+async function writeFsConditional(fp: string, body: string, etag: string | null): Promise<void> {
+  await withFsWriteLock(path.resolve(fp), async () => {
+    await fs.mkdir(path.dirname(fp), { recursive: true });
+    if (etag === null) {
+      try {
+        await fs.writeFile(fp, body, { flag: "wx" });
+        return;
+      } catch (err) {
+        if (isNodeExistsError(err)) throw new ConditionalWriteConflict();
+        throw err;
+      }
+    }
+    const cur = await readFsWithEtag(fp);
+    if (cur.etag !== etag) throw new ConditionalWriteConflict();
+    const tmp = uniqueTmpPath(fp);
+    await fs.writeFile(tmp, body, "utf8");
+    const again = await readFsWithEtag(fp);
+    if (again.etag !== etag) {
+      await fs.unlink(tmp).catch(() => undefined);
+      throw new ConditionalWriteConflict();
+    }
+    try {
+      await fs.rename(tmp, fp);
+    } catch (err) {
+      await fs.unlink(tmp).catch(() => undefined);
+      if (isNodeNotFoundError(err)) throw new ConditionalWriteConflict();
+      throw err;
+    }
+  });
 }
 
 /**
@@ -96,8 +127,13 @@ export async function mutateJsonDocument<T, R>(opts: {
             body,
             token: opts.token,
             etag,
-            seen: etag != null,
+            seen: true,
           });
+          if (opts.filesystemPath && process.env.VERCEL !== "1") {
+            // Blob ir autoritatīvais CAS avots; lokālais FS tiek atjaunināts kā spogulis bez ETag salīdzināšanas.
+            await writeFsMirrorAtomic(opts.filesystemPath, body);
+          }
+          return;
         }
         if (opts.filesystemPath && process.env.VERCEL !== "1") {
           await writeFsConditional(opts.filesystemPath, body, etag);

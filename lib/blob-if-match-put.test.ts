@@ -9,10 +9,12 @@ type PutCall = {
 };
 
 const blobState = vi.hoisted(() => ({
+  getMissing: false,
   getEtag: 'W/"abc"',
   getBody: JSON.stringify({ ok: true }),
   rejectWeakIfMatch: true,
   alwaysConflict: false,
+  conflictOnceThenPopulateEtag: null as string | null,
   puts: [] as PutCall[],
 }));
 
@@ -23,16 +25,19 @@ vi.mock("@vercel/blob", () => ({
       this.name = "BlobNotFoundError";
     }
   },
-  get: vi.fn(async () => ({
-    statusCode: 200,
-    stream: new ReadableStream({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode(blobState.getBody));
-        controller.close();
-      },
-    }),
-    blob: { etag: blobState.getEtag },
-  })),
+  get: vi.fn(async () => {
+    if (blobState.getMissing) return null;
+    return {
+      statusCode: 200,
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(blobState.getBody));
+          controller.close();
+        },
+      }),
+      blob: { etag: blobState.getEtag },
+    };
+  }),
   put: vi.fn(async (pathname: string, body: string, putOpts: { ifMatch?: string; allowOverwrite?: boolean }) => {
     blobState.puts.push({
       pathname,
@@ -40,6 +45,14 @@ vi.mock("@vercel/blob", () => ({
       ifMatch: putOpts.ifMatch,
       allowOverwrite: putOpts.allowOverwrite,
     });
+    if (blobState.conflictOnceThenPopulateEtag) {
+      blobState.getMissing = false;
+      blobState.getEtag = blobState.conflictOnceThenPopulateEtag;
+      blobState.conflictOnceThenPopulateEtag = null;
+      const err = new Error("Precondition failed: blob already exists.");
+      err.name = "BlobPreconditionFailedError";
+      throw err;
+    }
     if (blobState.alwaysConflict) {
       const err = new Error("Precondition failed: ETag mismatch.");
       err.name = "BlobPreconditionFailedError";
@@ -56,10 +69,12 @@ vi.mock("@vercel/blob", () => ({
 }));
 
 afterEach(async () => {
+  blobState.getMissing = false;
   blobState.getEtag = 'W/"abc"';
   blobState.getBody = JSON.stringify({ ok: true });
   blobState.rejectWeakIfMatch = true;
   blobState.alwaysConflict = false;
+  blobState.conflictOnceThenPopulateEtag = null;
   blobState.puts = [];
   const { put } = await import("@vercel/blob");
   vi.mocked(put).mockClear();
@@ -114,5 +129,21 @@ describe("blob ifMatch save path", () => {
       }),
     ).rejects.toBeInstanceOf(ConditionalWriteConflict);
     expect(blobState.puts).toHaveLength(BLOB_CAS_ATTEMPTS);
+  });
+
+  it("pirmā rakstīšana uz neesoša Blob lieto allowOverwrite: false un atkārto pēc konkurenta izveides (P0-3)", async () => {
+    blobState.getMissing = true;
+    blobState.conflictOnceThenPopulateEtag = 'W/"created-by-other"';
+    const { writeBlobBodyWithConflictRetry } = await import("@/lib/blob-if-match-put");
+    await writeBlobBodyWithConflictRetry({
+      pathname: "admin-order-drafts/cs_new.json",
+      body: JSON.stringify({ plate: "ZZ999-9" }),
+      token: "tok",
+    });
+    expect(blobState.puts).toHaveLength(2);
+    expect(blobState.puts[0]?.allowOverwrite).toBe(false);
+    expect(blobState.puts[0]?.ifMatch).toBeUndefined();
+    expect(blobState.puts[1]?.allowOverwrite).toBe(true);
+    expect(blobState.puts[1]?.ifMatch).toBe('"created-by-other"');
   });
 });

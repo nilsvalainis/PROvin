@@ -10,6 +10,7 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import { del, get, list, put } from "@vercel/blob";
+import { isBlobMissingError } from "@/lib/blob-read";
 
 import {
   getOrderDraftBlobConfig,
@@ -177,8 +178,8 @@ export async function deleteAsvPhoto(sessionId: string, photoId: string): Promis
   if (blob) {
     try {
       await del(photoBlobPathname(blob.prefix, sessionId, photoId), { token: blob.token });
-    } catch {
-      /* ignore */
+    } catch (err) {
+      if (!isBlobMissingError(err)) throw err;
     }
   }
 
