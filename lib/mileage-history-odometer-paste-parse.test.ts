@@ -42,6 +42,17 @@ describe("parseMileageHistoryOdometerPaste", () => {
     expect(looksLikeMileageHistoryOdometerPaste(SAMPLE_RAW)).toBe(true);
   });
 
+  it("accepts European dot thousands in km line (98.000 km)", () => {
+    const raw = `Mileage history
+Reported odometer readings
+Inspection
+98.000 km
+2019-06-01`;
+    const rows = parseMileageHistoryOdometerPaste(raw);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.odometer).toBe("98000");
+  });
+
   it("parses all 10 odometer rows with ISO dates converted to DD.MM.YYYY", () => {
     const rows = parseMileageHistoryOdometerPaste(SAMPLE_RAW);
     expect(rows).toHaveLength(10);
