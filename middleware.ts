@@ -359,8 +359,11 @@ export default async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next|_vercel|sitemap\\.xml|robots\\.txt|.*\\..*).*)",
+    // Lapām un atlikušajiem ceļiem — ne visiem `/api` (cron, webhook u.c. neiegūst Edge Middleware izsaukumu).
+    "/((?!_next|_vercel|sitemap\\.xml|robots\\.txt|api/|.*\\..*).*)",
     // Admin API vienmēr caur sadaļu vārtiem - arī ceļi ar punktu (piem. `/api/admin/x/fails.pdf`), ko augšējais izlaiž.
     "/api/admin/:path*",
+    // Partnera API — CSRF Origin pārbaude middleware.
+    "/api/partner/:path*",
   ],
 };
