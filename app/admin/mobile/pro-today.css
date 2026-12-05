@@ -124,9 +124,10 @@
   .amx-today-sec-t {
     min-width: 0;
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+    line-height: 1.25;
   }
   .amx-today-sec-n {
     flex: none;

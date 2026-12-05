@@ -126,7 +126,7 @@ export function ProTodayHome({
                 <span className="amx-today-sec-ic" aria-hidden>
                   <MenuIcon name="list" size={18} />
                 </span>
-                <span className="amx-today-sec-t">{allOpen ? "Mazāk" : "Visas sadaļas"}</span>
+                <span className="amx-today-sec-t">{allOpen ? "Mazāk" : "Visas"}</span>
                 {allOpen ? null : <span className="amx-today-sec-n">{sections.length}</span>}
               </button>
               {allOpen && onShowGrid ? (

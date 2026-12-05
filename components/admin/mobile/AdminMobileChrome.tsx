@@ -30,6 +30,7 @@ export function AdminMobileTopBar({
   wrapTitle = false,
   monoSubtitle = false,
   hideWorkspaceSwitch = false,
+  suppressTitle = false,
   headerExtra,
 }: {
   title: string;
@@ -44,6 +45,8 @@ export function AdminMobileTopBar({
   monoSubtitle?: boolean;
   /** Bez IRISS/PRO slēdža (pasūtījuma lapā - tas ir sarakstā). */
   hideWorkspaceSwitch?: boolean;
+  /** Bez H1 (kad aktīvā cilne jau ir segmentu joslā). */
+  suppressTitle?: boolean;
   /** Rinda zem nosaukuma (rezultāts, produkts, summa). */
   headerExtra?: ReactNode;
 }) {
@@ -109,26 +112,36 @@ export function AdminMobileTopBar({
             )
           ) : null}
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <h1
-                className={`min-w-0 font-bold tracking-tight text-[var(--label)] ${
-                  wrapTitle ? "line-clamp-2 break-words" : "truncate"
-                } ${
-                  hasBack ? (wrapTitle ? "text-[17px] leading-tight" : "text-[17px] leading-none") : title.length > 10 ? "text-[28px] leading-none" : "text-[34px] leading-none"
-                }`}
-              >
-                {title}
-              </h1>
-            </div>
-            {subtitle ? (
-              <p
-                className={`mt-0.5 text-[13px] text-[var(--label-secondary)] ${
-                  monoSubtitle ? "font-mono tracking-[0.02em] [overflow-wrap:anywhere]" : "truncate"
-                }`}
-              >
-                {subtitle}
-              </p>
-            ) : null}
+            {suppressTitle ? null : (
+              <>
+                <div className="flex min-w-0 items-center gap-2">
+                  <h1
+                    className={`min-w-0 font-bold tracking-tight text-[var(--label)] ${
+                      wrapTitle ? "line-clamp-2 break-words" : "truncate"
+                    } ${
+                      hasBack
+                        ? wrapTitle
+                          ? "text-[17px] leading-tight"
+                          : "text-[17px] leading-none"
+                        : title.length > 10
+                          ? "text-[28px] leading-none"
+                          : "text-[34px] leading-none"
+                    }`}
+                  >
+                    {title}
+                  </h1>
+                </div>
+                {subtitle ? (
+                  <p
+                    className={`mt-0.5 text-[13px] text-[var(--label-secondary)] ${
+                      monoSubtitle ? "font-mono tracking-[0.02em] [overflow-wrap:anywhere]" : "truncate"
+                    }`}
+                  >
+                    {subtitle}
+                  </p>
+                ) : null}
+              </>
+            )}
           </div>
           {trailing ? <div className="flex shrink-0 items-center gap-1.5">{trailing}</div> : null}
         </div>

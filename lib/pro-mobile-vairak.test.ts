@@ -31,6 +31,8 @@ describe("PRO Vairāk pages on phones", () => {
 
 describe("PRO mobile large title", () => {
   it("shrinks long titles (Konsultācijas) so they are not cut off next to three buttons", () => {
-    expect(read("components/admin/mobile/AdminMobileChrome.tsx")).toContain('title.length > 10 ? "text-[28px] leading-none" : "text-[34px] leading-none"');
+    expect(read("components/admin/mobile/AdminMobileChrome.tsx")).toMatch(
+      /title\.length > 10\s*\?\s*"text-\[28px\] leading-none"\s*:\s*"text-\[34px\] leading-none"/,
+    );
   });
 });

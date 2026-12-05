@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { ADMIN_PARTNER_INPUT_CLASS, ADMIN_PARTNER_LABEL_CLASS } from "@/lib/admin-b2b-partner-form";
 import {
   B2B_INVITE_LEGACY_LABELS,
@@ -30,8 +29,6 @@ function centsPlaceholder(cents: number): string {
 }
 
 export function AdminB2bInvitePanel() {
-  // Telefonā noklusējuma un min. cena - laukā kā placeholder (22.11 makets v2).
-  const phone = useAdminIsPhone();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [lastInvite, setLastInvite] = useState<InviteRow | null>(null);
@@ -105,13 +102,12 @@ export function AdminB2bInvitePanel() {
                     setWalletPrices((prev) => ({ ...prev, [product]: event.target.value }));
                     setError("");
                   }}
-                  placeholder={
-                    phone
-                      ? `${centsPlaceholder(spec.defaultCents)} · min. ${centsPlaceholder(spec.minCents)}`
-                      : centsPlaceholder(spec.defaultCents)
-                  }
+                  placeholder={centsPlaceholder(spec.defaultCents)}
                   inputMode="decimal"
                 />
+                <span className="mt-1 hidden text-[11px] text-slate-500 max-md:block" data-amx-price-min>
+                  Min. {formatB2bWalletEuro(spec.minCents)}
+                </span>
                 <span className="mt-1 block text-[11px] text-slate-500" data-amx-hint>
                   Noklusējums: {formatB2bWalletEuro(spec.defaultCents)} · min. {formatB2bWalletEuro(spec.minCents)}
                 </span>

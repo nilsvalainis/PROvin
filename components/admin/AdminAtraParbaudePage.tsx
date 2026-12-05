@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { AdminVinHandoffBinder } from "@/components/admin/AdminVinHandoffBinder";
 import { AdminVinMemoryPanel } from "@/components/admin/AdminVinMemoryPanel";
@@ -753,26 +753,29 @@ export function AdminAtraParbaudePage({
  * Telefonā paliek 3. posma stikla skats (#1139): VIN pārbaude un Dīlera datu pārbaude kā divi segmenti.
  * Datorā - jaunā «Ātrā pārbaude» lapa. Kamēr nav zināms ekrāna platums, neko nezīmē (lai nepalaiž skenēšanu divreiz).
  */
+function subscribeAdminMobileMq(onStoreChange: () => void) {
+  const mq = window.matchMedia(ADMIN_MOBILE_MQ);
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
+}
+
+function readAdminMobileMq() {
+  return window.matchMedia(ADMIN_MOBILE_MQ).matches;
+}
+
 export function AdminAtraParbaudeShell({
   phoneDealerTab = false,
   ...props
 }: React.ComponentProps<typeof AdminAtraParbaudePage> & { phoneDealerTab?: boolean }) {
-  const [phone, setPhone] = useState<boolean | null>(null);
+  const phone = useSyncExternalStore(subscribeAdminMobileMq, readAdminMobileMq, () => false);
   const dealer = props.dealer;
   const dealerFirst = Boolean(dealer && (phoneDealerTab || dealer.initialRecord || dealer.fromAutoparks || dealer.initialPlate));
   const [tab, setTab] = useState<"vin" | "dilera">(dealerFirst ? "dilera" : "vin");
-  useEffect(() => {
-    const mq = window.matchMedia(ADMIN_MOBILE_MQ);
-    const sync = () => setPhone(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
-  if (phone === null) return null;
+  const showDealerTabs = Boolean(props.isAdmin && dealer);
   if (!phone) return <AdminAtraParbaudePage {...props} />;
   return (
     <>
-      {props.isAdmin && dealer ? (
+      {showDealerTabs ? (
         <div className="px-4 pt-3">
           <AdminMobileSegments
             size="lg"
@@ -785,7 +788,7 @@ export function AdminAtraParbaudeShell({
           />
         </div>
       ) : null}
-      {tab === "dilera" && props.isAdmin && dealer ? (
+      {tab === "dilera" && showDealerTabs && dealer ? (
         <AdminDealerCheckPage
           initialVin={dealer.initialVin}
           initialPlate={dealer.initialPlate}
@@ -796,7 +799,12 @@ export function AdminAtraParbaudeShell({
           initialEntries={dealer.initialEntries}
         />
       ) : (
-        <AdminVinScanPageClient initialVin={props.autoScan ? props.initialVin : ""} footer={props.footer} isAdmin={props.isAdmin} />
+        <AdminVinScanPageClient
+          initialVin={props.autoScan ? props.initialVin : ""}
+          footer={props.footer}
+          isAdmin={props.isAdmin}
+          suppressMobileTitle={showDealerTabs}
+        />
       )}
     </>
   );
