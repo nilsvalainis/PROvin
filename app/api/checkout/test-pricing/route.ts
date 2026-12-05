@@ -5,10 +5,7 @@ import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit-memory";
 import { normalizeVin } from "@/lib/order-field-validation";
 import { invoiceBuyerMetadataFromUnknown } from "@/lib/invoice-buyer";
-import {
-  getCheckoutIntakeCustomFields,
-  stripeCheckoutLocale,
-} from "@/lib/stripe-session";
+import { checkoutCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
 import { stripeAttributionMetadataFromRequest } from "@/lib/ad-attribution";
 import { ATTR_COOKIE_NAME } from "@/lib/cookie-consent";
 import { createMetaEventId } from "@/lib/meta-pixel";
@@ -259,8 +256,11 @@ export async function POST(req: Request) {
     phone_number_collection: { enabled: true },
     billing_address_collection: "auto",
     ...(checkoutEmail.customer_email ? { customer_email: checkoutEmail.customer_email } : {}),
-    /** VIN/saite jau savākti un pārbaudīti formā - Stripe lapā avots + komentārs. */
-    custom_fields: getCheckoutIntakeCustomFields(locale),
+    /**
+     * VIN/saite jau savākti un pārbaudīti formā - Stripe lapā avots + komentārs.
+     * Dīlera datiem arī obligātais «Atskaites mērķis» (trešais lauks, Stripe max 3).
+     */
+    custom_fields: checkoutCustomFields(plan.id, locale),
     metadata: mergeStripeCheckoutMetadata(
       {
         ...stripeAttributionMetadataFromRequest(req.headers.get("cookie"), ATTR_COOKIE_NAME),

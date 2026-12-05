@@ -11,6 +11,7 @@ import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { withDealerSignalsEmailLine, withDealerSignalsMessageBlock } from "@/lib/dealer-signals";
 import { dealerFewRecordsLineNeeded, withDealerFewRecordsEmailLine } from "@/lib/dealer-data-source-note";
+import { dealerReadyOfferForPurpose, type ReportPurpose } from "@/lib/report-purpose";
 
 export type DealerSendChannel = "email" | "whatsapp";
 export type DealerSendSituation = "ready" | "no_data" | "cancelled";
@@ -82,6 +83,11 @@ export type DealerSendMessageInput = {
    * neatkarīgu servisu (Nils 02.12, «A»). Bez saitēm un piedāvājuma.
    */
   recordsCount?: number | null;
+  /**
+   * Oficiālā dīlera «Atskaites mērķis». `own_car` noņem AUDITS piedāvājumu.
+   * Nav lauka - piedāvājums paliek, ja `offer` ir padots (veci pasūtījumi).
+   */
+  reportPurpose?: ReportPurpose | null;
 };
 
 function tidy(text: string): string {
@@ -94,7 +100,7 @@ function tidy(text: string): string {
 
 export function buildDealerSendVars(input: DealerSendMessageInput): Record<string, string> {
   const ready = input.situation === "ready";
-  const offer = ready && input.offer ? input.offer : null;
+  const offer = dealerReadyOfferForPurpose(input.reportPurpose, ready && input.offer ? input.offer : null);
   const refund = input.refundCents != null && input.refundCents > 0 ? formatEurFromCents(input.refundCents) : "";
   return {
     vin: reportReadyVinVar(input.vin),

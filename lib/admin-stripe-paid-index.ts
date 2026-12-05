@@ -5,6 +5,7 @@ import path from "node:path";
 import { get, put } from "@vercel/blob";
 import { parseAdminOrderAttribution } from "@/lib/ad-attribution";
 import type { AdminOrderRow } from "@/lib/admin-orders";
+import { parseReportPurpose } from "@/lib/report-purpose";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import { invalidateStripePaidListCache } from "@/lib/admin-stripe-cache";
 
@@ -49,6 +50,10 @@ function normalizeRow(raw: unknown): AdminOrderRow | null {
     vin: typeof o.vin === "string" ? o.vin : null,
     checkoutLine: typeof o.checkoutLine === "string" ? (o.checkoutLine as AdminOrderRow["checkoutLine"]) : undefined,
     heardAbout: typeof o.heardAbout === "string" && o.heardAbout.trim() ? o.heardAbout.trim() : null,
+    ...(() => {
+      const reportPurpose = parseReportPurpose(o.reportPurpose);
+      return reportPurpose ? { reportPurpose } : {};
+    })(),
     attribution: parseAdminOrderAttribution(o.attribution),
     isDemo: o.isDemo === true,
     isManual: o.isManual === true,
@@ -58,6 +63,11 @@ function normalizeRow(raw: unknown): AdminOrderRow | null {
     packQty: typeof o.packQty === "number" && Number.isFinite(o.packQty) && o.packQty > 0 ? Math.trunc(o.packQty) : null,
     companyName: typeof o.companyName === "string" && o.companyName.trim() ? o.companyName.trim() : null,
   };
+}
+
+/** Webhook rindas nolasīšana no indeksa (testiem un lasīšanai). Nederīgu mērķi nenolasa. */
+export function normalizeStripePaidIndexRow(raw: unknown): AdminOrderRow | null {
+  return normalizeRow(raw);
 }
 
 function normalizeDoc(raw: unknown): StripePaidIndexDoc | null {

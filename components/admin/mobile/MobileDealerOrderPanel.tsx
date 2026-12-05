@@ -461,6 +461,7 @@ export function MobileDealerOrderPanel({
         onRefunded={c.onStripeRefunded}
         risk={risk}
         coverage={coverage}
+        reportPurpose={job?.reportPurpose ?? null}
         onSent={(next, msg) => {
           if (next) c.setMarks(next);
           c.setNotice(msg);

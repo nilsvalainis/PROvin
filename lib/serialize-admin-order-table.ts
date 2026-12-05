@@ -1,3 +1,4 @@
+import { parseReportPurpose, type ReportPurpose } from "@/lib/report-purpose";
 import type { CheckoutLineKind } from "@/lib/stripe-session";
 import { parseAuditResultColor } from "@/lib/admin-audit-result-color";
 import { parseAdminOrderIngest, type AdminOrderIngest } from "@/lib/admin-mobile-ingest";
@@ -22,6 +23,8 @@ export type SerializedAdminOrderTableRow = {
   makeModel: string | null;
   /** Kur klients uzzināja. Tukšs, kamēr Stripe indekss vēl nav atsvaidzināts. */
   heardAbout?: string | null;
+  /** Oficiālā dīlera «Atskaites mērķis». Veciem pasūtījumiem nav. */
+  reportPurpose?: ReportPurpose | null;
   /** 48 h termiņš atzīmēts kā izpildīts (servera persistents). */
   auditComplete?: boolean;
   /** Piepirkuma apmaksas brīdis. 48 h skaita no šī, nevis no pirmā pasūtījuma. */
@@ -85,6 +88,7 @@ type RowInput = {
   vin: unknown;
   makeModel?: unknown;
   heardAbout?: unknown;
+  reportPurpose?: unknown;
   auditComplete?: unknown;
   deadlineFromUnix?: unknown;
   activityUnix?: unknown;
@@ -177,6 +181,7 @@ export function serializeAdminOrderTableRows(rows: RowInput[]): SerializedAdminO
         : undefined;
     const upsellBadge =
       typeof o.upsellBadge === "string" && o.upsellBadge.trim() ? o.upsellBadge.trim() : undefined;
+    const reportPurpose = parseReportPurpose(o.reportPurpose);
     return {
       id: String(o.id ?? ""),
       created,
@@ -198,6 +203,7 @@ export function serializeAdminOrderTableRows(rows: RowInput[]): SerializedAdminO
         o.heardAbout == null || o.heardAbout === undefined || !String(o.heardAbout).trim()
           ? null
           : String(o.heardAbout).trim(),
+      ...(reportPurpose ? { reportPurpose } : {}),
       ...(Boolean(o.auditComplete) ? { auditComplete: true as const } : {}),
       ...urgentFields(o.urgent, o.urgentRefunded),
       ...(Array.isArray(o.clientOrders) && o.clientOrders.length > 0

@@ -11,6 +11,7 @@ import {
   type DealerDataJob,
   type DealerDataJobStatus,
 } from "@/lib/dealer-data-job-types";
+import { parseReportPurpose } from "@/lib/report-purpose";
 import { parseResultMap } from "@/lib/oneauto-block";
 import { mergeOneautoProductResults } from "@/lib/oneauto-to-auto-records";
 
@@ -89,6 +90,10 @@ export function mergeDealerDataJobPatch(
         : {}),
     ...(patch.error ? { error: patch.error } : terminalOrRunning ? {} : current?.error ? { error: current.error } : {}),
     ...(patch.trigger ?? current?.trigger ? { trigger: patch.trigger ?? current?.trigger } : {}),
+    ...(() => {
+      const reportPurpose = parseReportPurpose(patch.reportPurpose) ?? parseReportPurpose(current?.reportPurpose);
+      return reportPurpose ? { reportPurpose } : {};
+    })(),
     ...(patch.paidOutcomes || current?.paidOutcomes
       ? { paidOutcomes: mergeDealerPaidOutcomes(current?.paidOutcomes, patch.paidOutcomes) }
       : {}),
