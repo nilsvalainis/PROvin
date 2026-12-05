@@ -202,6 +202,42 @@ const nextConfig: NextConfig = {
         headers: [...securityHeaders, ...marketingCache],
       },
       {
+        source: "/:locale(lv|en|de|ru)/blogs",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
+        source: "/:locale(lv|en|de|ru)/blogs/:slug*",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
+        source: "/:locale(lv|en|de|ru)/pakalpojumi",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
+        source: "/:locale(lv|en|de|ru)/par-mums",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
+        source: "/:locale(lv|en|de|ru)/biezi-jautajumi",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
+        source: "/:locale(lv|en|de|ru)/lietosanas-noteikumi",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
+        source: "/:locale(lv|en|de|ru)/privatuma-politika",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
+        source: "/:locale(lv|en|de|ru)/vin-koda-parbaude",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
+        source: "/:locale(lv|en|de|ru)/vin-dekoders",
+        headers: [...securityHeaders, ...marketingCache],
+      },
+      {
         source: "/icon",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
