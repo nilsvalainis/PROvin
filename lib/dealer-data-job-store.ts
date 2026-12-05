@@ -22,6 +22,8 @@ import {
   normalizeDealerDataJob,
   type DealerDataJob,
 } from "@/lib/dealer-data-job-types";
+import { isKnownStatusValue } from "@/lib/status-transitions";
+import { warnUndocumentedStatusTransition } from "@/lib/status-transitions-server";
 
 /**
  * Dīlera datu ielases stāvoklis uz servera. Atsevišķi no pasūtījuma melnraksta:
@@ -254,10 +256,16 @@ export async function upsertDealerDataJob(
   opts: { expectRunId?: string } = {},
 ): Promise<DealerDataJob | null> {
   if (!isSafeDealerJobSessionId(sessionId)) return null;
+  if (patch.status !== undefined && !isKnownStatusValue("dealer_data_job", patch.status)) {
+    console.warn("[dealer-data-job-store] upsert rejected unknown status", { sessionId });
+    return null;
+  }
+  let previousStatus: string | null = null;
   let next: DealerDataJob | null = null;
   try {
     next = await casJob(sessionId, (current) => {
       if (opts.expectRunId && current?.runId !== opts.expectRunId) return { value: null };
+      previousStatus = current?.status ?? "pending";
       const merged = normalizeDealerDataJob(mergeDealerDataJobPatch(sessionId, current, patch), sessionId);
       return merged ? { value: merged, next: merged } : { value: null };
     });
@@ -265,7 +273,17 @@ export async function upsertDealerDataJob(
     console.error("[dealer-data-job-store] upsert failed", { sessionId, err });
     return null;
   }
-  if (next) await updatePendingIndex(sessionId, dealerDataJobBelongsInSweepIndex(next));
+  if (next) {
+    await updatePendingIndex(sessionId, dealerDataJobBelongsInSweepIndex(next));
+    if (patch.status !== undefined && previousStatus && previousStatus !== next.status) {
+      void warnUndocumentedStatusTransition({
+        entity: "dealer_data_job",
+        from: previousStatus,
+        to: next.status,
+        target: `dealer_job:${sessionId}`,
+      });
+    }
+  }
   return next;
 }
 
