@@ -57,6 +57,7 @@ import { irissPdAuto1Brief } from "@/lib/iriss-piedavajumi-auto1";
 import { irissPdAdminPhotoSrc } from "@/lib/iriss-piedavajumi-photo-key";
 import { IRISS_PD_ADAPTERS } from "@/lib/iriss-piedavajumi-sources";
 import { irissPdSourceRefHref } from "@/lib/iriss-pd-entry";
+import { irissPdStatusActionConfirm } from "@/lib/operator-confirm-text";
 import {
   IRISS_PD_EXCLUDED_TEMPLATE,
   IRISS_PD_FACTS_TEMPLATE,
@@ -481,15 +482,16 @@ export function PiedavajumsDetail({
     action: IrissPdAction | "create-order" | "fill-from-stock" | "cancel",
     opts: { quiet?: boolean } = {},
   ): Promise<IrissPiedavajums | null> {
+    if (busy) return null;
     let extra: { text?: string } = {};
     if (action === "cancel") {
       const reason = window.prompt(`${IRISS_PD_CANCEL_CONFIRM_LV}\n\nIemesls (nav obligāts):`, "");
       if (reason === null) return null;
       extra = { text: reason };
     }
-    if (action === "decline" && !window.confirm("Atzīmēt piedāvājumu kā noraidītu?")) return null;
-    if (action === "approve" && !window.confirm("Atzīmēt kā apstiprinātu? Tiks izveidots/rezervēts Pasūtījums.")) return null;
-    if (action === "reopen" && !window.confirm("Atjaunot piedāvājumu? Klients saitē atkal varēs apstiprināt vai noraidīt.")) return null;
+    if (action === "decline" && !window.confirm(irissPdStatusActionConfirm("decline", label))) return null;
+    if (action === "approve" && !window.confirm(irissPdStatusActionConfirm("approve", label))) return null;
+    if (action === "reopen" && !window.confirm(irissPdStatusActionConfirm("reopen", label))) return null;
     if (dirty && !(await save())) return null;
     setBusy(action);
     setErr("");
@@ -566,6 +568,7 @@ export function PiedavajumsDetail({
   }
 
   async function remove() {
+    if (busy) return;
     if (!window.confirm(irissPdDeleteConfirm(label))) return;
     setBusy("delete");
     setErr("");

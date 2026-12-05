@@ -38,6 +38,7 @@ import {
   type IrissPasutijumsRecord,
 } from "@/lib/iriss-pasutijumi-types";
 import { applyIrissOrderStage } from "@/lib/iriss-order-stage";
+import { irissPasutijumsTrashConfirmHeading } from "@/lib/operator-confirm-text";
 import {
   IRISS_LIST_STATUS_FILTER_EVENT,
   IrissPasutijumiStatusFilter,
@@ -558,9 +559,14 @@ export function IrissPasutijumiListClient({
     [patchRow],
   );
 
+  const deleteTargetRow = useMemo(
+    () => (deleteTargetId ? localRows.find((r) => r.id === deleteTargetId) ?? null : null),
+    [deleteTargetId, localRows],
+  );
+
   const onConfirmDelete = useCallback(async () => {
     const id = deleteTargetId;
-    if (!id) return;
+    if (!id || actionBusy) return;
     setActionBusy(id);
     try {
       const res = await fetch(`/api/admin/iriss-pasutijumi/${encodeURIComponent(id)}`, {
@@ -576,7 +582,7 @@ export function IrissPasutijumiListClient({
     } finally {
       setActionBusy(null);
     }
-  }, [closeOtherSwipes, deleteTargetId]);
+  }, [actionBusy, closeOtherSwipes, deleteTargetId]);
 
   const onRestore = useCallback(async (id: string) => {
     setActionBusy(id);
@@ -886,7 +892,12 @@ export function IrissPasutijumiListClient({
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-base font-semibold text-[var(--ink)]">
-              Pārvietot pasūtījumu uz Miskasti? To var atjaunot sadaļā Miskaste.
+              {deleteTargetRow
+                ? irissPasutijumsTrashConfirmHeading({
+                    brandModel: deleteTargetRow.brandModel,
+                    vin: deleteTargetRow.vin,
+                  })
+                : "Pārvietot pasūtījumu uz Miskasti? To var atjaunot sadaļā Miskaste."}
             </h2>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
