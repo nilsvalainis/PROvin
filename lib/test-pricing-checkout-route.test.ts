@@ -124,6 +124,25 @@ describe("test-pricing checkout robežas", () => {
     expect(params.custom_text?.submit?.message).toContain("Ja neatradīsim nevienu ierakstu - atgriezīsim naudu");
   });
 
+  it("dīlera sesijai ir 3 custom lauki, premium paliek pie 2", async () => {
+    const dealer = await post({ ...valid, planId: "dealer", vin: "ZZ9999", dealerConsent: 1 });
+    expect(dealer.status).toBe(200);
+    const dealerFields = (state.created[0] as { custom_fields: { key: string; optional?: boolean; label: { custom: string }; dropdown?: { options: { label: string; value: string }[] } }[] }).custom_fields;
+    expect(dealerFields.map((f) => f.key)).toEqual(["heard_about", "client_comment", "report_purpose"]);
+    const purpose = dealerFields[2]!;
+    expect(purpose.optional).toBe(false);
+    expect(purpose.label.custom).toBe("Atskaites mērķis");
+    expect(purpose.dropdown?.options).toEqual([
+      { label: "Pārbaudu auto pirms pirkuma", value: "pre_purchase" },
+      { label: "Pārbaudu savu auto", value: "own_car" },
+    ]);
+    state.created.length = 0;
+    const premium = await post(valid);
+    expect(premium.status).toBe(200);
+    const premiumFields = (state.created[0] as { custom_fields: { key: string }[] }).custom_fields;
+    expect(premiumFields.map((f) => f.key)).toEqual(["heard_about", "client_comment"]);
+  });
+
   it("citiem produktiem piekrišana nav vajadzīga un metadata to neraksta", async () => {
     const res = await post(valid);
     expect(res.status).toBe(200);

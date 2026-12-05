@@ -17,6 +17,7 @@ import {
   auditCompletedEmailHtml,
   b2bProvinEmailHtml,
   dealerDataOperatorMessageEmailHtml,
+  dealerReadyTextForPurpose,
   listingPeekCustomerCommentHtml,
   listingPeekOfferCta,
   type ListingPeekOffer,
@@ -50,6 +51,7 @@ import { formatEmailAmountEur, provinEmailSubject } from "@/lib/email/email-subj
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
 import { withContractNotePlain } from "@/lib/email/client-email-contact";
 import { dealerRefundEmailCopy, paymentConfirmationCopy, resolveClientEmailLang } from "@/lib/email/client-lang-email-copy";
+import { insertReportPurposeLine, reportPurposeConfirmationLine, type ReportPurpose } from "@/lib/report-purpose";
 import { insertUrgentTextLines, urgentPaymentEmailLines } from "@/lib/email/urgent-email-lines";
 import type { UrgentPhase, UrgentProduct } from "@/lib/urgent-order";
 import { buildInvoiceDownloadUrl } from "@/lib/thanks-session";
@@ -445,6 +447,8 @@ export async function sendPaymentConfirmationEmail(opts: {
   } | null;
   /** «Steidzami» piepirkums (Stripe metadata): e-pastā rindas «Steidzami · +19,99 €» un «Gatavs: ...». */
   urgent?: { product: UrgentProduct; phase: UrgentPhase | null; priceCents: number; deadlineIso: string } | null;
+  /** Oficiālā dīlera «Atskaites mērķis». Bez vērtības rindu neliek. */
+  reportPurpose?: ReportPurpose | null;
 }): Promise<void> {
   const transport = getSmtpTransport();
   if (!transport) {
@@ -473,10 +477,12 @@ export async function sendPaymentConfirmationEmail(opts: {
   };
   const paymentRendered = foreign ? null : resolveMessageSync("email.payment_confirmation", paymentVars, { doc });
   const urgentLines = opts.urgent ? urgentPaymentEmailLines(opts.urgent, emailLang) : [];
+  const purposeLine = reportPurposeConfirmationLine(opts.reportPurpose, emailLang);
   const html =
-    (urgentLines.length > 0 ? null : paymentRendered?.html) ??
+    (urgentLines.length > 0 || purposeLine ? null : paymentRendered?.html) ??
     paymentConfirmationHtml({
       ...(urgentLines.length > 0 ? { extraLines: urgentLines } : {}),
+      ...(purposeLine ? { purposeLine } : {}),
       invoiceUrl,
       amountLine,
       vin: opts.vin?.trim() || "-",
@@ -506,7 +512,7 @@ export async function sendPaymentConfirmationEmail(opts: {
       "",
       `Rēķins PDF formātā ir pievienots šim e-pastam. To var lejupielādēt arī šeit: ${invoiceUrl}`,
     ].join("\n");
-  const text = insertUrgentTextLines(baseText, amountLine, urgentLines);
+  const text = insertReportPurposeLine(insertUrgentTextLines(baseText, amountLine, urgentLines), amountLine, purposeLine);
   const subject = foreign?.subject ?? paymentRendered?.subject ?? provinEmailSubject("Maksājums saņemts", { vin: opts.vin });
 
   try {
@@ -1164,7 +1170,11 @@ export async function sendDealerDataOperatorEmail(opts: {
   const subject = opts.subject.trim().slice(0, 180);
   const b2bClient = opts.b2bClient === true;
   // B2B paraksts tikai «PROVIN» (Nils 25.11) - arī rediģētā tekstā.
-  const text = b2bClient ? applyB2bSignature(opts.text.trim()) : opts.text.trim();
+  const purposeText =
+    opts.context?.situation === "ready"
+      ? dealerReadyTextForPurpose(opts.text, opts.context.reportPurpose)
+      : opts.text;
+  const text = b2bClient ? applyB2bSignature(purposeText.trim()) : purposeText.trim();
   if (!subject || !text) {
     throw new Error("missing_subject_or_text");
   }

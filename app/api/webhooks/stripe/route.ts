@@ -256,6 +256,7 @@ async function fulfillPaidCheckoutSession(
                   clientLangSignals: clientLangSignalsFromSession(session),
                 }).lang,
                 invoiceAttachment,
+                reportPurpose: order.reportPurpose,
                 urgent: (() => {
                   const u = parseUrgentMetadata(session.metadata);
                   if (!u) return null;
@@ -364,7 +365,11 @@ async function startPaidOrderDownstream(
     isDealerDataAutoFetchOrder({ checkoutLine, amountTotalCents: session.amount_total })
   ) {
     const vin = order.vin;
-    const queued = await enqueueDealerDataJob({ sessionId: session.id, vin }).catch((err) => {
+    const queued = await enqueueDealerDataJob({
+      sessionId: session.id,
+      vin,
+      reportPurpose: order.reportPurpose,
+    }).catch((err) => {
       console.error("[stripe webhook] dealer data enqueue:", err);
       return false;
     });
@@ -470,6 +475,7 @@ async function startPaidOrderDownstream(
               sessionId: session.id,
               vin: effectiveVin,
               cronAfterMs: 0,
+              reportPurpose: order.reportPurpose,
             });
             console.info("[stripe webhook] dealer data job queued (plate)", { sessionId: session.id, queuedPlate });
           } else {
@@ -477,6 +483,7 @@ async function startPaidOrderDownstream(
               sessionId: session.id,
               plate: plateForDealer,
               reason: plateFailReason || "vin_not_found",
+              reportPurpose: order.reportPurpose,
             });
             console.warn("[stripe webhook] dealer data: no VIN", { sessionId: session.id });
           }

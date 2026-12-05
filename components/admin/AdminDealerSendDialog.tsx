@@ -30,6 +30,7 @@ import {
   type DealerSendOptions,
   type DealerSendSituation,
 } from "@/lib/dealer-send-message";
+import { dealerReadyAuditsOfferVisible, type ReportPurpose } from "@/lib/report-purpose";
 import { applyB2bSignature } from "@/lib/messages/localized-templates";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 import type { OrderClientMarks } from "@/lib/order-client-marks";
@@ -171,6 +172,8 @@ type Props = {
   risk?: DealerDataRisk | null;
   /** Pārklājuma žetons («Pārklājums: zems - Audi 2013-2016»). */
   coverage?: DealerCoverageBadge | null;
+  /** Oficiālā dīlera «Atskaites mērķis». Nav - piedāvājums kā līdz šim. */
+  reportPurpose?: ReportPurpose | null;
 };
 
 const seg = clientSendSegClass;
@@ -215,13 +218,15 @@ export function AdminDealerSendDialog({
   onRefunded,
   risk = null,
   coverage = null,
+  reportPurpose = null,
 }: Props) {
+  const offerPolicy = dealerReadyAuditsOfferVisible(reportPurpose);
   const newInLatvia = risk?.newInLatvia === true;
   /** Dīlera ierakstu skaits (1-3 -> teikums «Ierakstu ir maz» e-pastā). */
   const recordsCount = risk?.records?.count ?? null;
   const [channel, setChannel] = useState<DealerSendChannel>("email");
   const [situation, setSituation] = useState<DealerSendMode>(defaultSituation);
-  const [opts, setOpts] = useState<DealerSendOptions>({ offer: false, review: false });
+  const [opts, setOpts] = useState<DealerSendOptions>({ offer: offerPolicy === true, review: false });
   const [offer, setOffer] = useState<DealerSendOffer | null>(null);
   const [doc, setDoc] = useState<MessageTemplatesDoc | null>(cachedAdminMessageTemplatesDoc);
   // Sākuma temats un teksts jau pirmajā renderēšanā (no veidnes), nevis tukši līdz efektam.
@@ -245,6 +250,7 @@ export function AdminDealerSendDialog({
       signalsBlock: signalsBlockFor(defaultSituation),
       newInLatvia,
       recordsCount,
+      reportPurpose,
     }),
   );
   // Izsoļu arhīvs: stāvoklis tikai kamēr logs atvērts.
@@ -281,7 +287,7 @@ export function AdminDealerSendDialog({
     if (!open) return;
     setChannel("email");
     setSituation(defaultSituation);
-    setOpts({ offer: false, review: false });
+    setOpts({ offer: dealerReadyAuditsOfferVisible(reportPurpose) === true, review: false });
     setErr(null);
     setPdfLink(null);
     setExtraItems([]);
@@ -290,7 +296,7 @@ export function AdminDealerSendDialog({
     setShowPrices(false);
     setSignalsInText(!signalsAlreadySentNote);
     void loadAdminMessageTemplatesDoc().then((d) => d && setDoc(d));
-  }, [open, defaultSituation, signalsAlreadySentNote]);
+  }, [open, defaultSituation, signalsAlreadySentNote, reportPurpose]);
 
   useEffect(() => {
     if (!open || !b2cRefundRoute) return;
@@ -424,10 +430,11 @@ export function AdminDealerSendDialog({
       signalsBlock,
       newInLatvia,
       recordsCount,
+      reportPurpose,
     });
     setSubject(m.subject ?? "");
     setText(m.text);
-  }, [open, channel, situation, b2b, vin, msgRefundCents, opts, offer, doc, pdfLang, bridge?.dealerSignalsOn, signalsBlock, newInLatvia, recordsCount]);
+  }, [open, channel, situation, b2b, vin, msgRefundCents, opts, offer, doc, pdfLang, bridge?.dealerSignalsOn, signalsBlock, newInLatvia, recordsCount, reportPurpose]);
 
   const busyClose = useModalBackdropClose(onClose, busy === null);
   // 22.11 (Nils, iPhone): telefona doks (Kopēt VIN · VIN SCAN · PDF …) nedrīkst aizsegt «Sūtīt e-pastu».
@@ -462,6 +469,11 @@ export function AdminDealerSendDialog({
     },
     [offer, sessionId],
   );
+
+  useEffect(() => {
+    if (!open || offerPolicy !== true || situation !== "ready" || offer || !opts.offer || busy) return;
+    void toggle("offer", true);
+  }, [open, offerPolicy, situation, offer, opts.offer, busy, toggle]);
 
   const sendFlags = () => {
     const sit: DealerSendSituation = situation === "archive" ? "no_data" : situation;
@@ -900,7 +912,7 @@ export function AdminDealerSendDialog({
         )
       ) : ready ? (
         <div className="space-y-1.5">
-          {priceBox ? (
+          {priceBox && offerPolicy !== false ? (
             <label
               className={`amx-card flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 max-md:min-h-[54px] max-md:items-center max-md:gap-3 max-md:px-3.5 ${
                 opts.offer ? "border-slate-900" : "border-slate-200"
