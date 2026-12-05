@@ -65,6 +65,7 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
   narrowSwipeViewport,
   dragReorderEnabled,
   offerBadge = null,
+  onBeforeNavigateToOrder,
 }: {
   row: IrissPasutijumsListRow;
   /** Jaunākā piedāvājuma saite: Apstiprināts / Noraidīts / Beidzies / atlicis (T4). */
@@ -82,6 +83,8 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
   closeOtherSwipes: (exceptId: string) => void;
   narrowSwipeViewport: boolean;
   dragReorderEnabled: boolean;
+  /** Pirms ieiešanas pasūtījuma detaļā - saglabā saraksta ritināšanu (Atpakaļ). */
+  onBeforeNavigateToOrder?: () => void;
 }) {
   const reorderDragControls = useDragControls();
   const swipeDragControls = useDragControls();
@@ -228,7 +231,10 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
       <Link
         href={`${href}?room=search`}
         prefetch={false}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          onBeforeNavigateToOrder?.();
+        }}
         onPointerDown={(e) => e.stopPropagation()}
         className="iriss-pas-hits pointer-events-auto relative z-10 inline-flex h-7 max-w-full items-center whitespace-nowrap rounded-full bg-[var(--news-bg,var(--ink))] px-2.5 text-[12px] font-semibold tabular-nums text-[var(--news-fg,var(--onink,#fff))]"
       >
@@ -347,6 +353,10 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
         onPointerEnter={prefetchRow}
         onPointerDown={prefetchRow}
         onFocus={prefetchRow}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          onBeforeNavigateToOrder?.();
+        }}
         aria-label={`Atvērt pasūtījumu: ${row.brandModel}`}
         className="absolute inset-0 z-0 rounded-[18px]"
       />

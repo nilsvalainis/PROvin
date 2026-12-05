@@ -90,7 +90,7 @@ export async function IrissSection({ editorialColumn = false }: { editorialColum
 
   if (editorialColumn) {
     return (
-      <div id="kas-ir-iriss" className="home-body-ink scroll-mt-16 pb-0 pt-6 sm:pt-8">
+      <div id="kas-ir-iriss" className="home-body-ink provin-hash-scroll-margin pb-0 pt-6 sm:pt-8">
         <span id="kas-stav-aiz-provin" className="sr-only" aria-hidden tabIndex={-1} />
         {core}
       </div>
@@ -98,7 +98,7 @@ export async function IrissSection({ editorialColumn = false }: { editorialColum
   }
 
   return (
-    <section id="kas-ir-iriss" className="home-body-ink relative scroll-mt-16 bg-transparent pb-0 pt-6 sm:pt-8">
+    <section id="kas-ir-iriss" className="home-body-ink provin-hash-scroll-margin relative bg-transparent pb-0 pt-6 sm:pt-8">
       <span id="kas-stav-aiz-provin" className="sr-only" aria-hidden tabIndex={-1} />
       <div className="demo-design-dir__shell relative">{core}</div>
     </section>

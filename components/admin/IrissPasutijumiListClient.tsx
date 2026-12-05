@@ -4,7 +4,10 @@ import { irissOfferListBadge, type IrissOfferLinkSummaryEntry } from "@/lib/iris
 import { ChevronDown, Search } from "lucide-react";
 import { Reorder } from "framer-motion";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useAdminListScrollRestore } from "@/hooks/useAdminListScrollRestore";
+import { buildListScrollRouteKey, readInitialListLimitFromRestore } from "@/lib/list-scroll-restore";
 import { AdminCollapsedMenuButton } from "@/components/admin/AdminCollapsedMenuButton";
 import { AdminIrissOrdersExportButton } from "@/components/admin/AdminIrissOrdersExportButton";
 import { IrissGoogleContactsBackfillButton } from "@/components/admin/IrissGoogleContactsBackfillButton";
@@ -187,6 +190,10 @@ export function IrissPasutijumiListClient({
   /** orderId -> jaunākā piedāvājuma saites stāvoklis (offer-links/summary.json). */
   offerSummary?: Record<string, IrissOfferLinkSummaryEntry>;
 }) {
+  const pathname = usePathname() ?? "";
+  const searchParams = useSearchParams();
+  const listRouteKey = buildListScrollRouteKey(pathname, searchParams?.toString() ?? "");
+
   const [badgeNow, setBadgeNow] = useState(() => Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setBadgeNow(Date.now()), 60_000);
@@ -219,7 +226,8 @@ export function IrissPasutijumiListClient({
   const [statusFilter, setStatusFilter] = useState<IrissListStatusFilterState>(() => readIrissListStatusFilter());
   const [trashOn, setTrashOn] = useState(() => readIrissListTrashFilter());
   const [searchOnOnly, setSearchOnOnly] = useState(() => readIrissListSearchOnFilter());
-  const [listLimit, setListLimit] = useState(IRISS_ORDERS_LIST_PAGE);
+  const [listLimit, setListLimit] = useState(() => readInitialListLimitFromRestore(listRouteKey, IRISS_ORDERS_LIST_PAGE));
+  const { persistBeforeOrderNavigation } = useAdminListScrollRestore(listLimit);
   const listSentinelRef = useRef<HTMLDivElement>(null);
   const narrowSwipeViewport = useNarrowIrissSwipeViewport();
   const swipeClosersRef = useRef<Map<string, () => void>>(new Map());
@@ -421,9 +429,13 @@ export function IrissPasutijumiListClient({
   const shownPinnedRows = dragReorderEnabled ? pinnedRows : listWindow.items.filter((r) => Boolean(r.pinnedAt));
   const shownUnpinnedRows = dragReorderEnabled ? unpinnedRows : listWindow.items.filter((r) => !r.pinnedAt);
 
+  const listFilterSig = `${searchQuery}\0${JSON.stringify(statusFilter)}\0${trashOn}\0${searchOnOnly}\0${sortMode}`;
+  const prevListFilterSigRef = useRef(listFilterSig);
   useEffect(() => {
+    if (prevListFilterSigRef.current === listFilterSig) return;
+    prevListFilterSigRef.current = listFilterSig;
     setListLimit(IRISS_ORDERS_LIST_PAGE);
-  }, [searchQuery, statusFilter, trashOn, searchOnOnly, sortMode]);
+  }, [listFilterSig]);
 
   useEffect(() => {
     if (dragReorderEnabled || !listWindow.hasMore) return;
@@ -631,6 +643,7 @@ export function IrissPasutijumiListClient({
       narrowSwipeViewport={narrowSwipeViewport}
       dragReorderEnabled={dragReorderEnabled}
       offerBadge={irissOfferListBadge(offerSummary[row.id], badgeNow)}
+      onBeforeNavigateToOrder={persistBeforeOrderNavigation}
     />
   );
 

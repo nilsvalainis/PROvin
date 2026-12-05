@@ -72,6 +72,7 @@ import { CtrListTag } from "@/components/admin/AdminCheckThisRegTask";
 import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks";
 import { AdminVinNotSeventeenFlag } from "@/components/admin/AdminVinNotSeventeenFlag";
 import { shouldOpenAdminOrderFromRowClick } from "@/lib/admin-vin-urls";
+import { useAdminListScrollRestore } from "@/hooks/useAdminListScrollRestore";
 import { isManualUnpaidAdminOrder, MANUAL_UNPAID_LABEL_LV } from "@/lib/admin-orders-manual-unpaid";
 import {
   AUDIT_RESULT_COLORS,
@@ -860,6 +861,7 @@ export function AdminOrdersTable({
   const swipeRef = useRef<{ id: string; x: number; dx: number } | null>(null);
   const lastSwipeDx = useRef(0);
   const pathname = usePathname();
+  const { persistBeforeOrderNavigation } = useAdminListScrollRestore();
   const deadlineFilter = parseAdminOrdersDeadlineFilter(searchParams?.get(ADMIN_ORDERS_DEADLINE_PARAM));
   // Laiks tikai pēc ielādes, lai serveris un pārlūks renderē vienu un to pašu.
   const [deadlineNow, setDeadlineNow] = useState<number | null>(null);
@@ -1166,6 +1168,7 @@ export function AdminOrdersTable({
               window.open(v.orderHref, "_blank", "noopener,noreferrer");
               return;
             }
+            persistBeforeOrderNavigation();
             router.push(v.orderHref);
           };
           return (
@@ -1238,6 +1241,7 @@ export function AdminOrdersTable({
                   : (e) => {
                       if (e.key !== "Enter" && e.key !== " ") return;
                       e.preventDefault();
+                      persistBeforeOrderNavigation();
                       router.push(v.orderHref);
                     }
               }
@@ -1487,6 +1491,7 @@ export function AdminOrdersTable({
                   window.open(orderHref, "_blank", "noopener,noreferrer");
                   return;
                 }
+                persistBeforeOrderNavigation();
                 router.push(orderHref);
               };
               const mm = isPack ? packLabel : o.makeModel?.trim() || "";
@@ -1635,7 +1640,15 @@ export function AdminOrdersTable({
                       {isPack ? (
                         <span className="truncate text-[13.5px] text-[#1d1d1f]">{primaryClient}</span>
                       ) : (
-                        <Link href={orderHref} className="admin-nav-link truncate text-[13.5px] text-[#1d1d1f] hover:underline" aria-label={`Atvērt pasūtījumu: ${primaryClient}`}>
+                        <Link
+                          href={orderHref}
+                          className="admin-nav-link truncate text-[13.5px] text-[#1d1d1f] hover:underline"
+                          aria-label={`Atvērt pasūtījumu: ${primaryClient}`}
+                          onClick={(e) => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                            persistBeforeOrderNavigation();
+                          }}
+                        >
                           {primaryClient}
                         </Link>
                       )}
