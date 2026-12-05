@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ADMIN_B2B_BTN_SOLID } from "@/components/admin/AdminB2bAction";
 import { ADMIN_PARTNER_INPUT_CLASS, ADMIN_PARTNER_LABEL_CLASS } from "@/lib/admin-b2b-partner-form";
 import type { B2bPartnerEmbedSettings, B2bPartnerEmbedTone } from "@/lib/b2b-partner-embed";
+import { formatMoneyEur } from "@/lib/format-money";
 
 export type AdminPartnerBusinessSale = { id: string; created: number; amountCents: number; vin: string };
 
@@ -179,14 +180,14 @@ export function AdminB2bPartnerEmbed({
           <>
             <p className="mt-1 text-xs text-slate-500">
               Kopā: {sales.length} ·{" "}
-              {(sales.reduce((n, x) => n + x.amountCents, 0) / 100).toFixed(2).replace(".", ",")} €
+              {formatMoneyEur(sales.reduce((n, x) => n + x.amountCents, 0), "EUR")}
             </p>
             <ul className="mt-3 divide-y divide-slate-100 text-sm">
               {sales.map((x) => (
                 <li key={x.id} className="flex justify-between gap-3 py-2">
                   <span className="tabular-nums text-slate-500">{formatSaleAt(x.created)}</span>
                   <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-slate-800">{x.vin || "-"}</span>
-                  <span className="tabular-nums text-slate-800">{(x.amountCents / 100).toFixed(2).replace(".", ",")} €</span>
+                  <span className="tabular-nums text-slate-800">{formatMoneyEur(x.amountCents, "EUR")}</span>
                 </li>
               ))}
             </ul>

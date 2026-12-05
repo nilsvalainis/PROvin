@@ -21,8 +21,8 @@ describe("formatOrderTimestampSec", () => {
 
 describe("formatMoneyEur", () => {
   it("formats valid cents", () => {
-    const s = formatMoneyEur(7999, "EUR");
-    expect(s).toMatch(/79/);
+    expect(formatMoneyEur(7999, "EUR")).toBe("79,99 €");
+    expect(formatMoneyEur(450, "USD")).toBe("4,50 $");
   });
 
   it("returns ASCII hyphen for invalid amounts", () => {

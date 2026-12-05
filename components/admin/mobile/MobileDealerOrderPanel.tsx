@@ -23,6 +23,7 @@ import {
   describeDealerDataJob,
   type DealerDataJob,
 } from "@/lib/dealer-data-job-types";
+import { formatKmGrouped } from "@/lib/miles-to-km";
 import { formatRigaDayTime } from "@/lib/order-client-marks";
 import { openWindowSyncThen, PDF_PREPARING_HTML } from "@/lib/admin-open-window";
 import { requestOpenAdminBlock } from "@/lib/admin-mobile-ds";
@@ -70,7 +71,8 @@ function shortDate(d: string): string {
 function formatKm(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   if (!digits) return "";
-  return `${Number(digits).toLocaleString("lv-LV").replace(/ |,/g, " ")} km`;
+  const n = Number.parseInt(digits, 10);
+  return Number.isFinite(n) ? `${formatKmGrouped(n)} km` : "";
 }
 
 /** Servisa ieraksti telefona kopsavilkumam (tukšās rindas izlaiž). */

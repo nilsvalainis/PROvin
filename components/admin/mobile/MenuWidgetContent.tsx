@@ -3,6 +3,7 @@ import { menuRowsFor, type MenuCatalogItem, type MenuSize } from "@/lib/admin-me
 import type { ProHomeSummary, ProHomeTile } from "@/lib/admin-pro-home";
 import { formatAdminMobileDeadlineTag } from "@/lib/admin-mobile-ds";
 import type { IrissMobilePlateStripItem } from "@/lib/iriss-mobile-plate-strip";
+import { formatMoneyEur } from "@/lib/format-money";
 
 export type MenuWidgetData = {
   irissLogistics: number;
@@ -95,11 +96,11 @@ export function renderProWidget(item: MenuCatalogItem, size: MenuSize, data: Men
     }
     case "w-pro-ienemumi": {
       const t = pro?.today;
-      const eur = t ? Math.round(t.revenueCents / 100).toLocaleString("lv-LV") : null;
+      const eur = t ? formatMoneyEur(t.revenueCents, "EUR") : null;
       return (
         <>
           <span className="mw-big">
-            <span className="mw-num">{eur == null ? "…" : `${eur} €`}</span>
+            <span className="mw-num">{eur == null ? "…" : eur}</span>
           </span>
           <span className="mw-label">{t ? `${t.count} ${t.count === 1 ? "maksājums" : "maksājumi"} šodien` : "šodien"}</span>
         </>

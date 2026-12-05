@@ -80,14 +80,14 @@ describe("CARFAX ASV parsētājs", () => {
     expect(milesToKmDigits("62,150")).toBe("100021");
   });
 
-  it("servisa ieraksti -> dīlera servisa vēsture (km, vieta ar ASV, darbi LV, jūdzes iekavās)", () => {
+  it("servisa ieraksti -> dīlera servisa vēsture (km, vieta ar ASV, darbi LV, bez jūdzēm tekstā)", () => {
     const works = carfaxUsServiceWorks(parsed.records);
     expect(works).toHaveLength(11);
     expect(works[works.length - 1]).toEqual({
       date: "15.02.2022",
       odometer: "100021",
       location: "Valvoline Instant Oil Change, Portland, OR, ASV",
-      works: "Apkope: eļļas un filtra maiņa (62 150 mi)",
+      works: "Apkope: eļļas un filtra maiņa",
     });
     const merged = mergeCarfaxUsServiceWorks([], parsed.records);
     expect(merged.added).toBe(11);
