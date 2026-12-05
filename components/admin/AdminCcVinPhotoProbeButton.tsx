@@ -8,6 +8,7 @@ import {
   buildCheckcarVinReportUrl,
   normalizeVinForServiceUrls,
 } from "@/lib/admin-vin-urls";
+import { detachOpener } from "@/lib/admin-open-window";
 
 type ProbeDetail = {
   vin?: string;
@@ -141,6 +142,7 @@ export function AdminCcVinPhotoProbeButton({
           event.preventDefault();
           const popup = window.open(href, "_blank");
           probeWindowRef.current = popup;
+          detachOpener(popup);
           if (!popup) {
             setAvailability("error");
             setErrorText("Pārlūks bloķēja jauno cilni.");

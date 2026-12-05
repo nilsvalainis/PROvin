@@ -24,6 +24,7 @@ import {
   SOURCE_BLOCK_ADMIN_TITLE_SIZE_CLASS,
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
+import { detachOpener } from "@/lib/admin-open-window";
 import { csddTrafficLevel, ltabTrafficLevel, type TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import {
   consultationClientTabLevel,
@@ -454,6 +455,7 @@ export function ConsultationDetailWorkspace({
     w.document.open();
     w.document.write(html);
     w.document.close();
+    detachOpener(w);
     const printTitle = "PROVIN_SELECT_Konsultacija.pdf";
     const schedulePrint = () => {
       try {

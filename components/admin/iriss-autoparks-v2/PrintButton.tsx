@@ -46,6 +46,7 @@ export function printA4Mode(nav?: NavLike): "iframe" | "open" {
 export function startIframePrint(doc: Document, href: string): HTMLIFrameElement {
   const frame = doc.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
+  frame.setAttribute("title", "Druka");
   frame.tabIndex = -1;
   // Ārpus ekrāna, bet ar A4 izmēru - nulles izmēra iframe dažos pārlūkos drukā tukšu lapu.
   Object.assign(frame.style, { position: "fixed", left: "-10000px", top: "0", width: "794px", height: "1123px", border: "0" });

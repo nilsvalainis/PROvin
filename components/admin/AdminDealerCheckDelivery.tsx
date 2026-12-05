@@ -11,6 +11,7 @@ import {
   dealerCheckDeliveryLine,
   dealerCheckServerPdfHref,
 } from "@/lib/dealer-check-delivery";
+import { detachOpener } from "@/lib/admin-open-window";
 
 const btnGray =
   "flex-1 rounded-[10px] bg-[#f2f2f7] px-4 py-2.5 text-[13.5px] font-semibold text-[#111] disabled:opacity-45 sm:flex-none";
@@ -111,8 +112,10 @@ export function AdminDealerCheckDelivery({
         return;
       }
       const href = dealerCheckServerPdfHref(record.id);
-      if (w) w.location.href = href;
-      else window.location.href = href;
+      if (w) {
+        w.location.href = href;
+        detachOpener(w);
+      } else window.location.href = href;
     } finally {
       setWorking("");
     }

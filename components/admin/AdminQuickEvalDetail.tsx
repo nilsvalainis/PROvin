@@ -12,6 +12,7 @@ import { AdminVinHistoryList } from "@/components/admin/AdminVinHistoryList";
 import { quickEvalNordicSearchLinks } from "@/lib/quick-eval-vin-scan";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
 import type { QuickEvalV4View } from "@/lib/quick-eval-v4";
+import { detachOpener } from "@/lib/admin-open-window";
 import { isProvinUserscriptPresent } from "@/lib/provin-userscript-presence";
 
 const FACT_TONE = { ok: "text-emerald-700", warn: "text-amber-700", bad: "text-rose-700" } as const;
@@ -203,6 +204,7 @@ function CcVinChip({ peekId, vin, count, at }: { peekId: string; vin: string; co
         e.preventDefault();
         const popup = window.open(href, "_blank");
         popupRef.current = popup;
+        detachOpener(popup);
         if (!popup) {
           setState("error");
           setErr("pārlūks bloķēja cilni");
