@@ -31,9 +31,12 @@ export async function POST(req: Request) {
   if (!irissOfferLinkRequestIsSameOrigin(req)) return hidden();
   const ipRl = await checkRateLimit(`iriss-offer-respond:${clientIp(req)}`, 20, 10 * 60 * 1000);
   if (!ipRl.ok) return hidden();
+  const MAX_BODY_BYTES = 8 * 1024;
   let body: { token?: unknown; action?: unknown; text?: unknown };
   try {
-    body = (await req.json()) as { token?: unknown; action?: unknown; text?: unknown };
+    const raw = await req.text();
+    if (raw.length > MAX_BODY_BYTES) return hidden();
+    body = JSON.parse(raw) as { token?: unknown; action?: unknown; text?: unknown };
   } catch {
     return hidden();
   }

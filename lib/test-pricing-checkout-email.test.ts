@@ -24,6 +24,14 @@ describe("parseOptionalCheckoutEmail", () => {
     });
   });
 
+  it("apgriež īpaši garu, bet formāti derīgu e-pastu", () => {
+    const local = "a".repeat(280);
+    const long = `${local}@example.lv`;
+    const r = parseOptionalCheckoutEmail(long);
+    expect(r.ok).toBe(true);
+    if (r.ok && r.email) expect(r.email.length).toBeLessThanOrEqual(320);
+  });
+
   it("rejects filled but invalid values", () => {
     const bad = parseOptionalCheckoutEmail("nav-epasts");
     expect(bad.ok).toBe(false);

@@ -1,4 +1,4 @@
-import { isValidOrderEmail } from "@/lib/order-field-validation";
+import { clipOrderEmail, isValidOrderEmail } from "@/lib/order-field-validation";
 
 export const CHECKOUT_EMAIL_METADATA_KEY = "customer_email";
 
@@ -11,7 +11,7 @@ export function parseOptionalCheckoutEmail(
 ): { ok: true; email: string | null } | { ok: false; error: string } {
   if (raw == null) return { ok: true, email: null };
   if (typeof raw !== "string") return { ok: false, error: errorMessage };
-  const email = raw.trim();
+  const email = clipOrderEmail(raw);
   if (!email) return { ok: true, email: null };
   if (!isValidOrderEmail(email)) return { ok: false, error: errorMessage };
   return { ok: true, email };

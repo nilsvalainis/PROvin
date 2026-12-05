@@ -8,6 +8,7 @@ import { dispatchAdminNewPartnerEmail } from "@/lib/b2b-partner-notify-mail";
 import { dispatchPartnerVerifyEmail } from "@/lib/b2b-partner-verify-mail";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { routing } from "@/i18n/routing";
 
 export const runtime = "nodejs";
 
@@ -45,7 +46,8 @@ export async function POST(req: Request) {
 
   const token = typeof raw.token === "string" ? raw.token.trim() : "";
   const password = typeof raw.password === "string" ? raw.password : "";
-  const locale = typeof raw.locale === "string" ? raw.locale : "";
+  const localeRaw = typeof raw.locale === "string" ? raw.locale.trim() : "";
+  const locale = routing.locales.includes(localeRaw as (typeof routing.locales)[number]) ? localeRaw : "lv";
   if (!isSafeB2bInviteToken(token)) {
     return NextResponse.json({ error: "invalid_invite" }, { status: 400 });
   }
