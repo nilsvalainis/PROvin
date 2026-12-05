@@ -7,6 +7,7 @@
 import { get, put } from "@vercel/blob";
 import { resolveRateLimitRedis } from "@/lib/rate-limit";
 import type { CspReportSummary } from "@/lib/csp";
+import { rigaYmd } from "@/lib/riga-datetime";
 
 const KEY_PREFIX = "provin:csp:";
 const TTL_SECONDS = 14 * 24 * 60 * 60;
@@ -79,7 +80,7 @@ async function recordCspReportBlob(field: string, day: string, io: CspBlobIo): P
 }
 
 export function cspReportDayKey(now: Date = new Date()): string {
-  return `${KEY_PREFIX}${now.toISOString().slice(0, 10)}`;
+  return `${KEY_PREFIX}${rigaYmd(now)}`;
 }
 
 export function cspReportField(summary: CspReportSummary): string {

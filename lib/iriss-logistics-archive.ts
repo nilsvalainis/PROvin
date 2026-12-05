@@ -1,3 +1,4 @@
+import { rigaYmd } from "@/lib/riga-datetime";
 import {
   isLogisticsArchivedStatus,
   type LogisticsListView,
@@ -74,7 +75,7 @@ export function markLogisticsOrderDelivered(order: LogisticsOrder, at = new Date
 export function filterLogisticsOrdersByView(
   orders: readonly LogisticsOrder[],
   view: LogisticsListView,
-  todayIso = new Date().toISOString().slice(0, 10),
+  todayIso = rigaYmd(),
 ): LogisticsOrder[] {
   const active = orders.filter(isLogisticsOrderActive);
   if (view === "archive") return orders.filter(isLogisticsOrderArchived);

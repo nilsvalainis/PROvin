@@ -25,6 +25,7 @@ import { AdminMobileChips, AdminMobileRoundBtn, AdminMobileSearchField, AdminMob
 import { IrissLogistikaRouteTemplatesPanel } from "@/components/admin/iriss-logistika/IrissLogistikaRouteTemplatesPanel";
 import { StatusFilterChip, StatusFilterChipRow } from "@/components/shared/StatusFilterChips";
 import { filterLogisticsOrdersByView, isLogisticsOrderActive, isLogisticsOrderArchived } from "@/lib/iriss-logistics-archive";
+import { rigaYmd } from "@/lib/riga-datetime";
 import { type CabinetPickup, type CabinetPickupStage } from "@/lib/iriss-logistics-cabinet";
 import {
   CARGO_COLOR_FALLBACK,
@@ -242,7 +243,7 @@ export function IrissLogistikaClient({
 
   const active = orders.find((o) => o.id === activeId) ?? visibleOrders[0] ?? null;
   const counts = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = rigaYmd();
     return {
       today: filterLogisticsOrdersByView(orders, "today", today).length,
       due: filterLogisticsOrdersByView(orders, "due", today).length,

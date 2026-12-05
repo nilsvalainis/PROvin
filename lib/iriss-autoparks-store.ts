@@ -23,6 +23,7 @@ import {
   type AutoparksWorkItem,
 } from "@/lib/iriss-autoparks";
 import { applyManualRegistryPatch, type RegistryFile, type RegistryValues } from "@/lib/iriss-autoparks-registry";
+import { rigaYmd } from "@/lib/riga-datetime";
 import { applyRegistryFileToState, type AutoparksRegistryImportResult } from "@/lib/iriss-autoparks-registry-apply";
 import type { LogisticsOrder } from "@/lib/iriss-logistics-types";
 import { readLogisticsJsonFile, mutateLogisticsJsonFile } from "@/lib/iriss-logistics-store";
@@ -253,7 +254,7 @@ export async function markAutoparksCarArrived(carId: string, actor: AutoparksAct
       ...prev,
       status: "prep_waiting",
       statusChangedAt: now,
-      arrivedAt: prev.arrivedAt || today.toISOString().slice(0, 10),
+      arrivedAt: prev.arrivedAt || rigaYmd(today),
       updatedAt: now,
     };
     state.cars[idx] = next;
@@ -287,7 +288,7 @@ export async function syncAutoparksCarWithLogisticsAction(
         ...car,
         status: plan.status,
         statusChangedAt: now,
-        arrivedAt: plan.setArrived ? car.arrivedAt || today.toISOString().slice(0, 10) : car.arrivedAt,
+        arrivedAt: plan.setArrived ? car.arrivedAt || rigaYmd(today) : car.arrivedAt,
         updatedAt: now,
       };
       state.cars[idx] = next;
