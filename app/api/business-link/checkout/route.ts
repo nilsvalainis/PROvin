@@ -19,7 +19,7 @@ import {
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getPublicSiteOrigin } from "@/lib/site-url";
+import { getTrustedPaymentOrigin } from "@/lib/site-url";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { checkoutIpCountryMetadata } from "@/lib/client-lang-detect";
 import { getStripe } from "@/lib/stripe";
@@ -92,11 +92,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "stripe_config" }, { status: 500 });
   }
 
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim()
-    ? getPublicSiteOrigin()
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3040";
+  const origin = getTrustedPaymentOrigin();
 
   const params = buildBusinessLinkCheckoutSessionParams({
     origin,

@@ -11,7 +11,7 @@ import {
 } from "@/lib/order-field-validation";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getPublicSiteOrigin } from "@/lib/site-url";
+import { getTrustedPaymentOrigin } from "@/lib/site-url";
 import { ORDER_SECTION_ID } from "@/lib/order-section";
 import { invoiceBuyerMetadataFromUnknown } from "@/lib/invoice-buyer";
 import { stripeAttributionMetadataFromRequest } from "@/lib/ad-attribution";
@@ -133,11 +133,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: errors[0], errors }, { status: 400 });
   }
 
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim()
-    ? getPublicSiteOrigin()
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000";
+  const origin = getTrustedPaymentOrigin();
 
   const home = homePath(locale);
   const thanksPath = `${home}/paldies`;

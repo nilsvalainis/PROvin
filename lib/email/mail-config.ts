@@ -1,11 +1,10 @@
 import "server-only";
 
-/** Publiskā bāzes URL (saites e-pastos, bez slīpsvītras). */
-export function getSiteOrigin(): string {
-  const u = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  if (u) return u;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`;
-  return "http://localhost:3000";
+import { getPublicSiteOriginFromEnv, type PublicSiteOriginEnv } from "@/lib/site-url";
+
+/** Publiskā bāzes URL (saites e-pastos, bez slīpsvītras). Kanons kā `getPublicSiteOrigin()`. */
+export function getSiteOrigin(env: PublicSiteOriginEnv = process.env as PublicSiteOriginEnv): string {
+  return getPublicSiteOriginFromEnv(env);
 }
 
 /** From — Google SMTP parasti prasa sakrist ar autentificēto SMTP_USER (vai Workspace alias). */

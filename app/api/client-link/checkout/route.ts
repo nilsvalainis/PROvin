@@ -10,7 +10,7 @@ import {
   validateClientLinkSubmission,
 } from "@/lib/client-link";
 import { attachClientLinkCheckoutSession, readClientLinkByToken } from "@/lib/client-link-store";
-import { getPublicSiteOrigin } from "@/lib/site-url";
+import { getTrustedPaymentOrigin } from "@/lib/site-url";
 import { createMetaEventId } from "@/lib/meta-pixel";
 import {
   checkoutMetaClientFields,
@@ -76,11 +76,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "stripe_config" }, { status: 500 });
   }
 
-  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim()
-    ? getPublicSiteOrigin()
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3040";
+  const origin = getTrustedPaymentOrigin();
 
   const params = buildClientLinkCheckoutSessionParams({
     origin,

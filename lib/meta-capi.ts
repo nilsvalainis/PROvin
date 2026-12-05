@@ -340,12 +340,10 @@ export function resolveMetaEventSourceUrl(req: Request): string {
     try {
       const u = new URL(referer);
       const host = u.hostname.toLowerCase();
-      if (
-        host === "provin.lv" ||
-        host.endsWith(".provin.lv") ||
-        host === "localhost" ||
-        host.endsWith(".vercel.app")
-      ) {
+      if (host.endsWith(".vercel.app")) {
+        return origin;
+      }
+      if (host === "provin.lv" || host.endsWith(".provin.lv") || host === "localhost") {
         return u.toString().slice(0, 2048);
       }
     } catch {
