@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
@@ -16,13 +18,47 @@ import {
   publicPageRobots,
 } from "@/lib/seo-public-paths";
 
+const TOKEN_NOINDEX_ROUTE_FILES = [
+  "app/admin/layout.tsx",
+  "app/a/layout.tsx",
+  "app/b/layout.tsx",
+  "app/b/[token]/page.tsx",
+  "app/b/slegta/page.tsx",
+  "app/b2b-demo/layout.tsx",
+  "app/izsoles-izvele/layout.tsx",
+  "app/izsoles-izvele/[locale]/[token]/page.tsx",
+  "app/klienta-atskaite/layout.tsx",
+  "app/klienta-atskaite/[locale]/[token]/page.tsx",
+  "app/p/layout.tsx",
+  "app/p/[token]/page.tsx",
+  "app/p/d/[token]/page.tsx",
+  "app/s/layout.tsx",
+  "app/s/[token]/page.tsx",
+  "app/s/marsruts/[token]/page.tsx",
+  "app/a/[token]/page.tsx",
+  "app/[locale]/papildinajums/[token]/page.tsx",
+] as const;
+
+function expectSourceDeclaresNoindex(relativePath: string) {
+  const src = readFileSync(path.join(process.cwd(), relativePath), "utf8");
+  expect(src, relativePath).toMatch(/robots:\s*\{[\s\S]*?index:\s*false/);
+}
+
 describe("robots.txt", () => {
   it("points at the sitemap and does not block CSS/JS", () => {
     const doc = robots();
     expect(doc.sitemap).toMatch(/\/sitemap\.xml$/);
     const rules = Array.isArray(doc.rules) ? doc.rules : doc.rules ? [doc.rules] : [];
     const disallow = rules[0]?.disallow ?? [];
-    expect(disallow).toEqual(expect.arrayContaining(["/admin", "/p/", "/a/", "/s/"]));
+    expect(disallow).toEqual(expect.arrayContaining(["/admin", "/p/", "/a/", "/s/", "/b/"]));
+    expect(disallow).toEqual(
+      expect.arrayContaining([
+        "/*/pasutit",
+        "/*/paldies",
+        "/*/papildinajums/",
+        "/*/provin-select-pieteikums",
+      ]),
+    );
     // Fonti un attēli renderēšanai: Google tos drīkst ielādēt.
     expect(disallow).not.toContain("/_next/static/media/");
     expect(disallow).not.toContain("/s");
@@ -30,6 +66,14 @@ describe("robots.txt", () => {
     expect(disallow).not.toContain("/icon");
     expect(disallow).not.toContain("/_next/");
     expect(disallow).not.toContain("/_next/static/");
+  });
+});
+
+describe("token and admin route metadata", () => {
+  it("marks token link shells, reports and b2b demo as noindex in source", () => {
+    for (const file of TOKEN_NOINDEX_ROUTE_FILES) {
+      expectSourceDeclaresNoindex(file);
+    }
   });
 });
 
