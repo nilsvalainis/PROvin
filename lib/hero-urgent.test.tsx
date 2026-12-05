@@ -51,7 +51,10 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
     expect(t.split("Ja nepaspēsim").length - 1).toBe(1);
     const std = html.slice(html.indexOf('data-urgent-choice="standard"'), html.indexOf('data-urgent-choice="urgent"'));
     expect(std).not.toContain("Ja nepaspēsim");
-    expect(html).not.toContain("?");
+    // 05.12 Nils: aicinājums «Steidzami?» saitē; izvēles panelī jautājuma zīmes nav.
+    expect(html).toContain(">Steidzami?<");
+    const panel = html.slice(html.indexOf("data-urgent-panel"));
+    expect(panel).not.toContain("?");
     expect(t).toContain("99,99 €");
     expect(t).not.toContain("119,98 €");
     expect(html).toMatch(/aria-checked="true"[^>]*data-urgent-choice="standard"/);
