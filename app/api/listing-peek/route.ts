@@ -19,7 +19,7 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const BURST_WINDOW_MS = 15 * 60 * 1000;
-const BURST_MAX = 5;
+const BURST_MAX = 2;
 const DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const DAY_MAX = 3;
 
