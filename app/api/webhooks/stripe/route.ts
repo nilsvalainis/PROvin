@@ -23,7 +23,7 @@ import { stripeShouldSendMetaPurchase } from "@/lib/stripe-webhook-dedupe";
 import { runStripeFulfillmentStepOnce } from "@/lib/stripe-webhook-step";
 import { ensureConsultationDraftSeed } from "@/lib/admin-consultation-draft-store";
 import { getCheckoutLineFromSession, getOrderFieldsFromSession } from "@/lib/stripe-session";
-import { upsertPaidCheckoutSessionFromStripe } from "@/lib/admin-orders";
+import { upsertPaidCheckoutSessionFromStripeWithRetry } from "@/lib/admin-orders";
 import { invalidateUnpaidCheckoutListCache } from "@/lib/admin-unpaid-orders";
 import { getStripe } from "@/lib/stripe";
 import { seedPaidOrderAutoSources } from "@/lib/admin-paid-order-source-seed";
@@ -101,7 +101,16 @@ async function fulfillPaidCheckoutSession(
   }
 
   if (stripeShouldSendMetaPurchase({ paymentStatus: ps, sessionDedupeAcquired: true })) {
-    void notifyMetaPurchaseFromStripeSession(session);
+    after(async () => {
+      try {
+        await notifyMetaPurchaseFromStripeSession(session);
+      } catch (err) {
+        console.error("[stripe webhook] meta purchase notify failed", {
+          sessionId: session.id,
+          err: err instanceof Error ? err.message : err,
+        });
+      }
+    });
   }
 
   try {
@@ -118,9 +127,12 @@ async function fulfillPaidCheckoutSession(
     }
 
     try {
-      await upsertPaidCheckoutSessionFromStripe(session);
+      await upsertPaidCheckoutSessionFromStripeWithRetry(session);
     } catch (err) {
-      console.warn("[stripe webhook] paid index upsert failed:", err);
+      console.error("[stripe webhook] paid index upsert failed", {
+        sessionId: session.id,
+        err: err instanceof Error ? err.message : err,
+      });
     }
 
     const clientLinkHash = clientLinkHashFromStripeMetadata(session.metadata);
@@ -395,8 +407,15 @@ async function startPaidOrderDownstream(
   if (dropboxCategory) after(() => dropboxFolderReady);
 
   if (checkoutLine === "provin_select") {
-    void ensureConsultationDraftSeed(session.id).catch((err) => {
-      console.error("[stripe webhook] consultation draft seed:", err);
+    after(async () => {
+      try {
+        await ensureConsultationDraftSeed(session.id);
+      } catch (err) {
+        console.error("[stripe webhook] consultation draft seed failed", {
+          sessionId: session.id,
+          err: err instanceof Error ? err.message : err,
+        });
+      }
     });
   } else {
     // `after`, nevis `void`: ielase (relejs, CapSolver, mnt.ee) var ilgt pēc atbildes Stripe.

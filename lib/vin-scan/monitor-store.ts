@@ -1,6 +1,6 @@
 import "server-only";
 
-import { after } from "next/server";
+import { runInServerlessAfter } from "@/lib/serverless-run-after";
 
 import { createJsonDocStore } from "@/lib/b2b-json-doc-store";
 import {
@@ -73,9 +73,8 @@ export function trackVinScanBrowserImport(input: Parameters<typeof logVinScanBro
     ok: input.event === "import_saved",
     challenge: input.event === "import_rejected" && vinScanHtmlLooksLikeChallenge(input.html ?? ""),
   };
-  try {
-    after(() => recordVinScanBrowserUsage(event));
-  } catch {
-    void recordVinScanBrowserUsage(event);
-  }
+  runInServerlessAfter(
+    () => recordVinScanBrowserUsage(event),
+    "[vin-scan-monitor] browser usage after failed",
+  );
 }

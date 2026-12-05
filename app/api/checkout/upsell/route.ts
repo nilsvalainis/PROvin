@@ -16,6 +16,7 @@ import {
   resolveInitiateCheckoutValueEur,
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
+import { runInServerlessAfter } from "@/lib/serverless-run-after";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,7 +76,10 @@ async function startUpsellCheckout(
     });
     const eventId = createMetaEventId();
     const value = resolveInitiateCheckoutValueEur(created.amountTotal, found.offer.chargeCents);
-    void notifyMetaInitiateCheckout({ req, eventId, value, email, phone: parent.phone });
+    runInServerlessAfter(
+      () => notifyMetaInitiateCheckout({ req, eventId, value, email, phone: parent.phone }),
+      "[checkout/upsell] meta initiate failed",
+    );
     return NextResponse.json({ url: created.url, ...checkoutMetaClientFields(eventId, value) });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

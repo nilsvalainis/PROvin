@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 
 import { sendAdminPush } from "@/lib/admin-push";
 import { listAdminOrders } from "@/lib/admin-orders";
@@ -95,17 +95,19 @@ export async function POST(req: Request) {
   const now = Date.now();
   const orderId = matchCsddPdfOrder(await candidates(now), id, now);
   if (!orderId) {
-    await Promise.resolve()
-      .then(() =>
-        sendAdminPush({
+    after(async () => {
+      try {
+        await sendAdminPush({
           title: "CSDD PDF bez pasūtījuma",
           body: `Saņemta CSDD izziņa (${id.plate || id.vin}), bet pēdējās 7 dienās pasūtījums nav atrasts.`,
           url: "/admin",
           tag: "csdd-pdf-inbox",
           audience: "pro",
-        }),
-      )
-      .catch(() => undefined);
+        });
+      } catch (err) {
+        console.error("[csdd-pdf-inbox] push failed", err instanceof Error ? err.message : err);
+      }
+    });
     return NextResponse.json({ status: "no_order" });
   }
 

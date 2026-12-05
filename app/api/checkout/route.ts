@@ -25,6 +25,7 @@ import {
   resolveInitiateCheckoutValueEur,
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
+import { runInServerlessAfter } from "@/lib/serverless-run-after";
 import { getCheckoutIntakeCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
 
 export const runtime = "nodejs";
@@ -201,7 +202,10 @@ export async function POST(req: Request) {
 
   const eventId = createMetaEventId();
   const value = resolveInitiateCheckoutValueEur(session.amount_total, AUDIT_UNIT_AMOUNT_CENTS);
-  void notifyMetaInitiateCheckout({ req, eventId, value, email, phone });
+  runInServerlessAfter(
+    () => notifyMetaInitiateCheckout({ req, eventId, value, email, phone }),
+    "[checkout] meta initiate failed",
+  );
 
   return NextResponse.json({ url: session.url, ...checkoutMetaClientFields(eventId, value) });
 }

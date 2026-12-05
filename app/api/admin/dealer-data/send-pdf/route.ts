@@ -142,7 +142,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "email_failed" }, { status: 502 });
   }
   // Nils 27.11: visi pasūtījuma faili arī pasūtījuma Dropbox mapē (dīlera datiem mape rodas šeit).
-  after(() => saveOrderDocumentToDropboxSafe(sessionId, filename, new Uint8Array(buf)));
+  after(async () => {
+    try {
+      await saveOrderDocumentToDropboxSafe(sessionId, filename, new Uint8Array(buf));
+    } catch (err) {
+      console.error("[dealer-data/send-pdf] dropbox failed", {
+        sessionId,
+        err: err instanceof Error ? err.message : err,
+      });
+    }
+  });
   const marks = await recordDealerSendOnServer(
     sessionId,
     dealerSendRecordFromInput(

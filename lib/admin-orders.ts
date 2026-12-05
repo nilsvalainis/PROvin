@@ -29,6 +29,7 @@ import {
   upsertStripePaidIndexRow,
   writeStripePaidIndex,
 } from "@/lib/admin-stripe-paid-index";
+import { runInServerlessAfter } from "@/lib/serverless-run-after";
 import { getStripe } from "@/lib/stripe";
 import {
   paymentAdjustmentView,
@@ -297,6 +298,18 @@ export async function upsertPaidCheckoutSessionFromStripe(session: Stripe.Checko
   if (row) await upsertStripePaidIndexRow(row);
 }
 
+export const PAID_CHECKOUT_UPSERT_RETRY_DELAY_MS = 250;
+
+/** Viens atkārtojums pēc īsas pauzes (Blob konflikts / tīkla mirkļa kļūda). */
+export async function upsertPaidCheckoutSessionFromStripeWithRetry(session: Stripe.Checkout.Session): Promise<void> {
+  try {
+    await upsertPaidCheckoutSessionFromStripe(session);
+  } catch {
+    await new Promise((r) => setTimeout(r, PAID_CHECKOUT_UPSERT_RETRY_DELAY_MS));
+    await upsertPaidCheckoutSessionFromStripe(session);
+  }
+}
+
 async function ensurePaidIndexHasSession(session: Stripe.Checkout.Session): Promise<void> {
   const row = sessionToAdminOrderRow(session);
   if (!row) return;
@@ -445,9 +458,10 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
   const checkoutLine = getCheckoutLineFromSession(session);
   const select =
     checkoutLine === "provin_select" ? getProvinSelectFieldsFromSession(session) : null;
-  void ensurePaidIndexHasSession(session).catch((err) => {
-    console.warn("[admin-orders] paid index ensure failed", { sessionId: session.id, err });
-  });
+  runInServerlessAfter(
+    () => ensurePaidIndexHasSession(session),
+    `[admin-orders] paid index ensure failed sessionId=${session.id}`,
+  );
   return {
     id: session.id,
     created: session.created,

@@ -19,6 +19,7 @@ import {
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
 import { checkoutIpCountryMetadata } from "@/lib/client-lang-detect";
+import { runInServerlessAfter } from "@/lib/serverless-run-after";
 import { mergeStripeCheckoutMetadata, stripeCheckoutProductMetadata } from "@/lib/stripe-checkout-metadata";
 import { getTestPricingPlan, TEST_PRICING_STEP2_MESSAGES } from "@/lib/test-pricing-plans";
 import { testPricingCancelPath } from "@/lib/test-pricing-checkout-pages";
@@ -254,7 +255,10 @@ export async function POST(req: Request) {
 
   const eventId = createMetaEventId();
   const value = resolveInitiateCheckoutValueEur(session.amount_total, bf.amountCents);
-  void notifyMetaInitiateCheckout({ req, eventId, value, email: parsedEmail.email, phone: null });
+  runInServerlessAfter(
+    () => notifyMetaInitiateCheckout({ req, eventId, value, email: parsedEmail.email, phone: null }),
+    "[checkout/test-pricing] meta initiate failed",
+  );
 
   return NextResponse.json({ url: session.url, ...checkoutMetaClientFields(eventId, value) });
 }

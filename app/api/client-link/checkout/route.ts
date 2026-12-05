@@ -20,6 +20,7 @@ import {
 } from "@/lib/meta-capi";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { checkoutIpCountryMetadata } from "@/lib/client-lang-detect";
+import { runInServerlessAfter } from "@/lib/serverless-run-after";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -109,13 +110,17 @@ export async function POST(req: Request) {
     await attachClientLinkCheckoutSession(record.tokenHash, session.id).catch(() => undefined);
     const eventId = createMetaEventId();
     const value = resolveInitiateCheckoutValueEur(session.amount_total, record.amountCents);
-    void notifyMetaInitiateCheckout({
-      req,
-      eventId,
-      value,
-      email: validated.resolved.email,
-      phone: validated.resolved.phone,
-    });
+    runInServerlessAfter(
+      () =>
+        notifyMetaInitiateCheckout({
+          req,
+          eventId,
+          value,
+          email: validated.resolved.email,
+          phone: validated.resolved.phone,
+        }),
+      "[client-link/checkout] meta initiate failed",
+    );
     return NextResponse.json({ url: session.url, ...checkoutMetaClientFields(eventId, value) });
   } catch (e) {
     console.error("[client-link/checkout]", e);
