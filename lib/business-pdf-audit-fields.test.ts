@@ -152,6 +152,11 @@ describe("Business PDF audits 23.11 - CSDD, ieteikumi, atruna, pasūtījums", ()
     expect(auditFull).toContain("Virsbūves stāvoklis un krāsas biezums");
   });
 
+  it("05.12: B2B Business pasūtījums (checkoutLine business) pilnā PDF ceļā - bez «Ieteikumi klātienes apskatei»", () => {
+    const b2b = doc(payload({ pdfReportKind: "full", checkoutLine: "business" }));
+    expect(b2b).not.toContain("Virsbūves stāvoklis un krāsas biezums");
+  });
+
   it("D44: bez summas nav tukša «Maksājums»; vārds «A. Bērziņš»", () => {
     const html = buildPdfAboutReportBlock({
       order: payload() as unknown as Parameters<typeof buildPdfAboutReportBlock>[0]["order"],
