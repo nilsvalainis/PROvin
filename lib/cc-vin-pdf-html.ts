@@ -277,8 +277,8 @@ export function buildCcVinPdfInnerHtml(b: CcVinBlockState | null | undefined, au
   }
 
   // 28.11 (Nils): servisa ierakstus un tehnisko specifikāciju no izsoļu arhīva klienta PDF pēc noklusējuma
-  // nedrukā - dīlera dati jau nāk caur API. 02.12 (Nils): adminā ar slēdzi var ieslēgt (`pdfExtraGroups`,
-  // to uzstāda tikai `applyPdfFieldToggles` klienta PDF būvē).
+  // nedrukā - dīlera dati jau nāk caur API. Dati paliek adminā (cc_vin.services / specs). 02.12 (Nils): adminā ar
+  // slēdzi var ieslēgt (`pdfExtraGroups`, to uzstāda tikai `applyPdfFieldToggles` klienta PDF būvē).
   if (b.pdfExtraGroups?.services) {
     const svc = servicesTable(b, lang);
     if (svc) {
