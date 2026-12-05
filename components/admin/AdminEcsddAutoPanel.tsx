@@ -11,6 +11,7 @@ import {
   ecsddSessionSummaryLv,
 } from "@/lib/ecsdd-auto-logic";
 import { isEcsddAutoActive, type EcsddAutoStatus, type EcsddRelaySession } from "@/lib/ecsdd-auto-types";
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -76,11 +77,7 @@ export function AdminEcsddAutoPanel({ sessionId, orderVin, value, disabled, read
   const sessionBusy = session?.state === "logging_in" || session?.state === "awaiting_smartid";
   // Ja relejs pazudis (nav ziņu 15 min), ļauj pieprasīt vēlreiz.
   const stale = active && Date.now() - Date.parse(status?.updatedAt ?? "") > 15 * 60_000;
-  useEffect(() => {
-    if (!active && !sessionBusy) return;
-    const t = setInterval(() => void load(), 5000);
-    return () => clearInterval(t);
-  }, [active, sessionBusy, load]);
+  useVisibleInterval(() => void load(), 5000, active || sessionBusy);
 
   const postApply = useCallback(
     async (body: Record<string, unknown>) => {

@@ -5,7 +5,8 @@ import { offerSourceLabel } from "@/lib/iriss-stock-photos";
 import { AdminSaveButton, useSaveMessageState } from "@/components/admin/AdminSaveButton";
 import { ChevronRight, FileDown, FileText, Mail, Pencil, Phone, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import { IRISS_EQUIPMENT_CHIPS, IRISS_ORDER_STEPS, equipmentHas, seatsRange, seatsValue, toggleEquipment } from "@/lib/iriss-order-steps";
 import { irissMergedInternalNotes, irissOrderProgress, irissOrderStepStatuses, irissWhatsAppAppHref, type IrissOrderStepStatus } from "@/lib/iriss-order-completion";
 import {
@@ -1060,29 +1061,32 @@ export function IrissOrderRoom({
     setFavIds(new Set(migrateIrissListPrefs(storage).fav));
   }, []);
 
+  const offerLinksStopRef = useRef(false);
+  const refreshOfferLinks = useCallback(async () => {
+    if (offerLinksStopRef.current) return;
+    try {
+      const res = await fetch(`/api/admin/iriss-pasutijumi/${encodeURIComponent(rec.id)}/client-links`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!res.ok || offerLinksStopRef.current) return;
+      const data = (await res.json()) as { links?: IrissOfferClientLinkAdminView[] };
+      if (!offerLinksStopRef.current && Array.isArray(data.links)) setOfferLinks(data.links);
+    } catch {
+      /* statusa atsvaidzināšana ir klusa */
+    }
+  }, [rec.id]);
+
   useEffect(() => {
     if (tab !== "offers") return;
-    let stop = false;
-    async function refreshOfferLinks() {
-      try {
-        const res = await fetch(`/api/admin/iriss-pasutijumi/${encodeURIComponent(rec.id)}/client-links`, {
-          credentials: "include",
-          cache: "no-store",
-        });
-        if (!res.ok || stop) return;
-        const data = (await res.json()) as { links?: IrissOfferClientLinkAdminView[] };
-        if (!stop && Array.isArray(data.links)) setOfferLinks(data.links);
-      } catch {
-        /* statusa atsvaidzināšana ir klusa */
-      }
-    }
+    offerLinksStopRef.current = false;
     void refreshOfferLinks();
-    const timer = window.setInterval(() => void refreshOfferLinks(), 20000);
     return () => {
-      stop = true;
-      window.clearInterval(timer);
+      offerLinksStopRef.current = true;
     };
-  }, [rec.id, tab]);
+  }, [rec.id, tab, refreshOfferLinks]);
+
+  useVisibleInterval(() => void refreshOfferLinks(), 20_000, tab === "offers");
 
   async function mutateOfferLink(
     offerId: string,

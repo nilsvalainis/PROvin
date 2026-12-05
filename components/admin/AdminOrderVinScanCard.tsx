@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { attachVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import {
   adminUiOpenKey,
   readAdminUiOpen,
@@ -197,7 +198,7 @@ export function AdminOrderVinScanCard({
         /* ignore */
       }
     };
-    const timer = window.setInterval(() => void tick(), 4000);
+    const disposePoll = attachVisibleInterval(() => void tick(), 4000, window, document);
     const stopAt = window.setTimeout(() => {
       setRecord((cur) =>
         cur?.status === "running" ? { ...cur, status: "error", error: cur.error || "Skenēšana apstājās" } : cur,
@@ -205,10 +206,10 @@ export function AdminOrderVinScanCard({
     }, ORDER_VIN_SCAN_STUCK_MS - age);
     return () => {
       stop = true;
-      window.clearInterval(timer);
+      disposePoll();
       window.clearTimeout(stopAt);
     };
-  }, [sessionId, record?.status, record?.at, adoptRecord]);
+  }, [sessionId, record?.status, record?.at, adoptRecord, record]);
 
   useEffect(() => {
     const onResult = (ev: Event) => {

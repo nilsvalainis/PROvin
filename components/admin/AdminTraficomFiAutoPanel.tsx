@@ -12,6 +12,7 @@ import {
   traficomFiSessionSummaryLv,
 } from "@/lib/traficom-fi-auto-logic";
 import { isTraficomFiAutoActive, type TraficomFiAutoStatus, type TraficomFiRelaySession } from "@/lib/traficom-fi-auto-types";
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -80,12 +81,8 @@ export function AdminTraficomFiAutoPanel({ sessionId, orderVin, value, disabled,
   // Pārlūka kods: no šī pasūtījuma statusa vai no releja sesijas (ja kodu gaida cits vaicājums, piem. VIN SCAN).
   const codeSource = status?.state === "awaiting_browser_code" ? status : session?.state === "awaiting_browser_code" ? session : null;
   const waitingBrowserCode = Boolean(codeSource);
-  useEffect(() => {
-    if (!active && !waitingBrowserCode) return;
-    // Kods derīgs ~1 min - kamēr to gaida, aptauja biežāk.
-    const t = setInterval(() => void load(), waitingBrowserCode ? 2000 : 5000);
-    return () => clearInterval(t);
-  }, [active, waitingBrowserCode, load]);
+  const pollMs = waitingBrowserCode ? 2000 : 5000;
+  useVisibleInterval(() => void load(), pollMs, active || waitingBrowserCode);
 
 
   const postApply = useCallback(

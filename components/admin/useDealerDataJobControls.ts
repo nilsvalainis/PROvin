@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
 import {
   dealerRefundResultNotice,
   planDealerRefund,
@@ -115,23 +116,23 @@ export function useDealerDataJobControls({
 
   useEffect(() => {
     if (!sessionId) return;
+    let cancelled = false;
     void fetch(`/api/admin/order-client-marks?sessionId=${encodeURIComponent(sessionId)}`, {
       credentials: "include",
       cache: "no-store",
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { marks?: OrderClientMarks } | null) => setMarksState(d?.marks ?? null))
+      .then((d: { marks?: OrderClientMarks } | null) => {
+        if (!cancelled) setMarksState(d?.marks ?? null);
+      })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [sessionId]);
 
-  useEffect(() => {
-    if (job?.status !== "pending" && job?.status !== "running") return;
-    // Tikai redzamā cilnē (telefonā fonā netērē tīklu).
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 10_000);
-    return () => clearInterval(t);
-  }, [job?.status, load]);
+  const jobPolling = job?.status === "pending" || job?.status === "running";
+  useVisibleInterval(() => void load(), 10_000, jobPolling);
 
   const rerun = async (force: boolean) => {
     if (!editable || busy) return;
