@@ -144,6 +144,7 @@ describe("Loģistikas pasūtījumu API: € summas brīvtekstā (17.11 prod test
     const res = await byId.GET(new Request("https://www.provin.lv/x"), ctx);
     expect(((await res.json()) as { order: { notes: string } }).order.notes).toBe("Samaksāts 18 450 €, atslēgas 2");
     await byId.PATCH(jsonReq("PATCH", { notes: "Samaksāts •• €", priceEur: 19000 }), ctx);
-    expect(state.writes[0]).toMatchObject({ notes: "Samaksāts •• €", priceEur: 19000 });
+    expect(state.writes[0]).toMatchObject({ notes: "Samaksāts •• €" });
+    expect(state.writes[0]).not.toHaveProperty("priceEur");
   });
 });

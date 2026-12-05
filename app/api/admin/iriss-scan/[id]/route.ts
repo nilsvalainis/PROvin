@@ -18,8 +18,8 @@ function parseBodyRecord(id: string, body: unknown): IrissScanRecord | null {
   const str = (k: string) => (typeof o[k] === "string" ? o[k] : "");
   return {
     id,
-    createdAt: str("createdAt"),
-    updatedAt: str("updatedAt"),
+    createdAt: "",
+    updatedAt: "",
     pinnedAt: str("pinnedAt"),
     workspaceRevision: parseExpectedIrissRevision(o.workspaceRevision) ?? 0,
     brandModel: str("brandModel"),
