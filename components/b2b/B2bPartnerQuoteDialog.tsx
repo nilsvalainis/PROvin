@@ -157,7 +157,7 @@ export function B2bPartnerQuoteDialog({ open, onClose }: { open: boolean; onClos
           <p className="text-[0.82rem] leading-relaxed text-zinc-400">{t("quoteLead")}</p>
           {input("contactName", t("quoteContact"), { autoComplete: "name" })}
           {input("companyName", t("quoteCompany"), { autoComplete: "organization" })}
-          {input("companyReg", t("quoteReg"), { autoComplete: "off", inputMode: "numeric" })}
+          {input("companyReg", t("quoteReg"), { autoComplete: "off", inputMode: "text" })}
           {input("companyAddress", t("quoteAddress"), { autoComplete: "street-address" })}
           {input("vatNumber", t("quoteVat"), { autoComplete: "off" })}
           {input("phone", t("quotePhone"), { type: "tel", autoComplete: "tel", inputMode: "tel" })}

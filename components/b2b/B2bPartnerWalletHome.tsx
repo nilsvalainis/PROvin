@@ -565,6 +565,7 @@ function PurchaseDialog({
                   setListingError("");
                 }}
                 autoComplete="off"
+                inputMode="url"
                 spellCheck={false}
                 placeholder={t("listingPlaceholder")}
                 aria-label={t("listingAria")}

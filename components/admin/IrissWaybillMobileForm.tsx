@@ -1024,6 +1024,7 @@ export function IrissWaybillAutoEntry({
             placeholder="Marka, modelis"
             aria-label="Marka, modelis"
             autoComplete="off"
+            spellCheck={false}
           />
           <CsddModelHintButton brandModel={manualBrandModel} onApply={onManualBrandModel} />
         </div>

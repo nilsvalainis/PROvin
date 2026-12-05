@@ -21,6 +21,7 @@ import {
 import { CarImg, VinCopy, yearColor } from "./ui";
 import { RegistryFreshText, RegistryStaleBanner } from "./AutoparksV2RegistryFresh";
 import type { RegistryFreshness } from "@/lib/iriss-autoparks-registry-freshness";
+import { sanitizeVinInput } from "@/lib/order-field-validation";
 
 /** Kārtošana pēc iegādes summas - izslēgta līdz izmaksu sadaļai (Nils 27.10). */
 const SHOW_SUM_SORT = false;
@@ -339,10 +340,11 @@ function AddCarSheet({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     setBusy(true);
     setError("");
+    const payload = { ...form, vin: sanitizeVinInput(form.vin) };
     const res = await fetch("/api/admin/iriss-autoparks-v2/pamatdati", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify(payload),
     }).catch(() => null);
     const data = (await res?.json().catch(() => null)) as { id?: string } | null;
     setBusy(false);
@@ -369,7 +371,17 @@ function AddCarSheet({ onClose }: { onClose: () => void }) {
         </label>
         <label>
           VIN
-          <input value={form.vin} onChange={set("vin")} autoCapitalize="characters" spellCheck={false} />
+          <input
+            value={form.vin}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            onChange={(e) => setForm((f) => ({ ...f, vin: sanitizeVinInput(e.target.value) }))}
+            onPaste={(e) => {
+              e.preventDefault();
+              setForm((f) => ({ ...f, vin: sanitizeVinInput(e.clipboardData.getData("text")) }));
+            }}
+          />
         </label>
         <label>
           Gads
