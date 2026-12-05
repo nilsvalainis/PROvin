@@ -414,6 +414,8 @@ export function IrissPasutijumsEditor({
   const backupPending = useRef(true);
   const persistedIdRef = useRef(unsavedDraft ? "" : initialRecord.id);
   const draftHandoffPending = useRef(false);
+  // Pēc veiksmīgas izveides no /new: id, uz kuru JĀPĀRIET (pilna [id] lapa ar servera datiem).
+  const [createdId, setCreatedId] = useState("");
   const imagesHydrating = useRef(irissRecordNeedsOfferImageHydration(initialRecord));
   const [imagesReady, setImagesReady] = useState(!imagesHydrating.current);
 
@@ -592,7 +594,10 @@ export function IrissPasutijumsEditor({
           return { ok: false, error: err };
         }
         const record = parseRecordFromPatchResponse(data);
-        if (isCreate && (record?.id || payload.id)) draftHandoffPending.current = true;
+        if (isCreate && (record?.id || payload.id)) {
+          draftHandoffPending.current = true;
+          if (unsavedDraft) setCreatedId(record?.id || payload.id);
+        }
         if (isCreate && record?.id && record.id !== payload.id) {
           router.replace(`/admin/iriss/pasutijumi/${encodeURIComponent(record.id)}`);
         } else if (isCreate && persistId === "" && payload.id) {
@@ -616,7 +621,7 @@ export function IrissPasutijumsEditor({
         }
       }
     },
-    [router],
+    [router, unsavedDraft],
   );
 
   // Drošā saglabāšana (Nils 29.10): patiesais stāvoklis galvenē + automātiska atkārtošana, ja neizdodas.
@@ -892,6 +897,26 @@ export function IrissPasutijumsEditor({
       );
     };
   }, [unsavedDraft]);
+
+  // Drošības tīkls: ja pēc izveides lapa tomēr paliek /new (saīsinātais skats), pārejam uz pilno [id] lapu.
+  // Vispirms router.replace; ja komponents 1,5 s vēlāk vēl ir šeit - cietā pāreja (nesaglabātais ievads
+  // tiek nodots caur sessionStorage handoff, jaunā lapa to atjauno).
+  useEffect(() => {
+    if (!unsavedDraft || !createdId) return;
+    const target = `/admin/iriss/pasutijumi/${encodeURIComponent(createdId)}`;
+    if (window.location.pathname.endsWith(target)) return;
+    router.replace(target);
+    const t = window.setTimeout(() => {
+      if (window.location.pathname.endsWith(target)) return;
+      try {
+        writeIrissDraftHandoff(window.sessionStorage, createdId, recRef.current, null, Date.now());
+      } catch {
+        /* nav krātuves */
+      }
+      window.location.replace(target);
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [unsavedDraft, createdId, router]);
 
   useLayoutEffect(() => {
     if (unsavedDraft) return;
