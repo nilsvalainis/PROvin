@@ -38,6 +38,7 @@ import {
   type CopilotSourceKey,
 } from "@/lib/admin-copilot-types";
 import { emitAdminAiUsage, isAiUsageSummary } from "@/lib/ai-usage";
+import { ADMIN_COPILOT_PANEL_H } from "@/lib/mobile-viewport-height";
 import { SOURCE_BLOCK_LABELS, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import {
   SourcePdfBlobUploadError,
@@ -920,7 +921,7 @@ export function AdminOrderCopilotPanel({
   const panel = (
     <aside
       data-copilot-panel
-      className={`fixed z-[45] flex h-[min(38.75rem,calc(100vh-5rem))] w-[min(27.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-[var(--admin-border-subtle)] bg-white text-[var(--color-apple-text)] shadow-2xl dark:bg-zinc-950 dark:text-zinc-100 ${phonePanelClass} ${
+      className={`fixed z-[45] flex ${ADMIN_COPILOT_PANEL_H} w-[min(27.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-[var(--admin-border-subtle)] bg-white text-[var(--color-apple-text)] shadow-2xl dark:bg-zinc-950 dark:text-zinc-100 ${phonePanelClass} ${
         dragging ? "cursor-grabbing select-none" : ""
       }`}
       style={isPhone ? undefined : posStyle}

@@ -250,11 +250,11 @@ function ProductCard({
         <p className="mt-1.5 text-[0.7rem] leading-snug text-zinc-500">{t("walletDeductNote")}</p>
         <SampleLink product={product} reportLang={reportLang} />
         <p
-          className={`mt-3 flex h-[18px] items-center gap-1.5 overflow-hidden whitespace-nowrap text-[0.7rem] leading-[18px] text-zinc-400${refundable ? "" : " invisible"}`}
+          className={`mt-3 flex min-h-[18px] items-start gap-1.5 text-[0.7rem] leading-snug text-zinc-400${refundable ? "" : " invisible"}`}
           aria-hidden={refundable ? undefined : true}
         >
-          <RotateCcw className="h-3 w-3 shrink-0 text-emerald-300" aria-hidden />
-          <span className="truncate">{t("walletRefundNote")}</span>
+          <RotateCcw className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300" aria-hidden />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{t("walletRefundNote")}</span>
         </p>
         <div className="mt-2.5">
           <button

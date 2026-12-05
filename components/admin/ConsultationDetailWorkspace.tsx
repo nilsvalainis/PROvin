@@ -654,7 +654,7 @@ export function ConsultationDetailWorkspace({
   return (
     <div className="mx-auto w-full min-w-0 max-w-[min(76.8rem,calc(100vw-1.25rem))] space-y-0 pb-16">
       <nav
-        className="sticky top-0 z-30 -mx-1 border-b border-[var(--admin-border-subtle)] bg-[var(--admin-nav-bg)] px-1 py-1.5 backdrop-blur-sm"
+        className="relative z-30 -mx-1 border-b border-[var(--admin-border-subtle)] bg-[var(--admin-nav-bg)] px-1 py-1.5 backdrop-blur-sm md:sticky md:top-0"
         aria-label="Konsultācijas sadaļas"
       >
         <div className={`mx-auto flex w-full min-w-0 flex-wrap items-center gap-2 ${ADMIN_CONTENT_MAX}`}>

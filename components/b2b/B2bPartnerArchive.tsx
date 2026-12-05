@@ -263,7 +263,10 @@ export function B2bPartnerArchive({
             {list.map((row) => (
               <li key={row.id} className="rounded-[0.35rem] bg-white/[0.03] px-3 py-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className={isInfoRow(row) ? "text-[0.8125rem] text-zinc-100" : "font-mono text-[0.8125rem] tracking-wide text-zinc-100"}>
+                  <span
+                    className={`min-w-0 break-all ${isInfoRow(row) ? "text-[0.8125rem] text-zinc-100" : "font-mono text-[0.8125rem] tracking-wide text-zinc-100"}`}
+                    title={isInfoRow(row) ? undefined : archiveVinText(row, t)}
+                  >
                     {archiveVinText(row, t)}
                   </span>
                   <span className="flex shrink-0 items-center gap-3">
