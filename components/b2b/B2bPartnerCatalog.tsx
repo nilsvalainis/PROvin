@@ -61,7 +61,7 @@ function PackageTitle({ title }: { title: string }) {
 function SourceBrandMark({ src }: { src: string }) {
   return (
     <span className="flex h-4 w-4 shrink-0 items-center justify-center sm:h-[1.125rem] sm:w-[1.125rem]">
-      <Image src={src} alt="" width={18} height={18} className={BRAND_LOGO_CLASS} />
+      <Image src={src} alt="" width={18} height={18} className={BRAND_LOGO_CLASS} aria-hidden />
     </span>
   );
 }
