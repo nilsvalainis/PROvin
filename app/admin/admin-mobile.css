@@ -363,9 +363,8 @@
     box-shadow: none;
   }
 
+  /* Galvene nekad nav sticky (CLAUDE.md) - tikai stuck fona stils bez position:sticky. */
   .am-topbar-sticky {
-    position: sticky;
-    top: 0;
     z-index: var(--am-z-top);
     background: transparent;
   }

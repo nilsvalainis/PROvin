@@ -188,19 +188,13 @@ body:has(.admin-ios-theme) {
     touch-action: pan-y pinch-zoom !important;
   }
 
-  .admin-ios-theme header:not(.am-topbar):not(.am-topbar-sticky) h1 {
+  .admin-ios-theme header:not(.am-topbar) h1 {
     font-size: 34px !important;
     line-height: 1.1 !important;
     letter-spacing: -0.03em;
     font-weight: 700;
   }
 
-  .admin-ios-theme header h1.admin-mobile-nav-title {
-    font-size: 17px !important;
-    font-weight: 600 !important;
-    letter-spacing: -0.02em;
-    line-height: 1.2 !important;
-  }
 }
 
 .admin-ios-theme .rounded-2xl,

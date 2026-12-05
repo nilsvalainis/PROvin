@@ -50,7 +50,7 @@ async function metrics(page) {
       const r = el.getBoundingClientRect();
       return r.bottom > 0 && r.top < window.innerHeight - 80 && r.height > 40;
     }).length;
-    const header = document.querySelector(".am-topbar-sticky");
+    const header = document.querySelector(".am-topbar");
     const expand = document.querySelector(".am-topbar-expand");
     const headerH = header ? header.getBoundingClientRect().height : 0;
     const expandH = expand ? expand.getBoundingClientRect().height : 0;

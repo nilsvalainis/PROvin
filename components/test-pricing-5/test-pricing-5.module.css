@@ -8,7 +8,6 @@
  * Tāpēc rampa ir iepriekš sacepta PNG ar Floyd-Steinberg (scripts/generate-home-canvas.mjs).
  * Toņi paliek tie paši; mainās tikai tas, ka robeža starp līmeņiem vairs nav taisna.
  */
-.pageRoot,
 .homePageCanvas {
   position: relative;
   isolation: isolate;
@@ -31,15 +30,9 @@
 
 /* Telefons / planšete: ~2× tumšāks master canvas (mazāk augšējā “izgaismojuma”). */
 @media (max-width: 1023px) {
-  .pageRoot,
   .homePageCanvas {
     background-image: url("/textures/home-canvas-mobile.png");
   }
-}
-
-.pageCanvasTail {
-  position: relative;
-  background: transparent;
 }
 
 /* Hero čaula — bez lokāla fona; izmanto lapas master canvas. */
@@ -156,11 +149,6 @@
   touch-action: pan-y;
 }
 
-.featureBreakdownCard {
-  composes: spatialCard;
-  padding: 1.25rem;
-}
-
 .cardHeader {
   position: relative;
   z-index: 30;
@@ -219,10 +207,6 @@
   border-bottom-color: #60a5fa;
 }
 
-.tierTabPill {
-  display: none;
-}
-
 .tierTabLabel {
   position: relative;
   z-index: 1;
@@ -261,8 +245,6 @@
 }
 
 /* Shared status eyebrow — identical for „Populārākā izvēle” and „Jaunums”. */
-.tabStatusBadge,
-.tierNewBadge,
 .catalogPopularBadge,
 .mobileNewBadge {
   position: absolute;
@@ -291,8 +273,7 @@
   transform: none;
 }
 
-.catalogPopularBadgeHeader,
-.catalogNewBadgeHeader {
+.catalogPopularBadgeHeader {
   position: static;
   display: block;
   margin: 0 0 0.4rem;
@@ -309,17 +290,6 @@
   line-height: 1.2;
   color: rgb(96 165 250 / 0.98);
   white-space: nowrap;
-}
-
-/* Legacy class kept for call sites; layout no longer depends on it. */
-.tierTabBtnWithBadge {
-  flex-direction: row;
-  gap: 0;
-}
-
-.tierTabBtnWithBadge .tierTabLabel {
-  min-height: 2.35rem;
-  height: 100%;
 }
 
 .tierMeta {
@@ -376,25 +346,6 @@
   backdrop-filter: none;
   transition: border-color 0.35s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: visible;
-}
-
-.inactiveGroup {
-  padding: 0.45rem 0.65rem 0.5rem;
-  border-radius: 14px;
-  cursor: pointer;
-}
-
-.inactiveGroup .featureLabelMuted {
-  color: rgb(210 214 222 / 0.42);
-}
-
-.inactiveGroup:hover .featureLabelMuted {
-  color: rgb(210 214 222 / 0.55);
-}
-
-.inactiveGroup:focus-visible {
-  outline: 2px solid rgb(37 99 235 / 0.55);
-  outline-offset: 2px;
 }
 
 .featureList {
@@ -546,281 +497,11 @@
   white-space: nowrap;
 }
 
-.dealerInlineBrands {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.22rem;
-  margin-top: 0;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  position: relative;
-  z-index: 3;
-  overflow: visible;
-}
-
-.dealerInlineBrandCell {
-  position: relative;
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  margin: 0;
-  padding: 0.12rem;
-  border: 0;
-  border-radius: 0.55rem;
-  background: transparent;
-  appearance: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: pan-y;
-}
-
-.dealerInlineBrandCell:focus-visible {
-  outline: 2px solid var(--color-provin-accent, #2563eb);
-  outline-offset: 2px;
-}
-
-.dealerInlineBrandLogo {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: 2.55rem;
-  max-height: 2.55rem;
-  object-fit: contain;
-  object-position: center;
-  opacity: 0.94;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.28));
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease,
-    filter 0.2s ease;
-  user-select: none;
-  pointer-events: none;
-}
-
-.dealerInlineBrandLogoDarkPlate {
-  mix-blend-mode: lighten;
-  opacity: 0.98;
-}
-
-.dealerInlineBrandCell:hover .dealerInlineBrandLogo,
-.dealerInlineBrandCellOpen .dealerInlineBrandLogo,
-.dealerInlineBrandCell:focus-visible .dealerInlineBrandLogo {
-  opacity: 1;
-  transform: translateY(-1px) scale(1.04);
-  filter: drop-shadow(0 4px 10px rgb(37 99 235 / 0.28));
-}
-
-.dealerInlineBrandTip {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 0.28rem);
-  z-index: 24;
-  max-width: min(9.5rem, calc(100vw - 2rem));
-  padding: 0.28rem 0.5rem;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 0.45rem;
-  background: linear-gradient(160deg, rgb(32 36 46 / 0.98) 0%, rgb(16 18 26 / 0.98) 100%);
-  box-shadow: 0 8px 20px rgb(0 0 0 / 0.32);
-  color: rgb(248 250 252 / 0.96);
-  font-family: inherit;
-  font-size: 0.62rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  line-height: 1.25;
-  white-space: nowrap;
-  text-align: center;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateX(-50%) translateY(0.15rem);
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease;
-}
-
-.dealerInlineBrandTip::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 0.42rem;
-  height: 0.42rem;
-  transform: translateX(-50%) translateY(-42%) rotate(45deg);
-  border-right: 1px solid rgb(255 255 255 / 0.14);
-  border-bottom: 1px solid rgb(255 255 255 / 0.14);
-  background: rgb(16 18 26 / 0.98);
-}
-
-.dealerInlineBrandCell:hover .dealerInlineBrandTip,
-.dealerInlineBrandCellOpen .dealerInlineBrandTip,
-.dealerInlineBrandCell:focus-visible .dealerInlineBrandTip {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-/* Edge columns: keep label inside the card */
-.dealerInlineBrandCell:nth-child(4n + 1) .dealerInlineBrandTip {
-  left: 0;
-  transform: translateX(0) translateY(0.15rem);
-}
-
-.dealerInlineBrandCell:nth-child(4n + 1):hover .dealerInlineBrandTip,
-.dealerInlineBrandCell:nth-child(4n + 1).dealerInlineBrandCellOpen .dealerInlineBrandTip,
-.dealerInlineBrandCell:nth-child(4n + 1):focus-visible .dealerInlineBrandTip {
-  transform: translateX(0) translateY(0);
-}
-
-.dealerInlineBrandCell:nth-child(4n + 1) .dealerInlineBrandTip::after {
-  left: 0.85rem;
-}
-
-.dealerInlineBrandCell:nth-child(4n) .dealerInlineBrandTip {
-  left: auto;
-  right: 0;
-  transform: translateX(0) translateY(0.15rem);
-}
-
-.dealerInlineBrandCell:nth-child(4n):hover .dealerInlineBrandTip,
-.dealerInlineBrandCell:nth-child(4n).dealerInlineBrandCellOpen .dealerInlineBrandTip,
-.dealerInlineBrandCell:nth-child(4n):focus-visible .dealerInlineBrandTip {
-  transform: translateX(0) translateY(0);
-}
-
-.dealerInlineBrandCell:nth-child(4n) .dealerInlineBrandTip::after {
-  left: auto;
-  right: 0.85rem;
-  transform: translateX(0) translateY(-42%) rotate(45deg);
-}
-
-html[data-site-theme="light"] .dealerInlineBrandLogo {
-  opacity: 0.9;
-  filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.12));
-}
-
-html[data-site-theme="light"] .dealerInlineBrandLogoDarkPlate {
-  mix-blend-mode: normal;
-  /* Soften solid black plates on light UI */
-  filter: drop-shadow(0 1px 2px rgb(15 23 42 / 0.12));
-  opacity: 0.92;
-}
-
-html[data-site-theme="light"] .dealerInlineBrandCell:hover .dealerInlineBrandLogo,
-html[data-site-theme="light"] .dealerInlineBrandCellOpen .dealerInlineBrandLogo,
-html[data-site-theme="light"] .dealerInlineBrandCell:focus-visible .dealerInlineBrandLogo {
-  filter: drop-shadow(0 4px 10px rgb(37 99 235 / 0.22));
-}
-
-html[data-site-theme="light"] .dealerInlineBrandTip {
-  border-color: rgb(15 23 42 / 0.1);
-  background: #fff;
-  box-shadow: 0 8px 20px rgb(15 23 42 / 0.12);
-  color: #0f172a;
-}
-
-html[data-site-theme="light"] .dealerInlineBrandTip::after {
-  border-right-color: rgb(15 23 42 / 0.1);
-  border-bottom-color: rgb(15 23 42 / 0.1);
-  background: #fff;
-}
-
 .featureLabelMuted {
   min-width: 0;
   color: rgb(212 216 224 / 0.82);
   font-weight: 450;
   white-space: normal;
-}
-
-.dealerBrandBlock {
-  margin-top: 0.4rem;
-  padding-top: 0.4rem;
-  border-top: 1px solid rgb(255 255 255 / 0.08);
-}
-
-.dealerFeatureHighlight {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  gap: 0.55rem;
-  text-align: center;
-}
-
-.dealerUnifiedPanel {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 100%;
-  text-align: center;
-}
-
-.dealerUnifiedDivider {
-  margin: 0.75rem 0;
-  border: 0;
-  border-top: 1px solid rgb(255 255 255 / 0.1);
-}
-
-.dealerFeatureIcon {
-  width: 1.75rem;
-  height: 1.75rem;
-  flex-shrink: 0;
-  color: rgb(203 213 225);
-  stroke-width: 1.5;
-}
-
-.dealerFeatureCopy {
-  min-width: 0;
-  width: 100%;
-}
-
-.dealerFeatureTitle {
-  margin: 0;
-  font-size: 0.82rem;
-  font-weight: 650;
-  line-height: 1.32;
-  color: #f1f5f9;
-}
-
-.dealerFeatureSubtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.76rem;
-  font-weight: 450;
-  line-height: 1.32;
-  color: rgb(203 213 225 / 0.88);
-}
-
-/* Mobile-only: one compact line under dealer subtitle — no extra card height. */
-.dealerBrandsUnderSubtitle {
-  display: flex;
-  justify-content: center;
-  margin-top: 0.15rem;
-  line-height: 1.15;
-  min-height: 1.05rem;
-}
-
-.dealerBrandsUnderSubtitle .dealerBrandsTrigger {
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  line-height: 1.15;
-  text-transform: none;
-  color: #60a5fa;
-}
-
-.dealerBrandsUnderSubtitle .dealerBrandsTriggerInfo {
-  width: 0.82rem;
-  height: 0.82rem;
-  font-size: 0.5rem;
-}
-
-@media (min-width: 1024px) {
-  .dealerBrandsUnderSubtitle {
-    display: none;
-  }
 }
 
 .dealerBrandsTip {
@@ -1138,16 +819,6 @@ html[data-site-theme="light"] .dealerInlineBrandTip::after {
   color: rgb(37 99 235 / 0.9);
 }
 
-.dealerBrandGrid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 0.45rem;
-  row-gap: 0.1rem;
-}
-
 .dealerBrandItem {
   display: block;
   margin: 0;
@@ -1320,31 +991,6 @@ html[data-site-theme="light"] .dealerInlineBrandTip::after {
 
 .dealerB2bBrandChipsFill {
   min-height: 100%;
-}
-
-.dealerBrandCheck {
-  color: #2563eb;
-  font-weight: 700;
-  font-size: 0.72rem;
-  line-height: 1;
-  text-align: center;
-}
-
-.dealerExtraNote {
-  margin: 0.4rem 0 0;
-  font-size: 0.62rem;
-  line-height: 1.35;
-  font-weight: 450;
-  color: rgb(210 214 222 / 0.62);
-  white-space: pre-line;
-}
-
-.dealerBrandWrap {
-  margin: 0;
-  font-size: 0.68rem;
-  line-height: 1.35;
-  font-weight: 500;
-  color: rgb(245 248 252 / 0.88);
 }
 
 .featureFootnote {
@@ -1840,21 +1486,6 @@ html[data-site-theme="light"] .dealerInlineBrandTip::after {
   color: rgb(210 214 222 / 0.72);
 }
 
-.cancelNoteDesktop {
-  grid-column: 1 / -1;
-}
-
-.bodySection {
-  position: relative;
-  z-index: 1;
-  background: transparent;
-}
-
-.compactSection {
-  padding-top: 1.5rem;
-  padding-bottom: 1.5rem;
-}
-
 @media (min-width: 1024px) {
   .heroInnerMobile {
     display: none !important;
@@ -2003,10 +1634,6 @@ html[data-site-theme="light"] .dealerInlineBrandTip::after {
     padding: clamp(0.85rem, 2.8vw, 1.25rem);
   }
 
-  .featureBreakdownCard {
-    padding: clamp(1.25rem, 3vw, 1.75rem);
-  }
-
   .tierSwitcher {
     gap: 0;
     margin: 0 0 0.75rem;
@@ -2044,8 +1671,7 @@ html[data-site-theme="light"] .dealerInlineBrandTip::after {
     overflow: visible;
   }
 
-  .liquidAccent,
-  .inactiveGroup {
+  .liquidAccent {
     padding: 0.55rem 0.75rem 0.65rem;
     border-radius: 16px;
   }
@@ -2066,24 +1692,6 @@ html[data-site-theme="light"] .dealerInlineBrandTip::after {
     line-height: 1.32;
   }
 
-  .dealerUnifiedPanel {
-    min-height: 100%;
-  }
-
-  .dealerUnifiedDivider {
-    margin: 0.9rem 0;
-  }
-
-  .dealerFeatureIcon {
-    width: 2rem;
-    height: 2rem;
-  }
-
-  .dealerFeatureTitle {
-    font-size: clamp(0.78rem, 2.1vw, 0.8125rem);
-  }
-
-  .dealerFeatureSubtitle,
   .dealerRefundBanner {
     font-size: clamp(0.78rem, 2.1vw, 0.8125rem);
     line-height: 1.32;
@@ -2116,28 +1724,17 @@ html[data-site-theme="light"] .dealerInlineBrandTip::after {
   }
 }
 
-@media (min-width: 640px) {
-  .compactSection {
-    padding-top: 2rem;
-    padding-bottom: 2rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .liquidCtaShimmer {
     animation: none;
   }
 
-  .liquidAccent,
-  .tierTabPill {
+  .liquidAccent {
     transition: none;
   }
 }
 
-html[data-site-theme="light"] .pageRoot,
-html[data-site-theme="light"] .homePageCanvas,
-html[data-site-theme="light"] .bodySection,
-html[data-site-theme="light"] .pageCanvasTail {
+html[data-site-theme="light"] .homePageCanvas {
   color: #1d1d1f;
   background: #f3f4f6;
 }
@@ -2300,32 +1897,13 @@ html[data-site-theme="light"] .dealerRefundPopup::after {
   background: rgb(248 250 252 / 0.98);
 }
 
-html[data-site-theme="light"] .dealerUnifiedDivider {
-  border-top-color: rgb(203 213 225 / 0.65);
-}
-
-html[data-site-theme="light"] .tabStatusBadge,
-html[data-site-theme="light"] .tierNewBadge,
 html[data-site-theme="light"] .mobileNewBadge,
 html[data-site-theme="light"] .catalogPopularBadge,
-html[data-site-theme="light"] .catalogPopularBadgeHeader,
-html[data-site-theme="light"] .catalogNewBadgeHeader {
+html[data-site-theme="light"] .catalogPopularBadgeHeader {
   color: rgb(37 99 235 / 0.92);
   background: transparent;
   border: 0;
   box-shadow: none;
-}
-
-html[data-site-theme="light"] .dealerFeatureTitle {
-  color: #1d1d1f;
-}
-
-html[data-site-theme="light"] .dealerFeatureSubtitle {
-  color: #64748b;
-}
-
-html[data-site-theme="light"] .dealerFeatureIcon {
-  color: #64748b;
 }
 
 html[data-site-theme="light"] .featureLabelActive {
@@ -2435,18 +2013,6 @@ html[data-site-theme="light"] .dealerBrandItem {
   color: #3a3a3c;
 }
 
-html[data-site-theme="light"] .dealerExtraNote {
-  color: #6e6e73;
-}
-
-html[data-site-theme="light"] .dealerBrandWrap {
-  color: #3a3a3c;
-}
-
-html[data-site-theme="light"] .dealerBrandBlock {
-  border-top-color: rgb(0 0 0 / 0.08);
-}
-
 html[data-site-theme="light"] .featureMarkMuted,
 html[data-site-theme="light"] .featureLabelActive {
   color: #1d1d1f;
@@ -2472,10 +2038,6 @@ html[data-site-theme="light"] .featureLabelSoft {
 
 html[data-site-theme="light"] .featureLabelMuted {
   color: #6e6e73;
-}
-
-html[data-site-theme="light"] .inactiveGroup .featureLabelMuted {
-  color: rgb(110 110 115 / 0.55);
 }
 
 html[data-site-theme="light"] .featureMarkCross {

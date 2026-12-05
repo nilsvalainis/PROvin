@@ -130,9 +130,6 @@
 .cardCol {
   min-width: 0;
 }
-.incLink {
-  display: none;
-}
 
 /* Kartīte */
 .card {
@@ -652,29 +649,6 @@
   .urgentPanel {
     display: none;
   }
-  .incLink {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    margin-top: 14px;
-    font: 600 13.5px/1 Inter, system-ui, sans-serif;
-    color: #a1a1aa;
-    text-decoration: none;
-  }
-  .incLink i {
-    width: 9px;
-    height: 9px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg);
-    animation: hero-bob 1.6s ease-in-out infinite;
-  }
-}
-@keyframes hero-bob {
-  50% {
-    transform: rotate(45deg) translate(3px, 3px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .word,
@@ -683,7 +657,6 @@
     opacity: 1;
     transform: none;
   }
-  .incLink i,
   .sheet,
   .sheetBackdrop {
     animation: none;
@@ -726,21 +699,6 @@
   width: 13px;
   height: 13px;
   color: #fff;
-}
-.guaranteeNote {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 10px;
-  font: 600 12.5px/1.3 Inter, system-ui, sans-serif;
-  color: #a7f3d0;
-}
-.guaranteeNote svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: #34d399;
 }
 
 /* Telefons: «Atskaites piemērs» + «Kas iekļauts» (C3) */
