@@ -10,6 +10,12 @@ import {
 } from "@/lib/cookie-consent";
 import { stripLocalePrefix } from "@/i18n/locales";
 
+export const META_PURCHASE_FIRED_PREFIX = "provin_meta_purchase_";
+
+export function metaPurchaseStorageKey(transactionId: string): string {
+  return `${META_PURCHASE_FIRED_PREFIX}${transactionId}`;
+}
+
 export type MetaStandardEvent =
   | "PageView"
   | "ViewContent"

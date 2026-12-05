@@ -21,14 +21,15 @@ export function GoogleAdsPurchaseConversion({ transactionId, value, label }: Pro
     if (!label || !transactionId) return;
 
     const tryFire = () => {
-      if (typeof window === "undefined" || typeof sessionStorage === "undefined") return false;
+      if (typeof window === "undefined") return false;
       applyThanksSessionUrlCleanup(window.location.href);
       if (!thanksUrlIsSafeForPixels(window.location.href)) return false;
+      const storage = typeof localStorage !== "undefined" ? localStorage : undefined;
       return fireGoogleAdsPurchaseConversion({
         label,
         value,
         transactionId,
-        storage: sessionStorage,
+        storage,
       });
     };
 

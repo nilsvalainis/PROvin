@@ -102,6 +102,45 @@ function setIf(target: AdTouch, key: keyof AdTouch, value: string | undefined): 
   if (value) target[key] = value;
 }
 
+const ATTRIBUTION_LAND_STRIP_KEYS = new Set([
+  "email",
+  "e",
+  "mail",
+  "phone",
+  "tel",
+  "mobile",
+  "vin",
+  "session_id",
+  "sessionid",
+  "token",
+  "password",
+  "name",
+  "plate",
+  "numurs",
+  "nr",
+]);
+
+/** Vai query atslēgu izmest no `land` (UTM un click id paliek). */
+export function shouldStripAttributionLandQueryKey(key: string): boolean {
+  const k = key.trim().toLowerCase();
+  if (!k) return false;
+  if ((CLICK_ID_KEYS as readonly string[]).includes(k)) return false;
+  if (k.startsWith("utm_")) return false;
+  if (ATTRIBUTION_LAND_STRIP_KEYS.has(k)) return true;
+  if (k.includes("vin") || k.includes("email") || k.includes("phone") || k.includes("password")) return true;
+  return false;
+}
+
+export function buildAttributionLandingUrl(pathname: string, searchWithoutQuestion: string): string {
+  const params = new URLSearchParams(searchWithoutQuestion);
+  for (const key of [...params.keys()]) {
+    if (shouldStripAttributionLandQueryKey(key)) params.delete(key);
+  }
+  const q = params.toString();
+  const path = pathname.trim() || "/";
+  return `${path}${q ? `?${q}` : ""}`;
+}
+
 export function parseVisitFromSearch(args: {
   pathname?: string | null;
   search?: string | null;
@@ -120,8 +159,7 @@ export function parseVisitFromSearch(args: {
   for (const key of CLICK_ID_KEYS) {
     setIf(touch, key, clip(params.get(key), CLIP.clickId));
   }
-  const qs = search ? `?${search}` : "";
-  setIf(touch, "land", clip(`${path}${qs}`, CLIP.landing));
+  setIf(touch, "land", clip(buildAttributionLandingUrl(path, search), CLIP.landing));
   setIf(touch, "ref", clip(args.referrer ?? "", CLIP.referrer));
   return touch;
 }

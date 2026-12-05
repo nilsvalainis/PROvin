@@ -23,6 +23,12 @@ describe("isPublicSiteAnalyticsPath", () => {
     expect(isPublicSiteAnalyticsPath("/b2b-demo")).toBe(false);
     expect(isPublicSiteAnalyticsPath("/b2b-demo/pasutijumi")).toBe(false);
   });
+
+  it("izslēdz klienta un BUSINESS saīsņu ceļus bez sīkdatņu joslas", () => {
+    expect(isPublicSiteAnalyticsPath("/s/abc123")).toBe(false);
+    expect(isPublicSiteAnalyticsPath("/s/marsruts/token_zz99")).toBe(false);
+    expect(isPublicSiteAnalyticsPath("/b/partner-hash")).toBe(false);
+  });
 });
 
 describe("isPublicSiteAnalyticsHost", () => {
