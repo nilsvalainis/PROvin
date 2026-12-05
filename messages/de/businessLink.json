@@ -1,0 +1,115 @@
+{
+  "BusinessLink": {
+    "metaTitle": "PROVIN BUSINESS",
+    "partner": {
+      "collabLine": "Fahrzeughistorie in Zusammenarbeit mit",
+      "productKicker": "PROVIN Business-Datenbericht",
+      "headline": "Umfassende Fahrzeughistorie aus verschiedenen Quellen",
+      "carFallbackTitle": "Zu prüfendes Fahrzeug",
+      "vinLabel": "FIN",
+      "plateLabel": "Kennzeichen",
+      "vinFromPlateHint": "Die FIN ermitteln wir anhand des Kennzeichens im lettischen CSDD-Register.",
+      "checkoutProduct": "PROVIN Business-Datenbericht",
+      "checkoutLead": "Alle verfügbaren Historiendaten zu diesem Fahrzeug in einem Bericht.",
+      "infoBefore": "Dies ist ein Historiendatenbericht. Technische Risikobewertung und Beratung bietet",
+      "infoLink": "PROVIN Audit",
+      "infoAfter": ".",
+      "invoiceSummary": "Rechnung an ein Unternehmen",
+      "consent": "Ich stimme den <terms>Nutzungsbedingungen</terms> und der <privacy>Datenschutzerklärung</privacy> zu, bevollmächtige PROVIN, Fahrzeugdaten in meinem Namen einzuholen, stimme der sofortigen Ausführung zu und nehme zur Kenntnis, dass ich mein Widerrufsrecht verliere, sobald die Ausführung begonnen hat.",
+      "errors": {
+        "email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+        "phone": "Bitte geben Sie eine Telefonnummer mit mindestens 8 Ziffern ein.",
+        "consent": "Um zur Zahlung fortzufahren, bestätigen Sie bitte die Erklärung.",
+        "vin_locked": "Dieser Link gilt nur für das angegebene Fahrzeug.",
+        "rate_limited": "Zu viele Anfragen. Bitte warten Sie kurz und versuchen Sie es erneut.",
+        "not_found": "Dieser Link ist nicht mehr gültig. Öffnen Sie das Fahrzeuginserat und tippen Sie erneut auf die PROVIN-Schaltfläche.",
+        "stripe_config": "Zahlung ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut.",
+        "session_failed": "Zahlung konnte nicht vorbereitet werden. Bitte versuchen Sie es erneut.",
+        "network": "Netzwerkfehler. Bitte versuchen Sie es erneut."
+      }
+    },
+    "services": {
+      "items": [
+        {
+          "title": "Offizielle Händlerdaten*",
+          "description": "Detaillierte Kilometerstände, Serviceintervalle und Reparaturhistorie."
+        },
+        {
+          "title": "Kostenpflichtige Historienberichte",
+          "description": "carVertical, autoDNA u. a. in einem Bericht - die Quellen ergänzen sich."
+        },
+        {
+          "title": "Offizielle Landesregister",
+          "description": "Wir prüfen die Historie auch in offiziellen EU-Registern. Weitere Regionen auf Anfrage."
+        },
+        {
+          "title": "Archive europäischer Auktionsportale*",
+          "description": "Einträge und Fotos ab dem Zeitpunkt von Schaden oder Auktionsverkauf."
+        },
+        {
+          "title": "Lettische Quellen",
+          "description": "Versicherungsdaten sowie Inserat- und TÜV-Historie."
+        }
+      ],
+      "footnote": "* Händler- und Auktionsdaten sind für bestimmte Marken und Modelle verfügbar. Bei älteren Fahrzeugen fehlen sie ggf."
+    },
+    "form": {
+      "brandHeader": "PROVIN",
+      "brandKicker": "PROVIN BUSINESS",
+      "intro": "Geben Sie Ihre Daten und Fahrzeuginformationen ein. Die Bestellung wird nach der Zahlung angelegt.",
+      "sectionYourData": "Ihre Daten",
+      "sectionInvoice": "Rechnungsdaten (optional)",
+      "sectionPayment": "Zahlung",
+      "email": "E-Mail",
+      "vin": "FIN",
+      "listing": "Inserat-Link (optional)",
+      "phoneOptional": "Telefon (optional)",
+      "company": "Unternehmen",
+      "companyReg": "Reg.-Nr.",
+      "companyAddress": "Registrierte Anschrift",
+      "phone": "Telefon",
+      "optional": "(optional)",
+      "optionalSuffix": "optional",
+      "emailPlaceholder": "name@beispiel.de",
+      "vinPlaceholder": "WBA...",
+      "listingPlaceholder": "https://...",
+      "phonePlaceholder": "+371 …",
+      "phonePlaceholderShort": "+371",
+      "vinHintProgress": "17 Zeichen · {current}/17",
+      "vinLockedHint": "Dieser Link ist an dieses Fahrzeug gebunden",
+      "totalLabel": "Gesamtbetrag",
+      "consent": "Ich bestätige, dass ich die <terms>Nutzungsbedingungen</terms> und die <privacy>Datenschutzerklärung</privacy> gelesen habe, bevollmächtige PROVIN, Fahrzeugdaten in meinem Namen einzuholen, stimme der sofortigen Erbringung des digitalen Dienstes zu und nehme zur Kenntnis, dass ich mein Widerrufsrecht verliere, sobald die Ausführung begonnen hat.",
+      "linkValidity": "Dieser Link ist persönlich und nur einmal nutzbar, gültig bis {until}.",
+      "linkValidityAfter": "Nach der Zahlung ist er nicht mehr aktiv.",
+      "errors": {
+        "email": "Dieses Feld ist nicht korrekt ausgefüllt.",
+        "vin": "Bitte geben Sie eine gültige FIN (17 Zeichen) oder ein Kennzeichen (3-6 Zeichen) ein.",
+        "vin_length": "Die FIN muss 17 Zeichen haben. Bitte prüfen Sie sie.",
+        "vin_locked": "Dieser Link gilt nur für das angegebene Fahrzeug.",
+        "listing": "Bitte geben Sie eine gültige Inserat-URL ein.",
+        "phone": "Bitte geben Sie eine Telefonnummer mit mindestens 8 Ziffern ein.",
+        "consent": "Um zur Zahlung fortzufahren, bestätigen Sie bitte die Erklärung (Bedingungen, Datenschutz, Vollmacht und Widerrufsrecht).",
+        "rate_limited": "Zu viele Anfragen. Bitte warten Sie kurz und versuchen Sie es erneut.",
+        "not_found": "Dieser Link ist nicht gültig.",
+        "stripe_config": "Zahlung ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut.",
+        "session_failed": "Zahlung konnte nicht vorbereitet werden. Bitte versuchen Sie es erneut.",
+        "network": "Netzwerkfehler. Bitte versuchen Sie es erneut."
+      }
+    },
+    "pay": {
+      "preparing": "Wird vorbereitet…",
+      "button": "Zahlen {amount}",
+      "stripeNote": "Sichere Zahlung mit Stripe"
+    },
+    "legal": {
+      "terms": "Nutzungsbedingungen",
+      "privacyPolicy": "Datenschutzerklärung",
+      "privacyPolicyAccusative": "Datenschutzerklärung"
+    },
+    "closed": {
+      "title": "Link nicht verfügbar",
+      "body": "Diese Seite öffnet sich nur über ein PROVIN-Partner-Inserat. Öffnen Sie das Inserat auf der Partner-Website und tippen Sie erneut auf die PROVIN-Schaltfläche.",
+      "home": "Zu provin.lv"
+    }
+  }
+}
