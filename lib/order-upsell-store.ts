@@ -10,6 +10,7 @@ import {
   getOrderDraftStorageDir,
   isSafeOrderDraftSessionId,
 } from "@/lib/admin-order-draft-store";
+import { parseStripePaymentReview, type StripePaymentReview } from "@/lib/stripe-checkout-payment-match";
 import {
   isOrderUpsellKind,
   isUpsellToken,
@@ -39,6 +40,8 @@ export type StoredUpsellOffer = {
   /** Hosted Stripe Checkout, izveidots e-pasta saitei (vēl neapmaksāts). */
   stripeCheckoutSessionId?: string;
   stripeCheckoutUrl?: string;
+  /** Sagaidāmā summa nesakrīt ar Stripe - admin pārbaudei, status paliek `open`. */
+  stripePaymentReview?: StripePaymentReview;
 };
 
 type SessionUpsellDoc = {
@@ -162,6 +165,10 @@ function parseOffer(raw: unknown, kind: OrderUpsellKind): StoredUpsellOffer | nu
     ...(typeof o.stripeCheckoutUrl === "string" && o.stripeCheckoutUrl
       ? { stripeCheckoutUrl: o.stripeCheckoutUrl }
       : {}),
+    ...(() => {
+      const stripePaymentReview = parseStripePaymentReview(o.stripePaymentReview);
+      return stripePaymentReview ? { stripePaymentReview } : {};
+    })(),
   };
 }
 
@@ -324,6 +331,25 @@ export async function attachUpsellStripeCheckout(args: {
   return { ok: true, offer };
 }
 
+export async function recordUpsellStripePaymentMismatch(args: {
+  sessionId: string;
+  kind: OrderUpsellKind;
+  review: StripePaymentReview;
+}): Promise<{ ok: true; offer: StoredUpsellOffer } | { ok: false; error: string }> {
+  if (!isSafeOrderDraftSessionId(args.sessionId)) return { ok: false, error: "invalid_session" };
+  const doc = await readSessionUpsellDoc(args.sessionId);
+  const prev = doc?.offers[args.kind];
+  if (!prev || prev.status !== "open") return { ok: false, error: "missing_offer" };
+  const offer: StoredUpsellOffer = { ...prev, stripePaymentReview: args.review };
+  const saved = await writeSessionDoc({
+    parentSessionId: args.sessionId,
+    offers: { ...doc!.offers, [args.kind]: offer },
+  });
+  if (!saved) return { ok: false, error: "store_failed" };
+  await invalidateOrderFlags(args.sessionId);
+  return { ok: true, offer };
+}
+
 export async function settleUpsellOffer(args: {
   sessionId: string;
   kind: OrderUpsellKind;
@@ -347,6 +373,7 @@ export async function settleUpsellOffer(args: {
     paidAt: args.paidAt ?? new Date().toISOString(),
     ...(args.stripeSessionId ? { stripeSessionId: args.stripeSessionId } : {}),
   };
+  delete offer.stripePaymentReview;
   const saved = await writeSessionDoc({
     parentSessionId: args.sessionId,
     offers: { ...doc!.offers, [args.kind]: offer },
