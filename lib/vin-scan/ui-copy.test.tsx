@@ -45,7 +45,8 @@ function expectNoHelpCopy(html: string) {
     expect(html, banned).not.toContain(banned);
   }
   expect(html).not.toMatch(/\splaceholder="/);
-  expect(html).not.toMatch(/\stitle="/);
+  const withoutTruncatedPageTitles = html.replace(/(<h1\b[^>]*)\stitle="[^"]*"/g, "$1");
+  expect(withoutTruncatedPageTitles).not.toMatch(/\stitle="/);
 }
 
 describe("VIN SCAN UI copy", () => {

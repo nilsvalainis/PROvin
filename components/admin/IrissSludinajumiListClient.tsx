@@ -1400,7 +1400,12 @@ export function IrissSludinajumiListClient({
                   void openMatchNotice(notice);
                 }}
               >
-                <span className="min-w-0 truncate">{notice.clientName} · {notice.title}</span>
+                <span
+                  className="min-w-0 truncate"
+                  title={`${notice.clientName} · ${notice.title}`}
+                >
+                  {notice.clientName} · {notice.title}
+                </span>
                 <span className="shrink-0 text-[12px] text-[var(--am-ink2)]">{LISTING_PLATFORM_LABEL[notice.platform as IrissListingPlatform] ?? notice.platform}</span>
               </a>
             </li>
