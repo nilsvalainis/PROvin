@@ -1,0 +1,1766 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-04",
+  "knownDebtCount": 114,
+  "entries": {
+    "DELETE /api/admin/ad-spend": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ad-spend": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/adify-history": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai-polish-lv": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/fact-check": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/fact-check-fix": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/flashmax-final-review": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/incidents-summary": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/inspection-recommendations": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/listing-field-comment": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/listing-peek-comment": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/mileage-comment": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/oneauto-translate": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/price-analysis": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/seller-analysis": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/source-comment": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/sources-comparison": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/summary-analysis": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/technical-risk-analysis": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ai/tirgus-market": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/asv-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/asv-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/asv-photo/pdf-batch": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/auction-archive-offer": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/auction-archive-report": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/auction-text-translate": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/auction-text-translate": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/audit-deadline-complete": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/audit-knowledge": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/audit-result-color": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/auto-records-photo": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/auto-records-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/auto-records-photo/pdf-batch": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/autodna/download": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/autodna/fona": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/autodna/fona/apply": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/autodna/get-report": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/autodna/order-status": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/b2b-demo/tenants": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/b2b-demo/tenants/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/b2b-demo/tenants/:id/owners": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/bg-jobs": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/blog-comments": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/blog-posts": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/blog-posts": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PUT /api/admin/blog-posts": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/business-links": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/carfax/inbox": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/carvertical": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/carvertical/apply": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/cc-vin-photo": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/cc-vin-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/cc-vin-photo/pdf-batch": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/change-history": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/checkcar-import": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/client-links": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/client-links": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/client-links/send-email": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/client-report-link": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/company-verify": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/consultation-draft": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/consultation-draft": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/consultation-slot-photo": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/consultation-slot-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/contradiction-feedback": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/copilot": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/copilot": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PUT /api/admin/copilot": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/copilot/feedback": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/copilot/pdf-blob-upload": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/copilot/vendor-pdf": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/csdd-tech-data": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/dealer-check": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/dealer-check": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-check": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-check/deliver": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-data": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-data/checkthisreg": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-data/notify-email": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-data/refund": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-data/refund/preview": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-data/send-pdf": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-data/shadow-feedback": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-data/shadow-gate": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-forecast": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/dealer-photos/pdf-batch": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ecsdd": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ecsdd/apply": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ecsdd/paid/auto-send": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ecsdd/paid/auto-status": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ecsdd/paid/report": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ecsdd/paid/sms-link": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ecsdd/session": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/google-sessions": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/incident-photo": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/incident-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/incident-photo/pdf-batch": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/cela-bez-logistikas": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-autoparks-v2/cenu-lapa/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/dropbox-pareizot-saites": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-autoparks-v2/iegade/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/iegade/:id/faili": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-autoparks-v2/iegade/:id/faili/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-autoparks-v2/iegade/:id/faili/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-autoparks-v2/izdevumi/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/main-foto-atiestatit": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/pamatdati": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-autoparks-v2/pamatdati/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/pamatdati/:id/foto": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/pamatdati/:id/saite": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/pamatdati/:id/statuss": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/pamatdati/bulk-import": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-autoparks-v2/serviss/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/serviss/:id/rekini/:id/ai": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-autoparks-v2/serviss/:id/skenet": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-listings/damage-translate": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-listings/dismiss": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-listings/login": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-listings/marks": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-listings/match-status": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PUT /api/admin/iriss-listings/order-ov": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-listings/photos-zip": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-listings/reset": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PUT /api/admin/iriss-listings/search-costs": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-listings/sync-now": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-listings/vin-ocr": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/address-place": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/address-suggest": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/auction-sources": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PUT /api/admin/iriss-logistics/auction-sources": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-logistics/auction-sources/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-logistics/auction-sources/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/autoparks": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-logistics/autoparks/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-logistics/autoparks/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/autoparks/:id/files": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/autoparks/dropbox-migrate": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/autoparks/dropbox-sync": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-logistics/autoparks/files/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-logistics/autoparks/files/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/autoparks/sasaiste": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/cabinet-access": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-logistics/cabinet-prefs": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-logistics/cargo-plan": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PUT /api/admin/iriss-logistics/cargo-plan": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/directions": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-logistics/documents/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-logistics/driver-link": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/driver-link": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/geocode": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/maps-config": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/orders": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-logistics/orders/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-logistics/orders/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/orders/:id/documents": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-logistics/orders/:id/pickup": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/orders/:id/saite": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/parse-listing": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/points": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-logistics/route-templates": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-logistics/route-templates/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-logistics/route-templates/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-marketplace/load": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-offer-seed/from-link": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-offer-seed/translate-damage": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-pasutijumi": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "DELETE /api/admin/iriss-pasutijumi/:id": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "PATCH /api/admin/iriss-pasutijumi/:id": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss-pasutijumi/:id/dzintarzeme-tame": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-pasutijumi/:id/google-contact": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss-pasutijumi/:id/offer/:id/client-link": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-pasutijumi/:id/offers": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-pasutijumi/:id/read-listing": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-pasutijumi/:id/restore": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss-pasutijumi/apraksti-translate": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-pasutijumi/ecarstrade-links": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss-pasutijumi/google-contacts-backfill": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PUT /api/admin/iriss-pasutijumi/list-order": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-pavadzimes/:id": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "change_history"
+    },
+    "POST /api/admin/iriss-pavadzimes/:id": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "both"
+    },
+    "POST /api/admin/iriss-pavadzimes/upload": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss-piedavajumi": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-piedavajumi/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-piedavajumi/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-piedavajumi/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-scan": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/iriss-scan/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/iriss-scan/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss-scan/ecarstrade-links": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PUT /api/admin/iriss-scan/list-order": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PUT /api/admin/iriss-settings": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss/logistika/points": {
+      "sensitive": false,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss/logistika/print": {
+      "sensitive": false,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss/logistika/route": {
+      "sensitive": false,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss/logistika/totp": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss/vpn": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/iriss/waybill-requests": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/iriss/waybill-requests/:id": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "PATCH /api/admin/izmaksas": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/kfzgutachten/list": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/kfzgutachten/parse": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/listing-analysis-photo": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/listing-analysis-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/listing-analysis-photo/pdf-batch": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/listing-cover-from-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/listing-peek-comment": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/listing-peek-photo": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/listing-peek-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/login": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/logout": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/ltab": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/ltab/apply": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/manual-orders": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/manual-orders": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/manual-orders": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/manual-orders/checkout": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/manual-orders/send": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "PUT /api/admin/menu-layout": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PUT /api/admin/message-templates/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/message-templates/:id/history/:id/restore": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/message-templates/:id/reset": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/message-templates/:id/test": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/notify-blob-upload": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/notify-report-ready": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-client-marks": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/order-draft": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-draft": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-draft/client-event": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-draft/presence": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-draft/seed-from-stripe": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-dropbox-sync": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-dropbox-upload": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-plate-vin-resolve": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-upsell": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-upsell/mark": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-upsell/send": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-vin-scan": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/order-vin-scan-photos": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/admin/outvin/capabilities": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/outvin/history": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/outvin/purchase": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/partner-client-report": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/partner-leads/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/partners": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/partners/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/partners/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/partners/:id/embed": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "PATCH /api/admin/partners/:id/wallet": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/partners/:id/wallet": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/partners/invites": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "PUT /api/admin/pkd-commission-invoice/:id": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/pkd-commission-invoice/create": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/pkd-commission-invoice/pdf": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/prepare-draft": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/push": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/push": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/quick-evals": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/report-pdf": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/report-pdf/upload": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/report-preview": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/report-translate": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/reports/ai-extract": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/reports/parse-pdf": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/scrape-listing": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/source-block-photo": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/source-block-photo": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/source-block-photo/pdf-batch": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/sources/asv": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/sources/joj": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/sources/oneautoapi": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/sources/speckr": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/sources/thecarapi": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/staff/accept-invite": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/staff/users": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/staff/users/:id": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/admin/traficom": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/traficom/apply": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/traficom/session": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/unpaid-orders/:id/hide": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/unpaid-orders/:id/remind": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/admin/vendor-archive-photos": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vendor-archive-photos/move": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vin-history": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/admin/vin-memory-archive": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vin-memory-archive": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vin-scan": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vin-scan/camera-ocr": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vin-scan/history": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vin-scan/smartid": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vin-scan/traficom": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/admin/vin-sources/fetch": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "DELETE /api/b2b-demo/auction-sessions": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/b2b-demo/auction-sessions": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/b2b-demo/bootstrap": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/b2b-demo/login": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/b2b-demo/logout": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/b2b-demo/orders": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "DELETE /api/b2b-demo/orders/:id": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/b2b-demo/orders/:id": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/b2b-demo/orders/:id/history": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "PATCH /api/b2b-demo/settings": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/b2b-demo/users": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/iriss/aivars/ttr": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/iriss/aivars/waybill-plates": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/iriss/aivars/waybill-requests/:id/claim": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/iriss/aivars/waybill-requests/:id/events": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/iriss/aivars/waybill-requests/:id/release": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/iriss/aivars/waybill-requests/:id/result": {
+      "sensitive": true,
+      "audited": true,
+      "mechanism": "staff_audit"
+    },
+    "POST /api/iriss/csdd-registrs": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/iriss/logistics/cars": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/iriss/logistics/documents": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/iriss/pavadzimes/sync": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/partner/lead": {
+      "sensitive": false,
+      "audited": false,
+      "mechanism": "none"
+    },
+    "POST /api/partner/login": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "PATCH /api/partner/me": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/partner/me/email": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/partner/me/password": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/partner/orders": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/partner/orders/bulk": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/partner/orders/bulk-check": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/partner/password/forgot": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/partner/password/reset": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/partner/register": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "DELETE /api/partner/session": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/partner/session": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/partner/verify": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/partner/verify/resend": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P2",
+      "mechanism": "none"
+    },
+    "POST /api/partner/wallet/bulk": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    },
+    "POST /api/partner/wallet/purchase": {
+      "sensitive": true,
+      "audited": false,
+      "debt": "P1",
+      "mechanism": "none"
+    }
+  }
+}
