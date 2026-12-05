@@ -120,7 +120,7 @@ const DOT: Record<VinScanStatus | "idle" | "checking", string> = {
   skipped: "bg-slate-300 dark:bg-slate-600",
   needs_input: "bg-amber-300",
   idle: "bg-transparent ring-1 ring-slate-300 dark:ring-slate-600",
-  checking: "animate-pulse bg-sky-400",
+  checking: "animate-pulse motion-reduce:animate-none bg-sky-400",
 };
 
 const STATUS_LV: Record<VinScanStatus | "idle" | "checking", string> = {

@@ -43,7 +43,7 @@ export function LenisProvider({ children }: { children: ReactNode }) {
       lerp: 0.058,
       smoothWheel: !reducedMotion && !coarsePointer,
       wheelMultiplier: 1,
-      anchors: true,
+      anchors: !reducedMotion,
       autoRaf: true,
       orientation: "vertical",
     }),

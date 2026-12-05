@@ -59,7 +59,7 @@ const DOT: Record<Tone, string> = {
   found: "bg-[#0b3fa8]",
   alert: "bg-[#d70015]",
   none: "bg-[#c7c7cc]",
-  busy: "animate-pulse bg-[#c7c7cc]",
+  busy: "animate-pulse motion-reduce:animate-none bg-[#c7c7cc]",
   warn: "bg-[#ff9f0a]",
   bad: "bg-[#d70015]",
   idle: "bg-transparent ring-1 ring-[#c7c7cc]",

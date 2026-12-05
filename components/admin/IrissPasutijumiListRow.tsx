@@ -2,7 +2,7 @@
 
 import type { IrissOfferListBadge } from "@/lib/iriss-offer-deadline-ui";
 import { ChevronDown, GripVertical, MessageCircle, Phone, Pin, Trash2 } from "lucide-react";
-import { motion, Reorder, useDragControls } from "framer-motion";
+import { motion, Reorder, useDragControls, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
@@ -83,6 +83,7 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
   narrowSwipeViewport: boolean;
   dragReorderEnabled: boolean;
 }) {
+  const reduceMotion = useReducedMotion();
   const reorderDragControls = useDragControls();
   const swipeDragControls = useDragControls();
   const swipeAxisRef = useRef<"idle" | "vertical" | "horizontal">("idle");
@@ -493,7 +494,7 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
               if (axis === "x") closeOtherSwipes(row.id);
             }}
             animate={{ x: isOpen ? -SWIPE_ACTION_WIDTH : 0 }}
-            transition={SWIPE_SPRING}
+            transition={reduceMotion ? { duration: 0 } : SWIPE_SPRING}
             onAnimationComplete={() => {
               if (!isOpen) setSwipeBackVisible(false);
             }}
@@ -519,7 +520,7 @@ export const IrissPasutijumiListRow = memo(function IrissPasutijumiListRow({
               setIsOpen(shouldOpen);
               if (shouldOpen) closeOtherSwipes(row.id);
             }}
-            className="relative z-10 touch-pan-y overscroll-x-contain bg-[var(--s1)] will-change-transform"
+            className={`relative z-10 touch-pan-y overscroll-x-contain bg-[var(--s1)]${reduceMotion ? "" : " will-change-transform"}`}
             style={{ transform: "translateZ(0)", touchAction: "pan-y pinch-zoom" }}
           >
             {frontInner}

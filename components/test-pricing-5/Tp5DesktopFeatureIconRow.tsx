@@ -9,7 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLocale } from "next-intl";
 import { DiagnosticScanLine } from "@/components/DiagnosticScanLine";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
@@ -22,7 +22,7 @@ import { type Tp5MobileServiceId } from "@/lib/test-pricing-5-mobile";
 import { getTp5UiCopy } from "@/lib/test-pricing-5-ui-copy";
 
 const ICON_BTN_BASE =
-  "relative flex shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-zinc-300 opacity-75 shadow-[0_0_12px_rgba(37,99,235,0.08)] transition-all duration-300 will-change-[transform,box-shadow,border-color,color] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]";
+  "relative flex shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-zinc-300 opacity-75 shadow-[0_0_12px_rgba(37,99,235,0.08)] transition-all duration-300 will-change-[transform,box-shadow,border-color,color] motion-reduce:will-change-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]";
 
 const ICON_BTN_FEATURE = `${ICON_BTN_BASE} h-14 w-14`;
 
@@ -104,6 +104,7 @@ export function Tp5DesktopFeatureIconRow({ activeServiceId = "audits", features:
   const features = featuresProp ?? getTp5DesktopHeroFeatures(locale, activeServiceId);
   const uiCopy = getTp5UiCopy(locale);
   const showDealerBrands = activeServiceId === "dealer";
+  const reduceMotion = useReducedMotion();
 
   return (
     <div className={styles.tp5DesktopFeatureRow}>
@@ -114,10 +115,10 @@ export function Tp5DesktopFeatureIconRow({ activeServiceId = "audits", features:
             <motion.div
               key="dealer-brands"
               className={styles.dealerHeroBrandChipsMotion}
-              initial={{ opacity: 0, y: 8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={SWAP_TRANSITION}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+              transition={reduceMotion ? { duration: 0 } : SWAP_TRANSITION}
             >
               <DealerHeroBrandChips ariaLabel={uiCopy.dealerBrandsAria} />
             </motion.div>
@@ -126,10 +127,10 @@ export function Tp5DesktopFeatureIconRow({ activeServiceId = "audits", features:
               key={`features-${activeServiceId}`}
               className="absolute inset-x-0 top-0 flex w-full list-none items-center justify-between gap-1"
               aria-label={uiCopy.featureIconRowAria}
-              initial={{ opacity: 0, y: 8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={SWAP_TRANSITION}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+              transition={reduceMotion ? { duration: 0 } : SWAP_TRANSITION}
             >
               {features.map((feature) => {
                 const idlePulse = brandIdleClass(feature.icon);

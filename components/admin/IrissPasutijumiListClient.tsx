@@ -2,7 +2,7 @@
 
 import { irissOfferListBadge, type IrissOfferLinkSummaryEntry } from "@/lib/iriss-offer-deadline-ui";
 import { ChevronDown, Search } from "lucide-react";
-import { Reorder } from "framer-motion";
+import { MotionConfig, Reorder } from "framer-motion";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AdminCollapsedMenuButton } from "@/components/admin/AdminCollapsedMenuButton";
@@ -830,6 +830,7 @@ export function IrissPasutijumiListClient({
         <span className="text-right">Statuss</span>
       </div>
 
+      <MotionConfig reducedMotion="user">
       <div className="flex flex-col gap-2 max-md:px-4">
         {visibleRows.length === 0 ? (
           <p className="rounded-[18px] border border-dashed border-[var(--hair)] bg-[var(--s1)] px-3 py-8 text-center text-[13px] text-[var(--ink2)]">
@@ -864,6 +865,7 @@ export function IrissPasutijumiListClient({
         ) : null}
         {listWindow.hasMore ? <div ref={listSentinelRef} className="h-px w-full" aria-hidden /> : null}
       </div>
+      </MotionConfig>
 
       {rowError ? (
         <div role="alert" className="fixed inset-x-3 bottom-24 z-[70] mx-auto flex max-w-lg items-center gap-3 rounded-[14px] bg-[var(--iriss-bad-soft)] px-4 py-3 text-[13px] font-semibold text-[var(--iriss-bad)] shadow-[0_8px_24px_rgba(0,0,0,.12)] md:bottom-6">

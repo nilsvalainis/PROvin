@@ -600,7 +600,8 @@
   background: var(--iriss-ink-3, #8e8e93);
 }
 @media (prefers-reduced-motion: reduce) {
-  .mf .howChevron {
+  .mf .howChevron,
+  .mf .prog span {
     transition: none;
   }
 }

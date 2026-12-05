@@ -674,6 +674,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .pd-progress .bar i { animation: none; width: 60%; }
+  .pd-tg .sw::after,
+  .pde-sw::after {
+    transition: none;
+  }
 }
 
 /* Slēdzis (PDF / Saitē) */

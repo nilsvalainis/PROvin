@@ -556,6 +556,12 @@
   background: #34d399;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .provin-timeline-mini > i {
+    transition: none;
+  }
+}
+
 .admin-ios-theme .provin-timeline-strip .provin-timeline-pct {
   font-size: 11px;
   font-weight: 600;
