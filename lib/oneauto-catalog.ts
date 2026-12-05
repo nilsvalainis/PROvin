@@ -324,7 +324,7 @@ export function dropDuplicateOneautoServiceEvents(rows: OneautoServiceEvent[]): 
 export function filledOneautoServiceEvents(
   rows: OneautoServiceEvent[] | null | undefined,
 ): OneautoServiceEvent[] {
-  return dropDuplicateOneautoServiceEvents((rows ?? []).filter(oneautoServiceEventHasData));
+  return (rows ?? []).filter(oneautoServiceEventHasData);
 }
 
 /** Darbu saraksts: katrs darbs savā rindā, bez ikonām, pirmais burts liels. */

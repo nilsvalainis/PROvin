@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createDefaultSourceBlocks, type AutoRecordsBlockState } from "@/lib/admin-source-blocks";
-import { filledOneautoServiceEvents } from "@/lib/oneauto-catalog";
+import { dropDuplicateOneautoServiceEvents, filledOneautoServiceEvents } from "@/lib/oneauto-catalog";
 import { emptyOneautoIngest } from "@/lib/oneauto-to-auto-records";
 import { collectUnifiedMileageRows, isVendorListingMileageSource } from "@/lib/unified-mileage";
 
@@ -24,18 +24,18 @@ function blockWith(patch: Partial<AutoRecordsBlockState>): AutoRecordsBlockState
 }
 
 function dealerKeys(autoRecordsBlock: AutoRecordsBlockState): string[] {
-  const rows = collectUnifiedMileageRows({ autoRecordsBlock });
+  const rows = collectUnifiedMileageRows({ autoRecordsBlock }, { dropDealerDuplicates: true });
   return rows.map((r) => `${r.date}|${r.odometer.replace(/\D/g, "")}`);
 }
 
 describe("OneAuto dublikāts nav jauns nobraukuma punkts", () => {
   it("vēlāka datuma ieraksts ar to pašu km un tiem pašiem darbiem tiek izmests", () => {
-    const out = filledOneautoServiceEvents(ORIGINAL);
+    const out = dropDuplicateOneautoServiceEvents(filledOneautoServiceEvents(ORIGINAL));
     expect(out.map((e) => e.date)).toEqual(["30.06.2023"]);
   });
 
   it("citi darbi ar to pašu km (īsts atkārtots apmeklējums) paliek", () => {
-    const out = filledOneautoServiceEvents([
+    const out = dropDuplicateOneautoServiceEvents([
       ORIGINAL[0]!,
       { date: "23.07.2026", odometer: "204356", place: "Rīga", works: "Gaisa filtra maiņa\nSalona filtrs" },
     ]);

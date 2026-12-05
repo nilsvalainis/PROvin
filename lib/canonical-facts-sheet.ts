@@ -576,7 +576,7 @@ function canonicalOdometerRollbacks(
  */
 export function odometerCorrectionConfirmedDropsFromBlocks(sourceBlocks: WorkspaceSourceBlocks): ConfirmedOdometerDrop[] {
   const blocks = mergeSourceBlocksWithDefaults(sourceBlocks);
-  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks));
+  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks), { dropDealerDuplicates: true });
   const { rollbacks } = canonicalOdometerRollbacks(blocks, mileageRows, collectRegistryCountryPeriods(blocks));
   return confirmedDropsOf(rollbacks);
 }
@@ -639,7 +639,7 @@ function collectDataCountriesLv(input: {
 export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
   const csdd = blocks.csdd;
-  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks));
+  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks), { dropDealerDuplicates: true });
   const mileagePayload = unifiedMileagePayload(blocks);
   const csddUndated = resolveCsddUndatedOdometer(mileagePayload);
   const countryPeriods = collectRegistryCountryPeriods(blocks);
