@@ -274,7 +274,7 @@ function refreshCount(url: string): Promise<void> {
   if (e.inflight) return e.inflight;
   e.inflight = (async () => {
     try {
-      const res = await fetch(url, { credentials: "include", cache: "no-store" });
+      const res = await fetch(url, { credentials: "include" });
       if (!res.ok) return;
       const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
       if (!json) return;
