@@ -16,7 +16,7 @@ import {
 } from "@/lib/dealer-data-job-types";
 import { getSiteOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendAdminDealerDataAlertEmail } from "@/lib/email/send-transactional";
-import { getAdminOrderNotifyEmail } from "@/lib/notify";
+import { getAdminOrderNotifyEmail, postTelegramBotMessage } from "@/lib/notify";
 import { readStripePaymentAdjustments } from "@/lib/stripe-payment-adjustments-store";
 
 function escapeHtml(s: string): string {
@@ -29,10 +29,11 @@ export async function sendAdminTelegramAlert(title: string, body: string, adminU
   const chatId = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chatId) return;
   const text = [`⚠️ <b>${escapeHtml(title)}</b>`, "", escapeHtml(body), escapeHtml(adminUrl)].join("\n");
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+  const res = await postTelegramBotMessage({
+    chat_id: chatId,
+    text,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
   });
   if (!res.ok) throw new Error(`telegram ${res.status}`);
 }
