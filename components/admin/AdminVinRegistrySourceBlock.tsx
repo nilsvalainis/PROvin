@@ -24,6 +24,8 @@ import { LossAmountFieldChrome } from "@/components/admin/LossAmountFieldChrome"
 import type { TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
 import { ADMIN_RAW_UNPROCESSED_MAX_LEN } from "@/lib/admin-raw-field-limits";
+import { vinRegistryErrorMessage } from "@/lib/admin-vin-registry-error";
+import { adminClientFaultFallback } from "@/lib/api-client-response";
 import {
   CSDD_MILEAGE_UNIFIED_TITLE,
   NEGADIJUMU_VESTURE_TITLE,
@@ -141,13 +143,13 @@ export async function requestVinRegistryFetch(
   if (data.error === "browser_required") {
     return {
       ok: false,
-      error: data.detail ?? data.error ?? "Nepieciešams atvērt avotu pārlūkā",
+      error: vinRegistryErrorMessage(data.error ?? "browser_required"),
       browserRequired: true,
       openUrl: data.openUrl,
     };
   }
   if (!res.ok || !data.ok || !data.block) {
-    return { ok: false, error: data.detail ?? data.error ?? `Ielāde neizdevās (HTTP ${res.status})` };
+    return { ok: false, error: vinRegistryErrorMessage(data.error ?? data.detail, res.status) };
   }
   return {
     ok: true,
@@ -235,7 +237,7 @@ export function AdminVinRegistrySourceBlock({
         if (data.browserRequired && data.openUrl) {
           window.open(data.openUrl, "_blank", "noopener,noreferrer");
         }
-        setError(data.error);
+        setError(data.error ? vinRegistryErrorMessage(data.error) : vinRegistryErrorMessage(undefined));
         return;
       }
       // operatora komentārs un AI konteksts saglabājas — pārrakstām tikai avota datus
@@ -248,7 +250,7 @@ export function AdminVinRegistrySourceBlock({
       });
       setStatus(data.message);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Ielāde neizdevās");
+      setError(adminClientFaultFallback(e, vinRegistryErrorMessage(undefined)));
     } finally {
       setBusy(false);
     }
@@ -1107,7 +1109,7 @@ export function AdminEstoniaVinRegistryPair({
       ];
       setStatus(parts.join(" · "));
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Ielāde neizdevās");
+      setStatus(adminClientFaultFallback(e, vinRegistryErrorMessage(undefined)));
     } finally {
       setBusy(false);
     }

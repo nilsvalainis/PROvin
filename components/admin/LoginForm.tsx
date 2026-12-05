@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { adminLoginErrorMessage } from "@/lib/admin-login-error";
 
 type Props = {
   /** Lokālai izstrādei: aizpilda laukus, ja nav .env */
@@ -36,7 +37,7 @@ export function LoginForm({ devPrefill = null, postLoginPath = "/admin", emailPr
         redirect?: string;
       };
       if (!res.ok) {
-        setError(data.error ?? "Neizdevās pieteikties");
+        setError(adminLoginErrorMessage(data.error));
         return;
       }
       if (data.totpRequired && data.challenge) {

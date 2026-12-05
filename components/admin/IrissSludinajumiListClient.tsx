@@ -27,6 +27,7 @@ import {
   AdminMobileSheet,
   AdminMobileTopBar,
 } from "@/components/admin/mobile/AdminMobileChrome";
+import { IRISS_LISTINGS_RESET_FAIL, IRISS_LISTINGS_SYNC_FAIL } from "@/lib/admin-iriss-listings-sync";
 import { isRealListingPriceChange } from "@/lib/iriss-listings-auto1-cents";
 import { listingBidPrice, listingExtrasI, listingMaxBid, type ListingCostParts } from "@/lib/iriss-listings-cost";
 import { setListingSearchCosts } from "@/lib/iriss-listings-search-costs";
@@ -494,10 +495,12 @@ export function IrissSludinajumiListClient({
         body: JSON.stringify({ confirm: "NOTĪRĪT" }),
       });
       const data = (await res.json().catch(() => ({}))) as { removed?: number; error?: string };
-      setSyncMsg(res.ok ? `Notīrīti ${data.removed ?? 0} sludinājumi. Jaunie ielasīsies nākamajā nolasīšanā.` : `Notīrīt neizdevās (${data.error ?? res.status}).`);
+      setSyncMsg(
+        res.ok ? `Notīrīti ${data.removed ?? 0} sludinājumi. Jaunie ielasīsies nākamajā nolasīšanā.` : IRISS_LISTINGS_RESET_FAIL,
+      );
       if (res.ok) router.refresh();
     } catch {
-      setSyncMsg("Notīrīt neizdevās (tīkla kļūda).");
+      setSyncMsg(IRISS_LISTINGS_RESET_FAIL);
     }
   }
 
@@ -826,8 +829,8 @@ export function IrissSludinajumiListClient({
       setSyncMsg(lastProgress.total > 0 ? `${lastProgress.done}/${lastProgress.total} meklējumi nolasīti.` : "Nolasīšana pabeigta.");
       await loadHealth();
       router.refresh();
-    } catch (e) {
-      setSyncMsg(e instanceof Error ? e.message.slice(0, 220) : "Tīkla kļūda.");
+    } catch {
+      setSyncMsg(IRISS_LISTINGS_SYNC_FAIL);
     } finally {
       setSyncBusy(false);
     }

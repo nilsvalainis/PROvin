@@ -343,7 +343,7 @@ export function MobileDealerOrderPanel({
       void c.recheckShadow("pdf", { pathname: prepared.pdfPathname });
     } catch (e) {
       pre.close();
-      c.setNotice(e instanceof Error ? e.message : "PDF netika izveidots.");
+      c.setNotice("PDF netika izveidots. Mēģini vēlreiz.");
     } finally {
       setPdfBusy(false);
     }

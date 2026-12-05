@@ -47,10 +47,12 @@
       "operatorFailed": "Could not create the order.",
       "noUrl": "No payment URL received.",
       "network": "Network error. Please try again.",
-      "stripeConfig": "Stripe is not configured (STRIPE_SECRET_KEY).",
+      "stripeConfig": "Payment is temporarily unavailable. Please try again later.",
       "badRequest": "Invalid request.",
       "sessionFailed": "Could not create the payment session.",
-      "rateLimited": "Too many requests from this address. Please wait a moment and try again."
+      "rateLimited": "Too many requests from this address. Please wait a moment and try again.",
+      "productNotAvailable": "This product is not available at the moment.",
+      "invalidProduct": "Invalid product."
     },
     "validation": {
       "fieldEmpty": "This field is empty.",

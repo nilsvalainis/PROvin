@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Download, FileText, Loader2 } from "lucide-react";
+import { ADMIN_EXPORT_AGAIN } from "@/lib/api-client-response";
 
 function parseFilenameFromDisposition(cd: string | null): string | null {
   if (!cd) return null;
@@ -70,7 +71,7 @@ export function AdminIrissOrdersExportButton({
     } catch (e) {
       setPhase("error");
       setLoadingFormat(null);
-      setErrMsg(e instanceof Error ? e.message : String(e));
+      setErrMsg(ADMIN_EXPORT_AGAIN);
     }
   }, []);
 

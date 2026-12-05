@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
+import { ADMIN_EXPORT_AGAIN } from "@/lib/api-client-response";
 
 function parseFilenameFromDisposition(cd: string | null): string | null {
   if (!cd) return null;
@@ -56,7 +57,7 @@ export function AdminOrdersExportButton({ variant = "toolbar" }: { variant?: "to
       setPhase("idle");
     } catch (e) {
       setPhase("error");
-      setErrMsg(e instanceof Error ? e.message : String(e));
+      setErrMsg(ADMIN_EXPORT_AGAIN);
     }
   }, []);
 

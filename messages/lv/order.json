@@ -47,10 +47,12 @@
       "operatorFailed": "Neizdevās izveidot pasūtījumu.",
       "noUrl": "Nav saņemta apmaksas saite.",
       "network": "Tīkla kļūda. Mēģini vēlreiz.",
-      "stripeConfig": "Stripe nav konfigurēts (STRIPE_SECRET_KEY).",
+      "stripeConfig": "Apmaksa īslaicīgi nav pieejama. Mēģini vēlāk.",
       "badRequest": "Nederīgs pieprasījums.",
       "sessionFailed": "Nav izdevies izveidot apmaksas sesiju.",
-      "rateLimited": "Pārāk daudz pieprasījumu no šīs adreses. Uzgaidi īsu brīdi un mēģini vēlreiz."
+      "rateLimited": "Pārāk daudz pieprasījumu no šīs adreses. Uzgaidi īsu brīdi un mēģini vēlreiz.",
+      "productNotAvailable": "Šis produkts pagaidām nav pieejams.",
+      "invalidProduct": "Nederīgs produkts."
     },
     "validation": {
       "fieldEmpty": "Lauks nav aizpildīts.",

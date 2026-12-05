@@ -9,6 +9,7 @@ import {
   type DealerShadowFeedback,
   type DealerShadowGate,
 } from "@/lib/dealer-shadow-types";
+import { describeDealerDataJobFailedError } from "@/lib/dealer-data-job-admin-errors";
 import { oneautoPayloadIsNoData, oneautoResultTone } from "@/lib/oneauto-catalog";
 
 export type DealerDataJobStatus =
@@ -911,7 +912,7 @@ export function describeDealerDataJob(job: DealerDataJob | null): string {
         return `Ielasīts: ${job.serviceEventCount ?? 0} servisa ieraksti, VIN dekodēšana atkārtosies`;
       }
       if (job.error === "pending" || job.error === "http_202") return "OneAuto apstrādā - atkārtos pēc dažām min";
-      return `Kļūda: ${job.error ?? "nezināma"}`;
+      return describeDealerDataJobFailedError(job.error);
     case "no_vin":
       return describeDealerNoVin(job);
   }
