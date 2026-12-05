@@ -609,7 +609,7 @@ async function handleChargeAdjustmentEvent(stripe: Stripe, event: Stripe.Event):
 
 export async function GET() {
   return NextResponse.json(
-    { error: "Izmanto POST. Stripe webhook nosūta tikai POST." },
+    { error: "method_not_allowed" },
     { status: 405, headers: { Allow: "POST" } },
   );
 }

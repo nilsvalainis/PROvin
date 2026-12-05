@@ -1,3 +1,7 @@
+/**
+ * Google Contacts OAuth sākums: admin UI atver šo GET pārlūkā, pēc tam callback
+ * `app/api/admin/google-contacts/oauth/callback/route.ts`. Nav iekšējā fetch ceļa kodā.
+ */
 import { createHmac, randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
@@ -21,7 +25,7 @@ export async function GET(req: Request) {
   if (!ok) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!googleContactsOAuthClient()) {
     return NextResponse.json(
-      { error: "Nav GOOGLE_CONTACTS_CLIENT_ID vai GOOGLE_CONTACTS_CLIENT_SECRET." },
+      { error: "google_contacts_not_configured" },
       { status: 400 },
     );
   }
