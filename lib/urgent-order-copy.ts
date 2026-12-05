@@ -18,13 +18,13 @@ export type UrgentCopy = {
   toggle: string;
   /** Pirmā izvēle. */
   standard: string;
-  /** Otrās izvēles apakšteksts. */
+  /** Otrās izvēles virsraksts («Steidzami»); termiņš zem tā. */
   urgentSub: string;
   free: string;
   refundNote: string;
   /** Standarta termiņš radio rindā un Izpilde rindā. */
   standardTurnaround: Record<UrgentProduct, string>;
-  /** Otrās izvēles virsraksts («Šodien līdz 24:00»). */
+  /** Otrās izvēles termiņš zem virsraksta («Šodien līdz 24:00»). */
   head: Record<UrgentProduct, PhaseText>;
   /** Izpilde rindas vērtība, kad izvēlēts «Steidzami». */
   turnaround: Record<UrgentProduct, PhaseText>;
@@ -40,16 +40,16 @@ const LV: UrgentCopy = {
   toggle: "Steidzami",
   standard: "Standarta",
   urgentSub: "Steidzami",
-  free: "0 €",
+  free: "Iekļauts",
   refundNote: "Ja nepaspēsim, piemaksu atmaksāsim automātiski.",
   standardTurnaround: { audits: "24-72 h", dealer: "līdz 24 h" },
   head: {
-    audits: { early: "Šodien līdz 24:00", late: "24 h laikā" },
-    dealer: { early: "1-6 h laikā", late: "Rīt līdz 12:00" },
+    audits: { early: "Šodien līdz 24:00", late: "24 h laikā", lateNoon: "Rīt līdz 12:00" },
+    dealer: { early: "1-6 h laikā", late: "Rīt līdz 12:00", lateNoon: "Rīt līdz 12:00" },
   },
   turnaround: {
-    audits: { early: "šodien", late: "24 h" },
-    dealer: { early: "1-6 h", late: "rīt līdz 12:00" },
+    audits: { early: "šodien", late: "24 h", lateNoon: "rīt līdz 12:00" },
+    dealer: { early: "1-6 h", late: "rīt līdz 12:00", lateNoon: "rīt līdz 12:00" },
   },
   stripeLine: "Steidzami",
   emailUrgentLabel: "Steidzami",
@@ -62,16 +62,16 @@ const EN: UrgentCopy = {
   toggle: "Urgent",
   standard: "Standard",
   urgentSub: "Urgent",
-  free: "€0",
+  free: "Included",
   refundNote: "If we miss it, we will refund the surcharge automatically.",
   standardTurnaround: { audits: "24-72 h", dealer: "within 24 h" },
   head: {
-    audits: { early: "Today by midnight", late: "Within 24 h" },
-    dealer: { early: "Within 1-6 h", late: "Tomorrow by 12:00" },
+    audits: { early: "Today by midnight", late: "Within 24 h", lateNoon: "Tomorrow by 12:00" },
+    dealer: { early: "Within 1-6 h", late: "Tomorrow by 12:00", lateNoon: "Tomorrow by 12:00" },
   },
   turnaround: {
-    audits: { early: "today", late: "24 h" },
-    dealer: { early: "1-6 h", late: "tomorrow by 12:00" },
+    audits: { early: "today", late: "24 h", lateNoon: "tomorrow by 12:00" },
+    dealer: { early: "1-6 h", late: "tomorrow by 12:00", lateNoon: "tomorrow by 12:00" },
   },
   stripeLine: "Urgent",
   emailUrgentLabel: "Urgent",
@@ -84,16 +84,16 @@ const RU: UrgentCopy = {
   toggle: "Срочно",
   standard: "Стандарт",
   urgentSub: "Срочно",
-  free: "0 €",
+  free: "Включено",
   refundNote: "Если не успеем, доплату вернём автоматически.",
   standardTurnaround: { audits: "24-72 ч", dealer: "до 24 ч" },
   head: {
-    audits: { early: "Сегодня до 24:00", late: "В течение 24 ч" },
-    dealer: { early: "В течение 1-6 ч", late: "Завтра до 12:00" },
+    audits: { early: "Сегодня до 24:00", late: "В течение 24 ч", lateNoon: "Завтра до 12:00" },
+    dealer: { early: "В течение 1-6 ч", late: "Завтра до 12:00", lateNoon: "Завтра до 12:00" },
   },
   turnaround: {
-    audits: { early: "сегодня", late: "24 ч" },
-    dealer: { early: "1-6 ч", late: "завтра до 12:00" },
+    audits: { early: "сегодня", late: "24 ч", lateNoon: "завтра до 12:00" },
+    dealer: { early: "1-6 ч", late: "завтра до 12:00", lateNoon: "завтра до 12:00" },
   },
   stripeLine: "Срочно",
   emailUrgentLabel: "Срочно",
@@ -106,16 +106,16 @@ const DE: UrgentCopy = {
   toggle: "Express",
   standard: "Standard",
   urgentSub: "Express",
-  free: "0 €",
+  free: "Inklusive",
   refundNote: "Schaffen wir es nicht, erstatten wir den Aufpreis automatisch.",
   standardTurnaround: { audits: "24-72 h", dealer: "bis 24 h" },
   head: {
-    audits: { early: "Heute bis 24:00", late: "Innerhalb von 24 h" },
-    dealer: { early: "Innerhalb von 1-6 h", late: "Morgen bis 12:00" },
+    audits: { early: "Heute bis 24:00", late: "Innerhalb von 24 h", lateNoon: "Morgen bis 12:00" },
+    dealer: { early: "Innerhalb von 1-6 h", late: "Morgen bis 12:00", lateNoon: "Morgen bis 12:00" },
   },
   turnaround: {
-    audits: { early: "heute", late: "24 h" },
-    dealer: { early: "1-6 h", late: "morgen bis 12:00" },
+    audits: { early: "heute", late: "24 h", lateNoon: "morgen bis 12:00" },
+    dealer: { early: "1-6 h", late: "morgen bis 12:00", lateNoon: "morgen bis 12:00" },
   },
   stripeLine: "Express",
   emailUrgentLabel: "Express",

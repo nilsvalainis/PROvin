@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { UrgentPhase, UrgentProduct } from "@/lib/urgent-order";
+import { isUrgentPhase, type UrgentPhase, type UrgentProduct } from "@/lib/urgent-order";
 
 export type UrgentClientQuote = { phase: UrgentPhase; priceCents: number };
 export type UrgentClientAvailability = Record<UrgentProduct, UrgentClientQuote | null>;
@@ -11,7 +11,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 function parseQuote(raw: unknown): UrgentClientQuote | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as { phase?: unknown; priceCents?: unknown };
-  if ((o.phase !== "early" && o.phase !== "late") || typeof o.priceCents !== "number" || o.priceCents <= 0) return null;
+  if (!isUrgentPhase(o.phase) || typeof o.priceCents !== "number" || o.priceCents <= 0) return null;
   return { phase: o.phase, priceCents: o.priceCents };
 }
 

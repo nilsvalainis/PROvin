@@ -439,16 +439,16 @@ export function HeroOrderCardV6({
                 >
                   <span className={styles.uDot} aria-hidden />
                   <span className={styles.uText}>
-                    <b>{urgentCopy.head[urgentProduct][urgentQuote.phase]}</b>
-                    <small>{urgentCopy.urgentSub}</small>
+                    <b>{urgentCopy.urgentSub}</b>
+                    <small>{urgentCopy.head[urgentProduct][urgentQuote.phase]}</small>
+                    <span className={styles.uRef}>
+                      <ShieldIcon />
+                      {urgentCopy.refundNote}
+                    </span>
                   </span>
                   <span className={styles.uPrice}>+{formatUrgentEur(urgentQuote.priceCents, locale)}</span>
                 </button>
               </div>
-              <p className={styles.uRef}>
-                <ShieldIcon />
-                {urgentCopy.refundNote}
-              </p>
             </div>
           </div>
         </div>
