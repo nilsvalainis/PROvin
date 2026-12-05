@@ -1,5 +1,7 @@
 import "server-only";
 
+import { parseEnvBooleanOptInNoOn } from "@/lib/env-boolean";
+
 import { timingSafeEqual } from "node:crypto";
 
 import { quickEvalPeekIdFromRelayRef } from "@/lib/quick-eval-auto-core";
@@ -44,7 +46,7 @@ export function readLtabRelayConfig(env: Record<string, string | undefined> = pr
   const baseUrl = (env.LTAB_RELAY_URL ?? "").trim().replace(/\/+$/, "");
   const token = (env.LTAB_RELAY_TOKEN ?? "").trim();
   if (!baseUrl.startsWith("https://") || token.length < 16) return null;
-  return { baseUrl, token, autoEnabled: /^(1|true|yes)$/i.test((env.LTAB_AUTO_ENABLED ?? "").trim()) };
+  return { baseUrl, token, autoEnabled: parseEnvBooleanOptInNoOn(env.LTAB_AUTO_ENABLED) };
 }
 
 /** Releja atzvans uz PROVIN: tas pats `LTAB_RELAY_TOKEN` (abos virzienos). */

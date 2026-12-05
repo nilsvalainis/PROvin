@@ -1,5 +1,6 @@
 import "server-only";
 
+import { parseEnvBooleanOptOut } from "@/lib/env-boolean";
 import { get, put } from "@vercel/blob";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -577,7 +578,7 @@ export async function writeIrissListingsRun(view: IrissListingsLatestView): Prom
 
 /** `IRISS_LISTINGS_STORE_RAW=0` izslēdz. Noklusējumā glabā, lai struktūras maiņu var ātri izpētīt. */
 export function isIrissListingsRawStoreEnabled(): boolean {
-  return !/^(0|false|no|off)$/i.test((process.env.IRISS_LISTINGS_STORE_RAW ?? "").trim());
+  return parseEnvBooleanOptOut(process.env.IRISS_LISTINGS_STORE_RAW);
 }
 
 /** Tikai latest.json, bez jauna snapshot (OCR VIN kešs). */

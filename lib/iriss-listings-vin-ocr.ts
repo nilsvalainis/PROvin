@@ -17,6 +17,7 @@ import {
   type ListingVinOcrDecisionStatus,
   type ListingVinPhotoInput,
 } from "@/lib/iriss-listings-vin-from-photos";
+import { parseEnvBooleanOptOut } from "@/lib/env-boolean";
 import { isPlaceholderVin } from "@/lib/order-field-validation";
 
 export { LISTING_VIN_OCR_MAX_PHOTOS };
@@ -29,7 +30,7 @@ const OCR_RECOGNIZE_TIMEOUT_MS = 22_000;
 const OCR_DEFAULT_BUDGET_MS = 95_000;
 
 export function isIrissListingsVinOcrEnabled(): boolean {
-  return !/^(0|false|no|off)$/i.test((process.env.IRISS_LISTINGS_VIN_OCR ?? "1").trim());
+  return parseEnvBooleanOptOut(process.env.IRISS_LISTINGS_VIN_OCR ?? "1");
 }
 
 async function prepareImage(buf: Buffer): Promise<Buffer> {

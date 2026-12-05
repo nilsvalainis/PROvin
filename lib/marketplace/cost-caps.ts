@@ -1,3 +1,4 @@
+import { parseEnvBooleanOptOut } from "@/lib/env-boolean";
 import type {
   MarketplaceCostEstimate,
   MarketplaceLoadTrigger,
@@ -36,25 +37,21 @@ function envNumber(name: string, fallback: number, min: number, max: number): nu
 export const MARKETPLACE_LOADS_DISABLED_REASON = "Ielāde izslēgta (izmaksu kontrole)";
 export const MARKETPLACE_AUTO_DISABLED_REASON = "Automātiskā ielāde izslēgta (izmaksu kontrole)";
 
-const LOADS_OFF_VALUES = new Set(["false", "0", "off", "no"]);
-
 /**
  * Nils 30.10: «man ir nepieciešama manuāla ielādes opcija pēc kritērijiem» - manuālā ielāde (poga «Ielādēt» +
  * apstiprinājums ar cenu) strādā pēc noklusējuma; griesti paliek (vienai ielādei un mēnesim).
- * MARKETPLACE_LOADS_ENABLED=false (vai 0 / off / no) - avārijas izslēgšana. Automātiskā ielāde - vienmēr izslēgta kodā.
+ * MARKETPLACE_LOADS_ENABLED=false (vai 0 / off / no) - avārijas izslēgšana. Tukšs env = ieslēgts (apzināts FF-001).
  */
 export function marketplaceLoadsEnabled(): boolean {
-  return !LOADS_OFF_VALUES.has((process.env.MARKETPLACE_LOADS_ENABLED ?? "").trim().toLowerCase());
+  return parseEnvBooleanOptOut(process.env.MARKETPLACE_LOADS_ENABLED);
 }
 
-/** Tikai precīza vērtība `true`. Noklusējums izslēgts. */
 /**
- * Nils 29.10: «automātisko ielādi izslēdz vispār, veikšu to manuāli pēc nepieciešamības un konkrētiem auto».
- * Automātiskā ielāde ir izslēgta kodā (neatkarīgi no MARKETPLACE_AUTO_ENABLED); manuālā - poga «Ielādēt».
+ * Nils 30.10: automātiskā ielāde (cron) pēc noklusējuma ieslēgta, ja env nav izslēgts; manuālā - poga «Ielādēt».
+ * MARKETPLACE_AUTO_ENABLED=false (vai 0 / off / no) - izslēdz auto; tukšs env = ieslēgts (apzināts FF-001).
  */
 export function marketplaceAutoEnabled(): boolean {
-  // Nils 30.10: «1x dienā pagaidām (9:00), izņemot svētdienas» - tikai mobile.de. MARKETPLACE_AUTO_ENABLED=false - izslēdz.
-  return !["false", "0", "off", "no"].includes((process.env.MARKETPLACE_AUTO_ENABLED ?? "").trim().toLowerCase());
+  return parseEnvBooleanOptOut(process.env.MARKETPLACE_AUTO_ENABLED);
 }
 
 export function marketplaceMonthlyUsdCap(): number {

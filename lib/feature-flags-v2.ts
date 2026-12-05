@@ -3,9 +3,10 @@
  * TRAINING_V2 / LENGTH_RULES_V2 (serveris); NEXT_PUBLIC_TRAINING_V2 (admin UI).
  */
 
+import { parseEnvBooleanOptInNoOn } from "@/lib/env-boolean";
+
 function envOn(name: string): boolean {
-  const v = process.env[name]?.trim().toLowerCase();
-  return v === "1" || v === "true" || v === "yes";
+  return parseEnvBooleanOptInNoOn(process.env[name]);
 }
 
 export function isTrainingV2Enabled(): boolean {

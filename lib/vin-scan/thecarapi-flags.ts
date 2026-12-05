@@ -3,6 +3,8 @@
  * Atslēgas vērtība klientā nav pieejama (tikai servera `process.env`).
  */
 
+import { parseEnvBoolean } from "@/lib/env-boolean";
+
 export const THECARAPI_DEFAULT_BASE = "https://api.thecarapi.com";
 export const THECARAPI_DISABLED_SUMMARY = "TheCarApi izslēgts (maksas)";
 export const THECARAPI_KEY_INVALID_SUMMARY = "atslēga nederīga/beigusies";
@@ -23,12 +25,21 @@ export function thecarapiBaseUrl(env: ThecarapiEnv = process.env): string {
   return raw.replace(/\/+$/, "") || THECARAPI_DEFAULT_BASE;
 }
 
+function thecarapiEnvFlagEnabled(raw: string | undefined): boolean {
+  return parseEnvBoolean(raw, {
+    defaultWhenEmpty: false,
+    trueValues: ["true"],
+    caseInsensitive: false,
+    defaultWhenUnknown: false,
+  });
+}
+
 export function thecarapiVinScanFlag(env: ThecarapiEnv = process.env): boolean {
-  return String(env.THECARAPI_VIN_SCAN_ENABLED ?? "").trim() === "true";
+  return thecarapiEnvFlagEnabled(env.THECARAPI_VIN_SCAN_ENABLED);
 }
 
 export function thecarapiAdminFlag(env: ThecarapiEnv = process.env): boolean {
-  return String(env.THECARAPI_ADMIN_ENABLED ?? "").trim() === "true";
+  return thecarapiEnvFlagEnabled(env.THECARAPI_ADMIN_ENABLED);
 }
 
 /** VIN SCAN drīkst saukt tikai ar atslēgu UN THECARAPI_VIN_SCAN_ENABLED=true. */

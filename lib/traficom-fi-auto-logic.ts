@@ -14,6 +14,7 @@ import type {
   TraficomFiRelaySession,
   TraficomFiSection,
 } from "@/lib/traficom-fi-auto-types";
+import { parseEnvBooleanOptInNoOn } from "@/lib/env-boolean";
 import { detectFinlandLink, type FinlandLinkRow } from "@/lib/vin-scan/finland-link";
 
 /**
@@ -49,7 +50,7 @@ export function readTraficomFiRelayConfig(env: Record<string, string | undefined
   const baseUrl = (env.TRAFICOM_RELAY_URL ?? "").trim().replace(/\/+$/, "");
   const token = (env.TRAFICOM_RELAY_TOKEN ?? "").trim();
   if (!baseUrl.startsWith("https://") || token.length < 16) return null;
-  return { baseUrl, token, autoEnabled: /^(1|true|yes)$/i.test((env.TRAFICOM_AUTO_ENABLED ?? "").trim()) };
+  return { baseUrl, token, autoEnabled: parseEnvBooleanOptInNoOn(env.TRAFICOM_AUTO_ENABLED) };
 }
 
 /** Pasūtījuma atsauce (nevis VIN SCAN `vs_…` vai ātrais vērtējums `qe_…`). */
