@@ -37,7 +37,6 @@ import {
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { listingPeekPhotoCid } from "@/lib/listing-peek-photos";
 import { stripListingPeekCommentLeadingGreeting } from "@/lib/listing-peek-comment-presets";
-import { buildClientReportLegalFooterPlainText } from "@/lib/report-pdf-standards";
 import {
   buildReportReadyPlainText,
   buildReportReadySubject,

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- testu mock signatūras */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { normalizeCcVinBlock } from "@/lib/cc-vin-report";
 import {

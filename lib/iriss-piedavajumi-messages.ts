@@ -32,7 +32,7 @@ export function cleanIrissPdMessageText(v: unknown, max: number): string {
   if (typeof v !== "string") return "";
   return v
     .replace(/\r\n?/g, "\n")
-    // eslint-disable-next-line no-control-regex
+     
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F​-‏‪-‮⁦-⁩]/g, "")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")

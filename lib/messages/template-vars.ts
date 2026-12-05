@@ -1,6 +1,6 @@
 import { provinEmailSubject } from "@/lib/email/email-subject";
 import { formatEurFromCents, type OrderUpsellKind } from "@/lib/order-upsell";
-import { DEALER_CATALOG_CENTS, MINI_DEALER_ADDON_CENTS } from "@/lib/order-upsell";
+import { DEALER_CATALOG_CENTS } from "@/lib/order-upsell";
 import {
   MINI_TO_AUDITS_CAR_PLACEHOLDER,
   MINI_TO_AUDITS_NAME_PLACEHOLDER,

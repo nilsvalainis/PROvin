@@ -235,6 +235,7 @@ export function isCloudflareManagedChallengeHtml(html: string): boolean {
  * WAF block pages and short plaintext 403 (stat.vin Access blocked): omit, so CapSolver
  * fetches `websiteURL` instead of rejecting "invalid html".
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- status rezervēts nākotnes filtram
 export function htmlForCloudflareSolver(html: string, _status = 200): string | undefined {
   const text = html ?? "";
   const trimmed = text.trim();

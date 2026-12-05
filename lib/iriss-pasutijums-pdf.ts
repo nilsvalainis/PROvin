@@ -5,7 +5,6 @@ import path from "node:path";
 
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
-import sharp from "sharp";
 import { orderOfferAttachmentsForPdf } from "@/lib/iriss-offer-image-sorter";
 
 import {

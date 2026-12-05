@@ -18,6 +18,7 @@ export function vinScanBrowserMayAutoClick(id: string): id is VinScanBrowserAuto
   return (VIN_SCAN_BROWSER_AUTO_CLICK_IDS as readonly string[]).includes(id);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- visi skati bez maksas preview
 export function vinScanBrowserIsPaidPreview(_id: VinScanBrowserId): boolean {
   return false;
 }

@@ -50,6 +50,7 @@ export function b2bCreditExpiresAt(purchasedAt: Date, ttlDays = B2B_CREDIT_TTL_D
 }
 
 /** Kredīti pagaidām bez termiņa. `expiresAt` paliek lotā nākotnei, bet atlikumā to neņem vērā. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- rezervēts termiņa pārbaudei nākotnē
 export function isLiveB2bCreditLot(lot: B2bCreditLot, _now?: Date): boolean {
   return lot.remaining >= 1;
 }

@@ -9,7 +9,6 @@ import { parseAutodnaMileagePaste } from "@/lib/autodna-mileage-paste-parse";
 import { extractAutodnaHistoricalTimelineEvents } from "@/lib/autodna-report-extract";
 import {
   autoRecordsMileageRowHasData,
-  autoRecordsRowHasData,
   sortAutoRecordsDescending,
   type AutoRecordsServiceRow,
 } from "@/lib/auto-records-paste-parse";

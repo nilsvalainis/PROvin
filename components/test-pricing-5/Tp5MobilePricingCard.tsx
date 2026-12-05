@@ -433,8 +433,6 @@ export function Tp5MobilePricingCard({
   onVinChange,
   onListingUrlChange,
   onSubmit,
-  tabLayoutGroupId: _tabLayoutGroupId = "tp5-tabs-mobile",
-  tabPillLayoutId: _tabPillLayoutId = "tp5-tab-pill-mobile",
   tierMetaDescClassName,
   layout = "desktop",
   onSwipeAreaTouchStart,

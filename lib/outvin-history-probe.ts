@@ -25,11 +25,7 @@ import {
 import { overlayNonemptyVehicleInfo, sanitizeDealerVehicleInfo } from "@/lib/dealer-vehicle-info-en";
 import { mapOutvinVehicleJsonToInfo } from "@/lib/outvin-dealer-map";
 import { applyOutvinPrecheckMetadata, buildOutvinCapabilitySlots } from "@/lib/outvin-precheck";
-import {
-  getOutvinHistoryTypesToProbe,
-  isOutvinOfficialHistoryType,
-  outvinHistoryTypeLabel,
-} from "@/lib/outvin-official-types";
+import { isOutvinOfficialHistoryType } from "@/lib/outvin-official-types";
 import { normalizeVin } from "@/lib/order-field-validation";
 import {
   claimOutvinHistoryPurchase,
