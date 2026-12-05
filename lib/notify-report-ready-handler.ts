@@ -27,7 +27,14 @@ import {
   recordClientReportSend,
 } from "@/lib/client-report-sends";
 import { buildClientReportCommentSnapshot } from "@/lib/client-report-comment-snapshot-core";
-import { dropboxReportFilename } from "@/lib/client-report-sends-core";
+import { dropboxReportFilename, nextClientReportVersion } from "@/lib/client-report-sends-core";
+import { readCronNotifyEntries, writeCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
+import {
+  buildNotifyReportReadyDedupeKey,
+  markNotifyReportReadySend,
+  NOTIFY_REPORT_READY_DEDUPE_SCOPE,
+  shouldSkipNotifyReportReadyDuplicate,
+} from "@/lib/notify-report-ready-idempotency";
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { saveFileToProvOrderFolder } from "@/lib/ltab-dropbox";
 import { moveOrderDropboxFolderToCategory, saveFileToOrderFolderOrLegacy } from "@/lib/order-dropbox";
@@ -216,6 +223,8 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   let dealerSendInput: Record<string, unknown> | null = null;
   /** AUDITS «Sūtīt atskaiti» (jaunā forma, Nils 27.11): situācija, B2B diskrēts, konsultācijas bloks + žurnāls. */
   let auditSendInput: Record<string, unknown> | null = null;
+  /** Apzināts atkārtots sūtījums (UI vēl nepadod; API atbalsts bez izskata izmaiņām). */
+  let forceResend = false;
 
   try {
     if (contentType.includes("multipart/form-data")) {
@@ -224,6 +233,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       bodyCustomerEmail = String(multipartForm.get("customerEmail") ?? "").trim();
       reportLang = parseReportLang(multipartForm.get("lang"));
       confirmRecipientOverride = String(multipartForm.get("confirmRecipientOverride") ?? "").trim() === "true";
+      forceResend = String(multipartForm.get("forceResend") ?? "").trim() === "true";
     } else {
       let body: unknown;
       try {
@@ -243,6 +253,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
       markComplete = b.markComplete === true;
       saveDropbox = b.saveDropbox !== false;
       confirmRecipientOverride = b.confirmRecipientOverride === true;
+      forceResend = b.forceResend === true;
       const cs = typeof b.customSubject === "string" ? b.customSubject.trim().slice(0, 180) : "";
       const ct = typeof b.customText === "string" ? b.customText.trim().slice(0, 12_000) : "";
       if (cs && ct) customMail = { subject: cs, text: ct };
@@ -424,7 +435,33 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
   const blobUrlsForCleanup =
     jsonBlobAttachments?.map((x) => x.url.trim()).filter(Boolean) ?? [];
 
-  const previousSends = serverPdf ? await readClientReportSends(sessionId) : [];
+  const previousSends = await readClientReportSends(sessionId);
+  const plannedReportVersion = nextClientReportVersion(previousSends);
+
+  if (!forceResend) {
+    const dedupeKey = buildNotifyReportReadyDedupeKey({
+      sessionId,
+      to,
+      version: plannedReportVersion,
+      serverPdfPathname: serverPdfPathname || "-",
+    });
+    const nowMs = Date.now();
+    const sentMap = await readCronNotifyEntries(NOTIFY_REPORT_READY_DEDUPE_SCOPE);
+    if (shouldSkipNotifyReportReadyDuplicate(sentMap, dedupeKey, nowMs)) {
+      return NextResponse.json({
+        ok: true,
+        duplicate: true,
+        skipped: true,
+        message: "Šī atskaite šim saņēmējam tikko jau nosūtīta. Lūdzu uzgaidi vai izmanto apzinātu atkārtotu sūtīšanu.",
+        plannedVersion: plannedReportVersion,
+      });
+    }
+    await writeCronNotifyEntries(
+      NOTIFY_REPORT_READY_DEDUPE_SCOPE,
+      markNotifyReportReadySend(sentMap, dedupeKey, nowMs),
+    );
+  }
+
   const notifyB2bClient = isB2bInternationalClientReport({
     notes: order.notes,
     partnerId: order.partnerId,

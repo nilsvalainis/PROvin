@@ -1,4 +1,6 @@
-import { formatLvCalendarDay, rigaClockHour } from "@/lib/admin-riga-calendar";
+import { formatLvCalendarDay, rigaCalendarDayKey, rigaClockHour } from "@/lib/admin-riga-calendar";
+import type { CronNotifyEntries } from "@/lib/cron-notify-entries";
+import { pruneCronNotifyEntries } from "@/lib/cron-notify-entries";
 import type { MorningQueueItem, MorningSummary } from "@/lib/admin-morning-summary";
 import { formatAdminCostPercent, formatAdminCostUsd, shortCostLabel, type CostAlert } from "@/lib/admin-costs";
 import { morningSummaryEmailHtml } from "@/lib/email/html-templates";
@@ -8,6 +10,21 @@ import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 export const MORNING_SUMMARY_CRON_UTC_SCHEDULE = "0 5,6 * * *";
 export const MORNING_SUMMARY_RIGA_HOUR = 8;
 export const MORNING_SUMMARY_EMAIL_LIST_CAP = 8;
+export const MORNING_SUMMARY_CRON_SCOPE = "morning-summary";
+const MORNING_SUMMARY_DEDUPE_KEEP_MS = 14 * 24 * 3600_000;
+
+export function morningSummaryDedupeKey(nowMs: number): string {
+  return rigaCalendarDayKey(nowMs);
+}
+
+export function morningSummaryAlreadySentToday(entries: CronNotifyEntries, nowMs: number): boolean {
+  return Boolean(entries[morningSummaryDedupeKey(nowMs)]);
+}
+
+export function markMorningSummarySent(entries: CronNotifyEntries, nowMs: number): CronNotifyEntries {
+  const key = morningSummaryDedupeKey(nowMs);
+  return pruneCronNotifyEntries({ ...entries, [key]: new Date(nowMs).toISOString() }, nowMs, MORNING_SUMMARY_DEDUPE_KEEP_MS);
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
