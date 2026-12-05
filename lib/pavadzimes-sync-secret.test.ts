@@ -13,6 +13,10 @@ describe("pavadzimes-sync-secret", () => {
     process.env.PAVADZIMES_SYNC_SECRET = "short";
     expect(pavadzimesSyncSecretConfigured()).toBe(false);
     expect(verifyPavadzimesSyncSecret("short")).toBe(false);
+    delete process.env.PAVADZIMES_SYNC_SECRET;
+    expect(verifyPavadzimesSyncSecret("test-sync-secret-16chars")).toBe(false);
+    process.env.PAVADZIMES_SYNC_SECRET = "";
+    expect(verifyPavadzimesSyncSecret("")).toBe(false);
   });
 
   it("accepts matching header with timing-safe compare", () => {

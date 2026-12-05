@@ -26,6 +26,16 @@ describe("b2b demo session token", () => {
     expect(resolveB2bDemoSessionSecret({ NODE_ENV: "development" }).length).toBeGreaterThanOrEqual(16);
   });
 
+  it("produkcijā īss B2B_DEMO_SESSION_SECRET ir kā trūkstošs", () => {
+    expect(
+      resolveB2bDemoSessionSecret({
+        NODE_ENV: "production",
+        B2B_DEMO_SESSION_SECRET: "short",
+      } as NodeJS.ProcessEnv),
+    ).toBe("");
+    expect(readB2bDemoSessionToken("a.b", "short", Date.now() + 60_000)).toBeNull();
+  });
+
   it("produkcijā nekrīt uz ADMIN_SECRET, ja dedicated ir iestatīts vai nav", () => {
     expect(
       resolveB2bDemoSessionSecret({

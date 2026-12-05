@@ -1,7 +1,7 @@
-import { createHmac, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
-import { resolveAdminSessionSecret } from "@/lib/admin-session-token";
+import { signGoogleContactsOauthState } from "@/lib/google-contacts-oauth-state";
 import {
   GOOGLE_CONTACTS_OAUTH_COOKIE,
   googleContactsAuthorizeUrl,
@@ -9,12 +9,6 @@ import {
 } from "@/lib/google-contacts";
 
 export const runtime = "nodejs";
-
-function signState(nonce: string): string {
-  const secret = resolveAdminSessionSecret() || "dev";
-  const sig = createHmac("sha256", secret).update(nonce).digest("hex");
-  return `${nonce}.${sig}`;
-}
 
 export async function GET(req: Request) {
   const ok = await getAdminSession();
@@ -28,7 +22,10 @@ export async function GET(req: Request) {
   const origin = new URL(req.url).origin;
   const redirectUri = `${origin}/api/admin/google-contacts/oauth/callback`;
   const nonce = randomBytes(16).toString("hex");
-  const state = signState(nonce);
+  const state = signGoogleContactsOauthState(nonce);
+  if (!state) {
+    return NextResponse.json({ error: "admin_secret_not_configured" }, { status: 503 });
+  }
   const url = googleContactsAuthorizeUrl(redirectUri, state);
   if (!url) return NextResponse.json({ error: "oauth_unconfigured" }, { status: 400 });
   const res = NextResponse.redirect(url);

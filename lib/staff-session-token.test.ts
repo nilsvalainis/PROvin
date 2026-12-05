@@ -59,6 +59,22 @@ describe("staff session token", () => {
     expect(await verifyStaffSessionToken(`${adminPayload}.${adminSig}`)).toBeNull();
   });
 
+  it("noraida bez ADMIN_SECRET produkcijā", async () => {
+    vi.stubEnv("ADMIN_SECRET", "");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
+    await expect(
+      signStaffSessionToken({
+        sid: "ses_abcdefgh",
+        uid: "usr_abcdefgh",
+        role: "logistics",
+        sections: ["logistika"],
+        exp: Date.now() + 60_000,
+      }),
+    ).rejects.toThrow(/ADMIN_SECRET/);
+    expect(await verifyStaffSessionToken("any.token.here")).toBeNull();
+  });
+
   it("accepts a legacy cookie that only has role=logistics", async () => {
     const payload = Buffer.from(
       JSON.stringify({

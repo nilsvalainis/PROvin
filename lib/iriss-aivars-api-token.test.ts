@@ -17,6 +17,8 @@ describe("Aivars API token", () => {
     expect(IRISS_AIVARS_API_TOKEN_ENV).toBe("IRISS_AIVARS_API_TOKEN");
     expect(irissAivarsApiTokenConfigured()).toBe(false);
     expect(verifyIrissAivarsApiToken("Bearer abc")).toBe(false);
+    process.env[IRISS_AIVARS_API_TOKEN_ENV] = "";
+    expect(verifyIrissAivarsApiToken("Bearer anything")).toBe(false);
   });
 
   it("accepts a Bearer token of at least 16 characters", () => {

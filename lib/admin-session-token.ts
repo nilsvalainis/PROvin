@@ -4,6 +4,7 @@
  * `base64url(JSON {typ:"admin",exp}).hex(HMAC-SHA256(secret, payload))`.
  */
 
+import { isProductionRuntime } from "@/lib/runtime-production";
 import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
 
 export const ADMIN_SESSION_COOKIE_NAME = "provin_admin_session";
@@ -91,8 +92,11 @@ export function isAdminSessionPayload(data: unknown): data is AdminSessionPayloa
 
 export function resolveAdminSessionSecret(env: NodeJS.ProcessEnv = process.env): string {
   const v = env.ADMIN_SECRET?.trim() ?? "";
-  if (v) return v;
-  if (env.NODE_ENV !== "production") return ADMIN_DEV_FALLBACK_SECRET;
+  if (v.length >= 16) return v;
+  if (!isProductionRuntime(env)) {
+    if (v) return v;
+    return ADMIN_DEV_FALLBACK_SECRET;
+  }
   return "";
 }
 
