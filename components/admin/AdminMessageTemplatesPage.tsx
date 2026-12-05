@@ -14,6 +14,7 @@ import {
 } from "@/lib/messages/shared-block-vars";
 import { previewMessage, validateMessageOverride } from "@/lib/messages/resolve-message";
 import type { MessageChannel, MessageTemplateDef } from "@/lib/messages/types";
+import { messageTemplateEditorDirty } from "@/lib/message-template-editor-dirty";
 
 type TemplateRow = MessageTemplateDef & {
   overridden: boolean;
@@ -132,6 +133,21 @@ export function AdminMessageTemplatesPage() {
     return v.ok ? { ok: true as const, errors: [] } : { ok: false as const, errors: v.errors };
   }, [selected, subject, body]);
 
+  const editorDirty = useMemo(
+    () => messageTemplateEditorDirty(selected, subject, body),
+    [selected, subject, body],
+  );
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!editorDirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [editorDirty]);
+
   const preview = useMemo(() => {
     if (!selected) return null;
     const partial = Object.fromEntries(selected.vars.map((v) => [v.key, v.sample]));
@@ -151,8 +167,8 @@ export function AdminMessageTemplatesPage() {
 
   const editorMode = selected?.channel === "whatsapp" ? "plain" : "rich";
 
-  const save = async () => {
-    if (!selected || !validation.ok) return;
+  const save = useCallback(async (): Promise<boolean> => {
+    if (!selected || !validation.ok) return false;
     setBusy(true);
     setErr(null);
     try {
@@ -165,14 +181,40 @@ export function AdminMessageTemplatesPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErr(Array.isArray(data.details) ? data.details.join(" ") : data.error ?? "Kļūda");
-        return;
+        return false;
       }
       setStatus("Saglabāts");
       await load();
+      return true;
     } finally {
       setBusy(false);
     }
-  };
+  }, [body, load, selected, subject, validation.ok]);
+
+  const flushEditorBeforeLeave = useCallback(async (): Promise<boolean> => {
+    if (!editorDirty) return true;
+    if (!validation.ok) return false;
+    return save();
+  }, [editorDirty, save, validation.ok]);
+
+  const pickChannel = useCallback(
+    async (key: MessageChannel) => {
+      if (key === channel) return;
+      if (!(await flushEditorBeforeLeave())) return;
+      setChannel(key);
+      setSelectedId(null);
+    },
+    [channel, flushEditorBeforeLeave],
+  );
+
+  const pickTemplate = useCallback(
+    async (id: string) => {
+      if (selected?.id === id) return;
+      if (!(await flushEditorBeforeLeave())) return;
+      setSelectedId(id);
+    },
+    [flushEditorBeforeLeave, selected?.id],
+  );
 
   const reset = async () => {
     if (!selected) return;
@@ -256,10 +298,7 @@ export function AdminMessageTemplatesPage() {
             type="button"
             aria-pressed={channel === c.key}
             data-amx-keep
-            onClick={() => {
-              setChannel(c.key);
-              setSelectedId(null);
-            }}
+            onClick={() => void pickChannel(c.key)}
             className={`rounded-full border px-3.5 py-2 text-[13px] font-medium transition ${
               channel === c.key
                 ? "border-[#1d1d1f] bg-[#1d1d1f] text-white"
@@ -285,7 +324,7 @@ export function AdminMessageTemplatesPage() {
                   <button
                     key={it.id}
                     type="button"
-                    onClick={() => setSelectedId(it.id)}
+                    onClick={() => void pickTemplate(it.id)}
                     data-amx-keep
                     className={`mb-0.5 flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] ${
                       on ? "bg-[#f2f2f7] font-semibold" : "hover:bg-[#f9f9fb]"
@@ -352,8 +391,8 @@ export function AdminMessageTemplatesPage() {
                 <AdminSaveButton
                   onSave={() => void save()}
                   state={templateSaveState}
-                  disabled={!validation.ok}
-                  dirty
+                  disabled={!validation.ok || busy}
+                  dirty={editorDirty}
                   shortcut
                 />
                 <button

@@ -24,6 +24,7 @@ import { irissHitAuctionUrl } from "@/lib/iriss-order-search-view";
 import { IrissOrderRoom, IrissOrderStepCards } from "@/components/admin/IrissOrderRoom";
 import { IRISS_ORDER_STEPS } from "@/lib/iriss-order-steps";
 import { IrissUnsavedChangesGuard } from "@/components/admin/IrissUnsavedChangesGuard";
+import { irissSaveBeforeNavigate } from "@/lib/iriss-unsaved-nav-bridge";
 import type { IrissOfferClientLinkAdminView } from "@/lib/iriss-offer-client-link";
 import { IRISS_OFFER_LINK_NEEDS_DEADLINE, offerClientLinkDeadlineReady, pickReusableOfferClientLink } from "@/lib/iriss-offer-form-link";
 import type { IrissListingHitStatus } from "@/lib/iriss-listing-match-client";
@@ -1100,10 +1101,14 @@ export function IrissPasutijumsEditor({
   // klients un pasūtījums piesaistās automātiski. Vecie piedāvājumi šeit paliek lasāmi un nosūtāmi.
   // P4: arī nesaglabātam pasūtījumam - PD bez pasūtījuma saites (klientu var piesaistīt PD).
   const pdNew = pdEntry;
-  const createOfferEntry = useCallback(() => {
-    if (pdNew) router.push(irissPdNewHref(persistedIdRef.current ? { orderId: persistedIdRef.current } : {}));
-    else openCreateOffer();
-  }, [pdNew, router, openCreateOffer]);
+  const createOfferEntry = useCallback(async () => {
+    if (pdNew) {
+      if (!(await irissSaveBeforeNavigate(dirty, saveCurrentPage))) return;
+      router.push(irissPdNewHref(persistedIdRef.current ? { orderId: persistedIdRef.current } : {}));
+      return;
+    }
+    openCreateOffer();
+  }, [dirty, pdNew, router, openCreateOffer, saveCurrentPage]);
 
   /** P4 (3A): «Jauns PD uz šī bāzes» - jauns PD ar vecā /p/ piedāvājuma datiem (vecais netiek mainīts). */
   const [legacyToPdBusyId, setLegacyToPdBusyId] = useState("");
@@ -1111,6 +1116,7 @@ export function IrissPasutijumsEditor({
     async (offer: IrissOfferRecord) => {
       const orderId = persistedIdRef.current;
       if (!orderId || legacyToPdBusyId) return;
+      if (!(await irissSaveBeforeNavigate(dirty, saveCurrentPage))) return;
       setLegacyToPdBusyId(offer.id);
       try {
         const res = await fetch("/api/admin/iriss-piedavajumi", {
@@ -1130,7 +1136,7 @@ export function IrissPasutijumsEditor({
       }
       setLegacyToPdBusyId("");
     },
-    [legacyToPdBusyId, router],
+    [dirty, legacyToPdBusyId, router, saveCurrentPage],
   );
 
   // Nils 29.10: piedāvājums no Meklētāja atbilstības - tieši no sludinājuma datiem, šī pasūtījuma klientam.
@@ -1138,6 +1144,7 @@ export function IrissPasutijumsEditor({
   const prepareOfferFromHit = useCallback(
     async (hit: IrissOrderRoomHit) => {
       if (hitOfferBusy.current) return;
+      if (!(await irissSaveBeforeNavigate(dirty, saveCurrentPage))) return;
       hitOfferBusy.current = true;
       const name = [rec.clientFirstName, rec.clientLastName].map((x) => x.trim()).filter(Boolean).join(" ");
       const orderId = persistedIdRef.current;
@@ -1150,7 +1157,7 @@ export function IrissPasutijumsEditor({
       // Sludinājums vairs nav kopā (piem. pazudis) - kā agrāk, no izsoles saites.
       router.push(irissPdNewHref({ link: irissHitAuctionUrl(hit), ...(orderId ? { orderId } : {}) }));
     },
-    [rec.clientFirstName, rec.clientLastName, rec.phone, rec.email, router],
+    [dirty, rec.clientFirstName, rec.clientLastName, rec.phone, rec.email, router, saveCurrentPage],
   );
 
   const retryGoogleContact = useCallback(async () => {
@@ -2018,7 +2025,7 @@ export function IrissPasutijumsEditor({
               ))}
               <button
                 type="button"
-                onClick={createOfferEntry}
+                onClick={() => void createOfferEntry()}
                 className={offerPChipButtonClass}
                 style={{ backgroundColor: "#e5e5ea", color: "#3a3a3c", border: "1px solid #d1d1d6" }}
                 title="Jauns piedāvājums"
@@ -2100,7 +2107,7 @@ export function IrissPasutijumsEditor({
         ))}
         <button
           type="button"
-          onClick={createOfferEntry}
+          onClick={() => void createOfferEntry()}
           className={offerPChipButtonClass}
           style={{ backgroundColor: "#e5e5ea", color: "#3a3a3c", border: "1px solid #d1d1d6" }}
           title="Jauns piedāvājums"
@@ -2178,7 +2185,7 @@ export function IrissPasutijumsEditor({
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             <button
               type="button"
-              onClick={createOfferEntry}
+              onClick={() => void createOfferEntry()}
               className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-[13px] font-semibold text-[var(--color-provin-accent)] shadow-sm transition hover:bg-slate-50 sm:w-auto"
             >
               <Plus className="h-4 w-4" aria-hidden />
@@ -2207,7 +2214,7 @@ export function IrissPasutijumsEditor({
         </button>
         <button
           type="button"
-          onClick={createOfferEntry}
+          onClick={() => void createOfferEntry()}
           className="flex h-[50px] flex-1 items-center justify-center rounded-full bg-[var(--iriss-graphite)] text-[15px] font-semibold text-white"
         >
           Piedāvājums

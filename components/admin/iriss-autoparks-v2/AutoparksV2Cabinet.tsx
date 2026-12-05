@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ap2PatchJson } from "./ap2-save";
+import { ap2PatchJson, ap2WaitPendingPatches } from "./ap2-save";
 import { AUTOPARKS_STATUS_LV, type AutoparksStatus } from "@/lib/iriss-autoparks";
 import { AUTOPARKS_V2_STATUS_ORDER, V2_STATUS_UNDO_CLIENT_MS, type AutoparksV2Basics } from "@/lib/iriss-autoparks-v2";
 import {
@@ -76,7 +76,11 @@ export function AutoparksV2Cabinet({
   const tab = resolveCabinetTab(params.get("t"), tabs, perms.vesture);
   const compact = tab !== "pamatdati";
 
-  const go = (t: CabinetTab) => router.replace(`${pathname}?t=${t}`, { scroll: false });
+  const go = (t: CabinetTab) => {
+    void ap2WaitPendingPatches().then(() => {
+      router.replace(`${pathname}?t=${t}`, { scroll: false });
+    });
+  };
 
   // Atsaukšanas taimeris (T10): 5, 4, ... 1, tad toast pazūd.
   useEffect(() => {

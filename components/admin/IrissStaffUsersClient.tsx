@@ -247,6 +247,16 @@ export function IrissStaffUsersClient() {
       ? draftSections.join(",") !== current.join(",")
       : false;
 
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+
   return (
     <div className="relative min-h-full w-full px-3 pb-24 pt-3 sm:px-4 sm:pb-8">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
