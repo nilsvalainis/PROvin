@@ -40,7 +40,6 @@ import {
   LISTING_SOURCE_CHIPS,
   listingFilterPills,
   type ListingFilterPillId,
-  type ListingSort,
   parseListingSort,
   parseListingSources,
   parseListingView,

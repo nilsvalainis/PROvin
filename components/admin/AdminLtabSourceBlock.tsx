@@ -47,7 +47,7 @@ import { PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import { emptyLtabBlock, emptyLtabRow, SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import { dropOrResetRow } from "@/lib/admin-drop-or-reset-row";
-import { ADMIN_SOURCE_DATA_TABLE_CLASS, ADMIN_SOURCE_TABLE_WRAP_CLASS } from "@/lib/admin-source-data-table";
+import { ADMIN_SOURCE_DATA_TABLE_CLASS } from "@/lib/admin-source-data-table";
 import {
   LTAB_COMMENT_TEMPLATES,
   applyLtabCommentTemplate,
