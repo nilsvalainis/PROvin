@@ -26,6 +26,7 @@ import {
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
 import { getCheckoutIntakeCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
+import { AUDIT_PRICE_CENTS } from "@/lib/order-upsell";
 
 export const runtime = "nodejs";
 
@@ -42,8 +43,7 @@ const CHECKOUT_WINDOW_MS = 10 * 60 * 1000;
 const NOTES_MAX = 500;
 const NAME_MAX = 120;
 
-/** Legacy `/api/checkout` — PROVIN AUDITS (99,99 €). MINI/AUDITS homepage checkout: `/api/checkout/test-pricing`. */
-const AUDIT_UNIT_AMOUNT_CENTS = 9999;
+/** Legacy `/api/checkout` — PROVIN AUDITS (summa: `AUDIT_PRICE_CENTS`). MINI/AUDITS homepage: `/api/checkout/test-pricing`. */
 
 type CheckoutBody = {
   vin?: unknown;
@@ -161,7 +161,7 @@ export async function POST(req: Request) {
             name: misc.Misc.checkoutProductName,
             description: misc.Misc.checkoutProductDesc,
           },
-          unit_amount: AUDIT_UNIT_AMOUNT_CENTS,
+          unit_amount: AUDIT_PRICE_CENTS,
         },
         quantity: 1,
       },
@@ -200,7 +200,7 @@ export async function POST(req: Request) {
   }
 
   const eventId = createMetaEventId();
-  const value = resolveInitiateCheckoutValueEur(session.amount_total, AUDIT_UNIT_AMOUNT_CENTS);
+  const value = resolveInitiateCheckoutValueEur(session.amount_total, AUDIT_PRICE_CENTS);
   void notifyMetaInitiateCheckout({ req, eventId, value, email, phone });
 
   return NextResponse.json({ url: session.url, ...checkoutMetaClientFields(eventId, value) });
