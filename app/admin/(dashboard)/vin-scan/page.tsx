@@ -1,5 +1,6 @@
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
-import { AdminAtraParbaudeShell, type AtraDealerInitial } from "@/components/admin/AdminAtraParbaudePage";
+import { AdminVinScanPageRouteClient } from "@/components/admin/AdminVinScanPageRouteClient";
+import type { AtraDealerInitial } from "@/components/admin/AdminAtraParbaudePage";
 import { normalizeVin } from "@/lib/order-field-validation";
 import { Suspense } from "react";
 import { AdminSourceHealthCompact, type SourceHealthItem } from "@/components/admin/AdminSourceHealthStrip";
@@ -44,7 +45,7 @@ export default async function AdminVinScanPage({ searchParams }: { searchParams?
           {ATRA_TITLE}
         </h1>
       </AdminDashboardHeaderWithMenu>
-      <AdminAtraParbaudeShell
+      <AdminVinScanPageRouteClient
         initialVin={dealer?.initialRecord?.vin || dealer?.initialVin || initialVin}
         initialPlate={dealer?.initialPlate ?? ""}
         autoScan={Boolean(initialVin) && !dealer?.initialRecord && !dealer?.fromAutoparks}

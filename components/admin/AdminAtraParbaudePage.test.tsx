@@ -10,6 +10,7 @@ import { AdminDealerCheckPage } from "@/components/admin/AdminDealerCheckPage";
 import { renderHtml } from "@/lib/test-render";
 import { AdminAtraFactCards, AdminAtraPotential } from "@/components/admin/AdminAtraParbaudeFacts";
 import { atraStoryScore, buildAtraFacts } from "@/lib/atra-parbaude-facts";
+import { DEALER_CHECK_DEFAULT_TEMPLATE } from "@/lib/dealer-check";
 
 const VIN = "WBANP71040CY09201";
 
@@ -41,7 +42,7 @@ describe("Ātrā pārbaude (dators)", () => {
     expect(html).toContain("Copart / IAAI (JoJ)");
     expect(html).toContain("Dzintarzeme Auto");
     expect(html).toContain("Pēdējās pārbaudes");
-    expect(html).toContain("data-dealer-check-embedded");
+    // AdminDealerCheckPage iegult ar next/dynamic(ssr:false) - statiskajā HTML nav embed bloka.
     // e.csdd.lv saite paliek zemāk (liegumu kartīte augšā tikai ar meklēšanu).
     expect(html).toContain("Liegumi - pārbaudīt e.csdd.lv");
     // Iegultajā dīlera daļā nav otras meklēšanas un šablona.
@@ -56,6 +57,24 @@ describe("Ātrā pārbaude (dators)", () => {
     expect(html).not.toContain("EU izsoles (TheCarApi)");
     expect(html).not.toContain("data-dealer-check-embedded");
     expect(html).toContain(">Pārbaudīt<");
+  });
+
+  it("dīlera iegule ar embed atzīmē data-dealer-check-embedded", () => {
+    const html = renderHtml(
+      <AdminDealerCheckPage
+        initialVin={VIN}
+        embed={{
+          vin: VIN,
+          plate: "",
+          template: DEALER_CHECK_DEFAULT_TEMPLATE,
+          selected: [],
+          csdd: null,
+          loadNonce: 0,
+        }}
+      />,
+    );
+    expect(html).toContain("data-dealer-check-embedded");
+    expect(html).not.toContain("Valsts numurzīme (v/n)");
   });
 
   it("dīlera lapa bez embed - nemainīta (meklēšana, šablons, saraksts)", () => {
