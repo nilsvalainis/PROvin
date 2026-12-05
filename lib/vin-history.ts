@@ -5,7 +5,7 @@ import { readOrderDraftSummaries } from "@/lib/admin-order-draft-summaries";
 import { listPaidCheckoutSessions } from "@/lib/admin-orders";
 import { SOURCE_BLOCK_LABELS, mergeSourceBlocksWithDefaults, type SourceBlockKey, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { listListingPeeks } from "@/lib/listing-peek-store";
-import { vehicleKeys, vehicleKeysOverlap } from "@/lib/quick-eval-match";
+import { vehicleKeys } from "@/lib/quick-eval-match";
 import {
   PURCHASED_SOURCE_BLOCK_KEYS,
   VIN_REUSABLE_SOURCE_BLOCK_KEYS,
@@ -16,6 +16,15 @@ import {
 import { readQuickEval, updateQuickEval } from "@/lib/quick-eval-store";
 import { importBlocksIntoOrder, seedQuickEval } from "@/lib/quick-eval-service";
 import { seedPaidOrderAutoSources } from "@/lib/admin-paid-order-source-seed";
+import { isOrderVinIndexReadEnabled } from "@/lib/order-vin-index-flag";
+import {
+  filterPeeksByVehicleKeys,
+  filterStripeOrdersByVehicleKeys,
+  lookupPeekIdsForVehicleKeys,
+  lookupStripeOrderIdsForVehicleKeys,
+  vinIndexHasAnyDataForVehicleKeys,
+} from "@/lib/order-vin-index-core";
+import { readOrderVinIndex } from "@/lib/order-vin-index-store";
 
 /**
  * VIN kā globāla atslēga: kas par šo auto jau ir zināms (citi ātrie vērtējumi, apmaksāti pasūtījumi),
@@ -57,18 +66,32 @@ export async function findVinHistory(
     listPaidCheckoutSessions().catch(() => []),
     listListingPeeks(500).catch(() => []),
   ]);
-  const drafts = await readOrderDraftSummaries(paid.map((r) => r.id)).catch(() => new Map());
+
+  let orderCandidates = paid;
+  let peekCandidates = peeks;
+  if (isOrderVinIndexReadEnabled()) {
+    const indexDoc = await readOrderVinIndex().catch(() => null);
+    if (indexDoc && vinIndexHasAnyDataForVehicleKeys(indexDoc, keys)) {
+      const orderIds = lookupStripeOrderIdsForVehicleKeys(indexDoc, keys);
+      const peekIds = lookupPeekIdsForVehicleKeys(indexDoc, keys);
+      orderCandidates = paid.filter((r) => orderIds.has(r.id));
+      peekCandidates = peeks.filter((p) => peekIds.has(p.id));
+    }
+  }
+
+  const drafts = await readOrderDraftSummaries(orderCandidates.map((r) => r.id)).catch(() => new Map());
+  const draftVinById = new Map<string, string | null | undefined>();
+  for (const [id, d] of drafts) draftVinById.set(id, d.vin);
 
   // Atlase bez I/O, tad visi melnraksti / ātrie vērtējumi paralēli (agrāk – pa vienam).
-  const orderRows = paid
-    .filter((row) => {
-      if (row.isDemo || row.id === exclude.sessionId || row.checkoutLine === "provin_select") return false;
-      return vehicleKeysOverlap(keys, vehicleKeys(row.vin, drafts.get(row.id)?.vin));
-    })
-    .slice(0, MAX_ENTRIES);
-  const peekRows = peeks
-    .filter((p) => p.id !== exclude.peekId && vehicleKeysOverlap(keys, vehicleKeys(p.vin)))
-    .slice(0, Math.max(0, MAX_ENTRIES - orderRows.length));
+  const orderRows = filterStripeOrdersByVehicleKeys(keys, orderCandidates, draftVinById, exclude.sessionId).slice(
+    0,
+    MAX_ENTRIES,
+  );
+  const peekRows = filterPeeksByVehicleKeys(keys, peekCandidates, exclude.peekId).slice(
+    0,
+    Math.max(0, MAX_ENTRIES - orderRows.length),
+  );
 
   const [orderEntries, peekEntries] = await Promise.all([
     Promise.all(

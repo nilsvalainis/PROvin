@@ -7,6 +7,7 @@ import {
   getOrderDraftBlobConfig,
   getOrderDraftStorageDir,
 } from "@/lib/admin-order-draft-store";
+import { removeVinIndexOrder } from "@/lib/order-vin-index-sync";
 import {
   isManualOrderStripePaid,
   normalizeManualOrderPaymentFields,
@@ -339,5 +340,7 @@ export async function deleteManualOrder(
     updatedAt: new Date().toISOString(),
     orders: idx.orders.filter((o) => o.id !== id),
   };
-  return writeManualOrdersIndex(doc);
+  const res = await writeManualOrdersIndex(doc);
+  if (res.ok) void removeVinIndexOrder(id).catch(() => null);
+  return res;
 }
