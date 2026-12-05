@@ -3,14 +3,21 @@ import "server-only";
 import { readMessageTemplatesDoc } from "@/lib/messages/message-templates-store";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 
-let warmed: MessageTemplatesDoc | null = null;
+/** Sinhroni ar `message-templates-store` īso TTL (SD-001). */
+export const MESSAGE_TEMPLATES_RUNTIME_TTL_MS = 15_000;
+
+let warmed: { doc: MessageTemplatesDoc; at: number } | null = null;
 let warming: Promise<MessageTemplatesDoc> | null = null;
 
+function runtimeFresh(): boolean {
+  return warmed != null && Date.now() - warmed.at < MESSAGE_TEMPLATES_RUNTIME_TTL_MS;
+}
+
 export async function warmMessageTemplatesCache(): Promise<MessageTemplatesDoc> {
-  if (warmed) return warmed;
+  if (runtimeFresh()) return warmed!.doc;
   if (!warming) {
     warming = readMessageTemplatesDoc().then((doc) => {
-      warmed = doc;
+      warmed = { doc, at: Date.now() };
       warming = null;
       return doc;
     });
@@ -19,10 +26,15 @@ export async function warmMessageTemplatesCache(): Promise<MessageTemplatesDoc> 
 }
 
 export function getCachedMessageTemplatesDoc(): MessageTemplatesDoc {
-  return warmed ?? { version: 1, overrides: {} };
+  if (runtimeFresh()) return warmed!.doc;
+  return { version: 1, overrides: {} };
+}
+
+export function invalidateMessageTemplatesRuntimeCache(): void {
+  warmed = null;
+  warming = null;
 }
 
 export function resetMessageTemplatesCacheForTests(): void {
-  warmed = null;
-  warming = null;
+  invalidateMessageTemplatesRuntimeCache();
 }

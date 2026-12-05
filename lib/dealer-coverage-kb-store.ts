@@ -23,7 +23,8 @@ import { dealerKbRecentDrops, dealerKbSummaryMarkdown } from "@/lib/dealer-cover
  * Repo failu `data/dealer-coverage-kb.json` atjauno ar scripts/dealer-coverage-refresh.ts (PR).
  */
 const DIR = "dealer_coverage";
-const CACHE_MS = 10 * 60 * 1000;
+export const DEALER_COVERAGE_KB_READ_CACHE_MS = 60 * 1000;
+const CACHE_MS = DEALER_COVERAGE_KB_READ_CACHE_MS;
 let cache: { at: number; kb: DealerCoverageKb } | null = null;
 
 async function readBlobJson<T>(pathname: string, token: string): Promise<T | null> {
