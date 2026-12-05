@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getAdminSession } from "@/lib/admin-auth";
+import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { readTraficomFiRelayConfig, startTraficomFiLookup } from "@/lib/traficom-fi-auto";
 import { readTraficomFiAutoStatus } from "@/lib/traficom-fi-auto-store";
@@ -12,7 +12,8 @@ export const maxDuration = 30;
 
 /** VIN SCAN v4: rindas «Traficom (FI)» stāvoklis vienam VIN (atsauce `vs_<vin>`). */
 export async function GET(req: Request) {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const gate = await requireIrissSectionApi("vin");
+  if (!gate.ok) return gate.response;
   const vin = normalizeVin(new URL(req.url).searchParams.get("vin") ?? "");
   if (!isValidVin(vin)) return NextResponse.json({ error: "invalid_vin" }, { status: 400 });
   const status = await readTraficomFiAutoStatus(vinScanRelayRef(vin)).catch(() => null);
@@ -25,7 +26,8 @@ export async function GET(req: Request) {
  * `manual` - poga «Traficom (FI)». Bez maksas (tikai bezmaksas dati).
  */
 export async function POST(req: Request) {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const gate = await requireIrissSectionApi("vin");
+  if (!gate.ok) return gate.response;
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/admin-auth";
+import { requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 import { isCabinetAccessDocKey, isCabinetAccessRole } from "@/lib/iriss-logistics-cabinet-access";
 import { isCabinetSectionId } from "@/lib/iriss-logistics-cabinet";
 import {
@@ -15,13 +15,15 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const gate = await requireIrissLogisticsApi();
+  if (!gate.ok) return gate.response;
   const [rules, audit] = await Promise.all([listCabinetAccessRules(), listCabinetAudit(80)]);
   return NextResponse.json({ ok: true, rules, audit }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(req: Request) {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const gate = await requireIrissLogisticsApi();
+  if (!gate.ok) return gate.response;
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;

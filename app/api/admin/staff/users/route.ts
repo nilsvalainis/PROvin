@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/admin-auth";
 import { getClientIpFromRequest } from "@/lib/client-ip";
-import { envAdminDisplayName } from "@/lib/staff-auth";
+import { envAdminDisplayName, requireAdminOnlyApi } from "@/lib/staff-auth";
 import { ENV_ADMIN_USER_ID, isStaffRole, normalizeStaffSections } from "@/lib/staff-roles";
 import { getPublicSiteOrigin } from "@/lib/site-url";
 import {
@@ -35,9 +34,8 @@ function envAdminRow(): EnvAdminPublic {
 }
 
 export async function GET() {
-  if (!(await getAdminSession())) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const gate = await requireAdminOnlyApi();
+  if (!gate.ok) return gate.response;
   const [users, audit, doc] = await Promise.all([listStaffUsersPublic(), listStaffAudit(80), readStaffAccessDoc()]);
   const adminLogin = doc.audit.find((a) => a.userId === ENV_ADMIN_USER_ID && a.action === "login_success");
   const admin: EnvAdminPublic = {
@@ -52,9 +50,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  if (!(await getAdminSession())) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const gate = await requireAdminOnlyApi();
+  if (!gate.ok) return gate.response;
   let body: { name?: string; email?: string; role?: string; sections?: unknown };
   try {
     body = (await req.json()) as { name?: string; email?: string; role?: string; sections?: unknown };
