@@ -88,8 +88,8 @@ describe("B2B criteria stays derived in memory", () => {
 
   it("B2B demo keeps the shared criteria form; IRISS new order uses the step cards (Nils 31.10)", () => {
     const iriss = readFileSync("components/admin/IrissPasutijumsEditor.tsx", "utf8");
-    const demo = readFileSync("components/b2b-demo/B2bDemoOrdersClient.tsx", "utf8");
-    expect(demo).toContain('from "@/components/shared/SharedOrderCriteriaForm"');
+    const demo = readFileSync("components/b2b-demo/B2bDemoOrderForm.tsx", "utf8");
+    expect(demo).toContain("@/components/shared/SharedOrderCriteriaForm");
     expect(demo).toContain("<SharedOrderCriteriaForm ");
     expect(iriss).toContain("<IrissOrderStepCards");
   });

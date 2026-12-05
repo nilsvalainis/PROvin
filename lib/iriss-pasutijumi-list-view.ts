@@ -12,6 +12,9 @@ import {
   irissPhoneTelHref,
 } from "@/lib/iriss-pasutijumi-list-row";
 import type { IrissPasutijumsListRow } from "@/lib/iriss-pasutijumi-types";
+import { formatIrissListRange, groupIrissListThousands } from "@/lib/iriss-list-format-range";
+
+export { irissListBudgetText } from "@/lib/iriss-list-budget-text";
 
 export const IRISS_LIST_SORT_LABEL = {
   created_desc: "Jaunākie vispirms",
@@ -46,25 +49,7 @@ export function irissPhoneWhatsAppDigits(phone: string | null | undefined): stri
   return normalizeWhatsAppPhoneDigits(t);
 }
 
-/** Nobraukums sarakstam: vienība vienmēr km, ja ir skaitlis. */
-/** «20000» -> «20 000» (tūkstošu atstarpe); daļskaitlis paliek kā ievadīts. */
-function groupThousands(raw: string): string {
-  const n = Number(raw.replace(",", "."));
-  if (!Number.isFinite(n)) return raw;
-  return Number.isInteger(n) ? String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ") : raw;
-}
-
-/**
- * 20.11: vienots diapazons sarakstā - «20000-27000» / «20 000 – 27 000 EUR» -> «20 000-27 000 €», «15000-250000» -> «15 000-250 000 km».
- * Tikai, ja teksts ir tieši divi skaitļi ar defisi (un, iespējams, mērvienība); citādi null (teksts paliek kā ievadīts).
- */
-export function formatIrissListRange(raw: string, unit: "€" | "km"): string | null {
-  const unitRe = unit === "€" ? /€|\beur\b|\beiro\b/gi : /\bkm\b/gi;
-  const compact = raw.replace(unitRe, "").replace(/\s+/g, "");
-  const m = compact.match(/^(\d+(?:[.,]\d+)?)[-\u2013\u2014](\d+(?:[.,]\d+)?)$/);
-  if (!m) return null;
-  return `${groupThousands(m[1]!)}-${groupThousands(m[2]!)} ${unit}`;
-}
+export { formatIrissListRange } from "@/lib/iriss-list-format-range";
 
 export function formatIrissListKm(raw: string | null | undefined): string {
   const t = (raw ?? "").trim();
@@ -73,17 +58,17 @@ export function formatIrissListKm(raw: string | null | undefined): string {
   if (range) return range;
   if (/\bkm\b/i.test(t)) {
     const plainKm = t.replace(/\bkm\b/gi, "").replace(/\s/g, "");
-    if (/^\d+$/.test(plainKm)) return `${groupThousands(plainKm)} km`;
+    if (/^\d+$/.test(plainKm)) return `${groupIrissListThousands(plainKm)} km`;
     return t.replace(/\s+/g, " ");
   }
   const compact = t.replace(/\s/g, "").replace(",", ".");
   if (/^\d+(?:\.\d+)?$/.test(compact)) {
     const n = Number.parseFloat(compact);
     if (!Number.isFinite(n)) return t;
-    const pretty = Number.isInteger(n)
-      ? String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")
-      : t.replace(/\s+/g, " ");
-    return `${pretty} km`;
+    if (Number.isInteger(n)) {
+      return `${String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} km`;
+    }
+    return `${t.replace(/\s+/g, " ")} km`;
   }
   return t;
 }
@@ -184,20 +169,6 @@ export function formatIrissListLinksLabel(count: number): string {
   if (count <= 0) return "Nav saišu";
   if (count === 1) return "1 saite";
   return `${count} saites`;
-}
-
-export function irissListBudgetText(budget: string | null | undefined): string {
-  const t = (budget ?? "").trim();
-  if (!t || t === "\u2014" || t === "\u2013") return "-";
-  // Tikai skaitlis ("40000", "40 000", "40000.00") -> "40 000 €" (Nils 28.10); teksts paliek kā ievadīts.
-  const range = formatIrissListRange(t, "€");
-  if (range) return range;
-  const plain = t.replace(/\s|€|eur/gi, "").replace(",", ".");
-  if (/^\d+(\.\d+)?$/.test(plain)) {
-    const n = Math.round(Number(plain));
-    return `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} €`;
-  }
-  return t;
 }
 
 /** Telefonā "Kritēriji" (Nils 28.10): operatīva kritēriju apskate sarakstā; tukšās rindas izlaiž. */
