@@ -106,8 +106,8 @@ export function parseMileageDateForSort(raw: string): number {
     const m = Number(monthYear[1]);
     const y = Number(monthYear[2]);
     if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
-      const utc = Date.UTC(y, m - 1, 1);
-      return utc > 0 ? utc : Number.NEGATIVE_INFINITY;
+      const ms = parseDotOrIsoDateToMs(`01.${String(m).padStart(2, "0")}.${y}`);
+      return ms > 0 ? ms : Number.NEGATIVE_INFINITY;
     }
   }
   const isoMonth = t.match(/^(\d{4})-(\d{2})$/);
@@ -115,8 +115,8 @@ export function parseMileageDateForSort(raw: string): number {
     const y = Number(isoMonth[1]);
     const m = Number(isoMonth[2]);
     if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
-      const utc = Date.UTC(y, m - 1, 1);
-      return utc > 0 ? utc : Number.NEGATIVE_INFINITY;
+      const ms = parseDotOrIsoDateToMs(`${y}-${String(m).padStart(2, "0")}`);
+      return ms > 0 ? ms : Number.NEGATIVE_INFINITY;
     }
   }
   return Number.NEGATIVE_INFINITY;

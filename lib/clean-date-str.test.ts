@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanDateStr,
+  isValidCalendarYmd,
   normalizeUnknownDayDatesInText,
   parseDotOrIsoDateToMs,
   parseMileageSortTime,
+  rigaCalendarDayToMs,
 } from "@/lib/clean-date-str";
 import {
   autoRecordsDateSortKey,
@@ -81,6 +83,22 @@ describe("parseDotOrIsoDateToMs", () => {
     const ms = parseDotOrIsoDateToMs("00.01.2026");
     expect(ms).toBeGreaterThan(0);
     expect(Number.isFinite(ms)).toBe(true);
+  });
+
+  it("noraida nederīgu kalendāru (31.02., 29.02. negarajā gadā)", () => {
+    expect(parseDotOrIsoDateToMs("31.02.2024")).toBe(0);
+    expect(parseDotOrIsoDateToMs("29.02.2023")).toBe(0);
+    expect(isValidCalendarYmd(2024, 2, 29)).toBe(true);
+    expect(isValidCalendarYmd(2023, 2, 29)).toBe(false);
+  });
+
+  it("glabā validētu dienu kā UTC pusnakti", () => {
+    expect(parseDotOrIsoDateToMs("2024-06-15")).toBe(Date.UTC(2024, 5, 15));
+  });
+
+  it("rigaCalendarDayToMs atsevišķi atbalsta Europe/Riga (DEBT-003)", () => {
+    const ms = rigaCalendarDayToMs(2024, 6, 15);
+    expect(ms).toBeGreaterThan(0);
   });
 });
 
