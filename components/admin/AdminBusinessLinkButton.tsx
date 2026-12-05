@@ -14,6 +14,7 @@ import {
   formatBusinessLinkAmount,
   type BusinessLinkRecipientChannel,
 } from "@/lib/business-link";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 const darkBtn =
   "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg bg-[#1d1d1f] px-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60";
@@ -94,7 +95,8 @@ export function AdminBusinessLinkButton({ variant = "toolbar" }: { variant?: "to
   const copyLink = async () => {
     if (!url) return;
     try {
-      await navigator.clipboard.writeText(url);
+      const ok = await copyTextToClipboard(url);
+      if (!ok) throw new Error("copy");
       setCopied(true);
     } catch {
       setError("Neizdevās nokopēt");

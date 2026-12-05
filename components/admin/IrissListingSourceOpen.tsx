@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { listingAppUrl, listingCopyId, resolveListingDetailUrl } from "@/lib/iriss-listings-detail-url";
 import type { IrissMobilePlatform } from "@/lib/iriss-listings-mobile-platform";
 import type { IrissListingVehicle } from "@/lib/iriss-listings-types";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 export function IrissListingSourceOpen({
   v,
@@ -66,13 +67,13 @@ export function IrissListingSourceExtras({
           className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 max-md:min-h-10 max-md:px-3"
           onClick={(e) => {
             e.stopPropagation();
-            void navigator.clipboard?.writeText(copyId).then(
-              () => {
+            void (async () => {
+              const ok = await copyTextToClipboard(copyId.trim());
+              if (ok) {
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1400);
-              },
-              () => undefined,
-            );
+              }
+            })();
           }}
         >
           {copied ? "Nokopēts" : "Kopēt ID"}

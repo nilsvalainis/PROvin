@@ -15,6 +15,7 @@ const AdminVinScanResultCards = dynamic(
   () => import("@/components/admin/AdminVinScanResultCards").then((m) => m.AdminVinScanResultCards),
   { ssr: false },
 );
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { isPlausibleListingUrl, isValidVin, normalizeVin } from "@/lib/order-field-validation";
 import { VIN_SCAN_CATALOG, resolveVinScanOpenUrl, vinScanSourceLinkOnly } from "@/lib/vin-scan/catalog";
 import { vinScanLinkOnlyRowVisible, vinScanManualLinks } from "@/lib/vin-scan/manual-links";
@@ -604,7 +605,8 @@ export function AdminVinScanPanel({
         ? formatVinScanExportJson({ vin: clean, scannedAt, rows: rows as VinScanIndicator[] })
         : formatVinScanExportText({ vin: clean, scannedAt, rows: rows as VinScanIndicator[] });
     try {
-      await navigator.clipboard.writeText(payload);
+      const ok = await copyTextToClipboard(payload);
+      if (!ok) throw new Error("copy");
       setCopyNote(kind === "json" ? "JSON nokopēts" : "Teksts nokopēts");
     } catch {
       setCopyNote("Neizdevās kopēt");

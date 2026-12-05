@@ -10,6 +10,7 @@ import {
   type IrissOfferClientLinkAdminView,
 } from "@/lib/iriss-offer-client-link";
 import { offerDeadlineRemainingLv } from "@/lib/iriss-offer-deadline-ui";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { IRISS_OFFER_DEADLINE_MIN_LEAD_MS, formatOfferDeadlineLv, normalizeOfferValidUntilAt } from "@/lib/iriss-offer-valid-until";
 
 const miniBtn =
@@ -55,6 +56,7 @@ export function IrissOfferClientLinkBar({
   readOnly?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [extendOpen, setExtendOpen] = useState(false);
   const [extendIso, setExtendIso] = useState<string | null>(null);
   const deadline = normalizeOfferValidUntilAt(deadlineAt);
@@ -101,16 +103,21 @@ export function IrissOfferClientLinkBar({
             onClick={() => {
               const packed = shareMessage();
               if (!packed) return;
-              void navigator.clipboard.writeText(packed.url).then(
-                () => {
+              void (async () => {
+                const ok = await copyTextToClipboard(packed.url);
+                setCopyFailed(false);
+                if (ok) {
                   setCopied(true);
                   window.setTimeout(() => setCopied(false), 1600);
-                },
-                () => setCopied(false),
-              );
+                  return;
+                }
+                setCopied(false);
+                setCopyFailed(true);
+                window.setTimeout(() => setCopyFailed(false), 2000);
+              })();
             }}
           >
-            {copied ? "Nokopēts" : "Kopēt saiti"}
+            {copied ? "Nokopēts" : copyFailed ? "Neizdevās" : "Kopēt saiti"}
           </button>
           {readOnly ? null : (
           <>

@@ -12,6 +12,7 @@ import {
   type B2bInvitePricing,
 } from "@/lib/b2b-partner-invite";
 import { B2B_WALLET_PRODUCT_IDS, B2B_WALLET_PRODUCTS, formatB2bWalletEuro } from "@/lib/b2b-wallet";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 type InviteRow = {
   token: string;
@@ -70,7 +71,8 @@ export function AdminB2bInvitePanel() {
   const copy = async () => {
     if (!lastPath) return;
     try {
-      await navigator.clipboard.writeText(lastPath);
+      const ok = await copyTextToClipboard(lastPath);
+      if (!ok) throw new Error("copy");
       setCopied(true);
     } catch {
       setError("Neizdevās nokopēt saiti.");

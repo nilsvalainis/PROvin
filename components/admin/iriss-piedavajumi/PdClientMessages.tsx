@@ -186,7 +186,11 @@ export function PdClientMessages({
       onSetAnswered={(m, answered) => void post({ action: "question-answered", messageId: m.id, answered })}
       onCopy={(m) =>
         void copyText(m.text).then((ok) => {
-          if (ok) setCopiedId(m.id);
+          if (ok) {
+            setCopiedId(m.id);
+            return;
+          }
+          setErr("Neizdevās nokopēt tekstu.");
         })
       }
     />

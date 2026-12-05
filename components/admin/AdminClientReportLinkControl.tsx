@@ -11,6 +11,7 @@ import { useCallback, useState } from "react";
 import { adminProBtn } from "@/lib/admin-pro-tones";
 import { formatClientReportDate } from "@/lib/client-report-link";
 import { AmxButton, AmxCard } from "@/components/admin/mobile/AdminMobileGlass";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 export type ClientReportLinkStatus = {
   pdf: { available: boolean; version: number; sentAt: string | null };
@@ -192,7 +193,8 @@ export function AdminClientReportLinkControl({
   const copy = async () => {
     if (!url) return;
     try {
-      await navigator.clipboard.writeText(url);
+      const ok = await copyTextToClipboard(url);
+      if (!ok) throw new Error("copy");
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {

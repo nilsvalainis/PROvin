@@ -22,6 +22,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { IrissAddressAutocomplete, type PickedAddress } from "@/components/admin/iriss-logistika/IrissAddressAutocomplete";
 import { autoparksSaitesHref } from "@/lib/iriss-car-share";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { isLogisticsOrderOtherCompany, LOGISTICS_OTHER_COMPANY_LV } from "@/lib/iriss-logistics-archive";
 import { CARGO_EXIT_KINDS, CARGO_EXIT_LV, cargoExitConfirmText, type CargoExitKind } from "@/lib/iriss-logistics-cargo-exit";
 import { IrissAuctionLogo } from "@/components/admin/iriss-logistika/IrissAuctionLogo";
@@ -1196,7 +1197,8 @@ function DriverLinkButton({ bucket, title, disabled }: { bucket: CargoRouteBucke
         setState("idle");
         return;
       }
-      await navigator.clipboard.writeText(url);
+      const ok = await copyTextToClipboard(url);
+      if (!ok) throw new Error("copy");
       setState("copied");
     } catch {
       setState("error");

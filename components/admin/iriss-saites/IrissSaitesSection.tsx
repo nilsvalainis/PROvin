@@ -65,6 +65,7 @@ function StatusChip({ status, label }: { status: "created" | "sent"; label: stri
 export function IrissSaitesSection({
   view,
   copied = false,
+  copyFailed = false,
   busy = false,
   onCopy,
   onWhatsApp,
@@ -72,6 +73,7 @@ export function IrissSaitesSection({
 }: {
   view: IrissSaitesView;
   copied?: boolean;
+  copyFailed?: boolean;
   busy?: boolean;
   onCopy?: () => void;
   onWhatsApp?: () => void;
@@ -126,7 +128,7 @@ export function IrissSaitesSection({
                 <rect x="8" y="8" width="12" height="12" rx="3" />
                 <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
               </svg>
-              {copied ? "Nokopēts" : "Kopēt"}
+              {copied ? "Nokopēts" : copyFailed ? "Neizdevās" : "Kopēt"}
             </button>
             <button type="button" className="iriss-saite-btn" disabled={busy} onClick={onWhatsApp}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

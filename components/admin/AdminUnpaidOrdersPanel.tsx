@@ -9,6 +9,7 @@ import { AdminMobileSheet, AdminMobileTopBar } from "@/components/admin/mobile/A
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { formatMoneyEur } from "@/lib/format-money";
 import type { UnpaidOrderRow } from "@/lib/admin-unpaid-orders-core";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 const CALM_TAG =
   "inline-flex items-center rounded-[5px] border border-[#e5e5ea] px-1.5 py-px text-[11px] font-medium text-[#8e8e93] whitespace-nowrap";
@@ -145,13 +146,17 @@ export function AdminUnpaidOrdersPanel({
     [router],
   );
 
+  const [copyNotice, setCopyNotice] = useState<string | null>(null);
+
   const copyLink = useCallback(async (url: string | null) => {
     if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      /* ignore */
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      setCopyNotice(null);
+      return;
     }
+    setCopyNotice("Neizdevās nokopēt saiti.");
+    window.setTimeout(() => setCopyNotice(null), 3500);
   }, []);
 
   const hug = "w-[1%] whitespace-nowrap";
@@ -169,6 +174,7 @@ export function AdminUnpaidOrdersPanel({
             <AdminOrdersViewSwitch pendingCount={pendingCount} />
           </div>
         </AdminMobileTopBar>
+        {copyNotice ? <p className="px-4 pt-2 text-[13px] text-amber-800">{copyNotice}</p> : null}
         {stripeError ? (
           <p className="px-4 pt-2 text-[13px] text-[#8e8e93]">{stripeError}</p>
         ) : null}
@@ -217,6 +223,7 @@ export function AdminUnpaidOrdersPanel({
       </div>
 
       <div className="mt-3 hidden overflow-hidden rounded-xl bg-white shadow-[0_0_0_0.5px_rgba(0,0,0,0.1)] md:block">
+        {copyNotice ? <p className="px-4 py-2 text-[13px] text-amber-800">{copyNotice}</p> : null}
         {stripeError ? <p className="px-4 py-2 text-[13px] text-[#8e8e93]">{stripeError}</p> : null}
         {orders.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-[#86868b]">Nav neapmaksātu pasūtījumu šajā logā (24 h - 7 dienas).</p>

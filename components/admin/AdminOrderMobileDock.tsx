@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { AdminMobileSheet } from "@/components/admin/mobile/AdminMobileChrome";
 
-import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { AdminMobileActionDock, type AdminMobileDockStatus } from "@/components/admin/mobile/AdminMobileChrome";
 import { fetchAdminWhatsappPrefill } from "@/lib/admin-whatsapp-prefill-client";
 import {

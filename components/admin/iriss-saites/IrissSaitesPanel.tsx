@@ -8,6 +8,7 @@ import {
   buildIrissCarShareWhatsAppUrl,
   type IrissSaitesView,
 } from "@/lib/iriss-car-share";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 type From = "autoparks" | "logistics";
 
@@ -22,6 +23,7 @@ export function IrissSaitesPanel({ from, id, vehicle = "" }: { from: From; id: s
   const [view, setView] = useState<IrissSaitesView | null>(null);
   const [title, setTitle] = useState(vehicle);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -42,13 +44,17 @@ export function IrissSaitesPanel({ from, id, vehicle = "" }: { from: From; id: s
   const copyUrl = useCallback(() => {
     if (!view?.share) return;
     const url = `${window.location.origin}${view.share.path}`;
-    void navigator.clipboard.writeText(url).then(
-      () => {
+    void (async () => {
+      setCopyFailed(false);
+      const ok = await copyTextToClipboard(url);
+      if (ok) {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1600);
-      },
-      () => setCopied(false),
-    );
+        return;
+      }
+      setCopyFailed(true);
+      window.setTimeout(() => setCopyFailed(false), 2000);
+    })();
   }, [view]);
 
   const openWhatsApp = useCallback(() => {
@@ -90,6 +96,14 @@ export function IrissSaitesPanel({ from, id, vehicle = "" }: { from: From; id: s
 
   if (!view) return null;
   return (
-    <IrissSaitesSection view={view} copied={copied} busy={busy} onCopy={copyUrl} onWhatsApp={openWhatsApp} onCreate={view.share ? undefined : createShare} />
+    <IrissSaitesSection
+      view={view}
+      copied={copied}
+      copyFailed={copyFailed}
+      busy={busy}
+      onCopy={copyUrl}
+      onWhatsApp={openWhatsApp}
+      onCreate={view.share ? undefined : createShare}
+    />
   );
 }
