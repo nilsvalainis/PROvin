@@ -54,6 +54,9 @@ export async function POST(req: Request) {
       after(async () => {
         const { linkAutoparksCarToDropbox } = await import("@/lib/iriss-autoparks-dropbox-sync");
         await linkAutoparksCarToDropbox(carId, { create: false }).catch(() => null);
+        const actor = autoparksActor(gate.actor);
+        const { ensureAutoparksAuctionFillAfterPurchase } = await import("@/lib/iriss-autoparks-auction-fill-server");
+        await ensureAutoparksAuctionFillAfterPurchase({ carId, order, actor }).catch(() => null);
       });
     } catch (e) {
       console.error("[iriss-logistics/orders] autoparks", e instanceof Error ? e.message : e);
