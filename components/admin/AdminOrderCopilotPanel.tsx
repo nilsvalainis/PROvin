@@ -44,6 +44,12 @@ import {
   sourcePdfNeedsBlobUpload,
   uploadSourcePdfToBlob,
 } from "@/lib/admin-source-pdf-blob-client";
+import {
+  loadCopilotStoredChat,
+  loadCopilotStoredPos,
+  saveCopilotStoredChat,
+  saveCopilotStoredPos,
+} from "@/lib/admin-copilot-local-storage";
 
 type UiMessage = {
   id: string;
@@ -96,9 +102,6 @@ type Props = {
 
 type PanelPos = { left: number; top: number };
 
-const POS_STORAGE_KEY = "provin-admin-copilot-pos-v2";
-const CHAT_STORAGE_PREFIX = "provin-admin-copilot-chat-v1:";
-const CHAT_MAX_MESSAGES = 60;
 const PANEL_W = 440;
 const PANEL_H = 620;
 const CHIP_W = 272;
@@ -188,93 +191,6 @@ function clampPos(pos: PanelPos, minimized: boolean): PanelPos {
     left: Math.min(Math.max(MARGIN, pos.left), Math.max(MARGIN, window.innerWidth - w - MARGIN)),
     top: Math.min(Math.max(MARGIN, pos.top), Math.max(MARGIN, window.innerHeight - h - MARGIN)),
   };
-}
-
-function loadStoredPos(): PanelPos | null {
-  try {
-    const raw = localStorage.getItem(POS_STORAGE_KEY);
-    if (!raw) return null;
-    const p = JSON.parse(raw) as Partial<PanelPos>;
-    if (typeof p.left === "number" && typeof p.top === "number") return { left: p.left, top: p.top };
-  } catch {
-    /* ignore */
-  }
-  return null;
-}
-
-function savePos(pos: PanelPos) {
-  try {
-    localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(pos));
-  } catch {
-    /* ignore */
-  }
-}
-
-function chatStorageKey(sessionId: string): string {
-  return `${CHAT_STORAGE_PREFIX}${sessionId}`;
-}
-
-function loadStoredChat(sessionId: string): { messages: UiMessage[]; allowedSources?: CopilotSourceKey[] } | null {
-  if (!sessionId || typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(chatStorageKey(sessionId));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as {
-      messages?: unknown;
-      allowedSources?: unknown;
-    };
-    if (!Array.isArray(parsed.messages) || parsed.messages.length === 0) return null;
-    const messages: UiMessage[] = [];
-    for (const item of parsed.messages.slice(-CHAT_MAX_MESSAGES)) {
-      if (!item || typeof item !== "object") continue;
-      const o = item as Record<string, unknown>;
-      const role = o.role;
-      const content = typeof o.content === "string" ? o.content : "";
-      if (role !== "user" && role !== "assistant" && role !== "system") continue;
-      if (!content.trim() && role === "system") continue;
-      messages.push({
-        id: typeof o.id === "string" ? o.id : newId(),
-        role,
-        content: content.slice(0, 12_000),
-        ...(Array.isArray(o.needsConfirm) ? { needsConfirm: o.needsConfirm as UiMessage["needsConfirm"] } : {}),
-        ...(Array.isArray(o.autoApplied) ? { autoApplied: o.autoApplied as UiMessage["autoApplied"] } : {}),
-        ...(typeof o.command === "string" ? { command: o.command.slice(0, 1000) } : {}),
-        ...(typeof o.error === "string" ? { error: o.error.slice(0, 500) } : {}),
-        ...(o.feedback === "up" || o.feedback === "down" ? { feedback: o.feedback } : {}),
-        ...(Array.isArray(o.fieldProposals) ? { fieldProposals: o.fieldProposals as CopilotFieldProposal[] } : {}),
-      });
-    }
-    if (messages.length === 0) return null;
-    const allowedSources = Array.isArray(parsed.allowedSources)
-      ? parsed.allowedSources.filter((s): s is CopilotSourceKey => typeof s === "string" && COPILOT_SOURCE_KEYS.includes(s as CopilotSourceKey))
-      : undefined;
-    return { messages, allowedSources };
-  } catch {
-    return null;
-  }
-}
-
-function saveStoredChat(sessionId: string, messages: UiMessage[], allowedSources: CopilotSourceKey[]) {
-  if (!sessionId || typeof window === "undefined") return;
-  try {
-    const slim = messages.slice(-CHAT_MAX_MESSAGES).map((m) => ({
-      id: m.id,
-      role: m.role,
-      content: m.content.slice(0, 12_000),
-      ...(m.needsConfirm?.length ? { needsConfirm: m.needsConfirm } : {}),
-      ...(m.autoApplied?.length ? { autoApplied: m.autoApplied } : {}),
-      ...(m.command ? { command: m.command.slice(0, 1000) } : {}),
-      ...(m.error ? { error: m.error.slice(0, 500) } : {}),
-      ...(m.feedback ? { feedback: m.feedback } : {}),
-      ...(m.fieldProposals?.length ? { fieldProposals: m.fieldProposals } : {}),
-    }));
-    localStorage.setItem(
-      chatStorageKey(sessionId),
-      JSON.stringify({ messages: slim, allowedSources, updatedAt: Date.now() }),
-    );
-  } catch {
-    /* quota / private mode */
-  }
 }
 
 export function AdminOrderCopilotTrigger({
@@ -390,14 +306,14 @@ export function AdminOrderCopilotPanel({
 
   useEffect(() => {
     setMounted(true);
-    const stored = loadStoredPos();
+    const stored = loadCopilotStoredPos();
     setPos(clampPos(stored ?? defaultPos(false), false));
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     setChatHydrated(false);
-    const stored = loadStoredChat(sessionId);
+    const stored = loadCopilotStoredChat(sessionId) as { messages: UiMessage[]; allowedSources?: CopilotSourceKey[] } | null;
     // Ieslēgtie avoti palika saglabāti, bet netika atjaunoti — operators tos ķeksēja katru reizi no jauna.
     // 28.11 (Nils): pēc noklusējuma tikai dīlera dati; «Visi» ieslēdz visus. Vecais noklusējums (visi 14)
     // netiek uzskatīts par operatora izvēli.
@@ -447,7 +363,7 @@ export function AdminOrderCopilotPanel({
 
   useEffect(() => {
     if (!chatHydrated || !sessionId) return;
-    saveStoredChat(sessionId, messages, allowedSources);
+    saveCopilotStoredChat(sessionId, messages, allowedSources);
   }, [allowedSources, chatHydrated, messages, sessionId]);
 
   useEffect(() => {
@@ -495,7 +411,7 @@ export function AdminOrderCopilotPanel({
   const commitPos = useCallback((next: PanelPos, isMinimized: boolean) => {
     const clamped = clampPos(next, isMinimized);
     setPos(clamped);
-    savePos(clamped);
+    saveCopilotStoredPos(clamped);
   }, []);
 
   const onDragPointerDown = useCallback(

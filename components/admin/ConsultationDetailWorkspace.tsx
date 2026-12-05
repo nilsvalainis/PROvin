@@ -26,6 +26,10 @@ import {
 } from "@/lib/admin-source-blocks";
 import { csddTrafficLevel, ltabTrafficLevel, type TrafficFillLevel } from "@/lib/admin-block-traffic-status";
 import {
+  parseConsultationWorkspaceBackupList,
+  pushConsultationWorkspaceBackup,
+} from "@/lib/consultation-workspace-backup";
+import {
   consultationClientTabLevel,
   consultationSlotTabLevel,
   consultationSummaryTabLevel,
@@ -217,17 +221,12 @@ export function ConsultationDetailWorkspace({
 
   const pushWorkspaceBackup = useCallback(
     (snapshot: string) => {
-      try {
-        const key = storageKeyConsultationWorkspaceBackup(payload.sessionId);
-        const prev = JSON.parse(localStorage.getItem(key) ?? "[]") as { savedAt: string; data: string }[];
-        const next = [{ savedAt: new Date().toISOString(), data: snapshot }, ...(Array.isArray(prev) ? prev : [])].slice(
-          0,
-          CONSULTATION_WS_BACKUP_LIMIT,
-        );
-        localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        /* quota */
-      }
+      pushConsultationWorkspaceBackup(
+        localStorage,
+        storageKeyConsultationWorkspaceBackup(payload.sessionId),
+        snapshot,
+        CONSULTATION_WS_BACKUP_LIMIT,
+      );
     },
     [payload.sessionId],
   );
@@ -241,20 +240,13 @@ export function ConsultationDetailWorkspace({
       const localWs = localRaw ? parseWorkspaceFromServerJson(localRaw) : null;
       const serverWs = parseWorkspaceFromServerJson(serverWorkspaceJson);
       const backupWs = (() => {
-        const rawBackup = localStorage.getItem(keyBackup);
-        if (!rawBackup) return null;
-        try {
-          const arr = JSON.parse(rawBackup) as { savedAt: string; data: string }[];
-          if (!Array.isArray(arr)) return null;
-          for (const item of arr) {
-            if (!item || typeof item.data !== "string") continue;
-            const parsed = parseWorkspaceFromServerJson(item.data);
-            if (scoreConsultationWorkspace(parsed) > 0) return parsed;
-          }
-          return null;
-        } catch {
-          return null;
+        const arr = parseConsultationWorkspaceBackupList(localStorage.getItem(keyBackup), CONSULTATION_WS_BACKUP_LIMIT);
+        if (!arr.length) return null;
+        for (const item of arr) {
+          const parsed = parseWorkspaceFromServerJson(item.data);
+          if (scoreConsultationWorkspace(parsed) > 0) return parsed;
         }
+        return null;
       })();
 
       const candidates: { source: "local" | "backup" | "server"; data: ConsultationDraftWorkspaceBody }[] = [];

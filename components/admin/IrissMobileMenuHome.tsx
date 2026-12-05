@@ -125,7 +125,6 @@ export function IrissMobileMenuHome({
   const waybillOnly = !isAdmin && isWaybillOnlyStaff(sections);
   // Kolēģa pavadzīmju logrīks: atveras augšā (jaunākās augšā), nevis pārlūka atjaunotajā apakšā.
   useWaybillPageOpenAtTop();
-  const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [draftVehicle, setDraftVehicle] = useState<WaybillVehicleChip | null>(null);
@@ -159,9 +158,8 @@ export function IrissMobileMenuHome({
 
   if (waybillOnly) {
     const logout = async () => {
-      await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
-      router.replace("/admin/login");
-      router.refresh();
+      const { adminLogoutClient } = await import("@/lib/admin-logout-client");
+      await adminLogoutClient();
     };
     return (
       <div className="iriss-mobile-menu-home pb-[max(16px,env(safe-area-inset-bottom))] md:mx-auto md:max-w-md md:pt-6">

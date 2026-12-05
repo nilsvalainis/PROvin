@@ -13,6 +13,7 @@ import { odometerAnomalyOverridesSnapshotField } from "@/lib/odometer-anomaly-cl
 import { contradictionFeedbackSnapshotField } from "@/lib/contradiction-feedback";
 import { dealerMajorWorkOverridesSnapshotField } from "@/lib/dealer-major-works-override-persist";
 import { dealerSignalsSnapshotField } from "@/lib/dealer-signals-persist";
+import { getLocalStorage, parseJsonArray, safeGetItem, safeSetItem } from "@/lib/safe-browser-storage";
 
 export type LocalRestoreCandidate = {
   body: OrderWorkspacePersistBody;
@@ -103,25 +104,16 @@ const DISMISS_KEY_PREFIX = "provin-admin-local-restore-dismissed-";
 
 /** Noraidītais piedāvājums vairs nerādās tai pašai kopijai (katram `savedAtMs` atsevišķi). */
 export function isLocalRestoreDismissed(sessionId: string, savedAtMs: number): boolean {
-  try {
-    const raw = localStorage.getItem(`${DISMISS_KEY_PREFIX}${sessionId}`);
-    if (!raw) return false;
-    const list = JSON.parse(raw) as unknown;
-    return Array.isArray(list) && list.includes(savedAtMs);
-  } catch {
-    return false;
-  }
+  const raw = safeGetItem(getLocalStorage(), `${DISMISS_KEY_PREFIX}${sessionId}`);
+  const list = parseJsonArray(raw, (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), 20);
+  return list.includes(savedAtMs);
 }
 
 export function rememberLocalRestoreDismissed(sessionId: string, savedAtMs: number): void {
-  try {
-    const key = `${DISMISS_KEY_PREFIX}${sessionId}`;
-    const raw = localStorage.getItem(key);
-    const prev = raw ? (JSON.parse(raw) as unknown) : [];
-    const list = Array.isArray(prev) ? prev.filter((x) => typeof x === "number") : [];
-    if (!list.includes(savedAtMs)) list.unshift(savedAtMs);
-    localStorage.setItem(key, JSON.stringify(list.slice(0, 20)));
-  } catch {
-    /* quota */
-  }
+  const key = `${DISMISS_KEY_PREFIX}${sessionId}`;
+  const storage = getLocalStorage();
+  const raw = safeGetItem(storage, key);
+  const prev = parseJsonArray(raw, (x) => (typeof x === "number" && Number.isFinite(x) ? x : null), 20);
+  const list = prev.includes(savedAtMs) ? prev : [savedAtMs, ...prev];
+  safeSetItem(storage, key, JSON.stringify(list.slice(0, 20)));
 }
