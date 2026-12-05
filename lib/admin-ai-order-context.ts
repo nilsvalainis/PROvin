@@ -133,7 +133,7 @@ function unifiedMileagePayload(blocks: WorkspaceSourceBlocks) {
 
 function unifiedMileagePlainText(blocks: WorkspaceSourceBlocks): string {
   const payload = unifiedMileagePayload(blocks);
-  const rows = collectUnifiedMileageRows(payload);
+  const rows = collectUnifiedMileageRows(payload, { dropDealerDuplicates: true });
   const undated = resolveCsddUndatedOdometer(payload);
   if (rows.length === 0 && !undated) return "";
   const lines = rows.map((r) => [r.date, r.odometer, r.country, r.sourceLabel].join("\t"));
