@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readUrgentRefundRecord } from "@/lib/urgent-order-store";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { aiAllowsOrder } from "@/lib/admin-ai-access";
 import type { OrderDraftState } from "@/lib/admin-order-draft-types";
@@ -218,6 +219,9 @@ export async function loadAdminOrderDetailPageData(
       ...(partnerCompanyName ? { partnerCompanyName } : {}),
       ...(partnerAuditPurpose ? { partnerAuditPurpose } : {}),
       ...(oneautoRegionBlocked ? { oneautoRegionBlocked } : {}),
+      ...(order.urgent && (await readUrgentRefundRecord(sid).catch(() => null))?.status === "refunded"
+        ? { urgentRefunded: true }
+        : {}),
     });
 
     let customerHistory = emptyCustomerHistory();

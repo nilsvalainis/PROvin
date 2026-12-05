@@ -29,6 +29,7 @@ import {
   sortAdminOrdersIncompleteFirst,
 } from "@/lib/admin-audit-deadline-complete";
 import { AdminAuditDeadlineCell } from "@/components/admin/AdminAuditDeadlineCell";
+import { AdminUrgentBadge } from "@/components/admin/AdminUrgentBadge";
 import { AdminMobileIcon } from "@/components/admin/mobile/AdminMobileIcon";
 import { AmxChip, AmxProductChip, AmxStatusIcon } from "@/components/admin/mobile/AdminMobileGlass";
 import { adminPhoneCarFromVin, adminPhoneDeadlineTone, adminPhoneProductKind, adminPhoneSentTone } from "@/lib/admin-phone-colors";
@@ -141,8 +142,20 @@ export function adminOrderDayLabel(dayKey: string, nowMs: number): string {
 }
 
 /** Termiņa garums rindai: dīlera dati 24 h, pārējie 48 h (Nils 01.12). Piepirkumam rinda jau ir mērķa produkts. */
-function rowDeadlineWindowMs(o: { checkoutLine?: string | null; amountTotal?: number | null }): number {
+function rowDeadlineWindowMs(o: { checkoutLine?: string | null; amountTotal?: number | null; urgentDeadlineIso?: string }): number {
+  // «Steidzami»: termiņš ir solītais brīdis (sākums = termiņš, logs 0).
+  if (urgentDeadlineUnix(o) != null) return 0;
   return orderPreparationWindowMs({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal });
+}
+
+function urgentDeadlineUnix(o: { urgentDeadlineIso?: string }): number | null {
+  const ms = o.urgentDeadlineIso ? Date.parse(o.urgentDeadlineIso) : NaN;
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+}
+
+/** Termiņa skaitīšanas sākums: steidzamajiem - solītais termiņš, citiem - pasūtījums / piepirkums. */
+function rowDeadlineStartUnix(o: { created: number; deadlineFromUnix?: number; urgentDeadlineIso?: string }): number {
+  return urgentDeadlineUnix(o) ?? o.deadlineFromUnix ?? o.created;
 }
 
 /** Stripe atmaksa / strīds: sarkans teksts tajā pašā čipa formā. */
@@ -1143,7 +1156,7 @@ export function AdminOrdersTable({
             ? null
             : o.fullyReversed
               ? { label: o.paymentAdjustmentLabel || "Atmaksāts", tone: "done" }
-              : formatAdminMobileDeadlineTag(o.deadlineFromUnix ?? o.created, {
+              : formatAdminMobileDeadlineTag(rowDeadlineStartUnix(o), {
                   complete: Boolean(o.auditComplete),
                   nowMs: nowMs ?? undefined,
                   windowMs: rowDeadlineWindowMs(o),
@@ -1246,7 +1259,7 @@ export function AdminOrdersTable({
                 <div className="sr-only" data-admin-audit-color={o.id}>
                   <AdminAuditDeadlineCell
                     sessionId={o.id}
-                    createdUnixSec={o.deadlineFromUnix ?? o.created}
+                    createdUnixSec={rowDeadlineStartUnix(o)}
                     windowMs={rowDeadlineWindowMs(o)}
                     initialComplete={Boolean(o.auditComplete)}
                     onCompleteChange={(complete) => markComplete(o.id, complete)}
@@ -1301,6 +1314,11 @@ export function AdminOrdersTable({
                     <CtrListTag size={12} />
                   </div>
                 ) : null}
+                {o.urgentDeadlineIso ? (
+                  <div className="mt-1.5">
+                    <AdminUrgentBadge deadlineIso={o.urgentDeadlineIso} refunded={o.urgentRefunded} complete={Boolean(o.auditComplete)} />
+                  </div>
+                ) : null}
                 <p className="amx-row-sub mt-1 min-w-0 truncate tabular-nums">
                   {subClient ? (
                     <>
@@ -1325,7 +1343,7 @@ export function AdminOrdersTable({
                     tone={
                       o.fullyReversed
                         ? "neutral"
-                        : adminPhoneDeadlineTone(deadline, o.deadlineFromUnix ?? o.created, nowMs ?? Date.now(), rowDeadlineWindowMs(o))
+                        : adminPhoneDeadlineTone(deadline, rowDeadlineStartUnix(o), nowMs ?? Date.now(), rowDeadlineWindowMs(o))
                     }
                   >
                     {phoneDeadlineText(deadline)}
@@ -1407,6 +1425,9 @@ export function AdminOrdersTable({
                 <ArchiveStatusTag status={row.archiveStatus} />
                 {row.repeatVin ? <span className={CALM_TAG}>Atkārtots VIN</span> : null}
                 {row.upsellBadge ? <span className={CALM_TAG}>{row.upsellBadge}</span> : null}
+                {row.urgentDeadlineIso ? (
+                  <AdminUrgentBadge deadlineIso={row.urgentDeadlineIso} refunded={row.urgentRefunded} complete={Boolean(row.auditComplete)} />
+                ) : null}
               </div>
               {view.isPack ? null : (
                 <div
@@ -1416,7 +1437,7 @@ export function AdminOrdersTable({
                   <p className="mb-1 text-[13px] text-[var(--label-secondary)]">Termiņš un rezultāts</p>
                   <AdminAuditDeadlineCell
                     sessionId={row.id}
-                    createdUnixSec={row.deadlineFromUnix ?? row.created}
+                    createdUnixSec={rowDeadlineStartUnix(row)}
                     windowMs={rowDeadlineWindowMs(row)}
                     initialComplete={Boolean(row.auditComplete)}
                     onCompleteChange={(complete) => markComplete(row.id, complete)}
@@ -1539,7 +1560,7 @@ export function AdminOrdersTable({
                     ) : (
                       <AdminAuditDeadlineCell
                         sessionId={o.id}
-                        createdUnixSec={o.deadlineFromUnix ?? o.created}
+                        createdUnixSec={rowDeadlineStartUnix(o)}
                         windowMs={rowDeadlineWindowMs(o)}
                         initialComplete={Boolean(o.auditComplete)}
                         onCompleteChange={(complete) => markComplete(o.id, complete)}
@@ -1663,6 +1684,9 @@ export function AdminOrdersTable({
                       {paidServiceLabel ? <span className={CALM_TAG}>{paidServiceLabel}</span> : null}
                       {reportLangLabel ? <span className={CALM_TAG}>{reportLangLabel}</span> : null}
                       {o.upsellBadge ? <span className={CALM_TAG}>{o.upsellBadge}</span> : null}
+                      {o.urgentDeadlineIso ? (
+                        <AdminUrgentBadge deadlineIso={o.urgentDeadlineIso} refunded={o.urgentRefunded} complete={Boolean(o.auditComplete)} />
+                      ) : null}
                     </span>
                   </td>
                   <td className={`${hug} py-1 pr-4 text-[13px] tabular-nums text-[#3a3a3c]`}>

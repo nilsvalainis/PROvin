@@ -1,0 +1,174 @@
+import "server-only";
+
+import { getAuditCompletedAtMap } from "@/lib/admin-audit-complete-store";
+import { adminOrderFullyReversed, listAdminOrders, type AdminOrderRow } from "@/lib/admin-orders";
+import { sendAdminPush } from "@/lib/admin-push";
+import { readClientReportSends } from "@/lib/client-report-sends";
+import { readOrderClientMarks } from "@/lib/order-client-marks-store";
+import { getStripe } from "@/lib/stripe";
+import { readStripeExistingRefund } from "@/lib/stripe-existing-refund";
+import {
+  readUrgentRefundRecord,
+  readUrgentSettings,
+  writeUrgentRefundRecord,
+  isUrgentStoreDurable,
+  type UrgentRefundRecord,
+} from "@/lib/urgent-order-store";
+import { decideUrgentRefund, urgentRefundIdempotencyKey, type UrgentOrderInfo } from "@/lib/urgent-order";
+import { formatUrgentEur } from "@/lib/urgent-order-copy";
+
+/**
+ * «Steidzami» automātiskā piemaksas atmaksa (Nils 05.12). Palaiž esošais cron `admin-audit-sla-warning` (ik 15 min).
+ *
+ * Ja pasūtījums līdz solītajam termiņam nav nosūtīts klientam (atskaites sūtījums, dīlera/audita sūtījuma atzīme
+ * vai «Izpildīts»), atmaksā TIKAI piemaksu (19,99 € / 4,99 €). Dubultatmaksas aizsardzība:
+ * 1) žurnāls `urgent_refund/{id}.json` (status «refunded» - vairs neaiztiek);
+ * 2) Stripe pārbaude - ja maksājumam jau ir jebkāda atmaksa, neko nedara;
+ * 3) Stripe idempotences atslēga `provin-urgent-refund-{id}`.
+ *
+ * IESLĒGŠANA: admin «Pasūtījumi» -> «Steidzami» -> «Automātiskā atmaksa» (noklusējums izslēgts).
+ * Izslēgtā stāvoklī tikai saskaita kandidātus (`wouldRefund`), naudu neaiztiek.
+ */
+
+export type UrgentRefundDeps = {
+  listOrders: () => Promise<AdminOrderRow[]>;
+  autoRefundEnabled: () => Promise<boolean>;
+  durable: () => boolean;
+  deliveredAt: (sessionId: string) => Promise<string[]>;
+  readRecord: (sessionId: string) => Promise<UrgentRefundRecord | null>;
+  writeRecord: (sessionId: string, rec: UrgentRefundRecord) => Promise<boolean>;
+  paymentIntentId: (sessionId: string) => Promise<string | null>;
+  existingRefundCents: (paymentIntentId: string) => Promise<number>;
+  createRefund: (args: { paymentIntentId: string; amountCents: number; sessionId: string; idempotencyKey: string }) => Promise<{ id: string }>;
+  notify: (row: AdminOrderRow, amountCents: number) => Promise<void>;
+};
+
+export type UrgentRefundRunResult = {
+  ok: true;
+  enabled: boolean;
+  checked: number;
+  refunded: string[];
+  wouldRefund: string[];
+  skipped: number;
+  errors: number;
+};
+
+function defaultDeps(): UrgentRefundDeps {
+  return {
+    listOrders: async () => (await listAdminOrders()).rows,
+    autoRefundEnabled: async () => (await readUrgentSettings({ fresh: true })).autoRefund,
+    durable: isUrgentStoreDurable,
+    deliveredAt: async (sessionId) => {
+      const [completed, sends, marks] = await Promise.all([
+        getAuditCompletedAtMap([sessionId]).then((m) => m.get(sessionId) ?? null),
+        readClientReportSends(sessionId).catch(() => []),
+        readOrderClientMarks(sessionId).catch(() => ({}) as Awaited<ReturnType<typeof readOrderClientMarks>>),
+      ]);
+      return [
+        ...(completed ? [completed] : []),
+        ...sends.map((s) => s.sentAt),
+        ...(marks.dealerSends ?? []).map((s) => s.at),
+        ...(marks.auditSends ?? []).map((s) => s.at),
+      ];
+    },
+    readRecord: readUrgentRefundRecord,
+    writeRecord: writeUrgentRefundRecord,
+    paymentIntentId: async (sessionId) => {
+      const s = await getStripe().checkout.sessions.retrieve(sessionId);
+      const pi = s.payment_intent;
+      return typeof pi === "string" ? pi : pi?.id ?? null;
+    },
+    existingRefundCents: async (pi) => (await readStripeExistingRefund(getStripe(), pi))?.amountRefundedCents ?? 0,
+    createRefund: async ({ paymentIntentId, amountCents, sessionId, idempotencyKey }) => {
+      const r = await getStripe().refunds.create(
+        {
+          payment_intent: paymentIntentId,
+          amount: amountCents,
+          reason: "requested_by_customer",
+          metadata: { provin_reason: "urgent_deadline_missed", provin_session: sessionId },
+        },
+        { idempotencyKey },
+      );
+      return { id: r.id };
+    },
+    notify: async (row, amountCents) => {
+      await sendAdminPush({
+        title: "Steidzami: piemaksa atmaksāta",
+        body: `${row.vin ? `VIN ${row.vin.slice(-6)} · ` : ""}+${formatUrgentEur(amountCents, "lv")} atmaksāti automātiski`,
+        url: `/admin/orders/${encodeURIComponent(row.id)}`,
+        tag: `urgent-refund-${row.id}`,
+        audience: "pro",
+      }).catch(() => undefined);
+    },
+  };
+}
+
+export async function runUrgentRefunds(nowMs = Date.now(), deps: UrgentRefundDeps = defaultDeps()): Promise<UrgentRefundRunResult> {
+  const enabled = await deps.autoRefundEnabled();
+  const rows = (await deps.listOrders()).filter(
+    (r): r is AdminOrderRow & { urgent: UrgentOrderInfo } =>
+      Boolean(r.urgent) && !r.isDemo && r.paymentStatus === "paid" && Date.parse(r.urgent!.deadlineIso) < nowMs,
+  );
+  const out: UrgentRefundRunResult = { ok: true, enabled, checked: rows.length, refunded: [], wouldRefund: [], skipped: 0, errors: 0 };
+
+  for (const row of rows) {
+    const urgent: UrgentOrderInfo = { deadlineIso: row.urgent.deadlineIso, priceCents: row.urgent.priceCents, phase: null };
+    try {
+      const rec = await deps.readRecord(row.id);
+      const decision = decideUrgentRefund({
+        urgent,
+        nowMs,
+        deliveredAtIsos: rec?.status === "refunded" ? [] : await deps.deliveredAt(row.id),
+        alreadyRecorded: rec?.status === "refunded",
+        fullyReversed: adminOrderFullyReversed(row),
+      });
+      if (decision.kind !== "refund") {
+        out.skipped++;
+        continue;
+      }
+      if (!enabled) {
+        out.wouldRefund.push(row.id);
+        continue;
+      }
+      if (!deps.durable()) {
+        // Bez žurnāla nevar garantēt «vienreiz» - neatmaksā.
+        out.skipped++;
+        continue;
+      }
+      const pi = await deps.paymentIntentId(row.id);
+      if (!pi) {
+        out.errors++;
+        continue;
+      }
+      if ((await deps.existingRefundCents(pi)) > 0) {
+        // Jau ir atmaksa (piem. dīlera «nav datu» pilna atmaksa vai manuāla) - otrreiz neaiztiek.
+        console.warn("[urgent-refund] existing refund on payment, skip", { sessionId: row.id });
+        out.skipped++;
+        continue;
+      }
+      const base = { amountCents: decision.amountCents, deadlineIso: urgent.deadlineIso };
+      await deps.writeRecord(row.id, { ...base, status: "claimed", at: new Date(nowMs).toISOString() });
+      try {
+        const refund = await deps.createRefund({
+          paymentIntentId: pi,
+          amountCents: decision.amountCents,
+          sessionId: row.id,
+          idempotencyKey: urgentRefundIdempotencyKey(row.id),
+        });
+        await deps.writeRecord(row.id, { ...base, status: "refunded", at: new Date().toISOString(), stripeRefundId: refund.id });
+        console.info("[urgent-refund] refunded", { sessionId: row.id, amountCents: decision.amountCents, refundId: refund.id });
+        out.refunded.push(row.id);
+        await deps.notify(row, decision.amountCents);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message.slice(0, 300) : "unknown";
+        await deps.writeRecord(row.id, { ...base, status: "failed", at: new Date().toISOString(), error: msg });
+        console.error("[urgent-refund] stripe refund failed", { sessionId: row.id, error: msg });
+        out.errors++;
+      }
+    } catch (e) {
+      console.error("[urgent-refund] order failed", row.id, e instanceof Error ? e.message.slice(0, 200) : e);
+      out.errors++;
+    }
+  }
+  return out;
+}

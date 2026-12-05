@@ -85,6 +85,11 @@ export function toAdminOrderDetailClientModel(order: Record<string, unknown>): A
     ...(typeof order.checkoutLine === "string" && order.checkoutLine.trim()
       ? { checkoutLine: order.checkoutLine.trim() }
       : {}),
+    ...(() => {
+      const u = order.urgent as { deadlineIso?: unknown } | null | undefined;
+      const iso = u && typeof u.deadlineIso === "string" && Number.isFinite(Date.parse(u.deadlineIso)) ? u.deadlineIso : null;
+      return iso ? { urgentDeadlineIso: iso, ...(order.urgentRefunded === true ? { urgentRefunded: true } : {}) } : {};
+    })(),
     ...(str(order.locale).trim() ? { locale: str(order.locale).trim().toLowerCase() } : {}),
     ...(() => {
       const sig = parseClientLangStoredSignals(order.clientLangSignals);

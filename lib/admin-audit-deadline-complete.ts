@@ -5,6 +5,7 @@
  */
 
 import { isAdminOrderInactive } from "@/lib/admin-audit-deadline";
+import { compareUrgentFirst } from "@/lib/urgent-order";
 
 export const ADMIN_AUDIT_COMPLETE_STORAGE_KEY = "provin-admin-audit-complete-v1";
 
@@ -57,12 +58,24 @@ export function setAuditCompleteInLocalCache(
 
 /** Neizpildītie (nav „Izpildīts”) vispirms; katrā grupā jaunākie augšā. Piepirkums lieto activityUnix. */
 export function sortAdminOrdersIncompleteFirst<
-  T extends { created: number; activityUnix?: number; auditComplete?: boolean; isB2bPack?: boolean; fullyReversed?: boolean },
+  T extends {
+    created: number;
+    activityUnix?: number;
+    auditComplete?: boolean;
+    isB2bPack?: boolean;
+    fullyReversed?: boolean;
+    urgentDeadlineIso?: string;
+  },
 >(rows: T[]): T[] {
   return [...rows].sort((a, b) => {
     const aDone = isAdminOrderInactive(a) ? 1 : 0;
     const bDone = isAdminOrderInactive(b) ? 1 : 0;
     if (aDone !== bDone) return aDone - bDone;
+    // «Steidzami» (Nils 05.12): aktīvie steidzamie augšā, tuvākais termiņš pirmais.
+    if (!aDone) {
+      const u = compareUrgentFirst(a, b);
+      if (u !== 0) return u;
+    }
     const aAt = a.activityUnix ?? a.created;
     const bAt = b.activityUnix ?? b.created;
     return bAt - aAt;
@@ -83,12 +96,14 @@ export function partitionAdminOrdersActiveFirst<
     auditComplete?: boolean;
     isB2bPack?: boolean;
     fullyReversed?: boolean;
+    urgentDeadlineIso?: string;
   },
 >(rows: T[]): { active: T[]; done: T[] } {
   const active: T[] = [];
   const done: T[] = [];
   for (const r of rows) (isAdminOrderInactive(r) ? done : active).push(r);
   const arrivedAt = (r: T) => r.activityUnix ?? r.created;
-  active.sort((a, b) => arrivedAt(b) - arrivedAt(a));
+  // «Steidzami» (Nils 05.12): steidzamie aktīvo grupas augšā (tuvākais termiņš pirmais), pārējie - kā līdz šim.
+  active.sort((a, b) => compareUrgentFirst(a, b) || arrivedAt(b) - arrivedAt(a));
   return { active, done };
 }

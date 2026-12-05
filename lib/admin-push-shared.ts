@@ -28,11 +28,18 @@ export function pushVinTail(vin: string | null | undefined): string {
   return v.length >= 6 ? `…${v.slice(-6)}` : v;
 }
 
-export function adminPushNewOrderMessage(p: { sessionId: string; vin: string | null; amountTotal: string | null; currency: string | null }): AdminPushMessage {
+export function adminPushNewOrderMessage(p: {
+  sessionId: string;
+  vin: string | null;
+  amountTotal: string | null;
+  currency: string | null;
+  /** «Steidzami» piepirkums - virsrakstā «STEIDZAMI». */
+  urgent?: boolean;
+}): AdminPushMessage {
   const amount = p.amountTotal ? ` · ${p.amountTotal} ${p.currency === "EUR" || !p.currency ? "€" : p.currency}` : "";
   const vin = pushVinTail(p.vin);
   return {
-    title: "Jauns pasūtījums",
+    title: p.urgent ? "Jauns pasūtījums · STEIDZAMI" : "Jauns pasūtījums",
     body: `${vin ? `VIN ${vin}` : "Bez VIN"}${amount}`,
     url: `/admin/orders/${encodeURIComponent(p.sessionId)}`,
     tag: `order-${p.sessionId}`,

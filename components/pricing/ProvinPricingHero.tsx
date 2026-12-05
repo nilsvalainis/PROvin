@@ -25,6 +25,8 @@ import {
 } from "@/lib/mini-csdd-eligibility";
 import { normalizeVin } from "@/lib/order-field-validation";
 import type { TestPricingPlanId } from "@/lib/test-pricing-plans";
+import { useUrgentAvailability } from "@/hooks/useUrgentAvailability";
+import { urgentProductForPlanId, type UrgentProduct } from "@/lib/urgent-order";
 import { parseHeroPlanParam } from "@/lib/home-hero-plan";
 import { publicOrderVinFromQuery, PUBLIC_ORDER_VIN_QUERY } from "@/lib/public-order-vin-prefill";
 import { HERO_PREFILL_EVENT, type HeroPrefillDetail } from "@/lib/hero-prefill";
@@ -193,6 +195,26 @@ export function ProvinPricingHero({
     [dealerConsentChecked, dealerConsentErrorTick, locale, onDealerConsentChange],
   );
 
+  /**
+   * «Steidzami» piepirkums (Nils 05.12, makets 3c): pieejamību nosaka serveris; izvēle tikai pēc klikšķa
+   * un atiestatās, mainot produktu.
+   */
+  const { availability: urgentAvailability, refresh: refreshUrgent } = useUrgentAvailability();
+  const [urgentSelected, setUrgentSelected] = useState(false);
+  useEffect(() => {
+    setUrgentSelected(false);
+  }, [activeId]);
+  const urgentProductNow: UrgentProduct | null = activeId === "audits" || activeId === "dealer" ? activeId : null;
+  const urgentQuoteNow = urgentProductNow && urgentAvailability ? urgentAvailability[urgentProductNow] : null;
+  const urgentActive = Boolean(urgentSelected && urgentQuoteNow);
+  const urgentProp = useMemo(
+    () =>
+      urgentProductNow
+        ? { product: urgentProductNow, quote: urgentQuoteNow, selected: urgentSelected, onSelect: setUrgentSelected }
+        : null,
+    [urgentProductNow, urgentQuoteNow, urgentSelected],
+  );
+
   const cancelled = searchParams.get("atcelts") === "1";
 
   /** VIN / numurzīme, kas ielikta no bezmaksas pārbaudes: lauks nomirgo zaļš un paliek zaļš, līdz to maina. */
@@ -255,6 +277,9 @@ export function ProvinPricingHero({
             customerEmail: customerEmail?.trim() || undefined,
             withdrawalConsent: true,
             ...(planId === TP5_MOBILE_CHECKOUT_PLAN.dealer && dealerConsentChecked ? { dealerConsent: 1 } : {}),
+            ...(urgentActive && urgentQuoteNow && urgentProductForPlanId(planId) === urgentProductNow
+              ? { urgent: true, urgentPhase: urgentQuoteNow.phase }
+              : {}),
             sourcePage: checkoutSource,
           }),
         });
@@ -264,7 +289,13 @@ export function ProvinPricingHero({
           value?: number;
           error?: string;
           errors?: string[];
+          code?: string;
         };
+        if (data.code === "urgent_unavailable" || data.code === "urgent_changed") {
+          // Limits pilns / izslēgts / robežlaiks pārgāja: atsvaidzina opciju; klients izlemj vēlreiz.
+          if (data.code === "urgent_unavailable") setUrgentSelected(false);
+          void refreshUrgent();
+        }
         if (!res.ok || !followStripeCheckoutUrl(data)) {
           throw new Error(data.errors?.[0] ?? data.error ?? uiCopy.checkoutErrorFallback);
         }
@@ -274,7 +305,18 @@ export function ProvinPricingHero({
         setLoading(false);
       }
     },
-    [checkoutSource, dealerConsentChecked, listingUrl, locale, uiCopy.checkoutErrorFallback, vin],
+    [
+      checkoutSource,
+      dealerConsentChecked,
+      listingUrl,
+      locale,
+      refreshUrgent,
+      uiCopy.checkoutErrorFallback,
+      urgentActive,
+      urgentProductNow,
+      urgentQuoteNow,
+      vin,
+    ],
   );
 
   const lookupMiniConfirmVariant = useCallback(async (): Promise<MiniCsddModalVariant> => {
@@ -429,6 +471,7 @@ export function ProvinPricingHero({
               onSubmit={submitCheckoutForActive}
               dealerNotice={dealerNotice}
               dealerConsent={dealerConsent}
+              urgent={urgentProp}
             />
             <div className={heroStyles.pills}>
               <PillLink href={HERO_SAMPLE_TARGET[activeId] ?? HERO_SAMPLE_TARGET.audits!} className={`${heroStyles.pill} ${heroStyles.pillSample}`}>

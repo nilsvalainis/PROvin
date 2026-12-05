@@ -37,6 +37,9 @@ import {
   dealerConsentStripeMetadata,
   isDealerConsentGiven,
 } from "@/lib/dealer-data-consent";
+import { getUrgentAvailability } from "@/lib/urgent-availability";
+import { urgentProductForPlanId, urgentStripeMetadata, type UrgentQuote } from "@/lib/urgent-order";
+import { getUrgentCopy, urgentStripeLineName } from "@/lib/urgent-order-copy";
 
 export const runtime = "nodejs";
 
@@ -73,6 +76,10 @@ export async function POST(req: Request) {
     customerEmail?: unknown;
     withdrawalConsent?: unknown;
     dealerConsent?: unknown;
+    /** «Steidzami» piepirkums (tikai AUDITS un dīlera dati). Pieejamību un cenu nosaka serveris. */
+    urgent?: unknown;
+    /** Fāze, ko klients redzēja kartītē («early»/«late») - ja mainījusies, lūdz apstiprināt vēlreiz. */
+    urgentPhase?: unknown;
     sourcePage?: unknown;
     companyName?: unknown;
     companyReg?: unknown;
@@ -149,6 +156,43 @@ export async function POST(req: Request) {
       );
     }
   }
+  /**
+   * «Steidzami» (Nils 05.12): serveris pārbauda slēdzi, dienas limitu un fāzi checkout brīdī -
+   * klients to nevar apiet. Termiņš fiksēts metadata (`urgentDeadlineIso`).
+   */
+  let urgent: UrgentQuote | null = null;
+  if (raw.urgent === true) {
+    const product = urgentProductForPlanId(plan.id);
+    if (!product) {
+      return NextResponse.json({ error: getUrgentCopy(locale).unavailable, code: "urgent_unavailable" }, { status: 409 });
+    }
+    let quote: UrgentQuote | null = null;
+    try {
+      quote = (await getUrgentAvailability({ fresh: true })).quotes[product];
+    } catch {
+      quote = null;
+    }
+    if (!quote) {
+      return NextResponse.json({ error: getUrgentCopy(locale).unavailable, code: "urgent_unavailable" }, { status: 409 });
+    }
+    if ((raw.urgentPhase === "early" || raw.urgentPhase === "late") && raw.urgentPhase !== quote.phase) {
+      return NextResponse.json({ error: getUrgentCopy(locale).changed, code: "urgent_changed" }, { status: 409 });
+    }
+    urgent = quote;
+  }
+  const urgentLineItems = urgent
+    ? [
+        {
+          price_data: {
+            currency: "eur",
+            product_data: { name: urgentStripeLineName(urgent.product, urgent.phase, locale) },
+            unit_amount: urgent.priceCents,
+          },
+          quantity: 1,
+        },
+      ]
+    : [];
+
   /** Pierādījums strīdam: piekrišanas versija + laiks Stripe sesijas metadata. */
   const dealerConsentMeta = plan.id === "dealer" ? dealerConsentStripeMetadata() : {};
 
@@ -208,7 +252,7 @@ export async function POST(req: Request) {
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    line_items: [lineItem],
+    line_items: [lineItem, ...urgentLineItems],
     success_url: `${origin}${thanksPath}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}${cancelPath}`,
     customer_creation: "always",
@@ -235,6 +279,7 @@ export async function POST(req: Request) {
         inline_checkout: "true",
         ...bf.metadata,
         ...dealerConsentMeta,
+        ...(urgent ? urgentStripeMetadata(urgent) : {}),
         ...checkoutIpCountryMetadata(req.headers),
       },
     ),
@@ -253,7 +298,7 @@ export async function POST(req: Request) {
   }
 
   const eventId = createMetaEventId();
-  const value = resolveInitiateCheckoutValueEur(session.amount_total, bf.amountCents);
+  const value = resolveInitiateCheckoutValueEur(session.amount_total, bf.amountCents + (urgent?.priceCents ?? 0));
   void notifyMetaInitiateCheckout({ req, eventId, value, email: parsedEmail.email, phone: null });
 
   return NextResponse.json({ url: session.url, ...checkoutMetaClientFields(eventId, value) });

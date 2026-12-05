@@ -157,8 +157,11 @@ export function paymentConfirmationHtml(opts: {
   lang?: ClientReportLang;
   /** Datums statusa kartē (testiem); noklusējums - šodien (Rīga). */
   date?: string | null;
+  /** «Steidzami» piepirkums: rindas «Steidzami · +19,99 €» un «Gatavs · šodien līdz 24:00». */
+  extraLines?: readonly { label: string; value: string }[];
 }): string {
   const lang = opts.lang ?? "lv";
+  const extra = (opts.extraLines ?? []).filter((l) => l.label.trim() && l.value.trim());
   const c = opts.copy ?? {
     title: "Paldies par pasūtījumu",
     lead: "Maksājums ir saņemts. Jūsu pasūtījums tiek apstrādāts.",
@@ -176,8 +179,21 @@ export function paymentConfirmationHtml(opts: {
       date: opts.date ?? formatEmailDate(),
     }),
     emailFactsRow([{ value: opts.amountLine, label: c.amountLabel }]),
+    extra.length > 0
+      ? emailRow(
+          `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;" data-urgent-lines>${extra
+            .map(
+              (l) =>
+                `<tr><td class="c-mut" style="padding:8px 0;border-bottom:1px solid #ececec;font-size:14px;color:${MUTED};">${esc(l.label)}</td><td class="c-ink" align="right" style="padding:8px 0;border-bottom:1px solid #ececec;font-size:14px;font-weight:600;color:${INK};">${esc(l.value)}</td></tr>`,
+            )
+            .join("")}</table>`,
+          "12px 36px 0",
+        )
+      : "",
     emailRow(emailParagraph(esc(c.lead)) + emailParagraph(esc(c.invoiceLine), "margin:0 0 18px;") + emailButton(opts.invoiceUrl, esc(c.cta)), "20px 36px 0"),
-  ].join("\n");
+  ]
+    .filter((r) => r !== "")
+    .join("\n");
   return emailDocument({ rows, lang, preheader: `${c.title} · ${opts.amountLine}` });
 }
 

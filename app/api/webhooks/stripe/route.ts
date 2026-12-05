@@ -1,4 +1,5 @@
 import { sendAdminPush } from "@/lib/admin-push";
+import { parseUrgentMetadata } from "@/lib/urgent-order";
 import { adminPushNewOrderMessage } from "@/lib/admin-push-shared";
 import { headers } from "next/headers";
 import { NextResponse, after } from "next/server";
@@ -181,7 +182,7 @@ async function fulfillPaidCheckoutSession(
       } catch (e) {
         console.error("Email notify:", e);
       }
-      await sendAdminPush(adminPushNewOrderMessage(payload));
+      await sendAdminPush(adminPushNewOrderMessage({ ...payload, urgent: Boolean(parseUrgentMetadata(session.metadata)) }));
     });
 
     let persistedInvoice: { invoiceNumber: string } | null = null;
@@ -255,6 +256,12 @@ async function fulfillPaidCheckoutSession(
                   clientLangSignals: clientLangSignalsFromSession(session),
                 }).lang,
                 invoiceAttachment,
+                urgent: (() => {
+                  const u = parseUrgentMetadata(session.metadata);
+                  if (!u) return null;
+                  const product = (session.metadata?.checkout_line ?? "").trim() === "dealer" ? "dealer" : "audits";
+                  return { product, phase: u.phase, priceCents: u.priceCents, deadlineIso: u.deadlineIso } as const;
+                })(),
               });
               console.info("[stripe webhook] payment confirmation email sent", { sessionId: session.id });
             }
