@@ -136,7 +136,7 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[auto-records-photo] POST", msg);
-    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
 

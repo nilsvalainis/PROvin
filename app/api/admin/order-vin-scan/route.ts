@@ -150,7 +150,6 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     console.error("[order-vin-scan] POST", e);
-    const msg = e instanceof Error ? e.message : "unknown";
-    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

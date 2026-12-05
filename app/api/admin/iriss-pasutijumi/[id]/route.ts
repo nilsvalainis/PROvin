@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logRouteError } from "@/lib/api-route-errors";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { readGoogleContactsConfig } from "@/lib/google-contacts";
 import { maybeSyncGoogleContact } from "@/lib/iriss-google-contact-sync";
@@ -48,11 +49,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     try {
       body = await req.json();
     } catch (e) {
-      console.error("[iriss PATCH] req.json failed", { id, ms: Date.now() - t0, err: String(e) });
-      return NextResponse.json(
-        { error: "invalid_json", detail: e instanceof Error ? e.message.slice(0, 240) : String(e).slice(0, 240) },
-        { status: 400 },
-      );
+      logRouteError("iriss PATCH json", e, { id, ms: Date.now() - t0 });
+      return NextResponse.json({ error: "invalid_json" }, { status: 400 });
     }
 
     const rec = parseIrissPasutijumsPatchBody(id, body);
@@ -78,13 +76,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         err: String(e),
         stack: e instanceof Error ? e.stack : undefined,
       });
-      return NextResponse.json(
-        {
-          error: "write_threw",
-          detail: e instanceof Error ? e.message.slice(0, 400) : String(e).slice(0, 400),
-        },
-        { status: 500 },
-      );
+      return NextResponse.json({ error: "write_threw" }, { status: 500 });
     }
 
     if (!w.ok) {
@@ -112,10 +104,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       err: String(e),
       stack: e instanceof Error ? e.stack : undefined,
     });
-    return NextResponse.json(
-      { error: "server_error", detail: e instanceof Error ? e.message.slice(0, 400) : String(e).slice(0, 400) },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
 

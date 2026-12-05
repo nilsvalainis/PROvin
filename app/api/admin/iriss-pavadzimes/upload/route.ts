@@ -49,6 +49,6 @@ export async function POST(req: Request) {
     const data = await loadIrissPavadzimesPageData(new Date(), { withOrders: canSeeWaybillOrders(gate.actor) });
     return NextResponse.json(data);
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "upload_failed" }, { status: 500 });
+    return NextResponse.json({ error: "upload_failed" }, { status: 500 });
   }
 }

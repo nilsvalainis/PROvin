@@ -35,6 +35,19 @@ describe("POST /api/ctr/ingest", () => {
     expect((await POST(req({ action: "retry_pending" }))).status).toBe(401);
   });
 
+  it("nederīgs JSON -> 400", async () => {
+    vi.stubEnv("CTR_INGEST_TOKEN", TOKEN);
+    const res = await POST(
+      new Request("https://www.provin.lv/api/ctr/ingest", {
+        method: "POST",
+        headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+        body: "not-json",
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: "invalid_json" });
+  });
+
   it("pareizs tokens: darbības un validācija", async () => {
     vi.stubEnv("CTR_INGEST_TOKEN", TOKEN);
     const auth = `Bearer ${TOKEN}`;

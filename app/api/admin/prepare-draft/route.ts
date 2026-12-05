@@ -173,6 +173,6 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
     console.error(`${LOG_PREFIX} failed`, { sessionId, msg });
-    return NextResponse.json({ error: "prepare_draft_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "prepare_draft_failed" }, { status: 502 });
   }
 }

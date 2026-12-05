@@ -141,6 +141,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "empty_source_data" }, { status: 400 });
     }
     console.error("[ai/source-comment]", blockKeyRaw, targetField, msg);
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "generation_failed" }, { status: 502 });
   }
 }

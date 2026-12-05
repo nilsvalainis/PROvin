@@ -55,6 +55,6 @@ export async function POST(req: Request) {
     if (msg === "empty_source_data") {
       return NextResponse.json({ error: "empty_source_data" }, { status: 400 });
     }
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "generation_failed" }, { status: 502 });
   }
 }

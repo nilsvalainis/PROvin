@@ -97,5 +97,5 @@ function failureEvent(e: unknown): { error: string; detail?: string } {
   const msg = e instanceof Error ? e.message : "unknown";
   console.error("[ai/seller-analysis]", msg);
   if (msg === "missing_seller_input") return { error: "missing_seller_input" };
-  return { error: "generation_failed", detail: msg };
+  return { error: "generation_failed" };
 }

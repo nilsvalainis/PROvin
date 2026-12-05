@@ -34,7 +34,6 @@ export async function GET(req: Request) {
     return NextResponse.json(result);
   } catch (e) {
     console.error("[cron/admin-audit-sla-warning] failed", e);
-    const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: "sla_warning_failed", detail: msg }, { status: 500 });
+    return NextResponse.json({ error: "sla_warning_failed" }, { status: 500 });
   }
 }

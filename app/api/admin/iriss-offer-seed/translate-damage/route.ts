@@ -30,8 +30,9 @@ export async function POST(req: Request) {
     const lv = await translateListingDamageLv(raw);
     return NextResponse.json({ lv }, { headers: noStore });
   } catch (e) {
+    console.error("[iriss-offer-seed/translate-damage]", e);
     return NextResponse.json(
-      { error: "translate_failed", detail: e instanceof Error ? e.message : "unknown" },
+      { error: "translate_failed" },
       { status: 502, headers: noStore },
     );
   }

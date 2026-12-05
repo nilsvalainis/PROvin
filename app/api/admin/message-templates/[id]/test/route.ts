@@ -30,6 +30,7 @@ export async function POST(req: Request, ctx: Ctx) {
     return NextResponse.json({ ok: true, to });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: msg }, { status: 503 });
+    console.error("[message-templates/test]", msg, e);
+    return NextResponse.json({ error: "smtp_send_failed" }, { status: 503 });
   }
 }

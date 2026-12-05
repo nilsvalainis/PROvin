@@ -61,7 +61,7 @@ export async function GET(req: Request) {
     );
   } catch (e) {
     return NextResponse.json(
-      { error: e instanceof Error ? e.message : "load_failed" },
+      { error: "load_failed" },
       { status: 500, headers: irissLogisticsScopeHeader() },
     );
   }

@@ -103,7 +103,7 @@ export async function POST(req: Request) {
       } catch (e) {
         counts.errors.push({
           id,
-          error: e instanceof Error ? e.message.slice(0, 180) : "lookup_failed",
+          error: "lookup_failed",
         });
       }
       continue;

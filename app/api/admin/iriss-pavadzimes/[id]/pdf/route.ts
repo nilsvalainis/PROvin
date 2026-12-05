@@ -41,6 +41,6 @@ export async function GET(_req: Request, ctx: RouteContext) {
       headers: pdfHeaders(pdf.fileName, pdf.bytes),
     });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "pdf_failed" }, { status: 500 });
+    return NextResponse.json({ error: "pdf_failed" }, { status: 500 });
   }
 }

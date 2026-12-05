@@ -31,8 +31,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, revisions });
   } catch (e) {
     console.error("[consultation-draft] GET", e);
-    const msg = e instanceof Error ? e.message : "unknown";
-    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+    console.error("[consultation-draft]", e);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
 
@@ -84,8 +84,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, updatedAt: result.updatedAt });
   } catch (e) {
     console.error("[consultation-draft] POST", e);
-    const msg = e instanceof Error ? e.message : "unknown";
-    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+    console.error("[consultation-draft]", e);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
 
@@ -201,7 +201,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: true, updatedAt: result.updatedAt });
   } catch (e) {
     console.error("[consultation-draft] PATCH", e);
-    const msg = e instanceof Error ? e.message : "unknown";
-    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+    console.error("[consultation-draft]", e);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

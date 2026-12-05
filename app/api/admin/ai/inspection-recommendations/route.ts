@@ -88,5 +88,5 @@ function failureEvent(e: unknown): { error: string; detail?: string } {
   const msg = e instanceof Error ? e.message : "unknown";
   console.error("[ai/inspection-recommendations]", msg);
   if (msg === "empty_order_context") return { error: "empty_order_context" };
-  return { error: "generation_failed", detail: msg };
+  return { error: "generation_failed" };
 }
