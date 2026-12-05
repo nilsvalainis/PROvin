@@ -41,10 +41,33 @@ describe("LTAB vaicājums: tikai LV numurzīme pēc CSDD", () => {
     expect(resolveLtabQueryTarget(csdd({ registrationStatus: "Dati nav pieejami" }), VIN)).toEqual({ kind: "skip", reason: "not_registered_lv" });
   });
 
-  it("skips deregistered / exported cars even if CSDD still has a plate", () => {
+  it("05.12: deregistered / exported cars WITH a valid LV plate are still queried (LTAB by plate)", () => {
     for (const status of ["Noņemts no uzskaites", "Izvests uz ārvalstīm", "Norakstīts"]) {
-      expect(resolveLtabQueryTarget(csdd({ registrationStatus: status, registry: registry({ registrationNumber: "AB1234" }) }), VIN).kind).toBe("skip");
+      expect(resolveLtabQueryTarget(csdd({ registrationStatus: status, registry: registry({ registrationNumber: "AB1234" }) }), VIN)).toEqual({
+        kind: "plate",
+        plate: "AB1234",
+        source: "registry",
+      });
     }
+    expect(resolveLtabQueryTarget(csdd({ registrationStatus: "Noņemts no uzskaites", registrationNumber: "AB1234" }), VIN)).toEqual({
+      kind: "plate",
+      plate: "AB1234",
+      source: "csdd_form",
+    });
+  });
+
+  it("deregistered without a plate, with «Dati nav pieejami», or with another VIN is still skipped", () => {
+    expect(resolveLtabQueryTarget(csdd({ registrationStatus: "Noņemts no uzskaites", registry: registry({ registrationNumber: "" }) }), VIN)).toEqual({
+      kind: "skip",
+      reason: "not_registered_lv",
+    });
+    expect(resolveLtabQueryTarget(csdd({ registrationStatus: "Dati nav pieejami", registrationNumber: "AB1234" }), VIN)).toEqual({
+      kind: "skip",
+      reason: "not_registered_lv",
+    });
+    expect(
+      resolveLtabQueryTarget(csdd({ registrationStatus: "Noņemts no uzskaites", registry: registry({ registrationNumber: "AB1234", vin: "WVWZZZ1KZAW000001" }) }), VIN),
+    ).toEqual({ kind: "skip", reason: "vin_mismatch" });
   });
 
   it("skips when the CSDD registry belongs to a different VIN", () => {

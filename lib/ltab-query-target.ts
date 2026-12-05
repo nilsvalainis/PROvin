@@ -2,7 +2,7 @@ import type { CsddFormFields } from "@/lib/admin-source-blocks";
 import { isValidPlateNumber, isValidVin, normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 
 /**
- * LTAB vaicājuma mērķis: TIKAI Latvijas numurzīme un TIKAI tad, ja CSDD dati rāda, ka auto ir reģistrēts Latvijā.
+ * LTAB vaicājuma mērķis: TIKAI Latvijas numurzīme un TIKAI tad, ja CSDD dati rāda, ka auto ir (vai bijis) reģistrēts Latvijā.
  * Pēc VIN LTAB neprasām (Nila lēmums 23.10.2026: ārzemju auto solis tiek izlaists).
  */
 
@@ -29,6 +29,8 @@ export const LTAB_SKIP_REASON_LV: Record<LtabSkipReason, string> = {
 
 const DEREGISTERED_RE = /no[nņ]emts|izvest|noraks|likvid|izsl[eē]gt|nav\s+uzskait|dati\s+nav\s+pieejami|deregist/i;
 const REGISTERED_RE = /uzskait[eē]|re[gģ]istr[eē]ts/i;
+/** «Dati nav pieejami» - nezinām, vai auto bijis LV; LTAB neprasām arī ar numuru. */
+const NO_DATA_STATUS_RE = /dati\s+nav\s+pieejami/i;
 
 /** Personalizētas numurzīmes (tikai no CSDD API): 2-8 burti/cipari, vismaz viens burts. */
 function isRegistryPlate(n: string): boolean {
@@ -50,7 +52,10 @@ export function resolveLtabQueryTarget(
 ): LtabQueryTarget {
   if (!csdd) return { kind: "skip", reason: "no_csdd_data" };
   const status = (csdd.registrationStatus ?? "").trim();
-  if (status && DEREGISTERED_RE.test(status)) return { kind: "skip", reason: "not_registered_lv" };
+  // 05.12 (Nils): noņemts / izvests / norakstīts auto ar derīgu LV numurzīmi TOMĒR vaicājam LTAB (auto bijis LV,
+  // negadījumi meklējami pēc numurzīmes). Bez numura vai ar «Dati nav pieejami» - kā līdz šim izlaižam.
+  if (status && NO_DATA_STATUS_RE.test(status)) return { kind: "skip", reason: "not_registered_lv" };
+  const deregistered = !!status && DEREGISTERED_RE.test(status);
 
   const order = normalizeVin(orderVin ?? "");
   const orderHasVin = isValidVin(order);
@@ -71,7 +76,7 @@ export function resolveLtabQueryTarget(
   // Bez API: vajag skaidru CSDD statusu "Uzskaitē" / "Reģistrēts", citādi nezinām, vai auto ir LV.
   // 26.11: tukšs statuss nozīmē «CSDD vēl nav atbildējis», nevis «nav LV» (VIN SCAN rādīja pretrunu ar CSDD API).
   if (!status) return { kind: "skip", reason: "no_csdd_data" };
-  if (!REGISTERED_RE.test(status)) return { kind: "skip", reason: "not_registered_lv" };
+  if (!deregistered && !REGISTERED_RE.test(status)) return { kind: "skip", reason: "not_registered_lv" };
   const formVin = normalizeVin(csdd.vin ?? "");
   if (orderHasVin && isValidVin(formVin) && formVin !== order) return { kind: "skip", reason: "vin_mismatch" };
   return { kind: "plate", plate, source: "csdd_form" };
