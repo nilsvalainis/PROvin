@@ -4,6 +4,8 @@ import {
   canonicalizeListingUrl,
   isIncompleteVinLength,
   isPlaceholderVin,
+  isValidOrderEmail,
+  isValidOrderPhone,
   isValidPlateNumber,
   isValidVin,
   isValidVinOrPlate,
@@ -165,5 +167,24 @@ describe("canonicalizeListingUrl", () => {
     expect(canonicalizeListingUrl(desktop)).toBe(desktop);
     const auto24 = "https://www.auto24.ee/used/123";
     expect(canonicalizeListingUrl(auto24)).toBe(auto24);
+  });
+});
+
+describe("order field validation: ReDoS (50k papildinājums)", () => {
+  const VIN_PAD = "0".repeat(50_000);
+
+  it("normalizeVin / isValidVin / numurzīme paliek zem 200 ms", () => {
+    const t0 = performance.now();
+    normalizeVin(`VIN: W0VZCYHZXN6843259${VIN_PAD}`);
+    isValidVin(`W0VZCYHZXN6843259${VIN_PAD}`);
+    isValidPlateNumber(`AB${VIN_PAD.slice(0, 4)}`);
+    expect(performance.now() - t0).toBeLessThan(200);
+  });
+
+  it("e-pasts un tālrunis paliek zem 200 ms uz garu lokālo daļu", () => {
+    const t0 = performance.now();
+    isValidOrderEmail(`${"a".repeat(500)}@example.com`);
+    isValidOrderPhone(`+371${"2".repeat(500)}`);
+    expect(performance.now() - t0).toBeLessThan(200);
   });
 });
