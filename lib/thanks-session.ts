@@ -1,4 +1,5 @@
 import { parsePrefixedPath } from "@/i18n/locales";
+import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
 
 /** httpOnly sīkdatne pēc Stripe /paldies ielādes. Nav lasāma no JS. */
 export const THANKS_SESSION_COOKIE_NAME = "provin_thanks_session";
@@ -74,13 +75,6 @@ function toHex(bytes: Uint8Array): string {
   return out;
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 function encodeBase64UrlJson(data: ThanksSessionPayload): string {
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   let bin = "";
@@ -149,7 +143,7 @@ async function readSessionIdFromToken(
   if (!payload || !sig || !HEX_RE.test(sig)) return null;
   try {
     const expected = await hmacSha256Hex(secret, payload);
-    if (!constantTimeEqual(sig.toLowerCase(), expected)) return null;
+    if (!timingSafeEqualUtf8(sig.toLowerCase(), expected)) return null;
     const data = decodeBase64UrlJson(payload);
     const nowMs = opts?.nowMs ?? Date.now();
     if (!isSessionTokenPayload(data, typ) || data.exp <= nowMs) return null;
