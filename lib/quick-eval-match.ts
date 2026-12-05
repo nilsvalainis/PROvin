@@ -64,6 +64,12 @@ export type ExportCandidate = {
   matchedBy: Array<"vin" | "email" | "phone">;
 };
 
+export type QuickEvalCandidateView = ExportCandidate & {
+  email: string | null;
+  vin: string | null;
+  name: string | null;
+};
+
 /** Manuālajam eksportam: pasūtījumi, kas sakrīt pēc VIN, e-pasta vai tālruņa (vispirms labākās sakritības). */
 export function rankExportCandidates(peek: QuickEvalMatchPeek, orders: QuickEvalMatchOrder[]): ExportCandidate[] {
   const email = normalizeCustomerEmail(peek.email);

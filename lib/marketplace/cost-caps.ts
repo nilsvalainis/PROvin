@@ -17,13 +17,19 @@ export const MARKETPLACE_DEFAULT_AUTO_MAX_ITEMS = 40;
 export const MARKETPLACE_DEFAULT_AUTO_MONTHLY_USD_CAP = 15;
 export const MARKETPLACE_HARD_MAX_ITEMS = 300;
 export const MARKETPLACE_RUNS_KEEP = 300;
-export const MARKETPLACE_APIFY_START_USD = 0.005;
-export const MARKETPLACE_APIFY_MOBILEDE_USD_PER_RESULT = 0.00059;
-export const MARKETPLACE_APIFY_AUTOSCOUT24_USD_PER_RESULT = 0.00049;
+import {
+  MARKETPLACE_APIFY_AUTOSCOUT24_USD_PER_RESULT,
+  MARKETPLACE_APIFY_MOBILEDE_USD_PER_RESULT,
+  MARKETPLACE_APIFY_START_USD,
+  formatMarketplaceUsd,
+} from "@/lib/marketplace/cost-caps-public";
 
-export function formatMarketplaceUsd(n: number): string {
-  return `${(Number.isFinite(n) ? n : 0).toFixed(2).replace(".", ",")} $`;
-}
+export {
+  MARKETPLACE_APIFY_AUTOSCOUT24_USD_PER_RESULT,
+  MARKETPLACE_APIFY_MOBILEDE_USD_PER_RESULT,
+  MARKETPLACE_APIFY_START_USD,
+  formatMarketplaceUsd,
+};
 
 function envNumber(name: string, fallback: number, min: number, max: number): number {
   const raw = process.env[name]?.trim() ?? "";

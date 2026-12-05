@@ -43,7 +43,7 @@ import {
   readGeneratedAdminAiText,
 } from "@/lib/admin-ai-client-errors";
 import { generateAdminAiText } from "@/lib/admin-ai-stream-client";
-import type { AiListingCommentField } from "@/lib/admin-ai-listing-field";
+import type { AiListingCommentField } from "@/lib/admin-ai-listing-field-types";
 import { AI_ADMIN_FIELD_DEFAULT_TIER } from "@/lib/ai-admin-field-defaults";
 import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import { isValidHttpUrl } from "@/lib/order-field-validation";

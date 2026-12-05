@@ -11,16 +11,8 @@ import {
 } from "@/lib/damage-silhouette-panels";
 import { reattachLatvianPdfDiacritics } from "@/lib/pdf-text-normalize";
 
-export type DamageZoneId =
-  | "front"
-  | "front_left"
-  | "front_right"
-  | "left"
-  | "right"
-  | "rear"
-  | "rear_left"
-  | "rear_right"
-  | "roof";
+export type { DamageZoneId } from "@/lib/damage-zone-id";
+import type { DamageZoneId } from "@/lib/damage-zone-id";
 
 export type DamageZoneHit = {
   id: DamageZoneId;

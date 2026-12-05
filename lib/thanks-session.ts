@@ -1,4 +1,5 @@
 import { parsePrefixedPath } from "@/i18n/locales";
+import { stripSessionIdFromSearch } from "@/lib/thanks-session-url";
 
 /** httpOnly sīkdatne pēc Stripe /paldies ielādes. Nav lasāma no JS. */
 export const THANKS_SESSION_COOKIE_NAME = "provin_thanks_session";
@@ -202,53 +203,13 @@ export async function buildInvoiceDownloadUrl(
   return `${base}?session_id=${encodeURIComponent(sessionId)}`;
 }
 
-export function stripSessionIdFromSearch(searchParams: URLSearchParams): string {
-  const next = new URLSearchParams(searchParams.toString());
-  next.delete("session_id");
-  const q = next.toString();
-  return q ? `?${q}` : "";
-}
-
-export function stripSessionIdFromHref(href: string): { next: string; changed: boolean } {
-  const u = new URL(href, "https://www.provin.lv");
-  if (!u.searchParams.has("session_id")) {
-    return { next: `${u.pathname}${u.search}${u.hash}`, changed: false };
-  }
-  u.searchParams.delete("session_id");
-  const q = u.searchParams.toString();
-  return { next: `${u.pathname}${q ? `?${q}` : ""}${u.hash}`, changed: true };
-}
-
-export function thanksUrlIsSafeForPixels(href: string): boolean {
-  try {
-    const u = new URL(href, "https://www.provin.lv");
-    return !u.searchParams.has("session_id");
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Iekļaujams HTML pirms gtag / Meta pixel. `history.replaceState` noņem `session_id`
- * no adreses joslas, pirms afterInteractive analītika lasa `location.href`.
- */
-export const THANKS_SESSION_URL_CLEANUP_SNIPPET =
-  "(function(){try{var p=location.pathname;if(!/\\/paldies\\/?$/.test(p))return;" +
-  'var u=new URL(location.href);if(!u.searchParams.has("session_id"))return;' +
-  'u.searchParams.delete("session_id");var q=u.searchParams.toString();' +
-  'history.replaceState(history.state,"",u.pathname+(q?"?"+q:"")+u.hash);' +
-  "}catch(e){}})();";
-
-export function applyThanksSessionUrlCleanup(locationHref = typeof location !== "undefined" ? location.href : ""): {
-  next: string;
-  changed: boolean;
-} {
-  const result = stripSessionIdFromHref(locationHref);
-  if (result.changed && typeof history !== "undefined") {
-    history.replaceState(history.state, "", result.next);
-  }
-  return result;
-}
+export {
+  THANKS_SESSION_URL_CLEANUP_SNIPPET,
+  applyThanksSessionUrlCleanup,
+  stripSessionIdFromHref,
+  stripSessionIdFromSearch,
+  thanksUrlIsSafeForPixels,
+} from "@/lib/thanks-session-url";
 
 export type ThanksSessionCaptureDecision =
   | { action: "none" }

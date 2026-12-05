@@ -1,4 +1,4 @@
-import type { ClientReportLang } from "@/lib/client-report-i18n";
+import type { ClientReportLang } from "@/lib/client-report-lang";
 
 /**
  * Oficiālā dīlera datu avota skaidrojums (Nils 02.12, klienta sūdzība VF1KZ0Z0H55807710):

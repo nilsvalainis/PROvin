@@ -1,4 +1,4 @@
-import type { SourcePdfIngestTarget } from "@/lib/pdf-source-ingest";
+import type { SourcePdfIngestTarget } from "@/lib/pdf-source-ingest-types";
 
 /** Noteic avota bloku pēc faila nosaukuma un (ja ir) PDF teksta fragmenta. */
 export function detectSourcePdfIngestTarget(fileName: string, text: string): SourcePdfIngestTarget | null {

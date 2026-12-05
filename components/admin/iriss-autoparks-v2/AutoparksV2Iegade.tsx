@@ -8,7 +8,7 @@ import {
   fmtEur,
   rekiniLv,
 } from "@/lib/iriss-autoparks-v2-format";
-import type { V2IegadeView } from "@/lib/iriss-autoparks-v2-iegade";
+import type { V2IegadeView } from "@/lib/iriss-autoparks-v2-iegade-types";
 import { groupIegadeFiles, IEGADE_DOC_GROUP_LV, IEGADE_DOC_TYPE_OPTIONS, type V2IegadeFile } from "@/lib/iriss-autoparks-v2-iegade-files";
 import { CABINET_DOC_TYPE_LABEL, type CabinetDocType } from "@/lib/iriss-logistics-cabinet";
 import type { CabinetPaneProps } from "./AutoparksV2Cabinet";

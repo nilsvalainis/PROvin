@@ -38,7 +38,8 @@ function enrichCsddAiResult(result: CsddPdfParseResult): CsddPdfParseResult {
 const LOG_PREFIX = "[pdf-source-ingest]";
 const MIN_TEXT_FOR_STRUCTURE = 40;
 
-export type SourcePdfIngestTarget = HistoryVendorPdfTarget | "auto_records" | "csdd" | "citi_avoti";
+export type { SourcePdfIngestTarget } from "@/lib/pdf-source-ingest-types";
+import type { SourcePdfIngestTarget } from "@/lib/pdf-source-ingest-types";
 
 function autoRecordsStructureDetected(text: string): boolean {
   return /ODOMETER\s+CHECK|auto[\s_-]*records|Event\s+Date/i.test(text.slice(0, 200_000));
