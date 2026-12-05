@@ -112,6 +112,28 @@ describe("middleware admin gate", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("rejects mutating /api/partner from a foreign Origin even with a cookie", async () => {
+    const res = await middleware(
+      reqInit("https://www.provin.lv/api/partner/me", {
+        method: "PATCH",
+        cookie: sessionCookie(),
+        origin: "https://evil.example",
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "forbidden origin" });
+  });
+
+  it("allows mutating /api/partner from site Origin", async () => {
+    const res = await middleware(
+      reqInit("https://www.provin.lv/api/partner/wallet/purchase", {
+        method: "POST",
+        origin: "https://www.provin.lv",
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
   it("rejects mutating /api/admin from a foreign Origin even with a session", async () => {
     const res = await middleware(
       reqInit("https://www.provin.lv/api/admin/partners", {
