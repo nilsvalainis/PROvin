@@ -124,6 +124,7 @@ import {
   type UnifiedMileageRow,
   hasAnyOdometerAnomaly,
   isListingMileageSource,
+  isVendorListingMileageSource,
   resolveCsddUndatedOdometer,
   type CsddUndatedOdometer,
   parseOdometerKm,
@@ -575,7 +576,7 @@ function canonicalOdometerRollbacks(
  */
 export function odometerCorrectionConfirmedDropsFromBlocks(sourceBlocks: WorkspaceSourceBlocks): ConfirmedOdometerDrop[] {
   const blocks = mergeSourceBlocksWithDefaults(sourceBlocks);
-  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks));
+  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks), { dropDealerDuplicates: true });
   const { rollbacks } = canonicalOdometerRollbacks(blocks, mileageRows, collectRegistryCountryPeriods(blocks));
   return confirmedDropsOf(rollbacks);
 }
@@ -638,7 +639,7 @@ function collectDataCountriesLv(input: {
 export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
   const csdd = blocks.csdd;
-  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks));
+  const mileageRows = collectUnifiedMileageRows(unifiedMileagePayload(blocks), { dropDealerDuplicates: true });
   const mileagePayload = unifiedMileagePayload(blocks);
   const csddUndated = resolveCsddUndatedOdometer(mileagePayload);
   const countryPeriods = collectRegistryCountryPeriods(blocks);
@@ -681,7 +682,8 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   // 26.11: tā pati izvēle (rinda + avota nosaukums) kā PDF 1. lapas odometra kartītē - vienam ierakstam viens avots.
   const latestConfirmed = resolveLatestConfirmedMileage(mileageRows);
   const lastConfirmed = latestConfirmed?.row ?? null;
-  const lastListing = withKm.find((r) => isListingMileageSource(r));
+  // 05.12: tikai PAŠREIZĒJAIS sludinājums (tirgus bloks); AutoDNA/arhīva vēsturiskie sludinājumi nav salīdzinājuma bāze.
+  const lastListing = withKm.find((r) => isListingMileageSource(r) && !isVendorListingMileageSource(r));
   const lastWithKm = lastConfirmed ?? null;
   const latestKm = lastWithKm ? parseOdometerKm(lastWithKm.odometer) : null;
   const listingKm = lastListing ? parseOdometerKm(lastListing.odometer) : null;

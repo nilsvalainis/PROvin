@@ -16,6 +16,7 @@ import {
   emptyAutoRecordsBlock,
   type OneautoBlockState,
 } from "@/lib/admin-source-blocks";
+import { dropDuplicateOneautoServiceEvents, filledOneautoServiceEvents } from "@/lib/oneauto-catalog";
 import { resolveDealerAutoRecords } from "@/lib/oneauto-to-auto-records";
 import { dealerApiCountryForRow, dealerApiServiceEvents } from "@/lib/dealer-api-service-priority";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
@@ -165,6 +166,11 @@ export const VENDOR_LISTING_LABEL_SUFFIX = "(sludinājums)";
 export function vendorListingKey(date: string, odometer: string): string {
   const d = (formatAutoRecordsDateForOutput(date) || date).trim();
   return `${d}|${odometer.replace(/\D/g, "")}`;
+}
+
+/** Vendora (AutoDNA u.c.) vēsturiskais sludinājums - nav PAŠREIZĒJAIS sludinājums. */
+export function isVendorListingMileageSource(r: Pick<UnifiedMileageRow, "sourceLabel">): boolean {
+  return r.sourceLabel.trim().toLowerCase().endsWith(VENDOR_LISTING_LABEL_SUFFIX);
 }
 
 export function isListingMileageSource(r: Pick<UnifiedMileageRow, "sourceLabel" | "countryUnverified">): boolean {
@@ -1354,6 +1360,11 @@ export function formatImplausibleReadingLine(r: UnifiedMileageRow): string {
 }
 
 export type CollectUnifiedMileageOptions = {
+  /**
+   * Tikai nobraukuma krituma/forensikas analīzei: izmest OneAuto dublikātus (pārvilkts datums) un admin izdzēstās
+   * dīlera rindas. Atskaites rindu tabulai un dīlera rindu skaitam NEIESLĒGT.
+   */
+  dropDealerDuplicates?: boolean;
   /** Iekļaut neticamos rādījumus (tikai admin brīdinājumam). Noklusējumā izslēgti. */
   includeImplausible?: boolean;
   /** Tikai admin priekšskatījumam: piezīme par izlaistajiem neticamajiem rādījumiem. */
@@ -1460,8 +1471,33 @@ export function collectUnifiedMileageRows(
       p.oneautoBlock,
       emptyAutoRecordsBlock(),
     );
-    const autoRows = (dealer.serviceHistory ?? []).filter(autoRecordsRowHasData);
     const works = dealer.serviceWorks ?? [];
+    // Admin labotas dīlera rindas (serviceWorks) ir noteicošās: OneAuto oriģināla rinda, kas tur izdzēsta, nav punkts.
+    const originalKeys = new Set(
+      filledOneautoServiceEvents(dealer.oneautoIngest?.serviceTimelineOriginal).map((e) =>
+        dealerDocumentKey(
+          formatAutoRecordsDateForOutput(e.date) || e.date.trim(),
+          normalizeAutoRecordsOdometer(e.odometer) || e.odometer.replace(/\D/g, ""),
+        ),
+      ),
+    );
+    const worksKeys = dealerDocumentOdometerKeys(works);
+    const keyOf = (e: { date: string; odometer: string }) =>
+      dealerDocumentKey(
+        formatAutoRecordsDateForOutput(e.date) || e.date.trim(),
+        normalizeAutoRecordsOdometer(e.odometer) || e.odometer.replace(/\D/g, ""),
+      );
+    const keptOriginal = dropDuplicateOneautoServiceEvents(
+      filledOneautoServiceEvents(dealer.oneautoIngest?.serviceTimelineOriginal),
+    ).map(keyOf);
+    const duplicateKeys = new Set([...originalKeys].filter((k) => !keptOriginal.includes(k)));
+    const autoRows = (dealer.serviceHistory ?? []).filter(autoRecordsRowHasData).filter((r) => {
+      if (!options?.dropDealerDuplicates) return true;
+      const k = keyOf(r);
+      if (duplicateKeys.has(k) && !worksKeys.has(k)) return false;
+      if (works.length === 0 || originalKeys.size === 0) return true;
+      return !originalKeys.has(k) || worksKeys.has(k);
+    });
     const documentKeys = dealerDocumentOdometerKeys(works);
     if (autoRows.length === 0) {
       pendingVisitOdometers = works

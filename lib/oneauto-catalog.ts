@@ -273,6 +273,54 @@ export function filledOneautoKvRows(rows: readonly OneautoKvRow[] | null | undef
   return (rows ?? []).filter(oneautoKvRowHasData);
 }
 
+function serviceEventTime(raw: string): number | null {
+  const t = raw.trim();
+  let m = t.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/);
+  if (m) return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  m = t.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+  if (m) return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return null;
+}
+
+function serviceEventKm(raw: string): number | null {
+  const digits = raw.replace(/\D/g, "");
+  const n = digits ? Number.parseInt(digits, 10) : 0;
+  return n > 0 ? n : null;
+}
+
+function serviceEventTokens(raw: string): Set<string> {
+  return new Set(
+    raw
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w.length >= 3),
+  );
+}
+
+/**
+ * OneAuto API dublikāts: vēlāka datuma ieraksts ar to pašu km un gandrīz tiem pašiem darbiem kā agrāks ieraksts
+ * (datums pārvilkts uz pasūtījuma laiku, piem. 30.06.2023 -> 23.07.2026). Tas nav jauns nobraukuma punkts.
+ */
+export function dropDuplicateOneautoServiceEvents(rows: OneautoServiceEvent[]): OneautoServiceEvent[] {
+  return rows.filter((e, i) => {
+    const km = serviceEventKm(e.odometer);
+    const t = serviceEventTime(e.date);
+    if (km == null || t == null) return true;
+    const tokens = serviceEventTokens(e.works);
+    if (tokens.size < 2) return true;
+    return !rows.some((o, j) => {
+      if (j === i) return false;
+      const ot = serviceEventTime(o.date);
+      if (ot == null || ot >= t || serviceEventKm(o.odometer) !== km) return false;
+      const ot2 = serviceEventTokens(o.works);
+      if (ot2.size < 2) return false;
+      let common = 0;
+      for (const w of tokens) if (ot2.has(w)) common += 1;
+      return common / (tokens.size + ot2.size - common) >= 0.6;
+    });
+  });
+}
+
 export function filledOneautoServiceEvents(
   rows: OneautoServiceEvent[] | null | undefined,
 ): OneautoServiceEvent[] {
