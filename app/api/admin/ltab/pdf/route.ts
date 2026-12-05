@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { getDropboxClient } from "@/lib/dropbox-client";
 import { downloadOrderDropboxFile } from "@/lib/order-dropbox";
@@ -28,11 +29,11 @@ export async function GET(req: Request) {
     const got = await downloadOrderDropboxFile(client, sessionId, path);
     if (!got) return NextResponse.json({ error: "not_found" }, { status: 404 });
     const bytes = got.bytes;
-    const name = (status?.pdf?.name || "LTAB.pdf").replace(/[^\w .-]+/g, "_");
+    const name = (status?.pdf?.name || "LTAB.pdf").trim();
     return new NextResponse(new Uint8Array(bytes), {
       headers: {
         "content-type": "application/pdf",
-        "content-disposition": `inline; filename="${name}"`,
+        "content-disposition": contentDispositionHeader(name, "inline", "LTAB.pdf"),
         "cache-control": "private, no-store",
       },
     });
