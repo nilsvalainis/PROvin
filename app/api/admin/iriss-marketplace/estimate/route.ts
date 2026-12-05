@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { requireIrissSectionApi } from "@/lib/staff-auth";
 import { primeListingSearchCostsFromStore } from "@/lib/iriss-listings-search-costs-store";
 import {
-  MARKETPLACE_LOADS_DISABLED_REASON,
   marketplaceAutoEnabled,
+  marketplaceLoadsDisabledReason,
   marketplaceLoadsEnabled,
   marketplaceWarningAt80,
 } from "@/lib/marketplace/cost-caps";
@@ -63,7 +63,7 @@ export async function GET(req: Request) {
     loadsEnabled: marketplaceLoadsEnabled(),
     autoEnabled: target.ownerKind === "radar" ? false : marketplaceAutoEnabled(),
     allowed: preview.budget.allowed && preview.queryReady && marketplaceLoadsEnabled(),
-    reason: marketplaceLoadsEnabled() ? preview.budget.reason : MARKETPLACE_LOADS_DISABLED_REASON,
+    reason: marketplaceLoadsEnabled() ? preview.budget.reason : marketplaceLoadsDisabledReason(),
     warning80: marketplaceWarningAt80(preview.budget.monthlyUsedUsd, preview.budget.monthlyCapUsd),
     tokenReady: preview.estimates.some((e) => e.configured),
     providers: preview.estimates.map((e) => ({

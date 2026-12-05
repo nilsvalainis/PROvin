@@ -3,7 +3,7 @@ import {
   decideMarketplaceBudget,
   marketplaceAutoMaxItemsPerProvider,
   marketplaceAutoMonthlyUsdCap,
-  MARKETPLACE_LOADS_DISABLED_REASON,
+  marketplaceLoadsDisabledReason,
   marketplaceLoadsEnabled,
   MARKETPLACE_RUNS_KEEP,
   marketplaceMaxItemsPerProvider,
@@ -214,7 +214,7 @@ export async function loadMarketplaceForOrder(input: MarketplaceLoadInput): Prom
     return {
       ok: false,
       blocked: true,
-      error: MARKETPLACE_LOADS_DISABLED_REASON,
+      error: marketplaceLoadsDisabledReason(),
       added: 0,
       grouped: 0,
       estimatedUsd: 0,

@@ -13,7 +13,13 @@ const TESLA_VIN = "5YJ3E1EA7KF000000";
 describe("speckr-api", () => {
   it("konfigurācija", () => {
     expect(speckrApiConfigured({})).toBe(false);
-    expect(speckrApiConfigured({ SPECKR_API_KEY: "spk_live_test" })).toBe(true);
+    expect(speckrApiConfigured({ SPECKR_API_KEY: "spk_live_test" })).toBe(false);
+    expect(
+      speckrApiConfigured({ SPECKR_API_KEY: "spk_live_test", VERCEL_ENV: "production" }),
+    ).toBe(true);
+    expect(
+      speckrApiConfigured({ SPECKR_API_KEY: "spk_live_test", SPECKR_ENABLED: "1", VERCEL_ENV: "preview" }),
+    ).toBe(true);
     expect(speckrIdempotencyKey("5yj3e1ea7kf000000")).toBe("provin-order-speckr-5YJ3E1EA7KF000000");
   });
 
@@ -49,7 +55,7 @@ describe("speckr-api", () => {
       ),
     );
     const out = await fetchSpeckrVehicleSpecs(TESLA_VIN, {
-      env: { SPECKR_API_KEY: "spk_live_x" },
+      env: { SPECKR_API_KEY: "spk_live_x", VERCEL_ENV: "production" },
       fetchImpl,
     });
     expect(out.outcome).toBe("ok");
