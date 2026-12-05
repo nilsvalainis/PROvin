@@ -4,6 +4,7 @@
  * Tekstu, kas runā pretī ielādētajai degvielai / kodam, nedrīkst atstāt.
  */
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
+import { splitIntoSentences } from "@/lib/lv-sentences";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { extractVehicleReportFingerprint } from "@/lib/admin-vehicle-report-fingerprint";
 import { emptyOneautoIngest, type AutoRecordsOneautoIngest } from "@/lib/oneauto-to-auto-records";
@@ -249,6 +250,27 @@ export function findPowertrainContradictions(
     }
   }
   return out;
+}
+
+/** Īss neitrāls teksts avotam bez ierakstiem (provin-style-canon: «Šajā avotā ierakstu nav.»). */
+export const EMPTY_SOURCE_COMMENT_LV = "Šajā avotā ierakstu nav.";
+
+/**
+ * 05.12 (Nils): pēc otrā mēģinājuma komentārs joprojām runā pretī dzinēja datiem - kļūmes vietā izmetam pretrunīgos
+ * teikumus. Ja nekas nepaliek un avota dati paši saka «ierakstu nav» - īss neitrāls teksts. Citādi null (kļūda kā līdz šim).
+ */
+export function salvageCommentAfterPowertrainContradiction(
+  text: string,
+  identity: LoadedPowertrainIdentity,
+  sourceDataText: string,
+): string | null {
+  const kept = splitIntoSentences(text)
+    .filter((s) => s.trim() && !commentContradictsPowertrain(s, identity))
+    .join(" ")
+    .trim();
+  if (kept) return kept;
+  if (/ierakstu\s+nav|nav\s+pieejam|nav\s+datu|no\s+records/i.test(sourceDataText)) return EMPTY_SOURCE_COMMENT_LV;
+  return null;
 }
 
 export function commentContradictsPowertrain(text: string, identity: LoadedPowertrainIdentity): boolean {

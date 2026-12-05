@@ -29,6 +29,7 @@ import {
   commentContradictsPowertrain,
   extractLoadedPowertrainIdentity,
   powertrainIdentityPromptBlock,
+  salvageCommentAfterPowertrainContradiction,
 } from "@/lib/comment-powertrain-guard";
 import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import { sourceCommentLengthLineForBreadth, type CommentBreadth } from "@/lib/ai-comment-breadth";
@@ -414,7 +415,10 @@ ${
     }),
   );
   if (commentContradictsPowertrain(retried, powertrainIdentity)) {
-    throw new Error("powertrain_contradiction");
+    // 05.12 (Nils): bez kļūmes - izmetam pretrunīgos teikumus; tukšam avotam īss neitrāls teksts.
+    const salvaged = salvageCommentAfterPowertrainContradiction(retried, powertrainIdentity, focusDataText);
+    if (!salvaged) throw new Error("powertrain_contradiction");
+    return factsOnly(dropAwd(salvaged));
   }
   return factsOnly(dropAwd(retried));
 }
