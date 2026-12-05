@@ -24,6 +24,7 @@ import {
   type CabinetSectionId,
 } from "@/lib/iriss-logistics-cabinet";
 import type { CabinetAccessView } from "@/lib/iriss-logistics-cabinet-access";
+import { readJsonSafe } from "@/lib/api-client-response";
 import { cabinetPickupCodeValue, parseCabinetLoad } from "@/lib/iriss-logistics-cabinet-load";
 import { isLogisticsOrderArchived } from "@/lib/iriss-logistics-archive";
 import { logisticsGoogleMapsDirUrl } from "@/lib/iriss-logistics-maps-dir";
@@ -255,15 +256,20 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     });
-    const body = (await res.json()) as { order?: LogisticsOrder; error?: string; message?: string };
-    if (res.status === 409 && body.error === "hidden_sums_in_text") {
+    const body = await readJsonSafe(res);
+    if (res.status === 409 && body?.error === "hidden_sums_in_text") {
       // Piezīmē ir summas, ko šī loma neredz: neko nerakstām, atgriežam iepriekšējo tekstu.
       setNote(order.notes);
-      setNoteError(body.message || "Šajā laukā ir summas, ko jūs neredzat - to var labot admins.");
+      setNoteError(
+        typeof body.message === "string" && body.message
+          ? body.message
+          : "Šajā laukā ir summas, ko jūs neredzat - to var labot admins.",
+      );
       return undefined;
     }
-    if (body.order) onOrderUpdated(body.order);
-    return body.order;
+    const updated = body?.order as LogisticsOrder | undefined;
+    if (updated) onOrderUpdated(updated);
+    return updated;
   }
 
   /** Pickup datumu drīkst mainīt tikai ar roku kabinetā - nekas to vairs automātiski neaizpilda. */
@@ -290,16 +296,17 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ address: trimmed }),
       });
-      const body = (await res.json()) as { ok?: boolean; lat?: number; lng?: number; notice?: string };
-      if (!body.ok) {
-        setGeoNotice(body.notice || "Adresi neizdevās ģeokodēt - saglabāts tikai teksts.");
+      const body = await readJsonSafe(res);
+      if (!res.ok || body?.ok !== true) {
+        const notice = typeof body?.notice === "string" ? body.notice : "";
+        setGeoNotice(notice || "Adresi neizdevās ģeokodēt - saglabāts tikai teksts.");
         await saveOrderFields({ pickupAddress: trimmed, pickupLat: null, pickupLng: null, geocodeStatus: "manuali" });
         return;
       }
       await saveOrderFields({
         pickupAddress: trimmed,
-        pickupLat: body.lat ?? null,
-        pickupLng: body.lng ?? null,
+        pickupLat: typeof body?.lat === "number" ? body.lat : null,
+        pickupLng: typeof body?.lng === "number" ? body.lng : null,
         geocodeStatus: "manuali",
       });
     } catch {
@@ -318,10 +325,11 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pickupCode: nextCode, pickupDate }),
     });
-    const body = (await res.json()) as { pickup?: CabinetPickup };
-    if (body.pickup) {
-      setPickup(body.pickup);
-      onPickupChanged?.(body.pickup);
+    const body = await readJsonSafe(res);
+    const pickup = body?.pickup as CabinetPickup | undefined;
+    if (res.ok && pickup) {
+      setPickup(pickup);
+      onPickupChanged?.(pickup);
     }
     return saved;
   }
@@ -333,10 +341,11 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stage: next, pickupCode: pickupCode || order.pickupRef, pickupDate }),
     });
-    const body = (await res.json()) as { pickup?: CabinetPickup };
-    if (body.pickup) {
-      setPickup(body.pickup);
-      onPickupChanged?.(body.pickup);
+    const body = await readJsonSafe(res);
+    const pickup = body?.pickup as CabinetPickup | undefined;
+    if (res.ok && pickup) {
+      setPickup(pickup);
+      onPickupChanged?.(pickup);
     }
   }
 
@@ -352,9 +361,12 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
         credentials: "include",
         body: form,
       });
-      const body = (await res.json()) as { document?: CabinetDocument; duplicate?: boolean; order?: LogisticsOrder };
-      if (body.document && !body.duplicate) setDocuments((prev) => [...prev, body.document!]);
-      if (body.order) onOrderUpdated(body.order);
+      const body = await readJsonSafe(res);
+      const document = body?.document as CabinetDocument | undefined;
+      const duplicate = body?.duplicate === true;
+      const updatedOrder = body?.order as LogisticsOrder | undefined;
+      if (res.ok && document && !duplicate) setDocuments((prev) => [...prev, document]);
+      if (res.ok && updatedOrder) onOrderUpdated(updatedOrder);
     } finally {
       setUploading(null);
     }

@@ -29,7 +29,8 @@ export async function POST(request: Request) {
     if (!res || res.statusCode !== 200 || !res.stream) return NextResponse.json({ error: "html_not_found" }, { status: 404 });
     html = await new Response(res.stream).text();
   } catch (e) {
-    return NextResponse.json({ error: "html_read_failed", message: e instanceof Error ? e.message : String(e) }, { status: 502 });
+    console.error("[report-pdf] html_read_failed", e);
+    return NextResponse.json({ error: "html_read_failed" }, { status: 502 });
   } finally {
     await del(htmlPathname).catch(() => undefined);
   }
@@ -45,7 +46,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, pdfPathname, filename, bytes: r.pdf.byteLength, ms: r.ms, fontsReady: r.fontsReady });
   } catch (e) {
     console.error("[api/admin/report-pdf]", e);
-    return NextResponse.json({ error: "render_failed", message: e instanceof Error ? e.message : String(e) }, { status: 500 });
+    console.error("[report-pdf] render_failed", e);
+    return NextResponse.json({ error: "render_failed" }, { status: 500 });
   }
 }
 

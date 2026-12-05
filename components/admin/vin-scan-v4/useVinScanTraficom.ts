@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { readJsonSafe } from "@/lib/api-client-response";
 import { isTraficomFiAutoActive, type TraficomFiAutoStatus } from "@/lib/traficom-fi-auto-types";
 
 const POLL_MS = 5000;
@@ -32,11 +33,12 @@ export function useVinScanTraficom({
     if (!enabled || !vin) return;
     try {
       const res = await fetch(`/api/admin/vin-scan/traficom?vin=${encodeURIComponent(vin)}`, { credentials: "include", cache: "no-store" });
-      if (!res.ok) return;
-      const json = (await res.json()) as { status: TraficomFiAutoStatus | null; configured: boolean };
-      setStatus(json.status);
-      setConfigured(json.configured);
-      if (isTraficomFiAutoActive(json.status) && !pollFrom.current) pollFrom.current = Date.now();
+      const json = await readJsonSafe(res);
+      if (!res.ok || !json) return;
+      const status = json.status as TraficomFiAutoStatus | null | undefined;
+      setStatus(status ?? null);
+      setConfigured(json.configured === true);
+      if (isTraficomFiAutoActive(status) && !pollFrom.current) pollFrom.current = Date.now();
     } catch {
       /* nākamā aptauja */
     }
@@ -54,9 +56,11 @@ export function useVinScanTraficom({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ vin, trigger, force, reason }),
         });
-        const json = (await res.json().catch(() => null)) as { status?: TraficomFiAutoStatus; configured?: boolean } | null;
-        if (json?.status) setStatus(json.status);
-        if (typeof json?.configured === "boolean") setConfigured(json.configured);
+        const json = await readJsonSafe(res);
+        if (!res.ok || !json) return;
+        const nextStatus = json.status as TraficomFiAutoStatus | null | undefined;
+        if (nextStatus) setStatus(nextStatus);
+        if (typeof json.configured === "boolean") setConfigured(json.configured);
       } catch {
         /* nākamreiz */
       } finally {

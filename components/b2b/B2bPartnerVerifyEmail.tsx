@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
+import { readJsonSafe } from "@/lib/api-client-response";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 
 export function B2bPartnerVerifyEmail({ token }: { token: string }) {
@@ -24,8 +25,11 @@ export function B2bPartnerVerifyEmail({ token }: { token: string }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ token }),
         });
-        if (!res.ok) {
-          if (!cancelled) setError(t("verifyInvalid"));
+        const body = await readJsonSafe(res);
+        if (!res.ok || body?.ok === false || (typeof body?.error === "string" && body.error.length > 0)) {
+          if (!cancelled) {
+            setError(t("verifyInvalid"));
+          }
           return;
         }
         router.replace("/partneriem/konts");
