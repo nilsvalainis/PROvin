@@ -323,7 +323,7 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
         keepNames: dealerSendInput != null || auditSendInput != null,
       });
     } else {
-      const { attachments } = collectAttachmentsFromJsonBase64(jsonAttachmentsBase64);
+      const { attachments } = await collectAttachmentsFromJsonBase64(jsonAttachmentsBase64);
       manualAttachments = attachments.map((a) => ({
         filename: a.filename,
         content: a.content,
