@@ -398,7 +398,7 @@ export function HeroOrderCardV6({
               onClick={() => setUrgentOpen((v) => !v)}
               data-urgent-toggle
             >
-              {urgentOn ? `${urgentCopy.toggle} ✓` : urgentCopy.toggle}
+              {urgentOn ? `${urgentCopy.toggle} ✓` : `${urgentCopy.toggle}?`}
               <i aria-hidden />
             </button>
           </>
