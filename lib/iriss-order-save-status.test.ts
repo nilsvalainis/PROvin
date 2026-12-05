@@ -52,6 +52,10 @@ describe("Drošā saglabāšana: atkārtošana", () => {
     expect(irissAutosaveShouldRetry("empty_record")).toBe(false);
     expect(irissAutosaveShouldRetry("Saglabāšana rindā.")).toBe(false);
   });
+  it("401/403 neretry (sesijas beigas)", () => {
+    expect(irissAutosaveShouldRetry("Sesija beigusies. Ielogojies vēlreiz.", 401)).toBe(false);
+    expect(irissAutosaveShouldRetry("kaut kas", 403)).toBe(false);
+  });
   it("pauzes pieaug līdz minūtei", () => {
     expect([0, 1, 2, 3, 9].map(irissAutosaveRetryDelayMs)).toEqual([3000, 10000, 30000, 60000, 60000]);
   });

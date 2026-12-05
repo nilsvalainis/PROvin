@@ -5,6 +5,8 @@ import { useTranslations, useLocale } from "next-intl";
 import { dealerUnavailableClientText } from "@/lib/dealer-data-availability";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import { Link, useRouter } from "@/i18n/navigation";
+import { redirectPartnerSessionExpired, usePartnerReturnPath } from "@/lib/b2b-partner-session-client";
+import { isUnauthorizedHttpStatus } from "@/lib/session-expiry-client";
 import { B2bPartnerBuyReports } from "@/components/b2b/B2bPartnerBuyReports";
 import { B2bPartnerBulkVin } from "@/components/b2b/B2bPartnerBulkVin";
 import { getB2bCatalogPlan, type B2bPartnerPlanId } from "@/lib/b2b-partner-copy";
@@ -98,6 +100,7 @@ export function B2bPartnerHome({
   const t = useTranslations("Partner");
   const locale = useLocale();
   const router = useRouter();
+  const returnPath = usePartnerReturnPath();
   const [remaining, setRemaining] = useState<B2bCreditRemaining>(initialCredits);
   const [dealerEnabled, setDealerEnabled] = useState(initialDealerEnabled);
   const [prices, setPrices] = useState<B2bPartnerPriceOverrides | null>(initialPrices);
@@ -122,8 +125,8 @@ export function B2bPartnerHome({
         fetch("/api/partner/credits", { credentials: "include" }),
         fetch("/api/partner/me", { credentials: "include" }),
       ]);
-      if (creditsRes.status === 401 || meRes.status === 401) {
-        router.replace("/partneriem");
+      if (isUnauthorizedHttpStatus(creditsRes.status) || isUnauthorizedHttpStatus(meRes.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
         return null;
       }
       const creditsData = (await creditsRes.json()) as { remaining?: B2bCreditRemaining };
@@ -142,7 +145,7 @@ export function B2bPartnerHome({
       setRemaining(remainingNext);
       return remainingNext;
     },
-    [router],
+    [router, returnPath],
   );
 
   useEffect(() => {
@@ -262,8 +265,8 @@ export function B2bPartnerHome({
         orderId?: string;
         order?: B2bPartnerOrderRow;
       };
-      if (res.status === 401) {
-        router.replace("/partneriem");
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
         return;
       }
       if (data.error === "dealer_unavailable_make") {

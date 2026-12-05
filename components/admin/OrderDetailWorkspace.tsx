@@ -188,6 +188,7 @@ import {
   WORKSPACE_SAVE_FAILED_LABEL,
   workspacePersistFromDraftWorkspace,
 } from "@/lib/admin-workspace-persist-client";
+import { workspacePersistUserMessage } from "@/lib/session-expiry-client";
 import { AdminWorkspaceRevisionConflictBanner } from "@/components/admin/AdminWorkspaceRevisionConflictBanner";
 import { workspaceDebugLog } from "@/lib/admin-workspace-debug-log";
 import { usePathname, useRouter } from "next/navigation";
@@ -1063,6 +1064,7 @@ export function OrderDetailWorkspace({
   const [workspaceAutosaveStatus, setWorkspaceAutosaveStatus] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
+  const [workspacePersistLastError, setWorkspacePersistLastError] = useState<string | null>(null);
   const [workspaceRevisionConflict, setWorkspaceRevisionConflict] = useState<
     "stale_revision" | "overwrite_blocked" | null
   >(null);
@@ -1786,6 +1788,7 @@ export function OrderDetailWorkspace({
             extra: { context: logContext },
           });
         }
+        setWorkspacePersistLastError(result.error);
         setWorkspaceSaveServerOk(false);
         setWorkspaceAutosaveStatus("error");
         return false;
@@ -1794,6 +1797,7 @@ export function OrderDetailWorkspace({
       serverBaseBodyRef.current = body;
       workspaceRevisionRef.current = result.workspaceRevision;
       commitWorkspaceLocalNow({ force: true });
+      setWorkspacePersistLastError(null);
       setWorkspaceSaveServerOk(true);
       setWorkspaceAutosaveStatus("saved");
       if (ui?.showFlash !== false) {
@@ -7710,7 +7714,8 @@ export function OrderDetailWorkspace({
           className="mx-auto mb-3 max-w-2xl rounded-lg border border-red-500/50 bg-red-50 px-3 py-2 text-center text-sm font-bold leading-snug text-red-950 dark:border-red-500/40 dark:bg-red-950/50 dark:text-red-100"
           role="alert"
         >
-          {WORKSPACE_SAVE_FAILED_LABEL} Teksts paliek pārlūkā. Mēģini saglabāt vēlreiz.
+          {workspacePersistUserMessage(workspacePersistLastError, WORKSPACE_SAVE_FAILED_LABEL)} Teksts paliek pārlūkā.
+          Mēģini saglabāt vēlreiz.
         </p>
       ) : null}
       {/* 22.11 makets v2: galvene - atpakaļ, auto, VIN, rezultāts + produkts·cena, «Saglabāts» (nav sticky). */}
@@ -7827,7 +7832,7 @@ export function OrderDetailWorkspace({
           </div>
           {workspaceAutosaveStatus === "error" ? (
             <span className="max-w-[14rem] text-[11px] font-bold leading-tight text-red-800 dark:text-red-200" role="alert">
-              {WORKSPACE_SAVE_FAILED_LABEL}
+              {workspacePersistUserMessage(workspacePersistLastError, WORKSPACE_SAVE_FAILED_LABEL)}
             </span>
           ) : null}
           {payload.isDemo ? (

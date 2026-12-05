@@ -4,6 +4,7 @@ import { AdminDealerCoverageKbRow } from "@/components/admin/AdminDealerCoverage
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { SESSION_EXPIRED_MESSAGE_LV } from "@/lib/session-expiry-client";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { openGeneratedHtmlDocument } from "@/lib/admin-open-window";
 import {
@@ -88,7 +89,7 @@ export type DealerCheckEmbed = {
 };
 
 function createOrderErrorLv(status: number, code: string): string {
-  if (status === 401 || code === "unauthorized") return "Nav admin sesijas. Ielādē lapu no jauna.";
+  if (status === 401 || code === "unauthorized") return SESSION_EXPIRED_MESSAGE_LV;
   if (code === "invalid_vin") return "Ievadi derīgu VIN.";
   if (code === "insufficient_data") return "Nepietiek datu pasūtījumam. Vajag VIN un CSDD vai dīlera ielādi.";
   return "Neizdevās izveidot pasūtījumu.";
@@ -97,7 +98,7 @@ function createOrderErrorLv(status: number, code: string): string {
 function errorLv(code: string): string {
   switch (code) {
     case "unauthorized":
-      return "Admin sesija beigusies. Ielādē lapu no jauna.";
+      return SESSION_EXPIRED_MESSAGE_LV;
     case "missing_oneauto_credentials":
       return "Serverī nav ONEAUTO_API_KEY.";
     case "no_products_selected":
@@ -232,7 +233,7 @@ export function AdminDealerCheckPage({
         setCsddPreview(null);
         setCsddError(
           res.status === 401
-            ? "Admin sesija beigusies. Ielādē lapu no jauna."
+            ? SESSION_EXPIRED_MESSAGE_LV
             : res.status === 400
               ? "Nav derīga VIN vai numurzīmes."
               : "Neizdevās ielādēt CSDD reģistra datus.",

@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileText, MonitorSmartphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { redirectPartnerSessionExpired, usePartnerReturnPath } from "@/lib/b2b-partner-session-client";
+import { isUnauthorizedHttpStatus } from "@/lib/session-expiry-client";
 import { B2B_WALLET_PRODUCT_COPY } from "@/components/b2b/b2b-partner-ui";
 import { Link } from "@/i18n/navigation";
 import {
@@ -119,6 +122,8 @@ export function B2bPartnerArchive({
 }) {
   const t = useTranslations("Partner");
   const locale = useLocale();
+  const router = useRouter();
+  const returnPath = usePartnerReturnPath();
   const [rows, setRows] = useState<B2bPartnerOrderRow[] | null>(null);
   const [search, setSearch] = useState<PartnerArchiveSearch>(emptyPartnerArchiveSearch);
 
@@ -129,6 +134,10 @@ export function B2bPartnerArchive({
     void (async () => {
       try {
         const res = await fetch("/api/partner/archive", { credentials: "include" });
+        if (isUnauthorizedHttpStatus(res.status)) {
+          redirectPartnerSessionExpired(router, returnPath);
+          return;
+        }
         if (!res.ok) {
           if (!cancelled) setRows(readPendingPartnerArchiveRows());
           return;
@@ -143,9 +152,9 @@ export function B2bPartnerArchive({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [router, returnPath]);
 
-  const all = rows ?? [];
+  const all = useMemo(() => rows ?? [], [rows]);
   const list = useMemo(() => filterPartnerArchiveRows(all, search), [all, search]);
   const loading = rows === null;
   const HeadingTag = embedded ? "h2" : "h1";

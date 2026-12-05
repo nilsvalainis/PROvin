@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { redirectPartnerSessionExpired, usePartnerReturnPath } from "@/lib/b2b-partner-session-client";
+import { isUnauthorizedHttpStatus } from "@/lib/session-expiry-client";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
 import type { B2bPartnerPublicProfile } from "@/lib/b2b-partner-account";
 
@@ -52,6 +55,8 @@ export function B2bPartnerRequisites({
 }) {
   const t = useTranslations("Partner");
   const locale = useLocale();
+  const router = useRouter();
+  const returnPath = usePartnerReturnPath();
   const [profile, setProfile] = useState<B2bPartnerPublicProfile | null>(null);
   const [company, setCompany] = useState({
     companyName: "",
@@ -82,6 +87,10 @@ export function B2bPartnerRequisites({
     void (async () => {
       try {
         const res = await fetch("/api/partner/me", { credentials: "include" });
+        if (isUnauthorizedHttpStatus(res.status)) {
+          redirectPartnerSessionExpired(router, returnPath);
+          return;
+        }
         if (!res.ok) return;
         const data = (await res.json()) as { partner?: B2bPartnerPublicProfile };
         if (!cancelled && data.partner) {
@@ -101,7 +110,7 @@ export function B2bPartnerRequisites({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [router, returnPath]);
 
   const onSaveProfile = async () => {
     setProfileBusy(true);
@@ -114,6 +123,10 @@ export function B2bPartnerRequisites({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(company),
       });
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
+        return;
+      }
       if (!res.ok) {
         setProfileError(t("profileSaveError"));
         return;
@@ -153,6 +166,10 @@ export function B2bPartnerRequisites({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPassword, nextPassword }),
       });
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
+        return;
+      }
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         if (data.error === "invalid_current") setPasswordError(t("passwordCurrentWrong"));
@@ -183,6 +200,10 @@ export function B2bPartnerRequisites({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPassword: emailPassword, nextEmail, locale }),
       });
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
+        return;
+      }
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         if (data.error === "invalid_current") setEmailError(t("passwordCurrentWrong"));

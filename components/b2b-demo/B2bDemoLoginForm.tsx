@@ -6,12 +6,13 @@ import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
 type Props = {
   allowBootstrap: boolean;
   devPrefill?: { email: string; password: string } | null;
+  postLoginPath?: string;
 };
 
 const fieldClass =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-[16px] text-[#1d1d1f] shadow-sm outline-none focus:border-[#F26522] focus:ring-2 focus:ring-[#F26522]/25";
 
-export function B2bDemoLoginForm({ allowBootstrap, devPrefill = null }: Props) {
+export function B2bDemoLoginForm({ allowBootstrap, devPrefill = null, postLoginPath }: Props) {
   const [mode, setMode] = useState<"login" | "bootstrap">(allowBootstrap ? "bootstrap" : "login");
   const [email, setEmail] = useState(devPrefill?.email ?? "");
   const [password, setPassword] = useState(devPrefill?.password ?? "");
@@ -39,7 +40,7 @@ export function B2bDemoLoginForm({ allowBootstrap, devPrefill = null }: Props) {
         setError(data.error ?? "Neizdevās pieteikties.");
         return;
       }
-      window.location.href = `${B2B_DEMO_APP_PREFIX}/pasutijumi`;
+      window.location.href = postLoginPath ?? `${B2B_DEMO_APP_PREFIX}/pasutijumi`;
     } catch {
       setError("Tīkla kļūda.");
     } finally {

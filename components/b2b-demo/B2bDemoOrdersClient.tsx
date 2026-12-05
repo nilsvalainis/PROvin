@@ -7,6 +7,7 @@ import { AdminChangeHistoryButton } from "@/components/admin/AdminChangeHistoryB
 import { StatusFilterChip, StatusFilterChipRow } from "@/components/shared/StatusFilterChips";
 import { SharedOrderCriteriaForm } from "@/components/shared/SharedOrderCriteriaForm";
 import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
+import { b2bDemoFetchErrorMessage } from "@/lib/session-expiry-client";
 import { irissListBudgetText } from "@/lib/iriss-pasutijumi-list-view";
 import {
   B2B_DEMO_DEAL_DETAIL_OPTIONS,
@@ -64,15 +65,23 @@ export function B2bDemoOrdersList({ initial }: { initial: B2bDemoOrderListPage }
   const [page, setPage] = useState(initial);
   const [status, setStatus] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
 
   async function load(nextPage: number, nextStatus: string) {
     setLoading(true);
+    setListError(null);
     try {
       const qs = new URLSearchParams({ page: String(nextPage), limit: String(initial.limit || 30) });
       if (nextStatus) qs.set("status", nextStatus);
       const res = await fetch(`/api/b2b-demo/orders?${qs}`, { credentials: "include" });
       const data = (await res.json()) as B2bDemoOrderListPage & { error?: string };
-      if (res.ok && Array.isArray(data.rows)) setPage(data);
+      if (!res.ok) {
+        setListError(b2bDemoFetchErrorMessage(res.status, data.error));
+        return;
+      }
+      if (Array.isArray(data.rows)) setPage(data);
+    } catch {
+      setListError("Tīkla kļūda.");
     } finally {
       setLoading(false);
     }
@@ -106,6 +115,7 @@ export function B2bDemoOrdersList({ initial }: { initial: B2bDemoOrderListPage }
           />
         ))}
       </StatusFilterChipRow>
+      {listError ? <p className="text-sm text-red-600">{listError}</p> : null}
       {page.rows.length === 0 ? (
         <p className="text-sm text-slate-500">Šim dīlerim vēl nav pasūtījumu. Citu tenantu dati šeit nav redzami.</p>
       ) : (
@@ -265,7 +275,7 @@ export function B2bDemoOrderForm({
       });
       const data = (await res.json()) as { error?: string; order?: B2bDemoOrder };
       if (!res.ok || !data.order) {
-        setError(data.error ?? "Neizdevās saglabāt.");
+        setError(b2bDemoFetchErrorMessage(res.status, data.error));
         return;
       }
       setOrder(data.order);

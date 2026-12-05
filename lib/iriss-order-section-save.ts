@@ -1,6 +1,8 @@
 export type IrissSectionSaveStatus = "idle" | "saving" | "saved" | "error";
 
-export type IrissOrderSaveResult = { ok: true } | { ok: false; error: string };
+export type IrissOrderSaveResult =
+  | { ok: true }
+  | { ok: false; error: string; httpStatus?: number };
 
 export function irissSectionSaveButtonLabel(status: IrissSectionSaveStatus): string {
   return status === "saving" ? "Saglabā…" : "Saglabāt";
