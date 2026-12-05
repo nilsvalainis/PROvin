@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** True pēc pirmā klienta mount — izvairās no SSR/CSR markup nesakritības. */
+/** Klients gatavs - portāliem un `document` piekļuvei (SSR atgriež `null`). */
 export function useClientMounted(): boolean {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);

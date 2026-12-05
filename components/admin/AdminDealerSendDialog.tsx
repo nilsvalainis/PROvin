@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+
+import { AdminDialogBodyPortal } from "@/components/admin/AdminDialogBodyPortal";
 import { runBgSendWithConfirms } from "@/lib/admin-bg-jobs-client";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
@@ -1079,6 +1080,5 @@ export function AdminDealerSendDialog({
     </AdminClientSendShell>
   );
 
-  if (typeof document === "undefined") return dialog;
-  return createPortal(dialog, document.body);
+  return <AdminDialogBodyPortal>{dialog}</AdminDialogBodyPortal>;
 }

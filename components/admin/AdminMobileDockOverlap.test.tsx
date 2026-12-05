@@ -37,7 +37,7 @@ describe("Telefona doks nenosedz logu pogas", () => {
 
   it("«Sūtīt klientam» logs iet portālā uz body un paslēpj doku", () => {
     const s = src("components/admin/AdminDealerSendDialog.tsx");
-    expect(s).toContain("createPortal(dialog, document.body)");
+    expect(s).toContain("AdminDialogBodyPortal");
     expect(s).toContain("useHoldAdminOverlayCover(open)");
   });
 

@@ -97,7 +97,7 @@ describe("AUDITS «Sūtīt atskaiti» forma (makets 27.11)", () => {
 
   it("logs: portālā uz body, paslēpj telefona doku, plats datorā, josla apakšā", () => {
     const s = src("components/admin/AdminAuditSendDialog.tsx");
-    expect(s).toContain("createPortal(dialog, document.body)");
+    expect(s).toContain("AdminDialogBodyPortal");
     expect(s).toContain("useHoldAdminOverlayCover(open)");
     const html = renderHtml(dialog(false));
     expect(html).toContain("sm:max-w-[1060px]");

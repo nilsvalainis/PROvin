@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
+import { AdminDialogBodyPortal } from "@/components/admin/AdminDialogBodyPortal";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { loadAdminMessageTemplatesDoc } from "@/components/admin/AdminDealerSendDialog";
 import { dealerSignalsReportTranslate } from "@/components/admin/AdminDealerSignalsMenu";
 import {
@@ -206,6 +207,13 @@ export function AdminDealerRefundDialog({
   };
 
   const busyClose = useModalBackdropClose(onClose, busy === null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { onKeyDownTrap } = useDialogA11y({
+    open,
+    panelRef,
+    onEscape: onClose,
+    escapeEnabled: busy === null,
+  });
   useHoldAdminOverlayCover(open);
 
   const resetTemplate = () => {
@@ -354,13 +362,16 @@ export function AdminDealerRefundDialog({
     <div
       data-dealer-refund-dialog
       className="fixed inset-0 z-[80] flex bg-black/40 sm:items-center sm:justify-center sm:p-3"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="dealer-refund-title"
+      role="presentation"
       {...busyClose}
     >
       <div
+        ref={panelRef}
         className="amx amx-surface flex h-full max-h-[100dvh] w-full flex-col bg-white md:text-slate-900 sm:h-auto sm:max-h-[min(92vh,760px)] sm:max-w-lg sm:rounded-xl sm:border sm:border-slate-200 sm:shadow-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dealer-refund-title"
+        onKeyDown={onKeyDownTrap}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3 max-md:items-center max-md:border-b-0 max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -570,6 +581,5 @@ export function AdminDealerRefundDialog({
     </div>
   );
 
-  if (typeof document === "undefined") return dialog;
-  return createPortal(dialog, document.body);
+  return <AdminDialogBodyPortal>{dialog}</AdminDialogBodyPortal>;
 }
