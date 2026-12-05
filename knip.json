@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "scripts/**/*.{mjs,ts,js}",
+    "social-banner/**/*.js",
+    "vitest.config.ts"
+  ],
+  "project": [
+    "app/**/*.{ts,tsx}",
+    "components/**/*.{ts,tsx}",
+    "lib/**/*.{ts,tsx}",
+    "i18n/**/*.{ts,tsx}",
+    "middleware.ts",
+    "next.config.ts"
+  ],
+  "ignore": [
+    "j34/**",
+    "relay/**",
+    "lib/__fixtures__/**"
+  ],
+  "ignoreBinaries": ["next", "vitest", "stripe"],
+  "ignoreDependencies": ["undici", "playwright-core"],
+  "vitest": {
+    "config": ["vitest.config.ts"],
+    "entry": ["{lib,components,app}/**/*.test.{ts,tsx}"]
+  }
+}
