@@ -126,7 +126,7 @@ export function AdminOutvinDealerReportFields({
   const toggleHighlight = (line: OutvinEquipmentLine, index: number) => {
     if (!onEquipmentHighlightsChange) return;
     const key = equipmentHighlightKey(line.code, line.description);
-    // Karte netiek iztukšota: «on» / «off» paliek kā admina izvēle (pārraksta automātisko).
+    // Karte netiek iztukšota: «on» / «off» paliek kā admina izvēle .
     onEquipmentHighlightsChange({ ...(equipmentHighlights ?? {}), [key]: highlightedLines.has(index) ? "off" : "on" });
   };
   const equipCount = displayEquip.filter((l, i) => outvinEquipmentLineHasData(l) && kinds[i] === "normal").length;
@@ -169,9 +169,7 @@ export function AdminOutvinDealerReportFields({
     const on = highlightedLines.has(i);
     const manual = hasData ? equipmentHighlightFor(equipmentHighlights, line.code, line.description) : undefined;
     const starTitle = on
-      ? manual === "on"
-        ? "Noņemt izcelšanu"
-        : "Izcelts automātiski - noņemt izcelšanu"
+      ? "Noņemt izcelšanu"
       : manual === "off"
         ? "Izcelt (izcelšana noņemta)"
         : "Izcelt";
