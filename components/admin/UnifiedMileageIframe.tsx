@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { buildUnifiedMileageTableHtml, getClientReportPrintCss } from "@/lib/client-report-html";
+import { reportInterWebFontHeadFragment } from "@/lib/web-inter-fonts";
 import { toPdfManualVendorBlocks, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 
 export function UnifiedMileageIframe({ blocks }: { blocks: WorkspaceSourceBlocks }) {
@@ -17,7 +18,7 @@ export function UnifiedMileageIframe({ blocks }: { blocks: WorkspaceSourceBlocks
       tirgusForm: blocks.tirgus,
     }, { showImplausibleNote: true });
     if (!html) return "";
-    return `<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/><style>${getClientReportPrintCss()}</style></head><body class="provin-report-doc">${html}</body></html>`;
+    return `<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/>${reportInterWebFontHeadFragment()}<style>${getClientReportPrintCss()}</style></head><body class="provin-report-doc">${html}</body></html>`;
   }, [blocks]);
 
   if (!srcDoc) return null;
