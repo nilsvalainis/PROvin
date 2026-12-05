@@ -15,6 +15,7 @@ import { orderOfferAttachmentsForPdf } from "@/lib/iriss-offer-image-sorter";
 import { parsePriceLike, irissPriceLooksNumeric } from "@/lib/iriss-price-format";
 import { isOfferDeadlinePassed, normalizeOfferValidUntilAt } from "@/lib/iriss-offer-valid-until";
 import type { IrissOfferRecord } from "@/lib/iriss-pasutijumi-types";
+import { buildWaMeUrl } from "@/lib/whatsapp-wa-me-url";
 
 export const IRISS_OFFER_LINK_PATH_PREFIX = "/p";
 export const IRISS_OFFER_PUBLIC_BRAND = "Dzintarzeme Auto";
@@ -638,10 +639,7 @@ export function buildIrissOfferClientLinkMessage(opts: { url: string; vehicle: s
 }
 
 export function buildIrissOfferClientLinkWhatsAppUrl(phone: string, text: string): string {
-  const digits = phone.replace(/\D/g, "");
-  const encoded = encodeURIComponent(text);
-  if (digits.length >= 8) return `https://wa.me/${digits}?text=${encoded}`;
-  return `https://wa.me/?text=${encoded}`;
+  return buildWaMeUrl(phone, text);
 }
 
 export function buildIrissOfferClientLinkMailto(email: string, message: { subject: string; text: string }): string {

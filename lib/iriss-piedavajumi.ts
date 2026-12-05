@@ -60,6 +60,8 @@ import {
   buildIrissOfferClientLinkWhatsAppUrl,
   IRISS_OFFER_PUBLIC_BRAND,
 } from "@/lib/iriss-offer-client-link";
+import { normalizeWhatsAppPhoneDigits } from "@/lib/admin-whatsapp-phone";
+import { buildWaMeUrl } from "@/lib/whatsapp-wa-me-url";
 
 export const IRISS_PD_SYSTEM_ACTOR = "Sistēma";
 export const IRISS_PD_CLIENT_ACTOR = "Klients (piedāvājuma saite)";
@@ -486,14 +488,13 @@ export function buildIrissPdWhatsAppText(rec: Pick<IrissPiedavajums, "vehicle">,
 
 /** Klienta tālrunis WhatsApp pogai (tikai cipari, min. 8) vai "" - tad poga neaktīva. */
 export function irissPdClientWhatsAppPhone(client: Pick<IrissPdClient, "phone">): string {
-  const digits = client.phone.replace(/\D/g, "");
-  return digits.length >= 8 ? digits : "";
+  return normalizeWhatsAppPhoneDigits(client.phone) ?? "";
 }
 
 /** wa.me (atver WhatsApp lietotni, ne web.whatsapp.com) tieši klienta numuram. */
 export function irissPdClientWhatsAppHref(client: Pick<IrissPdClient, "phone">, text: string): string {
-  const phone = irissPdClientWhatsAppPhone(client);
-  return phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : "";
+  if (!irissPdClientWhatsAppPhone(client)) return "";
+  return buildWaMeUrl(client.phone, text);
 }
 
 /** Redaktora laukā: nobraukums «153 709 km», krāsa latviski (kā klienta pusē). Labojams - saglabājas ievadītais. */
