@@ -191,7 +191,9 @@ export function paymentConfirmationHtml(opts: {
         )
       : "",
     emailRow(emailParagraph(esc(c.lead)) + emailParagraph(esc(c.invoiceLine), "margin:0 0 18px;") + emailButton(opts.invoiceUrl, esc(c.cta)), "20px 36px 0"),
-  ].join("\n");
+  ]
+    .filter((r) => r !== "")
+    .join("\n");
   return emailDocument({ rows, lang, preheader: `${c.title} · ${opts.amountLine}` });
 }
 
