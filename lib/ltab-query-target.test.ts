@@ -49,9 +49,9 @@ describe("LTAB vaicājums: tikai LV numurzīme pēc CSDD", () => {
         source: "registry",
       });
     }
-    expect(resolveLtabQueryTarget(csdd({ registrationStatus: "Noņemts no uzskaites", registrationNumber: "NK1297" }), VIN)).toEqual({
+    expect(resolveLtabQueryTarget(csdd({ registrationStatus: "Noņemts no uzskaites", registrationNumber: "AB1234" }), VIN)).toEqual({
       kind: "plate",
-      plate: "NK1297",
+      plate: "AB1234",
       source: "csdd_form",
     });
   });
@@ -61,7 +61,7 @@ describe("LTAB vaicājums: tikai LV numurzīme pēc CSDD", () => {
       kind: "skip",
       reason: "not_registered_lv",
     });
-    expect(resolveLtabQueryTarget(csdd({ registrationStatus: "Dati nav pieejami", registrationNumber: "NK1297" }), VIN)).toEqual({
+    expect(resolveLtabQueryTarget(csdd({ registrationStatus: "Dati nav pieejami", registrationNumber: "AB1234" }), VIN)).toEqual({
       kind: "skip",
       reason: "not_registered_lv",
     });
