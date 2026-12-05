@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AdminOutvinDealerReportFields } from "@/components/admin/AdminOutvinDealerReportFields";
 import { emptyOutvinDealerReport } from "@/lib/outvin-dealer-types";
+import { equipmentHighlightKey } from "@/lib/pdf-equipment-groups";
 import { renderHtml, renderText } from "@/lib/test-render";
 
 function report() {
@@ -24,9 +25,14 @@ function report() {
 const props = { report: report(), onChange: () => undefined, makeModel: "LEXUS LM 350h", onEquipmentHighlightsChange: () => undefined };
 
 describe("AdminOutvinDealerReportFields - Komplektācija", () => {
-  it("pēc noklusējuma sakļauta: galvenē skaits + izceltās, nav tabulas rindu", () => {
-    const html = renderHtml(<AdminOutvinDealerReportFields {...props} />);
-    const text = renderText(<AdminOutvinDealerReportFields {...props} />);
+  it("pēc noklusējuma sakļauta: galvenē skaits + izceltās (tikai manuālās), nav tabulas rindu", () => {
+    const manual = {
+      [equipmentHighlightKey("0085009", "Panoramic view monitor. Pvm")]: "on" as const,
+      [equipmentHighlightKey("0200001", "Adaptive cruise control. With")]: "on" as const,
+    };
+    const html = renderHtml(<AdminOutvinDealerReportFields {...props} equipmentHighlights={manual} />);
+    const text = renderText(<AdminOutvinDealerReportFields {...props} equipmentHighlights={manual} />);
+    expect(renderText(<AdminOutvinDealerReportFields {...props} />)).toContain("Komplektācija · 3 pozīcijas · 0 izceltas");
     expect(text).toContain("Komplektācija · 3 pozīcijas · 2 izceltas");
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('data-testid="equipment-highlight-list"');
@@ -63,7 +69,7 @@ describe("AdminOutvinDealerReportFields - Komplektācija", () => {
         equipmentHighlights={{ "69024|lane keep assist (lka). without": "on" }}
       />,
     );
-    expect(text).toContain("2 izceltas");
+    expect(text).toContain("0 izceltas");
     expect(text).not.toContain("Lane keep assist");
   });
 });

@@ -12,12 +12,10 @@
  *    drošība un asistenti (ACC, joslu / aklās zonas asistents, 360° kamera), komforts (panorāma, ādas salons,
  *    sēdekļu ventilācija / apsilde, Climatronic 2+ zonas, keyless), multimēdija (navigācija, premium audio, HUD),
  *    tehnika (LED / Matrix, pneimopiekare, pilnpiedziņa, automāts, sakabe);
- * 3) izvēlas pēc svara dilstoši, katru opciju vienreiz, ne vairāk par `EQUIPMENT_HIGHLIGHTS_MAX` (6);
- *    vienkāršāko nerāda, ja ir vērtīgākā (ACC > parastā kruīza kontrole, 360° > atpakaļskata kamera);
- * 4) negatīvie («Without… / Bez…») un tehniskie / ražošanas kodi nekad netiek izcelti automātiski;
- *    piederumi («Gearshift knob», «Steering wheel leather», «Navigation preparation») nav opcija;
- * 5) admina manuālā izvēle (zvaigzne «Komplektācija» tabulā) pārraksta automātisko: «on» - vienmēr augšā
- *    (pirmās, līdz `EQUIPMENT_HIGHLIGHTS_MANUAL_MAX`), «off» - nekad; atlikušās vietas līdz 6 aizpilda automātiski.
+ * 3) AUTOMĀTISKAS IZCELŠANAS NAV (Nils 05.12): «Svarīgākais aprīkojums» = tikai admina manuāli izceltās (zvaigzne
+ *    «Komplektācija» tabulā, «on», līdz `EQUIPMENT_HIGHLIGHTS_MANUAL_MAX`); ja nav neviena - bloks netiek rādīts;
+ *    svari / `feature` paliek tikai grupēšanai un «Nav aprīkots ar» loģikai;
+ * 4) negatīvie («Without… / Bez…») un tehniskie / ražošanas kodi nekad nav izcelti.
  *
  * OEM build sheet «Kategorija. Vērtība» (Toyota / Lexus, 03.12): `lib/oem-build-sheet-equipment.ts` dod tīru
  * nosaukumu (`label`, tikai PDF), negatīvos «X. Without / W/o / None» un tehniskās rindas. Adminā - oriģināls.
@@ -483,17 +481,6 @@ export const EQUIPMENT_FEATURE_PRIORITY: readonly { feature: EquipmentFeatureId;
   { feature: "cruiseBasic", category: "safety", weight: 38 }, // parastā kruīza kontrole
 ];
 
-/** Augšējo joslu secība (vērtīgākās pirmās) - no svariem. */
-const FEATURE_ORDER: EquipmentFeatureId[] = [...EQUIPMENT_FEATURE_PRIORITY]
-  .sort((a, b) => b.weight - a.weight)
-  .map((p) => p.feature);
-
-/** Ja ir vērtīgākā opcija, vienkāršo nerāda (ACC > parastā kruīza kontrole, 360 > atpakaļskata kamera). */
-const FEATURE_DOMINATED_BY: Partial<Record<EquipmentFeatureId, EquipmentFeatureId>> = {
-  cruiseBasic: "cruise",
-  camera: "camera360",
-};
-
 /**
  * Manuālās izcelšanas atslēga - kods + apraksts tā, kā rinda redzama adminā «Komplektācija» tabulā
  * (BMW «S0337A» un «337» - viena atslēga). Glabā melnrakstā `auto_records.equipmentHighlights`.
@@ -528,8 +515,7 @@ export function equipmentHighlightFor(
   return map[equipmentHighlightKey(code, description)];
 }
 
-export const EQUIPMENT_HIGHLIGHTS_MAX = 6;
-/** Manuāli izceltās (admins) - rāda visas līdz šim skaitam (automātiskās tikai līdz 6 kopā). */
+/** Manuāli izceltās (admins) - rāda visas līdz šim skaitam. Automātiskas izcelšanas nav (Nils 05.12). */
 export const EQUIPMENT_HIGHLIGHTS_MANUAL_MAX = 12;
 /** Mazāk opciju - grupēšana nav vajadzīga, rāda vienkāršu sarakstu (bez joslām). */
 export const EQUIPMENT_GROUPING_MIN = 8;
@@ -568,20 +554,6 @@ export function buildEquipmentLayout(items: readonly EquipmentItem[], makeModel:
   const highlights: ClassifiedEquipment[] = unique
     .filter((i) => i.highlight === "on" && (i.description.trim() || i.code.trim()))
     .slice(0, EQUIPMENT_HIGHLIGHTS_MANUAL_MAX);
-  const seen = new Set<EquipmentFeatureId>(highlights.flatMap((i) => (i.feature ? [i.feature] : [])));
-  // 2) Automātiski pēc svara, līdz EQUIPMENT_HIGHLIGHTS_MAX kopā; «off» rindas nekad.
-  const autoOk = (i: ClassifiedEquipment) => i.highlight !== "off" && !i.tech && i.description.trim();
-  for (const f of FEATURE_ORDER) {
-    if (highlights.length >= EQUIPMENT_HIGHLIGHTS_MAX) break;
-    if (seen.has(f)) continue;
-    const dom = FEATURE_DOMINATED_BY[f];
-    if (dom && (seen.has(dom) || unique.some((i) => i.feature === dom && autoOk(i)))) continue;
-    const hit = unique.find((i) => i.feature === f && autoOk(i) && !highlights.includes(i));
-    if (hit) {
-      highlights.push(hit);
-      seen.add(f);
-    }
-  }
   const rest = unique.filter((i) => !highlights.includes(i));
   const groups = (["safety", "comfort", "media", "drive"] as const)
     .map((id) => ({ id, items: rest.filter((i) => i.group === id) }))
@@ -640,7 +612,7 @@ export function dealerEquipmentRowKind(line: { code: string; description: string
   return c.negative ? "negative" : c.tech ? "tech" : "normal";
 }
 
-/** Adminam: kuras rindas šobrīd ir PDF svarīgākajā aprīkojumā (automātiski vai manuāli). */
+/** Adminam: kuras rindas šobrīd ir PDF svarīgākajā aprīkojumā (tikai manuāli izceltās). */
 export function dealerEquipmentHighlightedLines(
   lines: readonly { code: string; description: string }[],
   makeModel: string,

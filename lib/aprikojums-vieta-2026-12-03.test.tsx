@@ -158,13 +158,23 @@ describe("admin «Komplektācija» - zvaigzne «Izcelt» un sakļaujama sadaļa 
     ],
   };
 
+  // 05.12: automātiskas izcelšanas nav - admins izceļ pats.
+  const manual = {
+    [equipmentHighlightKey("S0337A", "M Sport package")]: "on" as const,
+    [equipmentHighlightKey("S0494A", "Seat heating driver/passenger")]: "on" as const,
+  };
+
   it("sakļautā galvenē redzams «N pozīcijas · M izceltas» + izceltās; rindu nav", () => {
     const html = renderHtml(
-      <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" onEquipmentHighlightsChange={() => {}} />,
+      <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" equipmentHighlights={manual} onEquipmentHighlightsChange={() => {}} />,
     );
     const text = renderText(
-      <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" onEquipmentHighlightsChange={() => {}} />,
+      <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" equipmentHighlights={manual} onEquipmentHighlightsChange={() => {}} />,
     );
+    // Bez manuālas izcelšanas - 0 izceltas.
+    expect(
+      renderText(<AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" onEquipmentHighlightsChange={() => {}} />),
+    ).toContain("3 pozīcijas · 0 izceltas");
     // 3 aprīkojuma rindas (M Sport, Live Cockpit, sēdekļu apsilde) + 1 tehniskā (eļļas intervāls) apakšblokā.
     expect(text).toContain("3 pozīcijas · 2 izceltas");
     expect(html).toContain('aria-expanded="false"');
@@ -174,7 +184,7 @@ describe("admin «Komplektācija» - zvaigzne «Izcelt» un sakļaujama sadaļa 
 
   it("atvērta: katrai rindai poga (≥44px telefonā), izceltās atzīmētas", () => {
     const html = renderHtml(
-      <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" onEquipmentHighlightsChange={() => {}} initialOpen initialExtraOpen />,
+      <AdminOutvinDealerReportFields report={report} onChange={() => {}} makeModel="BMW 530D" equipmentHighlights={manual} onEquipmentHighlightsChange={() => {}} initialOpen initialExtraOpen />,
     );
     const buttons = html.match(/data-testid="equipment-highlight-toggle"/g) ?? [];
     expect(buttons.length).toBe(4);
@@ -182,7 +192,7 @@ describe("admin «Komplektācija» - zvaigzne «Izcelt» un sakļaujama sadaļa 
     // Telefonā kodus nerāda (tikai nosaukums + zvaigzne); datorā kods paliek.
     expect(html).toContain('<th class="w-28 px-1.5 py-0.5 max-md:hidden">Kods</th>');
     expect(html.match(/<td class="px-1\.5 py-0\.5 align-top max-md:hidden">/g)?.length).toBe(4);
-    expect(html).toMatch(/aria-pressed="true"[^>]*aria-label="Izcelts automātiski - noņemt izcelšanu: M Sport package"/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*aria-label="Noņemt izcelšanu: M Sport package"/);
     expect(html).toMatch(/aria-pressed="false"[^>]*aria-label="Izcelt: Oil service interval/);
     const rows = html.match(/<tr class="[^"]*"[^>]*>/g)!.filter((r) => r.includes("border-slate-100"));
     expect(rows.filter((r) => r.includes('data-highlighted="1"')).length).toBe(2);

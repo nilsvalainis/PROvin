@@ -2,6 +2,8 @@
 
 Nila lēmums 03.12.2026 (variants A). Kods: `lib/pdf-equipment-groups.ts` (`EQUIPMENT_FEATURE_PRIORITY`, `buildEquipmentLayout`).
 
+> **05.12.2026 (Nils):** automātiskas izcelšanas NAV. «Svarīgākais aprīkojums» PDF = tikai admina manuāli izceltās (zvaigzne «Komplektācija»); ja nav neviena - bloks netiek rādīts. Zemāk aprakstītie svari / secība vairs neizvēlas izcēlumus (paliek tikai kā opciju klasifikācija).
+
 ## Kā sistēma izvēlas
 
 1. Katrai dīlera komplektācijas rindai nosaka «svarīgo opciju» - pēc zināmo kodu tabulas (BMW S-kodi, Mercedes, VW grupas PR kodi) vai apraksta atslēgvārdiem (EN/DE/LV/RU).
