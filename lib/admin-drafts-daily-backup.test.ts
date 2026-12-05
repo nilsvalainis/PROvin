@@ -42,8 +42,14 @@ describe("backup cron vārti", () => {
     const call = (auth: string) =>
       GET(new Request("http://x/api/cron/admin-drafts-daily-backup", { headers: { authorization: auth } }));
     expect((await call("Bearer nope")).status).toBe(403);
+    vi.stubEnv("VERCEL_ENV", "production");
     expect((await call("Bearer vercel-cron")).status).toBe(200);
     expect((await call("Bearer manual")).status).toBe(200);
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(await (await call("Bearer vercel-cron")).json()).toMatchObject({
+      ok: true,
+      skipped: "non-production",
+    });
     vi.unstubAllEnvs();
     vi.doUnmock("@/lib/admin-drafts-daily-backup");
   });

@@ -5,7 +5,9 @@
  */
 import { NextResponse } from "next/server";
 
-import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
+
 import { runCsddPaidAutoSweep } from "@/lib/csdd-paid-auto";
 import { csddPaidAutoEnabled } from "@/lib/csdd-paid-auto-logic";
 
@@ -15,12 +17,9 @@ export const maxDuration = 300;
 
 export async function GET(req: Request) {
   const started = Date.now();
-  const secret = process.env.CRON_SECRET?.trim() ?? "";
-  if (!secret) return NextResponse.json({ error: "missing_cron_secret" }, { status: 503 });
-  if (!bearerMatchesAnySecret(req.headers.get("authorization"), [secret])) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
-  // Izslēgts slēdzis aptur automātiskos darbus (jauna SMS netiek sūtīta); pogas SMS gaidīšana (bez SMS) turpinās.
+  const gate = cronScheduledGate(req.headers.get("authorization"), [process.env.CRON_SECRET]);
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   const autoEnabled = csddPaidAutoEnabled();
   try {
     const out = await runCsddPaidAutoSweep(started + 280_000, { autoEnabled });

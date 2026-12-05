@@ -7,6 +7,7 @@ import { NextResponse, after } from "next/server";
 
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { ORDER_AUTO_INTAKE_FUNCTION_BUDGET_MS, ORDER_AUTO_INTAKE_SAFETY_MS } from "@/lib/order-auto-intake-core";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
 import { orderAutoIntakeRouteGate, runOrderAutoIntake } from "@/lib/order-auto-intake";
 
 export const runtime = "nodejs";
@@ -16,7 +17,8 @@ export const maxDuration = 300;
 export async function POST(req: Request) {
   const startedAt = Date.now();
   const gate = orderAutoIntakeRouteGate(req.headers.get("authorization"));
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
 
   let body: Record<string, unknown> = {};
   try {

@@ -8,6 +8,9 @@
  */
 import { NextResponse } from "next/server";
 
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
+
 import { runDealerDataJob } from "@/lib/dealer-data-job";
 import { sendDealerDataAlertIfNeeded } from "@/lib/dealer-data-alert";
 import {
@@ -16,7 +19,6 @@ import {
   dealerDataJobRetryDue,
 } from "@/lib/dealer-data-job-types";
 import { listUnfinishedDealerDataJobs, upsertDealerDataJob } from "@/lib/dealer-data-job-store";
-import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
 import { retryDealerNoVinFromPlate } from "@/lib/order-plate-vin-resolve";
 import { sweepQuickEvalSmartId } from "@/lib/quick-eval-auto";
 import { sweepThecarapiPhotoWait } from "@/lib/thecarapi-photo-wait-index";
@@ -32,25 +34,11 @@ export const maxDuration = 300;
  */
 const MAX_JOBS_PER_RUN = 1;
 
-function isAuthorized(req: Request): { ok: true } | { ok: false; status: number; error: string } {
-  // Vercel Cron sūta Bearer CRON_SECRET; papildus atbalstām projekta ADMIN_DEALER_DATA_CRON_SECRET.
-  const candidates = [
-    process.env.ADMIN_DEALER_DATA_CRON_SECRET?.trim() ?? "",
-    process.env.CRON_SECRET?.trim() ?? "",
-  ].filter(Boolean);
-  if (candidates.length === 0) return { ok: false, status: 503, error: "missing_cron_secret" };
-  const auth = req.headers.get("authorization")?.trim() ?? "";
-  if (!auth) return { ok: false, status: 401, error: "missing_authorization" };
-  if (!bearerMatchesAnySecret(auth, candidates)) {
-    return { ok: false, status: 403, error: "forbidden" };
-  }
-  return { ok: true };
-}
-
 export async function GET(req: Request) {
+  const gate = cronScheduledGate(req.headers.get("authorization"), [process.env.ADMIN_DEALER_DATA_CRON_SECRET, process.env.CRON_SECRET]);
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   const startedAt = Date.now();
-  const gate = isAuthorized(req);
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
 
   try {
     // Ātrie vērtējumi: gaidošie e.csdd / LTAB, tiklīdz Smart-ID sesija aktīva (citādi viens releja vaicājums).

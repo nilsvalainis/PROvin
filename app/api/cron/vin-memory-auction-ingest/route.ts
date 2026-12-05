@@ -11,7 +11,9 @@
  */
 import { NextResponse } from "next/server";
 
-import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
+
 import { runVinMemoryAuctionIngest } from "@/lib/vin-memory-auction-ingest";
 
 export const runtime = "nodejs";
@@ -19,10 +21,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 export async function GET(req: Request) {
-  const secrets = [process.env.CRON_SECRET, process.env.ADMIN_DRAFT_BACKUP_CRON_SECRET].map((s) => s?.trim() ?? "").filter(Boolean);
-  if (secrets.length === 0) return NextResponse.json({ error: "missing_cron_secret" }, { status: 503 });
-  const auth = req.headers.get("authorization")?.trim() ?? "";
-  if (!bearerMatchesAnySecret(auth, secrets)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  const gate = cronScheduledGate(req.headers.get("authorization"), [process.env.CRON_SECRET, process.env.ADMIN_DRAFT_BACKUP_CRON_SECRET]);
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   try {
     const r = await runVinMemoryAuctionIngest();
     return NextResponse.json(r);

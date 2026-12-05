@@ -5,11 +5,13 @@
  */
 import { NextResponse } from "next/server";
 
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
+
 import { isAdminPushConfigured, sendAdminPush } from "@/lib/admin-push";
 import { adminPushMorningMessage } from "@/lib/admin-push-shared";
 
 import {
-  authorizeMorningSummaryCron,
   buildMorningSummaryEmail,
   getMorningSummaryRecipients,
   isMorningSummarySendSlot,
@@ -24,9 +26,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
-  const gate = authorizeMorningSummaryCron(req.headers.get("authorization"));
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
-
+  const gate = cronScheduledGate(req.headers.get("authorization"), [process.env.CRON_SECRET]);
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   const nowMs = Date.now();
   if (!isMorningSummarySendSlot(nowMs)) {
     return NextResponse.json({ ok: true, skipped: "not_riga_send_hour" });

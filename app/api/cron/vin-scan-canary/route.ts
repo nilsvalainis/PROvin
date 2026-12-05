@@ -6,7 +6,9 @@
  */
 import { NextResponse } from "next/server";
 
-import { authorizeMorningSummaryCron } from "@/lib/admin-morning-summary-email";
+import { cronScheduledGate } from "@/lib/cron-bearer";
+import { respondCronScheduledGate } from "@/lib/cron-route-guard";
+
 import { runVinScanCanaryWithAlert } from "@/lib/vin-scan/canary-run";
 
 export const runtime = "nodejs";
@@ -14,8 +16,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function GET(req: Request) {
-  const gate = authorizeMorningSummaryCron(req.headers.get("authorization"));
-  if (!gate.ok) return NextResponse.json({ error: gate.error }, { status: gate.status });
+  const gate = cronScheduledGate(req.headers.get("authorization"), [process.env.CRON_SECRET]);
+  const blocked = respondCronScheduledGate(gate);
+  if (blocked) return blocked;
   try {
     return NextResponse.json(await runVinScanCanaryWithAlert());
   } catch (e) {
