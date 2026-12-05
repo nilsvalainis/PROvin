@@ -121,8 +121,6 @@ export function MenuGrid({ workspace, catalog, defaultIds, badgeOf, alertOf, hre
     return () => {
       stop = true;
     };
-    // Katalogs un noklusējums nemainās starp renderēšanām; izmaiņa ir apzināta.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -59,7 +60,7 @@ export function IrissAnchoredPopover({
 
   useEffect(() => setMounted(true), []);
 
-  function place() {
+  const place = useCallback(() => {
     const el = anchorRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -78,7 +79,7 @@ export function IrissAnchoredPopover({
       left: placed.left,
       vars: copyThemeVars(el),
     });
-  }
+  }, [anchorRef, align, minWidth, estimatedHeight]);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -93,7 +94,7 @@ export function IrissAnchoredPopover({
       window.removeEventListener("resize", onWin);
       window.removeEventListener("scroll", onWin, true);
     };
-  }, [open, align, minWidth, estimatedHeight]);
+  }, [open, place]);
 
   useEffect(() => {
     if (!open) return;
