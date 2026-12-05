@@ -1,0 +1,32 @@
+{
+  "base": "http://localhost:3000",
+  "scanned": 46,
+  "findings": {
+    "brokenInternal": [],
+    "redirectChains": [],
+    "h1": [],
+    "canonical": [],
+    "robotsUnexpected": [],
+    "jsonLdInvalid": [],
+    "prototypeHtml": [
+      {
+        "path": "/dealer-audit-20-preview.html",
+        "status": 200,
+        "robotsMeta": "noindex, nofollow",
+        "xRobotsTag": "noindex, nofollow"
+      },
+      {
+        "path": "/b2b-hero-login-redesigns.html",
+        "status": 200,
+        "robotsMeta": "noindex, nofollow",
+        "xRobotsTag": "noindex, nofollow"
+      },
+      {
+        "path": "/admin-nav-bar-5.html",
+        "status": 200,
+        "robotsMeta": "noindex, nofollow",
+        "xRobotsTag": "noindex, nofollow"
+      }
+    ]
+  }
+}
