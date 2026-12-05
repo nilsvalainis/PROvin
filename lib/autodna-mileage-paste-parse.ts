@@ -11,6 +11,7 @@ import {
   sortAutoRecordsDescending,
 } from "@/lib/auto-records-paste-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { milesToKmRounded } from "@/lib/miles-to-km";
 import {
   looksLikeMileageHistoryOdometerPaste,
   parseMileageHistoryOdometerPaste,
@@ -69,11 +70,26 @@ function parseAutodnaDateLine(line: string): string {
   return "";
 }
 
+function digitsFromOdometerToken(raw: string): number {
+  const digits = raw.replace(/[^\d]/g, "");
+  return digits ? Number.parseInt(digits, 10) : Number.NaN;
+}
+
 function parseKmFromLine(line: string): string {
   const s = normalizeSpaces(line);
-  const kmOnly = s.match(/^([\d\s]+)\s*km\s*$/i);
+  const kmOnly = s.match(/^([\d\s.,]+)\s*km\s*$/i);
   if (kmOnly) {
     return normalizeAutoRecordsOdometer(kmOnly[1] ?? "") || (kmOnly[1] ?? "").replace(/\D/g, "");
+  }
+  const tkmOnly = s.match(/^([\d\s.,]+)\s*tkm\s*$/i);
+  if (tkmOnly) {
+    const n = digitsFromOdometerToken(tkmOnly[1] ?? "");
+    if (Number.isFinite(n) && n > 0) return String(n * 1000);
+  }
+  const miOnly = s.match(/^([\d\s.,]+)\s*(?:mi|mile|miles)\s*$/i);
+  if (miOnly) {
+    const n = digitsFromOdometerToken(miOnly[1] ?? "");
+    if (Number.isFinite(n) && n > 0) return String(milesToKmRounded(n));
   }
   const inline = s.match(/Odometra\s+rād[īi]jums\s*([\d\s]+)\s*km\b/i);
   if (inline) {
@@ -110,6 +126,25 @@ function rowDedupeKey(r: AutoRecordsServiceRow): string {
   return `${r.date}|${r.odometer}|${r.country.trim().toLowerCase()}`;
 }
 
+/** Vairāki DD.MM.YYYY ieraksti vienā tab-atdalītā rindā → atsevišķas mini-rindkopas. */
+function expandAutodnaMultiEntryRawLine(rawLine: string): string[] {
+  if (!rawLine.includes("\t")) return [rawLine];
+  const tabParts = rawLine.split(/\t/).map((c) => normalizeSpaces(c)).filter(Boolean);
+  if (tabParts.filter((p) => isDateLine(p)).length < 2) return [rawLine];
+  const chunks: string[] = [];
+  let group: string[] = [];
+  for (const part of tabParts) {
+    if (isDateLine(part)) {
+      if (group.length) chunks.push(group.join("\n"));
+      group = [part];
+    } else if (group.length) {
+      group.push(part);
+    }
+  }
+  if (group.length) chunks.push(group.join("\n"));
+  return chunks.length > 1 ? chunks : [rawLine];
+}
+
 /** Parsē AutoDNA vēstures iekopējumu; dublikātus izlaiž; kārto jaunākais augšā. */
 export function parseAutodnaMileagePaste(raw: string): AutoRecordsServiceRow[] {
   const lines = raw.split(/\r?\n/);
@@ -129,18 +164,23 @@ export function parseAutodnaMileagePaste(raw: string): AutoRecordsServiceRow[] {
   };
 
   for (const rawLine of lines) {
-    const line = normalizeSpaces(rawLine);
-    if (isNoiseLine(line)) continue;
+    for (const piece of expandAutodnaMultiEntryRawLine(rawLine)) {
+      const pieceLines = piece.includes("\n") ? piece.split(/\n/) : [piece];
+      for (const pieceLine of pieceLines) {
+        const line = normalizeSpaces(pieceLine);
+        if (isNoiseLine(line)) continue;
 
-    if (isDateLine(line)) {
-      flush();
-      const date = parseAutodnaDateLine(line);
-      if (!date) continue;
-      current = { date, lines: [] };
-      continue;
+        if (isDateLine(line)) {
+          flush();
+          const date = parseAutodnaDateLine(line);
+          if (!date) continue;
+          current = { date, lines: [] };
+          continue;
+        }
+
+        if (current) current.lines.push(line);
+      }
     }
-
-    if (current) current.lines.push(line);
   }
   flush();
 
