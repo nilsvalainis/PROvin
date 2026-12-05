@@ -115,6 +115,8 @@
     "commentLabel": "Комментарий",
     "commentAria": "Комментарий к заказу",
     "commentPlaceholder": "Дополнительные примечания (необязательно)",
+    "tp5GateCta": "Заказать",
+    "tp5PayCta": "Оплатить - {price}",
     "payCta": "ЗАКАЗАТЬ ОТЧЁТЫ {price}",
     "payCtaPack": "ЗАКАЗАТЬ ОТЧЁТЫ {price}",
     "packQty1": "1 отчёт",

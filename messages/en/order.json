@@ -1,6 +1,7 @@
 {
   "Order": {
     "metaTitle": "Order a PROVIN audit",
+    "metaDescription": "Order form: VIN, listing link and contact details. Secure payment via Stripe.",
     "scrollToFormAria": "Order an audit",
     "cancelled": "Payment was cancelled. You can submit the form again.",
     "footnote": "",

@@ -115,6 +115,8 @@
     "commentLabel": "Comment",
     "commentAria": "Order comment",
     "commentPlaceholder": "Extra notes (optional)",
+    "tp5GateCta": "Order",
+    "tp5PayCta": "Pay - {price}",
     "payCta": "ORDER REPORTS {price}",
     "payCtaPack": "ORDER REPORTS {price}",
     "packQty1": "1 report",

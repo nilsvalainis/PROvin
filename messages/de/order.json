@@ -1,6 +1,7 @@
 {
   "Order": {
     "metaTitle": "PROVIN-Audit bestellen",
+    "metaDescription": "Bestellformular: VIN, Link zum Inserat und Kontaktdaten. Sichere Zahlung über Stripe.",
     "scrollToFormAria": "Audit bestellen",
     "cancelled": "Die Zahlung wurde abgebrochen. Sie können das Formular erneut ausfüllen.",
     "footnote": "",
