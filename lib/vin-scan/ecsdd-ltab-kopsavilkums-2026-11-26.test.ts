@@ -72,10 +72,12 @@ describe("LTAB: CSDD API rāda LV numuru -> LTAB nedrīkst teikt «nav reģistr�
     expect(resolveLtabQueryTarget(csdd, VIN)).toEqual({ kind: "skip", reason: "vin_mismatch" });
   });
 
-  it("noņemts no uzskaites e.csdd tekstā -> izlaiž", () => {
+  it("05.12: noņemts no uzskaites e.csdd tekstā, bet ir derīga LV numurzīme -> LTAB tomēr vaicā pēc numura", () => {
     const raw = ECSDD_RAW_LV_ABROAD.replace("Reģistrācijas statuss:\tUzskaitē", "Reģistrācijas statuss:\tNoņemts no uzskaites");
     const { csdd } = vinScanLtabCsddContext({ vin: VIN, plate: "AB1234", api: api({ registrationNumber: "AB1234" }), ecsddRawText: raw });
-    expect(resolveLtabQueryTarget(csdd, VIN)).toEqual({ kind: "skip", reason: "not_registered_lv" });
+    const target = resolveLtabQueryTarget(csdd, VIN);
+    expect(target.kind).toBe("plate");
+    if (target.kind === "plate") expect(target.plate).toBe("AB1234");
   });
 });
 
