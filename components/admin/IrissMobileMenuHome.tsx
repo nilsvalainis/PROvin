@@ -159,9 +159,14 @@ export function IrissMobileMenuHome({
 
   if (waybillOnly) {
     const logout = async () => {
-      await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
-      router.replace("/admin/login");
-      router.refresh();
+      const { adminClientLogout } = await import("@/lib/admin-logout-browser-storage");
+      await adminClientLogout(
+        () => fetch("/api/admin/logout", { method: "POST", credentials: "include" }),
+        () => {
+          router.replace("/admin/login");
+          router.refresh();
+        },
+      );
     };
     return (
       <div className="iriss-mobile-menu-home pb-[max(16px,env(safe-area-inset-bottom))] md:mx-auto md:max-w-md md:pt-6">

@@ -80,9 +80,14 @@ export function IrissStaffAppShell({
   }, [pathname]);
 
   async function logout() {
-    await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
-    router.replace("/admin/login");
-    router.refresh();
+    const { adminClientLogout } = await import("@/lib/admin-logout-browser-storage");
+    await adminClientLogout(
+      () => fetch("/api/admin/logout", { method: "POST", credentials: "include" }),
+      () => {
+        router.replace("/admin/login");
+        router.refresh();
+      },
+    );
   }
 
   // Partneris (tikai Pavadzīmes): nekādas navigācijas - Arhīvs un Iziet ir pašā sākumskatā.
