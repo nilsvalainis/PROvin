@@ -9,12 +9,25 @@ import {
   type AutoRecordsServiceRow,
 } from "@/lib/auto-records-paste-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { isLikelyYearNotOdometerKm, ODOMETER_KM_NUMERIC } from "@/lib/odometer-km-regex";
 
 const DATE_TOKEN =
   /(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}-\d{1,2}-\d{4})/;
 
-const ODOMETER_TOKEN =
-  /(\d{1,3}(?:[,.]\d{3})*|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/i;
+const ODOMETER_TOKEN = new RegExp(
+  `(${ODOMETER_KM_NUMERIC})\\s*(?:km)?(?:\\s*ServiceVisit)?`,
+  "i",
+);
+
+const ODOMETER_EXPLICIT_KM = new RegExp(
+  `(${ODOMETER_KM_NUMERIC}|\\d[\\d\\s]{0,7}(?!\\d))\\s*km\\b`,
+  "i",
+);
+
+/** 19xx/20xx bez km vienības nav nobraukums (tikai km, ne tkm/mi). */
+export function isAutoRecordsYearFalsePositive(km: string, hasExplicitKmUnit: boolean): boolean {
+  return isLikelyYearNotOdometerKm(km, hasExplicitKmUnit);
+}
 
 export function parseFlexibleDateToken(raw: string): string {
   const t = cleanDateInput(raw);
@@ -33,7 +46,7 @@ export function parseFlexibleDateToken(raw: string): string {
 }
 
 export function extractOdometerFromFragment(fragment: string): string {
-  const kmMatch = fragment.match(/([\d]{1,3}(?:[,.]\d{3})*|\d[\d\s]{0,7})\s*km\b/i);
+  const kmMatch = fragment.match(ODOMETER_EXPLICIT_KM);
   if (kmMatch?.[1]) {
     const km = normalizeAutoRecordsOdometer(kmMatch[1]);
     if (km) return km;
@@ -44,10 +57,7 @@ export function extractOdometerFromFragment(fragment: string): string {
   if (!m?.[1]) return "";
   const km = normalizeAutoRecordsOdometer(m[1]);
   if (!km || km.length < 1) return "";
-  /** Neatpazīt ISO gada prefiksu (2023) kā nobraukumu. */
-  if (/^\d{4}$/.test(km) && Number.parseInt(km, 10) >= 1980 && Number.parseInt(km, 10) <= 2100) {
-    return "";
-  }
+  if (isAutoRecordsYearFalsePositive(km, /\bkm\b/i.test(m[0] ?? ""))) return "";
   return km;
 }
 
@@ -77,13 +87,19 @@ export function rowFromDateKmFragment(
 export function scanAutoRecordsDateOdometerPairs(text: string): AutoRecordsServiceRow[] {
   const out: AutoRecordsServiceRow[] = [];
   const seen = new Set<string>();
-  const re =
-    /(\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4})[^\d]{0,160}?(\d{1,3}(?:[,.]\d{3})*|\d{4,7})\s*(?:km)?(?:\s*ServiceVisit)?/gi;
+  const re = new RegExp(
+    `(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[./]\\d{1,2}[./]\\d{4})[^\\d]{0,160}?(${ODOMETER_KM_NUMERIC})\\s*(?:km)?(?:\\s*ServiceVisit)?`,
+    "gi",
+  );
 
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const dateRaw = m[1] ?? "";
     const kmRaw = m[2] ?? "";
+    const kmNorm = normalizeAutoRecordsOdometer(kmRaw);
+    if (!kmNorm || isAutoRecordsYearFalsePositive(kmNorm, /\bkm\b/i.test(m[0] ?? ""))) {
+      continue;
+    }
     const ctx = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 40);
     const row = rowFromDateKmFragment(dateRaw, `${kmRaw} km ${ctx}`);
     if (!row?.date || !row.odometer) continue;
