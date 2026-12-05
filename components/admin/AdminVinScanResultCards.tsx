@@ -1,12 +1,23 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import { ExternalLink } from "lucide-react";
 
 import { vinScanResultCards, type VinScanResultRow } from "@/lib/vin-scan/result-fields";
 
 function Cell({ children }: { children: ReactNode }) {
   return <span className="min-w-0 truncate text-[11px] text-[var(--color-apple-text)]">{children}</span>;
+}
+
+function VinScanPhoto({ src, className }: { src: string; className: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (failed) return <span className={`${className} bg-[#e9e9ee]`} aria-hidden />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" className={className} onError={onceImgOnError(setFailed)} />
+  );
 }
 
 function Kv({ label, value }: { label: string; value: string }) {
@@ -108,10 +119,7 @@ export function AdminVinScanResultCards({ rows, bare = false }: { rows: readonly
                   <Kv label="Cena" value={row.price ?? ""} />
                   <Kv label="Vieta" value={row.venue ?? ""} />
                   <Kv label="Foto" value={row.photoCount ? String(row.photoCount) : ""} />
-                  {row.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={row.photoUrl} alt="" className="mt-1 h-16 w-24 rounded object-cover" />
-                  ) : null}
+                  {row.photoUrl ? <VinScanPhoto src={row.photoUrl} className="mt-1 h-16 w-24 rounded object-cover" /> : null}
                 </li>
               ))}
             </ul>
@@ -128,8 +136,7 @@ export function AdminVinScanResultCards({ rows, bare = false }: { rows: readonly
             </ul>
           ) : null}
           {card.photoUrl && card.auctions.every((row) => row.photoUrl !== card.photoUrl) ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={card.photoUrl} alt="" className="mt-1.5 h-16 w-24 rounded object-cover" />
+            <VinScanPhoto src={card.photoUrl} className="mt-1.5 h-16 w-24 rounded object-cover" />
           ) : null}
           {!card.auctions.length && card.photoCount > 0 ? (
             <div className="mt-1">

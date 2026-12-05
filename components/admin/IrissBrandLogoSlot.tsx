@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import {
   BRAND_LOGO_ADMIN_LIST_SLOT_H_PX,
   BRAND_LOGO_ADMIN_LIST_SLOT_W_PX,
@@ -25,8 +27,10 @@ export function IrissBrandLogoSlot({ brandModel, className = "", fallbackClassNa
   const wide = irissBrandLogoUsesWideLayout(brandModel);
   const shell = `inline-flex shrink-0 items-center justify-center overflow-visible ${className}`.trim();
   const brandLogoAttr = { "data-admin-brand-logo": "1" } as const;
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
 
-  if (!src) {
+  if (!src || broken) {
     return (
       <span
         className={`${shell} text-[11px] font-bold text-slate-600 ${fallbackClassName}`.trim()}
@@ -49,6 +53,7 @@ export function IrissBrandLogoSlot({ brandModel, className = "", fallbackClassNa
         height={BRAND_LOGO_ADMIN_LIST_SLOT_H_PX}
         loading={imgLoading}
         decoding="async"
+        onError={onceImgOnError(setBroken)}
         className="max-h-full object-contain"
         style={
           wide

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 
 /** VIN ar kopēšanas ikonu (bez vārda "Kopēt"); kopē vienmēr PILNU VIN. */
 export function VinCopy({ vin, className = "" }: { vin: string; className?: string }) {
@@ -80,7 +81,7 @@ export function CarImg({
   const src = `/api/admin/iriss-autoparks-v2/pamatdati/${encodeURIComponent(carId)}/foto${version ? `?v=${version}` : ""}`;
   const photo = mounted && !failed ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+    <img src={src} alt="" loading="lazy" onError={onceImgOnError(setFailed)} />
   ) : null;
   return (
     <span className={className} style={{ position: "relative" }}>
@@ -96,6 +97,29 @@ export function CarImg({
         <button type="button" className="ap2-cambtn" onClick={onEditPhoto} aria-label="Mainīt galveno bildi">
           <CameraIcon />
         </button>
+      ) : null}
+    </span>
+  );
+}
+
+/** STOCK / kandidātu bilde virs `CarPlaceholder` (tā pati kā `CarImg`, bet ar brīvu `src`). */
+export function LayeredStockPhoto({
+  src,
+  alt = "",
+  className,
+}: {
+  src: string;
+  alt?: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  return (
+    <span className={className} style={{ position: "relative", display: "block" }}>
+      <CarPlaceholder />
+      {!failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={onceImgOnError(setFailed)} />
       ) : null}
     </span>
   );

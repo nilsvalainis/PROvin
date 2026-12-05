@@ -1,7 +1,8 @@
 "use client";
 
 import { ExternalLink, Star, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import type { IrissListingHitStatus } from "@/lib/iriss-listing-match-client";
 import type { IrissScanFindBucket, IrissScanFindCard } from "@/lib/iriss-scan-finds";
 
@@ -74,6 +75,8 @@ function IrissScanFindRow({
 }) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const [dx, setDx] = useState(0);
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => setImageFailed(false), [card.imageUrl]);
 
   function finish(next: number) {
     if (next <= -SWIPE_PX) onStatus(card, "noraidits");
@@ -109,9 +112,9 @@ function IrissScanFindRow({
         style={{ transform: dx ? `translateX(${dx}px)` : undefined }}
       >
         <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-[var(--s2)]">
-          {card.imageUrl ? (
+          {card.imageUrl && !imageFailed ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={card.imageUrl} alt="" className="h-full w-full object-cover" />
+            <img src={card.imageUrl} alt="" className="h-full w-full object-cover" onError={onceImgOnError(setImageFailed)} />
           ) : null}
         </div>
         <div className="min-w-0">

@@ -24,6 +24,7 @@ import {
   type AuctionArchiveTone,
 } from "@/lib/auction-archive-offer";
 import { formatRigaDayTime } from "@/lib/order-client-marks";
+import { AdminFallbackImg } from "@/components/admin/AdminFallbackImg";
 
 export type AuctionArchivePhotoOption = {
   id: string;
@@ -229,8 +230,7 @@ export function AuctionArchiveSendSection({
                       title={[formatIsoDayLv(p.date), p.caption].filter(Boolean).join(" · ")}
                       className={`relative aspect-[4/3] overflow-hidden rounded border ${on ? "border-[#0061D2] ring-2 ring-[#0061D2]" : "border-slate-200"}`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.thumb!} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <AdminFallbackImg src={p.thumb!} alt="" loading="lazy" className="h-full w-full object-cover" />
                       {on ? (
                         <span className="absolute right-0.5 top-0.5 rounded bg-[#0061D2] px-1 text-[9px] font-bold text-white">
                           {previewIds.indexOf(p.id) + 1}

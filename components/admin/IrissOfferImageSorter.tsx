@@ -16,6 +16,7 @@ import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useS
 import { CSS } from "@dnd-kit/utilities";
 import { Check, Menu, Star, Trash2, Undo2 } from "lucide-react";
 
+import { AdminFallbackImg } from "@/components/admin/AdminFallbackImg";
 import { AdminPhotoLightbox } from "@/components/admin/AdminPhotoLightbox";
 
 import type { IrissOfferAttachment } from "@/lib/iriss-pasutijumi-types";
@@ -81,6 +82,8 @@ function SortableOfferThumb({
   const src = offerImageGridSrc(attachment);
   const selecting = mode === "select";
   const sorting = mode === "sort";
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
 
   return (
     <li
@@ -101,9 +104,15 @@ function SortableOfferThumb({
       aria-label={selecting ? `${selected ? "Noņemt atlasi" : "Atlasīt"}: bilde ${index + 1}` : `Bilde ${index + 1}`}
       onClick={() => (selecting ? onToggle(attachment.id) : sorting ? undefined : onOpen(attachment.id))}
     >
-      {src ? (
+      {src && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element -- data URL / Blob miniatūra
-        <img src={src} alt="" className="pointer-events-none h-full w-full object-cover" draggable={false} />
+        <img
+          src={src}
+          alt=""
+          className="pointer-events-none h-full w-full object-cover"
+          draggable={false}
+          onError={() => setFailed(true)}
+        />
       ) : (
         <span className="pointer-events-none absolute inset-0 bg-slate-200" />
       )}
@@ -394,8 +403,12 @@ export function IrissOfferImageSorter({
         </SortableContext>
         <DragOverlay>
           {activeSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={activeSrc} alt="" className="h-28 w-28 rotate-2 rounded-xl object-cover shadow-xl" />
+            <AdminFallbackImg
+              src={activeSrc}
+              alt=""
+              className="h-28 w-28 rotate-2 rounded-xl object-cover shadow-xl"
+              fallback={<span className="block h-28 w-28 rotate-2 rounded-xl bg-slate-200 shadow-xl" aria-hidden />}
+            />
           ) : null}
         </DragOverlay>
       </DndContext>
