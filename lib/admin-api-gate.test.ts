@@ -229,10 +229,15 @@ describe("decideAdminApiGate", () => {
     ).toEqual({ action: "next" });
   });
 
-  it("skips session and Origin for /api/admin webhook/cron paths", async () => {
+  it("webhook/cron bez Origin apiet sesiju; ar svešu Origin -> forbidden_origin", async () => {
     expect(await decideAdminApiGate(req({ path: "/api/admin/webhooks/stripe", method: "POST" }))).toEqual({
       action: "next",
     });
+    expect(
+      await decideAdminApiGate(
+        req({ path: "/api/admin/webhooks/stripe", method: "POST", origin: "https://evil.example" }),
+      ),
+    ).toEqual({ action: "forbidden_origin" });
     expect(await decideAdminApiGate(req({ path: "/api/admin/cron/morning-summary", method: "POST" }))).toEqual({
       action: "next",
     });

@@ -3,6 +3,7 @@ import "server-only";
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
 import { getMailFromAddress, getMailReplyTo } from "@/lib/email/mail-config";
+import { sanitizeMailSubject } from "@/lib/email/mail-header-sanitize";
 import { isSmtpConfigured } from "@/lib/email/send-transactional";
 
 function transport(): Transporter | null {
@@ -37,7 +38,7 @@ export async function sendTemplateTestEmail(opts: {
     from: getMailFromAddress(),
     to,
     replyTo: getMailReplyTo(),
-    subject: opts.subject,
+    subject: sanitizeMailSubject(opts.subject),
     text: opts.text,
     html: opts.html,
   });

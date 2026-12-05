@@ -35,6 +35,16 @@ export function isUnsafeHttpMethod(method: string): boolean {
   return UNSAFE_METHODS.has(method.toUpperCase());
 }
 
+export function adminApiCrossOriginClientSignal(headers: Headers): boolean {
+  return Boolean(originFromUrl(headers.get("origin")) ?? originFromUrl(headers.get("referer")));
+}
+
+/** CSRF: mutating metodes (ja nav webhook izņēmuma) vai jebkurš pieprasījums ar Origin/Referer. */
+export function adminApiRequiresOriginCheck(method: string, headers: Headers): boolean {
+  if (adminApiCrossOriginClientSignal(headers)) return true;
+  return isUnsafeHttpMethod(method);
+}
+
 export function isAdminApiLoginOrLogoutPath(pathname: string): boolean {
   return (
     pathname === "/api/admin/login" ||
@@ -178,7 +188,12 @@ export async function decideAdminApiGate(
   opts?: AdminApiGateOptions,
 ): Promise<AdminApiGateDecision> {
   const pathname = request.nextUrl.pathname;
-  if (isAdminApiWebhookOrCronPath(pathname)) return { action: "next" };
+  if (isAdminApiWebhookOrCronPath(pathname)) {
+    if (adminApiCrossOriginClientSignal(request.headers) && !adminApiOriginAllowed(request.headers)) {
+      return { action: "forbidden_origin" };
+    }
+    return { action: "next" };
+  }
 
   const demoHeader = request.headers.get(B2B_DEMO_ADMIN_SECRET_HEADER);
   const demoHeaderOk = isAdminB2bDemoApiPath(pathname) && verifyB2bDemoAdminSecret(demoHeader);
@@ -190,7 +205,7 @@ export async function decideAdminApiGate(
     if (access === "forbidden") return { action: "forbidden" };
   }
 
-  if (isUnsafeHttpMethod(request.method) && !adminApiOriginAllowed(request.headers)) {
+  if (adminApiRequiresOriginCheck(request.method, request.headers) && !adminApiOriginAllowed(request.headers)) {
     if (demoHeaderOk) return { action: "next" };
     return { action: "forbidden_origin" };
   }
@@ -203,6 +218,6 @@ export async function decideAdminApiGate(
  * tāda pati CSRF Origin pārbaude kā adminam. GET paliek atvērts (lasīšana, PDF saites).
  */
 export function decidePartnerApiCsrf(request: { method: string; headers: Headers }): "next" | "forbidden_origin" {
-  if (!isUnsafeHttpMethod(request.method)) return "next";
+  if (!adminApiRequiresOriginCheck(request.method, request.headers)) return "next";
   return adminApiOriginAllowed(request.headers) ? "next" : "forbidden_origin";
 }
