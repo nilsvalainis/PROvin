@@ -13,6 +13,7 @@ import {
   isValidB2bWalletTopupCents,
   parseB2bEuroInput,
 } from "@/lib/b2b-wallet";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 
 export function B2bPartnerTopupDialog({
   open,
@@ -59,12 +60,17 @@ export function B2bPartnerTopupDialog({
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/checkout/partner/topup", {
+      const payResult = await clientFetchWithTimeout("/api/checkout/partner/topup", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amountCents, locale }),
       });
+      if (!payResult.ok) {
+        setError(t("payNetwork"));
+        return;
+      }
+      const res = payResult.response;
       const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (res.ok && data.url) {
         window.location.assign(data.url);
@@ -73,8 +79,9 @@ export function B2bPartnerTopupDialog({
       setError(data.error === "amount" ? rangeError : t("payError"));
     } catch {
       setError(t("payNetwork"));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   return (
