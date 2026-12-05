@@ -48,6 +48,7 @@ export type HomeV6HeroCopy = {
     readAll: string;
     prev: string;
     next: string;
+    starsAria: string;
   };
 };
 
@@ -119,6 +120,7 @@ const LV: HomeV6HeroCopy = {
     readAll: "Lasīt visu",
     prev: "Iepriekšējā",
     next: "Nākamā",
+    starsAria: "5 no 5",
   },
 };
 
@@ -190,6 +192,7 @@ const EN: HomeV6HeroCopy = {
     readAll: "Read all",
     prev: "Previous",
     next: "Next",
+    starsAria: "5 out of 5",
   },
 };
 
@@ -261,6 +264,7 @@ const RU: HomeV6HeroCopy = {
     readAll: "Читать полностью",
     prev: "Предыдущий",
     next: "Следующий",
+    starsAria: "5 из 5",
   },
 };
 
@@ -332,6 +336,7 @@ const DE: HomeV6HeroCopy = {
     readAll: "Weiterlesen",
     prev: "Vorherige",
     next: "Nächste",
+    starsAria: "5 von 5",
   },
 };
 

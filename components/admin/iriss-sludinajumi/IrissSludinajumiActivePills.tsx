@@ -25,7 +25,7 @@ export function IrissSludinajumiActivePills({
         >
           <span className="truncate">{pill.label}</span>
           <button type="button" aria-label={`Noņemt filtru: ${pill.label}`} onClick={() => onClear(pill.id)} className="grid h-5 w-5 place-items-center rounded-full hover:bg-[var(--slud-fill2)]">
-            <X className="h-3 w-3" strokeWidth={STROKE} />
+            <X className="h-3 w-3" strokeWidth={STROKE} aria-hidden />
           </button>
         </span>
       ))}
