@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 
 /** Desktop: centrēts modālais logs. Mobilajā: pilnekrāna lapa. */
 export function B2bPartnerDialog({
@@ -26,15 +27,14 @@ export function B2bPartnerDialog({
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKey);
     panelRef.current?.querySelector<HTMLElement>("input, button, select, textarea")?.focus();
+    const releaseScroll = acquireBodyScrollLock();
     return () => {
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);

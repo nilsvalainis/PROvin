@@ -81,10 +81,16 @@ describe("Black Friday publiskās cenas", () => {
     expect(text).not.toContain("17,49");
   });
 
-  it("servera HTML (laiks vēl nav zināms) vienmēr bez akcijas - nav hidratācijas nesakritības", () => {
+  it("bez initialNowMs: nav akcijas (tukšs sākuma stāvoklis)", () => {
     const text = renderText(wrap("lv", true, null, ui));
     expect(text).toContain("REGULAR");
     expect(text).not.toContain("Iepriekšējā cena");
+  });
+
+  it("ar initialNowMs (layout SSR): akcija pirmajā rāmī bez gaidīšanas", () => {
+    const text = renderText(wrap("lv", true, IN, ui));
+    expect(text).toContain("17,49 €");
+    expect(text).toContain("Iepriekšējā cena");
   });
 
   it("19,99 akcija: pārsvītrots 24,99 €, 19,99 €, -20 %, bez Omnibus rindas, bez BF joslas", () => {

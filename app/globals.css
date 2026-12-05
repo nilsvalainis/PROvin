@@ -80,6 +80,8 @@ html {
   background-color: var(--site-html-bg);
   /* Lenis (`LenisProvider` tikai fine pointer): `scroll-behavior: smooth` + Lenis konfliktē */
   scroll-behavior: auto;
+  /* CLS-005: stabila vieta vertikālajai ritjoslai (desktop). */
+  scrollbar-gutter: stable;
   max-width: 100%;
   overflow-x: hidden;
   overflow-x: clip;

@@ -10,6 +10,7 @@ import {
   miniConfirmBody,
   miniConfirmTitle,
 } from "@/lib/test-pricing-5-mini-confirm";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 
 type MiniProps = {
   open: boolean;
@@ -32,11 +33,10 @@ function usePortalOpen(open: boolean, onClose: () => void) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
+    const releaseScroll = acquireBodyScrollLock();
     return () => {
-      document.body.style.overflow = previous;
+      releaseScroll();
       window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);

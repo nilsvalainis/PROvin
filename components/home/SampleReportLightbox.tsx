@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { recordSampleReportClick } from "@/lib/sample-report-click-client";
 import { publicAnchorRel } from "@/lib/seo-crawl-links";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 
 type Props = {
   open: boolean;
@@ -41,11 +42,10 @@ export function SampleReportLightbox({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
+    const releaseScroll = acquireBodyScrollLock();
     return () => {
-      document.body.style.overflow = prev;
+      releaseScroll();
       window.removeEventListener("keydown", onKey);
     };
   }, [open, onClose]);

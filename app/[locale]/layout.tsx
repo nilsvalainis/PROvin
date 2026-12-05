@@ -97,12 +97,15 @@ export default async function LocaleLayout({ children, params }: Props) {
   const messages = pickClientMessages(await getMessages(), CLIENT_MESSAGE_NAMESPACES);
 
   const tMetaDesc = await getTranslations({ locale, namespace: "Meta" });
+  const blackFridayEnabled = blackFridayEnabledFromEnv();
+  /** SSR/CSR pirmais rāmis: akcijas rādījumam (CLS-001/002), ne maksājumam. */
+  const blackFridayInitialNowMs = blackFridayEnabled ? Date.now() : null;
 
   return (
     <RootHtml lang={locale} consentModeDefaults>
     <NextIntlClientProvider locale={locale} messages={messages}>
       <SiteJsonLd locale={locale} description={tMetaDesc("description")} />
-      <BlackFridayProvider enabled={blackFridayEnabledFromEnv()}>
+      <BlackFridayProvider enabled={blackFridayEnabled} initialNowMs={blackFridayInitialNowMs}>
       <LenisProvider>
         <HomeReloadScrollToTop />
         <LocaleHtmlLang />
