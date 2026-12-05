@@ -45,7 +45,7 @@ export {
 export type { GeminiAdminModelTier } from "@/lib/gemini-admin-model-tier";
 export { parseGeminiModelTier } from "@/lib/gemini-admin-model-tier";
 
-/** Admin izvēlētais modelis — Pro vai Flash (bezmaksas/ātrāks tier). */
+/** Admin izvēlētais modelis - Pro vai Flash (bezmaksas/ātrāks tier). */
 export function resolveGeminiAdminModel(tier?: GeminiAdminModelTier | null): string {
   return tier === "flash" ? GEMINI_MODEL_FLASH : GEMINI_MODEL_PRO;
 }
@@ -54,7 +54,7 @@ export function resolveGeminiAdminModel(tier?: GeminiAdminModelTier | null): str
 export const GEMINI_MODEL_FLASH_FALLBACK = GEMINI_MODEL_FLASH;
 
 const LOG_PREFIX = "[admin-gemini]";
-/** Starp lētāku failover modeli — viena pauze, bez atkārtotas primārās raundas. */
+/** Starp lētāku failover modeli - viena pauze, bez atkārtotas primārās raundas. */
 const FAILOVER_STEP_MS = 800;
 
 export function getGeminiApiKeyFromEnv(): string | null {
@@ -68,7 +68,7 @@ function sleep(ms: number): Promise<void> {
 
 /** Viena mēģinājuma griesti; faktisko laiku vēl saīsina pieprasījuma budžets (300s maršruts). */
 const TEXT_REQUEST_TIMEOUT_MS = 280_000;
-/** Web search aģenti — tas pats 300s griests. */
+/** Web search aģenti - tas pats 300s griests. */
 const SEARCH_REQUEST_TIMEOUT_MS = 280_000;
 /** Thinking + redzamais teksts dala šo limitu; 8192 pie Gemini 3 + Search apēda izeju (MAX_TOKENS). */
 const GEMINI_MAX_OUTPUT_TOKENS = 32_000;
@@ -108,25 +108,25 @@ export function formatGeminiSdkError(e: unknown): string {
   if (e instanceof Error) {
     const msg = e.message.trim();
     if (/404.*models\/gemini|is not found for API version/i.test(msg)) {
-      return `Gemini modelis nav pieejams (${msg.match(/models\/[^\s:]+/)?.[0] ?? "model"}) — izmanto gemini-3-flash-preview / gemini-2.5-flash`;
+      return `Gemini modelis nav pieejams (${msg.match(/models\/[^\s:]+/)?.[0] ?? "model"}) - izmanto gemini-3-flash-preview / gemini-2.5-flash`;
     }
     if (/429|quota|rate limit|RESOURCE_EXHAUSTED/i.test(msg)) {
-      return "Gemini API kvota pārsniegta — uzgaidi vai pārbaudi Google AI Studio billing";
+      return "Gemini API kvota pārsniegta - uzgaidi vai pārbaudi Google AI Studio billing";
     }
     if (/503|high\s+demand|SERVICE_UNAVAILABLE/i.test(msg)) {
-      return "Gemini īslaicīgi pārslogots — mēģini vēlreiz pēc brīža";
+      return "Gemini īslaicīgi pārslogots - mēģini vēlreiz pēc brīža";
     }
     if (/API key not valid|API_KEY_INVALID|invalid.*api.?key/i.test(msg)) {
       return "Nederīga GEMINI_API_KEY";
     }
     if (/gemini_empty_content/i.test(msg)) {
-      return "Gemini atgrieza tukšu atbildi — mēģini vēlreiz";
+      return "Gemini atgrieza tukšu atbildi - mēģini vēlreiz";
     }
     if (/ai_incomplete_comment/i.test(msg)) {
-      return "Gemini komentārs nav pabeigts — tokeni ir apmaksāti. Mēģini vēlreiz, lai pabeigtu.";
+      return "Gemini komentārs nav pabeigts - tokeni ir apmaksāti. Mēģini vēlreiz, lai pabeigtu.";
     }
     if (/timeout|ETIMEDOUT|timed\s*out|DEADLINE_EXCEEDED|aborted/i.test(msg)) {
-      return "Gemini pieprasījums pārsniedza laika limitu — mēģini vēlreiz";
+      return "Gemini pieprasījums pārsniedza laika limitu - mēģini vēlreiz";
     }
     return msg || "unknown";
   }
@@ -276,7 +276,7 @@ export async function geminiGenerateJsonFromParts(opts: {
   });
 }
 
-/** Structured Outputs — obligāts JSON atbilstoši responseSchema. */
+/** Structured Outputs - obligāts JSON atbilstoši responseSchema. */
 export async function geminiGenerateJsonWithSchema(opts: {
   model: string;
   systemInstruction: string;
@@ -439,7 +439,7 @@ export async function geminiGenerateText(opts: GeminiTextOptions): Promise<strin
   });
 }
 
-/** Eksperta PDF komentāri — pēc ģenerēšanas normalizē vārdu krājumu un rindkopu formātu. */
+/** Eksperta PDF komentāri - pēc ģenerēšanas normalizē vārdu krājumu un rindkopu formātu. */
 export async function geminiGenerateExpertText(opts: GeminiTextOptions & {
   maxLen?: number;
 }): Promise<string> {
@@ -457,7 +457,7 @@ export async function geminiGenerateExpertText(opts: GeminiTextOptions & {
   }
 }
 
-/** Vārdu krājums bez rindkopu pārformatēšanas — e-pasts, checklist u.c. */
+/** Vārdu krājums bez rindkopu pārformatēšanas - e-pasts, checklist u.c. */
 export async function geminiGenerateTextWithVocabulary(
   opts: GeminiTextOptions,
 ): Promise<string> {
@@ -651,7 +651,7 @@ async function geminiGenerateTextWithGoogleSearchOnce(
   throw new Error(lastErr);
 }
 
-/** Google Search Grounding — REST v1beta ar modeļu failover. */
+/** Google Search Grounding - REST v1beta ar modeļu failover. */
 export async function geminiGenerateTextWithGoogleSearch(
   opts: GeminiTextOptions & { maxOutputTokens?: number },
 ): Promise<string> {

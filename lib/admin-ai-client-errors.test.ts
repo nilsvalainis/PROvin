@@ -67,7 +67,7 @@ describe("formatAdminAiFetchError", () => {
     const msg = formatAdminAiFetchError(
       {
         error: "generation_failed",
-        detail: "Anthropic API limits pārsniegts — uzgaidi vai pārbaudi Anthropic Console billing",
+        detail: "Anthropic API limits pārsniegts - uzgaidi vai pārbaudi Anthropic Console billing",
       },
       { status: 429 },
     );

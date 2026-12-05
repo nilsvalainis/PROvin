@@ -10,7 +10,7 @@ import { emitAdminAiUsage, isAiUsageSummary } from "@/lib/ai-usage";
 import { rememberGeneratedAiDraft } from "@/lib/admin-ai-draft-client";
 
 export type AdminAiStreamOptions = {
-  /** Dzīvais teksts, kamēr modelis raksta — tikai priekšskatījumam. */
+  /** Dzīvais teksts, kamēr modelis raksta - tikai priekšskatījumam. */
   onPreview: (text: string) => void;
   signal?: AbortSignal;
 };
@@ -28,7 +28,7 @@ function parseSseEvents(buffer: string, onEvent: (event: AiStreamEvent) => void)
       try {
         onEvent(JSON.parse(json) as AiStreamEvent);
       } catch {
-        // pusē pārrauts notikums — nākamais ienāks vesels
+        // pusē pārrauts notikums - nākamais ienāks vesels
       }
     }
   }
@@ -86,9 +86,9 @@ export async function generateAdminAiText(
   parseSseEvents(`${buffer}\n\n`, handle);
 
   if (completed === undefined) {
-    // Straume nogriezta pusvārdā — apmaksātais priekšskatījums nedrīkst pazust.
+    // Straume nogriezta pusvārdā - apmaksātais priekšskatījums nedrīkst pazust.
     return preview.trim()
-      ? { ok: false, error: "AI: savienojums pārtrūka — teksts nav pabeigts", text: preview.trim() }
+      ? { ok: false, error: "AI: savienojums pārtrūka - teksts nav pabeigts", text: preview.trim() }
       : { ok: false, error: httpFallback };
   }
 
@@ -110,7 +110,7 @@ export async function generateAdminAiText(
   }
 
   return preview.trim()
-    ? { ok: false, error: "AI: savienojums pārtrūka — teksts nav pabeigts", text: preview.trim() }
+    ? { ok: false, error: "AI: savienojums pārtrūka - teksts nav pabeigts", text: preview.trim() }
     : { ok: false, error: httpFallback };
 }
 
