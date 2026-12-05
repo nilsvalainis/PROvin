@@ -8,6 +8,11 @@ import {
   analyzeListingPasteForSalesContextWithGroq,
   getGroqApiKeyFromEnv,
 } from "@/lib/admin-ai-polish-lv";
+import {
+  payloadTooLargeResponse,
+  readJsonBodyLimited,
+  REQUEST_BODY_LIMIT_AI_ANALYZE_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
@@ -30,12 +35,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "missing_groq_key" }, { status: 503 });
     }
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
+    const parsed = await readJsonBodyLimited(req, REQUEST_BODY_LIMIT_AI_ANALYZE_JSON_BYTES);
+    if (!parsed.ok) {
+      if (parsed.reason === "too_large") return payloadTooLargeResponse();
       return NextResponse.json({ error: "invalid_json" }, { status: 400 });
     }
+    const body = parsed.value;
     if (!body || typeof body !== "object") {
       return NextResponse.json({ error: "invalid_body" }, { status: 400 });
     }

@@ -10,6 +10,11 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { createListingPeek, isListingPeekRateLimitExempt } from "@/lib/listing-peek-store";
 import { getAdminSession } from "@/lib/admin-auth";
 import { runQuickEvalAuto } from "@/lib/quick-eval-auto";
+import {
+  payloadTooLargeResponse,
+  readJsonBodyLimited,
+  REQUEST_BODY_LIMIT_LISTING_PEEK_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const runtime = "nodejs";
 /**
@@ -37,12 +42,12 @@ function rateLimitedJson(retryAfterSec: number, error: string) {
 export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
+  const parsed = await readJsonBodyLimited(req, REQUEST_BODY_LIMIT_LISTING_PEEK_JSON_BYTES);
+  if (!parsed.ok) {
+    if (parsed.reason === "too_large") return payloadTooLargeResponse();
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
+  const body = parsed.value;
 
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });

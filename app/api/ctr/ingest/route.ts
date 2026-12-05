@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 
 import { parseCtrDocumentChunk, parseCtrFinalize, verifyCtrIngestToken } from "@/lib/checkthisreg-ingest-logic";
 import { finalizeCtrIngest, receiveCtrDocumentChunk, retryCtrPending } from "@/lib/checkthisreg-ingest";
+import {
+  payloadTooLargeResponse,
+  readJsonBodyLimited,
+  REQUEST_BODY_LIMIT_CTR_INGEST_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,13 +26,15 @@ export async function POST(req: Request) {
   if (!verifyCtrIngestToken(req.headers.get("authorization"))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  let body: Record<string, unknown> = {};
-  try {
-    const parsed = (await req.json()) as unknown;
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed as Record<string, unknown>;
-  } catch {
+  const json = await readJsonBodyLimited(req, REQUEST_BODY_LIMIT_CTR_INGEST_JSON_BYTES);
+  if (!json.ok) {
+    if (json.reason === "too_large") return payloadTooLargeResponse();
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
+  const body =
+    json.value && typeof json.value === "object" && !Array.isArray(json.value) ?
+      (json.value as Record<string, unknown>)
+    : {};
   const fail = (e: unknown) => {
     console.error("[ctr-ingest] failed", e instanceof Error ? e.message.slice(0, 160) : "unknown");
     return { status: "error" as const, error: "internal" };

@@ -2,6 +2,11 @@ import { after, NextResponse } from "next/server";
 import { verifyDropboxWebhookSignature } from "@/lib/dropbox-webhook-signature";
 import { runAutoparksDropboxSync } from "@/lib/iriss-autoparks-dropbox-sync";
 import { runIrissPavadzimesDropboxSync } from "@/lib/iriss-pavadzimes-store";
+import {
+  payloadTooLargeResponse,
+  readRawBodyLimited,
+  REQUEST_BODY_LIMIT_WEBHOOK_RAW_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -29,7 +34,11 @@ export async function POST(req: Request) {
   if (!secret) {
     return NextResponse.json({ error: "dropbox_not_configured" }, { status: 503 });
   }
-  const raw = await req.text();
+  const body = await readRawBodyLimited(req, REQUEST_BODY_LIMIT_WEBHOOK_RAW_BYTES);
+  if (!body.ok) {
+    return payloadTooLargeResponse();
+  }
+  const raw = body.text;
   const sig = req.headers.get("X-Dropbox-Signature");
   if (!verifyDropboxWebhookSignature(raw, sig, secret)) {
     return NextResponse.json({ error: "invalid_signature" }, { status: 403 });

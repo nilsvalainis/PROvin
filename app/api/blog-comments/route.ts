@@ -3,6 +3,11 @@ import { appendBlogComment, listPublicBlogComments } from "@/lib/blog/comment-st
 import { getBlogPost } from "@/lib/blog/posts";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  payloadTooLargeResponse,
+  readJsonBodyLimited,
+  REQUEST_BODY_LIMIT_BLOG_COMMENT_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const runtime = "nodejs";
 
@@ -30,12 +35,12 @@ export async function POST(request: Request) {
     return badRequest("Too many comments. Try again later.", 429);
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
+  const parsed = await readJsonBodyLimited(request, REQUEST_BODY_LIMIT_BLOG_COMMENT_JSON_BYTES);
+  if (!parsed.ok) {
+    if (parsed.reason === "too_large") return payloadTooLargeResponse();
     return badRequest("Invalid JSON.");
   }
+  const body = parsed.value;
 
   if (!body || typeof body !== "object") return badRequest("Invalid body.");
   const b = body as Record<string, unknown>;

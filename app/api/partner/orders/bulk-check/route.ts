@@ -1,12 +1,19 @@
 import { NextResponse } from "next/server";
 import { resolveActiveB2bPartner } from "@/lib/b2b-partner-auth";
 import {
+  capBulkVinTokens,
   classifyBulkVinTokens,
   splitVinPaste,
   summarizeBulkVinKinds,
 } from "@/lib/b2b-partner-bulk-vin";
 import { parseSpreadsheetFirstColumn } from "@/lib/b2b-partner-bulk-vin-xlsx";
 import { findPartnerVinOrdersMap } from "@/lib/b2b-partner-vin-dedup";
+import {
+  BULK_CHECK_MAX_PASTE_TOKENS,
+  BULK_CHECK_MAX_TEXT_CHARS,
+  readJsonBodyLimited,
+  REQUEST_BODY_LIMIT_PARTNER_BULK_CHECK_JSON_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +26,7 @@ async function readInput(req: Request): Promise<
   const ct = req.headers.get("content-type") ?? "";
   if (ct.includes("multipart/form-data")) {
     const form = await req.formData();
-    const text = String(form.get("text") ?? "");
+    const text = String(form.get("text") ?? "").slice(0, BULK_CHECK_MAX_TEXT_CHARS);
     const parseOnly = form.get("parseOnly") === "1" || form.get("parseOnly") === "true";
     const file = form.get("file");
     let fileTokens: string[] = [];
@@ -37,17 +44,19 @@ async function readInput(req: Request): Promise<
     }
     return { ok: true, text, fileTokens, parseOnly };
   }
-  let raw: { text?: unknown; tokens?: unknown; parseOnly?: unknown };
-  try {
-    raw = (await req.json()) as typeof raw;
-  } catch {
+  const parsed = await readJsonBodyLimited(req, REQUEST_BODY_LIMIT_PARTNER_BULK_CHECK_JSON_BYTES);
+  if (!parsed.ok) {
+    if (parsed.reason === "too_large") {
+      return { ok: false, error: "payload_too_large", status: 413 };
+    }
     return { ok: false, error: "bad_request", status: 400 };
   }
-  const text = typeof raw.text === "string" ? raw.text : "";
+  const raw = parsed.value as { text?: unknown; tokens?: unknown; parseOnly?: unknown };
+  const text = typeof raw.text === "string" ? raw.text.slice(0, BULK_CHECK_MAX_TEXT_CHARS) : "";
   const extra = Array.isArray(raw.tokens)
     ? raw.tokens
         .filter((item): item is string => typeof item === "string")
-        .flatMap((item) => splitVinPaste(item))
+        .flatMap((item) => splitVinPaste(item.slice(0, BULK_CHECK_MAX_TEXT_CHARS)))
     : [];
   return {
     ok: true,
@@ -68,9 +77,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: input.error }, { status: input.status });
   }
 
-  const tokens = [...splitVinPaste(input.text), ...input.fileTokens];
+  const merged = [...splitVinPaste(input.text), ...input.fileTokens];
+  const { tokens, truncated: tokensTruncated } = capBulkVinTokens(merged, BULK_CHECK_MAX_PASTE_TOKENS);
   if (input.parseOnly) {
-    return NextResponse.json({ ok: true, tokens });
+    return NextResponse.json({
+      ok: true,
+      tokens,
+      ...(tokensTruncated ? { truncated: true } : {}),
+    });
   }
 
   const uniqueForLookup = [...new Set(tokens.map((token) => token.trim()).filter(Boolean))];
@@ -82,7 +96,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     rows: classified.rows,
-    truncated: classified.truncated,
+    truncated: classified.truncated || tokensTruncated,
     counts: summarizeBulkVinKinds(classified.rows),
   });
 }

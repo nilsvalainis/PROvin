@@ -63,6 +63,11 @@ import { isSafeB2bPartnerId } from "@/lib/b2b-partner-account";
 import { isB2bWalletTopupFulfillment } from "@/lib/b2b-partner-orders";
 import { handleStripeChargeEvent, isStripeChargeAdjustmentEvent } from "@/lib/stripe-charge-events";
 import { updateStripePaymentAdjustment } from "@/lib/stripe-payment-adjustments-store";
+import {
+  payloadTooLargeResponse,
+  readRawBodyLimited,
+  REQUEST_BODY_LIMIT_WEBHOOK_RAW_BYTES,
+} from "@/lib/read-request-body-limited";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -620,7 +625,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "STRIPE_WEBHOOK_SECRET nav iestatīts" }, { status: 500 });
   }
 
-  const raw = await req.text();
+  const body = await readRawBodyLimited(req, REQUEST_BODY_LIMIT_WEBHOOK_RAW_BYTES);
+  if (!body.ok) {
+    return payloadTooLargeResponse();
+  }
+  const raw = body.text;
   const sig = (await headers()).get("stripe-signature");
   if (!sig) {
     return NextResponse.json({ error: "Nav stripe-signature" }, { status: 400 });
