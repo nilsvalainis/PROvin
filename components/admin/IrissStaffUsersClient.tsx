@@ -303,8 +303,13 @@ export function IrissStaffUsersClient() {
                         {initials(user.name)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-medium text-[var(--iriss-ink)]">{user.name}</span>
-                        <span className="block truncate text-[12px] text-[var(--iriss-ink-2)]">
+                        <span className="block truncate text-[14px] font-medium text-[var(--iriss-ink)]" title={user.name}>
+                          {user.name}
+                        </span>
+                        <span
+                          className="block truncate text-[12px] text-[var(--iriss-ink-2)]"
+                          title={user.email || undefined}
+                        >
                           {user.email || "env administrators"}
                         </span>
                       </span>

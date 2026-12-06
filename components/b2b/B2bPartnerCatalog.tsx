@@ -292,7 +292,10 @@ function GuaranteeBlock({ title, body, infoAria }: { title: string; body: string
       <span className="flex shrink-0 text-emerald-300">
         <ShieldCheck className={LUCIDE_ICON_CLASS} aria-hidden />
       </span>
-      <p className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold leading-snug text-emerald-100 sm:text-[0.875rem]">
+      <p
+        className="min-w-0 flex-1 truncate text-[0.8125rem] font-bold leading-snug text-emerald-100 sm:text-[0.875rem]"
+        title={title}
+      >
         {title}
       </p>
       <GuaranteeInfoTip body={body} infoAria={infoAria} />

@@ -159,7 +159,9 @@ export function MobileDealerOrderPanelView(p: MobileDealerOrderPanelViewProps) {
             {shown.map((r, i) => (
               <div key={i} className="amx-sv">
                 <span className="amx-mut tabular-nums">{r.date}</span>
-                <span className="min-w-0 truncate">{r.works || "-"}</span>
+                <span className="min-w-0 truncate" title={r.works || undefined}>
+                  {r.works || "-"}
+                </span>
                 <span className="tabular-nums">{r.km}</span>
               </div>
             ))}

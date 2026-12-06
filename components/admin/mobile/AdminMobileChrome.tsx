@@ -73,12 +73,17 @@ export function AdminMobileTopBar({
                 className={`min-w-0 truncate font-bold tracking-tight text-[var(--label)] ${
                   hasBack ? "text-[17px] leading-none" : "text-[34px] leading-none"
                 }`}
+                title={title}
               >
                 {title}
               </h1>
               {hasBack ? null : <AdminWorkspaceSwitch />}
             </div>
-            {subtitle ? <p className="mt-0.5 truncate text-[13px] text-[var(--label-secondary)]">{subtitle}</p> : null}
+            {subtitle ? (
+              <p className="mt-0.5 truncate text-[13px] text-[var(--label-secondary)]" title={subtitle}>
+                {subtitle}
+              </p>
+            ) : null}
           </div>
           {trailing ? <div className="flex shrink-0 items-center gap-1.5">{trailing}</div> : null}
         </div>
@@ -116,6 +121,7 @@ export function AdminMobileTopBar({
                 } ${
                   hasBack ? (wrapTitle ? "text-[17px] leading-tight" : "text-[17px] leading-none") : title.length > 10 ? "text-[28px] leading-none" : "text-[34px] leading-none"
                 }`}
+                title={title}
               >
                 {title}
               </h1>
@@ -125,6 +131,7 @@ export function AdminMobileTopBar({
                 className={`mt-0.5 text-[13px] text-[var(--label-secondary)] ${
                   monoSubtitle ? "font-mono tracking-[0.02em] [overflow-wrap:anywhere]" : "truncate"
                 }`}
+                title={subtitle}
               >
                 {subtitle}
               </p>

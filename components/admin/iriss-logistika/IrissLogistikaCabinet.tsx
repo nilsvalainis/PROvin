@@ -815,7 +815,9 @@ function DocPresentRow({ doc, badge }: { doc: CabinetDocument; badge?: string })
   return (
     <li className="flex items-center justify-between gap-2 rounded-xl border border-[#eef1f4] bg-white px-3 py-2">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold">{doc.title}</p>
+        <p className="truncate text-[13px] font-semibold" title={doc.title}>
+          {doc.title}
+        </p>
         <p className="truncate text-[11.5px] text-[var(--ink2)]">
           {chip ? <span className="iriss-log-status-chip mr-1">{chip}</span> : null}
           {doc.createdAt ? formatLogisticsDate(doc.createdAt.slice(0, 10)) : ""}
@@ -845,8 +847,14 @@ function DocMissingRow({ label, hint, onUpload }: { label: string; hint: string;
   return (
     <li className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#d2d2d7] px-3 py-2">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold text-[var(--ink3)]">{label}</p>
-        {hint ? <p className="truncate text-[11px] text-[var(--ink3)]">{hint}</p> : null}
+        <p className="truncate text-[13px] font-semibold text-[var(--ink3)]" title={label}>
+          {label}
+        </p>
+        {hint ? (
+          <p className="truncate text-[11px] text-[var(--ink3)]" title={hint}>
+            {hint}
+          </p>
+        ) : null}
       </div>
       {onUpload ? (
         <label className="iriss-log-btn-sec h-8 shrink-0 cursor-pointer px-2.5 text-[12px]">
