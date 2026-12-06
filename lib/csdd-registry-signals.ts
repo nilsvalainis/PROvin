@@ -103,6 +103,8 @@ export type CsddRegistrySignals = {
     text: string;
     notRegistered: boolean;
     removedFromRegister: boolean;
+    /** Statuss «Eksports» (auto izvests no Latvijas) - NAV «uzskaitē». */
+    exported: boolean;
     /** „atļauts piedalīties ceļu satiksmē līdz” DD.MM.YYYY; tukšs, ja nav norādīts. */
     allowedUntil: string;
     /** `null`, ja termiņš nav zināms. */
@@ -196,6 +198,7 @@ export function parseCsddRegistrySignals(
   const statusText = oneLine(String(csdd.registrationStatus ?? "").trim() || statusRaw, 160);
   const statusHay = `${statusText}\n${statusRaw}`;
   const removedFromRegister = /noņemts\s+no\s+uzskaites/i.test(statusHay);
+  const exported = /eksport|\bizvests\b|\bexport/i.test(statusHay);
   const allowedUntil = lvDate(statusHay.match(/līdz\s+(\d{2}[./]\d{2}[./]\d{4})/i)?.[1] ?? "");
   const allowedMs = allowedUntil ? lvDateToUtcMs(allowedUntil) : null;
 
@@ -244,6 +247,7 @@ export function parseCsddRegistrySignals(
       text: statusText,
       notRegistered: isCsddNotRegisteredStatus(statusHay),
       removedFromRegister,
+      exported,
       allowedUntil,
       permitExpired: allowedMs == null ? null : allowedMs < today,
     },
@@ -379,6 +383,8 @@ export function buildCsddRegistrySignalFactLines(csdd: CsddFormFields | null | u
 
   if (s.status.notRegistered) {
     lines.push("- Reģistrācijas statuss: nav reģistrēts Latvijā (pirms lietošanas jāreģistrē; reģistrācijas ilgumu Latvijā nerakstīt).");
+  } else if (s.status.exported) {
+    lines.push("- Reģistrācijas statuss: eksports (auto izvests no Latvijas; NAV uzskaitē) - nerakstīt, ka auto ir uzskaitē vai reģistrēts Latvijā.");
   } else if (s.status.removedFromRegister) {
     if (s.status.allowedUntil) {
       lines.push(

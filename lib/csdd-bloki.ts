@@ -231,6 +231,13 @@ export type CsddWarning = {
 const W = {
   registration: { lv: "Reģistrācija", en: "Registration", ru: "Регистрация", de: "Zulassung" },
   removed: { lv: "Noņemts no uzskaites", en: "Deregistered", ru: "Снят с учёта", de: "Abgemeldet" },
+  exported: { lv: "Eksports", en: "Exported", ru: "Экспорт", de: "Exportiert" },
+  exportedNote: {
+    lv: "Auto izvests no Latvijas, uzskaitē nav",
+    en: "Vehicle exported from Latvia, not registered",
+    ru: "Автомобиль вывезен из Латвии, на учёте не состоит",
+    de: "Fahrzeug aus Lettland ausgeführt, nicht zugelassen",
+  },
   permitExpired: {
     lv: "Atļauja beigusies {d}",
     en: "Road permit expired {d}",
@@ -342,7 +349,15 @@ export function buildCsddWarnings(
   const s = parseCsddRegistrySignals(csdd, nowMs);
   const out: CsddWarning[] = [];
 
-  if (s.status.removedFromRegister) {
+  if (s.status.exported && !s.status.removedFromRegister) {
+    out.push({
+      id: "registration",
+      tone: "neutral",
+      label: w("registration", lang),
+      value: w("exported", lang),
+      note: w("exportedNote", lang),
+    });
+  } else if (s.status.removedFromRegister) {
     const d = s.status.allowedUntil;
     if (d && s.status.permitExpired) {
       out.push({
