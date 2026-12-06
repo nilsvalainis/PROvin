@@ -2,7 +2,7 @@ import { formatLvCalendarDay, rigaClockHour } from "@/lib/admin-riga-calendar";
 import type { MorningQueueItem, MorningSummary } from "@/lib/admin-morning-summary";
 import { formatAdminCostPercent, formatAdminCostUsd, shortCostLabel, type CostAlert } from "@/lib/admin-costs";
 import { morningSummaryEmailHtml } from "@/lib/email/html-templates";
-import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
+import { cronSecretGate } from "@/lib/cron-bearer";
 
 /** Vercel Cron ir UTC: 05:00 = 08:00 EEST, 06:00 = 08:00 EET. Handleris sūta tikai Rīgas 08:00. */
 export const MORNING_SUMMARY_CRON_UTC_SCHEDULE = "0 5,6 * * *";
@@ -31,12 +31,7 @@ export function authorizeMorningSummaryCron(
   authorization: string | null | undefined,
   secret: string | undefined = process.env.CRON_SECRET,
 ): { ok: true } | { ok: false; status: number; error: string } {
-  const expected = secret?.trim() ?? "";
-  if (!expected) return { ok: false, status: 503, error: "missing_cron_secret" };
-  const auth = authorization?.trim() ?? "";
-  if (!auth) return { ok: false, status: 401, error: "missing_authorization" };
-  if (!bearerMatchesAnySecret(auth, [expected])) return { ok: false, status: 403, error: "forbidden" };
-  return { ok: true };
+  return cronSecretGate(authorization, [secret]);
 }
 
 function itemLine(item: MorningQueueItem): { title: string; detail: string } {
