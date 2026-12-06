@@ -79,7 +79,7 @@ export function emptyOilIntervalChart(): OilIntervalChartState {
 function clampOemKm(n: number | null): number | null {
   if (n == null || !Number.isFinite(n)) return null;
   const v = Math.round(n);
-  if (v < 3_000 || v > 40_000) return null;
+  if (v < 3_000 || v > 60_000) return null;
   return v;
 }
 
