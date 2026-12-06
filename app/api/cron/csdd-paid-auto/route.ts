@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 
 import { bearerMatchesAnySecret } from "@/lib/cron-bearer";
+import { beginCronRunLock, endCronRunLock } from "@/lib/cron-run-lock";
 import { runCsddPaidAutoSweep } from "@/lib/csdd-paid-auto";
 import { csddPaidAutoEnabled } from "@/lib/csdd-paid-auto-logic";
 
@@ -22,11 +23,19 @@ export async function GET(req: Request) {
   }
   // Izslēgts slēdzis aptur automātiskos darbus (jauna SMS netiek sūtīta); pogas SMS gaidīšana (bez SMS) turpinās.
   const autoEnabled = csddPaidAutoEnabled();
+
+  const lock = await beginCronRunLock("csdd-paid-auto", 280_000, started);
+  if (!lock.acquired && lock.reason === "overlap") {
+    return NextResponse.json({ ok: true, skipped: true, reason: "overlap" });
+  }
+
   try {
     const out = await runCsddPaidAutoSweep(started + 280_000, { autoEnabled });
     return NextResponse.json({ ok: true, ...(autoEnabled ? {} : { disabled: true }), ...out });
   } catch (e) {
     console.error("[cron/csdd-paid-auto] failed", e instanceof Error ? e.message : "unknown");
     return NextResponse.json({ error: "sweep_failed" }, { status: 500 });
+  } finally {
+    if (lock.acquired) await endCronRunLock(lock);
   }
 }

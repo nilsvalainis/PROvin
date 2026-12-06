@@ -14,6 +14,7 @@ import {
   readSourceBlockPhotoJpeg,
   writeSourceBlockPhotoJpeg,
 } from "@/lib/admin-source-block-photo-store";
+import { deleteAdminPhotosBatch } from "@/lib/admin-photo-batch-delete";
 import { jpegFromAdminPhotoUpload } from "@/lib/admin-photo-normalize";
 import { formRequestsWatermarkCover } from "@/lib/admin-photo-watermark";
 import {
@@ -178,13 +179,23 @@ export async function DELETE(req: Request) {
     if (deleteAll) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectSourceBlockPhotoIdsFromWorkspace(draft?.workspace ?? null)];
-      await Promise.all(ids.map((id) => deleteSourceBlockPhoto(sessionId, id)));
-      return NextResponse.json({ ok: true, deleted: ids.length });
+      const batch = await deleteAdminPhotosBatch(ids, (id) => deleteSourceBlockPhoto(sessionId, id));
+      return NextResponse.json({
+        ok: batch.failedIds.length === 0,
+        deleted: batch.deleted,
+        requested: batch.requested,
+        failedIds: batch.failedIds,
+      });
     }
 
     if (photoIds.length > 0) {
-      await Promise.all(photoIds.map((id) => deleteSourceBlockPhoto(sessionId, id.trim())));
-      return NextResponse.json({ ok: true, deleted: photoIds.length });
+      const batch = await deleteAdminPhotosBatch(photoIds, (id) => deleteSourceBlockPhoto(sessionId, id));
+      return NextResponse.json({
+        ok: batch.failedIds.length === 0,
+        deleted: batch.deleted,
+        requested: batch.requested,
+        failedIds: batch.failedIds,
+      });
     }
 
     if (!isSafeSourceBlockPhotoId(photoId)) {

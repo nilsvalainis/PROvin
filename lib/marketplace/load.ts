@@ -39,10 +39,9 @@ import {
   MOBILE_DE_CIRCUIT_OPEN_REASON,
 } from "@/lib/marketplace/mobile-de-guard";
 import {
-  readMarketplaceListingsState,
+  mutateMarketplaceListingsState,
   readMobileDeCircuit,
   readMarketplaceUsageMonth,
-  writeMarketplaceListingsState,
   writeMobileDeCircuit,
   writeMarketplaceUsageMonth,
 } from "@/lib/marketplace/store";
@@ -349,8 +348,6 @@ export async function loadMarketplaceForOrder(input: MarketplaceLoadInput): Prom
   const grouped = collapseMarketplaceListings(assignMarketplaceGroupIds(collected));
   const compared = attachMarketplacePriceCompare(grouped);
   const stored = compared.map((item) => storedFromNormalized(item, orderId));
-  const previous = await readMarketplaceListingsState();
-  const nextItems = collapseMarketplaceListingsByOrder(mergeStored(previous.items, stored));
   const runId = `mkt-${now.replace(/[:.]/g, "-")}-${orderId.slice(0, 8)}`;
   const usage = await readMarketplaceUsageMonth(marketplaceMonthKey(new Date(now)));
   usage.capUsd = marketplaceMonthlyUsdCap();
@@ -368,6 +365,7 @@ export async function loadMarketplaceForOrder(input: MarketplaceLoadInput): Prom
       trigger,
     });
   }
+  const finishedAt = new Date().toISOString();
   const run: MarketplaceRunRecord = {
     id: runId,
     orderId,
@@ -384,17 +382,23 @@ export async function loadMarketplaceForOrder(input: MarketplaceLoadInput): Prom
     keptCount: stored.length,
     rejectedCount: Math.max(0, collected.length - stored.length),
     startedAt,
-    finishedAt: new Date().toISOString(),
+    finishedAt,
     status: stored.length > 0 ? (notes.length ? "partial" : "ok") : notes.length ? "failed" : "ok",
     trigger,
     note: notes.join(" "),
     apifyRunIds,
   };
-  const write = await writeMarketplaceListingsState({
-    version: 1,
-    updatedAt: run.finishedAt,
-    items: nextItems,
-    runs: [...previous.runs, run].slice(-MARKETPLACE_RUNS_KEEP),
+  const write = await mutateMarketplaceListingsState((previous) => {
+    const nextItems = collapseMarketplaceListingsByOrder(mergeStored(previous.items, stored));
+    return {
+      next: {
+        version: 1,
+        updatedAt: finishedAt,
+        items: nextItems,
+        runs: [...previous.runs, run].slice(-MARKETPLACE_RUNS_KEEP),
+      },
+      result: true as const,
+    };
   });
   if (!write.ok) {
     return {

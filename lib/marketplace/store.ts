@@ -1,6 +1,7 @@
 import "server-only";
 
 import { get, put } from "@vercel/blob";
+import { mutateJsonDocument } from "@/lib/blob-json-cas";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -267,18 +268,39 @@ export async function readMarketplaceListingsState(): Promise<MarketplaceListing
   return normalizeMarketplaceListingsState(raw);
 }
 
-export async function writeMarketplaceListingsState(
-  state: MarketplaceListingsState,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function mutateMarketplaceListingsState<R>(
+  mutate: (
+    state: MarketplaceListingsState,
+  ) => { next: MarketplaceListingsState; result: R } | { result: R },
+): Promise<{ ok: true; value: R } | { ok: false; error: string }> {
   const r = resolveStorage();
   if (r.kind === "disabled") return { ok: false, error: "store_disabled" };
+  const blobPath =
+    r.kind === "blob" ? `${r.prefix}${LISTINGS_FILENAME}` : null;
+  const fsPath = r.kind === "fs" ? path.join(r.dir, LISTINGS_FILENAME) : null;
   try {
-    const clean = normalizeMarketplaceListingsState(state);
-    await writeJson(r, LISTINGS_FILENAME, JSON.stringify(clean, null, 2));
-    return { ok: true };
+    const value = await mutateJsonDocument<MarketplaceListingsState, R>({
+      blobPathname: blobPath,
+      token: r.kind === "blob" ? r.token : null,
+      filesystemPath: fsPath,
+      empty: emptyMarketplaceListingsState,
+      parse: (t) => normalizeMarketplaceListingsState(JSON.parse(t) as unknown),
+      serialize: (state) => JSON.stringify(normalizeMarketplaceListingsState(state), null, 2),
+      mutate,
+    });
+    return { ok: true, value };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+export async function writeMarketplaceListingsState(
+  state: MarketplaceListingsState,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const clean = normalizeMarketplaceListingsState(state);
+  const res = await mutateMarketplaceListingsState(() => ({ next: clean, result: true as const }));
+  if (!res.ok) return res;
+  return { ok: true };
 }
 
 export async function readMarketplaceUsageMonth(month = marketplaceMonthKey()): Promise<MarketplaceUsageMonth> {
