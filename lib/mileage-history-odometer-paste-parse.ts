@@ -6,14 +6,14 @@
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import {
   formatAutoRecordsDateForOutput,
-  normalizeAutoRecordsOdometer,
   sortAutoRecordsDescending,
 } from "@/lib/auto-records-paste-parse";
+import { readOdometerKm } from "@/lib/odometer-parse";
 
 const HEADER_RE =
   /^(mileage\s+history|reported\s+odometer\s+readings|odometer\s+readings?)$/i;
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const ODOMETER_KM_RE = /^([\d,]+)\s*km\s*$/i;
+const ODOMETER_KM_RE = /^[\d\s.,]+\s*km\s*$/i;
 
 function normalizeSpaces(s: string): string {
   return s.replace(/\u00a0/g, " ").replace(/[;]+$/g, "").trim();
@@ -38,9 +38,8 @@ function parseIsoDateLine(line: string): string {
 }
 
 function parseOdometerKmLine(line: string): string {
-  const m = line.match(ODOMETER_KM_RE);
-  if (!m) return "";
-  return normalizeAutoRecordsOdometer(m[1] ?? "");
+  if (!ODOMETER_KM_RE.test(line)) return "";
+  return readOdometerKm(line);
 }
 
 /** Vai teksts izskatās pēc Mileage history odometra žurnāla. */

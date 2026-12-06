@@ -21,6 +21,7 @@ import { iso3ToIso2 } from "@/lib/iso3166-alpha3";
 import { clipVendorDamageField } from "@/lib/damage-zones";
 import { reattachLatvianPdfDiacritics } from "@/lib/pdf-text-normalize";
 import { sanitizePdfTextForParsing } from "@/lib/pdf-text-sanitize-for-parse";
+import { readOdometerKm } from "@/lib/odometer-parse";
 
 export const CARVERTICAL_TIMELINE_TITLE = "Transportlīdzekļa ierakstu laikposms";
 
@@ -253,7 +254,16 @@ export function parseCarverticalOdometerLine(line: string): AutoRecordsServiceRo
     if (date && km) return { date, odometer: km, country: "" };
   }
 
-  return null;
+  const dated = s.match(/^(\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.\d{4})\.?\s*[---]?\s*(.*)$/i);
+  if (!dated) return null;
+  const date = normalizeCarVerticalDateToken(dated[1] ?? "");
+  if (!date) return null;
+  let tail = (dated[2] ?? "").trim();
+  const countryHit = matchLeadingCountryNameLv(tail);
+  if (countryHit) tail = countryHit.rest;
+  const km = readOdometerKm(tail, { convertMiles: true });
+  if (!km) return null;
+  return { date, odometer: km, country: countryHit?.country ?? "" };
 }
 
 function parseCarverticalOdometerLines(text: string): AutoRecordsServiceRow[] {
