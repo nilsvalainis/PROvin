@@ -130,24 +130,24 @@ function iso2FromUsCaLocation(raw: string): string | null {
 
   const paren = t.match(/^(.+?)\s*\(([A-Za-z]{2})\)\s*$/);
   if (paren) {
-    const nameKey = normalizeCountryKey(paren[1]!);
-    const code = paren[2]!.toLowerCase();
+    const nameKey = normalizeCountryKey(paren[1] ?? "");
+    const code = (paren[2] ?? "").toLowerCase();
     if (US_STATE_NAME_KEYS.has(nameKey) || US_STATE_CODES.has(code)) return "US";
     if (CA_PROVINCE_NAME_KEYS.has(nameKey) || CA_PROVINCE_CODES.has(code)) return "CA";
   }
 
   const commaCode = t.match(/,\s*([A-Za-z]{2})(?:\s+\d{5}(?:-\d{4})?)?$/);
   if (commaCode) {
-    const code = commaCode[1]!.toLowerCase();
+    const code = (commaCode[1] ?? "").toLowerCase();
     if (US_STATE_CODES.has(code)) return "US";
     if (CA_PROVINCE_CODES.has(code)) return "CA";
   }
 
   const stZip = t.match(/^([A-Za-z]{2})\s+\d{5}(?:-\d{4})?$/);
-  if (stZip && US_STATE_CODES.has(stZip[1]!.toLowerCase())) return "US";
+  if (stZip && US_STATE_CODES.has((stZip[1] ?? "").toLowerCase())) return "US";
 
   const caPost = t.match(/^([A-Za-z]{2})\s+[A-Za-z]\d[A-Za-z]/);
-  if (caPost && CA_PROVINCE_CODES.has(caPost[1]!.toLowerCase())) return "CA";
+  if (caPost && CA_PROVINCE_CODES.has((caPost[1] ?? "").toLowerCase())) return "CA";
 
   for (const part of t.split(/[,;/|]/)) {
     const key = normalizeCountryKey(part);

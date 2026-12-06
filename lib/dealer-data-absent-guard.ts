@@ -65,8 +65,9 @@ function dealerAbsentReplacement(sentence: string): string {
   const body = sentence.slice(head.length).trimEnd();
   if (!body) return sentence;
   const m = body.match(CLAUSE_SPLIT_RE);
-  if (m && RECOMMENDATION_RE.test(m[2]!) && !sentenceMentionsDealerData(m[2]!)) {
-    return `${head}${capitalize(m[2]!.trim())}${trailing}`;
+  const clause = m?.[2] ?? "";
+  if (m && clause && RECOMMENDATION_RE.test(clause) && !sentenceMentionsDealerData(clause)) {
+    return `${head}${capitalize(clause.trim())}${trailing}`;
   }
   return head;
 }

@@ -378,10 +378,12 @@ const TAXI_KIND_LABEL: Record<DealerTaxiSignalKind, string> = {
 function taxiSignalText(signals: readonly DealerTaxiSignal[]): { kind: DealerTaxiSignalKind; text: string } {
   const taxi = signals.filter((s) => s.kind === "taxi");
   const pick = taxi.length > 0 ? taxi : signals;
-  const kind = pick[0]!.kind;
+  const first = pick[0];
+  if (!first) return { kind: "taxi", text: "" };
+  const kind = first.kind;
   const codes = pick.map((s) => /^(\d{3})\b/.exec(s.text)?.[1]).filter((c): c is string => Boolean(c));
   if (codes.length >= 2) return { kind, text: `${TAXI_KIND_LABEL[kind]} kodi ${codes.join(" + ")} rūpnīcas komplektācijā` };
-  return { kind, text: `${TAXI_KIND_LABEL[kind]} pazīme: ${pick[0]!.text}` };
+  return { kind, text: `${TAXI_KIND_LABEL[kind]} pazīme: ${first.text}` };
 }
 
 const TOTAL_LOSS_RE =

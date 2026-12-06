@@ -881,8 +881,8 @@ export function buildIrissPdPublicContent(c: IrissPdContent): IrissPdPublicConte
     technical: c.assessmentOn ? c.technical : "",
     note: c.assessmentOn ? c.note : "",
   };
-  const any = Object.values(out).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)));
-  return any ? out : null;
+  const hasContent = Object.values(out).some((v) => (Array.isArray(v) ? v.length > 0 : Boolean(v)));
+  return hasContent ? out : null;
 }
 
 const FACT_LABELS: Array<[keyof IrissPdVehicle, string]> = [

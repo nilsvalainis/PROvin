@@ -322,7 +322,7 @@ export function reportPhotoCountFromText(source: VendorArchiveSource, text: stri
   }
   let started = false;
   let sum = 0;
-  let any = false;
+  let sawRows = false;
   /** Sadaļas galvene: «Arhīva fotogrāfijas / Ierakstu skaits: 0» vai «… / Pārbaudīts, dati nav reģistrēti». */
   let header: number | null = null;
   for (let i = 0; i < lines.length; i++) {
@@ -340,10 +340,10 @@ export function reportPhotoCountFromText(source: VendorArchiveSource, text: stri
     const m = /^(?:\d{1,2}\.\d{1,2}\.\d{4}|\d{1,2}\.\d{4}|\d{4}-\d{2}-\d{2})?\.? ?fotografijas:? ?(\d{1,3})$/.exec(l) ?? /^(\d{1,3}) fotografijas$/.exec(l);
     if (m) {
       sum += Number(m[1]);
-      any = true;
+      sawRows = true;
     }
   }
-  if (any) return header != null ? Math.max(sum, header) : sum;
+  if (sawRows) return header != null ? Math.max(sum, header) : sum;
   return header;
 }
 

@@ -129,7 +129,8 @@ async function decline(rec: IrissPiedavajums, reasonRaw: unknown, at: string) {
     return json({ ok: false, error: "retry" }, 503);
   }
   const saved = res.record;
-  const reason = saved.messages.at(-1)?.kind === "decline" ? saved.messages.at(-1)!.text : "";
+  const lastMessage = saved.messages.at(-1);
+  const reason = lastMessage?.kind === "decline" ? lastMessage.text : "";
   after(() => notifyIrissPdDeclined(saved, reason));
   return json({ ok: true, state: "declined" });
 }
