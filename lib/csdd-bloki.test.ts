@@ -619,3 +619,28 @@ describe("CSDD sadaļas sākums (03.12, variants A, bez dublēšanas)", () => {
     expect(rows.map((r) => r.title)).not.toContain("Ir aizliegumi");
   });
 });
+
+describe("05.12/06.12: CSDD statuss «Eksports» nav «Uzskaitē»", () => {
+  const raw = "Reģistrācijas dati\nReģistrācijas numurs\tAB1234\nStatuss\tEksports\nMarka, modelis\tBMW M340D XDRIVE\n";
+
+  it("signāli atpazīst eksportu, nevis uzskaiti", () => {
+    const s = parseCsddRegistrySignals({ ...emptyCsddFields(), rawUnprocessedData: raw, registrationStatus: "Eksports" });
+    expect(s.status.exported).toBe(true);
+    expect(s.status.removedFromRegister).toBe(false);
+    const lines = buildCsddRegistrySignalFactLines({ ...emptyCsddFields(), rawUnprocessedData: raw, registrationStatus: "Eksports" }).join("\n");
+    expect(lines).toMatch(/eksports/i);
+    expect(lines).toMatch(/NAV uzskaitē/);
+  });
+
+  it("brīdinājumu kartīte «Reģistrācija» rāda Eksports", () => {
+    const w = buildCsddWarnings({ ...emptyCsddFields(), rawUnprocessedData: raw, registrationStatus: "Eksports" }, "lv");
+    const reg = w.find((x) => x.id === "registration");
+    expect(reg?.value).toBe("Eksports");
+    expect(reg?.note).toMatch(/izvests no Latvijas/);
+  });
+
+  it("parasts statuss «Uzskaitē» eksports netiek atzīmēts", () => {
+    const s = parseCsddRegistrySignals({ ...emptyCsddFields(), rawUnprocessedData: "Reģistrācijas statuss: Uzskaitē\n", registrationStatus: "Uzskaitē" });
+    expect(s.status.exported).toBe(false);
+  });
+});

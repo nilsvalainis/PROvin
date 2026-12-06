@@ -293,7 +293,7 @@ export function buildCsddKpis(
   const status = (form.registrationStatus ?? "").trim();
   const regWarn = b?.warnings.find((w) => w.id === "registration");
   if (status || regWarn) {
-    const removed = Boolean(regWarn) || /noņemts|izslēgts|deregist|abgemeld/i.test(status);
+    const removed = Boolean(regWarn) || /noņemts|izslēgts|deregist|abgemeld|eksport|izvests/i.test(status);
     out.push({
       tone: removed ? "neu" : "",
       label: csddBlokiT("kpiRegistration", lang),
