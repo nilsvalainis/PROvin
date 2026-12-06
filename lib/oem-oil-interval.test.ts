@@ -7,6 +7,11 @@ import {
 } from "@/lib/oem-oil-interval";
 
 describe("parseOemOilIntervalFromText", () => {
+  it("06.12: 50 000 km / 24 mēn. (VW Crafter OE Service Schedule) netiek atmests", () => {
+    expect(parseOemOilIntervalFromText("Ražotāja intervāls: 50 000 km / 24 mēn.")).toEqual({ km: 50_000, kmMin: null, months: 24 });
+    expect(parseOemOilIntervalFromText("Ražotāja intervāls: 80 000 km / 24 mēn.")).toBeNull();
+  });
+
   it("reads the canonical first line", () => {
     expect(
       parseOemOilIntervalFromText("Ražotāja intervāls: 30 000 km / 24 mēn. (N47D20, Longlife maksimums)"),

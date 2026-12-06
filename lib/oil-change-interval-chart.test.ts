@@ -3,6 +3,7 @@ import { emptyAutoRecordsBlock } from "@/lib/admin-source-blocks";
 import { emptyAutoRecordsServiceWorkRow } from "@/lib/auto-records-service-works";
 import {
   buildOilIntervalSeriesForBlock,
+  normalizeOilIntervalChart,
   oilRowsFromServiceWorks,
   resolveOilIntervalChartRows,
 } from "@/lib/oil-change-interval-chart";
@@ -114,5 +115,12 @@ describe("oil-change-interval-chart", () => {
     const html = buildOilChangeIntervalPdfHtml(buildOilIntervalSeriesForBlock(block));
     expect(html).not.toContain("pdf-oil-int__note");
     expect(html).not.toMatch(/Vidējie rādītāji rēķināti/i);
+  });
+});
+
+describe("06.12: normalizeOilIntervalChart pieņem OEM 50 000 km", () => {
+  it("oemKm 50 000 paliek, 80 000 tiek atmests", () => {
+    expect(normalizeOilIntervalChart({ rows: [], oemKm: 50_000, oemMonths: 24 })?.oemKm).toBe(50_000);
+    expect(normalizeOilIntervalChart({ rows: [], oemKm: 80_000 })?.oemKm ?? null).toBeNull();
   });
 });

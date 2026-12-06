@@ -25,7 +25,7 @@ const OEM_UNKNOWN_RE = /Ražotāja intervāls:\s*nav\b/i;
 
 function parseKmToken(raw: string | undefined): number | null {
   const km = Number((raw ?? "").replace(/\s+/g, ""));
-  if (!Number.isFinite(km) || km < 3_000 || km > 40_000) return null;
+  if (!Number.isFinite(km) || km < 3_000 || km > 60_000) return null;
   return km;
 }
 
