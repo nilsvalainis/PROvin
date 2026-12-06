@@ -6,7 +6,7 @@ exports[`template snapshots (default text) > snapshot block.audits_cta 1`] = `
   "subject": undefined,
   "text": "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.
 
-Pasūtīt: https://provin.lv",
+Pasūtīt: https://www.provin.lv/lv?plan=audits",
 }
 `;
 
@@ -543,7 +543,7 @@ a{text-decoration:none}
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Oficiālā dīlera dati iegūti no ražotāja starptautiskās dīleru servisa datubāzes. Tajā redzami tikai tie ieraksti, kurus serviss nodevis ražotāja centrālajai sistēmai; vietējo servisu iekšējie ieraksti var neparādīties.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Summa: 24,99 € (atgriezīsim uz to pašu karti).</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži jau tajā pašā dienā.</p></td></tr>
-<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-line" style="border:1px solid #e4e7eb;border-radius:14px;"><tr><td class="m-pad2" style="padding:20px 22px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.</p><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://provin.lv" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Pasūtīt PROVIN AUDITU</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr></table></td></tr>
+<tr><td class="m-pad" style="padding:22px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="c-line" style="border:1px solid #e4e7eb;border-radius:14px;"><tr><td class="m-pad2" style="padding:20px 22px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.</p><div style="height:20px;line-height:20px;font-size:1px;">&nbsp;</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" class="m-full"><tr><td align="center" bgcolor="#0061D2" style="border-radius:999px;background-color:#0061D2;"><a href="https://www.provin.lv/lv?plan=audits" target="_blank" class="m-btn" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px;">Pasūtīt PROVIN AUDITU</a></td></tr></table><div style="height:8px;line-height:8px;font-size:1px;">&nbsp;</div></td></tr></table></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.</p></td></tr>
 <tr><td class="m-pad" style="padding:14px 36px 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><p class="c-ink" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:24px;color:#16181d;margin:0;">Ar cieņu,<br/>PROVIN.LV</p></td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -566,7 +566,7 @@ Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži 
 
 Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.
 
-Pasūtīt: https://provin.lv
+Pasūtīt: https://www.provin.lv/lv?plan=audits
 
 Ja ir jautājumi vai pamanāt kļūdu, rakstiet mums - atbildiet uz šo e-pastu.
 
@@ -878,10 +878,10 @@ a{text-decoration:none}
 <p style="margin:0 0 4px;font-size:14px;line-height:1.55;color:#646b76;">PROVIN AUDITS: visaptveroša auto vēstures un risku izpēte.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 10px;">
 <tr><td align="left" bgcolor="#0061D2" style="border-radius:9999px;background-color:#0061D2;">
-<a href="https://provin.lv/?plan=audits#home-hero" target="_blank" style="display:inline-block;padding:14px 28px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:700;line-height:1.25;color:#ffffff !important;text-decoration:none;border-radius:9999px;">Pasūtīt</a>
+<a href="https://www.provin.lv/lv?plan=audits" target="_blank" style="display:inline-block;padding:14px 28px;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:700;line-height:1.25;color:#ffffff !important;text-decoration:none;border-radius:9999px;">Pasūtīt</a>
 </td></tr>
 </table>
-<p style="margin:0 0 18px;font-size:12px;line-height:1.45;color:#646b76;">Ja poga neatveras: <a href="https://provin.lv/?plan=audits#home-hero" style="color:#0061D2;text-decoration:underline;">https://provin.lv/?plan=audits#home-hero</a></p>
+<p style="margin:0 0 18px;font-size:12px;line-height:1.45;color:#646b76;">Ja poga neatveras: <a href="https://www.provin.lv/lv?plan=audits" style="color:#0061D2;text-decoration:underline;">https://www.provin.lv/lv?plan=audits</a></p>
 <p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:#16181d;">Ar cieņu,<br/><span style="color:#646b76;font-weight:600;">PROVIN.LV</span></p>
 </td></tr>
 <tr><td class="m-pad" style="padding:26px 36px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td class="c-hr" height="1" style="height:1px;line-height:1px;font-size:1px;background-color:#e4e7eb;">&nbsp;</td></tr></table></td></tr>
@@ -904,7 +904,7 @@ https://www.ss.lv/…
 Pielikumā 2 fotogrāfijas.
 
 
-Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU: https://provin.lv/?plan=audits#home-hero
+Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU: https://www.provin.lv/lv?plan=audits
 
 Ar cieņu,
 PROVIN.LV",
@@ -1968,7 +1968,7 @@ Nauda kontā parasti ir redzama 1-7 dienu laikā (atkarībā no bankas), bieži 
 
 Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.
 
-Pasūtīt: https://provin.lv
+Pasūtīt: https://www.provin.lv/lv?plan=audits
 
 Ja rodas jautājumi, rakstiet šeit vai uz info@provin.lv.
 

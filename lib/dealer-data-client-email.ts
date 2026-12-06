@@ -18,6 +18,7 @@ import { provinEmailSubject } from "@/lib/email/email-subject";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 
 import { DEALER_NO_DATA_AUDIT_CTA_URL } from "@/lib/messages/shared-blocks";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
 
 export { DEALER_NO_DATA_AUDIT_CTA_URL };
@@ -40,7 +41,7 @@ export function dealerNoDataAuditCtaBlock(): string {
   return [
     "Ja auto vēl tikai plānojat pirkt, iesakām PROVIN AUDITU: padziļinātu vēstures pārbaudi ar nobraukuma, bojājumu un risku analīzi.",
     "",
-    `Pasūtīt: ${DEALER_NO_DATA_AUDIT_CTA_URL}`,
+    `Pasūtīt: ${publicAuditsPlanCtaUrl()}`,
   ].join("\n");
 }
 

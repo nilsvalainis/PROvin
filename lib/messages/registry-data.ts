@@ -325,9 +325,9 @@ export const MESSAGE_TEMPLATE_DEFS: MessageTemplateDef[] = [
       {
         key: "piedavajums_cta",
         label: "Piedāvājuma aicinājums (AUDITS / Dīlera dati / tukšs)",
-        sample: "Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU: https://provin.lv/?plan=audits#home-hero",
+        sample: "Pirms pirkuma pārbaudiet pilnu auto vēsturi ar PROVIN AUDITU: https://www.provin.lv/lv?plan=audits",
       },
-      { key: "audits_cta_saite", label: "Piedāvājuma saite", sample: "https://provin.lv/?plan=audits#home-hero" },
+      { key: "audits_cta_saite", label: "Piedāvājuma saite", sample: "https://www.provin.lv/lv?plan=audits" },
       { key: "paraksts", label: "Paraksts", sample: defaultSignOffBlock(), required: true },
     ],
     htmlKind: "listing_peek",
