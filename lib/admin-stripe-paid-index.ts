@@ -149,11 +149,47 @@ async function mutateStripePaidIndex(
 
 export async function writeStripePaidIndex(rows: AdminOrderRow[]): Promise<void> {
   const sorted = [...rows].sort((a, b) => b.created - a.created);
-  await mutateStripePaidIndex((prev) => ({
+  await mutateStripePaidIndex(() => ({
     version: 1,
     updatedAt: new Date().toISOString(),
     rows: sorted,
   }));
+}
+
+/**
+ * Atomiski apvieno pilno Stripe sarakstu ar pašreizējo indeksu CAS cikla iekšpusē,
+ * lai vienlaicīgi ienākušie webhook upsert ieraksti netiktu pārrakstīti.
+ */
+export async function mergeAndWriteStripePaidIndex(
+  fromStripe: AdminOrderRow[],
+  nowUnix?: number,
+): Promise<AdminOrderRow[]> {
+  const paths = stripePaidIndexPaths();
+  const sortedFromStripe = [...fromStripe].sort((a, b) => b.created - a.created);
+  if (!paths.token && !paths.filesystemPath) {
+    return sortedFromStripe;
+  }
+  const merged = await mutateJsonDocument<StripePaidIndexDoc, AdminOrderRow[]>({
+    blobPathname: paths.blobPathname,
+    token: paths.token,
+    filesystemPath: paths.filesystemPath,
+    empty: emptyStripePaidIndex,
+    parse: (t) => normalizeDoc(JSON.parse(t) as unknown) ?? emptyStripePaidIndex(),
+    serialize: (doc) => JSON.stringify(doc),
+    mutate: (prev) => {
+      const nextRows = mergePaidIndexAfterStripeRefresh(fromStripe, prev.rows, nowUnix);
+      return {
+        next: {
+          version: 1,
+          updatedAt: new Date().toISOString(),
+          rows: nextRows,
+        },
+        result: nextRows,
+      };
+    },
+  });
+  invalidateStripePaidListCache();
+  return merged;
 }
 
 export async function upsertStripePaidIndexRow(row: AdminOrderRow): Promise<void> {

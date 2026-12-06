@@ -36,7 +36,7 @@ export async function putBlobBodyIfMatch(opts: {
   token: string;
   /** ETag no pēdējā `get()` - drīkst būt vājš. `null` = pirmā rakstīšana. */
   etag: string | null;
-  /** `true`, ja objekts jau tika nolasīts šajā mēģinājumā. */
+  /** `true`, ja objekts jau tika pārbaudīts šajā mēģinājumā (arī tad, ja tā vēl nav: tad `allowOverwrite: false`). */
   seen: boolean;
   contentType?: string;
 }): Promise<BlobPutEtagResult> {
@@ -77,7 +77,7 @@ export async function writeBlobBodyWithConflictRetry(opts: {
         body: opts.body,
         token: opts.token,
         etag: snap?.etag ?? null,
-        seen: snap != null,
+        seen: true,
         contentType: opts.contentType,
       });
       return;

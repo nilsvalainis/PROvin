@@ -23,12 +23,11 @@ import {
   getCachedPaidCheckoutSessions,
 } from "@/lib/admin-stripe-cache";
 import {
-  mergePaidIndexAfterStripeRefresh,
+  mergeAndWriteStripePaidIndex,
   readStripePaidIndex,
   shouldRefreshStripePaidIndexInBackground,
   shouldRefreshStripePaidIndexSync,
   upsertStripePaidIndexRow,
-  writeStripePaidIndex,
 } from "@/lib/admin-stripe-paid-index";
 import { getStripe } from "@/lib/stripe";
 import {
@@ -266,10 +265,12 @@ async function fetchPaidCheckoutSessionsUncached(): Promise<AdminOrderRow[]> {
 
 async function refreshStripePaidIndexFromStripe(): Promise<AdminOrderRow[]> {
   const rows = await fetchPaidCheckoutSessionsUncached();
-  const current = (await readStripePaidIndex())?.rows ?? [];
-  const merged = mergePaidIndexAfterStripeRefresh(rows, current);
-  await writeStripePaidIndex(merged);
-  return merged;
+  try {
+    return await mergeAndWriteStripePaidIndex(rows);
+  } catch (err) {
+    console.warn("[admin-orders] stripe paid index persist failed", err);
+    return rows;
+  }
 }
 
 async function resolvePaidCheckoutSessions(): Promise<AdminOrderRow[]> {

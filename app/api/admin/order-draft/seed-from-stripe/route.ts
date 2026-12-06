@@ -6,9 +6,9 @@ import {
   patchOrderDraft,
   readOrderDraft,
 } from "@/lib/admin-order-draft-store";
+import { orderEditsEtag } from "@/lib/admin-order-edits-merge";
 import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
 import { classifyOrderVinOrPlateInput } from "@/lib/order-vin-plate-resolution";
-import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
 
 export const runtime = "nodejs";
 
@@ -90,15 +90,15 @@ export async function POST(req: Request) {
   const persisted = isOrderDraftStoreEnabled();
   if (persisted) {
     const result = await patchOrderDraft(sessionId, { orderEdits: orderEdits }, {
-      expectedWorkspaceRevision: prev?.workspaceRevision,
+      expectedOrderEditsEtag: orderEditsEtag(prevEdits),
     });
     if (!result.ok) {
       if (result.error === "store_disabled") {
         return NextResponse.json({ error: "store_disabled" }, { status: 503 });
       }
-      if (result.error === "stale_revision") {
+      if (result.error === "stale_order_edits" || result.error === "stale_revision") {
         return NextResponse.json(
-          { error: "stale_revision", currentRevision: result.currentRevision },
+          { error: result.error, currentRevision: result.currentRevision },
           { status: 409 },
         );
       }

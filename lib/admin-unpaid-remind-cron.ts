@@ -4,7 +4,7 @@ import { sendAdminPush } from "@/lib/admin-push";
 import { adminPushUnpaidOrdersMessage } from "@/lib/admin-push-shared";
 import { listUnpaidAdminOrders } from "@/lib/admin-unpaid-orders";
 import { markUnpaidNudged, selectUnpaidForAdminNudge } from "@/lib/admin-unpaid-remind-cron-core";
-import { isCronNotifyStoreDurable, readCronNotifyEntries, writeCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
+import { isCronNotifyStoreDurable, readCronNotifyEntries, updateCronNotifyEntries } from "@/lib/cron-notify-dedupe-store";
 
 const SCOPE = "unpaid-orders";
 
@@ -34,6 +34,6 @@ export async function runUnpaidOrdersAdminReminder(nowMs = Date.now()): Promise<
   if (sent === 0) {
     return { ok: true, pending: rows.length, notified: 0, pushSent: 0, skipped: "push_not_delivered" };
   }
-  await writeCronNotifyEntries(SCOPE, markUnpaidNudged(notified, fresh, nowMs));
+  await updateCronNotifyEntries(SCOPE, (cur) => markUnpaidNudged(cur, fresh, nowMs));
   return { ok: true, pending: rows.length, notified: fresh.length, pushSent: sent };
 }
