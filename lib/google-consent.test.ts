@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- testu mock signatūras */
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { CONSENT_STORAGE_KEY } from "./cookie-consent";

@@ -164,7 +164,7 @@ describe("iriss match props", () => {
   it("does not use `in` on a null status map", () => {
     const hitStatus = null;
     expect(() => {
-      "listing-1" in (hitStatus as unknown as object);
+      void ("listing-1" in (hitStatus as unknown as object));
     }).toThrow(TypeError);
     expect(irissHitStatusIsUnset(null, "listing-1")).toBe(true);
     expect(irissHitStatusIsUnset(undefined, "listing-1")).toBe(true);

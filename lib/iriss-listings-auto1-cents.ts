@@ -3,7 +3,7 @@
  * Guard un Blob migrācija attiecas uz visiem četriem laukiem un priceHistory.
  */
 
-import type { IrissListingPriceChange, IrissListingVehicle } from "@/lib/iriss-listings-types";
+import type { IrissListingPriceChange } from "@/lib/iriss-listings-types";
 
 export const AUTO1_PRICE_KEYS = ["priceStart", "priceMinimal", "priceCurrent", "priceBuyNow"] as const;
 

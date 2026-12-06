@@ -9,7 +9,9 @@ describe("OneAuto PDF slēdzis", () => {
     expect(mergePdfVisibility({ oneauto: true }).oneauto).toBe(true);
     const off = mergePdfVisibility({ oneauto: false });
     const on = mergePdfVisibility({ oneauto: true });
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- salīdzinām pārējos laukus bez oneauto
     const { oneauto: _a, ...restOff } = off;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- salīdzinām pārējos laukus bez oneauto
     const { oneauto: _b, ...restOn } = on;
     expect(restOff).toEqual(restOn);
   });

@@ -230,6 +230,7 @@ function mergeSeedPosts(doc: PostsIndexDoc): { doc: PostsIndexDoc; changed: bool
     let next = current;
 
     if (!seed.coverImage && current.coverImage) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- saglabājam pārējos laukus bez vāka
       const { coverImage: _removed, ...rest } = next;
       next = rest;
       changed = true;

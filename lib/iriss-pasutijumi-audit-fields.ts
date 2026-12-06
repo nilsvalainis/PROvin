@@ -237,6 +237,7 @@ export function markIrissRecordDeleted(prev: IrissPasutijumsRecord, at: string):
 }
 
 export function restoreIrissRecord(prev: IrissPasutijumsRecord): IrissPasutijumsRecord {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- atjaunošanā deletedAt notīrām
   const { deletedAt: _drop, ...rest } = prev;
   return { ...rest, deletedAt: "" };
 }

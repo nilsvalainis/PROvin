@@ -47,6 +47,7 @@ export function irissOfferClientOptions(
     })
     .filter((o) => o.name)
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kārtošanas atslēga nepaliek opcijā
     .map(({ at: _at, ...o }) => o);
 }
 

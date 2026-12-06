@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- testu mock signatūras */
 import { describe, expect, it, vi } from "vitest";
 import {
   AUTO_WAYBILL_GRACE_MS,

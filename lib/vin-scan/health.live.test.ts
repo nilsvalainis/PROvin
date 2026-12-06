@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- testu mock signatūras */
 import { describe, expect, it } from "vitest";
 
 import { VIN_SCAN_HEALTH_VINS, classifyVinScanHealth } from "@/lib/vin-scan/health";
@@ -122,7 +123,7 @@ describe.skipIf(!live)("VIN SCAN live HTTP veselība", () => {
           lines.push(`${src.id}\t${row.vin}\t${cell.cell}\t${cell.reason.replace(/\s+/g, " ").slice(0, 120)}`);
         }
       }
-      // eslint-disable-next-line no-console
+       
       console.log(`\n${lines.join("\n")}\n`);
       expect(lines.length).toBeGreaterThan(10);
     },

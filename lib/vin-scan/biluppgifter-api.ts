@@ -22,6 +22,7 @@ export type BiluppgifterApiResult = {
 };
 
 /** Nav implementēts. Atgriež null, lai zonde ietu uz publisko lapu / saitēm. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- API vēl nav pieslēgts
 export async function fetchBiluppgifterApi(_vin: string): Promise<BiluppgifterApiResult | null> {
   if (!biluppgifterApiConfigured()) return null;
   return null;

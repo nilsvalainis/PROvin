@@ -95,7 +95,6 @@ import { incidentPhotosFromUnknown, type IncidentPhotoGroup, type IncidentPhotoM
 import {
   CC_VIN_ADMIN_LABEL,
   CC_VIN_PDF_SOURCE_LABEL,
-  ccVinBlockHasContent,
   ccVinBlockToPlainText,
   emptyCcVinBlock,
   normalizeCcVinBlock,
@@ -104,7 +103,6 @@ import {
 import { seedCcVinDefaultComment } from "@/lib/admin-cc-vin-comment-presets";
 import {
   ASV_ADMIN_LABEL,
-  asvBlockHasContent,
   asvBlockToPlainText,
   emptyAsvBlock,
   normalizeAsvBlock,

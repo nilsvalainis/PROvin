@@ -37,6 +37,7 @@ function railIndex(labelKey: SiteRailLabelKey, sections: readonly SiteRailSectio
 /**
  * Mobilā / sliežu izvēlne: `href` bez `/lv` — `next-intl` `Link` pats prefiksē (`applyPathnamePrefix`).
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- API atstāts sekvences paplašināšanai
 export function buildSiteRailSections(_normalizedPath: string): readonly SiteRailSection[] {
   /* Secība: Sākums → Pakalpojumi → Par PROVIN → Blogs → BUJ → Konsultācija (ja publiska) → B2B. */
   const out: SiteRailSection[] = [
