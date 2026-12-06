@@ -4,6 +4,7 @@
  * Atslēga: `process.env.ANTHROPIC_API_KEY` (tikai serverī).
  */
 import { NextResponse } from "next/server";
+import { adminAiRouteCatchResult } from "@/lib/admin-ai-route-safe-error";
 import { nextJsonWithAiUsage } from "@/lib/admin-ai-route-response";
 import { aiStreamResponse, wantsAiStream } from "@/lib/admin-ai-stream-response";
 
@@ -77,17 +78,18 @@ export async function POST(req: Request) {
   try {
     return await nextJsonWithAiUsage(() => generateSummaryAnalysisWithAi(context));
   } catch (e) {
-    const { error, detail } = failureEvent(e);
-    return NextResponse.json(
-      { error, ...(detail ? { detail } : {}) },
-      { status: error === "empty_order_context" ? 400 : 502 },
-    );
+    const { error, status } = adminAiRouteCatchResult("[ai/summary-analysis]", e, {
+      empty_order_context: 400,
+      missing_seller_input: 400,
+    });
+    return NextResponse.json({ error }, { status });
   }
 }
 
-function failureEvent(e: unknown): { error: string; detail?: string } {
-  const msg = e instanceof Error ? e.message : "unknown";
-  console.error("[ai/summary-analysis]", msg);
-  if (msg === "empty_order_context") return { error: "empty_order_context" };
-  return { error: "generation_failed", detail: msg };
+function failureEvent(e: unknown): { error: string } {
+  const { error } = adminAiRouteCatchResult("[ai/summary-analysis]", e, {
+    empty_order_context: 400,
+  });
+  return { error };
 }
+

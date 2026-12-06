@@ -3,6 +3,7 @@ import "server-only";
 import { aiAllowsOrder } from "@/lib/admin-ai-access";
 import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { getStripeCheckoutSessionMeta } from "@/lib/admin-stripe-cache";
+import { getListingPeekById } from "@/lib/listing-peek-store";
 
 export type AiDemoGuardResult =
   | { ok: true }
@@ -27,6 +28,34 @@ export async function assertAiAllowedForSession(sessionId: string): Promise<AiDe
   }
   if (!aiAllowsOrder(Boolean(orderMeta.isDemo))) {
     return { ok: false, error: "ai_demo_only", status: 403 };
+  }
+  return { ok: true };
+}
+
+/** ✨ maršruti ar Stripe pasūtījumu vai ātro vērtēšanu (`peekId`). Izmanto `assertAiAllowedForSession`, kad ir `sessionId`. */
+export async function assertAiAllowedForListingPeekAi(opts: {
+  sessionId?: string;
+  peekId?: string;
+}): Promise<AiDemoGuardResult> {
+  const sessionId = opts.sessionId?.trim() ?? "";
+  if (sessionId) return assertAiAllowedForSession(sessionId);
+  const peekId = opts.peekId?.trim() ?? "";
+  if (!peekId) {
+    return {
+      ok: false,
+      error: "missing_session_id",
+      status: 400,
+      detail: "Trūkst sessionId (pasūtījums) vai peekId (ātrā vērtēšana)",
+    };
+  }
+  const peek = await getListingPeekById(peekId).catch(() => null);
+  if (!peek) {
+    return {
+      ok: false,
+      error: "not_found",
+      status: 404,
+      detail: "Ātrā vērtēšana nav atrasta",
+    };
   }
   return { ok: true };
 }

@@ -5,7 +5,9 @@ import { NextResponse } from "next/server";
 import { nextJsonBodyWithAiUsage } from "@/lib/admin-ai-route-response";
 
 import { getAdminSession } from "@/lib/admin-auth";
+import { assertAiAllowedForListingPeekAi } from "@/lib/admin-ai-demo-guard";
 import { hasAnyAdminAiProviderKey } from "@/lib/admin-ai-dispatch";
+import { logAdminAiRouteError } from "@/lib/admin-ai-route-safe-error";
 import { generateListingPeekCommentWithAi } from "@/lib/admin-ai-listing-peek";
 import { quickEvalAiContextForPeek } from "@/lib/quick-eval-service";
 import { parseAiModelTier } from "@/lib/ai-admin-model-tier";
@@ -36,6 +38,17 @@ export async function POST(req: Request) {
   }
 
   const b = body as Record<string, unknown>;
+  const guard = await assertAiAllowedForListingPeekAi({
+    sessionId: str(b.sessionId),
+    peekId: str(b.peekId),
+  });
+  if (!guard.ok) {
+    return NextResponse.json(
+      { error: guard.error, ...(guard.detail ? { detail: guard.detail } : {}) },
+      { status: guard.status },
+    );
+  }
+
   const listingUrl = str(b.listingUrl).trim();
   if (!listingUrl) {
     return NextResponse.json({ error: "empty_order_context" }, { status: 400 });
@@ -59,11 +72,10 @@ export async function POST(req: Request) {
       };
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
+    const msg = logAdminAiRouteError("[ai/listing-peek-comment]", e);
     if (msg === "empty_order_context") {
       return NextResponse.json({ error: "empty_order_context" }, { status: 400 });
     }
-    console.error("[ai/listing-peek-comment]", msg);
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "generation_failed" }, { status: 502 });
   }
 }

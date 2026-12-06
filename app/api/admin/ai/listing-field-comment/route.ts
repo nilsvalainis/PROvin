@@ -2,6 +2,7 @@
  * Admin: AI — sludinājuma analīzes lauku komentāri (fotogrāfijas / pārdošanas konteksts).
  */
 import { NextResponse } from "next/server";
+import { adminAiRouteCatchResult } from "@/lib/admin-ai-route-safe-error";
 import { nextJsonWithAiUsage } from "@/lib/admin-ai-route-response";
 
 import { getAdminSession } from "@/lib/admin-auth";
@@ -97,7 +98,8 @@ export async function POST(req: Request) {
     if (msg === "missing_listing_paste" || msg === "missing_photo_context") {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
+    const { error, status } = adminAiRouteCatchResult("[ai/listing-field-comment]", e);
     console.error("[ai/listing-field-comment]", fieldRaw, msg);
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error }, { status });
   }
 }

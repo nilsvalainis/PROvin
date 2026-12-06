@@ -2,6 +2,7 @@
  * Admin: AI — tirgus dati (ss.lv + IRISS EU izsoles + Latvijas tirgus).
  */
 import { NextResponse } from "next/server";
+import { adminAiRouteCatchResult } from "@/lib/admin-ai-route-safe-error";
 import { nextJsonBodyWithAiUsage } from "@/lib/admin-ai-route-response";
 
 import { getAdminSession } from "@/lib/admin-auth";
@@ -48,14 +49,10 @@ export async function POST(req: Request) {
       generateTirgusMarketWithAi(parseAiOrderContextFromBody(b, sourceBlocks)),
     );
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    console.error("[ai/tirgus-market]", msg);
-    if (msg === "empty_order_context") {
-      return NextResponse.json({ error: "empty_order_context" }, { status: 400 });
-    }
-    if (msg === "empty_tirgus_comment") {
-      return NextResponse.json({ error: "empty_tirgus_comment" }, { status: 502 });
-    }
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    const { error, status } = adminAiRouteCatchResult("[ai/tirgus-market]", e, {
+      empty_order_context: 400,
+      empty_tirgus_comment: 502,
+    });
+    return NextResponse.json({ error }, { status });
   }
 }

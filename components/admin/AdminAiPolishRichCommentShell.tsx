@@ -15,6 +15,7 @@ import {
 } from "@/components/admin/admin-ai-polish-ui";
 import { adminRichHtmlToPlainText, plainTextToMinimalRichHtml } from "@/lib/admin-rich-comment-html";
 import { formatAdminAiFetchError, parseAdminAiResponse } from "@/lib/admin-ai-client-errors";
+import { readAdminOrderSessionIdFromLocation } from "@/lib/admin-order-session-id-client";
 
 type Props = {
   value: string;
@@ -32,12 +33,14 @@ type Props = {
   actions?: ReactNode;
   /** Lietotājs var vilkt stūri un palielināt lauka augstumu (noklusējuma augstums nemainās). */
   resizable?: boolean;
+  sessionId?: string;
 };
 
 export function AdminAiPolishRichCommentShell({
   value,
   onChange,
   disabled,
+  sessionId,
   compact,
   toolbar = "full",
   showReset = true,
@@ -64,7 +67,10 @@ export function AdminAiPolishRichCommentShell({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: t }),
+        body: JSON.stringify({
+          text: t,
+          sessionId: (sessionId ?? readAdminOrderSessionIdFromLocation()).trim(),
+        }),
       });
       const { data, parseFailed } = await parseAdminAiResponse(res);
       if (!res.ok) {
@@ -83,7 +89,7 @@ export function AdminAiPolishRichCommentShell({
     } finally {
       setLoading(false);
     }
-  }, [disabled, loading, plainForPolish, onChange, value]);
+  }, [disabled, loading, plainForPolish, onChange, sessionId, value]);
 
   const canUndo = originalHtml !== "";
 
