@@ -26,6 +26,7 @@ import {
 import { SEO_LOCALE_HEADER } from "./lib/seo-public-paths";
 import { SITE_THEME_COOKIE_KEY } from "./lib/site-theme";
 import { isBusinessLinkPath } from "./lib/business-link";
+import { BUSINESS_LINK_LANG_HEADER } from "./lib/business-link-locale-constants";
 import { isClientLinkPath } from "./lib/client-link";
 import { AUCTION_ARCHIVE_HEADERS, auctionArchiveRewritePath } from "./lib/auction-archive-offer";
 import { CLIENT_REPORT_LINK_HEADERS, clientReportLinkRewritePath } from "./lib/client-report-link";
@@ -277,6 +278,10 @@ export default async function middleware(request: NextRequest) {
     const res = NextResponse.next();
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     res.headers.set("Cache-Control", "private, no-store");
+    if (isBusinessLinkPath(pathname)) {
+      const lang = request.nextUrl.searchParams.get("lang")?.trim().toLowerCase();
+      if (lang) res.headers.set(BUSINESS_LINK_LANG_HEADER, lang);
+    }
     return res;
   }
 

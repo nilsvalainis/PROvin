@@ -1,0 +1,115 @@
+{
+  "BusinessLink": {
+    "metaTitle": "PROVIN BUSINESS",
+    "partner": {
+      "collabLine": "Vehicle history check in partnership with",
+      "productKicker": "PROVIN Business data report",
+      "headline": "Full vehicle history check across multiple sources",
+      "carFallbackTitle": "Vehicle to check",
+      "vinLabel": "VIN",
+      "plateLabel": "Registration plate",
+      "vinFromPlateHint": "We will determine the VIN from the plate in the Latvian CSDD register.",
+      "checkoutProduct": "PROVIN Business data report",
+      "checkoutLead": "All available history data for this vehicle in one report.",
+      "infoBefore": "This is a history data report. Technical risk assessment and consultation are offered by",
+      "infoLink": "PROVIN audit",
+      "infoAfter": ".",
+      "invoiceSummary": "Invoice to a company",
+      "consent": "I agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>, authorise PROVIN to obtain vehicle data on my behalf, agree to immediate performance and acknowledge that I lose the right of withdrawal once performance has begun.",
+      "errors": {
+        "email": "Please enter a valid email address.",
+        "phone": "Please enter a phone number with at least 8 digits.",
+        "consent": "To continue to payment, please confirm the statement.",
+        "vin_locked": "This link is only for the specified vehicle.",
+        "rate_limited": "Too many requests. Please wait a moment and try again.",
+        "not_found": "This link is no longer valid. Open the vehicle listing and tap the PROVIN button again.",
+        "stripe_config": "Payment is not available right now. Please try again later.",
+        "session_failed": "Could not prepare payment. Please try again.",
+        "network": "Network error. Please try again."
+      }
+    },
+    "services": {
+      "items": [
+        {
+          "title": "Official dealer data*",
+          "description": "Detailed mileage, service interval and repair records."
+        },
+        {
+          "title": "Paid history reports",
+          "description": "carVertical, autoDNA and others in one report - sources complement each other."
+        },
+        {
+          "title": "Official national registers",
+          "description": "We also check history in official EU registers. Other regions on request."
+        },
+        {
+          "title": "European auction portal archives*",
+          "description": "Records and photos from when the vehicle was damaged or sold at auction."
+        },
+        {
+          "title": "Latvian sources",
+          "description": "Insurer data, listing and technical inspection history."
+        }
+      ],
+      "footnote": "* Dealer and auction data are available for selected makes and models. Older vehicles may have no dealer data."
+    },
+    "form": {
+      "brandHeader": "PROVIN",
+      "brandKicker": "PROVIN BUSINESS",
+      "intro": "Enter your details and vehicle information. The order is created after payment.",
+      "sectionYourData": "Your details",
+      "sectionInvoice": "Invoice details (optional)",
+      "sectionPayment": "Payment",
+      "email": "Email",
+      "vin": "VIN",
+      "listing": "Listing link (optional)",
+      "phoneOptional": "Phone (optional)",
+      "company": "Company",
+      "companyReg": "Reg. no.",
+      "companyAddress": "Registered address",
+      "phone": "Phone",
+      "optional": "(optional)",
+      "optionalSuffix": "optional",
+      "emailPlaceholder": "john@example.com",
+      "vinPlaceholder": "WBA...",
+      "listingPlaceholder": "https://...",
+      "phonePlaceholder": "+371 …",
+      "phonePlaceholderShort": "+371",
+      "vinHintProgress": "17 characters · {current}/17",
+      "vinLockedHint": "This link is tied to this vehicle",
+      "totalLabel": "Total to pay",
+      "consent": "I confirm that I have read the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>, authorise PROVIN to obtain vehicle data on my behalf, agree to immediate delivery of the digital service and acknowledge that I lose the right of withdrawal once performance has begun.",
+      "linkValidity": "This link is personal and single-use and valid until {until}.",
+      "linkValidityAfter": "After payment it will no longer be active.",
+      "errors": {
+        "email": "This field is not filled in correctly.",
+        "vin": "Please enter a valid VIN (17 characters) or licence plate (3-6 characters).",
+        "vin_length": "The VIN must be 17 characters long. Please check it.",
+        "vin_locked": "This link is only for the specified vehicle.",
+        "listing": "Please enter a valid listing URL.",
+        "phone": "Please enter a phone number with at least 8 digits.",
+        "consent": "To continue to payment, please confirm the statement (terms, privacy policy, authorisation and right of withdrawal).",
+        "rate_limited": "Too many requests. Please wait a moment and try again.",
+        "not_found": "This link is not valid.",
+        "stripe_config": "Payment is not available right now. Please try again later.",
+        "session_failed": "Could not prepare payment. Please try again.",
+        "network": "Network error. Please try again."
+      }
+    },
+    "pay": {
+      "preparing": "Preparing…",
+      "button": "Pay {amount}",
+      "stripeNote": "Secure payment via Stripe"
+    },
+    "legal": {
+      "terms": "Terms of Service",
+      "privacyPolicy": "Privacy Policy",
+      "privacyPolicyAccusative": "Privacy Policy"
+    },
+    "closed": {
+      "title": "Link not available",
+      "body": "This page opens only from a PROVIN partner vehicle listing. Open the listing on the partner site and tap the PROVIN button again.",
+      "home": "Go to provin.lv"
+    }
+  }
+}
