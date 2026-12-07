@@ -59,6 +59,7 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
     { en: "Some readings were given in miles in the source. They have been converted to kilometres (1 mile = 1.609 km), so the table and chart show kilometres only.", ru: "Часть показаний в источнике была указана в милях. Они пересчитаны в километры (1 миля = 1,609 км), поэтому в таблице и на графике всё в километрах." },
   "* Datums aptuvens - CSDD rādījums bez datuma, pielīdzināts sludinājuma pirmās publicēšanas mēnesim. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
     { en: "* Approximate date - CSDD reading without a date, matched to the month the listing was first published. This point is not shown on the chart and is not used to detect drops.", ru: "* Дата приблизительная - показание CSDD без даты, приравнено к месяцу первой публикации объявления. На графике эта точка не показана и при расчёте падений не используется." },
+  "bez datuma*": { en: "no date*", ru: "без даты*" },
   "* CSDD rādījums bez datuma, datums nav zināms. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
     { en: "* CSDD reading without a date, the date is unknown. This point is not shown on the chart and is not used to detect drops.", ru: "* Показание CSDD без даты, дата неизвестна. На графике эта точка не показана и при расчёте падений не используется." },
   "Nobraukuma kritums - iespējama odometra korekcija": { en: "Mileage drop - possible odometer rollback", ru: "Падение пробега - возможная корректировка одометра" },
@@ -603,6 +604,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
     "Einige Ablesungen waren in der Quelle in Meilen angegeben. Sie wurden in Kilometer umgerechnet (1 Meile = 1,609 km), daher zeigen Tabelle und Diagramm nur Kilometer.",
   "* Datums aptuvens - CSDD rādījums bez datuma, pielīdzināts sludinājuma pirmās publicēšanas mēnesim. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
     "* Datum ungefähr - CSDD-Ablesung ohne Datum, dem Monat der Erstveröffentlichung des Inserats zugeordnet. Dieser Punkt wird im Diagramm nicht gezeigt und bei der Rückgangsprüfung nicht verwendet.",
+  "bez datuma*": "ohne Datum*",
   "* CSDD rādījums bez datuma, datums nav zināms. Grafikā šis punkts netiek attēlots un kritumu aprēķinā netiek izmantots.":
     "* CSDD-Ablesung ohne Datum, das Datum ist unbekannt. Dieser Punkt wird im Diagramm nicht gezeigt und bei der Rückgangsprüfung nicht verwendet.",
   "Nobraukuma kritums - iespējama odometra korekcija": "Rückgang des Kilometerstands - mögliche Tachomanipulation",

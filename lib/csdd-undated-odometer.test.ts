@@ -62,7 +62,7 @@ describe("CSDD odometrs bez datuma (nereģistrēts auto)", () => {
     expect(resolveCsddUndatedOdometer({ csddForm: blocks.csdd, tirgusForm: blocks.tirgus })).toBeNull();
   });
 
-  it("faktu lapā rinda „aptuveni MM.YYYY”, bet vienotajā tabulā (PDF) rinda netiek pievienota", () => {
+  it("faktu lapā rinda „~MM.GGGG”, bet vienotajā tabulā (PDF) rinda netiek pievienota", () => {
     const blocks = bmwBlocks("12.09.2026");
     const facts = buildCanonicalFacts({ sourceBlocks: blocks });
     expect(facts.sheet).toMatch(/CSDD odometra rādījums bez datuma: 211 988 km, aptuveni 09\.2026/);
@@ -100,7 +100,7 @@ describe("CSDD odometrs bez datuma (nereģistrēts auto)", () => {
   });
 });
 
-describe("PDF nobraukuma tabula: CSDD rinda „aptuveni MM.YYYY”", () => {
+describe("PDF nobraukuma tabula: CSDD rinda „~MM.GGGG”", () => {
   function pdfHtml(listingCreated: string, opts?: Parameters<typeof buildUnifiedMileageTableHtml>[1]) {
     const blocks = bmwBlocks(listingCreated);
     return buildUnifiedMileageTableHtml(
@@ -116,7 +116,7 @@ describe("PDF nobraukuma tabula: CSDD rinda „aptuveni MM.YYYY”", () => {
   it("rinda ar aptuvenu mēnesi, CSDD avotu, Latviju un piezīmi; grafikā punkta nav", () => {
     const html = pdfHtml("12.09.2026");
     expect(html).toContain("pdf-mileage-history-row--approx");
-    expect(html).toMatch(/pdf-mileage-cell-date">aptuveni 09\.2026\*</);
+    expect(html).toMatch(/pdf-mileage-cell-date">~09\.2026\*</);
     expect(html).toContain("211 988");
     expect(html).toContain(PDF_MILEAGE_APPROX_DATE_NOTE);
     const approxRow = html.match(/<tr class="pdf-mileage-history-row pdf-mileage-history-row--approx">.*?<\/tr>/)?.[0] ?? "";
@@ -124,15 +124,15 @@ describe("PDF nobraukuma tabula: CSDD rinda „aptuveni MM.YYYY”", () => {
     expect(approxRow).toContain('aria-label="Latvija"');
     // Rinda ir pirmā (jaunākā), pārējās paliek kā bija.
     const table = html.slice(html.indexOf("pdf-mileage-history-table-wrap"));
-    expect(table.indexOf("aptuveni 09.2026")).toBeLessThan(table.indexOf("18.07.2022"));
+    expect(table.indexOf("~09.2026")).toBeLessThan(table.indexOf("18.07.2022"));
     // Grafikā (pirms tabulas) aptuvenā punkta nav.
     expect(html.slice(0, html.indexOf("pdf-mileage-history-table-wrap"))).not.toContain("211 988");
     expect((html.match(/pdf-mileage-history-row/g) ?? []).length).toBeGreaterThan(5);
   });
 
-  it("bez sludinājuma datuma - „datums nav zināms”, rinda paliek", () => {
+  it("bez sludinājuma datuma - „bez datuma”, rinda paliek", () => {
     const html = pdfHtml("");
-    expect(html).toMatch(/pdf-mileage-cell-date">datums nav zināms\*</);
+    expect(html).toMatch(/pdf-mileage-cell-date">bez datuma\*</);
     expect(html).toContain(PDF_MILEAGE_UNKNOWN_DATE_NOTE);
   });
 
