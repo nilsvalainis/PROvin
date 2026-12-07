@@ -14,6 +14,8 @@ import { attachB2bWalletTopupInvoice, applyB2bWalletTopup, formatB2bWalletEuro }
 import { readB2bWallet, updateB2bWallet } from "@/lib/b2b-wallet-store";
 import { notifyAdminEmail, notifyAdminTelegram } from "@/lib/notify";
 import { persistPaidOrderInvoice } from "@/lib/invoice-storage";
+import { invoicePersistErrorFromUnknown } from "@/lib/invoice-persist-error";
+import { reportInvoicePersistFailure } from "@/lib/invoice-persist-failure";
 import { triggerInvoiceSequenceRepairInBackground } from "@/lib/invoice-counter";
 import {
   completeStripeEvent,
@@ -189,7 +191,9 @@ async function fulfillPaidCheckoutSession(
     try {
       persistedInvoice = await persistPaidOrderInvoice(session.id);
     } catch (err) {
-      console.error("invoice persist:", err);
+      const shaped = invoicePersistErrorFromUnknown(err);
+      await reportInvoicePersistFailure(session.id, shaped);
+      console.error("[stripe webhook] invoice persist:", { sessionId: session.id, code: shaped.code });
       throw err;
     }
 

@@ -22,6 +22,7 @@ import { buildDealerShadowStats, dealerShadowStatsLine } from "@/lib/dealer-shad
 import { vinScanBrowserProblems, vinScanBrowserProblemsLine } from "@/lib/vin-scan/browser-usage";
 import { vinScanCanarySummaryLine, vinScanSourceLabel } from "@/lib/vin-scan/canary-alert";
 import { readVinScanBrowserUsage, readVinScanCanaryDoc } from "@/lib/vin-scan/monitor-store";
+import { listOperationalAlertMorningLines } from "@/lib/admin-operational-alerts-store";
 
 async function loadVinScanLines(nowMs: number): Promise<string[]> {
   const [canary, usage] = await Promise.all([
@@ -52,6 +53,7 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
       .then((jobs) => dealerShadowStatsLine(buildDealerShadowStats(jobs)))
       .catch(() => null),
     loadVinScanLines(nowMs).catch(() => []),
+    listOperationalAlertMorningLines(nowMs).catch(() => [] as string[]),
   ]);
   const [{ rows, stripeError }, peeks] = await Promise.all([
     listAdminOrders(),
@@ -84,10 +86,17 @@ export async function loadMorningSummary(nowMs = Date.now()): Promise<MorningSum
     };
   });
 
-  const [failingSources, costAlerts, dealerShadowLine, vinScanLines] = await sideLoads;
+  const [failingSources, costAlerts, dealerShadowLine, vinScanLines, operationalAlertLines] = await sideLoads;
 
   return {
-    summary: { ...buildMorningSummary(inputs, peeks, nowMs), failingSources, costAlerts, dealerShadowLine, vinScanLines },
+    summary: {
+      ...buildMorningSummary(inputs, peeks, nowMs),
+      failingSources,
+      costAlerts,
+      dealerShadowLine,
+      vinScanLines,
+      operationalAlertLines,
+    },
     stripeError: stripeError ?? null,
   };
 }

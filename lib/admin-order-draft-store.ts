@@ -7,6 +7,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
+import { resolveDraftDir, resolveOrderDraftBlob, type OrderDraftBlobConfig } from "@/lib/admin-order-draft-storage-env";
 import { get } from "@vercel/blob";
 import { normalizeBlobEtag } from "@/lib/blob-etag";
 import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
@@ -123,32 +124,7 @@ function hashDraftBody(body: string): string {
   return createHash("sha256").update(body).digest("hex");
 }
 
-type OrderDraftBlobConfig = { token: string; prefix: string };
-
-function resolveOrderDraftBlob(): OrderDraftBlobConfig | null {
-  const rawPrefix = (process.env.ADMIN_ORDER_DRAFT_BLOB_PREFIX ?? "").trim();
-  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim() ?? "";
-  if (!rawPrefix || !token) return null;
-  const prefix = rawPrefix.endsWith("/") ? rawPrefix : `${rawPrefix}/`;
-  return { token, prefix };
-}
-
-/** Blob konfigurācija rēķinu skaitītājam un pasūtījumu JSON (Vercel produkcija). */
-export function getOrderDraftBlobConfig(): OrderDraftBlobConfig | null {
-  return resolveOrderDraftBlob();
-}
-
-function resolveDraftDir(): string | null {
-  const raw = process.env.ADMIN_ORDER_DRAFT_DIR?.trim() ?? "";
-  const off = ["0", "false", "no", "off", "disabled"];
-  if (off.includes(raw.toLowerCase())) return null;
-  if (raw) return path.resolve(raw);
-  /** Vercel serverless: `cwd` apakšmape bieži nav rakstāma → PATCH 503. */
-  if (process.env.VERCEL === "1") {
-    return path.join(os.tmpdir(), "provin-admin-order-drafts");
-  }
-  return path.join(process.cwd(), DEFAULT_RELATIVE_DIR);
-}
+export { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-storage-env";
 
 function orderDraftBlobPathname(prefix: string, sessionId: string): string {
   return `${prefix}${sessionId}.json`;
@@ -267,11 +243,6 @@ async function commitOrderDraftDocument(
   }
 
   return { fsOk, blobOk, dir };
-}
-
-/** Pasūtījuma JSON glabāšanas sakne (`.data/admin-order-drafts` vai `ADMIN_ORDER_DRAFT_DIR`). */
-export function getOrderDraftStorageDir(): string | null {
-  return resolveDraftDir();
 }
 
 export function isOrderDraftStoreEnabled(): boolean {

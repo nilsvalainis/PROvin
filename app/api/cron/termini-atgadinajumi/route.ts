@@ -2,6 +2,8 @@
  * PVN/CSDD termiņu atgādinājumi Nilam (push) 7, 3 un 1 dienu pirms termiņa.
  * Kalendārs: `data/termini-kalendars.json`. Auth: `Authorization: Bearer CRON_SECRET`.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { cronSecretGate } from "@/lib/cron-bearer";
@@ -17,7 +19,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json(await runTerminiReminders());
   } catch (e) {
-    console.error("[cron/termini-atgadinajumi] failed", e);
+    recordCronRouteFailure("cron/termini-atgadinajumi", e);
     return NextResponse.json({ error: "termini_failed" }, { status: 500 });
   }
 }

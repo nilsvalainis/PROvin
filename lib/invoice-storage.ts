@@ -15,6 +15,7 @@ import { getOrCreateB2bTopupInvoiceNumber } from "@/lib/b2b-topup-invoice-number
 import { buildInvoicePdfBytes } from "@/lib/invoice-pdf";
 import { toInvoiceOrderPayload } from "@/lib/generate-invoice-html";
 import { getOrCreateInvoiceNumber } from "@/lib/invoice-number";
+import { InvoicePersistError } from "@/lib/invoice-persist-error";
 
 export function resolveInvoiceDir(): string | null {
   const base = getOrderDraftStorageDir();
@@ -62,8 +63,9 @@ async function writeInvoicePdfToBlob(sessionId: string, bytes: Uint8Array): Prom
       contentType: "application/pdf",
     });
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message.slice(0, 160) : "blob_put_failed";
+    throw new InvoicePersistError("blob_write_failed", detail);
   }
 }
 
@@ -97,17 +99,36 @@ export async function writeInvoicePdfToDisk(sessionId: string, bytes: Uint8Array
     await fs.writeFile(tmp, bytes);
     await fs.rename(tmp, fp);
     return true;
-  } catch {
-    return false;
+  } catch (err) {
+    if (err instanceof InvoicePersistError) throw err;
+    const detail = err instanceof Error ? err.message.slice(0, 160) : "disk_write_failed";
+    throw new InvoicePersistError("disk_write_failed", detail);
   }
 }
 
-export async function writeInvoicePdfCached(sessionId: string, bytes: Uint8Array): Promise<boolean> {
-  const [blobOk, diskOk] = await Promise.all([
-    writeInvoicePdfToBlob(sessionId, bytes),
-    writeInvoicePdfToDisk(sessionId, bytes),
+export async function writeInvoicePdfCached(sessionId: string, bytes: Uint8Array): Promise<void> {
+  let blobOk = false;
+  let diskOk = false;
+  let blobErr: InvoicePersistError | null = null;
+  let diskErr: InvoicePersistError | null = null;
+  await Promise.all([
+    writeInvoicePdfToBlob(sessionId, bytes)
+      .then((ok) => {
+        blobOk = ok;
+      })
+      .catch((err) => {
+        blobErr = err instanceof InvoicePersistError ? err : new InvoicePersistError("blob_write_failed", "blob_write_failed");
+      }),
+    writeInvoicePdfToDisk(sessionId, bytes)
+      .then((ok) => {
+        diskOk = ok;
+      })
+      .catch((err) => {
+        diskErr = err instanceof InvoicePersistError ? err : new InvoicePersistError("disk_write_failed", "disk_write_failed");
+      }),
   ]);
-  return blobOk || diskOk;
+  if (blobOk || diskOk) return;
+  throw blobErr ?? diskErr ?? new InvoicePersistError("storage_write_failed", "storage_write_failed");
 }
 
 export type InvoicePdfPayload = {
@@ -157,12 +178,13 @@ export async function persistPaidOrderInvoice(sessionId: string): Promise<{ invo
       invoicePdfGeneratedAt: new Date().toISOString(),
     });
     if (!meta.ok) {
-      throw new Error(meta.error ?? "upsertOrderDraftInvoiceFields failed");
+      throw new InvoicePersistError("draft_upsert_failed", meta.error ?? "draft_upsert_failed");
     }
     return { invoiceNumber: built.invoiceNumber };
   } catch (error) {
-    console.error("[invoice-storage] Failed to persist invoice data:", error);
-    throw error;
+    const shaped = error instanceof InvoicePersistError ? error : new InvoicePersistError("unknown", error instanceof Error ? error.message.slice(0, 200) : "unknown");
+    console.error("[invoice-storage] persist failed", { code: shaped.code, message: shaped.message });
+    throw shaped;
   }
 }
 

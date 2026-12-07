@@ -3,6 +3,8 @@
  * 2 mēģinājumi ar pauzi, tā pati ielase kā adminā pogai «Ielasīt vēsturi». Atbild uzreiz, darbs iet `after()`.
  * Vārti: `Authorization: Bearer CRON_SECRET`. Nekādu pirkumu.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse, after } from "next/server";
 
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
@@ -30,7 +32,7 @@ export async function POST(req: Request) {
       const r = await runListingHistoryRetries(sessionId, listingUrl);
       console.info("[cron/order-listing-history-retry]", { sessionId: sessionId.slice(-8), outcome: r });
     } catch (err) {
-      console.error("[cron/order-listing-history-retry] failed", err instanceof Error ? err.message : "unknown");
+      recordCronRouteFailure("cron/order-listing-history-retry", err instanceof Error ? err.message : "unknown");
     }
   });
   return NextResponse.json({ ok: true, queued: true }, { status: 202 });

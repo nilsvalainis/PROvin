@@ -3,6 +3,7 @@ import { formatFetchError } from "@/lib/iriss-listings-fetch-error";
 import { irissListingsAutomaticSlot, irissListingsClockInContinuationWindow } from "@/lib/iriss-listings-schedule";
 import { runIrissListingsDailySync } from "@/lib/iriss-listings-sync";
 
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 /** 300 s ir Vercel griesti. 92 avoti ar 4 s virknes pauzi ir 364 s, tāpēc sync lasa paralēli (3) un partijās. */
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
       { status: out.ok ? 200 : 500 },
     );
   } catch (e) {
-    console.error("[cron/iriss-listings-daily-sync] failed", e);
+    recordCronRouteFailure("cron/iriss-listings-daily-sync", e);
     return NextResponse.json(
       { error: "sync_failed", detail: formatFetchError(e, "sync_failed") },
       { status: 500 },

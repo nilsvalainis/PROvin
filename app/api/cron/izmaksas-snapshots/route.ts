@@ -2,6 +2,8 @@
  * Izmaksu momentuzņēmumi ~06:00 Europe/Riga (Stripe, Vercel, Anthropic Admin, Apify limits).
  * Auth: Vercel Cron `Authorization: Bearer CRON_SECRET`.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { resolveCostMonth } from "@/lib/admin-costs";
@@ -30,7 +32,7 @@ export async function GET(req: Request) {
     const results = await refreshCostSnapshots(month);
     return NextResponse.json({ ok: true, month, results });
   } catch (err) {
-    console.error("[cron/izmaksas-snapshots] failed", err);
+    recordCronRouteFailure("cron/izmaksas-snapshots", err);
     return NextResponse.json({ error: "refresh_failed" }, { status: 500 });
   }
 }

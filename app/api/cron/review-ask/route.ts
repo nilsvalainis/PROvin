@@ -2,6 +2,8 @@
  * Google atsauksmes lūgums klientam nākamajā darba dienā pēc atskaites (10:00-18:00 Rīgā).
  * Auth: `Authorization: Bearer CRON_SECRET` (Vercel Cron). Ārkārtas apturēšana: `REVIEW_ASK_AUTO_DISABLED=1`.
  */
+import { recordCronRouteFailure } from "@/lib/cron-route-failure";
+
 import { NextResponse } from "next/server";
 
 import { cronSecretGate } from "@/lib/cron-bearer";
@@ -18,7 +20,7 @@ export async function GET(req: Request) {
     const result = await runReviewAskCron();
     return NextResponse.json(result, { status: result.ok ? 200 : 502 });
   } catch (e) {
-    console.error("[cron/review-ask] failed", e);
+    recordCronRouteFailure("cron/review-ask", e);
     return NextResponse.json({ error: "review_ask_failed" }, { status: 500 });
   }
 }

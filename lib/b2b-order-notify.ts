@@ -11,6 +11,7 @@ import {
 } from "@/lib/b2b-order-notify-shared";
 import { getSiteOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendAdminB2bCreditOrdersEmail } from "@/lib/email/send-transactional";
+import { appendOperationalAlert } from "@/lib/admin-operational-alerts-store";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
 
 function escapeHtml(s: string): string {
@@ -53,5 +54,13 @@ export async function notifyAdminB2bCreditOrders(n: B2bCreditOrderNotice): Promi
       });
     })(),
   ]);
-  for (const r of results) if (r.status === "rejected") console.error("[b2b-order-notify]", r.reason);
+  for (const r of results) {
+    if (r.status !== "rejected") continue;
+    console.error("[b2b-order-notify]", r.reason);
+    void appendOperationalAlert({
+      kind: "b2b_notify",
+      code: "notify_channel_failed",
+      message: "B2B kredīta pasūtījuma paziņojums neizdevās",
+    });
+  }
 }
