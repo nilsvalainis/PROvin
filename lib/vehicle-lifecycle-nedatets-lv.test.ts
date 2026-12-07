@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultSourceBlocks, SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
-import type { ClientManualVendorBlockPdf } from "@/lib/client-report-html";
+import { createDefaultSourceBlocks, SOURCE_BLOCK_LABELS, type ClientManualVendorBlockPdf } from "@/lib/admin-source-blocks";
 import {
   buildVehicleLifecycleEvents,
   lifecycleCountryTimelineEntries,
