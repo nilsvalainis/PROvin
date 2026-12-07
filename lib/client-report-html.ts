@@ -1567,7 +1567,8 @@ function buildPdfMhRowHtml(r: UnifiedMileageDisplayRow, status: PdfMhRowStatus, 
 }
 
 function buildApproxMileageTableRowHtml(u: CsddUndatedOdometer): string {
-  const dateLabel = u.approxMonth ? `aptuveni ${u.approxMonth}*` : "datums nav zināms*";
+  // 07.12 (Nils): garais teksts pārklājās ar km kolonnu (nowrap datuma šūna) - īss: «~MM.GGGG*» / «bez datuma*» (skaidrojums zem tabulas).
+  const dateLabel = u.approxMonth ? `~${u.approxMonth}*` : "bez datuma*";
   const odoEscaped = escapeHtml(formatPdfOdometerDisplay(String(u.km)));
   return `<tr class="pdf-mileage-history-row pdf-mileage-history-row--approx"><td class="pdf-mileage-cell-date">${escapeHtml(dateLabel)}</td><td class="tabular pdf-mileage-cell-odo"><span class="pdf-mileage-odo-value">${odoEscaped}</span></td><td class="tabular pdf-mh-cell-diff"></td><td class="pdf-mileage-cell-flag">${buildPdfCountryFlagCellHtml("Latvija")}</td><td class="pdf-mileage-cell-src"><span class="pdf-mileage-cell-src-inner">${buildPdfMileageSourceDotsHtml([PDF_SUB_CSDD])}</span></td></tr>`;
 }
