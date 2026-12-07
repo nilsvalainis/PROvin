@@ -4,20 +4,25 @@
  */
 
 import { selectActiveIrissPavadzimes } from "@/lib/iriss-pavadzimes-active";
-import type { CsddPlatesDoc } from "@/lib/iriss-waybill-csdd-plates";
+import type { CsddPlatesDoc } from "@/lib/iriss-waybill-csdd-plates-doc";
+import {
+  compactDealerPlate,
+  displayDealerPlate,
+  IRISS_DEALER_PLATE_META,
+  IRISS_DEALER_PLATES,
+  isAllowlistedWaybillPlate,
+  type IrissDealerPlate,
+  type IrissDealerPlateMeta,
+} from "@/lib/iriss-waybill-dealer-plates";
 
-export const IRISS_DEALER_PLATES = ["B193-7", "B762-7", "B192-7"] as const;
-export type IrissDealerPlate = (typeof IRISS_DEALER_PLATES)[number];
-
-export type IrissDealerPlateMeta = {
-  owner: string;
-  bottomText: string;
-};
-
-export const IRISS_DEALER_PLATE_META: Record<IrissDealerPlate, IrissDealerPlateMeta> = {
-  "B193-7": { owner: "SIA ĪRISS", bottomText: "SIA ĪRISS" },
-  "B762-7": { owner: "SIA ĪRISS", bottomText: "SIA ĪRISS" },
-  "B192-7": { owner: "SIA Dzintarzeme Auto", bottomText: "Dzintarzeme auto" },
+export {
+  compactDealerPlate,
+  displayDealerPlate,
+  IRISS_DEALER_PLATE_META,
+  IRISS_DEALER_PLATES,
+  isAllowlistedWaybillPlate,
+  type IrissDealerPlate,
+  type IrissDealerPlateMeta,
 };
 
 export function dealerPlateMeta(plate: string): IrissDealerPlateMeta {
@@ -61,20 +66,6 @@ export type OccupancyRow = WaybillWithdrawnRow & {
   validUntil: string;
   brandModel?: string;
 };
-
-export function compactDealerPlate(raw: string): string {
-  return raw.trim().toUpperCase().replace(/[\s-]/g, "");
-}
-
-export function displayDealerPlate(raw: string): IrissDealerPlate | "" {
-  const compact = compactDealerPlate(raw);
-  if (!compact) return "";
-  return IRISS_DEALER_PLATES.find((plate) => compactDealerPlate(plate) === compact) ?? "";
-}
-
-export function isAllowlistedWaybillPlate(raw: string): raw is IrissDealerPlate {
-  return Boolean(displayDealerPlate(raw));
-}
 
 export function emptyWaybillPlateStates(): WaybillPlateState[] {
   return IRISS_DEALER_PLATES.map((plate) => ({ plate, busy: false }));

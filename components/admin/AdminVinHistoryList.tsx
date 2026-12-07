@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { VinHistoryEntry } from "@/lib/vin-history";
+import type { VinHistoryEntry } from "@/lib/vin-history-types";
 
 function fmt(iso: string | null): string {
   if (!iso) return "-";

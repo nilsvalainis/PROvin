@@ -21,7 +21,7 @@ import {
 } from "@/lib/carvertical-pdf-parse";
 import { extractCsddPdfWithAiStructured } from "@/lib/csdd-ai-structured";
 import type { CsddPdfParseResult } from "@/lib/csdd-pdf-ingest";
-import type { SourcePdfIngestTarget } from "@/lib/pdf-source-ingest";
+import type { SourcePdfIngestTarget } from "@/lib/pdf-source-ingest-types";
 import type { AutoRecordsPdfParseResult } from "@/lib/auto-records-pdf-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
 import { normalizeLossAmountEurDisplay } from "@/lib/loss-amount-format";

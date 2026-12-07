@@ -19,7 +19,7 @@
  *   priekšā mēdz būt pielipis pseido kods («dnrvmnh41 Day & night (auto) inside rear view mirror»).
  */
 
-import type { EquipmentFeatureId, EquipmentGroupId } from "@/lib/pdf-equipment-groups";
+import type { EquipmentFeatureId, EquipmentGroupId } from "@/lib/pdf-equipment-types";
 
 type Group = Exclude<EquipmentGroupId, "other">;
 

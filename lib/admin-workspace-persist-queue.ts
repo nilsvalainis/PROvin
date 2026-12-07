@@ -1,7 +1,7 @@
 /**
  * Serializē workspace persist pa sessionId — novērš client-side race.
  */
-import type { PersistWorkspaceStateResult } from "@/lib/admin-workspace-persist-client";
+import type { PersistWorkspaceStateResult } from "@/lib/admin-workspace-persist-result";
 
 type PersistJob = () => Promise<PersistWorkspaceStateResult>;
 

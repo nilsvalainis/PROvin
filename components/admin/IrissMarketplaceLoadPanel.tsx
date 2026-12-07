@@ -7,7 +7,7 @@ import {
   MARKETPLACE_APIFY_MOBILEDE_USD_PER_RESULT,
   MARKETPLACE_APIFY_START_USD,
   formatMarketplaceUsd,
-} from "@/lib/marketplace/cost-caps";
+} from "@/lib/marketplace/cost-caps-public";
 import {
   IRISS_LOAD_ASSUMPTIONS,
   IRISS_LOAD_BUSY,

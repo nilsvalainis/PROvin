@@ -27,35 +27,12 @@ import { textIndicatesSunroof } from "@/lib/sunroof-equipment";
 import { cleanBuildSheetEquipment } from "@/lib/oem-build-sheet-equipment";
 import { groupOfEquipmentText } from "@/lib/equipment-group-rules";
 
-export type EquipmentGroupId = "safety" | "comfort" | "media" | "drive" | "other";
-
-export type EquipmentFeatureId =
-  | "sport"
-  | "roof"
-  | "lights"
-  | "cruise"
-  | "assist"
-  | "hud"
-  | "audio"
-  | "camera360"
-  | "suspension"
-  | "awd"
-  | "tow"
-  | "seatsPremium"
-  | "powerDoors"
-  | "navigation"
-  | "leather"
-  | "climate"
-  | "camera"
-  | "parking"
-  | "gearbox"
-  | "keyless"
-  | "seatHeat"
-  | "alloys"
-  | "cruiseBasic";
-
-/** Admina manuālā izcelšana: «on» - vienmēr svarīgajā, «off» - nekad; nav - automātiski. */
-export type EquipmentHighlightOverride = "on" | "off";
+export type {
+  EquipmentFeatureId,
+  EquipmentGroupId,
+  EquipmentHighlightOverride,
+} from "@/lib/pdf-equipment-types";
+import type { EquipmentFeatureId, EquipmentGroupId, EquipmentHighlightOverride } from "@/lib/pdf-equipment-types";
 
 export type EquipmentItem = { code: string; description: string; highlight?: EquipmentHighlightOverride };
 

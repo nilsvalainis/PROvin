@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { PROVIN_CONSENT_UPDATED_EVENT } from "@/lib/cookie-consent";
 import { trackMetaPurchase } from "@/lib/meta-pixel";
-import { applyThanksSessionUrlCleanup, thanksUrlIsSafeForPixels } from "@/lib/thanks-session";
+import { applyThanksSessionUrlCleanup, thanksUrlIsSafeForPixels } from "@/lib/thanks-session-url";
 
 type Props = {
   transactionId: string;

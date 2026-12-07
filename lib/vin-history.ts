@@ -23,19 +23,8 @@ import { seedPaidOrderAutoSources } from "@/lib/admin-paid-order-source-seed";
  * Iepriekšējā klienta personas datus (vārds, e-pasts, tālrunis, piezīmes, teksti) nekad nekopē.
  */
 
-export type VinHistoryEntry = {
-  kind: "order" | "quick";
-  /** Pasūtījumam `sessionId`, ātrajam vērtējumam `qe:<peekId>`. */
-  id: string;
-  createdAt: string;
-  savedAt: string | null;
-  /** Tikai rādīšanai adminā (nekad netiek kopēts). */
-  who: string;
-  status: string | null;
-  dataKeys: SourceBlockKey[];
-  purchasedKeys: SourceBlockKey[];
-  labels: string[];
-};
+export type { VinHistoryEntry } from "@/lib/vin-history-types";
+import type { VinHistoryEntry } from "@/lib/vin-history-types";
 
 const MAX_ENTRIES = 8;
 
