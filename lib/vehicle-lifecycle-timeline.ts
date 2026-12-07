@@ -63,6 +63,7 @@ import {
   collectUnifiedMileageRows,
   isVerifiedMileageSource,
   prepareUnifiedMileageDisplayRows,
+  resolveCsddUndatedOdometer,
 } from "@/lib/unified-mileage";
 import {
   collectListingPriceLifecyclePoints,
@@ -167,6 +168,11 @@ export type LifecycleEvent = {
   countryEvidence?: "record";
   /** Tikai `import`: īsa uzturēšanās A → B → A (B tikai fiksēti ieraksti) - nav «Vienas dienas valsts maiņa». */
   countryStay?: boolean;
+  /**
+   * 07.12 (Nils, BMW M340d): CSDD reģistra ieraksts bez datuma (statuss «Eksports» / LV numurzīme + nedatēts odometrs).
+   * Datums NAV zināms (rāda «-»); `time` ir tikai kārtošanai pēc odometra. Pāreja uz Latviju saņem «Fiksēts ieraksts».
+   */
+  undatedRecord?: boolean;
 };
 
 /** Valsts no sludinājuma vai laikposma tabulas - rāda, bet nešķērso robežu pret stipro ķēdi. */
@@ -1812,7 +1818,7 @@ function addDerivedEvents(
   const previousIso = countryLabelToIso2(previousCountryNorm);
   for (const [i, e] of sorted.entries()) {
     const prev = i > 0 ? sorted[i - 1]! : null;
-    if (prev && prev.time > 0 && e.time > 0) {
+    if (prev && prev.time > 0 && e.time > 0 && !prev.undatedRecord && !e.undatedRecord) {
       const months = monthsBetween(prev.time, e.time);
       if (months >= GAP_MONTHS_THRESHOLD) {
         out.push({
@@ -1835,7 +1841,7 @@ function addDerivedEvents(
     if (nextIso) {
       const hard = lifecycleEventProvidesCountryResidence(e) || lithuania;
       // Fiksēts ieraksts (serviss, negadījums, izsole, rādījums vai laikposma rinda), ne reģistrācija.
-      const record = lifecycleEventIsLocationOnly(e) || lifecycleCountryIsSoft(e);
+      const record = lifecycleEventIsLocationOnly(e) || lifecycleCountryIsSoft(e) || e.undatedRecord === true;
       let fromCountry = prevCountry;
       let fromIso = prevIso;
       // 04.12: CSDD «iepriekšējās reģistrācijas valsts» ir reģistra pierādījums - sēklo arī pirmo CSDD Latvijas
@@ -2027,6 +2033,49 @@ function softenUnregisteredCountryClaims(events: LifecycleEvent[], input: Lifecy
   }
 }
 
+const LV_PLATE_RE = /^[A-Z]{1,2}-?\d{1,4}$/;
+
+/**
+ * 07.12 (Nils, BMW M340d): CSDD ieraksts bez datuma (statuss «Eksports» vai LV numurzīme + nedatēts odometrs)
+ * pierāda, ka auto bijis Latvijā. Datumu neizdomājam: kartīte bez datuma, kārtota pēc odometra
+ * (pēc pēdējā datētā notikuma ar mazāku km). Ja Latvija jau ir datētā notikumā - dublikāta nav.
+ */
+function buildUndatedLatviaRecord(input: LifecycleInput, dated: readonly LifecycleEvent[]): LifecycleEvent | null {
+  const undated = resolveCsddUndatedOdometer({ csddForm: input.csddForm, tirgusForm: input.tirgusForm });
+  if (!undated) return null;
+  const status = (input.csddForm?.registrationStatus ?? "").trim();
+  const plate = (input.csddForm?.registrationNumber ?? "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!/eksport/i.test(status) && !LV_PLATE_RE.test(plate)) return null;
+  const hasLatvia = dated.some(
+    (e) =>
+      e.kind !== "listed" &&
+      e.kind !== "gap" &&
+      !isListingOnlySourceSet(e.sources) &&
+      countryLabelToIso2(normalizeCountryNameLv(e.country) || e.country) === "LV",
+  );
+  if (hasLatvia) return null;
+  const withKm = dated.filter(
+    (e) => e.time > 0 && e.kind !== "listed" && e.kind !== "anomaly" && (parseLifecycleOdometerKm(e.odometer) ?? Infinity) <= undated.km,
+  );
+  const anchor = withKm.reduce((m, e) => Math.max(m, e.time), 0);
+  const earliest = Math.min(...dated.filter((e) => e.time > 0).map((e) => e.time));
+  if (!Number.isFinite(earliest)) return null;
+  const time = anchor > 0 ? anchor + 1 : earliest - 1;
+  return {
+    kind: "odometer",
+    date: "-",
+    time,
+    year: "-",
+    title: "Odometra ieraksts",
+    detail: "",
+    country: "Latvija",
+    odometer: String(undated.km),
+    sources: ["CSDD"],
+    tone: "info",
+    undatedRecord: true,
+  };
+}
+
 /** Pilns dzīves cikls, vecākais notikums pirmais. */
 export function buildVehicleLifecycleEvents(input: LifecycleInput): LifecycleEvent[] {
   const facts = collectFactEvents(input);
@@ -2037,6 +2086,8 @@ export function buildVehicleLifecycleEvents(input: LifecycleInput): LifecycleEve
     (e) => e.time > 0,
   );
   if (deduped.length === 0) return [];
+  const undatedLv = buildUndatedLatviaRecord(input, deduped);
+  if (undatedLv) deduped.push(undatedLv);
   const previousRegistrationCountry = input.csddForm?.previousRegistrationCountry ?? "";
   const resolved = resolveFirstRegistration(deduped, previousRegistrationCountry);
   softenUnregisteredCountryClaims(resolved, input);
@@ -2083,6 +2134,7 @@ export function lifecycleDatedCountryRecords(
   const out: LifecycleDatedCountryRecord[] = [];
   for (const e of events) {
     if (e.time <= 0 || e.kind === "import" || e.kind === "gap" || e.kind === "listed" || e.kind === "anomaly") continue;
+    if (e.undatedRecord) continue;
     if (lifecycleCountryIsSoft(e) || isListingOnlySourceSet(e.sources)) continue;
     if (lifecycleEventIsProduction(e)) continue;
     const iso = lifecycleEventKnownCountryIso(e);
@@ -2118,7 +2170,9 @@ export function lifecycleCountryTimelineEntries(
     const country = normalizeCountryNameLv(e.country) || e.country.trim();
     if (!countryLabelToIso2(country)) continue;
     const record =
-      e.kind === "import" ? e.countryEvidence === "record" : lifecycleEventIsLocationOnly(e) || lifecycleCountryIsSoft(e);
+      e.kind === "import"
+        ? e.countryEvidence === "record"
+        : lifecycleEventIsLocationOnly(e) || lifecycleCountryIsSoft(e) || e.undatedRecord === true;
     out.push({ date: displayDate("", e.time), country, evidence: record ? "record" : "registration" });
   }
   return out;
