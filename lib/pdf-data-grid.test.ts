@@ -29,7 +29,7 @@ describe("pdf datu režģis", () => {
   });
   it("dīlera 12 lauki secībā ar apvienotām vērtībām", () => {
     const rows = composeDealerVehicleGridRows({
-      vinCode: "WBA6L510X0FJ40323", model: "320", modelSeries: "G21", vehicleType: "3' G21 Touring", body: "Universālis",
+      vinCode: "WBA0SINT0X0000001", model: "320", modelSeries: "G21", vehicleType: "3' G21 Touring", body: "Universālis",
       engineCode: "B47D", displacement: "2.0", fuel: "Dīzelis", power: "140 kW (190 ZS)", transmission: "Automātiskā ātrumkārba",
       drive: "Aizmugures piedziņa", steeringSide: "Kreisā stūre", firstRegistration: "29.01.2020", color: "Melns", colorCode: "668",
       interior: "Audums / Sensatec, Melns (PKFSW)", productionDate: "2020",
@@ -42,7 +42,7 @@ describe("pdf datu režģis", () => {
     expect(rows.find((r) => r.k === "Krāsa")!.v).toBe("Melns (668)");
   });
   it("tukšie dīlera lauki netiek rādīti", () => {
-    const vi = { ...emptyOutvinVehicleInfo(), vinCode: "WBA6L510X0FJ40323", model: "320", fuel: "Diesel" };
+    const vi = { ...emptyOutvinVehicleInfo(), vinCode: "WBA0SINT0X0000001", model: "320", fuel: "Diesel" };
     const html = buildOutvinDealerReportPdfInnerHtml({ vehicleInfo: vi, accidentCheck: "", stolenCheck: "", equipment: [] });
     expect(keys(html)).toEqual(["VIN kods", "Modelis", "Degviela"]);
   });
