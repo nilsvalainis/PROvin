@@ -51,6 +51,7 @@ import { clientLangSignalsFromSession, decideClientLangForOrder } from "@/lib/cl
 import { getStripe } from "@/lib/stripe";
 import { readStripeExistingRefund } from "@/lib/stripe-existing-refund";
 import { getCheckoutLineFromSession } from "@/lib/stripe-session";
+import { stripeMetadataVin } from "@/lib/stripe-metadata-vin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -133,7 +134,7 @@ export async function GET(req: Request) {
       {
         notes: null,
         locale: checkoutSessionSiteLang(session),
-        vin: session.metadata?.vin ?? null,
+        vin: stripeMetadataVin(session.metadata?.vin) ?? null,
         customerEmail: session.customer_email ?? null,
         customerDetailsEmail: session.customer_details?.email ?? null,
         phone: session.metadata?.phone ?? null,

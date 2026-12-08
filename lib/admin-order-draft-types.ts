@@ -11,6 +11,8 @@ export type OrderDraftOrderEdits = {
   listingUrl?: string;
   customerName?: string;
   customerEmail?: string;
+  /** Salīdzināšanai (`normalizeCustomerEmail`); nav obligāts — vecie melnraksti. */
+  customerEmailKey?: string;
   customerPhone?: string;
   contactMethod?: string;
   notes?: string;

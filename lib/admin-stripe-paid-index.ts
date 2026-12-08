@@ -4,7 +4,9 @@ import fs from "fs/promises";
 import path from "node:path";
 import { get, put } from "@vercel/blob";
 import { parseAdminOrderAttribution } from "@/lib/ad-attribution";
+import { normalizeCustomerEmail } from "@/lib/admin-customer-identity";
 import type { AdminOrderRow } from "@/lib/admin-orders";
+import { stripeMetadataVin } from "@/lib/stripe-metadata-vin";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import { invalidateStripePaidListCache } from "@/lib/admin-stripe-cache";
 
@@ -33,20 +35,27 @@ function indexBlobPath(prefix: string): string {
   return `${prefix}${INDEX_FILENAME}`;
 }
 
-function normalizeRow(raw: unknown): AdminOrderRow | null {
+export function parseStripePaidIndexRow(raw: unknown): AdminOrderRow | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
   const id = typeof o.id === "string" ? o.id : "";
   const created = typeof o.created === "number" && Number.isFinite(o.created) ? o.created : 0;
   if (!id || created <= 0) return null;
+  const customerEmail = typeof o.customerEmail === "string" ? o.customerEmail : null;
+  const storedKey = typeof o.customerEmailKey === "string" ? o.customerEmailKey : null;
+  const customerEmailKey =
+    storedKey?.trim() ||
+    (customerEmail?.trim() && customerEmail.includes("@") ? normalizeCustomerEmail(customerEmail) : null);
+  const vinRaw = typeof o.vin === "string" ? o.vin : null;
   return {
     id,
     created,
     amountTotal: typeof o.amountTotal === "number" ? o.amountTotal : null,
     currency: typeof o.currency === "string" ? o.currency : null,
     paymentStatus: (typeof o.paymentStatus === "string" ? o.paymentStatus : "paid") as AdminOrderRow["paymentStatus"],
-    customerEmail: typeof o.customerEmail === "string" ? o.customerEmail : null,
-    vin: typeof o.vin === "string" ? o.vin : null,
+    customerEmail,
+    customerEmailKey: customerEmailKey || null,
+    vin: vinRaw ? stripeMetadataVin(vinRaw) : null,
     checkoutLine: typeof o.checkoutLine === "string" ? (o.checkoutLine as AdminOrderRow["checkoutLine"]) : undefined,
     heardAbout: typeof o.heardAbout === "string" && o.heardAbout.trim() ? o.heardAbout.trim() : null,
     attribution: parseAdminOrderAttribution(o.attribution),
@@ -66,7 +75,7 @@ function normalizeDoc(raw: unknown): StripePaidIndexDoc | null {
   if (!Array.isArray(o.rows)) return null;
   const rows: AdminOrderRow[] = [];
   for (const r of o.rows) {
-    const row = normalizeRow(r);
+    const row = parseStripePaidIndexRow(r);
     if (row) rows.push(row);
   }
   const updatedAt = typeof o.updatedAt === "string" ? o.updatedAt : new Date(0).toISOString();
@@ -161,7 +170,7 @@ export async function upsertStripePaidIndexRow(row: AdminOrderRow): Promise<void
 
 /** Pēc CSDD VIN atrisināšanas no numurzīmes — admin saraksta VIN kolonna. */
 export async function patchStripePaidIndexVin(sessionId: string, vin: string): Promise<void> {
-  const trimmed = vin.trim();
+  const trimmed = stripeMetadataVin(vin) ?? "";
   if (!trimmed) return;
   const existing = (await readStripePaidIndex())?.rows ?? [];
   const idx = existing.findIndex((r) => r.id === sessionId);

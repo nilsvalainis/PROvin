@@ -1,5 +1,6 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { provinEmailSubject } from "@/lib/email/email-subject";
+import { normalizeCustomerEmail } from "@/lib/admin-customer-identity";
 import { canonicalizeListingUrl, isIncompleteVinLength, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone, isValidVin, isValidVinOrPlate, normalizeVin } from "@/lib/order-field-validation";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
@@ -238,6 +239,7 @@ export function normalizeClientLinkAdminInput(raw: Partial<ClientLinkAdminInput>
 
 export type ClientLinkSubmitFields = {
   email: string;
+  customerEmailKey?: string;
   vin: string;
   listingUrl: string;
   phone: string;
@@ -287,10 +289,12 @@ export function validateClientLinkSubmission(
     return { ok: false, error: "phone" };
   }
 
+  const displayEmail = email && isValidOrderEmail(email) ? email : "";
   return {
     ok: true,
     resolved: {
-      email: email && isValidOrderEmail(email) ? email : "",
+      email: displayEmail,
+      ...(displayEmail ? { customerEmailKey: normalizeCustomerEmail(displayEmail) } : {}),
       vin: vin && isValidVinOrPlate(vin) ? normalizeVin(vin) : "",
       listingUrl: listingUrl && isPlausibleListingUrl(listingUrl) ? listingUrl : "",
       phone: phone && isValidOrderPhone(phone) ? phone : "",
@@ -454,6 +458,7 @@ export function buildClientLinkStripeMetadata(opts: {
   vin: string;
   listingUrl: string;
   phone: string;
+  customerEmailKey?: string;
 }): Record<string, string> {
   return {
     checkout_line: "audit",
@@ -465,6 +470,7 @@ export function buildClientLinkStripeMetadata(opts: {
     report_delivery: "email",
     withdrawal_waiver_ack: "true",
     authorization_ack: "true",
+    ...(opts.customerEmailKey ? { customer_email_key: opts.customerEmailKey } : {}),
   };
 }
 
@@ -536,6 +542,7 @@ export function buildClientLinkCheckoutSessionParams(opts: {
       vin: opts.vin,
       listingUrl: opts.listingUrl,
       phone: opts.phone,
+      customerEmailKey: opts.email ? normalizeCustomerEmail(opts.email) : undefined,
     }),
     locale: lang,
   };

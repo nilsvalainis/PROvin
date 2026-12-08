@@ -45,6 +45,7 @@ import {
   adminAttributionFromStripeMetadata,
   type AdminOrderAttribution,
 } from "@/lib/ad-attribution";
+import { normalizeCustomerEmail } from "@/lib/admin-customer-identity";
 import {
   getCheckoutLineFromSession,
   getOrderFieldsFromSession,
@@ -67,6 +68,8 @@ export type AdminOrderRow = {
   currency: string | null;
   paymentStatus: Stripe.Checkout.Session["payment_status"];
   customerEmail: string | null;
+  /** Salīdzināšanai / indeksiem (`normalizeCustomerEmail`); attēlošanai lieto `customerEmail`. */
+  customerEmailKey?: string | null;
   vin: string | null;
   /** Stripe `metadata.checkout_line` (demo rindām var nebūt — tad uzskatām par auditu). */
   checkoutLine?: CheckoutLineKind;
@@ -213,13 +216,17 @@ function sessionToAdminOrderRow(s: Stripe.Checkout.Session): AdminOrderRow | nul
   const order = getOrderFieldsFromSession(s);
   const partnerRaw = s.metadata?.partner_id?.trim() ?? "";
   const partnerId = isSafeB2bPartnerId(partnerRaw) ? partnerRaw : null;
+  const rawEmail = s.customer_email ?? s.customer_details?.email ?? null;
+  const customerEmail = typeof rawEmail === "string" && rawEmail.trim() ? rawEmail.trim() : null;
+  const customerEmailKey = customerEmail ? normalizeCustomerEmail(customerEmail) : null;
   return {
     id: s.id,
     created: s.created,
     amountTotal: s.amount_total,
     currency: s.currency?.toUpperCase() ?? null,
     paymentStatus: s.payment_status,
-    customerEmail: s.customer_email ?? s.customer_details?.email ?? null,
+    customerEmail,
+    customerEmailKey,
     vin: order.vin,
     checkoutLine: getCheckoutLineFromSession(s),
     heardAbout: order.heardAbout,

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getStripe } from "@/lib/stripe";
+import { stripeMetadataVin } from "@/lib/stripe-metadata-vin";
 
 export type PartnerBusinessSale = { id: string; created: number; amountCents: number; vin: string };
 
@@ -23,7 +24,7 @@ export async function listPartnerBusinessSales(partnerId: string): Promise<Partn
       id: pi.id,
       created: pi.created,
       amountCents: pi.amount_received || pi.amount,
-      vin: (pi.metadata?.vin ?? "").trim(),
+      vin: stripeMetadataVin(pi.metadata?.vin) ?? "",
     }));
   } catch (e) {
     console.error("[business-partner-sales]", e);

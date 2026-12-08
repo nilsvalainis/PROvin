@@ -17,6 +17,7 @@ import { invoiceBuyerMetadataFromUnknown } from "@/lib/invoice-buyer";
 import { stripeAttributionMetadataFromRequest } from "@/lib/ad-attribution";
 import { ATTR_COOKIE_NAME } from "@/lib/cookie-consent";
 import { checkoutIpCountryMetadata } from "@/lib/client-lang-detect";
+import { normalizeCustomerEmail } from "@/lib/admin-customer-identity";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { createMetaEventId } from "@/lib/meta-pixel";
 import {
@@ -189,6 +190,7 @@ export async function POST(req: Request) {
         authorization_ack: "true",
         ...(name ? { customer_name: name } : {}),
         ...(notes ? { notes } : {}),
+        ...(email ? { customer_email_key: normalizeCustomerEmail(email) } : {}),
         ...checkoutIpCountryMetadata(req.headers),
       },
     ),

@@ -27,7 +27,12 @@ import {
 import { parseOneautoDisplay, parseOneautoProductIds } from "@/lib/oneauto-catalog";
 import { parseResultMap } from "@/lib/oneauto-block";
 import { rigaYearMonthKey } from "@/lib/admin-riga-calendar";
-import { normalizeVin } from "@/lib/order-field-validation";
+import {
+  dealerCheckVinIndexKey,
+  dropDealerCheckVinIndexKeys,
+  resolveDealerCheckIdFromIndex,
+} from "@/lib/dealer-check-vin-index";
+import { normalizePlateNumber, normalizeVin } from "@/lib/order-field-validation";
 import { parseDealerMajorWorkOverrides } from "@/lib/dealer-major-works-override-persist";
 import {
   dealerCheckHistoryEntryFromRecord,
@@ -256,7 +261,10 @@ export function normalizeDealerCheckRecord(raw: unknown, fallbackId = ""): Deale
   return {
     id,
     vin,
-    plate: typeof o.plate === "string" ? o.plate.trim().slice(0, 16) : "",
+    plate:
+      typeof o.plate === "string" && o.plate.trim()
+        ? normalizePlateNumber(o.plate).slice(0, 16)
+        : "",
     template: parseDealerCheckTemplateId(o.template),
     selectedProducts: selected,
     results: parseResultMap(o.results),
@@ -342,10 +350,9 @@ export async function readDealerCheck(id: string): Promise<DealerCheckRecord | n
 }
 
 export async function readDealerCheckByVin(vin: string): Promise<DealerCheckRecord | null> {
-  const n = normalizeVin(vin);
-  if (!n) return null;
+  if (!vin.trim()) return null;
   const index = await readIndex();
-  const id = index.byVin[n];
+  const id = resolveDealerCheckIdFromIndex(index.byVin, vin);
   return id ? readDealerCheck(id) : null;
 }
 
@@ -354,7 +361,7 @@ export async function writeDealerCheck(record: DealerCheckRecord): Promise<boole
   const ok = await writeJson(record.id, record);
   if (!ok) return false;
   const index = await readIndex();
-  if (record.vin) index.byVin[record.vin] = record.id;
+  if (record.vin) index.byVin[dealerCheckVinIndexKey(record.vin)] = record.id;
   if (!index.ids.includes(record.id)) index.ids.push(record.id);
   const entry = dealerCheckHistoryEntryFromRecord(record);
   if (entry) {
@@ -432,7 +439,7 @@ export async function deleteDealerCheck(id: string): Promise<DealerCheckRecord |
   const index = await readIndex();
   index.ids = index.ids.filter((x) => x !== id);
   index.entries = index.entries.filter((row) => row.id !== id);
-  if (current.vin && index.byVin[current.vin] === id) delete index.byVin[current.vin];
+  if (current.vin) dropDealerCheckVinIndexKeys(index.byVin, current.vin);
   await writeIndex(index);
   await deleteJson(id);
   return current;
