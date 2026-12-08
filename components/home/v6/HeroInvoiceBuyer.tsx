@@ -19,15 +19,17 @@ export function HeroInvoiceBuyer({ copy, type, onTypeChange, fields, errors, onF
   const uid = useId();
   const company = type === "company";
   const input = (key: keyof HeroCompanyFields, label: string, extra?: { autoComplete?: string; error?: string }) => (
-    <>
+    <div className={styles.invField}>
+      <label htmlFor={`${uid}-f-${key}`} className={styles.invFieldLabel}>
+        {label}
+      </label>
       <input
+        id={`${uid}-f-${key}`}
         type="text"
         name={`company-${key}`}
         className={`${styles.input} ${styles.invInput}${extra?.error ? ` ${styles.inputError}` : ""}`}
         value={fields[key]}
         onChange={(e) => onFieldChange(key, e.target.value)}
-        placeholder={label}
-        aria-label={label}
         aria-invalid={extra?.error ? true : undefined}
         aria-describedby={extra?.error ? `${uid}-${key}` : undefined}
         autoComplete={extra?.autoComplete ?? "off"}
@@ -37,7 +39,7 @@ export function HeroInvoiceBuyer({ copy, type, onTypeChange, fields, errors, onF
           {extra.error}
         </p>
       ) : null}
-    </>
+    </div>
   );
   return (
     <div className={styles.inv} data-invoice-buyer={type}>

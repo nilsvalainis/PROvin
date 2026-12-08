@@ -929,9 +929,19 @@
 .invFields {
   margin-top: 8px;
 }
-.invInput {
-  height: 48px;
+.invField {
   margin-top: 8px;
+}
+.invFieldLabel {
+  display: block;
+  font: 700 10px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #71717a;
+}
+.invInput {
+  height: 44px;
+  margin-top: 5px;
 }
 .invHint {
   margin-top: 10px;
