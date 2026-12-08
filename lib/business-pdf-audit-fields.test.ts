@@ -68,7 +68,7 @@ describe("Business PDF audits 23.11 - dīlera lauki", () => {
   });
 
   it("B25/B26/B27: krāsa bez «paint», salona kods bez apraksta nerādās, tips = virsbūve nedublējas", () => {
-    expect(t).toContain("|Banquise balts|");
+    expect(t).toContain("|Banquise balts (EWP)|"); // 09.12 makets 4B: krāsa + kods iekavās
     expect(t).not.toContain("paint");
     expect(t).not.toContain("Interjers");
     expect(t).not.toContain("Transportlīdzekļa tips");
@@ -76,7 +76,8 @@ describe("Business PDF audits 23.11 - dīlera lauki", () => {
   });
 
   it("A9: Outvin valsts = ražošanas valsts tikai, ja to apstiprina VIN; citādi nerādās", () => {
-    expect(t).toContain("|Ražošanas valsts|Francija|");
+    // 09.12 makets 4B: dīlera režģis ir 12 lauki, valsts / reģions tajā vairs nav.
+    expect(t).not.toContain("Ražošanas valsts");
     expect(t).not.toContain("Valsts / reģions");
     const other = vivaroReport();
     other.vehicleInfo.countryRegion = "Germany";

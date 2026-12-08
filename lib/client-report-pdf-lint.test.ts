@@ -153,7 +153,7 @@ describe("vienota tīrīšana (sistēmiski, nevis katrā sadaļā)", () => {
       { k: "Iekšdedzes motora jauda", v: "140 kW / 190 hp" },
       { k: "pirmā reģistrācija", v: "16.12.2024" },
     ]);
-    expect(html).toContain("<td>Pirmā reģistrācija</td>");
+    expect(html).toContain('pdf-csddx-gk">Pirmā reģistrācija<');
     expect(html).not.toContain("Krāsa");
     expect(html).not.toContain("Iekšdedzes");
     expect(html.match(/Pirmā reģistrācija/g)).toHaveLength(1);
