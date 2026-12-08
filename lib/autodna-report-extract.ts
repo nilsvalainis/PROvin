@@ -32,7 +32,7 @@ import {
   mergeVendorServiceEntries,
   type VendorServiceEntry,
 } from "@/lib/vendor-service-history";
-import { isVendorTimelineListingRecord } from "@/lib/vendor-timeline-listing";
+import { cleanVendorTimelineDescription, isVendorTimelineListingRecord } from "@/lib/vendor-timeline-listing";
 
 const HISTORY_END_RE =
   /^(Datu\s+interpret[āa]cijas|Iepriek[šs][ēe]jie\s+mekl[ēe]jumi|Apr[īi]kojums|Transportl[īi]dzek[ļl]a\s+arh[īi]va)/i;
@@ -218,7 +218,8 @@ function eventDetails(lines: string[], title: string): string {
 function dedupeHistoryTimeline(rows: CarVerticalTimelineRow[]): CarVerticalTimelineRow[] {
   const seen = new Set<string>();
   const out: CarVerticalTimelineRow[] = [];
-  for (const r of rows) {
+  for (const raw of rows) {
+    const r = { ...raw, description: cleanVendorTimelineDescription(raw.description) || raw.description };
     const key = `${r.date}|${r.country}|${r.description}|${r.odometer ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);

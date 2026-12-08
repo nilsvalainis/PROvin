@@ -13,3 +13,34 @@ export const VENDOR_TIMELINE_LISTING_AI_NOTE =
 export function isVendorTimelineListingRecord(description: string): boolean {
   return LISTING_RECORD_RE.test(description);
 }
+
+/** PDF kājenes / paskaidrojumu marķieri, kas nedrīkst nonākt laikposma notikuma aprakstā. */
+const TIMELINE_FOOTER_RE =
+  /\s*(?:VIN\s+numurs\s*:|[ĢG]ener[ēe][šs]anas\s+datums|Der[īi]guma\s+termi[ņn][šs]|[ŠS]aj[āa]\s+PDF\s+atskait[ēe]|Lai\s+ieg[ūu]tu\s+jaun[āa]ko\s+un\s+deta[ļl]iz[ēe]t[āa]ko)/i;
+
+const TIMELINE_LISTING_TITLE_RE = /^(Izlikts\s+p[āa]rdo[šs]an[āa]|Sludin[āa]jums)(?![\p{L}])/iu;
+
+const TIMELINE_DESCRIPTION_MAX = 240;
+
+/**
+ * Notīra laikposma notikuma aprakstu: «Izlikts pārdošanā» paliek tikai nosaukums (datums/km/valsts ir savos laukos),
+ * nogriež PDF kājeni («VIN numurs:», «Ģenerēšanas datums», «Derīguma termiņš», «Šajā PDF atskaitē…») un garumu.
+ */
+export function cleanVendorTimelineDescription(raw: string): string {
+  let t = raw.replace(/\s+/g, " ").trim();
+  const footer = t.search(TIMELINE_FOOTER_RE);
+  if (footer === 0) return "";
+  if (footer > 0) t = t.slice(0, footer).trim();
+  const listing = t.match(TIMELINE_LISTING_TITLE_RE);
+  if (listing) {
+    const rest = t.slice(listing[0].length).trim();
+    // Paskaidrojums («Balstoties uz sludinājuma datiem…», «Reizēm valsts…») nav notikuma daļa.
+    if (/^(?:[:.\-]\s*)?(?:Balstoties|Reiz[ēe]m|Šis|Šī|Sp[ēe]krats)/i.test(rest)) return listing[0];
+  }
+  if (t.length > TIMELINE_DESCRIPTION_MAX) {
+    const cut = t.slice(0, TIMELINE_DESCRIPTION_MAX);
+    const sentence = cut.lastIndexOf(". ");
+    t = (sentence > 40 ? cut.slice(0, sentence) : cut.replace(/\s+\S*$/, "")).replace(/[.:,;]+$/, "").trim();
+  }
+  return t;
+}
