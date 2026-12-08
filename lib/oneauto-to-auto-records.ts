@@ -374,6 +374,16 @@ function formatPowerKwBhp(kw: string, bhp: string): string {
   return kwPart || bhpPart;
 }
 
+const TRANSMISSION_WORD_RE = /^(manual|automatic|auto|cvt|dct|dsg|amt|at|mt|tiptronic)$/i;
+
+/** «RHE», «8HP75» - ražotāja kārbas kods bez apraksta (nav vārds, nav «Automatic» u.c.). */
+export function isBareTransmissionCode(raw: string): boolean {
+  const t = raw.trim();
+  if (!/^[A-Z0-9][A-Z0-9-]{1,9}$/.test(t)) return false;
+  if (TRANSMISSION_WORD_RE.test(t)) return false;
+  return /[A-Z]/.test(t);
+}
+
 export function oneautoPowertrainToVehicleInfo(rows: readonly OneautoKvRow[]): {
   vehicleInfo: Partial<OutvinVehicleInfo>;
   leftovers: OneautoKvRow[];
@@ -404,6 +414,15 @@ export function oneautoPowertrainToVehicleInfo(rows: readonly OneautoKvRow[]): {
       continue;
     }
     const current = (vehicleInfo[hit.key] ?? "").trim();
+    if (hit.key === "transmission") {
+      // Kārbas KODS («RHE») nav cilvēkam saprotams apraksts - uz «Ātrumkārba» lauku neiet, paliek atlikumos.
+      if (isBareTransmissionCode(value)) {
+        leftovers.push({ label: "Kārbas kods", value });
+        continue;
+      }
+      if (!current || isBareTransmissionCode(current)) vehicleInfo.transmission = value.slice(0, 500);
+      continue;
+    }
     if (!current) vehicleInfo[hit.key] = value.slice(0, 500);
   }
 

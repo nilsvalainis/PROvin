@@ -11,9 +11,12 @@ import {
   emptyOilIntervalChart,
   emptyOilIntervalChartRow,
   resolveOilIntervalChartRows,
+  resolveOilIntervalOemWithSource,
+  type OilOemSource,
   type OilIntervalChartRow,
   type OilIntervalChartState,
 } from "@/lib/oil-change-interval-chart";
+import { formatOemOilCaption } from "@/lib/oem-oil-interval";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import {
   formatOneautoScheduleOilNorm,
@@ -47,6 +50,13 @@ function formatKmInput(n: number | null): string {
   if (n == null) return "";
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
+
+/** Īss avots, kad admina normas nav (06.12: skaidrs stāvoklis «nav droši zināms»). */
+const OEM_SOURCE_SHORT_LV: Record<Exclude<OilOemSource, "admin">, string> = {
+  oe_schedule: "dīlera servisa plāns",
+  oil_field_text: "eļļas komentārs",
+  code_default: "noklusējums pēc markas",
+};
 
 function ensureChart(block: AutoRecordsBlockState): OilIntervalChartState {
   return block.oilIntervalChart ?? emptyOilIntervalChart();
@@ -117,6 +127,7 @@ export function AdminOilChangeIntervalEditor({
     scheduleOilNorm != null &&
     chart.oemKm === scheduleOilNorm.km &&
     (scheduleOilNorm.months == null || chart.oemMonths === scheduleOilNorm.months);
+  const effectiveOem = useMemo(() => resolveOilIntervalOemWithSource(value), [value]);
   const oemKmStr = formatKmInput(chart.oemKm);
   const oemMonthsStr = chart.oemMonths != null ? String(chart.oemMonths) : "";
 
@@ -177,6 +188,13 @@ export function AdminOilChangeIntervalEditor({
                 />
               </label>
             </div>
+            {chart.oemKm == null ? (
+              <p className="mt-1 text-[10px] text-slate-600" data-testid="oil-oem-effective">
+                {effectiveOem && effectiveOem.source !== "admin"
+                  ? `Lieto: ${formatOemOilCaption(effectiveOem.oem).replace(/^Ražotāja intervāls(?: mainīgs)?:\s*/, "").replace(/ km\.$/, " km")} (${OEM_SOURCE_SHORT_LV[effectiveOem.source]})`
+                  : "Nav droši zināms - pārsniegumi netiek vērtēti"}
+              </p>
+            ) : null}
             {scheduleOilNorm ? (
               <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-slate-600">
                 <span>Ražotāja norma (OneAuto): {formatOneautoScheduleOilNorm(scheduleOilNorm)}</span>
