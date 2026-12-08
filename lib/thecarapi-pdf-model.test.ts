@@ -380,3 +380,14 @@ describe("neiztulkotās vērtības: lasāms teksts + reģistrs", () => {
     expect(raw).not.toContain("bojājums:dent");
   });
 });
+
+describe("izsoļu atslēgu angļu etiķetes (08.12)", () => {
+  it("«export costs», «damage general general» un atkārtojumi tiek tulkoti / sakopti", () => {
+    expect(keyLabel("exportCosts")).toBe("Eksporta izmaksas");
+    expect(keyLabel("export_costs")).toBe("Eksporta izmaksas");
+    expect(keyLabel("damage_general_general")).toBe("Vispārīgie bojājumi");
+    expect(keyLabel("damageGeneral")).toBe("Vispārīgie bojājumi");
+    expect(keyLabel("handling_costs")).toBe("Apstrādes izmaksas");
+    expect(keyLabel("new_new_portal_key")).toBe("New portal key");
+  });
+});

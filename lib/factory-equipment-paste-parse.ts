@@ -162,15 +162,33 @@ const CV_GLUED_PR_CODE_RE = /^(?=[0-9A-Z]*[0-9])[0-9A-Z]{3}$/;
 function parseCvGluedPrColumns(slice: string[]): OutvinEquipmentLine[] {
   const out: OutvinEquipmentLine[] = [];
   const seen = new Set<string>();
+  /** Pēdējais šajā virknē izveidotais ieraksts - turpinājuma rindai (pārlauzts teikums). */
+  let last: OutvinEquipmentLine | null = null;
   for (const line of slice) {
-    if (looksTranslatedScript(line)) continue;
+    if (looksTranslatedScript(line)) {
+      last = null;
+      continue;
+    }
     const starts: number[] = [];
     for (let i = 0; i + 4 < line.length; i++) {
       if (i > 0 && /\s/.test(line[i - 1]!)) continue;
       if (!CV_GLUED_PR_CODE_RE.test(line.slice(i, i + 3))) continue;
-      if (!/[A-Z]/.test(line[i + 3]!) || !/[a-z]/.test(line[i + 4]!)) continue;
+      if (!/[A-Z]/.test(line[i + 3]!)) continue;
+      // Parasti kodam seko «Lielais+mazais» («0AGFront»); «8IZLED» (akronīms) - tikai tad, ja kods pielipis pie
+      // iepriekšējā apraksta beigām (mazais burts / iekava), citādi «A4QUATTRO» u.tml. tiktu pārdalīts.
+      const nextLower = /[a-z]/.test(line[i + 4]!);
+      const nextAcronym = /[A-Z]/.test(line[i + 4]!) && i > 0 && /[a-z)]/.test(line[i - 1]!) && /[0-9]/.test(line.slice(i, i + 3));
+      if (!nextLower && !nextAcronym) continue;
       starts.push(i);
       i += 2;
+    }
+    if (starts.length === 0) {
+      // Turpinājuma rinda: iepriekšējais apraksts beidzas teikuma vidū («... in a medical» / «emergency»).
+      const t = line.trim();
+      if (last && t && !isNoiseLine(t) && !isCvFeatureCode(t) && (/^[a-z]/.test(t) || DANGLING_END_RE.test(last.description))) {
+        last.description = `${last.description} ${t}`.replace(/\s+/g, " ").slice(0, DESC_MAX);
+      } else last = null;
+      continue;
     }
     for (let k = 0; k < starts.length; k++) {
       const from = starts[k]!;
@@ -178,10 +196,15 @@ function parseCvGluedPrColumns(slice: string[]): OutvinEquipmentLine[] {
       const desc = line.slice(from + 3, starts[k + 1] ?? line.length).trim();
       if (STOP_CODES.has(code) || desc.length < 3) continue;
       pushLine(out, seen, code, desc);
+      const row = out[out.length - 1];
+      last = row && row.code === code ? row : null;
     }
   }
   return out;
 }
+
+/** Apraksts beidzas ar artikulu / prievārdu - teikums nav pabeigts. */
+const DANGLING_END_RE = /\b(?:a|an|the|in|of|to|for|with|and|or|on|at|by|from|as|if|is|are)$/i;
 
 /** VW: kods savā rindā, tad EN, tad LV. */
 function parseVwPrList(lines: string[]): OutvinEquipmentLine[] {

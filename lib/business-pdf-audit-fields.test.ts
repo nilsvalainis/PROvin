@@ -65,6 +65,9 @@ describe("Business PDF audits 23.11 - dīlera lauki", () => {
     expect(t).toContain("|2,0 dīzelis DW10FE, 90 kW|");
     expect(t).not.toContain("4074562");
     expect(formatDealerEngineCode("N57D30A", "", "lv")).toBe("N57D30A");
+    // 08.12: VW «kods + angļu apraksts», beigu komats
+    expect(formatDealerEngineCode("CZPA 4-cylinder SI engine 2.0 l/132 kW (16V) turbo FSI,", "", "lv")).toBe("2,0 benzīns CZPA, 4 cilindri, 132 kW, turbo FSI");
+    expect(formatDealerEngineCode("N57D30A,", "", "lv")).toBe("N57D30A");
   });
 
   it("B25/B26/B27: krāsa bez «paint», salona kods bez apraksta nerādās, tips = virsbūve nedublējas", () => {
