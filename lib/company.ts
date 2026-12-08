@@ -1,5 +1,10 @@
 /**
  * Uzņēmuma rekvizīti distances līgumam un GDPR (jāaizpilda .env / hosting vidē).
+ *
+ * Fallback vērtības zemāk tiek lietotas tikai ja `NEXT_PUBLIC_COMPANY_*` nav iestatīti (lokāls dev).
+ * Production (Vercel): obligāti aizpilda env, lai kājene un Stripe skenējums rāda tos pašus datus.
+ * Fallback dati ir publiski identificējams pakalpojuma sniedzējs (ne noslēpums); risks ir neapzināta
+ * atšķirība starp deploy vidēm, ne jaunu datu ievietošana repozitorijā. Sk. `docs/audits/cietkodetas-vertibas.md`.
  */
 export type CompanyLegal = {
   /** Pilns juridiskais nosaukums (SIA / IK) */

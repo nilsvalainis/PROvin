@@ -17,6 +17,7 @@ import {
   dealerDataOperatorMessageEmailHtml,
 } from "@/lib/email/html-templates";
 import { B2B_WALLET_REPORT_LANGS } from "@/lib/b2b-wallet";
+import { DEALER_CATALOG_CENTS, formatEurFromCents } from "@/lib/order-upsell";
 
 describe("dealer-data-client-email drafts", () => {
   it("builds no_data draft after refund with A body and soft CTA", () => {
@@ -41,6 +42,12 @@ describe("dealer-data-client-email drafts", () => {
     expect(d.subject).not.toMatch(/atgriezt/i);
     expect(d.text).toMatch(/atgriezīsim/i);
     expect(d.text).toContain("PROVIN AUDITU");
+  });
+
+  it("bez amountEur melnraksts izmanto kataloga dīlera cenu", () => {
+    const viaTemplate = buildDealerNoDataEmailDraft({ vin: "ZZ999999999ZZZZZ9", refunded: true });
+    expect(formatEurFromCents(DEALER_CATALOG_CENTS)).toBe("24,99 €");
+    expect(viaTemplate.text).toContain("24,99 €");
   });
 
   it("builds cancelled and ready drafts", () => {
