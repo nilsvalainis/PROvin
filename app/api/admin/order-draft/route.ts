@@ -6,6 +6,8 @@
 import { contradictionFeedbackSnapshotField, parseContradictionFeedback } from "@/lib/contradiction-feedback";
 import { NextResponse, after } from "next/server";
 import { parseOrderAdminNote } from "@/lib/order-admin-note";
+import { getOrBuildInvoicePdfForSession } from "@/lib/invoice-storage";
+import { parseInvoiceBuyerOverride } from "@/lib/invoice-buyer";
 import { orderEditsEtag } from "@/lib/admin-order-edits-merge";
 import { getAdminSession } from "@/lib/admin-auth";
 import { syncDealerJobWithDraftData } from "@/lib/dealer-manual-data-sync";
@@ -170,6 +172,14 @@ function parseOrderEditsObject(v: unknown): OrderDraftOrderEdits | null {
       const note = parseOrderAdminNote(o.adminNote);
       if (!note) return null;
       out.adminNote = note;
+    }
+  }
+  if ("invoiceBuyer" in o) {
+    if (o.invoiceBuyer === null) out.invoiceBuyer = null;
+    else {
+      const ib = parseInvoiceBuyerOverride(o.invoiceBuyer);
+      if (!ib) return null;
+      out.invoiceBuyer = ib;
     }
   }
   return out;
@@ -340,6 +350,16 @@ export async function PATCH(req: Request) {
         runOrderFreeVinScan(sessionId, { vin: incomingVin, listingUrl }).then(
           (r) => console.info("[order-draft] free VIN SCAN", { sessionId, ...r }),
           (err) => console.error("[order-draft] free VIN SCAN:", err),
+        ),
+      );
+    }
+
+    if (patch.orderEdits && "invoiceBuyer" in patch.orderEdits) {
+      // Rēķina pircējs mainīts: pārģenerē kešoto PDF (numurs paliek), lai visi lejupielādes ceļi rāda jauno.
+      after(() =>
+        getOrBuildInvoicePdfForSession(sessionId, { refresh: true }).then(
+          () => undefined,
+          (err) => console.error("[order-draft] invoice PDF refresh:", err),
         ),
       );
     }

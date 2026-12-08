@@ -18,7 +18,7 @@ import {
   invoiceBuyerFromOrder,
   type InvoiceOrderPayload,
 } from "@/lib/generate-invoice-html";
-import { invoiceBuyerLines } from "@/lib/invoice-buyer";
+import { invoiceBuyerLines, invoiceReplacesNoteLine } from "@/lib/invoice-buyer";
 import { formatMoneyEur } from "@/lib/format-money";
 
 /**
@@ -172,6 +172,8 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
   ctx.y -= 8;
   drawTextLine(ctx, `Rēķina Nr.: ${invoiceNo}`, 10);
   drawTextLine(ctx, `Datums: ${invoiceDate}`, 10);
+  const replacesLine = invoiceReplacesNoteLine(order.replacesInvoiceNote);
+  if (replacesLine) drawParagraph(ctx, replacesLine, 10);
   ctx.y -= 10;
 
   ctx.page.drawLine({

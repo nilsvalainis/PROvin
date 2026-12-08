@@ -18,7 +18,7 @@ function pdfHeaders(invoiceNumber: string, bytes: Uint8Array) {
   };
 }
 
-export async function GET(_req: Request, ctx: RouteContext) {
+export async function GET(req: Request, ctx: RouteContext) {
   const ok = await getAdminSession();
   if (!ok) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -43,7 +43,9 @@ export async function GET(_req: Request, ctx: RouteContext) {
 
   let result;
   try {
-    result = await getOrBuildInvoicePdfForSession(sessionId);
+    result = await getOrBuildInvoicePdfForSession(sessionId, {
+      refresh: new URL(req.url).searchParams.get("refresh") === "1",
+    });
   } catch (error) {
     console.error("[api/admin/invoice/pdf] PDF generation failed:", error);
     return NextResponse.json({ error: "pdf_generation_failed" }, { status: 500 });

@@ -9,7 +9,7 @@ import { getCompanyLegal, getCompanyPublicBrand } from "@/lib/company";
 import { formatMoneyEur } from "@/lib/format-money";
 import { provincLogoSvg } from "@/lib/client-report-pdf-layout-draft";
 import { escapeHtml as esc } from "@/lib/html-escape";
-import { invoiceBuyerLines, normalizeInvoiceBuyer } from "@/lib/invoice-buyer";
+import { invoiceBuyerLines, invoiceReplacesNoteLine, normalizeInvoiceBuyer } from "@/lib/invoice-buyer";
 
 /** Dizains saskaņā ar PDF atskaitēm: Inter, PROVIN logotips, zīmola zils. */
 export type InvoiceOrderPayload = {
@@ -25,6 +25,8 @@ export type InvoiceOrderPayload = {
   companyName?: string | null;
   companyReg?: string | null;
   companyAddress?: string | null;
+  /** Admina piezīme: kuru iepriekšējo rēķinu šis aizstāj (rāda zem datuma). */
+  replacesInvoiceNote?: string | null;
   /** Formāts PRV-YYYY-XXXX vai IRS-YYYY-XXXX (B2B top-up). */
   invoiceNumber: string;
   /** IRISS maka papildināšana: bez VIN, bez PVN rindām. */
@@ -113,6 +115,7 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
   const vin = order.vin?.trim() || "-";
   const buyerLines = invoiceBuyerLines(invoiceBuyerFromOrder(order));
   const invoiceNo = order.invoiceNumber;
+  const replacesLine = invoiceReplacesNoteLine(order.replacesInvoiceNote);
 
   const dateFmt = new Intl.DateTimeFormat("lv-LV", {
     dateStyle: "long",
@@ -289,7 +292,7 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
       <p class="inv-brand-sub">${esc(brand)}</p>
       <div class="inv-meta">
         <div><strong>Rēķina Nr.:</strong> ${esc(invoiceNo)}</div>
-        <div><strong>Datums:</strong> ${esc(invoiceDate)}</div>
+        <div><strong>Datums:</strong> ${esc(invoiceDate)}</div>${replacesLine ? `\n        <div>${esc(replacesLine)}</div>` : ""}
       </div>
     </div>
   </header>

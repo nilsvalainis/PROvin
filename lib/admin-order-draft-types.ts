@@ -27,6 +27,16 @@ export type OrderDraftOrderEdits = {
    * PATCH: `null` = dzēst.
    */
   adminNote?: OrderAdminNote | null;
+  /**
+   * Rēķina pircēja pārraksts pēc fakta (uzņēmums, nevis privātpersona). Rēķina numurs nemainās.
+   * PATCH: `null` = dzēst pārrakstu.
+   */
+  invoiceBuyer?: {
+    companyName: string;
+    companyReg?: string | null;
+    companyAddress?: string | null;
+    replacesInvoiceNote?: string | null;
+  } | null;
 };
 
 /** Tīrs JSON — `sourceBlocks` validē serverī ar `hydrateWorkspaceFromStorage`. */

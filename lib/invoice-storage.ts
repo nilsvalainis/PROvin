@@ -6,6 +6,7 @@ import { get, put } from "@vercel/blob";
 import {
   getOrderDraftBlobConfig,
   getOrderDraftStorageDir,
+  readOrderDraft,
   isSafeOrderDraftSessionId,
   upsertOrderDraftInvoiceFields,
 } from "@/lib/admin-order-draft-store";
@@ -15,6 +16,7 @@ import { getOrCreateB2bTopupInvoiceNumber } from "@/lib/b2b-topup-invoice-number
 import { buildInvoicePdfBytes } from "@/lib/invoice-pdf";
 import { toInvoiceOrderPayload } from "@/lib/generate-invoice-html";
 import { getOrCreateInvoiceNumber } from "@/lib/invoice-number";
+import { applyInvoiceBuyerOverride, parseInvoiceBuyerOverride } from "@/lib/invoice-buyer";
 
 export function resolveInvoiceDir(): string | null {
   const base = getOrderDraftStorageDir();
@@ -118,6 +120,7 @@ export type InvoicePdfPayload = {
 /** Kešots PDF vai ģenerē uz vietas — bez pilnas Stripe/Blob „labošanas” bloķēšanas. */
 export async function getOrBuildInvoicePdfForSession(
   sessionId: string,
+  opts?: { refresh?: boolean },
 ): Promise<InvoicePdfPayload | null> {
   const order = await getCheckoutSessionDetail(sessionId);
   if (!order || order.paymentStatus !== "paid" || order.amountTotal == null) return null;
@@ -126,10 +129,16 @@ export async function getOrBuildInvoicePdfForSession(
   const invoiceNumber = topup
     ? await getOrCreateB2bTopupInvoiceNumber(sessionId, order.created)
     : await getOrCreateInvoiceNumber(sessionId, order.created);
-  const cached = await readInvoicePdfCached(sessionId);
-  if (cached) return { bytes: cached, invoiceNumber };
+  const draft = topup ? null : await readOrderDraft(sessionId);
+  const hasBuyerOverride = parseInvoiceBuyerOverride(draft?.orderEdits?.invoiceBuyer) != null;
+  // Pircēja pārrakstam kešs netiek lietots (vienmēr svaigs PDF); numurs paliek tas pats.
+  if (!opts?.refresh && !hasBuyerOverride) {
+    const cached = await readInvoicePdfCached(sessionId);
+    if (cached) return { bytes: cached, invoiceNumber };
+  }
 
-  const bytes = await buildInvoicePdfBytes(toInvoiceOrderPayload(order, invoiceNumber, topup ? "b2b_topup" : undefined));
+  const payload = toInvoiceOrderPayload(order, invoiceNumber, topup ? "b2b_topup" : undefined);
+  const bytes = await buildInvoicePdfBytes(applyInvoiceBuyerOverride(payload, draft));
 
   await writeInvoicePdfCached(sessionId, bytes);
   void upsertOrderDraftInvoiceFields(sessionId, {
