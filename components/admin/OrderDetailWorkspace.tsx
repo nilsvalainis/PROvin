@@ -67,6 +67,18 @@ import { AdminCitiAvotiSourceBlock } from "@/components/admin/AdminCitiAvotiSour
 import { AdminOrderVinScanCard } from "@/components/admin/AdminOrderVinScanCard";
 import { useAdminIsPhone } from "@/lib/use-admin-is-phone";
 import { MobileEmptySourcesToggle } from "@/components/admin/mobile/MobileEmptySourcesToggle";
+import {
+  MobileCommentsView,
+  MobileOrderViewTabs,
+  type MobileCommentRow,
+} from "@/components/admin/mobile/MobileCommentsView";
+import { AdminSourceCommentField } from "@/components/admin/AdminSourceCommentField";
+import {
+  buildMobileSourceCommentFields,
+  mobileCommentFilled,
+  type MobileCommentField,
+  type MobileCommentView,
+} from "@/lib/admin-mobile-comment-fields";
 import { useLiveElementById } from "@/lib/use-live-element-by-id";
 import {
   ADMIN_MOBILE_ORDER_SECTIONS,
@@ -220,7 +232,7 @@ import type { ClientReportTranslationCache } from "@/lib/client-report-translate
 import { applyPdfTextNormalization } from "@/lib/client-report-pdf-lint";
 import { PdfFieldTogglesProvider } from "@/components/admin/AdminPdfFieldToggle";
 import { applyPdfFieldToggles, migratePdfRowTogglesOnEdit, PDF_FIELD_ROWS } from "@/lib/pdf-field-toggles-apply";
-import { filterPdfRows, setPdfFieldToggle, setPdfFieldValue } from "@/lib/pdf-field-toggles";
+import { filterPdfRows, pdfFieldOn, setPdfFieldToggle, setPdfFieldValue } from "@/lib/pdf-field-toggles";
 import { AdminPdfIncludeToggle } from "@/components/admin/AdminPdfIncludeToggle";
 import { AdminPhoneSectionCollapse } from "@/components/admin/AdminPhoneSectionCollapse";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
@@ -1085,6 +1097,9 @@ export function OrderDetailWorkspace({
   const [pdfScanError, setPdfScanError] = useState<string | null>(null);
   const [wizardStep, setWizardStep] = useState(0);
   const phoneStack = useAdminIsPhone();
+  /** Telefons (makets 6A): «Dati» = esošais skats; «Komentāri» / «Kopsavilkumi» = visi komentāru lauki vienuviet. */
+  const [mobileCommentView, setMobileCommentView] = useState<MobileCommentView>("dati");
+  const commentView: MobileCommentView = phoneStack ? mobileCommentView : "dati";
   const [mobileMore, setMobileMore] = useState(false);
   /** Telefons: FLASH MAX izvēles atvēršana no „Darbības” un īss paziņojums virs doka. */
   const [mobileFlashRequest, setMobileFlashRequest] = useState(0);
@@ -7289,6 +7304,160 @@ export function OrderDetailWorkspace({
     [payload.autoIngest, blocksDisplaySafe],
   );
 
+  /** Telefona «Komentāri»: avotu komentāru lauki no esošā avotu bloku saraksta (tas pats `updateSourceBlock`). */
+  const mobileSourceRows: MobileCommentRow[] =
+    commentView !== "komentari"
+      ? []
+      : buildMobileSourceCommentFields(blocksDisplaySafe, updateSourceBlock).map((f: MobileCommentField) => ({
+          id: f.id,
+          title: f.title,
+          filled: mobileCommentFilled(f.value),
+          pdf:
+            f.pdf == null
+              ? null
+              : f.pdf.kind === "block"
+                ? {
+                    checked: Boolean(pdfVisibility[f.pdf.key]),
+                    onChange: (next: boolean) =>
+                      onPdfVisibilityChange({ [f.pdf!.key]: next } as Partial<PdfVisibilitySettings>),
+                  }
+                : {
+                    checked: pdfFieldOn(pdfVisibility.fields, f.pdf.key),
+                    onChange: (next: boolean) => setPdfFieldToggleCb((f.pdf as { key: string }).key, next),
+                  },
+          editor: (
+            <AdminSourceCommentField
+              label=""
+              value={f.value}
+              onChange={f.setValue}
+              compact
+              ai={f.ai ? aiCommentSlot(f.ai.key, f.ai.citiIndex, f.ai.targetField) : undefined}
+              aria-label={`${f.title} - komentāri`}
+            />
+          ),
+        }));
+
+  /** Telefona «Kopsavilkumi»: tie paši kopsavilkuma lauki un ģenerēšana kā cilnē «Kopsavilkums». */
+  const mobileSummaryRows: MobileCommentRow[] =
+    commentView !== "kopsavilkumi"
+      ? []
+      : (
+          [
+            {
+              id: "incidents",
+              title: ADMIN_INCIDENTS_SUMMARY_LABEL,
+              value: internalCommentDraft,
+              onChange: onInternalCommentChange,
+              pdfKey: "incidentsSummary",
+              err: aiIncidentsSummaryErr,
+              busy: aiIncidentsSummaryBusy,
+              disabled: !payload.aiAllowed,
+              genLabel: "Sagatavot atbildi",
+              tier: AI_ADMIN_FIELD_DEFAULT_TIER.incidents,
+              run: (n: string, t: AiAdminModelTier) => void runAiIncidentsSummary(n, t),
+            },
+            {
+              id: "mileage",
+              title: ADMIN_MILEAGE_HISTORY_COMMENT_LABEL,
+              value: mileageCommentDraft,
+              onChange: onMileageCommentChange,
+              pdfKey: "mileageComment",
+              err: aiMileageCommentErr,
+              busy: aiMileageCommentBusy,
+              disabled: !payload.aiAllowed || !hasMileageDataForAi,
+              genLabel: "Sagatavot atbildi",
+              tier: AI_ADMIN_FIELD_DEFAULT_TIER.mileage,
+              run: (n: string, t: AiAdminModelTier) => void runAiMileageComment(n, t),
+            },
+            {
+              id: "technical_risks",
+              title: ADMIN_SUMMARY_SECTION_RISK_HEADING,
+              value: ws.tehniskoRiskuAnalize ?? "",
+              onChange: (next: string) => updateWs({ tehniskoRiskuAnalize: next }),
+              pdfKey: "irissTechnicalRisks",
+              err: aiTechnicalRisksErr,
+              busy: aiTechnicalRisksBusy,
+              disabled: !payload.aiAllowed,
+              genLabel: "Ģenerēt analīzi",
+              tier: AI_ADMIN_FIELD_DEFAULT_TIER.technical_risks,
+              run: (n: string, t: AiAdminModelTier) => void runAiTechnicalRiskAnalysis(n, t),
+            },
+            {
+              id: "inspection",
+              title: ADMIN_SUMMARY_SECTION_INSPECTION_HEADING,
+              value: ws.apskatesPlāns ?? "",
+              onChange: (next: string) => updateWs({ apskatesPlāns: next }),
+              pdfKey: "irissInspection",
+              err: aiInspectionErr,
+              busy: aiInspectionBusy,
+              disabled: !payload.aiAllowed,
+              genLabel: "Ģenerēt ieteikumus",
+              tier: AI_ADMIN_FIELD_DEFAULT_TIER.inspection,
+              run: (n: string, t: AiAdminModelTier) => void runAiInspectionRecommendations(n, t),
+            },
+            {
+              id: "summary",
+              title: ADMIN_SUMMARY_SECTION_SUMMARY_HEADING,
+              value: ws.iriss ?? "",
+              onChange: setIrissSummary,
+              pdfKey: "irissSummary",
+              err: aiSummaryErr,
+              busy: aiSummaryBusy,
+              disabled: !payload.aiAllowed,
+              genLabel: "Sagatavot atbildi",
+              tier: AI_ADMIN_FIELD_DEFAULT_TIER.summary,
+              run: (n: string, t: AiAdminModelTier) => void runAiSummaryAnalysis(n, t),
+            },
+            {
+              id: "sources_comparison",
+              title: ADMIN_SOURCES_COMPARISON_LABEL,
+              value: sourcesComparisonCommentDraft,
+              onChange: onSourcesComparisonCommentChange,
+              pdfKey: null,
+              err: aiSourcesComparisonErr,
+              busy: aiSourcesComparisonBusy,
+              disabled: !payload.aiAllowed || !hasSourceDataForAi,
+              genLabel: "Salīdzināt avotus",
+              tier: AI_ADMIN_FIELD_DEFAULT_TIER.sources_comparison,
+              run: (n: string, t: AiAdminModelTier) => void runAiSourcesComparison(n, t),
+            },
+          ] as const
+        ).map((f) => ({
+          id: f.id,
+          title: f.title,
+          filled: mobileCommentFilled(f.value),
+          pdf:
+            f.pdfKey == null
+              ? null
+              : {
+                  checked: Boolean(pdfVisibility[f.pdfKey]),
+                  onChange: (next: boolean) =>
+                    onPdfVisibilityChange({ [f.pdfKey]: next } as Partial<PdfVisibilitySettings>),
+                },
+          editor: (
+            <div className="w-full min-w-0">
+              <AdminAiFieldError message={f.err} />
+              <AdminAiPolishRichCommentShell
+                compact
+                value={f.value}
+                onChange={f.onChange}
+                aria-label={`${f.title} - komentāri`}
+                actions={
+                  <AdminAiGenerateWithPrefill
+                    shortLabel="AI"
+                    label={f.genLabel}
+                    busy={f.busy}
+                    disabled={f.disabled}
+                    demoOnly={!payload.aiAllowed}
+                    recommendedTier={f.tier}
+                    onGenerate={f.run}
+                  />
+                }
+              />
+            </div>
+          ),
+        }));
+
   return (
     <PdfFieldTogglesProvider
       toggles={pdfVisibility.fields}
@@ -8099,7 +8268,13 @@ export function OrderDetailWorkspace({
       />
 
       {/* 03.12 (audits nr. 11): telefona apakšējā rezerve (fiksētajam dokam) ir lapas beigās (AdminOrderDetailView), nevis tukšums pirms «Atsauksme» rindas. */}
-      <div className={`provin-pro-content mx-auto w-full min-w-0 space-y-6 px-1 pt-4 ${ADMIN_CONTENT_MAX}`}>
+      <div
+        className={`provin-pro-content mx-auto w-full min-w-0 space-y-6 px-1 pt-4 ${ADMIN_CONTENT_MAX}`}
+        data-m-view={phoneStack ? commentView : undefined}
+      >
+        {phoneStack ? <MobileOrderViewTabs view={commentView} onChange={setMobileCommentView} /> : null}
+        {phoneStack && commentView === "komentari" ? <MobileCommentsView rows={mobileSourceRows} /> : null}
+        {phoneStack && commentView === "kopsavilkumi" ? <MobileCommentsView rows={mobileSummaryRows} /> : null}
         {/* Telefons, dīlera pasūtījums: B1 «Darbību režģis» lapas augšā (22.11). Datorā nerāda. */}
         {phoneStack && isDealerOrderForMobilePanel ? (
           <MobileDealerOrderPanel
