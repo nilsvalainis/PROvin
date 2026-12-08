@@ -64,6 +64,7 @@ type CheckoutBody = {
   companyName?: unknown;
   companyReg?: unknown;
   companyAddress?: unknown;
+  companyVat?: unknown;
 };
 
 export async function POST(req: Request) {

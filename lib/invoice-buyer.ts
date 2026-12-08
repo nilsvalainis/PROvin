@@ -4,7 +4,7 @@ export type InvoiceBuyerFields = {
   companyName: string | null;
   companyReg: string | null;
   companyAddress: string | null;
-  /** PVN nr. no Stripe „Pērku kā uzņēmums” (neobligāts). */
+  /** PVN nr. no pasūtīšanas formas vai Stripe „Pērku kā uzņēmums” (neobligāts). */
   companyVat?: string | null;
   contactName: string | null;
   email: string | null;
@@ -31,12 +31,11 @@ export function normalizeInvoiceBuyer(input: {
   email?: string | null;
   phone?: string | null;
 }): InvoiceBuyerFields {
-  const companyVat = clip(input.companyVat, COMPANY_VAT_MAX);
   return {
     companyName: clip(input.companyName, COMPANY_NAME_MAX),
     companyReg: clip(input.companyReg, COMPANY_REG_MAX),
     companyAddress: clip(input.companyAddress, COMPANY_ADDRESS_MAX),
-    ...(companyVat ? { companyVat } : {}),
+    companyVat: clip(input.companyVat, COMPANY_VAT_MAX),
     contactName: clip(input.contactName, COMPANY_NAME_MAX),
     email: clip(input.email, 254),
     phone: clip(input.phone, 40),
@@ -48,11 +47,13 @@ export function invoiceBuyerMetadataFromUnknown(raw: {
   companyName?: unknown;
   companyReg?: unknown;
   companyAddress?: unknown;
+  companyVat?: unknown;
 }): Record<string, string> {
   return invoiceBuyerMetadata({
     companyName: typeof raw.companyName === "string" ? raw.companyName : null,
     companyReg: typeof raw.companyReg === "string" ? raw.companyReg : null,
     companyAddress: typeof raw.companyAddress === "string" ? raw.companyAddress : null,
+    companyVat: typeof raw.companyVat === "string" ? raw.companyVat : null,
   });
 }
 
@@ -60,12 +61,14 @@ export function invoiceBuyerMetadata(input: {
   companyName?: string | null;
   companyReg?: string | null;
   companyAddress?: string | null;
+  companyVat?: string | null;
 }): Record<string, string> {
   const buyer = normalizeInvoiceBuyer(input);
   const out: Record<string, string> = {};
   if (buyer.companyName) out.company_name = buyer.companyName;
   if (buyer.companyReg) out.company_reg = buyer.companyReg;
   if (buyer.companyAddress) out.company_address = buyer.companyAddress;
+  if (buyer.companyVat) out.company_vat = buyer.companyVat;
   return out;
 }
 
