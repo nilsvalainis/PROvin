@@ -1,0 +1,5 @@
+/* Telefona pasūtījuma skats «Komentāri» / «Kopsavilkumi» (makets 6A): citas lapas daļas paslēptas, dati nemainās un paliek DOM. */
+.provin-pro-content[data-m-view="komentari"] > :not([data-m-tabs]):not([data-m-comments]),
+.provin-pro-content[data-m-view="kopsavilkumi"] > :not([data-m-tabs]):not([data-m-comments]) {
+  display: none !important;
+}
