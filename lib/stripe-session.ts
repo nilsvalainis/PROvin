@@ -148,11 +148,62 @@ export function getClientCommentCustomField(
   return CLIENT_COMMENT_CUSTOM_FIELD;
 }
 
-/** Sociālie tīkli + komentārs. Stripe hosted max 3 custom lauki; šie ir 2. */
+export const COMPANY_REG_FIELD_KEY = "company_reg";
+const COMPANY_REG_FIELD_MAX = 32;
+
+/**
+ * Stripe Checkout neobligāts lauks „Uzņēmuma reģ. nr.” - rēķinam uz uzņēmumu.
+ * Uzņēmuma nosaukumu un PVN nr. Stripe savāc ar `tax_id_collection` („Pērku kā uzņēmums”).
+ */
+export function getCompanyRegCustomField(
+  locale?: string,
+): Stripe.Checkout.SessionCreateParams.CustomField {
+  const loc = checkoutFieldLocale(locale);
+  const title =
+    loc === "en"
+      ? "Company reg. no."
+      : loc === "de"
+        ? "Handelsregisternummer"
+        : loc === "ru"
+          ? "Рег. номер компании"
+          : "Uzņēmuma reģ. nr.";
+  return {
+    key: COMPANY_REG_FIELD_KEY,
+    label: { type: "custom", custom: title },
+    type: "text",
+    optional: true,
+    text: { maximum_length: COMPANY_REG_FIELD_MAX },
+  };
+}
+
+/** Sociālie tīkli + komentārs + uzņēmuma reģ. nr. Stripe hosted max 3 custom lauki - šie ir 3. */
 export function getCheckoutIntakeCustomFields(
   locale?: string,
 ): Stripe.Checkout.SessionCreateParams.CustomField[] {
-  return [getHeardAboutCustomField(locale), getClientCommentCustomField(locale)];
+  return [
+    getHeardAboutCustomField(locale),
+    getClientCommentCustomField(locale),
+    getCompanyRegCustomField(locale),
+  ];
+}
+
+/**
+ * Stripe hosted lapā izvēle „Pērku kā uzņēmums”: uzņēmuma nosaukums + PVN nr. (neobligāti).
+ * Stripe 17.7 / API 2025-02-24.acacia neatbalsta `name_collection` - nosaukums nāk no šī.
+ */
+export function getCheckoutTaxIdCollection(): Stripe.Checkout.SessionCreateParams.TaxIdCollection {
+  return { enabled: true, required: "never" };
+}
+
+/** Stripe `customer_details.tax_ids` vērtības (piem. „LV40000000000”), bez tukšajām. */
+export function getStripeCustomerTaxIds(session: Stripe.Checkout.Session): string[] {
+  const ids = session.customer_details?.tax_ids ?? [];
+  const out: string[] = [];
+  for (const t of ids) {
+    const v = t?.value?.trim();
+    if (v && !out.includes(v)) out.push(v);
+  }
+  return out;
 }
 
 export function getCustomFieldValue(
@@ -192,6 +243,7 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
   companyName: string | null;
   companyReg: string | null;
   companyAddress: string | null;
+  companyVat: string | null;
 } {
   const m = session.metadata ?? {};
   const meta = (k: string) => {
@@ -210,17 +262,29 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
   const joined = uniqueComments.length ? neutralizeReservedOrderNoteMarkers(uniqueComments.join("\n\n")) : null;
   const notes = stripHeardAboutFromClientNotes(joined);
 
+  /**
+   * Stripe „Pērku kā uzņēmums” (tax_id_collection): tad `customer_details.name` ir uzņēmuma
+   * nosaukums, nevis persona - tas iet rēķina pircējā, kontaktpersona paliek no formas.
+   */
+  const stripeTaxIds = getStripeCustomerTaxIds(session);
+  const stripeBusiness = stripeTaxIds.length > 0;
+  const stripeName = session.customer_details?.name?.trim() || null;
+  const stripeCompanyReg =
+    getCustomFieldValue(session, COMPANY_REG_FIELD_KEY)?.replace(/\s+/g, " ").trim().slice(0, COMPANY_REG_FIELD_MAX) ||
+    null;
+
   return {
     vin: meta("vin") ?? getCustomFieldValue(session, "vin"),
     listingUrl: meta("listing_url") ?? getCustomFieldValue(session, "listing_url"),
     contactMethod: meta("contact_method") ?? getCustomFieldValue(session, "contact_method"),
-    customerName: meta("customer_name") ?? session.customer_details?.name?.trim() ?? null,
+    customerName: meta("customer_name") ?? (stripeBusiness ? null : stripeName),
     notes,
     heardAbout: heardLabel,
     formPhone: meta("phone"),
-    companyName: meta("company_name"),
-    companyReg: meta("company_reg"),
+    companyName: meta("company_name") ?? (stripeBusiness ? stripeName : null),
+    companyReg: meta("company_reg") ?? stripeCompanyReg,
     companyAddress: meta("company_address") ?? formatStripeCheckoutAddress(session.customer_details?.address),
+    companyVat: stripeTaxIds.length ? stripeTaxIds.join(", ").slice(0, 64) : null,
   };
 }
 
