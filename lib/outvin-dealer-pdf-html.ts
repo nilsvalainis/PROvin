@@ -122,7 +122,7 @@ export function buildOutvinDealerReportPdfInnerHtml(
   const vehicleTable = vehicleInfoTable(vi, { maskDemoVin: opts?.maskDemoVin, lang });
   if (vehicleTable) {
     parts.push(
-      `<div class="pdf-keep-head">${pdfSubLabel(translateClientReportStatic("Transportlīdzekļa informācija", lang))}${vehicleTable}</div>`,
+      `<div class="pdf-keep-head pdf-keep-head--vehicle">${pdfSubLabel(translateClientReportStatic("Transportlīdzekļa informācija", lang))}${vehicleTable}</div>`,
     );
   }
 

@@ -30,13 +30,14 @@ const PLOT_W = PLOT_X1 - PLOT_X0;
 const CURVE_Y0 = 162;
 const CURVE_Y1 = 24;
 const CURVE_H = CURVE_Y0 - CURVE_Y1;
-const BAR_BASE_Y = 300;
+/** 09.12 (Nils, makets #p2): atstarpe «NOBRAUKUMS PA GADIEM» - «tūkst. km gadā» 12 px (bija ~2-4), stabiņi nobīdīti uz leju. */
+const BAR_BASE_Y = 310;
 const BAR_H = 82;
 const BAR_HEADING_Y = 191;
 /** Y ass vienība stabiņiem - pie ass, virs augšējās atzīmes (Nils 26.11). */
-const BAR_UNIT_Y = 207;
+const BAR_UNIT_Y = 217;
 const VIEW_W = 720;
-const VIEW_H_FULL = 340;
+const VIEW_H_FULL = 350;
 const VIEW_H_CURVE = 190;
 const LINE_WIDTH = 2.05;
 const BRAND = PDF_BRAND_BLUE_HEX;
@@ -382,36 +383,52 @@ export function dealerCoverYearlyExplanation(
   return parts.join(" ");
 }
 
-function legendHtml(keys: DealerCoverLegendKeys, lang: ClientReportLang): string {
+/**
+ * 09.12 (Nils, makets #p2 A): divas mini leģendas pie savu grafiku.
+ * Līnijas grafikam VIRS tā: «Ieraksts» + «Savienojums starp ierakstiem»; stabiņiem ZEM tā: «Pilns gads» + «Nepilns gads (daļa gada)».
+ * Katra viena rinda; vecā 4 vienību leģenda nav.
+ */
+function lineLegendHtml(keys: DealerCoverLegendKeys, lang: ClientReportLang): string {
   const items: string[] = [];
-  if (keys.dot) items.push(`<span><b></b>${escapeHtml(t("precīzs ieraksts", lang))}</span>`);
-  if (keys.line) {
-    items.push(`<span><i></i>${escapeHtml(t("nepārtraukta līnija savieno precīzos ierakstus", lang))}</span>`);
-  }
-  if (keys.precise) {
-    items.push(
-      `<span><em class="pdf-dealer-cover-bar-key"></em>${escapeHtml(t("precīzs gada nobraukums", lang))}</span>`,
-    );
-  }
-  if (keys.estimate) {
-    items.push(
-      `<span><em class="pdf-dealer-cover-bar-key pdf-dealer-cover-bar-key--estimated"></em>${escapeHtml(t("aptuveni (nav precīzu datu)", lang))}</span>`,
-    );
+  if (keys.dot) items.push(`<span><b></b>${escapeHtml(t("Ieraksts", lang))}</span>`);
+  if (keys.line) items.push(`<span><i></i>${escapeHtml(t("Savienojums starp ierakstiem", lang))}</span>`);
+  if (items.length === 0) return "";
+  return `<div class="pdf-dealer-cover-leg pdf-dealer-cover-leg--line">${items.join("")}</div>`;
+}
+
+function barLegendHtml(keys: DealerCoverLegendKeys, lang: ClientReportLang): string {
+  const items: string[] = [];
+  if (keys.precise || keys.estimate) {
+    items.push(`<span><em class="pdf-dealer-cover-bar-key"></em>${escapeHtml(t("Pilns gads", lang))}</span>`);
   }
   if (keys.partial) {
     items.push(
-      `<span><em class="pdf-dealer-cover-bar-key pdf-dealer-cover-bar-key--partial"></em>${escapeHtml(t("nepilns gads", lang))}</span>`,
+      `<span><em class="pdf-dealer-cover-bar-key pdf-dealer-cover-bar-key--partial"></em>${escapeHtml(t("Nepilns gads (daļa gada)", lang))}</span>`,
     );
   }
   if (items.length === 0) return "";
-  return `<div class="pdf-dealer-cover-leg">
-    ${items.join("\n    ")}
-  </div>`;
+  return `<div class="pdf-dealer-cover-leg pdf-dealer-cover-leg--bars">${items.join("")}</div>`;
 }
+
+/** Pirmā / pēdējā rādījuma dati, ko vāks nodod apvienotajai vizīšu kartiņai. */
+export type DealerCoverSpanInfo = {
+  firstKm: string;
+  lastKm: string;
+  firstDate: string;
+  lastDate: string;
+  readingCount: number;
+  readingsLabel: string;
+};
+
+export type DealerCoverMileageChartOptions = {
+  /** Nils 09.12 (makets #p3): ja atdod HTML, tas aizstāj vienkāršo «4 km ... 204 356 km» kartiņu (apvienota ar vizīšu kopsavilkumu). */
+  renderSpan?: (info: DealerCoverSpanInfo) => string;
+};
 
 export function buildDealerCoverMileageChartHtml(
   series: DealerCoverMileageSeries,
   lang: ClientReportLang = "lv",
+  opts: DealerCoverMileageChartOptions = {},
 ): string {
   const pts = series.precise;
   if (pts.length === 0) return "";
@@ -486,11 +503,11 @@ export function buildDealerCoverMileageChartHtml(
       barShapes.push(
         `<path data-year="${row.year}" data-status="${row.flag}" d="${barPath(xx, w, yy)}" ${barStyle(row.flag)}/>`,
         `<line x1="${xa.toFixed(2)}" x2="${xa.toFixed(2)}" y1="${BAR_BASE_Y}" y2="${BAR_BASE_Y + 4}" stroke="#94a3b8"/>`,
-        `<text x="${((xa + xb) / 2).toFixed(2)}" y="319" text-anchor="middle" class="pdf-dealer-cover-year">${row.year}</text>`,
+        `<text x="${((xa + xb) / 2).toFixed(2)}" y="${BAR_BASE_Y + 19}" text-anchor="middle" class="pdf-dealer-cover-year">${row.year}</text>`,
       );
       if (row.flag === "partial") {
         barShapes.push(
-          `<text x="${((xa + xb) / 2).toFixed(2)}" y="331" text-anchor="middle" class="pdf-dealer-cover-partial">${escapeHtml(t("nepilns", lang))}</text>`,
+          `<text x="${((xa + xb) / 2).toFixed(2)}" y="${BAR_BASE_Y + 31}" text-anchor="middle" class="pdf-dealer-cover-partial">${escapeHtml(t("nepilns", lang))}</text>`,
         );
       }
     }
@@ -514,7 +531,7 @@ export function buildDealerCoverMileageChartHtml(
   </svg>`;
 
   const heading = `<div class="pdf-dealer-cover__lbl">${escapeHtml(t("Nobraukums", lang))} · ${escapeHtml(preciseCountLabel(pts.length, lang))}</div>`;
-  const span =
+  const defaultSpan =
     pts.length >= 2
       ? buildPdfFirstLastReadingSpanHtml({
           firstKm: formatServiceWorkOdometer(String(first.km)),
@@ -523,11 +540,25 @@ export function buildDealerCoverMileageChartHtml(
           lastMeta: [last.dateDisplay, readingCountLabel(pts.length, lang)].filter(Boolean).join(" · "),
         })
       : "";
+  const merged =
+    pts.length >= 2 && opts.renderSpan
+      ? opts.renderSpan({
+          firstKm: formatServiceWorkOdometer(String(first.km)),
+          lastKm: formatServiceWorkOdometer(String(last.km)),
+          firstDate: first.dateDisplay,
+          lastDate: last.dateDisplay,
+          readingCount: pts.length,
+          readingsLabel: readingCountLabel(pts.length, lang),
+        })
+      : "";
+  const span = merged || defaultSpan;
   const explanation =
     pts.length >= 2 ? dealerCoverYearlyExplanation(years, first, last, lang) : "";
   const noteText = [explanation, excludedNote(series.excludedCount, lang)].filter(Boolean).join(" ");
   const note = noteText ? `<div class="pdf-dealer-cover-note">${escapeHtml(noteText)}</div>` : "";
-  const legend = legendHtml(dealerCoverLegendKeys(pts.length, years), lang);
+  const legendKeys = dealerCoverLegendKeys(pts.length, years);
+  const lineLegend = lineLegendHtml(legendKeys, lang);
+  const barLegend = showBars ? barLegendHtml(legendKeys, lang) : "";
 
-  return `${heading}${svg}${legend}${span}${note}`;
+  return `${heading}${lineLegend}${svg}${barLegend}${span}${note}`;
 }

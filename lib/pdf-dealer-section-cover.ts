@@ -9,6 +9,7 @@ import { translateDealerVehicleValue } from "@/lib/dealer-vehicle-value-i18n";
 import {
   buildDealerCoverMileageChartHtml,
   collectDealerCoverMileagePoints,
+  type DealerCoverMileageChartOptions,
   filterDealerCoverPrecisePoints,
 } from "@/lib/pdf-dealer-cover-mileage";
 import { outvinVehicleInfoHasData, type OutvinVehicleInfo } from "@/lib/outvin-dealer-types";
@@ -47,6 +48,8 @@ export function buildDealerSectionCoverHtml(args: {
   lang?: ClientReportLang;
   /** Nils 28.11 (makets B): signālu žetoni uzreiz zem «VIN · jauda», virs nobraukuma grafika. */
   signalsHtml?: string;
+  /** Nils 09.12 (makets #p3): vizīšu kopsavilkums apvienots ar pirmā/pēdējā rādījuma kartiņu zem grafika. */
+  renderSpan?: DealerCoverMileageChartOptions["renderSpan"];
 }): string {
   const lang = args.lang ?? "lv";
   const vi = args.vehicle;
@@ -56,7 +59,7 @@ export function buildDealerSectionCoverHtml(args: {
   const power = powerRaw ? translateDealerVehicleValue("power", powerRaw, lang) : "";
   const points = collectDealerCoverMileagePoints(args.serviceWorks, args.mileageRows);
   const series = filterDealerCoverPrecisePoints(points);
-  const chart = buildDealerCoverMileageChartHtml(series, lang);
+  const chart = buildDealerCoverMileageChartHtml(series, lang, { renderSpan: args.renderSpan });
   if (!model && !vin && !power && !chart) return "";
 
   const metaParts = [vin, power].filter(Boolean);

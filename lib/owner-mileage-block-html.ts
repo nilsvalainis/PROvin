@@ -132,11 +132,11 @@ export function buildOwnerMileageBlockHtml(r: OwnerMileageResult | null, opts: O
     }),
   );
 
+  // 09.12 (Nils, makets #p5): trīs kartītes («Ārvalstīs / Latvijā / Ievests») dzēstas - info ir īpašnieku kolonnās ar karogiem.
+  // Ja kolonnu nav (nav īpašnieku bloka), paliek tikai ievešanas / pirmās reģistrācijas datums, lai fakts nepazūd.
   const tiles: { cap: string; val: string }[] = [];
-  if (r.abroad) tiles.push({ cap: ownerMileageT("abroad", lang), val: ownerMileageDurationLabel(r.abroad, lang) });
-  if (r.ownerCount > 0) tiles.push({ cap: ownerMileageT("latvia", lang), val: ownerMileageOwnersCount(r.ownerCount, lang) });
-  if (r.importT > 0) {
-    tiles.push({ cap: ownerMileageT(r.abroad ? "imported" : "firstRegLv", lang), val: dateLabel(r.importT) });
+  if (items.length === 0 && r.importT > 0) {
+    tiles.push({ cap: ownerMileageT("firstRegLv", lang), val: dateLabel(r.importT) });
   }
   const tilesHtml = tiles.length
     ? `<div class="pdf-own-tiles" style="grid-template-columns:repeat(${tiles.length},minmax(0,1fr))">${tiles
