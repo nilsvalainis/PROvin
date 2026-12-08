@@ -62,6 +62,7 @@ import {
   type DealerReviewField,
 } from "@/lib/dealer-comments-review-core";
 import { refundB2bWalletOrderIfNoData } from "@/lib/b2b-wallet-refund";
+import { parseReportPurpose, type ReportPurpose } from "@/lib/report-purpose";
 import { fetchOneautoProducts, getOneautoApiConfig } from "@/lib/oneauto-api";
 import { oneautoBlockedCountryForSession } from "@/lib/oneauto-region-server";
 import { ONEAUTO_REGION_BLOCKED_ERROR } from "@/lib/oneauto-region";
@@ -325,16 +326,20 @@ export async function enqueueDealerDataJob(args: {
    * 0 - tikai cron (numurzīmes ceļš: atsevišķa funkcija ar savu laika budžetu).
    */
   cronAfterMs?: number;
+  /** Stripe Checkout mērķis. Saglabā darbā, lai «Dati gatavi» zinātu par AUDITS piedāvājumu. */
+  reportPurpose?: ReportPurpose | null;
 }): Promise<boolean> {
   const vin = normalizeVin(args.vin ?? "");
   if (!isSafeOrderDraftSessionId(args.sessionId) || !isValidVin(vin)) return false;
   const existing = await readDealerDataJob(args.sessionId);
   if (existing && decideDealerDataRun({ job: existing, vin }).run === false) return false;
+  const reportPurpose = parseReportPurpose(args.reportPurpose);
   const job = await upsertDealerDataJob(args.sessionId, {
     vin,
     status: "pending",
     trigger: "webhook",
     nextRetryAt: new Date(Date.now() + (args.cronAfterMs ?? 5 * 60 * 1000)).toISOString(),
+    ...(reportPurpose ? { reportPurpose } : {}),
   });
   return job !== null;
 }

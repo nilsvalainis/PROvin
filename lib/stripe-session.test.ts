@@ -4,20 +4,25 @@ import { describe, expect, it } from "vitest";
 import type Stripe from "stripe";
 import {
   CLIENT_COMMENT_CUSTOM_FIELD,
+  checkoutCustomFields,
   getCheckoutIntakeCustomFields,
   getClientCommentCustomField,
   getHeardAboutCustomField,
+  getReportPurposeCustomField,
   stripeCheckoutLocale,
   formatStripeCheckoutAddress,
   getCheckoutLineFromSession,
   getOrderFieldsFromSession,
   stripHeardAboutFromClientNotes,
+  withDealerReportPurposeField,
 } from "@/lib/stripe-session";
+import { REPORT_PURPOSE_FIELD_KEY, STRIPE_CHECKOUT_CUSTOM_FIELD_MAX } from "@/lib/report-purpose";
 
 function sessionWith(opts: {
   metadata?: Record<string, string>;
   clientComment?: string;
   heardAbout?: string;
+  reportPurpose?: string;
 }): Stripe.Checkout.Session {
   const custom_fields: Array<Record<string, unknown>> = [];
   if (opts.heardAbout) {
@@ -32,6 +37,13 @@ function sessionWith(opts: {
       key: "client_comment",
       type: "text",
       text: { value: opts.clientComment },
+    });
+  }
+  if (opts.reportPurpose) {
+    custom_fields.push({
+      key: REPORT_PURPOSE_FIELD_KEY,
+      type: "dropdown",
+      dropdown: { value: opts.reportPurpose },
     });
   }
   return {
@@ -70,6 +82,41 @@ describe("stripe-session — Komentārs un avots", () => {
       "other",
     ]);
     expect(getCheckoutIntakeCustomFields("lv")).toHaveLength(2);
+  });
+
+  it("dīlera Checkout pievieno obligātu mērķa dropdown, citi produkti paliek pie 2 laukiem", () => {
+    const field = getReportPurposeCustomField("lv");
+    expect(field.key).toBe("report_purpose");
+    expect(field.type).toBe("dropdown");
+    expect(field.optional).toBe(false);
+    expect(field.label.custom).toBe("Atskaites mērķis");
+    expect(field.dropdown?.options).toEqual([
+      { label: "Pārbaudu auto pirms pirkuma", value: "pre_purchase" },
+      { label: "Pārbaudu savu auto", value: "own_car" },
+    ]);
+    const dealer = checkoutCustomFields("dealer", "lv");
+    expect(dealer).toHaveLength(STRIPE_CHECKOUT_CUSTOM_FIELD_MAX);
+    expect(dealer.map((f) => f.key)).toEqual(["heard_about", "client_comment", "report_purpose"]);
+    for (const planId of ["premium", "audit", "mini"]) {
+      const fields = checkoutCustomFields(planId, "lv");
+      expect(fields, planId).toHaveLength(2);
+      expect(fields.some((f) => f.key === "report_purpose")).toBe(false);
+    }
+    const full = [
+      getHeardAboutCustomField("lv"),
+      getClientCommentCustomField("lv"),
+      getReportPurposeCustomField("lv"),
+    ];
+    expect(withDealerReportPurposeField(full, "lv")).toHaveLength(STRIPE_CHECKOUT_CUSTOM_FIELD_MAX);
+  });
+
+  it("nolasa report_purpose no Checkout un noraida citu vērtību", () => {
+    expect(getOrderFieldsFromSession(sessionWith({ reportPurpose: "pre_purchase" })).reportPurpose).toBe("pre_purchase");
+    expect(getOrderFieldsFromSession(sessionWith({ reportPurpose: "own_car" })).reportPurpose).toBe("own_car");
+    const junk = getOrderFieldsFromSession(sessionWith({ reportPurpose: "pirkt" }));
+    expect(junk.reportPurpose).toBeNull();
+    expect(junk.notes ?? "").not.toContain("pirkt");
+    expect(getOrderFieldsFromSession(sessionWith({})).reportPurpose).toBeNull();
   });
 
   it("reads Stripe page comment into notes when form notes are empty", () => {

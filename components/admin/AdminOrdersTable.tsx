@@ -23,6 +23,11 @@ import {
 } from "@/lib/b2b-partner-orders";
 import { b2bPaidServiceLabelLv } from "@/lib/b2b-paid-service-label";
 import { b2bChosenReportLangLabel } from "@/lib/b2b-report-lang-lock";
+import {
+  filterAdminOrdersByReportPurpose,
+  reportPurposeBadgeLv,
+  type ReportPurposeFilter,
+} from "@/lib/report-purpose";
 import { AdminPartnerArchivePdfButton } from "@/components/admin/AdminPartnerArchivePdfButton";
 import {
   partitionAdminOrdersActiveFirst,
@@ -114,6 +119,45 @@ function SourceIcon({ source }: { source: string | null | undefined }) {
 
 /** H2: kluss žetons (pelēks rāmis). MINI — vienīgais krāsainais (kluss dzeltenbrūns teksts). */
 const CALM_TAG = "inline-flex items-center rounded-[5px] border border-[#e5e5ea] px-1.5 py-px text-[11px] font-medium text-[#8e8e93] whitespace-nowrap";
+
+const REPORT_PURPOSE_FILTERS: { id: ReportPurposeFilter; label: string }[] = [
+  { id: "all", label: "Visi" },
+  { id: "pre_purchase", label: "Pirms pirkuma" },
+  { id: "own_car", label: "Savam auto" },
+];
+
+function ReportPurposeFilterBar({
+  value,
+  onChange,
+}: {
+  value: ReportPurposeFilter;
+  onChange: (next: ReportPurposeFilter) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Atskaites mērķis"
+      data-report-purpose-filter=""
+      className="flex min-w-0 shrink-0 overflow-x-auto rounded-[9px] bg-[#e9e9ee] p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {REPORT_PURPOSE_FILTERS.map((item) => {
+        const on = value === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(item.id)}
+            className={`inline-flex h-8 shrink-0 items-center rounded-[7px] px-2.5 text-[13px] text-[#3a3a3c] transition sm:h-7 sm:px-3 sm:text-[12.5px] ${on ? "bg-white font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "font-medium"}`}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 const RIGA_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Riga", year: "numeric", month: "2-digit", day: "2-digit" });
 const RIGA_DATETIME = new Intl.DateTimeFormat("lv-LV", {
@@ -544,6 +588,7 @@ type OrderRowView = {
   partnerHighlight: boolean;
   partnerCompanyName: string;
   partnerPurposeLabel: string;
+  reportPurposeLabel: string;
   paidServiceLabel: string;
   reportLangLabel: string;
   isPack: boolean;
@@ -563,6 +608,8 @@ function AdminOrdersMobileChrome({
   onColorFilter,
   ingestFilter = "all",
   onIngestFilter,
+  purposeFilter = "all",
+  onPurposeFilter,
   ingestCounts,
   filterCounts,
   belowTitle,
@@ -574,6 +621,8 @@ function AdminOrdersMobileChrome({
   onColorFilter: (c: AuditResultColor | "all" | "none") => void;
   ingestFilter?: AdminIngestFilter;
   onIngestFilter?: (f: AdminIngestFilter) => void;
+  purposeFilter?: ReportPurposeFilter;
+  onPurposeFilter?: (f: ReportPurposeFilter) => void;
   ingestCounts?: Record<Exclude<AdminIngestFilter, "all">, number>;
   filterCounts: { all: number; green: number; orange: number; red: number; none: number };
   belowTitle?: ReactNode;
@@ -667,6 +716,11 @@ function AdminOrdersMobileChrome({
         />
       </div>
     </AdminMobileTopBar>
+        {onPurposeFilter ? (
+          <div className="mt-2 px-4">
+            <ReportPurposeFilterBar value={purposeFilter} onChange={onPurposeFilter} />
+          </div>
+        ) : null}
         {belowTitle ? <div className="mt-2 px-4 md:hidden">{belowTitle}</div> : null}
     <AdminMobileSheet open={moreOpen} title="Darbības" onClose={() => setMoreOpen(false)}>
       <div className="space-y-2">
@@ -808,6 +862,7 @@ function orderRowView(
     partnerHighlight,
     partnerCompanyName,
     partnerPurposeLabel: isPack ? "" : partnerAuditPurposeLabelLv(o.partnerAuditPurpose),
+    reportPurposeLabel: isPack ? "" : reportPurposeBadgeLv(o.reportPurpose),
     paidServiceLabel:
       !isPack && partnerHighlight
         ? b2bPaidServiceLabelLv({ notes: o.notes, checkoutLine: o.checkoutLine }) ?? ""
@@ -869,6 +924,7 @@ export function AdminOrdersTable({
   const [ingestFilter, setIngestFilter] = useState<AdminIngestFilter>(() =>
     parseAdminOrdersIngestParam(searchParams?.get(ADMIN_ORDERS_INGEST_PARAM)),
   );
+  const [purposeFilter, setPurposeFilter] = useState<ReportPurposeFilter>("all");
   const [cardMenuId, setCardMenuId] = useState<string | null>(null);
   const swipeRef = useRef<{ id: string; x: number; dx: number } | null>(null);
   const lastSwipeDx = useRef(0);
@@ -941,8 +997,8 @@ export function AdminOrdersTable({
         : filtered;
     const byIngest =
       ingestFilter === "all" ? byDeadline : byDeadline.filter((o) => adminIngestMatchesFilter(o.ingest, ingestFilter));
-    return sortAdminOrdersIncompleteFirst(byIngest);
-  }, [orders, completeOverride, colorOverride, colorFilter, deadlineFilter, deadlineNow, ingestFilter]);
+    return sortAdminOrdersIncompleteFirst(filterAdminOrdersByReportPurpose(byIngest, purposeFilter));
+  }, [orders, completeOverride, colorOverride, colorFilter, deadlineFilter, deadlineNow, ingestFilter, purposeFilter]);
 
   /**
    * NOTEIKUMS: visi aktīvie (neizpildītie) vienmēr augšā grupā „Aktīvie” (jaunākie ienākušie pirmie,
@@ -1061,6 +1117,7 @@ export function AdminOrdersTable({
               );
             })}
           </div>
+          <ReportPurposeFilterBar value={purposeFilter} onChange={setPurposeFilter} />
           {toolbarSearch ? <div className="flex min-w-[16rem] flex-1 items-center">{toolbarSearch}</div> : null}
           {toolbarEnd ? <div className="ml-auto flex min-w-0 shrink items-center justify-end gap-1.5 whitespace-nowrap">{toolbarEnd}</div> : null}
         </div>
@@ -1096,6 +1153,8 @@ export function AdminOrdersTable({
             setColorFilter("all");
             setIngestFilter(f);
           }}
+          purposeFilter={purposeFilter}
+          onPurposeFilter={setPurposeFilter}
           ingestCounts={ingestCounts}
           filterCounts={filterCounts}
           belowTitle={belowTopBar}
@@ -1299,6 +1358,11 @@ export function AdminOrdersTable({
                   </span>
                   {!v.isPack && v.hasVin ? <AdminVinNotSeventeenFlag vin={v.vin} compact /> : null}
                 </p>
+                {v.reportPurposeLabel ? (
+                  <p className="mt-1">
+                    <span className={CALM_TAG}>{v.reportPurposeLabel}</span>
+                  </p>
+                ) : null}
                 {ingest || sentLabel ? (
                   <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     {ingest ? (
@@ -1418,6 +1482,7 @@ export function AdminOrdersTable({
                 {row.isDemo ? <span className={CALM_TAG}>Paraugs</span> : null}
                 {view.isPack ? <span className={CALM_TAG}>Paka</span> : view.partnerHighlight ? <span className={CALM_TAG}>Partneris{view.partnerCompanyName ? ` · ${view.partnerCompanyName}` : ""}</span> : row.isManual ? <span className={CALM_TAG}>Manuāls</span> : null}
                 {view.partnerPurposeLabel ? <span className={CALM_TAG}>{view.partnerPurposeLabel}</span> : null}
+                {view.reportPurposeLabel ? <span className={CALM_TAG}>{view.reportPurposeLabel}</span> : null}
                 {view.paidServiceLabel ? <span className={CALM_TAG}>{view.paidServiceLabel}</span> : null}
                 {view.reportLangLabel ? <span className={CALM_TAG}>{view.reportLangLabel}</span> : null}
                 {view.miniHighlight ? <span className={CALM_TAG}>MINI</span> : null}
@@ -1495,6 +1560,7 @@ export function AdminOrdersTable({
                 partnerHighlight,
                 partnerCompanyName,
                 partnerPurposeLabel,
+                reportPurposeLabel,
                 paidServiceLabel,
                 reportLangLabel,
                 isPack,
@@ -1681,6 +1747,7 @@ export function AdminOrdersTable({
                         <span className={CALM_TAG}>Manuāls</span>
                       ) : null}
                       {partnerPurposeLabel ? <span className={CALM_TAG}>{partnerPurposeLabel}</span> : null}
+                      {reportPurposeLabel ? <span className={CALM_TAG}>{reportPurposeLabel}</span> : null}
                       {paidServiceLabel ? <span className={CALM_TAG}>{paidServiceLabel}</span> : null}
                       {reportLangLabel ? <span className={CALM_TAG}>{reportLangLabel}</span> : null}
                       {o.upsellBadge ? <span className={CALM_TAG}>{o.upsellBadge}</span> : null}

@@ -8,6 +8,7 @@ import {
 } from "@/lib/email/report-ready-copy";
 import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+import { dealerReadyAuditsOfferVisible, type ReportPurpose } from "@/lib/report-purpose";
 import {
   emailAttachmentsRow,
   emailBorderedBox,
@@ -159,9 +160,12 @@ export function paymentConfirmationHtml(opts: {
   date?: string | null;
   /** «Steidzami» piepirkums: rindas «Steidzami · +19,99 €» un «Gatavs · šodien līdz 24:00». */
   extraLines?: readonly { label: string; value: string }[];
+  /** Oficiālā dīlera «Atskaites mērķis: …». Bez mērķa rindu neliek. */
+  purposeLine?: string | null;
 }): string {
   const lang = opts.lang ?? "lv";
   const extra = (opts.extraLines ?? []).filter((l) => l.label.trim() && l.value.trim());
+  const purposeLine = (opts.purposeLine ?? "").trim();
   const c = opts.copy ?? {
     title: "Paldies par pasūtījumu",
     lead: "Maksājums ir saņemts. Jūsu pasūtījums tiek apstrādāts.",
@@ -179,6 +183,12 @@ export function paymentConfirmationHtml(opts: {
       date: opts.date ?? formatEmailDate(),
     }),
     emailFactsRow([{ value: opts.amountLine, label: c.amountLabel }]),
+    purposeLine
+      ? emailRow(
+          `<p data-report-purpose style="margin:0;font-size:14px;line-height:1.45;color:${INK};">${esc(purposeLine)}</p>`,
+          "12px 36px 0",
+        )
+      : "",
     extra.length > 0
       ? emailRow(
           `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;" data-urgent-lines>${extra
@@ -836,6 +846,11 @@ export type OperatorEmailContext = {
   consult?: boolean;
   /** Kājenē līguma apstiprinājums (tikai «Dati gatavi», checkout `withdrawal_waiver_ack`, Nils 02.12). */
   contractNote?: boolean;
+  /**
+   * Oficiālā dīlera «Atskaites mērķis». `own_car` noņem AUDITS piedāvājumu.
+   * Nav lauka - piedāvājums paliek, ja operators to ielika (veci pasūtījumi).
+   */
+  reportPurpose?: ReportPurpose | null;
 };
 
 const OFFER_PAY_LINE_RE = /^(apmaksāt|pasūtīt)\s*:\s*(https?:\/\/\S*\/papildinajums\/[^\s)]+)\s*(.*)$/i;
@@ -918,6 +933,23 @@ function parseOfferFromParagraphs(paragraphs: string[]): ParsedOffer | null {
   }
   const charge = prices.find((p) => /^piemaksa$/i.test(p.label))?.value ?? "";
   return { url, lead, prices, charge, ttlText, consumed, at };
+}
+
+/**
+ * «Dati gatavi» teksts pēc mērķa. `own_car` izņem AUDITS piedāvājuma rindkopas.
+ * Bez mērķa vai `pre_purchase` tekstu nemaina.
+ */
+export function dealerReadyTextForPurpose(text: string, purpose: ReportPurpose | null | undefined): string {
+  if (dealerReadyAuditsOfferVisible(purpose) !== false) return text;
+  const paragraphs = text
+    .replace(/\r\n/g, "\n")
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  const parsed = parseOfferFromParagraphs(paragraphs);
+  if (!parsed) return text.trim();
+  const kept = paragraphs.filter((_, i) => !parsed.consumed.has(i));
+  return kept.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 /** Izsoļu arhīva klientam: arhīvs jau ir - piedāvājumā dīlera servisa vēsture izsoļu vietā. */
@@ -1005,11 +1037,15 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
     .filter(Boolean);
 
   // Strukturētais AUDITS piedāvājums - tikai dīlera «Dati gatavi» e-pastā (LV teksti).
+  // own_car: bloku nerāda un tā rindkopas neatkārto kā tekstu. Bez mērķa - kā līdz šim.
   const offerKind = ctx?.productKind ?? "dealer";
-  const offer =
+  const hideAuditsOffer = dealerReadyAuditsOfferVisible(ctx?.reportPurpose) === false;
+  const parsedOffer =
     !ctx?.discreet && lang === "lv" && ctx?.situation === "ready" && (offerKind === "dealer" || offerKind === "auction_archive")
       ? parseOfferFromParagraphs(paragraphs)
       : null;
+  const offer = hideAuditsOffer ? null : parsedOffer;
+  const offerSkipped = offer?.consumed ?? (hideAuditsOffer ? parsedOffer?.consumed : undefined);
   // B2C konsultācijas bloks: pirms paraksta; jautājumu rinda ir blokā, tāpēc atsevišķi to neatkārto.
   const consult = ctx?.consult === true && !b2bClient && !ctx.discreet;
   const consultSkip = new Set<number>();
@@ -1063,7 +1099,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
   let attachAfter = -1;
   if (cards.length) {
     const hit = paragraphs.findIndex(
-      (p, i) => !offer?.consumed.has(i) && /pielikum|attach|anhang|вложени|\bPDF\b/i.test(p),
+      (p, i) => !offerSkipped?.has(i) && /pielikum|attach|anhang|вложени|\bPDF\b/i.test(p),
     );
     attachAfter = hit >= 0 ? hit : Math.min(1, paragraphs.length - 1);
   }
@@ -1087,7 +1123,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
     Boolean(p && /^pasūtīt(?:\s+provin\s+audits)?\s*:\s*https?:\/\/\S+$/i.test(p.trim()) && emailIntentButton(p));
   const boxedWithPrev = new Set<number>();
   paragraphs.forEach((p, i) => {
-    if (i > 0 && !discreet && isOrderButton(p) && !offer?.consumed.has(i - 1) && !isOrderButton(paragraphs[i - 1]) && !emailIntentButton(paragraphs[i - 1]!)) {
+    if (i > 0 && !discreet && isOrderButton(p) && !offerSkipped?.has(i - 1) && !isOrderButton(paragraphs[i - 1]) && !emailIntentButton(paragraphs[i - 1]!)) {
       boxedWithPrev.add(i);
     }
   });
@@ -1101,7 +1137,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
       rows.push(offerBlockFromParsed(offer, ctx?.offerExpiresAt, offerKind));
       first = false;
     }
-    if (!offer?.consumed.has(i) && !boxedWithPrev.has(i) && !consultSkip.has(i)) {
+    if (!offerSkipped?.has(i) && !boxedWithPrev.has(i) && !consultSkip.has(i)) {
       if (boxedWithPrev.has(i + 1)) {
         const boxed = `${renderBlock(block)}${emailIntentButton(paragraphs[i + 1]!)}`;
         const p = pad();

@@ -10,6 +10,7 @@ import {
   type DealerShadowGate,
 } from "@/lib/dealer-shadow-types";
 import { oneautoPayloadIsNoData, oneautoResultTone } from "@/lib/oneauto-catalog";
+import { parseReportPurpose, type ReportPurpose } from "@/lib/report-purpose";
 
 export type DealerDataJobStatus =
   /** Apmaksāts, ielase vēl nav sākta. */
@@ -48,6 +49,8 @@ export type DealerDataJob = {
   error?: string;
   /** Kas palaida: Stripe webhook vai operators adminā. */
   trigger?: "webhook" | "cron" | "manual";
+  /** Stripe Checkout «Atskaites mērķis». Veciem darbiem nav. */
+  reportPurpose?: ReportPurpose;
   /** Aizpildās tikai pēc veiksmīgas atmaksas; klāt esot, poga vairs nestrādā. */
   refund?: DealerRefundRecord;
   /**
@@ -831,6 +834,7 @@ export function normalizeDealerDataJob(raw: unknown, sessionId: string): DealerD
   const plate = asStr(o.plate, 16).toUpperCase();
   const shadowGate = normalizeDealerShadowGate(o.shadowGate);
   const shadowFeedback = normalizeDealerShadowFeedback(o.shadowFeedback);
+  const reportPurpose = parseReportPurpose(o.reportPurpose);
   return {
     sessionId: asStr(o.sessionId, 200) || sessionId,
     vin: asStr(o.vin, 24).toUpperCase(),
@@ -846,6 +850,7 @@ export function normalizeDealerDataJob(raw: unknown, sessionId: string): DealerD
     ...(typeof o.aiGenerated === "boolean" ? { aiGenerated: o.aiGenerated } : {}),
     ...(asStr(o.error, 300) ? { error: asStr(o.error, 300) } : {}),
     ...(trigger === "webhook" || trigger === "cron" || trigger === "manual" ? { trigger } : {}),
+    ...(reportPurpose ? { reportPurpose } : {}),
     ...(refund ? { refund } : {}),
     ...(paidOutcomes ? { paidOutcomes } : {}),
     ...(typeof o.skipTranslate === "boolean" ? { skipTranslate: o.skipTranslate } : {}),

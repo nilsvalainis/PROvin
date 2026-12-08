@@ -1,6 +1,15 @@
 import type Stripe from "stripe";
 import { isAppLocale, type AppLocale } from "@/i18n/locales";
 import { neutralizeReservedOrderNoteMarkers } from "@/lib/b2b-partner-orders";
+import {
+  parseReportPurpose,
+  REPORT_PURPOSE_FIELD_KEY,
+  REPORT_PURPOSE_FIELD_LABEL,
+  REPORT_PURPOSE_OPTION_LABEL,
+  REPORT_PURPOSE_VALUES,
+  STRIPE_CHECKOUT_CUSTOM_FIELD_MAX,
+  type ReportPurpose,
+} from "@/lib/report-purpose";
 
 export type CheckoutLineKind =
   | "audit"
@@ -155,6 +164,51 @@ export function getCheckoutIntakeCustomFields(
   return [getHeardAboutCustomField(locale), getClientCommentCustomField(locale)];
 }
 
+/**
+ * Obligāts «Atskaites mērķis» Stripe Checkout lapā (Nils 05.12, variants B).
+ * Tikai oficiālā dīlera datu sesijām. Trešais lauks: kopā ar avotu un komentāru ir tieši 3.
+ */
+export function getReportPurposeCustomField(
+  locale?: string,
+): Stripe.Checkout.SessionCreateParams.CustomField {
+  const loc = checkoutFieldLocale(locale);
+  return {
+    key: REPORT_PURPOSE_FIELD_KEY,
+    label: { type: "custom", custom: REPORT_PURPOSE_FIELD_LABEL[loc] },
+    type: "dropdown",
+    optional: false,
+    dropdown: {
+      options: REPORT_PURPOSE_VALUES.map((value) => ({
+        label: REPORT_PURPOSE_OPTION_LABEL[value][loc],
+        value,
+      })),
+    },
+  };
+}
+
+/**
+ * Pievieno mērķi tikai tad, ja zem Stripe griestiem (3) vēl ir vieta.
+ * Ja lauki jau ir 3, atgriež tos pašus - ceturto neliek.
+ */
+export function withDealerReportPurposeField(
+  fields: Stripe.Checkout.SessionCreateParams.CustomField[],
+  locale?: string,
+): Stripe.Checkout.SessionCreateParams.CustomField[] {
+  if (fields.length >= STRIPE_CHECKOUT_CUSTOM_FIELD_MAX) return fields;
+  if (fields.some((field) => field.key === REPORT_PURPOSE_FIELD_KEY)) return fields;
+  return [...fields, getReportPurposeCustomField(locale)];
+}
+
+/** Checkout `custom_fields`. Mērķis tikai `planId === "dealer"` (ne MINI, ne AUDITS, ne citiem). */
+export function checkoutCustomFields(
+  planId: string,
+  locale?: string,
+): Stripe.Checkout.SessionCreateParams.CustomField[] {
+  const base = getCheckoutIntakeCustomFields(locale);
+  if (planId !== "dealer") return base;
+  return withDealerReportPurposeField(base, locale);
+}
+
 export function getCustomFieldValue(
   session: Stripe.Checkout.Session,
   key: string
@@ -188,6 +242,8 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
   customerName: string | null;
   notes: string | null;
   heardAbout: string | null;
+  /** Oficiālā dīlera Checkout mērķis. Citiem produktiem un vecām sesijām `null`. */
+  reportPurpose: ReportPurpose | null;
   formPhone: string | null;
   companyName: string | null;
   companyReg: string | null;
@@ -217,6 +273,7 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
     customerName: meta("customer_name") ?? session.customer_details?.name?.trim() ?? null,
     notes,
     heardAbout: heardLabel,
+    reportPurpose: parseReportPurpose(getCustomFieldValue(session, REPORT_PURPOSE_FIELD_KEY)),
     formPhone: meta("phone"),
     companyName: meta("company_name"),
     companyReg: meta("company_reg"),

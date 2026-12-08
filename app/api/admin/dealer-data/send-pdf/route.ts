@@ -136,6 +136,7 @@ export async function POST(req: Request) {
       offerExpiresAt: extras?.offerExpiresAt ?? null,
       // Līguma rinda kājenē (Nils 02.12) - tikai checkout ar `withdrawal_waiver_ack`.
       ...(order.withdrawalWaiverAck === true && !b2bClient ? { contractNote: true } : {}),
+      ...(order.reportPurpose ? { reportPurpose: order.reportPurpose } : {}),
     },
   });
   if (!emailSent) {

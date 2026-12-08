@@ -17,6 +17,7 @@ import {
 import { getSiteOrigin } from "@/lib/email/mail-config";
 import { isSmtpConfigured, sendAdminDealerDataAlertEmail } from "@/lib/email/send-transactional";
 import { getAdminOrderNotifyEmail } from "@/lib/notify";
+import { parseReportPurpose, type ReportPurpose } from "@/lib/report-purpose";
 import { readStripePaymentAdjustments } from "@/lib/stripe-payment-adjustments-store";
 
 function escapeHtml(s: string): string {
@@ -89,15 +90,18 @@ export async function markDealerDataNoVin(args: {
   sessionId: string;
   plate?: string | null;
   reason?: string | null;
+  reportPurpose?: ReportPurpose | null;
 }): Promise<void> {
   const existing = await readDealerDataJob(args.sessionId);
   if (existing && existing.vin.trim()) return;
+  const reportPurpose = parseReportPurpose(args.reportPurpose);
   const job = await upsertDealerDataJob(args.sessionId, {
     vin: "",
     status: "no_vin",
     trigger: "webhook",
     error: (args.reason ?? "vin_not_found").slice(0, 200),
     ...(args.plate?.trim() ? { plate: args.plate.trim().toUpperCase().slice(0, 16) } : {}),
+    ...(reportPurpose ? { reportPurpose } : {}),
     plateAttempts: Math.max(1, existing?.plateAttempts ?? 0),
     // «CSDD nebija sasniedzams»: cron slaucītājs atkārto pēc šī laika (sk. dealerNoVinAutoRetryable).
     nextRetryAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),

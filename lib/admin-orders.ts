@@ -45,6 +45,7 @@ import {
   adminAttributionFromStripeMetadata,
   type AdminOrderAttribution,
 } from "@/lib/ad-attribution";
+import type { ReportPurpose } from "@/lib/report-purpose";
 import {
   getCheckoutLineFromSession,
   getOrderFieldsFromSession,
@@ -72,6 +73,8 @@ export type AdminOrderRow = {
   checkoutLine?: CheckoutLineKind;
   /** „Kur uzzināja” no Stripe. Tikai admin, ne klienta PDF. */
   heardAbout?: string | null;
+  /** Oficiālā dīlera Checkout «Atskaites mērķis». Veciem pasūtījumiem nav. */
+  reportPurpose?: ReportPurpose | null;
   /** First-party ads source on NEW sessions only. Old rows: missing / null = nav datu. */
   attribution?: AdminOrderAttribution | null;
   /** Demonstrācijas pasūtījums (ADMIN_DEMO_ORDERS) */
@@ -223,6 +226,7 @@ function sessionToAdminOrderRow(s: Stripe.Checkout.Session): AdminOrderRow | nul
     vin: order.vin,
     checkoutLine: getCheckoutLineFromSession(s),
     heardAbout: order.heardAbout,
+    ...(order.reportPurpose ? { reportPurpose: order.reportPurpose } : {}),
     attribution: adminAttributionFromStripeMetadata(s.metadata),
     fulfillment: s.metadata?.fulfillment?.trim() || null,
     partnerId,
@@ -479,6 +483,7 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
     phone,
     notes: order.notes,
     heardAbout: order.heardAbout,
+    ...(order.reportPurpose ? { reportPurpose: order.reportPurpose } : {}),
     attribution: adminAttributionFromStripeMetadata(session.metadata),
     customerDetailsEmail: session.customer_details?.email ?? null,
     customerDetailsPhone: session.customer_details?.phone ?? null,

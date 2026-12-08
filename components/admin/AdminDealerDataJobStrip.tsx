@@ -329,6 +329,7 @@ export function AdminDealerDataJobStrip({
         onRefunded={onStripeRefunded}
         risk={risk}
         coverage={coverage}
+        reportPurpose={job?.reportPurpose ?? null}
         onSent={(next, msg) => {
           if (next) setMarks(next);
           setNotice(msg);
