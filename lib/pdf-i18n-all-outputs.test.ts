@@ -38,8 +38,7 @@ const LANG_MARKERS: Record<ClientReportLang, { must: string[]; mustNot: string[]
       "Degviela",
       "Automātiskā",
       "Benzīns",
-      "Vācija",
-      "Ražošanas valsts",
+      // 09.12 makets 4B: dīlera režģī ražošanas valsts vairs nav (12 lauki) - «Vācija» netiek prasīta.
     ],
     mustNot: [
       "content:\"Page \" counter(page)",
