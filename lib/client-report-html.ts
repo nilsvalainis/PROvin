@@ -2642,10 +2642,11 @@ function buildAutoRecordsAvotuSubsection(
   if (hasServiceHistory) bodyParts.push(serviceHistoryBox);
   if (oilTableHtml) bodyParts.push(oilTableHtml);
   if (hasOilInterval && oilIntervalBox) bodyParts.push(oilIntervalBox);
-  if (hasPhotos) bodyParts.push(photosHtml);
   if (hasComments) bodyParts.push(pdfAvotuCommentIsland(commentBlock));
   // Sistēmas skaidrojums zem visiem dīlera komentāriem (mazs pelēks, bez kartītes - Nils 01.12).
   if (oilCautionHtml) bodyParts.push(oilCautionHtml);
+  // Nils 08.12: fotogrāfiju pielikums VIENMĒR pēc visiem dīlera komentāriem (ne starp komentāru blokiem).
+  if (hasPhotos) bodyParts.push(photosHtml);
   // Aprīkojums zem komentāra (dīlera PDF kanons).
   if (hasEquipment) bodyParts.push(`<div class="pdf-outvin-dealer-stack">${equipmentHtml}</div>`);
   // 27.11: virsraksts nedrīkst palikt lapas apakšā viens - tas un pirmais bloks ir viena nedalāma grupa
