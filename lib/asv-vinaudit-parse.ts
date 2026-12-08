@@ -110,7 +110,7 @@ const CHECK_LABELS: Record<string, string> = {
   odometer: "Odometra kļūda / rollback",
   theft: "Zādzība",
   title_problem: "Title problēma",
-  insurance: "Apdrošināšanas total loss",
+  insurance: "Apdrošinātāja pilnīga bojāeja (total loss)",
   junk: "Junk",
   junk_salvage: "Junk / salvage",
   grey_market: "Grey market",

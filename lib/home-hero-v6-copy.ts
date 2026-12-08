@@ -1,5 +1,19 @@
 import { isTp5PublicServiceId, type Tp5MobileServiceId } from "@/lib/test-pricing-5-mobile";
 
+export type HeroInvoiceCopy = {
+  label: string;
+  person: string;
+  company: string;
+  companyName: string;
+  companyReg: string;
+  companyAddress: string;
+  companyVat: string;
+  hint: string;
+  errName: string;
+  errReg: string;
+  errAddress: string;
+};
+
 /** Sākumlapa K1 v6: hero, «Pilnīgākais pārklājums», «Ne tikai dati», atsauksmes (lv/en/ru/de). */
 export type HomeV6HeroCopy = {
   leadFirst: string;
@@ -21,6 +35,8 @@ export type HomeV6HeroCopy = {
   vinPlaceholder: string;
   listingLabel: string;
   listingPlaceholder: string;
+  /** Pasūtīšanas formas rēķina saņēmēja izvēle: Privātpersona / Uzņēmums (Nils 09.12, makets 7A). */
+  invoice: HeroInvoiceCopy;
   turnaround: string;
   turnaroundFast: string;
   urgent: string;
@@ -74,6 +90,19 @@ const LV: HomeV6HeroCopy = {
   vinPlaceholder: "Piem. WVWZZZ3CZJE123456 vai AB1234",
   listingLabel: "Sludinājuma saite",
   listingPlaceholder: "Ielīmē saiti no ss.lv, mobile.de, autoplius...",
+  invoice: {
+    label: "Rēķins",
+    person: "Privātpersona",
+    company: "Uzņēmums",
+    companyName: "Uzņēmuma nosaukums",
+    companyReg: "Reģistrācijas nr.",
+    companyAddress: "Juridiskā adrese",
+    companyVat: "PVN nr. (neobligāti)",
+    hint: "Rēķinu uz uzņēmumu norādiet pirms apmaksas.",
+    errName: "Norādiet uzņēmuma nosaukumu.",
+    errReg: "Norādiet reģistrācijas numuru.",
+    errAddress: "Norādiet juridisko adresi.",
+  },
   turnaround: "Izpilde",
   turnaroundFast: "24 h",
   urgent: "Steidzami?",
@@ -145,6 +174,19 @@ const EN: HomeV6HeroCopy = {
   vinPlaceholder: "E.g. WVWZZZ3CZJE123456 or AB1234",
   listingLabel: "Listing link",
   listingPlaceholder: "Paste a link from ss.lv, mobile.de, autoplius...",
+  invoice: {
+    label: "Invoice",
+    person: "Individual",
+    company: "Company",
+    companyName: "Company name",
+    companyReg: "Registration no.",
+    companyAddress: "Registered address",
+    companyVat: "VAT no. (optional)",
+    hint: "Specify the company invoice details before payment.",
+    errName: "Enter the company name.",
+    errReg: "Enter the registration number.",
+    errAddress: "Enter the registered address.",
+  },
   turnaround: "Turnaround",
   turnaroundFast: "24 h",
   urgent: "Urgent?",
@@ -216,6 +258,19 @@ const RU: HomeV6HeroCopy = {
   vinPlaceholder: "Напр. WVWZZZ3CZJE123456 или AB1234",
   listingLabel: "Ссылка на объявление",
   listingPlaceholder: "Вставьте ссылку с ss.lv, mobile.de, autoplius...",
+  invoice: {
+    label: "Счёт",
+    person: "Частное лицо",
+    company: "Компания",
+    companyName: "Название компании",
+    companyReg: "Регистрационный номер",
+    companyAddress: "Юридический адрес",
+    companyVat: "Номер плательщика НДС (необязательно)",
+    hint: "Реквизиты компании для счёта укажите до оплаты.",
+    errName: "Укажите название компании.",
+    errReg: "Укажите регистрационный номер.",
+    errAddress: "Укажите юридический адрес.",
+  },
   turnaround: "Срок",
   turnaroundFast: "24 ч",
   urgent: "Срочно?",
@@ -287,6 +342,19 @@ const DE: HomeV6HeroCopy = {
   vinPlaceholder: "Z. B. WVWZZZ3CZJE123456 oder AB1234",
   listingLabel: "Link zum Inserat",
   listingPlaceholder: "Link von ss.lv, mobile.de, autoplius... einfügen",
+  invoice: {
+    label: "Rechnung",
+    person: "Privatperson",
+    company: "Unternehmen",
+    companyName: "Firmenname",
+    companyReg: "Registrierungsnr.",
+    companyAddress: "Firmenanschrift",
+    companyVat: "USt-IdNr. (optional)",
+    hint: "Rechnungsdaten des Unternehmens bitte vor der Zahlung angeben.",
+    errName: "Firmenname angeben.",
+    errReg: "Registrierungsnummer angeben.",
+    errAddress: "Firmenanschrift angeben.",
+  },
   turnaround: "Bearbeitung",
   turnaroundFast: "24 Std.",
   urgent: "Eilig?",

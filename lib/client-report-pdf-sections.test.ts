@@ -2332,7 +2332,8 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     expect(doc).not.toContain("APPROVED BY IRISS");
     expect(doc).not.toContain("Pilns kopsavilkums no visiem avotiem.");
     expect(doc).not.toContain("LTAB komentārs nedrīkst parādīties.");
-    expect(doc).not.toContain('class="pdf-csdd');
+    // 09.12 (makets 4B): dīlera režģis lieto CSDD klasi .pdf-csddx-grid - CSDD SADAĻAS te nedrīkst būt.
+    expect(doc.replace(/class="pdf-csddx-(?:grid pdf-dg[^"]*|gk|gv)"/g, "")).not.toContain('class="pdf-csdd');
   });
 
   it("business report keeps full content and only swaps the title", () => {
@@ -2733,8 +2734,9 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
     report.vehicleInfo.model = "Golf";
     const html = buildOutvinDealerReportPdfInnerHtml(report);
     expect(html).toContain("pdf-dealer-vehicle-kv");
-    expect(html).toContain("pdf-v1-kv");
-    expect(html).toContain("pdf-v1-kv-pair");
+    // 09.12 makets 4B: CSDD tipa datu režģis
+    expect(html).toContain("pdf-csddx-grid pdf-dg");
+    expect(html).toContain('class="pdf-csddx-gk"');
     expect(html).not.toContain("mirror-table--outvin-vehicle");
     expect(html).not.toContain("pdf-outvin-equipment-grid");
   });
@@ -2936,10 +2938,9 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
       formatBytes: () => "0 B",
     });
     expect(doc).toContain(SOURCE_BLOCK_LABELS.carinfo);
-    expect(doc).toContain("pdf-v1-kv-pair");
-    expect(doc).toContain("pdf-v1-kv");
+    expect(doc).toContain("pdf-csddx-grid pdf-dg");
     expect(doc).toContain("Transportlīdzekļa informācija");
-    expect(doc).toContain("<td>Satiksmē</td><td>Nē</td>");
+    expect(doc).toContain('<span class="pdf-csddx-gk">Satiksmē</span><span class="pdf-csddx-gv">Nē</span>');
     expect(doc).toContain("Eksportēts no Zviedrijas");
     expect(doc).toContain("Zviedrijā 6");
     expect(doc).not.toContain("6 īpašnieki");
@@ -2969,10 +2970,9 @@ describe("CITI AVOTI and Outvin PDF labels", () => {
       formatBytes: () => "0 B",
     });
     expect(doc).toContain(SOURCE_BLOCK_LABELS.tjekbil);
-    expect(doc).toContain("pdf-v1-kv-pair");
-    expect(doc).toContain("pdf-v1-kv");
+    expect(doc).toContain("pdf-csddx-grid pdf-dg");
     expect(doc).toContain("Transportlīdzekļa informācija");
-    expect(doc).toContain("<td>Īpašnieku skaits</td><td>2</td>");
+    expect(doc).toContain('<span class="pdf-csddx-gk">Īpašnieku skaits</span><span class="pdf-csddx-gv">2</span>');
     expect(doc).toContain("TAKSOMETRS");
     expect(doc).not.toContain("<p class=\"pdf-subhead pdf-subhead--flush\">Statuss</p>");
     expect(doc).not.toContain("⚠");

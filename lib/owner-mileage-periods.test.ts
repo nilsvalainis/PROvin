@@ -222,16 +222,17 @@ describe("aprēķina noteikumi", () => {
     expect(facts).toContain("Odometrs samazinājās 1. īpašnieka periodā: 01.01.2017 150 000 km → 01.01.2018 120 000 km (par 30 000 km)");
   });
 
-  it("bez ārvalstu perioda: nav ārvalstu kolonnas un banera, trešais baneris - pirmā reģistrācija", () => {
+  it("bez ārvalstu perioda: nav ārvalstu kolonnas; trīs kartītes dzēstas (makets #p5, 09.12)", () => {
     const form = ownersForm(["10.03.2019", "05.05.2022"], { firstRegistration: "2019-03-10" });
     const r = buildOwnerMileagePeriods(ownerMileageInputFromCsdd(form, readings([["10.03.2021", 30000], ["05.05.2023", 60000]]), NOW)!)!;
     expect(r.abroad).toBeNull();
     const html = buildOwnerMileageBlockHtml(r);
     expect(html).not.toContain("Ārvalstīs");
     expect(html).not.toContain("pdf-own-col--ab");
-    expect(html).toContain("Pirmā reģistrācija Latvijā");
-    expect(html).toContain("2 īpašnieki");
-    expect(html.match(/<div><span class="pdf-own-cap">/g)?.length).toBe(2);
+    expect(html).not.toContain('class="pdf-own-tiles"');
+    expect(html).not.toContain("pdf-own-cap");
+    expect(html).not.toContain("2 īpašnieki");
+    expect(html.match(/class="pdf-own-col[ "]/g)?.length).toBe(2);
   });
 
   it("bez īpašnieku datumiem bloka nav", () => {
@@ -288,26 +289,33 @@ describe("režģis: ≤ 5 kolonnas rindā, rindas simetriskas", () => {
 });
 
 describe("HTML un valodas", () => {
-  it("baneros tikai virsraksts un viens skaitlis", () => {
+  it("trīs kartītes («Ārvalstīs / Latvijā / Ievests») dzēstas; info ir īpašnieku kolonnās (makets #p5, 09.12)", () => {
     const { r } = fromFixture(OWNER_MILEAGE_FIXTURE_GJ);
     const html = buildOwnerMileageBlockHtml(r);
-    const tiles = html.slice(html.indexOf("pdf-own-tiles"), html.indexOf("pdf-own-grid"));
-    expect(tiles).toContain('<span class="pdf-own-cap">Ārvalstīs</span><b>~7 g.</b>');
-    expect(tiles).toContain('<span class="pdf-own-cap">Latvijā</span><b>9 īpašnieki</b>');
-    expect(tiles).toContain('<span class="pdf-own-cap">Ievests Latvijā</span><b>03.02.2007</b>');
-    expect(tiles).not.toMatch(/odometr|samazin|nav datu/i);
+    expect(html).not.toContain('class="pdf-own-tiles"');
+    expect(html).not.toContain("pdf-own-cap");
+    expect(html).not.toContain("9 īpašnieki");
+    expect(html).not.toContain("Ievests Latvijā");
+    expect(html).toContain("~7 g.");
     expect(html).toContain("<h3>Īpašnieki un nobraukums</h3>");
     expect(html).toContain("Zīme «~» nozīmē");
   });
 
+  it("bez īpašnieku kolonnām «ievests» datums nepazūd - paliek viens fakts (makets #p5)", () => {
+    const { r } = fromFixture(OWNER_MILEAGE_FIXTURE_GJ);
+    const html = buildOwnerMileageBlockHtml({ ...r, abroad: null, abroadSegments: [], owners: [] });
+    expect(html).toContain('<span class="pdf-own-cap">Pirmā reģistrācija Latvijā</span><b>03.02.2007</b>');
+    expect(html.match(/<span class="pdf-own-cap">/g)?.length).toBe(1);
+  });
+
   it.each([
-    ["en", "Owners and mileage", "9 owners", "Imported to Latvia", "Owner 2", "5 yr 10 mo"],
-    ["ru", "Владельцы и пробег", "9 владельцев", "Ввезён в Латвию", "Владелец 2", "5 г. 10 мес."],
-    ["de", "Halter und Laufleistung", "9 Halter", "Nach Lettland eingeführt", "2. Halter", "5 J. 10 Mon."],
-  ] as const)("%s", (lang, title, count, imported, owner, dur) => {
+    ["en", "Owners and mileage", "Owner 2", "5 yr 10 mo"],
+    ["ru", "Владельцы и пробег", "Владелец 2", "5 г. 10 мес."],
+    ["de", "Halter und Laufleistung", "2. Halter", "5 J. 10 Mon."],
+  ] as const)("%s", (lang, title, owner, dur) => {
     const { r } = fromFixture(OWNER_MILEAGE_FIXTURE_GJ);
     const html = buildOwnerMileageBlockHtml(r, { lang });
-    for (const s of [title, count, imported, owner, dur]) expect(html).toContain(s);
+    for (const s of [title, owner, dur]) expect(html).toContain(s);
     expect(html).not.toContain("īpašniek");
   });
 });

@@ -38,6 +38,15 @@ function rules(html: string, lang: ClientReportLang = "lv"): PdfLintRule[] {
   return lintClientReportPdfHtml(html, lang).map((f) => f.rule);
 }
 
+describe("lints: iekļautais elements nešķir teksta mezglus", () => {
+  it("«A<span>piebilde</span>, B» nav «A , B»", async () => {
+    const { lintClientReportPdfHtml: lintClientReportHtml } = await import("@/lib/client-report-pdf-lint");
+    const html = '<html><body><ul><li>Mazā apkope<span> - piebilde</span>, HHC</li></ul></body></html>';
+    const f = lintClientReportHtml(html, "lv");
+    expect(f.filter((x) => x.rule === "placeholder")).toEqual([]);
+  });
+});
+
 describe("lints atrod katru kļūdu tipu", () => {
   it("etiķete ar mazo burtu (arī svg ass, čips, tabulas šūna)", () => {
     expect(rules(doc(`<table class="pdf-v1-kv"><tbody><tr><td>pirmā reģistrācija</td><td>16.12.2024</td></tr></tbody></table>`))).toContain("lowercase-start");
@@ -153,7 +162,7 @@ describe("vienota tīrīšana (sistēmiski, nevis katrā sadaļā)", () => {
       { k: "Iekšdedzes motora jauda", v: "140 kW / 190 hp" },
       { k: "pirmā reģistrācija", v: "16.12.2024" },
     ]);
-    expect(html).toContain("<td>Pirmā reģistrācija</td>");
+    expect(html).toContain('pdf-csddx-gk">Pirmā reģistrācija<');
     expect(html).not.toContain("Krāsa");
     expect(html).not.toContain("Iekšdedzes");
     expect(html.match(/Pirmā reģistrācija/g)).toHaveLength(1);

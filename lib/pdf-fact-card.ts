@@ -3,6 +3,7 @@
  */
 
 import { isPdfEmptyPlaceholder } from "@/lib/pdf-odometer-display";
+import { buildPdfDataGridHtml } from "@/lib/pdf-data-grid";
 import { capitalizeFactValue } from "@/lib/vin-sources/translate-lv";
 
 function escapeHtml(s: string): string {
@@ -141,13 +142,9 @@ export function cleanPdfKvRows<T extends PdfKvRow>(rows: readonly T[]): T[] {
   return out;
 }
 
-/** Divas kolonnas visiem faktiem (koncepts D). */
+/** Visi fakti kopīgajā datu režģī (CSDD stila kartiņas, 09.12 makets 4B); nosaukums vēsturisks. */
 export function buildPdfKvPairHtml(rawRows: readonly PdfKvRow[]): string {
-  const rows = cleanPdfKvRows(rawRows);
-  if (rows.length === 0) return "";
-  if (rows.length === 1) return kvTableHtml(rows);
-  const { left, right } = splitPdfKvPairRows(rows);
-  return `<div class="pdf-v1-kv-pair">${kvTableHtml(left)}${kvTableHtml(right)}</div>`;
+  return buildPdfDataGridHtml(cleanPdfKvRows(rawRows));
 }
 
 /** Viena kolonna - gariem reģistra faktiem (Somija), kur divas kolonnas kļūst nesalasāmas. */

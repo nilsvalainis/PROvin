@@ -111,7 +111,7 @@ describe("dīlera PDF EXTRA", () => {
     expect(extra).toContain("statuss");
     // Neizvēlētie: nav CSDD kartītes, LTAB, kopējo tabulu
     expect(extra).not.toContain("LTAB teksts");
-    expect(extra).not.toContain('class="pdf-csdd');
+    expect(extra.replace(/class="pdf-csddx-(?:grid pdf-dg[^"]*|gk|gv)"/g, "")).not.toContain('class="pdf-csdd');
     expect(extra).not.toContain("NOBRAUKUMA VĒSTURE");
     expect(extra).not.toContain("BOJĀJUMU VĒSTURE");
     // Kājene paliek dīlera

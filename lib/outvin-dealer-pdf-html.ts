@@ -6,10 +6,8 @@ import {
   stripPaintWord,
   translateDealerVehicleValue,
 } from "@/lib/dealer-vehicle-value-i18n";
-import { countryLabelToIso2 } from "@/lib/country-names-lv";
-import { decodeVinLocal } from "@/lib/vin-scan/vin-decode";
 import { isPdfEmptyPlaceholder } from "@/lib/pdf-odometer-display";
-import { buildPdfKvPairHtml } from "@/lib/pdf-fact-card";
+import { buildPdfDataGridHtml } from "@/lib/pdf-data-grid";
 import {
   OUTVIN_VEHICLE_INFO_ROWS,
   outvinDealerReportHasContent,
@@ -43,22 +41,76 @@ function pdfSubLabel(title: string): string {
   return `<p class="pdf-subhead">${escapeHtml(title)}</p>`;
 }
 
+const DEALER_GRID_SOURCE_KEYS: ReadonlySet<keyof OutvinVehicleInfo> = new Set([
+  "vinCode", "model", "modelSeries", "vehicleType", "body", "engineCode", "displacement", "fuel", "power",
+  "transmission", "drive", "steeringSide", "firstRegistration", "color", "colorCode", "interior",
+]);
+
+/**
+ * Makets 4B (Nils, 09.12): 12 sakārtoti lauki datu režģī. Modelis = modelis + sērija + tips («320 G21 Touring»),
+ * Dzinējs = kods + tilpums («B47D 2.0»), Krāsa = krāsa + kods iekavās («Melns (668)»). Tukšos izlaiž.
+ */
+export function composeDealerVehicleGridRows(
+  v: Partial<Record<keyof OutvinVehicleInfo, string>>,
+): { k: string; v: string }[] {
+  const get = (key: keyof OutvinVehicleInfo) => collapseSpaces(v[key] ?? "");
+  const join = (parts: string[]): string => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const part of parts) {
+      for (const tok of part.split(/\s+/).filter(Boolean)) {
+        // «3'» (BMW sērijas prefikss tipā) un jau parādītie vārdi netiek atkārtoti.
+        if (/^\d+['\u2019]$/.test(tok)) continue;
+        const low = tok.toLowerCase();
+        if (seen.has(low)) continue;
+        seen.add(low);
+        out.push(tok);
+      }
+    }
+    return out.join(" ");
+  };
+  const engineCode = get("engineCode");
+  const displacement = get("displacement");
+  const engine =
+    engineCode && displacement && !engineCode.toLowerCase().includes(displacement.toLowerCase())
+      ? `${engineCode} ${displacement}`
+      : engineCode || displacement;
+  const color = get("color");
+  const colorCode = get("colorCode");
+  const colorShown = color && colorCode && !color.includes(colorCode) ? `${color} (${colorCode})` : color || colorCode;
+  return [
+    { k: "VIN kods", v: get("vinCode") },
+    { k: "Modelis", v: join([get("model"), get("modelSeries"), get("vehicleType")]) },
+    { k: "Virsbūve", v: get("body") },
+    { k: "Dzinējs", v: engine },
+    { k: "Degviela", v: get("fuel") },
+    { k: "Jauda", v: get("power") },
+    { k: "Ātrumkārba", v: get("transmission") },
+    { k: "Piedziņa", v: get("drive") },
+    { k: "Stūre", v: get("steeringSide") },
+    { k: "Pirmā reģistrācija", v: get("firstRegistration") },
+    { k: "Krāsa", v: colorShown },
+    { k: "Interjers", v: get("interior") },
+  ].filter((r) => r.v);
+}
+
 function vehicleInfoTable(
   vi: OutvinVehicleInfo,
   opts?: { maskDemoVin?: boolean; lang?: ClientReportLang },
 ): string {
   const lang = opts?.lang ?? "lv";
-  const rows: { k: string; v: string }[] = [];
+  const shown: Partial<Record<keyof OutvinVehicleInfo, string>> = {};
+  let engineHasDisplacement = false;
   const translated = (key: keyof OutvinVehicleInfo): string => {
     const raw = vi[key].trim();
     if (!raw || isPdfEmptyPlaceholder(raw)) return "";
     return translateDealerVehicleValue(key, translateDealerVehicleCodeLv(key, raw), lang);
   };
   const bodyShown = translated("body");
-  for (const { key, labelLv, labelEn } of OUTVIN_VEHICLE_INFO_ROWS) {
+  for (const { key } of OUTVIN_VEHICLE_INFO_ROWS) {
+    if (!DEALER_GRID_SOURCE_KEYS.has(key)) continue;
     let v = vi[key].trim();
     if (!v || isPdfEmptyPlaceholder(v)) continue;
-    let labelLvShown = labelLv;
     let keepCase = key === "power";
     if (key === "vinCode" && opts?.maskDemoVin) v = maskVinForDemo(v);
     else if (key === "transmission" && formatDealerTransmissionCode(v, lang)) {
@@ -67,16 +119,10 @@ function vehicleInfoTable(
       const formatted = formatDealerEngineCode(v, vi.displacement, lang);
       if (!formatted) continue;
       keepCase = formatted !== collapseSpaces(v);
+      if (keepCase) engineHasDisplacement = true;
       v = formatted;
     } else if (key === "interior" && isBareTrimCode(v)) {
       continue;
-    } else if (key === "countryRegion") {
-      // A9: Outvin „Country/region” ir ražošanas valsts (sakrīt ar VIN WMI: VXE->FR, SJN->GB, WBA->DE).
-      // Rāda tikai tad, ja VIN to apstiprina, un ar precīzu etiķeti; citādi nozīme nav droša - nerāda.
-      const vinCountry = decodeVinLocal(vi.vinCode.trim()).countryCode;
-      if (!vinCountry || countryLabelToIso2(v) !== vinCountry) continue;
-      labelLvShown = "Ražošanas valsts";
-      v = translateDealerVehicleValue(key, v, lang);
     } else {
       if (key === "color") v = stripPaintWord(v);
       v = translateDealerVehicleCodeLv(key, v);
@@ -85,11 +131,14 @@ function vehicleInfoTable(
       if (key === "vehicleType" && bodyShown && v.toLowerCase() === bodyShown.toLowerCase()) continue;
     }
     if (!v) continue;
-    const label = translateClientReportStatic(labelLvShown || labelEn, lang);
     // Jaudai vienība „kW” paliek ar mazo burtu (capitalize to padarītu par „KW”).
-    rows.push({ k: label, v: keepCase ? v : keepVolumeUnitLowercase(capitalizeFactValue(v)) });
+    shown[key] = keepCase ? v : keepVolumeUnitLowercase(capitalizeFactValue(v));
   }
-  const table = buildPdfKvPairHtml(rows);
+  // Formatētais dzinējs («2,0 dīzelis DW10FE, 90 kW») jau satur tilpumu - atsevišķi neatkārto.
+  if (engineHasDisplacement) delete shown.displacement;
+  const table = buildPdfDataGridHtml(
+    composeDealerVehicleGridRows(shown).map((r) => ({ ...r, k: translateClientReportStatic(r.k, lang) })),
+  );
   if (!table) return "";
   return `<div class="pdf-dealer-vehicle-kv">${table}</div>`;
 }
@@ -122,7 +171,7 @@ export function buildOutvinDealerReportPdfInnerHtml(
   const vehicleTable = vehicleInfoTable(vi, { maskDemoVin: opts?.maskDemoVin, lang });
   if (vehicleTable) {
     parts.push(
-      `<div class="pdf-keep-head">${pdfSubLabel(translateClientReportStatic("Transportlīdzekļa informācija", lang))}${vehicleTable}</div>`,
+      `<div class="pdf-keep-head pdf-keep-head--vehicle">${pdfSubLabel(translateClientReportStatic("Transportlīdzekļa informācija", lang))}${vehicleTable}</div>`,
     );
   }
 

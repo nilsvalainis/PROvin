@@ -264,11 +264,9 @@ describe("buildDealerCoverMileageChartHtml", () => {
     expect(html).toContain('data-status="partial"');
     expect(html).toContain("nepilns");
     expect(html).toContain("NOBRAUKUMS PA GADIEM");
-    expect(html).toContain("precīzs ieraksts");
-    expect(html).toContain("nepārtraukta līnija savieno precīzos ierakstus");
-    expect(html).toContain("aptuveni (nav precīzu datu)");
-    expect(html).toContain("precīzs gada nobraukums");
-    expect(html).toContain("nepilns gads");
+    expect(legendSpans(html)).toEqual(["Ieraksts", "Savienojums starp ierakstiem", "Pilns gads", "Nepilns gads (daļa gada)"]);
+    expect(html).not.toContain("nepārtraukta līnija savieno precīzos ierakstus");
+    expect(html).not.toContain("precīzs gada nobraukums");
     expect(html).toContain("Svītrotie stabiņi - aptuvens sadalījums, jo starp rādījumiem ir vairāki gadi.");
     expect(html).toContain("15 km");
     expect(html).toContain("305 048 km");
@@ -343,9 +341,10 @@ const NILS_TSV = `03.07.2018	12438
 01.11.2019	36336`;
 
 function legendSpans(html: string): string[] {
-  const leg = html.match(/<div class="pdf-dealer-cover-leg">([\s\S]*?)<\/div>/);
-  if (!leg) return [];
-  return [...leg[1]!.matchAll(/<span>[\s\S]*?<\/span>/g)].map((m) => m[0].replace(/<[^>]+>/g, "").trim());
+  // 09.12 (makets #p2): divas mini leģendas - virs līnijas grafika un zem stabiņu grafika.
+  return [...html.matchAll(/<div class="pdf-dealer-cover-leg pdf-dealer-cover-leg--(?:line|bars)">([\s\S]*?)<\/div>/g)].flatMap((leg) =>
+    [...leg[1]!.matchAll(/<span>[\s\S]*?<\/span>/g)].map((m) => m[0].replace(/<[^>]+>/g, "").trim()),
+  );
 }
 
 function noteText(html: string): string {
@@ -364,31 +363,22 @@ describe("dealer cover legend filter (Nils 26.11)", () => {
       partial: true,
     });
     const html = buildDealerCoverMileageChartHtml({ precise: pts, excludedCount: 0 });
-    expect(legendSpans(html)).toEqual([
-      "precīzs ieraksts",
-      "nepārtraukta līnija savieno precīzos ierakstus",
-      "nepilns gads",
-    ]);
+    expect(legendSpans(html)).toEqual(["Ieraksts", "Savienojums starp ierakstiem", "Nepilns gads (daļa gada)"]);
   });
 
-  it("shows hatched key only when an estimate bar exists", () => {
+  it("keeps one «Pilns gads» key when an estimate bar exists (hatched key dropped 09.12)", () => {
     const pts = parseTsv(`01.06.2015	20000
 15.03.2016	31000
 10.05.2019	78000
 01.09.2020	95500`);
     const html = buildDealerCoverMileageChartHtml({ precise: pts, excludedCount: 0 });
     expect(html).toContain('data-status="estimate"');
-    expect(legendSpans(html)).toEqual([
-      "precīzs ieraksts",
-      "nepārtraukta līnija savieno precīzos ierakstus",
-      "aptuveni (nav precīzu datu)",
-      "nepilns gads",
-    ]);
+    expect(legendSpans(html)).toEqual(["Ieraksts", "Savienojums starp ierakstiem", "Pilns gads", "Nepilns gads (daļa gada)"]);
   });
 
   it("shows only the point key for a single reading (no line, no bars)", () => {
     const html = buildDealerCoverMileageChartHtml({ precise: parseTsv("03.07.2018	12438"), excludedCount: 0 });
-    expect(legendSpans(html)).toEqual(["precīzs ieraksts"]);
+    expect(legendSpans(html)).toEqual(["Ieraksts"]);
   });
 
   it("shows precise annual key and no text when every bar is precise", () => {
@@ -398,11 +388,7 @@ describe("dealer cover legend filter (Nils 26.11)", () => {
     const html = buildDealerCoverMileageChartHtml({ precise: pts, excludedCount: 0 });
     expect(html).toContain('data-status="precise"');
     expect(html).not.toContain('data-status="partial"');
-    expect(legendSpans(html)).toEqual([
-      "precīzs ieraksts",
-      "nepārtraukta līnija savieno precīzos ierakstus",
-      "precīzs gada nobraukums",
-    ]);
+    expect(legendSpans(html)).toEqual(["Ieraksts", "Savienojums starp ierakstiem", "Pilns gads"]);
     expect(html).not.toContain("pdf-dealer-cover-note");
   });
 });
@@ -452,21 +438,21 @@ describe("dealer cover explanation text (Nils 26.11)", () => {
       "en",
       "2018 and 2019 are incomplete years (data from 03.07.2018 to 01.11.2019); mileage is split in proportion to the days.",
       "Hatched bars - approximate split, because there are several years between readings.",
-      ["precise record", "unbroken line connects the precise records", "incomplete year"],
+      ["Record", "Link between records", "Partial year (part of the year)"],
       "thous. km",
     ],
     [
       "ru",
       "2018 и 2019 - неполные годы (данные с 03.07.2018 по 01.11.2019), пробег распределён пропорционально дням.",
       "Штрихованные столбцы - приблизительное распределение, так как между показаниями несколько лет.",
-      ["точная запись", "непрерывная линия соединяет точные записи", "неполный год"],
+      ["Запись", "Связь между записями", "Неполный год (часть года)"],
       "тыс. км",
     ],
     [
       "de",
       "2018 und 2019 sind unvollständige Jahre (Daten vom 03.07.2018 bis 01.11.2019), die Laufleistung ist anteilig nach Tagen aufgeteilt.",
       "Schraffierte Balken - ungefähre Aufteilung, da zwischen den Ablesungen mehrere Jahre liegen.",
-      ["präziser Eintrag", "ununterbrochene Linie verbindet die präzisen Einträge", "unvollständiges Jahr"],
+      ["Eintrag", "Verbindung zwischen Einträgen", "Unvollständiges Jahr (Teil des Jahres)"],
       "Tsd. km",
     ],
   ] as const)("translates legend and text to %s", (lang, partialText, hatchedText, legend, unit) => {
@@ -503,6 +489,11 @@ describe("dealer cover Y axis units (Nils 26.11)", () => {
   it("renders both units as readable axis labels on the left", () => {
     const html = buildDealerCoverMileageChartHtml({ precise: parseTsv(NILS_TSV), excludedCount: 0 });
     expect(html).toContain('<text x="2" y="12" class="pdf-dealer-cover-unit">tūkst. km</text>');
-    expect(html).toContain('<text x="2" y="207" class="pdf-dealer-cover-unit">tūkst. km gadā</text>');
+    // 09.12 (makets #p2): «NOBRAUKUMS PA GADIEM» -> «tūkst. km gadā» 12 px (bija ~2 px): vienība y=217 (bija 207).
+    expect(html).toContain('<text x="2" y="217" class="pdf-dealer-cover-unit">tūkst. km gadā</text>');
+    const headY = Number(html.match(/y="(\d+)" class="pdf-dealer-cover-year-heading"/)![1]);
+    const unitY = Number(html.match(/<text x="2" y="(\d+)" class="pdf-dealer-cover-unit">tūkst\. km gadā/)![1]);
+    expect(unitY - headY).toBeGreaterThanOrEqual(26);
+    expect(html).toContain('viewBox="0 0 720 350"');
   });
 });

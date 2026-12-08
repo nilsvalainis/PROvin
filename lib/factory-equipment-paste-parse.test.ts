@@ -44,6 +44,21 @@ Odometra rādījumu ieraksti
     expect(rows.every((r) => !/[āēīūčģķļņšž]/i.test(r.description))).toBe(true);
   });
 
+  it("splits glued PR code before an acronym description and joins wrapped sentences", () => {
+    const text = `Funkciju saraksts
+6XMMultiple matrix beam8IZLED headlights with high beam assist
+7P6Emergency call, alerts help in a medical
+emergency or accident
+0AGFront stabilizer
+Nov\u0113rt\u0113jums`;
+    const rows = parseCarverticalFunctionList(text);
+    const by = Object.fromEntries(rows.map((r) => [r.code, r.description]));
+    expect(by["6XM"]).toBe("Multiple matrix beam");
+    expect(by["8IZ"]).toBe("LED headlights with high beam assist");
+    expect(by["7P6"]).toBe("Emergency call, alerts help in a medical emergency or accident");
+    expect(by["0AG"]).toBe("Front stabilizer");
+  });
+
   it("returns no CarVertical equipment when Funkciju saraksts is missing", () => {
     expect(parseCarverticalFunctionList("Odometra rādījumu ieraksti\n10.2025. 254 827 km")).toEqual([]);
   });

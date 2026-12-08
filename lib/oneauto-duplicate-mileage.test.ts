@@ -1,5 +1,5 @@
 /**
- * BMW WBA6L510X0FJ40323: OneAuto API dublikāts (23.07.2026, 204 356 km = 30.06.2023 ieraksts ar pārvilktu datumu)
+ * BMW WBA0SINT0X0000001: OneAuto API dublikāts (23.07.2026, 204 356 km = 30.06.2023 ieraksts ar pārvilktu datumu)
  * nedrīkst kļūt par «odometra kritumu». Admin labotas dīlera rindas ir noteicošās.
  */
 import { describe, expect, it } from "vitest";

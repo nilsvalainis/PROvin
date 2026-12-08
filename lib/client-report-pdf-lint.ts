@@ -128,6 +128,8 @@ function cls(e: El): string {
   return e.attrs.class ?? "";
 }
 
+const INLINE_TAGS = new Set(["span", "b", "i", "em", "strong", "u", "small", "sup", "sub", "mark", "abbr"]);
+
 function textOf(n: Node): string {
   if (n.t === "text") return n.v;
   if (SKIP_CONTENT.has(n.tag)) return "";
@@ -325,7 +327,16 @@ export function lintClientReportPdfHtml(html: string, lang: "lv" | "en" | "ru" |
   walk(root, (e) => {
     if (SKIP_CONTENT.has(e.tag)) return;
     if (hasAncestor(e, (a) => a.attrs["data-pdf-lint"] === "off")) return;
-    const own = norm(e.kids.filter((k): k is Txt => k.t === "text").map((k) => k.v).join(" "));
+    // Teksta mezgli, ko šķir tikai iekļautais elements (span / b ...), ir viens teksts: «A<span> - piebilde</span>, B» nav «A , B».
+    let own = "";
+    let gap = "";
+    for (const k of e.kids) {
+      if (k.t === "text") {
+        own += (own ? gap : "") + k.v;
+        gap = "";
+      } else gap = INLINE_TAGS.has(k.tag) ? gap : " ";
+    }
+    own = norm(own);
 
     // Nezināma valsts klientam nav pieļaujama (kartītē, laika joslā, īpašnieku blokā).
     if (own && UNKNOWN_COUNTRY_TEXT.test(own) && !inEquipmentOrOriginal(e)) push("unknown-country", own, e);

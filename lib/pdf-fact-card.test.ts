@@ -33,10 +33,9 @@ describe("pdf-fact-card", () => {
       { k: "Neizturētas apskates", v: "1" },
     ]);
     const html = buildPdfFactCardHtml(rows);
-    expect(html).toContain("pdf-v1-kv-pair");
-    expect(html).toContain("pdf-v1-kv");
+    expect(html).toContain("pdf-csddx-grid");
     expect(html).toContain("Transportlīdzekļa informācija");
-    expect(html).toContain("<td>Degviela</td><td>Dīzelis</td>");
+    expect(html).toContain('pdf-csddx-gk">Degviela</span><span class="pdf-csddx-gv">Dīzelis<');
     expect(html).not.toContain("Euronorma");
     expect(html).not.toContain("DPF");
     expect(html).not.toContain("Sekundārais");

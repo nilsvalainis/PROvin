@@ -793,7 +793,24 @@ function displacementLiters(raw: string, lang: ClientReportLang): string {
  * Iekavās ir dzinēja sērijas numurs - klientam to nerāda. Ja formāts neatpazīts - tikai bez sērijas numura.
  */
 export function formatDealerEngineCode(raw: string, displacement: string, lang: ClientReportLang): string {
-  const t = collapse(raw);
+  const t = collapse(raw).replace(/\s*[,;]+\s*$/, "");
+  // 08.12: «CZPA 4-cylinder SI engine 2.0 l/132 kW (16V) turbo FSI,» -> «2,0 benzīns CZPA, 4 cilindri, 132 kW, turbo FSI».
+  const vw = /^([A-Z][A-Z0-9]{2,5})\s+(\d{1,2})-cylinder\s+(SI|CI|petrol|diesel)?\s*engine\s+(\d(?:[.,]\d)?)\s*l\s*\/\s*(\d{2,3})\s*kW(?:\s*\(\d{1,2}V\))?\s*(.*)$/i.exec(t);
+  if (vw) {
+    const kind = (vw[3] ?? "").toLowerCase();
+    const fuel = kind === "si" || kind === "petrol" ? FUEL_WORD.petrol! : kind === "ci" || kind === "diesel" ? FUEL_WORD.diesel! : null;
+    const liters = vw[4]!.replace(",", ".");
+    const cyl = { lv: "cilindri", en: "cylinders", ru: "цилиндра", de: "Zylinder" }[lang];
+    const tail = vw[6]!.replace(/\s*[,;]+\s*$/, "").trim();
+    return [
+      [lang === "en" ? liters : liters.replace(".", ","), fuel ? fuel[lang] : "", vw[1]!.toUpperCase()].filter(Boolean).join(" "),
+      `${vw[2]} ${cyl}`,
+      `${vw[5]} kW`,
+      tail,
+    ]
+      .filter(Boolean)
+      .join(", ");
+  }
   const serial = /^\(([^)]*\d{5,}[^)]*)\)\s*(.*)$/.exec(t);
   if (!serial) return t;
   const rest = serial[2]!.trim();

@@ -12,6 +12,20 @@ import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { ADMIN_MILEAGE_HISTORY_COMMENT_LABEL } from "@/lib/admin-workspace-field-labels";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
+import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
+import { fixMileageSourceDateMismatches } from "@/lib/mileage-source-date-guard";
+
+/** 08.12 (BMW M340d): avota nosaukums + datums + km jābūt no viena ieraksta (deterministisks labojums). */
+export function applyMileageSourceDateGuard(text: string, input: Pick<AiOrderContextInput, "sourceBlocks" | "vin">): string {
+  try {
+    const facts = buildCanonicalFacts({ vin: input.vin ?? null, sourceBlocks: input.sourceBlocks });
+    const { text: fixed, fixes } = fixMileageSourceDateMismatches(text, facts.mileageReadings ?? []);
+    if (fixes.length > 0) console.warn("[ai/mileage-comment] source_date_fixed", fixes);
+    return fixed;
+  } catch {
+    return text;
+  }
+}
 
 export async function generateMileageCommentWithAi(input: AiOrderContextInput): Promise<string> {
   if (!orderHasMileageDataForAi(input.sourceBlocks)) {
@@ -49,8 +63,9 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
     qualityField: "mileage",
     temperature: 0.35,
   });
+  const guarded = applyMileageSourceDateGuard(raw, input);
   // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
-  if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return raw;
-  const cleaned = stripDealerDataMentions(raw);
-  return cleaned.trim() ? cleaned : raw;
+  if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return guarded;
+  const cleaned = stripDealerDataMentions(guarded);
+  return cleaned.trim() ? cleaned : guarded;
 }
