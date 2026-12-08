@@ -75,3 +75,56 @@ export function invoiceBuyerLines(buyer: InvoiceBuyerFields): string[] {
   if (buyer.phone) lines.push(buyer.phone);
   return lines;
 }
+
+const REPLACES_NOTE_MAX = 300;
+
+/** Admina saglabāts pircēja rekvizītu pārraksts (orderEdits.invoiceBuyer) - labo jau izrakstītu rēķinu pēc fakta. */
+export type InvoiceBuyerOverride = {
+  companyName: string;
+  companyReg: string | null;
+  companyAddress: string | null;
+  replacesInvoiceNote: string | null;
+};
+
+/** Stingra parsēšana. Bez uzņēmuma nosaukuma -> null (pārraksts neeksistē). */
+export function parseInvoiceBuyerOverride(v: unknown): InvoiceBuyerOverride | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const str = (x: unknown) => (typeof x === "string" ? x : null);
+  const companyName = clip(str(o.companyName), COMPANY_NAME_MAX);
+  if (!companyName) return null;
+  return {
+    companyName,
+    companyReg: clip(str(o.companyReg), COMPANY_REG_MAX),
+    companyAddress: clip(str(o.companyAddress), COMPANY_ADDRESS_MAX),
+    replacesInvoiceNote: clip(str(o.replacesInvoiceNote), REPLACES_NOTE_MAX),
+  };
+}
+
+/**
+ * Ja melnrakstā ir invoiceBuyer ar uzņēmuma nosaukumu - pārraksta pircēja uzņēmuma laukus.
+ * customerName paliek kontaktpersona; rēķina numurs un pārējais netiek aiztikts.
+ */
+export function applyInvoiceBuyerOverride<
+  T extends {
+    companyName?: string | null;
+    companyReg?: string | null;
+    companyAddress?: string | null;
+    replacesInvoiceNote?: string | null;
+  },
+>(order: T, draft: { orderEdits?: { invoiceBuyer?: unknown } | null } | null | undefined): T {
+  const ov = parseInvoiceBuyerOverride(draft?.orderEdits?.invoiceBuyer);
+  if (!ov) return order;
+  return {
+    ...order,
+    companyName: ov.companyName,
+    companyReg: ov.companyReg,
+    companyAddress: ov.companyAddress,
+    replacesInvoiceNote: ov.replacesInvoiceNote,
+  };
+}
+
+export function invoiceReplacesNoteLine(note: string | null | undefined): string | null {
+  const t = clip(note, REPLACES_NOTE_MAX);
+  return t ? `Šis rēķins aizstāj iepriekš izrakstīto rēķinu: ${t}` : null;
+}

@@ -39,6 +39,7 @@ import { dealerMajorWorkOverridesSnapshotField } from "@/lib/dealer-major-works-
 import { dealerSignalsSnapshotField } from "@/lib/dealer-signals-persist";
 import { deepSanitizeDraftStrings, sanitizeDraftTextForStorage } from "@/lib/admin-draft-sanitize";
 import { parseOrderAdminNote } from "@/lib/order-admin-note";
+import { parseInvoiceBuyerOverride } from "@/lib/invoice-buyer";
 import { parseAutoIngestStatus } from "@/lib/admin-auto-ingest";
 import { orderVinScanDashboardHintFromRecord, parseOrderVinScanRecord } from "@/lib/order-vin-scan";
 import { parseOrderVinPlateResolution } from "@/lib/order-vin-plate-resolution";
@@ -320,6 +321,8 @@ function normalizeLoadedDraft(raw: unknown, sessionId: string): OrderDraftState 
     if (typeof e.clientLangOverride === "string") orderEdits.clientLangOverride = e.clientLangOverride;
     const adminNote = parseOrderAdminNote(e.adminNote);
     if (adminNote) orderEdits.adminNote = adminNote;
+    const invoiceBuyer = parseInvoiceBuyerOverride(e.invoiceBuyer);
+    if (invoiceBuyer) orderEdits.invoiceBuyer = invoiceBuyer;
   }
   let workspace: OrderDraftWorkspaceBody | null = null;
   if (o.workspace && typeof o.workspace === "object") {
@@ -917,11 +920,15 @@ async function patchOrderDraftUnlocked(
     if (orderEditsPatch.adminNote !== undefined) {
       sanitizedPatch.adminNote = parseOrderAdminNote(orderEditsPatch.adminNote);
     }
+    if (orderEditsPatch.invoiceBuyer !== undefined) {
+      sanitizedPatch.invoiceBuyer = parseInvoiceBuyerOverride(orderEditsPatch.invoiceBuyer);
+    }
   }
   const nextOrderEdits: OrderDraftOrderEdits =
     orderEditsPatch !== undefined ? { ...prevEdits, ...sanitizedPatch } : prevEdits;
   // Iekšējā piezīme: `null` = dzēsta (atslēgu JSON neglabā).
   if (nextOrderEdits.adminNote === null) delete nextOrderEdits.adminNote;
+  if (nextOrderEdits.invoiceBuyer === null) delete nextOrderEdits.invoiceBuyer;
 
   let nextWorkspace =
     workspacePatch !== undefined ? workspacePatch : prev?.workspace ?? null;

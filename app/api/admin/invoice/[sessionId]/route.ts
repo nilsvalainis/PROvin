@@ -4,6 +4,8 @@ import { getCheckoutSessionDetail } from "@/lib/admin-orders";
 import { adminHtmlDocumentHeaders } from "@/lib/csp";
 import { buildInvoiceHtml, toInvoiceOrderPayload } from "@/lib/generate-invoice-html";
 import { getOrCreateInvoiceNumber } from "@/lib/invoice-number";
+import { applyInvoiceBuyerOverride } from "@/lib/invoice-buyer";
+import { readOrderDraft } from "@/lib/admin-order-draft-store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -34,7 +36,8 @@ export async function GET(_req: Request, ctx: RouteContext) {
 
   const invoiceNumber = await getOrCreateInvoiceNumber(order.id, order.created);
 
-  const html = buildInvoiceHtml(toInvoiceOrderPayload(order, invoiceNumber));
+  const draft = await readOrderDraft(sessionId);
+  const html = buildInvoiceHtml(applyInvoiceBuyerOverride(toInvoiceOrderPayload(order, invoiceNumber), draft));
 
   return new NextResponse(html, {
     status: 200,
