@@ -145,6 +145,7 @@ import {
 } from "@/lib/csdd-bloki-pdf-html";
 import { buildOilChangeIntervalPdfHtml, dealerDataSourceNotePdfHtml, oilClaimCautionHtml } from "@/lib/oil-change-intervals";
 import { AUTODNA_PREVIOUS_SEARCHES_PDF_CSS, buildAutodnaPreviousSearchesPdfHtml } from "@/lib/autodna-previous-searches";
+import { PDF_DATA_GRID_CSS } from "@/lib/pdf-data-grid";
 import { buildPdfFactCardHtml, collectRegistryFactCardRows } from "@/lib/pdf-fact-card";
 import { csddBlokiT } from "@/lib/csdd-bloki";
 import { isVanVehicle, vehicleTopDataUri, withVehicleSilhouette } from "@/lib/van-top-svg";
@@ -3889,6 +3890,7 @@ ${clientReportPageChromeCss(running)}
       .pdf-dealer-vehicle-kv .pdf-v1-kv td:first-child{width:34%;padding-right:18px;}
       ${oilChangeIntervalPdfBlockCss()}
       ${CSDD_BLOKI_PDF_CSS}
+      ${PDF_DATA_GRID_CSS}
       ${EQUIPMENT_PDF_CSS}
       ${OWNER_MILEAGE_BLOCK_CSS}
       .pdf-listing-history-frame{
