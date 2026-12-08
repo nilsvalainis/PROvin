@@ -435,7 +435,7 @@ const LATEST_CONFIRMED_LABEL_WINDOW_MS = 62 * 24 * 60 * 60 * 1000;
 
 /**
  * Jaunākais apstiprinātais rādījums no AVOTU rindām (km un datums - no paša apstiprinātā ieraksta, ne no
- * sludinājuma, ar ko tabulā tas apvienots) + viens avota nosaukums: tabulas rindas pirmais ne-sludinājuma avots.
+ * sludinājuma, ar ko tabulā tas apvienots) + PAŠA ieraksta avota nosaukums (tabulas rindas etiķete).
  * Vienīgā izvēle faktu lapai («Jaunākais rādījums») un PDF 1. lapas odometra kartītei (26.11).
  */
 export function resolveLatestConfirmedMileage(
@@ -451,7 +451,11 @@ export function resolveLatestConfirmedMileage(
       Math.abs(d.sortableTime - raw.sortableTime) <= LATEST_CONFIRMED_LABEL_WINDOW_MS &&
       (parseOdometerKm(d.odometer) === km || d.date.trim() === raw.date.trim()),
   );
-  const label = display?.sourceLabels.find((l) => !isListingMileageSource({ sourceLabel: l })) ?? raw.sourceLabel;
+  // 08.12 (BMW M340d): apvienotajā rindā var būt vairāki ne-sludinājuma avoti ar SAVIEM datumiem (carVertical 07.2025,
+  // AutoDNA 23.07.2025). Datums nāk no `raw`, tāpēc arī nosaukums - no `raw` (citādi «23.07.2025, carVertical»).
+  const ownLabel = display?.sourceLabels.find((l) => l.trim().toLowerCase() === own);
+  const label =
+    ownLabel ?? display?.sourceLabels.find((l) => !isListingMileageSource({ sourceLabel: l })) ?? raw.sourceLabel;
   return { row: raw, sourceLabel: label };
 }
 
