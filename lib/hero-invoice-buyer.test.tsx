@@ -168,7 +168,7 @@ describe("API: companyVat -> metadata -> rēķins", () => {
   });
 
   it("rēķina pircēja rindas satur «PVN nr.»; bez PVN rindas nav", () => {
-    const withVat = normalizeInvoiceBuyer({ companyName: "SIA Piemērs", companyReg: "1", companyVat: "LV1", email: "a@b.lv" });
+    const withVat = normalizeInvoiceBuyer({ companyName: "SIA Piemērs", companyReg: "1", companyVat: "LV1", email: "tests@provin.lv" });
     expect(invoiceBuyerLines(withVat)).toContain("PVN nr.: LV1");
     expect(invoiceBuyerMetadata({ companyName: "SIA Piemērs", companyVat: "LV1" })).toMatchObject({ company_vat: "LV1" });
     const noVat = normalizeInvoiceBuyer({ companyName: "SIA Piemērs", companyReg: "1" });
