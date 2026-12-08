@@ -129,6 +129,7 @@ import {
 import {
   buildDealerMajorWorksHtml,
   dealerVisitMajorMarker,
+  buildDealerVisitSummaryCardHtml,
   buildDealerVisitSummaryHtml,
 } from "@/lib/pdf-dealer-timeline";
 import {
@@ -2516,7 +2517,24 @@ function buildAutoRecordsAvotuSubsection(
     ? buildOutvinBundleEquipmentPdfHtml(bundle, undefined, { lang, makeModel, highlights: b.equipmentHighlights }).trim() ||
       buildOutvinDealerEquipmentPdfHtml(b.outvinReport, { lang, makeModel, highlights: b.equipmentHighlights }).trim()
     : "";
+  const dealerFacts = extractDealerFactsFromServiceWorks(
+    b.serviceWorks ?? [],
+    b.oneautoIngest?.serviceTimelineOriginal,
+  );
+  // Nils 09.12 (makets #p3): vizīšu kopsavilkums apvienots ar nobraukuma kartiņu vākā; ja kartiņas nav - vecais režģis.
+  let summaryMergedIntoCover = false;
   const coverHtml = buildDealerSectionCoverHtml({
+    renderSpan: (info) => {
+      const merged = buildDealerVisitSummaryCardHtml(
+        b.serviceWorks ?? [],
+        info,
+        dealerFacts,
+        lang,
+        dealerMajorWorkOverrides,
+      );
+      if (merged) summaryMergedIntoCover = true;
+      return merged;
+    },
     vehicle: resolveDealerCoverVehicle(bundle.vehicleInfo, displayReport?.vehicleInfo),
     makeModel,
     serviceWorks: b.serviceWorks ?? [],
@@ -2527,10 +2545,6 @@ function buildAutoRecordsAvotuSubsection(
   });
   const hasCover = coverHtml.length > 0;
   const condenseRecords = shouldCondenseDealerPdfRecords(productScope ?? {});
-  const dealerFacts = extractDealerFactsFromServiceWorks(
-    b.serviceWorks ?? [],
-    b.oneautoIngest?.serviceTimelineOriginal,
-  );
   const serviceWorksTable = buildAutoRecordsServiceWorksTableHtml(b.serviceWorks ?? [], hasCover, {
     condenseRecords,
     extraMileageRows: condenseRecords ? [] : dealerExtraMileageRows(b),
@@ -2543,12 +2557,9 @@ function buildAutoRecordsAvotuSubsection(
     }),
     termBev: oilBlockIsBev(b, { fuel: [bevHints?.fuel], engineCodes: [bevHints?.engineCode], models: [makeModel] }),
   });
-  const summaryHtml = buildDealerVisitSummaryHtml(
-    b.serviceWorks ?? [],
-    dealerFacts,
-    lang,
-    dealerMajorWorkOverrides,
-  );
+  const summaryHtml = summaryMergedIntoCover
+    ? ""
+    : buildDealerVisitSummaryHtml(b.serviceWorks ?? [], dealerFacts, lang, dealerMajorWorkOverrides);
   const majorHtml = buildDealerMajorWorksHtml(dealerFacts, lang, dealerMajorWorkOverrides);
   const serviceHistoryNotes = (b.serviceHistoryNotes ?? "").trim();
   const serviceHistoryBox = serviceHistoryNotes
@@ -3869,6 +3880,37 @@ ${clientReportPageChromeCss(running)}
       .pdf-dealer-cover-bar-key--partial{
         opacity:1;border:1px solid #0061d299;background:#0061d20f;
       }
+      .pdf-dealer-cover-leg--line{margin:8px 0 0;}
+      .pdf-dealer-cover-leg--line + .pdf-dealer-cover-curve{margin-top:6px;}
+      .pdf-dealer-cover-leg--bars{margin-top:8px;flex-wrap:nowrap;}
+      /* Nils 09.12 (makets #p3 A): apvienota vizīšu kopsavilkuma + nobraukuma kartiņa. */
+      .pdf-dealer-cover .pdf-dsum{
+        margin:10px 0 0;background:#fff;border-radius:10px;padding:12px 14px;
+        -webkit-print-color-adjust:exact;print-color-adjust:exact;
+      }
+      .pdf-dsum__row{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;}
+      .pdf-dsum__pt{min-width:0;flex:0 0 auto;}
+      .pdf-dsum__pt b{display:block;font-size:15px;font-weight:750;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap;}
+      .pdf-dsum__pt i{display:block;margin-top:2px;font-style:normal;font-size:11px;color:#64748b;white-space:nowrap;}
+      .pdf-dsum__pt--end{text-align:right;}
+      .pdf-dsum__mid{flex:1 1 auto;min-width:0;margin-bottom:11px;border-top:2px solid ${PDF_BRAND_BLUE_HEX};position:relative;height:0;}
+      .pdf-dsum__mid span{
+        position:absolute;left:50%;bottom:4px;transform:translateX(-50%);padding:0 6px;background:#fff;
+        font-size:10px;color:#64748b;white-space:nowrap;
+      }
+      .pdf-dsum__facts{
+        display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+        margin-top:12px;padding-top:10px;border-top:1px solid var(--pdf-line);
+      }
+      .pdf-dsum__fact{min-width:0;}
+      .pdf-dsum__fact span{
+        display:block;font-size:9px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;
+      }
+      .pdf-dsum__fact b{display:block;margin-top:2px;font-size:12px;font-weight:750;color:#0f172a;line-height:1.3;white-space:nowrap;}
+      .pdf-dsum__fact b.pdf-dsum__v--compact{font-size:10.5px;letter-spacing:-0.01em;}
+      /* Trūkstošu datu vērtības - neitrāli pelēks, bez fona (Nils 09.12). */
+      .pdf-dsum__fact--nd b{color:#64748b;font-weight:500;}
       .pdf-dealer-cover-note{margin-top:8px;font-size:10px;line-height:1.55;color:#78879a;}
       .pdf-dealer-cover .pdf-svc-span{
         margin:10px 0 0;background:#fff;border-radius:10px;padding:10px 14px;
@@ -4389,6 +4431,7 @@ ${sourceDotColorCss()}
       .pdf-svc-empty--nodata{color:#0f172a;font-style:normal;}
       @media screen and (max-width: 520px){
         .pdf-svc-summary{grid-template-columns:1fr 1fr;}
+        .pdf-dsum__facts{grid-template-columns:1fr 1fr;}
         .pdf-svc-visit{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--pdf-line);border-radius:10px;background:#fff;}
         .pdf-svc-date{text-align:left;padding:0;}
         .pdf-svc-rail{display:none;}
@@ -4835,6 +4878,14 @@ const PDF_CONSISTENCY_LAYER_CSS = `
       .provin-report-doc .pdf-subhead{margin:0 0 8px;color:var(--pdf-ink-muted);}
       .provin-report-doc .pdf-top6{margin-bottom:0!important;}
       .provin-report-doc .pdf-top6 + *{margin-top:28px!important;}
+      /* Nils 09.12 (makets #p1 B): ritms sadaļa-sadaļa 32 px, virsraksts-saturs 14 px - tikai šīs divas pārejas. */
+      .provin-report-doc .pdf-top6 + .pdf-lifecycle-zone.pdf-unified-mileage-zone.pdf-surface-card{margin-top:32px!important;}
+      .provin-report-doc .pdf-dealer-cover + .pdf-outvin-dealer-stack > .pdf-keep-head--vehicle:first-child,
+      .provin-report-doc .pdf-svc-summary + .pdf-outvin-dealer-stack > .pdf-keep-head--vehicle:first-child,
+      .provin-report-doc .pdf-svc-major + .pdf-outvin-dealer-stack > .pdf-keep-head--vehicle:first-child,
+      .provin-report-doc .pdf-svc-empty + .pdf-outvin-dealer-stack > .pdf-keep-head--vehicle:first-child,
+      .provin-report-doc .pdf-keep-head--dealer + .pdf-source-section-body > .pdf-outvin-dealer-stack:first-child > .pdf-keep-head--vehicle:first-child{margin-top:32px;}
+      .provin-report-doc .pdf-keep-head--vehicle > .pdf-subhead{margin-bottom:14px!important;}
       .provin-report-doc .pdf-svc-empty,
       .provin-report-doc .pdf-csdd-defect-empty,
       .provin-report-doc .pdf-life-country-note,
