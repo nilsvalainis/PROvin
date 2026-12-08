@@ -797,6 +797,38 @@ const KEY_LABELS: Record<string, string> = {
   conditionreport: "Stāvokļa atskaite",
   lastseen: "Pēdējo reizi redzēta",
   firstseen: "Pirmoreiz redzēta",
+  // 08.12: klienta PDF palika angliski («Export costs», «Damage general general»).
+  exportcosts: "Eksporta izmaksas",
+  exportcost: "Eksporta izmaksas",
+  exportfee: "Eksporta maksa",
+  exportfees: "Eksporta maksa",
+  transportcosts: "Transporta izmaksas",
+  transportcost: "Transporta izmaksas",
+  deliverycosts: "Piegādes izmaksas",
+  handlingcosts: "Apstrādes izmaksas",
+  handlingfee: "Apstrādes maksa",
+  storagecosts: "Glabāšanas izmaksas",
+  storagefee: "Glabāšanas maksa",
+  pickupcosts: "Izņemšanas izmaksas",
+  documentcosts: "Dokumentu izmaksas",
+  documentfee: "Dokumentu maksa",
+  auctionfee: "Izsoles komisija",
+  auctionfees: "Izsoles komisija",
+  buyerfee: "Pircēja komisija",
+  buyerfees: "Pircēja komisija",
+  sellerfee: "Pārdevēja komisija",
+  inspectioncosts: "Pārbaudes izmaksas",
+  general: "Vispārīgi",
+  generalinfo: "Vispārīgā informācija",
+  generalinformation: "Vispārīgā informācija",
+  generaldamage: "Vispārīgie bojājumi",
+  damagegeneral: "Vispārīgie bojājumi",
+  damagegeneralgeneral: "Vispārīgie bojājumi",
+  damagedetails: "Bojājumu detaļas",
+  damagesummary: "Bojājumu kopsavilkums",
+  damagecount: "Bojājumu skaits",
+  damagelevel: "Bojājumu apjoms",
+  damageseverity: "Bojājumu smagums",
 };
 
 export function normKey(key: string): string {
@@ -809,7 +841,9 @@ export function humanizeToken(raw: string): string {
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    // «damage general general» -> «damage general»: tukši atkārtojumi no ligzdotām atslēgām.
+    .replace(/\b([A-Za-z]+)(?:\s+\1\b)+/gi, "$1");
   if (!s) return "";
   const lower = /^[A-Z0-9 ]+$/.test(s) && s.length > 4 ? s.toLowerCase() : s;
   return lower.charAt(0).toUpperCase() + lower.slice(1).toLowerCase().replace(/\b(led|abs|esp|asr|dsc|usb|gps|tv|dvd|cd|mp3|isofix|coc|vin|bmw|dab|hud|acc|lpg|cng)\b/g, (m) => m.toUpperCase());
@@ -1042,6 +1076,8 @@ export function keyLabel(key: string): string {
   const known = KEY_LABELS[n];
   if (known) return known;
   const shown = humanizeToken(key.replace(/^history_/, ""));
+  const dedup = KEY_LABELS[normKey(shown)];
+  if (dedup) return dedup;
   noteThecarapiUntranslated("atslēga", key.replace(/^history_/, ""), shown);
   return shown;
 }
