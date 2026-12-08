@@ -63,6 +63,7 @@ const TERMS: Array<[string[], Entry]> = [
   [["none", "no damage"], { en: "None", lv: "Nav", ru: "Нет", de: "Keine" }],
 
   /* ---------- Izsoles statusi ---------- */
+  [["sale", "auction sale"], { en: "Auction", lv: "Izsole", ru: "Аукцион", de: "Auktion" }],
   [["sold"], { en: "Sold", lv: "Pārdots", ru: "Продан", de: "Verkauft" }],
   [["not sold", "unsold", "no sale"], { en: "Not sold", lv: "Nav pārdots", ru: "Не продан", de: "Nicht verkauft" }],
   [["on approval", "sold on approval"], { en: "On approval", lv: "Gaida pārdevēja apstiprinājumu", ru: "Ожидает одобрения продавца", de: "Wartet auf Verkäuferfreigabe" }],
