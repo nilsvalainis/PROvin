@@ -121,6 +121,7 @@ import {
   collectUnifiedMileageRows,
   formatCsddUndatedOdometerLine,
   formatImplausibleReadingLine,
+  formatMileageRowDateLabel,
   type UnifiedMileageRow,
   hasAnyOdometerAnomaly,
   isListingMileageSource,
@@ -290,7 +291,12 @@ export type CanonicalFacts = {
   /** 24.11 audits: nobraukuma rindu datumi (datēts vēsturisks rādījums tekstā nav pretruna). */
   mileageDates?: string[];
   /** 28.11: datēti rādījumi (datums + km + avots) - «nobraukums pie datuma» pārbaudei. */
-  mileageReadings?: { date: string; km: number; source: string }[];
+  mileageReadings?: { date: string; km: number; source: string; datePrecision?: "month" }[];
+  /**
+   * 08.12 (BMW M340d): vienāds km vairākos avotos ar SAVIEM datumiem (mēneša avotam «07.2025»).
+   * AI nedrīkst pārnest datumu no viena avota uz otru.
+   */
+  sameKmSourceDates?: { km: number; readings: { date: string; source: string }[] }[];
   /** Tikai reāli kritumi (iespējama korekcija). Izolētas ievades kļūdas - `suspectedEntryErrors`. */
   rollbacks: OdometerRollbackBound[];
   /** Viens rādījums ārpus secības; AI to NEraksta kā korekciju (nobraukuma laukā max 1 neitrāls teikums). */
@@ -636,6 +642,30 @@ function collectDataCountriesLv(input: {
   return out;
 }
 
+/**
+ * 08.12 (BMW M340d): viens un tas pats km vairākos avotos ar DAŽĀDIEM datumiem (AutoDNA 23.07.2025, carVertical 07.2025).
+ * Faktu lapā katram avotam savs datums - AI nedrīkst pārnest viena avota datumu uz otru. Sludinājumi neskaitās.
+ */
+export function sameKmDifferentSourceDates(rows: UnifiedMileageRow[]): { km: number; readings: { date: string; source: string }[] }[] {
+  const byKm = new Map<number, UnifiedMileageRow[]>();
+  for (const r of sortMileageChronological(rows)) {
+    const km = parseOdometerKm(r.odometer);
+    if (km == null || km <= 0 || !r.date.trim() || isListingMileageSource(r)) continue;
+    byKm.set(km, [...(byKm.get(km) ?? []), r]);
+  }
+  const out: { km: number; readings: { date: string; source: string }[] }[] = [];
+  for (const [km, list] of byKm) {
+    const readings: { date: string; source: string }[] = [];
+    for (const r of list) {
+      const source = r.sourceLabel.trim();
+      if (readings.some((x) => x.source.toLowerCase() === source.toLowerCase())) continue;
+      readings.push({ date: formatMileageRowDateLabel(r), source });
+    }
+    if (readings.length > 1 && new Set(readings.map((x) => x.date)).size > 1) out.push({ km, readings });
+  }
+  return out.sort((a, b) => b.km - a.km);
+}
+
 export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
   const csdd = blocks.csdd;
@@ -806,15 +836,18 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     owners,
     firstReg,
     latestKm,
-    latestKmDate: lastWithKm?.date ?? "",
+    latestKmDate: lastWithKm ? formatMileageRowDateLabel(lastWithKm) : "",
     latestKmSource: lastWithKm && latestConfirmed ? pdfTopOdometerSourceName(latestConfirmed.sourceLabel, lastWithKm.date, blocks.cc_vin, "lv") : "",
     listingMileage,
     mileageKms: mileageRows.map((r) => parseOdometerKm(r.odometer)).filter((n): n is number => n != null && n > 0),
     mileageDates: mileageRows.map((r) => r.date).filter(Boolean),
     mileageReadings: mileageRows.flatMap((r) => {
       const km = parseOdometerKm(r.odometer);
-      return km != null && km > 0 && r.date.trim() ? [{ date: r.date.trim(), km, source: r.sourceLabel }] : [];
+      return km != null && km > 0 && r.date.trim()
+        ? [{ date: r.date.trim(), km, source: r.sourceLabel, ...(r.datePrecision === "month" ? { datePrecision: "month" as const } : {}) }]
+        : [];
     }),
+    sameKmSourceDates: sameKmDifferentSourceDates(mileageRows),
     rollbacks,
     suspectedEntryErrors,
     listingBelowRecorded,
@@ -962,6 +995,13 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
         : ""
     }`,
   );
+  for (const g of (facts.sameKmSourceDates ?? []).slice(0, 3)) {
+    lines.push(
+      `- ${formatForensicsInt(g.km)} km vairākos avotos ar SAVIEM datumiem (avotu un datumu NEJAUC, datumu no cita avota NEPĀRNES): ${g.readings
+        .map((r) => `${r.source} ${r.date}`)
+        .join("; ")}`,
+    );
+  }
   const lm = facts.listingMileage;
   if (lm) {
     lines.push(
