@@ -138,6 +138,7 @@ export type OemVehicleHints = {
  * nav droši zināms» -> bez piebildes). Tikai modeļu gadi no 2010 (VIN 10. zīme burts) - vecajiem PD dīzeļiem
  * LongLife bija līdz 50 000 km, tos neminam. Fiksētais serviss (15 000 km / 12 mēn.) ir stingrāks, tāpēc
  * 30 000 / 24 ir droša augšējā robeža: solis virs tās pārsniedz jebkuru VAG plānu.
+ * 06.12: tikai vieglajiem auto - VW komerctransportam (WV1/WV2/WV3, Crafter u.c.) noklusējuma nav.
  */
 export const VAG_LONGLIFE_OIL_INTERVAL: OemOilInterval = { km: 30_000, kmMin: null, months: 24 };
 const VAG_WMI_RE = /^(?:WVW|WVG|WAU|WA1|WUA|TRU|TMB|VSS)/i;
@@ -146,10 +147,38 @@ const VAG_MAKE_RE = /(?:^|[^\p{L}])(?:Volkswagen|VW|Audi|[ŠS]koda|SEAT|Cupra)(?
 const VIN_YEAR_2010_PLUS_RE = /^[A-HJ-NPR-TV-Y]$/i;
 const ICE_FUEL_RE = /diesel|d[iī]zel|дизел|petrol|benz|gasoline|бензин/i;
 
+/**
+ * Nils 06.12 (LAW): ražotāja eļļas intervālu atskaitē nerāda, ja neesam droši. VW komerctransports
+ * (Volkswagen Nutzfahrzeuge: Crafter, Transporter/Multivan/Caravelle/California, Caddy, Amarok, LT) -
+ * avoti nesakrīt (piem. Crafter SY 2.0 TDI: 30 000 / 40-50 000 / 15 000 km), tāpēc VAG LongLife
+ * noklusējumu tiem nelieto. WMI WV1 (komerc.), WV2 (busi / Caddy Kombi), WV3 (kravas).
+ */
+const VAG_COMMERCIAL_WMI_RE = /^WV[123]/i;
+const VAG_COMMERCIAL_MODEL_RE =
+  /(?:^|[^\p{L}\p{N}])(?:Crafter|Transporter|Multivan|Caravelle|California|Caddy|Amarok|LT\s?\d{2}|T[4-7]|Nutzfahrzeuge|Commercial\s+Vehicles?)(?:[^\p{L}\p{N}]|$)/iu;
+
+/** VAG komerctransports - ražotāja eļļas intervāls bez dīlera plāna / admina normas nav droši zināms. */
+export function vagCommercialVehicle(h: Pick<OemVehicleHints, "vin" | "descriptions">): boolean {
+  const v = (h.vin ?? "").trim().toUpperCase();
+  if (VAG_COMMERCIAL_WMI_RE.test(v)) return true;
+  const descs = (h.descriptions ?? []).map((d) => (d ?? "").trim()).filter(Boolean);
+  const vag = VAG_WMI_RE.test(v) || descs.some((d) => VAG_MAKE_RE.test(d));
+  return vag && descs.some((d) => VAG_COMMERCIAL_MODEL_RE.test(d));
+}
+
+/**
+ * Vai koda zināšanas saka, ka šim auto ražotāja intervāls NAV droši zināms (06.12): tad AI teksta
+ * skaitli (ja nav admina normas vai OneAuto grafika) aizvieto ar «nav droši zināms».
+ */
+export function oemOilIntervalUncertainForVehicle(h: OemVehicleHints): boolean {
+  return vagCommercialVehicle(h);
+}
+
 function vagLongLifeDefault(vin: string, descs: readonly string[], fuels: readonly string[]): OemOilInterval | null {
   const v = vin.trim().toUpperCase();
   const vag = VAG_WMI_RE.test(v) || descs.some((d) => VAG_MAKE_RE.test(d));
   if (!vag) return null;
+  if (vagCommercialVehicle({ vin: v, descriptions: descs })) return null;
   if (v.length !== 17 || !VIN_YEAR_2010_PLUS_RE.test(v.charAt(9))) return null;
   if (fuels.some((f) => /electric|elektr|hybrid|hibr|e-?tron|gte|plug/i.test(f))) return null;
   if (!fuels.some((f) => ICE_FUEL_RE.test(f))) return null;
