@@ -78,9 +78,11 @@ export function buildEngineOilFactsLines(
   if (oemRes) {
     lines.push(`${formatOemOilCaption(oemRes.oem)} Avots: ${OIL_OEM_SOURCE_LABEL_LV[oemRes.source]}. To pašu skaitli lieto PDF tabula.`);
   } else {
-    lines.push("Ražotāja intervāls kodā nav zināms (nav admina normas, dzinēja koda noklusējuma vai iepriekšējās normas).");
+    lines.push(
+      "Ražotāja intervāls: nav droši zināms (nav admina normas, dīlera servisa plāna vai droša koda noklusējuma). Pirmā rinda TIEŠI «Ražotāja intervāls: nav droši zināms.» - NEraksti km / mēn. normu un NEraksti, ka solis «pārsniedz» ražotāja intervālu.",
+    );
   }
-  if (scheduleNorm) {
+  if (scheduleNorm && oemRes?.source !== "oe_schedule") {
     lines.push(
       `OneAuto OE Service Schedule (ražotāja grafiks šim auto): motoreļļas maiņa ik ${formatOneautoScheduleOilNorm(scheduleNorm)}.`,
     );

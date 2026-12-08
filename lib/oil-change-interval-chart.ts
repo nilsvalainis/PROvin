@@ -15,11 +15,14 @@ import {
   defaultOemOilIntervalForVehicle,
   formatOemOilCaption,
   OEM_UNKNOWN_LINE_RE,
+  oemOilIntervalUncertainForVehicle,
+  type OemVehicleHints,
   oilIntervalKmTolerance,
   parseOemOilIntervalFromText,
   type OemOilInterval,
 } from "@/lib/oem-oil-interval";
 import { tagServiceScheduleOilRowsForBlock } from "@/lib/service-term-meanings";
+import { oneautoScheduleOilNorm, oneautoServiceScheduleFromResults } from "@/lib/oneauto-service-schedule";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { isImpossibleFutureDate } from "@/lib/future-date-guard";
 import { oneautoDisplayToServiceWorks } from "@/lib/oneauto-dealer";
@@ -210,9 +213,9 @@ function oneautoVehicleStrings(block: AutoRecordsBlockState, keyRe: RegExp): str
  * Ražotāja / dzinēja saimes noklusējums šim auto (BF 27.11, S4), ja tāds ir kodā
  * (`defaultOemOilIntervalForVehicle`: BMW dīzeļi 30 000 km / 24 mēn.). Citādi null - neizdomājam.
  */
-export function defaultOemOilIntervalForBlock(block: AutoRecordsBlockState): OemOilInterval | null {
+function vehicleHintsForBlock(block: AutoRecordsBlockState): OemVehicleHints {
   const vi = block.outvinReport?.vehicleInfo;
-  return defaultOemOilIntervalForVehicle({
+  return {
     vin: vi?.vinCode || block.oneautoIngest?.lastFetchedVin || "",
     descriptions: [
       vi?.model,
@@ -223,7 +226,31 @@ export function defaultOemOilIntervalForBlock(block: AutoRecordsBlockState): Oem
     ],
     fuel: [vi?.fuel, ...oneautoVehicleStrings(block, /fuel/i)],
     engineCodes: [vi?.engineCode, ...oneautoVehicleStrings(block, /engine/i)],
-  });
+  };
+}
+
+export function defaultOemOilIntervalForBlock(block: AutoRecordsBlockState): OemOilInterval | null {
+  return defaultOemOilIntervalForVehicle(vehicleHintsForBlock(block));
+}
+
+/**
+ * Nils 06.12: dīlera servisa plāns šim VIN (OneAuto OE Service Schedule, `oneautoIngest.results.oe_service_schedule`)
+ * ar motoreļļas / eļļas filtra maiņu -> ražotāja intervāls = tā km / mēn. Pārāks par AI tekstu un koda noklusējumu,
+ * bet ne par admina ar roku ievadīto normu.
+ */
+export function oeScheduleOilIntervalForBlock(block: AutoRecordsBlockState): OemOilInterval | null {
+  const norm = oneautoScheduleOilNorm(oneautoServiceScheduleFromResults(block.oneautoIngest?.results));
+  return norm ? { km: norm.km, kmMin: null, months: norm.months } : null;
+}
+
+/**
+ * 06.12: ražotāja intervāls šim auto NAV droši zināms (VW komerctransports u.c.) un nav ne admina normas,
+ * ne dīlera servisa plāna - tad nekādu skaitli (arī AI uzrakstīto) nelietojam.
+ */
+export function oilOemUnknownForBlock(block: AutoRecordsBlockState): boolean {
+  if (block.oilIntervalChart?.oemKm != null) return false;
+  if (oeScheduleOilIntervalForBlock(block)) return false;
+  return oemOilIntervalUncertainForVehicle(vehicleHintsForBlock(block));
 }
 
 /** BMW / MINI (CBS) un Mercedes-Benz (ASSYST / Flexible Service) - apkopes intervāls pēc auto aprēķina. */
@@ -287,24 +314,21 @@ export function oilBlockIsBev(
 }
 
 export function resolveOilIntervalOem(block: AutoRecordsBlockState): OemOilInterval | null {
-  const chart = block.oilIntervalChart;
-  if (chart?.oemKm != null) {
-    return {
-      km: chart.oemKm,
-      kmMin: null,
-      months: chart.oemMonths,
-    };
-  }
-  return parseOemOilIntervalFromText(oemFallbackText(block)) ?? defaultOemOilIntervalForBlock(block);
+  return resolveOilIntervalOemWithSource(block)?.oem ?? null;
 }
 
-/** Kur ņemts ražotāja intervāls, ko lieto PDF eļļas tabula (04.12: tas pats autoram un faktu pārbaudei). */
-export type OilOemSource = "admin" | "oil_field_text" | "code_default";
+/**
+ * Kur ņemts ražotāja intervāls, ko lieto PDF eļļas tabula (04.12: tas pats autoram un faktu pārbaudei).
+ * Secība (06.12): admin -> dīlera servisa plāns (OneAuto) -> eļļas lauka teksts -> koda noklusējums.
+ */
+export type OilOemSource = "admin" | "oe_schedule" | "oil_field_text" | "code_default";
 
 export const OIL_OEM_SOURCE_LABEL_LV: Record<OilOemSource, string> = {
   admin: "admina iestatīts eļļas tabulā",
+  oe_schedule: "dīlera servisa plāns šim VIN (OneAuto OE Service Schedule)",
   oil_field_text: "eļļas komentāra pirmā rinda (iepriekš uzrakstītais teksts; PDF krāsas rēķina pēc tās)",
-  code_default: "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG LongLife, Toyota/Lexus 15 000 km / 12 mēn.)",
+  code_default:
+    "koda noklusējums pēc markas / dzinēja (BMW dīzeļi CBS, VAG vieglie LongLife, Toyota/Lexus 15 000 km / 12 mēn.)",
 };
 
 /** Tā pati secība kā `resolveOilIntervalOem` + avots. */
@@ -315,6 +339,8 @@ export function resolveOilIntervalOemWithSource(
   if (chart?.oemKm != null) {
     return { oem: { km: chart.oemKm, kmMin: null, months: chart.oemMonths }, source: "admin" };
   }
+  const fromSchedule = oeScheduleOilIntervalForBlock(block);
+  if (fromSchedule) return { oem: fromSchedule, source: "oe_schedule" };
   const fromText = parseOemOilIntervalFromText(oemFallbackText(block));
   if (fromText) return { oem: fromText, source: "oil_field_text" };
   const def = defaultOemOilIntervalForBlock(block);
@@ -512,6 +538,8 @@ function oilExceededIntervalsCore(
   const tail = tailExceededInterval(series, sourceRows, oem, flexibleInterval);
   if (tail) out.push(tail);
   if (out.length > 0) return withPossibleOilDates(out, series);
+  // 06.12: bez ražotāja intervāla nav ar ko salīdzināt - nekāda «pārsniedz» piebilde.
+  if (!oem) return out;
   const claim = opts?.claimText ?? opts?.oemText ?? block.oilChangeIntervalNotes ?? "";
   if (!oilTextClaimsExceeded(claim)) return out;
   const strictSeries = buildOilChangeIntervalSeries(rows, oem, { kmTolerance: 0, flexibleInterval });
@@ -526,11 +554,27 @@ function oilExceededIntervalsCore(
  * (BMW dīzeļi 30 000 km / 24 mēn.) -> pirmā rinda ar šo intervālu (tā pati vērtība, ko lieto tabula).
  */
 export function applyDefaultOemLine(block: AutoRecordsBlockState, text: string): string {
-  if (!OEM_UNKNOWN_LINE_RE.test(text ?? "")) return text;
   if (block.oilIntervalChart?.oemKm != null) return text;
+  const schedule = oeScheduleOilIntervalForBlock(block);
+  // 06.12: dīlera servisa plāns ir pārāks par AI uzrakstīto skaitli.
+  if (schedule) {
+    const caption = formatOemOilCaption(schedule);
+    if (OEM_UNKNOWN_LINE_RE.test(text ?? "")) return text.replace(OEM_UNKNOWN_LINE_RE, caption);
+    return (text ?? "").replace(OEM_CAPTION_ANY_RE, caption);
+  }
+  // 06.12 (LAW): ja ražotāja intervāls nav droši zināms - AI skaitli nerādām.
+  if (oilOemUnknownForBlock(block)) {
+    return (text ?? "").replace(OEM_CAPTION_ANY_RE, OEM_UNKNOWN_CAPTION_LV);
+  }
+  if (!OEM_UNKNOWN_LINE_RE.test(text ?? "")) return text;
   const def = defaultOemOilIntervalForBlock(block);
   return def ? text.replace(OEM_UNKNOWN_LINE_RE, formatOemOilCaption(def)) : text;
 }
+
+export const OEM_UNKNOWN_CAPTION_LV = "Ražotāja intervāls: nav droši zināms.";
+/** Pirmā rinda ar skaitli: «Ražotāja intervāls: 30 000 km / 24 mēn.», «… mainīgs: 15 000 līdz 30 000 km.». */
+const OEM_CAPTION_ANY_RE =
+  /Ražotāja intervāls(?:\s+mainīgs)?:\s*[\d\s\u00a0]+(?:\s*(?:-|līdz)\s*[\d\s\u00a0]+)?\s*km(?:\s*(?:\/|,|un|vai)\s*\d+\s*mēn\.?)?\.?/i;
 
 /**
  * Eļļas komentārs ar obligātajām piebildēm (Nils 26.11.2026).
