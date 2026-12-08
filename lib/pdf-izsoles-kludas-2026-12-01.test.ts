@@ -106,6 +106,8 @@ describe("PDF simboli bez glifa (m⁻¹, ↗)", () => {
 describe("ASV izsoļu portāla nosaukums klientam (IAAI)", () => {
   it("IAAI / Copart -> «Izsole (ASV)» klienta valodā; citas platformas paliek", () => {
     expect(clientAuctionPlatformLabel("IAAI")).toBe("Izsole (ASV)");
+    expect(clientAuctionPlatformLabel("Sale")).toBe("Izsole");
+    expect(clientAuctionPlatformLabel("Sale", "de")).toBe("Auktion");
     expect(clientAuctionPlatformLabel("Insurance Auto Auctions", "en")).toBe("Auction (USA)");
     expect(clientAuctionPlatformLabel("Copart", "ru")).toBe("Аукцион (США)");
     expect(clientAuctionPlatformLabel("Izsole (ASV)", "de")).toBe("Auktion (USA)");

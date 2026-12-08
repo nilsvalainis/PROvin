@@ -296,6 +296,8 @@ const US_AUCTION_LABELS = new Set(Object.values(US_AUCTION_CLIENT_LABEL).map((v)
 export function clientAuctionPlatformLabel(platform: string, lang: ClientReportLang | undefined = "lv"): string {
   const t = platform.trim();
   if (!t) return platform;
+  // Avota vispārīgais «Sale» (bez platformas nosaukuma) - klienta valodā «Izsole».
+  if (/^(?:sale|auction sale)$/i.test(t)) return { lv: "Izsole", en: "Auction", ru: "Аукцион", de: "Auktion" }[lang ?? "lv"];
   if (US_AUCTION_NAME_RE.test(t) || US_AUCTION_LABELS.has(t.toLowerCase())) return US_AUCTION_CLIENT_LABEL[lang ?? "lv"];
   return platform;
 }

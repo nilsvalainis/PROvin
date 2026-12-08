@@ -457,6 +457,80 @@ export function buildDealerVisitSummaryHtml(
   </div>${lastRecordNoteHtml(summary, lang)}`;
 }
 
+/** Apvienotās kartiņas vārdi, kas NAV STATIC_TRANSLATIONS atslēgas (sweep neaizvieto «vizīte» citos tekstos). */
+const VISIT_SINGULAR: Record<ClientReportLang, string> = { lv: "vizīte", en: "visit", ru: "визит", de: "Besuch" };
+
+function dealerDatesMatch(a: string, b: string): boolean {
+  const x = a.trim();
+  const y = b.trim();
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const mx = parseDotOrIsoDateToMs(x);
+  const my = parseDotOrIsoDateToMs(y);
+  return Boolean(mx && my && mx === my);
+}
+
+/**
+ * Nils 09.12 (makets #p3 A): dīlera vizīšu kopsavilkums APVIENOTS ar nobraukuma kartiņu zem grafika.
+ * Kreisi sākuma km + datums («pirmā vizīte»), labi beigu km + datums («pēdējā vizīte»), vidū līnija ar
+ * «N vizītes · M rādījumi»; zem līnijas 4 fakti. Dublikāti (pirmā/pēdējā vizīte, pēdējais dīlera km) nav kā atsevišķi lauki.
+ * Atdod "", ja vizīšu datu nav (tad vāks rāda parasto kartiņu).
+ */
+export function buildDealerVisitSummaryCardHtml(
+  rows: readonly AutoRecordsServiceWorkRow[],
+  span: { firstKm: string; lastKm: string; firstDate: string; lastDate: string; readingsLabel: string },
+  facts?: DealerFacts | null,
+  lang: ClientReportLang = "lv",
+  overrides?: readonly DealerMajorWorkOverride[] | null,
+  nowMs: number = Date.now(),
+): string {
+  const summary = buildDealerVisitSummary(rows, facts, overrides, nowMs);
+  if (!summary || (!span.firstKm && !span.lastKm)) return "";
+  const t = (lv: string) => translateClientReportStatic(lv, lang);
+  const none = translateClientReportNone(lang);
+  const gap = summary.longestGap;
+  const gapText = gap
+    ? [gap.months != null ? formatShortMonthsDuration(gap.months, lang) : "", gap.km != null ? `${groupDigits(gap.km)} km` : ""]
+        .filter(Boolean)
+        .join(" · ") || none
+    : none;
+  const campaigns = summary.campaignsDone
+    ? translateClientReportYesNo(true, lang)
+    : translateClientReportStatic("Nav datu", lang);
+  const majorLabels = [...new Set(summary.majorWorks.map((w) => t(w.label)))];
+  const major = majorLabels[0] ?? t("Nav fiksēts");
+  const majorSub = majorLabels.slice(1).join(", ");
+  const visits = `${summary.visitCount} ${summary.visitCount === 1 ? VISIT_SINGULAR[lang] ?? VISIT_SINGULAR.lv : t("vizītes")}`;
+  const firstTag = dealerDatesMatch(span.firstDate, summary.firstDate) ? t("pirmā vizīte") : t("pirmais ieraksts");
+  const lastTag = dealerDatesMatch(span.lastDate, summary.lastDate) ? t("pēdējā vizīte") : t("pēdējais ieraksts");
+  const facts4: { k: string; v: string; sub?: string; nd?: boolean; compact?: boolean }[] = [
+    { k: t(DEALER_LONGEST_GAP_LABEL), v: gapText, nd: !gap || gapText === none, compact: gapText.length > 14 },
+    {
+      k: t("Kopš pēdējā ieraksta"),
+      v: summary.monthsSinceLast != null ? `${summary.monthsSinceLast} ${t("mēn.")}` : none,
+      nd: summary.monthsSinceLast == null,
+    },
+    { k: t("Kampaņas veiktas"), v: campaigns, nd: !summary.campaignsDone },
+    { k: t("Lielie mezgli"), v: major, sub: majorSub, nd: majorLabels.length === 0, compact: major.length > 18 },
+  ];
+  const point = (km: string, meta: string, end: boolean) =>
+    km
+      ? `<div class="pdf-dsum__pt${end ? " pdf-dsum__pt--end" : ""}"><b>${escapeHtml(km)}</b><i>${escapeHtml(meta)}</i></div>`
+      : `<div class="pdf-dsum__pt${end ? " pdf-dsum__pt--end" : ""}"></div>`;
+  const metaFirst = [span.firstDate, firstTag].filter(Boolean).join(" · ");
+  const metaLast = [span.lastDate, lastTag].filter(Boolean).join(" · ");
+  const midText = [visits, span.readingsLabel].filter(Boolean).join(" · ");
+  return `<div class="pdf-dsum" role="region" aria-label="${escapeHtml(t("Dīlera kopsavilkums"))}">
+    <div class="pdf-dsum__row">${point(span.firstKm, metaFirst, false)}<div class="pdf-dsum__mid"><span>${escapeHtml(midText)}</span></div>${point(span.lastKm, metaLast, true)}</div>
+    <div class="pdf-dsum__facts">${facts4
+      .map(
+        (c) =>
+          `<div class="pdf-dsum__fact${c.nd ? " pdf-dsum__fact--nd" : ""}"><span>${escapeHtml(c.k)}</span><b${c.compact ? ' class="pdf-dsum__v--compact"' : ""}>${escapeHtml(c.v)}</b>${c.sub ? `<i class="pdf-svc-summary__sub">${escapeHtml(c.sub)}</i>` : ""}</div>`,
+      )
+      .join("")}</div>
+  </div>${lastRecordNoteHtml(summary, lang)}`;
+}
+
 export function buildDealerMajorWorksHtml(
   facts: DealerFacts,
   lang: ClientReportLang = "lv",

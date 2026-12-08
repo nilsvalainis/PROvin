@@ -65,10 +65,13 @@ describe("Business PDF audits 23.11 - dīlera lauki", () => {
     expect(t).toContain("|2,0 dīzelis DW10FE, 90 kW|");
     expect(t).not.toContain("4074562");
     expect(formatDealerEngineCode("N57D30A", "", "lv")).toBe("N57D30A");
+    // 08.12: VW «kods + angļu apraksts», beigu komats
+    expect(formatDealerEngineCode("CZPA 4-cylinder SI engine 2.0 l/132 kW (16V) turbo FSI,", "", "lv")).toBe("2,0 benzīns CZPA, 4 cilindri, 132 kW, turbo FSI");
+    expect(formatDealerEngineCode("N57D30A,", "", "lv")).toBe("N57D30A");
   });
 
   it("B25/B26/B27: krāsa bez «paint», salona kods bez apraksta nerādās, tips = virsbūve nedublējas", () => {
-    expect(t).toContain("|Banquise balts|");
+    expect(t).toContain("|Banquise balts (EWP)|"); // 09.12 makets 4B: krāsa + kods iekavās
     expect(t).not.toContain("paint");
     expect(t).not.toContain("Interjers");
     expect(t).not.toContain("Transportlīdzekļa tips");
@@ -76,7 +79,8 @@ describe("Business PDF audits 23.11 - dīlera lauki", () => {
   });
 
   it("A9: Outvin valsts = ražošanas valsts tikai, ja to apstiprina VIN; citādi nerādās", () => {
-    expect(t).toContain("|Ražošanas valsts|Francija|");
+    // 09.12 makets 4B: dīlera režģis ir 12 lauki, valsts / reģions tajā vairs nav.
+    expect(t).not.toContain("Ražošanas valsts");
     expect(t).not.toContain("Valsts / reģions");
     const other = vivaroReport();
     other.vehicleInfo.countryRegion = "Germany";

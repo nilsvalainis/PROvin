@@ -284,7 +284,7 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
     companyName: meta("company_name") ?? (stripeBusiness ? stripeName : null),
     companyReg: meta("company_reg") ?? stripeCompanyReg,
     companyAddress: meta("company_address") ?? formatStripeCheckoutAddress(session.customer_details?.address),
-    companyVat: stripeTaxIds.length ? stripeTaxIds.join(", ").slice(0, 64) : null,
+    companyVat: meta("company_vat") ?? (stripeTaxIds.length ? stripeTaxIds.join(", ").slice(0, 64) : null),
   };
 }
 

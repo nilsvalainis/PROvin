@@ -48,7 +48,9 @@ import { collectUnifiedIncidentRows } from "@/lib/unified-incidents";
 import {
   collectUnifiedMileageRows,
   formatCsddUndatedOdometerLine,
+  formatMileageRowDateLabel,
   resolveCsddUndatedOdometer,
+  sortMileageChronological,
 } from "@/lib/unified-mileage";
 import {
   formatOwnerCountAiContext,
@@ -136,7 +138,11 @@ function unifiedMileagePlainText(blocks: WorkspaceSourceBlocks): string {
   const rows = collectUnifiedMileageRows(payload, { dropDealerDuplicates: true });
   const undated = resolveCsddUndatedOdometer(payload);
   if (rows.length === 0 && !undated) return "";
-  const lines = rows.map((r) => [r.date, r.odometer, r.country, r.sourceLabel].join("\t"));
+  // 08.12 (BMW M340d): katrai rindai SAVS avots + SAVS datums, hronoloģiski; mēneša avotam «07.2025», ne «01.07.2025»
+  // (AI citādi pārnesa AutoDNA dienu 23.07.2025 uz carVertical tā paša km rindu).
+  const lines = sortMileageChronological(rows).map((r) =>
+    [formatMileageRowDateLabel(r), r.odometer, r.country, r.sourceLabel].join("\t"),
+  );
   if (undated) lines.push(formatCsddUndatedOdometerLine(undated));
   return [CSDD_MILEAGE_UNIFIED_TITLE, ...lines].join("\n");
 }
