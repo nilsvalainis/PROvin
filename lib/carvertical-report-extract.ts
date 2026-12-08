@@ -5,6 +5,7 @@
  * OFICIĀLĀ DĪLERA DATI lauki.
  */
 
+import { cleanVendorTimelineDescription } from "@/lib/vendor-timeline-listing";
 import { ADMIN_INCIDENT_DATA_UNAVAILABLE } from "@/lib/admin-incident-field-presets";
 import type { LtabIncidentRow } from "@/lib/admin-source-blocks";
 import {
@@ -121,7 +122,10 @@ function parseDatedCountryEventRows(
 function mergeTimelineRows(primary: CarVerticalTimelineRow[], extra: CarVerticalTimelineRow[]): CarVerticalTimelineRow[] {
   const seen = new Set<string>();
   const out: CarVerticalTimelineRow[] = [];
-  for (const row of [...primary, ...extra]) {
+  for (const raw of [...primary, ...extra]) {
+    const description = cleanVendorTimelineDescription(raw.description);
+    if (!description) continue;
+    const row = { ...raw, description };
     const key = `${row.date}|${row.country}|${row.description}`;
     if (seen.has(key)) continue;
     seen.add(key);

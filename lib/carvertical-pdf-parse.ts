@@ -3,6 +3,7 @@
  * Atbalsta fragmentētu PDF tekstu (vārdi un datumi sadalīti pa rindām).
  */
 
+import { cleanVendorTimelineDescription } from "@/lib/vendor-timeline-listing";
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import {
   formatAutoRecordsDateForOutput,
@@ -335,6 +336,10 @@ function isCvEssayStart(rest: string): boolean {
 }
 
 function cleanTimelineDescription(raw: string): string {
+  return cleanVendorTimelineDescription(cleanTimelineDescriptionCore(raw));
+}
+
+function cleanTimelineDescriptionCore(raw: string): string {
   const t = raw
     .replace(/\s+/g, " ")
     .replace(/"carVertical"\s+secinājumi:?[\s\S]*/gi, "")

@@ -210,6 +210,8 @@ const NOT_ENGINE_OIL_RE = /\b(gear|transmission|differential|axle|transfer|brake
 const OIL_RENEW_ACTION_RE = /^(renew|replace|change|exchange|drain)/i;
 
 function serviceRenewsEngineOil(s: OneautoScheduleService): boolean {
+  // «Oil service every 50000 km …» - eļļas serviss jau intervāla aprakstā (06.12).
+  if (/\boil\b/i.test(s.intervalDesc) && !NOT_ENGINE_OIL_RE.test(s.intervalDesc)) return true;
   const descHit = s.description
     .split(/[,;]+/)
     .some((chunk) => ENGINE_OIL_RE.test(chunk) && !NOT_ENGINE_OIL_RE.test(chunk));
@@ -225,11 +227,12 @@ function serviceRenewsEngineOil(s: OneautoScheduleService): boolean {
 /**
  * Ražotāja eļļas maiņas norma no grafika: īsākais km intervāls starp parastajām apkopēm, kurās
  * mainīta motoreļļa / eļļas filtrs. Tikai ieteikums - adminā Nils to pieņem ar pogu «Izmantot».
- * Km 3 000-40 000 un mēneši 6-36 (kā `parseOemOilIntervalFromText`), citādi neticams.
+ * Km 3 000-60 000 un mēneši 6-36 (kā `parseOemOilIntervalFromText`), citādi neticams
+ * (06.12: VW Crafter SY grafiks - «every 50000 km or 24 months»).
  */
 export function oneautoScheduleOilNorm(s: OneautoServiceSchedule | null | undefined): OneautoScheduleOilNorm | null {
   if (!s) return null;
-  const candidates = s.normal.filter((svc) => svc.km != null && svc.km >= 3_000 && svc.km <= 40_000 && serviceRenewsEngineOil(svc));
+  const candidates = s.normal.filter((svc) => svc.km != null && svc.km >= 3_000 && svc.km <= 60_000 && serviceRenewsEngineOil(svc));
   if (candidates.length === 0) return null;
   // «every …» rindas ir atkārtots intervāls; tās priekšroka pret vienreizējiem «at …» posmiem.
   const recurring = candidates.filter((c) => /\bevery\b/i.test(c.intervalDesc));
