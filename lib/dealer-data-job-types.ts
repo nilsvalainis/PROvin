@@ -9,7 +9,13 @@ import {
   type DealerShadowFeedback,
   type DealerShadowGate,
 } from "@/lib/dealer-shadow-types";
+import {
+  DEALER_DATA_MAX_AMOUNT_CENTS,
+  DEALER_DATA_MIN_AMOUNT_CENTS,
+} from "@/lib/dealer-amount-limits";
 import { oneautoPayloadIsNoData, oneautoResultTone } from "@/lib/oneauto-catalog";
+
+export { DEALER_DATA_MAX_AMOUNT_CENTS, DEALER_DATA_MIN_AMOUNT_CENTS };
 
 export type DealerDataJobStatus =
   /** Apmaksāts, ielase vēl nav sākta. */
@@ -164,10 +170,6 @@ export function decideDealerRefund(args: {
   if (cents > DEALER_REFUND_MAX_CENTS) return { allowed: false, reason: "amount_above_cap" };
   return { allowed: true, amountCents: Math.floor(cents) };
 }
-
-/** Dīlera produkta cenu josla: 11,00 līdz 30,00 €. Zem MINI (39,99) un audita. */
-export const DEALER_DATA_MIN_AMOUNT_CENTS = 1100;
-export const DEALER_DATA_MAX_AMOUNT_CENTS = 3000;
 
 /**
  * Atmaksas griesti. Dīlera produkts ir ≤ 30,00 €; augstāka summa nozīmē,

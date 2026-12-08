@@ -14,6 +14,9 @@ import {
   shiftYearMonth,
 } from "@/lib/admin-riga-calendar";
 
+/** Google Maps bezmaksas kvota mēnesī (sk. docs/audits/constants.md CONST-015). */
+export const GOOGLE_MAPS_FREE_MONTHLY_UNITS = 10_000;
+
 export const COST_GROUP_IDS = ["ai", "api", "google", "infra", "payments"] as const;
 export type CostGroupId = (typeof COST_GROUP_IDS)[number];
 
@@ -245,7 +248,7 @@ export const COST_SOURCES: readonly CostSourceDef[] = [
     unitLabel: "mēn.",
     unitLabelOne: "mēn.",
     liveApi: "none",
-    defaultLimitUnits: 10_000,
+    defaultLimitUnits: GOOGLE_MAPS_FREE_MONTHLY_UNITS,
     hardDefault: true,
     googleQuota: true,
   },
@@ -259,7 +262,7 @@ export const COST_SOURCES: readonly CostSourceDef[] = [
     unitLabel: "mēn.",
     unitLabelOne: "mēn.",
     liveApi: "none",
-    defaultLimitUnits: 10_000,
+    defaultLimitUnits: GOOGLE_MAPS_FREE_MONTHLY_UNITS,
     hardDefault: true,
     googleQuota: true,
   },

@@ -11,6 +11,7 @@
  * Fails ir tīrs (bez `process.env` lasīšanas modulī), lai to var lietot gan serverī, gan klientā.
  */
 
+import { DEALER_CATALOG_CENTS } from "@/lib/product-prices";
 import type { TestPricingPlanId } from "@/lib/test-pricing-plans";
 
 export const BLACK_FRIDAY_PROMO_ID = "bf2026" as const;
@@ -42,7 +43,12 @@ export type BlackFridayPriceConfig = {
 
 /** Tikai šie plāni saņem akcijas cenu. Citi plāni (premium, plus, business, B2B) nemainās. */
 export const BLACK_FRIDAY_PRICES: Partial<Record<TestPricingPlanId, BlackFridayPriceConfig>> = {
-  dealer: { regularCents: 2499, promoCents: 1749, lowest30dCents: 2499, discountLabel: "-30 %" },
+  dealer: {
+    regularCents: DEALER_CATALOG_CENTS,
+    promoCents: 1749,
+    lowest30dCents: DEALER_CATALOG_CENTS,
+    discountLabel: "-30 %",
+  },
 };
 
 const RIGA_TZ = "Europe/Riga";
@@ -106,7 +112,12 @@ export const DEALER_1999_START_RIGA = "2026-12-02T00:00:00";
 export const DEALER_1999_END_RIGA = "2026-12-31T23:59:59";
 export const DEALER_1999_PRICES: Partial<Record<TestPricingPlanId, BlackFridayPriceConfig>> = {
   /** ES Omnibus: zemākā cena 30 dienās pirms akcijas = BF 17,49 € (26.11-01.12). */
-  dealer: { regularCents: 2499, promoCents: 1999, lowest30dCents: 1749, discountLabel: "-20 %" },
+  dealer: {
+    regularCents: DEALER_CATALOG_CENTS,
+    promoCents: 1999,
+    lowest30dCents: 1749,
+    discountLabel: "-20 %",
+  },
 };
 
 export type PromoCampaign = {

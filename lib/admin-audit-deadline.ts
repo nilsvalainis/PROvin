@@ -3,6 +3,7 @@
  * PROVIN AUDITS / MINI / Business 48 h, OFICIĀLĀ DĪLERA DATI 24 h (Nils 01.12).
  */
 import { isDealerHighlightAdminOrder } from "@/lib/admin-customer-identity";
+import { MS_PER_HOUR } from "@/lib/time-units";
 
 /**
  * Pasūtījums nav aktīvs (neskaitās «aktīvs» / «kavē»): «Izpildīts», B2B paka vai audits 20.11 -
@@ -12,11 +13,11 @@ export function isAdminOrderInactive(r: { auditComplete?: boolean; isB2bPack?: b
   return Boolean(r.auditComplete || r.isB2bPack || r.fullyReversed);
 }
 
-export const AUDIT_PREPARATION_DEADLINE_MS = 48 * 60 * 60 * 1000;
+export const AUDIT_PREPARATION_DEADLINE_MS = 48 * MS_PER_HOUR;
 /** Dīlera datu atskaite: līdz 24 h (Nils 01.12). */
-export const DEALER_PREPARATION_DEADLINE_MS = 24 * 60 * 60 * 1000;
+export const DEALER_PREPARATION_DEADLINE_MS = 24 * MS_PER_HOUR;
 /** Pill + proaktīvais brīdinājums: atlikušas ≤ 3 h. */
-export const AUDIT_PREPARATION_URGENT_MS = 3 * 60 * 60 * 1000;
+export const AUDIT_PREPARATION_URGENT_MS = 3 * MS_PER_HOUR;
 
 export type AuditDeadlineStatus = "ok" | "urgent" | "overdue";
 

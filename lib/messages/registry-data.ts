@@ -1,4 +1,6 @@
 import { MINI_TO_AUDITS_APPROVED_TEXT } from "@/lib/email/mini-to-audits-approved-text";
+import { formatEurFromCents } from "@/lib/money-eur";
+import { AUDIT_PRICE_CENTS } from "@/lib/product-prices";
 import { DEALER_SEND_TEMPLATE_DEFS } from "@/lib/messages/dealer-send-template-defs";
 import { AUCTION_ARCHIVE_SEND_TEMPLATE_DEFS } from "@/lib/messages/auction-archive-send-template-defs";
 import { AUDITS_SEND_TEMPLATE_DEFS } from "@/lib/messages/audits-send-template-defs";
@@ -17,6 +19,8 @@ import {
   defaultRefundBankNote,
   defaultSignOffBlock,
 } from "@/lib/messages/shared-blocks";
+
+const SAMPLE_AUDIT_PRICE_EUR = formatEurFromCents(AUDIT_PRICE_CENTS);
 
 const miniToAuditsTemplateBody = MINI_TO_AUDITS_APPROVED_TEXT
   .replaceAll("{vards}", "{{vards}}")
@@ -133,7 +137,7 @@ export const MESSAGE_TEMPLATE_DEFS: MessageTemplateDef[] = [
       "Rēķins PDF formātā ir pievienots šim e-pastam. To var lejupielādēt arī šeit: {{rekins_saite}}",
     ].join("\n"),
     vars: [
-      { key: "summa", label: "Summa", sample: "99,99 €", required: true },
+      { key: "summa", label: "Summa", sample: SAMPLE_AUDIT_PRICE_EUR, required: true },
       { key: "vin", label: "VIN", sample: "WVWZZZ1KZAW000123" },
       { key: "rekins_saite", label: "Rēķina saite", sample: "https://provin.lv/api/invoice/download?session_id=…", required: true },
     ],
@@ -162,7 +166,7 @@ export const MESSAGE_TEMPLATE_DEFS: MessageTemplateDef[] = [
     vars: [
       { key: "produkts", label: "Produkts", sample: "PROVIN AUDITS", required: true },
       { key: "vin", label: "VIN", sample: "WVWZZZ1KZAW000123" },
-      { key: "summa", label: "Summa", sample: "99,99 €", required: true },
+      { key: "summa", label: "Summa", sample: SAMPLE_AUDIT_PRICE_EUR, required: true },
       { key: "derigs_lidz", label: "Derīgs līdz", sample: "15. okt. 2026", required: true },
       { key: "maksajuma_saite", label: "Maksājuma saite", sample: "https://buy.stripe.com/…", required: true },
     ],
@@ -448,7 +452,7 @@ export const MESSAGE_TEMPLATE_DEFS: MessageTemplateDef[] = [
       { key: "vin", label: "VIN", sample: "WVWZZZ1KZAW000123" },
       { key: "jau_samaksats", label: "Jau samaksāts", sample: "24,99 €" },
       { key: "papildus_cena", label: "Papildu apmaksa", sample: "75,00 €", required: true },
-      { key: "kopa", label: "Kopā", sample: "99,99 €" },
+      { key: "kopa", label: "Kopā", sample: SAMPLE_AUDIT_PRICE_EUR },
       { key: "maksajuma_saite", label: "Maksājuma saite", sample: "https://buy.stripe.com/…", required: true },
       { key: "paraksts", label: "Paraksts", sample: defaultSignOffBlock(), required: true },
     ],
@@ -675,7 +679,7 @@ Ja rodas jautājumi par ieteikumiem vai vajag palīdzību auto izvēlē, rakstie
       },
       { key: "jau_samaksats", label: "Jau samaksāts", sample: "24,99 €" },
       { key: "papildus_cena", label: "Papildu", sample: "75,00 €" },
-      { key: "kopa", label: "Kopā", sample: "99,99 €" },
+      { key: "kopa", label: "Kopā", sample: SAMPLE_AUDIT_PRICE_EUR },
       { key: "maksajuma_saite", label: "Saite", sample: "https://buy.stripe.com/…", required: true },
       { key: "paraksts", label: "Paraksts", sample: defaultSignOffBlock(), required: true },
     ],

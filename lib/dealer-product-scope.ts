@@ -10,6 +10,7 @@
  * un summas, lai automātiskā dīlera piegāde paliktu neatkarīga.
  */
 import { DEALER_DATA_MAX_AMOUNT_CENTS, DEALER_DATA_MIN_AMOUNT_CENTS } from "@/lib/dealer-data-job-types";
+import { MINI_CATALOG_CENTS } from "@/lib/product-prices";
 
 export type DealerProductScopeArgs = {
   checkoutLine?: string | null;
@@ -56,7 +57,7 @@ export function isDealerDataOnlyProduct(args: DealerProductScopeArgs): boolean {
   if (COMBINED_CHECKOUT_LINES.has(line)) return false;
   const cents = amountCents(args.amountTotalCents);
   if (cents == null) return false;
-  if (cents === 3999) return false;
+  if (cents === MINI_CATALOG_CENTS) return false;
   return cents >= DEALER_DATA_MIN_AMOUNT_CENTS && cents <= DEALER_DATA_MAX_AMOUNT_CENTS;
 }
 
@@ -74,7 +75,7 @@ export function shouldCondenseDealerPdfRecords(args: DealerProductScopeArgs): bo
   if (kind === "full" || kind === "business") return true;
   if (kind === "dealer") return false;
   const cents = amountCents(args.amountTotalCents);
-  if (cents != null && cents >= 3999) return true;
+  if (cents != null && cents >= MINI_CATALOG_CENTS) return true;
   return false;
 }
 

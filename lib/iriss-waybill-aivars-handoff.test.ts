@@ -50,13 +50,13 @@ vi.mock("@/lib/iriss-waybill-dropbox", () => ({ ensureWaybillRequestInDropbox: v
 
 const { POST: resultPost } = await import("@/app/api/iriss/aivars/waybill-requests/[id]/result/route");
 const { listPendingWaybillRequests, readWaybillRequestsDoc } = await import("@/lib/iriss-waybill-requests-store");
-const { toAivarsCreateWaybillAction } = await import("@/lib/iriss-waybill-create");
+const { toAivarsCreateWaybillAction, WAYBILL_VALID_MAX_MS } = await import("@/lib/iriss-waybill-create");
 const { waybillAivarsReply } = await import("@/lib/iriss-waybill-requests");
 const { withWaybillRequestStates } = await import("@/lib/iriss-waybill-live-plates");
 const { waybillGaugesFromPlates } = await import("@/lib/iriss-waybill-gauges");
 
 const now = new Date().toISOString();
-const future = new Date(Date.now() + 48 * 3_600_000).toISOString();
+const future = new Date(Date.now() + WAYBILL_VALID_MAX_MS).toISOString();
 
 const sample = (over: Partial<WaybillRequest>): WaybillRequest => ({
   id: "wbr_a1",

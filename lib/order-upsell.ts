@@ -33,21 +33,28 @@ import {
   BLACK_FRIDAY_PROMO_ID,
   BLACK_FRIDAY_START_MS,
 } from "@/lib/promo/black-friday";
+import { formatEurFromCents } from "@/lib/money-eur";
+import {
+  AUDIT_PRICE_CENTS,
+  B2B_AUDIT_TARGET_CENTS,
+  BF_DEALER_TO_AUDIT_CHARGE_CENTS,
+  DEALER_CATALOG_CENTS,
+  MINI_CATALOG_CENTS,
+  MINI_DEALER_ADDON_CENTS,
+} from "@/lib/product-prices";
+import { MS_PER_DAY } from "@/lib/time-units";
 
-export const UPSELL_LINK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export { formatEurFromCents } from "@/lib/money-eur";
+export {
+  AUDIT_PRICE_CENTS,
+  B2B_AUDIT_TARGET_CENTS,
+  BF_DEALER_TO_AUDIT_CHARGE_CENTS,
+  DEALER_CATALOG_CENTS,
+  MINI_CATALOG_CENTS,
+  MINI_DEALER_ADDON_CENTS,
+} from "@/lib/product-prices";
 
-export const AUDIT_PRICE_CENTS = 9999;
-export const DEALER_CATALOG_CENTS = 2499;
-export const MINI_CATALOG_CENTS = 3999;
-/** B2B (partneris) dīlera dati -> AUDITS: kopā maksimāli 69,99 € (Nila lēmums 19.11.2026). */
-export const B2B_AUDIT_TARGET_CENTS = 6999;
-/** MINI pasūtījumam dīlera dati lētāk nekā atsevišķs jaunais pasūtījums. */
-export const MINI_DEALER_ADDON_CENTS = 1999;
-/**
- * Black Friday dīlera dati (17,49 €) -> AUDITS: piemaksa 79,99 € (Nila lēmums 26.11.2026,
- * apaļāka summa e-pastā; pēc formulas būtu 82,50 €). Kopā klients samaksā 97,48 €.
- */
-export const BF_DEALER_TO_AUDIT_CHARGE_CENTS = 7999;
+export const UPSELL_LINK_TTL_MS = 30 * MS_PER_DAY;
 
 /**
  * Piemaksa līdz AUDITS vienmēr beidzas ar «,99» (Nils 02.12.2026: «piemaksai jābūt 79,99,
@@ -92,13 +99,6 @@ export function isOrderUpsellFulfillment(
 ): boolean {
   if ((fulfillment ?? "").trim() === "order_upsell") return true;
   return Boolean((upgradeOf ?? "").trim());
-}
-
-export function formatEurFromCents(cents: number): string {
-  const sign = cents < 0 ? "-" : "";
-  const abs = Math.abs(Math.round(cents));
-  const eur = `${Math.floor(abs / 100)},${String(abs % 100).padStart(2, "0")}`;
-  return `${sign}${eur} €`;
 }
 
 export type UpsellOrderSnapshot = {
