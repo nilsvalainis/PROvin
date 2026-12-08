@@ -4,6 +4,7 @@ export type InvoiceBuyerFields = {
   companyName: string | null;
   companyReg: string | null;
   companyAddress: string | null;
+  companyVat: string | null;
   contactName: string | null;
   email: string | null;
   phone: string | null;
@@ -12,6 +13,7 @@ export type InvoiceBuyerFields = {
 const COMPANY_NAME_MAX = 200;
 const COMPANY_REG_MAX = 32;
 const COMPANY_ADDRESS_MAX = 300;
+const COMPANY_VAT_MAX = 32;
 
 function clip(value: string | null | undefined, max: number): string | null {
   const t = value?.trim() ?? "";
@@ -23,6 +25,7 @@ export function normalizeInvoiceBuyer(input: {
   companyName?: string | null;
   companyReg?: string | null;
   companyAddress?: string | null;
+  companyVat?: string | null;
   contactName?: string | null;
   email?: string | null;
   phone?: string | null;
@@ -31,6 +34,7 @@ export function normalizeInvoiceBuyer(input: {
     companyName: clip(input.companyName, COMPANY_NAME_MAX),
     companyReg: clip(input.companyReg, COMPANY_REG_MAX),
     companyAddress: clip(input.companyAddress, COMPANY_ADDRESS_MAX),
+    companyVat: clip(input.companyVat, COMPANY_VAT_MAX),
     contactName: clip(input.contactName, COMPANY_NAME_MAX),
     email: clip(input.email, 254),
     phone: clip(input.phone, 40),
@@ -42,11 +46,13 @@ export function invoiceBuyerMetadataFromUnknown(raw: {
   companyName?: unknown;
   companyReg?: unknown;
   companyAddress?: unknown;
+  companyVat?: unknown;
 }): Record<string, string> {
   return invoiceBuyerMetadata({
     companyName: typeof raw.companyName === "string" ? raw.companyName : null,
     companyReg: typeof raw.companyReg === "string" ? raw.companyReg : null,
     companyAddress: typeof raw.companyAddress === "string" ? raw.companyAddress : null,
+    companyVat: typeof raw.companyVat === "string" ? raw.companyVat : null,
   });
 }
 
@@ -54,12 +60,14 @@ export function invoiceBuyerMetadata(input: {
   companyName?: string | null;
   companyReg?: string | null;
   companyAddress?: string | null;
+  companyVat?: string | null;
 }): Record<string, string> {
   const buyer = normalizeInvoiceBuyer(input);
   const out: Record<string, string> = {};
   if (buyer.companyName) out.company_name = buyer.companyName;
   if (buyer.companyReg) out.company_reg = buyer.companyReg;
   if (buyer.companyAddress) out.company_address = buyer.companyAddress;
+  if (buyer.companyVat) out.company_vat = buyer.companyVat;
   return out;
 }
 
@@ -68,6 +76,7 @@ export function invoiceBuyerLines(buyer: InvoiceBuyerFields): string[] {
   if (buyer.companyName) lines.push(buyer.companyName);
   if (buyer.companyReg) lines.push(`Reģ. nr.: ${buyer.companyReg}`);
   if (buyer.companyAddress) lines.push(buyer.companyAddress);
+  if (buyer.companyVat) lines.push(`PVN nr.: ${buyer.companyVat}`);
   if (buyer.contactName && buyer.contactName !== buyer.companyName) {
     lines.push(buyer.contactName);
   }

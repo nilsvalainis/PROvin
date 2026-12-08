@@ -887,3 +887,54 @@
     margin-top: 1px;
   }
 }
+
+/* Rēķina saņēmējs (Nils 09.12, makets 7A): plakans segmentēts pārslēgs, uzņēmuma lauki, norāde virs pogas. */
+.inv {
+  margin-top: 14px;
+}
+.invLabel {
+  display: block;
+  font: 700 11px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #71717a;
+}
+.invSeg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+}
+.invSegBtn {
+  height: 38px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font: 600 14px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.invSegBtn:focus-visible {
+  outline: 2px solid #5c9dff;
+  outline-offset: 1px;
+}
+.invSegOn {
+  background: #fff;
+  color: #0f172a;
+}
+.invFields {
+  margin-top: 8px;
+}
+.invInput {
+  height: 48px;
+  margin-top: 8px;
+}
+.invHint {
+  margin-top: 10px;
+  font: 500 12.5px/1.45 Inter, system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.72);
+}

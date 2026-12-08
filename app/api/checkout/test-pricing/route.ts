@@ -84,6 +84,7 @@ export async function POST(req: Request) {
     companyName?: unknown;
     companyReg?: unknown;
     companyAddress?: unknown;
+    companyVat?: unknown;
   };
   try {
     raw = (await req.json()) as typeof raw;

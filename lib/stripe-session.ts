@@ -192,6 +192,7 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
   companyName: string | null;
   companyReg: string | null;
   companyAddress: string | null;
+  companyVat: string | null;
 } {
   const m = session.metadata ?? {};
   const meta = (k: string) => {
@@ -221,6 +222,7 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
     companyName: meta("company_name"),
     companyReg: meta("company_reg"),
     companyAddress: meta("company_address") ?? formatStripeCheckoutAddress(session.customer_details?.address),
+    companyVat: meta("company_vat"),
   };
 }
 

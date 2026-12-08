@@ -148,6 +148,7 @@ export type AdminOrderDetail = AdminOrderRow & {
   companyName?: string | null;
   companyReg?: string | null;
   companyAddress?: string | null;
+  companyVat?: string | null;
   /** Stripe `customer_details.address.country` (ISO-2) - OneAuto RU/BY ierobežojumam. */
   billingCountry?: string | null;
   phone: string | null;
@@ -474,6 +475,7 @@ async function fetchCheckoutSessionDetailUncached(sessionId: string): Promise<Ad
     companyName: order.companyName,
     companyReg: order.companyReg,
     companyAddress: order.companyAddress,
+    companyVat: order.companyVat,
     billingCountry: session.customer_details?.address?.country?.trim().toUpperCase() || null,
     contactMethod: order.contactMethod,
     phone,

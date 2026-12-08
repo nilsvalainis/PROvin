@@ -42,6 +42,8 @@ import styles from "./hero-v6.module.css";
 import consentStyles from "@/components/dealer-consent/dealer-consent.module.css";
 import { DealerConsentField } from "@/components/dealer-consent/DealerConsentField";
 import { dealerConsentErrorText } from "@/lib/dealer-data-consent";
+import { HeroInvoiceBuyer } from "@/components/home/v6/HeroInvoiceBuyer";
+import type { HeroBuyerType, HeroCompanyErrors, HeroCompanyFields } from "@/lib/hero-invoice-buyer";
 
 const SAMPLE_BY_ID: Partial<Record<Tp5MobileServiceId, string>> = {
   audits: TP5_AUDITS_SAMPLE_REPORT_HREF,
@@ -120,6 +122,14 @@ type Props = {
    * «Steidzami» piepirkums (Nils 05.12, makets 3c). `quote` null - opciju nerāda (izslēgts / limits pilns / MINI).
    * Nekas netiek pievienots bez klienta klikšķa.
    */
+  /** Rēķina saņēmējs (Nils 09.12, makets 7A). Nav padots - bloks netiek rādīts. */
+  buyer?: {
+    type: HeroBuyerType;
+    onTypeChange: (type: HeroBuyerType) => void;
+    fields: HeroCompanyFields;
+    errors: HeroCompanyErrors;
+    onFieldChange: (key: keyof HeroCompanyFields, value: string) => void;
+  } | null;
   urgent?: {
     product: UrgentProduct;
     quote: { phase: UrgentPhase; priceCents: number } | null;
@@ -143,6 +153,7 @@ export function HeroOrderCardV6({
   dealerNotice = null,
   dealerConsent = null,
   urgent = null,
+  buyer = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
@@ -473,6 +484,7 @@ export function HeroOrderCardV6({
               onChange={dealerConsent.onChange}
             />
           ) : null}
+          {buyer ? <HeroInvoiceBuyer copy={copy.invoice} {...buyer} /> : null}
           <div className={`${tp5Styles.ctaWrap} ${styles.cta}`}>
             <button
               type="button"

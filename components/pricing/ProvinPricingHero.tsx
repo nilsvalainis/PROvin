@@ -11,6 +11,14 @@ import heroStyles from "@/components/home/v6/hero-v6.module.css";
 import { Tp5CheckoutEmailModal, Tp5MiniConfirmModal } from "@/components/test-pricing-5/Tp5MiniConfirmModal";
 import { Tp5VinHighlightContext } from "@/components/test-pricing-5/Tp5MobilePricingCard";
 import { getHomeV6HeroCopy } from "@/lib/home-hero-v6-copy";
+import {
+  EMPTY_HERO_COMPANY,
+  heroCompanyCheckoutBody,
+  validateHeroCompany,
+  type HeroBuyerType,
+  type HeroCompanyErrors,
+  type HeroCompanyFields,
+} from "@/lib/hero-invoice-buyer";
 import { getTp5HeroCopy } from "@/lib/test-pricing-5-hero-copy";
 import { TP5_MOBILE_CHECKOUT_PLAN, type Tp5MobileServiceId } from "@/lib/test-pricing-5-mobile";
 import { getTp5UiCopy } from "@/lib/test-pricing-5-ui-copy";
@@ -150,6 +158,28 @@ export function ProvinPricingHero({
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [miniConfirm, setMiniConfirm] = useState<MiniCsddModalVariant | null>(null);
+  /** Rēķina saņēmējs (Nils 09.12, makets 7A): noklusēti privātpersona; uzņēmuma lauki tiek sūtīti tikai ar «Uzņēmums». */
+  const [buyerType, setBuyerType] = useState<HeroBuyerType>("person");
+  const [company, setCompany] = useState<HeroCompanyFields>(EMPTY_HERO_COMPANY);
+  const [companyErrors, setCompanyErrors] = useState<HeroCompanyErrors>({});
+  const onBuyerTypeChange = useCallback((next: HeroBuyerType) => {
+    setBuyerType(next);
+    setCompanyErrors({});
+  }, []);
+  const onCompanyFieldChange = useCallback((key: keyof HeroCompanyFields, value: string) => {
+    setCompany((prev) => ({ ...prev, [key]: value }));
+    setCompanyErrors((prev) => (prev[key as keyof HeroCompanyErrors] ? { ...prev, [key]: undefined } : prev));
+  }, []);
+  const buyerProp = useMemo(
+    () => ({
+      type: buyerType,
+      onTypeChange: onBuyerTypeChange,
+      fields: company,
+      errors: companyErrors,
+      onFieldChange: onCompanyFieldChange,
+    }),
+    [buyerType, company, companyErrors, onBuyerTypeChange, onCompanyFieldChange],
+  );
   const [emailConfirmPlan, setEmailConfirmPlan] = useState<TestPricingPlanId | null>(null);
   const heroCopy = getTp5HeroCopy(locale, activeId);
   const isDealer = activeId === "dealer";
@@ -281,6 +311,7 @@ export function ProvinPricingHero({
               ? { urgent: true, urgentPhase: urgentQuoteNow.phase }
               : {}),
             sourcePage: checkoutSource,
+            ...heroCompanyCheckoutBody(buyerType, company),
           }),
         });
         const data = (await res.json().catch(() => ({}))) as {
@@ -306,7 +337,9 @@ export function ProvinPricingHero({
       }
     },
     [
+      buyerType,
       checkoutSource,
+      company,
       dealerConsentChecked,
       listingUrl,
       locale,
@@ -349,6 +382,12 @@ export function ProvinPricingHero({
         return;
       }
       setErrors({});
+      const companyCheck = validateHeroCompany(buyerType, company, getHomeV6HeroCopy(locale).invoice);
+      if (!companyCheck.ok) {
+        setCompanyErrors(companyCheck.errors);
+        return;
+      }
+      setCompanyErrors({});
       if (serviceId === "dealer" && dealerPrecheck?.kind === "unavailable") {
         setGlobalError(dealerUnavailableClientText(dealerPrecheck.make, locale));
         return;
@@ -369,7 +408,7 @@ export function ProvinPricingHero({
       setLoading(false);
       setMiniConfirm(variant);
     },
-    [dealerConsentChecked, dealerPrecheck, listingUrl, locale, lookupMiniConfirmVariant, vin],
+    [buyerType, company, dealerConsentChecked, dealerPrecheck, listingUrl, locale, lookupMiniConfirmVariant, vin],
   );
 
   const submitCheckoutForActive = useCallback(() => {
@@ -472,6 +511,7 @@ export function ProvinPricingHero({
               dealerNotice={dealerNotice}
               dealerConsent={dealerConsent}
               urgent={urgentProp}
+              buyer={buyerProp}
             />
             <div className={heroStyles.pills}>
               <PillLink href={HERO_SAMPLE_TARGET[activeId] ?? HERO_SAMPLE_TARGET.audits!} className={`${heroStyles.pill} ${heroStyles.pillSample}`}>
