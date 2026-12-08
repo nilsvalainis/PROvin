@@ -25,7 +25,11 @@ import {
   resolveInitiateCheckoutValueEur,
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
-import { getCheckoutIntakeCustomFields, stripeCheckoutLocale } from "@/lib/stripe-session";
+import {
+  getCheckoutIntakeCustomFields,
+  getCheckoutTaxIdCollection,
+  stripeCheckoutLocale,
+} from "@/lib/stripe-session";
 
 export const runtime = "nodejs";
 
@@ -169,7 +173,11 @@ export async function POST(req: Request) {
     success_url: `${origin}${thanksPath}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}${cancelPath}`,
     phone_number_collection: { enabled: false },
-    /** Stripe lapā — sociālie tīkli + komentārs (nav obligāti). */
+    /** Kā test-pricing: Stripe klients, lai „Pērku kā uzņēmums” (PVN nr.) saglabājas droši. */
+    customer_creation: "always",
+    /** Neobligāti: uzņēmuma nosaukums + PVN nr. rēķinam. */
+    tax_id_collection: getCheckoutTaxIdCollection(),
+    /** Stripe lapā - avots + komentārs + uzņēmuma reģ. nr. (nav obligāti). */
     custom_fields: getCheckoutIntakeCustomFields(locale),
     metadata: mergeStripeCheckoutMetadata(
       {

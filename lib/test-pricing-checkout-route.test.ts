@@ -60,6 +60,21 @@ describe("test-pricing checkout robežas", () => {
     expect(params.metadata).toMatchObject({ vin: VIN, source_page: "home-pricing", withdrawal_waiver_ack: "true" });
   });
 
+  it("Stripe lapā neobligāti uzņēmuma rekvizīti: PVN nr. (tax_id_collection) + reģ. nr. lauks, max 3 lauki", async () => {
+    const res = await post(valid);
+    expect(res.status).toBe(200);
+    const params = state.created[0] as {
+      tax_id_collection?: { enabled: boolean; required?: string };
+      custom_fields: Array<{ key: string; optional: boolean }>;
+      customer_creation?: string;
+    };
+    expect(params.tax_id_collection).toEqual({ enabled: true, required: "never" });
+    expect(params.customer_creation).toBe("always");
+    expect(params.custom_fields.length).toBeLessThanOrEqual(3);
+    expect(params.custom_fields.map((f) => f.key)).toEqual(["heard_about", "client_comment", "company_reg"]);
+    expect(params.custom_fields.every((f) => f.optional)).toBe(true);
+  });
+
   it("paslēptais MINI (19,99 €) ar nezināmu avotu netiek pārdots", async () => {
     const res = await post({ planId: "mini", locale: "lv", sourcePage: "kaut-kas" });
     expect(res.status).toBe(404);

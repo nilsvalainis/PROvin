@@ -106,3 +106,68 @@ describe("applyInvoiceBuyerOverride", () => {
     expect(p?.companyAddress?.length).toBe(300);
   });
 });
+
+import type Stripe from "stripe";
+import { getOrderFieldsFromSession } from "@/lib/stripe-session";
+
+describe("Stripe lapas uzņēmuma rekvizīti -> rēķina pircējs", () => {
+  function invoiceFromSession(customerDetails: Record<string, unknown>, companyReg?: string) {
+    const session = {
+      metadata: { customer_name: "Testa Persona" },
+      custom_fields: companyReg ? [{ key: "company_reg", type: "text", text: { value: companyReg } }] : [],
+      customer_details: { email: "test@example.com", phone: null, tax_exempt: "none", ...customerDetails },
+    } as unknown as Stripe.Checkout.Session;
+    const f = getOrderFieldsFromSession(session);
+    return buildInvoiceHtml(
+      toInvoiceOrderPayload(
+        {
+          id: "cs_test_company",
+          created: 1_700_000_000,
+          amountTotal: 9999,
+          currency: "EUR",
+          customerEmail: "test@example.com",
+          customerDetailsEmail: "test@example.com",
+          vin: "WBAFF41000L090020",
+          customerName: f.customerName,
+          companyName: f.companyName,
+          companyReg: f.companyReg,
+          companyAddress: f.companyAddress,
+          companyVat: f.companyVat,
+        },
+        "PRV-2026-9999",
+      ),
+    );
+  }
+
+  it("uzņēmums ar PVN nr., reģ. nr. un adresi - rēķinā uzņēmums, persona kā kontakts", () => {
+    const html = invoiceFromSession(
+      {
+        name: "TEST SIA",
+        tax_ids: [{ type: "eu_vat", value: "LV40000000000" }],
+        address: { line1: "Testa iela 1", line2: null, city: "Rīga", postal_code: "LV-1000", country: "LV", state: null },
+      },
+      "40000000000",
+    );
+    expect(html).toContain("TEST SIA");
+    expect(html).toContain("Reģ. nr.: 40000000000");
+    expect(html).toContain("PVN nr.: LV40000000000");
+    expect(html).toContain("Testa iela 1, LV-1000 Rīga, LV");
+    expect(html).toContain("Testa Persona");
+  });
+
+  it("bez uzņēmuma - rēķinā tikai persona, bez Reģ./PVN rindām", () => {
+    const html = invoiceFromSession({ name: "Testa Persona", tax_ids: [], address: null });
+    expect(html).toContain("Testa Persona");
+    expect(html).not.toContain("Reģ. nr.:");
+    expect(html).not.toContain("PVN nr.:");
+  });
+
+  it("admina pārraksts noņem Stripe PVN nr. (cits uzņēmums)", () => {
+    const out = applyInvoiceBuyerOverride(
+      { companyName: "TEST SIA", companyReg: null, companyAddress: null, companyVat: "LV40000000000" },
+      { orderEdits: { invoiceBuyer: { companyName: "CITS TEST SIA", companyReg: "40000000001" } } },
+    );
+    expect(out.companyName).toBe("CITS TEST SIA");
+    expect(out.companyVat).toBeNull();
+  });
+});

@@ -7,6 +7,7 @@ import { normalizeVin } from "@/lib/order-field-validation";
 import { invoiceBuyerMetadataFromUnknown } from "@/lib/invoice-buyer";
 import {
   getCheckoutIntakeCustomFields,
+  getCheckoutTaxIdCollection,
   stripeCheckoutLocale,
 } from "@/lib/stripe-session";
 import { stripeAttributionMetadataFromRequest } from "@/lib/ad-attribution";
@@ -259,7 +260,9 @@ export async function POST(req: Request) {
     phone_number_collection: { enabled: true },
     billing_address_collection: "auto",
     ...(checkoutEmail.customer_email ? { customer_email: checkoutEmail.customer_email } : {}),
-    /** VIN/saite jau savākti un pārbaudīti formā - Stripe lapā avots + komentārs. */
+    /** Neobligāti: „Pērku kā uzņēmums” - uzņēmuma nosaukums + PVN nr. rēķinam. */
+    tax_id_collection: getCheckoutTaxIdCollection(),
+    /** VIN/saite jau savākti un pārbaudīti formā - Stripe lapā avots + komentārs + uzņēmuma reģ. nr. */
     custom_fields: getCheckoutIntakeCustomFields(locale),
     metadata: mergeStripeCheckoutMetadata(
       {

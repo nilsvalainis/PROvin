@@ -4,6 +4,8 @@ export type InvoiceBuyerFields = {
   companyName: string | null;
   companyReg: string | null;
   companyAddress: string | null;
+  /** PVN nr. no Stripe „Pērku kā uzņēmums” (neobligāts). */
+  companyVat?: string | null;
   contactName: string | null;
   email: string | null;
   phone: string | null;
@@ -12,6 +14,7 @@ export type InvoiceBuyerFields = {
 const COMPANY_NAME_MAX = 200;
 const COMPANY_REG_MAX = 32;
 const COMPANY_ADDRESS_MAX = 300;
+const COMPANY_VAT_MAX = 64;
 
 function clip(value: string | null | undefined, max: number): string | null {
   const t = value?.trim() ?? "";
@@ -23,14 +26,17 @@ export function normalizeInvoiceBuyer(input: {
   companyName?: string | null;
   companyReg?: string | null;
   companyAddress?: string | null;
+  companyVat?: string | null;
   contactName?: string | null;
   email?: string | null;
   phone?: string | null;
 }): InvoiceBuyerFields {
+  const companyVat = clip(input.companyVat, COMPANY_VAT_MAX);
   return {
     companyName: clip(input.companyName, COMPANY_NAME_MAX),
     companyReg: clip(input.companyReg, COMPANY_REG_MAX),
     companyAddress: clip(input.companyAddress, COMPANY_ADDRESS_MAX),
+    ...(companyVat ? { companyVat } : {}),
     contactName: clip(input.contactName, COMPANY_NAME_MAX),
     email: clip(input.email, 254),
     phone: clip(input.phone, 40),
@@ -67,6 +73,7 @@ export function invoiceBuyerLines(buyer: InvoiceBuyerFields): string[] {
   const lines: string[] = [];
   if (buyer.companyName) lines.push(buyer.companyName);
   if (buyer.companyReg) lines.push(`Reģ. nr.: ${buyer.companyReg}`);
+  if (buyer.companyVat) lines.push(`PVN nr.: ${buyer.companyVat}`);
   if (buyer.companyAddress) lines.push(buyer.companyAddress);
   if (buyer.contactName && buyer.contactName !== buyer.companyName) {
     lines.push(buyer.contactName);
@@ -110,6 +117,7 @@ export function applyInvoiceBuyerOverride<
     companyName?: string | null;
     companyReg?: string | null;
     companyAddress?: string | null;
+    companyVat?: string | null;
     replacesInvoiceNote?: string | null;
   },
 >(order: T, draft: { orderEdits?: { invoiceBuyer?: unknown } | null } | null | undefined): T {
@@ -117,6 +125,8 @@ export function applyInvoiceBuyerOverride<
   if (!ov) return order;
   return {
     ...order,
+    /** Pārrakstīts uzņēmums - Stripe PVN nr. var piederēt citam uzņēmumam, tāpēc to nerāda. */
+    ...("companyVat" in order ? { companyVat: null } : {}),
     companyName: ov.companyName,
     companyReg: ov.companyReg,
     companyAddress: ov.companyAddress,

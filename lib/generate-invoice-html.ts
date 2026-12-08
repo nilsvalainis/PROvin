@@ -25,6 +25,7 @@ export type InvoiceOrderPayload = {
   companyName?: string | null;
   companyReg?: string | null;
   companyAddress?: string | null;
+  companyVat?: string | null;
   /** Admina piezīme: kuru iepriekšējo rēķinu šis aizstāj (rāda zem datuma). */
   replacesInvoiceNote?: string | null;
   /** Formāts PRV-YYYY-XXXX vai IRS-YYYY-XXXX (B2B top-up). */
@@ -48,6 +49,7 @@ export function toInvoiceOrderPayload(
     companyName?: string | null;
     companyReg?: string | null;
     companyAddress?: string | null;
+    companyVat?: string | null;
   },
   invoiceNumber: string,
   variant?: "b2b_topup",
@@ -68,6 +70,7 @@ export function toInvoiceOrderPayload(
     companyName: order.companyName ?? null,
     companyReg: order.companyReg ?? null,
     companyAddress: order.companyAddress ?? null,
+    companyVat: order.companyVat ?? null,
     invoiceNumber,
     ...(variant ? { variant } : {}),
   };
@@ -78,6 +81,7 @@ export function invoiceBuyerFromOrder(order: InvoiceOrderPayload) {
     companyName: order.companyName,
     companyReg: order.companyReg,
     companyAddress: order.companyAddress,
+    companyVat: order.companyVat,
     contactName: order.customerName,
     email: order.customerEmail ?? order.customerDetailsEmail,
     phone: order.customerPhone,

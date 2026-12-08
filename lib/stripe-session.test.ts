@@ -5,6 +5,8 @@ import type Stripe from "stripe";
 import {
   CLIENT_COMMENT_CUSTOM_FIELD,
   getCheckoutIntakeCustomFields,
+  getCheckoutTaxIdCollection,
+  getCompanyRegCustomField,
   getClientCommentCustomField,
   getHeardAboutCustomField,
   stripeCheckoutLocale,
@@ -69,7 +71,7 @@ describe("stripe-session — Komentārs un avots", () => {
       "google",
       "other",
     ]);
-    expect(getCheckoutIntakeCustomFields("lv")).toHaveLength(2);
+    expect(getCheckoutIntakeCustomFields("lv")).toHaveLength(3);
   });
 
   it("reads Stripe page comment into notes when form notes are empty", () => {
@@ -138,6 +140,92 @@ describe("stripe-session — Komentārs un avots", () => {
     expect(fields.companyReg).toBe("40103123456");
     expect(fields.companyAddress).toBe("Brīvības iela 1, Rīga");
     expect(fields.customerName).toBe("Jānis Bērziņš");
+  });
+});
+
+describe("stripe-session - uzņēmuma rekvizīti no Stripe lapas", () => {
+  function stripeSession(opts: {
+    name?: string | null;
+    taxIds?: Array<{ type: string; value: string | null }>;
+    companyReg?: string;
+    address?: Record<string, string> | null;
+    metadata?: Record<string, string>;
+  }): Stripe.Checkout.Session {
+    return {
+      metadata: opts.metadata ?? {},
+      custom_fields: opts.companyReg
+        ? [{ key: "company_reg", type: "text", text: { value: opts.companyReg } }]
+        : [],
+      customer_details: {
+        email: "test@example.com",
+        name: opts.name ?? null,
+        phone: null,
+        address: opts.address ?? null,
+        tax_exempt: "none",
+        tax_ids: opts.taxIds ?? [],
+      },
+    } as unknown as Stripe.Checkout.Session;
+  }
+
+  it("lauki: 3 custom (max Stripe), reģ. nr. neobligāts 4 valodās, PVN nr. neobligāts", () => {
+    const fields = getCheckoutIntakeCustomFields("lv");
+    expect(fields.length).toBeLessThanOrEqual(3);
+    expect(fields.map((f) => f.key)).toEqual(["heard_about", "client_comment", "company_reg"]);
+    expect(getCompanyRegCustomField("lv").label.custom).toBe("Uzņēmuma reģ. nr.");
+    expect(getCompanyRegCustomField("en").label.custom).toBe("Company reg. no.");
+    expect(getCompanyRegCustomField("ru").label.custom).toBe("Рег. номер компании");
+    expect(getCompanyRegCustomField("de").label.custom).toBe("Handelsregisternummer");
+    expect(getCompanyRegCustomField("lv").optional).toBe(true);
+    for (const loc of ["lv", "en", "ru", "de"]) {
+      expect(getCompanyRegCustomField(loc).label.custom.length).toBeLessThanOrEqual(50);
+    }
+    expect(getCheckoutTaxIdCollection()).toEqual({ enabled: true, required: "never" });
+  });
+
+  it("„Pērku kā uzņēmums”: nosaukums + PVN nr. + reģ. nr. + adrese -> rēķina pircējs ir uzņēmums", () => {
+    const s = stripeSession({
+      name: "TEST SIA",
+      taxIds: [{ type: "eu_vat", value: "LV40000000000" }],
+      companyReg: " 40000000000 ",
+      address: { line1: "Testa iela 1", line2: "", city: "Rīga", postal_code: "LV-1000", country: "LV", state: "" },
+      metadata: { customer_name: "Testa Persona" },
+    });
+    const f = getOrderFieldsFromSession(s);
+    expect(f.companyName).toBe("TEST SIA");
+    expect(f.companyVat).toBe("LV40000000000");
+    expect(f.companyReg).toBe("40000000000");
+    expect(f.companyAddress).toBe("Testa iela 1, LV-1000 Rīga, LV");
+    expect(f.customerName).toBe("Testa Persona");
+  });
+
+  it("uzņēmums bez formas vārda: Stripe nosaukums netiek uzskatīts par personu", () => {
+    const f = getOrderFieldsFromSession(
+      stripeSession({ name: "TEST SIA", taxIds: [{ type: "eu_vat", value: "LV40000000000" }] }),
+    );
+    expect(f.companyName).toBe("TEST SIA");
+    expect(f.customerName).toBeNull();
+  });
+
+  it("bez uzņēmuma - kā līdz šim: vārds ir persona, uzņēmuma lauku nav", () => {
+    const f = getOrderFieldsFromSession(stripeSession({ name: "Testa Persona" }));
+    expect(f.customerName).toBe("Testa Persona");
+    expect(f.companyName).toBeNull();
+    expect(f.companyReg).toBeNull();
+    expect(f.companyVat).toBeNull();
+    expect(f.companyAddress).toBeNull();
+  });
+
+  it("formas (metadata) uzņēmuma dati ir prioritāri pār Stripe lapas datiem", () => {
+    const f = getOrderFieldsFromSession(
+      stripeSession({
+        name: "CITS SIA",
+        taxIds: [{ type: "eu_vat", value: "LV40000000000" }],
+        companyReg: "40000000001",
+        metadata: { company_name: "TEST SIA", company_reg: "40000000000" },
+      }),
+    );
+    expect(f.companyName).toBe("TEST SIA");
+    expect(f.companyReg).toBe("40000000000");
   });
 });
 
