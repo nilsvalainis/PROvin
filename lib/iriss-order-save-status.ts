@@ -6,6 +6,7 @@
  */
 
 import type { IrissOfferAttachment, IrissPasutijumsRecord } from "@/lib/iriss-pasutijumi-types";
+import { isUnauthorizedHttpStatus, SESSION_EXPIRED_MESSAGE_LV } from "@/lib/session-expiry-client";
 
 export type IrissOrderSaveKind = "saved" | "pending" | "saving" | "error" | "offline";
 
@@ -27,11 +28,14 @@ export function irissOrderSaveStatus(input: {
 }
 
 /** Kļūdas, kuras atkārtot nav jēgas (konfliktu rāda josla, tukšu ierakstu nesūta, rinda jau notiks). */
-export function irissAutosaveShouldRetry(error: string): boolean {
+export function irissAutosaveShouldRetry(error: string, httpStatus?: number): boolean {
+  if (httpStatus !== undefined && isUnauthorizedHttpStatus(httpStatus)) return false;
   const e = error.trim();
   if (!e) return false;
+  if (e === SESSION_EXPIRED_MESSAGE_LV) return false;
   if (e === "empty_record" || e === "Saglabāšana rindā." || e === "Ielādē attēlus.") return false;
   if (/stale|konflikt/i.test(e)) return false;
+  if (/^Kļūda 401\b|^Kļūda 403\b/.test(e)) return false;
   return true;
 }
 

@@ -1,16 +1,21 @@
 import { redirect } from "next/navigation";
 import { B2bDemoLoginForm } from "@/components/b2b-demo/B2bDemoLoginForm";
-import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
 import { resolveB2bDemoActor } from "@/lib/b2b-demo-auth";
 import { b2bDemoDevLoginPrefill, ensureB2bDemoSeed } from "@/lib/b2b-demo-seed";
 import { tenantCount } from "@/lib/b2b-demo-store";
+import { resolveB2bDemoPostLoginPath } from "@/lib/session-expiry-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function B2bDemoLoginPage() {
+export default async function B2bDemoLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   await ensureB2bDemoSeed();
+  const { next: nextParam } = await searchParams;
   const actor = await resolveB2bDemoActor();
-  if (actor) redirect(`${B2B_DEMO_APP_PREFIX}/pasutijumi`);
+  if (actor) redirect(resolveB2bDemoPostLoginPath(nextParam));
   const empty = (await tenantCount()) === 0;
   return (
     <div className="flex min-h-dvh items-center justify-center bg-[#f5f5f7] px-4 py-12">
@@ -21,7 +26,11 @@ export default async function B2bDemoLoginPage() {
           Atsevišķs produkts no PROVIN atskaitēm. Bez Stripe. Katram dīlerim savi lietotāji un iestatījumi.
         </p>
         <div className="mt-6">
-          <B2bDemoLoginForm allowBootstrap={empty} devPrefill={b2bDemoDevLoginPrefill()} />
+          <B2bDemoLoginForm
+            allowBootstrap={empty}
+            devPrefill={b2bDemoDevLoginPrefill()}
+            postLoginPath={resolveB2bDemoPostLoginPath(nextParam)}
+          />
         </div>
       </div>
     </div>

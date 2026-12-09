@@ -17,6 +17,7 @@ import {
   writeIrissLocalBackup,
   type IrissLocalBackup,
 } from "@/lib/iriss-order-save-status";
+import { SESSION_EXPIRED_MESSAGE_LV } from "@/lib/session-expiry-client";
 import { PdClientPicker } from "./PdClientPicker";
 import { irissPdFactsFromAuto1 } from "@/lib/iriss-piedavajumi-facts";
 import { PdPhotoSorter } from "./PdPhotoSorter";
@@ -351,6 +352,9 @@ export function PiedavajumsDetail({
         body: JSON.stringify(patch),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; record?: IrissPiedavajums; message?: string };
+      if (res.status === 401 || res.status === 403) {
+        throw new Error(SESSION_EXPIRED_MESSAGE_LV);
+      }
       if (!data.ok || !data.record) throw new Error(data.message || `Neizdevās saglabāt (${res.status}).`);
       applyRecord(data.record, cur);
       ok = true;

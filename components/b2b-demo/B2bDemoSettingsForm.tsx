@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { B2bDemoSettings, B2bDemoVatMode } from "@/lib/b2b-demo-types";
+import { b2bDemoFetchErrorMessage } from "@/lib/session-expiry-client";
 
 const fieldClass =
   "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[15px] outline-none focus:border-[#F26522] focus:ring-2 focus:ring-[#F26522]/25";
@@ -36,7 +37,7 @@ export function B2bDemoSettingsForm({ initial, readOnly }: Props) {
       });
       const data = (await res.json()) as { error?: string; settings?: B2bDemoSettings };
       if (!res.ok || !data.settings) {
-        setError(data.error ?? "Neizdevās saglabāt.");
+        setError(b2bDemoFetchErrorMessage(res.status, data.error));
         return;
       }
       setSettings(data.settings);

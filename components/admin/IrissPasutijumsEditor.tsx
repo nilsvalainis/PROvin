@@ -98,6 +98,7 @@ import {
   writeIrissOrderBackup,
   type IrissOrderBackup,
 } from "@/lib/iriss-order-save-status";
+import { irissPatchFailureMessage } from "@/lib/session-expiry-client";
 import {
   buildIrissOfferClientShareBody,
   buildIrissOfferShareSubject,
@@ -161,24 +162,10 @@ function formatPatchFailureMessage(
   responseTextSnippet?: string,
   networkError?: boolean,
 ): string {
-  if (networkError) return "Tīkla kļūda: nav HTTP atbildes (status 0).";
-  if (status === 413) {
-    return "Kļūda 413: dati pārāk lieli serverim (Payload Too Large). Samaziniet attēlu skaitu / izmēru.";
-  }
-  if (status === 504 || status === 502) {
-    return `Kļūda ${status}: servera noildze vai starpniekservera kļūda.`;
-  }
   if (status === 400 && data && typeof data === "object" && (data as { error?: unknown }).error === "empty_record") {
     return IRISS_EMPTY_NEW_ORDER_MSG;
   }
-  const parts: string[] = [`Kļūda ${status}`];
-  if (data && typeof data === "object") {
-    const o = data as Record<string, unknown>;
-    if (typeof o.error === "string") parts.push(o.error);
-    if (typeof o.detail === "string") parts.push(o.detail.slice(0, 220));
-  }
-  if (responseTextSnippet) parts.push(responseTextSnippet.slice(0, 180));
-  return parts.join(" - ");
+  return irissPatchFailureMessage(status, data, { networkError, responseTextSnippet });
 }
 
 function formatXhrPatchFailure(result: Extract<JsonPatchResult, { ok: false }>): string {
@@ -568,7 +555,7 @@ export function IrissPasutijumsEditor({
             if (result.status === 409) return applyStale(result.data);
             const err = formatXhrPatchFailure(result);
             if (!silent) setSaveMsg(err);
-            return { ok: false, error: err };
+            return { ok: false, error: err, httpStatus: result.status };
           }
           const record = parseRecordFromPatchResponse(result.data);
           return finishOk(record, result.data);
@@ -591,7 +578,7 @@ export function IrissPasutijumsEditor({
         if (!res.ok) {
           const err = formatPatchFailureMessage(res.status, data, text ? text.slice(0, 280) : undefined);
           if (!silent) setSaveMsg(err);
-          return { ok: false, error: err };
+          return { ok: false, error: err, httpStatus: res.status };
         }
         const record = parseRecordFromPatchResponse(data);
         if (isCreate && (record?.id || payload.id)) {
@@ -642,16 +629,18 @@ export function IrissPasutijumsEditor({
       if (result.ok) {
         retryAttempt.current = 0;
         setAutoSaveError(null);
-      } else if (irissAutosaveShouldRetry(result.error)) {
+      } else {
         setAutoSaveError(result.error);
-        // Pēc ~8 mēģinājumiem (~6 min) pārstāj; stāvoklis paliek sarkans, poga ļauj mēģināt vēlreiz.
-        if (retryAttempt.current >= 8) return result;
-        const delay = irissAutosaveRetryDelayMs(retryAttempt.current);
-        retryAttempt.current += 1;
-        retryTimer.current = window.setTimeout(() => {
-          retryTimer.current = null;
-          void saveRef.current({ silent: true });
-        }, delay);
+        if (irissAutosaveShouldRetry(result.error, result.httpStatus)) {
+          // Pēc ~8 mēģinājumiem (~6 min) pārstāj; stāvoklis paliek sarkans, poga ļauj mēģināt vēlreiz.
+          if (retryAttempt.current >= 8) return result;
+          const delay = irissAutosaveRetryDelayMs(retryAttempt.current);
+          retryAttempt.current += 1;
+          retryTimer.current = window.setTimeout(() => {
+            retryTimer.current = null;
+            void saveRef.current({ silent: true });
+          }, delay);
+        }
       }
       return result;
     },

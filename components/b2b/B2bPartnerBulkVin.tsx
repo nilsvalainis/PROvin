@@ -4,7 +4,9 @@ import { useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { dealerUnavailableClientText } from "@/lib/dealer-data-availability";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { redirectPartnerSessionExpired, usePartnerReturnPath } from "@/lib/b2b-partner-session-client";
+import { isUnauthorizedHttpStatus } from "@/lib/session-expiry-client";
 import { rememberPendingPartnerArchiveRow } from "@/lib/b2b-partner-archive-rows";
 import {
   BULK_VIN_MAX,
@@ -118,6 +120,8 @@ export function B2bPartnerBulkVin({
   wallet?: B2bPartnerBulkVinWallet;
 }) {
   const t = useTranslations("Partner");
+  const router = useRouter();
+  const returnPath = usePartnerReturnPath();
   const fileId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [paste, setPaste] = useState("");
@@ -182,6 +186,10 @@ export function B2bPartnerBulkVin({
         truncated?: boolean;
         error?: string;
       };
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
+        return;
+      }
       if (!res.ok || !data.ok || !Array.isArray(data.rows)) {
         setFormError(t("payNetwork"));
         return;
@@ -220,6 +228,10 @@ export function B2bPartnerBulkVin({
         body: form,
       });
       const data = (await res.json().catch(() => ({}))) as { tokens?: string[]; error?: string };
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
+        return;
+      }
       if (!res.ok || !Array.isArray(data.tokens)) {
         setFormError(data.error === "file_type" ? t("bulkFileType") : t("payNetwork"));
         return;
@@ -280,6 +292,10 @@ export function B2bPartnerBulkVin({
       }
       if (data.error === "report_lang") {
         setFormError(t("walletReportLangHint"));
+        return;
+      }
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
         return;
       }
       if (!res.ok || !data.ok) {
@@ -382,6 +398,10 @@ export function B2bPartnerBulkVin({
       }
       if (res.status === 403 || data.error === "dealer_disabled") {
         setFormError(t("dealerDisabled"));
+        return;
+      }
+      if (isUnauthorizedHttpStatus(res.status)) {
+        redirectPartnerSessionExpired(router, returnPath);
         return;
       }
       if (!res.ok || !data.ok) {
