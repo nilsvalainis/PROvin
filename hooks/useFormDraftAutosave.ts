@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { clearFormDraft, loadFormDraft, saveFormDraft, type FormDraftEnvelope } from "@/lib/form-draft-storage";
 
 const AUTOSAVE_DEBOUNCE_MS = 600;
@@ -30,15 +30,40 @@ export function clearFormDraftNow(key: string): void {
 /** Debounsēts autosave uz localStorage, kamēr `enabled` (piem. logs vaļā). */
 export function useFormDraftAutosave<T>(key: string, value: T, enabled: boolean): void {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+
+  const flushDraft = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (!enabled) return;
+    const storage = browserStorage();
+    if (!storage) return;
+    saveFormDraft(storage, key, valueRef.current);
+  }, [enabled, key]);
 
   useEffect(() => {
     if (!enabled) return;
     const storage = browserStorage();
     if (!storage) return;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => saveFormDraft(storage, key, value), AUTOSAVE_DEBOUNCE_MS);
+    timer.current = setTimeout(() => saveFormDraft(storage, key, valueRef.current), AUTOSAVE_DEBOUNCE_MS);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
   }, [key, value, enabled]);
+
+  useEffect(() => {
+    const onHide = () => flushDraft();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") onHide();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
+      flushDraft();
+    };
+  }, [flushDraft]);
 }

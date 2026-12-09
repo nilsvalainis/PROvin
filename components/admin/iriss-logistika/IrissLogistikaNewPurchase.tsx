@@ -6,6 +6,7 @@ import { LOGISTICS_AUCTIONS } from "@/lib/iriss-logistics-types";
 import { formatLogisticsEur, formatLogisticsKm } from "@/lib/iriss-logistics-types";
 import { useSearchParams } from "next/navigation";
 import { irissLogistikaPurchasePrefill } from "@/lib/iriss-listing-card-actions";
+import { isStaleAsyncGeneration } from "@/lib/async-request-generation";
 
 type Parsed = {
   ok?: boolean;
@@ -58,6 +59,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const geoTimer = useRef<number>(0);
+  const geoSeq = useRef(0);
 
   useEffect(() => {
     if (!open || !prefill) return;
@@ -82,13 +84,14 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
     window.clearTimeout(geoTimer.current);
     const q = address.trim();
     if (q.length < 6) return;
+    const mySeq = ++geoSeq.current;
     geoTimer.current = window.setTimeout(() => {
-      void geocode(q);
+      void geocode(q, mySeq);
     }, 600);
     return () => window.clearTimeout(geoTimer.current);
   }, [address, open]);
 
-  async function geocode(q: string) {
+  async function geocode(q: string, requestSeq = geoSeq.current) {
     setGeoNotice("");
     try {
       const res = await fetch("/api/admin/iriss-logistics/geocode", {
@@ -106,6 +109,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
         notice?: string;
         limited?: boolean;
       };
+      if (isStaleAsyncGeneration(requestSeq, geoSeq.current)) return;
       if (!body.ok) {
         setGeoNotice(body.notice || "Adresi neizdevās ģeokodēt.");
         return;
