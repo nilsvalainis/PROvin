@@ -20,6 +20,7 @@ import {
 } from "@/lib/home-layout";
 import { renderProvinText } from "@/lib/provin-wordmark";
 import { followStripeCheckoutUrl } from "@/lib/meta-pixel";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 import { localizedEmailInputProps } from "@/lib/email-input-validity";
 
 const SELECT_CARD_ICONS: LucideIcon[] = [Layers, Filter, AlertTriangle, MessageSquare];
@@ -130,7 +131,7 @@ export function ProvinSelectSection({ variant = "full" }: ProvinSelectSectionPro
 
     setPhase("loading");
     try {
-      const res = await fetch("/api/checkout", {
+      const checkoutResult = await clientFetchWithTimeout("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -153,6 +154,11 @@ export function ProvinSelectSection({ variant = "full" }: ProvinSelectSectionPro
           withdrawalConsent: true,
         }),
       });
+      if (!checkoutResult.ok) {
+        setErrMsg(tOrder("errors.network"));
+        return;
+      }
+      const res = checkoutResult.response;
       const data = (await res.json()) as {
         url?: string;
         eventId?: string;

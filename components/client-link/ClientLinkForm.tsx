@@ -16,6 +16,7 @@ import {
   sanitizeVinInput,
 } from "@/lib/order-field-validation";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 
 const inputClass =
   "mt-1.5 min-h-12 w-full rounded-xl border border-[#e5e5ea] bg-[#f5f5f7] px-4 text-[16px] text-[#1d1d1f] outline-none placeholder:text-[#aeaeb2] focus:border-[#1d1d1f] focus:bg-white";
@@ -62,7 +63,7 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
         }
       }
       if (isValidVin(n) || n.length >= 3) trackMetaLead();
-      const res = await fetch("/api/client-link/checkout", {
+      const checkoutResult = await clientFetchWithTimeout("/api/client-link/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -74,6 +75,11 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
           withdrawalConsent: consent,
         }),
       });
+      if (!checkoutResult.ok) {
+        setError(fieldError.network);
+        return;
+      }
+      const res = checkoutResult.response;
       const data = (await res.json().catch(() => ({}))) as {
         url?: string;
         eventId?: string;

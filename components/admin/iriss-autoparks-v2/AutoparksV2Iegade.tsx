@@ -13,6 +13,7 @@ import { groupIegadeFiles, IEGADE_DOC_GROUP_LV, IEGADE_DOC_TYPE_OPTIONS, type V2
 import { CABINET_DOC_TYPE_LABEL, type CabinetDocType } from "@/lib/iriss-logistics-cabinet";
 import type { CabinetPaneProps } from "./AutoparksV2Cabinet";
 import { ap2PatchJson } from "./ap2-save";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 import { DocThumb } from "./DocThumb";
 import { FileModal, LinkIcon, PdfIcon } from "./FileModal";
 
@@ -182,14 +183,17 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
 
   useEffect(() => {
     let live = true;
-    fetch(api)
-      .then(async (r) => {
-        const d = (await r.json().catch(() => null)) as { iegade?: V2IegadeView } | null;
-        if (!live) return;
-        if (r.ok && d?.iegade) setView(d.iegade);
-        else setError("Neizdevās ielādēt");
-      })
-      .catch(() => live && setError("Neizdevās ielādēt"));
+    void clientFetchWithTimeout(api).then(async (fetched) => {
+      if (!live) return;
+      if (!fetched.ok) {
+        setError("Neizdevās ielādēt");
+        return;
+      }
+      const r = fetched.response;
+      const d = (await r.json().catch(() => null)) as { iegade?: V2IegadeView } | null;
+      if (r.ok && d?.iegade) setView(d.iegade);
+      else setError("Neizdevās ielādēt");
+    });
     return () => {
       live = false;
     };
@@ -209,8 +213,8 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
     setBusy(true);
     const form = new FormData();
     form.append("file", file);
-    const res = await fetch(`${api}/faili`, { method: "POST", body: form }).catch(() => null);
-    await applyResult(res);
+    const uploaded = await clientFetchWithTimeout(`${api}/faili`, { method: "POST", body: form });
+    await applyResult(uploaded.ok ? uploaded.response : null);
     setBusy(false);
   }
 
@@ -228,12 +232,12 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
     if (!title) return;
     setEditTarget(null);
     setBusy(true);
-    const res = await fetch(`${api}/faili/${encodeURIComponent(f.id)}`, {
+    const patched = await clientFetchWithTimeout(`${api}/faili/${encodeURIComponent(f.id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title, ...(type ? { type } : {}) }),
-    }).catch(() => null);
-    await applyResult(res);
+    });
+    await applyResult(patched.ok ? patched.response : null);
     setBusy(false);
   }
 
@@ -242,8 +246,8 @@ export function AutoparksV2Iegade({ carId }: CabinetPaneProps) {
     if (!f) return;
     setDeleteTarget(null);
     setBusy(true);
-    const res = await fetch(`${api}/faili/${encodeURIComponent(f.id)}`, { method: "DELETE" }).catch(() => null);
-    await applyResult(res);
+    const deleted = await clientFetchWithTimeout(`${api}/faili/${encodeURIComponent(f.id)}`, { method: "DELETE" });
+    await applyResult(deleted.ok ? deleted.response : null);
     setBusy(false);
   }
 

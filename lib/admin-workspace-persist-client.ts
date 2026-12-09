@@ -16,6 +16,7 @@ import { hydrateWorkspaceFromStorage } from "@/lib/admin-source-blocks";
 import { workspaceDebugLog, workspaceDebugPayloadMeta } from "@/lib/admin-workspace-debug-log";
 import { stableWorkspaceChecksum } from "@/lib/admin-workspace-integrity";
 import { enqueueWorkspacePersist } from "@/lib/admin-workspace-persist-queue";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 
 export type CanonicalWorkspaceLoad = {
   workspace: OrderDraftWorkspaceBody | null;
@@ -163,7 +164,18 @@ export function isOwnWriteRevisionConflict(opts: {
 export async function fetchCanonicalWorkspace(sessionId: string): Promise<CanonicalWorkspaceLoad> {
   workspaceDebugLog("server_fetch", { sessionId, source: "server_fetch" });
   const url = `/api/admin/order-draft?sessionId=${encodeURIComponent(sessionId)}&workspace=1`;
-  const res = await fetch(url, { credentials: "include", cache: "no-store" });
+  const fetched = await clientFetchWithTimeout(url, { credentials: "include", cache: "no-store" });
+  if (!fetched.ok) {
+    workspaceDebugLog("persist_failed", { sessionId, source: "server_fetch", error: fetched.kind });
+    return {
+      workspace: null,
+      workspaceSavedAt: null,
+      updatedAt: null,
+      workspaceRevision: 0,
+      workspaceChecksum: null,
+    };
+  }
+  const res = fetched.response;
   if (!res.ok) {
     workspaceDebugLog("persist_failed", { sessionId, source: "server_fetch", error: `http_${res.status}` });
     return {
@@ -257,13 +269,23 @@ async function patchWorkspaceOnce(opts: PersistWorkspaceStateOptions): Promise<P
   if (opts.expectedWorkspaceRevision != null && Number.isFinite(opts.expectedWorkspaceRevision)) {
     patchBody.expectedWorkspaceRevision = Math.max(0, Math.floor(opts.expectedWorkspaceRevision));
   }
-  const res = await fetch("/api/admin/order-draft", {
+  const fetched = await clientFetchWithTimeout("/api/admin/order-draft", {
     method: "PATCH",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     keepalive: opts.fetchKeepalive === true,
     body: JSON.stringify(patchBody),
   });
+  if (!fetched.ok) {
+    workspaceDebugLog("persist_failed", {
+      sessionId: opts.sessionId,
+      source: "client_patch",
+      error: fetched.kind,
+      extra: { context: opts.logContext },
+    });
+    return { ok: false, error: fetched.kind === "timeout" ? "timeout" : "network", generation: gen };
+  }
+  const res = fetched.response;
   const data = (await res.json().catch(() => ({}))) as {
     ok?: boolean;
     updatedAt?: string;

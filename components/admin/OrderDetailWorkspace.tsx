@@ -521,6 +521,7 @@ import {
   generateAdminAiTextWithNetworkRetry,
   isTransientNetworkError,
 } from "@/lib/admin-ai-stream-client";
+import { adminOrderAutomationFetch } from "@/lib/admin-order-automation-fetch";
 import {
   technicalRiskMapSnapshotField,
   type TechnicalRiskMap,
@@ -2516,7 +2517,7 @@ export function OrderDetailWorkspace({
       if (bg !== "unavailable") {
         generated = bg;
       } else {
-        const res = await fetch("/api/admin/ai/incidents-summary", {
+        const res = await adminOrderAutomationFetch("/api/admin/ai/incidents-summary", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -2569,7 +2570,7 @@ export function OrderDetailWorkspace({
       if (bg !== "unavailable") {
         generated = bg;
       } else {
-        const res = await fetch("/api/admin/ai/mileage-comment", {
+        const res = await adminOrderAutomationFetch("/api/admin/ai/mileage-comment", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -2622,7 +2623,7 @@ export function OrderDetailWorkspace({
       if (bg !== "unavailable") {
         generated = bg;
       } else {
-        const res = await fetch("/api/admin/ai/sources-comparison", {
+        const res = await adminOrderAutomationFetch("/api/admin/ai/sources-comparison", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -2746,7 +2747,7 @@ export function OrderDetailWorkspace({
   const moveArchivePhotoGroup = useCallback(
     async (groupId: string, to: "cc_vin" | "tirgus"): Promise<string | null> => {
       try {
-        const res = await fetch("/api/admin/vendor-archive-photos/move", {
+        const res = await adminOrderAutomationFetch("/api/admin/vendor-archive-photos/move", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -2885,7 +2886,7 @@ export function OrderDetailWorkspace({
           dropPrev(null);
           return;
         }
-        const res = await fetch("/api/admin/listing-cover-from-photo", {
+        const res = await adminOrderAutomationFetch("/api/admin/listing-cover-from-photo", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -3164,7 +3165,7 @@ export function OrderDetailWorkspace({
           }
           return;
         }
-        const res = await fetch("/api/admin/ai/tirgus-market", {
+        const res = await adminOrderAutomationFetch("/api/admin/ai/tirgus-market", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -3929,7 +3930,7 @@ export function OrderDetailWorkspace({
           new File([blob], p.name, { type: p.mime || "application/pdf" }),
         );
       }
-      const res = await fetch("/api/admin/prepare-draft", {
+      const res = await adminOrderAutomationFetch("/api/admin/prepare-draft", {
         method: "POST",
         body: fd,
         credentials: "include",
@@ -4213,9 +4214,8 @@ export function OrderDetailWorkspace({
       try {
         const [snapshot, scrapeRes] = await Promise.all([
           loadListingPriceHistorySnapshot(url),
-          fetch("/api/admin/scrape-listing", {
+          adminOrderAutomationFetch("/api/admin/scrape-listing", {
             method: "POST",
-            credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ url }),
           }).catch(() => null),
@@ -4757,7 +4757,7 @@ export function OrderDetailWorkspace({
       const fd = new FormData();
       fd.set("sessionId", payload.sessionId);
       fd.set("reportPdf", file, filename);
-      const res = await fetch("/api/admin/partner-client-report", {
+      const res = await adminOrderAutomationFetch("/api/admin/partner-client-report", {
         method: "POST",
         credentials: "include",
         body: fd,
@@ -5384,7 +5384,7 @@ export function OrderDetailWorkspace({
       const arNow = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks).auto_records;
       if (countUntranslatedDealerWorkRows(arNow.serviceWorks ?? []) > 0) {
         try {
-          const res = await fetch("/api/admin/ai/oneauto-translate", {
+          const res = await adminOrderAutomationFetch("/api/admin/ai/oneauto-translate", {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
@@ -5417,7 +5417,7 @@ export function OrderDetailWorkspace({
     const listingUrl = payload.listingUrl?.trim();
     if (!isolate && listingUrl && !preview) {
       try {
-        const res = await fetch("/api/admin/scrape-listing", {
+        const res = await adminOrderAutomationFetch("/api/admin/scrape-listing", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -5446,7 +5446,7 @@ export function OrderDetailWorkspace({
     let resolvedPhotoIds = galleryPhotoIds;
     if ((!isolate || extraListing) && !preview && photoIds.length > 0) {
       try {
-        const res = await fetch("/api/admin/listing-analysis-photo/pdf-batch", {
+        const res = await adminOrderAutomationFetch("/api/admin/listing-analysis-photo/pdf-batch", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -5485,7 +5485,7 @@ export function OrderDetailWorkspace({
     let resolvedAutoRecordsPhotoIds = autoRecordsPhotoIds;
     if (autoRecordsPhotoIds.length > 0 && !asvOnly && !preview) {
       try {
-        const res = await fetch("/api/admin/auto-records-photo/pdf-batch", {
+        const res = await adminOrderAutomationFetch("/api/admin/auto-records-photo/pdf-batch", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -5525,7 +5525,7 @@ export function OrderDetailWorkspace({
     let resolvedCcVinPhotoIds = ccVinPhotoIds;
     if ((!isolate || extraOn("cc_vin")) && !preview && ccVinPhotoIds.length > 0) {
       try {
-        const res = await fetch("/api/admin/cc-vin-photo/pdf-batch", {
+        const res = await adminOrderAutomationFetch("/api/admin/cc-vin-photo/pdf-batch", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -5560,7 +5560,7 @@ export function OrderDetailWorkspace({
     let resolvedAsvPhotoIds = asvPhotoIds;
     if ((!dealerOnly || extraOn("asv")) && !preview && asvPhotoIds.length > 0) {
       try {
-        const res = await fetch("/api/admin/asv-photo/pdf-batch", {
+        const res = await adminOrderAutomationFetch("/api/admin/asv-photo/pdf-batch", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -5594,7 +5594,7 @@ export function OrderDetailWorkspace({
     const incidentPhotoDataUrls = new Map<string, string>();
     if ((!isolate || extraOn("incidentPhotos")) && !preview && incidentPhotoIds.length > 0) {
       try {
-        const res = await fetch("/api/admin/incident-photo/pdf-batch", {
+        const res = await adminOrderAutomationFetch("/api/admin/incident-photo/pdf-batch", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -5618,7 +5618,7 @@ export function OrderDetailWorkspace({
     const sourceBlockPhotoDataUrls = new Map<string, string>();
     if ((!isolate || extraNeedsSourcePhotos) && !preview && sourceBlockPhotoIds.length > 0) {
       try {
-        const res = await fetch("/api/admin/source-block-photo/pdf-batch", {
+        const res = await adminOrderAutomationFetch("/api/admin/source-block-photo/pdf-batch", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -5779,7 +5779,7 @@ export function OrderDetailWorkspace({
     const auctionTexts = ccVinAuctionTextsToTranslate(finalPayload.ccVinBlock, reportLang);
     if (finalPayload.ccVinBlock && auctionTexts.length > 0) {
       try {
-        const res = await fetch("/api/admin/auction-text-translate", {
+        const res = await adminOrderAutomationFetch("/api/admin/auction-text-translate", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
@@ -6015,7 +6015,7 @@ export function OrderDetailWorkspace({
         called = true;
         void (async () => {
           try {
-            const res = await fetch("/api/admin/report-preview", {
+            const res = await adminOrderAutomationFetch("/api/admin/report-preview", {
               method: "POST",
               credentials: "include",
               headers: { "Content-Type": "application/json" },
@@ -6684,7 +6684,7 @@ export function OrderDetailWorkspace({
    */
   const openDealerSignalsOfferLink = async (lang: ClientReportLang): Promise<DealerSignalsAuditLink | null> => {
     try {
-      const res = await fetch("/api/admin/order-upsell", {
+      const res = await adminOrderAutomationFetch("/api/admin/order-upsell", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -6987,7 +6987,7 @@ export function OrderDetailWorkspace({
           /* vecais ceļš */
         }
         try {
-          const res = await fetch("/api/admin/order-vin-scan-photos", {
+          const res = await adminOrderAutomationFetch("/api/admin/order-vin-scan-photos", {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
@@ -7568,7 +7568,7 @@ export function OrderDetailWorkspace({
             if (!(await postAdminAuditComplete(payload.sessionId, complete))) throw new Error("complete_failed");
           }}
           recordWhatsapp={async ({ situation, lang, b2b, review, kind, pdf }) => {
-            await fetch("/api/admin/order-client-marks", {
+            await adminOrderAutomationFetch("/api/admin/order-client-marks", {
               method: "POST",
               credentials: "include",
               headers: { "Content-Type": "application/json" },

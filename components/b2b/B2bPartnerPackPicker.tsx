@@ -12,6 +12,7 @@ import {
 } from "@/lib/b2b-partner-copy";
 import type { B2bPartnerPriceOverrides } from "@/lib/b2b-partner-account";
 import { followStripeCheckoutUrl } from "@/lib/meta-pixel";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 import { renderProvinText } from "@/lib/provin-wordmark";
 
 function packLines(plan: B2bPartnerPlanId, t: ReturnType<typeof useTranslations>): string[] {
@@ -69,7 +70,7 @@ export function B2bPartnerPackPicker({
     setPaying(true);
     setPayError("");
     try {
-      const res = await fetch("/api/checkout/partner", {
+      const payResult = await clientFetchWithTimeout("/api/checkout/partner", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -80,6 +81,11 @@ export function B2bPartnerPackPicker({
           withdrawalConsent,
         }),
       });
+      if (!payResult.ok) {
+        setPayError(t("payNetwork"));
+        return;
+      }
+      const res = payResult.response;
       const data = (await res.json().catch(() => ({}))) as {
         url?: string;
         eventId?: string;

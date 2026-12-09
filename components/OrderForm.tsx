@@ -15,6 +15,7 @@ import {
   validateOrderFields,
 } from "@/lib/order-field-validation";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 import { localizedEmailInputProps } from "@/lib/email-input-validity";
 
 const labelDefault =
@@ -221,7 +222,7 @@ export function OrderForm({
     setLoading(true);
     try {
       if (isOperator) {
-        const res = await fetch("/api/operator-order", {
+        const opResult = await clientFetchWithTimeout("/api/operator-order", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -237,6 +238,11 @@ export function OrderForm({
             notes: notesTrim || undefined,
           }),
         });
+        if (!opResult.ok) {
+          setError(te("network"));
+          return;
+        }
+        const res = opResult.response;
         const data = (await res.json()) as { orderId?: string; error?: string; errors?: string[] };
         if (!res.ok) {
           const msg = data.errors?.[0] ?? data.error ?? te("operatorFailed");
@@ -251,7 +257,7 @@ export function OrderForm({
         return;
       }
 
-      const res = await fetch("/api/checkout", {
+      const checkoutResult = await clientFetchWithTimeout("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -266,6 +272,11 @@ export function OrderForm({
           withdrawalConsent: true,
         }),
       });
+      if (!checkoutResult.ok) {
+        setError(te("network"));
+        return;
+      }
+      const res = checkoutResult.response;
       const data = (await res.json()) as { url?: string; eventId?: string; value?: number; error?: string; errors?: string[] };
       if (!res.ok) {
         const msg = data.errors?.[0] ?? data.error ?? te("checkoutFailed");

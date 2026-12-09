@@ -27,6 +27,7 @@ import {
 } from "./ServissPhone";
 import type { ServissDocKey } from "@/lib/iriss-autoparks-v2-serviss-ui";
 import { servisaLapaHref } from "@/lib/iriss-autoparks-v2-servisa-lapa";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 
 /** Serviss (F6, Nils A «Centra +»): dokumenti, problēmas, piezīmes, rēķins pēdējais. */
 export function AutoparksV2Serviss({ carId }: CabinetPaneProps) {
@@ -47,8 +48,13 @@ export function AutoparksV2Serviss({ carId }: CabinetPaneProps) {
   const api = `/api/admin/iriss-autoparks-v2/serviss/${encodeURIComponent(carId)}`;
 
   const load = useCallback(async () => {
-    const r = await fetch(api).catch(() => null);
-    const d = (await r?.json().catch(() => null)) as {
+    setError("");
+    const fetched = await clientFetchWithTimeout(api);
+    if (!fetched.ok) {
+      setError("Neizdevās ielādēt");
+      return;
+    }
+    const d = (await fetched.response.json().catch(() => null)) as {
       serviss?: V2ServissView;
     } | null;
     if (d?.serviss) setView(d.serviss);
@@ -62,11 +68,12 @@ export function AutoparksV2Serviss({ carId }: CabinetPaneProps) {
 
   async function patch(body: Record<string, unknown>): Promise<V2ServissView | null> {
     setError("");
-    const r = await fetch(api, {
+    const fetched = await clientFetchWithTimeout(api, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    }).catch(() => null);
+    });
+    const r = fetched.ok ? fetched.response : null;
     const d = (await r?.json().catch(() => null)) as {
       serviss?: V2ServissView;
     } | null;
@@ -126,7 +133,8 @@ export function AutoparksV2Serviss({ carId }: CabinetPaneProps) {
     form.set("target", "problem_photo");
     form.set("problemId", problemId);
     for (const f of files.slice(0, 6)) form.append("file", await compressScanImage(f));
-    const r = await fetch(`${api}/skenet`, { method: "POST", body: form }).catch(() => null);
+    const uploaded = await clientFetchWithTimeout(`${api}/skenet`, { method: "POST", body: form });
+    const r = uploaded.ok ? uploaded.response : null;
     const d = (await r?.json().catch(() => null)) as { serviss?: V2ServissView } | null;
     if (r?.ok && d?.serviss) setView(d.serviss);
     else setError("Foto neizdevās augšupielādēt");

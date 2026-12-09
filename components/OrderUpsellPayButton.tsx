@@ -5,6 +5,7 @@ import { followStripeCheckoutUrl } from "@/lib/meta-pixel";
 import { upsellPageCopy } from "@/lib/order-upsell-i18n";
 import { dealerConsentErrorText, dealerConsentText, guardDealerConsent } from "@/lib/dealer-data-consent";
 import { DealerConsentField } from "@/components/dealer-consent/DealerConsentField";
+import { clientFetchWithTimeout } from "@/lib/client-fetch-timeout";
 
 export function OrderUpsellPayButton({
   token,
@@ -55,30 +56,34 @@ export function OrderUpsellPayButton({
             proceed: () => undefined,
           });
           if (!ok) return;
-          setBusy(true);
-          setError(null);
-          void fetch("/api/checkout/upsell", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token, lang, ...(requireDealerConsent && consent ? { dealerConsent: 1 } : {}) }),
-          })
-            .then(async (res) => {
-              const data = (await res.json().catch(() => ({}))) as {
+          void (async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              const result = await clientFetchWithTimeout("/api/checkout/upsell", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ token, lang, ...(requireDealerConsent && consent ? { dealerConsent: 1 } : {}) }),
+              });
+              if (!result.ok) {
+                setError(c.errNetwork);
+                return;
+              }
+              const data = (await result.response.json().catch(() => ({}))) as {
                 url?: string;
                 eventId?: string;
                 value?: number;
                 error?: string;
               };
-              if (!res.ok || !followStripeCheckoutUrl(data)) {
+              if (!result.response.ok || !followStripeCheckoutUrl(data)) {
                 setError(c.errOpen);
-                setBusy(false);
-                return;
               }
-            })
-            .catch(() => {
+            } catch {
               setError(c.errNetwork);
+            } finally {
               setBusy(false);
-            });
+            }
+          })();
         }}
       >
         {busy ? c.opening : label}
