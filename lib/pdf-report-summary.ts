@@ -50,6 +50,7 @@ import {
   analyzeUnifiedMileageAnomalies,
   collectUnifiedMileageRows,
   isListingMileageSource,
+  parseChartOdometerKm,
   parseOdometerKm,
   prepareUnifiedMileageDisplayRows,
   type UnifiedMileageRow,
@@ -344,7 +345,7 @@ export function resolvePdfLatestOdometerReading(
 ): { odometer: string; date: string; sourceLabel: string } | null {
   const latest = resolveLatestConfirmedMileage(collectPdfSummaryMileageRows(input));
   const newest = latest?.row;
-  if (!latest || !newest || !newest.odometer.trim() || parseOdometerKm(newest.odometer) == null) return null;
+  if (!latest || !newest || !newest.odometer.trim() || parseChartOdometerKm(newest.odometer) == null) return null;
   return {
     odometer: formatPdfOdometerDisplay(newest.odometer, true),
     date: newest.date.trim(),

@@ -128,6 +128,7 @@ import {
   isVendorListingMileageSource,
   resolveCsddUndatedOdometer,
   type CsddUndatedOdometer,
+  parseChartOdometerKm,
   parseOdometerKm,
   prepareUnifiedMileageDisplayRows,
   sortMileageChronological,
@@ -715,7 +716,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   // 05.12: tikai PAŠREIZĒJAIS sludinājums (tirgus bloks); AutoDNA/arhīva vēsturiskie sludinājumi nav salīdzinājuma bāze.
   const lastListing = withKm.find((r) => isListingMileageSource(r) && !isVendorListingMileageSource(r));
   const lastWithKm = lastConfirmed ?? null;
-  const latestKm = lastWithKm ? parseOdometerKm(lastWithKm.odometer) : null;
+  const latestKm = lastWithKm ? parseChartOdometerKm(lastWithKm.odometer) : null;
   const listingKm = lastListing ? parseOdometerKm(lastListing.odometer) : null;
   const listingMileage: ListingMileageFact | null =
     lastListing && listingKm != null

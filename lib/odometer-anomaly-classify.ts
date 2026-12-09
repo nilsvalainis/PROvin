@@ -422,13 +422,18 @@ export function countChartMileageReadings(rows: UnifiedMileageRow[]): number {
  */
 export function selectLatestConfirmedMileageRow<T extends UnifiedMileageRow>(rows: T[]): T | null {
   const exclude = analyzeUnifiedMileageAnomalies(rows).chartExcludeSourceOrders;
-  const visible = sortMileageChronological(rows).filter((r) => {
-    if (exclude.has(r.sourceOrder)) return false;
-    if (parseOdometerKm(r.odometer) == null) return false;
-    if (r.sortableTime === Number.NEGATIVE_INFINITY) return false;
-    return !isListingMileageSource(r);
-  }) as T[];
-  return visible[visible.length - 1] ?? null;
+  const pick = (parse: (raw: string) => number | null): T | null => {
+    const visible = sortMileageChronological(rows).filter((r) => {
+      if (exclude.has(r.sourceOrder)) return false;
+      if (parse(r.odometer) == null) return false;
+      if (r.sortableTime === Number.NEGATIVE_INFINITY) return false;
+      return !isListingMileageSource(r);
+    }) as T[];
+    return visible[visible.length - 1] ?? null;
+  };
+  // 09.12 (Porsche Cayenne 2026): jaunam auto visi rādījumi < 100 km (PDI 8 km, TA 15 km) - `parseOdometerKm`
+  // tos atmet, kartītē bija «Nav datu». Rezerve: ja nav neviena rādījuma ≥ 100 km, ņem jaunāko piegādes rādījumu.
+  return pick(parseOdometerKm) ?? pick(parseChartOdometerKm);
 }
 
 const LATEST_CONFIRMED_LABEL_WINDOW_MS = 62 * 24 * 60 * 60 * 1000;
@@ -443,13 +448,13 @@ export function resolveLatestConfirmedMileage(
 ): { row: UnifiedMileageRow; sourceLabel: string } | null {
   const raw = selectLatestConfirmedMileageRow(rows);
   if (!raw) return null;
-  const km = parseOdometerKm(raw.odometer);
+  const km = parseChartOdometerKm(raw.odometer);
   const own = raw.sourceLabel.trim().toLowerCase();
   const display = prepareUnifiedMileageDisplayRows(rows).find(
     (d) =>
       d.sourceLabels.some((l) => l.trim().toLowerCase() === own) &&
       Math.abs(d.sortableTime - raw.sortableTime) <= LATEST_CONFIRMED_LABEL_WINDOW_MS &&
-      (parseOdometerKm(d.odometer) === km || d.date.trim() === raw.date.trim()),
+      (parseChartOdometerKm(d.odometer) === km || d.date.trim() === raw.date.trim()),
   );
   // 08.12 (BMW M340d): apvienotajā rindā var būt vairāki ne-sludinājuma avoti ar SAVIEM datumiem (carVertical 07.2025,
   // AutoDNA 23.07.2025). Datums nāk no `raw`, tāpēc arī nosaukums - no `raw` (citādi «23.07.2025, carVertical»).
