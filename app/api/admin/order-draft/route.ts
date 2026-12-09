@@ -23,6 +23,7 @@ import { parseVehicleAiFromWorkspaceRecord } from "@/lib/vehicle-ai-extraction-p
 import { sourceBlockWipesSnapshotField } from "@/lib/admin-source-block-wipes";
 import { deletedPhotoIdsSnapshotField } from "@/lib/admin-photo-tombstones";
 import { clearedFieldsSnapshotField } from "@/lib/admin-cleared-fields";
+import { explicitClearedFieldsFromWorkspaceBody } from "@/lib/admin-order-draft-explicit-clear";
 import {
   parseTechnicalRiskMap,
   technicalRiskMapSnapshotField,
@@ -185,7 +186,7 @@ function parseOrderEditsObject(v: unknown): OrderDraftOrderEdits | null {
   return out;
 }
 
-function parseWorkspaceBody(v: unknown): OrderDraftWorkspaceBody | undefined {
+function parseWorkspaceBody(v: unknown, hasExpectedRevision = true): OrderDraftWorkspaceBody | undefined {
   if (!v || typeof v !== "object") return undefined;
   const o = v as Record<string, unknown>;
   if (!o.sourceBlocks || typeof o.sourceBlocks !== "object") return undefined;
@@ -207,7 +208,7 @@ function parseWorkspaceBody(v: unknown): OrderDraftWorkspaceBody | undefined {
     incidentPhotos: Array.isArray(o.incidentPhotos) ? o.incidentPhotos : undefined,
     ...sourceBlockWipesSnapshotField(o.sourceBlockWipes),
     ...deletedPhotoIdsSnapshotField(o.deletedPhotoIds),
-    ...clearedFieldsSnapshotField(o.clearedFields),
+    ...clearedFieldsSnapshotField(explicitClearedFieldsFromWorkspaceBody(o, hasExpectedRevision, Date.now())),
     ...technicalRiskMapSnapshotField(parseTechnicalRiskMap(o.technicalRiskMap)),
     ...odometerAnomalyOverridesSnapshotField(parseOdometerAnomalyOverrides(o.odometerAnomalyOverrides)),
     ...contradictionFeedbackSnapshotField(parseContradictionFeedback(o.contradictionFeedback)),
@@ -257,7 +258,7 @@ export async function PATCH(req: Request) {
       if (b.workspace === null) {
         patch.workspace = null;
       } else {
-        const w = parseWorkspaceBody(b.workspace);
+        const w = parseWorkspaceBody(b.workspace, typeof b.expectedWorkspaceRevision === "number");
         if (!w) {
           return NextResponse.json({ error: "invalid_workspace" }, { status: 400 });
         }
