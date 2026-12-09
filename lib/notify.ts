@@ -9,6 +9,23 @@ import {
 
 export type OrderPayload = OrderEmailPayload;
 
+/** Telegram Bot API HTTP (nekarā admin atbildi ilgāk par ~10 s). */
+export const TELEGRAM_FETCH_TIMEOUT_MS = 10_000;
+
+export async function postTelegramBotMessage(
+  body: Record<string, unknown>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Response> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) throw new Error("telegram_not_configured");
+  return fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TELEGRAM_FETCH_TIMEOUT_MS),
+  });
+}
+
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -43,18 +60,11 @@ export async function notifyAdminTelegram(payload: OrderPayload): Promise<void> 
   const chatId = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chatId) return;
 
-  const url = `https://api.telegram.org/bot${token}/sendMessage`;
-  const body = {
+  const res = await postTelegramBotMessage({
     chat_id: chatId,
     text: formatAdminTelegramOrderMessage(payload),
-    parse_mode: "HTML" as const,
+    parse_mode: "HTML",
     disable_web_page_preview: true,
-  };
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
   });
 
   if (!res.ok) {
@@ -111,15 +121,11 @@ export async function notifyAdminAuditSlaWarning(opts: {
       `<b>Atlicis:</b> ${escapeHtml(opts.remainingLabel)}`,
       `<b>Admin:</b> ${escapeHtml(opts.adminUrl)}`,
     ].join("\n");
-    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      }),
+    const res = await postTelegramBotMessage({
+      chat_id: chatId,
+      text,
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
     });
     if (!res.ok) {
       const t = await res.text();

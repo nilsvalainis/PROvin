@@ -76,12 +76,13 @@ export async function POST(req: Request) {
   // Izņēmuma kontakti ir publiskā repo: bez admin sesijas tie limitu neapiet.
   const exempt = isListingPeekRateLimitExempt(email, phone) && (await getAdminSession());
   if (!exempt) {
-    const burst = await checkRateLimit(`listing-peek-burst:${ip}`, BURST_MAX, BURST_WINDOW_MS);
+    const [burst, day] = await Promise.all([
+      checkRateLimit(`listing-peek-burst:${ip}`, BURST_MAX, BURST_WINDOW_MS),
+      checkRateLimit(`listing-peek-day:${ip}`, DAY_MAX, DAY_WINDOW_MS),
+    ]);
     if (!burst.ok) {
       return rateLimitedJson(burst.retryAfterSec, "rate_limited");
     }
-
-    const day = await checkRateLimit(`listing-peek-day:${ip}`, DAY_MAX, DAY_WINDOW_MS);
     if (!day.ok) {
       return rateLimitedJson(day.retryAfterSec, "ip_rate_limited");
     }
@@ -108,11 +109,16 @@ export async function POST(req: Request) {
     }
   });
 
-  await sendAdminPush(adminPushQuickEvalMessage({ id: created.entry.id, vin: created.entry.vin ?? null }));
-
   const adminTo = getAdminOrderNotifyEmail();
-  if (adminTo && isSmtpConfigured()) {
-    try {
+  const notifyResults = await Promise.allSettled([
+    sendAdminPush(adminPushQuickEvalMessage({ id: created.entry.id, vin: created.entry.vin ?? null })),
+    (async () => {
+      if (!adminTo || !isSmtpConfigured()) {
+        console.warn(
+          "[listing-peek] SMTP / admin e-pasts nav konfigurēts - pieprasījums saglabāts bez paziņojuma.",
+        );
+        return;
+      }
       await sendListingPeekLeadEmail({
         adminTo,
         email: created.entry.email,
@@ -122,13 +128,10 @@ export async function POST(req: Request) {
         heardAbout: heardAboutDisplayLabel(created.entry.heardAbout, "lv"),
         id: created.entry.id,
       });
-    } catch (e) {
-      console.error("[listing-peek] notify email failed:", e);
-    }
-  } else {
-    console.warn(
-      "[listing-peek] SMTP / admin e-pasts nav konfigurēts — pieprasījums saglabāts bez paziņojuma.",
-    );
+    })(),
+  ]);
+  for (const r of notifyResults) {
+    if (r.status === "rejected") console.error("[listing-peek] notify failed:", r.reason);
   }
 
   return NextResponse.json({ ok: true, id: created.entry.id });

@@ -387,10 +387,14 @@ async function hydrateMissingEntries(index: DealerCheckIndex): Promise<DealerChe
   const known = new Set(index.entries.map((row) => row.id));
   const missing = index.ids.filter((id) => !known.has(id));
   if (missing.length === 0) return index.entries;
+  const hydrated = await Promise.all(
+    missing.map(async (id) => {
+      const rec = await readDealerCheck(id);
+      return rec ? dealerCheckHistoryEntryFromRecord(rec) : null;
+    }),
+  );
   let changed = false;
-  for (const id of missing) {
-    const rec = await readDealerCheck(id);
-    const entry = rec ? dealerCheckHistoryEntryFromRecord(rec) : null;
+  for (const entry of hydrated) {
     if (!entry) continue;
     index.entries.push(entry);
     changed = true;

@@ -62,21 +62,24 @@ export async function loadAdminBadgeCounts(): Promise<AdminBadgeCounts> {
   const { activeCount, overdueCount, urgentCount } = countAdminActiveOrders(activeRows, nowMs);
   const proHome = summarizeProHome(activeRows, nowMs);
 
-  let irissMatchCount = 0;
-  try {
-    const { loadIrissListingMatchState } = await import("@/lib/iriss-listing-match-store");
-    irissMatchCount = (await loadIrissListingMatchState()).unseenCount;
-  } catch {
-    irissMatchCount = 0;
-  }
-
-  let irissLogisticsCount = 0;
-  try {
-    const { countActiveLogisticsOrders } = await import("@/lib/iriss-logistics-store");
-    irissLogisticsCount = await countActiveLogisticsOrders();
-  } catch {
-    irissLogisticsCount = 0;
-  }
+  const [irissMatchCount, irissLogisticsCount] = await Promise.all([
+    (async () => {
+      try {
+        const { loadIrissListingMatchState } = await import("@/lib/iriss-listing-match-store");
+        return (await loadIrissListingMatchState()).unseenCount;
+      } catch {
+        return 0;
+      }
+    })(),
+    (async () => {
+      try {
+        const { countActiveLogisticsOrders } = await import("@/lib/iriss-logistics-store");
+        return await countActiveLogisticsOrders();
+      } catch {
+        return 0;
+      }
+    })(),
+  ]);
 
   return { openCount, openOldestAt, unseenCount, activeCount, overdueCount, urgentCount, irissMatchCount, irissLogisticsCount, proHome };
 }

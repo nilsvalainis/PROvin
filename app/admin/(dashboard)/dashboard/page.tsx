@@ -152,7 +152,25 @@ export default async function AdminOrdersPage({
     };
   });
   // Dīlera datu ielases problēmas sarakstā (Nils 20.11) + telefona ielases indikācija (22.11 makets v3).
-  const ingestInfo = await loadAdminOrderIngests(ordersWithInvoice, draftSummaries);
+  const dealerAlertSince = Math.floor(Date.now() / 1000) - 60 * 24 * 3600;
+  const archiveIds = ordersWithInvoice
+    .filter(
+      (o) =>
+        !o.isB2bPack &&
+        o.created >= dealerAlertSince &&
+        isDealerDataAutoFetchOrder({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal }),
+    )
+    .map((o) => o.id);
+  const [ingestInfo, archivePairs] = await Promise.all([
+    loadAdminOrderIngests(ordersWithInvoice, draftSummaries),
+    Promise.all(
+      archiveIds.map(async (id) => {
+        const doc = await readAuctionArchiveOffer(id).catch(() => null);
+        if (doc && doc.status !== "withdrawn") return [id, doc.status] as const;
+        return null;
+      }),
+    ),
+  ]);
   const ordersWithDealerAlert = ordersWithInvoice.map((o) => {
     const info = ingestInfo.get(o.id);
     const label = info?.dealerJobAlert ?? null;
@@ -166,22 +184,10 @@ export default async function AdminOrdersPage({
     };
   });
   // Izsoļu arhīva piedāvājumi (Nils 23.11): statuss sarakstā; «Nav nosūtīts» vietā, ja piedāvājums ir.
-  const dealerAlertSince = Math.floor(Date.now() / 1000) - 60 * 24 * 3600;
-  const archiveIds = ordersWithInvoice
-    .filter(
-      (o) =>
-        !o.isB2bPack &&
-        o.created >= dealerAlertSince &&
-        isDealerDataAutoFetchOrder({ checkoutLine: o.checkoutLine, amountTotalCents: o.amountTotal }),
-    )
-    .map((o) => o.id);
   const archiveStatus = new Map<string, AuctionArchiveStatus>();
-  await Promise.all(
-    archiveIds.map(async (id) => {
-      const doc = await readAuctionArchiveOffer(id).catch(() => null);
-      if (doc && doc.status !== "withdrawn") archiveStatus.set(id, doc.status);
-    }),
-  );
+  for (const pair of archivePairs) {
+    if (pair) archiveStatus.set(pair[0], pair[1]);
+  }
   const ordersWithArchive = ordersWithDealerAlert.map((o) => {
     const st = archiveStatus.get(o.id);
     if (!st) return o;
