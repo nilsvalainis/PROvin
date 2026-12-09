@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       {
         error: "blob_disabled",
         message:
-          "BLOB_READ_WRITE_TOKEN nav iestatīts — lielus portfeļa PDF nevar augšupielādēt caur Blob. Vercel → Environment Variables (vai lokāli .env.local).",
+          "BLOB_READ_WRITE_TOKEN nav iestatīts - lielus portfeļa PDF nevar augšupielādēt caur Blob. Vercel → Environment Variables (vai lokāli .env.local).",
       },
       { status: 503 },
     );

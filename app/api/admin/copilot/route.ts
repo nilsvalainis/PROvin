@@ -189,14 +189,14 @@ function copilotSourceLabel(key: CopilotSourceKey): string {
 
 function describeAction(a: CopilotAction): string {
   if (a.type === "upsert_incident") {
-    return `${a.source} · negadījums ${a.date || "—"} · ${a.lossAmount || "—"} · ${a.country || "—"} (${a.confidence})`;
+    return `${a.source} · negadījums ${a.date || "-"} · ${a.lossAmount || "-"} · ${a.country || "-"} (${a.confidence})`;
   }
   if (a.type === "upsert_mileage") {
-    return `${a.source} · nobraukums ${a.date || "—"} · ${a.odometer || "—"} km · ${a.country || "—"} (${a.confidence})`;
+    return `${a.source} · nobraukums ${a.date || "-"} · ${a.odometer || "-"} km · ${a.country || "-"} (${a.confidence})`;
   }
   if (a.type === "upsert_vehicle_history_timeline_row") {
     const odo = a.odometer?.trim() ? ` · ${a.odometer} km` : "";
-    return `${a.source} · laikposma fakts ${a.date || "—"}${odo} · ${a.description || "—"} · ${a.country || "—"} (${a.confidence})`;
+    return `${a.source} · laikposma fakts ${a.date || "-"}${odo} · ${a.description || "-"} · ${a.country || "-"} (${a.confidence})`;
   }
   if (a.type === "set_service_history") {
     const lines = a.text.trim().split(/\n+/).filter(Boolean).length;
@@ -204,7 +204,7 @@ function describeAction(a: CopilotAction): string {
   }
   if (a.type === "upsert_service_work") {
     const place = a.location.trim() ? ` · ${a.location.slice(0, 40)}` : "";
-    return `auto_records · apkope ${a.date || "—"} · ${a.odometer || "—"} km${place} · ${a.works.slice(0, 60)} (${a.confidence})`;
+    return `auto_records · apkope ${a.date || "-"} · ${a.odometer || "-"} km${place} · ${a.works.slice(0, 60)} (${a.confidence})`;
   }
   if (a.type === "set_dealer_vehicle_info") {
     return `auto_records · dīlera dati: ${Object.keys(a.vehicleInfo).join(", ")} (${a.confidence})`;
@@ -421,7 +421,7 @@ export async function POST(req: Request) {
           return NextResponse.json(
             {
               error: "file_too_large",
-              detail: `Kopā pārāk daudz PDF vienam AI pieprasījumam (maks. ~${Math.round(PDF_AI_INLINE_MAX_TOTAL_BYTES / (1024 * 1024))} MB) — sadali pa vairākiem izsaukumiem`,
+              detail: `Kopā pārāk daudz PDF vienam AI pieprasījumam (maks. ~${Math.round(PDF_AI_INLINE_MAX_TOTAL_BYTES / (1024 * 1024))} MB) - sadali pa vairākiem izsaukumiem`,
             },
             { status: 413 },
           );
@@ -567,7 +567,7 @@ export async function POST(req: Request) {
         } catch (vendorErr) {
           const detail = vendorErr instanceof Error ? vendorErr.message : "unknown";
           console.warn(`${LOG_PREFIX} vendor_pdf_failed`, { fileName: pdf.fileName, detail });
-          vendorAgentNotes.push(`„${pdf.fileName}” — avota aģents neizdevās (${detail}).`);
+          vendorAgentNotes.push(`„${pdf.fileName}” - avota aģents neizdevās (${detail}).`);
         }
         continue;
       }
@@ -705,7 +705,7 @@ export async function POST(req: Request) {
               : equipmentPasteOnly
               ? "Komplektācijas saraksts ielasīts oficiālā dīlera tabulā (Kods + Apraksts). Pārbaudi OFICIĀLĀ DĪLERA DATI."
               : [...vendorAgentNotes, ...csddImportNotes].filter(Boolean).join("\n") ||
-                "PDF apstrādāts — pārbaudi avota laukus, ja kaut kas trūkst.",
+                "PDF apstrādāts - pārbaudi avota laukus, ja kaut kas trūkst.",
           actions: carinfoPasteActions,
           clarificationNeeded: "",
         }

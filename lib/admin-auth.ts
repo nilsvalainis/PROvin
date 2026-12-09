@@ -168,13 +168,13 @@ export function adminAuthConfigured(): boolean {
   return Boolean(s.length >= 16 && u.length >= 1 && p.length >= 1);
 }
 
-/** Īss iemesls, kāpēc nav `adminAuthConfigured` — galvenokārt produkcijai. */
+/** Īss iemesls, kāpēc nav `adminAuthConfigured` - galvenokārt produkcijai. */
 export function adminAuthMissingReason(): string | null {
   if (adminAuthConfigured()) return null;
   if (!isProduction()) {
     const s = process.env.ADMIN_SECRET?.trim() ?? "";
     if (s && s.length < 16) {
-      return `ADMIN_SECRET ir pārāk īss (${s.length}/16 rakstzīmes — vajag vismaz 16 vai noņem to, lai izmantotu lokālo noklusējumu).`;
+      return `ADMIN_SECRET ir pārāk īss (${s.length}/16 rakstzīmes - vajag vismaz 16 vai noņem to, lai izmantotu lokālo noklusējumu).`;
     }
     return "Administratora parametri nav pieejami.";
   }
@@ -182,7 +182,7 @@ export function adminAuthMissingReason(): string | null {
   const u = process.env.ADMIN_USERNAME?.trim() ?? "";
   const p = process.env.ADMIN_PASSWORD ?? "";
   if (!s) return "ADMIN_SECRET nav iestatīts vai ir tukšs.";
-  if (s.length < 16) return `ADMIN_SECRET ir pārāk īss (${s.length}/16 rakstzīmes — vajag vismaz 16).`;
+  if (s.length < 16) return `ADMIN_SECRET ir pārāk īss (${s.length}/16 rakstzīmes - vajag vismaz 16).`;
   if (!u) return "ADMIN_USERNAME nav iestatīts vai ir tukšs.";
   if (!p) return "ADMIN_PASSWORD nav iestatīts vai ir tukšs.";
   return "Administratora parametri nav pilnīgi.";
