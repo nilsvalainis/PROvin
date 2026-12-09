@@ -36,6 +36,7 @@ import {
 import {
   computeLatviaRegistrationTenure,
   formatLatviaTenureShort,
+  LATVIA_TENURE_DEREGISTERED,
   LATVIA_TENURE_NO_EXACT_DATE,
 } from "@/lib/latvia-registration-tenure";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
@@ -715,11 +716,20 @@ export function computeProvinInfoBannersFromPayloadSlice(
       kind: "lv_registration_tenure",
       text: tenure.sentence,
       label: "Reģistrācija Latvijā",
-      value:
-        !tenure.exact && tenure.daysRegistered === 0
+      // 09.12: noņemts no uzskaites - ilgums līdz noņemšanas datumam («18.06.2026 - 25.06.2026»), ne «kopš … (šodien)».
+      value: tenure.deregistered
+        ? tenure.endDateDisplay
+          ? `${tenure.endApprox ? "≤ " : ""}${formatLatviaTenureShort(tenure.daysRegistered, tenure.monthsRegistered, lang)}`
+          : (LATVIA_TENURE_DEREGISTERED[lang] ?? LATVIA_TENURE_DEREGISTERED.lv)
+        : !tenure.exact && tenure.daysRegistered === 0
           ? (LATVIA_TENURE_NO_EXACT_DATE[lang] ?? LATVIA_TENURE_NO_EXACT_DATE.lv)
           : formatLatviaTenureShort(tenure.daysRegistered, tenure.monthsRegistered, lang),
-      note: tenure.firstDateDisplay ? `Kopš ${tenure.firstDateDisplay}` : "",
+      note:
+        tenure.deregistered && tenure.endDateDisplay && tenure.firstDateDisplay
+          ? `${tenure.firstDateDisplay} - ${tenure.endDateDisplay}`
+          : tenure.firstDateDisplay
+            ? `Kopš ${tenure.firstDateDisplay}`
+            : "",
     });
   }
 

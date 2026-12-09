@@ -15,6 +15,7 @@ import { formatSourceDatePreservingMonth } from "@/lib/auto-records-paste-parse"
 import { isLatviaCountryName } from "@/lib/country-names-lv";
 import { ownerFirstRegistrationInLatvia } from "@/lib/csdd-extended-parse";
 import { parseMileageDateForSort } from "@/lib/unified-mileage";
+import { resolveLatviaDeregistration } from "@/lib/latvia-deregistration";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 
 export type LatviaRegistrationTenure = {
@@ -28,6 +29,14 @@ export type LatviaRegistrationTenure = {
    * 26.11 (Mercedes SE→DK→LV): «0 dienas, kopš 26.11.2026» no šodienas apskates bija maldinoši.
    */
   exact: boolean;
+  /**
+   * 09.12: auto noņemts no uzskaites - ilgums beidzas šajā datumā (DD.MM.YYYY), nevis šodien.
+   * `endApprox` - datums ir tikai augšējā robeža (CSDD «atļauts piedalīties ceļu satiksmē līdz …»).
+   * `deregistered` bez `endDateDisplay` - noņemts, datums nav zināms (ilgumu nerāda).
+   */
+  deregistered?: boolean;
+  endDateDisplay?: string;
+  endApprox?: boolean;
 };
 
 export type LatviaRegistrationTenureInput = {
@@ -101,6 +110,14 @@ export const LATVIA_TENURE_NO_EXACT_DATE: Record<ClientReportLang, string> = {
   de: "Kein genaues Datum",
 };
 
+/** Kartītes vērtība, ja auto noņemts no uzskaites, bet noņemšanas datums nav zināms. */
+export const LATVIA_TENURE_DEREGISTERED: Record<ClientReportLang, string> = {
+  lv: "Noņemts no uzskaites",
+  en: "Deregistered",
+  ru: "Снят с учёта",
+  de: "Abgemeldet",
+};
+
 export function formatLatviaTenureShort(days: number, months: number, lang: ClientReportLang = "lv"): string {
   const u = TENURE_UNITS[lang] ?? TENURE_UNITS.lv;
   const d = Math.max(0, Math.floor(days));
@@ -169,16 +186,30 @@ export function computeLatviaRegistrationTenure(
 
   const oldest = candidates.reduce((a, b) => (a.sortable <= b.sortable ? a : b));
   const ref = input.referenceDate ?? new Date();
-  const days = daysBetweenUtc(oldest.sortable, ref.getTime());
-  const months = monthsBetweenUtc(oldest.sortable, ref.getTime());
+  // 09.12: noņemts no uzskaites (eksports) - ilgums līdz noņemšanas datumam, ne līdz šodienai.
+  const dereg = resolveLatviaDeregistration({
+    csddForm: input.csddForm,
+    manualVendorBlocks: input.manualVendorBlocks,
+    sinceMs: oldest.sortable,
+    nowMs: ref.getTime(),
+  });
+  const endMs = dereg?.t ?? ref.getTime();
+  const days = daysBetweenUtc(oldest.sortable, endMs);
+  const months = monthsBetweenUtc(oldest.sortable, endMs);
   const firstDateDisplay = formatDisplayDate(oldest.dateRaw);
   const usedSources = [...new Set(candidates.map((c) => c.source))];
 
   const exact = hasExactLatviaRegistrationDate(input.csddForm);
-  const sentence =
-    !exact && days === 0
+  const durationLv = `${days} ${lvDienaLabel(days)} (${months} ${lvMenesisForm(months)})`;
+  const sentence = dereg
+    ? dereg.t == null
+      ? `Transportlīdzeklis ir noņemts no uzskaites Latvijā (reģistrēts kopš ${firstDateDisplay}); noņemšanas datums nav zināms.`
+      : dereg.approx
+        ? `Saskaņā ar mūsu rīcībā esošajiem datiem transportlīdzeklis Latvijā bija reģistrēts no ${firstDateDisplay} un ir noņemts no uzskaites; atļauts piedalīties ceļu satiksmē līdz ${dereg.dateDisplay} - ne ilgāk kā ${durationLv}.`
+        : `Saskaņā ar mūsu rīcībā esošajiem datiem transportlīdzeklis Latvijā bija reģistrēts ${durationLv} - no ${firstDateDisplay} līdz ${dereg.dateDisplay}, kad noņemts no uzskaites.`
+    : !exact && days === 0
       ? `Precīzs reģistrācijas datums Latvijā nav zināms; agrākais Latvijas ieraksts ir ${firstDateDisplay}.`
-      : `Saskaņā ar mūsu rīcībā esošajiem datiem transportlīdzeklis Latvijā ir reģistrēts ${days} ${lvDienaLabel(days)} (${months} ${lvMenesisForm(months)}).`;
+      : `Saskaņā ar mūsu rīcībā esošajiem datiem transportlīdzeklis Latvijā ir reģistrēts ${durationLv}.`;
 
   return {
     firstDateDisplay,
@@ -187,5 +218,8 @@ export function computeLatviaRegistrationTenure(
     sentence,
     sourceLabels: usedSources,
     exact,
+    ...(dereg
+      ? { deregistered: true, endDateDisplay: dereg.dateDisplay, endApprox: dereg.approx }
+      : null),
   };
 }

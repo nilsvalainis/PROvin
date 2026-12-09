@@ -6,6 +6,11 @@ import { describe, expect, it } from "vitest";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import { resolvePdfLatestOdometerReading } from "@/lib/pdf-report-summary";
+import { computeProvinInfoBannersFromPayloadSlice } from "@/lib/provin-alert-banners";
+import { computeLatviaRegistrationTenure } from "@/lib/latvia-registration-tenure";
+import { buildCsddOwnerMileageBlockHtml } from "@/lib/owner-mileage-block-html";
+import { buildOwnerMileagePeriods, formatOwnerMileageFactLines, ownerMileageInputFromCsdd } from "@/lib/owner-mileage-periods";
+import type { ClientManualVendorBlockPdf } from "@/lib/admin-source-blocks";
 
 describe("1) jauna auto odometra kartīte (rādījumi < 100 km)", () => {
   it("kartītē jaunākais rādījums 15 km, nevis «Nav datu»", () => {
@@ -35,5 +40,98 @@ describe("1) jauna auto odometra kartīte (rādījumi < 100 km)", () => {
     };
     const latest = resolvePdfLatestOdometerReading({ csddForm: blocks.csdd });
     expect(latest?.odometer).toMatch(/181\s?500/);
+  });
+});
+
+
+const NOW = Date.UTC(2026, 11, 9);
+
+function exportedCsdd() {
+  const csdd = createDefaultSourceBlocks().csdd;
+  return {
+    ...csdd,
+    registrationStatus: "Noņemts no uzskaites, atļauts piedalīties ceļu satiksmē līdz 30.06.2026",
+    firstRegistrationLatvia: "18.06.2026",
+    ownerRegistrationEvents: [{ date: "18.06.2026", label: "Pirmā reģistrācija Latvijā" }],
+    mileageHistory: [{ date: "18.06.2026", odometer: "15", country: "Latvija" }],
+  };
+}
+
+const autodnaExport: ClientManualVendorBlockPdf = {
+  title: "AutoDNA",
+  mileageRows: [],
+  incidentRows: [],
+  comments: "",
+  vehicleHistoryTimeline: [
+    { date: "18.06.2026", country: "Latvija", description: "Reģistrēts" },
+    { date: "25.06.2026", country: "Latvija", description: "Noņemts no uzskaites (eksports)" },
+  ],
+};
+
+describe("2) noņemts no uzskaites - ilgums līdz noņemšanai, ne «šodien»", () => {
+  it("kartīte «Reģistrācija Latvijā»: 7 dienas, 18.06.2026 - 25.06.2026 (LV un RU)", () => {
+    const t = computeLatviaRegistrationTenure({
+      csddForm: exportedCsdd(),
+      manualVendorBlocks: [autodnaExport],
+      referenceDate: new Date(NOW),
+    });
+    expect(t?.daysRegistered).toBe(7);
+    expect(t?.endDateDisplay).toBe("25.06.2026");
+    expect(t?.sentence).toContain("no 18.06.2026 līdz 25.06.2026");
+    const lv = computeProvinInfoBannersFromPayloadSlice(
+      { csddForm: exportedCsdd(), manualVendorBlocks: [autodnaExport] },
+      new Date(NOW),
+      "lv",
+    )[0];
+    expect(lv?.value).toBe("7 dienas");
+    expect(lv?.note).toBe("18.06.2026 - 25.06.2026");
+    const ru = computeProvinInfoBannersFromPayloadSlice(
+      { csddForm: exportedCsdd(), manualVendorBlocks: [autodnaExport] },
+      new Date(NOW),
+      "ru",
+    )[0];
+    expect(ru?.value).toBe("7 дн.");
+    expect(ru?.note).not.toMatch(/Kopš|С /);
+  });
+
+  it("bez avota datuma - CSDD «līdz 30.06.2026» kā augšējā robeža (≤), nevis līdz šodienai", () => {
+    const lv = computeProvinInfoBannersFromPayloadSlice({ csddForm: exportedCsdd() }, new Date(NOW), "lv")[0];
+    expect(lv?.value).toBe("≤ 12 dienas");
+    expect(lv?.note).toBe("18.06.2026 - 30.06.2026");
+    expect(lv?.value).not.toMatch(/mēn/);
+  });
+
+  it("noņemts bez jebkāda datuma - «Noņemts no uzskaites», ne ilgums līdz šodienai", () => {
+    const csdd = { ...exportedCsdd(), registrationStatus: "Noņemts no uzskaites" };
+    const ru = computeProvinInfoBannersFromPayloadSlice({ csddForm: csdd }, new Date(NOW), "ru")[0];
+    expect(ru?.value).toBe("Снят с учёта");
+  });
+
+  it("reģistrēts auto - bez izmaiņām (ilgums līdz šodienai)", () => {
+    const csdd = { ...exportedCsdd(), registrationStatus: "Reģistrēts" };
+    const lv = computeProvinInfoBannersFromPayloadSlice({ csddForm: csdd }, new Date(NOW), "lv")[0];
+    expect(lv?.value).toBe("5 mēn.");
+    expect(lv?.note).toBe("Kopš 18.06.2026");
+  });
+
+  it("īpašnieku bloks: 1. īpašnieks 18.06.2026-25.06.2026, nevis «kopš … šodien»", () => {
+    const input = ownerMileageInputFromCsdd(exportedCsdd(), [], NOW, undefined, [autodnaExport]);
+    const r = buildOwnerMileagePeriods(input!);
+    const o = r!.owners[0]!;
+    expect(o.current).toBe(false);
+    expect(o.deregistered).toBe(true);
+    expect(o.days).toBe(7);
+    const facts = formatOwnerMileageFactLines(r).join("\n");
+    expect(facts).toContain("25.06.2026 (noņemts no uzskaites)");
+    expect(facts).not.toContain("šodien");
+    for (const lang of ["lv", "ru"] as const) {
+      const html = buildCsddOwnerMileageBlockHtml(exportedCsdd(), [], {
+        nowMs: NOW,
+        lang,
+        manualVendorBlocks: [autodnaExport],
+      });
+      expect(html).toContain("18.06.2026-25.06.2026");
+      expect(html).not.toContain("pdf-own-col--cur");
+    }
   });
 });

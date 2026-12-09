@@ -20,7 +20,8 @@
  * tie iet AI faktu lapā (`formatOwnerMileageFactLines`).
  */
 
-import type { CsddFormFields } from "@/lib/admin-source-blocks";
+import type { ClientManualVendorBlockPdf, CsddFormFields } from "@/lib/admin-source-blocks";
+import { resolveLatviaDeregistration } from "@/lib/latvia-deregistration";
 import type { CsddOwnerChangeRow } from "@/lib/csdd-extended-parse";
 import { isCsddFirstRegistrationInLatviaLabel } from "@/lib/csdd-extended-parse";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
@@ -71,6 +72,11 @@ export type OwnerMileageInput = {
   /** Datēti ieraksti ar valsti (laikjosla + avotu rindas bez km); rādījumu valstis pieskaita automātiski. */
   countryRecords?: readonly OwnerMileageCountryRecord[];
   nowMs?: number;
+  /**
+   * 09.12: auto noņemts no uzskaites Latvijā (eksports) - pēdējais īpašnieks beidzas šajā datumā (UTC ms),
+   * nevis «šodien». Sk. `resolveLatviaDeregistration`.
+   */
+  deregisteredMs?: number | null;
 };
 
 export type OwnerMileageDropFact = { fromT: number; fromKm: number; toT: number; toKm: number };
@@ -103,6 +109,8 @@ export type OwnerMileagePeriod = {
   countryProvenFromT?: number;
   /** Ārvalstu posms pirms pierādītās valsts - valsts nav zināma. */
   countryUnknown?: boolean;
+  /** 09.12: pēdējais īpašnieks slēgts, jo auto noņemts no uzskaites (t1 = noņemšanas datums, ne šodiena). */
+  deregistered?: boolean;
 };
 
 export type OwnerMileageResult = {
@@ -184,8 +192,11 @@ export function ownerMileageInputFromCsdd(
   readings: readonly OwnerMileageReading[],
   nowMs?: number,
   countryRecords?: readonly OwnerMileageCountryRecord[],
+  /** 09.12: avotu laikposmi (AutoDNA / carVertical) - precīzam noņemšanas no uzskaites datumam. */
+  manualVendorBlocks?: readonly ClientManualVendorBlockPdf[] | null,
 ): OwnerMileageInput | null {
   if (!csdd) return null;
+  const dereg = resolveLatviaDeregistration({ csddForm: csdd, manualVendorBlocks, nowMs });
   return {
     ownerEvents: csdd.ownerRegistrationEvents ?? [],
     ownerCountLatvia: csdd.ownerCountLatvia,
@@ -196,6 +207,7 @@ export function ownerMileageInputFromCsdd(
     readings: withCsddInspectionReading(csdd, readings),
     ...(countryRecords ? { countryRecords } : null),
     nowMs,
+    ...(dereg?.t != null ? { deregisteredMs: dereg.t } : null),
   };
 }
 
@@ -553,15 +565,26 @@ export function buildOwnerMileagePeriods(input: OwnerMileageInput): OwnerMileage
   }
 
   const owners: OwnerMileagePeriod[] = [];
+  const lastEvT = evTs[evTs.length - 1]!;
+  const deregT =
+    input.deregisteredMs != null && Number.isFinite(input.deregisteredMs)
+      ? startOfDayUtc(input.deregisteredMs)
+      : null;
+  // 09.12: noņemts no uzskaites pēc pēdējās īpašnieka maiņas - pēdējais posms slēgts noņemšanas datumā.
+  const closedT = deregT != null && deregT >= lastEvT && deregT <= nowT ? deregT : null;
   for (let i = 0; i < evTs.length; i++) {
     const t0 = evTs[i]!;
     const isLast = i === evTs.length - 1;
-    const t1 = isLast ? nowT : evTs[i + 1]!;
-    const k = periodKm(bv.get(t0) ?? null, isLast ? null : (bv.get(t1) ?? null), isLast, series);
+    const isCurrent = isLast && closedT == null;
+    const t1 = isLast ? (closedT ?? nowT) : evTs[i + 1]!;
+    // Slēgtam pēdējam posmam km - līdz pēdējam rādījumam līdz noņemšanas datumam (tāpat kā pašreizējam).
+    const k = !isLast
+      ? periodKm(bv.get(t0) ?? null, bv.get(t1) ?? null, false, series)
+      : periodKm(bv.get(t0) ?? null, null, true, isCurrent ? series : series.filter((r) => r.t <= t1 + DAY_MS));
     owners.push({
       kind: "owner",
       n: i + 1,
-      current: isLast,
+      current: isCurrent,
       t0,
       t1,
       startYearOnly: false,
@@ -574,6 +597,7 @@ export function buildOwnerMileagePeriods(input: OwnerMileageInput): OwnerMileage
       start: k.start,
       end: k.end,
       country: "",
+      ...(isLast && closedT != null ? { deregistered: true } : null),
     });
   }
 
@@ -664,9 +688,10 @@ export function collectOwnerMileageFacts(r: OwnerMileageResult): OwnerMileageFac
   const uniq = drops.filter(
     (d, i) => drops.findIndex((x) => x.drop.fromT === d.drop.fromT && x.drop.toT === d.drop.toT) === i,
   );
-  const missing = r.owners.filter((o) => o.km == null && !o.drop && !o.current).map((o) => o.n);
+  const missing = r.owners.filter((o) => o.km == null && !o.drop && !o.current && !o.deregistered).map((o) => o.n);
   const cur = r.owners.find((o) => o.current);
-  const short = r.owners.filter((o) => !o.current && o.days < OWNER_MILEAGE_SHORT_DAYS);
+  // Noņemšana no uzskaites nav īpašnieka maiņa - slēgtais pēdējais posms nav «īss īpašums».
+  const short = r.owners.filter((o) => !o.current && !o.deregistered && o.days < OWNER_MILEAGE_SHORT_DAYS);
   let abroadKnownUntilYear: number | null = null;
   let abroadWithoutReadings = false;
   if (r.abroad) {
@@ -726,7 +751,10 @@ export function formatOwnerMileageFactLines(r: OwnerMileageResult | null): strin
           `ārvalstīs${r.abroad.country ? ` (${r.abroad.country})` : ""} ${r.abroad.startYearOnly ? new Date(r.abroad.t0).getUTCFullYear() : m(r.abroad.t0)}-${fmtDate(r.abroad.t1)} ${r.abroad.durationApprox ? "~" : ""}${fmtDurLv(r.abroad)} ${kmBit(r.abroad)}`,
         ]
       : []),
-    ...r.owners.map((o) => `${o.n}) ${m(o.t0)}-${o.current ? "šodien" : m(o.t1)} ${fmtDurLv(o)} ${kmBit(o)}`),
+    ...r.owners.map(
+      (o) =>
+        `${o.n}) ${m(o.t0)}-${o.current ? "šodien" : o.deregistered ? `${fmtDate(o.t1)} (noņemts no uzskaites)` : m(o.t1)} ${fmtDurLv(o)} ${kmBit(o)}`,
+    ),
   ];
   lines.push(`- Periodi: ${periods.join("; ")}`);
   const abroadCountryLine = formatAbroadCountryFactLine(r);

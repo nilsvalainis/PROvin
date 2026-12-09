@@ -1994,6 +1994,8 @@ export function buildCsddAvotuZoneHtml(
     ownerReadings?: OwnerMileageReading[];
     /** Datēti ieraksti ar valsti - ārvalstu perioda valstij (26.11). */
     ownerCountryRecords?: OwnerMileageCountryRecord[];
+    /** 09.12: avotu laikposmi - noņemšanas no uzskaites datumam īpašnieku blokā. */
+    manualVendorBlocks?: ClientManualVendorBlockPdf[] | null;
     lang?: ClientReportLang;
     nowMs?: number;
   } = {},
@@ -2081,6 +2083,7 @@ export function buildCsddAvotuZoneHtml(
     lang: opts.lang ?? "lv",
     nowMs: opts.nowMs,
     countryRecords: opts.ownerCountryRecords,
+    manualVendorBlocks: opts.manualVendorBlocks ?? null,
   });
 
   const prevBlock = form.prevInspectionBlock;
@@ -2177,7 +2180,7 @@ function buildCsddAvotuSubsection(
   if (!hasStruct && !hasRaw && !sparkHtml) return "";
 
   if (hasStruct && form) {
-    const zoneOpts = { orderVin: p.vin, bloki, ownerReadings, ownerCountryRecords: ownerMileageCountryRecordsFromPayload(p), lang };
+    const zoneOpts = { orderVin: p.vin, bloki, ownerReadings, ownerCountryRecords: ownerMileageCountryRecordsFromPayload(p), manualVendorBlocks: p.manualVendorBlocks ?? null, lang };
     const zone = buildCsddAvotuZoneHtml(form, sparkHtml, photoDataUrls, zoneOpts);
     if (zone) return zone;
     if (hasRaw) return csddAvotuRawZoneHtml(p.csdd, sparkHtml);

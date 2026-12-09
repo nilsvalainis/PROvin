@@ -383,7 +383,7 @@ function buildOwnerMileageFactLinesFromRows(
   try {
     const readings = ownerMileageReadingsFromUnifiedRows(prepareUnifiedMileageDisplayRows(mileageRows));
     const records = lifecycleInput ? lifecycleDatedCountryRecords(lifecycleInput) : undefined;
-    const input = ownerMileageInputFromCsdd(csdd, readings, undefined, records);
+    const input = ownerMileageInputFromCsdd(csdd, readings, undefined, records, lifecycleInput?.manualVendorBlocks ?? null);
     return input ? formatOwnerMileageFactLines(buildOwnerMileagePeriods(input)) : [];
   } catch {
     return [];
