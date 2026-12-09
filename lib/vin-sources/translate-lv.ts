@@ -309,7 +309,12 @@ export function capitalizeRegistryEvent(event: string): string {
 export function capitalizeFactValue(value: string): string {
   let t = capitalizeRegistryEvent(value);
   if (!t) return "";
-  t = t.replace(/,\s+(\p{L})/gu, (_m, letter: string) => `, ${letter.toLocaleUpperCase("lv")}`);
+  // 09.12: brīvs teikums ar komatiem («Ir signāli, ka auto, iespējams, ...») paliek viens teksts - lielo burtu pēc
+  // komata liekam tikai īsam sarakstam («Dīzelis, pilnpiedziņa»), t.i. līdz 4 vārdiem.
+  const wordCount = t.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+  if (wordCount <= 4) {
+    t = t.replace(/,\s+(\p{L})/gu, (_m, letter: string) => `, ${letter.toLocaleUpperCase("lv")}`);
+  }
   // Iekavas pēc nosaukuma («A/S (Beigusies)») - ar lielo burtu; teikuma vidū pēc mazā burta vārda nē
   // (04.12: «papildu (dīzeļa) nodoklis», «Alteration ban (oriģināls)»).
   t = t.replace(/(^|[^\p{Ll}\s]\s*|[^\s]\s*(?=\())\(\s*(\p{L})/gu, (m, pre: string, letter: string) =>
