@@ -19,6 +19,7 @@ import {
   type OrderVinScanBlockRefresh,
   type OrderVinScanBlockRefreshId,
 } from "@/lib/order-vin-scan";
+import { applyEstoniaRegistryContradiction } from "@/lib/estonia-registry-contradiction";
 import { lkfConfirmsEstonianRegistry } from "@/lib/vin-sources/estonia-parse";
 import { VIN_REGISTRY_AUTO_FIELD_LABELS, refreshVinRegistryBlock } from "@/lib/vin-sources/registry-block-refresh";
 import { vinSourceResultToBlock } from "@/lib/vin-sources/to-block";
@@ -62,7 +63,7 @@ export async function applyVinSourceRescanToOrderDraft(
     const outcome = refreshVinRegistryBlock(blocks[sourceId], fetched, at, `Pārskenēts ${clock}: ${result.message}`);
     const res = await patchOrderDraft(
       sessionId,
-      { workspace: { ...baseline, sourceBlocks: { ...blocks, [sourceId]: outcome.block } } },
+      { workspace: { ...baseline, sourceBlocks: applyEstoniaRegistryContradiction({ ...blocks, [sourceId]: outcome.block }) } },
       {
         ...(draft?.workspaceRevision ? { expectedWorkspaceRevision: draft.workspaceRevision } : {}),
         forceRevision: true,

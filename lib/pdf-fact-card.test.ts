@@ -74,3 +74,21 @@ describe("pdf-fact-card", () => {
     ).toEqual([{ k: "Degviela", v: "Dīzelis" }]);
   });
 });
+
+describe("brīvs teikums piezīmēs (09.12)", () => {
+  it("LV: komatus un mazos burtus nemaina", () => {
+    const t = "Ir signāli, ka auto, iespējams, ir fiksēts bojājums";
+    const rows = collectRegistryFactCardRows({ autoNotes: t });
+    expect(rows).toEqual([{ k: "Piezīmes", v: t }]);
+  });
+  it("RU: komatus un mazos burtus nemaina", () => {
+    const t = "Есть сигналы о том, что автомобиль, возможно, фигурировал в ДТП";
+    const rows = collectRegistryFactCardRows({ autoNotes: t });
+    expect(rows).toEqual([{ k: "Piezīmes", v: t }]);
+  });
+  it("īss saraksts joprojām ar lielo burtu", () => {
+    expect(collectRegistryFactCardRows({ autoNotes: "dīzelis, pilnpiedziņa" })).toEqual([
+      { k: "Piezīmes", v: "Dīzelis, Pilnpiedziņa" },
+    ]);
+  });
+});

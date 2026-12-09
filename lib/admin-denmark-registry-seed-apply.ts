@@ -10,6 +10,7 @@ import {
   type VinRegistryBlockState,
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
+import { applyEstoniaRegistryContradiction } from "@/lib/estonia-registry-contradiction";
 import { lkfConfirmsEstonianRegistry } from "@/lib/vin-sources/estonia-parse";
 import { vinSourceResultToBlock } from "@/lib/vin-sources/to-block";
 import type { VinSourceFetchResult } from "@/lib/vin-sources/types";
@@ -82,5 +83,5 @@ export function applyNordicRegistryFetches(
     next = { ...next, [key]: patched };
     applied.push(key);
   }
-  return { blocks: next, applied };
+  return { blocks: applyEstoniaRegistryContradiction(next), applied };
 }

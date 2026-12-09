@@ -1,3 +1,4 @@
+import { EE_REGISTRY_CONTRADICTION_NOTE, hasEstoniaRegistryContradiction } from "@/lib/estonia-registry-contradiction";
 import "server-only";
 import { wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { b2bPartnerAiContextLine, clientVisibleComment } from "@/lib/client-comment-sanitize";
@@ -336,6 +337,10 @@ export function buildAiOrderContextText(input: AiOrderContextInput): string {
     sectionText = appendAiContextRawSection(sectionText, blockAiContextRaw(blocks, key));
     const section = block(label ?? aiSourceBlockLabel(key, blocks), sectionText);
     if (section) parts.push(section);
+  }
+  // 09.12: lkf.ee auto atpazīst, mnt.ee ieraksta nav - AI jāredz kā pretruna, ne kā «auto ir Igaunijas reģistrā».
+  if (hasEstoniaRegistryContradiction(blocks)) {
+    parts.push(block("Igaunijas reģistru pretruna", EE_REGISTRY_CONTRADICTION_NOTE));
   }
 
   const ownerCountContext = formatOwnerCountAiContext(synthesizeOwnerCountsFromBlocks(blocks));
