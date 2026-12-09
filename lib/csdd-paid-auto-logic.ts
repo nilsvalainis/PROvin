@@ -1,4 +1,5 @@
 import { isEcsddPlate } from "@/lib/ecsdd-paid-logic";
+import { parseEnvBooleanOptInOn, parseEnvBooleanOptOut } from "@/lib/env-boolean";
 import { isValidPlateNumber, normalizePlateNumber } from "@/lib/order-field-validation";
 
 /**
@@ -81,7 +82,7 @@ export const CSDD_PAID_MANUAL_SERVER_DELAY_MS = 10 * 60_000;
 
 /** `CSDD_PAID_AUTO_ENABLED` - noklusējums izslēgts. */
 export function csddPaidAutoEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return /^(1|true|yes|on)$/i.test((env.CSDD_PAID_AUTO_ENABLED ?? "").trim());
+  return parseEnvBooleanOptInOn(env.CSDD_PAID_AUTO_ENABLED);
 }
 
 /** `CSDD_PAID_AUTO_DAILY_MAX` - noklusējums 10, 0 = neviena. */
@@ -97,7 +98,7 @@ export function csddPaidAutoDailyMax(env: Record<string, string | undefined> = p
  * `CSDD_PAID_AUTO_ENABLED` (Nils 24.11: "A + B2B atskaitēm arī" - viens slēdzis), šis ir tikai avārijas izslēdzējs.
  */
 export function csddPaidAutoB2bEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return !/^(0|false|no|off)$/i.test((env.CSDD_PAID_AUTO_B2B_ENABLED ?? "").trim());
+  return parseEnvBooleanOptOut(env.CSDD_PAID_AUTO_B2B_ENABLED);
 }
 
 /** "audit" - PROVIN AUDITS; "b2b" - PROVIN Business (privātā saite 69,99 € vai B2B partnera konts). */

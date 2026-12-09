@@ -1,5 +1,6 @@
 /** Apify klients. Bez APIFY_TOKEN tīkla izsaukuma nav. MARKETPLACE_LOADS_ENABLED=false izslēdz. Tukšs slēdzis ir ieslēgts. */
 
+import { parseEnvBooleanOptInNoOn } from "@/lib/env-boolean";
 import {
   MARKETPLACE_APIFY_START_USD,
   marketplaceLoadsEnabled,
@@ -23,7 +24,7 @@ export function readApifyToken(): string | null {
 }
 
 export function marketplaceUseFixtures(): boolean {
-  return /^(1|true|yes)$/i.test(process.env.MARKETPLACE_USE_FIXTURES ?? "");
+  return parseEnvBooleanOptInNoOn(process.env.MARKETPLACE_USE_FIXTURES);
 }
 
 export function marketplaceActorId(envName: string): string {

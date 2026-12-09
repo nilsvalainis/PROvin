@@ -10,6 +10,7 @@ import { getOrderDraftStorageDir, isOrderDraftStoreEnabled } from "@/lib/admin-o
 import { getIrissPasutijumiStorageDir, getIrissPasutijumiStorageState } from "@/lib/iriss-pasutijumi-store";
 import { getIrissPavadzimesStorageDir, IRISS_PAVADZIMES_BLOB_PREFIX } from "@/lib/iriss-pavadzimes-store";
 import { getIrissScanStorageDir, getIrissScanStorageState, IRISS_SCAN_BLOB_PREFIX } from "@/lib/iriss-scan-store";
+import { parseEnvBooleanWithDefault } from "@/lib/env-boolean";
 
 type BackupSourceReport = {
   source: string;
@@ -37,11 +38,7 @@ const DEFAULT_BLOB_BACKUP_PREFIX = "admin-daily-backups/";
 const B2B_PARTNER_CREDITS_BLOB_PREFIX = "b2b-partner-credits/";
 
 function envFlag(name: string, defaultValue: boolean): boolean {
-  const raw = process.env[name]?.trim().toLowerCase() ?? "";
-  if (!raw) return defaultValue;
-  if (["1", "true", "yes", "on"].includes(raw)) return true;
-  if (["0", "false", "no", "off"].includes(raw)) return false;
-  return defaultValue;
+  return parseEnvBooleanWithDefault(process.env[name], defaultValue);
 }
 
 /** Noklusējums: false — mazāk Vercel Blob operāciju / krātuves (piemērots bezmaksas plānam). */

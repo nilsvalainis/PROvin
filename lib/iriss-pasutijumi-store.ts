@@ -5,6 +5,7 @@ import fs from "fs/promises";
 import os from "node:os";
 import path from "path";
 import { deepSanitizeDraftStrings, sanitizeDraftTextForStorage } from "@/lib/admin-draft-sanitize";
+import { parseEnvBooleanOptInOn } from "@/lib/env-boolean";
 import { formatIrissOrderPowerKwLabel } from "@/lib/engine-power-kw";
 import { retainStoredIrissCriteria } from "@/lib/iriss-criteria-migrate";
 import { parseIrissCriteriaV1 } from "@/lib/iriss-criteria-types";
@@ -88,9 +89,7 @@ const BLOB_BACKUP_TRIM_MIN_INTERVAL_MS = Math.max(
   0,
   Number.parseInt(process.env.IRISS_PASUTIJUMI_BLOB_BACKUP_TRIM_MIN_INTERVAL_MS ?? "600000", 10) || 600_000,
 );
-const BLOB_WRITE_BACKUPS_ENABLED = ["1", "true", "yes", "on"].includes(
-  (process.env.IRISS_PASUTIJUMI_BLOB_WRITE_BACKUPS ?? "0").trim().toLowerCase(),
-);
+const BLOB_WRITE_BACKUPS_ENABLED = parseEnvBooleanOptInOn(process.env.IRISS_PASUTIJUMI_BLOB_WRITE_BACKUPS ?? "0");
 
 /** AWS/Netlify u.c. — `/var/task` parasti nav rakstāms; `/tmp` ir (tikai ne-Vercel serverless). */
 function isNonVercelServerlessRuntime(): boolean {

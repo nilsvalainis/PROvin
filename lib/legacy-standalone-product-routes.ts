@@ -1,4 +1,5 @@
 import { stripLocalePrefix } from "@/i18n/locales";
+import { parseEnvBooleanOptInOn } from "@/lib/env-boolean";
 import { isAzvinPublicPath } from "@/lib/azvin-public-path";
 import { isProvinSelectPublic } from "@/lib/provin-select-flags";
 
@@ -27,8 +28,7 @@ export function isLegacyStandaloneProductPath(pathname: string): boolean {
  * Atkal ieslēgt: `NEXT_PUBLIC_PROVIN_AUDITS_STANDALONE_PUBLIC=1`
  */
 export function isProvinAuditsStandalonePublic(): boolean {
-  const v = (process.env.NEXT_PUBLIC_PROVIN_AUDITS_STANDALONE_PUBLIC ?? "").trim().toLowerCase();
-  return v === "1" || v === "true" || v === "yes" || v === "on";
+  return parseEnvBooleanOptInOn(process.env.NEXT_PUBLIC_PROVIN_AUDITS_STANDALONE_PUBLIC);
 }
 
 const CLOSED_PREVIEW_PATHS = [

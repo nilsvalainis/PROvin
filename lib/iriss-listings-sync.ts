@@ -1,5 +1,6 @@
 import "server-only";
 
+import { parseEnvBooleanOptInNoOn } from "@/lib/env-boolean";
 import {
   isIrissListingsRawStoreEnabled,
   readIrissListingsLatestView,
@@ -91,12 +92,12 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 /** Autobid pēc noklusējuma lasa Vercel publiski; `IRISS_LISTINGS_AUTOBID_VIA_RELAY=1` lasa caur releju ar ielogotu profilu. */
 function autobidViaRelay(): boolean {
-  return /^(1|true|yes)$/i.test(process.env.IRISS_LISTINGS_AUTOBID_VIA_RELAY ?? "");
+  return parseEnvBooleanOptInNoOn(process.env.IRISS_LISTINGS_AUTOBID_VIA_RELAY);
 }
 
 /** eCarsTrade inventārs paliek future_api; `IRISS_LISTINGS_ECARSTRADE_VIA_RELAY=1` ņem PIRKT no releja Chrome. */
 function ecarstradeViaRelay(): boolean {
-  return /^(1|true|yes)$/i.test(process.env.IRISS_LISTINGS_ECARSTRADE_VIA_RELAY ?? "");
+  return parseEnvBooleanOptInNoOn(process.env.IRISS_LISTINGS_ECARSTRADE_VIA_RELAY);
 }
 
 type SourceFetch = {
