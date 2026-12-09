@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Nederīgs JSON." }, { status: 400 });
   }
   try {
-    const user = await addB2bDemoTenantEmployee(gate.actor.session.tenantId, gate.actor.session.role, {
+    const user = await addB2bDemoTenantEmployee(gate.actor.session.tenantId, gate.actor.user.role, {
       email: typeof body.email === "string" ? body.email : "",
       name: typeof body.name === "string" ? body.name : "",
       password: typeof body.password === "string" ? body.password : "",

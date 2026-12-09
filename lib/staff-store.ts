@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createJsonDocStore } from "@/lib/b2b-json-doc-store";
 import { isValidOrderEmail } from "@/lib/order-field-validation";
 import { hashStaffPassword, isUsableStaffPassword, verifyStaffPassword } from "@/lib/staff-password";
+import { staffPasswordPvForHash } from "@/lib/staff-session-pv";
 import {
   ENV_ADMIN_USER_ID,
   normalizeStaffEmail,
@@ -265,7 +266,14 @@ export async function acceptStaffInvite(input: { token: string; password: string
     if (!user) return { value: { ok: false, error: "invalid_token" } };
     if (user.status === "revoked") return { value: { ok: false, error: "revoked" } };
     const now = new Date().toISOString();
-    const nextUser: StaffUser = { ...user, status: "active", passwordHash, failedLoginCount: 0, lockedUntil: null };
+    const nextUser: StaffUser = {
+      ...user,
+      status: "active",
+      passwordHash,
+      passwordPv: staffPasswordPvForHash(passwordHash),
+      failedLoginCount: 0,
+      lockedUntil: null,
+    };
     const next = appendAudit(
       {
         ...doc,
@@ -559,6 +567,7 @@ export async function resetStaffPassword(input: {
       ...user,
       status: "invited",
       passwordHash: null,
+      passwordPv: undefined,
       failedLoginCount: 0,
       lockedUntil: null,
     };

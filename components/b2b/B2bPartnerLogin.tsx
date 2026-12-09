@@ -62,11 +62,16 @@ export function B2bPartnerLogin() {
       if (!res.ok) {
         setTurnstileToken(null);
         setTurnstileReset((n) => n + 1);
-        if (res.status === 403) {
-          setUnverified(true);
-          setError(t("loginUnverified"));
-          return;
+        let emailVerificationRequired = false;
+        if (res.status === 401) {
+          try {
+            const data = (await res.json()) as { emailVerificationRequired?: unknown };
+            emailVerificationRequired = data.emailVerificationRequired === true;
+          } catch {
+            emailVerificationRequired = false;
+          }
         }
+        setUnverified(emailVerificationRequired);
         setError(res.status === 400 ? t("loginCaptchaError") : t("loginError"));
         return;
       }

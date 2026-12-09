@@ -17,6 +17,8 @@ export type StaffUser = {
   sections: IrissSection[];
   status: StaffStatus;
   passwordHash: string | null;
+  /** Pēc paroles maiņas/reset: obligāts `pv` sīkdatnē. `undefined` = deploy pāreja. */
+  passwordPv?: string | null;
   totpEnabled: boolean;
   totpSecret: string | null;
   lastLoginAt: string | null;
@@ -159,6 +161,13 @@ export function parseStaffUser(raw: unknown): StaffUser | null {
   const createdAt = str(o.createdAt);
   if (!createdAt) return null;
   const passwordHash = typeof o.passwordHash === "string" && o.passwordHash.startsWith("scrypt$") ? o.passwordHash : null;
+  const passwordPvRaw = o.passwordPv;
+  const passwordPv =
+    typeof passwordPvRaw === "string" && /^[0-9a-f]{16}$/i.test(passwordPvRaw)
+      ? passwordPvRaw.toLowerCase()
+      : passwordPvRaw === null
+        ? null
+        : undefined;
   return {
     id,
     name: name.slice(0, 120),
@@ -167,6 +176,7 @@ export function parseStaffUser(raw: unknown): StaffUser | null {
     sections,
     status: o.status,
     passwordHash,
+    ...(passwordPv !== undefined ? { passwordPv } : {}),
     totpEnabled: o.totpEnabled === true,
     totpSecret: typeof o.totpSecret === "string" && o.totpSecret.trim() ? o.totpSecret.trim() : null,
     lastLoginAt: str(o.lastLoginAt),
