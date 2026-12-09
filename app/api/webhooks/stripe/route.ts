@@ -25,6 +25,7 @@ import { runStripeFulfillmentStepOnce } from "@/lib/stripe-webhook-step";
 import { ensureConsultationDraftSeed } from "@/lib/admin-consultation-draft-store";
 import { getCheckoutLineFromSession, getOrderFieldsFromSession } from "@/lib/stripe-session";
 import { upsertPaidCheckoutSessionFromStripe } from "@/lib/admin-orders";
+import { invalidateAdminOrderCachesAfterStripeCheckout } from "@/lib/stripe-checkout-admin-cache-invalidate";
 import { invalidateUnpaidCheckoutListCache } from "@/lib/admin-unpaid-orders";
 import { getStripe } from "@/lib/stripe";
 import { seedPaidOrderAutoSources } from "@/lib/admin-paid-order-source-seed";
@@ -654,6 +655,8 @@ export async function POST(req: Request) {
   }
 
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+    invalidateAdminOrderCachesAfterStripeCheckout((event.data.object as Stripe.Checkout.Session).id);
+
     try {
       if (!(await tryBeginStripeEvent(event.id))) {
         return NextResponse.json({ received: true, duplicate: true });

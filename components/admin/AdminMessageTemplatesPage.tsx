@@ -13,6 +13,7 @@ import {
   messageTemplatesDocFromOverrides,
 } from "@/lib/messages/shared-block-vars";
 import { previewMessage, validateMessageOverride } from "@/lib/messages/resolve-message";
+import { clearAdminMessageTemplatesClientCache } from "@/lib/admin-message-templates-client-cache";
 import type { MessageChannel, MessageTemplateDef } from "@/lib/messages/types";
 
 type TemplateRow = MessageTemplateDef & {
@@ -168,6 +169,7 @@ export function AdminMessageTemplatesPage() {
         return;
       }
       setStatus("Saglabāts");
+      clearAdminMessageTemplatesClientCache();
       await load();
     } finally {
       setBusy(false);
@@ -184,6 +186,7 @@ export function AdminMessageTemplatesPage() {
         credentials: "include",
       });
       setStatus("Atjaunots noklusējums");
+      clearAdminMessageTemplatesClientCache();
       await load();
       setSubject(selected.subject ?? "");
       setBody(selected.body);
@@ -207,6 +210,7 @@ export function AdminMessageTemplatesPage() {
         return;
       }
       setStatus("Versija atjaunota");
+      clearAdminMessageTemplatesClientCache();
       await load();
     } finally {
       setBusy(false);

@@ -55,13 +55,13 @@ let resolvedMemo: ResolvedStorage | null = null;
 
 /**
  * Īss atmiņas kešs pasūtījuma detaļas kopīgajiem lasījumiem (latest, dismissed, match).
- * Noklusējums 45 s. `0` izslēdz kešu. Paralēli prefetch vienā procesā dala vienu inflight lasījumu.
+ * Noklusējums 15 s. `0` izslēdz kešu. Paralēli prefetch vienā procesā dala vienu inflight lasījumu.
  */
 export const IRISS_LISTINGS_READ_CACHE_TTL_MS = readIrissListingsReadCacheTtlMs();
 
 function readIrissListingsReadCacheTtlMs(): number {
   const raw = process.env.IRISS_LISTINGS_READ_CACHE_TTL_MS;
-  if (raw === undefined || raw.trim() === "") return 45_000;
+  if (raw === undefined || raw.trim() === "") return 15_000;
   const n = Number.parseInt(raw, 10);
   return Number.isFinite(n) ? Math.max(0, n) : 45_000;
 }

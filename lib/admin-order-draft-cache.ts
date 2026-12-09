@@ -6,7 +6,7 @@ type CacheEntry = { at: number; value: OrderDraftState | null };
 
 const DRAFT_TTL_MS = Math.max(
   5_000,
-  Number.parseInt(process.env.ADMIN_ORDER_DRAFT_CACHE_TTL_MS ?? "60000", 10) || 60_000,
+  Number.parseInt(process.env.ADMIN_ORDER_DRAFT_CACHE_TTL_MS ?? "15000", 10) || 15_000,
 );
 
 const draftCache = new Map<string, CacheEntry>();
