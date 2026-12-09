@@ -94,7 +94,7 @@ export function AdminMessageTemplatesPage() {
       };
     }
     return messageTemplatesDocFromOverrides(overrides);
-  }, [rows, selected?.id, selected?.channel, body, subject]);
+  }, [rows, selected?.id, selected?.channel, selected?.subject, body, subject]);
 
   useEffect(() => {
     if (!selected) return;
@@ -105,7 +105,7 @@ export function AdminMessageTemplatesPage() {
     setErr(null);
     setStatus(null);
     setHistoryPreviewTs(null);
-  }, [selected?.id]);
+  }, [selected]);
 
   useEffect(() => {
     if (!selected) {
@@ -124,7 +124,7 @@ export function AdminMessageTemplatesPage() {
       const data = (await res.json()) as { history?: HistoryEntry[] };
       setHistory(Array.isArray(data.history) ? data.history : []);
     })();
-  }, [selected?.id, status]);
+  }, [selected, status]);
 
   const validation = useMemo(() => {
     if (!selected) return { ok: true as const, errors: [] as string[] };

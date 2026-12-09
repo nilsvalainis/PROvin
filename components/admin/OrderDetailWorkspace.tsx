@@ -1330,6 +1330,8 @@ export function OrderDetailWorkspace({
       });
     }, 140);
     return () => window.clearInterval(timer);
+    // Apzināti tikai pdfJob.key: pilns pdfJob atjauninātu intervālu katrā pct solī.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- PDF progresa animācija, funkcionāls setState
   }, [pdfJob?.key]);
 
   const factCheckDismissedHydratedRef = useRef(false);
@@ -1362,7 +1364,10 @@ export function OrderDetailWorkspace({
     }
   }, [factCheckDismissed, payload.sessionId]);
 
-  const odometerAnomalyOverrides = ws.odometerAnomalyOverrides ?? [];
+  const odometerAnomalyOverrides = useMemo(
+    () => ws.odometerAnomalyOverrides ?? [],
+    [ws.odometerAnomalyOverrides],
+  );
   // 24.11 mācīšanās: šī VIN lēmumi citos pasūtījumos + automātiski pazeminātie noteikumi (Blob žurnāls).
   const [vinFeedback, setVinFeedback] = useState<{ entries: ContradictionFeedbackEntry[]; downgraded: string[] }>({
     entries: [],
@@ -2424,7 +2429,7 @@ export function OrderDetailWorkspace({
     } finally {
       setAiTechnicalRisksBusy(false);
     }
-  }, [buildAiOrderPayload, aiTechnicalRisksBusy, payload.aiAllowed, runAiFieldInBackground, runFactCheck, updateWs]);
+  }, [buildAiOrderPayload, aiTechnicalRisksBusy, payload.aiAllowed, payload.vin, runAiFieldInBackground, runFactCheck, updateWs]);
 
   const runAiInspectionRecommendations = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.inspection) => {
     if (!payload.aiAllowed || aiInspectionBusy) return;
@@ -4450,7 +4455,12 @@ export function OrderDetailWorkspace({
     onSourcesComparisonCommentChange,
     onPdfVisibilityChange,
     orderDraftPersistenceEnabled,
+    payload.amountTotal,
+    payload.checkoutLine,
     payload.isDemo,
+    payload.notes,
+    payload.partnerCompanyName,
+    payload.partnerId,
     payload.sessionId,
   ]);
 
@@ -4886,15 +4896,7 @@ export function OrderDetailWorkspace({
       setNotifyErr(e instanceof Error ? e.message : "Tīkla kļūda");
       setNotifyPhase("error");
     }
-  }, [
-    payload,
-    payload.sessionId,
-    payload.customerEmail,
-    payload.vin,
-    portfolio,
-    portfolioBytes,
-    notifyLang,
-  ]);
+  }, [payload, portfolio, portfolioBytes, notifyLang]);
 
   const onPickFiles = async (files: FileList | File[] | null) => {
     setFileError(null);
