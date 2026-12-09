@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import {
   IRISS_UNSAVED_CHANGES_CANCEL,
   IRISS_UNSAVED_CHANGES_LEAVE,
@@ -49,6 +50,12 @@ export function IrissUnsavedChangesGuard({
     }
   }, [router]);
 
+  const cancel = useCallback(() => {
+    pendingHref.current = null;
+    pendingBack.current = false;
+    setOpen(false);
+  }, []);
+
   const confirmSave = useCallback(async () => {
     setBusy(true);
     const result = await onSave();
@@ -56,6 +63,15 @@ export function IrissUnsavedChangesGuard({
     if (!result.ok) return;
     leave();
   }, [leave, onSave]);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { onKeyDownTrap } = useDialogA11y({
+    open,
+    panelRef,
+    onEscape: cancel,
+    escapeEnabled: !busy,
+    initialFocusSelector: "[data-iriss-unsaved-primary]",
+  });
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -108,31 +124,30 @@ export function IrissUnsavedChangesGuard({
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#0f172a66] p-4" role="presentation">
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="iriss-unsaved-title"
         className="w-full max-w-sm rounded-2xl border border-[var(--iriss-line)] bg-white p-4 shadow-xl"
+        onKeyDown={onKeyDownTrap}
       >
         <p id="iriss-unsaved-title" className="text-[15px] font-semibold text-[var(--iriss-ink)]">
           {IRISS_UNSAVED_CHANGES_TITLE}
         </p>
         <div className="mt-4 flex flex-col gap-2">
-          <button type="button" className={dialogBtnPrimary} disabled={busy} onClick={() => void confirmSave()}>
+          <button
+            type="button"
+            data-iriss-unsaved-primary
+            className={dialogBtnPrimary}
+            disabled={busy}
+            onClick={() => void confirmSave()}
+          >
             {busy ? "Saglabā…" : IRISS_UNSAVED_CHANGES_SAVE}
           </button>
           <button type="button" className={dialogBtn} disabled={busy} onClick={leave}>
             {IRISS_UNSAVED_CHANGES_LEAVE}
           </button>
-          <button
-            type="button"
-            className={dialogBtn}
-            disabled={busy}
-            onClick={() => {
-              pendingHref.current = null;
-              pendingBack.current = false;
-              setOpen(false);
-            }}
-          >
+          <button type="button" className={dialogBtn} disabled={busy} onClick={cancel}>
             {IRISS_UNSAVED_CHANGES_CANCEL}
           </button>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { AdminDialogBodyPortal } from "@/components/admin/AdminDialogBodyPortal";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
 import {
@@ -850,6 +850,5 @@ export function AdminAuditSendDialog(props: Props) {
     </AdminClientSendShell>
   );
 
-  if (typeof document === "undefined") return dialog;
-  return createPortal(dialog, document.body);
+  return <AdminDialogBodyPortal>{dialog}</AdminDialogBodyPortal>;
 }

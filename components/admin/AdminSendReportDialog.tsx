@@ -2,8 +2,10 @@
 
 import type { DealerSignalsAuditLink } from "@/lib/dealer-signals";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
+import { AdminDialogBodyPortal } from "@/components/admin/AdminDialogBodyPortal";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import {
   sendReportAttachmentDisplay,
   sendReportAttachmentSizeLabel,
@@ -120,7 +122,16 @@ export function AdminSendReportDialog({
   const [undone, setUndone] = useState(false);
   const [recipientChecked, setRecipientChecked] = useState(false);
   const [mismatch, setMismatch] = useState<{ stored: string; requested: string } | null>(null);
+  const busy = phase === "preparing" || phase === "sending";
   const timer = useRef<number | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const backdropClose = useModalBackdropClose(onClose, !busy);
+  const { onKeyDownTrap } = useDialogA11y({
+    open,
+    panelRef,
+    onEscape: onClose,
+    escapeEnabled: !busy,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -157,7 +168,6 @@ export function AdminSendReportDialog({
   const langOptions = sendReportLangOptions(kind, b2b);
   const langSelectable = langOptions.length > 1;
   const effLang: ClientReportLang = langOptions.includes(lang) ? lang : "lv";
-  const busy = phase === "preparing" || phase === "sending";
   // Izvēle mainīta pēc PDF sagatavošanas: PDF jāveido no jauna.
   const reset = () => {
     setPrepared(null);
@@ -226,14 +236,15 @@ export function AdminSendReportDialog({
   const dialog = (
     <div
       className={`admin-order-page fixed inset-0 z-[95] flex items-center justify-center bg-black/45 p-3 text-[var(--color-apple-text)] ${dark ? "dark" : ""}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="send-report-title"
-      onClick={() => {
-        if (!busy) onClose();
-      }}
+      role="presentation"
+      {...backdropClose}
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="send-report-title"
+        onKeyDown={onKeyDownTrap}
         className="flex max-h-[min(92vh,760px)] w-full max-w-lg max-md:max-h-[calc(100dvh-1.5rem-env(safe-area-inset-bottom,0px))] flex-col overflow-hidden rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] text-[var(--color-apple-text)] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -448,6 +459,5 @@ export function AdminSendReportDialog({
     </div>
   );
 
-  if (typeof document === "undefined") return dialog;
-  return createPortal(dialog, document.body);
+  return <AdminDialogBodyPortal>{dialog}</AdminDialogBodyPortal>;
 }

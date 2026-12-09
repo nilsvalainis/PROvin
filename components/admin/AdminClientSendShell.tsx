@@ -1,6 +1,7 @@
 "use client";
 
-import type { HTMLAttributes, ReactNode, RefObject } from "react";
+import { useRef, type HTMLAttributes, ReactNode, RefObject } from "react";
+import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { messageTemplatesDocFromOverrides } from "@/lib/messages/shared-block-vars";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 
@@ -198,6 +199,13 @@ export function AdminClientSendShell({
   const panel = wide
     ? "amx amx-surface flex h-full max-h-[100dvh] w-full flex-col bg-white md:text-slate-900 sm:h-auto sm:max-h-[min(94vh,860px)] sm:max-w-[1060px] sm:rounded-xl sm:border sm:border-slate-200 sm:shadow-xl"
     : "amx amx-surface flex h-full max-h-[100dvh] w-full flex-col bg-white md:text-slate-900 sm:h-auto sm:max-h-[min(92vh,760px)] sm:max-w-lg sm:rounded-xl sm:border sm:border-slate-200 sm:shadow-xl";
+  const panelRef = useRef<HTMLDivElement>(null);
+  const { onKeyDownTrap } = useDialogA11y({
+    open: true,
+    panelRef,
+    onEscape: onClose,
+    escapeEnabled: !closeDisabled,
+  });
   const heading = (
     <h3 id={titleId} className="amx-tx text-[15px] font-semibold text-slate-900 max-md:text-[17px]">
       {title}
@@ -207,12 +215,18 @@ export function AdminClientSendShell({
     <div
       {...dialogAttr}
       className="fixed inset-0 z-[80] flex bg-black/40 sm:items-center sm:justify-center sm:p-3"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
+      role="presentation"
       {...backdropProps}
     >
-      <div className={panel} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={panelRef}
+        className={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onKeyDown={onKeyDownTrap}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3 max-md:items-center max-md:border-b-0 max-md:pt-[max(0.75rem,env(safe-area-inset-top))]">
           <div className="min-w-0">
             {titleExtra ? (

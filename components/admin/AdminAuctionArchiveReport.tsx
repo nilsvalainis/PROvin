@@ -12,7 +12,7 @@
  * Klientam sūta tikai pēc Nila pogas «Sūtīt e-pastu».
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { AdminDialogBodyPortal } from "@/components/admin/AdminDialogBodyPortal";
 import { ChevronDown } from "lucide-react";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -712,6 +712,5 @@ export function AdminAuctionArchiveSendDialog({
     </div>
   );
 
-  if (typeof document === "undefined") return dialog;
-  return createPortal(dialog, document.body);
+  return <AdminDialogBodyPortal>{dialog}</AdminDialogBodyPortal>;
 }
