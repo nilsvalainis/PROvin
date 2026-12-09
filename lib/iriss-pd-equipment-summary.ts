@@ -121,7 +121,7 @@ export const IRISS_PD_EQ_SUMMARY_ERROR_LV: Record<"no_source" | "confirm_require
   no_source: "Nav datu - vajag «Dati pēc VIN» vai «Aprīkojums».",
   confirm_required: "Teksts labots ar roku - apstiprini pārrakstīšanu.",
   no_ai: "AI nav pieejams.",
-  ai_failed: "Neizdevās sagatavot kopsavilkumu. Mēģini vēlreiz.",
+  ai_failed: "Neizdevās sagatavot kopsavilkumu. Mēģināt vēlreiz.",
 };
 
 /* ---------------- AI prompts un shēma ---------------- */

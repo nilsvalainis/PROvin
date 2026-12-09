@@ -10,7 +10,7 @@ const ERROR_LABEL: Record<string, string> = {
   limit: `Maksimums ${LISTING_PEEK_MAX_PHOTOS} fotogrāfijas.`,
   missing: "Vērtējums nav atrasts.",
   invalid: "Foto neizdevās pievienot.",
-  error: "Augšupielāde neizdevās. Mēģini vēlreiz.",
+  error: "Augšupielāde neizdevās. Mēģināt vēlreiz.",
 };
 
 function photoSrc(peekId: string, photoId: string): string {

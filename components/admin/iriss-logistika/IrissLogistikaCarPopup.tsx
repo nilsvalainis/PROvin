@@ -103,7 +103,7 @@ export function IrissLogistikaCarPopup({ order, plan, stage, onClose, onPlanChan
             {logisticsCarTitle(order)}
             {order.vin ? <span className="font-mono"> · {order.vin}</span> : null}
           </p>
-          {failed ? <p className="mt-1 text-[13px] text-[var(--iriss-log-bad)]">Neizdevās. Mēģini vēlreiz.</p> : null}
+          {failed ? <p className="mt-1 text-[13px] text-[var(--iriss-log-bad)]">Neizdevās. Mēģināt vēlreiz.</p> : null}
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"

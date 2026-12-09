@@ -39,7 +39,7 @@ const SEND_ERROR_LABEL: Record<string, string> = {
   invalid: "Komentārs pārāk īss.",
   smtp: "SMTP nav konfigurēts.",
   missing: "E-pasta adrese nav derīga.",
-  error: "E-pastu neizdevās nosūtīt. Mēģini vēlreiz.",
+  error: "E-pastu neizdevās nosūtīt. Mēģināt vēlreiz.",
 };
 
 export function AdminListingPeekCommentComposer({

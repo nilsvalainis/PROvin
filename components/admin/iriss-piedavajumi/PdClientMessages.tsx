@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
 import { copyText } from "@/components/admin/iriss-piedavajumi/pd-actions";
 import { formatOfferDeadlineLv, rigaLocalParts } from "@/lib/iriss-offer-valid-until";
 import { irissPdOpenQuestionCount, irissPdQuestionAnswer, type IrissPdQuestionAnswer } from "@/lib/iriss-piedavajumi-messages";
@@ -115,7 +116,7 @@ export function PdClientMessagesView({
       ) : null}
       <div className="pd-acts" style={{ marginTop: 8 }}>
         <button type="button" className="pd-btn p" disabled={busy || !draft.trim()} onClick={onSave}>
-          {busy ? "Saglabā..." : showClient ? "Saglabāt un rādīt klientam" : "Saglabāt piezīmi"}
+          {busy ? ADMIN_UI_SAVE_BUSY : showClient ? "Saglabāt un rādīt klientam" : "Saglabāt piezīmi"}
         </button>
       </div>
     </div>

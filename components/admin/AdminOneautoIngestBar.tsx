@@ -53,7 +53,7 @@ function oneautoFetchErrorLv(code: string): string {
     case ONEAUTO_REGION_BLOCKED_ERROR:
       return `${ONEAUTO_REGION_BLOCKED_LABEL}.`;
     default:
-      return "OneAutoAPI neatbildēja. Mēģini vēlreiz.";
+      return "OneAutoAPI neatbildēja. Mēģināt vēlreiz.";
   }
 }
 

@@ -7,6 +7,6 @@ describe("asvFetchErrorLv", () => {
   });
 
   it("upstream_error saglabā tehnisko ziņu", () => {
-    expect(asvFetchErrorLv("upstream_error")).toBe("One Auto API neatbildēja. Mēģini vēlreiz.");
+    expect(asvFetchErrorLv("upstream_error")).toBe("One Auto API neatbildēja. Mēģināt vēlreiz.");
   });
 });

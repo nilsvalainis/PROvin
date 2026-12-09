@@ -1,4 +1,4 @@
-/** Admin AI UI — kopīga fetch kļūdu tulkošana latviski (client-safe). */
+/** Admin AI UI - kopīga fetch kļūdu tulkošana latviski (client-safe). */
 
 import { emitAdminAiUsage, isAiUsageSummary } from "@/lib/ai-usage";
 
@@ -17,34 +17,34 @@ const ERROR_MESSAGES_LV: Record<string, string> = {
   missing_ai_key: "Nav ANTHROPIC_API_KEY (.env.local / Vercel Environment Variables)",
   missing_gemini_key: "Nav GEMINI_API_KEY (.env.local / Vercel Environment Variables)",
   ai_demo_only: "AI pieejams tikai DEMO pasūtījumiem (AI_DEMO_ONLY=1)",
-  unauthorized: "Nav admin piekļuves — pārlogojies admin panelī",
-  not_found: "Pasūtījums nav atrasts — pārbaudi sessionId un STRIPE_SECRET_KEY (Vercel)",
+  unauthorized: "Nav admin piekļuves - pārlogojies admin panelī",
+  not_found: "Pasūtījums nav atrasts - pārbaudi sessionId un STRIPE_SECRET_KEY (Vercel)",
   missing_session_id: "Trūkst pasūtījuma ID (sessionId)",
   invalid_json: "Nederīgs pieprasījuma JSON",
   invalid_body: "Nederīgs pieprasījuma saturs",
   invalid_block_key: "Nederīgs avota bloka identifikators",
   empty_text: "Ievadi tekstu pirms gramatikas labošanas",
-  empty_source_data: "Trūkst avota datu — aizpildi tabulas vai laukus",
-  empty_order_context: "Trūkst avotu datu — ievadi sludinājuma saiti vai aizpildi avotu laukus",
-  empty_mileage_data: "Trūkst nobraukuma datu — aizpildi CSDD vai avotu tabulas",
-  empty_incident_data: "Trūkst negadījumu datu — aizpildi avotu tabulas",
+  empty_source_data: "Trūkst avota datu - aizpildi tabulas vai laukus",
+  empty_order_context: "Trūkst avotu datu - ievadi sludinājuma saiti vai aizpildi avotu laukus",
+  empty_mileage_data: "Trūkst nobraukuma datu - aizpildi CSDD vai avotu tabulas",
+  empty_incident_data: "Trūkst negadījumu datu - aizpildi avotu tabulas",
   missing_seller_input: "Ievadi papildus nosaukumu vai sludinājuma aprakstu",
-  listing_scrape_failed: "Neizdevās nolasīt ss.lv sludinājumu — pārbaudi saiti",
+  listing_scrape_failed: "Neizdevās nolasīt ss.lv sludinājumu - pārbaudi saiti",
   ai_empty_content:
-    "AI atgrieza tukšu atbildi — tokeni tika tērēti, bet teksts nepienāca. Mēģini vēlreiz.",
+    "AI atgrieza tukšu atbildi - tokeni tika tērēti, bet teksts nepienāca. Mēģināt vēlreiz.",
   ai_empty_content_max_tokens:
-    "Claude iztērēja tokenu limitu thinking posmā un neatgrieza tekstu — mēģini vēlreiz.",
+    "Claude iztērēja tokenu limitu thinking posmā un neatgrieza tekstu - mēģini vēlreiz.",
   ai_incomplete_comment:
-    "Komentārs nav pabeigts (timeout vai tokenu limits) — daļa teksta ir ielikta laukā, bet tas NAV gatavs. Ģenerē vēlreiz, lai pabeigtu; pretējā gadījumā tokeni paliek iztērēti pa tukšo.",
+    "Komentārs nav pabeigts (timeout vai tokenu limits) - daļa teksta ir ielikta laukā, bet tas NAV gatavs. Ģenerē vēlreiz, lai pabeigtu; pretējā gadījumā tokeni paliek iztērēti pa tukšo.",
   gemini_empty_content:
-    "AI atgrieza tukšu atbildi — tokeni tika tērēti, bet teksts nepienāca. Mēģini vēlreiz.",
-  ai_invalid_json: "AI atgrieza nevalīdu JSON — mēģini vēlreiz",
+    "AI atgrieza tukšu atbildi - tokeni tika tērēti, bet teksts nepienāca. Mēģināt vēlreiz.",
+  ai_invalid_json: "AI atgrieza nevalīdu JSON - mēģini vēlreiz",
   missing_files: "Pievieno vismaz vienu PDF",
   extraction_failed: "Neizdevās izvilkt datus no PDF",
   pdf_extract_failed: "Neizdevās nolasīt PDF tekstu",
   pdf_extract_empty:
-    "PDF teksta slānis tukšs (skenēts dokuments) — izmanto „Analizēt ar AI” (PDF tiek nosūtīts tieši)",
-  payload_too_large: "Augšupielāde pārāk liela — samazini PDF izmēru vai skaitu",
+    "PDF teksta slānis tukšs (skenēts dokuments) - izmanto „Analizēt ar AI” (PDF tiek nosūtīts tieši)",
+  payload_too_large: "Augšupielāde pārāk liela - samazini PDF izmēru vai skaitu",
   no_pdf_input: "Neizdevās sagatavot PDF AI analīzei",
 };
 
@@ -53,28 +53,28 @@ function humanizeAiDetail(raw: string): string {
   if (!detail) return "";
 
   if (/not_found_error|unknown model|model.*not.*found/i.test(detail)) {
-    return "Claude modelis nav pieejams šai API atslēgai — pārbaudi claude-opus-5 / claude-sonnet-5 un ANTHROPIC_API_KEY";
+    return "Claude modelis nav pieejams šai API atslēgai - pārbaudi claude-opus-5 / claude-sonnet-5 un ANTHROPIC_API_KEY";
   }
   if (/models\/gemini|is not found for API version/i.test(detail)) {
-    return "Gemini modelis nav pieejams — pārbaudi gemini-3-flash-preview / gemini-2.5-flash un GEMINI_API_KEY";
+    return "Gemini modelis nav pieejams - pārbaudi gemini-3-flash-preview / gemini-2.5-flash un GEMINI_API_KEY";
   }
   if (/429|quota|rate.?limit|RESOURCE_EXHAUSTED|limits pārsniegts|kvota pārsniegta/i.test(detail)) {
-    return "API limits pārsniegts — uzgaidi vai palielini limitu Anthropic / Google AI Studio";
+    return "API limits pārsniegts - uzgaidi vai palielini limitu Anthropic / Google AI Studio";
   }
   if (/credit balance is too low|insufficient credits?|purchase credits/i.test(detail)) {
-    return "Anthropic kontā nepietiek kredīta — papildini Anthropic Console → Billing";
+    return "Anthropic kontā nepietiek kredīta - papildini Anthropic Console → Billing";
   }
   if (/spending limit|usage limit|monthly limit/i.test(detail)) {
-    return "Anthropic tēriņu limits sasniegts — palielini Spend limits Anthropic Console → Billing";
+    return "Anthropic tēriņu limits sasniegts - palielini Spend limits Anthropic Console → Billing";
   }
   if (/529|overloaded|pārslogots|high\s+demand|SERVICE_UNAVAILABLE/i.test(detail)) {
-    return "Modelis īslaicīgi pārslogots — mēģini vēlreiz pēc brīža";
+    return "Modelis īslaicīgi pārslogots - mēģini vēlreiz pēc brīža";
   }
   if (/authentication_error|invalid x-api-key|invalid.*api.?key|API_KEY_INVALID/i.test(detail)) {
-    return "Nederīga API atslēga — pārbaudi ANTHROPIC_API_KEY vai GEMINI_API_KEY";
+    return "Nederīga API atslēga - pārbaudi ANTHROPIC_API_KEY vai GEMINI_API_KEY";
   }
   if (/permission_error/i.test(detail)) {
-    return "API atslēgai nav tiesību uz šo modeli — pārbaudi Anthropic Console / Google AI Studio";
+    return "API atslēgai nav tiesību uz šo modeli - pārbaudi Anthropic Console / Google AI Studio";
   }
   if (detail === "missing_ai_key") return ERROR_MESSAGES_LV.missing_ai_key;
   if (detail === "missing_gemini_key") return ERROR_MESSAGES_LV.missing_gemini_key;
@@ -120,10 +120,10 @@ export function formatAdminAiFetchError(
   }
   if (res.status === 404) return ERROR_MESSAGES_LV.not_found;
   if (res.status === 504 || res.status === 408) {
-    return "AI: pieprasījums pārāk ilgs (timeout) — mēģini vēlreiz ar īsāku tekstu";
+    return "AI: pieprasījums pārāk ilgs (timeout) - mēģini vēlreiz ar īsāku tekstu";
   }
   if (res.status >= 500) {
-    return `AI: servera kļūda (HTTP ${res.status}) — pārbaudi Vercel logus un ANTHROPIC_API_KEY`;
+    return `AI: servera kļūda (HTTP ${res.status}) - pārbaudi Vercel logus un ANTHROPIC_API_KEY`;
   }
 
   return fallback;

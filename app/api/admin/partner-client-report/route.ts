@@ -86,7 +86,7 @@ const BLOB_ERROR_LV: Record<string, string> = {
   invalid_blob_url: "Nederīga faila saite.",
   invalid_blob_host: "Nederīga faila saite.",
   blob_path_session_mismatch: "Fails nav šim pasūtījumam.",
-  blob_fetch_failed: "Augšupielādēto PDF neizdevās nolasīt. Mēģini vēlreiz.",
+  blob_fetch_failed: "Augšupielādēto PDF neizdevās nolasīt. Mēģināt vēlreiz.",
   unsupported_file_type: "Atļauts tikai PDF.",
 };
 

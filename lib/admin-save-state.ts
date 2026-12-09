@@ -1,3 +1,5 @@
+import { ADMIN_UI_RETRY, ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
+
 /**
  * Vienots saglabāšanas stāvoklis visam admin: viena poga rāda visu (nav saglabāts → saglabā → saglabāts / kļūda).
  */
@@ -7,9 +9,9 @@ export type AdminSaveState = "idle" | "saving" | "saved" | "error";
 export const ADMIN_SAVED_FLASH_MS = 1800;
 
 export function adminSaveLabel(state: AdminSaveState, dirty: boolean, idleLabel = "Saglabāt"): string {
-  if (state === "saving") return "Saglabā…";
+  if (state === "saving") return ADMIN_UI_SAVE_BUSY;
   if (state === "saved") return "Saglabāts";
-  if (state === "error") return "Mēģināt vēlreiz";
+  if (state === "error") return ADMIN_UI_RETRY;
   return dirty ? idleLabel : idleLabel;
 }
 

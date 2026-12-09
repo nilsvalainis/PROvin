@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_UI_SAVE_BUSY } from "@/lib/admin-ui-copy";
 import { ChevronLeft, Pin, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -299,7 +300,7 @@ export function IrissScanEditor({
           {/* Jaunam radaram, kas vēl nav saglabāts, "Saglabāts" maldinātu. */}
           {busy || (persistId && !dirty) ? (
             <span className="iriss-ok-chip inline-flex items-center rounded-full bg-[var(--s1)] px-3.5 text-[12px] text-[var(--ink2)] shadow-[var(--sh)]" aria-live="polite">
-              {busy ? "Saglabā..." : "Saglabāts"}
+              {busy ? ADMIN_UI_SAVE_BUSY : "Saglabāts"}
             </span>
           ) : null}
           {/* Radaram nav klienta: tikai «Saglabāt» un «Kopīgot saiti» (nekāda «Nosūtīt klientam»). */}

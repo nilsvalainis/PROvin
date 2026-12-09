@@ -8,7 +8,7 @@ import {
 } from "@/lib/iriss-scan-autosave";
 
 describe("iriss scan autosave copy", () => {
-  it("shows Saglabāts or Saglabā... in the header", () => {
+  it("shows Saglabāts or Saglabā… in the header", () => {
     expect(irissScanAutosaveHeader(false)).toBe(IRISS_SCAN_AUTOSAVE_SAVED);
     expect(irissScanAutosaveHeader(true)).toBe(IRISS_SCAN_AUTOSAVE_SAVING);
   });

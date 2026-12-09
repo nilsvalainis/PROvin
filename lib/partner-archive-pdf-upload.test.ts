@@ -8,7 +8,7 @@ describe("partnerArchiveErrorMessage", () => {
   });
   it("servera teksts paliek; citādi statuss", () => {
     expect(partnerArchiveErrorMessage(400, { error: "x", message: "Atļauts tikai PDF." }, 1)).toBe("Atļauts tikai PDF.");
-    expect(partnerArchiveErrorMessage(502, null, 1)).toBe("Serveris neatbildēja (502). Mēģini vēlreiz.");
+    expect(partnerArchiveErrorMessage(502, null, 1)).toBe("Serveris neatbildēja (502). Mēģināt vēlreiz.");
     expect(partnerArchiveErrorMessage(401, {}, 1)).toMatch(/pieslēdzies/);
   });
   it("MB formāts ar komatu", () => {

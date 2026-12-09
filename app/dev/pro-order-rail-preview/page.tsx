@@ -23,7 +23,7 @@ export default function ProOrderRailPreviewPage() {
         onOpenCopilot={() => {}}
         onVinCopied={() => {}}
         customerPhone="+371 20000000"
-        whatsappPrefill="PROVIN audits — testa ziņa"
+        whatsappPrefill="PROVIN audits - testa ziņa"
       />
     </div>
   );

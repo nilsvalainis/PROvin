@@ -32,6 +32,6 @@ export function partnerArchiveErrorMessage(
   if (msg) return msg;
   if (status === 401) return "Admin sesija beigusies - pieslēdzies vēlreiz.";
   if (status === 404) return "Pasūtījums nav atrasts.";
-  if (status >= 500) return `Serveris neatbildēja (${status}). Mēģini vēlreiz.`;
+  if (status >= 500) return `Serveris neatbildēja (${status}). Mēģināt vēlreiz.`;
   return `Neizdevās saglabāt PDF (${status}).`;
 }
