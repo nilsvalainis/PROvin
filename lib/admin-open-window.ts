@@ -1,3 +1,13 @@
+/** Pēc navigācijas uz trešo pusi vai HTML ielādes atsaista `opener` (tabnabbing). */
+export function detachOpener(win: Window | null): void {
+  if (!win) return;
+  try {
+    win.opener = null;
+  } catch {
+    /* cross-origin */
+  }
+}
+
 export type SyncOpenedWindow = {
   /** Logs, ko `window.open` atgrieza klikšķa brīdī. `null`, ja pārlūks to bloķēja. */
   window: Window | null;
@@ -35,6 +45,7 @@ export function openWindowSyncThen(): SyncOpenedWindow {
         popup.document.open();
         popup.document.write(html);
         popup.document.close();
+        detachOpener(popup);
         return true;
       }
       return false;
@@ -42,6 +53,7 @@ export function openWindowSyncThen(): SyncOpenedWindow {
     navigate(url: string) {
       if (popup && !popup.closed) {
         popup.location.href = url;
+        detachOpener(popup);
         return;
       }
       if (typeof window !== "undefined" && isStandaloneDisplayMode()) {
@@ -86,6 +98,7 @@ export function openGeneratedHtmlDocument(
     popup.document.open();
     popup.document.write(html);
     popup.document.close();
+    detachOpener(popup);
     return { window: popup, opened: true };
   }
   if (typeof document !== "undefined") {
@@ -114,7 +127,10 @@ export function openGeneratedHtmlInPreopened(
 /** Jau gatavs Blob/URL (PDF) - atver vai lejupielādē, bez `location.assign`. */
 export function openGeneratedFileUrl(url: string, filename = "document.pdf"): boolean {
   const popup = typeof window === "undefined" ? null : window.open(url, "_blank");
-  if (popup && !popup.closed) return true;
+  if (popup && !popup.closed) {
+    detachOpener(popup);
+    return true;
+  }
   if (typeof document !== "undefined") {
     const a = document.createElement("a");
     a.href = url;

@@ -369,7 +369,7 @@ export function AdminOrderVinScanCard({
       } catch {
         /* ignore */
       }
-      if (/^https:\/\//i.test(row.openUrl)) window.open(row.openUrl, "provin-vin-scan");
+      if (/^https:\/\//i.test(row.openUrl)) window.open(row.openUrl, "provin-vin-scan", "noopener,noreferrer");
       return;
     }
     if (row.action === "retry") {

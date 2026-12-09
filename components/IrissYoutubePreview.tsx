@@ -27,6 +27,7 @@ export function IrissYoutubePreview({ videoId, startSeconds, playLabel }: Props)
           className="absolute inset-0 h-full w-full"
           src={embedSrc}
           title={playLabel}
+          referrerPolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
         />

@@ -8,6 +8,7 @@ import {
 
 type FakeWindow = {
   closed: boolean;
+  opener: Window | null;
   location: { href: string; assign: (url: string) => void };
   document: { open: () => void; write: (html: string) => void; close: () => void; html: string };
   close: () => void;
@@ -22,6 +23,7 @@ function installWindow(opts: { popup: FakeWindow | null; standalone?: boolean })
   const downloads: string[] = [];
   const host: FakeWindow = {
     closed: false,
+    opener: {} as Window,
     location: {
       href: "https://provin.lv/admin",
       assign(url: string) {
@@ -81,6 +83,7 @@ describe("openWindowSyncThen", () => {
   it("atver tukšu logu sinhroni un pēc tam iestata URL", () => {
     const popup: FakeWindow = {
       closed: false,
+      opener: {} as Window,
       location: { href: "about:blank", assign: vi.fn() },
       document: { html: "", open() {}, write() {}, close() {} },
       close: vi.fn(),
@@ -93,6 +96,7 @@ describe("openWindowSyncThen", () => {
     expect(host.open).toHaveBeenCalledWith("about:blank", "_blank");
     opened.navigate("https://wa.me/37120000000");
     expect(popup.location.href).toBe("https://wa.me/37120000000");
+    expect(popup.opener).toBeNull();
   });
 
   it("standalone PWA bez loga lieto location.assign", () => {
@@ -116,6 +120,7 @@ describe("openWindowSyncThen", () => {
   it("ieraksta HTML iepriekš atvērtajā logā", () => {
     const popup: FakeWindow = {
       closed: false,
+      opener: {} as Window,
       location: { href: "about:blank", assign: vi.fn() },
       document: {
         html: "",
@@ -136,6 +141,7 @@ describe("openWindowSyncThen", () => {
     const opened = openWindowSyncThen();
     expect(opened.writeHtml("<p>PDF</p>")).toBe(true);
     expect(popup.document.html).toBe("<p>PDF</p>");
+    expect(popup.opener).toBeNull();
     opened.close();
     expect(popup.closed).toBe(true);
   });
@@ -153,6 +159,7 @@ describe("openGeneratedHtmlDocument", () => {
   it("ģenerē, tad raksta jaunā logā, bez about:blank pirms satura", () => {
     const popup: FakeWindow = {
       closed: false,
+      opener: {} as Window,
       location: { href: "about:blank", assign: vi.fn() },
       document: {
         html: "",
@@ -172,6 +179,7 @@ describe("openGeneratedHtmlDocument", () => {
     expect(host.open).toHaveBeenCalledWith("", "_blank");
     expect(opened.opened).toBe(true);
     expect(popup.document.html).toBe("<p>Atskaites HTML</p>");
+    expect(popup.opener).toBeNull();
   });
 
   it("standalone PWA bez loga lejupielādē un neaizstāj admin lapu", () => {
@@ -189,6 +197,7 @@ describe("openGeneratedFileUrl", () => {
   it("atver gatavu URL jaunā logā", () => {
     const popup: FakeWindow = {
       closed: false,
+      opener: {} as Window,
       location: { href: "about:blank", assign: vi.fn() },
       document: { html: "", open() {}, write() {}, close() {} },
       close: vi.fn(),
@@ -199,5 +208,6 @@ describe("openGeneratedFileUrl", () => {
     const { host } = installWindow({ popup });
     expect(openGeneratedFileUrl("blob:pdf")).toBe(true);
     expect(host.open).toHaveBeenCalledWith("blob:pdf", "_blank");
+    expect(popup.opener).toBeNull();
   });
 });
