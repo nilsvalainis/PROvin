@@ -4,6 +4,8 @@
  */
 import "server-only";
 
+import { integrationEnabledForDeploy } from "@/lib/integration-env-gates";
+
 export const SPECKR_API_BASE = "https://speckr.com/api/v1";
 export const SPECKR_NOT_CONFIGURED = "nav konfigurēts";
 
@@ -27,7 +29,8 @@ export function speckrApiKey(env: SpeckrApiEnv = process.env): string {
 }
 
 export function speckrApiConfigured(env: SpeckrApiEnv = process.env): boolean {
-  return Boolean(speckrApiKey(env));
+  const key = speckrApiKey(env);
+  return integrationEnabledForDeploy(env, "SPECKR_ENABLED", Boolean(key));
 }
 
 type SpeckrRow = { key?: string; label?: string; value?: string | string[] };

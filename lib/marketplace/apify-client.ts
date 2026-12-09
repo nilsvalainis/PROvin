@@ -2,6 +2,7 @@
 
 import {
   MARKETPLACE_APIFY_START_USD,
+  marketplaceLoadsDisabledReason,
   marketplaceLoadsEnabled,
   marketplacePerRunUsdCap,
 } from "@/lib/marketplace/cost-caps";
@@ -207,6 +208,7 @@ export function marketplaceApifyErrorLv(error?: string): string {
   if (code === "token_missing") return "nav APIFY_TOKEN";
   if (code === "actor_not_configured") return "nav aktora identifikatora";
   if (code === "loads_disabled") return "ielāde izslēgta (izmaksu kontrole)";
+  if (code === "loads_env_disabled") return "ielāde atslēgta šajā vidē";
   if (code === MOBILE_DE_OFFICE_EGRESS_ERROR) return "ievade satur biroja IP 91.135.84.67, izsaukums apturēts";
   if (code === "apify_timeout" || code === "apify_timed-out") return "Apify taimauts";
   if (code.startsWith("apify_http_")) return `Apify HTTP ${code.slice("apify_http_".length)}`;
@@ -337,7 +339,9 @@ export async function runMarketplaceApifyActor(input: {
   usdPerResult?: number;
 }): Promise<ApifyRunResult> {
   if (!marketplaceLoadsEnabled()) {
-    return { ok: false, items: [], chargedUsd: 0, error: "loads_disabled" };
+    const reason = marketplaceLoadsDisabledReason();
+    const error = reason.includes("šajā vidē") ? "loads_env_disabled" : "loads_disabled";
+    return { ok: false, items: [], chargedUsd: 0, error };
   }
   const token = readApifyToken();
   if (!token) return { ok: false, items: [], chargedUsd: 0, error: "token_missing" };

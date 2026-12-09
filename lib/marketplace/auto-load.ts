@@ -8,8 +8,8 @@ import { marketplaceActorId, readApifyToken } from "@/lib/marketplace/apify-clie
 import {
   decideMarketplaceBudget,
   MARKETPLACE_AUTO_DISABLED_REASON,
-  MARKETPLACE_LOADS_DISABLED_REASON,
   marketplaceAutoEnabled,
+  marketplaceLoadsDisabledReason,
   marketplaceAutoIntervalDays,
   marketplaceAutoMaxItemsPerProvider,
   marketplaceAutoMonthlyUsdCap,
@@ -429,7 +429,7 @@ export async function runMarketplaceAutoLoadNow(now = new Date()): Promise<Marke
   const skipReason = !marketplaceAutoEnabled()
     ? MARKETPLACE_AUTO_DISABLED_REASON
     : !marketplaceLoadsEnabled()
-      ? MARKETPLACE_LOADS_DISABLED_REASON
+      ? marketplaceLoadsDisabledReason()
       : "";
   if (skipReason) {
     const startedAt = now.toISOString();

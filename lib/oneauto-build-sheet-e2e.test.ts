@@ -32,6 +32,7 @@ describe("OE Build Sheet (Europe) no API līdz dīlera laukiem un PDF", () => {
     calls.length = 0;
     vi.stubEnv("ONEAUTO_API_KEY", "test-key");
     vi.stubEnv("ONEAUTO_API_BASE_URL", "");
+    vi.stubEnv("VERCEL_ENV", "production");
     vi.useFakeTimers();
     let n = 0;
     vi.stubGlobal(
