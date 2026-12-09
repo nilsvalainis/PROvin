@@ -36,6 +36,11 @@ export type AdminOrStaffActor =
   | { kind: "admin"; name: string }
   | StaffActor;
 
+/** IRISS/PRO vēsturei un audit ierakstiem (cilvēcīgs operators, ne session id). */
+export function adminOrStaffActorLabel(actor: AdminOrStaffActor): string {
+  return actor.kind === "admin" ? actor.name : actor.user.name;
+}
+
 function cookieSecure(): boolean {
   return process.env.NODE_ENV === "production";
 }

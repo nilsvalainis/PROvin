@@ -15,6 +15,7 @@ import { getAuditResultColor } from "@/lib/admin-audit-result-color-store";
 import { upsellListOverlay } from "@/lib/order-upsell";
 import { readSessionUpsellDoc, toOfferSnapshot } from "@/lib/order-upsell-store";
 import type { AuditResultColor } from "@/lib/admin-audit-result-color";
+import { adminPartnerCompanyDisplay } from "@/lib/admin-partner-display";
 import { getB2bPartnerById } from "@/lib/b2b-partner-store";
 import { oneautoBlockedCountry } from "@/lib/oneauto-region";
 import {
@@ -180,11 +181,13 @@ export async function loadAdminOrderDetailPageData(
     const mergedNotes = draftEdits.notes || order.notes || "";
     const partnerId = order.partnerId || parsePartnerIdFromNotes(mergedNotes);
     const partnerRecord = partnerId ? await getB2bPartnerById(partnerId).catch(() => null) : null;
-    const partnerCompanyName =
-      parsePartnerCompanyFromNotes(mergedNotes) ||
-      order.companyName?.trim() ||
-      partnerRecord?.companyName.trim() ||
-      null;
+    const partnerCompanyName = adminPartnerCompanyDisplay({
+      partnerId,
+      resolvedName:
+        parsePartnerCompanyFromNotes(mergedNotes) || order.companyName?.trim() || partnerRecord?.companyName.trim(),
+      partnerLookupAttempted: Boolean(partnerId),
+      partnerFound: Boolean(partnerRecord),
+    });
     // OneAuto licences 9. p.: RU/BY klientam OneAuto josla rāda «nav pieejams» (serveris arī bloķē).
     const oneautoRegionBlocked = oneautoBlockedCountry({
       billingCountry: order.billingCountry ?? null,

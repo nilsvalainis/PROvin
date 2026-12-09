@@ -29,6 +29,7 @@ import { readAuctionArchiveOffer } from "@/lib/auction-archive-offer-store";
 import { AdminOrdersSearchBar } from "@/components/admin/AdminOrdersSearchBar";
 import { reviewQueueCandidateRows } from "@/lib/review-queue";
 import Link from "next/link";
+import { adminPartnerCompanyDisplay } from "@/lib/admin-partner-display";
 import { getB2bPartnerByEmail, getB2bPartnerById } from "@/lib/b2b-partner-store";
 import {
   isB2bPackAdminOrder,
@@ -123,11 +124,17 @@ export default async function AdminOrdersPage({
         (o.checkoutLine === "business" || o.checkoutLine === "dealer") &&
         Boolean(emailKey && partnerNamesByEmail.has(emailKey)));
     const partnerId = o.partnerId || parsePartnerIdFromNotes(notes);
-    const partnerCompanyName =
-      o.companyName?.trim() ||
-      parsePartnerCompanyFromNotes(notes) ||
-      (partnerId ? partnerNames.get(partnerId) ?? null : null) ||
-      (o.customerEmail?.trim() ? partnerNamesByEmail.get(o.customerEmail.trim().toLowerCase()) ?? null : null);
+    const partnerFromStore = partnerId ? partnerNames.get(partnerId) : undefined;
+    const partnerCompanyName = adminPartnerCompanyDisplay({
+      partnerId,
+      resolvedName:
+        o.companyName?.trim() ||
+        parsePartnerCompanyFromNotes(notes) ||
+        partnerFromStore ||
+        (o.customerEmail?.trim() ? partnerNamesByEmail.get(o.customerEmail.trim().toLowerCase()) : null),
+      partnerLookupAttempted: Boolean(partnerId),
+      partnerFound: Boolean(partnerId && partnerFromStore),
+    });
     const partnerLine = parsePartnerCheckoutLineFromNotes(notes);
     const partnerAuditPurpose =
       parsePartnerAuditPurposeFromNotes(notes) ||

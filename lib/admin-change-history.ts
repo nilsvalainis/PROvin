@@ -103,6 +103,7 @@ const ORDER_STRINGS = [
   "internalNotes",
   "inactiveReason",
   "searchOverride",
+  "deletedAt",
 ] as const;
 
 const ORDER_BOOLS = [
