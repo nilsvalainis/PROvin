@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { b2bDemoErrorResponse, requireB2bDemoActor } from "@/lib/b2b-demo-api";
+import { checkB2bDemoWriteRateLimit } from "@/lib/b2b-demo-write-rate-limit";
 import { isSafeB2bDemoOrderId } from "@/lib/b2b-demo-ids";
 import { b2bDemoOrderInputFromBody } from "@/lib/b2b-demo-orders";
 import { deleteB2bDemoTenantOrder, getB2bDemoTenantOrder, patchB2bDemoTenantOrder } from "@/lib/b2b-demo-store";
@@ -24,6 +25,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (!gate.ok) return gate.response;
   if (!canWriteB2bDemoOrders(gate.actor.session.role)) {
     return NextResponse.json({ error: "Nav tiesību labot pasūtījumus." }, { status: 403 });
+  }
+  const writeRl = await checkB2bDemoWriteRateLimit(gate.actor.session);
+  if (!writeRl.ok) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(writeRl.retryAfterSec) } },
+    );
   }
   const { id } = await ctx.params;
   if (!isSafeB2bDemoOrderId(id)) return NextResponse.json({ error: "Nederīgs pasūtījums." }, { status: 400 });
