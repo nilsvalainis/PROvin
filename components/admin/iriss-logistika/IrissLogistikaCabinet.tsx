@@ -227,7 +227,6 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- pārlādē tikai cits auto vai «Mēģināt vēlreiz»
   }, [order.id, loadAttempt]);
 
   const toggleDocs = useCallback(() => {

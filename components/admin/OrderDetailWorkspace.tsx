@@ -1330,6 +1330,7 @@ export function OrderDetailWorkspace({
       });
     }, 140);
     return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intervāls tikai jaunam PDF darbam (key); pct atjaunina funkcionālais setState
   }, [pdfJob?.key]);
 
   const factCheckDismissedHydratedRef = useRef(false);
@@ -1362,7 +1363,10 @@ export function OrderDetailWorkspace({
     }
   }, [factCheckDismissed, payload.sessionId]);
 
-  const odometerAnomalyOverrides = ws.odometerAnomalyOverrides ?? [];
+  const odometerAnomalyOverrides = useMemo(
+    () => ws.odometerAnomalyOverrides ?? [],
+    [ws.odometerAnomalyOverrides],
+  );
   // 24.11 mācīšanās: šī VIN lēmumi citos pasūtījumos + automātiski pazeminātie noteikumi (Blob žurnāls).
   const [vinFeedback, setVinFeedback] = useState<{ entries: ContradictionFeedbackEntry[]; downgraded: string[] }>({
     entries: [],
@@ -2424,6 +2428,8 @@ export function OrderDetailWorkspace({
     } finally {
       setAiTechnicalRisksBusy(false);
     }
+    // payload.vin iet caur buildAiOrderPayload; tiešā atkarība šeit radītu lieku callback identitātes maiņu
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildAiOrderPayload, aiTechnicalRisksBusy, payload.aiAllowed, runAiFieldInBackground, runFactCheck, updateWs]);
 
   const runAiInspectionRecommendations = useCallback(async (operatorNotes = "", modelTier: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.inspection) => {
@@ -4444,6 +4450,7 @@ export function OrderDetailWorkspace({
         }),
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- demo metadati (checkout, partneris) sesijas laikā nemainās
   }, [
     onInternalCommentChange,
     onMileageCommentChange,
@@ -4886,15 +4893,7 @@ export function OrderDetailWorkspace({
       setNotifyErr(e instanceof Error ? e.message : "Tīkla kļūda");
       setNotifyPhase("error");
     }
-  }, [
-    payload,
-    payload.sessionId,
-    payload.customerEmail,
-    payload.vin,
-    portfolio,
-    portfolioBytes,
-    notifyLang,
-  ]);
+  }, [payload, portfolio, portfolioBytes, notifyLang]);
 
   const onPickFiles = async (files: FileList | File[] | null) => {
     setFileError(null);

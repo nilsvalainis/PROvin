@@ -172,6 +172,7 @@ export function IrissMarketplaceLoadPanel({
     void loadEstimate();
     void loadStatus();
     void loadUsage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sākuma ielāde pasūtījumam; load* nav useCallback, lai neļautu dubultus API izsaukumus
   }, [orderId, scanId, availablePlatforms.join("|")]);
 
   function toggle(platform: MarketplacePlatform) {

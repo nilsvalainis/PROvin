@@ -94,7 +94,7 @@ export function AdminMessageTemplatesPage() {
       };
     }
     return messageTemplatesDocFromOverrides(overrides);
-  }, [rows, selected?.id, selected?.channel, body, subject]);
+  }, [rows, selected?.id, selected?.channel, selected?.subject, body, subject]);
 
   useEffect(() => {
     if (!selected) return;
@@ -105,6 +105,7 @@ export function AdminMessageTemplatesPage() {
     setErr(null);
     setStatus(null);
     setHistoryPreviewTs(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sinhronizācija tikai mainot šablona id, ne objekta identitāti
   }, [selected?.id]);
 
   useEffect(() => {
@@ -124,6 +125,7 @@ export function AdminMessageTemplatesPage() {
       const data = (await res.json()) as { history?: HistoryEntry[] };
       setHistory(Array.isArray(data.history) ? data.history : []);
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- vēsture tikai citam šablonam vai pēc saglabāšanas (status)
   }, [selected?.id, status]);
 
   const validation = useMemo(() => {

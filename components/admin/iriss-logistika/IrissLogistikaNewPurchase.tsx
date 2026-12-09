@@ -86,6 +86,7 @@ export function IrissLogistikaNewPurchase({ open: openProp, points, onClose: onC
       void geocode(q);
     }, 600);
     return () => window.clearTimeout(geoTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- geocode lasa tikai adresi no šī efekta aizvēruma; debounce pēc address
   }, [address, open]);
 
   async function geocode(q: string) {
