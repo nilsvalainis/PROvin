@@ -726,7 +726,7 @@ export function computeProvinInfoBannersFromPayloadSlice(
           : formatLatviaTenureShort(tenure.daysRegistered, tenure.monthsRegistered, lang),
       note:
         tenure.deregistered && tenure.endDateDisplay && tenure.firstDateDisplay
-          ? `${tenure.firstDateDisplay} - ${tenure.endDateDisplay}`
+          ? `${tenure.firstDateDisplay} - ${tenure.endApprox ? "≤ " : ""}${tenure.endDateDisplay}`
           : tenure.firstDateDisplay
             ? `Kopš ${tenure.firstDateDisplay}`
             : "",

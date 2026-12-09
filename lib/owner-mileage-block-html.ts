@@ -92,13 +92,13 @@ export function ownerMileagePeriodLabel(p: OwnerMileagePeriod, lang: ClientRepor
   const a = p.startYearOnly ? String(new Date(p.t0).getUTCFullYear()) : monthLabel(p.t0);
   if (p.current) return `${ownerMileageT("since", lang)} ${a}`;
   // 09.12: noņemts no uzskaites - precīzi datumi («18.06.2026-25.06.2026»), ne mēnesis līdz «šodien».
-  if (p.deregistered) return `${dateLabel(p.t0)}-${dateLabel(p.t1)}`;
+  if (p.deregistered) return `${dateLabel(p.t0)}-${p.deregisteredApprox ? "≤ " : ""}${dateLabel(p.t1)}`;
   const b = monthLabel(p.t1);
   return a === b ? a : `${a}-${b}`;
 }
 
 export function ownerMileageDurationLabel(p: OwnerMileagePeriod, lang: ClientReportLang): string {
-  return `${p.durationApprox ? "~" : ""}${ownerMileageDuration(p.duration, lang)}`;
+  return `${p.deregisteredApprox ? "≤ " : p.durationApprox ? "~" : ""}${ownerMileageDuration(p.duration, lang)}`;
 }
 
 export function ownerMileageKmLabel(p: OwnerMileagePeriod): string {
@@ -146,7 +146,11 @@ export function buildOwnerMileageBlockHtml(r: OwnerMileageResult | null, opts: O
         .join("")}</div>`
     : "";
 
-  const span = Math.max(1, r.nowT - r.lifeStartT);
+  // 09.12: noņemts no uzskaites - ass beidzas noņemšanas datumā, labā etiķete ir datums, nevis «šodien».
+  const closed = r.owners.find((o) => o.deregistered);
+  const axisEndT = closed ? closed.t1 : r.nowT;
+  const axisEndLabel = closed ? `${closed.deregisteredApprox ? "≤ " : ""}${dateLabel(closed.t1)}` : ownerMileageT("today", lang);
+  const span = Math.max(1, axisEndT - r.lifeStartT);
   const pct = (t: number) => Math.min(100, Math.max(0, ((t - r.lifeStartT) / span) * 100));
   const startYear = r.abroad?.startYearOnly
     ? new Date(r.abroad.t0).getUTCFullYear()
@@ -162,7 +166,7 @@ export function buildOwnerMileageBlockHtml(r: OwnerMileageResult | null, opts: O
           ? ""
           : `<div class="pdf-own-kv"><span>${esc(ownerMileageT("mileage", lang))}</span><span><span class="pdf-own-km">${esc(ownerMileageKmLabel(x.p))}</span></span></div>`;
       return `<div class="pdf-own-col${x.ab ? " pdf-own-col--ab" : ""}${x.p.current ? " pdf-own-col--cur" : ""}"><div class="pdf-own-fl">${x.flag}<span>${esc(x.label)}</span></div>
-<div class="pdf-own-lb"><i style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${x.color}"></i></div><div class="pdf-own-ly"><span>${startYear}</span><span>${esc(ownerMileageT("today", lang))}</span></div>
+<div class="pdf-own-lb"><i style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${x.color}"></i></div><div class="pdf-own-ly"><span>${startYear}</span><span>${esc(axisEndLabel)}</span></div>
 <div class="pdf-own-big">${esc(ownerMileageDurationLabel(x.p, lang))}</div><div class="pdf-own-per">${esc(ownerMileagePeriodLabel(x.p, lang))}</div>${kvHtml}</div>`;
     })
     .join("");

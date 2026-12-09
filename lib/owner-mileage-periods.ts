@@ -77,6 +77,8 @@ export type OwnerMileageInput = {
    * nevis «šodien». Sk. `resolveLatviaDeregistration`.
    */
   deregisteredMs?: number | null;
+  /** 09.12: `deregisteredMs` ir tikai augšējā robeža (CSDD «atļauts … līdz»), ne precīzs noņemšanas datums. */
+  deregisteredApprox?: boolean;
 };
 
 export type OwnerMileageDropFact = { fromT: number; fromKm: number; toT: number; toKm: number };
@@ -111,6 +113,8 @@ export type OwnerMileagePeriod = {
   countryUnknown?: boolean;
   /** 09.12: pēdējais īpašnieks slēgts, jo auto noņemts no uzskaites (t1 = noņemšanas datums, ne šodiena). */
   deregistered?: boolean;
+  /** t1 ir tikai augšējā robeža («≤»). */
+  deregisteredApprox?: boolean;
 };
 
 export type OwnerMileageResult = {
@@ -207,7 +211,7 @@ export function ownerMileageInputFromCsdd(
     readings: withCsddInspectionReading(csdd, readings),
     ...(countryRecords ? { countryRecords } : null),
     nowMs,
-    ...(dereg?.t != null ? { deregisteredMs: dereg.t } : null),
+    ...(dereg?.t != null ? { deregisteredMs: dereg.t, ...(dereg.approx ? { deregisteredApprox: true } : null) } : null),
   };
 }
 
@@ -597,7 +601,9 @@ export function buildOwnerMileagePeriods(input: OwnerMileageInput): OwnerMileage
       start: k.start,
       end: k.end,
       country: "",
-      ...(isLast && closedT != null ? { deregistered: true } : null),
+      ...(isLast && closedT != null
+        ? { deregistered: true, ...(input.deregisteredApprox ? { deregisteredApprox: true } : null) }
+        : null),
     });
   }
 
