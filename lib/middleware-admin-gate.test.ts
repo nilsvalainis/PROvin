@@ -1,7 +1,7 @@
 import { createHmac } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import middleware from "../middleware";
+import middleware, { config as middlewareConfig } from "../middleware";
 import { STAFF_SESSION_TOKEN_TYP } from "@/lib/staff-session-token";
 
 vi.mock("next-intl/middleware", () => ({ default: () => () => NextResponse.next() }));
@@ -223,5 +223,13 @@ describe("middleware admin gate", () => {
   it("does not touch public pages", async () => {
     const res = await middleware(req("https://www.provin.lv/lv"));
     expect(res.headers.get("location") ?? "").not.toContain("/admin/login");
+  });
+});
+
+describe("middleware matcher", () => {
+  it("izslēdz visu /api no galvenā matcher un atjauno admin + partner", () => {
+    expect(middlewareConfig.matcher[0]).toContain("api/");
+    expect(middlewareConfig.matcher).toContain("/api/admin/:path*");
+    expect(middlewareConfig.matcher).toContain("/api/partner/:path*");
   });
 });
