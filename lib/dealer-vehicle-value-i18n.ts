@@ -691,6 +691,10 @@ export function translateDealerVehicleValue(
   }
   if (field === "countryRegion") return normalizeCountryName(t, lang) || t;
   if (field === "power") return localizePower(t, lang);
+  if (field === "displacement") {
+    const cc = formatBareEngineDisplacement(t, lang);
+    if (cc) return cc;
+  }
   if (KEEP_FIELDS.has(field as keyof OutvinVehicleInfo) && looksLikeCode(t.split(/\s+/)[0] ?? t)) {
     return t;
   }
@@ -789,11 +793,30 @@ function displacementLiters(raw: string, lang: ClientReportLang): string {
 }
 
 /**
+ * 09.12 (Porsche Cayenne): dīlera «Dzinējs» = «2995» bez mērvienības -> «3,0 l (2995 cm³)» (RU «3,0 л (2995 см³)»).
+ * Tikai tilpums cm³ (600-9000, ar vai bez «cc / ccm / cm3»); `strict` (dzinēja koda laukā) - tikai 4 cipari,
+ * lai trīsciparu dzinēju kodi («642») netiktu pārvērsti. null - nav tīrs tilpums.
+ */
+export function formatBareEngineDisplacement(raw: string, lang: ClientReportLang, strict = false): string | null {
+  const t = collapse(raw).toLowerCase();
+  const m = strict ? /^(\d{4})$/.exec(t) : /^(\d{3,4})\s*(?:cc|ccm|cm3|cm³|куб\.?\s*см|см3|см³)?$/.exec(t);
+  if (!m) return null;
+  const cc = Number(m[1]);
+  if (!Number.isFinite(cc) || cc < 600 || cc > 9000) return null;
+  const liters = (Math.round(cc / 100) / 10).toFixed(1);
+  const l = lang === "en" ? liters : liters.replace(".", ",");
+  return lang === "ru" ? `${l} л (${cc} см³)` : `${l} l (${cc} cm³)`;
+}
+
+/**
  * B24: „(10 DY3M 4074562) DIESEL DW10FE FAP 90KW” -> „2,0 dīzelis DW10FE, 90 kW”.
  * Iekavās ir dzinēja sērijas numurs - klientam to nerāda. Ja formāts neatpazīts - tikai bez sērijas numura.
  */
 export function formatDealerEngineCode(raw: string, displacement: string, lang: ClientReportLang): string {
   const t = collapse(raw).replace(/\s*[,;]+\s*$/, "");
+  // 09.12: koda vietā tikai tilpums («2995») - ar mērvienību.
+  const bareCc = formatBareEngineDisplacement(t, lang, true);
+  if (bareCc) return bareCc;
   // 08.12: «CZPA 4-cylinder SI engine 2.0 l/132 kW (16V) turbo FSI,» -> «2,0 benzīns CZPA, 4 cilindri, 132 kW, turbo FSI».
   const vw = /^([A-Z][A-Z0-9]{2,5})\s+(\d{1,2})-cylinder\s+(SI|CI|petrol|diesel)?\s*engine\s+(\d(?:[.,]\d)?)\s*l\s*\/\s*(\d{2,3})\s*kW(?:\s*\(\d{1,2}V\))?\s*(.*)$/i.exec(t);
   if (vw) {

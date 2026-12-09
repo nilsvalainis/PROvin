@@ -17,6 +17,9 @@ import { dealerInfoOnlyKind } from "@/lib/service-term-meanings";
 import { buildPreviousInspectionBlockHtml, buildTechnicalInspectionHistoryTableHtml } from "@/lib/csdd-inspection-history-html";
 import { translateClientReportLvTerms } from "@/lib/client-report-lv-terms-i18n";
 import { emptyCsddPreviousInspectionBlock } from "@/lib/csdd-extended-parse";
+import { buildOutvinDealerReportPdfInnerHtml } from "@/lib/outvin-dealer-pdf-html";
+import { emptyOutvinDealerReport } from "@/lib/outvin-dealer-types";
+import { formatBareEngineDisplacement, formatDealerEngineCode, translateDealerVehicleValue } from "@/lib/dealer-vehicle-value-i18n";
 
 describe("1) jauna auto odometra kartīte (rādījumi < 100 km)", () => {
   it("kartītē jaunākais rādījums 15 km, nevis «Nav datu»", () => {
@@ -212,4 +215,36 @@ describe("4) TA «Novērtējums: **» un kolonna «Nov.» - saprotami un tulkoti
     expect(html).toContain("Nov.");
     expect(html).toContain("Novērtējums 1 - Ar pieļaujamiem defektiem");
   });
+});
+
+describe("5) dīlera «Dzinējs» = tikai tilpums - ar mērvienību", () => {
+  it("formatētājs LV/RU/EN/DE", () => {
+    expect(formatBareEngineDisplacement("2995", "lv")).toBe("3,0 l (2995 cm³)");
+    expect(formatBareEngineDisplacement("2995", "ru")).toBe("3,0 л (2995 см³)");
+    expect(formatBareEngineDisplacement("2995", "en")).toBe("3.0 l (2995 cm³)");
+    expect(formatBareEngineDisplacement("2995 ccm", "de")).toBe("3,0 l (2995 cm³)");
+    expect(formatBareEngineDisplacement("1598", "lv")).toBe("1,6 l (1598 cm³)");
+    expect(formatBareEngineDisplacement("120", "lv")).toBeNull();
+    expect(formatBareEngineDisplacement("B47D20A", "lv")).toBeNull();
+    // Dzinēja koda laukā trīsciparu kods («642») nav tilpums.
+    expect(formatBareEngineDisplacement("642", "lv", true)).toBeNull();
+    expect(formatDealerEngineCode("642", "", "lv")).toBe("642");
+    expect(formatDealerEngineCode("2995", "", "lv")).toBe("3,0 l (2995 cm³)");
+    expect(translateDealerVehicleValue("displacement", "2995", "ru")).toBe("3,0 л (2995 см³)");
+  });
+
+  for (const [field, lang, want] of [
+    ["displacement", "lv", "3,0 l (2995 cm³)"],
+    ["displacement", "ru", "3,0 л (2995 см³)"],
+    ["engineCode", "lv", "3,0 l (2995 cm³)"],
+    ["engineCode", "ru", "3,0 л (2995 см³)"],
+  ] as const) {
+    it(`PDF režģis: ${field}=2995 (${lang})`, () => {
+      const report = emptyOutvinDealerReport();
+      report.vehicleInfo = { ...report.vehicleInfo, model: "Cayenne", [field]: "2995" };
+      const html = buildOutvinDealerReportPdfInnerHtml(report, { lang, omitEquipment: true });
+      expect(html).toContain(want);
+      expect(html).not.toMatch(/>2995</);
+    });
+  }
 });
