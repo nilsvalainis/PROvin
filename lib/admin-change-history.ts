@@ -3,6 +3,7 @@
  * Šo moduli drīkst importēt pārlūkā. Nav server-only, nav Blob, nav maksas avotu.
  * B2B ieraksti iet caur `filterTenantRecords` (#186).
  */
+import { maskAdminChangeFieldDiffs } from "@/lib/audit-trail-sanitize";
 import { assertSameTenant, B2bDemoIsolationError, filterTenantRecords } from "@/lib/b2b-demo-isolation";
 import { isSafeB2bDemoOrderId } from "@/lib/b2b-demo-ids";
 import { isB2bDemoOrderStatus, type B2bDemoOrder, type B2bDemoOrderStatus } from "@/lib/b2b-demo-types";
@@ -45,6 +46,8 @@ export type AdminChangeHistoryEntry = {
   tenantId: string;
   at: string;
   by: string;
+  /** Stabils aktora id (piem. staff usr_* vai env-admin). Jaunos ierakstos. */
+  actorId?: string;
   action: AdminChangeHistoryAction;
   fields: AdminChangeFieldDiff[];
   /** Iepriekšējais stāvoklis. Atjaunošana liek šo atpakaļ. */
@@ -63,6 +66,7 @@ export type AdminChangeHistoryView = {
   id: string;
   at: string;
   by: string;
+  actorId?: string;
   action: AdminChangeHistoryAction;
   fields: AdminChangeFieldDiff[];
 };
@@ -385,6 +389,7 @@ export function appendAdminChangeHistory(
     tenantId: string;
     at: string;
     by?: string;
+    actorId?: string;
     action?: AdminChangeHistoryAction;
     before: Record<string, string>;
     after: Record<string, string>;
@@ -393,8 +398,9 @@ export function appendAdminChangeHistory(
   if (log && (log.tenantId !== input.tenantId || log.recordId !== input.recordId || log.kind !== input.kind)) {
     throw new B2bDemoIsolationError();
   }
-  const fields = diffAdminChangeFields(input.before, input.after);
+  const fields = maskAdminChangeFieldDiffs(diffAdminChangeFields(input.before, input.after));
   if (fields.length === 0) return log;
+  const actorId = input.actorId?.trim().slice(0, 80);
   const entry: AdminChangeHistoryEntry = {
     id: input.id,
     kind: input.kind,
@@ -402,6 +408,7 @@ export function appendAdminChangeHistory(
     tenantId: input.tenantId,
     at: input.at,
     by: clipHistoryActor(input.by),
+    ...(actorId ? { actorId } : {}),
     action: input.action ?? "save",
     fields,
     snapshot: { ...input.before },
@@ -447,6 +454,7 @@ export function toAdminChangeHistoryView(entries: readonly AdminChangeHistoryEnt
     id: entry.id,
     at: entry.at,
     by: entry.by,
+    ...(entry.actorId ? { actorId: entry.actorId } : {}),
     action: entry.action,
     fields: entry.fields.map((field) => ({ ...field })),
   }));

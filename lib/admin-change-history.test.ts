@@ -39,6 +39,32 @@ function entryInput(
 }
 
 describe("izmaiņu vēstures diff", () => {
+  it("jaunos ierakstos maskē sensitīvos laukus difā", () => {
+    const log = appendAdminChangeHistory(
+      null,
+      entryInput(
+        "h_mask01",
+        { email: "vecs@example.com", phone: "+371 2000-1111", vin: "ZZZZZZZZZZZZZZZZ1" },
+        { email: "jauns@example.com", phone: "+371 2000-2222", vin: "ZZZZZZZZZZZZZZZZ2" },
+      ),
+    );
+    const entry = log?.entries[0];
+    expect(entry?.fields.find((f) => f.field === "email")).toEqual({
+      field: "email",
+      before: "ve***@example.com",
+      after: "ja***@example.com",
+    });
+    expect(entry?.actorId).toBeUndefined();
+  });
+
+  it("jaunos ierakstos saglabā actorId", () => {
+    const log = appendAdminChangeHistory(
+      null,
+      { ...entryInput("h_act01", { vin: "A" }, { vin: "B" }), actorId: "env-admin" },
+    );
+    expect(log?.entries[0]?.actorId).toBe("env-admin");
+  });
+
   it("uzrāda tikai mainītos laukus", () => {
     const fields = diffAdminChangeFields(
       { brandModel: "Audi", vin: "WVWZZZ3CZWE123456", phone: "" },

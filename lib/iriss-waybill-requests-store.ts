@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import { createJsonDocStore } from "@/lib/b2b-json-doc-store";
+import { waybillAuditExecutor } from "@/lib/audit-trail-sanitize";
 import { appendStaffAudit } from "@/lib/staff-store";
 import { sendAdminPush } from "@/lib/admin-push";
 import type { AdminPushMessage } from "@/lib/admin-push-shared";
@@ -907,6 +908,8 @@ export async function completeWaybillRequest(input: {
         waybillNo: result.waybillNo,
         errorReason: result.errorReason.slice(0, 200),
         kind: result.kind ?? "create",
+        executor: waybillAuditExecutor(input.by),
+        requestedBy: result.createdBy,
       },
     });
     if (input.ok) {
