@@ -20,6 +20,7 @@ import {
 } from "@/lib/meta-capi";
 import { mergeStripeCheckoutMetadata } from "@/lib/stripe-checkout-metadata";
 import { checkoutIpCountryMetadata } from "@/lib/client-lang-detect";
+import { logSafeError } from "@/lib/safe-log-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -118,7 +119,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ url: session.url, ...checkoutMetaClientFields(eventId, value) });
   } catch (e) {
-    console.error("[client-link/checkout]", e);
+    logSafeError("[client-link/checkout]", e);
     return NextResponse.json({ error: "session_failed" }, { status: 500 });
   }
 }

@@ -16,6 +16,7 @@ import {
   resolveInitiateCheckoutValueEur,
   stripeMetaCapiMetadataFromRequest,
 } from "@/lib/meta-capi";
+import { logSafeError } from "@/lib/safe-log-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -82,7 +83,7 @@ async function startUpsellCheckout(
     if (msg.includes("STRIPE_SECRET_KEY")) {
       return NextResponse.json({ error: "stripe_config" }, { status: 500 });
     }
-    console.error("[checkout/upsell]", e);
+    logSafeError("[checkout/upsell]", e);
     return NextResponse.json({ error: "session_failed" }, { status: 500 });
   }
 }
