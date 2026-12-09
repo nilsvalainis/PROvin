@@ -98,6 +98,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
     console.error("[ai/listing-field-comment]", fieldRaw, msg);
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "generation_failed" }, { status: 502 });
   }
 }

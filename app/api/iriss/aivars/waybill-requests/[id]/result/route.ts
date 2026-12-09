@@ -63,10 +63,8 @@ export async function POST(req: Request, ctx: Ctx) {
       const rec = await uploadIrissPavadzime({ fileName, bytes });
       pdfUrl = `/api/admin/iriss-pavadzimes/${encodeURIComponent(rec.id)}/pdf`;
     } catch (e) {
-      return NextResponse.json(
-        { error: e instanceof Error ? e.message : "pdf_store_failed" },
-        { status: 500 },
-      );
+      console.error("[iriss/aivars/waybill result] pdf_store_failed", e);
+      return NextResponse.json({ error: "pdf_store_failed" }, { status: 500 });
     }
   }
   const by = body.by === "auto" ? "auto" : "aivars";

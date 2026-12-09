@@ -454,7 +454,7 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
     console.error(`${LOG_PREFIX} parse_failed`, msg);
-    return NextResponse.json({ error: "payload_too_large", detail: msg }, { status: 413 });
+    return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
   }
 
   if (!sessionId) {
@@ -872,7 +872,7 @@ export async function POST(req: Request) {
     if (msg === "ai_invalid_json") {
       return NextResponse.json({ error: "extraction_failed", detail: "AI atgrieza nederīgu JSON" }, { status: 502 });
     }
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "generation_failed" }, { status: 502 });
   } finally {
     await deleteSourcePdfBlobs(sessionId, blobRefs.map((r) => r.url));
   }

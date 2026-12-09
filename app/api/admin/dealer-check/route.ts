@@ -133,7 +133,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "missing_oneauto_credentials" }, { status: 503 });
     }
     console.error("[admin/dealer-check]", msg);
-    return NextResponse.json({ error: "upstream_error", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "upstream_error" }, { status: 502 });
   }
 }
 

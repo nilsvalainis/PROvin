@@ -47,6 +47,6 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "unknown";
     console.error("[admin/autodna/download] unhandled exception", { orderId, fileCode, message: msg, error: e });
-    return NextResponse.json({ error: "autodna_request_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "autodna_request_failed" }, { status: 502 });
   }
 }

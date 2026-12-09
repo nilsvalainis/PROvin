@@ -51,12 +51,7 @@ export async function POST(req: Request) {
       block: vinSourceResultToBlock(result),
     });
   } catch (e) {
-    return NextResponse.json(
-      {
-        error: "fetch_failed",
-        detail: e instanceof Error ? e.message.slice(0, 300) : "unknown_error",
-      },
-      { status: 502 },
-    );
+    console.error("[admin/vin-sources/fetch]", e);
+    return NextResponse.json({ error: "fetch_failed" }, { status: 502 });
   }
 }

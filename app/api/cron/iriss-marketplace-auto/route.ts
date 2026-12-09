@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   } catch (e) {
     console.error("[cron/iriss-marketplace-auto] failed", e);
     return NextResponse.json(
-      { ok: false, error: "auto_load_failed", detail: e instanceof Error ? e.message : "error" },
+      { ok: false, error: "auto_load_failed" },
       { status: 500 },
     );
   }

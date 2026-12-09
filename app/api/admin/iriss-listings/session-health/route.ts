@@ -12,8 +12,9 @@ export async function GET() {
     const report = await getIrissPlatformHealthReport();
     return NextResponse.json(report);
   } catch (e) {
+    console.error("[iriss-listings/session-health]", e);
     return NextResponse.json(
-      { error: "session_health_failed", detail: e instanceof Error ? e.message : String(e) },
+      { error: "session_health_failed" },
       { status: 500 },
     );
   }

@@ -44,6 +44,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(json);
   } catch (e) {
-    return NextResponse.json({ error: "handle_upload_failed", message: e instanceof Error ? e.message : String(e) }, { status: 400 });
+    console.error("[admin/report-pdf/upload] handle_upload_failed", e);
+    return NextResponse.json({ error: "handle_upload_failed" }, { status: 400 });
   }
 }

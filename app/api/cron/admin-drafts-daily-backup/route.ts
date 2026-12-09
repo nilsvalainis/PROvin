@@ -22,7 +22,6 @@ export async function GET(req: Request) {
     return NextResponse.json(result, { status });
   } catch (e) {
     console.error("[cron/admin-drafts-daily-backup] failed", e);
-    const msg = e instanceof Error ? e.message : String(e);
-    return NextResponse.json({ error: "backup_failed", detail: msg }, { status: 500 });
+    return NextResponse.json({ error: "backup_failed" }, { status: 500 });
   }
 }

@@ -169,6 +169,6 @@ export async function POST(req: Request) {
         { status: 502 },
       );
     }
-    return NextResponse.json({ error: "parse_failed", detail: msg }, { status: 500 });
+    return NextResponse.json({ error: "parse_failed" }, { status: 500 });
   }
 }

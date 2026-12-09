@@ -8,7 +8,10 @@ import {
   irissLogisticsUploadTokenConfigured,
   verifyIrissLogisticsUploadToken,
 } from "@/lib/iriss-logistics-upload-token";
+import { allowlistedThrownCode, logRouteError } from "@/lib/api-route-errors";
 import { applyTransportInvoiceAutofill, upsertLogisticsOrderByVin } from "@/lib/iriss-logistics-store";
+
+const LOGISTICS_PUBLIC_ERRORS = ["save_failed", "order_not_found", "type_section_mismatch", "invalid_document", "too_large"] as const;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -163,6 +166,8 @@ export async function POST(req: Request) {
     );
   } catch (e) {
     const msg = e instanceof Error ? e.message : "save_failed";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    const code = allowlistedThrownCode(msg, LOGISTICS_PUBLIC_ERRORS, "save_failed");
+    if (code === "save_failed" && msg !== "save_failed") logRouteError("iriss/logistics/cars", e);
+    return NextResponse.json({ error: code }, { status: 500 });
   }
 }

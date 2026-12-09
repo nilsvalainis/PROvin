@@ -22,6 +22,7 @@ export async function POST(req: Request) {
     const lv = await translateOfferAprakstiTextLv(raw);
     return NextResponse.json({ lv });
   } catch (e) {
-    return NextResponse.json({ error: "translate_failed", detail: e instanceof Error ? e.message : "unknown" }, { status: 502 });
+    console.error("[iriss-pasutijumi/apraksti-translate]", e);
+    return NextResponse.json({ error: "translate_failed" }, { status: 502 });
   }
 }

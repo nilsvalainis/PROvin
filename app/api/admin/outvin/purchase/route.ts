@@ -134,6 +134,6 @@ export async function POST(req: Request) {
     if (msg === "outvin_unauthorized") {
       return NextResponse.json({ error: "outvin_unauthorized" }, { status: 502 });
     }
-    return NextResponse.json({ error: "outvin_purchase_failed", detail: msg }, { status: 502 });
+    return NextResponse.json({ error: "outvin_purchase_failed" }, { status: 502 });
   }
 }

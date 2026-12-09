@@ -21,9 +21,7 @@ export async function POST(req: Request) {
     const out = await handleIrissListingsLogin(parsed);
     return NextResponse.json(out.body, { status: out.status });
   } catch (e) {
-    return NextResponse.json(
-      { error: "login_failed", detail: e instanceof Error ? e.message : String(e) },
-      { status: 500 },
-    );
+    console.error("[iriss-listings/login]", e);
+    return NextResponse.json({ error: "login_failed" }, { status: 500 });
   }
 }

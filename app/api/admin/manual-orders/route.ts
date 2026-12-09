@@ -140,8 +140,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, record: res.record });
   } catch (e) {
     console.error("[manual-orders] POST", e);
-    const msg = e instanceof Error ? e.message : "unknown";
-    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+    console.error("[manual-orders]", e);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
 
@@ -188,8 +188,8 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: true, record: res.record });
   } catch (e) {
     console.error("[manual-orders] PATCH", e);
-    const msg = e instanceof Error ? e.message : "unknown";
-    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+    console.error("[manual-orders]", e);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
 
@@ -211,7 +211,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("[manual-orders] DELETE", e);
-    const msg = e instanceof Error ? e.message : "unknown";
-    return NextResponse.json({ error: "server_error", detail: msg }, { status: 500 });
+    console.error("[manual-orders]", e);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
