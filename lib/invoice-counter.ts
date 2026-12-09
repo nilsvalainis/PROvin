@@ -1,9 +1,18 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import fs from "fs/promises";
 import path from "path";
-import { get, put } from "@vercel/blob";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
+import { normalizeBlobEtag } from "@/lib/blob-etag";
+import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
+import { isNodeNotFoundError, readPrivateBlobText } from "@/lib/blob-read";
+import { parseJsonDocObject } from "@/lib/b2b-json-doc-store";
+import {
+  compareAndSwap,
+  ConditionalWriteConflict,
+  type ConditionalSnapshot,
+} from "@/lib/conditional-write";
 import { repairPaidOrderInvoiceNumbers } from "@/lib/invoice-sequence-repair";
 
 const COUNTER_FILENAME = "invoice-year-sequence.json";
@@ -30,33 +39,63 @@ function repairFlagFilesystemPath(base: string): string {
   return path.join(base, META_DIRNAME, REPAIR_FLAG_FILENAME);
 }
 
+function parseCounterObject(raw: unknown): CounterData {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: CounterData = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) out[k] = v;
+  }
+  return out;
+}
+
 function parseCounterJson(raw: string): CounterData {
   try {
-    const p = JSON.parse(raw) as unknown;
-    if (!p || typeof p !== "object") return {};
-    const out: CounterData = {};
-    for (const [k, v] of Object.entries(p as Record<string, unknown>)) {
-      if (typeof v === "number" && Number.isFinite(v) && v >= 0) out[k] = v;
-    }
-    return out;
+    return parseCounterObject(parseJsonDocObject(raw));
   } catch {
     return {};
   }
 }
 
-async function readCounterFromBlob(prefix: string, token: string, filename = COUNTER_FILENAME): Promise<CounterData> {
-  try {
-    const res = await get(counterBlobPathname(prefix, filename), {
-      access: "private",
-      token,
-      useCache: false,
-    });
-    if (!res || res.statusCode !== 200 || !res.stream) return {};
-    const text = await new Response(res.stream).text();
-    return parseCounterJson(text);
-  } catch {
-    return {};
+function hashBody(body: string): string {
+  return createHash("sha256").update(body).digest("hex");
+}
+
+async function readCounterSnapshotBlob(
+  prefix: string,
+  token: string,
+  filename = COUNTER_FILENAME,
+): Promise<ConditionalSnapshot<CounterData>> {
+  const snap = await readPrivateBlobText({ pathname: counterBlobPathname(prefix, filename), token });
+  if (snap.state === "missing") return { value: null, etag: null };
+  return { value: parseCounterJson(snap.text), etag: normalizeBlobEtag(snap.etag) };
+}
+
+async function writeCounterSnapshotBlob(
+  prefix: string,
+  token: string,
+  data: CounterData,
+  etag: string | null,
+  filename = COUNTER_FILENAME,
+): Promise<void> {
+  const pathname = counterBlobPathname(prefix, filename);
+  const fresh = await readPrivateBlobText({ pathname, token });
+  const freshEtag = fresh.state === "missing" ? null : normalizeBlobEtag(fresh.etag);
+  if (freshEtag !== normalizeBlobEtag(etag)) {
+    throw new ConditionalWriteConflict();
   }
+  await putBlobBodyIfMatch({
+    pathname,
+    body: JSON.stringify(data),
+    token,
+    etag: freshEtag,
+    seen: fresh.state !== "missing",
+    contentType: "application/json",
+  });
+}
+
+async function readCounterFromBlob(prefix: string, token: string, filename = COUNTER_FILENAME): Promise<CounterData> {
+  const snap = await readCounterSnapshotBlob(prefix, token, filename);
+  return snap.value ?? {};
 }
 
 async function writeCounterToBlob(
@@ -65,53 +104,80 @@ async function writeCounterToBlob(
   data: CounterData,
   filename = COUNTER_FILENAME,
 ): Promise<void> {
-  await put(counterBlobPathname(prefix, filename), JSON.stringify(data), {
-    access: "private",
-    token,
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: "application/json",
+  await compareAndSwap<CounterData, void>({
+    read: () => readCounterSnapshotBlob(prefix, token, filename),
+    write: (next, etag) => writeCounterSnapshotBlob(prefix, token, next, etag, filename),
+    update: () => ({ next: data, result: undefined }),
   });
 }
 
 async function readRepairFlagFromBlob(prefix: string, token: string): Promise<boolean> {
-  try {
-    const res = await get(repairFlagBlobPathname(prefix), {
-      access: "private",
-      token,
-      useCache: false,
-    });
-    return Boolean(res && res.statusCode === 200);
-  } catch {
-    return false;
-  }
+  const snap = await readPrivateBlobText({ pathname: repairFlagBlobPathname(prefix), token });
+  return snap.state !== "missing";
 }
 
 async function writeRepairFlagToBlob(prefix: string, token: string): Promise<void> {
-  await put(repairFlagBlobPathname(prefix), JSON.stringify({ repairedAt: new Date().toISOString() }), {
-    access: "private",
+  const pathname = repairFlagBlobPathname(prefix);
+  const snap = await readPrivateBlobText({ pathname, token });
+  await putBlobBodyIfMatch({
+    pathname,
+    body: JSON.stringify({ repairedAt: new Date().toISOString() }),
     token,
-    addRandomSuffix: false,
-    allowOverwrite: true,
+    etag: snap.state === "missing" ? null : normalizeBlobEtag(snap.etag),
+    seen: snap.state !== "missing",
     contentType: "application/json",
   });
 }
 
-async function readCounterFromFilesystem(base: string): Promise<CounterData> {
+async function readCounterSnapshotFs(base: string, filename = COUNTER_FILENAME): Promise<ConditionalSnapshot<CounterData>> {
+  const fp = counterFilesystemPath(base, filename);
   try {
-    const raw = await fs.readFile(counterFilesystemPath(base), "utf8");
-    return parseCounterJson(raw);
-  } catch {
-    return {};
+    const raw = await fs.readFile(fp, "utf8");
+    return { value: parseCounterJson(raw), etag: hashBody(raw) };
+  } catch (err) {
+    if (isNodeNotFoundError(err)) return { value: null, etag: null };
+    throw err;
   }
 }
 
-async function writeCounterToFilesystem(base: string, data: CounterData): Promise<void> {
-  const fp = counterFilesystemPath(base);
+async function writeCounterSnapshotFs(base: string, data: CounterData, etag: string | null, filename = COUNTER_FILENAME): Promise<void> {
+  const fp = counterFilesystemPath(base, filename);
+  let current: string | null = null;
+  try {
+    current = hashBody(await fs.readFile(fp, "utf8"));
+  } catch (err) {
+    if (!isNodeNotFoundError(err)) throw err;
+    current = null;
+  }
+  if (current !== etag) throw new ConditionalWriteConflict();
   await fs.mkdir(path.dirname(fp), { recursive: true });
-  const tmp = `${fp}.tmp`;
+  const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(data), "utf8");
+  let again: string | null = null;
+  try {
+    again = hashBody(await fs.readFile(fp, "utf8"));
+  } catch (err) {
+    if (!isNodeNotFoundError(err)) throw err;
+    again = null;
+  }
+  if (again !== etag) {
+    await fs.unlink(tmp).catch(() => undefined);
+    throw new ConditionalWriteConflict();
+  }
   await fs.rename(tmp, fp);
+}
+
+async function readCounterFromFilesystem(base: string): Promise<CounterData> {
+  const snap = await readCounterSnapshotFs(base);
+  return snap.value ?? {};
+}
+
+async function writeCounterToFilesystem(base: string, data: CounterData): Promise<void> {
+  await compareAndSwap<CounterData, void>({
+    read: () => readCounterSnapshotFs(base),
+    write: (next, etag) => writeCounterSnapshotFs(base, next, etag),
+    update: () => ({ next: data, result: undefined }),
+  });
 }
 
 async function readRepairFlagFromFilesystem(base: string): Promise<boolean> {
@@ -127,6 +193,19 @@ async function writeRepairFlagToFilesystem(base: string): Promise<void> {
   const fp = repairFlagFilesystemPath(base);
   await fs.mkdir(path.dirname(fp), { recursive: true });
   await fs.writeFile(fp, JSON.stringify({ repairedAt: new Date().toISOString() }), "utf8");
+}
+
+const counterPathLocks = new Map<string, Promise<unknown>>();
+
+async function withCounterPathLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const prev = counterPathLocks.get(key) ?? Promise.resolve();
+  const run = prev.catch(() => undefined).then(fn);
+  counterPathLocks.set(key, run);
+  try {
+    return await run;
+  } finally {
+    if (counterPathLocks.get(key) === run) counterPathLocks.delete(key);
+  }
 }
 
 let repairOncePromise: Promise<CounterData> | null = null;
@@ -174,58 +253,46 @@ export function triggerInvoiceSequenceRepairInBackground(): void {
   });
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 /**
  * Atomiski palielina gada secības skaitītāju un atgriež nākamo numuru (1…).
- * Produkcijā skaitītājs glabājas Vercel Blob (`_meta/invoice-year-sequence.json`), nevis /tmp.
+ * Blob: compare-and-swap ar `ifMatch`. FS: hash nosacījums.
  */
 export async function nextInvoiceSequenceForYear(
   year: number,
   filename = COUNTER_FILENAME,
 ): Promise<number> {
   const blob = getOrderDraftBlobConfig();
-  if (blob) {
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const data = await readCounterFromBlob(blob.prefix, blob.token, filename);
-      const next = (data[String(year)] ?? 0) + 1;
-      data[String(year)] = next;
-      try {
-        await writeCounterToBlob(blob.prefix, blob.token, data, filename);
-        return next;
-      } catch (e) {
-        if (attempt === 7) throw e;
-        await sleep(40 * (attempt + 1));
-      }
-    }
-    throw new Error("invoice_counter_blob_failed");
-  }
-
+  const key = String(year);
   const base = getOrderDraftStorageDir();
-  if (!base) {
+  const lockKey =
+    blob ? `${blob.prefix}${filename}:${year}` : base ? `${base}:${filename}:${year}` : `none:${year}`;
+  if (!blob && !base) {
     throw new Error("invoice_counter_no_storage");
   }
 
-  const fp = counterFilesystemPath(base, filename);
-  await fs.mkdir(path.dirname(fp), { recursive: true });
+  return withCounterPathLock(lockKey, () => {
+    if (blob) {
+      return compareAndSwap<CounterData, number>({
+        read: () => readCounterSnapshotBlob(blob.prefix, blob.token, filename),
+        write: (next, etag) => writeCounterSnapshotBlob(blob.prefix, blob.token, next, etag, filename),
+        update: (current) => {
+          const data = { ...(current ?? {}) };
+          const next = (data[key] ?? 0) + 1;
+          data[key] = next;
+          return { next: data, result: next };
+        },
+      });
+    }
 
-  let data: CounterData = {};
-  try {
-    const raw = await fs.readFile(fp, "utf8");
-    data = parseCounterJson(raw);
-  } catch {
-    /* jauna datne */
-  }
-
-  const key = String(year);
-  const next = (data[key] ?? 0) + 1;
-  data[key] = next;
-
-  const tmp = `${fp}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(data), "utf8");
-  await fs.rename(tmp, fp);
-
-  return next;
+    return compareAndSwap<CounterData, number>({
+      read: () => readCounterSnapshotFs(base!, filename),
+      write: (next, etag) => writeCounterSnapshotFs(base!, next, etag, filename),
+      update: (current) => {
+        const data = { ...(current ?? {}) };
+        const next = (data[key] ?? 0) + 1;
+        data[key] = next;
+        return { next: data, result: next };
+      },
+    });
+  });
 }

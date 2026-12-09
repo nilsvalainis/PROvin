@@ -1,9 +1,15 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { del, get, list, put } from "@vercel/blob";
 import fs from "fs/promises";
 import os from "node:os";
 import path from "path";
+import { parseJsonDocObject } from "@/lib/b2b-json-doc-store";
+import { normalizeBlobEtag } from "@/lib/blob-etag";
+import { putBlobBodyIfMatch } from "@/lib/blob-if-match-put";
+import { isNodeNotFoundError, readPrivateBlobText } from "@/lib/blob-read";
+import { isConditionalWriteConflict } from "@/lib/conditional-write";
 import { deepSanitizeDraftStrings, sanitizeDraftTextForStorage } from "@/lib/admin-draft-sanitize";
 import { formatIrissOrderPowerKwLabel } from "@/lib/engine-power-kw";
 import { retainStoredIrissCriteria } from "@/lib/iriss-criteria-migrate";
@@ -364,6 +370,10 @@ async function readJsonFromBlob(pathname: string, token: string): Promise<unknow
   } catch {
     return null;
   }
+}
+
+function hashIrissRecordBody(body: string): string {
+  return createHash("sha256").update(body).digest("hex");
 }
 
 async function trimFsBackups(dir: string, id: string): Promise<void> {
@@ -1197,7 +1207,30 @@ export async function writeIrissPasutijums(
     const sanitizedRaw = normalizeRecord(record, record.id);
     if (!sanitizedRaw) return { ok: false, error: "invalid_record" };
     const updatedAt = new Date().toISOString();
-    const existing = await readIrissPasutijums(record.id);
+    let existing: IrissPasutijumsRecord | null = null;
+    let blobRecordEtag: string | null = null;
+    let fsWriteEtag: string | null = null;
+
+    if (r.kind === "blob") {
+      const snap = await readPrivateBlobText({
+        pathname: blobPathname(r.prefix, record.id),
+        token: r.token,
+      });
+      if (snap.state !== "missing") {
+        blobRecordEtag = normalizeBlobEtag(snap.etag);
+        existing = normalizeRecord(parseJsonDocObject(snap.text), record.id);
+      }
+    } else if (r.kind === "fs") {
+      const fp0 = filePath(r.dir, record.id);
+      try {
+        const rawText = await fs.readFile(fp0, "utf8");
+        fsWriteEtag = hashIrissRecordBody(rawText);
+        existing = normalizeRecord(JSON.parse(rawText) as unknown, record.id);
+      } catch (err) {
+        if (!isNodeNotFoundError(err)) throw err;
+      }
+    }
+
     const existingRev = irissWorkspaceRevision(existing);
     const prepared = prepareIrissPasutijumsConcurrentWrite(
       existing,
@@ -1260,13 +1293,28 @@ export async function writeIrissPasutijums(
           await trimBlobBackups(r.token, BACKUP_BLOB_PREFIX, out.id);
         }
       }
-      await put(pathname, serialized, {
-        access: "private",
-        token: r.token,
-        contentType: "application/json; charset=utf-8",
-        addRandomSuffix: false,
-        allowOverwrite: true,
-      });
+      try {
+        await putBlobBodyIfMatch({
+          pathname,
+          body: serialized,
+          token: r.token,
+          etag: blobRecordEtag,
+          seen: existing != null,
+          contentType: "application/json; charset=utf-8",
+        });
+      } catch (err) {
+        if (isConditionalWriteConflict(err)) {
+          invalidateBlobRecordCache(out.id);
+          const fresh = await readIrissPasutijums(record.id);
+          return {
+            ok: false,
+            error: IRISS_STALE_REVISION,
+            stale: true,
+            record: fresh ?? prepared.record,
+          };
+        }
+        throw err;
+      }
       try {
         await upsertListRowsIndex(r, rowFromRecord(out));
       } catch {
@@ -1293,8 +1341,45 @@ export async function writeIrissPasutijums(
       await trimFsBackups(backupDir, out.id);
     }
     const fp = filePath(r.dir, out.id);
+    if (existing != null) {
+      let current: string | null = null;
+      try {
+        current = hashIrissRecordBody(await fs.readFile(fp, "utf8"));
+      } catch (err) {
+        if (!isNodeNotFoundError(err)) throw err;
+        current = null;
+      }
+      if (current !== fsWriteEtag) {
+        const fresh = await readIrissPasutijums(record.id);
+        return {
+          ok: false,
+          error: IRISS_STALE_REVISION,
+          stale: true,
+          record: fresh ?? prepared.record,
+        };
+      }
+    }
     const tmp = `${fp}.tmp`;
     await fs.writeFile(tmp, JSON.stringify(out, null, 2), "utf8");
+    if (existing != null) {
+      let again: string | null = null;
+      try {
+        again = hashIrissRecordBody(await fs.readFile(fp, "utf8"));
+      } catch (err) {
+        if (!isNodeNotFoundError(err)) throw err;
+        again = null;
+      }
+      if (again !== fsWriteEtag) {
+        await fs.unlink(tmp).catch(() => undefined);
+        const fresh = await readIrissPasutijums(record.id);
+        return {
+          ok: false,
+          error: IRISS_STALE_REVISION,
+          stale: true,
+          record: fresh ?? prepared.record,
+        };
+      }
+    }
     await fs.rename(tmp, fp);
     try {
       await upsertListRowsIndex(r, rowFromRecord(out));
