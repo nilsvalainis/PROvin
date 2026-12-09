@@ -32,6 +32,7 @@ import { IRISS_MAX_OFFER_ATTACHMENTS } from "@/lib/iriss-pasutijumi-types";
 import { irissPriceFormatWarning } from "@/lib/iriss-price-format";
 import { irissVinWarning } from "@/lib/iriss-vin-check";
 import { adminSaveLabel } from "@/lib/admin-save-state";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 const offerDialogMainBtnClass =
   "inline-flex min-h-[44px] min-w-[116px] items-center justify-center rounded-full border border-slate-200 bg-white px-4 text-[13px] font-semibold text-[var(--color-apple-text)] shadow-sm transition hover:bg-slate-50 disabled:opacity-50";
@@ -303,6 +304,7 @@ export function IrissOfferForm({
   const backdropClose = useModalBackdropClose(onClose, !busy && !filePrepare);
   const [photoMode, setPhotoMode] = useState<OfferImageSorterMode>("view");
   const [linkCopied, setLinkCopied] = useState(false);
+  const [linkCopyFailed, setLinkCopyFailed] = useState(false);
 
   // Sviras lasa tieši tāpat kā PDF/saite: vecs piedāvājums bez blocks = ieslēgts. Dati mainās tikai pēc pārslēgšanas.
   const offerForBlocks = useMemo(() => offerRecordFromDraft(draft, { title: draft.title, nowIso: NO_TIME }), [draft]);
@@ -758,16 +760,21 @@ export function IrissOfferForm({
                         type="button"
                         className="inline-flex h-11 shrink-0 items-center rounded-full border border-amber-300/90 bg-white px-3 text-[13px] font-semibold text-[var(--color-provin-accent)]"
                         onClick={() => {
-                          void navigator.clipboard?.writeText(linkNotice.url).then(
-                            () => {
+                          void (async () => {
+                            setLinkCopyFailed(false);
+                            const ok = await copyTextToClipboard(linkNotice.url);
+                            if (ok) {
                               setLinkCopied(true);
                               window.setTimeout(() => setLinkCopied(false), 1600);
-                            },
-                            () => setLinkCopied(false),
-                          );
+                              return;
+                            }
+                            setLinkCopied(false);
+                            setLinkCopyFailed(true);
+                            window.setTimeout(() => setLinkCopyFailed(false), 2000);
+                          })();
                         }}
                       >
-                        {linkCopied ? "Nokopēts" : "Kopēt"}
+                        {linkCopied ? "Nokopēts" : linkCopyFailed ? "Neizdevās" : "Kopēt"}
                       </button>
                     ) : null}
                     {onLinkNoticeClose ? (

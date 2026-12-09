@@ -4,6 +4,7 @@ import { AdminVinScanV4, type VinScanV4Row } from "@/components/admin/vin-scan-v
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { buildCheckcarVinReportUrl, CHECKCAR_VIN_HOME_URL, normalizeVinForServiceUrls } from "@/lib/admin-vin-urls";
 import { fmtLv, QE_TONE_DOT, type CardTone, type SourceCardModel } from "@/lib/quick-eval-cards";
 import type { QuickEvalCandidateView } from "@/lib/quick-eval-service";
@@ -475,23 +476,19 @@ export function AdminQuickEvalRefreshAll({ peekId }: { peekId: string }) {
 }
 
 export function AdminCopyVinButton({ vin }: { vin: string }) {
-  const [done, setDone] = useState(false);
+  const [label, setLabel] = useState<"Kopēt VIN" | "Nokopēts ✓" | "Neizdevās">("Kopēt VIN");
   return (
     <button
       type="button"
       className={btn}
       disabled={!vin}
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(vin);
-          setDone(true);
-          window.setTimeout(() => setDone(false), 1200);
-        } catch {
-          /* ignore */
-        }
+        const ok = await copyTextToClipboard(vin);
+        setLabel(ok ? "Nokopēts ✓" : "Neizdevās");
+        window.setTimeout(() => setLabel("Kopēt VIN"), 1200);
       }}
     >
-      {done ? "Nokopēts ✓" : "Kopēt VIN"}
+      {label}
     </button>
   );
 }

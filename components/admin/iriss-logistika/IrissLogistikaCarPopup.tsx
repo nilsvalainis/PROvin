@@ -8,6 +8,7 @@ import type { CabinetPickupStage } from "@/lib/iriss-logistics-cabinet";
 import { isLogisticsOrderArchived } from "@/lib/iriss-logistics-archive";
 import { LOGISTICS_STEP_SHORT_LV, logisticsStepOf } from "@/lib/iriss-logistics-steps";
 import { formatLogisticsAddress, formatLogisticsDate, formatLogisticsEur, type LogisticsOrder } from "@/lib/iriss-logistics-types";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 type Props = {
   order: LogisticsOrder;
@@ -38,6 +39,8 @@ export function IrissLogistikaCarPopup({ order, plan, stage, onClose, onPlanChan
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [vinCopyNote, setVinCopyNote] = useState("");
+  const [copyAllLabel, setCopyAllLabel] = useState("Kopēt visu");
   const canDeliver = Boolean(onMoveToAutopark) && carPopupCanDeliver(order, stage, canMoveToAutopark);
   const cargo = plan.cars.find((c) => c.carId === order.id);
   const bucket = cargo?.bucket ?? "none";
@@ -71,8 +74,14 @@ export function IrissLogistikaCarPopup({ order, plan, stage, onClose, onPlanChan
         <button
           type="button"
           className="font-mono font-semibold"
+          title={vinCopyNote || (order.vin ? "Kopēt VIN" : undefined)}
           onClick={() => {
-            if (order.vin) void navigator.clipboard.writeText(order.vin);
+            if (!order.vin) return;
+            void (async () => {
+              const ok = await copyTextToClipboard(order.vin!);
+              setVinCopyNote(ok ? "Nokopēts" : "Neizdevās kopēt");
+              window.setTimeout(() => setVinCopyNote(""), 2000);
+            })();
           }}
         >
           {order.vin || "-"}
@@ -160,10 +169,14 @@ export function IrissLogistikaCarPopup({ order, plan, stage, onClose, onPlanChan
           type="button"
           className="iriss-log-btn-sec"
           onClick={() => {
-            void navigator.clipboard.writeText(copyAll);
+            void (async () => {
+              const ok = await copyTextToClipboard(copyAll);
+              setCopyAllLabel(ok ? "Nokopēts" : "Neizdevās");
+              window.setTimeout(() => setCopyAllLabel("Kopēt visu"), 2000);
+            })();
           }}
         >
-          Kopēt visu
+          {copyAllLabel}
         </button>
         <span className="inline-flex items-center gap-1.5">
           <span className="text-[12px] font-medium">Sūtīt šoferim</span>

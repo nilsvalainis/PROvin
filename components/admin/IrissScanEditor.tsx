@@ -15,6 +15,7 @@ import { IrissScanFinds } from "@/components/admin/IrissScanFinds";
 import { IrissScanLinksDrawer } from "@/components/admin/IrissScanLinksDrawer";
 import { IrissUnsavedChangesGuard } from "@/components/admin/IrissUnsavedChangesGuard";
 import { buildListingPlatformChips } from "@/lib/iriss-listing-links";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import type { IrissListingHitStatus } from "@/lib/iriss-listing-match-client";
 import type { IrissOrderSaveResult } from "@/lib/iriss-order-section-save";
 import { IRISS_SCAN_AUTOSAVE_DEBOUNCE_MS, irissScanFieldNotice } from "@/lib/iriss-scan-autosave";
@@ -238,7 +239,8 @@ export function IrissScanEditor({
       return;
     }
     try {
-      await navigator.clipboard.writeText(href);
+      const ok = await copyTextToClipboard(href);
+      if (!ok) throw new Error("copy");
       setShareMsg(IRISS_SCAN_SHARE_COPIED);
     } catch {
       setShareMsg("Neizdevās nokopēt saiti.");

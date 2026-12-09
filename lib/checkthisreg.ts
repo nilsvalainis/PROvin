@@ -9,6 +9,7 @@
  * aizstājvārdi teksta atpazīšanai un WMI tabula (rezerve, ja markas teksta nav).
  */
 
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { vinModelYears } from "@/lib/vin-decode";
 
 export const CHECKTHISREG_URL = "https://www.checkthisreg.com/";
@@ -233,32 +234,9 @@ export function checkThisRegHint(make: string): string {
   return `${make} dati - CheckThisReg`;
 }
 
-/** VIN starpliktuvē (navigator.clipboard, citādi textarea + execCommand). Kļūdas klusē. */
+/** VIN starpliktuvē (kopīgais copyTextToClipboard). Kļūdas klusē (CheckThisReg atvēršanas plūsma). */
 export function copyVinToClipboard(vin: string): void {
   const v = vin.trim();
   if (!v || typeof window === "undefined") return;
-  const fallback = () => {
-    try {
-      const ta = document.createElement("textarea");
-      ta.value = v;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
-    } catch {
-      /* nav kritiski */
-    }
-  };
-  try {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(v).catch(fallback);
-      return;
-    }
-  } catch {
-    /* fallback zemāk */
-  }
-  fallback();
+  void copyTextToClipboard(v);
 }

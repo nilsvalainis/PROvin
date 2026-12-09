@@ -86,7 +86,12 @@ import {
   requestOpenAdminBlock,
   type AdminMobileOrderSectionId,
 } from "@/lib/admin-mobile-ds";
-import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
+import {
+  ADMIN_PORTFOLIO_PASTE_IMAGE_ONLY_HINT_LV,
+  isAdminPortfolioImageFile,
+  isAdminPortfolioPickerFile,
+} from "@/lib/admin-portfolio-file-filter";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import type { AdminMobileDockStatus } from "@/components/admin/mobile/AdminMobileChrome";
 import { AdminMobileSectionNav, AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
 import { AdminOrderAiKnowledgeUsed } from "@/components/admin/AdminOrderAiKnowledgeUsed";
@@ -4896,7 +4901,10 @@ export function OrderDetailWorkspace({
     notifyLang,
   ]);
 
-  const onPickFiles = async (files: FileList | File[] | null) => {
+  const onPickFiles = async (
+    files: FileList | File[] | null,
+    source: "picker" | "image-only" = "picker",
+  ) => {
     setFileError(null);
     setPortfolioUploadNotice(null);
     if (!files?.length) return;
@@ -4906,6 +4914,16 @@ export function OrderDetailWorkspace({
     let total = next.reduce((s, p) => s + p.size, 0);
     for (let i = 0; i < picked.length; i++) {
       const file = picked[i]!;
+      const allowed =
+        source === "image-only" ? isAdminPortfolioImageFile(file) : isAdminPortfolioPickerFile(file);
+      if (!allowed) {
+        setFileError(
+          source === "image-only"
+            ? ADMIN_PORTFOLIO_PASTE_IMAGE_ONLY_HINT_LV
+            : `Fails „${file.name}” nav atbalstīts (tikai attēli un PDF).`,
+        );
+        continue;
+      }
       if (file.size > MAX_FILE_BYTES) {
         setFileError(`Fails „${file.name}” ir par lielu (max ${formatBytes(MAX_FILE_BYTES)}).`);
         continue;
@@ -6399,7 +6417,7 @@ export function OrderDetailWorkspace({
           e.stopPropagation();
           portfolioDragDepth.current = 0;
           setPortfolioDropActive(false);
-          void onPickFiles(e.dataTransfer.files);
+          void onPickFiles(e.dataTransfer.files, "image-only");
         }}
         onPaste={(e) => {
           const items = e.clipboardData?.items;
@@ -6412,9 +6430,16 @@ export function OrderDetailWorkspace({
               if (f) {
                 const dt = new DataTransfer();
                 dt.items.add(f);
-                void onPickFiles(dt.files);
+                void onPickFiles(dt.files, "image-only");
               }
               return;
+            }
+          }
+          for (let j = 0; j < items.length; j++) {
+            if (items[j]?.kind === "file") {
+              e.preventDefault();
+              setFileError(ADMIN_PORTFOLIO_PASTE_IMAGE_ONLY_HINT_LV);
+              break;
             }
           }
         }}

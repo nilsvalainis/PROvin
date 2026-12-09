@@ -2,15 +2,11 @@
 
 import { useState } from "react";
 import type { useRouter } from "next/navigation";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { irissPdPublicPath } from "@/lib/iriss-piedavajumi-types";
 
 export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
+  return copyTextToClipboard(text);
 }
 
 export function irissPdAbsoluteLink(token: string): string {

@@ -4,6 +4,7 @@ import { ADMIN_PRO_TONE } from "@/lib/admin-pro-tones";
 import { useCallback, useEffect, useState } from "react";
 import { openWhatsAppChat } from "@/lib/admin-whatsapp-phone";
 import { formatManualOrderPayAmount, parseManualOrderPayAmountToCents } from "@/lib/manual-order-payment";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 
 type Prefill = {
   email: string;
@@ -189,7 +190,8 @@ export function AdminManualOrderPaymentPanel({ sessionId }: { sessionId: string 
     const url = draft?.url || loaded?.checkoutUrl;
     if (!url) return;
     try {
-      await navigator.clipboard.writeText(url);
+      const ok = await copyTextToClipboard(url);
+      if (!ok) throw new Error("copy");
       setNotice("Saite nokopēta.");
     } catch {
       setNotice("Saiti neizdevās nokopēt.");

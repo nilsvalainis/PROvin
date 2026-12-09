@@ -562,7 +562,7 @@ export function PiedavajumsDetail({
   async function copyLink() {
     if (!rec.linkToken) return;
     const ok = await copyText(irissPdAbsoluteLink(rec.linkToken));
-    setInfo(ok ? "Klienta saite nokopēta." : irissPdAbsoluteLink(rec.linkToken));
+    setInfo(ok ? "Klienta saite nokopēta." : "Neizdevās nokopēt - izmanto «Kopēt saiti».");
   }
 
   async function remove() {

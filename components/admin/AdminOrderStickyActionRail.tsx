@@ -16,7 +16,7 @@ import {
   RailVinBarcodeGlyph,
   RailWhatsAppGlyph,
 } from "@/components/admin/AdminStickyRailV1Glyphs";
-import { copyTextToClipboard } from "@/components/admin/AdminClipboardButton";
+import { copyTextToClipboard } from "@/lib/copy-text-to-clipboard";
 import { normalizeWhatsAppPhoneDigits, openWhatsAppChat } from "@/lib/admin-whatsapp-phone";
 import type { FlashMaxSelection } from "@/lib/admin-flash-max";
 import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
@@ -70,24 +70,34 @@ export function AdminOrderStickyActionRail({
 
   const [vinCopied, setVinCopied] = useState(false);
   const [plateCopied, setPlateCopied] = useState(false);
+  const [vinCopyFailed, setVinCopyFailed] = useState(false);
+  const [plateCopyFailed, setPlateCopyFailed] = useState(false);
 
   const copyVin = useCallback(async () => {
     if (!vinTrim) return;
+    setVinCopyFailed(false);
     const ok = await copyTextToClipboard(vinTrim);
     if (ok) {
       onVinCopied();
       setVinCopied(true);
       window.setTimeout(() => setVinCopied(false), 2000);
+      return;
     }
+    setVinCopyFailed(true);
+    window.setTimeout(() => setVinCopyFailed(false), 2000);
   }, [vinTrim, onVinCopied]);
 
   const copyPlate = useCallback(async () => {
     if (!plateTrim) return;
+    setPlateCopyFailed(false);
     const ok = await copyTextToClipboard(plateTrim);
     if (ok) {
       setPlateCopied(true);
       window.setTimeout(() => setPlateCopied(false), 2000);
+      return;
     }
+    setPlateCopyFailed(true);
+    window.setTimeout(() => setPlateCopyFailed(false), 2000);
   }, [plateTrim]);
 
   const openWhatsApp = useCallback(() => {
@@ -100,7 +110,7 @@ export function AdminOrderStickyActionRail({
       <div className={ADMIN_RAIL_V1_BOX}>
         <AdminStickyRailV1Button
           label="VIN"
-          title={vinCopied ? "Kopēts" : vinTrim || "Nav VIN"}
+          title={vinCopyFailed ? "Neizdevās kopēt" : vinCopied ? "Kopēts" : vinTrim || "Nav VIN"}
           disabled={!vinTrim}
           onClick={() => void copyVin()}
           aria-label={vinCopied ? "VIN nokopēts" : "Kopēt VIN"}
@@ -110,7 +120,7 @@ export function AdminOrderStickyActionRail({
 
         <AdminStickyRailV1Button
           label="Reģ.nr."
-          title={plateCopied ? "Kopēts" : plateTrim || "Nav reģ. nr."}
+          title={plateCopyFailed ? "Neizdevās kopēt" : plateCopied ? "Kopēts" : plateTrim || "Nav reģ. nr."}
           disabled={!plateTrim}
           onClick={() => void copyPlate()}
           aria-label={plateCopied ? "Reģ. nr. nokopēts" : "Kopēt reģistrācijas numuru"}

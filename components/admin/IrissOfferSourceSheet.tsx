@@ -31,6 +31,7 @@ type RelaySession = "ok" | "login_required" | "unknown" | "not_configured" | "un
 /** T1 (j44 makets): saites lauks, platformas zīme, releja sesijas stāvoklis. */
 function OfferLinkCard({ onSubmit }: { onSubmit: (url: string) => void }) {
   const [url, setUrl] = useState("");
+  const [pasteError, setPasteError] = useState("");
   const [sessions, setSessions] = useState<Partial<Record<IrissAuctionLinkPlatform, RelaySession>>>({});
   const hint = irissAuctionLinkPlatformHint(url);
   const link = parseIrissAuctionLink(url);
@@ -56,11 +57,13 @@ function OfferLinkCard({ onSubmit }: { onSubmit: (url: string) => void }) {
   }, [hint, sessions]);
 
   const paste = async () => {
+    setPasteError("");
     try {
       const text = await navigator.clipboard.readText();
       if (text.trim()) setUrl(text.trim());
     } catch {
-      /* pārlūks neļauj - ielīmē ar roku */
+      setPasteError("Neizdevās nolasīt starpliktuvi - ielīmē saiti laukā ar roku.");
+      window.setTimeout(() => setPasteError(""), 4000);
     }
   };
 
@@ -120,6 +123,11 @@ function OfferLinkCard({ onSubmit }: { onSubmit: (url: string) => void }) {
         Atpazīst Auto1 un Openlane detaļu lapu saites.
         {session === "ok" ? " Ielogošanās jau ir aktīva (Releja sesija: ✓ pieslēgts)." : ""}
       </p>
+      {pasteError ? (
+        <p className="mt-2 text-[12px] leading-[1.4] text-[#b42318]" role="status">
+          {pasteError}
+        </p>
+      ) : null}
       {session === "login_required" ? (
         <p className="mt-2 rounded-[10px] border border-[#f0d77a] bg-[#fff7d6] px-2.5 py-2 text-[12px] leading-[1.4] text-[#5a4a00]" role="status">
           Sesija beigusies - jāielogojas. IRISS{" "}
