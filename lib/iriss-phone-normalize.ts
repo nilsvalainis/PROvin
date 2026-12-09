@@ -12,8 +12,13 @@ export type IrissPhoneInspect = {
 
 const LV_WARN = "Numurs nav Latvijas formātā. Pārbaudi valsts kodu (sākas ar +).";
 
+/** NBSP / zero-width pirms digit normalizācijas (ne maina +371 politiku). */
+function stripPhonePasteNoise(s: string): string {
+  return s.replace(/[\s\u00A0\u202F\u2007\uFEFF\u200B-\u200D\u2060]+/g, " ").trim();
+}
+
 export function inspectIrissPhone(raw: string): IrissPhoneInspect {
-  const trimmed = raw.trim();
+  const trimmed = stripPhonePasteNoise(raw);
   if (!trimmed) return { value: "", hrefValue: "", warning: null, appliedLvPrefix: false };
 
   if (trimmed.startsWith("+")) {

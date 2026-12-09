@@ -9,13 +9,16 @@ const VIN_LABEL_PREFIX = /^\s*VIN(?:\s*:\s*|\s+)/i;
 /** Klienta 12-16 zīmju VIN (bieži ielīmēšana ar atstarpi pirms normalize). */
 export const VIN_INCOMPLETE_LENGTH_ERROR_LV = "VIN jābūt 17 zīmēm, pārbaudiet VIN numuru";
 
+/** Atstarpes, NBSP un zero-width (ielīmēšana no PDF/Word). */
+export const USER_INPUT_INVISIBLE_SEP_RE = /[\s\u00A0\u202F\u2007\uFEFF\u200B-\u200D\u2060]+/g;
+
 /**
  * VIN normalizācija: noņem VIN: / VIN prefiksu, atstarpes, NBSP, tabus un jaunās rindas, tad uppercase.
  * Garumu negriež - to dara `sanitizeVinInput` pēc normalizācijas.
  */
 export function normalizeVin(s: string): string {
   const withoutPrefix = s.replace(VIN_LABEL_PREFIX, "");
-  return withoutPrefix.toUpperCase().replace(/[\s\u00A0\u202F\u2007\uFEFF]+/g, "");
+  return withoutPrefix.toUpperCase().replace(USER_INPUT_INVISIBLE_SEP_RE, "");
 }
 
 /** Formas ievade: normalizē, tad griež līdz 17 zīmēm (nekad pirms atstarpju noņemšanas). */
@@ -57,7 +60,7 @@ export function isPlaceholderVin(vin: string): boolean {
 }
 
 export function normalizePlateNumber(s: string): string {
-  return s.trim().toUpperCase().replace(/[\s-]/g, "");
+  return s.trim().toUpperCase().replace(USER_INPUT_INVISIBLE_SEP_RE, "").replace(/-/g, "");
 }
 
 /**
@@ -161,9 +164,14 @@ export function isValidOrderEmail(s: string): boolean {
   return Boolean(tld && tld.length >= 2 && /^[a-z0-9-]+$/i.test(tld));
 }
 
+/** Noņem formatējumu pirms ciparu skaitīšanas (checkout; neapvieno ar IRISS +371). */
+export function stripOrderPhoneFormatting(s: string): string {
+  return s.trim().replace(USER_INPUT_INVISIBLE_SEP_RE, "").replace(/[()-]/g, "");
+}
+
 /** Tālrunis: pēc normalizācijas vismaz 8 cipari (starptautiski līdz ~15). */
 export function isValidOrderPhone(s: string): boolean {
-  const digits = s.trim().replace(/\D/g, "");
+  const digits = stripOrderPhoneFormatting(s).replace(/\D/g, "");
   return digits.length >= 8 && digits.length <= 15;
 }
 

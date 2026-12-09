@@ -17,6 +17,7 @@ import {
 import { createDefaultSourceBlocks, mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import type { OrderDraftWorkspaceBody } from "@/lib/admin-order-draft-types";
 import { parseB2bWalletOrderMarks } from "@/lib/b2b-wallet";
+import { parseEurInput } from "@/lib/iriss-autoparks-v2-format";
 import {
   DEALER_AUTO_PRODUCT_IDS,
   dealerAutoFetchHasTechnicalFail,
@@ -361,8 +362,8 @@ function resultsRecord(
 }
 
 function centsFromEur(raw: string | null | undefined): number {
-  const n = Number.parseFloat(String(raw ?? "").replace(",", ".").replace(/[^\d.]/g, ""));
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+  const parsed = parseEurInput(String(raw ?? "").trim());
+  return parsed != null ? Math.round(parsed * 100) : 0;
 }
 
 /** Ielases izmaksas summa (vēsture + VIN dekodēšana), formātā „3.36”. */

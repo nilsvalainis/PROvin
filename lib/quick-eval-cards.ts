@@ -6,6 +6,7 @@ import { normalizeSignedEurText } from "@/lib/adify-listing-history";
 import type { CsddFormFields, TirgusFormFields, VinRegistryBlockState, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { SOURCE_BLOCK_EXTERNAL_URL, SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import type { ListingPeekTopicId } from "@/lib/listing-peek-comment-presets";
+import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { vehicleKey } from "@/lib/quick-eval-match";
 
 export type CardTone = "ok" | "warn" | "bad" | "none" | "pending";
@@ -42,15 +43,10 @@ function s(v: unknown): string {
   return typeof v === "string" ? v.trim() : v == null ? "" : String(v).trim();
 }
 
-/** ISO vai LV datums → ms. */
+/** ISO vai LV datums → ms (Europe/Riga diena). Nederīgs kalendārs → null. */
 export function parseDateLoose(raw: string): number | null {
-  const t = raw.trim();
-  if (!t) return null;
-  const lv = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
-  if (lv) return Date.UTC(+lv[3]!, +lv[2]! - 1, +lv[1]!);
-  const iso = t.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
-  if (iso) return Date.UTC(+iso[1]!, +iso[2]! - 1, iso[3] ? +iso[3] : 1);
-  return null;
+  const ms = parseDotOrIsoDateToMs(raw);
+  return ms > 0 ? ms : null;
 }
 
 export function formatDateLv(raw: string): string {
