@@ -175,7 +175,7 @@ export function AdminOutvinDealerReportFields({
         : "Izcelt";
     return (
     <tr
-      key={i}
+      key={`${line.code}|${line.description}|${i}`}
       className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.arEquipment, line) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
       data-highlighted={on ? "1" : undefined}
       data-row-kind={kinds[i] !== "normal" ? kinds[i] : undefined}

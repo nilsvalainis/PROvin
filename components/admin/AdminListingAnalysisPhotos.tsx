@@ -935,7 +935,7 @@ export function AdminListingAnalysisPhotos({
                   </label>
                   <input
                     type="text"
-                    key={`${group.id}:${group.title}`}
+                    key={group.id}
                     defaultValue={group.title}
                     onBlur={(e) => updateGroupTitleOnBlur(group.id, e.target.value)}
                     disabled={disabled || busy}

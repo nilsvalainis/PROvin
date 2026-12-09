@@ -451,9 +451,9 @@ export function B2bPartnerBulkVin({
           <div className="flex flex-col gap-2">
             <p className={`${LABEL_CLASS} mb-0`}>{t("bulkWalletFailedHeading")}</p>
             <ul className="flex flex-col gap-2">
-              {failedVins.map((row) => (
+              {failedVins.map((row, i) => (
                 <li
-                  key={row.vin}
+                  key={`${row.vin}-${i}`}
                   className="flex items-center justify-between gap-3 rounded-[0.35rem] bg-white/[0.03] px-3 py-2.5"
                 >
                   <span className="font-mono text-[0.78rem] tracking-wide text-zinc-300">{row.vin}</span>

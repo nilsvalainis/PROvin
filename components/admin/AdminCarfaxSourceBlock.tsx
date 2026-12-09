@@ -6,6 +6,7 @@
  * Nav AutoDNA / CarVertical bloks un neizmanto to komponenti; kopējās tabulās CARFAX ieraksti iet ar avotu «CARFAX».
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useAdminStableRowKeys } from "@/hooks/useAdminStableRowKeys";
 
 import type { AdminAiSourceCommentSlot } from "@/components/admin/AdminSourceCommentField";
 import { AdminSourceCommentField } from "@/components/admin/AdminSourceCommentField";
@@ -292,8 +293,8 @@ export function CarfaxReportPanel({ report, slot = "report" }: { report: CarfaxR
             <Wrap>
               <tbody>
                 {[...report.vehicle, ...report.technical.filter((t) => !report.vehicle.some((v) => v.label === t.label))].map(
-                  (t) => (
-                    <KvRow key={t.label} k={t.label} v={t.value} pdfKey={key("tech", t.label)} editable />
+                  (t, ti) => (
+                    <KvRow key={`${t.label}-${ti}`} k={t.label} v={t.value} pdfKey={key("tech", t.label)} editable />
                   ),
                 )}
                 {report.originalPrice.total ? (
@@ -522,9 +523,13 @@ function CarfaxMileageTable({
 }) {
   const rowPdfOn = usePdfRowOnFn();
   const rows = sortAutoRecordsDescending([...(value.serviceHistory ?? [])]);
+  const mileageKeys = useAdminStableRowKeys(rows.length);
   if (rows.length === 0) return null;
-  const remove = (row: (typeof rows)[number]) =>
+  const remove = (row: (typeof rows)[number]) => {
+    const idx = rows.indexOf(row);
+    if (idx >= 0) mileageKeys.beforeRemove(idx);
     onChange({ ...value, serviceHistory: (value.serviceHistory ?? []).filter((r) => r !== row) });
+  };
   const patch = (row: (typeof rows)[number], p: Partial<(typeof rows)[number]>) =>
     onChange({ ...value, serviceHistory: (value.serviceHistory ?? []).map((r) => (r === row ? { ...r, ...p } : r)) });
   const prefix = pdfRowsPrefix("carfax", "mileage");
@@ -539,7 +544,7 @@ function CarfaxMileageTable({
         <tbody data-provin-carfax-mileage>
           {rows.map((r, i) => (
             <tr
-              key={i}
+              key={mileageKeys.keyAt(i)}
               className={`border-b border-slate-100 last:border-b-0${rowPdfOn(prefix, r) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
             >
               <td className={`${cell} tabular-nums`}>
@@ -643,6 +648,7 @@ function CarfaxIncidentRows({
 }) {
   const rowPdfOn = usePdfRowOnFn();
   const rows = (value.incidents ?? []).filter((r) => r.csngDate.trim() || r.lossAmount.trim() || r.incidentNo.trim());
+  const incidentKeys = useAdminStableRowKeys(rows.length);
   if (rows.length === 0) return null;
   const details = value.damageDetails ?? [];
   return (
@@ -659,7 +665,7 @@ function CarfaxIncidentRows({
             const prefix = pdfRowsPrefix("carfax", "incidents");
             return (
               <DamageRows
-                key={i}
+                key={incidentKeys.keyAt(i)}
                 pdfToggle={<AdminPdfFieldToggle rowPrefix={prefix} row={r} label={`CARFAX negadījuma rinda ${i + 1}`} />}
                 pdfOn={rowPdfOn(prefix, r)}
                 onEdit={

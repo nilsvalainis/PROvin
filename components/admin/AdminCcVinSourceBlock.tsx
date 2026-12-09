@@ -7,6 +7,7 @@
  * komentārs → AI konteksts. Specifikācijas šeit netiek dublētas - akcents ir uz sarkanajiem karogiem.
  */
 
+import { useAdminStableRowKeys } from "@/hooks/useAdminStableRowKeys";
 import { AdminAuctionArchiveReportStrip } from "@/components/admin/AdminAuctionArchiveReport";
 import type { DealerSendBridge } from "@/components/admin/AdminDealerSendDialog";
 import { AdminAutoGrowTextarea } from "@/components/admin/AdminAutoGrowTextarea";
@@ -195,6 +196,16 @@ export function AdminCcVinSourceBlock({
   const saleRows = rowsOf(value.sales, emptyCcVinSaleRow);
   const serviceRows = rowsOf(value.services, emptyCcVinServiceRow);
   const specRows = rowsOf(value.specs, emptyCcVinSpecRow);
+  const checkKeys = useAdminStableRowKeys(checkRows.length);
+  const mileageKeys = useAdminStableRowKeys(mileageRows.length);
+  const damageKeys = useAdminStableRowKeys(damageRows.length);
+  const brandKeys = useAdminStableRowKeys(brandRows.length);
+  const insuranceKeys = useAdminStableRowKeys(insuranceRows.length);
+  const titleKeys = useAdminStableRowKeys(titleRows.length);
+  const saleKeys = useAdminStableRowKeys(saleRows.length);
+  const serviceKeys = useAdminStableRowKeys(serviceRows.length);
+  const specKeys = useAdminStableRowKeys(specRows.length);
+  const ccRecordKeys = { brands: brandKeys, insurance: insuranceKeys } as const;
 
   const patchRow = <T,>(rows: T[], index: number, patch: Partial<T>): T[] => {
     const next = [...rows];
@@ -205,6 +216,17 @@ export function AdminCcVinSourceBlock({
   const dropRow = <T,>(rows: T[], index: number, fallback: () => T): T[] => {
     const next = rows.filter((_, i) => i !== index);
     return next.length > 0 ? next : [fallback()];
+  };
+
+  const dropCcRow = <Row,>(
+    keys: ReturnType<typeof useAdminStableRowKeys>,
+    stateKey: keyof CcVinBlockState,
+    rows: Row[],
+    index: number,
+    fallback: () => Row,
+  ): void => {
+    keys.beforeRemove(index);
+    setRows(stateKey, dropRow(rows, index, fallback) as CcVinBlockState[keyof CcVinBlockState]);
   };
 
   const odometerCount = mileageRows.filter(autoRecordsRowHasData).length;
@@ -389,7 +411,7 @@ export function AdminCcVinSourceBlock({
               <tbody>
                 {checkRows.map((row, i) => (
                   <tr
-                    key={i}
+                    key={checkKeys.keyAt(i)}
                     className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccChecks, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "reģistrs", row.label, (next) =>
@@ -443,10 +465,7 @@ export function AdminCcVinSourceBlock({
                             title="Nodzēst rindu"
                             aria-label={`${ARIA} - nodzēst pārbaudi ${i + 1}`}
                             onClick={() =>
-                              setRows(
-                                "checks",
-                                dropRow(checkRows, i, emptyCcVinCheckRow),
-                              )
+                              dropCcRow(checkKeys, "checks", checkRows, i, emptyCcVinCheckRow)
                             }
                           />
                         ) : null}
@@ -502,7 +521,7 @@ export function AdminCcVinSourceBlock({
               <tbody>
                 {mileageRows.map((row, i) => (
                   <tr
-                    key={i}
+                    key={mileageKeys.keyAt(i)}
                     className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccMileage, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     <td className={`${cell} align-top`}>
@@ -616,10 +635,7 @@ export function AdminCcVinSourceBlock({
                             title="Nodzēst odometra rindu"
                             aria-label={`${ARIA} - nodzēst odometra rindu ${i + 1}`}
                             onClick={() =>
-                              setRows(
-                                "mileage",
-                                dropRow(mileageRows, i, emptyCcVinMileageRow),
-                              )
+                              dropCcRow(mileageKeys, "mileage", mileageRows, i, emptyCcVinMileageRow)
                             }
                           />
                         ) : null}
@@ -684,7 +700,7 @@ export function AdminCcVinSourceBlock({
               <tbody>
                 {damageRows.map((row, i) => (
                   <tr
-                    key={i}
+                    key={damageKeys.keyAt(i)}
                     className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccDamages, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(
@@ -741,10 +757,7 @@ export function AdminCcVinSourceBlock({
                             title="Nodzēst rindu"
                             aria-label={`${ARIA} - nodzēst bojājumu ${i + 1}`}
                             onClick={() =>
-                              setRows(
-                                "damages",
-                                dropRow(damageRows, i, emptyCcVinDamageRow),
-                              )
+                              dropCcRow(damageKeys, "damages", damageRows, i, emptyCcVinDamageRow)
                             }
                           />
                         ) : null}
@@ -809,7 +822,7 @@ export function AdminCcVinSourceBlock({
                   <tbody>
                     {rows.map((row, i) => (
                       <tr
-                        key={i}
+                        key={ccRecordKeys[key].keyAt(i)}
                         className={`border-b border-slate-100 last:border-b-0${rowPdfOn(`cc_vin:${key}`, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                       >
                         {textCell(i, `${key} datums`, row.date, (next) =>
@@ -844,10 +857,7 @@ export function AdminCcVinSourceBlock({
                                 title="Nodzēst rindu"
                                 aria-label={`${ARIA} - nodzēst ierakstu ${i + 1}`}
                                 onClick={() =>
-                                  setRows(
-                                    key,
-                                    dropRow(rows, i, emptyCcVinRecordRow),
-                                  )
+                                  dropCcRow(ccRecordKeys[key], key, rows, i, emptyCcVinRecordRow)
                                 }
                               />
                             ) : null}
@@ -897,7 +907,7 @@ export function AdminCcVinSourceBlock({
               <tbody>
                 {titleRows.map((row, i) => (
                   <tr
-                    key={i}
+                    key={titleKeys.keyAt(i)}
                     className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccTitles, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "title datums", row.date, (next) =>
@@ -943,10 +953,7 @@ export function AdminCcVinSourceBlock({
                             title="Nodzēst rindu"
                             aria-label={`${ARIA} - nodzēst īpašumtiesības ${i + 1}`}
                             onClick={() =>
-                              setRows(
-                                "titles",
-                                dropRow(titleRows, i, emptyCcVinTitleRow),
-                              )
+                              dropCcRow(titleKeys, "titles", titleRows, i, emptyCcVinTitleRow)
                             }
                           />
                         ) : null}
@@ -995,7 +1002,7 @@ export function AdminCcVinSourceBlock({
               <tbody>
                 {saleRows.map((row, i) => (
                   <tr
-                    key={i}
+                    key={saleKeys.keyAt(i)}
                     className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccSales, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}
                   >
                     {textCell(i, "pārdošanas datums", row.date, (next) =>
@@ -1052,10 +1059,7 @@ export function AdminCcVinSourceBlock({
                             title="Nodzēst rindu"
                             aria-label={`${ARIA} - nodzēst pārdošanu ${i + 1}`}
                             onClick={() =>
-                              setRows(
-                                "sales",
-                                dropRow(saleRows, i, emptyCcVinSaleRow),
-                              )
+                              dropCcRow(saleKeys, "sales", saleRows, i, emptyCcVinSaleRow)
                             }
                           />
                         ) : null}
@@ -1100,7 +1104,7 @@ export function AdminCcVinSourceBlock({
               </thead>
               <tbody>
                 {serviceRows.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccServices, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={serviceKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccServices, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "servisa datums", row.date, (next) =>
                       setRows("services", patchRow<CcVinServiceRow>(serviceRows, i, { date: next })),
                     )}
@@ -1124,7 +1128,9 @@ export function AdminCcVinSourceBlock({
                           <AdminFieldResetButton
                             title="Nodzēst rindu"
                             aria-label={`${ARIA} - nodzēst servisa ierakstu ${i + 1}`}
-                            onClick={() => setRows("services", dropRow(serviceRows, i, emptyCcVinServiceRow))}
+                            onClick={() =>
+                              dropCcRow(serviceKeys, "services", serviceRows, i, emptyCcVinServiceRow)
+                            }
                           />
                         ) : null}
                       </td>
@@ -1167,7 +1173,7 @@ export function AdminCcVinSourceBlock({
               </thead>
               <tbody>
                 {specRows.map((row, i) => (
-                  <tr key={i} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccSpecs, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
+                  <tr key={specKeys.keyAt(i)} className={`border-b border-slate-100 last:border-b-0${rowPdfOn(PDF_FIELD_ROWS.ccSpecs, row) ? "" : ` ${PDF_ROW_OFF_CLASS}`}`}>
                     {textCell(i, "citu datu lauks", row.label, (next) =>
                       setRows("specs", patchRow<CcVinSpecRow>(specRows, i, { label: next })),
                     )}
@@ -1180,7 +1186,7 @@ export function AdminCcVinSourceBlock({
                           <AdminFieldResetButton
                             title="Nodzēst rindu"
                             aria-label={`${ARIA} - nodzēst citu datu rindu ${i + 1}`}
-                            onClick={() => setRows("specs", dropRow(specRows, i, emptyCcVinSpecRow))}
+                            onClick={() => dropCcRow(specKeys, "specs", specRows, i, emptyCcVinSpecRow)}
                           />
                         ) : null}
                       </td>
