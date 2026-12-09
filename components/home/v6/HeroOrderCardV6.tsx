@@ -342,6 +342,7 @@ export function HeroOrderCardV6({
               aria-invalid={errors.vin ? true : undefined}
               aria-describedby={errors.vin ? `${uid}-vin` : undefined}
               autoComplete="off"
+              autoCapitalize="characters"
               spellCheck={false}
             />
           </label>

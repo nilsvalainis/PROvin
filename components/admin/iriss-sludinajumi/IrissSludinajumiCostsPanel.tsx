@@ -2,6 +2,7 @@
 
 import type { ListingCostParts } from "@/lib/iriss-listings-cost";
 import { listingExtrasI } from "@/lib/iriss-listings-cost";
+import { parseListingCostEuroInput } from "@/lib/listing-cost-input";
 
 const FIELDS: ReadonlyArray<{ key: keyof ListingCostParts; label: string }> = [
   { key: "fee", label: "Izsoles komisija" },
@@ -36,11 +37,12 @@ export function IrissSludinajumiCostsPanel({
             <span>{f.label}</span>
             <span className="inline-flex items-center gap-1">
               <input
-                type="number"
-                inputMode="numeric"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
                 aria-label={f.label}
                 value={costs[f.key]}
-                onChange={(e) => onChange(f.key, Number(e.target.value) || 0)}
+                onChange={(e) => onChange(f.key, parseListingCostEuroInput(e.target.value))}
                 className="h-9 w-24 rounded-lg bg-[var(--slud-s2,var(--iriss-surface-2))] px-2 text-right text-[15px] tabular-nums outline-none"
               />
               <span className="text-[var(--slud-ink2)]">€</span>

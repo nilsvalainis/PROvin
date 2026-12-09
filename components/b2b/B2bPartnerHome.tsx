@@ -473,6 +473,7 @@ export function B2bPartnerHome({
                   setDuplicate(null);
                 }}
                 autoComplete="off"
+                inputMode="url"
                 spellCheck={false}
                 placeholder={t("listingPlaceholder")}
                 aria-label={t("listingAria")}

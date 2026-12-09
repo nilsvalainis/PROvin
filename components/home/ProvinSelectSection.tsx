@@ -329,6 +329,7 @@ export function ProvinSelectSection({ variant = "full" }: ProvinSelectSectionPro
                         value={maxMileage}
                         onChange={(e) => setMaxMileage(e.target.value)}
                         maxLength={SEL_SHORT_MAX}
+                        inputMode="numeric"
                         className="w-full"
                         disabled={fieldDisabled}
                         autoComplete="off"

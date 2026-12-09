@@ -333,6 +333,8 @@ export function HomeRiskAuditGuide({ queuePaused = false }: { queuePaused?: bool
                               id={`${baseId}-vin`}
                               type="text"
                               autoComplete="off"
+                              autoCapitalize="characters"
+                              autoCorrect="off"
                               spellCheck={false}
                               required
                               placeholder={t("form.vinPlaceholder")}

@@ -131,6 +131,7 @@ export function BusinessLinkForm({ token, view }: { token: string; view: Busines
             className={`${inputClass} uppercase`}
             type="text"
             autoComplete="off"
+            autoCapitalize="characters"
             spellCheck={false}
             placeholder="WBA..."
             value={vin}

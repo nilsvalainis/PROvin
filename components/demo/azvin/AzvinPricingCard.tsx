@@ -324,6 +324,7 @@ export function AzvinPricingCard({
             placeholder={uiCopy.vinPlaceholder}
             aria-label={uiCopy.vinAria}
             autoComplete="off"
+            autoCapitalize="characters"
             spellCheck={false}
             inputMode="text"
           />

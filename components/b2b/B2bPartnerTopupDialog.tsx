@@ -131,6 +131,7 @@ export function B2bPartnerTopupDialog({
           <input
             type="text"
             inputMode="decimal"
+            autoComplete="off"
             className={`${styles.inlineInput}${custom.trim() && !valid ? ` ${styles.inlineInputError}` : ""}`}
             value={custom}
             onChange={(event) => {
