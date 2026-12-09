@@ -182,7 +182,7 @@ describe("4) TA defektu tabula", () => {
   });
 
   it("ar vērtējumu - galvene «Novērtējums» atsevišķā šūnā; defekti bez vērtējuma - viena kolonna", () => {
-    const base = { date: "10.07.2025", inspectionType: "pamatpārbaude", ratingLevel: 1, maxDefectLevel: 1, smokeCoefficient: "", notes: "" };
+    const base = { date: "10.07.2025", inspectionType: "pamatpārbaude", ratingLevel: 1 as const, maxDefectLevel: 1 as const, smokeCoefficient: "", notes: "" };
     const rated = buildTechnicalInspectionHistoryTableHtml([
       { ...base, ratingLabel: "1 - Ar pieļaujamiem defektiem", defects: [{ code: "8.4.1.", rating: "1", description: "Sūcas eļļa." }] },
     ]);
