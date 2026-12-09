@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useId, useRef, useState } from "react";
 import { DealerHeroBrandChips } from "@/components/test-pricing-5/DealerHeroBrandChips";
 import styles from "@/components/test-pricing-5/test-pricing-5.module.css";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import {
   DEALER_BRANDS_HUD_VIEWPORT_MIN_PX,
   requestDealerBrandsHud,
@@ -61,12 +62,9 @@ export function Tp5DealerBrandsTip({ brands, copy }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    const previous = document.body.style.overflow;
     const mq = window.matchMedia("(max-width: 767.98px)");
-    if (mq.matches) document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
+    if (!mq.matches) return;
+    return acquireBodyScrollLock();
   }, [open]);
 
   return (

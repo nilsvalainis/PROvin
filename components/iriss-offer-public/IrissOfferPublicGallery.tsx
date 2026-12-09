@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import {
   IRISS_OFFER_HERO_SIZES,
   beginIrissOfferStripDrag,
@@ -160,11 +161,7 @@ export function IrissOfferPublicGallery({
 
   useEffect(() => {
     if (!lightboxOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
+    return acquireBodyScrollLock();
   }, [lightboxOpen]);
 
   useEffect(() => {

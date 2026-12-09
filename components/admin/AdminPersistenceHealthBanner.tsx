@@ -62,7 +62,15 @@ export function AdminPersistenceHealthBanner({ durableConfigured }: Props) {
     );
   }
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <div
+        className="mx-auto mb-3 max-w-2xl min-h-[2.75rem]"
+        aria-hidden
+        data-persistence-health-loading
+      />
+    );
+  }
 
   if (health?.ok && health.durable) {
     return null;

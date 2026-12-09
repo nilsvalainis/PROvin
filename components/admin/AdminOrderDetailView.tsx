@@ -21,7 +21,6 @@ import { OrderDetailWorkspace } from "@/components/admin/OrderDetailWorkspace";
 import { AdminCustomerCard } from "@/components/admin/AdminCustomerCard";
 import { AdminCustomerHistoryPanel } from "@/components/admin/AdminCustomerHistoryPanel";
 import { AdminOrderVinHistoryPanel } from "@/components/admin/AdminOrderVinHistoryPanel";
-import { ClientHydrationGate } from "@/components/admin/ClientHydrationGate";
 import { formatMoneyEur } from "@/lib/format-money";
 import { isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-customer-identity";
 import { b2bPaidServiceLabelLv } from "@/lib/b2b-paid-service-label";
@@ -623,12 +622,12 @@ export function AdminOrderDetailView({
                     {isPartnerVin ? (
                       PARTNER_VIN_AMOUNT_LABEL_LV
                     ) : (
-                      <ClientHydrationGate>{() => formatMoneyEur(order.amountTotal, order.currency)}</ClientHydrationGate>
+                      formatMoneyEur(order.amountTotal, order.currency)
                     )}
                   </span>
                   <span className="text-[var(--color-provin-muted)]" aria-hidden>·</span>
                   <span className="tabular-nums">
-                    <ClientHydrationGate>{() => formatOrderCreated(order.created)}</ClientHydrationGate>
+                    {formatOrderCreated(order.created)}
                   </span>
                   {isPartnerVin ? null : (
                     <>

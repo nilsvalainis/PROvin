@@ -191,7 +191,7 @@ function IrissListingsLoginDialog({
               allow="clipboard-read; clipboard-write"
             />
           ) : (
-            <div className="flex h-[min(36vh,320px)] flex-col items-center justify-center gap-2 px-6 text-center text-[13px] text-slate-300">
+            <div className="flex h-[min(62vh,640px)] flex-col items-center justify-center gap-2 px-6 text-center text-[13px] text-slate-300">
               <p>{busy === "start" ? "Atveru pārlūku..." : msg}</p>
               {!busy && !vncReady ? (
                 <p className="max-w-lg text-[12px] text-slate-400">

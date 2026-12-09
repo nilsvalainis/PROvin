@@ -16,6 +16,7 @@ import { AzvinLocaleSwitcher } from "@/components/demo/azvin/AzvinLocaleSwitcher
 import { AzvinAboutNavLink } from "@/components/demo/azvin/AzvinAboutNavLink";
 import { AZVIN_PUBLIC_PATH, isAzvinPublicPath } from "@/lib/azvin-public-path";
 import { B2bLocaleSwitcher } from "@/components/b2b/B2bLocaleSwitcher";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 
 const HEADER_LANGS = [
   { code: "lv", name: "Latviešu" },
@@ -174,11 +175,10 @@ export function HeaderClient() {
   /** Atvērtai izvēlnei lapa neritinās zem tās */
   useEffect(() => {
     if (!mobileMenuOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     document.body.classList.add("provin-menu-open");
+    const releaseScroll = acquireBodyScrollLock();
     return () => {
-      document.body.style.overflow = prev;
+      releaseScroll();
       document.body.classList.remove("provin-menu-open");
     };
   }, [mobileMenuOpen]);
