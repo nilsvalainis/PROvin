@@ -34,7 +34,7 @@ export async function HomeVinSeoSection() {
   ];
 
   return (
-    <section id="vin-koda-parbaude" aria-labelledby="home-vin-seo-heading" className="home-body-ink scroll-mt-16 bg-transparent">
+    <section id="vin-koda-parbaude" aria-labelledby="home-vin-seo-heading" className="home-body-ink provin-hash-scroll-margin bg-transparent">
       <div className="mx-auto flex max-w-[80rem] flex-col gap-12 px-[max(1rem,env(safe-area-inset-left,0px))] py-16 pr-[max(1rem,env(safe-area-inset-right,0px))] sm:gap-14 sm:py-24 lg:px-10">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
           <div className="lg:col-span-7">

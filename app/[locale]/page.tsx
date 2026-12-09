@@ -63,7 +63,7 @@ export default async function HomePage({ params }: Props) {
         {/* Bez ārējā Suspense: hero (H1 + cenu karte) jābūt servera HTML pirmajā kadrā, citādi CLS. useSearchParams ir savā Suspense iekšā. */}
         <HomePricingHero />
 
-        <div id="site-content" className="min-w-0 scroll-mt-14 bg-transparent pb-0 text-white home-body-ink">
+        <div id="site-content" className="home-body-ink provin-hash-scroll-margin min-w-0 bg-transparent pb-0 text-white">
           <HomeCoverageV6 />
           <HomeFreeCheckV6 decoderLabels={decoderLabels} home={homePath(locale)} />
           <HomeDealerStory />

@@ -64,7 +64,7 @@ export async function Footer({ variant = "public" }: { variant?: "public" | "b2b
 
   if (variant === "b2b") {
     return (
-      <footer id="kontakti" className="home-footer-rule relative scroll-mt-14 bg-transparent sm:scroll-mt-16">
+      <footer id="kontakti" className="home-footer-rule provin-hash-scroll-margin relative bg-transparent">
         <div className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-white/[0.12] to-transparent" aria-hidden />
         <div className={`${homeFooterColumnClass} space-y-2.5 py-5 lg:pb-6`} role="region" aria-label={t("legalRegionLabel")}>
           <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
@@ -104,7 +104,7 @@ export async function Footer({ variant = "public" }: { variant?: "public" | "b2b
   const [hintA, ...hintRest] = t("contactsHint").split(" ");
 
   return (
-    <footer id="kontakti" className="home-footer-rule provin-footer relative scroll-mt-14 overflow-hidden bg-transparent sm:scroll-mt-16">
+    <footer id="kontakti" className="home-footer-rule provin-footer provin-hash-scroll-margin relative overflow-hidden bg-transparent">
       <div className="pointer-events-none h-px w-full bg-gradient-to-r from-transparent via-white/[0.12] to-transparent" aria-hidden />
       <div className={`${homeFooterColumnClass} pt-12 sm:pt-16 lg:pt-[4.5rem]`}>
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">{t("contacts")}</p>
