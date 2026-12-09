@@ -154,7 +154,7 @@ function CostEditForm({ row, month, onSaved }: { row: CostSourceView; month: str
             }
             onSaved();
           })
-          .catch((e: unknown) => setErr(e instanceof Error ? e.message : "save_failed"))
+          .catch(() => setErr("Neizdevās saglabāt."))
           .finally(() => setBusy(false));
       }}
     >

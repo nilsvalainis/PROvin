@@ -33,6 +33,17 @@ import {
   type SyncOpenedWindow,
 } from "@/lib/admin-open-window";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
+import {
+  ADMIN_NETWORK_AGAIN,
+  ADMIN_WORKSPACE_EXTRA_PDF_FAIL,
+  ADMIN_WORKSPACE_HTML_UPLOAD_FAIL,
+  ADMIN_WORKSPACE_PARTIAL_TRANSLATE,
+  ADMIN_WORKSPACE_PREVIEW_FAIL,
+  ADMIN_WORKSPACE_SERVER_PDF_FAIL,
+  ADMIN_WORKSPACE_TRANSLATE_FAIL,
+  adminWorkspaceNotifyError,
+  adminWorkspaceOptionalMessage,
+} from "@/lib/admin-workspace-fault";
 import { flushSync } from "react-dom";
 import { createPortal } from "react-dom";
 import { AdminSavablePortfolioFileRow } from "@/components/admin/AdminSavablePortfolioFileRow";
@@ -4764,7 +4775,7 @@ export function OrderDetailWorkspace({
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
       if (!res.ok) {
-        setNotifyExtraPdfSaveMsg(data.message || data.error || "Neizdevās saglabāt PDF.");
+        setNotifyExtraPdfSaveMsg(adminWorkspaceOptionalMessage(data.message, ADMIN_WORKSPACE_EXTRA_PDF_FAIL));
         return;
       }
       setNotifyExtraPdfSaveOk(true);
@@ -4867,8 +4878,7 @@ export function OrderDetailWorkspace({
       const detail = typeof data.detail === "string" ? data.detail : null;
       const composed = [message, detail].filter(Boolean).join(" - ") || null;
       if (!res.ok) {
-        const fallback = typeof data.error === "string" ? data.error : "Neizdevās nosūtīt";
-        setNotifyErr(composed ?? fallback);
+        setNotifyErr(adminWorkspaceNotifyError(typeof data.error === "string" ? data.error : undefined, composed));
         setNotifyPhase("error");
         return;
       }
@@ -4883,7 +4893,7 @@ export function OrderDetailWorkspace({
         setNotifyLastSentTo(null);
       }, 6000);
     } catch (e) {
-      setNotifyErr(e instanceof Error ? e.message : "Tīkla kļūda");
+      setNotifyErr(ADMIN_NETWORK_AGAIN);
       setNotifyPhase("error");
     }
   }, [
@@ -5749,9 +5759,7 @@ export function OrderDetailWorkspace({
           reportTranslationCacheRef.current,
         );
       } catch (e) {
-        alert(
-          `Tulkošana neizdevās (${e instanceof Error ? e.message : "kļūda"}). Atskaite tiks atvērta latviski.`,
-        );
+        alert(ADMIN_WORKSPACE_TRANSLATE_FAIL);
       }
       // 28.11 (Nils 2): tulkojums nedrīkst mainīt km / datumus / skaitus - brīdinājumi panelī «PDF teksti», PDF netiek bloķēts.
       if (finalPayload !== reportPayload) {
@@ -5823,9 +5831,7 @@ export function OrderDetailWorkspace({
           (done, total) => bumpPdf(72 + Math.round((done / Math.max(total, 1)) * 24)),
         );
       } catch (e) {
-        alert(
-          `Daļa atskaites palika latviski (${e instanceof Error ? e.message : "kļūda"}).`,
-        );
+        alert(ADMIN_WORKSPACE_PARTIAL_TRANSLATE);
       }
       // 04.12: AI atlieku tulkojums var atdot etiķeti ar mazo burtu / garo defisi - tā pati tīrīšana kā LV.
       translatedHtml = applyPdfTextNormalization(translatedHtml);
@@ -5867,7 +5873,7 @@ export function OrderDetailWorkspace({
         bumpPdf(100);
         opts.onServerPdf?.({ pdfPathname: "", htmlPathname, downloadUrl: "", filename: printFileTitle, bytes: 0, ms: 0, fontsReady: false });
       } catch (e) {
-        opts.onServerPdf?.(null, `Atskaites HTML neizdevās augšupielādēt: ${e instanceof Error ? e.message : "kļūda"}`);
+        opts.onServerPdf?.(null, ADMIN_WORKSPACE_HTML_UPLOAD_FAIL);
       }
       return;
     }
@@ -5877,7 +5883,7 @@ export function OrderDetailWorkspace({
         bumpPdf(100);
         opts.onServerPdf?.(r);
       } catch (e) {
-        opts.onServerPdf?.(null, `Servera PDF neizdevās: ${e instanceof Error ? e.message : "kļūda"}`);
+        opts.onServerPdf?.(null, ADMIN_WORKSPACE_SERVER_PDF_FAIL);
       }
       return;
     }
@@ -6026,7 +6032,7 @@ export function OrderDetailWorkspace({
             setReportPreview((cur) => (cur ? { busy: false, html: data.html!, error: null } : cur));
           } catch (e) {
             setReportPreview((cur) =>
-              cur ? { busy: false, html: null, error: `Priekšskats neizdevās (${e instanceof Error ? e.message : "kļūda"}).` } : cur,
+              cur ? { busy: false, html: null, error: ADMIN_WORKSPACE_PREVIEW_FAIL } : cur,
             );
           }
         })();

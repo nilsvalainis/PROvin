@@ -9,6 +9,7 @@ import { heroPrefillHref, type HeroPrefillPlan } from "@/lib/hero-prefill";
 import { decodeVin, type VinDecodeResult, type VinRegion } from "@/lib/vin-decode";
 import type { PublicPlateView } from "@/lib/vin-dekoders-plate";
 import { decodeVinModel, type VinModelInfo } from "@/lib/vin-model-codes";
+import { vinDekodersRemoteErrorLabel } from "@/lib/vin-dekoders-client-error";
 
 export type VinDecoderLabels = {
   inputLabel: string;
@@ -219,7 +220,7 @@ export function VinDecoderTool({ locale, labels, home, onAudit, onListing, autoF
         const body = (await res.json().catch(() => ({}))) as { error?: string; found?: boolean; csdd?: PublicPlateView; memoryRecords?: number; model?: VinModelInfo | null };
         if (id !== reqId.current) return;
         if (!res.ok) {
-          const msg = body.error === "quota" ? labels.plateQuota : body.error === "rate_limited" ? labels.rateLimited : labels.plateError;
+          const msg = vinDekodersRemoteErrorLabel(body.error, labels);
           setRemote(isPlate ? { state: "error", message: msg } : { state: "vin", memory: 0, model: null });
           return;
         }

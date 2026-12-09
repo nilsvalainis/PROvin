@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { staffInviteErrorMessage } from "@/lib/admin-login-error";
 
 export function StaffInviteAcceptForm({ token, email }: { token: string; email: string }) {
   const [password, setPassword] = useState("");
@@ -21,7 +22,7 @@ export function StaffInviteAcceptForm({ token, email }: { token: string; email: 
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Neizdevās iestatīt paroli.");
+        setError(staffInviteErrorMessage(data.error));
         return;
       }
       setDone(true);

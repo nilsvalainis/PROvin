@@ -99,6 +99,13 @@ import {
   type IrissOrderBackup,
 } from "@/lib/iriss-order-save-status";
 import {
+  IRISS_PASUTIJUMS_NETWORK_FAIL,
+  IRISS_PASUTIJUMS_NETWORK_SHORT,
+  IRISS_PASUTIJUMS_PDF_FAIL,
+  IRISS_PASUTIJUMS_PDF_IMAGES_FAIL,
+  IRISS_PASUTIJUMS_WHATSAPP_FAIL,
+} from "@/lib/admin-iriss-editor-errors";
+import {
   buildIrissOfferClientShareBody,
   buildIrissOfferShareSubject,
   irissOfferImagesOmittedNotice,
@@ -605,7 +612,7 @@ export function IrissPasutijumsEditor({
         }
         return finishOk(record, data);
       } catch (e) {
-        const err = `Tīkla kļūda: ${e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200)}`;
+        const err = IRISS_PASUTIJUMS_NETWORK_FAIL;
         if (!silent) setSaveMsg(err);
         return { ok: false, error: err };
       } finally {
@@ -1077,7 +1084,7 @@ export function IrissPasutijumsEditor({
       if (stored) ingestGeneratedDocument(stored.doc, stored.workspaceRevision);
       await downloadPdfBlobFromResponse(res, "pasutijums.pdf", (href, name) => setPdfRetryBar({ href, name }));
     } catch (e) {
-      setSaveMsg(e instanceof Error ? e.message.slice(0, 220) : "Tīkla kļūda.");
+      setSaveMsg(IRISS_PASUTIJUMS_NETWORK_SHORT);
       setOrderPdfRetryOpen(true);
     } finally {
       setOrderPdfBusy(false);
@@ -1108,7 +1115,7 @@ export function IrissPasutijumsEditor({
       await downloadPdfBlobFromResponse(res, "pasutijums.pdf", (href, name) => setPdfRetryBar({ href, name }));
       setOrderPdfRetryOpen(false);
     } catch (e) {
-      setSaveMsg(e instanceof Error ? e.message.slice(0, 220) : "Tīkla kļūda.");
+      setSaveMsg(IRISS_PASUTIJUMS_NETWORK_SHORT);
     } finally {
       setOrderPdfBusy(false);
     }
@@ -1716,7 +1723,7 @@ export function IrissPasutijumsEditor({
         window.open(pdfUrl, "_blank", "noopener,noreferrer");
         window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 120_000);
       } catch (e) {
-        setSaveMsg(e instanceof Error ? e.message.slice(0, 220) : "PDF ģenerēšana neizdevās.");
+        setSaveMsg(IRISS_PASUTIJUMS_PDF_FAIL);
       } finally {
         setOfferPdfBusy(false);
       }
@@ -1837,11 +1844,10 @@ export function IrissPasutijumsEditor({
       const pdfUrl = URL.createObjectURL(blob);
       window.open(pdfUrl, "_blank", "noopener,noreferrer");
       window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 120_000);
-    } catch (e) {
-      const message = e instanceof Error ? e.message.slice(0, 180) : "PDF ar attēliem neizdevās.";
-      setOfferPdfNotice(`${message} Attēli nav izmesti.`);
+    } catch {
+      setOfferPdfNotice(`${IRISS_PASUTIJUMS_PDF_IMAGES_FAIL} Attēli nav izmesti.`);
       setOfferPdfAllowWithoutImages(!omitImages);
-      setSaveMsg(e instanceof Error ? e.message.slice(0, 220) : "PDF ģenerēšana neizdevās.");
+      setSaveMsg(IRISS_PASUTIJUMS_PDF_FAIL);
     } finally {
       setOfferPdfBusy(false);
     }
@@ -1943,11 +1949,10 @@ export function IrissPasutijumsEditor({
       // `wa.me` ar `text=` atver WhatsApp ar sarunu pasūtījuma tālruņa numuram; PDF jāpievieno manuāli pēc lejupielādes.
       const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(shareText)}`;
       window.location.assign(waUrl);
-    } catch (e) {
-      const message = e instanceof Error ? e.message.slice(0, 180) : "PDF ar attēliem neizdevās.";
-      setOfferPdfNotice(`${message} Attēli nav izmesti.`);
+    } catch {
+      setOfferPdfNotice(`${IRISS_PASUTIJUMS_PDF_IMAGES_FAIL} Attēli nav izmesti.`);
       setOfferPdfAllowWithoutImages(true);
-      setSaveMsg(e instanceof Error ? e.message.slice(0, 220) : "WhatsApp eksports neizdevās.");
+      setSaveMsg(IRISS_PASUTIJUMS_WHATSAPP_FAIL);
     } finally {
       setOfferWhatsappBusy(false);
     }

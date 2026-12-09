@@ -110,7 +110,7 @@ export function Scanner({ carId, target, onClose, onDone }: { carId: string; tar
       await enqueueScan({ carId, target: target.target, invoiceId: target.invoiceId, title: target.title, pages: pages.map((p) => p.blob) });
     } catch {
       setBusy(null);
-      setError("Neizdevās");
+      setError("Neizdevās saglabāt skenējumu. Mēģini vēlreiz.");
       return;
     }
     setBusy(null);

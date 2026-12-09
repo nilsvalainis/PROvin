@@ -7,6 +7,7 @@ import { renderHtml, renderText } from "@/lib/test-render";
 import { emptyCsddTechData } from "@/lib/csdd-tech-data";
 import { LTAB_SKIP_REASON_LV } from "@/lib/ltab-query-target";
 import { ECSDD_RAW_LONG_HISTORY } from "@/lib/vin-scan/__fixtures__/ecsdd-smartid-2026-11-26";
+import { VIN_SCAN_LOADING } from "@/lib/vin-scan-status-lv";
 
 const VIN = "WAUZZZF2XKN104417";
 const row = (p: Partial<VinScanV4Row> & { id: string }): VinScanV4Row => ({ label: p.id, country: "", status: "found", summary: "", ...p });
@@ -73,11 +74,11 @@ describe("AdminVinScanV4", () => {
     expect(text).toContain("kļūdas 1");
   });
 
-  it("datu trūkums sarkanā krāsā pēc skenēšanas, «lasa…» skenēšanas laikā", () => {
+  it("datu trūkums sarkanā krāsā pēc skenēšanas, ielādes teksts skenēšanas laikā", () => {
     const done = renderHtml(<AdminVinScanV4 vin={VIN} rows={[row({ id: "vin_decode", summary: "AUDI" })]} busy={false} scannedAt="" />);
     expect(done).toMatch(/text-\[#b3261e\][^>]*>Nav datu/);
     const busy = renderText(<AdminVinScanV4 vin={VIN} rows={[row({ id: "mnt_ee", status: "checking" })]} busy scannedAt="" />);
-    expect(busy).toContain("lasa…");
+    expect(busy).toContain(VIN_SCAN_LOADING);
     expect(busy).toContain("Lasa 0 no 1");
   });
 
@@ -141,9 +142,9 @@ describe("AdminVinScanV4 - saliktais saraksts", () => {
       ltab: { state: "skipped", message: LTAB_SKIP_REASON_LV.not_registered_lv, updatedAt: "2026-11-26T19:25:11Z" },
     };
     const csdd = { ...emptyCsddTechData(), registrationNumber: "CD5678", vin: VIN, make: "BMW", model: "X5", inspectionValidUntilIso: "2027-02-24" };
-    // busy=true: lēnais pieprasījums vēl vaļā, bet visi avoti jau atbildējuši -> nekāda «lasa…».
+    // busy=true: lēnais pieprasījums vēl vaļā, bet visi avoti jau atbildējuši -> nekāda ielādes rindiņa.
     const text = renderText(<AdminVinScanV4 vin={VIN} rows={[row({ id: "mnt_ee", label: "mnt.ee", status: "none" })]} busy scannedAt="2026-11-26T19:25:00Z" csdd={csdd} smartId={smart} />);
-    expect(text).not.toContain("lasa…");
+    expect(text).not.toContain(VIN_SCAN_LOADING);
     expect(text).toContain("489 009");
     expect(text).toContain("24.02.2026 · e.csdd");
     expect(text).toContain("23 ieraksti");

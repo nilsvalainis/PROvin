@@ -141,7 +141,7 @@ describe("upstream_down (pēc 3 atkārtojumiem)", () => {
   it("parasta gala kļūda joprojām sarkana ar atmaksas pogu", () => {
     const failed = job({ status: "failed", error: "insufficient_balance", attempts: 3 });
     expect(shouldShowDealerRefundButton({ canRefund: true, job: failed })).toBe(true);
-    expect(describeDealerDataJob(failed)).toBe("Kļūda: insufficient_balance");
+    expect(describeDealerDataJob(failed)).toBe("Nepietiekams OneAuto konta atlikums");
   });
 });
 

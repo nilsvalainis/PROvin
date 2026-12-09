@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ADMIN_NETWORK_AGAIN, dealerDataJobControlNotice } from "@/lib/admin-dealer-data-notice";
 import {
   dealerRefundResultNotice,
   planDealerRefund,
@@ -156,11 +157,11 @@ export function useDealerDataJobControls({
       };
       // Kļūdas atbildē darba var nebūt - esošo statusu nenometam.
       if (body.job !== undefined) setJob(body.job);
-      setNotice(body.message ?? body.reason ?? (body.error === "invalid_vin" ? "Nav derīga VIN vai LV numurzīmes." : null));
+      setNotice(dealerDataJobControlNotice(body));
       // Numurzīme → VIN atrasts: VIN lauks un avoti jāparāda no servera.
       if (body.plateVin) window.location.reload();
     } catch {
-      setNotice("Neizdevās sazināties ar serveri.");
+      setNotice(ADMIN_NETWORK_AGAIN);
     } finally {
       setBusy(null);
     }
@@ -209,7 +210,7 @@ export function useDealerDataJobControls({
         setDialog("no_data");
       }
     } catch {
-      setNotice("Neizdevās sazināties ar serveri.");
+      setNotice(ADMIN_NETWORK_AGAIN);
     } finally {
       setBusy(null);
     }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { B2bDemoAuctionPlatform, B2bDemoAuctionSessionStatus } from "@/lib/b2b-demo-types";
+import { b2bDemoAuthErrorMessage } from "@/lib/admin-login-error";
 
 export function B2bDemoAuctionStub({ items }: { items: B2bDemoAuctionSessionStatus[] }) {
   const [rows, setRows] = useState(items);
@@ -27,7 +28,7 @@ export function B2bDemoAuctionStub({ items }: { items: B2bDemoAuctionSessionStat
     });
     const data = (await res.json()) as { error?: string };
     if (!res.ok) {
-      setError(data.error ?? "Neizdevās saglabāt sesiju.");
+      setError(b2bDemoAuthErrorMessage(data.error, "Neizdevās saglabāt sesiju."));
       return;
     }
     setSessionBlob("");

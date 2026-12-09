@@ -24,6 +24,7 @@ import {
 } from "@/lib/vin-scan/v4-view";
 import { kfzAtViewState } from "@/lib/kfzgutachten/austria-signals";
 import { buildEcsddFacts, ECSDD_FACT_ROW_ID, ecsddInspectionLine, ecsddIsoToLvDate, type VinScanEcsddFacts } from "@/lib/vin-scan/ecsdd-facts";
+import { VIN_SCAN_ERROR, VIN_SCAN_LOADING, VIN_SCAN_SKIPPED, vinScanRowMessage } from "@/lib/vin-scan-status-lv";
 
 /* ---------------- Tipi ---------------- */
 
@@ -450,23 +451,24 @@ function SmartIdCode({ code, where }: { code: string; where: string }) {
 }
 
 function ecsddView(s: VinScanV4SmartId | null, busy: boolean): { kf: ReactNode; done: boolean; error: boolean } {
-  if (!s) return { kf: <span className={MUTE}>{busy ? "lasa…" : "nav palaists"}</span>, done: false, error: false };
+  if (!s) return { kf: <span className={MUTE}>{busy ? VIN_SCAN_LOADING : "nav palaists"}</span>, done: false, error: false };
   const e = s.ecsdd;
   const code = (e?.state === "awaiting_smartid" && e.verificationCode) || s.sessionCode;
   if (code && (!e || e.state === "awaiting_smartid" || e.state === "awaiting_login" || e.state === "queued")) {
     return { kf: <SmartIdCode code={code} where="e.csdd.lv" />, done: false, error: false };
   }
   if (!s.ecsddConfigured) return { kf: <span className={RISK}>e.csdd relejs nav pieslēgts</span>, done: false, error: true };
-  if (!e) return { kf: <span className={MUTE}>{s.starting || busy ? "lasa…" : "nav palaists"}</span>, done: false, error: false };
+  if (!e) return { kf: <span className={MUTE}>{s.starting || busy ? VIN_SCAN_LOADING : "nav palaists"}</span>, done: false, error: false };
   if (e.state === "found") return { kf: "Dati ielasīti", done: true, error: false };
   if (e.state === "not_found") return { kf: <span className={RISK}>e.csdd ieraksta nav</span>, done: true, error: false };
-  if (e.state === "error") return { kf: <span className={RISK}>{e.message || "Kļūda"}</span>, done: false, error: true };
-  if (e.state === "skipped" || e.state === "not_configured") return { kf: <span className={MUTE}>{e.message || "izlaists"}</span>, done: false, error: false };
+  if (e.state === "error") return { kf: <span className={RISK}>{vinScanRowMessage(e.message, VIN_SCAN_ERROR)}</span>, done: false, error: true };
+  if (e.state === "skipped" || e.state === "not_configured")
+    return { kf: <span className={MUTE}>{vinScanRowMessage(e.message, VIN_SCAN_SKIPPED)}</span>, done: false, error: false };
   return {
     kf: (
       <span className={MUTE}>
         <Dot />
-        {e.message || "lasa…"}
+        {vinScanRowMessage(e.message, VIN_SCAN_LOADING)}
       </span>
     ),
     done: false,
@@ -479,7 +481,7 @@ function ltabView(
   busy: boolean,
   contradiction: string | null = null,
 ): { kf: ReactNode; done: boolean; error: boolean } {
-  if (!s) return { kf: <span className={MUTE}>{busy ? "lasa…" : "nav palaists"}</span>, done: false, error: false };
+  if (!s) return { kf: <span className={MUTE}>{busy ? VIN_SCAN_LOADING : "nav palaists"}</span>, done: false, error: false };
   const l = s.ltab;
   // CSDD saka «reģistrēts LV» - «nav reģistrēts Latvijā» nedrīkst rādīt (26.11); piedāvā atkārtot.
   if (contradiction && l && (l.state === "skipped" || l.state === "not_configured")) {
@@ -490,16 +492,18 @@ function ltabView(
     return { kf: <SmartIdCode code={l.verificationCode} where="LTAB" />, done: false, error: false };
   }
   if (!s.ltabConfigured) return { kf: <span className={RISK}>LTAB relejs nav pieslēgts</span>, done: false, error: true };
-  if (!l) return { kf: <span className={MUTE}>{s.starting || busy ? "lasa…" : "nav palaists"}</span>, done: false, error: false };
+  if (!l) return { kf: <span className={MUTE}>{s.starting || busy ? VIN_SCAN_LOADING : "nav palaists"}</span>, done: false, error: false };
   if (l.state === "no_claims") return { kf: "Negadījumi nav reģistrēti", done: true, error: false };
-  if (l.state === "claims") return { kf: <span className={`${RISK} font-semibold`}>{l.message || "Ir OCTA gadījumi"}</span>, done: true, error: false };
-  if (l.state === "error") return { kf: <span className={RISK}>{l.message || "Kļūda"}</span>, done: false, error: true };
-  if (l.state === "skipped" || l.state === "not_configured") return { kf: <span className={RISK}>{l.message || "Nav datu"}</span>, done: false, error: false };
+  if (l.state === "claims")
+    return { kf: <span className={`${RISK} font-semibold`}>{vinScanRowMessage(l.message, "Ir OCTA gadījumi")}</span>, done: true, error: false };
+  if (l.state === "error") return { kf: <span className={RISK}>{vinScanRowMessage(l.message, VIN_SCAN_ERROR)}</span>, done: false, error: true };
+  if (l.state === "skipped" || l.state === "not_configured")
+    return { kf: <span className={RISK}>{vinScanRowMessage(l.message, "Nav datu")}</span>, done: false, error: false };
   return {
     kf: (
       <span className={MUTE}>
         <Dot />
-        {l.message || "lasa…"}
+        {vinScanRowMessage(l.message, VIN_SCAN_LOADING)}
       </span>
     ),
     done: false,
@@ -652,7 +656,7 @@ export function AdminVinScanV4({
     .join(" · ");
   const nf = (k: string, opts: { preview?: boolean } = {}) =>
     !settled ? (
-      <Fact k={k} v="lasa…" pending />
+      <Fact k={k} v={VIN_SCAN_LOADING} pending />
     ) : opts.preview && previewHint ? (
       <Fact k={k} v="Maksas atskaitē" s={previewHint} />
     ) : (
@@ -708,7 +712,7 @@ export function AdminVinScanV4({
       ) : csddNotLv ? (
         <Fact k="Īpašnieki" v="Nav LV reģistrā" s="ārzemju auto" pending />
       ) : (
-        <Fact k="Īpašnieki" v={settled ? "Nav datu" : "lasa…"} s="CSDD maksas izziņa (3. solis)" risk={settled} pending={!settled} />
+        <Fact k="Īpašnieki" v={settled ? "Nav datu" : VIN_SCAN_LOADING} s="CSDD maksas izziņa (3. solis)" risk={settled} pending={!settled} />
       )}
       {facts?.wanted.length ? (
         <Fact k="Zādzība" v="Meklēšanā" s={facts.wanted.join(" · ")} risk />
@@ -767,7 +771,7 @@ export function AdminVinScanV4({
             </>
           ) : (
             <p className="mt-1.5 text-[22px] font-extrabold leading-none max-sm:text-[20px]">
-              {settled ? <span className={RISK}>nav datu</span> : <span className={`${MUTE} font-medium`}>lasa…</span>}
+              {settled ? <span className={RISK}>nav datu</span> : <span className={`${MUTE} font-medium`}>{VIN_SCAN_LOADING}</span>}
             </p>
           )}
         </div>
@@ -829,7 +833,7 @@ export function AdminVinScanV4({
         kf={
           csddKf ||
           (busy ? (
-            <span className={MUTE}>lasa…</span>
+            <span className={MUTE}>{VIN_SCAN_LOADING}</span>
           ) : csddNotLv ? (
             <span className={MUTE} data-v4-csdd-not-lv>
               Nav LV reģistrā

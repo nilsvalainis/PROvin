@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AdminChangeHistoryButton } from "@/components/admin/AdminChangeHistoryButton";
 import { StatusFilterChip, StatusFilterChipRow } from "@/components/shared/StatusFilterChips";
+import { b2bDemoAuthErrorMessage } from "@/lib/admin-login-error";
 import { SharedOrderCriteriaForm } from "@/components/shared/SharedOrderCriteriaForm";
 import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
 import { irissListBudgetText } from "@/lib/iriss-pasutijumi-list-view";
@@ -265,7 +266,7 @@ export function B2bDemoOrderForm({
       });
       const data = (await res.json()) as { error?: string; order?: B2bDemoOrder };
       if (!res.ok || !data.order) {
-        setError(data.error ?? "Neizdevās saglabāt.");
+        setError(b2bDemoAuthErrorMessage(data.error, "Neizdevās saglabāt."));
         return;
       }
       setOrder(data.order);

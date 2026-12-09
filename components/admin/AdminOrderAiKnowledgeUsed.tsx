@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AdminCollapsibleShell } from "@/components/admin/AdminCollapsibleShell";
 import type { KnowledgeUsageSnapshot } from "@/lib/admin-audit-knowledge-items-types";
 import type { SessionAiFieldRevisions } from "@/lib/admin-ai-draft-fields";
+import { adminClientFaultFallback } from "@/lib/api-client-response";
 
 export function AdminOrderAiKnowledgeUsed({ sessionId }: { sessionId: string }) {
   const [used, setUsed] = useState<KnowledgeUsageSnapshot | null>(null);
@@ -28,14 +29,14 @@ export function AdminOrderAiKnowledgeUsed({ sessionId }: { sessionId: string }) 
         };
         if (cancelled) return;
         if (!res.ok) {
-          setErr(data.error ?? `HTTP ${res.status}`);
+          setErr("Neizdevās ielādēt zināšanu sarakstu.");
           return;
         }
         if (!data.trainingV2) return;
         setUsed(data.used ?? null);
         setRevisions(data.revisions ?? null);
       } catch (e) {
-        if (!cancelled) setErr(e instanceof Error ? e.message : "neizdevās ielādēt");
+        if (!cancelled) setErr(adminClientFaultFallback(e, "Neizdevās ielādēt zināšanu sarakstu."));
       }
     })();
     return () => {

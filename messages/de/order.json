@@ -47,10 +47,12 @@
       "operatorFailed": "Die Bestellung konnte nicht angelegt werden.",
       "noUrl": "Keine Zahlungs-URL erhalten.",
       "network": "Netzwerkfehler. Bitte versuchen Sie es erneut.",
-      "stripeConfig": "Stripe ist nicht konfiguriert (STRIPE_SECRET_KEY).",
+      "stripeConfig": "Die Zahlung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
       "badRequest": "Ungültige Anfrage.",
       "sessionFailed": "Der Zahlungsvorgang konnte nicht gestartet werden.",
-      "rateLimited": "Zu viele Anfragen von dieser Adresse. Bitte warten Sie einen Moment und versuchen Sie es erneut."
+      "rateLimited": "Zu viele Anfragen von dieser Adresse. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+      "productNotAvailable": "Dieses Produkt ist derzeit nicht verfügbar.",
+      "invalidProduct": "Ungültiges Produkt."
     },
     "validation": {
       "fieldEmpty": "Bitte füllen Sie dieses Feld aus.",

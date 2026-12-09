@@ -13,6 +13,7 @@ import { quickEvalNordicSearchLinks } from "@/lib/quick-eval-vin-scan";
 import type { VinScanIndicator } from "@/lib/vin-scan/types";
 import type { QuickEvalV4View } from "@/lib/quick-eval-v4";
 import { isProvinUserscriptPresent } from "@/lib/provin-userscript-presence";
+import { quickEvalActionErrorMessage } from "@/lib/admin-quick-eval-error";
 
 const FACT_TONE = { ok: "text-emerald-700", warn: "text-amber-700", bad: "text-rose-700" } as const;
 
@@ -104,7 +105,7 @@ export function AdminQuickEvalExportMenu({
                       onClick={async () => {
                         setBusy(c.id);
                         const r = await postAction(peekId, { action: "export", sessionId: c.id });
-                        setMsg(r.ok ? copiedText(r.j) : `Kļūda: ${String(r.j.error ?? "")}`);
+                        setMsg(r.ok ? copiedText(r.j) : quickEvalActionErrorMessage(String(r.j.error ?? "")));
                         setBusy(null);
                         router.refresh();
                       }}
@@ -138,7 +139,7 @@ export function AdminQuickEvalVinBar({ peekId, entries }: { peekId: string; entr
         onReuse={async (fromId) => {
           setBusy(fromId);
           const r = await postAction(peekId, { action: "reuse", fromId });
-          setMsg(r.ok ? copiedText(r.j) : `Kļūda: ${String(r.j.error ?? "")}`);
+          setMsg(r.ok ? copiedText(r.j) : quickEvalActionErrorMessage(String(r.j.error ?? "")));
           setBusy(null);
           router.refresh();
         }}
