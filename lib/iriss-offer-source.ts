@@ -23,13 +23,15 @@ import {
   type OfferSourceRef,
   type StockPhoto,
 } from "@/lib/iriss-stock-photos";
+import { createModuleLruCache } from "@/lib/module-lru-cache";
 
 const LIST_TTL_MS = 10 * 60 * 1000;
 const THUMB_TTL_MS = 60 * 60 * 1000;
 const THUMB_CACHE_MAX = 800;
+const LISTINGS_CACHE_MAX = 300;
 
 type Listing = { at: number; photos: StockPhoto[]; folderId: string };
-const listings = new Map<string, Listing>();
+const listingsCache = createModuleLruCache<Listing>(LISTINGS_CACHE_MAX);
 const thumbs = new Map<string, { at: number; bytes: Buffer }>();
 
 export type OfferSourceCar = {
@@ -83,18 +85,21 @@ async function findFolder(
 /** Bilžu saraksts (pirmās 60, secība kā PRO). Kešs 10 min vienā servera instancē. */
 export async function listOfferSourcePhotos(ref: OfferSourceRef, opts: { fresh?: boolean } = {}): Promise<StockPhoto[]> {
   const key = offerSourceRefString(ref);
-  const hit = listings.get(key);
-  if (hit && !opts.fresh && Date.now() - hit.at < LIST_TTL_MS) return hit.photos;
+  if (!opts.fresh) {
+    const hit = listingsCache.getFresh(key);
+    if (hit) return hit.photos;
+  }
   const client = getDropboxClient();
   if (!client) return [];
   const folder = await findFolder(client, ref);
   if (!folder) {
-    listings.set(key, { at: Date.now(), photos: [], folderId: "" });
+    const empty: Listing = { at: Date.now(), photos: [], folderId: "" };
+    listingsCache.set(key, empty, LIST_TTL_MS);
     return [];
   }
   const groups = await listAutoparksStockPhotoGroups(client, folder.path);
   const photos = orderStockPhotoGroups(groups, { mainPhotoId: folder.mainPhotoId });
-  listings.set(key, { at: Date.now(), photos, folderId: folder.id });
+  listingsCache.set(key, { at: Date.now(), photos, folderId: folder.id }, LIST_TTL_MS);
   return photos;
 }
 
@@ -219,6 +224,6 @@ export async function loadOfferSeed(ref: OfferSourceRef, opts: { hideSums?: bool
 
 /** Testiem. */
 export function resetOfferSourceCachesForTest(): void {
-  listings.clear();
+  listingsCache.clear();
   thumbs.clear();
 }

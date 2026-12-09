@@ -19,17 +19,37 @@ const store = createJsonDocStore<StripeDedupeRecord | null>({
 });
 
 const memory = new Map<string, StripeDedupeRecord>();
+const MEMORY_DEDUPE_MAX_KEYS = 2_000;
 
-function memoryGet(key: string): StripeDedupeRecord | null {
+function pruneStripeDedupeMemory(now: number): void {
+  for (const [key, record] of memory) {
+    if (stripeDedupeDecision(record, now) === "begin") memory.delete(key);
+  }
+  while (memory.size > MEMORY_DEDUPE_MAX_KEYS) {
+    const oldest = memory.keys().next().value;
+    if (oldest === undefined) break;
+    memory.delete(oldest);
+  }
+}
+
+function memoryGet(key: string, now = Date.now()): StripeDedupeRecord | null {
+  pruneStripeDedupeMemory(now);
   return memory.get(key) ?? null;
 }
 
-function memorySet(key: string, record: StripeDedupeRecord | null): void {
+function memorySet(key: string, record: StripeDedupeRecord | null, now = Date.now()): void {
+  pruneStripeDedupeMemory(now);
   if (!record) {
     memory.delete(key);
     return;
   }
   memory.set(key, record);
+  pruneStripeDedupeMemory(now);
+}
+
+/** Tikai testiem. */
+export function resetStripeWebhookDedupeMemoryForTests(): void {
+  memory.clear();
 }
 
 function usesPersistentDedupe(): boolean {
@@ -44,11 +64,11 @@ export async function tryBeginStripeEvent(eventId: string, now = Date.now()): Pr
   const key = stripeDedupeBlobKey(eventId);
   if (!isSafeStripeDedupeKey(key)) return false;
 
-  const memDecision = stripeDedupeDecision(memoryGet(key), now);
+  const memDecision = stripeDedupeDecision(memoryGet(key, now), now);
   if (memDecision === "duplicate") return false;
 
   if (!usesPersistentDedupe()) {
-    memorySet(key, newStripeDedupeClaim(eventId, now, "claimed"));
+    memorySet(key, newStripeDedupeClaim(eventId, now, "claimed"), now);
     return true;
   }
 
@@ -59,7 +79,7 @@ export async function tryBeginStripeEvent(eventId: string, now = Date.now()): Pr
   });
   // Neiegūta atslēga netiek kešota atmiņā: cita instance to var vēl atbrīvot (kļūda),
   // un Stripe atkārtojumam jāredz Blob stāvoklis, nevis šīs instances viltus "done".
-  if (acquired) memorySet(key, newStripeDedupeClaim(eventId, now, "claimed"));
+  if (acquired) memorySet(key, newStripeDedupeClaim(eventId, now, "claimed"), now);
   return acquired;
 }
 
@@ -67,7 +87,7 @@ export async function tryBeginStripeEvent(eventId: string, now = Date.now()): Pr
 export async function releaseStripeEvent(eventId: string): Promise<void> {
   const key = stripeDedupeBlobKey(eventId);
   if (!isSafeStripeDedupeKey(key)) return;
-  memorySet(key, null);
+  memorySet(key, null, Date.now());
   if (!usesPersistentDedupe()) return;
   await store.update(key, (current) => {
     if (!current || current.status === "done") return { value: undefined };
@@ -80,7 +100,7 @@ export async function completeStripeEvent(eventId: string, now = Date.now()): Pr
   const key = stripeDedupeBlobKey(eventId);
   if (!isSafeStripeDedupeKey(key)) return;
   const done = newStripeDedupeClaim(eventId, now, "done");
-  memorySet(key, done);
+  memorySet(key, done, now);
   if (!usesPersistentDedupe()) return;
   await store.update(key, () => ({ value: undefined, next: done }));
 }

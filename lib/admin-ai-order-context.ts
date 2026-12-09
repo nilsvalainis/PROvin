@@ -4,6 +4,7 @@ import { wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { b2bPartnerAiContextLine, clientVisibleComment } from "@/lib/client-comment-sanitize";
 
 import { createHash } from "node:crypto";
+import { createModuleLruCache } from "@/lib/module-lru-cache";
 import { buildCsddRegistrySignalsBrief } from "@/lib/csdd-registry-signals";
 import {
   autoRecordsBlockToPlainText,
@@ -433,7 +434,8 @@ export function buildAiOrderContextText(input: AiOrderContextInput): string {
 }
 
 const ORDER_CONTEXT_CACHE_TTL_MS = 60_000;
-const orderContextCache = new Map<string, { text: string; expiresAt: number }>();
+const ORDER_CONTEXT_CACHE_MAX = 300;
+const orderContextCache = createModuleLruCache<string>(ORDER_CONTEXT_CACHE_MAX);
 
 function orderContextCacheKey(input: AiOrderContextInput): string {
   const payload = {
@@ -538,8 +540,8 @@ export async function buildAiCommentGenerationContext(
 /** Pilns pasūtījuma + vēsturisko auditu konteksts ✨ ģenerēšanai (īss TTL kešs). */
 export async function buildFullAiOrderContextText(input: AiOrderContextInput): Promise<string> {
   const cacheKey = orderContextCacheKey(input);
-  const hit = orderContextCache.get(cacheKey);
-  if (hit && hit.expiresAt > Date.now()) return hit.text;
+  const hit = orderContextCache.getFresh(cacheKey);
+  if (hit !== undefined) return hit;
 
   const base = buildAiOrderContextText(input);
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
@@ -556,6 +558,6 @@ export async function buildFullAiOrderContextText(input: AiOrderContextInput): P
   const styleCorpus = buildStyleCorpusAiContext();
   const sections = [base, styleCorpus, historical, aggregateKnowledge].filter((s) => s.trim());
   const text = sections.join("\n\n");
-  orderContextCache.set(cacheKey, { text, expiresAt: Date.now() + ORDER_CONTEXT_CACHE_TTL_MS });
+  orderContextCache.set(cacheKey, text, ORDER_CONTEXT_CACHE_TTL_MS);
   return text;
 }
