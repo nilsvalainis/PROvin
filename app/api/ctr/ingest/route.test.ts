@@ -45,4 +45,26 @@ describe("POST /api/ctr/ingest", () => {
     expect((await POST(req({ action: "finalize", ctrOrderId: "token_1_ABCDEF", vin: "x", emailKind: "ready" }, auth))).status).toBe(400);
     expect((await POST(req({ action: "purchase" }, auth))).status).toBe(400);
   });
+
+  it("finalize idempotence: otrais izsaukums ar to pašu ctrOrderId -> duplicate", async () => {
+    const { finalizeCtrIngest } = await import("@/lib/checkthisreg-ingest");
+    vi.mocked(finalizeCtrIngest).mockClear();
+    vi.mocked(finalizeCtrIngest)
+      .mockResolvedValueOnce({ status: "no_data", sessionId: "cs_test_ctr_dup" })
+      .mockResolvedValueOnce({ status: "duplicate", sessionId: "cs_test_ctr_dup" });
+    vi.stubEnv("CTR_INGEST_TOKEN", TOKEN);
+    const auth = `Bearer ${TOKEN}`;
+    const body = {
+      action: "finalize",
+      ctrOrderId: "token_1_ABCDEF",
+      vin: "VF1TEST0000000001",
+      emailKind: "ready",
+      documents: [],
+    };
+    expect((await POST(req(body, auth))).status).toBe(200);
+    const second = await POST(req(body, auth));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toMatchObject({ status: "duplicate" });
+    expect(finalizeCtrIngest).toHaveBeenCalledTimes(2);
+  });
 });
