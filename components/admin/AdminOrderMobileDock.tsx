@@ -228,7 +228,6 @@ export function AdminOrderMobileDock({
   pdfLangLock = null,
   onUnlockPdfLang,
   vin,
-  plate,
   listingUrl,
   customerPhone,
   whatsappPrefill,

@@ -13,11 +13,14 @@ type State = { failed: boolean };
 export class IrissOrderMatchBoundary extends Component<Props, State> {
   state: State = { failed: false };
 
-  static getDerivedStateFromError(_error: unknown): State {
+  static getDerivedStateFromError(error: unknown): State {
+    void error;
     return { failed: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    void error;
+    void info;
     /* istaba paliek atvērta; detaļas neliekam klientam */
   }
 
