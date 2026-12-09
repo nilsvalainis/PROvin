@@ -3,6 +3,13 @@ import { cabinetActorHidesSums, cabinetActorSeesTransportCost, maskOrderSums, sa
 import { logisticsCabinetAccessQuery, logisticsCabinetWriteForbidden, requireIrissLogisticsApi, irissLogisticsScopeHeader } from "@/lib/iriss-logistics-access";
 import { getLogisticsOrder, removeManualLogisticsOrder, setLogisticsOrderArchiveState, upsertLogisticsOrder } from "@/lib/iriss-logistics-store";
 import type { LogisticsOrder } from "@/lib/iriss-logistics-types";
+import { parseLogisticsOrderStatus } from "@/lib/iriss-logistics-types";
+import {
+  recordStaffStatusChange,
+  staffAuditActorFromRequest,
+  unknownStatusValueError,
+  warnUndocumentedStatusTransition,
+} from "@/lib/status-transitions-server";
 import { autoparksActor } from "@/lib/iriss-autoparks-access";
 import { syncAutoparksCarWithLogisticsAction } from "@/lib/iriss-autoparks-store";
 import { overlayOrderForActor, routeSharedCarFields, sharedCarRouteErrorBody } from "@/lib/iriss-logistics-viens-avots-server";
@@ -48,8 +55,28 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const hideSums = cabinetActorHidesSums(query);
   const hideTransport = !cabinetActorSeesTransportCost(query);
   if (row.action === "wake" || row.action === "picked_up" || row.action === "delivered" || row.action === "archive" || row.action === "other_company") {
+    const before = await getLogisticsOrder(id);
     const order = await setLogisticsOrderArchiveState(id, row.action);
     if (!order) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
+    if (before && before.status !== order.status) {
+      const actor = staffAuditActorFromRequest(gate.actor, req);
+      void warnUndocumentedStatusTransition({
+        entity: "logistics_order",
+        from: before.status,
+        to: order.status,
+        target: `logistics:${id}`,
+        actor,
+        extraMeta: { action: row.action },
+      });
+      void recordStaffStatusChange({
+        entity: "logistics_order",
+        from: before.status,
+        to: order.status,
+        target: `logistics:${id}`,
+        actor,
+        extraMeta: { action: row.action },
+      });
+    }
     // P2 (Nils 20.11): saistītais Autoparka auto pēc tiem pašiem noteikumiem kā «Uz Autoparku» (nekad nedzēš).
     if (row.action === "delivered" || row.action === "archive" || row.action === "other_company") {
       await syncAutoparksCarWithLogisticsAction(order, row.action, autoparksActor(gate.actor)).catch((e) =>
@@ -63,6 +90,12 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
   const existing = await getLogisticsOrder(id);
   if (!existing) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
+  if ("status" in row && row.status !== undefined && !parseLogisticsOrderStatus(row.status)) {
+    return NextResponse.json(
+      { error: "invalid_status", message: unknownStatusValueError("logistics_order") },
+      { status: 400, headers: irissLogisticsScopeHeader() },
+    );
+  }
   let patch: Record<string, unknown> = hideTransport ? stripAdminOnlyOrderFields(row) : row;
   if (hideSums) {
     const clean = sanitizeHiddenSumsPatch(patch, existing);
@@ -79,6 +112,23 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (!routed.ok) return NextResponse.json(sharedCarRouteErrorBody(routed), { status: routed.status, headers: irissLogisticsScopeHeader() });
   patch = routed.rest;
   const order = Object.keys(patch).length > 0 ? await upsertLogisticsOrder({ ...(patch as Partial<LogisticsOrder>), id }) : existing;
+  if (order.status !== existing.status) {
+    const actor = staffAuditActorFromRequest(gate.actor, req);
+    void warnUndocumentedStatusTransition({
+      entity: "logistics_order",
+      from: existing.status,
+      to: order.status,
+      target: `logistics:${id}`,
+      actor,
+    });
+    void recordStaffStatusChange({
+      entity: "logistics_order",
+      from: existing.status,
+      to: order.status,
+      target: `logistics:${id}`,
+      actor,
+    });
+  }
   return NextResponse.json(
     { ok: true, order: maskOrderSums(await overlayOrderForActor(order, gate.actor), hideSums, hideTransport) },
     { headers: irissLogisticsScopeHeader() },

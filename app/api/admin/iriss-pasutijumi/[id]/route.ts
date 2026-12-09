@@ -15,6 +15,13 @@ import {
   readIrissPasutijums,
   writeIrissPasutijums,
 } from "@/lib/iriss-pasutijumi-store";
+import {
+  recordStaffStatusChange,
+  rejectUnknownStatusInput,
+  staffAuditActorFromRequest,
+  warnSilentListStatusNormalization,
+  warnUndocumentedStatusTransition,
+} from "@/lib/status-transitions-server";
 
 export const runtime = "nodejs";
 /** Vercel: garš JSON + Blob/FS — pagarināts laiks, lai pēc 100% augšupielādes nepazustu ar 504. */
@@ -62,6 +69,16 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
 
     const bodyObj = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+    if ("dealWorkflowStatus" in bodyObj && bodyObj.dealWorkflowStatus !== undefined) {
+      const dealCheck = rejectUnknownStatusInput("iriss_order_deal", bodyObj.dealWorkflowStatus);
+      if (!dealCheck.ok) {
+        return NextResponse.json({ error: "invalid_status", message: dealCheck.message }, { status: 400 });
+      }
+    }
+    if ("listStatus" in bodyObj) {
+      warnSilentListStatusNormalization(bodyObj.listStatus, `iriss_order:${id}`);
+    }
+
     const expected =
       parseExpectedIrissRevision(bodyObj.expectedWorkspaceRevision) ??
       parseExpectedIrissRevision(bodyObj.workspaceRevision);
@@ -99,6 +116,46 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
 
     const saved = await maybeSyncGoogleContact(w.record ?? previous, previous);
+    const actor = staffAuditActorFromRequest(gate.actor, req);
+    const savedRec = saved ?? w.record;
+    if (previous && savedRec) {
+      const prevList = previous.listStatus;
+      const nextList = savedRec.listStatus;
+      if (prevList !== nextList) {
+        void warnUndocumentedStatusTransition({
+          entity: "iriss_order_list",
+          from: prevList,
+          to: nextList,
+          target: `iriss_order:${id}`,
+          actor,
+        });
+        void recordStaffStatusChange({
+          entity: "iriss_order_list",
+          from: prevList,
+          to: nextList,
+          target: `iriss_order:${id}`,
+          actor,
+        });
+      }
+      const prevDeal = previous.dealWorkflowStatus ?? "jauns";
+      const nextDeal = savedRec.dealWorkflowStatus ?? prevDeal;
+      if (prevDeal !== nextDeal) {
+        void warnUndocumentedStatusTransition({
+          entity: "iriss_order_deal",
+          from: prevDeal,
+          to: nextDeal,
+          target: `iriss_order:${id}`,
+          actor,
+        });
+        void recordStaffStatusChange({
+          entity: "iriss_order_deal",
+          from: prevDeal,
+          to: nextDeal,
+          target: `iriss_order:${id}`,
+          actor,
+        });
+      }
+    }
     return NextResponse.json({
       ok: true,
       record: saved,

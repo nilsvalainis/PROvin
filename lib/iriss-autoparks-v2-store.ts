@@ -1,6 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { recordStaffStatusChange, warnUndocumentedStatusTransition } from "@/lib/status-transitions-server";
 import {
   AUTOPARKS_ARCHIVE_RESTORED_TEXT,
   AUTOPARKS_STATUS_LV,
@@ -184,6 +185,20 @@ export async function changeAutoparksStatusV2(
   const res = await setV1StatusIf(carId, status, null, actor);
   if (!res.ok) return res;
   const row = await pushStatusHistory(carId, actor, res.prev, status, res.archiveText);
+  void warnUndocumentedStatusTransition({
+    entity: "autoparks",
+    from: res.prev,
+    to: status,
+    target: `autoparks:${carId}`,
+    actor: { userId: actor.id },
+  });
+  void recordStaffStatusChange({
+    entity: "autoparks",
+    from: res.prev,
+    to: status,
+    target: `autoparks:${carId}`,
+    actor: { userId: actor.id },
+  });
   await syncSoldOrders(carId, res.prev, status, actor);
   return { ok: true, historyId: row.id, status, archived: res.archived };
 }
