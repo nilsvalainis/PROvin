@@ -1,6 +1,7 @@
 import "server-only";
 
 import { buildProvinAuditPdfFilename } from "@/lib/audit-report-pdf-filename";
+import { mapImageMetadataStripError, normalizeEmailImageAttachment } from "@/lib/image-meta-strip";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { NOTIFY_REPORT_MAX_ATTACHMENTS_BYTES } from "@/lib/notify-report-email-limits";
 
@@ -72,14 +73,26 @@ export async function collectAttachmentsFromFormData(
     if (totalBytes > MAX_NOTIFY_ATTACHMENTS_BYTES) {
       throw new Error("attachments_too_large");
     }
-    const buf = Buffer.from(await f.arrayBuffer());
-    const filename = sanitizeAttachmentFilename(f.name, fallbackName);
-    const contentType = normalizeMime(filename, f.type);
+    let buf = Buffer.from(await f.arrayBuffer());
+    let filename = sanitizeAttachmentFilename(f.name, fallbackName);
+    let contentType = normalizeMime(filename, f.type);
     if (!ALLOWED_MIME.has(contentType) && contentType !== "application/octet-stream") {
       throw new Error("unsupported_file_type");
     }
     if (contentType === "application/octet-stream") {
       throw new Error("unsupported_file_type");
+    }
+    if (contentType.startsWith("image/")) {
+      try {
+        const norm = await normalizeEmailImageAttachment(buf, contentType, filename);
+        if (!norm) throw new Error("unsupported_file_type");
+        buf = Buffer.from(norm.content);
+        contentType = norm.contentType;
+        filename = norm.filename;
+      } catch (e) {
+        if (mapImageMetadataStripError(e) === "image_too_many_pixels") throw new Error("image_too_large");
+        throw e;
+      }
     }
     out.push({ filename, content: buf, contentType });
   };
@@ -116,9 +129,9 @@ export async function collectAttachmentsFromFormData(
   return { attachments: out, totalBytes };
 }
 
-export function collectAttachmentsFromJsonBase64(
+export async function collectAttachmentsFromJsonBase64(
   items: unknown,
-): { attachments: ParsedMailAttachment[]; totalBytes: number } {
+): Promise<{ attachments: ParsedMailAttachment[]; totalBytes: number }> {
   if (!Array.isArray(items)) return { attachments: [], totalBytes: 0 };
   const out: ParsedMailAttachment[] = [];
   let totalBytes = 0;
@@ -140,9 +153,21 @@ export function collectAttachmentsFromJsonBase64(
     if (buf.length <= 0) continue;
     totalBytes += buf.length;
     if (totalBytes > MAX_NOTIFY_ATTACHMENTS_BYTES) throw new Error("attachments_too_large");
-    const filename = sanitizeAttachmentFilename(nameRaw, "pielikums.pdf");
-    const contentType = normalizeMime(filename, mimeRaw || null);
+    let filename = sanitizeAttachmentFilename(nameRaw, "pielikums.pdf");
+    let contentType = normalizeMime(filename, mimeRaw || null);
     if (!ALLOWED_MIME.has(contentType)) throw new Error("unsupported_file_type");
+    if (contentType.startsWith("image/")) {
+      try {
+        const norm = await normalizeEmailImageAttachment(buf, contentType, filename);
+        if (!norm) throw new Error("unsupported_file_type");
+        buf = Buffer.from(norm.content);
+        contentType = norm.contentType;
+        filename = norm.filename;
+      } catch (e) {
+        if (mapImageMetadataStripError(e) === "image_too_many_pixels") throw new Error("image_too_large");
+        throw e;
+      }
+    }
     out.push({ filename, content: buf, contentType });
   }
 
