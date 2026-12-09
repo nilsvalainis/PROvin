@@ -37,6 +37,7 @@ import {
   pickIrissPasutijumsAuditFields,
   restoreIrissRecord,
 } from "@/lib/iriss-pasutijumi-audit-fields";
+import { mergeIrissPasutijumsForwardCompatExtras } from "@/lib/iriss-pasutijumi-forward-compat";
 import { irissPasutijumsToListRow } from "@/lib/iriss-pasutijumi-list-row";
 import {
   irissWorkspaceRevision,
@@ -49,6 +50,7 @@ import {
 import {
   emptyIrissPasutijums,
   IRISS_GOOGLE_CONTACT_STATUSES,
+  isIrissPasutijumsListStatus,
   IRISS_MAX_OFFER_ATTACHMENTS,
   normalizeIrissDzintarzemeTameDraft,
   parseIrissPasutijumsListStatus,
@@ -513,6 +515,12 @@ function normalizeOffers(raw: unknown): IrissOfferRecord[] {
 }
 
 function normalizeListStatus(raw: unknown): IrissPasutijumsListStatus {
+  const s = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (isIrissPasutijumsListStatus(s)) return s;
+  if (typeof raw === "string" && raw.trim()) {
+    console.warn("[iriss-pasutijumi] unknown listStatus preserved", { listStatus: raw.trim() });
+    return raw.trim().toLowerCase() as IrissPasutijumsListStatus;
+  }
   return parseIrissPasutijumsListStatus(raw);
 }
 
@@ -607,7 +615,7 @@ function normalizeRecord(raw: unknown, id: string): IrissPasutijumsRecord | null
   if (googleErr) record.googleContactError = googleErr;
   const storedCriteria = parseIrissCriteriaV1(o.criteria);
   if (storedCriteria) record.criteria = storedCriteria;
-  return record;
+  return mergeIrissPasutijumsForwardCompatExtras(o, record);
 }
 
 function rowFromRecord(rec: IrissPasutijumsRecord): IrissPasutijumsListRow {
