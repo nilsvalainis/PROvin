@@ -50,7 +50,7 @@ export const AUDITS_SEND_COPY: Record<"lv" | "en" | "ru" | "de", Copy> = {
     sign: "Ar cieņu,",
     ready: {
       subject: `PROVIN.LV · AUDITS atskaite gatava${SUBJ_VIN}`,
-      main: `Jūsu PROVIN AUDITS atskaite${CAR_VIN.lv} ir gatava - PDF un pielikumi šajā e-pastā.`,
+      main: `Jūsu PROVIN AUDITS atskaite${CAR_VIN.lv} ir gatava. Atskaite PDF formātā ir pielikumā.`,
       mainWa: `Jūsu PROVIN AUDITS atskaite${CAR_VIN.lv} ir gatava - PDF pievienojam zemāk.`,
     },
     fixed: {
@@ -78,7 +78,7 @@ export const AUDITS_SEND_COPY: Record<"lv" | "en" | "ru" | "de", Copy> = {
     sign: "Best regards,",
     ready: {
       subject: `PROVIN.LV · AUDITS report ready${SUBJ_VIN}`,
-      main: `Your PROVIN AUDITS report${CAR_VIN.en} is ready - the PDF and attachments are in this email.`,
+      main: `Your PROVIN AUDITS report${CAR_VIN.en} is ready. The report in PDF format is attached.`,
       mainWa: `Your PROVIN AUDITS report${CAR_VIN.en} is ready - the PDF follows below.`,
     },
     fixed: {
@@ -106,7 +106,7 @@ export const AUDITS_SEND_COPY: Record<"lv" | "en" | "ru" | "de", Copy> = {
     sign: "С уважением,",
     ready: {
       subject: `PROVIN.LV · Отчёт AUDITS готов${SUBJ_VIN}`,
-      main: `Ваш отчёт PROVIN AUDITS${CAR_VIN.ru} готов - PDF и вложения в этом письме.`,
+      main: `Ваш отчёт PROVIN AUDITS${CAR_VIN.ru} готов. Отчёт в формате PDF находится во вложении.`,
       mainWa: `Ваш отчёт PROVIN AUDITS${CAR_VIN.ru} готов - PDF прикрепляем ниже.`,
     },
     fixed: {
@@ -134,7 +134,7 @@ export const AUDITS_SEND_COPY: Record<"lv" | "en" | "ru" | "de", Copy> = {
     sign: "Mit freundlichen Grüßen,",
     ready: {
       subject: `PROVIN.LV · AUDITS Bericht fertig${SUBJ_VIN}`,
-      main: `Ihr PROVIN AUDITS Bericht${CAR_VIN.de} ist fertig - PDF und Anhänge finden Sie in dieser E-Mail.`,
+      main: `Ihr PROVIN AUDITS Bericht${CAR_VIN.de} ist fertig. Der Bericht im PDF-Format befindet sich im Anhang.`,
       mainWa: `Ihr PROVIN AUDITS Bericht${CAR_VIN.de} ist fertig - das PDF folgt unten.`,
     },
     fixed: {
