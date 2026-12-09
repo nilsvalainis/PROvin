@@ -28,6 +28,7 @@ import { cabinetPickupCodeValue, parseCabinetLoad } from "@/lib/iriss-logistics-
 import { isLogisticsOrderArchived } from "@/lib/iriss-logistics-archive";
 import { logisticsGoogleMapsDirUrl } from "@/lib/iriss-logistics-maps-dir";
 import { logisticsParkingDeadlineTimer } from "@/lib/iriss-logistics-parking-timer";
+import { rigaYmdFromInstant } from "@/lib/date-riga";
 import { parsePriceLike } from "@/lib/iriss-price-format";
 import {
   formatLogisticsAddress,
@@ -416,7 +417,9 @@ export function IrissLogistikaCabinet({ order, groupedPoints, onAssignPoint, onP
       ) : null}
 
       <p className="mt-3 rounded-xl bg-[var(--iriss-surface-2)] px-3 py-2 text-[13px]">
-        {order.createdAt ? `Nopirkts ${formatLogisticsDate(order.createdAt.slice(0, 10))}` : LOGISTICS_ORDER_STATUS_LV[order.status]}
+        {order.createdAt
+          ? `Nopirkts ${formatLogisticsDate(rigaYmdFromInstant(order.createdAt))}`
+          : LOGISTICS_ORDER_STATUS_LV[order.status]}
         {!access.hideSums && order.priceEur != null ? ` · apmaksāts ${formatLogisticsEur(order.priceEur)}` : ""}
         {order.pickupDate ? ` · pickup ${formatLogisticsDate(order.pickupDate)}` : ""}
       </p>
@@ -818,7 +821,7 @@ function DocPresentRow({ doc, badge }: { doc: CabinetDocument; badge?: string })
         <p className="truncate text-[13px] font-semibold">{doc.title}</p>
         <p className="truncate text-[11.5px] text-[var(--ink2)]">
           {chip ? <span className="iriss-log-status-chip mr-1">{chip}</span> : null}
-          {doc.createdAt ? formatLogisticsDate(doc.createdAt.slice(0, 10)) : ""}
+          {doc.createdAt ? formatLogisticsDate(rigaYmdFromInstant(doc.createdAt)) : ""}
         </p>
         {badge ? (
           <p className="mt-0.5 flex items-center gap-1 text-[10.5px] font-bold text-emerald-700">

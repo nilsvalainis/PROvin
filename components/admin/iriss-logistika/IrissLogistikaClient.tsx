@@ -13,6 +13,7 @@ import { IrissLogistikaCabinet } from "@/components/admin/iriss-logistika/IrissL
 import { IrissLogistikaCarPopup } from "@/components/admin/iriss-logistika/IrissLogistikaCarPopup";
 import { CabinetPhoneMapAndCard } from "@/components/admin/iriss-logistika/IrissLogistikaCarsTable";
 import { cargoExitNotice, type CargoExitKind } from "@/lib/iriss-logistics-cargo-exit";
+import { rigaTodayYmd } from "@/lib/date-riga";
 import { autoparksSaitesHref } from "@/lib/iriss-car-share";
 import { IrissLogistikaCargoPlan, type ManualCarInput } from "@/components/admin/iriss-logistika/IrissLogistikaCargoPlan";
 import { CargoPlanBoundary } from "@/components/admin/iriss-logistika/CargoPlanBoundary";
@@ -242,7 +243,7 @@ export function IrissLogistikaClient({
 
   const active = orders.find((o) => o.id === activeId) ?? visibleOrders[0] ?? null;
   const counts = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = rigaTodayYmd();
     return {
       today: filterLogisticsOrdersByView(orders, "today", today).length,
       due: filterLogisticsOrdersByView(orders, "due", today).length,

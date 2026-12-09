@@ -3,8 +3,11 @@
  * Vecajos JSON šī objekta nav - to nedrīkst ierakstīt tukšu.
  */
 
+import { rigaTodayYmd } from "@/lib/date-riga";
 import { applyProvinHumanDashes } from "@/lib/source-summary-comment-format";
 import { parsePriceLike } from "@/lib/iriss-price-format";
+
+export { rigaTodayYmd };
 
 export const IRISS_ADVANCE_QUICK_AMOUNTS = [200, 500, 1000] as const;
 
@@ -34,17 +37,6 @@ function isYmd(raw: string): boolean {
 
 export function emptyIrissAdvanceDraft(): IrissAdvanceDraft {
   return { amount: "", paidAt: "", method: "", invoiceNo: "" };
-}
-
-export function rigaTodayYmd(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Riga",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 export function formatIrissAdvanceDateLv(ymd: string): string {

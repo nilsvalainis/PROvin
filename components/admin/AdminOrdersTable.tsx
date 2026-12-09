@@ -9,6 +9,7 @@ import { AdminClientLinkButton } from "@/components/admin/AdminClientLinkButton"
 import { AdminCreateManualOrderButton } from "@/components/admin/AdminCreateManualOrderButton";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { Check, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { rigaDatetimeLocalValueToUnixSec, unixSecToRigaDatetimeLocalValue } from "@/lib/date-riga";
 import { formatMoneyEur } from "@/lib/format-money";
 import type { SerializedAdminOrderTableRow } from "@/lib/serialize-admin-order-table";
 import { isDealerHighlightAdminOrder, isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-customer-identity";
@@ -304,12 +305,6 @@ async function patchManualOrderRequest(
   }
 }
 
-function unixToDatetimeLocalValue(unixSec: number): string {
-  const d = new Date(unixSec * 1000);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 /** "79,99" / "79.99" / "80" → centi; tukšs → null; nederīgs → undefined. */
 function parseAmountInputToCents(raw: string): number | null | undefined {
   const t = raw.trim().replace(/\s+/g, "").replace(/€$/u, "").replace(",", ".");
@@ -324,19 +319,19 @@ function ManualOrderDateCell({ id, created }: { id: string; created: number }) {
   const router = useRouter();
   const dateFmt = new Intl.DateTimeFormat("lv-LV", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Riga" });
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(() => unixToDatetimeLocalValue(created));
+  const [value, setValue] = useState(() => unixSecToRigaDatetimeLocalValue(created));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const save = useCallback(async () => {
-    const ms = new Date(value).getTime();
-    if (!Number.isFinite(ms)) {
+    const unixSec = rigaDatetimeLocalValueToUnixSec(value);
+    if (unixSec == null) {
       setError("Nederīgs datums");
       return;
     }
     setSaving(true);
     setError(null);
-    const res = await patchManualOrderRequest(id, { created: Math.floor(ms / 1000) });
+    const res = await patchManualOrderRequest(id, { created: unixSec });
     setSaving(false);
     if (!res.ok) {
       setError(res.error);
@@ -353,7 +348,7 @@ function ManualOrderDateCell({ id, created }: { id: string; created: number }) {
         <button
           type="button"
           onClick={() => {
-            setValue(unixToDatetimeLocalValue(created));
+            setValue(unixSecToRigaDatetimeLocalValue(created));
             setError(null);
             setEditing(true);
           }}

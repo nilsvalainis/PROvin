@@ -7,6 +7,7 @@ import { AdminChangeHistoryButton } from "@/components/admin/AdminChangeHistoryB
 import { StatusFilterChip, StatusFilterChipRow } from "@/components/shared/StatusFilterChips";
 import { SharedOrderCriteriaForm } from "@/components/shared/SharedOrderCriteriaForm";
 import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
+import { rigaTodayYmd } from "@/lib/date-riga";
 import { irissListBudgetText } from "@/lib/iriss-pasutijumi-list-view";
 import {
   B2B_DEMO_DEAL_DETAIL_OPTIONS,
@@ -168,7 +169,7 @@ const emptyOrder = (): B2bDemoOrder => ({
   clientLastName: "",
   phone: "",
   email: "",
-  orderDate: new Date().toISOString().slice(0, 10),
+  orderDate: rigaTodayYmd(),
   brandModel: "",
   vin: "",
   productionYears: "",
