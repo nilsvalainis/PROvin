@@ -1,6 +1,6 @@
 /**
  * 09.12 regresija (jauns 2026 auto, PDF LV/RU): visi odometra rādījumi < 100 km, auto noņemts no uzskaites
- * (eksports), dīlera PDI ieraksts, CSDD TA novērtējums «**», dīlera dzinējs tikai cm³. Testos tikai izdomāti dati.
+ * (NAV eksports), dīlera PDI ieraksts, CSDD TA novērtējums «**», dīlera dzinējs tikai cm³. Testos tikai izdomāti dati.
  */
 import { describe, expect, it } from "vitest";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
@@ -14,6 +14,8 @@ import type { ClientManualVendorBlockPdf } from "@/lib/admin-source-blocks";
 import { classifyDealerVisitKinds, dealerVisitKindLabel, dealerVisitTimelineTitle } from "@/lib/dealer-visit-kind";
 import { translateClientReportStatic } from "@/lib/client-report-i18n";
 import { dealerInfoOnlyKind } from "@/lib/service-term-meanings";
+import { buildCsddRegistrySignalFactLines } from "@/lib/csdd-registry-signals";
+import { buildCsddWarningSummaryTiles } from "@/lib/csdd-bloki-pdf-html";
 import { buildPreviousInspectionBlockHtml, buildTechnicalInspectionHistoryTableHtml } from "@/lib/csdd-inspection-history-html";
 import { translateClientReportLvTerms } from "@/lib/client-report-lv-terms-i18n";
 import { emptyCsddPreviousInspectionBlock } from "@/lib/csdd-extended-parse";
@@ -73,7 +75,7 @@ const autodnaExport: ClientManualVendorBlockPdf = {
   comments: "",
   vehicleHistoryTimeline: [
     { date: "18.06.2026", country: "Latvija", description: "Reģistrēts" },
-    { date: "25.06.2026", country: "Latvija", description: "Noņemts no uzskaites (eksports)" },
+    { date: "25.06.2026", country: "Latvija", description: "Noņemšana no uzskaites" },
   ],
 };
 
@@ -101,6 +103,25 @@ describe("2) noņemts no uzskaites - ilgums līdz noņemšanai, ne «šodien»",
     )[0];
     expect(ru?.value).toBe("7 дн.");
     expect(ru?.note).not.toMatch(/Kopš|С /);
+    // «Noņemts no uzskaites» NAV eksports (Nila likums 09.12).
+    expect(`${t?.sentence} ${lv?.value} ${lv?.note}`).not.toMatch(/izvest|eksport/i);
+  });
+
+  it("AI konteksts: «noņemts no uzskaites» - NAV izvešanas pierādījums; kartītēs nav «Eksports»", () => {
+    const csdd = { ...exportedCsdd(), rawUnprocessedData: "Reģistrācijas statuss:\tNoņemts no uzskaites, atļauts piedalīties ceļu satiksmē līdz 30.06.2026" };
+    const facts = buildCsddRegistrySignalFactLines(csdd, NOW).join("\n");
+    expect(facts).toContain("noņemts no uzskaites");
+    expect(facts).toContain("NAV izvešanas pierādījums");
+    expect(facts).not.toMatch(/Reģistrācijas statuss: eksports/);
+    for (const lang of ["lv", "ru"] as const) {
+      const tiles = JSON.stringify(buildCsddWarningSummaryTiles(csdd, lang, NOW));
+      expect(tiles).not.toMatch(/Eksport|izvest|Экспорт|вывез/i);
+    }
+  });
+
+  it("CSDD statuss «Eksports» (tiešs) - drīkst saukt par eksportu", () => {
+    const csdd = { ...exportedCsdd(), registrationStatus: "Eksports", rawUnprocessedData: "Reģistrācijas statuss:\tEksports" };
+    expect(buildCsddRegistrySignalFactLines(csdd, NOW).join("\n")).toContain("eksports");
   });
 
   it("bez avota datuma - CSDD «līdz 30.06.2026» kā augšējā robeža (≤), nevis līdz šodienai", () => {

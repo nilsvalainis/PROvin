@@ -186,7 +186,7 @@ export function computeLatviaRegistrationTenure(
 
   const oldest = candidates.reduce((a, b) => (a.sortable <= b.sortable ? a : b));
   const ref = input.referenceDate ?? new Date();
-  // 09.12: noņemts no uzskaites (eksports) - ilgums līdz noņemšanas datumam, ne līdz šodienai.
+  // 09.12: noņemts no uzskaites - ilgums līdz noņemšanas datumam, ne līdz šodienai.
   const dereg = resolveLatviaDeregistration({
     csddForm: input.csddForm,
     manualVendorBlocks: input.manualVendorBlocks,

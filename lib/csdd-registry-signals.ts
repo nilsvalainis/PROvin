@@ -171,6 +171,14 @@ export function csddInspectionHasNoLatvianRating(row: { ratingLabel?: string; in
   return !/^\d/.test(label) && isCsddForeignInspectionPermit(String(row.inspectionType ?? ""));
 }
 
+/**
+ * 09.12 (Nila LIKUMS): CSDD «Noņemts no uzskaites» NAV eksports - var būt tirdzniecība, īslaicīga noņemšana
+ * (nodoklis), atsavināšana u.c. (MK not. Nr. 1080). Eksportu drīkst saukt tikai, ja avots to tieši saka
+ * (CSDD statuss «Eksports»). AI / FLASH MAX kontekstam.
+ */
+export const CSDD_REMOVED_NOT_EXPORT_FACT_LV =
+  "NAV izvešanas pierādījums (noņemšana no uzskaites var būt tirdzniecības, īslaicīgas noņemšanas, atsavināšanas u.c. dēļ) - nerakstīt «izvests» / «eksports» / «izvešana»; lietot «noņemts no uzskaites».";
+
 export function isCsddNotRegisteredStatus(status: string): boolean {
   return /\bnav\s+reģistrēts\b/i.test(status);
 }
@@ -389,11 +397,11 @@ export function buildCsddRegistrySignalFactLines(csdd: CsddFormFields | null | u
     if (s.status.allowedUntil) {
       lines.push(
         s.status.permitExpired
-          ? `- Reģistrācijas statuss: noņemts no uzskaites; atļauja piedalīties ceļu satiksmē BEIGUSIES ${s.status.allowedUntil}${asOf} - ja statuss nav mainīts, ar auto braukt nedrīkst un pircējam tas jāreģistrē no jauna.`
-          : `- Reģistrācijas statuss: noņemts no uzskaites; atļauts piedalīties ceļu satiksmē tikai līdz ${s.status.allowedUntil}.`,
+          ? `- Reģistrācijas statuss: noņemts no uzskaites; atļauja piedalīties ceļu satiksmē BEIGUSIES ${s.status.allowedUntil}${asOf} - ja statuss nav mainīts, ar auto braukt nedrīkst un pircējam tas jāreģistrē no jauna. ${CSDD_REMOVED_NOT_EXPORT_FACT_LV}`
+          : `- Reģistrācijas statuss: noņemts no uzskaites; atļauts piedalīties ceļu satiksmē tikai līdz ${s.status.allowedUntil}. ${CSDD_REMOVED_NOT_EXPORT_FACT_LV}`,
       );
     } else {
-      lines.push("- Reģistrācijas statuss: noņemts no uzskaites (termiņš tekstā nav norādīts).");
+      lines.push(`- Reģistrācijas statuss: noņemts no uzskaites (termiņš tekstā nav norādīts). ${CSDD_REMOVED_NOT_EXPORT_FACT_LV}`);
     }
   }
 

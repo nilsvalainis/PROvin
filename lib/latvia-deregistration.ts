@@ -1,9 +1,11 @@
 /**
- * 09.12 (Porsche Cayenne 2026, eksports): auto noņemts no uzskaites Latvijā - reģistrācijas ilgums un pēdējais
+ * 09.12 (Porsche Cayenne 2026): auto noņemts no uzskaites Latvijā - reģistrācijas ilgums un pēdējais
  * īpašnieks beidzas noņemšanas datumā, nevis «šodien».
  *
  * Datuma avoti (pēc prioritātes):
- * 1) avotu laikposma notikums Latvijā «noņemts no uzskaites» / «eksports» (AutoDNA, carVertical) - precīzs datums;
+ * 1) avotu laikposma notikums Latvijā «noņemts no uzskaites» / «noņemšana no uzskaites» (vai avota tiešs «eksports»;
+ *    AutoDNA, carVertical) - precīzs datums. «Noņemts no uzskaites» NAV eksports (Nila likums 09.12) - teksti saka tikai
+ *    «noņemts no uzskaites»;
  * 2) CSDD statuss «Noņemts no uzskaites, atļauts piedalīties ceļu satiksmē līdz DD.MM.YYYY» - augšējā robeža (aptuveni).
  * Ja CSDD saka «noņemts», bet datuma nav - `t: null` (ilgumu līdz šodienai nerēķina).
  */

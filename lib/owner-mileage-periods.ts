@@ -73,7 +73,7 @@ export type OwnerMileageInput = {
   countryRecords?: readonly OwnerMileageCountryRecord[];
   nowMs?: number;
   /**
-   * 09.12: auto noņemts no uzskaites Latvijā (eksports) - pēdējais īpašnieks beidzas šajā datumā (UTC ms),
+   * 09.12: auto noņemts no uzskaites Latvijā - pēdējais īpašnieks beidzas šajā datumā (UTC ms),
    * nevis «šodien». Sk. `resolveLatviaDeregistration`.
    */
   deregisteredMs?: number | null;
