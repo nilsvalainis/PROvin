@@ -10,7 +10,7 @@ import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { AdminDashboardHeaderWithMenu } from "@/components/admin/AdminDashboardHeaderWithMenu";
 import { AdminWorkspaceRevisionConflictBanner } from "@/components/admin/AdminWorkspaceRevisionConflictBanner";
 import { IrissListingPlatformChipsRow } from "@/components/admin/IrissListingPlatformsSection";
-import { IrissOfferForm } from "@/components/admin/IrissOfferForm";
+import { IrissOfferFormLazy } from "@/components/admin/IrissOfferFormLazy";
 import {
   OFFER_SOURCE_LABEL_LV,
   offerSourceRefString,
@@ -2343,7 +2343,7 @@ export function IrissPasutijumsEditor({
       )}
 
       {offerOpen ? (
-        <IrissOfferForm
+        <IrissOfferFormLazy
           orderId={persistedIdRef.current}
           savedPendingPhotos={persistedOfferRecord ? pendingDropboxPhotoCount(persistedOfferRecord.attachments) : 0}
           draft={offerDraft}

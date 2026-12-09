@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { MarkAdminStripeSessionOpened } from "@/components/admin/MarkAdminStripeSessionOpened";
-import { AdminConsultationDetailView } from "@/components/admin/AdminConsultationDetailView";
+import { AdminConsultationDetailPageClient } from "@/components/admin/AdminConsultationDetailPageClient";
 import { getConsultationSessionDetail } from "@/lib/admin-orders";
 import {
   isConsultationDraftStoreEnabled,
@@ -36,7 +36,7 @@ export default async function AdminConsultationDetailPage({ params }: Props) {
   return (
     <>
       <MarkAdminStripeSessionOpened sessionId={sessionId} />
-      <AdminConsultationDetailView
+      <AdminConsultationDetailPageClient
         key={sessionId}
         order={{
           id: order.id,

@@ -15,7 +15,7 @@ import { AdminBusinessLinkButton } from "@/components/admin/AdminBusinessLinkBut
 import { AdminClientLinkButton } from "@/components/admin/AdminClientLinkButton";
 import { AdminCreateManualOrderButton } from "@/components/admin/AdminCreateManualOrderButton";
 import { AdminOrdersExportButton } from "@/components/admin/AdminOrdersExportButton";
-import { AdminOrdersTable } from "@/components/admin/AdminOrdersTable";
+import { AdminDashboardOrdersTableLazy } from "@/components/admin/AdminDashboardOrdersTableLazy";
 import { AdminOrdersListFlash } from "@/components/admin/AdminOrdersListFlash";
 import { AdminUnpaidOrdersPanel } from "@/components/admin/AdminUnpaidOrdersPanel";
 import { AdminOrdersViewSwitch } from "@/components/admin/AdminOrdersViewSwitch";
@@ -363,7 +363,7 @@ export default async function AdminOrdersPage({
 
       {orders.length > 0 ? (
         <>
-          <AdminOrdersTable
+          <AdminDashboardOrdersTableLazy
             orders={paged.rows}
             reviewQueueOrders={reviewQueueOrders}
             showUnpaidViewSwitch
