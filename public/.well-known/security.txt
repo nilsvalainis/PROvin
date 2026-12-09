@@ -1,3 +1,4 @@
 Contact: mailto:info@provin.lv
+Expires: 2027-12-01T00:00:00Z
 Preferred-Languages: lv, en
 Canonical: https://provin.lv/.well-known/security.txt
