@@ -49,7 +49,9 @@ describe("automātiskā ielase: lkf atpazīst, mnt nē", () => {
     };
     const mnt = emptyVinSourceResult("mnt_ee", "TESTVIN0000000000", "VIN nav Igaunijas transportlīdzekļu reģistrā");
     const r = applyNordicRegistryFetches(createDefaultSourceBlocks(), { lkf_ee: lkf, mnt_ee: mnt });
-    expect(r.blocks.lkf_ee.autoNotes).toContain("PRETRUNA");
+    expect(r.blocks.lkf_ee.autoNotes).toContain("publiskajā transportlīdzekļu reģistra meklēšanā ieraksta nav");
+    // Klienta tekstā nav avotu nosaukumu un vārda «PRETRUNA» (Nila likums)
+    expect(r.blocks.lkf_ee.autoNotes).not.toMatch(/lkf\.ee|mnt\.ee|PRETRUNA/);
     expect(r.blocks.lkf_ee.autoNotes).not.toContain("auto ir Igaunijas satiksmes reģistrā");
   });
 });

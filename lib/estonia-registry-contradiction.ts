@@ -6,7 +6,7 @@ import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
  * meklēšanā ieraksta nav. Tas ir pretruna, nevis vienkārši «auto ir Igaunijas satiksmes reģistrā».
  */
 export const EE_REGISTRY_CONTRADICTION_NOTE =
-  "PRETRUNA: Igaunijas apdrošināšanas reģistrs (lkf.ee) auto atpazīst, bet Transpordiamet (mnt.ee) publiskajā meklēšanā ieraksta nav - datums, numurs un nobraukums Igaunijā nav pieejami.";
+  "Igaunijas apdrošināšanas reģistrā auto ir atpazīts, bet publiskajā transportlīdzekļu reģistra meklēšanā ieraksta nav - datums, numurs un nobraukums Igaunijā nav pieejami.";
 
 type EeBlock = { fetchMessage?: string; rawUnprocessedData?: string; autoNotes?: string } | null | undefined;
 
