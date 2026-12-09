@@ -288,8 +288,6 @@ export function ProvinPricingHero({
       const validation = validateTp5InlineFields(listingUrl, vin, locale);
       if (!validation.ok) {
         setErrors(validation.errors);
-        const first = validation.errors.listingUrl ?? validation.errors.vin;
-        if (first) setGlobalError(first);
         return;
       }
       setErrors({});
@@ -377,8 +375,6 @@ export function ProvinPricingHero({
       const validation = validateTp5InlineFields(listingUrl, vin, locale);
       if (!validation.ok) {
         setErrors(validation.errors);
-        const first = validation.errors.listingUrl ?? validation.errors.vin;
-        if (first) setGlobalError(first);
         return;
       }
       setErrors({});
