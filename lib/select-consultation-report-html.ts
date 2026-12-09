@@ -20,6 +20,7 @@ import {
   pdfLayoutDraftExtraCss,
   provincLogoSvg,
 } from "@/lib/client-report-pdf-layout-draft";
+import { reportInterWebFontHeadFragment } from "@/lib/web-inter-fonts";
 import {
   buildCsddAvotuZoneHtml,
   buildUnifiedMileageTableHtml,
@@ -335,7 +336,7 @@ export function buildSelectConsultationDocumentHtml(args: {
   const html = `<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"/>
 <title>${esc(printTitle)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+${reportInterWebFontHeadFragment()}
 <style>${getClientReportPrintCss()}${pdfLayoutDraftExtraCss()}${extraPlainCss}</style></head>
 <body class="provin-report-doc">${lines.join("")}</body></html>`;
   return html;
