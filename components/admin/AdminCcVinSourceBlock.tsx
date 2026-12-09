@@ -136,7 +136,7 @@ type Props = {
   photosPersistenceEnabled?: boolean;
   onPhotoGroupsStructuralCommit?: (
     next: CcVinBlockState["photoGroups"],
-  ) => void | Promise<void>;
+  ) => void | Promise<void | boolean>;
   /** «Izsoļu arhīvs» kā atsevišķs PDF/pakalpojums (23.11): klienta e-pasts, B2B, tālrunis + samaksātais. */
   customerEmail?: string | null;
   b2bClient?: boolean;

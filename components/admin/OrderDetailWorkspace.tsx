@@ -144,6 +144,8 @@ import {
   syncIncidentPhotoGroupsAndFlat,
   type IncidentPhotoGroup,
 } from "@/lib/incident-photo-types";
+import { persistStructuralChangeWithRollback } from "@/lib/workspace-structural-photo-persist";
+import { attachWorkspaceFileDropGuard } from "@/lib/workspace-window-file-drop-guard";
 import { AdminListingAnalysisPhotos } from "@/components/admin/AdminListingAnalysisPhotos";
 import {
   idbDeletePortfolio,
@@ -1238,6 +1240,7 @@ export function OrderDetailWorkspace({
   const flashMaxChainFinalRef = useRef<string | null>(null);
   const adifyAutofillAttemptedRef = useRef(false);
   const portfolioDragDepth = useRef(0);
+  const workspaceRootRef = useRef<HTMLDivElement | null>(null);
   const hydrationSnapshotRef = useRef("");
   const workspaceDirtyRef = useRef(false);
   const suppressHydrateAutosaveRef = useRef(true);
@@ -1268,6 +1271,12 @@ export function OrderDetailWorkspace({
     return () => {
       workspaceMountedRef.current = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const el = workspaceRootRef.current;
+    if (!el) return;
+    return attachWorkspaceFileDropGuard(el);
   }, []);
   const autoMergeAfterConflictRef = useRef<(ctx: string, opts?: { serverWinsBlocks?: string[] }) => Promise<boolean>>(
     async () => false,
@@ -2804,29 +2813,36 @@ export function OrderDetailWorkspace({
 
   const commitListingPhotoGroupsStructural = useCallback(
     async (nextGroups: ListingAnalysisBlockState["photoGroups"]) => {
-      const synced = syncListingAnalysisPhotoGroupsAndFlat(nextGroups);
-      workspaceDirtyRef.current = true;
-      flushSync(() => {
-        setWs((prev) => {
-          const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
-          const next = normalizeOrderWorkspacePersistBody({
-            ...workspaceToPersistBody(prev),
-            sourceBlocks: {
-              ...blocks,
-              listing_analysis: {
-                ...blocks.listing_analysis,
-                photoGroups: synced.photoGroups,
-                photos: synced.photos,
+      const snapshotGroups =
+        mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks).listing_analysis.photoGroups ?? [];
+      const pushGroups = (groups: ListingAnalysisBlockState["photoGroups"]) => {
+        const synced = syncListingAnalysisPhotoGroupsAndFlat(groups);
+        workspaceDirtyRef.current = true;
+        flushSync(() => {
+          setWs((prev) => {
+            const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
+            const next = normalizeOrderWorkspacePersistBody({
+              ...workspaceToPersistBody(prev),
+              sourceBlocks: {
+                ...blocks,
+                listing_analysis: {
+                  ...blocks.listing_analysis,
+                  photoGroups: synced.photoGroups,
+                  photos: synced.photos,
+                },
               },
-            },
+            });
+            return applyPersistBodyToWs(next);
           });
-          return applyPersistBodyToWs(next);
         });
+        commitWorkspaceLocalNow({ force: true });
+      };
+      return persistStructuralChangeWithRollback({
+        persistenceEnabled: orderDraftPersistenceEnabled,
+        apply: () => pushGroups(nextGroups),
+        rollback: () => pushGroups(snapshotGroups),
+        persist: () => persistFullWorkspaceRef("listing_photos", { showFlash: false }),
       });
-      commitWorkspaceLocalNow({ force: true });
-      if (orderDraftPersistenceEnabled) {
-        await persistFullWorkspaceRef("listing_photos", { showFlash: false });
-      }
     },
     [applyPersistBodyToWs, commitWorkspaceLocalNow, orderDraftPersistenceEnabled, persistFullWorkspaceRef],
   );
@@ -2919,29 +2935,36 @@ export function OrderDetailWorkspace({
 
   const commitAutoRecordsPhotoGroupsStructural = useCallback(
     async (nextGroups: AutoRecordsBlockState["photoGroups"]) => {
-      const synced = syncAutoRecordsPhotoGroupsAndFlat(nextGroups);
-      workspaceDirtyRef.current = true;
-      flushSync(() => {
-        setWs((prev) => {
-          const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
-          const next = normalizeOrderWorkspacePersistBody({
-            ...workspaceToPersistBody(prev),
-            sourceBlocks: {
-              ...blocks,
-              auto_records: {
-                ...blocks.auto_records,
-                photoGroups: synced.photoGroups,
-                photos: synced.photos,
+      const snapshotGroups =
+        mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks).auto_records.photoGroups ?? [];
+      const pushGroups = (groups: AutoRecordsBlockState["photoGroups"]) => {
+        const synced = syncAutoRecordsPhotoGroupsAndFlat(groups);
+        workspaceDirtyRef.current = true;
+        flushSync(() => {
+          setWs((prev) => {
+            const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
+            const next = normalizeOrderWorkspacePersistBody({
+              ...workspaceToPersistBody(prev),
+              sourceBlocks: {
+                ...blocks,
+                auto_records: {
+                  ...blocks.auto_records,
+                  photoGroups: synced.photoGroups,
+                  photos: synced.photos,
+                },
               },
-            },
+            });
+            return applyPersistBodyToWs(next);
           });
-          return applyPersistBodyToWs(next);
         });
+        commitWorkspaceLocalNow({ force: true });
+      };
+      return persistStructuralChangeWithRollback({
+        persistenceEnabled: orderDraftPersistenceEnabled,
+        apply: () => pushGroups(nextGroups),
+        rollback: () => pushGroups(snapshotGroups),
+        persist: () => persistFullWorkspaceRef("auto_records_photos", { showFlash: false }),
       });
-      commitWorkspaceLocalNow({ force: true });
-      if (orderDraftPersistenceEnabled) {
-        await persistFullWorkspaceRef("auto_records_photos", { showFlash: false });
-      }
     },
     [applyPersistBodyToWs, commitWorkspaceLocalNow, orderDraftPersistenceEnabled, persistFullWorkspaceRef],
   );
@@ -2999,58 +3022,70 @@ export function OrderDetailWorkspace({
 
   const commitCcVinPhotoGroupsStructural = useCallback(
     async (nextGroups: CcVinBlockState["photoGroups"]) => {
-      const synced = syncCcVinPhotoGroupsAndFlat(nextGroups);
-      workspaceDirtyRef.current = true;
-      flushSync(() => {
-        setWs((prev) => {
-          const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
-          const next = normalizeOrderWorkspacePersistBody({
-            ...workspaceToPersistBody(prev),
-            sourceBlocks: {
-              ...blocks,
-              cc_vin: {
-                ...blocks.cc_vin,
-                photoGroups: synced.photoGroups,
-                photos: synced.photos,
+      const snapshotGroups = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks).cc_vin.photoGroups ?? [];
+      const pushGroups = (groups: CcVinBlockState["photoGroups"]) => {
+        const synced = syncCcVinPhotoGroupsAndFlat(groups);
+        workspaceDirtyRef.current = true;
+        flushSync(() => {
+          setWs((prev) => {
+            const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
+            const next = normalizeOrderWorkspacePersistBody({
+              ...workspaceToPersistBody(prev),
+              sourceBlocks: {
+                ...blocks,
+                cc_vin: {
+                  ...blocks.cc_vin,
+                  photoGroups: synced.photoGroups,
+                  photos: synced.photos,
+                },
               },
-            },
+            });
+            return applyPersistBodyToWs(next);
           });
-          return applyPersistBodyToWs(next);
         });
+        commitWorkspaceLocalNow({ force: true });
+      };
+      return persistStructuralChangeWithRollback({
+        persistenceEnabled: orderDraftPersistenceEnabled,
+        apply: () => pushGroups(nextGroups),
+        rollback: () => pushGroups(snapshotGroups),
+        persist: () => persistFullWorkspaceRef("cc_vin_photos", { showFlash: false }),
       });
-      commitWorkspaceLocalNow({ force: true });
-      if (orderDraftPersistenceEnabled) {
-        await persistFullWorkspaceRef("cc_vin_photos", { showFlash: false });
-      }
     },
     [applyPersistBodyToWs, commitWorkspaceLocalNow, orderDraftPersistenceEnabled, persistFullWorkspaceRef],
   );
 
   const commitAsvPhotoGroupsStructural = useCallback(
     async (nextGroups: AsvBlockState["photoGroups"]) => {
-      const synced = syncAsvPhotoGroupsAndFlat(nextGroups);
-      workspaceDirtyRef.current = true;
-      flushSync(() => {
-        setWs((prev) => {
-          const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
-          const next = normalizeOrderWorkspacePersistBody({
-            ...workspaceToPersistBody(prev),
-            sourceBlocks: {
-              ...blocks,
-              asv: {
-                ...blocks.asv,
-                photoGroups: synced.photoGroups,
-                photos: synced.photos,
+      const snapshotGroups = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks).asv.photoGroups ?? [];
+      const pushGroups = (groups: AsvBlockState["photoGroups"]) => {
+        const synced = syncAsvPhotoGroupsAndFlat(groups);
+        workspaceDirtyRef.current = true;
+        flushSync(() => {
+          setWs((prev) => {
+            const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
+            const next = normalizeOrderWorkspacePersistBody({
+              ...workspaceToPersistBody(prev),
+              sourceBlocks: {
+                ...blocks,
+                asv: {
+                  ...blocks.asv,
+                  photoGroups: synced.photoGroups,
+                  photos: synced.photos,
+                },
               },
-            },
+            });
+            return applyPersistBodyToWs(next);
           });
-          return applyPersistBodyToWs(next);
         });
+        commitWorkspaceLocalNow({ force: true });
+      };
+      return persistStructuralChangeWithRollback({
+        persistenceEnabled: orderDraftPersistenceEnabled,
+        apply: () => pushGroups(nextGroups),
+        rollback: () => pushGroups(snapshotGroups),
+        persist: () => persistFullWorkspaceRef("asv_photos", { showFlash: false }),
       });
-      commitWorkspaceLocalNow({ force: true });
-      if (orderDraftPersistenceEnabled) {
-        await persistFullWorkspaceRef("asv_photos", { showFlash: false });
-      }
     },
     [applyPersistBodyToWs, commitWorkspaceLocalNow, orderDraftPersistenceEnabled, persistFullWorkspaceRef],
   );
@@ -3074,64 +3109,80 @@ export function OrderDetailWorkspace({
       nextGroups: SourceBlockPhotoGroup[],
       sectionIndex?: number,
     ) => {
-      const synced = syncSourceBlockPhotoGroupsAndFlat(nextGroups, sourceBlockPhotoMaxForKey(key));
-      workspaceDirtyRef.current = true;
-      flushSync(() => {
-        setWs((prev) => {
-          const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
-          const patched =
-            key === "citi_avoti"
-              ? {
-                  ...blocks,
-                  citi_avoti: {
-                    sections: (blocks.citi_avoti.sections ?? []).map((section, i) =>
-                      i === sectionIndex
-                        ? { ...section, photoGroups: synced.photoGroups, photos: synced.photos }
-                        : section,
-                    ),
-                  },
-                }
-              : {
-                  ...blocks,
-                  [key]: {
-                    ...blocks[key],
-                    photoGroups: synced.photoGroups,
-                    photos: synced.photos,
-                  },
-                };
-          const next = normalizeOrderWorkspacePersistBody({
-            ...workspaceToPersistBody(prev),
-            sourceBlocks: patched,
+      const blocksSnap = mergeSourceBlocksWithDefaults(wsPersistRef.current.sourceBlocks);
+      const snapshotGroups =
+        key === "citi_avoti"
+          ? (blocksSnap.citi_avoti.sections ?? [])[sectionIndex ?? 0]?.photoGroups ?? []
+          : ((blocksSnap[key] as { photoGroups?: SourceBlockPhotoGroup[] }).photoGroups ?? []);
+      const pushGroups = (groups: SourceBlockPhotoGroup[]) => {
+        const synced = syncSourceBlockPhotoGroupsAndFlat(groups, sourceBlockPhotoMaxForKey(key));
+        workspaceDirtyRef.current = true;
+        flushSync(() => {
+          setWs((prev) => {
+            const blocks = mergeSourceBlocksWithDefaults(prev.sourceBlocks);
+            const patched =
+              key === "citi_avoti"
+                ? {
+                    ...blocks,
+                    citi_avoti: {
+                      sections: (blocks.citi_avoti.sections ?? []).map((section, i) =>
+                        i === sectionIndex
+                          ? { ...section, photoGroups: synced.photoGroups, photos: synced.photos }
+                          : section,
+                      ),
+                    },
+                  }
+                : {
+                    ...blocks,
+                    [key]: {
+                      ...blocks[key],
+                      photoGroups: synced.photoGroups,
+                      photos: synced.photos,
+                    },
+                  };
+            const next = normalizeOrderWorkspacePersistBody({
+              ...workspaceToPersistBody(prev),
+              sourceBlocks: patched,
+            });
+            return applyPersistBodyToWs(next);
           });
-          return applyPersistBodyToWs(next);
         });
+        commitWorkspaceLocalNow({ force: true });
+      };
+      return persistStructuralChangeWithRollback({
+        persistenceEnabled: orderDraftPersistenceEnabled,
+        apply: () => pushGroups(nextGroups),
+        rollback: () => pushGroups(snapshotGroups),
+        persist: () => persistFullWorkspaceRef(`${key}_photos`, { showFlash: false }),
       });
-      commitWorkspaceLocalNow({ force: true });
-      if (orderDraftPersistenceEnabled) {
-        await persistFullWorkspaceRef(`${key}_photos`, { showFlash: false });
-      }
     },
     [applyPersistBodyToWs, commitWorkspaceLocalNow, orderDraftPersistenceEnabled, persistFullWorkspaceRef],
   );
 
   const commitIncidentPhotoGroupsStructural = useCallback(
     async (nextGroups: IncidentPhotoGroup[]) => {
-      const synced = syncIncidentPhotoGroupsAndFlat(nextGroups);
-      workspaceDirtyRef.current = true;
-      flushSync(() => {
-        setWs((prev) => {
-          const next = normalizeOrderWorkspacePersistBody({
-            ...workspaceToPersistBody(prev),
-            incidentPhotoGroups: synced.photoGroups,
-            incidentPhotos: synced.photos,
+      const snapshotGroups = wsPersistRef.current.incidentPhotoGroups ?? [];
+      const pushGroups = (groups: IncidentPhotoGroup[]) => {
+        const synced = syncIncidentPhotoGroupsAndFlat(groups);
+        workspaceDirtyRef.current = true;
+        flushSync(() => {
+          setWs((prev) => {
+            const next = normalizeOrderWorkspacePersistBody({
+              ...workspaceToPersistBody(prev),
+              incidentPhotoGroups: synced.photoGroups,
+              incidentPhotos: synced.photos,
+            });
+            return applyPersistBodyToWs(next);
           });
-          return applyPersistBodyToWs(next);
         });
+        commitWorkspaceLocalNow({ force: true });
+      };
+      return persistStructuralChangeWithRollback({
+        persistenceEnabled: orderDraftPersistenceEnabled,
+        apply: () => pushGroups(nextGroups),
+        rollback: () => pushGroups(snapshotGroups),
+        persist: () => persistFullWorkspaceRef("incident_photos", { showFlash: false }),
       });
-      commitWorkspaceLocalNow({ force: true });
-      if (orderDraftPersistenceEnabled) {
-        await persistFullWorkspaceRef("incident_photos", { showFlash: false });
-      }
     },
     [applyPersistBodyToWs, commitWorkspaceLocalNow, orderDraftPersistenceEnabled, persistFullWorkspaceRef],
   );
@@ -7470,7 +7521,7 @@ export function OrderDetailWorkspace({
     <AdminClientLangControlContext.Provider value={clientLangControl}>
     <AdminPdfClientLangContext.Provider value={orderClientLang}>
     <AdminAutoIngestChipProvider chips={autoIngestChips}>
-    <div className="relative min-w-0 pb-24 max-md:pb-0">
+    <div ref={workspaceRootRef} className="relative min-w-0 pb-24 max-md:pb-0">
       {previewBody}
 
       {portfolioAllFilesModal != null && typeof document !== "undefined"

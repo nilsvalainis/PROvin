@@ -283,9 +283,9 @@ export function IrissOfferImageSorter({
       const next = moveOfferImage(attachments, active, overId);
       if (next.every((img, i) => img.id === attachments[i]?.id)) return;
       pushUndo();
-      apply(next, next[0]?.id ?? null);
+      apply(next, resolveOfferCoverId(next, cover));
     },
-    [apply, attachments, pushUndo],
+    [apply, attachments, cover, pushUndo],
   );
 
   const onDragCancel = useCallback(() => setActiveId(null), []);

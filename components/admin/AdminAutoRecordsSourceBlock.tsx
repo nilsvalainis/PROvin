@@ -180,7 +180,7 @@ type Props = {
   photosPersistenceEnabled?: boolean;
   onAutoRecordsPhotoGroupsStructuralCommit?: (
     next: AutoRecordsBlockState["photoGroups"],
-  ) => void | Promise<void>;
+  ) => void | Promise<void | boolean>;
   /** Tehnisko risku teksts / karte: DF1/DF2/L14/L15. Tukšs, ja audita nav. */
   techRiskText?: string | null;
   techRiskMap?: TechnicalRiskMap | null;
