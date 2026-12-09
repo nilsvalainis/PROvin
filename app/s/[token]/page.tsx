@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 function ClientLegalFooter() {
   return (
     <div className="mx-auto max-w-[420px] px-4 pb-10">
-      <LegalReveal line={companyLegalLine(getCompanyLegal())} tone="light" align="center" />
+      <LegalReveal line={companyLegalLine(getCompanyLegal(), "Reģ. nr.")} tone="light" align="center" />
     </div>
   );
 }

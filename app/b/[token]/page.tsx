@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 function LegalFooter() {
   return (
     <div className="mx-auto max-w-[420px] px-4 pb-10">
-      <LegalReveal line={companyLegalLine(getCompanyLegal())} tone="light" align="center" />
+      <LegalReveal line={companyLegalLine(getCompanyLegal(), "Reģ. nr.")} tone="light" align="center" />
     </div>
   );
 }
@@ -78,7 +78,7 @@ export default async function BusinessLinkPage({ params }: { params: Promise<{ t
           car: record.car ?? parseBusinessLinkCar({}),
           partnerName: partner.businessEmbed.displayName || partner.companyName,
           partnerLogoOnDarkUrl: partner.businessEmbed.logoOnDarkUrl,
-          legalLine: companyLegalLine(legal),
+          legalLine: companyLegalLine(legal, "Reģ. nr."),
         }}
       />
     );

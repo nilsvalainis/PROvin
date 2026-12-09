@@ -1,6 +1,7 @@
 {
   "Order": {
     "metaTitle": "Заказать аудит PROVIN",
+    "metaDescription": "Форма заказа: VIN, ссылка на объявление и контакты. Безопасная оплата через Stripe.",
     "scrollToFormAria": "Заказать аудит",
     "cancelled": "Оплата отменена. Вы можете заполнить форму ещё раз.",
     "footnote": "",
@@ -38,7 +39,7 @@
     "ariaSummary": "Состав заказа",
     "operatorPageTitle": "Заказ оператора",
     "operatorPageIntro": "Внутренняя форма без оплаты. После создания открывается рабочее место администратора.",
-    "operatorNote": "Без Stripe. Заказ появится в админке с пометкой «Manuāls».",
+    "operatorNote": "Без Stripe. Заказ появится в админке с пометкой «Вручную».",
     "operatorSubmitButton": "Создать заказ",
     "operatorSubmitLoading": "Создание заказа…",
     "errors": {

@@ -25,8 +25,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const t = await getTranslations({ locale, namespace: "Order" });
   return {
     title: t("metaTitle"),
-    description:
-      "Pasūtījuma forma: VIN, sludinājuma saite, saziņas dati. Droša apmaksa ar Stripe.",
+    description: t("metaDescription"),
     robots: { index: false, follow: false },
   };
 }

@@ -6,7 +6,7 @@ const legal = { legalName: "Vārds Uzvārds", regNo: "01010112345", legalAddress
 
 describe("pakalpojuma sniedzēja rekvizīti", () => {
   it("ir paslēpti zem neuzkrītošas pogas «PROVIN»", () => {
-    const html = renderToStaticMarkup(<LegalReveal line={companyLegalLine(legal)} />);
+    const html = renderToStaticMarkup(<LegalReveal line={companyLegalLine(legal, "Reģ. nr.")} />);
     expect(html).toMatch(/^<details/);
     expect(html).toContain("<summary");
     expect(html).toContain(">PROVIN</summary>");
@@ -14,6 +14,6 @@ describe("pakalpojuma sniedzēja rekvizīti", () => {
   });
 
   it("bez pilniem rekvizītiem poga netiek rādīta", () => {
-    expect(renderToStaticMarkup(<LegalReveal line={companyLegalLine({ ...legal, isComplete: false })} />)).toBe("");
+    expect(renderToStaticMarkup(<LegalReveal line={companyLegalLine({ ...legal, isComplete: false }, "Reģ. nr.")} />)).toBe("");
   });
 });
