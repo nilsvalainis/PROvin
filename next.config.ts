@@ -109,6 +109,8 @@ const nextConfig: NextConfig = {
     },
     /** Multipart uz App Router API (ai-extract, parse-pdf, notify-report-ready). */
     middlewareClientMaxBodySize: "50mb",
+    /** Mazāks client JS: tikai faktiski importētās ikonas / motion moduļi, nevis veseli barrel eksporti. */
+    optimizePackageImports: ["lucide-react", "framer-motion"],
   },
   async redirects() {
     return [
