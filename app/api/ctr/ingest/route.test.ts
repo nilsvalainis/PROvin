@@ -45,4 +45,16 @@ describe("POST /api/ctr/ingest", () => {
     expect((await POST(req({ action: "finalize", ctrOrderId: "token_1_ABCDEF", vin: "x", emailKind: "ready" }, auth))).status).toBe(400);
     expect((await POST(req({ action: "purchase" }, auth))).status).toBe(400);
   });
+
+  it("nederīgs JSON - 400", async () => {
+    vi.stubEnv("CTR_INGEST_TOKEN", TOKEN);
+    const res = await POST(
+      new Request("https://www.provin.lv/api/ctr/ingest", {
+        method: "POST",
+        headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+        body: "{",
+      }),
+    );
+    expect(res.status).toBe(400);
+  });
 });
