@@ -35,6 +35,8 @@
     "screenshot:mobile": "node scripts/mobile-screenshot.mjs",
     "screenshot:iriss-staff": "node scripts/iriss-staff-roles-screenshot.mjs",
     "test:admin-mobile": "node scripts/admin-mobile-iphone-test.mjs",
+    "test:ios-axe": "playwright test -c e2e/ios-axe/playwright.config.mjs",
+    "test:ios-axe:report": "node scripts/generate-ios-axe-report.mjs",
     "stripe:listen": "stripe listen --forward-to localhost:3000/api/webhooks/stripe",
     "brand-logos:embed-pdf": "node scripts/embed-pdf-brand-logos.mjs"
   },
@@ -84,7 +86,9 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/archiver": "^7.0.0",
     "@types/node": "^20",
