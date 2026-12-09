@@ -197,6 +197,8 @@ export async function DELETE(req: Request) {
   if (!owned) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const deleted = await deleteDealerCheck(id);
   if (!deleted) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const { recordAdminDestructiveDeletion } = await import("@/lib/admin-destructive-audit");
+  void recordAdminDestructiveDeletion({ kind: "dealer-check", recordId: id, deleteMode: "hard" });
   const ledger = await ledgerPayload();
   return NextResponse.json({ ok: true, deleted: true, ...ledger });
 }

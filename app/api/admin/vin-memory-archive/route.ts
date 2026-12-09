@@ -8,6 +8,7 @@ import { ingestProgress, stateForTick } from "@/lib/vin-memory-auction";
 import { deleteAuctionIngestLedger, forgetArchiveCountsCache, readAuctionIngestState, readLotVinQueue, readVinMemoryArchiveCounts } from "@/lib/vin-memory-auction-store";
 import { lotVinProgress } from "@/lib/vin-memory-lot-vins";
 import { runVinMemoryAuctionIngest } from "@/lib/vin-memory-auction-ingest";
+import { recordAdminDestructiveDeletion } from "@/lib/admin-destructive-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,12 +57,27 @@ export async function DELETE(req: Request) {
   const url = new URL(req.url);
   if (url.searchParams.get("ledger") === "cursor") {
     const removed = await deleteAuctionIngestLedger();
+    void recordAdminDestructiveDeletion({
+      actor: gate.actor,
+      kind: "vin-memory-ledger",
+      recordId: "auction-ingest-cursor",
+      deleteMode: "hard",
+      meta: { ledger: true },
+    });
     return NextResponse.json(removed, { headers: { "Cache-Control": "no-store" } });
   }
   const vin = normalizeVin(url.searchParams.get("vin") ?? "");
   if (!isMemoryVin(vin)) return NextResponse.json({ error: "Nederīgs VIN." }, { status: 400 });
   const removed = await deleteVinMemory(vin);
-  if (removed.removed) await forgetArchiveCountsCache();
+  if (removed.removed) {
+    await forgetArchiveCountsCache();
+    void recordAdminDestructiveDeletion({
+      actor: gate.actor,
+      kind: "vin-memory",
+      recordId: vin,
+      deleteMode: "hard",
+    });
+  }
   return NextResponse.json(removed, { headers: { "Cache-Control": "no-store" } });
 }
 

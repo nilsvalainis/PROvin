@@ -5,6 +5,7 @@ import { after, NextResponse } from "next/server";
 
 import { stashOrderPhotoOriginal } from "@/lib/order-photo-dropbox";
 import { getAdminSession } from "@/lib/admin-auth";
+import { recordProOrderPhotoDeletion } from "@/lib/admin-destructive-audit";
 import {
   collectAutoRecordsPhotoIdsFromWorkspace,
   deleteAutoRecordsPhoto,
@@ -175,11 +176,13 @@ export async function DELETE(req: Request) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectAutoRecordsPhotoIdsFromWorkspace(draft?.workspace ?? null)];
       await Promise.all(ids.map((id) => deleteAutoRecordsPhoto(sessionId, id)));
+      void recordProOrderPhotoDeletion({ route: "auto-records", orderKey: sessionId, deletedCount: ids.length });
       return NextResponse.json({ ok: true, deleted: ids.length });
     }
 
     if (photoIds.length > 0) {
       await Promise.all(photoIds.map((id) => deleteAutoRecordsPhoto(sessionId, id.trim())));
+      void recordProOrderPhotoDeletion({ route: "auto-records", orderKey: sessionId, deletedCount: photoIds.length });
       return NextResponse.json({ ok: true, deleted: photoIds.length });
     }
 
@@ -188,6 +191,7 @@ export async function DELETE(req: Request) {
     }
 
     await deleteAutoRecordsPhoto(sessionId, photoId);
+    void recordProOrderPhotoDeletion({ route: "auto-records", orderKey: sessionId, deletedCount: 1, photoId });
     return NextResponse.json({ ok: true, deleted: 1 });
   } catch (e) {
     console.error("[auto-records-photo] DELETE", e);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireIrissLogisticsApi, irissLogisticsScopeHeader } from "@/lib/iriss-logistics-access";
+import { irissLogisticsScopeHeader, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
+import { recordAdminDestructiveDeletion } from "@/lib/admin-destructive-audit";
 import {
   listLogisticsAuctionSources,
   removeLogisticsAuctionSource,
@@ -15,6 +16,8 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function PATCH(req: Request, ctx: Ctx) {
   const gate = await requireIrissLogisticsApi();
   if (!gate.ok) return gate.response;
+  const denied = logisticsCabinetWriteForbidden(gate.actor);
+  if (denied) return denied;
   const { id } = await ctx.params;
   let body: unknown = {};
   try {
@@ -45,10 +48,18 @@ export async function PATCH(req: Request, ctx: Ctx) {
 export async function DELETE(_req: Request, ctx: Ctx) {
   const gate = await requireIrissLogisticsApi();
   if (!gate.ok) return gate.response;
+  const denied = logisticsCabinetWriteForbidden(gate.actor);
+  if (denied) return denied;
   const { id } = await ctx.params;
   const ok = await removeLogisticsAuctionSource(id);
   if (!ok) {
     return NextResponse.json({ error: "not_removable" }, { status: 400, headers: irissLogisticsScopeHeader() });
   }
+  void recordAdminDestructiveDeletion({
+    actor: gate.actor,
+    kind: "logistics-auction-source",
+    recordId: id,
+    deleteMode: "hard",
+  });
   return NextResponse.json({ ok: true }, { headers: irissLogisticsScopeHeader() });
 }

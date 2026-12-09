@@ -8,6 +8,7 @@ import { withAiUsageOnJsonResponse } from "@/lib/admin-ai-route-response";
 import { assertAiAllowedForSession } from "@/lib/admin-ai-demo-guard";
 import { getAnthropicApiKeyFromEnv } from "@/lib/admin-ai";
 import { applyCopilotActions } from "@/lib/admin-copilot-apply";
+import { recordAdminDestructiveDeletion } from "@/lib/admin-destructive-audit";
 import {
   applyCsddPdfToEmptyFields,
   isLikelyCsddPdfText,
@@ -953,6 +954,7 @@ export async function PUT(req: Request) {
     citiAvotiSectionIndex:
       Number.isInteger(citiIdxPut) && citiIdxPut >= 0 ? citiIdxPut : undefined,
   });
+  const destructiveApplied = result.applied.filter(isDestructiveCopilotAction);
   if (result.applied.length > 0) {
     void appendCopilotChatMessages(sessionId, [
       {
@@ -966,6 +968,18 @@ export async function PUT(req: Request) {
       console.warn(`${LOG_PREFIX} chat_persist_failed`, chatErr instanceof Error ? chatErr.message : "unknown");
     });
   }
+  if (destructiveApplied.length > 0) {
+    const detail = destructiveApplied
+      .map((a) => `${a.type}@${a.source}`)
+      .join(",")
+      .slice(0, 500);
+    void recordAdminDestructiveDeletion({
+      kind: "copilot-workspace",
+      recordId: sessionId,
+      deleteMode: "hard",
+      meta: { actionCount: destructiveApplied.length, detail },
+    });
+  }
   const notice = buildSourceDisabledNotice(
     blocked.map((a) => a.source),
     copilotSourceLabel,
@@ -973,7 +987,7 @@ export async function PUT(req: Request) {
   return NextResponse.json({
     ok: true,
     ...(notice ? { notice } : {}),
-    destructiveApplied: result.applied.filter(isDestructiveCopilotAction).length,
+    destructiveApplied: destructiveApplied.length,
     autoApplied: result.applied.map((a) => ({ ...a, label: describeAction(a) })),
     skipped: [
       ...result.skipped.map((s) => ({ ...s.action, label: describeAction(s.action), reason: s.reason })),
