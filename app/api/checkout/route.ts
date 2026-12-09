@@ -4,11 +4,16 @@ import { getOrderCopy } from "@/lib/checkout-copy";
 import { homePath } from "@/lib/paths";
 import { routing } from "@/i18n/routing";
 import {
+  canonicalizeListingUrl,
+  clipOrderEmail,
+  clipOrderListingUrl,
+  clipOrderPhone,
   getOrderContactFieldErrors,
   isPlausibleListingUrl,
   normalizeVin,
   vinOrPlateErrorMessage,
 } from "@/lib/order-field-validation";
+import { publicJsonObject, readPublicJsonBody } from "@/lib/public-api-input";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getPublicSiteOrigin } from "@/lib/site-url";
@@ -86,13 +91,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: copy.errors.stripeConfig }, { status: 500 });
   }
 
-  let raw: CheckoutBody;
-  try {
-    raw = (await req.json()) as CheckoutBody;
-  } catch {
+  const parsed = await readPublicJsonBody(req);
+  if (!parsed.ok) {
     const copy = await getOrderCopy(routing.defaultLocale);
     return NextResponse.json({ error: copy.errors.badRequest }, { status: 400 });
   }
+  const body = publicJsonObject(parsed.value);
+  if (!body) {
+    const copy = await getOrderCopy(routing.defaultLocale);
+    return NextResponse.json({ error: copy.errors.badRequest }, { status: 400 });
+  }
+  const raw = body as CheckoutBody;
 
   const localeRaw = typeof raw.locale === "string" ? raw.locale : routing.defaultLocale;
   const locale = routing.locales.includes(localeRaw as (typeof routing.locales)[number])
@@ -106,9 +115,10 @@ export async function POST(req: Request) {
   }
 
   const vin = typeof raw.vin === "string" ? normalizeVin(raw.vin) : "";
-  const listingUrl = typeof raw.listingUrl === "string" ? raw.listingUrl.trim() : "";
-  const email = typeof raw.email === "string" ? raw.email.trim() : "";
-  const phone = typeof raw.phone === "string" ? raw.phone.trim() : "";
+  const listingUrl =
+    typeof raw.listingUrl === "string" ? canonicalizeListingUrl(clipOrderListingUrl(raw.listingUrl)) : "";
+  const email = typeof raw.email === "string" ? clipOrderEmail(raw.email) : "";
+  const phone = typeof raw.phone === "string" ? clipOrderPhone(raw.phone) : "";
   const name = typeof raw.name === "string" ? raw.name.trim().slice(0, NAME_MAX) : "";
   const notesRaw = typeof raw.notes === "string" ? raw.notes.trim() : "";
   const notes = notesRaw.slice(0, NOTES_MAX);

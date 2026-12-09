@@ -1,6 +1,18 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { provinEmailSubject } from "@/lib/email/email-subject";
-import { canonicalizeListingUrl, isIncompleteVinLength, isPlausibleListingUrl, isValidOrderEmail, isValidOrderPhone, isValidVin, isValidVinOrPlate, normalizeVin } from "@/lib/order-field-validation";
+import {
+  canonicalizeListingUrl,
+  clipOrderEmail,
+  clipOrderListingUrl,
+  clipOrderPhone,
+  isIncompleteVinLength,
+  isPlausibleListingUrl,
+  isValidOrderEmail,
+  isValidOrderPhone,
+  isValidVin,
+  isValidVinOrPlate,
+  normalizeVin,
+} from "@/lib/order-field-validation";
 import { formatEurFromCents } from "@/lib/order-upsell";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { clientLinkCopy, normalizeClientLinkLang } from "@/lib/client-link-i18n";
@@ -252,7 +264,14 @@ export function validateClientLinkSubmission(
 ): { ok: true; resolved: ClientLinkSubmitFields } | { ok: false; error: ClientLinkSubmitError } {
   if (!withdrawalConsent) return { ok: false, error: "consent" };
 
-  const emailRaw = fields.email.trim();
+  const normalizedFields: ClientLinkSubmitFields = {
+    email: clipOrderEmail(fields.email),
+    phone: clipOrderPhone(fields.phone),
+    listingUrl: clipOrderListingUrl(fields.listingUrl),
+    vin: fields.vin,
+  };
+
+  const emailRaw = normalizedFields.email;
   const fallbackEmail = record.recipientChannel === "email" ? record.recipient.trim() : "";
   const email = emailRaw || fallbackEmail;
   if (record.require.email || emailRaw) {
@@ -261,7 +280,7 @@ export function validateClientLinkSubmission(
     return { ok: false, error: "email" };
   }
 
-  const vinRaw = normalizeVin(fields.vin);
+  const vinRaw = normalizeVin(normalizedFields.vin);
   const vin = vinRaw || record.prefillVin;
   if (record.require.vin || vinRaw) {
     if (!vin || !isValidVinOrPlate(vin)) {
@@ -270,7 +289,9 @@ export function validateClientLinkSubmission(
     }
   }
 
-  const listingRaw = fields.listingUrl.trim() ? canonicalizeListingUrl(fields.listingUrl.trim()) : "";
+  const listingRaw = normalizedFields.listingUrl
+    ? canonicalizeListingUrl(normalizedFields.listingUrl)
+    : "";
   const listingUrl = listingRaw || record.prefillListingUrl;
   if (record.require.listingUrl) {
     if (!listingUrl || !isPlausibleListingUrl(listingUrl)) return { ok: false, error: "listing" };
@@ -278,7 +299,7 @@ export function validateClientLinkSubmission(
     return { ok: false, error: "listing" };
   }
 
-  const phoneRaw = fields.phone.trim();
+  const phoneRaw = normalizedFields.phone;
   const fallbackPhone = record.recipientChannel === "whatsapp" ? record.recipient.trim() : "";
   const phone = phoneRaw || fallbackPhone;
   if (record.require.phone || phoneRaw) {

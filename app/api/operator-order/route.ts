@@ -5,12 +5,17 @@ import { runOrderFreeVinScan } from "@/lib/order-vin-scan-run";
 import { resolveOrderVinFromPlate } from "@/lib/order-plate-vin-resolve";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import {
+  canonicalizeListingUrl,
+  clipOrderEmail,
+  clipOrderListingUrl,
+  clipOrderPhone,
   getOrderContactFieldErrors,
   isPlausibleListingUrl,
   normalizeVin,
   VIN_INCOMPLETE_LENGTH_ERROR_LV,
   vinOrPlateErrorMessage,
 } from "@/lib/order-field-validation";
+import { publicJsonObject, readPublicJsonBody } from "@/lib/public-api-input";
 import { operatorOrderConfigured, verifyOperatorOrderKey } from "@/lib/operator-order-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -58,12 +63,15 @@ export async function POST(req: Request) {
     );
   }
 
-  let raw: OperatorOrderBody;
-  try {
-    raw = (await req.json()) as OperatorOrderBody;
-  } catch {
+  const parsed = await readPublicJsonBody(req);
+  if (!parsed.ok) {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
+  const body = publicJsonObject(parsed.value);
+  if (!body) {
+    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  }
+  const raw = body as OperatorOrderBody;
 
   const headerKey = req.headers.get("x-operator-order-key")?.trim() ?? "";
   const bodyKey = typeof raw.operatorKey === "string" ? raw.operatorKey.trim() : "";
@@ -73,9 +81,10 @@ export async function POST(req: Request) {
   }
 
   const vin = typeof raw.vin === "string" ? normalizeVin(raw.vin) : "";
-  const listingUrl = typeof raw.listingUrl === "string" ? raw.listingUrl.trim() : "";
-  const email = typeof raw.email === "string" ? raw.email.trim() : "";
-  const phone = typeof raw.phone === "string" ? raw.phone.trim() : "";
+  const listingUrl =
+    typeof raw.listingUrl === "string" ? canonicalizeListingUrl(clipOrderListingUrl(raw.listingUrl)) : "";
+  const email = typeof raw.email === "string" ? clipOrderEmail(raw.email) : "";
+  const phone = typeof raw.phone === "string" ? clipOrderPhone(raw.phone) : "";
   const name = typeof raw.name === "string" ? raw.name.trim().slice(0, NAME_MAX) : "";
   const notesRaw = typeof raw.notes === "string" ? raw.notes.trim() : "";
   const notes = notesRaw.slice(0, NOTES_MAX);
