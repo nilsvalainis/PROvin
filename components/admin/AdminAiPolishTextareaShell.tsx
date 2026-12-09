@@ -129,7 +129,7 @@ export function AdminAiPolishTextareaShell({
           disabled={disabled || loading || !value.trim()}
           title="Labot gramatiku (AI)"
           aria-busy={loading}
-          aria-label="Labot gramatiku"
+          aria-label="Labot gramatiku (AI)"
         >
           {loading ? (
             <Loader2 className={ADMIN_AI_POLISH_SPINNER_CLASS} aria-hidden />

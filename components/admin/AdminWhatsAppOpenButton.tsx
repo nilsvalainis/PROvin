@@ -86,6 +86,7 @@ export function AdminWhatsAppOpenButton({
 
   if (variant === "labeled") {
     const tel = telHrefForPhone(phone);
+    const waTitle = digits ? `Atvērt WhatsApp: ${phone.trim()}` : "Nav derīga tālruņa numura";
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {digits ? (
@@ -93,19 +94,25 @@ export function AdminWhatsAppOpenButton({
             type="button"
             onClick={onClick}
             className={ADMIN_WHATSAPP_LABELED_BTN_CLASS}
-            title={`Atvērt WhatsApp: ${phone.trim()}`}
+            title={waTitle}
+            aria-label={waTitle}
           >
             <WhatsAppIcon className="h-[18px] w-[18px]" />
             WhatsApp
           </button>
         ) : (
-          <span className={ADMIN_WHATSAPP_LABELED_DISABLED_CLASS} title="Nav derīga tālruņa numura">
+          <span className={ADMIN_WHATSAPP_LABELED_DISABLED_CLASS} title={waTitle} aria-label={waTitle}>
             <WhatsAppIcon className="h-[18px] w-[18px]" />
             WhatsApp
           </span>
         )}
         {tel ? (
-          <a href={tel} className={ADMIN_CALL_BTN_CLASS} title={`Zvanīt: ${phone.trim()}`}>
+          <a
+            href={tel}
+            className={ADMIN_CALL_BTN_CLASS}
+            title={`Zvanīt: ${phone.trim()}`}
+            aria-label={`Zvanīt: ${phone.trim()}`}
+          >
             <PhoneIcon className="h-[18px] w-[18px]" />
             Zvanīt
           </a>
@@ -115,20 +122,22 @@ export function AdminWhatsAppOpenButton({
   }
 
   if (variant === "pill") {
+    const pillDisabledTitle = "Nav derīga tālruņa numura WhatsApp atvēršanai";
     if (!digits) {
       return (
-        <span className={ADMIN_WHATSAPP_PILL_DISABLED_CLASS} title="Nav derīga tālruņa numura WhatsApp atvēršanai">
+        <span className={ADMIN_WHATSAPP_PILL_DISABLED_CLASS} title={pillDisabledTitle} aria-label={pillDisabledTitle}>
           WA
         </span>
       );
     }
+    const pillTitle = `Atvērt WhatsApp: ${phone.trim()}`;
     return (
       <button
         type="button"
         onClick={onClick}
         className={ADMIN_WHATSAPP_PILL_CLASS}
-        title={`Atvērt WhatsApp: ${phone.trim()}`}
-        aria-label="Atvērt WhatsApp sarunu ar klientu"
+        title={pillTitle}
+        aria-label={pillTitle}
       >
         WA
       </button>
@@ -136,14 +145,17 @@ export function AdminWhatsAppOpenButton({
   }
 
   if (!digits) {
+    const disabledTitle = "Nav derīga tālruņa numura WhatsApp atvēršanai";
     return (
-      <span
+      <button
+        type="button"
+        disabled
         className={`${adminCompactCopyBtnClass} cursor-not-allowed text-slate-400 opacity-50`}
-        title="Nav derīga tālruņa numura WhatsApp atvēršanai"
-        aria-hidden
+        title={disabledTitle}
+        aria-label={disabledTitle}
       >
         <WhatsAppIcon className="h-3.5 w-3.5" />
-      </span>
+      </button>
     );
   }
 
@@ -172,9 +184,15 @@ export function AdminWhatsAppIconButton({
 }) {
   if (disabled) {
     return (
-      <span className={`${ADMIN_WHATSAPP_ICON_BTN_CLASS} cursor-not-allowed opacity-50`} title={title} aria-hidden>
+      <button
+        type="button"
+        disabled
+        className={`${ADMIN_WHATSAPP_ICON_BTN_CLASS} cursor-not-allowed opacity-50`}
+        title={title}
+        aria-label={title}
+      >
         <WhatsAppIcon className="h-4 w-4" />
-      </span>
+      </button>
     );
   }
   return (

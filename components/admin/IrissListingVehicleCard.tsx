@@ -187,6 +187,8 @@ export function IrissListingVehicleCard({
         <button
           type="button"
           title={fav ? "Noņemt no favorītiem" : "Favorīts"}
+          aria-label={fav ? "Noņemt no favorītiem" : "Favorīts"}
+          aria-pressed={fav}
           onClick={() => toggle("fav")}
           className={`grid h-10 w-10 place-items-center rounded-full bg-white/95 text-[16px] shadow-[0_1px_3px_rgba(0,0,0,.18)] ${fav ? "text-amber-500" : "text-[var(--iriss-ink)]"}`}
         >
@@ -195,6 +197,7 @@ export function IrissListingVehicleCard({
         <button
           type="button"
           title={hidden ? "Rādīt atkal" : "Nav interesanti"}
+          aria-label={hidden ? "Rādīt atkal" : "Nav interesanti"}
           onClick={() => toggle("hidden")}
           className="grid h-10 w-10 place-items-center rounded-full bg-white/95 text-[15px] text-[var(--iriss-ink)] shadow-[0_1px_3px_rgba(0,0,0,.18)]"
         >
@@ -225,6 +228,8 @@ export function IrissListingVehicleCard({
       <button
         type="button"
         title={fav ? "Noņemt no favorītiem" : "Favorīts"}
+        aria-label={fav ? "Noņemt no favorītiem" : "Favorīts"}
+        aria-pressed={fav}
         onClick={() => toggle("fav")}
         className={`grid h-11 w-11 place-items-center rounded-lg border sm:h-9 sm:w-9 ${fav ? "border-amber-300 bg-amber-50 text-amber-500" : "border-[var(--iriss-line)] bg-white"}`}
       >
@@ -233,6 +238,7 @@ export function IrissListingVehicleCard({
       <button
         type="button"
         title={hidden ? "Rādīt atkal" : "Nav interesanti"}
+        aria-label={hidden ? "Rādīt atkal" : "Nav interesanti"}
         onClick={() => toggle("hidden")}
         className="grid h-11 w-11 place-items-center rounded-lg border border-[var(--iriss-line)] bg-white sm:h-9 sm:w-9"
       >

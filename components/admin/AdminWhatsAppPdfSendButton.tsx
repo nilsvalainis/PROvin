@@ -78,24 +78,28 @@ export function AdminWhatsAppPdfSendButton({
   }, [generatePdf, phoneDigits, prefillMessage, templateId]);
 
   if (!phoneDigits) {
+    const disabledTitle = "Nav klienta tālruņa WhatsApp atvēršanai";
     return (
-      <span
+      <button
+        type="button"
+        disabled
         className={className ? `${btnDisabledClass} ${className}` : btnDisabledClass}
-        title="Nav klienta tālruņa WhatsApp atvēršanai"
-        aria-hidden
+        title={disabledTitle}
+        aria-label={disabledTitle}
       >
         <WhatsAppIconGlyph />
-      </span>
+      </button>
     );
   }
 
+  const activeTitle = `WhatsApp: ${(phone ?? "").trim()}`;
   return (
     <button
       type="button"
       onClick={() => void handleClick()}
       className={className ? `${btnActiveClass} ${className}` : btnActiveClass}
-      title={`WhatsApp: ${(phone ?? "").trim()}`}
-      aria-label="Ģenerēt PDF un atvērt WhatsApp ar ziņu klientam"
+      title={activeTitle}
+      aria-label={activeTitle}
     >
       <WhatsAppIconGlyph />
     </button>
