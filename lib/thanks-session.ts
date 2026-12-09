@@ -1,4 +1,5 @@
 import { parsePrefixedPath } from "@/i18n/locales";
+import { isProductionRuntime } from "@/lib/runtime-production";
 import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
 
 /** httpOnly sīkdatne pēc Stripe /paldies ielādes. Nav lasāma no JS. */
@@ -24,12 +25,14 @@ export type ThanksSessionPayload = {
 
 const HEX_RE = /^[0-9a-f]+$/i;
 
+const MIN_THANKS_SESSION_SECRET_LEN = 16;
+
 export function resolveThanksSessionSecret(env: NodeJS.ProcessEnv = process.env): string {
   const dedicated = env.THANKS_SESSION_SECRET?.trim() ?? "";
-  if (dedicated) return dedicated;
+  if (dedicated.length >= MIN_THANKS_SESSION_SECRET_LEN) return dedicated;
   const admin = env.ADMIN_SECRET?.trim() ?? "";
-  if (admin) return admin;
-  if (env.NODE_ENV !== "production") return THANKS_SESSION_DEV_FALLBACK_SECRET;
+  if (admin.length >= MIN_THANKS_SESSION_SECRET_LEN) return admin;
+  if (!isProductionRuntime(env)) return THANKS_SESSION_DEV_FALLBACK_SECRET;
   return "";
 }
 

@@ -9,8 +9,8 @@ const DEV_FALLBACK_SECRET = "provin-local-dev-secret-min-16-chars";
 
 export function resolveB2bDemoSessionSecret(env: NodeJS.ProcessEnv = process.env): string {
   const dedicated = env.B2B_DEMO_SESSION_SECRET?.trim() ?? "";
-  if (dedicated) return dedicated;
-  if (env.NODE_ENV !== "production") return DEV_FALLBACK_SECRET;
+  if (dedicated.length >= 16) return dedicated;
+  if (env.NODE_ENV !== "production" && env.VERCEL_ENV !== "production") return DEV_FALLBACK_SECRET;
   return "";
 }
 

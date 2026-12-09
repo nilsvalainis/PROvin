@@ -23,6 +23,14 @@ describe("operator-order-auth", () => {
     expect(verifyOperatorOrderKey("short")).toBe(false);
   });
 
+  it("rejects when env is unset or empty", () => {
+    delete process.env.OPERATOR_ORDER_SECRET;
+    expect(operatorOrderConfigured()).toBe(false);
+    expect(verifyOperatorOrderKey("test-operator-secret-16")).toBe(false);
+    process.env.OPERATOR_ORDER_SECRET = "";
+    expect(verifyOperatorOrderKey("")).toBe(false);
+  });
+
   it("verifies matching key with timing-safe compare", () => {
     expect(verifyOperatorOrderKey("test-operator-secret-16")).toBe(true);
     expect(verifyOperatorOrderKey("wrong-key-value-16")).toBe(false);

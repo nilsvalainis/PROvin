@@ -22,6 +22,16 @@ describe("resolveB2bPartnerSessionSecret", () => {
     ).toBe("partner-session-secret");
   });
 
+  it("produkcijā īss B2B_PARTNER_SESSION_SECRET ir kā trūkstošs", () => {
+    expect(
+      resolveB2bPartnerSessionSecret({
+        NODE_ENV: "production",
+        VERCEL_ENV: "production",
+        B2B_PARTNER_SESSION_SECRET: "short",
+      } as NodeJS.ProcessEnv),
+    ).toBe("");
+  });
+
   it("lokāli bez dedicated secret lieto iebūvēto dev secret", () => {
     expect(
       resolveB2bPartnerSessionSecret({

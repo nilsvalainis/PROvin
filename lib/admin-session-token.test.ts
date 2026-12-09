@@ -66,6 +66,12 @@ describe("verifyAdminSessionToken", () => {
     expect(resolveAdminSessionSecret({ NODE_ENV: "production" } as NodeJS.ProcessEnv)).toBe("");
   });
 
+  it("produkcijā īss ADMIN_SECRET ir kā trūkstošs (ne HMAC ar tukšu/īsu atslēgu)", async () => {
+    const env = { NODE_ENV: "production", VERCEL_ENV: "production", ADMIN_SECRET: "short" } as NodeJS.ProcessEnv;
+    expect(resolveAdminSessionSecret(env)).toBe("");
+    expect(await verifyAdminSessionToken(valid, resolveAdminSessionSecret(env))).toBe(false);
+  });
+
   it("rejects legacy exp-only tokens even with a valid HMAC", async () => {
     const token = signPayload({ exp: now + 60_000 });
     expect(await verifyAdminSessionToken(token)).toBe(false);
