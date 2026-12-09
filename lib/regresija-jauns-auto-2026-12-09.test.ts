@@ -127,7 +127,7 @@ describe("2) noņemts no uzskaites - ilgums līdz noņemšanai, ne «šodien»",
   it("bez avota datuma - CSDD «līdz 30.06.2026» kā augšējā robeža (≤), nevis līdz šodienai", () => {
     const lv = computeProvinInfoBannersFromPayloadSlice({ csddForm: exportedCsdd() }, new Date(NOW), "lv")[0];
     expect(lv?.value).toBe("≤ 12 dienas");
-    expect(lv?.note).toBe("18.06.2026 - 30.06.2026");
+    expect(lv?.note).toBe("18.06.2026 - ≤ 30.06.2026");
     expect(lv?.value).not.toMatch(/mēn/);
   });
 
@@ -233,7 +233,9 @@ describe("4) TA «Novērtējums: **» un kolonna «Nov.» - saprotami un tulkoti
         defects: [{ code: "8.4.1.", rating: "1", description: "Neveidojot piles, sūcas eļļa no motora." }],
       },
     ]);
-    expect(html).toContain("Nov.");
+    // Otrais labojums 09.12: galvene pilnā vārdā «Novērtējums» (ne «Nov.»).
+    expect(html).toContain("Novērtējums</th>");
+    expect(html).not.toContain(">Nov.<");
     expect(html).toContain("Novērtējums 1 - Ar pieļaujamiem defektiem");
   });
 });
