@@ -2,6 +2,7 @@
 
 import { Camera, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AdminFallbackImg } from "@/components/admin/AdminFallbackImg";
 import { LISTING_PEEK_MAX_PHOTOS, type ListingPeekPhotoRef } from "@/lib/listing-peek-photos";
 
 const ERROR_LABEL: Record<string, string> = {
@@ -173,10 +174,11 @@ export function AdminListingPeekPhotos({
         </span>
         {photos.map((photo) => (
           <span key={photo.id} className="relative inline-flex">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AdminFallbackImg
               src={photoSrc(peekId, photo.id)}
               alt=""
+              width={44}
+              height={44}
               className="h-11 w-11 rounded-lg border border-slate-200 object-cover"
             />
             <button

@@ -1,6 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { CarPlaceholder } from "@/components/admin/iriss-autoparks-v2/ui";
+import { onceImgOnError } from "@/lib/img-on-error-once";
+
+function TitlePhotoModalImage({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (failed) return <CarPlaceholder />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="Galvenā bilde" onError={onceImgOnError(setFailed)} />
+  );
+}
 
 /** Titulbildes (galvenās bildes) skatītājs - tas pats `.ap2-modal` / ×, kas failu logam un foto izvēlei. */
 export function AutoparksV2TitlePhotoModal({
@@ -26,8 +38,7 @@ export function AutoparksV2TitlePhotoModal({
           </button>
         </div>
         <div className="ap2-doc">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="Galvenā bilde" />
+          <TitlePhotoModalImage src={src} />
         </div>
       </div>
     </div>

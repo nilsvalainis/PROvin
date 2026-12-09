@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AdminFallbackImg } from "@/components/admin/AdminFallbackImg";
 import { AutoparksV2CsddDocBadge } from "@/components/admin/iriss-autoparks-v2/AutoparksV2Iegade";
 import { fmtDateLv, fmtEur } from "@/lib/iriss-autoparks-v2-format";
 import type { V2Problem } from "@/lib/iriss-autoparks-v2";
@@ -284,8 +285,7 @@ export function ServissProblemsCard({
                   <div className="ap2-sv-ph">
                     {p.photoIds.map((id, i) => (
                       <button key={id} type="button" className="ap2-sv-thumb" onClick={() => onOpenPhoto(p, i)} aria-label="Atvērt foto">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={photoUrl(id)} alt="" loading="lazy" />
+                        <AdminFallbackImg src={photoUrl(id)} alt="" loading="lazy" className="h-full w-full object-cover" />
                       </button>
                     ))}
                     <label className="ap2-sv-addph">

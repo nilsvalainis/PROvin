@@ -3,6 +3,7 @@
 import { adminProBtn } from "@/lib/admin-pro-tones";
 import { appendUploadedPhotosToGroup } from "@/lib/photo-group-append";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import {
   DndContext,
   DragOverlay,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/listing-analysis-photo-types";
 import { defaultArchivePhotoGroupTitle } from "@/lib/photo-group-default-title";
 import { compressImageFileToJpegForConsultation } from "@/lib/consultation-photo-client-compress";
+import { AdminFallbackImg } from "@/components/admin/AdminFallbackImg";
 import { AdminPhotoLightbox, type AdminLightboxPhoto } from "@/components/admin/AdminPhotoLightbox";
 import { useListingCoverPick } from "@/components/admin/ListingCoverPickContext";
 import { isCurrentListingCover } from "@/lib/listing-cover-photo";
@@ -186,6 +188,8 @@ function SortablePhoto({
     id: photoId,
     disabled,
   });
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
 
   return (
     <li
@@ -213,15 +217,18 @@ function SortablePhoto({
       <span className="pointer-events-none absolute bottom-0.5 left-0.5 z-10 rounded bg-black/45 p-0.5 text-white opacity-0 transition group-hover:opacity-100">
         <GripVertical className="h-3 w-3" aria-hidden />
       </span>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt=""
-        className="h-full w-full object-cover"
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-      />
+      {failed ? null : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          className="h-full w-full object-cover"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={onceImgOnError(setFailed)}
+        />
+      )}
       {cover ? (
         <button
           type="button"
@@ -999,9 +1006,8 @@ export function AdminListingAnalysisPhotos({
 
         <DragOverlay>
           {activePhotoId ? (
-            <div className="overflow-hidden rounded-md border-2 border-[var(--color-provin-accent)] shadow-2xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+            <div className="h-[5.5rem] w-[5.5rem] overflow-hidden rounded-md border-2 border-[var(--color-provin-accent)] bg-black/[0.06] shadow-2xl">
+              <AdminFallbackImg
                 src={displaySrc(activePhotoId)}
                 alt=""
                 className="h-[5.5rem] w-[5.5rem] object-cover"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminFallbackImg } from "@/components/admin/AdminFallbackImg";
 import type { AutoparksV2Basics } from "@/lib/iriss-autoparks-v2";
 
 type Candidate = { id: string; name: string };
@@ -102,8 +103,12 @@ export function AutoparksV2PhotoPicker({
                   aria-label={c.name}
                   aria-pressed={c.id === current}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/admin/iriss-autoparks-v2/pamatdati/${encodeURIComponent(carId)}/foto/kandidati/${encodeURIComponent(c.id)}`} alt="" loading="lazy" />
+                  <AdminFallbackImg
+                    src={`/api/admin/iriss-autoparks-v2/pamatdati/${encodeURIComponent(carId)}/foto/kandidati/${encodeURIComponent(c.id)}`}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                   {c.id === current ? (
                     <span className="ap2-picchk" aria-hidden>
                       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

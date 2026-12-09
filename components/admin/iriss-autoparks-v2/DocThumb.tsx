@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PdfIcon } from "./FileModal";
 import { pdfjsWorkerSrc } from "@/lib/pdfjs-worker-src";
-
 /**
  * Dokumenta priekšskats (Nils 27.10): PDF pirmā lapa pārlūkā (pdfjs, arī iPhone), bilde - pati bilde.
  * Zīmē tikai, kad kartīte redzama (IntersectionObserver); kļūdas gadījumā - PDF ikona.
@@ -76,8 +75,18 @@ export function DocThumb({ url, contentType, title }: { url: string; contentType
   return (
     <span ref={host} className={`ap2-thumb ${state}`} aria-hidden>
       {isImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        visible ? <img src={url} alt="" loading="lazy" /> : null
+        visible ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={url}
+            alt=""
+            loading="lazy"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              setState("fail");
+            }}
+          />
+        ) : null
       ) : (
         <canvas ref={canvas} title={title} />
       )}

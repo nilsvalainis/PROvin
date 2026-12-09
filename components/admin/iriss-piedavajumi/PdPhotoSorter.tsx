@@ -341,7 +341,12 @@ export function PdPhotoSorter<T>({
                 {broken.has(keyOf(activePhoto)) ? (
                   <span className="pd-ps-broken">Bilde nav pieejama</span>
                 ) : (
-                  <img src={urlOf(activePhoto)} alt="" draggable={false} />
+                  <img
+                    src={urlOf(activePhoto)}
+                    alt=""
+                    draggable={false}
+                    onError={() => markBroken(keyOf(activePhoto))}
+                  />
                 )}
               </span>
               {activeIndex === 0 ? <span className="pd-ps-cover">VĀKS</span> : <span className="pd-ps-n">{activeIndex + 1}</span>}
@@ -388,7 +393,15 @@ export function PdPhotoSorter<T>({
       {viewPhoto && viewId ? (
         <div className="pd-ps-lb" role="dialog" aria-label={`Foto ${viewIndex + 1} no ${n}`} onClick={() => setViewId(null)}>
           <div className="pd-ps-lbin" onClick={(e) => e.stopPropagation()}>
-            <img src={urlOf(viewPhoto, "full")} alt={`Foto ${viewIndex + 1}`} />
+            {broken.has(keyOf(viewPhoto)) ? (
+              <span className="pd-ps-broken">Bilde nav pieejama</span>
+            ) : (
+              <img
+                src={urlOf(viewPhoto, "full")}
+                alt={`Foto ${viewIndex + 1}`}
+                onError={() => markBroken(keyOf(viewPhoto))}
+              />
+            )}
             <span className="pd-ps-n big">
               {viewIndex + 1} / {n}
             </span>

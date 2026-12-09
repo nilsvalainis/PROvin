@@ -1,7 +1,8 @@
 "use client";
 
 import { Camera, Loader2, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { onceImgOnError } from "@/lib/img-on-error-once";
 import { compressImageFileToJpegForConsultation } from "@/lib/consultation-photo-client-compress";
 import type { ListingAnalysisPhotoMeta } from "@/lib/listing-analysis-photo-types";
 
@@ -25,8 +26,11 @@ export function AdminListingCoverPhoto({
   const [busy, setBusy] = useState(false);
   const [dropActive, setDropActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const locked = disabled || busy;
   const currentId = photo?.id ?? "";
+
+  useEffect(() => setPreviewFailed(false), [currentId]);
 
   async function uploadFile(file: File | null) {
     if (!file || locked) return;
@@ -144,13 +148,16 @@ export function AdminListingCoverPhoto({
             : "border-slate-300 bg-white/80 hover:border-[var(--color-provin-accent)]/60"
         } ${locked ? "cursor-not-allowed opacity-60" : ""}`}
       >
-        {currentId ? (
+        {currentId && !previewFailed ? (
           <span className="relative inline-flex shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photoSrc(sessionId, currentId)}
               alt=""
+              width={112}
+              height={64}
               className="h-16 w-28 rounded-md border border-slate-200 object-cover"
+              onError={onceImgOnError(setPreviewFailed)}
             />
             <button
               type="button"

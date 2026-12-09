@@ -1,3 +1,4 @@
+import { AdminAuctionArchivePhotoThumb } from "@/components/admin/AdminAuctionArchivePhotoThumb";
 import { AdminInfoTip } from "@/components/admin/AdminInfoTip";
 import { AdminThecarapiRecords } from "@/components/admin/AdminThecarapiRecords";
 import { thecarapiCacheLabel, thecarapiDetailMissing, thecarapiUsageLabel } from "@/lib/thecarapi-admin-copy";
@@ -366,10 +367,9 @@ export function AdminAuctionArchiveView(props: AuctionArchiveViewProps) {
                         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                           {row.photos.map((photo) => (
                             <figure key={photo.id}>
-                              <img
+                              <AdminAuctionArchivePhotoThumb
                                 src={`/api/admin/sources/thecarapi/photo?vin=${encodeURIComponent(vin)}&photoId=${encodeURIComponent(photo.id)}`}
                                 alt={photo.caption || row.venue || "Izsole"}
-                                className="h-24 w-full rounded-md object-cover"
                               />
                               <figcaption className="mt-1 text-[10px]">{photo.caption || photo.date || row.date}</figcaption>
                             </figure>
