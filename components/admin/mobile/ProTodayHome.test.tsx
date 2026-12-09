@@ -30,7 +30,7 @@ describe("PRO telefona sākums «Šodien» (izvēlne B)", () => {
     expect(html).not.toContain("Auditi kavē");
   });
 
-  it("sadaļas 2 kolonnās: 9 galvenās + «Visas sadaļas» ar kopējo skaitu; ikonas bez krāsainām flīzēm", () => {
+  it("sadaļas 2 kolonnās: 9 galvenās + «Visas» ar kopējo skaitu; ikonas bez krāsainām flīzēm", () => {
     const ids = [...html.matchAll(/data-pro-section="([^"]+)"/g)].map((m) => m[1]);
     expect(ids).toEqual([
       "pro-pasutijumi",
@@ -45,6 +45,7 @@ describe("PRO telefona sākums «Šodien» (izvēlne B)", () => {
       "visas",
     ]);
     expect(html).toContain("Izsoļu arhīvs");
+    expect(html).toContain(">Visas<");
     expect(html).toContain(`<span class="amx-today-sec-n">${sections.length}</span>`);
     expect(html).not.toContain("--menu-tone");
   });

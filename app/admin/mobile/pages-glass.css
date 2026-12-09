@@ -238,9 +238,10 @@
   }
   /* «Ielādēt · kopsumma» piestiprināta apakšā. */
   .amx-pg--dilera [data-amx-load] {
-    position: sticky;
-    bottom: calc(var(--admin-tabbar-h, 0px) + 12px);
-    z-index: 5;
+    position: relative;
+    bottom: auto;
+    z-index: 1;
+    margin-bottom: var(--admin-dock-room, calc(var(--admin-tabbar-h, 0px) + 16px));
   }
   .amx-pg--dilera [data-amx-load] > button {
     width: 100%;

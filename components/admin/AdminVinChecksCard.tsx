@@ -33,10 +33,23 @@ function pct(part: number, all: number): string {
   return `${((part / all) * 100).toLocaleString("lv-LV", { maximumFractionDigits: 1 })}%`;
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Kpi({
+  label,
+  shortLabel,
+  value,
+  hint,
+}: {
+  label: string;
+  shortLabel?: string;
+  value: string;
+  hint?: string;
+}) {
   return (
     <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2.5">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-provin-muted)]">{label}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-provin-muted)]">
+        <span className="md:hidden">{shortLabel ?? label}</span>
+        <span className="hidden md:inline">{label}</span>
+      </p>
       <p className="mt-1 text-[1.05rem] font-semibold tabular-nums leading-none text-[var(--color-apple-text)]">{value}</p>
       {hint ? <p className="mt-1 text-[11px] text-[var(--color-provin-muted)]">{hint}</p> : null}
     </div>
@@ -89,9 +102,15 @@ export function AdminVinChecksCard({ last30, today, month }: Props) {
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" data-amx-kpis>
         <Kpi label="VIN sekmīgi" value={n(vin.ok)} hint={`no ${n(vinAll)}`} />
         <Kpi label="VIN kļūdaini" value={n(vin.invalid_length + vin.invalid_chars)} hint={`${n(vin.invalid_length)} garums, ${n(vin.invalid_chars)} burti`} />
-        <Kpi label="Numurzīmes sekmīgi" value={n(plate.ok)} hint={`no ${n(plateAll)}`} />
+        <Kpi
+          label="Numurzīmes sekmīgi"
+          shortLabel="Nr. sekmīgi"
+          value={n(plate.ok)}
+          hint={`no ${n(plateAll)}`}
+        />
         <Kpi
           label="Numurzīmes neveiksmīgi"
+          shortLabel="Nr. kļūdas"
           value={n(plate.not_found + plate.invalid_plate + plate.csdd_error + plate.quota)}
           hint={`${n(plate.not_found)} nav atrasts, ${n(plate.invalid_plate)} kļūdaini, ${n(plate.csdd_error)} CSDD kļūda, ${n(plate.quota)} limits`}
         />

@@ -83,12 +83,15 @@ export function AdminVinScanPageClient({
   initialVin = "",
   footer,
   isAdmin = false,
+  suppressMobileTitle = false,
 }: {
   initialVin?: string;
   /** e.csdd / LTAB (Smart-ID), CSDD SMS izziņa un maksas pakalpojumi - tikai adminam. */
   isAdmin?: boolean;
-  /** Avotu stāvoklis — pašā apakšā (straumēts no servera). */
+  /** Avotu stāvoklis - pašā apakšā (straumēts no servera). */
   footer?: React.ReactNode;
+  /** Segmentu joslā jau ir «VIN pārbaude» - H1 nedublē. */
+  suppressMobileTitle?: boolean;
 }) {
   const router = useRouter();
   // 3. posms (22.11 makets v2): telefonā stikla stils tikai PRO; IRISS VIN pārbaude nemainās.
@@ -405,7 +408,7 @@ export function AdminVinScanPageClient({
       </div>
       {/* Telefons: tikai ievade + kamera, līdz ielādei avoti paliek slēpti. */}
       <div className="md:hidden">
-        <AdminMobileTopBar title="VIN pārbaude">
+        <AdminMobileTopBar title="VIN pārbaude" suppressTitle={suppressMobileTitle}>
           <AdminMobileSegments
             size="lg"
             value={vinMode}
