@@ -235,7 +235,7 @@ export function ServicesCatalog() {
                             onClick={(e) => onSampleClick(e, s)}
                           >
                             {img ? (
-                              <Image src={img} alt="" width={236} height={334} sizes="118px" className="svc-pdf-img" />
+                              <Image src={img} alt="" width={236} height={334} sizes="118px" className="svc-pdf-img" aria-hidden />
                             ) : null}
                             <em>PDF</em>
                           </a>

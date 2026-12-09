@@ -266,6 +266,9 @@ export function HeaderClient() {
         <div
           id="header-mobile-nav-panel"
           className={`provin-menu-panel lg:hidden${mobileMenuOpen ? " is-open" : ""}`}
+          role={mobileMenuOpen ? "dialog" : undefined}
+          aria-modal={mobileMenuOpen ? true : undefined}
+          aria-label={mobileMenuOpen ? tRail("navAria") : undefined}
           aria-hidden={!mobileMenuOpen}
         >
           <nav aria-label={tRail("navAria")} className="provin-menu-nav">

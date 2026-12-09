@@ -7660,7 +7660,7 @@ export function OrderDetailWorkspace({
                               {isImage ? (
                                 <img
                                   src={p.blobUrl}
-                                  alt=""
+                                  alt={p.name}
                                   className="h-full w-full object-cover"
                                 />
                               ) : (
@@ -7710,10 +7710,11 @@ export function OrderDetailWorkspace({
                   )}
 
                   <div className="mt-3 border-t border-[var(--admin-border-subtle)] pt-3">
-                    <label className="mb-1 block text-[10px] font-medium text-[var(--color-provin-muted)]">
+                    <label htmlFor="notify-email-lang" className="mb-1 block text-[10px] font-medium text-[var(--color-provin-muted)]">
                       E-pasta valoda
                     </label>
                     <select
+                      id="notify-email-lang"
                       className="mb-3 w-full rounded-md border border-[var(--admin-border-subtle)] bg-[var(--admin-surface)] px-2 py-1.5 text-[12px] text-[var(--color-apple-text)]"
                       value={notifyLang}
                       disabled={notifyPhase === "loading"}
@@ -7724,7 +7725,7 @@ export function OrderDetailWorkspace({
                       <option value="ru">Русский (RU)</option>
                       <option value="de">Deutsch (DE)</option>
                     </select>
-                    <label className="mb-1 block text-[10px] font-medium text-[var(--color-provin-muted)]">
+                    <label htmlFor="notify-extra-audit-pdf" className="mb-1 block text-[10px] font-medium text-[var(--color-provin-muted)]">
                       Papildu audita PDF (ja nav portfelī) - nosūtīts kā{" "}
                       <span className="font-mono">
                         {buildProvinAuditPdfFilename(payload.vin, {
@@ -7735,6 +7736,7 @@ export function OrderDetailWorkspace({
                       </span>
                     </label>
                     <input
+                      id="notify-extra-audit-pdf"
                       ref={notifyReportPdfExtraRef}
                       type="file"
                       accept="application/pdf,.pdf"

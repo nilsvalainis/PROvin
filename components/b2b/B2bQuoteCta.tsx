@@ -11,7 +11,7 @@ export function B2bQuoteCta({ className = "" }: { className?: string }) {
   return (
     <div className={`b2b-quote ${className}`.trim()}>
       <p className="b2b-quote-q">{t("quoteDivider")}</p>
-      <button type="button" className="b2b-quote-btn provin-press" onClick={() => setOpen(true)}>
+      <button type="button" className="b2b-quote-btn provin-press" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {t("quoteCta")}
       </button>
       <B2bPartnerQuoteDialog open={open} onClose={() => setOpen(false)} />

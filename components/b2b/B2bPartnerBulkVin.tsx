@@ -829,6 +829,7 @@ export function B2bPartnerBulkVin({
           type="file"
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="sr-only"
+          aria-label={t("bulkUploadAria")}
           onChange={(event) => {
             const file = event.target.files?.[0];
             void onFile(file);

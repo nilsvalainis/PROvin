@@ -15,6 +15,7 @@ import {
   normalizeVin,
   sanitizeVinInput,
 } from "@/lib/order-field-validation";
+import { DocumentHtmlLang } from "@/components/DocumentHtmlLang";
 import { followStripeCheckoutUrl, trackMetaLead } from "@/lib/meta-pixel";
 
 const inputClass =
@@ -92,7 +93,9 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
   }
 
   return (
-    <form lang={view.lang} onSubmit={(e) => void onSubmit(e)} className="mx-auto w-full max-w-[420px] px-4 pb-10 pt-2">
+    <>
+      <DocumentHtmlLang lang={view.lang} />
+      <form lang={view.lang} onSubmit={(e) => void onSubmit(e)} className="mx-auto w-full max-w-[420px] px-4 pb-10 pt-2">
       <header className="mb-8 flex items-center justify-between px-1">
         <p className="text-[17px] font-bold tracking-tight text-[#1d1d1f]">PROVIN</p>
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#aeaeb2]">PROVIN AUDITS</p>
@@ -219,5 +222,6 @@ export function ClientLinkForm({ token, view }: { token: string; view: ClientLin
         {c.afterPay}
       </p>
     </form>
+    </>
   );
 }
