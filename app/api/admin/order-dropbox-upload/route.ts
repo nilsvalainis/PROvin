@@ -11,6 +11,7 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { parseSourcePdfBlobRefs } from "@/lib/admin-source-pdf-blob-constants";
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
+import { sanitizeUploadFileName } from "@/lib/iriss-autoparks-dropbox-path";
 import { saveOrderUploadToDropbox } from "@/lib/order-documents-dropbox";
 import { PDF_MAX_FILE_BYTES } from "@/lib/pdf-api-limits";
 
@@ -62,6 +63,8 @@ export async function POST(req: Request) {
     mime = file.type || "";
     bytes = new Uint8Array(await file.arrayBuffer());
   }
+
+  name = sanitizeUploadFileName(name, 140, "fails.pdf");
 
   const saved = await saveOrderUploadToDropbox(sessionId, { name, mime, bytes }, { photoSource });
   if (!saved) return bad("dropbox_failed", 502, "Dropbox nav pieejams vai pasūtījuma mapi neizdevās atvērt");
