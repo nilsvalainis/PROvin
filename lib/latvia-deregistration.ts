@@ -12,7 +12,8 @@
 
 import type { ClientManualVendorBlockPdf, CsddFormFields } from "@/lib/admin-source-blocks";
 import { parseCsddRegistrySignals } from "@/lib/csdd-registry-signals";
-import { isLatviaCountryName } from "@/lib/country-names-lv";
+import { countryLabelToIso2 } from "@/lib/country-names-lv";
+import { VENDOR_DEREGISTRATION_EVENT_RE as DEREGISTRATION_EVENT_RE } from "@/lib/deregistration-text";
 import { parseMileageDateForSort } from "@/lib/unified-mileage";
 
 export type LatviaDeregistration = {
@@ -24,8 +25,6 @@ export type LatviaDeregistration = {
   approx: boolean;
 };
 
-const DEREGISTRATION_EVENT_RE =
-  /noņem\p{L}*\s+no\s+(?:uzskaites|reģistra|satiksmes)|izslēgt\p{L}*\s+no\s+reģistr|\bderegist|\beksport|\bexport|\bizvest/iu;
 const DEREGISTERED_STATUS_RE = /noņemts\s+no\s+uzskaites|izslēgts\s+no\s+reģistra/i;
 
 function dayStartUtc(ms: number): number {
@@ -69,11 +68,15 @@ export function resolveLatviaDeregistration(input: {
   // 1) Avotu notikums Latvijā (jaunākais pēc LV reģistrācijas) - precīzs datums.
   let best: number | null = null;
   for (const b of input.manualVendorBlocks ?? []) {
-    for (const r of b.vehicleHistoryTimeline ?? []) {
-      const text = `${r.description ?? ""} ${r.details ?? ""}`;
+    // 09.12 (īstie dati): AutoDNA rindai «Transportlīdzekļa noņemšana no uzskaites» PDF ķeksis izslēgts -
+    // tā nav `vehicleHistoryTimeline`, bet ir `deregistrationHints` (visas noņemšanas rindas neatkarīgi no ķekša).
+    const rows = [...(b.vehicleHistoryTimeline ?? []), ...(b.deregistrationHints ?? [])];
+    for (const r of rows) {
+      const text = `${r.description ?? ""} ${"details" in r ? (r.details ?? "") : ""}`;
       if (!DEREGISTRATION_EVENT_RE.test(text)) continue;
-      const country = (r.country ?? "").trim();
-      if (country && !isLatviaCountryName(country)) continue;
+      // Valsts: tukša / Latvija / neatpazīta - der; cita atpazīta valsts (iepriekšējā reģistrācija ārzemēs) - nē.
+      const iso = countryLabelToIso2((r.country ?? "").trim());
+      if (iso && iso !== "LV") continue;
       const t = parseMileageDateForSort(r.date ?? "");
       if (!Number.isFinite(t) || t === Number.NEGATIVE_INFINITY) continue;
       // Tikai pilns datums (mēneša precizitāte «06.2026» nav noņemšanas diena).

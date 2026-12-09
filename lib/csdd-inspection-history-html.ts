@@ -1,5 +1,5 @@
 /**
- * Tehnisko apskašu vēstures tabula (PDF) — pa gadiem, 2 kolonnas (Nov. + Trūkumi).
+ * Tehnisko apskašu vēstures tabula (PDF) — pa gadiem, 2 kolonnas (Novērtējums + Trūkumi).
  */
 
 import {
@@ -81,9 +81,27 @@ function buildDefectTableHtml(defects: CsddInspectionDefectRow[], historic: bool
       : // Vērtējums 1/2/3 bez saraksta avotā - nevis «nav trūkumu» (tā būtu pretruna).
         `<tr><td colspan="2" class="pdf-csdd-defect-empty">${listMissing ? CSDD_DEFECTS_NOT_LISTED_TEXT : CSDD_NO_DEFECTS_TEXT}</td></tr>`;
 
+  // 09.12 (īstie dati): «Nov.» šaurajā kolonnā salipa ar nākamo («NOV. TRŪKUMI…», RU «ОЦЕНКА НЕДОСТАТКИ…»).
+  // Galvene pilnā vārdā «Novērtējums» platākā kolonnā; ja nevienam defektam nav vērtējuma - vērtējuma kolonnas nav.
+  const anyRating = defects.some((d) => /^\d$/.test(d.rating.trim()));
+  if (!anyRating) {
+    const body =
+      defects.length > 0
+        ? grouped
+            .map(({ text, n }) => {
+              const times = n > 1 ? ` (${n}×)` : "";
+              return `<tr><td class="pdf-csdd-defect-desc">${text.split("\n").map(escapeHtml).join("<br />")}${times}</td></tr>`;
+            })
+            .join("\n")
+        : `<tr><td class="pdf-csdd-defect-empty">${listMissing ? CSDD_DEFECTS_NOT_LISTED_TEXT : CSDD_NO_DEFECTS_TEXT}</td></tr>`;
+    return `<table class="${tableClass.replace("mirror-table--csdd-defect-2col", "mirror-table--csdd-defect-1col")}" role="table">
+<thead><tr><th scope="col">Trūkumi vai bojājumi</th></tr></thead>
+<tbody>${body}</tbody>
+</table>`;
+  }
   return `<table class="${tableClass}" role="table">
 <colgroup><col class="pdf-csdd-defect-col-nov" /><col class="pdf-csdd-defect-col-desc" /></colgroup>
-<thead><tr><th scope="col">Nov.</th><th scope="col">Trūkumi vai bojājumi</th></tr></thead>
+<thead><tr><th scope="col" class="pdf-csdd-defect-th-nov">Novērtējums</th><th scope="col">Trūkumi vai bojājumi</th></tr></thead>
 <tbody>${defectBody}</tbody>
 </table>`;
 }

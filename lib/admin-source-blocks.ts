@@ -2,6 +2,7 @@
  * Strukturēti avotu bloki admin portfelī → sintēze uz PDF / km / VIN heuristiku.
  */
 
+import { VENDOR_DEREGISTRATION_EVENT_RE } from "@/lib/deregistration-text";
 import { cleanCarinfoEventText } from "@/lib/vin-sources/carinfo-event-text";
 import { normalizeEquipmentHighlightMap } from "@/lib/pdf-equipment-groups";
 import { reconcileRegistryBlockCountries, registryBlockDisplayView } from "@/lib/registry-country-reconcile";
@@ -2278,6 +2279,11 @@ export type ClientManualVendorBlockPdf = {
    * ārvalstu īpašnieka maiņa reģistrācijas mēnesī netiktu rādīta kā maiņa (tas ir 1. īpašnieks). Netiek drukātas.
    */
   ownerChangeHints?: Array<{ date: string; country: string; description: string }>;
+  /**
+   * 09.12: avota «noņemšana no uzskaites» rindas arī ar izslēgtu PDF ķeksi - reģistrācijas ilgumam un pēdējā
+   * īpašnieka beigām (`resolveLatviaDeregistration`). Netiek drukātas.
+   */
+  deregistrationHints?: Array<{ date: string; country: string; description: string; details?: string }>;
   damageDetails?: CarVerticalDamageDetailRow[];
   /** AutoDNA «Iepriekšējie meklējumi» kartīte. */
   previousSearches?: AutodnaPreviousSearch[];
@@ -2341,10 +2347,19 @@ export function toPdfManualVendorBlocks(blocks: WorkspaceSourceBlocks): ClientMa
         const ownerChangeHints = (b.vehicleHistoryTimeline ?? [])
           .filter((r) => r.date.trim() && VENDOR_REGISTERED_RE.test(r.description.trim()))
           .map((r) => ({ date: r.date, country: r.country, description: r.description }));
+        const deregistrationHints = (b.vehicleHistoryTimeline ?? [])
+          .filter((r) => r.date.trim() && VENDOR_DEREGISTRATION_EVENT_RE.test(`${r.description ?? ""} ${r.details ?? ""}`))
+          .map((r) => ({
+            date: r.date,
+            country: r.country,
+            description: r.description,
+            ...(r.details ? { details: r.details } : {}),
+          }));
         return {
           ...(timeline.length > 0 ? { vehicleHistoryTimeline: timeline } : {}),
           ...(listingCountryHints.length > 0 ? { listingCountryHints } : {}),
           ...(ownerChangeHints.length > 0 ? { ownerChangeHints } : {}),
+          ...(deregistrationHints.length > 0 ? { deregistrationHints } : {}),
         };
       })(),
       ...((b.damageDetails ?? []).length > 0 ? { damageDetails: b.damageDetails } : {}),

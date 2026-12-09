@@ -205,7 +205,7 @@ describe("2. Informatīvi ieraksti - nav servisa vizīte", () => {
     expect(s.longestGapInfoRecords).toEqual([{ date: "10.02.2018", kind: "workshop_remark" }]);
   });
 
-  it("PDF: pelēks «Pirmspārdošanas pārbaude» čips un skaidrojums (09.12: PDI savs nosaukums)", () => {
+  it("PDF: pelēks «Pirmspārdošanas pārbaude» čips, rinda bez dubulta skaidrojuma (09.12)", () => {
     const html = buildDealerServiceVisitsHtml(
       [{ date: "10.01.2019", odometer: "15", location: "VW", works: "Pirmsatdošanas pārbaude" }],
       { lang: "lv" },
@@ -219,7 +219,8 @@ describe("2. Informatīvi ieraksti - nav servisa vizīte", () => {
     );
     expect(ru).toContain("Предпродажная подготовка");
     expect(ru).not.toContain(">ТО<");
-    expect(html).toContain("pirmspārdošanas sagatavošana; nav regulārā apkope");
+    // 09.12 (īstie dati): PDI vizītē skaidrojums netiek pielīmēts - čips jau saka «Pirmspārdošanas pārbaude».
+    expect(html).not.toContain("pirmspārdošanas sagatavošana; nav regulārā apkope");
   });
 });
 
