@@ -51,15 +51,36 @@ describe("sūtīšana", () => {
     const store = await import("@/lib/admin-push-store");
     const { sendAdminPush } = await import("@/lib/admin-push");
     const keys = { p256dh: "k", auth: "a" };
-    await store.saveAdminPushSubscription({ endpoint: "https://push/admin-ok", keys, userKey: "admin", createdAt: "x" });
-    await store.saveAdminPushSubscription({ endpoint: "https://push/admin-gone", keys, userKey: "admin", createdAt: "x" });
-    await store.saveAdminPushSubscription({ endpoint: "https://push/staff", keys, userKey: "staff:1", createdAt: "x" });
+    await store.saveAdminPushSubscription({
+      endpoint: "https://fcm.googleapis.com/fcm/send/admin-ok",
+      keys,
+      userKey: "admin",
+      createdAt: "x",
+    });
+    await store.saveAdminPushSubscription({
+      endpoint: "https://fcm.googleapis.com/fcm/send/admin-gone",
+      keys,
+      userKey: "admin",
+      createdAt: "x",
+    });
+    await store.saveAdminPushSubscription({
+      endpoint: "https://fcm.googleapis.com/fcm/send/staff",
+      keys,
+      userKey: "staff:1",
+      createdAt: "x",
+    });
     sendNotification.mockImplementation(async (sub: { endpoint: string }) => {
       if (sub.endpoint.endsWith("gone")) throw Object.assign(new Error("gone"), { statusCode: 410 });
     });
     const r = await sendAdminPush(adminPushQuickEvalMessage({ id: "p", vin: null }));
     expect(r).toEqual({ sent: 1, removed: 1 });
-    expect(sendNotification.mock.calls.map((c) => c[0].endpoint).sort()).toEqual(["https://push/admin-gone", "https://push/admin-ok"]);
-    expect((await store.listAdminPushSubscriptions()).map((s) => s.endpoint).sort()).toEqual(["https://push/admin-ok", "https://push/staff"]);
+    expect(sendNotification.mock.calls.map((c) => c[0].endpoint).sort()).toEqual([
+      "https://fcm.googleapis.com/fcm/send/admin-gone",
+      "https://fcm.googleapis.com/fcm/send/admin-ok",
+    ]);
+    expect((await store.listAdminPushSubscriptions()).map((s) => s.endpoint).sort()).toEqual([
+      "https://fcm.googleapis.com/fcm/send/admin-ok",
+      "https://fcm.googleapis.com/fcm/send/staff",
+    ]);
   });
 });

@@ -55,7 +55,9 @@ describe("IRISS service worker policy", () => {
       false,
     );
     expect(irissSwResponseCacheable(headers({ "content-type": "application/json" }), "cache-first-static")).toBe(false);
-    expect(irissSwResponseCacheable(headers({ "content-type": "text/html; charset=utf-8" }), "network-first-page")).toBe(true);
+    expect(irissSwResponseCacheable(headers({ "content-type": "text/html; charset=utf-8" }), "network-first-page")).toBe(
+      false,
+    );
     expect(irissSwResponseCacheable(headers({ "content-type": "text/css", "cache-control": "no-store" }), "cache-first-static")).toBe(
       false,
     );
