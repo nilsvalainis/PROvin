@@ -8,8 +8,6 @@ import {
 } from "@/lib/admin-order-draft-store";
 import type { OrderDraftOrderEdits } from "@/lib/admin-order-draft-types";
 import { classifyOrderVinOrPlateInput } from "@/lib/order-vin-plate-resolution";
-import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
-
 export const runtime = "nodejs";
 
 /**

@@ -14,8 +14,15 @@ const h = vi.hoisted(() => ({
   refundsCreate: vi.fn(),
   piRetrieve: vi.fn(),
   refundsList: vi.fn(),
-  sendMail: vi.fn(async (_opts: unknown) => true),
-  recordSend: vi.fn(async (_sid: string, _rec: unknown) => ({ dealerSends: [] })),
+  sendMail: vi.fn(async (opts: unknown) => {
+    void opts;
+    return true;
+  }),
+  recordSend: vi.fn(async (sid: string, rec: unknown) => {
+    void sid;
+    void rec;
+    return { dealerSends: [] };
+  }),
 }));
 
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => ({ user: "admin" }) }));
