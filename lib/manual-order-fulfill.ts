@@ -10,6 +10,7 @@ import {
   manualOrderIdFromStripeMetadata,
 } from "@/lib/manual-order-payment";
 import { notifyAdminTelegram } from "@/lib/notify";
+import { stripePaymentMismatchLog } from "@/lib/stripe-checkout-payment-match";
 
 /**
  * Stripe apmaksa piesaista esošo `manual_order_*`.
@@ -28,7 +29,8 @@ export async function fulfillManualOrderPayment(session: Stripe.Checkout.Session
     rec,
     {
       stripeSessionId: session.id,
-      amountCents: typeof session.amount_total === "number" ? session.amount_total : rec.amountTotal,
+      amountCents: typeof session.amount_total === "number" ? session.amount_total : null,
+      currency: session.currency,
     },
     new Date().toISOString(),
   );
@@ -42,11 +44,38 @@ export async function fulfillManualOrderPayment(session: Stripe.Checkout.Session
     return;
   }
 
+  if (outcome.action === "mismatch_review") {
+    const written = await updateManualOrder(manualOrderId, {
+      stripePaymentReview: outcome.next.stripePaymentReview ?? null,
+    });
+    if (!written.ok) throw new Error(written.error);
+    const review = outcome.next.stripePaymentReview;
+    if (review) {
+      console.error(
+        stripePaymentMismatchLog({
+          scope: "manual_order_payment",
+          parentId: manualOrderId,
+          stripeSessionId: session.id,
+          reason: review.reason,
+          expectedCents: review.expectedCents,
+          actualCents: review.actualCents,
+          currency: review.currency,
+        }),
+      );
+    }
+    return;
+  }
+
+  if (outcome.action === "mismatch_idempotent") {
+    return;
+  }
+
   if (outcome.action === "apply") {
     const written = await updateManualOrder(manualOrderId, {
       amountTotal: outcome.next.amountTotal,
       paidAt: outcome.next.paidAt ?? null,
       paidStripeSessionId: outcome.next.paidStripeSessionId ?? null,
+      stripePaymentReview: null,
     });
     if (!written.ok) throw new Error(written.error);
     invalidateStripeSessionCache(manualOrderId);

@@ -6,6 +6,11 @@ import { provinEmailSubject } from "@/lib/email/email-subject";
 
 import { clientMessageSignOff } from "@/lib/email/report-ready-copy";
 import { isValidVin, normalizeVin } from "@/lib/order-field-validation";
+import {
+  buildStripePaymentReview,
+  type StripePaymentReview,
+  parseStripePaymentReview,
+} from "@/lib/stripe-checkout-payment-match";
 import { formatEurFromCents } from "@/lib/order-upsell";
 
 export const MANUAL_ORDER_PAYMENT_FULFILLMENT = "manual_order_payment";
@@ -21,7 +26,11 @@ export type ManualOrderPaymentFields = {
   stripeCheckoutSessionId?: string | null;
   stripeCheckoutUrl?: string | null;
   serviceName?: string | null;
+  /** Stripe apmaksa nesakrīt ar sagaidāto - admin pārbaudei, bez automātiskas apmaksas atzīmes. */
+  stripePaymentReview?: StripePaymentReview | null;
 };
+
+export { type StripePaymentReview, parseStripePaymentReview };
 
 export type ManualOrderPaymentRecord = ManualOrderPaymentFields & {
   id: string;
@@ -252,7 +261,7 @@ export function buildManualOrderPaidEmail(opts: {
 }
 
 export type ApplyManualOrderStripePaymentResult = {
-  action: "apply" | "idempotent" | "extra";
+  action: "apply" | "idempotent" | "extra" | "mismatch_review" | "mismatch_idempotent";
   next: ManualOrderPaymentRecord;
 };
 
@@ -262,7 +271,11 @@ export type ApplyManualOrderStripePaymentResult = {
  */
 export function applyManualOrderStripePayment(
   rec: ManualOrderPaymentRecord,
-  payment: { stripeSessionId: string; amountCents: number | null },
+  payment: {
+    stripeSessionId: string;
+    amountCents: number | null;
+    currency?: string | null;
+  },
   nowIso: string,
 ): ApplyManualOrderStripePaymentResult {
   const paidId = (rec.paidStripeSessionId ?? "").trim();
@@ -272,6 +285,25 @@ export function applyManualOrderStripePayment(
   }
   if (already && (!paidId || paidId === payment.stripeSessionId)) {
     return { action: "idempotent", next: rec };
+  }
+  if (rec.stripePaymentReview?.stripeSessionId === payment.stripeSessionId) {
+    return { action: "mismatch_idempotent", next: rec };
+  }
+  const expected = rec.amountTotal;
+  if (expected != null && expected >= MANUAL_ORDER_PAY_MIN_CENTS) {
+    const checked = buildStripePaymentReview({
+      stripeSessionId: payment.stripeSessionId,
+      expectedCents: expected,
+      amountTotal: payment.amountCents,
+      currency: payment.currency,
+      nowIso,
+    });
+    if (!checked.ok && checked.review) {
+      return {
+        action: "mismatch_review",
+        next: { ...rec, stripePaymentReview: checked.review },
+      };
+    }
   }
   const amountCents =
     typeof payment.amountCents === "number" && Number.isFinite(payment.amountCents) && payment.amountCents > 0
@@ -284,6 +316,7 @@ export function applyManualOrderStripePayment(
       amountTotal: amountCents,
       paidAt: nowIso,
       paidStripeSessionId: payment.stripeSessionId,
+      stripePaymentReview: null,
     },
   };
 }
@@ -333,6 +366,7 @@ export function normalizeManualOrderPaymentFields(raw: Record<string, unknown>):
   const stripeCheckoutUrl =
     typeof raw.stripeCheckoutUrl === "string" && raw.stripeCheckoutUrl.trim() ? raw.stripeCheckoutUrl.trim() : null;
   const serviceName = sanitizeManualOrderServiceName(typeof raw.serviceName === "string" ? raw.serviceName : "");
+  const stripePaymentReview = parseStripePaymentReview(raw.stripePaymentReview);
   return {
     amountTotal,
     ...(paidAt ? { paidAt } : {}),
@@ -340,5 +374,6 @@ export function normalizeManualOrderPaymentFields(raw: Record<string, unknown>):
     ...(stripeCheckoutSessionId ? { stripeCheckoutSessionId } : {}),
     ...(stripeCheckoutUrl ? { stripeCheckoutUrl } : {}),
     ...(serviceName ? { serviceName } : {}),
+    ...(stripePaymentReview ? { stripePaymentReview } : {}),
   };
 }

@@ -69,6 +69,56 @@ describe("manual order payment input", () => {
   });
 });
 
+describe("applyManualOrderStripePayment amount guard", () => {
+  const base = { id: MANUAL_ID, amountTotal: 12550 };
+
+  it("sakrīt ar sagaidāto summu", () => {
+    const r = applyManualOrderStripePayment(
+      base,
+      { stripeSessionId: "cs_ok", amountCents: 12550, currency: "eur" },
+      "2026-12-04T10:00:00.000Z",
+    );
+    expect(r.action).toBe("apply");
+    expect(r.next.paidStripeSessionId).toBe("cs_ok");
+  });
+
+  it("mazāka summa: mismatch_review, bez apmaksas atzīmes", () => {
+    const r = applyManualOrderStripePayment(
+      base,
+      { stripeSessionId: "cs_low", amountCents: 10000, currency: "eur" },
+      "2026-12-04T10:00:00.000Z",
+    );
+    expect(r.action).toBe("mismatch_review");
+    expect(r.next.paidAt).toBeUndefined();
+    expect(r.next.stripePaymentReview?.reason).toBe("amount_mismatch");
+  });
+
+  it("cita valūta: mismatch_review", () => {
+    const r = applyManualOrderStripePayment(
+      base,
+      { stripeSessionId: "cs_usd", amountCents: 12550, currency: "usd" },
+      "2026-12-04T10:00:00.000Z",
+    );
+    expect(r.action).toBe("mismatch_review");
+    expect(r.next.stripePaymentReview?.reason).toBe("currency_mismatch");
+  });
+
+  it("atkārtots webhook pēc mismatch: mismatch_idempotent", () => {
+    const first = applyManualOrderStripePayment(
+      base,
+      { stripeSessionId: "cs_low", amountCents: 100, currency: "eur" },
+      "2026-12-04T10:00:00.000Z",
+    );
+    expect(first.action).toBe("mismatch_review");
+    const again = applyManualOrderStripePayment(
+      first.next,
+      { stripeSessionId: "cs_low", amountCents: 100, currency: "eur" },
+      "2026-12-04T10:01:00.000Z",
+    );
+    expect(again.action).toBe("mismatch_idempotent");
+  });
+});
+
 describe("manual order Stripe checkout", () => {
   it("creates checkout params with custom amount and name tied to the same manual_order id", () => {
     const params = buildManualOrderCheckoutSessionParams({
