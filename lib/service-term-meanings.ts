@@ -158,7 +158,7 @@ export function tagServiceScheduleOilRowsForBlock(
 export type DealerInfoOnlyKind = "delivery_inspection" | "workshop_remark" | "key_read" | "software_update";
 
 const DELIVERY_LINE_RE =
-  /^(?:pre-?\s?delivery\s+inspection|delivery\s+inspection|auslieferungs?\s*inspektion|auslieferungsdurchsicht|pdi|pirms\s?(?:atdo[šs]anas|nodo[šs]anas|p[āa]rdo[šs]anas|izsnieg[šs]anas|pieg[āa]des)\s+(?:p[āa]rbaude|sagatavo[šs]ana)|pieg[āa]des\s+p[āa]rbaude|pirms\s+pieg[āa]des\s+sagatavo[šs]ana|pirmslaic[īi]g[āa]\s+p[āa]rbaude|предпродажн\p{L}*\s+(?:подготовк\p{L}*|проверк\p{L}*))(?:\s*\((?:pdi|pirms\p{L}*\s+p[āa]rbaude|pre-?delivery\p{L}*)\))?$/iu;
+  /^(?:pre-?\s?delivery\s+(?:inspection|check|service)|delivery\s+inspection|auslieferungs?\s*inspektion|auslieferungsdurchsicht|(?:fahrzeug)?(?:ü|ue|u)bergabe\s*-?\s*(?:inspektion|durchsicht|pr(?:ü|ue|u)fung)|pdi(?:\s*-?\s*(?:check|inspection|inspektion|service))?|pirms\s?(?:atdo[šs]anas|nodo[šs]anas|p[āa]rdo[šs]anas|izsnieg[šs]anas|pieg[āa]des)\s+(?:p[āa]rbaude|sagatavo[šs]ana)|pieg[āa]des\s+p[āa]rbaude|pirms\s+pieg[āa]des\s+sagatavo[šs]ana|pirmslaic[īi]g[āa]\s+p[āa]rbaude|предпродажн\p{L}*\s+(?:подготовк\p{L}*|проверк\p{L}*))(?:\s*\((?:pdi|pirms\p{L}*\s+p[āa]rbaude|pre-?delivery\p{L}*)\))?$/iu;
 
 const REMARK_LINE_RE =
   /^(?:workshop\s+remark|werkstatthinweis|servisa\s+piez[īi]me|darbn[īi]cas\s+piez[īi]me|d[īi]lera\s+piez[īi]me|замечание\s+(?:мастерской|сервиса))$/iu;
@@ -174,6 +174,22 @@ function normalizeInfoLine(l: string): string {
   return l.replace(/\s+/g, " ").trim().replace(/[.:;,]+$/, "").trim();
 }
 
+/**
+ * 09.12 (Porsche Cayenne 2026): PDI rinda var būt divās valodās vai ar kodu - «Pirmsatdošanas pārbaude (PDI) /
+ * Pre-delivery inspection», «PDI - Übergabeinspektion». Rinda ir piegādes pārbaude, ja VISAS daļas tādas ir.
+ */
+function isDeliveryInspectionLine(l: string): boolean {
+  if (DELIVERY_LINE_RE.test(l)) return true;
+  // «PDI Übergabedurchsicht», «PDI: Pre-delivery inspection» - kods priekšā.
+  const noCode = l.replace(/^pdi\s*[:–-]?\s+/i, "");
+  if (noCode !== l && DELIVERY_LINE_RE.test(noCode)) return true;
+  const parts = l
+    .split(/\s+[-–—|/]\s+|\s*\/\s*|\s*,\s*/)
+    .map(normalizeInfoLine)
+    .filter(Boolean);
+  return parts.length > 1 && parts.every((p) => DELIVERY_LINE_RE.test(p));
+}
+
 /** Ieraksta veids, ja VISAS rindas ir informatīvas (piem. tikai «Delivery inspection» + «Workshop remark»); citādi null. */
 export function dealerInfoOnlyKind(works: string): DealerInfoOnlyKind | null {
   const lines = (works ?? "")
@@ -186,7 +202,7 @@ export function dealerInfoOnlyKind(works: string): DealerInfoOnlyKind | null {
   let key = 0;
   let software = 0;
   for (const l of lines) {
-    if (DELIVERY_LINE_RE.test(l)) delivery++;
+    if (isDeliveryInspectionLine(l)) delivery++;
     else if (REMARK_LINE_RE.test(l)) remark++;
     else if (KEY_READ_LINE_RE.test(l)) key++;
     else if (SOFTWARE_LINE_RE.test(l)) software++;
@@ -371,7 +387,7 @@ export function serviceTermNote(
   if (LINE_BRAKE_FLUID_SERVICE_RE.test(line)) return pick(NOTE_BRAKE_FLUID);
   if (LINE_STATUTORY_RE.test(line)) return pick(NOTE_STATUTORY);
   const raw = normalizeInfoLine(rawLine);
-  if (DELIVERY_LINE_RE.test(raw)) return pick(NOTE_DELIVERY);
+  if (isDeliveryInspectionLine(raw)) return pick(NOTE_DELIVERY);
   if (make === "volvo" && SOFTWARE_LINE_RE.test(raw)) return pick(NOTE_SOFTWARE);
   return null;
 }

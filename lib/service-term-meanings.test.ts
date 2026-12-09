@@ -160,7 +160,7 @@ describe("2. Informatīvi ieraksti - nav servisa vizīte", () => {
     expect(s.visitCount).toBe(2);
     expect(s.firstDate).toBe("10.02.2020");
     expect(s.lastDate).toBe("10.02.2021");
-    expect(classifyDealerVisitKind("Delivery inspection")).toBe("info");
+    expect(classifyDealerVisitKind("Delivery inspection")).toBe("delivery");
     // Pēdējais dīlera kontakts un svaigums - arī informatīvie ieraksti (auto tomēr bija pie dīlera).
     expect(s.lastRecordDate).toBe("10.06.2024");
     expect(s.lastRecordKm).toBe("90 000 km");
@@ -205,13 +205,20 @@ describe("2. Informatīvi ieraksti - nav servisa vizīte", () => {
     expect(s.longestGapInfoRecords).toEqual([{ date: "10.02.2018", kind: "workshop_remark" }]);
   });
 
-  it("PDF: pelēks «Informatīvs ieraksts» čips un skaidrojums", () => {
+  it("PDF: pelēks «Pirmspārdošanas pārbaude» čips un skaidrojums (09.12: PDI savs nosaukums)", () => {
     const html = buildDealerServiceVisitsHtml(
       [{ date: "10.01.2019", odometer: "15", location: "VW", works: "Pirmsatdošanas pārbaude" }],
       { lang: "lv" },
     );
-    expect(html).toContain("pdf-svc-tag--info");
-    expect(html).toContain("Informatīvs ieraksts");
+    expect(html).toContain("pdf-svc-tag--delivery");
+    expect(html).toContain("Pirmspārdošanas pārbaude");
+    expect(html).not.toContain(">Apkope<");
+    const ru = buildDealerServiceVisitsHtml(
+      [{ date: "10.01.2019", odometer: "15", location: "VW", works: "Pirmsatdošanas pārbaude (PDI)" }],
+      { lang: "ru" },
+    );
+    expect(ru).toContain("Предпродажная подготовка");
+    expect(ru).not.toContain(">ТО<");
     expect(html).toContain("pirmspārdošanas sagatavošana; nav regulārā apkope");
   });
 });

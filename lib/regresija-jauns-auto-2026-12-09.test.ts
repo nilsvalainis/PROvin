@@ -11,6 +11,9 @@ import { computeLatviaRegistrationTenure } from "@/lib/latvia-registration-tenur
 import { buildCsddOwnerMileageBlockHtml } from "@/lib/owner-mileage-block-html";
 import { buildOwnerMileagePeriods, formatOwnerMileageFactLines, ownerMileageInputFromCsdd } from "@/lib/owner-mileage-periods";
 import type { ClientManualVendorBlockPdf } from "@/lib/admin-source-blocks";
+import { classifyDealerVisitKinds, dealerVisitKindLabel, dealerVisitTimelineTitle } from "@/lib/dealer-visit-kind";
+import { translateClientReportStatic } from "@/lib/client-report-i18n";
+import { dealerInfoOnlyKind } from "@/lib/service-term-meanings";
 
 describe("1) jauna auto odometra kartīte (rādījumi < 100 km)", () => {
   it("kartītē jaunākais rādījums 15 km, nevis «Nav datu»", () => {
@@ -133,5 +136,34 @@ describe("2) noņemts no uzskaites - ilgums līdz noņemšanai, ne «šodien»",
       expect(html).toContain("18.06.2026-25.06.2026");
       expect(html).not.toContain("pdf-own-col--cur");
     }
+  });
+});
+
+describe("3) dīlera PDI - «Pirmspārdošanas pārbaude», nevis «Apkope»", () => {
+  const variants = [
+    "Pirmsatdošanas pārbaude (PDI)",
+    "Pre-delivery inspection (PDI)",
+    "PDI - Pre delivery inspection",
+    "Pirmsatdošanas pārbaude (PDI) / Pre-delivery inspection",
+    "Übergabeinspektion",
+    "Übergabeinspektion\nPirmsatdošanas pārbaude (PDI)",
+    "PDI Übergabedurchsicht",
+  ];
+  it.each(variants)("%s", (works) => {
+    expect(dealerInfoOnlyKind(works)).toBe("delivery_inspection");
+    expect(classifyDealerVisitKinds(works).primary).toBe("delivery");
+    expect(dealerVisitTimelineTitle(works)).toBe("Pirmspārdošanas pārbaude");
+  });
+
+  it("nosaukums visās valodās", () => {
+    const lv = dealerVisitKindLabel("delivery");
+    expect(lv).toBe("Pirmspārdošanas pārbaude");
+    expect(translateClientReportStatic(lv, "ru")).toBe("Предпродажная подготовка");
+    expect(translateClientReportStatic(lv, "en")).toBe("Pre-delivery inspection");
+    expect(translateClientReportStatic(lv, "de")).toBe("Übergabeinspektion");
+  });
+
+  it("PDI kopā ar reālu apkopi paliek apkope", () => {
+    expect(classifyDealerVisitKinds("Pre-delivery inspection\nEngine oil change").primary).toBe("maintenance");
   });
 });
