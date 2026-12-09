@@ -828,9 +828,7 @@ export function IrissPasutijumsEditor({
       backupPending.current = false;
       if (storage) clearIrissOrderBackup(storage, id);
     }
-    // Tikai atverot ierakstu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initialRecord.id]);
 
   useEffect(() => {
     const id = persistedIdRef.current;
@@ -951,9 +949,7 @@ export function IrissPasutijumsEditor({
       }
     });
     return () => window.cancelAnimationFrame(raf);
-    // Tikai uzstādīšanas brīdī.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initialRecord.id]);
 
   const readListingLink = useCallback(
     async (sourceUrl: string) => {

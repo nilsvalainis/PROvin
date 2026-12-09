@@ -17,6 +17,8 @@ import {
   smsPlatformFromUserAgent,
 } from "@/lib/ecsdd-paid-logic";
 import { encodeQr, qrSvgPath } from "@/lib/qr-code";
+import { attachVisibleInterval, useVisibleInterval } from "@/lib/hooks/use-visible-interval";
+import { attachVisibleDelayedInterval } from "@/lib/hooks/use-visible-poll-chain";
 
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -144,11 +146,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
     void loadAuto();
   }, [loadAuto]);
   const autoJobState = autoInfo?.job?.state;
-  useEffect(() => {
-    if (autoJobState !== "queued" && autoJobState !== "sms_sent") return;
-    const t = setInterval(() => void loadAuto(), 20_000);
-    return () => clearInterval(t);
-  }, [autoJobState, loadAuto]);
+  useVisibleInterval(() => void loadAuto(), 20_000, autoJobState === "queued" || autoJobState === "sms_sent");
   // Servera ielasīšana neizdevās (piem. melnraksts tikko mainīts): ievieto šeit, tas pats ceļš kā pogai.
   useEffect(() => {
     const job = autoInfo?.job;
@@ -295,28 +293,35 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
   );
 
   // Smart-ID: gaida, kamēr releja sesija aktīva, tad vēlreiz prasa saiti (bez jauna Smart-ID).
-  useEffect(() => {
-    if (phase.kind !== "login") return;
-    const t = setInterval(async () => {
-      if (Date.now() - phase.startedAt > LOGIN_WAIT_MS) {
-        setPhase({ kind: "error", message: "Smart-ID netika apstiprināts" });
-        return;
-      }
+  const loginPhase = phase.kind === "login" ? phase : null;
+  useVisibleInterval(() => {
+    if (!loginPhase) return;
+    if (Date.now() - loginPhase.startedAt > LOGIN_WAIT_MS) {
+      setPhase({ kind: "error", message: "Smart-ID netika apstiprināts" });
+      return;
+    }
+    void (async () => {
       try {
         const res = await fetch(`/api/admin/ecsdd?sessionId=${encodeURIComponent(sessionId)}`, { cache: "no-store" });
         const data = (await res.json()) as { session?: EcsddRelaySession | null };
         const s = data.session;
         if (s?.state === "awaiting_smartid" && s.verificationCode) setPhase((p) => (p.kind === "login" ? { ...p, code: s.verificationCode } : p));
         if (s?.state === "active") void requestLink(false);
-        if (s && s.state !== "active" && s.lastError && Date.parse(s.updatedAt ?? "") > phase.startedAt && s.state !== "logging_in" && s.state !== "awaiting_smartid") {
+        if (
+          s &&
+          s.state !== "active" &&
+          s.lastError &&
+          Date.parse(s.updatedAt ?? "") > loginPhase.startedAt &&
+          s.state !== "logging_in" &&
+          s.state !== "awaiting_smartid"
+        ) {
           setPhase({ kind: "error", message: "Smart-ID netika apstiprināts" });
         }
       } catch {
         /* nākamajā reizē */
       }
-    }, 4000);
-    return () => clearInterval(t);
-  }, [phase, sessionId, requestLink]);
+    })();
+  }, 4000, loginPhase != null);
 
   // Gaida apmaksāto izziņu.
   const pending = phase.kind === "sms" ? phase.pending : null;
@@ -355,14 +360,12 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
         polling.current = false;
       }
     };
-    const first = setTimeout(() => void tick(), 15_000);
-    const t = setInterval(() => void tick(), PAID_POLL_INTERVAL_MS);
-    const clock = setInterval(() => setNow(Date.now()), 1000);
+    const disposePoll = attachVisibleDelayedInterval(() => void tick(), 15_000, PAID_POLL_INTERVAL_MS, window, document);
+    const disposeClock = attachVisibleInterval(() => setNow(Date.now()), 1000, window, document);
     return () => {
       stop = true;
-      clearTimeout(first);
-      clearInterval(t);
-      clearInterval(clock);
+      disposePoll();
+      disposeClock();
     };
   }, [pending, sessionId, loadAuto]);
 

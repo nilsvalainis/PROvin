@@ -281,6 +281,7 @@ export function IrissPasutijumiListClient({
 
   useEffect(() => {
     return () => {
+      setLocalRows([]);
       if (persistTimerRef.current !== null) {
         clearTimeout(persistTimerRef.current);
       }

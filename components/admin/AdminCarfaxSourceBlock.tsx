@@ -7,6 +7,8 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
+
 import type { AdminAiSourceCommentSlot } from "@/components/admin/AdminSourceCommentField";
 import { AdminSourceCommentField } from "@/components/admin/AdminSourceCommentField";
 import { AdminAiContextRawField } from "@/components/admin/AdminAiContextRawField";
@@ -434,11 +436,7 @@ function CarfaxPurchasePanel({
     void refresh();
   }, [refresh]);
 
-  useEffect(() => {
-    if (!pending || receivedOnServer) return;
-    const t = window.setInterval(() => void refresh(), 60_000);
-    return () => window.clearInterval(t);
-  }, [pending, receivedOnServer, refresh]);
+  useVisibleInterval(() => void refresh(), 60_000, pending && !receivedOnServer);
 
   const onBuy = () => {
     if (readOnly || disabled || !ready) return;

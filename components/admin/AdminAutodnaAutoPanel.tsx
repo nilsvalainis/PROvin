@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useVisibleInterval } from "@/lib/hooks/use-visible-interval";
+
 import { useAdminVinHandoff } from "@/components/admin/AdminVinHandoffContext";
 import { AdminVendorArchivePhotosButton } from "@/components/admin/AdminVendorArchivePhotosButton";
 import { AdminVendorReportSummary } from "@/components/admin/AdminVendorReportSummary";
@@ -137,11 +139,7 @@ export function AdminAutodnaAutoPanel({ sessionId, block, disabled, readOnly, ge
 
   const active = isAutodnaAutoActive(status);
   const stale = active && Date.now() - Date.parse(status?.updatedAt ?? "") > 20 * 60_000;
-  useEffect(() => {
-    if (!active) return;
-    const t = setInterval(() => void load(), 5000);
-    return () => clearInterval(t);
-  }, [active, load]);
+  useVisibleInterval(() => void load(), 5000, active);
 
   const apply = useCallback(async () => {
     setBusy(true);

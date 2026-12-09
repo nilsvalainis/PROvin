@@ -1090,6 +1090,8 @@ export function OrderDetailWorkspace({
   const pathnameRef = useRef(pathname);
   const [portfolio, setPortfolio] = useState<PortfolioEntry[]>([]);
   const portfolioRef = useRef<PortfolioEntry[]>([]);
+  const serverWorkspaceJsonRef = useRef(serverWorkspaceJson);
+  serverWorkspaceJsonRef.current = serverWorkspaceJson;
   const [fileError, setFileError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [pdfInsights, setPdfInsights] = useState<PdfPortfolioFileInsight[]>([]);
@@ -4006,6 +4008,13 @@ export function OrderDetailWorkspace({
     portfolioRef.current = portfolio;
   }, [portfolio]);
 
+  useEffect(() => {
+    return () => {
+      portfolioRef.current.forEach((p) => URL.revokeObjectURL(p.blobUrl));
+      portfolioRef.current = [];
+    };
+  }, [payload.sessionId]);
+
   useLayoutEffect(() => {
     setWorkspaceHydrated(false);
     workspaceHydratedOnceRef.current = false;
@@ -4034,7 +4043,7 @@ export function OrderDetailWorkspace({
         localRaw: rawV3,
         localRawLegacyV2: rawV2,
         backupRaw: rawBackup,
-        serverWorkspaceJson,
+        serverWorkspaceJson: serverWorkspaceJsonRef.current,
         serverInternalComment: payload.serverInternalComment,
         legacyInternalRaw: legacyInternal,
         checkoutLine: payload.checkoutLine,
@@ -4046,7 +4055,11 @@ export function OrderDetailWorkspace({
 
       const chosen = resolved.hydrated;
       workspaceRevisionRef.current = resolved.workspaceRevision;
-      noteKnownServerWorkspace(payload.sessionId, serverWorkspaceChecksumFromJson(serverWorkspaceJson), resolved.workspaceRevision);
+      noteKnownServerWorkspace(
+        payload.sessionId,
+        serverWorkspaceChecksumFromJson(serverWorkspaceJsonRef.current),
+        resolved.workspaceRevision,
+      );
 
       const body: OrderWorkspacePersistBody = {
         sourceBlocks: chosen.sourceBlocks,
@@ -4108,14 +4121,14 @@ export function OrderDetailWorkspace({
       setWs(hydratedWs);
       lastGoodPersistBodyRef.current = body;
       prevTrackedWsRef.current = hydratedWs;
-      serverBaseBodyRef.current = snapshotRawToPersistBody(serverWorkspaceJson);
+      serverBaseBodyRef.current = snapshotRawToPersistBody(serverWorkspaceJsonRef.current);
 
       // 25.11: šīs ierīces kopijā vairāk aizpildītu lauku nekā redzams - piedāvā atjaunot (nekad automātiski).
       try {
         const offer = pickLocalRestoreCandidate({
           localRaw: rawV3 ?? rawV2,
           backupRaw: rawBackup,
-          serverBody: snapshotRawToPersistBody(serverWorkspaceJson),
+          serverBody: snapshotRawToPersistBody(serverWorkspaceJsonRef.current),
         });
         if (
           offer &&
@@ -4171,7 +4184,7 @@ export function OrderDetailWorkspace({
         source: resolved.source,
         localRaw: rawV3 ?? rawV2,
         backupRaw: rawBackup,
-        serverWorkspaceJson,
+        serverWorkspaceJson: serverWorkspaceJsonRef.current,
       });
     } catch {
       setWs(EMPTY_WORKSPACE);
@@ -4195,7 +4208,6 @@ export function OrderDetailWorkspace({
     suppressHydrateAutosaveRef.current = true;
     lastNavigationFlushAtRef.current = 0;
     setWorkspaceHydrated(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- serverWorkspaceJson apzināti nav deps: localStorage vienmēr uzvar
   }, [payload.sessionId, payload.serverInternalComment, onPdfVisibilityChange, orderDraftPersistenceEnabled]);
 
   useEffect(() => {

@@ -2,10 +2,20 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { ADMIN_MAIN_SCROLL_ID } from "@/lib/admin-scroll-lock";
+
 /**
  * Vai portāla mērķis jānomaina: nav atrasts, atvienots no lapas (React to izveidoja no jauna) vai ar šo id tagad ir cits mezgls.
  * Tīra funkcija, lai uzvedību var pārbaudīt bez pārlūka.
  */
+/** Observera sakne: admin galvenais ritinājums, ja mērķis tajā; citādi `body`. */
+export function mutationObserveRootForElementId(id: string, doc: Document = document): Node {
+  const target = doc.getElementById(id);
+  const adminScroll = doc.getElementById(ADMIN_MAIN_SCROLL_ID);
+  if (target && adminScroll?.contains(target)) return adminScroll;
+  return doc.body;
+}
+
 export function nextLiveElement<T extends { isConnected: boolean }>(current: T | null, lookup: () => T | null): T | null {
   const found = lookup();
   if (found && found.isConnected) return found;
@@ -36,7 +46,8 @@ export function useLiveElementById(id: string | undefined, resetKey?: unknown): 
     sync();
     if (typeof MutationObserver === "undefined") return;
     const observer = new MutationObserver(sync);
-    observer.observe(document.body, { childList: true, subtree: true });
+    const root = mutationObserveRootForElementId(id);
+    observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [id, resetKey]);
   return el;

@@ -25,6 +25,31 @@ export function useActiveBgJob(
     let alive = true;
     let timer: number | null = null;
     let followed: string | null = null;
+    let onVis: (() => void) | null = null;
+
+    const clearVis = () => {
+      if (onVis) {
+        document.removeEventListener("visibilitychange", onVis);
+        onVis = null;
+      }
+    };
+
+    const scheduleNext = () => {
+      if (!alive || !followed) return;
+      if (timer) window.clearTimeout(timer);
+      clearVis();
+      if (document.visibilityState === "hidden") {
+        onVis = () => {
+          if (!alive || !followed || document.visibilityState !== "visible") return;
+          clearVis();
+          timer = window.setTimeout(() => void tick(), intervalMs);
+        };
+        document.addEventListener("visibilitychange", onVis);
+        return;
+      }
+      timer = window.setTimeout(() => void tick(), intervalMs);
+    };
+
     const tick = async () => {
       const jobs = await fetchOrderBgJobs(sessionId);
       if (!alive) return;
@@ -43,13 +68,13 @@ export function useActiveBgJob(
           }
         }
       }
-      // Seko tikai, kamēr darbs notiek (vai pirmajā pārbaudē); pēc tam vairs neprasa serverim.
-      if (alive && followed) timer = window.setTimeout(() => void tick(), intervalMs);
+      scheduleNext();
     };
     void tick();
     return () => {
       alive = false;
       if (timer) window.clearTimeout(timer);
+      clearVis();
     };
   }, [enabled, sessionId, type, intervalMs, onFinishedRef]);
 
