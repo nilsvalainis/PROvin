@@ -71,7 +71,7 @@ export default async function AdminOrdersPage({
     );
   }
   const ordersQuery = parseAdminOrdersQuery(sp, { mobile: isMobileUserAgent((await headers()).get("user-agent")) });
-  const [{ rows: allOrders, stripeError }, peeks] = await Promise.all([
+  const [{ rows: allOrders, stripeError, manualLoadError }, peeks] = await Promise.all([
     listAdminOrders(),
     listListingPeeks(500).catch(() => [] as Awaited<ReturnType<typeof listListingPeeks>>),
   ]);
@@ -317,6 +317,12 @@ export default async function AdminOrdersPage({
   return (
     <div className="w-full max-w-none">
       <AdminOrdersListFlash />
+      {manualLoadError ? (
+        <div className="mt-3 rounded-2xl border border-amber-200/90 bg-amber-50/90 px-4 py-3.5 text-sm text-amber-950 shadow-sm max-md:mx-4 max-md:mt-2">
+          <p className="font-semibold tracking-tight max-md:text-[13px]">Manuālie pasūtījumi nav ielādēti</p>
+          <p className="mt-1.5 leading-relaxed text-amber-900/90">{manualLoadError}</p>
+        </div>
+      ) : null}
       {hasStripeIssue && orders.length > 0 ? (
         <div
           className={`mt-3 rounded-2xl border px-4 py-3.5 text-sm shadow-sm max-md:mx-4 max-md:mt-2 max-md:rounded-[14px] max-md:px-3 max-md:py-2 ${

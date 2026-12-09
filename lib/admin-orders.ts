@@ -349,6 +349,7 @@ export async function needsUrgentCompanyLegalOnAdmin(): Promise<boolean> {
 export async function listAdminOrders(): Promise<{
   rows: AdminOrderRow[];
   stripeError: string | null;
+  manualLoadError: string | null;
 }> {
   let real: AdminOrderRow[] = [];
   let stripeError: string | null = null;
@@ -360,10 +361,12 @@ export async function listAdminOrders(): Promise<{
   }
 
   let manual: AdminOrderRow[] = [];
+  let manualLoadError: string | null = null;
   try {
     manual = (await listManualOrders()).map(manualOrderToAdminOrderRow);
   } catch {
     manual = [];
+    manualLoadError = "Neizdevās ielādēt manuālos pasūtījumus.";
   }
 
   /** Ja Stripe saraksts neizdodas, rādām demo pat tad, ja ADMIN_DEMO_ORDERS=0 — lai admin nav tukšs. */
@@ -371,7 +374,7 @@ export async function listAdminOrders(): Promise<{
   const demo = includeDemo ? (getDemoOrderRows() as AdminOrderRow[]) : [];
   /** Visi apmaksātie Checkout (`audit`, `consultation`, `provin_select`) — PROVIN SELECT arī `/admin/konsultacijas`, bet šeit kopējā plūsma. Paraugi (isDemo) nav piesprausti augšā — tieši starp pārējiem pēc datuma. B2B paka paliek kā informatīva rinda. */
   const rows = [...demo, ...manual, ...(await withPaymentAdjustments(real))].sort((a, b) => b.created - a.created);
-  return { rows, stripeError };
+  return { rows, stripeError, manualLoadError };
 }
 
 /** Apmaksātas PROVIN SELECT stratēģiskās konsultācijas (`checkout_line=provin_select`). */

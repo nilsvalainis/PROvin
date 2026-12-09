@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { UiAsyncRetryAlert } from "@/components/UiAsyncRetryAlert";
 import type { KnowledgeAggregateRow, KnowledgeItem } from "@/lib/admin-audit-knowledge-items-types";
+import { UI_ASYNC_LOAD_FAILED_DEFAULT } from "@/lib/ui-async-retry";
 
 type Tab = "zina" | "queue" | "rejected";
 
@@ -51,6 +53,7 @@ export function AdminAuditKnowledgePanelV2() {
   const [editClaim, setEditClaim] = useState("");
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [listReady, setListReady] = useState(false);
 
   const loadList = useCallback(async (status: string, aggregate?: string) => {
     const data = (await postAction("list", { status, aggregate })) as {
@@ -68,8 +71,9 @@ export function AdminAuditKnowledgePanelV2() {
       await loadList(tab === "queue" ? "candidate" : tab === "rejected" ? "rejected" : "all", selected ?? undefined);
       setNotice("Statuss atjaunināts.");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Neizdevās ielādēt");
+      setErr(e instanceof Error ? e.message : UI_ASYNC_LOAD_FAILED_DEFAULT);
     } finally {
+      setListReady(true);
       setBusy(null);
     }
   }, [loadList, selected, tab]);
@@ -165,11 +169,15 @@ export function AdminAuditKnowledgePanelV2() {
           {notice}
         </p>
       ) : null}
-      {err ? (
-        <p className="rounded-xl border border-red-200/80 bg-red-50/80 px-4 py-3 text-[13px] text-red-900">{err}</p>
+      {err ? <UiAsyncRetryAlert message={err} onRetry={() => void refresh()} /> : null}
+
+      {!listReady && busy === "status" ? (
+        <p className="text-[13px] text-[var(--color-provin-muted)]" role="status" aria-live="polite">
+          Ielādē zināšanas…
+        </p>
       ) : null}
 
-      {tab === "zina" && !selected ? (
+      {tab === "zina" && !selected && listReady ? (
         <div className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-white shadow-sm">
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-slate-100 text-[12px] text-[var(--color-provin-muted)]">

@@ -19,6 +19,8 @@ import {
   type B2bDemoOrderListRow,
   type B2bDemoOrderStatus,
 } from "@/lib/b2b-demo-types";
+import { UiAsyncRetryAlert } from "@/components/UiAsyncRetryAlert";
+import { UI_ASYNC_LOAD_FAILED_DEFAULT } from "@/lib/ui-async-retry";
 
 function newClientOfferId(): string {
   const bytes = new Uint8Array(8);
@@ -64,15 +66,27 @@ export function B2bDemoOrdersList({ initial }: { initial: B2bDemoOrderListPage }
   const [page, setPage] = useState(initial);
   const [status, setStatus] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadPage, setReloadPage] = useState(1);
+  const [reloadStatus, setReloadStatus] = useState("");
 
   async function load(nextPage: number, nextStatus: string) {
     setLoading(true);
+    setLoadError(null);
     try {
       const qs = new URLSearchParams({ page: String(nextPage), limit: String(initial.limit || 30) });
       if (nextStatus) qs.set("status", nextStatus);
       const res = await fetch(`/api/b2b-demo/orders?${qs}`, { credentials: "include" });
       const data = (await res.json()) as B2bDemoOrderListPage & { error?: string };
-      if (res.ok && Array.isArray(data.rows)) setPage(data);
+      if (res.ok && Array.isArray(data.rows)) {
+        setPage(data);
+        setReloadPage(nextPage);
+        setReloadStatus(nextStatus);
+      } else {
+        setLoadError(typeof data.error === "string" ? data.error : UI_ASYNC_LOAD_FAILED_DEFAULT);
+      }
+    } catch {
+      setLoadError(UI_ASYNC_LOAD_FAILED_DEFAULT);
     } finally {
       setLoading(false);
     }
@@ -83,6 +97,9 @@ export function B2bDemoOrdersList({ initial }: { initial: B2bDemoOrderListPage }
 
   return (
     <div className="space-y-3">
+      {loadError ? (
+        <UiAsyncRetryAlert message={loadError} onRetry={() => void load(reloadPage, reloadStatus)} />
+      ) : null}
       <StatusFilterChipRow layout="scroll">
         <StatusFilterChip
           label="Visi"

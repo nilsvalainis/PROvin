@@ -1,3 +1,5 @@
+import { UI_ASYNC_RETRY_LABEL } from "@/lib/ui-async-retry";
+
 /**
  * Vienots saglabāšanas stāvoklis visam admin: viena poga rāda visu (nav saglabāts → saglabā → saglabāts / kļūda).
  */
@@ -9,7 +11,7 @@ export const ADMIN_SAVED_FLASH_MS = 1800;
 export function adminSaveLabel(state: AdminSaveState, dirty: boolean, idleLabel = "Saglabāt"): string {
   if (state === "saving") return "Saglabā…";
   if (state === "saved") return "Saglabāts";
-  if (state === "error") return "Mēģināt vēlreiz";
+  if (state === "error") return UI_ASYNC_RETRY_LABEL;
   return dirty ? idleLabel : idleLabel;
 }
 
