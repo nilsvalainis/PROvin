@@ -11,6 +11,7 @@ import {
 } from "@/lib/admin-auth";
 import { resolveAdminGoogleConfig } from "@/lib/admin-google-oidc";
 import { getRequestOrigin } from "@/lib/request-origin";
+import { getTrustedAdminUiOrigin } from "@/lib/site-url";
 import { getStaffSession } from "@/lib/staff-auth";
 import { staffHomePath } from "@/lib/staff-roles";
 
@@ -41,7 +42,7 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   const missingHint = adminAuthMissingReason();
   const devDefaults = adminUsesLocalDevDefaults();
   const devPrefill = getDevLoginPrefill();
-  const origin = await getRequestOrigin();
+  const origin = getTrustedAdminUiOrigin() ?? (await getRequestOrigin());
   const adminLoginUrl = `${origin}/admin/login`;
   const isDev = process.env.NODE_ENV === "development";
   // Karogs ADMIN_GOOGLE_LOGIN_ENABLED=1 + OAuth vide; citādi lapa paliek nemainīta.

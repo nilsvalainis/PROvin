@@ -1,6 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
+
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers({ host: "www.provin.lv" })),
+}));
 import { getBlogPost, isBlogLocaleIndexable } from "@/lib/blog/posts";
 import { parsePrefixedPath } from "@/i18n/locales";
 import { buildPublicPageMetadata } from "@/lib/seo-public-metadata";
@@ -17,8 +21,8 @@ import {
 } from "@/lib/seo-public-paths";
 
 describe("robots.txt", () => {
-  it("points at the sitemap and does not block CSS/JS", () => {
-    const doc = robots();
+  it("points at the sitemap and does not block CSS/JS", async () => {
+    const doc = await robots();
     expect(doc.sitemap).toMatch(/\/sitemap\.xml$/);
     const rules = Array.isArray(doc.rules) ? doc.rules : doc.rules ? [doc.rules] : [];
     const disallow = rules[0]?.disallow ?? [];
@@ -30,6 +34,31 @@ describe("robots.txt", () => {
     expect(disallow).not.toContain("/icon");
     expect(disallow).not.toContain("/_next/");
     expect(disallow).not.toContain("/_next/static/");
+  });
+
+  it("preview deployment atgriež Disallow: /", async () => {
+    const { headers } = await import("next/headers");
+    vi.mocked(headers).mockResolvedValueOnce(new Headers({ host: "www.provin.lv" }));
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const doc = await robots();
+    const rules = Array.isArray(doc.rules) ? doc.rules : [doc.rules];
+    const disallow = rules[0]?.disallow;
+    const list = Array.isArray(disallow) ? disallow : [disallow ?? ""];
+    expect(list).toContain("/");
+    expect(doc.sitemap).toBeUndefined();
+    vi.unstubAllEnvs();
+  });
+
+  it("vercel.app host atgriež Disallow: / pat production VERCEL_ENV", async () => {
+    const { headers } = await import("next/headers");
+    vi.mocked(headers).mockResolvedValueOnce(new Headers({ host: "main-git-main.vercel.app" }));
+    vi.stubEnv("VERCEL_ENV", "production");
+    const doc = await robots();
+    const rules = Array.isArray(doc.rules) ? doc.rules : [doc.rules];
+    const disallow = rules[0]?.disallow;
+    const list = Array.isArray(disallow) ? disallow : [disallow ?? ""];
+    expect(list).toContain("/");
+    vi.unstubAllEnvs();
   });
 });
 

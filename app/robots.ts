@@ -1,7 +1,12 @@
 import type { MetadataRoute } from "next";
+import { headers } from "next/headers";
+import { hostnameFromHostHeader } from "@/lib/b2b-demo-host";
+import { shouldBlockPublicIndexing } from "@/lib/host-deployment";
 import { getPublicSiteOrigin } from "@/lib/site-url";
 
-export default function robots(): MetadataRoute.Robots {
+export const dynamic = "force-dynamic";
+
+function productionRobots(): MetadataRoute.Robots {
   const base = getPublicSiteOrigin().replace(/\/$/, "");
   return {
     rules: [
@@ -38,4 +43,15 @@ export default function robots(): MetadataRoute.Robots {
     ],
     sitemap: `${base}/sitemap.xml`,
   };
+}
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const h = await headers();
+  const host = hostnameFromHostHeader(h.get("x-forwarded-host") ?? h.get("host"));
+  if (shouldBlockPublicIndexing(host, process.env as { VERCEL_ENV?: string })) {
+    return {
+      rules: [{ userAgent: "*", disallow: "/" }],
+    };
+  }
+  return productionRobots();
 }

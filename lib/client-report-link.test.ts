@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   activeClientReportLink,
   appendClientReportLink,
@@ -19,6 +19,10 @@ import {
 } from "@/lib/client-report-link";
 import { isPublicSiteAnalyticsPath } from "@/lib/analytics-public-scope";
 import robots from "@/app/robots";
+
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers({ host: "www.provin.lv" })),
+}));
 
 const TOKEN = "A".repeat(20) + "b_-" + "9".repeat(20); // 43 zīmes
 const H1 = "a".repeat(64);
@@ -79,13 +83,13 @@ describe("klienta atskaites saite: tokens un ceļi", () => {
     expect(isPublicSiteAnalyticsPath("/lv/pakalpojumi")).toBe(true);
   });
 
-  it("noindex galvenes, bez kešošanas, bez referrer; robots.txt izslēdz /*/atskaite/", () => {
+  it("noindex galvenes, bez kešošanas, bez referrer; robots.txt izslēdz /*/atskaite/", async () => {
     expect(CLIENT_REPORT_LINK_HEADERS["X-Robots-Tag"]).toContain("noindex");
     expect(CLIENT_REPORT_LINK_HEADERS["X-Robots-Tag"]).toContain("nofollow");
     expect(CLIENT_REPORT_LINK_HEADERS["Cache-Control"]).toContain("private");
     expect(CLIENT_REPORT_LINK_HEADERS["Cache-Control"]).toContain("no-store");
     expect(CLIENT_REPORT_LINK_HEADERS["Referrer-Policy"]).toBe("no-referrer");
-    const disallow = robots().rules;
+    const disallow = (await robots()).rules;
     const list = (Array.isArray(disallow) ? disallow : [disallow]).flatMap((r) =>
       Array.isArray(r.disallow) ? r.disallow : [r.disallow ?? ""],
     );

@@ -31,6 +31,11 @@ describe("isPublicSiteAnalyticsHost", () => {
     expect(isPublicSiteAnalyticsHost("provin.lv")).toBe(true);
     expect(isPublicSiteAnalyticsHost("demo.provin.lv")).toBe(false);
   });
+
+  it("izslēdz vercel.app preview hostus", () => {
+    expect(isPublicSiteAnalyticsHost("feat-branch.vercel.app")).toBe(false);
+    expect(shouldEnablePublicSiteAnalytics("/lv", "feat-branch.vercel.app")).toBe(false);
+  });
 });
 
 describe("shouldEnablePublicSiteAnalytics", () => {
