@@ -5,6 +5,7 @@
  */
 
 import { resolveAdminSessionSecret } from "@/lib/admin-session-token";
+import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
 import {
   isStaffRole,
   normalizeStaffSections,
@@ -78,13 +79,6 @@ function toHex(bytes: Uint8Array): string {
   return out;
 }
 
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 function decodeBase64UrlJson(payload: string): unknown {
   const b64 = payload.replace(/-/g, "+").replace(/_/g, "/");
   const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
@@ -122,7 +116,7 @@ export async function verifyStaffSessionToken(
   if (!payload || !sig || !HEX_RE.test(sig)) return null;
   try {
     const expected = await hmacSha256Hex(secret, payload);
-    if (!constantTimeEqual(sig.toLowerCase(), expected)) return null;
+    if (!timingSafeEqualUtf8(sig.toLowerCase(), expected)) return null;
     const data = decodeBase64UrlJson(payload);
     if (!isStaffSessionPayload(data) || data.exp <= nowMs) return null;
     const sections = staffSectionsFromPayload(data);

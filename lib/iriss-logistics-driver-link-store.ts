@@ -4,6 +4,7 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
+import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
 import { readLogisticsJsonFile, writeLogisticsJsonFile } from "@/lib/iriss-logistics-store";
 import {
   DRIVER_LINK_TTL_DAYS,
@@ -43,7 +44,7 @@ export async function createDriverLink(bucket: DriverLinkBucket, nowMs = Date.no
 
 export async function findDriverLink(token: string, nowMs = Date.now()): Promise<DriverLinkRecord | null> {
   if (!isDriverLinkToken(token)) return null;
-  const rec = (await readAll()).find((r) => r.token === token) ?? null;
+  const rec = (await readAll()).find((r) => timingSafeEqualUtf8(r.token, token)) ?? null;
   return rec && !driverLinkExpired(rec, nowMs) ? rec : null;
 }
 

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { timingSafeEqualUtf8 } from "@/lib/timing-safe-equal";
+
 /**
  * j70: Piedāvājumu krātuve. Tā pati IRISS JSON krātuve kā pasūtījumiem (Vercel Blob vai lokāla mape):
  *   piedavajumi/<id>.json        pilns ieraksts
@@ -197,7 +199,7 @@ export async function readIrissPdByToken(token: string): Promise<IrissPiedavajum
   if (!isSafeIrissPdId(id)) return null;
   const rec = await readIrissPd(id);
   // Tokens jāsakrīt ar pašreizējo (ja kādreiz tiktu nomainīts, vecā saite vairs nedarbojas).
-  return rec && rec.linkToken === token ? rec : null;
+  return rec && timingSafeEqualUtf8(rec.linkToken, token) ? rec : null;
 }
 
 export type IrissPdClaimedDecision = { decision: "approve" | "decline"; decidedAt: string; contactName: string; contactPhone: string };

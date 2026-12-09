@@ -22,6 +22,8 @@
 
 import { createServer } from "node:http";
 
+import { bearerTokenMatches } from "../relay/bearer-auth.mjs";
+
 const PORT = Number(process.env.CSDD_RELAY_PORT ?? 8787);
 const HOST = process.env.CSDD_RELAY_HOST ?? "127.0.0.1";
 const BASE_URL = (process.env.CSDD_BASE_URL ?? "https://ows.csdd.gov.lv:9999").replace(/\/$/, "");
@@ -56,12 +58,7 @@ function rateLimited() {
 }
 
 function bearerOk(req) {
-  const header = req.headers.authorization ?? "";
-  const given = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (given.length !== TOKEN.length) return false;
-  let diff = 0;
-  for (let i = 0; i < TOKEN.length; i++) diff |= given.charCodeAt(i) ^ TOKEN.charCodeAt(i);
-  return diff === 0;
+  return bearerTokenMatches(req.headers.authorization, TOKEN);
 }
 
 function send(res, status, body, contentType = "text/plain; charset=utf-8") {

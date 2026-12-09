@@ -34,6 +34,8 @@
  *                                patur eParaksts pārlūka apstiprinājumu ({full:true} - izdzēš visu profilu, kill switch)
  */
 import { createServer } from "node:http";
+
+import { bearerTokenMatches } from "../bearer-auth.mjs";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -84,12 +86,7 @@ function log(msg) {
 }
 
 function bearerOk(req) {
-  const header = req.headers.authorization ?? "";
-  const given = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (given.length !== TOKEN.length) return false;
-  let diff = 0;
-  for (let i = 0; i < TOKEN.length; i++) diff |= given.charCodeAt(i) ^ TOKEN.charCodeAt(i);
-  return diff === 0;
+  return bearerTokenMatches(req.headers.authorization, TOKEN);
 }
 
 function sendJson(res, status, body) {
