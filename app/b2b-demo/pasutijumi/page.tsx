@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { B2bDemoOrdersList } from "@/components/b2b-demo/B2bDemoOrdersClient";
+import { B2bDemoOrdersList } from "@/components/b2b-demo/B2bDemoOrdersList";
 import { B2bDemoShell } from "@/components/b2b-demo/B2bDemoShell";
 import { B2B_DEMO_APP_PREFIX } from "@/lib/b2b-demo-host";
 import { B2B_DEMO_ORDER_PAGE_DEFAULT } from "@/lib/b2b-demo-order-list";
