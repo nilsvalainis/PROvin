@@ -353,6 +353,7 @@
     "archiveOpenData": "Open data",
     "ledgerTitle": "Transaction history",
     "ledgerEmpty": "No transactions yet.",
+    "ledgerLoadError": "Could not load. Please try again.",
     "ledgerDate": "Date",
     "ledgerType": "Transaction",
     "ledgerAmount": "Amount",

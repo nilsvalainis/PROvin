@@ -12,15 +12,28 @@ export function PdImportPanel({ id, onDone }: { id: string; onDone: (rec: IrissP
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [carsErr, setCarsErr] = useState("");
   const shown = useMemo(() => filterIrissPdCarPicks(cars ?? [], query).slice(0, 8), [cars, query]);
   const hint = irissPdLinkSourceHint(url);
 
   useEffect(() => {
     let alive = true;
     fetch("/api/admin/iriss-piedavajumi/cars", { credentials: "include", cache: "no-store" })
-      .then((r) => r.json())
-      .then((d: { cars?: IrissPdCarPick[] }) => alive && setCars(d.cars ?? []))
-      .catch(() => alive && setCars([]));
+      .then((r) => {
+        if (!r.ok) throw new Error("load");
+        return r.json();
+      })
+      .then((d: { cars?: IrissPdCarPick[] }) => {
+        if (!alive) return;
+        setCars(d.cars ?? []);
+        setCarsErr("");
+      })
+      .catch(() => {
+        if (alive) {
+          setCars([]);
+          setCarsErr("Neizdevās ielādēt. Mēģini vēlreiz.");
+        }
+      });
     return () => {
       alive = false;
     };
@@ -54,6 +67,11 @@ export function PdImportPanel({ id, onDone }: { id: string; onDone: (rec: IrissP
           <label htmlFor="pd-imp-q">No Autoparka</label>
           <input id="pd-imp-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Meklēt modeli, VIN, reģ. nr..." />
           {cars === null ? <p className="pd-hint">Ielādē...</p> : null}
+          {carsErr ? (
+            <p className="pd-err" role="alert">
+              {carsErr}
+            </p>
+          ) : null}
           {query.trim()
             ? shown.map((c) => (
                 <button type="button" key={c.id} className="pd-carrow" disabled={busy || Boolean(c.takenBy) || Boolean(c.busy)} onClick={() => void run({ kind: "autoparks", carId: c.id })}>

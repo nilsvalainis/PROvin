@@ -61,10 +61,14 @@ export function IrissLogistikaRouteTemplatesPanel() {
               type="button"
               className="iriss-log-btn-sec h-8 px-2.5 text-[12px]"
               onClick={async () => {
-                await fetch(`/api/admin/iriss-logistics/route-templates/${encodeURIComponent(tpl.id)}`, {
+                const res = await fetch(`/api/admin/iriss-logistics/route-templates/${encodeURIComponent(tpl.id)}`, {
                   method: "DELETE",
                   credentials: "include",
                 });
+                if (!res.ok) {
+                  setNotice("Neizdevās dzēst. Mēģini vēlreiz.");
+                  return;
+                }
                 await reload();
               }}
             >
@@ -87,7 +91,11 @@ export function IrissLogistikaRouteTemplatesPanel() {
           {busy ? "Saglabā..." : "Pievienot"}
         </button>
       </div>
-      {notice ? <p className="mt-2 text-[12px] text-[var(--iriss-log-bad)]">{notice}</p> : null}
+      {notice ? (
+        <p className="mt-2 text-[12px] text-[var(--iriss-log-bad)]" role="alert">
+          {notice}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -353,6 +353,7 @@
     "archiveOpenData": "Atvērt datus",
     "ledgerTitle": "Darījumu vēsture",
     "ledgerEmpty": "Darījumu vēl nav.",
+    "ledgerLoadError": "Neizdevās ielādēt. Mēģini vēlreiz.",
     "ledgerDate": "Datums",
     "ledgerType": "Darījums",
     "ledgerAmount": "Summa",

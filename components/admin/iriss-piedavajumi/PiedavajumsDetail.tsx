@@ -19,6 +19,7 @@ import {
 } from "@/lib/iriss-order-save-status";
 import { PdClientPicker } from "./PdClientPicker";
 import { irissPdFactsFromAuto1 } from "@/lib/iriss-piedavajumi-facts";
+import { sanitizeOperatorMessage } from "@/lib/operator-action-feedback";
 import { PdPhotoSorter } from "./PdPhotoSorter";
 import { PdAuto1Blocks, PdToggles, type PdToggleTarget } from "@/components/iriss-piedavajumi/PdAuto1Blocks";
 import { PdStatusChip } from "@/components/iriss-piedavajumi/PdStatusChip";
@@ -351,7 +352,9 @@ export function PiedavajumsDetail({
         body: JSON.stringify(patch),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; record?: IrissPiedavajums; message?: string };
-      if (!data.ok || !data.record) throw new Error(data.message || `Neizdevās saglabāt (${res.status}).`);
+      if (!data.ok || !data.record) {
+        throw new Error(sanitizeOperatorMessage(data.message, "Neizdevās saglabāt. Mēģini vēlreiz."));
+      }
       applyRecord(data.record, cur);
       ok = true;
     } catch (e) {

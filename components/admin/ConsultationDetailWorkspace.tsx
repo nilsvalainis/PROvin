@@ -25,6 +25,7 @@ import {
   type WorkspaceSourceBlocks,
 } from "@/lib/admin-source-blocks";
 import { csddTrafficLevel, ltabTrafficLevel, type TrafficFillLevel } from "@/lib/admin-block-traffic-status";
+import { OPERATOR_WHATSAPP_PDF_FAILED_LV } from "@/lib/operator-action-feedback";
 import {
   consultationClientTabLevel,
   consultationSlotTabLevel,
@@ -479,7 +480,7 @@ export function ConsultationDetailWorkspace({
         customerPhone: payload.customerPhone,
       });
     } catch (error) {
-      alert(error instanceof Error ? error.message.slice(0, 220) : "Neizdevās sagatavot PDF WhatsApp nosūtīšanai.");
+      alert(OPERATOR_WHATSAPP_PDF_FAILED_LV);
       return null;
     }
   }, [payload.customerEmail, payload.customerName, payload.customerPhone, payload.sessionId, ws]);

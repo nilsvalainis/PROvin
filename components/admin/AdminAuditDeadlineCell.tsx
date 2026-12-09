@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatAuditDeadlineRemaining, type AuditDeadlineStatus } from "@/lib/admin-audit-deadline";
+import { sanitizeOperatorMessage } from "@/lib/operator-action-feedback";
 import { useAdminAuditDeadlineTick } from "@/components/admin/AdminAuditDeadlineTickProvider";
 
 const PILL_BASE =
@@ -64,9 +65,10 @@ export function AdminAuditDeadlineCell({
         setIsComplete(!next);
         onCompleteChange?.(!next);
         window.alert(
-          (typeof data.message === "string" && data.message) ||
-            (typeof data.error === "string" && data.error) ||
+          sanitizeOperatorMessage(
+            (typeof data.message === "string" && data.message) || (typeof data.error === "string" && data.error),
             "Neizdevās saglabāt „Izpildīts”.",
+          ),
         );
         return;
       }

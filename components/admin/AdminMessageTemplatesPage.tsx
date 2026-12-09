@@ -14,6 +14,7 @@ import {
 } from "@/lib/messages/shared-block-vars";
 import { previewMessage, validateMessageOverride } from "@/lib/messages/resolve-message";
 import type { MessageChannel, MessageTemplateDef } from "@/lib/messages/types";
+import { sanitizeOperatorMessage } from "@/lib/operator-action-feedback";
 
 type TemplateRow = MessageTemplateDef & {
   overridden: boolean;
@@ -164,7 +165,8 @@ export function AdminMessageTemplatesPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(Array.isArray(data.details) ? data.details.join(" ") : data.error ?? "Kļūda");
+        const detail = Array.isArray(data.details) ? data.details.join(" ") : data.error;
+        setErr(sanitizeOperatorMessage(detail, "Neizdevās saglabāt. Mēģini vēlreiz."));
         return;
       }
       setStatus("Saglabāts");
@@ -203,7 +205,8 @@ export function AdminMessageTemplatesPage() {
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(Array.isArray(data.details) ? data.details.join(" ") : data.error ?? "Atjaunošana neizdevās");
+        const detail = Array.isArray(data.details) ? data.details.join(" ") : data.error;
+        setErr(sanitizeOperatorMessage(detail, "Atjaunošana neizdevās."));
         return;
       }
       setStatus("Versija atjaunota");
@@ -231,7 +234,7 @@ export function AdminMessageTemplatesPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(data.error ?? "Tests neizdevās");
+        setErr(sanitizeOperatorMessage(data.error, "Tests neizdevās."));
         return;
       }
       setStatus(`Tests nosūtīts uz ${data.to ?? "admin e-pastu"}`);

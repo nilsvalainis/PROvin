@@ -10,6 +10,7 @@ import { AdminCreateManualOrderButton } from "@/components/admin/AdminCreateManu
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { Check, FileText, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { formatMoneyEur } from "@/lib/format-money";
+import { OPERATOR_DELETE_FAILED_LV } from "@/lib/operator-action-feedback";
 import type { SerializedAdminOrderTableRow } from "@/lib/serialize-admin-order-table";
 import { isDealerHighlightAdminOrder, isMiniHighlightAdminOrder, paidProductLabel } from "@/lib/admin-customer-identity";
 import { adminOrderCardTone } from "@/lib/admin-order-card-tone";
@@ -493,10 +494,12 @@ function ManualOrderAmountCell({
 function ManualOrderDeleteButton({ id }: { id: string }) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState("");
 
   const onDelete = useCallback(async () => {
     if (!window.confirm("Dzēst šo manuālo pasūtījumu? Darbība nav atgriezeniska.")) return;
     setDeleting(true);
+    setError("");
     try {
       const res = await fetch(`/api/admin/manual-orders?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
@@ -506,28 +509,37 @@ function ManualOrderDeleteButton({ id }: { id: string }) {
         return;
       }
       console.error("[admin] manual order delete", res.status);
+      setError(OPERATOR_DELETE_FAILED_LV);
     } catch (e) {
       console.error("[admin] manual order delete", e);
+      setError(OPERATOR_DELETE_FAILED_LV);
     } finally {
       setDeleting(false);
     }
   }, [id, router]);
 
   return (
-    <button
-      type="button"
-      onClick={() => void onDelete()}
-      disabled={deleting}
-      className={AMOUNT_ICON_DEL}
-      aria-label="Dzēst manuālo pasūtījumu"
-      title="Dzēst manuālo pasūtījumu"
-    >
-      {deleting ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-      ) : (
-        <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-      )}
-    </button>
+    <span className="inline-flex flex-col items-center gap-0.5">
+      <button
+        type="button"
+        onClick={() => void onDelete()}
+        disabled={deleting}
+        className={AMOUNT_ICON_DEL}
+        aria-label="Dzēst manuālo pasūtījumu"
+        title="Dzēst manuālo pasūtījumu"
+      >
+        {deleting ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+        ) : (
+          <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+        )}
+      </button>
+      {error ? (
+        <span className="max-w-[7rem] text-center text-[10px] leading-snug text-red-600" role="alert">
+          {error}
+        </span>
+      ) : null}
+    </span>
   );
 }
 

@@ -353,6 +353,7 @@
     "archiveOpenData": "Daten öffnen",
     "ledgerTitle": "Transaktionsverlauf",
     "ledgerEmpty": "Noch keine Transaktionen.",
+    "ledgerLoadError": "Laden fehlgeschlagen. Bitte erneut versuchen.",
     "ledgerDate": "Datum",
     "ledgerType": "Vorgang",
     "ledgerAmount": "Betrag",

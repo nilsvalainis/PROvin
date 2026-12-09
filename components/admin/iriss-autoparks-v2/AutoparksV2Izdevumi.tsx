@@ -36,7 +36,7 @@ export function AutoparksV2Izdevumi({ carId }: CabinetPaneProps) {
     else setError("Neizdevās saglabāt");
   }
 
-  if (!v) return error ? <p className="ap2-err">{error}</p> : null;
+  if (!v) return error ? <p className="ap2-err" role="alert">{error}</p> : null;
   return (
     <div className="ap2-pane">
       <div className="ap2-card">
@@ -107,7 +107,7 @@ export function AutoparksV2Izdevumi({ carId }: CabinetPaneProps) {
           </div>
         ) : null}
       </div>
-      {error ? <p className="ap2-err">{error}</p> : null}
+      {error ? <p className="ap2-err" role="alert">{error}</p> : null}
     </div>
   );
 }
