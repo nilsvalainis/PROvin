@@ -1,3 +1,7 @@
+import {
+  hasPurchaseConversionFired,
+  markPurchaseConversionFired,
+} from "@/lib/browser-purchase-dedupe";
 import { getGtag } from "@/lib/google-consent";
 
 /** Google Ads konteinera ID (publisks). Viens gtag.js kopā ar GA4. */
@@ -23,15 +27,17 @@ export function googleAdsPurchaseStorageKey(transactionId: string): string {
 export function hasFiredGoogleAdsPurchase(
   storage: Pick<Storage, "getItem">,
   transactionId: string,
+  nowMs = Date.now(),
 ): boolean {
-  return storage.getItem(googleAdsPurchaseStorageKey(transactionId)) === "1";
+  return hasPurchaseConversionFired(storage, googleAdsPurchaseStorageKey(transactionId), nowMs);
 }
 
 export function markGoogleAdsPurchaseFired(
   storage: Pick<Storage, "setItem">,
   transactionId: string,
+  nowMs = Date.now(),
 ): void {
-  storage.setItem(googleAdsPurchaseStorageKey(transactionId), "1");
+  markPurchaseConversionFired(storage, googleAdsPurchaseStorageKey(transactionId), nowMs);
 }
 
 export function shouldFireGoogleAdsPurchase(args: {

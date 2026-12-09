@@ -2,15 +2,17 @@
 
 import { useEffect } from "react";
 import { PROVIN_CONSENT_UPDATED_EVENT } from "@/lib/cookie-consent";
-import { trackMetaPurchase } from "@/lib/meta-pixel";
+import {
+  hasPurchaseConversionFired,
+  markPurchaseConversionFired,
+} from "@/lib/browser-purchase-dedupe";
+import { metaPurchaseStorageKey, trackMetaPurchase } from "@/lib/meta-pixel";
 import { applyThanksSessionUrlCleanup, thanksUrlIsSafeForPixels } from "@/lib/thanks-session";
 
 type Props = {
   transactionId: string;
   value: number;
 };
-
-const FIRED_PREFIX = "provin_meta_purchase_";
 
 /**
  * /paldies: one Purchase with eventID = Stripe checkout session id.
@@ -20,14 +22,15 @@ export function MetaPurchaseConversion({ transactionId, value }: Props) {
   useEffect(() => {
     if (!transactionId || !Number.isFinite(value) || value <= 0) return;
 
-    const key = `${FIRED_PREFIX}${transactionId}`;
+    const key = metaPurchaseStorageKey(transactionId);
     const tryFire = () => {
-      if (typeof window === "undefined" || typeof sessionStorage === "undefined") return false;
+      if (typeof window === "undefined") return false;
       applyThanksSessionUrlCleanup(window.location.href);
       if (!thanksUrlIsSafeForPixels(window.location.href)) return false;
-      if (sessionStorage.getItem(key) === "1") return true;
+      const storage = typeof localStorage !== "undefined" ? localStorage : null;
+      if (hasPurchaseConversionFired(storage, key)) return true;
       const ok = trackMetaPurchase({ eventId: transactionId, value });
-      if (ok) sessionStorage.setItem(key, "1");
+      if (ok) markPurchaseConversionFired(storage, key);
       return ok;
     };
 
