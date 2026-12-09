@@ -22,7 +22,7 @@ function Check({ on }: { on: boolean }) {
       }`}
     >
       {on ? (
-        <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M2.5 6.2 5 8.5l4.5-5" />
         </svg>
       ) : null}

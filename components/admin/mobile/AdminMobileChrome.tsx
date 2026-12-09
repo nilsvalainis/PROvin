@@ -574,7 +574,15 @@ export function AdminMobileActionDock({
             );
             if (a.href && !a.disabled) {
               return (
-                <a key={a.id} href={a.href} target="_blank" rel="noopener noreferrer" className="am-press" data-amx-primary={a.primary ? "true" : undefined}>
+                <a
+                  key={a.id}
+                  href={a.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={a.label}
+                  className="am-press"
+                  data-amx-primary={a.primary ? "true" : undefined}
+                >
                   {inner}
                 </a>
               );
@@ -612,7 +620,7 @@ export function AdminMobileActionDock({
           const cls = `am-press flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[var(--am-ink)] disabled:opacity-35`;
           if (a.href && !a.disabled) {
             return (
-              <a key={a.id} href={a.href} target="_blank" rel="noopener noreferrer" className={cls}>
+              <a key={a.id} href={a.href} target="_blank" rel="noopener noreferrer" aria-label={a.label} className={cls}>
                 {inner}
               </a>
             );

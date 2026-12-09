@@ -12,7 +12,7 @@ function KindIcon({ kind }: { kind: IrissSaitesKind }) {
   if (kind === "logistika") {
     return (
       <span className="iriss-saite-ic logistika" aria-hidden>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M3 6h11v10H3zM14 10h4l3 3v3h-7" />
           <circle cx="7" cy="17.5" r="1.8" />
           <circle cx="17" cy="17.5" r="1.8" />
@@ -23,7 +23,7 @@ function KindIcon({ kind }: { kind: IrissSaitesKind }) {
   if (kind === "autoparks") {
     return (
       <span className="iriss-saite-ic autoparks" aria-hidden>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M5 16V12l2-5h10l2 5v4M5 16h14M5 16v2M19 16v2" />
           <circle cx="8" cy="13" r="0.8" />
           <circle cx="16" cy="13" r="0.8" />
@@ -33,7 +33,7 @@ function KindIcon({ kind }: { kind: IrissSaitesKind }) {
   }
   return (
     <span className="iriss-saite-ic pasutijums" aria-hidden>
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M7 3h7l4 4v14H7z" />
         <path d="M14 3v4h4M10 12h5M10 16h5" />
       </svg>

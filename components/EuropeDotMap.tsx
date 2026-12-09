@@ -40,7 +40,7 @@ export function EuropeDotMap({ className = "", packets = true }: { className?: s
 
   return (
     <div ref={ref} className={`eu-map ${className}`.trim()} aria-hidden>
-      <svg className="eu-map-dots" viewBox={EU_MAP_VIEWBOX} focusable="false">
+      <svg className="eu-map-dots" viewBox={EU_MAP_VIEWBOX} focusable="false" aria-hidden>
         <path
           d={RUN_PATH}
           fill="none"
@@ -50,7 +50,7 @@ export function EuropeDotMap({ className = "", packets = true }: { className?: s
           strokeDasharray={`0 ${EU_MAP_STEP}`}
         />
       </svg>
-      <svg className="eu-map-fx" viewBox={EU_MAP_VIEWBOX} focusable="false">
+      <svg className="eu-map-fx" viewBox={EU_MAP_VIEWBOX} focusable="false" aria-hidden>
         {packets ? <style>{PACKET_KEYFRAMES}</style> : null}
         {packets
           ? EU_MAP_PACKETS.map((p, n) => (

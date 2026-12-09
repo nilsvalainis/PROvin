@@ -399,6 +399,7 @@ export function OrderForm({
                 value={vin}
                 className={step === 1 ? firstStepVinInputClassDefault : secondStepVinInputClassDefault}
                 placeholder={step === 1 ? t("vinPlaceholderStep1") : t("vinPlaceholder")}
+                aria-label={step === 1 ? t("vinLabel") : undefined}
                 onChange={(e) => {
                   setVin(sanitizeVinInput(e.target.value));
                 }}
@@ -473,6 +474,7 @@ export function OrderForm({
                 value={listingUrl}
                 className={step === 1 ? firstStepListingInputClassDefault : inputBase}
                 placeholder={step === 1 ? t("listingPlaceholderStep1") : t("urlPlaceholder")}
+                aria-label={step === 1 ? t("listingLabel") : undefined}
                 onChange={(e) => setListingUrl(e.target.value)}
               />
             </>

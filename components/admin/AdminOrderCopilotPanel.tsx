@@ -314,7 +314,7 @@ export function AdminOrderCopilotTrigger({
         <Loader2 className="h-5 w-5 animate-spin text-slate-600" aria-hidden />
       ) : rail ? (
         <span className="provin-rail-v1-glyph flex h-7 w-7 items-center justify-center" aria-hidden>
-          <svg className="block h-5 w-5 max-h-5 max-w-5" viewBox="0 0 24 24">
+          <svg className="block h-5 w-5 max-h-5 max-w-5" viewBox="0 0 24 24" aria-hidden>
             <defs>
               <linearGradient id="provin-copilot-trigger-rail" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="#3b82f6" />
@@ -970,7 +970,7 @@ export function AdminOrderCopilotPanel({
             title="Samazināt - turpini darbu"
             onClick={() => setMinimized(true)}
           >
-            <Minimize2 className="h-4 w-4" />
+            <Minimize2 className="h-4 w-4" aria-hidden />
           </button>
           <button
             type="button"
@@ -979,7 +979,7 @@ export function AdminOrderCopilotPanel({
             title={busy ? "Kamēr strādā - tikai samazina" : "Aizvērt"}
             onClick={requestClose}
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
       </div>

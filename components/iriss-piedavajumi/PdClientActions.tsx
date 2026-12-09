@@ -138,7 +138,7 @@ export function PdClientActionsView(p: PdClientActionsViewProps) {
         <div className={`rounded-2xl px-4 py-5 text-center ${approved ? "bg-[#ecfdf3]" : "bg-white shadow-[inset_0_0_0_1px_#e4e4e7]"}`} role="status">
           {approved ? (
             <span className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#047857] text-white" aria-hidden="true">
-              <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.4}>
+              <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
                 <path d="M5 10.5l3.2 3.2L15 7" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>

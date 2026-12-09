@@ -56,7 +56,7 @@ export function IrissSludinajumiScrimPanel({
             <div className="flex shrink-0 items-center gap-1">
               {headerRight}
               <button type="button" aria-label="Aizvērt" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full bg-[var(--slud-fill)]">
-                <X className="h-4 w-4" strokeWidth={STROKE} />
+                <X className="h-4 w-4" strokeWidth={STROKE} aria-hidden />
               </button>
             </div>
           </div>
