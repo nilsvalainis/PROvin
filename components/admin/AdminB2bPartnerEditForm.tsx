@@ -2,7 +2,7 @@
 
 import { AdminSaveButton } from "@/components/admin/AdminSaveButton";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { ADMIN_SAVED_FLASH_MS } from "@/lib/admin-save-state";
 import { ADMIN_B2B_BTN, AdminB2bActionLabel } from "@/components/admin/AdminB2bAction";
 import {
@@ -53,6 +53,37 @@ export function AdminB2bPartnerEditForm({
     return () => window.clearTimeout(t);
   }, [saved]);
   const [deleting, setDeleting] = useState(false);
+  const savedSnapshotRef = useRef(
+    JSON.stringify({
+      companyName: partner.companyName,
+      companyReg: partner.companyReg,
+      companyAddress: partner.companyAddress,
+      contactName: partner.contactName,
+      email: partner.email,
+      phone: partner.phone,
+      status: partner.status,
+      dealerEnabled: partner.dealerEnabled === true,
+      priceBusiness1: centsToEuroInput(partner.prices?.business1 ?? null),
+      priceBusiness10: centsToEuroInput(partner.prices?.business10 ?? null),
+      priceDealer1: centsToEuroInput(partner.prices?.dealer1 ?? null),
+      priceDealer10: centsToEuroInput(partner.prices?.dealer10 ?? null),
+    }),
+  );
+  const formDirty = useMemo(() => {
+    const { password: _password, ...rest } = form;
+    void _password;
+    return JSON.stringify(rest) !== savedSnapshotRef.current;
+  }, [form]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!formDirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [formDirty]);
 
   const set = (key: keyof typeof form) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const value =
@@ -65,6 +96,7 @@ export function AdminB2bPartnerEditForm({
   };
 
   const onSubmit = async () => {
+    if (busy) return;
     setBusy(true);
     setError("");
     setSaved(false);
@@ -105,7 +137,13 @@ export function AdminB2bPartnerEditForm({
         setError(adminPartnerApiError(data.error));
         return;
       }
-      setForm((prev) => ({ ...prev, password: "" }));
+      setForm((prev) => {
+        const next = { ...prev, password: "" };
+        const { password: _password, ...rest } = next;
+        void _password;
+        savedSnapshotRef.current = JSON.stringify(rest);
+        return next;
+      });
       setSaved(true);
       router.refresh();
     } catch {

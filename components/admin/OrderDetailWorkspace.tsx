@@ -48,6 +48,10 @@ import { MOBILE_DEALER_SEND_EVENT, MobileDealerOrderPanel } from "@/components/a
 import { MobileOrderMoreSheet, type MobileOrderMoreGroup } from "@/components/admin/mobile/MobileOrderMoreSheet";
 import { generateAuctionArchiveReportPdf } from "@/components/admin/AdminAuctionArchiveReport";
 import { AdminMobileGlassSaveStatus } from "@/components/admin/mobile/AdminMobileGlass";
+import {
+  workspaceAdminSaveButtonState,
+  workspaceSaveIndicatorSaved,
+} from "@/lib/admin-workspace-save-indicator";
 import { AdminClientReportLinkControl } from "@/components/admin/AdminClientReportLinkControl";
 import { isDealerDataAutoFetchOrder } from "@/lib/dealer-data-job-types";
 import { AdminCcVinSourceBlock } from "@/components/admin/AdminCcVinSourceBlock";
@@ -7894,11 +7898,11 @@ export function OrderDetailWorkspace({
           // 03.12 (2. kārta): «Saglabāts» virsraksta rindā labajā pusē (agrāk - atsevišķa gandrīz tukša rinda).
           trailing={
             <AdminMobileGlassSaveStatus
-              saved={
-                (workspaceAutosaveStatus === "idle" || workspaceAutosaveStatus === "saved" || workspaceSaveFlash) &&
-                workspaceAutosaveStatus !== "error" &&
-                !workspaceSaveBusy
-              }
+              saved={workspaceSaveIndicatorSaved({
+                autosaveStatus: workspaceAutosaveStatus,
+                saveServerOk: workspaceSaveServerOk,
+                saveBusy: workspaceSaveBusy,
+              })}
               failed={workspaceAutosaveStatus === "error"}
               busy={workspaceSaveBusy || workspaceAutosaveStatus === "saving"}
               onSave={saveWorkspaceNow}
@@ -7969,16 +7973,13 @@ export function OrderDetailWorkspace({
             shortcut
             className="max-md:hidden"
             disabled={!workspaceHydrated}
-            state={
-              workspaceSaveBusy
-                ? "saving"
-                : workspaceAutosaveStatus === "error" ||
-                    (workspaceSaveFlash && orderDraftPersistenceEnabled && !workspaceSaveServerOk)
-                  ? "error"
-                  : workspaceSaveFlash
-                    ? "saved"
-                    : "idle"
-            }
+            state={workspaceAdminSaveButtonState({
+              saveBusy: workspaceSaveBusy,
+              autosaveStatus: workspaceAutosaveStatus,
+              saveFlash: workspaceSaveFlash,
+              saveServerOk: workspaceSaveServerOk,
+              orderDraftPersistenceEnabled,
+            })}
             onSave={() => {
               setWorkspaceSaveBusy(true);
               void persistWorkspaceSnapshot().finally(() => setWorkspaceSaveBusy(false));

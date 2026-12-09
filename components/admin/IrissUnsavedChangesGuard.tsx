@@ -10,6 +10,7 @@ import {
   irissInternalAdminHref,
 } from "@/lib/iriss-unsaved-changes";
 import type { IrissOrderSaveResult } from "@/lib/iriss-order-section-save";
+import { registerIrissUnsavedNavBridge } from "@/lib/iriss-unsaved-nav-bridge";
 
 const dialogBtn =
   "inline-flex h-10 min-h-10 items-center justify-center rounded-[10px] border border-[var(--iriss-line)] bg-white px-3 text-[12.5px] font-semibold text-[var(--iriss-ink)] shadow-[0_1px_2px_#0000000d] transition hover:bg-[var(--iriss-surface-2)] disabled:opacity-40";
@@ -56,6 +57,23 @@ export function IrissUnsavedChangesGuard({
     if (!result.ok) return;
     leave();
   }, [leave, onSave]);
+
+  useEffect(() => {
+    registerIrissUnsavedNavBridge({
+      interceptNavigate(href: string) {
+        if (!dirtyRef.current || bypassRef.current) return false;
+        const internal = irissInternalAdminHref(href);
+        if (!internal) return false;
+        const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        if (internal === current) return false;
+        pendingHref.current = internal;
+        pendingBack.current = false;
+        setOpen(true);
+        return true;
+      },
+    });
+    return () => registerIrissUnsavedNavBridge(null);
+  }, []);
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {

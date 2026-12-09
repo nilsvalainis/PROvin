@@ -9,6 +9,22 @@ export const AP2_RETRY_DELAYS_MS = [1_000, 3_000, 8_000] as const;
 let pending = 0;
 let guardOn = false;
 
+export function ap2PendingPatchCount(): number {
+  return pending;
+}
+
+/** Gaida visus in-flight PATCH (cilnes maiņa, navigācija). */
+export function ap2WaitPendingPatches(): Promise<void> {
+  if (pending <= 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const step = () => {
+      if (pending <= 0) resolve();
+      else window.setTimeout(step, 40);
+    };
+    step();
+  });
+}
+
 function onBeforeUnload(e: BeforeUnloadEvent) {
   if (pending <= 0) return;
   e.preventDefault();
