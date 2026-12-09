@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
+import { Z_INDEX_TW } from "@/lib/z-index";
 
 export function AdminBodyPortal({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -52,7 +53,7 @@ export function AdminAnchoredSheet({
           <button
             type="button"
             aria-label={closeLabel}
-            className="fixed inset-0 z-30 bg-black/38"
+            className={`fixed inset-0 ${Z_INDEX_TW.listScrim} bg-black/38`}
             {...backdropClose}
           />
           <div className={mobileClassName}>{children()}</div>

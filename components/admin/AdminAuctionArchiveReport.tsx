@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 /**
  * «Izsoļu arhīvs» kā ATSEVIŠĶS PDF/pakalpojums jebkuram pasūtījumam (Nils 23.11, 3. punkts).
  * Papildus piedāvājumam «dīlera datu vietā» (sūtīšanas loga 4. situācija paliek kā ir).
@@ -538,7 +539,7 @@ export function AdminAuctionArchiveSendDialog({
   const dialog = (
     <div
       data-auction-archive-send-dialog
-      className="fixed inset-0 z-[80] flex bg-black/40 sm:items-center sm:justify-center sm:p-3"
+      className={`fixed inset-0 ${Z_INDEX_TW.modal} flex bg-black/40 sm:items-center sm:justify-center sm:p-3`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="auction-archive-send-title"

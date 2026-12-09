@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 /**
  * Dīlera atskaites foto (Nils 27.11.2026): atsauces uz jebkuras pasūtījuma galerijas bildēm + augšupielāde.
  * Katrai: Blur / Titulbilde / Sūtīt klientam. Oriģināls galerijā paliek; «Noņemt» to neaiztiek.
@@ -262,7 +263,7 @@ export function AdminDealerPhotoPicker({
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center" role="dialog" aria-modal="true" aria-label="Foto no galerijām">
+    <div className={`fixed inset-0 ${Z_INDEX_TW.modal} flex items-end justify-center bg-black/40 sm:items-center`} role="dialog" aria-modal="true" aria-label="Foto no galerijām">
       <div className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-t-xl bg-[var(--admin-field-bg,#fff)] sm:rounded-xl">
         <div className="flex items-center justify-between gap-2 border-b border-[var(--admin-border-subtle)] px-3 py-2">
           <p className="text-[13px] font-semibold text-[var(--admin-field-text)]">No galerijām</p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useMemo, useState } from "react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useHoldAdminOverlayCover } from "@/lib/admin-overlay-cover";
@@ -71,7 +72,7 @@ export function AdminCommonPhrasesDrawer({
     <>
       <button
         type="button"
-        className="fixed inset-0 z-[55] bg-black/30"
+        className={`fixed inset-0 ${Z_INDEX_TW.drawerBackdrop} bg-black/30`}
         aria-label="Aizvērt frāzes"
         {...backdropClose}
       />

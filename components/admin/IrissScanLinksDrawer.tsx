@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { ExternalLink, Plus, X } from "lucide-react";
 import { useRef } from "react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -109,7 +110,7 @@ export function IrissScanLinksDrawer({
   const backdropClose = useModalBackdropClose(onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[140] flex items-end justify-center bg-black/40 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6" {...backdropClose} role="presentation">
+    <div className={`fixed inset-0 ${Z_INDEX_TW.modalTop} flex items-end justify-center bg-black/40 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6`} {...backdropClose} role="presentation">
       <div
         role="dialog"
         aria-modal="true"

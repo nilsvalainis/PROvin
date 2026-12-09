@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useCallback, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { AdminFlashMaxReviewPanel } from "@/components/admin/AdminFlashMaxReviewPanel";
@@ -324,7 +325,7 @@ export function AdminFactCheckPanel({
       title="Faktu pārbaude - labojumi"
       onClose={() => setReviewOpen(false)}
       maxWidthClass="sm:max-w-2xl"
-      zClass="z-[75]"
+      zClass={Z_INDEX_TW.dockOverlay}
       footer={
         <button
           type="button"
@@ -441,7 +442,7 @@ export function AdminFactCheckPublishConfirm({
   const backdropClose = useModalBackdropClose(onBack);
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 p-3 sm:items-center"
+      className={`fixed inset-0 ${Z_INDEX_TW.modalHigh} flex items-end justify-center bg-black/40 p-3 sm:items-center`}
       role="presentation"
       {...backdropClose}
     >

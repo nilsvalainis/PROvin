@@ -17,7 +17,7 @@ describe("IRISS pasūtījumu statusa izvēlne (atvērta)", () => {
     expect(html).toContain('data-iriss-anchored-popover=""');
     expect(html).toContain("iriss-ov-menu-portal");
     expect(html).toContain("fixed");
-    expect(html).toContain("z-[200]");
+    expect(html).toContain("z-[70]");
     expect(html).toContain("top:156px");
     expect(html).toContain("left:234px");
     for (const label of ["Meklējam", "Piedāvāts", "Rezervēts", "Ceļā", "Pārdots"]) expect(text).toContain(label);
@@ -27,7 +27,7 @@ describe("IRISS pasūtījumu statusa izvēlne (atvērta)", () => {
       expect(text.replace(/\s+/g, "")).toContain(label);
     }
     expect(IRISS_PASUTIJUMI_STATUS_MENU_CLASS).toContain("fixed");
-    expect(IRISS_ANCHORED_POPOVER_Z).toBe(200);
+    expect(IRISS_ANCHORED_POPOVER_Z).toBe(70);
   });
 
   it("novieto izvēlni zem pogas, lai nākamā rinda to neapgrieztu", () => {

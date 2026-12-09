@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { AdminSaveButton, useSaveMessageState } from "@/components/admin/AdminSaveButton";
 import { ArrowLeft, FileDown, Plus } from "lucide-react";
 import Link from "next/link";
@@ -2433,7 +2434,7 @@ export function IrissPasutijumsEditor({
       ) : null}
 
       {pdfRetryBar ? (
-        <div className="fixed inset-x-0 bottom-0 z-[195] border-t border-slate-200 bg-white/98 p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className={`fixed inset-x-0 bottom-0 ${Z_INDEX_TW.editorDock} border-t border-slate-200 bg-white/98 p-3 shadow-[0_-4px_20px_rgba(0,0,0,0.12)] pb-[max(0.75rem,env(safe-area-inset-bottom))]`}>
           <p className="text-center text-[12px] leading-snug text-slate-800">
             Ja PDF neparādījās vai pārlūks bloķēja lejupielādi,{" "}
             <a
@@ -2457,7 +2458,7 @@ export function IrissPasutijumsEditor({
 
       {offerDeleteConfirmOpen ? (
         <div
-          className="fixed inset-0 z-[138] flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
+          className={`fixed inset-0 ${Z_INDEX_TW.editorModalMid} flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6`}
           {...offerDeleteBackdropClose}
           role="presentation"
         >
@@ -2496,7 +2497,7 @@ export function IrissPasutijumsEditor({
 
       {deleteConfirmOpen ? (
         <div
-          className="fixed inset-0 z-[130] flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
+          className={`fixed inset-0 ${Z_INDEX_TW.modalHigher} flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6`}
           {...deleteBackdropClose}
           role="presentation"
         >

@@ -3,6 +3,7 @@
 import { useEffect, useId, type ReactNode } from "react";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
 import { useVisualViewportHeight } from "@/lib/use-visual-viewport-height";
+import { Z_INDEX_TW } from "@/lib/z-index";
 
 /**
  * Modālis, kas strādā arī telefonā (Nils 07.11: tiesību logs nebija ritināms, pogas nesasniedzamas).
@@ -18,7 +19,7 @@ export function AdminResponsiveModal({
   footer,
   children,
   maxWidthClass = "sm:max-w-md",
-  zClass = "z-50",
+  zClass = Z_INDEX_TW.modal,
 }: {
   open: boolean;
   title: ReactNode;

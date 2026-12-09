@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -219,7 +220,7 @@ function AdminGlobalSearchPanel() {
     <>
       {open ? (
         <div
-          className="fixed inset-0 z-[130] flex flex-col bg-[var(--am-bg,#e9ecf1)] md:block md:bg-black/20 md:p-8"
+          className={`fixed inset-0 ${Z_INDEX_TW.globalSearch} flex flex-col bg-[var(--am-bg,#e9ecf1)] md:block md:bg-black/20 md:p-8`}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) close();
           }}

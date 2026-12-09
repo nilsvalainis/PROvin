@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { Car, ClipboardPaste, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -168,7 +169,7 @@ export function IrissOfferSourceSheet({ onClose, onOpen, onOpenLink }: Props) {
   const backdropClose = useModalBackdropClose(onClose);
 
   return (
-    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/40 sm:items-center sm:p-6" role="presentation" {...backdropClose}>
+    <div className={`fixed inset-0 ${Z_INDEX_TW.modalHigher} flex items-end justify-center bg-black/40 sm:items-center sm:p-6`} role="presentation" {...backdropClose}>
       <div
         role="dialog"
         aria-modal="true"

@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { Loader2, MoreHorizontal } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -338,7 +339,7 @@ export function AdminUnpaidOrdersPanel({
 
       {preview ? (
         <AdminBodyPortal>
-          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
+          <div className={`fixed inset-0 ${Z_INDEX_TW.modal} flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4`}>
             <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5">
               <p className="text-[15px] font-semibold text-[#1d1d1f]">Atgādinājums</p>
               <p className="mt-1 text-[13px] text-[#8e8e93]">

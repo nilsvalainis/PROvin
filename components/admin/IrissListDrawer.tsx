@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ClipboardList, Download, EyeOff, ExternalLink, FilePlus2, RotateCcw, Star, Warehouse, X } from "lucide-react";
 import Link from "next/link";
@@ -234,7 +235,7 @@ export function IrissListDrawer({
       aria-modal="true"
       aria-label={v.title || "Sludinājums"}
       style={{ backgroundColor: "var(--iriss-bg)" }}
-      className="iriss-slud fixed inset-0 z-[60] flex w-full flex-col touch-manipulation sm:inset-y-0 sm:right-0 sm:left-auto sm:max-w-[680px] sm:shadow-[-12px_0_32px_rgba(0,0,0,.14)]"
+      className={`iriss-slud fixed inset-0 ${Z_INDEX_TW.drawer} flex w-full flex-col touch-manipulation sm:inset-y-0 sm:right-0 sm:left-auto sm:max-w-[680px] sm:shadow-[-12px_0_32px_rgba(0,0,0,.14)]`}
     >
       {/* Galvene: avots, pārslēgšana, favorīts / slēpt, aizvērt (vienmēr redzama). */}
       <div className="flex shrink-0 items-center gap-2 bg-[var(--iriss-surface)] px-3 pb-2.5 pt-[max(10px,env(safe-area-inset-top))] shadow-[0_1px_0_var(--iriss-line)] sm:px-5 sm:pt-3">

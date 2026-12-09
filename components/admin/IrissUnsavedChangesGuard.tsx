@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -106,7 +107,7 @@ export function IrissUnsavedChangesGuard({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#0f172a66] p-4" role="presentation">
+    <div className={`fixed inset-0 ${Z_INDEX_TW.modalGuard} flex items-center justify-center bg-[#0f172a66] p-4`} role="presentation">
       <div
         role="dialog"
         aria-modal="true"

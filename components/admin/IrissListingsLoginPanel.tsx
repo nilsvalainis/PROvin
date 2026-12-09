@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { useEffect, useState } from "react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
 import { useAdminScrollLock } from "@/lib/admin-scroll-lock";
@@ -150,7 +151,7 @@ function IrissListingsLoginDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[140] flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6"
+      className={`fixed inset-0 ${Z_INDEX_TW.modalTop} flex items-end justify-center bg-black/45 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6`}
       {...backdropClose}
       role="presentation"
     >

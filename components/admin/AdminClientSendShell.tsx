@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import type { HTMLAttributes, ReactNode, RefObject } from "react";
 import { messageTemplatesDocFromOverrides } from "@/lib/messages/shared-block-vars";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
@@ -206,7 +207,7 @@ export function AdminClientSendShell({
   return (
     <div
       {...dialogAttr}
-      className="fixed inset-0 z-[80] flex bg-black/40 sm:items-center sm:justify-center sm:p-3"
+      className={`fixed inset-0 ${Z_INDEX_TW.modal} flex bg-black/40 sm:items-center sm:justify-center sm:p-3`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}

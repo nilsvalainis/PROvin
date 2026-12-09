@@ -1,7 +1,8 @@
 import { IRISS_ORDER_STAGES, IRISS_ORDER_STAGE_LV, IRISS_ORDER_STAGE_SEARCH_LV, type IrissOrderStage } from "@/lib/iriss-pasutijumi-types";
+import { Z_INDEX_TW } from "@/lib/z-index";
 
 export const IRISS_PASUTIJUMI_STATUS_MENU_CLASS =
-  "iriss-ov-menu iriss-ov-menu-portal fixed z-[200] min-w-[8.5rem] overflow-hidden rounded-2xl bg-[var(--s1,#fff)] py-1 text-[var(--ink,#0b0c10)] shadow-[var(--gsh,0_8px_22px_rgba(16,24,40,0.12))]";
+  `iriss-ov-menu iriss-ov-menu-portal fixed ${Z_INDEX_TW.menuPortal} min-w-[8.5rem] overflow-hidden rounded-2xl bg-[var(--s1,#fff)] py-1 text-[var(--ink,#0b0c10)] shadow-[var(--gsh,0_8px_22px_rgba(16,24,40,0.12))]`;
 
 export function IrissPasutijumiStatusMenuItems({
   currentStatus,

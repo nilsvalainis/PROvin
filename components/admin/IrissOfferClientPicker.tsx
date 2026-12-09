@@ -1,5 +1,6 @@
 "use client";
 
+import { Z_INDEX_TW } from "@/lib/z-index";
 import { ChevronDown, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useModalBackdropClose } from "@/hooks/useModalBackdropClose";
@@ -93,7 +94,7 @@ export function IrissOfferClientPicker({ value, onChange, lockedName, disabled =
       </button>
       {open ? (
         <div
-          className="fixed inset-0 z-[130] flex items-end justify-center bg-black/40 sm:items-center sm:p-6"
+          className={`fixed inset-0 ${Z_INDEX_TW.modalHigher} flex items-end justify-center bg-black/40 sm:items-center sm:p-6`}
           role="presentation"
           {...backdropClose}
         >
