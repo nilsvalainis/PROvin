@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "updated": "2026-12-04",
+  "entries": [
+    {
+      "id": "pro-order-draft",
+      "dataTypes": ["email", "phone", "name", "vin", "files"],
+      "location": "PRO pasūtījuma darba zona: Vercel Blob `ADMIN_ORDER_DRAFT_BLOB_PREFIX` (piem. `admin-order-drafts/<sessionId>.json`) vai FS `.data/admin-order-drafts/`",
+      "anchorFiles": ["lib/admin-order-draft-store.ts"],
+      "markers": ["customerEmail", "customerPhone", "customerName", "ADMIN_ORDER_DRAFT_BLOB_PREFIX"],
+      "retention": "Nav automātiska termiņa. Dienas backups (`admin-drafts-daily-backup`) glabā snapshot; grāmatvedībai atsevišķi.",
+      "deletionPath": "Nav pilna GDPR dzēšanas API. Atsevišķi foto/PDF: admin API (`deleteSourceBlockPhoto`, `deleteSourcePdfBlobs`, u.c.). Demo pasūtījumam: UI «Dzēst visus demo datus».",
+      "exportPath": "Admin «Eksports JSON» (`GET /api/admin/orders/export`) - tikai autentificētam personālam."
+    },
+    {
+      "id": "pro-order-satellites",
+      "dataTypes": ["email", "vin", "files"],
+      "location": "Blob/FS zem tā paša draft prefiksa: `client_marks/`, `client_report_links/`, `order_dropbox/`, avotu foto/PDF mapes, `client-report-sends/` arhīvs",
+      "anchorFiles": ["lib/order-client-marks-store.ts", "lib/client-report-link-store.ts", "lib/order-dropbox.ts", "lib/client-report-sends.ts"],
+      "markers": ["client_marks", "client_report_links", "order_dropbox", "client-report-sends"],
+      "retention": "Kopā ar pasūtījuma melnrakstu, bez atsevišķa TTL.",
+      "deletionPath": "Daļēji ar foto/PDF dzēšanu pa `sessionId`; nav garantētas kaskādes dzēšanas visam pasūtījumam.",
+      "exportPath": "Caur admin pasūtījuma eksportu / manuālu Blob/Dropbox."
+    },
+    {
+      "id": "pro-dropbox-folders",
+      "dataTypes": ["vin", "files"],
+      "location": "Dropbox `PROV_ORDERS_DROPBOX_ROOT` (noklus. `/_PROv`): AUDITI | MINI | BUSINESS | DILERA DATI - mapes bez vārda/e-pasta nosaukumā",
+      "anchorFiles": ["lib/order-dropbox-folder.ts", "lib/order-photo-dropbox.ts"],
+      "markers": ["PROV_ORDERS_DROPBOX_ROOT", "Personas datus"],
+      "retention": "Nav automātiska dzēšanas produktā; operatīvā arhīva politika ārpus koda.",
+      "deletionPath": "Nav automatizētas mapes dzēšanas pēc GDPR pieprasījuma.",
+      "exportPath": "Dropbox admin / manuāli."
+    },
+    {
+      "id": "client-report-public-link",
+      "dataTypes": ["vin", "files"],
+      "location": "Publiska saite `/{locale}/atskaite/<token>`; PDF privāts Blob. Tokens tikai kā sha256 indeksā.",
+      "anchorFiles": ["lib/client-report-link.ts", "lib/client-report-link-store.ts"],
+      "markers": ["CLIENT_REPORT_LINK_DEFAULT_TTL_DAYS", "access: \"private\"", "tokenHash"],
+      "retention": "Noklusējums 30 d. (`CLIENT_REPORT_LINK_TTL_DAYS`). Atsaucama admin nosūtīšanā.",
+      "deletionPath": "`revokeActiveLinks` / jauna saite; pasūtījuma melnraksts paliek.",
+      "exportPath": "Klients lejupielādē PDF no saites; pilns datu eksports - nav."
+    },
+    {
+      "id": "client-link-checkout",
+      "dataTypes": ["email", "phone", "vin"],
+      "location": "Blob `client_links/<tokenHash>.json` + publiska `/s/<token>` maksājuma forma",
+      "anchorFiles": ["lib/client-link.ts", "lib/client-link-store.ts"],
+      "markers": ["CLIENT_LINK_DEFAULT_VALIDITY_HOURS", "recipient", "tokenHash"],
+      "retention": "Derīgums 1-168 h (noklus. 48 h).",
+      "deletionPath": "Beidzas `expiresAt`; nav masveida tīrīšanas cron.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "listing-peek",
+      "dataTypes": ["email", "phone", "vin", "files"],
+      "location": "Blob `listing-peeks/index.json` vai `.data/listing-peeks/`; foto `listing-peek-photos/`",
+      "anchorFiles": ["lib/listing-peek-store.ts", "lib/listing-peek-photo-bytes.ts"],
+      "markers": ["MAX_ENTRIES", "COOLDOWN_MS", "BLOB_PATHNAME"],
+      "retention": "Maks. 500 ieraksti (vecākie kritumu); 7 d. cooldown vienam e-pastam/tālrunim.",
+      "deletionPath": "Tikai foto noņemšana admin; nav ieraksta dzēšanas API.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "quick-eval",
+      "dataTypes": ["email", "phone", "vin"],
+      "location": "Blob `quick-evals/<peekId>.json`",
+      "anchorFiles": ["lib/quick-eval-store.ts", "app/api/cron/quick-eval-cleanup/route.ts"],
+      "markers": ["quick-evals/", "cleanupExpiredQuickEvals"],
+      "retention": "Darba zona 30 d. pēc cron; kontakti listing-peek paliek.",
+      "deletionPath": "Cron `quick-eval-cleanup` dzēš dokumentu; ne listing-peek.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "unpaid-reminder",
+      "dataTypes": ["email", "vin"],
+      "location": "Blob/FS `unpaid_reminders/v1.json`",
+      "anchorFiles": ["lib/admin-unpaid-reminder-store.ts", "lib/admin-unpaid-orders-core.ts"],
+      "markers": ["UNPAID_REMINDER_STORE_TTL_MS", "UNPAID_REMINDER_LINK_TTL_MS"],
+      "retention": "Ieraksts līdz 30 d.; publiskā `/apmaksa` saite 72 h.",
+      "deletionPath": "Pēc TTL filtrs saglabāšanā; admin hide.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "b2b-partners",
+      "dataTypes": ["email", "name", "phone"],
+      "location": "Blob `b2b-partners/index.json`, makas `b2b-partner-wallets/`, kredīti `b2b-partner-credits/`",
+      "anchorFiles": ["lib/b2b-partner-store.ts", "lib/b2b-wallet-store.ts"],
+      "markers": ["blobPrefix: \"b2b-partners/\"", "normalizePartnerEmail"],
+      "retention": "Kamēr konts aktīvs; sesijas un verifikācijas tokenu TTL (`B2B_EMAIL_VERIFY_TTL_MS`).",
+      "deletionPath": "Admin `deleteB2bPartner` (indekss); makas fails var palikt.",
+      "exportPath": "Partnera kabinets `/api/partner/me`; pilns eksports - nav."
+    },
+    {
+      "id": "b2b-leads",
+      "dataTypes": ["email", "phone", "name"],
+      "location": "Blob `b2b-partner-leads/leads.json`",
+      "anchorFiles": ["lib/b2b-partner-lead-store.ts", "lib/b2b-partner-lead.ts"],
+      "markers": ["B2B_PARTNER_LEADS_MAX", "contactName"],
+      "retention": "Pēdējie 1000 pieteikumi.",
+      "deletionPath": "Nav vienības dzēšanas; tikai kapacitātes nobīde.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "iriss-pasutijumi",
+      "dataTypes": ["email", "phone", "name", "vin", "files"],
+      "location": "Blob `iriss-pasutijumi/<id>.json`, backup prefiksi, foto/attachment Blob ceļi",
+      "anchorFiles": ["lib/iriss-pasutijumi-store.ts", "lib/iriss-pasutijumi-types.ts"],
+      "markers": ["iriss-pasutijumi/", "deleteIrissPasutijums", "markIrissRecordDeleted"],
+      "retention": "Nav termiņa; soft delete ar `deletedAt`.",
+      "deletionPath": "Admin DELETE soft delete; Blob/faili netiek automātiski dzēsti.",
+      "exportPath": "Admin `iriss-pasutijumi/export`."
+    },
+    {
+      "id": "iriss-logistics",
+      "dataTypes": ["email", "phone", "name", "vin"],
+      "location": "Blob `iriss-logistics/` (`orders.json`, `points.json`, `driver-links.json`, u.c.)",
+      "anchorFiles": ["lib/iriss-logistics-store.ts", "lib/iriss-logistics-driver-link-store.ts"],
+      "markers": ["IRISS_LOGISTICS_BLOB_PREFIX", "DRIVER_LINK_TTL_DAYS"],
+      "retention": "Šofera saite 14 d.; token saraksts max 100.",
+      "deletionPath": "Šofera saite: `revokeDriverLinks`; loģistikas pasūtījumi - manuāli.",
+      "exportPath": "Nav datu subjekta eksporta."
+    },
+    {
+      "id": "iriss-staff",
+      "dataTypes": ["email", "name", "ip", "phone"],
+      "location": "Blob `iriss-staff/access.json` (lietotāji, sesijas, audit)",
+      "anchorFiles": ["lib/staff-store.ts", "lib/staff-types.ts"],
+      "markers": ["AUDIT_CAP", "lastLoginIp", "appendStaffAudit"],
+      "retention": "Sesiju idle/max age; audits max 3000 ieraksti.",
+      "deletionPath": "`deleteStaffUser` (lietotājs + sesijas); audits ar e-pastu meta paliek.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "auction-archive-public",
+      "dataTypes": ["email", "vin", "files"],
+      "location": "Publiska `/{locale}/izvele/<token>`; Blob `auction_archive_offers/`",
+      "anchorFiles": ["lib/auction-archive-offer.ts", "lib/auction-archive-offer-store.ts"],
+      "markers": ["AUCTION_ARCHIVE_PUBLIC_SEGMENT", "deleteAuctionArchiveOffer"],
+      "retention": "Atkarīga no piedāvājuma; tokens ar derīgumu.",
+      "deletionPath": "`deleteAuctionArchiveOffer` (admin); jāpārbauda Blob/foto.",
+      "exportPath": "Klients redz vērtējumu lapā."
+    },
+    {
+      "id": "blog-comments",
+      "dataTypes": ["name"],
+      "location": "Blob `blog-comments/<slug>.json` (publiski rāda `authorName`, ne e-pastu)",
+      "anchorFiles": ["lib/blog/comment-store.ts"],
+      "markers": ["blog-comments/", "authorName"],
+      "retention": "Nav TTL.",
+      "deletionPath": "Admin moderācija (ja implementēta API); citādi manuāli.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "pkd-invoices",
+      "dataTypes": ["invoice", "email", "name"],
+      "location": "Blob `admin-pkd-commission-invoices/<id>.json` + ģenerēts PDF",
+      "anchorFiles": ["lib/pkd-commission-invoice-store.ts"],
+      "markers": ["admin-pkd-commission-invoices/", "recipientCompany"],
+      "retention": "Grāmatvedības periods (likumiski) - nav koda TTL.",
+      "deletionPath": "Nav automatizēts.",
+      "exportPath": "Admin lejupielāde."
+    },
+    {
+      "id": "rate-limit-redis",
+      "dataTypes": ["ip", "email"],
+      "location": "Upstash/Vercel KV atslēgas `provin:rl:<sha256>` (ievadē var būt IP vai e-pasts)",
+      "anchorFiles": ["lib/rate-limit.ts"],
+      "markers": ["provin:rl:", "createHash", "PEXPIRE"],
+      "retention": "Loga garums = rate limit logs (ms), TTL ar NX.",
+      "deletionPath": "Automātiska Redis TTL; hash, ne plaintext.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "csp-reports",
+      "dataTypes": ["ip"],
+      "location": "Redis dienas skaitītāji + privāts Blob `security/csp-reports/YYYY-MM-DD.json` (bez pilna IP, tikai lauku kopskaits)",
+      "anchorFiles": ["lib/csp-report-store.ts"],
+      "markers": ["TTL_SECONDS", "CSP", "BLOB_PREFIX"],
+      "retention": "14 d. Redis EXPIRE.",
+      "deletionPath": "Automātisks TTL.",
+      "exportPath": "Nav."
+    },
+    {
+      "id": "stripe-third-party",
+      "dataTypes": ["email", "phone", "name", "vin", "invoice"],
+      "location": "Stripe Checkout sesijas un maksājumi (ārpus PROVIN Blob)",
+      "anchorFiles": ["app/api/webhooks/stripe/route.ts", "lib/client-link-store.ts"],
+      "markers": ["stripe", "customerEmail"],
+      "retention": "Stripe konta un PCI politika.",
+      "deletionPath": "Stripe Dashboard / atbalsta process; nav no PROVIN koda.",
+      "exportPath": "Stripe / manuāli."
+    },
+    {
+      "id": "vercel-logs",
+      "dataTypes": ["ip", "email"],
+      "location": "Vercel runtime žurnāli, observability (ne PROVIN DB)",
+      "anchorFiles": ["lib/admin-order-draft-store.ts"],
+      "markers": ["[workspace:persist_failed]", "console."],
+      "retention": "Vercel platformas logs (īslaicīgi).",
+      "deletionPath": "Platforma; koda līmenī - izvairīties žurnālēt PII.",
+      "exportPath": "Nav."
+    }
+  ],
+  "knownDebt": [
+    {
+      "id": "debt-pro-order-no-gdpr-delete",
+      "priority": "P1",
+      "title": "PRO pasūtījums: nav pilnas GDPR dzēšanas",
+      "summary": "Nav viena ceļa, kas dzēš/sessionId anulē pasūtījuma JSON, visus saistītos Blob failus, Redis atslēgas un Dropbox mapi."
+    },
+    {
+      "id": "debt-no-data-subject-export",
+      "priority": "P1",
+      "title": "Nav datu subjekta eksporta API",
+      "summary": "VDAR piekļuves pieprasījumam nav automatizēta eksporta; tikai manuāls admin/operātors un Stripe/Dropbox ārpus koda."
+    },
+    {
+      "id": "debt-client-report-public",
+      "priority": "P1",
+      "title": "Klienta atskaite publiskā URL",
+      "summary": "Derīgs tokens ļauj bez autentifikācijas atvērt PDF ar VIN (nevis pilnu kontaktu garumu, bet auto saistīts ar personu pasūtījuma kontekstā)."
+    },
+    {
+      "id": "debt-iriss-soft-delete",
+      "priority": "P1",
+      "title": "IRISS pasūtījums: soft delete",
+      "summary": "`deleteIrissPasutijums` tikai `deletedAt`; e-pasts, tālrunis un Blob pielikumi paliek."
+    },
+    {
+      "id": "debt-listing-peek-retention",
+      "priority": "P2",
+      "title": "Listing peek bez vecuma TTL",
+      "summary": "Tikai MAX 500 un cooldown; nav cron, kas dzēš vecos ierakstus pēc X mēnešiem."
+    },
+    {
+      "id": "debt-staff-audit-ip",
+      "priority": "P2",
+      "title": "Staff audits: IP un User-Agent",
+      "summary": "Līdz 3000 ierakstu bez laika balstīta tīrīšanas; dzēšot lietotāju, audits ar IP/UA un e-pastu meta paliek."
+    },
+    {
+      "id": "debt-b2b-lead-prune-only",
+      "priority": "P2",
+      "title": "B2B pieteikumi bez dzēšanas",
+      "summary": "Tikai `B2B_PARTNER_LEADS_MAX` nobīde, nav individuālas dzēšanas pēc apstrādes."
+    },
+    {
+      "id": "debt-blog-comments-forever",
+      "priority": "P2",
+      "title": "Bloga komentāri bez termiņa",
+      "summary": "Vārds un teksts Blob bez TTL un bez dzēšanas API dokumentācijas."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "blob-never-public",
+      "description": "Vercel Blob `put` neizmanto `access: \"public\"` repozitorijā",
+      "scanGlobs": ["lib/**/*.ts", "app/**/*.ts"],
+      "forbidden": "access: \"public\""
+    },
+    {
+      "id": "rate-limit-hashes-keys",
+      "description": "Kopīgais rate limit Redis glabā hash, ne plaintext atslēgu",
+      "anchorFiles": ["lib/rate-limit.ts"],
+      "markers": ["createHash", "provin:rl:"]
+    }
+  ]
+}
