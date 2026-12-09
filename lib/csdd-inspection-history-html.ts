@@ -5,7 +5,14 @@
 import {
   CSDD_FOREIGN_PERMIT_NO_LV_INSPECTION_TEXT,
   csddInspectionHasNoLatvianRating,
+  isCsddForeignInspectionPermit,
 } from "@/lib/csdd-registry-signals";
+
+/**
+ * 09.12 (Porsche Cayenne 2026, eksporta numuri): CSDD «Novērtējums: **» bez ārvalstu atļaujas - vērtējums nav
+ * piešķirts (jauns / eksporta auto). Klientam saprotami, nevis «**» vai «Latvijā TA vēl nav veikta».
+ */
+export const CSDD_NO_RATING_TEXT = "Bez vērtējuma";
 import {
   CSDD_DEFECTS_NOT_LISTED_TEXT,
   CSDD_FOLLOW_UP_PASSED_TEXT,
@@ -102,7 +109,11 @@ function buildInspectionInnerHtml(
   const metaParts = [row.date, row.inspectionType];
   if (opts?.odometer?.trim()) metaParts.push(`${formatInspectionOdometer(opts.odometer)} km`);
   // Ārvalstu TA atļauja: e.csdd vērtējums ir „**” - Latvijā apskate nav veikta.
-  if (csddInspectionHasNoLatvianRating(row)) metaParts.push(CSDD_FOREIGN_PERMIT_NO_LV_INSPECTION_TEXT);
+  // 09.12: «**» bez ārvalstu atļaujas (jauns / eksporta auto) - «Bez vērtējuma».
+  const noRating = csddInspectionHasNoLatvianRating(row);
+  if (noRating && isCsddForeignInspectionPermit(String(row.inspectionType ?? ""))) {
+    metaParts.push(CSDD_FOREIGN_PERMIT_NO_LV_INSPECTION_TEXT);
+  } else if (noRating) metaParts.push(CSDD_NO_RATING_TEXT);
   else if (row.ratingLabel.trim()) metaParts.push(`Novērtējums ${row.ratingLabel.trim()}`);
   const meta = escapeHtml(metaParts.filter(Boolean).join(" · "));
   const extras: string[] = [];
@@ -124,7 +135,11 @@ function buildInspectionInnerHtml(
     );
   }
   const extrasHtml = extras.length > 0 ? `<div class="pdf-csdd-ta-extras">${extras.join("")}</div>` : "";
-  const tableHtml = buildDefectTableHtml(row.defects ?? [], historic, csddInspectionDefectsMissing(row));
+  // Bez vērtējuma un bez defektiem tabula «Nov. / Trūkumi» neko nepasaka - nerāda.
+  const tableHtml =
+    noRating && (row.defects ?? []).length === 0
+      ? ""
+      : buildDefectTableHtml(row.defects ?? [], historic, csddInspectionDefectsMissing(row));
 
   return `<div class="pdf-csdd-ta-inspection${historic ? " pdf-csdd-ta-inspection--historic" : ""}">
 <p class="pdf-csdd-ta-inspection-meta">${meta}</p>

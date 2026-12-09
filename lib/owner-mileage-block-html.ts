@@ -13,7 +13,7 @@ import {
 } from "@/lib/client-report-i18n";
 import { countryLabelToIso2, normalizeCountryName } from "@/lib/country-names-lv";
 import { pdfCountryFlagEmoji } from "@/lib/pdf-country-flags";
-import type { CsddFormFields } from "@/lib/admin-source-blocks";
+import type { ClientManualVendorBlockPdf, CsddFormFields } from "@/lib/admin-source-blocks";
 import {
   buildOwnerMileagePeriods,
   ownerMileageColumns,
@@ -91,6 +91,8 @@ export function ownerMileageAbroadLabel(p: OwnerMileagePeriod, lang: ClientRepor
 export function ownerMileagePeriodLabel(p: OwnerMileagePeriod, lang: ClientReportLang): string {
   const a = p.startYearOnly ? String(new Date(p.t0).getUTCFullYear()) : monthLabel(p.t0);
   if (p.current) return `${ownerMileageT("since", lang)} ${a}`;
+  // 09.12: noņemts no uzskaites - precīzi datumi («18.06.2026-25.06.2026»), ne mēnesis līdz «šodien».
+  if (p.deregistered) return `${dateLabel(p.t0)}-${dateLabel(p.t1)}`;
   const b = monthLabel(p.t1);
   return a === b ? a : `${a}-${b}`;
 }
@@ -216,13 +218,15 @@ export function buildCsddOwnerMileageBlockHtml(
     responsive?: boolean;
     /** Datēti ieraksti ar valsti (arī bez km) - ārvalstu perioda valstij. */
     countryRecords?: readonly OwnerMileageCountryRecord[];
+    /** 09.12: avotu laikposmi - noņemšanas no uzskaites datumam. */
+    manualVendorBlocks?: readonly ClientManualVendorBlockPdf[] | null;
   } = {},
 ): string {
   try {
     const rs =
       readings ??
       ownerMileageReadingsFromUnifiedRows(prepareUnifiedMileageDisplayRows(collectUnifiedMileageRows({ csddForm: form })));
-    const input = ownerMileageInputFromCsdd(form, rs, opts.nowMs, opts.countryRecords);
+    const input = ownerMileageInputFromCsdd(form, rs, opts.nowMs, opts.countryRecords, opts.manualVendorBlocks);
     if (!input) return "";
     return buildOwnerMileageBlockHtml(buildOwnerMileagePeriods(input), {
       lang: opts.lang ?? "lv",

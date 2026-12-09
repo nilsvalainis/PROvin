@@ -34,8 +34,10 @@ export type DealerVisitKind =
   | "campaign"
   | "warranty"
   | "key_read"
-  /** Informatīvs ieraksts, NAV servisa vizīte (pirmspārdošanas sagatavošana, dīlera piezīme, programmatūra; 03.12). */
+  /** Informatīvs ieraksts, NAV servisa vizīte (dīlera piezīme, programmatūra; 03.12). */
   | "info"
+  /** 09.12: pirmspārdošanas pārbaude (PDI) - NAV apkope un NAV servisa vizīte, savs nosaukums. */
+  | "delivery"
   | "record"
   | "other"
   | "accessories";
@@ -145,6 +147,7 @@ export type DealerVisitKinds = {
 export function classifyDealerVisitKinds(works: string): DealerVisitKinds {
   const info = dealerInfoOnlyKind(works);
   if (info === "key_read") return { primary: "key_read", secondary: null };
+  if (info === "delivery_inspection") return { primary: "delivery", secondary: null };
   if (info) return { primary: "info", secondary: null };
   const whole = classifyDealerVisitKindWhole(works);
   if (whole === "key_read" || whole === "warranty" || whole === "campaign") {
@@ -201,6 +204,9 @@ function classifyDealerVisitKindWhole(works: string): DealerVisitKind {
   return "record";
 }
 
+/** 09.12: PDI čips / hronoloģijas virsraksts (EN «Pre-delivery inspection», RU «Предпродажная подготовка», DE «Übergabeinspektion»). */
+export const DEALER_DELIVERY_INSPECTION_LABEL_LV = "Pirmspārdošanas pārbaude";
+
 export function dealerVisitKindLabel(kind: DealerVisitKind): string {
   switch (kind) {
     case "maintenance":
@@ -215,6 +221,8 @@ export function dealerVisitKindLabel(kind: DealerVisitKind): string {
       return "Nolasījums";
     case "info":
       return DEALER_INFO_ONLY_LABEL_LV;
+    case "delivery":
+      return DEALER_DELIVERY_INSPECTION_LABEL_LV;
     case "record":
       return "Ieraksts bez detaļām";
     case "other":
@@ -229,6 +237,7 @@ export function dealerVisitTimelineTitle(works: string): string {
   const { primary, secondary } = classifyDealerVisitKinds(works);
   if (primary === "key_read") return "Dīlera nolasījums";
   if (primary === "info") return "Dīlera informatīvs ieraksts";
+  if (primary === "delivery") return DEALER_DELIVERY_INSPECTION_LABEL_LV;
   if (primary === "record") return "Servisa apmeklējums";
   const main = dealerVisitKindLabel(primary);
   return secondary ? `${main} + ${dealerVisitKindLabel(secondary).toLocaleLowerCase("lv")}` : main;

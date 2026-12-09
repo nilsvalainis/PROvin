@@ -172,7 +172,7 @@ export const DEALER_CAMPAIGN_ONLY_ADMIN_MESSAGE =
   "Tikai kampaņu/garantijas ieraksti, servisa vēstures nav. Ieteicams «Datu nav (atmaksa)».";
 
 /** Vizītes veidi, kas NAV servisa vēsture (kampaņa, garantija, atslēgas nolasījums). */
-const NON_SERVICE_KINDS = new Set(["campaign", "warranty", "key_read", "info"]);
+const NON_SERVICE_KINDS = new Set(["campaign", "warranty", "key_read", "info", "delivery"]);
 
 /**
  * Ielasītie dīlera ieraksti ir TIKAI kampaņas/garantija/atsaukumi (Kia/Peugeot tipa OneAuto atbilde):
