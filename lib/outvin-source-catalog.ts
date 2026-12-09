@@ -40,7 +40,9 @@ export function getOutvinCatalogSlotById(id: string): OutvinCatalogSlot | undefi
 
 /** VIN 1. rakstzīme — rūpnīcu reģions (vienkāršota eiropas / ASV heuristika). */
 export function vinFactoryRegion(vin: string): "europe" | "north_america" | "asia" | "other" {
-  const c = vin.trim().toUpperCase().charAt(0);
+  const trimmed = vin.trim().toUpperCase();
+  if (!trimmed) return "other";
+  const c = trimmed.charAt(0);
   if ("WVSZTRUY".includes(c)) return "europe";
   if ("145".includes(c)) return "north_america";
   if ("JKLMNP".includes(c)) return "asia";
