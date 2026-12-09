@@ -178,16 +178,57 @@ function normalizeInfoLine(l: string): string {
  * 09.12 (Porsche Cayenne 2026): PDI rinda var būt divās valodās vai ar kodu - «Pirmsatdošanas pārbaude (PDI) /
  * Pre-delivery inspection», «PDI - Übergabeinspektion». Rinda ir piegādes pārbaude, ja VISAS daļas tādas ir.
  */
-function isDeliveryInspectionLine(l: string): boolean {
-  if (DELIVERY_LINE_RE.test(l)) return true;
+function isDeliveryInspectionPart(p: string): boolean {
+  if (DELIVERY_LINE_RE.test(p)) return true;
   // «PDI Übergabedurchsicht», «PDI: Pre-delivery inspection» - kods priekšā.
-  const noCode = l.replace(/^pdi\s*[:–-]?\s+/i, "");
-  if (noCode !== l && DELIVERY_LINE_RE.test(noCode)) return true;
-  const parts = l
-    .split(/\s+[-–—|/]\s+|\s*\/\s*|\s*,\s*/)
+  const noCode = p.replace(/^pdi\s*[:–-]?\s+/i, "");
+  return noCode !== p && DELIVERY_LINE_RE.test(noCode);
+}
+
+/**
+ * 09.12 (īstie Porsche dati): PDI rindai blakus «pirmsapkalpošanas pārbaude» (EN «pre-service inspection»,
+ * RU «предсервисный осмотр») - tā ir tās pašas piegādes pārbaudes daļa, ne apkope. Pati par sevi - nav PDI.
+ */
+const PRE_SERVICE_PART_RE =
+  /^(?:pirms\s?apkalpo[šs]anas\s+p[āa]rbaude|pirms\s?servisa\s+p[āa]rbaude|pre-?\s?service\s+(?:inspection|check)|предсервисн\p{L}*\s+(?:осмотр|проверк\p{L}*)|vor-?\s?(?:service|wartungs?)\s*-?\s*(?:inspektion|pr(?:ü|ue|u)fung|check))$/iu;
+
+function splitDeliveryParts(l: string): string[] {
+  return l
+    .split(/\s+[-–—|/]\s+|\s*\/\s*|\s*,\s*|\s*;\s*/)
     .map(normalizeInfoLine)
     .filter(Boolean);
-  return parts.length > 1 && parts.every((p) => DELIVERY_LINE_RE.test(p));
+}
+
+/** Rindas daļas: visas ir PDI vai «pirmsapkalpošanas pārbaude», vismaz viena - PDI. */
+function isDeliveryInspectionLine(l: string): boolean {
+  if (isDeliveryInspectionPart(l)) return true;
+  const parts = splitDeliveryParts(l);
+  return (
+    parts.length > 1 &&
+    parts.some(isDeliveryInspectionPart) &&
+    parts.every((p) => isDeliveryInspectionPart(p) || PRE_SERVICE_PART_RE.test(p))
+  );
+}
+
+/** Rinda (vai tās daļa) ir PDI papildus pārbaude bez paša PDI («pirmsapkalpošanas pārbaude»). */
+function isPreServiceCompanionLine(l: string): boolean {
+  const parts = splitDeliveryParts(l);
+  return parts.length > 0 && parts.every((p) => PRE_SERVICE_PART_RE.test(p));
+}
+
+/**
+ * 09.12: PDI vizītes darbu rindas klientam - tikai viena tīra rinda («Pirmsatdošanas pārbaude (PDI)»), bez
+ * dubulta skaidrojuma un bez «pirmsapkalpošanas pārbaude» piedēkļa (čips jau saka «Pirmspārdošanas pārbaude»).
+ * null - vizīte nav tikai PDI.
+ */
+export function deliveryInspectionDisplayLines(lines: readonly string[]): string[] | null {
+  if (dealerInfoOnlyKind(lines.join("\n")) !== "delivery_inspection") return null;
+  for (const l of lines) {
+    const first = splitDeliveryParts(normalizeInfoLine(l)).find(isDeliveryInspectionPart);
+    if (first) return [first];
+    if (isDeliveryInspectionPart(normalizeInfoLine(l))) return [normalizeInfoLine(l)];
+  }
+  return null;
 }
 
 /** Ieraksta veids, ja VISAS rindas ir informatīvas (piem. tikai «Delivery inspection» + «Workshop remark»); citādi null. */
@@ -201,14 +242,17 @@ export function dealerInfoOnlyKind(works: string): DealerInfoOnlyKind | null {
   let remark = 0;
   let key = 0;
   let software = 0;
+  let preService = 0;
   for (const l of lines) {
     if (isDeliveryInspectionLine(l)) delivery++;
+    else if (isPreServiceCompanionLine(l)) preService++;
     else if (REMARK_LINE_RE.test(l)) remark++;
     else if (KEY_READ_LINE_RE.test(l)) key++;
     else if (SOFTWARE_LINE_RE.test(l)) software++;
     else return null;
   }
   if (delivery > 0) return "delivery_inspection";
+  if (preService > 0) return null;
   if (software > 0) return "software_update";
   if (key > 0 && /key\s*read|nolas[īi]jums/i.test(works)) return "key_read";
   if (remark > 0) return "workshop_remark";

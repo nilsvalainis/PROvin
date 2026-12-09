@@ -166,7 +166,11 @@ export const CSDD_FOREIGN_PERMIT_NO_LV_INSPECTION_TEXT = "Latvijā TA vēl nav v
 
 /** „**” (bez vērtējuma) vai ārvalstu atļaujas pārbaudes veids. */
 export function csddInspectionHasNoLatvianRating(row: { ratingLabel?: string; inspectionType?: string }): boolean {
-  const label = String(row.ratingLabel ?? "").trim();
+  // 09.12: arī «Novērtējums: **», «* *», «**.» (dažādi CSDD / API formāti).
+  const label = String(row.ratingLabel ?? "")
+    .replace(/^\s*novērtējums\s*:?\s*/i, "")
+    .replace(/[\s.]+/g, "")
+    .trim();
   if (/^\*+$/.test(label)) return true;
   return !/^\d/.test(label) && isCsddForeignInspectionPermit(String(row.inspectionType ?? ""));
 }

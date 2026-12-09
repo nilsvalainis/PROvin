@@ -37,6 +37,7 @@ import { isVendorServiceCategoryLine } from "@/lib/vendor-service-history";
 import {
   isDealerInfoOnlyWorks,
   serviceTermNoteSegments,
+  deliveryInspectionDisplayLines,
   withoutDealerInfoOnlyRows,
   type ServiceTermMake,
 } from "@/lib/service-term-meanings";
@@ -141,6 +142,11 @@ function visitWorksHtml(
   });
   if (lines.length === 0) {
     return `<p class="pdf-svc-empty">${escapeHtml(translateClientReportStatic(EMPTY_WORKS_NOTE, lang))}</p>`;
+  }
+  // 09.12: tikai PDI vizīte - viena tīra rinda bez skaidrojuma (čips «Pirmspārdošanas pārbaude» jau to saka).
+  const pdi = deliveryInspectionDisplayLines(lines);
+  if (pdi) {
+    return `<ul class="pdf-svc-works">${pdi.map((line) => `<li class="pdf-svc-work">${escapeHtml(line)}</li>`).join("")}</ul>`;
   }
   const seen = new Set<string>();
   return `<ul class="pdf-svc-works">${lines
