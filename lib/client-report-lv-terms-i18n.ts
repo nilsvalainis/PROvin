@@ -151,6 +151,10 @@ const TERMS: Record<string, Tr> = {
   "atkārtota pārbaude": t("re-inspection", "повторный осмотр", "Nachprüfung"),
   atkārtota: t("re-inspection", "повторный", "Nachprüfung"),
   Novērtējums: t("Rating", "Оценка", "Bewertung"),
+  // 09.12: TA defektu tabulas kolonnas saīsinājums un vērtējuma «**» teksti (RU PDF palika «NOV.»).
+  "Nov.": t("Rating", "Оценка", "Bew."),
+  "Bez vērtējuma": t("No rating", "Без оценки", "Ohne Bewertung"),
+  "Latvijā TA vēl nav veikta": t("No technical inspection in Latvia yet", "Техосмотр в Латвии ещё не проводился", "In Lettland noch keine HU durchgeführt"),
   "Trūkumi vai bojājumi": t("Defects or damage", "Недостатки или повреждения", "Mängel oder Schäden"),
   "Nav reģistrētu trūkumu vai bojājumu": t("No defects or damage recorded", "Недостатки или повреждения не зарегистрированы", "Keine Mängel oder Schäden erfasst"),
   "0 - Teicamā tehniskā stāvoklī": t("0 - Excellent technical condition", "0 - Отличное техническое состояние", "0 - Ausgezeichneter technischer Zustand"),

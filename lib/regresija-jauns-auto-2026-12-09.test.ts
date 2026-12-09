@@ -14,6 +14,9 @@ import type { ClientManualVendorBlockPdf } from "@/lib/admin-source-blocks";
 import { classifyDealerVisitKinds, dealerVisitKindLabel, dealerVisitTimelineTitle } from "@/lib/dealer-visit-kind";
 import { translateClientReportStatic } from "@/lib/client-report-i18n";
 import { dealerInfoOnlyKind } from "@/lib/service-term-meanings";
+import { buildPreviousInspectionBlockHtml, buildTechnicalInspectionHistoryTableHtml } from "@/lib/csdd-inspection-history-html";
+import { translateClientReportLvTerms } from "@/lib/client-report-lv-terms-i18n";
+import { emptyCsddPreviousInspectionBlock } from "@/lib/csdd-extended-parse";
 
 describe("1) jauna auto odometra kartīte (rādījumi < 100 km)", () => {
   it("kartītē jaunākais rādījums 15 km, nevis «Nav datu»", () => {
@@ -165,5 +168,48 @@ describe("3) dīlera PDI - «Pirmspārdošanas pārbaude», nevis «Apkope»", (
 
   it("PDI kopā ar reālu apkopi paliek apkope", () => {
     expect(classifyDealerVisitKinds("Pre-delivery inspection\nEngine oil change").primary).toBe("maintenance");
+  });
+});
+
+describe("4) TA «Novērtējums: **» un kolonna «Nov.» - saprotami un tulkoti", () => {
+  const block = {
+    ...emptyCsddPreviousInspectionBlock(),
+    inspectionType: "Pamatpārbaude",
+    inspectionDateText: "18.06.2026",
+    odometer: "15",
+    ratingLabel: "**",
+  };
+
+  it("«**» -> «Bez vērtējuma», bez tukšas «Nov.» tabulas; RU «Без оценки»", () => {
+    const html = buildPreviousInspectionBlockHtml(block, "18.06.2026");
+    expect(html).toContain("Bez vērtējuma");
+    expect(html).not.toContain("**");
+    expect(html).not.toContain("Nov.");
+    expect(html).not.toContain("Latvijā TA vēl nav veikta");
+    expect(translateClientReportLvTerms("Bez vērtējuma", "ru")).toBe("Без оценки");
+  });
+
+  it("kolonnas saīsinājums «Nov.» tulkots visās valodās", () => {
+    expect(translateClientReportLvTerms("Nov.", "ru")).toBe("Оценка");
+    expect(translateClientReportLvTerms("Nov.", "en")).toBe("Rating");
+    expect(translateClientReportLvTerms("Nov.", "de")).toBe("Bew.");
+    expect(translateClientReportLvTerms("Latvijā TA vēl nav veikta", "ru")).toBe("Техосмотр в Латвии ещё не проводился");
+  });
+
+  it("apskate ar vērtējumu un defektiem - tabula paliek", () => {
+    const html = buildTechnicalInspectionHistoryTableHtml([
+      {
+        date: "10.07.2025",
+        inspectionType: "pamatpārbaude",
+        ratingLabel: "1 - Ar pieļaujamiem defektiem",
+        ratingLevel: 1,
+        maxDefectLevel: 1,
+        smokeCoefficient: "",
+        notes: "",
+        defects: [{ code: "8.4.1.", rating: "1", description: "Neveidojot piles, sūcas eļļa no motora." }],
+      },
+    ]);
+    expect(html).toContain("Nov.");
+    expect(html).toContain("Novērtējums 1 - Ar pieļaujamiem defektiem");
   });
 });
