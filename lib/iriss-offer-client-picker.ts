@@ -3,6 +3,7 @@
  * Tīra loģika - komponente tikai rāda.
  */
 
+import { foldSearchText } from "@/lib/admin-list-search";
 import type { IrissPasutijumsListRow } from "@/lib/iriss-pasutijumi-types";
 
 /** statusHistory iemesls jaunam pasūtījumam no "+ Piedāvājums" / "Izveidot piedāvājumu" bez klienta. */
@@ -27,10 +28,6 @@ function budgetLabel(raw: string): string {
   return `līdz ${t}`;
 }
 
-function fold(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
-
 export function irissOfferClientOptions(
   rows: readonly Pick<
     IrissPasutijumsListRow,
@@ -43,7 +40,13 @@ export function irissOfferClientOptions(
       const fullName = `${r.clientFirstName} ${r.clientLastName}`.replace(/\s+/g, " ").trim();
       const name = fullName || r.phone.trim();
       const sub = [r.brandModel.trim(), budgetLabel(r.totalBudget)].filter(Boolean).join(" · ");
-      return { orderId: r.id, name, sub, search: fold(`${fullName} ${r.phone} ${r.phone.replace(/\D/g, "")} ${r.brandModel}`), at: r.updatedAt };
+      return {
+        orderId: r.id,
+        name,
+        sub,
+        search: foldSearchText(`${fullName} ${r.phone} ${r.phone.replace(/\D/g, "")} ${r.brandModel}`),
+        at: r.updatedAt,
+      };
     })
     .filter((o) => o.name)
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
@@ -52,7 +55,7 @@ export function irissOfferClientOptions(
 
 /** Meklēšana pēc vārda, tālruņa vai auto (bez garumzīmēm, visiem vārdiem jāsakrīt). */
 export function filterIrissOfferClientOptions(options: readonly IrissOfferClientOption[], query: string): IrissOfferClientOption[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
+  const words = foldSearchText(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [...options];
   return options.filter((o) => words.every((w) => o.search.includes(w)));
 }

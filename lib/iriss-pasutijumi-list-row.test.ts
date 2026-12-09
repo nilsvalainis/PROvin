@@ -82,6 +82,8 @@ describe("IRISS saraksta rinda", () => {
     expect(formatIrissListSpecSummary(row)).not.toContain("VW Golf");
     expect(irissPhoneTelHref(row.phone)).toBe("tel:+37120000000");
     expect(irissListRowMatchesQuery(row, "bērzi")).toBe(true);
+    expect(irissListRowMatchesQuery(row, "berzina")).toBe(true);
+    expect(irissListRowMatchesQuery(row, "anna golf")).toBe(true);
     expect(irissListRowMatchesQuery(row, "golf")).toBe(true);
     expect(irissListRowMatchesQuery(row, "20000000")).toBe(true);
     expect(irissListRowMatchesQuery(row, "acc")).toBe(true);

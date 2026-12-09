@@ -10,6 +10,7 @@ import { IrissRadarBrandMark } from "@/components/admin/IrissRadarBrandMark";
 import { IrissScanEditor } from "@/components/admin/IrissScanEditor";
 import { IrissScanFinds } from "@/components/admin/IrissScanFinds";
 import { AdminMobileRoundBtn, AdminMobileSearchField, AdminMobileTopBar } from "@/components/admin/mobile/AdminMobileChrome";
+import { irissScanRecordMatchesQuery } from "@/lib/iriss-admin-list-search";
 import type { IrissListingHitStatus } from "@/lib/iriss-listing-match-client";
 import { irissScanFindBucket, type IrissScanFindCard } from "@/lib/iriss-scan-finds";
 import { orderIrissScanListRows } from "@/lib/iriss-scan-list-order";
@@ -99,8 +100,8 @@ export function IrissScanListClient({
   }, []);
 
   const visibleRows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? ordered.filter((r) => `${r.brandModel} ${r.vin ?? ""}`.toLowerCase().includes(q)) : ordered;
+    const q = query.trim();
+    return q ? ordered.filter((r) => irissScanRecordMatchesQuery(r, q)) : ordered;
   }, [ordered, query]);
   const linkTotal = useMemo(() => localRows.reduce((n, r) => n + countIrissScanLinks(r), 0), [localRows]);
 

@@ -4,6 +4,9 @@
  * izpildītie zemāk — pa `limit` (50, 100, …), kārtoti pēc izvēlētās secības.
  */
 import { partitionAdminOrdersActiveFirst } from "@/lib/admin-audit-deadline-complete";
+import { adminListMatchesSearchQuery } from "@/lib/admin-list-search";
+
+export { foldSearchText } from "@/lib/admin-list-search";
 
 export const ORDERS_PAGE_SIZE = 50;
 export type AdminOrdersSort = "newest" | "oldest";
@@ -37,11 +40,6 @@ export function parseAdminOrdersQuery(
   return { q, sort, limit, pageSize };
 }
 
-/** Bez reģistra un diakritikas („Škoda” = „skoda”, „Jānis” = „janis”). */
-export function foldSearchText(s: string): string {
-  return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
-}
-
 type SearchableRow = {
   id: string;
   created: number;
@@ -58,16 +56,10 @@ type SearchableRow = {
 };
 
 export function adminOrderMatchesQuery(row: SearchableRow, q: string): boolean {
-  const needle = foldSearchText(q);
-  if (!needle) return true;
-  const vinNeedle = needle.replace(/[\s-]/g, "").toUpperCase();
-  const vin = (row.vin ?? "").replace(/\s/g, "").toUpperCase();
-  if (vinNeedle.length >= 3 && vin.includes(vinNeedle)) return true;
-  const hay = foldSearchText(
-    [row.makeModel, row.customerEmail, row.customerName, row.partnerCompanyName, row.customerPhone, row.id].filter(Boolean).join(" "),
-  );
-  // Visi vārdi jāatrod (piem. „audi a6”).
-  return needle.split(/\s+/).every((w) => hay.includes(w));
+  const hay = [row.makeModel, row.customerEmail, row.customerName, row.partnerCompanyName, row.customerPhone, row.id]
+    .filter(Boolean)
+    .join(" ");
+  return adminListMatchesSearchQuery(hay, q, { vin: row.vin });
 }
 
 export function queryAdminOrderRows<T extends SearchableRow>(
