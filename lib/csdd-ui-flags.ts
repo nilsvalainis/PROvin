@@ -1,3 +1,5 @@
+import { rigaYmd } from "@/lib/riga-datetime";
+
 /**
  * CSDD admin lauku vizuālie brīdinājumi (rāmis + ikona), balstīti uz vērtībām.
  */
@@ -20,31 +22,29 @@ export function getParticulateMatterUiFlag(raw: string): CsddFieldUiFlag {
   return "none";
 }
 
-function parseLocalDateIso(iso: string): Date | null {
+function parseCalendarYmd(iso: string): string | null {
   const t = iso.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null;
-  const [y, m, d] = t.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
-  return dt;
+  const ms = Date.parse(`${t}T12:00:00.000Z`);
+  if (!Number.isFinite(ms)) return null;
+  if (new Date(ms).toISOString().slice(0, 10) !== t) return null;
+  return t;
 }
 
-function startOfLocalDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
-/** Dienu skaits līdz `target` salīdzinot ar `ref` (pozitīvs = nākotnē). */
-function daysFromRefToTarget(target: Date, ref: Date): number {
-  const a = startOfLocalDay(target).getTime();
-  const b = startOfLocalDay(ref).getTime();
-  return Math.round((a - b) / (24 * 60 * 60 * 1000));
+/** Dienu skaits no Rīgas `ref` kalendāra dienas līdz `target` YYYY-MM-DD (pozitīvs = nākotnē). */
+function calendarDaysFromRefToTarget(targetYmd: string, ref: Date): number | null {
+  const refYmd = rigaYmd(ref);
+  const a = Date.parse(`${targetYmd}T12:00:00.000Z`);
+  const b = Date.parse(`${refYmd}T12:00:00.000Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.round((a - b) / 86_400_000);
 }
 
 export function getNextInspectionDateUiFlag(isoDate: string, referenceDate: Date = new Date()): CsddFieldUiFlag {
-  const target = parseLocalDateIso(isoDate);
+  const target = parseCalendarYmd(isoDate);
   if (!target) return "none";
-  const ref = startOfLocalDay(referenceDate);
-  const diff = daysFromRefToTarget(target, ref);
+  const diff = calendarDaysFromRefToTarget(target, referenceDate);
+  if (diff == null) return "none";
   if (diff < 0) return "red";
   if (diff < 30) return "red";
   if (diff < 90) return "yellow";
@@ -56,9 +56,10 @@ export function getInsuranceValidUntilUiFlag(
   isoDate: string | null | undefined,
   referenceDate: Date = new Date(),
 ): CsddFieldUiFlag {
-  const target = parseLocalDateIso(String(isoDate ?? ""));
+  const target = parseCalendarYmd(String(isoDate ?? ""));
   if (!target) return "none";
-  const diff = daysFromRefToTarget(target, startOfLocalDay(referenceDate));
+  const diff = calendarDaysFromRefToTarget(target, referenceDate);
+  if (diff == null) return "none";
   if (diff < 0) return "red";
   if (diff < 30) return "yellow";
   return "none";

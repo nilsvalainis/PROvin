@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
+import { rigaYmd } from "@/lib/riga-datetime";
 
 function parseFilenameFromDisposition(cd: string | null): string | null {
   if (!cd) return null;
@@ -39,10 +40,9 @@ export function AdminOrdersExportButton({ variant = "toolbar" }: { variant?: "to
       const blob = await res.blob();
       if (blob.size < 32) throw new Error("Tukšs fails - eksports neizdevās.");
       const fromHeader = parseFilenameFromDisposition(res.headers.get("Content-Disposition"));
+      const day = rigaYmd();
       const fallback =
-        format === "zip"
-          ? `provin-orders-backup-${new Date().toISOString().slice(0, 10)}.zip`
-          : `provin-orders-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        format === "zip" ? `provin-orders-backup-${day}.zip` : `provin-orders-backup-${day}.json`;
       const filename = fromHeader || fallback;
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

@@ -4,6 +4,7 @@
  */
 
 import { irissPasutijumiListPdfFilename } from "@/lib/iriss-pasutijumi-list-overview";
+import { rigaYmd } from "@/lib/riga-datetime";
 import type { IrissPasutijumiListOrder, IrissPasutijumsListRow, IrissPasutijumsRecord } from "@/lib/iriss-pasutijumi-types";
 
 export type IrissOrdersBackupStorageMeta = {
@@ -28,7 +29,7 @@ export type IrissOrdersBackupPayload = {
 };
 
 function backupDateSlug(now = new Date()): string {
-  return now.toISOString().slice(0, 10);
+  return rigaYmd(now);
 }
 
 export function irissOrdersBackupFilename(ext: "zip" | "json" | "pdf", now = new Date()): string {

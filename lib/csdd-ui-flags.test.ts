@@ -96,4 +96,10 @@ describe("existing CSDD field flags", () => {
     expect(getParticulateMatterUiFlag("200000")).toBe("yellow");
     expect(getNextInspectionDateUiFlag("2099-01-01", new Date("2026-01-01"))).toBe("none");
   });
+
+  it("inspection flag salīdzina ar Rīgas kalendāro dienu", () => {
+    const ref = new Date("2026-05-31T22:00:00.000Z"); // 01.06. Rīgā
+    expect(getNextInspectionDateUiFlag("2026-06-15", ref)).toBe("red");
+    expect(getNextInspectionDateUiFlag("2026-07-15", ref)).toBe("yellow");
+  });
 });

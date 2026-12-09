@@ -10,6 +10,7 @@ import { getOrderDraftStorageDir, isOrderDraftStoreEnabled } from "@/lib/admin-o
 import { getIrissPasutijumiStorageDir, getIrissPasutijumiStorageState } from "@/lib/iriss-pasutijumi-store";
 import { getIrissPavadzimesStorageDir, IRISS_PAVADZIMES_BLOB_PREFIX } from "@/lib/iriss-pavadzimes-store";
 import { getIrissScanStorageDir, getIrissScanStorageState, IRISS_SCAN_BLOB_PREFIX } from "@/lib/iriss-scan-store";
+import { rigaYmd } from "@/lib/riga-datetime";
 
 type BackupSourceReport = {
   source: string;
@@ -74,8 +75,13 @@ function resolveBackupBaseDir(): string {
   return path.join(process.cwd(), DEFAULT_BACKUP_ROOT);
 }
 
+/** Dienas mape rezerves kopijām (`YYYY-MM-DD`, Europe/Riga). */
+export function draftBackupDateSlug(d = new Date()): string {
+  return rigaYmd(d);
+}
+
 function dateSlug(d = new Date()): string {
-  return d.toISOString().slice(0, 10);
+  return draftBackupDateSlug(d);
 }
 
 function isTmpPath(p: string): boolean {

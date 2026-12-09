@@ -4,6 +4,7 @@
  */
 
 import { formatYmdLv } from "@/lib/date-ymd-lv";
+import { rigaYmd } from "@/lib/riga-datetime";
 import { isIrissRecordDeleted } from "@/lib/iriss-pasutijumi-audit-fields";
 import {
   IRISS_DEAL_DETAIL_OPTIONS,
@@ -33,7 +34,7 @@ export type IrissPasutijumsOverview = {
 const LIST_STATUS_LV: Record<IrissPasutijumsListStatus, string> = IRISS_PASUTIJUMS_LIST_STATUS_LV;
 
 export function irissPasutijumiListPdfFilename(d = new Date()): string {
-  return `provin-pasutijumu-saraksts-${d.toISOString().slice(0, 10)}.pdf`;
+  return `provin-pasutijumu-saraksts-${rigaYmd(d)}.pdf`;
 }
 
 function orderDateIso(record: IrissPasutijumsRecord): string {
