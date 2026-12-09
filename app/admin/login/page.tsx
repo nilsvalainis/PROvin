@@ -12,21 +12,16 @@ import {
 import { resolveAdminGoogleConfig } from "@/lib/admin-google-oidc";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { getStaffSession } from "@/lib/staff-auth";
+import { resolveAdminLoginNextPath } from "@/lib/admin-login-next-path";
 import { staffHomePath } from "@/lib/staff-roles";
 
 export const dynamic = "force-dynamic";
 
 type LoginPageProps = { searchParams: Promise<{ next?: string; google_error?: string; email?: string }> };
 
-function resolvePostLoginPath(nextParam: string | undefined): string {
-  const raw = typeof nextParam === "string" ? nextParam.trim() : "";
-  if (raw.startsWith("/admin") && !raw.startsWith("/admin/login")) return raw;
-  return "/admin";
-}
-
 export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   const sp = await searchParams;
-  const postLoginPath = resolvePostLoginPath(sp.next);
+  const postLoginPath = resolveAdminLoginNextPath(sp.next);
 
   const session = await getAdminSession();
   if (session) {

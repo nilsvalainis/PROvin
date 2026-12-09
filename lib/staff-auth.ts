@@ -25,6 +25,7 @@ import {
   touchStaffSession,
 } from "@/lib/staff-store";
 import type { StaffUser } from "@/lib/staff-types";
+import { buildStaffSessionCookieOptions } from "@/lib/session-cookie-options";
 
 export type StaffActor = {
   kind: "staff";
@@ -35,10 +36,6 @@ export type StaffActor = {
 export type AdminOrStaffActor =
   | { kind: "admin"; name: string }
   | StaffActor;
-
-function cookieSecure(): boolean {
-  return process.env.NODE_ENV === "production";
-}
 
 export async function setStaffSessionCookie(opts: {
   sessionId: string;
@@ -55,24 +52,16 @@ export async function setStaffSessionCookie(opts: {
     exp: opts.expiresAtMs,
   });
   const cookieStore = await cookies();
-  cookieStore.set(STAFF_SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: cookieSecure(),
-    sameSite: "lax",
-    path: "/",
-    maxAge: Math.floor(STAFF_SESSION_MAX_AGE_MS / 1000),
-  });
+  cookieStore.set(
+    STAFF_SESSION_COOKIE_NAME,
+    token,
+    buildStaffSessionCookieOptions(Math.floor(STAFF_SESSION_MAX_AGE_MS / 1000)),
+  );
 }
 
 export async function clearStaffSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(STAFF_SESSION_COOKIE_NAME, "", {
-    httpOnly: true,
-    secure: cookieSecure(),
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
+  cookieStore.set(STAFF_SESSION_COOKIE_NAME, "", buildStaffSessionCookieOptions(0));
 }
 
 export async function getStaffSession(): Promise<StaffActor | null> {
