@@ -76,7 +76,10 @@ export function queryAdminOrderRows<T extends SearchableRow>(
 ): { rows: T[]; activeCount: number; doneTotal: number; doneShown: number; matched: number } {
   const matched = rows.filter((r) => adminOrderMatchesQuery(r, query.q));
   const { active, done } = partitionAdminOrdersActiveFirst([...matched]);
-  const sortedDone = [...done].sort((a, b) => (query.sort === "oldest" ? a.created - b.created : b.created - a.created));
+  const sortedDone = [...done].sort((a, b) => {
+    const byTime = query.sort === "oldest" ? a.created - b.created : b.created - a.created;
+    return byTime || a.id.localeCompare(b.id);
+  });
   const shown = sortedDone.slice(0, query.limit);
   return { rows: [...active, ...shown], activeCount: active.length, doneTotal: sortedDone.length, doneShown: shown.length, matched: matched.length };
 }
