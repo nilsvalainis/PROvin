@@ -74,6 +74,7 @@ import { AdminVinCopyButton } from "@/components/admin/AdminVinClipboardAndLinks
 import { AdminVinNotSeventeenFlag } from "@/components/admin/AdminVinNotSeventeenFlag";
 import { shouldOpenAdminOrderFromRowClick } from "@/lib/admin-vin-urls";
 import { isManualUnpaidAdminOrder, MANUAL_UNPAID_LABEL_LV } from "@/lib/admin-orders-manual-unpaid";
+import { manualOrderDeleteConfirm, manualOrderDeleteConfirmLabel } from "@/lib/operator-confirm-text";
 import {
   AUDIT_RESULT_COLORS,
   AUDIT_RESULT_COLOR_DOT_CLASS,
@@ -490,12 +491,14 @@ function ManualOrderAmountCell({
 }
 
 /** Manuālā pasūtījuma dzēšana (ar apstiprinājumu). */
-function ManualOrderDeleteButton({ id }: { id: string }) {
+function ManualOrderDeleteButton({ id, vin }: { id: string; vin?: string | null }) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
 
   const onDelete = useCallback(async () => {
-    if (!window.confirm("Dzēst šo manuālo pasūtījumu? Darbība nav atgriezeniska.")) return;
+    if (deleting) return;
+    const who = manualOrderDeleteConfirmLabel({ id, vin });
+    if (!window.confirm(manualOrderDeleteConfirm(who))) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/admin/manual-orders?id=${encodeURIComponent(id)}`, {
@@ -511,7 +514,7 @@ function ManualOrderDeleteButton({ id }: { id: string }) {
     } finally {
       setDeleting(false);
     }
-  }, [id, router]);
+  }, [deleting, id, router, vin]);
 
   return (
     <button
@@ -1633,7 +1636,7 @@ export function AdminOrdersTable({
                             amountTotal={o.amountTotal}
                             currency={o.currency}
                             sub={sub}
-                            trailing={!isPack ? <ManualOrderDeleteButton id={o.id} /> : undefined}
+                            trailing={!isPack ? <ManualOrderDeleteButton id={o.id} vin={o.vin} /> : undefined}
                           />
                         );
                       }
