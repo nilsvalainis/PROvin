@@ -4777,7 +4777,9 @@ ${sourceDotColorCss()}
       }
       .pdf-csdd-ta-extras{margin:0 0 4px;}
       .mirror-table--csdd-defect-2col{table-layout:fixed;width:100%;}
-      .mirror-table--csdd-defect-2col .pdf-csdd-defect-col-nov{width:2.25em;}
+      .mirror-table--csdd-defect-2col .pdf-csdd-defect-col-nov{width:7.5em;}
+      .mirror-table--csdd-defect-2col th.pdf-csdd-defect-th-nov{white-space:nowrap;padding-right:10px;}
+      .mirror-table--csdd-defect-1col{table-layout:fixed;width:100%;}
       .mirror-table--csdd-defect-2col .pdf-csdd-defect-col-desc{width:auto;}
       .pdf-csdd-defect-rating{
         width:2.25em;min-width:2.25em;max-width:2.75em;text-align:left!important;white-space:nowrap;
