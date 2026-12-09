@@ -164,12 +164,13 @@ export function HeaderClient() {
 
 
   useEffect(() => {
+    if (!mobileMenuOpen) return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMobileMenuOpen(false);
     };
     window.addEventListener("keydown", onEsc);
     return () => window.removeEventListener("keydown", onEsc);
-  }, []);
+  }, [mobileMenuOpen]);
 
   /** Atvērtai izvēlnei lapa neritinās zem tās */
   useEffect(() => {

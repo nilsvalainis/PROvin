@@ -16,6 +16,7 @@ import {
   type AdminSearchGroup,
   type AdminSearchHit,
 } from "@/lib/admin-global-search";
+import { isKeyboardEventComposing } from "@/lib/keyboard-event-guards";
 
 function HitButton({
   hit,
@@ -114,6 +115,7 @@ function AdminGlobalSearchPanel() {
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
+      if (isKeyboardEventComposing(e)) return;
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((v) => !v);

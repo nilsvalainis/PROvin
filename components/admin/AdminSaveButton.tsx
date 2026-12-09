@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ADMIN_SAVED_FLASH_MS, adminSaveLabel, isAdminSaveShortcut, type AdminSaveState } from "@/lib/admin-save-state";
+import { isKeyboardEventComposing, isKeyboardShortcutRepeat } from "@/lib/keyboard-event-guards";
 
 /**
  * Saglabāšanas poga visam admin. Aizstāj veco "Saglabāt" + atsevišķo zaļo "Saglabāts".
@@ -35,6 +36,7 @@ export function AdminSaveButton({
   useEffect(() => {
     if (!shortcut) return;
     const onKey = (e: KeyboardEvent) => {
+      if (isKeyboardEventComposing(e) || isKeyboardShortcutRepeat(e)) return;
       if (!isAdminSaveShortcut(e)) return;
       e.preventDefault();
       if (!disabled && state !== "saving") saveRef.current();
