@@ -2,7 +2,7 @@
 .ap2 {
   --ink: #0b0c10;
   --ink2: #6e6e73;
-  --ink3: #8e8e93;
+  --ink3: var(--iriss-ink-3);
   --line: #e5e5ea;
   --line2: #f0f0f3;
   --focus: #2563eb;
@@ -15,7 +15,7 @@
   --st-in_service: #5e5ce6;
   --st-for_sale: #2563eb;
   --st-reserved: #16a34a;
-  --st-sold: #8e8e93;
+  --st-sold: var(--iriss-ink-3);
   min-height: 100%;
   background: #f2f2f7;
   color: var(--ink);

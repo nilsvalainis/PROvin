@@ -2,9 +2,9 @@
    Galvene nekad nav sticky. Plakanas pogas. */
 .pdv,
 .pdc {
-  --ink: #1d1d1f;
+  --ink: var(--color-provin-ink);
   --ink2: #6e6e73;
-  --ink3: #8e8e93;
+  --ink3: var(--iriss-ink-3);
   --line: #ececf0;
   --line2: #f2f2f5;
   --field: #e0e0e5;
