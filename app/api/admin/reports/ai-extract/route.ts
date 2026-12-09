@@ -217,7 +217,6 @@ export async function POST(req: Request) {
       {
         error: "no_pdf_input",
         detail: warnings.join("; ") || "Neizdevās sagatavot PDF analīzei.",
-        extractLog,
       },
       { status: 422 },
     );
@@ -299,10 +298,12 @@ export async function POST(req: Request) {
       }
     }
 
+    const { extractLog: _clientOmitExtractLog, ...metaForClient } = meta;
+    void _clientOmitExtractLog;
     return NextResponse.json({
       ok: true,
       extraction,
-      meta,
+      meta: metaForClient,
       warnings,
     });
   } catch (e) {
@@ -316,11 +317,13 @@ export async function POST(req: Request) {
         {
           error: "extraction_failed",
           detail: "AI nesaņēma izmantojamu ievdi.",
-          extractLog,
         },
         { status: 502 },
       );
     }
-    return NextResponse.json({ error: "extraction_failed", detail: msg, extractLog }, { status: 502 });
+    return NextResponse.json(
+      { error: "extraction_failed", detail: "Neizdevās izvilkt datus no PDF." },
+      { status: 502 },
+    );
   }
 }

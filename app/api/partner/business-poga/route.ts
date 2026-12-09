@@ -14,6 +14,6 @@ export async function GET() {
     return NextResponse.json({ enabled: true, rows: await listPartnerFulfilledPogaOrders(partner.id) });
   } catch (e) {
     console.error("[partner/business-poga]", e);
-    return NextResponse.json({ enabled: true, rows: [], error: "load_failed" });
+    return NextResponse.json({ error: "load_failed" }, { status: 503 });
   }
 }
