@@ -2,12 +2,21 @@ import { describe, expect, it } from "vitest";
 import {
   VIN_INCOMPLETE_LENGTH_ERROR_LV,
   canonicalizeListingUrl,
+  getOrderContactFieldErrors,
+  getVinOrPlateErrorKind,
   isIncompleteVinLength,
+  isOutvinApiVin,
   isPlaceholderVin,
+  isPlausibleListingUrl,
+  isValidHttpUrl,
+  isValidOrderEmail,
+  isValidOrderPhone,
   isValidPlateNumber,
   isValidVin,
   isValidVinOrPlate,
+  normalizePlateNumber,
   normalizeVin,
+  orderContactFieldsValid,
   orderVinIsNotSeventeen,
   sanitizeVinInput,
   validateOrderFields,
@@ -147,6 +156,72 @@ describe("order field validation: VIN vai numurzīme", () => {
     expect(orderVinIsNotSeventeen("ZZ988")).toBe(true);
     expect(orderVinIsNotSeventeen(VIN17)).toBe(false);
     expect(orderVinIsNotSeventeen("")).toBe(false);
+  });
+});
+
+describe("normalizePlateNumber / plate validation edge cases", () => {
+  it("strips spaces and hyphens then uppercases", () => {
+    expect(normalizePlateNumber(" ab-123 ")).toBe("AB123");
+    expect(normalizePlateNumber("xy 99")).toBe("XY99");
+  });
+
+  it("accepts three-letter plates with one to three digits (max 6 chars)", () => {
+    expect(isValidPlateNumber("ABC-12")).toBe(true);
+    expect(isValidPlateNumber("ABC123")).toBe(true);
+    expect(isValidPlateNumber("ABCD12")).toBe(false);
+  });
+
+  it("maps error kinds for empty and invalid values", () => {
+    expect(getVinOrPlateErrorKind("")).toBe("empty");
+    expect(getVinOrPlateErrorKind("ABCDEFGH")).toBe("vin");
+  });
+});
+
+describe("HTTP URL and listing plausibility", () => {
+  it("validates http(s) only", () => {
+    expect(isValidHttpUrl("https://www.example.test/listing")).toBe(true);
+    expect(isValidHttpUrl("http://127.0.0.1/x")).toBe(true);
+    expect(isValidHttpUrl("not-a-url")).toBe(false);
+    expect(isValidHttpUrl("ftp://files.example.test/x")).toBe(false);
+    expect(isValidHttpUrl("")).toBe(false);
+  });
+
+  it("requires path or query beyond site root", () => {
+    expect(isPlausibleListingUrl("https://www.example.test/items/1")).toBe(true);
+    expect(isPlausibleListingUrl("https://www.example.test/?id=1")).toBe(true);
+    expect(isPlausibleListingUrl("https://www.example.test")).toBe(false);
+    expect(isPlausibleListingUrl("https://www.example.test/")).toBe(false);
+  });
+});
+
+describe("order contact fields", () => {
+  it("requires non-empty valid email and phone", () => {
+    expect(getOrderContactFieldErrors("", "")).toEqual({
+      email: "Ievadi e-pastu.",
+      phone: "Ievadi tālruņa numuru.",
+    });
+    expect(getOrderContactFieldErrors("bad@", "+3712")).toMatchObject({
+      email: "E-pasta adrese nav derīga.",
+      phone: "Tālruņa numurs nav derīgs.",
+    });
+    expect(getOrderContactFieldErrors("user@example.com", "+371 20000000")).toEqual({});
+    expect(orderContactFieldsValid("user@example.com", "+371 20000000")).toBe(true);
+  });
+
+  it("validates email TLD and phone digit length", () => {
+    expect(isValidOrderEmail("a@b.c")).toBe(false);
+    expect(isValidOrderEmail("a@domain.co")).toBe(true);
+    expect(isValidOrderPhone("1234567")).toBe(false);
+    expect(isValidOrderPhone("+1 234 567 8901")).toBe(true);
+  });
+});
+
+describe("isOutvinApiVin", () => {
+  it("requires normalized 17-char alphabet after sanitize", () => {
+    expect(isOutvinApiVin(VIN17)).toBe(true);
+    expect(isOutvinApiVin(`vin: ${VIN17}`)).toBe(true);
+    expect(isOutvinApiVin(VIN16)).toBe(false);
+    expect(isOutvinApiVin("AB123")).toBe(false);
   });
 });
 
