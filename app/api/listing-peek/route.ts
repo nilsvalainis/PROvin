@@ -36,6 +36,7 @@ function rateLimitedJson(retryAfterSec: number, error: string) {
 
 export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
+  const adminSession = await getAdminSession();
 
   let body: unknown;
   try {
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
   }
 
   // Izņēmuma kontakti ir publiskā repo: bez admin sesijas tie limitu neapiet.
-  const exempt = isListingPeekRateLimitExempt(email, phone) && (await getAdminSession());
+  const exempt = isListingPeekRateLimitExempt(email, phone) && adminSession;
   if (!exempt) {
     const burst = await checkRateLimit(`listing-peek-burst:${ip}`, BURST_MAX, BURST_WINDOW_MS);
     if (!burst.ok) {

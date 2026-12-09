@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/admin-auth";
+import { requireAdminOnlyApi } from "@/lib/staff-auth";
 import { getClientIpFromRequest } from "@/lib/client-ip";
 import { getPublicSiteOrigin } from "@/lib/site-url";
 import { trySendStaffInviteEmail } from "@/lib/staff-invite-email";
@@ -25,9 +25,8 @@ export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, ctx: Ctx) {
-  if (!(await getAdminSession())) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const gate = await requireAdminOnlyApi();
+  if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
   const user = await findStaffUserById(id);
   if (!user) return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -46,9 +45,8 @@ export async function GET(_req: Request, ctx: Ctx) {
 }
 
 export async function POST(req: Request, ctx: Ctx) {
-  if (!(await getAdminSession())) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const gate = await requireAdminOnlyApi();
+  if (!gate.ok) return gate.response;
   const { id } = await ctx.params;
   if (id === ENV_ADMIN_USER_ID) {
     return NextResponse.json({ error: "Env administratoru nevar mainīt." }, { status: 400 });

@@ -14,7 +14,6 @@ export const maxDuration = 60;
  * Atbilde: { status: "ok", number, body, href, hrefOther, price, vehicle, plate } | needs_login | ...
  */
 async function handle(query: string, login: boolean) {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!/^[A-Za-z0-9 -]{2,20}$/.test(query.trim())) return NextResponse.json({ status: "error", code: "invalid_query" }, { status: 400 });
   const out = await requestEcsddPaidSmsLink(query, { login });
   if (out.status === "ok") {
@@ -24,6 +23,7 @@ async function handle(query: string, login: boolean) {
 }
 
 export async function POST(req: Request) {
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -34,6 +34,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
+  if (!(await getAdminSession())) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const sp = new URL(req.url).searchParams;
   return handle(sp.get("query") ?? "", sp.get("login") === "1");
 }

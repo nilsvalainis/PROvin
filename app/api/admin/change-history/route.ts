@@ -65,6 +65,11 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const actor = await getAdminOrStaffActor();
+  if (!actor) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (actor.kind === "staff" && isWaybillOnlyActor(actor)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
   let body: { kind?: unknown; recordId?: unknown; entryId?: unknown };
   try {
     body = (await req.json()) as typeof body;
