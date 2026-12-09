@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getClientIpFromRequest } from "@/lib/client-ip";
-import { checkRateLimit } from "@/lib/rate-limit-memory";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { incrementSampleReportClick } from "@/lib/sample-report-click-store";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 /** Publisks: +1 pie AUDITS atskaites piemēra klikšķa (bez PII). */
 export async function POST(req: Request) {
   const ip = getClientIpFromRequest(req);
-  const rl = checkRateLimit(`sample-report-click:${ip}`, MAX_PER_WINDOW, WINDOW_MS);
+  const rl = await checkRateLimit(`sample-report-click:${ip}`, MAX_PER_WINDOW, WINDOW_MS);
   if (!rl.ok) {
     return NextResponse.json(
       { ok: false, error: "rate_limited" },
