@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useHideOnScrollDown } from "@/components/admin/mobile/useHideOnScrollDown";
 import {
@@ -66,7 +66,6 @@ export function IrissStaffAppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname() || "";
-  const router = useRouter();
   const home = "/admin/iriss";
   const navSections = staffNavSections(sections, autoparksV2Visible);
   const tabItems = staffTabbarItems(sections, autoparksV2Visible);
@@ -80,9 +79,8 @@ export function IrissStaffAppShell({
   }, [pathname]);
 
   async function logout() {
-    await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
-    router.replace("/admin/login");
-    router.refresh();
+    const { adminLogoutClient } = await import("@/lib/admin-logout-client");
+    await adminLogoutClient();
   }
 
   // Partneris (tikai Pavadzīmes): nekādas navigācijas - Arhīvs un Iziet ir pašā sākumskatā.

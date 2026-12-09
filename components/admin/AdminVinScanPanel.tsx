@@ -42,6 +42,7 @@ import {
   type VinScanIndicator,
   type VinScanStatus,
 } from "@/lib/vin-scan/types";
+import { readVinScanSnapshotCache, writeVinScanSnapshotCache } from "@/lib/vin-scan/local-snapshot-cache";
 import {
   browserImportRowNote,
   parseVinScanBrowserEventDetail,
@@ -202,10 +203,6 @@ function asMedia(v: unknown): ScanRow["media"] {
   const count = typeof countRaw === "number" ? countRaw : Number(countRaw);
   if (!url && !Number.isFinite(count)) return undefined;
   return { photoUrl: url || undefined, photoCount: Number.isFinite(count) ? count : undefined };
-}
-
-function cacheKey(vin: string): string {
-  return `provin-vin-scan-v2:${vin}`;
 }
 
 function localVinDecodeRow(vin: string): ScanRow | null {
@@ -376,10 +373,9 @@ export function AdminVinScanPanel({
     let cancelled = false;
     (async () => {
       try {
-        const raw = localStorage.getItem(cacheKey(clean));
-        if (raw) {
-          const parsed = JSON.parse(raw) as { scannedAt?: string; indicators?: unknown[] };
-          if (Array.isArray(parsed.indicators) && !cancelled) {
+        const parsed = readVinScanSnapshotCache<{ scannedAt?: string; indicators?: unknown[] }>(clean);
+        if (parsed && Array.isArray(parsed.indicators)) {
+          if (!cancelled) {
             setById({
               ...(localDecode ? { vin_decode: localDecode } : {}),
               ...rowsFromIndicators(parsed.indicators, clean, plates, listing),
@@ -402,11 +398,7 @@ export function AdminVinScanPanel({
           ...rowsFromIndicators(data.snapshot.indicators, clean, plates, listing),
         });
         setScannedAt(typeof data.snapshot.scannedAt === "string" ? data.snapshot.scannedAt : "");
-        try {
-          localStorage.setItem(cacheKey(clean), JSON.stringify(data.snapshot));
-        } catch {
-          /* ignore */
-        }
+        writeVinScanSnapshotCache(clean, data.snapshot);
       } catch {
         /* ignore */
       }
@@ -533,14 +525,12 @@ export function AdminVinScanPanel({
     if (typeof data.scannedAt === "string") setScannedAt(data.scannedAt);
     const next = rowsFromIndicators(data.indicators, clean, plates, listing);
     setById((prev) => ({ ...prev, ...next }));
-    try {
-      localStorage.setItem(
-        cacheKey(typeof data.vin === "string" && data.vin ? data.vin : clean),
-        JSON.stringify({ vin: data.vin || clean, scannedAt: data.scannedAt, indicators: data.indicators, plates }),
-      );
-    } catch {
-      /* ignore */
-    }
+    writeVinScanSnapshotCache(typeof data.vin === "string" && data.vin ? data.vin : clean, {
+      vin: data.vin || clean,
+      scannedAt: data.scannedAt,
+      indicators: data.indicators,
+      plates,
+    });
     return true;
   }
 
@@ -667,14 +657,12 @@ export function AdminVinScanPanel({
           if (!data || !Array.isArray(indicators)) return;
           if (typeof data.scannedAt === "string") setScannedAt(data.scannedAt);
           setById((prev) => ({ ...prev, ...rowsFromIndicators(indicators, clean, plates, listing) }));
-          try {
-            localStorage.setItem(
-              cacheKey(typeof data.vin === "string" && data.vin ? data.vin : clean),
-              JSON.stringify({ vin: data.vin || clean, scannedAt: data.scannedAt, indicators: data.indicators, plates }),
-            );
-          } catch {
-            /* ignore */
-          }
+          writeVinScanSnapshotCache(typeof data.vin === "string" && data.vin ? data.vin : clean, {
+            vin: data.vin || clean,
+            scannedAt: data.scannedAt,
+            indicators: data.indicators,
+            plates,
+          });
         })
         .catch(() => noteFor("Importēšana neizdevās"));
     };

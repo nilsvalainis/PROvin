@@ -17,6 +17,7 @@ import {
   smsPlatformFromUserAgent,
 } from "@/lib/ecsdd-paid-logic";
 import { encodeQr, qrSvgPath } from "@/lib/qr-code";
+import { getLocalStorage, parseStorageJson, safeGetItem, safeRemoveItem, safeSetItem, stringifyStorageJson } from "@/lib/safe-browser-storage";
 
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -40,24 +41,28 @@ type AutoInfo = {
 const storeKey = (sessionId: string) => `provin:ecsdd-paid:${sessionId}`;
 
 function readPending(sessionId: string): Pending | null {
-  try {
-    const raw = window.localStorage.getItem(storeKey(sessionId));
-    if (!raw) return null;
-    const p = JSON.parse(raw) as Pending;
-    if (!p?.plate || !p.since || paidPendingExpired(p, Date.now())) return null;
-    return p;
-  } catch {
-    return null;
-  }
+  const storage = getLocalStorage();
+  if (!storage) return null;
+  const p = parseStorageJson(safeGetItem(storage, storeKey(sessionId)), (v) => {
+    if (!v || typeof v !== "object") return null;
+    const o = v as Pending;
+    if (!o.plate || !o.since) return null;
+    return o;
+  });
+  if (!p || paidPendingExpired(p, Date.now())) return null;
+  return p;
 }
 
 function writePending(sessionId: string, p: Pending | null) {
-  try {
-    if (p) window.localStorage.setItem(storeKey(sessionId), JSON.stringify(p));
-    else window.localStorage.removeItem(storeKey(sessionId));
-  } catch {
-    /* privātais režīms - turpinām bez atmiņas */
+  const storage = getLocalStorage();
+  if (!storage) return;
+  const key = storeKey(sessionId);
+  if (!p) {
+    safeRemoveItem(storage, key);
+    return;
   }
+  const body = stringifyStorageJson(p);
+  if (body) safeSetItem(storage, key, body);
 }
 
 function QrSvg({ text, size }: { text: string; size: number }) {
