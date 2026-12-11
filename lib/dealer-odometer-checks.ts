@@ -6,6 +6,7 @@
 import type { AutoRecordsServiceWorkRow } from "@/lib/auto-records-service-works";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { isImpossibleFutureDate } from "@/lib/future-date-guard";
+import { findObviousMileageOutlierIndices } from "@/lib/mileage-obvious-outliers";
 
 /** Kritums līdz šim km skaitam ir pielaide (noapaļots / ar roku ievadīts rādījums). */
 export const DEALER_ODOMETER_DROP_TOLERANCE_KM = 500;
@@ -152,4 +153,17 @@ export function monthsSinceLastDealerRecord(
   }
   if (!last || nowMs < last) return null;
   return Math.round((nowMs - last) / (24 * 60 * 60 * 1000) / 30.437);
+}
+
+/**
+ * 11.12 (OneAuto 14.10.2019: 2 512 712 km starp ~32 300 km): acīmredzami absurds rādījums
+ * (sk. `findObviousMileageOutlierIndices`). PDF sarakstā šim ierakstam km nedrukā, un tas nav krituma atskaites punkts.
+ */
+export function findDealerObviousOdometerOutliers<T extends OdoRow>(rows: readonly T[]): Set<T> {
+  const seq = chronoDealerRows(rows)
+    .filter(datedFactRow)
+    .map((row) => ({ row, km: parseKm(row.odometer), time: parseDotOrIsoDateToMs(row.date) }))
+    .filter((x): x is { row: T; km: number; time: number } => x.km != null);
+  const idx = findObviousMileageOutlierIndices(seq.map((x) => ({ km: x.km, time: x.time })));
+  return new Set([...idx].map((i) => seq[i]!.row));
 }
