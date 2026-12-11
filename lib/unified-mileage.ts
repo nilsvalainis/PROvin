@@ -20,6 +20,7 @@ import { dropDuplicateOneautoServiceEvents, filledOneautoServiceEvents } from "@
 import { resolveDealerAutoRecords } from "@/lib/oneauto-to-auto-records";
 import { dealerApiCountryForRow, dealerApiServiceEvents } from "@/lib/dealer-api-service-priority";
 import { parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
+import { findObviousMileageOutlierIndices } from "@/lib/mileage-obvious-outliers";
 import {
   autoRecordsRowHasData,
   formatAutoRecordsDateForOutput,
@@ -1089,6 +1090,54 @@ export function isTrailingSameDaySourcePair(
   return a != null && b != null && Math.abs(a - b) > SAME_DAY_SOURCE_PAIR_MIN_DIFF_KM;
 }
 
+/** Rindas km bez `parseOdometerKm` 2 000 000 km griestiem (absurdu rādījumu arī jāatpazīst). */
+function rawRowKm(raw: string): number | null {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return null;
+  const n = Number.parseInt(digits, 10);
+  return Number.isFinite(n) && n >= 100 ? n : null;
+}
+
+/**
+ * 11.12 (dīlera dati, OneAuto 2 512 712 km starp ~32 300 km): acīmredzami izlēcēji hronoloģiskās rindās
+ * (sk. {@link findObviousMileageOutlierIndices}). Sludinājumi nav ne kandidāti, ne kaimiņi (tiem sava loģika).
+ * Rādījumu ≤ 2 000 000 km, ko jau ķer {@link isSpuriousMileageSpike}, šeit neatzīmē - esošā uzvedība paliek.
+ */
+function findObviousMileageOutliersInRows(sorted: UnifiedMileageRow[], skip: Set<number>): Set<number> {
+  const seq: { sourceOrder: number; km: number; time: number; inRange: boolean }[] = [];
+  for (const r of sorted) {
+    if (skip.has(r.sourceOrder) || isListingMileageSource(r)) continue;
+    const km = rawRowKm(r.odometer);
+    if (km == null) continue;
+    seq.push({ sourceOrder: r.sourceOrder, km, time: r.sortableTime, inRange: parseOdometerKm(r.odometer) != null });
+  }
+  const idx = findObviousMileageOutlierIndices(seq.map((p) => ({ km: p.km, time: p.time })));
+  const out = new Set<number>();
+  for (const i of idx) {
+    const p = seq[i]!;
+    if (p.inRange) {
+      let prev: number | null = null;
+      for (let j = i - 1; j >= 0; j--) {
+        if (!idx.has(j) && seq[j]!.inRange) {
+          prev = seq[j]!.km;
+          break;
+        }
+      }
+      let next: number | null = null;
+      for (let j = i + 1; j < seq.length; j++) {
+        if (!idx.has(j) && seq[j]!.inRange) {
+          next = seq[j]!.km;
+          break;
+        }
+      }
+      if (isSpuriousMileageSpike(p.km, prev, next)) continue;
+      if (next == null && prev != null && looksLikeExtraDigitOdometerTypo(p.km, prev)) continue;
+    }
+    out.add(p.sourceOrder);
+  }
+  return out;
+}
+
 export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): UnifiedMileageAnomalyAnalysis {
   const sorted = sortMileageChronological(rows);
   const rowByOrder = new Map(sorted.map((r) => [r.sourceOrder, r]));
@@ -1107,7 +1156,15 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
     dataEntryErrors.add(so);
     chartExclude.add(so);
   }
-  const pts = allPts.filter((p) => !sameDayErrors.has(p.sourceOrder));
+  // 11.12: acīmredzams izlēcējs (> 3× abiem kaimiņiem, vēlāk nesasniegts; arī > 2 000 000 km, ko `parseOdometerKm`
+  // neredz) - datu ievades kļūda (nav pretruna, nav kritums), nav līknē un nav kaimiņš tālākajā analīzē.
+  // Ja esošā adatas loģika to jau ķer (×10, viena cipara kļūda u.c.), uzvedība nemainās.
+  const obviousOutliers = findObviousMileageOutliersInRows(sorted, sameDayErrors);
+  for (const so of obviousOutliers) {
+    dataEntryErrors.add(so);
+    chartExclude.add(so);
+  }
+  const pts = allPts.filter((p) => !sameDayErrors.has(p.sourceOrder) && !obviousOutliers.has(p.sourceOrder));
 
   for (let i = 0; i < pts.length; i++) {
     const prev = i > 0 ? pts[i - 1]!.km : null;

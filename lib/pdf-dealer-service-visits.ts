@@ -15,7 +15,11 @@ import {
   normalizeAutoRecordsServiceWorkRow,
   type AutoRecordsServiceWorkRow,
 } from "@/lib/auto-records-service-works";
-import { findDealerOdometerDrops, type DealerOdometerDrop } from "@/lib/dealer-odometer-checks";
+import {
+  findDealerObviousOdometerOutliers,
+  findDealerOdometerDrops,
+  type DealerOdometerDrop,
+} from "@/lib/dealer-odometer-checks";
 import { countryFromDealerName } from "@/lib/dealer-report-extract";
 import {
   buildDealerGapMarkerHtml,
@@ -41,6 +45,9 @@ import {
   withoutDealerInfoOnlyRows,
   type ServiceTermMake,
 } from "@/lib/service-term-meanings";
+
+/** 11.12: neitrāla piezīme ierakstam ar acīmredzami kļūdainu km (nav kritums, nav korekcija). */
+export const OBVIOUS_OUTLIER_NOTE = "Nobraukuma rādījums neatbilst pārējai secībai (visticamāk ievades kļūda) - nav rādīts";
 
 const EMPTY_WORKS_NOTE = "Detalizēts darbu saraksts atskaitē nav pieejams.";
 const PLACEHOLDER_WORKS_RE = /detaliz[ēe]ts\s+darbu\s+saraksts/i;
@@ -223,9 +230,11 @@ function visitHtml(
   odometerDrop: DealerOdometerDrop | null = null,
   make: ServiceTermMake | null = null,
   bev = false,
+  obviousOutlier = false,
 ): string {
   const date = row.date.trim();
-  const odo = formatServiceWorkOdometer(row.odometer);
+  // 11.12: acīmredzami absurds rādījums (piem. 2 512 712 km starp ~32 300 km) - km nedrukā, tikai neitrāla piezīme.
+  const odo = obviousOutlier ? "" : formatServiceWorkOdometer(row.odometer);
   const dateHtml = date
     ? `<time class="pdf-svc-date">${escapeHtml(date)}</time>`
     : `<span class="pdf-svc-date pdf-svc-date--empty"></span>`;
@@ -239,7 +248,10 @@ function visitHtml(
   // vieta / valsts visām vizītēm vienādi - maza pelēka rinda zem darbiem (nevis trekns virsraksts dažām).
   const head = `<div class="pdf-svc-box-top"><div class="pdf-svc-main">${visitWorksHtml(row.works, hideKeyReadLines, lang, make, bev)}</div>${chips}</div>`;
   const dropNote = odometerDrop ? odometerDropNoteHtml(odometerDrop, lang) : "";
-  const content = `${head}${place}${dropNote}`;
+  const outlierNote = obviousOutlier
+    ? `<p class="pdf-svc-empty">${escapeHtml(translateClientReportStatic(OBVIOUS_OUTLIER_NOTE, lang))}</p>`
+    : "";
+  const content = `${head}${place}${dropNote}${outlierNote}`;
   const box =
     marks.length === 0
       ? `<article class="pdf-svc-box">${content}</article>`
@@ -277,8 +289,9 @@ function spanHtml(
   opts?: { cover?: boolean; lang?: ClientReportLang },
 ): string {
   // Pirmais / pēdējais rādījums - no visiem ierakstiem (arī atslēgas nolasīšana ir reāls odometrs);
-  // vizīšu skaitā informatīvie ieraksti neskaitās (03.12).
-  const rows = allRows;
+  // vizīšu skaitā informatīvie ieraksti neskaitās (03.12). 11.12: acīmredzams izlēcējs nav ne pirmais, ne pēdējais km.
+  const outliers = findDealerObviousOdometerOutliers(allRows);
+  const rows = outliers.size > 0 ? allRows.filter((r) => !outliers.has(r)) : allRows;
   const visitTotal = withoutDealerInfoOnlyRows(allRows).length;
   if (rows.length < 2) return "";
   const newest = rows[0]!;
@@ -364,7 +377,11 @@ export function buildDealerServiceVisitsHtml(
   const countries = evidence.length > 0 ? inferServiceWorkCountries(printable, evidence) : [];
   const parts: string[] = opts?.omitSpan ? [] : [spanHtml(printable, { lang })];
   const gapBetween = dealerVisitGapResolver(printable);
-  const drops = new Map(findDealerOdometerDrops(printable).map((d) => [d.row, d]));
+  // 11.12: acīmredzams izlēcējs nav krituma atskaites punkts (citādi nākamajam ierakstam piezīme ar absurdo km).
+  const obviousOutliers = findDealerObviousOdometerOutliers(printable);
+  const drops = new Map(
+    findDealerOdometerDrops(printable.filter((r) => !obviousOutliers.has(r))).map((d) => [d.row, d]),
+  );
   let lastYear = "";
   let yearOpen = false;
 
@@ -389,6 +406,7 @@ export function buildDealerServiceVisitsHtml(
       drops.get(row) ?? null,
       opts?.termMake ?? null,
       opts?.termBev === true,
+      obviousOutliers.has(row),
     );
     // Periods bez ierakstiem - tikai starp servisa vizītēm (informatīvie ieraksti nav vizītes; 03.12).
     const older = isDealerInfoOnlyWorks(row.works) ? undefined : printable.slice(i + 1).find((r) => !isDealerInfoOnlyWorks(r.works));
