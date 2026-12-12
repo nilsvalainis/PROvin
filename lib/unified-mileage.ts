@@ -1795,32 +1795,38 @@ export function collectImplausibleMileageReadings(
   });
 }
 
-function parseCitiAvotiMileageFromComments(raw: string): { date: string; odometer: string; country: string }[] {
+export function parseCitiAvotiMileageFromComments(raw: string): { date: string; odometer: string; country: string }[] {
   const out: { date: string; odometer: string; country: string }[] = [];
-  const lines = raw
-    .split(/\r?\n/)
-    .map((x) => x.trim())
-    .filter(Boolean);
+  const rawLines = raw.split(/\r?\n/);
 
-  for (const line of lines) {
+  for (const rawLine of rawLines) {
+    const line = rawLine.trim();
+    if (!line) continue;
     if (/^NOBRAUKUMA\s+VĒSTURE$/i.test(line) || /datums\s*\|\s*odometrs\s*\|\s*valsts/i.test(line)) {
       continue;
     }
 
-    const cols = line.split(/\s*\|\s*|\t+/).map((x) => x.trim());
+    const cols = rawLine
+      .replace(/^\s+|[ \r]+$/g, "")
+      .split(/\s*\|\s*|\t+/)
+      .map((x) => x.trim());
     if (cols.length >= 3 && isLikelyDate(cols[0] ?? "") && /\d/.test(cols[1] ?? "")) {
       const date = cols[0];
       const odometer = cols[1];
-      const country = cols[2];
-      if (date && odometer && country) out.push({ date, odometer, country });
+      const country = cols[2] ?? "";
+      if (date && odometer) out.push({ date, odometer, country });
       continue;
     }
 
     const kv = line.match(
-      /datums\s*[:\-]\s*([^,;|]+)\s*[,;|]\s*odometrs\s*[:\-]\s*([^,;|]+)\s*[,;|]\s*valsts\s*[:\-]\s*(.+)$/i,
+      /datums\s*[:\-]\s*([^,;|]+)\s*[,;|]\s*odometrs\s*[:\-]\s*([^,;|]+)(?:\s*[,;|]\s*valsts\s*[:\-]\s*(.*))?$/i,
     );
-    if (kv?.[1] && kv[2] && kv[3]) {
-      out.push({ date: kv[1].trim(), odometer: kv[2].trim(), country: kv[3].trim() });
+    if (kv?.[1] && kv[2]) {
+      const date = kv[1].trim();
+      const odometer = kv[2].trim();
+      if (date && odometer) {
+        out.push({ date, odometer, country: (kv[3] ?? "").trim() });
+      }
     }
   }
 

@@ -2,14 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import {
   analyzeUnifiedMileageAnomalies,
+  collectUnifiedMileageRows,
   findSameDaySourceEntryErrors,
   formatMileageRowDateLabel,
   mergeUnifiedMileageRowsByOdometer,
+  parseCitiAvotiMileageFromComments,
   parseOdometerKm,
   selectNewestVerifiedMileageRow,
   sortMileageChronological,
   type UnifiedMileageRow,
 } from "@/lib/unified-mileage";
+import {
+  CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL,
+  emptyCitiAvotiSection,
+} from "@/lib/admin-source-blocks";
 
 function row(partial: Partial<UnifiedMileageRow> & Pick<UnifiedMileageRow, "date" | "odometer" | "sourceLabel">): UnifiedMileageRow {
   return {
@@ -103,5 +109,48 @@ describe("unified-mileage non-null drošība (uzvedība nemainās)", () => {
     expect(parseOdometerKm("")).toBeNull();
     expect(parseOdometerKm("50")).toBeNull();
     expect(parseOdometerKm("12 345")).toBe(12345);
+  });
+
+  it("parseCitiAvotiMileageFromComments: saglabā rindas ar tukšu vai izlaistu valsti (pipe, tab, kv)", () => {
+    const raw = [
+      "NOBRAUKUMA VĒSTURE",
+      "Datums | Odometrs | Valsts",
+      "15.04.2024 | 120 000 km |",
+      "15.05.2024 | 125 000 km | Latvija",
+      "15.06.2024\t130 000 km\t",
+      "Datums: 15.07.2024, odometrs: 135 000 km, valsts: ",
+      "Datums: 15.08.2024, odometrs: 140 000 km",
+      "Datums: 15.09.2024, odometrs: 145 000 km, valsts: Vācija",
+      "Nav datums | 150 000 km | ",
+      "15.10.2024 | bez cipariem | ",
+    ].join("\n");
+
+    expect(parseCitiAvotiMileageFromComments(raw)).toEqual([
+      { date: "15.04.2024", odometer: "120 000 km", country: "" },
+      { date: "15.05.2024", odometer: "125 000 km", country: "Latvija" },
+      { date: "15.06.2024", odometer: "130 000 km", country: "" },
+      { date: "15.07.2024", odometer: "135 000 km", country: "" },
+      { date: "15.08.2024", odometer: "140 000 km", country: "" },
+      { date: "15.09.2024", odometer: "145 000 km", country: "Vācija" },
+    ]);
+  });
+
+  it("collectUnifiedMileageRows: citi_avoti rinda bez valsts neizkrīt un saņem nezināmas valsts etiķeti", () => {
+    const rows = collectUnifiedMileageRows({
+      citiAvotiBlock: {
+        sections: [
+          {
+            ...emptyCitiAvotiSection(),
+            label: "Cits avots",
+            comments: "15.04.2024 | 120 000 km |\n15.05.2024 | 125 000 km | Latvija",
+          },
+        ],
+      },
+    });
+
+    expect(rows.map((r) => ({ date: r.date, odometer: r.odometer, country: r.country }))).toEqual([
+      { date: "15.04.2024", odometer: "120000", country: CSDD_MILEAGE_COUNTRY_UNKNOWN_LABEL },
+      { date: "15.05.2024", odometer: "125000", country: "Latvija" },
+    ]);
   });
 });
