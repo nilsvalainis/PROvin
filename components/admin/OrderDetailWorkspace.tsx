@@ -17,6 +17,12 @@ import {
   type ContradictionFeedbackTarget,
 } from "@/components/admin/ContradictionFeedbackContext";
 import { useAdminMobileViewport } from "@/components/admin/useAdminMobileViewport";
+import {
+  ADMIN_MODAL_MAX_H_90,
+  ADMIN_MODAL_MAX_H_85_720,
+  ADMIN_MODAL_MAX_H_92_720,
+  ADMIN_PANEL_MAX_H_88_960,
+} from "@/lib/mobile-viewport-height";
 
 import { AdminSaveButton } from "@/components/admin/AdminSaveButton";
 import type { ReactNode } from "react";
@@ -6084,7 +6090,7 @@ export function OrderDetailWorkspace({
       onClick={() => setPreviewOpen(false)}
     >
       <div
-        className="max-h-[90vh] w-full max-w-[min(96rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] p-4 shadow-xl"
+        className={`${ADMIN_MODAL_MAX_H_90} w-full max-w-[min(96rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] p-4 shadow-xl`}
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="text-base font-semibold text-[var(--color-apple-text)]">Priekšskats - apkopota informācija</h3>
@@ -6231,7 +6237,7 @@ export function OrderDetailWorkspace({
   ) : null;
 
   const portfolioShellClass = `${workspaceSectionShell} min-h-[150px] min-w-0 flex flex-col ${
-    narrowPortfolioLayout ? "h-full max-h-[min(88vh,960px)] overflow-y-auto overflow-x-hidden" : ""
+    narrowPortfolioLayout ? `h-full ${ADMIN_PANEL_MAX_H_88_960} overflow-y-auto overflow-x-hidden` : ""
   }`;
 
   const portfolioInlineList =
@@ -6435,7 +6441,7 @@ export function OrderDetailWorkspace({
             multiple
             className="sr-only"
             onChange={(e) => {
-              /** Kopija masīvā pirms `value` notīrīšanas — citādi to pašu failu nevar izvēlēties atkārtoti. */
+              /** Kopija masīvā pirms `value` notīrīšanas - citādi to pašu failu nevar izvēlēties atkārtoti. */
               const picked = Array.from(e.target.files ?? []);
               e.target.value = "";
               if (picked.length > 0) void onPickFiles(picked);
@@ -6501,7 +6507,7 @@ export function OrderDetailWorkspace({
           role="dialog"
           aria-modal="true"
           aria-labelledby="portfolio-all-files-title"
-          className="flex max-h-[min(85dvh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] shadow-xl"
+          className={`flex ${ADMIN_MODAL_MAX_H_85_720} w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] shadow-xl`}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--admin-border-subtle)] px-3 py-2">
@@ -7596,7 +7602,7 @@ export function OrderDetailWorkspace({
               }}
             >
               <div
-                className="flex max-h-[min(92vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] shadow-xl"
+                className={`flex ${ADMIN_MODAL_MAX_H_92_720} w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--admin-border-subtle)] bg-[var(--admin-surface-elevated)] shadow-xl`}
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="shrink-0 border-b border-[var(--admin-border-subtle)] px-4 pb-3 pt-4">
