@@ -31,17 +31,18 @@ export function mergeDealerDataJobPatch(
   const vin = patch.vin.trim().toUpperCase();
   const vinChanged = Boolean(currentIn && currentIn.vin.trim() && vin && currentIn.vin.trim().toUpperCase() !== vin);
   // VIN maiņa: vecā VIN maksas dati nedrīkst nonākt jaunā VIN ielasē.
-  const archived = vinChanged
-    ? [
-        ...(currentIn!.archived ?? []),
-        {
-          vin: currentIn!.vin,
-          at: now,
-          ...(currentIn!.paidOutcomes ? { paidOutcomes: currentIn!.paidOutcomes } : {}),
-          ...(currentIn!.oneautoResults ? { oneautoResults: currentIn!.oneautoResults } : {}),
-        },
-      ].slice(-5)
-    : currentIn?.archived;
+  const archived =
+    vinChanged && currentIn
+      ? [
+          ...(currentIn.archived ?? []),
+          {
+            vin: currentIn.vin,
+            at: now,
+            ...(currentIn.paidOutcomes ? { paidOutcomes: currentIn.paidOutcomes } : {}),
+            ...(currentIn.oneautoResults ? { oneautoResults: currentIn.oneautoResults } : {}),
+          },
+        ].slice(-5)
+      : currentIn?.archived;
   const current: DealerDataJob | null =
     currentIn && vinChanged
       ? {
@@ -144,7 +145,7 @@ export function mergeDealerDataJobPatch(
     ...(current?.refund || patch.refund
       ? {
           refund: {
-            ...(current?.refund ?? patch.refund!),
+            ...((current?.refund ?? patch.refund) as NonNullable<DealerDataJob["refund"]>),
             ...(patch.refund?.emailSentAt && !current?.refund?.emailSentAt
               ? { emailSentAt: patch.refund.emailSentAt }
               : {}),

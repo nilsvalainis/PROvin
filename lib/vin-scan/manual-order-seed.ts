@@ -80,13 +80,13 @@ export function parseCsddTechDataFromUnknown(v: unknown): CsddTechData | null {
   const o = v as Record<string, unknown>;
   const empty = emptyCsddTechData();
   const data: CsddTechData = { ...empty };
-  let any = false;
+  let hasField = false;
   for (const key of Object.keys(empty) as (keyof CsddTechData)[]) {
     if (typeof o[key] !== "string") continue;
     data[key] = o[key];
-    if (data[key].trim()) any = true;
+    if (data[key].trim()) hasField = true;
   }
-  return any ? data : null;
+  return hasField ? data : null;
 }
 
 export function parseVinScanManualOrderInput(raw: unknown): VinScanManualOrderInput | null {

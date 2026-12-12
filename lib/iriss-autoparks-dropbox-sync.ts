@@ -352,8 +352,9 @@ async function syncOnce(opts: { full?: boolean }): Promise<AutoparksDropboxSyncR
       if (plans.length) {
         const stats = await mutateAutoparksState((s) => {
           const r = applyPlannedChanges(s, plans);
-          const any = r.linked + r.filesAdded + r.filesRemoved + r.fieldsFilled > 0 || plans.some((p) => p.link);
-          return { result: r, write: any };
+          const shouldWrite =
+            r.linked + r.filesAdded + r.filesRemoved + r.fieldsFilled > 0 || plans.some((p) => p.link);
+          return { result: r, write: shouldWrite };
         });
         result.linked += stats.linked;
         result.filesAdded += stats.filesAdded;

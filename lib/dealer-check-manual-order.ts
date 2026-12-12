@@ -186,13 +186,13 @@ function parseCsdd(raw: unknown): CsddTechData | null {
   const empty = emptyCsddTechData();
   const o = raw as Record<string, unknown>;
   const data: CsddTechData = { ...empty };
-  let any = false;
+  let hasField = false;
   for (const key of Object.keys(empty) as (keyof CsddTechData)[]) {
     if (typeof o[key] !== "string") continue;
     data[key] = o[key];
-    if (data[key].trim()) any = true;
+    if (data[key].trim()) hasField = true;
   }
-  return any && dealerCheckHasCsddPreview(data) ? data : null;
+  return hasField && dealerCheckHasCsddPreview(data) ? data : null;
 }
 
 function parseDealer(raw: unknown): DealerCheckManualOrderDealer | null {

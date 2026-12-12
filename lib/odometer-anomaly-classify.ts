@@ -474,10 +474,10 @@ export function selectNewestChartMileageRow<T extends UnifiedMileageRow>(rows: T
     return !isListingMileageSource(r);
   }) as T[];
   if (visible.length === 0) {
-    const any = sortMileageChronological(rows).filter(
+    const withKm = sortMileageChronological(rows).filter(
       (r) => !exclude.has(r.sourceOrder) && parseOdometerKm(r.odometer) != null,
     ) as T[];
-    return any[any.length - 1] ?? null;
+    return withKm[withKm.length - 1] ?? null;
   }
   return visible[visible.length - 1] ?? null;
 }
