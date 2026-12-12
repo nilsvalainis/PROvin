@@ -3,6 +3,7 @@ import { createDefaultSourceBlocks, type CsddFormFields } from "@/lib/admin-sour
 import { countryLabelToIso2 } from "@/lib/country-names-lv";
 import { applyCsddPasteToForm, parseCsddPaste } from "@/lib/csdd-paste-parse";
 import { parseDetailedRatingBlockFromRaw, type CsddInspectionDefectRow } from "@/lib/csdd-extended-parse";
+import { formatLvCount } from "@/lib/lv-plural";
 
 /**
  * VIN SCAN v4: e.csdd.lv (Smart-ID, 2. solis) teksts -> fakti kopsavilkumam.
@@ -138,7 +139,7 @@ export function ecsddInspectionLine(f: VinScanEcsddFacts | null): string {
   const i = f?.inspections[0];
   if (!i) return "";
   const n = i.defects.length;
-  return [i.date, i.rating, n ? `${n} ${n === 1 ? "defekts" : "defekti"}` : ""].filter(Boolean).join(" · ");
+  return [i.date, i.rating, n ? `${formatLvCount(n, "defekts", "defekti")}` : ""].filter(Boolean).join(" · ");
 }
 
 export { toLvDate as ecsddIsoToLvDate };

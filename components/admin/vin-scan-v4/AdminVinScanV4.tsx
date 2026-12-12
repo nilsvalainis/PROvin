@@ -24,6 +24,7 @@ import {
 } from "@/lib/vin-scan/v4-view";
 import { kfzAtViewState } from "@/lib/kfzgutachten/austria-signals";
 import { buildEcsddFacts, ECSDD_FACT_ROW_ID, ecsddInspectionLine, ecsddIsoToLvDate, type VinScanEcsddFacts } from "@/lib/vin-scan/ecsdd-facts";
+import { formatLvCount } from "@/lib/lv-plural";
 
 /* ---------------- Tipi ---------------- */
 
@@ -720,7 +721,7 @@ export function AdminVinScanV4({
       {facts?.auctions.count ? (
         <Fact
           k="Izsoles"
-          v={`${facts.auctions.count} ${facts.auctions.count === 1 ? "izsole" : "izsoles"}${facts.auctions.photoCount ? ` · ${facts.auctions.photoCount} foto` : ""}`}
+          v={`${formatLvCount(facts.auctions.count, "izsole", "izsoles")}${facts.auctions.photoCount ? ` · ${facts.auctions.photoCount} foto` : ""}`}
           s={[facts.auctions.years.join(", "), facts.auctions.venues.join(" · ")].filter(Boolean).join(" · ")}
         />
       ) : (

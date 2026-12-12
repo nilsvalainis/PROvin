@@ -4,6 +4,7 @@
  */
 
 import type { LtabIncidentRow } from "@/lib/admin-source-blocks";
+import { formatLvDayCount } from "@/lib/lv-day-plural";
 import { formatAutoRecordsDateForOutput } from "@/lib/auto-records-paste-parse";
 
 export const LTAB_CERTIFICATE_TITLE = "Transportlīdzekļa zaudējumu dati";
@@ -285,11 +286,9 @@ export function ltabCertificateToPlainText(c: LtabCertificate): string {
     const from = c.insuredFrom.trim() || "-";
     const to = c.insuredTo.trim() || "-";
     const days = c.insuredDays.trim();
-    lines.push(
-      days
-        ? `Laikā no ${from} līdz ${to} apdrošināts ${days} dienas.`
-        : `Laikā no ${from} līdz ${to}.`,
-    );
+    const daysN = Number(days);
+    const daysPhrase = Number.isFinite(daysN) ? formatLvDayCount(daysN) : `${days} dienas`;
+    lines.push(days ? `Laikā no ${from} līdz ${to} apdrošināts ${daysPhrase}.` : `Laikā no ${from} līdz ${to}.`);
   }
   if (c.claims.some(ltabCertificateClaimHasData)) {
     lines.push("Zaudējumu dati:");

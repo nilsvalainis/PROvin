@@ -18,6 +18,7 @@ import { AdminProvinLucide } from "@/components/admin/AdminProvinLucide";
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
 import type { LtabBlockState, LtabIncidentRow, WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { SUBHEADING_LUCIDE } from "@/lib/admin-lucide-registry";
+import { formatLvDayCount } from "@/lib/lv-day-plural";
 import {
   emptyLtabCertificateClaim,
   formatLtabCentsAsEur,
@@ -341,7 +342,9 @@ export function AdminLtabSourceBlock({
                       {cert.insuredFrom.trim() || cert.insuredTo.trim() || cert.insuredDays.trim() ? (
                         <p className="text-[11px] text-[var(--color-apple-text)]">
                           Laikā no {cert.insuredFrom || "-"} līdz {cert.insuredTo || "-"}
-                          {cert.insuredDays.trim() ? ` apdrošināts ${cert.insuredDays} dienas.` : "."}
+                          {cert.insuredDays.trim()
+                            ? ` apdrošināts ${formatLvDayCount(Number(cert.insuredDays)) || `${cert.insuredDays} dienas`}.`
+                            : "."}
                         </p>
                       ) : null}
                     </>

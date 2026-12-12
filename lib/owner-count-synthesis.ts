@@ -2,6 +2,7 @@
  * Īpašnieku skaits no visiem avotiem — reconcilē pa valstīm, neskaita AutoDNA+CarVertical kopā.
  */
 
+import { formatLvCount } from "@/lib/lv-plural";
 import { carinfoBlockMarketCountry } from "@/lib/vin-sources/carinfo-market";
 import {
   SOURCE_BLOCK_LABELS,
@@ -206,7 +207,7 @@ export type OwnerCountCountryStat = {
 /** „ (t. sk. 4 dīleri)” - tukšs, ja dīleru nav vai nav zināms. */
 export function dealerSuffix(dealerCount: number | undefined): string {
   if (!dealerCount || dealerCount <= 0) return "";
-  return ` (t. sk. ${dealerCount} ${dealerCount === 1 ? "dīleris" : "dīleri"})`;
+  return ` (t. sk. ${formatLvCount(dealerCount, "dīleris", "dīleri")})`;
 }
 
 export function formatOwnerCountCountryStats(

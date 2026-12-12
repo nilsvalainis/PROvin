@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLvCount } from "@/lib/lv-plural";
 import { formatDealerGapMonths } from "@/lib/dealer-gap-format";
 import { useState } from "react";
 import { ATRA_POTENTIAL_LABEL } from "@/lib/atra-parbaude";
@@ -249,7 +250,7 @@ export function AdminAtraFactCards({
         span={span}
         glass={glass}
         k="Izsoles"
-        v={a.count ? `${a.count} izsole${a.count === 1 ? "" : "s"}${a.years.length ? ` · ${a.years.join(", ")}` : ""}` : `${a.photoCount || a.photos.length} bildes`}
+        v={a.count ? `${formatLvCount(a.count, "izsole", "izsoles")}${a.years.length ? ` · ${a.years.join(", ")}` : ""}` : `${a.photoCount || a.photos.length} bildes`}
         s={a.venues.join(", ") || undefined}
         src={
           a.sources.length ? (

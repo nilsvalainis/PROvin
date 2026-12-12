@@ -10,9 +10,7 @@ import { collectEngineOilChangeRows } from "@/lib/oil-change-intervals";
 import { withoutDealerInfoOnlyRows } from "@/lib/service-term-meanings";
 import { autoRecordsServiceWorkRowHasData } from "@/lib/auto-records-service-works";
 
-function lvPlural(n: number, one: string, many: string): string {
-  return n % 10 === 1 && n % 100 !== 11 ? one : many;
-}
+import { lvPickNoun as lvPlural } from "@/lib/lv-plural";
 
 const LABELS: Record<
   ClientReportLang,

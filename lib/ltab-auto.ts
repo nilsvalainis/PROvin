@@ -6,6 +6,7 @@ import { quickEvalPeekIdFromRelayRef } from "@/lib/quick-eval-auto-core";
 import { vinScanVinFromRelayRef } from "@/lib/vin-scan/v4-view";
 
 import { sendAdminPush } from "@/lib/admin-push";
+import { lvPickNoun } from "@/lib/lv-plural";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults, type CsddFormFields } from "@/lib/admin-source-blocks";
 import { getDropboxClient } from "@/lib/dropbox-client";
@@ -304,9 +305,10 @@ export async function handleLtabRelayEvent(
     ...(certificate ? { certificate } : {}),
     ...(mismatch ? { mismatch } : {}),
   });
+  const octaClaimsWord = lvPickNoun(claims, "gadījums", "gadījumi");
   await sendAdminPush({
     title: "LTAB: atrasti negadījumi",
-    body: `${car.plate}: ${claims || "?"} OCTA ${claims === 1 ? "gadījums" : "gadījumi"}${mismatch ? " - pārbaudi atbilstību" : ""}`,
+    body: `${car.plate}: ${claims || "?"} OCTA ${octaClaimsWord}${mismatch ? " - pārbaudi atbilstību" : ""}`,
     url: adminUrl,
     tag: `ltab-${sessionId}`,
     audience: "pro",

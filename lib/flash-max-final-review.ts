@@ -8,6 +8,7 @@
  * Šis fails ir kopīgs serverim un pārlūkam (bez server-only importiem).
  */
 
+import { formatLvCount } from "@/lib/lv-plural";
 import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { stripNegatedCountryMentions } from "@/lib/admin-ai-winter-salt-rust";
 import { findPurchaseVerdictHits, textHasPurchaseVerdict } from "@/lib/provin-banned-vocabulary";
@@ -295,7 +296,7 @@ export function formatFlashMaxReviewNotice(state: FlashMaxReviewState): string {
   if (state.status === "done") {
     const n = state.findings.length;
     if (n === 0) return "Pārbaudīts, iebildumu nav.";
-    return `Noslēguma pārbaude: ${n} ${n === 1 ? "ieteikums" : "ieteikumi"} - pieņem vai noraidi.`;
+    return `Noslēguma pārbaude: ${formatLvCount(n, "ieteikums", "ieteikumi")} - pieņem vai noraidi.`;
   }
   return "";
 }

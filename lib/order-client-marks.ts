@@ -5,6 +5,7 @@
 import type { DealerSendChannel, DealerSendSituation } from "@/lib/dealer-send-message";
 import { DEALER_SEND_CHANNEL_LV } from "@/lib/dealer-send-message";
 import type { DealerSentFile } from "@/lib/dealer-send-extra-files";
+import { formatLvCount } from "@/lib/lv-plural";
 import {
   AUDIT_SEND_PDF_KIND_LV,
   isAuditSendPdfKind,
@@ -243,7 +244,7 @@ export function auditSendStatusLine(rec: AuditSendRecord | null): string {
     rec.lang.toUpperCase(),
     rec.b2b ? "B2B" : "",
     rec.version ? `versija ${rec.version}` : "",
-    rec.files?.length ? `+${rec.files.length} ${rec.files.length === 1 ? "fails" : "faili"}` : "",
+    rec.files?.length ? `+${formatLvCount(rec.files.length, "fails", "faili")}` : "",
   ].filter(Boolean);
   return `Nosūtīts: ${formatRigaDateTime(rec.at)} (${extra.join(", ")})`;
 }
@@ -323,7 +324,7 @@ export function dealerSendStatusLine(rec: DealerSendRecord | null): string {
     DEALER_SEND_CHANNEL_LV[rec.channel].toLowerCase(),
     rec.offer ? "ar piedāvājumu" : "",
     rec.review ? "ar atsauksmi" : "",
-    rec.files?.length ? `+${rec.files.length} ${rec.files.length === 1 ? "fails" : "faili"}` : "",
+    rec.files?.length ? `+${formatLvCount(rec.files.length, "fails", "faili")}` : "",
   ].filter(Boolean);
   return `Nosūtīts klientam: ${formatRigaDateTime(rec.at)} (${extra.join(", ")})`;
 }

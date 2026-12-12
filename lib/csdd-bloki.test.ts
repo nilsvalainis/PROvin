@@ -148,7 +148,7 @@ describe("e.csdd bloki - parsēšana", () => {
       .replace("Civiltiesiskā apdrošināšana\nNav", "Civiltiesiskā apdrošināšana\nPolise XX000002\nSpēkā stāšanās datums 06.11.2026\nBeigu datums 06.12.2026");
     const ws = buildCsddWarnings(form(raw), "lv", NOW);
     expect(ws.map((w) => [w.id, w.tone, w.value])).toEqual([
-      ["octa", "warn", "Polise 31 dienas"],
+      ["octa", "warn", "Polise 31 diena"],
       ["tradeRegister", "warn", "Ievietots tirdzniecības reģistrā"],
     ]);
     expect(buildCsddBloki(emptyCsddFields(), "lv", NOW)).toBeNull();

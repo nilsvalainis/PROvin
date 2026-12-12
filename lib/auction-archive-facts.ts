@@ -12,6 +12,7 @@
 import { countryName, equipmentCategory, EQUIPMENT_CATEGORY_ORDER, normKey, translateEquipment } from "@/lib/thecarapi-i18n-lv";
 import { thecarapiSalePriceFromFields } from "@/lib/thecarapi-sale-price";
 import type { ThecarapiAdminRecord } from "@/lib/vin-scan/thecarapi-fields";
+import { formatLvCount } from "@/lib/lv-plural";
 
 export type ArchiveKv = { k: string; v: string; missing?: boolean; alert?: boolean };
 
@@ -865,7 +866,7 @@ export function auctionArchiveKeyFindings(
   // maldina. Rādām lielāko skaitu vienā izsolē.
   const dmg = lots.reduce((m, l) => Math.max(m, l.damageCount), 0);
   // Tikai fakti (bez ieteikumiem «vērtējiet / pārbaudiet») - bloks tiek drukāts arī Business / dīlera PDF.
-  if (dmg > 0) out.push({ text: dmg === 1 ? "Izsolēs norādīts 1 bojājums." : `Izsolēs norādīti ${dmg} bojājumi.`, alert: true });
+  if (dmg > 0) out.push({ text: dmg === 1 ? "Izsolēs norādīts 1 bojājums." : `Izsolēs norādīti ${formatLvCount(dmg, "bojājums", "bojājumi")}.`, alert: true });
   else if (lots.length && lots.every((l) => l.facts.damagesDeclared !== true))
     out.push({ text: "Izsolēs bojājumi nav norādīti." });
   const svc = lots.find((l) => l.facts.lastServiceKm != null && l.km != null);

@@ -1,3 +1,4 @@
+import { formatLvCount } from "@/lib/lv-plural";
 /** Auto kabinets A/B/C: dokumenti, pickup posms, sadaļu atvēršana. */
 
 export const CABINET_SECTIONS = ["A", "B", "C"] as const;
@@ -236,7 +237,7 @@ export function cabinetSectionSummary(section: CabinetSectionId, docs: CabinetDo
     return `${live.length} no ${expected} augšupielādēti`;
   }
   if (live.length === 0) return "";
-  return `${live.length} ${live.length === 1 ? "dokuments" : "dokumenti"}`;
+  return `${live.length} ${formatLvCount(live.length, "dokuments", "dokumenti")}`;
 }
 
 export function readCabinetPrefsFromStorage(raw: string | null): Record<string, string> {

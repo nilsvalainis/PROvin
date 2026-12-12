@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLvCount } from "@/lib/lv-plural";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { emptyOutvinDataBundle, type OutvinCapabilitySlotUi, type OutvinDataBundle } from "@/lib/outvin-data-bundle";
 import { syncAutoRecordsWithOutvinBundle } from "@/lib/outvin-admin-sync";
@@ -257,7 +258,7 @@ export function AdminOutvinDataSourcesCard({
         >
           {purchaseBusy
             ? "Pērk…"
-            : `Pirkt atlasītos datus (patērēs ${creditTotal} kredītu${creditTotal === 1 ? "" : "s"}${needsVehicleOrder ? ", iekļ. transportu" : ""})`}
+            : `Pirkt atlasītos datus (patērēs ${formatLvCount(creditTotal, "kredīts", "kredīti")}${needsVehicleOrder ? ", iekļ. transportu" : ""})`}
         </button>
       ) : null}
 

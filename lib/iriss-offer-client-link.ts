@@ -12,6 +12,7 @@ import {
   formatIrissOfferPublicTransmission,
 } from "@/lib/iriss-offer-public-display";
 import { orderOfferAttachmentsForPdf } from "@/lib/iriss-offer-image-sorter";
+import { formatLvDayCount } from "@/lib/lv-day-plural";
 import { parsePriceLike, irissPriceLooksNumeric } from "@/lib/iriss-price-format";
 import { isOfferDeadlinePassed, normalizeOfferValidUntilAt } from "@/lib/iriss-offer-valid-until";
 import type { IrissOfferRecord } from "@/lib/iriss-pasutijumi-types";
@@ -549,7 +550,7 @@ export function buildIrissOfferPublicView(
   }
 
   const validRaw = offer.offerValidDays.trim();
-  const validDays = /^\d{1,3}$/.test(validRaw) ? `${validRaw} dienas` : validRaw.slice(0, 40);
+  const validDays = /^\d{1,3}$/.test(validRaw) ? formatLvDayCount(Number(validRaw)) : validRaw.slice(0, 40);
 
   return {
     brand: IRISS_OFFER_PUBLIC_BRAND,

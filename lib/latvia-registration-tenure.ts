@@ -17,6 +17,7 @@ import { ownerFirstRegistrationInLatvia } from "@/lib/csdd-extended-parse";
 import { parseMileageDateForSort } from "@/lib/unified-mileage";
 import { resolveLatviaDeregistration } from "@/lib/latvia-deregistration";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
+import { lvPickNoun } from "@/lib/lv-plural";
 
 export type LatviaRegistrationTenure = {
   firstDateDisplay: string;
@@ -79,7 +80,7 @@ function monthsBetweenUtc(fromMs: number, toMs: number): number {
 }
 
 function lvDienaLabel(days: number): string {
-  return days === 1 ? "diena" : "dienas";
+  return lvPickNoun(days, "diena", "dienas");
 }
 
 function lvMenesisForm(n: number): string {

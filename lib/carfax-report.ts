@@ -6,7 +6,7 @@
  * laikposms, bojājumu zonas), kas nonāk kopējās tabulās ar avotu «CARFAX» - nekad AutoDNA / CarVertical blokos.
  */
 
-import { lvCount } from "@/lib/lv-plural";
+import { formatLvCount } from "@/lib/lv-plural";
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import { autoRecordsRowHasData, formatAutoRecordsDateForOutput, sortAutoRecordsDescending } from "@/lib/auto-records-paste-parse";
 import type { CarVerticalDamageDetailRow, CarVerticalTimelineRow } from "@/lib/carvertical-pdf-parse";
@@ -423,7 +423,7 @@ export function applyCarfaxReportObject<B extends CarfaxBlockLike>(
     `${c.mileage} nobraukuma rādījumi`,
     `${c.damages} bojājumi`,
     `${c.history} vēstures ieraksti`,
-    c.owners > 0 ? lvCount(c.owners, "īpašnieks", "īpašnieki") : "",
+    c.owners > 0 ? formatLvCount(c.owners, "īpašnieks", "īpašnieki") : "",
     `${c.quickChecks} ātrās pārbaudes`,
   ]
     .filter(Boolean)
@@ -483,7 +483,7 @@ export function carfaxOwnerStats(r: CarfaxReport | null | undefined): CarfaxOwne
 export function formatCarfaxOwnerCount(st: CarfaxOwnerStats): string {
   if (st.total === 0) return "";
   if (st.dealers === 0) return String(st.total);
-  return `${st.total} (t. sk. ${st.dealers} ${st.dealers === 1 ? "dīleris" : "dīleri"})`;
+  return `${st.total} (t. sk. ${formatLvCount(st.dealers, "dīleris", "dīleri")})`;
 }
 
 export function carfaxPdfFactTexts(r: CarfaxReport | null | undefined): {
@@ -497,7 +497,7 @@ export function carfaxPdfFactTexts(r: CarfaxReport | null | undefined): {
   if (st.total > 0) {
     // „Īpašnieku skaits: 9 (Zviedrija; t. sk. 4 dīleri)” - kopskaits pirmais (to lasa īpašnieku sintēze).
     const countries = r.owners.length > 0 ? [...new Set(r.owners.map((o) => o.country).filter(Boolean))] : st.country ? [st.country] : [];
-    const dealerPart = st.dealers > 0 ? `t. sk. ${st.dealers} ${st.dealers === 1 ? "dīleris" : "dīleri"}` : "";
+    const dealerPart = st.dealers > 0 ? `t. sk. ${formatLvCount(st.dealers, "dīleris", "dīleri")}` : "";
     const paren = [countries.join(", "), dealerPart].filter(Boolean).join("; ");
     owners.push(`Īpašnieku skaits: ${st.total}${paren ? ` (${paren})` : ""}`);
   }

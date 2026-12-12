@@ -25,6 +25,7 @@ import {
 import { thecarapiSalePriceFromFields } from "@/lib/thecarapi-sale-price";
 import { thecarapiPhotoWaitLabel } from "@/lib/thecarapi-photo-wait";
 import { thecarapiPhotoCaption, type ThecarapiAdminRecord, type ThecarapiStoredPhoto } from "@/lib/vin-scan/thecarapi-fields";
+import { formatLvCount } from "@/lib/lv-plural";
 
 type Tone = AdminStatusTone;
 
@@ -468,7 +469,7 @@ export function AdminThecarapiRecords({ vin, records }: { vin: string; records: 
   return (
     <div className="mt-3 space-y-2" data-testid="tc-admin-records">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-provin-muted)]">
-        TheCarApi · {records.length === 1 ? "1 izsole" : `${records.length} izsoles`}
+        TheCarApi · {formatLvCount(records.length, "izsole", "izsoles")}
       </p>
       {records.map((record, i) => (
         <RecordBlock

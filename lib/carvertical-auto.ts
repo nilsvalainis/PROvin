@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 
 import { sendAdminPush } from "@/lib/admin-push";
+import { formatLvCount } from "@/lib/lv-plural";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import {
@@ -186,7 +187,7 @@ async function storeBalance(credits: number, checkedAt?: string): Promise<Carver
   if (push) {
     await sendAdminPush({
       title: "CarVertical: maz kredītu",
-      body: `Kontā atlikuši ${credits} ${credits === 1 ? "kredīts" : "kredīti"}. Papildini CarVertical kontu.`,
+      body: `Kontā atlikuši ${formatLvCount(credits, "kredīts", "kredīti")}. Papildini CarVertical kontu.`,
       url: "/admin",
       tag: "carvertical-credits",
       audience: "pro",

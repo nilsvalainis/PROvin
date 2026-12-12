@@ -368,7 +368,7 @@ describe("9. AI fakti no e.csdd teksta", () => {
     const text = (octa: string[]) => buildCsddRegistrySignalFactLines(paste(newFormat({ octa })), NOW).join("\n");
     expect(text(["Nav"])).toContain("OCTA: nav spēkā esošas polises");
     expect(text(["Polise XX000000", "Spēkā stāšanās datums 06.11.2026", "Beigu datums 06.12.2026"])).toContain(
-      "īstermiņa polise 06.11.2026-06.12.2026 (31 dienas)",
+      "īstermiņa polise 06.11.2026-06.12.2026 (31 diena)",
     );
     expect(text(["Polise XX000000", "Spēkā stāšanās datums 01.12.2025", "Beigu datums 30.11.2026"])).toContain(
       "polise beidzas 30.11.2026 (atlikušas 7 dienas)",

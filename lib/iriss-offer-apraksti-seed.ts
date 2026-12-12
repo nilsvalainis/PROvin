@@ -4,6 +4,7 @@
  * Avots vienmēr IRISS servisa pārbaudes pieraksti (latviski), nevis Auto1 sludinājuma teksts -
  * tas netiek glabāts strukturēti nevienam Autoparka auto.
  */
+import { formatLvCount, lvPickNoun } from "@/lib/lv-plural";
 import type { OfferDraft } from "@/lib/iriss-offer-draft";
 
 export type OfferAprakstiSeedFields = Partial<
@@ -72,9 +73,17 @@ export function offerAprakstiSeedFromAuto1(input: OfferAprakstiSeedInput): Offer
   if (invoiceCount > 0) out.hasFullServiceHistory = true;
 
   const summaryParts: string[] = [];
-  if (invoiceCount > 0) summaryParts.push(`servisā ${invoiceCount} ${invoiceCount === 1 ? "rēķins" : "rēķini"}`);
-  if (fixed.length > 0) summaryParts.push(`${fixed.length} ${fixed.length === 1 ? "problēma novērsta" : "problēmas novērstas"}`);
-  if (open.length > 0) summaryParts.push(`${open.length} ${open.length === 1 ? "zināma problēma" : "zināmas problēmas"} vēl atklāta${open.length === 1 ? "" : "s"}`);
+  if (invoiceCount > 0) summaryParts.push(`servisā ${formatLvCount(invoiceCount, "rēķins", "rēķini")}`);
+  if (fixed.length > 0) {
+    summaryParts.push(
+      `${fixed.length} ${lvPickNoun(fixed.length, "problēma novērsta", "problēmas novērstas")}`,
+    );
+  }
+  if (open.length > 0) {
+    summaryParts.push(
+      `${open.length} ${lvPickNoun(open.length, "zināma problēma", "zināmas problēmas")} vēl atklāta${open.length === 1 ? "" : "s"}`,
+    );
+  }
   if (equipmentLine) summaryParts.push(`aprīkojums: ${equipmentLine}`);
   if (summaryParts.length > 0) out.summary = `${summaryParts.join(", ")}.`;
 

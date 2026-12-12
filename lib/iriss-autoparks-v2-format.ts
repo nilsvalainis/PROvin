@@ -1,5 +1,7 @@
 /** Formāti Autoparka v2 UI (latviski, tikai "-" domuzīme). */
 
+import { formatLvCount } from "@/lib/lv-plural";
+
 export function fmtDateLv(iso: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
   if (m) return `${m[3]}.${m[2]}.${m[1]}`;
@@ -64,9 +66,9 @@ export function parseEurInput(raw: string): number | null {
 }
 
 export function lapasLv(n: number): string {
-  return n === 1 ? "1 lapa" : `${n} lapas`;
+  return formatLvCount(n, "lapa", "lapas");
 }
 
 export function rekiniLv(n: number): string {
-  return n === 1 ? "1 rēķins" : `${n} rēķini`;
+  return formatLvCount(n, "rēķins", "rēķini");
 }
