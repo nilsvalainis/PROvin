@@ -1361,7 +1361,9 @@ export function IrissOrderRoom({
               <IrissOrderStageSelect stage={orderStage} onChange={onSetStage} />
             </label>
             <IrissSearchSwitch on={isIrissPasutijumsSearchOn(rec)} onChange={onSetSearch} className="!min-h-8" />
-            <span className="min-w-0 truncate text-[13px] text-[var(--am-ink2)]">{clientName || refLabel}</span>
+            <span className="min-w-0 truncate text-[13px] text-[var(--am-ink2)]" title={clientName || refLabel || undefined}>
+              {clientName || refLabel}
+            </span>
             <div className="ml-auto flex shrink-0 items-center gap-1">
               <button
                 type="button"
@@ -1669,7 +1671,13 @@ export function IrissOrderRoom({
                 </div>
                 <div className="flex min-h-[40px] items-center justify-between gap-3">
                   <span className="text-[var(--iriss-ink-2)]">E-pasts</span>
-                  {rec.email.trim() ? <b className="truncate">{rec.email}</b> : <span className="text-[var(--iriss-ink-3)]">nav</span>}
+                  {rec.email.trim() ? (
+                    <b className="min-w-0 max-w-[65%] truncate text-right [overflow-wrap:anywhere]" title={rec.email}>
+                      {rec.email}
+                    </b>
+                  ) : (
+                    <span className="text-[var(--iriss-ink-3)]">nav</span>
+                  )}
                 </div>
                 <div className="flex min-h-[40px] items-center justify-between gap-3">
                   <span className="text-[var(--iriss-ink-2)]">Pasūtījuma datums</span>
@@ -2215,7 +2223,9 @@ export function IrissOrderRoom({
               <li key={doc.id} className={`${cardClass} flex flex-wrap items-center gap-2`}>
                 <FileText className="h-5 w-5 text-[var(--ink3)]" aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-[var(--ink)]">{doc.name}</p>
+                  <p className="truncate text-[13px] font-semibold text-[var(--ink)]" title={doc.name}>
+                    {doc.name}
+                  </p>
                   <p className="text-[11.5px] text-[var(--ink2)]">
                     {generatedDocumentKindLabel(doc.kind)}
                     {formatGeneratedDocumentWhen(doc.createdAt) ? ` · ${formatGeneratedDocumentWhen(doc.createdAt)}` : ""}

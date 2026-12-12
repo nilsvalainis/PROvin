@@ -751,7 +751,11 @@ export function IrissOfferForm({
                   <div className={`flex items-center gap-2 ${pdfNotice ? "mt-2 border-t border-amber-200 pt-2" : ""}`}>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">{linkNotice.text}</p>
-                      {linkNotice.url ? <p className="truncate text-[11px] text-amber-900/80">{linkNotice.url}</p> : null}
+                      {linkNotice.url ? (
+                        <p className="truncate text-[11px] text-amber-900/80" title={linkNotice.url}>
+                          {linkNotice.url}
+                        </p>
+                      ) : null}
                     </div>
                     {linkNotice.url ? (
                       <button

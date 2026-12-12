@@ -71,7 +71,7 @@ export function AdminSavableAttachmentRow({ index, row, onChangeRow, onRemove, r
           </div>
           <div>
             <span className="text-[10px] font-medium uppercase text-[var(--color-provin-muted)]">Fails</span>
-            <p className="mt-0.5 font-mono text-xs text-[var(--color-apple-text)]">{row.fileName || "-"}</p>
+            <p className="mt-0.5 break-all font-mono text-xs text-[var(--color-apple-text)]">{row.fileName || "-"}</p>
           </div>
         </div>
       ) : (

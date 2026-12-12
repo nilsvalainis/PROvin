@@ -194,7 +194,7 @@ export function emailStatusCardRow(o: EmailStatusCard): string {
 <p class="c-mut" style="margin:0 0 2px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${C.mut};">${escHtml(o.eyebrow)}</p>
 <p class="c-ink" style="margin:0;font-size:20px;line-height:26px;font-weight:700;letter-spacing:-0.3px;color:${C.ink};">${escHtml(o.title)}</p>${
     car
-      ? `\n<p class="c-ink" style="margin:6px 0 0;font-size:15px;line-height:22px;font-weight:600;color:${C.ink};">${escHtml(car)}</p>`
+      ? `\n<p class="c-ink" style="margin:6px 0 0;font-size:15px;line-height:22px;font-weight:600;color:${C.ink};word-break:break-word;overflow-wrap:anywhere;">${escHtml(car)}</p>`
       : ""
   }${
     metaParts.length
@@ -214,7 +214,7 @@ export function emailFactsRow(facts: readonly EmailFact[]): string {
   const cells = list
     .map(
       (f, i) =>
-        `<td width="${w}%" valign="top" style="padding:${i ? "0 0 0 8px" : "0"};"><table ${TABLE} width="100%"><tr><td class="c-tile m-tile" bgcolor="${C.tile}" style="background-color:${C.tile};border-radius:10px;padding:14px 14px 12px;font-family:${F};"><p class="c-ink m-num" style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.3px;color:${C.ink};">${escHtml(f.value)}</p><p class="c-mut" style="margin:2px 0 0;font-size:12px;line-height:16px;color:${C.mut};">${escHtml(f.label)}</p></td></tr></table></td>`,
+        `<td width="${w}%" valign="top" style="padding:${i ? "0 0 0 8px" : "0"};"><table ${TABLE} width="100%"><tr><td class="c-tile m-tile" bgcolor="${C.tile}" style="background-color:${C.tile};border-radius:10px;padding:14px 14px 12px;font-family:${F};"><p class="c-ink m-num" style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.3px;color:${C.ink};word-break:break-word;overflow-wrap:anywhere;">${escHtml(f.value)}</p><p class="c-mut" style="margin:2px 0 0;font-size:12px;line-height:16px;color:${C.mut};">${escHtml(f.label)}</p></td></tr></table></td>`,
     )
     .join("");
   return `<tr><td class="m-pad" style="padding:16px 36px 0;"><table ${TABLE} width="100%"><tr>${cells}</tr></table></td></tr>`;

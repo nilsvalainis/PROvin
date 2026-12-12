@@ -68,7 +68,7 @@ export function SampleReportLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-          <h2 id={dialogTitleId} className="min-w-0 truncate text-sm font-semibold text-zinc-100">
+          <h2 id={dialogTitleId} className="min-w-0 truncate text-sm font-semibold text-zinc-100" title={title}>
             {title}
           </h2>
           <div className="flex shrink-0 items-center gap-2">

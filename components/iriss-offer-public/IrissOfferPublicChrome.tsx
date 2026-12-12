@@ -40,8 +40,8 @@ export function IrissOfferPublicKvRow({ label, value, strong }: { label: string;
         strong ? "border-0 pt-1 text-[16px] font-bold" : ""
       }`}
     >
-      <span className={strong ? "text-[#111827]" : "text-[#52525b]"}>{label}</span>
-      <span className="text-right">{value}</span>
+      <span className={`shrink-0 ${strong ? "text-[#111827]" : "text-[#52525b]"}`}>{label}</span>
+      <span className="min-w-0 text-right [overflow-wrap:anywhere]">{value}</span>
     </div>
   );
 }
@@ -64,7 +64,11 @@ export function IrissOfferPublicFooter({ pathHint }: { pathHint?: string }) {
       <p>
         {IRISS_OFFER_PUBLIC_BRAND}
       </p>
-      {pathHint ? <p className="mt-0.5 truncate">{pathHint}</p> : null}
+      {pathHint ? (
+        <p className="mt-0.5 truncate" title={pathHint}>
+          {pathHint}
+        </p>
+      ) : null}
     </footer>
   );
 }

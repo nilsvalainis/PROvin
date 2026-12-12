@@ -42,7 +42,9 @@ export function VinScanV4PaidRow({
       className="grid grid-cols-[132px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b border-[#d2d2d7] py-[9px] last:border-b-0 max-sm:grid-cols-[minmax(0,1fr)_auto]"
       data-v4-paid={id}
     >
-      <span className="min-w-0 truncate text-[13px] font-[650] text-[#1d1d1f]">{label}</span>
+      <span className="min-w-0 truncate text-[13px] font-[650] text-[#1d1d1f]" title={label}>
+        {label}
+      </span>
       <p className="min-w-0 text-[12.5px] text-[#86868b] max-sm:col-span-2 max-sm:row-start-2">{description}</p>
       <div className="flex items-center justify-end gap-2.5 whitespace-nowrap">
         {state === "idle" || state === "error" ? (

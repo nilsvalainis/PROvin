@@ -210,7 +210,9 @@ function SourceRow({
         <td className="align-middle">
           <i className={`block h-2 w-2 rounded-full ${dot}`} aria-hidden />
         </td>
-        <td className="truncate pr-2 align-middle font-semibold text-[#111]">{item.label}</td>
+        <td className="truncate pr-2 align-middle font-semibold text-[#111]" title={item.label}>
+          {item.label}
+        </td>
         <td className="align-middle text-[12px] text-[#8e8e93]">{item.country}</td>
         <td className={`truncate pr-3 align-middle ${textCls}`} title={text}>
           {text}
