@@ -329,9 +329,10 @@ export function buildAiOrderContextText(input: AiOrderContextInput): string {
     if (key === "listing_analysis") {
       const paste = blocks.listing_analysis.listingPasteRaw.trim();
       if (paste) {
+        const pasteBlock = wrapUntrustedData("sludinajums", paste);
         sectionText = sectionText
-          ? `${sectionText}\n\nSludinājuma apraksts (iekopēts, nav PDF):\n${paste}`
-          : `Sludinājuma apraksts (iekopēts, nav PDF):\n${paste}`;
+          ? `${sectionText}\n\nSludinājuma apraksts (iekopēts, nav PDF):\n${pasteBlock}`
+          : `Sludinājuma apraksts (iekopēts, nav PDF):\n${pasteBlock}`;
       }
     }
     sectionText = appendAiContextRawSection(sectionText, blockAiContextRaw(blocks, key));

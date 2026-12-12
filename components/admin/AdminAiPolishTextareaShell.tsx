@@ -21,6 +21,7 @@ import {
   ADMIN_AI_POLISH_SPINNER_CLASS,
 } from "@/components/admin/admin-ai-polish-ui";
 import { formatAdminAiFetchError, parseAdminAiResponse } from "@/lib/admin-ai-client-errors";
+import { readAdminOrderSessionIdFromLocation } from "@/lib/admin-order-session-id-client";
 
 type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
 
@@ -31,10 +32,13 @@ export function AdminAiPolishTextareaShell({
   showReset = true,
   disabled,
   toolbarStart,
+  sessionId,
   children,
 }: {
   value: string;
   onPolished: (next: string) => void;
+  /** Stripe pasūtījuma ID; ja nav, tiek mēģināts no admin URL. */
+  sessionId?: string;
   /** Nodzēš tikai šo lauku; ja nav, izmanto `onPolished("")`. */
   onClear?: () => void;
   showReset?: boolean;
@@ -58,7 +62,10 @@ export function AdminAiPolishTextareaShell({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: t }),
+        body: JSON.stringify({
+          text: t,
+          sessionId: (sessionId ?? readAdminOrderSessionIdFromLocation()).trim(),
+        }),
       });
       const { data, parseFailed } = await parseAdminAiResponse(res);
       if (!res.ok) {
@@ -77,7 +84,7 @@ export function AdminAiPolishTextareaShell({
     } finally {
       setLoading(false);
     }
-  }, [disabled, loading, onPolished, value]);
+  }, [disabled, loading, onPolished, sessionId, value]);
 
   const canUndo = originalText !== "";
 

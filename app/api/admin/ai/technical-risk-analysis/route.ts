@@ -2,6 +2,7 @@
  * Admin: AI — Tehnisko risku analīze (APPROVED BY IRISS, 1. sadaļa).
  */
 import { NextResponse } from "next/server";
+import { adminAiRouteCatchResult } from "@/lib/admin-ai-route-safe-error";
 import { nextJsonBodyWithAiUsage } from "@/lib/admin-ai-route-response";
 import { aiStreamResponse, wantsAiStream } from "@/lib/admin-ai-stream-response";
 
@@ -77,17 +78,16 @@ export async function POST(req: Request) {
   try {
     return await nextJsonBodyWithAiUsage(() => generateTechnicalRiskAnalysisWithAi(context));
   } catch (e) {
-    const { error, detail } = failureEvent(e);
-    return NextResponse.json(
-      { error, ...(detail ? { detail: detail } : {}) },
-      { status: error === "empty_order_context" ? 400 : 502 },
-    );
+    const { error, status } = adminAiRouteCatchResult("[ai/technical-risk-analysis]", e, {
+      empty_order_context: 400,
+    });
+    return NextResponse.json({ error }, { status });
   }
 }
 
-function failureEvent(e: unknown): { error: string; detail?: string } {
-  const msg = e instanceof Error ? e.message : "unknown";
-  console.error("[ai/technical-risk-analysis]", msg);
-  if (msg === "empty_order_context") return { error: "empty_order_context" };
-  return { error: "generation_failed", detail: msg };
+function failureEvent(e: unknown): { error: string } {
+  const { error } = adminAiRouteCatchResult("[ai/technical-risk-analysis]", e, {
+    empty_order_context: 400,
+  });
+  return { error };
 }

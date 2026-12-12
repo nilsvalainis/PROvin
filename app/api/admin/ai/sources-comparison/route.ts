@@ -2,6 +2,7 @@
  * Admin: AI — AVOTU SALĪDZINĀJUMS (iekšējs, nav PDF; tikai DEMO pasūtījumi).
  */
 import { NextResponse } from "next/server";
+import { adminAiRouteCatchResult } from "@/lib/admin-ai-route-safe-error";
 import { nextJsonWithAiUsage } from "@/lib/admin-ai-route-response";
 
 import { getAdminSession } from "@/lib/admin-auth";
@@ -50,11 +51,9 @@ export async function POST(req: Request) {
   try {
     return await nextJsonWithAiUsage(() => generateSourcesComparisonWithAi(parseAiOrderContextFromBody(b, sourceBlocks)));
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "unknown";
-    console.error("[ai/sources-comparison]", msg);
-    if (msg === "empty_source_data") {
-      return NextResponse.json({ error: "empty_source_data" }, { status: 400 });
-    }
-    return NextResponse.json({ error: "generation_failed", detail: msg }, { status: 502 });
+    const { error, status } = adminAiRouteCatchResult("[ai/sources-comparison]", e, {
+      empty_source_data: 400,
+    });
+    return NextResponse.json({ error }, { status });
   }
 }
