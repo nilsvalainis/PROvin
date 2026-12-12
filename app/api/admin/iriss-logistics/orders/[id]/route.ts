@@ -5,6 +5,7 @@ import { getLogisticsOrder, removeManualLogisticsOrder, setLogisticsOrderArchive
 import type { LogisticsOrder } from "@/lib/iriss-logistics-types";
 import { autoparksActor } from "@/lib/iriss-autoparks-access";
 import { syncAutoparksCarWithLogisticsAction } from "@/lib/iriss-autoparks-store";
+import { parseLogisticsOrderPatchBody } from "@/lib/iriss-logistics-order-patch";
 import { overlayOrderForActor, routeSharedCarFields, sharedCarRouteErrorBody } from "@/lib/iriss-logistics-viens-avots-server";
 
 export const runtime = "nodejs";
@@ -43,16 +44,16 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "invalid_json" }, { status: 400, headers: irissLogisticsScopeHeader() });
   }
-  const row = body as Record<string, unknown>;
+  const { action, patch: parsedPatch } = parseLogisticsOrderPatchBody(body);
   const query = logisticsCabinetAccessQuery(gate.actor, id);
   const hideSums = cabinetActorHidesSums(query);
   const hideTransport = !cabinetActorSeesTransportCost(query);
-  if (row.action === "wake" || row.action === "picked_up" || row.action === "delivered" || row.action === "archive" || row.action === "other_company") {
-    const order = await setLogisticsOrderArchiveState(id, row.action);
+  if (action) {
+    const order = await setLogisticsOrderArchiveState(id, action);
     if (!order) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
     // P2 (Nils 20.11): saistītais Autoparka auto pēc tiem pašiem noteikumiem kā «Uz Autoparku» (nekad nedzēš).
-    if (row.action === "delivered" || row.action === "archive" || row.action === "other_company") {
-      await syncAutoparksCarWithLogisticsAction(order, row.action, autoparksActor(gate.actor)).catch((e) =>
+    if (action === "delivered" || action === "archive" || action === "other_company") {
+      await syncAutoparksCarWithLogisticsAction(order, action, autoparksActor(gate.actor)).catch((e) =>
         console.error("[iriss-logistics] autoparks sync", id, e instanceof Error ? e.message : e),
       );
     }
@@ -63,7 +64,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
   const existing = await getLogisticsOrder(id);
   if (!existing) return NextResponse.json({ error: "not_found" }, { status: 404, headers: irissLogisticsScopeHeader() });
-  let patch: Record<string, unknown> = hideTransport ? stripAdminOnlyOrderFields(row) : row;
+  let patch: Record<string, unknown> = hideTransport
+    ? stripAdminOnlyOrderFields(parsedPatch)
+    : (parsedPatch as Record<string, unknown>);
   if (hideSums) {
     const clean = sanitizeHiddenSumsPatch(patch, existing);
     if (!clean.ok) {
