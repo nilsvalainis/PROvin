@@ -11,6 +11,7 @@ import { cleanDateStr, parseDotOrIsoDateToMs } from "@/lib/clean-date-str";
 import { parseAutoRecordsOdometerTable } from "@/lib/auto-records-odometer-table-parse";
 import { sanitizePdfTextForParsing } from "@/lib/pdf-text-sanitize-for-parse";
 import { normalizeCountryNameLv } from "@/lib/country-names-lv";
+import { normalizeOdometerDigits, ODOMETER_NUMBER_SOURCE } from "@/lib/odometer-parse";
 
 export type AutoRecordsServiceRow = {
   date: string;
@@ -35,8 +36,7 @@ export function extractCountryFromLocation(location: string): string {
 
 /** Noņem komatus un „km”, atstāj tikai ciparus. */
 export function normalizeAutoRecordsOdometer(raw: string): string {
-  const t = raw.replace(/\s*km\s*/gi, " ").trim();
-  return t.replace(/,/g, "").replace(/\s/g, "").replace(/\D/g, "");
+  return normalizeOdometerDigits(raw);
 }
 
 /** Valsts lauks — tikai teksts; cipari (piem. nobraukuma atliekas) netiek rādīti. */
@@ -194,7 +194,10 @@ function parseDataLine(line: string): AutoRecordsServiceRow | null {
 /** YYYY-MM-DD [vieta|-] odometrs km — atstarpēta ODOMETER CHECK tabula no portāla. */
 function parseSpacedOdometerCheckLine(line: string): AutoRecordsServiceRow | null {
   const m = line.match(
-    /^(\d{4}-\d{2}-\d{2})\s+(?:-\s*|([A-Za-zÀ-ž][^0-9]*?)\s+)?([\d]{1,3}(?:,\d{3})*|\d{1,7})\s*km(?:\s*Service\s*Visit)?/i,
+    new RegExp(
+      `^(\\d{4}-\\d{2}-\\d{2})\\s+(?:-\\s*|([A-Za-zÀ-ž][^0-9]*?)\\s+)?(${ODOMETER_NUMBER_SOURCE})(?!\\d)\\s*km(?:\\s*Service\\s*Visit)?`,
+      "i",
+    ),
   );
   if (!m) return null;
   const date = parseFlexibleDateToken(m[1] ?? "");
