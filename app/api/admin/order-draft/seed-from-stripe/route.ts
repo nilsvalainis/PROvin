@@ -89,10 +89,18 @@ export async function POST(req: Request) {
 
   const persisted = isOrderDraftStoreEnabled();
   if (persisted) {
-    const result = await patchOrderDraft(sessionId, { orderEdits: orderEdits });
+    const result = await patchOrderDraft(sessionId, { orderEdits: orderEdits }, {
+      expectedWorkspaceRevision: prev?.workspaceRevision,
+    });
     if (!result.ok) {
       if (result.error === "store_disabled") {
         return NextResponse.json({ error: "store_disabled" }, { status: 503 });
+      }
+      if (result.error === "stale_revision") {
+        return NextResponse.json(
+          { error: "stale_revision", currentRevision: result.currentRevision },
+          { status: 409 },
+        );
       }
       return NextResponse.json({ error: result.error }, { status: result.error === "not_found" ? 404 : 500 });
     }

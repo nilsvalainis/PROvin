@@ -2,8 +2,9 @@ import "server-only";
 
 import fs from "fs/promises";
 import path from "path";
-import { get, put } from "@vercel/blob";
+import { get } from "@vercel/blob";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
+import { mutateJsonDocument } from "@/lib/blob-json-cas";
 
 /**
  * Cron paziņojumu dedupe (lai push nespamo): viens JSON uz jomu
@@ -65,35 +66,46 @@ export async function readCronNotifyEntries(scope: string): Promise<CronNotifyEn
   return {};
 }
 
-export async function writeCronNotifyEntries(scope: string, entries: CronNotifyEntries): Promise<boolean> {
+function cronNotifyPaths(scope: string): {
+  blobPathname: string | null;
+  token: string | null;
+  filesystemPath: string | null;
+} {
   const rel = relPath(scope);
-  const payload = JSON.stringify({ entries });
   const blob = getOrderDraftBlobConfig();
-  if (blob) {
-    try {
-      await put(`${blob.prefix}${rel}`, payload, {
-        access: "private",
-        token: blob.token,
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-      });
-      return true;
-    } catch {
-      if (process.env.VERCEL === "1") return false;
-    }
-  }
   const dir = getOrderDraftStorageDir();
-  if (dir && process.env.VERCEL !== "1") {
-    try {
-      const fp = path.join(dir, rel);
-      await fs.mkdir(path.dirname(fp), { recursive: true });
-      await fs.writeFile(`${fp}.tmp`, payload, "utf8");
-      await fs.rename(`${fp}.tmp`, fp);
-      return true;
-    } catch {
-      return false;
-    }
+  return {
+    blobPathname: blob ? `${blob.prefix}${rel}` : null,
+    token: blob?.token ?? null,
+    filesystemPath: dir && process.env.VERCEL !== "1" ? path.join(dir, rel) : null,
+  };
+}
+
+export async function updateCronNotifyEntries(
+  scope: string,
+  mutate: (entries: CronNotifyEntries) => CronNotifyEntries,
+): Promise<boolean> {
+  const paths = cronNotifyPaths(scope);
+  if (!paths.token && !paths.filesystemPath) return false;
+  try {
+    await mutateJsonDocument<{ entries: CronNotifyEntries }, void>({
+      blobPathname: paths.blobPathname,
+      token: paths.token,
+      filesystemPath: paths.filesystemPath,
+      empty: () => ({ entries: {} }),
+      parse: (t) => {
+        const parsed = parseEntries(JSON.parse(t) as unknown);
+        return { entries: parsed ?? {} };
+      },
+      serialize: (doc) => JSON.stringify(doc),
+      mutate: (doc) => ({ next: { entries: mutate(doc.entries) }, result: undefined }),
+    });
+    return true;
+  } catch {
+    return false;
   }
-  return false;
+}
+
+export async function writeCronNotifyEntries(scope: string, entries: CronNotifyEntries): Promise<boolean> {
+  return updateCronNotifyEntries(scope, () => entries);
 }

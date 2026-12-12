@@ -7,6 +7,7 @@ import {
   getOrderDraftBlobConfig,
   getOrderDraftStorageDir,
 } from "@/lib/admin-order-draft-store";
+import { mutateJsonDocument } from "@/lib/blob-json-cas";
 import {
   isManualOrderStripePaid,
   normalizeManualOrderPaymentFields,
@@ -153,49 +154,44 @@ async function readManualOrdersIndex(): Promise<ManualOrdersIndexDoc> {
   );
 }
 
-async function writeManualOrdersIndex(
-  doc: ManualOrdersIndexDoc,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+function manualIndexPaths(): {
+  blobPathname: string | null;
+  token: string | null;
+  filesystemPath: string | null;
+} {
   const dir = getOrderDraftStorageDir();
   const blob = getOrderDraftBlobConfig();
-  if (!dir && !blob) return { ok: false, error: "store_disabled" };
-  /** Vercel: bez Blob rakstīšana uz /tmp nav ilgtspējīga — kā melnrakstiem. */
-  if (process.env.VERCEL === "1" && !blob) return { ok: false, error: "store_not_durable" };
+  return {
+    blobPathname: blob ? `${blob.prefix}${MANUAL_ORDERS_INDEX_FILENAME}` : null,
+    token: blob?.token ?? null,
+    filesystemPath: dir ? indexFilePath(dir) : null,
+  };
+}
 
-  let fsOk = false;
-  let blobOk = false;
+function emptyManualOrdersIndex(): ManualOrdersIndexDoc {
+  return { version: 1, updatedAt: new Date(0).toISOString(), orders: [] };
+}
 
-  if (dir) {
-    try {
-      await fs.mkdir(dir, { recursive: true });
-      const fp = indexFilePath(dir);
-      const tmp = `${fp}.tmp`;
-      await fs.writeFile(tmp, JSON.stringify(doc), "utf8");
-      await fs.rename(tmp, fp);
-      fsOk = true;
-    } catch {
-      fsOk = false;
-    }
+async function mutateManualOrdersIndex<R>(
+  mutate: (doc: ManualOrdersIndexDoc) => { next: ManualOrdersIndexDoc; result: R } | { result: R },
+): Promise<{ ok: true; value: R } | { ok: false; error: string }> {
+  const paths = manualIndexPaths();
+  if (!paths.token && !paths.filesystemPath) return { ok: false, error: "store_disabled" };
+  if (process.env.VERCEL === "1" && !paths.token) return { ok: false, error: "store_not_durable" };
+  try {
+    const value = await mutateJsonDocument<ManualOrdersIndexDoc, R>({
+      blobPathname: paths.blobPathname,
+      token: paths.token,
+      filesystemPath: paths.filesystemPath,
+      empty: emptyManualOrdersIndex,
+      parse: (t) => normalizeIndexDoc(JSON.parse(t) as unknown) ?? emptyManualOrdersIndex(),
+      serialize: (doc) => JSON.stringify(doc),
+      mutate,
+    });
+    return { ok: true, value };
+  } catch {
+    return { ok: false, error: "write_failed:fs_and_blob" };
   }
-
-  if (blob) {
-    try {
-      await put(`${blob.prefix}${MANUAL_ORDERS_INDEX_FILENAME}`, JSON.stringify(doc), {
-        access: "private",
-        token: blob.token,
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-      });
-      blobOk = true;
-    } catch {
-      blobOk = false;
-    }
-  }
-
-  if (!fsOk && !blobOk) return { ok: false, error: "write_failed:fs_and_blob" };
-  if (process.env.VERCEL === "1" && !blobOk) return { ok: false, error: "store_not_durable" };
-  return { ok: true };
 }
 
 export async function listManualOrders(): Promise<ManualOrderRecord[]> {
@@ -243,15 +239,16 @@ export async function createManualOrder(
       ? { auditPurpose: init.auditPurpose }
       : {}),
   };
-  const idx = await readManualOrdersIndex();
-  const doc: ManualOrdersIndexDoc = {
-    version: 1,
-    updatedAt: now.toISOString(),
-    orders: [record, ...idx.orders],
-  };
-  const res = await writeManualOrdersIndex(doc);
+  const res = await mutateManualOrdersIndex((idx) => ({
+    next: {
+      version: 1,
+      updatedAt: now.toISOString(),
+      orders: [record, ...idx.orders],
+    },
+    result: record,
+  }));
   if (!res.ok) return res;
-  return { ok: true, record };
+  return { ok: true, record: res.value };
 }
 
 export type ManualOrderWritePatch = {
@@ -282,40 +279,44 @@ export async function updateManualOrder(
   patch: ManualOrderWritePatch,
 ): Promise<{ ok: true; record: ManualOrderRecord } | { ok: false; error: string }> {
   if (!isManualOrderId(id)) return { ok: false, error: "invalid_id" };
-  const idx = await readManualOrdersIndex();
-  const existing = idx.orders.find((o) => o.id === id);
-  if (!existing) return { ok: false, error: "not_found" };
+  type PatchResult = { ok: true; record: ManualOrderRecord } | { ok: false; error: string };
+  const res = await mutateManualOrdersIndex<PatchResult>((idx) => {
+    const existing = idx.orders.find((o) => o.id === id);
+    if (!existing) return { result: { ok: false, error: "not_found" } };
 
-  const next: ManualOrderRecord = { ...existing, updatedAt: new Date().toISOString() };
-  if (patch.created !== undefined) {
-    if (!Number.isFinite(patch.created) || patch.created <= 0) {
-      return { ok: false, error: "invalid_created" };
+    const next: ManualOrderRecord = { ...existing, updatedAt: new Date().toISOString() };
+    if (patch.created !== undefined) {
+      if (!Number.isFinite(patch.created) || patch.created <= 0) {
+        return { result: { ok: false, error: "invalid_created" } };
+      }
+      next.created = Math.trunc(patch.created);
     }
-    next.created = Math.trunc(patch.created);
-  }
-  if (patch.amountTotal !== undefined) {
-    if (patch.amountTotal === null) {
-      next.amountTotal = null;
-    } else if (Number.isFinite(patch.amountTotal) && patch.amountTotal >= 0) {
-      next.amountTotal = Math.trunc(patch.amountTotal);
-    } else {
-      return { ok: false, error: "invalid_amount" };
+    if (patch.amountTotal !== undefined) {
+      if (patch.amountTotal === null) {
+        next.amountTotal = null;
+      } else if (Number.isFinite(patch.amountTotal) && patch.amountTotal >= 0) {
+        next.amountTotal = Math.trunc(patch.amountTotal);
+      } else {
+        return { result: { ok: false, error: "invalid_amount" } };
+      }
     }
-  }
-  applyOptionalText(next, "paidAt", patch.paidAt);
-  applyOptionalText(next, "paidStripeSessionId", patch.paidStripeSessionId);
-  applyOptionalText(next, "stripeCheckoutSessionId", patch.stripeCheckoutSessionId);
-  applyOptionalText(next, "stripeCheckoutUrl", patch.stripeCheckoutUrl);
-  applyOptionalText(next, "serviceName", patch.serviceName);
+    applyOptionalText(next, "paidAt", patch.paidAt);
+    applyOptionalText(next, "paidStripeSessionId", patch.paidStripeSessionId);
+    applyOptionalText(next, "stripeCheckoutSessionId", patch.stripeCheckoutSessionId);
+    applyOptionalText(next, "stripeCheckoutUrl", patch.stripeCheckoutUrl);
+    applyOptionalText(next, "serviceName", patch.serviceName);
 
-  const doc: ManualOrdersIndexDoc = {
-    version: 1,
-    updatedAt: next.updatedAt,
-    orders: idx.orders.map((o) => (o.id === id ? next : o)),
-  };
-  const res = await writeManualOrdersIndex(doc);
+    return {
+      next: {
+        version: 1,
+        updatedAt: next.updatedAt,
+        orders: idx.orders.map((o) => (o.id === id ? next : o)),
+      },
+      result: { ok: true, record: next },
+    };
+  });
   if (!res.ok) return res;
-  return { ok: true, record: next };
+  return res.value;
 }
 
 export function isPartnerCreditManualOrder(rec: Pick<ManualOrderRecord, "partnerId" | "companyName">): boolean {
@@ -332,12 +333,17 @@ export async function deleteManualOrder(
   id: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isManualOrderId(id)) return { ok: false, error: "invalid_id" };
-  const idx = await readManualOrdersIndex();
-  if (!idx.orders.some((o) => o.id === id)) return { ok: false, error: "not_found" };
-  const doc: ManualOrdersIndexDoc = {
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    orders: idx.orders.filter((o) => o.id !== id),
-  };
-  return writeManualOrdersIndex(doc);
+  const res = await mutateManualOrdersIndex<{ ok: true } | { ok: false; error: string }>((idx) => {
+    if (!idx.orders.some((o) => o.id === id)) return { result: { ok: false, error: "not_found" } };
+    return {
+      next: {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        orders: idx.orders.filter((o) => o.id !== id),
+      },
+      result: { ok: true },
+    };
+  });
+  if (!res.ok) return { ok: false, error: res.error };
+  return res.value;
 }

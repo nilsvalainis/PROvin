@@ -5,6 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import { get, list, put } from "@vercel/blob";
 import type { PkdCommissionInvoiceInput } from "@/lib/pkd-commission-invoice-pdf";
+import { nextInvoiceSequenceForYear } from "@/lib/invoice-counter";
+
+const PKD_INVOICE_SEQUENCE_FILENAME = "pkd-commission-invoice-year-sequence.json";
 
 const STORE_RELATIVE_DIR = ".data/admin-pkd-commission-invoices";
 const STORE_TMP_DIR = path.join(os.tmpdir(), "provin-admin-pkd-commission-invoices");
@@ -335,15 +338,8 @@ export function fallbackPkdCommissionInvoiceDraft(id: string): PkdCommissionInvo
 
 export async function createNextPkdCommissionInvoiceDraft(): Promise<PkdCommissionInvoiceDraft> {
   const now = new Date();
-  const existing = await listPkdCommissionInvoiceDrafts();
-  const metas = existing
-    .map((d) => parseInvoiceNumberMeta(d.invoiceNumber))
-    .filter((m): m is { year: number; seq: number } => m != null);
-  const year = metas.length > 0 ? Math.max(...metas.map((m) => m.year)) : 2026;
-  const seqs = metas.filter((m) => m.year === year).map((m) => m.seq);
-  const seededLastSeq = year === 2026 ? 4 : 0;
-  const maxSeq = Math.max(seededLastSeq, ...seqs, 0);
-  const nextSeq = maxSeq + 1;
+  const year = now.getFullYear();
+  const nextSeq = await nextInvoiceSequenceForYear(year, PKD_INVOICE_SEQUENCE_FILENAME);
   const invoiceNumber = `PKD-${year}-${String(nextSeq).padStart(3, "0")}`;
   const id = invoiceNumber;
   const nowIso = now.toISOString();

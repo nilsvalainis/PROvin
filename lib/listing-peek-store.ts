@@ -2,7 +2,8 @@ import "server-only";
 
 import fs from "fs/promises";
 import path from "path";
-import { get, put } from "@vercel/blob";
+import { get } from "@vercel/blob";
+import { mutateJsonDocument } from "@/lib/blob-json-cas";
 import { randomUUID } from "crypto";
 import {
   normalizeCustomerEmail as normalizePeekEmail,
@@ -188,15 +189,6 @@ async function readFromBlob(token: string): Promise<ListingPeekDoc | null> {
   }
 }
 
-async function writeToBlob(token: string, doc: ListingPeekDoc): Promise<void> {
-  await put(BLOB_PATHNAME, JSON.stringify(doc), {
-    access: "private",
-    token,
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: "application/json",
-  });
-}
 
 async function readFromFilesystem(): Promise<ListingPeekDoc | null> {
   try {
@@ -205,14 +197,6 @@ async function readFromFilesystem(): Promise<ListingPeekDoc | null> {
   } catch {
     return null;
   }
-}
-
-async function writeToFilesystem(doc: ListingPeekDoc): Promise<void> {
-  const fp = filesystemPath();
-  await fs.mkdir(path.dirname(fp), { recursive: true });
-  const tmp = `${fp}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(doc), "utf8");
-  await fs.rename(tmp, fp);
 }
 
 async function readDoc(): Promise<ListingPeekDoc> {
@@ -248,20 +232,35 @@ async function readDocCached(): Promise<ListingPeekDoc> {
   return readInflight;
 }
 
-async function writeDoc(doc: ListingPeekDoc): Promise<void> {
-  readCache = null;
+function listingPeekDocPaths(): {
+  blobPathname: string | null;
+  token: string | null;
+  filesystemPath: string;
+} {
   const token = blobToken();
-  if (token) {
-    await writeToBlob(token, doc);
-    readCache = null;
-    try {
-      await writeToFilesystem(doc);
-    } catch {
-      /* ignore */
-    }
-    return;
-  }
-  await writeToFilesystem(doc);
+  return {
+    blobPathname: token ? BLOB_PATHNAME : null,
+    token,
+    filesystemPath: filesystemPath(),
+  };
+}
+
+async function mutateListingPeekDoc<R>(
+  mutate: (doc: ListingPeekDoc) => { next: ListingPeekDoc; result: R } | { result: R },
+): Promise<R> {
+  readCache = null;
+  const paths = listingPeekDocPaths();
+  const value = await mutateJsonDocument<ListingPeekDoc, R>({
+    blobPathname: paths.blobPathname,
+    token: paths.token,
+    filesystemPath: paths.token && process.env.VERCEL === "1" ? null : paths.filesystemPath,
+    empty: emptyDoc,
+    parse: parseDoc,
+    serialize: (doc) => JSON.stringify(doc),
+    mutate,
+  });
+  readCache = null;
+  return value;
 }
 
 export type CreateListingPeekResult =
@@ -284,69 +283,80 @@ export async function createListingPeek(input: {
   const phoneKey = normalizePeekPhoneKey(phone);
   const listingUrl = canonicalizeListingUrl(input.listingUrl);
   const now = Date.now();
-  const doc = await readDoc();
   const exempt = isListingPeekRateLimitExempt(email, phone);
 
-  const openCount = countOpenListingPeeks(doc.entries);
-  const queueLimit = getListingPeekQueueLimit();
-  if (isListingPeekQueuePaused(openCount, queueLimit)) {
-    return {
-      ok: false,
-      reason: "queue_paused",
-      retryAfterSec: 3600,
-    };
-  }
-
-  if (!exempt) {
-    const lastForEmail = doc.entries
-      .filter((e) => e.email === email)
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
-
-    if (lastForEmail) {
-      const lastMs = Date.parse(lastForEmail.createdAt);
-      if (Number.isFinite(lastMs) && now - lastMs < COOLDOWN_MS) {
-        return {
+  return mutateListingPeekDoc<CreateListingPeekResult>((doc) => {
+    const openCount = countOpenListingPeeks(doc.entries);
+    const queueLimit = getListingPeekQueueLimit();
+    if (isListingPeekQueuePaused(openCount, queueLimit)) {
+      return {
+        result: {
           ok: false,
-          reason: "contact_rate_limited",
-          retryAfterSec: cooldownRetryAfterSec(lastMs, now),
-        };
-      }
+          reason: "queue_paused",
+          retryAfterSec: 3600,
+        },
+      };
     }
 
-    if (phoneKey.length >= 8) {
-      const lastForPhone = doc.entries
-        .filter((e) => e.phone && normalizePeekPhoneKey(e.phone) === phoneKey)
+    if (!exempt) {
+      const lastForEmail = doc.entries
+        .filter((e) => e.email === email)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
 
-      if (lastForPhone) {
-        const lastMs = Date.parse(lastForPhone.createdAt);
+      if (lastForEmail) {
+        const lastMs = Date.parse(lastForEmail.createdAt);
         if (Number.isFinite(lastMs) && now - lastMs < COOLDOWN_MS) {
           return {
-            ok: false,
-            reason: "contact_rate_limited",
-            retryAfterSec: cooldownRetryAfterSec(lastMs, now),
+            result: {
+              ok: false,
+              reason: "contact_rate_limited",
+              retryAfterSec: cooldownRetryAfterSec(lastMs, now),
+            },
           };
         }
       }
+
+      if (phoneKey.length >= 8) {
+        const lastForPhone = doc.entries
+          .filter((e) => e.phone && normalizePeekPhoneKey(e.phone) === phoneKey)
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+
+        if (lastForPhone) {
+          const lastMs = Date.parse(lastForPhone.createdAt);
+          if (Number.isFinite(lastMs) && now - lastMs < COOLDOWN_MS) {
+            return {
+              result: {
+                ok: false,
+                reason: "contact_rate_limited",
+                retryAfterSec: cooldownRetryAfterSec(lastMs, now),
+              },
+            };
+          }
+        }
+      }
     }
-  }
 
-  const entry: ListingPeekEntry = {
-    id: randomUUID(),
-    email,
-    phone,
-    listingUrl,
-    vin: input.vin.trim().toUpperCase(),
-    heardAbout: input.heardAbout.trim(),
-    createdAt: new Date(now).toISOString(),
-    status: "new",
-    source: "listing_peek",
-  };
+    const entry: ListingPeekEntry = {
+      id: randomUUID(),
+      email,
+      phone,
+      listingUrl,
+      vin: input.vin.trim().toUpperCase(),
+      heardAbout: input.heardAbout.trim(),
+      createdAt: new Date(now).toISOString(),
+      status: "new",
+      source: "listing_peek",
+    };
 
-  doc.entries = [entry, ...doc.entries].slice(0, MAX_ENTRIES);
-  doc.updatedAt = entry.createdAt;
-  await writeDoc(doc);
-  return { ok: true, entry };
+    return {
+      next: {
+        ...doc,
+        entries: [entry, ...doc.entries].slice(0, MAX_ENTRIES),
+        updatedAt: entry.createdAt,
+      },
+      result: { ok: true, entry },
+    };
+  });
 }
 
 export async function listListingPeeks(limit = 100): Promise<ListingPeekEntry[]> {
@@ -397,20 +407,20 @@ export async function markListingPeekCommentSent(
   const trimmed = id.trim();
   const text = comment.trim();
   if (!trimmed || text.length < 8) return null;
-  const doc = await readDoc();
-  const idx = doc.entries.findIndex((e) => e.id === trimmed);
-  if (idx < 0) return null;
-  const sentAt = new Date().toISOString();
-  const next: ListingPeekEntry = {
-    ...doc.entries[idx],
-    status: "completed",
-    comment: text,
-    commentSentAt: sentAt,
-  };
-  doc.entries[idx] = next;
-  doc.updatedAt = sentAt;
-  await writeDoc(doc);
-  return next;
+  return mutateListingPeekDoc((doc) => {
+    const idx = doc.entries.findIndex((e) => e.id === trimmed);
+    if (idx < 0) return { result: null };
+    const sentAt = new Date().toISOString();
+    const next: ListingPeekEntry = {
+      ...doc.entries[idx],
+      status: "completed",
+      comment: text,
+      commentSentAt: sentAt,
+    };
+    const entries = [...doc.entries];
+    entries[idx] = next;
+    return { next: { ...doc, entries, updatedAt: sentAt }, result: next };
+  });
 }
 
 export async function updateListingPeekStatus(
@@ -419,14 +429,15 @@ export async function updateListingPeekStatus(
 ): Promise<ListingPeekEntry | null> {
   const trimmed = id.trim();
   if (!trimmed || !isStatus(status)) return null;
-  const doc = await readDoc();
-  const idx = doc.entries.findIndex((e) => e.id === trimmed);
-  if (idx < 0) return null;
-  const next = { ...doc.entries[idx], status };
-  doc.entries[idx] = next;
-  doc.updatedAt = new Date().toISOString();
-  await writeDoc(doc);
-  return next;
+  return mutateListingPeekDoc((doc) => {
+    const idx = doc.entries.findIndex((e) => e.id === trimmed);
+    if (idx < 0) return { result: null };
+    const next = { ...doc.entries[idx], status };
+    const entries = [...doc.entries];
+    entries[idx] = next;
+    const updatedAt = new Date().toISOString();
+    return { next: { ...doc, entries, updatedAt }, result: next };
+  });
 }
 
 export type AddListingPeekPhotoResult =
@@ -440,43 +451,52 @@ export async function addListingPeekPhoto(
 ): Promise<AddListingPeekPhotoResult> {
   const trimmed = id.trim();
   if (!trimmed || jpeg.length === 0) return { ok: false, reason: "missing" };
-  const doc = await readDoc();
-  const idx = doc.entries.findIndex((e) => e.id === trimmed);
-  if (idx < 0) return { ok: false, reason: "missing" };
-  const current = parseListingPeekPhotos(doc.entries[idx].photos);
-  if (current.length >= LISTING_PEEK_MAX_PHOTOS) return { ok: false, reason: "limit" };
-
   const photoId = randomUUID();
+  const added = await mutateListingPeekDoc<AddListingPeekPhotoResult>((doc) => {
+    const idx = doc.entries.findIndex((e) => e.id === trimmed);
+    if (idx < 0) return { result: { ok: false, reason: "missing" } };
+    const current = parseListingPeekPhotos(doc.entries[idx].photos);
+    if (current.length >= LISTING_PEEK_MAX_PHOTOS) return { result: { ok: false, reason: "limit" } };
+    const photo: ListingPeekPhotoRef = { id: photoId };
+    const next: ListingPeekEntry = {
+      ...doc.entries[idx],
+      photos: [...current, photo],
+    };
+    const entries = [...doc.entries];
+    entries[idx] = next;
+    return {
+      next: { ...doc, entries, updatedAt: new Date().toISOString() },
+      result: { ok: true, photo },
+    };
+  });
+  if (!added.ok) return added;
   await writeListingPeekPhotoJpeg(trimmed, photoId, jpeg);
-  const photo: ListingPeekPhotoRef = { id: photoId };
-  const next: ListingPeekEntry = {
-    ...doc.entries[idx],
-    photos: [...current, photo],
-  };
-  doc.entries[idx] = next;
-  doc.updatedAt = new Date().toISOString();
-  await writeDoc(doc);
-  return { ok: true, photo };
+  return added;
 }
 
 export async function removeListingPeekPhoto(id: string, photoId: string): Promise<boolean> {
   const trimmed = id.trim();
   const photo = photoId.trim().toLowerCase();
   if (!trimmed || !photo) return false;
-  const doc = await readDoc();
-  const idx = doc.entries.findIndex((e) => e.id === trimmed);
-  if (idx < 0) return false;
-  const current = parseListingPeekPhotos(doc.entries[idx].photos);
-  if (!current.some((p) => p.id === photo)) return false;
-  const photos = current.filter((p) => p.id !== photo);
-  const next: ListingPeekEntry = {
-    ...doc.entries[idx],
-    ...(photos.length > 0 ? { photos } : {}),
-  };
-  if (photos.length === 0) delete next.photos;
-  doc.entries[idx] = next;
-  doc.updatedAt = new Date().toISOString();
-  await writeDoc(doc);
+  const removed = await mutateListingPeekDoc((doc) => {
+    const idx = doc.entries.findIndex((e) => e.id === trimmed);
+    if (idx < 0) return { result: false };
+    const current = parseListingPeekPhotos(doc.entries[idx].photos);
+    if (!current.some((p) => p.id === photo)) return { result: false };
+    const photos = current.filter((p) => p.id !== photo);
+    const next: ListingPeekEntry = {
+      ...doc.entries[idx],
+      ...(photos.length > 0 ? { photos } : {}),
+    };
+    if (photos.length === 0) delete next.photos;
+    const entries = [...doc.entries];
+    entries[idx] = next;
+    return {
+      next: { ...doc, entries, updatedAt: new Date().toISOString() },
+      result: true,
+    };
+  });
+  if (!removed) return false;
   await deleteListingPeekPhotoJpeg(trimmed, photo);
   return true;
 }
@@ -487,23 +507,18 @@ export async function updateListingPeekContact(
 ): Promise<ListingPeekEntry | null> {
   const trimmed = id.trim();
   if (!trimmed) return null;
-  const doc = await readDoc();
-  const idx = doc.entries.findIndex((e) => e.id === trimmed);
-  if (idx < 0) return null;
-
-  const current = doc.entries[idx];
-  const nextEmail =
-    input.email !== undefined ? normalizePeekEmail(input.email) : current.email;
-  const nextPhone = input.phone !== undefined ? input.phone.trim() : current.phone;
-  if (!nextEmail) return null;
-
-  const next: ListingPeekEntry = {
-    ...current,
-    email: nextEmail,
-    phone: nextPhone,
-  };
-  doc.entries[idx] = next;
-  doc.updatedAt = new Date().toISOString();
-  await writeDoc(doc);
-  return next;
+  return mutateListingPeekDoc((doc) => {
+    const idx = doc.entries.findIndex((e) => e.id === trimmed);
+    if (idx < 0) return { result: null };
+    const current = doc.entries[idx];
+    const nextEmail =
+      input.email !== undefined ? normalizePeekEmail(input.email) : current.email;
+    const nextPhone = input.phone !== undefined ? input.phone.trim() : current.phone;
+    if (!nextEmail) return { result: null };
+    const next: ListingPeekEntry = { ...current, email: nextEmail, phone: nextPhone };
+    const entries = [...doc.entries];
+    entries[idx] = next;
+    const updatedAt = new Date().toISOString();
+    return { next: { ...doc, entries, updatedAt }, result: next };
+  });
 }
