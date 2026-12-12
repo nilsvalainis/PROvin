@@ -13,7 +13,8 @@ import {
   lvCount,
   type AuctionArchiveSummary,
 } from "@/lib/auction-archive-offer";
-import { DEALER_SEND_AUDITS_URL, DEALER_SEND_CHANNEL_LV, type DealerSendChannel, type DealerSendOffer, type DealerSendSituation } from "@/lib/dealer-send-message";
+import { DEALER_SEND_CHANNEL_LV, type DealerSendChannel, type DealerSendOffer, type DealerSendSituation } from "@/lib/dealer-send-message";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 import { AUCTION_ARCHIVE_VALUE_SENTENCE } from "@/lib/email/auction-archive-email";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { GOOGLE_REVIEW_URL } from "@/lib/messages/shared-blocks";
@@ -155,8 +156,8 @@ export function buildAuctionArchiveSendVars(input: AuctionArchiveSendMessageInpu
     summa: refund,
     karte: input.b2b ? "" : "1",
     atlikums: input.b2b ? "1" : "",
-    // Ne-LV klientam - tā pati lapa viņa valodā (/en, /ru, /de).
-    audits_saite: input.lang && input.lang !== "lv" ? DEALER_SEND_AUDITS_URL.replace("/lv?", `/${input.lang}?`) : DEALER_SEND_AUDITS_URL,
+    // Ne-LV klientam - tā pati lapa viņa valodā (/en, /ru, /de). Saite nav iesaldēta importa brīdī.
+    audits_saite: publicAuditsPlanCtaUrl(input.lang),
     jau_samaksats: offer ? formatEurFromCents(offer.priorCents) : "",
     piemaksa: offer ? formatEurFromCents(offer.chargeCents) : "",
     kopa: offer ? formatEurFromCents(offer.targetCents) : "",

@@ -17,6 +17,7 @@ import {
 import { readBusinessLinkByToken } from "@/lib/business-link-store";
 import { getClientIpFromHeaders } from "@/lib/client-ip";
 import { hashClientLinkToken } from "@/lib/client-link-crypto";
+import { businessLinkLocaleFromCookieHeader } from "@/lib/business-link-legal";
 import { getCompanyLegal } from "@/lib/company";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -58,6 +59,7 @@ export default async function BusinessLinkPage({ params }: { params: Promise<{ t
 
   const record = await readBusinessLinkByToken(token);
   if (!record || !isBusinessLinkUsable(record)) return <Unavailable />;
+  const linkLocale = businessLinkLocaleFromCookieHeader(h.get("cookie"));
 
   /** Saite no partnera pogas: PROVIN Business lapa ar partnera logo (GALA-lapa.md). */
   if (record.partnerId) {
@@ -72,6 +74,7 @@ export default async function BusinessLinkPage({ params }: { params: Promise<{ t
     return (
       <BusinessPartnerLinkPage
         token={token}
+        locale={linkLocale}
         view={{
           amountCents: BUSINESS_LINK_AMOUNT_CENTS,
           vin: record.prefillVin,
@@ -86,7 +89,7 @@ export default async function BusinessLinkPage({ params }: { params: Promise<{ t
 
   return (
     <>
-      <BusinessLinkForm token={token} view={businessLinkPublicView(record)} />
+      <BusinessLinkForm token={token} locale={linkLocale} view={businessLinkPublicView(record)} />
       <LegalFooter />
     </>
   );
