@@ -911,7 +911,7 @@ export async function mutateLogisticsJsonFile<R>(
           body: text,
           token: r.token,
           etag,
-          seen: etag != null,
+          seen: true,
           contentType: "application/json; charset=utf-8",
         });
         return;

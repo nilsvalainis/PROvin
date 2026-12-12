@@ -112,7 +112,7 @@ export async function updateOrderClientMarks(
           return { value: parseOrderClientMarks(JSON.parse(snap.text)), etag: snap.etag };
         },
         write: async (next, etag) => {
-          await putBlobBodyIfMatch({ pathname, body: JSON.stringify(next), token: blob.token, etag, seen: etag != null });
+          await putBlobBodyIfMatch({ pathname, body: JSON.stringify(next), token: blob.token, etag, seen: true });
         },
         update: (cur) => {
           const next = fn(cur ?? {});
