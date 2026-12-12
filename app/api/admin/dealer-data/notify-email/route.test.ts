@@ -1,4 +1,5 @@
 /** Nils 29.11: atkārtots «Datu nav» e-pasts ar signāliem atzīmē esošo atmaksu (dublikāta novēršana). */
+/* eslint-disable @typescript-eslint/no-unused-vars -- vitest mock signatūras */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({

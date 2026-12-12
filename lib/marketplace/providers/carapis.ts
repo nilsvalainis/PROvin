@@ -54,6 +54,7 @@ export function createCarapisProvider(platform: "mobilede" | "autoscout24" = "mo
         configured ? undefined : "Nav CARAPIS_API_KEY.",
       );
     },
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- provider stub
     async search(_query: MarketplaceQuery, _limits: MarketplaceLimits): Promise<MarketplaceSearchResult> {
       if (!marketplaceLoadsEnabled()) return { items: [], chargedUsd: 0 };
       return { items: [], chargedUsd: 0 };

@@ -5,6 +5,7 @@
  * - Stripe kļūda -> e-pastu nesūta;
  * - dubulta atmaksa nav iespējama.
  */
+/* eslint-disable @typescript-eslint/no-unused-vars -- vitest mock signatūras */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DealerDataJob } from "@/lib/dealer-data-job-types";

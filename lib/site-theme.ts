@@ -7,6 +7,7 @@ export function readSiteTheme(): SiteThemeMode {
   return "dark";
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- tumšais režīms ir vienīgais
 export function writeSiteTheme(_mode?: SiteThemeMode) {
   try {
     localStorage.setItem(SITE_THEME_STORAGE_KEY, "dark");
@@ -18,6 +19,7 @@ export function writeSiteTheme(_mode?: SiteThemeMode) {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- tumšais režīms ir vienīgais
 export function applySiteThemeToDocument(_mode?: SiteThemeMode) {
   if (typeof document === "undefined") return;
   document.documentElement.setAttribute("data-site-theme", "dark");

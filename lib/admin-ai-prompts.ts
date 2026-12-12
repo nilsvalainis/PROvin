@@ -42,7 +42,6 @@ import {
   PROVIN_REPORT_COPY_VOCABULARY,
 } from "@/lib/source-summary-comment-format";
 import {
-  AI_EUR_CANON_RULES,
   AI_HIDDEN_MAINTENANCE_MILEAGE_RULES,
   AI_SOURCE_OFF_TOPIC_RULES,
   AI_STYLE_CANON_SHARED,

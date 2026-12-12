@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- testu mock signatūras */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

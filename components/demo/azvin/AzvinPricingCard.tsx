@@ -229,8 +229,6 @@ export function AzvinPricingCard({
   onVinChange,
   onListingUrlChange,
   onSubmit,
-  tabLayoutGroupId: _tabLayoutGroupId = "azvin-tabs-mobile",
-  tabPillLayoutId: _tabPillLayoutId = "azvin-tab-pill-mobile",
   onSwipeAreaTouchStart,
   onSwipeAreaTouchMove,
   onSwipeAreaTouchEnd,

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- testu mock signatūras */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuctionArchiveOfferDoc } from "@/lib/auction-archive-offer";
 

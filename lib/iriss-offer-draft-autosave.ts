@@ -27,6 +27,7 @@ const HAND_TYPED_FIELDS = [
 ] as const satisfies readonly (keyof OfferDraftAutosavePayload)[];
 
 export function offerDraftAutosavePayload(draft: OfferDraft): OfferDraftAutosavePayload {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- autosave neiekļauj pielikumus
   const { attachments: _attachments, ...rest } = draft;
   return rest;
 }

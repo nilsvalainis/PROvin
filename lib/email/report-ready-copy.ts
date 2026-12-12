@@ -17,7 +17,7 @@ import {
   defaultSignOffBlock,
 } from "@/lib/messages/shared-blocks";
 import { resolveMessageSync } from "@/lib/messages/resolve-message";
-import { buildReportReadyEmailVars, reportReadyTemplateId, reportReadyVinVar } from "@/lib/messages/template-vars";
+import { buildReportReadyEmailVars, reportReadyTemplateId } from "@/lib/messages/template-vars";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
 
 export { GOOGLE_REVIEW_URL, CLIENT_MESSAGE_SIGN_OFF_LINES };

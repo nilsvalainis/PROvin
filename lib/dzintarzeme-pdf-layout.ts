@@ -1,7 +1,6 @@
 import "server-only";
 
 import fs from "node:fs/promises";
-import path from "node:path";
 
 import { rgb, type PDFFont, type PDFDocument, type PDFImage, type PDFPage } from "pdf-lib";
 import { dzintarzemeAutoLogoFsPath } from "@/lib/dzintarzeme-logo-fs";

@@ -68,7 +68,7 @@ export function AdminAuctionArchiveClient({
       alive = false;
     };
     // load ir stabils šajā komponentē; atkarība ir tikai no VIN.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [initialVin]);
 
   async function runStep() {

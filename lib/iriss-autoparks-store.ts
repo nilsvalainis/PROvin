@@ -398,6 +398,7 @@ export async function restoreAutoparksCarFromArchive(id: string, actor: Autopark
     const sold = prev.status === "sold";
     if (!prev.archivedAt && !sold) return { result: { car: prev, prevStatus: prev.status, statusChanged: false, changed: false }, write: false };
     const now = new Date().toISOString();
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- noņemam tikai archiveReason
     const { archiveReason: _drop, ...rest } = prev;
     const next: AutoparksCar = { ...rest, archivedAt: "", updatedAt: now };
     if (sold) {

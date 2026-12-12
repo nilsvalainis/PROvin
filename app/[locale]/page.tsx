@@ -30,8 +30,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // `/.env`, `/llms.txt` u.c. nonāk šeit kā `[locale]`: 404, nevis 500 (static→dynamic).
   if (!isAppLocale(locale)) notFound();
   const t = await getTranslations({ locale, namespace: "Meta" });
-  const tAll = await getTranslations({ locale });
-  const decoderLabels = tAll.raw("VinDecoder") as VinDecoderLabels;
   return buildPublicPageMetadata({
     locale,
     path: "",
