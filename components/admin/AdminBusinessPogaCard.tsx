@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BUSINESS_POGA_BLOCK_LABEL, UNKNOWN_PARTNER } from "@/lib/business-poga-stats";
 import type { BusinessPogaPeriod } from "@/lib/business-poga-period";
 import type { BusinessPogaStatsView } from "@/lib/business-poga-stats-load";
+import { formatMoneyCentsDisplay } from "@/lib/format-money";
 
 /** PROVIN Business pogas statistika. Makets: docs/makets-business-poga/statistika/ (Nils «jā» 05.11.2026). */
 
@@ -10,7 +11,7 @@ function n(v: number): string {
 }
 
 function eur(cents: number): string {
-  return `${(cents / 100).toLocaleString("lv-LV", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  return formatMoneyCentsDisplay(cents, "EUR");
 }
 
 function pct(v: number | null): string {

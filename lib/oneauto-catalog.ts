@@ -3,6 +3,7 @@ import { capitalizeServiceField, formatServiceWorksLines } from "@/lib/service-w
 import { repairDealerImportText } from "@/lib/dealer-text-repair";
 import { milesToKmRounded } from "@/lib/miles-to-km";
 import { dropFutureDatedRows } from "@/lib/future-date-guard";
+import { formatMoneyCentsDisplay } from "@/lib/format-money";
 
 export const ONEAUTO_SOURCE_TAG = "oneautoapi" as const;
 
@@ -232,8 +233,7 @@ export function oneautoProductsInSoftCooldown(
 }
 
 export function formatOneautoCostEur(cents: number): string {
-  const n = Math.max(0, cents) / 100;
-  return `€${n.toFixed(2)}`;
+  return formatMoneyCentsDisplay(Math.max(0, Math.round(cents)), "EUR");
 }
 
 export type OneautoKvRow = { label: string; value: string };

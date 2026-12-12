@@ -35,7 +35,7 @@ describe("OneAuto katalogs", () => {
 
   it("summē atzīmēto produktu cenas", () => {
     expect(oneautoProductsCostCents(["oe_build_sheet", "oe_service_history"])).toBe(495);
-    expect(formatOneautoCostEur(495)).toBe("€4.95");
+    expect(formatOneautoCostEur(495)).toBe("4,95 €");
   });
 
   it("tukšām tabulām atstāj vienu rindu", () => {
@@ -212,7 +212,7 @@ describe("OneAuto katalogs", () => {
       },
     };
     expect(oneautoChargedCostCents(["vin_decoder"], noData)).toBe(0);
-    expect(formatOneautoCostEur(0)).toBe("€0.00");
+    expect(formatOneautoCostEur(0)).toBe("0,00 €");
     expect(oneautoSelectedHaveProblem(["vin_decoder"], noData)).toBe(true);
     expect(
       oneautoChargedCostCents(["vin_decoder", "oe_service_history"], {

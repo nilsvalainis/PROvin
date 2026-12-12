@@ -49,7 +49,7 @@ function formatWhen(iso: string): string {
   const t = Date.parse(iso);
   if (!Number.isFinite(t) || t <= 0) return "nav";
   try {
-    return new Date(t).toLocaleString("lv-LV");
+    return new Date(t).toLocaleString("lv-LV", { timeZone: "Europe/Riga" });
   } catch {
     return iso;
   }

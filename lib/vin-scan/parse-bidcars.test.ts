@@ -43,7 +43,8 @@ describe("bid.cars lota lapa (releja Chrome HTML)", () => {
     expect(p.auctions![0]).toMatchObject({ date: "2020-08-11", venue: "IAAI", lot: "0-27382814", damage: "Front end", photoCount: 10 });
     expect(p.media?.photoCount).toBe(10);
     expect(p.detail).toContain("Pārdošanas vēsture:");
-    expect(p.detail).toContain("2020-08-11 · IAAI · 0-27382814 · 31 000 mi · Sold · State Farm Group Insurance");
+    expect(p.detail).toContain("2020-08-11 · IAAI · 0-27382814 · 49 890 km · Sold · State Farm Group Insurance");
+    expect(p.detail).not.toMatch(/\bmi\b/i);
   });
 
   it("aktīvs lots ar 2 neveiksmīgām izsolēm: vēsture ar cenām, bildes tikai vienreiz", () => {

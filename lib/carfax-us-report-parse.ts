@@ -28,6 +28,7 @@ import {
   type CarfaxOwner,
   type CarfaxReport,
 } from "@/lib/carfax-report-parse";
+import { formatKmGrouped } from "@/lib/miles-to-km";
 
 export const CARFAX_US_COUNTRY_LV = "ASV";
 
@@ -256,7 +257,10 @@ function parseHeader(lines: string[], report: CarfaxReport): void {
   if (odo) {
     const mi = carfaxDigits(odo.split("|")[0]!);
     if (mi) {
-      report.vehicle.push({ label: "Pēdējais odometrs", value: `${Number(mi).toLocaleString("lv-LV").replace(/\s/g, " ")} mi (${Number(milesToKmDigits(mi)).toLocaleString("lv-LV").replace(/\s/g, " ")} km)` });
+      report.vehicle.push({
+        label: "Pēdējais odometrs",
+        value: `${formatKmGrouped(Number(milesToKmDigits(mi)))} km`,
+      });
       report.mileageCheck.lastReadingKm = milesToKmDigits(mi);
     }
   }
@@ -479,7 +483,7 @@ function recordToEvent(r: CarfaxUsRecord): CarfaxHistoryEvent {
     event: [r.source, ...r.comments].filter(Boolean).join(" | "),
     eventLv,
     country: CARFAX_US_COUNTRY_LV,
-    details: [where, r.miles ? `${Number(r.miles).toLocaleString("lv-LV").replace(/\s/g, " ")} mi` : ""].filter(Boolean),
+    details: [where, r.km ? `${formatKmGrouped(Number(r.km))} km` : ""].filter(Boolean),
     kind: r.kind,
   };
 }
@@ -538,7 +542,7 @@ export function parseCarfaxUsReportText(text: string, opts?: { now?: Date }): Ca
 
 /**
  * Servisa ieraksti → dīlera servisa vēstures rindas (kā citām ASV apkopēm): km odometrs, vieta ar «ASV»,
- * darbi latviski, oriģinālās jūdzes iekavās.
+ * darbi latviski. Oriģinālās jūdzes paliek `CarfaxUsRecord.miles`, ne lietotāja tekstā.
  */
 export function carfaxUsServiceWorks(records: readonly CarfaxUsRecord[]): AutoRecordsServiceWorkRow[] {
   return records
@@ -546,12 +550,11 @@ export function carfaxUsServiceWorks(records: readonly CarfaxUsRecord[]): AutoRe
     .map((r) => {
       const works = r.commentsLv.filter((c) => c !== "Apkope");
       const text = works.length > 0 ? `Apkope: ${works.join(", ")}` : "Apkope";
-      const miles = r.miles ? ` (${Number(r.miles).toLocaleString("lv-LV").replace(/\s/g, " ")} mi)` : "";
       return {
         date: r.date,
         odometer: r.km,
         location: [r.source, r.location, CARFAX_US_COUNTRY_LV].filter(Boolean).join(", "),
-        works: `${text}${miles}`,
+        works: text,
       };
     });
 }

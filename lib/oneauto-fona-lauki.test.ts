@@ -122,7 +122,7 @@ describe("OneAuto fona darbs -> transporta informācija un komplektācija (Lexus
 
   it("204 grafiks nav iekasēts: izmaksas 18 + 195 centi", async () => {
     await oneautoIngestHandler.commit(job());
-    expect(written?.oneautoIngest?.lastCostEur).toBe("€2.13");
+    expect(written?.oneautoIngest?.lastCostEur).toBe("2,13 €");
   });
 });
 
@@ -153,7 +153,7 @@ describe("«Aizpildīt no ielādētā» (bez jauna pieprasījuma)", () => {
         lastFetchedVin: VIN,
         fetchedAt: "2026-12-03T20:27:29.629Z",
         selectedProducts: PRODUCTS as never,
-        lastCostEur: "€7.23",
+        lastCostEur: "7,23 €",
         results: RESULTS as never,
         serviceTimelineOriginal: [],
       },
@@ -333,10 +333,10 @@ describe("Saglabātā summa bez 204 (veci ieraksti, piem. «€7.23»)", () => {
       },
     };
     const once = parseOneautoIngestRaw(raw);
-    expect(once.lastCostEur).toBe("€5.13");
+    expect(once.lastCostEur).toBe("5,13 €");
     expect(once.results.oe_service_schedule).toMatchObject({ ok: false, error: "no_data" });
     const twice = parseOneautoIngestRaw(JSON.parse(JSON.stringify(once)));
-    expect(twice.lastCostEur).toBe("€5.13");
+    expect(twice.lastCostEur).toBe("5,13 €");
     expect(oneautoChargedCostCents(twice.selectedProducts, twice.results)).toBe(513);
   });
 });

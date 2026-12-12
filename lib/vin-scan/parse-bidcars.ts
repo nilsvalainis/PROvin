@@ -214,7 +214,7 @@ export function vinScanParseFromBidCarsLot(lot: BidCarsLot, lotUrl: string): Vin
     lot.saleDocument && `Dokuments: ${lot.saleDocument}`,
     lot.loss && `Zaudējuma veids: ${lot.loss}`,
     damage && `Bojājums: ${auctionDamageLv(damage)}`,
-    lot.odometer && `Nobraukums: ${lot.odometer}`,
+    km && `Nobraukums: ${km}`,
     lot.startCode && `Starts: ${lot.startCode}`,
     lot.key && `Atslēga: ${lot.key}`,
     lot.acv && `ACV / ERC: ${lot.acv}`,
@@ -223,7 +223,10 @@ export function vinScanParseFromBidCarsLot(lot: BidCarsLot, lotUrl: string): Vin
     ...(lot.sales.length
       ? [
           "Pārdošanas vēsture:",
-          ...lot.sales.map((s) => `${[s.date, s.venue, s.lot, s.finalBid, s.odometer, s.status, s.seller].filter(Boolean).join(" · ")}`),
+          ...lot.sales.map((s) => {
+            const rowKm = bidCarsOdometerKm(s.odometer);
+            return `${[s.date, s.venue, s.lot, s.finalBid, rowKm || s.odometer, s.status, s.seller].filter(Boolean).join(" · ")}`;
+          }),
         ]
       : []),
   ]

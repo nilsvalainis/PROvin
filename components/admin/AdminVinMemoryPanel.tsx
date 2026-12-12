@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { VinObservation } from "@/lib/vin-memory";
+import { formatKmGrouped } from "@/lib/miles-to-km";
 
 const SOURCE_LV: Record<string, string> = {
   auto1: "Auto1",
@@ -25,7 +26,7 @@ function lvDate(iso: string): string {
 }
 
 function km(v: number | null): string {
-  return v ? `${v.toLocaleString("lv-LV")} km` : "-";
+  return v != null && v > 0 ? `${formatKmGrouped(v)} km` : "-";
 }
 
 /** VIN SCAN lapā: ko mūsu VIN atmiņā zinām par šo VIN (datums + km + avots). Tikai admin. */
