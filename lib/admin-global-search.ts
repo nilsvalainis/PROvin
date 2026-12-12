@@ -82,6 +82,8 @@ const ADMIN_SEARCH_SECTIONS: readonly SectionSeed[] = [
   { id: "vin-scan", title: "Ātrā pārbaude", subtitle: "PRO", href: "/admin/vin-scan", text: "Ātrā pārbaude VIN pārbaude VIN SCAN" },
   { id: "dealer-check", title: "Dīlera dati", subtitle: "PRO · Ātrā pārbaude", href: "/admin/vin-scan", text: "dīlera datu pārbaude OneAuto" },
   { id: "fast", title: "Ātrie vērtējumi", subtitle: "PRO", href: "/admin/atras-vertesanas", text: "ātrie vērtējumi" },
+  { id: "auction-archive", title: "Izsoļu portālu arhīvs", subtitle: "PRO", href: "/admin/izsolu-arhivs", text: "izsoļu portālu arhīvs izsolu arhivs" },
+  { id: "b2b-demo", title: "Demo dīleri", subtitle: "B2B", href: "/admin/b2b-demo", text: "demo dīleri b2b demo" },
   { id: "iriss-orders", title: "Pasūtījumi", subtitle: "IRISS", href: "/admin/iriss/pasutijumi", text: "IRISS pasūtījumi" },
   { id: "iriss-new", title: "Jauns pasūtījums", subtitle: "IRISS", href: "/admin/iriss/pasutijumi/new", text: "jauns pasūtījums" },
   { id: "iriss-list", title: "Sludinājumi", subtitle: "IRISS", href: "/admin/iriss/sludinajumi", text: "klientu filtri sludinājumi IRISS LIST" },

@@ -7,6 +7,7 @@ import type { SendMailOptions, Transporter } from "nodemailer";
 type Attachment = NonNullable<SendMailOptions["attachments"]>[number];
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import { getB2bMailFromAddress, getMailFromAddress, getMailReplyTo, getSiteOrigin } from "@/lib/email/mail-config";
+import { publicAuditsPlanCtaUrl } from "@/lib/public-audits-cta-url";
 import {
   adminAuditSlaWarningHtml,
   adminNewOrderHtml,
@@ -842,7 +843,10 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
   const origin = getSiteOrigin().replace(/\/$/, "");
   const offer = opts.offer ?? "audits";
   const offerCta = listingPeekOfferCta(offer, origin);
-  const auditsUrl = offerCta?.url ?? "";
+  // LNK-014: AUDITS saite ir kanoniskā. Dīlera un tukšais piedāvājums paliek no kopsavilkuma loga.
+  const auditsUrl = offer === "audits" ? publicAuditsPlanCtaUrl("lv") : (offerCta?.url ?? "");
+  const piedavajumsCta =
+    offer === "audits" && offerCta ? offerCta.text.replace(offerCta.url, auditsUrl) : (offerCta?.text ?? "");
   const comment = stripListingPeekCommentLeadingGreeting(opts.comment);
   const listingUrl = (opts.listingUrl ?? "").trim();
   const photos = (opts.photos ?? []).filter((p) => p.id.trim() && p.jpeg.length > 0);
@@ -854,7 +858,7 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
     sludinajuma_saite: listingUrl,
     foto_piezime: fotoPiezime,
     audits_cta_saite: auditsUrl,
-    piedavajums_cta: offerCta?.text ?? "",
+    piedavajums_cta: piedavajumsCta,
   };
   const rendered = resolveMessageSync("email.listing_peek", vars, {
     doc,
@@ -869,7 +873,7 @@ export async function sendListingPeekCustomerCommentEmail(opts: {
       ...(listingUrl ? [`${listingUrl}`, ""] : []),
       comment,
       ...(photos.length > 0 ? ["", fotoPiezime] : []),
-      ...(offerCta ? ["", offerCta.text] : []),
+      ...(piedavajumsCta ? ["", piedavajumsCta] : []),
       "",
       "Ar cieņu,",
       "PROVIN.LV",

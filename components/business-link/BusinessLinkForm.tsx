@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatClientLinkAmount, formatClientLinkExpiryLong } from "@/lib/client-link";
 import type { BusinessLinkPublicView } from "@/lib/business-link";
+import { businessLinkLegalHrefsFromDocument } from "@/lib/business-link-legal";
 import {
   VIN_INCOMPLETE_LENGTH_ERROR_LV,
   getVinOrPlateErrorKind,
@@ -48,6 +49,7 @@ export function BusinessLinkForm({ token, view }: { token: string; view: Busines
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const legal = useMemo(() => businessLinkLegalHrefsFromDocument(), []);
 
   const until = formatClientLinkExpiryLong(view.expiresAt);
   const amount = formatClientLinkAmount(view.amountCents);
@@ -211,11 +213,11 @@ export function BusinessLinkForm({ token, view }: { token: string; view: Busines
         />
         <span>
           Apstiprinu, ka esmu iepazinies ar{" "}
-          <Link href="/lv/lietosanas-noteikumi" className="underline" target="_blank">
+          <Link href={legal.terms} className="underline" target="_blank">
             Lietošanas noteikumiem
           </Link>{" "}
           un{" "}
-          <Link href="/lv/privatuma-politika" className="underline" target="_blank">
+          <Link href={legal.privacy} className="underline" target="_blank">
             Privātuma politiku
           </Link>
           , pilnvaroju PROVIN iegūt transportlīdzekļa datus manā vārdā, piekrītu digitālā pakalpojuma tūlītējai izpildei un apzinos, ka zaudēju atteikuma tiesības, kad izpilde ir sākusies.
