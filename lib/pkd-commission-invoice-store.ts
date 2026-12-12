@@ -1,13 +1,17 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { get, list, put } from "@vercel/blob";
+import { mutateJsonDocument } from "@/lib/blob-json-cas";
+import { ConditionalWriteConflict, isConditionalWriteConflict } from "@/lib/conditional-write";
 import type { PkdCommissionInvoiceInput } from "@/lib/pkd-commission-invoice-pdf";
-import { nextInvoiceSequenceForYear } from "@/lib/invoice-counter";
 
 const PKD_INVOICE_SEQUENCE_FILENAME = "pkd-commission-invoice-year-sequence.json";
+const PKD_2026_SEEDED_LAST_SEQ = 4;
+const PKD_CREATE_ATTEMPTS = 4;
 
 const STORE_RELATIVE_DIR = ".data/admin-pkd-commission-invoices";
 const STORE_TMP_DIR = path.join(os.tmpdir(), "provin-admin-pkd-commission-invoices");
@@ -138,17 +142,96 @@ async function readDraftFromBlob(id: string, token: string): Promise<PkdCommissi
   }
 }
 
-async function writeDraftToBlob(draft: PkdCommissionInvoiceDraft, token: string): Promise<boolean> {
+function isNodeExistsError(err: unknown): boolean {
+  return Boolean(err && typeof err === "object" && "code" in err && (err as { code: unknown }).code === "EEXIST");
+}
+
+function parseSequenceDoc(text: string): Record<string, number> {
+  try {
+    const raw = JSON.parse(text) as unknown;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof v === "number" && Number.isInteger(v) && v >= 0) out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function pkdSequencePaths(): {
+  blobPathname: string | null;
+  token: string | null;
+  filesystemPath: string | null;
+} {
+  const token = blobToken();
+  return {
+    blobPathname: token ? `${BLOB_PREFIX}_meta/${PKD_INVOICE_SEQUENCE_FILENAME}` : null,
+    token,
+    filesystemPath: process.env.VERCEL !== "1" ? path.join(resolveStoreDir(), "_meta", PKD_INVOICE_SEQUENCE_FILENAME) : null,
+  };
+}
+
+async function scanExistingMaxSeqForYear(year: number): Promise<number> {
+  const existing = await listPkdCommissionInvoiceDrafts();
+  let maxSeq = year === 2026 ? PKD_2026_SEEDED_LAST_SEQ : 0;
+  for (const draft of existing) {
+    const meta = parseInvoiceNumberMeta(draft.invoiceNumber);
+    if (meta && meta.year === year && meta.seq > maxSeq) {
+      maxSeq = meta.seq;
+    }
+  }
+  return maxSeq;
+}
+
+async function allocateNextPkdInvoiceSeq(year: number, forceScan: boolean): Promise<number> {
+  const paths = pkdSequencePaths();
+  if (!paths.token && !paths.filesystemPath) {
+    throw new Error("pkd_invoice_counter_no_storage");
+  }
+  const key = String(year);
+  const minSeed = year === 2026 ? PKD_2026_SEEDED_LAST_SEQ : 0;
+  let scannedFloor: number | null = null;
+  const getFloor = async (): Promise<number> => {
+    if (scannedFloor !== null) return scannedFloor;
+    scannedFloor = await scanExistingMaxSeqForYear(year);
+    return scannedFloor;
+  };
+  return mutateJsonDocument<Record<string, number>, number>({
+    blobPathname: paths.blobPathname,
+    token: paths.token,
+    filesystemPath: paths.filesystemPath,
+    empty: () => ({}),
+    parse: parseSequenceDoc,
+    serialize: (data) => JSON.stringify(data),
+    mutate: async (data) => {
+      const cur = data[key];
+      const floor = forceScan || cur === undefined ? await getFloor() : minSeed;
+      const next = Math.max(cur ?? 0, floor) + 1;
+      return { next: { ...data, [key]: next }, result: next };
+    },
+  });
+}
+
+async function writeDraftToBlob(
+  draft: PkdCommissionInvoiceDraft,
+  token: string,
+  opts?: { createOnly?: boolean },
+): Promise<boolean> {
   try {
     await put(blobKey(draft.id), JSON.stringify(draft), {
       access: "private",
       token,
       addRandomSuffix: false,
-      allowOverwrite: true,
+      allowOverwrite: !opts?.createOnly,
       contentType: "application/json",
     });
     return true;
-  } catch {
+  } catch (err) {
+    if (opts?.createOnly && isConditionalWriteConflict(err)) {
+      throw new ConditionalWriteConflict();
+    }
     return false;
   }
 }
@@ -185,21 +268,36 @@ async function readDraftFromFilesystem(id: string): Promise<PkdCommissionInvoice
   return null;
 }
 
-async function writeDraftToFilesystem(draft: PkdCommissionInvoiceDraft): Promise<boolean> {
-  let ok = false;
+async function writeDraftToFilesystem(
+  draft: PkdCommissionInvoiceDraft,
+  opts?: { createOnly?: boolean },
+): Promise<boolean> {
+  const payload = JSON.stringify(draft);
   for (const dir of storeDirs()) {
     try {
       await fs.mkdir(dir, { recursive: true });
       const fp = draftPath(dir, draft.id);
-      const tmp = `${fp}.tmp`;
-      await fs.writeFile(tmp, JSON.stringify(draft), "utf8");
-      await fs.rename(tmp, fp);
-      ok = true;
-    } catch {
+      if (opts?.createOnly) {
+        await fs.writeFile(fp, payload, { encoding: "utf8", flag: "wx" });
+        return true;
+      }
+      const tmp = `${fp}.${process.pid}.${Date.now()}.${randomUUID().slice(0, 8)}.tmp`;
+      await fs.writeFile(tmp, payload, "utf8");
+      try {
+        await fs.rename(tmp, fp);
+      } catch (err) {
+        await fs.unlink(tmp).catch(() => undefined);
+        throw err;
+      }
+      return true;
+    } catch (err) {
+      if (opts?.createOnly && isNodeExistsError(err)) {
+        throw new ConditionalWriteConflict();
+      }
       /* try next storage dir */
     }
   }
-  return ok;
+  return false;
 }
 
 async function readDraftFile(id: string): Promise<PkdCommissionInvoiceDraft | null> {
@@ -215,13 +313,28 @@ async function readDraftFile(id: string): Promise<PkdCommissionInvoiceDraft | nu
 }
 
 /** Persist to Vercel Blob (production-durable) AND local filesystem (dev cache). */
-async function writeDraftFile(draft: PkdCommissionInvoiceDraft): Promise<void> {
+async function writeDraftFile(
+  draft: PkdCommissionInvoiceDraft,
+  opts?: { createOnly?: boolean },
+): Promise<void> {
   const token = blobToken();
-  const [blobOk, fsOk] = await Promise.all([
-    token ? writeDraftToBlob(draft, token) : Promise.resolve(false),
-    writeDraftToFilesystem(draft),
-  ]);
-  if (!blobOk && !fsOk) {
+  if (token) {
+    const blobOk = await writeDraftToBlob(draft, token, opts);
+    if (blobOk) {
+      if (process.env.VERCEL !== "1") {
+        await writeDraftToFilesystem(draft).catch(() => false);
+      }
+      return;
+    }
+    if (opts?.createOnly) {
+      throw new Error("write_failed");
+    }
+    const fsOk = await writeDraftToFilesystem(draft);
+    if (!fsOk) throw new Error("write_failed");
+    return;
+  }
+  const fsOk = await writeDraftToFilesystem(draft, opts);
+  if (!fsOk) {
     throw new Error("write_failed");
   }
 }
@@ -339,18 +452,28 @@ export function fallbackPkdCommissionInvoiceDraft(id: string): PkdCommissionInvo
 export async function createNextPkdCommissionInvoiceDraft(): Promise<PkdCommissionInvoiceDraft> {
   const now = new Date();
   const year = now.getFullYear();
-  const nextSeq = await nextInvoiceSequenceForYear(year, PKD_INVOICE_SEQUENCE_FILENAME);
-  const invoiceNumber = `PKD-${year}-${String(nextSeq).padStart(3, "0")}`;
-  const id = invoiceNumber;
-  const nowIso = now.toISOString();
-  const draft: PkdCommissionInvoiceDraft = {
-    id,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-    ...defaultDraft(now, invoiceNumber),
-  };
-  await writeDraftFile(draft);
-  return draft;
+  for (let attempt = 0; attempt < PKD_CREATE_ATTEMPTS; attempt++) {
+    const nextSeq = await allocateNextPkdInvoiceSeq(year, attempt > 0);
+    const invoiceNumber = `PKD-${year}-${String(nextSeq).padStart(3, "0")}`;
+    const id = invoiceNumber;
+    const nowIso = now.toISOString();
+    const draft: PkdCommissionInvoiceDraft = {
+      id,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      ...defaultDraft(now, invoiceNumber),
+    };
+    try {
+      await writeDraftFile(draft, { createOnly: true });
+      return draft;
+    } catch (err) {
+      if (isConditionalWriteConflict(err) && attempt < PKD_CREATE_ATTEMPTS - 1) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new ConditionalWriteConflict();
 }
 
 export async function updatePkdCommissionInvoiceDraft(

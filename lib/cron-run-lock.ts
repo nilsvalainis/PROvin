@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { getOrderDraftBlobConfig, getOrderDraftStorageDir } from "@/lib/admin-order-draft-store";
 import { mutateJsonDocument } from "@/lib/blob-json-cas";
+import { isConditionalWriteConflict } from "@/lib/conditional-write";
 
 const SAFE_SCOPE = /^[a-z0-9-]{1,64}$/;
 const META = "_meta/cron-locks";
@@ -43,7 +44,7 @@ export type CronRunLease = {
 
 export type CronRunLockBegin =
   | CronRunLease
-  | { acquired: false; reason: "overlap" | "no_durable_store" };
+  | { acquired: false; reason: "overlap" | "no_durable_store" | "lock_error" };
 
 /** Mēģina ņemt īslaicīgu cron slēdzeni (tikai Blob/FS, kas jau order-draft krātuvē). */
 export async function beginCronRunLock(scope: string, leaseMs: number, nowMs = Date.now()): Promise<CronRunLockBegin> {
@@ -73,8 +74,12 @@ export async function beginCronRunLock(scope: string, leaseMs: number, nowMs = D
     });
     if (!acquired) return { acquired: false, reason: "overlap" };
     return { acquired: true, holder, scope };
-  } catch {
-    return { acquired: false, reason: "overlap" };
+  } catch (err) {
+    if (isConditionalWriteConflict(err)) {
+      return { acquired: false, reason: "overlap" };
+    }
+    console.error("[cron-run-lock] begin failed", scope, err instanceof Error ? err.message : String(err));
+    return { acquired: false, reason: "lock_error" };
   }
 }
 

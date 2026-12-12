@@ -182,22 +182,30 @@ export async function DELETE(req: Request) {
       const draft = await readOrderDraft(sessionId);
       const ids = [...collectCcVinPhotoIdsFromWorkspace(draft?.workspace ?? null)];
       const batch = await deleteAdminPhotosBatch(ids, (id) => deleteCcVinPhoto(sessionId, id));
-      return NextResponse.json({
-        ok: batch.failedIds.length === 0,
-        deleted: batch.deleted,
-        requested: batch.requested,
-        failedIds: batch.failedIds,
-      });
+      const ok = batch.failedIds.length === 0;
+      return NextResponse.json(
+        {
+          ok,
+          deleted: batch.deleted,
+          requested: batch.requested,
+          failedIds: batch.failedIds,
+        },
+        { status: ok ? 200 : 502 },
+      );
     }
 
     if (photoIds.length > 0) {
       const batch = await deleteAdminPhotosBatch(photoIds, (id) => deleteCcVinPhoto(sessionId, id));
-      return NextResponse.json({
-        ok: batch.failedIds.length === 0,
-        deleted: batch.deleted,
-        requested: batch.requested,
-        failedIds: batch.failedIds,
-      });
+      const ok = batch.failedIds.length === 0;
+      return NextResponse.json(
+        {
+          ok,
+          deleted: batch.deleted,
+          requested: batch.requested,
+          failedIds: batch.failedIds,
+        },
+        { status: ok ? 200 : 502 },
+      );
     }
 
     if (!isSafeCcVinPhotoId(photoId)) {
