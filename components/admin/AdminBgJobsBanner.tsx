@@ -13,8 +13,7 @@ import {
   untrackBgJobs,
 } from "@/lib/admin-bg-jobs-client";
 import { bgJobBannerLine, bgJobConfirmTexts, bgJobRetryLabel } from "@/lib/admin-bg-jobs-view";
-
-const POLL_MS = 5_000;
+import { ADMIN_BG_JOBS_POLL_MS } from "@/lib/admin-poll-intervals";
 
 /**
  * Fona darbu paziņojums apakšējā labajā stūrī (Nils 02.12) - redzams jebkurā admin lapā.
@@ -76,7 +75,7 @@ export function AdminBgJobsBanner() {
     if (!anyActive) return;
     timer.current = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
-    }, POLL_MS);
+    }, ADMIN_BG_JOBS_POLL_MS);
     return () => {
       if (timer.current) window.clearInterval(timer.current);
     };

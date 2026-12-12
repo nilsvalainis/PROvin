@@ -85,7 +85,7 @@ export function ProMobileMenuHome({ initialLayout }: { initialLayout?: MenuLayou
   useEffect(() => {
     let off = false;
     const load = () =>
-      void fetch("/api/admin/badges", { credentials: "include", cache: "no-store" })
+      void fetch("/api/admin/badges", { credentials: "include" })
         .then((r) => (r.ok ? r.json() : null))
         .then((json: Partial<Counts> | null) => {
           if (off || !json?.proHome) return;

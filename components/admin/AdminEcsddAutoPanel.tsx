@@ -11,6 +11,7 @@ import {
   ecsddSessionSummaryLv,
 } from "@/lib/ecsdd-auto-logic";
 import { isEcsddAutoActive, type EcsddAutoStatus, type EcsddRelaySession } from "@/lib/ecsdd-auto-types";
+import { ADMIN_SOURCE_AUTO_POLL_MS } from "@/lib/admin-poll-intervals";
 
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -78,7 +79,9 @@ export function AdminEcsddAutoPanel({ sessionId, orderVin, value, disabled, read
   const stale = active && Date.now() - Date.parse(status?.updatedAt ?? "") > 15 * 60_000;
   useEffect(() => {
     if (!active && !sessionBusy) return;
-    const t = setInterval(() => void load(), 5000);
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, ADMIN_SOURCE_AUTO_POLL_MS);
     return () => clearInterval(t);
   }, [active, sessionBusy, load]);
 

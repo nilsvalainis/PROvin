@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LtabBlockState } from "@/lib/admin-source-blocks";
 import { ltabAutoCanApply } from "@/lib/ltab-auto-logic";
 import { isLtabAutoActive, LTAB_SOURCE_PDF_LABEL, type LtabAutoStatus } from "@/lib/ltab-auto-types";
+import { ADMIN_SOURCE_AUTO_POLL_MS } from "@/lib/admin-poll-intervals";
 
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
@@ -60,7 +61,9 @@ export function AdminLtabAutoPanel({ sessionId, orderVin, value, disabled, readO
   const stale = active && Date.now() - Date.parse(status?.updatedAt ?? "") > 15 * 60_000;
   useEffect(() => {
     if (!active) return;
-    const t = setInterval(() => void load(), 5000);
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, ADMIN_SOURCE_AUTO_POLL_MS);
     return () => clearInterval(t);
   }, [active, load]);
 
