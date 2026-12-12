@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { autoparksV2Json, requireAutoparksV2Api } from "@/lib/iriss-autoparks-v2-access";
 import { autoparksV2IegadeView, readAutoparksV2IegadeFile } from "@/lib/iriss-autoparks-v2-iegade";
 import { deleteIegadeDocumentFromStock, iegadeDocDropboxFileName, renameIegadeDocumentInStock } from "@/lib/iriss-autoparks-v2-iegade-dropbox";
@@ -37,7 +38,7 @@ export async function GET(req: Request, ctx: Ctx) {
   return new NextResponse(new Uint8Array(got.bytes), {
     headers: {
       "Content-Type": got.contentType || "application/octet-stream",
-      "Content-Disposition": `${dl ? "attachment" : "inline"}; filename="${name.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "Content-Disposition": contentDispositionHeader(name, dl ? "attachment" : "inline", "dokuments.pdf"),
       "Cache-Control": "private, no-store",
     },
   });

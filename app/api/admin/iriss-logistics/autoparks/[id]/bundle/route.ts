@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { AUTOPARKS_STAGES, autoparksBundleName, isAutoparksStage } from "@/lib/iriss-autoparks";
 import { autoparksFileHiddenForActor, autoparksHidesSumFiles } from "@/lib/iriss-autoparks-access";
 import { mergePdfs } from "@/lib/iriss-autoparks-pdf";
@@ -37,7 +38,7 @@ export async function GET(req: Request, ctx: Ctx) {
     headers: {
       ...irissLogisticsScopeHeader(),
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "Content-Disposition": contentDispositionHeader(name, "attachment", "dokumenti.pdf"),
       "Cache-Control": "private, no-store",
       "x-skipped": String(merged.skipped),
     },

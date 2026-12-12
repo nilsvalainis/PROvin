@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { irissLogisticsScopeHeader, logisticsCabinetAccessQuery, logisticsCabinetActorId, logisticsCabinetWriteForbidden, requireIrissLogisticsApi } from "@/lib/iriss-logistics-access";
 import { evaluateCabinetAccess } from "@/lib/iriss-logistics-cabinet-access";
 import { appendCabinetAudit, getCabinetDocument, listCabinetAccessRules, readCabinetDocumentBytes, softDeleteCabinetDocument } from "@/lib/iriss-logistics-cabinet-store";
@@ -29,12 +30,12 @@ export async function GET(_req: Request, ctx: Ctx) {
     docType: file.document.type,
     detail: "file",
   });
-  const name = file.document.title.replace(/[^\w.\- ]+/g, "_") || "dokuments";
+  const name = file.document.title.trim() || "dokuments";
   return new NextResponse(new Uint8Array(file.bytes), {
     headers: {
       ...irissLogisticsScopeHeader(),
       "Content-Type": file.contentType || "application/octet-stream",
-      "Content-Disposition": `inline; filename="${name}"`,
+      "Content-Disposition": contentDispositionHeader(name, "inline", "dokuments"),
     },
   });
 }

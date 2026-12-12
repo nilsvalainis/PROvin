@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { del, get, put } from "@vercel/blob";
 import { getAdminSession } from "@/lib/admin-auth";
+import { contentDispositionHeader } from "@/lib/content-disposition";
 import { isReportPdfPathname, reportPdfPathPrefix, safeReportPdfFilename } from "@/lib/report-pdf-constants";
 import { renderReportHtmlToPdf } from "@/lib/report-pdf-server";
 
@@ -57,11 +58,12 @@ export async function GET(request: Request) {
   if (!isReportPdfPathname(sessionId, pathname, ".pdf")) return NextResponse.json({ error: "invalid_path" }, { status: 400 });
   const res = await get(pathname, { access: "private", useCache: false }).catch(() => null);
   if (!res || res.statusCode !== 200 || !res.stream) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const filename = pathname.slice(reportPdfPathPrefix(sessionId).length).replace(/^\d+-/, "");
+  const rawName = pathname.slice(reportPdfPathPrefix(sessionId).length).replace(/^\d+-/, "");
+  const filename = safeReportPdfFilename(rawName);
   return new Response(res.stream, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${filename}"`,
+      "Content-Disposition": contentDispositionHeader(filename, "inline", "PROVIN_atskaite.pdf"),
       "Cache-Control": "private, no-store",
     },
   });
