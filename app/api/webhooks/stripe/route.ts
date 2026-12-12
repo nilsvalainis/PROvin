@@ -12,7 +12,7 @@ import { clientLangSignalsFromSession, decideClientLangForOrder } from "@/lib/cl
 import { getB2bPartnerById } from "@/lib/b2b-partner-store";
 import { attachB2bWalletTopupInvoice, applyB2bWalletTopup, formatB2bWalletEuro } from "@/lib/b2b-wallet";
 import { readB2bWallet, updateB2bWallet } from "@/lib/b2b-wallet-store";
-import { notifyAdminEmail, notifyAdminTelegram } from "@/lib/notify";
+import { notifyAdminB2bWalletTopup, notifyAdminEmail, notifyAdminTelegram } from "@/lib/notify";
 import { persistPaidOrderInvoice } from "@/lib/invoice-storage";
 import { triggerInvoiceSequenceRepairInBackground } from "@/lib/invoice-counter";
 import {
@@ -171,6 +171,22 @@ async function fulfillPaidCheckoutSession(
     };
 
     await runStripeFulfillmentStepOnce("notify", session.id, async () => {
+      if (isWalletTopup) {
+        const partnerId = session.metadata?.partner_id?.trim() ?? "";
+        let companyName: string | null = null;
+        if (isSafeB2bPartnerId(partnerId)) {
+          const partner = await getB2bPartnerById(partnerId);
+          companyName = partner?.companyName ?? null;
+        }
+        await notifyAdminB2bWalletTopup({
+          sessionId: session.id,
+          amountTotal: payload.amountTotal,
+          currency: payload.currency,
+          companyName,
+        });
+        console.info("[stripe webhook] admin B2B top-up notification sent", { sessionId: session.id });
+        return;
+      }
       try {
         await notifyAdminTelegram(payload);
       } catch (e) {

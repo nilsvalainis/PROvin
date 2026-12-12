@@ -50,3 +50,13 @@ export async function removeAdminPushSubscriptions(endpoints: readonly string[],
   const next = all.filter((r) => !(drop.has(r.endpoint) && (!onlyUserKey || r.userKey === onlyUserKey)));
   if (next.length !== all.length) await writeLogisticsJsonFile(FILE, next);
 }
+
+/** Noņem visas ierīces vienam lietotājam (staff atsaukšana / dzēšana). */
+export async function removeAdminPushSubscriptionsForUserKey(userKey: string): Promise<number> {
+  const trimmed = userKey.trim();
+  if (!trimmed) return 0;
+  const all = await listAdminPushSubscriptions();
+  const next = all.filter((r) => r.userKey !== trimmed);
+  if (next.length !== all.length) await writeLogisticsJsonFile(FILE, next);
+  return all.length - next.length;
+}

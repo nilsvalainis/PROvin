@@ -7,6 +7,9 @@ import {
   buildMorningSummaryEmail,
   getMorningSummaryRecipients,
   isMorningSummarySendSlot,
+  markMorningSummarySent,
+  morningSummaryAlreadySentToday,
+  morningSummaryDedupeKey,
   morningSummaryAdminUrl,
   MORNING_SUMMARY_CRON_UTC_SCHEDULE,
   parseMorningSummaryRecipients,
@@ -69,6 +72,16 @@ describe("admin-morning-summary-email", () => {
       error: "forbidden",
     });
     expect(authorizeMorningSummaryCron("Bearer secret", "secret")).toEqual({ ok: true });
+  });
+
+  it("rīta kopsavilkuma dedupe pēc Rīgas kalendāra dienas", () => {
+    const now = Date.parse("2026-10-13T05:00:00.000Z");
+    const key = morningSummaryDedupeKey(now);
+    expect(key).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(morningSummaryAlreadySentToday({}, now)).toBe(false);
+    const marked = markMorningSummarySent({}, now);
+    expect(morningSummaryAlreadySentToday(marked, now)).toBe(true);
+    expect(morningSummaryAlreadySentToday(marked, now + 3600_000)).toBe(true);
   });
 
   it("builds a short Latvian HTML email with the admin page link", () => {

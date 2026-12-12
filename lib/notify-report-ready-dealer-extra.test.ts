@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   fetchBlobs: vi.fn(async (...a: unknown[]) => (void a, [] as Att[])),
   delBlobUrls: vi.fn(async (...a: unknown[]) => void a),
   recordDealer: vi.fn(async (_sid: string, rec: unknown) => ({ dealerSends: [rec] })),
+  cronNotifyEntries: {} as Record<string, string>,
 }));
 
 vi.mock("@/lib/admin-auth", () => ({ getAdminSession: async () => true }));
@@ -27,7 +28,18 @@ vi.mock("@/lib/admin-orders", () => ({
     partnerId: null,
   }),
 }));
-vi.mock("@/lib/admin-order-draft-store", () => ({ readOrderDraft: async () => null }));
+vi.mock("@/lib/admin-order-draft-store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/admin-order-draft-store")>();
+  return { ...actual, readOrderDraft: async () => null };
+});
+vi.mock("@/lib/cron-notify-dedupe-store", () => ({
+  isCronNotifyStoreDurable: () => false,
+  readCronNotifyEntries: async () => ({ ...m.cronNotifyEntries }),
+  writeCronNotifyEntries: async (_scope: string, entries: Record<string, string>) => {
+    m.cronNotifyEntries = { ...entries };
+    return true;
+  },
+}));
 vi.mock("@/lib/b2b-partner-store", () => ({ getB2bPartnerByEmail: async () => null }));
 vi.mock("@/lib/email/notify-blob-attachments-fetch", () => ({
   deleteNotifyBlobUrls: m.delBlobUrls,
@@ -75,6 +87,7 @@ function pdfStream(bytes: number) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.cronNotifyEntries = {};
   process.env.BLOB_READ_WRITE_TOKEN = "test-token";
   m.get.mockResolvedValue({ statusCode: 200, stream: pdfStream(3) });
   m.fetchBlobs.mockResolvedValue([]);

@@ -12,6 +12,7 @@ import {
   type StaffRole,
 } from "@/lib/staff-roles";
 import { STAFF_SESSION_IDLE_MS, STAFF_SESSION_MAX_AGE_MS } from "@/lib/staff-session-token";
+import { removeAdminPushSubscriptionsForUserKey } from "@/lib/admin-push-store";
 import {
   isStaffUserId,
   parseStaffAuditEntry,
@@ -518,7 +519,7 @@ export async function revokeStaffAccess(input: {
   userAgent?: string;
 }): Promise<StaffUserPublic | null> {
   const now = new Date().toISOString();
-  return mutateDoc((doc) => {
+  const result = await mutateDoc((doc) => {
     const user = doc.users.find((u) => u.id === input.userId);
     if (!user) return { value: null };
     const nextUser: StaffUser = { ...user, status: "revoked", revokedAt: now };
@@ -538,6 +539,8 @@ export async function revokeStaffAccess(input: {
     );
     return { value: toPublicStaffUser(nextUser, 0), next };
   });
+  if (result) await removeAdminPushSubscriptionsForUserKey(`staff:${input.userId}`).catch(() => undefined);
+  return result;
 }
 
 export type ResetStaffPasswordResult =
@@ -603,7 +606,7 @@ export async function deleteStaffUser(input: {
   ip?: string;
   userAgent?: string;
 }): Promise<DeleteStaffUserResult> {
-  return mutateDoc<DeleteStaffUserResult>((doc) => {
+  const result = await mutateDoc<DeleteStaffUserResult>((doc) => {
     const user = doc.users.find((u) => u.id === input.userId);
     if (!user) return { value: { ok: false, error: "not_found" } };
     const next = appendAudit(
@@ -624,6 +627,8 @@ export async function deleteStaffUser(input: {
     );
     return { value: { ok: true, id: user.id, email: user.email }, next };
   });
+  if (result.ok) await removeAdminPushSubscriptionsForUserKey(`staff:${input.userId}`).catch(() => undefined);
+  return result;
 }
 
 export async function restoreStaffAccess(input: {

@@ -69,6 +69,23 @@ export function adminPushSlaMessage(p: { sessionId: string; vin: string | null; 
   };
 }
 
+export function adminPushB2bWalletTopupMessage(p: {
+  sessionId: string;
+  amountTotal: string | null;
+  currency: string | null;
+  companyName?: string | null;
+}): AdminPushMessage {
+  const amount = p.amountTotal ? ` · ${p.amountTotal} ${p.currency === "EUR" || !p.currency ? "€" : p.currency}` : "";
+  const who = (p.companyName ?? "").trim().replace(/\s+/g, " ").slice(0, 40) || "B2B partneris";
+  return {
+    title: "B2B konta papildināšana",
+    body: `${who}${amount}`,
+    url: `/admin/orders/${encodeURIComponent(p.sessionId)}`,
+    tag: `topup-${p.sessionId}`,
+    audience: "pro",
+  };
+}
+
 export function adminPushMorningMessage(c: { open: number; urgent: number; overdue: number; newPeeksLast24h: number }): AdminPushMessage {
   const parts = [`${c.open} atvērti`];
   if (c.urgent) parts.push(`${c.urgent} steidzami`);
