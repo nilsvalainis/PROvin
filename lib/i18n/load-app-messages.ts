@@ -23,6 +23,7 @@ export async function loadAppMessages(locale: AppLocale): Promise<AbstractIntlMe
     samples,
     partner,
     vinCheck,
+    businessLink,
   ] = await Promise.all([
     import(`../../messages/${locale}/meta.json`),
     import(`../../messages/${locale}/header.json`),
@@ -41,6 +42,7 @@ export async function loadAppMessages(locale: AppLocale): Promise<AbstractIntlMe
     import(`../../messages/${locale}/samples.json`),
     import(`../../messages/${locale}/partner.json`),
     import(`../../messages/${locale}/vinCheck.json`),
+    import(`../../messages/${locale}/businessLink.json`),
   ]);
 
   return {
@@ -61,6 +63,7 @@ export async function loadAppMessages(locale: AppLocale): Promise<AbstractIntlMe
     ...samples.default,
     ...partner.default,
     ...vinCheck.default,
+    ...businessLink.default,
   } as AbstractIntlMessages;
 }
 
