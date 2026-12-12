@@ -3,6 +3,8 @@
  * Admin saišu UI un klienta lapa nekad neredz EUR. Kanons: makets A (26.10.2026).
  */
 
+import { buildWaMeUrl } from "@/lib/whatsapp-wa-me-url";
+
 export const IRISS_CAR_SHARE_PATH_PREFIX = "/a";
 export const IRISS_CAR_SHARE_BADGE = "Bez cenas";
 export const IRISS_CAR_SHARE_CREATED_NOTE =
@@ -170,10 +172,7 @@ export function buildIrissCarShareMessage(opts: { url: string; vehicle: string }
 }
 
 export function buildIrissCarShareWhatsAppUrl(phone: string, text: string): string {
-  const digits = phone.replace(/\D/g, "");
-  const encoded = encodeURIComponent(text);
-  if (digits.length >= 8) return `https://wa.me/${digits}?text=${encoded}`;
-  return `https://wa.me/?text=${encoded}`;
+  return buildWaMeUrl(phone, text);
 }
 
 export function saitesCrossLinkTitle(kind: IrissSaitesKind): string {

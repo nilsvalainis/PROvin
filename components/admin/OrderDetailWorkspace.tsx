@@ -417,6 +417,7 @@ import {
 import { whatsappPrefillForOrder } from "@/lib/admin-whatsapp-messages";
 import { AdminWhatsAppIconButton } from "@/components/admin/AdminWhatsAppOpenButton";
 import { normalizeWhatsAppPhoneDigits, openWhatsAppChat } from "@/lib/admin-whatsapp-phone";
+import { buildWaMeUrl } from "@/lib/whatsapp-wa-me-url";
 import {
   AdminCommonPhrasesDrawer,
   AdminCommonPhrasesDrawerTrigger,
@@ -7143,9 +7144,10 @@ export function OrderDetailWorkspace({
   };
 
   const sendReportWhatsappHref = whatsappPhoneDigits
-    ? `https://wa.me/${whatsappPhoneDigits}?text=${encodeURIComponent(
+    ? buildWaMeUrl(
+        whatsappPhoneDigits,
         `Labdien! PROVIN atskaite${payload.vin ? ` (${payload.vin})` : ""} ir nosūtīta uz Jūsu e-pastu.`,
-      )}`
+      )
     : null;
 
   /* ---- Telefons (22.11 makets v2): galvenes virsraksts, «Saglabāt», «Sūtīt» un «Vairāk» lapa ---- */

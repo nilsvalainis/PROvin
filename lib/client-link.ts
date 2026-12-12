@@ -5,6 +5,7 @@ import { formatEurFromCents } from "@/lib/order-upsell";
 import { renderTemplateById } from "@/lib/messages/render-template-id";
 import { clientLinkCopy, normalizeClientLinkLang } from "@/lib/client-link-i18n";
 import type { MessageTemplatesDoc } from "@/lib/messages/types";
+import { buildWaMeUrl } from "@/lib/whatsapp-wa-me-url";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,32}$/;
 
@@ -328,13 +329,7 @@ export function buildClientLinkWhatsAppText(opts: {
 }
 
 export function buildClientLinkWhatsAppUrl(phone: string, text: string): string {
-  const digits = phone.replace(/\D/g, "");
-  const encoded = encodeURIComponent(text);
-  if (digits.length >= 8) {
-    const intl = digits.startsWith("371") ? digits : digits.startsWith("00") ? digits.slice(2) : `371${digits}`;
-    return `https://wa.me/${intl}?text=${encoded}`;
-  }
-  return `https://wa.me/?text=${encoded}`;
+  return buildWaMeUrl(phone, text);
 }
 
 export function buildClientLinkEmailCopy(
