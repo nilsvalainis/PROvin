@@ -12,6 +12,7 @@ import {
 } from "@/lib/oil-change-intervals";
 import type { AutoRecordsServiceWorkRow } from "@/lib/auto-records-service-works";
 import {
+  certainDefaultOemOilIntervalForVehicle,
   defaultOemOilIntervalForVehicle,
   formatOemOilCaption,
   OEM_UNKNOWN_LINE_RE,
@@ -341,8 +342,14 @@ export function resolveOilIntervalOemWithSource(
   }
   const fromSchedule = oeScheduleOilIntervalForBlock(block);
   if (fromSchedule) return { oem: fromSchedule, source: "oe_schedule" };
-  const fromText = parseOemOilIntervalFromText(oemFallbackText(block));
+  const text = oemFallbackText(block);
+  const fromText = parseOemOilIntervalFromText(text);
   if (fromText) return { oem: fromText, source: "oil_field_text" };
+  // Nils 13.12 (06.12 LAW): ja teksts saka «nav droši zināms», koda noklusējums (VAG/BMW/Toyota) to nepārraksta.
+  if (OEM_UNKNOWN_LINE_RE.test(text ?? "")) {
+    const certain = certainDefaultOemOilIntervalForVehicle(vehicleHintsForBlock(block));
+    return certain ? { oem: certain, source: "code_default" } : null;
+  }
   const def = defaultOemOilIntervalForBlock(block);
   return def ? { oem: def, source: "code_default" } : null;
 }
@@ -566,9 +573,11 @@ export function applyDefaultOemLine(block: AutoRecordsBlockState, text: string):
   if (oilOemUnknownForBlock(block)) {
     return (text ?? "").replace(OEM_CAPTION_ANY_RE, OEM_UNKNOWN_CAPTION_LV);
   }
+  // Nils 13.12 (06.12 LAW): «nav droši zināms» paliek - VAG/BMW 30 000 km / 24 mēn. tā vietā neliekam;
+  // tikai Nila noteiktā Toyota/Lexus norma (15 000 km / 12 mēn.).
   if (!OEM_UNKNOWN_LINE_RE.test(text ?? "")) return text;
-  const def = defaultOemOilIntervalForBlock(block);
-  return def ? text.replace(OEM_UNKNOWN_LINE_RE, formatOemOilCaption(def)) : text;
+  const certain = certainDefaultOemOilIntervalForVehicle(vehicleHintsForBlock(block));
+  return certain ? text.replace(OEM_UNKNOWN_LINE_RE, formatOemOilCaption(certain)) : text;
 }
 
 export const OEM_UNKNOWN_CAPTION_LV = "Ražotāja intervāls: nav droši zināms.";
