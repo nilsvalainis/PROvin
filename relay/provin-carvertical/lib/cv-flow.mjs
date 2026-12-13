@@ -318,12 +318,22 @@ export function createCarverticalBrowser({ getContext, email, password, log, deb
   async function answerPrecheckSurvey(p) {
     const txt = (await snapshot(p)).text;
     if (!/kādēļ vēlies pārbaudīt|why do you want to check/i.test(txt)) return false;
-    const opt = p.locator("label, button, [role=radio], [role=button], input + span, div").filter({ hasText: /^\s*(Es pērku transportlīdzekli|I am buying a vehicle|I'm buying a vehicle)\s*$/i }).first();
-    await opt.click({ timeout: 4_000 }).catch(() => undefined);
+    // Atvērts sīkdatņu iestatījumu panelis aizsedz aptauju: «Piekrist atzīmētajām» (tikai nepieciešamās).
+    const saveChecked = p.locator("button, [role=button]").filter({ hasText: /Piekrist atzīmētajām|Accept selected|Save selected/i }).first();
+    if (await saveChecked.isVisible().catch(() => false)) {
+      await saveChecked.click({ timeout: 4_000 }).catch(() => undefined);
+      await p.waitForTimeout(800);
+    } else {
+      await dismissCookies(p);
+    }
+    // Atbilžu ievades ir input[name=answer]; vispirms teksts «Es pērku…», tad pirmā atbilde.
+    const byText = p.getByText(/^\s*(Es pērku transportlīdzekli|I am buying a vehicle|I'm buying a vehicle)\s*$/i).first();
+    if (await byText.isVisible().catch(() => false)) await byText.click({ timeout: 4_000 }).catch(() => undefined);
+    else await p.locator('input[name="answer"]').first().check({ force: true, timeout: 4_000 }).catch(() => undefined);
     await p.waitForTimeout(600);
     const next = p.locator("button, [role=button]").filter({ hasText: /^\s*(Turpināt|Continue)\s*$/i }).first();
     await next.click({ timeout: 4_000 }).catch(() => undefined);
-    await p.waitForTimeout(1_500);
+    await p.waitForTimeout(2_000);
     say("precheck aptauja: «Es pērku» + «Turpināt»");
     return true;
   }
@@ -338,8 +348,8 @@ export function createCarverticalBrowser({ getContext, email, password, log, deb
     let surveyTries = 0;
     for (let i = 0; i < 40 && !href; i++) {
       await p.waitForTimeout(1000);
-      if (i % 3 === 0) await dismissCookies(p);
-      if (surveyTries < 3 && (await answerPrecheckSurvey(p))) surveyTries++;
+      if (surveyTries < 4 && (await answerPrecheckSurvey(p))) surveyTries++;
+      else if (i % 3 === 0) await dismissCookies(p);
       let pathname = "";
       try {
         pathname = new URL(p.url()).pathname;
