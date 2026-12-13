@@ -16,6 +16,7 @@ import { isListingAutofillUrl } from "@/lib/listing-host";
 import { isMobileDePageUrl } from "@/lib/marketplace/mobile-de-guard";
 import { formatListingSnapshotForPasteField, sameListingUrl, unwrapListingHistoryLink } from "@/lib/listing-scrape";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
+import { checkHistoryVehicle, isConfirmedSameVehicleListing, orderReferenceFacts } from "@/lib/listing-same-vehicle";
 import { isPlaceholderVin, isValidVin, isValidVinOrPlate, normalizeVin } from "@/lib/order-field-validation";
 import { fetchVinSource } from "@/lib/vin-sources";
 import type { VinSourceFetchResult } from "@/lib/vin-sources/types";
@@ -38,6 +39,8 @@ export type FreeSourceSeedParts = {
 
 /** Sludinājums ielasīts, bet cenu vēstures nav (Adify / Tirgus Dati bloķēja) - vērts atkārtot fonā. */
 export const LISTING_PART_HISTORY_MISSING = "history_missing";
+/** Adify / Tirgus Dati atgrieza cita auto vēsturi - netiek lietota (un nav jēgas atkārtot). */
+export const LISTING_PART_HISTORY_OTHER_VEHICLE = "history_other_vehicle";
 
 export type FreeSourceSeedOutcome = {
   blocks: WorkspaceSourceBlocks;
@@ -132,22 +135,34 @@ export async function computeFreeSourceSeed(
     if (!listingPair) {
       parts.listing = "error";
     } else {
-      let scrape = listingPair[1];
+      const clientScrape = listingPair[1];
+      let scrape = clientScrape;
+      // Pasūtījuma auto: VIN, CSDD (API šajā pašā piegājienā vai jau blokā) un klienta paša sludinājums.
+      const ref = orderReferenceFacts({
+        orderVin: nordicVin || nr1,
+        csdd: csddRes && csddRes.found ? csddRes.data : blocks.csdd.registry?.data,
+        csddBlock: blocks.csdd,
+        clientListing: clientScrape,
+      });
+      // Vēsture var būt cita auto (Adify / tirgusdati.lv sasaista citu sludinājumu) - to nelieto.
+      const historyCheck = checkHistoryVehicle(listingPair[0], listingUrl, ref);
+      const history = historyCheck.accepted ? listingPair[0] : null;
       // Klienta saite neiedeva aprakstu (noņemts / pārlikts sludinājums), bet Adify / tirgusdati.lv zina
-      // jaunāko tā paša auto sludinājuma saiti - apraksts no tās. mobile.de nekad.
-      const historyUrl = listingPair[0]?.found ? (listingPair[0].listingUrl ?? "").trim() : "";
+      // jaunāko tā paša auto sludinājuma saiti - apraksts no tās, tikai ja apstiprināts, ka tas ir tas pats auto
+      // (VIN vai gads + marka/modelis). mobile.de nekad.
+      const historyUrl = history ? (history.listingUrl ?? "").trim() : "";
       if (
         listingPasteEmpty &&
-        !scrape?.description &&
+        !clientScrape?.description &&
         historyUrl &&
         !sameListingUrl(historyUrl, listingUrl) &&
         !isMobileDePageUrl(historyUrl)
       ) {
         const alt = await settle("listing-alt", fetchListingAiSnapshot(historyUrl));
-        if (alt?.ok && alt.description) scrape = alt;
+        if (alt?.ok && alt.description && isConfirmedSameVehicleListing(ref, alt)) scrape = alt;
       }
       const nextTirgus = shouldAutofillSsLvListing(listingUrl, blocks.tirgus)
-        ? applySsLvAdifyAutofill(blocks.tirgus, listingUrl, listingPair[0], scrape)
+        ? applySsLvAdifyAutofill(blocks.tirgus, listingUrl, history, scrape)
         : null;
       if (nextTirgus) {
         blocks = { ...blocks, tirgus: nextTirgus };
@@ -155,8 +170,10 @@ export async function computeFreeSourceSeed(
         parts.listing = "filled";
       }
       // Tā pati ielase kā adminā pogai «Ielasīt vēsturi» (serveris). Ja vēstures nav, sludinājuma lapas
-      // datums/odometrs nav pilna aizpildīšana - atzīmē, lai fonā atkārtotu.
-      if (isListingAutofillUrl(listingUrl) && !listingPair[0]?.found) {
+      // datums/odometrs nav pilna aizpildīšana - atzīmē, lai fonā atkārtotu. Cita auto vēsturi neatkārto.
+      if (historyCheck.otherVehicle) {
+        parts.listing = LISTING_PART_HISTORY_OTHER_VEHICLE;
+      } else if (isListingAutofillUrl(listingUrl) && !listingPair[0]?.found) {
         listingHistoryMissing = true;
         parts.listing = LISTING_PART_HISTORY_MISSING;
       }
@@ -164,8 +181,8 @@ export async function computeFreeSourceSeed(
       if (listingPasteEmpty && pasteText) {
         blocks = { ...blocks, listing_analysis: { ...blocks.listing_analysis, listingPasteRaw: pasteText } };
         listingFilled = true;
-        if (parts.listing !== "filled" && !listingHistoryMissing) parts.listing = "paste";
-      } else if (!nextTirgus && parts.listing !== "filled" && !listingHistoryMissing) {
+        if (parts.listing !== "filled" && !listingHistoryMissing && !historyCheck.otherVehicle) parts.listing = "paste";
+      } else if (!nextTirgus && parts.listing !== "filled" && !listingHistoryMissing && !historyCheck.otherVehicle) {
         parts.listing = "no_adify_data";
       }
     }

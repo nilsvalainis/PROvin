@@ -310,6 +310,34 @@ export function createCarverticalBrowser({ getContext, email, password, log, deb
    * Pirkums ar kredītu. Atgriež {ok, clicked, reportId?, code?}. `clicked` = vai tika nospiesta kredīta saite
    * (pēc tās VIN reģistrs paliek, lai otrreiz nepirktu).
    */
+  /**
+   * 13.12: precheck lapā jauns solis - aptauja «Kādēļ vēlies pārbaudīt šī transportlīdzekļa vēsturi?»
+   * (Es pērku / pārdodu / pārbaudu + «Turpināt»). Tā nav apmaksa: izvēlamies «Es pērku» un «Turpināt»,
+   * lai parādās kredīta saite «Izmantot atskaiti».
+   */
+  async function answerPrecheckSurvey(p) {
+    const txt = (await snapshot(p)).text;
+    if (!/kādēļ vēlies pārbaudīt|why do you want to check/i.test(txt)) return false;
+    // Atvērts sīkdatņu iestatījumu panelis aizsedz aptauju: «Piekrist atzīmētajām» (tikai nepieciešamās).
+    const saveChecked = p.locator("button, [role=button]").filter({ hasText: /Piekrist atzīmētajām|Accept selected|Save selected/i }).first();
+    if (await saveChecked.isVisible().catch(() => false)) {
+      await saveChecked.click({ timeout: 4_000 }).catch(() => undefined);
+      await p.waitForTimeout(800);
+    } else {
+      await dismissCookies(p);
+    }
+    // Atbilžu ievades ir input[name=answer]; vispirms teksts «Es pērku…», tad pirmā atbilde.
+    const byText = p.getByText(/^\s*(Es pērku transportlīdzekli|I am buying a vehicle|I'm buying a vehicle)\s*$/i).first();
+    if (await byText.isVisible().catch(() => false)) await byText.click({ timeout: 4_000 }).catch(() => undefined);
+    else await p.locator('input[name="answer"]').first().check({ force: true, timeout: 4_000 }).catch(() => undefined);
+    await p.waitForTimeout(600);
+    const next = p.locator("button, [role=button]").filter({ hasText: /^\s*(Turpināt|Continue)\s*$/i }).first();
+    await next.click({ timeout: 4_000 }).catch(() => undefined);
+    await p.waitForTimeout(2_000);
+    say("precheck aptauja: «Es pērku» + «Turpināt»");
+    return true;
+  }
+
   async function purchase(vin) {
     const v = normalizeVin(vin);
     const p = await getPage();
@@ -317,8 +345,11 @@ export function createCarverticalBrowser({ getContext, email, password, log, deb
     await p.goto(`${CV_ORIGIN}/lv/precheck/searching?identifier=${encodeURIComponent(v)}`, { waitUntil: "domcontentloaded", timeout: 45_000 });
     await stayInLatvia(p);
     let href = "";
+    let surveyTries = 0;
     for (let i = 0; i < 40 && !href; i++) {
       await p.waitForTimeout(1000);
+      if (surveyTries < 4 && (await answerPrecheckSurvey(p))) surveyTries++;
+      else if (i % 3 === 0) await dismissCookies(p);
       let pathname = "";
       try {
         pathname = new URL(p.url()).pathname;
