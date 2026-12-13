@@ -185,6 +185,16 @@ function vagLongLifeDefault(vin: string, descs: readonly string[], fuels: readon
   return { ...VAG_LONGLIFE_OIL_INTERVAL };
 }
 
+/**
+ * Nils 13.12: ja eļļas teksts saka «nav droši zināms», drīkst lietot TIKAI Nila apstiprināto noteikto normu
+ * (Toyota/Lexus 15 000 km / 12 mēn., 04.12). VAG LongLife / BMW CBS 30 000 / 24 ir tikai augšējā robeža - nē.
+ */
+export function certainDefaultOemOilIntervalForVehicle(h: OemVehicleHints): OemOilInterval | null {
+  const descs = (h.descriptions ?? []).map((d) => (d ?? "").trim()).filter(Boolean);
+  const fuels = (h.fuel ?? []).map((f) => (f ?? "").trim()).filter(Boolean);
+  return toyotaLexusDefault(h.vin ?? "", descs, fuels);
+}
+
 export function defaultOemOilIntervalForVehicle(h: OemVehicleHints): OemOilInterval | null {
   const descs = (h.descriptions ?? []).map((d) => (d ?? "").trim()).filter(Boolean);
   const codes = (h.engineCodes ?? []).map((c) => (c ?? "").trim()).filter(Boolean);

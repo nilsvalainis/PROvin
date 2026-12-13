@@ -351,7 +351,7 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
     expect(oilTextClaimsExceeded("Das Intervall überschreitet nicht.")).toBe(true); // DE noliegums aiz darbības vārda - konservatīvi «jā» (piebilde nekaitē)
   });
 
-  it("(2) BMW dīzelis, AI «nav droši zināms» -> 30 000 km / 24 mēn. pirmajā rindā un piebildes", () => {
+  it("(2) BMW dīzelis, AI «nav droši zināms» -> paliek «nav droši zināms» (Nils 13.12), bez 30 000 km noklusējuma", () => {
     const block: AutoRecordsBlockState = {
       ...emptyAutoRecordsBlock(),
       outvinReport: {
@@ -366,11 +366,10 @@ describe("eļļas piebilde - BF 27.11 trūkumi (S4)", () => {
     };
     const text =
       "Ražotāja intervāls: nav droši zināms.<br><br><strong>Eļļas maiņu vēsture</strong><br>Vienīgais aprēķināmais intervāls starp eļļas maiņām ir 52 592 km (39 mēneši).";
-    expect(resolveOilIntervalOem(block)).toEqual({ km: 30_000, kmMin: null, months: 24 });
+    expect(resolveOilIntervalOem({ ...block, oilChangeIntervalNotes: text })).toBeNull();
     const out = oilIntervalNotesWithRequiredNotes(block, text, "lv");
-    expect(out.startsWith("Ražotāja intervāls: 30 000 km / 24 mēn.<br><br>")).toBe(true);
-    expect(count(out, OIL_NOT_SKIPPED_NOTE.lv)).toBe(1);
-    expect(out).toContain("(09.05.2012)");
+    expect(out.startsWith("Ražotāja intervāls: nav droši zināms.")).toBe(true);
+    expect(out).not.toContain("30 000 km / 24 mēn.");
     // Benzīna BMW - noklusējuma nav, teksts nemainās.
     const petrol = {
       ...block,
