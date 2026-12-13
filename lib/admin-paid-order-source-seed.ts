@@ -30,6 +30,18 @@ function emptyWorkspaceBody(): OrderDraftWorkspaceBody {
 
 export type PaidOrderAutoSeedParts = FreeSourceSeedParts;
 
+/**
+ * Sēklas sludinājuma saite: operatora `orderEdits.listingUrl`, ja tā ir saglabāta (arī tukša - operators
+ * saiti noņēma), citādi izsaucēja (Stripe) saite. Tāpat kā admin skatā (`AdminOrderDetailView`).
+ */
+export function effectiveSeedListingUrl(
+  draftListingUrl: string | null | undefined,
+  callerListingUrl: string | null | undefined,
+): string {
+  if (typeof draftListingUrl === "string") return draftListingUrl.trim();
+  return callerListingUrl?.trim() ?? "";
+}
+
 /** LTAB solis pēc CSDD (tikai `LTAB_AUTO_ENABLED=1` un LV numurzīme). Kļūda neaptur pasūtījumu. */
 async function startLtabAfterSeed(
   sessionId: string,
@@ -74,10 +86,14 @@ export async function seedPaidOrderAutoSources(
     return { ok: false, patched: false };
   }
 
-  const listingUrl = opts.listingUrl?.trim() ?? "";
   const prev = await readOrderDraft(sessionId);
+  // Operatora adminā labotā saite (orderEdits) vienmēr uzvar Stripe / izsaucēja saiti.
+  const listingUrl = effectiveSeedListingUrl(prev?.orderEdits?.listingUrl, opts.listingUrl);
   const baseline = prev?.workspace ?? emptyWorkspaceBody();
-  const seeded = await computeFreeSourceSeed(mergeSourceBlocksWithDefaults(baseline.sourceBlocks), opts);
+  const seeded = await computeFreeSourceSeed(mergeSourceBlocksWithDefaults(baseline.sourceBlocks), {
+    vin: opts.vin,
+    listingUrl,
+  });
   const parts: PaidOrderAutoSeedParts = { ...seeded.parts };
   const blocks = seeded.blocks;
   const listingFilled = seeded.listingFilled;

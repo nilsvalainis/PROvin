@@ -14,7 +14,10 @@ vi.mock("@/lib/listing-scrape-server", () => ({ fetchListingAiSnapshot: vi.fn() 
 import { applyAdifyHistoryLate } from "@/lib/admin-ss-lv-adify-autofill";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
 import type { AdifyListingHistorySnapshot } from "@/lib/adify-listing-history";
-import { runListingHistoryRetries } from "@/lib/order-listing-history-retry";
+import { readOrderDraft, patchOrderDraft } from "@/lib/admin-order-draft-store";
+import { fetchListingPriceHistory } from "@/lib/listing-price-history";
+import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
+import { retryListingHistoryOnce, runListingHistoryRetries } from "@/lib/order-listing-history-retry";
 
 const snap: AdifyListingHistorySnapshot = {
   found: true,
@@ -74,5 +77,34 @@ describe("runListingHistoryRetries", () => {
     const retryOnce = vi.fn().mockResolvedValue("filled");
     await runListingHistoryRetries("s", "u", { retryOnce, sleep: async () => {} });
     expect(retryOnce).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("retryListingHistoryOnce - cita auto vēsture", () => {
+  it("vēsture par citu sludinājumu ar citu gadu - neko neraksta, rezultāts other_vehicle", async () => {
+    const client = "https://www.ss.com/msg/lv/transport/cars/opel/vivaro/klients.html";
+    const base = createDefaultSourceBlocks();
+    base.csdd = { ...base.csdd, makeModel: "OPEL VIVARO", modelYear: "2012" };
+    vi.mocked(readOrderDraft).mockResolvedValue({
+      orderEdits: { vin: "W0L0ZZZ0X0SYN0001" },
+      workspace: { sourceBlocks: base },
+    } as never);
+    vi.mocked(fetchListingPriceHistory).mockResolvedValue({
+      ...snap,
+      rows: [{ date: "11.11.2026", price: 10500, year: 2016 }] as AdifyListingHistorySnapshot["rows"],
+      listingUrl: "https://www.ss.com/msg/lv/transport/cars/opel/vivaro/cits-auto.html",
+    });
+    vi.mocked(fetchListingAiSnapshot).mockResolvedValue(null as never);
+    vi.mocked(patchOrderDraft).mockClear();
+    await expect(retryListingHistoryOnce("s", client)).resolves.toBe("other_vehicle");
+    expect(patchOrderDraft).not.toHaveBeenCalled();
+  });
+
+  it("other_vehicle - atkārtojumi apstājas, statuss history_other_vehicle", async () => {
+    upsert.mockClear();
+    const retryOnce = vi.fn().mockResolvedValue("other_vehicle");
+    await runListingHistoryRetries("s", "u", { retryOnce, sleep: async () => {} });
+    expect(retryOnce).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledWith("s", expect.objectContaining({ parts: expect.objectContaining({ listing: "history_other_vehicle" }) }));
   });
 });

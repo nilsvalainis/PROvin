@@ -60,6 +60,8 @@ export function autoIngestChipForPart(part: string | undefined): AutoIngestChip 
   // Sludinājuma cenu vēsture pēc apmaksas: fona atkārtojums vēl iet / neizdevās (poga «Ielasīt vēsturi» strādā).
   if (part === "history_pending") return { label: "vēsture gaida", tone: "no_data" };
   if (part === "history_missing" || part === "history_failed") return { label: "vēsture nav ielasīta", tone: "failed" };
+  // Adify / Tirgus Dati vēsture bija par citu auto - netika ielikta (pārbaudi saiti ar roku).
+  if (part === "history_other_vehicle") return { label: "vēsture - cits auto", tone: "no_data" };
   return { label: "kļūda", tone: "failed" };
 }
 

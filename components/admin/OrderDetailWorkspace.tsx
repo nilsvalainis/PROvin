@@ -552,6 +552,7 @@ import {
   applySsLvAdifyAutofill,
   shouldAutofillSsLvListing,
 } from "@/lib/admin-ss-lv-adify-autofill";
+import { checkHistoryVehicle, orderReferenceFacts } from "@/lib/listing-same-vehicle";
 import { isListingAutofillUrl } from "@/lib/listing-host";
 import {
   fetchListingPageHtmlViaUserscript,
@@ -4233,8 +4234,20 @@ export function OrderDetailWorkspace({
         }
         const latest = wsPersistRef.current.sourceBlocks.tirgus;
         const tirgusShouldFill = shouldAutofillSsLvListing(url, latest);
+        // Adify / tirgusdati.lv var atgriezt cita auto sludinājuma vēsturi - to nelieto.
+        const csddNow = wsPersistRef.current.sourceBlocks.csdd;
+        const historyOk = checkHistoryVehicle(
+          snapshot,
+          url,
+          orderReferenceFacts({
+            orderVin: payload.vin,
+            csdd: csddNow.registry?.data,
+            csddBlock: csddNow,
+            clientListing: scrape,
+          }),
+        ).accepted;
         const next = tirgusShouldFill
-          ? applySsLvAdifyAutofill(latest, url, snapshot.found ? snapshot : null, scrape)
+          ? applySsLvAdifyAutofill(latest, url, historyOk ? snapshot : null, scrape)
           : null;
 
         // SLUDINĀJUMA APRAKSTS (IEKOPĒŠANAI): tikai, ja operators to vēl nav ielīmējis ar roku -
@@ -4263,6 +4276,7 @@ export function OrderDetailWorkspace({
   }, [
     orderDraftPersistenceEnabled,
     payload.listingUrl,
+    payload.vin,
     persistFullWorkspaceRef,
     updateSourceBlock,
     workspaceHydrated,

@@ -95,6 +95,8 @@ function partMessage(part: string | undefined): string | null {
       return "Nav ierakstu par šo auto.";
     case "no_adify_data":
       return "Cenu vēsture nav atrasta.";
+    case "history_other_vehicle":
+      return "Atrastā vēsture ir citam auto - netika ielikta.";
     case "no_listing_url":
       return "Nav sludinājuma saites.";
     case "no_vin":

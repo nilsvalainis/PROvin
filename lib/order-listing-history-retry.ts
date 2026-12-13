@@ -8,6 +8,7 @@ import { getSiteOrigin } from "@/lib/email/mail-config";
 import { fetchListingPriceHistory } from "@/lib/listing-price-history";
 import { fetchListingAiSnapshot } from "@/lib/listing-scrape-server";
 import { isMobileDePageUrl } from "@/lib/marketplace/mobile-de-guard";
+import { checkHistoryVehicle, orderReferenceFacts } from "@/lib/listing-same-vehicle";
 
 /**
  * Pēc apmaksas sludinājuma vēsture nav ielasījusies (Adify / Tirgus Dati bloķēja serveri).
@@ -36,7 +37,7 @@ async function setListingPart(sessionId: string, value: string): Promise<void> {
   }).catch(() => null);
 }
 
-export type ListingHistoryRetryOutcome = "filled" | "already" | "missing" | "error";
+export type ListingHistoryRetryOutcome = "filled" | "already" | "missing" | "other_vehicle" | "error";
 
 /** Viens mēģinājums: ielasa vēsturi un papildina tirgus bloku (operatora laukus nepārraksta). */
 export async function retryListingHistoryOnce(sessionId: string, listingUrl: string): Promise<ListingHistoryRetryOutcome> {
@@ -55,6 +56,14 @@ export async function retryListingHistoryOnce(sessionId: string, listingUrl: str
     const draft = await readOrderDraft(sessionId).catch(() => null);
     if (!draft?.workspace) return "error";
     const blocks = mergeSourceBlocksWithDefaults(draft.workspace.sourceBlocks);
+    // Cita auto vēsturi (Adify / tirgusdati.lv sasaistīja citu sludinājumu) nelieto.
+    const ref = orderReferenceFacts({
+      orderVin: draft.orderEdits?.vin,
+      csdd: blocks.csdd.registry?.data,
+      csddBlock: blocks.csdd,
+      clientListing: scrape,
+    });
+    if (!checkHistoryVehicle(snap, url, ref).accepted) return "other_vehicle";
     const nextTirgus = applyAdifyHistoryLate(blocks.tirgus, snap, scrape?.ok ? scrape.postedDateRaw : null);
     if (!nextTirgus) return "already";
     const res = await patchOrderDraft(
@@ -81,6 +90,10 @@ export async function runListingHistoryRetries(
     last = await retryOnce(sessionId, listingUrl).catch((): ListingHistoryRetryOutcome => "error");
     if (last === "filled" || last === "already") {
       await setListingPart(sessionId, "filled");
+      return last;
+    }
+    if (last === "other_vehicle") {
+      await setListingPart(sessionId, "history_other_vehicle");
       return last;
     }
   }
