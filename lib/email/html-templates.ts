@@ -1177,8 +1177,9 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
   const rows: string[] = [];
   if (ctx) {
     rows.push(operatorStatusRow(ctx, lang));
-    // Dīlera «Dati gatavi» (makets A5a): bez faktu flīzēm - fakti ir tekstā.
-    if (!isDealerReadyPlain(ctx)) rows.push(emailFactsRow(ctx.facts ?? []));
+    // Faktu flīzes (servisa ieraksti, pēdējais gads, eļļas maiņas) - Nils 16.12: paliek arī A5a. Skaitļi nav tekstā
+    // un nav statusa blokā, tāpēc dublēšanās nav (ievada teksts skaitļus nesatur).
+    rows.push(emailFactsRow(ctx.facts ?? []));
   } else if (title) {
     rows.push(titleRow(title));
   }

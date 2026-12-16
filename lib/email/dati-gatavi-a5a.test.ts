@@ -195,3 +195,26 @@ describe("«Dati gatavi» e-pasts - makets A5a", () => {
     expect(out).not.toContain("check-k.png");
   });
 });
+
+describe("«Dati gatavi» - faktu flīzes (Nils 16.12)", () => {
+  it("flīzes ir starp statusa bloku un tekstu; skaitļi nedublējas ar ievada tekstu un statusu", () => {
+    const msg = buildDealerSendMessage({ channel: "email", situation: "ready", b2b: false, vin: VIN, offer: OFFER, lang: "lv" });
+    const out = dealerDataOperatorMessageEmailHtml({
+      text: msg.text,
+      context: {
+        situation: "ready",
+        productKind: "dealer",
+        vin: VIN,
+        facts: [
+          { value: "11", label: "servisa ieraksti" },
+          { value: "2024", label: "pēdējais ieraksts" },
+          { value: "4", label: "eļļas maiņas" },
+        ],
+      },
+    });
+    expect(out.indexOf("Dati gatavi")).toBeLessThan(out.indexOf("servisa ieraksti"));
+    expect(out.indexOf("servisa ieraksti")).toBeLessThan(out.indexOf("Labdien!"));
+    expect(msg.text).not.toMatch(/servisa ieraksti|eļļas maiņ/i);
+    expect(msg.text).not.toMatch(/\b11\b/);
+  });
+});

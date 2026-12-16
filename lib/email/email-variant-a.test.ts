@@ -77,13 +77,13 @@ describe("e-pasti variants A", () => {
     expect(html).not.toContain("Piemaksa: 75,00 €");
   });
 
-  it("statusa bloks (A5a), pielikuma kartīte; fakti netiek rādīti flīzēs", () => {
+  it("statusa bloks (A5a), faktu flīzes un pielikuma kartīte", () => {
     const html = readyWithOffer();
     expect(html).toContain("Dīlera dati");
     expect(html).toContain("Dati gatavi");
     expect(html).toContain("check-k.png");
     expect(html).toContain(VIN);
-    expect(html).not.toContain(`class="c-ink m-num"`);
+    expect(html).toContain("servisa ieraksti");
     expect(html).toContain(`OFICIALA_DILERA_DATI_${VIN}.pdf`);
     expect(html).toContain("PDF · 1,4 MB");
   });
