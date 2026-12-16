@@ -32,7 +32,7 @@
       {
         "id": "dealer-data",
         "q": "Kas ir Oficiālā dīlera servisa vēstures dati?",
-        "a": "Tas ir neatkarīgs produkts (24,99 €): oficiālie dīlera / ražotāja servisa vēstures ieraksti. Šajā atskaitē iekļauti tikai dati no oficiālo dīleru datubāzēm. Izpilde: 24h. Ja oficiālo dīleru datubāzē ieraksti nav pieejami, 100% naudas atmaksa.\n\nDati iegūti no oficiālo dīleru sistēmām, kas pieejamas caur Latvijas un starptautiskajiem reģistriem un datu piegādātājiem. Atsevišķos gadījumos ieraksti var būt nepilnīgi - dīlera iekšējā sistēmā var būt informācija, kas mums nav pieejama. Ieraksta neesamība nenozīmē, ka darbs nav veikts."
+        "a": "Tas ir neatkarīgs produkts (24,99 €): oficiālie dīlera / ražotāja servisa vēstures ieraksti. Šajā atskaitē iekļauti tikai dati no oficiālo dīleru datubāzēm. Izpilde: 24h. Ja oficiālo dīleru datubāzē ieraksti nav pieejami, 100% naudas atmaksa.\n\nDati iegūti no oficiālo dīleru sistēmām, kas pieejamas caur starptautiskajiem reģistriem un datu piegādātājiem. Atsevišķos gadījumos ieraksti var būt nepilnīgi - dīlera iekšējā sistēmā var būt informācija, kas mums nav pieejama. Ieraksta neesamība nenozīmē, ka darbs nav veikts."
       },
       {
         "id": "delivery-time",

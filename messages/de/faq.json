@@ -32,7 +32,7 @@
       {
         "id": "dealer-data",
         "q": "Was sind die Servicedaten des offiziellen Händlers?",
-        "a": "Ein eigenständiges Produkt (24,99 €): die Serviceeinträge des offiziellen Händlers bzw. Herstellers. Dieser Bericht enthält ausschließlich Daten aus offiziellen Händlerdatenbanken. Bearbeitungszeit: 24 Stunden. Liegen in der offiziellen Händlerdatenbank keine Einträge vor, erstatten wir 100 % des Betrags.\n\nDie Daten stammen aus den Systemen offizieller Händler, die über lettische und internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde."
+        "a": "Ein eigenständiges Produkt (24,99 €): die Serviceeinträge des offiziellen Händlers bzw. Herstellers. Dieser Bericht enthält ausschließlich Daten aus offiziellen Händlerdatenbanken. Bearbeitungszeit: 24 Stunden. Liegen in der offiziellen Händlerdatenbank keine Einträge vor, erstatten wir 100 % des Betrags.\n\nDie Daten stammen aus den Systemen offizieller Händler, die über internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde."
       },
       {
         "id": "delivery-time",

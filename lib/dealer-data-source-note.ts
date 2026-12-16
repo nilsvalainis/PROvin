@@ -7,10 +7,10 @@ import type { ClientReportLang } from "@/lib/client-report-i18n";
  * WhatsApp (īsāk), mājas lapa, Stripe. Tīrs modulis (bez server-only).
  */
 export const DEALER_DATA_SOURCE_NOTE: Record<ClientReportLang, string> = {
-  lv: "Dati iegūti no oficiālo dīleru sistēmām, kas pieejamas caur Latvijas un starptautiskajiem reģistriem un datu piegādātājiem. Atsevišķos gadījumos ieraksti var būt nepilnīgi - dīlera iekšējā sistēmā var būt informācija, kas mums nav pieejama. Ieraksta neesamība nenozīmē, ka darbs nav veikts.",
-  en: "The data comes from official dealer systems accessible through Latvian and international registers and data providers. In some cases the records may be incomplete - the dealer's internal system may hold information that is not available to us. A missing record does not mean that the work was not carried out.",
-  ru: "Данные получены из систем официальных дилеров, доступных через латвийские и международные реестры и поставщиков данных. В отдельных случаях записи могут быть неполными - во внутренней системе дилера может быть информация, которая нам недоступна. Отсутствие записи не означает, что работа не была выполнена.",
-  de: "Die Daten stammen aus den Systemen offizieller Händler, die über lettische und internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde.",
+  lv: "Dati iegūti no oficiālo dīleru sistēmām, kas pieejamas caur starptautiskajiem reģistriem un datu piegādātājiem. Atsevišķos gadījumos ieraksti var būt nepilnīgi - dīlera iekšējā sistēmā var būt informācija, kas mums nav pieejama. Ieraksta neesamība nenozīmē, ka darbs nav veikts.",
+  en: "The data comes from official dealer systems accessible through international registers and data providers. In some cases the records may be incomplete - the dealer's internal system may hold information that is not available to us. A missing record does not mean that the work was not carried out.",
+  ru: "Данные получены из систем официальных дилеров, доступных через международные реестры и поставщиков данных. В отдельных случаях записи могут быть неполными - во внутренней системе дилера может быть информация, которая нам недоступна. Отсутствие записи не означает, что работа не была выполнена.",
+  de: "Die Daten stammen aus den Systemen offizieller Händler, die über internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde.",
 };
 
 /**
