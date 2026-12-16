@@ -44,7 +44,7 @@ describe("datu avota skaidrojums - teksti", () => {
       }
     }
     expect(DEALER_DATA_SOURCE_NOTE.lv).toBe(
-      "Oficiālā dīlera dati iegūti no ražotāja starptautiskās dīleru servisa datubāzes. Tajā redzami tikai tie ieraksti, kurus serviss nodevis ražotāja centrālajai sistēmai; vietējo servisu iekšējie ieraksti var neparādīties.",
+      "Dati iegūti no oficiālo dīleru sistēmām, kas pieejamas caur starptautiskajiem reģistriem un datu piegādātājiem. Atsevišķos gadījumos ieraksti var būt nepilnīgi - dīlera iekšējā sistēmā var būt informācija, kas mums nav pieejama. Ieraksta neesamība nenozīmē, ka darbs nav veikts.",
     );
   });
 });

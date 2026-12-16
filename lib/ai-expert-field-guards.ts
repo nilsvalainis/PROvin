@@ -8,7 +8,8 @@
  * - remonta minējums («iespējams, nomainīts bamperis», «visticamāk pārkrāsots») -> izmet;
  * - «kalibrēšana» bez avota (avotos nav kalibrēšanas / vējstikla maiņas) -> izmet;
  * - teikumi, kas runā pretī ielādētajai kārbai (S-AI1) -> izmet;
- * - dīlera ierakstu nav, bet teksts runā par «dīlera datiem» (Nils 02.12) -> izmet (ieteikums paliek).
+ * - dīlera ierakstu nav, bet teksts runā par «dīlera datiem» (Nils 02.12) -> izmet (ieteikums paliek);
+ * - kategorisks «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams» (Nils 16.12).
  */
 import { splitIntoSentences } from "@/lib/lv-sentences";
 import { stripUnauthorizedEuroAmounts } from "@/lib/source-summary-comment-format";
@@ -18,6 +19,7 @@ import {
   type CanonicalGearbox,
 } from "@/lib/gearbox-kind-guard";
 import { findDealerDataMentions, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
+import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 
 const B = String.raw`(?<![\p{L}\p{N}])`;
 const L = String.raw`\p{L}*`;
@@ -103,12 +105,12 @@ export function stripRepairSpeculation(text: string, opts: ExpertFieldGuardOptio
     .join("\n\n");
 }
 
-/** Visi ekspertlauka pēcfiltri vienā secībā: EUR -> remonta minējumi -> kārba -> dīlera datu trūkums. */
+/** Visi ekspertlauka pēcfiltri vienā secībā: EUR -> remonta minējumi -> kārba -> dīlera datu trūkums -> dīlera formulējumi. */
 export function applyExpertFieldGuards(text: string, opts: ExpertFieldGuardOptions = {}): string {
   if (!text) return text;
   let out = stripUnauthorizedEuroAmounts(text);
   out = stripRepairSpeculation(out, opts);
   if (opts.gearbox) out = stripGearboxContradictions(out, opts.gearbox);
   if (opts.dealerDataMissing) out = stripDealerDataMentions(out);
-  return out;
+  return softenDealerAbsenceWording(out);
 }

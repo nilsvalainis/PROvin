@@ -9,7 +9,7 @@ import { buildDealerVisitSummary, buildDealerVisitSummaryHtml } from "@/lib/pdf-
 import { buildDealerCodeFactsForPrompt } from "@/lib/dealer-code-facts-prompt";
 import { buildDealerServiceVisitsHtml } from "@/lib/pdf-dealer-service-visits";
 import { classifyDealerVisitKind } from "@/lib/dealer-visit-kind";
-import { DEALER_OIL_UNSPECIFIED_TEXT, scoreDealerReview, type DealerReviewScoreInput } from "@/lib/dealer-review-score";
+import { DEALER_OIL_NONE_TEXT, DEALER_OIL_UNSPECIFIED_TEXT, scoreDealerReview, type DealerReviewScoreInput } from "@/lib/dealer-review-score";
 import {
   dealerInfoOnlyKind,
   isUnspecifiedServiceWorks,
@@ -186,7 +186,7 @@ describe("2. Informatīvi ieraksti - nav servisa vizīte", () => {
     expect(s.longestGap?.months).toBeGreaterThan(160);
     expect(s.longestGapInfoRecords.map((r) => r.date)).toEqual(["04.03.2021", "02.06.2026"]);
     const html = buildDealerVisitSummaryHtml(rows, null, "lv", null, NOW);
-    expect(html).toContain("Pēdējais dīlera ieraksts 02.06.2026 - atslēgas datu nolasīšana (auto bija pie dīlera, apkope nav fiksēta).");
+    expect(html).toContain("Pēdējais dīlera ieraksts 02.06.2026 - atslēgas datu nolasīšana (auto bija pie dīlera, apkope ierakstā nav redzama).");
     expect(html).toContain("375 191 km");
     const b = blockOf(VIN_BMW, "BMW 320d", "Diesel", rows.map((r) => [r.date, r.odometer, r.works]));
     const facts = buildDealerCodeFactsForPrompt(mergeSourceBlocksWithDefaults({ auto_records: b } as never), NOW);
@@ -291,9 +291,9 @@ describe("4. Neskaidrie ieraksti: eļļa «nezināma», nevis «nav»", () => {
     const sc = scoreDealerReview(base);
     const texts = [...sc.reasons.map((r) => r.text), ...sc.audits.reasons];
     expect(texts).toContain(DEALER_OIL_UNSPECIFIED_TEXT);
-    expect(texts).not.toContain("Eļļas maiņu dīlera datos nav");
+    expect(texts).not.toContain(DEALER_OIL_NONE_TEXT);
     const none = scoreDealerReview({ ...base, unspecifiedServiceCount: 0 });
-    expect(none.reasons.map((r) => r.text)).toContain("Eļļas maiņu dīlera datos nav");
+    expect(none.reasons.map((r) => r.text)).toContain(DEALER_OIL_NONE_TEXT);
 
     const b = blockOf(VIN_BMW, "BMW 320d", "Diesel", [
       ["10.03.2021", "30000", "Apkope"],

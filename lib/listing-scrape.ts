@@ -314,6 +314,56 @@ function extractSsLvEquipment(html: string): { label: string; value: string }[] 
   return out;
 }
 
+/** ss.lv aprīkojuma šūna: `auto_c` klases vai zaļais kvadrātiņš `kv.gif` (arī starpliktuvē bez klasēm). */
+const SS_EQUIPMENT_CELL_MARK_RE = /auto_c|\/kv\.gif/i;
+
+/**
+ * Viena ss.lv aprīkojuma šūna -> «Grupa: a, b» rindas. Tikai atzīmētās pozīcijas (treknas, ar zaļo
+ * kvadrātiņu); neatzīmētās (pelēkais teksts bez `<b>`) izmet. Grupa bez atzīmētām pozīcijām netiek rādīta.
+ */
+function ssEquipmentCellToLines(cellHtml: string): string[] {
+  const groups: { label: string; items: string[] }[] = [];
+  const re = /<div\b[^>]*>([\s\S]*?)<\/div>|<(b|strong)\b[^>]*>([\s\S]*?)<\/\2>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(cellHtml)) !== null) {
+    if (m[1] != null) {
+      const label = stripTags(decodeHtmlEntities(m[1])).replace(/:\s*$/, "").trim();
+      if (label) groups.push({ label, items: [] });
+    } else if (m[3] != null) {
+      const item = stripTags(decodeHtmlEntities(m[3])).trim();
+      if (!item) continue;
+      if (groups.length === 0) groups.push({ label: "Aprīkojums", items: [] });
+      groups[groups.length - 1].items.push(item);
+    }
+  }
+  return groups.filter((g) => g.items.length > 0).map((g) => `${g.label}: ${g.items.join(", ")}`);
+}
+
+/**
+ * Operators iekopē ss.lv / ss.com lapu (starpliktuves HTML): aprīkojuma sarakstā pārlūks kopē arī
+ * neatzīmētās (pelēkās) pozīcijas, kuru auto nav (Nils 16.12, Opel Vivaro: «Lūka, Ādas apdare, Ksenons»).
+ * Pārvērš starpliktuves HTML tekstā, aprīkojumā atstājot tikai atzīmētās pozīcijas.
+ * `null`, ja HTML nav ss.lv aprīkojuma saraksta (tad paliek parastā ielīmēšana).
+ */
+export function ssListingClipboardHtmlToText(html: string): string | null {
+  if (!html || !SS_EQUIPMENT_CELL_MARK_RE.test(html)) return null;
+  let found = false;
+  const cleaned = html.replace(/<td\b[^>]*>([\s\S]*?)<\/td>/gi, (whole, inner: string) => {
+    if (!SS_EQUIPMENT_CELL_MARK_RE.test(whole) || /<td\b/i.test(inner)) return whole;
+    if (!/<(?:b|strong)\b/i.test(inner) && !/<div\b/i.test(inner)) return whole;
+    found = true;
+    const lines = ssEquipmentCellToLines(inner);
+    return lines.length > 0 ? `<div>${lines.map((l) => escapeForHtmlText(l)).join("<br>")}</div>` : " ";
+  });
+  if (!found) return null;
+  const text = htmlToTextKeepLines(cleaned);
+  return text || null;
+}
+
+function escapeForHtmlText(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 function extractSsLvPhotoCount(html: string): number | null {
   const m = html.match(/var\s+msg_img\s*=\s*(\[[\s\S]*?\]);/i);
   if (!m?.[1]) return null;

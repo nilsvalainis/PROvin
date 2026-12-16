@@ -34,16 +34,16 @@ describe("admin system prompt sizes", () => {
  *   apkope («Mazā apkope», «Apkope A/B») ir eļļas maiņa; faktu pārbaude - tvērums un aprēķini.
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 33_130,
-  source_dealer: 39_190,
-  technical_risks_v1: 91_460,
-  inspection: 83_920,
-  summary: 83_080,
-  mileage: 83_690, // 02.12: odometra korekcijas noteikums (#1413)
-  incidents: 84_780,
-  price: 30_260,
-  seller: 79_450,
-  oil_intervals: 36_740,
+  source_csdd: 33_400, // 16.12: dīlera formulējumi / tikai risks (Nils)
+  source_dealer: 39_460,
+  technical_risks_v1: 92_440,
+  inspection: 84_190,
+  summary: 83_350,
+  mileage: 83_920, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 85_050,
+  price: 30_530,
+  seller: 79_720,
+  oil_intervals: 37_010,
 };
 
 describe("admin system prompt size ceilings", () => {
