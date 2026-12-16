@@ -13,7 +13,7 @@
  * tie paliek nemainīgi visās valodās.
  */
 
-import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+import { DEALER_DATA_SOURCE_NOTE, DEALER_DATA_SOURCE_NOTE_LEGACY_0212 } from "@/lib/dealer-data-source-note";
 
 export type ClientReportLang = "lv" | "en" | "ru" | "de";
 
@@ -469,6 +469,11 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   },
   // Datu avota skaidrojums (Nils 02.12) - teksts no `lib/dealer-data-source-note.ts`.
   [DEALER_DATA_SOURCE_NOTE.lv]: { en: DEALER_DATA_SOURCE_NOTE.en, ru: DEALER_DATA_SOURCE_NOTE.ru },
+  // Iepriekšējais skaidrojums (02.12-16.12) - paliek tulkojumam vecos HTML.
+  [DEALER_DATA_SOURCE_NOTE_LEGACY_0212.lv]: {
+    en: DEALER_DATA_SOURCE_NOTE_LEGACY_0212.en,
+    ru: DEALER_DATA_SOURCE_NOTE_LEGACY_0212.ru,
+  },
   "Apkopes ierakstus sniedz autorizētie dīleri un lieli servisu tīkli. Neatkarīgie servisi šos datus nesūta.": {
     en: "Service records come from authorised dealers and large service networks. Independent garages do not send this data.",
     ru: "Записи об обслуживании передают официальные дилеры и крупные сервисные сети. Независимые сервисы эти данные не передают.",
@@ -932,6 +937,7 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   " Melnā atzīme joslā ir šis intervāls.": " Die schwarze Markierung auf dem Balken ist dieses Intervall.",
   "Par apkopes datiem": "Zu den Servicedaten",
   [DEALER_DATA_SOURCE_NOTE.lv]: DEALER_DATA_SOURCE_NOTE.de,
+  [DEALER_DATA_SOURCE_NOTE_LEGACY_0212.lv]: DEALER_DATA_SOURCE_NOTE_LEGACY_0212.de,
   "Svarīgi par apkopes datiem": "Wichtig: so lesen Sie die Servicedaten",
   "Apkopes ierakstus sniedz autorizētie dīleri un lieli servisu tīkli. Neatkarīgie servisi šos datus nesūta.":
     "Serviceeinträge stammen von Vertragshändlern und großen Werkstattnetzen. Freie Werkstätten übermitteln diese Daten nicht.",

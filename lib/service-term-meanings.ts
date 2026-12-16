@@ -291,7 +291,7 @@ export function dealerInfoKindName(kind: DealerInfoOnlyKind, lang: ServiceTermLa
   return INFO_KIND_NAME[kind][lang] ?? INFO_KIND_NAME[kind].lv;
 }
 
-/** PDF: «Pēdējais dīlera ieraksts 02.06.2026 - atslēgas datu nolasīšana (auto bija pie dīlera, apkope nav fiksēta).» */
+/** PDF: «Pēdējais dīlera ieraksts 02.06.2026 - atslēgas datu nolasīšana (auto bija pie dīlera, apkope ierakstā nav redzama).» */
 export function dealerLastInfoRecordNote(kind: DealerInfoOnlyKind, date: string, lang: ServiceTermLang = "lv"): string {
   const name = dealerInfoKindName(kind, lang);
   switch (lang) {
@@ -302,7 +302,7 @@ export function dealerLastInfoRecordNote(kind: DealerInfoOnlyKind, date: string,
     case "de":
       return `Letzter Händlereintrag ${date} - ${name} (Fahrzeug war beim Händler; keine Wartung erfasst).`;
     default:
-      return `Pēdējais dīlera ieraksts ${date} - ${name} (auto bija pie dīlera, apkope nav fiksēta).`;
+      return `Pēdējais dīlera ieraksts ${date} - ${name} (auto bija pie dīlera, apkope ierakstā nav redzama).`;
   }
 }
 

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { oilBlockIsBev, oilIntervalNotesWithRequiredNotes } from "@/lib/oil-change-interval-chart";
 import { BEV_OIL_FIELD_DIRECTIVE_LV } from "@/lib/vehicle-bev";
 import { dropDealerRecommendationSentences } from "@/lib/dealer-comments-review-core";
@@ -381,6 +382,9 @@ ${
   // Drošības tīkls (Nils 23.11.2026): dati saka 4x2 / RWD / FWD - pilnpiedziņas vārdus izmet.
   const drivetrain = isOfficialDealerBlock(input.blockKey) ? extractVehicleDrivetrain(input.sourceBlocks) : null;
   const dropAwd = (text: string) => stripAwdClaimsForTwoWheelDrive(text, drivetrain);
+  // 16.12 (Nils): dīlera blokos «nav fiksēts» -> «mums pieejamajos ierakstos nav redzams» (ieraksti var būt nepilnīgi).
+  const softenDealer = (text: string) =>
+    isOfficialDealerBlock(input.blockKey) ? softenDealerAbsenceWording(text, { dealerContext: true }) : text;
   if (isOilInterval) {
     // Nils 26.11.2026: pārsniegts OEM intervāls -> deterministiska piebilde, ne prompta lūgums.
     const lang = input.outputLang && input.outputLang !== "source" ? input.outputLang : null;
@@ -388,7 +392,7 @@ ${
     // («Ieteicams pieprasīt pārdevējam apkopju dokumentus…») - ✨ / FLASH MAX / dīlera pārbaude gāja bez filtra.
     return oilIntervalNotesWithRequiredNotes(
       input.sourceBlocks.auto_records,
-      dropDealerRecommendationSentences(dropAwd(generated)),
+      softenDealer(dropDealerRecommendationSentences(dropAwd(generated))),
       lang,
       isBev
         ? { bev: true, engineCode: bevFingerprint?.engineCode || powertrainIdentity.engineCode }
@@ -398,7 +402,7 @@ ${
   }
   if (isServiceHistory) return dropAwd(generated);
   // 27.11: dīlera „Komentāri” - tikai fakti (#1118), deterministiski arī ārpus dīlera ielases darba.
-  const factsOnly = (text: string) => (isDealerComments ? dropDealerRecommendationSentences(text) : text);
+  const factsOnly = (text: string) => softenDealer(isDealerComments ? dropDealerRecommendationSentences(text) : text);
   const cleaned = factsOnly(dropAwd(keepSourceCommentAfterExpansionStrip(generated)));
   if (!commentContradictsPowertrain(cleaned, powertrainIdentity)) return cleaned;
   const retryPrompt = `${userPrompt}\n\n${powertrainBlock}\nVALIDATOR: iepriekšējā izeja runāja pretī ielādētajai degvielai vai dzinēja kodam. Pārraksti bez pretrunas.`;

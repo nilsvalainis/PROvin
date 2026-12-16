@@ -466,10 +466,12 @@ function auditsAdvice(
 }
 
 /** Eļļas maiņa nav fiksēta: ja ir apkopes bez darbu saraksta - «nav norādīta», nevis «nav» (03.12). */
-export const DEALER_OIL_UNSPECIFIED_TEXT = "Eļļas maiņa dīlera datos nav norādīta (apkopes bez darbu saraksta)";
+export const DEALER_OIL_UNSPECIFIED_TEXT = "Eļļas maiņa mums pieejamajos dīlera ierakstos nav norādīta (apkopes bez darbu saraksta)";
+/** 16.12 (Nils): ne «dīlera datos nav», bet «mums pieejamajos ierakstos nav redzama». */
+export const DEALER_OIL_NONE_TEXT = "Eļļas maiņa mums pieejamajos dīlera ierakstos nav redzama";
 
 function noOilText(input: DealerReviewScoreInput): string {
-  return (input.unspecifiedServiceCount ?? 0) > 0 ? DEALER_OIL_UNSPECIFIED_TEXT : "Eļļas maiņu dīlera datos nav";
+  return (input.unspecifiedServiceCount ?? 0) > 0 ? DEALER_OIL_UNSPECIFIED_TEXT : DEALER_OIL_NONE_TEXT;
 }
 
 /** Atsauksmes iespēja un AUDITS piedāvājums (tīra funkcija). */

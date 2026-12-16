@@ -1,12 +1,23 @@
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 
 /**
- * Oficiālā dīlera datu avota skaidrojums (Nils 02.12, klienta sūdzība VF1KZ0Z0H55807710):
- * dati nāk no ražotāja starptautiskās dīleru servisa datubāzes, nevis no vietējā dīlera.
- * Viens teksts visur - PDF, e-pasti (gatavs / datu nav / atcelts), WhatsApp (īsāk), mājas lapa, Stripe.
- * Tīrs modulis (bez server-only).
+ * Oficiālā dīlera datu avota skaidrojums - viena standarta piebilde (Nils 16.12, «Dīlera datu formulējumi» A):
+ * dati ir no mums pieejamajām oficiālo dīleru sistēmām; ieraksti var būt nepilnīgi; ieraksta neesamība
+ * nenozīmē, ka darbs nav veikts. Viens teksts visur - PDF, e-pasti (gatavs / datu nav / atcelts),
+ * WhatsApp (īsāk), mājas lapa, Stripe. Tīrs modulis (bez server-only).
  */
 export const DEALER_DATA_SOURCE_NOTE: Record<ClientReportLang, string> = {
+  lv: "Dati iegūti no oficiālo dīleru sistēmām, kas pieejamas caur Latvijas un starptautiskajiem reģistriem un datu piegādātājiem. Atsevišķos gadījumos ieraksti var būt nepilnīgi - dīlera iekšējā sistēmā var būt informācija, kas mums nav pieejama. Ieraksta neesamība nenozīmē, ka darbs nav veikts.",
+  en: "The data comes from official dealer systems accessible through Latvian and international registers and data providers. In some cases the records may be incomplete - the dealer's internal system may hold information that is not available to us. A missing record does not mean that the work was not carried out.",
+  ru: "Данные получены из систем официальных дилеров, доступных через латвийские и международные реестры и поставщиков данных. В отдельных случаях записи могут быть неполными - во внутренней системе дилера может быть информация, которая нам недоступна. Отсутствие записи не означает, что работа не была выполнена.",
+  de: "Die Daten stammen aus den Systemen offizieller Händler, die über lettische und internationale Register und Datenanbieter zugänglich sind. In einzelnen Fällen können die Einträge unvollständig sein - im internen System des Händlers können Informationen vorliegen, die uns nicht zugänglich sind. Ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde.",
+};
+
+/**
+ * Iepriekšējais skaidrojums (02.12-16.12, klienta sūdzība VF1KZ0Z0H55807710). Paliek tikai tulkojuma
+ * atslēgai vecos saglabātos HTML (`client-report-i18n.ts`); jaunos tekstos nelieto.
+ */
+export const DEALER_DATA_SOURCE_NOTE_LEGACY_0212: Record<ClientReportLang, string> = {
   lv: "Oficiālā dīlera dati iegūti no ražotāja starptautiskās dīleru servisa datubāzes. Tajā redzami tikai tie ieraksti, kurus serviss nodevis ražotāja centrālajai sistēmai; vietējo servisu iekšējie ieraksti var neparādīties.",
   en: "Official dealer data comes from the manufacturer's international dealer service database. It shows only the records that service centres have passed on to the manufacturer's central system; internal records of local service centres may not appear.",
   ru: "Официальные данные дилера получены из международной базы данных дилерского обслуживания производителя. В ней видны только те записи, которые сервис передал в центральную систему производителя; внутренние записи местных сервисов могут не отображаться.",
@@ -15,10 +26,10 @@ export const DEALER_DATA_SOURCE_NOTE: Record<ClientReportLang, string> = {
 
 /** WhatsApp / Stripe - īsāk. */
 export const DEALER_DATA_SOURCE_NOTE_SHORT: Record<ClientReportLang, string> = {
-  lv: "Dati no ražotāja starptautiskās dīleru servisa datubāzes - vietējo servisu iekšējie ieraksti tajā var neparādīties.",
-  en: "Data from the manufacturer's international dealer service database - internal records of local service centres may not appear there.",
-  ru: "Данные из международной базы дилерского обслуживания производителя - внутренние записи местных сервисов в ней могут не отображаться.",
-  de: "Daten aus der internationalen Händler-Servicedatenbank des Herstellers - interne Einträge lokaler Werkstätten können dort fehlen.",
+  lv: "Dati no oficiālo dīleru sistēmām - ieraksti var būt nepilnīgi; ieraksta neesamība nenozīmē, ka darbs nav veikts.",
+  en: "Data from official dealer systems - records may be incomplete; a missing record does not mean that the work was not carried out.",
+  ru: "Данные из систем официальных дилеров - записи могут быть неполными; отсутствие записи не означает, что работа не была выполнена.",
+  de: "Daten aus Systemen offizieller Händler - Einträge können unvollständig sein; ein fehlender Eintrag bedeutet nicht, dass die Arbeit nicht durchgeführt wurde.",
 };
 
 /** «Datu nav (atmaksa)», ja auto jauns iegādāts Latvijā (CSDD 1. reģistrācija = 1. reģistrācija LV). */

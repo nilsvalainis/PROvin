@@ -47,6 +47,7 @@ import type { AiListingCommentField } from "@/lib/admin-ai-listing-field";
 import { AI_ADMIN_FIELD_DEFAULT_TIER } from "@/lib/ai-admin-field-defaults";
 import type { AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import { isValidHttpUrl } from "@/lib/order-field-validation";
+import { ssListingClipboardHtmlToText } from "@/lib/listing-scrape";
 
 const ta =
   "min-h-[72px] w-full rounded-md border border-[var(--admin-field-border)] bg-[var(--admin-field-bg)] px-2 py-1.5 text-[11px] leading-snug text-[var(--admin-field-text)] placeholder:text-[var(--admin-field-placeholder)] focus:border-[var(--color-provin-accent)]/60 focus:outline-none focus:ring-1 focus:ring-[var(--color-provin-accent)]/20";
@@ -504,6 +505,17 @@ export function AdminListingAnalysisSourceBlock({
                     listingPasteRaw: e.target.value.slice(0, ADMIN_LISTING_PASTE_RAW_MAX_LEN),
                   })
                 }
+                onPaste={(e) => {
+                  // 16.12 (Nils): ss.lv / ss.com aprīkojumā pārlūks kopē arī neatzīmētās (pelēkās) pozīcijas.
+                  const cleaned = ssListingClipboardHtmlToText(e.clipboardData.getData("text/html"));
+                  if (cleaned == null) return;
+                  e.preventDefault();
+                  const ta = e.currentTarget;
+                  const start = ta.selectionStart ?? v.listingPasteRaw.length;
+                  const end = ta.selectionEnd ?? start;
+                  const next = `${v.listingPasteRaw.slice(0, start)}${cleaned}${v.listingPasteRaw.slice(end)}`;
+                  onChange({ ...v, listingPasteRaw: next.slice(0, ADMIN_LISTING_PASTE_RAW_MAX_LEN) });
+                }}
                 placeholder=""
                 aria-label={`${LISTING_ANALYSIS_LISTING_PASTE_LABEL} - ievade analīzei (nav PDF)`}
               />
