@@ -852,6 +852,13 @@ const OFFER_PAY_LINE_RE =
   /^(apmaksāt|pasūtīt|pay|order|bezahlen|bestellen|оплатить|заказать)\s*:\s*(https?:\/\/\S*\/papildinajums\/[^\s)]+)\s*(.*)$/iu;
 const OFFER_PRICE_LINE_RE =
   /^(jau samaksāts|piemaksa|kopā|already paid|additional payment|total|уже оплачено|доплата|итого|bereits bezahlt|zuzahlung|gesamt)\s*:\s*(.+)$/iu;
+const OFFER_PAID_LABEL_RE = /^(jau samaksāts|already paid|уже оплачено|bereits bezahlt)$/iu;
+const PAID_ARCHIVE_LABEL: Record<ClientReportLang, string> = {
+  lv: "Jau samaksāts (izsoļu arhīvs)",
+  en: "Already paid (auction archive)",
+  ru: "Уже оплачено (архив аукционов)",
+  de: "Bereits bezahlt (Auktionsarchiv)",
+};
 const OFFER_CHARGE_LABEL_RE = /^(piemaksa|additional payment|доплата|zuzahlung)$/iu;
 const GOOGLE_REVIEW_LINE_RE = /^(.*?)\s*:?\s*(https:\/\/(?:g\.page|www\.google\.[a-z.]+|search\.google\.com)\/\S+)\s*$/i;
 
@@ -1007,6 +1014,7 @@ function offerBlockFromParsed(
   signals: readonly EmailSignalRow[],
 ): string {
   const archive = kind === "auction_archive";
+  const paidValue = o.prices.find((p) => OFFER_PAID_LABEL_RE.test(p.label))?.value ?? "";
   const copy = OFFER_COPY[lang];
   const B = OFFER_BENEFITS[lang];
   const until = formatEmailDateIso(expiresAt);
@@ -1028,7 +1036,8 @@ function offerBlockFromParsed(
     rows,
     ctaHref: o.url,
     ctaLabel: o.charge ? `${copy.cta} - ${o.charge}` : copy.cta,
-    note: [archive ? copy.paidArchive : copy.paidDealer, ttl].filter(Boolean).join(" · "),
+    ...(archive && paidValue ? { paid: { label: PAID_ARCHIVE_LABEL[lang], value: paidValue } } : {}),
+    note: [archive && paidValue ? "" : archive ? copy.paidArchive : copy.paidDealer, ttl].filter(Boolean).join(" · "),
   });
 }
 

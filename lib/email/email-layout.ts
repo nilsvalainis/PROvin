@@ -277,6 +277,8 @@ export type EmailOfferBlock = {
   ctaHref: string;
   ctaLabel: string;
   note?: string | null;
+  /** Izsoļu arhīvs: «Jau samaksāts (…)» rinda virs pogas (melns / pelēks teksts, bez kopsummas). */
+  paid?: { label: string; value: string } | null;
 };
 
 /** Pilnkrāsas punkts etiķetē (span 10x10, fona krāsa + apaļš). Teksts nekad nav krāsains. */
@@ -334,10 +336,13 @@ export function emailOfferRow(o: EmailOfferBlock): string {
       return `<table ${TABLE} width="100%" style="margin:0 0 12px;"><tr><td width="40" valign="top">${emailIconCircle(r.icon)}</td><td valign="top" style="padding:0 0 0 12px;font-family:${F};"><p class="c-ink" style="margin:0;font-size:15px;line-height:20px;font-weight:600;color:${C.ink};">${escHtml(r.title)}</p>${sub}</td>${tagCell}</tr></table>`;
     })
     .join("");
+  const paidRow = o.paid
+    ? `<table ${TABLE} width="100%" class="c-line" style="margin:4px 0 14px;border-top:1px solid ${C.line};"><tr><td class="c-mut" style="padding:10px 0 0;font-family:${F};font-size:14px;line-height:20px;color:${C.mut};">${escHtml(o.paid.label)}</td><td align="right" class="c-ink" style="padding:10px 0 0;font-family:${F};font-size:14px;line-height:20px;font-weight:600;color:${C.ink};white-space:nowrap;">${escHtml(o.paid.value).replace(/ €/g, "&nbsp;€")}</td></tr></table>`
+    : "";
   const inner = `<p class="c-mut" style="margin:0 0 4px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${C.mut};">${escHtml(o.eyebrow)}</p>
 <p class="c-ink" style="margin:0 0 6px;font-size:19px;line-height:26px;font-weight:700;letter-spacing:-0.3px;color:${C.ink};">${escHtml(o.title)}</p>
 <p class="c-mut" style="margin:0 0 16px;font-size:14px;line-height:21px;color:${C.mut};">${escMultiline(o.lead)}</p>
-${rows}${emailSpacer(4)}${emailButton(o.ctaHref, escHtml(o.ctaLabel).replace(/ €/g, "&nbsp;€"))}${
+${rows}${paidRow}${emailSpacer(4)}${emailButton(o.ctaHref, escHtml(o.ctaLabel).replace(/ €/g, "&nbsp;€"))}${
     o.note?.trim()
       ? `\n<p class="c-mut" style="margin:10px 0 0;font-size:12px;line-height:18px;color:${C.mut};text-align:center;">${escHtml(o.note.trim())}</p>`
       : ""
