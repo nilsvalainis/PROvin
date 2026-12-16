@@ -8,6 +8,7 @@ import {
 } from "@/lib/email/report-ready-copy";
 import { CLIENT_EMAIL_QUESTION_LINE, CLIENT_EMAIL_QUESTION_LINE_LEGACY } from "@/lib/email/client-email-contact";
 import { DEALER_DATA_SOURCE_NOTE } from "@/lib/dealer-data-source-note";
+import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import {
   emailAttachmentsRow,
   emailBorderedBox,
@@ -22,12 +23,15 @@ import {
   emailSmall,
   emailSpacer,
   emailStatusCardRow,
+  emailStatusPlainRow,
   escHtml,
   formatEmailDate,
   formatEmailDateIso,
   formatEmailFileSize,
   type EmailAttachmentCard,
   type EmailFact,
+  type EmailIconName,
+  type EmailOfferRowItem,
 } from "@/lib/email/email-layout";
 
 export type { EmailFact } from "@/lib/email/email-layout";
@@ -773,10 +777,10 @@ export function partnerPasswordResetEmailHtml(opts: {
 }
 
 /** Pogas pēc nolūka (Nils 06.11 C1): tikai skaidri nosauktas rindas „<Nolūks>: https://…”. */
-const EMAIL_INTENT_BUTTONS: Array<{ re: RegExp; label: string }> = [
+const EMAIL_INTENT_BUTTONS: Array<{ re: RegExp; label: string; ghost?: boolean }> = [
   { re: /^apmaksāt$/i, label: "Apmaksāt" },
   { re: /^pasūtīt(?:\s+provin\s+audit(?:s|u))?$/i, label: "Pasūtīt PROVIN AUDITU" },
-  { re: /^atvērt\s+atskaiti$/i, label: "Atvērt atskaiti" },
+  { re: /^atvērt\s+atskaiti$/i, label: "Atvērt atskaiti", ghost: true },
   { re: /^lejupielādēt\s+rēķinu$/i, label: "Lejupielādēt rēķinu" },
   // Tulkotie klientu šabloni (Nils 25.11): poga klienta valodā.
   { re: /^pay$/i, label: "Pay" },
@@ -791,7 +795,9 @@ function emailIntentButton(line: string): string | null {
   const m = /^([^:\n]{3,40}):\s*(https?:\/\/\S+)\s*$/.exec(line.trim());
   if (!m?.[2] || !isValidHttpUrl(m[2])) return null;
   const intent = EMAIL_INTENT_BUTTONS.find((b) => b.re.test((m[1] ?? "").trim()));
-  return intent ? ctaButton(m[2], intent.label) : null;
+  if (!intent) return null;
+  // «Atvērt atskaiti» - otrā plāna poga (balta, pelēka mala); zilā paliek piedāvājumam (makets A5a).
+  return intent.ghost ? `${emailSpacer(20)}${emailButton(m[2], esc(intent.label), "ghost")}${emailSpacer(8)}` : ctaButton(m[2], intent.label);
 }
 
 function linkifyEscaped(text: string): string {
@@ -811,6 +817,8 @@ export type ReportEmailExtras = {
   offerExpiresAt?: string | null;
   /** Kājenē līguma apstiprinājums (checkout `withdrawal_waiver_ack`, Nils 02.12). */
   contractNote?: boolean;
+  /** Tikai dīlera «Dati gatavi»: PDF «Signāli» rindas piedāvājuma kartītei (makets A5a). */
+  signals?: readonly EmailSignalRow[];
 };
 
 /** Sūtīšanas brīža konteksts statusa kartei, faktiem un pielikumiem. Bez tā - tikai teksts rāmī. */
@@ -836,19 +844,90 @@ export type OperatorEmailContext = {
   consult?: boolean;
   /** Kājenē līguma apstiprinājums (tikai «Dati gatavi», checkout `withdrawal_waiver_ack`, Nils 02.12). */
   contractNote?: boolean;
+  /** Dīlera «Dati gatavi»: signālu rindas (PDF sadaļa) piedāvājuma kartītē. Nav - kartītē ieguvumu rindas. */
+  signals?: readonly EmailSignalRow[];
 };
 
-const OFFER_PAY_LINE_RE = /^(apmaksāt|pasūtīt)\s*:\s*(https?:\/\/\S*\/papildinajums\/[^\s)]+)\s*(.*)$/i;
-const OFFER_PRICE_LINE_RE = /^(jau samaksāts|piemaksa|kopā)\s*:\s*(.+)$/i;
+const OFFER_PAY_LINE_RE =
+  /^(apmaksāt|pasūtīt|pay|order|bezahlen|bestellen|оплатить|заказать)\s*:\s*(https?:\/\/\S*\/papildinajums\/[^\s)]+)\s*(.*)$/iu;
+const OFFER_PRICE_LINE_RE =
+  /^(jau samaksāts|piemaksa|kopā|already paid|additional payment|total|уже оплачено|доплата|итого|bereits bezahlt|zuzahlung|gesamt)\s*:\s*(.+)$/iu;
+const OFFER_CHARGE_LABEL_RE = /^(piemaksa|additional payment|доплата|zuzahlung)$/iu;
 const GOOGLE_REVIEW_LINE_RE = /^(.*?)\s*:?\s*(https:\/\/(?:g\.page|www\.google\.[a-z.]+|search\.google\.com)\/\S+)\s*$/i;
 
 const OFFER_DEFAULT_LEAD = "Dīlera dati parāda tikai oficiālajos servisos reģistrēto. Tajā pašā pasūtījumā pievienosim:";
 
-const OFFER_BENEFITS = [
-  { icon: "shield", title: "Negadījumi un nobraukums", sub: "No vairākām Eiropas datubāzēm" },
-  { icon: "gavel", title: "Izsoļu arhīvi", sub: "Bildes, bojājumi, cenas" },
-  { icon: "search", title: "Sludinājuma un risku analīze", sub: "Fakti un ieteikumi klātienes apskatei" },
-] as const;
+type OfferBenefit = { icon: EmailIconName; title: string; sub: string };
+
+/** Piedāvājuma kartītes ieguvumu rindas (bez signāliem) klienta valodā. */
+const OFFER_BENEFITS: Record<ClientReportLang, { accidents: OfferBenefit; auctions: OfferBenefit; analysis: OfferBenefit; service: OfferBenefit }> = {
+  lv: {
+    accidents: { icon: "shield-k", title: "Negadījumi un nobraukums", sub: "No vairākām Eiropas datubāzēm" },
+    auctions: { icon: "gavel-k", title: "Izsoļu arhīvi", sub: "Bildes, bojājumi, cenas" },
+    analysis: { icon: "search-k", title: "Sludinājuma un risku analīze", sub: "Fakti un ieteikumi klātienes apskatei" },
+    service: { icon: "doc-k", title: "Dīlera servisa vēsture", sub: "Oficiālie servisi, ja pieejama" },
+  },
+  en: {
+    accidents: { icon: "shield-k", title: "Accidents and mileage", sub: "From several European databases" },
+    auctions: { icon: "gavel-k", title: "Auction archives", sub: "Photos, damage, prices" },
+    analysis: { icon: "search-k", title: "Listing and risk analysis", sub: "Facts and recommendations for an in-person inspection" },
+    service: { icon: "doc-k", title: "Dealer service history", sub: "Official service centres, if available" },
+  },
+  ru: {
+    accidents: { icon: "shield-k", title: "Происшествия и пробег", sub: "Из нескольких европейских баз данных" },
+    auctions: { icon: "gavel-k", title: "Архивы аукционов", sub: "Фото, повреждения, цены" },
+    analysis: { icon: "search-k", title: "Анализ объявления и рисков", sub: "Факты и рекомендации для осмотра на месте" },
+    service: { icon: "doc-k", title: "Сервисная история дилера", sub: "Официальные сервисы, если доступна" },
+  },
+  de: {
+    accidents: { icon: "shield-k", title: "Unfälle und Kilometerstand", sub: "Aus mehreren europäischen Datenbanken" },
+    auctions: { icon: "gavel-k", title: "Auktionsarchive", sub: "Fotos, Schäden, Preise" },
+    analysis: { icon: "search-k", title: "Inserats- und Risikoanalyse", sub: "Fakten und Empfehlungen für die Besichtigung vor Ort" },
+    service: { icon: "doc-k", title: "Händler-Servicehistorie", sub: "Offizielle Werkstätten, falls vorhanden" },
+  },
+};
+
+const OFFER_COPY: Record<
+  ClientReportLang,
+  { eyebrow: string; title: string; signalsLead: string; cta: string; paidDealer: string; paidArchive: string; validUntil: (d: string) => string }
+> = {
+  lv: {
+    eyebrow: "Piedāvājums šim auto",
+    title: "PROVIN AUDITS šim auto",
+    signalsLead: "Citos datos par šo auto redzējām signālus. AUDITĀ tos pārbaudīsim:",
+    cta: "Pasūtīt PROVIN AUDITU",
+    paidDealer: "Dīlera datu maksa jau ieskaitīta",
+    paidArchive: "Izsoļu arhīva maksa jau ieskaitīta",
+    validUntil: (d) => `Saite derīga līdz ${d}`,
+  },
+  en: {
+    eyebrow: "Offer for this car",
+    title: "PROVIN AUDIT for this car",
+    signalsLead: "We saw signals for this car in other data. In the AUDIT we will check them:",
+    cta: "Order PROVIN AUDIT",
+    paidDealer: "The dealer data fee is already credited",
+    paidArchive: "The auction archive fee is already credited",
+    validUntil: (d) => `Link valid until ${d}`,
+  },
+  ru: {
+    eyebrow: "Предложение для этого авто",
+    title: "PROVIN AUDIT для этого авто",
+    signalsLead: "В других данных по этому авто мы увидели сигналы. В АУДИТЕ мы их проверим:",
+    cta: "Заказать PROVIN AUDIT",
+    paidDealer: "Оплата данных дилера уже зачтена",
+    paidArchive: "Оплата архива аукционов уже зачтена",
+    validUntil: (d) => `Ссылка действительна до ${d}`,
+  },
+  de: {
+    eyebrow: "Angebot für dieses Fahrzeug",
+    title: "PROVIN AUDIT für dieses Fahrzeug",
+    signalsLead: "In anderen Daten zu diesem Fahrzeug haben wir Signale gesehen. Im AUDIT prüfen wir sie:",
+    cta: "PROVIN AUDIT bestellen",
+    paidDealer: "Die Gebühr für die Händlerdaten ist bereits angerechnet",
+    paidArchive: "Die Gebühr für das Auktionsarchiv ist bereits angerechnet",
+    validUntil: (d) => `Link gültig bis ${d}`,
+  },
+};
 
 type ParsedOffer = {
   url: string;
@@ -916,42 +995,69 @@ function parseOfferFromParagraphs(paragraphs: string[]): ParsedOffer | null {
     paragraphs[payIdx] = extraPayLines.join("\n");
     consumed.delete(payIdx);
   }
-  const charge = prices.find((p) => /^piemaksa$/i.test(p.label))?.value ?? "";
+  const charge = prices.find((p) => OFFER_CHARGE_LABEL_RE.test(p.label))?.value ?? "";
   return { url, lead, prices, charge, ttlText, consumed, at };
 }
 
-/** Izsoļu arhīva klientam: arhīvs jau ir - piedāvājumā dīlera servisa vēsture izsoļu vietā. */
-const OFFER_BENEFITS_AUCTION_ARCHIVE = [
-  OFFER_BENEFITS[0],
-  { icon: "doc", title: "Dīlera servisa vēsture", sub: "Oficiālie servisi, ja pieejama" },
-  OFFER_BENEFITS[2],
-] as const;
-
-function offerBlockFromParsed(o: ParsedOffer, expiresAt?: string | null, kind: OperatorEmailProductKind = "dealer"): string {
+function offerBlockFromParsed(
+  o: ParsedOffer,
+  expiresAt: string | null | undefined,
+  kind: OperatorEmailProductKind,
+  lang: ClientReportLang,
+  signals: readonly EmailSignalRow[],
+): string {
   const archive = kind === "auction_archive";
+  const copy = OFFER_COPY[lang];
+  const B = OFFER_BENEFITS[lang];
   const until = formatEmailDateIso(expiresAt);
-  const ttl = until ? `Saite derīga līdz ${until}` : o.ttlText ? o.ttlText.charAt(0).toUpperCase() + o.ttlText.slice(1) : "";
-  const labelMap = (label: string): string => {
-    if (/^jau samaksāts$/i.test(label)) return archive ? "Jau samaksāts (izsoļu arhīvs)" : "Jau samaksāts (dīlera dati)";
-    if (/^kopā$/i.test(label)) return "Kopā PROVIN AUDITS";
-    return label.charAt(0).toUpperCase() + label.slice(1);
-  };
+  const ttl = until ? copy.validUntil(until) : o.ttlText ? o.ttlText.charAt(0).toUpperCase() + o.ttlText.slice(1) : "";
+  // Signāli (tikai dīlera «Dati gatavi»): signālu rindas + sludinājuma un risku analīze; citādi ieguvumu rindas.
+  const withSignals = !archive && signals.length > 0;
+  const rows: EmailOfferRowItem[] = withSignals
+    ? [
+        ...signals.map((r) => ({ icon: r.icon, title: r.title, sub: r.text, tag: r.tag, dot: r.dot })),
+        B.analysis,
+      ]
+    : archive
+      ? [B.accidents, B.service, B.analysis]
+      : [B.accidents, B.auctions, B.analysis];
   return emailOfferRow({
-    eyebrow: "Piedāvājums šim auto",
-    title: "Papildiniet līdz pilnam PROVIN AUDITAM",
-    lead: archive && o.lead === OFFER_DEFAULT_LEAD ? "Izsoļu arhīvs rāda auto stāvokli izsoles dienā. Tajā pašā pasūtījumā pievienosim:" : o.lead,
-    benefits: archive ? OFFER_BENEFITS_AUCTION_ARCHIVE : OFFER_BENEFITS,
-    prices: o.prices.map((p) => ({ label: labelMap(p.label), value: p.value })),
+    eyebrow: copy.eyebrow,
+    title: copy.title,
+    lead: withSignals ? copy.signalsLead : o.lead,
+    rows,
     ctaHref: o.url,
-    ctaLabel: o.charge ? `Pasūtīt pilno auditu par ${o.charge}` : "Pasūtīt pilno auditu",
-    note: [ttl, "dati paliek tajā pašā pasūtījumā"].filter(Boolean).join(" · "),
+    ctaLabel: o.charge ? `${copy.cta} - ${o.charge}` : copy.cta,
+    note: [archive ? copy.paidArchive : copy.paidDealer, ttl].filter(Boolean).join(" · "),
   });
+}
+
+const DEALER_READY_STATUS: Record<ClientReportLang, { eyebrow: string; title: string }> = {
+  lv: { eyebrow: "Dīlera dati", title: "Dati gatavi" },
+  en: { eyebrow: "Dealer data", title: "Data ready" },
+  ru: { eyebrow: "Данные дилера", title: "Данные готовы" },
+  de: { eyebrow: "Händlerdaten", title: "Daten bereit" },
+};
+
+/** Dīlera «Dati gatavi» jaunais dizains (makets A5a): ne diskrētais B2B režīms. */
+function isDealerReadyPlain(ctx: OperatorEmailContext | null | undefined): boolean {
+  return Boolean(ctx && ctx.situation === "ready" && (ctx.productKind ?? "dealer") === "dealer" && !ctx.discreet);
 }
 
 function operatorStatusRow(ctx: OperatorEmailContext, lang: ClientReportLang): string {
   const kind = ctx.productKind ?? "dealer";
   const vin = vinForCard(ctx.vin);
   const date = ctx.date ?? formatEmailDate();
+  if (isDealerReadyPlain(ctx)) {
+    const c = DEALER_READY_STATUS[lang];
+    return emailStatusPlainRow({
+      icon: "check-k",
+      eyebrow: c.eyebrow,
+      title: ctx.corrected ? REPORT_CORRECTED_TITLE[lang] : c.title,
+      car: ctx.car,
+      vin: vin || null,
+    });
+  }
   if (ctx.situation === "ready") {
     return emailStatusCardRow({
       icon: "check",
@@ -1007,7 +1113,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
   // Strukturētais AUDITS piedāvājums - tikai dīlera «Dati gatavi» e-pastā (LV teksti).
   const offerKind = ctx?.productKind ?? "dealer";
   const offer =
-    !ctx?.discreet && lang === "lv" && ctx?.situation === "ready" && (offerKind === "dealer" || offerKind === "auction_archive")
+    !ctx?.discreet && ctx?.situation === "ready" && (offerKind === "dealer" || offerKind === "auction_archive")
       ? parseOfferFromParagraphs(paragraphs)
       : null;
   // B2C konsultācijas bloks: pirms paraksta; jautājumu rinda ir blokā, tāpēc atsevišķi to neatkārto.
@@ -1071,7 +1177,8 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
   const rows: string[] = [];
   if (ctx) {
     rows.push(operatorStatusRow(ctx, lang));
-    rows.push(emailFactsRow(ctx.facts ?? []));
+    // Dīlera «Dati gatavi» (makets A5a): bez faktu flīzēm - fakti ir tekstā.
+    if (!isDealerReadyPlain(ctx)) rows.push(emailFactsRow(ctx.facts ?? []));
   } else if (title) {
     rows.push(titleRow(title));
   }
@@ -1098,7 +1205,7 @@ export function dealerDataOperatorMessageEmailHtml(opts: {
       first = false;
     }
     if (offer && i === offer.at) {
-      rows.push(offerBlockFromParsed(offer, ctx?.offerExpiresAt, offerKind));
+      rows.push(offerBlockFromParsed(offer, ctx?.offerExpiresAt, offerKind, lang, ctx?.signals ?? []));
       first = false;
     }
     if (!offer?.consumed.has(i) && !boxedWithPrev.has(i) && !consultSkip.has(i)) {

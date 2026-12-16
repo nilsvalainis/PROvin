@@ -652,6 +652,7 @@ export async function sendReportReadyEmail(opts: {
           ...(opts.audit?.corrected ? { corrected: true } : {}),
           ...(opts.audit?.consult && !b2b ? { consult: true } : {}),
           ...(contractNote ? { contractNote: true } : {}),
+          ...(!opts.audit && !b2b && extras?.signals?.length ? { signals: extras.signals } : {}),
         },
       }),
       from: b2b ? getB2bMailFromAddress() : undefined,

@@ -913,6 +913,8 @@ export type DealerSignalPdfRow = {
   /** `tone === "red"` (saderībai). */
   alert: boolean;
   tone: DealerSignalTone;
+  /** Foto signāliem: aptuvenais bilžu skaits (ja zināms). */
+  photos?: number;
 };
 
 /** PDF rindas: tikai ieslēgts + ķeksēts; viens uz tipu. Tukšs -> sadaļas nav. */
@@ -933,6 +935,9 @@ export function dealerSignalsPdfRows(
       text: dealerSignalText(item, lang, translated?.[key]),
       alert: tone === "red",
       tone,
+      ...(isDealerSignalPhotoKind(item.kind) && normalizeDealerSignalPhotoCount(item.photos)
+        ? { photos: normalizeDealerSignalPhotoCount(item.photos) }
+        : {}),
     };
   };
   for (const kind of DEALER_SIGNAL_KINDS) {
