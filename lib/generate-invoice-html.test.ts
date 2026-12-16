@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildInvoiceHtml, toInvoiceOrderPayload } from "@/lib/generate-invoice-html";
+import { buildInvoicePdfBytes } from "@/lib/invoice-pdf";
 
 describe("invoice HTML buyer requisites", () => {
   it("prints company requisites in the client block", () => {
@@ -70,3 +71,76 @@ describe("invoice HTML buyer requisites", () => {
   });
 });
 
+
+const baseOrder = {
+  id: "cs_test_design",
+  created: 1_700_000_000,
+  amountTotal: 9999,
+  currency: "EUR",
+  customerEmail: "demo@provin.lv",
+  customerDetailsEmail: "demo@provin.lv",
+  vin: "WVWZZZ3CZWE123456",
+  customerName: "Jānis Bērziņš",
+};
+
+describe("PROVIN rēķina jaunais dizains (makets A, 16.12)", () => {
+  it("nav krāsaina teksta, tumšu fonu, gradientu, ēnu un sānjoslu", () => {
+    const html = buildInvoiceHtml(toInvoiceOrderPayload({ ...baseOrder, companyName: "SIA Demo", companyReg: "40000000000" }, "PRV-2026-0100"));
+    const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+    expect(css).not.toMatch(/gradient|box-shadow|border-left|border-right:\s*[2-9]px/);
+    expect(css).not.toContain("--inv-accent");
+    // fona krāsas: tikai balta vai statusa punkta zaļā
+    const bgs = [...css.matchAll(/background:([^;}]+)/g)].map((m) => m[1].trim());
+    for (const b of bgs) expect(["#fff", "var(--inv-green)", "var(--inv-line)"]).toContain(b);
+    // teksta krāsas: tikai tinte vai pelēks (CSS mainīgie), nekādu zilu/sarkanu
+    const colors = [...css.matchAll(/(?:^|[;{\s])color:([^;}]+)/g)].map((m) => m[1].trim());
+    for (const c of colors) expect(["var(--inv-ink)", "var(--inv-muted)"]).toContain(c);
+    // zils tikai logo VIN daļā
+    expect(html.match(/#0061d2/gi)?.length ?? 0).toBeLessThanOrEqual(1);
+    expect(html).toContain('fill="#000000">PRO</tspan>');
+    expect(html).toContain("Apmaksāts ar karti");
+  });
+
+  it("privātpersonai nav sniedzēja PVN reģ. nr.; uzņēmumam ir", () => {
+    const priv = buildInvoiceHtml(toInvoiceOrderPayload(baseOrder, "PRV-2026-0101"));
+    expect(priv).not.toContain("PVN reģ. nr.");
+    const biz = buildInvoiceHtml(
+      toInvoiceOrderPayload({ ...baseOrder, companyName: "SIA Demo", companyReg: "40000000000", companyVat: "LV40000000000", companyAddress: "Rīga" }, "PRV-2026-0102"),
+    );
+    expect(biz).toContain("PVN reģ. nr.: LV09118711109");
+    expect(biz).toContain("PVN nr.: LV40000000000");
+  });
+
+  it("obligātie lauki un «aizstāj rēķinu» piezīme saglabāti", () => {
+    const html = buildInvoiceHtml({
+      ...toInvoiceOrderPayload(baseOrder, "PRV-2026-0103"),
+      replacesInvoiceNote: "PRV-2026-0090",
+    });
+    for (const needle of ["PRV-2026-0103", "Rēķina Nr.", "Datums", "Pakalpojuma sniedzējs", "Klients", "Nils Valainis", "09118711109", "WVWZZZ3CZWE123456", "Starpsumma", "PVN likme", ">Kopā<", "139.²", "Šis rēķins aizstāj iepriekš izrakstīto rēķinu: PRV-2026-0090"]) {
+      expect(html).toContain(needle);
+    }
+  });
+
+  it("B2B maka papildināšana: bez .LV, bez VIN, bez PVN likmes", () => {
+    const html = buildInvoiceHtml(toInvoiceOrderPayload({ ...baseOrder, vin: null, companyName: "SIA Salons" }, "IRS-2026-0007", "b2b_topup"));
+    expect(html).not.toContain("PROVIN.LV");
+    expect(html).not.toContain(".LV</tspan>");
+    expect(html).not.toContain("Transportlīdzekļa VIN");
+    expect(html).not.toContain("PVN likme");
+    expect(html).not.toContain("PVN reģ. nr.");
+    expect(html).toContain("Konta papildināšana");
+    expect(html).toContain("IRS-2026-0007");
+  });
+
+  it("PDF ģenerējas (privāts, uzņēmums, B2B)", async () => {
+    for (const o of [
+      toInvoiceOrderPayload(baseOrder, "PRV-2026-0104"),
+      { ...toInvoiceOrderPayload({ ...baseOrder, companyName: "SIA Demo", companyReg: "40000000000" }, "PRV-2026-0105"), replacesInvoiceNote: "PRV-2026-0001" },
+      toInvoiceOrderPayload({ ...baseOrder, vin: null, companyName: "SIA Salons" }, "IRS-2026-0008", "b2b_topup"),
+    ]) {
+      const bytes = await buildInvoicePdfBytes(o);
+      expect(Buffer.from(bytes.slice(0, 4)).toString()).toBe("%PDF");
+      expect(bytes.length).toBeGreaterThan(5000);
+    }
+  });
+});

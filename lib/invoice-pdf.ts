@@ -13,9 +13,11 @@ import {
 } from "@/lib/b2b-topup-invoice";
 import { getCompanyLegal, getCompanyPublicBrand } from "@/lib/company";
 import {
-  buildInvoiceServiceLineDescription,
+  buildInvoiceServiceLineParts,
   getInvoicePvnFooterText,
   invoiceBuyerFromOrder,
+  invoicePaymentStatusText,
+  invoiceSellerVatLine,
   type InvoiceOrderPayload,
 } from "@/lib/generate-invoice-html";
 import { invoiceBuyerLines, invoiceReplacesNoteLine } from "@/lib/invoice-buyer";
@@ -65,11 +67,13 @@ function lineHeight(size: number): number {
   return Math.round(size * 1.38);
 }
 
+/** Maketa A palete: zils tikai logo «VIN»; viss pārējais melns/pelēks, zaļš tikai statusa punkts. */
 const ACCENT_PROVIN = rgb(0 / 255, 97 / 255, 210 / 255);
 const WORDMARK_BLACK = rgb(0, 0, 0);
 const INK = rgb(29 / 255, 29 / 255, 31 / 255);
 const MUTED = rgb(110 / 255, 110 / 255, 115 / 255);
-const LINE = rgb(0.91, 0.91, 0.93);
+const LINE = rgb(229 / 255, 229 / 255, 234 / 255);
+const STATUS_GREEN = rgb(30 / 255, 158 / 255, 87 / 255);
 
 type Ctx = {
   pdfDoc: PDFDocument;
@@ -105,33 +109,42 @@ function drawParagraph(ctx: Ctx, text: string, size: number, color = INK, f?: PD
   }
 }
 
-/** B2B: PROVIN vārdzīme bez .LV (PRO melns, VIN zils). */
-function drawProvinWordmark(ctx: Ctx, size: number, includeLvSuffix: boolean) {
-  ensureSpace(ctx, lineHeight(size));
+/** PROVIN vārdzīme (PRO melns, VIN zils, .LV melns); B2B bez .LV. */
+function drawProvinWordmarkAt(ctx: Ctx, x0: number, y: number, size: number, includeLvSuffix: boolean) {
   const parts: Array<[string, ReturnType<typeof rgb>]> = [
     ["PRO", WORDMARK_BLACK],
     ["VIN", ACCENT_PROVIN],
     ...(includeLvSuffix ? [[".LV", WORDMARK_BLACK] as [string, ReturnType<typeof rgb>]] : []),
   ];
-  let x = ctx.margin;
+  let x = x0;
   for (const [text, color] of parts) {
-    ctx.page.drawText(text, { x, y: ctx.y, size, font: ctx.fontBold, color });
+    ctx.page.drawText(text, { x, y, size, font: ctx.fontBold, color });
     x += ctx.fontBold.widthOfTextAtSize(text, size);
   }
-  ctx.y -= lineHeight(size);
+}
+
+function drawLabel(ctx: Ctx, text: string, x: number, y: number) {
+  ctx.page.drawText(text.toUpperCase(), { x, y, size: 6.8, font: ctx.fontBold, color: MUTED });
+}
+
+function drawRight(ctx: Ctx, text: string, rightX: number, y: number, size: number, f: PDFFont, color = INK) {
+  ctx.page.drawText(text, { x: rightX - f.widthOfTextAtSize(text, size), y, size, font: f, color });
+}
+
+function hline(ctx: Ctx, x1: number, x2: number, y: number, color: ReturnType<typeof rgb>, thickness = 0.75) {
+  ctx.page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness, color });
 }
 
 export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<Uint8Array> {
   const topup = order.variant === "b2b_topup";
   const legal = getCompanyLegal();
   const brand = getCompanyPublicBrand();
-  const lineDesc = topup ? B2B_TOPUP_INVOICE.serviceLine : buildInvoiceServiceLineDescription(order);
+  const line = topup ? { title: B2B_TOPUP_INVOICE.serviceLine, sub: "" } : buildInvoiceServiceLineParts(order);
   const pvnFooter = topup ? getB2bTopupInvoicePvnNote() : getInvoicePvnFooterText();
   const money = formatMoneyEur(order.amountTotal, order.currency);
   const vin = order.vin?.trim() || "-";
   const buyerLines = invoiceBuyerLines(invoiceBuyerFromOrder(order));
   const invoiceNo = order.invoiceNumber;
-  const accent = ACCENT_PROVIN;
 
   const dateFmt = new Intl.DateTimeFormat("lv-LV", {
     dateStyle: "long",
@@ -148,8 +161,9 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
 
   const pageW = 595;
   const pageH = 842;
-  const margin = 48;
+  const margin = 42;
   const contentW = pageW - margin * 2;
+  const right = pageW - margin;
 
   const ctx: Ctx = {
     pdfDoc,
@@ -160,162 +174,130 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
     pageH,
     font,
     fontBold,
-    y: pageH - margin,
+    y: pageH - 50,
   };
 
-  drawTextLine(ctx, "RĒĶINS", 11, { font: fontBold, color: MUTED });
-  ctx.y -= 2;
-  if (topup) {
-    ctx.y -= 10;
-    drawProvinWordmark(ctx, 22, false);
-  } else drawTextLine(ctx, brand, 20, { font: fontBold, color: accent });
-  ctx.y -= 8;
-  drawTextLine(ctx, `Rēķina Nr.: ${invoiceNo}`, 10);
-  drawTextLine(ctx, `Datums: ${invoiceDate}`, 10);
-  const replacesLine = invoiceReplacesNoteLine(order.replacesInvoiceNote);
-  if (replacesLine) drawParagraph(ctx, replacesLine, 10);
-  ctx.y -= 10;
+  /* Galvene: logo kreisajā pusē, «Rēķins» labajā. */
+  drawProvinWordmarkAt(ctx, margin, ctx.y - 20, 24, !topup);
+  drawRight(ctx, "Rēķins", right, ctx.y - 20, 23, fontBold);
+  ctx.y -= 52;
 
-  ctx.page.drawLine({
-    start: { x: margin, y: ctx.y },
-    end: { x: pageW - margin, y: ctx.y },
-    thickness: 2,
-    color: accent,
-  });
+  /* Meta josla: Nr., datums, maksājums. */
+  hline(ctx, margin, right, ctx.y, INK);
+  const colX = [margin, margin + contentW * 0.27, margin + contentW * 0.65];
+  drawLabel(ctx, "Rēķina Nr.", colX[0], ctx.y - 17);
+  ctx.page.drawText(invoiceNo, { x: colX[0], y: ctx.y - 31, size: 10, font: fontBold, color: INK });
+  drawLabel(ctx, "Datums", colX[1], ctx.y - 17);
+  ctx.page.drawText(invoiceDate, { x: colX[1], y: ctx.y - 31, size: 9.5, font, color: INK });
+  drawLabel(ctx, "Maksājums", colX[2], ctx.y - 17);
+  ctx.page.drawCircle({ x: colX[2] + 3, y: ctx.y - 28.5, size: 2.6, color: STATUS_GREEN });
+  ctx.page.drawText(invoicePaymentStatusText(topup), { x: colX[2] + 11, y: ctx.y - 31, size: 9, font, color: INK });
+  ctx.y -= 44;
+  hline(ctx, margin, right, ctx.y, LINE);
+  ctx.y -= 4;
+
+  const replacesLine = invoiceReplacesNoteLine(order.replacesInvoiceNote);
+  if (replacesLine) {
+    ctx.y -= 10;
+    drawParagraph(ctx, replacesLine, 8.5, MUTED);
+  }
   ctx.y -= 24;
 
-  drawTextLine(ctx, "Pakalpojuma sniedzējs", 9, { font: fontBold, color: MUTED });
-  if (topup) {
-    drawParagraph(ctx, b2bTopupInvoiceProviderLine(), 10);
-    for (const line of b2bTopupInvoiceSellerExtraLines()) {
-      drawParagraph(ctx, line, 10);
-    }
-  } else {
-    drawParagraph(ctx, brand, 10);
-    if (legal.legalName) drawParagraph(ctx, legal.legalName, 10);
-    if (legal.regNo) drawParagraph(ctx, `Reģ. Nr.: ${legal.regNo}`, 10);
-    if (legal.legalAddress) drawParagraph(ctx, legal.legalAddress, 10);
-  }
+  /* Sniedzējs un klients divās kolonnās. */
+  const sellerLines: string[] = topup
+    ? [b2bTopupInvoiceProviderLine(), ...b2bTopupInvoiceSellerExtraLines()]
+    : ([
+        brand,
+        legal.legalName || null,
+        legal.regNo ? `Reģ. Nr.: ${legal.regNo}` : null,
+        legal.legalAddress || null,
+        invoiceSellerVatLine(order),
+      ].filter(Boolean) as string[]);
+  const clientLines: string[] = buyerLines.length ? [...buyerLines] : ["-"];
+  if (!topup) clientLines.push(`Transportlīdzekļa VIN: ${vin}`);
+  const colW = contentW / 2 - 20;
+  const clientX = margin + contentW / 2 + 20;
+  const wrapped = (lines: string[]) => lines.flatMap((l) => wrapText(l, font, 9.5, colW));
+  const sellerW = wrapped(sellerLines);
+  const clientW = wrapped(clientLines);
+  const lh = lineHeight(9.5);
+  drawLabel(ctx, "Pakalpojuma sniedzējs", margin, ctx.y);
+  drawLabel(ctx, "Klients", clientX, ctx.y);
+  const blockTop = ctx.y - 14;
+  sellerW.forEach((l, k) => ctx.page.drawText(l, { x: margin, y: blockTop - k * lh, size: 9.5, font, color: INK }));
+  clientW.forEach((l, k) => ctx.page.drawText(l, { x: clientX, y: blockTop - k * lh, size: 9.5, font, color: INK }));
+  ctx.y = blockTop - Math.max(sellerW.length, clientW.length) * lh - 26;
+
+  /* Tabula: virsraksti ar melnu līniju zem, rinda ar plānu līniju. */
+  const cQty = right - 210;
+  const cPrice = right - 105;
+  const descMaxW = cQty - margin - 30;
+  ensureSpace(ctx, 200);
+  const titleLines = wrapText(line.title, fontBold, 10.5, descMaxW);
+  const subLines = line.sub ? wrapText(line.sub, font, 8.5, descMaxW) : [];
+  ctx.page.drawText("APRAKSTS", { x: margin, y: ctx.y, size: 6.8, font: fontBold, color: MUTED });
+  drawRight(ctx, "DAUDZ.", cQty + 30, ctx.y, 6.8, fontBold, MUTED);
+  drawRight(ctx, "CENA", cPrice + 40, ctx.y, 6.8, fontBold, MUTED);
+  drawRight(ctx, "SUMMA", right, ctx.y, 6.8, fontBold, MUTED);
   ctx.y -= 8;
-
-  drawTextLine(ctx, "Klients", 9, { font: fontBold, color: MUTED });
-  if (buyerLines.length) {
-    for (const line of buyerLines) {
-      drawParagraph(ctx, line, 10);
-    }
-  } else {
-    drawParagraph(ctx, "-", 10);
+  hline(ctx, margin, right, ctx.y, INK);
+  let ry = ctx.y - 20;
+  const rowTop = ry;
+  for (const t of titleLines) {
+    ctx.page.drawText(t, { x: margin, y: ry, size: 10.5, font: fontBold, color: INK });
+    ry -= lineHeight(10.5);
   }
-  if (!topup) drawParagraph(ctx, `Transportlīdzekļa VIN: ${vin}`, 10);
-  ctx.y -= 12;
-
-  drawTextLine(ctx, "Preces / pakalpojumi", 9, { font: fontBold, color: MUTED });
-  const descMaxW = contentW * 0.5;
-  const descLines = wrapText(lineDesc, font, 10, descMaxW);
-  const lh10 = lineHeight(10);
-  const rowBodyH = Math.max(28, descLines.length * lh10 + 18);
-  const rowTotalH = rowBodyH + 22;
-  ensureSpace(ctx, rowTotalH + 80);
-  const tableTop = ctx.y;
-  ctx.page.drawRectangle({
-    x: margin,
-    y: tableTop - rowTotalH,
-    width: contentW,
-    height: rowTotalH,
-    color: rgb(0.98, 0.98, 0.99),
-    borderColor: LINE,
-    borderWidth: 1,
-  });
-  const hPad = 10;
-  const tBase = tableTop - 17;
-  ctx.page.drawText("Apraksts", { x: margin + hPad, y: tBase, size: 9, font: fontBold, color: MUTED });
-  ctx.page.drawText("Daudz.", {
-    x: margin + contentW * 0.55,
-    y: tBase,
-    size: 9,
-    font: fontBold,
-    color: MUTED,
-  });
-  ctx.page.drawText("Summa", {
-    x: margin + contentW * 0.78,
-    y: tBase,
-    size: 9,
-    font: fontBold,
-    color: MUTED,
-  });
-
-  const bodyTopY = tableTop - 42;
-  let lineY = bodyTopY;
-  for (const ln of descLines) {
-    ctx.page.drawText(ln, { x: margin + hPad, y: lineY, size: 10, font, color: INK });
-    lineY -= lh10;
+  for (const t of subLines) {
+    ctx.page.drawText(t, { x: margin, y: ry, size: 8.5, font, color: MUTED });
+    ry -= lineHeight(8.5);
   }
-  const qtyY = bodyTopY;
-  ctx.page.drawText("1", {
-    x: margin + contentW * 0.55,
-    y: qtyY,
-    size: 10,
-    font,
-    color: INK,
-  });
-  ctx.page.drawText(money, {
-    x: margin + contentW * 0.78,
-    y: qtyY,
-    size: 10,
-    font,
-    color: INK,
-  });
+  drawRight(ctx, "1", cQty + 30, rowTop, 10, font);
+  drawRight(ctx, money, cPrice + 40, rowTop, 10, font);
+  drawRight(ctx, money, right, rowTop, 10, font);
+  ctx.y = ry - 6;
+  hline(ctx, margin, right, ctx.y, LINE);
 
-  ctx.y = tableTop - rowTotalH - 8;
-
-  const boxH = topup ? 86 : 112;
-  const boxW = contentW * 0.52;
-  const boxLeft = margin + contentW * 0.48;
-  ensureSpace(ctx, boxH + 40);
-  const sumTop = ctx.y;
-  ctx.page.drawRectangle({
-    x: boxLeft,
-    y: sumTop - boxH,
-    width: boxW,
-    height: boxH,
-    borderColor: LINE,
-    borderWidth: 1,
-    color: rgb(1, 1, 1),
-  });
-  const pad = 16;
-  let sy = sumTop - 22;
-  ctx.page.drawText("Starpsumma", { x: boxLeft + pad, y: sy, size: 11, font, color: MUTED });
-  ctx.page.drawText(money, {
-    x: boxLeft + boxW - pad - font.widthOfTextAtSize(money, 11),
-    y: sy,
-    size: 11,
-    font,
-    color: INK,
-  });
+  /* Kopsavilkums: tikai tipogrāfija, bez laukumiem. */
+  const sumW = 225;
+  const sumL = right - sumW;
+  ctx.y -= 24;
+  ctx.page.drawText("Starpsumma", { x: sumL, y: ctx.y, size: 9.5, font, color: MUTED });
+  drawRight(ctx, money, right, ctx.y, 9.5, font);
+  ctx.y -= 9;
+  hline(ctx, sumL, right, ctx.y, LINE);
   if (!topup) {
-    sy -= 26;
-    ctx.page.drawText("PVN likme", { x: boxLeft + pad, y: sy, size: 10, font, color: MUTED });
-    const pvnLab = "0%";
-    ctx.page.drawText(pvnLab, {
-      x: boxLeft + boxW - pad - font.widthOfTextAtSize(pvnLab, 10),
-      y: sy,
-      size: 10,
-      font,
-      color: INK,
-    });
+    ctx.y -= 16;
+    ctx.page.drawText("PVN likme", { x: sumL, y: ctx.y, size: 9.5, font, color: MUTED });
+    drawRight(ctx, "0%", right, ctx.y, 9.5, font);
+    ctx.y -= 9;
+    hline(ctx, sumL, right, ctx.y, LINE);
   }
-  sy -= 30;
-  ctx.page.drawText("Kopā", { x: boxLeft + pad, y: sy, size: 14, font: fontBold, color: INK });
-  ctx.page.drawText(money, {
-    x: boxLeft + boxW - pad - fontBold.widthOfTextAtSize(money, 14),
-    y: sy,
-    size: 14,
-    font: fontBold,
-    color: accent,
-  });
-  ctx.y = sumTop - boxH - 18;
+  ctx.y -= 18;
+  hline(ctx, sumL, right, ctx.y + 6, INK);
+  ctx.y -= 12;
+  ctx.page.drawText("Kopā".toUpperCase(), { x: sumL, y: ctx.y, size: 7.5, font: fontBold, color: MUTED });
+  drawRight(ctx, money, right, ctx.y - 1, 20, fontBold);
+  ctx.y -= 28;
 
-  if (pvnFooter) drawParagraph(ctx, pvnFooter, 8, MUTED);
+  /* Kājene: juridiskā piezīme un kontakti. */
+  ensureSpace(ctx, 80);
+  if (topup) {
+    ctx.y -= 6;
+    drawParagraph(ctx, pvnFooter, 8, MUTED);
+  } else {
+    const footLines = wrapText(pvnFooter, font, 7.5, contentW);
+    const footH = footLines.length * lineHeight(7.5) + 34;
+    const footTop = Math.min(ctx.y - 16, margin + footH);
+    let fy = footTop;
+    hline(ctx, margin, right, fy + 10, LINE);
+    for (const l of footLines) {
+      ctx.page.drawText(l, { x: margin, y: fy - 4, size: 7.5, font, color: MUTED });
+      fy -= lineHeight(7.5);
+    }
+    fy -= 8;
+    ctx.page.drawText(brand, { x: margin, y: fy, size: 8, font, color: MUTED });
+    drawRight(ctx, "info@provin.lv  ·  +371 29 502 039  ·  provin.lv", right, fy, 8, font, MUTED);
+  }
 
   return pdfDoc.save();
 }

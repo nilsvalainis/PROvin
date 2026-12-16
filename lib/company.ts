@@ -33,3 +33,8 @@ export function getCompanyPublicBrand(): string {
   const b = process.env.NEXT_PUBLIC_COMPANY_PUBLIC_BRAND?.trim();
   return b || "PROVIN.LV";
 }
+
+/** PROVIN pakalpojuma sniedzēja PVN reģ. nr. (PVN īpašais režīms, 139.² pants); rāda uzņēmuma rēķinos. */
+export function getCompanyVatNo(): string {
+  return process.env.NEXT_PUBLIC_COMPANY_VAT_NO?.trim() || "LV09118711109";
+}
