@@ -62,26 +62,27 @@ describe("e-pasti variants A", () => {
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot;<br/>Otrā rinda");
   });
 
-  it("piedāvājums - strukturēts bloks ar pogu uz esošo /papildinajums/ saiti", () => {
+  it("piedāvājums (A5a) - kartīte ar pogu uz esošo /papildinajums/ saiti, cena tikai pogā", () => {
     const html = readyWithOffer();
     expect(html).toContain(`href="${OFFER_URL}"`);
-    expect(html).toContain("Pasūtīt pilno auditu par 75,00&nbsp;€");
-    expect(html).toContain("Jau samaksāts (dīlera dati)");
-    expect(html).toContain("24,99&nbsp;€");
-    expect(html).toContain("Kopā PROVIN AUDITS");
-    expect(html).toContain("99,99&nbsp;€");
+    expect(html).toContain("PROVIN AUDITS šim auto");
+    expect(html).toContain("Pasūtīt PROVIN AUDITU - 75,00&nbsp;€");
+    expect(html).toContain("Dīlera datu maksa jau ieskaitīta");
     expect(html).toContain("Saite derīga līdz 22.12.2026");
-    // Cenu rindas un «Apmaksāt:» rinda vairs nav kā teksts.
+    // Nav cenu tabulas ar lielo «Kopā» summu; «Apmaksāt:» rinda nav kā teksts.
+    expect(html).not.toContain("Kopā");
+    expect(html).not.toContain("Jau samaksāts");
+    expect(html).not.toContain("99,99");
     expect(html).not.toContain("Apmaksāt: ");
     expect(html).not.toContain("Piemaksa: 75,00 €");
   });
 
-  it("statusa karte, fakti un pielikuma kartīte", () => {
+  it("statusa bloks (A5a), faktu flīzes un pielikuma kartīte", () => {
     const html = readyWithOffer();
-    expect(html).toContain("Oficiālā dīlera dati");
-    expect(html).toContain("Atskaite gatava");
+    expect(html).toContain("Dīlera dati");
+    expect(html).toContain("Dati gatavi");
+    expect(html).toContain("check-k.png");
     expect(html).toContain(VIN);
-    expect(html).toContain("22.11.2026");
     expect(html).toContain("servisa ieraksti");
     expect(html).toContain(`OFICIALA_DILERA_DATI_${VIN}.pdf`);
     expect(html).toContain("PDF · 1,4 MB");
@@ -122,7 +123,7 @@ describe("e-pasti variants A", () => {
       expect(html).not.toMatch(/<svg/i);
       expect(html).not.toMatch(/<script/i);
       const imgs = [...html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
-      for (const src of imgs) expect(src).toMatch(new RegExp(`^${EMAIL_ICON_BASE_URL.replace(/\./g, "\\.")}/[a-z]+\\.png$`));
+      for (const src of imgs) expect(src).toMatch(new RegExp(`^${EMAIL_ICON_BASE_URL.replace(/\./g, "\\.")}/[a-z-]+\\.png$`));
     }
   });
 

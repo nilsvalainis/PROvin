@@ -22,7 +22,22 @@ import {
 
 export const EMAIL_ICON_BASE_URL = "https://www.provin.lv/email";
 
-export type EmailIconName = "check" | "refund" | "doc" | "shield" | "gavel" | "search" | "star";
+export type EmailIconName =
+  | "check"
+  | "refund"
+  | "doc"
+  | "shield"
+  | "gavel"
+  | "search"
+  | "star"
+  // Tumšās (melnās) ikonas pelēkā aplī - «Dati gatavi» makets A5a (16.12.2026).
+  | "check-k"
+  | "shield-k"
+  | "gavel-k"
+  | "search-k"
+  | "doc-k"
+  | "alert-k"
+  | "photo-k";
 
 /** Gaišā režīma krāsas (inline). Tumšās - tikai caur <style> klasēm. */
 export const EMAIL_COLORS = {
@@ -245,44 +260,91 @@ export function formatEmailFileSize(bytes: number | null | undefined): string {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
 
-export type EmailOfferBenefit = { icon: EmailIconName; title: string; sub: string };
+export type EmailOfferRowItem = {
+  icon: EmailIconName;
+  title: string;
+  sub: string;
+  /** Etiķete labajā pusē (pelēka, ar mazu pilnkrāsas punktu); tukša - nerāda. */
+  tag?: string;
+  dot?: "yellow" | "blue" | "red" | "grey";
+};
 
 export type EmailOfferBlock = {
   eyebrow: string;
   title: string;
   lead: string;
-  benefits: readonly EmailOfferBenefit[];
-  /** Cenu tabulas rindas; pēdējā - treknā «Kopā». */
-  prices: readonly { label: string; value: string }[];
+  rows: readonly EmailOfferRowItem[];
   ctaHref: string;
   ctaLabel: string;
   note?: string | null;
+  /** Izsoļu arhīvs: «Jau samaksāts (…)» rinda virs pogas (melns / pelēks teksts, bez kopsummas). */
+  paid?: { label: string; value: string } | null;
 };
 
+/** Pilnkrāsas punkts etiķetē (span 10x10, fona krāsa + apaļš). Teksts nekad nav krāsains. */
+export const EMAIL_DOT_COLORS = { yellow: "#f59e0b", blue: "#2563eb", red: "#dc2626", grey: "#9aa1ac" } as const;
+export function emailDot(color: keyof typeof EMAIL_DOT_COLORS): string {
+  const c = EMAIL_DOT_COLORS[color];
+  return `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background-color:${c};font-size:0;line-height:0;vertical-align:middle;">&nbsp;</span>`;
+}
+
+/** Pelēks aplis (40 px) ar tumšu ikonu. */
+function emailIconCircle(icon: EmailIconName): string {
+  return `<table ${TABLE}><tr><td width="40" height="40" align="center" valign="middle" bgcolor="${C.bg}" style="width:40px;height:40px;border-radius:999px;background-color:${C.bg};">${emailIconImg(icon, 20)}</td></tr></table>`;
+}
+
+export type EmailStatusPlain = {
+  icon: EmailIconName;
+  eyebrow: string;
+  title: string;
+  car?: string | null;
+  vin?: string | null;
+};
+
+/** Statusa bloks makets A5a: balts, plāna pelēka mala, pelēks aplis ar ķeksi, melns teksts. */
+export function emailStatusPlainRow(o: EmailStatusPlain): string {
+  const car = (o.car ?? "").trim();
+  const vin = (o.vin ?? "").trim();
+  const sub = [car ? escHtml(car) : "", vin ? `VIN <span style="font-family:${MONO};letter-spacing:0.3px;">${escHtml(vin)}</span>` : ""]
+    .filter(Boolean)
+    .join(" · ");
+  return `<tr><td class="m-pad" style="padding:22px 36px 0;"><table ${TABLE} width="100%" class="c-line" style="border:1px solid ${C.line};border-radius:14px;"><tr>
+<td width="40" valign="top" style="padding:18px 0 18px 18px;">${emailIconCircle(o.icon)}</td>
+<td valign="top" style="padding:16px 18px 16px 14px;font-family:${F};">
+<p class="c-mut" style="margin:0 0 2px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${C.mut};">${escHtml(o.eyebrow)}</p>
+<p class="c-ink" style="margin:0;font-size:18px;line-height:24px;font-weight:700;letter-spacing:-0.3px;color:${C.ink};">${escHtml(o.title)}</p>${
+    sub ? `\n<p class="c-mut" style="margin:4px 0 0;font-size:13px;line-height:20px;color:${C.mut};">${sub}</p>` : ""
+  }
+</td></tr></table></td></tr>`;
+}
+
+/**
+ * Piedāvājuma kartīte makets A5a: eyebrow + virsraksts + ievads, rindas (pelēka ikona aplī, treknrakstā melns
+ * nosaukums, pelēks apraksts, labajā pusē pelēka etiķete ar mazu krāsainu punktu), zila poga, sīks teksts.
+ * Nekādas kopsummas. Visi burti melni / pelēki; krāsa tikai punktā un zilajā pogā.
+ */
 export function emailOfferRow(o: EmailOfferBlock): string {
-  const benefits = o.benefits
-    .map(
-      (b) =>
-        `<table ${TABLE} width="100%" style="margin:0 0 12px;"><tr><td width="40" valign="top"><table ${TABLE}><tr><td class="c-tint" width="40" height="40" align="center" valign="middle" bgcolor="${C.tint}" style="width:40px;height:40px;border-radius:999px;background-color:${C.tint};">${emailIconImg(b.icon, 20)}</td></tr></table></td><td valign="middle" style="padding-left:12px;font-family:${F};"><p class="c-ink" style="margin:0;font-size:15px;line-height:20px;font-weight:600;color:${C.ink};">${escHtml(b.title)}</p><p class="c-mut" style="margin:2px 0 0;font-size:13px;line-height:18px;color:${C.mut};">${escHtml(b.sub)}</p></td></tr></table>`,
-    )
-    .join("");
-  const n = o.prices.length;
-  const priceRows = o.prices
-    .map((p, i) => {
-      const last = i === n - 1;
-      const border = last ? "" : `border-bottom:1px solid ${C.line};`;
-      const lineCls = last ? "" : " c-line";
-      const size = last ? "16px" : "14px";
-      return `<tr><td class="${last ? "c-ink" : "c-mut"}${lineCls}" style="padding:10px 0;${border}font-family:${F};font-size:${size};font-weight:${last ? "700" : "400"};color:${last ? C.ink : C.mut};">${escHtml(p.label)}</td><td align="right" class="c-ink${lineCls}" style="padding:10px 0;${border}font-family:${F};font-size:${size};font-weight:${last ? "700" : "600"};color:${C.ink};white-space:nowrap;">${escHtml(p.value).replace(/ €/g, "&nbsp;€")}</td></tr>`;
+  const rows = o.rows
+    .map((r) => {
+      const tag = (r.tag ?? "").trim();
+      const tagCell = tag
+        ? `<td valign="top" align="right" style="padding:1px 0 0 10px;font-family:${F};"><span class="c-tile c-ink" style="display:inline-block;white-space:nowrap;background-color:#eef0f3;border-radius:999px;padding:4px 10px;font-size:12px;line-height:16px;font-weight:600;color:#2a2d34;">${emailDot(r.dot ?? "grey")}&nbsp;${escHtml(tag)}</span></td>`
+        : "";
+      const sub = r.sub.trim()
+        ? `<p class="c-mut" style="margin:2px 0 0;font-size:13px;line-height:18px;color:${C.mut};">${escHtml(r.sub)}</p>`
+        : "";
+      return `<table ${TABLE} width="100%" style="margin:0 0 12px;"><tr><td width="40" valign="top">${emailIconCircle(r.icon)}</td><td valign="top" style="padding:0 0 0 12px;font-family:${F};"><p class="c-ink" style="margin:0;font-size:15px;line-height:20px;font-weight:600;color:${C.ink};">${escHtml(r.title)}</p>${sub}</td>${tagCell}</tr></table>`;
     })
     .join("");
-  const priceTable = n ? `<table ${TABLE} width="100%">${priceRows}</table>${emailSpacer(18)}` : "";
+  const paidRow = o.paid
+    ? `<table ${TABLE} width="100%" class="c-line" style="margin:4px 0 14px;border-top:1px solid ${C.line};"><tr><td class="c-mut" style="padding:10px 0 0;font-family:${F};font-size:14px;line-height:20px;color:${C.mut};">${escHtml(o.paid.label)}</td><td align="right" class="c-ink" style="padding:10px 0 0;font-family:${F};font-size:14px;line-height:20px;font-weight:600;color:${C.ink};white-space:nowrap;">${escHtml(o.paid.value).replace(/ €/g, "&nbsp;€")}</td></tr></table>`
+    : "";
   const inner = `<p class="c-mut" style="margin:0 0 4px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${C.mut};">${escHtml(o.eyebrow)}</p>
 <p class="c-ink" style="margin:0 0 6px;font-size:19px;line-height:26px;font-weight:700;letter-spacing:-0.3px;color:${C.ink};">${escHtml(o.title)}</p>
-<p class="c-mut" style="margin:0 0 18px;font-size:14px;line-height:21px;color:${C.mut};">${escMultiline(o.lead)}</p>
-${benefits}${emailSpacer(6)}${priceTable}${emailButton(o.ctaHref, escHtml(o.ctaLabel).replace(/ €/g, "&nbsp;€"))}${
+<p class="c-mut" style="margin:0 0 16px;font-size:14px;line-height:21px;color:${C.mut};">${escMultiline(o.lead)}</p>
+${rows}${paidRow}${emailSpacer(4)}${emailButton(o.ctaHref, escHtml(o.ctaLabel).replace(/ €/g, "&nbsp;€"))}${
     o.note?.trim()
-      ? `\n<p class="c-mut" style="margin:10px 0 0;font-size:12px;line-height:18px;color:${C.mut};">${escHtml(o.note.trim())}</p>`
+      ? `\n<p class="c-mut" style="margin:10px 0 0;font-size:12px;line-height:18px;color:${C.mut};text-align:center;">${escHtml(o.note.trim())}</p>`
       : ""
   }`;
   return `<tr><td class="m-pad" style="padding:24px 36px 0;"><table ${TABLE} width="100%" class="c-line" style="border:1px solid ${C.line};border-radius:14px;"><tr><td class="m-pad2" style="padding:22px 22px 20px;font-family:${F};">${inner}</td></tr></table></td></tr>`;

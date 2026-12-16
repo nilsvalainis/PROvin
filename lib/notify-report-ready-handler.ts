@@ -12,6 +12,7 @@ import {
 import { deleteNotifyBlobUrls, fetchNotifyBlobAttachmentsForEmail } from "@/lib/email/notify-blob-attachments-fetch";
 import { isSmtpConfigured, sendReportReadyEmail, type ReportReadyMailAttachment } from "@/lib/email/send-transactional";
 import { loadReportEmailExtras } from "@/lib/email/dealer-email-context-server";
+import { parseEmailSignalRows } from "@/lib/email/dealer-email-signals";
 import { persistClientReportFromNotify } from "@/lib/partner-client-report-storage";
 import { readOrderDraft } from "@/lib/admin-order-draft-store";
 import { canNotifyClientOrder } from "@/lib/admin-notify-client-eligibility";
@@ -448,9 +449,13 @@ export async function handleNotifyReportReady(req: Request): Promise<NextRespons
     text: customMail?.text ?? null,
     draft,
   }).catch(() => null);
+  // Dīlera «Dati gatavi»: PDF «Signāli» rindas piedāvājuma kartītei (makets A5a) - tās aprēķina admina logs.
+  const dealerSignalRows = dealerSendInput && !mailB2b ? parseEmailSignalRows(dealerSendInput.signals) : [];
+  const emailContextBase =
+    dealerSignalRows.length > 0 ? { ...(emailContext ?? {}), signals: dealerSignalRows } : emailContext;
   // Līguma rinda kājenē (Nils 02.12) - tikai checkout ar `withdrawal_waiver_ack`, ne B2B.
   const emailContextWithContract =
-    order.withdrawalWaiverAck === true && !mailB2b ? { ...(emailContext ?? {}), contractNote: true } : emailContext;
+    order.withdrawalWaiverAck === true && !mailB2b ? { ...(emailContextBase ?? {}), contractNote: true } : emailContextBase;
 
   try {
     await sendReportReadyEmail({

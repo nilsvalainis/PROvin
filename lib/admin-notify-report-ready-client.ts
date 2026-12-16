@@ -1,5 +1,6 @@
 "use client";
 
+import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import { uploadNotifyPortfolioBlobs } from "@/lib/admin-notify-upload-portfolio-client";
 import type { ClientReportLang } from "@/lib/client-report-i18n";
 import type { AuditSendPdfKind } from "@/lib/audits-send-message";
@@ -62,7 +63,7 @@ export type NotifyReportReadyViaBlobInput = {
   customSubject?: string;
   customText?: string;
   /** Dīlera «Sūtīt klientam»: serveris ieraksta sūtījumu klienta saziņas žurnālā. */
-  dealerSend?: { situation: string; offer: boolean; review: boolean };
+  dealerSend?: { situation: string; offer: boolean; review: boolean; signals?: readonly EmailSignalRow[] };
   /** AUDITS «Sūtīt atskaiti» (jaunā forma): situācija, B2B diskrēts, konsultācijas bloks, PDF veids; serveris ieraksta žurnālā. */
   auditSend?: { situation: "ready" | "fixed"; b2b: boolean; consult: boolean; kind?: AuditSendPdfKind };
 };
