@@ -1,5 +1,6 @@
 "use client";
 
+import type { EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import { translateRegistryForeignTextsForPdf } from "@/lib/registry-foreign-text-client";
 import {
   applyFeedbackToFactFlags,
@@ -6826,7 +6827,7 @@ export function OrderDetailWorkspace({
     saveDropbox: boolean;
     customSubject: string;
     customText: string;
-    dealerSend?: { situation: string; offer: boolean; review: boolean };
+    dealerSend?: { situation: string; offer: boolean; review: boolean; signals?: readonly EmailSignalRow[] };
     auditSend?: AuditSendInput["auditSend"];
     confirmRecipientOverride?: boolean;
     /** Tas pats saturs nesen jau nosūtīts - admins apstiprināja vēlreiz. */
@@ -6908,7 +6909,7 @@ export function OrderDetailWorkspace({
     /** Dīlera «Sūtīt klientam» logs: admina rediģēts temats + teksts. */
     customSubject?: string;
     customText?: string;
-    dealerSend?: { situation: string; offer: boolean; review: boolean };
+    dealerSend?: { situation: string; offer: boolean; review: boolean; signals?: readonly EmailSignalRow[] };
     /** Dīlera «Sūtīt klientam»: papildu faili/bildes no loga (jau pārbaudīti logā). */
     extraFiles?: File[];
     /** AUDITS «Sūtīt atskaiti» (jaunā forma): situācija, B2B diskrēts, konsultācijas bloks + žurnāls. */

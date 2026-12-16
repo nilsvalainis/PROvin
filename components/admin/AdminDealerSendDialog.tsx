@@ -1,5 +1,6 @@
 "use client";
 
+import { dealerEmailSignalRows, type EmailSignalRow } from "@/lib/email/dealer-email-signals";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { runBgSendWithConfirms } from "@/lib/admin-bg-jobs-client";
@@ -114,7 +115,7 @@ export type DealerSendBridge = {
     subject: string;
     text: string;
     /** Serveris ieraksta sūtījumu klienta saziņas žurnālā. */
-    dealerSend?: { situation: DealerSendSituation; offer: boolean; review: boolean };
+    dealerSend?: { situation: DealerSendSituation; offer: boolean; review: boolean; signals?: readonly EmailSignalRow[] };
     /** Papildu faili/bildes e-pastā blakus dīlera PDF (Nils 27.11). */
     extraFiles?: File[];
   }) => Promise<{ sentTo: string; dealerMarks?: OrderClientMarks }>;
@@ -125,7 +126,7 @@ export type DealerSendBridge = {
     lang: ClientReportLang;
     subject: string;
     text: string;
-    dealerSend?: { situation: DealerSendSituation; offer: boolean; review: boolean };
+    dealerSend?: { situation: DealerSendSituation; offer: boolean; review: boolean; signals?: readonly EmailSignalRow[] };
     extraFiles?: File[];
     confirmRecipientOverride?: boolean;
     allowRepeat?: boolean;
@@ -386,7 +387,8 @@ export function AdminDealerSendDialog({
 
   // Labotā signālu teksta tulkojums klienta valodā (tas pats ceļš kā PDF); bez tā - standarta teksts klienta valodā.
   const signalsMissingKey = useMemo(() => {
-    if (!open || situation !== "no_data" || signalsCount === 0 || pdfLang === "lv") return "";
+    // «Datu nav» (signāli ziņā) un «Dati gatavi» (signāli piedāvājuma kartītē, makets A5a).
+    if (!open || (situation !== "no_data" && situation !== "ready") || signalsCount === 0 || pdfLang === "lv") return "";
     const missing = dealerSignalsMissingTranslations(signalsState, pdfLang);
     return Object.keys(missing).length > 0 ? JSON.stringify(missing) : "";
   }, [open, situation, signalsCount, signalsState, pdfLang]);
@@ -466,6 +468,17 @@ export function AdminDealerSendDialog({
   const sendFlags = () => {
     const sit: DealerSendSituation = situation === "archive" ? "no_data" : situation;
     return { situation: sit, offer: sit === "ready" && opts.offer, review: sit === "ready" && opts.review };
+  };
+
+  /**
+   * Sūtīšanai: karogi + (tikai «Dati gatavi» ar piedāvājumu, ne B2B) PDF «Signāli» rindas e-pasta piedāvājuma kartītei.
+   * Tās pašas rindas, ko PDF; piedāvājuma loģika nemainās (bez piedāvājuma signālu kartītes nav).
+   */
+  const sendPayload = () => {
+    const flags = sendFlags();
+    if (flags.situation !== "ready" || !flags.offer || b2b) return flags;
+    const signals = dealerEmailSignalRows(signalsState, pdfLang, signalsTr);
+    return signals.length > 0 ? { ...flags, signals } : flags;
   };
 
   /** «Izsoļu arhīvs»: piedāvājums (pirms klienta izvēles) vai PDF (tikai pēc klienta «Jā»). */
@@ -704,7 +717,7 @@ export function AdminDealerSendDialog({
               lang: pdfLang,
               subject: subject.trim(),
               text: text.trim(),
-              dealerSend: sendFlags(),
+              dealerSend: sendPayload(),
               ...(extraFiles.length > 0 ? { extraFiles } : {}),
               ...over,
             }),
@@ -744,7 +757,7 @@ export function AdminDealerSendDialog({
           lang: pdfLang,
           subject: subject.trim(),
           text: text.trim(),
-          dealerSend: sendFlags(),
+          dealerSend: sendPayload(),
           ...(extraFiles.length > 0 ? { extraFiles } : {}),
         });
         const withFiles = extraFiles.length > 0 ? ` un ${extraFiles.length} ${extraFiles.length === 1 ? "failu" : "failiem"}` : "";
