@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { getAdminSession } from "@/lib/admin-auth";
-import { applyCopilotActions } from "@/lib/admin-copilot-apply";
 import { isSafeOrderDraftSessionId } from "@/lib/admin-order-draft-store";
 import { mergeSourceBlocksWithDefaults, type LtabBlockState } from "@/lib/admin-source-blocks";
-import { applyLtabCommentTemplate, LTAB_COMMENT_NO_OCTA_CLAIM } from "@/lib/admin-ltab-comment-presets";
 import { markLtabAutoApplied } from "@/lib/ltab-auto";
-import { ltabBlockHasOnlyNoClaimTemplate } from "@/lib/ltab-auto-logic";
+import { applyLtabStatusToBlock } from "@/lib/ltab-apply";
 import { readLtabAutoStatus } from "@/lib/ltab-auto-store";
-import { ltabCertificateHasContent } from "@/lib/ltab-report-extract";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,28 +30,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "no_result" }, { status: 409 });
   }
   const blocks = mergeSourceBlocksWithDefaults({ ltab: body.ltab as LtabBlockState });
-  let ltab = blocks.ltab;
-  if (status.state === "claims") {
-    if (!status.certificate) return NextResponse.json({ error: "no_certificate" }, { status: 409 });
-    const result = applyCopilotActions(
-      blocks,
-      [{ type: "set_ltab_certificate", source: "ltab", certificate: status.certificate, confidence: "high" }],
-      { onlyAuto: false },
-    );
-    ltab = result.sourceBlocks.ltab;
-  } else if (ltabCertificateHasContent(status.certificate)) {
-    // Bez negadījumiem: izziņa (laiks, auto, numurs, "Negadījumu skaits 0", apdrošināšanas periods) kā agrāk ar roku.
-    // Agrāk automātikas ielikto šablona komentāru noņemam - statusu tagad rāda izziņa.
-    const base = ltabBlockHasOnlyNoClaimTemplate(ltab) ? { ...ltab, comments: "" } : ltab;
-    const result = applyCopilotActions(
-      { ...blocks, ltab: base },
-      [{ type: "set_ltab_certificate", source: "ltab", certificate: status.certificate!, confidence: "high" }],
-      { onlyAuto: false },
-    );
-    ltab = result.sourceBlocks.ltab;
-  } else {
-    ltab = { ...ltab, comments: applyLtabCommentTemplate(ltab.comments, LTAB_COMMENT_NO_OCTA_CLAIM) };
-  }
+  if (status.state === "claims" && !status.certificate) return NextResponse.json({ error: "no_certificate" }, { status: 409 });
+  const ltab = applyLtabStatusToBlock(blocks.ltab, status) ?? blocks.ltab;
   const next = await markLtabAutoApplied(sessionId);
   return NextResponse.json({ ok: true, ltab, status: next });
 }
