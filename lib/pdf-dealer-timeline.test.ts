@@ -238,7 +238,7 @@ describe("BMW D17 Hood is not an engine swap in Lielie darbi", () => {
     const summaryHidden = buildDealerVisitSummaryHtml(rows, facts, "lv", [
       { key: "body_glass@D17", action: "hide" },
     ]);
-    expect(summaryHidden).toContain("Nav fiksēts");
+    expect(summaryHidden).not.toContain("Lielie mezgli");
     expect(summaryHidden).not.toContain("Virsbūve / stikls");
   });
 
