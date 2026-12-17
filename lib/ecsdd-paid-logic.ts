@@ -42,21 +42,68 @@ export function pickPaidReportPlate(
   candidates: ReadonlyArray<string | null | undefined>,
   accept: (p: string) => boolean = isEcsddPlate,
 ): string | null {
-  const ok = candidates.map((c) => normalizePlateNumber(c ?? "")).filter((p) => p && accept(p));
-  return ok.find((p) => !isTransitLikePlate(p)) ?? ok[0] ?? null;
+  return paidReportPlateCandidates(candidates, accept)[0] ?? null;
 }
 
 /**
- * Pēc kā prasīt maksas izziņu: numurs (izziņa un SMS ir pēc numura), citādi VIN (e.csdd pats parāda numuru).
+ * Visi derīgie numuri izziņai secībā: vispirms ne-tranzīta (reģistrācijas apliecības / individuālais), tad tranzīta.
+ * 17.12 (Nils): ja pirmajam e.csdd nedod izziņas pogu («no_button», piem. eksportēts auto ar individuālo numuru «8R»),
+ * automātiski mēģina nākamo (tranzīta «QC…»).
  */
-export function resolvePaidQuery(csdd: CsddFormFields | null | undefined, orderVinOrPlate?: string | null): string | null {
-  const plate = pickPaidReportPlate([csdd?.registry?.data?.registrationNumber, csdd?.registrationNumber, orderVinOrPlate]);
-  if (plate) return plate;
+export function paidReportPlateCandidates(
+  candidates: ReadonlyArray<string | null | undefined>,
+  accept: (p: string) => boolean = isEcsddPlate,
+): string[] {
+  const ok = [...new Set(candidates.map((c) => normalizePlateNumber(c ?? "")).filter((p) => p && accept(p)))];
+  return [...ok.filter((p) => !isTransitLikePlate(p)), ...ok.filter((p) => isTransitLikePlate(p))];
+}
+
+/** Tranzīta numuri («QC123») CSDD izziņas / tadati tekstā (reģistrs tos ne vienmēr atdod kā reģistrācijas numuru). */
+export function transitPlatesFromCsddText(raw: string | null | undefined): string[] {
+  const out: string[] = [];
+  for (const m of (raw ?? "").matchAll(/\bQ[A-Z]\s?\d{1,4}\b/g)) {
+    const p = normalizePlateNumber(m[0]);
+    if (isTransitLikePlate(p) && !out.includes(p)) out.push(p);
+  }
+  return out;
+}
+
+/**
+ * Pēc kā prasīt maksas izziņu (secībā): numuri (izziņa un SMS ir pēc numura; tranzīta - pēdējie), citādi VIN
+ * (e.csdd pats parāda numuru).
+ */
+export function resolvePaidQueryCandidates(csdd: CsddFormFields | null | undefined, orderVinOrPlate?: string | null): string[] {
+  const plates = paidReportPlateCandidates([
+    csdd?.registry?.data?.registrationNumber,
+    csdd?.registrationNumber,
+    orderVinOrPlate,
+    ...transitPlatesFromCsddText(csdd?.rawUnprocessedData),
+  ]);
+  if (plates.length > 0) return plates;
   for (const raw of [orderVinOrPlate, csdd?.registry?.data?.vin, csdd?.vin]) {
     const v = normalizeVin(raw ?? "");
-    if (isValidVin(v)) return v;
+    if (isValidVin(v)) return [v];
   }
-  return null;
+  return [];
+}
+
+export function resolvePaidQuery(csdd: CsddFormFields | null | undefined, orderVinOrPlate?: string | null): string | null {
+  return resolvePaidQueryCandidates(csdd, orderVinOrPlate)[0] ?? null;
+}
+
+/** Cik numurus pēc kārtas mēģina vienā pieprasījumā (katrs releja solis 10-40 s). */
+export const PAID_QUERY_MAX_TRIES = 2;
+
+/** Nākamo numuru mēģina tikai, ja e.csdd šim numuram nerāda izziņas pogu. */
+export function shouldTryNextPaidQuery(status: string): boolean {
+  return status === "no_button";
+}
+
+/** Adminam: kurš numurs lietots, ja pirmais neder. */
+export function paidPlateFallbackNoteLv(used: string, from: string | null | undefined): string {
+  if (!from || from === used) return "";
+  const kind = isTransitLikePlate(used) ? "tranzīta numura" : "numura";
+  return `Izziņa pēc ${kind} ${used} - numuram ${from} e.csdd nerāda izziņas pogu`;
 }
 
 /** Releja atbilde `sms-link` (pēc Vercel API). */

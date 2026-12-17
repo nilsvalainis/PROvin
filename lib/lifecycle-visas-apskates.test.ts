@@ -84,7 +84,8 @@ describe("laikposma josla - visas tehniskās apskates", () => {
     const insp = events.filter((e) => e.kind === "inspection");
     expect(insp.map((e) => e.date)).toEqual(["05.03.2024", "26.03.2024"]);
     const [failed, repeat] = insp;
-    expect(failed!.detail).toBe("2 - Ar mēneša laikā labojamiem defektiem");
+    // 17.12 (Nils): vērtējumam 2 - arī atkārtotās apskates rezultāts.
+    expect(failed!.detail).toBe("2 - Ar mēneša laikā labojamiem defektiem; atkārtotā apskatē 26.03.2024 - vērtējums 0");
     expect(failed!.tone).toBe("warn");
     expect(failed!.odometer).toBe("201000");
     expect(failed!.sources).toEqual(expect.arrayContaining(["CSDD", "AutoDNA", "CarVertical"]));

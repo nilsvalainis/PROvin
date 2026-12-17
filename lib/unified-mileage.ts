@@ -815,6 +815,11 @@ export type UnifiedMileageAnomalyAnalysis = {
    * kopsavilkumā, AI faktos un admin panelī).
    */
   listingBelowReferenceBySourceOrder?: Map<number, ListingBelowReference>;
+  /**
+   * 17.12 (Nils, BMW 530d): odometra krituma rindai - iepriekšējais (augstākais) rādījums, pret kuru kritums
+   * aprēķināts. Laika joslas kartītē jāredz «230 000 km · Vācija · 01.05.2023 → 215 078 km · -14 922 km».
+   */
+  anomalyReferenceBySourceOrder?: Map<number, ListingBelowReference>;
   /** 19.11: viena cipara izlēcējs uz augšu (sk. {@link isSingleDigitTypoSpike}) - nav salīdzināšanas punkts kritumam. */
   typoSpikeSourceOrders?: Set<number>;
 };
@@ -825,6 +830,8 @@ export type ListingBelowReference = {
   date: string;
   km: number;
   sourceLabel: string;
+  /** Rādījuma valsts (ja zināma). */
+  country?: string;
 };
 
 /** 24.11 (Nils A): sludinājuma km mazāks par agrāk fiksēto vairāk nekā par 1 000 km UN 2 %. */
@@ -1226,6 +1233,7 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
   const map = new Map<number, boolean>();
   const listingBelow = new Set<number>();
   const listingBelowRef = new Map<number, ListingBelowReference>();
+  const anomalyRef = new Map<number, ListingBelowReference>();
   let prevKm: number | null = null;
   let prevRow: UnifiedMileageRow | null = null;
   for (const r of sorted) {
@@ -1272,6 +1280,15 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
       km < prevKm &&
       prevKm - km >= UNIFIED_MILEAGE_ANOMALY_MIN_DROP_KM;
     map.set(r.sourceOrder, anom);
+    if (anom && prevRow != null && prevKm !== null) {
+      anomalyRef.set(r.sourceOrder, {
+        sourceOrder: prevRow.sourceOrder,
+        date: prevRow.date,
+        km: prevKm,
+        sourceLabel: prevRow.sourceLabel,
+        country: prevRow.country,
+      });
+    }
     if (!isListingMileageSource(r)) {
       prevKm = km;
       prevRow = r;
@@ -1285,6 +1302,7 @@ export function analyzeUnifiedMileageAnomalies(rows: UnifiedMileageRow[]): Unifi
     dataEntryErrorSourceOrders: dataEntryErrors,
     listingBelowRecordedSourceOrders: listingBelow,
     listingBelowReferenceBySourceOrder: listingBelowRef,
+    anomalyReferenceBySourceOrder: anomalyRef,
     typoSpikeSourceOrders: typoSpikes,
   };
 }

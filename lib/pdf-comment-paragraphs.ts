@@ -4,6 +4,8 @@
  */
 
 const STRONG_SPLIT_RE = /<br\s*\/?>\s*(?=<strong>)/i;
+/** Tukša rinda (`<br /><br />`) - rindkopu robeža (AI komentāri bez virsrakstiem, 17.12). */
+const BLANK_LINE_SPLIT_RE = /(?:<br\s*\/?>\s*){2,}/i;
 const HEADING_PART_RE = /^<strong>([\s\S]*?)<\/strong>\s*(?:<br\s*\/?>)?\s*([\s\S]*)$/i;
 const WORD_RE = /\S+/g;
 
@@ -31,7 +33,7 @@ function cmtParagraphClass(html: string): string {
 export function splitPdfCommentParagraphs(bodyHtml: string): string[] {
   const body = bodyHtml.trim();
   if (!body) return [];
-  const parts = body.split(STRONG_SPLIT_RE);
+  const parts = body.split(BLANK_LINE_SPLIT_RE).flatMap((chunk) => chunk.split(STRONG_SPLIT_RE));
   const out: string[] = [];
   for (const raw of parts) {
     const p = raw.trim();

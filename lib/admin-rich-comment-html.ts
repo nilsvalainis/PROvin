@@ -117,7 +117,9 @@ export function shouldSyncRichCommentEditorFromParent(opts: {
 
 /** Dziļās avotu analīzes ✨ — virsraksts kā <strong>, bez redzamiem * simboliem. */
 export function aiExpertSourceCommentToRichHtml(text: string): string {
-  const t = normalizeAiExpertParagraphText(text);
+  // 17.12 (Nils, BMW 530d): AI dažreiz rindkopas atdala ar vienu rindas pārnesumu - pēc pilna teikuma tā ir
+  // jauna rindkopa (tukša rinda), citādi KOPSAVILKUMS adminā un PDF ir «vienā čupā».
+  const t = normalizeAiExpertParagraphText(String(text ?? "").replace(/([.!?…])[ \t]*\r?\n(?=[^\r\n])/g, "$1\n\n"));
   const html = t
     .split(/\n\n+/)
     .filter(Boolean)
@@ -516,7 +518,7 @@ function renderPdfSafeInlineHtml(input: string): string {
  * Admin bagātinātais HTML → drošs PDF HTML: `strong`, `em`, `u`, `s` un `span`
  * ar krāsu / izcēluma fonu / izmēru / fontu. Pārējie tagi tiek noņemti.
  */
-export function adminRichHtmlToPdfSafeHtml(html: string): string {
+export function adminRichHtmlToPdfSafeHtml(html: string, opts?: { keepParagraphBreaks?: boolean }): string {
   let s = coerceAdminRichHtmlForDisplay(html);
   if (!s.trim()) return "";
 
@@ -528,7 +530,11 @@ export function adminRichHtmlToPdfSafeHtml(html: string): string {
   s = s.replace(/\n{3,}/g, "\n\n");
   s = s.replace(/\n+$/g, "");
   s = s.replace(/\r?\n/g, "<br />");
-  s = s.replace(/(<br\s*\/?>\s*){2,}/gi, "<br />");
+  // 17.12 (Nils, BMW 530d): komentāru kastēm (KOPSAVILKUMS u.c. AI lauki) tukšā rinda = jauna rindkopa -
+  // saglabā `<br /><br />`, ko `splitPdfCommentParagraphs` pārvērš atsevišķās rindkopās ar atstarpi.
+  s = opts?.keepParagraphBreaks
+    ? s.replace(/(<br\s*\/?>\s*){3,}/gi, "<br /><br />").replace(/<br\s*\/?>\s*<br\s*\/?>/gi, "<br /><br />")
+    : s.replace(/(<br\s*\/?>\s*){2,}/gi, "<br />");
   s = s.replace(/<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, "");
   // 24.11 audits: avotu rakstība, neiztulkoti avotu vārdi, «t.s.», «2016.gāda», «~9.5 mēn.» - arī saglabātiem tekstiem.
   return applyProvinHumanDashes(applyReportLanguageFixes(s.trim()));
