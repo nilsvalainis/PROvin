@@ -74,6 +74,13 @@ export const AI_NEW_CAR_WARRANTY_RULES = `JAUNS AUTO: ja pēc faktiem auto ir pr
  * Nils 16.12 - tikai laukam «1. Tehnisko risku analīze» (v1 un v2 prompts), NAV kopīgajā kanonā.
  * Deterministisks sargs: `stripRiskSectionAbsenceAndInspection` (lib/dealer-wording-guard.ts).
  */
+/**
+ * Nils 17.12.2026 (pēc reālā testa): kaišu skaidrojumos nav konkrētu nobraukuma diapazonu («pie 150 000-200 000 km»,
+ * «ap 120 tūkst. km») - vispārīgs, ar auto stāvokli sasaistīts princips. Auto faktiskais nobraukums drīkst palikt.
+ * Deterministiskais sargs: lib/risk-km-range-guard.ts (pārraksta vienkāršos gadījumus, critic - pārējos).
+ */
+export const AI_RISK_NO_KM_RANGE_RULES = `BEZ KM DIAPAZONIEM KAITĒM (Nils 17.12): kaites skaidrojumā NERAKSTI konkrētus tipiskā nobraukuma skaitļus vai diapazonus („no 150 000 līdz 200 000 km”, „150 000-200 000 km intervālā”, „pie / ap / pēc / virs 120 000 km”, „ap 120 tūkst. km”). Vietā vispārīgs princips, sasaistīts ar ŠĪ auto stāvokli: „šajā nobraukuma posmā var parādīties …” (bez paskaidrojošām iekavām). Domā plašāk - nobraukums, vecums, lietošanas profils, nākotnes uzturēšanas perspektīva -, bez kategoriskiem apgalvojumiem. Auto faktisko nobraukumu no datiem un dīlera ierakstu km („mainīts 2021. gadā pie 140 000 km”) drīkst rakstīt.`;
+
 export const AI_RISK_SECTION_ONLY_RISK_RULES = `TIKAI RISKS (Nils 16.12): katra rindkopa beidzas ar risku. AIZLIEGTS: (a) „nav atrodams / nav fiksēts / nav redzams / nav reģistrēts / šī darba nav” par servisa vēsturi vai dīlera datiem - dīlera datus min TIKAI, ja tur IR ieraksts, kas risku samazina vai apstiprina (piem. „sajūgs mainīts 2021. gadā pie 140 000 km”); (b) klātienes darbības vārdi „jāpārbauda”, „jāvērtē”, „jāklausās”, „jāskatās”, „ieteicams”, „iesakām”, „vērts pārbaudīt”, „klātienē”, „testa braucienā”, „pārbaudes laikā” - tie ir tikai „2. Ieteikumi klātienes apskatei”.`;
 
 /**

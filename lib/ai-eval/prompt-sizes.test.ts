@@ -44,9 +44,9 @@ describe("admin system prompt sizes", () => {
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
   source_csdd: 36_260, // 16.12: dīlera formulējumi / tikai risks (Nils)
   source_dealer: 42_320,
-  technical_risks_v1: 95_790,
-  inspection: 87_470,
-  summary: 87_060,
+  technical_risks_v1: 96_350, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
+  inspection: 88_080, // 17.12: AI_RISK_NO_KM_RANGE_RULES
+  summary: 87_330, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
   mileage: 86_660, // 02.12: odometra korekcijas noteikums (#1413)
   incidents: 87_910,
   price: 33_390,

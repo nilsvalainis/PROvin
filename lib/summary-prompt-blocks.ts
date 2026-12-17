@@ -7,7 +7,11 @@ import type { SituationMap } from "@/lib/ai-situation-map";
 import type { CanonicalFacts } from "@/lib/canonical-facts-sheet";
 import { countryLabelToIso2 } from "@/lib/country-names-lv";
 import { longestMileageGapMonths } from "@/lib/mileage-rate-segments";
-import { formatReportNextStepBlock, resolveReportNextStep } from "@/lib/report-next-step-by-country";
+import {
+  formatReportNextStepBlock,
+  resolveReportNextStep,
+  type ReportNextStep,
+} from "@/lib/report-next-step-by-country";
 import {
   formatSummaryTopRiskBlock,
   formatSummaryVariantBlock,
@@ -16,12 +20,13 @@ import {
 } from "@/lib/summary-shape";
 
 /**
- * 17.12 (Golf etalons): NĀKAMAIS SOLIS no valstu tabulas - garākā roba valsts (vai pēdējā ārvalsts) + LV statuss.
+ * 17.12 (Golf etalons): NĀKAMAIS SOLIS no valstu tabulas - kritums pie ievešanas (BMW) vai garākā roba valsts
+ * (vai pēdējā ārvalsts) + LV statuss. Tikai viens solis.
  */
-export function summaryNextStepBlock(
+export function resolveSummaryNextStep(
   facts: Pick<CanonicalFacts, "mileageRates">,
   situation: Pick<SituationMap, "importedFromLv" | "countryChain" | "lvStatus">,
-): string {
+): ReportNextStep {
   const rates = facts.mileageRates;
   const gapSeg = rates?.segments
     .filter((s) => s.longGap)
@@ -37,15 +42,22 @@ export function summaryNextStepBlock(
       .map((s) => countryLabelToIso2(s.country) ?? "")
       .filter(Boolean),
   );
-  return formatReportNextStepBlock(
-    resolveReportNextStep({
-      gapCountryIso: gapIso,
-      lastForeignIso: lastForeign,
-      longestGapMonths: rates ? longestMileageGapMonths(rates) : 0,
-      lvStatus: situation.lvStatus,
-      readingCountryIsos,
-    }),
-  );
+  const drop = rates?.crossCountryDrops?.[0];
+  return resolveReportNextStep({
+    dropCountryIso: drop ? countryLabelToIso2(drop.fromCountry) : null,
+    gapCountryIso: gapIso,
+    lastForeignIso: lastForeign,
+    longestGapMonths: rates ? longestMileageGapMonths(rates) : 0,
+    lvStatus: situation.lvStatus,
+    readingCountryIsos,
+  });
+}
+
+export function summaryNextStepBlock(
+  facts: Pick<CanonicalFacts, "mileageRates">,
+  situation: Pick<SituationMap, "importedFromLv" | "countryChain" | "lvStatus">,
+): string {
+  return formatReportNextStepBlock(resolveSummaryNextStep(facts, situation));
 }
 
 /** 17.12: deterministiskie kopsavilkuma bloki (modelis tos neizlemj un nerēķina). */

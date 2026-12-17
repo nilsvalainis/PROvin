@@ -873,6 +873,13 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
           ...implausibleReadings.map((r) => `${parseOdometerKm(r.odometer) ?? 0}|${r.date.trim()}`),
         ]),
         countryAt: (t) => countryAtFromPeriods(countryPeriods, t),
+        // 17.12 (BMW): kritums pie ievešanas (DE -> LV) - tempi katrā valstī atsevišķi, ne «netiek rēķināti».
+        crossCountryDrop: (fromKm, toKm) => {
+          const b = rollbacks.find((r) => r.fromKm === fromKm && r.toKm === toKm);
+          return b?.fromCountry && b.toCountry && b.fromCountry !== b.toCountry
+            ? { fromCountry: b.fromCountry, toCountry: b.toCountry }
+            : null;
+        },
       },
     ),
     rollbacks,

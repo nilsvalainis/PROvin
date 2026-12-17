@@ -135,7 +135,7 @@ describe("critic: deterministiskie sargi (17.12 Golf)", () => {
 
   it("tīrs teksts -> nav ieteikumu", () => {
     const f = runDeterministicCritic(
-      [{ id: "technical_risks", label: "R", text: "DSG kārba\nSausā sajūga kārbai pēc 120 000 km palielināts mehatronikas risks." }],
+      [{ id: "technical_risks", label: "R", text: "DSG kārba\nSausā sajūga kārbai šajā nobraukuma posmā palielināts mehatronikas risks." }], // 17.12: «pēc 120 000 km» -> km diapazona ieteikums
       ctx,
     );
     expect(f).toEqual([]);

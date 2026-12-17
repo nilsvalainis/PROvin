@@ -1,0 +1,314 @@
+/**
+ * Kopsavilkuma deterministiskā pēcapstrāde (reālais tests 17.12.2026, main 1b6a50b5; Golf etalons).
+ *
+ * Prompts to prasa, bet modelis neklausa - tāpēc kodā pēc ģenerēšanas (1. rindkopa = kanonisks secinājums):
+ * - bez «pirms lēmuma par (automašīnas) iegādi …»; B2B arī bez «pirms iegādes / pirkuma»;
+ * - riska rindkopa nav kategoriska bez datiem («ir beidzies … laiks», «ir jānomaina» -> nosacīti, ieteicami);
+ * - NĀKAMAIS SOLIS tikai viens no valstu tabulas: sajaukts teikums -> kanonisks; cita soļa teikums ārā; trūkst - ielikts;
+ * - nobraukuma tempi (km gadā) - ja modelis tos izlaida, kods ieliek teikumu no faktu lapas (B2B BMW);
+ * - katrs skaitlis vienreiz: atkārtots daudzums palīgteikumā / iekavās ar «ap / aptuveni / vidēji» ārā;
+ * - garums: privātais ≤ 1 000, B2B ≤ 900 - ja garāks, ārā teikumi, kuru visi skaitļi jau minēti.
+ *
+ * Tīrs fails (bez servera importiem).
+ */
+import {
+  ALL_NEXT_STEP_ENTRIES,
+  type CountryNextStepEntry,
+} from "@/lib/report-next-step-by-country";
+import type { SummaryVariant } from "@/lib/summary-shape";
+
+export const SUMMARY_MAX_CHARS_PRIVATE = 1000;
+export const SUMMARY_MAX_CHARS_B2B = 900;
+
+export function summaryMaxChars(variant: SummaryVariant): number {
+  return variant === "B2B" ? SUMMARY_MAX_CHARS_B2B : SUMMARY_MAX_CHARS_PRIVATE;
+}
+
+function paragraphs(text: string): string[] {
+  return (text ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/** Teikumi (punkts + atstarpe + lielais burts / cipars / pēdiņas); «2013. gadā» nesadala. */
+export function splitSummarySentences(p: string): string[] {
+  return p
+    .split(/(?<=[.!?…])\s+(?=[\p{Lu}„"«(])/u)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+function tidy(s: string): string {
+  return s
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/,\s*,/g, ",")
+    .replace(/,\s*\./g, ".")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function capitalizeFirst(s: string): string {
+  return s.replace(/^(\s*)(\p{Ll})/u, (_, a: string, b: string) => a + b.toUpperCase());
+}
+
+/**
+ * Rindkopa, kurā rinda beidzas bez punkta un nākamā sākas ar lielo burtu, ir divi teikumi
+ * (Golf: «… 2013. un 2014. gadā\nPēc rakstura …») -> «…gadā. Pēc rakstura …».
+ */
+export function joinBrokenLines(text: string): string {
+  return paragraphs(text)
+    .map((p) =>
+      p
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .reduce((acc, line) => {
+          if (!acc) return line;
+          const sep = /[.!?:;…]$/.test(acc) ? " " : /^\p{Lu}/u.test(line) ? ". " : " ";
+          return `${acc}${sep}${line}`;
+        }, ""),
+    )
+    .join("\n\n");
+}
+
+// -------------------------------------------------------------------------------------------
+// Pirkuma ietvars
+// -------------------------------------------------------------------------------------------
+
+const PURCHASE_DECISION_RE =
+  /,?\s*pirms\s+(?:galīgā\s+)?lēmuma\s+(?:par\s+(?:šīs\s+|šā\s+|šo\s+)?(?:automašīnas\s+|auto\s+|transportlīdzekļa\s+)?(?:iegādi|pirkumu)|pirkt|iegādāties)\s*,?/giu;
+const B2B_PURCHASE_RE = /,?\s*pirms\s+(?:šīs\s+|šā\s+)?(?:automašīnas\s+|auto\s+|transportlīdzekļa\s+)?(?:iegādes|pirkuma|pirkšanas)\s*,?/giu;
+
+/** 17.12: «pirms lēmuma par (automašīnas) iegādi» ārā visur; B2B arī «pirms iegādes / pirkuma». */
+export function stripPurchaseFraming(text: string, variant: SummaryVariant): string {
+  return paragraphs(text)
+    .map((p) => {
+      let t = p.replace(PURCHASE_DECISION_RE, " ");
+      if (variant === "B2B") t = t.replace(B2B_PURCHASE_RE, " ");
+      return capitalizeFirst(tidy(t));
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+// -------------------------------------------------------------------------------------------
+// Kategorisks apkopes termiņš bez datiem
+// -------------------------------------------------------------------------------------------
+
+const EXPIRED_RE =
+  /\bir\s+(?:jau\s+)?beidzies\s+(?:(?:tās|tā|tam|tai|tiem|to)\s+)?(?:pieļaujam\p{L}*\s+|ieteicam\p{L}*\s+|ražotāja\s+)?(?:ekspluatācijas\s+|kalpošanas\s+|maiņas\s+|nomaiņas\s+|darba\s+)?(?:laiks|termiņš|intervāls|resurss|mūžs)/giu;
+const MUST_REPLACE_RE = /\b(?:ir\s+)?jā(?:no)?main\p{L}*/iu;
+const CONDITION_PREFIX_RE = /^(Ja\s+nav\s+dokument\p{L}*[^,]*,)/iu;
+export const SOFT_REPLACE_SENTENCE = "Ja nav dokumentu par maiņu, nomaiņa ir ieteicama.";
+
+/**
+ * 17.12 (Golf): «… ir beidzies pieļaujamais ekspluatācijas laiks» -> «… var būt sasniegts ieteicamais nomaiņas laiks»;
+ * teikums ar «ir jānomaina» -> «Ja nav dokumentu par maiņu, nomaiņa ir ieteicama.» (saglabā modeļa nosacījumu).
+ */
+export function softenCategoricalMaintenance(text: string): string {
+  return paragraphs(text)
+    .map((p, idx) => {
+      if (idx === 0) return p;
+      const t = p.replace(EXPIRED_RE, "var būt sasniegts ieteicamais nomaiņas laiks");
+      return splitSummarySentences(t)
+        .map((s) => {
+          if (!MUST_REPLACE_RE.test(s)) return s;
+          const cond = s.match(CONDITION_PREFIX_RE)?.[1];
+          return cond ? `${cond} nomaiņa ir ieteicama.` : SOFT_REPLACE_SENTENCE;
+        })
+        .filter((s, i, arr) => arr.indexOf(s) === i)
+        .join(" ");
+    })
+    .join("\n\n");
+}
+
+// -------------------------------------------------------------------------------------------
+// Nākamais solis
+// -------------------------------------------------------------------------------------------
+
+/**
+ * 17.12 (Golf): tikai viens solis no valstu tabulas. Teikums ar izvēlēto UN citu soli -> kanonisks; teikums tikai
+ * ar citu soli -> ārā; izvēlētā soļa tekstā nav -> kanonisks teikums aiz vēstures rindkopas.
+ * Bez izvēlētā soļa teksts netiek mainīts (nav ko salīdzināt).
+ */
+export function enforceSingleNextStep(text: string, step: CountryNextStepEntry | null | undefined): string {
+  if (!step) return text;
+  const others = ALL_NEXT_STEP_ENTRIES.filter((e) => e.iso !== step.iso);
+  let found = false;
+  const paras = paragraphs(text).map((p, idx) => {
+    if (idx === 0) return p;
+    return splitSummarySentences(p)
+      .map((s) => {
+        const mine = step.keyRe.test(s);
+        const other = others.some((o) => o.keyRe.test(s));
+        if (mine && other) {
+          found = true;
+          return step.sentenceLv;
+        }
+        if (other) return "";
+        if (mine) found = true;
+        return s;
+      })
+      .filter(Boolean)
+      .join(" ");
+  });
+  const kept = paras.filter(Boolean);
+  if (!found) kept.splice(Math.min(2, kept.length), 0, step.sentenceLv);
+  return kept.join("\n\n");
+}
+
+// -------------------------------------------------------------------------------------------
+// Nobraukuma tempi
+// -------------------------------------------------------------------------------------------
+
+const RATE_IN_TEXT_RE = /km\s+(?:gadā|\/\s*g(?:ad)?\.?)/iu;
+
+/** 17.12 (BMW B2B): ja tekstā nav «km gadā», kods ieliek tempu teikumu no faktu lapas 2. rindkopas beigās. */
+export function ensureMileageRateSentence(text: string, rateSentence: string): string {
+  if (!rateSentence.trim() || RATE_IN_TEXT_RE.test(text)) return text;
+  const paras = paragraphs(text);
+  if (paras.length < 2) return [...paras, rateSentence].join("\n\n");
+  paras[1] = `${paras[1]} ${rateSentence}`.trim();
+  return paras.join("\n\n");
+}
+
+// -------------------------------------------------------------------------------------------
+// Katrs skaitlis vienreiz
+// -------------------------------------------------------------------------------------------
+
+/** Daudzumi (≥ 1 000 ar tūkstošu atstarpi vai ≥ 5 cipari). Gadi (2014) un datumi nav daudzumi. */
+const QTY_RE = /\b\d{1,3}(?:[   ]\d{3})+\b|\b\d{5,}\b/gu;
+
+function quantities(s: string): string[] {
+  return [...s.matchAll(QTY_RE)].map((m) => m[0].replace(/[\s  ]/g, ""));
+}
+
+const APPROX_CLAUSE_RE = /^(?:ap|aptuveni|vidēji|t\.\s*i\.|kas\s+(?:ir|atbilst|nozīmē|veido))\b/iu;
+
+/**
+ * 17.12 (Golf: «vidēji ap 3 000 km gadā» un «aptuveni 3 000 km gadā»): ja daudzums atkārtojas, palīgteikums
+ * (ne teikuma pirmais) vai iekavas, kurās ir TIKAI jau minēti daudzumi, tiek izmests - priekšroka īsākajam /
+ * «ap / aptuveni / vidēji» formai. Teikuma galvenā doma paliek.
+ */
+export function dedupeRepeatedQuantities(text: string): string {
+  const paras = paragraphs(text).map((p) => splitSummarySentences(p));
+  const all = paras.flat();
+  const count = new Map<string, number>();
+  for (const s of all) for (const q of quantities(s)) count.set(q, (count.get(q) ?? 0) + 1);
+  const repeated = new Set([...count].filter(([, n]) => n > 1).map(([q]) => q));
+  if (repeated.size === 0) return text;
+
+  // 1) Iekavas «(45 304 km)», ja tas pats daudzums ir arī citur.
+  const removedOnce = new Set<string>();
+  const out = paras.map((sentences) =>
+    sentences.map((s) =>
+      s.replace(/\s*\(([^()]*)\)/gu, (m, inner: string) => {
+        const qs = quantities(inner);
+        if (qs.length === 0 || !qs.every((q) => repeated.has(q) && !removedOnce.has(q))) return m;
+        qs.forEach((q) => removedOnce.add(q));
+        return "";
+      }),
+    ),
+  );
+  for (const q of removedOnce) repeated.delete(q);
+
+  // 2) Palīgteikumi: kandidāti katram atkārtotajam daudzumam.
+  for (const q of repeated) {
+    const candidates: Array<{ pi: number; si: number; clause: string; score: number }> = [];
+    out.forEach((sentences, pi) =>
+      sentences.forEach((s, si) => {
+        const clauses = s.split(/,\s+/u);
+        clauses.forEach((c, ci) => {
+          if (ci === 0) return;
+          const qs = quantities(c);
+          if (!qs.includes(q) || !qs.every((x) => count.get(x)! > 1)) return;
+          if (c.length > 120) return;
+          const score = (APPROX_CLAUSE_RE.test(c.trim()) ? 0 : 1000) + c.length;
+          candidates.push({ pi, si, clause: c, score });
+        });
+      }),
+    );
+    const occurrences = out.flat().filter((s) => quantities(s).includes(q)).length;
+    if (occurrences < 2 || candidates.length === 0) continue;
+    candidates.sort((a, b) => a.score - b.score);
+    const c = candidates[0]!;
+    const s = out[c.pi]![c.si]!;
+    const next = tidy(s.replace(`, ${c.clause}`, "").replace(/,\s*([.!?])$/u, "$1"));
+    out[c.pi]![c.si] = /[.!?…]$/.test(next) ? next : `${next}.`;
+    for (const x of quantities(c.clause)) count.set(x, (count.get(x) ?? 1) - 1);
+  }
+  return out.map((ss) => ss.join(" ")).join("\n\n");
+}
+
+const GENERIC_ADVICE_RE = /(?:klātienē|servisā|apskatē|pārbaudes\s+laikā)\s+(?:\p{L}+\s+)?(?:jāpārbauda|jāvērtē|ieteicams|vērts)|(?:jāpārbauda|jāvērtē)\s+(?:\p{L}+\s+){0,2}(?:klātienē|servisā)/iu;
+
+function normSentence(s: string): string {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/**
+ * Garuma griesti: vispirms dublēti teikumi, tad (no beigām) teikumi, kuru VISI daudzumi jau minēti iepriekš.
+ * Pirmā rindkopa (secinājums) un teikumi ar `protect` netiek aiztikti.
+ */
+export function trimSummaryToLength(text: string, maxChars: number, protect?: RegExp): string {
+  const paras = paragraphs(text).map((p) => splitSummarySentences(p));
+  const seen = new Set<string>();
+  for (let pi = 1; pi < paras.length; pi++) {
+    paras[pi] = paras[pi]!.filter((s) => {
+      const k = normSentence(s);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  const join = () => paras.map((ss) => ss.join(" ")).filter(Boolean).join("\n\n");
+  if (join().length <= maxChars) return join();
+  // 1) vispārīgi klātienes padomi (tie ir apskates sadaļā) - teikumi bez skaitļiem ar «klātienē / servisā jāpārbauda».
+  for (let pi = paras.length - 1; pi >= 1 && join().length > maxChars; pi--) {
+    paras[pi] = paras[pi]!.filter(
+      (s, si, arr) => arr.length < 2 || protect?.test(s) || quantities(s).length > 0 || !GENERIC_ADVICE_RE.test(s),
+    );
+  }
+  // 2) teikumi, kuru visi daudzumi jau minēti.
+  for (let pi = paras.length - 1; pi >= 1 && join().length > maxChars; pi--) {
+    for (let si = paras[pi]!.length - 1; si >= 0 && join().length > maxChars; si--) {
+      const s = paras[pi]![si]!;
+      if (protect?.test(s)) continue;
+      const qs = quantities(s);
+      if (qs.length === 0) continue;
+      const before = paras
+        .flatMap((ss, i) => (i < pi ? ss : i === pi ? ss.slice(0, si) : []))
+        .flatMap((x) => quantities(x));
+      if (qs.every((q) => before.includes(q))) paras[pi]!.splice(si, 1);
+    }
+  }
+  return join();
+}
+
+// -------------------------------------------------------------------------------------------
+// Kopā
+// -------------------------------------------------------------------------------------------
+
+export type SummaryPostprocessContext = {
+  variant: SummaryVariant;
+  nextStep?: CountryNextStepEntry | null;
+  /** `formatCountryRatesSentenceLv(facts.mileageRates)`. */
+  rateSentence?: string;
+};
+
+/** Teksts jau sākas ar kanonisko secinājumu (applyReportOpeningSentence). Idempotents. */
+export function postprocessSummaryText(text: string, ctx: SummaryPostprocessContext): string {
+  if (!text?.trim()) return text;
+  let t = joinBrokenLines(text);
+  t = stripPurchaseFraming(t, ctx.variant);
+  t = softenCategoricalMaintenance(t);
+  t = enforceSingleNextStep(t, ctx.nextStep);
+  t = ensureMileageRateSentence(t, ctx.rateSentence ?? "");
+  t = dedupeRepeatedQuantities(t);
+  t = trimSummaryToLength(t, summaryMaxChars(ctx.variant), ctx.nextStep?.keyRe);
+  return t.trim() ? t : text;
+}

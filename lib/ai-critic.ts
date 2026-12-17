@@ -33,6 +33,7 @@ import {
 import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { estimateAiUsd } from "@/lib/ai-usage";
 import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/timing-drive";
+import { findRiskKmRangePhrases, suggestKmRangeSentence } from "@/lib/risk-km-range-guard";
 import { USD_TO_EUR_RATE } from "@/lib/currency-eur-convert";
 import {
   FLASH_MAX_REVIEW_MAX_FINDINGS,
@@ -57,6 +58,8 @@ export type CriticContext = {
 /** Lauki, kuros eļļas intervāla piebilde ir likumīga (eļļas un dīlera servisa lauki). */
 const OIL_FIELD_IDS = new Set(["dealer_oil", "dealer_service", "dealer_comments"]);
 const RISK_FIELD_IDS = new Set(["technical_risks"]);
+/** 17.12 (Nils): lauki, kuros kaišu skaidrojumos nav tipiskā nobraukuma diapazonu. */
+const KM_RANGE_FIELD_IDS = new Set(["technical_risks", "inspection"]);
 
 /** Avotu / iestāžu nosaukumi, kurus AI mēdz piesaukt bez datiem (17.12 Golf). */
 export const CRITIC_SOURCE_NAMES: ReadonlyArray<{ label: string; re: RegExp }> = [
@@ -167,6 +170,20 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         add({ fieldId: field.id, kind: "likums", reason: "Risku sadaļā tikai riski - «Stiprās puses / Plusi» šeit neraksta (Nils 16.12).", find: line, replace: "" });
       }
     });
+  }
+
+  if (KM_RANGE_FIELD_IDS.has(field.id)) {
+    const hits = findRiskKmRangePhrases(text, evidence);
+    for (const h of hits) {
+      add({
+        fieldId: field.id,
+        kind: "likums",
+        reason:
+          "Kaites skaidrojumā bez konkrēta nobraukuma diapazona - «šajā nobraukuma posmā var parādīties …» (Nils 17.12).",
+        find: h.sentence,
+        replace: suggestKmRangeSentence(h, hits.filter((x) => x.sentence === h.sentence)),
+      });
+    }
   }
 
   if (ctx.engineCode || ctx.timingDrive) {
