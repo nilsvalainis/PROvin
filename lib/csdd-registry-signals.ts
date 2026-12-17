@@ -187,6 +187,25 @@ export function isCsddNotRegisteredStatus(status: string): boolean {
   return /\bnav\s+reģistrēts\b/i.test(status);
 }
 
+/**
+ * 17.12.2026: e.csdd `tadati` lapa auto, kam Latvijā veikta NUMURU SALĪDZINĀŠANA, bet tas vēl nav reģistrēts
+ * («Reģistrācijas statuss: nav reģistrēts» + tehniskie dati). Auto CSDD reģistrā IR (nav «neatrasts").
+ */
+export const CSDD_STATUS_NOT_REGISTERED_NUMBERS_COMPARED = "nav reģistrēts (numuru salīdzināšana veikta)";
+
+const ECSDD_NOT_REGISTERED_RE = /Reģistrācijas\s+statuss\s*[:\t ]\s*nav\s+reģistrēts\s*(?:\n|$)/i;
+
+/** e.csdd teksts ir nereģistrēta auto (numuru salīdzināšana veikta) rezultātu lapa. */
+export function isEcsddNotRegisteredNumbersComparedRaw(raw: string): boolean {
+  const t = String(raw ?? "");
+  return ECSDD_NOT_REGISTERED_RE.test(t) && /Marka\s*,\s*modelis\s*[:\t]/i.test(t);
+}
+
+/** Statuss (forma) saka, ka numuru salīdzināšana veikta. */
+export function isCsddNumbersComparedStatus(status: string): boolean {
+  return isCsddNotRegisteredStatus(status) && /salīdzin/i.test(status);
+}
+
 export function parseCsddRegistrySignals(
   csdd: Pick<
     CsddFormFields,
@@ -225,7 +244,11 @@ export function parseCsddRegistrySignals(
   const untilMs = octa.validUntil ? lvDateToUtcMs(octa.validUntil) : null;
 
   let roadTax: CsddRegistrySignals["roadTax"] = { state: "unknown", paidText: "" };
-  if (/Maksājums\s+par\s+tekošo\s+gadu\s+nav\s+veikts/i.test(text)) {
+  // Nereģistrētam auto (numuru salīdzināšana) ekspluatācijas nodokli neņem (17.12).
+  const notRegisteredForTax = isCsddNotRegisteredStatus(statusHay);
+  if (notRegisteredForTax) {
+    /* nodoklis nav aktuāls */
+  } else if (/Maksājums\s+par\s+tekošo\s+gadu\s+nav\s+veikts/i.test(text)) {
     roadTax = { state: "unpaid", paidText: "" };
   } else {
     const paid = text.match(/Par\s+tekošo\s+gadu\s+samaksāti\s+([\d.,]+)\s*(?:Euro|EUR|€)/i)?.[1];
@@ -393,7 +416,11 @@ export function buildCsddRegistrySignalFactLines(csdd: CsddFormFields | null | u
     }
   }
 
-  if (s.status.notRegistered) {
+  if (s.status.notRegistered && (isCsddNumbersComparedStatus(s.status.text) || isEcsddNotRegisteredNumbersComparedRaw(csdd.rawUnprocessedData ?? ""))) {
+    lines.push(
+      "- Reģistrācijas statuss: nav reģistrēts Latvijā, bet CSDD numuru salīdzināšana veikta (auto ievests un sagatavots reģistrācijai; pirms lietošanas jāreģistrē; reģistrācijas ilgumu Latvijā un ekspluatācijas nodokli nerakstīt).",
+    );
+  } else if (s.status.notRegistered) {
     lines.push("- Reģistrācijas statuss: nav reģistrēts Latvijā (pirms lietošanas jāreģistrē; reģistrācijas ilgumu Latvijā nerakstīt).");
   } else if (s.status.exported) {
     lines.push("- Reģistrācijas statuss: eksports (auto izvests no Latvijas; NAV uzskaitē) - nerakstīt, ka auto ir uzskaitē vai reģistrēts Latvijā.");

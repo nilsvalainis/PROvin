@@ -21,6 +21,7 @@ import { b2bPartnerAiContextLine, clientVisibleComment } from "@/lib/client-comm
 import { countryLabelToIso2, countryNameLvGenitive, iso2ToLvDisplayName } from "@/lib/country-names-lv";
 import { detectIntermediaryImport } from "@/lib/intermediary-import-guard";
 import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
+import { isCsddNumbersComparedStatus, isEcsddNotRegisteredNumbersComparedRaw } from "@/lib/csdd-registry-signals";
 import { csddHasLatvianRegistryRecord } from "@/lib/owner-count-synthesis";
 import { lifecycleDatedCountryRecords } from "@/lib/vehicle-lifecycle-timeline";
 
@@ -45,6 +46,11 @@ export type SituationMap = {
   clientKind: "b2b" | "private";
   countryChain: SituationCountrySegment[];
   lvStatus: SituationLvStatus;
+  /**
+   * LV nav reģistrēts, bet CSDD numuru salīdzināšana veikta (e.csdd «Reģistrācijas statuss: nav reģistrēts» ar
+   * tehniskajiem datiem, 17.12): auto ir ievests un gatavo reģistrācijai.
+   */
+  lvNumbersCompared: boolean;
   /** Pirmā reģistrācija Latvijā (teksts kā avotā), ja zināma. */
   lvFirstRegDate: string;
   /**
@@ -305,7 +311,9 @@ export function formatSituationMap(map: Omit<SituationMap, "text">): string {
       : map.lvStatus === "deregistered"
         ? `noņemts no uzskaites (nav pierādīts eksports)${imported}${lvDate}`
         : map.lvStatus === "unregistered"
-          ? "nav reģistrēts"
+          ? map.lvNumbersCompared
+            ? "nav reģistrēts, bet CSDD numuru salīdzināšana veikta (ievests, gatavo reģistrācijai)"
+            : "nav reģistrēts"
           : "statuss nav zināms (CSDD datu nav)";
   lines.push(`LV: ${lv}`);
 
@@ -373,6 +381,10 @@ export function buildSituationMapFromFacts(
   }
 
   const lvStatus = resolveLvStatus(blocks, input);
+  const lvNumbersCompared =
+    lvStatus === "unregistered" &&
+    (isCsddNumbersComparedStatus(blocks.csdd.registrationStatus ?? "") ||
+      isEcsddNotRegisteredNumbersComparedRaw(blocks.csdd.rawUnprocessedData ?? ""));
   const timelinePoints = vendorTimelineCountryPoints(blocks);
   const timelineFirstReg = timelinePoints.find((p) => p.kind === "1. reģ.");
   const lvNational = (facts.firstReg.national ?? []).find((r) => countryLabelToIso2(r.country) === "LV");
@@ -479,6 +491,7 @@ export function buildSituationMapFromFacts(
     clientKind,
     countryChain,
     lvStatus,
+    lvNumbersCompared,
     lvFirstRegDate,
     lvSinceNew,
     importedFromLv,

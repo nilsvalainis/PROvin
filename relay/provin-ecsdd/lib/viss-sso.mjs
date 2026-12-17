@@ -198,7 +198,24 @@ export async function submitPersonalCode(page, personalCode) {
   let input = page.locator("#identity-number");
   if (!(await input.count())) input = page.locator('input[type="text"], input[type="tel"], input[type="number"], input:not([type])').first();
   if (!(await input.isVisible().catch(() => false))) return false;
-  await input.fill(normalizePersonalCode(personalCode));
+  // 17.12: VISS lauks var automātiski likt defisi (maska) - ievada tikai ciparus, pārbauda gala vērtību.
+  const want = normalizePersonalCode(personalCode);
+  const digits = want.replace(/\D/g, "");
+  const okVal = (v) => /^\d{6}-\d{5}$/.test(String(v ?? "").trim());
+  await input.fill("");
+  await input.pressSequentially(digits, { delay: 40 }).catch(() => input.fill(digits));
+  let val = await input.inputValue().catch(() => "");
+  if (!okVal(val)) {
+    await input.fill(want);
+    val = await input.inputValue().catch(() => "");
+  }
+  if (!okVal(val)) {
+    await input.evaluate((el, v) => {
+      el.value = v;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }, want);
+  }
   // Valsts izvēle vecajā latvija.lv formā (ja ir): Latvija.
   const country = page.locator("select").first();
   if (await country.isVisible().catch(() => false)) {

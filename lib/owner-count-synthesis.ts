@@ -118,7 +118,8 @@ export function csddHasLatvianRegistryRecord(csdd?: CsddFormFields | null): bool
     return true;
   }
   const status = csdd.registrationStatus.trim();
-  if (status && !/dati\s+nav\s+pieejami/i.test(status)) return true;
+  // «nav reģistrēts» (arī pēc numuru salīdzināšanas, 17.12) nav LV reģistra ieraksts.
+  if (status && !/dati\s+nav\s+pieejami|\bnav\s+reģistrēts\b/i.test(status)) return true;
   return false;
 }
 
