@@ -67,6 +67,10 @@ const STATIC_TRANSLATIONS: Record<string, StaticTranslationEntry> = {
   // 03.12 (maketa A): krituma bloks - liels skaitlis, rādījumu kartītes, provizoriskā korekcija
   "Nobraukuma kritums": { en: "Mileage drop", ru: "Падение пробега" },
   "Nobraukuma kritumi": { en: "Mileage drops", ru: "Падения пробега" },
+  // 17.12 (Nils): neitrāla birka neskaidrai odometra anomālijai
+  "Anomālija - sk. skaidrojumu": { en: "Anomaly - see explanation", ru: "Аномалия - см. пояснение" },
+  "Anomālijas - sk. skaidrojumu": { en: "Anomalies - see explanation", ru: "Аномалии - см. пояснение" },
+  "anomālija - sk. skaidrojumu": { en: "anomaly - see explanation", ru: "аномалия - см. пояснение" },
   "iespējama odometra korekcija": { en: "possible odometer rollback", ru: "возможная корректировка одометра" },
   Provizoriski: { en: "Provisionally", ru: "Предварительно" },
   provizoriski: { en: "provisionally", ru: "предварительно" },
@@ -626,6 +630,9 @@ export const CLIENT_REPORT_DE: Record<string, string> = {
   "Klātienē pārbaudiet odometru un servisa dokumentus.": "Prüfen Sie den Kilometerzähler und die Servicedokumente vor Ort.",
   "Nobraukuma kritums": "Rückgang des Kilometerstands",
   "Nobraukuma kritumi": "Rückgänge des Kilometerstands",
+  "Anomālija - sk. skaidrojumu": "Anomalie - siehe Erläuterung",
+  "Anomālijas - sk. skaidrojumu": "Anomalien - siehe Erläuterung",
+  "anomālija - sk. skaidrojumu": "Anomalie - siehe Erläuterung",
   "iespējama odometra korekcija": "mögliche Tachomanipulation",
   Provizoriski: "Vorläufig",
   provizoriski: "vorläufig",

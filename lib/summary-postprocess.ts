@@ -16,6 +16,7 @@ import {
   type CountryNextStepEntry,
 } from "@/lib/report-next-step-by-country";
 import type { SummaryVariant } from "@/lib/summary-shape";
+import { enforceOdometerLowReadingText, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 
 export const SUMMARY_MAX_CHARS_PRIVATE = 1000;
 export const SUMMARY_MAX_CHARS_B2B = 900;
@@ -375,6 +376,8 @@ export type SummaryPostprocessContext = {
   nextStep?: CountryNextStepEntry | null;
   /** `formatRateSummarySentenceLv(facts.mileageRates)` - kanonisks tempu teikums. */
   rateSentence?: string;
+  /** 17.12 (Vivaro): odometra anomālijas - kanonisks teksts, «manipulāciju pazīmju nav» aizliegts. */
+  odometerLowReadings?: readonly OdometerLowReading[];
 };
 
 /** Teksts jau sākas ar kanonisko secinājumu (applyReportOpeningSentence). Idempotents. */
@@ -386,6 +389,7 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
   t = enforceSingleNextStep(t, ctx.nextStep);
   t = stripEmptyEvaluationPhrases(t);
   t = enforceCanonicalRateSentence(t, ctx.rateSentence ?? "");
+  t = enforceOdometerLowReadingText(t, ctx.odometerLowReadings ?? [], { insertParagraph: 1 });
   t = dedupeRepeatedQuantities(t);
   t = trimSummaryToLength(t, summaryMaxChars(ctx.variant), ctx.nextStep?.keyRe);
   return t.trim() ? t : text;

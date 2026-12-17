@@ -52,14 +52,14 @@ export const COUNTRY_NEXT_STEP_TABLE: Readonly<Record<string, CountryNextStepEnt
   },
   DE: {
     iso: "DE",
-    document: "TÜV (HU) protokoli un servisa grāmatiņa",
+    document: "HU apskašu protokoli (TÜV / GTÜ / DEKRA) un servisa grāmatiņa vai rēķini",
     issuer: "centrāla nobraukuma reģistra Vācijā nav; dokumenti ir īpašnieka rīcībā",
     obtainableWithoutSeller: false,
     stepLv:
-      "Vācijas tehniskās apskates (TÜV / HU) protokoli un servisa grāmatiņa - centrāla nobraukuma reģistra Vācijā nav, tāpēc tos var saņemt tikai no iepriekšējā īpašnieka vai pārdevēja; citos veidos šie dati nav iegūstami",
+      "Vācijas tehnisko apskašu (HU - TÜV, GTÜ, DEKRA) protokoli un servisa grāmatiņa vai servisa rēķini - centrāla nobraukuma reģistra Vācijā nav, tāpēc tos var saņemt tikai no iepriekšējā īpašnieka vai pārdevēja; citos veidos šie dati nav iegūstami",
     sentenceLv:
-      "Vācijas perioda nobraukumu var apliecināt TÜV protokoli un servisa grāmatiņa - centrāla reģistra Vācijā nav, tos var saņemt tikai no iepriekšējā īpašnieka vai pārdevēja.",
-    keyRe: /T[ÜU]V/iu,
+      "Vācijas perioda nobraukumu var apliecināt HU apskašu protokoli (TÜV, GTÜ, DEKRA) un servisa grāmatiņa vai rēķini - centrāla reģistra Vācijā nav, tos var saņemt tikai no iepriekšējā īpašnieka vai pārdevēja.",
+    keyRe: /T[ÜU]V|\bHU\b|DEKRA|GTÜ/u,
   },
   SE: {
     iso: "SE",

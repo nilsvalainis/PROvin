@@ -511,8 +511,8 @@ export function buildOdometerRollbackBoundsBrief(
   }
   const lines = [
     "### Odometra krituma robežas (deterministisks - NEIZDOMĀ pretējo)",
-    "- Minimums ir novērotais kritums. Maksimums ir aritmētiska robeža, JA iepriekšējais temps turpinājās tukšuma laikā. Pats kritums ir odometra manipulācija (tā to arī nosauc); robežas raksturo tikai tās apjomu.",
-    "- Ja ekstrēmais temps UN gandrīz stāvēšana abi nav ticami, saki klientam, ka neatbilstību līdz galam izskaidrot nevaram. Drīkst dot vairākas interpretācijas par manipulācijas APJOMU, ne par to, vai tā bija.",
+    "- Minimums ir novērotais kritums. Maksimums ir aritmētiska robeža, JA iepriekšējais temps turpinājās tukšuma laikā. Pats kritums ir anomālija (Nils 17.12): pierādījumu nav nevienai versijai - korekcija / ieraksta kļūda / mēraparāta nomaiņa; robežas raksturo korekcijas versijas apjomu.",
+    "- Ja ekstrēmais temps UN gandrīz stāvēšana abi nav ticami, saki klientam, ka neatbilstību līdz galam izskaidrot nevaram. Dod vairākas versijas ar intensitāti, ne vienu pārliecinošu.",
   ];
   for (const b of bounds) {
     lines.push(

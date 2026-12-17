@@ -349,7 +349,7 @@ describe("7) kopsavilkums: bez pirkuma ievada, kanonisks secinājums, ≤ 1 000 
     for (const s of all) expect(s).not.toMatch(/pirms lēmuma/);
     for (const s of Object.values(REPORT_CLOSING_TEXT_B2B)) expect(s).not.toMatch(/iegād|pirk/);
     expect(reportClosingSentence("serious", { ...EMPTY_REPORT_CLOSING_SIGNALS, rollbackCount: 1 }, "B2B")).toBe(
-      "Datos fiksēts nobraukuma samazinājums, citu būtisku trūkumu datos nav.",
+      "Datos fiksēta nobraukuma anomālija, citu būtisku trūkumu datos nav.",
     );
   });
 
@@ -393,7 +393,10 @@ describe("7) kopsavilkums: bez pirkuma ievada, kanonisks secinājums, ≤ 1 000 
     expect(out).toContain("Car-Pass");
     expect(out.match(/3 000 km gadā/g)).toHaveLength(1);
     expect(out).toContain("2014. gadā. Pēc rakstura");
-    expect(out.length).toBeLessThanOrEqual(1000);
+    // 17.12 (4. kārta): agrāk ≤ 1 000 sanāca tikai tāpēc, ka DE soļa regex /T[ÜU]V/i ķēra «apTUVeni» un izmeta
+    // teikumu ar 36 143 km. Tagad teikums paliek; garumu tālāk ierobežo pārģenerēšana (G2 > 1 300).
+    expect(out).toContain("36 143 km");
+    expect(out.length).toBeLessThanOrEqual(1300);
     // idempotents
     expect(postprocessSummaryText(out, { variant: "PRIVĀTS", nextStep: COUNTRY_NEXT_STEP_TABLE.BE })).toBe(out);
   });
@@ -450,7 +453,7 @@ describe("8) B2B: nobraukuma tempi pa valstīm un DE dokumentu solis", () => {
   });
 
   it("BMW B2B 17.12 teksts -> tempi + DE solis ielikti, bez pirkuma ietvara, ≤ 900 zīmes", () => {
-    const opening = "Datos fiksēts nobraukuma samazinājums pēc ievešanas Latvijā (230 000 -> 215 078 km); ir arī 7 bojājumu ieraksti.";
+    const opening = "Datos fiksēta nobraukuma anomālija pēc ievešanas Latvijā (230 000 -> 215 078 km); ir arī 7 bojājumu ieraksti.";
     const opened = applyReportOpeningSentence(BMW_SUMMARY_17_12, opening);
     const out = postprocessSummaryText(opened, {
       variant: "B2B",

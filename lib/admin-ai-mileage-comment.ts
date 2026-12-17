@@ -15,6 +15,17 @@ import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import { fixMileageSourceDateMismatches } from "@/lib/mileage-source-date-guard";
+import { enforceOdometerLowReadingText } from "@/lib/odometer-isolated-low";
+
+/** 17.12 (Vivaro): odometra anomālija -> kanonisks teksts; «manipulāciju pazīmju nav» ārā. */
+export function applyOdometerLowReadingGuard(text: string, input: Pick<AiOrderContextInput, "sourceBlocks" | "vin">): string {
+  try {
+    const facts = buildCanonicalFacts({ vin: input.vin ?? null, sourceBlocks: input.sourceBlocks });
+    return enforceOdometerLowReadingText(text, facts.odometerLowReadings ?? [], { insertParagraph: 0 });
+  } catch {
+    return text;
+  }
+}
 
 /** 08.12 (BMW M340d): avota nosaukums + datums + km jābūt no viena ieraksta (deterministisks labojums). */
 export function applyMileageSourceDateGuard(text: string, input: Pick<AiOrderContextInput, "sourceBlocks" | "vin">): string {
@@ -45,7 +56,7 @@ ${orderContext}
 
 Sagatavo komentāru laukam „${ADMIN_MILEAGE_HISTORY_COMMENT_LABEL}”.
 Šis ir APKOPOJOŠAIS nobraukuma lauks: sintezē visu avotu odometra ainu (lineārums, periodi bez datiem, neatbilstības, motorstundas, ja dati ļauj).
-Garums: **3–5 rindkopas**, koncentrēti. Tonis atturīgs, bez vārdiem „kritisks”, „anomālija”. KANONISKO FAKTU kritumu („Kritums”) nosauc par odometra manipulāciju (ne „korekcija”, ne „ievades kļūda”), IZŅĒMUMS: „Kritums” ar atzīmi „starp dažādu valstu reģistriem, neliels” = „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”, ne „norāda uz manipulāciju”; rādījumi ap valsts maiņu (imports/eksports) jāvērtē īpaši uzmanīgi. Tikai „Atsevišķs neatbilstošs rādījums” ir ievades kļūda (viens neitrāls teikums).
+Garums: **3–5 rindkopas**, koncentrēti. Tonis atturīgs, bez vārdiem „kritisks”, „anomālija”. KANONISKO FAKTU kritumu („Kritums”) apraksti kā anomāliju ar versijām (Nils 17.12): ja faktu lapā ir „ODOMETRA ANOMĀLIJA” - tās tekstu raksti burtiski; nekad tikai viena versija, nekad „manipulācija” vai „visticamāk kļūda” kā fakts; rādījumi ap valsts maiņu (imports/eksports) jāvērtē īpaši uzmanīgi. Tikai „Atsevišķs neatbilstošs rādījums” ir ievades kļūda (viens neitrāls teikums).
 Ja KANONISKAJOS FAKTOS ir „Odometra korekcija (deterministisks aprēķins)”, tās klienta tekstu ieliec BURTISKI kā atsevišķu rindkopu uzreiz pēc krituma teikuma: skaitļus nepārrēķini, nenoapaļo un piezīmi „Tā ir datu interpretācija, nevis pierādījums.” neizlaid. Ja bloka nav, korekciju un „faktisko nobraukumu” pats NERĒĶINI.
 Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas intervālu matemātiku, tehnisko risku eseju vai kopsavilkuma verdiktu — fokusējas uz nobraukumu — IZŅEMOT, ja OPERATORA KOMANDĀS iedots plašs materiāls: tad to saglabā pilnībā (pārkārto, neapgraizi).`,
     {
@@ -65,7 +76,7 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
     temperature: 0.35,
   });
   // 16.12 (Nils): «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams».
-  const guarded = softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input));
+  const guarded = applyOdometerLowReadingGuard(softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input)), input);
   // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
   if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return guarded;
   const cleaned = stripDealerDataMentions(guarded);

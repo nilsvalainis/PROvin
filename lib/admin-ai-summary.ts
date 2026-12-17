@@ -123,6 +123,7 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
         variant,
         nextStep: nextStep.steps[0] ?? null,
         rateSentence: formatRateSummarySentenceLv(facts.mileageRates),
+        odometerLowReadings: facts.odometerLowReadings,
       },
     );
   const shapeBlocks = summaryShapePromptBlocks({

@@ -81,6 +81,8 @@ export type ReportClosingSignals = {
    * spārns, diapazona augšējā robeža ≤ 2 500 €) - nav iemesls «jāpārbauda klātienē».
    */
   oldCosmeticDamageOnly?: boolean;
+  /** 17.12 (Vivaro): izolēti zemi rādījumi (secība atgriežas iepriekšējā līknē) - punkts, ko vērts pārbaudīt. */
+  isolatedLowReadingCount?: number;
   /** 17.12 (2. kārta, BMW): pirmais īstais nobraukuma kritums - secinājumā nosauc KO dati rāda. */
   rollbackDetail?: { fromKm: number; toKm: number; fromCountry?: string; toCountry?: string } | null;
 };
@@ -102,7 +104,7 @@ export const EMPTY_REPORT_CLOSING_SIGNALS: ReportClosingSignals = {
 
 /**
  * Scenārija izvēle (pirmais atbilstošais no sliktākā):
- * 5 serious - nobraukuma samazinājums vai pilnīgs zaudējums;
+ * 5 serious - nobraukuma anomālija (kritums) vai pilnīgs zaudējums;
  * 4 data_inconsistency - neliels kritums starp valstu reģistriem, odometra anomālija,
  *   CarVertical nobraukuma brīdinājums, sludinājuma km zem fiksētā, reģistra ierobežojumi;
  * 3 check_in_person - 2+ bojājumu notikumi vai ieraksti (izņemot vecus kosmētiskus, 17.12);
@@ -123,7 +125,13 @@ export function selectReportClosingScenario(s: ReportClosingSignals): ReportClos
   }
   const damage = s.oldCosmeticDamageOnly ? 0 : Math.max(s.reportIncidentCount, s.damageEvidenceCount);
   if (damage >= 2) return "check_in_person";
-  if (damage === 1 || s.suspectedEntryErrorCount > 0 || s.alertCount > 0 || s.dealerBodyWork) {
+  if (
+    damage === 1 ||
+    s.suspectedEntryErrorCount > 0 ||
+    (s.isolatedLowReadingCount ?? 0) > 0 ||
+    s.alertCount > 0 ||
+    s.dealerBodyWork
+  ) {
     return "clear_with_recommendations";
   }
   return "clear";
@@ -140,12 +148,12 @@ function locativeLv(country: string): string {
   return c;
 }
 
-/** «nobraukuma samazinājums pēc ievešanas Latvijā (230 000 -> 215 078 km)». */
+/** «nobraukuma anomālija pēc ievešanas Latvijā (230 000 -> 215 078 km)» - Nils 17.12: bez apgalvojuma par cēloni. */
 function rollbackPhrase(s: ReportClosingSignals): string {
   const d = s.rollbackDetail;
-  if (!d) return "nobraukuma samazinājums";
+  if (!d) return "nobraukuma anomālija";
   const cross = d.fromCountry && d.toCountry && d.fromCountry !== d.toCountry;
-  return `nobraukuma samazinājums${cross ? ` pēc ievešanas ${locativeLv(d.toCountry!)}` : ""} (${fmtKm(d.fromKm)} -> ${fmtKm(d.toKm)} km)`;
+  return `nobraukuma anomālija${cross ? ` pēc ievešanas ${locativeLv(d.toCountry!)}` : ""} (${fmtKm(d.fromKm)} -> ${fmtKm(d.toKm)} km)`;
 }
 
 /** Pārējie būtiskie punkti (secinājuma otrā daļa); tukšs - citu būtisku trūkumu datos nav. */
@@ -172,7 +180,7 @@ export function reportClosingSentence(
       ? `Datos fiksēti ${rollbackPhrase(s)} un pilnīgs zaudējums`
       : s.totalLoss
         ? "Datos fiksēts pilnīgs zaudējums"
-        : `Datos fiksēts ${rollbackPhrase(s)}`;
+        : `Datos fiksēta ${rollbackPhrase(s)}`;
   const others = otherSignificant(s);
   return others.length > 0 ? `${main}; ir arī ${others.join(", ")}.` : `${main}, citu būtisku trūkumu datos nav.`;
 }
@@ -327,6 +335,7 @@ export type ReportClosingFactsLike = {
   incidents?: readonly DamageRowLike[];
   suspectedEntryErrors: ReadonlyArray<unknown>;
   alertBannerTexts: readonly string[];
+  odometerLowReadings?: ReadonlyArray<{ kind: "isolated_low" | "real_drop" }>;
 };
 
 /** Automātiskais brīdinājums, kas tikai atkārto bojājumu / negadījumu faktu (Golf: «reģistrēti … negadījumi»). */
@@ -356,6 +365,7 @@ export function reportClosingSignalsFromFacts(facts: ReportClosingFactsLike, now
     reportIncidentCount: facts.reportIncidentCount,
     damageEvidenceCount: facts.damageEvidence.total,
     suspectedEntryErrorCount: facts.suspectedEntryErrors.length,
+    isolatedLowReadingCount: (facts.odometerLowReadings ?? []).filter((l) => l.kind === "isolated_low").length,
     alertCount: alerts.length,
     dealerBodyWork: facts.damageEvidence.hasDealerBodyOrGlassWork,
     oldCosmeticDamageOnly,
