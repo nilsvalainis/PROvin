@@ -54,7 +54,7 @@ export type SituationMap = {
   firstRegDate: string;
   firstRegYear: number | null;
   ageMonths: number | null;
-  warranty: "likely" | "possible_extended" | "not_relevant" | "unknown";
+  warranty: "possible" | "possible_extended" | "not_relevant" | "unknown";
   gaps: { fromYear: number; toYear: number | null }[];
   missingSources: string[];
   text: string;
@@ -126,7 +126,29 @@ function resolveSellerType(haystack: string, tradeRegisterListed: boolean): Situ
 const TRADE_REGISTER_RE = /Tirdzniecības\s+reģistra\s+statuss\s*:?\s*Ir\s+ievietots/i;
 const DEREGISTERED_STATUS_RE = /no[nņ]emts|izvest|noraks|likvid|izsl[eē]gt|nav\s+uzskait|deregist/i;
 
-function resolveLvStatus(blocks: WorkspaceSourceBlocks): SituationLvStatus {
+/**
+ * CSDD bloks tukšs, bet sludinājums / operatora konteksts saka, ka auto LV nav reģistrēts
+ * (prod 17.12: Vivaro «Latvijā nav ekspl.», «CSDD reģistrā šis VIN nav atrasts").
+ */
+const LV_UNREGISTERED_TEXT_RE = new RegExp(
+  [
+    String.raw`CSDD[^.\n]{0,40}?(?:nav\s+atrast|nav\s+reģistr|neatrad)`,
+    String.raw`(?:Latvij${P}*|\bLV\b)\s+(?:nav|nebija)\s+(?:ekspl|reģistr|registr)`,
+    String.raw`(?:nereģistr|neregistr)${P}*[^.\n]{0,20}?(?:Latvij|\bLV\b)`,
+    String.raw`(?:Latvij${P}*|\bLV\b)[^.\n]{0,20}?(?:nereģistr|neregistr)`,
+    String.raw`(?:tikko|svaigi|nesen)\s+ievest`,
+  ].join("|"),
+  "iu",
+);
+
+function lvUnregisteredTextHaystack(blocks: WorkspaceSourceBlocks, input: SituationMapInput): string {
+  const la = blocks.listing_analysis;
+  return [la.listingPasteRaw, la.aiContextRaw, la.listingSalesContext, blocks.csdd.aiContextRaw, blocks.tirgus.aiContextRaw, input.operatorNotes ?? ""]
+    .filter((t) => (t ?? "").trim())
+    .join("\n");
+}
+
+function resolveLvStatus(blocks: WorkspaceSourceBlocks, input: SituationMapInput): SituationLvStatus {
   const csdd = blocks.csdd;
   const status = (csdd.registrationStatus ?? "").trim();
   if (status && DEREGISTERED_STATUS_RE.test(status)) return "deregistered";
@@ -134,7 +156,22 @@ function resolveLvStatus(blocks: WorkspaceSourceBlocks): SituationLvStatus {
   const named = Boolean(
     csdd.comments.trim() || csdd.rawUnprocessedData.trim() || /dati\s+nav\s+pieejami/i.test(status),
   );
-  return named ? "unregistered" : "unknown";
+  if (named) return "unregistered";
+  return LV_UNREGISTERED_TEXT_RE.test(lvUnregisteredTextHaystack(blocks, input)) ? "unregistered" : "unknown";
+}
+
+/** CarVertical / AutoDNA «Transportlīdzekļa ierakstu laikposms» ar valsti (lifecycle tos neņem - prod 17.12 Vivaro SI). */
+function vendorTimelineCountryPoints(blocks: WorkspaceSourceBlocks): { t: number; iso: string; kind: string }[] {
+  const out: { t: number; iso: string; kind: string }[] = [];
+  for (const b of [blocks.carvertical, blocks.autodna]) {
+    for (const r of b?.vehicleHistoryTimeline ?? []) {
+      const iso = r.country?.trim() ? countryLabelToIso2(r.country) : null;
+      const t = parseSituationDateMs(r.date);
+      if (!iso || t <= 0) continue;
+      out.push({ t, iso, kind: /pirm\p{L}*\s+reģistr|first\s+registr/iu.test(r.description ?? "") ? "1. reģ." : "reģistrs" });
+    }
+  }
+  return out;
 }
 
 function recordKind(source: string): string {
@@ -148,6 +185,7 @@ function recordKind(source: string): string {
 function buildCountryChain(
   facts: CanonicalFacts,
   records: { t: number; iso: string; source: string }[],
+  extraPoints: { t: number; iso: string; kind: string }[],
   lvStatus: SituationLvStatus,
   lvFirstRegMs: number,
 ): SituationCountrySegment[] {
@@ -156,6 +194,7 @@ function buildCountryChain(
   const frIso = facts.firstReg.countryIso || (facts.firstReg.countryLv ? countryLabelToIso2(facts.firstReg.countryLv) ?? "" : "");
   if (frMs > 0 && frIso) points.push({ t: frMs, iso: frIso, kind: "1. reģ." });
   for (const r of records) points.push({ t: r.t, iso: r.iso.toUpperCase(), kind: recordKind(r.source) });
+  points.push(...extraPoints);
   if ((lvStatus === "registered" || lvStatus === "deregistered") && lvFirstRegMs > 0 && frIso !== "LV") {
     points.push({ t: lvFirstRegMs, iso: "LV", kind: "reģ." });
   }
@@ -194,7 +233,7 @@ function buildGaps(
 
 function warrantyFor(ageMonths: number | null): SituationMap["warranty"] {
   if (ageMonths == null) return "unknown";
-  if (ageMonths < 24) return "likely";
+  if (ageMonths < 24) return "possible";
   if (ageMonths < 84) return "possible_extended";
   return "not_relevant";
 }
@@ -253,10 +292,10 @@ export function formatSituationMap(map: Omit<SituationMap, "text">): string {
     const years = Math.floor(map.ageMonths / 12);
     const age = years >= 1 ? `${years} g.` : `${map.ageMonths} mēn.`;
     const w =
-      map.warranty === "likely"
-        ? "ražotāja garantija, visticamāk, spēkā (pārbaudīt dīlerī)"
+      map.warranty === "possible"
+        ? "ražotāja garantija iespējama - pārbaudīt dokumentos"
         : map.warranty === "possible_extended"
-          ? "pamatgarantija, visticamāk, beigusies; pagarinātā iespējama (pārbaudīt dīlerī)"
+          ? "pagarināta garantija iespējama - pārbaudīt dokumentos"
           : "ražotāja garantija nav aktuāla";
     lines.push(`Vecums: ${age} (1. reģ. ${map.firstRegYear}); ${w}`);
   } else {
@@ -295,7 +334,9 @@ export function buildSituationMapFromFacts(
     records = [];
   }
 
-  const lvStatus = resolveLvStatus(blocks);
+  const lvStatus = resolveLvStatus(blocks, input);
+  const timelinePoints = vendorTimelineCountryPoints(blocks);
+  const timelineFirstReg = timelinePoints.find((p) => p.kind === "1. reģ.");
   const lvNational = (facts.firstReg.national ?? []).find((r) => countryLabelToIso2(r.country) === "LV");
   const lvSinceNew =
     (lvStatus === "registered" || lvStatus === "deregistered") && facts.firstReg.countryIso === "LV";
@@ -303,7 +344,7 @@ export function buildSituationMapFromFacts(
     blocks.csdd.firstRegistrationLatvia.trim() || lvNational?.date || (lvSinceNew ? facts.firstReg.date : "");
   const lvFirstRegMs = parseSituationDateMs(lvFirstRegDate);
 
-  const countryChain = buildCountryChain(facts, records, lvStatus, lvFirstRegMs);
+  const countryChain = buildCountryChain(facts, records, timelinePoints, lvStatus, lvFirstRegMs);
 
   // Tas pats signāls kā faktu lapā (lib/csdd-registry-signals.ts): auto ir tirgotāja uzskaitē.
   const tradeRegisterListed = TRADE_REGISTER_RE.test(blocks.csdd.rawUnprocessedData ?? "");
@@ -319,7 +360,9 @@ export function buildSituationMapFromFacts(
   const intermediaryImport =
     sellerType !== "private" && (structured || (sellerType === "dealer" && detectIntermediaryImport(hay, now)));
 
-  const frMs = parseSituationDateMs(facts.firstReg.date || blocks.csdd.firstRegistration) ||
+  const frMs =
+    parseSituationDateMs(facts.firstReg.date || blocks.csdd.firstRegistration) ||
+    (timelineFirstReg?.t ?? 0) ||
     parseSituationDateMs(facts.year || blocks.csdd.modelYear);
   const ageMonths = frMs > 0 ? Math.max(0, Math.floor((now.getTime() - frMs) / MONTH_MS)) : null;
 
@@ -328,6 +371,10 @@ export function buildSituationMapFromFacts(
     lvFirstRegMs,
     ...records.map((r) => r.t),
     ...(facts.mileageReadings ?? []).map((r) => parseSituationDateMs(r.date)),
+    ...timelinePoints.map((p) => p.t),
+    // Negadījumi / bojājumi arī ir datēti ieraksti (prod 17.12 BMW: LTAB 2024).
+    ...facts.incidents.map((r) => parseSituationDateMs(r.date)),
+    ...facts.damageEvidence.rows.map((r) => parseSituationDateMs(r.date)),
   ];
   const gaps = buildGaps(timestamps, now);
 

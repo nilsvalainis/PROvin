@@ -121,11 +121,12 @@ describe("buildSituationMap", () => {
     expect(map.text.length).toBeLessThanOrEqual(SITUATION_MAP_MAX_CHARS);
   });
 
-  it("jauns auto: garantija, visticamāk, spēkā", () => {
+  it("jauns auto: garantija tikai «iespējama - pārbaudīt dokumentos», bez apgalvojuma «spēkā»", () => {
     const map = buildSituationMap({ vin: "TMBJJ0000S0000001", sourceBlocks: newCarBlocks() }, { now: NOW });
     expect(map.ageMonths).toBeLessThan(24);
-    expect(map.warranty).toBe("likely");
-    expect(map.text).toMatch(/garantija, visticamāk, spēkā/);
+    expect(map.warranty).toBe("possible");
+    expect(map.text).toMatch(/garantija iespējama - pārbaudīt dokumentos/);
+    expect(map.text).not.toMatch(/spēkā/);
     expect(map.intermediaryImport).toBe(false);
     expect(map.sellerType).toBe("unknown");
     expect(map.text).toMatch(/nepieņemt, ka pārdevējs zina vēsturi/);
@@ -153,6 +154,45 @@ describe("buildSituationMap", () => {
     const map = buildSituationMap({ vin: null, sourceBlocks: b }, { now: NOW });
     expect(map.sellerType).toBe("dealer");
     expect(map.intermediaryImport).toBe(false);
+  });
+
+  it("prod forma (Vivaro): SI tikai CarVertical laikposmā, CSDD tukšs, sludinājumā «Latvijā nav ekspl.»", () => {
+    const b = createDefaultSourceBlocks();
+    b.carvertical = {
+      ...b.carvertical,
+      vehicleHistoryTimeline: [
+        { date: "01.09.2011", country: "", description: "Ražots" },
+        { date: "01.12.2011", country: "Slovēnija", description: "Pirmā reģistrācija" },
+      ],
+    };
+    b.auto_records = {
+      ...b.auto_records,
+      serviceHistory: [
+        { date: "14.03.2014", odometer: "98 000", country: "Vācija" },
+        { date: "08.08.2018", odometer: "204 000", country: "Vācija" },
+      ],
+    };
+    b.listing_analysis = {
+      ...b.listing_analysis,
+      listingPasteRaw: "Latvijā nav ekspl. Iespējams līzings un maiņa. Paņemsim Jūsu veco automašīnu kā pirmo iemaksu.",
+      aiContextRaw: "CSDD reģistrā šis VIN nav atrasts. Pārdevējs piedāvā līzingu un maiņu (visticamāk tirgotājs).",
+    };
+    const map = buildSituationMap({ vin: null, sourceBlocks: b }, { now: NOW });
+    expect(map.countryChain.map((s) => s.iso)).toEqual(["SI", "DE"]);
+    expect(map.countryChain[0]!.kinds).toContain("1. reģ.");
+    expect(map.firstRegYear).toBe(2011);
+    expect(map.lvStatus).toBe("unregistered");
+    expect(map.sellerType).toBe("dealer");
+    expect(map.intermediaryImport).toBe(true);
+  });
+
+  it("negadījuma datums (LTAB) ir datēts ieraksts - robs līdz tam, ne «pēc 2015 ierakstu nav»", () => {
+    const b = newCarBlocks();
+    b.csdd = { ...b.csdd, firstRegistration: "2015-10-09", mileageHistory: [] };
+    b.ltab = { ...b.ltab, rows: [{ incidentNo: "Latvija", csngDate: "08.07.2024", lossAmount: "" }] };
+    const map = buildSituationMap({ vin: null, sourceBlocks: b }, { now: NOW });
+    expect(map.text).toMatch(/2015-2024 bez ierakstiem/);
+    expect(map.text).not.toMatch(/pēc 2015 ierakstu nav/);
   });
 
   it("tukšs pasūtījums: karte nekrīt, viss «nav zināms»", () => {
