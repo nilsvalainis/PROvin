@@ -115,7 +115,8 @@ export const DEALER_COMPONENTS: readonly ComponentDef[] = [
   { id: "injectors", lv: "iesmidzinātāji", re: /iesmidzin|sprausl|injector|injektor|einspritzdüse|verstuiver|insprutning/i },
   { id: "egr", lv: "EGR", re: /\begr\b|agr[-\s]?(ventil|kühler)|izplūdes\s+gāzu\s+recirk/i },
   { id: "dpf", lv: "sodrēju filtrs", re: /sodrēju\s+filtr|\bdpf\b|\bfap\b|particulate|partikelfilter|roetfilter|partikelfilter/i },
-  { id: "turbo", lv: "turbokompresors", re: /turbo|turbolader|turbocharger/i },
+  // 17.12 (BMW D29): «BMW motoreļļa 1L TURBO 0W30» ir eļļas nosaukums, nevis turbo darbs.
+  { id: "turbo", lv: "turbokompresors", re: /turbo(?!\s*\d{1,2}\s*w[\s-]*\d{2})|turbolader|turbocharger/i },
   { id: "glow_plugs", lv: "kvēlsveces", re: /kvēlsvec|glow\s*plug|glühkerze|gloeibougie|glödstift/i },
   { id: "spark_plugs", lv: "aizdedzes sveces", re: /aizdedzes\s+svec|spark\s*plug|zündkerze|bougie|tändstift/i },
   { id: "brake_discs", lv: "bremžu diski", re: /bremžu\s+disk|brake\s+disc|bremsscheibe|remschijf|bromsskiv/i },

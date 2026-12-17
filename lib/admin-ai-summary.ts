@@ -33,7 +33,7 @@ import { buildSituationMap } from "@/lib/ai-situation-map";
 import { summaryVariantFromClientKind } from "@/lib/summary-shape";
 import { resolveSummaryNextStep, summaryShapePromptBlocks } from "@/lib/summary-prompt-blocks";
 import { formatReportNextStepBlock } from "@/lib/report-next-step-by-country";
-import { formatCountryRatesSentenceLv } from "@/lib/mileage-rate-segments";
+import { formatRateSummarySentenceLv } from "@/lib/mileage-rate-segments";
 import { postprocessSummaryText } from "@/lib/summary-postprocess";
 import { stripDamageMoneyAmounts } from "@/lib/tech-risk-text-postprocess";
 import { identifyEngineGearboxPlatform } from "@/lib/admin-ai-engine-identification";
@@ -122,7 +122,7 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
       {
         variant,
         nextStep: nextStep.steps[0] ?? null,
-        rateSentence: formatCountryRatesSentenceLv(facts.mileageRates),
+        rateSentence: formatRateSummarySentenceLv(facts.mileageRates),
       },
     );
   const shapeBlocks = summaryShapePromptBlocks({

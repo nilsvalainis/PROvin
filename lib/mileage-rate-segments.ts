@@ -407,3 +407,33 @@ export function formatCountryRatesSentenceLv(result: MileageRateSegmentsResult |
   const parts = rates.map((c) => `${countryLocativeLv(c.country)} ap ${formatKmInt(c.ratePerYear!)} km gadā`);
   return `Vidējais temps: ${parts.join(", ")}.`;
 }
+
+/** Starpība < 25 % -> «līdzīga» (17.12, 2. kārta). */
+export const RATE_SIMILAR_MAX_DIFF = 0.25;
+
+/**
+ * 17.12 (2. kārta): kanonisks tempu teikums kopsavilkumam - skaitļi TIEŠI no `buildMileageRateSegments`, ne no modeļa.
+ * - kritums pie ievešanas / vairākas valstis -> pa valstīm (`formatCountryRatesSentenceLv`);
+ * - citādi pirmais posms pret pārējo periodu: «Līdz 2014. gadam ap 4 000 km gadā, pēc tam ap 3 000 km gadā -
+ *   intensitāte visā periodā līdzīga.» (starpība < 25 % - līdzīga).
+ * "" - ja tempu nav.
+ */
+export function formatRateSummarySentenceLv(result: MileageRateSegmentsResult | null | undefined): string {
+  if (!result || result.hasDrop) return "";
+  const countries = new Set((result.countryRates ?? []).map((c) => c.country));
+  if (result.crossCountryDrops?.length || countries.size > 1) return formatCountryRatesSentenceLv(result);
+  const segs = result.segments.filter((s) => s.ratePerYear != null && s.years > 0);
+  if (segs.length === 0) return "";
+  if (segs.length === 1) return `Vidējais temps ap ${formatKmInt(segs[0]!.ratePerYear!)} km gadā.`;
+  const [first, ...rest] = segs;
+  const restKm = rest.reduce((n, s) => n + s.km, 0);
+  const restYears = rest.reduce((n, s) => n + s.years, 0);
+  if (restYears <= 0) return `Vidējais temps ap ${formatKmInt(first!.ratePerYear!)} km gadā.`;
+  const r1 = first!.km / first!.years;
+  const r2 = restKm / restYears;
+  const diff = Math.abs(r1 - r2) / Math.max(r1, r2);
+  const verdict =
+    diff < RATE_SIMILAR_MAX_DIFF ? "intensitāte visā periodā līdzīga" : r2 > r1 ? "intensitāte pieaugusi" : "intensitāte samazinājusies";
+  const year = first!.toLabel.slice(-4);
+  return `Līdz ${year}. gadam ap ${formatKmInt(roundRatePerYear(r1))} km gadā, pēc tam ap ${formatKmInt(roundRatePerYear(r2))} km gadā - ${verdict}.`;
+}

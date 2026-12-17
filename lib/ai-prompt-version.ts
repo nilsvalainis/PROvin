@@ -3,6 +3,10 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-17.6 - 2. reālā testa kārta: risku sadaļām pamatojums (spēcīga koda kaite / sadales tabula / dīlera
+ *   ieraksts), citādi kods izmet; dīlera ieraksts tekstā kā datu atradums; sadales piedziņa tieši «<kods> dzinējam ir …»;
+ *   «šajā nobraukuma posmā var parādīties». Kopsavilkums: secinājums ar konkrēto atradumu (bez «rūpīgi jāizvērtē»),
+ *   tempi tikai no faktu lapas, «… nomaiņa ir ieteicama» nosacījuma formā.
  * - 2026-12-17.5 - Pēc reālā testa: risku sadaļā «Stiprās puses» neraksta (kods izmet); atsaukumi «nav atrasta» nav,
  *   ja kartē ir kampaņa; kopsavilkumā bez «pirms lēmuma par iegādi», B2B bez pirkuma ietvara, bez kategoriska
  *   «ir jānomaina»; B2B ≤ 900 zīmes ar tempiem. Pēcapstrāde: lib/tech-risk-text-postprocess.ts, lib/summary-postprocess.ts.
@@ -288,4 +292,4 @@
  *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
  *   skaitļi (starpības, intervāli) ir pamatoti.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.5";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.6";

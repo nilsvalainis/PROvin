@@ -124,7 +124,7 @@ const GENERIC_WORDS = new Set([
   "eļļas", "šķidr", "noplū", "tipis", "pāragr", "priek", "aizmu", "detaļ", "elemen", "darbī",
 ]);
 
-function prefixes(phrase: string): string[] {
+export function prefixes(phrase: string): string[] {
   return [
     ...new Set(
       phrase
@@ -137,7 +137,7 @@ function prefixes(phrase: string): string[] {
   ];
 }
 
-function wordPrefixSet(text: string): Set<string> {
+export function wordPrefixSet(text: string): Set<string> {
   return new Set(
     text
       .toLowerCase()
@@ -147,7 +147,7 @@ function wordPrefixSet(text: string): Set<string> {
   );
 }
 
-function headingMatchesIssue(heading: string, issue: TechnicalRiskCodeKnownIssue): boolean {
+export function headingMatchesIssue(heading: string, issue: TechnicalRiskCodeKnownIssue): boolean {
   const h = wordPrefixSet(heading);
   return prefixes(issue.component_lv).some((p) => h.has(p));
 }
@@ -158,7 +158,7 @@ function bodyMatchesIssue(body: string, issue: TechnicalRiskCodeKnownIssue): boo
   return hits.length >= 2;
 }
 
-const FIXED_TAIL_HEADING_RE = /^(?:bojājumu\s+tehniskās\s+sekas|ražotāja\s+atsaukum|atsaukum)/iu;
+export const FIXED_TAIL_HEADING_RE = /^(?:bojājumu\s+tehniskās\s+sekas|ražotāja\s+atsaukum|atsaukum)/iu;
 
 /**
  * 17.12: sadaļas par kaitēm, ko otrs modelis NEapstiprināja (verification = rejected), ārā - arī ja virsraksts
