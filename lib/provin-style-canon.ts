@@ -48,6 +48,9 @@ export const AI_HUMAN_DASH_RULES = `DASHES (mandatory, once): Generated client t
 
 export const AI_INTERNAL_MARKERS_RULES = `INTERNAL MARKERS never in client text: D1-D99 / D<n>, „kartē / riska karte”, „paka / pakā”, „brīfs”, „AVOTU FAKTI”, „FLASH MAX”, „KB:”, „confidence”, „unknowns”, operators / operatora norādes / piezīmes, „šajā auditā”, „šajā atskaitē” as a cross-section pointer, Audi/VW PR-Nr., German headings (HECK, AGR-Kühler, Rückruf), English headings.`;
 
+/** Nils 17.12.2026: starpnieku ķēdē pārdevējs vēsturi nezina - nevaicāt, bet pārbaudīt fiziski un lūgt dokumentus. */
+export const AI_INTERMEDIARY_IMPORT_RULES = `STARPNIEKU ĶĒDE (mandatory): Ja kontekstā redzams, ka auto ievests caur starpniekiem (vairākas valstis reģistrācijās vai servisa vēsturē, LV neregistrēts vai pirmā LV reģistrācija nesen, pārdevējs ir tirgotājs / autoplacis / uzņēmums), NEraksti „pajautājiet / lūdziet pārdevējam paskaidrot” par vēsturiskiem notikumiem (remonti, negadījumi, nobraukums pirms ievešanas) - pārdevējs iepriekšējos īpašniekus nav redzējis. Raksti: fiziska pārbaude (krāsas biezuma mērītājs, šuves un spraugas, nesošās daļas, diagnostika servisā) un lūgt pieejamos DOKUMENTUS (ārzemju reģistrācijas apliecība, importa un eksporta dokumenti, servisa grāmatiņa, ja ir), bez pieņēmuma, ka pārdevējs vēsturi zina. Ja pārdevējs ir privātpersona - ilggadējs īpašnieks, jautāt drīkst.`;
+
 /** Vienreiz visos lauku promptos. Formāts (virsraksts + rindkopa) paliek lauka uzdevumā. */
 export const AI_STYLE_CANON_SHARED = [
   AI_TONE_PRINCIPLE_RULES,
@@ -66,4 +69,5 @@ export const AI_STYLE_CANON_SHARED = [
   AI_INTERNAL_MARKERS_RULES,
   AI_NO_AUDIT_WORD_RULES,
   AI_HUMAN_DASH_RULES,
+  AI_INTERMEDIARY_IMPORT_RULES,
 ].join("\n\n");

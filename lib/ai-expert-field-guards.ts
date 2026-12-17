@@ -20,6 +20,7 @@ import {
 } from "@/lib/gearbox-kind-guard";
 import { findDealerDataMentions, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
+import { detectIntermediaryImport, rewriteSellerHistoryAsks } from "@/lib/intermediary-import-guard";
 
 const B = String.raw`(?<![\p{L}\p{N}])`;
 const L = String.raw`\p{L}*`;
@@ -43,6 +44,8 @@ export type ExpertFieldGuardOptions = {
   gearbox?: CanonicalGearbox | null;
   /** Pasūtījumā nav neviena dīlera servisa ieraksta (`dealerServiceRecordsMissing`): teikumi par dīlera datiem ārā. */
   dealerDataMissing?: boolean;
+  /** Auto ievests caur starpniekiem (17.12): nejautāt pārdevējam par vēsturi. Ja nav norādīts - nosaka no `sourceText`. */
+  intermediaryImport?: boolean;
 };
 
 function sentenceIsRepairSpeculation(s: string, calibrationAllowed: boolean): boolean {
@@ -112,5 +115,7 @@ export function applyExpertFieldGuards(text: string, opts: ExpertFieldGuardOptio
   out = stripRepairSpeculation(out, opts);
   if (opts.gearbox) out = stripGearboxContradictions(out, opts.gearbox);
   if (opts.dealerDataMissing) out = stripDealerDataMentions(out);
-  return softenDealerAbsenceWording(out);
+  out = softenDealerAbsenceWording(out);
+  // 17.12 (Nils): starpnieku ķēdē «pajautājiet pārdevējam par 2014. gada remontu» -> fiziska pārbaude + dokumenti.
+  return rewriteSellerHistoryAsks(out, opts.intermediaryImport ?? detectIntermediaryImport(opts.sourceText));
 }

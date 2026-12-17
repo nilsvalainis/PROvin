@@ -3,6 +3,9 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-17.0 - STARPNIEKU ĶĒDE (Nils 17.12): ja auto ievests caur starpniekiem (vairākas valstis, LV neregistrēts,
+ *   pārdevējs tirgotājs), nerakstīt „pajautājiet pārdevējam” par vēsturiskiem notikumiem; fiziska pārbaude + dokumenti.
+ *   Pēcfiltrs lib/intermediary-import-guard.ts.
  * - 2026-10-06.3 - Eļļas PDF: zaļš/sarkans pret OEM bez oranža; sarkans
  *   nav apgalvojums, ka eļļa nav mainīta (apkope varēja būt ārpus dīlera).
  *   Mainīgs intervāls: „X līdz Y km”. Pilsētas 10 000 km paliek komentārs.
@@ -261,4 +264,4 @@
  *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
  *   skaitļi (starpības, intervāli) ir pamatoti.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-04.0";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.0";
