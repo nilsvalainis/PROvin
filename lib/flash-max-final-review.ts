@@ -136,7 +136,7 @@ PROTECTED SENTENCES (17.12): sentences listed under "PROTECTED SENTENCES" in the
 PROVIN RULES (17.12) - do not "fix" text towards breaking them:
 - summary: the conclusion is the FIRST paragraph; no closing «Kopsavilkums: …» line; exactly ONE next step (do not add CSDD number comparison or another country's document next to it); B2B summary has NO technical risk paragraph (do not report its absence as "risks"); no «pirms lēmuma par iegādi».
 - technical risks / inspection: no concrete typical-mileage ranges («150 000-200 000 km», «pie 120 000 km») - the wording is «šajā nobraukuma posmā var parādīties …»; no «Stiprās puses» section; no insurance / repair EUR amounts.
-- odometer: when the facts list «ODOMETRA ANOMĀLIJA», texts must not say «manipulāciju pazīmju nav» / «bez neatbilstībām»; the canonical anomaly text says «visticamāk, tā ir ieraksta kļūda, taču ieteicams pārbaudīt…» - do not make it more categorical («ievades kļūda» as a fact) or remove the advice.
+- odometer: when the facts list «ODOMETRA ANOMĀLIJA», the data proves none of the explanations - the canonical text lists SEVERAL versions (ieraksta kļūda / odometra korekcija / mēraparāta nomaiņa) with computed rates. Never reduce it to one version, never write «visticamāk ievades / ieraksta kļūda», and texts must not say «manipulāciju pazīmju nav» / «bez neatbilstībām».
 
 RULES:
 - NEVER introduce facts that are not in the CANONICAL FACTS or the SOURCE DATA: no new country, date, km, number, owner, event or equipment item in "replace". Text written by other agents (other fields, OTHER FILLED FIELDS) is NOT a source for a fix. If unsure, do not report.

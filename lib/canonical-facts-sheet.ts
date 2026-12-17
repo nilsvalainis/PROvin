@@ -706,7 +706,9 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   const odometerLowReadings = classifyLowOdometerReadings(
     mileageRows.flatMap((r) => {
       const km = parseOdometerKm(r.odometer);
-      return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r) ? [{ date: r.date.trim(), km }] : [];
+      return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r)
+        ? [{ date: r.date.trim(), km, source: r.sourceLabel }]
+        : [];
     }),
   );
 
@@ -1093,7 +1095,7 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
 
   for (const l of facts.odometerLowReadings ?? []) {
     lines.push(
-      `- ODOMETRA ANOMĀLIJA (${l.kind === "isolated_low" ? "izolēts zems rādījums - secība atgriežas iepriekšējā līknē" : "īsts samazinājums - secība turpinās no zemākā līmeņa"}; kanonisks teksts, raksti burtiski; «manipulāciju pazīmju nav» / «bez neatbilstībām» AIZLIEGTS): ${odometerLowReadingSentenceLv(l)}`,
+      `- ODOMETRA ANOMĀLIJA (kanonisks teksts, burtiski): ${odometerLowReadingSentenceLv(l)}`,
     );
   }
   for (const e of facts.suspectedEntryErrors) {

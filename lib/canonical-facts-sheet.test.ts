@@ -127,7 +127,8 @@ describe("KANONISKIE FAKTI sheet", () => {
     const allOnce = buildAllCommentsContext(input);
     const compactSource = `${facts.sheet}\n${verdicts}`;
     const oldStyleTriple = `${allOnce}\n${allOnce}\n${allOnce}`;
-    expect(compactSource.length).toBeLessThan(oldStyleTriple.length / 3);
+    // 17.12: fixture ir odometra kritums - faktu lapā ir arī ODOMETRA ANOMĀLIJA versiju teksts (~400 zīmes).
+    expect(compactSource.length).toBeLessThan(oldStyleTriple.length / 2.5);
     expect(verdicts).toMatch(/Citu lauku verdikti/);
     expect(verdicts).not.toMatch(/Teksts\. Teksts\. Teksts\. Teksts\. Teksts\. Teksts\. Teksts\. Teksts\. Teksts\. Teksts\./);
   });

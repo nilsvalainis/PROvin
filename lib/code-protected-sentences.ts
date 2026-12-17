@@ -25,9 +25,9 @@ const PATTERNS: readonly RegExp[] = [
   /^Vidējais temps[: ]/u,
   /^Līdz \d{4}\. gadam ap [\d ]+ km gadā/u,
   /^[A-Z0-9]{3,10} dzinējam ir (?:sadales ķēde|\p{L}+ zobsiksnas|zobsiksna|zobratu)/u,
-  /neiekļaujas pārējo rādījumu secībā\.?$/u,
-  /^Tā kā turpmākie rādījumi turpina iepriekšējo līkni/u,
-  /turpina zemāko līkni - tas ir nobraukuma samazinājums/u,
+  /^\d{1,2}\.\d{1,2}\.\d{4} rādījums \([\d ]+ km\) ir par [\d ]+ km zemāks nekā/u,
+  /^Datos nav pierādījumu, kas apstiprinātu vai izslēgtu kādu no iespējamajiem skaidrojumiem/u,
+  /^Ieteicams pieprasīt servisa un apskašu dokumentus par periodu/u,
   /^Šim modelim zināma ražotāja kampaņa, bet tās attiecināmība/u,
   /^Pēc dīlera datiem \d{1,2}\.\d{1,2}\.\d{4}(?: ar nobraukumu [\d ]+ km)? pie šī mezgla jau veikts darbs\.$/u,
 ];

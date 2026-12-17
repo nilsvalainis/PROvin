@@ -5,18 +5,20 @@
  * 10.04.2024 254 062 km, LV 266 163 km. Kopsavilkums rakstīja «manipulāciju pazīmju nav» (aizliegts), noslēguma
  * pārbaude to pārrakstīja uz «visticamāk ievades kļūda» (pārāk kategoriski).
  *
- * Deterministiski:
- * - IZOLĒTS ZEMS RĀDĪJUMS: rādījums zem iepriekšējā maksimuma, pēc kura secība atgriežas IEPRIEKŠĒJĀ līknē
- *   (tilts no pēdējā rādījuma pirms krituma līdz nākamajam pēc tā atbilst iepriekšējam tempam) - kanonisks teksts
- *   «… visticamāk, tā ir ieraksta kļūda, taču ieteicams pārbaudīt …».
- * - ĪSTS SAMAZINĀJUMS: pēc krituma secība turpinās no ZEMĀKĀ līmeņa (BMW 230 000 -> 215 078 -> 244 636) -
- *   cits kanonisks teksts.
- * Abos gadījumos aizliegts «manipulāciju pazīmju nav» / «bez neatbilstībām» kopsavilkumā un nobraukuma laukā.
+ * Nils 17.12 (labojums): NAV pierādījumu ne vienai versijai - kanonisks teksts nosauc VAIRĀKAS versijas, katrai
+ * aprēķināta intensitāte, bez «visticamāk»:
+ * - ieraksta kļūda (tikai, ja rādījums ar iztrūkstošu ciparu iederas trajektorijā, piem. 90 409 -> 190 409);
+ * - odometra korekcija pirms zemā rādījuma (tempi pēc tā);
+ * - mēraparāta nomaiņa vai remonts.
+ * IZOLĒTS ZEMS RĀDĪJUMS (secība atgriežas iepriekšējā līknē) un ĪSTS SAMAZINĀJUMS (BMW - turpinās no zemākā
+ * līmeņa) atšķiras tikai ar versijām. SKAIDRAS ievades kļūdas (tā paša avota rādījumi abās pusēs ≤ 6 mēn.,
+ * pretrunīgi rādījumi vienā dienā) šeit NAV - tās paliek esošajā loģikā (izslēgt / «ievades kļūda»).
+ * Aizliegts «visticamāk ievades kļūda», «manipulāciju pazīmju nav», «bez neatbilstībām», ja anomālija ir.
  *
  * Tīrs fails.
  */
 
-export type TrajectoryReading = { date: string; km: number };
+export type TrajectoryReading = { date: string; km: number; source?: string };
 
 export type OdometerLowReading = {
   kind: "isolated_low" | "real_drop";
@@ -27,6 +29,10 @@ export type OdometerLowReading = {
   prevKm: number;
   nextDate?: string;
   nextKm?: number;
+  /** UTC ms (aprēķiniem). */
+  t?: number;
+  prevT?: number;
+  nextT?: number;
 };
 
 /** Kritums, ko ņem vērā (km un daļa no iepriekšējā). */
@@ -50,13 +56,16 @@ function parseMs(raw: string): number {
   return 0;
 }
 
-type Pt = { t: number; km: number; date: string };
+type Pt = { t: number; km: number; date: string; source: string };
+/** Skaidra ievades kļūda: tā paša avota rādījumi abās pusēs ne tālāk par tik dienām. */
+const CLEAR_ERROR_NEIGHBOR_DAYS = 183;
+const DAY_MS = 24 * 3600 * 1000;
 
 /** Klasificē rādījumus zem iepriekšējā maksimuma. Pēdējo rādījumu (nav nākamā) klasificē kā īstu samazinājumu. */
 export function classifyLowOdometerReadings(readings: readonly TrajectoryReading[]): OdometerLowReading[] {
   const raw: Pt[] = readings
     .filter((r) => r.km > 0)
-    .map((r) => ({ t: parseMs(r.date), km: r.km, date: r.date.trim() }))
+    .map((r) => ({ t: parseMs(r.date), km: r.km, date: r.date.trim(), source: (r.source ?? "").trim() }))
     .filter((p) => p.t > 0)
     .sort((a, b) => a.t - b.t || b.km - a.km);
   // Viens punkts uz datumu (lielākais).
@@ -78,13 +87,28 @@ export function classifyLowOdometerReadings(readings: readonly TrajectoryReading
     const drop = peak.km - cur.km;
     if (drop < LOW_READING_MIN_DROP_KM || drop < peak.km * LOW_READING_MIN_DROP_SHARE) continue;
     const next = pts.slice(i + 1).find((p) => p.t > cur.t);
+    // Skaidra ievades kļūda (Nils 17.12): abās pusēs tuvā laikā tā paša avota konsekventi rādījumi - esošā loģika.
+    const before = pts[i - 1]!;
+    if (
+      next &&
+      cur.source &&
+      before.source === cur.source &&
+      next.source === cur.source &&
+      (cur.t - before.t) / DAY_MS <= CLEAR_ERROR_NEIGHBOR_DAYS &&
+      (next.t - cur.t) / DAY_MS <= CLEAR_ERROR_NEIGHBOR_DAYS &&
+      next.km >= before.km
+    ) {
+      continue;
+    }
     const base: OdometerLowReading = {
       kind: "real_drop",
       date: cur.date,
       km: cur.km,
       prevDate: peak.date,
       prevKm: peak.km,
-      ...(next ? { nextDate: next.date, nextKm: next.km } : {}),
+      t: cur.t,
+      prevT: peak.t,
+      ...(next ? { nextDate: next.date, nextKm: next.km, nextT: next.t } : {}),
     };
     if (!next) {
       out.push(base);
@@ -112,12 +136,65 @@ function fmtKm(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-/** Kanonisks klienta teksts (kopsavilkums, nobraukuma lauks). */
-export function odometerLowReadingSentenceLv(r: OdometerLowReading): string {
-  if (r.kind === "isolated_low") {
-    return `${r.date} rādījums (${fmtKm(r.km)} km) neiekļaujas pārējo rādījumu secībā. Tā kā turpmākie rādījumi turpina iepriekšējo līkni, visticamāk, tā ir ieraksta kļūda, taču ieteicams pārbaudīt šī perioda dokumentus un diagnostikā salīdzināt nobraukumu vadības blokos.`;
+function roundRate(kmPerYear: number): number {
+  const step = kmPerYear >= 10_000 ? 1000 : 500;
+  return Math.max(step, Math.round(kmPerYear / step) * step);
+}
+
+function monthYear(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
+}
+
+/**
+ * «Iztrūkstošs cipars»: viena cipara ievietošana zemajā rādījumā, kas iederas starp iepriekšējo un nākamo
+ * (90 409 -> 190 409 starp 148 053 un 214 553). Vairāki - tuvākais lineārajai interpolācijai; nav - null.
+ */
+export function missingDigitCandidate(r: OdometerLowReading): number | null {
+  if (r.nextKm == null || r.t == null || r.prevT == null || r.nextT == null) return null;
+  const digits = String(Math.round(r.km));
+  const cands = new Set<number>();
+  for (let pos = 0; pos <= digits.length; pos++) {
+    for (let d = 0; d <= 9; d++) {
+      const s = `${digits.slice(0, pos)}${d}${digits.slice(pos)}`;
+      if (s.startsWith("0")) continue;
+      const v = Number(s);
+      if (v > r.prevKm && v < r.nextKm) cands.add(v);
+    }
   }
-  return `Pēc ${r.prevDate} rādījuma (${fmtKm(r.prevKm)} km) ${r.date} fiksēti ${fmtKm(r.km)} km, un turpmākie rādījumi turpina zemāko līkni - tas ir nobraukuma samazinājums par ${fmtKm(r.prevKm - r.km)} km.`;
+  if (cands.size === 0) return null;
+  const share = (r.t - r.prevT) / Math.max(1, r.nextT - r.prevT);
+  const target = r.prevKm + (r.nextKm - r.prevKm) * share;
+  return [...cands].sort((a, b) => Math.abs(a - target) - Math.abs(b - target))[0]!;
+}
+
+/**
+ * Kanonisks klienta teksts (kopsavilkums, nobraukuma lauks): fakts + vairākas versijas ar intensitāti, bez «visticamāk».
+ */
+export function odometerLowReadingSentenceLv(r: OdometerLowReading): string {
+  const head = `${r.date} rādījums (${fmtKm(r.km)} km) ir par ${fmtKm(r.prevKm - r.km)} km zemāks nekā ${r.prevDate} ierakstā (${fmtKm(r.prevKm)} km).`;
+  const versions: string[] = [];
+  const k = missingDigitCandidate(r);
+  if (k != null && r.t != null && r.prevT != null && r.nextT != null && r.nextKm != null) {
+    const a = roundRate((k - r.prevKm) / ((r.t - r.prevT) / YEAR_MS));
+    const b = roundRate((r.nextKm - k) / ((r.nextT - r.t) / YEAR_MS));
+    const [lo, hi] = a <= b ? [a, b] : [b, a];
+    versions.push(
+      `ieraksta kļūda - ja faktiskais rādījums bija ap ${fmtKm(k)} km, secība ir vienmērīga (${lo === hi ? fmtKm(lo) : `${fmtKm(lo)}-${fmtKm(hi)}`} km gadā)`,
+    );
+  }
+  if (r.t != null && r.nextT != null && r.nextKm != null && r.nextT > r.t) {
+    const y = r.nextKm - r.km;
+    const z = roundRate(y / ((r.nextT - r.t) / YEAR_MS));
+    versions.push(
+      `odometra korekcija pirms ${monthYear(r.t)} - tad no ${monthYear(r.t)} līdz ${monthYear(r.nextT)} rādījums pieaudzis par ${fmtKm(y)} km (~${fmtKm(z)} km gadā), un faktiskais nobraukums var būt ievērojami lielāks par rādīto`,
+    );
+  } else {
+    versions.push(`odometra korekcija pirms ${r.t != null ? monthYear(r.t) : r.date} - tad faktiskais nobraukums var būt ievērojami lielāks par rādīto`);
+  }
+  versions.push("mēraparāta nomaiņa vai remonts ap šo laiku");
+  const period = `${r.prevT != null ? monthYear(r.prevT) : r.prevDate}-${r.nextT != null ? monthYear(r.nextT) : r.t != null ? monthYear(r.t) : r.date}`;
+  return `${head} Datos nav pierādījumu, kas apstiprinātu vai izslēgtu kādu no iespējamajiem skaidrojumiem: ${versions.join("; ")}. Ieteicams pieprasīt servisa un apskašu dokumentus par periodu ${period} un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.`;
 }
 
 /** Apgalvojumi «nav anomāliju», kas ir aizliegti, ja anomālija IR. */
@@ -142,32 +219,26 @@ export function enforceOdometerLowReadingText(
 ): string {
   if (!text?.trim() || lows.length === 0) return text;
   const canon = lows.map(odometerLowReadingSentenceLv);
+  const canonSentences = new Set(canon.flatMap(sentencesOf));
+  const at0 = opts.insertParagraph ?? 0;
+  const mentionsLow = (s: string) => lows.some((l) => s.includes(l.date) || s.includes(fmtKm(l.km)));
   const paras = text
     .replace(/\r\n?/g, "\n")
     .split(/\n\s*\n/)
     .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p, idx) =>
-      idx === 0 && (opts.insertParagraph ?? 0) > 0
-        ? p
-        : sentencesOf(p)
-            .filter((s) => !NO_ANOMALY_CLAIM_RE.test(s) || canon.some((c) => c.includes(s)))
-            .join(" "),
-    )
     .filter(Boolean);
-  const missing = lows.filter((l, i) => !paras.some((p) => p.includes(l.date) && p.includes(canon[i]!.slice(0, 40))));
-  if (missing.length === 0) return paras.join("\n\n");
-  const add = missing.map(odometerLowReadingSentenceLv).join(" ");
-  const at = Math.min(opts.insertParagraph ?? 0, Math.max(0, paras.length - 1));
-  // Modeļa paša teikumi par šo datumu (pārāk kategoriski) - ārā, ieliek kanonisko.
   const cleaned = paras.map((p, idx) =>
-    idx === 0 && at > 0
+    idx === 0 && at0 > 0
       ? p
       : sentencesOf(p)
-          .filter((s) => !missing.some((l) => s.includes(l.date) || s.includes(fmtKm(l.km))))
+          // «nav anomāliju» apgalvojumi un modeļa paša (vienas versijas) teikumi par šo rādījumu ārā; kanons paliek.
+          .filter((x) => canonSentences.has(x) || (!NO_ANOMALY_CLAIM_RE.test(x) && !mentionsLow(x)))
           .join(" "),
   );
-  const target = cleaned[at] ?? "";
-  cleaned[at] = `${target} ${add}`.trim();
+  const missing = canon.filter((c) => !cleaned.some((p) => p.includes(c)));
+  if (missing.length > 0) {
+    const at = Math.min(at0, Math.max(0, cleaned.length - 1));
+    cleaned[at] = `${cleaned[at] ?? ""} ${missing.join(" ")}`.trim();
+  }
   return cleaned.filter(Boolean).join("\n\n");
 }
