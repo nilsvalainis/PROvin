@@ -511,6 +511,8 @@ export function createEcsddBrowser({
       if (kind === "tadati_result") {
         // Akordeona paneļi (Tehniskie dati, Detalizētais vērtējums, Nobraukuma vēsture LV ...) - arī aizvērtie.
         const { panels, footer } = await page.evaluate(collectTadatiPanels).catch(() => ({ panels: [], footer: "" }));
+        // Diagnostika bez personas datiem: tikai paneļu virsraksti un rindu skaits.
+        log(`tadati paneļi: ${(panels ?? []).map((p) => `${String(p?.title ?? "").slice(0, 40)} (${(p?.rows ?? []).length})`).join(", ") || "nav"}`);
         let rawText = formatTadatiPanels(panels, footer, secrets);
         if (!rawText) {
           const full = await page.evaluate(() => document.body?.innerText || "");

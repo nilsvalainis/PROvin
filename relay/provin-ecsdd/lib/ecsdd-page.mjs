@@ -82,6 +82,26 @@ const LOGGED_OUT_RE = /autoriz[eē]ties\s+vis[aā]m\s+darb[iī]b[aā]m|izv[eē]l
 const LOGOUT_CONTROL_RE = /\b(iziet|izrakst[iī]ties|beigt\s+darbu|atteikties|log\s*out)\b/i;
 const NOT_FOUND_RE =
   /(transportl[iī]dzeklis|ieraksts|dati)\s+(nav\s+atrast|netika\s+atrast)|nav\s+atrasts|netika\s+atrasts|nav\s+(re[gģ]istr[eē]ts|datu)|nepareizs\s+(re[gģ]istr[aā]cijas\s+)?numurs|nekorekt/i;
+/**
+ * 17.12.2026: auto pēc NUMURU SALĪDZINĀŠANAS, bet vēl nav reģistrēts - e.csdd rāda rezultātu lapu ar
+ * «Tehniskie dati» + «Reģistrācijas statuss: nav reģistrēts» + «Marka, modelis:». Tas ir ATRASTS auto
+ * (agrāk NOT_FOUND_RE «nav reģistrēts» to sajauca ar «neatrada»; visi 11 debug snapshoti kopš 23.11 bija šie).
+ */
+const TADATI_PANEL_RESULT_RE = /re[gģ]istr[aā]cijas\s+statuss\s*:/i;
+const TADATI_MAKE_RE = /marka\s*,\s*modelis\s*:/i;
+const NOT_REGISTERED_STATUS_RE = /re[gģ]istr[aā]cijas\s+statuss\s*:?\s*nav\s+re[gģ]istr[eē]ts/i;
+
+/** Rezultātu lapa ar tehniskajiem datiem (arī «nav reģistrēts» - numuru salīdzināšana veikta). */
+export function isTadatiDataPage(text) {
+  const t = String(text ?? "");
+  return TADATI_PANEL_RESULT_RE.test(t) && TADATI_MAKE_RE.test(t);
+}
+
+/** e.csdd «Reģistrācijas statuss: nav reģistrēts» (auto CSDD reģistrā ir, bet nav reģistrēts). */
+export function isNotRegisteredTadati(text) {
+  return NOT_REGISTERED_STATUS_RE.test(String(text ?? ""));
+}
+
 const RESULT_RE = /(re[gģ]istr[aā]cijas\s+numurs|marka|tehnisk[aā]\s+apskate|nobraukuma\s+v[eē]sture|odometra\s+r[aā]d[iī]jums)/i;
 const PAY_RE = /apmaks|samaks|maks[aā]jum|pirkt|iegād|grozs/i;
 
@@ -115,6 +135,8 @@ export function classifySnapshot(snap, opts = {}) {
       links.some((l) => LOGOUT_CONTROL_RE.test(String(l.text ?? "")) || /logout|action=exit|iziet/i.test(String(l.href ?? "")));
     if (!hasLogout && LOGGED_OUT_RE.test(text)) return "ecsdd_logged_out";
     if (opts.submitted) {
+      // Dati lapā ir svarīgāki par «nav reģistrēts» / «Nav datu» sadaļās.
+      if (isTadatiDataPage(text)) return "tadati_result";
       if (NOT_FOUND_RE.test(text)) return "tadati_not_found";
       if (RESULT_RE.test(text) && /\b[A-HJ-NPR-Z0-9]{17}\b|\b\d{2}\.\d{2}\.\d{4}\b/.test(text)) return "tadati_result";
     }
@@ -156,9 +178,14 @@ export function pickAccountIndex(accounts, pref = "person") {
  */
 export function formatTadatiPanels(panels, footer = "", secrets = []) {
   const out = [];
+  // 17.12: nereģistrētam auto (numuru salīdzināšana) ekspluatācijas nodokli neņem - virsraksts paliek, rindas nē.
+  const notRegistered = (panels ?? []).some((p) =>
+    (p?.rows ?? []).some((r) => isNotRegisteredTadati((r ?? []).map((c) => String(c ?? "")).join(" "))),
+  );
   for (const p of panels ?? []) {
     const title = String(p?.title ?? "").replace(/\s+/g, " ").trim();
-    const rows = (p?.rows ?? [])
+    const dropRows = notRegistered && TAX_PANEL_RE.test(title);
+    const rows = (dropRows ? [] : p?.rows ?? [])
       .map((r) => (r ?? []).map((c) => String(c ?? "").replace(/\s+/g, " ").trim()))
       .filter((r) => r.some(Boolean))
       .map((r) => r.join("\t").replace(/\t+$/, ""));
@@ -176,6 +203,8 @@ export function formatTadatiPanels(panels, footer = "", secrets = []) {
   });
   return redact(lines.join("\n"), secrets).slice(0, 60_000);
 }
+
+const TAX_PANEL_RE = /ekspluat[aā]cijas\s+nodoklis/i;
 
 /** Rindas ar personas datiem (vārds, adrese) tadati tekstā aizvieto ar `Etiķete ***`. */
 const PERSON_LINE_RE =
@@ -209,9 +238,29 @@ export function extractTadatiText(fullText, secrets = []) {
   // Kājene sākas ar "Tehniskais atbalsts" (sk. e.csdd lapas). Galvene beidzas pirms pirmā datu lauka.
   const footer = t.search(/\n\s*Tehniskais atbalsts\s*\n/i);
   if (footer > 0) t = t.slice(0, footer);
-  const start = t.search(/(Reģistrācijas numurs|Marka|Statuss|Transportlīdzekļa)/i);
+  // «Tehniskie dati» virsraksts ir datu sākums, ja tas ir pirms citiem laukiem (nereģistrēta auto lapa: citādi
+  // «Reģistrācijas statuss» tiktu nogriezts līdz «statuss»).
+  const techHead = t.search(/(^|\n)[ \t]*Tehniskie dati[ \t]*(\n|$)/i);
+  const firstField = t.search(/(Reģistrācijas numurs|Reģistrācijas statuss|Marka|Statuss|Transportlīdzekļa)/i);
+  const start = techHead >= 0 && (firstField < 0 || techHead < firstField) ? techHead : firstField;
   if (start > 0) t = t.slice(start);
-  const lines = trimTrailingMenu(t.split("\n"))
+  let srcLines = t.split("\n");
+  if (isNotRegisteredTadati(t)) {
+    // Ekspluatācijas nodokli nereģistrētam auto neņem: rindas līdz nākamajam virsrakstam / kājenei izmet.
+    const out = [];
+    let inTax = false;
+    for (const l of srcLines) {
+      if (TAX_PANEL_RE.test(l)) {
+        inTax = true;
+        out.push(l);
+        continue;
+      }
+      if (inTax && (/^\s*Informācija sagatavota/i.test(l) || /^\s*(Tehniskie dati|Būtiski bojājumi|Nobraukums ārvalstīs|Nobraukuma vēsture)/i.test(l))) inTax = false;
+      if (!inTax) out.push(l);
+    }
+    srcLines = out;
+  }
+  const lines = trimTrailingMenu(srcLines)
     .map((l) => l.replace(/[ \t]+$/g, ""))
     .map((l) => {
       const m = l.match(PERSON_LINE_RE);

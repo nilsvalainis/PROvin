@@ -305,7 +305,7 @@ describe("6. AI fakti: liegumi tikai ar avotu", () => {
 describe("7. nereģistrēts auto: nav „Reģistrācija Latvijā 0 dienas”", () => {
   it("statuss „nav reģistrēts” - reģistrācijas ilgumu nerēķina", () => {
     const csdd = paste(OLD_UNREGISTERED);
-    expect(csdd.registrationStatus).toBe("nav reģistrēts");
+    expect(csdd.registrationStatus).toBe("nav reģistrēts (numuru salīdzināšana veikta)");
     const withLvRow: CsddFormFields = {
       ...csdd,
       mileageHistory: [...csdd.mileageHistory, { date: "02.11.2026", odometer: "212360", country: "Latvija" }],
