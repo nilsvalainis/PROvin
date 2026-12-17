@@ -15,6 +15,7 @@ import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib
 import { productionDateContradictsRecords } from "@/lib/production-date-guard";
 import { extractVehicleDrivetrain } from "@/lib/registry-drivetrain";
 import { getAutoRecordsOutvinBundle } from "@/lib/outvin-admin-sync";
+import { decodeVinLocal } from "@/lib/vin-scan/vin-decode";
 
 export type VehicleNameCandidate = { value: string | null | undefined; source: VehicleNameSource };
 
@@ -22,6 +23,36 @@ export type VehicleNameSource = "manual" | "csdd" | "registry" | "dealer_api" | 
 
 const MAKE_ONLY_RE =
   /^(?:mercedes(?:[\s-]+benz)?|bmw|audi|volkswagen|vw|skoda|škoda|seat|cupra|porsche|opel|ford|volvo|toyota|lexus|nissan|honda|mazda|hyundai|kia|peugeot|citro[eë]n|ds|renault|dacia|fiat|alfa\s+romeo|jeep|land\s+rover|range\s+rover|jaguar|mini|tesla|subaru|suzuki|mitsubishi|smart|chevrolet|dodge|chrysler|cadillac|infiniti|genesis|polestar|lynx|lynk\s*&\s*co|mg|byd|iveco|man|saab)$/iu;
+
+const MAKE_ALTERNATIVES = MAKE_ONLY_RE.source.replace(/^\^\(\?:/, "").replace(/\)\$$/, "");
+/** Nosaukums sākas ar marku (arī «Mercedes-Benz E 300»). */
+const STARTS_WITH_MAKE_RE = new RegExp(`^(?:${MAKE_ALTERNATIVES})(?![\\p{L}\\p{N}])`, "iu");
+
+/** Vai nosaukumā ir marka sākumā. */
+export function vehicleNameHasMake(raw: string | null | undefined): boolean {
+  return STARTS_WITH_MAKE_RE.test(clean(raw));
+}
+
+/**
+ * 17.12 (5. kārta, BMW 530d B2B): dīlera API modelis bez markas («530») - vākā «BMW 530d», ne «530».
+ * Marka no cita kandidāta (pirmais vārds, kas ir marka) vai VIN WMI. Nezināma marka - nosaukums nemainās.
+ */
+export function ensureVehicleNameMake(name: string, make: string | null | undefined): string {
+  const n = clean(name);
+  const m = clean(make);
+  if (!n || !m || vehicleNameHasMake(n)) return n;
+  if (n.toLocaleLowerCase("lv").startsWith(m.toLocaleLowerCase("lv"))) return n;
+  return `${m.length <= 3 ? m.toLocaleUpperCase("lv") : m} ${n}`;
+}
+
+function makeFromCandidates(candidates: readonly VehicleNameCandidate[]): string {
+  for (const c of candidates) {
+    const t = clean(c.value);
+    const m = t.match(STARTS_WITH_MAKE_RE);
+    if (m) return m[0];
+  }
+  return "";
+}
 
 const AWD_NAME_MARKER_RE = /\s*\b(?:4\s?matic\+?|x\s?drive|quattro|4\s?motion|all4|awd|4x4|4wd)\b/giu;
 
@@ -99,6 +130,8 @@ export function manualDealerModel(sourceBlocks: WorkspaceSourceBlocks): string {
 
 export type VehicleDisplayNameExtras = {
   csddMakeModel?: string | null;
+  /** 17.12 (5. kārta): VIN - marka no WMI, ja izvēlētajā nosaukumā tās nav. */
+  vin?: string | null;
   /** Fallback avoti (sludinājums, LTAB, CSDD RAW teksts), secībā. */
   fallbacks?: readonly (string | null | undefined)[];
 };
@@ -130,9 +163,11 @@ export function resolveVehicleDisplayName(
 ): string {
   // 24.11: piedziņa no visiem avotiem (rūpnīcas kodi > reģistrs > … > OneAuto katalogs), ne tikai katalogs.
   const dt = extractVehicleDrivetrain(sourceBlocks);
-  return pickVehicleDisplayName(vehicleNameCandidatesFromBlocks(sourceBlocks, extras), {
-    twoWheelDrive: dt ? !dt.awd : false,
-  }).name;
+  const candidates = vehicleNameCandidatesFromBlocks(sourceBlocks, extras);
+  const picked = pickVehicleDisplayName(candidates, { twoWheelDrive: dt ? !dt.awd : false });
+  if (!picked.name || picked.source === "manual" && vehicleNameHasMake(picked.name)) return picked.name;
+  const make = makeFromCandidates(candidates) || (extras.vin ? decodeVinLocal(extras.vin).make : "");
+  return ensureVehicleNameMake(picked.name, make);
 }
 
 /** „E220” pret „E 300 de”: tā pati klase (burti), cits numurs - sērija ir pretrunā modelim. */

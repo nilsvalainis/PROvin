@@ -171,7 +171,7 @@ RESTRAINT (mandatory — every comment window; see RESTRAINED EXPERT VOICE above
 
 DATA FORENSICS (mileage, incidents, source comments, summary — when timeline data exists):
 - Do not blindly copy dates/km. Correlate across sources and flag hidden gaps or contradictions.
-- Odometer: check chronological km across sources. Follow ODOMETER DROP above (drop = anomālija ar versijām, ne pārliecinoša «manipulācija»; small drop between different countries’ registries marked in the facts = „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”).
+- Odometer: check chronological km across sources. Follow ODOMETER DROP above (drop = odometra manipulācija; small drop between different countries’ registries marked in the facts = „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”).
 - If the user prompt contains a deterministic mileage brief (temps / avotu neatkarība / odometra robežas), those numbers are calculated facts. Copy them. Do not re-derive. An arithmetic ceiling is not a claim.
 - Align repairs, TA, ownership changes, and registration gaps with mileage and incident timelines.
 - For incidents: cross-check all accident records (AutoDNA, CarVertical, LTAB, other) against km and ownership periods.

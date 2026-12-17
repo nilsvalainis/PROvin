@@ -288,9 +288,7 @@ function buildMileageTile(input: PdfSummaryInput): PdfSummaryTile {
   // 24.11 (Nils A): sludinājumā mazāk nekā agrāk fiksēts - nav „bez pretrunām”, bet fakts brīdinājuma tonī.
   const listingBelow = rollback ? [] : [...facts.model.activeListingBelow].sort((a, b) => b.dropKm - a.dropKm);
   const note = rollback
-    ? facts.dropCount === 1
-      ? "anomālija - sk. skaidrojumu"
-      : `${facts.dropCount} anomālijas - sk. skaidrojumu`
+    ? pluralLv(facts.dropCount, "nobraukuma kritums", "nobraukuma kritumi")
     : listingBelow.length > 0
       ? formatListingBelowShortLv(listingBelow[0]!.dropKm, listingBelow[0]!.toDate)
       : `${pluralLv(chartCount, "rādījums", "rādījumi")} bez pretrunām`;

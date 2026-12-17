@@ -111,7 +111,7 @@ const BMW_READINGS = [
 
 describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «visticamāk» (Nils 17.12)", () => {
   const VIV_TEXT =
-    "20.03.2020 rādījums (90 409 km) ir par 57 644 km zemāks nekā 08.08.2018 ierakstā (148 053 km). Datos nav pierādījumu, kas apstiprinātu vai izslēgtu kādu no iespējamajiem skaidrojumiem: ieraksta kļūda - ja faktiskais rādījums bija ap 190 409 km, secība ir vienmērīga (12 000-26 000 km gadā); odometra korekcija pirms 03.2020 - tad no 03.2020 līdz 03.2022 rādījums pieaudzis par 124 144 km (~62 000 km gadā), un faktiskais nobraukums var būt ievērojami lielāks par rādīto; mēraparāta nomaiņa vai remonts ap šo laiku. Ieteicams pieprasīt servisa un apskašu dokumentus par periodu 08.2018-03.2022 un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.";
+    "20.03.2020 rādījums (90 409 km) ir par 57 644 km zemāks nekā 08.08.2018 ierakstā (148 053 km). Ar augstu ticamību tā ir odometra korekcija pirms 03.2020 - no 03.2020 līdz 03.2022 rādījums pieaudzis par 124 144 km (~62 000 km gadā), un faktiskais nobraukums var būt ievērojami lielāks par rādīto. Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt: ieraksta kļūdu (ja faktiskais rādījums bija ap 190 409 km, secība būtu vienmērīga - 12 000-26 000 km gadā), mēraparāta nomaiņu vai remontu ap šo laiku. Ieteicams pieprasīt servisa un apskašu dokumentus par periodu 08.2018-03.2022 un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.";
 
   it("Vivaro: 20.03.2020 90 409 km - versijas (iztrūkstošs cipars 190 409, korekcija, mēraparāts) ar tempiem", () => {
     const lows = classifyLowOdometerReadings(VIVARO_READINGS);
@@ -126,10 +126,10 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
     expect(lows).toEqual([expect.objectContaining({ kind: "real_drop", km: 215078, prevKm: 230000 })]);
     const t = odometerLowReadingSentenceLv(lows[0]!);
     expect(t).toMatch(/^22\.08\.2023 rādījums \(215 078 km\) ir par 14 922 km zemāks nekā 01\.05\.2023 ierakstā \(230 000 km\)\./);
-    expect(t).toContain("Datos nav pierādījumu, kas apstiprinātu vai izslēgtu");
-    expect(t).toContain("odometra korekcija pirms 08.2023 - tad no 08.2023 līdz 09.2024 rādījums pieaudzis par 29 558 km");
-    expect(t).toContain("mēraparāta nomaiņa vai remonts ap šo laiku");
-    expect(t).not.toMatch(/ieraksta kļūda - ja faktiskais|visticamāk|tas ir nobraukuma samazinājums/);
+    // 17.12 (Nils labojums): korekcija pirmā, ar augstu ticamību; alternatīvas - tikai «nevar pilnībā izslēgt».
+    expect(t).toContain("Ar augstu ticamību tā ir odometra korekcija pirms 08.2023 - no 08.2023 līdz 09.2024 rādījums pieaudzis par 29 558 km");
+    expect(t).toContain("Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt: mēraparāta nomaiņu vai remontu ap šo laiku");
+    expect(t).not.toMatch(/ieraksta kļūdu \(ja faktiskais|visticamāk|tas ir nobraukuma samazinājums/);
   });
 
   it("SKAIDRA ievades kļūda (tā paša avota rādījumi abās pusēs ≤ 6 mēn.) - nav šeit, paliek esošajā loģikā", () => {
@@ -169,7 +169,7 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
           field: "mileage",
           kind: "nepamatots",
           reason: "Pārāk plaši.",
-          find: "Datos nav pierādījumu, kas apstiprinātu vai izslēgtu kādu no iespējamajiem skaidrojumiem",
+          find: "Ar augstu ticamību tā ir odometra korekcija pirms 03.2020",
           replace: "Visticamāk tā ir ievades kļūda",
         },
       ],
@@ -178,7 +178,7 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
     expect(FLASH_MAX_FINAL_REVIEW_SYSTEM).toContain("Never reduce it to one version");
   });
 
-  it("izolētais rādījums tempos netiek ņemts; secinājums - «ir punkti, ko vērts pārbaudīt»", () => {
+  it("izolētais rādījums tempos netiek ņemts; secinājums (5. kārta) - «Datos ir punkts, kas jāpārbauda: …»", () => {
     const withLow = buildMileageRateSegments(VIVARO_READINGS);
     expect(withLow.hasDrop).toBe(true);
     const excluded = buildMileageRateSegments(VIVARO_READINGS, { excludeKeys: new Set(["90409|20.03.2020"]) });
@@ -194,7 +194,8 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
       alertBannerTexts: [],
       odometerLowReadings: classifyLowOdometerReadings(VIVARO_READINGS),
     });
-    expect(selectReportClosingScenario(s)).toBe("clear_with_recommendations");
+    // 17.12 (5. kārta): neskaidra anomālija nav «būtiski šķēršļi … netika konstatēti».
+    expect(selectReportClosingScenario(s)).toBe("check_in_person");
   });
 
   it("kanons: versijas, nekad viena; skaidrām kļūdām esošais teikums paliek", () => {
@@ -215,25 +216,5 @@ describe("4) noslēguma pārbaudes kritēriji saskan ar 17.12 kanonu", () => {
       expect(FLASH_MAX_FINAL_REVIEW_SYSTEM).toContain(s);
     }
     expect(FLASH_MAX_FINAL_REVIEW_SYSTEM).not.toMatch(/a final "verdict" \/ "conclusion" word/);
-  });
-});
-
-describe("5) BMW tipa kritums: versiju princips kanonā un neitrāla PDF birka (Nils 17.12, A)", () => {
-  it("kanons: kritums = anomālija ar versijām, nevis «manipulācija»", () => {
-    expect(AI_ODOMETER_DROP_RULES).toContain("Kritums ir ANOMĀLIJA");
-    expect(AI_ODOMETER_DROP_RULES).not.toMatch(/Kritums ir „odometra manipulācija”/);
-  });
-  it("secinājums nenosauc cēloni: «nobraukuma anomālija», ne «samazinājums»", () => {
-    const s = reportClosingSignalsFromFacts({
-      rollbacks: [{ fromKm: 230000, toKm: 215078, fromCountry: "Vācija", toCountry: "Latvija" }],
-      odometerAnomaly: false,
-      carverticalMileageWarning: false,
-      registryStatusLines: [],
-      reportIncidentCount: 0,
-      damageEvidence: { total: 0, hasDealerBodyOrGlassWork: false, rows: [] },
-      suspectedEntryErrors: [],
-      alertBannerTexts: [],
-    });
-    expect(selectReportClosingScenario(s)).toBe("serious");
   });
 });

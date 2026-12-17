@@ -111,7 +111,9 @@ const CV_FUNCTION_STOP_RE =
 export function parseCarverticalFunctionList(text: string): OutvinEquipmentLine[] {
   const lines = normalizeLines(text);
   const start = lines.findIndex((l) => /funkciju\s+saraksts/i.test(l));
-  if (start < 0) return [];
+  // 17.12 (5. kārta, Opel): GM/Opel RPO kodi salīmēti lielajiem burtiem (bez sadaļas virsraksta) - tikai, ja ≥ 8.
+  const gm = parseGmGluedRpoLines(lines);
+  if (start < 0) return gm.length >= 8 ? uniqueByCode(gm) : [];
 
   const slice: string[] = [];
   for (let i = start + 1; i < lines.length; i++) {
@@ -148,7 +150,8 @@ export function parseCarverticalFunctionList(text: string): OutvinEquipmentLine[
     pushLine(out, seen, line, desc);
   }
   const lineBased = uniqueByCode(out);
-  return glued.length > lineBased.length ? glued : lineBased;
+  const best = glued.length > lineBased.length ? glued : lineBased;
+  return gm.length >= 8 && gm.length > best.length ? uniqueByCode(gm) : best;
 }
 
 /** VW PR kods: 3 zīmes, vismaz viens cipars (0AG, 1X1, KK2, EA0). */
@@ -256,6 +259,8 @@ function parseGluedFourChar(lines: string[]): OutvinEquipmentLine[] {
   const slice = start >= 0 ? lines.slice(start + 1) : lines;
   const out: OutvinEquipmentLine[] = [];
   const seen = new Set<string>();
+  // 17.12 (5. kārta, Opel): apraksts sākas ar «Lielais+mazais» («0205Automatic»). GM/Opel rinda lielajiem burtiem
+  // («RMKMOULDING REAR PILLAR») šeit deva kodu «RMKM» un «OULDING …» - to lasa `parseGmGluedRpoLines`.
   const gluedRe = /^([0-9A-Z]{4})([A-Za-z].+)$/;
   for (const line of slice) {
     if (/^(share this vin|payment methods|vehicle details|editions and packages)/i.test(line)) {
@@ -264,7 +269,80 @@ function parseGluedFourChar(lines: string[]): OutvinEquipmentLine[] {
     if (isNoiseLine(line)) continue;
     const m = line.match(gluedRe);
     if (!m) continue;
+    // Rinda tikai lielajiem burtiem (GM/Opel) vai kods bez cipara ar apraksta sākumu lielajiem burtiem - nav BMW.
+    if (!/[a-z]/.test(m[2]!) || (!/[0-9]/.test(m[1]!) && !/^[A-Z][a-z]/.test(m[2]!))) continue;
     pushLine(out, seen, m[1]!, m[2]!);
+  }
+  return out;
+}
+
+/** GM / Opel RPO kods: 3 zīmes (RMK, T3U, UB4, ZF*). */
+const GM_RPO_AT_RE = /^[0-9A-Z][0-9A-Z*]{2}/;
+/** Vārds, kas garāks par šo bez atstarpes, ir divu salīmētu pozīciju salikums («PRIMEDSBKRESTRAINT»). */
+const GM_GLUED_TOKEN_MIN = 15;
+
+/** Biežākie GM/Opel apraksta sākuma vārdi - salīmētas otrās pozīcijas atpazīšanai bez cipara kodā («LENSUTJFOR …»). */
+const GM_DESC_START_WORDS =
+  "FOR|FRONT|REAR|INTERIOR|EXTERIOR|RESTRAINT|LAMP|LAMPS|HEADLAMPS|BUMPER|SPEAKER|SPEAKERS|SEAT|SEATS|DOOR|WINDOW|MIRROR|MIRRORS|WHEEL|WHEELS|TYRE|TYRES|PANEL|MOULDING|MOLDING|ORNAMENTATION|NAMEPLATE|SHORT|LONG|RADIO|SPEEDOMETER|INFORMATION|TAIL|AIR|CRUISE|HEATER|GLASS|TRIM|STEERING|ENGINE|TRANSMISSION|AXLE|BATTERY|ALTERNATOR|CONSOLE|CARPET|ROOF|WIPER|WASHER|THEFT|LOCK|REMOTE|KEY|CHROME|PAINT|COLOUR|COLOR|SUSPENSION|EMISSION|POWER|OUTLET|BRAKE|BRAKES|SPARE|JACK|ANTENNA|DRIVER|PASSENGER|SENSOR|CAMERA|CLIMATE|CONDITIONING|HEATED|ELECTRIC|MANUAL|AUTOMATIC";
+const GM_WORD_AFTER_RE = new RegExp(`^(?:${GM_DESC_START_WORDS})(?![A-Z])`);
+
+/**
+ * Otrās pozīcijas sākums salīmētā rindā (vārda vidū): 3 zīmju kods (a) ar ciparu, aiz tā ≥ 3 lielie burti - no
+ * blakus kandidātiem pēdējais («BASET3UFRONT» -> T3U); vai (b) bez cipara, ja aiz tā zināms apraksta vārds
+ * («PRIMEDSBKRESTRAINT» -> SBK). -1 - nav viennozīmīga.
+ */
+function gmSecondItemStart(line: string): number {
+  for (let i = 4; i + 6 <= line.length; i++) {
+    if (!/[A-Z0-9).,]/.test(line[i - 1]!)) continue;
+    const code = line.slice(i, i + 3);
+    if (!/^[0-9A-Z]{3}$/.test(code)) continue;
+    const rest = line.slice(i + 3);
+    if (/[0-9]/.test(code) && /^[A-Z]{3}/.test(rest)) {
+      // Blakus kandidāti (ET3/T3U): tas, aiz kura ir zināms vārds; citādi pirmais.
+      for (let j = i; j <= i + 2 && j + 6 <= line.length; j++) {
+        const c = line.slice(j, j + 3);
+        if (/^[0-9A-Z]{3}$/.test(c) && /[0-9]/.test(c) && GM_WORD_AFTER_RE.test(line.slice(j + 3))) return j;
+      }
+      return i;
+    }
+    // Bez cipara: kodam priekšā jābūt ≥ 3 burtu vārda galam («PRIMED|SBK|RESTRAINT»), ne «H|EAD|LAMPS».
+    const before = line.slice(3, i).match(/[A-Z]+$/)?.[0] ?? "";
+    if (before.length >= 3 && GM_WORD_AFTER_RE.test(rest)) return i;
+  }
+  return -1;
+}
+
+/** Apraksts bez salīmētā astes vārda: līdz pēdējam komatam pirms pārāk gara vārda. */
+function trimGluedTail(desc: string): string {
+  const tokens = desc.split(/\s+/);
+  const bad = tokens.findIndex((t) => (t.match(/[A-Z]+/g) ?? []).some((run) => run.length >= GM_GLUED_TOKEN_MIN));
+  if (bad < 0) return desc.trim();
+  const head = tokens.slice(0, bad).join(" ");
+  const comma = head.lastIndexOf(",");
+  return (comma > 0 ? head.slice(0, comma) : head).trim();
+}
+
+/**
+ * 17.12 (5. kārta, Opel Vivaro carVertical): divas kolonnas salīmētas lielajiem burtiem -
+ * `RMKMOULDING REAR PILLAR, UPPER, PRIMEDSBKRESTRAINT SEAT BELT …`, `SWBSHORT WHEEL BASET3UFRONT FOGLAMP`.
+ * Pirmā pozīcija - 3 zīmju kods + apraksts; otrā - tikai, ja tās kods viennozīmīgs (ar ciparu, «T3U»);
+ * neatdalāms salikums («PRIMEDSBK…») tiek nogriezts, nevis izdomāts. Nekad «OULDING».
+ */
+export function parseGmGluedRpoLines(lines: readonly string[]): OutvinEquipmentLine[] {
+  const out: OutvinEquipmentLine[] = [];
+  const seen = new Set<string>();
+  for (const raw of lines) {
+    const line = raw.trim();
+    // Tikai lielie burti / cipari / pieturzīmes (EN OEM teksts), sākas ar kodu un uzreiz apraksts.
+    if (!/^[0-9A-Z*]{3}[A-Z][A-Z0-9 ,./()&+*'-]{2,}$/.test(line) || /[a-z]/.test(line)) continue;
+    if (!GM_RPO_AT_RE.test(line) || STOP_CODES.has(line.slice(0, 3))) continue;
+    const second = gmSecondItemStart(line);
+    const firstDesc = trimGluedTail(line.slice(3, second > 0 ? second : undefined));
+    if (firstDesc.length >= 3) pushLine(out, seen, line.slice(0, 3), firstDesc);
+    if (second > 0) {
+      const desc2 = trimGluedTail(line.slice(second + 3));
+      if (desc2.length >= 3) pushLine(out, seen, line.slice(second, second + 3), desc2);
+    }
   }
   return out;
 }
@@ -305,6 +383,7 @@ export function parseFactoryEquipmentPaste(text: string): OutvinEquipmentLine[] 
     parseTabCodeDescription(lines),
     parseGluedFourChar(lines),
     parseBmwSCodes(lines),
+    parseGmGluedRpoLines(lines),
   ];
   let best: OutvinEquipmentLine[] = [];
   for (const list of candidates) {

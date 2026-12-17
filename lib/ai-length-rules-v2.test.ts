@@ -17,14 +17,14 @@ describe("length rules v2", () => {
   it("keeps default budgets when the flag is off", () => {
     expect(COMMENT_LENGTH_BUDGET.technical_risks.maxChars).toBe(16_000);
     expect(commentLengthBudgetForField("technical_risks").maxChars).toBe(16_000);
-    expect(commentLengthBudgetForField("summary").maxChars).toBe(1800);
+    expect(commentLengthBudgetForField("summary").maxChars).toBe(1200);
   });
 
   it("tightens TR and summary budgets when LENGTH_RULES_V2=1", () => {
     process.env.LENGTH_RULES_V2 = "1";
     expect(commentLengthBudgetForField("technical_risks").maxChars).toBe(3200);
     expect(commentLengthBudgetForField("technical_risks").targetChars).toMatch(/1200-2500/);
-    expect(commentLengthBudgetForField("summary").maxChars).toBe(1300);
+    expect(commentLengthBudgetForField("summary").maxChars).toBe(1200);
     expect(COMMENT_LENGTH_BUDGET.technical_risks.maxChars).toBe(16_000);
   });
 
@@ -40,13 +40,13 @@ describe("length rules v2", () => {
     );
   });
 
-  it("G2 regenerates a summary over 1300 chars (17.12: mērķis 600-1 000)", () => {
+  it("G2 regenerates a summary over 1200 chars (17.12: mērķis 600-1 000)", () => {
     process.env.LENGTH_RULES_V2 = "1";
     const text = "Fakti. ".repeat(200);
     expect(evaluateLengthRulesV2(text, "summary").some((i) => i.code === "g2_summary_length_regen")).toBe(true);
   });
 
-  it("G3 requires Nākamajos 100 000 km for ICE", () => {
+  it("G3 (17.12, 5. kārta): «Nākamajos 100 000 km» vairs neprasa; vecais virsraksts - karogs", () => {
     process.env.LENGTH_RULES_V2 = "1";
     const body = [
       "Ķēde aizmugurē.",
@@ -58,13 +58,13 @@ describe("length rules v2", () => {
       sourcePrompt: "Identificētais auto (CSDD): BMW 530d, Dīzeļdegviela",
     });
     expect(isIceVehicleFromPrompt("Dīzeļdegviela")).toBe(true);
-    expect(ice.some((i) => i.code === "g3_missing_next_100k")).toBe(true);
+    expect(ice.some((i) => i.code.startsWith("g3_"))).toBe(false);
     const withHeading = `${body}\n\nNākamajos 100 000 km\nĶēde paliek uzmanības punkts.`;
     expect(
       evaluateLengthRulesV2(withHeading, "technical_risks", {
         sourcePrompt: "Dīzeļdegviela",
-      }).some((i) => i.code === "g3_missing_next_100k"),
-    ).toBe(false);
+      }).some((i) => i.code === "g3_km_range_heading"),
+    ).toBe(true);
     expect(isIceVehicleFromPrompt("BEV elektroauto, battery electric")).toBe(false);
   });
 
@@ -89,9 +89,9 @@ describe("length rules v2", () => {
     ).toBe(true);
   });
 
-  it("G4 is a cheap Gemini retry, G3 stays on the same model", () => {
+  it("G4 is a cheap Gemini retry; G3 (Nākamajos 100 000 km) vairs nav kritisks kods", () => {
     expect(LENGTH_RULES_V2_CHEAP_RETRY_CODES.has("g4_imperative_wording")).toBe(true);
-    expect(LENGTH_RULES_V2_CRITICAL_RETRY_CODES.has("g3_missing_next_100k")).toBe(true);
+    expect(LENGTH_RULES_V2_CRITICAL_RETRY_CODES.has("g3_missing_next_100k")).toBe(false);
     expect(LENGTH_RULES_V2_CRITICAL_RETRY_CODES.has("g4_imperative_wording")).toBe(false);
   });
 
@@ -108,7 +108,8 @@ describe("length rules v2", () => {
 
   it("prompt block contains the operator-facing rules", () => {
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/1200-2500|1 200-2 500/);
-    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/Nākamajos 100 000 km/);
+    expect(AI_LENGTH_WORDING_RULES_V2).not.toMatch(/Nākamajos 100 000 km/);
+    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/Šajā nobraukuma posmā/);
     // 17.12 (Golf etalons): kopsavilkums bez „Fakti / Mūsu ieteikums” blokiem, secinājums pirmais.
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/600-1 000/);
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/secinājuma teikums pirmais/);

@@ -16,10 +16,17 @@ import {
   type CountryNextStepEntry,
 } from "@/lib/report-next-step-by-country";
 import type { SummaryVariant } from "@/lib/summary-shape";
+import { LENGTH_RULES_V2_SUMMARY } from "@/lib/ai-length-rules-v2";
+import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
 import { enforceOdometerLowReadingText, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 
 export const SUMMARY_MAX_CHARS_PRIVATE = 1000;
 export const SUMMARY_MAX_CHARS_B2B = 900;
+/**
+ * 17.12 (5. kārta, Vivaro AUDITS 1 901 zīme): cietie griesti abiem variantiem = pirms-PDF karogs
+ * (`LENGTH_RULES_V2_SUMMARY.lintMax`). Mērķis (1 000 / 900) - maigā saīsināšana; cietie - teikumi no beigām.
+ */
+export const SUMMARY_HARD_MAX_CHARS = LENGTH_RULES_V2_SUMMARY.lintMax;
 
 export function summaryMaxChars(variant: SummaryVariant): number {
   return variant === "B2B" ? SUMMARY_MAX_CHARS_B2B : SUMMARY_MAX_CHARS_PRIVATE;
@@ -367,6 +374,31 @@ export function trimSummaryToLength(text: string, maxChars: number, protect?: Re
   return join();
 }
 
+/**
+ * Cietie griesti (17.12, 5. kārta): ja pēc maigās saīsināšanas teksts joprojām > `hardMax` - (1) no vidējām
+ * rindkopām (ne 1. secinājums, ne pēdējā - privātajā tā ir risku rindkopa) no beigām izmet teikumus, katrā paliek
+ * vismaz pirmais; (2) tad pēdējā rindkopa līdz pirmajam teikumam; (3) tad veselas vidējās rindkopas no beigām.
+ * Kanoniskie (koda) teikumi un `protect` netiek aiztikti.
+ */
+export function hardTrimSummary(text: string, hardMax: number, protect?: RegExp): string {
+  if ((text ?? "").length <= hardMax) return text;
+  const paras = paragraphs(text).map((p) => splitSummarySentences(p));
+  const join = () => paras.map((ss) => ss.join(" ")).filter(Boolean).join("\n\n");
+  const keep = (s: string) => isCodeProtectedSentence(s) || Boolean(protect?.test(s));
+  const last = paras.length - 1;
+  const order = [...Array.from({ length: Math.max(0, last - 1) }, (_, i) => last - 1 - i), ...(last >= 1 ? [last] : [])];
+  for (const pi of order) {
+    for (let si = paras[pi]!.length - 1; si >= 1 && join().length > hardMax; si--) {
+      if (!keep(paras[pi]![si]!)) paras[pi]!.splice(si, 1);
+    }
+    if (join().length <= hardMax) return join();
+  }
+  for (let pi = last - 1; pi >= 1 && join().length > hardMax; pi--) {
+    if (!paras[pi]!.some(keep)) paras[pi] = [];
+  }
+  return join();
+}
+
 // -------------------------------------------------------------------------------------------
 // Kopā
 // -------------------------------------------------------------------------------------------
@@ -392,5 +424,6 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
   t = enforceOdometerLowReadingText(t, ctx.odometerLowReadings ?? [], { insertParagraph: 1 });
   t = dedupeRepeatedQuantities(t);
   t = trimSummaryToLength(t, summaryMaxChars(ctx.variant), ctx.nextStep?.keyRe);
+  t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, ctx.nextStep?.keyRe);
   return t.trim() ? t : text;
 }

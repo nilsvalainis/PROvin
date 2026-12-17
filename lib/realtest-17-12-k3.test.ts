@@ -218,7 +218,7 @@ describe("2) BMW B2B secinājums pasaka, KO dati rāda; «visi apstākļi rūpī
       damageEvidence: { total: 0, hasDealerBodyOrGlassWork: false, rows: [] },
     });
     expect(reportClosingSentence("serious", s, "B2B")).toBe(
-      "Datos fiksēta nobraukuma anomālija pēc ievešanas Latvijā (230 000 -> 215 078 km), citu būtisku trūkumu datos nav.",
+      "Datos fiksēts nobraukuma samazinājums pēc ievešanas Latvijā (230 000 -> 215 078 km), citu būtisku trūkumu datos nav.",
     );
   });
   it("BMW ar 7 bojājumu ierakstiem - tie nosaukti, nevis «citu nav»", () => {
@@ -229,7 +229,7 @@ describe("2) BMW B2B secinājums pasaka, KO dati rāda; «visi apstākļi rūpī
       damageEvidence: { total: 9, hasDealerBodyOrGlassWork: false, rows: [{ date: "01.2023", amount: "20 000 - 22 500 €" }] },
     });
     const t = reportClosingSentence("serious", s, "B2B");
-    expect(t).toBe("Datos fiksēta nobraukuma anomālija pēc ievešanas Latvijā (230 000 -> 215 078 km); ir arī 7 bojājumu ieraksti.");
+    expect(t).toBe("Datos fiksēts nobraukuma samazinājums pēc ievešanas Latvijā (230 000 -> 215 078 km); ir arī 7 bojājumu ieraksti.");
     expect(t).not.toMatch(/rūpīgi|visi apstākļi/);
   });
   it("visi «serious» teikumi bez tukšās frāzes; modeļa frāze izmesta", () => {

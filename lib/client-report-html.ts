@@ -316,6 +316,7 @@ import {
   getInsuranceValidUntilUiFlag,
   getNextInspectionDateUiFlag,
   getParticulateMatterUiFlag,
+  particulateInspectionRating,
   getVinMismatchUiFlag,
   type CsddFieldUiFlag,
 } from "@/lib/csdd-ui-flags";
@@ -1362,7 +1363,7 @@ function resolvePdfReportMakeModelFromPayload(p: ClientReportPayload): string {
     ...createDefaultSourceBlocks(),
     auto_records: p.autoRecordsBlock ?? resolvedDealerBlock(p),
   };
-  return resolveVehicleDisplayName(blocks, { csddMakeModel: p.csddForm?.makeModel, fallbacks });
+  return resolveVehicleDisplayName(blocks, { csddMakeModel: p.csddForm?.makeModel, fallbacks, vin: p.vin });
 }
 
 function pdfFieldLabelWithIcon(iconHtml: string, label: string): string {
@@ -1624,15 +1625,14 @@ function buildPdfMileageDropAlertHtml(items: PdfMileageDropItem[]): string {
     const d = items[0]!;
     const title =
       d.kind === "rollback"
-        ? // 17.12 (Nils): neskaidra anomālija - neitrāla birka, skaidrojums (versijas) ir nobraukuma komentārā.
-          `<p class="pdf-mh-alert-title">Anomālija - sk. skaidrojumu</p>`
+        ? `<p class="pdf-mh-alert-title">Nobraukuma kritums</p><p class="pdf-mh-alert-sub">iespējama odometra korekcija</p>`
         : `<p class="pdf-mh-alert-title">Sludinājumā mazāks nobraukums</p>`;
     const prov = d.provisional
       ? `<p class="pdf-mh-alert-prov"><span>Provizoriski</span> ≈ <b class="tabular">-${pdfMhKm(d.provisional.totalKm)} km</b> <span class="tabular">(aptuveni, pēc iepriekšējās intensitātes ~${pdfMhKm(d.provisional.ratePerMonthKm)} km/mēn.)</span></p>`
       : "";
     return `<div class="pdf-mh-alert-wrap"><div class="pdf-mh-alert" role="note"><div class="pdf-mh-alert-top">${pdfMhAlertIconHtml()}<div class="pdf-mh-alert-ttl">${title}</div><p class="pdf-mh-alert-num tabular">-${pdfMhKm(d.provenKm)} km</p></div><div class="pdf-mh-alert-pair">${pdfMhReadingCardHtml(d.from)}${pdfMhReadingCardHtml(d.to)}</div>${prov}</div>${tip}</div>`;
   }
-  const title = hasRollback ? "Anomālijas - sk. skaidrojumu" : "Sludinājumā mazāks nobraukums";
+  const title = hasRollback ? "Nobraukuma kritumi" : "Sludinājumā mazāks nobraukums";
   const rows = items
     .map((d) => {
       const prov = d.provisional
@@ -1761,7 +1761,7 @@ export function buildUnifiedMileageTableHtml(
 
   const statuses = new Set(mileageRows.map(statusOf));
   const statusLegend = [
-    statuses.has("drop") ? `<li class="pdf-mh-legend__item"><span class="pdf-mh-sw pdf-mh-sw--drop" aria-hidden="true"></span>anomālija - sk. skaidrojumu</li>` : "",
+    statuses.has("drop") ? `<li class="pdf-mh-legend__item"><span class="pdf-mh-sw pdf-mh-sw--drop" aria-hidden="true"></span>nobraukuma kritums</li>` : "",
     statuses.has("err") ? `<li class="pdf-mh-legend__item"><span class="pdf-mh-sw pdf-mh-sw--err" aria-hidden="true"></span>ievades kļūda</li>` : "",
     statuses.has("warn") ? `<li class="pdf-mh-legend__item"><span class="pdf-mh-sw pdf-mh-sw--warn" aria-hidden="true"></span>nav iekļauts grafikā</li>` : "",
   ].join("");
@@ -2038,7 +2038,7 @@ export function buildCsddAvotuZoneHtml(
             : (form[key] as string).trim();
     if (!v || isPdfEmptyPlaceholder(v)) continue;
     let flag: CsddFieldUiFlag = "none";
-    if (key === "particulateMatter") flag = getParticulateMatterUiFlag(v);
+    if (key === "particulateMatter") flag = getParticulateMatterUiFlag(v, { inspectionRating: particulateInspectionRating(form) });
     else if (key === "nextInspectionDate") flag = getNextInspectionDateUiFlag(v);
     else if (key === "insuranceValidUntil") flag = getInsuranceValidUntilUiFlag(v);
     else if (key === "vin") flag = getVinMismatchUiFlag(v, opts.orderVin ?? "");

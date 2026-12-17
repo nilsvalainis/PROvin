@@ -164,9 +164,12 @@ describe("eļļas intervāla piebildes (Nils 26.11.2026, #1291 labojumi)", () =>
     );
   });
 
-  it("vairāk par 4 datumiem -> tikai skaits", () => {
+  it("vairāk par 4 datumiem -> skaits ar vārdu + datumi kompakti (17.12, 5. kārta)", () => {
     const d = ["01.01.2010", "01.02.2010", "01.03.2010", "01.04.2010", "01.05.2010"];
-    expect(oilGenericRecordsNote("lv", d, 2)).toContain("ir arī 5 dīlera ieraksti bez detalizēta darbu apraksta - tie"); // Nils 27.11: skaits ar vārdu, ne «(5)»
+    // Nils 27.11: skaits ar vārdu, ne «(5)»; 17.12: datumi kompakti (mēnesis.gads), ne tikai skaits.
+    expect(oilGenericRecordsNote("lv", d, 2)).toContain(
+      "ir arī 5 dīlera ieraksti bez detalizēta darbu apraksta (01.2010, 02.2010, 03.2010, 04.2010, 05.2010) - tie",
+    );
   });
 
   it("AI paša formulējums teikuma vidū skaitās kā 1. piebilde (nedublē), 2. piebildi pievieno", () => {
@@ -466,7 +469,7 @@ describe("eļļas piebilde - periods pēc pēdējās maiņas (Nils 27.11, loģik
   const TAIL_LV =
     "Kopš pēdējās fiksētās eļļas maiņas (06.05.2021, 78 095 km) līdz pēdējam dīlera ierakstam (15.07.2026, 197 857 km) nobraukti 119 762 km un pagājuši 62 mēneši - tas pārsniedz ražotāja intervālu.";
   const GENERIC_13 =
-    "Šajā periodā ir arī 13 dīlera ieraksti bez detalizēta darbu apraksta - tie teorētiski var liecināt par eļļas maiņu, taču ierakstos tas nav apstiprināts.";
+    "Šajā periodā ir arī 13 dīlera ieraksti bez detalizēta darbu apraksta (2021-2026) - tie teorētiski var liecināt par eļļas maiņu, taču ierakstos tas nav apstiprināts.";
 
   it("periods pēc pēdējās maiņas: skaitļi no datiem, tikai šī perioda ieraksti", () => {
     const iv = oilExceededIntervalsForBlock(block(AI));
@@ -530,13 +533,13 @@ describe("eļļas piebilde - periods pēc pēdējās maiņas (Nils 27.11, loģik
       "(15.07.2026, 197 857 km) pagājis 31 mēnesis - tas pārsniedz",
     );
     const d = (n: number) => Array.from({ length: n }, (_, i) => `0${(i % 9) + 1}.01.20${10 + i}`);
-    expect(oilGenericRecordsNote("lv", d(21))).toContain("ir arī 21 dīlera ieraksts bez detalizēta darbu apraksta - tas teorētiski");
-    expect(oilGenericRecordsNote("lv", d(13))).toContain("ir arī 13 dīlera ieraksti bez detalizēta darbu apraksta - tie teorētiski");
-    expect(oilGenericRecordsNote("en", d(13))).toContain("there are also 13 dealer records without a detailed description of work - they");
-    expect(oilGenericRecordsNote("ru", d(13))).toContain("есть также 13 записей дилера без подробного описания работ - теоретически они могут");
-    expect(oilGenericRecordsNote("ru", d(21))).toContain("есть также 21 запись дилера без подробного описания работ - теоретически она может");
-    expect(oilGenericRecordsNote("de", d(13))).toContain("gibt es auch 13 Händlereinträge ohne detaillierte Arbeitsbeschreibung - theoretisch können sie");
-    expect(oilPossibleChangeNote("lv", d(5))).toContain("ir arī 5 eļļas filtra korpusa maiņas - iespējams");
+    expect(oilGenericRecordsNote("lv", d(21))).toMatch(/ir arī 21 dīlera ieraksts bez detalizēta darbu apraksta \([^)]+\) - tas teorētiski/);
+    expect(oilGenericRecordsNote("lv", d(13))).toMatch(/ir arī 13 dīlera ieraksti bez detalizēta darbu apraksta \([^)]+\) - tie teorētiski/);
+    expect(oilGenericRecordsNote("en", d(13))).toMatch(/there are also 13 dealer records without a detailed description of work \([^)]+\) - they/);
+    expect(oilGenericRecordsNote("ru", d(13))).toMatch(/есть также 13 записей дилера без подробного описания работ \([^)]+\) - теоретически они могут/);
+    expect(oilGenericRecordsNote("ru", d(21))).toMatch(/есть также 21 запись дилера без подробного описания работ \([^)]+\) - теоретически она может/);
+    expect(oilGenericRecordsNote("de", d(13))).toMatch(/gibt es auch 13 Händlereinträge ohne detaillierte Arbeitsbeschreibung \([^)]+\) - theoretisch können sie/);
+    expect(oilPossibleChangeNote("lv", d(5))).toMatch(/ir arī 5 eļļas filtra korpusa maiņas \([^)]+\) - iespējams/);
   });
 
   it("faktu pārbaude: pārsnieguma teikums ir mūsu piebilde, nav pretruna", () => {

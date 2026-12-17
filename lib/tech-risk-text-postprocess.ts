@@ -266,6 +266,68 @@ export function reconcileRecallSection(text: string, recalls: readonly Technical
   return changed ? joinRiskSections(sections) : fixed;
 }
 
+/**
+ * 17.12 (5. kārta, BMW 530d): modelis «atrada» atsaukumus ar KBA / VOSA avotiem, kuru avotu datos nav.
+ * Atsaukumu sadaļa drīkst palikt tikai, ja atsaukums ir AVOTU DATOS (VIN SCAN Safety Gate / NHTSA, dīlera kampaņa)
+ * vai kartē ar verificētu avotu (oficiāls URL). Citādi sadaļa un teikumi «KBA/VOSA … atsaukums» ārā.
+ */
+export type RecallEvidence = {
+  /** Avotu teksts (pasūtījuma konteksts, VIN SCAN bloki). */
+  sourceText?: string;
+  /** Dīlera datos ir kampaņa (kind=campaign). */
+  dealerCampaign?: boolean;
+};
+
+const OFFICIAL_RECALL_URL_RE =
+  /https?:\/\/(?:www\.)?(?:nhtsa\.gov|ec\.europa\.eu\/safety-gate|ec\.europa\.eu\/consumers\/consumers_safety|kba\.de|gov\.uk\/check-vehicle-recall|check-vehicle-recalls\.service\.gov\.uk)/iu;
+const RECALL_WORD_RE = /atsaukum|recall|rückruf|kampaņ|campaign|safety\s+gate|rapex/iu;
+const RECALL_NEGATION_RE = /\b(?:nav|no|none|keine?|0)\b|nav\s+atrast|not\s+found|nav\s+datu/iu;
+const AUTHORITY_RE = /(?<![\p{L}\p{N}])(?:KBA|VOSA|DVSA|NHTSA|RAPEX|Safety\s+Gate)(?![\p{L}\p{N}])/u;
+
+/** Avotu tekstā ir pozitīvs atsaukuma / kampaņas ieraksts (ne «Atsaukumi: nav»). */
+export function sourceHasRecallEvidence(sourceText: string | undefined): boolean {
+  return (sourceText ?? "")
+    .split(/\n+/)
+    .some((l) => RECALL_WORD_RE.test(l) && !RECALL_NEGATION_RE.test(l));
+}
+
+export function recallSectionAllowed(
+  recalls: readonly TechnicalRiskRecall[] | undefined,
+  evidence: RecallEvidence | undefined,
+): boolean {
+  if (!evidence) return true; // bez konteksta (v1 / vecie izsaukumi) - nemaina
+  if (evidence.dealerCampaign) return true;
+  if (sourceHasRecallEvidence(evidence.sourceText)) return true;
+  return (recalls ?? []).some(
+    (r) => !NOT_FOUND_RECALL_TITLE_RE.test(r.id_or_title.trim()) && OFFICIAL_RECALL_URL_RE.test(r.source ?? ""),
+  );
+}
+
+/** Izmet atsaukumu sadaļu un teikumus «KBA/VOSA/NHTSA … atsaukums», ja atsaukums nav avotu datos. */
+export function stripUnverifiedRecalls(
+  text: string,
+  recalls: readonly TechnicalRiskRecall[] | undefined,
+  evidence: RecallEvidence | undefined,
+): string {
+  if (!text?.trim() || recallSectionAllowed(recalls, evidence)) return text;
+  const sections = splitRiskSections(text).filter((s) => !(s.heading && RECALL_HEADING_RE.test(s.heading)));
+  for (const s of sections) {
+    const next = s.blocks.map((b) =>
+      b
+        .split("\n")
+        .map((line) =>
+          splitSentences(line)
+            .filter((x) => !(AUTHORITY_RE.test(x) && RECALL_WORD_RE.test(x)) && !/^(?:ražotāja\s+)?atsaukum\p{L}*\s*:/iu.test(x))
+            .join(" "),
+        )
+        .filter((l) => l.trim())
+        .join("\n"),
+    );
+    s.blocks = next.filter((b) => b.trim());
+  }
+  return joinRiskSections(sections);
+}
+
 // -------------------------------------------------------------------------------------------
 // Kopā
 // -------------------------------------------------------------------------------------------
@@ -274,6 +336,8 @@ export type RiskTextPostprocessContext = {
   codeKnownIssues?: readonly TechnicalRiskCodeKnownIssue[];
   recalls?: readonly TechnicalRiskRecall[];
   engineCode?: string | null;
+  /** 17.12 (5. kārta): atsaukumu pierādījumi avotos; nav - sadaļa paliek kā bija (v1). */
+  recallEvidence?: RecallEvidence;
 };
 
 /** Visi 17.12 deterministiskie labojumi vienā (v1: bez kartes - tikai 1, 2, gramatika). Idempotents. */
@@ -284,5 +348,6 @@ export function postprocessTechnicalRiskText(text: string, ctx: RiskTextPostproc
   t = stripRejectedKnownIssueSections(t, ctx.codeKnownIssues);
   t = orderSectionsByKnownIssues(t, ctx.codeKnownIssues, ctx.engineCode);
   t = reconcileRecallSection(t, ctx.recalls);
+  t = stripUnverifiedRecalls(t, ctx.recalls, ctx.recallEvidence);
   return t.trim() ? t : text;
 }

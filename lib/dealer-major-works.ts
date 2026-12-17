@@ -113,6 +113,26 @@ const ACCIDENT_SYSTEM_NOT_DAMAGE_RE =
 const BODY_DAMAGE_REPAIR_RE =
   /karosser\p{L}*|carrosserie\p{L}*|body\s*(?:shop|work|repair)|bodywork|panel\s+beat\p{L}*|virsbuv\p{L}*\s+remont|remont\p{L}*\s+virsbuv|kuzov\p{L}*\s+remont|remont\p{L}*\s+kuzov|кузовн\p{L}*\s+ремонт|ремонт\p{L}*\s+кузов|кузовн\p{L}*\s+работ|(?:paint|respray)\p{L}*.{0,40}(?:after|due\s+to|following)\s+(?:damage|impact)|damage\s+repair|repair\s+of\s+(?:the\s+)?damage|(?:par)?kraso\p{L}*.{0,40}pec\s+bojajum|bojajum\p{L}*\s+(?:novers|remont)|lackschaden|lackierung\s+nach\s+schaden|schadensbehebung|schaden\s+(?:behoben|instandgesetzt|repariert)|покраск\p{L}*.{0,40}после\s+(?:повреждени|удар)|устранени\p{L}*\s+повреждени/u;
 
+/**
+ * 17.12 (5. kārta, Opel Vivaro 2014): priekšdaļas nesošā struktūra (šķērssija / Querträger / Schlossträger /
+ * frontes modulis / lonžerons) VAI dzesēšanas pakete kopā (radiators + interkūlers / kondensators) ar
+ * priekšdaļas vārdu - bojājuma (priekšdaļas) remonts, arī bez «Unfall» vārda.
+ */
+const FRONT_STRUCTURE_RE =
+  /querträger|quertrager|schlosstrager|schlossträger|frontmaske|frontend[\s-]?(?:trager|modul\p{L}*|carrier)|front[\s-]?end\s+(?:carrier|module|panel)|(?:front\s+)?cross[\s-]?member|radiator\s+(?:support|core\s+support)|skerssij\p{L}*|sķērssij\p{L}*|lonzeron\p{L}*|lonžeron\p{L}*|langstrager|längsträger|chassis\s+leg/u;
+const COOLING_PARTS_RE: readonly RegExp[] = [
+  /(?<!ladeluft)(?<!ladeluft-)k(?:u|ü)hler(?!flussig|mittel|schlauch|wasser)|(?<!\p{L})radiator\p{L}*/u,
+  /ladeluftk(?:u|ü)hler|intercooler|interk(?:u|ū)ler\p{L}*|charge\s+air\s+cooler/u,
+  /kondensator\p{L}*|condenser|klimakondensator/u,
+];
+
+export function isFrontStructureRepairClause(folded: string): boolean {
+  FRONT_STRUCTURE_RE.lastIndex = 0;
+  if (FRONT_STRUCTURE_RE.test(folded)) return true;
+  const parts = COOLING_PARTS_RE.filter((re) => re.test(folded)).length;
+  return parts >= 2 && /(?<!\p{L})(?:vorne?|front|prieksa|priekse\p{L}*|bumper|bamper\p{L}*|stossfanger|scheinwerfer|headl\p{L}*|lukturi?\p{L}*)(?!\p{L})/u.test(folded);
+}
+
 /** „Bez negadījumiem” / „unfallfrei” - nav remonts. */
 const ACCIDENT_NEGATION_RE =
   /unfallfrei|kein\p{L}*\s+unfall|ohne\s+unfall|accident[\s-]?free|no\s+(?:accident|collision|damage)|not\s+involved\s+in|bez\s+(?:avarij|negadijum|bojajum)|nav\s+(?:bijis\s+)?(?:avarij|negadijum)|без\s+(?:дтп|авари|повреждени)|не\s+(?:было|участвовал)/u;
@@ -162,7 +182,7 @@ const ASSEMBLY_RE: Record<AssemblyPatternId, RegExp> = {
   ac_compressor:
     /klima\p{L}*kompressor|kompressor\s+klima\p{L}*|klimaverdichter|kaltemittelverdichter|\bac[-\s]?compressor|air[-\s]?con(?:ditioning|ditioner)?\s+compressor|refrigera\p{L}*\s+compressor|kondicionier\p{L}*\s+kompresor\p{L}*|kompresor\p{L}*\s+kondicionier\p{L}*|aircocompressor|airco[-\s]compressor|aircondition\p{L}*[-\s]?kompressor|\bac[-\s]?kompressor/u,
   body_glass:
-    /vejstikl|stikla\s+main|loga\s+stikl|bamper|sparn|durvju|kraso|parkras|body\s+repair|windscreen|windshield|window\s+glass|side\s+window|door\s+(?:window|glass)|bumper|fender|lackier|karosser|(?:windschutz|seiten|heck|front)?scheibe(?!n(?:klar|wasch|wisch))|pare[- ]brise|parabrezza|parabrisas|кузов|бампер|крыл|(?:лобов|боков)\p{L}*\s+стекл|\bhood\b|\bbonnet\b|motorhaube|\bkapote\b|(?:dzineja|motora)\s+parsegs|\bcapot(?:\s+moteur)?\b|\bcofano\b|капот|engine\s+hood/u,
+    /vejstikl|stikla\s+main|loga\s+stikl|bamper|sparn|durvju|kraso|parkras|body\s+repair|windscreen|windshield|window\s+glass|side\s+window|door\s+(?:window|glass)|bumper|fender|lackier|karosser|(?:windschutz|seiten|heck|front|tur|fenster)scheibe(?!n(?:klar|wasch|wisch))|(?<!\p{L})scheibe(?!n(?:klar|wasch|wisch))|pare[- ]brise|parabrezza|parabrisas|кузов|бампер|крыл|(?:лобов|боков)\p{L}*\s+стекл|\bhood\b|\bbonnet\b|motorhaube|\bkapote\b|(?:dzineja|motora)\s+parsegs|\bcapot(?:\s+moteur)?\b|\bcofano\b|капот|engine\s+hood/u,
 };
 
 /** Ātrumkārbas eļļa (ATF, Getriebeöl, DSG/S tronic/ZF). Diferenciāļa / sadales kārbas eļļu pirms tam izņem. */
@@ -471,7 +491,7 @@ function isAccidentRepairClause(folded: string): boolean {
   ACCIDENT_SYSTEM_NOT_DAMAGE_RE.lastIndex = 0;
   if (ACCIDENT_SYSTEM_NOT_DAMAGE_RE.test(folded)) return false;
   ACCIDENT_EVENT_RE.lastIndex = 0;
-  const event = ACCIDENT_EVENT_RE.test(folded);
+  const event = ACCIDENT_EVENT_RE.test(folded) || isFrontStructureRepairClause(folded);
   BODY_DAMAGE_REPAIR_RE.lastIndex = 0;
   const bodyRepair = BODY_DAMAGE_REPAIR_RE.test(folded);
   if (!event && !bodyRepair) return false;
@@ -970,7 +990,7 @@ export function dealerAccidentZoneDetail(works: string): string {
   let right = false;
   for (const clause of splitClauses(folded)) {
     if (!isAccidentRepairClause(clause)) continue;
-    front ||= FRONT_F.test(clause);
+    front ||= FRONT_F.test(clause) || isFrontStructureRepairClause(clause);
     rear ||= REAR_F.test(clause);
     left ||= LEFT_F.test(clause);
     right ||= RIGHT_F.test(clause);

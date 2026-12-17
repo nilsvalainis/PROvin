@@ -109,6 +109,8 @@ export function suggestKmRangeSentence(hit: RiskKmRangeHit, allHitsInSentence: r
 export function normalizeMileageStagePhrase(text: string): string {
   if (!text) return text;
   return text
+    // 17.12 (5. kārta): vecais virsraksts «Nākamajos 100 000 km» ir km diapazons - «Šajā nobraukuma posmā».
+    .replace(/([Nn])ākamajos\s+(?:~\s*)?100[\s\u00a0]*000\s*km/gu, (_m, n: string) => (n === "N" ? "Šajā nobraukuma posmā" : "šajā nobraukuma posmā"))
     .replace(/([Šš])ajā\s+nobraukumā\s+(?:ir\s+)?iespējam\p{L}*/gu, "$1ajā nobraukuma posmā var parādīties")
     .replace(/([Šš])ajā\s+nobraukumā/gu, "$1ajā nobraukuma posmā")
     .replace(/([Šš])ādā\s+nobraukumā/gu, "$1ajā nobraukuma posmā");

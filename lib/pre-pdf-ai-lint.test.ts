@@ -6,7 +6,7 @@ const ids = (fields: { label: string; text: string }[], ctx = ok) => checkAiComm
 
 const goodSummary =
   "Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti.\n\nAuto reģistrēts Latvijā kopš 2023. gada, nobraukums 145 254 km.";
-const goodRisks = `${"Dzinējs OM654: ".repeat(10)}\nNākamajos 100 000 km\nIesakām pārbaudīt DPF.`;
+const goodRisks = `${"Dzinējs OM654: ".repeat(10)}\nŠajā nobraukuma posmā\nIesakām pārbaudīt DPF.`;
 
 describe("C11 AI komentāru likumi pirms PDF (PRO audits 06.11)", () => {
   it("labs kopsavilkums un riski - bez karogiem", () => {
@@ -29,8 +29,9 @@ describe("C11 AI komentāru likumi pirms PDF (PRO audits 06.11)", () => {
     expect(ids([{ label: "Kopsavilkums", text: mentioned }], { totalLossFound: true })).toEqual([]);
   });
 
-  it("riski bez „Nākamajos 100 000 km” vai par gariem; elektroauto bez šīs prasības", () => {
-    expect(ids([{ label: "Risku analīze", text: "Dzinējs: iesakām pārbaudīt." }])).toEqual(["c11_risks_structure"]);
+  it("17.12 (5. kārta): „Nākamajos 100 000 km” neprasa (km diapazons) - karogs tikai par veco virsrakstu vai garumu", () => {
+    expect(ids([{ label: "Risku analīze", text: "Dzinējs: iesakām pārbaudīt." }])).toEqual([]);
+    expect(ids([{ label: "Risku analīze", text: "Dzinējs: iesakām pārbaudīt.\nNākamajos 100 000 km\nEGR." }])).toEqual(["c11_risks_structure"]);
     expect(ids([{ label: "Risku analīze", text: "Baterija: iesakām pārbaudīt." }], { totalLossFound: false, isBev: true })).toEqual([]);
     expect(ids([{ label: "Risku analīze", text: `${goodRisks}${" Papildu teksts.".repeat(250)}` }])).toEqual([
       "c11_risks_structure",

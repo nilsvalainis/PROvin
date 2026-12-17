@@ -1095,7 +1095,7 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
 
   for (const l of facts.odometerLowReadings ?? []) {
     lines.push(
-      `- ODOMETRA ANOMĀLIJA (kanonisks teksts, burtiski - aizstāj krituma formulējumu; «Kritums» rinda ir tikai dati): ${odometerLowReadingSentenceLv(l)}`,
+      `- ODOMETRA ANOMĀLIJA (kanonisks teksts, burtiski): ${odometerLowReadingSentenceLv(l)}`,
     );
   }
   for (const e of facts.suspectedEntryErrors) {

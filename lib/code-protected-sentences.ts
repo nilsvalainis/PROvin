@@ -21,12 +21,14 @@ const EXACT: readonly string[] = [
 ];
 
 const PATTERNS: readonly RegExp[] = [
+  /^Datos ir (?:divi |trīs |četri |pieci |\d+ )?punkt\p{L}*, kas jāpārbauda: /u,
   /^Datos fiksēt[sia] (?:nobraukuma (?:samazinājums|anomālija)|pilnīgs zaudējums)/u,
   /^Vidējais temps[: ]/u,
   /^Līdz \d{4}\. gadam ap [\d ]+ km gadā/u,
   /^[A-Z0-9]{3,10} dzinējam ir (?:sadales ķēde|\p{L}+ zobsiksnas|zobsiksna|zobratu)/u,
   /^\d{1,2}\.\d{1,2}\.\d{4} rādījums \([\d ]+ km\) ir par [\d ]+ km zemāks nekā/u,
-  /^Datos nav pierādījumu, kas apstiprinātu vai izslēgtu kādu no iespējamajiem skaidrojumiem/u,
+  /^Ar augstu ticamību tā ir odometra korekcija pirms/u,
+  /^Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt/u,
   /^Ieteicams pieprasīt servisa un apskašu dokumentus par periodu/u,
   /^Šim modelim zināma ražotāja kampaņa, bet tās attiecināmība/u,
   /^Pēc dīlera datiem \d{1,2}\.\d{1,2}\.\d{4}(?: ar nobraukumu [\d ]+ km)? pie šī mezgla jau veikts darbs\.$/u,

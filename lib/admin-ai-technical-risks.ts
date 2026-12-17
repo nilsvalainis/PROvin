@@ -566,6 +566,10 @@ function applyTechRiskFinalGuards(
     codeKnownIssues: map?.code_known_issues,
     recalls: map?.recalls,
     engineCode: timingCtx?.engineCode || map?.code_known_issues?.[0]?.code || null,
+    // 17.12 (5. kārta): atsaukumi tikai no avotu datiem / dīlera kampaņas / verificēta avota (v2 kartei).
+    ...(map
+      ? { recallEvidence: { sourceText, dealerCampaign: Boolean(dealerFacts?.rows.some((r) => r.kind === "campaign")) } }
+      : {}),
   });
   if (map) {
     // 17.12 (2. kārta): katrai sadaļai pamatojums - spēcīga koda kaite / sadales tabula / dīlera ieraksts.

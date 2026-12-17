@@ -61,6 +61,7 @@ import {
   getNextInspectionDateUiFlag,
   getInsuranceValidUntilUiFlag,
   getParticulateMatterUiFlag,
+  particulateInspectionRating,
   getVinMismatchUiFlag,
   insuranceValidUntilFlagTitle,
   VIN_MISMATCH_FLAG_TITLE,
@@ -502,7 +503,7 @@ export function AdminCsddSourceBlock({
           let flag: CsddFieldUiFlag = "none";
           let flagTitle = "";
           if (key === "particulateMatter") {
-            flag = getParticulateMatterUiFlag(strVal);
+            flag = getParticulateMatterUiFlag(strVal, { inspectionRating: particulateInspectionRating(value) });
             if (flag === "red") flagTitle = "Brīdinājums: vērtība virs 1 000 000.";
             else if (flag === "yellow") flagTitle = "Brīdinājums: vērtība virs 100 000.";
           } else if (key === "nextInspectionDate") {

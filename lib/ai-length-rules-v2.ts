@@ -21,7 +21,8 @@ export const LENGTH_RULES_V2_SUMMARY = {
   targetMax: 1000,
   /** Pirms-PDF karogs (privātajā variantā ir arī risku rindkopa). */
   lintMax: 1200,
-  regenMax: 1300,
+  /** 17.12 (5. kārta): saskaņots ar pirms-PDF karogu - virs 1 200 pārģenerē; pēcapstrāde griež līdz 1 200 (cietie). */
+  regenMax: 1200,
 } as const;
 
 export const AI_LENGTH_WORDING_RULES_V2 = `GARUMS UN FORMULĒJUMI (LENGTH_RULES_V2)
@@ -32,7 +33,7 @@ GARUMS
 
 SATURS (tehniskie riski)
 1. Visas galvenās problēmas PAŠREIZĒJĀ nobraukumā: mezgli, kuru tipiskā km josla jau ir sasniegta vai pārsniegta un darbs datos nav fiksēts.
-2. Nākamie ~100 000 km: 2-3 tipiskākās šī dzinēja/kārbas problēmas, kas parasti parādās šajā km logā (no KB next_100k_focus). Viena sadaļa "Nākamajos 100 000 km".
+2. Šajā nobraukuma posmā: 2-3 tipiskākās šī dzinēja/kārbas problēmas, kas var parādīties tuvākajā laikā (no KB next_100k_focus). Viena sadaļa "Šajā nobraukuma posmā" - bez km skaitļiem un diapazoniem (Nils 17.12).
 3. Ja darbs jau fiksēts servisā, to pasaki vienā teikumā, neliec kā risku.
 4. Atsaukumi: viena rinda, ja atrasti vai "nav atrasti publiskajos avotos".
 
@@ -100,10 +101,12 @@ export function evaluateLengthRulesV2(
         message: `G1: tehniskie riski ir ${t.length} rakstzīmes (mērķis 1200-2500).`,
       });
     }
-    if (isIceVehicleFromPrompt(opts?.sourcePrompt) && !NEXT_100K_HEADING_RE.test(t)) {
+    // 17.12 (5. kārta): «Nākamajos 100 000 km» pretrunā ar likumu «šajā nobraukuma posmā» / bez km diapazoniem -
+    // vairs NEprasa; ja modelis to uzraksta - pārraksta (risk-km-range-guard), G3 tikai karogs.
+    if (NEXT_100K_HEADING_RE.test(t)) {
       issues.push({
-        code: "g3_missing_next_100k",
-        message: "G3: ICE tehniskajiem riskiem vajag sadaļu „Nākamajos 100 000 km”.",
+        code: "g3_km_range_heading",
+        message: "G3: sadaļa „Nākamajos 100 000 km” ir km diapazons - lieto „Šajā nobraukuma posmā”.",
       });
     }
   }
@@ -143,7 +146,6 @@ export function appendLengthRulesV2ToSystem(
 export const LENGTH_RULES_V2_RETRY_CODES = new Set([
   "g1_tr_length_regen",
   "g2_summary_length_regen",
-  "g3_missing_next_100k",
   "g4_imperative_wording",
 ]);
 
@@ -153,4 +155,5 @@ export const LENGTH_RULES_V2_CHEAP_RETRY_CODES = new Set([
   "g4_imperative_wording",
 ]);
 
-export const LENGTH_RULES_V2_CRITICAL_RETRY_CODES = new Set(["g3_missing_next_100k"]);
+/** 17.12 (5. kārta): G3 «Nākamajos 100 000 km» prasība noņemta - kritisku pārģenerēšanas kodu nav. */
+export const LENGTH_RULES_V2_CRITICAL_RETRY_CODES = new Set<string>([]);

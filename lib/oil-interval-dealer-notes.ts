@@ -45,8 +45,54 @@ const OIL_NOT_SKIPPED_NOTE_V1: readonly string[] = [
   "Das bedeutet nicht, dass kein Ölwechsel durchgeführt wurde - er kann in einer freien Werkstatt erfolgt sein, die keine Daten an das Händlersystem übermittelt.",
 ];
 
-/** Datumus rādām tikai, ja to ir maz (teikums paliek īss); citādi tikai skaitu. */
+/** Datumus rādām pilnus, ja to ir maz (teikums paliek īss); citādi kompakti (`compactOilNoteDates`). */
 export const OIL_GENERIC_DATES_MAX = 4;
+/** Mēneša precizitātē - ne vairāk; citādi gadu diapazoni. */
+const OIL_COMPACT_MONTHS_MAX = 8;
+
+function noteDateParts(d: string): { y: number; m: number } | null {
+  const t = (d ?? "").trim();
+  let x = /^(\d{4})-(\d{2})/.exec(t);
+  if (x) return { y: Number(x[1]), m: Number(x[2]) };
+  x = /^\d{1,2}\.(\d{1,2})\.(\d{4})$/.exec(t);
+  if (x) return { y: Number(x[2]), m: Number(x[1]) };
+  x = /^(\d{1,2})\.(\d{4})$/.exec(t);
+  if (x) return { y: Number(x[2]), m: Number(x[1]) };
+  x = /^(\d{4})$/.exec(t);
+  if (x) return { y: Number(x[1]), m: 0 };
+  return null;
+}
+
+/**
+ * 17.12 (5. kārta): > 4 ierakstiem - datumi kompakti, nevis tikai skaits: «05.2016, 11.2016, 03.2017 …» (≤ 8 mēneši),
+ * citādi gadu diapazoni «2016-2019, 2021». Nezināms formāts - "" (paliek tikai skaits).
+ */
+export function compactOilNoteDates(dates: readonly string[]): string {
+  const parts = dates.map(noteDateParts);
+  if (parts.some((p) => !p)) return "";
+  const ps = parts as { y: number; m: number }[];
+  const months = [...new Set(ps.filter((p) => p.m > 0).map((p) => `${String(p.m).padStart(2, "0")}.${p.y}`))];
+  if (ps.every((p) => p.m > 0) && months.length <= OIL_COMPACT_MONTHS_MAX) {
+    return months
+      .sort((a, b) => Number(a.slice(3)) * 12 + Number(a.slice(0, 2)) - (Number(b.slice(3)) * 12 + Number(b.slice(0, 2))))
+      .join(", ");
+  }
+  const years = [...new Set(ps.map((p) => p.y))].sort((a, b) => a - b);
+  const ranges: string[] = [];
+  for (let i = 0; i < years.length; ) {
+    let j = i;
+    while (j + 1 < years.length && years[j + 1] === years[j]! + 1) j++;
+    ranges.push(i === j ? String(years[i]) : `${years[i]}-${years[j]}`);
+    i = j + 1;
+  }
+  return ranges.join(", ");
+}
+
+function oilNoteDateList(dates: readonly string[]): string {
+  if (dates.length <= OIL_GENERIC_DATES_MAX) return ` (${dates.join(", ")})`;
+  const c = compactOilNoteDates(dates);
+  return c ? ` (${c})` : "";
+}
 
 export type OilExceededInterval = {
   fromDate: string;
@@ -191,7 +237,7 @@ export function oilPossibleChangeNote(lang: OilNoteLang, dates: readonly string[
   const n = dates.length;
   // Datumi iekavās, ja to ir maz; citādi skaits ar vārdu («5 eļļas filtra korpusa maiņas»), ne «(5)» (Nils 27.11).
   const listed = n <= OIL_GENERIC_DATES_MAX;
-  const dl = listed ? ` (${dates.join(", ")})` : "";
+  const dl = oilNoteDateList(dates);
   const many = periodCount > 1;
   switch (lang) {
     case "en": {
@@ -229,7 +275,7 @@ export function oilGenericRecordsNote(lang: OilNoteLang, dates: readonly string[
   const n = dates.length;
   // Datumi iekavās, ja to ir maz; citādi skaits ar vārdu («13 dīlera ieraksti»), ne «(13)» (Nils 27.11).
   const listed = n <= OIL_GENERIC_DATES_MAX;
-  const dl = listed ? ` (${dates.join(", ")})` : "";
+  const dl = oilNoteDateList(dates);
   const num = listed ? "" : `${n} `;
   const many = periodCount > 1;
   switch (lang) {
@@ -627,7 +673,11 @@ export function ensureOilIntervalNotes(
     if (loose) src = (src.slice(0, loose.start) + src.slice(loose.end)).replace(/[ \t]{2,}/g, " ");
     sentences.push(OIL_NOT_SKIPPED_NOTE[lang]);
   }
-  if (sinceLast && !oilNoRecordsSinceNotePresent(src)) sentences.push(oilNoRecordsSinceNote(lang, sinceLast.fromDate));
+  // 17.12 (5. kārta, Vivaro): «Pēc pēdējā dīlera ieraksta … var būt veiktas neatkarīgā servisā» semantiski dublē
+  // «Tas nenozīmē …» - ja pārsniegums ir (un tātad «Tas nenozīmē …»), otro piebildi neliek.
+  if (sinceLast && exceeded.length === 0 && !oilNoRecordsSinceNotePresent(src)) {
+    sentences.push(oilNoRecordsSinceNote(lang, sinceLast.fromDate));
+  }
   const withGeneric = intervals.filter((iv) => iv.genericDates.length > 0);
   if (withGeneric.length > 0 && !oilGenericRecordsNotePresent(src)) {
     const dates = [...new Set(withGeneric.flatMap((iv) => iv.genericDates))];

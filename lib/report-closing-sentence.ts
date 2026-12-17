@@ -83,6 +83,11 @@ export type ReportClosingSignals = {
   oldCosmeticDamageOnly?: boolean;
   /** 17.12 (Vivaro): izolēti zemi rādījumi (secība atgriežas iepriekšējā līknē) - punkts, ko vērts pārbaudīt. */
   isolatedLowReadingCount?: number;
+  /**
+   * 17.12 (5. kārta, BMW/Vivaro): neskaidras odometra anomālijas (izolēts zems rādījums VAI kritums, kas nav
+   * «rollback» sarakstā) - NE «būtiski šķēršļi … netika konstatēti»; secinājums «Datos ir N punkti, kas jāpārbauda: …».
+   */
+  odometerLowReadings?: ReadonlyArray<{ date: string; km?: number }>;
   /** 17.12 (2. kārta, BMW): pirmais īstais nobraukuma kritums - secinājumā nosauc KO dati rāda. */
   rollbackDetail?: { fromKm: number; toKm: number; fromCountry?: string; toCountry?: string } | null;
 };
@@ -104,7 +109,7 @@ export const EMPTY_REPORT_CLOSING_SIGNALS: ReportClosingSignals = {
 
 /**
  * Scenārija izvēle (pirmais atbilstošais no sliktākā):
- * 5 serious - nobraukuma anomālija (kritums) vai pilnīgs zaudējums;
+ * 5 serious - nobraukuma samazinājums vai pilnīgs zaudējums;
  * 4 data_inconsistency - neliels kritums starp valstu reģistriem, odometra anomālija,
  *   CarVertical nobraukuma brīdinājums, sludinājuma km zem fiksētā, reģistra ierobežojumi;
  * 3 check_in_person - 2+ bojājumu notikumi vai ieraksti (izņemot vecus kosmētiskus, 17.12);
@@ -124,11 +129,13 @@ export function selectReportClosingScenario(s: ReportClosingSignals): ReportClos
     return "data_inconsistency";
   }
   const damage = s.oldCosmeticDamageOnly ? 0 : Math.max(s.reportIncidentCount, s.damageEvidenceCount);
-  if (damage >= 2) return "check_in_person";
+  // 17.12 (5. kārta): neskaidra odometra anomālija nav «būtiski šķēršļi netika konstatēti».
+  if (damage >= 2 || (s.odometerLowReadings?.length ?? 0) > 0 || (s.isolatedLowReadingCount ?? 0) > 0) {
+    return "check_in_person";
+  }
   if (
     damage === 1 ||
     s.suspectedEntryErrorCount > 0 ||
-    (s.isolatedLowReadingCount ?? 0) > 0 ||
     s.alertCount > 0 ||
     s.dealerBodyWork
   ) {
@@ -148,12 +155,12 @@ function locativeLv(country: string): string {
   return c;
 }
 
-/** «nobraukuma anomālija pēc ievešanas Latvijā (230 000 -> 215 078 km)» - Nils 17.12: bez apgalvojuma par cēloni. */
+/** «nobraukuma samazinājums pēc ievešanas Latvijā (230 000 -> 215 078 km)». */
 function rollbackPhrase(s: ReportClosingSignals): string {
   const d = s.rollbackDetail;
-  if (!d) return "nobraukuma anomālija";
+  if (!d) return "nobraukuma samazinājums";
   const cross = d.fromCountry && d.toCountry && d.fromCountry !== d.toCountry;
-  return `nobraukuma anomālija${cross ? ` pēc ievešanas ${locativeLv(d.toCountry!)}` : ""} (${fmtKm(d.fromKm)} -> ${fmtKm(d.toKm)} km)`;
+  return `nobraukuma samazinājums${cross ? ` pēc ievešanas ${locativeLv(d.toCountry!)}` : ""} (${fmtKm(d.fromKm)} -> ${fmtKm(d.toKm)} km)`;
 }
 
 /** Pārējie būtiskie punkti (secinājuma otrā daļa); tukšs - citu būtisku trūkumu datos nav. */
@@ -166,12 +173,43 @@ function otherSignificant(s: ReportClosingSignals): string[] {
   return out;
 }
 
+const COUNT_WORD_LV: Record<number, string> = { 2: "divi", 3: "trīs", 4: "četri", 5: "pieci" };
+
+/**
+ * 17.12 (5. kārta): konkrētie pārbaudes punkti «check_in_person» secinājumam (odometra anomālija ar datumu, bojājumi).
+ * Tukšs - lieto fiksēto tekstu.
+ */
+export function reportCheckPoints(s: ReportClosingSignals): string[] {
+  const out: string[] = [];
+  const lows = s.odometerLowReadings ?? [];
+  if (lows.length > 0) {
+    const dates = [...new Set(lows.map((l) => l.date.trim()).filter(Boolean))];
+    out.push(`odometra rādījumu anomālija${dates.length > 0 ? ` (${dates.join(", ")})` : ""}`);
+  }
+  const damage = s.oldCosmeticDamageOnly ? 0 : Math.max(s.reportIncidentCount, s.damageEvidenceCount);
+  if (damage >= 2) out.push(s.reportIncidentCount >= 2 ? `${s.reportIncidentCount} bojājumu ieraksti` : "vairāki bojājumu ieraksti");
+  else if (damage === 1 && out.length > 0) out.push("bojājumu ieraksts");
+  if (s.dealerBodyWork && out.length > 0) out.push("dīlera virsbūves vai stikla remonts");
+  return out;
+}
+
+/** «Datos ir divi punkti, kas jāpārbauda: …» / «Datos ir punkts, kas jāpārbauda: …». */
+export function reportCheckPointsSentence(points: readonly string[]): string {
+  const n = points.length;
+  const head = n === 1 ? "Datos ir punkts, kas jāpārbauda" : `Datos ir ${COUNT_WORD_LV[n] ?? String(n)} punkti, kas jāpārbauda`;
+  return `${head}: ${points.join("; ")}.`;
+}
+
 /** Gala teikums konkrētajam scenārijam. */
 export function reportClosingSentence(
   scenario: ReportClosingScenario,
   s: ReportClosingSignals,
   variant: ReportClosingVariant = "PRIVĀTS",
 ): string {
+  if (scenario === "check_in_person") {
+    const points = reportCheckPoints(s);
+    if (points.length > 0) return reportCheckPointsSentence(points);
+  }
   if (scenario !== "serious") return (variant === "B2B" ? REPORT_CLOSING_TEXT_B2B : REPORT_CLOSING_TEXT)[scenario];
   // 17.12 (2. kārta): secinājums pasaka, KO dati rāda - bez tukšā «visi apstākļi rūpīgi jāizvērtē».
   const rollback = s.rollbackCount > 0;
@@ -180,7 +218,7 @@ export function reportClosingSentence(
       ? `Datos fiksēti ${rollbackPhrase(s)} un pilnīgs zaudējums`
       : s.totalLoss
         ? "Datos fiksēts pilnīgs zaudējums"
-        : `Datos fiksēta ${rollbackPhrase(s)}`;
+        : `Datos fiksēts ${rollbackPhrase(s)}`;
   const others = otherSignificant(s);
   return others.length > 0 ? `${main}; ir arī ${others.join(", ")}.` : `${main}, citu būtisku trūkumu datos nav.`;
 }
@@ -215,6 +253,29 @@ const HEADING_ONLY_LINE_RE = /^\s*(?:Fakti|Rekomendācija|Mūsu ieteikums|Secin�
 /** Modeļa paša secinājums ar citiem vārdiem pirmajā teikumā (bez skaitļiem - fakts ar skaitļiem paliek) - aizstāj ar kanonisko. */
 const OPENING_LIKE_RE =
   /^(?:Izvērtējot pieejamos datus|Datos\s+(?:būtisk|nav\s+būtisk|ir\s+punkti|konstatēt|fiksēt)|Pēc pieejamajiem datiem,?\s+būtisk|Pirms\s+lēmuma\s+par)/i;
+/** Koda secinājums «Datos ir N punkti, kas jāpārbauda: …» (ar skaitļiem / datumiem). */
+const CHECK_POINTS_RE = /^Datos ir (?:\d+ |divi |trīs |četri |pieci )?punkt\p{L}*, kas jāpārbauda/iu;
+/** Visi fiksētie secinājumi - otrreiz tekstā nedrīkst parādīties (17.12: «būtiski šķēršļi…» 2x). */
+const ALL_OPENINGS_NORM = new Set(
+  [...Object.values(REPORT_CLOSING_TEXT), ...Object.values(REPORT_CLOSING_TEXT_B2B)].map((x) =>
+    x.replace(/\s+/g, " ").replace(/[.!\s]+$/u, "").trim().toLowerCase(),
+  ),
+);
+
+function isOpeningSentence(sent: string, opening: string): boolean {
+  const n = normSentence(sent);
+  if (!n) return false;
+  if (n === normSentence(opening) || ALL_OPENINGS_NORM.has(n) || CHECK_POINTS_RE.test(sent.trim())) return true;
+  // «… netika konstatēti, bet ir punkti …» ar citu nobeigumu
+  return /^izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti/.test(n);
+}
+
+function sentencesSplit(p: string): string[] {
+  return p
+    .split(/(?<=[.!?])\s+(?=[\p{Lu}„"«(\d])/u)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
 
 function normSentence(s: string): string {
   return s.replace(/\s+/g, " ").replace(/[.!\s]+$/u, "").trim().toLowerCase();
@@ -248,12 +309,20 @@ export function applyReportOpeningSentence(text: string, sentence: string): stri
   if (!opening) return paragraphs.join("\n\n");
   if (paragraphs.length > 0) {
     const [first, rest] = splitFirstSentence(paragraphs[0]!);
-    if (normSentence(first) === normSentence(opening) || (OPENING_LIKE_RE.test(first) && !/\d/.test(first))) {
+    if (isOpeningSentence(first, opening) || (OPENING_LIKE_RE.test(first) && !/\d/.test(first))) {
       if (rest) paragraphs[0] = rest;
       else paragraphs.shift();
     }
   }
-  return [opening, ...paragraphs].join("\n\n");
+  // 17.12 (5. kārta): secinājums tikai vienreiz - citur tekstā atkārtots (arī cita scenārija) secinājums ārā.
+  const rest = paragraphs
+    .map((p) => {
+      const sents = sentencesSplit(p);
+      const kept = sents.filter((x) => !isOpeningSentence(x, opening));
+      return kept.length === sents.length ? p : kept.join(" ");
+    })
+    .filter(Boolean);
+  return [opening, ...rest].join("\n\n");
 }
 
 /** @deprecated 17.12: secinājums ir sākumā - izmanto `applyReportOpeningSentence`. */
@@ -335,8 +404,10 @@ export type ReportClosingFactsLike = {
   incidents?: readonly DamageRowLike[];
   suspectedEntryErrors: ReadonlyArray<unknown>;
   alertBannerTexts: readonly string[];
-  odometerLowReadings?: ReadonlyArray<{ kind: "isolated_low" | "real_drop" }>;
+  odometerLowReadings?: ReadonlyArray<{ kind: "isolated_low" | "real_drop"; date?: string; km?: number }>;
 };
+
+const TOTAL_LOSS_ROW_RE = /pilnīg\p{L}*\s+zaudējum|total\s*loss|totalschaden|wirtschaftlicher\s+totalschaden/iu;
 
 /** Automātiskais brīdinājums, kas tikai atkārto bojājumu / negadījumu faktu (Golf: «reģistrēti … negadījumi»). */
 const DAMAGE_ALERT_RE = /negadījum|zaudējum|bojājum|avārij|atlīdzīb/iu;
@@ -361,11 +432,17 @@ export function reportClosingSignalsFromFacts(facts: ReportClosingFactsLike, now
     carverticalMileageWarning: facts.carverticalMileageWarning,
     listingBelowRecordedCount: facts.listingBelowRecorded?.length ?? 0,
     registryRestrictionCount: facts.registryStatusLines.filter((l) => REGISTRY_RESTRICTION_RE.test(l)).length,
-    totalLoss: facts.totalLoss === true,
+    // 17.12 (5. kārta): «pilnīgs zaudējums» bojājumu ierakstā (arī ja PDF detektors to nepaķēra) - būtisks bojājums.
+    totalLoss: facts.totalLoss === true || damageRows.some((r) => TOTAL_LOSS_ROW_RE.test(r.descriptionLv ?? "")),
     reportIncidentCount: facts.reportIncidentCount,
     damageEvidenceCount: facts.damageEvidence.total,
     suspectedEntryErrorCount: facts.suspectedEntryErrors.length,
     isolatedLowReadingCount: (facts.odometerLowReadings ?? []).filter((l) => l.kind === "isolated_low").length,
+    // Kritumi, kas jau ir «rollback» (serious), te neatkārtojas - tikai tad, ja rollback saraksts tukšs.
+    odometerLowReadings:
+      facts.rollbacks.length - cautious > 0
+        ? []
+        : (facts.odometerLowReadings ?? []).map((l) => ({ date: l.date ?? "", km: l.km })),
     alertCount: alerts.length,
     dealerBodyWork: facts.damageEvidence.hasDealerBodyOrGlassWork,
     oldCosmeticDamageOnly,

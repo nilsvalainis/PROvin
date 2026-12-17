@@ -1031,12 +1031,12 @@ describe("PROVIN AI prompt invariants", () => {
     expect(readRepo("lib/admin-ai-dispatch.ts")).toMatch(/appendLengthRulesV2ToSystem/);
     expect(readRepo("lib/ai-length-rules-v2.ts")).toMatch(/g1_tr_length_regen/);
     expect(readRepo("lib/ai-length-rules-v2.ts")).toMatch(/g2_summary_length_regen/);
-    expect(readRepo("lib/ai-length-rules-v2.ts")).toMatch(/g3_missing_next_100k/);
+    expect(readRepo("lib/ai-length-rules-v2.ts")).toMatch(/g3_km_range_heading/);
     expect(readRepo("lib/ai-length-rules-v2.ts")).toMatch(/g4_imperative_wording/);
     expect(readRepo("lib/admin-ai-dispatch.ts")).toMatch(/consultative_wording/);
     expect(readRepo("lib/provin-aggregate-case-rules.ts")).toMatch(/klaņu šāl/);
     expect(readRepo("lib/admin-audit-knowledge-owner-seed.ts")).toMatch(/ki_owner_n57_conrod_bearings/);
-    expect(readRepo("lib/ai-length-rules-v2.ts")).toMatch(/Nākamajos 100 000 km/);
+    expect(readRepo("lib/ai-length-rules-v2.ts")).toMatch(/Šajā nobraukuma posmā/);
     expect(readRepo("lib/ai-length-rules-v2.ts")).toMatch(/secinājuma teikums pirmais/);
     expect(readRepo("lib/admin-audit-learning-extract.ts")).toMatch(/isTrainingV2Enabled/);
     expect(readRepo("lib/admin-ai-draft-fields.ts")).toMatch(/workspace.aiDrafts/);

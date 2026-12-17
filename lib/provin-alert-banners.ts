@@ -14,6 +14,7 @@ import {
   assessLvVignette,
   getNextInspectionDateUiFlag,
   getParticulateMatterUiFlag,
+  particulateInspectionRating,
   LV_VIGNETTE_CARD_LABEL,
   LV_VIGNETTE_CARD_VALUE,
   LV_VIGNETTE_PUBLIC_NOTE,
@@ -589,7 +590,7 @@ export function computeProvinAlertBanners(args: {
 
   const pm = args.csddForm?.particulateMatter?.trim() ?? "";
   if (pm) {
-    const f = getParticulateMatterUiFlag(pm);
+    const f = getParticulateMatterUiFlag(pm, { inspectionRating: particulateInspectionRating(args.csddForm!) });
     if (f !== "none") {
       out.push({ kind: "particulate", text: PROVIN_ALERT_TEXT.particulate, severity: flagToSeverity(f) });
     }
