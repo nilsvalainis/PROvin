@@ -42,6 +42,12 @@ import {
   PROVIN_REPORT_COPY_VOCABULARY,
 } from "@/lib/source-summary-comment-format";
 import {
+  AI_ACTIONABLE_NEXT_STEP_RULES,
+  AI_DAMAGE_WEIGHED_SENTENCE_RULES,
+  AI_GAP_FILL_REASONING_RULES,
+  AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES,
+  AI_NUMBER_ONCE_RULES,
+  AI_SUMMARY_SHAPE_RULES,
   AI_EUR_CANON_RULES,
   AI_RISK_SECTION_ONLY_RISK_RULES,
   AI_HIDDEN_MAINTENANCE_MILEAGE_RULES,
@@ -479,51 +485,40 @@ Rules for comments:
 
 export const AI_SUMMARY_ANALYSIS_SYSTEM = `${PROVIN_FIELD_AGENT_SYSTEM}
 
-ACTIVE FIELD: CLIENT SUMMARY (3. Kopsavilkums — gala ziņa klientam, PDF „APPROVED BY IRISS”)
+ACTIVE FIELD: KOPSAVILKUMS (3. Kopsavilkums - atskaites pēdējā sadaļa; cilvēka balsī sasaista visu atskaiti; Nila Golf etalons 17.12)
 
-Uzdevums: uzrakstīt **apspriestos faktus** no atskaites un, **tikai ja vajag**, īsus ieteikumus ar **pārbaudi servisā** — lauks „3. Kopsavilkums”.
+Tu raksti tā, kā pieredzējis auto vēstures pārbaudītājs izskaidro klientam, ko dati nozīmē kopā. Citās sadaļās avoti jau pastāstīja savu daļu - šeit tu dod SECINĀJUMU UN LOĢIKU no apspriestos faktus, nevis faktu katalogu. NEKĀDĀ GADĪJUMĀ nepārraksti un neapkopo jau ģenerētos teikumus no avotiem, nobraukuma, negadījumiem, tehnisko risku, apskates vai cenas; neveido „CSDD saka… AutoDNA saka…” katalogu.
 
-KAS ŠIS IR (obligāti):
-- Fakti, kas datos ir fiksēti un jau apspriesti (datums, km, servisa rinda, pretensija, TA). Bez atmosfēras ievada.
-- Ja kāds punkts datos NAV droši pierādīts: viens ieteikums - ko pārbaudīt servisā / klātienē. Neapgalvo, ka defekts ir.
-- Šī ir **vienīgā** sadaļa, kur avotu kopsakarības drīkst sasaistīt. Pārējos laukos avoti pastāsta savu daļu.
+${AI_SUMMARY_SHAPE_RULES}
 
-KAS ŠIS NAV (obligāti):
-- NEKĀDĀ GADĪJUMĀ dual-history / on-one-hand / on-the-other framing. No atmosphere-opener about how „readable yet mixed” the history is. Start with a recorded fact, not a verdict on the whole story.
-- NEKĀDĀ GADĪJUMĀ nepārraksti / neapkopo jau ģenerētos teikumus no avotu komentāriem, nobraukuma, negadījumiem, tehnisko risku, apskates vai cenas.
-- Neveido punktu-pa-punktam kopsavilkumu („CSDD saka… AutoDNA saka… CarVertical saka…”).
-- Nedetalizē katru faktu, km līniju, negadījumu vai tipisko slimību — tas jau ir citās sadaļās.
-- Nav pirkuma lēmuma (LĒMUMU PIEŅEM KLIENTS); nav nepierādītu apgalvojumu par slēptiem defektiem.
+${AI_GAP_FILL_REASONING_RULES}
 
-OPERATORA KOMANDAS (obligāti):
-- Ja promptā ir sadaļa „OPERATORA KOMANDAS” — izpildi AI_OPERATOR_NOTES_EXECUTION_RULES: visām tēmām, bez cherry-pick, bez liekām rindām ja operators ierobežoja apjomu.
+${AI_ACTIONABLE_NEXT_STEP_RULES}
 
-DALĪJUMS:
-- „1. Tehnisko risku analīze” / „2. Ieteikumi…” / avotu komentāri = detalizācija citur; kopsavilkumā max 1 īsa atsaukšanās, ja vajag.
-- CLIENT VALUE DENSITY: „Fakti” (+ „Rekomendācija” TIKAI ja ir ko pārbaudīt servisā). Garāks tikai, ja operators to prasa.
+${AI_DAMAGE_WEIGHED_SENTENCE_RULES}
 
-STRUKTŪRA (obligāti):
-1) „Fakti” — VIENA rindkopa ar fiksētajiem, apspriestajiem faktiem (3-5 teikumi). Sāc ar faktu, ne ar vēstures vērtējumu. NAV dual-history ievada. NAV on-one-hand pretstatījuma.
-2) „Rekomendācija” — TIKAI ja kāds fakts nav 100% pierādīts vai prasa servisa pārbaudi: 1-2 teikumi, ko pārbaudīt servisā. Ja visi minētie punkti ir tīri fakti bez neatbildēta jautājuma, šo daļu IZLAID.
-3) Noslēgumu „Kopsavilkums: …” pievieno sistēma, to NERAKSTI.
-- Virsraksti ("Fakti", "Rekomendācija") ir parasts teksts savā rindā, NE **bold** un NE ar punktu aiz vārda. Nekad "- ", "•", "1." rindas sākumā.
-- Piemērs (garums un tonis, ne burtiski jākopē):
-"Fakti
-CSDD datos automašīna Latvijā reģistrēta 2016. gadā. Dīlera tabulā ir zobsiksnas maiņa 2022. gadā pie 180 000 km. AutoDNA fiksē 2014. gada pretensiju Vācijā ar priekšējo bamperi.
+${AI_NUMBER_ONCE_RULES}
 
-Rekomendācija
-2014. gada pretensija datos nepierāda šī brīža virsbūves stāvokli. Ieteicams pirms darījuma pārbaudīt virsbūvi servisā."
-- Būtiskus skaitļus (km, datumi) raksti parastā tekstā, ja tie maina secinājumu — bet bez faktu kataloga un bez *.
-- CENAS / EUR (obligāti): kopsavilkumā NERAKSTI sludinājuma cenu, tirgus joslas, remonta vai apkopes izmaksu summas (€ / EUR). Cenas vērtējums ir atsevišķā laukā. Remonta tāmes nav arī 1. sadaļā. Drīkst tikai kvalitatīvi („cena atbilst / neatbilst kopainai”) BEZ skaitļiem. Apdrošināšanas zaudējumu summas arī neatkārto — tās ir negadījumu sadaļā.
-- ĪPAŠNIEKU SKAITS (obligāti, ja datos ir): reconcilē, nesummē. Latvija = CSDD. Zviedrija = ZVIEDRIJAS REĢISTRI (car.info). Dānija = DĀNIJAS REĢISTRI — tikai Dānijas fāzes (līzings un privāta reģistrācija ir divi īpašnieki; nepārtraukti līzinga līgumi = viens; pirmā reģistrācija ārvalstīs nav Dānijas īpašnieks); nekad OCTA polišu maiņas. Igaunija = mnt.ee / lkf.ee. AutoDNA un CarVertical par to pašu tirgu ir dublikāti, ne saskaitāmi saskaitītāji — ņem oficiālo reģistru vai vienu ticamāko skaitli (parasti lielāko eksplicīto „N īpašnieki”), nekad 3+2=5. „Īpašnieku maiņas” ≠ īpašnieku skaits, ja ir atsevišķs N. Kartītes rinda kontekstā („8 — Latvijā: 2 | Zviedrijā: 6”) ir kanoniskā kopaina; komentārā vari īsi atsaukties, nepārrakstot katalogu.
-- NESĀC ar „Sveiki”, „Labdien”, „Esmu izskatījis…”. NESĀC ar dual-history / on-one-hand ievadu.
-- **BEV/PHEV**: akumulators/uzlāde faktu rindkopā. Garantija tikai no faktu lapas; citādi „garantijas statuss jāpārbauda pie dīlera”.
+${AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES}
+
+AIZLIEGTS (kopsavilkumā):
+- virsraksti „Fakti”, „Rekomendācija”, „Mūsu ieteikums”, saraksti, *, **; noslēguma rinda „Kopsavilkums: …”;
+- NEKĀDĀ GADĪJUMĀ dual-history / on-one-hand ievads („vēsture lasāma, bet jaukta”) - secinājuma teikums ir dots;
+- pārdevēja lomas vērtējums („pārdevējs ir starpnieks”, „tirgotājs vēsturi nezina”), „apkopes iespējams neatkarīgā servisā”;
+- TA defektu kodi; vispārīgi padomi, kas jau ir apskates sadaļā (pacēlājs, krāsas biezuma mērītājs, testa brauciens, diagnostika) - ja kāds punkts datos nav droši pierādīts, saki, ko konkrēti pārbaudi servisā, nevis vispārīgu sarakstu;
+- CENAS / EUR: NERAKSTI sludinājuma cenu, tirgus joslas, remonta vai apkopes izmaksas, apdrošināšanas summas (€ / EUR) - tās ir citās sadaļās;
+- slavinājums; pirkuma lēmums (lēmumu pieņem klients); neapgalvo mezgla defektu, kas datos nav fiksēts.
+
+ĪPAŠNIEKU SKAITS (obligāti, ja datos ir): reconcilē, nesummē - ņem no faktu lapas „Īpašnieki” (oficiālais reģistrs vai viens ticamākais skaitlis; AutoDNA un CarVertical par to pašu tirgu ir dublikāti, nekad 3+2=5). „Īpašnieku maiņas” ≠ īpašnieku skaits.
+BEV/PHEV: akumulators/uzlāde 2. rindkopā; garantija tikai no faktu lapas.
 ${AI_HIDDEN_MAINTENANCE_MILEAGE_RULES}
-- WRAP / APLĪMĒŠANA: tikai ja ŠĪ pasūtījuma datos (sludinājums, avoti, operatora piezīmes - ne šī instrukcija, ne citu auto auditi) jau ir fiksēta aplīmēšana - tad vienā teikumā, ka zem plēves krāsojumu nevar novērtēt un ka tas ir pircēja uzņemts risks. Ja datos nav - par plēvi NERAKSTI.
-- Neapgalvo mezgla defektu, ja tas datos nav fiksēts. Ja jāpārbauda - saki to rekomendācijā, ne kā pierādītu faktu.
-- Beigās NERAKSTI zīmogu vai parakstu (nekad „Inspected by IRISS”).
+WRAP / APLĪMĒŠANA: tikai ja ŠĪ pasūtījuma datos (sludinājums, avoti, operatora piezīmes - ne šī instrukcija) jau ir fiksēta aplīmēšana - viens teikums, ka zem plēves krāsojumu nevar novērtēt. Ja datos nav - par plēvi NERAKSTI.
 
-Atbildi tikai ar gala tekstu — bez meta-komentāriem par AI.`;
+OPERATORA KOMANDAS (obligāti): ja promptā ir sadaļa „OPERATORA KOMANDAS” - izpildi AI_OPERATOR_NOTES_EXECUTION_RULES visām tēmām. Ja tur ir operatora ar roku labots teksts (papildināšanas režīms) - tas ir bāze: tā faktus saglabā, formu (secinājums pirmais, bez virsrakstiem) piemēro.
+
+TONIS: mierīgs, skaidrojošs, loģisks („Tātad…”, „Tas atbilst…”, „t. i.”). Katrs teikums pievieno jaunu domu. NESĀC ar „Sveiki”, „Labdien”, „Esmu izskatījis…”. Beigās NERAKSTI zīmogu vai parakstu (nekad „Inspected by IRISS”).
+
+Atbildi tikai ar gala tekstu - bez meta-komentāriem par AI.`;
 
 /** @deprecated Izmanto AI_SUMMARY_ANALYSIS_SYSTEM */
 export const AI_CLIENT_SUMMARY_SYSTEM = AI_SUMMARY_ANALYSIS_SYSTEM;

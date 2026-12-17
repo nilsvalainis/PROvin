@@ -7,6 +7,7 @@
 import { ADMIN_SUMMARY_SECTION_RISK_HEADING, ADMIN_SUMMARY_SECTION_SUMMARY_HEADING } from "@/lib/admin-workspace-field-labels";
 import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEADING_RE } from "@/lib/ai-length-rules-v2";
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
+import { checkSummaryShape } from "@/lib/summary-shape";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
 
 export type AiLintContext = {
@@ -61,10 +62,13 @@ export function checkAiCommentLint(
 
     if (f.label === ADMIN_SUMMARY_SECTION_SUMMARY_HEADING) {
       const issues: string[] = [];
-      if (text.length > LENGTH_RULES_V2_SUMMARY.targetMax) {
-        issues.push(`${text.length} rakstzīmes (limits ${LENGTH_RULES_V2_SUMMARY.targetMax})`);
+      if (text.length > LENGTH_RULES_V2_SUMMARY.lintMax) {
+        issues.push(`${text.length} rakstzīmes (limits ${LENGTH_RULES_V2_SUMMARY.lintMax})`);
       }
-      if (!/mūsu\s+ieteikums/i.test(text)) issues.push("nav bloka „Mūsu ieteikums”");
+      // 17.12 (Nils, Golf etalons): secinājums pirmais, bez virsrakstiem un beigu «Kopsavilkums: …».
+      const shape = checkSummaryShape(text);
+      if (shape.includes("headings")) issues.push("vecā forma ar virsrakstiem „Fakti / Rekomendācija” - secinājums pirmais, bez virsrakstiem");
+      if (shape.includes("trailing_closing")) issues.push("beigās „Kopsavilkums: …” - secinājums ir pirmais teikums");
       if (issues.length > 0) {
         flags.push(lintFlag("c11_summary_structure", `Kopsavilkums: ${issues.join("; ")}.`, f.label, issues[0]!));
       }

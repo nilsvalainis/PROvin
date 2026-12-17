@@ -5,7 +5,7 @@ const ok: AiLintContext = { totalLossFound: false };
 const ids = (fields: { label: string; text: string }[], ctx = ok) => checkAiCommentLint(fields, ctx).map((f) => f.id);
 
 const goodSummary =
-  "Fakti\nAuto reģistrēts Latvijā kopš 2023. gada, nobraukums 145 254 km.\n\nMūsu ieteikums\nIesakām pārbaudīt piekari.";
+  "Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti.\n\nAuto reģistrēts Latvijā kopš 2023. gada, nobraukums 145 254 km.";
 const goodRisks = `${"Dzinējs OM654: ".repeat(10)}\nNākamajos 100 000 km\nIesakām pārbaudīt DPF.`;
 
 describe("C11 AI komentāru likumi pirms PDF (PRO audits 06.11)", () => {
@@ -13,12 +13,12 @@ describe("C11 AI komentāru likumi pirms PDF (PRO audits 06.11)", () => {
     expect(ids([{ label: "Kopsavilkums", text: goodSummary }, { label: "Risku analīze", text: goodRisks }])).toEqual([]);
   });
 
-  it("kopsavilkums par garu vai bez „Mūsu ieteikums” - viens karogs", () => {
-    const long = `Fakti\n${"Auto ir labā stāvoklī. ".repeat(50)}\nRekomendācija\nPirkt.`;
+  it("kopsavilkums par garu vai vecajā formā (virsraksti, beigu «Kopsavilkums:») - viens karogs (17.12)", () => {
+    const long = `Fakti\n${"Auto ir labā stāvoklī. ".repeat(60)}\n\nRekomendācija\nPārbaudīt.\n\nKopsavilkums: X.`;
     const flags = checkAiCommentLint([{ label: "Kopsavilkums", text: long }], ok);
     expect(flags.map((f) => f.id)).toEqual(["c11_summary_structure"]);
     expect(flags[0]!.level).toBe("E");
-    expect(flags[0]!.message).toMatch(/rakstzīmes.*Mūsu ieteikums/);
+    expect(flags[0]!.message).toMatch(/rakstzīmes.*Fakti \/ Rekomendācija.*Kopsavilkums: …/);
   });
 
   it("norakstīšana avotos, bet ne kopsavilkumā (GLE FLASH MAX #1)", () => {

@@ -36,18 +36,20 @@ describe("admin system prompt sizes", () => {
  * 17.12.2026 (2): visi prompti +~1 900-2 000 zīmes (~500 tokeni), kopā +3,0 % - Nila likumu bibliotēka kanonā (situācijas apziņa,
  *   bez verdikta, noņemts no uzskaites nav izvests, eļļas intervāla piebilde / OEM tikai ja droši, jauns auto, korekcijas km tikai
  *   no faktiem); dublikāti izņemti no tehnisko risku, kopsavilkuma, apskates, nobraukuma un eļļas promptiem.
+ * 17.12.2026 (3): kopīgais kanons +~120 zīmes (~30 tokeni) - kopsavilkuma garums 600-1 000 un secinājuma teikums pirmais
+ *   (Golf etalons); kopsavilkuma lauka likumi tikai kopsavilkuma promptā (summary kopā +~650 zīmes, ~165 tokeni).
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 36_130, // 16.12: dīlera formulējumi / tikai risks (Nils)
-  source_dealer: 42_190,
-  technical_risks_v1: 95_070,
-  inspection: 86_980,
-  summary: 86_030,
-  mileage: 86_530, // 02.12: odometra korekcijas noteikums (#1413)
-  incidents: 87_780,
-  price: 33_260,
-  seller: 82_450,
-  oil_intervals: 39_680,
+  source_csdd: 36_260, // 16.12: dīlera formulējumi / tikai risks (Nils)
+  source_dealer: 42_320,
+  technical_risks_v1: 95_200,
+  inspection: 87_110,
+  summary: 86_700,
+  mileage: 86_660, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 87_910,
+  price: 33_390,
+  seller: 82_580,
+  oil_intervals: 39_810,
 };
 
 describe("admin system prompt size ceilings", () => {

@@ -68,7 +68,7 @@ export const COMMENT_LENGTH_BUDGET: Record<CommentLengthBudgetField, CommentLeng
     minParas: 3,
     flagship: true,
   },
-  summary: { targetChars: "400-1200", targetParas: "1-2", maxChars: 1800 },
+  summary: { targetChars: "600-1000", targetParas: "4-5", maxChars: 1800 },
   seller: { targetChars: "350-800", targetParas: "2-3", maxChars: 1400 },
   oil: { targetChars: "500-2000", targetParas: "pilna matemātika", maxChars: 4000, flagship: true },
 };
@@ -99,8 +99,8 @@ export function commentLengthBudgetForField(field: CommentLengthBudgetField): Co
   if (field === "summary") {
     return {
       ...base,
-      targetChars: "500-900",
-      targetParas: "Fakti + Mūsu ieteikums",
+      targetChars: "600-1000",
+      targetParas: "4-5 (secinājums pirmais)",
       maxChars: LENGTH_RULES_V2_SUMMARY.regenMax,
       minChars: LENGTH_RULES_V2_SUMMARY.targetMin,
     };
