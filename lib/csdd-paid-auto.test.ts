@@ -242,33 +242,33 @@ describe("SMS un izziņa", () => {
       workspace: {
         sourceBlocks: {
           csdd: {
-            registrationNumber: "QC123",
+            registrationNumber: "QZ99",
             registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "8R" } },
           },
         },
       },
     });
     h.smsLink.mockImplementation(async (q: string) =>
-      q === "8R" ? { status: "no_button" } : { status: "ok", number: "1800", body: "CSDD 123456 QC123", plate: "QC123" },
+      q === "8R" ? { status: "no_button" } : { status: "ok", number: "1800", body: "CSDD 123456 QZ99", plate: "QZ99" },
     );
-    const j = await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "WBA5K11010G330660" });
+    const j = await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "SALLAAAM6FA743824" });
     expect(j?.plate).toBe("8R");
     const s = await runCsddPaidAutoOnce(ID);
     expect(h.smsLink).toHaveBeenNthCalledWith(1, "8R", { login: false });
-    expect(h.smsLink).toHaveBeenNthCalledWith(2, "QC123", { login: false });
-    expect(s).toMatchObject({ state: "sms_sent", plate: "QC123", plateFallbackFrom: "8R" });
+    expect(h.smsLink).toHaveBeenNthCalledWith(2, "QZ99", { login: false });
+    expect(s).toMatchObject({ state: "sms_sent", plate: "QZ99", plateFallbackFrom: "8R" });
     expect(h.email).toHaveBeenCalledTimes(1);
   });
 
   it("17.12: arī tranzīta numuram nav pogas -> kļūda ar abiem numuriem, SMS nav", async () => {
     h.drafts.set(ID, {
-      workspace: { sourceBlocks: { csdd: { registrationNumber: "QC123", registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "8R" } } } } },
+      workspace: { sourceBlocks: { csdd: { registrationNumber: "QZ99", registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "8R" } } } } },
     });
     h.smsLink.mockResolvedValue({ status: "no_button" });
-    await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "WBA5K11010G330660" });
+    await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "SALLAAAM6FA743824" });
     const s = await runCsddPaidAutoOnce(ID);
     expect(s?.state).toBe("error");
-    expect(s?.error).toBe("no_button (8R, QC123)");
+    expect(s?.error).toBe("no_button (8R, QZ99)");
     expect(h.email).not.toHaveBeenCalled();
   });
 
