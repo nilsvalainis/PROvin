@@ -33,18 +33,21 @@ describe("admin system prompt sizes", () => {
  * 04.12.2026: visi prompti +~90-290 zīmes (~25-70 tokeni) - eļļas faktu lapa ir vienīgā patiesība; ražotāja plānotā
  *   apkope («Mazā apkope», «Apkope A/B») ir eļļas maiņa; faktu pārbaude - tvērums un aprēķini.
  * 17.12.2026: visi prompti +~700 zīmes (~175 tokeni) - STARPNIEKU ĶĒDE (nejautāt pārdevējam par vēsturi, ja auto ievests caur starpniekiem).
+ * 17.12.2026 (2): visi prompti +~1 900-2 000 zīmes (~500 tokeni), kopā +3,0 % - Nila likumu bibliotēka kanonā (situācijas apziņa,
+ *   bez verdikta, noņemts no uzskaites nav izvests, eļļas intervāla piebilde / OEM tikai ja droši, jauns auto, korekcijas km tikai
+ *   no faktiem); dublikāti izņemti no tehnisko risku, kopsavilkuma, apskates, nobraukuma un eļļas promptiem.
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 34_110, // 16.12: dīlera formulējumi / tikai risks (Nils)
-  source_dealer: 40_170,
-  technical_risks_v1: 93_140,
-  inspection: 84_990,
-  summary: 84_060,
-  mileage: 84_630, // 02.12: odometra korekcijas noteikums (#1413)
-  incidents: 85_760,
-  price: 31_240,
-  seller: 80_430,
-  oil_intervals: 37_710,
+  source_csdd: 36_130, // 16.12: dīlera formulējumi / tikai risks (Nils)
+  source_dealer: 42_190,
+  technical_risks_v1: 95_070,
+  inspection: 86_980,
+  summary: 86_030,
+  mileage: 86_530, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 87_780,
+  price: 33_260,
+  seller: 82_450,
+  oil_intervals: 39_680,
 };
 
 describe("admin system prompt size ceilings", () => {

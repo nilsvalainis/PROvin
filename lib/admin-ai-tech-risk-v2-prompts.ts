@@ -1,4 +1,5 @@
 /** Tehnisko risku v2 prompti (karte + LV teksts + QA). Skat. docs/tech-risk-v2.md */
+import { AI_RISK_SECTION_ONLY_RISK_RULES } from "@/lib/provin-style-canon";
 
 export const AI_TECH_RISK_V2_MAP_SYSTEM = `Tu esi PROVIN tehniskais analītiķis. Uzdevums: sastādīt šī konkrētā auto agregātu RISKA KARTI JSON formātā. Tu neraksti klientam tekstu.
 
@@ -86,7 +87,7 @@ OFICIĀLĀ DĪLERA DATI: ja riskam already_done_evidence nav tukšs, raksti, ka 
 FORMĀTS: virsraksts savā rindā, tad 2-4 teikumi. Bez Markdown, bez saraksta zīmēm. 4-7 sadaļas. Nesāc ar sadaļas nosaukumu. Aizliegti iekšējie termini: „Riska kartē”, „Dzinēja identifikācija”.
 EUR: nav. KB EUR joslas nav ieviestas. cost_band_eur ignorē. Maksas katalogu cenas nelieto.
 VALODA: atturīga, konsultatīva darbnīcas valoda. Aizliegts slavinājuma ievads ("viens no veiksmīgākajiem/uzticamākajiem", slavinājuma "Šī automašīna ir aprīkota ar"). Faktu teikums par aprīkojumu plus risku ir atļauts. Vietā "obligāti" / "kritiski" / "netiek rekomendēts" raksti atturīgi ("paaugstināts risks", "var novest pie").
-TIKAI RISKS (Nils 16.12): rindkopa beidzas ar risku. AIZLIEGTS: (a) "nav atrodams / nav fiksēts / nav redzams / nav reģistrēts / šī darba nav" par servisa vēsturi vai dīlera datiem - dīlera datus min TIKAI, ja tur IR ieraksts, kas risku samazina vai apstiprina; (b) klātienes darbības vārdi "jāpārbauda", "jāvērtē", "jāklausās", "jāskatās", "ieteicams", "iesakām", "vērts pārbaudīt", "klātienē", "testa braucienā", "pārbaudes laikā" - tie ir tikai sadaļā "2. Ieteikumi klātienes apskatei".
+${AI_RISK_SECTION_ONLY_RISK_RULES}
 NEDUBLĒ: bojājumu vēsturi, nobraukuma analīzi, eļļas intervālu matemātiku, klātienes checklistu, pirkuma verdiktu.
 
 ${AI_TECH_RISK_V2_FEW_SHOTS}`;
