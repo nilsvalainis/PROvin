@@ -25,6 +25,8 @@ type Props = {
   sourceBlocks?: WorkspaceSourceBlocks | null;
   /** B2B pasūtījums: klienta analīzes sadaļas pēc noklusējuma neatķeksētas. */
   b2b?: boolean;
+  /** Pasūtījums - logā rāda ar roku labotos laukus (17.12). */
+  sessionId?: string;
 };
 
 function RailFlashLightningIcon({ className }: { className?: string }) {
@@ -53,6 +55,7 @@ export function AdminFlashMaxButton({
   rail,
   sourceBlocks,
   b2b,
+  sessionId,
 }: Props) {
   const [open, setOpen] = useState(false);
   const draft = useFlashMaxDraft({ b2b });
@@ -121,7 +124,7 @@ export function AdminFlashMaxButton({
           <p id={titleId} className="mb-1 text-[11px] font-semibold text-[var(--color-apple-text)]">
             FLASH MAX
           </p>
-          <AdminFlashMaxPanel draft={draft} sourceBlocks={sourceBlocks} busy={busy} />
+          <AdminFlashMaxPanel draft={draft} sourceBlocks={sourceBlocks} busy={busy} sessionId={sessionId} />
           <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-2">
             <button type="button" className={chip} disabled={busy} onClick={() => setOpen(false)}>
               Atcelt

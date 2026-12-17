@@ -39,6 +39,7 @@ const AI_ROUTE_EXCEPTIONS: Record<string, string> = {
   "fact-check": "determinēta pārbaude pēc katra lauka",
   "fact-check-fix": "faktu pārbaudes labojums (poga)",
   "flashmax-final-review": "FLASH MAX noslēguma pārbaude",
+  "field-origins": "FLASH MAX logam: kuri lauki labots ar roku (bez AI)",
   "listing-peek-comment": "Ātrā sludinājuma vērtējuma e-pasts, nav pasūtījuma lauks",
   "oneauto-translate": "tulkošana, nav komentārs",
   "price-analysis": "cenas analīze (nav PDF lauks)",

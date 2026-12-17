@@ -62,6 +62,8 @@ type Props = {
   sourceBlocks?: WorkspaceSourceBlocks | null;
   /** B2B pasūtījums: FLASH MAX klienta analīzes sadaļas pēc noklusējuma neatķeksētas. */
   flashMaxB2b?: boolean;
+  /** Pasūtījums - FLASH MAX logā rāda ar roku labotos laukus (17.12). */
+  flashMaxSessionId?: string;
   copilotOpen: boolean;
   copilotBusy: boolean;
   onOpenCopilot: () => void;
@@ -236,6 +238,7 @@ export function AdminOrderMobileDock({
   onMore,
   sourceBlocks,
   flashMaxB2b,
+  flashMaxSessionId,
   flashRequest = 0,
   pdfRequest = 0,
   onSend,
@@ -446,7 +449,7 @@ export function AdminOrderMobileDock({
                 : "Pasūtījums vēl ielādējas. Pagaidi dažas sekundes."}
           </p>
         ) : null}
-        <AdminFlashMaxPanel draft={flashDraft} sourceBlocks={sourceBlocks} busy={flashDisabled} size="touch" />
+        <AdminFlashMaxPanel draft={flashDraft} sourceBlocks={sourceBlocks} busy={flashDisabled} size="touch" sessionId={flashMaxSessionId} />
       </AdminResponsiveModal>
 
       {sheet === "pdf" && !dockCovered ? (

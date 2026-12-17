@@ -26,8 +26,15 @@ import {
   type FlashMaxChainReview,
   type FlashMaxStepOutcome,
 } from "@/lib/admin-bg-jobs-flashmax";
-import { AI_FIELD_JOB_TYPE, parseOrderTaskJobInput, type OrderTaskJobSpec } from "@/lib/admin-bg-jobs-order-tasks";
-import { formatFlashMaxSkipLabel, shouldSkipFlashMaxJob, type FlashMaxRunJob } from "@/lib/admin-flash-max";
+import { AI_FIELD_JOB_TYPE, aiFieldJobScope, parseOrderTaskJobInput, type OrderTaskJobSpec } from "@/lib/admin-bg-jobs-order-tasks";
+import {
+  citiAvotiFlashMaxJobId,
+  formatFlashMaxSkipLabel,
+  parseCitiAvotiFlashMaxJobId,
+  shouldSkipFlashMaxJob,
+  type FlashMaxRunJob,
+} from "@/lib/admin-flash-max";
+import { classifyFieldOrigin, type FieldOriginKind, type FieldOriginStamps } from "@/lib/ai-field-origin";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { sourceBlockCommentsPlainForAi } from "@/lib/admin-source-comment-blocks";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
@@ -113,6 +120,7 @@ export function flashMaxStepJobSpec(
     mileageComment: d.orderEdits.mileageComment ?? "",
     sourcesComparisonComment: d.orderEdits.sourcesComparisonComment ?? "",
     ...(d.hideCostBands ? { hideTechnicalRiskCostBands: true } : {}),
+    ...(step.overwriteManual ? { overwriteManual: true } : {}),
     ...(f.blockKey ? { blockKey: f.blockKey } : {}),
     ...(f.targetField ? { targetField: f.targetField } : {}),
     ...(run.citiAvotiSectionIndex != null ? { citiAvotiSectionIndex: run.citiAvotiSectionIndex } : {}),
@@ -221,4 +229,37 @@ export async function runFlashMaxChain(sessionId: string, chainId: string, index
     // Nākamais solis - tajā pašā cilpā (bez HTTP); laika budžetu pārbauda cikla sākumā.
     i += 1;
   }
+}
+
+/**
+ * 17.12 manuālo lauku aizsardzība: FLASH MAX izvēlnes rindām (id kā logā: `csdd`, `citi_avoti`, `citi_avoti:1`…)
+ * lauka izcelsme pēc AI nospiedumiem. Logā ar roku labotajiem rāda «manuāli labots - papildināt» un ķeksi
+ * «pārrakstīt pilnībā».
+ */
+export function flashMaxFieldOrigins(
+  menuIds: readonly string[],
+  d: FlashMaxDraftSnapshot,
+  stamps: FieldOriginStamps,
+): Record<string, FieldOriginKind> {
+  const out: Record<string, FieldOriginKind> = {};
+  for (const id of menuIds) {
+    const section = parseCitiAvotiFlashMaxJobId(id);
+    const jobId = section != null ? "citi_avoti" : id;
+    const run = flashMaxRunJobForStep({
+      runId: section != null ? id : jobId === "citi_avoti" ? citiAvotiFlashMaxJobId(0) : id,
+      jobId,
+      label: id,
+      ...(jobId === "citi_avoti" ? { citiAvotiSectionIndex: section ?? 0 } : {}),
+    });
+    if (!run) continue;
+    const f = flashMaxAiField(run);
+    const scope = aiFieldJobScope({
+      field: f.field,
+      ...(f.blockKey ? { blockKey: f.blockKey } : {}),
+      ...(f.targetField ? { targetField: f.targetField } : {}),
+      ...(run.citiAvotiSectionIndex != null ? { citiAvotiSectionIndex: run.citiAvotiSectionIndex } : {}),
+    });
+    out[id] = classifyFieldOrigin(flashMaxFieldPlain(run, d), stamps[scope]);
+  }
+  return out;
 }

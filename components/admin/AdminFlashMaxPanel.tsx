@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 
 import {
   FLASH_MAX_JOBS,
@@ -23,6 +23,7 @@ import type { WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { AI_ADMIN_TIER_BUTTON_ORDER } from "@/lib/ai-admin-field-defaults";
 import { aiAdminModelTierLabel, type AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import { COMMENT_BREADTH_LEVELS, COMMENT_BREADTH_SHORT, type CommentBreadth } from "@/lib/ai-comment-breadth";
+import { FIELD_ORIGIN_LABEL, isProtectedFieldOrigin, type FieldOriginKind } from "@/lib/ai-field-origin";
 
 /**
  * FLASH MAX izvēle (sadaļas, platums, modelis, piezīmes) - viens saturs datora izvēlnei un telefona logam
@@ -46,6 +47,28 @@ export type FlashMaxDraft = {
   b2b?: boolean;
 };
 
+/**
+ * 17.12: kuri lauki labots ar roku (serveris salīdzina ar pēdējo AI ierakstu). Ielādē, kad logs atvērts;
+ * kļūda -> nekas netiek rādīts (serveris tāpat aizsargā - papildināšanas režīms ir noklusējums).
+ */
+export function useFlashMaxFieldOrigins(sessionId: string | undefined, enabled: boolean): Record<string, FieldOriginKind> {
+  const [origins, setOrigins] = useState<Record<string, FieldOriginKind>>({});
+  useEffect(() => {
+    if (!sessionId || !enabled) return;
+    let alive = true;
+    void fetch(`/api/admin/ai/field-origins?sessionId=${encodeURIComponent(sessionId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { origins?: Record<string, FieldOriginKind> } | null) => {
+        if (alive && j?.origins && typeof j.origins === "object") setOrigins(j.origins);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [sessionId, enabled]);
+  return origins;
+}
+
 /** Izvēles stāvoklis glabājas pie pogas, lai starp atvēršanām nepazūd (kā līdz šim datorā). */
 export function useFlashMaxDraft(opts?: { b2b?: boolean }): FlashMaxDraft {
   const b2b = opts?.b2b === true;
@@ -64,9 +87,12 @@ function JobRow({
   tier,
   breadth,
   disabled,
+  origin,
+  overwrite,
   onToggle,
   onTier,
   onBreadth,
+  onOverwrite,
 }: {
   job: FlashMaxJob;
   size: Size;
@@ -75,11 +101,16 @@ function JobRow({
   tier: AiAdminModelTier;
   breadth: CommentBreadth;
   disabled: boolean;
+  origin?: FieldOriginKind;
+  overwrite: boolean;
   onToggle: (id: string, next: boolean) => void;
   onTier: (id: string, next: AiAdminModelTier) => void;
   onBreadth: (id: string, next: CommentBreadth) => void;
+  onOverwrite: (id: string, next: boolean) => void;
 }) {
   const boxId = useId();
+  const overwriteId = useId();
+  const manual = !unavailable && origin != null && isProtectedFieldOrigin(origin);
   const touch = size === "touch";
   const off = disabled || Boolean(unavailable);
   const selectClass = touch
@@ -114,8 +145,31 @@ function JobRow({
               {formatFlashMaxSkipLabel(unavailable)}
             </span>
           ) : null}
+          {manual && !overwrite ? (
+            <span data-manual-origin="" className={`block text-slate-500 ${touch ? "text-[12px]" : "text-[9px]"}`}>
+              {FIELD_ORIGIN_LABEL[origin!]}
+            </span>
+          ) : null}
         </span>
       </label>
+      {manual ? (
+        <label
+          htmlFor={overwriteId}
+          className={`flex shrink-0 items-center gap-1 text-slate-600 ${touch ? "min-h-11 text-[12px]" : "text-[9px]"}`}
+          title="Ar roku labotu lauku AI pēc noklusējuma tikai papildina un noformē (manuālie fakti paliek). Ieķeksē, lai pārrakstītu pilnībā."
+        >
+          <input
+            id={overwriteId}
+            type="checkbox"
+            data-overwrite-manual=""
+            className={`${touch ? "h-4 w-4" : "h-3 w-3"} rounded border-slate-300`}
+            checked={overwrite}
+            disabled={disabled || !checked}
+            onChange={(e) => onOverwrite(job.id, e.target.checked)}
+          />
+          pārrakstīt
+        </label>
+      ) : null}
       <select
         aria-label={`${job.label} platums`}
         disabled={off}
@@ -166,13 +220,27 @@ export function AdminFlashMaxPanel({
   sourceBlocks,
   busy,
   size = "compact",
+  sessionId,
+  fieldOrigins,
 }: {
   draft: FlashMaxDraft;
   sourceBlocks?: WorkspaceSourceBlocks | null;
   busy?: boolean;
   size?: Size;
+  /** Pasūtījums - logs ielādē, kuri lauki labots ar roku (17.12). */
+  sessionId?: string;
+  /** Testiem / iepriekš ielādētam stāvoklim (citādi ielādē pēc `sessionId`). */
+  fieldOrigins?: Record<string, FieldOriginKind>;
 }) {
   const { selection, setSelection, notes, setNotes } = draft;
+  const loadedOrigins = useFlashMaxFieldOrigins(sessionId, !fieldOrigins);
+  const origins = fieldOrigins ?? loadedOrigins;
+  const overwriteIds = selection.overwriteManualIds ?? [];
+  const setOverwrite = (id: string, next: boolean) =>
+    setSelection((prev) => {
+      const cur = prev.overwriteManualIds ?? [];
+      return { ...prev, overwriteManualIds: next ? [...new Set([...cur, id])] : cur.filter((x) => x !== id) };
+    });
   const touch = size === "touch";
   const menuJobs = useMemo(() => expandFlashMaxMenuJobs(FLASH_MAX_JOBS, sourceBlocks), [sourceBlocks]);
   const unavailable = useMemo(() => flashMaxUnavailableMenuJobs(menuJobs, sourceBlocks), [menuJobs, sourceBlocks]);
@@ -220,9 +288,12 @@ export function AdminFlashMaxPanel({
         tier={selection.tiers[job.id] ?? "gemini-flash"}
         breadth={selection.breadths[job.id] ?? defaultFlashMaxJobBreadth(job.id)}
         disabled={!!busy}
+        origin={origins[job.id]}
+        overwrite={overwriteIds.includes(job.id)}
         onToggle={toggle}
         onTier={setTier}
         onBreadth={setBreadth}
+        onOverwrite={setOverwrite}
       />
     ));
 

@@ -220,7 +220,17 @@ export type FlashMaxSelection = {
   breadths: Record<string, CommentBreadth>;
   /** Operatora komanda visiem izvēlētajiem aģentiem (OPERATORA KOMANDAS). */
   operatorNotes?: string;
+  /**
+   * 17.12: ar roku labotie lauki, kurus operators ieķeksēja «pārrakstīt pilnībā». Pārējie ar roku labotie -
+   * papildināšanas režīmā (noklusējums; manuālie fakti paliek).
+   */
+  overwriteManualIds?: string[];
 };
+
+/** Vai šo palaišanas darbu (`runId`, piem. `csdd`, `citi_avoti:0`) pārrakstīt pilnībā arī, ja labots ar roku. */
+export function flashMaxOverwritesManual(selection: Pick<FlashMaxSelection, "overwriteManualIds">, runId: string): boolean {
+  return (selection.overwriteManualIds ?? []).includes(runId);
+}
 
 export function defaultFlashMaxTiers(): Record<string, AiAdminModelTier> {
   return Object.fromEntries(FLASH_MAX_JOBS.map((job) => [job.id, flashMaxJobModelTier(job)]));

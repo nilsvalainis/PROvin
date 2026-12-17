@@ -61,3 +61,27 @@ describe("FLASH MAX izvēles panelis (dators un telefons)", () => {
     expect(flashMaxDraftToSelection(d, filled).selectedIds).toContain("seller");
   });
 });
+
+describe("FLASH MAX: ar roku labotie lauki (17.12)", () => {
+  it("manuāli labots lauks: «papildināt» pēc noklusējuma + ķeksis «pārrakstīt»; AI lauks - bez", () => {
+    const blocks = createDefaultSourceBlocks();
+    const html = renderHtml(
+      <AdminFlashMaxPanel draft={draft()} sourceBlocks={blocks} fieldOrigins={{ summary: "manual", inspection: "ai", technical_risks: "unknown" }} />,
+    );
+    const summary = row(html, "summary");
+    expect(summary).toContain("manuāli labots - papildināt");
+    expect(summary).toContain("data-overwrite-manual");
+    expect(summary).not.toMatch(/data-overwrite-manual=""[^>]*checked/);
+    expect(row(html, "technical_risks")).toContain("aizpildīts agrāk - papildināt");
+    expect(row(html, "inspection")).not.toContain("data-overwrite-manual");
+  });
+
+  it("ieķeksēts «pārrakstīt» - uzraksts pazūd, izvēle aiziet ģenerēšanai", () => {
+    const d = draft();
+    d.selection = { ...d.selection, overwriteManualIds: ["summary"] };
+    const summary = row(renderHtml(<AdminFlashMaxPanel draft={d} sourceBlocks={createDefaultSourceBlocks()} fieldOrigins={{ summary: "manual" }} />), "summary");
+    expect(summary).not.toContain("manuāli labots - papildināt");
+    expect(summary).toMatch(/data-overwrite-manual=""[^>]*checked|checked[^>]*data-overwrite-manual/);
+    expect(flashMaxDraftToSelection(d, createDefaultSourceBlocks()).overwriteManualIds).toEqual(["summary"]);
+  });
+});

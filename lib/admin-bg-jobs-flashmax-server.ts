@@ -15,7 +15,7 @@ import { adminBgJobStore } from "@/lib/admin-bg-jobs-store";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import type { FlashMaxReviewField } from "@/lib/flash-max-final-review";
 
-async function readDraft(sessionId: string): Promise<FlashMaxDraftSnapshot> {
+export async function readFlashMaxDraftSnapshot(sessionId: string): Promise<FlashMaxDraftSnapshot> {
   const { readOrderDraftUncached } = await import("@/lib/admin-order-draft-store");
   const draft = await readOrderDraftUncached(sessionId);
   const ws = draft?.workspace ?? null;
@@ -43,7 +43,9 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const { clipFlashMaxReviewFields } = await import("@/lib/flash-max-final-review");
   const { runFlashMaxFinalReview } = await import("@/lib/flash-max-final-review-server");
   const { buildFlashMaxReviewOtherComments, buildFlashMaxReviewSourceEvidence } = await import("@/lib/flash-max-review-evidence");
-  if (!getAnthropicApiKeyFromEnv()) return { status: "error", error: "Serverī nav AI atslēgas." };
+  const { buildCanonicalFacts } = await import("@/lib/canonical-facts-sheet");
+  const { buildSituationMap } = await import("@/lib/ai-situation-map");
+  const { isAiCriticEnabled, mergeCriticFindings, runAiCritic, runDeterministicCritic } = await import("@/lib/ai-critic");
   const guard = await assertAiAllowedForSession(sessionId);
   if (!guard.ok) return { status: "error", error: guard.detail || guard.error };
   const clipped = clipFlashMaxReviewFields(fields);
@@ -66,15 +68,43 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
     } as unknown as Record<string, unknown>,
     sourceBlocks,
   );
+  const fieldLabels = Object.fromEntries(clipped.map((f) => [f.id, f.label]));
+  const sourceEvidence = buildFlashMaxReviewSourceEvidence(sourceBlocks);
+
+  // 17.12 LOĢIKAS PĀRBAUDĪTĀJS: vispirms deterministiskie sargi (bez AI), tad (karogs) lēts AI critic, tad Opus.
+  const facts = buildCanonicalFacts(context);
+  const situation = buildSituationMap(context, { facts });
+  const factsSheet = [situation.text, facts.sheet].filter((t) => t.trim()).join("\n\n");
+  const deterministic = runDeterministicCritic(clipped, {
+    evidenceText: [factsSheet, sourceEvidence].join("\n"),
+    intermediary: situation.intermediaryImport,
+  });
+  let aiCritic: Awaited<ReturnType<typeof runAiCritic>> | null = null;
+  if (isAiCriticEnabled()) {
+    const { adminGenerateJsonText } = await import("@/lib/admin-ai-dispatch");
+    const { AI_CRITIC_MODEL_TIER } = await import("@/lib/ai-critic");
+    aiCritic = await runAiCritic({ fields: clipped, factsSheet, sourceEvidence }, (o) =>
+      adminGenerateJsonText({ ...o, modelTier: AI_CRITIC_MODEL_TIER }),
+    );
+    if (!aiCritic.ok) console.warn("[flashmax-chain] ai_critic_failed", { sessionId, error: aiCritic.error });
+  }
+  const criticFindings = mergeCriticFindings(deterministic, aiCritic?.ok ? aiCritic.findings : []);
+
+  if (!getAnthropicApiKeyFromEnv()) {
+    return criticFindings.length
+      ? { status: "done", findings: criticFindings, fieldLabels }
+      : { status: "error", error: "Serverī nav AI atslēgas." };
+  }
   const r = await runFlashMaxFinalReview({
     fields: clipped,
     facts: context,
-    sourceEvidence: buildFlashMaxReviewSourceEvidence(sourceBlocks),
+    sourceEvidence,
     otherComments: buildFlashMaxReviewOtherComments(sourceBlocks, new Set(clipped.map((f) => f.id))),
     budget: createAiRequestBudget(AI_ROUTE_BUDGET_MS.text),
   });
-  if (!r.ok) return { status: "error", error: r.error };
-  return { status: "done", findings: r.findings, fieldLabels: Object.fromEntries(clipped.map((f) => [f.id, f.label])) };
+  // Opus neizdevās, bet sargi atrada - rāda sargu ieteikumus (teksti nemainās).
+  if (!r.ok) return criticFindings.length ? { status: "done", findings: criticFindings, fieldLabels } : { status: "error", error: r.error };
+  return { status: "done", findings: mergeCriticFindings(criticFindings, r.findings), fieldLabels };
 }
 
 export function adminFlashMaxChainDeps(invocationStartMs: number): FlashMaxChainDeps {
@@ -82,7 +112,7 @@ export function adminFlashMaxChainDeps(invocationStartMs: number): FlashMaxChain
     store: adminBgJobStore,
     now: () => Date.now(),
     invocationStartMs,
-    readDraft,
+    readDraft: readFlashMaxDraftSnapshot,
     createStepJob: (sessionId, spec) =>
       createBgJobInStore(adminBgJobStore, sessionId, {
         id: newBgJobId(Date.now()),

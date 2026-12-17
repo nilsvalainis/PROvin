@@ -7,6 +7,7 @@
  * Likumi bez sarga - faila beigās TODO saraksts (3. daļas «critic» ievade).
  * Nekādu maksas AI izsaukumu.
  */
+import { runDeterministicCritic } from "@/lib/ai-critic";
 import { describe, expect, it } from "vitest";
 import {
   AI_INCIDENTS_SUMMARY_SYSTEM,
@@ -88,7 +89,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.2");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.3");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -284,18 +285,47 @@ describe("dīlera pārklājums - vecākais gads (03.12)", () => {
   });
 });
 
+describe("critic sargi likumiem bez AI sarga (17.12, 3. daļa)", () => {
+  const ctx = { evidenceText: "CSDD: noņemts no uzskaites 12.03.2019", intermediary: false };
+  const run = (id: string, text: string, c = ctx) => runDeterministicCritic([{ id, label: id, text }], c);
+
+  it("TODO 1: «izvests» bez eksporta avotos -> «noņemts no uzskaites»; ar CSDD «Eksports» - paliek", () => {
+    const f = run("summary", "Auto izvests no Latvijas 2019. gadā.");
+    expect(f[0]?.kind).toBe("fakts");
+    expect(f[0]?.replace).toBe("Auto noņemts no uzskaites 2019. gadā.");
+    expect(run("summary", "Auto izvests no Latvijas 2019. gadā.", { evidenceText: "CSDD: Eksports 2019", intermediary: false })).toEqual([]);
+  });
+
+  it("TODO 4: avotu skaits («31 avots», «~30 avotu») -> ieteikums dzēst", () => {
+    expect(run("summary", "Atskaite balstīta uz 31 avotu datiem.")[0]?.kind).toBe("verdikts");
+    expect(run("summary", "Pārbaudīti ~30 avoti.")[0]?.kind).toBe("verdikts");
+  });
+
+  it("TODO 5: «eļļas maiņa nav veikta / izlaista» kopsavilkumā / apskatē -> likums; eļļas laukā nē", () => {
+    expect(run("summary", "Eļļas maiņa 2022. gadā izlaista.")[0]?.kind).toBe("likums");
+    expect(run("inspection", "Eļļas maiņa nav veikta kopš 2021. gada.")[0]?.kind).toBe("likums");
+    expect(run("dealer_oil", "Eļļas maiņa nav veikta kopš 2021. gada.").filter((x) => x.kind === "likums")).toEqual([]);
+  });
+
+  it("TIKAI RISKS: «Stiprās puses» risku sadaļā -> dzēst", () => {
+    expect(run("technical_risks", "Stiprās puses\nUzticams dzinējs.\n\nDSG\nRisks pēc 120 000 km.")[0]?.kind).toBe("likums");
+  });
+
+  it("STARPNIEKU ĶĒDE: «pajautājiet pārdevējam» par vēsturi -> situācija (tikai starpniekam)", () => {
+    const t = "Pajautājiet pārdevējam par 2020. gada remontu.";
+    expect(run("inspection", t, { ...ctx, intermediary: true })[0]?.kind).toBe("situacija");
+    expect(run("inspection", t)).toEqual([]);
+  });
+});
+
 /*
- * TODO (3. daļas «critic» ievade) - likumi bez deterministiska sarga AI tekstam:
- * 1. NOŅEMTS NO UZSKAITES nav IZVESTS: nav sarga, kas AI tekstā «izvests no Latvijas» pārraksta uz «noņemts no uzskaites»,
- *    ja avotos nav «Eksports» / «Eksportēts». Tikai prompts + faktu lapas rinda (CSDD_REMOVED_NOT_EXPORT_FACT_LV).
- * 2. SITUĀCIJAS APZIŅA: vispārīgs princips - nav sarga (pārbaudīt: ieteikums neizpildāms adresātam, piem. dokumenti,
- *    kas nevar pastāvēt; nolietojums jaunam auto). Šauri gadījumi: starpnieku ķēde (ir sargs). 17.12 (2. daļa):
- *    SITUĀCIJAS KARTE (lib/ai-situation-map.ts) ir visu ✨ lauku kontekstā; sargs starpnieku pazīmi ņem no kartes.
- * 3. JAUNS AUTO: nav sarga, kas jaunam auto garantijā izmet dzinēja / kārbas / testa brauciena rindkopas.
- * 4. LĒMUMU PIEŅEM KLIENTS - avotu skaits («~30 avotu», «31 avots»): findPurchaseVerdictHits to neķer.
- * 5. EĻĻAS INTERVĀLS ārpus eļļas lauka: kopsavilkumā / apskatē «eļļas maiņa nav veikta / izlaista» netiek ķerts
- *    (ensureOilIntervalNotes strādā tikai eļļas laukā).
- * 6. OEM tikai, ja droši - kopsavilkumā / apskatē skaitlis «30 000 km / 24 mēn.» auto ar «nav droši zināms» netiek ķerts.
+ * TODO (critic 17.12) - likumi bez deterministiska sarga AI tekstam (pārējiem sargs - lib/ai-critic.ts, testi augstāk):
+ * 2. SITUĀCIJAS APZIŅA: vispārīgs princips - deterministiski tikai starpnieku ķēde (pārdevējam jautāt / dokumenti bez
+ *    «ja tādi ir»). Pārējo (dokumenti, kas nevar pastāvēt; nolietojums jaunam auto) pārbauda AI critic (karogs
+ *    AI_CRITIC_ENABLED) un Opus noslēguma pārbaude ar SITUĀCIJAS KARTI.
+ * 3. JAUNS AUTO: nav sarga, kas jaunam auto garantijā izmet dzinēja / kārbas / testa brauciena rindkopas (AI critic).
+ * 6. OEM tikai, ja droši - kopsavilkumā / apskatē skaitlis «30 000 km / 24 mēn.» auto ar «nav droši zināms» netiek ķerts
+ *    (eļļas laukā to sargā manuālo lauku aizsardzība, ja operators ierakstīja «nav droši zināms»).
  * 7. Odometra korekcijas km: nav sarga, kas pārbauda, ka kopsavilkuma / nobraukuma km sakrīt ar faktu lapas korekciju.
  * Ne-AI likumi (šeit netestēti): maksas avotu skaits PDF 1. lapā (CSDD + dīlera dati = maksas, lib/pdf-report-top.ts);
  * avotu nosaukumi «Ieteicams piedāvāt» tekstos - deterministiski, sk. lib/quick-eval-auto-core.test.ts (QUICK_EVAL_SOURCE_NAME_RE);

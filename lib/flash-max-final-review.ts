@@ -29,7 +29,18 @@ export type FlashMaxReviewField = {
   text: string;
 };
 
-export type FlashMaxReviewKind = "pretruna" | "fakts" | "nepamatots" | "risks" | "verdikts" | "valoda" | "atkartojums";
+export type FlashMaxReviewKind =
+  | "pretruna"
+  | "fakts"
+  | "nepamatots"
+  | "risks"
+  | "verdikts"
+  | "valoda"
+  | "atkartojums"
+  /** 17.12 critic: Nila likums (deterministisks sargs vai AI critic). */
+  | "likums"
+  /** 17.12 critic: ieteikums nav izpildāms šajā situācijā (starpnieku ķēde u.c.). */
+  | "situacija";
 
 export const FLASH_MAX_REVIEW_KIND_LABEL: Record<FlashMaxReviewKind, string> = {
   pretruna: "Pretruna starp sadaļām",
@@ -38,7 +49,9 @@ export const FLASH_MAX_REVIEW_KIND_LABEL: Record<FlashMaxReviewKind, string> = {
   risks: "Trūkst tehniskā riska",
   verdikts: "Pirkuma verdikts (lēmumu pieņem klients)",
   valoda: "Valoda",
-  atkartojums: "Atkārtojums starp laukiem",
+  atkartojums: "Atkārtojums",
+  likums: "Nila likums",
+  situacija: "Neizpildāms šajā situācijā",
 };
 
 export type FlashMaxReviewFinding = {
@@ -59,7 +72,20 @@ export type FlashMaxReviewState =
   | { status: "done"; findings: FlashMaxReviewFinding[]; fieldLabels: Record<string, string> }
   | { status: "error"; error: string };
 
-const KINDS = new Set<FlashMaxReviewKind>(["pretruna", "fakts", "nepamatots", "risks", "verdikts", "valoda", "atkartojums"]);
+const KINDS = new Set<FlashMaxReviewKind>([
+  "pretruna",
+  "fakts",
+  "nepamatots",
+  "risks",
+  "verdikts",
+  "valoda",
+  "atkartojums",
+  "likums",
+  "situacija",
+]);
+
+/** Veidi, kuriem drīkst ieteikt fragmentu izdzēst (tukšs `replace`) - 17.12 critic: liekais teikums prom. */
+const DELETABLE_KINDS = new Set<FlashMaxReviewKind>(["atkartojums", "nepamatots", "likums", "situacija"]);
 
 function str(v: unknown): string {
   return typeof v === "string" ? v : "";
@@ -252,8 +278,8 @@ export function parseFlashMaxReviewResponse(
     const replace = normalizeFlashMaxReviewDashes(str(r.replace).trim());
     const reason = normalizeFlashMaxReviewDashes(str(r.reason).trim()).slice(0, 400);
     // „atkartojums” drīkst izdzēst fragmentu (tukšs replace), citiem veidiem vajag aizvietojumu.
-    if (!reason || (!replace && kind !== "atkartojums")) continue;
-    if (kind === "atkartojums" && !find) continue;
+    if (!reason || (!replace && !DELETABLE_KINDS.has(kind))) continue;
+    if (!replace && !find) continue;
     if (/ekspert/i.test(replace) || /ekspert/i.test(reason)) continue;
     // 25.11: labojums pats nedrīkst ienest pirkuma verdiktu.
     if (textHasPurchaseVerdict(replace)) continue;

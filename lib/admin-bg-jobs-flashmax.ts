@@ -26,9 +26,11 @@ import {
   type FlashMaxSelection,
   flashMaxJobBreadth,
   flashMaxJobTier,
+  flashMaxOverwritesManual,
 } from "@/lib/admin-flash-max";
 import type { FlashMaxReviewFinding } from "@/lib/flash-max-final-review";
 import { parseCommentBreadth } from "@/lib/ai-comment-breadth";
+import { isManualFactsKeptError } from "@/lib/ai-field-origin";
 
 export const FLASHMAX_CHAIN_JOB_TYPE = "flashmax_chain";
 export const FLASHMAX_REVIEW_STEP_ID = "review";
@@ -44,6 +46,8 @@ export type FlashMaxChainStepSpec = {
   citiAvotiSectionIndex?: number;
   modelTier: "pro" | "gemini-flash";
   commentBreadth?: string;
+  /** 17.12: ar roku labotu lauku pārrakstīt pilnībā (operatora ķeksis). Nav - papildināt. */
+  overwriteManual?: boolean;
 };
 
 /** Pasūtījuma konteksts AI (kā `buildAiOrderPayload`); avotu bloki un teksti - no saglabātā melnraksta katrā solī. */
@@ -148,6 +152,7 @@ export function buildFlashMaxChainSteps(runs: readonly FlashMaxRunJob[], selecti
     ...(job.citiAvotiSectionIndex != null ? { citiAvotiSectionIndex: job.citiAvotiSectionIndex } : {}),
     modelTier: flashMaxJobTier(job, selection) === "pro" ? "pro" : "gemini-flash",
     commentBreadth: flashMaxJobBreadth(job, selection, job.runId),
+    ...(flashMaxOverwritesManual(selection, job.runId) || flashMaxOverwritesManual(selection, job.id) ? { overwriteManual: true } : {}),
   }));
   if (steps.length === 0) return [];
   return [...steps, { runId: FLASHMAX_REVIEW_STEP_ID, jobId: FLASHMAX_REVIEW_STEP_ID, label: FLASHMAX_REVIEW_STEP_LABEL, modelTier: "pro" }];
@@ -195,6 +200,7 @@ export function parseFlashMaxChainInput(raw: unknown): { ok: true; input: FlashM
       ...(section != null ? { citiAvotiSectionIndex: section } : {}),
       modelTier: x.modelTier === "pro" ? "pro" : "gemini-flash",
       ...(breadth ? { commentBreadth: breadth } : {}),
+      ...(x.overwriteManual === true ? { overwriteManual: true } : {}),
     });
   }
   const c = r.ctx && typeof r.ctx === "object" ? (r.ctx as Record<string, unknown>) : {};
@@ -397,6 +403,8 @@ export function flashMaxOutcomeFromStepJob(
   if (step.status === "cancelled") return { status: "error", detail: "solis atcelts" };
   if (step.status === "error") {
     if (isAiFieldEmptyDataError(step.error)) return { status: "skipped", detail: (step.error ?? "").replace(/\.$/, "").toLowerCase() };
+    // 17.12: ar roku labots lauks paliek (AI izmeta manuālos faktus) - izlaists, ķēde turpinās.
+    if (isManualFactsKeptError(step.error)) return { status: "skipped", detail: step.error ?? "" };
     return { status: "error", detail: step.error || "AI: neizdevās" };
   }
   if (step.status !== "done") return { status: "error", detail: "solis nepabeidzās" };

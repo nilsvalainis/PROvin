@@ -41,6 +41,8 @@ type Props = {
   sourceBlocks?: WorkspaceSourceBlocks | null;
   /** B2B pasūtījums: FLASH MAX klienta analīzes sadaļas pēc noklusējuma neatķeksētas. */
   flashMaxB2b?: boolean;
+  /** Pasūtījums - FLASH MAX logā rāda ar roku labotos laukus (17.12). */
+  flashMaxSessionId?: string;
 };
 
 /** Darbvirsmas labā mala (variants 1): ikona + īss uzraksts. Mobilajā — apakšējā josla. */
@@ -61,6 +63,7 @@ export function AdminOrderStickyActionRail({
   whatsappPrefill,
   sourceBlocks,
   flashMaxB2b,
+  flashMaxSessionId,
 }: Props) {
   const listingHref = listingUrl?.trim() && isValidHttpUrl(listingUrl.trim()) ? listingUrl.trim() : null;
   const vinTrim = vin.trim();
@@ -163,6 +166,7 @@ export function AdminOrderStickyActionRail({
               onRun={onFlashMax}
               sourceBlocks={sourceBlocks}
               b2b={flashMaxB2b}
+              sessionId={flashMaxSessionId}
             />
           </AdminStickyRailV1Slot>
         ) : null}
