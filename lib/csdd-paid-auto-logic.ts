@@ -153,8 +153,8 @@ export function csddPaidAutoIsDemo(sessionId: string, args: { isDemo?: boolean; 
 /**
  * LV numurzīme maksas izziņai (e.csdd tikai LV reģistrētiem auto). CSDD reģistra numurs (API atrada = LV) un CSDD
  * bloka «Reģistrācijas numurs» var būt arī personalizēts; klienta ievadītam numuram jāatbilst LV formātam (2-3 burti
- * + cipari). 17.12 (Urus): tranzīta numurs («QC9160») tikai, ja cita numura nav - SMS jāsūta ar reģistrācijas
- * apliecības numuru («8R»).
+ * + cipari). 17.12 (Urus): tranzīta numurs («QZ99») tikai, ja cita numura nav - SMS jāsūta ar reģistrācijas
+ * apliecības numuru («9Z»).
  */
 export function csddPaidAutoPlate(args: {
   registryPlate?: string | null;

@@ -40,19 +40,20 @@ describe("admin system prompt sizes", () => {
  *   (Golf etalons); kopsavilkuma lauka likumi tikai kopsavilkuma promptā (summary kopā +~650 zīmes, ~165 tokeni).
  * 17.12.2026 (4): AI_TIMING_DRIVE_RULES (riski, apskate, kopsavilkums +~360 zīmes, ~90 tokeni) un
  *   AI_CODE_KNOWN_ISSUES_FIRST_RULES (riski +~220 zīmes) - sadales piedziņa tikai no tabulas pēc dzinēja koda.
+ * 17.12.2026 (6): kanonā «nobraukuma samazinājums pēc ievešanas» īstam kritumam (visi +~75).
  * 17.12.2026 (5): ODOMETRA ANOMĀLIJA - korekcija ar augstu ticamību pirmā, alternatīvas «nevar pilnībā izslēgt» (visi +~250).
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 36_860, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
-  source_dealer: 42_930,
-  technical_risks_v1: 96_950, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
-  inspection: 88_680, // 17.12: AI_RISK_NO_KM_RANGE_RULES
-  summary: 87_930, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
-  mileage: 87_270, // 02.12: odometra korekcijas noteikums (#1413)
-  incidents: 88_520,
-  price: 34_000,
-  seller: 83_180,
-  oil_intervals: 40_420,
+  source_csdd: 36_960, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
+  source_dealer: 43_020,
+  technical_risks_v1: 97_050, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
+  inspection: 88_780, // 17.12: AI_RISK_NO_KM_RANGE_RULES
+  summary: 88_030, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
+  mileage: 87_360, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 88_620,
+  price: 34_100,
+  seller: 83_280,
+  oil_intervals: 40_520,
 };
 
 describe("admin system prompt size ceilings", () => {

@@ -27,8 +27,8 @@ export function isEcsddPlate(raw: string | null | undefined): boolean {
 }
 
 /**
- * 17.12 (Urus): tranzīta numurs / tranzīta karte (piem. «QC9160») - CSDD reģistra API to var atdot kā
- * «reģistrācijas numuru», bet maksas izziņas SMS jāsūta ar reģistrācijas apliecības (arī individuālo, «8R») numuru.
+ * 17.12 (Urus): tranzīta numurs / tranzīta karte (piem. «QZ99») - CSDD reģistra API to var atdot kā
+ * «reģistrācijas numuru», bet maksas izziņas SMS jāsūta ar reģistrācijas apliecības (arī individuālo, «9Z») numuru.
  * LV parastās sērijas Q burtu neizmanto - Q + burts + cipari = tranzīta sērija.
  */
 export function isTransitLikePlate(raw: string | null | undefined): boolean {

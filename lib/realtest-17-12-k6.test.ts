@@ -238,20 +238,20 @@ describe("5) garums ≤ 1 200 arī papildināšanas («manuāli labots») režī
 });
 
 describe("6) CSDD maksas izziņa", () => {
-  it("(a) tranzīta numurs (QC9160) nav izvēlēts, ja ir reģistrācijas apliecības numurs (8R)", () => {
-    expect(isTransitLikePlate("QC9160")).toBe(true);
-    expect(isTransitLikePlate("8R")).toBe(false);
-    expect(isTransitLikePlate("HN1234")).toBe(false);
-    expect(csddPaidAutoPlate({ registryPlate: "QC9160", formPlate: "8R" })).toBe("8R");
-    expect(csddPaidAutoPlate({ registryPlate: "QC 9160", enteredPlates: ["AB123"] })).toBe("AB123");
-    expect(csddPaidAutoPlate({ registryPlate: "QC9160" })).toBe("QC9160");
-    expect(csddPaidAutoPlate({ registryPlate: "HN1234", formPlate: "8R" })).toBe("HN1234");
-    expect(resolvePaidQuery({ registry: { data: { registrationNumber: "QC9160" } }, registrationNumber: "8R" } as never)).toBe("8R");
+  it("(a) tranzīta numurs (QZ99) nav izvēlēts, ja ir reģistrācijas apliecības numurs (9Z)", () => {
+    expect(isTransitLikePlate("QZ99")).toBe(true);
+    expect(isTransitLikePlate("9Z")).toBe(false);
+    expect(isTransitLikePlate("ZZ9999")).toBe(false);
+    expect(csddPaidAutoPlate({ registryPlate: "QZ99", formPlate: "9Z" })).toBe("9Z");
+    expect(csddPaidAutoPlate({ registryPlate: "QZ 99", enteredPlates: ["AB123"] })).toBe("AB123");
+    expect(csddPaidAutoPlate({ registryPlate: "QZ99" })).toBe("QZ99");
+    expect(csddPaidAutoPlate({ registryPlate: "ZZ9999", formPlate: "9Z" })).toBe("ZZ9999");
+    expect(resolvePaidQuery({ registry: { data: { registrationNumber: "QZ99" } }, registrationNumber: "9Z" } as never)).toBe("9Z");
   });
 
   const base: CsddPaidAutoJob = {
     sessionId: "cs_x",
-    plate: "8R",
+    plate: "9Z",
     state: "needs_login",
     createdAt: "2026-12-17T10:00:00.000Z",
     updatedAt: "2026-12-17T10:00:00.000Z",
@@ -273,10 +273,10 @@ describe("6) CSDD maksas izziņa", () => {
   });
 
   it("(c) SMS trigera temats ar numurzīmi un laiku (Īsceļa nosacījums «satur PROVIN CSDD SMS» paliek)", () => {
-    const s = csddSmsTriggerSubject("8r", new Date("2026-12-17T12:32:05Z"));
+    const s = csddSmsTriggerSubject("9z", new Date("2026-12-17T12:32:05Z"));
     expect(s.startsWith(CSDD_SMS_TRIGGER_SUBJECT)).toBe(true);
-    expect(s).toBe("PROVIN CSDD SMS - 8R - 14:32:05");
-    expect(csddSmsTriggerSubject("8R", new Date("2026-12-17T12:33:00Z"))).not.toBe(s);
+    expect(s).toBe("PROVIN CSDD SMS - 9Z - 14:32:05");
+    expect(csddSmsTriggerSubject("9Z", new Date("2026-12-17T12:33:00Z"))).not.toBe(s);
   });
 });
 
