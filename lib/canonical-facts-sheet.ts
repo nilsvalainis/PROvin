@@ -867,7 +867,9 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
           : [];
       }),
       {
-        firstRegDate: firstReg.date,
+        // 17.12 (2. kārta, Golf): reģistru laika līnija BE auto 1. reģistrāciju neatrada; tempiem der arī oficiālā
+        // dīlera datu 1. reģistrācija (20.03.2012) - pirmie 2 gadi «ap 3 500 km gadā», ne «ap 4 000».
+        firstRegDate: firstReg.date || blocks.auto_records?.outvinReport?.vehicleInfo?.firstRegistration?.trim() || "",
         excludeKeys: new Set([
           ...suspectedEntryErrors.map((e) => `${e.km}|${e.date.trim()}`),
           ...implausibleReadings.map((r) => `${parseOdometerKm(r.odometer) ?? 0}|${r.date.trim()}`),

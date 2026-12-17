@@ -518,3 +518,59 @@ export function stripTimingDriveContradictions(
   }
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
+
+// ---------------------------------------------------------------------------------------------
+// 17.12 (2. kārta): pārbaudītu faktu raksta tieši - «M9R dzinējam ir sadales ķēde.»
+// ---------------------------------------------------------------------------------------------
+
+/** Koda forma tekstam: precīzs tabulas kods vai saimes prefikss (M9R630 -> «M9R»). */
+export function timingDriveDisplayCode(rawCode: string | null | undefined): string {
+  const code = normalizeEngineCode(rawCode);
+  const entry = findTimingDriveEntry(code);
+  if (!entry) return code;
+  if (entry.codes.some((c) => normalizeEngineCode(c) === code)) return code;
+  const prefix = (entry.prefixes ?? []).map(normalizeEngineCode).find((p) => code.startsWith(p));
+  return prefix || code;
+}
+
+const COUNT_LV: Record<number, string> = { 2: "divas", 3: "trīs", 4: "četras" };
+
+/** «M9R dzinējam ir sadales ķēde.» / «CGGA dzinējam ir divas zobsiksnas.» / «… dzinēja aizmugurē (kārbas pusē).» */
+export function timingDriveCanonicalSentence(fact: TimingDriveFact | null, rawCode?: string | null): string {
+  if (!fact || fact.status !== "verified" || !fact.drive) return "";
+  const code = timingDriveDisplayCode(rawCode || fact.code);
+  if (!code) return "";
+  const what =
+    fact.drive === "belt"
+      ? fact.count && fact.count > 1
+        ? `${COUNT_LV[fact.count] ?? fact.count} zobsiksnas`
+        : "zobsiksna"
+      : fact.drive === "chain"
+        ? fact.count && fact.count > 1
+          ? `${fact.count} sadales ķēdes`
+          : "sadales ķēde"
+        : "zobratu sadales piedziņa";
+  const loc = fact.location === "rear" ? " dzinēja aizmugurē (kārbas pusē)" : "";
+  return `${code} dzinējam ir ${what}${loc}.`;
+}
+
+const VAGUE_TIMING_SENTENCE_RE =
+  /^(?:Saskaņā\s+ar|Pēc|Atbilstoši)\s+(?:tehnisk|ražotāj|pieejam|specifikācij)\p{L}*(?:\s+(?:dat|specifikācij|informācij)\p{L}*)?,?\s+(?:šim\s+|šī\s+)?(?:\S+\s+)?(?:dzinēj\p{L}*\s+)?(?:ir|izmanto|izmantota|tiek\s+izmantota)\s+[^.!?]*?(?:ķēd|zobsiksn|siksn)[^.!?]*[.!?]/iu;
+
+/**
+ * «Saskaņā ar tehniskajiem datiem dzinējam ir sadales ķēde.» -> «M9R dzinējam ir sadales ķēde.», ja fakts tabulā
+ * pārbaudīts. Citādi teksts netiek mainīts.
+ */
+export function canonicalizeTimingDriveSentences(text: string, fact: TimingDriveFact | null, rawCode?: string | null): string {
+  const canonical = timingDriveCanonicalSentence(fact, rawCode);
+  if (!canonical || !text) return text;
+  return text
+    .split("\n")
+    .map((line) =>
+      line
+        .split(/(?<=[.!?])\s+(?=\p{Lu})/u)
+        .map((s) => (VAGUE_TIMING_SENTENCE_RE.test(s.trim()) ? canonical : s))
+        .join(" "),
+    )
+    .join("\n");
+}

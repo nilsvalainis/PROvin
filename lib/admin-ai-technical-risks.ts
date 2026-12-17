@@ -42,6 +42,7 @@ import {
   fillAlreadyDoneEvidenceFromDealer,
   redactDealerOriginalLanguage,
   replaceForeignAlreadyDoneEvidenceFromDealer,
+  type DealerFacts,
   type DealerMapIssue,
 } from "@/lib/admin-ai-dealer-facts";
 import {
@@ -74,6 +75,7 @@ import { isGeminiAdminTier } from "@/lib/ai-admin-model-tier";
 import {
   checkTimingDriveText,
   normalizeEngineCode,
+  canonicalizeTimingDriveSentences,
   stripTimingDriveContradictions,
   timingDrivePromptBlock,
   type TimingDriveFact,
@@ -87,6 +89,11 @@ import {
 } from "@/lib/tech-risk-verify";
 import { postprocessTechnicalRiskText } from "@/lib/tech-risk-text-postprocess";
 import { rewriteRiskKmRanges } from "@/lib/risk-km-range-guard";
+import {
+  dealerComponentSet,
+  ensureDealerEvidenceMentioned,
+  stripUngroundedRiskSections,
+} from "@/lib/tech-risk-grounding";
 import {
   commentContradictsPowertrain,
   extractLoadedPowertrainIdentity,
@@ -378,8 +385,9 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
     }
     // Kartes riski, kas runā pretī kārbai (manuālajai - DSG / mehatronika), netiek tālāk tekstā.
     rawMap.risks = rawMap.risks.filter((r) => !textContradictsGearbox(r.component, gearbox));
-    const dealerMapIssues = checkMapAgainstDealerFacts(rawMap, dealerFacts);
     const filledMap = fillAlreadyDoneEvidenceFromDealer(rawMap, dealerFacts);
+    // 17.12 (2. kārta): DF1 pēc aizpildes - dīlera darbs ir kartes datu atradums, karogs tikai, ja to neizdevās piesaistīt.
+    const dealerMapIssues = checkMapAgainstDealerFacts(filledMap, dealerFacts);
     const foreignBefore = collectForeignDealerLanguageFlags(null, filledMap, {
       briefs: [dealerFactsBrief, sourceFactsBrief],
       facts: dealerFacts,
@@ -437,7 +445,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
               facts: dealerFacts,
             }),
           ]),
-        }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode });
+        }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts);
       }
     }
     return applyTechRiskFinalGuards({
@@ -451,7 +459,7 @@ async function generateV2(input: AiOrderContextInput): Promise<TechnicalRiskAnal
           facts: dealerFacts,
         }),
       ]),
-    }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode });
+    }, gearbox, orderContext, dealerServiceRecordsMissing(blocks), { timing, engineCode }, dealerFacts);
   } catch (e) {
     rethrowNormalizedIncompleteComment(e, (t) =>
       stripUnauthorizedEuroAmounts(
@@ -549,17 +557,28 @@ function applyTechRiskFinalGuards(
   dealerDataMissing = false,
   /** 17.12 (B, D): ķēde/siksna pretrunā tabulai vai nedroša -> teikums ārā. */
   timingCtx?: { timing: TimingDriveFact | null; engineCode: string },
+  /** 17.12 (2. kārta): dīlera datos fiksētie mezgli - datu atradums sadaļas pamatojumam. */
+  dealerFacts?: Pick<DealerFacts, "rows"> | null,
 ): TechnicalRiskAnalysisResult {
   // 17.12 (reālais tests): «Stiprās puses», summas, neapstiprinātās koda kaites, secība, atsaukumu pretruna - kodā.
   const map = result.technicalRiskMap ?? null;
-  result = {
-    ...result,
-    text: postprocessTechnicalRiskText(result.text, {
-      codeKnownIssues: map?.code_known_issues,
-      recalls: map?.recalls,
-      engineCode: timingCtx?.engineCode || map?.code_known_issues?.[0]?.code || null,
-    }),
-  };
+  let pre = postprocessTechnicalRiskText(result.text, {
+    codeKnownIssues: map?.code_known_issues,
+    recalls: map?.recalls,
+    engineCode: timingCtx?.engineCode || map?.code_known_issues?.[0]?.code || null,
+  });
+  if (map) {
+    // 17.12 (2. kārta): katrai sadaļai pamatojums - spēcīga koda kaite / sadales tabula / dīlera ieraksts.
+    pre = stripUngroundedRiskSections(pre, {
+      codeKnownIssues: map.code_known_issues,
+      risks: map.risks,
+      timingDrive: timingCtx?.timing?.status === "verified" ? timingCtx.timing.drive : null,
+      dealerComponents: dealerFacts ? dealerComponentSet(dealerFacts.rows) : undefined,
+    });
+    pre = ensureDealerEvidenceMentioned(pre, map);
+  }
+  if (timingCtx) pre = canonicalizeTimingDriveSentences(pre, timingCtx.timing, timingCtx.engineCode);
+  result = { ...result, text: pre };
   let cleaned = stripGearboxContradictions(stripRepairSpeculation(result.text, { sourceText }), gearbox);
   if (timingCtx) cleaned = stripTimingDriveContradictions(cleaned, timingCtx.timing, timingCtx.engineCode);
   // 16.12 (Nils, A): risku sadaļā tikai riski - bez «servisa vēsturē nav …» un bez klātienes soļiem.

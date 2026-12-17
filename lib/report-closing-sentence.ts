@@ -81,6 +81,8 @@ export type ReportClosingSignals = {
    * spārns, diapazona augšējā robeža ≤ 2 500 €) - nav iemesls «jāpārbauda klātienē».
    */
   oldCosmeticDamageOnly?: boolean;
+  /** 17.12 (2. kārta, BMW): pirmais īstais nobraukuma kritums - secinājumā nosauc KO dati rāda. */
+  rollbackDetail?: { fromKm: number; toKm: number; fromCountry?: string; toCountry?: string } | null;
 };
 
 export const EMPTY_REPORT_CLOSING_SIGNALS: ReportClosingSignals = {
@@ -127,11 +129,33 @@ export function selectReportClosingScenario(s: ReportClosingSignals): ReportClos
   return "clear";
 }
 
-function seriousReason(s: ReportClosingSignals): { reason: string; plural: boolean } {
-  const rollback = s.rollbackCount > 0;
-  if (rollback && s.totalLoss) return { reason: "nobraukuma samazinājums un pilnīgs zaudējums", plural: true };
-  if (s.totalLoss) return { reason: "pilnīgs zaudējums", plural: false };
-  return { reason: "nobraukuma samazinājums", plural: false };
+function fmtKm(n: number): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+function locativeLv(country: string): string {
+  const c = country.trim();
+  if (/[^\s]a$/u.test(c)) return `${c.slice(0, -1)}ā`;
+  if (/[^\s]e$/u.test(c)) return `${c.slice(0, -1)}ē`;
+  return c;
+}
+
+/** «nobraukuma samazinājums pēc ievešanas Latvijā (230 000 -> 215 078 km)». */
+function rollbackPhrase(s: ReportClosingSignals): string {
+  const d = s.rollbackDetail;
+  if (!d) return "nobraukuma samazinājums";
+  const cross = d.fromCountry && d.toCountry && d.fromCountry !== d.toCountry;
+  return `nobraukuma samazinājums${cross ? ` pēc ievešanas ${locativeLv(d.toCountry!)}` : ""} (${fmtKm(d.fromKm)} -> ${fmtKm(d.toKm)} km)`;
+}
+
+/** Pārējie būtiskie punkti (secinājuma otrā daļa); tukšs - citu būtisku trūkumu datos nav. */
+function otherSignificant(s: ReportClosingSignals): string[] {
+  const out: string[] = [];
+  const damage = s.oldCosmeticDamageOnly ? 0 : Math.max(s.reportIncidentCount, s.damageEvidenceCount);
+  if (damage >= 2) out.push(s.reportIncidentCount >= 2 ? `${s.reportIncidentCount} bojājumu ieraksti` : "vairāki bojājumu ieraksti");
+  if (s.registryRestrictionCount > 0) out.push("reģistra ierobežojumi");
+  if (s.listingBelowRecordedCount > 0) out.push("sludinājuma nobraukums zem fiksētā");
+  return out;
 }
 
 /** Gala teikums konkrētajam scenārijam. */
@@ -141,8 +165,16 @@ export function reportClosingSentence(
   variant: ReportClosingVariant = "PRIVĀTS",
 ): string {
   if (scenario !== "serious") return (variant === "B2B" ? REPORT_CLOSING_TEXT_B2B : REPORT_CLOSING_TEXT)[scenario];
-  const { reason, plural } = seriousReason(s);
-  return `Datos ${plural ? "fiksēti" : "fiksēts"} ${reason}, tāpēc visi apstākļi rūpīgi jāizvērtē.`;
+  // 17.12 (2. kārta): secinājums pasaka, KO dati rāda - bez tukšā «visi apstākļi rūpīgi jāizvērtē».
+  const rollback = s.rollbackCount > 0;
+  const main =
+    rollback && s.totalLoss
+      ? `Datos fiksēti ${rollbackPhrase(s)} un pilnīgs zaudējums`
+      : s.totalLoss
+        ? "Datos fiksēts pilnīgs zaudējums"
+        : `Datos fiksēts ${rollbackPhrase(s)}`;
+  const others = otherSignificant(s);
+  return others.length > 0 ? `${main}; ir arī ${others.join(", ")}.` : `${main}, citu būtisku trūkumu datos nav.`;
 }
 
 export type ReportClosing = { scenario: ReportClosingScenario; sentence: string };
@@ -277,7 +309,13 @@ const REGISTRY_RESTRICTION_RE =
 /** Faktu lapas apakškopa, ko lieto noslēguma izvēlē. */
 export type ReportClosingFactsLike = {
   /** `crossCountryCautious` - neliels kritums starp dažādu valstu reģistriem (faktu lapa). */
-  rollbacks: ReadonlyArray<{ crossCountryCautious?: boolean }>;
+  rollbacks: ReadonlyArray<{
+    crossCountryCautious?: boolean;
+    fromKm?: number;
+    toKm?: number;
+    fromCountry?: string;
+    toCountry?: string;
+  }>;
   odometerAnomaly: boolean;
   carverticalMileageWarning: boolean;
   listingBelowRecorded?: ReadonlyArray<unknown>;
@@ -305,6 +343,10 @@ export function reportClosingSignalsFromFacts(facts: ReportClosingFactsLike, now
     : facts.alertBannerTexts;
   return {
     rollbackCount: facts.rollbacks.length - cautious,
+    rollbackDetail: (() => {
+      const r = facts.rollbacks.find((x) => x.crossCountryCautious !== true && x.fromKm != null && x.toKm != null);
+      return r ? { fromKm: r.fromKm!, toKm: r.toKm!, fromCountry: r.fromCountry, toCountry: r.toCountry } : null;
+    })(),
     cautiousDropCount: cautious,
     odometerAnomaly: facts.odometerAnomaly,
     carverticalMileageWarning: facts.carverticalMileageWarning,

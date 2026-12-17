@@ -102,6 +102,8 @@ export function stripPurchaseFraming(text: string, variant: SummaryVariant): str
 const EXPIRED_RE =
   /\bir\s+(?:jau\s+)?beidzies\s+(?:(?:tās|tā|tam|tai|tiem|to)\s+)?(?:pieļaujam\p{L}*\s+|ieteicam\p{L}*\s+|ražotāja\s+)?(?:ekspluatācijas\s+|kalpošanas\s+|maiņas\s+|nomaiņas\s+|darba\s+)?(?:laiks|termiņš|intervāls|resurss|mūžs)/giu;
 const MUST_REPLACE_RE = /\b(?:ir\s+)?jā(?:no)?main\p{L}*/iu;
+/** «ieteicama X nomaiņa» / «ieteicams veikt X nomaiņu» (direktīva pirms nomaiņas vārda). */
+const DIRECTIVE_REPLACE_RE = /\bieteicam\p{L}*\s+(?:veikt\s+)?((?:\p{L}+\s+){0,6}?nomaiņ(?:a|u))\b[^.!?]*[.!?]?$/iu;
 const CONDITION_PREFIX_RE = /^(Ja\s+nav\s+dokument\p{L}*[^,]*,)/iu;
 export const SOFT_REPLACE_SENTENCE = "Ja nav dokumentu par maiņu, nomaiņa ir ieteicama.";
 
@@ -116,8 +118,14 @@ export function softenCategoricalMaintenance(text: string): string {
       const t = p.replace(EXPIRED_RE, "var būt sasniegts ieteicamais nomaiņas laiks");
       return splitSummarySentences(t)
         .map((s) => {
-          if (!MUST_REPLACE_RE.test(s)) return s;
           const cond = s.match(CONDITION_PREFIX_RE)?.[1];
+          // 17.12 (2. kārta, Golf): «ieteicama abu siksnu un rullīšu komplekta nomaiņa» -> «… nomaiņa ir ieteicama».
+          const directive = s.match(DIRECTIVE_REPLACE_RE);
+          if (directive) {
+            const what = directive[1]!.trim().replace(/nomaiņu$/u, "nomaiņa");
+            return `${cond ?? "Ja nav dokumentu par maiņu,"} ${what} ir ieteicama.`;
+          }
+          if (!MUST_REPLACE_RE.test(s)) return s;
           return cond ? `${cond} nomaiņa ir ieteicama.` : SOFT_REPLACE_SENTENCE;
         })
         .filter((s, i, arr) => arr.indexOf(s) === i)
@@ -166,6 +174,44 @@ export function enforceSingleNextStep(text: string, step: CountryNextStepEntry |
 // -------------------------------------------------------------------------------------------
 
 const RATE_IN_TEXT_RE = /km\s+(?:gadā|\/\s*g(?:ad)?\.?)/iu;
+const RATE_NUM = String.raw`\d{1,3}(?:[   ]\d{3})*`;
+/** Tempa frāze kā palīgdaļa: «, saglabājoties ap 3 000-4 000 km gadā», « ar vidējo tempu ap 3 000 km gadā». */
+const RATE_PHRASE_RE = new RegExp(
+  String.raw`(?:,\s*|\s+)(?:saglabājoties|ar\s+(?:vidējo\s+)?(?:tempu|intensitāti)|vidēji|jeb|t\.\s*i\.)\s+(?:ap\s+|aptuveni\s+|vidēji\s+)?${RATE_NUM}(?:\s*[-–]\s*${RATE_NUM})?\s*km\s+gadā`,
+  "giu",
+);
+const RATE_SENTENCE_SUBJECT_RE = /gada\s+nobraukum|\btemps\b|\bintensitāt/iu;
+
+/**
+ * 17.12 (2. kārta): tempi TIKAI no faktu lapas. Modeļa tempu frāzes («ap 3 000-4 000 km gadā», «ar vidējo tempu ap
+ * 3 000 km gadā») un tempu teikumi ārā; kanonisks teikums (`formatRateSummarySentenceLv`) tās rindkopas beigās,
+ * kur tie bija (citādi 2. rindkopā). Bez kanoniskā teikuma teksts netiek mainīts.
+ */
+export function enforceCanonicalRateSentence(text: string, rateSentence: string): string {
+  if (!rateSentence.trim()) return text;
+  const paras = paragraphs(text);
+  let target = -1;
+  const out = paras.map((p, idx) => {
+    if (idx === 0) return p;
+    const kept = splitSummarySentences(p)
+      .map((s) => {
+        if (s === rateSentence) return s;
+        const rateHits = (s.match(/km\s+gadā/giu) ?? []).length;
+        if (rateHits === 0) return s;
+        if (target < 0) target = idx;
+        if (rateHits >= 2 || (RATE_SENTENCE_SUBJECT_RE.test(s) && !/\d{1,3}(?:[  ]\d{3})+\s*km(?!\s+gadā)/u.test(s))) return "";
+        const stripped = s.replace(RATE_PHRASE_RE, "").replace(/\s+([,.])/g, "$1");
+        return RATE_IN_TEXT_RE.test(stripped) ? "" : stripped;
+      })
+      .filter(Boolean);
+    return kept.join(" ");
+  });
+  if (out.some((p) => p.includes(rateSentence))) return out.filter(Boolean).join("\n\n");
+  const at = target >= 1 ? target : Math.min(1, out.length - 1);
+  if (at < 1) return [...out, rateSentence].filter(Boolean).join("\n\n");
+  out[at] = `${out[at]} ${rateSentence}`.trim();
+  return out.filter(Boolean).join("\n\n");
+}
 
 /** 17.12 (BMW B2B): ja tekstā nav «km gadā», kods ieliek tempu teikumu no faktu lapas 2. rindkopas beigās. */
 export function ensureMileageRateSentence(text: string, rateSentence: string): string {
@@ -174,6 +220,26 @@ export function ensureMileageRateSentence(text: string, rateSentence: string): s
   if (paras.length < 2) return [...paras, rateSentence].join("\n\n");
   paras[1] = `${paras[1]} ${rateSentence}`.trim();
   return paras.join("\n\n");
+}
+
+// -------------------------------------------------------------------------------------------
+// Tukšas frāzes
+// -------------------------------------------------------------------------------------------
+
+const EMPTY_EVAL_CLAUSE_RE = /,?\s*(?:tāpēc|tādēļ|līdz\s+ar\s+to)\s+(?:visi\s+apstākļi\s+)?(?:ir\s+)?rūpīgi\s+jāizvērtē[^.!?]*/giu;
+const EMPTY_EVAL_SENTENCE_RE = /visi\s+apstākļi|rūpīgi\s+jāizvērtē/iu;
+
+/** 17.12 (2. kārta): «tāpēc visi apstākļi rūpīgi jāizvērtē» ārā - secinājums pasaka, KO dati rāda. */
+export function stripEmptyEvaluationPhrases(text: string): string {
+  return paragraphs(text)
+    .map((p) =>
+      splitSummarySentences(p.replace(EMPTY_EVAL_CLAUSE_RE, ""))
+        .filter((s) => !EMPTY_EVAL_SENTENCE_RE.test(s))
+        .join(" ")
+        .replace(/\s+([,.])/g, "$1"),
+    )
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 // -------------------------------------------------------------------------------------------
@@ -204,9 +270,10 @@ export function dedupeRepeatedQuantities(text: string): string {
 
   // 1) Iekavas «(45 304 km)», ja tas pats daudzums ir arī citur.
   const removedOnce = new Set<string>();
-  const out = paras.map((sentences) =>
+  // 1. rindkopa (kanonisks secinājums) netiek aiztikta - atkārtojums tiek izmests vēlāk tekstā.
+  const out = paras.map((sentences, pi) =>
     sentences.map((s) =>
-      s.replace(/\s*\(([^()]*)\)/gu, (m, inner: string) => {
+      pi === 0 ? s : s.replace(/\s*\(([^()]*)\)/gu, (m, inner: string) => {
         const qs = quantities(inner);
         if (qs.length === 0 || !qs.every((q) => repeated.has(q) && !removedOnce.has(q))) return m;
         qs.forEach((q) => removedOnce.add(q));
@@ -221,6 +288,7 @@ export function dedupeRepeatedQuantities(text: string): string {
     const candidates: Array<{ pi: number; si: number; clause: string; score: number }> = [];
     out.forEach((sentences, pi) =>
       sentences.forEach((s, si) => {
+        if (pi === 0) return;
         const clauses = s.split(/,\s+/u);
         clauses.forEach((c, ci) => {
           if (ci === 0) return;
@@ -267,6 +335,15 @@ export function trimSummaryToLength(text: string, maxChars: number, protect?: Re
   }
   const join = () => paras.map((ss) => ss.join(" ")).filter(Boolean).join("\n\n");
   if (join().length <= maxChars) return join();
+  // 0) 17.12 (2. kārta): pamatojuma palīgteikumi «…, jo …» (no beigām) - doma paliek, skaidrojums ir citās sadaļās.
+  for (let pi = paras.length - 1; pi >= 1 && join().length > maxChars; pi--) {
+    for (let si = paras[pi]!.length - 1; si >= 0 && join().length > maxChars; si--) {
+      const s = paras[pi]![si]!;
+      if (protect?.test(s)) continue;
+      const cut = s.replace(/,\s+jo\s+[^,.!?]+(?=[.!?]$)/u, "");
+      if (cut !== s) paras[pi]![si] = cut;
+    }
+  }
   // 1) vispārīgi klātienes padomi (tie ir apskates sadaļā) - teikumi bez skaitļiem ar «klātienē / servisā jāpārbauda».
   for (let pi = paras.length - 1; pi >= 1 && join().length > maxChars; pi--) {
     paras[pi] = paras[pi]!.filter(
@@ -296,7 +373,7 @@ export function trimSummaryToLength(text: string, maxChars: number, protect?: Re
 export type SummaryPostprocessContext = {
   variant: SummaryVariant;
   nextStep?: CountryNextStepEntry | null;
-  /** `formatCountryRatesSentenceLv(facts.mileageRates)`. */
+  /** `formatRateSummarySentenceLv(facts.mileageRates)` - kanonisks tempu teikums. */
   rateSentence?: string;
 };
 
@@ -307,7 +384,8 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
   t = stripPurchaseFraming(t, ctx.variant);
   t = softenCategoricalMaintenance(t);
   t = enforceSingleNextStep(t, ctx.nextStep);
-  t = ensureMileageRateSentence(t, ctx.rateSentence ?? "");
+  t = stripEmptyEvaluationPhrases(t);
+  t = enforceCanonicalRateSentence(t, ctx.rateSentence ?? "");
   t = dedupeRepeatedQuantities(t);
   t = trimSummaryToLength(t, summaryMaxChars(ctx.variant), ctx.nextStep?.keyRe);
   return t.trim() ? t : text;

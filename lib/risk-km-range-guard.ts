@@ -102,12 +102,24 @@ export function suggestKmRangeSentence(hit: RiskKmRangeHit, allHitsInSentence: r
   return allHitsInSentence.reduce((s, h) => replacePhrase(s, h.phrase), hit.sentence);
 }
 
+/**
+ * 17.12 (2. kārta, Vivaro): viena frāze visur - «šajā nobraukumā iespējams / iespējama» -> «šajā nobraukuma posmā
+ * var parādīties»; «šajā nobraukumā» -> «šajā nobraukuma posmā».
+ */
+export function normalizeMileageStagePhrase(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/([Šš])ajā\s+nobraukumā\s+(?:ir\s+)?iespējam\p{L}*/gu, "$1ajā nobraukuma posmā var parādīties")
+    .replace(/([Šš])ajā\s+nobraukumā/gu, "$1ajā nobraukuma posmā")
+    .replace(/([Šš])ādā\s+nobraukumā/gu, "$1ajā nobraukuma posmā");
+}
+
 /** Deterministiski pārraksta vienkāršos gadījumus; pārējo atstāj (critic). Idempotents. */
 export function rewriteRiskKmRanges(text: string, sourceText = ""): string {
   if (!text) return text;
   const allowed = kmValuesInText(sourceText);
-  let out = text;
-  for (const s of sentencesOf(text)) {
+  let out = normalizeMileageStagePhrase(text);
+  for (const s of sentencesOf(out)) {
     const hits = hitsInSentence(s, allowed).filter((h) => h.rewritable);
     if (hits.length === 0) continue;
     out = out.replace(s, hits.reduce((acc, h) => replacePhrase(acc, h.phrase), s));
