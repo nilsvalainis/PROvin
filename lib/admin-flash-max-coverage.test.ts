@@ -44,6 +44,7 @@ const AI_ROUTE_EXCEPTIONS: Record<string, string> = {
   "oneauto-translate": "tulkošana, nav komentārs",
   "price-analysis": "cenas analīze (nav PDF lauks)",
   "tirgus-market": "tirgus datu ielase blokā, komentārs - darbs tirgus",
+  "timing-drive": "sadales piedziņas keša apstiprināšana (operators), nav komentāra lauks",
 };
 
 const sourceJobs = FLASH_MAX_JOBS.filter((j): j is FlashMaxSourceJob => j.kind === "source");

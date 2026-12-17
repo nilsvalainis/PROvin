@@ -9,12 +9,15 @@ import { LENGTH_RULES_V2_SUMMARY, LENGTH_RULES_V2_TECHNICAL_RISKS, NEXT_100K_HEA
 import type { ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
 import { checkSummaryShape } from "@/lib/summary-shape";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
+import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/timing-drive";
 
 export type AiLintContext = {
   /** Avotu datos ir pilnīgs zaudējums / norakstīšana (strukturēts trāpījums). */
   totalLossFound: boolean;
   /** Elektroauto - „Nākamajos 100 000 km” nav obligāts. */
   isBev?: boolean;
+  /** 17.12 (D): dzinēja kods + sadales piedziņas fakts - «ķēde» pret «siksna» arī ar roku labotos laukos. */
+  timing?: { engineCode: string; timingDrive: TimingDriveFact | null } | null;
 };
 
 const ENGLISH_STAMP_RE = /\b(?:inspected|approved|checked|verified)\s+by\s+iriss\b/i;
@@ -54,6 +57,10 @@ export function checkAiCommentLint(
       flags.push(
         lintFlag("c11_units", `Laukā „${f.label}” mērvienības: ${unitIssues.join("; ")}.`, f.label, unitIssues[0]!),
       );
+    }
+    if (ctx.timing && (ctx.timing.engineCode || ctx.timing.timingDrive)) {
+      const issue = checkTimingDriveText(text, ctx.timing.timingDrive, ctx.timing.engineCode).find((i) => i.level === "E");
+      if (issue) flags.push(lintFlag("c12_timing_drive", `Laukā „${f.label}”: ${issue.message}`, f.label, issue.sentence.slice(0, 160)));
     }
     if (ENGLISH_STAMP_RE.test(text)) {
       const q = firstMatchQuote(text, ENGLISH_STAMP_RE);

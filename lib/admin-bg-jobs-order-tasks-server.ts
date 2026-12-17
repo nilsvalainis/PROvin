@@ -8,6 +8,7 @@ import "server-only";
 
 import type { BgJob, BgJobHandler } from "@/lib/admin-bg-jobs-core";
 import { BgJobPermanentError } from "@/lib/admin-bg-jobs-core";
+import type { TechnicalRiskMapTimingDrive } from "@/lib/admin-ai-technical-risk-map-types";
 import {
   AI_FIELD_EMPTY_DATA_ERRORS,
   AI_FIELD_LABEL,
@@ -565,11 +566,14 @@ export const aiFieldHandler: BgJobHandler = {
       const { buildSituationMap } = await import("@/lib/ai-situation-map");
       const { criticFieldIdForAiField, criticNotesForField } = await import("@/lib/ai-critic");
       const { buildFlashMaxReviewSourceEvidence } = await import("@/lib/flash-max-review-evidence");
+      const { timingCheckContextFromOrder } = await import("@/lib/tech-risk-verify");
       const facts = buildCanonicalFacts(context);
       const situation = buildSituationMap(context, { facts });
       criticNotes = criticNotesForField(text, criticFieldIdForAiField(field, input.blockKey, input.targetField), {
         evidenceText: [situation.text, facts.sheet, buildFlashMaxReviewSourceEvidence(sourceBlocks)].join("\n"),
         intermediary: situation.intermediaryImport,
+        // 17.12 (D): ķēde / siksna pret tabulu jebkurā ✨ laukā.
+        ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: (technicalRiskMap?.timing_drive ?? ws?.technicalRiskMap?.timing_drive) as TechnicalRiskMapTimingDrive | null | undefined }),
       }).slice(0, 8);
     } catch {
       criticNotes = [];

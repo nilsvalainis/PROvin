@@ -32,6 +32,7 @@ import {
 } from "@/lib/provin-style-canon";
 import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { estimateAiUsd } from "@/lib/ai-usage";
+import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/timing-drive";
 import { USD_TO_EUR_RATE } from "@/lib/currency-eur-convert";
 import {
   FLASH_MAX_REVIEW_MAX_FINDINGS,
@@ -45,6 +46,12 @@ export type CriticContext = {
   evidenceText: string;
   /** Situācijas karte: auto ievests caur starpniekiem (pārdevējs vēsturi nav redzējis). */
   intermediary: boolean;
+  /**
+   * 17.12 (D): dzinēja kods + sadales piedziņas fakts (tabula / kartē saglabātā verifikācija). «ķēde» pret
+   * «siksna» pretruna JEBKURĀ laukā (arī ar roku labotā) -> ieteikums operatoram «bija / būs».
+   */
+  engineCode?: string | null;
+  timingDrive?: TimingDriveFact | null;
 };
 
 /** Lauki, kuros eļļas intervāla piebilde ir likumīga (eļļas un dīlera servisa lauki). */
@@ -160,6 +167,13 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
         add({ fieldId: field.id, kind: "likums", reason: "Risku sadaļā tikai riski - «Stiprās puses / Plusi» šeit neraksta (Nils 16.12).", find: line, replace: "" });
       }
     });
+  }
+
+  if (ctx.engineCode || ctx.timingDrive) {
+    for (const issue of checkTimingDriveText(text, ctx.timingDrive ?? null, ctx.engineCode)) {
+      if (issue.level !== "E") continue;
+      add({ fieldId: field.id, kind: "fakts", reason: issue.message, find: issue.sentence, replace: "" });
+    }
   }
 
   const sentences = sentencesOf(text);

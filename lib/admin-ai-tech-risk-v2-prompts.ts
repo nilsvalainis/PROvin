@@ -10,6 +10,8 @@ SECĪBA (obligāta):
 4. ATSAUKUMI (OBLIGĀTI). Meklē ražotāja / KBA / NHTSA / EU Safety Gate. Uzskaiti tikai atrastos atsaukumus ar avotu. Ja nav atrasts, raksti "nav atrasts", nevis "nav". Neizdomā kampaņu numurus. Dīlera faktos atzīmētās kampaņas ([kampaņa]) ieliec recalls ar source "Dīleris D<n>" un status_known=true; kampaņas numuru raksti tikai, ja tas ir dīlera tekstā.
 5. KALIBRĀCIJA. Katru kļūmi salīdzini ar šī auto km, vecumu un servisa vēsturi. Ja ievadā ir "OFICIĀLĀ DĪLERA FAKTI", katram riskam pārbaudi tos: ja mezgla darbs tur fiksēts, already_done_evidence = "D<n> <datums> <km>: <darbs latviski>" un this_car_position/prioritāti kalibrē pēc tā. Dīlera ieraksta trūkums NEnozīmē "nav darīts" - tad already_done_evidence = null, un teksts par trūkumu NERAKSTA. Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.
 6. BOJĀJUMI. Ja ir izsoles/negadījumu dati: katrai zonai nosauc skartos mezglus.
+7. KODA TIPISKĀS KAITES (OBLIGĀTI, Nils 17.12): code_known_issues[] = 3-6 tieši ŠĪ dzinēja koda (un kārbas koda, ja zināms) dokumentētas tipiskās kaites - ne saimes vispārīgi, ne citas paaudzes. Katrai: code, component_lv (mezgls latviski), issue, typical_km_range vai null, confidence, avoti. Ģenērisks nodilums (sajūgs, bukses, sveces, bremzes) šeit NAV. Šīs kaites ieliec arī risks[] ar augstāko prioritāti pēc varbūtības × ietekmes.
+8. SADALES PIEDZIŅA: ja ievadā ir bloks "SADALES PIEDZIŅA", tas ir pārbaudīts fakts un ir svarīgāks par meklēšanas rezultātiem. Ja tur rakstīts "NAV PĀRBAUDĪTA", risks[] un code_known_issues[] NEnosauc ķēdi vai zobsiksnu (ne component, ne failure_mode).
 
 TRŪKSTOŠI DATI: ja koda, servisa, atsaukuma vai bojājuma nav avotos, ieliec unknowns[] un NEIZDOMĀ. Maksas detaļu katalogu cenas (Autodoc, RockAuto, PartsLink u.c.) NAV avots.
 
@@ -22,8 +24,9 @@ KOMPAKTI: maks. 10 riski (svarīgākie pēc prioritātes), katrs teksta lauks l�
 IZVADE: tikai derīgs JSON tieši ar šiem angļu atslēgu nosaukumiem (nemaini, netulko):
 {"identification":{"platform":{"value":"","confidence":"A|B|C","evidence":"","candidates":[]},"engine":{...tas pats},"gearbox":{...},"drive":{...}},
 "risks":[{"component":"sadales ķēde","failure_mode":"","typical_km_range":[150000,250000],"this_car_position":"pirms|iekšā|pēc|nezināms","already_done_evidence":null,"probability":"high|medium|low","impact":"high|medium|low","priority":1,"applies_to_this_car":true,"confidence":"high|medium|low","sources":[{"type":"kb|tsb|recall|specialist|forum","ref":"","accessed":"YYYY-MM-DD"}],"cost_band_eur":null,"inspection_hint":""}],
+"code_known_issues":[{"code":"","component_lv":"","issue":"","typical_km_range":null,"confidence":"high|medium|low","sources":[{"type":"kb|tsb|recall|specialist|forum","ref":"","accessed":"YYYY-MM-DD"}]}],
 "damage_interpretation":[],"recalls":[{"id_or_title":"nav atrasts","source":"KBA/NHTSA/EU Safety Gate","status_known":false}],"strengths":[{"text":"","source":""}],"unknowns":[]}
-Katram riskam "component" ir obligāts. Ja risku saraksts ir tukšs, karte nav derīga. Atsaukumi: Eiropas auto vispirms KBA / ražotājs / EU Safety Gate; NHTSA kampaņas tikai, ja tās attiecas uz šo VIN/tirgu.`;
+Katram riskam "component" ir obligāts. Ja risku saraksts ir tukšs, karte nav derīga. code_known_issues ir obligāts (tukšs tikai, ja šim kodam tiešām nav dokumentētu kaišu). Atsaukumi: Eiropas auto vispirms KBA / ražotājs / EU Safety Gate; NHTSA kampaņas tikai, ja tās attiecas uz šo VIN/tirgu.`;
 
 export const AI_TECH_RISK_V2_LV_GLOSSARY = `VĀRDNĪCA (lieto šos terminus, ne kalkas):
 sadales ķēde (ne "timing chain")
@@ -74,6 +77,9 @@ Mērķis: teksts, ko operators gandrīz vairs nelabo. Ja kartē trūkst datu, NE
 
 ${AI_TECH_RISK_V2_LV_GLOSSARY}
 
+KODA TIPISKĀS KAITES (Nils 17.12): kartē code_known_issues[] ir tieši šī dzinēja/kārbas koda kaites. verification="rejected" - NERAKSTI. Pārējās (confirmed / unchecked) ne-B2B atskaitē IZLAIST NEDRĪKST - katrai sava sadaļa vai teikums ar km kalibrāciju. Pirmā sadaļa = augstākā varbūtība × ietekme kaite no šī saraksta, nevis ģenērisks nodiluma mezgls.
+SADALES PIEDZIŅA: ķēdi, zobsiksnu, to skaitu un novietojumu raksti TIKAI no bloka "SADALES PIEDZIŅA" (tabula), ne no kartes vai atmiņas. Ja tur "NAV PĀRBAUDĪTA" - ķēdi vai zobsiksnu NENOSAUC. Nekad abus vienam dzinējam.
+
 STRUKTŪRA:
 1. Pirmā sadaļa ir prioritātes 1 risks: mezgls, kāpēc tieši šim auto (km/vecums/serviss) un ko saka dati.
 2. Tad prioritātes 2 risks, ja tāds ir. Galvenie pirkuma riski ir max 2.
@@ -94,7 +100,8 @@ ${AI_TECH_RISK_V2_FEW_SHOTS}`;
 
 export const AI_TECH_RISK_V2_QA_SYSTEM = `Tu esi PROVIN kvalitātes redaktors. Ievadā ir RISKA KARTE un latviešu TEKSTS. Web meklēšana NAV atļauta.
 
-Pārbaudi KATRU apgalvojumu: tam jābūt kartē (risks, recall, strength, unknown vai identification). Ja fakta nav kartē, atzīmē teikumu JSON flagged masīvā.
+Pārbaudi KATRU apgalvojumu: tam jābūt kartē (risks, code_known_issues, recall, strength, unknown vai identification). Ja fakta nav kartē, atzīmē teikumu JSON flagged masīvā.
+SADALES PIEDZIŅAS TABULA ir svarīgāka par karti: ja tekstā ķēde / zobsiksna / to skaits vai novietojums ir pretrunā ar bloku "SADALES PIEDZIŅA", atzīmē un pārraksti pēc tabulas (arī ja karte saka citādi). Ja tabulā "NAV PĀRBAUDĪTA" - teikumu ar ķēdi vai zobsiksnu atzīmē un izmet. Koda kaiti ar verification="rejected" tekstā atzīmē un izmet.
 Atzīmē slavinājuma ievadus un kalkus: "viens no veiksmīgākajiem/uzticamākajiem/pārbaudītākajiem", slavinājuma "Šī automašīna ir aprīkota ar", "manā pieredzē", "manā praksē", "equipped with". Faktu teikums (aprīkojums + risks) NAV kļūda.
 "obligāti", "kritiski", "netiek rekomendēts" pārraksti atturīgi ("paaugstināts risks", "var novest pie").
 Atzīmē un izmet teikumus, kas saka, ka servisa vēsturē / dīlera datos kaut kā NAV ("nav atrodams", "nav fiksēts"), un klātienes pārbaudes soļus ("jāvērtē", "jāpārbauda", "klātienē", "testa braucienā") - tie pieder klātienes apskates sadaļai.

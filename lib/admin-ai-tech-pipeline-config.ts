@@ -1,39 +1,61 @@
 /**
- * Tehnisko risku v2 pipeline (karte → LV teksts → QA → lint). Noklusējumā izslēgts.
+ * Tehnisko risku v2 pipeline (karte → LV teksts → QA → lint).
  *
- * Modeli izvēlas operators esošajā selektorā (lauka ✨ poga / FLASH MAX rinda) — šeit nekas
- * nav cieti iekodēts. Noklusējuma ceļš ir 100% Gemini:
- * - izvēlēts Gemini līmenis (`gemini` / `gemini-flash`) → VISI soļi lieto to pašu;
- * - izvēlēts Claude līmenis (`lite` / `flash` / `pro`) → tā ir Nila apzināta, manuāla izvēle:
- *   Claude drīkst darīt TIKAI faktu/riska kartes papildinājumu agregātiem, ko operators nosauc
- *   komandā (`Claude: N57, ZF 8HP`); teksts un QA paliek Gemini. Nekad automātiski.
+ * Nils 17.12 (A): risku KARTES (faktu) solis pēc noklusējuma ir spēcīgāks modelis - Gemini 2.5 Pro
+ * (+~0,08 € / pasūtījums). QA (salīdzina tekstu ar karti un sadales piedziņas tabulu) arī Pro;
+ * teksta solis raksta tikai no kartes, tāpēc paliek operatora izvēlētais Gemini (Smart = Flash).
+ * - Smart (`gemini-flash`, noklusējums) → karte + QA `gemini` (2.5 Pro), teksts `gemini-flash`;
+ * - `gemini` (2.5 Pro) → visi soļi Pro;
+ * - Claude līmenis (`lite` / `flash` / `pro`, PRO poga) → KARTE ar šo Claude modeli (web meklēšana);
+ *   teksts Smart, QA Gemini Pro. Operatora komanda `Claude: N57, ZF 8HP` tikai sašaurina kartes fokusu.
+ * Atpakaļceļš bez koda: env `TECH_RISK_V2_MAP_TIER=gemini-flash` (karte + QA atpakaļ uz Flash).
  */
-import { isGeminiAdminTier, type AiAdminModelTier } from "@/lib/ai-admin-model-tier";
+import { isGeminiAdminTier, parseAiModelTier, type AiAdminModelTier } from "@/lib/ai-admin-model-tier";
 import { AI_ADMIN_FIELD_DEFAULT_TIER } from "@/lib/ai-admin-field-defaults";
 
 export type PipelineField = "technical_risks" | "inspection" | "summary";
 
 export type TechRiskV2Tiers = {
-  /** Kartes (fakti + meklēšana) solis. Vienmēr Gemini. */
+  /** Kartes (fakti + meklēšana) solis. Noklusējums Gemini 2.5 Pro; PRO poga - Claude. */
   facts: AiAdminModelTier;
-  /** Latviešu teksts. Vienmēr Gemini. */
+  /** Latviešu teksts (raksta tikai no kartes). Vienmēr Gemini. */
   lv: AiAdminModelTier;
-  /** QA. Vienmēr Gemini. */
+  /** QA pret karti + tabulu. Vienmēr Gemini. */
   qa: AiAdminModelTier;
-  /** Manuāls Claude papildinājums agregātiem; null = izslēgts (noklusējums). */
+  /**
+   * @deprecated 17.12: Claude vairs nav atsevišķs papildinājums - PRO izvēlē Claude dara visu karti.
+   * Vienmēr null (lauks paliek saderībai).
+   */
   anthropicComponentsTier: AiAdminModelTier | null;
 };
 
 /** Noklusējums = esošais admin iestatījums tehnisko risku laukam. */
 export const TECH_RISK_V2_DEFAULT_TIER: AiAdminModelTier = AI_ADMIN_FIELD_DEFAULT_TIER.technical_risks;
 
-export function resolveTechRiskV2Tiers(selected?: AiAdminModelTier | null): TechRiskV2Tiers {
-  const fallback = isGeminiAdminTier(TECH_RISK_V2_DEFAULT_TIER) ? TECH_RISK_V2_DEFAULT_TIER : "gemini";
-  if (!selected) return { facts: fallback, lv: fallback, qa: fallback, anthropicComponentsTier: null };
-  if (isGeminiAdminTier(selected)) {
-    return { facts: selected, lv: selected, qa: selected, anthropicComponentsTier: null };
+/** Kartes + QA noklusējums (Nils 17.12, A). */
+export const TECH_RISK_V2_MAP_DEFAULT_TIER: AiAdminModelTier = "gemini";
+
+function mapTierFromEnv(env: NodeJS.ProcessEnv): AiAdminModelTier {
+  const raw = env.TECH_RISK_V2_MAP_TIER?.trim();
+  if (!raw) return TECH_RISK_V2_MAP_DEFAULT_TIER;
+  const t = parseAiModelTier(raw);
+  return isGeminiAdminTier(t) ? t : TECH_RISK_V2_MAP_DEFAULT_TIER;
+}
+
+export function resolveTechRiskV2Tiers(
+  selected?: AiAdminModelTier | null,
+  env: NodeJS.ProcessEnv = process.env,
+): TechRiskV2Tiers {
+  const textFallback = isGeminiAdminTier(TECH_RISK_V2_DEFAULT_TIER) ? TECH_RISK_V2_DEFAULT_TIER : "gemini-flash";
+  const mapTier = mapTierFromEnv(env);
+  if (!selected || selected === "gemini-flash") {
+    return { facts: mapTier, lv: selected ?? textFallback, qa: mapTier, anthropicComponentsTier: null };
   }
-  return { facts: fallback, lv: fallback, qa: fallback, anthropicComponentsTier: selected };
+  if (selected === "gemini") {
+    return { facts: "gemini", lv: "gemini", qa: "gemini", anthropicComponentsTier: null };
+  }
+  // PRO / Claude: operatora apzināta izvēle - karte ar Claude (ar web meklēšanu).
+  return { facts: selected, lv: textFallback, qa: mapTier, anthropicComponentsTier: null };
 }
 
 /** Operatora komandas rinda `Claude: agregāts1, agregāts2` (arī `Anthropic:`). */
@@ -51,8 +73,8 @@ export function parseAnthropicComponentsFromOperatorNotes(notes?: string | null)
   return out.slice(0, 6);
 }
 
-/** Meklējumu limits Claude papildinājumam (Gemini grounding limitu nosaka pats modelis). */
-export const TECH_RISK_V2_ANTHROPIC_MAX_SEARCHES = 4;
+/** Meklējumu limits Claude kartei (Gemini grounding limitu nosaka pats modelis). */
+export const TECH_RISK_V2_ANTHROPIC_MAX_SEARCHES = 6;
 
 /** @deprecated v2 vairs neizmanto cietos līmeņus; atstāts saderībai. Lieto `resolveTechRiskV2Tiers`. */
 export const TECH_PIPELINE: Record<

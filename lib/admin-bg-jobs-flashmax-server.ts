@@ -75,9 +75,12 @@ async function runReview(sessionId: string, fields: FlashMaxReviewField[], input
   const facts = buildCanonicalFacts(context);
   const situation = buildSituationMap(context, { facts });
   const factsSheet = [situation.text, facts.sheet].filter((t) => t.trim()).join("\n\n");
+  const { timingCheckContextFromOrder } = await import("@/lib/tech-risk-verify");
   const deterministic = runDeterministicCritic(clipped, {
     evidenceText: [factsSheet, sourceEvidence].join("\n"),
     intermediary: situation.intermediaryImport,
+    // 17.12 (D): «ķēde» pret «siksna» ar tabulu visos FLASH MAX laukos.
+    ...timingCheckContextFromOrder({ sourceBlocks, vin: context.vin, storedTimingDrive: ws?.technicalRiskMap?.timing_drive }),
   });
   let aiCritic: Awaited<ReturnType<typeof runAiCritic>> | null = null;
   if (isAiCriticEnabled()) {
