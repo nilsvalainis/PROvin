@@ -48,6 +48,7 @@ export const DEALER_WORK_LV_GLOSSARY: readonly DealerWorkGlossaryEntry[] = [
   { source: ["Wartung A", "Service A"], lv: "A apkope" },
   { source: ["Wartung B", "Service B"], lv: "B apkope" },
   { source: ["Inspektionsservice", "Inspection service"], lv: "Inspekcijas apkope" },
+  { source: ["Inspektion nach 1, 3, 5 Jahren usw.", "Inspection after 1, 3, 5 years etc."], lv: "Periodiskā apkope" },
   { source: ["Klimaservice", "Klimaanlage desinfiziert", "Air conditioning service"], lv: "Kondicioniera apkope" },
   { source: ["Wischerblätter erneuert", "Wiper blades replaced"], lv: "Stikla tīrītāju slotiņu maiņa" },
   { source: ["Bremsscheiben vorne erneuert", "Front brake discs replaced"], lv: "Priekšējo bremžu disku maiņa" },
@@ -66,6 +67,11 @@ export const DEALER_WORK_LV_STYLE_RULES = `LATVIAN STYLE FOR WORK ITEMS (Nils 23
 
 /** LV formulējumi (arī no agrākiem AI tulkojumiem) → vienotais LV. Noenkurots uz visu rindu. */
 const LV_LINE_RULES: readonly { re: RegExp; lv: string | ((m: RegExpMatchArray) => string) }[] = [
+  // 17.12 (5. kārta): «Inspektion nach 1, 3, 5 Jahren usw.» / «Inspekcija pēc 1, 3, 5 gadiem utt.» -> «Periodiskā apkope».
+  {
+    re: /^(?:inspektion\s+nach|inspection\s+(?:after|at)|inspekcij\p{L}*\s+pēc|apkope\s+pēc)\s+[\d,\s]+(?:jahr\p{L}*|years?|gad\p{L}*|monat\p{L}*|months?|mēneš\p{L}*)(?:\s+(?:usw|etc|utt|u\.\s*tml)\.?)?$/iu,
+    lv: "Periodiskā apkope",
+  },
   {
     re: /^bremžu\s+(?:sistēmas|kontūra|šķidruma)\s+(?:iztukšošana|atgaisošana|izlaišana)\s+un\s+(?:uzpilde|uzpildīšana|piepildīšana)$/iu,
     lv: "Bremžu šķidruma maiņa",

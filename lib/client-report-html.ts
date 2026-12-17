@@ -316,6 +316,7 @@ import {
   getInsuranceValidUntilUiFlag,
   getNextInspectionDateUiFlag,
   getParticulateMatterUiFlag,
+  particulateInspectionRating,
   getVinMismatchUiFlag,
   type CsddFieldUiFlag,
 } from "@/lib/csdd-ui-flags";
@@ -1362,7 +1363,7 @@ function resolvePdfReportMakeModelFromPayload(p: ClientReportPayload): string {
     ...createDefaultSourceBlocks(),
     auto_records: p.autoRecordsBlock ?? resolvedDealerBlock(p),
   };
-  return resolveVehicleDisplayName(blocks, { csddMakeModel: p.csddForm?.makeModel, fallbacks });
+  return resolveVehicleDisplayName(blocks, { csddMakeModel: p.csddForm?.makeModel, fallbacks, vin: p.vin });
 }
 
 function pdfFieldLabelWithIcon(iconHtml: string, label: string): string {
@@ -2038,7 +2039,7 @@ export function buildCsddAvotuZoneHtml(
             : (form[key] as string).trim();
     if (!v || isPdfEmptyPlaceholder(v)) continue;
     let flag: CsddFieldUiFlag = "none";
-    if (key === "particulateMatter") flag = getParticulateMatterUiFlag(v);
+    if (key === "particulateMatter") flag = getParticulateMatterUiFlag(v, { inspectionRating: particulateInspectionRating(form) });
     else if (key === "nextInspectionDate") flag = getNextInspectionDateUiFlag(v);
     else if (key === "insuranceValidUntil") flag = getInsuranceValidUntilUiFlag(v);
     else if (key === "vin") flag = getVinMismatchUiFlag(v, opts.orderVin ?? "");

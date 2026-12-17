@@ -128,6 +128,12 @@ function splitCommaAware(text: string): string[] {
   let cur = parts[0]!;
   for (let i = 1; i < parts.length; i++) {
     const part = parts[i]!;
+    // 17.12 (5. kārta, Opel OneAuto): «Inspektion nach 1, 3, 5 Jahren usw.» - skaitļu uzskaitījums nav atsevišķi
+    // darbi (citādi «… (5 gab.)»). Daļa sākas ar skaitli un iepriekšējā beidzas ar skaitli - tā pati pozīcija.
+    if (/^\d/.test(part) && /\d\s*$/.test(cur)) {
+      cur = `${cur}, ${part}`;
+      continue;
+    }
     // Pēc detaļas numura sākas nākamā pozīcija; mazais burts citādi ir tās pašas pozīcijas precizējums.
     if (endsWithPartNumber(cur)) {
       out.push(cur);

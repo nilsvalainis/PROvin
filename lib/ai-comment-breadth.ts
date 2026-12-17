@@ -127,7 +127,7 @@ const STANDARD_MAX: Record<string, number> = {
   generic: 1400,
   technical_risks: 8000,
   inspection: 7000,
-  summary: 1400,
+  summary: 1200,
   seller: 1000,
   oil: 2500,
 };

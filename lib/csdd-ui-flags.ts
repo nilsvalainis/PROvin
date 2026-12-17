@@ -12,12 +12,41 @@ export function parseParticulateMatterNumber(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function getParticulateMatterUiFlag(raw: string): CsddFieldUiFlag {
+/** ES periodiskās apskates PN robeža (cm⁻³) - virs tās apskate nav ieskaitīta. */
+export const PARTICULATE_PTI_LIMIT_CM3 = 1_000_000;
+
+/**
+ * 17.12 (5. kārta, BMW 530d): > 100 000 bija «dzeltens / pārsniegums» arī tad, ja CSDD apskates vērtējums 0
+ * («Teicamā tehniskā stāvoklī») - tas NAV pārsniegums. `inspectionRating` - CSDD kopvērtējums (0-3) tai apskatei,
+ * kurā mērītas daļiņas; 0 vai 1 (ar pieļaujamiem defektiem) un vērtība zem robežas - nav karoga.
+ */
+export function getParticulateMatterUiFlag(
+  raw: string,
+  ctx: { inspectionRating?: number | null } = {},
+): CsddFieldUiFlag {
   const n = parseParticulateMatterNumber(raw);
   if (n === null) return "none";
-  if (n > 1_000_000) return "red";
+  if (n > PARTICULATE_PTI_LIMIT_CM3) return "red";
+  const r = ctx.inspectionRating;
+  if (r != null && r <= 1) return "none";
   if (n > 100_000) return "yellow";
   return "none";
+}
+
+type InspectionRowLike = { ratingLabel?: string; ratingLevel?: number | null; particleNumber?: string };
+
+/** CSDD kopvērtējums (0-3) apskatei, kurā mērīts `particulateMatter` (vai jaunākajai); nav zināms - null. */
+export function particulateInspectionRating(form: {
+  particulateMatter?: string;
+  technicalInspectionHistory?: readonly InspectionRowLike[];
+}): number | null {
+  const rows = form.technicalInspectionHistory ?? [];
+  const pm = (form.particulateMatter ?? "").replace(/\D/g, "");
+  const row = (pm ? rows.find((r) => (r.particleNumber ?? "").replace(/\D/g, "") === pm) : undefined) ?? rows[0];
+  if (!row) return null;
+  const m = (row.ratingLabel ?? "").match(/^\s*([0-3])\b/);
+  if (m) return Number(m[1]);
+  return row.ratingLevel ?? null;
 }
 
 function parseLocalDateIso(iso: string): Date | null {

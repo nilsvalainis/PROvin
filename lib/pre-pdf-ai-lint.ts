@@ -14,7 +14,7 @@ import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/tim
 export type AiLintContext = {
   /** Avotu datos ir pilnīgs zaudējums / norakstīšana (strukturēts trāpījums). */
   totalLossFound: boolean;
-  /** Elektroauto - „Nākamajos 100 000 km” nav obligāts. */
+  /** Elektroauto (vēsturisks lauks; 17.12 „Nākamajos 100 000 km” vairs neprasa nevienam). */
   isBev?: boolean;
   /** 17.12 (D): dzinēja kods + sadales piedziņas fakts - «ķēde» pret «siksna» arī ar roku labotos laukos. */
   timing?: { engineCode: string; timingDrive: TimingDriveFact | null } | null;
@@ -98,7 +98,8 @@ export function checkAiCommentLint(
           `${text.length} rakstzīmes (mērķis ${LENGTH_RULES_V2_TECHNICAL_RISKS.targetMin}-${LENGTH_RULES_V2_TECHNICAL_RISKS.targetMax})`,
         );
       }
-      if (!ctx.isBev && !NEXT_100K_HEADING_RE.test(text)) issues.push("nav sadaļas „Nākamajos 100 000 km”");
+      // 17.12 (5. kārta): NEprasa „Nākamajos 100 000 km” - tas ir km diapazons; karogs, ja tāds virsraksts ir.
+      if (NEXT_100K_HEADING_RE.test(text)) issues.push("sadaļa „Nākamajos 100 000 km” - km diapazons, lieto „Šajā nobraukuma posmā”");
       if (issues.length > 0) {
         flags.push(lintFlag("c11_risks_structure", `Tehniskie riski: ${issues.join("; ")}.`, f.label, issues[0]!));
       }

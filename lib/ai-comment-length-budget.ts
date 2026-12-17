@@ -68,7 +68,7 @@ export const COMMENT_LENGTH_BUDGET: Record<CommentLengthBudgetField, CommentLeng
     minParas: 3,
     flagship: true,
   },
-  summary: { targetChars: "600-1000", targetParas: "4-5", maxChars: 1800 },
+  summary: { targetChars: "600-1000", targetParas: "4-5", maxChars: 1200 },
   seller: { targetChars: "350-800", targetParas: "2-3", maxChars: 1400 },
   oil: { targetChars: "500-2000", targetParas: "pilna matemātika", maxChars: 4000, flagship: true },
 };

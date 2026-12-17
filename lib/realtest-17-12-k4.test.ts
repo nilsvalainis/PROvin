@@ -178,7 +178,7 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
     expect(FLASH_MAX_FINAL_REVIEW_SYSTEM).toContain("Never reduce it to one version");
   });
 
-  it("izolētais rādījums tempos netiek ņemts; secinājums - «ir punkti, ko vērts pārbaudīt»", () => {
+  it("izolētais rādījums tempos netiek ņemts; secinājums (5. kārta) - «Datos ir punkts, kas jāpārbauda: …»", () => {
     const withLow = buildMileageRateSegments(VIVARO_READINGS);
     expect(withLow.hasDrop).toBe(true);
     const excluded = buildMileageRateSegments(VIVARO_READINGS, { excludeKeys: new Set(["90409|20.03.2020"]) });
@@ -194,7 +194,8 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
       alertBannerTexts: [],
       odometerLowReadings: classifyLowOdometerReadings(VIVARO_READINGS),
     });
-    expect(selectReportClosingScenario(s)).toBe("clear_with_recommendations");
+    // 17.12 (5. kārta): neskaidra anomālija nav «būtiski šķēršļi … netika konstatēti».
+    expect(selectReportClosingScenario(s)).toBe("check_in_person");
   });
 
   it("kanons: versijas, nekad viena; skaidrām kļūdām esošais teikums paliek", () => {

@@ -21,6 +21,7 @@ const EXACT: readonly string[] = [
 ];
 
 const PATTERNS: readonly RegExp[] = [
+  /^Datos ir (?:divi |trīs |četri |pieci |\d+ )?punkt\p{L}*, kas jāpārbauda: /u,
   /^Datos fiksēt[sia] (?:nobraukuma (?:samazinājums|anomālija)|pilnīgs zaudējums)/u,
   /^Vidējais temps[: ]/u,
   /^Līdz \d{4}\. gadam ap [\d ]+ km gadā/u,

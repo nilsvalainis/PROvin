@@ -60,6 +60,14 @@ type Pt = { t: number; km: number; date: string; source: string };
 /** Skaidra ievades kļūda: tā paša avota rādījumi abās pusēs ne tālāk par tik dienām. */
 const CLEAR_ERROR_NEIGHBOR_DAYS = 183;
 const DAY_MS = 24 * 3600 * 1000;
+/** Tā paša km rādījums tik dienu robežās ir dublikāts (cits avots / ievades diena). */
+const DUP_SAME_KM_DAYS = 31;
+/** «Nākamais» rādījums intensitātes aprēķinam - vismaz tik dienu pēc zemā. */
+const NEXT_MIN_GAP_DAYS = 30;
+
+function isDayPrecise(raw: string): boolean {
+  return /\b\d{1,2}[./-]\d{1,2}[./-](?:19|20)\d{2}\b|\b(?:19|20)\d{2}-\d{1,2}-\d{1,2}\b/.test(raw ?? "");
+}
 
 /** Klasificē rādījumus zem iepriekšējā maksimuma. Pēdējo rādījumu (nav nākamā) klasificē kā īstu samazinājumu. */
 export function classifyLowOdometerReadings(readings: readonly TrajectoryReading[]): OdometerLowReading[] {
@@ -68,11 +76,16 @@ export function classifyLowOdometerReadings(readings: readonly TrajectoryReading
     .map((r) => ({ t: parseMs(r.date), km: r.km, date: r.date.trim(), source: (r.source ?? "").trim() }))
     .filter((p) => p.t > 0)
     .sort((a, b) => a.t - b.t || b.km - a.km);
-  // Viens punkts uz datumu (lielākais).
+  // Viens punkts uz datumu (lielākais). Tā paša rādījuma dublikāts ≤ 31 d. (piem. 21.08 un 22.08.2023, abi 215 078 km,
+  // vai «08.2023» un «22.08.2023») - viens punkts; datumam priekšroka dienas precizitātes avotam (17.12 BMW 530d).
   const pts: Pt[] = [];
   for (const p of raw) {
     const last = pts[pts.length - 1];
     if (last && last.t === p.t) continue;
+    if (last && last.km === p.km && p.t - last.t <= DUP_SAME_KM_DAYS * DAY_MS) {
+      if (!isDayPrecise(last.date) && isDayPrecise(p.date)) pts[pts.length - 1] = p;
+      continue;
+    }
     pts.push(p);
   }
   const out: OdometerLowReading[] = [];
@@ -86,7 +99,8 @@ export function classifyLowOdometerReadings(readings: readonly TrajectoryReading
     }
     const drop = peak.km - cur.km;
     if (drop < LOW_READING_MIN_DROP_KM || drop < peak.km * LOW_READING_MIN_DROP_SHARE) continue;
-    const next = pts.slice(i + 1).find((p) => p.t > cur.t);
+    // Nākamais: pirmais rādījums AUGSTĀK par zemo un ≥ 30 d. vēlāk (ne tā paša rādījuma dublikāts -> «0 km gadā»).
+    const next = pts.slice(i + 1).find((p) => p.km > cur.km && p.t - cur.t >= NEXT_MIN_GAP_DAYS * DAY_MS);
     // Skaidra ievades kļūda (Nils 17.12): abās pusēs tuvā laikā tā paša avota konsekventi rādījumi - esošā loģika.
     const before = pts[i - 1]!;
     if (
@@ -201,6 +215,43 @@ export function odometerLowReadingSentenceLv(r: OdometerLowReading): string {
 export const NO_ANOMALY_CLAIM_RE =
   /manipulācij\p{L}*\s+(?:pazīm\p{L}*\s+)?(?:nav|netika|nekonstatē|nav\s+konstatēt)|(?:nav|bez)\s+(?:\p{L}+\s+){0,2}(?:manipulācij|neatbilstīb|anomālij|kritum)\p{L}*|(?:kritumu|neatbilstību|anomāliju)\s+nav|vienmērīg\p{L}*\s+(?:un\s+)?(?:bez|loģisk)/iu;
 
+/** Turpinājuma teikums par to pašu anomāliju (bez datuma/km). */
+const ANOMALY_FOLLOWUP_RE =
+  /^(?:(?:šis|šāds|tas|tā|šī|šāda)\s|(?:iespējam\p{L}*|varbūt|visticamāk)\b)|kritum|korekcij|ievades\s+kļūd|ieraksta\s+kļūd|mēraparāt|odometr|nobraukuma\s+(?:samazin|neatbilst|anomālij)/iu;
+
+function digitsOnly(s: string): string {
+  return s.replace(/(\d)[\s\u00a0\u202f.,'](?=\d{3}\b)/g, "$1");
+}
+
+function dateVariants(raw: string): string[] {
+  const out = new Set<string>([raw.trim()]);
+  const ms = parseMs(raw);
+  if (ms > 0 && isDayPrecise(raw)) {
+    const d = new Date(ms);
+    const dd = String(d.getUTCDate()).padStart(2, "0");
+    const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const y = d.getUTCFullYear();
+    out.add(`${dd}.${mm}.${y}`);
+    out.add(`${d.getUTCDate()}.${mm}.${y}`);
+    out.add(`${y}-${mm}-${dd}`);
+  }
+  return [...out].filter(Boolean);
+}
+
+/**
+ * Vai modeļa teikums runā par šo zemo rādījumu: datums (dažādos formātos) VAI tā km (arī «215078», «215,078»)
+ * VAI iepriekšējā rādījuma km kopā ar krituma vārdiem.
+ */
+export function sentenceMentionsLowReading(sentence: string, l: OdometerLowReading): boolean {
+  if (!sentence) return false;
+  if (dateVariants(l.date).some((d) => sentence.includes(d))) return true;
+  const flat = digitsOnly(sentence);
+  const kmRe = (n: number) => new RegExp(`(?<!\\d)${Math.round(n)}(?!\\d)`);
+  if (kmRe(l.km).test(flat)) return true;
+  if (kmRe(l.prevKm).test(flat) && /kritum|zemāk|samazin|mazāk|korekcij|anomālij/iu.test(sentence)) return true;
+  return false;
+}
+
 function sentencesOf(p: string): string[] {
   return p
     .split(/(?<=[.!?…])\s+(?=[\p{Lu}„"«(\d])/u)
@@ -221,20 +272,35 @@ export function enforceOdometerLowReadingText(
   const canon = lows.map(odometerLowReadingSentenceLv);
   const canonSentences = new Set(canon.flatMap(sentencesOf));
   const at0 = opts.insertParagraph ?? 0;
-  const mentionsLow = (s: string) => lows.some((l) => s.includes(l.date) || s.includes(fmtKm(l.km)));
+  const mentionsLow = (s: string) => lows.some((l) => sentenceMentionsLowReading(s, l));
   const paras = text
     .replace(/\r\n?/g, "\n")
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
-  const cleaned = paras.map((p, idx) =>
-    idx === 0 && at0 > 0
-      ? p
-      : sentencesOf(p)
-          // «nav anomāliju» apgalvojumi un modeļa paša (vienas versijas) teikumi par šo rādījumu ārā; kanons paliek.
-          .filter((x) => canonSentences.has(x) || (!NO_ANOMALY_CLAIM_RE.test(x) && !mentionsLow(x)))
-          .join(" "),
-  );
+  const cleaned = paras.map((p, idx) => {
+    const keepNoAnomaly = idx === 0 && at0 > 0;
+    let dropTail = false;
+    return (
+      sentencesOf(p)
+        // «nav anomāliju» apgalvojumi un modeļa paša (pārfrāzētie) teikumi par šo rādījumu ārā; kanons paliek.
+        // Teikums tūlīt pēc izmesta, kas turpina to pašu tēmu («Šis kritums var liecināt…») - arī ārā (17.12 dublikāts).
+        .filter((x) => {
+          if (canonSentences.has(x)) {
+            dropTail = false;
+            return true;
+          }
+          if (mentionsLow(x) || (!keepNoAnomaly && NO_ANOMALY_CLAIM_RE.test(x))) {
+            dropTail = mentionsLow(x);
+            return false;
+          }
+          if (dropTail && ANOMALY_FOLLOWUP_RE.test(x)) return false;
+          dropTail = false;
+          return true;
+        })
+        .join(" ")
+    );
+  });
   const missing = canon.filter((c) => !cleaned.some((p) => p.includes(c)));
   if (missing.length > 0) {
     const at = Math.min(at0, Math.max(0, cleaned.length - 1));
