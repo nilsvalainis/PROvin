@@ -35,13 +35,16 @@ async function appendCostEvent(input: Parameters<typeof appendCostEventOnce>[0])
 export function persistAiCostRecords(records: readonly AiUsageRecord[], nowMs = Date.now()): void {
   if (records.length === 0) return;
   const month = rigaYearMonthKey(nowMs);
-  const by = new Map<CostSourceId, { usd: number; units: number; model: string }>();
+  // 17.12: viens ✨ darbs var lietot vairākus viena piegādātāja modeļus (risku karte Gemini 2.5 Pro + teksts
+  // Flash; verifikācija Claude Sonnet + Opus pulēšana) - ref rāda visus, nevis tikai pēdējo.
+  const by = new Map<CostSourceId, { usd: number; units: number; models: string[] }>();
   for (const rec of records) {
     const source: CostSourceId = rec.provider === "google" ? "gemini" : "anthropic";
-    const cur = by.get(source) ?? { usd: 0, units: 0, model: rec.model };
+    const cur = by.get(source) ?? { usd: 0, units: 0, models: [] };
     cur.usd += rec.usdEstimate;
     cur.units += rec.inputTokens + rec.outputTokens + rec.cacheCreationInputTokens + rec.cacheReadInputTokens;
-    cur.model = rec.model || cur.model;
+    const m = rec.model.replace(/^models\//, "");
+    if (m && !cur.models.includes(m)) cur.models.push(m);
     by.set(source, cur);
   }
   void Promise.all(
@@ -51,7 +54,7 @@ export function persistAiCostRecords(records: readonly AiUsageRecord[], nowMs = 
         month,
         usd: row.usd,
         units: row.units,
-        ref: row.model.replace(/^models\//, "").slice(0, 80),
+        ref: row.models.join("+").slice(0, 80),
       }),
     ),
   ).catch((err) => {

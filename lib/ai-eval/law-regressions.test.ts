@@ -24,6 +24,14 @@ import {
 import { AI_TECH_RISK_V2_TEXT_SYSTEM } from "@/lib/admin-ai-tech-risk-v2-prompts";
 import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
 import {
+  AI_ACTIONABLE_NEXT_STEP_RULES,
+  AI_DAMAGE_WEIGHED_SENTENCE_RULES,
+  AI_GAP_FILL_REASONING_RULES,
+  AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES,
+  AI_NUMBER_ONCE_RULES,
+  AI_SUMMARY_SHAPE_RULES,
+  AI_TIMING_DRIVE_RULES,
+  AI_CODE_KNOWN_ISSUES_FIRST_RULES,
   AI_DEREGISTERED_NOT_EXPORT_RULES,
   AI_INTERMEDIARY_IMPORT_RULES,
   AI_NEW_CAR_WARRANTY_RULES,
@@ -49,7 +57,11 @@ import {
   odometerCorrectionGapCapped,
 } from "@/lib/odometer-correction-estimate";
 import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
-import { REPORT_CLOSING_TEXT } from "@/lib/report-closing-sentence";
+import { REPORT_CLOSING_TEXT, applyReportOpeningSentence } from "@/lib/report-closing-sentence";
+import { buildMileageRateSegments, formatMileageRateBlock } from "@/lib/mileage-rate-segments";
+import { checkSummaryShape } from "@/lib/summary-shape";
+import { summaryShapePromptBlocks } from "@/lib/summary-prompt-blocks";
+import { checkTimingDriveText, lookupTimingDrive, timingDrivePromptBlock } from "@/lib/unit-facts/timing-drive";
 import { CSDD_REMOVED_NOT_EXPORT_FACT_LV } from "@/lib/csdd-registry-signals";
 import { dealerKbOldestYear, type DealerKbMake } from "@/lib/dealer-coverage-kb";
 import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
@@ -89,7 +101,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.3");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.4");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -184,11 +196,23 @@ describe("SITUĀCIJAS KARTE (17.12, 2. daļa) - nonāk promptā un baro starpnie
   });
 });
 
-describe("bez verdikta (25.11) + noslēguma teikums paliek (07.12)", () => {
+describe("bez verdikta (25.11) + secinājuma teikums paliek - tagad PIRMAIS (07.12 -> 17.12)", () => {
   it("lauku prompti nedublē principu - tas ir tikai kanonā", () => {
     expect(count(AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, "PROVIN dod ieteikumus")).toBe(0);
     expect(count(AI_SUMMARY_ANALYSIS_SYSTEM, "PROVIN pārbauda datus un dod ieteikumus")).toBe(1);
-    expect(AI_SUMMARY_ANALYSIS_SYSTEM).toContain("Noslēgumu „Kopsavilkums: …” pievieno sistēma");
+    expect(AI_NO_PURCHASE_VERDICT_RULES).toContain("kopsavilkuma PIRMAIS teikums");
+    expect(AI_SUMMARY_ANALYSIS_SYSTEM).not.toContain("Noslēgumu „Kopsavilkums: …” pievieno sistēma");
+  });
+
+  it("17.12: secinājums sākumā, beigu «Kopsavilkums: …» kods vairs nepievieno un modeļa uzrakstīto izņem", () => {
+    const opening = REPORT_CLOSING_TEXT.clear;
+    const out = applyReportOpeningSentence(
+      `Auto bijis Beļģijā.\n\nKopsavilkums: ${REPORT_CLOSING_TEXT.check_in_person}`,
+      opening,
+    );
+    expect(out.split("\n\n")[0]).toBe(opening);
+    expect(out).not.toMatch(/Kopsavilkums\s*:/);
+    expect(out).not.toContain("jāpārbauda klātienē");
   });
 
   it("verdikta vārdi tiek atrasti (sargs)", () => {
@@ -196,11 +220,92 @@ describe("bez verdikta (25.11) + noslēguma teikums paliek (07.12)", () => {
     expect(findPurchaseVerdictHits("Pirkt / nepirkt - lēmums ir jūsu.").length).toBeGreaterThan(0);
   });
 
-  it("AUDITS noslēguma teikums «būtiski šķēršļi … netika konstatēti» nav verdikts - sargs to neaiztiek", () => {
+  it("AUDITS secinājuma teikums «būtiski šķēršļi … netika konstatēti» nav verdikts - sargs to neaiztiek", () => {
     for (const sentence of [REPORT_CLOSING_TEXT.clear, REPORT_CLOSING_TEXT.clear_with_recommendations]) {
       expect(sentence).toContain("būtiski šķēršļi automašīnas iegādei netika konstatēti");
       expect(findPurchaseVerdictHits(sentence)).toEqual([]);
     }
+  });
+});
+
+describe("kopsavilkums pēc Golf etalona (17.12)", () => {
+  const SUMMARY_LAWS: Array<[string, string]> = [
+    [AI_SUMMARY_SHAPE_RULES, "KOPSAVILKUMA FORMA (Nils 17.12"],
+    [AI_GAP_FILL_REASONING_RULES, "ROBU AIZPILDĪŠANA"],
+    [AI_ACTIONABLE_NEXT_STEP_RULES, "NĀKAMAIS SOLIS (kopsavilkums)"],
+    [AI_DAMAGE_WEIGHED_SENTENCE_RULES, "BOJĀJUMI KOPSAVILKUMĀ"],
+    [AI_NUMBER_ONCE_RULES, "SKAITĻI VIENREIZ"],
+    [AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES, "BEZ AVOTU NOSAUKUMIEM (kopsavilkums)"],
+  ];
+
+  it("kopsavilkuma likumi ir tikai kopsavilkuma promptā, katrs vienreiz", () => {
+    for (const [rule, marker] of SUMMARY_LAWS) {
+      expect(rule).toContain(marker);
+      expect(count(AI_SUMMARY_ANALYSIS_SYSTEM, marker), marker).toBe(1);
+      expect(count(AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, marker), marker).toBe(0);
+      expect(count(AI_INSPECTION_RECOMMENDATIONS_SYSTEM, marker), marker).toBe(0);
+    }
+  });
+
+  it("forma: secinājums pirmais, B2B bez risku rindkopas, bez „Fakti / Rekomendācija”", () => {
+    expect(AI_SUMMARY_SHAPE_RULES).toContain("Secinājums ir PIRMAIS");
+    expect(AI_SUMMARY_SHAPE_RULES).toContain("„VARIANTS: B2B” - šīs rindkopas NAV");
+    expect(AI_SUMMARY_ANALYSIS_SYSTEM).not.toMatch(/STRUKTŪRA \(obligāti\):[\s\S]*„Fakti” — VIENA rindkopa/);
+    expect(checkSummaryShape("Fakti\nAuto reģistrēts 2016. gadā.\n\nRekomendācija\nPārbaudīt.")).toContain("headings");
+  });
+
+  it("robu aizpilda aprēķins kodā: 7 000 -> 43 143 km = ap 3 000 km gadā (modelis nerēķina)", () => {
+    const block = formatMileageRateBlock(
+      buildMileageRateSegments(
+        [
+          { date: "02.2012", km: 11 },
+          { date: "01.2014", km: 7000 },
+          { date: "03.2026", km: 43143 },
+        ],
+        { firstRegDate: "02.2012" },
+      ),
+    );
+    expect(block).toContain("7 000 km -> 43 143 km = 36 143 km 12,2 gados, ap 3 000 km gadā");
+    expect(AI_GAP_FILL_REASONING_RULES).toContain("NEKAD nenosauc tikai par „datu pārtraukumu”");
+    expect(AI_GAP_FILL_REASONING_RULES).toContain("„Par N km vairāk” vienmēr kopā ar km gadā");
+  });
+});
+
+describe("sadales piedziņa tikai no tabulas + koda kaites pirmās (17.12, Golf CGGA)", () => {
+  it("AI_TIMING_DRIVE_RULES ir risku (v1 + v2), apskates un kopsavilkuma promptā, katrs vienreiz; citur nav", () => {
+    const marker = "SADALES PIEDZIŅA (Nils 17.12)";
+    expect(AI_TIMING_DRIVE_RULES).toContain(marker);
+    for (const p of [AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, AI_TECH_RISK_V2_TEXT_SYSTEM, AI_INSPECTION_RECOMMENDATIONS_SYSTEM, AI_SUMMARY_ANALYSIS_SYSTEM]) {
+      expect(count(p, marker)).toBe(1);
+    }
+    expect(count(AI_MILEAGE_COMMENT_SYSTEM, marker)).toBe(0);
+  });
+
+  it("AI_CODE_KNOWN_ISSUES_FIRST_RULES tikai risku promptos", () => {
+    const marker = "KODA KAITES PIRMĀS (Nils 17.12)";
+    expect(AI_CODE_KNOWN_ISSUES_FIRST_RULES).toContain("code_known_issues[]");
+    expect(count(AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, marker)).toBe(1);
+    expect(count(AI_TECH_RISK_V2_TEXT_SYSTEM, marker)).toBe(1);
+    expect(count(AI_SUMMARY_ANALYSIS_SYSTEM, marker)).toBe(0);
+    expect(count(AI_INSPECTION_RECOMMENDATIONS_SYSTEM, marker)).toBe(0);
+  });
+
+  it("kopsavilkums saņem to pašu tabulas bloku: CGGA = zobsiksna; «ķēde» kopsavilkumā ir kļūda", () => {
+    const fact = lookupTimingDrive("CGGA");
+    expect(fact?.drive).toBe("belt");
+    const block = timingDrivePromptBlock(fact, "CGGA");
+    const prompt = summaryShapePromptBlocks({
+      variant: "PRIVĀTS",
+      closingBlock: "",
+      nextStepBlock: "",
+      technicalRisksPlain: "",
+      timingDriveBlock: block,
+    });
+    expect(prompt).toContain(block);
+    expect(prompt).toContain("«ķēde» šim dzinējam NELIETO");
+    const bad = checkTimingDriveText("Šim dzinējam vecuma dēļ jāseko sadales ķēdes stāvoklim.", fact, "CGGA");
+    expect(bad.some((i) => i.level === "E")).toBe(true);
+    expect(timingDrivePromptBlock(lookupTimingDrive("ZZZZ"), "ZZZZ")).toContain("NAV PĀRBAUDĪTA");
   });
 });
 

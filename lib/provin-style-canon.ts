@@ -16,7 +16,7 @@ export const AI_LENGTH_CEILING_RULES = `LENGTH CEILINGS (ceilings, not targets; 
 - medium: ≤800
 - rich: ≤1 500 (dealer comments ≤2 500)
 - technical risks: 1 200-2 500 chars, 4-7 sections
-- summary: 500-900
+- summary: 600-1 000 (4-5 rindkopas, secinājums pirmais)
 - mileage ≤1 200, incidents ≤900, inspection ≤2 000
 Do not pad thin data to look complete.`;
 
@@ -59,7 +59,7 @@ export const AI_INTERMEDIARY_IMPORT_RULES = `STARPNIEKU ĶĒDE (mandatory): Ja k
 export const AI_SITUATION_AWARENESS_RULES = `SITUĀCIJAS APZIŅA (mandatory, pirms katra ieteikuma): pārbaudi, vai ieteikums ir loģiski izpildāms tieši šajā situācijā - kas ir pārdevējs un ko viņš var zināt (tirgotājs / starpnieks pret ilggadēju īpašnieku), auto vecums un garantija, valstis un ievešanas ceļš, kuru datu trūkst. Neiesaki darbību, ko adresāts nevar izpildīt (vaicāt par notikumiem, ko viņš nav redzējis; lūgt dokumentus, kas nevar pastāvēt; meklēt nolietojumu praktiski jaunam auto). Ja dati iztrūkst - saki, ko var pārbaudīt fiziski vai dokumentos.`;
 
 /** Nils 25.11 + 07.12: PROVIN dod ieteikumus, lēmumu pieņem klients; noslēguma teikums nav verdikts. */
-export const AI_NO_PURCHASE_VERDICT_RULES = `LĒMUMU PIEŅEM KLIENTS: PROVIN pārbauda datus un dod ieteikumus, lēmumu pieņem klients - nekāda pirkuma lēmuma (pirkt / nepirkt, iesakām / neiesakām iegādāties, slēdziens, verdikts). Avotu skaitu („~30 avotu”) neraksti. Noslēguma teikumu „… būtiski šķēršļi automašīnas iegādei netika konstatēti” pievieno kods - tas nav verdikts; to nedzēs un neatkārto.`;
+export const AI_NO_PURCHASE_VERDICT_RULES = `LĒMUMU PIEŅEM KLIENTS: PROVIN pārbauda datus un dod ieteikumus, lēmumu pieņem klients - nekāda pirkuma lēmuma (pirkt / nepirkt, iesakām / neiesakām iegādāties, slēdziens, verdikts). Avotu skaitu („~30 avotu”) neraksti. Kopsavilkuma secinājuma teikumu („Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti.” u.c.) nosaka kods, tas ir kopsavilkuma PIRMAIS teikums un nav verdikts; to nedzēs, nepārfrāzē un neatkārto beigās.`;
 
 /** Nils 09.12: CSDD «noņemts no uzskaites» nav eksporta pierādījums (MK not. Nr. 1080). */
 export const AI_DEREGISTERED_NOT_EXPORT_RULES = `NOŅEMTS NO UZSKAITES nav IZVESTS: CSDD „noņemts no uzskaites” var būt tirdzniecība, īslaicīga noņemšana, atsavināšana vai izvešana. Raksti tikai „noņemts no uzskaites <datums>”; „izvests / eksportēts / izvešana” tikai, ja avots to tieši saka (CSDD „Eksports”, car.info „Eksportēts”).`;
@@ -75,6 +75,43 @@ export const AI_NEW_CAR_WARRANTY_RULES = `JAUNS AUTO: ja pēc faktiem auto ir pr
  * Deterministisks sargs: `stripRiskSectionAbsenceAndInspection` (lib/dealer-wording-guard.ts).
  */
 export const AI_RISK_SECTION_ONLY_RISK_RULES = `TIKAI RISKS (Nils 16.12): katra rindkopa beidzas ar risku. AIZLIEGTS: (a) „nav atrodams / nav fiksēts / nav redzams / nav reģistrēts / šī darba nav” par servisa vēsturi vai dīlera datiem - dīlera datus min TIKAI, ja tur IR ieraksts, kas risku samazina vai apstiprina (piem. „sajūgs mainīts 2021. gadā pie 140 000 km”); (b) klātienes darbības vārdi „jāpārbauda”, „jāvērtē”, „jāklausās”, „jāskatās”, „ieteicams”, „iesakām”, „vērts pārbaudīt”, „klātienē”, „testa braucienā”, „pārbaudes laikā” - tie ir tikai „2. Ieteikumi klātienes apskatei”.`;
+
+/**
+ * Nils 17.12.2026 (Golf CGGA: «ķēde» pret zobsiksnu) - riski, apskate, kopsavilkums (nav kopīgajā kanonā).
+ * Tabula: lib/unit-facts/timing-drive.ts (`timingDrivePromptBlock`), sargs `checkTimingDriveText`.
+ */
+export const AI_TIMING_DRIVE_RULES = `SADALES PIEDZIŅA (Nils 17.12): ķēdi / zobsiksnu, to skaitu un novietojumu raksti TIKAI no bloka „SADALES PIEDZIŅA” (pārbaudīta tabula pēc dzinēja koda) - ne no atmiņas, ne no meklēšanas. Ja tur „NAV PĀRBAUDĪTA” - sadales piedziņas tipu nenosauc. Nekad abus vārdus („ķēde” un „zobsiksna”) vienam dzinējam. Palīgagregātu (ģeneratora) siksna nav sadales piedziņa.`;
+
+/** Nils 17.12.2026 - tikai laukam «1. Tehnisko risku analīze». */
+export const AI_CODE_KNOWN_ISSUES_FIRST_RULES = `KODA KAITES PIRMĀS (Nils 17.12): 1. sadaļa = šī dzinēja / kārbas koda tipiskākā kaite no kartes code_known_issues[] (augstākā varbūtība × ietekme), nevis ģenērisks nodiluma mezgls; verification="rejected" kaites NERAKSTI.`;
+
+/**
+ * Nils 17.12.2026 (Golf etalons) - TIKAI laukam «3. Kopsavilkums» (nav kopīgajā kanonā).
+ * Kods: lib/admin-ai-summary.ts (bloki VARIANTS / SECINĀJUMA TEIKUMS / NĀKAMAIS SOLIS / SVARĪGĀKAIS TEHNISKAIS RISKS),
+ * forma - lib/summary-shape.ts, secinājums - lib/report-closing-sentence.ts.
+ */
+export const AI_SUMMARY_SHAPE_RULES = `KOPSAVILKUMA FORMA (Nils 17.12, obligāti; bez virsrakstiem, 600-1 000 zīmes, rindkopas atdalītas ar tukšu rindu):
+1. rindkopa - TIKAI secinājuma teikums no bloka „SECINĀJUMA TEIKUMS” (burtiski). Secinājums ir PIRMAIS - beigās noslēguma „Kopsavilkums: …” NAV.
+2. rindkopa - vēsture un nobraukums: kur un cik ilgi auto bijis (valstis, periodi, īpašnieku skaits no faktu lapas); nobraukuma temps pa periodiem no „NOBRAUKUMA TEMPI”; viens teikums, kam šāds temps atbilst (dzinēja tips un lietojums, piem. maz izmantots pilsētas auto, šosejas darba auto); viens teikums, vai pieaugums vienmērīgs un vai ir manipulācijas pazīmes (kritums - ar abiem rādījumiem).
+3. rindkopa - TIKAI ja blokā „NĀKAMAIS SOLIS” ir ieraksts: viens teikums ar konkrēto darbību un kas to var izdarīt, un godīgi, ja citādi šie dati nav iegūstami.
+4. rindkopa - bojājumi vienā svērtā teikumā.
+5. rindkopa - TIKAI ja „VARIANTS: PRIVĀTS” un ir bloks „SVARĪGĀKAIS TEHNISKAIS RISKS”: 1-2 teikumi par šo risku šim auto (no risku sadaļas, ne izdomāts). „VARIANTS: B2B” - šīs rindkopas NAV.
+Variantu (B2B / privāts), secinājumu, tempus un nākamo soli nosaka kods - modelis tos neizlemj.`;
+
+/** Nils 17.12: datu robu aizpilda ar loģisku aprēķinu (nobraukums + kopsavilkums). */
+export const AI_GAP_FILL_REASONING_RULES = `ROBU AIZPILDĪŠANA (nobraukums, kopsavilkums): ilgu posmu bez rādījumiem NEKAD nenosauc tikai par „datu pārtraukumu” - raksti, cik nobraukts starp abiem zināmajiem rādījumiem un kāds ir vidējais temps („t. i. ap 3 000 km gadā”), un salīdzini ar citiem periodiem („intensitāte līdzīga / mainījusies”). Tempus ņem tikai no faktu lapas „NOBRAUKUMA TEMPI”, pats nepārrēķini. „Par N km vairāk” vienmēr kopā ar km gadā (citādi skaitlim nav mēroga). Ja tempi nav aprēķināti - robu nosauc ar abiem rādījumiem, bez sava aprēķina.`;
+
+/** Nils 17.12: viens izpildāms solis ar adresātu, tikai no valstu tabulas. */
+export const AI_ACTIONABLE_NEXT_STEP_RULES = `NĀKAMAIS SOLIS (kopsavilkums): tikai no bloka „NĀKAMAIS SOLIS” (valstu dokumentu tabula) - viens teikums: konkrētais dokuments vai darbība, kas to var izdarīt (piem. iepriekšējais īpašnieks, pārdevējs kopā ar pircēju CSDD), un godīgi „citos veidos šie dati nav iegūstami”, ja tā ir. Ja bloka nav - nākamo soli neizdomā un vispārīgus padomus neraksti.`;
+
+/** Nils 17.12: bojājumi kopsavilkumā vienā svērtā teikumā. */
+export const AI_DAMAGE_WEIGHED_SENTENCE_RULES = `BOJĀJUMI KOPSAVILKUMĀ: viens svērts teikums - gadi un raksturs (nelieli, lokāli, pēc rakstura kosmētiski / vidēja apjoma / skar nesošās daļas). Bez zonu un summu kataloga, bez avotu uzskaites. Ja bojājumu nav - īss teikums vai izlaid.`;
+
+/** Nils 17.12: katrs skaitlis laukā vienreiz. */
+export const AI_NUMBER_ONCE_RULES = `SKAITĻI VIENREIZ: katru skaitli (km, gadu, īpašnieku skaitu) laukā raksti vienu reizi un tikai tos, kas veido secinājumu - ne visu rādījumu katalogu.`;
+
+/** Nils 17.12: sintēzes laukos bez avotu nosaukumiem. */
+export const AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES = `BEZ AVOTU NOSAUKUMIEM (kopsavilkums): neraksti AutoDNA, carVertical, CARFAX, dīleris / dīlera dati, izsoļu portālu nosaukumus, „neatkarīgi reģistri” - raksti faktu („2014. gadā fiksēts rādījums 7 000 km”). Car-Pass, NAP, CSDD drīkst tikai kā dokumenta vai iestādes nosaukumu nākamajā solī.`;
 
 /** Vienreiz visos lauku promptos. Formāts (virsraksts + rindkopa) paliek lauka uzdevumā. */
 export const AI_STYLE_CANON_SHARED = [

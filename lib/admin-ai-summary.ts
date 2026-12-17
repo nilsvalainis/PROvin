@@ -23,13 +23,17 @@ import { applyExpertFieldGuards, type ExpertFieldGuardOptions } from "@/lib/ai-e
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import {
-  applyReportClosingSentence,
+  applyReportOpeningSentence,
   reportClosingPromptBlock,
   reportClosingSignalsFromFacts,
   resolveReportClosing,
 } from "@/lib/report-closing-sentence";
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
+import { summaryVariantFromClientKind } from "@/lib/summary-shape";
+import { summaryNextStepBlock, summaryShapePromptBlocks } from "@/lib/summary-prompt-blocks";
+import { identifyEngineGearboxPlatform } from "@/lib/admin-ai-engine-identification";
+import { lookupTimingDrive, timingDrivePromptBlock } from "@/lib/unit-facts/timing-drive";
 
 function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
   // PROVIN kopsavilkumā nav IRISS zīmoga (zīmolu nošķiršana).
@@ -40,6 +44,20 @@ function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = 
       guards,
     ),
   );
+}
+
+/**
+ * 17.12: tas pats «SADALES PIEDZIŅA» bloks kā risku sadaļā (tikai tabula, bez maksas verifikācijas) -
+ * kopsavilkuma riska rindkopa nevar pateikt ķēde/siksna pretēji tabulai; nezināmam kodam - nenosaukt.
+ */
+function summaryTimingDriveBlock(input: AiOrderContextInput): string {
+  try {
+    const id = identifyEngineGearboxPlatform({ sourceBlocks: input.sourceBlocks, vin: input.vin });
+    const code = id.engine.confidence !== "C" ? id.engine.value : "";
+    return timingDrivePromptBlock(lookupTimingDrive(code), code);
+  } catch {
+    return timingDrivePromptBlock(null, "");
+  }
 }
 
 function expertSection(label: string, html: string): string {
@@ -78,40 +96,43 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
   const gearbox = resolveCanonicalGearbox({ sourceBlocks: blocks, vin: input.vin, contextText: orderContext });
   const gearboxBlock = gearboxPromptBlock(gearbox);
   // Avotu teksts kalibrēšanas pārbaudei: konteksts + jau sagatavotās sadaļas.
+  const facts = buildCanonicalFacts(input);
+  const situation = buildSituationMap(input, { facts });
   const guards: ExpertFieldGuardOptions = {
     gearbox,
     sourceText: [orderContext, techText, inspectionText].filter(Boolean).join("\n"),
     dealerDataMissing: dealerServiceRecordsMissing(blocks),
     // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
-    intermediaryImport: buildSituationMap(input).intermediaryImport,
+    intermediaryImport: situation.intermediaryImport,
   };
-  // 01.12 (Nils A): noslēguma teikums pēc deterministiskiem faktiem - tikai konstatētais, bez verdikta.
-  const closing = resolveReportClosing(reportClosingSignalsFromFacts(buildCanonicalFacts(input)));
-  const finalize = (t: string) => applyReportClosingSentence(finalizeSummaryComment(t, guards), closing.sentence);
+  // 01.12 (Nils A) + 17.12 (Golf etalons): secinājums pēc deterministiskiem faktiem ir PIRMAIS teikums;
+  // beigu «Kopsavilkums: …» vairs nepievieno (modeļa uzrakstīto izņem).
+  const closing = resolveReportClosing(reportClosingSignalsFromFacts(facts));
+  const finalize = (t: string) => applyReportOpeningSentence(finalizeSummaryComment(t, guards), closing.sentence);
+  // 17.12: B2B (auto tirgotājs) - bez tehniskā riska rindkopas; variantu nosaka situācijas karte.
+  const variant = summaryVariantFromClientKind(situation.clientKind);
+  const shapeBlocks = summaryShapePromptBlocks({
+    variant,
+    closingBlock: reportClosingPromptBlock(closing),
+    nextStepBlock: summaryNextStepBlock(facts, situation),
+    technicalRisksPlain: adminRichHtmlToPlainText(technicalRisks),
+    timingDriveBlock: summaryTimingDriveBlock(input),
+  });
 
   const userPrompt = appendAiOperatorNotesSection(
     `Pasūtījuma ID: ${input.sessionId}
 ${vehicleHint ? `Identificētais auto (CSDD): ${vehicleHint}` : ""}
 ${gearboxBlock ? `\n${gearboxBlock}\n` : ""}
-${orderContext ? `${orderContext}\n\n---\n\n` : ""}Sagatavo gala kopsavilkumu klientam laukam „3. Kopsavilkums”.
-
-Uzdevums: apspriestie **fakti** + **tikai ja vajag** ieteikumi ar **pārbaudi servisā**. Sāc ar faktu, ne ar vēstures vērtējumu. Bez dual-history ievada, bez on-one-hand pretstatījuma.
+${orderContext ? `${orderContext}\n\n---\n\n` : ""}Sagatavo gala kopsavilkumu klientam laukam „3. Kopsavilkums” pēc formas (Golf etalons): secinājums pirmais, tad vēsture un nobraukums ar tempiem, nākamais solis (ja ir), bojājumi vienā teikumā${variant === "PRIVĀTS" ? ", svarīgākais tehniskais risks" : ""}.
 
 OBLIGĀTI:
-- Šī ir vieta, kur avotu dati tiek sasaistīti - pārējos laukos katrs avots pastāsta tikai savu daļu.
-- NEATKĀRTO un neapkopo jau ģenerētos teikumus no avotiem / nobraukuma / negadījumiem / „${ADMIN_TECHNICAL_RISKS_LABEL}” / apskates.
-- Neveido „CSDD… AutoDNA… CarVertical…” katalogu.
-- „Fakti” (fiksētais, apspriestais) + „Rekomendācija” TIKAI ja kāds punkts nav 100% pierādīts un prasa servisa / klātienes pārbaudi. Ja ieteikuma nav vajadzības, rekomendāciju IZLAID.
-- Neapgalvo defektu, kas datos nav fiksēts. Nav pirkuma lēmuma (buy / do-not-buy) - PROVIN dod ieteikumus, lēmumu pieņem klients.
-- Tonis atturīgs un profesionāls: bez „kritisks”, „anomālija”, „katastrofāls”, bez izsaukuma zīmēm.
-- NESĀC ar „Sveiki” vai sarunas uzrunu. NESĀC ar dual-history / on-one-hand ievadu.
-- NERAKSTI cenas, tirgus EUR joslas, remonta/apkopes izmaksas - tās ir „Cenas vērtējums” un 1. sadaļa. Bez € / EUR skaitļiem.
-- Īpašnieku skaitu ņem no sadaļas „Īpašnieku skaits (reconcilēts)” - neskaiti AutoDNA+CarVertical+reģistrus kopā.
-- Neraksti nekādu zīmolu zīmogu / parakstu beigās (nekad „Inspected by IRISS”).
-- WRAP_FILM: tikai ja ŠĪ pasūtījuma datos jau ir fiksēta aplīmēšana. Šī rinda NAV fakts. Ja datos nav - par plēvi NERAKSTI.
+- NEATKĀRTO jau ģenerētos teikumus no avotiem / nobraukuma / negadījumiem / „${ADMIN_TECHNICAL_RISKS_LABEL}” / apskates - šeit tikai secinājums un loģika.
+- Neapgalvo defektu, kas datos nav fiksēts; ja kāds punkts nav pierādīts - konkrēti, ko pārbaudi servisā, bez vispārīga saraksta. Nav pirkuma lēmuma - lēmumu pieņem klients.
+- Īpašnieku skaitu ņem no sadaļas „Īpašnieku skaits (reconcilēts)” - neskaiti avotus kopā.
+- WRAP_FILM: tikai ja ŠĪ pasūtījuma datos jau ir fiksēta aplīmēšana; citādi par plēvi NERAKSTI.
 - Eļļas maiņas intervālu tabulu / matemātiku NEATKĀRTO - tas ir laukā „Eļļas maiņas intervāli”.
 
-${reportClosingPromptBlock(closing)}`,
+${shapeBlocks}`,
     {
       operatorNotes: input.operatorNotes,
       existingDraftPlain:

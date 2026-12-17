@@ -3,6 +3,12 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-17.4 - KOPSAVILKUMS PĒC GOLF ETALONA + RISKI PĒC DZINĒJA KODA (Nils 17.12): kopsavilkumā secinājuma teikums
+ *   PIRMAIS, beigu «Kopsavilkums: …» vairs nav; nobraukuma tempi pa periodiem faktu lapā (robu aizpilda ar aprēķinu);
+ *   NĀKAMAIS SOLIS no valstu dokumentu tabulas; B2B bez riska rindkopas, privātajam svarīgākais risks no risku sadaļas;
+ *   veci kosmētiski bojājumi nav «jāpārbauda klātienē». Riski: sadales piedziņa tikai no tabulas pēc dzinēja koda
+ *   (AI_TIMING_DRIVE_RULES riskos, apskatē, kopsavilkumā), koda kaites pirmās (AI_CODE_KNOWN_ISSUES_FIRST_RULES),
+ *   Gemini 2.5 Pro karte un QA.
  * - 2026-12-17.3 - MANUĀLO LAUKU AIZSARDZĪBA + LOĢIKAS PĀRBAUDĪTĀJS (critic): ar roku labots lauks (teksts ≠ pēdējais
  *   AI nospiedums, lib/ai-field-origin.ts) FLASH MAX / ✨ tiek PAPILDINĀTS (manuālais teksts ir bāze promptā, drīkst labot
  *   valodu, noformēt «4 500 km», papildināt ar jauniem avotu faktiem); ja AI izmet manuālos faktus - lauks paliek.
@@ -279,4 +285,4 @@
  *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
  *   skaitļi (starpības, intervāli) ir pamatoti.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.3";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.4";

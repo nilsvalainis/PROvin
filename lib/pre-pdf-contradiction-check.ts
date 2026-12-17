@@ -35,7 +35,7 @@ import { countVendorOwnershipChangeEvents } from "@/lib/owner-count-synthesis";
 import type { ProvinBannerPdfInclude, ProvinManualBanner } from "@/lib/provin-alert-banners";
 import type { FactCheckFlag } from "@/lib/unit-facts/types";
 import { checkInternalNoteLeaks, type ClientPrintedTextField } from "@/lib/pre-pdf-internal-note-check";
-import { checkAiCommentLint } from "@/lib/pre-pdf-ai-lint";
+import { checkAiCommentLint, type AiLintContext } from "@/lib/pre-pdf-ai-lint";
 import { buildVehicleLifecycleEvents, type LifecycleEvent } from "@/lib/vehicle-lifecycle-timeline";
 
 export type PrePdfContradictionInput = {
@@ -51,6 +51,8 @@ export type PrePdfContradictionInput = {
   pdfBannerInclude?: ProvinBannerPdfInclude | null;
   /** Klienta PDF drukātie teksta lauki (plain): C10 iekšējo piezīmju pārbaudei. */
   clientTextFields?: readonly ClientPrintedTextField[] | null;
+  /** 17.12 (D): sadales piedziņas sargs (tabula / kartē saglabātā verifikācija). */
+  timing?: AiLintContext["timing"];
 };
 
 function flag(
@@ -262,6 +264,7 @@ export function checkPrePdfContradictions(input: PrePdfContradictionInput): Fact
     ...checkAiCommentLint(input.clientTextFields, {
       totalLossFound: loss.found,
       isBev: /elektr|electric|\bBEV\b/i.test(input.summaryInput.csddForm?.fuelType ?? ""),
+      timing: input.timing ?? null,
     }),
   );
 

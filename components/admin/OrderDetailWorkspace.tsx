@@ -255,6 +255,7 @@ import {
 } from "@/components/admin/AdminListingAnalysisSectionChrome";
 import { buildPdfReportSummaryTiles } from "@/lib/pdf-report-summary";
 import { checkPrePdfContradictions } from "@/lib/pre-pdf-contradiction-check";
+import { timingCheckContextFromOrder } from "@/lib/tech-risk-verify";
 import { odometerCorrectionConfirmedDropsFromBlocks } from "@/lib/canonical-facts-sheet";
 import type { ConfirmedOdometerDrop } from "@/lib/odometer-correction-estimate";
 import { checkSourceConsistency, criticalSourceIssues } from "@/lib/source-consistency";
@@ -5326,6 +5327,12 @@ export function OrderDetailWorkspace({
           }),
           ...pdfExtraFields,
         ],
+        // 17.12 (D): «ķēde» pret «siksna» ar sadales piedziņas tabulu - arī ar roku labotos laukos.
+        timing: timingCheckContextFromOrder({
+          sourceBlocks: cur.sourceBlocks,
+          vin: payload.vin,
+          storedTimingDrive: cur.technicalRiskMap?.timing_drive,
+        }),
       });
       for (const flag of openErrorFactCheckFlags(applyFeedbackToFactFlags(prePdfFlags, feedbackOptsRef.current), factCheckDismissed)) {
         errorItems.push({

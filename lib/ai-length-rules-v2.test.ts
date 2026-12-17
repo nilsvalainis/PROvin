@@ -24,7 +24,7 @@ describe("length rules v2", () => {
     process.env.LENGTH_RULES_V2 = "1";
     expect(commentLengthBudgetForField("technical_risks").maxChars).toBe(3200);
     expect(commentLengthBudgetForField("technical_risks").targetChars).toMatch(/1200-2500/);
-    expect(commentLengthBudgetForField("summary").maxChars).toBe(900);
+    expect(commentLengthBudgetForField("summary").maxChars).toBe(1300);
     expect(COMMENT_LENGTH_BUDGET.technical_risks.maxChars).toBe(16_000);
   });
 
@@ -40,7 +40,7 @@ describe("length rules v2", () => {
     );
   });
 
-  it("G2 regenerates a summary over 900 chars", () => {
+  it("G2 regenerates a summary over 1300 chars (17.12: mērķis 600-1 000)", () => {
     process.env.LENGTH_RULES_V2 = "1";
     const text = "Fakti. ".repeat(200);
     expect(evaluateLengthRulesV2(text, "summary").some((i) => i.code === "g2_summary_length_regen")).toBe(true);
@@ -109,9 +109,10 @@ describe("length rules v2", () => {
   it("prompt block contains the operator-facing rules", () => {
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/1200-2500|1 200-2 500/);
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/Nākamajos 100 000 km/);
-    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/Fakti/);
-    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/Mūsu ieteikums/);
+    // 17.12 (Golf etalons): kopsavilkums bez „Fakti / Mūsu ieteikums” blokiem, secinājums pirmais.
+    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/600-1 000/);
+    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/secinājuma teikums pirmais/);
+    expect(AI_LENGTH_WORDING_RULES_V2).not.toMatch(/Mūsu ieteikums/);
     expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/iesakām/);
-    expect(AI_LENGTH_WORDING_RULES_V2).toMatch(/Pēc pieejamajiem datiem mūsu ieteikums/);
   });
 });

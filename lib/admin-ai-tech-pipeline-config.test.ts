@@ -23,27 +23,40 @@ describe("tech risk v2 config", () => {
     expect(allowCostBands(env({ ALLOW_COST_BANDS: "1" }))).toBe(true);
   });
 
-  it("default path is 100% Gemini (admin default tier)", () => {
-    const t = resolveTechRiskV2Tiers(null);
-    expect([t.facts, t.lv, t.qa].every((x) => isGeminiAdminTier(x))).toBe(true);
-    expect(t.anthropicComponentsTier).toBeNull();
+  it("noklusējums (Smart): karte + QA Gemini 2.5 Pro, teksts Flash; bez Claude (Nils 17.12, A)", () => {
+    for (const sel of [null, "gemini-flash"] as const) {
+      const t = resolveTechRiskV2Tiers(sel, env({}));
+      expect(t.facts).toBe("gemini");
+      expect(t.qa).toBe("gemini");
+      expect(t.lv).toBe("gemini-flash");
+      expect(t.anthropicComponentsTier).toBeNull();
+    }
   });
 
-  it("all steps follow the operator-selected Gemini tier (✨ / FLASH MAX)", () => {
-    expect(resolveTechRiskV2Tiers("gemini-flash")).toEqual({
-      facts: "gemini-flash",
-      lv: "gemini-flash",
-      qa: "gemini-flash",
+  it("kartes solis vairs NAV gemini-flash pēc noklusējuma (vecā kļūda)", () => {
+    expect(resolveTechRiskV2Tiers(null, env({})).facts).not.toBe("gemini-flash");
+  });
+
+  it("env TECH_RISK_V2_MAP_TIER=gemini-flash - atpakaļceļš bez koda; Claude vērtība env neder", () => {
+    expect(resolveTechRiskV2Tiers(null, env({ TECH_RISK_V2_MAP_TIER: "gemini-flash" })).facts).toBe("gemini-flash");
+    expect(resolveTechRiskV2Tiers(null, env({ TECH_RISK_V2_MAP_TIER: "opus" })).facts).toBe("gemini");
+  });
+
+  it("Gemini 2.5 Pro izvēle -> visi soļi Pro", () => {
+    expect(resolveTechRiskV2Tiers("gemini", env({}))).toEqual({
+      facts: "gemini",
+      lv: "gemini",
+      qa: "gemini",
       anthropicComponentsTier: null,
     });
-    expect(resolveTechRiskV2Tiers("gemini").lv).toBe("gemini");
   });
 
-  it("Claude tier is only a manual per-component hook; text and QA stay Gemini", () => {
+  it("PRO / Claude izvēle REĀLI strādā: karte ar Claude, teksts un QA Gemini", () => {
     for (const tier of ["lite", "flash", "pro"] as const) {
-      const t = resolveTechRiskV2Tiers(tier);
-      expect(t.anthropicComponentsTier).toBe(tier);
-      expect([t.facts, t.lv, t.qa].every((x) => isGeminiAdminTier(x))).toBe(true);
+      const t = resolveTechRiskV2Tiers(tier, env({}));
+      expect(t.facts).toBe(tier);
+      expect(isGeminiAdminTier(t.lv)).toBe(true);
+      expect(t.qa).toBe("gemini");
     }
   });
 

@@ -15,16 +15,19 @@ export const LENGTH_RULES_V2_TECHNICAL_RISKS = {
   sectionsMax: 7,
 } as const;
 
+/** 17.12 (Nils, Golf etalons): 600-1 000 zīmes, 4-5 rindkopas, secinājums pirmais; pārģenerē tikai skaidri par garu. */
 export const LENGTH_RULES_V2_SUMMARY = {
-  targetMin: 500,
-  targetMax: 900,
-  regenMax: 900,
+  targetMin: 600,
+  targetMax: 1000,
+  /** Pirms-PDF karogs (privātajā variantā ir arī risku rindkopa). */
+  lintMax: 1200,
+  regenMax: 1300,
 } as const;
 
 export const AI_LENGTH_WORDING_RULES_V2 = `GARUMS UN FORMULĒJUMI (LENGTH_RULES_V2)
 GARUMS
 - Tehniskie riski: 1 200-2 500 rakstzīmes, 4-7 sadaļas. Katra sadaļa: virsraksts + 2-3 teikumi. Ja kāds mezgls neattiecas uz šo km posmu, to neraksti.
-- Kopsavilkums: 500-900 rakstzīmes, divi bloki: "Fakti" (3-5 teikumi) un "Mūsu ieteikums" (2-3 teikumi).
+- Kopsavilkums: 600-1 000 rakstzīmes, 4-5 rindkopas bez virsrakstiem; secinājuma teikums pirmais (sk. KOPSAVILKUMA FORMA).
 - Cilvēki nelasa memuārus: katrs teikums dod jaunu faktu vai darbību.
 
 SATURS (tehniskie riski)
@@ -36,7 +39,7 @@ SATURS (tehniskie riski)
 FORMULĒJUMI (konsultatīvi, mēs auto neesam redzējuši)
 - Lieto: "iesakām", "ir vērts pārbaudīt", "pēc datiem", "šim dzinējam raksturīga", "var norādīt", "pirms darījuma ieteicams".
 - Nelieto: "obligāti", "noteikti", "kritiski", "jāmaina", "netiek rekomendēts", "auto ir bojāts", "garantēti", "ļoti bīstams".
-- Verdikts kopsavilkumā: "Pēc pieejamajiem datiem mūsu ieteikums būtu …", nevis "iegāde netiek rekomendēta".
+- Kopsavilkumā secinājumu nosaka kods (1. teikums); nekāds "iegāde netiek rekomendēta".
 - Nekad nerakstīt kā PROVIN būtu auto redzējis, braucis vai diagnosticējis.`;
 
 export const G4_IMPERATIVE_RE =
@@ -109,7 +112,7 @@ export function evaluateLengthRulesV2(
     if (t.length > LENGTH_RULES_V2_SUMMARY.regenMax) {
       issues.push({
         code: "g2_summary_length_regen",
-        message: `G2: kopsavilkums ir ${t.length} rakstzīmes (> ${LENGTH_RULES_V2_SUMMARY.regenMax}). Saīsini līdz 500-900 un izmanto blokus „Fakti” un „Mūsu ieteikums”.`,
+        message: `G2: kopsavilkums ir ${t.length} rakstzīmes (> ${LENGTH_RULES_V2_SUMMARY.regenMax}). Saīsini līdz 600-1 000: secinājums pirmais, bez virsrakstiem, katrs skaitlis vienreiz.`,
       });
     }
   }

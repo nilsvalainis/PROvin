@@ -8,6 +8,7 @@ import {
   TECH_RISK_V2_ANTHROPIC_MAX_SEARCHES,
   type TechRiskV2Tiers,
 } from "@/lib/admin-ai-tech-pipeline-config";
+import { isGeminiAdminTier } from "@/lib/ai-admin-model-tier";
 import {
   parseTechnicalRiskMapFromAiText,
   type TechnicalRiskIdentification,
@@ -68,39 +69,6 @@ export function mergeAnthropicComponentRisks(
   return { ...map, risks: [...kept, ...extra.risks], recalls: map.recalls };
 }
 
-/**
- * MANUĀLS, noklusējumā izslēgts: Claude tikai operatora nosauktajiem agregātiem.
- * Ieslēdz tikai operators, izvēloties Claude līmeni esošajā selektorā + komandu `Claude: …`.
- */
-async function supplementMapWithAnthropic(opts: {
-  map: TechnicalRiskMap;
-  tier: NonNullable<TechRiskV2Tiers["anthropicComponentsTier"]>;
-  components: string[];
-  userPrompt: string;
-  stream?: AiTextStream;
-}): Promise<TechnicalRiskMap> {
-  try {
-    const raw = await adminGenerateRawTextWithWebSearch({
-      modelTier: opts.tier,
-      systemInstruction: AI_TECH_RISK_V2_MAP_SYSTEM,
-      userPrompt: `${opts.userPrompt}
-
----
-OPERATORA IZVĒLE: padziļināti TIKAI šie agregāti: ${opts.components.join(", ")}.
-Atgriez to pašu JSON shēmu, bet "risks" tikai šiem agregātiem; pārējos laukus vari atstāt tukšus.`,
-      temperature: 0.1,
-      maxSearches: TECH_RISK_V2_ANTHROPIC_MAX_SEARCHES,
-      maxTokens: TECH_RISK_MAP_MAX_TOKENS,
-      stream: opts.stream,
-      skipLatvianPolish: true,
-    });
-    return mergeAnthropicComponentRisks(opts.map, parseTechnicalRiskMapFromAiText(raw));
-  } catch (e) {
-    console.warn("[tech-risk-v2] anthropic_components_failed", e instanceof Error ? e.message : e);
-    return opts.map;
-  }
-}
-
 export async function generateTechnicalRiskMapWithAi(input: {
   modelTier?: AiAdminModelTier | null;
   orderContext: string;
@@ -112,8 +80,10 @@ export async function generateTechnicalRiskMapWithAi(input: {
   unitFactsBrief?: string;
   /** Operatora izvēlētie līmeņi (`resolveTechRiskV2Tiers`); ja nav, no `modelTier`. */
   tiers?: TechRiskV2Tiers;
-  /** Manuāls Claude papildinājums tikai šiem agregātiem (operatora komanda `Claude: …`). */
+  /** Operatora komanda `Claude: …`: kartes fokuss uz šiem agregātiem (PRO / Claude kartei). */
   anthropicComponents?: string[];
+  /** 17.12 (B): SADALES PIEDZIŅA bloks no tabulas / verifikācijas (`timingDrivePromptBlock`). */
+  timingDriveBrief?: string;
   /** 27.11 (S-AI1): IELĀDĒTĀ ĀTRUMKĀRBA bloks (gearboxPromptBlock). */
   gearboxBrief?: string;
   stream?: AiTextStream;
@@ -125,9 +95,10 @@ export async function generateTechnicalRiskMapWithAi(input: {
     input.identification.gearbox.value,
     ...input.identification.gearbox.candidates,
   ]);
+  const components = input.anthropicComponents?.filter((c) => c.trim()) ?? [];
   const userPrompt = `IDENTIFIKĀCIJA (jau noteikta, neizdomā citu kodu):
 ${formatEngineIdentificationForPrompt(input.identification)}
-${input.gearboxBrief?.trim() ? `\n${input.gearboxBrief.trim()}\n` : ""}
+${input.gearboxBrief?.trim() ? `\n${input.gearboxBrief.trim()}\n` : ""}${input.timingDriveBrief?.trim() ? `\n${input.timingDriveBrief.trim()}\n` : ""}
 ${input.identificationBrief}
 
 ${kbBlock}
@@ -139,9 +110,12 @@ ${input.unitFactsBrief?.trim() ? `${input.unitFactsBrief.trim()}\n\n` : ""}${inp
 Sastādi RISKA KARTI. ATSAUKUMU solis ir obligāts: meklē ražotāja / KBA / EU Safety Gate (NHTSA tikai, ja attiecas uz šo tirgu/VIN).
 Ja atsaukums nav atrasts, recalls = [{"id_or_title":"nav atrasts","source":"KBA/NHTSA/EU Safety Gate","status_known":false}].
 Neizdomā kampaņu numurus. Maksas detaļu katalogu cenas nav avots. Ja datu nav, unknowns[] un neuzminēt.
+code_known_issues ir OBLIGĀTS: 3-6 tieši šī dzinēja (un kārbas) KODA tipiskās kaites ar avotu; citu kodu / paaudžu kaites neliec.
+${components.length > 0 ? `\nOPERATORA IZVĒLE: padziļināti šie agregāti: ${components.join(", ")}.\n` : ""}
 Izeja: tikai JSON.`;
 
-  // Gemini kartes solis: viens grounding izsaukums, bez self-correction (JSON), bez Claude.
+  // Kartes solis: viens meklēšanas izsaukums ar izvēlēto modeli (Gemini grounding vai Claude web search).
+  const claudeMap = !isGeminiAdminTier(tiers.facts);
   const run = (extra = "") =>
     adminGenerateRawTextWithWebSearch({
       modelTier: tiers.facts,
@@ -149,6 +123,7 @@ Izeja: tikai JSON.`;
       userPrompt: extra ? `${userPrompt}\n\n${extra}` : userPrompt,
       maxTokens: TECH_RISK_MAP_MAX_TOKENS,
       stream: input.stream,
+      ...(claudeMap ? { temperature: 0.1, maxSearches: TECH_RISK_V2_ANTHROPIC_MAX_SEARCHES, skipLatvianPolish: true } : {}),
     });
   let raw: string;
   try {
@@ -164,16 +139,6 @@ Izeja: tikai JSON.`;
   }
   if (!parsed) {
     throw new Error("ai_invalid_json");
-  }
-  const components = input.anthropicComponents?.filter((c) => c.trim()) ?? [];
-  if (tiers.anthropicComponentsTier && components.length > 0) {
-    parsed = await supplementMapWithAnthropic({
-      map: parsed,
-      tier: tiers.anthropicComponentsTier,
-      components,
-      userPrompt,
-      stream: input.stream,
-    });
   }
   return mergeIdentificationIntoMap(parsed, input.identification);
 }
