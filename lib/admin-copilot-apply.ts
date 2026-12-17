@@ -47,7 +47,7 @@ import {
   ltabCertificateToIncidentRows,
   type LtabCertificate,
 } from "@/lib/ltab-report-extract";
-import { sanitizeDealerVehicleInfo, toDealerVehicleInfoEnglish } from "@/lib/dealer-vehicle-info-en";
+import { csddFuelOverrideForVendor, sanitizeDealerVehicleInfo, toDealerVehicleInfoEnglish } from "@/lib/dealer-vehicle-info-en";
 import { normalizeLossAmountEurDisplay } from "@/lib/loss-amount-format";
 import {
   emptyOutvinDealerReport,
@@ -576,7 +576,7 @@ function hasSpecCode(value: string): boolean {
 function applyDealerVehicleInfo(
   b: AutoRecordsBlockState,
   action: CopilotDealerVehicleInfoAction,
-  opts?: { fillOnlyEmpty?: boolean },
+  opts?: { fillOnlyEmpty?: boolean; forceFuel?: boolean },
 ): AutoRecordsBlockState {
   const fillOnlyEmpty = opts?.fillOnlyEmpty === true;
   const report = b.outvinReport ?? emptyOutvinDealerReport();
@@ -601,8 +601,9 @@ function applyDealerVehicleInfo(
     const incoming = (incomingInfo[key] ?? "").trim();
     if (!incoming) continue;
     if (current === incoming) continue;
-    if (fillOnlyEmpty && current) continue;
-    if (!action.override && current && !(hasSpecCode(incoming) && !hasSpecCode(current))) continue;
+    const forced = key === "fuel" && opts?.forceFuel === true;
+    if (!forced && fillOnlyEmpty && current) continue;
+    if (!forced && !action.override && current && !(hasSpecCode(incoming) && !hasSpecCode(current))) continue;
     vehicleInfo[key] = incoming.slice(0, 500);
     changed = true;
   }
@@ -1231,7 +1232,12 @@ export function applyCopilotActions(
       // Nila precizējums 03.12: OneAuto specifikācija bieži nav pieejama - vendors drīkst aizpildīt tukšos laukus,
       // bet jau aizpildītos (API) nepārraksta.
       const fillOnlyEmpty = action.origin === "vendor" && !action.override && hasDealerApiData(next.auto_records);
-      const updated = applyDealerVehicleInfo(next.auto_records, action, { fillOnlyEmpty });
+      // 17.12 (6. kārta): CSDD degviela prioritāra - carVertical «Benzīns» pret CSDD «elektrība un benzīns» (PHEV).
+      const csddFuel = (next.csdd?.fuelType ?? "").trim();
+      const vendorFuel = (action.vehicleInfo.fuel ?? "").trim();
+      const fuelFix = !action.override && csddFuel && vendorFuel ? csddFuelOverrideForVendor(csddFuel, vendorFuel) : null;
+      const effective = fuelFix ? { ...action, vehicleInfo: { ...action.vehicleInfo, fuel: fuelFix } } : action;
+      const updated = applyDealerVehicleInfo(next.auto_records, effective, { fillOnlyEmpty, forceFuel: fuelFix != null });
       if (updated === next.auto_records) {
         skipped.push({ action, reason: "dealer_fields_already_filled" });
         continue;

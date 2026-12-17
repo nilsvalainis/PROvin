@@ -20,6 +20,7 @@ import {
   formatRegistryCountryPeriodLine,
   type RegistryCountryPeriod,
 } from "@/lib/registry-country-periods";
+import { mileageRowDisplayCountry } from "@/lib/mileage-row-country";
 import { classifyLowOdometerReadings, odometerLowReadingSentenceLv, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
 import { buildEngineOilFactsLines, OIL_FACTS_SHEET_TITLE } from "@/lib/engine-oil-prompt-list";
@@ -703,14 +704,25 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     isListingMileageSource({ sourceLabel: e.source, countryUnverified: false });
   const suspectedEntryErrors = suspectedOrListing.filter((e) => !isListingEntry(e));
   // 17.12 (Vivaro): izolēts zems rādījums pēc trajektorijas (ne tikai «acīmredzami absurds») - tempos neņem.
+  // Nila etalons 17.12: «lielāks par sludinājumā norādīto», ja sludinājuma nobraukums ir.
+  const listingStated = mileageRows.some((r) => isListingMileageSource(r) && parseOdometerKm(r.odometer) != null);
   const odometerLowReadings = classifyLowOdometerReadings(
     mileageRows.flatMap((r) => {
       const km = parseOdometerKm(r.odometer);
       return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r)
-        ? [{ date: r.date.trim(), km, source: r.sourceLabel }]
+        ? [
+            {
+              date: r.date.trim(),
+              km,
+              source: r.sourceLabel,
+              // 17.12 (6. kārta): valsts - «pēc ievešanas Latvijā»; mēneša precizitāte - datumam priekšroka CSDD dienai.
+              country: mileageRowDisplayCountry(r),
+              dayPrecise: r.datePrecision !== "month",
+            },
+          ]
         : [];
     }),
-  );
+  ).map((l) => (listingStated ? { ...l, listingStated: true } : l));
 
   // 24.11 (Nils A): no tās pašas klasifikācijas kā PDF tabula (slieksnis > 1 000 km un > 2 %), ar abiem skaitļiem.
   const listingBelowRecorded: ListingBelowRecordedFact[] = tableClasses
@@ -876,7 +888,16 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
       mileageRows.flatMap((r) => {
         const km = parseOdometerKm(r.odometer);
         return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r)
-          ? [{ date: r.date.trim(), km, source: r.sourceLabel }]
+          ? [
+            {
+              date: r.date.trim(),
+              km,
+              source: r.sourceLabel,
+              // 17.12 (6. kārta): valsts - «pēc ievešanas Latvijā»; mēneša precizitāte - datumam priekšroka CSDD dienai.
+              country: mileageRowDisplayCountry(r),
+              dayPrecise: r.datePrecision !== "month",
+            },
+          ]
           : [];
       }),
       {

@@ -367,7 +367,13 @@ export const aiFieldHandler: BgJobHandler = {
       text = (await generateInspectionRecommendationsWithAi(context)).trim();
     } else if (field === "summary") {
       const { generateSummaryAnalysisWithAi } = await import("@/lib/admin-ai-summary");
-      text = (await generateSummaryAnalysisWithAi(context)).trim();
+      const { ManualFactsLostError } = await import("@/lib/ai-field-origin");
+      try {
+        text = (await generateSummaryAnalysisWithAi({ ...context, ...(augmentManual ? { manualBasePlain: existing } : {}) })).trim();
+      } catch (e) {
+        if (e instanceof ManualFactsLostError) throw new BgJobPermanentError(e.message);
+        throw e;
+      }
     } else if (field === "incidents") {
       const { generateIncidentsSummaryWithAi } = await import("@/lib/admin-ai-incidents-summary");
       text = (await generateIncidentsSummaryWithAi(context)).trim();
@@ -458,7 +464,8 @@ export const aiFieldHandler: BgJobHandler = {
       }
     }
     if (!text) throw new BgJobPermanentError("AI atgrieza tukšu tekstu - mēģini vēlreiz.");
-    if (augmentManual) {
+    // Kopsavilkums manuālos faktus pārbauda pats pirms garuma saīsināšanas (17.12, 6. kārta).
+    if (augmentManual && field !== "summary") {
       const lost = findLostManualFacts(existing, text);
       // Manuālie fakti pazuduši -> lauks paliek, kā operators to uzrakstīja (FLASH MAX: «izlaists», ne kļūda).
       if (lost.length) throw new BgJobPermanentError(manualFactsKeptMessage(lost));

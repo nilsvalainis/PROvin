@@ -1,4 +1,4 @@
-import { isEcsddPlate } from "@/lib/ecsdd-paid-logic";
+import { isEcsddPlate, pickPaidReportPlate } from "@/lib/ecsdd-paid-logic";
 import { isValidPlateNumber, normalizePlateNumber } from "@/lib/order-field-validation";
 
 /**
@@ -18,6 +18,11 @@ export type CsddPaidAutoState =
   | "found"
   /** 30 min pagāja bez izziņas: "gaida apmaksu" (SMS otrreiz nesūta). */
   | "awaiting_payment"
+  /**
+   * 17.12: SMS nosūtīta, bet izziņu gaidot e.csdd sesija beigusies - push Nilam; aptauja ik 5 min, līdz sesija atkal
+   * aktīva (tad - jauns 30 min logs) vai 24 h («gaida apmaksu»). Agrāk klusi palika «sms_sent».
+   */
+  | "needs_login"
   /** Gala kļūda (numurs e.csdd nav atrasts, nav pogas, nav konfigurēts u.c.). */
   | "error"
   /** Pasūtījumam nav LV numura - izziņu neprasa (adminā "nav LV numura"). Ja numurs parādās vēlāk, rinda to pārņem. */
@@ -56,6 +61,8 @@ export type CsddPaidAutoJob = {
   pdfPath?: string;
   /** Push Nilam par e.csdd sesiju (viens uz darbu). */
   loginPushAt?: string;
+  /** Kad, gaidot izziņu, e.csdd sesija bija beigusies (stāvoklis `needs_login`). */
+  loginNeededAt?: string;
   attempts?: number;
   /** Īsa kļūda vai iemesls (adminam). */
   error?: string;
@@ -144,17 +151,19 @@ export function csddPaidAutoIsDemo(sessionId: string, args: { isDemo?: boolean; 
 }
 
 /**
- * LV numurzīme maksas izziņai (e.csdd tikai LV reģistrētiem auto). CSDD reģistra numurs (API atrada = LV) var būt arī
- * personalizēts; klienta ievadītam numuram jāatbilst LV formātam (2-3 burti + cipari).
+ * LV numurzīme maksas izziņai (e.csdd tikai LV reģistrētiem auto). CSDD reģistra numurs (API atrada = LV) un CSDD
+ * bloka «Reģistrācijas numurs» var būt arī personalizēts; klienta ievadītam numuram jāatbilst LV formātam (2-3 burti
+ * + cipari). 17.12 (Urus): tranzīta numurs («QZ99») tikai, ja cita numura nav - SMS jāsūta ar reģistrācijas
+ * apliecības numuru («9Z»).
  */
-export function csddPaidAutoPlate(args: { registryPlate?: string | null; enteredPlates?: Array<string | null | undefined> }): string | null {
-  const reg = normalizePlateNumber(args.registryPlate ?? "");
-  if (reg && isEcsddPlate(reg)) return reg;
-  for (const raw of args.enteredPlates ?? []) {
-    const p = normalizePlateNumber(raw ?? "");
-    if (p && isValidPlateNumber(p)) return p;
-  }
-  return null;
+export function csddPaidAutoPlate(args: {
+  registryPlate?: string | null;
+  formPlate?: string | null;
+  enteredPlates?: Array<string | null | undefined>;
+}): string | null {
+  const registry = [args.registryPlate, args.formPlate].map((x) => normalizePlateNumber(x ?? "")).filter((p) => p && isEcsddPlate(p));
+  const entered = (args.enteredPlates ?? []).map((x) => normalizePlateNumber(x ?? "")).filter((p) => p && isValidPlateNumber(p));
+  return pickPaidReportPlate([...registry, ...entered], () => true);
 }
 
 function rigaMinutes(ms: number): number {
@@ -232,6 +241,11 @@ export function decideCsddPaidAutoAction(job: CsddPaidAutoJob, now: number, opts
       const next = ms(job.lastPollAt) + CSDD_PAID_POLL_INTERVAL_MS;
       return next > now ? { kind: "wait", until: next } : { kind: "poll" };
     }
+    case "needs_login": {
+      if (now - (ms(job.loginNeededAt) || ms(job.lastPollAt)) > CSDD_PAID_LOGIN_WAIT_MS) return { kind: "expire" };
+      const next = ms(job.lastPollAt) + CSDD_PAID_RETRY_MS;
+      return next > now ? { kind: "wait", until: next } : { kind: "poll" };
+    }
     case "found":
       return job.appliedAt || !job.rawText ? { kind: "none" } : { kind: "apply" };
     default:
@@ -242,7 +256,7 @@ export function decideCsddPaidAutoAction(job: CsddPaidAutoJob, now: number, opts
 /** Vai darbs vēl jātur cron indeksā. */
 export function csddPaidAutoJobOpen(job: CsddPaidAutoJob): boolean {
   if (job.state === "no_plate") return false;
-  if (job.state === "queued" || job.state === "sms_sent") return true;
+  if (job.state === "queued" || job.state === "sms_sent" || job.state === "needs_login") return true;
   return job.state === "found" && !job.appliedAt && Boolean(job.rawText);
 }
 
@@ -251,6 +265,7 @@ const STATE_LV: Record<CsddPaidAutoState, string> = {
   sms_sent: "Komanda nosūtīta uz telefonu - gaida izziņu",
   found: "izziņa saņemta",
   awaiting_payment: "gaida apmaksu",
+  needs_login: "e.csdd sesija beigusies - pieslēdz e.csdd, izziņu gaida",
   error: "kļūda",
   no_plate: "nav LV numura",
 };
@@ -273,7 +288,7 @@ export function csddPaidAutoStatusLv(job: CsddPaidAutoJob): string {
 export function normalizeCsddPaidAutoJob(raw: unknown, sessionId: string): CsddPaidAutoJob | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
-  const states: CsddPaidAutoState[] = ["queued", "sms_sent", "found", "awaiting_payment", "error", "no_plate"];
+  const states: CsddPaidAutoState[] = ["queued", "sms_sent", "found", "awaiting_payment", "needs_login", "error", "no_plate"];
   const state = states.includes(o.state as CsddPaidAutoState) ? (o.state as CsddPaidAutoState) : null;
   const plate = typeof o.plate === "string" ? normalizePlateNumber(o.plate) : "";
   // Bez numura drīkst būt tikai "no_plate" (tas nekad nesūta SMS).
@@ -295,6 +310,7 @@ export function normalizeCsddPaidAutoJob(raw: unknown, sessionId: string): CsddP
     "paidAt",
     "appliedAt",
     "loginPushAt",
+    "loginNeededAt",
     "pdfEmailAt",
     "pdfReceivedAt",
     "pdfPath",

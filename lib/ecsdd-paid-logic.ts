@@ -27,12 +27,31 @@ export function isEcsddPlate(raw: string | null | undefined): boolean {
 }
 
 /**
+ * 17.12 (Urus): tranzīta numurs / tranzīta karte (piem. «QZ99») - CSDD reģistra API to var atdot kā
+ * «reģistrācijas numuru», bet maksas izziņas SMS jāsūta ar reģistrācijas apliecības (arī individuālo, «9Z») numuru.
+ * LV parastās sērijas Q burtu neizmanto - Q + burts + cipari = tranzīta sērija.
+ */
+export function isTransitLikePlate(raw: string | null | undefined): boolean {
+  return /^Q[A-Z]\d{1,4}$/.test(normalizePlateNumber(raw ?? ""));
+}
+
+/**
+ * Pirmais derīgais numurs: vispirms ne-tranzīta (reģistrācijas apliecības / individuālais), tranzīta - tikai, ja cita nav.
+ */
+export function pickPaidReportPlate(
+  candidates: ReadonlyArray<string | null | undefined>,
+  accept: (p: string) => boolean = isEcsddPlate,
+): string | null {
+  const ok = candidates.map((c) => normalizePlateNumber(c ?? "")).filter((p) => p && accept(p));
+  return ok.find((p) => !isTransitLikePlate(p)) ?? ok[0] ?? null;
+}
+
+/**
  * Pēc kā prasīt maksas izziņu: numurs (izziņa un SMS ir pēc numura), citādi VIN (e.csdd pats parāda numuru).
  */
 export function resolvePaidQuery(csdd: CsddFormFields | null | undefined, orderVinOrPlate?: string | null): string | null {
-  for (const raw of [csdd?.registry?.data?.registrationNumber, csdd?.registrationNumber, orderVinOrPlate]) {
-    if (isEcsddPlate(raw)) return normalizePlateNumber(raw ?? "");
-  }
+  const plate = pickPaidReportPlate([csdd?.registry?.data?.registrationNumber, csdd?.registrationNumber, orderVinOrPlate]);
+  if (plate) return plate;
   for (const raw of [orderVinOrPlate, csdd?.registry?.data?.vin, csdd?.vin]) {
     const v = normalizeVin(raw ?? "");
     if (isValidVin(v)) return v;

@@ -56,7 +56,7 @@ describe("1) noslēguma pārbaude nemaina koda ieliktos teikumus", () => {
           field: "summary",
           kind: "nepamatots",
           reason: "Avotos nav.",
-          find: "Centrāla reģistra Vācijā nav, tos var saņemt tikai no iepriekšējā īpašnieka vai pārdevēja.",
+          find: "Vācijas perioda nobraukumu var apliecināt HU tehniskās apskates protokoli (TÜV, GTÜ, DEKRA) un servisa grāmatiņa vai rēķini.",
           replace: "Klātienē ieteicams pārbaudīt, vai pieejami šo periodu apliecinoši dokumenti.",
         },
         { field: "summary", kind: "valoda", reason: "Gramatika.", find: "viens priekšpuses remonts", replace: "viens priekšdaļas remonts" },
@@ -75,7 +75,8 @@ describe("1) noslēguma pārbaude nemaina koda ieliktos teikumus", () => {
 
 describe("2) DE solis nosauc konkrētus dokumentus", () => {
   it("HU apskašu protokoli (TÜV, GTÜ, DEKRA) un servisa grāmatiņa vai rēķini", () => {
-    expect(DE_STEP).toContain("HU apskašu protokoli (TÜV, GTÜ, DEKRA)");
+    expect(DE_STEP).toContain("HU tehniskās apskates protokoli (TÜV, GTÜ, DEKRA)");
+    expect(DE_STEP).not.toContain("centrāla reģistra");
     expect(DE_STEP).toContain("servisa grāmatiņa vai rēķini");
     expect(COUNTRY_NEXT_STEP_TABLE.DE!.stepLv).toContain("centrāla nobraukuma reģistra Vācijā nav");
     const de = resolveReportNextStep({ dropCountryIso: "DE", longestGapMonths: 0 }).steps[0]!;
@@ -111,7 +112,7 @@ const BMW_READINGS = [
 
 describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «visticamāk» (Nils 17.12)", () => {
   const VIV_TEXT =
-    "20.03.2020 rādījums (90 409 km) ir par 57 644 km zemāks nekā 08.08.2018 ierakstā (148 053 km). Ar augstu ticamību tā ir odometra korekcija pirms 03.2020 - no 03.2020 līdz 03.2022 rādījums pieaudzis par 124 144 km (~62 000 km gadā), un faktiskais nobraukums var būt ievērojami lielāks par rādīto. Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt: ieraksta kļūdu (ja faktiskais rādījums bija ap 190 409 km, secība būtu vienmērīga - 12 000-26 000 km gadā), mēraparāta nomaiņu vai remontu ap šo laiku. Ieteicams pieprasīt servisa un apskašu dokumentus par periodu 08.2018-03.2022 un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.";
+    "20.03.2020 rādījums (90 409 km) ir par 57 644 km zemāks nekā 08.08.2018 ierakstā (148 053 km). Tā var būt odometra korekcija pirms 03.2020 - no 03.2020 līdz 03.2022 rādījums pieaudzis par 124 144 km (~62 000 km gadā), un faktiskais nobraukums var būt ievērojami lielāks par rādīto. Vienlaikus ir citas ticamas alternatīvas, ko nevar pilnībā izslēgt, piemēram, datu ievades kļūda: ja, ievadot rādījumu sistēmā, priekšā aizmirsts «1» (190 409 km), secība ar pārējiem gadiem būtu vienmērīga - 12 000-26 000 km gadā. Ieteicams pieprasīt servisa dokumentus par periodu 08.2018-03.2022 un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.";
 
   it("Vivaro: 20.03.2020 90 409 km - versijas (iztrūkstošs cipars 190 409, korekcija, mēraparāts) ar tempiem", () => {
     const lows = classifyLowOdometerReadings(VIVARO_READINGS);
@@ -126,10 +127,12 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
     expect(lows).toEqual([expect.objectContaining({ kind: "real_drop", km: 215078, prevKm: 230000 })]);
     const t = odometerLowReadingSentenceLv(lows[0]!);
     expect(t).toMatch(/^22\.08\.2023 rādījums \(215 078 km\) ir par 14 922 km zemāks nekā 01\.05\.2023 ierakstā \(230 000 km\)\./);
-    // 17.12 (Nils labojums): korekcija pirmā, ar augstu ticamību; alternatīvas - tikai «nevar pilnībā izslēgt».
-    expect(t).toContain("Ar augstu ticamību tā ir odometra korekcija pirms 08.2023 - no 08.2023 līdz 09.2024 rādījums pieaudzis par 29 558 km");
-    expect(t).toContain("Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt: mēraparāta nomaiņu vai remontu ap šo laiku");
-    expect(t).not.toMatch(/ieraksta kļūdu \(ja faktiskais|visticamāk|tas ir nobraukuma samazinājums/);
+    // 17.12 (6. kārta, Nila 18.11 likums): īstam samazinājumam - «nobraukuma samazinājums», ne «korekcija pirms»;
+    // alternatīvas - tikai «nevar pilnībā izslēgt».
+    expect(t).toContain("Tas ir nobraukuma samazinājums - turpmākie rādījumi turpinās no zemākā līmeņa (no 08.2023 līdz 09.2024 rādījums pieaudzis par 29 558 km");
+    expect(t).not.toContain("odometra korekcija pirms");
+    // Nila etalons 17.12: alternatīvas tikai ar pamatu (BMW - iztrūkstošais cipars neder, mēraparāta rindas nav).
+    expect(t).not.toMatch(/alternatīvas|mēraparāt|visticamāk/);
   });
 
   it("SKAIDRA ievades kļūda (tā paša avota rādījumi abās pusēs ≤ 6 mēn.) - nav šeit, paliek esošajā loģikā", () => {
@@ -169,7 +172,7 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
           field: "mileage",
           kind: "nepamatots",
           reason: "Pārāk plaši.",
-          find: "Ar augstu ticamību tā ir odometra korekcija pirms 03.2020",
+          find: "Tā var būt odometra korekcija pirms 03.2020",
           replace: "Visticamāk tā ir ievades kļūda",
         },
       ],

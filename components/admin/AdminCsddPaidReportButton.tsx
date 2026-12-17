@@ -437,10 +437,10 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
     autoInfo?.job || autoInfo?.dropbox ? (
       <div className="mt-1 flex flex-col gap-0.5" data-testid="csdd-paid-auto-status">
         {autoInfo.job ? (
-          <span className={autoInfo.job.state === "error" ? "text-red-700" : "text-slate-600"}>
+          <span className={autoInfo.job.state === "error" || autoInfo.job.state === "needs_login" ? "text-red-700" : "text-slate-600"}>
             {autoInfo.job.manual ? "Izziņas gaidīšana" : "Automātiskā izziņa"}
             {autoInfo.job.plate ? ` (${autoInfo.job.plate})` : ""}: {autoInfo.job.label}
-            {autoInfo.job.state === "awaiting_payment" ? (
+            {autoInfo.job.state === "awaiting_payment" || autoInfo.job.state === "needs_login" ? (
               <button type="button" className="ml-2 text-slate-500 underline" onClick={() => void recheckAuto()}>
                 Pārbaudīt vēlreiz
               </button>

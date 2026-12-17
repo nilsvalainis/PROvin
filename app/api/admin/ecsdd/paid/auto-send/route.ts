@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   }
   if (pull) return NextResponse.json({ ok: true, duplicate: false, mode: "pull" });
   try {
-    await sendCsddSmsTriggerEmail({ to, number: rec.number, body: rec.body });
+    await sendCsddSmsTriggerEmail({ to, number: rec.number, body: rec.body, plate: rec.plate });
   } catch (e) {
     console.error("[ecsdd-paid] trigger email failed", e instanceof Error ? e.message.slice(0, 120) : "unknown");
     return NextResponse.json({ error: "email_failed" }, { status: 502 });

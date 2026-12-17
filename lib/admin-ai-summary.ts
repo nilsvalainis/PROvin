@@ -35,6 +35,7 @@ import { resolveSummaryNextStep, summaryShapePromptBlocks } from "@/lib/summary-
 import { formatReportNextStepBlock } from "@/lib/report-next-step-by-country";
 import { formatRateSummarySentenceLv } from "@/lib/mileage-rate-segments";
 import { postprocessSummaryText } from "@/lib/summary-postprocess";
+import { ManualFactsLostError, findLostManualFacts } from "@/lib/ai-field-origin";
 import { stripDamageMoneyAmounts } from "@/lib/tech-risk-text-postprocess";
 import { identifyEngineGearboxPlatform } from "@/lib/admin-ai-engine-identification";
 import { lookupTimingDrive, timingDrivePromptBlock } from "@/lib/unit-facts/timing-drive";
@@ -116,16 +117,24 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
   const closing = resolveReportClosing(reportClosingSignalsFromFacts(facts), variant);
   const nextStep = resolveSummaryNextStep(facts, situation);
   // 17.12 (reālais tests): pirkuma ievads, kategorisks termiņš, viens nākamais solis, tempi, skaitļi vienreiz, garums.
-  const finalize = (t: string) =>
-    postprocessSummaryText(
-      applyReportOpeningSentence(stripDamageMoneyAmounts(finalizeSummaryComment(t, guards)), closing.sentence),
-      {
-        variant,
-        nextStep: nextStep.steps[0] ?? null,
-        rateSentence: formatRateSummarySentenceLv(facts.mileageRates),
-        odometerLowReadings: facts.odometerLowReadings,
-      },
-    );
+  const manualBase = input.manualBasePlain?.trim() || "";
+  const finalize = (t: string) => {
+    const opened = applyReportOpeningSentence(stripDamageMoneyAmounts(finalizeSummaryComment(t, guards)), closing.sentence);
+    const ctx = {
+      variant,
+      nextStep: nextStep.steps[0] ?? null,
+      rateSentence: formatRateSummarySentenceLv(facts.mileageRates),
+      odometerLowReadings: facts.odometerLowReadings,
+      ...(manualBase ? { manualPlain: manualBase } : {}),
+    };
+    // 17.12 (6. kārta): papildināšanas režīmā manuālos faktus pārbauda pirms garuma saīsināšanas - cietie griesti
+    // (1 200) strādā arī «manuāli labots» laukam, nevis atstāj garo operatora tekstu.
+    if (manualBase) {
+      const lost = findLostManualFacts(manualBase, postprocessSummaryText(opened, { ...ctx, skipLengthTrim: true }));
+      if (lost.length) throw new ManualFactsLostError(lost);
+    }
+    return postprocessSummaryText(opened, ctx);
+  };
   const shapeBlocks = summaryShapePromptBlocks({
     variant,
     closingBlock: reportClosingPromptBlock(closing),

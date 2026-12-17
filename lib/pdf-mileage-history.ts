@@ -281,8 +281,8 @@ function yearFrac(t: number): number {
 }
 
 /**
- * Viens grafiks ar gadu asi: līnija pa ticamajiem rādījumiem, kritumi - sarkans punkts ar raustītu līniju no
- * iepriekšējā līmeņa, ievades kļūda - tukšs pelēks punkts (līnijā nav), sludinājums - tukšs zils punkts.
+ * Viens grafiks ar gadu asi: līnija pa ticamajiem rādījumiem, kritums lauž līniju (sarkans posms lejup līdz krituma
+ * punktam, zilā līnija turpinās no tā - makets A), ievades kļūda - tukšs pelēks punkts (līnijā nav), sludinājums - tukšs zils punkts.
  */
 export function buildPdfMileageHistoryChartSvg(
   rows: UnifiedMileageRow[],
@@ -340,15 +340,41 @@ export function buildPdfMileageHistoryChartSvg(
 
   const official = line.filter((r) => !isListingMileageSource(r));
   const base = official.length > 0 ? official : line;
-  const pts = base.map((r) => `${f(X(r.sortableTime))},${f(Y(km(r)))}`);
+  // Nils 17.12 (makets A, #1482): kritums lauž līkni - sarkans posms no iepriekšējā punkta lejup līdz kritumam,
+  // tad zilā līkne turpinās no krituma punkta (redzams lūzums). Ievades kļūdas paliek ārpus līknes.
+  const path = [...base, ...drops].sort((a, b) => a.sortableTime - b.sortableTime || a.sourceOrder - b.sourceOrder);
+  const runs: UnifiedMileageRow[][] = [];
+  const dropSegments: [UnifiedMileageRow, UnifiedMileageRow][] = [];
+  let cur: UnifiedMileageRow[] = [];
+  for (const r of path) {
+    if (model.dropOrders.has(r.sourceOrder)) {
+      const prev = cur[cur.length - 1] ?? runs[runs.length - 1]?.[runs[runs.length - 1]!.length - 1];
+      if (prev) dropSegments.push([prev, r]);
+      if (cur.length > 0) runs.push(cur);
+      cur = [r];
+    } else {
+      cur.push(r);
+    }
+  }
+  if (cur.length > 0) runs.push(cur);
+  const pt = (r: UnifiedMileageRow) => `${f(X(r.sortableTime))},${f(Y(km(r)))}`;
   const p: string[] = [];
-  if (pts.length > 1) {
-    const first = base[0]!;
-    const last = base[base.length - 1]!;
+  for (const run of runs) {
+    if (run.length < 2) continue;
+    const first = run[0]!;
+    const last = run[run.length - 1]!;
+    const pts = run.map(pt);
     p.push(
       `<path d="M${f(X(first.sortableTime))},${f(Y(0))} L${pts.join(" L")} L${f(X(last.sortableTime))},${f(Y(0))}Z" fill="${LINE}" fill-opacity="0.06"/>`,
     );
-    p.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>`);
+    p.push(
+      `<polyline class="pdf-mh-line" points="${pts.join(" ")}" fill="none" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>`,
+    );
+  }
+  for (const [a, b] of dropSegments) {
+    p.push(
+      `<line class="pdf-mh-drop" x1="${f(X(a.sortableTime))}" y1="${f(Y(km(a)))}" x2="${f(X(b.sortableTime))}" y2="${f(Y(km(b)))}" stroke="${RED}" stroke-width="2" stroke-linecap="round"/>`,
+    );
   }
   // Sludinājums: raustīta līnija no pēdējā oficiālā rādījuma, tukšs punkts.
   const listings = line.filter((r) => isListingMileageSource(r));
@@ -370,14 +396,7 @@ export function buildPdfMileageHistoryChartSvg(
     p.push(`<circle cx="${f(X(r.sortableTime))}" cy="${f(Y(v))}" r="3.4" fill="#fff" stroke="${MUTED}" stroke-width="1.3"/>`);
   }
   for (const r of drops) {
-    const d = model.drops.find((a) => a.sourceOrder === r.sourceOrder);
-    const cx = X(r.sortableTime);
-    if (d) {
-      p.push(
-        `<line x1="${f(cx)}" y1="${f(Y(d.fromKm))}" x2="${f(cx)}" y2="${f(Y(km(r)))}" stroke="${RED}" stroke-width="1" stroke-dasharray="2 2"/>`,
-      );
-    }
-    p.push(`<circle cx="${f(cx)}" cy="${f(Y(km(r)))}" r="4.6" fill="${RED}" stroke="#fff" stroke-width="1.5"/>`);
+    p.push(`<circle cx="${f(X(r.sortableTime))}" cy="${f(Y(km(r)))}" r="4.6" fill="${RED}" stroke="#fff" stroke-width="1.5"/>`);
   }
   for (const r of markers) {
     p.push(
