@@ -20,6 +20,7 @@ import {
   formatRegistryCountryPeriodLine,
   type RegistryCountryPeriod,
 } from "@/lib/registry-country-periods";
+import { mileageRowDisplayCountry } from "@/lib/mileage-row-country";
 import { classifyLowOdometerReadings, odometerLowReadingSentenceLv, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
 import { buildEngineOilFactsLines, OIL_FACTS_SHEET_TITLE } from "@/lib/engine-oil-prompt-list";
@@ -707,7 +708,16 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     mileageRows.flatMap((r) => {
       const km = parseOdometerKm(r.odometer);
       return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r)
-        ? [{ date: r.date.trim(), km, source: r.sourceLabel }]
+        ? [
+            {
+              date: r.date.trim(),
+              km,
+              source: r.sourceLabel,
+              // 17.12 (6. kārta): valsts - «pēc ievešanas Latvijā»; mēneša precizitāte - datumam priekšroka CSDD dienai.
+              country: mileageRowDisplayCountry(r),
+              dayPrecise: r.datePrecision !== "month",
+            },
+          ]
         : [];
     }),
   );
@@ -876,7 +886,16 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
       mileageRows.flatMap((r) => {
         const km = parseOdometerKm(r.odometer);
         return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r)
-          ? [{ date: r.date.trim(), km, source: r.sourceLabel }]
+          ? [
+            {
+              date: r.date.trim(),
+              km,
+              source: r.sourceLabel,
+              // 17.12 (6. kārta): valsts - «pēc ievešanas Latvijā»; mēneša precizitāte - datumam priekšroka CSDD dienai.
+              country: mileageRowDisplayCountry(r),
+              dayPrecise: r.datePrecision !== "month",
+            },
+          ]
           : [];
       }),
       {

@@ -106,6 +106,8 @@ export type AiOrderContextInput = {
   omitOilFieldComment?: boolean;
   operatorNotes?: string;
   existingDraftPlain?: string;
+  /** 17.12: papildināšanas režīms - ar roku labotā lauka teksts (manuālie fakti jāsaglabā). */
+  manualBasePlain?: string;
   /** Pro (noklusējums) vai Flash — admin ✨ pogas izvēle. */
   modelTier?: AiAdminModelTier;
   /** FLASH MAX platuma izvēle šim laukam. */

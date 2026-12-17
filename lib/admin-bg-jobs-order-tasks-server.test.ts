@@ -295,8 +295,16 @@ describe("ai_field: manuāli labots lauks (17.12)", () => {
   });
 
   it("AI izmeta «nav droši zināms» un Beļģiju -> lauks paliek, kļūda ar pazudušajiem faktiem", async () => {
-    m.genSummary.mockResolvedValue("Ražotāja intervāls 30 000 km / 24 mēn. Pirmā reģistrācija 2017. gadā, vienam īpašniekam.");
+    // 17.12 (6. kārta): kopsavilkums pārbauda manuālos faktus pats (pirms garuma saīsināšanas) un met ManualFactsLostError.
+    const { ManualFactsLostError, findLostManualFacts } = await import("@/lib/ai-field-origin");
+    const gen = "Ražotāja intervāls 30 000 km / 24 mēn. Pirmā reģistrācija 2017. gadā, vienam īpašniekam.";
+    m.genSummary.mockImplementation(async (ctx: { manualBasePlain?: string }) => {
+      const lost = findLostManualFacts(ctx.manualBasePlain ?? "", gen);
+      if (lost.length) throw new ManualFactsLostError(lost);
+      return gen;
+    });
     await expect(aiFieldHandler.commit(job("ai_field", input))).rejects.toThrow(/Ar roku labots lauks nav mainīts.*nav droši zināms.*Beļģij/);
+    expect((m.genSummary.mock.calls[0]?.[0] as { manualBasePlain?: string }).manualBasePlain).toBe(MANUAL);
     expect(draft.iriss).toBe(`<p>${MANUAL}</p>`);
     expect(m.recordStamp).not.toHaveBeenCalled();
   });

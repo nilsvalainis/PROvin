@@ -126,10 +126,12 @@ describe("3) odometra anomālija: vairākas versijas ar intensitāti, bez «vist
     expect(lows).toEqual([expect.objectContaining({ kind: "real_drop", km: 215078, prevKm: 230000 })]);
     const t = odometerLowReadingSentenceLv(lows[0]!);
     expect(t).toMatch(/^22\.08\.2023 rādījums \(215 078 km\) ir par 14 922 km zemāks nekā 01\.05\.2023 ierakstā \(230 000 km\)\./);
-    // 17.12 (Nils labojums): korekcija pirmā, ar augstu ticamību; alternatīvas - tikai «nevar pilnībā izslēgt».
-    expect(t).toContain("Ar augstu ticamību tā ir odometra korekcija pirms 08.2023 - no 08.2023 līdz 09.2024 rādījums pieaudzis par 29 558 km");
+    // 17.12 (6. kārta, Nila 18.11 likums): īstam samazinājumam - «nobraukuma samazinājums», ne «korekcija pirms»;
+    // alternatīvas - tikai «nevar pilnībā izslēgt».
+    expect(t).toContain("Tas ir nobraukuma samazinājums - turpmākie rādījumi turpinās no zemākā līmeņa (no 08.2023 līdz 09.2024 rādījums pieaudzis par 29 558 km");
+    expect(t).not.toContain("odometra korekcija pirms");
     expect(t).toContain("Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt: mēraparāta nomaiņu vai remontu ap šo laiku");
-    expect(t).not.toMatch(/ieraksta kļūdu \(ja faktiskais|visticamāk|tas ir nobraukuma samazinājums/);
+    expect(t).not.toMatch(/ieraksta kļūdu \(ja faktiskais|visticamāk/);
   });
 
   it("SKAIDRA ievades kļūda (tā paša avota rādījumi abās pusēs ≤ 6 mēn.) - nav šeit, paliek esošajā loģikā", () => {

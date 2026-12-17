@@ -1441,10 +1441,20 @@ export async function trySendUnpaidOrderReminderEmail(opts: {
  */
 export const CSDD_SMS_TRIGGER_SUBJECT = "PROVIN CSDD SMS";
 
-export async function sendCsddSmsTriggerEmail(opts: { to: string; number: string; body: string }): Promise<void> {
+/**
+ * 17.12 (6. kārta): temats ar numurzīmi un Rīgas laiku («PROVIN CSDD SMS - 8R - 14:32») - iPhone Mail vienādus tematus
+ * sapavedieno un Īsceļa automatizācija (nosacījums «temats satur PROVIN CSDD SMS») nākamo e-pastu var nepamanīt.
+ */
+export function csddSmsTriggerSubject(plate: string | null | undefined, now: Date = new Date()): string {
+  const p = (plate ?? "").trim().toUpperCase().replace(/[\s-]/g, "");
+  const time = new Intl.DateTimeFormat("lv-LV", { timeZone: "Europe/Riga", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(now);
+  return [CSDD_SMS_TRIGGER_SUBJECT, p, time].filter(Boolean).join(" - ");
+}
+
+export async function sendCsddSmsTriggerEmail(opts: { to: string; number: string; body: string; plate?: string | null }): Promise<void> {
   await sendSmtpMail({
     to: opts.to,
-    subject: CSDD_SMS_TRIGGER_SUBJECT,
+    subject: csddSmsTriggerSubject(opts.plate),
     text: `${opts.number}\n${opts.body}\n`,
     html: "",
     from: mailFromWithName("PROVIN.LV"),

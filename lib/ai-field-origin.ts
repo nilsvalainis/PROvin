@@ -233,6 +233,17 @@ export function manualFactsKeptMessage(lost: readonly ManualKeyFact[]): string {
   return `${MANUAL_FACTS_KEPT_PREFIX}: AI versija izmeta ${formatLostManualFacts(lost)}. Papildini ar roku vai FLASH MAX logā ieķeksē «pārrakstīt pilnībā».`;
 }
 
+/**
+ * 17.12 (6. kārta): kopsavilkums papildināšanas režīmā pārbauda manuālos faktus PIRMS garuma saīsināšanas
+ * (cietie griesti 1 200 drīkst izmest operatora teikumu - tas nav AI «izlabojums»).
+ */
+export class ManualFactsLostError extends Error {
+  constructor(public readonly lost: readonly ManualKeyFact[]) {
+    super(manualFactsKeptMessage(lost));
+    this.name = "ManualFactsLostError";
+  }
+}
+
 export function isManualFactsKeptError(error: string | null | undefined): boolean {
   return (error ?? "").startsWith(MANUAL_FACTS_KEPT_PREFIX);
 }

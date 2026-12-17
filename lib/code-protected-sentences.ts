@@ -28,6 +28,7 @@ const PATTERNS: readonly RegExp[] = [
   /^[A-Z0-9]{3,10} dzinējam ir (?:sadales ķēde|\p{L}+ zobsiksnas|zobsiksna|zobratu)/u,
   /^\d{1,2}\.\d{1,2}\.\d{4} rādījums \([\d ]+ km\) ir par [\d ]+ km zemāks nekā/u,
   /^Ar augstu ticamību tā ir odometra korekcija pirms/u,
+  /^Tas ir nobraukuma samazinājums(?: pēc ievešanas \p{L}+)? - /u,
   /^Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt/u,
   /^Ieteicams pieprasīt servisa un apskašu dokumentus par periodu/u,
   /^Šim modelim zināma ražotāja kampaņa, bet tās attiecināmība/u,

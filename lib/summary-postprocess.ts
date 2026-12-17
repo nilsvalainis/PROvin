@@ -19,6 +19,7 @@ import type { SummaryVariant } from "@/lib/summary-shape";
 import { LENGTH_RULES_V2_SUMMARY } from "@/lib/ai-length-rules-v2";
 import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
 import { enforceOdometerLowReadingText, type OdometerLowReading } from "@/lib/odometer-isolated-low";
+import { extractManualKeyFacts } from "@/lib/ai-field-origin";
 
 export const SUMMARY_MAX_CHARS_PRIVATE = 1000;
 export const SUMMARY_MAX_CHARS_B2B = 900;
@@ -330,7 +331,15 @@ function normSentence(s: string): string {
  * Garuma griesti: vispirms dublēti teikumi, tad (no beigām) teikumi, kuru VISI daudzumi jau minēti iepriekš.
  * Pirmā rindkopa (secinājums) un teikumi ar `protect` netiek aiztikti.
  */
-export function trimSummaryToLength(text: string, maxChars: number, protect?: RegExp): string {
+/** Aizsargāts teikums saīsināšanā: regex (nākamais solis) vai funkcija (arī manuālie fakti). */
+export type SummaryProtect = RegExp | ((sentence: string) => boolean);
+
+function protects(protect: SummaryProtect | undefined, s: string): boolean {
+  if (!protect) return false;
+  return typeof protect === "function" ? protect(s) : protect.test(s);
+}
+
+export function trimSummaryToLength(text: string, maxChars: number, protect?: SummaryProtect): string {
   const paras = paragraphs(text).map((p) => splitSummarySentences(p));
   const seen = new Set<string>();
   for (let pi = 1; pi < paras.length; pi++) {
@@ -347,7 +356,7 @@ export function trimSummaryToLength(text: string, maxChars: number, protect?: Re
   for (let pi = paras.length - 1; pi >= 1 && join().length > maxChars; pi--) {
     for (let si = paras[pi]!.length - 1; si >= 0 && join().length > maxChars; si--) {
       const s = paras[pi]![si]!;
-      if (protect?.test(s)) continue;
+      if (protects(protect, s)) continue;
       const cut = s.replace(/,\s+jo\s+[^,.!?]+(?=[.!?]$)/u, "");
       if (cut !== s) paras[pi]![si] = cut;
     }
@@ -355,14 +364,14 @@ export function trimSummaryToLength(text: string, maxChars: number, protect?: Re
   // 1) vispārīgi klātienes padomi (tie ir apskates sadaļā) - teikumi bez skaitļiem ar «klātienē / servisā jāpārbauda».
   for (let pi = paras.length - 1; pi >= 1 && join().length > maxChars; pi--) {
     paras[pi] = paras[pi]!.filter(
-      (s, si, arr) => arr.length < 2 || protect?.test(s) || quantities(s).length > 0 || !GENERIC_ADVICE_RE.test(s),
+      (s, si, arr) => arr.length < 2 || protects(protect, s) || quantities(s).length > 0 || !GENERIC_ADVICE_RE.test(s),
     );
   }
   // 2) teikumi, kuru visi daudzumi jau minēti.
   for (let pi = paras.length - 1; pi >= 1 && join().length > maxChars; pi--) {
     for (let si = paras[pi]!.length - 1; si >= 0 && join().length > maxChars; si--) {
       const s = paras[pi]![si]!;
-      if (protect?.test(s)) continue;
+      if (protects(protect, s)) continue;
       const qs = quantities(s);
       if (qs.length === 0) continue;
       const before = paras
@@ -380,11 +389,11 @@ export function trimSummaryToLength(text: string, maxChars: number, protect?: Re
  * vismaz pirmais; (2) tad pēdējā rindkopa līdz pirmajam teikumam; (3) tad veselas vidējās rindkopas no beigām.
  * Kanoniskie (koda) teikumi un `protect` netiek aiztikti.
  */
-export function hardTrimSummary(text: string, hardMax: number, protect?: RegExp): string {
+export function hardTrimSummary(text: string, hardMax: number, protect?: SummaryProtect): string {
   if ((text ?? "").length <= hardMax) return text;
   const paras = paragraphs(text).map((p) => splitSummarySentences(p));
   const join = () => paras.map((ss) => ss.join(" ")).filter(Boolean).join("\n\n");
-  const keep = (s: string) => isCodeProtectedSentence(s) || Boolean(protect?.test(s));
+  const keep = (s: string) => isCodeProtectedSentence(s) || protects(protect, s);
   const last = paras.length - 1;
   const order = [...Array.from({ length: Math.max(0, last - 1) }, (_, i) => last - 1 - i), ...(last >= 1 ? [last] : [])];
   for (const pi of order) {
@@ -410,7 +419,21 @@ export type SummaryPostprocessContext = {
   rateSentence?: string;
   /** 17.12 (Vivaro): odometra anomālijas - kanonisks teksts, «manipulāciju pazīmju nav» aizliegts. */
   odometerLowReadings?: readonly OdometerLowReading[];
+  /**
+   * 17.12 (6. kārta): papildināšanas režīms («manuāli labots») - operatora teksts. Saīsinot vispirms izmet teikumus
+   * bez operatora faktiem; ja ar to nepietiek, cietie griesti (1 200) tik un tā tiek ievēroti.
+   */
+  manualPlain?: string;
+  /** Bez garuma saīsināšanas (manuālo faktu pārbaudei pirms saīsināšanas). */
+  skipLengthTrim?: boolean;
 };
+
+/** Teikums satur kādu operatora (manuālā teksta) faktu. */
+export function manualFactSentenceProtect(manualPlain: string): ((s: string) => boolean) | null {
+  const facts = new Set(extractManualKeyFacts(manualPlain).map((f) => `${f.kind}:${f.key}`));
+  if (facts.size === 0) return null;
+  return (s: string) => extractManualKeyFacts(s).some((f) => facts.has(`${f.kind}:${f.key}`));
+}
 
 /** Teksts jau sākas ar kanonisko secinājumu (applyReportOpeningSentence). Idempotents. */
 export function postprocessSummaryText(text: string, ctx: SummaryPostprocessContext): string {
@@ -423,7 +446,16 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
   t = enforceCanonicalRateSentence(t, ctx.rateSentence ?? "");
   t = enforceOdometerLowReadingText(t, ctx.odometerLowReadings ?? [], { insertParagraph: 1 });
   t = dedupeRepeatedQuantities(t);
-  t = trimSummaryToLength(t, summaryMaxChars(ctx.variant), ctx.nextStep?.keyRe);
-  t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, ctx.nextStep?.keyRe);
+  if (!ctx.skipLengthTrim) {
+    const stepRe = ctx.nextStep?.keyRe;
+    const manual = ctx.manualPlain?.trim() ? manualFactSentenceProtect(ctx.manualPlain) : null;
+    const protect: SummaryProtect | undefined = manual
+      ? (s: string) => Boolean(stepRe?.test(s)) || manual(s)
+      : stepRe;
+    t = trimSummaryToLength(t, summaryMaxChars(ctx.variant), protect);
+    t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, protect);
+    // Papildināšanas režīmā operatora teikumi var neietilpt - cietie griesti ir svarīgāki (Opel, BMW > 1 200).
+    if (manual && t.length > SUMMARY_HARD_MAX_CHARS) t = hardTrimSummary(t, SUMMARY_HARD_MAX_CHARS, stepRe);
+  }
   return t.trim() ? t : text;
 }

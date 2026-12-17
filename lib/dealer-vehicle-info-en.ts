@@ -165,3 +165,34 @@ export function overlayNonemptyVehicleInfo(
   }
   return out;
 }
+
+type FuelKindToken = "electric" | "petrol" | "diesel" | "gas" | "hybrid";
+
+function fuelKindTokens(raw: string): Set<FuelKindToken> {
+  const t = (raw ?? "").toLowerCase();
+  const out = new Set<FuelKindToken>();
+  if (/elektr|electric|(?<![a-z])(?:bev|ev|phev)(?![a-z])/.test(t)) out.add("electric");
+  if (/benz|petrol|gasoline|benzin/.test(t)) out.add("petrol");
+  if (/dīzel|dizel|diesel/.test(t)) out.add("diesel");
+  if (/(?<![a-z])(?:lpg|cng)(?![a-z])|gāz|autogas/.test(t)) out.add("gas");
+  if (/hibr|hybrid|phev|mhev/.test(t)) out.add("hybrid");
+  // «elektrība un benzīns» = hibrīds (arī bez vārda «hibrīds»).
+  if (out.has("electric") && (out.has("petrol") || out.has("diesel"))) out.add("hybrid");
+  return out;
+}
+
+/**
+ * 17.12 (6. kārta): CSDD degviela ir prioritāra pret AutoDNA / carVertical (PHEV: CSDD «elektrība un benzīns»,
+ * carVertical «Benzīns»). Atgriež angļu vērtību dīlera laukam, ja vendora degviela CSDD pretrunā; null - nemainīt.
+ */
+export function csddFuelOverrideForVendor(csddFuel: string, vendorFuel: string): string | null {
+  const c = fuelKindTokens(csddFuel);
+  const v = fuelKindTokens(vendorFuel);
+  if (c.size === 0 || v.size === 0) return null;
+  const same = c.size === v.size && [...c].every((k) => v.has(k));
+  if (same) return null;
+  const base = c.has("diesel") ? "diesel" : c.has("petrol") ? "petrol" : "";
+  if (c.has("electric") && base) return `${base} / electric (hybrid)`;
+  if (c.has("electric")) return "electric";
+  return toDealerVehicleInfoEnglish("fuel", csddFuel) || csddFuel.trim();
+}

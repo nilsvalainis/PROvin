@@ -76,6 +76,7 @@ export async function enqueueCsddPaidAutoForOrder(sessionId: string, args: CsddP
   const csdd = mergeSourceBlocksWithDefaults(draft?.workspace?.sourceBlocks ?? {}).csdd;
   const plate = csddPaidAutoPlate({
     registryPlate: csdd.registry?.data?.registrationNumber,
+    formPlate: csdd.registrationNumber,
     enteredPlates: [draft?.orderEdits?.licensePlate, args.orderVinOrPlate],
   });
   const { job } = await updateCsddPaidAutoJob(sessionId, (cur) => {
@@ -90,6 +91,10 @@ export async function enqueueCsddPaidAutoForOrder(sessionId: string, args: CsddP
 
 async function pushOnce(job: CsddPaidAutoJob, body: string): Promise<boolean> {
   if (job.loginPushAt) return false;
+  return sendLoginPush(job, body);
+}
+
+async function sendLoginPush(job: CsddPaidAutoJob, body: string): Promise<boolean> {
   await Promise.resolve()
     .then(() =>
       sendAdminPush({
@@ -167,7 +172,7 @@ async function smsSend(job: CsddPaidAutoJob, number: string, body: string): Prom
   if (mode === "pull") return (await writeAutoSms({ ...rec, emailedAt: rec.createdAt })) ? "sent" : "failed";
   if (!(await writeAutoSms(rec))) return "failed";
   try {
-    await sendCsddSmsTriggerEmail({ to: (process.env.ECSDD_SMS_TRIGGER_EMAIL ?? "").trim(), number, body });
+    await sendCsddSmsTriggerEmail({ to: (process.env.ECSDD_SMS_TRIGGER_EMAIL ?? "").trim(), number, body, plate: job.plate });
   } catch (e) {
     console.error(`${LOG} trigger email failed`, e instanceof Error ? e.message.slice(0, 120) : "unknown");
     return "failed";
@@ -269,16 +274,39 @@ async function poll(sessionId: string, leaseId: string, job: CsddPaidAutoJob, no
     if (found) await applyFound(found);
     return readCsddPaidAutoJob(sessionId);
   }
-  let pushed = false;
-  if (out.status === "needs_login") pushed = await pushOnce(job, `CSDD maksas izziņa (${job.plate}) gaida: e.csdd sesija beigusies. Adminā spied "Pieslēgt e.csdd".`);
-  return finish(sessionId, leaseId, (c) => ({
-    ...c,
-    state: c.state === "queued" ? "sms_sent" : c.state,
-    pollStartedAt: c.pollStartedAt ?? c.smsStartedAt ?? iso(now),
-    lastPollAt: iso(t),
-    polls: (c.polls ?? 0) + 1,
-    ...(pushed ? { loginPushAt: iso(t) } : {}),
-  }));
+  if (out.status === "needs_login") {
+    // 17.12 (6. kārta): SMS jau nosūtīta, bet e.csdd sesija beigusies - redzams stāvoklis + push (katrā pārejā),
+    // nevis klusi «sms_sent», kamēr 30 min logs beidzas.
+    if (job.state !== "needs_login") {
+      await sendLoginPush(job, `CSDD maksas izziņa (${job.plate}) netiek ielasīta: e.csdd sesija beigusies. Adminā spied "Pieslēgt e.csdd".`);
+    }
+    return finish(sessionId, leaseId, (c) => ({
+      ...c,
+      state: "needs_login",
+      loginNeededAt: c.loginNeededAt ?? iso(t),
+      ...(c.state !== "needs_login" ? { loginPushAt: iso(t) } : {}),
+      pollStartedAt: c.pollStartedAt ?? c.smsStartedAt ?? iso(now),
+      lastPollAt: iso(t),
+      polls: (c.polls ?? 0) + 1,
+      error: "e.csdd sesija beigusies",
+    }));
+  }
+  return finish(sessionId, leaseId, (c) => {
+    // Sesija atkal aktīva pēc `needs_login` - jauns 30 min gaidīšanas logs.
+    const relogged = c.state === "needs_login";
+    const next: CsddPaidAutoJob = {
+      ...c,
+      state: c.state === "queued" || relogged ? "sms_sent" : c.state,
+      pollStartedAt: relogged ? iso(t) : (c.pollStartedAt ?? c.smsStartedAt ?? iso(now)),
+      lastPollAt: iso(t),
+      polls: (c.polls ?? 0) + 1,
+    };
+    if (relogged) {
+      delete next.loginNeededAt;
+      delete next.error;
+    }
+    return next;
+  });
 }
 
 async function applyFound(job: CsddPaidAutoJob): Promise<void> {
@@ -310,7 +338,9 @@ export async function runCsddPaidAutoOnce(sessionId: string): Promise<CsddPaidAu
     return readCsddPaidAutoJob(sessionId);
   }
   if (action.kind === "expire") {
-    const { job: next } = await updateCsddPaidAutoJob(sessionId, (c) => (c && c.state === "sms_sent" ? { ...c, state: "awaiting_payment" } : null));
+    const { job: next } = await updateCsddPaidAutoJob(sessionId, (c) =>
+      c && (c.state === "sms_sent" || c.state === "needs_login") ? { ...c, state: "awaiting_payment" } : null,
+    );
     return next;
   }
   const lease = await claim(sessionId, now);
@@ -355,10 +385,11 @@ export async function runCsddPaidAutoSweep(
 /** Admin: "Pārbaudīt vēlreiz" pēc "gaida apmaksu" - vēl 30 min aptauja, BEZ jaunas SMS. */
 export async function recheckCsddPaidAuto(sessionId: string): Promise<CsddPaidAutoJob | null> {
   const { job } = await updateCsddPaidAutoJob(sessionId, (c) => {
-    if (!c || (c.state !== "awaiting_payment" && !(c.state === "error" && c.smsStartedAt))) return null;
+    if (!c || (c.state !== "awaiting_payment" && c.state !== "needs_login" && !(c.state === "error" && c.smsStartedAt))) return null;
     const next: CsddPaidAutoJob = { ...c, state: "sms_sent", pollStartedAt: iso() };
     delete next.lastPollAt;
     delete next.error;
+    delete next.loginNeededAt;
     return next;
   });
   return job;
