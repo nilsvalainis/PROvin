@@ -58,7 +58,7 @@ import {
   dealerCommentPlainCleanup,
   dropDealerCommentsDuplicatingOil,
   dropDealerRecommendationSentences,
-  highlightMajorAssembliesInRichHtml,
+  stripInlineBoldFromRichHtml,
   type DealerReviewField,
 } from "@/lib/dealer-comments-review-core";
 import { refundB2bWalletOrderIfNoData } from "@/lib/b2b-wallet-refund";
@@ -266,7 +266,7 @@ async function generateDealerNotes(
     };
   }
   const toHtml = (text: string | undefined): string =>
-    text?.trim() ? highlightMajorAssembliesInRichHtml(aiExpertSourceCommentToRichHtml(dealerCommentPlainCleanup(text))) : "";
+    text?.trim() ? stripInlineBoldFromRichHtml(aiExpertSourceCommentToRichHtml(dealerCommentPlainCleanup(text))) : "";
   const oilHtml = toHtml(texts.oilChangeIntervalNotes);
   const commentsHtml = toHtml(texts.comments);
 

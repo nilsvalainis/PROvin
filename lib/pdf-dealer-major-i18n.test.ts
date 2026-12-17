@@ -243,8 +243,9 @@ describe("Lielie darbi labels in every PDF language", () => {
     expect(majorHtml).toContain(MAJOR_HEAD[lang]);
     expect(majorHtml).toContain(GEARBOX_OIL[lang]);
     expect(majorHtml).toContain("05.08.2022 · 122 576 km");
-    expect(summaryHtml).toContain(ASSEMBLIES[lang]);
-    expect(summaryHtml).toContain(GEARBOX_OIL[lang]);
+    // 17.12 (Nils): kopsavilkuma kartītē «Lielie mezgli» nav - darbi tikai blokā «Lielie darbi».
+    expect(summaryHtml).not.toContain(ASSEMBLIES[lang]);
+    expect(summaryHtml).not.toContain(GEARBOX_OIL[lang]);
     expect(summaryHtml).not.toContain(NONE[lang]);
     if (lang !== "lv") {
       for (const lv of [...LEAKED_LV, "Ātrumkārbas eļļas maiņa"]) {
@@ -254,7 +255,7 @@ describe("Lielie darbi labels in every PDF language", () => {
     }
     const doc = render("WBA6X310305V99966", "BMW 2er", bmwAtfRows, lang);
     expect(section(doc, "pdf-svc-major")).toContain(GEARBOX_OIL[lang]);
-    expect(doc).toContain(ASSEMBLIES[lang]);
+    expect(doc).not.toContain(ASSEMBLIES[lang]);
     expect(doc).not.toMatch(/Ātrumkārba D6|Коробка передач D6|Transmission D6|Getriebe D6/);
   });
 
@@ -440,7 +441,6 @@ describe("BMW D17 Hood generated PDF HTML (fixture, not live order)", () => {
       lang: "lv",
     });
     expect(doc).toContain("Dzinēja pārsegs");
-    expect(doc).toContain("Nav fiksēts");
     expect(doc).not.toContain("<aside class=\"pdf-svc-major\"");
     expect(doc).not.toMatch(/<b>Dzinējs<\/b>/);
   });

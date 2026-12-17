@@ -47,11 +47,12 @@ describe("#p3 vizīšu kopsavilkums apvienots ar nobraukuma kartiņu", () => {
     expect(t).toMatch(/\|4 vizītes · 4 rādījumi\|/);
   });
 
-  it("zem līnijas tikai 4 fakti; dublikāti kā atsevišķi lauki pazūd", () => {
-    expect(html.match(/class="pdf-dsum__fact[ "]/g)?.length).toBe(4);
-    for (const k of ["Garākais pārtraukums", "Kopš pēdējā ieraksta", "Kampaņas veiktas", "Lielie mezgli"]) {
+  it("zem līnijas tikai 3 fakti (17.12: «Lielie mezgli» kartītes nav); dublikāti kā atsevišķi lauki pazūd", () => {
+    expect(html.match(/class="pdf-dsum__fact[ "]/g)?.length).toBe(3);
+    for (const k of ["Garākais pārtraukums", "Kopš pēdējā ieraksta", "Kampaņas veiktas"]) {
       expect(t.toUpperCase()).toContain(`|${k.toUpperCase()}|`);
     }
+    expect(t.toUpperCase()).not.toContain("LIELIE MEZGLI");
     expect(html).not.toContain("pdf-svc-summary");
     expect(html).not.toContain("pdf-svc-span");
     expect(t).not.toContain("|Vizītes|");
@@ -62,7 +63,6 @@ describe("#p3 vizīšu kopsavilkums apvienots ar nobraukuma kartiņu", () => {
 
   it("«Nav datu» / «Nav fiksēts» - neitrāls pelēks stils, bez fona", () => {
     expect(html).toMatch(/pdf-dsum__fact pdf-dsum__fact--nd"><span>Kampaņas veiktas<\/span><b>Nav datu<\/b>/);
-    expect(html).toMatch(/pdf-dsum__fact pdf-dsum__fact--nd"><span>Lielie mezgli<\/span><b>Nav fiksēts<\/b>/);
     const css = getClientReportPrintCss();
     const rule = css.match(/\.pdf-dsum__fact--nd b\{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toContain("color:#64748b");
