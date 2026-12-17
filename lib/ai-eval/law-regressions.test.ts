@@ -1,0 +1,244 @@
+/**
+ * Nila satura likumu regresijas testi (17.12.2026, 1. daļa no 3).
+ * Likumu avots - viena vieta: lib/provin-style-canon.ts. Jaunu likumu pievieno kanonā + šeit.
+ *
+ * Katram likumam: (a) prompts satur noteikumu tajā laukā, kur tam jābūt;
+ * (b) ja ir deterministisks sargs - reāla tipa kļūdains teksts tiek izlabots / izmests.
+ * Likumi bez sarga - faila beigās TODO saraksts (3. daļas «critic» ievade).
+ * Nekādu maksas AI izsaukumu.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  AI_INCIDENTS_SUMMARY_SYSTEM,
+  AI_INSPECTION_RECOMMENDATIONS_SYSTEM,
+  AI_LISTING_PEEK_COMMENT_SYSTEM,
+  AI_MILEAGE_COMMENT_SYSTEM,
+  AI_PRICE_ANALYSIS_SYSTEM,
+  AI_SELLER_ANALYSIS_SYSTEM,
+  AI_SUMMARY_ANALYSIS_SYSTEM,
+  AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM,
+  aiAutoRecordsOilIntervalSystemPrompt,
+  aiSourceCommentSystemPrompt,
+} from "@/lib/admin-ai-prompts";
+import { AI_TECH_RISK_V2_TEXT_SYSTEM } from "@/lib/admin-ai-tech-risk-v2-prompts";
+import { SOURCE_BLOCK_LABELS } from "@/lib/admin-source-blocks";
+import {
+  AI_DEREGISTERED_NOT_EXPORT_RULES,
+  AI_INTERMEDIARY_IMPORT_RULES,
+  AI_NEW_CAR_WARRANTY_RULES,
+  AI_NO_PURCHASE_VERDICT_RULES,
+  AI_ODOMETER_DROP_RULES,
+  AI_OIL_INTERVAL_DISCLAIMER_RULES,
+  AI_RISK_SECTION_ONLY_RISK_RULES,
+  AI_SITUATION_AWARENESS_RULES,
+  AI_STYLE_CANON_SHARED,
+} from "@/lib/provin-style-canon";
+import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
+import { applyExpertFieldGuards } from "@/lib/ai-expert-field-guards";
+import { INTERMEDIARY_REPLACEMENT_SENTENCE } from "@/lib/intermediary-import-guard";
+import { stripRiskSectionAbsenceAndInspection } from "@/lib/dealer-wording-guard";
+import { ensureOilIntervalNotes, oilNotSkippedNotePresent } from "@/lib/oil-interval-dealer-notes";
+import {
+  defaultOemOilIntervalForVehicle,
+  oemOilIntervalUncertainForVehicle,
+} from "@/lib/oem-oil-interval";
+import {
+  ODOMETER_CORRECTION_MAX_GAP_MONTHS,
+  ODOMETER_CORRECTION_MIN_GAP_MONTHS,
+  odometerCorrectionGapCapped,
+} from "@/lib/odometer-correction-estimate";
+import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
+import { REPORT_CLOSING_TEXT } from "@/lib/report-closing-sentence";
+import { CSDD_REMOVED_NOT_EXPORT_FACT_LV } from "@/lib/csdd-registry-signals";
+import { dealerKbOldestYear, type DealerKbMake } from "@/lib/dealer-coverage-kb";
+
+/** Visi klienta lauku prompti, kas iekļauj kopīgo kanonu (field-agent + expert core). */
+const SHARED_CANON_PROMPTS: Record<string, string> = {
+  source_csdd: aiSourceCommentSystemPrompt(SOURCE_BLOCK_LABELS.csdd),
+  source_dealer: aiSourceCommentSystemPrompt(SOURCE_BLOCK_LABELS.auto_records),
+  technical_risks_v1: AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM,
+  inspection: AI_INSPECTION_RECOMMENDATIONS_SYSTEM,
+  summary: AI_SUMMARY_ANALYSIS_SYSTEM,
+  mileage: AI_MILEAGE_COMMENT_SYSTEM,
+  incidents: AI_INCIDENTS_SUMMARY_SYSTEM,
+  price: AI_PRICE_ANALYSIS_SYSTEM,
+  seller: AI_SELLER_ANALYSIS_SYSTEM,
+  oil_intervals: aiAutoRecordsOilIntervalSystemPrompt(),
+  listing_peek: AI_LISTING_PEEK_COMMENT_SYSTEM,
+};
+
+/** Kopīgā kanona likumi: [nosaukums, konstante, marķieris, kas jāredz katrā lauka promptā]. */
+const SHARED_LAWS: Array<[string, string, string]> = [
+  ["situācijas apziņa (17.12)", AI_SITUATION_AWARENESS_RULES, "SITUĀCIJAS APZIŅA (mandatory"],
+  ["starpnieku ķēde - nejautāt pārdevējam par vēsturi (17.12)", AI_INTERMEDIARY_IMPORT_RULES, "STARPNIEKU ĶĒDE (mandatory)"],
+  ["bez verdikta, bez avotu skaita, noslēguma teikums paliek (25.11, 07.12)", AI_NO_PURCHASE_VERDICT_RULES, "LĒMUMU PIEŅEM KLIENTS:"],
+  ["noņemts no uzskaites nav izvests (09.12)", AI_DEREGISTERED_NOT_EXPORT_RULES, "NOŅEMTS NO UZSKAITES nav IZVESTS"],
+  ["eļļas piebilde + OEM tikai, ja droši (26.11, 06.12)", AI_OIL_INTERVAL_DISCLAIMER_RULES, "EĻĻAS INTERVĀLS:"],
+  ["jauns auto garantijā (08.12)", AI_NEW_CAR_WARRANTY_RULES, "JAUNS AUTO"],
+  ["odometra korekcijas km tikai no faktiem (03.12)", AI_ODOMETER_DROP_RULES, "Korekcijas km (pierādītā un provizoriskā)"],
+];
+
+function count(hay: string, needle: string): number {
+  return hay.split(needle).length - 1;
+}
+
+describe("likumu bibliotēka: kopīgais kanons", () => {
+  it("prompta versija atjaunota", () => {
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.1");
+  });
+
+  it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
+    expect(rule).toContain(marker);
+    expect(AI_STYLE_CANON_SHARED).toContain(rule);
+    expect(count(AI_STYLE_CANON_SHARED, marker)).toBe(1);
+  });
+
+  it.each(Object.entries(SHARED_CANON_PROMPTS))("%s prompts satur visus kopīgos likumus tieši vienreiz", (_field, prompt) => {
+    for (const [name, , marker] of SHARED_LAWS) {
+      expect(count(prompt, marker), `${name}`).toBe(1);
+    }
+  });
+});
+
+describe("situācijas apziņa (17.12)", () => {
+  it("prasa pārbaudīt pārdevēju, vecumu / garantiju, valstis un datu robus", () => {
+    for (const word of ["pārdevējs", "garantija", "valstis", "datu trūkst", "Neiesaki darbību"]) {
+      expect(AI_SITUATION_AWARENESS_RULES).toContain(word);
+    }
+  });
+});
+
+describe("starpnieku ķēde (17.12) - sargs", () => {
+  const VIVARO = `Opel Vivaro. Pirmā reģistrācija Slovēnijā 2011. gadā. Servisa ieraksti Vācijā 2014-2018.
+CSDD: transportlīdzeklis Latvijā nav reģistrēts. Sludinājumu ievietojis autoplacis (pārdevējs: tirgotājs).`;
+  const bad = "Ieteicams pajautāt pārdevējam par 2014. gada priekšējās daļas remontu un tā apjomu. Jāpārbauda šuves un spraugas.";
+
+  it("«pajautājiet pārdevējam par 2014. gada remontu» -> fiziska pārbaude + dokumenti", () => {
+    const out = applyExpertFieldGuards(bad, { sourceText: VIVARO });
+    expect(out).not.toMatch(/pajautāt pārdevējam/);
+    expect(out).toContain(INTERMEDIARY_REPLACEMENT_SENTENCE);
+    expect(out).toContain("Jāpārbauda šuves un spraugas.");
+  });
+
+  it("privātpersona - ilggadējs īpašnieks: jautāt drīkst", () => {
+    expect(applyExpertFieldGuards(bad, { sourceText: "Reģistrēts Latvijā kopš 2011. gada. Pārdevējs: privātpersona." })).toBe(bad);
+  });
+});
+
+describe("bez verdikta (25.11) + noslēguma teikums paliek (07.12)", () => {
+  it("lauku prompti nedublē principu - tas ir tikai kanonā", () => {
+    expect(count(AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, "PROVIN dod ieteikumus")).toBe(0);
+    expect(count(AI_SUMMARY_ANALYSIS_SYSTEM, "PROVIN pārbauda datus un dod ieteikumus")).toBe(1);
+    expect(AI_SUMMARY_ANALYSIS_SYSTEM).toContain("Noslēgumu „Kopsavilkums: …” pievieno sistēma");
+  });
+
+  it("verdikta vārdi tiek atrasti (sargs)", () => {
+    expect(findPurchaseVerdictHits("Slēdziens: šo auto neiesakām iegādāties.").length).toBeGreaterThan(0);
+    expect(findPurchaseVerdictHits("Pirkt / nepirkt - lēmums ir jūsu.").length).toBeGreaterThan(0);
+  });
+
+  it("AUDITS noslēguma teikums «būtiski šķēršļi … netika konstatēti» nav verdikts - sargs to neaiztiek", () => {
+    for (const sentence of [REPORT_CLOSING_TEXT.clear, REPORT_CLOSING_TEXT.clear_with_recommendations]) {
+      expect(sentence).toContain("būtiski šķēršļi automašīnas iegādei netika konstatēti");
+      expect(findPurchaseVerdictHits(sentence)).toEqual([]);
+    }
+  });
+});
+
+describe("noņemts no uzskaites nav izvests (09.12)", () => {
+  it("kanons un faktu lapas rinda aizliedz «izvests», ja avots to nesaka", () => {
+    expect(AI_DEREGISTERED_NOT_EXPORT_RULES).toContain("„izvests / eksportēts / izvešana” tikai, ja avots to tieši saka");
+    expect(CSDD_REMOVED_NOT_EXPORT_FACT_LV).toContain("nerakstīt «izvests»");
+  });
+});
+
+describe("eļļas intervāls: piebilde (26.11) + OEM tikai, ja droši (06.12)", () => {
+  it("eļļas lauks: «nav droši zināms» un piebildi pievieno kods", () => {
+    const oil = aiAutoRecordsOilIntervalSystemPrompt();
+    expect(oil).toContain("„Ražotāja intervāls: nav droši zināms”");
+    expect(oil).toContain("see EĻĻAS INTERVĀLS");
+    expect(AI_OIL_INTERVAL_DISCLAIMER_RULES).toContain("nenozīmē, ka eļļas maiņa nav veikta");
+  });
+
+  it("AI teksts ar pārsniegumu bez piebildes -> kods pievieno «Tas nenozīmē, ka eļļas maiņa nav veikta» vienreiz", () => {
+    const ai = "Ražotāja intervāls: 30 000 km / 24 mēn.\n\nIntervāls no 12.03.2019 līdz 20.06.2021 pārsniedz ražotāja intervālu.";
+    const out = ensureOilIntervalNotes(ai, [{ fromDate: "12.03.2019", toDate: "20.06.2021", genericDates: [] }], "lv");
+    expect(oilNotSkippedNotePresent(out)).toBe(true);
+    expect(count(out, "Tas nenozīmē, ka eļļas maiņa nav veikta")).toBe(1);
+    const again = ensureOilIntervalNotes(out, [{ fromDate: "12.03.2019", toDate: "20.06.2021", genericDates: [] }], "lv");
+    expect(count(again, "Tas nenozīmē, ka eļļas maiņa nav veikta")).toBe(1);
+  });
+
+  it("VW Crafter (WV1): OEM noklusējuma nav, intervāls «nav droši zināms»; vieglajam VAG LongLife paliek", () => {
+    const crafter = { vin: "WV1ZZZSYZL9000001", descriptions: ["Volkswagen Crafter 2.0 TDI"], fuel: ["Diesel"] };
+    expect(defaultOemOilIntervalForVehicle(crafter)).toBeNull();
+    expect(oemOilIntervalUncertainForVehicle(crafter)).toBe(true);
+    const golf = { vin: "WVWZZZAUZHW000001", descriptions: ["Volkswagen Golf 2.0 TDI"], fuel: ["Diesel"] };
+    expect(oemOilIntervalUncertainForVehicle(golf)).toBe(false);
+    expect(defaultOemOilIntervalForVehicle(golf)?.km).toBe(30_000);
+  });
+});
+
+describe("odometra korekcija (03.12)", () => {
+  it("provizoriskā tikai posmam ≥6 mēn., aprēķinā max 24 mēn.", () => {
+    expect(ODOMETER_CORRECTION_MIN_GAP_MONTHS).toBe(6);
+    expect(ODOMETER_CORRECTION_MAX_GAP_MONTHS).toBe(24);
+    expect(odometerCorrectionGapCapped({ gapYears: 3, countedGapYears: 2 })).toBe(true);
+    expect(odometerCorrectionGapCapped({ gapYears: 1.5, countedGapYears: 1.5 })).toBe(false);
+  });
+
+  it("nobraukuma lauks korekciju ieliek burtiski no faktiem, pats nerēķina", () => {
+    expect(AI_MILEAGE_COMMENT_SYSTEM).toContain("Odometra korekcija (deterministisks aprēķins)");
+    expect(AI_MILEAGE_COMMENT_SYSTEM).toContain("pats nerēķini");
+  });
+});
+
+describe("risku sadaļa: tikai risks (16.12)", () => {
+  it("viena konstante gan v1, gan v2 tehnisko risku promptā; citos laukos nav", () => {
+    expect(count(AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, AI_RISK_SECTION_ONLY_RISK_RULES)).toBe(1);
+    expect(count(AI_TECH_RISK_V2_TEXT_SYSTEM, AI_RISK_SECTION_ONLY_RISK_RULES)).toBe(1);
+    expect(AI_INSPECTION_RECOMMENDATIONS_SYSTEM).not.toContain("TIKAI RISKS (Nils 16.12)");
+    expect(AI_SUMMARY_ANALYSIS_SYSTEM).not.toContain("TIKAI RISKS (Nils 16.12)");
+  });
+
+  it("«servisa vēsturē nav atrodams» un klātienes soļi izmesti, risks paliek", () => {
+    const bad =
+      "Divmasu spararats\nŠim dzinējam divmasu spararata nolietojums ir paaugstināts risks pēc 200 000 km. Servisa vēsturē spararata maiņa nav atrodama. Jāpārbauda testa braucienā.";
+    const out = stripRiskSectionAbsenceAndInspection(bad);
+    expect(out).toContain("paaugstināts risks pēc 200 000 km");
+    expect(out).not.toMatch(/nav atrodama/);
+    expect(out).not.toMatch(/testa braucienā/);
+  });
+});
+
+describe("jauns auto garantijā (08.12)", () => {
+  it("akcents virsbūve ar krāsas mērītāju, ne dzinējs / testa brauciens", () => {
+    expect(AI_NEW_CAR_WARRANTY_RULES).toContain("krāsas biezuma mērītāju");
+    expect(AI_NEW_CAR_WARRANTY_RULES).toContain("Neakcentē dzinēja / kārbas pārbaudi, testa braucienu");
+  });
+});
+
+describe("dīlera pārklājums - vecākais gads (03.12)", () => {
+  it("min(vecākais modeļa gads ar datiem, bestFromYear)", () => {
+    const stats = { oldestModelYearWithData: 2005, bestFromYear: 2012 } as unknown as DealerKbMake;
+    expect(dealerKbOldestYear(stats)).toBe(2005);
+    expect(dealerKbOldestYear({ oldestModelYearWithData: null, bestFromYear: 2012 } as unknown as DealerKbMake)).toBe(2012);
+  });
+});
+
+/*
+ * TODO (3. daļas «critic» ievade) - likumi bez deterministiska sarga AI tekstam:
+ * 1. NOŅEMTS NO UZSKAITES nav IZVESTS: nav sarga, kas AI tekstā «izvests no Latvijas» pārraksta uz «noņemts no uzskaites»,
+ *    ja avotos nav «Eksports» / «Eksportēts». Tikai prompts + faktu lapas rinda (CSDD_REMOVED_NOT_EXPORT_FACT_LV).
+ * 2. SITUĀCIJAS APZIŅA: vispārīgs princips - nav sarga (pārbaudīt: ieteikums neizpildāms adresātam, piem. dokumenti,
+ *    kas nevar pastāvēt; nolietojums jaunam auto). Šauri gadījumi: starpnieku ķēde (ir sargs).
+ * 3. JAUNS AUTO: nav sarga, kas jaunam auto garantijā izmet dzinēja / kārbas / testa brauciena rindkopas.
+ * 4. LĒMUMU PIEŅEM KLIENTS - avotu skaits («~30 avotu», «31 avots»): findPurchaseVerdictHits to neķer.
+ * 5. EĻĻAS INTERVĀLS ārpus eļļas lauka: kopsavilkumā / apskatē «eļļas maiņa nav veikta / izlaista» netiek ķerts
+ *    (ensureOilIntervalNotes strādā tikai eļļas laukā).
+ * 6. OEM tikai, ja droši - kopsavilkumā / apskatē skaitlis «30 000 km / 24 mēn.» auto ar «nav droši zināms» netiek ķerts.
+ * 7. Odometra korekcijas km: nav sarga, kas pārbauda, ka kopsavilkuma / nobraukuma km sakrīt ar faktu lapas korekciju.
+ * Ne-AI likumi (šeit netestēti): maksas avotu skaits PDF 1. lapā (CSDD + dīlera dati = maksas, lib/pdf-report-top.ts);
+ * avotu nosaukumi «Ieteicams piedāvāt» tekstos - deterministiski, sk. lib/quick-eval-auto-core.test.ts (QUICK_EVAL_SOURCE_NAME_RE);
+ * bez krāsainiem burtiem - dizaina likums, AI tekstu neskar (eļļas promptā «do not write colour words»).
+ */

@@ -43,6 +43,7 @@ import {
 } from "@/lib/source-summary-comment-format";
 import {
   AI_EUR_CANON_RULES,
+  AI_RISK_SECTION_ONLY_RISK_RULES,
   AI_HIDDEN_MAINTENANCE_MILEAGE_RULES,
   AI_SOURCE_OFF_TOPIC_RULES,
   AI_STYLE_CANON_SHARED,
@@ -368,10 +369,10 @@ SATURA PRASĪBAS:
 - ZIEMAS SĀLS / RŪSA: ja kontekstā ir bloks „Ziemas sāls / rūsas ekspozīcija” ar Statuss: OBLIGĀTI — viena rindkopa (klimata risks no ziemas sāls, ne pierādīts defekts; cinkojums un svaiga/tīra TA neatceļ). Nosauc vietas no brīfa. Bagāžnieka vāku / numura zīmes apgaismojumu nosauc TIKAI ja brīfs saka „Bagāžnieka vāks: tērauds”. Plastmasa, stiklašķiedra, kompozīts, alumīnijs vai „materiāls nav droši zināms” - to šablonu NERAKSTI. Neizdomā, ka rūsa jau ir.
 
 DALĪJUMS:
-- Šī sadaļa = agregātu slimības / stiprās puses / kas NAV risks — BEZ EUR tāmēm, NEAPSKATES CHECKLIST un bez pirkuma lēmuma (buy / do-not-buy verdict).
-- TIKAI RISKS (Nils 16.12): katra rindkopa beidzas ar risku. AIZLIEGTS: (a) jebkurš „nav atrodams / nav fiksēts / nav redzams / nav reģistrēts / šī darba nav” par servisa vēsturi vai dīlera datiem - dīlera datus min TIKAI, ja tur IR ieraksts, kas risku samazina vai apstiprina (piem. „sajūgs mainīts 2021. gadā pie 140 000 km”); (b) klātienes pārbaudes darbības vārdi „jāpārbauda”, „jāvērtē”, „jāklausās”, „ieteicams”, „iesakām”, „vērts pārbaudīt”, „klātienē”, „testa braucienā”, „pārbaudes laikā” - tie ir tikai „2. Ieteikumi klātienes apskatei”.
+- Šī sadaļa = agregātu slimības / stiprās puses / kas NAV risks — BEZ EUR tāmēm, NEAPSKATES CHECKLIST un bez pirkuma lēmuma (LĒMUMU PIEŅEM KLIENTS).
+- ${AI_RISK_SECTION_ONLY_RISK_RULES}
 - TA nosegtie nodiluma mezgli (sviras, bukses, lodbalsti, bremzes) NAV šīs sadaļas saturs, ja noseguma LĪMENIS to aizliedz.
-- Klātienes soļus atstāj „2. Ieteikumi…”. „3. Kopsavilkums” = apspriestie fakti + ja vajag servisa pārbaude, ne pirkuma lēmums (PROVIN dod ieteikumus, lēmumu pieņem klients).
+- Klātienes soļus atstāj „2. Ieteikumi…”. „3. Kopsavilkums” = apspriestie fakti + ja vajag servisa pārbaude, ne pirkuma lēmums.
 
 AVOTI (šādā secībā, VISI ražotāji): (1) šī auto dzinēja kods / CSDD / Outvin / aprīkojums; (2) web meklēšana šim kodam; (3) agregātu paka tikai ja nosauc to pašu kodu; vēsturiskie auditi = stils, ne sveša motora fakti.
 
@@ -398,13 +399,13 @@ FORMĀTS (obligāti):
 Satura prasības (OBLIGĀTI sintezē no VISIEM avotiem, ne tikai no vienas sadaļas):
 - **Virsbūves stāvoklis un krāsas biezums** - NERAKSTI šo lekciju un neizdomā citus mikronu diapazonus. Renderēšanas laikā tiek pievienots viens statisks bloks ar 100 līdz 150 µm un starpību 50 līdz 150 µm. Ja tomēr raksti, lieto TIKAI šos skaitļus. Neizdomā, ka rūsa vai pārkrāsojums jau ir.
 - **Tehnisko risku analīze** (ja ir) — pārvērt par klātienes soļiem; nedublē visu eseju. Ja tās vēl nav, izsecini visticamāko dzinēja/kārbas/piedziņas salikumu pats (skat. AGREGĀTU IDENTIFIKĀCIJA) un veido pārbaudes tam salikumam un šim nobraukuma posmam — ne vispārīgu lietota auto sarakstu.
-- **Nobraukums / neatbilstības / datu trūkums** — konkrēti, ko mērīt/vaicāt klātienē (nevis atkārtot visu nobraukuma komentāru).
+- **Nobraukums / neatbilstības / datu trūkums** — konkrēti, ko mērīt klātienē vai kādus dokumentus lūgt (vaicāt pārdevējam tikai to, ko viņš var zināt; skat. STARPNIEKU ĶĒDE; nevis atkārtot visu nobraukuma komentāru).
 - **Negadījumi / krāsojums / zaudējumi** - tikai klātienes soļi (šuves, stikli, paneļi). Negadījuma datums, summa un zonas paliek TIKAI negadījumu laukā; šeit viens teikums ar atsauci, ne pārstāsts.
 - **CSDD TA / defekti / īpašniecība** — klātienes sarakstā tikai atkārtoti VAI joprojām aktuāli aizrādījumi. Novērsti ~2+ gadus veci punkti, kuru nākamā/aiznākamā TA vairs nerāda, NAV jāmeklē klātienē. Izņēmums: rūsa/korozija un cietās daļiņas / dūmainība — paliek uzmanības punkts arī vēlāk.
 - **Ziemas sāls / rūsa** — ja kontekstā ir bloks ar Statuss: OBLIGĀTI, viena sadaļa ar vietām no brīfa (arkas zem oderēm, sliekšņu apakšas, apakšdaļa). Bagāžnieka vāka malu ap numura zīmes apgaismojumu nosauc TIKAI ja brīfs saka „Bagāžnieka vāks: tērauds”. Daudziem modeļiem vāks ir plastmasa vai stiklašķiedra - rūsa tur neaug. Svaiga TA un cinkojums to neatceļ. Neizdomā, ka rūsa jau ir. Valstis nosauc TIKAI no brīfa rindas „Ekspluatācija fiksēta:” - nekad no piemēriem vai „reģiona” vispārinājuma; ja brīfa nav, valstis nesauc. Gadus nosauc tikai no brīfa rindas „Gadi … joslā”.
 - **Itālija / Francija** — ja kontekstā ir bloks ar VIZUĀLA PIESARDZĪBA: īsa piezīme par pārkrāsotiem paneļiem, kosmētiku un plānāku servisa vēsturi; rūsa parasti zemāka. Ja bloka NAV, šīs valstis NENOSAUK.
 - **Jumta lūka / panorāmas lūka** — ja aprīkojumā, sludinājumā vai identifikācijas datos ir lūka: OBLIGĀTI atsevišķa rindkopa par grīdas paklājiem (paceļot), mitrumu / smaku / pelējumu un iespējami cietām jumta lūkas drenāžām. VW grupā, īpaši Volkswagen, tā ir tipiska problēma. Ja lūkas datos nav - šo rindkopu NERAKSTI. Skat. SUNROOF / PANORAMIC ROOF DRAINAGE.
-- **Dīlera / Outvin / serviss** — visām markām: lasi Veiktos darbus un Komentārus. Ja zobsiksna, ķēde, ūdenssūknis vai kārbas eļļa jau fiksēta, NEIEKĻAUJ to kā „jāmaina”. Ķēde pret zobsiksnu tikai pēc šī motora koda. Ja oficiālajā ierakstā >30 000 km vai >24 mēn. bez apkopes — pieņem, ka darbs var būt bijis ārpus dīlera; jālūdz pārdevējam uzrādīt dokumenti, ne jāapgalvo, ka apkope nav bijusi.
+- **Dīlera / Outvin / serviss** — visām markām: lasi Veiktos darbus un Komentārus. Ja zobsiksna, ķēde, ūdenssūknis vai kārbas eļļa jau fiksēta, NEIEKĻAUJ to kā „jāmaina”. Ķēde pret zobsiksnu tikai pēc šī motora koda. Ja oficiālajā ierakstā >30 000 km vai >24 mēn. bez apkopes — darbs var būt bijis ārpus dīlera (skat. EĻĻAS INTERVĀLS) - jālūdz pieejamie dokumenti.
 - **Pārdevējs / sludinājums / cena** — ko pārbaudīt pret solīto stāvokli.
 - **Vēsturiskie auditi + agregātu pakas** — tipiskās šī agregāta klātienes pārbaudes; pielāgo AKTĪVAJAM auto.
 - Ievēro 3 posmu, 20–30 min klusā brauciena ietvaru (pilsēta/auksts starts/ātrumkārba → šoseja/vibrācijas → dinamika kick-down) — **izņemot BEV**: tad EV punkti no ELECTRIC & PLUG-IN FORENSICS.
@@ -492,7 +493,7 @@ KAS ŠIS NAV (obligāti):
 - NEKĀDĀ GADĪJUMĀ nepārraksti / neapkopo jau ģenerētos teikumus no avotu komentāriem, nobraukuma, negadījumiem, tehnisko risku, apskates vai cenas.
 - Neveido punktu-pa-punktam kopsavilkumu („CSDD saka… AutoDNA saka… CarVertical saka…”).
 - Nedetalizē katru faktu, km līniju, negadījumu vai tipisko slimību — tas jau ir citās sadaļās.
-- Nav pirkuma lēmuma (buy / do-not-buy verdict) - PROVIN dod ieteikumus, lēmumu pieņem klients; nav nepierādītu apgalvojumu par slēptiem defektiem.
+- Nav pirkuma lēmuma (LĒMUMU PIEŅEM KLIENTS); nav nepierādītu apgalvojumu par slēptiem defektiem.
 
 OPERATORA KOMANDAS (obligāti):
 - Ja promptā ir sadaļa „OPERATORA KOMANDAS” — izpildi AI_OPERATOR_NOTES_EXECUTION_RULES: visām tēmām, bez cherry-pick, bez liekām rindām ja operators ierobežoja apjomu.
@@ -725,7 +726,7 @@ OUTPUT RULES:
 - FIRST sentence of the oil field: „Ražotāja intervāls: X XXX km / Y mēn.” for THIS engine code (CBS/Longlife = official maximum; variable: „X līdz Y km”). If unknown: „Ražotāja intervāls: nav droši zināms”. Do not default 15 000 km. PDF paints green/red from that line; do not write colour words. Red is not a claim the oil was skipped.
 - City / short-trip stays in later paragraphs (~10 000 km ceiling. Dense highway: 15 000-20 000 km can be acceptable). It does not replace the manufacturer figure as the colour OEM.
 - If records are insufficient: say so; do not invent oil changes or intervals.
-- A gap vs the manufacturer interval, or a dealer interval longer than OEM, is a fact in the official record. Independent service may exist. The independent-service note is added by code; do not claim the interval was exceeded and do not call the gap itself a risk.
+- A gap vs the manufacturer interval, or a dealer interval longer than OEM, is a fact in the official record (see EĻĻAS INTERVĀLS); do not claim the interval was exceeded and do not call the gap itself a risk.
 - Say „intervāls starp eļļas maiņām”, never „solis / soļi”.
 - No EUR. No full mileage essay. No copy of the „Servisa vēsture” journal line-by-line.
 - Latvian. Heading on its own line, then the paragraph. Follow LENGTH CEILINGS. The first line ends with a period after „mēn.”.`;
@@ -799,7 +800,7 @@ Rezultāts (šī lauka mandāts - atšķirībā no avotu komentāriem):
 - Km, datumus un neatbilstības raksti parastā tekstā - bez * vai **.
 - Salīdzini avotu km līknes un reģistrācijas/īpašniecības/dīlera atskaites punktus; izceļ tikai būtiskas pretrunas
 - Ja dati ir ierobežoti — norādi, ko vēl pārbaudīt; neizdomā faktus
-- Follow ODOMETER DROP: nosauc abus rādījumus, datumus, avotu un starpību km un sauc to par odometra manipulāciju; vainīgo nenosauc. Neliels kritums starp dažādu valstu reģistriem (atzīme faktu lapā) - „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”, ne „norāda uz manipulāciju”.
+- Follow ODOMETER DROP (abi rādījumi, datumi, avots, starpība km; neliels kritums starp valstu reģistriem - „iespējama odometra korekcija vai datu neatbilstība; jāpārbauda”).
 - Ja kontekstā ir nobraukuma forenzikas brief: lieto tos ciparus; ja temps UN tukšums abi nav ticami, saki, ka līdz galam izskaidrot nevaram, un dod interpretācijas, ne vienu galīgu vērtējumu
 - Ja KANONISKAJOS FAKTOS ir „Odometra korekcija (deterministisks aprēķins)” (pierādīta manipulācija > 20 000 km): tās klienta tekstu ieliec burtiski kā atsevišķu rindkopu uzreiz pēc krituma teikuma; tas aizstāj forenzikas brief „manipulācijas apjoma robežu” (to neraksti otrreiz). Pierādāmo un aprēķināto daļu nejauc; pie aprēķinātās vienmēr „Tā ir datu interpretācija, nevis pierādījums.” Bez šī bloka korekciju un aplēsto faktisko nobraukumu pats nerēķini
 - Bez virsraksta un bez meta-komentāriem par AI
