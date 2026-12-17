@@ -15,6 +15,17 @@ import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import { fixMileageSourceDateMismatches } from "@/lib/mileage-source-date-guard";
+import { enforceOdometerLowReadingText } from "@/lib/odometer-isolated-low";
+
+/** 17.12 (Vivaro): odometra anomālija -> kanonisks teksts; «manipulāciju pazīmju nav» ārā. */
+export function applyOdometerLowReadingGuard(text: string, input: Pick<AiOrderContextInput, "sourceBlocks" | "vin">): string {
+  try {
+    const facts = buildCanonicalFacts({ vin: input.vin ?? null, sourceBlocks: input.sourceBlocks });
+    return enforceOdometerLowReadingText(text, facts.odometerLowReadings ?? [], { insertParagraph: 0 });
+  } catch {
+    return text;
+  }
+}
 
 /** 08.12 (BMW M340d): avota nosaukums + datums + km jābūt no viena ieraksta (deterministisks labojums). */
 export function applyMileageSourceDateGuard(text: string, input: Pick<AiOrderContextInput, "sourceBlocks" | "vin">): string {
@@ -65,7 +76,7 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
     temperature: 0.35,
   });
   // 16.12 (Nils): «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams».
-  const guarded = softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input));
+  const guarded = applyOdometerLowReadingGuard(softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input)), input);
   // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
   if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return guarded;
   const cleaned = stripDealerDataMentions(guarded);

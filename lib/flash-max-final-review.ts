@@ -11,6 +11,8 @@
 import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data";
 import { stripNegatedCountryMentions } from "@/lib/admin-ai-winter-salt-rust";
 import { findPurchaseVerdictHits, textHasPurchaseVerdict } from "@/lib/provin-banned-vocabulary";
+import { codeProtectedSentencesIn, findingTouchesProtected } from "@/lib/code-protected-sentences";
+import { COUNTRY_NEXT_STEP_TABLE, LV_UNREGISTERED_NEXT_STEP } from "@/lib/report-next-step-by-country";
 
 /** Viens izsaukums: atbildes griesti (ieskaitot domāšanu). Opus 5.5: 20 $ / 1M izejas tokenu. */
 export const FLASH_MAX_REVIEW_MAX_TOKENS = 8000;
@@ -127,8 +129,14 @@ FIND (only real problems, most important first):
 2. "fakts" - a field contradicts the CANONICAL FACTS (numbers, dates, km, owners, countries, recorded events).
 3. "nepamatots" - a claim with no basis in the facts or in other fields (invented service work, accidents, defects, rust, wrap film, physical inspection by PROVIN, warranties), or a wrong technical statement.
 4. "risks" - a technical risk that is clearly visible in the data (e.g. odometer rollback / mileage warning, recorded damage, import history, overdue oil interval stated in facts) but NOT mentioned in the field where the client would expect it (normally the technical risks or summary field).
-5. "verdikts" - a purchase decision in any field: telling the client to buy or not to buy, "we (do not) recommend purchasing", a final "verdict" / "conclusion" word. PROVIN gives recommendations (what to check in a service / in person); the client makes the decision. Replace with a neutral recommendation sentence built only from the facts already in that field.
+5. "verdikts" - a purchase decision in any field: telling the client to buy or not to buy, "we (do not) recommend purchasing", the words "slēdziens" / "verdikts". PROVIN gives recommendations (what to check in a service / in person); the client makes the decision. Replace with a neutral recommendation sentence built only from the facts already in that field. NOT a verdict (Nils 07.12 / 17.12): the summary's FIRST sentence is a code-generated conclusion of what the data shows («Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti…», «Datos būtiski trūkumi netika konstatēti…», «Datos ir punkti, kas jāpārbauda…», «Datos fiksēts nobraukuma samazinājums…») - never report it.
 6. "valoda" - only clear Latvian grammar errors or wrong terms that change meaning. Do not report style preferences.
+
+PROTECTED SENTENCES (17.12): sentences listed under "PROTECTED SENTENCES" in the user prompt were inserted by code from deterministic tables (conclusion, the one next step from the country document table, mileage rate sentence, timing drive sentence, odometer anomaly text, recall / dealer record sentences). NEVER report them, never put them in "find", never rewrite or delete them. Do not mark the country document table facts (e.g. Germany has no central mileage register - HU inspection reports and the service book come only from the previous owner or seller; Belgium Car-Pass) as "nepamatots".
+PROVIN RULES (17.12) - do not "fix" text towards breaking them:
+- summary: the conclusion is the FIRST paragraph; no closing «Kopsavilkums: …» line; exactly ONE next step (do not add CSDD number comparison or another country's document next to it); B2B summary has NO technical risk paragraph (do not report its absence as "risks"); no «pirms lēmuma par iegādi».
+- technical risks / inspection: no concrete typical-mileage ranges («150 000-200 000 km», «pie 120 000 km») - the wording is «šajā nobraukuma posmā var parādīties …»; no «Stiprās puses» section; no insurance / repair EUR amounts.
+- odometer: when the facts list «ODOMETRA ANOMĀLIJA», texts must not say «manipulāciju pazīmju nav» / «bez neatbilstībām»; the canonical anomaly text says «visticamāk, tā ir ieraksta kļūda, taču ieteicams pārbaudīt…» - do not make it more categorical («ievades kļūda» as a fact) or remove the advice.
 
 RULES:
 - NEVER introduce facts that are not in the CANONICAL FACTS or the SOURCE DATA: no new country, date, km, number, owner, event or equipment item in "replace". Text written by other agents (other fields, OTHER FILLED FIELDS) is NOT a source for a fix. If unsure, do not report.
@@ -176,7 +184,19 @@ export function buildFlashMaxReviewUserPrompt(
   const verdictBlock = verdictLines.length
     ? `\n\nPURCHASE VERDICT WORDS FOUND (deterministic check - report each as kind "verdikts"):\n${verdictLines.join("\n")}`
     : "";
-  return `CANONICAL FACTS (avotu dati - vienīgā patiesība):\n${facts}${sourceEvidence}${otherComments}\n\nGENERATED FIELDS (${fields.length}):\n${blocks.join("\n\n")}${verdictBlock}\n\nReturn the JSON object now.`;
+  const protectedLines = fields.flatMap((f) => codeProtectedSentencesIn(f.text).map((p) => `- field "${f.id}": "${p}"`));
+  const protectedBlock = protectedLines.length
+    ? `\n\nPROTECTED SENTENCES (inserted by code - NEVER report or change):\n${protectedLines.join("\n")}`
+    : "";
+  return `CANONICAL FACTS (avotu dati - vienīgā patiesība):\n${facts}\n\n${countryDocumentTableText()}${sourceEvidence}${otherComments}\n\nGENERATED FIELDS (${fields.length}):\n${blocks.join("\n\n")}${verdictBlock}${protectedBlock}\n\nReturn the JSON object now.`;
+}
+
+/** 17.12: valstu dokumentu tabula (tā pati, ko kopsavilkuma NĀKAMAIS SOLIS) - pārbaude to nesauc par nepamatotu. */
+export function countryDocumentTableText(): string {
+  const rows = [...Object.values(COUNTRY_NEXT_STEP_TABLE), LV_UNREGISTERED_NEXT_STEP].map(
+    (e) => `- ${e.iso}: ${e.document} - ${e.issuer}${e.obtainableWithoutSeller ? "" : " (bez pārdevēja nav iegūstams)"}`,
+  );
+  return `COUNTRY DOCUMENT TABLE (PROVIN verificēta tabula - atbalstīts fakts):\n${rows.join("\n")}`;
 }
 
 /** Valstu saknes (LV) - labojums nedrīkst ienest valsti, kuras nav ne datos, ne laukos (01.12, A11 „Somija”). */
@@ -284,6 +304,8 @@ export function parseFlashMaxReviewResponse(
     // 25.11: labojums pats nedrīkst ienest pirkuma verdiktu.
     if (textHasPurchaseVerdict(replace)) continue;
     if (find && !field.text.includes(find)) continue;
+    // 17.12: koda ieliktos kanoniskos teikumus (secinājums, nākamais solis, tempi, sadales piedziņa, odometrs) nemaina.
+    if (find && findingTouchesProtected(find, field.text)) continue;
     if (!find && kind !== "risks") continue;
     if (find && find.trim() === replace) continue;
     // 01.12 (A11): ieteikumi / „Ja …” teikumi nav nepamatoti fakti; labojums neievieš jaunas valstis / skaitļus.

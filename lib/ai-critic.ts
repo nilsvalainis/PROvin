@@ -34,6 +34,7 @@ import { UNTRUSTED_DATA_RULE, wrapUntrustedData } from "@/lib/ai-untrusted-data"
 import { estimateAiUsd } from "@/lib/ai-usage";
 import { checkTimingDriveText, type TimingDriveFact } from "@/lib/unit-facts/timing-drive";
 import { findRiskKmRangePhrases, suggestKmRangeSentence } from "@/lib/risk-km-range-guard";
+import { findingTouchesProtected } from "@/lib/code-protected-sentences";
 import { USD_TO_EUR_RATE } from "@/lib/currency-eur-convert";
 import {
   FLASH_MAX_REVIEW_MAX_FINDINGS,
@@ -151,6 +152,8 @@ export function criticFieldFindings(field: FlashMaxReviewField, ctx: CriticConte
   const taken = new Set<string>();
   const add = (f: DraftFinding) => {
     if (!f.find || taken.has(f.find) || !text.includes(f.find)) return;
+    // 17.12: koda ieliktie kanoniskie teikumi (nākamais solis ar Car-Pass u.c.) nav labojami.
+    if (findingTouchesProtected(f.find, text)) return;
     taken.add(f.find);
     out.push(f);
   };

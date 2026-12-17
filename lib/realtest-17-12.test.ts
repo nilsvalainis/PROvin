@@ -393,7 +393,10 @@ describe("7) kopsavilkums: bez pirkuma ievada, kanonisks secinājums, ≤ 1 000 
     expect(out).toContain("Car-Pass");
     expect(out.match(/3 000 km gadā/g)).toHaveLength(1);
     expect(out).toContain("2014. gadā. Pēc rakstura");
-    expect(out.length).toBeLessThanOrEqual(1000);
+    // 17.12 (4. kārta): agrāk ≤ 1 000 sanāca tikai tāpēc, ka DE soļa regex /T[ÜU]V/i ķēra «apTUVeni» un izmeta
+    // teikumu ar 36 143 km. Tagad teikums paliek; garumu tālāk ierobežo pārģenerēšana (G2 > 1 300).
+    expect(out).toContain("36 143 km");
+    expect(out.length).toBeLessThanOrEqual(1300);
     // idempotents
     expect(postprocessSummaryText(out, { variant: "PRIVĀTS", nextStep: COUNTRY_NEXT_STEP_TABLE.BE })).toBe(out);
   });

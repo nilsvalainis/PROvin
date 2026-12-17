@@ -20,6 +20,7 @@ import {
   formatRegistryCountryPeriodLine,
   type RegistryCountryPeriod,
 } from "@/lib/registry-country-periods";
+import { classifyLowOdometerReadings, odometerLowReadingSentenceLv, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 import { buildOilIntervalSeriesForBlock } from "@/lib/oil-change-interval-chart";
 import { buildEngineOilFactsLines, OIL_FACTS_SHEET_TITLE } from "@/lib/engine-oil-prompt-list";
 import {
@@ -307,6 +308,8 @@ export type CanonicalFacts = {
   rollbacks: OdometerRollbackBound[];
   /** Viens rādījums ārpus secības; AI to NEraksta kā korekciju (nobraukuma laukā max 1 neitrāls teikums). */
   suspectedEntryErrors: SuspectedEntryError[];
+  /** 17.12 (Vivaro): rādījumi zem iepriekšējā maksimuma pēc trajektorijas - izolēts zems / īsts samazinājums. */
+  odometerLowReadings?: OdometerLowReading[];
   /** 19.11: sludinājuma rādījums zem iepriekš fiksētā - atsevišķi no ievades kļūdām. */
   listingBelowRecorded?: ListingBelowRecordedFact[];
   /** j26: neticami rādījumi (< 1 000 km pēc > 1 gada), izslēgti no aprēķina un PDF. */
@@ -699,6 +702,14 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
   const isListingEntry = (e: SuspectedEntryError) =>
     isListingMileageSource({ sourceLabel: e.source, countryUnverified: false });
   const suspectedEntryErrors = suspectedOrListing.filter((e) => !isListingEntry(e));
+  // 17.12 (Vivaro): izolēts zems rādījums pēc trajektorijas (ne tikai «acīmredzami absurds») - tempos neņem.
+  const odometerLowReadings = classifyLowOdometerReadings(
+    mileageRows.flatMap((r) => {
+      const km = parseOdometerKm(r.odometer);
+      return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r) ? [{ date: r.date.trim(), km }] : [];
+    }),
+  );
+
   // 24.11 (Nils A): no tās pašas klasifikācijas kā PDF tabula (slieksnis > 1 000 km un > 2 %), ar abiem skaitļiem.
   const listingBelowRecorded: ListingBelowRecordedFact[] = tableClasses
     .filter((c) => c.class === "listing_below")
@@ -872,6 +883,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
         firstRegDate: firstReg.date || blocks.auto_records?.outvinReport?.vehicleInfo?.firstRegistration?.trim() || "",
         excludeKeys: new Set([
           ...suspectedEntryErrors.map((e) => `${e.km}|${e.date.trim()}`),
+          ...odometerLowReadings.filter((l) => l.kind === "isolated_low").map((l) => `${l.km}|${l.date}`),
           ...implausibleReadings.map((r) => `${parseOdometerKm(r.odometer) ?? 0}|${r.date.trim()}`),
         ]),
         countryAt: (t) => countryAtFromPeriods(countryPeriods, t),
@@ -886,6 +898,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     ),
     rollbacks,
     suspectedEntryErrors,
+    odometerLowReadings,
     listingBelowRecorded,
     csddUndatedOdometer: csddUndated,
     implausibleReadings,
@@ -1078,6 +1091,11 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
     if (facts.odometerCorrection) lines.push(...formatOdometerCorrectionFactLines(facts.odometerCorrection));
   }
 
+  for (const l of facts.odometerLowReadings ?? []) {
+    lines.push(
+      `- ODOMETRA ANOMĀLIJA (${l.kind === "isolated_low" ? "izolēts zems rādījums - secība atgriežas iepriekšējā līknē" : "īsts samazinājums - secība turpinās no zemākā līmeņa"}; kanonisks teksts, raksti burtiski; «manipulāciju pazīmju nav» / «bez neatbilstībām» AIZLIEGTS): ${odometerLowReadingSentenceLv(l)}`,
+    );
+  }
   for (const e of facts.suspectedEntryErrors) {
     lines.push(
       `- ${SUSPECTED_ENTRY_ERROR_LINE_PREFIX}: ${e.date}, ${formatForensicsInt(e.km)} km, ${e.source}`,
