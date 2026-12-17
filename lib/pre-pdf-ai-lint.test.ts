@@ -45,3 +45,15 @@ describe("C11 AI komentāru likumi pirms PDF (PRO audits 06.11)", () => {
     expect(ids([{ label: "Tirgus", text: "Cena 8 390 €, 2 minūtes, 12 miljoni." }])).toEqual([]);
   });
 });
+
+describe("C12 sadales piedziņa pirms PDF (17.12, D)", () => {
+  it("ar roku labots lauks ar «ķēde» pret tabulas zobsiksnu -> E", async () => {
+    const { checkAiCommentLint } = await import("@/lib/pre-pdf-ai-lint");
+    const { lookupTimingDrive } = await import("@/lib/unit-facts/timing-drive");
+    const flags = checkAiCommentLint([{ label: "Apskate", text: "CGGA sadales ķēdes troksnis aukstā startā jāklausās." }], {
+      totalLossFound: false,
+      timing: { engineCode: "CGGA", timingDrive: lookupTimingDrive("CGGA") },
+    });
+    expect(flags.some((f) => f.id === "c12_timing_drive" && f.level === "E")).toBe(true);
+  });
+});
