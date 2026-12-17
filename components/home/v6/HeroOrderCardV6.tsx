@@ -42,8 +42,6 @@ import styles from "./hero-v6.module.css";
 import consentStyles from "@/components/dealer-consent/dealer-consent.module.css";
 import { DealerConsentField } from "@/components/dealer-consent/DealerConsentField";
 import { dealerConsentErrorText } from "@/lib/dealer-data-consent";
-import { HeroInvoiceBuyer } from "@/components/home/v6/HeroInvoiceBuyer";
-import type { HeroBuyerType, HeroCompanyErrors, HeroCompanyFields } from "@/lib/hero-invoice-buyer";
 
 const SAMPLE_BY_ID: Partial<Record<Tp5MobileServiceId, string>> = {
   audits: TP5_AUDITS_SAMPLE_REPORT_HREF,
@@ -119,17 +117,9 @@ type Props = {
    */
   dealerConsent?: { checked: boolean; text: string; onChange: (checked: boolean) => void; errorTick?: number } | null;
   /**
-   * «Steidzami» piepirkums (Nils 05.12, makets 3c). `quote` null - opciju nerāda (izslēgts / limits pilns / MINI).
-   * Nekas netiek pievienots bez klienta klikšķa.
+   * «Steidzami» piepirkums (Nils 05.12; 17.12 makets M1: divas radio rindas virs pogas, «Standarta» iepriekš izvēlēta).
+   * `quote` null - opciju nerāda (izslēgts / limits pilns / MINI). Nekas netiek pievienots bez klienta klikšķa.
    */
-  /** Rēķina saņēmējs (Nils 09.12, makets 7A). Nav padots - bloks netiek rādīts. */
-  buyer?: {
-    type: HeroBuyerType;
-    onTypeChange: (type: HeroBuyerType) => void;
-    fields: HeroCompanyFields;
-    errors: HeroCompanyErrors;
-    onFieldChange: (key: keyof HeroCompanyFields, value: string) => void;
-  } | null;
   urgent?: {
     product: UrgentProduct;
     quote: { phase: UrgentPhase; priceCents: number } | null;
@@ -153,7 +143,6 @@ export function HeroOrderCardV6({
   dealerNotice = null,
   dealerConsent = null,
   urgent = null,
-  buyer = null,
 }: Props) {
   const locale = useLocale();
   const copy = getHomeV6HeroCopy(locale);
@@ -209,12 +198,7 @@ export function HeroOrderCardV6({
   const dealerBlocked = activeId === "dealer" && dealerNotice?.kind === "blocked";
   /** Ķeksis tikai dīlera datiem (ne bloķētai markai). */
   const consentShown = activeId === "dealer" && !dealerBlocked && dealerConsent != null;
-  const [urgentOpen, setUrgentOpen] = useState(false);
   const uid = useId();
-  /** Cits produkts / opcija pazudusi - panelis aizveras. */
-  useEffect(() => {
-    if (!urgentQuote) setUrgentOpen(false);
-  }, [urgentQuote]);
 
   return (
     <div
@@ -394,36 +378,34 @@ export function HeroOrderCardV6({
         </div>
       </div>
 
-      <div className={styles.turn} data-urgent-turn>
-        <span>
-          ⏱ {copy.turnaround} <b>{turnValue}</b>
-        </span>
-        {urgentQuote ? (
-          <>
-            <i className={styles.sep} aria-hidden />
-            <button
-              type="button"
-              className={`${styles.urgentBtn}${urgentOpen ? ` ${styles.urgentOpen}` : ""}${urgentOn ? ` ${styles.urgentAdded}` : ""}`}
-              aria-expanded={urgentOpen}
-              aria-controls={`${uid}-urgent`}
-              onClick={() => setUrgentOpen((v) => !v)}
-              data-urgent-toggle
-            >
-              {urgentOn ? `${urgentCopy.toggle} ✓` : `${urgentCopy.toggle}?`}
-              <i aria-hidden />
-            </button>
-          </>
-        ) : null}
-      </div>
-      {urgentQuote && urgentProduct ? (
-        <div
-          id={`${uid}-urgent`}
-          className={`${styles.urgentPanel}${urgentOpen ? ` ${styles.urgentPanelOpen}` : ""}`}
-          inert={!urgentOpen || undefined}
-          data-urgent-panel={urgentOpen ? "open" : "closed"}
-        >
-          <div>
-            <div className={styles.uBox}>
+      {urgentQuote ? null : (
+        <div className={styles.turn} data-urgent-turn>
+          <span>
+            ⏱ {copy.turnaround} <b>{turnValue}</b>
+          </span>
+        </div>
+      )}
+      <div className={`${styles.expand} ${styles.expandCta}`} inert={fieldsHidden || undefined}>
+        <div className={styles.expandInner}>
+          {globalError ? (
+            <p className={tp5Styles.checkoutError} role="alert">
+              {globalError}
+            </p>
+          ) : null}
+          {consentShown && dealerConsent ? (
+            <DealerConsentField
+              tone="dark"
+              className={styles.consent}
+              checkedClassName={styles.consentOn}
+              checked={dealerConsent.checked}
+              text={dealerConsent.text}
+              errorText={dealerConsentErrorText(locale)}
+              errorTick={dealerConsent.errorTick ?? 0}
+              onChange={dealerConsent.onChange}
+            />
+          ) : null}
+          {urgentQuote && urgentProduct ? (
+            <div className={styles.uBox} data-urgent-panel="open">
               <div className={styles.uChoices} role="radiogroup" aria-label={urgentCopy.toggle}>
                 <button
                   type="button"
@@ -461,30 +443,7 @@ export function HeroOrderCardV6({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      ) : null}
-
-      <div className={`${styles.expand} ${styles.expandCta}`} inert={fieldsHidden || undefined}>
-        <div className={styles.expandInner}>
-          {globalError ? (
-            <p className={tp5Styles.checkoutError} role="alert">
-              {globalError}
-            </p>
           ) : null}
-          {consentShown && dealerConsent ? (
-            <DealerConsentField
-              tone="dark"
-              className={styles.consent}
-              checkedClassName={styles.consentOn}
-              checked={dealerConsent.checked}
-              text={dealerConsent.text}
-              errorText={dealerConsentErrorText(locale)}
-              errorTick={dealerConsent.errorTick ?? 0}
-              onChange={dealerConsent.onChange}
-            />
-          ) : null}
-          {buyer ? <HeroInvoiceBuyer copy={copy.invoice} {...buyer} /> : null}
           <div className={`${tp5Styles.ctaWrap} ${styles.cta}`}>
             <button
               type="button"

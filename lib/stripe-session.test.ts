@@ -206,6 +206,32 @@ describe("stripe-session - uzņēmuma rekvizīti no Stripe lapas", () => {
     expect(f.customerName).toBeNull();
   });
 
+  it("uzņēmums tikai ar reģ. nr. (bez PVN nr.): nosaukums iet rēķina pircējā, ne personā", () => {
+    const f = getOrderFieldsFromSession(stripeSession({ name: "TEST SIA", companyReg: "40000000000" }));
+    expect(f.companyName).toBe("TEST SIA");
+    expect(f.companyReg).toBe("40000000000");
+    expect(f.companyVat).toBeNull();
+    expect(f.customerName).toBeNull();
+  });
+
+  it("jaunā kartīte (bez formas metadata): viss uzņēmuma komplekts nāk no Stripe lapas", () => {
+    const f = getOrderFieldsFromSession(
+      stripeSession({
+        name: "SIA Piemērs",
+        taxIds: [{ type: "eu_vat", value: "LV40000000001" }],
+        companyReg: "40000000001",
+        address: { line1: "Piemēra iela 5", line2: "", city: "Tukums", postal_code: "LV-3101", country: "LV", state: "" },
+        metadata: { vin: "WBAFF41000L090020" },
+      }),
+    );
+    expect(f).toMatchObject({
+      companyName: "SIA Piemērs",
+      companyReg: "40000000001",
+      companyVat: "LV40000000001",
+      companyAddress: "Piemēra iela 5, LV-3101 Tukums, LV",
+    });
+  });
+
   it("bez uzņēmuma - kā līdz šim: vārds ir persona, uzņēmuma lauku nav", () => {
     const f = getOrderFieldsFromSession(stripeSession({ name: "Testa Persona" }));
     expect(f.customerName).toBe("Testa Persona");

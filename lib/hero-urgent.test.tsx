@@ -31,19 +31,21 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
   it("nav WhatsApp / tālruņa; izslēgts vai limits pilns - «Steidzami» nerāda vispār", () => {
     for (const urgent of [null, { product: "audits", quote: null, selected: false, onSelect: () => undefined }]) {
       const html = render({ urgent });
-      expect(html).not.toContain("data-urgent-toggle");
+      expect(html).not.toContain("data-urgent-choice");
       expect(html).not.toContain("data-urgent-panel");
       expect(html).not.toMatch(/WhatsApp|29 502 039|tel:/);
       expect(text(html)).toContain("Izpilde 24-72 h");
     }
   });
 
-  it("pieejams, nav izvēlēts: standarta termiņš, poga 99,99 €, panelis aizvērts, abas izvēles ar cenām", () => {
+  it("pieejams, nav izvēlēts: abas radio rindas redzamas uzreiz (bez klikšķa), poga 99,99 €", () => {
     const html = render({ urgent: { product: "audits", quote: quoteA, selected: false, onSelect: () => undefined } });
     const t = text(html);
-    expect(html).toContain("data-urgent-toggle");
-    expect(html).toContain('data-urgent-panel="closed"');
-    expect(t).toContain("Izpilde 24-72 h");
+    expect(html).not.toContain("data-urgent-toggle");
+    expect(html).not.toContain("inert");
+    expect(html).toContain('data-urgent-panel="open"');
+    // Izpilde rinda nedublē termiņu, kad radio rindas to jau rāda.
+    expect(html).not.toContain("data-urgent-turn");
     // Virsraksts = izvēles nosaukums, termiņš zem tā; standartam «Iekļauts»; atmaksas teikums tikai pie «Steidzami».
     expect(t).toMatch(/Standarta 24-72 h Iekļauts/);
     expect(t).toMatch(/Steidzami Šodien līdz 24:00 Ja nepaspēsim, piemaksu atmaksāsim automātiski\. \+19,99 €/);
@@ -51,23 +53,24 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
     expect(t.split("Ja nepaspēsim").length - 1).toBe(1);
     const std = html.slice(html.indexOf('data-urgent-choice="standard"'), html.indexOf('data-urgent-choice="urgent"'));
     expect(std).not.toContain("Ja nepaspēsim");
-    // 05.12 Nils: aicinājums «Steidzami?» saitē; izvēles panelī jautājuma zīmes nav.
-    expect(html).toContain(">Steidzami?<");
+    // M1 (17.12): nav «Steidzami?» saites, nav lielo burtu, tikai divas rindas.
+    expect(html).not.toContain("Steidzami?");
     const panel = html.slice(html.indexOf("data-urgent-panel"));
     expect(panel).not.toContain("?");
     expect(t).toContain("99,99 €");
     expect(t).not.toContain("119,98 €");
     expect(html).toMatch(/aria-checked="true"[^>]*data-urgent-choice="standard"/);
-    // Izvēle ir virs pasūtīšanas pogas.
-    expect(html.indexOf("data-urgent-panel")).toBeGreaterThan(-1);
-    expect(html.indexOf("data-urgent-panel")).toBeLessThan(html.indexOf("PASŪTĪT PROVIN AUDITU"));
+    // Izvēle ir tieši virs pasūtīšanas pogas.
+    const panelAt = html.indexOf("data-urgent-panel");
+    expect(panelAt).toBeGreaterThan(-1);
+    expect(panelAt).toBeLessThan(html.indexOf("PASŪTĪT PROVIN AUDITU"));
+    expect(html.slice(panelAt, html.indexOf("PASŪTĪT PROVIN AUDITU"))).not.toMatch(/<input|type="checkbox"/);
   });
 
-  it("izvēlēts: «Steidzami ✓», Izpilde «šodien», poga 119,98 €", () => {
+  it("izvēlēts: «Steidzami» radio atzīmēts, poga 119,98 €", () => {
     const html = render({ urgent: { product: "audits", quote: quoteA, selected: true, onSelect: () => undefined } });
     const t = text(html);
-    expect(t).toContain("Steidzami ✓");
-    expect(t).toContain("Izpilde šodien");
+    expect(t).not.toContain("✓");
     expect(t).toContain("119,98 €");
     expect(html).toMatch(/aria-checked="true"[^>]*data-urgent-choice="urgent"/);
   });
@@ -83,7 +86,6 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
     const t = text(html);
     expect(t).toMatch(/Steidzami Rīt līdz 12:00 .* \+4,99 €/);
     expect(t).toMatch(/Standarta līdz 24 h Iekļauts/);
-    expect(t).toContain("Izpilde rīt līdz 12:00");
     const m = /PASŪTĪT DĪLERA DATUS (\d+),(\d{2}) €/.exec(t);
     expect(m).not.toBeNull();
     expect([2498, 2998]).toContain(Number(m![1]) * 100 + Number(m![2]));
@@ -91,13 +93,12 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
 
   it("MINI - steidzamības nav", () => {
     const html = render({ activeId: "mini", urgent: null });
-    expect(html).not.toContain("data-urgent-toggle");
+    expect(html).not.toContain("data-urgent-choice");
   });
 
   it("izvēle cita produkta kartītē netiek rādīta (audits izvēle dīlera kartītē)", () => {
     const html = render({ activeId: "dealer", urgent: { product: "audits", quote: quoteA, selected: true, onSelect: () => undefined } });
-    expect(html).not.toContain("data-urgent-toggle");
-    expect(text(html)).not.toContain("Steidzami ✓");
+    expect(html).not.toContain("data-urgent-choice");
   });
 
   it("AUDITS no 13.12 pēc robežlaika: «Rīt līdz 12:00» zem «Steidzami», Izpilde «rīt līdz 12:00»", () => {
@@ -106,6 +107,5 @@ describe("HeroOrderCardV6 «Steidzami»", async () => {
     });
     const t = text(html);
     expect(t).toMatch(/Steidzami Rīt līdz 12:00 .* \+19,99 €/);
-    expect(t).toContain("Izpilde rīt līdz 12:00");
   });
 });

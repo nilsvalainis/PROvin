@@ -267,11 +267,12 @@ export function getOrderFieldsFromSession(session: Stripe.Checkout.Session): {
    * nosaukums, nevis persona - tas iet rēķina pircējā, kontaktpersona paliek no formas.
    */
   const stripeTaxIds = getStripeCustomerTaxIds(session);
-  const stripeBusiness = stripeTaxIds.length > 0;
   const stripeName = session.customer_details?.name?.trim() || null;
   const stripeCompanyReg =
     getCustomFieldValue(session, COMPANY_REG_FIELD_KEY)?.replace(/\s+/g, " ").trim().slice(0, COMPANY_REG_FIELD_MAX) ||
     null;
+  /** Uzņēmuma reģ. nr. lauks (17.12: forma kartītē noņemta) arī liecina par uzņēmumu, ja PVN nr. nav ievadīts. */
+  const stripeBusiness = stripeTaxIds.length > 0 || stripeCompanyReg != null;
 
   return {
     vin: meta("vin") ?? getCustomFieldValue(session, "vin"),
