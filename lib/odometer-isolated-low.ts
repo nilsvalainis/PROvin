@@ -183,32 +183,34 @@ export function missingDigitCandidate(r: OdometerLowReading): number | null {
 }
 
 /**
- * Kanonisks klienta teksts (kopsavilkums, nobraukuma lauks): fakts + vairākas versijas ar intensitāti, bez «visticamāk».
+ * Kanonisks klienta teksts (kopsavilkums, nobraukuma lauks).
+ * 17.12 (Nils, labojums): zems rādījums pēc augstākiem (citi avoti / valstis), vēlāk atkal augsti - AR AUGSTU
+ * TICAMĪBU odometra korekcija (pirmā versija ar intensitāti); ieraksta kļūda / mēraparāta nomaiņa tikai kā mazāk
+ * ticamas alternatīvas («nevar pilnībā izslēgt»). Nekad «visticamāk ievades kļūda».
  */
 export function odometerLowReadingSentenceLv(r: OdometerLowReading): string {
   const head = `${r.date} rādījums (${fmtKm(r.km)} km) ir par ${fmtKm(r.prevKm - r.km)} km zemāks nekā ${r.prevDate} ierakstā (${fmtKm(r.prevKm)} km).`;
-  const versions: string[] = [];
+  const corr =
+    r.t != null && r.nextT != null && r.nextKm != null && r.nextT > r.t
+      ? (() => {
+          const y = r.nextKm! - r.km;
+          const z = roundRate(y / ((r.nextT! - r.t!) / YEAR_MS));
+          return `Ar augstu ticamību tā ir odometra korekcija pirms ${monthYear(r.t!)} - no ${monthYear(r.t!)} līdz ${monthYear(r.nextT!)} rādījums pieaudzis par ${fmtKm(y)} km (~${fmtKm(z)} km gadā), un faktiskais nobraukums var būt ievērojami lielāks par rādīto.`;
+        })()
+      : `Ar augstu ticamību tā ir odometra korekcija pirms ${r.t != null ? monthYear(r.t) : r.date} - faktiskais nobraukums var būt ievērojami lielāks par rādīto.`;
+  const alts: string[] = [];
   const k = missingDigitCandidate(r);
   if (k != null && r.t != null && r.prevT != null && r.nextT != null && r.nextKm != null) {
     const a = roundRate((k - r.prevKm) / ((r.t - r.prevT) / YEAR_MS));
     const b = roundRate((r.nextKm - k) / ((r.nextT - r.t) / YEAR_MS));
     const [lo, hi] = a <= b ? [a, b] : [b, a];
-    versions.push(
-      `ieraksta kļūda - ja faktiskais rādījums bija ap ${fmtKm(k)} km, secība ir vienmērīga (${lo === hi ? fmtKm(lo) : `${fmtKm(lo)}-${fmtKm(hi)}`} km gadā)`,
+    alts.push(
+      `ieraksta kļūdu (ja faktiskais rādījums bija ap ${fmtKm(k)} km, secība būtu vienmērīga - ${lo === hi ? fmtKm(lo) : `${fmtKm(lo)}-${fmtKm(hi)}`} km gadā)`,
     );
   }
-  if (r.t != null && r.nextT != null && r.nextKm != null && r.nextT > r.t) {
-    const y = r.nextKm - r.km;
-    const z = roundRate(y / ((r.nextT - r.t) / YEAR_MS));
-    versions.push(
-      `odometra korekcija pirms ${monthYear(r.t)} - tad no ${monthYear(r.t)} līdz ${monthYear(r.nextT)} rādījums pieaudzis par ${fmtKm(y)} km (~${fmtKm(z)} km gadā), un faktiskais nobraukums var būt ievērojami lielāks par rādīto`,
-    );
-  } else {
-    versions.push(`odometra korekcija pirms ${r.t != null ? monthYear(r.t) : r.date} - tad faktiskais nobraukums var būt ievērojami lielāks par rādīto`);
-  }
-  versions.push("mēraparāta nomaiņa vai remonts ap šo laiku");
+  alts.push("mēraparāta nomaiņu vai remontu ap šo laiku");
   const period = `${r.prevT != null ? monthYear(r.prevT) : r.prevDate}-${r.nextT != null ? monthYear(r.nextT) : r.t != null ? monthYear(r.t) : r.date}`;
-  return `${head} Datos nav pierādījumu, kas apstiprinātu vai izslēgtu kādu no iespējamajiem skaidrojumiem: ${versions.join("; ")}. Ieteicams pieprasīt servisa un apskašu dokumentus par periodu ${period} un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.`;
+  return `${head} ${corr} Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt: ${alts.join(", ")}. Ieteicams pieprasīt servisa un apskašu dokumentus par periodu ${period} un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.`;
 }
 
 /** Apgalvojumi «nav anomāliju», kas ir aizliegti, ja anomālija IR. */

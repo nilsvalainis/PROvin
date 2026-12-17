@@ -29,6 +29,10 @@ import { dealerAccidentZoneDetail, dealerMajorAssembliesInWork, isAccidentRepair
 import { formatServiceWorksLines } from "@/lib/service-works-lines";
 import { polishDealerWorkLineLv } from "@/lib/dealer-work-lv-polish";
 import { parseFactoryEquipmentPaste, parseGmGluedRpoLines } from "@/lib/factory-equipment-paste-parse";
+import { buildPdfMileageHistoryChartSvg, buildPdfMileageHistoryModel } from "@/lib/pdf-mileage-history";
+import { analyzeUnifiedMileageAnomalies, type UnifiedMileageRow } from "@/lib/unified-mileage";
+import { findObviousLowMileageIndices } from "@/lib/mileage-obvious-outliers";
+import { AI_ODOMETER_DROP_RULES } from "@/lib/provin-style-canon";
 import { OIL_NOT_SKIPPED_NOTE, compactOilNoteDates, ensureOilIntervalNotes, oilGenericRecordsNote } from "@/lib/oil-interval-dealer-notes";
 
 // BMW: 230 000 km (DE) -> 21.08.2023 215 078 km LV, tā paša rādījuma dublikāts 22.08.2023, tad aug.
@@ -291,5 +295,76 @@ describe("11) eļļas piebildes: viena atruna, datumi kompakti", () => {
     expect(oilGenericRecordsNote("lv", dates)).toContain("5 dīlera ieraksti bez detalizēta darbu apraksta (03.2016, 11.2016, 06.2017, 02.2018, 09.2018)");
     const many = Array.from({ length: 12 }, (_, i) => `01.${String((i % 12) + 1).padStart(2, "0")}.${2014 + Math.floor(i / 3)}`);
     expect(compactOilNoteDates(many)).toBe("2014-2017");
+  });
+});
+
+describe("Nila labojums 17.12: Vivaro zems rādījums = korekcija (augsta ticamība), grafikā kā anomālija", () => {
+  const row = (so: number, date: string, iso: string, km: number, src: string, country: string): UnifiedMileageRow =>
+    ({ date, odometer: String(km), country, sortableTime: Date.parse(iso), sourceOrder: so, sourceLabel: src }) as UnifiedMileageRow;
+  const VIV = [
+    row(0, "08.08.2018", "2018-08-08", 148_053, "OFICIĀLĀ DĪLERA DATI", "Vācija"),
+    row(1, "20.03.2020", "2020-03-20", 90_409, "CSDD ārvalstu", "Vācija"),
+    row(2, "16.03.2022", "2022-03-16", 214_553, "CSDD ārvalstu", "Vācija"),
+    row(3, "10.04.2024", "2024-04-10", 254_062, "CSDD ārvalstu", "Vācija"),
+  ];
+
+  it("grafikā punkts ir un ir marķēts kā kritums (nav izfiltrēts kā ievades kļūda)", () => {
+    const m = buildPdfMileageHistoryModel(VIV);
+    expect(m.dropOrders.has(1)).toBe(true);
+    expect(m.entryErrorOrders.has(1)).toBe(false);
+    expect(m.analysis.chartExcludeSourceOrders.has(1) && !m.dropOrders.has(1)).toBe(false);
+    const svg = buildPdfMileageHistoryChartSvg(VIV, m);
+    expect(svg).not.toBe("");
+    expect(m.drops.map((d) => d.toKm)).toContain(90_409);
+  });
+
+  it("tā paša avota zems rādījums starp tuviem (≤ 6 mēn.) - ievades kļūda (kā līdz šim)", () => {
+    const same = [
+      row(0, "10.01.2020", "2020-01-10", 150_000, "OFICIĀLĀ DĪLERA DATI", "Vācija"),
+      row(1, "15.03.2020", "2020-03-15", 90_000, "OFICIĀLĀ DĪLERA DATI", "Vācija"),
+      row(2, "20.05.2020", "2020-05-20", 156_000, "OFICIĀLĀ DĪLERA DATI", "Vācija"),
+    ];
+    expect(analyzeUnifiedMileageAnomalies(same).dataEntryErrorSourceOrders.has(1)).toBe(true);
+  });
+
+  it("dīlera vāks: krasi zems rādījums ar tālu atgriešanos nav izmests; 0 km un tuvs - izmests", () => {
+    const Y = 365 * 24 * 3600 * 1000;
+    expect(findObviousLowMileageIndices([{ km: 150_000, time: 0 }, { km: 40_000, time: 1.5 * Y }, { km: 214_000, time: 3.5 * Y }]).size).toBe(0);
+    expect(findObviousLowMileageIndices([{ km: 94_000, time: 0 }, { km: 0, time: 2 * Y }, { km: 96_000, time: 2.1 * Y }]).has(1)).toBe(true);
+    expect(findObviousLowMileageIndices([{ km: 94_000, time: 0 }, { km: 9_400, time: 0.1 * Y }, { km: 96_000, time: 0.2 * Y }]).has(1)).toBe(true);
+  });
+
+  it("teksts sāk ar korekcijas versiju (augsta ticamība), ieraksta kļūda tikai kā mazāk ticama", () => {
+    const lows = classifyLowOdometerReadings([
+      { date: "08.08.2018", km: 148_053, source: "DE dīleris" },
+      { date: "20.03.2020", km: 90_409, source: "CSDD ārvalstu" },
+      { date: "16.03.2022", km: 214_553, source: "CSDD ārvalstu" },
+      { date: "10.04.2024", km: 254_062, source: "CSDD ārvalstu" },
+    ]);
+    const t = odometerLowReadingSentenceLv(lows[0]!);
+    const body = t.slice(t.indexOf("(148 053 km).") + 14);
+    expect(body.startsWith("Ar augstu ticamību tā ir odometra korekcija pirms 03.2020")).toBe(true);
+    expect(t.indexOf("ieraksta kļūdu")).toBeGreaterThan(t.indexOf("odometra korekcija"));
+    expect(t).toContain("nevar pilnībā izslēgt");
+    expect(t).not.toMatch(/visticamāk/);
+    for (const s of ["Ar augstu ticamību tā ir odometra korekcija pirms 03.2020 - no", "Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt: x."]) {
+      expect(isCodeProtectedSentence(s)).toBe(true);
+    }
+  });
+
+  it("kanons un secinājums - kā pirms 4. kārtas (18.11): kritums = manipulācija, «nobraukuma samazinājums»", () => {
+    expect(AI_ODOMETER_DROP_RULES).toMatch(/Kritums ir „odometra manipulācija”/);
+    expect(AI_ODOMETER_DROP_RULES).toContain("AR AUGSTU TICAMĪBU odometra korekcija");
+    const s = reportClosingSignalsFromFacts({
+      rollbacks: [{ fromKm: 230000, toKm: 215078, fromCountry: "Vācija", toCountry: "Latvija" }],
+      odometerAnomaly: false,
+      carverticalMileageWarning: false,
+      registryStatusLines: [],
+      reportIncidentCount: 0,
+      damageEvidence: { total: 0, hasDealerBodyOrGlassWork: false, rows: [] },
+      suspectedEntryErrors: [],
+      alertBannerTexts: [],
+    });
+    expect(resolveReportClosing(s).sentence).toMatch(/^Datos fiksēts nobraukuma samazinājums pēc ievešanas Latvijā \(230 000 -> 215 078 km\)/);
   });
 });

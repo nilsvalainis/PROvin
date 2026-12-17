@@ -55,7 +55,7 @@ describe("PDF nobraukuma vēsture (maketa v4 A)", () => {
     const { mileageHtml } = buildReportHistoryTablesHtml(lvResiduePayload({ auctions: true }));
     expect(mileageHtml).toContain("pdf-mh-alert");
     // 3 kritumi - kopīgs saraksts (maketa A), lielākais pirmais.
-    expect(mileageHtml).toContain("<span>Anomālijas - sk. skaidrojumu</span> (3)");
+    expect(mileageHtml).toContain("<span>Nobraukuma kritumi</span> (3)");
     // Austrijas rādījums ir kritums pret Latvijas CSDD, nevis otrādi.
     expect(mileageHtml).toContain(">-132 400<");
     expect(rowHtml(mileageHtml, "02.10.2021")).toContain("pdf-mh-row--drop");
@@ -230,9 +230,9 @@ describe("tulkojumi un krāsas", () => {
   const doc = `<html lang="lv"><body>${mileageHtml}${incidentsHtml}</body></html>`;
 
   it.each([
-    ["en", ["Anomalies - see explanation", "First reading", "Average per year", "Change", "entry error", "Damage amount"]],
-    ["ru", ["Аномалии - см. пояснение", "Первое показание", "Разница", "ошибка ввода", "Сумма ущерба"]],
-    ["de", ["Anomalien - siehe Erläuterung", "Erste Ablesung", "Differenz", "Eingabefehler", "Schadensbetrag"]],
+    ["en", ["Mileage drops", "First reading", "Average per year", "Change", "entry error", "Damage amount"]],
+    ["ru", ["Падения пробега", "Первое показание", "Разница", "ошибка ввода", "Сумма ущерба"]],
+    ["de", ["Rückgänge des Kilometerstands", "Erste Ablesung", "Differenz", "Eingabefehler", "Schadensbetrag"]],
   ] as const)("%s", (lang, expected) => {
     const out = applyClientReportSweepTranslations(doc, lang);
     for (const t of expected) expect(out).toContain(t);
@@ -308,9 +308,8 @@ describe("krituma bloks (maketa A)", () => {
     expect(c.estimate.skippedReason).toBe("short_gap");
     const a = alertOf(buildReportHistoryTablesHtml(p).mileageHtml);
     expect(a).toContain(`<p class="pdf-mh-alert-num tabular">-39 509 km</p>`);
-    expect(a).toContain(">Anomālija - sk. skaidrojumu<");
-    // 17.12 (Nils): neitrāla birka - bez «iespējama odometra korekcija» (versijas ir nobraukuma komentārā).
-    expect(a).not.toContain("iespējama odometra korekcija");
+    expect(a).toContain(">Nobraukuma kritums<");
+    expect(a).toContain(">iespējama odometra korekcija<");
     expect(a.match(/class="pdf-mh-alert-rdg"/g)?.length).toBe(2);
     expect(a).toContain("327 400 km");
     expect(a).toContain("DK · 06.03.2026");
@@ -353,7 +352,7 @@ describe("krituma bloks (maketa A)", () => {
     ]);
     const html = buildReportHistoryTablesHtml(p).mileageHtml;
     const a = alertOf(html);
-    expect(a).toContain("<span>Anomālijas - sk. skaidrojumu</span> (2)");
+    expect(a).toContain("<span>Nobraukuma kritumi</span> (2)");
     const nums = [...a.matchAll(/pdf-mh-alert-drop tabular">-([0-9 ]+)</g)].map((m) => m[1]);
     expect(nums).toEqual(["70 000", "6 000"]);
     const c = computeOdometerCorrection(rowsOf(p))!;
@@ -365,9 +364,9 @@ describe("krituma bloks (maketa A)", () => {
   });
 
   it.each([
-    ["en", ["Anomaly - see explanation", "Provisionally", "approximate, based on previous usage", "km/month", "Check the odometer"]],
-    ["ru", ["Аномалия - см. пояснение", "Предварительно", "приблизительно, по прежней интенсивности", "km/мес.", "Проверьте одометр"]],
-    ["de", ["Anomalie - siehe Erläuterung", "Vorläufig", "ungefähr, nach bisheriger Fahrleistung", "km/Monat", "Prüfen Sie den Kilometerzähler"]],
+    ["en", ["Mileage drop", "possible odometer rollback", "Provisionally", "approximate, based on previous usage", "km/month", "Check the odometer"]],
+    ["ru", ["Падение пробега", "возможная корректировка одометра", "Предварительно", "приблизительно, по прежней интенсивности", "km/мес.", "Проверьте одометр"]],
+    ["de", ["Rückgang des Kilometerstands", "mögliche Tachomanipulation", "Vorläufig", "ungefähr, nach bisheriger Fahrleistung", "km/Monat", "Prüfen Sie den Kilometerzähler"]],
   ] as const)("tulkojums %s", (lang, expected) => {
     const doc = `<html lang="lv"><body>${alertOf(buildReportHistoryTablesHtml(long()).mileageHtml)}</body></html>`;
     const out = applyClientReportSweepTranslations(doc, lang);

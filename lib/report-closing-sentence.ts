@@ -109,7 +109,7 @@ export const EMPTY_REPORT_CLOSING_SIGNALS: ReportClosingSignals = {
 
 /**
  * Scenārija izvēle (pirmais atbilstošais no sliktākā):
- * 5 serious - nobraukuma anomālija (kritums) vai pilnīgs zaudējums;
+ * 5 serious - nobraukuma samazinājums vai pilnīgs zaudējums;
  * 4 data_inconsistency - neliels kritums starp valstu reģistriem, odometra anomālija,
  *   CarVertical nobraukuma brīdinājums, sludinājuma km zem fiksētā, reģistra ierobežojumi;
  * 3 check_in_person - 2+ bojājumu notikumi vai ieraksti (izņemot vecus kosmētiskus, 17.12);
@@ -155,12 +155,12 @@ function locativeLv(country: string): string {
   return c;
 }
 
-/** «nobraukuma anomālija pēc ievešanas Latvijā (230 000 -> 215 078 km)» - Nils 17.12: bez apgalvojuma par cēloni. */
+/** «nobraukuma samazinājums pēc ievešanas Latvijā (230 000 -> 215 078 km)». */
 function rollbackPhrase(s: ReportClosingSignals): string {
   const d = s.rollbackDetail;
-  if (!d) return "nobraukuma anomālija";
+  if (!d) return "nobraukuma samazinājums";
   const cross = d.fromCountry && d.toCountry && d.fromCountry !== d.toCountry;
-  return `nobraukuma anomālija${cross ? ` pēc ievešanas ${locativeLv(d.toCountry!)}` : ""} (${fmtKm(d.fromKm)} -> ${fmtKm(d.toKm)} km)`;
+  return `nobraukuma samazinājums${cross ? ` pēc ievešanas ${locativeLv(d.toCountry!)}` : ""} (${fmtKm(d.fromKm)} -> ${fmtKm(d.toKm)} km)`;
 }
 
 /** Pārējie būtiskie punkti (secinājuma otrā daļa); tukšs - citu būtisku trūkumu datos nav. */
@@ -218,7 +218,7 @@ export function reportClosingSentence(
       ? `Datos fiksēti ${rollbackPhrase(s)} un pilnīgs zaudējums`
       : s.totalLoss
         ? "Datos fiksēts pilnīgs zaudējums"
-        : `Datos fiksēta ${rollbackPhrase(s)}`;
+        : `Datos fiksēts ${rollbackPhrase(s)}`;
   const others = otherSignificant(s);
   return others.length > 0 ? `${main}; ir arī ${others.join(", ")}.` : `${main}, citu būtisku trūkumu datos nav.`;
 }

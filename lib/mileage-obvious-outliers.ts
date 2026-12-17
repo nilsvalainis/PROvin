@@ -18,6 +18,8 @@ export const OBVIOUS_MILEAGE_OUTLIER_MIN_DIFF_KM = 1_000;
 export const OBVIOUS_MILEAGE_OUTLIER_LAST_MAX_KM_PER_DAY = 1_000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Skaidras ievades kļūdas kaimiņi ne tālāk par ~6 mēnešiem (Nils 17.12). */
+const CLEAR_ERROR_NEIGHBOR_MS = 183 * DAY_MS;
 
 export type ObviousOutlierPoint = {
   km: number;
@@ -84,7 +86,12 @@ export function findObviousLowMileageIndices(points: readonly ObviousOutlierPoin
       continue;
     }
     if (!(cur.km * f < prev.km && prev.km - cur.km >= minDiff)) continue;
-    if (points.slice(i + 1).some((x) => x.km >= prev.km * 0.9)) out.add(i);
+    // 17.12 (Nils): skaidra ievades kļūda tikai, ja kaimiņi tuvu (≤ 6 mēn.) - citādi tā ir anomālija un grafikā paliek.
+    const back = points.slice(i + 1).find((x) => x.km >= prev.km * 0.9);
+    if (!back) continue;
+    const near = (a?: number | null, b?: number | null) =>
+      a == null || b == null || !Number.isFinite(a) || !Number.isFinite(b) || Math.abs(b - a) <= CLEAR_ERROR_NEIGHBOR_MS;
+    if (near(prev.time, cur.time) && near(cur.time, back.time)) out.add(i);
   }
   return out;
 }
