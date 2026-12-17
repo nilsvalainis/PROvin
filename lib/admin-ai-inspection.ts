@@ -25,6 +25,7 @@ import { applyExpertFieldGuards, type ExpertFieldGuardOptions } from "@/lib/ai-e
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
+import { rewriteRiskKmRanges } from "@/lib/risk-km-range-guard";
 
 /**
  * 27.11 (S-AI1/S-AI2): pēc AI - EUR, remonta minējumi, bezavota kalibrēšana un kārbai pretrunīgi
@@ -62,7 +63,8 @@ export async function generateInspectionRecommendationsWithAi(
     // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
     intermediaryImport: buildSituationMap(input).intermediaryImport,
   };
-  const finalize = (t: string) => finalizeInspectionComment(t, guards);
+  // 17.12 (Nils): kaišu skaidrojumos bez tipiskā nobraukuma diapazoniem - «šajā nobraukuma posmā».
+  const finalize = (t: string) => rewriteRiskKmRanges(finalizeInspectionComment(t, guards), context);
 
   const userPrompt = appendAiOperatorNotesSection(
     `Pasūtījuma ID: ${input.sessionId}

@@ -3,6 +3,9 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-17.5 - Pēc reālā testa: risku sadaļā «Stiprās puses» neraksta (kods izmet); atsaukumi «nav atrasta» nav,
+ *   ja kartē ir kampaņa; kopsavilkumā bez «pirms lēmuma par iegādi», B2B bez pirkuma ietvara, bez kategoriska
+ *   «ir jānomaina»; B2B ≤ 900 zīmes ar tempiem. Pēcapstrāde: lib/tech-risk-text-postprocess.ts, lib/summary-postprocess.ts.
  * - 2026-12-17.4 - KOPSAVILKUMS PĒC GOLF ETALONA + RISKI PĒC DZINĒJA KODA (Nils 17.12): kopsavilkumā secinājuma teikums
  *   PIRMAIS, beigu «Kopsavilkums: …» vairs nav; nobraukuma tempi pa periodiem faktu lapā (robu aizpilda ar aprēķinu);
  *   NĀKAMAIS SOLIS no valstu dokumentu tabulas; B2B bez riska rindkopas, privātajam svarīgākais risks no risku sadaļas;
@@ -285,4 +288,4 @@
  *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
  *   skaitļi (starpības, intervāli) ir pamatoti.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.4";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.5";

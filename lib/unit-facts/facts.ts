@@ -751,6 +751,32 @@ export const UNIT_FACTS: readonly UnitFact[] = [
     addedAt: "2026-10-17",
   },
   {
+    id: "bmw_n57_crank_pulley_damper",
+    unitKind: "engine",
+    codes: ["N57", "N57D30", "N47"],
+    topic: "known_issue",
+    statementLv:
+      "BMW N47/N57 dzinējiem kloķvārpstas skriemeļa (vibrāciju slāpētāja) gumijas slāņa atslāņošanās var novest pie piedziņas siksnas noslīdēšanas un bojājumiem.",
+    status: "draft",
+    sources: [
+      {
+        kind: "oem_doc",
+        title: "BMW NA SIB (NHTSA MC-10163027): crankshaft vibration damper partial/full detachment - B4x/B5x dzinējiem, NE N57",
+        url: "https://static.nhtsa.gov/odi/tsbs/2019/MC-10163027-9999.pdf",
+        accessed: "2026-12-17",
+      },
+      {
+        kind: "specialist",
+        title: "Bimmerpost N57/M57 forums: harmonic balancer failure (īpašnieku ziņojumi)",
+        url: "https://g42.bimmerpost.com/forums/showthread.php?p=30602162",
+        accessed: "2026-12-17",
+      },
+    ],
+    appliesTo: { anyOf: ["\\bN57", "\\bN47"] },
+    note: "draft (17.12 reālais tests): 2 neatkarīgu N57 avotu nav - ražotāja SIB attiecas uz B4x/B5x, N57 tikai foruma ziņojumi. Netiek ievadīts promptā; secībā (known-issue-priority.ts) ņem tikai, ja karte pati šo kaiti nosauc. Pirms verified - ETKA/ISTA vai 2. specializēts avots.",
+    addedAt: "2026-12-17",
+  },
+  {
     id: "bmw_m57_chain_front_swirl",
     unitKind: "engine",
     codes: ["M57", "M57TU", "M57TU2", "M57D30"],

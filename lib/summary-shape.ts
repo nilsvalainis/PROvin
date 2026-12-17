@@ -25,8 +25,8 @@ export function summaryVariantFromClientKind(clientKind: "b2b" | "private"): Sum
 
 export function formatSummaryVariantBlock(variant: SummaryVariant): string {
   return variant === "B2B"
-    ? `${SUMMARY_VARIANT_HEADER}: B2B (auto tirgotājs) - 1.-4. rindkopa; rindkopas par tehnisko risku NAV.`
-    : `${SUMMARY_VARIANT_HEADER}: PRIVĀTS (privātpircējs) - 1.-5. rindkopa; 5. rindkopa par svarīgāko tehnisko risku OBLIGĀTA, ja zemāk ir „${SUMMARY_TOP_RISK_HEADER}”.`;
+    ? `${SUMMARY_VARIANT_HEADER}: B2B (auto tirgotājs) - 1.-4. rindkopa, līdz 900 zīmēm; rindkopas par tehnisko risku NAV; bez pirkuma ietvara („iegāde”, „pirkums”); 2. rindkopā OBLIGĀTI nobraukuma temps (ap N km gadā) pa valstīm no NOBRAUKUMA TEMPI.`
+    : `${SUMMARY_VARIANT_HEADER}: PRIVĀTS (privātpircējs) - 1.-5. rindkopa, līdz 1 000 zīmēm; 5. rindkopa par svarīgāko tehnisko risku OBLIGĀTA, ja zemāk ir „${SUMMARY_TOP_RISK_HEADER}” - bez kategoriska „ir beidzies / jānomaina”, ja datos nav maiņas: „ja nav dokumentu par maiņu, nomaiņa ir ieteicama”.`;
 }
 
 function firstSentences(text: string, max: number): string {

@@ -130,14 +130,14 @@ describe("buildMileageRateSegments (Golf etalons)", () => {
 });
 
 describe("NĀKAMAIS SOLIS - valstu dokumentu tabula", () => {
-  it("Beļģija ar 12 g. robu -> Car-Pass (bez pārdevēja nav iegūstams); LV neregistrēts -> numuru salīdzināšana CSDD", () => {
+  it("Beļģija ar 12 g. robu -> TIKAI Car-Pass (17.12 reālais tests: viens solis, nejaukt ar numuru salīdzināšanu CSDD)", () => {
     const n = resolveReportNextStep({ gapCountryIso: "BE", longestGapMonths: 146, lvStatus: "unregistered" });
-    expect(n.steps.map((s) => s.iso)).toEqual(["BE", "LV"]);
+    expect(n.steps.map((s) => s.iso)).toEqual(["BE"]);
     const block = formatReportNextStepBlock(n);
     expect(block).toContain("Car-Pass");
     expect(block).toContain("citos veidos šie dati nav iegūstami");
-    expect(block).toContain("numuru salīdzināšana CSDD");
-    expect(block).toContain("„vai”");
+    expect(block).not.toContain("numuru salīdzināšana CSDD");
+    expect(block).toContain("Tikai šis viens solis");
   });
 
   it("tabulā ir BE, NL, DE, SE, FI, EE, DK; publiski reģistri ar jau esošiem rādījumiem netiek ieteikti", () => {
@@ -160,7 +160,7 @@ describe("NĀKAMAIS SOLIS - valstu dokumentu tabula", () => {
       { importedFromLv: "", countryChain: [{ iso: "BE", countryLv: "Beļģija", fromYear: 2012, toYear: 2026, kinds: [] }], lvStatus: "unregistered" },
     );
     expect(block).toContain("Car-Pass");
-    expect(block).toContain("numuru salīdzināšana CSDD");
+    expect(block).not.toContain("numuru salīdzināšana CSDD");
   });
 });
 

@@ -28,15 +28,27 @@ export const REPORT_CLOSING_SCENARIOS: readonly ReportClosingScenario[] = [
 
 export const REPORT_CLOSING_PREFIX = "Kopsavilkums:";
 
-/** Fiksētie secinājuma teksti - kopsavilkuma 1. rindkopa (izņemot «serious», kam iemesls tiek ielikts pēc faktiem). */
+/**
+ * Fiksētie secinājuma teksti - kopsavilkuma 1. rindkopa (izņemot «serious», kam iemesls tiek ielikts pēc faktiem).
+ * 17.12 (reālais tests): bez ievada «pirms lēmuma par automašīnas iegādi …»; «būtiski šķēršļi automašīnas iegādei
+ * netika konstatēti» privātajam paliek (Nils 07.12), B2B - bez pirkuma ietvara (`REPORT_CLOSING_TEXT_B2B`).
+ */
 export const REPORT_CLOSING_TEXT: Record<Exclude<ReportClosingScenario, "serious">, string> = {
   clear: "Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti.",
   clear_with_recommendations:
     "Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti, bet ir punkti, ko vērts pārbaudīt.",
-  check_in_person:
-    "Izvērtējot pieejamos datus, konstatēti punkti, kas pirms lēmuma par automašīnas iegādi jāpārbauda klātienē vai servisā.",
-  data_inconsistency: "Datos konstatētas būtiskas neatbilstības, kas jānoskaidro pirms lēmuma par automašīnas iegādi.",
+  check_in_person: "Datos ir punkti, kas jāpārbauda klātienē vai servisā.",
+  data_inconsistency: "Datos konstatētas būtiskas neatbilstības, kas jānoskaidro.",
 };
+
+/** 17.12: B2B (auto tirgotājs) - bez pirkuma ietvara. */
+export const REPORT_CLOSING_TEXT_B2B: Record<Exclude<ReportClosingScenario, "serious">, string> = {
+  ...REPORT_CLOSING_TEXT,
+  clear: "Datos būtiski trūkumi netika konstatēti.",
+  clear_with_recommendations: "Datos būtiski trūkumi netika konstatēti, bet ir punkti, ko vērts pārbaudīt.",
+};
+
+export type ReportClosingVariant = "B2B" | "PRIVĀTS";
 
 /** Secinājuma teksti (tas pats, skaidrāks nosaukums). */
 export const REPORT_OPENING_TEXT = REPORT_CLOSING_TEXT;
@@ -66,7 +78,7 @@ export type ReportClosingSignals = {
   dealerBodyWork: boolean;
   /**
    * 17.12 (Golf etalons): visi bojājumu ieraksti ir veci (≥ 5 g.) un pēc rakstura kosmētiski (bamperis, lukturis,
-   * spārns, summa ≤ 1 500 €) - nav iemesls «jāpārbauda klātienē».
+   * spārns, diapazona augšējā robeža ≤ 2 500 €) - nav iemesls «jāpārbauda klātienē».
    */
   oldCosmeticDamageOnly?: boolean;
 };
@@ -123,17 +135,21 @@ function seriousReason(s: ReportClosingSignals): { reason: string; plural: boole
 }
 
 /** Gala teikums konkrētajam scenārijam. */
-export function reportClosingSentence(scenario: ReportClosingScenario, s: ReportClosingSignals): string {
-  if (scenario !== "serious") return REPORT_CLOSING_TEXT[scenario];
+export function reportClosingSentence(
+  scenario: ReportClosingScenario,
+  s: ReportClosingSignals,
+  variant: ReportClosingVariant = "PRIVĀTS",
+): string {
+  if (scenario !== "serious") return (variant === "B2B" ? REPORT_CLOSING_TEXT_B2B : REPORT_CLOSING_TEXT)[scenario];
   const { reason, plural } = seriousReason(s);
-  return `Datos ${plural ? "fiksēti" : "fiksēts"} ${reason}, tāpēc pirms lēmuma par automašīnas iegādi visi apstākļi rūpīgi jāizvērtē.`;
+  return `Datos ${plural ? "fiksēti" : "fiksēts"} ${reason}, tāpēc visi apstākļi rūpīgi jāizvērtē.`;
 }
 
 export type ReportClosing = { scenario: ReportClosingScenario; sentence: string };
 
-export function resolveReportClosing(s: ReportClosingSignals): ReportClosing {
+export function resolveReportClosing(s: ReportClosingSignals, variant: ReportClosingVariant = "PRIVĀTS"): ReportClosing {
   const scenario = selectReportClosingScenario(s);
-  return { scenario, sentence: reportClosingSentence(scenario, s) };
+  return { scenario, sentence: reportClosingSentence(scenario, s, variant) };
 }
 
 /** Uzvednes bloks «3. Kopsavilkums» AI: secinājuma teikums ir 1. rindkopa, pārējais tam nedrīkst runāt pretī. */
@@ -158,7 +174,7 @@ const CLOSING_PARAGRAPH_RE = /^\s*Kopsavilkums\s*:/i;
 const HEADING_ONLY_LINE_RE = /^\s*(?:Fakti|Rekomendācija|Mūsu ieteikums|Secinājums)\s*:?\s*$/i;
 /** Modeļa paša secinājums ar citiem vārdiem pirmajā teikumā (bez skaitļiem - fakts ar skaitļiem paliek) - aizstāj ar kanonisko. */
 const OPENING_LIKE_RE =
-  /^(?:Izvērtējot pieejamos datus|Datos\s+(?:būtisk|nav\s+būtisk|ir\s+punkti|konstatēt|fiksēt)|Pēc pieejamajiem datiem,?\s+būtisk)/i;
+  /^(?:Izvērtējot pieejamos datus|Datos\s+(?:būtisk|nav\s+būtisk|ir\s+punkti|konstatēt|fiksēt)|Pēc pieejamajiem datiem,?\s+būtisk|Pirms\s+lēmuma\s+par)/i;
 
 function normSentence(s: string): string {
   return s.replace(/\s+/g, " ").replace(/[.!\s]+$/u, "").trim().toLowerCase();
@@ -204,7 +220,13 @@ export function applyReportOpeningSentence(text: string, sentence: string): stri
 export const applyReportClosingSentence = applyReportOpeningSentence;
 
 const OLD_DAMAGE_YEARS = 5;
-const COSMETIC_MAX_EUR = 1500;
+/**
+ * 17.12 (Golf reālais tests): summas kritērijs pēc avota diapazona AUGŠĒJĀS robežas. Golf 02.2013 notikumam
+ * avoti dod 1 001-1 500 € un 1 300-1 400 €, bet aplēse ar rupju soli «1 000 - 2 000 €» - pie 1 500 € sliekšņa
+ * viens rupjš diapazons pārvērta vecu bampera bojājumu par «jāpārbauda klātienē». 2 500 € = vienas ārējās detaļas
+ * (bamperis / spārns / lukturis) atjaunošana; nesošo daļu remonts tiek atpazīts pēc apraksta (STRUCTURAL_DAMAGE_RE).
+ */
+export const COSMETIC_MAX_EUR = 2500;
 const STRUCTURAL_DAMAGE_RE =
   /nesoš|rām[ij]|lonžeron|statn|drošības\s+spilven|airbag|apgāz|plūd|flood|ugun|fire|total|pilnīg|noraksti|struktur|šasij|frame|jumt|roof|krus|hail|zādz|theft|noņemts\s+no\s+reģistra|deregist|izņemt/iu;
 const COSMETIC_DAMAGE_RE =
@@ -233,7 +255,7 @@ export type DamageRowLike = { date: string; descriptionLv?: string; amount?: str
 
 /**
  * Visi bojājumu ieraksti ≥ 5 g. veci un kosmētiski: apraksts bez nesošo daļu / pilnīga zaudējuma pazīmēm un
- * (summa ≤ 1 500 € vai apraksts par bamperi / lukturi / spārnu u.tml.). Bez datuma vai bez pazīmēm - nē (drošāk).
+ * (diapazona augšējā robeža ≤ 2 500 € vai apraksts par bamperi / lukturi / spārnu u.tml.). Bez datuma vai bez pazīmēm - nē (drošāk).
  */
 export function isOldCosmeticDamageOnly(rows: readonly DamageRowLike[], now: Date = new Date()): boolean {
   if (rows.length === 0) return false;
@@ -269,9 +291,18 @@ export type ReportClosingFactsLike = {
   alertBannerTexts: readonly string[];
 };
 
+/** Automātiskais brīdinājums, kas tikai atkārto bojājumu / negadījumu faktu (Golf: «reģistrēti … negadījumi»). */
+const DAMAGE_ALERT_RE = /negadījum|zaudējum|bojājum|avārij|atlīdzīb/iu;
+
 export function reportClosingSignalsFromFacts(facts: ReportClosingFactsLike, now: Date = new Date()): ReportClosingSignals {
   const cautious = facts.rollbacks.filter((r) => r.crossCountryCautious === true).length;
   const damageRows = [...(facts.damageEvidence.rows ?? []), ...(facts.incidents ?? [])];
+  const oldCosmeticDamageOnly =
+    facts.totalLoss !== true && damageRows.length > 0 && isOldCosmeticDamageOnly(damageRows, now);
+  // 17.12: veciem kosmētiskiem bojājumiem arī to automātiskais brīdinājums nav atsevišķs «punkts» (citādi Golf -> clear_with_recommendations).
+  const alerts = oldCosmeticDamageOnly
+    ? facts.alertBannerTexts.filter((a) => !DAMAGE_ALERT_RE.test(a))
+    : facts.alertBannerTexts;
   return {
     rollbackCount: facts.rollbacks.length - cautious,
     cautiousDropCount: cautious,
@@ -283,9 +314,8 @@ export function reportClosingSignalsFromFacts(facts: ReportClosingFactsLike, now
     reportIncidentCount: facts.reportIncidentCount,
     damageEvidenceCount: facts.damageEvidence.total,
     suspectedEntryErrorCount: facts.suspectedEntryErrors.length,
-    alertCount: facts.alertBannerTexts.length,
+    alertCount: alerts.length,
     dealerBodyWork: facts.damageEvidence.hasDealerBodyOrGlassWork,
-    oldCosmeticDamageOnly:
-      facts.totalLoss !== true && damageRows.length > 0 && isOldCosmeticDamageOnly(damageRows, now),
+    oldCosmeticDamageOnly,
   };
 }

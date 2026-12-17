@@ -32,6 +32,7 @@ import {
   AI_SUMMARY_SHAPE_RULES,
   AI_TIMING_DRIVE_RULES,
   AI_CODE_KNOWN_ISSUES_FIRST_RULES,
+  AI_RISK_NO_KM_RANGE_RULES,
   AI_DEREGISTERED_NOT_EXPORT_RULES,
   AI_INTERMEDIARY_IMPORT_RULES,
   AI_NEW_CAR_WARRANTY_RULES,
@@ -101,7 +102,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.4");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.5");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -288,6 +289,15 @@ describe("sadales piedziņa tikai no tabulas + koda kaites pirmās (17.12, Golf 
     expect(count(AI_TECH_RISK_V2_TEXT_SYSTEM, marker)).toBe(1);
     expect(count(AI_SUMMARY_ANALYSIS_SYSTEM, marker)).toBe(0);
     expect(count(AI_INSPECTION_RECOMMENDATIONS_SYSTEM, marker)).toBe(0);
+  });
+
+  it("AI_RISK_NO_KM_RANGE_RULES (Nils 17.12) risku v1/v2 un apskates promptos, ne kopsavilkumā", () => {
+    const marker = "BEZ KM DIAPAZONIEM KAITĒM (Nils 17.12)";
+    expect(AI_RISK_NO_KM_RANGE_RULES).toContain("šajā nobraukuma posmā");
+    expect(count(AI_TECHNICAL_RISKS_ANALYSIS_SYSTEM, marker)).toBe(1);
+    expect(count(AI_TECH_RISK_V2_TEXT_SYSTEM, marker)).toBe(1);
+    expect(count(AI_INSPECTION_RECOMMENDATIONS_SYSTEM, marker)).toBe(1);
+    expect(count(AI_SUMMARY_ANALYSIS_SYSTEM, marker)).toBe(0);
   });
 
   it("kopsavilkums saņem to pašu tabulas bloku: CGGA = zobsiksna; «ķēde» kopsavilkumā ir kļūda", () => {

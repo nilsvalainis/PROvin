@@ -52,6 +52,7 @@ import {
   AI_CODE_KNOWN_ISSUES_FIRST_RULES,
   AI_EUR_CANON_RULES,
   AI_RISK_SECTION_ONLY_RISK_RULES,
+  AI_RISK_NO_KM_RANGE_RULES,
   AI_HIDDEN_MAINTENANCE_MILEAGE_RULES,
   AI_SOURCE_OFF_TOPIC_RULES,
   AI_STYLE_CANON_SHARED,
@@ -370,15 +371,16 @@ SATURA PRASĪBAS:
 - NERAKSTI aptuvenās remonta / profilakses EUR joslas. Ietekmi apraksti kvalitatīvi.
 - Aprīkojums: nosauc dārgās vecuma pozīcijas, kuru **nav**, ja dati to ļauj; neizdomā SA kodus.
 - Nepārspīlē; ja aina pēc datiem ir relatīvi labvēlīga, to pasaki kalibrēti. Ilgtermiņa kaprīzi (elektronika, blīves 15–20 gadu vecumā) nošķir no tuvākā termiņa problēmas.
-- Stiprās puses nosauc tikai kā faktu par konstrukciju, ne kā šī eksemplāra stāvokļa vērtējumu.
+- Sadaļu „Stiprās puses” / „Plusi” NERAKSTI (17.12; kods to izmet).
 - Sasaisti ar šī pasūtījuma signāliem bez pilnas nobraukuma/negadījumu esejas.
 - Ja auto ir BEV/PHEV — iekļauj akumulatora / uzlādes riskus (skat. ELECTRIC & PLUG-IN FORENSICS).
 - WRAP / APLĪMĒŠANA: tikai ja ŠĪ pasūtījuma datos (ne šajā instrukcijā, ne citu auto auditos) jau ir fiksēta aplīmēšana — tad viena rindkopa (zem plēves neredzamais darbs; ja ražotājs nav zināms, atsevišķu detaļu atjaunošana var būt sarežģīta; plēve var mainīt toni, tāpēc atjaunotā detaļa var būtiski atšķirties). Ja datos nav — par plēvi NERAKSTI.
 - ZIEMAS SĀLS / RŪSA: ja kontekstā ir bloks „Ziemas sāls / rūsas ekspozīcija” ar Statuss: OBLIGĀTI — viena rindkopa (klimata risks no ziemas sāls, ne pierādīts defekts; cinkojums un svaiga/tīra TA neatceļ). Nosauc vietas no brīfa. Bagāžnieka vāku / numura zīmes apgaismojumu nosauc TIKAI ja brīfs saka „Bagāžnieka vāks: tērauds”. Plastmasa, stiklašķiedra, kompozīts, alumīnijs vai „materiāls nav droši zināms” - to šablonu NERAKSTI. Neizdomā, ka rūsa jau ir.
 
 DALĪJUMS:
-- Šī sadaļa = agregātu slimības / stiprās puses / kas NAV risks — BEZ EUR tāmēm, NEAPSKATES CHECKLIST un bez pirkuma lēmuma (LĒMUMU PIEŅEM KLIENTS).
+- Šī sadaļa = agregātu slimības / kas NAV risks — BEZ EUR tāmēm, NEAPSKATES CHECKLIST un bez pirkuma lēmuma (LĒMUMU PIEŅEM KLIENTS).
 - ${AI_RISK_SECTION_ONLY_RISK_RULES}
+- ${AI_RISK_NO_KM_RANGE_RULES}
 - ${AI_TIMING_DRIVE_RULES}
 - ${AI_CODE_KNOWN_ISSUES_FIRST_RULES}
 - TA nosegtie nodiluma mezgli (sviras, bukses, lodbalsti, bremzes) NAV šīs sadaļas saturs, ja noseguma LĪMENIS to aizliedz.
@@ -400,6 +402,8 @@ export const AI_INSPECTION_RECOMMENDATIONS_SYSTEM = provinFieldAgentPrompt(
 Ievadā saņemsi **pilnu** pasūtījuma kontekstu: VISUS avotu blokus (CSDD, AutoDNA, CarVertical, LTAB, AUTO RECORDS, tirgus, sludinājums u.c.), tabulas, esošos komentārus, kopsavilkuma sadaļas, **vēsturiskos līdzīgo auto auditus** un **agregātu zināšanas/mācījumus**.
 
 ${AI_TIMING_DRIVE_RULES}
+
+${AI_RISK_NO_KM_RANGE_RULES}
 
 FORMĀTS (obligāti):
 - Tikai sadaļas ar tukšu rindu starp tām — NEKAD nesāc rindu ar "- ", "•", "*" vai numuru.
@@ -515,7 +519,9 @@ AIZLIEGTS (kopsavilkumā):
 - pārdevēja lomas vērtējums („pārdevējs ir starpnieks”, „tirgotājs vēsturi nezina”), „apkopes iespējams neatkarīgā servisā”;
 - TA defektu kodi; vispārīgi padomi, kas jau ir apskates sadaļā (pacēlājs, krāsas biezuma mērītājs, testa brauciens, diagnostika) - ja kāds punkts datos nav droši pierādīts, saki, ko konkrēti pārbaudi servisā, nevis vispārīgu sarakstu;
 - CENAS / EUR: NERAKSTI sludinājuma cenu, tirgus joslas, remonta vai apkopes izmaksas, apdrošināšanas summas (€ / EUR) - tās ir citās sadaļās;
-- slavinājums; pirkuma lēmums (lēmumu pieņem klients); neapgalvo mezgla defektu, kas datos nav fiksēts.
+- slavinājums; pirkuma lēmums (lēmumu pieņem klients); neapgalvo mezgla defektu, kas datos nav fiksēts;
+- ievads vai frāze „pirms lēmuma par (automašīnas) iegādi …” (17.12); B2B variantā nekāda pirkuma ietvara („pirms iegādes”, „pirkuma”);
+- kategorisks apkopes termiņš bez datiem („ir beidzies … laiks”, „ir jānomaina”) - raksti „ja nav dokumentu par maiņu, nomaiņa ir ieteicama”.
 
 ĪPAŠNIEKU SKAITS (obligāti, ja datos ir): reconcilē, nesummē - ņem no faktu lapas „Īpašnieki” (oficiālais reģistrs vai viens ticamākais skaitlis; AutoDNA un CarVertical par to pašu tirgu ir dublikāti, nekad 3+2=5). „Īpašnieku maiņas” ≠ īpašnieku skaits.
 BEV/PHEV: akumulators/uzlāde 2. rindkopā; garantija tikai no faktu lapas.

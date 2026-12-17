@@ -85,6 +85,8 @@ import {
   verifyCodeKnownIssues,
   type VerifyGenerate,
 } from "@/lib/tech-risk-verify";
+import { postprocessTechnicalRiskText } from "@/lib/tech-risk-text-postprocess";
+import { rewriteRiskKmRanges } from "@/lib/risk-km-range-guard";
 import {
   commentContradictsPowertrain,
   extractLoadedPowertrainIdentity,
@@ -164,7 +166,8 @@ OBLIGĀTI:
 - Tonis atturīgs un profesionāls: bez „kritisks”, „anomālija”, „katastrofāls”, bez izsaukuma zīmēm. Tipiskās vājās vietas: „šim dzinējam raksturīga”, „var novest pie”.
 - Konkrēti mezgli, ne kategorijas (ķēde/zobsiksna un tās puse, turbo/VGT aktuators, iesmidzinātāji (sprauslas), DPF/EGR/AdBlue, kārbas tips un mehatronika, divmasu spararats, ūdens sūknis/termostats/hidromufte, eļļas noplūdes, reduktors un pilnpiedziņas sajūgs (kardānvārpstas krustiņi, karājošais gultnis), gaisa balstiekārta pret Dynamic Drive, EV baterija) — tikai tie, kas šim salikumam relevanti. NERAKSTI aptuvenās remonta izmaksas eiro.
 - Izmanto PROVIN agregātu zināšanas un vēsturiskos auditus no konteksta; ja trūkst — web meklēšana tipiskajām vājajām vietām, tad pielāgo AKTĪVAJAM auto. Neizdomā kampaņu numurus, statistiku vai citātus.
-- Stiprās puses raksti tikai kā faktu par šo eksemplāru, bez slavinājuma un bez vispārīgas atrunas katrā rindkopā.
+- Sadaļu „Stiprās puses” / „Plusi” NERAKSTI (17.12). Apdrošināšanas / zaudējumu / remonta summas NERAKSTI.
+- Kaišu skaidrojumā BEZ konkrētiem tipiskā nobraukuma diapazoniem („pie 150 000-200 000 km”) - „šajā nobraukuma posmā var parādīties …” (bez paskaidrojošām iekavām).
 - Ja servisa vēsturē attiecīgais darbs ir fiksēts (Veiktie darbi, Servisa vēsture, Komentāri), NEIEKĻAUJ to kā „jāmaina” — pasaki, ka darbs datos jau ir. Ja ieraksta NAV - par to NERAKSTI vispār (ne „nav atrodams”, ne „nav fiksēts”, ne „servisa vēsturē nav”); neraksti „neatliekamu un obligātu” maiņu tikai tāpēc, ka odometrs pārsniedz OEM intervālu.
 - TIKAI RISKS (Nils 16.12): katra rindkopa beidzas ar risku. Klātienes soļi („jāpārbauda”, „jāvērtē”, „jāklausās”, „ieteicams”, „vērts pārbaudīt”, „klātienē”, „testa braucienā”, „pārbaudes laikā”, dokumentu lūgšana) ir TIKAI „2. Ieteikumi klātienes apskatei”.
 - Neizdomā VIN/km/EUR no šī pasūtījuma. NERAKSTI orientējošas remonta/apkopes EUR joslas.
@@ -547,12 +550,24 @@ function applyTechRiskFinalGuards(
   /** 17.12 (B, D): ķēde/siksna pretrunā tabulai vai nedroša -> teikums ārā. */
   timingCtx?: { timing: TimingDriveFact | null; engineCode: string },
 ): TechnicalRiskAnalysisResult {
+  // 17.12 (reālais tests): «Stiprās puses», summas, neapstiprinātās koda kaites, secība, atsaukumu pretruna - kodā.
+  const map = result.technicalRiskMap ?? null;
+  result = {
+    ...result,
+    text: postprocessTechnicalRiskText(result.text, {
+      codeKnownIssues: map?.code_known_issues,
+      recalls: map?.recalls,
+      engineCode: timingCtx?.engineCode || map?.code_known_issues?.[0]?.code || null,
+    }),
+  };
   let cleaned = stripGearboxContradictions(stripRepairSpeculation(result.text, { sourceText }), gearbox);
   if (timingCtx) cleaned = stripTimingDriveContradictions(cleaned, timingCtx.timing, timingCtx.engineCode);
   // 16.12 (Nils, A): risku sadaļā tikai riski - bez «servisa vēsturē nav …» un bez klātienes soļiem.
   cleaned = stripRiskSectionAbsenceAndInspection(cleaned);
   if (dealerDataMissing) cleaned = stripDealerDataMentions(cleaned);
   cleaned = softenDealerAbsenceWording(cleaned);
+  // 17.12 (Nils): kaišu skaidrojumos bez tipiskā nobraukuma diapazoniem; faktiskais km (avotu datos) paliek.
+  cleaned = rewriteRiskKmRanges(cleaned, sourceText);
   if (cleaned === result.text || !cleaned.trim()) return result;
   return { ...result, text: cleaned };
 }

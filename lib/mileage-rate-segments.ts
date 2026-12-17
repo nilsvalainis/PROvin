@@ -40,6 +40,10 @@ export type MileageRateSegmentsResult = {
   overallRatePerYear: number | null;
   /** Pēc izslēgšanas rādījumi joprojām nav monotoni - tempi netiek rēķināti (kritums ir atsevišķs fakts). */
   hasDrop: boolean;
+  /** 17.12: kritums pie valsts maiņas - tempi katrā valstī atsevišķi (pats kritums ir atsevišķs fakts). */
+  crossCountryDrops?: MileageCrossCountryDrop[];
+  /** 17.12: temps katrā valstī (B2B kopsavilkumam, ja modelis tempus izlaiž). */
+  countryRates?: MileageCountryRate[];
 };
 
 export const MILEAGE_RATE_GAP_MONTHS = 18;
@@ -97,50 +101,37 @@ function formatYears(y: number): string {
 
 type Pt = { t: number; km: number; label: string; firstReg?: boolean };
 
-export function buildMileageRateSegments(
-  readings: readonly MileageRateReading[],
-  opts: {
-    firstRegDate?: string | null;
-    /** Izslēdzamie rādījumi (ievades kļūdas, sludinājums): `${km}|${date}`. */
-    excludeKeys?: ReadonlySet<string>;
-    /** Sludinājuma avota pazīme (sludinājuma km nav apstiprināts rādījums). */
-    isListingSource?: (source: string) => boolean;
-    countryAt?: (t: number) => string;
-  } = {},
-): MileageRateSegmentsResult {
-  const empty: MileageRateSegmentsResult = { segments: [], overallRatePerYear: null, hasDrop: false };
-  const raw: Pt[] = [];
-  for (const r of readings) {
-    if (!(r.km > 0)) continue;
-    if (opts.excludeKeys?.has(`${r.km}|${r.date.trim()}`)) continue;
-    if (r.source && opts.isListingSource?.(r.source)) continue;
-    const t = parseMileageRateDateMs(r.date);
-    if (t <= 0) continue;
-    raw.push({ t, km: r.km, label: monthLabel(t) });
-  }
-  raw.sort((a, b) => a.t - b.t || a.km - b.km);
-  // Viens punkts uz datumu (lielākais km tajā dienā - vairāki avoti).
-  const pts: Pt[] = [];
-  for (const p of raw) {
-    const last = pts[pts.length - 1];
-    if (last && last.t === p.t) {
-      last.km = Math.max(last.km, p.km);
-      continue;
-    }
-    pts.push({ ...p });
-  }
-  for (let i = 1; i < pts.length; i++) {
-    if (pts[i]!.km < pts[i - 1]!.km) return { ...empty, hasDrop: true };
-  }
+/** Kritums pie valsts maiņas (ievešana): tempi tiek rēķināti katrā valstī atsevišķi, kritums ir atsevišķs fakts. */
+export type MileageCrossCountryDrop = {
+  fromLabel: string;
+  toLabel: string;
+  fromKm: number;
+  toKm: number;
+  fromCountry: string;
+  toCountry: string;
+};
 
-  const frMs = parseMileageRateDateMs(opts.firstRegDate);
-  if (frMs > 0 && pts.length > 0 && frMs < pts[0]!.t - MONTH_MS) {
-    pts.unshift({ t: frMs, km: 0, label: monthLabel(frMs), firstReg: true });
-  } else if (frMs > 0 && pts.length > 0 && Math.abs(pts[0]!.t - frMs) <= MONTH_MS) {
-    pts[0]!.firstReg = true;
-  }
-  if (pts.length < 2) return empty;
+/** Temps visā valsts periodā (pirmais -> pēdējais apstiprinātais rādījums tajā valstī). */
+export type MileageCountryRate = {
+  country: string;
+  fromLabel: string;
+  toLabel: string;
+  fromKm: number;
+  toKm: number;
+  years: number;
+  ratePerYear: number | null;
+};
 
+/**
+ * 17.12 (BMW reālais tests): sīka nesakritība starp tuviem dīlera ierakstiem (≤ 3 000 km, piem. 113 960 -> 111 011
+ * pēc 2 nedēļām) ir ievades troksnis, nevis kritums - šo rādījumu tempos neņem. Lielāks kritums tajā pašā valstī -
+ * tempi netiek rēķināti (kā līdz šim).
+ */
+export const MILEAGE_RATE_NOISE_DROP_KM = 3000;
+
+function segmentsForRun(run: Pt[], opts: { countryAt?: (t: number) => string }): MileageRateSegment[] {
+  const pts = run;
+  if (pts.length < 2) return [];
   // Enkuri: pirmais, pēdējais, robu abi gali, ~2 gadi pēc 1. reģistrācijas, valsts maiņa.
   const anchors = new Set<number>([0, pts.length - 1]);
   for (let i = 1; i < pts.length; i++) {
@@ -205,6 +196,119 @@ export function buildMileageRateSegments(
       vsPrevious: null,
     });
   }
+  return segments;
+}
+
+function countryRatesForRuns(runs: Pt[][], countryAt?: (t: number) => string): MileageCountryRate[] {
+  if (!countryAt) return [];
+  const out: MileageCountryRate[] = [];
+  for (const run of runs) {
+    let cur: { country: string; a: Pt; b: Pt } | null = null;
+    const flush = () => {
+      if (!cur || cur.b.t <= cur.a.t) return;
+      const yrs = (cur.b.t - cur.a.t) / YEAR_MS;
+      out.push({
+        country: cur.country,
+        fromLabel: cur.a.label,
+        toLabel: cur.b.label,
+        fromKm: cur.a.km,
+        toKm: cur.b.km,
+        years: Math.round(yrs * 10) / 10,
+        ratePerYear: yrs * 12 >= MIN_RATE_MONTHS ? roundRatePerYear((cur.b.km - cur.a.km) / yrs) : null,
+      });
+    };
+    for (const p of run) {
+      const c = countryAt(p.t);
+      if (!c) {
+        if (cur) cur.b = p;
+        continue;
+      }
+      if (cur && cur.country === c) {
+        cur.b = p;
+        continue;
+      }
+      flush();
+      cur = { country: c, a: p, b: p };
+    }
+    flush();
+  }
+  return out;
+}
+
+export function buildMileageRateSegments(
+  readings: readonly MileageRateReading[],
+  opts: {
+    firstRegDate?: string | null;
+    /** Izslēdzamie rādījumi (ievades kļūdas, sludinājums): `${km}|${date}`. */
+    excludeKeys?: ReadonlySet<string>;
+    /** Sludinājuma avota pazīme (sludinājuma km nav apstiprināts rādījums). */
+    isListingSource?: (source: string) => boolean;
+    countryAt?: (t: number) => string;
+    /**
+     * 17.12: kritums, ko faktu lapa jau atzinusi par kritumu pie valsts maiņas (ievešana), ja `countryAt` valstis
+     * nezina (reģistra periodu nav). Atgriež valstis vai null.
+     */
+    crossCountryDrop?: (fromKm: number, toKm: number) => { fromCountry: string; toCountry: string } | null;
+  } = {},
+): MileageRateSegmentsResult {
+  const empty: MileageRateSegmentsResult = { segments: [], overallRatePerYear: null, hasDrop: false };
+  const raw: Pt[] = [];
+  for (const r of readings) {
+    if (!(r.km > 0)) continue;
+    if (opts.excludeKeys?.has(`${r.km}|${r.date.trim()}`)) continue;
+    if (r.source && opts.isListingSource?.(r.source)) continue;
+    const t = parseMileageRateDateMs(r.date);
+    if (t <= 0) continue;
+    raw.push({ t, km: r.km, label: monthLabel(t) });
+  }
+  raw.sort((a, b) => a.t - b.t || a.km - b.km);
+  // Viens punkts uz datumu (lielākais km tajā dienā - vairāki avoti).
+  const merged: Pt[] = [];
+  for (const p of raw) {
+    const last = merged[merged.length - 1];
+    if (last && last.t === p.t) {
+      last.km = Math.max(last.km, p.km);
+      continue;
+    }
+    merged.push({ ...p });
+  }
+  // Monotoni posmi: sīku troksni izmet; kritums pie valsts maiņas sāk jaunu posmu; cits kritums - tempus nerēķina.
+  const runs: Pt[][] = [];
+  const drops: MileageCrossCountryDrop[] = [];
+  let run: Pt[] = [];
+  for (const p of merged) {
+    const last = run[run.length - 1];
+    if (last && p.km < last.km) {
+      if (last.km - p.km <= MILEAGE_RATE_NOISE_DROP_KM) continue;
+      let ca = opts.countryAt?.(last.t) ?? "";
+      let cb = opts.countryAt?.(p.t) ?? "";
+      if (!ca || !cb || ca === cb) {
+        const known = opts.crossCountryDrop?.(last.km, p.km);
+        if (!known || !known.fromCountry || !known.toCountry || known.fromCountry === known.toCountry) {
+          return { ...empty, hasDrop: true };
+        }
+        ca = known.fromCountry;
+        cb = known.toCountry;
+      }
+      drops.push({ fromLabel: last.label, toLabel: p.label, fromKm: last.km, toKm: p.km, fromCountry: ca, toCountry: cb });
+      runs.push(run);
+      run = [];
+    }
+    run.push(p);
+  }
+  if (run.length) runs.push(run);
+  const pts0 = runs[0] ?? [];
+
+  const frMs = parseMileageRateDateMs(opts.firstRegDate);
+  if (frMs > 0 && pts0.length > 0 && frMs < pts0[0]!.t - MONTH_MS) {
+    pts0.unshift({ t: frMs, km: 0, label: monthLabel(frMs), firstReg: true });
+  } else if (frMs > 0 && pts0.length > 0 && Math.abs(pts0[0]!.t - frMs) <= MONTH_MS) {
+    pts0[0]!.firstReg = true;
+  }
+  if (runs.reduce((n, r) => n + r.length, 0) < 2) return empty;
+
+  const segments: MileageRateSegment[] = runs.flatMap((r) => segmentsForRun(r, opts));
+  if (segments.length === 0) return empty;
   let prevRate: number | null = null;
   let prevRaw: number | null = null;
   for (const s of segments) {
@@ -217,12 +321,26 @@ export function buildMileageRateSegments(
       prevRaw = rawRate;
     }
   }
-  const first = pts[0]!;
-  const last = pts[pts.length - 1]!;
-  const totalMonths = (last.t - first.t) / MONTH_MS;
-  const overallRatePerYear =
-    totalMonths >= MIN_RATE_MONTHS ? roundRatePerYear((last.km - first.km) / ((last.t - first.t) / YEAR_MS)) : null;
-  return { segments, overallRatePerYear, hasDrop: false };
+  const result: MileageRateSegmentsResult = { segments, overallRatePerYear: null, hasDrop: false };
+  if (drops.length === 0) {
+    const first = pts0[0]!;
+    const last = pts0[pts0.length - 1]!;
+    const totalMonths = (last.t - first.t) / MONTH_MS;
+    result.overallRatePerYear =
+      totalMonths >= MIN_RATE_MONTHS ? roundRatePerYear((last.km - first.km) / ((last.t - first.t) / YEAR_MS)) : null;
+  } else {
+    result.crossCountryDrops = drops;
+  }
+  let countryRates = countryRatesForRuns(runs, opts.countryAt).filter((c) => !(c.fromKm === 0 && c.toKm === 0));
+  if (countryRates.length === 0 && drops.length > 0) {
+    // Reģistra periodu nav - posmu valsts no krituma (pirms - izcelsmes valsts, pēc - ievešanas valsts).
+    countryRates = runs.flatMap((r, i) => {
+      const country = i < drops.length ? drops[i]!.fromCountry : drops[drops.length - 1]!.toCountry;
+      return countryRatesForRuns([r], () => country);
+    });
+  }
+  if (countryRates.length > 0) result.countryRates = countryRates;
+  return result;
 }
 
 /** Garākais robs mēnešos (posms bez starprādījumiem). */
@@ -259,6 +377,33 @@ export function formatMileageRateBlock(result: MileageRateSegmentsResult): strin
   if (result.overallRatePerYear != null && result.segments.length > 1) {
     lines.push(`- Vidēji visā periodā: ap ${formatKmInt(result.overallRatePerYear)} km gadā`);
   }
-  lines.push("- Vienmērīgums: kritumu starp apstiprinātajiem rādījumiem nav");
+  if (result.crossCountryDrops?.length) {
+    for (const d of result.crossCountryDrops) {
+      lines.push(
+        `- Kritums pie valsts maiņas: ${d.fromLabel} ${d.fromCountry} ${formatKmInt(d.fromKm)} km -> ${d.toLabel} ${d.toCountry} ${formatKmInt(d.toKm)} km (atsevišķs fakts - nobraukuma samazinājums); tempi ir katrā valstī atsevišķi, pāri kritumam NERĒĶINI`,
+      );
+    }
+  } else {
+    lines.push("- Vienmērīgums: kritumu starp apstiprinātajiem rādījumiem nav");
+  }
   return lines.join("\n");
+}
+
+/** «Vācija» -> «Vācijā», «Nīderlande» -> «Nīderlandē»; citādi bez izmaiņām. */
+export function countryLocativeLv(country: string): string {
+  const c = country.trim();
+  if (/[^\s]a$/u.test(c)) return `${c.slice(0, -1)}ā`;
+  if (/[^\s]e$/u.test(c)) return `${c.slice(0, -1)}ē`;
+  return c;
+}
+
+/**
+ * 17.12 (BMW B2B reālais tests): deterministisks teikums ar tempiem pa valstīm - ja modelis tempus (km gadā)
+ * izlaida, kods to ieliek no faktu lapas. "" - ja nav ko teikt.
+ */
+export function formatCountryRatesSentenceLv(result: MileageRateSegmentsResult | null | undefined): string {
+  const rates = (result?.countryRates ?? []).filter((c) => c.ratePerYear != null && c.toKm > c.fromKm);
+  if (rates.length === 0) return "";
+  const parts = rates.map((c) => `${countryLocativeLv(c.country)} ap ${formatKmInt(c.ratePerYear!)} km gadā`);
+  return `Vidējais temps: ${parts.join(", ")}.`;
 }

@@ -49,7 +49,7 @@ describe("report closing scenario", () => {
 
   it("rollback or total loss -> serious, with the actual reason named", () => {
     expect(resolveReportClosing(sig({ rollbackCount: 1, alertCount: 2 })).sentence).toBe(
-      "Datos fiksēts nobraukuma samazinājums, tāpēc pirms lēmuma par automašīnas iegādi visi apstākļi rūpīgi jāizvērtē.",
+      "Datos fiksēts nobraukuma samazinājums, tāpēc visi apstākļi rūpīgi jāizvērtē.",
     );
     expect(resolveReportClosing(sig({ totalLoss: true })).sentence).toContain("fiksēts pilnīgs zaudējums,");
     expect(resolveReportClosing(sig({ totalLoss: true, rollbackCount: 2 })).sentence).toContain(
@@ -83,7 +83,7 @@ describe("applyReportOpeningSentence (17.12 - secinājums pirmais, beigu «Kopsa
     const golf = "Datos būtiski trūkumi netika konstatēti.\n\nAuto kopš 2012. gada bijis Beļģijā.";
     expect(applyReportOpeningSentence(golf, OPEN)).toBe(`${OPEN}\n\nAuto kopš 2012. gada bijis Beļģijā.`);
     const drop = "Datos fiksēts odometra kritums no 182 000 km (2019) uz 141 000 km (2021).";
-    const serious = "Datos fiksēts nobraukuma samazinājums, tāpēc pirms lēmuma par automašīnas iegādi visi apstākļi rūpīgi jāizvērtē.";
+    const serious = "Datos fiksēts nobraukuma samazinājums, tāpēc visi apstākļi rūpīgi jāizvērtē.";
     expect(applyReportOpeningSentence(drop, serious)).toBe(`${serious}\n\n${drop}`);
   });
 

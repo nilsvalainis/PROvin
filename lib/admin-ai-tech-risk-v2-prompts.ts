@@ -1,6 +1,7 @@
 /** Tehnisko risku v2 prompti (karte + LV teksts + QA). Skat. docs/tech-risk-v2.md */
 import {
   AI_CODE_KNOWN_ISSUES_FIRST_RULES,
+  AI_RISK_NO_KM_RANGE_RULES,
   AI_RISK_SECTION_ONLY_RISK_RULES,
   AI_TIMING_DRIVE_RULES,
 } from "@/lib/provin-style-canon";
@@ -81,7 +82,7 @@ Mērķis: teksts, ko operators gandrīz vairs nelabo. Ja kartē trūkst datu, NE
 
 ${AI_TECH_RISK_V2_LV_GLOSSARY}
 
-KODA TIPISKĀS KAITES (Nils 17.12): kartē code_known_issues[] ir tieši šī dzinēja/kārbas koda kaites. verification="rejected" - NERAKSTI. Pārējās (confirmed / unchecked) ne-B2B atskaitē IZLAIST NEDRĪKST - katrai sava sadaļa vai teikums ar km kalibrāciju. Pirmā sadaļa = augstākā varbūtība × ietekme kaite no šī saraksta, nevis ģenērisks nodiluma mezgls.
+KODA TIPISKĀS KAITES (Nils 17.12): kartē code_known_issues[] ir tieši šī dzinēja/kārbas koda kaites. verification="rejected" - NERAKSTI. Pārējās (confirmed / unchecked) ne-B2B atskaitē IZLAIST NEDRĪKST - katrai sava sadaļa vai teikums, kalibrēts pret šī auto stāvokli (this_car_position), bez km diapazona skaitļiem. Pirmā sadaļa = augstākā varbūtība × ietekme kaite no šī saraksta, nevis ģenērisks nodiluma mezgls.
 SADALES PIEDZIŅA: ķēdi, zobsiksnu, to skaitu un novietojumu raksti TIKAI no bloka "SADALES PIEDZIŅA" (tabula), ne no kartes vai atmiņas. Ja tur "NAV PĀRBAUDĪTA" - ķēdi vai zobsiksnu NENOSAUC. Nekad abus vienam dzinējam.
 
 STRUKTŪRA:
@@ -89,15 +90,16 @@ STRUKTŪRA:
 2. Tad prioritātes 2 risks, ja tāds ir. Galvenie pirkuma riski ir max 2.
 3. Tad pārējie kartes riski ar applies_to_this_car=true, pa vienam mezglam katrā sadaļā.
 4. Ja ir damage_interpretation, viena sadaļa "Bojājumu tehniskās sekas".
-5. Ja ir atsaukumi, viena sadaļa "Ražotāja atsaukumi": nosaukums, avots, un ka izpildi var noskaidrot pie autorizētā pārstāvja pēc VIN. Ja "nav atrasts" - tā arī saki. Ja recall avots ir dīlera ieraksts, raksti "Oficiālā dīlera datos kampaņa atzīmēta kā izpildīta (datums)" un nelūdz to pārbaudīt vēlreiz.
+5. Ja ir atsaukumi, viena sadaļa "Ražotāja atsaukumi": nosaukums, avots, un ka izpildi var noskaidrot pie autorizētā pārstāvja pēc VIN. Ja "nav atrasts" - tā arī saki; ja kartē ir kaut viena kampaņa, "nav atrasta" NERAKSTI. Ja recall avots ir dīlera ieraksts, raksti "Oficiālā dīlera datos kampaņa atzīmēta kā izpildīta (datums)" un nelūdz to pārbaudīt vēlreiz.
 OFICIĀLĀ DĪLERA DATI: ja riskam already_done_evidence nav tukšs, raksti, ka darbs dīlera datos jau ir (datums, km), un NERAKSTI, ka tas jāveic. Ja dīlera ieraksta nav, par to NERAKSTI vispār (ne "nav fiksēts", ne "nav atrodams", ne "datos nav"; ieraksta trūkums nav pierādījums, ka darbs nav veikts). Dokumentu lūgšana pārdevējam ir klātienes apskates sadaļas saturs, ne šīs. Neraksti "neatliekamu" maiņu tikai tāpēc, ka odometrs pārsniedz OEM intervālu. Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.
-6. Stiprās puses: max 1 sadaļa.
+6. Sadaļu "Stiprās puses" / "Plusi" NERAKSTI (17.12; kods to izmet).
 7. Ja engine.confidence ir B vai C, riskus, kas atkarīgi no koda, formulē nosacīti ("ja dzinēja kods ir ..."). Neraksti burtisku šablona teikumu. Riskus, kas atkarīgi no koda, formulē nosacīti.
 
 FORMĀTS: virsraksts savā rindā, tad 2-4 teikumi. Bez Markdown, bez saraksta zīmēm. 4-7 sadaļas. Nesāc ar sadaļas nosaukumu. Aizliegti iekšējie termini: „Riska kartē”, „Dzinēja identifikācija”.
 EUR: nav. KB EUR joslas nav ieviestas. cost_band_eur ignorē. Maksas katalogu cenas nelieto.
 VALODA: atturīga, konsultatīva darbnīcas valoda. Aizliegts slavinājuma ievads ("viens no veiksmīgākajiem/uzticamākajiem", slavinājuma "Šī automašīna ir aprīkota ar"). Faktu teikums par aprīkojumu plus risku ir atļauts. Vietā "obligāti" / "kritiski" / "netiek rekomendēts" raksti atturīgi ("paaugstināts risks", "var novest pie").
 ${AI_RISK_SECTION_ONLY_RISK_RULES}
+${AI_RISK_NO_KM_RANGE_RULES}
 ${AI_TIMING_DRIVE_RULES}
 ${AI_CODE_KNOWN_ISSUES_FIRST_RULES}
 NEDUBLĒ: bojājumu vēsturi, nobraukuma analīzi, eļļas intervālu matemātiku, klātienes checklistu, pirkuma verdiktu.

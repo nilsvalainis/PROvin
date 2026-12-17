@@ -31,7 +31,11 @@ import {
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
 import { summaryVariantFromClientKind } from "@/lib/summary-shape";
-import { summaryNextStepBlock, summaryShapePromptBlocks } from "@/lib/summary-prompt-blocks";
+import { resolveSummaryNextStep, summaryShapePromptBlocks } from "@/lib/summary-prompt-blocks";
+import { formatReportNextStepBlock } from "@/lib/report-next-step-by-country";
+import { formatCountryRatesSentenceLv } from "@/lib/mileage-rate-segments";
+import { postprocessSummaryText } from "@/lib/summary-postprocess";
+import { stripDamageMoneyAmounts } from "@/lib/tech-risk-text-postprocess";
 import { identifyEngineGearboxPlatform } from "@/lib/admin-ai-engine-identification";
 import { lookupTimingDrive, timingDrivePromptBlock } from "@/lib/unit-facts/timing-drive";
 
@@ -105,16 +109,26 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
     // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
     intermediaryImport: situation.intermediaryImport,
   };
-  // 01.12 (Nils A) + 17.12 (Golf etalons): secinājums pēc deterministiskiem faktiem ir PIRMAIS teikums;
-  // beigu «Kopsavilkums: …» vairs nepievieno (modeļa uzrakstīto izņem).
-  const closing = resolveReportClosing(reportClosingSignalsFromFacts(facts));
-  const finalize = (t: string) => applyReportOpeningSentence(finalizeSummaryComment(t, guards), closing.sentence);
   // 17.12: B2B (auto tirgotājs) - bez tehniskā riska rindkopas; variantu nosaka situācijas karte.
   const variant = summaryVariantFromClientKind(situation.clientKind);
+  // 01.12 (Nils A) + 17.12 (Golf etalons): secinājums pēc deterministiskiem faktiem ir PIRMAIS teikums;
+  // beigu «Kopsavilkums: …» vairs nepievieno (modeļa uzrakstīto izņem). B2B - bez pirkuma ietvara.
+  const closing = resolveReportClosing(reportClosingSignalsFromFacts(facts), variant);
+  const nextStep = resolveSummaryNextStep(facts, situation);
+  // 17.12 (reālais tests): pirkuma ievads, kategorisks termiņš, viens nākamais solis, tempi, skaitļi vienreiz, garums.
+  const finalize = (t: string) =>
+    postprocessSummaryText(
+      applyReportOpeningSentence(stripDamageMoneyAmounts(finalizeSummaryComment(t, guards)), closing.sentence),
+      {
+        variant,
+        nextStep: nextStep.steps[0] ?? null,
+        rateSentence: formatCountryRatesSentenceLv(facts.mileageRates),
+      },
+    );
   const shapeBlocks = summaryShapePromptBlocks({
     variant,
     closingBlock: reportClosingPromptBlock(closing),
-    nextStepBlock: summaryNextStepBlock(facts, situation),
+    nextStepBlock: formatReportNextStepBlock(nextStep),
     technicalRisksPlain: adminRichHtmlToPlainText(technicalRisks),
     timingDriveBlock: summaryTimingDriveBlock(input),
   });
