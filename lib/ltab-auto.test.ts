@@ -7,6 +7,19 @@ const pushes: Array<{ title: string; body: string }> = [];
 const uploads: string[] = [];
 let draftCsdd: Record<string, unknown> = {};
 
+let draftLtab: Record<string, unknown> | null = null;
+let ltabWrites = 0;
+vi.mock("@/lib/admin-order-draft-block-write", () => ({
+  writeOrderDraftBlock: async (_sid: string, _key: string, mutate: (cur: unknown, all: unknown) => unknown) => {
+    const { mergeSourceBlocksWithDefaults } = await import("@/lib/admin-source-blocks");
+    const blocks = mergeSourceBlocksWithDefaults({ ltab: (draftLtab ?? undefined) as never });
+    const next = mutate(blocks.ltab, blocks);
+    if (!next) return { ok: true, written: false, attempts: 1 };
+    draftLtab = next as Record<string, unknown>;
+    ltabWrites += 1;
+    return { ok: true, written: true, workspaceRevision: 2, attempts: 1 };
+  },
+}));
 vi.mock("@/lib/ltab-auto-store", () => ({
   readLtabAutoStatus: async (id: string) => store.get(id) ?? null,
   writeLtabAutoStatus: async (id: string, s: LtabAutoStatus) => {
@@ -94,6 +107,8 @@ beforeEach(() => {
   store.clear();
   pushes.length = 0;
   uploads.length = 0;
+  draftLtab = null;
+  ltabWrites = 0;
   draftCsdd = { vin: "WBALW3C54CC890023", makeModel: "BMW 640I", modelYear: "2012", registrationNumber: "AB1234" };
   store.set(SID, { state: "queued", jobId: "job-1", plate: "AB1234", updatedAt: "2026-10-23T09:00:00.000Z" });
 });
@@ -151,5 +166,26 @@ describe("LTAB atzvans no releja", () => {
     await handleLtabRelayEvent({ jobId: "job-1", ref: SID, plate: "AB1234", state: "result", found: true, pdfBase64: Buffer.from("<html>").toString("base64") });
     expect(store.get(SID)?.state).toBe("error");
     expect(uploads).toHaveLength(0);
+  });
+
+  it("servera puse: claims rezultāts uzreiz ierakstīts LTAB blokā un atzīmēts kā ievietots (bez atvērta admin loga)", async () => {
+    const out = await handleLtabRelayEvent({ jobId: "job-1", ref: SID, plate: "AB1234", state: "result", found: true, pdfBase64: pdfB64("CLAIMS") });
+    expect(ltabWrites).toBe(1);
+    expect(JSON.stringify(draftLtab)).toContain("2930");
+    expect(out.ok && out.status.appliedAt).toBeTruthy();
+    expect(store.get(SID)?.appliedAt).toBeTruthy();
+  });
+
+  it("servera puse: operatora ar roku aizpildītu LTAB bloku nepārraksta, atzīme netiek likta", async () => {
+    draftLtab = { comments: "<p>Nils pats ierakstīja</p>", rows: [] };
+    const out = await handleLtabRelayEvent({ jobId: "job-1", ref: SID, plate: "AB1234", state: "result", found: true, pdfBase64: pdfB64("CLAIMS") });
+    expect(ltabWrites).toBe(0);
+    expect(JSON.stringify(draftLtab)).toContain("Nils pats ierakstīja");
+    expect(out.ok && out.status.appliedAt).toBeFalsy();
+  });
+
+  it("servera puse: neatbilstoša izziņa (cita auto) nerakstās blokā", async () => {
+    await handleLtabRelayEvent({ jobId: "job-1", ref: SID, plate: "ZZ9999", state: "result", found: true, pdfBase64: pdfB64("CLAIMS") });
+    expect(ltabWrites).toBe(0);
   });
 });

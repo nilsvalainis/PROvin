@@ -26,6 +26,9 @@ import {
   orderAutoIntakeScanInputFromCsdd,
   ORDER_AUTO_INTAKE_PHOTO_MIN_MS,
 } from "@/lib/order-auto-intake-core";
+import { applyCsddTechDataToBlock, csddTechSeedNeeded } from "@/lib/csdd-tech-data-apply";
+import { isCsddTransientFailure } from "@/lib/csdd-tech-data";
+import { fetchCsddTechDataCounted } from "@/lib/csdd-tech-data-counted";
 import { parseOrderVinScanRecord } from "@/lib/order-vin-scan";
 import { importVinScanAuctionPhotoGroupsToCcVin, plansToImportGroups } from "@/lib/order-vin-scan-photo-import";
 import { collectVinScanAuctionPhotoGroups } from "@/lib/order-vin-scan-photos";
@@ -170,6 +173,48 @@ async function startTraficomAfterScan(
   }
 }
 
+/** Pārejošas CSDD releja kļūdas (VPN pārslēgšanās) atkārtojumi: kavēšanās pirms 2. un 3. mēģinājuma. */
+export const ORDER_AUTO_INTAKE_CSDD_RETRY_DELAYS_MS: readonly number[] = [0, 3000, 8000];
+
+/**
+ * Rezerve: ja CSDD bloks pēc sēklas joprojām tukšs (relejs sēklas brīdī nebija sasniedzams, manuālie / B2B pasūtījumi),
+ * ielasa to pašu loģiku, ko admin maršruts `/api/admin/csdd-tech-data` (lib funkcija, ne HTTP), ar atkārtojumiem.
+ * Operatora ievadīto nepārraksta (`applyCsddTechDataToBlock`). Atgriež aktuālo CSDD bloku.
+ */
+async function ensureCsddSeeded(
+  sessionId: string,
+  vin: string,
+  seededBlocks: WorkspaceSourceBlocks,
+  deadlineAt: number,
+): Promise<WorkspaceSourceBlocks["csdd"]> {
+  if (!csddTechSeedNeeded(seededBlocks.csdd)) return seededBlocks.csdd;
+  const delays = ORDER_AUTO_INTAKE_CSDD_RETRY_DELAYS_MS;
+  for (let i = 0; i < delays.length; i++) {
+    if (i > 0) {
+      if (deadlineAt - Date.now() < delays[i]! + 30_000) break;
+      await new Promise((r) => setTimeout(r, delays[i]));
+    }
+    const res = await fetchCsddTechDataCounted(vin, "admin").catch(() => null);
+    if (!res) continue;
+    if (res.found) {
+      let applied: WorkspaceSourceBlocks["csdd"] | null = null;
+      await patchDraftSourceBlocks(sessionId, (blocks) => {
+        if (!csddTechSeedNeeded(blocks.csdd)) return null;
+        const next = applyCsddTechDataToBlock(blocks.csdd, res.data, { nr1: vin });
+        if (!next) return null;
+        applied = next;
+        return { ...blocks, csdd: next };
+      });
+      if (applied) return applied;
+      const fresh = mergeSourceBlocksWithDefaults((await readOrderDraft(sessionId).catch(() => null))?.workspace?.sourceBlocks);
+      return fresh.csdd;
+    }
+    if (!isCsddTransientFailure(res)) break;
+    console.warn(LOG, "csdd fallback transient", { sessionId: sessionId.slice(-8), attempt: i + 1 });
+  }
+  return seededBlocks.csdd;
+}
+
 export async function runOrderAutoIntake(sessionId: string, input: OrderAutoIntakeInput): Promise<OrderAutoIntakeResult> {
   if (!isSafeOrderDraftSessionId(sessionId)) return { ok: false, reason: "invalid_session" };
   const before = await readOrderDraft(sessionId).catch(() => null);
@@ -200,7 +245,8 @@ async function runOrderAutoIntakeLocked(
   input: OrderAutoIntakeInput,
 ): Promise<OrderAutoIntakeResult> {
   // 1) VIN SCAN pēc CSDD: LV numurzīme + precīzs 1. reģistrācijas datums.
-  const scanInput = orderAutoIntakeScanInputFromCsdd(seededBlocks.csdd);
+  const csddBlock = await ensureCsddSeeded(sessionId, vin, seededBlocks, input.deadlineAt);
+  const scanInput = orderAutoIntakeScanInputFromCsdd(csddBlock);
   const scan = await runOrderFreeVinScan(sessionId, {
     vin,
     listingUrl: input.listingUrl,

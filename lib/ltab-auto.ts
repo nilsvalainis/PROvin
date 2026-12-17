@@ -19,6 +19,9 @@ import {
   reduceLtabProgress,
   type LtabRelayEvent,
 } from "@/lib/ltab-auto-logic";
+import { writeOrderDraftBlock } from "@/lib/admin-order-draft-block-write";
+import { applyLtabStatusToBlock } from "@/lib/ltab-apply";
+import { ltabAutoCanApply } from "@/lib/ltab-auto-logic";
 import { readLtabAutoStatus, writeLtabAutoStatus } from "@/lib/ltab-auto-store";
 import { isLtabAutoActive, type LtabAutoStatus } from "@/lib/ltab-auto-types";
 import { ltabPdfFileName, saveLtabPdfToOrderFolder } from "@/lib/ltab-dropbox";
@@ -198,6 +201,24 @@ async function saveLtabPdf(
   }
 }
 
+/**
+ * Servera puse: claims / no_claims rezultātu uzreiz ieraksta LTAB blokā (agrāk to darīja tikai atvērts admin logs).
+ * Tā pati loģika kā `/api/admin/ltab/apply`; operatora ar roku aizpildītu bloku nepārraksta (`ltabAutoCanApply`),
+ * rakstīšana ar revīzijas pārbaudi. Kļūda netraucē atzvanu - klienta auto-apply paliek kā rezerve.
+ */
+async function applyLtabResultToDraft(sessionId: string, status: LtabAutoStatus): Promise<LtabAutoStatus> {
+  try {
+    const res = await writeOrderDraftBlock(sessionId, "ltab", (current) => {
+      if (!ltabAutoCanApply(status, current)) return null;
+      return applyLtabStatusToBlock(current, status);
+    });
+    if (res.ok && res.written) return (await markLtabAutoApplied(sessionId)) ?? status;
+  } catch (e) {
+    console.warn(`${LOG} server apply failed`, e instanceof Error ? e.message.slice(0, 120) : "unknown");
+  }
+  return status;
+}
+
 /** Releja notikums (atzvans). Atgriež jauno stāvokli vai kļūdu. */
 export async function handleLtabRelayEvent(
   ev: LtabRelayEvent,
@@ -291,7 +312,7 @@ export async function handleLtabRelayEvent(
       ...(mismatch ? { mismatch } : {}),
     });
     void recordSourceOutcomes([{ id: "ltab_auto", ok: true, msg: "no_claims" }]).catch(() => undefined);
-    return { ok: true, status };
+    return { ok: true, status: noOrder ? status : await applyLtabResultToDraft(sessionId, status) };
   }
 
   const mismatch = certificate ? ltabCertificateMismatch(certificate, { plate: car.plate, make: car.make, year: car.year }) : null;
@@ -312,7 +333,7 @@ export async function handleLtabRelayEvent(
     audience: "pro",
   });
   void recordSourceOutcomes([{ id: "ltab_auto", ok: true, msg: "claims" }]).catch(() => undefined);
-  return { ok: true, status };
+  return { ok: true, status: noOrder ? status : await applyLtabResultToDraft(sessionId, status) };
 }
 
 /** Pēc ievietošanas blokā (automātiski vai ar pogu) - lai neievietotu otrreiz. */

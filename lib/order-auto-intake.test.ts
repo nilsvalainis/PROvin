@@ -62,6 +62,9 @@ vi.mock("@/lib/order-vin-scan-photo-import", () => ({
 }));
 vi.mock("@/lib/admin-cc-vin-photo-store", () => ({ collectCcVinPhotoIdsFromWorkspace: () => new Set() }));
 
+const csddFetch = vi.fn();
+vi.mock("@/lib/csdd-tech-data-counted", () => ({ fetchCsddTechDataCounted: (...a: unknown[]) => csddFetch(...a) }));
+
 const VIN = "WBA5R1C0XLFH42873";
 
 describe("runOrderAutoIntake (fona automātika pēc apmaksas)", () => {
@@ -85,6 +88,8 @@ describe("runOrderAutoIntake (fona automātika pēc apmaksas)", () => {
     state.pushes = [];
     locks.clear();
     thecarapiMerge.mockReset();
+    csddFetch.mockReset();
+    csddFetch.mockResolvedValue({ found: false, message: "CSDD reģistrā šāds numurs netika atrasts" });
     vi.stubEnv("THECARAPI_API_KEY", "");
   });
 
@@ -146,5 +151,35 @@ describe("runOrderAutoIntake (fona automātika pēc apmaksas)", () => {
     const { runOrderAutoIntake } = await import("@/lib/order-auto-intake");
     await runOrderAutoIntake("cs_test_4", { vin: VIN, trigger: "webhook", deadlineAt: Date.now() + 5_000 });
     expect(thecarapiMerge).not.toHaveBeenCalled();
+  });
+
+  it("CSDD rezerve: relejs sēklas brīdī nesasniedzams -> pārejoša kļūda atkārtota, bloks aizpildīts un VIN SCAN dabū numuru", async () => {
+    const { ORDER_AUTO_INTAKE_CSDD_RETRY_DELAYS_MS } = await import("@/lib/order-auto-intake");
+    expect(ORDER_AUTO_INTAKE_CSDD_RETRY_DELAYS_MS[0]).toBe(0);
+    const { emptyCsddTechData } = await import("@/lib/csdd-tech-data");
+    csddFetch
+      .mockResolvedValueOnce({ found: false, message: "Neizdevās sasniegt CSDD releju" })
+      .mockResolvedValueOnce({
+        found: true,
+        message: "ok",
+        data: { ...emptyCsddTechData(), vin: VIN, registrationNumber: "AB1234", make: "BMW", model: "320d", year: "2019", firstRegistrationIso: "2019-03-12" },
+      });
+    vi.useFakeTimers();
+    const { runOrderAutoIntake } = await import("@/lib/order-auto-intake");
+    const p = runOrderAutoIntake("cs_test_7", { vin: VIN, trigger: "background", deadlineAt: Date.now() + 250_000 });
+    await vi.advanceTimersByTimeAsync(5000);
+    const r = await p;
+    vi.useRealTimers();
+    expect(r.ok).toBe(true);
+    expect(csddFetch).toHaveBeenCalledTimes(2);
+    const blocks = (state.draft as { workspace: { sourceBlocks: { csdd: { registry?: unknown; makeModel?: string } } } }).workspace.sourceBlocks;
+    expect(blocks.csdd.registry).toBeTruthy();
+    expect((state.scanArgs[0] as { plates?: { lv?: string } }).plates?.lv).toBe("AB1234");
+  });
+
+  it("CSDD rezerve: reģistrs atbild 'nav atrasts' - bez atkārtojumiem; bloks jau ar reģistru - netiek vaicāts", async () => {
+    const { runOrderAutoIntake } = await import("@/lib/order-auto-intake");
+    await runOrderAutoIntake("cs_test_8", { vin: VIN, trigger: "background", deadlineAt: Date.now() + 250_000 });
+    expect(csddFetch).toHaveBeenCalledTimes(1);
   });
 });
