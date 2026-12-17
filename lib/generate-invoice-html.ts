@@ -9,6 +9,7 @@ import { getCompanyLegal, getCompanyPublicBrand, getCompanyVatNo } from "@/lib/c
 import { formatMoneyEur } from "@/lib/format-money";
 import { provincLogoSvg } from "@/lib/client-report-pdf-layout-draft";
 import { escapeHtml as esc } from "@/lib/html-escape";
+import { paidProductLabel } from "@/lib/admin-customer-identity";
 import { invoiceBuyerLines, invoiceReplacesNoteLine, normalizeInvoiceBuyer } from "@/lib/invoice-buyer";
 
 /** Dizains pēc Nila 16.12 apstiprinātā maketa (variants A): balts, Inter, plānas līnijas, zils tikai logo «VIN». */
@@ -30,6 +31,8 @@ export type InvoiceOrderPayload = {
   replacesInvoiceNote?: string | null;
   /** Formāts PRV-YYYY-XXXX vai IRS-YYYY-XXXX (B2B top-up). */
   invoiceNumber: string;
+  /** Stripe `metadata.checkout_line` (mini / premium / audit / dealer / business ...); nezināms = vispārīgs nosaukums. */
+  checkoutLine?: string | null;
   /** IRISS maka papildināšana: bez VIN, bez PVN rindām. */
   variant?: "b2b_topup";
 };
@@ -50,6 +53,7 @@ export function toInvoiceOrderPayload(
     companyReg?: string | null;
     companyAddress?: string | null;
     companyVat?: string | null;
+    checkoutLine?: string | null;
   },
   invoiceNumber: string,
   variant?: "b2b_topup",
@@ -71,6 +75,7 @@ export function toInvoiceOrderPayload(
     companyReg: order.companyReg ?? null,
     companyAddress: order.companyAddress ?? null,
     companyVat: order.companyVat ?? null,
+    checkoutLine: order.checkoutLine ?? null,
     invoiceNumber,
     ...(variant ? { variant } : {}),
   };
@@ -107,18 +112,51 @@ export function getInvoicePvnFooterText(): string {
   );
 }
 
+const INVOICE_SERVICE_TITLE = "Transportlīdzekļa vēstures pārbaude";
+
+/**
+ * Klientam saprotams produkta nosaukums rēķina rindai (tie paši nosaukumi kā adminā/e-pastos).
+ * `checkout_line = audit` ir arī noklusējums vecām sesijām bez lauka, tāpēc tur produktu nosaka pēc summas.
+ * Nezināms produkts -> null (rēķinā tikai vispārīgais nosaukums).
+ */
+export function invoiceProductName(order: Pick<InvoiceOrderPayload, "checkoutLine" | "amountTotal">): string | null {
+  const raw = order.checkoutLine?.trim().toLowerCase() || undefined;
+  const label = paidProductLabel({
+    checkoutLine: raw === "audit" ? undefined : raw,
+    amountTotalCents: order.amountTotal,
+  });
+  switch (label) {
+    case "PROVIN MINI":
+      return "PROVIN MINI";
+    case "PROVIN AUDITS":
+      return "PROVIN AUDITS";
+    case "PROVIN BUSINESS":
+      return "PROVIN Business";
+    case "PROVIN SELECT":
+      return "PROVIN SELECT";
+    case "Dīlera dati":
+      return "Oficiālie dīlera dati";
+    default:
+      return null;
+  }
+}
+
 /** Rindas nosaukums un apakšvirsraksts (VIN, klients) - maketā sadalīts divās rindās. */
 export function buildInvoiceServiceLineParts(
-  order: Pick<InvoiceOrderPayload, "customerEmail" | "customerDetailsEmail" | "vin">,
+  order: Pick<InvoiceOrderPayload, "customerEmail" | "customerDetailsEmail" | "vin" | "checkoutLine" | "amountTotal">,
 ): { title: string; sub: string } {
   const email = order.customerEmail ?? order.customerDetailsEmail ?? "-";
   const vin = order.vin?.trim() || "-";
-  return { title: "Pakalpojums: transportlīdzekļa pārbaude", sub: `VIN: ${vin}  ·  Klients: ${email}` };
+  const product = invoiceProductName(order);
+  return {
+    title: product ? `${INVOICE_SERVICE_TITLE} - ${product}` : INVOICE_SERVICE_TITLE,
+    sub: `VIN: ${vin}  ·  Klients: ${email}`,
+  };
 }
 
-/** Maksājuma statusa teksts (zaļš punkts + melns teksts). */
-export function invoicePaymentStatusText(topup: boolean): string {
-  return topup ? "Apmaksāts" : "Apmaksāts ar karti";
+/** Maksājuma statusa teksts: vienkāršs teksts visiem rēķiniem (Nila lēmums 17.12). */
+export function invoicePaymentStatusText(): string {
+  return "Apmaksāts";
 }
 
 /** Sniedzēja PVN reģ. nr. rindas tikai uzņēmuma (juridiskas personas) rēķinā, ne B2B maka papildināšanā. */
@@ -160,7 +198,7 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
       ].filter(Boolean) as string[]);
 
   const css = `
-    :root{--inv-ink:#1d1d1f;--inv-muted:#6e6e73;--inv-line:#e5e5ea;--inv-green:#1e9e57;}
+    :root{--inv-ink:#1d1d1f;--inv-muted:#6e6e73;--inv-line:#e5e5ea;}
     *{box-sizing:border-box;}
     body{
       margin:0;
@@ -190,8 +228,6 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
     .inv-lb{margin:0 0 6px;font-size:9px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--inv-muted);}
     .inv-meta-val{font-weight:500;}
     .inv-meta-val--no{font-weight:600;font-size:13px;}
-    .inv-status{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;}
-    .inv-status i{width:7px;height:7px;border-radius:50%;background:var(--inv-green);display:inline-block;}
     .inv-replaces{margin-top:10px;font-size:11px;color:var(--inv-muted);}
     .inv-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 40px;margin-top:30px;}
     @media (max-width:560px){.inv-grid,.inv-metabar{grid-template-columns:1fr;}}
@@ -260,7 +296,7 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
   <div class="inv-metabar">
     <div><p class="inv-lb">Rēķina Nr.</p><p class="inv-meta-val inv-meta-val--no">${esc(invoiceNo)}</p></div>
     <div><p class="inv-lb">Datums</p><p class="inv-meta-val">${esc(invoiceDate)}</p></div>
-    <div><p class="inv-lb">Maksājums</p><span class="inv-status"><i></i>${esc(invoicePaymentStatusText(topup))}</span></div>
+    <div><p class="inv-lb">Maksājums</p><p class="inv-meta-val">${esc(invoicePaymentStatusText())}</p></div>
   </div>${replacesLine ? `\n  <p class="inv-replaces">${esc(replacesLine)}</p>` : ""}
 
   <div class="inv-grid">

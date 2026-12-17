@@ -67,13 +67,12 @@ function lineHeight(size: number): number {
   return Math.round(size * 1.38);
 }
 
-/** Maketa A palete: zils tikai logo «VIN»; viss pārējais melns/pelēks, zaļš tikai statusa punkts. */
+/** Maketa A palete: zils tikai logo «VIN»; viss pārējais melns/pelēks, nekādu citu krāsu. */
 const ACCENT_PROVIN = rgb(0 / 255, 97 / 255, 210 / 255);
 const WORDMARK_BLACK = rgb(0, 0, 0);
 const INK = rgb(29 / 255, 29 / 255, 31 / 255);
 const MUTED = rgb(110 / 255, 110 / 255, 115 / 255);
 const LINE = rgb(229 / 255, 229 / 255, 234 / 255);
-const STATUS_GREEN = rgb(30 / 255, 158 / 255, 87 / 255);
 
 type Ctx = {
   pdfDoc: PDFDocument;
@@ -190,8 +189,7 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
   drawLabel(ctx, "Datums", colX[1], ctx.y - 17);
   ctx.page.drawText(invoiceDate, { x: colX[1], y: ctx.y - 31, size: 9.5, font, color: INK });
   drawLabel(ctx, "Maksājums", colX[2], ctx.y - 17);
-  ctx.page.drawCircle({ x: colX[2] + 3, y: ctx.y - 28.5, size: 2.6, color: STATUS_GREEN });
-  ctx.page.drawText(invoicePaymentStatusText(topup), { x: colX[2] + 11, y: ctx.y - 31, size: 9, font, color: INK });
+  ctx.page.drawText(invoicePaymentStatusText(), { x: colX[2], y: ctx.y - 31, size: 9.5, font, color: INK });
   ctx.y -= 44;
   hline(ctx, margin, right, ctx.y, LINE);
   ctx.y -= 4;
@@ -229,11 +227,11 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
   ctx.y = blockTop - Math.max(sellerW.length, clientW.length) * lh - 26;
 
   /* Tabula: virsraksti ar melnu līniju zem, rinda ar plānu līniju. */
-  const cQty = right - 210;
+  const cQty = right - 190;
   const cPrice = right - 105;
-  const descMaxW = cQty - margin - 30;
+  const descMaxW = cQty - margin - 10;
   ensureSpace(ctx, 200);
-  const titleLines = wrapText(line.title, fontBold, 10.5, descMaxW);
+  const titleLines = wrapText(line.title, fontBold, 10, descMaxW);
   const subLines = line.sub ? wrapText(line.sub, font, 8.5, descMaxW) : [];
   ctx.page.drawText("APRAKSTS", { x: margin, y: ctx.y, size: 6.8, font: fontBold, color: MUTED });
   drawRight(ctx, "DAUDZ.", cQty + 30, ctx.y, 6.8, fontBold, MUTED);
@@ -244,8 +242,8 @@ export async function buildInvoicePdfBytes(order: InvoiceOrderPayload): Promise<
   let ry = ctx.y - 20;
   const rowTop = ry;
   for (const t of titleLines) {
-    ctx.page.drawText(t, { x: margin, y: ry, size: 10.5, font: fontBold, color: INK });
-    ry -= lineHeight(10.5);
+    ctx.page.drawText(t, { x: margin, y: ry, size: 10, font: fontBold, color: INK });
+    ry -= lineHeight(10);
   }
   for (const t of subLines) {
     ctx.page.drawText(t, { x: margin, y: ry, size: 8.5, font, color: MUTED });

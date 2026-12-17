@@ -91,14 +91,30 @@ describe("PROVIN rēķina jaunais dizains (makets A, 16.12)", () => {
     expect(css).not.toContain("--inv-accent");
     // fona krāsas: tikai balta vai statusa punkta zaļā
     const bgs = [...css.matchAll(/background:([^;}]+)/g)].map((m) => m[1].trim());
-    for (const b of bgs) expect(["#fff", "var(--inv-green)", "var(--inv-line)"]).toContain(b);
+    for (const b of bgs) expect(["#fff", "var(--inv-line)"]).toContain(b);
     // teksta krāsas: tikai tinte vai pelēks (CSS mainīgie), nekādu zilu/sarkanu
     const colors = [...css.matchAll(/(?:^|[;{\s])color:([^;}]+)/g)].map((m) => m[1].trim());
     for (const c of colors) expect(["var(--inv-ink)", "var(--inv-muted)"]).toContain(c);
     // zils tikai logo VIN daļā
     expect(html.match(/#0061d2/gi)?.length ?? 0).toBeLessThanOrEqual(1);
     expect(html).toContain('fill="#000000">PRO</tspan>');
-    expect(html).toContain("Apmaksāts ar karti");
+    expect(html).toContain(">Apmaksāts<");
+    expect(html).not.toContain("<i></i>");
+    expect(html).not.toContain("Apmaksāts ar karti");
+  });
+
+  it("rindas nosaukums ar produktu pēc checkout_line / summas", () => {
+    const t = (checkoutLine: string | null, amountTotal = 9999) =>
+      buildInvoiceHtml(toInvoiceOrderPayload({ ...baseOrder, amountTotal, checkoutLine }, "PRV-2026-0110"));
+    expect(t("premium")).toContain("Transportlīdzekļa vēstures pārbaude - PROVIN AUDITS");
+    expect(t("mini", 3999)).toContain("Transportlīdzekļa vēstures pārbaude - PROVIN MINI");
+    expect(t("business", 6999)).toContain("Transportlīdzekļa vēstures pārbaude - PROVIN Business");
+    expect(t("dealer", 2499)).toContain("Transportlīdzekļa vēstures pārbaude - Oficiālie dīlera dati");
+    expect(t("audit", 3999)).toContain("- PROVIN MINI");
+    const unknown = t(null, 5555);
+    expect(unknown).toContain("Transportlīdzekļa vēstures pārbaude</p>");
+    expect(unknown).not.toContain("Transportlīdzekļa vēstures pārbaude -");
+    expect(unknown).toContain("VIN: WVWZZZ3CZWE123456");
   });
 
   it("privātpersonai nav sniedzēja PVN reģ. nr.; uzņēmumam ir", () => {
