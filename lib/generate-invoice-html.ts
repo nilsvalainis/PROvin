@@ -5,13 +5,14 @@ import {
   b2bTopupInvoiceSellerExtraLines,
   getB2bTopupInvoicePvnNote,
 } from "@/lib/b2b-topup-invoice";
-import { getCompanyLegal, getCompanyPublicBrand } from "@/lib/company";
+import { getCompanyLegal, getCompanyPublicBrand, getCompanyVatNo } from "@/lib/company";
 import { formatMoneyEur } from "@/lib/format-money";
 import { provincLogoSvg } from "@/lib/client-report-pdf-layout-draft";
 import { escapeHtml as esc } from "@/lib/html-escape";
+import { paidProductLabel } from "@/lib/admin-customer-identity";
 import { invoiceBuyerLines, invoiceReplacesNoteLine, normalizeInvoiceBuyer } from "@/lib/invoice-buyer";
 
-/** Dizains saskaņā ar PDF atskaitēm: Inter, PROVIN logotips, zīmola zils. */
+/** Dizains pēc Nila 16.12 apstiprinātā maketa (variants A): balts, Inter, plānas līnijas, zils tikai logo «VIN». */
 export type InvoiceOrderPayload = {
   id: string;
   created: number;
@@ -30,6 +31,8 @@ export type InvoiceOrderPayload = {
   replacesInvoiceNote?: string | null;
   /** Formāts PRV-YYYY-XXXX vai IRS-YYYY-XXXX (B2B top-up). */
   invoiceNumber: string;
+  /** Stripe `metadata.checkout_line` (mini / premium / audit / dealer / business ...); nezināms = vispārīgs nosaukums. */
+  checkoutLine?: string | null;
   /** IRISS maka papildināšana: bez VIN, bez PVN rindām. */
   variant?: "b2b_topup";
 };
@@ -50,6 +53,7 @@ export function toInvoiceOrderPayload(
     companyReg?: string | null;
     companyAddress?: string | null;
     companyVat?: string | null;
+    checkoutLine?: string | null;
   },
   invoiceNumber: string,
   variant?: "b2b_topup",
@@ -71,6 +75,7 @@ export function toInvoiceOrderPayload(
     companyReg: order.companyReg ?? null,
     companyAddress: order.companyAddress ?? null,
     companyVat: order.companyVat ?? null,
+    checkoutLine: order.checkoutLine ?? null,
     invoiceNumber,
     ...(variant ? { variant } : {}),
   };
@@ -107,11 +112,64 @@ export function getInvoicePvnFooterText(): string {
   );
 }
 
+const INVOICE_SERVICE_TITLE = "Transportlīdzekļa vēstures pārbaude";
+
+/**
+ * Klientam saprotams produkta nosaukums rēķina rindai (tie paši nosaukumi kā adminā/e-pastos).
+ * `checkout_line = audit` ir arī noklusējums vecām sesijām bez lauka, tāpēc tur produktu nosaka pēc summas.
+ * Nezināms produkts -> null (rēķinā tikai vispārīgais nosaukums).
+ */
+export function invoiceProductName(order: Pick<InvoiceOrderPayload, "checkoutLine" | "amountTotal">): string | null {
+  const raw = order.checkoutLine?.trim().toLowerCase() || undefined;
+  const label = paidProductLabel({
+    checkoutLine: raw === "audit" ? undefined : raw,
+    amountTotalCents: order.amountTotal,
+  });
+  switch (label) {
+    case "PROVIN MINI":
+      return "PROVIN MINI";
+    case "PROVIN AUDITS":
+      return "PROVIN AUDITS";
+    case "PROVIN BUSINESS":
+      return "PROVIN Business";
+    case "PROVIN SELECT":
+      return "PROVIN SELECT";
+    case "Dīlera dati":
+      return "Oficiālie dīlera dati";
+    default:
+      return null;
+  }
+}
+
+/** Rindas nosaukums un apakšvirsraksts (VIN, klients) - maketā sadalīts divās rindās. */
+export function buildInvoiceServiceLineParts(
+  order: Pick<InvoiceOrderPayload, "customerEmail" | "customerDetailsEmail" | "vin" | "checkoutLine" | "amountTotal">,
+): { title: string; sub: string } {
+  const email = order.customerEmail ?? order.customerDetailsEmail ?? "-";
+  const vin = order.vin?.trim() || "-";
+  const product = invoiceProductName(order);
+  return {
+    title: product ? `${INVOICE_SERVICE_TITLE} - ${product}` : INVOICE_SERVICE_TITLE,
+    sub: `VIN: ${vin}  ·  Klients: ${email}`,
+  };
+}
+
+/** Maksājuma statusa teksts: vienkāršs teksts visiem rēķiniem (Nila lēmums 17.12). */
+export function invoicePaymentStatusText(): string {
+  return "Apmaksāts";
+}
+
+/** Sniedzēja PVN reģ. nr. rindas tikai uzņēmuma (juridiskas personas) rēķinā, ne B2B maka papildināšanā. */
+export function invoiceSellerVatLine(order: InvoiceOrderPayload): string | null {
+  if (order.variant === "b2b_topup") return null;
+  return order.companyName?.trim() ? `PVN reģ. nr.: ${getCompanyVatNo()}` : null;
+}
+
 export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
   const topup = order.variant === "b2b_topup";
   const legal = getCompanyLegal();
   const brand = topup ? B2B_TOPUP_INVOICE_PDF_BRAND : getCompanyPublicBrand();
-  const lineDesc = topup ? B2B_TOPUP_INVOICE.serviceLine : buildInvoiceServiceLineDescription(order);
+  const line = topup ? { title: B2B_TOPUP_INVOICE.serviceLine, sub: "" } : buildInvoiceServiceLineParts(order);
   const pvnFooter = topup ? "" : getInvoicePvnFooterText();
 
   const money = formatMoneyEur(order.amountTotal, order.currency);
@@ -128,6 +186,7 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
   });
   const invoiceDate = dateFmt.format(new Date(order.created * 1000));
 
+  const vatLine = invoiceSellerVatLine(order);
   const supplierLines = topup
     ? b2bTopupInvoiceSellerExtraLines()
     : ([
@@ -135,149 +194,89 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
         legal.legalName || "-",
         legal.regNo ? `Reģ. Nr.: ${legal.regNo}` : null,
         legal.legalAddress || null,
+        vatLine,
       ].filter(Boolean) as string[]);
 
   const css = `
-    :root{
-      --inv-accent:#0061d2;
-      --inv-ink:#1d1d1f;
-      --inv-muted:#86868b;
-      --inv-line:#e8e8ed;
-      --inv-soft:#f5f5f7;
-    }
+    :root{--inv-ink:#1d1d1f;--inv-muted:#6e6e73;--inv-line:#e5e5ea;}
     *{box-sizing:border-box;}
     body{
       margin:0;
-      padding:32px 28px 40px;
+      padding:48px 28px 40px;
       font-family:Inter,system-ui,-apple-system,sans-serif;
-      font-size:13px;
-      line-height:1.45;
+      font-size:12px;
+      line-height:1.5;
       color:var(--inv-ink);
       background:#fff;
       -webkit-print-color-adjust:exact;
       print-color-adjust:exact;
     }
+    p{margin:0;}
     .inv-wrap{max-width:720px;margin:0 auto;}
-    .inv-hero{
-      display:flex;
-      flex-wrap:wrap;
-      align-items:flex-end;
-      justify-content:space-between;
-      gap:20px;
-      padding:26px 0 30px;
-      border-bottom:2px solid var(--inv-accent);
-      margin-bottom:28px;
-    }
-    .inv-hero .pdf-v1-logo{width:240px;max-width:min(240px,52vw);height:auto;display:block;}
-    .inv-hero-right{text-align:right;min-width:200px;}
-    .inv-doc-title{
-      margin:0 0 6px;
-      font-size:11px;
-      font-weight:700;
-      letter-spacing:.14em;
-      text-transform:uppercase;
-      color:var(--inv-ink);
-    }
-    .inv-brand-sub{margin:0;font-size:13px;font-weight:600;color:var(--inv-accent);}
-    .inv-meta{margin:10px 0 0;font-size:11px;color:var(--inv-muted);line-height:1.5;}
-    .inv-meta strong{color:var(--inv-ink);font-weight:600;}
-    .inv-grid{
+    .inv-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;}
+    .inv-hero .pdf-v1-logo{width:190px;max-width:52vw;height:auto;display:block;}
+    .inv-doc-title{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1;color:var(--inv-ink);}
+    .inv-metabar{
       display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:20px 28px;
-      margin-bottom:26px;
+      grid-template-columns:1.1fr 1.4fr 1fr;
+      gap:20px;
+      margin-top:34px;
+      padding:16px 0;
+      border-top:1px solid var(--inv-ink);
+      border-bottom:1px solid var(--inv-line);
     }
-    @media (max-width:560px){.inv-grid{grid-template-columns:1fr;}}
-    .inv-panel{
-      background:var(--inv-soft);
-      border-radius:12px;
-      padding:16px 18px;
-      border:1px solid var(--inv-line);
-    }
-    .inv-panel h2{
-      margin:0 0 12px;
-      font-size:10px;
-      font-weight:700;
-      letter-spacing:.1em;
-      text-transform:uppercase;
-      color:var(--inv-muted);
-    }
+    .inv-lb{margin:0 0 6px;font-size:9px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--inv-muted);}
+    .inv-meta-val{font-weight:500;}
+    .inv-meta-val--no{font-weight:600;font-size:13px;}
+    .inv-replaces{margin-top:10px;font-size:11px;color:var(--inv-muted);}
+    .inv-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 40px;margin-top:30px;}
+    @media (max-width:560px){.inv-grid,.inv-metabar{grid-template-columns:1fr;}}
     .inv-panel p,.inv-panel address{
-      margin:0;
       font-size:12px;
-      line-height:1.5;
       font-style:normal;
       white-space:pre-wrap;
       word-break:break-word;
     }
-    table.inv-table{
-      width:100%;
-      border-collapse:collapse;
-      font-size:12px;
-      margin-bottom:22px;
-    }
-    .inv-table th,.inv-table td{
-      padding:12px 14px;
-      text-align:left;
-      border-bottom:1px solid var(--inv-line);
-    }
+    table.inv-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:38px;}
     .inv-table th{
-      font-size:10px;
-      font-weight:700;
-      letter-spacing:.06em;
+      padding:8px 0;
+      text-align:left;
+      font-size:9px;
+      font-weight:600;
+      letter-spacing:.08em;
       text-transform:uppercase;
       color:var(--inv-muted);
-      background:#fafbfc;
+      border-bottom:1px solid var(--inv-ink);
     }
+    .inv-table td{padding:14px 0;text-align:left;border-bottom:1px solid var(--inv-line);vertical-align:top;}
     .inv-table td.num,.inv-table th.num{text-align:right;font-variant-numeric:tabular-nums;}
-    .inv-table tbody tr:last-child td{border-bottom:2px solid var(--inv-line);}
+    .inv-line-title{font-weight:600;font-size:13px;}
+    .inv-line-sub{margin-top:3px;font-size:11px;color:var(--inv-muted);}
     .inv-vin{font-family:ui-monospace,Menlo,monospace;font-size:11px;}
-    .inv-summary{
-      margin-left:auto;
-      max-width:340px;
-      padding:26px 22px 30px;
-      border-radius:14px;
-      border:1px solid var(--inv-line);
-      background:linear-gradient(180deg,#fff 0%,#fafbfc 100%);
-      box-shadow:0 4px 20px rgba(15,23,42,.06);
-    }
-    .inv-summary-row{
+    .inv-summary{margin:22px 0 0 auto;width:300px;max-width:100%;}
+    .inv-summary-row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--inv-line);}
+    .inv-summary-label{color:var(--inv-muted);}
+    .inv-summary-val{font-variant-numeric:tabular-nums;font-weight:500;}
+    .inv-grand{
       display:flex;
       justify-content:space-between;
-      gap:16px;
-      padding:10px 0;
-      font-size:13px;
-      border-bottom:1px solid var(--inv-line);
+      align-items:baseline;
+      margin-top:10px;
+      padding-top:12px;
+      border-top:1px solid var(--inv-ink);
     }
-    .inv-summary-row:last-child{border-bottom:none;padding-top:14px;}
-    .inv-summary-row--emph{font-size:16px;font-weight:700;}
-    .inv-summary-row--muted{font-size:11px;color:var(--inv-muted);}
-    .inv-summary-label{color:var(--inv-muted);}
-    .inv-summary-val{font-variant-numeric:tabular-nums;font-weight:600;}
-    .inv-pvn-note{
-      margin:12px 0 0;
-      font-size:11px;
-      color:var(--inv-muted);
-      line-height:1.4;
-    }
-    .inv-foot{
-      margin-top:32px;
-      padding-top:22px;
-      border-top:1px solid var(--inv-line);
-    }
-    .inv-foot-legal{
-      font-size:9px;
-      line-height:1.55;
-      color:#6e6e73;
-      max-width:640px;
-    }
-    @media print{
-      body{padding:12mm 10mm;}
-      .inv-summary{box-shadow:none;}
-    }
+    .inv-grand span{font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--inv-muted);}
+    .inv-grand b{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+    .inv-pvn-note{margin-top:12px;font-size:9px;line-height:1.55;color:var(--inv-muted);}
+    .inv-foot{margin-top:48px;}
+    .inv-foot-hair{height:1px;background:var(--inv-line);margin-bottom:12px;}
+    .inv-foot-legal{font-size:8.5px;line-height:1.55;color:var(--inv-muted);max-width:640px;}
+    .inv-foot-row{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:9.5px;color:var(--inv-muted);}
+    @media print{body{padding:12mm 10mm;}}
   `;
 
   const supplierHtml = supplierLines.map((l) => `<p>${esc(l)}</p>`).join("");
+  const contactLine = topup ? "" : "info@provin.lv  ·  +371 29 502 039  ·  provin.lv";
 
   return `<!DOCTYPE html>
 <html lang="lv">
@@ -291,27 +290,26 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
 <div class="inv-wrap">
   <header class="inv-hero">
     <div>${provincLogoSvg({ includeLvSuffix: !topup })}</div>
-    <div class="inv-hero-right">
-      <p class="inv-doc-title">Rēķins</p>
-      <p class="inv-brand-sub">${esc(brand)}</p>
-      <div class="inv-meta">
-        <div><strong>Rēķina Nr.:</strong> ${esc(invoiceNo)}</div>
-        <div><strong>Datums:</strong> ${esc(invoiceDate)}</div>${replacesLine ? `\n        <div>${esc(replacesLine)}</div>` : ""}
-      </div>
-    </div>
+    <p class="inv-doc-title">Rēķins</p>
   </header>
+
+  <div class="inv-metabar">
+    <div><p class="inv-lb">Rēķina Nr.</p><p class="inv-meta-val inv-meta-val--no">${esc(invoiceNo)}</p></div>
+    <div><p class="inv-lb">Datums</p><p class="inv-meta-val">${esc(invoiceDate)}</p></div>
+    <div><p class="inv-lb">Maksājums</p><p class="inv-meta-val">${esc(invoicePaymentStatusText())}</p></div>
+  </div>${replacesLine ? `\n  <p class="inv-replaces">${esc(replacesLine)}</p>` : ""}
 
   <div class="inv-grid">
     <section class="inv-panel" aria-labelledby="inv-seller">
-      <h2 id="inv-seller">Pakalpojuma sniedzējs</h2>
+      <h2 class="inv-lb" id="inv-seller">Pakalpojuma sniedzējs</h2>
       ${topup ? `<p>${esc(b2bTopupInvoiceProviderLine())}</p>` : ""}
       ${supplierHtml || `<p>-</p>`}
     </section>
     <section class="inv-panel" aria-labelledby="inv-buyer">
-      <h2 id="inv-buyer">Klients</h2>
+      <h2 class="inv-lb" id="inv-buyer">Klients</h2>
       ${
         buyerLines.length
-          ? buyerLines.map((line) => `<p>${esc(line)}</p>`).join("")
+          ? buyerLines.map((l) => `<p>${esc(l)}</p>`).join("")
           : `<p>${esc(email)}</p>`
       }
       ${
@@ -326,14 +324,14 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
     <thead>
       <tr>
         <th>Apraksts</th>
-        <th class="num">Daudz.</th>
-        <th class="num">Cena</th>
-        <th class="num">Summa</th>
+        <th class="num" style="width:60px">Daudz.</th>
+        <th class="num" style="width:90px">Cena</th>
+        <th class="num" style="width:100px">Summa</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td>${esc(lineDesc)}</td>
+        <td><p class="inv-line-title">${esc(line.title)}</p>${line.sub ? `<p class="inv-line-sub">${esc(line.sub)}</p>` : ""}</td>
         <td class="num">1</td>
         <td class="num">${esc(money)}</td>
         <td class="num">${esc(money)}</td>
@@ -349,28 +347,26 @@ export function buildInvoiceHtml(order: InvoiceOrderPayload): string {
     ${
       topup
         ? ""
-        : `<div class="inv-summary-row inv-summary-row--muted">
+        : `<div class="inv-summary-row">
       <span class="inv-summary-label">PVN likme</span>
       <span class="inv-summary-val">0%</span>
     </div>`
     }
-    <div class="inv-summary-row inv-summary-row--emph">
-      <span class="inv-summary-label">Kopā</span>
-      <span class="inv-summary-val">${esc(money)}</span>
+    <div class="inv-grand">
+      <span>Kopā</span>
+      <b>${esc(money)}</b>
     </div>
-    ${
-      topup
-        ? `<p class="inv-pvn-note">${esc(getB2bTopupInvoicePvnNote())}</p>`
-        : `<p class="inv-pvn-note">PVN likme 0%; pievienotās vērtības nodoklis netiek piemērots atsevišķi.</p>`
-    }
+    ${topup ? `<p class="inv-pvn-note">${esc(getB2bTopupInvoicePvnNote())}</p>` : ""}
   </div>
 
   ${
-    pvnFooter
-      ? `<footer class="inv-foot">
+    topup
+      ? ""
+      : `<footer class="inv-foot">
+    <div class="inv-foot-hair"></div>
     <p class="inv-foot-legal">${esc(pvnFooter)}</p>
+    <div class="inv-foot-row"><span>${esc(brand)}</span><span>${esc(contactLine)}</span></div>
   </footer>`
-      : ""
   }
 </div>
 </body>
