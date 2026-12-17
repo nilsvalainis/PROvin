@@ -53,6 +53,7 @@ function bmwBlocks() {
     firstRegistration: "2015-04-10",
     ownerCountLatvia: "1",
     registrationStatus: "Reģistrēts",
+    ownerRegistrationEvents: [{ date: "10.04.2015", label: "Pirmā reģistrācija Latvijā" }],
     mileageHistory: [
       { date: "10.04.2017", odometer: "61000", country: "Latvija" },
       { date: "12.04.2019", odometer: "118000", country: "Latvija" },
@@ -79,6 +80,7 @@ function newCarBlocks() {
     firstRegistration: "2025-06-02",
     ownerCountLatvia: "1",
     registrationStatus: "Reģistrēts",
+    ownerRegistrationEvents: [{ date: "02.06.2025", label: "Pirmā reģistrācija Latvijā" }],
     mileageHistory: [{ date: "02.06.2025", odometer: "15", country: "Latvija" }],
   };
   return b;
@@ -193,6 +195,52 @@ describe("buildSituationMap", () => {
     const map = buildSituationMap({ vin: null, sourceBlocks: b }, { now: NOW });
     expect(map.text).toMatch(/2015-2024 bez ierakstiem/);
     expect(map.text).not.toMatch(/pēc 2015 ierakstu nav/);
+  });
+
+  it("regresija (prod BMW 530d): CSDD 1. reģ. + ārvalstu ieraksti -> NAV «kopš jauna», ievests no DE ~2023", () => {
+    const b = createDefaultSourceBlocks();
+    b.csdd = {
+      ...b.csdd,
+      makeModel: "BMW 530D",
+      registrationNumber: "AB1234",
+      firstRegistration: "2015-10-09",
+      registrationStatus: "Reģistrēts",
+    };
+    // Oficiālā dīlera (OE Service History) ieraksti ar valsti.
+    b.auto_records = {
+      ...b.auto_records,
+      serviceHistory: [
+        { date: "02.11.2016", odometer: "41 000", country: "Vācija" },
+        { date: "25.06.2020", odometer: "194 181", country: "Vācija" },
+        { date: "02.06.2022", odometer: "204 063", country: "" },
+      ],
+    };
+    b.carvertical = {
+      ...b.carvertical,
+      serviceHistory: [
+        { date: "01.05.2023", odometer: "230 000", country: "Vācija" },
+        { date: "01.08.2023", odometer: "215 078", country: "Latvija" },
+        { date: "01.09.2024", odometer: "244 636", country: "Latvija" },
+      ],
+    };
+    const map = buildSituationMap({ vin: null, sourceBlocks: b }, { now: NOW });
+    expect(map.lvSinceNew).toBe(false);
+    expect(map.countryChain.map((s) => s.iso)).toEqual(["DE", "LV"]);
+    expect(map.countryChain[0]).toMatchObject({ fromYear: 2016, toYear: 2023 });
+    expect(map.importedFromLv).toBe("Vācija");
+    expect(map.lvFirstRegDate).toBe("08.2023");
+    expect(map.text).toMatch(/LV: reģistrēts; ievests no Vācijas ~2023 \(pirmais LV ieraksts 08\.2023\)/);
+    expect(map.text).not.toMatch(/kopš jauna/);
+  });
+
+  it("CSDD 1. reģ. bez LV apstiprinājuma un bez ārvalstu ierakstiem: nav «kopš jauna», valsts nav pierādīta", () => {
+    const b = createDefaultSourceBlocks();
+    b.csdd = { ...b.csdd, registrationNumber: "AB1234", firstRegistration: "2015-10-09", registrationStatus: "Reģistrēts" };
+    const map = buildSituationMap({ vin: null, sourceBlocks: b }, { now: NOW });
+    expect(map.lvSinceNew).toBe(false);
+    expect(map.text).not.toMatch(/kopš jauna/);
+    expect(map.text).toMatch(/pirmās LV reģ\. datums nav zināms \(1\. reģ\. 09\.10\.2015 var būt ārvalstīs\)/);
+    expect(map.text).not.toMatch(/Latvija 2015 \(1\. reģ\.\)/);
   });
 
   it("tukšs pasūtījums: karte nekrīt, viss «nav zināms»", () => {

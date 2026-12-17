@@ -18,7 +18,7 @@ import {
 } from "@/lib/admin-source-blocks";
 import { buildCanonicalFacts, type CanonicalFacts, type CanonicalFactsInput } from "@/lib/canonical-facts-sheet";
 import { b2bPartnerAiContextLine, clientVisibleComment } from "@/lib/client-comment-sanitize";
-import { countryLabelToIso2, iso2ToLvDisplayName } from "@/lib/country-names-lv";
+import { countryLabelToIso2, countryNameLvGenitive, iso2ToLvDisplayName } from "@/lib/country-names-lv";
 import { detectIntermediaryImport } from "@/lib/intermediary-import-guard";
 import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-blocks";
 import { csddHasLatvianRegistryRecord } from "@/lib/owner-count-synthesis";
@@ -47,8 +47,16 @@ export type SituationMap = {
   lvStatus: SituationLvStatus;
   /** Pirmā reģistrācija Latvijā (teksts kā avotā), ja zināma. */
   lvFirstRegDate: string;
-  /** Auto reģistrēts Latvijā kopš jauna (pirmā reģistrācija = LV). */
+  /**
+   * Auto reģistrēts Latvijā kopš jauna. Tikai, ja NAV neviena ārvalsts ieraksta un pirmās LV reģistrācijas datums
+   * ir skaidrs (CSDD «Pirmā reģistrācija Latvijā» vai īpašnieku vēstures rinda pie 1. reģ. datuma).
+   * CSDD «Pirmā reģistrācija» ir pirmā reģistrācija vispār, NE pirmā LV (prod 17.12 BMW 530d: DE 2015 -> LV 2023).
+   */
   lvSinceNew: boolean;
+  /** Valsts (LV nosaukums), no kuras auto ievests Latvijā - pēdējais ārvalsts ieraksts pirms LV. */
+  importedFromLv: string;
+  /** `lvFirstRegDate` aprēķināts kā pirmais LV ieraksts pēc pēdējā ārvalsts ieraksta (nav CSDD LV datuma). */
+  lvFirstRegDerived: boolean;
   sellerType: SituationSellerType;
   intermediaryImport: boolean;
   firstRegDate: string;
@@ -188,14 +196,16 @@ function buildCountryChain(
   extraPoints: { t: number; iso: string; kind: string }[],
   lvStatus: SituationLvStatus,
   lvFirstRegMs: number,
+  lvSinceNew: boolean,
 ): SituationCountrySegment[] {
   const points: { t: number; iso: string; kind: string }[] = [];
   const frMs = parseSituationDateMs(facts.firstReg.date);
-  const frIso = facts.firstReg.countryIso || (facts.firstReg.countryLv ? countryLabelToIso2(facts.firstReg.countryLv) ?? "" : "");
-  if (frMs > 0 && frIso) points.push({ t: frMs, iso: frIso, kind: "1. reģ." });
+  const frIso = firstRegIso(facts);
+  // Faktu lapa CSDD datumu bez ārvalstu ierakstiem pieņem par LV; kartē «1. reģ. Latvijā» tikai, ja tas pierādīts.
+  if (frMs > 0 && frIso && (frIso !== "LV" || lvSinceNew)) points.push({ t: frMs, iso: frIso, kind: "1. reģ." });
   for (const r of records) points.push({ t: r.t, iso: r.iso.toUpperCase(), kind: recordKind(r.source) });
   points.push(...extraPoints);
-  if ((lvStatus === "registered" || lvStatus === "deregistered") && lvFirstRegMs > 0 && frIso !== "LV") {
+  if ((lvStatus === "registered" || lvStatus === "deregistered") && lvFirstRegMs > 0 && !lvSinceNew) {
     points.push({ t: lvFirstRegMs, iso: "LV", kind: "reģ." });
   }
   points.sort((a, b) => a.t - b.t);
@@ -205,13 +215,30 @@ function buildCountryChain(
     const last = segs[segs.length - 1];
     if (last && last.iso === p.iso) {
       last.toYear = Math.max(last.toYear, y);
-      if (!last.kinds.includes(p.kind)) last.kinds.push(p.kind);
+      if (!last.kinds.includes(p.kind)) {
+        if (p.kind === "1. reģ.") last.kinds.unshift(p.kind);
+        else last.kinds.push(p.kind);
+      }
       continue;
     }
     segs.push({ iso: p.iso, countryLv: iso2ToLvDisplayName(p.iso), fromYear: y, toYear: y, kinds: [p.kind] });
   }
   return segs;
 }
+
+function firstRegIso(facts: CanonicalFacts): string {
+  return (
+    facts.firstReg.countryIso ||
+    (facts.firstReg.countryLv ? countryLabelToIso2(facts.firstReg.countryLv) ?? "" : "")
+  ).toUpperCase();
+}
+
+function monthYear(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()}`;
+}
+
+const DAY_MS = 24 * 3600 * 1000;
 
 function buildGaps(
   timestamps: number[],
@@ -258,14 +285,25 @@ export function formatSituationMap(map: Omit<SituationMap, "text">): string {
   if (map.countryChain.length > 5) chain.unshift("…");
   lines.push(clipLine(`Valstu ķēde: ${chain.length ? chain.join(" -> ") : "nav datētu ierakstu ar valsti"}`, 200));
 
-  const lvDate = map.lvFirstRegDate ? ` (pirmā LV reģ. ${map.lvFirstRegDate})` : "";
+  const lvDate = map.lvFirstRegDate
+    ? map.lvFirstRegDerived
+      ? ` (pirmais LV ieraksts ${map.lvFirstRegDate})`
+      : ` (pirmā LV reģ. ${map.lvFirstRegDate})`
+    : "";
+  const imported = map.importedFromLv
+    ? `; ievests no ${countryNameLvGenitive(map.importedFromLv)} ~${(map.lvFirstRegDate.match(/(?:19|20)\d{2}/) ?? [""])[0] || "?"}`
+    : "";
+  const lvBase =
+    map.lvSinceNew
+      ? `reģistrēts kopš jauna${lvDate}`
+      : map.lvFirstRegDate
+        ? `reģistrēts${imported}${lvDate}`
+        : `reģistrēts; pirmās LV reģ. datums nav zināms${map.firstRegDate ? ` (1. reģ. ${map.firstRegDate} var būt ārvalstīs)` : ""}`;
   const lv =
     map.lvStatus === "registered"
-      ? map.lvSinceNew
-        ? `reģistrēts kopš jauna${lvDate}`
-        : `reģistrēts${lvDate}`
+      ? lvBase
       : map.lvStatus === "deregistered"
-        ? `noņemts no uzskaites${lvDate} (nav pierādīts eksports)`
+        ? `noņemts no uzskaites (nav pierādīts eksports)${imported}${lvDate}`
         : map.lvStatus === "unregistered"
           ? "nav reģistrēts"
           : "statuss nav zināms (CSDD datu nav)";
@@ -338,25 +376,72 @@ export function buildSituationMapFromFacts(
   const timelinePoints = vendorTimelineCountryPoints(blocks);
   const timelineFirstReg = timelinePoints.find((p) => p.kind === "1. reģ.");
   const lvNational = (facts.firstReg.national ?? []).find((r) => countryLabelToIso2(r.country) === "LV");
+  const inLv = lvStatus === "registered" || lvStatus === "deregistered";
+
+  // Ārvalstu un LV datētie punkti (reģistri, dīlera servisi ar valsti, vēstures atskaišu laikposms).
+  const frIso = firstRegIso(facts);
+  const frRegMs = parseSituationDateMs(facts.firstReg.date || blocks.csdd.firstRegistration);
+  const datedPoints = [
+    ...records.map((r) => ({ t: r.t, iso: r.iso.toUpperCase() })),
+    ...timelinePoints.map((p) => ({ t: p.t, iso: p.iso.toUpperCase() })),
+    ...(frIso && frIso !== "LV" && frRegMs > 0 ? [{ t: frRegMs, iso: frIso }] : []),
+  ];
+  const foreign = datedPoints.filter((p) => p.iso !== "LV").sort((a, b) => a.t - b.t);
+  const lastForeign = foreign[foreign.length - 1];
+
+  // Skaidrs pirmās LV reģistrācijas datums: CSDD lauks / nacionālā reģistrācija / īpašnieku vēsture pie 1. reģ.
+  const ownerEventNearFirstReg = (blocks.csdd.ownerRegistrationEvents ?? [])
+    .map((e) => parseSituationDateMs(e.date))
+    .filter((t) => t > 0 && frRegMs > 0 && Math.abs(t - frRegMs) <= 92 * DAY_MS)
+    .sort((a, b) => a - b)[0];
+  const confirmedLvDate =
+    blocks.csdd.firstRegistrationLatvia.trim() ||
+    lvNational?.date ||
+    (ownerEventNearFirstReg ? facts.firstReg.date || blocks.csdd.firstRegistration : "");
+  const confirmedLvMs = parseSituationDateMs(confirmedLvDate);
   const lvSinceNew =
-    (lvStatus === "registered" || lvStatus === "deregistered") && facts.firstReg.countryIso === "LV";
-  const lvFirstRegDate =
-    blocks.csdd.firstRegistrationLatvia.trim() || lvNational?.date || (lvSinceNew ? facts.firstReg.date : "");
+    inLv && foreign.length === 0 && confirmedLvMs > 0 && (frRegMs <= 0 || Math.abs(confirmedLvMs - frRegMs) <= 92 * DAY_MS);
+
+  let lvFirstRegDate = "";
+  let lvFirstRegDerived = false;
+  if (inLv) {
+    if (confirmedLvMs > 0 && (!lastForeign || confirmedLvMs >= lastForeign.t)) {
+      lvFirstRegDate = confirmedLvDate;
+    } else if (lastForeign) {
+      // Pirmais LV ieraksts pēc pēdējā ārvalsts ieraksta.
+      const firstLvAfter = datedPoints
+        .filter((p) => p.iso === "LV" && p.t >= lastForeign.t)
+        .sort((a, b) => a.t - b.t)[0];
+      if (firstLvAfter) {
+        lvFirstRegDate = monthYear(firstLvAfter.t);
+        lvFirstRegDerived = true;
+      }
+    }
+  }
+  const importedFromLv = inLv && lastForeign && lvFirstRegDate ? iso2ToLvDisplayName(lastForeign.iso) : "";
   const lvFirstRegMs = parseSituationDateMs(lvFirstRegDate);
 
-  const countryChain = buildCountryChain(facts, records, timelinePoints, lvStatus, lvFirstRegMs);
+  // Aprēķinātais LV datums jau ir LV ieraksts ķēdē - atsevišķu «reģ.» punktu neliek.
+  const countryChain = buildCountryChain(
+    facts,
+    records,
+    timelinePoints,
+    lvStatus,
+    lvFirstRegDerived ? 0 : lvFirstRegMs,
+    lvSinceNew,
+  );
 
   // Tas pats signāls kā faktu lapā (lib/csdd-registry-signals.ts): auto ir tirgotāja uzskaitē.
   const tradeRegisterListed = TRADE_REGISTER_RE.test(blocks.csdd.rawUnprocessedData ?? "");
   const hay = sellerHaystack(input, blocks);
   const sellerType = resolveSellerType(hay, tradeRegisterListed);
 
-  const foreign = new Set(countryChain.map((s) => s.iso).filter((iso) => iso !== "LV"));
+  const foreignCountries = new Set(countryChain.map((s) => s.iso).filter((iso) => iso !== "LV"));
   const lvRecent = lvFirstRegMs > 0 && !lvSinceNew && (now.getTime() - lvFirstRegMs) / MONTH_MS <= 12;
   const lvUnreg = lvStatus === "unregistered";
   const dealer = sellerType === "dealer";
   const structured =
-    (dealer || lvUnreg || lvRecent) && Number(dealer) + Number(foreign.size >= 2) + Number(lvUnreg || lvRecent) >= 2;
+    (dealer || lvUnreg || lvRecent) && Number(dealer) + Number(foreignCountries.size >= 2) + Number(lvUnreg || lvRecent) >= 2;
   const intermediaryImport =
     sellerType !== "private" && (structured || (sellerType === "dealer" && detectIntermediaryImport(hay, now)));
 
@@ -396,6 +481,8 @@ export function buildSituationMapFromFacts(
     lvStatus,
     lvFirstRegDate,
     lvSinceNew,
+    importedFromLv,
+    lvFirstRegDerived,
     sellerType,
     intermediaryImport,
     firstRegDate: facts.firstReg.date,
