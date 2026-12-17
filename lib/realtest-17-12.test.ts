@@ -349,7 +349,7 @@ describe("7) kopsavilkums: bez pirkuma ievada, kanonisks secinājums, ≤ 1 000 
     for (const s of all) expect(s).not.toMatch(/pirms lēmuma/);
     for (const s of Object.values(REPORT_CLOSING_TEXT_B2B)) expect(s).not.toMatch(/iegād|pirk/);
     expect(reportClosingSentence("serious", { ...EMPTY_REPORT_CLOSING_SIGNALS, rollbackCount: 1 }, "B2B")).toBe(
-      "Datos fiksēts nobraukuma samazinājums, citu būtisku trūkumu datos nav.",
+      "Datos fiksēta nobraukuma anomālija, citu būtisku trūkumu datos nav.",
     );
   });
 
@@ -453,7 +453,7 @@ describe("8) B2B: nobraukuma tempi pa valstīm un DE dokumentu solis", () => {
   });
 
   it("BMW B2B 17.12 teksts -> tempi + DE solis ielikti, bez pirkuma ietvara, ≤ 900 zīmes", () => {
-    const opening = "Datos fiksēts nobraukuma samazinājums pēc ievešanas Latvijā (230 000 -> 215 078 km); ir arī 7 bojājumu ieraksti.";
+    const opening = "Datos fiksēta nobraukuma anomālija pēc ievešanas Latvijā (230 000 -> 215 078 km); ir arī 7 bojājumu ieraksti.";
     const opened = applyReportOpeningSentence(BMW_SUMMARY_17_12, opening);
     const out = postprocessSummaryText(opened, {
       variant: "B2B",

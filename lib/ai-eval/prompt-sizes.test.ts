@@ -42,16 +42,16 @@ describe("admin system prompt sizes", () => {
  *   AI_CODE_KNOWN_ISSUES_FIRST_RULES (riski +~220 zīmes) - sadales piedziņa tikai no tabulas pēc dzinēja koda.
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
-  source_csdd: 36_610, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
-  source_dealer: 42_680,
-  technical_risks_v1: 96_700, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
-  inspection: 88_430, // 17.12: AI_RISK_NO_KM_RANGE_RULES
-  summary: 87_680, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
-  mileage: 87_020, // 02.12: odometra korekcijas noteikums (#1413)
-  incidents: 88_270,
-  price: 33_750,
-  seller: 82_930,
-  oil_intervals: 40_170,
+  source_csdd: 36_770, // 17.12: ODOMETRA ANOMĀLIJA kanons (visi +~260); 16.12: dīlera formulējumi / tikai risks (Nils)
+  source_dealer: 42_830,
+  technical_risks_v1: 96_880, // 17.12: bez km diapazoniem kaitēm, bez «Stiprās puses» (reālais tests)
+  inspection: 88_610, // 17.12: AI_RISK_NO_KM_RANGE_RULES
+  summary: 87_870, // 17.12: bez «pirms lēmuma par iegādi», bez kategoriska termiņa
+  mileage: 87_200, // 02.12: odometra korekcijas noteikums (#1413)
+  incidents: 88_450,
+  price: 33_900,
+  seller: 83_120,
+  oil_intervals: 40_320,
 };
 
 describe("admin system prompt size ceilings", () => {

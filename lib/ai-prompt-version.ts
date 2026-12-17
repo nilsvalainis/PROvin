@@ -3,6 +3,8 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-17.8 - Nils (A): odometra kritums = anomālija ar versijām (aizstāj 18.11 «manipulācija») kanonā,
+ *   nobraukuma un forenzikas uzvednēs; secinājums «nobraukuma anomālija»; PDF birka «Anomālija - sk. skaidrojumu».
  * - 2026-12-17.7 - Vivaro FlashMax: noslēguma pārbaude nemaina koda ieliktos teikumus (secinājums, nākamais solis,
  *   tempi, sadales piedziņa, odometra teksts) un redz valstu dokumentu tabulu; secinājums nav «pirkuma verdikts»;
  *   DE solis - HU protokoli (TÜV/GTÜ/DEKRA) un servisa grāmatiņa/rēķini; ODOMETRA ANOMĀLIJA pēc trajektorijas ar
@@ -296,4 +298,4 @@
  *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
  *   skaitļi (starpības, intervāli) ir pamatoti.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.7";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.8";

@@ -217,3 +217,23 @@ describe("4) noslēguma pārbaudes kritēriji saskan ar 17.12 kanonu", () => {
     expect(FLASH_MAX_FINAL_REVIEW_SYSTEM).not.toMatch(/a final "verdict" \/ "conclusion" word/);
   });
 });
+
+describe("5) BMW tipa kritums: versiju princips kanonā un neitrāla PDF birka (Nils 17.12, A)", () => {
+  it("kanons: kritums = anomālija ar versijām, nevis «manipulācija»", () => {
+    expect(AI_ODOMETER_DROP_RULES).toContain("Kritums ir ANOMĀLIJA");
+    expect(AI_ODOMETER_DROP_RULES).not.toMatch(/Kritums ir „odometra manipulācija”/);
+  });
+  it("secinājums nenosauc cēloni: «nobraukuma anomālija», ne «samazinājums»", () => {
+    const s = reportClosingSignalsFromFacts({
+      rollbacks: [{ fromKm: 230000, toKm: 215078, fromCountry: "Vācija", toCountry: "Latvija" }],
+      odometerAnomaly: false,
+      carverticalMileageWarning: false,
+      registryStatusLines: [],
+      reportIncidentCount: 0,
+      damageEvidence: { total: 0, hasDealerBodyOrGlassWork: false, rows: [] },
+      suspectedEntryErrors: [],
+      alertBannerTexts: [],
+    });
+    expect(selectReportClosingScenario(s)).toBe("serious");
+  });
+});

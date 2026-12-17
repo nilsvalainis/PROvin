@@ -21,7 +21,7 @@ const EXACT: readonly string[] = [
 ];
 
 const PATTERNS: readonly RegExp[] = [
-  /^Datos fiksēt[si] (?:nobraukuma samazinājums|pilnīgs zaudējums)/u,
+  /^Datos fiksēt[sia] (?:nobraukuma (?:samazinājums|anomālija)|pilnīgs zaudējums)/u,
   /^Vidējais temps[: ]/u,
   /^Līdz \d{4}\. gadam ap [\d ]+ km gadā/u,
   /^[A-Z0-9]{3,10} dzinējam ir (?:sadales ķēde|\p{L}+ zobsiksnas|zobsiksna|zobratu)/u,
