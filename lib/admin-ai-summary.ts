@@ -29,6 +29,7 @@ import {
   resolveReportClosing,
 } from "@/lib/report-closing-sentence";
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
+import { buildSituationMap } from "@/lib/ai-situation-map";
 
 function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
   // PROVIN kopsavilkumā nav IRISS zīmoga (zīmolu nošķiršana).
@@ -81,6 +82,8 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
     gearbox,
     sourceText: [orderContext, techText, inspectionText].filter(Boolean).join("\n"),
     dealerDataMissing: dealerServiceRecordsMissing(blocks),
+    // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
+    intermediaryImport: buildSituationMap(input).intermediaryImport,
   };
   // 01.12 (Nils A): noslēguma teikums pēc deterministiskiem faktiem - tikai konstatētais, bez verdikta.
   const closing = resolveReportClosing(reportClosingSignalsFromFacts(buildCanonicalFacts(input)));

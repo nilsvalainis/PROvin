@@ -3,6 +3,10 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-17.2 - SITUĀCIJAS KARTE (lib/ai-situation-map.ts): deterministiska kopaina (valstu ķēde ar gadiem,
+ *   LV statuss, pārdevēja tips un starpnieku ķēde, vecums + garantija, datu robi, B2B / privātpircējs) visu ✨ lauku
+ *   kontekstā PIRMS kanoniskās faktu lapas (arī TR v2, Copilot, FLASH MAX noslēguma pārbaude). applyExpertFieldGuards
+ *   starpnieku pazīmi ņem no kartes (kopsavilkums, apskate, bojājumu kopsavilkums).
  * - 2026-12-17.1 - Nila satura likumu bibliotēka lib/provin-style-canon.ts (viena vieta): SITUĀCIJAS APZIŅA
  *   (ieteikums izpildāms konkrētajā situācijā), LĒMUMU PIEŅEM KLIENTS (+ avotu skaits, noslēguma teikums nav verdikts),
  *   NOŅEMTS NO UZSKAITES nav IZVESTS, EĻĻAS INTERVĀLS (piebilde + OEM tikai, ja droši), JAUNS AUTO, korekcijas km
@@ -268,4 +272,4 @@
  *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
  *   skaitļi (starpības, intervāli) ir pamatoti.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.1";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.2";

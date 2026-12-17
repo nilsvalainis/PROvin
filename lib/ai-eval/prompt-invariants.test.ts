@@ -875,7 +875,9 @@ describe("PROVIN AI prompt invariants", () => {
   });
 
   it("comment generators prepend KANONISKIE FAKTI via compact context", () => {
-    expect(readRepo("lib/admin-ai-order-context.ts")).toMatch(/buildCanonicalFactsSheet/);
+    // 17.12: konteksts rēķina faktus vienreiz (buildCanonicalFacts) un liek SITUĀCIJAS KARTI pirms lapas.
+    expect(readRepo("lib/admin-ai-order-context.ts")).toMatch(/buildCanonicalFacts\(input\)/);
+    expect(readRepo("lib/admin-ai-order-context.ts")).toMatch(/\[situation, facts\.sheet\]/);
     expect(readRepo("lib/admin-ai-order-context.ts")).toMatch(/AiCommentPromptKind/);
     expect(readRepo("lib/canonical-facts-sheet.ts")).toMatch(/KANONISKIE FAKTI/);
     expect(readRepo("lib/canonical-facts-sheet.ts")).toMatch(/N īpašnieki = N-1 maiņas/);

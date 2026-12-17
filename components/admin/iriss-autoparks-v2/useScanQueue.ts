@@ -1,24 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { defaultUploader, drainScanQueue, idbQueueStore, type QueuedScan } from "./scan-queue";
 
 /** Šī auto rinda + tīkla stāvoklis. Tīklam atgriežoties un atverot lapu - augšupielāde pa vienam. */
 export function useScanQueue(carId: string, onUploaded: () => void) {
   const [items, setItems] = useState<QueuedScan[]>([]);
   const [online, setOnline] = useState(true);
+  // Stabils callback: inline () => ... no vecāka nedrīkst pārstartēt effect (bezgalīga cilpa + GET vētra).
+  const onUploadedRef = useRef(onUploaded);
+  onUploadedRef.current = onUploaded;
 
   const refresh = useCallback(async () => {
     const all = await idbQueueStore.all().catch(() => [] as QueuedScan[]);
-    setItems(all.filter((i) => i.carId === carId).sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+    const next = all.filter((i) => i.carId === carId).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    // Nemaina state (un neprovocē renderi), ja saturs nav mainījies.
+    setItems((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
   }, [carId]);
 
   const drain = useCallback(async () => {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     const n = await drainScanQueue(idbQueueStore, defaultUploader, () => void refresh()).catch(() => 0);
     await refresh();
-    if (n > 0) onUploaded();
-  }, [onUploaded, refresh]);
+    if (n > 0) onUploadedRef.current();
+  }, [refresh]);
 
   useEffect(() => {
     setOnline(navigator.onLine !== false);

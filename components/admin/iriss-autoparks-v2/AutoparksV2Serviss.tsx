@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fmtDateLv,
   fmtEur,
@@ -18,6 +18,7 @@ import { FileModal, PdfIcon } from "./FileModal";
 import { Scanner, type ScannerTarget } from "./Scanner";
 import { compressScanImage } from "./scan-upload";
 import { enqueueScan } from "./scan-queue";
+import { startLimitedPoll } from "@/lib/limited-poll";
 import { useScanQueue } from "./useScanQueue";
 import type { QueuedScan } from "./scan-queue";
 import {
@@ -367,16 +368,15 @@ function InvoicePage({
   const pages = Array.from({ length: inv.pages }, (_, i) => i);
   // F10: AI ieteikums nāk dažas sekundes pēc skenēšanas - kamēr nav summas un ieteikuma, pārlasa (līdz ~1 min).
   const waiting = view.canSums && inv.amountEur == null && !inv.ai;
+  const onReloadRef = useRef(onReload);
+  onReloadRef.current = onReload;
+  // Skaitītājs ārpus effect: neatiestatās renderos, kopā max 15 pārlasīšanas šim rēķinam.
+  const pollCount = useRef({ id: inv.id, n: 0 });
+  if (pollCount.current.id !== inv.id) pollCount.current = { id: inv.id, n: 0 };
   useEffect(() => {
     if (!waiting) return;
-    let n = 0;
-    const t = setInterval(() => {
-      n += 1;
-      if (n > 15) clearInterval(t);
-      else onReload();
-    }, 4000);
-    return () => clearInterval(t);
-  }, [waiting, onReload]);
+    return startLimitedPoll(pollCount.current, () => onReloadRef.current(), 4000, 15);
+  }, [waiting, inv.id]);
   return (
     <div className="ap2-pane ap2-invpage">
       <div className="ap2-invbar">

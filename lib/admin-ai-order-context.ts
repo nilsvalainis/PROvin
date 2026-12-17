@@ -73,9 +73,10 @@ import { buildListingNotCountryChangeBrief } from "@/lib/admin-ai-listing-countr
 import type { CommentBreadth } from "@/lib/ai-comment-breadth";
 import {
   buildAllCommentsContext,
-  buildCanonicalFactsSheet,
+  buildCanonicalFacts,
   buildOtherFieldVerdicts,
 } from "@/lib/canonical-facts-sheet";
+import { buildSituationMap } from "@/lib/ai-situation-map";
 
 export type AiCommentPromptKind = "source" | "summary";
 
@@ -274,6 +275,9 @@ export function redactContactDataForAi(text: string): string {
 export function buildAiOrderContextText(input: AiOrderContextInput): string {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
   const parts: string[] = [];
+
+  // 17.12: SITUĀCIJAS KARTE arī pilnajā kontekstā (Copilot, faktu pārbaude) - pirms avotu datiem.
+  parts.push(buildSituationMap(input).text);
 
   parts.push(
     block(
@@ -514,8 +518,10 @@ export async function buildAiCommentGenerationContext(
   input: AiOrderContextInput,
   kind: AiCommentPromptKind,
 ): Promise<string> {
-  const sheet = buildCanonicalFactsSheet(input);
-  const parts: string[] = [sheet];
+  const facts = buildCanonicalFacts(input);
+  // 17.12 (Nils): SITUĀCIJAS KARTE pirms faktiem - modelis redz kopainu (valstis, LV statuss, pārdevējs, vecums, robi).
+  const situation = buildSituationMap(input, { facts }).text;
+  const parts: string[] = [situation, facts.sheet];
   if (kind === "source") {
     const verdicts = buildOtherFieldVerdicts(input);
     if (verdicts) parts.push(verdicts);

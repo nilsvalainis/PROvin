@@ -64,7 +64,8 @@ import { stripRepairSpeculation } from "@/lib/ai-expert-field-guards";
 import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { softenDealerAbsenceWording, stripRiskSectionAbsenceAndInspection } from "@/lib/dealer-wording-guard";
 import { formatApplicableUnitFactsForPrompt, parseVehicleYear } from "@/lib/unit-facts/check";
-import { buildCanonicalFactsSheet } from "@/lib/canonical-facts-sheet";
+import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
+import { buildSituationMap } from "@/lib/ai-situation-map";
 import {
   commentContradictsPowertrain,
   extractLoadedPowertrainIdentity,
@@ -164,6 +165,12 @@ OBLIGĀTI:
   );
 }
 
+/** 17.12: SITUĀCIJAS KARTE pirms kanoniskās faktu lapas (tas pats kā ✨ kontekstā). */
+function situationAndFactsSheet(input: AiOrderContextInput): string {
+  const facts = buildCanonicalFacts(input);
+  return `${buildSituationMap(input, { facts }).text}\n\n${facts.sheet}`;
+}
+
 async function generateV1(input: AiOrderContextInput): Promise<TechnicalRiskAnalysisResult> {
   const blocks = mergeSourceBlocksWithDefaults(input.sourceBlocks);
   const orderContext = await buildAiCommentGenerationContext(
@@ -228,7 +235,7 @@ async function generateTextFromMap(
   const userPrompt = appendAiOperatorNotesSection(
     `Pasūtījuma ID: ${input.sessionId}
 
-${buildCanonicalFactsSheet(input)}
+${situationAndFactsSheet(input)}
 
 ${powertrainIdentityPromptBlock(extractLoadedPowertrainIdentity(input.sourceBlocks, { vin: input.vin }))}
 ${gearbox ? `\n${gearboxPromptBlock(gearbox)}\n` : ""}
