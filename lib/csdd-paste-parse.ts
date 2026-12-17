@@ -39,7 +39,11 @@ function lvDateMs(s: string): number {
   if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
   return Number.NEGATIVE_INFINITY;
 }
-import { csddOctaFieldValueFromRaw } from "@/lib/csdd-registry-signals";
+import {
+  CSDD_STATUS_NOT_REGISTERED_NUMBERS_COMPARED,
+  csddOctaFieldValueFromRaw,
+  isEcsddNotRegisteredNumbersComparedRaw,
+} from "@/lib/csdd-registry-signals";
 import { nextCsddMeasurementsCarry } from "@/lib/csdd-measurements-carry";
 import {
   extractRegistryStructuredFields,
@@ -672,6 +676,13 @@ export function applyCsddPasteToForm(
     insuranceValidUntil: csddOctaFieldValueFromRaw(normalizedRaw),
   };
 
+  // 17.12: nereģistrēts auto pēc numuru salīdzināšanas - statuss ar paskaidrojumu, ekspluatācijas nodokli neņem.
+  const numbersCompared = isEcsddNotRegisteredNumbersComparedRaw(normalizedRaw);
+  if (numbersCompared) {
+    parsedScalars.registrationStatus = CSDD_STATUS_NOT_REGISTERED_NUMBERS_COMPARED;
+    parsedScalars.roadTaxEur = "";
+  }
+
   const base: CsddFormFields = { ...emptyCsddFields(), ...current };
   const merged: CsddFormFields = {
     ...base,
@@ -692,6 +703,7 @@ export function applyCsddPasteToForm(
     const v = typeof value === "string" ? value : "";
     if (v.trim()) (merged[key] as string) = v;
   }
+  if (numbersCompared) merged.roadTaxEur = "";
   return protectCsddApiFields(current, merged, "raw");
 }
 
