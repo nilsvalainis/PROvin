@@ -50,6 +50,13 @@ import { applyCcVinDefaultCommentPolicy } from "@/lib/admin-cc-vin-comment-prese
 import { deleteSourcePdfBlobs, fetchSourcePdfsFromBlob } from "@/lib/admin-source-pdf-blob-fetch";
 import { mergeSourceBlocksWithDefaults, type WorkspaceSourceBlocks } from "@/lib/admin-source-blocks";
 import { adminRichHtmlToPlainText, aiExpertSourceCommentToRichHtml } from "@/lib/admin-rich-comment-html";
+import {
+  classifyFieldOrigin,
+  findLostManualFacts,
+  isProtectedFieldOrigin,
+  manualFactsKeptMessage,
+  withManualAugmentNotes,
+} from "@/lib/ai-field-origin";
 import { stampDealerCommentBlock, stampGeneratedAgainstOnBlocks } from "@/lib/comment-powertrain-guard";
 import { applySourceBlockGeneratedComment, isAiSourceCommentBlockKey, sourceBlockCommentsPlainForAi } from "@/lib/admin-source-comment-blocks";
 import { applyCsddPdfImportToForm } from "@/lib/csdd-paste-parse";
@@ -319,9 +326,20 @@ export const aiFieldHandler: BgJobHandler = {
     const draft = await readOrderDraftUncached(job.sessionId);
     const ws = draft?.workspace ?? null;
     const sourceBlocks = mergeSourceBlocksWithDefaults(ws?.sourceBlocks);
+    const existing = (input.existingDraftPlain ?? "").trim();
+    // 17.12 MANUĀLO LAUKU AIZSARDZĪBA: ar roku labots lauks (teksts ≠ pēdējais AI ieraksts) -> papildināšanas režīms:
+    // manuālais teksts ir bāze promptā, pēc ģenerēšanas pārbauda, ka tā fakti nav izmesti. «Pārrakstīt pilnībā» tikai
+    // ar operatora ķeksi (`overwriteManual`).
+    const scope = job.scope ?? aiFieldJobScope(input);
+    const { readFieldOriginStamps, recordAiFieldWrite } = await import("@/lib/ai-field-origin-store");
+    const stamps = await readFieldOriginStamps(job.sessionId).catch(() => ({}) as Awaited<ReturnType<typeof readFieldOriginStamps>>);
+    const origin = classifyFieldOrigin(existing, stamps[scope]);
+    const augmentManual = isProtectedFieldOrigin(origin) && input.overwriteManual !== true;
+    const genOperatorNotes = augmentManual ? withManualAugmentNotes(input.operatorNotes, existing) : input.operatorNotes;
     const context = parseAiOrderContextFromBody(
       {
         ...input,
+        operatorNotes: genOperatorNotes,
         sessionId: job.sessionId,
         iriss: ws?.iriss ?? "",
         apskatesPlāns: ws?.apskatesPlāns ?? "",
@@ -330,7 +348,6 @@ export const aiFieldHandler: BgJobHandler = {
       } as unknown as Record<string, unknown>,
       sourceBlocks,
     );
-    const existing = (input.existingDraftPlain ?? "").trim();
 
     let text = "";
     let technicalRiskMap: Record<string, unknown> | null = null;
@@ -423,7 +440,7 @@ export const aiFieldHandler: BgJobHandler = {
             internalComment: input.internalComment,
             mileageComment: input.mileageComment,
             sourcesComparisonComment: input.sourcesComparisonComment,
-            operatorNotes: input.operatorNotes,
+            operatorNotes: genOperatorNotes,
             existingDraftPlain:
               existing ||
               plainOf(sourceBlockCommentsPlainForAi(blockKey, sourceBlocks, input.citiAvotiSectionIndex, input.targetField ?? "comments")),
@@ -440,8 +457,15 @@ export const aiFieldHandler: BgJobHandler = {
       }
     }
     if (!text) throw new BgJobPermanentError("AI atgrieza tukšu tekstu - mēģini vēlreiz.");
+    if (augmentManual) {
+      const lost = findLostManualFacts(existing, text);
+      // Manuālie fakti pazuduši -> lauks paliek, kā operators to uzrakstīja (FLASH MAX: «izlaists», ne kļūda).
+      if (lost.length) throw new BgJobPermanentError(manualFactsKeptMessage(lost));
+    }
 
     const html = aiExpertSourceCommentToRichHtml(text);
+    /** Lauka teksts tieši pēc ieraksta (tas pats lasījums, ar ko salīdzina `existing`) - AI nospiedumam. */
+    let writtenPlain: string | null = null;
     let changedMeanwhile = false;
     let w: DraftBlockWriteResult | WriteFail;
     if (isAiFieldOrderEditsField(field)) {
@@ -452,6 +476,7 @@ export const aiFieldHandler: BgJobHandler = {
           changedMeanwhile = true;
           return null;
         }
+        writtenPlain = plainOf(html);
         return { [key]: html };
       }).catch(writeFailed);
     } else {
@@ -465,6 +490,7 @@ export const aiFieldHandler: BgJobHandler = {
             return null;
           }
           const next = { ...cur, [key]: html };
+          writtenPlain = plainOf(html);
           if (field === "technical_risks" || field === "summary") {
             next.sourceBlocks = stampGeneratedAgainstOnBlocks(blocks, input.vin, field);
           }
@@ -482,6 +508,7 @@ export const aiFieldHandler: BgJobHandler = {
             changedMeanwhile = true;
             return null;
           }
+          writtenPlain = plainOf(html);
           return {
             ...cur,
             sourceBlocks: {
@@ -503,6 +530,7 @@ export const aiFieldHandler: BgJobHandler = {
             changedMeanwhile = true;
             return null;
           }
+          writtenPlain = plainOf(html);
           return { ...cur, sourceBlocks: { ...blocks, listing_analysis: { ...la, [k]: html } } };
         }
         // source_comment
@@ -520,15 +548,37 @@ export const aiFieldHandler: BgJobHandler = {
           blocks,
           input.vin,
         );
-        return { ...cur, sourceBlocks: { ...blocks, [blockKey]: nextBlock } };
+        const nextBlocks = { ...blocks, [blockKey]: nextBlock } as typeof blocks;
+        writtenPlain = plainOf(sourceBlockCommentsPlainForAi(blockKey, nextBlocks, input.citiAvotiSectionIndex, tf));
+        return { ...cur, sourceBlocks: nextBlocks };
       }).catch(writeFailed);
     }
 
-    const scope = job.scope ?? aiFieldJobScope(input);
+    if (w.ok && w.written && !changedMeanwhile && writtenPlain != null) {
+      await recordAiFieldWrite(job.sessionId, scope, writtenPlain, { manualBase: augmentManual });
+    }
     const label = orderTaskJobSourceLabel(AI_FIELD_JOB_TYPE, scope);
+    // 17.12 critic (✨): deterministiskie sargi uzrakstītajam tekstam - tikai piezīmes, teksts nemainās.
+    let criticNotes: string[] = [];
+    try {
+      const { buildCanonicalFacts } = await import("@/lib/canonical-facts-sheet");
+      const { buildSituationMap } = await import("@/lib/ai-situation-map");
+      const { criticFieldIdForAiField, criticNotesForField } = await import("@/lib/ai-critic");
+      const { buildFlashMaxReviewSourceEvidence } = await import("@/lib/flash-max-review-evidence");
+      const facts = buildCanonicalFacts(context);
+      const situation = buildSituationMap(context, { facts });
+      criticNotes = criticNotesForField(text, criticFieldIdForAiField(field, input.blockKey, input.targetField), {
+        evidenceText: [situation.text, facts.sheet, buildFlashMaxReviewSourceEvidence(sourceBlocks)].join("\n"),
+        intermediary: situation.intermediaryImport,
+      }).slice(0, 8);
+    } catch {
+      criticNotes = [];
+    }
+    const criticDetail = criticNotes.length ? `Pārbaudītājs: ${criticNotes.length} piezīme(s) - ${criticNotes[0]}` : undefined;
     return asResult({
       title: orderTaskDoneTitle(AI_FIELD_JOB_TYPE, scope, true),
-      detail: changedMeanwhile ? `${label}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : undefined,
+      detail: changedMeanwhile ? `${label}: lauks pa to laiku mainīts - teksts nav ierakstīts, atver pasūtījumu.` : criticDetail,
+      ...(criticNotes.length ? { criticNotes } : {}),
       errorCode: changedMeanwhile ? "field_changed" : null,
       ...draftFields(w),
       text: text.slice(0, AI_TEXT_RESULT_MAX),

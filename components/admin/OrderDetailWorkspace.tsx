@@ -8034,6 +8034,7 @@ export function OrderDetailWorkspace({
                 onRun={(selection) => void runFlashMax(selection)}
                 sourceBlocks={ws.sourceBlocks}
                 b2b={b2bClientOrder}
+                sessionId={payload.sessionId}
               />
             </span>
           ) : null}
@@ -8178,6 +8179,7 @@ export function OrderDetailWorkspace({
         onFlashMax={(selection) => void runFlashMax(selection)}
         sourceBlocks={ws.sourceBlocks}
         flashMaxB2b={b2bClientOrder}
+        flashMaxSessionId={payload.sessionId}
         copilotOpen={copilotOpen}
         copilotBusy={copilotBusy}
         onOpenCopilot={() => {
@@ -8280,6 +8282,7 @@ export function OrderDetailWorkspace({
         }}
         sourceBlocks={ws.sourceBlocks}
         flashMaxB2b={b2bClientOrder}
+        flashMaxSessionId={payload.sessionId}
       />
 
       {/* 03.12 (audits nr. 11): telefona apakšējā rezerve (fiksētajam dokam) ir lapas beigās (AdminOrderDetailView), nevis tukšums pirms «Atsauksme» rindas. */}

@@ -274,6 +274,28 @@ const MAJOR_ASSEMBLY_RE = new RegExp(
 );
 
 /**
+ * 17.12 (Nils, BMW X3 PDF: «**dzinēja** eļļas» vārda vidū): treknraksts dīlera eļļas / komentāru tekstā ir atļauts
+ * TIKAI virsrakstu rindās. Šī funkcija noņem `<strong>/<b>` no vidus teksta (saturs paliek), virsraksts
+ * (`<strong>…</strong>` rindas sākumā un beigās) paliek. Aizstāj `highlightMajorAssembliesInRichHtml` lietojumu.
+ */
+export function stripInlineBoldFromRichHtml(html: string): string {
+  if (!html) return html;
+  return html.replace(
+    /<(strong|b)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi,
+    (m: string, _tag: string, inner: string, offset: number, whole: string) => {
+      const before = whole.slice(0, offset);
+      const after = whole.slice(offset + m.length);
+      const atStart = before.trim() === "" || /(?:<br\s*\/?>|<\/p>|<p[^>]*>|<\/div>|<div[^>]*>|\n)\s*$/i.test(before);
+      const atEnd = after.trim() === "" || /^\s*(?:<br\s*\/?>|<\/p>|<\/div>|\n)/i.test(after);
+      return atStart && atEnd ? m : inner;
+    },
+  );
+}
+
+/**
+ * @deprecated 17.12: automātiskā lielo mezglu treknrakstā ieliekšana atcelta (rada nejaušu treknrakstu vārda vidū,
+ * piem. «**dzinēja** eļļas»). Dīlera ielase lieto `stripInlineBoldFromRichHtml`.
+ *
  * Rich HTML: lielo mezglu nosaukumus ietin <strong>, ja tie jau nav treknrakstā.
  * Tagu iekšpusi un esošos <strong>/<b> blokus neaiztiek.
  */

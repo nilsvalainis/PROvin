@@ -349,7 +349,41 @@ function plainForCheck(text: string): string {
     .replace(/&amp;/g, "&");
 }
 
+/** Salīdzināšanai: bez tagiem, mazie burti, tikai burti / cipari (atstarpes, defises, pieturzīmes nav svarīgas). */
+function normalizeForNoteCompare(text: string): string {
+  return plainForCheck(text).toLocaleLowerCase("lv-LV").replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function canonicalNotSkippedNotes(): string[] {
+  return [...Object.values(OIL_NOT_SKIPPED_NOTE), ...OIL_NOT_SKIPPED_NOTE_V1].map(normalizeForNoteCompare);
+}
+
+/**
+ * 17.12 (BMW X3 PDF: piebilde divreiz): AI uzrakstīts «Tas nenozīmē, ka eļļas maiņa nav veikta» (bez
+ * «neatkarīgā servisa») nebija «pilna» piebilde, tāpēc sargs pielika kanonisko vēl vienu reizi.
+ * Atrod AI līdzvērtīgo teikumu (bez neatkarīgā servisa prasības), lai to aizvietotu, nevis dublētu.
+ */
+const LOOSE_NOT_SKIPPED_RE = [
+  /nenozīmē,?\s+ka\s+[^.!?]{0,60}?eļļas\s+maiņ\p{L}*\s+(?:nav|netika)\s+veikt/iu,
+  /(?:does\s+not|doesn['’]t)\s+mean\s+(?:that\s+)?[^.!?]{0,60}?oil\s+change[^.!?]{0,30}?not\s+(?:done|performed)/iu,
+  /не\s+означает,?\s+что\s+[^.!?]{0,60}?замен\p{L}*\s+масла\s+не\s+проводил/iu,
+  /bedeutet\s+nicht,?\s+dass\s+[^.!?]{0,60}?Ölwechsel[^.!?]{0,30}?nicht\s+durchgeführt/iu,
+];
+
+function findLooseNotSkippedSentence(text: string): { start: number; end: number } | null {
+  for (const re of LOOSE_NOT_SKIPPED_RE) {
+    const m = new RegExp(re.source, "iu").exec(text);
+    if (!m) continue;
+    const start = sentenceStartBefore(text, m.index);
+    const end = sentenceEndAfter(text, m.index + m[0].length);
+    return { start, end };
+  }
+  return null;
+}
+
 export function oilNotSkippedNotePresent(text: string): boolean {
+  const norm = normalizeForNoteCompare(text);
+  if (canonicalNotSkippedNotes().some((c) => norm.includes(c))) return true;
   const plain = plainForCheck(text);
   return NOT_SKIPPED_PRESENT_RE.some((re) => {
     const m = new RegExp(re.source, "giu");
@@ -574,7 +608,7 @@ export function ensureOilIntervalNotes(
 ): string {
   const original = text ?? "";
   if (!original.trim() || intervals.length === 0) return original;
-  const src = stripInsertedOilNotes(original);
+  let src = stripInsertedOilNotes(original);
   const sentences: string[] = [];
 
   const tail = intervals.find((iv) => iv.afterLastChange);
@@ -587,7 +621,12 @@ export function ensureOilIntervalNotes(
   const sinceLast = intervals.find((iv) => iv.noRecordsSince && iv.fromDate);
   const exceeded = intervals.filter((iv) => !iv.noRecordsSince);
   // „Tas nenozīmē…” attiecas uz pārsniegumu - bez pārsnieguma (tikai garš periods bez ierakstiem) to neliek.
-  if (exceeded.length > 0 && !oilNotSkippedNotePresent(src)) sentences.push(OIL_NOT_SKIPPED_NOTE[lang]);
+  if (exceeded.length > 0 && !oilNotSkippedNotePresent(src)) {
+    const loose = findLooseNotSkippedSentence(src);
+    // AI jau uzrakstīja līdzvērtīgu (nepilnu) teikumu - izņem to un pievieno kanonisko VIENREIZ parastajā vietā.
+    if (loose) src = (src.slice(0, loose.start) + src.slice(loose.end)).replace(/[ \t]{2,}/g, " ");
+    sentences.push(OIL_NOT_SKIPPED_NOTE[lang]);
+  }
   if (sinceLast && !oilNoRecordsSinceNotePresent(src)) sentences.push(oilNoRecordsSinceNote(lang, sinceLast.fromDate));
   const withGeneric = intervals.filter((iv) => iv.genericDates.length > 0);
   if (withGeneric.length > 0 && !oilGenericRecordsNotePresent(src)) {

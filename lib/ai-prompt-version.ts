@@ -3,6 +3,13 @@
  * affects client-facing copy. Logged with every admin AI call.
  *
  * CHANGELOG:
+ * - 2026-12-17.3 - MANUĀLO LAUKU AIZSARDZĪBA + LOĢIKAS PĀRBAUDĪTĀJS (critic): ar roku labots lauks (teksts ≠ pēdējais
+ *   AI nospiedums, lib/ai-field-origin.ts) FLASH MAX / ✨ tiek PAPILDINĀTS (manuālais teksts ir bāze promptā, drīkst labot
+ *   valodu, noformēt «4 500 km», papildināt ar jauniem avotu faktiem); ja AI izmet manuālos faktus - lauks paliek.
+ *   «Pārrakstīt pilnībā» tikai ar ķeksi FLASH MAX logā. Pēc FLASH MAX deterministiskie sargi (lib/ai-critic.ts: Stiprās
+ *   puses risku sadaļā, KBA/NHTSA/Safety Gate/EUCARIS/Car-Pass bez datiem, «citos avotos nav iespējams», zādzība /
+ *   norakstīšana bez pārbaudes, pārdevējam jautāt starpnieku ķēdē, izvests bez eksporta, avotu skaits, eļļa «nav
+ *   veikta», skaitlis 3+ reizes, dublēti teikumi) + pēc izvēles AI critic (AI_CRITIC_ENABLED, Gemini Flash).
  * - 2026-12-17.2 - SITUĀCIJAS KARTE (lib/ai-situation-map.ts): deterministiska kopaina (valstu ķēde ar gadiem,
  *   LV statuss, pārdevēja tips un starpnieku ķēde, vecums + garantija, datu robi, B2B / privātpircējs) visu ✨ lauku
  *   kontekstā PIRMS kanoniskās faktu lapas (arī TR v2, Copilot, FLASH MAX noslēguma pārbaude). applyExpertFieldGuards
@@ -272,4 +279,4 @@
  *   tekstu. Faktu pārbaude: teikums par vienu ierakstu nav visu maiņu noliegums; no faktiem aprēķināti
  *   skaitļi (starpības, intervāli) ir pamatoti.
  */
-export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.2";
+export const PROVIN_AI_PROMPT_VERSION = "2026-12-17.3";

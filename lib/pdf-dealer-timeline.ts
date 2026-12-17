@@ -429,10 +429,7 @@ export function buildDealerVisitSummaryHtml(
   const campaigns = summary.campaignsDone
     ? translateClientReportYesNo(true, lang)
     : translateClientReportStatic("Nav datu", lang);
-  // Galvenā vērtība viena īsa rinda: pirmais mezgls, pārējie sekundārajā rindā.
-  const majorLabels = [...new Set(summary.majorWorks.map((w) => t(w.label)))];
-  const major = majorLabels[0] ?? t("Nav fiksēts");
-  const majorSub = majorLabels.slice(1).join(", ");
+  // 17.12 (Nils): «Lielie mezgli» kartītes nav - tie paši darbi ir atsevišķajā blokā «Lielie darbi».
   const cells: { k: string; v: string; sub?: string; missing?: boolean; compact?: boolean }[] = [
     { k: t("Vizītes"), v: String(summary.visitCount) },
     { k: t("Pirmā vizīte"), v: summary.firstDate || none },
@@ -445,7 +442,6 @@ export function buildDealerVisitSummaryHtml(
       v: summary.monthsSinceLast != null ? `${summary.monthsSinceLast} ${t("mēn.")}` : none,
     },
     { k: t("Kampaņas veiktas"), v: campaigns, missing: !summary.campaignsDone },
-    { k: t("Lielie mezgli"), v: major, sub: majorSub, compact: major.length > 18 },
   ];
   return `<div class="pdf-svc-summary" role="region" aria-label="${escapeHtml(t("Dīlera kopsavilkums"))}">
     ${cells
@@ -497,13 +493,10 @@ export function buildDealerVisitSummaryCardHtml(
   const campaigns = summary.campaignsDone
     ? translateClientReportYesNo(true, lang)
     : translateClientReportStatic("Nav datu", lang);
-  const majorLabels = [...new Set(summary.majorWorks.map((w) => t(w.label)))];
-  const major = majorLabels[0] ?? t("Nav fiksēts");
-  const majorSub = majorLabels.slice(1).join(", ");
   const visits = `${summary.visitCount} ${summary.visitCount === 1 ? VISIT_SINGULAR[lang] ?? VISIT_SINGULAR.lv : t("vizītes")}`;
   const firstTag = dealerDatesMatch(span.firstDate, summary.firstDate) ? t("pirmā vizīte") : t("pirmais ieraksts");
   const lastTag = dealerDatesMatch(span.lastDate, summary.lastDate) ? t("pēdējā vizīte") : t("pēdējais ieraksts");
-  const facts4: { k: string; v: string; sub?: string; nd?: boolean; compact?: boolean }[] = [
+  const facts3: { k: string; v: string; sub?: string; nd?: boolean; compact?: boolean }[] = [
     { k: t(DEALER_LONGEST_GAP_LABEL), v: gapText, nd: !gap || gapText === none, compact: gapText.length > 14 },
     {
       k: t("Kopš pēdējā ieraksta"),
@@ -511,7 +504,6 @@ export function buildDealerVisitSummaryCardHtml(
       nd: summary.monthsSinceLast == null,
     },
     { k: t("Kampaņas veiktas"), v: campaigns, nd: !summary.campaignsDone },
-    { k: t("Lielie mezgli"), v: major, sub: majorSub, nd: majorLabels.length === 0, compact: major.length > 18 },
   ];
   const point = (km: string, meta: string, end: boolean) =>
     km
@@ -522,7 +514,7 @@ export function buildDealerVisitSummaryCardHtml(
   const midText = [visits, span.readingsLabel].filter(Boolean).join(" · ");
   return `<div class="pdf-dsum" role="region" aria-label="${escapeHtml(t("Dīlera kopsavilkums"))}">
     <div class="pdf-dsum__row">${point(span.firstKm, metaFirst, false)}<div class="pdf-dsum__mid"><span>${escapeHtml(midText)}</span></div>${point(span.lastKm, metaLast, true)}</div>
-    <div class="pdf-dsum__facts">${facts4
+    <div class="pdf-dsum__facts">${facts3
       .map(
         (c) =>
           `<div class="pdf-dsum__fact${c.nd ? " pdf-dsum__fact--nd" : ""}"><span>${escapeHtml(c.k)}</span><b${c.compact ? ' class="pdf-dsum__v--compact"' : ""}>${escapeHtml(c.v)}</b>${c.sub ? `<i class="pdf-svc-summary__sub">${escapeHtml(c.sub)}</i>` : ""}</div>`,

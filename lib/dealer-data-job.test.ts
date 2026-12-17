@@ -640,7 +640,8 @@ describe("runDealerDataJob paid idempotency", () => {
       .filter(Boolean)
       .at(-1);
     expect(written.comments).toContain("2024. gadā");
-    expect(written.comments).toContain("<strong>Dzinējs</strong>");
+    // 17.12: lielo mezglu automātiskais treknraksts atcelts (treknraksts tikai virsrakstu rindās).
+    expect(written.comments).not.toContain("<strong>Dzinējs</strong>");
     expect(written.oilChangeIntervalNotes).toContain("Ražotāja intervāls");
   });
 

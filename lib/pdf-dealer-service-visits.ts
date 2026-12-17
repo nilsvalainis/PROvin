@@ -11,6 +11,7 @@ import { countryLabelToIso2, normalizeCountryName } from "@/lib/country-names-lv
 import {
   autoRecordsServiceWorkRowIsPrintable,
   formatServiceWorkOdometer,
+  serviceWorkOdometerIsZero,
   mergeAutoRecordsServiceWorksByOdometer,
   normalizeAutoRecordsServiceWorkRow,
   type AutoRecordsServiceWorkRow,
@@ -235,12 +236,16 @@ function visitHtml(
   const date = row.date.trim();
   // 11.12: acīmredzami absurds rādījums (piem. 2 512 712 km starp ~32 300 km) - km nedrukā, tikai neitrāla piezīme.
   const odo = obviousOutlier ? "" : formatServiceWorkOdometer(row.odometer);
+  // 17.12: 0 km ieraksts (piem. «Piegāde») - neitrāla birka «km nav norādīts», ne «0 km».
+  const zeroKm = !obviousOutlier && serviceWorkOdometerIsZero(row.odometer);
   const dateHtml = date
     ? `<time class="pdf-svc-date">${escapeHtml(date)}</time>`
     : `<span class="pdf-svc-date pdf-svc-date--empty"></span>`;
   const km = odo
     ? `<span class="pdf-svc-km${odometerDrop?.severity === "significant" ? " pdf-svc-km--nodata" : ""}">${escapeHtml(odo)}</span>`
-    : "";
+    : zeroKm
+      ? `<span class="pdf-svc-km">${escapeHtml(translateClientReportStatic("km nav norādīts", lang))}</span>`
+      : "";
   const place = visitPlaceHtml(row.location, lang, inferredCountry);
   const tag = visitKindTagHtml(row.works, lang);
   const chips = `<div class="pdf-svc-chips">${tag}${km}</div>`;

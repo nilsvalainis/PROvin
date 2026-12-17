@@ -546,7 +546,15 @@ function groupDigits(value: string): string {
 /** Odometrs tabulā / PDF: „47 521 km”. */
 export function formatServiceWorkOdometer(odometer: string): string {
   const digits = odometer.replace(/\D/g, "");
-  return digits ? `${groupDigits(digits)} km` : "";
+  // 17.12 (Nils): «0 km» (piem. dīlera «Piegāde» bez rādījuma) nav nobraukums - km birku nerāda.
+  if (!digits || /^0+$/.test(digits)) return "";
+  return `${groupDigits(digits)} km`;
+}
+
+/** Odometra lauks aizpildīts, bet tas ir 0 (nav reāls rādījums) - PDF rāda «km nav norādīts». */
+export function serviceWorkOdometerIsZero(odometer: string): boolean {
+  const digits = (odometer ?? "").replace(/\D/g, "");
+  return digits.length > 0 && /^0+$/.test(digits);
 }
 
 /** Teksta izvads (AI konteksts, plain-text eksports). */

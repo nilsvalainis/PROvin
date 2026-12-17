@@ -3902,7 +3902,7 @@ ${clientReportPageChromeCss(running)}
         font-size:10px;color:#64748b;white-space:nowrap;
       }
       .pdf-dsum__facts{
-        display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
         margin-top:12px;padding-top:10px;border-top:1px solid var(--pdf-line);
       }
       .pdf-dsum__fact{min-width:0;}

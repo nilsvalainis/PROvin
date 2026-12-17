@@ -81,7 +81,7 @@ export type AiSourceCommentInput = {
   outputLang?: DealerCommentOutputLang | null;
   /**
    * Dīlera automātiskā ielase (Nils 20.11): lielos mezglus (dzinējs, kārba, sadales u.c.) nosaukt
-   * skaidri; treknrakstu pēc tam ieliek kods (`highlightMajorAssembliesInRichHtml`).
+   * skaidri. Treknraksts tikai virsrakstu rindās (17.12) - kods vidus tekstā to noņem.
    */
   highlightMajorAssemblies?: boolean;
 };
@@ -106,6 +106,7 @@ SKAITĻI: ierakstu skaitu, eļļas maiņu skaitu, mēnešus kopš pēdējā iera
  */
 export const DEALER_COMMENTS_NO_TABLE_REPEAT_DIRECTIVE = `DĪLERA „KOMENTĀRI” - NEDUBLĒT TABULAS UN EĻĻAS LAUKU:
 PDF jau drukā „Transportlīdzekļa informācija” (modelis, gads, VIN, dzinējs, kārba, krāsa, salons), „Servisa un remontu vēsture” (katra vizīte ar datumu, km un darbiem) un „Eļļas maiņas intervāli” (tabula + atsevišķs komentārs). Tos NEPĀRRAKSTI: nekādas identifikācijas rindkopas, nekāda vizīšu saraksta, nekādu kārtējo apkopju (eļļa, filtri, bremžu šķidrums, apkope A/B) uzskaitījuma, NEKO par eļļas maiņām un intervāliem.
+STRUKTŪRA: lielos mezglus raksti PA MEZGLIEM - katram mezglam īss virsraksts savā rindā (piem. «Dzinēja dzesēšana (EGR)», «Virsbūve / stikls»), zem tā 1-2 teikumi ar datumu un km; mezgli atdalīti ar tukšu rindu. NEKAD viena blīva rindkopa ar daudz datumiem; nekā vairāk par vajadzīgo (viens mezgls - viens īss bloks). Treknrakstu (** vai <strong>) nelieto nekur teikumu vidū - tikai virsraksta rindā.
 Raksti tikai faktus, ko tabulas pašas nepasaka: lielie mezgli un ne-kārtējie remonti (datums, km), atsaukumi / kampaņas / garantijas darbi, nobraukuma ierakstu nesakritības (kā fakts, no koda faktu saraksta), rūpnīcas taksometra / nomas aprīkojums (kods un nozīme, ja koda faktu sarakstā ir). Ja ir tikai kārtējās apkopes - 1-2 īsi teikumi (pēdējais dīlera ieraksts ar datumu un km).
 ${DEALER_FACTS_ONLY_DIRECTIVE}`;
 
@@ -256,9 +257,9 @@ Ražotāja intervāls: [km] km / [mēneši] mēn. ([motora kods])
 Ja eļļas faktu lapā ir rinda „Ražotāja intervāls: …” vai OneAuto OE Service Schedule norma - pirmajā rindā raksti TIEŠI to skaitli (OneAuto grafikam priekšroka, ja tas atšķiras no iepriekšējā teksta normas). „fiksēts” / „Longlife” / „CBS” drīkst rakstīt TIKAI, ja tas ir dīlera datos vai agregātu pakā ŠIM motora kodam. „Ražotāja intervāls: nav droši zināms” - TIKAI, ja faktu lapā normas nav un ražotāja plānu šim dzinēja kodam / markai nevar noteikt. NEIZDOMĀ 15 000 km pēc noklusējuma.
 PDF virs šī teksta jau drukā tabulu ar KATRU eļļas maiņu (datums, km, intervāls km, mēneši, josla pret ražotāja intervālu) un kopsavilkuma kartītes (skaits, vidējais km, vidējais laiks). Tabulas rindas NEPĀRRAKSTI: nekādu „26 435 km (9 mēn.), 25 005 km (8 mēn.) …” uzskaitījumu un nekādu visu datumu saraksta.
 Jāatbild tālāk (tikai secinājumi):
-- kopējā aina: intervālu starp eļļas maiņām diapazons (piem. „Intervāli starp tām ir no 29 660 līdz 38 620 km un 10-17 mēneši.”) un vai tas atbilst ražotāja intervālam;
+- kopējā aina: intervālu starp eļļas maiņām diapazons (piem. „Intervāli starp tām ir no 29 660 līdz 38 620 km un 10-17 mēneši.”) un vai tas atbilst ražotāja intervālam. Ražotāja intervālu (km / mēn.) tekstā NEATKĀRTO - tas jau ir pirmajā rindā un PDF tabulā;
 - kuri intervāli ir garāki par ražotāja intervālu un par cik (nosauc ne vairāk kā 1-2 lielākos ar datumiem);
-- pēdējā eļļas maiņa dīlera datos (datums, km) un cik mēneši pagājuši līdz šodienai (no koda faktu saraksta) - kā fakts, bez vērtējuma;
+- pēdējā eļļas maiņa dīlera datos (datums, km) - kā fakts, bez vērtējuma. NERAKSTI «kopš tās pagājuši N mēneši» / «līdz šodienai pagājuši» (laiks kopš pēdējā ieraksta jau ir PDF kartītē);
 - PERIODS PĒC PĒDĒJĀS EĻĻAS MAIŅAS: ja no pēdējās fiksētās eļļas maiņas līdz pēdējam dīlera ierakstam nobraukts vairāk km vai pagājis vairāk mēnešu nekā ražotāja intervāls, rindkopā par pēdējo ierakstu to nosauc skaidri kā pārsniegumu ar skaitļiem (piem. „No 06.05.2021 (78 095 km) līdz pēdējam dīlera ierakstam 15.07.2026 (197 857 km) nobraukti 119 762 km un pagājuši 62 mēneši - tas pārsniedz ražotāja intervālu.”). Teikums „visi intervāli iekļaujas / neviens nepārsniedz” attiecas TIKAI uz intervāliem starp eļļas maiņām - ja periods pēc pēdējās maiņas ir pārsniegts, raksti „visi intervāli starp eļļas maiņām iekļaujas…”, nevis vispārīgi „neviens nepārsniedz”.
 PDF krāsas (zaļa = dīlera intervāls iekļaujas OEM, neitrāls pelēks = dīlera datos garāks, svītrojums = datu iztrūkums) rēķina kods no pirmās rindas. Neraksti krāsu vārdus. Garāks intervāls NAV apgalvojums, ka eļļa nav mainīta.
 Ja eļļas maiņu ierakstu nav vai to ir par maz - tā arī saki; NEIZDOMĀ apkopes.

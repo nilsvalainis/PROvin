@@ -163,6 +163,11 @@ export type AiFieldJobInput = {
   amountTotalCents?: number;
   /** Pārdevēja analīzei. */
   extraSellerName?: string;
+  /**
+   * 17.12: operators FLASH MAX logā ieķeksēja «pārrakstīt pilnībā» ar roku labotam laukam. Nav / false -
+   * papildināšanas režīms (manuālie fakti paliek, lib/ai-field-origin.ts).
+   */
+  overwriteManual?: boolean;
 };
 
 /** TheCarApi (abonements, bez maksas par izsaukumu). */
@@ -197,6 +202,8 @@ export type OrderTaskJobResult = {
   draftError?: string;
   /** AI: ģenerētais teksts (atvērtā lapa - faktu pārbaudei vai ielikšanai, ja lauks pa to laiku mainīts). */
   text?: string;
+  /** 17.12 critic: deterministisko sargu piezīmes šim laukam (teksts netiek mainīts; operators izlemj). */
+  criticNotes?: string[];
   technicalRiskMap?: unknown;
   lintWarning?: string;
   operatorFlags?: unknown[];
@@ -372,6 +379,7 @@ export function parseOrderTaskJobInput(
     mileageComment: str(r.mileageComment, 30_000),
     sourcesComparisonComment: str(r.sourcesComparisonComment, 30_000),
     ...(r.hideTechnicalRiskCostBands === true ? { hideTechnicalRiskCostBands: true } : {}),
+    ...(r.overwriteManual === true ? { overwriteManual: true } : {}),
     ...extra,
   };
   const scope = aiFieldJobScope(input);

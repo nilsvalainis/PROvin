@@ -38,7 +38,11 @@ const m = vi.hoisted(() => ({
   genListing: vi.fn(),
   genSeller: vi.fn(),
   genSource: vi.fn(),
+  readStamps: vi.fn(),
+  recordStamp: vi.fn(),
 }));
+
+vi.mock("@/lib/ai-field-origin-store", () => ({ readFieldOriginStamps: m.readStamps, recordAiFieldWrite: m.recordStamp }));
 
 vi.mock("@/lib/admin-order-draft-block-write", () => ({
   writeOrderDraftBlock: m.writeBlock,
@@ -123,6 +127,8 @@ beforeEach(() => {
   m.delPdf.mockResolvedValue(undefined);
   m.aiKey.mockReturnValue(true);
   m.aiGuard.mockResolvedValue({ ok: true });
+  m.readStamps.mockResolvedValue({});
+  m.recordStamp.mockResolvedValue(undefined);
 });
 
 describe("vendor_pdf_parse", () => {
@@ -249,6 +255,66 @@ describe("vin_scan_photos", () => {
     const r = await vinScanPhotosHandler.commit(job("vin_scan_photos", { groups: [{ title: "X", urls: ["https://img/1.jpg"] }] }));
     expect(r).toMatchObject({ draftUpdated: false, detail: "Jaunu bilžu nav (jau galerijā)." });
     expect(m.writeBlock).not.toHaveBeenCalled();
+  });
+});
+
+describe("ai_field: manuāli labots lauks (17.12)", () => {
+  const MANUAL = "Ražotāja intervāls nav droši zināms. Pirmā reģistrācija Beļģijā 2017. gadā, vienam īpašniekam.";
+  const input = {
+    field: "summary",
+    existingDraftPlain: MANUAL,
+    operatorNotes: "jauns fakts no AutoDNA",
+    modelTier: "",
+    vin: VIN,
+    listingUrl: "",
+    customerName: "",
+    notes: "",
+    internalComment: "",
+    mileageComment: "",
+    sourcesComparisonComment: "",
+  };
+
+  beforeEach(async () => {
+    draft = { ...draft, iriss: `<p>${MANUAL}</p>` };
+    const { makeFieldOriginStamp } = await import("@/lib/ai-field-origin");
+    // Pēdējais AI ieraksts bija cits teksts -> operators labojis ar roku.
+    m.readStamps.mockResolvedValue({ summary: makeFieldOriginStamp("AI vecais kopsavilkums.") });
+  });
+
+  it("papildināšanas režīms: manuālais teksts ir bāze promptā; fakti saglabāti -> ieraksta, nospiedums manualBase", async () => {
+    const out = `${MANUAL} 2022. gadā auto ievests Latvijā.`;
+    m.genSummary.mockResolvedValue(out);
+    const r = await aiFieldHandler.commit(job("ai_field", input));
+    const notes = (m.genSummary.mock.calls[0]?.[0] as { operatorNotes: string }).operatorNotes;
+    expect(notes).toContain("PAPILDINĀŠANAS REŽĪMS");
+    expect(notes).toContain(MANUAL);
+    expect(notes.indexOf(MANUAL)).toBeLessThan(notes.indexOf("jauns fakts no AutoDNA"));
+    expect(r).toMatchObject({ errorCode: null, draftUpdated: true });
+    expect(draft.iriss).toContain("2022. gadā auto ievests");
+    expect(m.recordStamp).toHaveBeenCalledWith(SID, "summary", expect.stringContaining("2022. gadā"), { manualBase: true });
+  });
+
+  it("AI izmeta «nav droši zināms» un Beļģiju -> lauks paliek, kļūda ar pazudušajiem faktiem", async () => {
+    m.genSummary.mockResolvedValue("Ražotāja intervāls 30 000 km / 24 mēn. Pirmā reģistrācija 2017. gadā, vienam īpašniekam.");
+    await expect(aiFieldHandler.commit(job("ai_field", input))).rejects.toThrow(/Ar roku labots lauks nav mainīts.*nav droši zināms.*Beļģij/);
+    expect(draft.iriss).toBe(`<p>${MANUAL}</p>`);
+    expect(m.recordStamp).not.toHaveBeenCalled();
+  });
+
+  it("«pārrakstīt pilnībā» (overwriteManual) -> parastais režīms, ieraksta, nospiedums bez manualBase", async () => {
+    m.genSummary.mockResolvedValue("Pilnīgi jauns kopsavilkums.");
+    const r = await aiFieldHandler.commit(job("ai_field", { ...input, overwriteManual: true }));
+    expect((m.genSummary.mock.calls[0]?.[0] as { operatorNotes: string }).operatorNotes).toBe("jauns fakts no AutoDNA");
+    expect(r).toMatchObject({ draftUpdated: true });
+    expect(m.recordStamp).toHaveBeenCalledWith(SID, "summary", "Pilnīgi jauns kopsavilkums.", { manualBase: false });
+  });
+
+  it("AI lauks (nospiedums sakrīt) -> parastais režīms", async () => {
+    const { makeFieldOriginStamp } = await import("@/lib/ai-field-origin");
+    m.readStamps.mockResolvedValue({ summary: makeFieldOriginStamp(MANUAL) });
+    m.genSummary.mockResolvedValue("Jauns AI teksts.");
+    await aiFieldHandler.commit(job("ai_field", input));
+    expect((m.genSummary.mock.calls[0]?.[0] as { operatorNotes: string }).operatorNotes).toBe("jauns fakts no AutoDNA");
   });
 });
 
