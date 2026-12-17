@@ -704,6 +704,8 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
     isListingMileageSource({ sourceLabel: e.source, countryUnverified: false });
   const suspectedEntryErrors = suspectedOrListing.filter((e) => !isListingEntry(e));
   // 17.12 (Vivaro): izolēts zems rādījums pēc trajektorijas (ne tikai «acīmredzami absurds») - tempos neņem.
+  // Nila etalons 17.12: «lielāks par sludinājumā norādīto», ja sludinājuma nobraukums ir.
+  const listingStated = mileageRows.some((r) => isListingMileageSource(r) && parseOdometerKm(r.odometer) != null);
   const odometerLowReadings = classifyLowOdometerReadings(
     mileageRows.flatMap((r) => {
       const km = parseOdometerKm(r.odometer);
@@ -720,7 +722,7 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
           ]
         : [];
     }),
-  );
+  ).map((l) => (listingStated ? { ...l, listingStated: true } : l));
 
   // 24.11 (Nils A): no tās pašas klasifikācijas kā PDF tabula (slieksnis > 1 000 km un > 2 %), ar abiem skaitļiem.
   const listingBelowRecorded: ListingBelowRecordedFact[] = tableClasses

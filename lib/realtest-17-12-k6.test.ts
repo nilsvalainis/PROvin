@@ -12,7 +12,8 @@ import {
   sentencesAreSimilar,
 } from "@/lib/odometer-isolated-low";
 import { applyReportOpeningSentence, reportClosingSignalsFromFacts, resolveReportClosing } from "@/lib/report-closing-sentence";
-import { SUMMARY_HARD_MAX_CHARS, postprocessSummaryText } from "@/lib/summary-postprocess";
+import { SUMMARY_HARD_MAX_CHARS, enforceSingleNextStep, postprocessSummaryText } from "@/lib/summary-postprocess";
+import { COUNTRY_NEXT_STEP_TABLE } from "@/lib/report-next-step-by-country";
 import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
 import { findLostManualFacts } from "@/lib/ai-field-origin";
 import { AI_ODOMETER_DROP_RULES } from "@/lib/provin-style-canon";
@@ -174,7 +175,7 @@ describe("3) «Ieteicams pieprasīt servisa un apskašu dokumentus…» nav dubl
   it("modeļa līdzīgais teikums ar citu periodu ārā, kanons vienreiz", () => {
     const text = `${canon}\n\nIeteicams pieprasīt servisa un apskašu dokumentus par periodu no 2018. līdz 2022. gadam un pārbaudīt nobraukumu diagnostikā.`;
     const out = enforceOdometerLowReadingText(text, OPEL_LOWS, { insertParagraph: 0 });
-    expect(out.match(/Ieteicams pieprasīt servisa un apskašu dokumentus/g)).toHaveLength(1);
+    expect(out.match(/Ieteicams pieprasīt servisa/g)).toHaveLength(1);
     expect(out).toContain(canon);
   });
 
@@ -182,15 +183,34 @@ describe("3) «Ieteicams pieprasīt servisa un apskašu dokumentus…» nav dubl
     const last = canon.slice(canon.indexOf("Ieteicams pieprasīt"));
     const text = `Vēsture: DE dīleris, Vācijas reģistrs.\n\nCiti fakti. ${last}`;
     const out = enforceOdometerLowReadingText(text, OPEL_LOWS, { insertParagraph: 1 });
-    expect(out.match(/Ieteicams pieprasīt servisa un apskašu dokumentus/g)).toHaveLength(1);
+    expect(out.match(/Ieteicams pieprasīt servisa/g)).toHaveLength(1);
     expect(out).toContain(canon);
   });
 
   it("kanons divreiz -> vienreiz; līdzība nesajauc citu teikumu", () => {
     const out = enforceOdometerLowReadingText(`${canon}\n\n${canon}`, OPEL_LOWS, { insertParagraph: 0 });
     expect(out.split(canon)).toHaveLength(2);
-    expect(sentencesAreSimilar("Ieteicams pieprasīt servisa un apskašu dokumentus par 2019. gadu.", canon.slice(canon.indexOf("Ieteicams")))).toBe(true);
+    expect(sentencesAreSimilar("Ieteicams pieprasīt servisa dokumentus par 2019. gadu un salīdzināt nobraukumu.", canon.slice(canon.indexOf("Ieteicams")))).toBe(true);
     expect(sentencesAreSimilar("Bremžu diski nomainīti 2021. gadā pie dīlera.", canon.slice(canon.indexOf("Ieteicams")))).toBe(false);
+  });
+});
+
+describe("Nila etalons 17.12 (Opel kopsavilkums)", () => {
+  it("odometra teksts burtiski kā etalonā (ar sludinājumu)", () => {
+    const t = odometerLowReadingSentenceLv({ ...OPEL_LOWS[0]!, listingStated: true });
+    expect(t).toBe(
+      "20.03.2020 rādījums (90 409 km) ir par 57 644 km zemāks nekā 08.08.2018 ierakstā (148 053 km). Tā var būt odometra korekcija pirms 03.2020 - no 03.2020 līdz 03.2022 rādījums pieaudzis par 124 144 km (~62 000 km gadā), un faktiskais nobraukums var būt ievērojami lielāks par sludinājumā norādīto. Vienlaikus ir citas ticamas alternatīvas, ko nevar pilnībā izslēgt, piemēram, datu ievades kļūda: ja, ievadot rādījumu sistēmā, priekšā aizmirsts «1» (190 409 km), secība ar pārējiem gadiem būtu vienmērīga - 12 000-26 000 km gadā. Ieteicams pieprasīt servisa dokumentus par periodu 08.2018-03.2022 un diagnostikā salīdzināt nobraukumu vairākos vadības blokos.",
+    );
+    expect(t).not.toMatch(/mēraparāt|Ar augstu ticamību/);
+  });
+
+  it("DE solis bez «centrāla reģistra nav …» astes; vecā forma tekstā -> kanonisks", () => {
+    const DE = COUNTRY_NEXT_STEP_TABLE.DE!;
+    expect(DE.sentenceLv).toBe("Vācijas perioda nobraukumu var apliecināt HU tehniskās apskates protokoli (TÜV, GTÜ, DEKRA) un servisa grāmatiņa vai rēķini.");
+    const old = "Vācijas perioda nobraukumu var apliecināt HU apskašu protokoli (TÜV, GTÜ, DEKRA) un servisa grāmatiņa vai rēķini - centrāla reģistra Vācijā nav, tos var saņemt tikai no iepriekšējā īpašnieka vai pārdevēja.";
+    const out = enforceSingleNextStep(`Secinājums.\n\nVēsture.\n\n${old}`, DE);
+    expect(out).toContain(DE.sentenceLv);
+    expect(out).not.toContain("centrāla reģistra");
   });
 });
 
@@ -210,7 +230,7 @@ describe("4) BMW tips: «nobraukuma samazinājums pēc ievešanas», datums no C
   });
 
   it("Vivaro (izolēts) - joprojām korekcija ar augstu ticamību", () => {
-    expect(odometerLowReadingSentenceLv(OPEL_LOWS[0]!)).toContain("Ar augstu ticamību tā ir odometra korekcija pirms 03.2020");
+    expect(odometerLowReadingSentenceLv(OPEL_LOWS[0]!)).toContain("Tā var būt odometra korekcija pirms 03.2020");
   });
 });
 

@@ -343,18 +343,18 @@ describe("Nila labojums 17.12: Vivaro zems rādījums = korekcija (augsta ticam�
     ]);
     const t = odometerLowReadingSentenceLv(lows[0]!);
     const body = t.slice(t.indexOf("(148 053 km).") + 14);
-    expect(body.startsWith("Ar augstu ticamību tā ir odometra korekcija pirms 03.2020")).toBe(true);
-    expect(t.indexOf("ieraksta kļūdu")).toBeGreaterThan(t.indexOf("odometra korekcija"));
+    expect(body.startsWith("Tā var būt odometra korekcija pirms 03.2020")).toBe(true);
+    expect(t.indexOf("datu ievades kļūda")).toBeGreaterThan(t.indexOf("odometra korekcija"));
     expect(t).toContain("nevar pilnībā izslēgt");
     expect(t).not.toMatch(/visticamāk/);
-    for (const s of ["Ar augstu ticamību tā ir odometra korekcija pirms 03.2020 - no", "Mazāk ticamas alternatīvas, ko nevar pilnībā izslēgt: x."]) {
+    for (const s of ["Tā var būt odometra korekcija pirms 03.2020 - no", "Vienlaikus ir citas ticamas alternatīvas, ko nevar pilnībā izslēgt, piemēram, x."]) {
       expect(isCodeProtectedSentence(s)).toBe(true);
     }
   });
 
   it("kanons un secinājums - kā pirms 4. kārtas (18.11): kritums = manipulācija, «nobraukuma samazinājums»", () => {
     expect(AI_ODOMETER_DROP_RULES).toMatch(/Kritums ir „odometra manipulācija”/);
-    expect(AI_ODOMETER_DROP_RULES).toContain("AR AUGSTU TICAMĪBU odometra korekcija");
+    expect(AI_ODOMETER_DROP_RULES).toContain("„Tā var būt odometra korekcija”");
     const s = reportClosingSignalsFromFacts({
       rollbacks: [{ fromKm: 230000, toKm: 215078, fromCountry: "Vācija", toCountry: "Latvija" }],
       odometerAnomaly: false,

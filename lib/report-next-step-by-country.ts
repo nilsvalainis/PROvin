@@ -58,7 +58,8 @@ export const COUNTRY_NEXT_STEP_TABLE: Readonly<Record<string, CountryNextStepEnt
     stepLv:
       "Vācijas tehnisko apskašu (HU - TÜV, GTÜ, DEKRA) protokoli un servisa grāmatiņa vai servisa rēķini - centrāla nobraukuma reģistra Vācijā nav, tāpēc tos var saņemt tikai no iepriekšējā īpašnieka vai pārdevēja; citos veidos šie dati nav iegūstami",
     sentenceLv:
-      "Vācijas perioda nobraukumu var apliecināt HU apskašu protokoli (TÜV, GTÜ, DEKRA) un servisa grāmatiņa vai rēķini - centrāla reģistra Vācijā nav, tos var saņemt tikai no iepriekšējā īpašnieka vai pārdevēja.",
+      // Nila etalons 17.12 (Opel): bez «centrāla reģistra nav …» astes.
+      "Vācijas perioda nobraukumu var apliecināt HU tehniskās apskates protokoli (TÜV, GTÜ, DEKRA) un servisa grāmatiņa vai rēķini.",
     keyRe: /T[ÜU]V|\bHU\b|DEKRA|GTÜ/u,
   },
   SE: {

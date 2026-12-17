@@ -152,6 +152,14 @@ export function softenCategoricalMaintenance(text: string): string {
  * ar citu soli -> ārā; izvēlētā soļa tekstā nav -> kanonisks teikums aiz vēstures rindkopas.
  * Bez izvēlētā soļa teksts netiek mainīts (nav ko salīdzināt).
  */
+function sameStepOpening(s: string, canon: string): boolean {
+  const head = (x: string) => x.toLowerCase().split(/\s+/).slice(0, 5).join(" ");
+  const flat = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  // Kanona sākums, sadalīts vairākos teikumos (Golf: «… Car-Pass dokuments. To var saņemt …») - atstāj.
+  if (flat(canon).startsWith(flat(s))) return false;
+  return s.trim() !== canon.trim() && head(s) === head(canon);
+}
+
 export function enforceSingleNextStep(text: string, step: CountryNextStepEntry | null | undefined): string {
   if (!step) return text;
   const others = ALL_NEXT_STEP_ENTRIES.filter((e) => e.iso !== step.iso);
@@ -167,7 +175,11 @@ export function enforceSingleNextStep(text: string, step: CountryNextStepEntry |
           return step.sentenceLv;
         }
         if (other) return "";
-        if (mine) found = true;
+        if (mine) {
+          found = true;
+          // 17.12 (Nila etalons): tā paša soļa vecā / garākā forma («… - centrāla reģistra Vācijā nav …») -> kanonisks.
+          if (sameStepOpening(s, step.sentenceLv)) return step.sentenceLv;
+        }
         return s;
       })
       .filter(Boolean)
