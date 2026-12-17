@@ -23,6 +23,7 @@ import { AI_ROUTE_BUDGET_MS, createAiRequestBudget } from "@/lib/ai-request-budg
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
 import { applyExpertFieldGuards, type ExpertFieldGuardOptions } from "@/lib/ai-expert-field-guards";
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
+import { buildSituationMap } from "@/lib/ai-situation-map";
 import { gearboxPromptBlock, resolveCanonicalGearbox } from "@/lib/gearbox-kind-guard";
 
 /**
@@ -58,6 +59,8 @@ export async function generateInspectionRecommendationsWithAi(
     gearbox,
     sourceText: context,
     dealerDataMissing: dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks)),
+    // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
+    intermediaryImport: buildSituationMap(input).intermediaryImport,
   };
   const finalize = (t: string) => finalizeInspectionComment(t, guards);
 

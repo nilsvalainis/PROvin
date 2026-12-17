@@ -51,6 +51,10 @@ import { findPurchaseVerdictHits } from "@/lib/provin-banned-vocabulary";
 import { REPORT_CLOSING_TEXT } from "@/lib/report-closing-sentence";
 import { CSDD_REMOVED_NOT_EXPORT_FACT_LV } from "@/lib/csdd-registry-signals";
 import { dealerKbOldestYear, type DealerKbMake } from "@/lib/dealer-coverage-kb";
+import { createDefaultSourceBlocks } from "@/lib/admin-source-blocks";
+import { SITUATION_MAP_HEADER, buildSituationMap } from "@/lib/ai-situation-map";
+import { buildAiCommentGenerationContext, buildAiOrderContextText, type AiOrderContextInput } from "@/lib/admin-ai-order-context";
+import { CANONICAL_FACTS_HEADER } from "@/lib/canonical-facts-sheet";
 
 /** Visi klienta lauku prompti, kas iekļauj kopīgo kanonu (field-agent + expert core). */
 const SHARED_CANON_PROMPTS: Record<string, string> = {
@@ -84,7 +88,7 @@ function count(hay: string, needle: string): number {
 
 describe("likumu bibliotēka: kopīgais kanons", () => {
   it("prompta versija atjaunota", () => {
-    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.1");
+    expect(PROVIN_AI_PROMPT_VERSION).toBe("2026-12-17.2");
   });
 
   it.each(SHARED_LAWS)("%s - kanonā", (_name, rule, marker) => {
@@ -122,6 +126,60 @@ CSDD: transportlīdzeklis Latvijā nav reģistrēts. Sludinājumu ievietojis aut
 
   it("privātpersona - ilggadējs īpašnieks: jautāt drīkst", () => {
     expect(applyExpertFieldGuards(bad, { sourceText: "Reģistrēts Latvijā kopš 2011. gada. Pārdevējs: privātpersona." })).toBe(bad);
+  });
+});
+
+describe("SITUĀCIJAS KARTE (17.12, 2. daļa) - nonāk promptā un baro starpnieku sargu", () => {
+  /** Opel Vivaro: SI 2011 -> DE servisi 2014-2018 -> LV neregistrēts, autoplacis (bez personas datiem). */
+  function vivaroInput(): AiOrderContextInput {
+    const b = createDefaultSourceBlocks();
+    b.csdd = { ...b.csdd, makeModel: "OPEL VIVARO", modelYear: "2011", comments: "Nav piemērojams - auto nav reģistrēts LV." };
+    b.carvertical = { ...b.carvertical, serviceHistory: [{ date: "14.06.2011", odometer: "20", country: "Slovēnija" }] };
+    b.auto_records = {
+      ...b.auto_records,
+      serviceHistory: [
+        { date: "12.03.2014", odometer: "98 000", country: "Vācija" },
+        { date: "05.09.2018", odometer: "204 000", country: "Vācija" },
+      ],
+    };
+    b.listing_analysis = { ...b.listing_analysis, listingPasteRaw: "Pārdod autoplacis, tikko ievests no Vācijas." };
+    return { sessionId: "test-vivaro", vin: null, listingUrl: null, customerName: null, notes: null, sourceBlocks: b };
+  }
+  const bad = "Ieteicams pajautāt pārdevējam par 2014. gada priekšējās daļas remontu un tā apjomu. Jāpārbauda šuves un spraugas.";
+
+  it("✨ lauku kontekstā karte ir PIRMS kanoniskās faktu lapas", async () => {
+    const ctx = await buildAiCommentGenerationContext(vivaroInput(), "source");
+    const at = ctx.indexOf(`=== ${SITUATION_MAP_HEADER}`);
+    expect(at).toBe(0);
+    expect(at).toBeLessThan(ctx.indexOf(`=== ${CANONICAL_FACTS_HEADER} ===`));
+    expect(ctx).toMatch(/starpnieku ķēde: JĀ/);
+  });
+
+  it("pilnajā kontekstā (Copilot / faktu pārbaude) karte ir augšā", () => {
+    expect(buildAiOrderContextText(vivaroInput()).startsWith(`=== ${SITUATION_MAP_HEADER}`)).toBe(true);
+  });
+
+  it("sargs ņem starpnieku pazīmi no kartes - arī bez atslēgvārdiem prompta tekstā", () => {
+    const map = buildSituationMap(vivaroInput());
+    expect(map.intermediaryImport).toBe(true);
+    const out = applyExpertFieldGuards(bad, { sourceText: "", intermediaryImport: map.intermediaryImport });
+    expect(out).not.toMatch(/pajautāt pārdevējam/);
+    expect(out).toContain(INTERMEDIARY_REPLACEMENT_SENTENCE);
+  });
+
+  it("karte saka «nav starpnieku» - regex no teksta to nepārraksta", () => {
+    const b = createDefaultSourceBlocks();
+    b.csdd = {
+      ...b.csdd,
+      registrationNumber: "AB1234",
+      firstRegistration: "2015-04-10",
+      registrationStatus: "Reģistrēts",
+    };
+    b.listing_analysis = { ...b.listing_analysis, listingPasteRaw: "Pārdod privātpersona, pirmais īpašnieks." };
+    const map = buildSituationMap({ vin: null, sourceBlocks: b });
+    expect(map.intermediaryImport).toBe(false);
+    const misleading = "Pārdod autoplacis. Latvijā nav reģistrēts.";
+    expect(applyExpertFieldGuards(bad, { sourceText: misleading, intermediaryImport: map.intermediaryImport })).toBe(bad);
   });
 });
 
@@ -231,7 +289,8 @@ describe("dīlera pārklājums - vecākais gads (03.12)", () => {
  * 1. NOŅEMTS NO UZSKAITES nav IZVESTS: nav sarga, kas AI tekstā «izvests no Latvijas» pārraksta uz «noņemts no uzskaites»,
  *    ja avotos nav «Eksports» / «Eksportēts». Tikai prompts + faktu lapas rinda (CSDD_REMOVED_NOT_EXPORT_FACT_LV).
  * 2. SITUĀCIJAS APZIŅA: vispārīgs princips - nav sarga (pārbaudīt: ieteikums neizpildāms adresātam, piem. dokumenti,
- *    kas nevar pastāvēt; nolietojums jaunam auto). Šauri gadījumi: starpnieku ķēde (ir sargs).
+ *    kas nevar pastāvēt; nolietojums jaunam auto). Šauri gadījumi: starpnieku ķēde (ir sargs). 17.12 (2. daļa):
+ *    SITUĀCIJAS KARTE (lib/ai-situation-map.ts) ir visu ✨ lauku kontekstā; sargs starpnieku pazīmi ņem no kartes.
  * 3. JAUNS AUTO: nav sarga, kas jaunam auto garantijā izmet dzinēja / kārbas / testa brauciena rindkopas.
  * 4. LĒMUMU PIEŅEM KLIENTS - avotu skaits («~30 avotu», «31 avots»): findPurchaseVerdictHits to neķer.
  * 5. EĻĻAS INTERVĀLS ārpus eļļas lauka: kopsavilkumā / apskatē «eļļas maiņa nav veikta / izlaista» netiek ķerts

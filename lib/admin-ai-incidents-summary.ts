@@ -20,6 +20,7 @@ import {
 import { collectUnifiedIncidentRows } from "@/lib/unified-incidents";
 import { applyExpertFieldGuards } from "@/lib/ai-expert-field-guards";
 import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
+import { buildSituationMap } from "@/lib/ai-situation-map";
 import { stripUnauthorizedEuroAmounts } from "@/lib/source-summary-comment-format";
 
 export async function generateIncidentsSummaryWithAi(input: AiOrderContextInput): Promise<string> {
@@ -92,6 +93,8 @@ EUR summas skaitļos NERAKSTI (tās ir negadījumu tabulā un avotu komentāros)
   const guarded = applyExpertFieldGuards(raw, {
     sourceText: orderContext,
     dealerDataMissing: dealerServiceRecordsMissing(blocks),
+    // 17.12: starpnieku ķēde no SITUĀCIJAS KARTES (strukturēti dati), ne regex no prompta teksta.
+    intermediaryImport: buildSituationMap(input).intermediaryImport,
   });
   return guarded.trim() ? guarded : stripUnauthorizedEuroAmounts(raw);
 }

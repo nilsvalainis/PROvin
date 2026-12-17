@@ -1,7 +1,8 @@
 import "server-only";
 
 import { CLAUDE_MODEL_OPUS, aiGenerateText } from "@/lib/admin-ai";
-import { buildCanonicalFactsSheet, type CanonicalFactsInput } from "@/lib/canonical-facts-sheet";
+import { buildCanonicalFacts, type CanonicalFactsInput } from "@/lib/canonical-facts-sheet";
+import { buildSituationMap } from "@/lib/ai-situation-map";
 import { aiErrorMessage } from "@/lib/ai-model-failover";
 import { PROVIN_AI_PROMPT_VERSION } from "@/lib/ai-prompt-version";
 import type { AiRequestBudget } from "@/lib/ai-request-budget";
@@ -43,7 +44,10 @@ export async function runFlashMaxFinalReview(
   if (input.fields.length === 0) return { ok: true, findings: [] };
   try {
     const extra = input.extraFactsText?.trim() ?? "";
-    const factsSheet = [buildCanonicalFactsSheet(input.facts), extra].filter((t) => t.trim()).join("\n\n");
+    const facts = buildCanonicalFacts(input.facts);
+    // 17.12: SITUĀCIJAS KARTE pirms faktu lapas - pārbaude redz kopainu (neizpildāmi ieteikumi, starpnieku ķēde).
+    const situation = buildSituationMap(input.facts, { facts }).text;
+    const factsSheet = [situation, facts.sheet, extra].filter((t) => t.trim()).join("\n\n");
     const raw = await generate({
       model: CLAUDE_MODEL_OPUS,
       systemInstruction: input.extraSystemRules?.trim()
