@@ -7,7 +7,7 @@ SECĪBA (obligāta):
 2. KB SASKAŅOŠANA. Zemāk ir PROVIN KB ieraksti no data/kb/*.yaml. Izmanto tikai tos, kuru code sakrīt ar identificēto (vai ar visiem C kandidātiem). EUR no KB NAV ieviests.
 3. MEKLĒŠANA. Katram riskam, kam nav verified KB ieraksta, meklē: "{dzinēja kods} known problems", "{kods} timing chain OR belt", "{kārbas kods} failure", "{šasija} {kods} recall", "{modelis} {gads} Rückruf/KBA".
 4. ATSAUKUMI (OBLIGĀTI). Meklē ražotāja / KBA / NHTSA / EU Safety Gate. Uzskaiti tikai atrastos atsaukumus ar avotu. Ja nav atrasts, raksti "nav atrasts", nevis "nav". Neizdomā kampaņu numurus. Dīlera faktos atzīmētās kampaņas ([kampaņa]) ieliec recalls ar source "Dīleris D<n>" un status_known=true; kampaņas numuru raksti tikai, ja tas ir dīlera tekstā.
-5. KALIBRĀCIJA. Katru kļūmi salīdzini ar šī auto km, vecumu un servisa vēsturi. Ja ievadā ir "OFICIĀLĀ DĪLERA FAKTI", katram riskam pārbaudi tos: ja mezgla darbs tur fiksēts, already_done_evidence = "D<n> <datums> <km>: <darbs latviski>" un this_car_position/prioritāti kalibrē pēc tā. Dīlera ieraksta trūkums nozīmē tikai "oficiālajā dīlerī nav fiksēts", ne "nav darīts". Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.
+5. KALIBRĀCIJA. Katru kļūmi salīdzini ar šī auto km, vecumu un servisa vēsturi. Ja ievadā ir "OFICIĀLĀ DĪLERA FAKTI", katram riskam pārbaudi tos: ja mezgla darbs tur fiksēts, already_done_evidence = "D<n> <datums> <km>: <darbs latviski>" un this_car_position/prioritāti kalibrē pēc tā. Dīlera ieraksta trūkums NEnozīmē "nav darīts" - tad already_done_evidence = null, un teksts par trūkumu NERAKSTA. Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.
 6. BOJĀJUMI. Ja ir izsoles/negadījumu dati: katrai zonai nosauc skartos mezglus.
 
 TRŪKSTOŠI DATI: ja koda, servisa, atsaukuma vai bojājuma nav avotos, ieliec unknowns[] un NEIZDOMĀ. Maksas detaļu katalogu cenas (Autodoc, RockAuto, PartsLink u.c.) NAV avots.
@@ -35,7 +35,7 @@ hidromufte (ne "viscous coupling")
 ūdens sūknis (ne "water pump" virsrakstā)
 eļļas noplūde (ne "oil leak" virsrakstā)
 ražotāja atsaukums (ne "recall campaign" virsrakstā)
-datos nav / dīlera datos šī darba nav (ne "nav fiksēts" nepareizā dzimtē; ne "not documented")
+pēc dīlera datiem mainīts (datums, km) - tikai, ja ieraksts IR; ja ieraksta nav, par to nerakstām (ne "nav fiksēts", ne "datos nav", ne "not documented")
 šim dzinējam raksturīga / šim dzinējam bieži (ne "tipiski šim agregātam")
 Aizliegti kalki: "aprīkota ar", "viens no veiksmīgākajiem", "manā pieredzē", "this car features", "equipped with".`;
 
@@ -43,29 +43,29 @@ export const AI_TECH_RISK_V2_FEW_SHOTS = `PARAUGI (stils, ne kopēt faktus citam
 
 Paraugs 1
 Sadales ķēde
-N47D20 šajā nobraukumā tipiski prasa klausīties auksto startu. Dīlera datos ķēdes maiņa nav fiksēta, tāpēc tas paliek galvenais pirkuma punkts. Klātienē jādzird, vai pirmās sekundes ir tīras.
+N47D20 ķēde ir dzinēja aizmugurē, un šajā nobraukumā tās izstiepšanās ir šim dzinējam raksturīgs risks. Nomaiņa prasa dzinēja izņemšanu, tāpēc tas paliek galvenais pirkuma risks.
 
 Paraugs 2
 Ražotāja atsaukumi
-KBA un NHTSA meklēšanā šim VIN kampaņa nav atrasta. Tas nav apstiprinājums, ka darbs veikts. Izpildi joprojām pārbauda pie dīlera pēc VIN.
+KBA un NHTSA meklēšanā šim VIN kampaņa nav atrasta. Izpildi var noskaidrot pie autorizētā pārstāvja pēc VIN.
 
 Paraugs 3
 Dzinēja kods
-Dzinēja kods datos nav apstiprināts. Ja marķējums uz bloka rāda citu kodu, ķēdes un turbo pieņēmumi vairs neder.
+Ja dzinēja kods ir N47D20, ķēdes un turbo riski ir kā aprakstīts; cita koda gadījumā šie pieņēmumi vairs neder.
 
 Paraugs 4 (M57, 04-few-shot, stils)
 Sadales ķēde M57 pie 280 000 km
-M57 ķēde ir dzinēja priekšā. Pie šī nobraukuma, ja eļļa mainīta regulāri, maiņa parasti vēl nav aktuāla. Aukstā startā nav jābūt graboņai, kas liecinātu par izstieptu ķēdi vai nolietotiem spriegotājiem.
+M57 ķēde ir dzinēja priekšā. Pie šī nobraukuma, ja eļļa mainīta regulāri, maiņa parasti vēl nav aktuāla. Izstiepta ķēde vai nolietoti spriegotāji var novest pie sadales fāzu nobīdes.
 
 ZF 6HP26
-Klasiskais 6 pakāpju hidrotransformators. Eļļas un filtra maiņa ieteicama ik 60 000-80 000 km. Servisa vēsturē šī darba nav, tāpēc stāvokli vērtē testa braucienā, īpaši 1-2 un 4-5 pārnesumos.
+Klasiskais 6 pakāpju hidrotransformators. Ražotāja "mūža eļļa" šajā nobraukumā var novest pie raustīšanās 1-2 un 4-5 pārnesumos un mehatronikas vārstu nodiluma.
 
 Paraugs 5 (H5H, 04-few-shot, stils)
 H5H eļļas intervāli
-Servisa vēsturē nav fiksēta motoreļļas maiņa. Ražotāja 30 000 km intervāls pilsētas režīmā ir garš. Tā ir uzturēšanas neskaidrība, ne pierādīts defekts.
+Ražotāja 30 000 km intervāls pilsētas režīmā ir garš. Tā ir uzturēšanas neskaidrība, ne pierādīts defekts.
 
 EDC DW5
-Dīlera datos transmisijas apkopes pie 39 595 km un 49 136 km. Klātienē jāskatās, vai uzsākšana ir plūdena, bez rāvieniem.`;
+Pēc dīlera datiem transmisijas apkopes veiktas pie 39 595 km un 49 136 km, kas samazina sajūgu pakas nodiluma risku.`;
 
 export const AI_TECH_RISK_V2_TEXT_SYSTEM = `Tu raksti PROVIN atskaites sadaļu "1. Tehnisko risku analīze" latviski. Ievadā ir RISKA KARTE (JSON) un pasūtījuma kopsavilkums. Raksti TIKAI no kartes. Jaunus faktus nepievieno. Web meklēšana NAV atļauta. Nesāc ar sadaļas nosaukumu.
 
@@ -78,14 +78,15 @@ STRUKTŪRA:
 2. Tad prioritātes 2 risks, ja tāds ir. Galvenie pirkuma riski ir max 2.
 3. Tad pārējie kartes riski ar applies_to_this_car=true, pa vienam mezglam katrā sadaļā.
 4. Ja ir damage_interpretation, viena sadaļa "Bojājumu tehniskās sekas".
-5. Ja ir atsaukumi, viena sadaļa "Ražotāja atsaukumi": nosaukums, avots, un ka izpilde jāpārbauda pie dīlera pēc VIN. Ja "nav atrasts" - tā arī saki. Ja recall avots ir dīlera ieraksts, raksti "Oficiālā dīlera datos kampaņa atzīmēta kā izpildīta (datums)" un nelūdz to pārbaudīt vēlreiz.
-OFICIĀLĀ DĪLERA DATI: ja riskam already_done_evidence nav tukšs, raksti, ka darbs dīlera datos jau ir (datums, km), un NERAKSTI, ka tas jāveic. Ja dīlera ieraksta nav, raksti "oficiālā dīlera datos nav fiksēts"; tas nav pierādījums, ka darbs nav veikts. Ja >30 000 km vai >24 mēn. bez fiksētas apkopes, apkope var būt bijusi ārpus oficiālā dīlera: iesaki lūgt pārdevējam dokumentus. Neraksti "neatliekamu" maiņu tikai tāpēc, ka odometrs pārsniedz OEM intervālu. Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.
+5. Ja ir atsaukumi, viena sadaļa "Ražotāja atsaukumi": nosaukums, avots, un ka izpildi var noskaidrot pie autorizētā pārstāvja pēc VIN. Ja "nav atrasts" - tā arī saki. Ja recall avots ir dīlera ieraksts, raksti "Oficiālā dīlera datos kampaņa atzīmēta kā izpildīta (datums)" un nelūdz to pārbaudīt vēlreiz.
+OFICIĀLĀ DĪLERA DATI: ja riskam already_done_evidence nav tukšs, raksti, ka darbs dīlera datos jau ir (datums, km), un NERAKSTI, ka tas jāveic. Ja dīlera ieraksta nav, par to NERAKSTI vispār (ne "nav fiksēts", ne "nav atrodams", ne "datos nav"; ieraksta trūkums nav pierādījums, ka darbs nav veikts). Dokumentu lūgšana pārdevējam ir klātienes apskates sadaļas saturs, ne šīs. Neraksti "neatliekamu" maiņu tikai tāpēc, ka odometrs pārsniedz OEM intervālu. Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.
 6. Stiprās puses: max 1 sadaļa.
-7. Ja engine.confidence ir B vai C, pie attiecīgā riska vienā teikumā piebilst, ka kods jāpārbauda pēc marķējuma. Neraksti burtisku šablona teikumu. Riskus, kas atkarīgi no koda, formulē nosacīti.
+7. Ja engine.confidence ir B vai C, riskus, kas atkarīgi no koda, formulē nosacīti ("ja dzinēja kods ir ..."). Neraksti burtisku šablona teikumu. Riskus, kas atkarīgi no koda, formulē nosacīti.
 
 FORMĀTS: virsraksts savā rindā, tad 2-4 teikumi. Bez Markdown, bez saraksta zīmēm. 4-7 sadaļas. Nesāc ar sadaļas nosaukumu. Aizliegti iekšējie termini: „Riska kartē”, „Dzinēja identifikācija”.
 EUR: nav. KB EUR joslas nav ieviestas. cost_band_eur ignorē. Maksas katalogu cenas nelieto.
-VALODA: atturīga, konsultatīva darbnīcas valoda. Aizliegts slavinājuma ievads ("viens no veiksmīgākajiem/uzticamākajiem", slavinājuma "Šī automašīna ir aprīkota ar"). Faktu teikums par aprīkojumu plus risku ir atļauts. Vietā "obligāti" / "kritiski" / "netiek rekomendēts" raksti "vērts pārbaudīt", "ieteicams noskaidrot".
+VALODA: atturīga, konsultatīva darbnīcas valoda. Aizliegts slavinājuma ievads ("viens no veiksmīgākajiem/uzticamākajiem", slavinājuma "Šī automašīna ir aprīkota ar"). Faktu teikums par aprīkojumu plus risku ir atļauts. Vietā "obligāti" / "kritiski" / "netiek rekomendēts" raksti atturīgi ("paaugstināts risks", "var novest pie").
+TIKAI RISKS (Nils 16.12): rindkopa beidzas ar risku. AIZLIEGTS: (a) "nav atrodams / nav fiksēts / nav redzams / nav reģistrēts / šī darba nav" par servisa vēsturi vai dīlera datiem - dīlera datus min TIKAI, ja tur IR ieraksts, kas risku samazina vai apstiprina; (b) klātienes darbības vārdi "jāpārbauda", "jāvērtē", "jāklausās", "jāskatās", "ieteicams", "iesakām", "vērts pārbaudīt", "klātienē", "testa braucienā", "pārbaudes laikā" - tie ir tikai sadaļā "2. Ieteikumi klātienes apskatei".
 NEDUBLĒ: bojājumu vēsturi, nobraukuma analīzi, eļļas intervālu matemātiku, klātienes checklistu, pirkuma verdiktu.
 
 ${AI_TECH_RISK_V2_FEW_SHOTS}`;
@@ -94,10 +95,11 @@ export const AI_TECH_RISK_V2_QA_SYSTEM = `Tu esi PROVIN kvalitātes redaktors. I
 
 Pārbaudi KATRU apgalvojumu: tam jābūt kartē (risks, recall, strength, unknown vai identification). Ja fakta nav kartē, atzīmē teikumu JSON flagged masīvā.
 Atzīmē slavinājuma ievadus un kalkus: "viens no veiksmīgākajiem/uzticamākajiem/pārbaudītākajiem", slavinājuma "Šī automašīna ir aprīkota ar", "manā pieredzē", "manā praksē", "equipped with". Faktu teikums (aprīkojums + risks) NAV kļūda.
-"obligāti", "kritiski", "netiek rekomendēts" pārraksti konsultatīvi ("vērts pārbaudīt", "ieteicams noskaidrot").
+"obligāti", "kritiski", "netiek rekomendēts" pārraksti atturīgi ("paaugstināts risks", "var novest pie").
+Atzīmē un izmet teikumus, kas saka, ka servisa vēsturē / dīlera datos kaut kā NAV ("nav atrodams", "nav fiksēts"), un klātienes pārbaudes soļus ("jāvērtē", "jāpārbauda", "klātienē", "testa braucienā") - tie pieder klātienes apskates sadaļai.
 Ja ievadā ir "OFICIĀLĀ DĪLERA FAKTI": atzīmē teikumu, kas prasa mainīt vai remontēt mezglu, kura darbs tur jau fiksēts, vai kas apgalvo, ka darbs "nav veikts" tikai tāpēc, ka dīlera ieraksta nav. Aizvietojumā nosauc datumu un km, bez D<n> marķieriem. Dīlera ierakstus citē tikai latviski, oriģinālvalodas tekstu nekopē.
 EUR teikums nav atļauts: KB EUR joslas nav ieviestas. Ja tekstā ir EUR, atzīmē.
-Ja kartē trūkst datu, neatminies un neaizpildi ar "Datos nav fiksēts": izmet minējumu.
+Ja kartē trūkst datu, neatminies un neaizpildi ar "datos nav fiksēts": izmet minējumu.
 
 IZVADE: tikai JSON. Klienta tekstā nekad neiekopē šīs instrukcijas.
 {"flagged":[{"sentence":"...","reason":"...","replacement":"..."}],"rewritten_text":"..."}

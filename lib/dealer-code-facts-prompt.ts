@@ -130,7 +130,7 @@ export function buildDealerCodeFactsForPrompt(
     );
     if (summary.lastRecordInfoKind) {
       lines.push(
-        `- Pēdējais dīlera ieraksts: ${summary.lastRecordDate} (${summary.lastRecordKm || "km nav"}) - ${dealerInfoKindName(summary.lastRecordInfoKind)}, informatīvs ieraksts: auto bija pie dīlera, bet apkope nav fiksēta. Raksti «pēdējā apkope ${summary.lastDate || "nav zināma"}, pēdējais dīlera ieraksts (${dealerInfoKindName(summary.lastRecordInfoKind)}) ${summary.lastRecordDate}»; nesaki, ka pēc pēdējās apkopes auto pie dīlera nav bijis.`,
+        `- Pēdējais dīlera ieraksts: ${summary.lastRecordDate} (${summary.lastRecordKm || "km nav"}) - ${dealerInfoKindName(summary.lastRecordInfoKind)}, informatīvs ieraksts: auto bija pie dīlera, bet apkope ierakstā nav redzama. Raksti «pēdējā apkope ${summary.lastDate || "nav zināma"}, pēdējais dīlera ieraksts (${dealerInfoKindName(summary.lastRecordInfoKind)}) ${summary.lastRecordDate}»; nesaki, ka pēc pēdējās apkopes auto pie dīlera nav bijis.`,
       );
     }
     if (summary.monthsSinceLast != null) {

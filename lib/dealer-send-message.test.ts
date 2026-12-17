@@ -138,7 +138,7 @@ describe("dealer ready e-mail with few records (Nils 02.12, «A»)", () => {
       const paras = m.text.split("\n\n");
       const at = paras.indexOf(few);
       expect(at, String(recordsCount)).toBeGreaterThan(0);
-      expect(paras[at - 1]).toContain("ražotāja starptautiskās dīleru servisa datubāzes");
+      expect(paras[at - 1]).toContain("Dati iegūti no oficiālo dīleru sistēmām");
       expect(m.text.split(few)).toHaveLength(2);
     }
   });

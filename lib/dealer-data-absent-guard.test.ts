@@ -89,7 +89,8 @@ describe("stripDealerDataMentions", () => {
 describe("ekspertlauku pēcfiltrs (summary / inspection / incidents)", () => {
   it("dealerDataMissing=true -> izņem; false -> atstāj", () => {
     expect(applyExpertFieldGuards(VOLVO_TEXT, { dealerDataMissing: true })).not.toMatch(/dīlera datos/i);
-    expect(applyExpertFieldGuards(VOLVO_TEXT, { dealerDataMissing: false })).toMatch(/dīlera datos/i);
+    // 16.12: dīlera ieraksti ir -> teikumi paliek, tikai mīkstināti («mums pieejamajos dīlera ierakstos … nav redzams»).
+    expect(applyExpertFieldGuards(VOLVO_TEXT, { dealerDataMissing: false })).toMatch(/mums pieejamajos oficiālā dīlera ierakstos/i);
     expect(findExpertFieldIssues(VOLVO_TEXT, { dealerDataMissing: true }).filter((i) => i.id === "dealer_data_absent")).toHaveLength(2);
   });
 });

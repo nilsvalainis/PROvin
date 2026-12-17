@@ -11,6 +11,7 @@ import { orderHasMileageDataForAi } from "@/lib/admin-ai-data-availability";
 import { adminRichHtmlToPlainText } from "@/lib/admin-rich-comment-html";
 import { ADMIN_MILEAGE_HISTORY_COMMENT_LABEL } from "@/lib/admin-workspace-field-labels";
 import { mergeSourceBlocksWithDefaults } from "@/lib/admin-source-blocks";
+import { softenDealerAbsenceWording } from "@/lib/dealer-wording-guard";
 import { dealerServiceRecordsMissing, stripDealerDataMentions } from "@/lib/dealer-data-absent-guard";
 import { buildCanonicalFacts } from "@/lib/canonical-facts-sheet";
 import { fixMileageSourceDateMismatches } from "@/lib/mileage-source-date-guard";
@@ -63,7 +64,8 @@ Neatkārto avotu bojājumu/TA/dīlera komentāru tekstu, eļļas maiņas interv�
     qualityField: "mileage",
     temperature: 0.35,
   });
-  const guarded = applyMileageSourceDateGuard(raw, input);
+  // 16.12 (Nils): «dīlera datos nav fiksēts» -> «mums pieejamajos dīlera ierakstos nav redzams».
+  const guarded = softenDealerAbsenceWording(applyMileageSourceDateGuard(raw, input));
   // 02.12 (Nils): dīlera ierakstu nav -> teikumi «dīlera datos ... nav fiksēts» ārā (mēs to nezinām).
   if (!dealerServiceRecordsMissing(mergeSourceBlocksWithDefaults(input.sourceBlocks))) return guarded;
   const cleaned = stripDealerDataMentions(guarded);
