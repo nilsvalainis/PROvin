@@ -54,6 +54,8 @@ export function summaryShapePromptBlocks(opts: {
   closingBlock: string;
   nextStepBlock: string;
   technicalRisksPlain: string;
+  /** 17.12: «SADALES PIEDZIŅA» no tabulas (`timingDrivePromptBlock`) - riska rindkopa nedrīkst runāt pretī. */
+  timingDriveBlock?: string;
 }): string {
   return [
     formatSummaryVariantBlock(opts.variant),
@@ -61,6 +63,7 @@ export function summaryShapePromptBlocks(opts: {
     "NOBRAUKUMA TEMPI: skat. faktu lapā (aprēķināti kodā) - 2. rindkopā robu aizpildi ar tiem.",
     opts.nextStepBlock,
     formatSummaryTopRiskBlock(opts.variant, topTechnicalRiskForSummary(opts.technicalRisksPlain)),
+    opts.timingDriveBlock ?? "",
   ]
     .filter((b) => b.trim())
     .join("\n\n");

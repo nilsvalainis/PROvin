@@ -38,13 +38,15 @@ describe("admin system prompt sizes", () => {
  *   no faktiem); dublikāti izņemti no tehnisko risku, kopsavilkuma, apskates, nobraukuma un eļļas promptiem.
  * 17.12.2026 (3): kopīgais kanons +~120 zīmes (~30 tokeni) - kopsavilkuma garums 600-1 000 un secinājuma teikums pirmais
  *   (Golf etalons); kopsavilkuma lauka likumi tikai kopsavilkuma promptā (summary kopā +~650 zīmes, ~165 tokeni).
+ * 17.12.2026 (4): AI_TIMING_DRIVE_RULES (riski, apskate, kopsavilkums +~360 zīmes, ~90 tokeni) un
+ *   AI_CODE_KNOWN_ISSUES_FIRST_RULES (riski +~220 zīmes) - sadales piedziņa tikai no tabulas pēc dzinēja koda.
  */
 const PROMPT_CHAR_CEILINGS: Record<string, number> = {
   source_csdd: 36_260, // 16.12: dīlera formulējumi / tikai risks (Nils)
   source_dealer: 42_320,
-  technical_risks_v1: 95_200,
-  inspection: 87_110,
-  summary: 86_700,
+  technical_risks_v1: 95_790,
+  inspection: 87_470,
+  summary: 87_060,
   mileage: 86_660, // 02.12: odometra korekcijas noteikums (#1413)
   incidents: 87_910,
   price: 33_390,

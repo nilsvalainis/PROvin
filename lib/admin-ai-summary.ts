@@ -32,6 +32,8 @@ import { dealerServiceRecordsMissing } from "@/lib/dealer-data-absent-guard";
 import { buildSituationMap } from "@/lib/ai-situation-map";
 import { summaryVariantFromClientKind } from "@/lib/summary-shape";
 import { summaryNextStepBlock, summaryShapePromptBlocks } from "@/lib/summary-prompt-blocks";
+import { identifyEngineGearboxPlatform } from "@/lib/admin-ai-engine-identification";
+import { lookupTimingDrive, timingDrivePromptBlock } from "@/lib/unit-facts/timing-drive";
 
 function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = {}): string {
   // PROVIN kopsavilkumā nav IRISS zīmoga (zīmolu nošķiršana).
@@ -42,6 +44,20 @@ function finalizeSummaryComment(text: string, guards: ExpertFieldGuardOptions = 
       guards,
     ),
   );
+}
+
+/**
+ * 17.12: tas pats «SADALES PIEDZIŅA» bloks kā risku sadaļā (tikai tabula, bez maksas verifikācijas) -
+ * kopsavilkuma riska rindkopa nevar pateikt ķēde/siksna pretēji tabulai; nezināmam kodam - nenosaukt.
+ */
+function summaryTimingDriveBlock(input: AiOrderContextInput): string {
+  try {
+    const id = identifyEngineGearboxPlatform({ sourceBlocks: input.sourceBlocks, vin: input.vin });
+    const code = id.engine.confidence !== "C" ? id.engine.value : "";
+    return timingDrivePromptBlock(lookupTimingDrive(code), code);
+  } catch {
+    return timingDrivePromptBlock(null, "");
+  }
 }
 
 function expertSection(label: string, html: string): string {
@@ -100,6 +116,7 @@ export async function generateSummaryAnalysisWithAi(input: AiOrderContextInput):
     closingBlock: reportClosingPromptBlock(closing),
     nextStepBlock: summaryNextStepBlock(facts, situation),
     technicalRisksPlain: adminRichHtmlToPlainText(technicalRisks),
+    timingDriveBlock: summaryTimingDriveBlock(input),
   });
 
   const userPrompt = appendAiOperatorNotesSection(

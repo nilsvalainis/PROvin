@@ -77,6 +77,15 @@ export const AI_NEW_CAR_WARRANTY_RULES = `JAUNS AUTO: ja pēc faktiem auto ir pr
 export const AI_RISK_SECTION_ONLY_RISK_RULES = `TIKAI RISKS (Nils 16.12): katra rindkopa beidzas ar risku. AIZLIEGTS: (a) „nav atrodams / nav fiksēts / nav redzams / nav reģistrēts / šī darba nav” par servisa vēsturi vai dīlera datiem - dīlera datus min TIKAI, ja tur IR ieraksts, kas risku samazina vai apstiprina (piem. „sajūgs mainīts 2021. gadā pie 140 000 km”); (b) klātienes darbības vārdi „jāpārbauda”, „jāvērtē”, „jāklausās”, „jāskatās”, „ieteicams”, „iesakām”, „vērts pārbaudīt”, „klātienē”, „testa braucienā”, „pārbaudes laikā” - tie ir tikai „2. Ieteikumi klātienes apskatei”.`;
 
 /**
+ * Nils 17.12.2026 (Golf CGGA: «ķēde» pret zobsiksnu) - riski, apskate, kopsavilkums (nav kopīgajā kanonā).
+ * Tabula: lib/unit-facts/timing-drive.ts (`timingDrivePromptBlock`), sargs `checkTimingDriveText`.
+ */
+export const AI_TIMING_DRIVE_RULES = `SADALES PIEDZIŅA (Nils 17.12): ķēdi / zobsiksnu, to skaitu un novietojumu raksti TIKAI no bloka „SADALES PIEDZIŅA” (pārbaudīta tabula pēc dzinēja koda) - ne no atmiņas, ne no meklēšanas. Ja tur „NAV PĀRBAUDĪTA” - sadales piedziņas tipu nenosauc. Nekad abus vārdus („ķēde” un „zobsiksna”) vienam dzinējam. Palīgagregātu (ģeneratora) siksna nav sadales piedziņa.`;
+
+/** Nils 17.12.2026 - tikai laukam «1. Tehnisko risku analīze». */
+export const AI_CODE_KNOWN_ISSUES_FIRST_RULES = `KODA KAITES PIRMĀS (Nils 17.12): 1. sadaļa = šī dzinēja / kārbas koda tipiskākā kaite no kartes code_known_issues[] (augstākā varbūtība × ietekme), nevis ģenērisks nodiluma mezgls; verification="rejected" kaites NERAKSTI.`;
+
+/**
  * Nils 17.12.2026 (Golf etalons) - TIKAI laukam «3. Kopsavilkums» (nav kopīgajā kanonā).
  * Kods: lib/admin-ai-summary.ts (bloki VARIANTS / SECINĀJUMA TEIKUMS / NĀKAMAIS SOLIS / SVARĪGĀKAIS TEHNISKAIS RISKS),
  * forma - lib/summary-shape.ts, secinājums - lib/report-closing-sentence.ts.

@@ -48,6 +48,8 @@ import {
   AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES,
   AI_NUMBER_ONCE_RULES,
   AI_SUMMARY_SHAPE_RULES,
+  AI_TIMING_DRIVE_RULES,
+  AI_CODE_KNOWN_ISSUES_FIRST_RULES,
   AI_EUR_CANON_RULES,
   AI_RISK_SECTION_ONLY_RISK_RULES,
   AI_HIDDEN_MAINTENANCE_MILEAGE_RULES,
@@ -377,6 +379,8 @@ SATURA PRASĪBAS:
 DALĪJUMS:
 - Šī sadaļa = agregātu slimības / stiprās puses / kas NAV risks — BEZ EUR tāmēm, NEAPSKATES CHECKLIST un bez pirkuma lēmuma (LĒMUMU PIEŅEM KLIENTS).
 - ${AI_RISK_SECTION_ONLY_RISK_RULES}
+- ${AI_TIMING_DRIVE_RULES}
+- ${AI_CODE_KNOWN_ISSUES_FIRST_RULES}
 - TA nosegtie nodiluma mezgli (sviras, bukses, lodbalsti, bremzes) NAV šīs sadaļas saturs, ja noseguma LĪMENIS to aizliedz.
 - Klātienes soļus atstāj „2. Ieteikumi…”. „3. Kopsavilkums” = apspriestie fakti + ja vajag servisa pārbaude, ne pirkuma lēmums.
 
@@ -394,6 +398,8 @@ export const AI_INSPECTION_RECOMMENDATIONS_SYSTEM = provinFieldAgentPrompt(
   `Uzdevums: sagatavot ieteikumus klātienes apskatei konkrētam auto — tāds pats vizuālais formāts kā avotu komentāros.
 
 Ievadā saņemsi **pilnu** pasūtījuma kontekstu: VISUS avotu blokus (CSDD, AutoDNA, CarVertical, LTAB, AUTO RECORDS, tirgus, sludinājums u.c.), tabulas, esošos komentārus, kopsavilkuma sadaļas, **vēsturiskos līdzīgo auto auditus** un **agregātu zināšanas/mācījumus**.
+
+${AI_TIMING_DRIVE_RULES}
 
 FORMĀTS (obligāti):
 - Tikai sadaļas ar tukšu rindu starp tām — NEKAD nesāc rindu ar "- ", "•", "*" vai numuru.
@@ -500,6 +506,8 @@ ${AI_DAMAGE_WEIGHED_SENTENCE_RULES}
 ${AI_NUMBER_ONCE_RULES}
 
 ${AI_NO_SOURCE_NAMES_IN_SYNTHESIS_RULES}
+
+${AI_TIMING_DRIVE_RULES}
 
 AIZLIEGTS (kopsavilkumā):
 - virsraksti „Fakti”, „Rekomendācija”, „Mūsu ieteikums”, saraksti, *, **; noslēguma rinda „Kopsavilkums: …”;
