@@ -22,7 +22,7 @@ import {
   type UnifiedMileageRow,
 } from "@/lib/unified-mileage";
 import { monotoneCubicSvgPath } from "@/lib/unified-mileage-chart";
-import { findObviousMileageOutlierIndices } from "@/lib/mileage-obvious-outliers";
+import { findObviousLowMileageIndices, findObviousMileageOutlierIndices } from "@/lib/mileage-obvious-outliers";
 
 const MS_DAY = 86_400_000;
 const PLOT_X0 = 48;
@@ -151,7 +151,11 @@ export function filterDealerCoverPrecisePoints(
   // 11.12: acīmredzams izlēcējs (> 3× abiem kaimiņiem, piem. 2 512 712 km starp ~32 300 km) - ārā pirms analīzes,
   // citādi Y ass stiepjas līdz miljoniem (> 2 000 000 km `parseOdometerKm` analīzē vispār neredz).
   const outliers = findObviousMileageOutlierIndices(points.map((p) => ({ km: p.km, time: p.ms })));
-  const kept = points.filter((_, i) => !outliers.has(i));
+  const afterHigh = points.filter((_, i) => !outliers.has(i));
+  // 17.12: 0 km / krasi zemāks rādījums starp augstākiem («Piegāde» 0 km) - arī ārā (līkne nekrīt līdz 0).
+  const low = findObviousLowMileageIndices(afterHigh.map((p) => ({ km: p.km, time: p.ms })));
+  const kept = afterHigh.filter((_, i) => !low.has(i));
+  const outlierCount = outliers.size + low.size;
   const rows: UnifiedMileageRow[] = kept.map((p, i) => ({
     date: p.dateDisplay,
     odometer: String(p.km),
@@ -162,7 +166,7 @@ export function filterDealerCoverPrecisePoints(
   }));
   const { chartExcludeSourceOrders } = analyzeUnifiedMileageAnomalies(rows);
   const precise = kept.filter((_, i) => !chartExcludeSourceOrders.has(i));
-  return { precise, excludedCount: outliers.size + chartExcludeSourceOrders.size };
+  return { precise, excludedCount: outlierCount + chartExcludeSourceOrders.size };
 }
 
 function bisectRightDay(days: number[], day: number): number {

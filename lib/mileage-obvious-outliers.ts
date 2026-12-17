@@ -60,3 +60,31 @@ export function findObviousMileageOutlierIndices(points: readonly ObviousOutlier
   }
   return out;
 }
+
+/**
+ * 17.12 (BMW X3 F25, dīlera «Piegāde» 03.04.2020 ar 0 km starp ~94 000 km rādījumiem): acīmredzami neiespējams
+ * rādījums UZ LEJU. Grafikā līkne nokrita līdz 0, jo `parseOdometerKm` (< 100 km) to analīzē neredz.
+ * Indeksi (hronoloģiskā secībā), kurus grafikā un «precīzo rādījumu» skaitā neņem:
+ * - 0 km (vai ≤ 0), ja jau bijis lielāks rādījums (jauna auto 0 km kā PIRMAIS rādījums paliek);
+ * - rādījums, kas ir > 3× mazāks par tuvāko iepriekšējo, starpība ≥ 1 000 km un pēc tā secība atgriežas iepriekšējā līmenī.
+ */
+export function findObviousLowMileageIndices(points: readonly ObviousOutlierPoint[]): Set<number> {
+  const out = new Set<number>();
+  const f = OBVIOUS_MILEAGE_OUTLIER_FACTOR;
+  const minDiff = OBVIOUS_MILEAGE_OUTLIER_MIN_DIFF_KM;
+  for (let i = 1; i < points.length; i++) {
+    const cur = points[i]!;
+    if (!Number.isFinite(cur.km)) continue;
+    let p = i - 1;
+    while (p >= 0 && out.has(p)) p--;
+    if (p < 0) continue;
+    const prev = points[p]!;
+    if (cur.km <= 0) {
+      if (prev.km > 0) out.add(i);
+      continue;
+    }
+    if (!(cur.km * f < prev.km && prev.km - cur.km >= minDiff)) continue;
+    if (points.slice(i + 1).some((x) => x.km >= prev.km * 0.9)) out.add(i);
+  }
+  return out;
+}

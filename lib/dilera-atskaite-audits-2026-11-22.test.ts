@@ -376,7 +376,8 @@ describe("6b. kārbas eļļas maiņa = Lielie darbi (Nila lēmums 22.11.2026), b
     expect(html).toContain("<b>Ātrumkārbas eļļas maiņa</b>");
     expect(html).toContain("pdf-svc-major__item--mechanical");
     expect(html).toContain("14.03.2014 · 127 829 km");
-    expect(buildDealerVisitSummaryHtml(mbRows, facts, "lv", null, NOW)).toContain("Ātrumkārbas eļļas maiņa");
+    // 17.12: kopsavilkuma kartītē «Lielie mezgli» nav (dublēja bloku «Lielie darbi»).
+    expect(buildDealerVisitSummaryHtml(mbRows, facts, "lv", null, NOW)).not.toContain("Lielie mezgli");
   });
 
   it("WDD2122231A338701: vizīte paliek «Apkope», dzinēja eļļas skaits nemainās", () => {

@@ -251,11 +251,14 @@ describe("Precizācijas atpazīšana", () => {
 });
 
 describe("Lielie mezgli kopsavilkuma šūna", () => {
-  it("vairāki negadījumi kopsavilkumā rāda kategoriju vienreiz", async () => {
-    const { buildDealerVisitSummaryHtml } = await import("@/lib/pdf-dealer-timeline");
+  it("17.12: kopsavilkuma kartītē «Lielie mezgli» nav (tie paši darbi ir blokā «Lielie darbi»)", async () => {
+    const { buildDealerVisitSummaryHtml, buildDealerMajorWorksHtml } = await import("@/lib/pdf-dealer-timeline");
     const facts = extractDealerFactsFromServiceWorks(ROWS);
     const html = buildDealerVisitSummaryHtml(ROWS, facts, "lv");
-    expect(html.match(/Negadījuma \/ virsbūves remonts/g)?.length).toBe(1);
+    expect(html).not.toContain("Lielie mezgli");
+    expect(html).not.toContain("Negadījuma / virsbūves remonts");
+    // Bloks «Lielie darbi» negadījuma kategoriju rāda katru reizi atsevišķi.
+    expect(buildDealerMajorWorksHtml(facts, "lv")).toContain("Negadījuma / virsbūves remonts");
   });
 });
 
