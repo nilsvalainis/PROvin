@@ -107,6 +107,37 @@ export function buildTechRiskOperatorFlags(map: TechnicalRiskMap | null | undefi
   return flags;
 }
 
+/**
+ * Nils 17.12 (C): tieši šī dzinēja / kārbas KODA tipiskās kaites (ne saimes). Otrs modelis verificē
+ * (`lib/tech-risk-verify.ts`); noraidītās teksts nelieto, apstiprinātās ne-B2B atskaitē izlaist nedrīkst.
+ */
+export type TechnicalRiskCodeKnownIssue = {
+  /** Kods, uz kuru kaite attiecas (dzinējs vai kārba). */
+  code: string;
+  /** Mezgls latviski (piem. «zobsiksna», «klaņu gultņi»). */
+  component_lv: string;
+  /** Kaite īsi. */
+  issue: string;
+  typical_km_range: [number, number] | null;
+  confidence: "high" | "medium" | "low";
+  sources: TechnicalRiskMapSource[];
+  verification?: "confirmed" | "rejected" | "unchecked";
+  verified_by?: string;
+  verify_source?: string;
+};
+
+/** Kartē saglabātais sadales piedziņas fakts (tabula vai divu modeļu verifikācija). */
+export type TechnicalRiskMapTimingDrive = {
+  code: string;
+  drive: "belt" | "chain" | "gears" | null;
+  count?: number;
+  location?: "front" | "rear";
+  status: "verified" | "unconfirmed" | "mismatch";
+  origin: "table" | "cache";
+  family?: string;
+  sources: Array<{ title: string; url: string; accessed: string }>;
+};
+
 export type TechnicalRiskRecall = {
   id_or_title: string;
   source: string;
@@ -120,6 +151,10 @@ export type TechnicalRiskMap = {
   recalls: TechnicalRiskRecall[];
   strengths: Array<{ text: string; source: string }>;
   unknowns: string[];
+  /** 17.12 (C): šī koda tipiskās kaites (obligāts kartes lauks; vecām kartēm nav). */
+  code_known_issues?: TechnicalRiskCodeKnownIssue[];
+  /** 17.12 (B): sadales piedziņa no tabulas / verifikācijas (ne no modeļa meklēšanas). */
+  timing_drive?: TechnicalRiskMapTimingDrive | null;
   /** Operatora slēdzis: slēpt verificētās KB EUR joslas tekstā. */
   hide_cost_bands?: boolean;
 };
@@ -245,6 +280,64 @@ function parseRecalls(raw: unknown): TechnicalRiskRecall[] {
     : [{ id_or_title: "nav atrasts", source: "meklēšana", status_known: false }];
 }
 
+function parseKnownIssues(raw: unknown): TechnicalRiskCodeKnownIssue[] {
+  if (!Array.isArray(raw)) return [];
+  const out: TechnicalRiskCodeKnownIssue[] = [];
+  for (const item of raw.slice(0, 8)) {
+    if (!item || typeof item !== "object") continue;
+    const o = item as Record<string, unknown>;
+    const component = str(o.component_lv) || str(o.component);
+    const issue = str(o.issue) || str(o.failure_mode);
+    if (!component || !issue) continue;
+    let range: [number, number] | null = null;
+    if (Array.isArray(o.typical_km_range) && o.typical_km_range.length >= 2) {
+      const a = Number(o.typical_km_range[0]);
+      const b = Number(o.typical_km_range[1]);
+      if (Number.isFinite(a) && Number.isFinite(b)) range = [a, b];
+    }
+    const v = str(o.verification);
+    out.push({
+      code: str(o.code),
+      component_lv: component.slice(0, 120),
+      issue: issue.slice(0, 300),
+      typical_km_range: range,
+      confidence: asLevel(o.confidence),
+      sources: parseSources(o.sources),
+      ...(v === "confirmed" || v === "rejected" || v === "unchecked" ? { verification: v } : {}),
+      ...(str(o.verified_by) ? { verified_by: str(o.verified_by) } : {}),
+      ...(str(o.verify_source) ? { verify_source: str(o.verify_source) } : {}),
+    });
+  }
+  return out;
+}
+
+function parseTimingDrive(raw: unknown): TechnicalRiskMapTimingDrive | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const code = str(o.code);
+  const status = str(o.status);
+  if (!code || (status !== "verified" && status !== "unconfirmed" && status !== "mismatch")) return null;
+  const drive = str(o.drive);
+  const count = Number(o.count);
+  const loc = str(o.location);
+  return {
+    code,
+    drive: drive === "belt" || drive === "chain" || drive === "gears" ? drive : null,
+    ...(Number.isInteger(count) && count > 0 ? { count } : {}),
+    ...(loc === "front" || loc === "rear" ? { location: loc } : {}),
+    status,
+    origin: str(o.origin) === "table" ? "table" : "cache",
+    ...(str(o.family) ? { family: str(o.family) } : {}),
+    sources: Array.isArray(o.sources)
+      ? o.sources
+          .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")
+          .map((x) => ({ title: str(x.title), url: str(x.url), accessed: str(x.accessed) }))
+          .filter((x) => x.url)
+          .slice(0, 6)
+      : [],
+  };
+}
+
 export function parseTechnicalRiskMap(raw: unknown): TechnicalRiskMap | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
@@ -280,6 +373,8 @@ export function parseTechnicalRiskMap(raw: unknown): TechnicalRiskMap | null {
     recalls: parseRecalls(o.recalls),
     strengths,
     unknowns,
+    ...(Array.isArray(o.code_known_issues) ? { code_known_issues: parseKnownIssues(o.code_known_issues) } : {}),
+    ...(parseTimingDrive(o.timing_drive) ? { timing_drive: parseTimingDrive(o.timing_drive) } : {}),
     ...(o.hide_cost_bands === true ? { hide_cost_bands: true } : {}),
   };
 }

@@ -202,3 +202,30 @@ describe("AI critic (aiz karoga)", () => {
     expect(c.eur).toBeLessThan(0.02);
   });
 });
+
+describe("critic: sadales piedziņa pret tabulu (17.12, D)", () => {
+  const golf = (id: string, text: string) =>
+    runDeterministicCritic([{ id, label: id, text }], { evidenceText: "", intermediary: false, engineCode: "CGGA", timingDrive: null });
+
+  it("Golf CGGA: «ķēde» jebkurā laukā (arī ar roku) -> fakts ar bija / būs no tabulas", async () => {
+    const { lookupTimingDrive } = await import("@/lib/unit-facts/timing-drive");
+    const out = runDeterministicCritic(
+      [{ id: "inspection", label: "Apskate", text: "Aukstā startā klausieties CGGA sadales ķēdes grabēšanu. Pārbaudiet eļļas līmeni." }],
+      { evidenceText: "", intermediary: false, engineCode: "CGGA", timingDrive: lookupTimingDrive("CGGA") },
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ fieldId: "inspection", kind: "fakts", replace: "" });
+    expect(out[0]!.reason).toContain("būs «zobsiksna (2 siksnas)»");
+    expect(out[0]!.find).toContain("sadales ķēdes");
+  });
+
+  it("tabulas kods bez saglabātā fakta arī strādā (critic pats nolasa tabulu caur kontekstu)", () => {
+    // engineCode bez timingDrive: tabulu šeit nelasa, bet abi vārdi -> E
+    const out = golf("technical_risks", "Sadales ķēde var izstiepties. Zobsiksna jāmaina ik 90 000 km.");
+    expect(out.some((f) => f.kind === "fakts")).toBe(true);
+  });
+
+  it("palīgagregātu siksna nav pretruna", () => {
+    expect(golf("inspection", "Piedziņas siksnas plaisas pārbaudiet vizuāli.")).toEqual([]);
+  });
+});

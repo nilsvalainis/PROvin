@@ -142,6 +142,11 @@ import {
   ownerMileageReadingsFromUnifiedRows,
 } from "@/lib/owner-mileage-periods";
 import { extractCampaignCodes } from "@/lib/unit-facts/check";
+import {
+  buildMileageRateSegments,
+  formatMileageRateBlock,
+  type MileageRateSegmentsResult,
+} from "@/lib/mileage-rate-segments";
 
 export const CANONICAL_FACTS_HEADER = "KANONISKIE FAKTI";
 export const CANONICAL_FACTS_INSTRUCTION =
@@ -308,6 +313,11 @@ export type CanonicalFacts = {
   implausibleReadings: UnifiedMileageRow[];
   /** j26: valstu posmi no reģistru laika līnijas. */
   countryPeriods: RegistryCountryPeriod[];
+  /**
+   * 17.12 (Nils, Golf etalons): nobraukuma tempi pa periodiem (km gadā) no apstiprinātajiem rādījumiem -
+   * robu aizpilda ar aprēķinu; modelis skaitļus nepārrēķina.
+   */
+  mileageRates?: MileageRateSegmentsResult;
   /** CSDD rādījums bez datuma (nereģistrēts auto); nav krituma aprēķinā. */
   csddUndatedOdometer: CsddUndatedOdometer | null;
   odometerAnomaly: boolean;
@@ -849,6 +859,22 @@ export function buildCanonicalFacts(input: CanonicalFactsInput): CanonicalFacts 
         : [];
     }),
     sameKmSourceDates: sameKmDifferentSourceDates(mileageRows),
+    mileageRates: buildMileageRateSegments(
+      mileageRows.flatMap((r) => {
+        const km = parseOdometerKm(r.odometer);
+        return km != null && km > 0 && r.date.trim() && !isListingMileageSource(r)
+          ? [{ date: r.date.trim(), km, source: r.sourceLabel }]
+          : [];
+      }),
+      {
+        firstRegDate: firstReg.date,
+        excludeKeys: new Set([
+          ...suspectedEntryErrors.map((e) => `${e.km}|${e.date.trim()}`),
+          ...implausibleReadings.map((r) => `${parseOdometerKm(r.odometer) ?? 0}|${r.date.trim()}`),
+        ]),
+        countryAt: (t) => countryAtFromPeriods(countryPeriods, t),
+      },
+    ),
     rollbacks,
     suspectedEntryErrors,
     listingBelowRecorded,
@@ -1149,7 +1175,10 @@ export function formatCanonicalFactsSheet(facts: CanonicalFacts, synth?: OwnerCo
   // 04.12 (A8): aprīkojums ārpus budžeta - noslēguma pārbaude to nedrīkst saukt par nepamatotu.
   const equipLines = facts.equipmentFactLines ?? [];
   const equipment = equipLines.length > 0 ? `\n${[EQUIPMENT_FACTS_SHEET_TITLE, ...equipLines].join("\n")}` : "";
-  const closed = `${clipSheet(body)}${countries}${countryRoles}${csddSignals}${sellerClaims}${oilFacts}${equipment}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
+  // 17.12 (Golf etalons): nobraukuma tempi ārpus budžeta (īsi) - kopsavilkums un nobraukums robu aizpilda ar aprēķinu.
+  const ratesBlock = facts.mileageRates ? formatMileageRateBlock(facts.mileageRates) : "";
+  const rates = ratesBlock ? `\n${ratesBlock}` : "";
+  const closed = `${clipSheet(body)}${rates}${countries}${countryRoles}${csddSignals}${sellerClaims}${oilFacts}${equipment}\n=== BEIGAS ${CANONICAL_FACTS_HEADER} ===`;
   return closed;
 }
 

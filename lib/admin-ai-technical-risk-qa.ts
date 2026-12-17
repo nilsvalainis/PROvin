@@ -18,12 +18,14 @@ export async function qaTechnicalRiskText(input: {
   map: TechnicalRiskMap;
   /** OFICIĀLĀ DĪLERA FAKTI ar ID; QA atzīmē teikumus, kas tiem ir pretrunā. */
   dealerFactsBrief?: string;
+  /** 17.12 (E): SADALES PIEDZIŅA bloks no tabulas - QA salīdzina arī ar to, ne tikai ar karti. */
+  timingDriveBrief?: string;
   /** Operatora izvēlētais Gemini līmenis (no `resolveTechRiskV2Tiers`). */
   modelTier?: AiAdminModelTier;
 }): Promise<TechnicalRiskQaResult> {
   const userPrompt = `RISKA KARTE:
 ${JSON.stringify(input.map)}
-${input.dealerFactsBrief?.trim() ? `\n${input.dealerFactsBrief.trim()}\n` : ""}
+${input.dealerFactsBrief?.trim() ? `\n${input.dealerFactsBrief.trim()}\n` : ""}${input.timingDriveBrief?.trim() ? `\n${input.timingDriveBrief.trim()}\n` : ""}
 TEKSTS:
 ${input.text}
 
