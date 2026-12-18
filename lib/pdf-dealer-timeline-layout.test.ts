@@ -42,7 +42,8 @@ describe("dealer PDF timeline mileage layout", () => {
   it("print CSS right-aligns km+tag chips on one 22px row", () => {
     const css = getClientReportPrintCss();
     const visit = cssRulesFor(css, ".pdf-svc-visit").find((r) => r.includes("grid-template-columns")) ?? "";
-    const date = cssRulesFor(css, ".pdf-svc-date").find((r) => r.includes("padding:calc(var(--pdf-gap-row) + 9px) 0 0")) ?? "";
+    // 18.12 (Nils): datums un aplītis vertikāli centrēti kā galvenajā laika joslā.
+    const date = cssRulesFor(css, ".pdf-svc-date").find((r) => r.includes("align-self:center")) ?? "";
     const top = cssRulesFor(css, ".pdf-svc-box-top")[0] ?? "";
     const chips = cssRulesFor(css, ".pdf-svc-chips")[0] ?? "";
     const km = cssRulesFor(css, ".pdf-svc-km").find((r) => r.includes("background:#F1F5F9")) ?? "";
@@ -61,7 +62,9 @@ describe("dealer PDF timeline mileage layout", () => {
     expect(km).not.toMatch(/margin-left:\s*auto/);
     expect(km).not.toMatch(/margin-top:\s*4px/);
     expect(km).toMatch(/background:#F1F5F9/);
-    expect(tag).toMatch(/text-transform:\s*uppercase/);
+    // 18.12 (Nils): birku nav - darba veids kā neitrāls pelēks teksts.
+    expect(tag).toMatch(/text-transform:\s*none/);
+    expect(tag).toMatch(/background:none!important/);
     expect({ visit, date, top, chips, km, tag, shared }).toMatchSnapshot();
   });
 });

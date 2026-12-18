@@ -85,7 +85,7 @@ describe("PDF design system", () => {
     expect(html).toContain("--pdf-gap-block:1em");
     expect(html).toContain("--pdf-gap-heading:1em");
     expect(html).toContain("--pdf-fs-sec:13px");
-    expect(html).toContain("--pdf-comment-bg:#F6FAFF");
+    expect(html).toContain("--pdf-comment-bg:#F7F9FB");
     expect(html).not.toContain("background:#F3F8FF");
     expect(html).toContain(".pdf-summary-tile--alert{background:#fff;}");
     expect(html).toContain(".pdf-ltab-loss-history{\n        border-color:var(--pdf-line);background:#fff;");
@@ -987,7 +987,8 @@ describe("Vēstures kopsavilkums", () => {
     expect(html).toContain('<span class="pdf-life-srcs">');
     expect(html).toContain("pdf-life-rail");
     expect(html).not.toContain("pdf-life-tags");
-    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:#E8F1FC/);
+    // 18.12 (Nils): gada josla - maigs neitrāls gradients.
+    expect(html).toMatch(/\.pdf-life-year\{[^}]*background:linear-gradient\(180deg,#EAEFF5/);
     expect(html.indexOf(PDF_LIFECYCLE_TITLE)).toBeLessThan(html.indexOf("NOBRAUKUMA VĒSTURE"));
   });
 
