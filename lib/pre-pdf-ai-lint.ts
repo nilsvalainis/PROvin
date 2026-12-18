@@ -112,14 +112,14 @@ export function checkLawLint(fields: readonly ClientPrintedTextField[] | null | 
         first(findKmRangeSentences(text)),
       );
     }
+    // 16.12: «nav atrodams / nav fiksēts» par servisa vēsturi risku sadaļā. Klātienes darbības vārdus («iesakām pārbaudīt»)
+    // pirms PDF NEkarogo - tos izgriež ģenerēšanas sargs, ar roku ierakstīts ieteikums risku laukā ir pieļauts (17.12 tests).
     if (f.label === ADMIN_SUMMARY_SECTION_RISK_HEADING) {
-      const hit = findRiskSectionViolations(text)[0];
+      const hit = findRiskSectionViolations(text).find((h) => h.id === "record_absence");
       if (hit) {
         push(
           "law_risk_only",
-          hit.id === "inspection"
-            ? "klātienes pārbaudes solis risku sadaļā - tas pieder «Ieteikumi klātienes apskatei» (Nils 16.12)."
-            : "«nav atrodams / nav fiksēts» par servisa vēsturi risku sadaļā - dīlera datus min tikai, ja ieraksts ir (Nils 16.12).",
+          "«nav atrodams / nav fiksēts» par servisa vēsturi risku sadaļā - dīlera datus min tikai, ja ieraksts ir (Nils 16.12).",
           hit.sentence.slice(0, 160),
         );
       }

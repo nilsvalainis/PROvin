@@ -6,7 +6,7 @@ const ids = (fields: { label: string; text: string }[], ctx = ok) => checkAiComm
 
 const goodSummary =
   "Izvērtējot pieejamos datus, būtiski šķēršļi automašīnas iegādei netika konstatēti.\n\nAuto reģistrēts Latvijā kopš 2023. gada, nobraukums 145 254 km.";
-const goodRisks = `${"Dzinējs OM654: ".repeat(10)}\nŠajā nobraukuma posmā\nDPF aizsērēšanas risks pilsētas režīmā.`;
+const goodRisks = `${"Dzinējs OM654: ".repeat(10)}\nŠajā nobraukuma posmā\nIesakām pārbaudīt DPF.`;
 
 describe("C11 AI komentāru likumi pirms PDF (PRO audits 06.11)", () => {
   it("labs kopsavilkums un riski - bez karogiem", () => {
@@ -30,9 +30,9 @@ describe("C11 AI komentāru likumi pirms PDF (PRO audits 06.11)", () => {
   });
 
   it("17.12 (5. kārta): „Nākamajos 100 000 km” neprasa (km diapazons) - karogs tikai par veco virsrakstu vai garumu", () => {
-    expect(ids([{ label: "Risku analīze", text: "Dzinējs: EGR vārsta aizsērēšanas risks." }])).toEqual([]);
-    expect(ids([{ label: "Risku analīze", text: "Dzinējs: EGR vārsta aizsērēšanas risks.\nNākamajos 100 000 km\nEGR." }])).toEqual(["c11_risks_structure"]);
-    expect(ids([{ label: "Risku analīze", text: "Baterija: kapacitātes zuduma risks." }], { totalLossFound: false, isBev: true })).toEqual([]);
+    expect(ids([{ label: "Risku analīze", text: "Dzinējs: iesakām pārbaudīt." }])).toEqual([]);
+    expect(ids([{ label: "Risku analīze", text: "Dzinējs: iesakām pārbaudīt.\nNākamajos 100 000 km\nEGR." }])).toEqual(["c11_risks_structure"]);
+    expect(ids([{ label: "Risku analīze", text: "Baterija: iesakām pārbaudīt." }], { totalLossFound: false, isBev: true })).toEqual([]);
     expect(ids([{ label: "Risku analīze", text: `${goodRisks}${" Papildu teksts.".repeat(250)}` }])).toEqual([
       "c11_risks_structure",
     ]);
@@ -104,7 +104,8 @@ describe("Nila likumi pirms PDF - arī ar roku labotos laukos (18.12, tikai brī
     expect(law([{ label: "Risku analīze", text: "Sajūgs mainīts 2021. gadā pie 140 000 km." }])).toEqual([]);
   });
 
-  it("risku sadaļā «servisa vēsturē nav atrodams» vai klātienes solis - karogs (16.12)", () => {
+  it("risku sadaļā «servisa vēsturē nav atrodams» - karogs; ar roku «iesakām pārbaudīt» - nē (16.12 / 17.12)", () => {
+    expect(law([{ label: "Risku analīze", text: "DPF aizsērēšana. Iesakām pārbaudīt DPF." }])).toEqual([]);
     expect(law([{ label: "Risku analīze", text: "DSG mehatronika. Servisa vēsturē eļļas maiņa kārbā nav atrodama." }])).toEqual([
       "law_risk_only",
     ]);
