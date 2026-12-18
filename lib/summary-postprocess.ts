@@ -20,6 +20,7 @@ import { LENGTH_RULES_V2_SUMMARY } from "@/lib/ai-length-rules-v2";
 import { isCodeProtectedSentence } from "@/lib/code-protected-sentences";
 import { enforceOdometerLowReadingText, type OdometerLowReading } from "@/lib/odometer-isolated-low";
 import { extractManualKeyFacts } from "@/lib/ai-field-origin";
+import { enforceMileageRateAnomalyText, type MileageRateAnomaly } from "@/lib/mileage-rate-anomalies";
 
 export const SUMMARY_MAX_CHARS_PRIVATE = 1000;
 export const SUMMARY_MAX_CHARS_B2B = 900;
@@ -216,7 +217,7 @@ export function enforceCanonicalRateSentence(text: string, rateSentence: string)
     if (idx === 0) return p;
     const kept = splitSummarySentences(p)
       .map((s) => {
-        if (s === rateSentence) return s;
+        if (s === rateSentence || isCodeProtectedSentence(s)) return s;
         const rateHits = (s.match(/km\s+gadā/giu) ?? []).length;
         if (rateHits === 0) return s;
         if (target < 0) target = idx;
@@ -432,6 +433,11 @@ export type SummaryPostprocessContext = {
   /** 17.12 (Vivaro): odometra anomālijas - kanonisks teksts, «manipulāciju pazīmju nav» aizliegts. */
   odometerLowReadings?: readonly OdometerLowReading[];
   /**
+   * 18.12 (BMW 530d): tempa anomālijas - ja nav pieminētas vai nosauktas par «mierīgu», kods ieliek kanonu.
+   * Papildināšanas režīmā (`manualPlain`) netiek ieliktas - tikai brīdinājums faktu pārbaudē pirms PDF.
+   */
+  rateAnomalies?: readonly MileageRateAnomaly[];
+  /**
    * 17.12 (6. kārta): papildināšanas režīms («manuāli labots») - operatora teksts. Saīsinot vispirms izmet teikumus
    * bez operatora faktiem; ja ar to nepietiek, cietie griesti (1 200) tik un tā tiek ievēroti.
    */
@@ -458,6 +464,7 @@ export function postprocessSummaryText(text: string, ctx: SummaryPostprocessCont
   t = enforceCanonicalRateSentence(t, ctx.rateSentence ?? "");
   t = enforceOdometerLowReadingText(t, ctx.odometerLowReadings ?? [], { insertParagraph: 1 });
   t = dedupeRepeatedQuantities(t);
+  if (!ctx.manualPlain?.trim()) t = enforceMileageRateAnomalyText(t, ctx.rateAnomalies ?? [], { insertParagraph: 1 });
   if (!ctx.skipLengthTrim) {
     const stepRe = ctx.nextStep?.keyRe;
     const manual = ctx.manualPlain?.trim() ? manualFactSentenceProtect(ctx.manualPlain) : null;

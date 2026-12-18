@@ -24,9 +24,12 @@ import { lifecycleInputFromWorkspaceBlocks } from "@/lib/lifecycle-input-from-bl
 import { isCsddNumbersComparedStatus, isEcsddNotRegisteredNumbersComparedRaw } from "@/lib/csdd-registry-signals";
 import { csddHasLatvianRegistryRecord } from "@/lib/owner-count-synthesis";
 import { lifecycleDatedCountryRecords } from "@/lib/vehicle-lifecycle-timeline";
+import { mileageRateAnomalyShortLv } from "@/lib/mileage-rate-anomalies";
+import { formatKmInt } from "@/lib/mileage-rate-segments";
 
 export const SITUATION_MAP_HEADER = "SITUĀCIJAS KARTE";
-export const SITUATION_MAP_MAX_CHARS = 700;
+/** 18.12: +«Obligāti pieminēt» rinda (nobraukuma fakti) - līdz ~240 zīmēm vairāk. */
+export const SITUATION_MAP_MAX_CHARS = 940;
 /** Periods bez neviena datēta ieraksta, no kura sākot to rāda kā datu robu. */
 export const SITUATION_MAP_GAP_MONTHS = 30;
 
@@ -71,6 +74,11 @@ export type SituationMap = {
   warranty: "possible" | "possible_extended" | "not_relevant" | "unknown";
   gaps: { fromYear: number; toYear: number | null }[];
   missingSources: string[];
+  /**
+   * 18.12 (Nils, BMW 530d): nobraukuma fakti, kas OBLIGĀTI jāpiemin nobraukuma komentārā un kopsavilkumā
+   * (kritumi, izolēti zemi rādījumi, tempa anomālijas) - aprēķināti kodā, AI tikai noformē.
+   */
+  mustMention?: string[];
   text: string;
 };
 
@@ -356,12 +364,37 @@ export function formatSituationMap(map: Omit<SituationMap, "text">): string {
     .map((g) => (g.toYear == null ? `pēc ${g.fromYear} ierakstu nav` : `${g.fromYear}-${g.toYear} bez ierakstiem`));
   const robi = [...gapBits, ...map.missingSources];
   lines.push(clipLine(`Datu robi: ${robi.length ? robi.join("; ") : "būtisku robu nav"}`, 200));
+  if (map.mustMention?.length) {
+    lines.push(
+      clipLine(
+        `OBLIGĀTI pieminēt nobraukumā un kopsavilkumā (faktiski, līdzsvaroti, NEsaukt par mierīgu / normālu lietošanu): ${map.mustMention.join("; ")}`,
+        360,
+      ),
+    );
+  }
 
   return [
     `=== ${SITUATION_MAP_HEADER} (kopaina pirms faktiem; katram ieteikumam jābūt izpildāmam šajā situācijā) ===`,
     ...lines,
     `=== BEIGAS ${SITUATION_MAP_HEADER} ===`,
   ].join("\n");
+}
+
+/** 18.12: nobraukuma fakti, kas obligāti jāpiemin (no koda aprēķiniem, ne no modeļa). */
+export function mileageMustMention(facts: Pick<CanonicalFacts, "odometerLowReadings" | "rollbacks" | "mileageRateAnomalies">): string[] {
+  const out: string[] = [];
+  const lows = facts.odometerLowReadings ?? [];
+  for (const l of lows) {
+    out.push(
+      `${l.kind === "real_drop" ? "nobraukuma samazinājums" : "izolēts zems rādījums"} ${l.date} ${formatKmInt(l.km)} km pēc ${formatKmInt(l.prevKm)} km (${l.prevDate})`,
+    );
+  }
+  for (const b of facts.rollbacks ?? []) {
+    if (lows.some((l) => l.km === b.toKm)) continue;
+    out.push(`nobraukuma kritums ${b.fromDate} ${formatKmInt(b.fromKm)} km -> ${b.toDate} ${formatKmInt(b.toKm)} km`);
+  }
+  for (const a of facts.mileageRateAnomalies ?? []) out.push(mileageRateAnomalyShortLv(a));
+  return out;
 }
 
 /** Karte no jau aprēķinātās faktu lapas (✨ konteksts to rēķina vienreiz). */
@@ -504,6 +537,7 @@ export function buildSituationMapFromFacts(
     warranty: warrantyFor(ageMonths),
     gaps,
     missingSources,
+    mustMention: mileageMustMention(facts),
   };
   return { ...base, text: formatSituationMap(base) };
 }

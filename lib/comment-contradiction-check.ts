@@ -13,6 +13,12 @@ import {
   type CanonicalFacts,
 } from "@/lib/canonical-facts-sheet";
 import { formatForensicsInt } from "@/lib/admin-ai-mileage-forensics";
+import {
+  mileageRateAnomalySentenceLv,
+  mileageRateAnomalyShortLv,
+  sentenceCallsRateAnomalyCalm,
+  textMentionsRateAnomaly,
+} from "@/lib/mileage-rate-anomalies";
 import { odometerCorrectionKms } from "@/lib/odometer-correction-estimate";
 import { CSDD_RESTRICTIONS_NOT_CHECKED_LINE } from "@/lib/csdd-registry-signals";
 import { extractCampaignCodes, splitSentences } from "@/lib/unit-facts/check";
@@ -587,6 +593,30 @@ export function checkCommentContradictions(input: ContradictionCheckInput): Fact
         message: `Nobraukuma datos ir odometra kritums${drop ? ` (${formatForensicsInt(drop)} km)` : ""}${facts.carverticalMileageWarning ? " un/vai CarVertical brīdinājums" : ""}, bet šis komentārs to nepiemin.`,
         sentence: firstMatchingSentence(sentences, /nobrauk|odometr|km/i) || sentences[0]!,
       });
+    }
+  }
+  // 1b) 18.12 (Nils, BMW 530d): tempa anomālija (aprēķināta kodā) jāpiemin nobraukumā un kopsavilkumā; «mierīgs /
+  // normāls lietošanas posms» par to ir kļūda. Pirms PDF rāda «Nav pieminēts: mazs nobraukums 06.2020-06.2022».
+  if (field === "mileage" || field === "summary") {
+    for (const a of facts.mileageRateAnomalies ?? []) {
+      const calm = sentences.find((s) => sentenceCallsRateAnomalyCalm(s, a));
+      if (calm) {
+        push({
+          id: `rate_anomaly_calm_${a.fromLabel}_${a.toLabel}`,
+          kind: "rate_anomaly_omitted",
+          level: "E",
+          message: `Nosaukts par mierīgu / normālu: ${mileageRateAnomalyShortLv(a)}. Šim auto tas ir neparasti. Ieteicamais teikums: «${mileageRateAnomalySentenceLv(a)}»`,
+          sentence: calm,
+        });
+      } else if (!textMentionsRateAnomaly(text, a)) {
+        push({
+          id: `rate_anomaly_omitted_${a.fromLabel}_${a.toLabel}`,
+          kind: "rate_anomaly_omitted",
+          level: "E",
+          message: `Nav pieminēts: ${mileageRateAnomalyShortLv(a)}. Ieteicamais teikums: «${mileageRateAnomalySentenceLv(a)}»`,
+          sentence: firstMatchingSentence(sentences, /nobrauk|km\s+gadā|temp/i) || sentences[0]!,
+        });
+      }
     }
   }
   if (

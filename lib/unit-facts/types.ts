@@ -110,6 +110,7 @@ export type FactCheckFlag = {
     | "recall_denied"
     | "rollback_omitted"
     | "rollback_minimised"
+    | "rate_anomaly_omitted"
     | "entry_error_as_rollback"
     | "csdd_foreign_mileage"
     | "owner_count"
