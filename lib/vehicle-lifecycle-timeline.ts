@@ -71,7 +71,7 @@ import {
   formatListingPriceEur,
 } from "@/lib/listing-price-lifecycle";
 import { resolveListingCountry } from "@/lib/listing-odometer";
-import { isVendorTimelineListingRecord } from "@/lib/vendor-timeline-listing";
+import { isVendorTimelineListingRecord, tidyVendorTimelineEssay } from "@/lib/vendor-timeline-listing";
 import { stripRegistryPersonNames } from "@/lib/vin-registry-client-text";
 import { carinfoEventIsModelNotice, splitCarinfoWrappedEvent } from "@/lib/vin-sources/carinfo-event-text";
 import {
@@ -173,6 +173,11 @@ export type LifecycleEvent = {
    * Datums NAV zināms (rāda «-»); `time` ir tikai kārtošanai pēc odometra. Pāreja uz Latviju saņem «Fiksēts ieraksts».
    */
   undatedRecord?: boolean;
+  /**
+   * 17.12 (Nils, BMW 530d): rādījums, pret kuru aprēķināts odometra kritums. Tam jāpaliek redzamam laika joslā
+   * (nedrīkst «izšķīst» negadījuma kartītē, kas km nerāda).
+   */
+  odometerDropReference?: boolean;
 };
 
 /** Valsts no sludinājuma vai laikposma tabulas - rāda, bet nešķērso robežu pret stipro ķēdi. */
@@ -513,8 +518,8 @@ function classifyVendorTimelineKind(description: string): LifecycleEventKind {
   const t = description.toLowerCase();
   if (nationalFirstRegistrationLocative(description)) return "registration";
   if (WORLD_FIRST_REGISTRATION_RE.test(t)) return "first_registration";
-  if (/\bimport/.test(t) && !/apskate/.test(t)) return "import";
-  if (/apskate|toldsyn|periodisk syn|registreringssyn/.test(t)) return "inspection";
+  if (/\bimport/.test(t) && !/apskat/.test(t)) return "import";
+  if (/apskate|tehnisko\s+apskati|toldsyn|periodisk syn|registreringssyn/.test(t)) return "inspection";
   if (/negadīj|bojāj/.test(t)) return "incident";
   if (isVendorTimelineListingRecord(description)) return "listed";
   if (/serviss|apkope/.test(t)) return "service";
@@ -561,6 +566,7 @@ function vendorTimelineTitleAndDetail(
     const split = raw.match(/^(?:veikta\s+)?(tehniskā apskate|periodiskā apskate|reģistrācijas apskate|importa apskate)\s*[:.\-]\s*(.+)$/i);
     if (split) return { title: "Tehniskā apskate", detail: split[2]!.trim() };
     if (/^(?:veikta\s+)?tehniskā apskate$/i.test(raw)) return { title: "Tehniskā apskate", detail: "" };
+    if (/^nenokārtoja\s+tehnisko\s+apskati\.?$/i.test(raw)) return { title: "Tehniskā apskate", detail: "Nenokārtoja" };
   }
   if (kind === "first_registration") return { title: FIRST_REGISTRATION_TITLE, detail: "" };
   const nationalLoc = nationalFirstRegistrationLocative(raw);
@@ -709,9 +715,38 @@ export const INSPECTION_REPEAT_MARK = "atkārtota";
 
 /** CSDD vērtējums 2/3/4 (vai teksts «2 - …»), ja `ratingLevel` nav saglabāts. */
 function csddInspectionFailed(r: { ratingLevel?: number | null; ratingLabel: string }): boolean {
-  if (r.ratingLevel != null) return r.ratingLevel > 1;
+  const n = csddInspectionRatingNumber(r);
+  return n != null && n > 1;
+}
+
+function csddInspectionRatingNumber(r: { ratingLevel?: number | null; ratingLabel: string }): number | null {
+  if (r.ratingLevel != null) return r.ratingLevel;
   const m = /^\s*(\d)\b/.exec(r.ratingLabel ?? "");
-  return m ? Number(m[1]) > 1 : false;
+  return m ? Number(m[1]) : null;
+}
+
+/** Atkārtotā apskate pēc vērtējuma 2/3 parasti notiek mēneša laikā; logs ar rezervi. */
+const CSDD_REPEAT_INSPECTION_WINDOW_MS = 92 * 24 * 60 * 60 * 1000;
+
+/**
+ * 17.12 (Nils, BMW 530d): vērtējuma 2/3 apskatei - nākamā (atkārtotā) apskate un tās vērtējums, lai kartīte
+ * nesaka tikai «nenokārtota»: «2 - Ar mēneša laikā labojamiem defektiem; atkārtotā apskatē 15.10.2025 - vērtējums 0».
+ */
+export function csddRepeatInspectionNote(
+  failed: { date: string },
+  history: readonly { date: string; inspectionType?: string; ratingLevel?: number | null; ratingLabel: string }[],
+): string {
+  const t0 = parseLifecycleTimeMs(failed.date);
+  if (t0 <= 0) return "";
+  const later = history
+    .map((h) => ({ h, t: parseLifecycleTimeMs(h.date) }))
+    .filter(({ t }) => t > t0 && t - t0 <= CSDD_REPEAT_INSPECTION_WINDOW_MS)
+    .sort((a, b) => a.t - b.t);
+  const pick = later.find(({ h }) => /atkārtot/i.test(h.inspectionType ?? "")) ?? later[0];
+  if (!pick) return "";
+  const n = csddInspectionRatingNumber(pick.h);
+  if (n == null) return "";
+  return `atkārtotā apskatē ${pick.h.date.trim()} - vērtējums ${n}`;
 }
 
 /**
@@ -824,6 +859,7 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
     if (!r.date.trim()) continue;
     const failed = csddInspectionFailed(r);
     const repeat = /atkārtot/i.test(r.inspectionType ?? "");
+    const repeatNote = failed ? csddRepeatInspectionNote(r, csdd?.technicalInspectionHistory ?? []) : "";
     const sameDayKm = (csdd?.mileageHistory ?? []).find((m) => {
       if (!m.date.trim() || !m.odometer.trim()) return false;
       const a = parseLifecycleTimeMs(m.date);
@@ -842,7 +878,12 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
         kind: "inspection",
         rawDate: r.date,
         title: "Tehniskā apskate",
-        detail: [r.ratingLabel.trim(), repeat ? INSPECTION_REPEAT_MARK : ""].filter(Boolean).join(" · "),
+        detail: [
+          [r.ratingLabel.trim(), repeatNote].filter(Boolean).join("; "),
+          repeat ? INSPECTION_REPEAT_MARK : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
         country: "Latvija",
         odometer: sameDayKm?.odometer ?? "",
         source: "CSDD",
@@ -893,7 +934,8 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
         ? capitalizeRegistryEvent(translateTextLv(t.description, "et")) || t.description
         : t.description;
       // Reģistra hronoloģijā personu vārdi pēc lomas („Pirmais īpašnieks: …”) PDF nenonāk.
-      const description = informational ? translated : stripRegistryPersonNames(translated);
+      // 17.12: CarVertical PDF teksts var būt salīmēts («…apskatiŠim transportlīdzeklim…») - virsraksts bez esejas.
+      const description = tidyVendorTimelineEssay(informational ? translated : stripRegistryPersonNames(translated));
       // Īpašnieku maiņas veido `collectForeignOwnerChangeEvents` (Latvija tikai CSDD, dedup starp avotiem).
       if (isOwnerChangeDescription(description)) continue;
       // 04.12 (Audi RS6): car.info «Model added to EU:s risk database» ir paziņojums par modeli, ne notikums ar auto -
@@ -905,7 +947,8 @@ function collectFactEvents(input: LifecycleInput): LifecycleEvent[] {
       const { title, detail, body } = vendorTimelineTitleAndDetail(description, kind);
       const nationalIso = countryIsoFromLvLocative(nationalFirstRegistrationLocative(description));
       const failedInspection =
-        kind === "inspection" && /neizturēt|nav\s+izturēt|ikke godkendt|omsyn|betinget/i.test(`${title} ${detail} ${body ?? ""} ${t.description}`);
+        kind === "inspection" &&
+        /neizturēt|nav\s+izturēt|nenokārto|neizgāj|ikke godkendt|omsyn|betinget/i.test(`${title} ${detail} ${body ?? ""} ${t.description}`);
       out.push(
         makeEvent({
           kind,
@@ -1279,8 +1322,14 @@ function collectOdometerEvents(input: LifecycleInput): LifecycleEvent[] {
     }),
   );
   if (rows.length === 0) return [];
-  const { anomalyBySourceOrder, staleDocumentSourceOrders, dataEntryErrorSourceOrders, listingBelowRecordedSourceOrders } =
-    analyzeUnifiedMileageAnomalies(rows);
+  const {
+    anomalyBySourceOrder,
+    staleDocumentSourceOrders,
+    dataEntryErrorSourceOrders,
+    listingBelowRecordedSourceOrders,
+    anomalyReferenceBySourceOrder,
+  } = analyzeUnifiedMileageAnomalies(rows);
+  const dropReferenceOrders = new Set([...(anomalyReferenceBySourceOrder?.values() ?? [])].map((r) => r.sourceOrder));
   const listingKeys = collectVendorListingHintKeys(input);
   const confirmedUs = inputHasConfirmedUsResidence(input);
   return rows.flatMap((r) => {
@@ -1307,14 +1356,35 @@ function collectOdometerEvents(input: LifecycleInput): LifecycleEvent[] {
         : listingBelow
           ? "Sludinājumā norādīts mazāks nobraukums"
           : "Odometra ieraksts",
+      // 17.12 (Nils): krituma kartītē redzams, pret ko kritums - «230 000 km · Vācija · 01.05.2023 → 215 078 km · -14 922 km».
+      detail: anomaly ? odometerDropDetail(anomalyReferenceBySourceOrder?.get(r.sourceOrder), r.odometer) : "",
       country: r.country,
       odometer: r.odometer,
       tone: anomaly ? "alert" : listingBelow ? "warn" : "info",
       countryUnverified: r.countryUnverified === true || listingCountry || vendorCaDisputed,
     });
     ev.sources = r.sourceLabels.length > 0 ? [...r.sourceLabels] : [r.sourceLabel || "Nezināms avots"];
+    if (!anomaly && dropReferenceOrders.has(r.sourceOrder)) ev.odometerDropReference = true;
     return [ev];
   });
+}
+
+function formatLifecycleKm(n: number): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+/** «230 000 km · Vācija · 01.05.2023 → 215 078 km · -14 922 km» (iepriekšējais rādījums → šis, starpība). */
+export function odometerDropDetail(
+  ref: { km: number; date: string; country?: string } | undefined,
+  currentOdometer: string,
+): string {
+  if (!ref) return "";
+  const digits = currentOdometer.replace(/\D/g, "");
+  const cur = digits ? Number.parseInt(digits, 10) : NaN;
+  if (!Number.isFinite(cur) || !(ref.km > cur)) return "";
+  const country = normalizeCountryNameLv(ref.country ?? "") || (ref.country ?? "").trim();
+  const prev = [`${formatLifecycleKm(ref.km)} km`, country, ref.date.trim()].filter(Boolean).join(" · ");
+  return `${prev} → ${formatLifecycleKm(cur)} km · -${formatLifecycleKm(ref.km - cur)} km`;
 }
 
 function eventDayKeyFromMs(ms: number): string {
@@ -1331,6 +1401,11 @@ function sameLifecycleDay(a: LifecycleEvent, b: LifecycleEvent): boolean {
 
 function odometerHostOwnsReading(host: LifecycleEvent, odo: LifecycleEvent): boolean {
   if (host.kind === "odometer") return false;
+  // 17.12: krituma salīdzinājuma rādījums paliek redzams - negadījuma kartīte km nerāda, cits km to aizsegtu.
+  if (odo.odometerDropReference) {
+    if (host.kind === "incident") return false;
+    if (host.odometer && host.odometer.replace(/\D/g, "") !== odo.odometer.replace(/\D/g, "")) return false;
+  }
   // ss.lv / sludinājuma km paliek uz sludinājuma kartes tajā pašā dienā, ne uz Citi avoti.
   if (lifecycleCountryIsSoft(odo)) {
     return host.kind === "listed" && sameLifecycleDay(host, odo) && listingSourcesCompatible(host, odo);
@@ -1416,18 +1491,30 @@ function inspectionIsMonthPrecision(e: LifecycleEvent): boolean {
 const INSPECTION_MONTH_ATTACH_MS = 45 * 24 * 60 * 60 * 1000;
 
 function absorbInspection(host: LifecycleEvent, e: LifecycleEvent): void {
+  // 17.12 (Nils, BMW 530d): CSDD vērtējums ir noteicošais - cita avota teksts («nenokārtota apskate») vai tonis
+  // CSDD kartītē nenonāk (tikai avota punkts, km un valsts).
+  const csddHost = host.sources.includes("CSDD") && !e.sources.includes("CSDD");
   if (!host.odometer && e.odometer) host.odometer = e.odometer;
   if (!host.country && e.country) host.country = e.country;
   else if (host.country && host.country === e.country && !lifecycleCountryIsSoft(e)) {
     host.countryUnverified = false;
     host.timelineInformational = false;
   }
-  if (!host.detail && e.detail) host.detail = e.detail;
-  if (!host.body && e.body) host.body = e.body;
-  if (TONE_RANK[e.tone] > TONE_RANK[host.tone]) host.tone = e.tone;
+  if (!csddHost) {
+    if (!host.detail && e.detail) host.detail = e.detail;
+    if (!host.body && e.body) host.body = e.body;
+    if (TONE_RANK[e.tone] > TONE_RANK[host.tone]) host.tone = e.tone;
+  }
   for (const src of e.sources) if (!host.sources.includes(src)) host.sources.push(src);
   absorbEventCity(host, e);
   collapseCountryOnlyDetail(host);
+}
+
+/** Viena apskate no dažādiem avotiem (AutoDNA 21.08, CSDD 22.08) - tas pats km un ≤3 dienas. */
+const INSPECTION_SAME_KM_MAX_MS = 3 * 24 * 60 * 60 * 1000;
+
+function inspectionKm(e: LifecycleEvent): string {
+  return e.odometer.replace(/\D/g, "");
 }
 
 /**
@@ -1454,7 +1541,26 @@ function mergeInspectionEvents(events: LifecycleEvent[]): LifecycleEvent[] {
     absorbInspection(host, e);
     dropped.add(e);
   }
-  const anchors = [...anchorsByDay.values()];
+  // 17.12 (Nils, BMW 530d): «Tehniskā apskate 215 078 km» 21.08.2023 (AutoDNA) un 22.08.2023 (CSDD) ir viena
+  // apskate - apvieno, ja km sakrīt un datumi ≤3 dienas; paliek dienas precizitātes CSDD ieraksts.
+  const dayAnchors = [...anchorsByDay.values()].sort(
+    (a, b) => Number(b.sources.includes("CSDD")) - Number(a.sources.includes("CSDD")) || b.sources.length - a.sources.length,
+  );
+  for (const host of dayAnchors) {
+    if (dropped.has(host)) continue;
+    const km = inspectionKm(host);
+    if (!km) continue;
+    for (const other of dayAnchors) {
+      if (other === host || dropped.has(other)) continue;
+      if (inspectionKm(other) !== km) continue;
+      if (Math.abs(other.time - host.time) > INSPECTION_SAME_KM_MAX_MS) continue;
+      // Divas CSDD apskates (piem. neizturēta + atkārtotā) ir divi notikumi.
+      if (host.sources.includes("CSDD") && other.sources.includes("CSDD")) continue;
+      absorbInspection(host, other);
+      dropped.add(other);
+    }
+  }
+  const anchors = dayAnchors.filter((a) => !dropped.has(a));
   const monthOnly = new Map<string, LifecycleEvent>();
   for (const e of inspections) {
     if (!inspectionIsMonthPrecision(e) || e.time <= 0) continue;

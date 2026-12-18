@@ -21,6 +21,7 @@ function view(job: CsddPaidAutoJob | null) {
     state: job.state,
     label: csddPaidAutoStatusLv(job),
     plate: job.plate,
+    plateFallbackFrom: job.plateFallbackFrom ?? null,
     smsSentAt: job.smsSentAt ?? null,
     foundAt: job.foundAt ?? null,
     appliedAt: job.appliedAt ?? null,

@@ -483,6 +483,16 @@ const RULES: Rule[] = [
       return `${l === "en" ? "earlier" : l === "de" ? "zuvor" : "ранее"} ${m[1]}${src}`;
     },
   },
+  // 17.12: laika joslā vērtējuma 2/3 apskatei - atkārtotās apskates rezultāts.
+  {
+    re: /^atkārtotā apskatē (\d{2}\.\d{2}\.\d{4}) - vērtējums (\d)$/u,
+    to: (m, l) =>
+      l === "en"
+        ? `re-inspection ${m[1]} - rating ${m[2]}`
+        : l === "de"
+          ? `Nachprüfung ${m[1]} - Bewertung ${m[2]}`
+          : `повторный осмотр ${m[1]} - оценка ${m[2]}`,
+  },
   { re: /^un vēl (\d+)$/u, to: (m, l) => (l === "en" ? `and ${m[1]} more` : l === "de" ? `und ${m[1]} weitere` : `и ещё ${m[1]}`) },
   {
     re: /^kritums (\d[\d\s\u00a0]*km)$/u,

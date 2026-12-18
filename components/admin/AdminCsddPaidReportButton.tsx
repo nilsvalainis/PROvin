@@ -13,7 +13,8 @@ import {
   paidAutoResendId,
   paidPendingExpired,
   paidPendingRemainingMs,
-  resolvePaidQuery,
+  paidPlateFallbackNoteLv,
+  resolvePaidQueryCandidates,
   smsPlatformFromUserAgent,
 } from "@/lib/ecsdd-paid-logic";
 import { encodeQr, qrSvgPath } from "@/lib/qr-code";
@@ -21,7 +22,7 @@ import { encodeQr, qrSvgPath } from "@/lib/qr-code";
 const btn =
   "inline-flex h-7 items-center rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 
-type Pending = { plate: string; since: string; href: string; hrefOther: string; number: string; body: string; price?: string; autoSend?: boolean; autoSent?: boolean; autoSentAt?: string; resends?: number };
+type Pending = { plate: string; fallbackFrom?: string; since: string; href: string; hrefOther: string; number: string; body: string; price?: string; autoSend?: boolean; autoSent?: boolean; autoSentAt?: string; resends?: number };
 
 type Phase =
   | { kind: "idle" }
@@ -34,7 +35,7 @@ type Phase =
 const LOGIN_WAIT_MS = 3 * 60_000;
 
 type AutoInfo = {
-  job: { state: string; label: string; plate: string; appliedAt: string | null; manual?: boolean; rawText?: string; fields?: CsddFormFields } | null;
+  job: { state: string; label: string; plate: string; plateFallbackFrom?: string | null; appliedAt: string | null; manual?: boolean; rawText?: string; fields?: CsddFormFields } | null;
   dropbox: { state: "ok" | "error" | "pending"; path: string | null; error: string | null } | null;
 };
 const storeKey = (sessionId: string) => `provin:ecsdd-paid:${sessionId}`;
@@ -161,7 +162,10 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
       body: JSON.stringify({ sessionId, action: "applied" }),
     }).then(() => loadAuto(), () => undefined);
   }, [autoInfo, disabled, sessionId, loadAuto]);
-  const query = resolvePaidQuery(value, orderVin);
+  const queryCandidates = resolvePaidQueryCandidates(value, orderVin);
+  const query = queryCandidates[0] ?? null;
+  // Atslēga (ne masīvs) - stabila `useCallback` atkarība.
+  const queryFallbacksKey = queryCandidates.slice(1).join(",");
   // Saite jau parādīta (arī pēc lapas pārlādes), bet servera gaidīšanas darba nav (piem. ar roku izveidots pasūtījums) - izveido.
   const watchEnsured = useRef(false);
   useEffect(() => {
@@ -254,17 +258,19 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
         const res = await fetch("/api/admin/ecsdd/paid/sms-link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query, login }),
+          body: JSON.stringify({ query, login, fallbacks: queryFallbacksKey ? queryFallbacksKey.split(",") : [] }),
         });
         const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         if (data.status === "ok" && typeof data.href === "string") {
-          const plate = typeof data.plate === "string" && isEcsddPlate(data.plate) ? data.plate : isEcsddPlate(query) ? query : "";
+          const usedQuery = typeof data.usedQuery === "string" && data.usedQuery ? data.usedQuery : query;
+          const plate = typeof data.plate === "string" && isEcsddPlate(data.plate) ? data.plate : isEcsddPlate(usedQuery) ? usedQuery : "";
           if (!plate) {
             setPhase({ kind: "error", message: ecsddPaidErrorLv("not_found") });
             return;
           }
           const pending: Pending = {
             plate,
+            ...(typeof data.fallbackFrom === "string" && data.fallbackFrom ? { fallbackFrom: data.fallbackFrom } : {}),
             since: new Date().toISOString(),
             href: data.href,
             hrefOther: typeof data.hrefOther === "string" ? data.hrefOther : data.href,
@@ -291,7 +297,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
         linkInFlight.current = false;
       }
     },
-    [query, sessionId, loadAuto],
+    [query, queryFallbacksKey, sessionId, loadAuto],
   );
 
   // Smart-ID: gaida, kamēr releja sesija aktīva, tad vēlreiz prasa saiti (bez jauna Smart-ID).
@@ -432,6 +438,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
 
   const label = `CSDD maksas izziņa (${pending?.price || "1,50"} €)`;
   const busy = phase.kind === "busy" || phase.kind === "login";
+  const fallbackNote = pending ? paidPlateFallbackNoteLv(pending.plate, pending.fallbackFrom) : "";
 
   const autoLine =
     autoInfo?.job || autoInfo?.dropbox ? (
@@ -440,6 +447,11 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
           <span className={autoInfo.job.state === "error" || autoInfo.job.state === "needs_login" ? "text-red-700" : "text-slate-600"}>
             {autoInfo.job.manual ? "Izziņas gaidīšana" : "Automātiskā izziņa"}
             {autoInfo.job.plate ? ` (${autoInfo.job.plate})` : ""}: {autoInfo.job.label}
+            {autoInfo.job.plateFallbackFrom ? (
+              <span className="block text-slate-600" data-testid="csdd-paid-auto-fallback">
+                {paidPlateFallbackNoteLv(autoInfo.job.plate, autoInfo.job.plateFallbackFrom)}
+              </span>
+            ) : null}
             {autoInfo.job.state === "awaiting_payment" || autoInfo.job.state === "needs_login" ? (
               <button type="button" className="ml-2 text-slate-500 underline" onClick={() => void recheckAuto()}>
                 Pārbaudīt vēlreiz
@@ -478,6 +490,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
             <QrSvg text={phase.pending.href} size={208} />
             <div className="flex min-w-0 flex-col gap-1.5 pt-1">
               <span className="text-[12px] font-semibold text-slate-900">{label}</span>
+              {fallbackNote ? <span data-testid="csdd-paid-fallback">{fallbackNote}</span> : null}
               <span>Gaida apmaksu · {mmss(paidPendingRemainingMs(phase.pending, now))}</span>
               <div>{autoButton}</div>
               {fetchButton}
@@ -499,6 +512,7 @@ export function AdminCsddPaidReportButton({ sessionId, orderVin, value, disabled
             >
               Atvērt Ziņas
             </a>
+            {fallbackNote ? <span data-testid="csdd-paid-fallback-mobile">{fallbackNote}</span> : null}
             {autoButton}
             {fetchButton}
             <div className="flex items-center justify-between">

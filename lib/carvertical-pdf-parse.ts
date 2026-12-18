@@ -3,7 +3,7 @@
  * Atbalsta fragmentētu PDF tekstu (vārdi un datumi sadalīti pa rindām).
  */
 
-import { cleanVendorTimelineDescription } from "@/lib/vendor-timeline-listing";
+import { cleanVendorTimelineDescription, tidyVendorTimelineEssay } from "@/lib/vendor-timeline-listing";
 import type { AutoRecordsServiceRow } from "@/lib/auto-records-paste-parse";
 import {
   formatAutoRecordsDateForOutput,
@@ -340,8 +340,8 @@ function cleanTimelineDescription(raw: string): string {
 }
 
 function cleanTimelineDescriptionCore(raw: string): string {
-  const t = raw
-    .replace(/\s+/g, " ")
+  // 17.12: PDF rindas mēdz būt salīmētas («…apskatiŠim transportlīdzeklim…») - vispirms atdala teikumus.
+  const t = tidyVendorTimelineEssay(raw)
     .replace(/"carVertical"\s+secinājumi:?[\s\S]*/gi, "")
     .replace(/carVertical\s+secinājumi:?[\s\S]*/gi, "")
     .trim();
@@ -351,6 +351,8 @@ function cleanTimelineDescriptionCore(raw: string): string {
     "Fiksēts novērtējums",
     "Mainītas īpašumtiesības",
     "Veikta tehniskā apskate",
+    "Nenokārtoja tehnisko apskati",
+    "Fiksēts bojājums",
     "Veikta apkope",
     "Noņemts no uzskaites",
     "Pirmā reģistrācija",

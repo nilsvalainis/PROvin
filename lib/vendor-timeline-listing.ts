@@ -22,12 +22,34 @@ const TIMELINE_LISTING_TITLE_RE = /^(Izlikts\s+p[āa]rdo[šs]an[āa]|Sludin[āa]
 
 const TIMELINE_DESCRIPTION_MAX = 240;
 
+/** CarVertical paskaidrojuma teikumu sākumi, kas PDF tekstā mēdz pielipt virsrakstam bez atstarpes. */
+const VENDOR_ESSAY_START = "(?:Šim|Šī|Šis|Mēs|Taču|Spēkrats|Ieskaties)";
+const GLUED_ESSAY_RE = new RegExp(`(\\p{Ll}{2,})(?=${VENDOR_ESSAY_START}\\s)`, "gu");
+const ESSAY_AFTER_TITLE_RE = new RegExp(
+  `^(.{2,80}?)[.:]?\\s+(?:(?:Šim|Šī|Šis)\\s+transportl|Mēs\\s+atradām|Ieskaties\\s+sadaļā|Taču\\s|Spēkrats\\s)`,
+  "u",
+);
+
+/**
+ * 17.12 (Nils, BMW 530d): «Nenokārtoja tehnisko apskatiŠim transportlīdzeklim ir fiksēta nenokārtota apskate. Tas var
+ * būt noticis neizietu» - PDF rindas salīmētas bez atstarpes un paskaidrojums nogriezts. Atdala salīmētos teikumus un
+ * atstāj tikai notikuma virsrakstu (paskaidrojums ir avota šablona teksts, ne fakts par auto).
+ */
+export function tidyVendorTimelineEssay(raw: string): string {
+  let t = raw.replace(/\s+/g, " ").trim();
+  if (!t) return t;
+  t = t.replace(GLUED_ESSAY_RE, "$1. ").replace(/\bkašis\b/gu, "ka šis");
+  const essay = t.match(ESSAY_AFTER_TITLE_RE);
+  if (essay?.[1]) t = essay[1].replace(/[.:]+$/, "").trim();
+  return t;
+}
+
 /**
  * Notīra laikposma notikuma aprakstu: «Izlikts pārdošanā» paliek tikai nosaukums (datums/km/valsts ir savos laukos),
  * nogriež PDF kājeni («VIN numurs:», «Ģenerēšanas datums», «Derīguma termiņš», «Šajā PDF atskaitē…») un garumu.
  */
 export function cleanVendorTimelineDescription(raw: string): string {
-  let t = raw.replace(/\s+/g, " ").trim();
+  let t = tidyVendorTimelineEssay(raw);
   const footer = t.search(TIMELINE_FOOTER_RE);
   if (footer === 0) return "";
   if (footer > 0) t = t.slice(0, footer).trim();

@@ -1,4 +1,4 @@
-import { isEcsddPlate, pickPaidReportPlate } from "@/lib/ecsdd-paid-logic";
+import { isEcsddPlate, paidReportPlateCandidates, pickPaidReportPlate } from "@/lib/ecsdd-paid-logic";
 import { isValidPlateNumber, normalizePlateNumber } from "@/lib/order-field-validation";
 
 /**
@@ -34,6 +34,8 @@ export type CsddPaidAutoJob = {
   sessionId: string;
   /** Tukšs tikai stāvoklī "no_plate". */
   plate: string;
+  /** 17.12: pirmais numurs, kuram e.csdd nerādīja izziņas pogu (tad lietots `plate`, piem. tranzīta). */
+  plateFallbackFrom?: string;
   state: CsddPaidAutoState;
   /** Produkts (adminam / uzskaitei): AUDITS vai B2B (PROVIN Business). Vecajiem darbiem nav = audit. */
   product?: CsddPaidAutoProductKind;
@@ -164,6 +166,17 @@ export function csddPaidAutoPlate(args: {
   const registry = [args.registryPlate, args.formPlate].map((x) => normalizePlateNumber(x ?? "")).filter((p) => p && isEcsddPlate(p));
   const entered = (args.enteredPlates ?? []).map((x) => normalizePlateNumber(x ?? "")).filter((p) => p && isValidPlateNumber(p));
   return pickPaidReportPlate([...registry, ...entered], () => true);
+}
+
+/** Visi derīgie numuri secībā (ne-tranzīta pirms tranzīta) - ja pirmajam e.csdd nerāda izziņas pogu, nākamais. */
+export function csddPaidAutoPlateCandidates(args: {
+  registryPlate?: string | null;
+  formPlate?: string | null;
+  enteredPlates?: Array<string | null | undefined>;
+}): string[] {
+  const registry = [args.registryPlate, args.formPlate].map((x) => normalizePlateNumber(x ?? "")).filter((p) => p && isEcsddPlate(p));
+  const entered = (args.enteredPlates ?? []).map((x) => normalizePlateNumber(x ?? "")).filter((p) => p && isValidPlateNumber(p));
+  return paidReportPlateCandidates([...registry, ...entered], () => true);
 }
 
 function rigaMinutes(ms: number): number {
@@ -319,6 +332,7 @@ export function normalizeCsddPaidAutoJob(raw: unknown, sessionId: string): CsddP
     "leaseUntil",
   ] as const;
   for (const k of strKeys) if (typeof o[k] === "string" && o[k]) (out as Record<string, unknown>)[k] = String(o[k]).slice(0, 200);
+  if (typeof o.plateFallbackFrom === "string" && o.plateFallbackFrom) out.plateFallbackFrom = normalizePlateNumber(o.plateFallbackFrom).slice(0, 12);
   if (typeof o.rawText === "string" && o.rawText) out.rawText = o.rawText.slice(0, 80_000);
   if (o.deferReason === "night" || o.deferReason === "daily_cap" || o.deferReason === "login" || o.deferReason === "retry") out.deferReason = o.deferReason;
   if (o.product === "audit" || o.product === "b2b") out.product = o.product;

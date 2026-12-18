@@ -33,6 +33,17 @@ vi.mock("@/lib/ecsdd-auto", () => ({ fetchEcsddRelaySession: async () => ({ stat
 vi.mock("@/lib/ecsdd-paid", () => ({
   ecsddAutoSmsMode: () => "email",
   requestEcsddPaidSmsLink: h.smsLink,
+  // Tā pati secība kā īstajā `requestEcsddPaidSmsLinkCandidates` (tā pati tiek testēta `ecsdd-paid-candidates.test.ts`).
+  requestEcsddPaidSmsLinkCandidates: async (queries: string[], opts: { login?: boolean } = {}) => {
+    const list = [...new Set(queries)].slice(0, 2);
+    for (let i = 0; i < list.length; i++) {
+      const result = await h.smsLink(list[i], { login: i === 0 && opts.login === true });
+      if (result?.status !== "no_button" || i === list.length - 1) {
+        return { result, query: list[i], fallbackFrom: i > 0 ? list[0] : null };
+      }
+    }
+    return { result: { status: "error" }, query: "", fallbackFrom: null };
+  },
   fetchEcsddPaidReport: h.report,
 }));
 vi.mock("@/lib/ecsdd-paid-store", () => ({
@@ -224,6 +235,41 @@ describe("SMS un izziņa", () => {
     const j = await readCsddPaidAutoJob(ID);
     expect(j?.state).toBe("error");
     expect(h.email).toHaveBeenCalledTimes(3);
+  });
+
+  it("17.12: numuram nav izziņas pogas (eksportēts, individuālais 8R) -> automātiski tranzīta numurs, adminā redzams", async () => {
+    h.drafts.set(ID, {
+      workspace: {
+        sourceBlocks: {
+          csdd: {
+            registrationNumber: "QZ99",
+            registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "8R" } },
+          },
+        },
+      },
+    });
+    h.smsLink.mockImplementation(async (q: string) =>
+      q === "8R" ? { status: "no_button" } : { status: "ok", number: "1800", body: "CSDD 123456 QZ99", plate: "QZ99" },
+    );
+    const j = await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "SALLAAAM6FA743824" });
+    expect(j?.plate).toBe("8R");
+    const s = await runCsddPaidAutoOnce(ID);
+    expect(h.smsLink).toHaveBeenNthCalledWith(1, "8R", { login: false });
+    expect(h.smsLink).toHaveBeenNthCalledWith(2, "QZ99", { login: false });
+    expect(s).toMatchObject({ state: "sms_sent", plate: "QZ99", plateFallbackFrom: "8R" });
+    expect(h.email).toHaveBeenCalledTimes(1);
+  });
+
+  it("17.12: arī tranzīta numuram nav pogas -> kļūda ar abiem numuriem, SMS nav", async () => {
+    h.drafts.set(ID, {
+      workspace: { sourceBlocks: { csdd: { registrationNumber: "QZ99", registry: { nr1: "x", fetchedAt: "t", data: { registrationNumber: "8R" } } } } },
+    });
+    h.smsLink.mockResolvedValue({ status: "no_button" });
+    await enqueueCsddPaidAutoForOrder(ID, { checkoutLine: "audit", orderVinOrPlate: "SALLAAAM6FA743824" });
+    const s = await runCsddPaidAutoOnce(ID);
+    expect(s?.state).toBe("error");
+    expect(s?.error).toBe("no_button (8R, QZ99)");
+    expect(h.email).not.toHaveBeenCalled();
   });
 
   it("e.csdd numuru neatrod -> kļūda bez SMS", async () => {

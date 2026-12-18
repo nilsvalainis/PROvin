@@ -1456,7 +1456,7 @@ function formatListedForSaleDaysCellHtml(raw: string): string {
 
 /** Komentāru bloks - vienots stils visā atskaitē; „Komentārs” virsraksts netiek rādīts. */
 function pdfReportCommentBox(text: string, label = ""): string {
-  const body = adminRichHtmlToPdfSafeHtml(stripIrissBrandStamp(text)).trim();
+  const body = adminRichHtmlToPdfSafeHtml(stripIrissBrandStamp(text), { keepParagraphBreaks: true }).trim();
   if (!body) return "";
   const shownLabel = label.trim().toLowerCase() === PDF_REPORT_COMMENT_LABEL.toLowerCase() ? "" : label.trim();
   const head = shownLabel ? `<p class="pdf-subhead pdf-subhead--flush">${escapeHtml(shownLabel)}</p>` : "";
@@ -3282,7 +3282,7 @@ function buildAvotuDatiSectionHtml(
 
 function buildExpertPdfSectionHtml(icon: string, title: string, html: string): string {
   // PROVIN atskaitē nekad nav IRISS zīmoga („Inspected by IRISS”) - arī vecajos melnrakstos.
-  const body = adminRichHtmlToPdfSafeHtml(stripIrissBrandStamp(html)).trim();
+  const body = adminRichHtmlToPdfSafeHtml(stripIrissBrandStamp(html), { keepParagraphBreaks: true }).trim();
   if (!body) return "";
   const boxes = buildPdfCommentBoxes(body);
   if (!boxes.first) return "";

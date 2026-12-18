@@ -16,6 +16,7 @@ import {
   csddPaidAutoEnabled,
   csddPaidAutoIsDemo,
   csddPaidAutoPlate,
+  csddPaidAutoPlateCandidates,
   csddPaidAutoProductKind,
   closeCsddPaidManualWatch,
   csddPaidAutoJobRunnable,
@@ -33,8 +34,8 @@ import {
 } from "@/lib/csdd-paid-auto-store";
 import { buildCsddLocalParseFromText } from "@/lib/csdd-pdf-ingest";
 import { fetchEcsddRelaySession } from "@/lib/ecsdd-auto";
-import { ecsddAutoSmsMode, fetchEcsddPaidReport, requestEcsddPaidSmsLink } from "@/lib/ecsdd-paid";
-import { applyCsddPaidReportToForm, autoSmsDecision, isValidAutoSms } from "@/lib/ecsdd-paid-logic";
+import { ecsddAutoSmsMode, fetchEcsddPaidReport, requestEcsddPaidSmsLinkCandidates } from "@/lib/ecsdd-paid";
+import { applyCsddPaidReportToForm, autoSmsDecision, isValidAutoSms, transitPlatesFromCsddText } from "@/lib/ecsdd-paid-logic";
 import { readAutoSms, writeAutoSms } from "@/lib/ecsdd-paid-store";
 import { sendCsddSmsTriggerEmail } from "@/lib/email/send-transactional";
 import { ensureOrderDropboxFolder } from "@/lib/order-dropbox";
@@ -197,6 +198,18 @@ async function deferLogin(sessionId: string, leaseId: string, job: CsddPaidAutoJ
   }));
 }
 
+/** Darba numurs pirmais, tad pārējie derīgie (arī tranzīta) no pasūtījuma CSDD bloka. */
+async function paidPlateCandidatesForJob(job: CsddPaidAutoJob): Promise<string[]> {
+  const draft = await readOrderDraft(job.sessionId).catch(() => null);
+  const csdd = mergeSourceBlocksWithDefaults(draft?.workspace?.sourceBlocks ?? {}).csdd;
+  const rest = csddPaidAutoPlateCandidates({
+    registryPlate: csdd.registry?.data?.registrationNumber,
+    formPlate: csdd.registrationNumber,
+    enteredPlates: [draft?.orderEdits?.licensePlate, ...transitPlatesFromCsddText(csdd.rawUnprocessedData)],
+  });
+  return [job.plate, ...rest.filter((p) => p !== job.plate)];
+}
+
 async function requestSms(sessionId: string, leaseId: string, job: CsddPaidAutoJob, now: number): Promise<CsddPaidAutoJob | null> {
   if (!ecsddAutoSmsMode()) return finish(sessionId, leaseId, (c) => ({ ...c, state: "error", error: "SMS automātika nav konfigurēta" }));
   const session = await fetchEcsddRelaySession();
@@ -207,10 +220,13 @@ async function requestSms(sessionId: string, leaseId: string, job: CsddPaidAutoJ
     return finish(sessionId, leaseId, (c) => ({ ...c, state: "queued", deferReason: "daily_cap", nextAttemptAt: iso(now + 60 * 60_000) }));
   }
 
-  const link = await requestEcsddPaidSmsLink(job.plate, { login: false });
+  // 17.12 (Nils): ja numuram e.csdd nerāda izziņas pogu (eksportēts auto ar individuālo numuru), mēģina tranzīta numuru.
+  const candidates = await paidPlateCandidatesForJob(job);
+  const { result: link, query: usedPlate, fallbackFrom } = await requestEcsddPaidSmsLinkCandidates(candidates, { login: false });
   if (link.status === "needs_login") return deferLogin(sessionId, leaseId, job, now, "e.csdd sesija beigusies");
   if (link.status === "not_found" || link.status === "no_button" || link.status === "not_configured") {
-    return finish(sessionId, leaseId, (c) => ({ ...c, state: "error", error: link.status }));
+    const tried = fallbackFrom ? ` (${fallbackFrom}, ${usedPlate})` : "";
+    return finish(sessionId, leaseId, (c) => ({ ...c, state: "error", error: `${link.status}${tried}` }));
   }
   if (link.status !== "ok") {
     const attempts = (job.attempts ?? 0) + 1;
@@ -221,13 +237,15 @@ async function requestSms(sessionId: string, leaseId: string, job: CsddPaidAutoJ
         : { ...c, attempts, state: "queued", deferReason: "retry", nextAttemptAt: iso(now + CSDD_PAID_RETRY_MS), error: code },
     );
   }
-  if (!isValidAutoSms({ number: link.number, body: link.body, plate: job.plate })) {
+  if (!isValidAutoSms({ number: link.number, body: link.body, plate: usedPlate })) {
     return finish(sessionId, leaseId, (c) => ({ ...c, state: "error", error: "SMS teksts neatbilst numuram" }));
   }
 
-  // No šī brīža SMS šim pasūtījumam vairs nekad nesūta (arī ja process apstājas).
-  const started = await finish(sessionId, leaseId, (c) => ({ ...c, smsStartedAt: iso(now) }));
+  // No šī brīža SMS šim pasūtījumam vairs nekad nesūta (arī ja process apstājas). Izziņu gaida pēc lietotā numura.
+  const plateSwitch = usedPlate && usedPlate !== job.plate ? { plate: usedPlate, plateFallbackFrom: fallbackFrom ?? job.plate } : {};
+  const started = await finish(sessionId, leaseId, (c) => ({ ...c, ...plateSwitch, smsStartedAt: iso(now) }));
   if (!started) return null;
+  job = { ...job, ...plateSwitch };
   // `finish` noņem nomu; atjaunojam to SMS sūtīšanas laikam.
   const relock = await claim(sessionId, Date.now());
   const lease = relock?.leaseId ?? leaseId;

@@ -4,7 +4,12 @@ import { timingSafeEqual } from "node:crypto";
 
 import { buildCsddLocalParseFromText } from "@/lib/csdd-pdf-ingest";
 import { parseSession, readEcsddRelayConfig, relayFetch } from "@/lib/ecsdd-auto";
-import type { EcsddPaidReportResult, EcsddPaidSmsLinkResult } from "@/lib/ecsdd-paid-logic";
+import {
+  PAID_QUERY_MAX_TRIES,
+  shouldTryNextPaidQuery,
+  type EcsddPaidReportResult,
+  type EcsddPaidSmsLinkResult,
+} from "@/lib/ecsdd-paid-logic";
 import { extractBearerToken } from "@/lib/iriss-aivars-api-token";
 import { normalizePlateNumber } from "@/lib/order-field-validation";
 
@@ -55,6 +60,31 @@ export async function requestEcsddPaidSmsLink(query: string, opts: { login?: boo
   } catch {
     return { status: "unreachable" };
   }
+}
+
+/**
+ * 17.12 (Nils): mēģina numurus pēc kārtas - ja e.csdd pirmajam nerāda izziņas pogu («no_button», piem. eksportēts auto
+ * ar individuālo numuru), nākamais (tranzīta). Atgriež arī, kurš numurs lietots.
+ */
+export async function requestEcsddPaidSmsLinkCandidates(
+  queries: ReadonlyArray<string>,
+  opts: { login?: boolean } = {},
+  request: typeof requestEcsddPaidSmsLink = requestEcsddPaidSmsLink,
+): Promise<{ result: EcsddPaidSmsLinkResult; query: string; fallbackFrom: string | null }> {
+  const list = [...new Set(queries.map((q) => String(q ?? "").trim().toUpperCase().replace(/[\s-]/g, "")).filter(Boolean))].slice(
+    0,
+    PAID_QUERY_MAX_TRIES,
+  );
+  if (list.length === 0) return { result: { status: "error", code: "invalid_query" }, query: "", fallbackFrom: null };
+  let result: EcsddPaidSmsLinkResult = { status: "error", code: "invalid_query" };
+  for (let i = 0; i < list.length; i++) {
+    // Smart-ID drīkst sākt tikai pirmais izsaukums; pēc tam sesija jau ir.
+    result = await request(list[i]!, { login: i === 0 && opts.login === true });
+    if (!shouldTryNextPaidQuery(result.status) || i === list.length - 1) {
+      return { result, query: list[i]!, fallbackFrom: i > 0 ? list[0]! : null };
+    }
+  }
+  return { result, query: list[list.length - 1]!, fallbackFrom: list.length > 1 ? list[0]! : null };
 }
 
 /**
