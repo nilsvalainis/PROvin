@@ -49,6 +49,7 @@ import {
   emptyCarVerticalTimelineRow,
   carVerticalTimelineRowHasData,
   type CarVerticalTimelineRow,
+  vendorTimelineAutoPdfRowKey,
 } from "@/lib/carvertical-pdf-parse";
 import { matchCarVerticalDamageDetail } from "@/lib/carvertical-damage-match";
 import type { CopilotSourceKey } from "@/lib/admin-copilot-types";
@@ -120,6 +121,11 @@ type Props = {
   onPhotoGroupsStructuralCommit?: (next: SourceBlockPhotoGroup[]) => void;
   /** Tikai AutoDNA: priekšpārbaudes skaiti «Signāliem» (Nils 01.12). */
   onAutodnaPrecheck?: (precheck: { photos: number | null; history: number | null } | null, vin: string) => void;
+  /**
+   * 18.12: laikposma rindas (atslēgas {@link vendorTimelineAutoPdfRowKey}), ko PDF rāda pēc noklusējuma - bojājumu
+   * ieraksti un nobraukuma krituma rādījumi. Ķeksis tām redzams ieslēgts, kamēr operators to nav mainījis.
+   */
+  autoPdfTimelineKeys?: ReadonlySet<string>;
 };
 
 export function AdminVendorAvotuSourceBlock({
@@ -140,6 +146,7 @@ export function AdminVendorAvotuSourceBlock({
   photosPersistenceEnabled = false,
   onPhotoGroupsStructuralCommit,
   onAutodnaPrecheck,
+  autoPdfTimelineKeys,
 }: Props) {
   const block = coerceVendorAvotuBlock(value);
   const serviceHistory = block.serviceHistory ?? [];
@@ -409,7 +416,7 @@ export function AdminVendorAvotuSourceBlock({
               Laikposma ieraksti
             </p>
             <p className="mb-1.5 text-[10px] text-slate-500">
-              Pēc ielasīšanas izslēgti (tehniskās apskates - ieslēgtas). Atzīmē PDF, lai rādītu laikposma joslā. Var labot, dzēst vai atstāt ārā.
+              Pēc ielasīšanas izslēgti (tehniskās apskates, bojājumi un nobraukuma krituma rādījumi - ieslēgti). Atzīmē PDF, lai rādītu laikposma joslā. Var labot, dzēst vai atstāt ārā.
               Sludinājuma, izsoles un vēsturiskās cenas rindas nav fiziska valstu maiņa.
             </p>
             <div className="w-full min-w-0 overflow-x-auto rounded-lg border border-slate-200/90 bg-gradient-to-b from-slate-50/50 to-white shadow-[0_1px_8px_rgba(15,23,42,0.04)]">
@@ -426,7 +433,9 @@ export function AdminVendorAvotuSourceBlock({
                 </thead>
                 <tbody>
                   {timelineRows.map((row, ti) => {
-                    const rowOn = row.includeInPdf === true;
+                    const rowOn =
+                      row.includeInPdf === true ||
+                      (row.pdfManual !== true && Boolean(autoPdfTimelineKeys?.has(vendorTimelineAutoPdfRowKey(row))));
                     const rowData = carVerticalTimelineRowHasData(row);
                     return (
                       <tr
@@ -443,7 +452,7 @@ export function AdminVendorAvotuSourceBlock({
                             className="h-3.5 w-3.5 rounded border-slate-300/80 text-[var(--color-provin-accent)] focus:ring-[var(--color-provin-accent)]/25"
                             checked={rowOn}
                             disabled={readOnly || disabled}
-                            onChange={(e) => setTimelineRow(ti, { includeInPdf: e.target.checked })}
+                            onChange={(e) => setTimelineRow(ti, { includeInPdf: e.target.checked, pdfManual: true })}
                             aria-label={`${blockKey} laikposma rinda ${ti + 1} rādīt PDF`}
                           />
                         </td>
