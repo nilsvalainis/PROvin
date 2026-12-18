@@ -12,8 +12,8 @@ export function clientReportPrintInkCss(): string {
         --pdf-line:#C5CDD8;
         --pdf-line-soft:#D8DEE7;
         --pdf-shadow:0 1px 2px rgba(15,23,42,.06);
-        --pdf-comment-bg:#F6FAFF;
-        --pdf-comment-line:#C5D4EA;
+        --pdf-comment-bg:#F7F9FB;
+        --pdf-comment-line:#D5DBE3;
         --pdf-comment-edge:#8AA9D4;
       }
       ${root} body.provin-report-doc{color:#0f172a;}

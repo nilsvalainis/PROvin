@@ -74,7 +74,47 @@ export function splitPdfCommentParagraphs(bodyHtml: string): string[] {
     merged.push(block);
   }
   if (pendingLead) merged.push(`<div class="pdf-cmt-p">${pendingLead}</div>`);
-  return merged;
+  return merged.map(pdfCommentDashList);
+}
+
+const DASH_LINE_RE = /^\s*[-–•]\s+/;
+
+/**
+ * 18.12 (Nils, makets B1): «- teksts» rindas (pēc <br>) → īsts saraksts ar karināto atkāpi.
+ * Vienu atsevišķu «-» rindu atstāj kā ir (tā var būt domuzīme teksta sākumā).
+ */
+export function pdfCommentDashList(blockHtml: string): string {
+  const lines = blockHtml.split(/<br\s*\/?>/i);
+  if (lines.filter((l) => DASH_LINE_RE.test(l.replace(/<[^>]+>/g, ""))).length < 2) return blockHtml;
+  const out: string[] = [];
+  let items: string[] = [];
+  const flush = () => {
+    if (items.length) out.push(`<ul class="pdf-cmt-ul">${items.map((i) => `<li>${i}</li>`).join("")}</ul>`);
+    items = [];
+  };
+  let tail = "";
+  const last = lines.length - 1;
+  const tm = /(?:<\/div>\s*)+$/.exec(lines[last]!);
+  if (tm) {
+    tail = tm[0];
+    lines[last] = lines[last]!.slice(0, tm.index);
+  }
+  for (const line of lines) {
+    const m = /^(\s*(?:<[^>]+>)*)\s*[-–•]\s+/.exec(line);
+    if (m && DASH_LINE_RE.test(line.replace(/<[^>]+>/g, ""))) {
+      items.push(line.slice(0, m[1]!.length) + line.slice(m[0].length));
+      continue;
+    }
+    flush();
+    out.push(line);
+  }
+  flush();
+  // Teksta rindas paliek ar <br>; saraksts pats ir bloks.
+  return out.reduce((acc, part, i) => {
+    if (i === 0) return part;
+    const prevList = out[i - 1]!.startsWith('<ul class="pdf-cmt-ul">');
+    return acc + (part.startsWith('<ul class="pdf-cmt-ul">') || prevList ? "" : "<br />") + part;
+  }, "") + tail;
 }
 
 const LONG_COMMENT_SPLIT_WORDS = 120;

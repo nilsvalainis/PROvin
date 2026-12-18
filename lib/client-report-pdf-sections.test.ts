@@ -85,7 +85,7 @@ describe("PDF design system", () => {
     expect(html).toContain("--pdf-gap-block:1em");
     expect(html).toContain("--pdf-gap-heading:1em");
     expect(html).toContain("--pdf-fs-sec:13px");
-    expect(html).toContain("--pdf-comment-bg:#F6FAFF");
+    expect(html).toContain("--pdf-comment-bg:#F7F9FB");
     expect(html).not.toContain("background:#F3F8FF");
     expect(html).toContain(".pdf-summary-tile--alert{background:#fff;}");
     expect(html).toContain(".pdf-ltab-loss-history{\n        border-color:var(--pdf-line);background:#fff;");
